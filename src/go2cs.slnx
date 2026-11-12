@@ -271,6 +271,7 @@
   </Folder>
   <Folder Name="/gen/">
     <Project Path="gen/go2cs-arrays-gen/go2cs-arrays-gen.csproj" />
+    <Project Path="gen/go2cs-consumer-analyzers/go2cs-consumer-analyzers.csproj" />
     <Project Path="gen/go2cs-gen/go2cs-gen.csproj" />
   </Folder>
   <Folder Name="/go2cs/">
