@@ -39,7 +39,7 @@ namespace go;
 /// canonicalization that halved the token/hash workloads in the design's §2.2 measurement.
 /// </para>
 /// </remarks>
-[EditorBrowsable(EditorBrowsableState.Never)] public sealed class ElemRefBox<T> : ж<T>, IInteriorPointer, IElementRun, IElementViewSlot
+[EditorBrowsable(EditorBrowsableState.Never)] public sealed class ElemRefBox<T> : ж<T>, IInteriorPointer, IElementRun
 {
     // The FAST arm: canonical backing + ABSOLUTE index, deref-equivalent by the indexer
     // definitions of the three arms that populate it. Null when the foreign arm is in effect.
@@ -55,9 +55,7 @@ namespace go;
     // expression, so the weak-table fallback paid an insert under its lock on every such box.
     internal ViewEntry? m_views;
 
-    ViewEntry? IElementViewSlot.Views => m_views;
-
-    ref ViewEntry? IElementViewSlot.ViewsRef => ref m_views;
+    internal override ref ViewEntry? ElementViews => ref m_views;
 
     // The native marshals' run source (NativeStructMarshal.CallDeep and the shared darwin/linux marshal): the
     // fast arm's backing and absolute index. The foreign arm has no contiguous backing, so it answers none.
