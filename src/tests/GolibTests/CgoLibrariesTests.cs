@@ -363,4 +363,160 @@ public class CgoLibrariesTests
             }
         }
     }
+
+    // cgo Phase 4 (docs/phase4/DESIGN-cgo-phase4-sidebuild.md §2.6): the side-built library loads by an absolute path in
+    // the assembly's own directory and is read through its exported table. A planted copy of a system library stands
+    // in for the side library. Its export is a function, which is enough to prove the door reads an address by name.
+    private static string SideExport =>
+        OperatingSystem.IsWindows() ? "malloc" :
+        OperatingSystem.IsMacOS() ? "go2cs_probe_pair_sum" :
+        "cos";
+
+    [TestMethod]
+    public void TheSideTableLoadsFromTheAssemblyDirectoryAndReadsTheTableByName()
+    {
+        string name = ProbeFileName($"go2cssideprobe{Environment.ProcessId}");
+        string planted = Path.Combine(Path.GetDirectoryName(s_assembly.Location)!, name);
+
+        File.Copy(SystemLibraryFile(), planted, overwrite: true);
+
+        nint table = GoCgoLibraries.SideTable(s_assembly, name, SideExport);
+
+        Assert.AreNotEqual((nint)0, table, $"{name} in the assembly's directory exports {SideExport}");
+        nint expected = NativeLibrary.GetExport(NativeLibrary.Load(planted), SideExport);
+        Assert.AreEqual(expected, table, "the door answers the export's own address");
+    }
+
+    [TestMethod]
+    public void AMissingSideLibraryIsRefusedNamingIt()
+    {
+        string name = ProbeFileName("go2cssidemissing");
+
+        DllNotFoundException thrown = Assert.ThrowsException<DllNotFoundException>(() => GoCgoLibraries.SideTable(s_assembly, name, "go2cs_cgo_table_0"));
+
+        StringAssert.Contains(thrown.Message, name);
+        StringAssert.Contains(thrown.Message, "the current directory is never searched");
+    }
+
+    [TestMethod]
+    public void AMissingSideTableIsRefusedNamingIt()
+    {
+        string name = ProbeFileName($"go2cssidenotable{Environment.ProcessId}");
+
+        File.Copy(SystemLibraryFile(), Path.Combine(Path.GetDirectoryName(s_assembly.Location)!, name), overwrite: true);
+
+        EntryPointNotFoundException thrown = Assert.ThrowsException<EntryPointNotFoundException>(() => GoCgoLibraries.SideTable(s_assembly, name, "go2cs_cgo_table_none"));
+
+        StringAssert.Contains(thrown.Message, "go2cs_cgo_table_none");
+    }
+
+    [TestMethod]
+    public void ASideTableOfAnAssemblyWithNoBindingsIsRefused()
+    {
+        Assert.ThrowsException<InvalidOperationException>(() => GoCgoLibraries.SideTable(typeof(object).Assembly, ProbeFileName("go2cssidex"), "go2cs_cgo_table_0"));
+    }
+
+    // P3's read of the Resolve fix: a name with a dot and no .dll, the usual .NET spelling, loads as name.dll, as the
+    // runtime's own windows probing has it; a name ending in .dll or .exe, in any case, is taken as it is.
+    [TestMethod]
+    public void WindowsCandidatesAddDllUnlessTheNameEndsInDllOrExe()
+    {
+        CollectionAssert.AreEqual(new[] { "Vendor.Native.dll", "Vendor.Native" }, GoCgoLibraries.WindowsCandidates("Vendor.Native"));
+        CollectionAssert.AreEqual(new[] { "go2csdllx.dll", "go2csdllx" }, GoCgoLibraries.WindowsCandidates("go2csdllx"));
+        CollectionAssert.AreEqual(new[] { "go2csdllx.DLL" }, GoCgoLibraries.WindowsCandidates("go2csdllx.DLL"));
+        CollectionAssert.AreEqual(new[] { "tool.exe" }, GoCgoLibraries.WindowsCandidates("tool.exe"));
+    }
+
+    // P3's SHOULD: an unowned name is searched where the runtime's probing would load it by absolute path, in its order:
+    // every NATIVE_DLL_SEARCH_DIRECTORIES entry the host set, then the assembly's directory, then the base directory.
+    [TestMethod]
+    public void UnownedDirectoriesFollowTheRuntimesProbingOrder()
+    {
+        List<string> directories = GoCgoLibraries.UnownedDirectories(s_assembly);
+        string trim(string directory) => Path.TrimEndingDirectorySeparator(Path.GetFullPath(directory));
+        int indexOf(string directory) => directories.FindIndex(known => string.Equals(known, trim(directory), StringComparison.OrdinalIgnoreCase));
+
+        string[] hostList = (AppContext.GetData("NATIVE_DLL_SEARCH_DIRECTORIES") as string ?? "")
+            .Split(Path.PathSeparator, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+
+        Assert.AreNotEqual(0, hostList.Length, "the test host sets NATIVE_DLL_SEARCH_DIRECTORIES, so the arm below can fail");
+
+        int assembly = indexOf(Path.GetDirectoryName(s_assembly.Location)!);
+        Assert.AreNotEqual(-1, assembly, "the assembly's directory is searched");
+        Assert.AreNotEqual(-1, indexOf(AppContext.BaseDirectory), "the base directory is searched");
+
+        foreach (string directory in hostList)
+        {
+            int index = indexOf(directory);
+            Assert.AreNotEqual(-1, index, $"{directory} from NATIVE_DLL_SEARCH_DIRECTORIES is searched");
+            Assert.IsTrue(index <= assembly, $"{directory} from NATIVE_DLL_SEARCH_DIRECTORIES is searched no later than the assembly's directory");
+        }
+
+        Assert.AreEqual(directories.Count, directories.Distinct(StringComparer.OrdinalIgnoreCase).Count(), "no directory is searched twice");
+    }
+
+    // On windows a side library that does not load is refused with the loader's own error, so a missing dependency
+    // (126, ERROR_MOD_NOT_FOUND) reads apart from a file that is not a loadable image (193, ERROR_BAD_EXE_FORMAT)
+    // (review of 823978ff1a, #4).
+    [TestMethod]
+    public void ASideLibraryThatDoesNotLoadIsRefusedWithTheLoadersErrorOnWindows()
+    {
+        if (!OperatingSystem.IsWindows())
+            Assert.Inconclusive("the loader's error code is windows' (LoadLibraryExW): NOT MEASURED on this host");
+
+        string missing = ProbeFileName("go2cssidemissingcode");
+        DllNotFoundException notFound = Assert.ThrowsException<DllNotFoundException>(() => GoCgoLibraries.SideTable(s_assembly, missing, "go2cs_cgo_table_0"));
+        StringAssert.Contains(notFound.Message, "windows error 126");
+
+        string bad = ProbeFileName($"go2cssidebadimage{Environment.ProcessId}");
+        string planted = Path.Combine(Path.GetDirectoryName(s_assembly.Location)!, bad);
+        File.WriteAllBytes(planted, "not a portable executable"u8.ToArray());
+
+        try
+        {
+            DllNotFoundException badImage = Assert.ThrowsException<DllNotFoundException>(() => GoCgoLibraries.SideTable(s_assembly, bad, "go2cs_cgo_table_0"));
+            StringAssert.Contains(badImage.Message, "windows error 193");
+        }
+        finally
+        {
+            File.Delete(planted);
+        }
+    }
+
+    // A side library whose absolute path is longer than MAX_PATH (260) loads on windows: the load names it with the \\?\
+    // prefix, which LoadLibraryExW takes for a fully qualified path of any length (review of 823978ff1a, #5).
+    [TestMethod]
+    public void ASideLibraryPastMaxPathLoadsOnWindows()
+    {
+        if (!OperatingSystem.IsWindows())
+            Assert.Inconclusive("MAX_PATH is windows': NOT MEASURED on this host");
+
+        string directory = Path.GetDirectoryName(s_assembly.Location)!;
+        string nested = $"go2csside-longpath-{Environment.ProcessId}";
+
+        while (Path.Combine(directory, nested).Length < 280)
+            nested = Path.Combine(nested, "a-directory-segment-that-lengthens-the-path");
+
+        string name = Path.Combine(nested, ProbeFileName("go2csside-long"));
+        string planted = Path.Combine(directory, name);
+
+        Directory.CreateDirectory(Path.GetDirectoryName(@"\\?\" + planted)!);
+        File.Copy(SystemLibraryFile(), @"\\?\" + planted, overwrite: true);
+
+        nint table = GoCgoLibraries.SideTable(s_assembly, name, SideExport);
+
+        Assert.IsTrue(planted.Length > 260, $"the planted path is {planted.Length} characters");
+        Assert.AreNotEqual((nint)0, table, $"the side library at a {planted.Length}-character path loads and exports {SideExport}");
+
+        // The library stays mapped for the process (SideTable never frees its handle), so the planted tree goes with the
+        // build output if it cannot be removed now.
+        try
+        {
+            Directory.Delete(@"\\?\" + Path.Combine(directory, nested.Split(Path.DirectorySeparatorChar)[0]), recursive: true);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            // Still mapped: removed with the build output.
+        }
+    }
 }
