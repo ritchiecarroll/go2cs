@@ -2719,6 +2719,12 @@ that a later call would read.
     no instance; the guard names it.
   - Pointer arithmetic over the window (`unsafe.Add` inside an element) reads C bytes, as Go does; that is not a door
     question.
+  - An element of an array member read by value, `s[i].a[j]` as an operand, decodes the whole element for each read
+    (`Ꮡ(s, i).GoValue().a[j]`): correct, since the decode is a fresh copy of C bytes, and one decode per read where Go
+    reads one element. A store to `s[i].a[j]` keeps the field route through the box.
+  - A pointer word read by value over Go memory (a `NativeBox` laid over a Go buffer, as `LoadWord` reads it) is refused
+    by name when the word names Go memory: "a Go pointer in a C struct laid over Go memory is not read in 3.2"
+    (`CgoPointerWords.DecodeWord`). Over C memory the same word is refused as a Go pointer read out of C memory.
 
 ### 23.7 For COORD
 
