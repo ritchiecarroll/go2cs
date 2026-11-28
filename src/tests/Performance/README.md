@@ -103,10 +103,12 @@ separately by the Startup row.
   full disclosure, the reasoning, and the compile-farm mitigation live in the suite README's
   ["What the AOT column costs to produce"](https://github.com/ritchiecarroll/go2cs/blob/master/src/tests/Performance/README.md#what-the-aot-column-costs-to-produce--the-honesty-footnote)
   section. Most of that compile time is one pass: ILC folding identical method bodies, which the .NET SDK does by default
-  and go2cs keeps. Turning it off (`IlcFoldIdenticalMethodBodies=false`) cut ILC's time about 4.5 times on one
+  and this suite keeps. Turning it off (`IlcFoldIdenticalMethodBodies=false`) cut ILC's time about 4.5 times on one
   measured publish (PerfStartup, `win-x64`, on a different machine from the one that ran the timed table), for an
-  executable about 15% larger and a larger symbol table. The table measures the default; [Tuning converted code](https://github.com/ritchiecarroll/go2cs/blob/master/docs/Tuning.md#native-aot-method-body-folding) says how
-  to make that trade.
+  executable about 15% larger and a larger symbol table. A converted program's own publish turns folding off by
+  default, so the table's Native AOT executables are folded, and smaller than that publish produces;
+  [Tuning converted code](https://github.com/ritchiecarroll/go2cs/blob/master/docs/Tuning.md#native-aot-method-body-folding) says how
+  to choose.
 
 ## Running it
 
@@ -328,10 +330,12 @@ binary costs to **build**, and the cost is large enough that omitting it would m
   31-package consumer publishes in under four minutes on a hosted Linux runner
   ([Known issues](https://github.com/ritchiecarroll/go2cs/blob/master/docs/KnownIssues.md#a-native-aot-publish-of-a-program-that-references-the-packages-is-slow-and-large)).
   Most of that compile time is one pass: ILC folding identical method bodies, which the .NET SDK does by default
-  and go2cs keeps. Turning it off (`IlcFoldIdenticalMethodBodies=false`) cut ILC's time about 4.5 times on one
+  and this suite keeps. Turning it off (`IlcFoldIdenticalMethodBodies=false`) cut ILC's time about 4.5 times on one
   measured publish (PerfStartup, `win-x64`, on a different machine from the one that ran the timed table), for an
-  executable about 15% larger and a larger symbol table. The table measures the default; [Tuning converted code](https://github.com/ritchiecarroll/go2cs/blob/master/docs/Tuning.md#native-aot-method-body-folding) says how
-  to make that trade.
+  executable about 15% larger and a larger symbol table. A converted program's own publish turns folding off by
+  default, so the table's Native AOT executables are folded, and smaller than that publish produces;
+  [Tuning converted code](https://github.com/ritchiecarroll/go2cs/blob/master/docs/Tuning.md#native-aot-method-body-folding) says how
+  to choose.
   <!-- Measured figures and the run series: [DATA-hopN-perf.md](https://github.com/ritchiecarroll/go2cs/blob/master/docs/phase4/DATA-hopN-perf.md)
        (an internal record; visible link removed 2026-10-26, OQ-1). -->
 - **Build memory.** On the same machine, the compiler peaked at **12.4 to 13.5 GB working set** per publish,
@@ -401,7 +405,8 @@ How this table differs from the current one:
 - **The Native AOT column is published with folding off.** With the 1.24.13.7 packages, a Native AOT
   publish needs `IlcFoldIdenticalMethodBodies=false` to finish at all
   ([Known issues](https://github.com/ritchiecarroll/go2cs/blob/master/docs/KnownIssues.md#with-the-go-124137-packages-or-earlier-a-native-aot-publish-can-take-hours-or-not-finish)).
-  The current table's Native AOT column is the project's default publish.
+  The current table's Native AOT column is the suite's own default publish, which keeps the .NET SDK's folding; a
+  converted program's publish turns folding off.
 - **TlsHandshake has no Native AOT cell.** Even with folding off, that program's publish fails at link
   (`LNK1183`): the compiler's object file passes the COFF format's 4 GiB limit.
 
