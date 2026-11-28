@@ -31,10 +31,19 @@ extern int boom(int);
 extern int nested(int);
 extern int deref(int *);
 extern int quit(int);
+extern int wait_go(int);
+#ifdef _WIN32
+#include <windows.h>
+static void go2cs_sleep_ms(int ms) { Sleep(ms); }
+#else
+#include <time.h>
+static void go2cs_sleep_ms(int ms) { struct timespec ts = { ms / 1000, (ms % 1000) * 1000000L }; nanosleep(&ts, 0); }
+#endif
 int call_twice(int (*f)(int), int v) { return f(f(v)); }
 static int call_with(int (*f)(void *, int), void *h, int v) { return f(h, v); }
 static int call_n(int (*f)(int), int n) { int s = 0; for (int i = 0; i < n; i++) s += f(i); return s; }
 static int call_ptr(int (*f)(int *), int v) { int x = v; return f(&x); }
+static int slow_then_call(int (*f)(int), int v) { go2cs_sleep_ms(200); return f(v); }
 */
 import "C"
 `
@@ -84,6 +93,11 @@ func deref(p *C.int) C.int { return *p + 1 }
 
 var quitCalls int
 
+var fill = make(chan C.int)
+
+//export wait_go
+func wait_go(v C.int) C.int { return <-fill + v }
+
 //export quit
 func quit(v C.int) C.int {
 	quitCalls++
@@ -93,6 +107,102 @@ func quit(v C.int) C.int {
 	}
 
 	return v
+}
+`
+
+// The programs, each main.go's body after the shared preamble.
+
+// cgoPhase5ProgramA: the export called through a pointer, and a void * handle round trip.
+const cgoPhase5ProgramA = `
+import (
+	"fmt"
+	"unsafe"
+)
+
+func main() {
+	fmt.Println("twice", C.call_twice((*[0]byte)(C.twice_go), 5))
+	fmt.Println("handle", C.call_with((*[0]byte)(C.add_handle), unsafe.Pointer(uintptr(7)), 5))
+}
+`
+
+// cgoPhase5ProgramB: a callback panic the Go caller recovers, then a C call that runs on.
+const cgoPhase5ProgramB = `
+import "fmt"
+
+func main() {
+	func() {
+		defer func() { fmt.Println("recovered", recover(), "calls", boomCalls) }()
+		fmt.Println("sum", C.call_n((*[0]byte)(C.boom), 3))
+	}()
+	fmt.Println("after", C.call_n((*[0]byte)(C.boom), 1), "calls", boomCalls)
+}
+`
+
+// cgoPhase5ProgramC: a callback panic nothing recovers.
+const cgoPhase5ProgramC = `
+import "fmt"
+
+func main() {
+	fmt.Println("start")
+	fmt.Println("sum", C.call_n((*[0]byte)(C.boom), 3))
+}
+`
+
+// cgoPhase5ProgramD: a nested Go -> C -> Go -> C -> Go call.
+const cgoPhase5ProgramD = `
+import "fmt"
+
+func main() {
+	fmt.Println("nested", C.call_twice((*[0]byte)(C.nested), 3))
+}
+`
+
+// cgoPhase5ProgramE: a C pointer argument read in Go.
+const cgoPhase5ProgramE = `
+import "fmt"
+
+func main() {
+	fmt.Println("deref", C.call_ptr((*[0]byte)(C.deref), 41))
+}
+`
+
+// cgoPhase5ProgramF: Goexit in a callback, on a goroutine of its own.
+const cgoPhase5ProgramF = `
+import "fmt"
+
+func main() {
+	done := make(chan bool)
+
+	go func() {
+		defer close(done)
+		defer func() { fmt.Println("deferred", quitCalls) }()
+		fmt.Println("sum", C.call_n((*[0]byte)(C.quit), 3))
+	}()
+
+	<-done
+	fmt.Println("after", quitCalls)
+}
+`
+
+// cgoPhase5ProgramR1 (G's r1): a callback blocks on a channel another goroutine fills, twice in one C call.
+const cgoPhase5ProgramR1 = `
+import "fmt"
+
+func main() {
+	go func() {
+		fill <- 30
+		fill <- 30
+	}()
+	fmt.Println("waited", C.call_twice((*[0]byte)(C.wait_go), 12))
+}
+`
+
+// cgoPhase5ProgramR2 (G's r2): C holds the call past two monitor ticks (200 ms) and then calls back.
+const cgoPhase5ProgramR2 = `
+import "fmt"
+
+func main() {
+	fmt.Println("slow", C.slow_then_call((*[0]byte)(C.twice_go), 4))
 }
 `
 
@@ -110,89 +220,55 @@ func runCgoPhase5(t *testing.T, main string) {
 // The design's §7 red: C calls an export through the pointer go2cs hands it (E2), and the export runs (E1); a void *
 // handle crosses and comes back, as go-sqlite3's newHandle does.
 func TestCgoPhase5ASameThreadCallbackRunsAsGoDoes(t *testing.T) {
-	runCgoPhase5(t, `
-import (
-	"fmt"
-	"unsafe"
-)
-
-func main() {
-	fmt.Println("twice", C.call_twice((*[0]byte)(C.twice_go), 5))
-	fmt.Println("handle", C.call_with((*[0]byte)(C.add_handle), unsafe.Pointer(uintptr(7)), 5))
-}
-`)
+	runCgoPhase5(t, cgoPhase5ProgramA)
 }
 
 // OQ-1, the owner's option (ii): a panic in a callback reaches the Go caller, which recovers it, as under go. C asks for
 // three callbacks; the panic is the second, so under go the third never runs, and under go2cs it returns zero without
 // running Go code: boomCalls is 2 on both sides.
 func TestCgoPhase5BACallbackPanicTheCallerRecoversRunsAsGoDoes(t *testing.T) {
-	runCgoPhase5(t, `
-import "fmt"
-
-func main() {
-	func() {
-		defer func() { fmt.Println("recovered", recover(), "calls", boomCalls) }()
-		fmt.Println("sum", C.call_n((*[0]byte)(C.boom), 3))
-	}()
-	fmt.Println("after", C.call_n((*[0]byte)(C.boom), 1), "calls", boomCalls)
-}
-`)
+	runCgoPhase5(t, cgoPhase5ProgramB)
 }
 
 // OQ-1: a callback panic no Go code recovers ends both programs with the panic's value line and the same exit code.
 func TestCgoPhase5CAnUnrecoveredCallbackPanicEndsTheProgramAsGoDoes(t *testing.T) {
-	runCgoPhase4With(t, cgoPhase4Case{files: cgoPhase5Files(`
-import "fmt"
-
-func main() {
-	fmt.Println("start")
-	fmt.Println("sum", C.call_n((*[0]byte)(C.boom), 3))
-}
-`), panicLine: "panic: boom 1", sideUnits: 2})
+	runCgoPhase4With(t, cgoPhase4Case{files: cgoPhase5Files(cgoPhase5ProgramC), panicLine: "panic: boom 1", sideUnits: 2})
 }
 
 // A nested Go -> C -> Go -> C -> Go call: the callback itself calls C, which calls back again.
 func TestCgoPhase5DANestedCallbackRunsAsGoDoes(t *testing.T) {
-	runCgoPhase5(t, `
-import "fmt"
-
-func main() {
-	fmt.Println("nested", C.call_twice((*[0]byte)(C.nested), 3))
-}
-`)
+	runCgoPhase5(t, cgoPhase5ProgramD)
 }
 
 // A C pointer argument read in Go: the callback dereferences C memory C handed it.
 func TestCgoPhase5EACPointerArgumentIsReadAsGoReadsIt(t *testing.T) {
-	runCgoPhase5(t, `
-import "fmt"
-
-func main() {
-	fmt.Println("deref", C.call_ptr((*[0]byte)(C.deref), 41))
-}
-`)
+	runCgoPhase5(t, cgoPhase5ProgramE)
 }
 
 // G's condition 5 on OQ-1: Goexit in a callback (t.FailNow's path) takes the panic's slot, and the goroutine ends
 // running its deferred calls, as under go, whose Goexit through C frames this arm is the first to probe.
 func TestCgoPhase5FAGoexitInACallbackEndsItsGoroutineAsGoDoes(t *testing.T) {
-	runCgoPhase5(t, `
-import "fmt"
-
-func main() {
-	done := make(chan bool)
-
-	go func() {
-		defer close(done)
-		defer func() { fmt.Println("deferred", quitCalls) }()
-		fmt.Println("sum", C.call_n((*[0]byte)(C.quit), 3))
-	}()
-
-	<-done
-	fmt.Println("after", quitCalls)
+	runCgoPhase5(t, cgoPhase5ProgramF)
 }
-`)
+
+// G's rows on §5, under GO2CS_MN=1 at GOMAXPROCS=1 (DESIGN-cgo-phase5-same-thread §9): every arm that ends normally,
+// the nested one among them, plus r1 (a callback that blocks on a channel another goroutine fills) and r2 (a callback
+// after C held the call past two monitor ticks, the retaken path). Each runs as go runs it and ends with F1's counters
+// at base. Under M:N a MayBlock cgo call keeps its P, so r1's Blocks variant, which a cgo call cannot be, is not here.
+func TestCgoPhase5MArmsRunAsGoDoesUnderMN(t *testing.T) {
+	for _, arm := range []struct{ name, program string }{
+		{"A", cgoPhase5ProgramA},
+		{"B", cgoPhase5ProgramB},
+		{"D", cgoPhase5ProgramD},
+		{"E", cgoPhase5ProgramE},
+		{"F", cgoPhase5ProgramF},
+		{"r1", cgoPhase5ProgramR1},
+		{"r2", cgoPhase5ProgramR2},
+	} {
+		t.Run(arm.name, func(t *testing.T) {
+			runCgoPhase4With(t, cgoPhase4Case{files: cgoPhase5Files(arm.program), sideUnits: 2, mn: true})
+		})
+	}
 }
 
 // cgo Phase 5, offline (DESIGN-cgo-phase5-same-thread §3-§4): an //export's wrapper in the types file becomes a thunk in
