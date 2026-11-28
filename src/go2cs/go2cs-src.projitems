@@ -37,6 +37,7 @@
     <None Include="$(MSBuildThisFileDirectory)cgoPointerDoor.go" />
     <None Include="$(MSBuildThisFileDirectory)cgoPointerDoor_test.go" />
     <None Include="$(MSBuildThisFileDirectory)cgoResiduals_test.go" />
+    <None Include="$(MSBuildThisFileDirectory)cgoResolveDllSearch_test.go" />
     <None Include="$(MSBuildThisFileDirectory)cgoTargetCheck_test.go" />
     <None Include="$(MSBuildThisFileDirectory)corpusRelease.go" />
     <None Include="$(MSBuildThisFileDirectory)genericAllocCallerFrames_test.go" />
@@ -210,6 +211,7 @@
     <None Include="$(MSBuildThisFileDirectory)conversionDriver.go" />
     <None Include="$(MSBuildThisFileDirectory)conversionDriver_test.go" />
     <None Include="$(MSBuildThisFileDirectory)conversionRecordFileAlias_test.go" />
+    <None Include="$(MSBuildThisFileDirectory)convertedCodeWarnings_test.go" />
     <None Include="$(MSBuildThisFileDirectory)converterGlobalsIsolation_test.go" />
     <None Include="$(MSBuildThisFileDirectory)converterStaleness.go" />
     <None Include="$(MSBuildThisFileDirectory)converterStaleness_test.go" />
