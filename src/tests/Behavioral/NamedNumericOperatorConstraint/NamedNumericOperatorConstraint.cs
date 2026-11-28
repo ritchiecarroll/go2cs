@@ -10,6 +10,7 @@ partial struct offset /*num:int32*/;
 partial struct small /*num:uint8*/;
 partial struct handle /*num:uintptr*/;
 partial struct celsius /*num:float64*/;
+partial struct ticks /*num:int64*/;
 
 internal static K mix<K>(K id, K step)
     where K : /* ~uint64 | ~int32 */ IAdditionOperators<K, K, K>, ISubtractionOperators<K, K, K>, IMultiplyOperators<K, K, K>, IDivisionOperators<K, K, K>, IIncrementOperators<K>, IDecrementOperators<K>, IUnaryNegationOperators<K, K>, IModulusOperators<K, K, K>, IBitwiseOperators<K, K, K>, IShiftOperators<K, int, K>, IEqualityOperators<K, K, bool>, IComparisonOperators<K, K, bool>, new()
@@ -81,6 +82,30 @@ internal static bool nonzero<T>(T v)
     where T : /* ~float32 | ~float64 */ IAdditionOperators<T, T, T>, ISubtractionOperators<T, T, T>, IMultiplyOperators<T, T, T>, IDivisionOperators<T, T, T>, IIncrementOperators<T>, IDecrementOperators<T>, IUnaryNegationOperators<T, T>, IEqualityOperators<T, T, bool>, IComparisonOperators<T, T, bool>, new()
 { return !AreEqual(v, builtin.ConvertToType<T>(0)); }
 
+internal static T shifted<T>(T v)
+    where T : /* ~int64 | ~float64 */ IAdditionOperators<T, T, T>, ISubtractionOperators<T, T, T>, IMultiplyOperators<T, T, T>, IDivisionOperators<T, T, T>, IIncrementOperators<T>, IDecrementOperators<T>, IUnaryNegationOperators<T, T>, IEqualityOperators<T, T, bool>, IComparisonOperators<T, T, bool>, new()
+{ return v + builtin.ConvertToType<T>(1 << 40); }
+
+internal static T signBit<T>()
+    where T : /* ~int64 | ~float64 */ IAdditionOperators<T, T, T>, ISubtractionOperators<T, T, T>, IMultiplyOperators<T, T, T>, IDivisionOperators<T, T, T>, IIncrementOperators<T>, IDecrementOperators<T>, IUnaryNegationOperators<T, T>, IEqualityOperators<T, T, bool>, IComparisonOperators<T, T, bool>, new()
+{ return builtin.ConvertToType<T>(1 << 31); }
+
+internal static T narrowed<T>()
+    where T : /* ~int64 | ~float64 */ IAdditionOperators<T, T, T>, ISubtractionOperators<T, T, T>, IMultiplyOperators<T, T, T>, IDivisionOperators<T, T, T>, IIncrementOperators<T>, IDecrementOperators<T>, IUnaryNegationOperators<T, T>, IEqualityOperators<T, T, bool>, IComparisonOperators<T, T, bool>, new()
+{ return builtin.ConvertToType<T>(1099511627776L >> 20); }
+
+internal static T nine<T>()
+    where T : /* ~int32 | ~float64 */ IAdditionOperators<T, T, T>, ISubtractionOperators<T, T, T>, IMultiplyOperators<T, T, T>, IDivisionOperators<T, T, T>, IIncrementOperators<T>, IDecrementOperators<T>, IUnaryNegationOperators<T, T>, IEqualityOperators<T, T, bool>, IComparisonOperators<T, T, bool>, new()
+{ return (T)9; }
+
+internal static bool isZero<T>(T v)
+    where T : /* ~int32 | ~float64 */ IAdditionOperators<T, T, T>, ISubtractionOperators<T, T, T>, IMultiplyOperators<T, T, T>, IDivisionOperators<T, T, T>, IIncrementOperators<T>, IDecrementOperators<T>, IUnaryNegationOperators<T, T>, IEqualityOperators<T, T, bool>, IComparisonOperators<T, T, bool>, new()
+{ return AreEqual(v, ((T)0)); }
+
+internal static T halved<T>(T v)
+    where T : /* ~float32 | ~float64 */ IAdditionOperators<T, T, T>, ISubtractionOperators<T, T, T>, IMultiplyOperators<T, T, T>, IDivisionOperators<T, T, T>, IIncrementOperators<T>, IDecrementOperators<T>, IUnaryNegationOperators<T, T>, IEqualityOperators<T, T, bool>, IComparisonOperators<T, T, bool>, new()
+{ return v * ((T)0.5D); }
+
 internal static void main() {
     stringID a = 12345;
     stringID b = 11;
@@ -104,6 +129,9 @@ internal static void main() {
     fmt.Println(one<offset>(), one<celsius>(), positive((offset)(-1)), positive((celsius)0.5D));
     fmt.Println(stepped((offset)10), stepped((celsius)0.25D), half((celsius)3D), half((float32)5F));
     fmt.Println(nonzero((celsius)Δmath.Copysign(0D, -1D)), nonzero((float32)0F), nonzero((celsius)0.5D));
+
+    fmt.Println(shifted((ticks)1), shifted((celsius)0.5D), signBit<ticks>(), signBit<celsius>(), narrowed<ticks>(), narrowed<celsius>());
+    fmt.Println(nine<offset>(), nine<celsius>(), isZero((offset)0), isZero((celsius)0.5D), halved((celsius)3D), halved((float32)5F));
 }
 
 } // end main_package

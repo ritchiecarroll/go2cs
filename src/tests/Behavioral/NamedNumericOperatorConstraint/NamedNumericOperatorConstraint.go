@@ -24,6 +24,7 @@ type offset int32    // named signed (exercises the signed shift/complement path
 type small uint8     // named narrow unsigned: a conversion into it truncates
 type handle uintptr  // named uintptr
 type celsius float64 // named float
+type ticks int64     // named signed 64-bit
 
 // mix applies every operator the `~integer` constraint lifts: modulus, and (all in
 // GetComplementOperator) complement, both shifts, and bitwise and/or/xor — on the type param.
@@ -71,6 +72,21 @@ func half[T ~float32 | ~float64](v T) T { return v * 0.5 }
 
 func nonzero[T ~float32 | ~float64](v T) bool { return v != 0 }
 
+// A constant EXPRESSION typed T is the value Go folds, exactly. Computed in C# int, `1<<40` masks its shift
+// count to 5 bits and reads 256, 1<<31 reads -2147483648, and 1<<40>>20 reads 0.
+func shifted[T ~int64 | ~float64](v T) T { return v + 1<<40 }
+
+func signBit[T ~int64 | ~float64]() T { return 1 << 31 }
+
+func narrowed[T ~int64 | ~float64]() T { return 1 << 40 >> 20 }
+
+// A constant converted to a mixed or float set is the parameter's value too: T(9), T(0), T(0.5).
+func nine[T ~int32 | ~float64]() T { return T(9) }
+
+func isZero[T ~int32 | ~float64](v T) bool { return v == T(0) }
+
+func halved[T ~float32 | ~float64](v T) T { return v * T(0.5) }
+
 func main() {
 	var a stringID = 12345
 	var b stringID = 11
@@ -99,4 +115,8 @@ func main() {
 	fmt.Println(one[offset](), one[celsius](), positive(offset(-1)), positive(celsius(0.5)))
 	fmt.Println(stepped(offset(10)), stepped(celsius(0.25)), half(celsius(3)), half(float32(5)))
 	fmt.Println(nonzero(celsius(math.Copysign(0, -1))), nonzero(float32(0)), nonzero(celsius(0.5)))
+
+	// constant expressions typed T, and constants converted to T
+	fmt.Println(shifted(ticks(1)), shifted(celsius(0.5)), signBit[ticks](), signBit[celsius](), narrowed[ticks](), narrowed[celsius]())
+	fmt.Println(nine[offset](), nine[celsius](), isZero(offset(0)), isZero(celsius(0.5)), halved(celsius(3)), halved(float32(5)))
 }
