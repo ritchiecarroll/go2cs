@@ -47,6 +47,20 @@ func doorBFieldRead(tags []_Ctype_struct_go2cs_probe_tag) int {
 	return int(tags[0].n)
 }
 
+func doorBStores(recs []_Ctype_struct_go2cs_probe_rec, other []_Ctype_struct_go2cs_probe_rec, src []_Ctype_int, divs []_Ctype_struct___0) int {
+	copy(recs[0].vals[:], src)
+	sl := recs[1].vals[1:]
+	sl[0] = 9
+	clear(recs[0].vals[:2])
+	for _, recs[0] = range other {
+	}
+	for _, divs[0] = range divs {
+	}
+	x := recs[1]
+	x.vals[0] = 5
+	return int(x.vals[0])
+}
+
 func doorBControl(divs []_Ctype_struct___0) _Ctype_struct___0 {
 	divs[0].quot = 1
 	return divs[1]
@@ -114,6 +128,13 @@ func TestCgoStructIndexSitesGoThroughTheElementBox(t *testing.T) {
 		"var q = Ꮡ(recs, 0).at(C.struct_go2cs_probe_rec.Ꮡvals, 0);", // & of one: the element box's field, indexed
 		"var r = Ꮡ(nodes, 0).Ꮡvalue;",                               // & of a field of an element: the box's field
 		"var u = Ꮡ(recs, 0).Ꮡpair;",
+		// A slice of an array member is cut from the member's box, a native window over C memory, so Go's write lands
+		// there (P3 CHANGES 172554Z, finding 1).
+		"copy(Ꮡ(recs, 0).of(C.struct_go2cs_probe_rec.Ꮡvals).slice(), src);",
+		"var sl = Ꮡ(recs, 1).of(C.struct_go2cs_probe_rec.Ꮡvals).slice(1);",
+		"clear(Ꮡ(recs, 0).of(C.struct_go2cs_probe_rec.Ꮡvals).slice(0, 2));",
+		"Ꮡ(recs, 0).Value.AssignFrom(vᴛ1);", // a range target is a store (finding 2)
+		"var x = Ꮡ(recs, 1).GoValue().ΔClone();",
 		"divs[0].quot = 1;", // the unmarked control keeps the index
 		"return divs[1];",
 	} {
@@ -128,7 +149,8 @@ func TestCgoStructIndexSitesGoThroughTheElementBox(t *testing.T) {
 	}
 
 	// &nodes[0] is already the element's box, and unsafe.Sizeof(nodes[0]) is a constant: neither is a site.
-	for _, unwanted := range []string{"Ꮡ(nodes, 0).GoValue()", "Ꮡ(Ꮡ(nodes, 0)"} {
+	// A store into a decode is a lost write: no slice of a member and no range target is cut from one.
+	for _, unwanted := range []string{"Ꮡ(nodes, 0).GoValue()", "Ꮡ(Ꮡ(nodes, 0)", "GoValue().vals[..", "GoValue().vals[1..", "GoValue().AssignFrom("} {
 		if strings.Contains(body, unwanted) {
 			t.Errorf("the emission holds %q", unwanted)
 		}

@@ -33,6 +33,11 @@ func (v *Visitor) convSliceExpr(sliceExpr *ast.SliceExpr) string {
 		if box, ok := v.fieldAccessArrayField(selectorExpr); ok {
 			return v.anonymousArrayBoxSlice(box, sliceExpr)
 		}
+
+		// An array member of an index of a marked C struct slices through the element's box (cgoStructIndexSites.go).
+		if box, ok := v.cgoStructIndexArrayMember(selectorExpr); ok {
+			return v.anonymousArrayBoxSlice(box, sliceExpr)
+		}
 	}
 
 	// The explicit dereference of a field view, sliced: `(*p)[lo:hi]` slices the array p names in place, which is

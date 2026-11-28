@@ -29,8 +29,10 @@ import (
 //	                                   .arr[j]           holding one or a pointer word), read out of a fresh decode; its
 //	                                                      store keeps the field route, refused by name (NativeBox.FieldRef)
 //	v := s[i] (read by value)        Ꮡ(s, i).GoValue()   a fresh decode over C memory (NativeStructMarshal)
-//	s[i] = v, s[i]++ on the whole    Ꮡ(s, i).Value       a store: over Go memory the element, over C memory refused
-//	                                                      by name (NativeBox.Value)
+//	s[i].arr[lo:hi]                  Ꮡ(s, i).of(T.Ꮡarr)  the member's box, sliced: over C memory a native window on
+//	                                   .slice(lo, hi)    the C bytes, over Go memory the element's own array
+//	s[i] = v, s[i]++ on the whole,   Ꮡ(s, i).Value       a store: over Go memory the element, over C memory refused
+//	for _, s[i] = range x                                 by name (NativeBox.Value)
 //
 // with the box spelled per base: Ꮡ(s, i) for a slice or an array value, p.at<E>(i) for a pointer to an array (a local
 // bound by door C included), and @unsafe.Pointer.Element<E>(p, i, N) for `(*A)(p)[i]` written where it is indexed.
@@ -137,6 +139,11 @@ func cgoStructIndexSiteUse(stack []ast.Node, info *types.Info) cgoStructIndexUse
 				return cgoStructIndexStore
 			}
 		}
+	case *ast.RangeStmt:
+		// `for _, s[i] = range x` assigns the element each iteration: a store, never a write into a decode.
+		if parent.Key == node || parent.Value == node {
+			return cgoStructIndexStore
+		}
 	}
 
 	return cgoStructIndexRead
@@ -174,7 +181,9 @@ func cgoFieldHoldsReference(t types.Type) bool {
 }
 
 // cgoSelectionIsStored reports whether the selection at stack[i], with any selection, index or parentheses applied to it,
-// is stored to: an assignment target, ++/--, the operand of &, or a range statement's key or value.
+// is stored to: an assignment target, ++/--, the operand of &, a range statement's key or value, or the operand of a
+// slice expression (a slice of an array member shares the member's storage, so a write through it is a store: an
+// array member is sliced through its box, cgoStructIndexArrayMember, and any other keeps the field route).
 func cgoSelectionIsStored(stack []ast.Node, i int) bool {
 	node := stack[i]
 
@@ -203,6 +212,8 @@ func cgoSelectionIsStored(stack []ast.Node, i int) bool {
 			return true
 		case *ast.UnaryExpr:
 			return parent.Op == token.AND
+		case *ast.SliceExpr:
+			return parent.X == node
 		case *ast.RangeStmt:
 			return parent.Key == node || parent.Value == node
 		}
@@ -231,6 +242,30 @@ func cgoStructIndexRoot(sel *ast.SelectorExpr) bool {
 	index, ok := root.(*ast.IndexExpr)
 
 	return ok && packageCgoStructIndexSites[index] != 0
+}
+
+// cgoStructIndexArrayMember renders the box of an array member selected on a site, `Ꮡ(s, i).of(T.Ꮡarr)`, for a slice
+// of it: golib's pointer-to-array slice reads the box's native window first, so over C memory the slice is a window on
+// the C bytes and Go's writes through it land there, and over Go memory it slices the element's own array. ok is false
+// for any other selection (a nested or promoted member, an inline array), which keeps the field route.
+func (v *Visitor) cgoStructIndexArrayMember(sel *ast.SelectorExpr) (string, bool) {
+	index, ok := ast.Unparen(sel.X).(*ast.IndexExpr)
+
+	if !ok || packageCgoStructIndexSites[index] != cgoStructIndexField || v.isInlineArrayExpr(sel) {
+		return "", false
+	}
+
+	selection := v.info.Selections[sel]
+
+	if selection == nil || selection.Kind() != types.FieldVal || len(selection.Index()) != 1 {
+		return "", false
+	}
+
+	if _, isArray := types.Unalias(selection.Type()).(*types.Array); !isArray {
+		return "", false
+	}
+
+	return fmt.Sprintf("%s.of(%s)", v.convExpr(sel.X, nil), v.fieldAccessBoxAccessor(v.info.TypeOf(sel.X), sel.Sel, sel.X)), true
 }
 
 // cgoStructIndexBase names the kind of an index base the box route spells: "slice", "array", "pointer" (to an array),
