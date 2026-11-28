@@ -489,7 +489,8 @@ public class RuntimePinnerTests
     // 88 B, so the single pin this file used to measure read 304 B against its 256 B bound whenever the allocator had put
     // its box on a page none of the pins before it was on (linux/amd64 Debug and osx-arm64, 2026-11-28). The others, seen
     // in one run of 31 pins: the Pinner's list doubles at its 17th and 33rd pin (280 B and 536 B more), and a pin now and
-    // then reads 1,488 B or 2,768 B more (by its size a table behind the pins growing; the table is not named). Each of
+    // then reads 1,488 B or 2,768 B more: GoPinTable's two ConditionalWeakTables, which each gain an entry on every
+    // distinct pin, rebuilding their containers (one table measured alone: 744 B to 32 slots, 1,384 B to 64). Each of
     // those lands on a few pins of a run, and the median does not move until more than half of the pins are hit.
     private static long DistinctPinCost(long[] costs)
     {

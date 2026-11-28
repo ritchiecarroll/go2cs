@@ -43262,8 +43262,12 @@ Nothing is wrong in golib: a page entry is the index's design, and its cost is b
 One run's 31 costs show why one pin is not a measurement: 28 pins at 216 B, one at 304 B (a page entry the allocator
 placed on its own), and the two pins where the Pinner's list doubles (its 17th and 33rd pin, 280 B and 536 B more)
 at 1,984 B and 3,520 B. So 1,488 B and 2,768 B more rode those two pins; the new row's run has the 2,768 B on a pin
-of its own (2,984 B). By its size that is a table behind the pins growing. I have not named the table. The median
-moves only when more than half of the pins are hit.
+of its own (2,984 B). That is GoPinTable's two ConditionalWeakTables rebuilding their containers (named by P3's read
+20261128T130313Z, then measured): every distinct pin adds one entry to each, and a probe of one such table reads
+744 B at the Add that takes it from 16 slots to 32 and 1,384 B at the one that takes it to 64, so the two read
+1,488 B and 2,768 B. A removed entry's slot is not reused, so a table filled by entries since removed is rebuilt at
+the size it has (the probe at 8 slots: 264 B on every 8th Add). The new row's pin fits that by its size, two tables
+rebuilt at 64 slots; it is not measured in the row. The median moves only when more than half of the pins are hit.
 
 Limits. The index-off figure (120 B) is the probe's, since no GolibTests process runs with the index off. The row's
 premise can fail (a collection moves the box between the two reads of its page, or another test's live pin is on that
