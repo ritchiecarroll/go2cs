@@ -43218,15 +43218,17 @@ merges (trains 15 and 16). R did not re-read C-exec at `317b273e58`.
 
 ## 2026-11-28 — P2 (COORD 20261128T131713Z, claude/p2-reflect-pointer-orphan): reflect's TestValuePointerAndUnsafePointer/pointer disclosure RETIRED
 
-- **Reading.** At master `4a56f17a3a` every hosted flavour read reflect at 446 matched + 20 disclosed against a manifest
-  of 21, 0 undisclosed, so the sweep word was DISC on windows, linux-x64, linux-arm64, osx-arm64 and osx-x64 (osx-x64:
-  run 46157223284). The one entry no divergence matched was `TestValuePointerAndUnsafePointer/pointer`, on every
+- **Reading.** At master `4a56f17a3a` every hosted flavour read reflect at 446 matched + 20 disclosed against an
+  expectation of 21 (20 pinned entries plus the parent's roll-up), 0 undisclosed, so the sweep word was DISC on
+  windows, linux-x64, linux-arm64, osx-arm64 and osx-x64 (osx-x64: run 46157223284).
+  The one entry no divergence matched was `TestValuePointerAndUnsafePointer/pointer`, on every
   flavour alike, so it is retired outright rather than scoped per flavour.
 - **What made it pass.** `3e89160e55` (pfmt prototype, 2026-11-22): reflect's pointer number is the box's own uintptr
   conversion, so `ValueOf(ptr).Pointer()` equals `uintptr(unsafe.Pointer(ptr))`, which the subtest checks along with
   `UnsafePointer()`.
-- **Change.** The manifest entry removed (21 -> 20); proof page and README badge from the windows run's render; roster
-  row 446 + 20, linux and darwin segments 446 + 20 (darwin read 445 + 21 before), the three host headers and the
+- **Change.** The manifest entry removed (20 -> 19 pinned entries; the disclosed expectation 21 -> 20); proof page
+  and README badge from the windows run's render; roster row 446 + 20,
+  linux and darwin segments 446 + 20 (darwin read 445 + 21 before), the three host headers and the
   runtime-capability count re-derived. Re-read at the branch tip `0c9756fc61`, filter `reflect`, all PASS 446:
   linux both run 46158968888 (evidence `rebank-1.26.10.4/linux-arm64/evidence/h10-go1.26.11/P2-RFX-L1.tsv`), darwin
   run 46158971675 (`rebank-1.26.10.3/darwin/reread/P2-RFX.tsv` with a README section), windows run 46158974412.
