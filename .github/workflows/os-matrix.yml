@@ -2185,7 +2185,9 @@ jobs:
           # The tool, pinned.
           $tools = Join-Path $env:RUNNER_TEMP 'stack-tools'
           & dotnet tool install dotnet-stack --version 10.0.731102 --tool-path $tools *>&1 | ForEach-Object { Write-Host $_ }
-          $dotnetStack = Join-Path $tools 'dotnet-stack'
+          # The tool and the self-test are apphosts, named with .exe on windows.
+          $exeSuffix = if ($IsWindows) { '.exe' } else { '' }
+          $dotnetStack = Join-Path $tools "dotnet-stack$exeSuffix"
           $probeScript = Join-Path $PWD '.github/stack-probe.ps1'
 
           # 1. THE INSTRUMENT, PROVEN: a program parked in a non-inlined ProbeSelfTestHang must show that frame.
@@ -2204,7 +2206,7 @@ jobs:
               '    static void Main() => ProbeSelfTestHang();'
               '}')
           & dotnet build $hang -c Release -nologo -v q *>&1 | ForEach-Object { Write-Host $_ }
-          $selfExe = Join-Path $hang 'bin/Release/net10.0/stackprobe-selftest'
+          $selfExe = Join-Path $hang "bin/Release/net10.0/stackprobe-selftest$exeSuffix"
           $selfProc = Start-Process -FilePath $selfExe -PassThru
           $self = @(& $probeScript -Pattern '/stackprobe-selftest$' -At 5 -OutDir (Join-Path $art 'stack-selftest') -DotnetStack $dotnetStack -WaitForStartSeconds 120)
           Stop-Process -Id $selfProc.Id -Force -ErrorAction SilentlyContinue
