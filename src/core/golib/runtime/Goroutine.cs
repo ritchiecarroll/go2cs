@@ -253,6 +253,13 @@ namespace go.golib;
     // not its carrier (§12.1), and a goroutine adopted by a thread another one left starts at 0.
     internal int m_nativeDepth;
 
+    // cgo Phase 5 (DESIGN-native-call-seam §14, the owner's OQ-1 ruling): a panic an //export callback raised, caught at
+    // its thunk and recorded for the C call that called back, whose transition depth is m_callbackPanicDepth.
+    // GoNativeCall.Exit rethrows it when that call returns. One slot covers nesting: an inner call's record drains before
+    // the panic reaches the outer thunk. Like m_nativeDepth it follows the goroutine, never its carrier.
+    internal System.Runtime.ExceptionServices.ExceptionDispatchInfo? m_callbackPanic;
+    internal int m_callbackPanicDepth;
+
     /// <summary>MainExit counts this goroutine in runningPanicDefers, or stops counting it; the marks follow.</summary>
     internal void SetPanicDefersCounted(bool counted) => Volatile.Write(ref m_panicDefersCounted, counted ? 1 : 0);
 
