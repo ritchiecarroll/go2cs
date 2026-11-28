@@ -30,9 +30,10 @@ namespace go2cs;
 /// <para>
 /// A site's argument gives its type as the converter emits it: a lambda or a method group passes bare, and a
 /// func that can be nil passes as <c>(f).OrTypedNilFunc()</c>, which returns <c>object</c>, so the type is
-/// that call's <c>TDelegate</c>. A shape no binder takes (no result, a float, or an arity the referenced syscall
-/// has no <c>Register</c> overload for) is registered as a refusal with its facts, so Go's text reads the same
-/// under both runtimes. A method
+/// that call's <c>TDelegate</c>. A shape no binder takes (no result, or an arity the referenced syscall has no
+/// <c>Register</c> overload for) is registered as a refusal with its facts, a float among them, so Go's text reads
+/// the same under both runtimes; a float shape of an arity it binds registers, and the binder's check refuses it. A
+/// method
 /// that passes its own <c>object</c> parameter to a site (x/sys/windows.NewCallback) is a FORWARDER: it is
 /// marked with an assembly attribute, and in every compilation that references it its calls are sites.
 /// </para>

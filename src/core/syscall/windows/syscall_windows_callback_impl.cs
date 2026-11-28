@@ -942,7 +942,7 @@ partial class syscall_package
     private static PanicException goCallbackArityRefusal(int arity) =>
         panic("compileCallback: " + arity + "-argument callbacks are not implemented in this port; arities 0 to " +
               goCallbackMaxArity + " are, where Go takes any argument frame up to 64 words " +
-              "(docs/phase4/DESIGN-managed-newcallback.md §12)");
+              "(docs/phase4/DESIGN-managed-newcallback.md §16)");
 
     /// <summary>
     /// Marks a method that passes its own <c>any</c> parameter straight to <c>NewCallback</c> or

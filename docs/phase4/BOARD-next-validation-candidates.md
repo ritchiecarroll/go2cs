@@ -43614,4 +43614,17 @@ safety.
 
 — P1 (2026-11-28)
 
+## 2026-11-28 — P1 (NewCallback arities, P3 NIT 5): a spread of untyped nil emits `default.ꓸꓸꓸ` (OPEN)
+
+- **`f(nil...)` converts to invalid C#.** Go takes untyped nil as the spread slice of a variadic call; the converter
+  writes the operand as `default` and appends the spread operator, so `sum(nil...)` emits `sum(default.ꓸꓸꓸ)` and
+  `syscall.SyscallN(0, nil...)` emits `syscall.SyscallN(0, default.ꓸꓸꓸ)`, which do not compile. Both paths do it: the
+  general call path (`convExprList.go`, the spread suffix) and, since the arities seat, the syscall funnel
+  (`syscallKeepAliveAnalysis.go`, `convSyscallFunnelCall`). Loud, never wrong at run time. Run by P1 on a scratch
+  module with the arities converter (windows/amd64); the standard library has no such call. The fix is to drop the
+  spread for an untyped-nil operand and pass no variadic arguments, or to type the nil as the parameter's slice.
+- Owner: unrouted.
+
+— P1 (2026-11-28)
+
 <!-- {% endraw %} — keep this the FINAL line: the board is append-only and every append must land INSIDE the raw guard, or Jekyll's Liquid chokes on quoted Go composite-literal syntax (this exact failure took the Pages build down at f37ba28ef). -->
