@@ -20,7 +20,10 @@
 //   TestCgoSecCheckPkgConfigFlags, TestCgoSecCheckCompilerFlagsForInternalLink, cgoSecMakeTestCOFFSection,
 //   cgoSecMakeTestCOFFLongSection, TestCgoSecCheckLinkerInputFiles, TestCgoSecCheckLinkerCOFFDrectve and
 //   TestCgoSecCheckLinkerObjectSections: DERIVED FROM the same file, the functions of those names, names prefixed cgoSec
-//   and each test's body run inside cgoSecTestRun (cmd/go's state as its own tests see it).
+//   and each test's body run inside cgoSecTestRun (cmd/go's state as its own tests see it). Every directory Go's
+//   bodies plant with t.TempDir() is planted with cgoSecTempDir instead, beneath os.TempDir(): t.TempDir() lands
+//   beneath GOTMPDIR when it is set, which cmd/go's isLocalLinkerPath does not admit, so on such a box the planted
+//   directories read as host paths and the scans under test are skipped (P2 on train 19, 2026-11-28).
 
 package main
 
@@ -70,7 +73,13 @@ func cgoSecTempDir(t *testing.T) string {
 		t.Fatal(err)
 	}
 
-	t.Cleanup(func() { os.RemoveAll(dir) })
+	// A directory left behind is named, as t.TempDir() names one it cannot remove (P3's NIT 2 on 047589c950): a
+	// read-only module cache under the side-list row would otherwise linger unreported.
+	t.Cleanup(func() {
+		if err := os.RemoveAll(dir); err != nil {
+			t.Errorf("cgoSecTempDir: %v", err)
+		}
+	})
 
 	return dir
 }
