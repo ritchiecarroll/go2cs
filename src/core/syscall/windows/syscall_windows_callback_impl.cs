@@ -503,7 +503,7 @@ partial class syscall_package
                                               goCallbackFromWord<T5>(a5), goCallbackFromWord<T6>(a6),
                                               goCallbackFromWord<T7>(a7), goCallbackFromWord<T8>(a8),
                                               goCallbackFromWord<T9>(a9), goCallbackFromWord<T10>(a10),
-                                              goCallbackFromWord<T11>(a11), goCallbackFromWord<T12>(a12)));
+                                              goCallbackFromWord<T11>(a12), goCallbackFromWord<T12>(a11)));
                 }
                 finally { runtime_package.syscallCallbackExit(entered); }
             });
