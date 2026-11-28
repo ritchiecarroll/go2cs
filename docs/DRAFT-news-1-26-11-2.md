@@ -50,6 +50,25 @@
      Train 16 landed 2026-11-26 (master 7d8af59808): the Go attribution bullet is LANDED; cgo S4 and S6, the darwin
      bullets and the M:N headline stay PENDING. -->
 
+<!-- 2026-11-28 (P4): merged master ca3af91e62 (train 19) and re-derived from
+     `git log --first-parent 7d8af59808..ca3af91e62` (trains 17, 18 and 19).
+     Flipped to LANDED: cgo S4 and S6 (train 18), darwin/arm64 (train 17, its packaging train 19) and the darwin
+     syscall bracket (train 17). The D6 bullet that master's docs/DRAFT-news-next.md gained in train 19 is carried
+     into the darwin/arm64 bullet and one Upgrading line.
+     New bullets: operand order, the unexported-promotion refusal (GO2CS2016, registered at ca3af91e62), converted-code
+     warnings, cgo's own C sources (GO2CS2017, registered), the Windows library search under cgo, three fixes (typed
+     multi-variable declarations, func-valued result tuples, the foreign-embed adapter), three M:N sentences, and two
+     bullets for first runs by hand (test hosts, deploy-core roots). Four of the merges those two cite are train 16's
+     (7d8af59808, a70ec23ac6, 3eeac4987d, 04f29bcb20): the train 16 pass flipped one mark and gave them no bullet.
+     One PENDING bullet and one PENDING Upgrading line are new: the Native AOT folding default
+     (claude/i9-aot-fold-default), asked for by P3's read of that seat (COORD inbox 20261128T234629Z-P3.md).
+     Not here, as internal or cured inside this cycle: CI and workflow changes (the zig pins, the osx-arm64 legs'
+     binding, the flavour probe), test-only and record-only merges (D4's cpu reading, the go.lib NOTICE smoke arm, the
+     proof pages' host-fatal wording, the cgo mirrors log, test hygiene and its nil-pointer fix to this cycle's own
+     Pinner door), the converter's cache reset between roots, the master drift regen, the Go Test Explorer setting,
+     M:N row 19's movability rules, the enterSyscall rollback and F1's ReenterManaged fix (both cure code this cycle
+     added), and each train's union fixes. Still PENDING: the M:N headline, on G's rows. -->
+
 ---
 
 ## November XX, 2026 — TITLE PICKED AT RELEASE
@@ -99,6 +118,16 @@ and more of Go's own test suites match their Go results.
 <!-- 2026-11-26 (P4, owner steer via COORD 11:36Z): these four bullets give a first-time reader the features that the
      11-23 pass described only under Upgrading; the hand-written-C# consequences are in *Upgrading from an earlier
      release* at the bottom. Sources: the same merges, cited in that section's kept 11-23 text. -->
+- **[LANDED 6ac2b1d71f]** **A statement's calls run before its other operands are read, as Go's compiler orders
+  them.** In `x := pick(g, bump())`, where `bump` changes `g`, Go passes `pick` the new `g`, and C# reads operands
+  left to right and would pass the old one. go2cs now moves a statement's calls ahead of it where a call can change
+  something an earlier operand reads, so the converted statement reads what Go reads. A few forms keep C#'s order,
+  among them a `case` expression and a package-level variable's initializer
+  ([Known issues](KnownIssues.md#operand-order-limits)).
+  <!-- 2026-11-28 (P4): train 17, merge 6ac2b1d71f (claude/p4-operand-order e3983a2d81). The text: KnownIssues.md
+       "In a few statement forms, a variable read beside a call can see its value from before the call", and
+       ConversionStrategies-Reference/multi-assignment.md, "A call runs before the plain operands of its statement".
+       Design: docs/DESIGN-operand-order.md. -->
 
 - **[LANDED 5cd4536a09]** **A generic under a method-set constraint that is not
   self-referential now converts within its own package.** On every converted platform, a generic function or type
@@ -126,6 +155,22 @@ and more of Go's own test suites match their Go results.
   <!-- 2026-11-23 (P1): landed by train 1, merge f4f933aac7 (claude/p5-dot5-godebug-adapter cbc0aa3cc8). "a new error
        code" became GO2CS2014. Dropped as internal (a review copy, not shipped code): "A package written entirely by
        hand now has the markers in its review copies (`.cs.auto`) rewritten too." -->
+- **[LANDED 4a56f17a3a]** **A conversion that would call the wrong unexported method stops by name.** Go names an
+  unexported method by its package, so a type that embeds another package's struct can hold that package's `m` and
+  an `m` of its own. Where such a value is converted to an interface of that package that declares `m`, and the type
+  declares its own `m` or `m` returns a value, go2cs stops with error `GO2CS2016`; before, the converted program
+  called the wrong method or failed to build. Passing the embedded value itself converts. The marker methods of
+  generated gRPC code, which return nothing, convert as before
+  ([Known issues](KnownIssues.md#another-packages-unexported-interface-method-met-through-an-embedded-struct-is-refused)).
+  <!-- 2026-11-28 (P4): train 18, merge 4a56f17a3a (claude/p4-unexported-promotion-refusal 840dce875b2). The text:
+       the KnownIssues.md entry and DiagnosticCodes.md's GO2CS2016 row. The full fix is planned for a later release. -->
+- **[LANDED f8b40575c3]** **Converted code compiles with fewer C# warnings.** A blank name in a package-level
+  multi-value declaration no longer leaves a field nothing reads (CS0649), a constant too wide for 32 bits is written
+  `unchecked` where the compiler asks for it (CS8778), and an interface method that an embedded interface also
+  declares is marked `new` (CS0108).
+  <!-- 2026-11-28 (P4): train 19, merge f8b40575c3 (claude/p4-emit-warnings 834dd5ca041), from the owner's go2cs.slnx
+       warnings table. The standard library's footprint is one source file and its package's position map, the same
+       on each target. -->
 - **[LANDED 4029e7f3d4, 027073dd1f]** **Stack traces and `runtime.FuncForPC` name functions as Go does.** Every
   function literal now carries its Go name in a `[GoFunc]` attribute (`[GoFunc("main.func1")] () => …`, and
   `(*runner).fork.func1` for one inside a method), and a frame of a method body is named as Go names the method. A
@@ -181,13 +226,48 @@ and more of Go's own test suites match their Go results.
   <!-- 2026-11-26 (P4): train 14, merges ee5f90adc4 (claude/h-cgo-res-ptr-r6 32d3a5436a: cgo 3.4 seats 4a/4c and the
        struct image door) and 6e69ce74ac (claude/h-cgo-res-ptr-r7 3471d8820e: the larger second view refused,
        same-root sharing). -->
-- **[PENDING claude/h-cgo-s4-r3]** **Go memory handed to C as `void *` under `-cgo`.** A number made from Go
-  memory and passed to a `void *`, `uintptr_t` or `intptr_t` parameter crosses back to the memory it came from.
+- **[LANDED bddb992e0c]** **Go memory handed to C as `void *` under `-cgo`.** A number made from Go
+  memory and passed to a `void *`, `uintptr_t` or `intptr_t` parameter crosses back to the memory it came from. That
+  memory is held still for the call when it holds no Go pointers. A number one past its end, the end of a begin/end
+  pair, may be compared in C and not read or written through ([Limitations](Limitations.md#cgo)).
   <!-- 2026-11-26 (P4): was QUEUED for train 15 (assembled 092e546f26); train 15 was re-assembled without it at
        05a60b597d (COORD FLEET 13:29Z), and S4 moves to train 16 with S6. Drop the bullet if it misses the release. -->
-- **[PENDING claude/h-cgo-s6-r6]** **`runtime.Pinner` under `-cgo`.** A pinned Go value handed to C stays where C
-  can keep it, and a pinned slot at a door that cannot honour the pin is refused.
+  <!-- 2026-11-28 (P4): train 18, merge bddb992e0c (claude/h-cgo-s6-r12 8707e4d459, the S4 cure and S6 together).
+       The two added sentences: Limitations.md, cgo, "a number made from a Go pointer"
+       (docs/phase4/DESIGN-cgo-phase3-marshaling.md 20.8 and 20.10). The first sentence's parameter list is the
+       2026-11-26 text, to be read against that section at release. -->
+- **[LANDED bddb992e0c]** **`runtime.Pinner` under `-cgo`.** C may keep a Go pointer past the call when a
+  `runtime.Pinner` pins the memory, as cgo requires: the pin holds the value and every array inside it still until
+  `Unpin`. A pinned value whose Go layout is not its C layout, such as a struct that holds an array, is refused by
+  name. Pin the whole value: pinning one element of an array does not pin the struct around it
+  ([Limitations](Limitations.md#cgo)).
   <!-- 2026-11-26 (P4): cgo S6, tip 0256e76fb6, not in a train at d6805be2e8. Drop the bullet if it misses. -->
+  <!-- 2026-11-28 (P4): train 18, merge bddb992e0c. Rewritten from Limitations.md, cgo, "C may keep a Go pointer past
+       the call" (DESIGN-cgo-phase3-marshaling.md 21, 21.7 and 21.9). -->
+- **[LANDED 299d32d798, ca3af91e62]** **A cgo package's own C code is compiled under `-cgo`.** A function or variable
+  that the cgo preamble defines, or that a C or assembly file of the package defines, is compiled into a side
+  library beside the bindings and called there; before, only C that a shared library defines converted. A package
+  that names `#cgo pkg-config` does not take this route yet. A name that a C++, Objective-C, Fortran or `.syso` file
+  of the package could define is refused by name. A file of the package's own that nothing in its Go needs is left
+  out and named by warning `GO2CS2017`: a constructor in it runs under Go and not in the converted program
+  ([Limitations](Limitations.md#cgo), [Diagnostic codes](DiagnosticCodes.md)).
+  <!-- 2026-11-28 (P4): train 19, merges 299d32d798 (claude/h-cgo-p4-sidebuild a479d9b97c, cgo Phase 4: the preamble's
+       definitions, the side build, and the #cgo flag checks of cmd/go's security.go) and ca3af91e62
+       (claude/h-cgo-p4b-own-sources 4e0e2912c5, Phase 4b: the package's own C and assembly files). The text:
+       Limitations.md, cgo, "What is refused, by name", the `#define` item, and DiagnosticCodes.md's GO2CS2017 row.
+       Designs: docs/phase4/DESIGN-cgo-phase4-sidebuild.md and DESIGN-cgo-phase4b-own-sources.md. -->
+- **[LANDED f72cb41c75]** **On Windows, a converted cgo program does not load a library's dependents from the current
+  directory or `PATH`.** A library the cgo bindings name loads from beside the assembly or the application, or from
+  the system's own directories, and so does every library it loads in turn. A hand-written `[DllImport]` compiled
+  into the same assembly is held to the same places. This is stricter than a Go binary, whose dependents Windows may
+  take from the current directory or `PATH`: here a library whose dependent is only there fails to load, and the
+  error names the library. Linux and macOS are unchanged.
+  <!-- 2026-11-28 (P4): train 19, merge f72cb41c75 (claude/p1-cgo-resolve-dllsearch 4367739e3c, SECURITY): 1343059b1b
+       (LoadLibraryExW with the DLL-load-directory and default-directories search flags), 6ee48bf576 (a hand-owned
+       import in a cgo assembly), 4367739e3c (a dotted import name; the unowned search follows the runtime's
+       directories). The Go contrast and the refusal are the seat's row
+       TestCgoResolveHoldsABoundLibrarysDependentsOutOfTheCurrentDirectory (cgo-e2e, win-x64). No user page describes
+       this yet: read the wording against the seat at release. -->
 - **[LANDED 90e20f2d49, 3d7d5e6ec0]** **A pointer word stored through `*unsafe.Pointer` or into a func variable is
   kept.** `*p` and `*p = v`, where `p` is a `*unsafe.Pointer` that names a word of C memory or of Go memory rebuilt
   from a number, read and write that word. Storing a func value's word into a func variable through `unsafe.Pointer`
@@ -306,6 +386,17 @@ and more of Go's own test suites match their Go results.
        allocation about 53 KB lower per run." Start-up: train 1, merge 2506d6d48f (claude/p5-b3-a1-keys ec60592f47,
        golib 0a59f08ab1), docs/phase4/DATA-startup-method-sets-a1.md: BigAst wall -297 ms paired median, 30/30 faster
        (cloud linux/amd64, 4 vCPU, JIT). -->
+- **[PENDING claude/i9-aot-fold-default]** **A Native AOT publish is several times faster by default, and its
+  executable is larger.** A program that references the `go.*` packages now publishes with the .NET SDK's folding of
+  identical method bodies turned off; that one pass took most of the compiler's time. The program runs the same. To
+  fold again and get the smaller executable, set `IlcFoldIdenticalMethodBodies` to `true` in the project or with
+  `-p:` on the publish ([Tuning](Tuning.md#native-aot-method-body-folding)).
+  <!-- 2026-11-28 (P4): P3's read of the seat at 5ef365e18c (COORD inbox 20261128T234629Z-P3.md, SHOULD-FIX 2) asks
+       for this line: what changed, the size cost, how to turn folding back on. The seat is not in a train and its
+       tip moves with the fold of that read, so the mark names the branch. The readings are the seat's (Tuning.md on
+       that branch: the Performance suite's PerfString on win-x64, its executable about an eighth larger, its run time
+       unchanged); no figure is given here, per the style rule. Drop this bullet and its Upgrading line if the seat
+       misses the release. -->
 - **[LANDED 69feb33d6b, d0659896d7]** **A converted program runs on a newer .NET when .NET 10 is missing.** A
   converted executable, Windows GUI program or test host that references the `go.*` packages rolls forward to the
   newest installed .NET when no .NET 10 runtime is present, and a go2cs clone builds with a newer .NET SDK. The
@@ -346,6 +437,17 @@ and more of Go's own test suites match their Go results.
        twins (AsyncTwins.md at 51f4d4b37a, "The rest of the standard library" and "The published packages"), so the
        next sentence stands. Landed: train 11, 639adf1cda (claude/r-mn-row4-stack 37fede0ea6, M:N row 4) and
        40500f2972 (claude/r-mn-n10-statics d4600c7264, row 11 N10). -->
+  **[LANDED 30e537ff41]** A wait the scheduler cannot see, such as a .NET lock or a native call in hand-written C#,
+  holds its thread: the scheduler gives the goroutine's processor to other work and adds threads up to Go's thread
+  limit, and hand-written C# can bracket a native call that blocks with `GoNativeCall`.
+  **[LANDED 6b75691b6a]** `sync.WaitGroup.Wait` has a twin, so a goroutine waiting on a group gives its thread back.
+  **[LANDED a3cbedfd46]** A converted test host built with twins runs each test in its twin, so a module's tests can
+  run on the pool.
+  <!-- 2026-11-28 (P4): train 17, merge 30e537ff41 (claude/r-mn-n5-sleep f6fea730a9, M:N row 13 and the N5
+       follow-up; KnownIssues.md, the M:N section's "A wait the scheduler cannot see" and "C# that blocks in its own
+       native call" paragraphs); train 19, merge 6b75691b6a (claude/p4-wg-twin 6204ef9c12f;
+       docs/phase4/DESIGN-mn-waitgroup-twin.md); train 18, merge a3cbedfd46 (claude/r-mn-test-twin be7f6beff5;
+       docs/phase4/DESIGN-mn-test-twin.md). -->
   <!-- (b)-dependent --> The published `go.*` packages are not built with twins, and a program that does not opt
   in runs each goroutine on its own thread, as before. The diagnostics `GO2CS0014`, `GO2CS0015`, `GO2CS0017`,
   `GO2CS0018`, `GO2CS0019`, `GO2CS0020` and `GO2CS0021` come only from a build with twins
@@ -361,15 +463,43 @@ and more of Go's own test suites match their Go results.
        and f0f44ca4eb (g-mn-twins-p45, GoStdlibTwins default off); train 7 e280cae69d (g-mn-refblock, the Go-order
        note). The text: KnownIssues.md "Goroutines on a shared pool of threads (M:N) are experimental". GO2CS0016 is
        not listed here: it is the GoFrame rule, reported in every build (Upgrading, above). -->
-- **[PENDING claude/p5-darwin-arm64-flip]** **darwin/arm64 is converted as its own platform.** The standard library
-  is emitted for Apple silicon as for the other four targets, and `internal/cpu` reads the processor's features at
-  start-up, where darwin/arm64 used darwin/amd64's code.
+- **[LANDED 195544727e, 794356390d]** **darwin/arm64 is converted as its own platform, and the packages carry
+  it.** The standard library is emitted for Apple silicon as for the other four targets, and `internal/cpu` reads the
+  processor's features at start-up, where darwin/arm64 used darwin/amd64's code. The `osx-arm64` assets of every
+  package that differs by platform are now that build, where they were the darwin/amd64 build that `osx-x64` also
+  carries: on an Apple-silicon Mac, `internal/goarch` reports `arm64` and Go's `_arm64.go` files are in the packages,
+  as `runtime.GOARCH` already reported.
   <!-- 2026-11-26 (P4): D2, tip f6830223fb, not in a train at d6805be2e8. P5 leads; D5 (the golib-tests read) is
        still owed, so Apple silicon keeps darwin/amd64 until it lands. Drop the bullet if the flip misses. -->
+  <!-- 2026-11-28 (P4): train 17, merge 195544727e (claude/p5-darwin-arm64-flip 5cc261fbef, D2, the corpus flavour),
+       with D3 af3b7995a9 (the flavour probe) and D5 b5b10144db (the osx-arm64 legs); train 18, aa22afb9f3
+       (claude/p5-t17-should1 4d1a42ca05, the D2/D3 follow-up); train 19, merge 794356390d (claude/p5-darwin-arm64-d6
+       4cc0398458, D6: the osx-arm64 assets) and b3f034bda8 (D4: cpu.ARM64 compared field by field with Go's own
+       reading on each Mac, HasDIT the one disclosed departure). The packaging sentences are P5's D6 bullet from
+       master's docs/DRAFT-news-next.md at ca3af91e62; its sentence on the removed constants is under Upgrading. On
+       release day docs/KnownIssues.md "On Apple silicon, the standard library is the amd64 build" is rewritten with
+       this entry (P5's note in that bullet's comment). Design: docs/phase4/DESIGN-darwin-arm64-flavour.md. -->
 - **Fixes.**
-  - **[PENDING claude/r-darwin-syscall-bracket]** On darwin, `syscall.Syscall`, `Syscall6`, `Syscall9` and
+  - **[LANDED 02e7c06790]** On darwin, `syscall.Syscall`, `Syscall6`, `Syscall9` and
     `syscalln` tell the runtime they are in a system call, as Go's do, so other goroutines run while one waits there.
     <!-- 2026-11-26 (P4): tip ec4daed46c, not in a train at d6805be2e8. Drop if it misses. -->
+    <!-- 2026-11-28 (P4): train 17, merge 02e7c06790 (claude/r-darwin-syscall-bracket 2de6b44c32;
+         docs/phase4/DESIGN-darwin-syscall-bracket.md). -->
+  - **[LANDED 19bfc20cb9]** `var a, b T = f()`, a typed declaration of several variables from one call, gives each
+    variable its own result, converted to `T`. Before, the first variable took the whole result and the others were
+    zero, silently when `T` is an interface. The comma-ok and package-level forms convert the same way.
+    <!-- 2026-11-28 (P4): train 19, merge 19bfc20cb9 (claude/p6-multivar-decl 2110b23cd0, F6; behavioral
+         MultiVarDeclTuple, red first). The text: ConversionStrategies-Reference/multi-result-and-comma-ok.md. -->
+  - **[LANDED 3c98da4150]** A function literal whose results include a func value converts, and so does a value of a
+    named func type returned through an unnamed func result; both failed to build. golang.org/x/time's `rate` and
+    golang.org/x/sync's `errgroup` reach these shapes.
+    <!-- 2026-11-28 (P4): train 18, merge 3c98da4150 (claude/p6-func-tuple-results 7722cfd17c, F2 and F3; behavioral
+         FuncLitTupleResultInfer (CS8917, CS8130 before) and NamedFuncTupleResult (CS0029 before)). The text:
+         ConversionStrategies-Reference/pointers.md and interfaces.md. -->
+  - **[LANDED 0b6295683d]** A struct that embeds another package's struct by value, converted to an interface through
+    a pointer, builds; the generated adapter's forwarders failed with `CS1929`.
+    <!-- 2026-11-28 (P4): train 18, merge 0b6295683d (claude/p4-foreign-embed-adapter e14f91e1986; behavioral
+         ForeignEmbedPromotedPointer, red first). -->
   - **[LANDED 1be6009846]** A goroutine waiting on a network or file deadline no longer deadlocks against the poller
     that wakes it; the wait now releases its scheduler hold after the poller's lock.
     <!-- 2026-11-26 (P4): train 11, merge 1be6009846 (claude/p5-pollblock-deadlock 447e629247: pollBlock lock order,
@@ -470,6 +600,23 @@ and more of Go's own test suites match their Go results.
   <!-- 2026-11-26 (P4): train 14, merges 766ace68e6 (claude/i9-reflect-convert-nil-func eb35afbabb), 2cc30ff0ad
        (claude/i9-slog-calldepth-recv 89d185b7a0), 592b00de1c (claude/p1-testing-arm64 d753602e3f); train 13,
        823e17f720 (claude/p1-tbhelper-retire a278806f98, cured by the unoptimized test host). -->
+- **[LANDED 7d8af59808, 4126d7073c]** **A converted test host says how to run it.** `dotnet test` on a converted
+  test host stops with an error that names the command to run; before, it ran nothing and reported success. A test
+  host converted outside a go2cs root builds from the command line and in an IDE. A module's test host run by hand
+  takes the module root its conversion recorded, so `GO2CS_MODULE_ROOT` is needed only to name another.
+  <!-- 2026-11-28 (P4): train 16, merge 7d8af59808 (claude/p6-tests-host-pin ef4c69de9c, S4 and S5 of the .NET 11
+       usability pass: 0a10cc9f10 "a converted test host refuses `dotnet test` by name", and the out-of-root host);
+       train 17, merge 4126d7073c (claude/p6-module-root-default 8cde5166c8: the variable, then the recorded root,
+       then the refusal). Not given a bullet at the train 16 pass. -->
+- **[LANDED a70ec23ac6, 3eeac4987d, 04f29bcb20]** **A deploy-core root builds for the machine it is on.**
+  `deploy-core` records the host's platform in the root, so a program converted in place there on Linux or macOS
+  builds for that platform without `-p:GoTargetOS`, and a `-recurse` conversion run in place in such a root builds.
+  A program built for another operating system prints its warning first at start-up, where it stopped on a missing
+  system library before the warning.
+  <!-- 2026-11-28 (P4): train 16, merges a70ec23ac6 (claude/p1-deploy-core-platform 95b0008bd3), 3eeac4987d
+       (claude/p1-inplace-deploy-gen 0133b2e64f: the generator-output redirection guarded on its own props, CS2021
+       before) and 04f29bcb20 (claude/p6-hostofrecord-order 0482602aab: the host-of-record check is the first start-up
+       step; the warning is the one docs/ConvertingAModule.md describes). Not given a bullet at the train 16 pass. -->
 - **[LANDED 68d912305a]** **A module converted against a local go2cs root records its
   target platform.** The output root names the .NET it targets and rolls forward to a newer one, and NuGet's restore
   reads the same platform, so a machine with only a newer .NET builds it.
@@ -573,6 +720,15 @@ or written by hand beside, an earlier go.* release.
   error `GO2CS0016`.
 - **[LANDED 27edc19447]** Generated names of anonymous Go types (`Box_T`, `pair_T`) are gone; name the declared Go type.
 - **[LANDED c7cba87148, c46de600d9]** `net/http/fcgi`'s `record` type is `Δrecord`, its holder `fcgiᴛΔrecord`.
+- **[LANDED 794356390d]** On Apple silicon, the `syscall` constants Go declares only for darwin/amd64 (among them
+  `F_MARKDEPENDENCY`, `SYS_PROFIL` and the `SIOC…` and `SO_RESTRICT…` sets) are gone from the `osx-arm64` asset, as
+  they are from Go on that Mac. An `osx-arm64` assembly built against an earlier package that reads one fails with
+  `MissingMethodException`; the rebuild in the first item covers it.
+  <!-- 2026-11-28 (P4): P5's D6 bullet (master's docs/DRAFT-news-next.md at ca3af91e62), its break sentence. Its
+       source comment there gives the census (the reachable removals are syscall's) and P2's floor ruling. -->
+- **[PENDING claude/i9-aot-fold-default]** A Native AOT publish no longer folds identical method bodies unless the
+  project sets `IlcFoldIdenticalMethodBodies`, so its executable is larger than the same publish against 1.26.11.1.
+  Set the property to `true` for the earlier size ([Tuning](Tuning.md#native-aot-method-body-folding)).
 <!-- 2026-11-26 (P4, owner steer via COORD 11:36Z: "any upgrade notes or warnings can go in their own section towards
      the bottom. Less critical for breaking changes from prior releases since use is still expected to be very low").
      Moved from the top of the entry and shortened to one line each. The D line points at the D bullet under What
