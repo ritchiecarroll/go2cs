@@ -172,12 +172,16 @@ func halved[T floaty](v T) T         { return v * T(0.5) }
 func narrowConv[T integer64]() T     { return T(1 << 40 >> 20) }
 func scaledF[T floaty]() T           { return (1 << 40) / 1e6 }
 func timesF[T wide]() T              { return 1 << 40 * 1.5 }
+func unit[T floaty](v T) T           { return v / (1 << 64) }
+func below[T floaty](v T) bool       { return v < 1<<70 }
+func tripled[T floaty](v T) T        { return v + ((0.1 + 0.2) * 10) }
 
 func main() {
 	fmt.Println(scaled(int32(2)), negated(1.5), one[int32](), positive(-1.0), passConst(int32(1)), varConst[float64]())
 	fmt.Println(half(float32(3)), nonzero(0.0), varInteger[uint8](), cplxOne(complex64(1)), strVar[string]())
 	fmt.Println(shifted(int64(1)), signBit[float64](), narrowed[int64](), ulp(1.0), named[int64](), lit[int64](), nine[float64]())
 	fmt.Println(halved(float32(5)), narrowConv[uint64](), scaledF[float32](), timesF[float64]())
+	fmt.Println(unit(1.0), below(float32(2)), tripled(1.0))
 }
 `)
 
@@ -233,6 +237,12 @@ func main() {
 		// A float operator form folds too; an integral one renders as its integer.
 		"return builtin.ConvertToType<T>(1.099511627776e+06D);",
 		"return builtin.ConvertToType<T>(1649267441664L);",
+		// A value past 64 bits fits only a float set, and folds as a double: C# reads `1 << 64` as 1 and `1 << 70`
+		// as 64. A float form whose value is an integer folds to that integer even inside int32: a double computes
+		// (0.1 + 0.2) * 10 as 3.0000000000000004, where Go's constant is 3.
+		"return v / builtin.ConvertToType<T>(18446744073709551616D);",
+		"return v < builtin.ConvertToType<T>(1180591620717411303424D);",
+		"return v + builtin.ConvertToType<T>(3);",
 		// A complex set and a ~string set have no ConvertToType overload, so their constants stay as they were
 		// (the ~string shape is an OPEN BOARD row, 2026-11-28).
 		"return v * 2;",
@@ -244,7 +254,8 @@ func main() {
 	}
 
 	for _, refused := range []string{"any step", "(T)5", "builtin.ConvertToType<T>(builtin.ConvertToType<T>(", "(T)9",
-		"(T)0.5D", "ConvertToType<T>(1 << 40)", "ConvertToType<T>(1 << 31)", "ConvertToType<T>(1 << 53)"} {
+		"(T)0.5D", "ConvertToType<T>(1 << 40)", "ConvertToType<T>(1 << 31)", "ConvertToType<T>(1 << 53)",
+		"ConvertToType<T>(1 << 64)", "ConvertToType<T>(1 << 70)", "0.1D + 0.2D"} {
 		if strings.Contains(mainCs, refused) {
 			t.Errorf("unexpected %q in the emission:\n%s", refused, mainCs)
 		}

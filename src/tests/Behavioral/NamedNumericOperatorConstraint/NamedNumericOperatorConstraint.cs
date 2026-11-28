@@ -106,6 +106,22 @@ internal static T halved<T>(T v)
     where T : /* ~float32 | ~float64 */ IAdditionOperators<T, T, T>, ISubtractionOperators<T, T, T>, IMultiplyOperators<T, T, T>, IDivisionOperators<T, T, T>, IIncrementOperators<T>, IDecrementOperators<T>, IUnaryNegationOperators<T, T>, IEqualityOperators<T, T, bool>, IComparisonOperators<T, T, bool>, new()
 { return v * builtin.ConvertToType<T>(0.5D); }
 
+internal static T unit<T>(T v)
+    where T : /* ~float32 | ~float64 */ IAdditionOperators<T, T, T>, ISubtractionOperators<T, T, T>, IMultiplyOperators<T, T, T>, IDivisionOperators<T, T, T>, IIncrementOperators<T>, IDecrementOperators<T>, IUnaryNegationOperators<T, T>, IEqualityOperators<T, T, bool>, IComparisonOperators<T, T, bool>, new()
+{ return v / builtin.ConvertToType<T>(1 << 64); }
+
+internal static T scaledUp<T>(T v)
+    where T : /* ~float32 | ~float64 */ IAdditionOperators<T, T, T>, ISubtractionOperators<T, T, T>, IMultiplyOperators<T, T, T>, IDivisionOperators<T, T, T>, IIncrementOperators<T>, IDecrementOperators<T>, IUnaryNegationOperators<T, T>, IEqualityOperators<T, T, bool>, IComparisonOperators<T, T, bool>, new()
+{ return v * builtin.ConvertToType<T>(1 << 70); }
+
+internal static bool below<T>(T v)
+    where T : /* ~float32 | ~float64 */ IAdditionOperators<T, T, T>, ISubtractionOperators<T, T, T>, IMultiplyOperators<T, T, T>, IDivisionOperators<T, T, T>, IIncrementOperators<T>, IDecrementOperators<T>, IUnaryNegationOperators<T, T>, IEqualityOperators<T, T, bool>, IComparisonOperators<T, T, bool>, new()
+{ return v < builtin.ConvertToType<T>(1 << 64); }
+
+internal static T tripled<T>(T v)
+    where T : /* ~float32 | ~float64 */ IAdditionOperators<T, T, T>, ISubtractionOperators<T, T, T>, IMultiplyOperators<T, T, T>, IDivisionOperators<T, T, T>, IIncrementOperators<T>, IDecrementOperators<T>, IUnaryNegationOperators<T, T>, IEqualityOperators<T, T, bool>, IComparisonOperators<T, T, bool>, new()
+{ return v * builtin.ConvertToType<T>((0.1D + 0.2D) * 10); }
+
 internal static void main() {
     stringID a = 12345;
     stringID b = 11;
@@ -132,6 +148,8 @@ internal static void main() {
 
     fmt.Println(shifted((ticks)1), shifted((celsius)0.5D), signBit<ticks>(), signBit<celsius>(), narrowed<ticks>(), narrowed<celsius>());
     fmt.Println(nine<offset>(), nine<celsius>(), isZero((offset)0), isZero((celsius)0.5D), halved((celsius)3D), halved((float32)5F));
+    fmt.Println(unit((celsius)1D), unit((float32)1F), scaledUp((celsius)1D), scaledUp((float32)1F), below((celsius)2D), below((celsius)(36893488147419103232D)));
+    fmt.Println(tripled((celsius)1D) == 3D, tripled((float32)1F) == 3F);
 }
 
 } // end main_package

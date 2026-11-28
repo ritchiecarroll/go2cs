@@ -87,6 +87,18 @@ func isZero[T ~int32 | ~float64](v T) bool { return v == T(0) }
 
 func halved[T ~float32 | ~float64](v T) T { return v * T(0.5) }
 
+// A value past 64 bits fits only a float set. Computed in C#, `1 << 64` masks its shift count to 6 bits and reads 1,
+// and `1 << 70` reads 64.
+func unit[T ~float32 | ~float64](v T) T { return v / (1 << 64) }
+
+func scaledUp[T ~float32 | ~float64](v T) T { return v * (1 << 70) }
+
+func below[T ~float32 | ~float64](v T) bool { return v < 1<<64 }
+
+// A float constant expression whose value is an integer is the exact constant: Go's (0.1 + 0.2) * 10 is 3,
+// where a double computes 3.0000000000000004.
+func tripled[T ~float32 | ~float64](v T) T { return v * ((0.1 + 0.2) * 10) }
+
 func main() {
 	var a stringID = 12345
 	var b stringID = 11
@@ -119,4 +131,6 @@ func main() {
 	// constant expressions typed T, and constants converted to T
 	fmt.Println(shifted(ticks(1)), shifted(celsius(0.5)), signBit[ticks](), signBit[celsius](), narrowed[ticks](), narrowed[celsius]())
 	fmt.Println(nine[offset](), nine[celsius](), isZero(offset(0)), isZero(celsius(0.5)), halved(celsius(3)), halved(float32(5)))
+	fmt.Println(unit(celsius(1)), unit(float32(1)), scaledUp(celsius(1)), scaledUp(float32(1)), below(celsius(2)), below(celsius(1<<65)))
+	fmt.Println(tripled(celsius(1)) == 3, tripled(float32(1)) == 3)
 }
