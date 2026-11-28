@@ -545,6 +545,7 @@
     <None Include="$(MSBuildThisFileDirectory)internal\repoguard\rootFrameLines_test.go" />
     <None Include="$(MSBuildThisFileDirectory)lazyPackageVarOperations.go" />
     <None Include="$(MSBuildThisFileDirectory)lazyPackageVar_test.go" />
+    <None Include="$(MSBuildThisFileDirectory)lhsSliceShadow_test.go" />
     <None Include="$(MSBuildThisFileDirectory)liftedTypeNames.go" />
     <None Include="$(MSBuildThisFileDirectory)liftedTypeParams.go" />
     <None Include="$(MSBuildThisFileDirectory)lineEndingSeams_test.go" />
