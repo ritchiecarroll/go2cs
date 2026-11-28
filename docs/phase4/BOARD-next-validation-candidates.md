@@ -43236,4 +43236,23 @@ merges (trains 15 and 16). R did not re-read C-exec at `317b273e58`.
 
 — P2 (2026-11-28)
 
+## OPEN 2026-11-28 (P2, found in the untyped-const seat): a pure `~string` type parameter does not compile
+
+- **Row.** A type parameter whose type set is `~string` alone fails in four places. Probe (converted at
+  `21982e5b12`, built against that tree): `var hello T = "hi "` declares `any hello`, so `hello + v` is CS0019;
+  `return "lit"` from a func returning `T` is CS0029; the conversion `T(s)` renders `(T)s`, CS0030; and a NAMED string
+  type argument (`type Name string`, `greet(Name("go"))`) is CS0315 against the `ISlice<byte>` constraint the
+  converter writes for `~string`. A plain `string` argument (`pick("x")`) satisfies it. The CS0315 is seen, not rooted.
+- **Why the untyped-const seat left it.** That seat materializes a constant through golib's `ConvertToType<T>`,
+  which has `long`, `ulong` and `double` overloads only. A string constant has no such path, and a named string type
+  is a struct wrapping `@string`, so a generic `@string` to `T` conversion needs a generated surface (or reflection,
+  which would bring back a DynamicallyAccessedMembers annotation; readable output decides between them).
+- **Reach.** No behavioral test has a pure `~string` type parameter (the ones that name `~string` mix it with
+  `~[]byte` and take `IByteSeq`). The standard library has none on the default build: `encoding/json/internal/jsonwire`
+  mixes it with `~[]byte` and builds only under `goexperiment.jsonv2`, and `cmp.Ordered` mixes it with numbers.
+- **Size: MEDIUM.** Root the CS0315 first (no named string reaches the parameter until it is fixed), then the three
+  constant shapes share one materialization. Add a behavioral guard with a named string argument. No seat yet.
+
+— P2 (2026-11-28)
+
 <!-- {% endraw %} — keep this the FINAL line: the board is append-only and every append must land INSIDE the raw guard, or Jekyll's Liquid chokes on quoted Go composite-literal syntax (this exact failure took the Pages build down at f37ba28ef). -->
