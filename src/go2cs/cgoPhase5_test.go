@@ -30,6 +30,7 @@ extern int add_handle(void *, int);
 extern int boom(int);
 extern int nested(int);
 extern int deref(int *);
+extern int quit(int);
 int call_twice(int (*f)(int), int v) { return f(f(v)); }
 static int call_with(int (*f)(void *, int), void *h, int v) { return f(h, v); }
 static int call_n(int (*f)(int), int n) { int s = 0; for (int i = 0; i < n; i++) s += f(i); return s; }
@@ -50,6 +51,7 @@ import "C"
 
 import (
 	"fmt"
+	"runtime"
 	"unsafe"
 )
 
@@ -79,6 +81,19 @@ func nested(v C.int) C.int { return C.call_twice((*[0]byte)(C.twice_go), v) + 1 
 
 //export deref
 func deref(p *C.int) C.int { return *p + 1 }
+
+var quitCalls int
+
+//export quit
+func quit(v C.int) C.int {
+	quitCalls++
+
+	if v == 1 {
+		runtime.Goexit()
+	}
+
+	return v
+}
 `
 
 func cgoPhase5Files(main string) map[string]string {
@@ -148,6 +163,27 @@ import "fmt"
 
 func main() {
 	fmt.Println("deref", C.call_ptr((*[0]byte)(C.deref), 41))
+}
+`))
+}
+
+// G's condition 5 on OQ-1: Goexit in a callback (t.FailNow's path) takes the panic's slot, and the goroutine ends
+// running its deferred calls, as under go, whose Goexit through C frames this arm is the first to probe.
+func TestCgoPhase5FAGoexitInACallbackEndsItsGoroutineAsGoDoes(t *testing.T) {
+	runCgoPhase4Files(t, cgoPhase5Files(`
+import "fmt"
+
+func main() {
+	done := make(chan bool)
+
+	go func() {
+		defer close(done)
+		defer func() { fmt.Println("deferred", quitCalls) }()
+		fmt.Println("sum", C.call_n((*[0]byte)(C.quit), 3))
+	}()
+
+	<-done
+	fmt.Println("after", quitCalls)
 }
 `))
 }
