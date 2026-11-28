@@ -411,6 +411,9 @@ too**, so the part of D4 that answers this seats WITH D2 (R6).
   (`target OS darwin (flavor arch arm64)` on osx-arm64, `amd64` on osx-x64) and refuses a shard whose header differs,
   since sweep-shard uploads no timing file and the header is the only flavour evidence. A cell BELOW the banked darwin cell
   on either leg is a finding.
+- **Result (2026-11-28).** All 15 shards read at `138845e316`, 30 of 30 legs on the asserted flavour: 472 cells, 470 AT,
+  2 ABOVE (`reflect` on both RIDs, one orphaned disclosure), 0 BELOW. No osx-arm64 cell moves and no per-RID note is
+  added. Record: `docs/phase4/data/darwin-arm64-d7/hosted-138845e316/README.md`.
 
 ## 8. The hop-runbook steps it reuses
 
