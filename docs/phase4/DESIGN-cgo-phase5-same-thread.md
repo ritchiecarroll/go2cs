@@ -307,5 +307,30 @@ B's recovered panic (`boomCalls` 2 on both sides: the third callback ran no Go c
 and `panic: boom 1` on both sides), D's nested call, E's C pointer argument, and F's Goexit (the defers run, as under
 go).
 
-**Still owed for the seat (§7, §9):** windows and darwin readings; the GO2CS_MN=1 leg and G's rows r1 and r2; the
-seat battery; and the showcase gate on go-sqlite3.
+Windows (46190916111) and darwin, both Macs (46190921796), read the same six at `5d709013f4`.
+
+**The M:N leg (§9's rows).** `TestCgoPhase5MArmsRunAsGoDoesUnderMN` runs A, B, D, E, F, r1 and r2 under GO2CS_MN=1 at
+GOMAXPROCS=1, each program on a goroutine of its own, built with twins, against go at GOMAXPROCS=1, and requires F1's
+reading at exit to end `blocked=0 p-free=1`. r1: a callback blocks on a channel another goroutine fills (one handoff
+under a MayBlock call). r2: C holds the call 200 ms and then calls back, with a second goroutine ready meanwhile; the
+row requires `retakes>=1`. Three things the arms had to learn, each from a reading that showed the arm measured nothing:
+- a single-package conversion imports no go.lib.twins.targets, and without twins nothing is multiplexed and the
+  scheduler never starts (round 4): the harness imports it in a Directory.Build.targets beside the project, as a
+  -recurse output root does, and names the project in GoTwinsFor;
+- a main that starts no goroutine never leaves its thread (round 5): each program runs on a goroutine main waits for;
+- the monitor retakes only when work is waiting (round 6 read retakes=0 for r2), and the second goroutine must be
+  ready during the call whichever runs first (round 7 retook on two flavours of four): it sleeps 20 ms first.
+r1's Blocks variant is not here: a cgo call is MayBlock.
+
+**Readings at `fbd37e6aa7`, round 8:** linux 46200750736, windows 46200748422, darwin 46200753184 (both Macs). Every
+default and M:N arm runs as go runs it, and every M:N run ends at base. r2 reads `retakes=1` on all four flavours,
+r1 `handoffs=1`.
+
+**The seat battery at `cc8471089d`** (its own worktree): go test unfiltered, with go2cs ok in 1871 s, and repoguard red
+on nine provenance notes the callback-panic slot moved (re-cited at `12267438c8`; repoguard then ok in 423 s). GolibTests
+Release and Debug: 2 failed each, the M:N surface guard and its drift census. The three new GoNativeCall members are
+frozen in the baseline at `fbd37e6aa7`, and both guards then pass. CNR: no regression, 1244 packages byte-identical, 0
+not measured.
+
+**Still owed (§7):** the showcase gate on go-sqlite3, which needs the cross-file gap (BOARD, 2026-11-27); and OQ-2, C
+calling an export by name, the next increment.
