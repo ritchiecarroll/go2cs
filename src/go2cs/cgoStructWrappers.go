@@ -285,6 +285,10 @@ type cgoStructParam struct {
 	pointer bool
 	void    bool
 
+	// funcPointer is a C function pointer, which cmd/cgo gives Go as *[0]byte (cgo Phase 5, E2): it crosses as its
+	// native address, an export's thunk or a pointer C handed Go, and Go memory is refused (GoCgoArgs.FunctionPointer).
+	funcPointer bool
+
 	// out is a pointer to one C pointer, the out-parameter (`&db`, `char **`; Phase 3 shape (i)), and
 	// goSide is then the C pointer's pointee: the slot is a ж<ж<goSide>>.
 	out bool
@@ -297,6 +301,29 @@ func cgoIsVoidPointer(t types.Type) bool {
 
 	return ok && basic.Kind() == types.UnsafePointer
 }
+
+// cgoIsFunctionPointer reports whether a parameter type is *[0]byte, what cmd/cgo gives a C function pointer
+// (cmd/cgo/gcc.go: a C function type is [0]byte, so a pointer to one is *[0]byte).
+func cgoIsFunctionPointer(t types.Type) bool {
+	pointer, ok := types.Unalias(t).(*types.Pointer)
+
+	if !ok {
+		return false
+	}
+
+	array, ok := pointer.Elem().Underlying().(*types.Array)
+
+	if !ok || array.Len() != 0 {
+		return false
+	}
+
+	element, ok := array.Elem().Underlying().(*types.Basic)
+
+	return ok && element.Kind() == types.Uint8
+}
+
+// cgoFunctionPointerType is the C# spelling of *[0]byte, as the converter writes it anywhere.
+const cgoFunctionPointerType = "ж<array<byte>>"
 
 // cgoVoidPointerType is the C# spelling of unsafe.Pointer in a bindings file, which aliases the package as @unsafe.
 const cgoVoidPointerType = "@unsafe.Pointer"
@@ -316,6 +343,10 @@ func (set *cgoWrapperSet) param(function string, index int, t types.Type) (cgoSt
 
 	if cgoIsVoidPointer(t) {
 		return cgoStructParam{void: true}, nil
+	}
+
+	if cgoIsFunctionPointer(t) {
+		return cgoStructParam{funcPointer: true}, nil
 	}
 
 	if pointer, ok := t.(*types.Pointer); ok {
@@ -435,7 +466,7 @@ func (set *cgoWrapperSet) wrapper(declaration cgoDeclaration) (string, error) {
 		}
 
 		params[i] = param
-		scalarsOnly = scalarsOnly && param.mirror == nil && !param.pointer && !param.void && !param.out
+		scalarsOnly = scalarsOnly && param.mirror == nil && !param.pointer && !param.void && !param.out && !param.funcPointer
 	}
 
 	resultType := signature.Results().At(0).Type()
@@ -549,6 +580,11 @@ func (set *cgoWrapperSet) wrapper(declaration cgoDeclaration) (string, error) {
 			wrapperParams = append(wrapperParams, fmt.Sprintf("%s p%d", cgoVoidPointerType, i))
 			arguments = append(arguments, fmt.Sprintf("a%d", i))
 
+		case param.funcPointer:
+			externParams = append(externParams, fmt.Sprintf("nint p%d", i))
+			wrapperParams = append(wrapperParams, fmt.Sprintf("%s p%d", cgoFunctionPointerType, i))
+			arguments = append(arguments, fmt.Sprintf("a%d", i))
+
 		case param.out:
 			externParams = append(externParams, fmt.Sprintf("nint p%d", i))
 			wrapperParams = append(wrapperParams, fmt.Sprintf("ж<ж<%s>> p%d", param.goSide, i))
@@ -598,6 +634,10 @@ func (set *cgoWrapperSet) wrapper(declaration cgoDeclaration) (string, error) {
 
 	for i, param := range params {
 		switch {
+		case param.funcPointer:
+			// A C function pointer pins nothing: what crosses is code's address, never Go memory (cgo Phase 5, E2).
+			fmt.Fprintf(&before, "\n        nint a%d = %sFunctionPointer(p%d, %q);\n", i, args, i, function)
+
 		case param.void:
 			// What a void pointer carries is GoCgoArgs' to decide (Phase 3 §13.4, §16.1 B, 18.12): nil and C memory cross as
 			// their number, Go memory whose box names its storage crosses held still by the `fixed` around the call, and

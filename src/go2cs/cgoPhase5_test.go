@@ -8,7 +8,11 @@
 
 package main
 
-import "testing"
+import (
+	"path/filepath"
+	"strings"
+	"testing"
+)
 
 // cgo Phase 5, the same-thread slice (docs/phase4/DESIGN-cgo-phase5-same-thread.md): an //export callback that C calls
 // synchronously, on the thread of the goroutine that called C. E1 is the export's native entry point; E2 is C.f, the
@@ -146,4 +150,90 @@ func main() {
 	fmt.Println("deref", C.call_ptr((*[0]byte)(C.deref), 41))
 }
 `))
+}
+
+// cgo Phase 5, offline (DESIGN-cgo-phase5-same-thread §3-§4): an //export's wrapper in the types file becomes a thunk in
+// the pseudo-package, C.f used as a value names the thunk's address, and a C function-pointer parameter (*[0]byte)
+// crosses through GoCgoArgs.FunctionPointer. The wrapper and the function value are cmd/cgo's shapes (out.go,
+// writeExports; the phase1 fixture's _Cfpvar_fp_twice); the hosted e2e arms (TestCgoPhase5*) run them against go.
+func TestCgoPhase5AnExportBecomesAThunkAndItsValueTheThunksAddress(t *testing.T) {
+	files := cgoFixtureFiles(t, cgoPhase3FixtureDir)
+
+	cgoPhase2Libraries["go2cs_call_twice"] = "libgo2csprobe.so"
+	defer delete(cgoPhase2Libraries, "go2cs_call_twice")
+	files["cgo_import.go"] = strings.Replace(cgoOfflineImportFile(cgoPhase2Libraries), "package cgophase2", "package cgophase3", 1)
+	files["fixture.cgo1.go"] += `
+func twice_go(v _Ctype_int, h unsafe.Pointer, p *_Ctype_int) _Ctype_int { return 2 * v }
+
+func callTwice() _Ctype_int {
+	return _Cfunc_go2cs_call_twice((*[0]byte)(_Cgo_ptr(_Cfpvar_fp_twice_go)), 5)
+}
+`
+	files["cgo_gotypes.go"] += `
+//go:linkname __cgo_twice_go twice_go
+//go:cgo_import_static twice_go
+var __cgo_twice_go byte
+var _Cfpvar_fp_twice_go unsafe.Pointer = (unsafe.Pointer)(unsafe.Pointer(&__cgo_twice_go))
+
+//go:cgo_import_static _cgo_55dd9c1e1280_Cfunc_go2cs_call_twice
+//go:linkname __cgofn__cgo_55dd9c1e1280_Cfunc_go2cs_call_twice _cgo_55dd9c1e1280_Cfunc_go2cs_call_twice
+var __cgofn__cgo_55dd9c1e1280_Cfunc_go2cs_call_twice byte
+var _cgo_55dd9c1e1280_Cfunc_go2cs_call_twice = unsafe.Pointer(&__cgofn__cgo_55dd9c1e1280_Cfunc_go2cs_call_twice)
+
+//go:cgo_unsafe_args
+func _Cfunc_go2cs_call_twice(p0 *[0]byte, p1 _Ctype_int) (r1 _Ctype_int) {
+	_cgo_runtime_cgocall(_cgo_55dd9c1e1280_Cfunc_go2cs_call_twice, uintptr(unsafe.Pointer(&p0)))
+	if _Cgo_always_false {
+		_Cgo_use(p0)
+		_Cgo_use(p1)
+	}
+	return
+}
+
+//go:cgo_export_dynamic twice_go
+//go:linkname _cgoexp_55dd9c1e1280_twice_go _cgoexp_55dd9c1e1280_twice_go
+//go:cgo_export_static _cgoexp_55dd9c1e1280_twice_go
+func _cgoexp_55dd9c1e1280_twice_go(a *struct {
+		p0 _Ctype_int
+		p1 unsafe.Pointer
+		p2 *_Ctype_int
+		r0 _Ctype_int
+	}) {
+	a.r0 = twice_go(a.p0, a.p1, a.p2)
+}
+`
+	stderr, output, err := convertCgoOffline(t, files)
+
+	if err != nil {
+		t.Fatalf("%v\n%s", err, stderr)
+	}
+
+	converted := readConverted(t, output, "fixture.cs")
+	bindings := readConverted(t, output, filepath.Join("linux-amd64", "cgophase3.cgo.cs"))
+
+	for _, want := range []string{
+		"[global::System.Runtime.InteropServices.UnmanagedCallersOnly(CallConvs = new[] { typeof(global::System.Runtime.CompilerServices.CallConvCdecl) })]",
+		"internal static int twice_goᴍexport(int p0, nint p1, nint p2)",
+		`if (!global::go.golib.GoNativeCall.EnterCallback("twice_go"))`,
+		"r = (int32)global::go.cgophase3_package.twice_go((@int)(int32)p0, new @unsafe.Pointer((uintptr)(nuint)p1), global::go.golib.GoCgoArgs.PointerMemberBack<@int>((nuint)p2, null, 0));",
+		"global::go.golib.GoNativeCall.CallbackPanicked(e);",
+		"global::go.golib.GoNativeCall.LeaveCallback();",
+		"internal static @unsafe.Pointer twice_goᴍfunc => new((uintptr)(nuint)(nint)(delegate* unmanaged[Cdecl]<int, nint, nint, int>)&twice_goᴍexport);",
+		"internal static @unsafe.Pointer _Cgo_ptr(@unsafe.Pointer ptr) => ptr;",
+		`nint a0 = global::go.golib.GoCgoArgs.FunctionPointer(p0, "go2cs_call_twice");`,
+		"ж<array<byte>> p0",
+	} {
+		if !strings.Contains(bindings, want) {
+			t.Errorf("the bindings do not carry %q:\n%s", want, bindings)
+		}
+	}
+
+	// The export keeps its boxed signature, which the thunk calls: ref lowering's X5-cgo-export veto.
+	if want := "internal static C.@int twice_go(C.@int v, @unsafe.Pointer h, ж<C.@int> p)"; !strings.Contains(converted, want) {
+		t.Errorf("the export's signature does not read %q:\n%s", want, converted)
+	}
+
+	if want := "C.go2cs_call_twice(@unsafe.Pointer.ToArray<byte>(C._Cgo_ptr(C.twice_goᴍfunc), 0), 5)"; !strings.Contains(converted, want) {
+		t.Errorf("the function value does not read %q:\n%s", want, converted)
+	}
 }

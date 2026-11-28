@@ -54,6 +54,8 @@ func resetPackageState(pkg *packages.Package) {
 	cgoBindingsWritten = false
 	cgoRouteFunctions = nil
 	cgoRouteVariables = nil
+	cgoRouteFuncValues = nil
+	cgoRouteExportFuncs = nil
 	cgoCheckClosures = nil
 	currentPackagePath = pkg.PkgPath
 	packageInfoSystemClashes = systemUsingClashes(pkg.Types)

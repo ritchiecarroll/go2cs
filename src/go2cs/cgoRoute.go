@@ -89,6 +89,14 @@ var (
 	// C.x, a ref property over the variable, and _Cvar_x alone is C.Ꮡx, the box over its address.
 	cgoRouteVariables map[string]string
 
+	// cgoRouteFuncValues maps each _Cfpvar_fp_ name the package uses, its C function an //export, to the pseudo-package
+	// member holding the export's thunk address, and _Cgo_ptr to its own member (cgo Phase 5, E2).
+	cgoRouteFuncValues map[string]string
+
+	// cgoRouteExportFuncs holds the Go name of each function an //export calls (cgo Phase 5): ref lowering keeps their
+	// boxed signature, which the thunk calls (X5-cgo-export).
+	cgoRouteExportFuncs map[string]bool
+
 	// cgoCheckClosures maps each recognised call of cmd/cgo's check closure to its unwrap.
 	cgoCheckClosures map[*ast.CallExpr]*cgoCheckClosure
 
@@ -938,6 +946,21 @@ func planCgoRoute(pkg *packages.Package, options Options, load cgoLoad) (*cgoRou
 		}
 	}
 
+	// The package's //export wrappers (cgo Phase 5, E1): each gets a thunk, and C.f used as a value names it (E2).
+	exports, exportRefusals := cgoExportsOf(typesFile, info, pkg.Fset)
+
+	if len(exportRefusals) > 0 {
+		return nil, refuseCgoRoute(pkg, exportRefusals)
+	}
+
+	exported := map[string]cgoExport{}
+
+	for _, export := range exports {
+		exported[export.cName] = export
+	}
+
+	funcValues := map[string]string{}
+
 	// What cmd/cgo's types file declares: every use of one of these must be consumed by a recognised shape.
 	plumbing := map[types.Object]bool{}
 
@@ -1083,7 +1106,12 @@ func planCgoRoute(pkg *packages.Package, options Options, load cgoLoad) (*cgoRou
 					used = append(used, declaration)
 				}
 			case found && declaration.kind == cgoFuncValue:
-				refuse(ident.Pos(), fmt.Sprintf("C.%s: a C function's address used as a value: not supported yet", declaration.cName))
+				// An export's address is its thunk's (cgo Phase 5, E2); any other C function's address is not supported yet.
+				if _, isExport := exported[declaration.cName]; isExport {
+					funcValues[ident.Name] = declaration.cName + cgoExportFuncValueSuffix
+				} else {
+					refuse(ident.Pos(), fmt.Sprintf("C.%s: a C function's address used as a value: not supported yet", declaration.cName))
+				}
 			case found && declaration.kind == cgoMacro:
 				refuse(ident.Pos(), fmt.Sprintf("C.%s: a C macro that is not a constant, which cmd/cgo evaluates in C: go2cs does not compile C yet", declaration.cName))
 			case ident.Name == "_Cgo_ptr":
@@ -1328,6 +1356,19 @@ func planCgoRoute(pkg *packages.Package, options Options, load cgoLoad) (*cgoRou
 		members[name] = text
 	}
 
+	// Each export's thunk and its address (cgo Phase 5), and _Cgo_ptr where a function value is used.
+	packageClass := getSanitizedImport(pkg.Name + "_package")
+
+	for _, export := range exports {
+		members[export.cName+cgoMirrorSuffix+"export"] = cgoExportThunk(export, packageClass)
+		members[export.cName+cgoExportFuncValueSuffix] = cgoExportFuncValue(export)
+	}
+
+	if len(funcValues) > 0 {
+		members[cgoMirrorSuffix+"_Cgo_ptr"] = cgoPtrMember
+		funcValues["_Cgo_ptr"] = "_Cgo_ptr"
+	}
+
 	members[cgoMirrorSuffix+"0 libraries"] = cgoLibrariesRegistration(pkg.Name, options.targetPlatform, cgoLibraryTable(flags, captured))
 
 	reduced := cgoTypesDeclarations(typesFile, declarations, info)
@@ -1365,6 +1406,12 @@ func planCgoRoute(pkg *packages.Package, options Options, load cgoLoad) (*cgoRou
 
 	cgoRouteFunctions = functions
 	cgoRouteVariables = variables
+	cgoRouteFuncValues = funcValues
+	cgoRouteExportFuncs = map[string]bool{}
+
+	for _, export := range exports {
+		cgoRouteExportFuncs[export.goName] = true
+	}
 	cgoCheckClosures = closures
 
 	return route, nil

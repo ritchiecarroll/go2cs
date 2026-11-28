@@ -95,6 +95,10 @@ const (
 	// so the callee keeps its boxed signature. Curated, exactly like the linkname registries and
 	// for the same reason: the frozen C# is invisible to a per-package Go scan.
 	refFuncVetoHandOwnCaller = "X5-hand-own-caller"
+	// X5-cgo-export (cgo Phase 5): the function is an //export, which C calls through its thunk in the pseudo-package
+	// (cgoExportThunk). The thunk hands it boxes at the boxed convention, and its identity escapes to C as a linkname's
+	// escapes to another package, invisibly to the per-package scan: cmd/cgo's wrapper that calls it is not converted.
+	refFuncVetoCgoExport = "X5-cgo-export"
 )
 
 // refLoweringHandOwnCallers is the curated called-from-hand-own exclusion set — the THREE real
@@ -443,6 +447,11 @@ func (a *refLoweringAnalysis) collectFunc(funcDecl *ast.FuncDecl, fileIsHandOwne
 		// Declared in a file whose emission is hand-owned: the C# declaration is frozen at the
 		// boxed convention (X5-hand-owned — the A2 mechanical arm).
 		verdict.FuncVetoes = append(verdict.FuncVetoes, refFuncVetoHandOwned)
+	}
+
+	if cgoRouteExportFuncs[obj.Name()] && obj.Parent() == a.pkg.Scope() {
+		// An //export: the thunk C calls hands it boxes (X5-cgo-export).
+		verdict.FuncVetoes = append(verdict.FuncVetoes, refFuncVetoCgoExport)
 	}
 
 	if refLoweringHandOwnCallers[refCanonicalPkgPath(a.pkg.Path())+"."+obj.Name()] {
