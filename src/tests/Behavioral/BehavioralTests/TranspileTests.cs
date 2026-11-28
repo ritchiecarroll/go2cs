@@ -2683,6 +2683,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckShadowedPointerParam() => CheckTarget("ShadowedPointerParam");
 
     [TestMethod]
+    public void CheckShadowedSliceTargetAssign() => CheckTarget("ShadowedSliceTargetAssign");
+
+    [TestMethod]
     public void CheckShadowedStdlibImportAlias() => CheckTarget("ShadowedStdlibImportAlias");
 
     [TestMethod]

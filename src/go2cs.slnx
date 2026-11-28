@@ -1306,6 +1306,7 @@
     <Project Path="tests/Behavioral/ShadowedImportConstUser/ShadowedImportConstUser.csproj" />
     <Project Path="tests/Behavioral/ShadowedInterfaceEmbed/ShadowedInterfaceEmbed.csproj" />
     <Project Path="tests/Behavioral/ShadowedPointerParam/ShadowedPointerParam.csproj" />
+    <Project Path="tests/Behavioral/ShadowedSliceTargetAssign/ShadowedSliceTargetAssign.csproj" />
     <Project Path="tests/Behavioral/ShadowedVarMethodCallLHS/ShadowedVarMethodCallLHS.csproj" />
     <Project Path="tests/Behavioral/ShadowLocalOverRecvName/ShadowLocalOverRecvName.csproj" />
     <Project Path="tests/Behavioral/ShadowRangeVarOverRecvName/ShadowRangeVarOverRecvName.csproj" />
