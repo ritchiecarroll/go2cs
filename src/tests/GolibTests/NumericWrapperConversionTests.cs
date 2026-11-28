@@ -71,6 +71,12 @@ public class NumericWrapperConversionTests
         Assert.AreEqual(-2.0, builtin.ConvertToType<double>(-2L));
         Assert.AreEqual(1.8446744E+19f, builtin.ConvertToType<float>(ulong.MaxValue));
         Assert.AreEqual(-2f, builtin.ConvertToType<float>(-2L));
+
+        // uint64 to a float rounds ONCE, as Go's does. ulong.MaxValue reads 2^64 under either rounding; these do not.
+        // 2^63+2^39+1 rounds to float as 2^63+2^40, where rounding through double first gives 2^63 (a tie, to even);
+        // 2^63+2^10+1 rounds to double as 2^63+2^11.
+        Assert.AreEqual(9223373136366403584UL, (ulong)builtin.ConvertToType<float>(9223372586610589697UL));
+        Assert.AreEqual(9223372036854777856UL, (ulong)builtin.ConvertToType<double>(9223372036854776833UL));
         Assert.AreEqual(2UL, builtin.ConvertToUInt64(2.9));
         Assert.AreEqual(builtin.ConvertToType<ulong>(1e300), builtin.ConvertToUInt64(1e300));
         Assert.AreEqual(7UL, builtin.ConvertToUInt64(7.5f));

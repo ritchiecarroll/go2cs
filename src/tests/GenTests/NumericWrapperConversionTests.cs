@@ -21,8 +21,10 @@ namespace go2cs.Tests;
 /// go2cs-gen gives every named numeric wrapper (<c>[GoType("num:…")]</c>) golib's <c>IGoNumericWrapper&lt;T&gt;</c>, the
 /// members golib's ConvertToType, ConvertToUInt64, ConvertToFloat64 and ConvertToFloat32 reach a named type argument
 /// through instead of reflection. These rows compile a wrapper of each kind, run golib's conversions on it and compare
-/// with Go's answers (behavioral NamedNumericOperatorConstraint runs the same rows from Go source). A complex kind takes
-/// no interface: Go converts no integer or float to it.
+/// with Go's answers. Behavioral NamedNumericOperatorConstraint runs from Go source the rows the converter routes through
+/// these helpers today, which take an integer-only type parameter (convCallExpr.go typeParamIsInteger); a float
+/// wrapper's From and ToUInt64 members run only here until a mixed integer and float set routes through them. A
+/// complex kind takes no interface: Go converts no integer or float to it.
 /// </summary>
 [TestClass]
 public class NumericWrapperConversionTests
@@ -41,6 +43,7 @@ public class NumericWrapperConversionTests
             [GoType("num:float64")] partial struct celsius;
             [GoType("num:float32")] partial struct gauge;
             [GoType("num:complex128")] partial struct phase;
+            [GoType("num:nint")] partial struct slot;
 
             public static string Probe() => string.Join(" ",
                 (uint8)ConvertToType<small>(300UL),
@@ -56,6 +59,10 @@ public class NumericWrapperConversionTests
                 (float32)ConvertToType<gauge>(ulong.MaxValue),
                 (float64)ConvertToType<celsius>(0.25),
                 (float32)ConvertToType<gauge>(16777217.0),
+                (ulong)(float32)ConvertToType<gauge>(9223372586610589697UL),
+                (ulong)(float64)ConvertToType<celsius>(9223372036854776833UL),
+                (nint)ConvertToType<slot>(-3L),
+                (nint)ConvertToType<slot>(ulong.MaxValue),
                 ConvertToUInt64(new offset(-1)),
                 ConvertToUInt64(new stringID(ulong.MaxValue)),
                 ConvertToUInt64(new handle(new uintptr(7))),
@@ -64,7 +71,9 @@ public class NumericWrapperConversionTests
                 ConvertToFloat64(new celsius(21.5)),
                 ConvertToFloat64(new offset(-3)),
                 ConvertToFloat32(new offset(16777217)),
-                ConvertToFloat32(new gauge(1.5f)));
+                ConvertToFloat32(new gauge(1.5f)),
+                ConvertToUInt64(new slot(-1)),
+                ConvertToFloat64(new slot(-5)));
         }
         """;
 
@@ -143,10 +152,13 @@ public class NumericWrapperConversionTests
         // gauge(uint64(1<<64-1)) by the source's signedness, celsius(0.25); gauge(1<<24+1) rounds once to 1<<24;
         // uint64(offset(-1)) sign-extends, uint64(stringID max), uint64(handle(7)), uint64(celsius(2.9)) 2,
         // uint64(gauge(7.5)) 7; float64(celsius(21.5)), float64(offset(-3)), float32(offset(1<<24+1)) rounds once,
-        // float32(gauge(1.5)).
+        // float32(gauge(1.5)). gauge(uint64(2^63+2^39+1)) rounds once to 2^63+2^40 (through double first it would
+        // read 2^63), celsius(uint64(2^63+2^10+1)) once to 2^63+2^11; slot(int64(-3)), slot(uint64(1<<64-1)) wraps to -1 on a 64-bit target;
+        // uint64(slot(-1)) sign-extends, float64(slot(-5)).
         Assert.AreEqual(
             "44 5 18446744073709551615 1099511627776 255 -7 200 3 -2 1.8446744073709552E+19 1.8446744E+19 0.25 16777216 " +
-            "18446744073709551615 18446744073709551615 7 2 7 21.5 -3 16777216 1.5",
+            "9223373136366403584 9223372036854777856 -3 -1 " +
+            "18446744073709551615 18446744073709551615 7 2 7 21.5 -3 16777216 1.5 18446744073709551615 -5",
             probe.Invoke(null, null));
     }
 }
