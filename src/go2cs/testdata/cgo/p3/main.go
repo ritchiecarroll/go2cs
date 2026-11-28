@@ -339,9 +339,10 @@ func main() {
 			fmt.Println("slicecolsgo", int(cols[i].typ), int64(cols[i].i64), float64(cols[i].f64), C.GoStringN((*C.char)(cols[i].ptr), cols[i].n))
 		}
 	case "slicecolsc":
-		// The same three records in C memory. A KNOWN REFUSAL under go2cs until door 2 (a C-memory array of a C struct
-		// whose Go side holds a reference; BOARD 2026-11-28, P5): the whole-array view is refused by name. go run prints
-		// the same three lines as slicecolsgo, with "slicecolsc".
+		// The same three records in C memory, viewed through (*[3]T)(p): a C-memory array of a C struct whose Go side
+		// holds a reference (door 2 on the BOARD, 2026-11-28). It runs as Go does since door B (docs/phase4/
+		// DESIGN-array-pointer-doors.md 23.8): each element is read through its box. go run prints the same three lines
+		// as slicecolsgo, with "slicecolsc".
 		size := C.size_t(unsafe.Sizeof(C.struct_go2cs_probe_col{}))
 		cols := (*[3]C.struct_go2cs_probe_col)(C.malloc(3 * size))
 		C.go2cs_probe_col_fill(&cols[0], 3)
