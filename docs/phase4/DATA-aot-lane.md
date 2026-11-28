@@ -134,3 +134,71 @@ Two generated keep-alives compose:
 So the registry that keeps a full trim correct also keeps every type of every imported package, with all of its
 methods. Reachability is "the package is imported", not "the type is used". This is the generic-instantiation
 blowup on PerfString. How much ILC time and size would go if registration followed use is not measured.
+
+## 6. Run time on PerfString: the gap is dynamic PGO
+
+Every time in this section is taken by a launcher that starts each executable as PerformanceRunner does (a .NET
+`Process` with stdout redirected to a pipe the parent reads), arms alternated round-robin, 2 discarded warmups, median of
+21 runs (11 for the knob arms), under the same 4-core mask. Each run's stdout (elapsed line removed) hashed to native Go's
+`25e3627d42d0fec6`. The JIT build is PerfString's own project built Release (`CallCountingDelayMs` 0).
+
+| Arm | Median | vs JIT |
+|:--|--:|--:|
+| native Go | 65.7 ms | |
+| JIT | 198.7 ms | 1.00 |
+| JIT, `DOTNET_TieredPGO=0` | 960.9 ms | 4.84 |
+| JIT, `DOTNET_TieredCompilation=0` | 984 ms | 5.05 |
+| AOT: folding generic or none, partial or full trim (four images) | 843-869 ms | 4.24-4.37 |
+
+Native AOT runs as the JIT does without dynamic PGO, within 10%. The build levers of section 2 do not move run time.
+
+**What does not close it.** With PGO on, turning off any one consumer changes nothing (1.01-1.02x):
+`JitEnableGuardedDevirtualization`, `JitDelegateProfiling`, `JitVTableProfiling`, `JitProfileCasts`,
+`JitInlinePolicyProfile`. With PGO off, nothing brings it back: `JitExtDefaultPolicyMaxIL` 0x100 and 0x200 (with
+`JitExtDefaultPolicyMaxBB` 0x20), `JitSynthesizeCounts` 1, 2 and 3 (941-991 ms). On-stack replacement off with PGO on reads
+1300 ms.
+
+**What the profile buys** (`DOTNET_JitDisasm=run` on the release runtime): with PGO, `run`'s OSR body is "optimized using
+Synthesized PGO", 4,924 bytes, 243 inlinees (90 with PGO data). Without, 1,196 bytes and 42 inlinees, and the loop calls
+`slice<byte>.get_Item(Range)` (`buf[:0]`) and the private `slice<byte>.Append(ref, ReadOnlySpan<byte>, bool)` on every
+iteration. `Append`'s body carries the zero-size, nil, native-backing and growth arms, so no static heuristic inlines it.
+
+### Lever (a): an inline fast path in golib (measurement build, not landed)
+
+In a detached worktree of master, `slice.cs` only: the public `Append(in slice<T>, params ReadOnlySpan<T>)` gains an
+`AggressiveInlining` fast path for a managed backing, within capacity, with at least one element (one element stored
+directly, more span-copied, the unchecked window constructor); every other case calls the existing private static body.
+The `[Range]` getter and `Reslice` are marked `AggressiveInlining` (`Window` already splits its rare arms into the
+static `WindowRare`).
+
+| Arm | Master golib | Fast path | Change |
+|:--|--:|--:|--:|
+| JIT | 195.4 ms | 164.7 ms | -16% |
+| JIT, `TieredPGO=0` | 963.2 ms | 822.5 ms | -15% |
+| AOT (fold off) | 845.6 ms | 670.2 ms | -21% |
+
+The JIT with PGO does not regress; it gains. Without a profile, the loop no longer calls `Append` or the reslice; what
+it still does each iteration is the `string(buf)` allocation and copy. The rest of the gap (670 against 165 ms) is not
+calls.
+
+### Lever (b): static PGO
+
+Tool: `dotnet-pgo` 10.0.15-servicing.26529.108 (Microsoft, MIT), from Microsoft's public `dotnet10-transport` feed on
+`pkgs.dev.azure.com/dnceng`, built from the same commit as this box's runtime and ILCompiler 10.0.15 (`8e0f8ed231`);
+package SHA-256 `d7e2ef94613f31b6e1739a7a9256341ba6aa5c60b59decac249b7e8c089c76a9`, installed as a tool in a local
+folder on the work drive with a single-source package configuration. Installed on the owner's yes (COORD
+2026-11-28T16:57:24Z, and again in the i9's own session).
+
+A trace of the JIT build (`dotnet-trace`, providers `Microsoft-Windows-DotNETRuntime:0x1F000080018:5`, with
+`TieredPGO=1`, `ReadyToRun=0`, `TieredPGO_InstrumentOnlyHotCode=0`) gives a `.mibc` with 2,436 instrumented methods,
+`run` and the hot golib helpers among them. Passed to ILC as a `MibcFile` item (the `.ilc.rsp` carries `--mibc:`):
+
+| Arm (fold off, master golib) | Median |
+|:--|--:|
+| AOT, no profile | 846-864 ms |
+| AOT + the recorded profile | 895-898 ms |
+| AOT + a profile recorded with OSR off (the whole loop instrumented) | 896 ms |
+| AOT + `IlcPgoOptimize=true` | 866 ms (no-op: the runtime pack ships no profile, and no `--mibc` is passed) |
+
+ILC reads the profile (`run` compiles "optimized using Synthesized PGO", 11 inlinees with PGO data) and still calls
+`Append` and the reslice. On this program static PGO does not close the gap and costs about 5%.
