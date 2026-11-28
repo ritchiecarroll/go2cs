@@ -1299,8 +1299,12 @@ go.golib.GoFuncPair :: property abstract System.Delegate Plain { get; }
 go.golib.GoFuncPair :: property abstract System.Delegate Twin { get; }
 go.golib.GoFuncPair :: shape abstract class; abstract-members get_Plain(), get_Twin()
 # GoNativeCall, NativeCallHint: the consumer contract for a native block under M:N (COORD's Q2 ruling, 2026-11-23,
-# docs/phase4/DESIGN-mn-n5-invisible-blocking.md section 9; row 13).
+# docs/phase4/DESIGN-mn-n5-invisible-blocking.md section 9; row 13). cgo Phase 5 adds the //export thunk's three
+# (DESIGN-native-call-seam section 14, the owner's OQ-1 ruling): converted bindings call them from the user's assembly.
+go.golib.GoNativeCall :: method static System.Void CallbackPanicked(System.Exception)
+go.golib.GoNativeCall :: method static System.Void CallbackReturnFailed(System.Exception)
 go.golib.GoNativeCall :: method static System.Void Enter(go.golib.NativeCallHint = MayBlock)
+go.golib.GoNativeCall :: method static System.Boolean EnterCallback(System.String)
 go.golib.GoNativeCall :: method static System.Void Exit()
 go.golib.GoNativeCall :: method static System.Void ReenterManaged()
 go.golib.GoNativeCall :: method static System.Void ReturnToNative()

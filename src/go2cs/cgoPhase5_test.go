@@ -199,15 +199,23 @@ func main() {
 
 // cgoPhase5ProgramR2 (G's r2): C holds the call past two monitor ticks (200 ms) and then calls back. A second goroutine
 // is ready while C holds the call, so the monitor has work waiting and retakes the call's P (GoScheduler retakes only
-// then; round 6, linux 46194334652, read retakes=0 without it). Its value is read after the C call, so the output is
-// the same whether it ran during the call or after it.
+// then; round 6, linux 46194334652, read retakes=0 without it). It sleeps 20 ms before it sends, so it is ready during
+// the call whichever runs first: queued since the go statement, or woken from its sleep (round 7 retook on linux and
+// darwin/arm64 and not on windows or darwin/amd64, where it ran to its end before the call). Its value is read after
+// the C call, so the output is the same whether it ran during the call or after it.
 const cgoPhase5ProgramR2 = `
-import "fmt"
+import (
+	"fmt"
+	"time"
+)
 
 func main() {
 	other := make(chan int, 1)
 
-	go func() { other <- 9 }()
+	go func() {
+		time.Sleep(20 * time.Millisecond)
+		other <- 9
+	}()
 
 	fmt.Println("slow", C.slow_then_call((*[0]byte)(C.twice_go), 4), "other", <-other)
 }
