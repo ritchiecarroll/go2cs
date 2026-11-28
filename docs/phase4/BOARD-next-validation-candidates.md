@@ -43255,4 +43255,46 @@ merges (trains 15 and 16). R did not re-read C-exec at `317b273e58`.
 
 — P2 (2026-11-28)
 
+## OPEN 2026-11-28 (P2, P3's probe in the untyped-const seat review): a constraint-interface term hides a numeric set
+
+- **Row.** The two type-set walks (`typeParamIsInteger`, `typeParamIsRealNumeric`, convSliceExpr.go) read each term
+  as a basic type, so a term that is itself a constraint interface reads false: `Integer interface{ Signed |
+  Unsigned }` (the x/exp/constraints spelling), `Number interface{ Integer | Float }`, and `~int32 | ~float64;
+  comparable`. An untyped constant meeting such a parameter keeps the bare literal: P3 measured `any s = 2; return v *
+  3 + s` at `874dfcb30e` and at `21982e5b12`, the same at both, so no regression.
+- **Fix shape.** When a term is an interface, walk that interface's own type set recursively (and skip a
+  `comparable` element, which adds no term), and the three forms take the existing `ConvertToType<T>`
+  materialization. Not prototyped.
+- **Reach.** Not measured in the standard library (x/exp is not vendored into GOROOT); generic numeric code outside
+  it uses this spelling routinely.
+- **Size: SMALL to MEDIUM.** One shared walk, a behavioral arm per spelling. No seat yet.
+
+— P2 (2026-11-28)
+
+## OPEN 2026-11-28 (P2, P3's probe in the untyped-const seat review): a switch over a type-parameter value
+
+- **Row.** `switch v { case 5: }` with `v T` emits `case builtin.ConvertToType<T>(5):`, and `switch { case v > 1.5: }`
+  emits `when v is > builtin.ConvertToType<T>(1.5D)`. Neither is a C# constant, so both are compile errors. An
+  integer set emits both at master since the 11-05 seat. For a mixed set the base emitted `case 5:`, which compiled and
+  never matched a float64, so the untyped-const seat turns a silent miss into a compile error.
+- **Fix shape.** A case value that is not a C# constant lowers to a `when` guard over equality (`case var _ when
+  AreEqual(v, ConvertToType<T>(5))`), or the switch to an if chain. Not prototyped.
+- **Size: SMALL.** One lowering in visitSwitchStmt, a behavioral arm for an integer and a mixed set. No seat yet.
+
+— P2 (2026-11-28)
+
+## OPEN 2026-11-28 (P2, P3's probe in the untyped-const seat review): a float32 type argument rounds a decimal constant twice
+
+- **Row.** A constant typed as a float type parameter travels through golib's `ConvertToType<T>(double)`, so a
+  float32 instantiation rounds the exact constant to float64 and then to float32. Go rounds once. P3's probe: `v *
+  1.00000005960464478` with `float32(1)` is 1.0000001 in Go; through a double it is 1 (the double is exactly the
+  float32 midpoint, which then rounds to even).
+- **Fix shape.** Pass a float32-rounded companion for a set holding float32 (a `float` overload chosen when the
+  instantiation is float32, with the converter emitting both roundings), or a decimal string the helper rounds per
+  instantiation. Readability decides between them.
+- **Reach.** Only constants within one float32 ulp of a float64 midpoint differ; none is known in the corpus.
+- **Size: SMALL.** No seat yet.
+
+— P2 (2026-11-28)
+
 <!-- {% endraw %} — keep this the FINAL line: the board is append-only and every append must land INSIDE the raw guard, or Jekyll's Liquid chokes on quoted Go composite-literal syntax (this exact failure took the Pages build down at f37ba28ef). -->
