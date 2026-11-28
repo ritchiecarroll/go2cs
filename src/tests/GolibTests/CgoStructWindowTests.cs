@@ -153,6 +153,31 @@ public unsafe class CgoStructWindowTests
         }
     }
 
+    // unsafe.Slice((*E)(p), n), as go-sqlite3 and the converter's own unsafe.Slice spell the view: the same window.
+    [TestMethod]
+    public void UnsafeSliceOverCMemoryIsTheSameWindow()
+    {
+        nint name = CName("col");
+        nint cols = FilledCols(name, 3);
+
+        try
+        {
+            slice<Col> w = @unsafe.Slice(@unsafe.Pointer.To<Col>(Pointer(cols)), 3);
+
+            Assert.AreEqual(3, (int)len(w));
+            Assert.AreEqual((nuint)cols + 2 * ColSize, ((NativeBox<Col>)Ꮡ(w, 2)).NativeAddress, "&s[2] at Go's stride");
+            Assert.AreEqual(3, Ꮡ(w, 2).field(Col.ᏑTyp));
+            Assert.AreEqual(3, Ꮡ(w, 1).GoValue().N, "s[1] by value");
+            Assert.AreEqual((nuint)name, (nuint)(uintptr)Ꮡ(w, 1).GoValue().Ptr, "its pointer word, decoded");
+            AssertRefused(() => _ = w[0], "s[i] over a slice of C memory");
+        }
+        finally
+        {
+            NativeMemory.Free((void*)cols);
+            NativeMemory.Free((void*)name);
+        }
+    }
+
     [TestMethod]
     public void TheElementDoorAndTheViewNameTheSameAddress()
     {
