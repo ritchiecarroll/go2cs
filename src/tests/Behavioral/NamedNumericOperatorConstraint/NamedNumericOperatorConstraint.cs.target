@@ -84,11 +84,11 @@ internal static bool nonzero<T>(T v)
 
 internal static T shifted<T>(T v)
     where T : /* ~int64 | ~float64 */ IAdditionOperators<T, T, T>, ISubtractionOperators<T, T, T>, IMultiplyOperators<T, T, T>, IDivisionOperators<T, T, T>, IIncrementOperators<T>, IDecrementOperators<T>, IUnaryNegationOperators<T, T>, IEqualityOperators<T, T, bool>, IComparisonOperators<T, T, bool>, new()
-{ return v + builtin.ConvertToType<T>(1 << 40); }
+{ return v + builtin.ConvertToType<T>(1099511627776L); }
 
 internal static T signBit<T>()
     where T : /* ~int64 | ~float64 */ IAdditionOperators<T, T, T>, ISubtractionOperators<T, T, T>, IMultiplyOperators<T, T, T>, IDivisionOperators<T, T, T>, IIncrementOperators<T>, IDecrementOperators<T>, IUnaryNegationOperators<T, T>, IEqualityOperators<T, T, bool>, IComparisonOperators<T, T, bool>, new()
-{ return builtin.ConvertToType<T>(1 << 31); }
+{ return builtin.ConvertToType<T>(2147483648L); }
 
 internal static T narrowed<T>()
     where T : /* ~int64 | ~float64 */ IAdditionOperators<T, T, T>, ISubtractionOperators<T, T, T>, IMultiplyOperators<T, T, T>, IDivisionOperators<T, T, T>, IIncrementOperators<T>, IDecrementOperators<T>, IUnaryNegationOperators<T, T>, IEqualityOperators<T, T, bool>, IComparisonOperators<T, T, bool>, new()
@@ -96,15 +96,15 @@ internal static T narrowed<T>()
 
 internal static T nine<T>()
     where T : /* ~int32 | ~float64 */ IAdditionOperators<T, T, T>, ISubtractionOperators<T, T, T>, IMultiplyOperators<T, T, T>, IDivisionOperators<T, T, T>, IIncrementOperators<T>, IDecrementOperators<T>, IUnaryNegationOperators<T, T>, IEqualityOperators<T, T, bool>, IComparisonOperators<T, T, bool>, new()
-{ return (T)9; }
+{ return builtin.ConvertToType<T>(9); }
 
 internal static bool isZero<T>(T v)
     where T : /* ~int32 | ~float64 */ IAdditionOperators<T, T, T>, ISubtractionOperators<T, T, T>, IMultiplyOperators<T, T, T>, IDivisionOperators<T, T, T>, IIncrementOperators<T>, IDecrementOperators<T>, IUnaryNegationOperators<T, T>, IEqualityOperators<T, T, bool>, IComparisonOperators<T, T, bool>, new()
-{ return AreEqual(v, ((T)0)); }
+{ return AreEqual(v, builtin.ConvertToType<T>(0)); }
 
 internal static T halved<T>(T v)
     where T : /* ~float32 | ~float64 */ IAdditionOperators<T, T, T>, ISubtractionOperators<T, T, T>, IMultiplyOperators<T, T, T>, IDivisionOperators<T, T, T>, IIncrementOperators<T>, IDecrementOperators<T>, IUnaryNegationOperators<T, T>, IEqualityOperators<T, T, bool>, IComparisonOperators<T, T, bool>, new()
-{ return v * ((T)0.5D); }
+{ return v * builtin.ConvertToType<T>(0.5D); }
 
 internal static void main() {
     stringID a = 12345;

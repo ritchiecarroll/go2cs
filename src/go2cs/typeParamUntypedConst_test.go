@@ -143,6 +143,12 @@ type integer interface{ ~uint8 | ~int64 }
 
 type cplx interface{ ~complex64 | ~complex128 }
 
+type wide interface{ ~int64 | ~float64 }
+
+type integer64 interface{ ~int64 | ~uint64 }
+
+const big = 1 << 40
+
 func scaled[T mixed](v T) T          { return v * 3 }
 func negated[T mixed](v T) T         { return 0 - v }
 func one[T mixed]() T                { return 1 }
@@ -153,11 +159,25 @@ func varConst[T mixed]() T           { var step T = 2; return step }
 func half[T floaty](v T) T           { return v * 0.5 }
 func nonzero[T floaty](v T) bool     { return v != 0 }
 func varInteger[T integer]() T       { var step T = 7; return step }
-func cplxOne[T cplx](v T) T          { return v }
+func cplxOne[T cplx](v T) T          { return v * 2 }
+func strVar[T ~string]() T           { var s T = "a"; return s }
+func shifted[T wide](v T) T          { return v + 1<<40 }
+func signBit[T wide]() T             { return 1 << 31 }
+func narrowed[T wide]() T            { return 1 << 40 >> 20 }
+func ulp[T wide](v T) T              { return v / (1 << 53) }
+func named[T wide]() T               { return big }
+func lit[T wide]() T                 { return 3000000000 }
+func nine[T mixed]() T               { return T(9) }
+func halved[T floaty](v T) T         { return v * T(0.5) }
+func narrowConv[T integer64]() T     { return T(1 << 40 >> 20) }
+func scaledF[T floaty]() T           { return (1 << 40) / 1e6 }
+func timesF[T wide]() T              { return 1 << 40 * 1.5 }
 
 func main() {
 	fmt.Println(scaled(int32(2)), negated(1.5), one[int32](), positive(-1.0), passConst(int32(1)), varConst[float64]())
-	fmt.Println(half(float32(3)), nonzero(0.0), varInteger[uint8](), cplxOne(complex64(1)))
+	fmt.Println(half(float32(3)), nonzero(0.0), varInteger[uint8](), cplxOne(complex64(1)), strVar[string]())
+	fmt.Println(shifted(int64(1)), signBit[float64](), narrowed[int64](), ulp(1.0), named[int64](), lit[int64](), nine[float64]())
+	fmt.Println(halved(float32(5)), narrowConv[uint64](), scaledF[float32](), timesF[float64]())
 }
 `)
 
@@ -198,13 +218,33 @@ func main() {
 		"return !AreEqual(v, builtin.ConvertToType<T>(0));",
 		// An integer set's var takes the same declaration.
 		"T step = builtin.ConvertToType<T>(7);",
+		// A constant EXPRESSION goes in folded: C# would compute `1 << 40` in int and read 256, and `1 << 31` as
+		// -2147483648. A literal and a named constant keep their form, since C# gives each its exact value.
+		"return v + builtin.ConvertToType<T>(1099511627776L);",
+		"return builtin.ConvertToType<T>(2147483648L);",
+		"return builtin.ConvertToType<T>(1099511627776L >> 20);",
+		"return v / builtin.ConvertToType<T>(9007199254740992L);",
+		"return builtin.ConvertToType<T>(big);",
+		"return builtin.ConvertToType<T>(unchecked((nint)3000000000L));",
+		// A constant converted to the parameter takes the same materialization, and so does an integer set's.
+		"return builtin.ConvertToType<T>(9);",
+		"return v * builtin.ConvertToType<T>(0.5D);",
+		"return builtin.ConvertToType<T>(1099511627776L >> 20);",
+		// A float operator form folds too; an integral one renders as its integer.
+		"return builtin.ConvertToType<T>(1.099511627776e+06D);",
+		"return builtin.ConvertToType<T>(1649267441664L);",
+		// A complex set and a ~string set have no ConvertToType overload, so their constants stay as they were
+		// (the ~string shape is an OPEN BOARD row, 2026-11-28).
+		"return v * 2;",
+		`any s = (@string)"a"u8;`,
 	} {
 		if !strings.Contains(mainCs, want) {
 			t.Errorf("expected %q in the emission:\n%s", want, mainCs)
 		}
 	}
 
-	for _, refused := range []string{"any step", "(T)5", "builtin.ConvertToType<T>(builtin.ConvertToType<T>("} {
+	for _, refused := range []string{"any step", "(T)5", "builtin.ConvertToType<T>(builtin.ConvertToType<T>(", "(T)9",
+		"(T)0.5D", "ConvertToType<T>(1 << 40)", "ConvertToType<T>(1 << 31)", "ConvertToType<T>(1 << 53)"} {
 		if strings.Contains(mainCs, refused) {
 			t.Errorf("unexpected %q in the emission:\n%s", refused, mainCs)
 		}
