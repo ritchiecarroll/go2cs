@@ -100,10 +100,17 @@ func cgoPhase5Files(main string) map[string]string {
 	return map[string]string{"main.go": "package main\n\n" + cgoPhase5Preamble + main, "export.go": cgoPhase5Exports}
 }
 
+// runCgoPhase5 runs one program over the exports file. Each of the two files has a preamble, so the side build
+// compiles two translation units (cgo Phase 4b): main.go's definitions, and export.go's declarations.
+func runCgoPhase5(t *testing.T, main string) {
+	t.Helper()
+	runCgoPhase4With(t, cgoPhase4Case{files: cgoPhase5Files(main), sideUnits: 2})
+}
+
 // The design's §7 red: C calls an export through the pointer go2cs hands it (E2), and the export runs (E1); a void *
 // handle crosses and comes back, as go-sqlite3's newHandle does.
 func TestCgoPhase5ASameThreadCallbackRunsAsGoDoes(t *testing.T) {
-	runCgoPhase4Files(t, cgoPhase5Files(`
+	runCgoPhase5(t, `
 import (
 	"fmt"
 	"unsafe"
@@ -113,14 +120,14 @@ func main() {
 	fmt.Println("twice", C.call_twice((*[0]byte)(C.twice_go), 5))
 	fmt.Println("handle", C.call_with((*[0]byte)(C.add_handle), unsafe.Pointer(uintptr(7)), 5))
 }
-`))
+`)
 }
 
 // OQ-1, the owner's option (ii): a panic in a callback reaches the Go caller, which recovers it, as under go. C asks for
 // three callbacks; the panic is the second, so under go the third never runs, and under go2cs it returns zero without
 // running Go code: boomCalls is 2 on both sides.
 func TestCgoPhase5BACallbackPanicTheCallerRecoversRunsAsGoDoes(t *testing.T) {
-	runCgoPhase4Files(t, cgoPhase5Files(`
+	runCgoPhase5(t, `
 import "fmt"
 
 func main() {
@@ -130,7 +137,7 @@ func main() {
 	}()
 	fmt.Println("after", C.call_n((*[0]byte)(C.boom), 1), "calls", boomCalls)
 }
-`))
+`)
 }
 
 // OQ-1: a callback panic no Go code recovers ends both programs with the panic's value line and the same exit code.
@@ -142,35 +149,35 @@ func main() {
 	fmt.Println("start")
 	fmt.Println("sum", C.call_n((*[0]byte)(C.boom), 3))
 }
-`), panicLine: "panic: boom 1"})
+`), panicLine: "panic: boom 1", sideUnits: 2})
 }
 
 // A nested Go -> C -> Go -> C -> Go call: the callback itself calls C, which calls back again.
 func TestCgoPhase5DANestedCallbackRunsAsGoDoes(t *testing.T) {
-	runCgoPhase4Files(t, cgoPhase5Files(`
+	runCgoPhase5(t, `
 import "fmt"
 
 func main() {
 	fmt.Println("nested", C.call_twice((*[0]byte)(C.nested), 3))
 }
-`))
+`)
 }
 
 // A C pointer argument read in Go: the callback dereferences C memory C handed it.
 func TestCgoPhase5EACPointerArgumentIsReadAsGoReadsIt(t *testing.T) {
-	runCgoPhase4Files(t, cgoPhase5Files(`
+	runCgoPhase5(t, `
 import "fmt"
 
 func main() {
 	fmt.Println("deref", C.call_ptr((*[0]byte)(C.deref), 41))
 }
-`))
+`)
 }
 
 // G's condition 5 on OQ-1: Goexit in a callback (t.FailNow's path) takes the panic's slot, and the goroutine ends
 // running its deferred calls, as under go, whose Goexit through C frames this arm is the first to probe.
 func TestCgoPhase5FAGoexitInACallbackEndsItsGoroutineAsGoDoes(t *testing.T) {
-	runCgoPhase4Files(t, cgoPhase5Files(`
+	runCgoPhase5(t, `
 import "fmt"
 
 func main() {
@@ -185,7 +192,7 @@ func main() {
 	<-done
 	fmt.Println("after", quitCalls)
 }
-`))
+`)
 }
 
 // cgo Phase 5, offline (DESIGN-cgo-phase5-same-thread §3-§4): an //export's wrapper in the types file becomes a thunk in
@@ -251,7 +258,7 @@ func _cgoexp_55dd9c1e1280_twice_go(a *struct {
 		"[global::System.Runtime.InteropServices.UnmanagedCallersOnly(CallConvs = new[] { typeof(global::System.Runtime.CompilerServices.CallConvCdecl) })]",
 		"internal static int twice_goᴍexport(int p0, nint p1, nint p2)",
 		`if (!global::go.golib.GoNativeCall.EnterCallback("twice_go"))`,
-		"r = (int32)global::go.cgophase3_package.twice_go((@int)(int32)p0, new @unsafe.Pointer((uintptr)(nuint)p1), global::go.golib.GoCgoArgs.PointerMemberBack<@int>((nuint)p2, null, 0));",
+		"r = (int32)cgophase3_package.twice_go((@int)(int32)p0, new @unsafe.Pointer((uintptr)(nuint)p1), global::go.golib.GoCgoArgs.PointerMemberBack<@int>((nuint)p2, null, 0));",
 		"global::go.golib.GoNativeCall.CallbackPanicked(e);",
 		"global::go.golib.GoNativeCall.LeaveCallback();",
 		"internal static @unsafe.Pointer twice_goᴍfunc => new((uintptr)(nuint)(nint)(delegate* unmanaged[Cdecl]<int, nint, nint, int>)&twice_goᴍexport);",

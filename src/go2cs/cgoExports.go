@@ -258,7 +258,9 @@ func cgoExportThunk(export cgoExport, packageClass string) string {
 		args[i] = param.goArgument(fmt.Sprintf("p%d", i))
 	}
 
-	call := fmt.Sprintf("global::go.%s.%s(%s)", packageClass, getSanitizedFunctionName(export.goName), strings.Join(args, ", "))
+	// The bindings file is in the package's own namespace, so the package class is named bare: a package's namespace
+	// follows its module path, never only go.
+	call := fmt.Sprintf("%s.%s(%s)", packageClass, getSanitizedFunctionName(export.goName), strings.Join(args, ", "))
 
 	fmt.Fprintf(&text, "    // //export %s: the native entry point C calls (cgo Phase 5, E1).\n", export.cName)
 	text.WriteString("    [global::System.Runtime.InteropServices.UnmanagedCallersOnly(CallConvs = new[] { typeof(global::System.Runtime.CompilerServices.CallConvCdecl) })]\n")
