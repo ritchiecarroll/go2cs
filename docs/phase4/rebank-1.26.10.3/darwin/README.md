@@ -292,4 +292,13 @@ verdicts; disclosed 4; undisclosed divergences 0", with TestTBHelper passing on 
 only because the expectation still read 80 + 5. The row banks `darwin: 81 + 4`; the cells are read from the run's
 artifacts (`sweep-darwin-<rid>-summary.md`).
 
+## reflect after the TestValuePointerAndUnsafePointer/pointer retirement (`reread/P2-RFX.tsv`, COORD 2026-11-28)
+
+The `/pointer` subtest's disclosure was an orphan on every flavour once 3e89160e55 made it pass: at master
+`4a56f17a3a` both RIDs read 446 matched + 20 disclosed against a manifest of 21 (osx-x64 in run 46157223284), so the
+sweep word was DISC. The entry was removed (21 -> 20) on `claude/p2-reflect-pointer-orphan` at `0c9756fc61`, and both
+RIDs were re-read there, os-matrix `sweep-shard` run 46158971675, filter `reflect`: PASS, 466 verdicts, 446 matched,
+20 disclosed, 20 divergent, 0 undisclosed, on osx-arm64 and osx-x64 alike. The row banks `darwin: 446 + 20` (it read
+`445 + 21` before); every cell is read from the run's comparison artifacts.
+
 <!-- {% endraw %} -->
