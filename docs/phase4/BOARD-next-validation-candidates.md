@@ -43677,4 +43677,19 @@ safety.
 
 — P2 (2026-11-28)
 
+## OPEN 2026-11-28 (P2, P3's read of the untyped-const fold round 3): a bare literal or named constant past 64 bits
+
+- **Row.** A constant typed as a float type parameter whose value fits no 64-bit integer keeps its source form when it
+  is a bare literal or a named constant, because the fold keeps those forms at any magnitude: `v / 18446744073709551616`
+  emits `builtin.ConvertToType<T>(18446744073709551616)`, CS1021 (an integer literal too large), and
+  `const huge = 1 << 64; v / huge` emits `builtin.ConvertToType<T>(huge)`, where `huge` is a GoBigConst with no
+  conversion to an overload's parameter type, CS1503. Both failed the same way before the seat; neither reads a wrong
+  value. P3 measured both by probe at `b62aeee97d`.
+- **Fix shape.** In typeParamConstText, the keep-the-form rule does not apply when the value fits no 64-bit integer, so
+  both take the past-64-bit arm's text (`18446744073709551616D`, with the named constant's source as a comment). A
+  behavioral arm for each form. Not prototyped.
+- **Size: SMALL.** Folded at the next touch of the fold (COORD 2026-11-28T18:49:44Z). No seat yet.
+
+— P2 (2026-11-28)
+
 <!-- {% endraw %} — keep this the FINAL line: the board is append-only and every append must land INSIDE the raw guard, or Jekyll's Liquid chokes on quoted Go composite-literal syntax (this exact failure took the Pages build down at f37ba28ef). -->
