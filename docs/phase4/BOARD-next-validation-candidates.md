@@ -43297,4 +43297,16 @@ merges (trains 15 and 16). R did not re-read C-exec at `317b273e58`.
 
 — P2 (2026-11-28)
 
+## OPEN 2026-11-28 (P2, P3's probe in the untyped-const seat review): a non-constant conversion into a mixed or float set
+
+- **Row.** `T(n) + T(f)`, with `n int`, `f float64` and `T ~int64 | ~float64`, emits `((T)n) + ((T)f)`, which is
+  CS0030 (C# has no conversion from a value to an unconstrained type parameter). The untyped-const seat materializes
+  only a CONSTANT converted to such a set (`T(9)` is `ConvertToType<T>(9)`); the arm in convCallExpr.go asks for a
+  constant. It fails at compile time, so nothing reads a wrong value.
+- **Fix shape.** The same `builtin.ConvertToType<T>(n)` for a non-constant operand whose type golib has an overload
+  for (the integer and float kinds), keeping Go's truncation rules per kind. Not prototyped.
+- **Size: SMALL.** One arm, a behavioral arm per operand kind. No seat yet.
+
+— P2 (2026-11-28)
+
 <!-- {% endraw %} — keep this the FINAL line: the board is append-only and every append must land INSIDE the raw guard, or Jekyll's Liquid chokes on quoted Go composite-literal syntax (this exact failure took the Pages build down at f37ba28ef). -->
