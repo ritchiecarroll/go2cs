@@ -407,7 +407,7 @@ namespace go;
     // nestedArrays admits an array of arrays of leaves ([4][256]uint32) for a VALUE decode (DecodeValue) only. A system
     // call's argument keeps the one-level rule: its encode is not written for nesting, and widening what crosses into
     // the kernel is not this admission's business.
-    private static Shape classify(Type type, int depth, bool nilPointersAsZero, bool nestedArrays = false)
+    private static Shape classify(Type type, int depth, bool nilPointersAsZero, bool nestedArrays = false, bool cgoWords = false)
     {
         if (depth > MaxDepth || KindOf(type) != GoReflect.Struct || !TryGoSizeOf(type, null, out nuint size) || GoFieldOffsets(type) is not { } offsets)
             return Unsupported;
@@ -444,13 +444,22 @@ namespace go;
                     continue;
                 }
 
+                // Under the cgo word rule (DecodeCgoValue) a pointer or unsafe.Pointer field of a C struct the
+                // converter marked is one word, read as the field's accessor reads it. A pointer field of any other
+                // struct, nested in a marked one or not, still has no image.
+                if (cgoWords && kind is GoReflect.Pointer or GoReflect.UnsafePointer && IsCgoStruct(type))
+                {
+                    hasPointerWords = true;
+                    continue;
+                }
+
                 return new Shape(false, 0, field.Name);
             }
 
             switch (kind)
             {
                 case GoReflect.Struct:
-                    Shape nested = classify(field.Type, depth + 1, nilPointersAsZero, nestedArrays);
+                    Shape nested = classify(field.Type, depth + 1, nilPointersAsZero, nestedArrays, cgoWords);
 
                     if (nested.PointerField is not null)
                         return new Shape(false, 0, field.Name + "." + nested.PointerField);
@@ -617,6 +626,12 @@ namespace go;
 
     internal static object DecodeValue(Type type, byte* source)
     {
+        // A C struct the converter marked reads its own pointer words by the accessor's rule (DecodeCgoValue, below), so
+        // a box over C memory (NativeBox.ReadGoValue) and the struct window's element decode answer alike. Every other
+        // struct keeps the rule that follows.
+        if (IsCgoStruct(type))
+            return DecodeCgoValue(type, source);
+
         Shape shape = s_valueShapes.GetOrAdd(type, static t => classify(t, 0, nilPointersAsZero: false, nestedArrays: true));
 
         if (!shape.Marshallable)
@@ -631,11 +646,65 @@ namespace go;
         return value;
     }
 
+    // ---- door B's value decode of a C struct (docs/phase4/DESIGN-array-pointer-doors.md 23.8, items 2 and 5) ----
+    //
+    // A struct cmd/cgo declared for a C struct with a pointer field carries GoCgoStructAttribute (the converter's
+    // cgoStructMarker, on the -cgo route only). Its pointer words have an image in memory: the address they hold. So a
+    // value decode of such a struct reads each of its own pointer and unsafe.Pointer fields by the field accessor's rule
+    // (CgoPointerWords.DecodeWord): 0 is nil, a word that names Go memory is refused by name, and any other word is C
+    // memory. A field read through the element's box (cgoPointerField, LoadWord) and the field of the element read by
+    // value then answer alike. Keyed on the marker: an unmarked struct with a pointer field, read by value over foreign
+    // bytes, is refused as before (P3's finding 5), and so is a pointer field of an unmarked struct nested in a marked one.
+
+    /// <summary>Whether <paramref name="type"/> is a C struct the converter marked (<see cref="GoCgoStructAttribute"/>).</summary>
+    internal static bool IsCgoStruct(Type type) => s_cgoStructs.GetOrAdd(type, static t => t.IsDefined(typeof(GoCgoStructAttribute), inherit: false));
+
+    private static readonly ConcurrentDictionary<Type, bool> s_cgoStructs = new();
+
+    private static readonly ConcurrentDictionary<Type, Shape> s_cgoValueShapes = new();
+
+    private static Shape cgoValueShapeOf(Type type) =>
+        s_cgoValueShapes.GetOrAdd(type, static t => classify(t, 0, nilPointersAsZero: false, nestedArrays: true, cgoWords: true));
+
+    /// <summary>
+    /// Null when a value of <paramref name="type"/> can be decoded out of memory under the cgo word rule; else the reason
+    /// it cannot, for a refusal by name.
+    /// </summary>
+    internal static string? CgoValueDecodeRefusal(Type type)
+    {
+        if (!IsCgoStruct(type))
+            return "it is not a C struct that holds a pointer word (GoCgoStructAttribute)";
+
+        Shape shape = cgoValueShapeOf(type);
+
+        if (shape.Marshallable)
+            return null;
+
+        return shape.PointerField is { } field
+            ? $"field {field} is a managed reference with no image in memory"
+            : "its fields cannot be decoded at Go's offsets";
+    }
+
+    /// <summary>
+    /// A fresh value of the C struct <paramref name="type"/> decoded from <paramref name="source"/> at Go's offsets, its
+    /// pointer words read by the accessor's rule. A word that names Go memory, and a field with no image, are refused by
+    /// name.
+    /// </summary>
+    internal static object DecodeCgoValue(Type type, byte* source)
+    {
+        if (CgoValueDecodeRefusal(type) is { } reason)
+            throw RuntimeErrorPanic.ValueDecodeRefused(type, reason);
+
+        object value = ZeroValueOf(type)!;
+        decode(value, type, source, fresh: true, cgoWords: true);
+        return value;
+    }
+
     // Decodes INTO the boxed struct value in place: a scalar through its FieldInfo, an array element
     // through the array's own storage (which the value shares with the box), a nested struct into its
     // own boxed copy that is then set back. FRESH (a value decode) allocates each array at the field's dims and sets it,
     // so the result shares no storage with the value it started from.
-    private static void decode(object structValue, Type type, byte* source, bool fresh = false)
+    private static void decode(object structValue, Type type, byte* source, bool fresh = false, bool cgoWords = false)
     {
         GoFieldInfo[] fields = GoFields(type);
         nint[] offsets = GoFieldOffsets(type)!;
@@ -650,12 +719,17 @@ namespace go;
             {
                 case GoReflect.Struct:
                     object nested = member.GetValue(structValue)!;
-                    decode(nested, field.Type, at, fresh);
+                    decode(nested, field.Type, at, fresh, cgoWords);
                     member.SetValue(structValue, nested);
                     break;
                 case GoReflect.Pointer:
                 case GoReflect.UnsafePointer:
-                    // A pointer word has no managed image to decode into: the nil the call carried stays.
+                    // Under the cgo word rule a marked struct's word is read as its accessor reads it (classify admitted
+                    // no other). Otherwise a pointer word has no managed image to decode into: the nil the call carried
+                    // stays.
+                    if (cgoWords && IsCgoStruct(type) && CgoPointerWords.DecodeWord(field.Type, at, GoPointerWords.NamesGoMemory((nuint)source)) is { } word)
+                        member.SetValue(structValue, word);
+
                     break;
                 case GoReflect.Array:
                     nint[] dims = field.ArrayDims!;

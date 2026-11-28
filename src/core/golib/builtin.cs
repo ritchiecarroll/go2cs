@@ -1106,7 +1106,14 @@ public static partial class builtin
                 // An element that owns array storage is copied element by element instead
                 // (GoElementCopy.CopyInto), so the two slices never share an inner array; that test
                 // folds at JIT time too.
-                Span<T2> source = src.ToSpan();
+                //
+                // A slice of C memory of a C struct that holds a pointer word (slice<T>.IsNativeStructWindow) has no
+                // span: copy out of one decodes its elements, and copy into one is refused by name, since a whole
+                // element store would write managed references where C keeps words.
+                if (dst.IsNativeStructWindow)
+                    throw go.slice<T1>.StructWindowRefusal("copy into");
+
+                Span<T2> source = src.IsNativeStructWindow ? src.NativeStructValues() : src.ToSpan();
 
                 GoElementCopy.CopyInto<T1>(Unsafe.As<Span<T2>, Span<T1>>(ref source)[..(int)min], dst.ToSpan()[..(int)min]);
             }
@@ -1553,6 +1560,10 @@ public static partial class builtin
         // See the ISlice overload: zero-size elements are already their own zero value.
         if (GoZeroSizeFacts<T>.IsZeroSize)
             return;
+
+        // A slice of C memory of a C struct that holds a pointer word has no span to clear (slice<T>.IsNativeStructWindow).
+        if (slice.IsNativeStructWindow)
+            throw go.slice<T>.StructWindowRefusal("clear");
 
         clear(slice.ToSpan());
     }
@@ -2881,6 +2892,12 @@ public static partial class builtin
     {
         if (ShadowArrayBox<T>.Needed)
         {
+            // A C struct the converter marked (GoCgoStructAttribute), over memory the Go runtime did not allocate, is a
+            // native struct window at Go's stride (docs/phase4/DESIGN-array-pointer-doors.md 23.8): NativeArrayBox's
+            // view is slice<T>.OverNativeStructMemory, and its elements are reached through their boxes.
+            if (address != 0 && !GoOsMemory.Owns(address) && CgoStructWindow<T>.Admitted)
+                return NativeArrayBox<T>.Over(address, length, retainedSource);
+
             // A POINTER element over memory the Go runtime did not allocate is a foreign address, read from its
             // word (G's ruling, 2026-10-19; see NativePointerArrayBox and GoOsMemory). Ownership is asked FIRST, so
             // the runtime's own arena never reaches the door, which is E's registered opener (NativeArrayOpeners).
@@ -2894,6 +2911,12 @@ public static partial class builtin
         }
 
         return NativeArrayBox<T>.Over(address, length, retainedSource);
+    }
+
+    // Whether T is a marked C struct that a native struct window can carry: decided once per T.
+    private static class CgoStructWindow<T>
+    {
+        internal static readonly bool Admitted = NativeStructMarshal.IsCgoStruct(typeof(T)) && NativeStructMarshal.CgoValueDecodeRefusal(typeof(T)) is null;
     }
 
     // E for a pointer element T = ж<E>, else null: a pure type query, decided once per T.

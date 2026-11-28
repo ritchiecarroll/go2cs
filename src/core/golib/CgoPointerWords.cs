@@ -64,6 +64,43 @@ internal static class CgoPointerWords
         return new NativeBox<U>(word);
     }
 
+    // ---- the word of a C struct value decoded out of memory (docs/phase4/DESIGN-array-pointer-doors.md 23.8, item 2) ----
+
+    /// <summary>
+    /// The unsafe module's unsafe.Pointer over a C address: registered by its module initializer, since golib cannot name
+    /// the type.
+    /// </summary>
+    internal static System.Func<nuint, object>? UnsafePointerOfWord { get; set; }
+
+    private const string NoWordImageText = "is a pointer kind with no word image (only a Go pointer *T and unsafe.Pointer decode as a C address)";
+
+    // A pointer word of a C struct decoded by value (NativeStructMarshal.DecodeCgoValue), by ReadWord's rule and LoadWord's:
+    // 0 is nil (null, the field's zero value), a word that names Go memory is refused by name, and any other word is C
+    // memory, a fresh native box or unsafe.Pointer over it. overGoMemory chooses the refusal's text as Kind does.
+    internal static unsafe object? DecodeWord(System.Type fieldType, byte* at, bool overGoMemory)
+    {
+        nuint word = *(nuint*)at;
+
+        if (word == 0)
+            return null;
+
+        if (GoPointerWords.NamesGoMemory(word))
+            throw RuntimeErrorPanic.RuntimeRaised(overGoMemory ? LoadOverGoText : LoadFromCText);
+
+        if (typeof(IUnsafePointer).IsAssignableFrom(fieldType))
+        {
+            if (UnsafePointerOfWord is null)
+                System.Runtime.CompilerServices.RuntimeHelpers.RunModuleConstructor(fieldType.Module.ModuleHandle);
+
+            return UnsafePointerOfWord is { } make ? make(word) : throw RuntimeErrorPanic.RuntimeRaised($"cgo struct field load: {fieldType.Name} {NoWordImageText}");
+        }
+
+        if (fieldType.IsGenericType && fieldType.GetGenericTypeDefinition() == typeof(ж<>))
+            return GoTypeOps.Of(fieldType.GetGenericArguments()[0]).NewNativeBox(word);
+
+        throw RuntimeErrorPanic.RuntimeRaised($"cgo struct field load: {fieldType.Name} {NoWordImageText}");
+    }
+
     // The store: 0 for nil, the address of a pointer to C memory alone, and a Go pointer refused. C memory alone is
     // whatever box names it (GoPointerWords.IsCMemoryAlone): a native box over C memory, or an element of a native-backed
     // slice that keeps no anchor (ж.ElemRefBox.cs, 3.1's C2). Its address is the box's native identity.
