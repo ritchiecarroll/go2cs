@@ -48,25 +48,25 @@ internal static T fromFloat<T>(float64 f)
 
 internal static T scaled<T>(T v)
     where T : /* ~int32 | ~float64 */ IAdditionOperators<T, T, T>, ISubtractionOperators<T, T, T>, IMultiplyOperators<T, T, T>, IDivisionOperators<T, T, T>, IIncrementOperators<T>, IDecrementOperators<T>, IUnaryNegationOperators<T, T>, IEqualityOperators<T, T, bool>, IComparisonOperators<T, T, bool>, new()
-{ return v * 3; }
+{ return v * builtin.ConvertToType<T>(3); }
 
 internal static T negated<T>(T v)
     where T : /* ~int32 | ~float64 */ IAdditionOperators<T, T, T>, ISubtractionOperators<T, T, T>, IMultiplyOperators<T, T, T>, IDivisionOperators<T, T, T>, IIncrementOperators<T>, IDecrementOperators<T>, IUnaryNegationOperators<T, T>, IEqualityOperators<T, T, bool>, IComparisonOperators<T, T, bool>, new()
-{ return 0 - v; }
+{ return builtin.ConvertToType<T>(0) - v; }
 
 internal static T one<T>()
     where T : /* ~int32 | ~float64 */ IAdditionOperators<T, T, T>, ISubtractionOperators<T, T, T>, IMultiplyOperators<T, T, T>, IDivisionOperators<T, T, T>, IIncrementOperators<T>, IDecrementOperators<T>, IUnaryNegationOperators<T, T>, IEqualityOperators<T, T, bool>, IComparisonOperators<T, T, bool>, new()
-{ return 1; }
+{ return builtin.ConvertToType<T>(1); }
 
 internal static bool positive<T>(T v)
     where T : /* ~int32 | ~float64 */ IAdditionOperators<T, T, T>, ISubtractionOperators<T, T, T>, IMultiplyOperators<T, T, T>, IDivisionOperators<T, T, T>, IIncrementOperators<T>, IDecrementOperators<T>, IUnaryNegationOperators<T, T>, IEqualityOperators<T, T, bool>, IComparisonOperators<T, T, bool>, new()
-{ return v > 0; }
+{ return v > builtin.ConvertToType<T>(0); }
 
 internal static T stepped<T>(T v)
     where T : /* ~int32 | ~float64 */ IAdditionOperators<T, T, T>, ISubtractionOperators<T, T, T>, IMultiplyOperators<T, T, T>, IDivisionOperators<T, T, T>, IIncrementOperators<T>, IDecrementOperators<T>, IUnaryNegationOperators<T, T>, IEqualityOperators<T, T, bool>, IComparisonOperators<T, T, bool>, new()
 {
-    any step = 2;
-    return add(v, step) + add(v, (T)5);
+    T step = builtin.ConvertToType<T>(2);
+    return add(v, step) + add(v, builtin.ConvertToType<T>(5));
 }
 
 internal static T add<T>(T a, T b)
@@ -75,7 +75,11 @@ internal static T add<T>(T a, T b)
 
 internal static T half<T>(T v)
     where T : /* ~float32 | ~float64 */ IAdditionOperators<T, T, T>, ISubtractionOperators<T, T, T>, IMultiplyOperators<T, T, T>, IDivisionOperators<T, T, T>, IIncrementOperators<T>, IDecrementOperators<T>, IUnaryNegationOperators<T, T>, IEqualityOperators<T, T, bool>, IComparisonOperators<T, T, bool>, new()
-{ return v * 0.5D; }
+{ return v * builtin.ConvertToType<T>(0.5D); }
+
+internal static bool nonzero<T>(T v)
+    where T : /* ~float32 | ~float64 */ IAdditionOperators<T, T, T>, ISubtractionOperators<T, T, T>, IMultiplyOperators<T, T, T>, IDivisionOperators<T, T, T>, IIncrementOperators<T>, IDecrementOperators<T>, IUnaryNegationOperators<T, T>, IEqualityOperators<T, T, bool>, IComparisonOperators<T, T, bool>, new()
+{ return !AreEqual(v, builtin.ConvertToType<T>(0)); }
 
 internal static void main() {
     stringID a = 12345;
@@ -99,6 +103,7 @@ internal static void main() {
     fmt.Println(scaled((offset)7), scaled((celsius)1.5D), negated((offset)4), negated((celsius)2.25D));
     fmt.Println(one<offset>(), one<celsius>(), positive((offset)(-1)), positive((celsius)0.5D));
     fmt.Println(stepped((offset)10), stepped((celsius)0.25D), half((celsius)3D), half((float32)5F));
+    fmt.Println(nonzero((celsius)Δmath.Copysign(0D, -1D)), nonzero((float32)0F), nonzero((celsius)0.5D));
 }
 
 } // end main_package

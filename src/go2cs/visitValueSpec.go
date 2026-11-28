@@ -225,7 +225,14 @@ func (v *Visitor) visitValueSpec(valueSpec *ast.ValueSpec, doc, declDoc *ast.Com
 					declType = v.info.TypeOf(ident)
 				}
 
-				if declType != nil {
+				// A numeric TYPE PARAMETER's underlying type is its constraint interface, but a value of it is
+				// no interface value: `var step T = 2` declares a T, never an `any`, and convExpr materializes
+				// the constant as a T. (A ~string parameter is the same shape, but its constant has no T
+				// materialization yet, so it keeps the old emission until one exists.)
+				declTypeParam, _ := types.Unalias(declType).(*types.TypeParam)
+				declIsNumericTypeParam := declTypeParam != nil && typeParamIsRealNumeric(declTypeParam)
+
+				if declType != nil && !declIsNumericTypeParam {
 					// Check if it's an interface type
 					if isInterface, isEmpty := isInterface(declType); isInterface {
 						isInterfaceType = true

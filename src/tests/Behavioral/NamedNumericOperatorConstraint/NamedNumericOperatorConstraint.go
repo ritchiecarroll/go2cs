@@ -66,8 +66,10 @@ func stepped[T ~int32 | ~float64](v T) T {
 
 func add[T ~int32 | ~float64](a, b T) T { return a + b }
 
-// A float set takes a float constant.
+// A float set takes a float constant, and compares with one as Go does: -0 == 0, the shape of runtime's fmin.
 func half[T ~float32 | ~float64](v T) T { return v * 0.5 }
+
+func nonzero[T ~float32 | ~float64](v T) bool { return v != 0 }
 
 func main() {
 	var a stringID = 12345
@@ -96,4 +98,5 @@ func main() {
 	fmt.Println(scaled(offset(7)), scaled(celsius(1.5)), negated(offset(4)), negated(celsius(2.25)))
 	fmt.Println(one[offset](), one[celsius](), positive(offset(-1)), positive(celsius(0.5)))
 	fmt.Println(stepped(offset(10)), stepped(celsius(0.25)), half(celsius(3)), half(float32(5)))
+	fmt.Println(nonzero(celsius(math.Copysign(0, -1))), nonzero(float32(0)), nonzero(celsius(0.5)))
 }
