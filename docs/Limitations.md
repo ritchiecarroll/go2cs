@@ -338,6 +338,14 @@ standard library, and runs on Windows, Linux or macOS. **A longer evening:** lot
        closes the callback binder where Native AOT can see it; a type no call site shows (or one a module initializer
        cannot name) has no closed binder, and the JIT's reflective path is not available under Native AOT. Measured by
        TestSyscallNewCallbackNativeAot's "through any" line (2026-11-28). -->
+  * On Windows, `syscall.NewCallback` takes a func of 0 to 16 arguments. Go takes any number whose argument frame fits
+    64 words. A func of 17 or more panics with "N-argument callbacks are not implemented in this port"; under Native
+    AOT it panics with "no native code for callback type" instead, since a func of that many arguments has no type a
+    call site can name.
+  <!-- src/core/syscall/windows/syscall_windows_callback_impl.cs: one binder per arity, generic over a Func, and a Func
+       names at most 16 arguments; Go's limit is callbackMaxFrame (runtime/syscall_windows.go). COORD 201012Z ruled
+       0-16 bound and 17-64 a refusal by name. Measured by TestSyscallNewCallbackNativeAot's arity lines (3, 5, 9, 10,
+       16 and 17) and by the runtime's TestStdcallAndCDeclCallbacks (2026-11-28). -->
 
 ## cgo
 

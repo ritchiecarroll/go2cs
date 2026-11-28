@@ -30,8 +30,9 @@ namespace go2cs;
 /// <para>
 /// A site's argument gives its type as the converter emits it: a lambda or a method group passes bare, and a
 /// func that can be nil passes as <c>(f).OrTypedNilFunc()</c>, which returns <c>object</c>, so the type is
-/// that call's <c>TDelegate</c>. A shape no binder takes (no result, an arity other than 0, 1, 2 and 4)
-/// is registered as a refusal with its facts, so Go's text reads the same under both runtimes. A method
+/// that call's <c>TDelegate</c>. A shape no binder takes (no result, a float, or an arity the referenced syscall
+/// has no <c>Register</c> overload for) is registered as a refusal with its facts, so Go's text reads the same
+/// under both runtimes. A method
 /// that passes its own <c>object</c> parameter to a site (x/sys/windows.NewCallback) is a FORWARDER: it is
 /// marked with an assembly attribute, and in every compilation that references it its calls are sites.
 /// </para>
@@ -164,9 +165,15 @@ public class NewCallbackShapeGenerator : ISourceGenerator
 
         SortedDictionary<string, string> registrations = new(System.StringComparer.Ordinal);
 
+        // The arities the referenced syscall binds: one Register overload each, its type parameters the arguments
+        // and the result. An older syscall has fewer; a shape past them is a refusal there, never a broken build.
+        HashSet<int> arities = [.. shapes.GetMembers("Register").OfType<IMethodSymbol>()
+            .Select(register => register.TypeParameters.Length - 1)];
+
         foreach ((ExpressionSyntax argument, SemanticModel model) in sites)
         {
-            if (DelegateTypeOf(argument, model, compilation) is { } type && Registration(type, compilation) is { } line)
+            if (DelegateTypeOf(argument, model, compilation) is { } type &&
+                Registration(type, compilation, arities) is { } line)
                 registrations[type.ToDisplayString(s_format)] = line;
         }
 
@@ -389,7 +396,7 @@ public class NewCallbackShapeGenerator : ISourceGenerator
         return compilation.GetTypeByMetadataName(name)?.Construct([.. arguments]);
     }
 
-    internal static string? Registration(INamedTypeSymbol type, Compilation compilation)
+    internal static string? Registration(INamedTypeSymbol type, Compilation compilation, ISet<int> arities)
     {
         if (type.DelegateInvokeMethod is not { } invoke || IsCompilerMade(type) || MentionsTypeParameter(type) ||
             !IsAccessible(type, compilation) || !CanBeTypeArgument(type) || !CanBeTypeArgument(invoke.ReturnType) ||
@@ -402,7 +409,7 @@ public class NewCallbackShapeGenerator : ISourceGenerator
         int arity = invoke.Parameters.Length;
         bool hasResult = !invoke.ReturnsVoid;
 
-        if (!hasResult || arity is not (0 or 1 or 2 or 4))
+        if (!hasResult || !arities.Contains(arity))
         {
             bool floatResult = hasResult && IsFloat(invoke.ReturnType);
             bool floatArgument = invoke.Parameters.Any(parameter => IsFloat(parameter.Type));

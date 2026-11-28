@@ -286,6 +286,8 @@ public class NewCallbackShapeGeneratorTests
     [TestMethod]
     public void AShapeNoBinderTakesRegistersARefusalWithItsFacts()
     {
+        // No result is a shape no binder takes on any syscall; an arity-3 float argument is one only on a syscall that
+        // binds 0, 1, 2 and 4 (on today's, arity 3 registers and its Check refuses the float).
         (string? generated, string[] errors) = Run(
             """
             namespace go;
@@ -301,7 +303,7 @@ public class NewCallbackShapeGeneratorTests
                     syscall_package.NewCallback(three);
                 }
             }
-            """);
+            """, FourAritySyscallStub);
 
         Assert.IsNotNull(generated);
         AssertCompiles(errors);
