@@ -2131,6 +2131,21 @@ public static slice<T> Slice<T, TLen>(ж<T> ptr, TLen len) where TLen : System.N
             return words;
         }
 
+        // A C struct that holds a pointer word (GoCgoStructAttribute) over C memory is door B's native struct window
+        // (docs/phase4/DESIGN-array-pointer-doors.md 23.8), the view door's answer for the same bytes: elements read by
+        // value and reached through their boxes, never by ref. Only C memory: a number that names Go memory, or a pointer
+        // derived from a Go value, is refused by name (unsafe.Pointer.StructWindow's test).
+        if (System.Runtime.CompilerServices.RuntimeHelpers.IsReferenceOrContainsReferences<T>() && NativeStructMarshal.IsCgoStruct(typeof(T)))
+        {
+            object? kept = NativeDerivation.Kept(ptr);
+            nuint number = ptr.NativeAddress;
+
+            if (ManagedPointerTokens.IsTaggedToken(number) || ManagedPointerTokens.NamesNoUserMemory(number) || GoPointerWords.NamesGoMemory(number) || NativeDerivation.HeldSource(kept) is not null)
+                throw new PanicException((@string)$"go2cs: unsafe.Slice of {GoReflect.GoTypeName(typeof(T))}: ptr does not point to C memory, and a C struct that holds a pointer word is viewed only there (a Go value of it holds managed references, not C's words)");
+
+            return slice<T>.OverNativeStructMemory(number, n, n, NativeSliceAnchors<T>.For(kept));
+        }
+
         return slice<T>.OverNativeMemory(ptr.NativeAddress, n, n, NativeSliceAnchors<T>.For(NativeDerivation.Kept(ptr)));
     }
 
