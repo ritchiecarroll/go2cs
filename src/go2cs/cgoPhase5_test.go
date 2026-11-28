@@ -197,12 +197,19 @@ func main() {
 }
 `
 
-// cgoPhase5ProgramR2 (G's r2): C holds the call past two monitor ticks (200 ms) and then calls back.
+// cgoPhase5ProgramR2 (G's r2): C holds the call past two monitor ticks (200 ms) and then calls back. A second goroutine
+// is ready while C holds the call, so the monitor has work waiting and retakes the call's P (GoScheduler retakes only
+// then; round 6, linux 46194334652, read retakes=0 without it). Its value is read after the C call, so the output is
+// the same whether it ran during the call or after it.
 const cgoPhase5ProgramR2 = `
 import "fmt"
 
 func main() {
-	fmt.Println("slow", C.slow_then_call((*[0]byte)(C.twice_go), 4))
+	other := make(chan int, 1)
+
+	go func() { other <- 9 }()
+
+	fmt.Println("slow", C.slow_then_call((*[0]byte)(C.twice_go), 4), "other", <-other)
 }
 `
 
@@ -260,17 +267,20 @@ func TestCgoPhase5FAGoexitInACallbackEndsItsGoroutineAsGoDoes(t *testing.T) {
 // and the scheduler never starts (round 5, linux 46193215089: A, B, D, E and r2 wrote no reading), so the C call and
 // its callbacks run on a multiplexed goroutine, the case the rows are about.
 func TestCgoPhase5MArmsRunAsGoDoesUnderMN(t *testing.T) {
-	for _, arm := range []struct{ name, program string }{
-		{"A", cgoPhase5ProgramA},
-		{"B", cgoPhase5ProgramB},
-		{"D", cgoPhase5ProgramD},
-		{"E", cgoPhase5ProgramE},
-		{"F", cgoPhase5ProgramF},
-		{"r1", cgoPhase5ProgramR1},
-		{"r2", cgoPhase5ProgramR2},
+	for _, arm := range []struct {
+		name, program string
+		retake        bool
+	}{
+		{"A", cgoPhase5ProgramA, false},
+		{"B", cgoPhase5ProgramB, false},
+		{"D", cgoPhase5ProgramD, false},
+		{"E", cgoPhase5ProgramE, false},
+		{"F", cgoPhase5ProgramF, false},
+		{"r1", cgoPhase5ProgramR1, false},
+		{"r2", cgoPhase5ProgramR2, true},
 	} {
 		t.Run(arm.name, func(t *testing.T) {
-			runCgoPhase4With(t, cgoPhase4Case{files: cgoPhase5Files(cgoPhase5OnAGoroutine(arm.program)), sideUnits: 2, mn: true})
+			runCgoPhase4With(t, cgoPhase4Case{files: cgoPhase5Files(cgoPhase5OnAGoroutine(arm.program)), sideUnits: 2, mn: true, mnRetake: arm.retake})
 		})
 	}
 }

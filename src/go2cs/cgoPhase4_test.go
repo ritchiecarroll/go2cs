@@ -308,6 +308,10 @@ type cgoPhase4Case struct {
 	// go.lib.twins.targets, gets the import in a Directory.Build.targets beside its project, as a -recurse output root
 	// carries it (moduleConverter.go), and GoTwinsFor names the project. A run that writes no reading fails.
 	mn bool
+
+	// mnRetake, with mn, requires the monitor to have retaken a P at least once (the reading's retakes=): the premise of
+	// a row about the retaken path, checked rather than assumed.
+	mnRetake bool
 }
 
 // runCgoPhase4With converts one case, checks the side library, and where the build tests are on, builds the program
@@ -480,6 +484,10 @@ func runCgoPhase4With(t *testing.T, c cgoPhase4Case) {
 
 		if !strings.HasSuffix(reading, " blocked=0 p-free=1") {
 			t.Errorf("the M:N run did not end at base (blocked=0 p-free=1): %q", reading)
+		}
+
+		if c.mnRetake && (strings.Contains(reading, " retakes=0 ") || !strings.Contains(reading, " retakes=")) {
+			t.Errorf("the M:N run was to take the retaken path, and its reading shows no retake: %q", cgoPhase4MNKeys(reading))
 		}
 	}
 
