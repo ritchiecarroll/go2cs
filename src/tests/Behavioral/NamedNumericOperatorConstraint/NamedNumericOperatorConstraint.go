@@ -48,6 +48,27 @@ func asFloat32[T ~int32 | ~float64](v T) float32 { return float32(v) }
 
 func fromFloat[T ~int32 | ~uint8](f float64) T { return T(f) }
 
+// An untyped constant meeting a type parameter whose type set mixes integer and float kinds takes the
+// type parameter's type, exactly as it does for an integer-only set: an operand of an arithmetic or
+// comparison operator, a return value, a var's value and an argument.
+func scaled[T ~int32 | ~float64](v T) T { return v * 3 }
+
+func negated[T ~int32 | ~float64](v T) T { return 0 - v }
+
+func one[T ~int32 | ~float64]() T { return 1 }
+
+func positive[T ~int32 | ~float64](v T) bool { return v > 0 }
+
+func stepped[T ~int32 | ~float64](v T) T {
+	var step T = 2
+	return add(v, step) + add(v, 5)
+}
+
+func add[T ~int32 | ~float64](a, b T) T { return a + b }
+
+// A float set takes a float constant.
+func half[T ~float32 | ~float64](v T) T { return v * 0.5 }
+
 func main() {
 	var a stringID = 12345
 	var b stringID = 11
@@ -70,4 +91,9 @@ func main() {
 	// float64(v) and float32(v) of a named type argument, and T(f) of a float into one
 	fmt.Println(asFloat64(celsius(21.5)), asFloat64(offset(-3)), asFloat32(celsius(0.1)), asFloat32(offset(16777217)))
 	fmt.Println(fromFloat[offset](-7.9), fromFloat[small](200.7), fromFloat[offset](2147483647.4))
+
+	// untyped constants meeting a mixed integer and float type set, and a float set
+	fmt.Println(scaled(offset(7)), scaled(celsius(1.5)), negated(offset(4)), negated(celsius(2.25)))
+	fmt.Println(one[offset](), one[celsius](), positive(offset(-1)), positive(celsius(0.5)))
+	fmt.Println(stepped(offset(10)), stepped(celsius(0.25)), half(celsius(3)), half(float32(5)))
 }
