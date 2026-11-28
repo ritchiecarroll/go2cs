@@ -27,6 +27,7 @@ using static go.main_package;
 // when referenced.
 
 // <ExportedTypeAliases>
+[assembly: GoDynamicTypeLift("7374727563747b73205b5d676f3263732f536861646f77656441737369676e5461726765745368617065732e7265637d", "gᴛ1")]
 // </ExportedTypeAliases>
 
 // As types are cast to interfaces in Go source code, the go2cs code converter
@@ -53,7 +54,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "AAoegoKCgoKCgoKCgoKClMbGlLS0pJSCgoKCgoKCgoKClIKC")]
+[assembly: GoPositionMap("main.go", "main.cs", "AA4ilIKCgoKCgoKCgoKCgoKCgoKUxsaUtLSklIKCgoKCgoKCgoKUgoKCgoKCgoKCgoKCxrSUgoKC")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -69,6 +70,7 @@ public static partial class main_package
     // via declarations below.
 
     // <TypeAccessibility>
+    internal partial struct gᴛ1 {}
     internal partial struct rec {}
     // </TypeAccessibility>
 

@@ -968,6 +968,13 @@ func (v *Visitor) performVariableAnalysis(funcDecl *ast.FuncDecl, signature *typ
 		// value, or CS0136/CS0165 once the index var itself is renamed (e.g. a renamed sibling
 		// loop var `iΔ1` whose `batch[i]` LHS index stayed `i`). Descend the base chain to the
 		// root, visiting every index expression so its idents get the rename.
+		//
+		// Both callers rename the root BY NAME only where getIdentifier finds it: reassignVar above, or
+		// the range statement's own processIdent. getIdentifier has no ParenExpr or IndexListExpr case,
+		// so the root of `(s)[i] = 1`, `(*p)[i] = 2` or `(*r).n = 4` reaches the walk's Ident arm
+		// unrenamed; the arm renames it there by object identity (P3 225328Z finding 1).
+		rootByName := getIdentifier(lhs) != nil
+
 		for cur := lhs; ; {
 			switch e := cur.(type) {
 			case *ast.IndexExpr:
@@ -1021,7 +1028,12 @@ func (v *Visitor) performVariableAnalysis(funcDecl *ast.FuncDecl, signature *typ
 				// its bounds carry idents of their own.
 				visitNode(e)
 			case *ast.Ident:
-				// The chain's root: reassigned above when it is a plain name, and nothing below it.
+				// The chain's root, and nothing below it. Renamed by name above when getIdentifier
+				// found it; a root behind a parenthesization is renamed here instead, or it kept its
+				// raw name and the target bound the ENCLOSING variable.
+				if !rootByName {
+					visitNode(cur)
+				}
 			default:
 				// Any other node kind in the chain -- `(&s[0]).n = 1` (an address-of), `(<-ch).n = 2` (a
 				// receive), `[]*rec{p}[0].n = 3` (a composite literal) -- carries the idents that need the

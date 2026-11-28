@@ -8,6 +8,12 @@ partial struct rec {
     internal nint n;
 }
 
+
+partial struct gᴛ1 /*dyn*/ {
+    internal slice<rec> s;
+}
+internal static gᴛ1 g = new gᴛ1(s: new slice<rec>(2));
+
 internal static void main() {
     var s = new slice<nint>(4);
     nint i = 0;
@@ -15,6 +21,10 @@ internal static void main() {
     var ch = new channel<ж<rec>>(1);
     var outerRec = Ꮡ(new rec());
     var p = Ꮡ(new rec());
+    nint n = 0;
+    var pa = Ꮡ(new nint[]{}.array(4));
+    var rp = Ꮡ(new rec());
+    var rv = new rec();
     {
         var sΔ1 = new slice<nint>(4);
         nint iΔ1 = 1;
@@ -58,10 +68,34 @@ internal static void main() {
         var pΔ1 = Ꮡ(new rec());
         slice<ж<rec>>([pΔ1])[0].n = 3;
         fmt.Println("walk inner:", rΔ1, inner.n, pΔ1.n);
+
+        nint nΔ1 = 2;
+        (Ꮡ(rΔ1, nΔ1)).n = nΔ1;
+        slice<ж<rec>>([Ꮡ(new rec(n: nΔ1))])[0].n = 1;
+        g.s[iΔ1].n = 2;
+        (sΔ1)[iΔ1] = 1;
+        var paΔ1 = Ꮡ(new nint[]{}.array(4));
+        (paΔ1.Value)[iΔ1] = 2;
+        var rpΔ1 = Ꮡ(new rec());
+        (rpΔ1.Value).n = 4;
+        var rvΔ1 = new rec();
+        (rvΔ1).n = 5;
+        c.ᐸꟷ(30);
+        var cᴛ3 = c;
+        switch (select(ᐸꟷ(cᴛ3, ꓸꓸꓸ))) {
+        case 0 when cᴛ3.ꟷᐳ(out (sΔ1)[iΔ1 + 2]): {
+            break;
+        }}
+        foreach (var (_, vᴛ3) in range(slice<nint>([6]))) {
+            (paΔ1.Value)[iΔ1 + 1] = vᴛ3;
+
+        }
+        fmt.Println("paren inner:", sΔ1, paΔ1.Value, rpΔ1.n, rvΔ1.n, "field:", rΔ1[nΔ1].n, "g:", g.s);
     }
     ch.ᐸꟷ(outerRec);
     fmt.Println("select outer:", s, "i:", i);
     fmt.Println("walk outer:", r, (ᐸꟷ(ch)).n, p.n);
+    fmt.Println("paren outer:", pa.Value, rp.n, rv.n, n);
 }
 
 } // end main_package
