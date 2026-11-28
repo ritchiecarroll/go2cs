@@ -241,6 +241,7 @@ func (param cgoExportParam) goArgument(p string) string {
 // owner's OQ-1 ruling, option (ii)). C gets the result's zero value after a panic.
 func cgoExportThunk(export cgoExport, packageClass string) string {
 	const golib = "global::go.golib.GoNativeCall."
+	const runtime = "global::go.runtime_package."
 
 	var text strings.Builder
 
@@ -266,12 +267,21 @@ func cgoExportThunk(export cgoExport, packageClass string) string {
 	text.WriteString("    [global::System.Runtime.InteropServices.UnmanagedCallersOnly(CallConvs = new[] { typeof(global::System.Runtime.CompilerServices.CallConvCdecl) })]\n")
 	fmt.Fprintf(&text, "    internal static %s %s%sexport(%s)\n    {\n", result, export.cName, cgoMirrorSuffix, strings.Join(params, ", "))
 
+	// The crossing is the runtime family's (cgocallbackg's exitsyscall and reentersyscall): the seam's ReenterManaged
+	// and ReturnToNative around the goroutine's _Gsyscall <-> _Grunning move, so a C call inside the callback enters
+	// the system call again from _Grunning.
 	if export.result == nil {
 		fmt.Fprintf(&text, "        if (!%sEnterCallback(%q))\n            return;\n\n", golib, export.cName)
-		text.WriteString("        try\n        {\n")
-		fmt.Fprintf(&text, "            %s;\n", call)
 	} else {
 		fmt.Fprintf(&text, "        if (!%sEnterCallback(%q))\n            return default;\n\n", golib, export.cName)
+	}
+
+	fmt.Fprintf(&text, "        %sGoCallbackCrossing crossing = %ssyscallCallbackEnter();\n", runtime, runtime)
+
+	if export.result == nil {
+		text.WriteString("\n        try\n        {\n")
+		fmt.Fprintf(&text, "            %s;\n", call)
+	} else {
 		fmt.Fprintf(&text, "        %s r = default;\n\n", result)
 		text.WriteString("        try\n        {\n")
 		fmt.Fprintf(&text, "            r = %s;\n", export.result.toPrimitive(call))
@@ -279,7 +289,10 @@ func cgoExportThunk(export cgoExport, packageClass string) string {
 
 	text.WriteString("        }\n        catch (global::System.Exception e)\n        {\n")
 	fmt.Fprintf(&text, "            %sCallbackPanicked(e);\n        }\n\n", golib)
-	fmt.Fprintf(&text, "        %sLeaveCallback();\n", golib)
+	text.WriteString("        try\n        {\n")
+	fmt.Fprintf(&text, "            %ssyscallCallbackExit(crossing);\n", runtime)
+	text.WriteString("        }\n        catch (global::System.Exception e)\n        {\n")
+	fmt.Fprintf(&text, "            %sCallbackReturnFailed(e);\n        }\n", golib)
 
 	if export.result != nil {
 		text.WriteString("\n        return r;\n")

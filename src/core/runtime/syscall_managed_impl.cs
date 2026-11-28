@@ -97,7 +97,19 @@ partial class runtime_package
         if (readgstatus(gp) != (uint32)_Gsyscall)
             throw new PanicException($"runtime: exitsyscall on goroutine {gp.Value.goid} whose status is {readgstatus(gp)}, not _Gsyscall ({(uint32)_Gsyscall})");
 
-        GoNativeCall.Exit();
+        try
+        {
+            GoNativeCall.Exit();
+        }
+        catch
+        {
+            // cgo Phase 5 (DESIGN-native-call-seam §14): Exit rethrows a panic an //export callback of this call
+            // recorded, after its own bookkeeping. The goroutine is running Go code again, so the status moves back
+            // before the panic unwinds into the code that called C, whose deferred calls may call C themselves.
+            gp.of(g.Ꮡatomicstatus).CompareAndSwap((uint32)_Gsyscall, (uint32)_Grunning);
+            gp.Value.waitsince = 0;
+            throw;
+        }
 
         if (!gp.of(g.Ꮡatomicstatus).CompareAndSwap((uint32)_Gsyscall, (uint32)_Grunning))
             throw new PanicException($"runtime: exitsyscall on goroutine {gp.Value.goid} whose status is {readgstatus(gp)}, not _Gsyscall ({(uint32)_Gsyscall})");

@@ -59,11 +59,14 @@ public class GoNativeCallCallbackPanicTests
         }
     }
 
-    // The converter's thunk body for an export returning a C int.
+    // The converter's thunk body for an export returning a C int. The thunk crosses through the runtime family's
+    // callback crossing, which runs ReenterManaged and ReturnToNative around the status move; these two stand in for it.
     private static int Thunk(Func<int> export)
     {
         if (!GoNativeCall.EnterCallback("export"))
             return default;
+
+        GoNativeCall.ReenterManaged();
 
         int result = default;
 
@@ -76,7 +79,7 @@ public class GoNativeCallCallbackPanicTests
             GoNativeCall.CallbackPanicked(exception);
         }
 
-        GoNativeCall.LeaveCallback();
+        GoNativeCall.ReturnToNative();
 
         return result;
     }

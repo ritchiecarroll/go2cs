@@ -5,6 +5,7 @@
 // that can be found in the LICENSE file.
 
 using System;
+using System.Diagnostics.CodeAnalysis;
 using System.Runtime.CompilerServices;
 using System.Runtime.ExceptionServices;
 
@@ -151,12 +152,13 @@ namespace go.golib;
 
     /// <summary>
     /// An <c>//export</c> callback's thunk begins (cgo Phase 5): false when the C call that called back already holds a
-    /// recorded panic, and the thunk then returns C's zero value and runs no Go code; otherwise <see cref="ReenterManaged"/>
-    /// has run and the thunk calls the Go function.
+    /// recorded panic, and the thunk then returns C's zero value and runs no Go code; true when the thunk goes on to
+    /// cross into Go, through the runtime family's callback crossing (<c>runtime.syscallCallbackEnter</c>, which calls
+    /// <see cref="ReenterManaged"/> and moves the goroutine's status, as Go's <c>cgocallbackg</c> does).
     /// </summary>
     /// <remarks>
     /// A thread with no goroutine identity, or a goroutine not inside a native call, is not a same-thread callback: the
-    /// program ends by name. The short-circuit is tested before <see cref="ReenterManaged"/>, so it never waits for a P
+    /// program ends by name. The short-circuit is answered before the crossing, so it never waits for a P
     /// (DESIGN-cgo-phase5-same-thread §9, condition 4).
     /// </remarks>
     public static bool EnterCallback(string export)
@@ -167,12 +169,7 @@ namespace go.golib;
         if (goroutine is null || (goroutine.m_nativeDepth & 1) == 0)
             FatalReport.Fatal($"cgo callback to {export} on a thread go2cs did not enter C from (cgo Phase 5 takes same-thread callbacks only)", userFault: false);
 
-        if (goroutine.m_callbackPanic is not null && goroutine.m_callbackPanicDepth == goroutine.m_nativeDepth)
-            return false;
-
-        ReenterManaged();
-
-        return true;
+        return goroutine.m_callbackPanic is null || goroutine.m_callbackPanicDepth != goroutine.m_nativeDepth;
     }
 
     /// <summary>
@@ -192,20 +189,12 @@ namespace go.golib;
     }
 
     /// <summary>
-    /// An <c>//export</c> thunk that <see cref="EnterCallback"/> admitted returns to C: <see cref="ReturnToNative"/>,
-    /// which must not throw past the thunk's <c>[UnmanagedCallersOnly]</c> frame.
+    /// An <c>//export</c> thunk's return to C failed (the runtime family's crossing back refused, which is a go2cs
+    /// defect): nothing may throw past the thunk's <c>[UnmanagedCallersOnly]</c> frame, so the program ends by name.
     /// </summary>
-    public static void LeaveCallback()
-    {
-        try
-        {
-            ReturnToNative();
-        }
-        catch (Exception exception)
-        {
-            FatalReport.Fatal(exception.Message, userFault: false);
-        }
-    }
+    [DoesNotReturn]
+    public static void CallbackReturnFailed(Exception exception) =>
+        FatalReport.Fatal(exception.Message, userFault: false);
 
     [MethodImpl(MethodImplOptions.NoInlining)]
     private static void DrainCallbackPanic(Goroutine goroutine)
