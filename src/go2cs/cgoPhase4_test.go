@@ -296,6 +296,10 @@ type cgoPhase4Case struct {
 	// sideUnits is the number of side translation units the conversion writes; 0 means 1 (cgo Phase 4b: a package whose
 	// other file defines a name compiles that file's unit too).
 	sideUnits int
+
+	// panicLine, when set, is a line both runs' stderr must carry, where both end the program the same way and print
+	// the same stdout first (cgo Phase 5: a callback's panic no Go code recovers).
+	panicLine string
 }
 
 // runCgoPhase4With converts one case, checks the side library, and where the build tests are on, builds the program
@@ -435,6 +439,18 @@ func runCgoPhase4With(t *testing.T, c cgoPhase4Case) {
 	csRun := runCgoG1(t, []string{dotnet, assembly}, arm, empty, libraryEnv)
 
 	t.Logf("READING %s: go exit %d %q; go2cs exit %d %q %s", target, goRun.exit, strings.TrimSpace(goRun.stdout), csRun.exit, strings.TrimSpace(csRun.stdout), cgoP3FirstLine(csRun.stderr))
+
+	if c.panicLine != "" {
+		if goRun.exit == 0 || !strings.Contains(goRun.stderr, c.panicLine) {
+			t.Fatalf("go was to end the program with %q, and exited %d:\n%s%s", c.panicLine, goRun.exit, goRun.stdout, lastLines(goRun.stderr, 8))
+		}
+
+		if csRun.exit != goRun.exit || csRun.stdout != goRun.stdout || !strings.Contains(csRun.stderr, c.panicLine) {
+			t.Errorf("the two runs differ:\n   go: exit %d %q\ngo2cs: exit %d %q\n%s", goRun.exit, goRun.stdout, csRun.exit, csRun.stdout, lastLines(csRun.stderr, 12))
+		}
+
+		return
+	}
 
 	if goRun.exit != 0 || goRun.stdout == "" {
 		t.Fatalf("go was to run the program to its end, and exited %d:\n%s%s", goRun.exit, goRun.stdout, lastLines(goRun.stderr, 8))
