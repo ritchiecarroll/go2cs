@@ -26,15 +26,16 @@ import (
 // projects reference go2cs-gen as every converted project does. It runs under Go (the reference), the JIT and Native
 // AOT, and prints one line per shape:
 //   - one callback per arity syscall implements, through a real native caller (user32's CallWindowProcW for four
-//     words, SyscallN for none, one and two), and the identity of two NewCallback calls on one func;
+//     words, SyscallN for the rest: none, one, two, and 3, 5, 9, 10 and 16 words, the last summing 1 to n), and the
+//     identity of two NewCallback calls on one func;
 //   - one line per argument shape the converter emits (a literal, a local variable, a field of a named func type, a
 //     func returned by another package, a func through a package that takes any as x/sys/windows does, a method
 //     value), each with a word type no other line names, so each line proves its own registration, and one func type
 //     registered by two packages;
 //   - a func already in an any: the JIT binds it by reflection, Native AOT refuses it by name;
 //   - Go's refusals, which must read the same under both runtimes.
-// Go and the JIT print the same lines but arity 3, which go2cs refuses as its own limit; Native AOT prints what the
-// JIT prints but the any line.
+// Go and the JIT print the same lines but arity 17, which go2cs refuses as its own limit (it binds 0 to 16); Native
+// AOT prints what the JIT prints but the any and arity 17 lines, which it refuses as types it has no native code for.
 
 var callbackAotFixture = map[string]string{
 	"go.mod":         "module example.com/callbackaot\n\ngo 1.26\n",
@@ -93,6 +94,36 @@ func none() uintptr                                  { return 7 }
 func one(a uintptr) uintptr                          { return a + 1 }
 func two(a, b uintptr) uintptr                       { return a * b }
 func four(hwnd, msg, wparam, lparam uintptr) uintptr { return hwnd + msg + wparam + lparam }
+
+// three: a callback of 3 words.
+func three(a1, a2, a3 uintptr) uintptr {
+	return a1 + a2 + a3
+}
+
+// five: a callback of 5 words.
+func five(a1, a2, a3, a4, a5 uintptr) uintptr {
+	return a1 + a2 + a3 + a4 + a5
+}
+
+// nine: a callback of 9 words.
+func nine(a1, a2, a3, a4, a5, a6, a7, a8, a9 uintptr) uintptr {
+	return a1 + a2 + a3 + a4 + a5 + a6 + a7 + a8 + a9
+}
+
+// ten: a callback of 10 words.
+func ten(a1, a2, a3, a4, a5, a6, a7, a8, a9, a10 uintptr) uintptr {
+	return a1 + a2 + a3 + a4 + a5 + a6 + a7 + a8 + a9 + a10
+}
+
+// sixteen: a callback of 16 words.
+func sixteen(a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11, a12, a13, a14, a15, a16 uintptr) uintptr {
+	return a1 + a2 + a3 + a4 + a5 + a6 + a7 + a8 + a9 + a10 + a11 + a12 + a13 + a14 + a15 + a16
+}
+
+// seventeen: one word past the arities go2cs binds; Go takes it, since its frame fits 64 words.
+func seventeen(a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11, a12, a13, a14, a15, a16, a17 uintptr) uintptr {
+	return a1 + a2 + a3 + a4 + a5 + a6 + a7 + a8 + a9 + a10 + a11 + a12 + a13 + a14 + a15 + a16 + a17
+}
 func local(p locW) uintptr                           { return uintptr(p) + 3 }
 
 func line(name string, body func() string) {
@@ -110,6 +141,16 @@ func call1(cb uintptr) string {
 	return fmt.Sprint(r)
 }
 
+// callN calls cb with the words 1 to n, so it reads n(n+1)/2 when every argument arrives.
+func callN(cb uintptr, n int) string {
+	args := make([]uintptr, n)
+	for i := range args {
+		args[i] = uintptr(i + 1)
+	}
+	r, _, _ := syscall.SyscallN(cb, args...)
+	return fmt.Sprint(r)
+}
+
 func main() {
 	callWindowProc := syscall.NewLazyDLL("user32.dll").NewProc("CallWindowProcW")
 
@@ -120,6 +161,11 @@ func main() {
 		r, _, _ := callWindowProc.Call(syscall.NewCallback(four), 1, 2, 3, 4)
 		return fmt.Sprint(r)
 	})
+	line("arity 3", func() string { return callN(syscall.NewCallback(three), 3) })
+	line("arity 5", func() string { return callN(syscall.NewCallback(five), 5) })
+	line("arity 9", func() string { return callN(syscall.NewCallback(nine), 9) })
+	line("arity 10", func() string { return callN(syscall.NewCallback(ten), 10) })
+	line("arity 16", func() string { return callN(syscall.NewCallback(sixteen), 16) })
 	line("same func, same pointer", func() string {
 		return fmt.Sprint(syscall.NewCallback(one) == syscall.NewCallback(one))
 	})
@@ -155,7 +201,7 @@ func main() {
 	line("oversized argument", func() string { return fmt.Sprint(syscall.NewCallback(func(v big) uintptr { return 0 })) })
 	line("wrong-size result", func() string { return fmt.Sprint(syscall.NewCallback(func() uint32 { return 0 })) })
 	line("non-function", func() string { return fmt.Sprint(syscall.NewCallback(42)) })
-	line("arity 3", func() string { return fmt.Sprint(syscall.NewCallback(func(a, b, c uintptr) uintptr { return 0 })) })
+	line("arity 17", func() string { return callN(syscall.NewCallback(seventeen), 17) })
 }
 `
 
@@ -181,12 +227,17 @@ import "syscall"
 func NewCallback(fn any) uintptr { return syscall.NewCallback(fn) }
 `
 
-// The lines Go, the JIT and Native AOT agree on, in order; arity 3 and through any are checked per runtime.
+// The lines Go, the JIT and Native AOT agree on, in order; arity 17 and through any are checked per runtime.
 var callbackAotCommon = []string{
 	"arity 0 = 7",
 	"arity 1 = 42",
 	"arity 2 = 42",
 	"arity 4 = 10",
+	"arity 3 = 6",
+	"arity 5 = 15",
+	"arity 9 = 45",
+	"arity 10 = 55",
+	"arity 16 = 136",
 	"same func, same pointer = true",
 	"literal = 43",
 	"local variable = 44",
@@ -207,12 +258,14 @@ var callbackAotCommon = []string{
 }
 
 const (
-	callbackAotAnyAt    = 15 // the through-any line follows the common lines before it
-	callbackAotAnyJit   = "through any = 48"
-	callbackAotAnyAot   = "through any panics: compileCallback: no native code for callback type "
-	callbackAotArity3Go = "arity 3 = "
-	callbackAotArity3   = "arity 3 panics: compileCallback: 3-argument callbacks are not implemented in this port; " +
-		"arities 0, 1, 2 and 4 are (docs/phase4/DESIGN-managed-newcallback.md §12)"
+	callbackAotAnyAt      = 20 // the through-any line follows the common lines before it
+	callbackAotAnyJit     = "through any = 48"
+	callbackAotAnyAot     = "through any panics: compileCallback: no native code for callback type "
+	callbackAotArity17Go  = "arity 17 = 153"
+	callbackAotArity17Jit = "arity 17 panics: compileCallback: 17-argument callbacks are not implemented in this port; " +
+		"arities 0 to 16 are, where Go takes any argument frame up to 64 words " +
+		"(docs/phase4/DESIGN-managed-newcallback.md §12)"
+	callbackAotArity17Aot = "arity 17 panics: compileCallback: no native code for callback type "
 )
 
 func TestSyscallNewCallbackNativeAot(t *testing.T) {
@@ -302,11 +355,11 @@ func TestSyscallNewCallbackNativeAot(t *testing.T) {
 		return strings.Split(strings.TrimSuffix(text, "\n"), "\n")
 	}
 
-	// check compares one run's lines against the common lines, in order, with the any and arity 3 lines held to
+	// check compares one run's lines against the common lines, in order, with the any and arity 17 lines held to
 	// what that runtime must print.
-	check := func(arm string, lines []string, anyLine, arity3 string, anyPrefix bool) {
+	check := func(arm string, lines []string, anyLine, arity17 string, prefixes bool) {
 		want := append(append([]string{}, callbackAotCommon[:callbackAotAnyAt]...), anyLine)
-		want = append(append(want, callbackAotCommon[callbackAotAnyAt:]...), arity3)
+		want = append(append(want, callbackAotCommon[callbackAotAnyAt:]...), arity17)
 
 		if len(lines) != len(want) {
 			t.Errorf("%s: %d lines, want %d:\n%s", arm, len(lines), len(want), strings.Join(lines, "\n"))
@@ -314,7 +367,7 @@ func TestSyscallNewCallbackNativeAot(t *testing.T) {
 		}
 
 		for i, line := range lines {
-			prefix := (i == callbackAotAnyAt && anyPrefix) || (i == len(want)-1 && arity3 == callbackAotArity3Go)
+			prefix := prefixes && (i == callbackAotAnyAt || i == len(want)-1)
 
 			if prefix && !strings.HasPrefix(line, want[i]) || !prefix && line != want[i] {
 				t.Errorf("%s line %d: read %q, want %q", arm, i+1, line, want[i])
@@ -324,12 +377,14 @@ func TestSyscallNewCallbackNativeAot(t *testing.T) {
 
 	goLines := strings.Split(strings.TrimSuffix(strings.ReplaceAll(string(goOut), "\r\n", "\n"), "\n"), "\n")
 	t.Logf("READING go: %q", strings.Join(goLines, "\n"))
-	check("go", goLines, callbackAotAnyJit, callbackAotArity3Go, false)
+	check("go", goLines, callbackAotAnyJit, callbackAotArity17Go, false)
 
 	sdk("JIT build", "build", "-c", "Release", "-nologo", "-o", filepath.Join(output, "jit"))
-	check("jit", run("jit", filepath.Join(output, "jit", "callbackaot.exe")), callbackAotAnyJit, callbackAotArity3, false)
+	check("jit", run("jit", filepath.Join(output, "jit", "callbackaot.exe")), callbackAotAnyJit, callbackAotArity17Jit,
+		false)
 
 	sdk("Native AOT publish", "publish", "-c", "Release", "-r", "win-x64", "-nologo", "-p:PublishAot=true", "-o",
 		filepath.Join(output, "aot"))
-	check("aot", run("aot", filepath.Join(output, "aot", "callbackaot.exe")), callbackAotAnyAot, callbackAotArity3, true)
+	check("aot", run("aot", filepath.Join(output, "aot", "callbackaot.exe")), callbackAotAnyAot, callbackAotArity17Aot,
+		true)
 }
