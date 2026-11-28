@@ -270,3 +270,42 @@ panics take option (ii), on G's five conditions above:
 GoNativeCall.Exit throwing changes the frozen contract. The Phase 5 seat's first commit lands this ruling as a dated
 amendment to DESIGN-native-call-seam, quoting the owner. Code still waits for F1 on master.
 
+
+## 10. As built (lane H, 2026-11-28; branch `claude/h-cgo-p5-same-thread`, cut from master `ca3af91e62`)
+
+*(A dated block, not a rewrite.)* F1 landed with train 19, so the seat began. In commit order:
+
+1. **The ruling first.** `DESIGN-native-call-seam` §14 lands the owner's OQ-1 ruling: `GoNativeCall.Exit()` may throw.
+2. **golib.** One slot on the Goroutine, `m_callbackPanic` with `m_callbackPanicDepth`. `GoNativeCall.EnterCallback`
+   ends the program by name for a thread with no goroutine or one outside a native call (the null test first, §9's
+   trap), and answers false while the C call holds a record, before any crossing (condition 4). `CallbackPanicked`
+   records any exception, Goexit included (condition 5), and asserts the slot empty (condition 2). `Exit` drains last,
+   after the depth and P bookkeeping (condition 3). Seven GolibTests rows; with the drain neutered, all seven are red.
+3. **The red.** `TestCgoPhase5*` on cgo-e2e, arms A to E, then F (Goexit). Linux run 46187151479 at `8e1f96be15`: all five
+   refused at the two doors this slice opens, `C.f` as a value and the `*[0]byte` parameter.
+4. **The converter.** `cgoExports.go` reads cmd/cgo's `_cgoexp_` wrapper in the types file (`//go:cgo_export_dynamic`
+   names the symbol; the argument block gives the types) and emits `fᴍexport` into the pseudo-package. `C.f` of an
+   export is `C.fᴍfunc`, the thunk's address as an `unsafe.Pointer`, and `_Cgo_ptr` is `C._Cgo_ptr`. A `*[0]byte`
+   parameter crosses through `GoCgoArgs.FunctionPointer`: nil is 0, native memory crosses as its address, and Go memory
+   is refused.
+
+**Where the build departs from §3.**
+- **The crossing is the runtime family's, not golib's alone.** §3 step 2 names `ReenterManaged`. At `8bb03621a2`
+  (linux 46189426746) the nested arm and the two panic arms died on "entersyscall on goroutine N whose status is 3":
+  golib moved the depth and not the goroutine's `_Gsyscall` status, which golib sits below and cannot move. The thunk
+  now crosses with `runtime.syscallCallbackEnter`/`syscallCallbackExit`, the crossing `syscall.NewCallback`'s shim
+  already uses (`cgocallbackg`'s `exitsyscall`/`reentersyscall`, seam §6.3). `exitsyscall` moves the status back
+  before a rethrown panic unwinds into the caller's defers. `EnterCallback` keeps the check and the short-circuit.
+- **Ref lowering keeps an export's boxed signature** (veto `X5-cgo-export`). The thunk hands the export boxes, and
+  cmd/cgo's wrapper, which calls it, is not converted, so a per-package scan would lower a pointer parameter to
+  `ref` and nothing would call it. The offline row reads red with the veto neutered.
+- **Two side units.** Each file with a preamble is its own side translation unit (cgo Phase 4b), export.go's
+  declarations included.
+
+**Readings.** Linux cgo-e2e run 46190918867 at `5d709013f4`: all six arms run as go runs them. A's handle round trip,
+B's recovered panic (`boomCalls` 2 on both sides: the third callback ran no Go code), C's unrecovered panic (exit 2
+and `panic: boom 1` on both sides), D's nested call, E's C pointer argument, and F's Goexit (the defers run, as under
+go).
+
+**Still owed for the seat (§7, §9):** windows and darwin readings; the GO2CS_MN=1 leg and G's rows r1 and r2; the
+seat battery; and the showcase gate on go-sqlite3.

@@ -191,8 +191,10 @@ standard library, and runs on Windows, Linux or macOS. **A longer evening:** lot
 * **A func variable takes a pointer word stored into it only when the word is another func value's word.**
   `*(*unsafe.Pointer)(unsafe.Pointer(&f)) = p` copies the func when `p` was read the same way from another func,
   and nil is the nil func. A hand-built `funcval` whose word is a code address panics by name: go2cs does not bind a
-  function to a code address, which belongs with callbacks from C into Go, and those are not supported yet
+  function to a code address
   ([func words](ConversionStrategies-Reference/pointers.md#a-func-value-carried-as-a-number--one-word-per-static-function-through-gofunccookie)).
+  A callback from C into Go needs no such binding: C calls an `//export` through its native entry point, never
+  through a Go func value.
   This is the master branch. In go2cs 1.26.11.1 such a store is lost with no message: the func variable keeps the
   value it had, so a func that was nil stays nil and a call through it panics.
   <!-- 2026-11-23 .5 docs pass (P1), at master 97cca467a2: the store landed in train 5 (TC-13, claude/h-tc13-funcword,
@@ -423,11 +425,21 @@ check runs at the package's first C call rather than when it loads.
   is refused by name, and so is a name two of the package's files define as a global symbol, which C's link and Go's
   both reject. A file of the package's own that nothing the package's Go uses needs is left out of the conversion,
   and named (`warning GO2CS2017`): a constructor in it runs under go and not here;
-- `//export`;
+- an `//export` C calls on a thread no goroutine called C from (a thread the C library made), which ends the program
+  by name; an export C calls by its name rather than through a function pointer Go handed it; and an export that is
+  a method, returns more than one result or a result that is not a C scalar, or takes a parameter that is not a C
+  scalar, a `void *` or a pointer to a C type. An export C calls back through a pointer, on the thread of the Go call
+  into C, runs as Go runs it (cgo Phase 5). A panic in it reaches the Go code that called C, as it does under go, and
+  `recover()` there stops it; but C gets the result's zero value and runs on to the end of its call, where under go
+  the C frames between are abandoned. A further callback during that C call returns zero without running Go code;
+  <!-- cgo Phase 5, claude/h-cgo-p5-same-thread (DESIGN-cgo-phase5-same-thread.md; the owner's OQ-1 ruling, option (ii);
+       DESIGN-native-call-seam §14). Measured against go run by TestCgoPhase5* on cgo-e2e: linux 46190918867 at
+       5d709013f4, six arms. -->
 - a C variable whose type is not a C scalar or struct (an array, a pointer, a function pointer or a union);
   `C.x` of a scalar or struct type reads and writes the variable in place, as Go does, once a library the
   package links exports it;
-- a C function used as a value, and `go C.f(…)` with a pointer cmd/cgo checks;
+- a C function used as a value, unless it is an `//export` (its address is then the export's native entry point), and
+  `go C.f(…)` with a pointer cmd/cgo checks;
 - a C function Go's own cgo build does not import by its C name: one a header renames (macOS on x64 makes
   `fstat` the symbol `fstat$INODE64`), or one the C compiler inlines. go2cs cannot tell the two apart, so it
   refuses both rather than bind a function C would not call:
