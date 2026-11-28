@@ -94,6 +94,10 @@ var (
 
 	// cgoBindingsWritten is set when this conversion wrote the package's bindings file.
 	cgoBindingsWritten bool
+
+	// cgoRouteSideLibrary is the file name of the library side-built from the package's preambles (cgo Phase 4), which
+	// its project copies beside the assembly, or "" when nothing is side-built.
+	cgoRouteSideLibrary string
 )
 
 // cgoCheckClosure is one call through cmd/cgo's pointer-check closure, unwrapped: the call the closure makes, and what
@@ -117,6 +121,7 @@ type cgoRoute struct {
 	folder    string             // the bindings file's folder: its one target's, `<goos>-<arch>` (§11.20, S3)
 	header    string             // the bindings file's header (§4.1, §11.20)
 	members   string             // the bindings: the pseudo-package's wrappers, mirrors and registration
+	side      *cgoSideBuild      // the side build of the C the preambles define (cgo Phase 4), or nil
 }
 
 // cgoUseRefusal is one C use the route refuses, at the source position that wrote it.
@@ -1160,6 +1165,26 @@ func planCgoRoute(pkg *packages.Package, options Options, load cgoLoad) (*cgoRou
 		flags, err = parseCgoLinkFlags(goos, args, pkg.Dir)
 	}
 
+	// The package's own #cgo flags are held to cmd/go's allowlist at the pinned GOROOT before the capture links or the
+	// side build compiles with any of them (cgoFlagSecurity.go; COORD's ruling, 2026-11-28). The load's go list
+	// -compiled runs the same check today and fails the package, but the route does not rest on that.
+	//
+	// The package is listed ONCE, by import path in the load's directory, and that listing is both checked and, below,
+	// compiled with (P3's MUST on 4b): a second listing could answer with other flags than the ones checked.
+	var listed cgoSideListing
+
+	if err == nil {
+		if listed, err = cgoSideList(load, options, pkg); err == nil {
+			err = cgoFlagsAllowed(load, listed, goos)
+		}
+	}
+
+	// The record's -L directories that are not the environment's (pkg-config's share among them) are scanned as cmd/go
+	// 1.26.11 scans a linker search directory.
+	if err == nil {
+		err = cgoLinkDirsAllowed(load, flags, goos)
+	}
+
 	if err != nil {
 		return nil, refuseCgoRoute(pkg, []cgoUseRefusal{{position: pkg.Fset.PositionFor(typesFile.Package, false), text: err.Error()}})
 	}
@@ -1182,15 +1207,74 @@ func planCgoRoute(pkg *packages.Package, options Options, load cgoLoad) (*cgoRou
 	// bindings' header beside its --version line (INC 2 shape read, MUST 1).
 	var triple string
 
+	// cgo Phase 4: a name no shared library exports is side-built when its file's preamble defines it, and only the
+	// names a library exports are captured, and held to cmd/cgo's imports, below.
+	var side *cgoSideBuild
+
 	if cgoCaptureOverride != nil {
 		captured, toolchain, err = cgoCaptureOverride(symbols)
 	} else {
-		var undefined []cgoUseRefusal
+		var unbound []string
 		triple, _ = cgoCompilerTriple(load, options.targetPlatform)
-		captured, toolchain, undefined, err = cgoCapture(load, goos, goarch, flags, symbols, symbolUses)
 
-		if len(undefined) > 0 {
-			return nil, refuseCgoRoute(pkg, undefined)
+		// cgo Phase 4b (docs/phase4/DESIGN-cgo-phase4b-own-sources.md §2): the side build classifies every name before the
+		// probe is asked, so a name the package defines is never bound to a library that also exports it. A package with
+		// source files of its own the side build does not compile is not classified: any of them could define a name.
+		builtOwn, refusedOwn := cgoSideOwnSources(pkg)
+		plan := cgoSidePlan{probe: symbols}
+
+		if len(refusedOwn) == 0 {
+			sourcePaths := map[string]string{}
+
+			for _, source := range sources {
+				if source.output != "" {
+					path := pkg.Fset.PositionFor(source.file.Package, true).Filename
+					sourcePaths[filepath.Base(path)] = path
+				}
+			}
+
+			if plan, err = planCgoSideBuild(pkg, options, load, listed, goos, goarch, flags, symbols, symbolUses, sourcePaths, builtOwn); err == nil && len(plan.refusals) > 0 {
+				return nil, refuseCgoRoute(pkg, plan.refusals)
+			}
+		}
+
+		if err == nil {
+			side = plan.build
+			symbols = plan.probe
+			captured, toolchain, unbound, err = cgoCaptureUnbound(load, goos, goarch, flags, symbols)
+		}
+
+		if err == nil && len(unbound) > 0 {
+			var refusals []cgoUseRefusal
+
+			for _, symbol := range unbound {
+				text := cgoUnboundRefusal(symbol)
+
+				switch {
+				case len(refusedOwn) > 0:
+					text = cgoSideOwnRefusal(symbol, refusedOwn)
+				case len(plan.pkgConfig) > 0:
+					text = cgoSidePkgConfigRefusal(symbol, plan.pkgConfig)
+				}
+
+				refusals = append(refusals, cgoUseRefusal{position: symbolUses[symbol], text: text})
+			}
+
+			return nil, refuseCgoRoute(pkg, refusals)
+		}
+
+		// A file of the package's own that go's build links and this conversion does not is named, never dropped
+		// without a word (P3's MUST 2).
+		if err == nil {
+			position := pkg.Fset.PositionFor(typesFile.Package, false).String()
+
+			if side == nil && len(builtOwn) > 0 {
+				reportWarningDiagnostic(position, diagnosticCgoOwnFileUnlinked, cgoSideUnlinkedWarning(builtOwn, true))
+			}
+
+			if len(refusedOwn) > 0 {
+				reportWarningDiagnostic(position, diagnosticCgoOwnFileUnlinked, cgoSideUnlinkedWarning(refusedOwn, false))
+			}
 		}
 	}
 
@@ -1211,6 +1295,7 @@ func planCgoRoute(pkg *packages.Package, options Options, load cgoLoad) (*cgoRou
 	set := newCgoWrapperSet(target, sizes)
 	set.class = cgoPseudoPackageClass(pkg.Name)
 	set.libraries = map[string]string{}
+	set.side = side.slots()
 
 	for _, entry := range captured {
 		set.libraries[entry.symbol] = entry.name
@@ -1224,6 +1309,15 @@ func planCgoRoute(pkg *packages.Package, options Options, load cgoLoad) (*cgoRou
 		}
 
 		members[declaration.cName+cgoKindMemberLabel(declaration.kind)] = text
+	}
+
+	// The C runtime's errno binding serves a bound errno form; a side-built one reads its own table's slot 0.
+	errnoForm = false
+
+	for _, declaration := range used {
+		if _, built := set.side[declaration.cName]; declaration.kind == cgoErrnoFunc && !built {
+			errnoForm = true
+		}
 	}
 
 	if errnoForm && target.crt != "" {
@@ -1241,8 +1335,9 @@ func planCgoRoute(pkg *packages.Package, options Options, load cgoLoad) (*cgoRou
 	route := &cgoRoute{
 		typesFile: reduced,
 		folder:    goos + "-" + goarch,
-		header:    cgoBindingsHeader(pkg, sources, reduced, options.targetPlatform, toolchain, triple),
+		header:    cgoBindingsHeader(pkg, sources, reduced, options.targetPlatform, toolchain, triple, side),
 		members:   cgoPseudoPackageText(pkg.Name, members),
+		side:      side,
 	}
 
 	for _, source := range sources {
@@ -1262,6 +1357,12 @@ func planCgoRoute(pkg *packages.Package, options Options, load cgoLoad) (*cgoRou
 	}
 
 	cgoRouteActive = true
+	cgoRouteSideLibrary = ""
+
+	if side != nil {
+		cgoRouteSideLibrary = side.library
+	}
+
 	cgoRouteFunctions = functions
 	cgoRouteVariables = variables
 	cgoCheckClosures = closures
@@ -1333,7 +1434,7 @@ func refuseCgoRoute(pkg *packages.Package, refusals []cgoUseRefusal) error {
 // first --version line, never its path, and a sha256 over the package's import "C" sources and the C type and
 // constant declarations cmd/cgo gave them, each normalised, so that two bindings files are told apart by provenance and
 // the same package converted anywhere hashes the same. No path, link flag or host library version reaches the hash.
-func cgoBindingsHeader(pkg *packages.Package, sources []syntaxSourceFile, reduced *ast.File, targetPlatform, toolchain, triple string) string {
+func cgoBindingsHeader(pkg *packages.Package, sources []syntaxSourceFile, reduced *ast.File, targetPlatform, toolchain, triple string, side *cgoSideBuild) string {
 	hash := sha256.New()
 	var names []string
 	paths := map[string]string{}
@@ -1382,6 +1483,17 @@ func cgoBindingsHeader(pkg *packages.Package, sources []syntaxSourceFile, reduce
 	if triple != "" {
 		fmt.Fprintf(&header, "// C target triple: %s\n", cgoToolchainLine(triple))
 	}
+
+	if side != nil {
+		var files []string
+
+		for _, unit := range side.units {
+			files = append(files, unit.file)
+		}
+
+		fmt.Fprintf(&header, "// side-built (cgo Phase 4): %s, from the preambles of %s\n", side.library, strings.Join(files, ", "))
+	}
+
 	fmt.Fprintf(&header, "// sha256: %s (the import \"C\" sources and the C declarations cmd/cgo gave them)\n\n", hex.EncodeToString(hash.Sum(nil)))
 
 	return header.String()
@@ -1459,15 +1571,25 @@ func (v *Visitor) convCgoClosureArgument(argument cgoClosureArgument, context Id
 		return value
 	}
 
-	// A pointer is declared at its own type (`var _cgoN *T = p`): the value is already the box the parameter takes, and a
-	// Go-shaped `(*T)(p)` is not C#.
-	if declaredType := v.info.TypeOf(argument.declared); declaredType != nil {
-		if _, isPointer := declaredType.Underlying().(*types.Pointer); isPointer {
-			return value
-		}
+	// A declaration the load did not type (a best-effort load of cmd/cgo's generated code) has no type to name, so the
+	// value goes through as it is.
+	declaredType := v.info.TypeOf(argument.declared)
+
+	if declaredType == nil {
+		return value
 	}
 
-	return fmt.Sprintf("(%s)(%s)", v.getExpressionTypeName(argument.declared, false), value)
+	// A pointer is declared at its own type (`var _cgoN *T = p`): the value is already the box the parameter takes, and a
+	// Go-shaped `(*T)(p)` is not C#. A C function-pointer typedef takes this branch too: cmd/cgo declares it as *[0]byte,
+	// so it never reaches the cast below, where getCSharpTypeName would spell an anonymous signature as a delegate.
+	if _, isPointer := declaredType.Underlying().(*types.Pointer); isPointer {
+		return value
+	}
+
+	// The type is named as a declaration names its type (getCSharpTypeName), so a C typedef, which cmd/cgo declares as an
+	// alias (`var _cgo2 _Ctype_size_t = 2`), reaches its pseudo-package spelling, Cꓸsize_t. The bare alias-qualified name
+	// left it as the Go name _Ctype_size_t (CS0246), first met by memset's size_t parameter (cgo S4's govoidnumberwrite).
+	return fmt.Sprintf("(%s)(%s)", v.getCSharpTypeName(declaredType), value)
 }
 
 // cgoTargetDefaults makes a cgo package's project default to the one target its bindings were converted for: layout
@@ -1527,11 +1649,11 @@ func cgoTargetBlocks(goos, goarch string) string {
 
 // cgoReferenceTarget is the target a cgo package's project references are built for. The converted standard library is
 // laid out for a declared set of targets (platformUniverse), and its own build refuses any other by name. A cgo
-// package's bindings are for the host's own target, which need not be in that set: darwin/arm64 is not, and the
-// library's darwin/amd64 flavour serves both of darwin's architectures. So the references take the package's own
-// target where the library is laid out for it, and otherwise the flavour the library has for that operating system.
-// Handing down the bindings' own pair refused every build of a cgo project on darwin/arm64 (first read on the hosted
-// leg 43335132134).
+// package's bindings are for the host's own target, which need not be in that set: windows/arm64 is not, and the
+// library's windows/amd64 flavour serves it. So the references take the package's own target where the library is
+// laid out for it, and otherwise the flavour the library has for that operating system. Handing down the bindings'
+// own pair refused every build of a cgo project on darwin/arm64 while darwin had one flavour (first read on the
+// hosted leg 43335132134); darwin/arm64 is a flavour of its own since the darwin/arm64 flip.
 func cgoReferenceTarget(goos, goarch string) (string, string) {
 	flavourArch := ""
 
@@ -1738,25 +1860,23 @@ func cgoTripleTarget(triple string) (goos, goarch, abi string) {
 	return goos, goarch, abi
 }
 
-// cgoCapture answers each symbol's library through the C compiler the load used (go env CC, split as cmd/go splits it),
-// and the first line that compiler prints for --version, which the bindings' header records: never the CC value,
-// whose path would name the converting machine (§11.20, M4). A symbol no library defines, a function the preamble
-// itself defines among them, is refused by name at its use, as Phase 4's: the probe links each symbol alone to name them.
-func cgoCapture(load cgoLoad, goos, goarch string, flags cgoLinkFlags, symbols []string, usedAt map[string]token.Position) ([]cgoSymbolLibrary, string, []cgoUseRefusal, error) {
+// cgoResolveToolchain resolves the C compiler the load used (go env CC, split as cmd/go splits it) once, so its
+// --version, the probe's link and the side build are one program, and reads the first line it prints for --version,
+// which the bindings' header records: never the CC value, whose path would name the converting machine (§11.20, M4). A
+// relative CC is the package directory's, as it is cmd/go's, and a bare name is PATH's.
+func cgoResolveToolchain(load cgoLoad, goos, goarch string) (cgoToolchain, string, error) {
 	values, err := cgoGoEnv(load, "CC")
 
 	if err != nil {
-		return nil, "", nil, err
+		return cgoToolchain{}, "", err
 	}
 
 	command, err := splitCgoCommand(values[0])
 
 	if err != nil {
-		return nil, "", nil, err
+		return cgoToolchain{}, "", err
 	}
 
-	// The compiler is resolved once, so its --version (run here) and the probe's link (run in a temporary directory)
-	// are one program: a relative CC is the package directory's, as it is cmd/go's, and a bare name is PATH's.
 	if strings.ContainsAny(command[0], `/\`) {
 		if !filepath.IsAbs(command[0]) {
 			command[0] = filepath.Join(load.dir, command[0])
@@ -1771,10 +1891,40 @@ func cgoCapture(load cgoLoad, goos, goarch string, flags cgoLinkFlags, symbols [
 	version, err := versionCommand.Output()
 
 	if err != nil {
-		return nil, "", nil, fmt.Errorf("cgo: the C compiler cmd/cgo used does not report its version (--version): %w", err)
+		return cgoToolchain{}, "", fmt.Errorf("cgo: the C compiler cmd/cgo used does not report its version (--version): %w", err)
 	}
 
-	toolchainLine := cgoToolchainLine(string(version))
+	return toolchain, cgoToolchainLine(string(version)), nil
+}
+
+// cgoCapture answers each symbol's library through the C compiler the load used, and that compiler's toolchain line
+// (cgoResolveToolchain). A symbol no library defines is refused by name at its use: cgoCaptureUnbound names them.
+func cgoCapture(load cgoLoad, goos, goarch string, flags cgoLinkFlags, symbols []string, usedAt map[string]token.Position) ([]cgoSymbolLibrary, string, []cgoUseRefusal, error) {
+	captured, toolchainLine, unbound, err := cgoCaptureUnbound(load, goos, goarch, flags, symbols)
+
+	if err != nil || len(unbound) == 0 {
+		return captured, toolchainLine, nil, err
+	}
+
+	var refusals []cgoUseRefusal
+
+	for _, symbol := range unbound {
+		refusals = append(refusals, cgoUseRefusal{position: usedAt[symbol], text: cgoUnboundRefusal(symbol)})
+	}
+
+	return nil, "", refusals, nil
+}
+
+// cgoCaptureUnbound answers each symbol's library and the toolchain line, or, when some symbol resolves to no shared
+// library, those symbols in symbol order: a function the preamble itself defines among them, which the side build takes
+// (cgo Phase 4). The probe links each symbol alone to name them.
+func cgoCaptureUnbound(load cgoLoad, goos, goarch string, flags cgoLinkFlags, symbols []string) ([]cgoSymbolLibrary, string, []string, error) {
+	toolchain, toolchainLine, err := cgoResolveToolchain(load, goos, goarch)
+
+	if err != nil {
+		return nil, "", nil, err
+	}
+
 	workDir, err := os.MkdirTemp("", "go2cs-cgo-capture-")
 
 	if err != nil {
@@ -1789,9 +1939,9 @@ func cgoCapture(load cgoLoad, goos, goarch string, flags cgoLinkFlags, symbols [
 		return captured, toolchainLine, nil, nil
 	}
 
-	// Each symbol no shared library exports is refused at its use. A shared probe may link with the symbol left undefined
-	// (ELF allows it) and resolve it nowhere, and a probe that does not link names no symbol at all, so there each symbol
-	// is linked alone to name the ones no library defines.
+	// Each symbol no shared library exports is named. A shared probe may link with the symbol left undefined (ELF allows
+	// it) and resolve it nowhere, and a probe that does not link names no symbol at all, so there each symbol is linked
+	// alone to name the ones no library defines.
 	unbound := map[string]bool{}
 	var named *cgoUnboundSymbols
 
@@ -1816,16 +1966,16 @@ func cgoCapture(load cgoLoad, goos, goarch string, flags cgoLinkFlags, symbols [
 		}
 	}
 
-	var refusals []cgoUseRefusal
+	var names []string
 
 	for _, symbol := range symbols {
 		if unbound[symbol] {
-			refusals = append(refusals, cgoUseRefusal{position: usedAt[symbol], text: fmt.Sprintf("C.%s: no shared library the package links exports it (it resolved statically, or nowhere), and go2cs binds only a shared library's export; a function the preamble defines is compiled C, and go2cs does not compile C yet", symbol)})
+			names = append(names, symbol)
 		}
 	}
 
-	if len(refusals) > 0 {
-		return nil, "", refusals, nil
+	if len(names) > 0 {
+		return nil, toolchainLine, names, nil
 	}
 
 	return nil, "", nil, err

@@ -39,7 +39,7 @@ standard library, and runs on Windows, Linux or macOS. **A longer evening:** lot
 
 * **Your code must build with the Go release go2cs tracks**, the one in
   [Requirements](README.md#requirements), which the go2cs dotnet tool downloads for you.
-* **cgo converts only through `-cgo`, and only calls of C functions a shared library defines** ([cgo](#cgo)).
+* **cgo converts only through `-cgo`, and only calls of C a shared library defines or the package's own C defines** ([cgo](#cgo)).
 * **Assembly, `//go:linkname` and deep `unsafe` tricks compile clean, then fail at run time.** Many
   libraries ship a pure-Go fallback behind a build tag. A plain `-recurse` applies the common ones (`safe`, `purego`,
   `noasm`) for you; an explicit `-tags` replaces them, so restate them beside your own.
@@ -345,6 +345,22 @@ that lives in C memory (`l.next`), and loads and stores through a `**C.T` (`*p`,
 `addrinfo`'s `ai_next` does). A pointer field reached through a nested struct value, an array of pointers, a field
 whose type is a C pointer typedef, and a union are still refused by name, and so is storing a pointer into Go memory
 into C memory. In go2cs 1.26.11.1, reading a pointer field of a C struct in C memory fails with a panic.
+
+On the master branch, a number made from a Go pointer (`unsafe.Pointer(uintptr(unsafe.Pointer(&x)) + off)`, in one
+expression or through a variable) is handed to C as a `void *` when it points into Go memory that holds no Go pointers,
+and that memory is held still for the call. A number one past the end of that memory, the end of a begin/end pair, is
+not held still, so C may only compare it, never read or write through it. A 64-bit integer argument that is go2cs's
+stand-in for the address of a Go value holding Go pointers is refused by name.
+
+On the master branch, C may keep a Go pointer past the call when a `runtime.Pinner` pins the memory, as cgo requires:
+the pin holds the value and every array inside it still until `Unpin`. A pinned value whose Go layout is not its C
+layout (a struct holding an array, for instance) is refused by name. Two cases are not covered:
+- A pointer C keeps without a Pinner is invalid Go, though it usually works under Go, whose heap does not move. Here
+  the memory can move at the next collection, and nothing reports it.
+- Pinning an element of an array does not pin the struct that holds the array (Go's pin does). Pin the whole value.
+<!-- cgo S6, docs/phase4/DESIGN-cgo-phase3-marshaling.md 21, 21.7 and 21.9: GoPinTable and GoCgoArgs.TryPinnerHeld. -->
+<!-- cgo S4, docs/phase4/DESIGN-cgo-phase3-marshaling.md 20.8 and 20.10: GoCgoArgs.PinNumber and GoCgoArgs.Word; the end
+     cursor's sentence is P3's, on confirming the past-the-end deviation (COORD inbox H 20261125T222108Z). -->
 <!-- 2026-11-23 .5 docs pass (P1), at master 97cca467a2: cgo increment 3.2 seat 1a (train 4, claude/h-cgo-sb2a, merge
      1f2a9afdfc; docs/phase4/DESIGN-cgo-phase3-marshaling.md section 18.9: [GoCgoStruct], the GET/SET accessor at the
      field's Go offset, and the four shapes left out by name) and seat 1c (train 6, claude/h-cgo-1c, merge 5f2f2d0aa3;
@@ -401,8 +417,12 @@ check runs at the package's first C call rather than when it loads.
   `unsafe.Pointer(&x)` is refused when the call runs, with a message that names the call. Inside a method
   with a pointer receiver, `unsafe.Pointer(p)` of a pointer of the receiver's own type is refused when the
   package is converted: move the call into a function that takes the pointer as a parameter;
-- a function the preamble itself defines, and a `#define` that is not a constant, both of which need
-  compiled C;
+- a `#define` that is not a constant. A function or variable the preamble defines, or a C or assembly file of the
+  package's own defines, is compiled into a side library beside the bindings (cgo Phase 4 and 4b), except in a package
+  that names `#cgo pkg-config`. A name a C++, Objective-C, Fortran or `.syso` file of the package's own could define
+  is refused by name, and so is a name two of the package's files define as a global symbol, which C's link and Go's
+  both reject. A file of the package's own that nothing the package's Go uses needs is left out of the conversion,
+  and named (`warning GO2CS2017`): a constructor in it runs under go and not here;
 - `//export`;
 - a C variable whose type is not a C scalar or struct (an array, a pointer, a function pointer or a union);
   `C.x` of a scalar or struct type reads and writes the variable in place, as Go does, once a library the
@@ -643,7 +663,7 @@ A package's own Go `Test` functions were converted, run, and compared with `go t
 verdict, by full test name. That's a real bar, and narrower than the word sounds:
 
 * **Tests only.** Examples, benchmarks and fuzz targets never run. No race detector either.
-  <!-- src/go2cs/testConversion.go:4291 `entry.Kind, entry.Status, entry.Reason = "fuzz", "unsupported", "fuzz execution is deferred to Phase 4D"`;
+  <!-- src/go2cs/testConversion.go:4301 `entry.Kind, entry.Status, entry.Reason = "fuzz", "unsupported", "fuzz execution is deferred to Phase 4D"`;
        Example- and Benchmark-only test files are left out of the compile set, :859
        `// Phase-4D file exclusion (option-a ruling): drop Example/Benchmark-only test files from the`. -->
 * **Matched is not passed.** A test that skips on both sides counts as a match and measures nothing.

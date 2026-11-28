@@ -129,6 +129,7 @@ var nativeMints = map[string]interiorMintRow{
 	mintGolib + "runtime/GoCgoArgs.cs|OutParameter":         {1, "C memory: the word mirror's mint, for an address C wrote into a Go array of C pointers that is neither 0, the word copied in, nor a stack copy's address (GoCgoWordMirror.CopyBack tests those first; cgo .5 item 2)"},
 	mintGolib + "ж.CgoPin.cs|CgoNativeSibling":              {1, "C memory: the void door's word-mirror mint, the same address as OutParameter's, typed through a non-nil element of the array (cgo .5 item 2)"},
 	mintGolib + "runtime/GoCgoLibraries.cs|Variable":        {1, "C memory: the address a C library exports for a global variable (cgo item 3, Go's C.x), owned by the library, never Go memory"},
+	mintGolib + "runtime/GoCgoLibraries.cs|SideVariable":    {1, "C memory: the address of a global variable a cgo preamble defines, read from its slot of the side-built library's table (cgo Phase 4, OQ-A), owned by that library, never Go memory"},
 	mintGolib + "CgoPointerWords.cs|ReadWord":               {1, "C memory: an address read out of a C struct's pointer field, a word Go memory does not name (cgo 3.2 seats 1a and 1c, docs/phase4/DESIGN-cgo-phase3-marshaling.md 18.9 and 18.11: the word core both read, re-keyed from CgoPointerFieldRead)"},
 	mintGolib + "slice.cs|OverNativeMemory":                 {1, "C memory: the two-argument form passes no anchor; no caller in golib or unsafe"},
 	mintGolib + "slice.cs|ReflectOverNativeMemory":          {4, "carries: the anchor for the root its caller passes (NativeSliceAnchors.For). One site mints. The other three only name the member: the three-argument member go.lib 1.26.10.3 published, kept for the binary-compat guard and forwarding to the rooted one, and the interface's default body (its declaration and its call, on one line)"},
@@ -331,7 +332,8 @@ type fromRefRow struct {
 }
 
 // receiverFromRefSites is the declared census: "<file under src/core>|<method>" -> its FromRef lines. The kept
-// rows are 13 sites at every target (runtime's mheap.cs is one file per layout key folder).
+// rows are 13 sites at every target (runtime's mheap.cs is one file per layout key folder: since the darwin/arm64
+// flip, arm64/ serves linux/arm64 and darwin/arm64 and darwin-amd64/ serves darwin/amd64).
 var receiverFromRefSites = map[string]fromRefRow{
 	"internal/abi/type.cs|Methods":         {1, fromRefKept, "an argument of addChecked"},
 	"internal/abi/type.cs|ExportedMethods": {1, fromRefKept, "an argument of addChecked"},
@@ -342,9 +344,9 @@ var receiverFromRefSites = map[string]fromRefRow{
 	"reflect/type.cs|nameOff":              {1, fromRefKept, "an argument of resolveNameOff"},
 	"reflect/type.cs|typeOff":              {1, fromRefKept, "an argument of resolveTypeOff"},
 	"reflect/type.cs|textOff":              {1, fromRefKept, "an argument of resolveTextOff"},
-	"runtime/darwin/mheap.cs|init":         {1, fromRefKept, "an argument of fixalloc.init"},
+	"runtime/arm64/mheap.cs|init":          {1, fromRefKept, "an argument of fixalloc.init"},
+	"runtime/darwin-amd64/mheap.cs|init":   {1, fromRefKept, "an argument of fixalloc.init"},
 	"runtime/linux-amd64/mheap.cs|init":    {1, fromRefKept, "an argument of fixalloc.init"},
-	"runtime/linux-arm64/mheap.cs|init":    {1, fromRefKept, "an argument of fixalloc.init"},
 	"runtime/windows/mheap.cs|init":        {1, fromRefKept, "an argument of fixalloc.init"},
 	"runtime/mgcmark_greenteagc.cs|init":   {1, fromRefKept, "an argument of memclrNoHeapPointers"},
 	"runtime/synctest.cs|raceaddr":         {1, fromRefKept, "a return"},

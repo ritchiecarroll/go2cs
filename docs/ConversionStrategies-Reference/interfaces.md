@@ -77,7 +77,7 @@ partial class mainᴛcounting {
 }
 ```
 
-<!-- source: src/tests/Behavioral/PromotedForwarderTypeNameCollision/main.cs.target:56 -->
+<!-- source: src/tests/Behavioral/PromotedForwarderTypeNameCollision/main.cs.target:57 -->
 ```csharp
 internal static driver.Driver Driver⁔(/*this*/ fcounting recvᴛ) => recvᴛ.Connector.Driver();
 ```
@@ -1279,8 +1279,9 @@ import the candidate's package (`fs.go` declares `File` without importing `io`);
 and constraint interfaces are excluded. **Multiple non-subsuming bases sharing a method**
 (`CrossPkgLib.Sealed` and `.Rated` both carry `Label`): both are inherited, and the shared
 member is **re-declared** — a member covered by exactly one listed base is inherited/skipped,
-but one covered by two or more is re-declared so it hides both inherited slots and member
-lookup through the derived interface stays unambiguous (CS0121). Go needs only one method to
+but one covered by two or more is re-declared, `new`, so it hides both inherited slots and member
+lookup through the derived interface stays unambiguous (CS0121); the `new` states the hiding, which
+C# otherwise reports as CS0108. Go needs only one method to
 satisfy all; the C# implementers satisfy every slot with the same public method. Consequently the converter **never records an interface-to-interface
 `GoImplement`** — the generator's impl types are structs, and an interface-typed record kills
 its whole run. Bounds: candidates come from direct imports only — same-package
@@ -1312,8 +1313,9 @@ redeclared when the interface does not declare it itself and it reaches the inte
 or more distinct declaring interfaces** — `interfaceMethodDeclarers`, the predicate the call-site
 cast below already used. One declaring interface reached by two embed paths (`shared interface {
 left; right }`, both embedding `PrinterHost`) is not an overlap: C# finds the same member twice and
-binds it, and nothing is redeclared. A method the interface declares itself already hides the
-inherited ones. The spelling is the merged method's as go/types holds it, which is the first
+binds it, and nothing is redeclared. A method the interface declares itself is written once, where Go
+declares it, and takes `new` when an emitted base (an embed or a structural base) also supplies it,
+since that declaration hides the inherited ones (CS0108 without the modifier). The spelling is the merged method's as go/types holds it, which is the first
 declarer's; a second declarer that spells a parameter through an alias or another parameter name
 (`Ref(q PathAlias)`) is the same C# signature. An interface that embeds a merging interface AND
 another declarer (`LabeledHost interface { EmitHost; Labeler }`) redeclares too, and so do lifted
@@ -1374,9 +1376,11 @@ type X interface {
 ```
 
 Guarded by the `EmbeddedInterfaceMergedMethod` behavioral test (the adapter, type-parameter,
-method-value, nested, alias, function-local and anonymous arms, with the one-declarer diamond and the
-own-declaration as controls, output-compared vs Go) and by
-`TestAnInterfaceRedeclaresAMethodTwoEmbeddedInterfacesDeclare`; the call-site cast by
+method-value, nested, alias, function-local and anonymous arms, with the one-declarer diamond as the
+control and the own declaration's `new`, output-compared vs Go) and by
+`TestAnInterfaceRedeclaresAMethodTwoEmbeddedInterfacesDeclare` and `TestConvertedCodeWarnings` (the
+own declaration over two embeds and over two structural bases, and a declaration no base supplies as the
+control); the call-site cast by
 `TestACallOnAMethodTwoEmbeddedInterfacesDeclareNamesTheResolvedInterface`.
 
 ## Embedded-pointer hop receivers split per method
@@ -1444,12 +1448,31 @@ return (new relayжReporter(ᴛ1), ᴛ2);
 Elements whose actual type is itself an interface are left alone (structural inheritance
 covers those). Guarded by `CrossPkgUser` (`getReporter` forwarding `makeRelay`).
 
+The same deconstruction converts a **func** element whose type renders as a different delegate
+than the declared result: a defined func type and its unnamed signature, either way round. Two
+delegate types have no implicit conversion, so the tuple cannot convert as a whole (CS0029);
+the element takes golib's nil-safe delegate conversion, as an assignment between the two types
+does:
+
+<!-- source: src/tests/Behavioral/NamedFuncTupleResult/main.cs.target:17-18 -->
+```csharp
+var (ᴛ1, ᴛ2) = named(parent);
+return (ᴛ1, builtin.NilSafeDelegateConversion<Action<error>, cancelFunc>(ᴛ2));
+```
+
+<!-- 2026-11-27, P6: found by the M:N real-module scout; x/sync v0.11.0's errgroup/go120.go returns
+     context.WithCancelCause's (Context, CancelCauseFunc) as (context.Context, func(error)), which
+     panjf2000/ants v2.12.1 requires in production. forwardedReturnNeedsConversion in visitReturnStmt.go. -->
+Guarded by `NamedFuncTupleResult` (a local named func type, the standard library's
+`context.CancelCauseFunc`, the unnamed-to-named direction, and a nil named func value that must
+arrive nil, which the conversion keeps and a delegate constructor would not, vs Go).
+
 ## A multi-value call spread into a call's parameters in an assignment hoists into temps
 Go lets a MULTI-VALUE call fill the parameters of an enclosing call — `r := t.newRange(t.parseControl("range"))`,
 where `parseControl` returns five values feeding `newRange`'s five parameters. C# has no splat, so the inner
 call is deconstructed into markers and passed expanded (`rangeˢ` is the hoisted `"range"` literal):
 
-<!-- source: src/core/text/template/parse/parse.cs:754-755 -->
+<!-- source: src/core/text/template/parse/parse.cs:759-760 -->
 ```csharp
     var (ᴛ6, ᴛ7, ᴛ8, ᴛ9, ᴛ10) = Ꮡt.parseControl(rangeˢ);
     var r = Ꮡt.newRange(ᴛ6, ᴛ7, ᴛ8, ᴛ9, ᴛ10);

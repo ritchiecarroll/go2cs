@@ -42765,6 +42765,58 @@ Unmapped (false) is the conservative direction: a consumer gated on one takes it
 its gated path is assembly with no managed body would trade a skip for a throwing stub, which is the trap the scan
 kernels were.
 
+## 2026-11-25 — R (M:N row 13, N5; COORD's I4 ruling 20261125T015518Z): on R-LAPTOP (Windows) one wake in a few runs waits most of a CPU step under the M:N scheduler (host-only)
+
+**OPEN, Windows host only, not rooted to a fix.** MnInvisible's V4 row (P goroutines in CPU steps of 200 ms between
+parks, one goroutine woken every 25 ms, 200 wakes) at GO2CS_MN_PROCS=8 on R-LAPTOP (16 hardware threads, Windows 11) reads
+p50 11-17 ms and p99 46-83 ms, and in 3 to 4 of every 5 runs one wake waits 150-225 ms. The same build in WSL (10 cores)
+reads p99 10-15 ms and a max of 11-23 ms at P = 4 and P = 8, and the default-mode floor on this host is p99 17-44 ms with
+an occasional 105-132 ms max of its own. So the tail belongs to this host. The hosted linux P = 4 run is the gate of record.
+
+**What it is not** (one axis each, 3-5 runs, all at row 13's branch, uncommitted arms):
+- the run-next slot: GO2CS_MN_RUNNEXT=0 leaves the max at 183-191 ms;
+- the monitor's priority: ThreadPriority.AboveNormal leaves 182-187 ms in 3 of 5;
+- the monitor starting carrier threads itself: a starter thread that starts them leaves 165-183 ms in 3 of 5;
+- idle carriers retiring after 100 ms: never retiring them leaves 117-183 ms, with no carrier re-created.
+
+**What the traces show.** In each long wait the monitor's tick spends 130-200 ms in its injection loop, in AddCarrier
+(27-64 ms each, several per tick: Thread.Start while 16 CPU-bound threads hold the 16 hardware threads); s_p.Release and
+s_carriersLock never reached 20 ms. Deferring the start moves the wait onto the queued wake rather than removing it.
+The injections come mostly from the CPU goroutines' own Gosched requeues (about 860 per 200 wakes at P = 8), which
+oversubscribe the host: Go would preempt instead, and go2cs cannot.
+
+**Likely seat.** The injection policy under CPU-bound load on a host with as many runnable threads as cores (an injection
+budget relative to idle hardware threads, or not injecting for a requeued Gosched), weighed against what 3c buys (V2 and
+MnSpinCap's spinners complete). Not cut.
+
+**Owner.** Unassigned; COORD routes.
+
+— R (2026-11-25)
+
+## 2026-11-25 — R (M:N row 13 follow-up, hosted darwin): os/exec Wait blocks invisibly on darwin under the M:N scheduler
+
+**OPEN, darwin only.** MnInvisible's C-exec census row (K goroutines blocked in exec.Cmd.Wait, warmed, GO2CS_MN=1) on
+hosted osx-x64 and osx-arm64 (run 45576163996, claude/r-mn-n5-sleep 010bb1ba92) reads handoffs 0, retakes 0 and
+injections 10-21 in each of three runs: the wait is invisible, and the scheduler answers it with injected threads. The
+same row on hosted linux reads retakes 15-16 and 0 injections (the native retake), and on hosted windows handoffs 576,
+retakes 16 and 0 injections. Released 3/3 everywhere, so nothing hangs; on darwin each waiter costs a carrier until the
+monitor injects one.
+
+**Likely seat.** darwin's process wait (wait4 through syscall's darwin path, or os's darwin-specific pidfd-less wait)
+reaching the native call without the runtime's entersyscall family, so GoNativeCall's depth stays even. Not traced.
+
+**Owner.** Unassigned; COORD routes (Q3's default: the lane on row 13).
+
+— R (2026-11-25)
+
+## 2026-11-25 — R (addendum to this BOARD's 2026-11-25 row on R-LAPTOP's wake tail): the tail is not that host's alone
+
+Hosted runs of MnInvisible V4 (run 45576158669, windows; run 45576163996, darwin) read twinned p99 well above each host's
+default-mode floor + 25 ms at 200 ms steps: win-x64 45.7-81.2 ms against a floor of 24.0-31.2; osx-arm64 43.1-133.7
+against 11.9-17.0; osx-x64 133.1-190.6 against 80.7-96.9. Hosted linux, the gate of record, reads 7-14 ms against 3-4.
+So the earlier row's "host-only" applies to linux as the exception rather than to R-LAPTOP: the tail shows on every
+non-linux host read so far. Its likely seat is unchanged.
+
 — R (2026-11-25)
 
 ## 2026-11-26 — P2 (COORD 20261126T091914Z, P3's F7): a refused native-call seam left the goroutine _Gsyscall (CURED, pre-existing)
@@ -42872,5 +42924,664 @@ which the branch would then cross-check by name, as it does for an exact-name ro
   is re-read (runbook rule, `docs/GoCorpusMigration.md`).
 
 — P5 (2026-11-26)
+
+**Update 2026-11-26 (P4): the osx-arm64 slowness is a converter memory leak, and the cure is a seat.** Two readings.
+
+*A soft memory limit is not a cure.* With `GOMEMLIMIT=1GiB` on the mac go-test step (diagnostic run 45846772957),
+swap stayed at zero and pageouts fell from 26,536 to 4,004 against the no-limit sampler run 45833624874, but the
+go2cs test binary's CPU doubled (garbage collection against a live heap above the limit) and the package still hit
+the 50m panic, at test 1528 of 1966 where the three no-limit runs had reached 1586, 1657 and 1714.
+
+*The cause.* A heap profile of the go2cs package on linux (`go test -memprofile`, inuse_space at the end) read 4.7
+GB live, all `go/types` objects from `go/packages` loads, with peak RSS near 11 GB. Five process-global caches were
+keyed by objects of one load and never emptied: `importedGenericFuncInfo` (a dependency's whole `types.Info`),
+`importedGenericFuncDecls`, `declaredStructsByPackage`, `foreignDerivedAliases` and `descriptorCompanionCache`.
+Every load makes new objects, so an old entry is never hit again, but it keeps that load's type graph alive. A
+`-stdlib` run loads once per package, so it grows the same way.
+
+*The cure.* `resetLoadScopedCaches` empties them at the root hand-in in `collectCaptureModeMethods`, guarded by
+`TestLoadScopedCachesEmptyAtEachRoot`. Measured on linux/amd64 at master 51f4d4b37a, one axis: peak RSS 10.96 GB to
+3.53 GB, live heap at the end 4.66 GB to 1.36 GB, the same tests and failures. Owed before this row closes: the
+two-seeded `-stdlib` reconvert on every target, before against after, read as zero emission change (P5), and one
+osx-arm64 go-test run inside 50m.
+
+— P4 (2026-11-26)
+
+**2026-11-26 (P4, from P3's review of the cache seat): OPEN. Within one root, the first asker decides the
+generic-function lookup.** `importedGenericFuncDecls` and `importedGenericFuncInfo` cache, per owning package, the
+generic function declarations `genericFuncSource` finds through `loadedPackageSource(currentLoadedPackage, owner)`,
+which searches only the current root and its direct imports, and they cache a miss as an empty set. The route
+pre-pass asks with `currentLoadedPackage` re-pointed at a dependency (`newGenericRouteVisitor`), so for a root R that
+calls `d.F[T]` where `d.F` calls `o.G[T]` and R does not import `o`, the answer depends on which phase asks first.
+The cache seat keeps the first answer for the whole root (it empties the caches only where a root's work starts, and
+`TestLoadScopedCachesHoldAcrossTheRoutePrePass` holds that), which is master's behavior. A cure would key the two maps
+by root and owner, or stop caching a miss taken under a re-pointed root. No standard-library package has the shape
+(P5's two-seeded reconvert at 0dabfea028a moved nothing); a `-recurse` module is not measured.
+
+**Owner.** Unassigned.
+
+— P4 (2026-11-26)
+
+## 2026-11-26 — P5 (guard-floor seat, P3 20261126T193143Z NIT 3; COORD 20261126T193812Z): golib is outside the hand-own floor (OPEN)
+
+- **A new golib file that follows Go and carries no PROVENANCE block passes both licensing guards.**
+  `TestLicensingGoProvenanceHeaders` reads only files that carry a block, and `TestLicensingHandOwnsAreClassified`
+  (the floor, `claude/p5-attr-t17`) skips golib because its population rule, an `*_impl.cs` or a `GoManualConversion`
+  marker, does not describe golib: every golib file is hand-written. Today the three golib parts derived from Go are
+  headed and named in `src/core/golib/NOTICE`. Until a rule fits golib, P3's seat read of each golib diff is the check:
+  a part that follows a Go function takes a block and a NOTICE entry in the same seat.
+
+— P5 (2026-11-26)
+
+
+## 2026-11-26 — R (P3 F7, COORD 20261126T071719Z): `enterSyscall` moves the status before `GoNativeCall.Enter`, which can throw (CLOSED by P2's cure, train 16)
+
+**OPEN, read.** In `src/core/runtime/syscall_managed_impl.cs` `enterSyscall` CASes the goroutine `_Grunning` →
+`_Gsyscall` and only then calls `GoNativeCall.Enter`, which throws `OutOfOrder` when the goroutine is already inside
+a native call. A throw there leaves the goroutine `_Gsyscall` with no transition open, and the caller's `finally`
+never pairs it (the throw is inside the enter, before the `try`). The order itself is ruled (status first, as Go
+orders it; COORD's Q2 ruling, quoted in the method's comment); the gap is only the unwinding of the first half when
+the second half refuses. Pre-existing and not changed by the darwin syscall bracket (claude/r-darwin-syscall-bracket),
+which reaches `enterSyscall` through the same `syscallEntersyscall` as linux and the three hand-owned darwin sites.
+No caller is known to reach the throw: it needs a nested enter, which is itself a caller defect.
+
+**CLOSED 2026-11-26** by P2's enterSyscall/callback-exit rollback (claude/p2-entersyscall-rollback 1add69f766, train 16;
+P2's entry above): a refused `GoNativeCall.Enter` now rolls the status back to `_Grunning` before the refusal propagates.
+
+— R (2026-11-26)
+
+## 2026-11-27 — P5 (P3 20261127T004527Z NIT 4 on D2/D3; COORD 20261127T075102Z): three public test probes in the shipped `internal/cpu` (OPEN, before D7)
+
+- **`cpu_package` carries three PUBLIC members that exist only for GolibTests**: `GoCpuOptionsProbe`
+  (`src/core/internal/cpu/amd64/cpu_x86_impl.cs:227`), `GoLinuxArm64OptionsProbe`
+  (`linux-arm64/cpu_arm64_hwcap_impl.cs:114`) and `GoDarwinArm64OptionsProbe` (`darwin-arm64/cpu_arm64_darwin_impl.cs:77`,
+  added by D3). Each calls the converted `doinit` and `processOptions` under a GODEBUG value and restores the flags. They
+  ship in the `go.internal.cpu` package, so a consumer can bind to them, and none is hidden: `docs/PublicSurface.md`
+  marks what C# code should not name with `[EditorBrowsable(EditorBrowsableState.Never)]`, and P3's alternative is
+  `internal` plus a friend assembly for GolibTests. The first two are on
+  master already; D3 followed them rather than start a third shape. Owed before the osx-arm64 package carries the
+  darwin/arm64 build (D7): one ruling on the shape and one cut that moves all three, with GolibTests still reaching them.
+- **Follow-up (the account-A reviewer, COORD 20261127T075350Z item 1): one of the target-scoped registry reads has no
+  end-to-end arm.** `TestTargetScopedRegistrationConvertsEndToEnd` now reaches the reads in `arrayDimsCompanion.go`,
+  `hoistedLiteralOperations.go` and both `fieldAccess.go` sites (methods and vars), each made red at three targets by
+  passing a bare GOOS. The read in `manualTypeReceiverRefusal.go:94` (`isManualFuncDeclInPackage(pkg.PkgPath, target,
+  funcDecl)`) is not reached. It runs for every bodied pointer-receiver method with a named receiver in a package
+  that has a `manualConversionTypes` entry (runtime's guintptr family), before the check for a conversion of the
+  receiver to a manual type, and it is what exempts a method displaced for the target. A bare GOOS there panics in
+  `goosScope.includes`; it does not answer wrongly. Owed: a fixture in a package with a manual type, holding a
+  pointer-receiver method registered for one target, converted at every target. The method's receiver type must not
+  itself be a manual type, because `isManualFuncDeclInPackage` returns true for any method of one before it reads the
+  target (`manualTypeOperations.go:3061-3065`).
+
+— P5 (2026-11-27)
+
+
+
+## RESIDUAL 2026-11-26 (H): cgo S3, a struct whose CLR layout is not Go's handed to C as `void *` (DEFERRED by COORD)
+
+**Ruling.** COORD (inbox H 20261126T002923Z) deferred S3 of DESIGN-cgo-phase3-marshaling.md 20.4. There is no .5 work.
+**Evidence.**
+- The 20.9 census of six third-party cgo modules found 10 valid `void *` addresses of Go memory. All are S1 or S2
+  (scalars, slice backings, inline arrays), and none is S3.
+- GOROOT has none either. P3's point 4 (20.8) shows its three candidate sites are a benchmark and a compile-only
+  function.
+
+**State today.** Such a value is refused by name at the void door (R1: "Go pointer to unpinned Go pointer", or "storage
+go2cs cannot hold still").
+- That is stricter than Go for a value whose type holds Go pointers while the value holds none (a zero `string`, a
+  zero `struct{ p *byte }`).
+- It is a refusal, never a wrong result.
+
+**Reopens when** a measured consumer appears. The design is ready in 20.4 S3, with P3's MUST (a non-zero pointer word C
+writes decodes as a C pointer) and SHOULDs folded in (20.8).
+**Owner.** H, when it is ruled back in.
+
+— H (2026-11-26)
+
+
+## OPEN 2026-11-26 (H): cgo S4, linux-x64 cgo-e2e passed on the `_Ctype_size_t` bug (the converted main.cs is unread)
+
+**What is measured.** At S4 alone (3450839689), linux-x64 cgo-e2e (run 45730132792) passed. It did not skip the arm:
+- `govoidnumberwrite` ran both ways. go2cs's build compiled and printed `govoidnumberwrite [0 7 7 0]`, the same as Go.
+- The same arm on windows (run 45794298603) failed CS0246 `_Ctype_size_t` at main.cs(396,62).
+- go2cs's offline probe of cmd/cgo's closure for `C.memset(p, 7, 2)`, with size_t as an alias of ulong, emits the bad
+  cast. So linux's real cmd/cgo must have declared memset's third argument at something other than the size_t alias.
+
+**What is not.** The converted linux main.cs itself. It is not in the job log or the uploaded summary, and this box has
+no C compiler to rerun linux's cmd/cgo. The likeliest cause, unmeasured: GCC's builtin memset declares the parameter at
+the base type (unsigned long), so cmd/cgo's DWARF gives `_Ctype_ulong`, a defined type the old cast already mapped.
+
+**Why it does not hold S6.** The cure's evidence is the windows red, the offline guard and its red-first control, and
+the green legs off linux-x64 (windows, darwin, linux-arm64). The S4 cure's near-miss arms (P3, F1) now give linux-x64 an
+arm the bug reaches: `typedefwide` passes a constant at uint64_t, which glibc declares as a typedef of a typedef, so
+cmd/cgo writes an alias chain there with no builtin in the way.
+
+**Closes when** one linux-x64 converted main.cs at 3450839689 is read, or when a linux run of the pre-cure converter
+fails `typedefwide`.
+**Owner.** H.
+
+— H (2026-11-26)
+
+## CLOSED 2026-11-26 (H): cgo S4, why linux-x64 passed on the `_Ctype_size_t` bug (amends the OPEN entry above)
+
+**Measured.** Two probe branches (not for merge) put the pre-cure cast back and printed the converted main.cs lines at
+the typedef'd calls.
+
+- claude/h-probe-s4-f4, on S6 r10. Runs 45905897040 (linux-x64) and 45905900686 (darwin):
+  - linux/amd64 emitted `C.memset((@unsafe.Pointer)(n + 1), (C.@int)(7), (C.@ulong)(2));`. On linux, cmd/cgo declares
+    memset's third argument at the base type, unsigned long, so the pre-cure cast had no alias to name. The leg ran the
+    arm and was right to pass. It simply does not reach the bug through memset.
+  - darwin/amd64 and darwin/arm64 emitted `(_Ctype_size_t)(2)`, the bug. Both arches failed, so the darwin legs
+    discriminate the cure, alongside windows.
+- claude/h-probe-s4-f1, on S6 r11 (82d80089d9). Runs 45908618071 (windows), 45908620875 (darwin), 45908623601 (linux):
+  - typedefwide emitted `(_Ctype_uint64_t)(0x123456789UL)` and failed CS0246 on all three. That includes linux, so
+    linux-x64 cgo-e2e now has an arm the bug reaches.
+  - typedefenum emitted `(C.go2cs_probe_color)(4)` and compiled. cmd/cgo declares a typedef'd enum as a DEFINED type,
+    not an alias, so that row never depended on the cure. It guards that the cure leaves a defined C type alone.
+
+**Correction to the OPEN entry.** It said the near-miss arm `typedefwide` already gave linux-x64 an arm the bug reaches.
+As first built (6a4e7f1331), it did not. Both arms passed a typed `&out`, which needs no pointer check, so cmd/cgo wrote
+no check closure and the calls carried no cast on any target. They passed before the cure because they never reached
+it. 82d80089d9 passes `unsafe.Pointer(&out)`, as memset does, and the probe above is that change measured.
+
+**Owner.** H. Nothing remains open on this entry.
+
+— H (2026-11-26)
+
+**2026-11-27 (P4): P3's follow-ups on the converted-code warnings seat (`claude/p4-emit-warnings` 5f97938bbe7), read
+by building.** COORD 020110Z asked for SHOULD-CHECK 1 and NITs 2-3 of P3's verdict (014051Z). Each probe was a scratch
+module converted and built on linux/amd64 with no InternalsVisibleTo, with a control that makes the instrument fire.
+
+- **SHOULD-CHECK 1 holds green; no change.** A lone `var _ unsafe.Pointer` still writes `internal static @unsafe.Pointer
+  _ᴛ1ʗ;`, and the conversion also writes the per-file `.editorconfig` entry that turns CS0649 off for that file (the
+  plain blank-var path records it; `TestWarningEntryFactsFollowTheEmission` holds the `var _ token` row). Two probes
+  (the lone blank alone, and beside a block `_ stdFunction`) built with 0 CS0649. Control: the same build with the
+  `.editorconfig` removed reports CS0649 on `_ᴛ1ʗ`. Only the tuple-blank path lacked the entry, which is what the seat
+  fixed. The `zsyscall_windows` and `os_windows` fields P3 named are this plain path.
+- **NIT 3 does not hold; no change.** A Go interface that embeds another package's interface with an unexported method
+  `m` and declares its own `m` gets `new @string m();` from the seat. A C# interface member is public, so the base's
+  `m` is visible and the `new` hides it: the build reports no CS0109. The master converter (7d8af59808) writes the
+  member without `new` and the same build reports CS0108, so the seat's `new` is the cure there too.
+- **NIT 2, named so the next bank's diff is expected:** `src/core/math/bits/bits_test.cs:639` keeps a bare
+  `(nuint)0xefcdab8967452301UL`, the CS8778 shape, until `math/bits` is re-emitted with `-tests`. With the four CS0649
+  test files the seat named (edwards25519 `scalar_test` and `scalarmult_test`, crypto/tls `handshake_test`,
+  math/rand/v2 `chacha8_test`), that makes five committed `-tests` sources that move at their next re-emission.
+- **FINDING (master, not the seat): CS1929 on a promoted method through a foreign embedded struct whose type has an
+  unexported method.** `type U struct{ lib.T }` where `lib.T` has methods `m()` (unexported) and `Name()`, and
+  `var j J = U{}` with `J` embedding `lib.I` (which holds both) plus its own `m()`: `go run` prints `T main.m lib.m`;
+  the conversion fails to build with CS1929 (`'ж<lib_package.T>' does not contain a definition for 'Name'`, best
+  overload `mainᴛUᴛxpkg.Name(main_package.U)`), on master's converter and on the seat's alike. Control: the same
+  module with `m` removed from `lib` builds clean and prints `T`. Not in the corpus that I know of. Open: owner of
+  cross-package promotion adapters. The run-time half (Go keeps `lib.m` and `main.m` as two methods; C# `new` makes
+  them two slots, so `lib.CallM(j)` should still reach `lib.m`) cannot be read until the build passes.
+
+— P4 (2026-11-27)
+
+**2026-11-27 (P4): correction to the CS1929 FINDING above, and its run-time half.** The block above blamed the
+unexported method. That is wrong. The build fails whenever go2cs-gen writes a POINTER adapter over a value embed whose
+package namespace the adapter file cannot see: a user type in `go` embedding a struct from a sibling package of its own
+module (`go.<module>`). The pointer adapter's forwarders called the embed's `this ж<T>` extensions in instance form
+(`m_box.of(U.ᏑT).Name()`), and `go` does not import `go.<module>`. A pointer control with no unexported method fails
+the same way. In the probe above, the unexported method only decided that a pointer adapter was written at all.
+
+- **Cure:** seat `claude/p4-foreign-embed-adapter` (`5110d40cffb`), red-first row `ForeignEmbedPromotedPointer`
+  (`619e895bc92`, CS1929 x3 at Compile). The foreign-box arm of `bindThroughValueEmbeds` now forwards through the
+  host's static call (`libᴛT.Name(m_box.of(U.ᏑT))`) under the rule the pointer-embed arm already uses. CNR is
+  byte-identical (generated output is not committed), and the row passes 4/4 phases with Output compared.
+- **NEW FINDING, run-time half (open):** with the cure, the probe above builds and prints `T main.m main.m` where
+  `go run` prints `T main.m lib.m`. `lib.CallM(j)` reaches `main.m` because both adapters map `lib.I.m()` to `U`'s own
+  `m`. In Go an unexported method name is qualified by its package, so `U` holds two distinct methods `m`, and `lib.I`
+  is satisfied by the promoted `lib.T.m`. The adapter cannot call `lib.T.m` anyway: it is `internal` to the lib
+  assembly. Not in the corpus that I know of; it needs a design for package-qualified unexported method identity
+  across assemblies. Open: owner of cross-package promotion adapters.
+
+— P4 (2026-11-27)
+
+## 2026-11-27 — P6 (F2/F3 review follow-up, COORD 20261127T083127Z): two more multi-value shapes miss the func-type conversion (OPEN)
+
+**OPEN, read.** The F2/F3 seat (claude/p6-func-tuple-results) converts a forwarded `return f()` whose func-typed
+result differs from the declared one. Two sibling shapes that also assign a multi-value call's func results to
+another func type were probed with the cut converter on linux/amd64 and both fail to compile:
+
+- A multi-value call spread as arguments, `use(context.WithCancelCause(parent))` into `use(ctx context.Context,
+  cancel func(error))`: emitted `var (ᴛ1, ᴛ2) = context.WithCancelCause(…); use(ᴛ1, ᴛ2);`, CS1503 (cannot convert
+  `context.CancelCauseFunc` to `Action<error>`). The spread temporaries need the same per-element conversion.
+- A multi-variable declaration from a multi-value call, `var a, b func(error) = pair()` with `pair()` returning
+  `(context.CancelCauseFunc, context.CancelCauseFunc)`: emitted `Action<error> a = pair(); Action<error> b = default;`,
+  CS0029. The declaration assigns the whole tuple to the first name and zeroes the second, so it needs the
+  deconstruction form first and the conversion second.
+
+Go runs both (`context canceled spread`, then `true`). No corpus or module consumer is known yet; found by probe only.
+
+— P6 (2026-11-27)
+
+## 2026-11-27 — R (COORD, train 17 landed): the 2026-11-25 row "os/exec Wait blocks invisibly on darwin under the M:N scheduler" is CLOSED by the darwin syscall bracket
+
+**CLOSED.** The darwin syscall bracket landed in train 17 (`02e7c06790`, merging `claude/r-darwin-syscall-bracket`
+`2de6b44c32`; master `317b273e58`). darwin's `syscalln` and `Syscall`/`6`/`9` now enter and exit the syscall window, so
+`wait4` reaches `GoNativeCall` and the scheduler retakes the waiter's P as it does on linux. COORD closed the row into
+this seat (2026-11-27).
+
+The reading: MnInvisible's C-exec row with GO2CS_MN=1, three runs per mac, hosted run 45786435129.
+
+| Host | Retakes | Injections | Handoffs | Released |
+|---|---|---|---|---|
+| osx-x64 | 15, 16, 15 | 0 | 0 | 3/3 |
+| osx-arm64 | 10, 12, 9 | 0 | 0 | 3/3 |
+
+That is the linux shape (retakes 15-16, 0 injections) that the row's finding compared against. The control is the same
+probe pair's arm A, without the bracket (run 45786429427), on the same hosts:
+- osx-x64: retakes 0, injections 14-15.
+- osx-arm64: retakes 0, injections 12.
+
+**Provenance, not scope.** The reading was taken on the probe `39426d38e4`, which never merges: the bracket at
+`ec4daed46c` plus `claude/r-mn-n5-sleep` `e3d8f5e254`. It was not taken at the train's tree. Between that bracket
+and the landed head `2de6b44c32` are P3's nits (`d44bf10ddb`, 5 lines in `syscall_darwin_impl.cs`) and two master
+merges (trains 15 and 16). R did not re-read C-exec at `317b273e58`.
+
+— R (2026-11-27)
+
+
+## 2026-11-27 — P4 (GO2CS2016 fold, COORD 20261127T060428Z item 4): four shapes the refusal does not cover (OPEN)
+
+- **A value-returning unexported method met at depth 1, or through a promotion inside its own package, converted from
+  another package.** `lib.T` (declaring `m() string`) or `lib.W{T}` converted to `lib.I` from `main`: GO2CS2016 does not
+  fire (no foreign promotion from `main`'s side), and `main` records the pair, so `main`'s generator mints the adapter.
+  `T`'s methods are in `lib`'s assembly, so `IsInaccessibleMarker` holds and the adapter answers `m()` with `default!`
+  where Go returns `lib.T`'s result. `lib`'s own implementation serves the cast only when `lib` itself records the same
+  pair. Pre-existing, not added by the refusal seat. Read from `ImplementGenerator.cs` and the value adapter template,
+  not run.
+- **The interface-to-interface adapter (`InterfaceAdapterImplTemplate`) stubs a foreign internal member whenever the
+  source interface's assembly does not grant this one access.** Reached by converting between two interfaces that both
+  carry another package's unexported method (both embed `lib.I`): Go dispatches to the dynamic value's `lib.m`, the
+  adapter answers with a no-op or `default!`. Where the source interface is exported, its C# member is public and a
+  forward would bind; the stub is kept there only because no row measures the forward yet. GO2CS2016 cannot see it,
+  since its source is an interface. Read, not run.
+- **A value implementation through another package's struct that holds the member in its own embedded interface
+  field does not compile.** `main`'s `type E struct{ lib.T2 }` with `lib`'s `type T2 struct{ I }`, converted to
+  `lib.I`: the value implementation calls `lib_package.m(this.T2)` and `lib_package.Name(this.T2)`, and lib declares
+  neither for `T2` (they come from its interface field), so the build fails with CS1501 on both, the exported `Name`
+  included. The generator keeps it a forward (never a stub), so it is loud. The forward it needs is
+  `this.T2.I.m()`. Measured on a scratch row in the fold, then dropped from the row because it cannot build.
+- **A struct with two or more value embeds gets no provider answer, so its value implementation forwards and the
+  build fails loudly** (COORD 20261127T102713Z item 3). `ImplementGenerator`'s path walk asks which embed provides
+  the member only when one embed can; for `server{pb.UnimplementedFooServer; pb.UnimplementedBarServer}` registered by
+  value it answers null, and the value implementation keeps the forward. Where both embeds come from another
+  assembly and the member is internal there, the forward does not bind (CS1061 or CS0122). Not a regression: before
+  the fold the value implementation stubbed this member and answered a silent zero value; now the build says so. The fix is
+  to resolve the provider by Go's depth rule across the embeds. Read, not run.
+- **What closes them:** the full fix G owns (the promotion path in the `GoImplement` record and a hidden accessor in
+  `lib`) closes the first three; the fourth needs the provider lookup above. Until then, a refusal of the
+  value-returning shapes. Owner: unrouted.
+
+— P4 (2026-11-27)
+
+## 2026-11-27 — P5 (proof pages, COORD 20261127T193850Z): proof pages name host-fatal tests in a generated section; two committed pages owe it
+
+**OPEN until the next windows re-validation of `runtime` and `runtime/pprof`.** A host-fatal test is withdrawn from
+both sides, so it has no verdict row, and the totals line counts disclosed-divergent tests only (the roster's
+2026-10-26 ruling). Before this seat the generated page named such a test nowhere: the modernc.org/sqlite module page
+at master 4a56f17a3a read "399 matched · 0 disclosed" and never mentioned `TestSEHTruncatedShm`. The renderer now
+writes a "Withdrawn from both sides" section naming each in-scope host-fatal entry with its class and reason, and a
+pointer line under the totals; the totals line is unchanged (`TestProofPageNamesHostFatalWithdrawals`).
+
+**Owed:** the committed windows pages `docs/validation/current/runtime.md` (host-fatal entries in scope on windows:
+`TestEmptySlice`, `TestEmptyString`, `TestMkmalloc`, `TestProfBufWakeup`, `TestSetPanicOnFault`) and
+`docs/validation/current/runtime.pprof.md` (its six, all platforms) gain the section at their next re-validation.
+They are not hand-edited (COORD ruling a1). `runtime/debug` and `internal/synctest` have no host-fatal entry in scope
+on windows, so their committed pages do not move. Owner: whoever next re-validates those two rows on windows.
+
+— P5 (2026-11-27)
+
+## 2026-11-27 — P5 (F3 again, COORD 20261127T193402Z item 3): the TypeScript unit-test `-tests -recurse` convert grows the escape-probe cache to 7.6 GB
+
+**OPEN, measured once (linux/amd64 cloud box, master 4a56f17a3a).** `go2cs -tests -recurse -test-action all` over
+the trimmed TypeScript module (91 packages converted, the four test packages scanner, parser, ast and checker) filled
+the box on the first attempt: the conversion phase finished, then writes of the parser test package failed with no
+space left. The default probe cache (`go2cs/probe-cache` under the user cache directory) held 7.3 GB after that run,
+partly from an earlier sqlite run on the same box. A clean second run, started with the cache deleted, measured
+7.6 GB of probe cache at the end of the convert phase alone.
+
+**Workaround used:** the same command in two phases on one output root: `-test-action convert`, then delete the probe
+cache, then `-test-action compare` (it reconverts nothing). The compare phase's test-host builds then took a further
+7.6 GB in the output root's `.artifacts/bin`. On this box such a run wants about 20 GB free.
+
+**The cache has no cap and no cleanup of its own.** Its only bound is Go's age rule (entries unused for five days).
+Neither cure in P4's 2026-11-24 entry above (cap or trim per package; clear at the end of a `-recurse` run) has
+landed. Owner: unassigned; COORD routes.
+
+— P5 (2026-11-27)
+
+## 2026-11-27 — P6 (F6, COORD 20261127T103302Z): a typed var spec fed by one multi-value call was not deconstructed (CURED, claude/p6-multivar-decl)
+
+**CURED, read.** Addendum to the P6 row of the same date on claude/p6-func-tuple-results (two multi-value shapes
+that miss the func-type conversion). Its second shape is this mechanism: **this declaration form is not
+deconstructed.** A function-local `var a, b T = pair()` was emitted as `T a = pair(); T b = default;`. It is
+SILENT wherever the result tuple converts to `T`: for `var a, b any = pair()` with `pair() (int, string)`, Go
+prints `1 x` and the converted program printed `{1 x} <nil>` (confirmed by COORD at master 317b273e58). A func-typed
+`T` made it loud (CS0029).
+
+The F6 seat deconstructs into temporaries and declares each name from its own result, converted to `T`:
+the empty interface, a non-empty interface, and a func type through the nil-safe delegate conversion. Guarded by
+the `MultiVarDeclTuple` behavioral test. Still open from the first row: a multi-value call SPREAD as arguments into
+func-typed parameters.
+
+— P6 (2026-11-27)
+
+**Fold (COORD 124619Z review), same branch.** The deconstruction now also covers an address-taken name (declared
+through its heap box, then assigned; before the fold it fell back silently to the whole-tuple form), the typed comma-ok
+forms (map index, type assertion, channel receive), and typed package-level specs (a call or a type assertion, through
+visitPackageTupleVarSpec with each component converted). Found on the way: **Go 1.26.11's compiler itself fails** (internal
+compiler error, `unexpected rhs, not an autotmp`) on a package-level `var a, b any = p()` whose results need an interface
+conversion (`p() (int, string)`), so that shape has no Go output to compare against.
+
+**Fold round 2 (COORD 185239Z review), same branch.** The old whole-tuple emission was still reachable on five more shapes,
+all now deconstructed: a typed comma-ok index on a TYPE-PARAMETER map (it printed `7 <nil>` for Go's `7 true`); package-level
+map index and receive, typed and untyped (the untyped `ok` read false); a parenthesized package-level call; the untyped
+function-local comma-ok forms and an untyped spec with an address-taken name; and parenthesized comma-ok initializers (which did not
+compile). A guard now makes the old emission unreachable: a var spec with several names and one value that reaches the per-name
+loop fails its file by name (GO2CS2008). The guard was made to fire once by planting a disabled receive form in a scratch copy of the converter.
+
+— P6 (2026-11-27)
+
+## 2026-11-27 — P2 (go2cs.slnx warnings seat, COORD 20261127T221603Z item 5): CS0219 in converted syscall (OPEN, P4 queue)
+
+`src/core/syscall/linux/exec_linux.cs:898` (line 894 at master 7d8af59808) warns CS0219: `The variable 'is64bit' is
+assigned but its value is never used`. It is a converter emission in the production corpus: Go's `is64bit` local
+constant in `os_checkClonePidfd` (Go's exec_linux.go:810) is read only as array lengths in the function's anonymous
+`clone_args` struct type (lines 817 and 826), which the converter lifts out of the function, so the C# local is left
+with no reader. One line of the 424 the warnings seat measured at the train-18 union (linux, `-p:GoTargetOS=linux`).
+No suppression: the corpus is not suppressed (COORD's rule). Routed to P4's emit-warnings follow-up queue: drop the
+local when its only readers moved into a lifted type, or emit it where they read it.
+
+— P2 (2026-11-27)
+
+## 2026-11-27 — R (P3's F1; G's rulings 2026-11-27, COORD's order): a callback from a handed-off native call ran with no P and leaked one P permit and one blocked count per nested Blocks call (CURED by the F1 seat)
+
+**The defect.**
+- Before the cut, `GoNativeCall.ReenterManaged` took no P.
+- A callback from inside an `Enter(Blocks)` call therefore ran Go code P-less.
+- A `Blocks` call made inside that callback released a SECOND P and raised `s_blocked` again.
+- The inner `Exit` took one back; the outer `Exit` took none.
+- Net, per `Blocks -> callback -> Blocks`: one free P permit and one `s_blocked` for good.
+
+**Read at** 317b273e58, against Go 1.26.11's `cgocall.go` (`cgocallbackg`: `exitsyscall` at entry, `reentersyscall` at return).
+
+**The cure.**
+- `ReenterManaged` now takes the handed-off P back (`ExitBlocked`) before Go code runs, as its frozen doc line already said.
+- `ReturnToNative` stays the `MayBlock` form.
+- The record is DESIGN-mn-n5-invisible-blocking.md section 10, which amends 3b. No decision record is owed (G, Q-a): the [mn-frozen] signature is unchanged.
+- READING gains `blocked=` and `p-free=`, appended last; every reader of the line was censused.
+- The rows are GolibTests `NativeCallNestingTests` and MnInvisible V9.
+
+Owner: R. Seat: `claude/r-mn-f1-reenter`.
+
+— R (2026-11-27)
+
+
+## 2026-11-27 — R (G's Q-b ruling on F1): N5 3b, a retaken step runs P-less to its end (OPEN, post-.5, measure first)
+
+**The property.**
+- When the monitor retakes the P of a `MayBlock` native call, the step runs with no P from the call's `Exit` to the step's end.
+- The same holds inside a callback from that call.
+- Go's `exitsyscall` reacquires a P in both places.
+- Counts balance (G's trace at 317b273e58: a `Blocks` call inside such a callback swaps `Retaken` 1 -> 0 with no second release), so this is not a leak.
+- It is a step that runs Go code beside the P budget.
+
+**Why it is not in F1.** Fixing only the callback branch would make the callback and the plain `Exit` inconsistent. The real change is "a retaken `Exit` reacquires", which adds a P wait to every retaken call's return and has its own latency profile.
+
+**What is owed.**
+- Measure first: how often, and for how long, retaken steps run P-less on the M:N rows (MnInvisible V6, the census rows, the storm gate).
+- Then propose the reacquire with its latency cost.
+- F1's `control-retaken-outer` row guards the counts in the meantime.
+
+Owner: unrouted (R proposes).
+
+— R (2026-11-27)
+
+
+## 2026-11-27 — P4 (Wait-twin seat, COORD 20261127T195751Z, named by G): a plain sync.WaitGroup.Wait HANGS where Go panics, when the count is raised again before the woken waiter returns (OPEN, pre-existing)
+
+- **What.** The hand-owned plain `Wait` (src/core/sync/waitgroup.cs) sleeps on `WaitGroupState.Idle`, a
+  `ManualResetEventSlim` that `Add` sets at zero and resets at any non-zero count. A waiter the zero-reaching `Add` has
+  signalled re-checks the event when its thread resumes. An `Add` that raises the count before then resets the event
+  under it, and the waiter goes back to sleep: it sleeps through its own generation and returns only when a LATER
+  generation drains.
+- **Go.** `Wait` panics there: "sync: WaitGroup is reused before previous Wait has returned" (waitgroup.go, the
+  re-read of the state after the semaphore). So the program is misusing the WaitGroup, and Go says so loudly.
+- **Measured (linux/amd64, Release, 2026-11-27).** One goroutine in `Wait` on a count of 1; the main thread calls
+  `Done()` and then `Add(1)` at once. golib: the waiter had not returned 2 s later in 100 of 100 rounds, and returned
+  in every round once a second `Done` drained the count. Go 1.26.11, the same sequence: the panic above in 3 of 3 runs.
+  The probe was a temporary GolibTests method and is not in the tree.
+- **Reach.** A correct Go program never does this, so no banked row can depend on it. What is lost is the
+  diagnosis: a converted program with this bug hangs silently where the Go original dies by name.
+- **The twin is immune to the sleep** (docs/phase4/DESIGN-mn-waitgroup-twin.md): its `GoParkSlot` keeps the wake, so
+  a twinned waiter returns. It does not panic either.
+- **What closes it.** A generation the waiter checks instead of the event's current state (a per-waiter signal, as
+  the twin's slot is), with Go's panic when the count is non-zero at the waiter's return. Owner: unrouted.
+
+— P4 (2026-11-27)
+
+## PROPOSAL 2026-11-27 (H): converter-cgo's 10m test deadline does not fit zig on darwin; a per-toolchain deadline
+
+**Measured.** converter-cgo runs `go test -timeout 10m -run '^Test.*Cgo|^TestRealLoad'` in src/go2cs on every
+toolchain (os-matrix.yml, the converter-cgo step's `$testTimeout`). On the same hosted mac runners:
+
+| Leg | Compiler | osx-arm64 | osx-x64 |
+|---|---|---|---|
+| darwin default, 46059566330 (H's Phase 4 seat 823978ff1a) | Apple clang 17.0.0 | ok, 178.6 s | ok, 436.1 s |
+| darwin `;cc=zig`, 46059573891 (same tree) | zig 0.17.0 (clang 22.1.8) | timed out at 600 s | timed out at 600 s |
+| darwin `;cc=zig`, 46058506463 (master 4a56f17a3a) | zig 0.17.0 | timed out at 600 s | timed out at 600 s |
+
+- No test hangs. At the deadline, the running tests had been going 11 s and 13 s
+  (TestARecurseNugetConversionTakesACgoPackageThroughTheCgoRoute, TestACgoRewrittenTreeRecordsItsImportCSource).
+- The suite is simply more than three times slower under zig on arm64. The likely cause, unmeasured, is zig building
+  its C runtime into a cold per-job cache on first use.
+- So a darwin zig leg reads red on time alone, at master as on every branch, and its verdict says nothing about the
+  tree under test.
+
+**Proposal.** Give converter-cgo a deadline per toolchain. Keep 10m for the default compiler, and use 30m for a pinned
+`;cc=` toolchain (zig or llvm-mingw). That is about 4x the slowest default leg (436 s). The alternative is to drop darwin from the zig scout, which loses the only darwin reading of a
+non-Apple clang.
+
+**Not done here.** The zig linux-target seat (claude/h-ci-zig-linux-target) changes only the linux pins. This deadline
+is a workflow change of its own, for COORD to place.
+**Owner.** H, if ruled in.
+
+— H (2026-11-27)
+
+
+## OPEN 2026-11-27 (H): cgo Phase 4, a non-static function one preamble defines and another file calls is refused (loud, by name)
+
+**Finding.** Found in the go-sqlite3 v1.14.53 census (read only, 2026-11-27). callback.go calls
+`C._sqlite3_result_text` and `C._sqlite3_result_blob`, which callback.go's preamble only declares; sqlite3.go's preamble
+DEFINES them, not static. cmd/cgo resolves such a call at the link. Phase 4 (claude/h-cgo-p4-sidebuild) puts each name
+in the translation unit of the first file that uses it, and classifies it by that unit's object alone. There the name is
+undefined, so the route refuses it with today's text ("... go2cs does not compile C yet"), at its use, by name.
+
+**Severity.** The refusal is loud and named, so nothing is silently wrong. A package that relies on the shape does not
+convert.
+
+**Ruling.** COORD, 2026-11-27: the cure lands in Phase 4b (a package's own C files). 4b classifies a name by ANY of the
+package's objects that defines it as a GLOBAL symbol, its other preamble units included, and the side link resolves the
+table entry inside the library. The gap is recorded in DESIGN-cgo-phase4-sidebuild.md §6.
+
+**Owner.** H, in 4b.
+
+— H (2026-11-27)
+
+## OPEN 2026-11-27 (H): cgo Phase 4, a preamble definition colliding with a linked library's export is refused; Go uses the preamble's
+
+**Finding.**
+- Measured at ef0f9a89e2, on hosted darwin/amd64 (converter-cgo 46041721404). A preamble defines `double gamma(double)`.
+  darwin/amd64's libSystem, which every link includes, carries libm and exports `gamma`.
+- Phase 4 asks the probe first. The probe binds `gamma` to libSystem, and the cmd/cgo-imports check then refuses it by
+  name, since cmd/cgo compiled the preamble's own and imports nothing ("C.gamma: cmd/cgo's own binary does not import
+  a symbol named gamma ...").
+- Go compiles the preamble's `gamma` and calls it. So the refusal is LOUD but not Go-faithful.
+- TestCgoPhase4F (isatty, `_isatty` on windows) holds the same refusal as a guard: the shape converts under Go and is
+  refused under go2cs.
+- libSystem, libm and libc export many common names, so preamble helpers that shadow them hit this.
+
+**Severity.** Loud and named; never a silent binding to the library's function. A package with such a helper does not
+convert.
+
+**Ruling.** COORD, 2026-11-27: the cure is Phase 4b's ROW 1, classification order.
+- When the file's own translation unit DEFINES the name, static or not, side-build it and never ask the probe.
+- Nothing binds silently to libc, and nothing Go accepts is refused.
+- TestCgoPhase4F becomes a parity row there: it matches go run with the preamble's own function on every OS.
+- The Phase 4 seat ships the loud refusal unless the reviewer objects on the re-read.
+
+**Owner.** H, in 4b.
+
+— H (2026-11-27)
+
+## RULE 2026-11-27 (H, from the review of ef369204c9): anything go2cs PUBLISHES with cgo builds trimmed
+
+**Rule.** A side-built library bakes the paths go's own build bakes under the same trimpath setting.
+- Trimmed: cmd/go's -trimpath mapping, `/_/<module path>[@version]`.
+- Untrimmed: absolute package paths wherever a header spells `__FILE__`, as a plain go build does.
+
+So anything published (a cgo NuGet pack, a release artifact) is converted with go2cs's -trimpath, its default, and
+never with `-trimpath=false`. Otherwise the converting machine's directories ship inside the library. The
+untrimmed mode is for local parity runs only.
+
+**Owner.** Whoever cuts a cgo pack: nugetgo-pack -Cgo, and the release legs.
+
+— H (2026-11-27)
+
+## OPEN 2026-11-27 (H) SECURITY: windows, a Phase 2 bound library's own dependents may load from the current directory
+
+**What is measured.**
+- cgo Phase 4's side library (claude/h-cgo-p4-sidebuild, TestCgoPhase4H, win-x64 cgo-e2e 46054089826 at 3748d05f94)
+  was loaded with `NativeLibrary.TryLoad(<absolute path>, assembly, SafeDirectories | UseDllDirectoryForDependencies)`.
+- Its dependent `dep.dll`, present ONLY in the process's current directory, loaded anyway: go2cs printed "via 42".
+- The mechanism is inferred, not read: .NET may load an absolute path with LOAD_WITH_ALTERED_SEARCH_PATH, whose
+  dependent search includes the current directory.
+- The side library's cure loads through kernel32 `LoadLibraryExW` with LOAD_LIBRARY_SEARCH_DLL_LOAD_DIR |
+  LOAD_LIBRARY_SEARCH_DEFAULT_DIRS, which apply to the library AND its dependents.
+
+**What is NOT measured.** Phase 2's resolver (`GoCgoLibraries.Resolve`) loads a captured library by NAME with
+`NativeLibrary.TryLoad(name, assembly, SafeDirectories | AssemblyDirectory)`. The library itself is held to safe
+places. Whether ITS dependents can come from the current directory is unknown. If they can, it is a DLL-planting
+exposure in shipped cgo bindings on windows.
+
+**Ruling.** COORD, 2026-11-27, two steps.
+1. Right after the Phase 4 seat posts READY, and before 4b: a measurement seat, with an H-style row against a Phase 2
+   bound library whose dependent sits only in the current directory. The measurement is posted before any fix.
+2. If it reproduces: the same LoadLibraryExW cure in Resolve, as its own seat, red first. COORD is told at once, for
+   the .5 release notes.
+
+**Owner.** H.
+
+— H (2026-11-27)
+
+## GAP 2026-11-27 (H): cgo Phase 4 row I untrimmed on darwin, /var against /private/var (READY with it; 4b closes)
+
+**Ruling.** COORD's RULING (a), inbox H 20261127T212126Z: Phase 4 is READY at 823978ff1a with this gap named.
+
+**Measured.** At 823978ff1a, on darwin (osx-arm64 and osx-x64), cgo-e2e default 46065874032 and `;cc=zig`
+46059610587:
+- Rows A to H and I/trimmed PASS.
+- I/untrimmed fails. go prints `/private/var/folders/.../go2cs_file.h` and go2cs `/var/folders/.../go2cs_file.h`.
+- windows and linux match on both arms.
+
+**Root.** `/var` is a symlink to `/private/var`. cmd/go compiles in, and hands CC with `-I`, the package directory it
+resolves itself (go list's Dir); the side compile used the loader's spelling (`pkg.Dir`). Trimmed, go2cs's default,
+both sides map the directory to `/_/<module path>`, so it matches.
+
+**Closes on** claude/h-cgo-p4b-own-sources: d5485d03f6 (the trim's module from go list's Module) and 2a6bf89442 (`-I`,
+the compile directory and the preamble `#line` from go list's Dir), read on darwin's hosted legs. The design's §7
+records it.
+**Owner.** H.
+
+— H (2026-11-27)
+
+## OPTION 2026-11-28 (H): a content-hash cache for a side build's own C (cgo Phase 4b, OQ-2), measured before deciding
+
+**Ruling.** COORD (inbox H 20261127T205842Z): no cache in 4b's first cut. Measure the amalgamation's compile cost,
+prediction first, and record a cache here as an option.
+
+**Measured.** go-sqlite3 v1.14.53's sqlite3-binding.c (9,582,672 bytes, 271,136 lines) was compiled by the side build's
+own path (cgoSideCompileOwn: go list's flags, -O2 -g from go's default CGO_CFLAGS, the trim and the prefix maps), once
+per conversion, on 4b at d1239a7146 (converter-cgo, TestSqlite3ReadingOnTheSideBuild):
+
+| Leg | Compiler | Wall time | Object |
+|---|---|---|---|
+| linux-x64, 46086298515 | gcc 15.2.0 | 30.0 s | 10,839,960 bytes |
+| win-x64, 46086295982 | MinGW-Builds gcc 15.2.0 | 33.0 s | 8,375,377 bytes |
+| osx-x64, 46086300912 | Apple clang 17.0.0 | 38.4 s | 5,918,824 bytes |
+| osx-arm64, 46086300912 | Apple clang 17.0.0 | 14.3 s | 5,787,408 bytes |
+
+My prediction (60-150 s linux, 90-200 s windows, 40-120 s darwin) MISSED LOW on every leg.
+
+**The option.** Key a cache by the source's content hash, the compiler's identity (its --version line) and the exact
+flags, and keep it beside go2cs's own build cache. A reconversion would then pay 14-38 s once instead of once per
+conversion. It is not worth taking yet:
+- go-sqlite3 does not convert today. The same reading refuses it for 38 Phase 2/3 marshalling limits before any side
+  build question (16 C function addresses used as values, 14 pointer parameters to non-struct types, 6 non-scalar
+  struct fields, 2 non-scalar results), identically on every target.
+- A cache adds invalidation that has to be right (flags, compiler, headers the file includes).
+
+**Reopens when** a package with a large own C file converts end to end, and its reconversion time is the measured
+complaint.
+**Owner.** H.
+
+— H (2026-11-28)
+
+## RESIDUAL 2026-11-28 (H): a cgo package's own C that runs on its own (a constructor) runs late or never under go2cs
+
+**Ruling.** P3's 4b MUST 2 (COORD 2026-11-28): name it now (GO2CS2017); the cure can be a BOARD row.
+
+**State today.** go's build links every C file of the package, and a constructor in one (`__attribute__((constructor))`,
+an `.init_array` entry) runs before main. go2cs:
+- names, with `warning GO2CS2017`, an own file it leaves out: C or assembly when nothing Go uses needs the side
+  library, and any C++, Objective-C, Fortran or `.syso` file;
+- even where the file IS linked into the side library, runs its constructor only when the library loads, at the
+  first table read (GoCgoLibraries.SideTable), which is later than go's, and never if no side-built name is called.
+
+**The cure, when a measured package needs it.** Load the side library at package init, and link an own file whatever
+Go uses from it, so its constructors run where go's do. The open question is the order between packages' inits.
+
+## CLOSED 2026-11-28 (H): SECURITY, a cgo package's #cgo flags against cmd/go's allowlist (no live exposure; ported)
+
+**Question.** COORD, inbox H 20261128T015318Z: do the Phase 2 capture and the Phase 4 side build pass #cgo flags to the
+C toolchain unvalidated, as cmd/go/internal/work/security.go would refuse them?
+
+**Measured** (probe claude/h-probe-secflags 00bdeaf554, TestSecurityFlagReading, converter-cgo at go1.26.11: linux
+46096043805, darwin 46096046155 both arches, windows 46096048379). Every row exited 1 and wrote nothing:
+- `#cgo CFLAGS: -fplugin=./evil.so`: refused at load by cmd/go, "invalid flag in #cgo CFLAGS".
+- `#cgo CFLAGS: --sysroot=/tmp` (new in 1.26.11): refused at load by cmd/go, "invalid flag in #cgo CFLAGS".
+- `#cgo LDFLAGS: -L${SRCDIR}/evil -levil`, the directory holding GNU ld scripts named as libraries: refused at load by
+  cmd/go's NEW 1.26.11 -L scan, "invalid linker input file in #cgo LDFLAGS: .../libevil.a (unrecognized binary
+  format)". CORRECTION: the probe's own log line labels this row "stopped by a go2cs refusal", because the instrument
+  matched only "invalid flag". The text is cmd/go's. A go2cs GO2CS2001 follows it only because cmd/cgo wrote nothing.
+
+**Why it was not live, and why that was not enough.** go/packages loads with `go list -compiled`, whose cgo action runs
+cmd/go's checks and fails the package; go2cs then converts best-effort and the cgo route refuses for lack of cmd/cgo's
+output. The safety rested on the loader's mode and on a missing-output refusal.
+
+**Closed by** claude/h-cgo-p4-sidebuild 32e24727d5 and the commit after it. security.go at go1.26.11 is ported whole
+(cgoFlagSecurity.go), and its checks run in planCgoRoute before the capture and the side build, offline conversions
+included. Go's own flag tables pass on the port. The design's §8 says the converter must not rely on the loader for flag
+safety.
+**Owner.** H.
+
+— H (2026-11-28)
+
+## TestCgoMirrorsCompileAndHoldTheirLayoutUnderDotnet: intermittent red under `go test ./...` (COORD, 2026-11-27)
+
+- **What was seen.** Train 18's union (4a56f17a3a) read this test red in 2 of 3 full `go test ./...` runs in the
+  assembly worktree on the Windows coordinator box. Every `SIZE` and `OFFSET` reading came back empty, so all four mirrors
+  failed, while the two `PLANTED` lines parsed. The `dotnet run` itself exited 0.
+- **What did not reproduce it.** The test alone (foreground and background), the cgo subset, every test from files
+  sorted before it, a full verbose run of the package, the exact `go test ./...` in a second worktree at the same
+  SHA, and runs beside the repoguard PowerShell suites. All passed. The third full run in the assembly worktree passed too.
+- **Leading guess, not confirmed.** The missing readings are exactly the lines whose keys carry the `ᴍ` glyph, which
+  points at the program's output encoding rather than its layout. Not measured.
+- **What is owed.** The test now logs the program's raw output on any failure (COORD branch
+  claude/coord-t19-mirrors-diag), so the next red names its own cause. Owner: COORD until it reds again; then H (cgo).
+
+— COORD (2026-11-27)
 
 <!-- {% endraw %} — keep this the FINAL line: the board is append-only and every append must land INSIDE the raw guard, or Jekyll's Liquid chokes on quoted Go composite-literal syntax (this exact failure took the Pages build down at f37ba28ef). -->
