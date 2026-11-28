@@ -255,6 +255,10 @@ func TestCgoPhase5FAGoexitInACallbackEndsItsGoroutineAsGoDoes(t *testing.T) {
 // the nested one among them, plus r1 (a callback that blocks on a channel another goroutine fills) and r2 (a callback
 // after C held the call past two monitor ticks, the retaken path). Each runs as go runs it and ends with F1's counters
 // at base. Under M:N a MayBlock cgo call keeps its P, so r1's Blocks variant, which a cgo call cannot be, is not here.
+//
+// Each program runs on a goroutine of its own (cgoPhase5OnAGoroutine): a main that starts none never leaves its thread
+// and the scheduler never starts (round 5, linux 46193215089: A, B, D, E and r2 wrote no reading), so the C call and
+// its callbacks run on a multiplexed goroutine, the case the rows are about.
 func TestCgoPhase5MArmsRunAsGoDoesUnderMN(t *testing.T) {
 	for _, arm := range []struct{ name, program string }{
 		{"A", cgoPhase5ProgramA},
@@ -266,7 +270,7 @@ func TestCgoPhase5MArmsRunAsGoDoesUnderMN(t *testing.T) {
 		{"r2", cgoPhase5ProgramR2},
 	} {
 		t.Run(arm.name, func(t *testing.T) {
-			runCgoPhase4With(t, cgoPhase4Case{files: cgoPhase5Files(arm.program), sideUnits: 2, mn: true})
+			runCgoPhase4With(t, cgoPhase4Case{files: cgoPhase5Files(cgoPhase5OnAGoroutine(arm.program)), sideUnits: 2, mn: true})
 		})
 	}
 }
@@ -357,4 +361,21 @@ func _cgoexp_55dd9c1e1280_twice_go(a *struct {
 	if want := "C.go2cs_call_twice(@unsafe.Pointer.ToArray<byte>(C._Cgo_ptr(C.twice_goᴍfunc), 0), 5)"; !strings.Contains(converted, want) {
 		t.Errorf("the function value does not read %q:\n%s", want, converted)
 	}
+}
+
+// cgoPhase5OnAGoroutine renames a program's main to run and gives it a main that runs it on a goroutine and waits for
+// it, so under M:N the program's C calls and their callbacks are on a multiplexed goroutine.
+func cgoPhase5OnAGoroutine(program string) string {
+	return strings.Replace(program, "func main() {", "func run() {", 1) + `
+func main() {
+	done := make(chan bool)
+
+	go func() {
+		defer close(done)
+		run()
+	}()
+
+	<-done
+}
+`
 }
