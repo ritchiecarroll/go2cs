@@ -446,6 +446,7 @@ func processConversion(inputFilePath string, isDir bool, outputFilePath string, 
 		packageInlineAdmission = computeInlineArrayAdmission(pkg.Syntax, pkg.Fset, pkg.Types, pkg.TypesInfo, pkg.Dir, options)
 		packageInlineArrayRecords = inlineArrayStampRecords(packageInlineAdmission, inlineArrayMode(pkg.Types.Path(), pkg.Dir, options))
 		packageValueDecodeSites = collectValueDecodeSites(pkg.Syntax, pkg.TypesInfo, packageInlineAdmission)
+		packageCgoStructIndexSites = collectCgoStructIndexSites(pkg.Syntax, pkg.TypesInfo)
 
 		if err := reportInlineArrayAdmission(packageInlineAdmission); err != nil {
 			return refusePackage(options, diagnosticInlineArrayMixedPair, err)

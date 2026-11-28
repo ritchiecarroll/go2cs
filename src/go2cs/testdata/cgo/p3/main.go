@@ -71,6 +71,14 @@ struct go2cs_probe_node
     struct go2cs_probe_node *next;
 };
 
+// Door B's record with an array member and a nested struct of scalars beside its pointer word (design 23.8).
+struct go2cs_probe_rec
+{
+    const void *ptr;
+    int vals[3];
+    struct go2cs_probe_pair pair;
+};
+
 int go2cs_probe_cursor_set(struct go2cs_probe_cursor *cursor, char *buffer, int k);
 struct go2cs_probe_cursor go2cs_probe_cursor_at(char *buffer, int k);
 int go2cs_probe_pick(int *a, int **out);
@@ -99,6 +107,7 @@ import (
 	"fmt"
 	"os"
 	"runtime"
+	"slices"
 	"syscall"
 	"unsafe"
 )
@@ -340,6 +349,128 @@ func main() {
 			fmt.Println("slicecolsc", int(cols[i].typ), int64(cols[i].i64), float64(cols[i].f64), C.GoStringN((*C.char)(cols[i].ptr), cols[i].n))
 		}
 		C.free(unsafe.Pointer(cols))
+	case "slicecolsview":
+		// Door B (design 23.8): the same records in C memory through unsafe.Slice, each access that starts at an index
+		// going through the element's box. A scalar store and a pointer-word store through an index, a read by value,
+		// and a read after C rewrites the word the value was read from. go run prints:
+		//   slicecolsview 1 10 0.5 alpha
+		//   slicecolsview 2 20 1 beta
+		//   slicecolsview 3 30 1.5 gamma
+		//   slicecolsview be alpha
+		//   slicecolsview be alpha 1 11
+		cols := cgoColsInC(3)
+		for i := range cols {
+			fmt.Println("slicecolsview", int(cols[i].typ), int64(cols[i].i64), float64(cols[i].f64), C.GoStringN((*C.char)(cols[i].ptr), cols[i].n))
+		}
+		cols[1].n = 2
+		cols[2].ptr = cols[0].ptr
+		cols[2].n = 5
+		fmt.Println("slicecolsview", C.GoStringN((*C.char)(cols[1].ptr), cols[1].n), C.GoStringN((*C.char)(cols[2].ptr), cols[2].n))
+		cols[0].ptr = cols[1].ptr
+		cols[0].n = cols[1].n
+		v := cols[0]
+		C.go2cs_probe_col_fill(&cols[0], 1)
+		cols[0].i64++
+		fmt.Println("slicecolsview", C.GoStringN((*C.char)(v.ptr), v.n), C.GoStringN((*C.char)(cols[0].ptr), cols[0].n), int(v.typ), int64(cols[0].i64))
+		C.free(unsafe.Pointer(&cols[0]))
+	case "slicerecview":
+		// Door B: a record holding a nested struct of scalars beside its pointer word, in C memory. The nested struct's
+		// fields stored and read through an index, and the pointer word stored nil. go run prints:
+		//   slicerecview 7 8 true
+		size := C.size_t(unsafe.Sizeof(C.struct_go2cs_probe_rec{}))
+		p := C.malloc(2 * size)
+		C.memset(p, 1, 2*size)
+		recs := unsafe.Slice((*C.struct_go2cs_probe_rec)(p), 2)
+		recs[1].ptr = nil
+		recs[1].pair.a = 7
+		recs[1].pair.b = recs[1].pair.a + 1
+		fmt.Println("slicerecview", int(recs[1].pair.a), int(recs[1].pair.b), recs[1].ptr == nil)
+		C.free(p)
+	case "slicerecarrayread":
+		// Door B: an element of an array member of a C struct in C memory, read through an index. The array member has
+		// no reference into C memory (its CLR field is an array<T> object), so the read is out of the element's fresh
+		// decode. go run prints:
+		//   slicerecarrayread 16843009
+		size := C.size_t(unsafe.Sizeof(C.struct_go2cs_probe_rec{}))
+		p := C.malloc(size)
+		C.memset(p, 1, size)
+		recs := unsafe.Slice((*C.struct_go2cs_probe_rec)(p), 1)
+		fmt.Println("slicerecarrayread", int(recs[0].vals[2]))
+		C.free(p)
+	case "slicerecarray":
+		// Door B, refused by name: a store into an element of an array member of a C struct in C memory. go run prints:
+		//   slicerecarray 9
+		size := C.size_t(unsafe.Sizeof(C.struct_go2cs_probe_rec{}))
+		p := C.malloc(size)
+		C.memset(p, 0, size)
+		recs := unsafe.Slice((*C.struct_go2cs_probe_rec)(p), 1)
+		recs[0].vals[1] = 9
+		fmt.Println("slicerecarray", int(recs[0].vals[1]))
+		C.free(p)
+	case "slicerecarrayaddr":
+		// Door B: the address of an element of an array member of a C struct in C memory, taken through an index, and a
+		// store through it. go run prints:
+		//   slicerecarrayaddr 5
+		size := C.size_t(unsafe.Sizeof(C.struct_go2cs_probe_rec{}))
+		p := C.malloc(size)
+		C.memset(p, 0, size)
+		recs := unsafe.Slice((*C.struct_go2cs_probe_rec)(p), 1)
+		q := &recs[0].vals[1]
+		*q = 5
+		fmt.Println("slicerecarrayaddr", int(recs[0].vals[1]))
+		C.free(p)
+	case "slicecolgostore":
+		// Door B, refused by name: a Go pointer stored into a pointer word in C memory through an index. Go's default
+		// cgocheck does not check a store, so go run prints:
+		//   slicecolgostore 4
+		cols := cgoColsInC(1)
+		var b [4]byte
+		cols[0].ptr = unsafe.Pointer(&b[0])
+		cols[0].n = 4
+		fmt.Println("slicecolgostore", int(cols[0].n))
+		C.free(unsafe.Pointer(&cols[0]))
+	case "slicecolwhole":
+		// Door B, refused by name: a whole element of C memory stored by value. go run prints:
+		//   slicecolwhole 0
+		cols := cgoColsInC(1)
+		cols[0] = C.struct_go2cs_probe_col{}
+		fmt.Println("slicecolwhole", int(cols[0].typ))
+		C.free(unsafe.Pointer(&cols[0]))
+	case "slicecolswap":
+		// Door B, refused by name: two elements of C memory swapped. go run prints:
+		//   slicecolswap 2 1
+		cols := cgoColsInC(2)
+		cols[0], cols[1] = cols[1], cols[0]
+		fmt.Println("slicecolswap", int(cols[0].typ), int(cols[1].typ))
+		C.free(unsafe.Pointer(&cols[0]))
+	case "slicecolgeneric":
+		// Door B, refused by name: a generic function that writes the elements (slices.Reverse). go run prints:
+		//   slicecolgeneric 3 1
+		cols := cgoColsInC(3)
+		slices.Reverse(cols)
+		fmt.Println("slicecolgeneric", int(cols[0].typ), int(cols[2].typ))
+		C.free(unsafe.Pointer(&cols[0]))
+	case "slicecolcopy":
+		// Door B, refused by name: copy into C memory. go run prints:
+		//   slicecolcopy 3
+		cols := cgoColsInC(3)
+		copy(cols, cols[2:])
+		fmt.Println("slicecolcopy", int(cols[0].typ))
+		C.free(unsafe.Pointer(&cols[0]))
+	case "slicecolclear":
+		// Door B, refused by name: clear over C memory. go run prints:
+		//   slicecolclear 0
+		cols := cgoColsInC(2)
+		clear(cols)
+		fmt.Println("slicecolclear", int(cols[1].typ))
+		C.free(unsafe.Pointer(&cols[0]))
+	case "slicecolappend":
+		// Door B, refused by name: an append within capacity, which stores into C memory. go run prints:
+		//   slicecolappend 3
+		cols := cgoColsInC(3)
+		cols = append(cols[:1], cols[2])
+		fmt.Println("slicecolappend", int(cols[1].typ))
+		C.free(unsafe.Pointer(&cols[0]))
 	case "slicecolgoptr":
 		// A Go pointer in the void * member of a record in Go memory: cgo refuses it (cgocheck), and so does go2cs.
 		var b [4]byte
@@ -940,4 +1071,12 @@ func main() {
 		fmt.Println("unknown arm", arm)
 		os.Exit(64)
 	}
+}
+
+// cgoColsInC is n records C filled in C memory, viewed through unsafe.Slice: door B's slice of a C struct that holds a
+// pointer word (design 23.8).
+func cgoColsInC(n int) []C.struct_go2cs_probe_col {
+	cols := unsafe.Slice((*C.struct_go2cs_probe_col)(C.malloc(C.size_t(n)*C.size_t(unsafe.Sizeof(C.struct_go2cs_probe_col{})))), n)
+	C.go2cs_probe_col_fill(&cols[0], C.int(n))
+	return cols
 }

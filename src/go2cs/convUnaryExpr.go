@@ -1043,7 +1043,8 @@ func (v *Visitor) convUnaryExprCore(unaryExpr *ast.UnaryExpr, context UnaryExprC
 						// base `lib` is a package name, which neither pointer check above can see, so it
 						// fell to the naive fallback at the end of this branch, `Ꮡlib.Arr.at<E>(i)`, a name
 						// nothing declares (CS0103, CrossPackageExportedVarAddress).
-						if v.isHeapBoxedExpr(sel) || baseIsPointer || chainRootIsPointer || v.rootsAtImportedBoxedGlobal(sel) {
+						// A chain rooted at an index of a marked C struct (`&s[i].arr[j]`, door B) roots on the element's box.
+						if v.isHeapBoxedExpr(sel) || baseIsPointer || chainRootIsPointer || v.rootsAtImportedBoxedGlobal(sel) || cgoStructIndexRoot(sel) {
 							// The field's address stays the accessor's view, the fusion below takes its accessor
 							// (fieldAddressFused); a level below it may read its address property.
 							outerFused := v.fieldAddressFused

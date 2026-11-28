@@ -382,12 +382,21 @@ const cgoP3WideReinterpret = "C may write past one"
 // (GoCgoImages; the struct image door's B5).
 const cgoP3ImageTwoDoors = "name the same Go value"
 
-// The go-sqlite3 slice's two array forms, KNOWN REFUSALS (COORD's ruling of 2026-11-28 on the slice): an element of a Go
-// array of C structs handed to C (door 1, BOARD 2026-11-28, H's next seat), and a C-memory array of a C struct whose Go
-// side holds a reference, viewed through (*[N]T)(p) (door 2, BOARD 2026-11-28, routed to P5).
+// cgoP3SliceElement is the go-sqlite3 slice's KNOWN REFUSAL (COORD's ruling of 2026-11-28 on the slice): an element of a
+// Go array of C structs handed to C (door 1, BOARD 2026-11-28, H's next seat). Its sibling, a C-memory array of such a
+// struct viewed through (*[N]T)(p), runs as Go does since door B (docs/phase4/DESIGN-array-pointer-doors.md 23.8).
+const cgoP3SliceElement = "an element of a Go array or slice: cgo lets C touch the whole array"
+
+// Door B's refusals by name (design 23.8): a slice of C memory of a C struct that holds a pointer word hands out no ref
+// and no span (golib slice<T>.StructWindowRefusal), and neither a whole element nor an array member has a ref into C
+// memory (NativeBox.Value and NativeBox.FieldRef, whose text says "read" for a store too).
 const (
-	cgoP3SliceElement     = "an element of a Go array or slice: cgo lets C touch the whole array"
-	cgoP3NativeStructView = "cannot view native memory as array<struct_go2cs_probe_col>"
+	cgoP3WindowIndex  = "s[i] over a slice of C memory of"
+	cgoP3WindowCopy   = "copy into over a slice of C memory of"
+	cgoP3WindowClear  = "clear over a slice of C memory of"
+	cgoP3WindowAppend = "append within capacity over a slice of C memory of"
+	cgoP3WholeElement = "its CLR layout is not its Go layout (field ptr is a managed reference where Go stores the value inline)"
+	cgoP3ArrayMember  = "its CLR layout is not its Go layout (field vals is a managed reference where Go stores the value inline)"
 )
 
 // cgoP3Arms are the end-to-end program's arms. An arm with neither goFails nor csFails prints the same lines and exits
@@ -425,7 +434,22 @@ func cgoP3Arms() []cgoG1Arm {
 		// The go-sqlite3 marshalling slice: a void * member written by C, from Go memory and from C memory; a Go pointer
 		// in that member, which cgo's own check refuses on both sides; and a typedef'd const char * result.
 		{name: "slicecolsgo", csFails: cgoP3SliceElement},
-		{name: "slicecolsc", csFails: cgoP3NativeStructView},
+		{name: "slicecolsc"},
+		// Door B (design 23.8): the same records through unsafe.Slice, stores through an index, a read by value, a read
+		// after C rewrites a word; a nested struct of scalars, an array member read and its element's address; and the
+		// refusals by name.
+		{name: "slicecolsview"},
+		{name: "slicerecview"},
+		{name: "slicerecarrayread"},
+		{name: "slicerecarrayaddr"},
+		{name: "slicerecarray", csFails: cgoP3ArrayMember},
+		{name: "slicecolgostore", csFails: cgoP3StoreGoIntoC},
+		{name: "slicecolwhole", csFails: cgoP3WholeElement},
+		{name: "slicecolswap", csFails: cgoP3WholeElement},
+		{name: "slicecolgeneric", csFails: cgoP3WindowIndex},
+		{name: "slicecolcopy", csFails: cgoP3WindowCopy},
+		{name: "slicecolclear", csFails: cgoP3WindowClear},
+		{name: "slicecolappend", csFails: cgoP3WindowAppend},
 		{name: "slicecolgoptr"},
 		{name: "slicecolone"},
 		{name: "slicefnamelen"},
