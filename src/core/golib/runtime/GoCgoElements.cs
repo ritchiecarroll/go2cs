@@ -75,9 +75,6 @@ namespace go.golib;
     /// <summary>The element form over a pointer to an array (<c>(*p)[i]</c>).</summary>
     public static GoCgoWindow Of<T>(ж<array<T>>? p) => p is null || p.IsNilPointer ? default : Of(p.Value);
 
-    /// <summary>The element form over a slice variable, held by its box (cmd/cgo's <c>_cgoIndexN := &amp;s</c>).</summary>
-    public static GoCgoWindow Of<T>(ж<slice<T>>? p) => p is null || p.IsNilPointer ? default : Of(p.Value);
-
     /// <summary>
     /// The indexed operand, evaluated ONCE and kept for the window (P3's SHOULD 2 on door 1): cmd/cgo binds it to
     /// <c>_cgoIndexN</c>, so a call in it runs once, and the window checks the very array the element is in.

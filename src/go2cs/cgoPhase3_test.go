@@ -894,7 +894,7 @@ func cgoLinesContaining(text, substr string) string {
 func TestCgoSliceAVoidPointerMemberAndATypedefdPointerCross(t *testing.T) {
 	files := cgoFixtureFiles(t, cgoPhase3FixtureDir)
 
-	for _, name := range []string{"go2cs_col_fill", "go2cs_fname", "go2cs_fname_len"} {
+	for _, name := range []string{"go2cs_col_fill", "go2cs_col_pair", "go2cs_fname", "go2cs_fname_len"} {
 		cgoPhase2Libraries[name] = "libgo2csprobe.so"
 		defer delete(cgoPhase2Libraries, name)
 	}
@@ -922,6 +922,20 @@ func fillNamed(cl colList) _Ctype_int {
 func fillOnce(next func() []_Ctype_struct_go2cs_col) _Ctype_int {
 	return func() _Ctype_int{ _cgoIndex0 := next(); _cgo0 := &_cgoIndex0[0]; _cgoCheckPointer(_cgo0, _cgoIndex0); return _Cfunc_go2cs_col_fill(_cgo0); }()
 }
+
+func fillPair(next, other func() []_Ctype_struct_go2cs_col) _Ctype_int {
+	return func() _Ctype_int{ _cgoIndex0 := next(); _cgo0 := &_cgoIndex0[0]; _cgoIndex1 := other(); _cgo1 := &_cgoIndex1[0]; _cgoCheckPointer(_cgo0, _cgoIndex0); _cgoCheckPointer(_cgo1, _cgoIndex1); return _Cfunc_go2cs_col_pair(_cgo0, _cgo1); }()
+}
+
+func fillRows(rows [][]_Ctype_struct_go2cs_col, pick func() int) _Ctype_int {
+	return func() _Ctype_int{ _cgoIndex0 := &rows[pick()]; _cgo0 := &(*_cgoIndex0)[0]; _cgoCheckPointer(_cgo0, *_cgoIndex0); return _Cfunc_go2cs_col_fill(_cgo0); }()
+}
+
+type colArray [3]_Ctype_struct_go2cs_col
+
+func fillArray(ca colArray) _Ctype_int {
+	return func() _Ctype_int{ _cgoIndex0 := &ca; _cgo0 := &(*_cgoIndex0)[0]; _cgoCheckPointer(_cgo0, *_cgoIndex0); return _Cfunc_go2cs_col_fill(_cgo0); }()
+}
 `
 	stub := func(name, params, result, uses string) string {
 		return "\n//go:cgo_import_static _cgo_55dd9c1e1280_Cfunc_" + name +
@@ -944,6 +958,7 @@ type _Ctype_struct_go2cs_col struct {
 
 type _Ctype_go2cs_fname *_Ctype_char
 ` + stub("go2cs_col_fill", "p0 *_Ctype_struct_go2cs_col", "_Ctype_int", "p0") +
+		stub("go2cs_col_pair", "p0 *_Ctype_struct_go2cs_col, p1 *_Ctype_struct_go2cs_col", "_Ctype_int", "p0") +
 		stub("go2cs_fname", "", "_Ctype_go2cs_fname", "r1") +
 		stub("go2cs_fname_len", "p0 _Ctype_go2cs_fname", "_Ctype_int", "p0")
 
@@ -995,5 +1010,43 @@ type _Ctype_go2cs_fname *_Ctype_char
 
 	if got := body("fillOnce"); strings.Count(got, "next()") != 1 || !strings.Contains(got, "global::go.golib.GoCgoWindow.Keep(") || !strings.Contains(got, "GoCgoWindow.Of(ᴍindex") {
 		t.Errorf("the call operand is not evaluated once and kept for the window:\n%s", got)
+	}
+
+	// Two hoisted operands in one call take their locals in argument order, whatever the map order (P3 on
+	// 649b0db8e5): next's local is named before other's, and each window reads its own argument's local.
+	local := func(got, call string) int {
+		at := strings.Index(got, call+", out var ᴍindex")
+
+		if at < 0 {
+			t.Fatalf("no Keep(%s, out var ᴍindexN) in:\n%s", call, got)
+		}
+
+		n := 0
+
+		for _, r := range got[at+len(call+", out var ᴍindex"):] {
+			if r < '0' || r > '9' {
+				break
+			}
+
+			n = n*10 + int(r-'0')
+		}
+
+		return n
+	}
+
+	if got := body("fillPair"); local(got, "next()") >= local(got, "other()") ||
+		!strings.Contains(got, fmt.Sprintf("ᴍwindow0: global::go.golib.GoCgoWindow.Of(ᴍindex%d)", local(got, "next()"))) ||
+		!strings.Contains(got, fmt.Sprintf("ᴍwindow1: global::go.golib.GoCgoWindow.Of(ᴍindex%d)", local(got, "other()"))) {
+		t.Errorf("the two hoisted operands are not named in argument order, each window its own:\n%s", got)
+	}
+
+	// The addressed form, &rows[pick()]: evaluated once, its local a box whose value the window reads.
+	if got := body("fillRows"); strings.Count(got, "pick()") != 1 || !strings.Contains(got, ".Value)") || !strings.Contains(got, "GoCgoWindow.Of(ᴍindex") {
+		t.Errorf("the addressed operand is not evaluated once with its box's value for the window:\n%s", got)
+	}
+
+	// A named ARRAY reaches the window through its underlying array type.
+	if got := body("fillArray"); !strings.Contains(got, "ᴍwindow0: global::go.golib.GoCgoWindow.Of(((array<") {
+		t.Errorf("the named array operand does not reach the window through its underlying type:\n%s", got)
 	}
 }

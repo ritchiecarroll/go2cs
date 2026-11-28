@@ -1572,7 +1572,15 @@ func (v *Visitor) convCgoCheckClosure(closure *cgoCheckClosure, context LambdaCo
 	// then reads, as cmd/cgo binds it to _cgoIndexN; a pure operand is rendered again for the window.
 	hoisted := map[int]string{}
 
-	for index, window := range closure.windows {
+	// In argument order, so two conversions of one source name the locals alike (P3 on 649b0db8e5): closure.windows is
+	// a map, and Go randomizes its order.
+	for index := range closure.call.Args {
+		window, found := closure.windows[index]
+
+		if !found {
+			continue
+		}
+
 		if object := closure.indexObjects[index]; window != nil && object != nil && cgoHasEffects(window) {
 			hoisted[index] = fmt.Sprintf("ᴍindex%d", v.cgoHoistCounter)
 			v.cgoHoistCounter++
