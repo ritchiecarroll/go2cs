@@ -405,6 +405,12 @@ too**, so the part of D4 that answers this seats WITH D2 (R6).
   Rows that plausibly differ: syscall (zerrors and zsyscall differ between the arches), runtime, internal/cpu and
   crypto/* after D4, math and hash/crc32 (arch-selected files).
 - macos-15 has 3 cores; DW-7 was a cancelled job there. D7's shard plan budgets the wall time per shard.
+- **As run (COORD 2026-11-27, Q1-Q3).** The burst is dispatched at the D7 tip, master after train 19 with the pin removal
+  merged on, so the osx-arm64 legs convert darwin/arm64 with no `-Platforms` argument and no workflow change; the explicit
+  argument above is not used. Both Mac legs run, osx-x64 as the same-tip control. The reader asserts each leg's log header
+  (`target OS darwin (flavor arch arm64)` on osx-arm64, `amd64` on osx-x64) and refuses a shard whose header differs,
+  since sweep-shard uploads no timing file and the header is the only flavour evidence. A cell BELOW the banked darwin cell
+  on either leg is a finding.
 
 ## 8. The hop-runbook steps it reuses
 
