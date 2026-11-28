@@ -369,4 +369,55 @@ public unsafe class CgoStructWindowTests
         AssertRefused(() => @unsafe.Pointer.View<Node>(p, 0, 1, 1), "p does not point to C memory");
         GC.KeepAlive(buffer);
     }
+
+    // ---- door C: `cols := (*[3]col)(p)`, kept, then indexed (p3's slicecolsc) ----
+
+    [TestMethod]
+    public void AKeptArrayPointerOverCMemoryReachesItsElementsThroughTheirBoxes()
+    {
+        nint name = CName("col");
+        nint cols = FilledCols(name, 3);
+
+        try
+        {
+            ж<array<Col>> kept = @unsafe.Pointer.ToArray<Col>(Pointer(cols), 3);
+
+            for (int i = 0; i < 3; i++)
+            {
+                ж<Col> e = kept.at<Col>(i);
+
+                Assert.AreEqual(i + 1, e.field(Col.ᏑTyp), "cols[i].typ, through the element's box");
+                Assert.AreEqual((nuint)cols + (nuint)(i * ColSize), ((NativeBox<Col>)e).NativeAddress, "at Go's stride");
+                Assert.AreEqual(i + 1.5, e.GoValue().F64, "cols[i] by value");
+            }
+
+            kept.at<Col>(2).field(Col.ᏑN) = 9;
+            Assert.AreEqual(9, *(int*)((byte*)cols + 2 * ColSize + 32), "a scalar store through the box is in C memory");
+            Assert.AreEqual(3, (int)len(kept.slice()), "cols[:] is the window");
+        }
+        finally
+        {
+            NativeMemory.Free((void*)cols);
+            NativeMemory.Free((void*)name);
+        }
+    }
+
+    [TestMethod]
+    public void AKeptArrayPointerOverCMemoryRefusesARefAndAWholeStoreByName()
+    {
+        nint cols = FilledCols(0, 0);
+
+        try
+        {
+            ж<array<Col>> kept = @unsafe.Pointer.ToArray<Col>(Pointer(cols), 3);
+
+            AssertRefused(() => kept.ElementRef(0).Typ = 1, "p[i] over a slice of C memory");
+            AssertRefused(() => kept.at<Col>(0).Value = new Col(), "a managed reference");
+            Assert.AreEqual(1, *(int*)cols, "nothing was written");
+        }
+        finally
+        {
+            NativeMemory.Free((void*)cols);
+        }
+    }
 }
