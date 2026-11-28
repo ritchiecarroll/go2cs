@@ -1,0 +1,39 @@
+<Project>
+  <!--
+    go.lib.aot.targets - Gbtc
+    Copyright © 2026 The go2cs Authors. All rights reserved.
+
+    Use of this source code is governed by an MIT-style license
+    that can be found in the LICENSE file.
+  -->
+
+  <!--
+    NATIVE AOT: METHOD BODY FOLDING OFF BY DEFAULT. After the Native AOT compiler (ILC) compiles a program it looks
+    for methods whose machine code came out identical and keeps one copy of each. The .NET SDK does that by default
+    in an optimized build, and the pass runs on one core; on a program that references the go.* packages it takes
+    most of the compiler's time, because golib's generic types are closed over every Go type the program carries.
+    Turning it off makes a publish several times faster, the program runs the same, and the executable is larger
+    (docs/Tuning.md#native-aot-method-body-folding). So a Native AOT publish (PublishAot=true) gets
+    IlcFoldIdenticalMethodBodies=false unless the project chose a value itself, which always wins:
+    IlcFoldIdenticalMethodBodies=true gives the most folding ("all") and the smallest executable. A publish without
+    Native AOT, a build and `dotnet run` read nothing here.
+
+    One setting overrides this default whatever it says: StackTraceSupport=false makes the SDK fold "all" even over an
+    explicit IlcFoldIdenticalMethodBodies=false (Microsoft.NETCore.Native.targets: the "all" condition is tested
+    first).
+
+    TWO importers, as for go.lib.rollforward.targets: go.lib.targets (every NuGet consumer of a go.* package) and the
+    Directory.Build.targets that `go2cs -recurse` generates (a module conversion in local-reference mode, whose
+    program references golib's project and so never reads buildTransitive). The guard property keeps a second import
+    inert.
+  -->
+  <!-- 2026-11-28 (i9, AOT lane; owner decision relayed by COORD 2026-11-28T19:22:29Z). Measured on win-x64, ILCompiler
+       10.0.15, PerfString (the Performance suite program, PublishAot with partial trim), one change between arms: ILC's
+       time fell about 4x with the fold pass off (--methodbodyfolding generic -> none, read from the .ilc.rsp), the
+       executable grew 12%, and the program printed what native Go prints in both arms; its run time did not move.
+       Record: docs/phase4/DATA-aot-lane.md on claude/i9-aot-lane. -->
+  <PropertyGroup>
+    <GoLibAotTargetsImported>true</GoLibAotTargetsImported>
+    <IlcFoldIdenticalMethodBodies Condition="'$(PublishAot)' == 'true' and '$(IlcFoldIdenticalMethodBodies)' == ''">false</IlcFoldIdenticalMethodBodies>
+  </PropertyGroup>
+</Project>
