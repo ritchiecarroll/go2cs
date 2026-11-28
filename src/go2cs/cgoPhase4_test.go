@@ -301,11 +301,12 @@ type cgoPhase4Case struct {
 	// the same stdout first (cgo Phase 5: a callback's panic no Go code recovers).
 	panicLine string
 
-	// mn runs the converted program on the M:N scheduler (GO2CS_MN=1) at GOMAXPROCS=1, both sides at that GOMAXPROCS,
-	// and reads F1's counters at exit (GO2CS_MN_READING=1): blocked=0 and p-free=1 at quiescence, where a leaked P
-	// handoff stays raised (cgo Phase 5, G's rows on §5). The program builds without twins, as a package converted
-	// outside the tree does (go.lib.twins.targets is not imported by a single-package conversion), so its goroutines
-	// are multiplexed and park on the synchronous path.
+	// mn builds the converted program with twins and runs it on the M:N scheduler (GO2CS_MN=1) at GOMAXPROCS=1, both
+	// sides at that GOMAXPROCS, and reads F1's counters at exit (GO2CS_MN_READING=1): blocked=0 and p-free=1 at
+	// quiescence, where a leaked P handoff stays raised (cgo Phase 5, G's rows on §5). Without twins nothing is
+	// multiplexed and the scheduler never starts, so a single-package conversion, which imports no
+	// go.lib.twins.targets, gets the import in a Directory.Build.targets beside its project, as a -recurse output root
+	// carries it (moduleConverter.go), and GoTwinsFor names the project. A run that writes no reading fails.
 	mn bool
 }
 
@@ -440,6 +441,20 @@ func runCgoPhase4With(t *testing.T, c cgoPhase4Case) {
 	started := time.Now()
 	dotnetBuild := exec.Command(dotnet, cgoBuildArgs(t, projects[0], runtime.GOOS, "")...)
 	dotnetBuild.Env = cgoBuildEnvironment()
+
+	if c.mn {
+		twins := `<Project>
+  <Import Project="$(go2csPath)core/golib/buildTransitive/go.lib.twins.targets"
+          Condition="'$(GoLibTwinsTargetsImported)' != 'true' and '$(go2csPath)' != '' and Exists('$(go2csPath)core/golib/buildTransitive/go.lib.twins.targets')" />
+</Project>
+`
+
+		if err := os.WriteFile(filepath.Join(filepath.Dir(projects[0]), "Directory.Build.targets"), []byte(twins), 0o644); err != nil {
+			t.Fatal(err)
+		}
+
+		dotnetBuild.Env = append(dotnetBuild.Env, "GoTwinsFor="+strings.TrimSuffix(filepath.Base(projects[0]), ".csproj"))
+	}
 	built, err := dotnetBuild.CombinedOutput()
 	buildErrors := cgoCompilerErrors(string(built))
 
