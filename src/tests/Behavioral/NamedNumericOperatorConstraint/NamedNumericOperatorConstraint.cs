@@ -108,19 +108,19 @@ internal static T halved<T>(T v)
 
 internal static T unit<T>(T v)
     where T : /* ~float32 | ~float64 */ IAdditionOperators<T, T, T>, ISubtractionOperators<T, T, T>, IMultiplyOperators<T, T, T>, IDivisionOperators<T, T, T>, IIncrementOperators<T>, IDecrementOperators<T>, IUnaryNegationOperators<T, T>, IEqualityOperators<T, T, bool>, IComparisonOperators<T, T, bool>, new()
-{ return v / builtin.ConvertToType<T>(1 << 64); }
+{ return v / builtin.ConvertToType<T>(18446744073709551616D); }
 
 internal static T scaledUp<T>(T v)
     where T : /* ~float32 | ~float64 */ IAdditionOperators<T, T, T>, ISubtractionOperators<T, T, T>, IMultiplyOperators<T, T, T>, IDivisionOperators<T, T, T>, IIncrementOperators<T>, IDecrementOperators<T>, IUnaryNegationOperators<T, T>, IEqualityOperators<T, T, bool>, IComparisonOperators<T, T, bool>, new()
-{ return v * builtin.ConvertToType<T>(1 << 70); }
+{ return v * builtin.ConvertToType<T>(1180591620717411303424D); }
 
 internal static bool below<T>(T v)
     where T : /* ~float32 | ~float64 */ IAdditionOperators<T, T, T>, ISubtractionOperators<T, T, T>, IMultiplyOperators<T, T, T>, IDivisionOperators<T, T, T>, IIncrementOperators<T>, IDecrementOperators<T>, IUnaryNegationOperators<T, T>, IEqualityOperators<T, T, bool>, IComparisonOperators<T, T, bool>, new()
-{ return v < builtin.ConvertToType<T>(1 << 64); }
+{ return v < builtin.ConvertToType<T>(18446744073709551616D); }
 
 internal static T tripled<T>(T v)
     where T : /* ~float32 | ~float64 */ IAdditionOperators<T, T, T>, ISubtractionOperators<T, T, T>, IMultiplyOperators<T, T, T>, IDivisionOperators<T, T, T>, IIncrementOperators<T>, IDecrementOperators<T>, IUnaryNegationOperators<T, T>, IEqualityOperators<T, T, bool>, IComparisonOperators<T, T, bool>, new()
-{ return v * builtin.ConvertToType<T>((0.1D + 0.2D) * 10); }
+{ return v * builtin.ConvertToType<T>(3); }
 
 internal static void main() {
     stringID a = 12345;

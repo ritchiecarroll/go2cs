@@ -338,14 +338,20 @@ subtree whose own value leaves `int32` is untyped, so `overflowingConstLiteral` 
 `1 << 40 >> 20` is `1099511627776L >> 20`). An operator form past `int32` is FOLDED to Go's exact value instead,
 because C# would compute it in `int`: `v + 1<<40` is `v + builtin.ConvertToType<T>(1099511627776L)`, where the
 operator form masks the shift count to 5 bits and reads 256, and `1 << 31` is `2147483648L`, not -2147483648. A
-float operator form folds too, an integral one to its integer (`1 << 40 * 1.5` is `1649267441664L`). A constant
+float operator form folds too, at any value, an integral one to its integer (`1 << 40 * 1.5` is `1649267441664L`,
+and `(0.1 + 0.2) * 10` is `3`, which a double computes as 3.0000000000000004). A value that fits no 64-bit integer
+belongs to a float set only, and folds as a double with its exact digits: `v / (1 << 64)` is
+`v / builtin.ConvertToType<T>(18446744073709551616D)`, where C# would read the shift as `1 << 0`. A constant
 CONVERTED to a numeric type parameter, `T(9)` or `T(0.5)`, takes the same `ConvertToType<T>` (a cast is CS0030),
 whichever kinds the set holds. Guarded by `NamedNumericOperatorConstraint`'s `shifted`, `signBit`, `narrowed`,
-`nine`, `isZero` and `halved` arms (named `int64` and `float64` types, values vs Go) and `typeParamUntypedConst_test.go`.
+`nine`, `isZero`, `halved`, `unit`, `scaledUp`, `below` and `tripled` arms (named `int64` and `float64` types, values vs Go) and `typeParamUntypedConst_test.go`.
 <!-- 2026-11-28 (P2; P3's MUST on 21982e5b12, COORD 20261128T151238Z, the narrower fold accepted at 154516Z).
 Census (go/types over std, GOOS windows, linux and darwin, the exact fold predicate): 0 sites; the one past-int32
 constant typed as a type parameter is internal/trace's `maxID >= math.MaxInt`, a named constant, kept. The
-two-seeded -stdlib footprint read 0 files on all three targets, marker gate 0. -->
+two-seeded -stdlib footprint read 0 files on all three targets, marker gate 0.
+Same day, P3's CHANGES on e089200e42 (COORD 20261128T170519Z): a value past 64 bits left the operator form, and an
+integral float form inside int32 kept its double arithmetic; both fold now. The census
+re-run with the new predicate read 0 sites again, and the two-seeded footprint 0 files on all three targets. -->
 <!-- 2026-11-05: at the base the program's emission failed with 10 CS0029, 2 CS0030 and 1 CS0019. Census (top-most
 constant typed as an integer type parameter, three GOOS, tests included): std 10 sites and the behavioral corpus 6,
 all non-shift binary operands the binary-operand wrap already materialized, so neither corpus moved. -->

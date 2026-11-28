@@ -614,8 +614,9 @@ func (v *Visitor) typeParamConstType(expr ast.Expr) *types.TypeParam {
 // operator form whose value fits int32 (`1 << 3`), since a subtree whose own value leaves int32 is untyped and
 // overflowingConstLiteral has already folded it (`1099511627776L >> 20`). Any other operator form is FOLDED to
 // the exact value Go computes, because C# would evaluate it in its own int arithmetic: `1<<40` masks its shift
-// count to 5 bits and reads 256, and `1<<31` reads -2147483648. A float operator form folds too. The fold
-// carries the suffix that picks golib's overload, L or UL past int32 and D for a value that is not an integer,
+// count to 5 bits and reads 256, `1<<31` reads -2147483648, and `1<<64` reads 1. A float operator form folds
+// too, even inside int32. The fold carries the suffix that picks golib's overload: L or UL past int32, and D
+// for a value that is not an integer or that fits no 64-bit integer,
 // and a fold that swallows a named constant keeps its source as a comment, as the other constant folds do
 // (floatContextConstLiteral).
 func (v *Visitor) typeParamConstText(expr ast.Expr, rendered string) string {
@@ -631,8 +632,11 @@ func (v *Visitor) typeParamConstText(expr ast.Expr, rendered string) string {
 	value := tv.Value
 
 	// A float-kind value with no fraction (`1 << 40 * 1.5`, which a set holding an integer requires) renders
-	// as the integer it is.
-	if value.Kind() == constant.Float {
+	// as the integer it is. It is not exact in C# even inside int32: a double computes (0.1 + 0.2) * 10 as
+	// 3.0000000000000004 where Go's constant is 3, so only an INTEGER form inside int32 keeps its source.
+	floatForm := value.Kind() == constant.Float
+
+	if floatForm {
 		if integral := constant.ToInt(value); integral.Kind() == constant.Int {
 			value = integral
 		}
@@ -641,15 +645,20 @@ func (v *Visitor) typeParamConstText(expr ast.Expr, rendered string) string {
 	switch value.Kind() {
 	case constant.Int:
 		if i, exact := constant.Int64Val(value); exact {
-			fitsInt32 = i >= math.MinInt32 && i <= math.MaxInt32
+			inInt32 := i >= math.MinInt32 && i <= math.MaxInt32
+			fitsInt32 = inInt32 && !floatForm
 
-			if fitsInt32 {
+			if inInt32 {
 				text = strconv.FormatInt(i, 10)
 			} else {
 				text = strconv.FormatInt(i, 10) + "L"
 			}
 		} else if u, exact := constant.Uint64Val(value); exact {
 			text = strconv.FormatUint(u, 10) + "UL"
+		} else if f, _ := constant.Float64Val(value); !math.IsInf(f, 0) {
+			// Past 64 bits only a float set holds the value (`v / (1 << 64)`), and C# would read the shift as
+			// `1 << 0`. It goes in as a double, with its exact digits, as plain float code folds it.
+			text = value.ExactString() + "D"
 		}
 	case constant.Float:
 		if f, _ := constant.Float64Val(value); !math.IsInf(f, 0) {
