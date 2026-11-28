@@ -2,8 +2,8 @@
 # per line, sorted, with its reason after #. The golib-tests leg fails on ANY difference: a test newly skipped is a
 # silent loss of coverage, and a listed test that now runs is a stale manifest (release review TC-5). Taken from
 # run 45021459235, GOROOT exported. A whole-suite run only: a filtered run is not compared.
-# Amended 2026-11-28 from run 46143685724, the first whole-suite run since the manifest: 15 probe-gated arms added since
-# (CgoArgvTests, CgoReturnRoutesTests, CgoProbeTests). The golib-tests probe step does not list linux-arm64 (os-matrix.yml).
+# Amended 2026-11-28: the golib-tests probe step now builds the cgo probe on linux-arm64 too (os-matrix.yml), so its 20
+# probe-gated arms run here and none is listed (run 46147369363: 3398 tests, 0 failed, 40 skipped).
 ABoxDerivedFromStorageThatCannotBePinnedIsItsOwnClassWhateverThePointee  # NOT MEASURED: the native-box dereference census is off. Set GO2CS_NATIVEBOX_CENSUS to run this control.
 ABoxedReferenceRvalueIsCollectedOnceTheBoxIsCleared  # measures the caller-spill condition, Ꮡ NOT inlined at full optimization: run GolibTests -c Release with DOTNET_JitNoInline=1 (in a small frame Ꮡ inlines, and...
 ACensusPathWithoutPidIsMadePerProcess_BecauseASharedPathDESTROYSBlocks  # NOT MEASURED: the Q44 census is off. Set GO2CS_Q44_CENSUS to run this control; a green here with the instrument off would be a lie about a counter nothing dr...
