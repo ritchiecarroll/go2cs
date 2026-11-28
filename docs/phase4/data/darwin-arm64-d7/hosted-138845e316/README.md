@@ -20,6 +20,11 @@ DW-1 to DW-14, plus DW-5N, which reads `net` alone with the sweep-shard `dns` op
   238 rows, 236 with a darwin cell). The expected value is the osx-arm64 per-RID note where the row carries one
   (`crypto/subtle`, `go/internal/gcimporter`, `runtime`), else the shared darwin cell.
 - `d7read.py`: the reader that produced `flavour.tsv`, `ev/` and `score.tsv` (arguments: the kit directory and a clone).
+  It scores AT or ABOVE from the matched count and the new-verdict count alone, and reads neither `status` nor a
+  disclosed count. `score.tsv`'s `disclosed` column is the length of the comparison record's disclosed list, not the
+  banked disclosed count, so eight AT cells print a number that differs from their expected cell (`runtime`,
+  `runtime/pprof`, `internal/synctest`, `runtime/debug`). The banked disclosed count is `divergent` in `ev/`. All 470 AT
+  cells are `validated`.
 
 ## Result
 
