@@ -6,14 +6,17 @@ library, run under the Go-semantics test host, and compared verdict for verdict 
 comparison — it is the evidence behind the `runtime/pprof` row in
 [Validated Test Packages](../../ValidatedTestPackages.md).
 
-*Validated 2026-11-09 · converter `4fe1cb992`*
+*Validated 2026-11-28 · converter `ca3af91e6`*
 
-**146 matched · 8 disclosed** — Go 1.26.10, `windows/amd64`, converted package
+**146 matched · 8 disclosed** — Go 1.26.11, `windows/amd64`, converted package
 [`src/core/runtime/pprof`](https://github.com/ritchiecarroll/go2cs/tree/master/src/core/runtime/pprof).
 
-Measured at `Release` (tiered JIT off), oracle `go version go1.26.10 windows/amd64`.
+Measured at `Release` (tiered JIT off), oracle `go version go1.26.11 windows/amd64`.
 
 Both runtimes skip 2 of the matched tests identically.
+
+6 tests are withdrawn from both sides and not counted above; see
+[Host-fatal tests, withdrawn from both sides](#host-fatal-tests-withdrawn-from-both-sides).
 
 > Six host-fatal entries, all of one shape, each earned by its own isolation measurement: the awaitBlockedGoroutine closure described next. A seventh entry, TestGoroutineProfileLabelRace, a hang rather than a crash, was withdrawn with them and has since been retired (its record is the last note). Withdrawing the seven is what made the package measurable at all: the converted host went from 2 verdicts against 183 Go rows to 147 verdicts, 120 of them matching, in 48 seconds.
 
@@ -237,6 +240,20 @@ matched count above:
 
 - `TestGoroutineLeakProfileConcurrency` — 4 verdict rows withdrawn
 - `TestTryAdd` — 10 verdict rows withdrawn
+
+## Host-fatal tests, withdrawn from both sides
+
+A `host-fatal` test takes the converted test host's whole process down, by a crash or by a hang that
+consumes the deadline, so every test after it would lose its verdict too. It is withdrawn from
+**both** sides by name, is not claimed by the matched count above, and is pinned with its reason
+in the package's disclosure manifest:
+
+- `TestBlockMutexProfileInlineExpansion` (`host-fatal`) — Awaits `sync.Mutex.Lock` + `runtime/pprof.inlineC` from its OWN goroutine (pprof_test.go:2795) while the goroutine it started sits in inlineC's mu.Lock(). MEASURED ALONE on the published host (Release, tiering off, --run ^name$ -timeout 2m): exit 2 in 123 s, attributed fail at pprof_test.go:2784, then the package-level `test binary died on an unrecovered panic in a goroutine`. This is the row SUB-Q27 measured as the package's host-killer at alphabetical position 2, behind which 180 rows went unmeasured. Carries 3 of the Go side's 183 verdict rows. Host-fatal, not a verdict disclosure, for the reason the package note gives: the host DOES attribute a fail verdict carrying the panic text before it dies, so what is missing is the SURVIVAL, not the verdict, and no per-test capture can supply it. Withdrawn from BOTH sides by one --skip/-skip regexp and COUNTED IN DISCLOSED.
+- `TestBlockProfile` (`host-fatal`) — Drives seven table cases whose f -- blockChanRecv, blockChanSend, blockChanClose, blockSelectRecvAsync, blockSelectSendSync, blockMutex, blockCond -- each start a goroutine that awaits the blocked MAIN goroutine's own frames while main is parked on the channel, mutex or cond that goroutine was going to release. MEASURED ALONE: exit 2 in 122 s, attributed fail at pprof_test.go:816. Carries 3 verdict rows (top level, /debug=1, /proto). Host-fatal, not a verdict disclosure, for the reason the package note gives: the host DOES attribute a fail verdict carrying the panic text before it dies, so what is missing is the SURVIVAL, not the verdict, and no per-test capture can supply it. Withdrawn from BOTH sides by one --skip/-skip regexp and COUNTED IN DISCLOSED.
+- `TestMutexProfile` (`host-fatal`) — Reaches blockMutexN, which awaits N goroutines blocked in `sync.Mutex.Lock` carrying `runtime/pprof.blockMutex` frames, from a goroutine, while the test is parked. MEASURED ALONE: exit 2 in 125 s, attributed fail at pprof_test.go:1232. Carries 4 verdict rows (top level, /debug=1, /proto, /records). Host-fatal, not a verdict disclosure, for the reason the package note gives: the host DOES attribute a fail verdict carrying the panic text before it dies, so what is missing is the SURVIVAL, not the verdict, and no per-test capture can supply it. Withdrawn from BOTH sides by one --skip/-skip regexp and COUNTED IN DISCLOSED.
+- `TestMutexProfileRateAdjust` (`host-fatal`) — Reaches blockMutex -- the TestMutexProfile shape with count 1. MEASURED ALONE: exit 2 in 122 s, attributed fail at pprof_test.go:1351. Carries 1 verdict row. Host-fatal, not a verdict disclosure, for the reason the package note gives: the host DOES attribute a fail verdict carrying the panic text before it dies, so what is missing is the SURVIVAL, not the verdict, and no per-test capture can supply it. Withdrawn from BOTH sides by one --skip/-skip regexp and COUNTED IN DISCLOSED.
+- `TestProfileRecordNullPadding` (`host-fatal`) — Calls blockMutex to produce a mutex-profile event before it reads any of the five record readers it checks for null padding, so it dies on the helper before its own subject is reached. MEASURED ALONE: exit 2 in 123 s, attributed fail at pprof_test.go:2838. Carries 6 verdict rows (top level, /BlockProfile, /GoroutineProfile, /MutexProfile, /MemProfile/inUseZero=false, /MemProfile/inUseZero=true). Host-fatal, not a verdict disclosure, for the reason the package note gives: the host DOES attribute a fail verdict carrying the panic text before it dies, so what is missing is the SURVIVAL, not the verdict, and no per-test capture can supply it. Withdrawn from BOTH sides by one --skip/-skip regexp and COUNTED IN DISCLOSED.
+- `TestProfilerStackDepth` (`host-fatal`) — Reaches goroutineDeep, blockChanDeep and blockMutexDeep through produceProfileEvents, each awaiting a deep foreign stack. MEASURED ALONE: exit 2 in 122 s, attributed fail at pprof_test.go:2544 -- and this arm produced TWO package-level death events, one per panicking goroutine, which is the plainest statement that the shape is structural rather than a single accident. Carries 5 verdict rows (top level, /block, /goroutine, /heap, /mutex). Host-fatal, not a verdict disclosure, for the reason the package note gives: the host DOES attribute a fail verdict carrying the panic text before it dies, so what is missing is the SURVIVAL, not the verdict, and no per-test capture can supply it. Withdrawn from BOTH sides by one --skip/-skip regexp and COUNTED IN DISCLOSED.
 
 ## Excluded declarations
 
