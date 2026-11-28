@@ -344,8 +344,8 @@ standard library, and runs on Windows, Linux or macOS. **A longer evening:** lot
     call site can name.
   <!-- src/core/syscall/windows/syscall_windows_callback_impl.cs: one binder per arity, generic over a Func, and a Func
        names at most 16 arguments; Go's limit is callbackMaxFrame (runtime/syscall_windows.go). COORD 201012Z ruled
-       0-16 bound and 17-64 a refusal by name. Measured by TestSyscallNewCallbackNativeAot's arity lines (3, 5, 9 to
-       16 and 17, each folding its words in order) and by the runtime's TestStdcallAndCDeclCallbacks (2026-11-28). -->
+       0-16 bound and 17-64 a refusal by name. Measured by TestSyscallNewCallbackNativeAot's arity lines (0 to
+       17, each folding its words in order) and by the runtime's TestStdcallAndCDeclCallbacks (2026-11-28). -->
 
 ## cgo
 

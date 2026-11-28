@@ -26,7 +26,7 @@ import (
 // projects reference go2cs-gen as every converted project does. It runs under Go (the reference), the JIT and Native
 // AOT, and prints one line per shape:
 //   - one callback per arity syscall implements, through a real native caller (user32's CallWindowProcW for four
-//     words, SyscallN for the rest: none, one, two, and 3, 5, 9 to 16 words, the last folding 1 to n in order), and the
+//     words, SyscallN for the rest: none, one, two, and 3 and 5 to 16 words, each folding its words in order), and the
 //     identity of two NewCallback calls on one func;
 //   - one line per argument shape the converter emits (a literal, a local variable, a field of a named func type, a
 //     func returned by another package, a func through a package that takes any as x/sys/windows does, a method
@@ -92,8 +92,8 @@ func (w *gwindow[T]) wndProc(p gvW) uintptr { return w.base + uintptr(p) }
 
 func none() uintptr                                  { return 7 }
 func one(a uintptr) uintptr                          { return a + 1 }
-func two(a, b uintptr) uintptr                       { return a * b }
-func four(hwnd, msg, wparam, lparam uintptr) uintptr { return hwnd + msg + wparam + lparam }
+func two(a, b uintptr) uintptr                       { return mix(a, b) }
+func four(hwnd, msg, wparam, lparam uintptr) uintptr { return mix(hwnd, msg, wparam, lparam) }
 
 // mix folds its words in order, so a word that arrives in another argument's place reads as a different number.
 func mix(words ...uintptr) uintptr {
@@ -112,6 +112,21 @@ func three(a1, a2, a3 uintptr) uintptr {
 // five: a callback of 5 words.
 func five(a1, a2, a3, a4, a5 uintptr) uintptr {
 	return mix(a1, a2, a3, a4, a5)
+}
+
+// six: a callback of 6 words.
+func six(a1, a2, a3, a4, a5, a6 uintptr) uintptr {
+	return mix(a1, a2, a3, a4, a5, a6)
+}
+
+// seven: a callback of 7 words.
+func seven(a1, a2, a3, a4, a5, a6, a7 uintptr) uintptr {
+	return mix(a1, a2, a3, a4, a5, a6, a7)
+}
+
+// eight: a callback of 8 words.
+func eight(a1, a2, a3, a4, a5, a6, a7, a8 uintptr) uintptr {
+	return mix(a1, a2, a3, a4, a5, a6, a7, a8)
 }
 
 // nine: a callback of 9 words.
@@ -197,6 +212,9 @@ func main() {
 	})
 	line("arity 3", func() string { return callN(syscall.NewCallback(three), 3) })
 	line("arity 5", func() string { return callN(syscall.NewCallback(five), 5) })
+	line("arity 6", func() string { return callN(syscall.NewCallback(six), 6) })
+	line("arity 7", func() string { return callN(syscall.NewCallback(seven), 7) })
+	line("arity 8", func() string { return callN(syscall.NewCallback(eight), 8) })
 	line("arity 9", func() string { return callN(syscall.NewCallback(nine), 9) })
 	line("arity 10", func() string { return callN(syscall.NewCallback(ten), 10) })
 	line("arity 11", func() string { return callN(syscall.NewCallback(eleven), 11) })
@@ -270,10 +288,13 @@ func NewCallback(fn any) uintptr { return syscall.NewCallback(fn) }
 var callbackAotCommon = []string{
 	"arity 0 = 7",
 	"arity 1 = 42",
-	"arity 2 = 42",
-	"arity 4 = 10",
+	"arity 2 = 67",
+	"arity 4 = 1234",
 	"arity 3 = 123",
 	"arity 5 = 12345",
+	"arity 6 = 123456",
+	"arity 7 = 1234567",
+	"arity 8 = 12345678",
 	"arity 9 = 123456789",
 	"arity 10 = 1234567900",
 	"arity 11 = 12345679011",
@@ -302,7 +323,7 @@ var callbackAotCommon = []string{
 }
 
 const (
-	callbackAotAnyAt      = 25 // the through-any line follows the common lines before it
+	callbackAotAnyAt      = 28 // the through-any line follows the common lines before it
 	callbackAotAnyJit     = "through any = 48"
 	callbackAotAnyAot     = "through any panics: compileCallback: no native code for callback type "
 	callbackAotArity17Go  = "arity 17 = 12345679012345677"
