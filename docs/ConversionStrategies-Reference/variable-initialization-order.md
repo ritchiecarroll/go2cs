@@ -36,26 +36,25 @@ partial class syscall_package {
 
 This is correct by C#'s own initialization guarantees: **all** static field initializers (every partial-class file) run **before** the static-constructor body, so every non-relocated dependency is already initialized when the ctor runs; the ctor then applies the relocated initializers in Go's order. Vars with no order hazard (the overwhelming majority — only a small minority of standard-library packages relocate anything) keep their readable inline form.<!-- At the time of writing: 25 of the 302 stdlib packages relocated anything. --> Cross-**package** order needs no handling: accessing another package's static field triggers that type's initialization first (.NET guarantees), matching Go's imported-packages-first rule. Adding an explicit static ctor also removes `beforefieldinit` from the package class, giving it *precise* initialization semantics.
 
-Notes: a **blank** (`_`) initializer never relocates (its value is unreadable, so its order is immaterial — it still runs as a field initializer for its side effect); the `initᴛ` method name composes the TempVarMarker so it cannot collide with any Go identifier; an **addressed** global relocates as a default-valued heap box whose ctor assignment writes through the ref property into the same box; a **tuple-deconstructing** spec relocates as one unit (see the next subsection). A moved plain var whose initializer spreads a multi-value inner call (the `template.Must(template.New(…).Parse(…))` shape) relocates too: the spill that the inline form writes as a hidden static tuple field becomes a local statement of its `initᴛ` method (`var (ᴛ1, ᴛ2) = pair(); spread = must(ᴛ1, ᴛ2);`), so the call waits for the same dependencies the var does.<!-- The spill: src/go2cs/visitValueSpec.go:818 (`// A multi-value inner call spread in the initializer`) and :829 (`v.globalDeclHoistStatements = moved`); src/go2cs/convExprList.go:301 (`globalFieldHoist = !v.globalDeclHoistStatements`). Probe at 3e3f18925a: `var spread = must(pair())` above `var base = 41` emits `internal static void initᴛspread() {` with the deconstruction inside it, and no warning. --> Guarded by the `PackageVarInitOrder` behavioral test (all three hazard shapes plus IIFE and moved-dependency closure, output-compared vs Go).
+Notes: a **blank** (`_`) initializer never relocates (its value is unreadable, so its order is immaterial — it still runs as a field initializer for its side effect); the `initᴛ` method name composes the TempVarMarker so it cannot collide with any Go identifier; an **addressed** global relocates as a default-valued heap box whose ctor assignment writes through the ref property into the same box; a **tuple-deconstructing** spec relocates as one unit (see the next subsection). A moved plain var whose initializer spreads a multi-value inner call (the `template.Must(template.New(…).Parse(…))` shape) relocates too: the spill that the inline form writes as a hidden static tuple field becomes a local statement of its `initᴛ` method (`var (ᴛ1, ᴛ2) = pair(); spread = must(ᴛ1, ᴛ2);`), so the call waits for the same dependencies the var does.<!-- The spill: src/go2cs/visitValueSpec.go:864 (`// A multi-value inner call spread in the initializer`) and :875 (`v.globalDeclHoistStatements = moved`); src/go2cs/convExprList.go:301 (`globalFieldHoist = !v.globalDeclHoistStatements`). Probe at 3e3f18925a: `var spread = must(pair())` above `var base = 41` emits `internal static void initᴛspread() {` with the deconstruction inside it, and no warning. --> Guarded by the `PackageVarInitOrder` behavioral test (all three hazard shapes plus IIFE and moved-dependency closure, output-compared vs Go).
 
 ## A TUPLE-deconstructing package var relocates as ONE unit
 
 A package-level `var a, b = f()` — one multi-value call deconstructed across the names — is a single initialization step in Go: `types.Info.InitOrder` carries **one entry for the whole spec** with every name in its `Lhs`, so `collectMovedInitVars` flags all of a spec's non-blank names together under one shared ordinal, and the emission registers **one `initᴛ` method per spec** at that ordinal — `writeOrderedInitCalls` needs no new bookkeeping. `crypto/internal/edwards25519`'s `var identity, _ = new(Point).SetBytes(…)` and `var generator, _ = …` show why it must: they reach `feOne` and `d` — declared *later* in the same file — through the package's own `(*Point).SetBytes`, so inline field initializers would run first, `identity` would read a null `feOne`, `field.Subtract` would null-dereference, and the package's static constructor would throw before any test ran. The standard-library occurrences are edwards25519's (all targets) and `os`'s `executable_darwin.go` (darwin).<!-- full detail in [`docs/phase4/FINDING-init-order-tuple-specs.md`](../phase4/FINDING-init-order-tuple-specs.md) (internal record, unlinked 2026-10-26, OQ-1) --><!-- Relocation landed 2026-08-11. At the time: edwards25519 went from 0 of 55 verdicts to 52 of 55 (three residuals separate pre-existing roots); census two production occurrences on windows (both edwards25519) and two latent on darwin. -->
 
-Two emission sub-shapes (`writeMovedPackageTupleVarSpec`, `visitValueSpec.go`), both turning every name into a **bare field**:
+Two emission sub-shapes (`writeMovedPackageTupleVarSpec`, `visitValueSpec.go`), both turning every non-blank name into a **bare field**. A blank name gets **no field**: Go's `_` has no storage, the call now runs in the ctor, so no blank ever carries it, and a field nothing assigns would be C#'s never-assigned warning (CS0649). Its `_ᴛNʗ` name is still minted, so the names after it do not shift.
 
-**One non-blank name** (the edwards25519 shape): the method assigns its component directly from the once-run call; blank siblings keep their uninitialized `_ᴛNʗ` fields — the call now runs in the ctor, so no blank ever carries it (from the `InitOrderTupleSpecs` golden, `var single, _ = makeGreeting()`):
+**One non-blank name** (the edwards25519 shape): the method assigns its component directly from the once-run call (from the `InitOrderTupleSpecs` golden, `var single, _ = makeGreeting()`):
 
-<!-- source: src/tests/Behavioral/InitOrderTupleSpecs/main.cs:7-9 -->
+<!-- source: src/tests/Behavioral/InitOrderTupleSpecs/main.cs:7-8 -->
 ```csharp
 internal static @string single;
-internal static error _ᴛ1ʗ;
 internal static void initᴛsingle() { single = makeGreeting().Item1; }
 ```
 
 **Two or more non-blank names** (darwin `os`'s `var initCwd, initCwdErr = Getwd()` shape; golden: `var cwd, cwdErr = fakeGetwd()`): the method evaluates the call **once into a method-local** and assigns each non-blank component from it — the inline path's hidden static tuple holder is unnecessary, because the method body itself sequences the call before its reads. The local reuses the holder's minted `tupleᴛNʗ` name shape so it cannot collide with anything the rendered call expression references:
 
-<!-- source: src/tests/Behavioral/InitOrderTupleSpecs/main.cs:11-13 -->
+<!-- source: src/tests/Behavioral/InitOrderTupleSpecs/main.cs:10-12 -->
 ```csharp
 internal static @string cwd;
 internal static error cwdErr;
@@ -253,8 +252,8 @@ per allocation, func literal values, and an address taken before a var's first r
      the floor :48 (`const lazyPackageVarNodeFloor = 20`), the eager cases :154 (`candidate.reason = "its declaration is hand-owned"`),
      :164 (`candidate.reason = "its address is taken where the converter keeps no box for it"`),
      :195 (`candidate.reason = fmt.Sprintf("it copies the var %s, whose storage a slice aliases", dep.Name())`);
-     the list :38 (`var lazyPackageVars = map[string]map[string]bool{`). The refusals: src/go2cs/visitValueSpec.go:774
-     (`cannot be built on its first read: %s`), :787 (`its initializer spills a hoisted holder`). The reader's gate, at
+     the list :38 (`var lazyPackageVars = map[string]map[string]bool{`). The refusals: src/go2cs/visitValueSpec.go:820
+     (`cannot be built on its first read: %s`), :833 (`its initializer spills a hoisted holder`). The reader's gate, at
      go1.26.10: GOROOT/src/runtime/malloc.go:1039 (`const sizeSpecializedMallocEnabled = goexperiment.SizeSpecializedMalloc`).
      package_init.cs: src/go2cs/initOrderOperations.go:504 (`func retireStalePackageInitFile(outputDir string) error {`),
      src/go2cs/platformEmit.go:1791 (`func retireUnemittedPackageInitFiles(coreDir string, targets []string, emissions []*platformEmission, emitted map[string]bool) (int, error) {`).
