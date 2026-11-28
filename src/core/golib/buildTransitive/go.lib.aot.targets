@@ -28,10 +28,10 @@
     inert.
   -->
   <!-- 2026-11-28 (i9, AOT lane; owner decision relayed by COORD 2026-11-28T19:22:29Z). Measured on win-x64, ILCompiler
-       10.0.15, PerfString (the Performance suite program, PublishAot with partial trim), one change between arms: ILC's
-       time fell about 4x with the fold pass off (--methodbodyfolding generic -> none, read from the .ilc.rsp), the
-       executable grew 12%, and the program printed what native Go prints in both arms; its run time did not move.
-       Record: docs/phase4/DATA-aot-lane.md on claude/i9-aot-lane. -->
+       10.0.15, PerfString (the Performance suite program, PublishAot with partial trim), one change between arms: ILC
+       ran several times faster with the fold pass off (the methodbodyfolding switch in the .ilc.rsp read generic, then
+       none), the executable grew, and the program printed what native Go prints in both arms; its run time did not
+       move. Record: docs/phase4/DATA-aot-lane.md on claude/i9-aot-lane. -->
   <PropertyGroup>
     <GoLibAotTargetsImported>true</GoLibAotTargetsImported>
     <IlcFoldIdenticalMethodBodies Condition="'$(PublishAot)' == 'true' and '$(IlcFoldIdenticalMethodBodies)' == ''">false</IlcFoldIdenticalMethodBodies>
