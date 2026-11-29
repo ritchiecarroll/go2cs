@@ -1410,6 +1410,13 @@ func convertTestVariants(model testProjectModel, production, internal, external 
 	// The stamp in package_test_info.cs is one decision over every variant this call converts.
 	testAssemblyBoxesBareLiterals = false
 
+	// Nor may the reference model declare production's C pseudo-package class: a local partial declaration is a
+	// second, empty class of the same name in the tests assembly, which shadows the referenced one (CS0436) and
+	// hides its members (CS0426, go-sqlite3's sqlite3ꓸC_package.struct_sqlite3_stmt). The metadata files keep
+	// their `using C` alias and reach production's class through it.
+	cgoPseudoPackageStampElsewhere = model.referencesProduction()
+	defer func() { cgoPseudoPackageStampElsewhere = false }()
+
 	if model.referencesProduction() {
 		// The reference model must NOT declare the production package class: the production
 		// types' single identity is the referenced production assembly, and a local partial
@@ -4096,9 +4103,10 @@ func writeWhiteboxVariantMetadata(testInfoPath, outputPath, productionClassName,
 
 		// The test assembly takes the C pseudo-package's stamp from package_test_info.cs, written below; this unit
 		// carries none (CS0579 otherwise, on a cgo-on package).
+		savedStampElsewhere := cgoPseudoPackageStampElsewhere
 		cgoPseudoPackageStampElsewhere = true
 		writePackageInfoFile(unitPath, true)
-		cgoPseudoPackageStampElsewhere = false
+		cgoPseudoPackageStampElsewhere = savedStampElsewhere
 
 		importedTypeAliases, exportedTypeAliases = savedImported, savedExported
 		packageEmittedTypeAccess = savedAccess
