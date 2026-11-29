@@ -707,6 +707,7 @@ func (v *Visitor) visitFuncDecl(funcDecl *ast.FuncDecl) {
 	// frame by name and visitDeferStmt reads this to know that (see goFrameOperations.go).
 	useGoFrame := v.goFrameEligible(funcDecl, signature)
 	v.inGoFrame = useGoFrame
+	v.rangeFuncFrameDecls, v.rangeFuncFrameResults = "", nil
 	v.goFrameNamedExit = false
 	v.openGoFrames = 0
 
@@ -1695,7 +1696,7 @@ func (v *Visitor) visitFuncDecl(funcDecl *ast.FuncDecl) {
 		// all that goes here is the frame declaration and the `try` the body's `{` attaches to.
 		// Named results are declared ahead of it for the same reason they were declared ahead of
 		// the wrapper — deferred code mutates them and the exit reads them back afterwards.
-		funcExecutionContext = v.goFrameHead(v.indentLevel, namedReturnDeclsStr)
+		funcExecutionContext = v.goFrameHead(v.indentLevel, namedReturnDeclsStr+v.rangeFuncFrameDecls)
 	} else {
 		funcExecutionContext = ""
 	}
@@ -1732,7 +1733,7 @@ func (v *Visitor) visitFuncDecl(funcDecl *ast.FuncDecl) {
 		catchReturn := ""
 
 		if signature.Results().Len() > 0 && !v.namedReturnDeferMode {
-			catchReturn = "return default;"
+			catchReturn = v.rangeFuncCatchReturn()
 		}
 
 		savedIndent := v.indentLevel
@@ -1799,6 +1800,7 @@ func (v *Visitor) visitFuncDecl(funcDecl *ast.FuncDecl) {
 
 	v.inFunction = false
 	v.inGoFrame = false
+	v.rangeFuncFrameDecls, v.rangeFuncFrameResults = "", nil
 	v.openGoFrames = 0
 }
 

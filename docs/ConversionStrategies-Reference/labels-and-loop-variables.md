@@ -322,7 +322,7 @@ at landing: 570 behavioral packages, and exactly one non-`int` range operand in 
 is re-measured by a guard. -->
 
 ## An index-only range over a slice or array reads no element
-<!-- src/go2cs/visitRangeStmt.go:816 `} else if (isSlice || isArray) && valExpr == "_" {` and :888
+<!-- src/go2cs/visitRangeStmt.go:823 `} else if (isSlice || isArray) && valExpr == "_" {` and :895
 `foreach (%s%s in range(%s(%s)))` (the length call spelled by `v.golibCall("len")`); src/core/golib/builtin.cs:2223 `public static nint len<T>(in slice<T> slice)`,
 :2233 `public static nint len<T>(in sslice<T> slice)`, :2183 `public static nint len<T>(in array<T> array)`. -->
 Go's index-only range (`for i := range s`, `for i, _ := range s`, or `for range s`) reads the length once and
@@ -371,8 +371,8 @@ A pointer receiver is the value it addresses (`this ref T b`). Either would rang
 pointer and faults where Go ranges `N` times. Neither needs evaluating, because with at most one iteration variable and
 a constant length Go does not evaluate the range operand at all. So each ranges the count itself, `range(N)`, a
 pointer to a named array type included; the box overload, which cannot bind a `ref` (CS0411), is never asked to.
-<!-- src/go2cs/visitRangeStmt.go:873-874 `case isArrayPointee && rangedThroughPointer && derefdValue:` then
-`foreach (%s%s in range(%d))`, and :886 `foreach (%s%s in range(%s, %d))` for the box form; Go spec, For statements
+<!-- src/go2cs/visitRangeStmt.go:880-881 `case isArrayPointee && rangedThroughPointer && derefdValue:` then
+`foreach (%s%s in range(%d))`, and :893 `foreach (%s%s in range(%s, %d))` for the box form; Go spec, For statements
 with range clause: "if at most one iteration variable is present and len(x) is constant, the range expression is
 not evaluated". Ruled 2026-10-25 (COORD, H's diagnosis of C2's H12 finding): before it a nil pointer parameter or
 receiver faulted at `range(p)`; runtime's pageBits.setAll and image/jpeg's differ are the corpus sites. src/core/golib/RangePairs.cs:87
@@ -506,6 +506,307 @@ With the operand snapshotted, `array<T>`'s enumerator reads LIVE storage and nee
 <!-- measured at landing (platform not recorded): pattern path 72 -> 0 B/loop, interface path 103 -> 79 B/loop. -->
 
 Guarded two ways: `ArrayRangeSnapshot` (behavioral, output-compared against `go run`) mutates the container mid-loop across the array value, named-array, struct-field, nested-array, array-of-named-slices, `=`-form, mutable-range-var and aliased-element shapes, with the pointer, slice and index-only arms as controls that must NOT copy; `ArrayRangeAllocationTests` (`GolibTests`) asserts the enumerator's zero bytes with the boxing interface path as its nonzero control, the snapshot's zero on BOTH meters (object count and CLR bytes) with `Clone()` as the counted control that makes those zeros mean something, and the array-of-slices copy that must share its backing rather than throw.
+
+## A range-over-func loop converts to a call of its iterator
+`for k, v := range seq { body }` converts to `seq((k, v) => { body })`: the loop is a call of the iterator, and
+the loop body is the lambda the iterator receives as `yield`. Go's own compiler lowers the statement the same
+way (`cmd/compile/internal/rangefunc/rewrite.go`), so the body runs on the ranging goroutine and the iterator
+runs as an ordinary call.
+
+<!-- source: src/tests/Behavioral/RangeFuncLoweredCaptures/main.go:141-153 -->
+```go
+func closuresInBody() int {
+	var fs []func() int
+	total := 0
+	for i := range count(3) {
+		for j := range count(2) {
+			fs = append(fs, func() int { return i*10 + j })
+		}
+	}
+	for _, f := range fs {
+		total += f()
+	}
+	return total
+}
+```
+<!-- source: src/tests/Behavioral/RangeFuncLoweredCaptures/main.cs.target:208-232 -->
+```csharp
+internal static nint closuresInBody() {
+    ref var fs = ref heap<slice<Func<nint>>>(out var Ꮡfs);
+    nint total = 0;
+    // for i := range count(3)
+    var seqᴛ1 = count(3);
+    var rangeᴛ1 = new golib.RangeFuncState();
+    seqᴛ1([GoFunc("closuresInBody-range1")] (nint i) => {
+        rangeᴛ1.Enter();
+        // for j := range count(2)
+        var seqᴛ2 = count(2);
+        var rangeᴛ2 = new golib.RangeFuncState();
+        seqᴛ2([GoFunc("closuresInBody-range2")] (nint j) => {
+            rangeᴛ2.Enter();
+            Ꮡfs.ValueSlot = append(Ꮡfs.ValueSlot, [GoFunc("closuresInBody.func1")] () => i * 10 + j);
+            return rangeᴛ2.Continue();
+        });
+        rangeᴛ2.Exit();
+        return rangeᴛ1.Continue();
+    });
+    rangeᴛ1.Exit();
+    foreach (var (_, f) in range(fs)) {
+        total += f();
+    }
+    return total;
+}
+```
+
+What the converter writes for one loop, in order:
+
+- **`// for … range …`**: the Go `for` clause as a comment, so a reader can find the loop.
+- **`var seqᴛN = <range expression>;`**: Go evaluates the range expression once, before the first call of the
+  body. The line is left out when the range expression is already a name, which is then called directly.
+- **`var rangeᴛN = new golib.RangeFuncState();`**: the loop's state, Go's `#state` variable. It is declared
+  where the loop stood, so a loop inside another loop's body gets a new state on each pass, as `rangeᴛ2` does
+  above.
+- **The call.** The lambda's parameters are the loop's variables. A value the loop does not name, or names `_`,
+  is a discard parameter (`_`, or `_Δp0` and `_Δp1` when there are two). In the `=` form (`for i, s = range seq`) the parameters are
+  `pᴛ1` and `pᴛ2`, and the body starts with the assignment `(i, s) = (pᴛ1, pᴛ2);`. The assignment targets may
+  be any assignable expression.
+- **`rangeᴛN.Enter();`** as the body's first statement.
+- **`return rangeᴛN.Continue();`** where the body ends and for each `continue` of this loop;
+  **`return rangeᴛN.Break();`** for each `break` of this loop. A `break` or `continue` that belongs to a `for`,
+  `switch` or `select` inside the body is not changed.
+- **`rangeᴛN.Exit();`** after the call.
+
+The numbers in `seqᴛN`, `rangeᴛN` and `nextᴛN` count per function.
+
+**The state type.** [`RangeFuncState`](../../src/core/golib/runtime/RangeFuncState.cs) holds one of Go's four
+loop states and makes the checks Go's lowering makes. `Enter()` reads the state, marks the body as running, and
+panics if the body may not run. `Continue()` marks the loop ready and answers true. `Break()` marks the loop
+done and answers false. `Exit()` panics if the body is still marked as running, and otherwise marks the loop as
+over. The four panics are runtime errors with Go's texts:
+
+| When | Text |
+|---|---|
+| `yield` is called after it answered false | `range function continued iteration after function for loop body returned false` |
+| `yield` is called after the body panicked | `range function continued iteration after loop body panic` |
+| `yield` is called after the iterator returned | `range function continued iteration after whole loop exit` |
+| the iterator recovers a panic of the body and returns | `range function recovered a loop body panic and did not resume panicking` |
+
+`Enter()` writes the running mark before it panics, as Go does, so a second late call of `yield` reports
+`after loop body panic`. The type is a struct that is not a `ref struct` and has no `readonly` members: the
+lambda captures the local, and each call must write the same variable. Converted code names the type only in
+that declaration.
+
+**The body is a function literal to every analysis.** The loop is rewritten on the syntax tree before the
+converter's analyses run, so captures follow the rules for a Go closure. In the example, `fs` is a slice local
+that a lambda appends to, so it lives in a heap box and the body writes it through `Ꮡfs.ValueSlot`. A loop
+variable declared by `:=` is a parameter of the lambda, which gives each pass its own variable, as Go requires.
+One rule of a loop body stays: Go declares the loop's variables in the loop statement's scope, one scope outside
+the body, so a declaration in the body that uses a loop variable's name (`v, odd := f(v)`, or `var v float64`)
+is a new variable. It takes a `Δ` name, as any shadowing declaration does (`redeclare` and `redeclareVar` in
+`RangeFuncLoweredShapes`). In an ordinary function literal the same `:=` assigns to the parameter.
+
+**A pointer receiver the body uses takes the box form.** A lambda cannot capture a `ref` parameter, so a method
+whose pointer receiver is used in a converted loop body takes its receiver as the box, as a method with any
+capturing function literal does: `Result⁔(ж<ResponseRecorder> Ꮡrw)` in `net/http/httptest`, where the receiver
+was `ref ResponseRecorder rw`. For an exported method this is a change of public surface. The method holder
+keeps the `ж<T>` form of the method and loses the `ref T` form, so a caller that held the struct by value and
+called the method on it must call it through a pointer. `(*ResponseRecorder).Result` is the one exported method
+of the standard library that this changed.
+
+**The body's Go name.** Go names the body function `<outer>-range<N>`, counting the range-over-func bodies of
+the outer function from 1 in source order, a nested body after the body that holds it. `[GoFunc(…)]` records
+that name. A function literal inside a body is numbered as if it stood in the outer function
+(`closuresInBody.func1` above), which is also Go's rule.
+
+**Why.** The `foreach` form runs the iterator on a second goroutine and hands each value across with two
+goroutine switches. The call form runs no second goroutine, and it is the form Go's compiler produces, so the
+order of side effects, the goroutine that runs the body, and the panics for a misused `yield` are Go's.
+
+**Limits.** These loops keep the `foreach` form:
+
+- a loop with a `defer` in its body, or a body that can block; a comment names the reason
+  ([the rule below](#a-range-over-func-loop-with-a-defer-or-a-body-that-can-block-keeps-the-foreach-form));
+- a loop whose body calls `recover()`, which answers for the function it is written in;
+- a loop whose body has a `goto`, or a labeled `break` or `continue`, that names a label outside the body;
+- a loop whose range expression is a function literal, or has a type parameter's type;
+- a loop whose body returns results from a function that names some results and not others (or names one `_`).
+
+In a function that has both a kept loop and a later converted loop, the later body's `-range<N>` number is lower
+than Go's, because a kept loop has no body function to count.
+
+Guarded by: `RangeFuncOracle` (Go's own `rangefunc_test.go` as a program, output compared with Go),
+`RangeFuncLoweredShapes` and `RangeFuncLoweredCaptures` (behavioral, output compared with Go),
+`GenericTypeInference`, `ProxyContainerForwarding` and `SelectStatement` (goldens), the converter unit test
+`TestRangeOverFuncLoweringDecision`, and GolibTests `RangeFuncStateTests` and `RuntimeErrorClassesTests`.
+
+## A `return` in a range-over-func body stores the results and returns after the call
+The body is a lambda whose result is `yield`'s `bool`, so a `return` in the body cannot return from the
+enclosing function. The converter writes what Go's lowering writes: the body stores the results, sets
+`nextᴛN = -1`, and returns `rangeᴛN.Break()`. After `rangeᴛN.Exit()`, `if (nextᴛN == -1)` returns from the
+function.
+
+<!-- source: src/tests/Behavioral/RangeFuncLoweredShapes/main.go:65-72 -->
+```go
+func find2(n int, want int) (int, string) {
+	for i, s := range pairs(n) {
+		if i == want {
+			return i, s
+		}
+	}
+	return -1, ""
+}
+```
+<!-- source: src/tests/Behavioral/RangeFuncLoweredShapes/main.cs.target:80-101 -->
+```csharp
+internal static (nint, @string) find2(nint n, nint want) {
+    nint retᴛ1 = default;
+    @string retᴛ2 = default;
+    // for i, s := range pairs(n)
+    var seqᴛ1 = pairs(n);
+    var rangeᴛ1 = new golib.RangeFuncState();
+    nint nextᴛ1 = default;
+    seqᴛ1([GoFunc("find2-range1")] (nint i, @string s) => {
+        rangeᴛ1.Enter();
+        if (i == want) {
+            (retᴛ1, retᴛ2) = (i, s);
+            nextᴛ1 = -1;
+            return rangeᴛ1.Break();
+        }
+        return rangeᴛ1.Continue();
+    });
+    rangeᴛ1.Exit();
+    if (nextᴛ1 == -1) {
+        return (retᴛ1, retᴛ2);
+    }
+    return (-1, "");
+}
+```
+
+**Where the results are stored.** A function with unnamed results gets one `retᴛN` variable per result,
+declared at the top of the function body and shared by every loop of the function. A function whose results
+are all named needs none: the body assigns the named results, and the exit after the call returns them. A
+`return` with no results, in a function with no results or with named ones, only sets `nextᴛN`.
+
+**Nested loops share one `nextᴛN`.** It is declared for the outermost converted loop, and only when that loop's
+body, or a converted loop inside it, has a `return`. After an inner loop's `Exit()`, the outer body tests it and
+leaves in turn: `if (nextᴛ1 == -1) { return rangeᴛ1.Break(); }`.
+
+**In a function with a `defer`, the `retᴛN` variables are declared ahead of the frame.** Such a function's body
+is a `try` block, and the arm that handles a recovered panic returns the function's results. A panic can
+arrive after the body stored its results, so that arm returns the `retᴛN` variables:
+
+<!-- source: src/tests/Behavioral/RangeFuncOracle/rangefunc.go:1991-1997 -->
+```go
+func g() string {
+	defer func() { recover() }()
+	for s := range terrify("g panic", once("g return")) {
+		return s
+	}
+	return "g not reached"
+}
+```
+<!-- source: src/tests/Behavioral/RangeFuncOracle/rangefunc.cs.target:2472-2497 -->
+```csharp
+internal static @string g() {
+    @string retᴛ1 = default;
+    GoFrame ᒐ = default;
+    try {
+        defer([GoFunc("g.func1")] () => {
+            recover();
+        }, ref ᒐ);
+        // for s := range terrify("g panic", once("g return"))
+        var seqᴛ1 = terrify<@string>("g panic", once<@string>(gReturnˢ));
+        var rangeᴛ1 = new golib.RangeFuncState();
+        nint nextᴛ1 = default;
+        seqᴛ1([GoFunc("g-range1")] (@string s) => {
+            rangeᴛ1.Enter();
+            retᴛ1 = s;
+            nextᴛ1 = -1;
+            return rangeᴛ1.Break();
+        });
+        rangeᴛ1.Exit();
+        if (nextᴛ1 == -1) {
+            return retᴛ1;
+        }
+        return "g not reached";
+    }
+    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return retᴛ1; }
+    finally { ᒐ.Run(); }
+}
+```
+
+`gReturnˢ` is the hoisted string literal `"g return"`. Here `terrify` panics after the body returned, the
+deferred function recovers the panic, and `g` returns `"g return"`, as it does in Go.
+
+**Limits.** A function that names some results and not others, or names one `_`, has no single place for the
+stored results. A loop in such a function whose body returns results keeps the `foreach` form.
+
+Guarded by: `RangeFuncLoweredShapes` (`find`, `find2`), `RangeFuncLoweredCaptures` (`inLiteral`, a return from
+a loop inside a function literal; `nested` in `RangeFuncLoweredShapes` returns through two loops) and
+`RangeFuncOracle` (`g`, `h`, `j`, `k`, `m`, `n`), all output compared with Go.
+
+## A range-over-func loop with a `defer` or a body that can block keeps the `foreach` form
+Two kinds of loop are not converted to a call. Each stays a `foreach` over golib's `range` helper, which runs
+the iterator on a second goroutine, and each gets a comment that names the reason:
+
+<!-- source: src/tests/Behavioral/RangeFuncLoweredCaptures/main.go:216-221 -->
+```go
+func keptDefer() (out []int) {
+	for v := range count(3) {
+		defer func() { out = append(out, v) }()
+	}
+	return
+}
+```
+<!-- source: src/tests/Behavioral/RangeFuncLoweredCaptures/main.cs.target:340-354 -->
+```csharp
+internal static slice<nint> /*out*/ keptDefer() {
+    slice<nint> @out = default;
+    GoFrame ᒐ = default;
+    try {
+        // range over func on a coroutine: defer in body
+        foreach (var v in range<nint>(count(3).Invoke)) {
+            defer([GoFunc("keptDefer.func1")] () => {
+                @out = append(@out, v);
+            }, ref ᒐ);
+        }
+    }
+    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
+    finally { ᒐ.Run(); }
+    return @out;
+}
+```
+
+- **`defer in body`.** Go registers a `defer` in the loop body on the enclosing function, and runs it when that
+  function returns. In the `foreach` form the body stays in the enclosing function, so the `defer` registers on
+  that function's frame like any other.
+- **`body can park`.** With [async twins](../AsyncTwins.md), code that can block is compiled a second time as
+  `async` code. A blocking body would need an `async` lambda, and the iterator is a function value whose `async`
+  form is not known where the loop is converted.
+
+**What counts as a body that can block.** A body blocks when it holds one of these, or calls a function of its
+own package that does, through calls that name the function: a channel send; a channel receive; a `select` with
+no `default`; a range over a channel; a call of `time.Sleep`, `runtime.Gosched`, `(*sync.WaitGroup).Wait`,
+`(*sync.Cond).Wait`, `(*testing.T).Run` or `(*testing.B).Run`. A `select` with a `default` blocks only if one
+of its case bodies does. The check does not follow a function literal (it runs only when called), a `go`
+statement (its call runs on another goroutine), a call through a function value or an interface method, or a
+function of another package that is not in the list. `sync.Mutex.Lock` is not in the list: a lock wait alone
+does not make a function `async` under async twins either. In `runtime`, `sync`, `sync/atomic`, `internal/sync`, `time`,
+`iter` and the `internal/runtime/` packages, only the listed calls count.
+
+**The decision is made per package at conversion time,** from the package's own source and the fixed list, so
+converting one package alone decides as converting it with its dependencies does, and one emission serves a
+build with async twins and a build without. For a package that keeps a loop, the converter prints one line:
+`Range-over-func loops in <package>: <n> direct, <n> kept on a coroutine (defer in body: <n>, body can park: <n>)`.
+
+The emitted form of a kept loop (`.Invoke`, the spelled-out type arguments) is in
+[Generic Constraints](generic-constraints.md). The loops kept for the other reasons listed under
+[the first rule](#a-range-over-func-loop-converts-to-a-call-of-its-iterator) get no comment.
+
+Guarded by: `RangeFuncLoweredCaptures` (`keptDefer`, `keptPark`; output compared with Go), `RangeFuncOracle`
+(its loops with a `defer` in the body), and the converter unit tests `TestRangeOverFuncLoweringDecision`
+(one function per reason and per case that must not count),
+`TestRangeOverFuncCopiesAnAssignedYieldedVariable` and `TestRangeOverFuncBoxesItsYieldedVariablePerIteration`.
 
 ---
 

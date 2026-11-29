@@ -578,6 +578,39 @@ namespace go.golib;
         return new PanicException(ErrorStringState(RangeFunctionContinuedText));
     }
 
+    private const string RangeFunctionContinuedAfterPanicText = "range function continued iteration after loop body panic";
+
+    /// <summary>
+    /// Go's panic for a range-over-func sequence that calls <c>yield</c> while the loop body is running or after
+    /// it panicked (runtime/panic.go's <c>rangePanicError</c>).
+    /// </summary>
+    public static PanicException RangeFunctionContinuedAfterPanic()
+    {
+        return new PanicException(ErrorStringState(RangeFunctionContinuedAfterPanicText));
+    }
+
+    private const string RangeFunctionContinuedAfterExitText = "range function continued iteration after whole loop exit";
+
+    /// <summary>
+    /// Go's panic for a range-over-func sequence that calls <c>yield</c> after it returned to the loop
+    /// (runtime/panic.go's <c>rangeExhaustedError</c>).
+    /// </summary>
+    public static PanicException RangeFunctionContinuedAfterExit()
+    {
+        return new PanicException(ErrorStringState(RangeFunctionContinuedAfterExitText));
+    }
+
+    private const string RangeFunctionMissingPanicText = "range function recovered a loop body panic and did not resume panicking";
+
+    /// <summary>
+    /// Go's panic for a range-over-func sequence that recovered a panic of the loop body and returned
+    /// (runtime/panic.go's <c>rangeMissingPanicError</c>).
+    /// </summary>
+    public static PanicException RangeFunctionMissingPanic()
+    {
+        return new PanicException(ErrorStringState(RangeFunctionMissingPanicText));
+    }
+
     private const string MakeSliceCapOutOfRangeText = "makeslice: cap out of range";
     public static PanicException MakeSliceCapOutOfRange()
     {

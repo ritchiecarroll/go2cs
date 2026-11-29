@@ -2380,6 +2380,15 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckRangeExprFuncLitCapture() => CheckTarget("RangeExprFuncLitCapture");
 
     [TestMethod]
+    public void CheckRangeFuncLoweredCaptures() => CheckTarget("RangeFuncLoweredCaptures");
+
+    [TestMethod]
+    public void CheckRangeFuncLoweredShapes() => CheckTarget("RangeFuncLoweredShapes");
+
+    [TestMethod]
+    public void CheckRangeFuncOracle() => CheckTarget("RangeFuncOracle");
+
+    [TestMethod]
     public void CheckRangeIntIndexAppend() => CheckTarget("RangeIntIndexAppend");
 
     [TestMethod]

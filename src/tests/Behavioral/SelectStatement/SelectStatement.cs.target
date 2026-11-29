@@ -191,9 +191,15 @@ internal static partial void main() {
 
     var (result, ok) = ᐸꟷ(mychanl, ꟷ);
     fmt.Println(result, ok);
-    foreach (var v in range(((IntSlice)s).All())) {
+    // for v := range IntSlice(s).All()
+    var seqᴛ1 = ((IntSlice)s).All();
+    var rangeᴛ1 = new golib.RangeFuncState();
+    seqᴛ1([GoFunc("main-range1")] (nint v) => {
+        rangeᴛ1.Enter();
         fmt.Println(v);
-    }
+        return rangeᴛ1.Continue();
+    });
+    rangeᴛ1.Exit();
     sieve();
 
     var ca = new channel<@string>(1);

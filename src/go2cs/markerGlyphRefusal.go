@@ -155,7 +155,8 @@ func refuseMarkerGlyphIdentifiers(pkg *packages.Package) *markerGlyphRefusal {
 	}
 
 	for ident, obj := range pkg.TypesInfo.Defs {
-		if ident != nil {
+		// A temporary of the range-over-func lowering is a name go2cs generated, not one the package declares.
+		if ident != nil && !isRangeFuncDef(ident) {
 			declared[ident] = obj
 		}
 	}

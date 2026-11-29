@@ -79,30 +79,43 @@ internal static @string format⁔(/*this*/ ref typeError err, ж<Checker> check)
 // If t is not a type parameter, commonUnder behaves as if t was a type parameter
 // with the single type t in its type set.
 internal static (Type, ж<typeError>) commonUnder(Type t, Func<Type, Type, ж<typeError>> cond) {
-    Type ct = default; // type and respective common underlying type
-    Type cu = default;
-    foreach (var (tΔ1, u) in range<Type, Type>(typeset(t).Invoke)) {
+    ref var retᴛ1 = ref heap<Type>(out var Ꮡretᴛ1);
+    ref var retᴛ2 = ref heap<ж<typeError>>(out var Ꮡretᴛ2);
+    ref var ct = ref heap<Type>(out var Ꮡct); // type and respective common underlying type
+    ref var cu = ref heap<Type>(out var Ꮡcu);
+    // for t, u := range typeset(t)
+    var seqᴛ1 = typeset(t);
+    var rangeᴛ1 = new golib.RangeFuncState();
+    nint nextᴛ1 = default;
+    seqᴛ1([GoFunc("commonUnder-range1")] (Type tΔ1, Type u) => {
+        rangeᴛ1.Enter();
         if (cond != nil) {
             var err = cond(tΔ1, u); if (err != nil) {
-                return (default, err);
+                (Ꮡretᴛ1.ValueSlot, Ꮡretᴛ2.ValueSlot) = (default, err);
+                nextᴛ1 = -1;
+                return rangeᴛ1.Break();
             }
         }
 
         if (u == nil) {
-            return (default, typeErrorf("no specific type"));
+            (Ꮡretᴛ1.ValueSlot, Ꮡretᴛ2.ValueSlot) = (default, typeErrorf("no specific type"));
+            nextᴛ1 = -1;
+            return rangeᴛ1.Break();
         }
 
         // If this is the first type we're seeing, we're done.
-        if (cu == nil) {
-            (ct, cu) = (tΔ1, u);
-            continue;
+        if (Ꮡcu.ValueSlot == nil) {
+            (Ꮡct.ValueSlot, Ꮡcu.ValueSlot) = (tΔ1, u);
+            return rangeᴛ1.Continue();
         }
 
         // If we've seen a channel before, and we have a channel now, they must be compatible.
-        var (chu, _) = cu._<ж<Chan>>(ᐧ); if (chu != nil) {
+        var (chu, _) = Ꮡcu.ValueSlot._<ж<Chan>>(ᐧ); if (chu != nil) {
             var (ch, _) = u._<ж<Chan>>(ᐧ); if (ch != nil) {
                 if (!Identical(chu.elem, ch.elem)) {
-                    return (default, typeErrorf("channels %s and %s have different element types", ct, tΔ1));
+                    (Ꮡretᴛ1.ValueSlot, Ꮡretᴛ2.ValueSlot) = (default, typeErrorf("channels %s and %s have different element types", Ꮡct.ValueSlot, tΔ1));
+                    nextᴛ1 = -1;
+                    return rangeᴛ1.Break();
                 }
                 // If we have different channel directions, keep the restricted one
                 // and complain if they conflict.
@@ -112,20 +125,29 @@ internal static (Type, ж<typeError>) commonUnder(Type t, Func<Type, Type, ж<ty
                     break;
                 }
                 case {} when chu.dir == SendRecv: {
-                    (ct, cu) = (tΔ1, u); // switch to restricted channel
+                    (Ꮡct.ValueSlot, Ꮡcu.ValueSlot) = (tΔ1, u); // switch to restricted channel
                     break;
                 }
                 case {} when ch.dir != SendRecv: {
-                    return (default, typeErrorf("channels %s and %s have conflicting directions", ct, tΔ1));
+                    (Ꮡretᴛ1.ValueSlot, Ꮡretᴛ2.ValueSlot) = (default, typeErrorf("channels %s and %s have conflicting directions", Ꮡct.ValueSlot, tΔ1));
+                    nextᴛ1 = -1;
+                    return rangeᴛ1.Break();
                 }}
-                continue;
+                return rangeᴛ1.Continue();
             }
         }
 
         // Otherwise, the current type must have the same underlying type as all previous types.
-        if (!Identical(cu, u)) {
-            return (default, typeErrorf("%s and %s have different underlying types", ct, tΔ1));
+        if (!Identical(Ꮡcu.ValueSlot, u)) {
+            (Ꮡretᴛ1.ValueSlot, Ꮡretᴛ2.ValueSlot) = (default, typeErrorf("%s and %s have different underlying types", Ꮡct.ValueSlot, tΔ1));
+            nextᴛ1 = -1;
+            return rangeᴛ1.Break();
         }
+        return rangeᴛ1.Continue();
+    });
+    rangeᴛ1.Exit();
+    if (nextᴛ1 == -1) {
+        return (retᴛ1, retᴛ2);
     }
     return (cu, default);
 }

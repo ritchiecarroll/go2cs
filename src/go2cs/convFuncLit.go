@@ -611,9 +611,11 @@ func (v *Visitor) convFuncLit(funcLit *ast.FuncLit, context LambdaContext) strin
 	// so the depth is held across both and restored after — the same save/restore, and for the same
 	// reason, as the named-result mode above (see visitorState's inGoFrame).
 	savedInGoFrame := v.inGoFrame
+	savedRangeFuncFrameDecls, savedRangeFuncFrameResults := v.rangeFuncFrameDecls, v.rangeFuncFrameResults
 	savedGoFrameNamedExit := v.goFrameNamedExit
 	savedOpenGoFrames := v.openGoFrames
 	v.inGoFrame = useLitFrame
+	v.rangeFuncFrameDecls, v.rangeFuncFrameResults = "", nil
 	v.goFrameNamedExit = false
 
 	if useLitFrame {
@@ -627,6 +629,7 @@ func (v *Visitor) convFuncLit(funcLit *ast.FuncLit, context LambdaContext) strin
 		v.inFunction = savedInFunction
 		v.golibCallScope, v.golibCallScopeNames = savedGolibCallScope, savedGolibCallScopeNames
 		v.inGoFrame = savedInGoFrame
+		v.rangeFuncFrameDecls, v.rangeFuncFrameResults = savedRangeFuncFrameDecls, savedRangeFuncFrameResults
 		v.goFrameNamedExit = savedGoFrameNamedExit
 		v.openGoFrames = savedOpenGoFrames
 		v.currentFuncName = savedFuncName
@@ -1088,10 +1091,10 @@ func (v *Visitor) convFuncLit(funcLit *ast.FuncLit, context LambdaContext) strin
 		catchReturn := ""
 
 		if litSig != nil && litSig.Results() != nil && litSig.Results().Len() > 0 && !litNamedDefer {
-			catchReturn = "return default;"
+			catchReturn = v.rangeFuncCatchReturn()
 		}
 
-		namedDecls := ""
+		namedDecls := v.rangeFuncFrameDecls
 		exitAndClose := fmt.Sprintf("%s%s}", v.newline, v.indent(v.indentLevel))
 
 		if litNamedDefer {
