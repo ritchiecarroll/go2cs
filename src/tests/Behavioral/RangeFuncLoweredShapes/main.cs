@@ -286,6 +286,41 @@ internal static slice<@string> withMaps() {
     return @out;
 }
 
+internal static slice<@string> redeclare(nint n) {
+    ref var @out = ref heap<slice<@string>>(out var Ꮡout);
+    // for v := range count(n)
+    var seqᴛ1 = count(n);
+    var rangeᴛ1 = new golib.RangeFuncState();
+    seqᴛ1([GoFunc("redeclare-range1")] (nint v) => {
+        rangeᴛ1.Enter();
+        [GoFunc("redeclare.func1")] nint get() => v;
+        @string vΔ1 = fmt.Sprint("#", v);
+        var odd = v % 2 == 1;
+        var evalᴛ1 = get();
+        var evalᴛ2 = fmt.Sprint(evalᴛ1, vΔ1, odd);
+        Ꮡout.ValueSlot = append(Ꮡout.ValueSlot, evalᴛ2);
+        return rangeᴛ1.Continue();
+    });
+    rangeᴛ1.Exit();
+    return @out;
+}
+
+internal static nint redeclareVar(nint n) {
+    nint total = 0;
+    // for v := range count(n)
+    var seqᴛ1 = count(n);
+    var rangeᴛ1 = new golib.RangeFuncState();
+    seqᴛ1([GoFunc("redeclareVar-range1")] (nint v) => {
+        rangeᴛ1.Enter();
+        total += v;
+        float64 vΔ1 = 0.5D;
+        total += (nint)(vΔ1 * 4D);
+        return rangeᴛ1.Continue();
+    });
+    rangeᴛ1.Exit();
+    return total;
+}
+
 internal static void main() {
     fmt.Println(sum(10));
     var (ᴛ1, ᴛ2, ᴛ3) = find(5, 3);
@@ -312,6 +347,8 @@ internal static void main() {
     fmt.Println();
     fmt.Println(shadow(3));
     fmt.Println(withMaps());
+    fmt.Println(redeclare(3));
+    fmt.Println(redeclareVar(4));
 }
 
 } // end main_package
