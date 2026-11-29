@@ -15,6 +15,7 @@ import (
 	"go/parser"
 	"go/token"
 	"go/types"
+	"strconv"
 	"strings"
 	"sync"
 
@@ -38,7 +39,6 @@ import (
 //   - a body that can park (rangeFuncParks): under the async twins its yield would have to be async, and seq is a
 //     func value whose twin is not known. Decided here, the same in every build, so one emission serves both;
 //   - a `recover()` in the body, which answers for the function it is written in;
-//   - a `goto` or a labeled `break`/`continue` that leaves the body (stage 3 of the seat);
 //   - a range expression that is itself a function literal, or whose type is a type parameter.
 //
 // What the pass writes, for a loop in `func f() (R, error)`:
@@ -58,6 +58,30 @@ import (
 //	rangeᴛ1.Exit()                      // Go's checks after the call
 //	if nextᴛ1 == -1 { return retᴛ1, retᴛ2 }
 //
+// A `goto`, or a `break` or `continue` with a label, that leaves the body is a jump a lambda cannot make. It is
+// lowered as Go lowers it (lowerBranch): #next takes a code for the jump, the yield answers false, and the check
+// after each call on the way out either completes the jump or answers false in turn. The codes are Go's: 2N to
+// break out of the lowered loop at level N of the nest and 2N-1 to continue it, the outermost being level 1, and a
+// negative code below -1 for a jump to any other label, which the function the label stands in makes itself.
+//
+//	F: for x := range f {               seqᴛ1(func(x X) bool {             // level 1; the label goes unless a goto names it
+//	    for y := range g {                  seqᴛ2(func(y Y) bool {         // level 2
+//	        continue F                          nextᴛ1 = 1; return rangeᴛ2.Break()
+//	        break F                             nextᴛ1 = 2; return rangeᴛ2.Break()
+//	        goto Done                           nextᴛ1 = -2; return rangeᴛ2.Break()
+//	    }                                   })
+//	}                                       rangeᴛ2.Exit()
+//	                                        if nextᴛ1 < 0 { return rangeᴛ1.Break() }
+//	                                        if nextᴛ1 == 1 { nextᴛ1 = 0; return rangeᴛ1.Continue() }
+//	                                        if nextᴛ1 == 2 { nextᴛ1 = 0; return rangeᴛ1.Break() }
+//	                                    })
+//	                                    rangeᴛ1.Exit()
+//	                                    if nextᴛ1 == -2 { nextᴛ1 = 0; goto Done }
+//
+// Go also writes `if #next > 2*N { panic }` after a nested call, which its own comment leaves unreasoned. It is not
+// written here: in a program without a data race, a code above 2*N is cleared by the test of the loop it names, or
+// the path ends in one of the four state checks, before control comes back to that point.
+//
 // Everything Go can spell is a typed go/ast node: the call, the literal, #next, the result temporaries, the
 // dispatch. The RangeFuncState operations have no Go spelling, so they are carried as placeholder nodes the
 // analyses read as inert (an empty statement, and the constants `true` and `false` in a return) and the visitor
@@ -73,7 +97,7 @@ import (
 // rangeFuncLits maps every yield literal the pass synthesized to its ordinal among the range literals of its
 // declaring function, which Go counts apart from the function's other literals.
 // rangeFuncKept maps a range-over-func loop this pass left on the coroutine for one of the two standing reasons to
-// that reason.
+// that reason. A loop kept for any other reason is counted as rangeFuncKeptOther and is not in the map.
 // rangeFuncDefs holds the defining identifier of every variable the pass made: names go2cs generated, which the
 // refusal of a SOURCE name spelled like one must not read as the package's own.
 // rangeFuncUses holds every reference to a variable that the pass wrote, which names its variable through the type
@@ -99,6 +123,7 @@ var (
 const (
 	rangeFuncKeptDefer = "defer in body"
 	rangeFuncKeptPark  = "body can park"
+	rangeFuncKeptOther = "other"
 )
 
 // isRangeFuncLit reports whether lit is the yield literal of a lowered range-over-func loop.
@@ -249,9 +274,11 @@ type rangeFuncEnclosing struct {
 	body         *ast.BlockStmt
 	signature    func(info *types.Info) *types.Signature
 	results      int
-	namedResults []*ast.Ident // the result names when EVERY result has a name other than `_`, else nil
-	someNamed    bool         // a result has a name, whether or not every one does
-	resultTemps  []*ast.Ident // the temporaries a lowered `return` assigns when namedResults is nil, made on first use
+	namedResults []*ast.Ident    // the result names when EVERY result has a name other than `_`, else nil
+	someNamed    bool            // a result has a name, whether or not every one does
+	resultTemps  []*ast.Ident    // the temporaries a lowered `return` assigns when namedResults is nil, made on first use
+	labels       map[string]int  // each label of the body to its place among them, from 1
+	gotos        map[string]bool // the labels a `goto` of the body names
 }
 
 // rangeFuncLoop is one lowered loop while its body is rewritten.
@@ -262,6 +289,12 @@ type rangeFuncLoop struct {
 	state     string     // the RangeFuncState local's name
 	next      *ast.Ident // top only: #next's defining identifier
 	hasReturn bool       // a `return` crosses this loop
+	level     int        // 1 for the outermost lowered loop of the nest, one more for each loop inside
+	label     string     // the label on the loop statement, "" when it has none
+	declared  map[string]bool
+	hasJump   bool              // a jump with a negative code other than a return's crosses this loop and the next one out
+	jumps     []*ast.BranchStmt // the jumps the function or body this loop stands in completes, after this loop's call
+	codes     map[int]bool      // the positive codes set in this loop's body and the bodies nested in it
 }
 
 // rangeFuncEnv is where a statement sits while the walk rewrites it.
@@ -270,6 +303,7 @@ type rangeFuncEnv struct {
 	loop     *rangeFuncLoop // the innermost lowered loop whose body this is, nil outside one
 	breaks   int            // statements between here and that loop's body that an unlabeled break targets
 	loops    int            // statements between here and that loop's body that an unlabeled continue targets
+	label    *ast.Ident     // the label on the statement being rewritten, nil for every other statement
 }
 
 type rangeFuncRewriter struct {
@@ -308,16 +342,17 @@ func lowerRangeFuncLoopsInLoad(loaded []*packages.Package) map[*packages.Package
 }
 
 // reportRangeFuncKept prints one line for a package that keeps a range-over-func loop on the coroutine, counting
-// each standing reason beside the loops lowered.
+// each standing reason, and the loops kept for any other, beside the loops lowered.
 func reportRangeFuncKept(pkgPath string, counts rangeFuncCounts) {
-	kept := counts.kept[rangeFuncKeptDefer] + counts.kept[rangeFuncKeptPark]
+	kept := counts.kept[rangeFuncKeptDefer] + counts.kept[rangeFuncKeptPark] + counts.kept[rangeFuncKeptOther]
 
 	if kept == 0 {
 		return
 	}
 
-	fmt.Printf("Range-over-func loops in %s: %d direct, %d kept on a coroutine (%s: %d, %s: %d)\n", pkgPath, counts.lowered, kept,
-		rangeFuncKeptDefer, counts.kept[rangeFuncKeptDefer], rangeFuncKeptPark, counts.kept[rangeFuncKeptPark])
+	fmt.Printf("Range-over-func loops in %s: %d direct, %d kept on a coroutine (%s: %d, %s: %d, %s: %d)\n", pkgPath, counts.lowered, kept,
+		rangeFuncKeptDefer, counts.kept[rangeFuncKeptDefer], rangeFuncKeptPark, counts.kept[rangeFuncKeptPark],
+		rangeFuncKeptOther, counts.kept[rangeFuncKeptOther])
 }
 
 // lowerRangeFuncLoops rewrites every eligible range-over-func loop of one package's syntax in place. files holds the
@@ -429,6 +464,31 @@ func (r *rangeFuncRewriter) enclosing(funcType *ast.FuncType, signature func(inf
 // temporaries are those names here: one set for the function, declared where its body starts.
 func (r *rangeFuncRewriter) function(body *ast.BlockStmt, function *rangeFuncEnclosing) {
 	function.body = body
+
+	// The function's labels, read before the walk moves any statement: a literal has labels of its own.
+	ast.Inspect(body, func(child ast.Node) bool {
+		switch node := child.(type) {
+		case *ast.FuncLit:
+			return false
+		case *ast.LabeledStmt:
+			if function.labels == nil {
+				function.labels = map[string]int{}
+			}
+
+			function.labels[node.Label.Name] = len(function.labels) + 1
+		case *ast.BranchStmt:
+			if node.Tok == token.GOTO && node.Label != nil {
+				if function.gotos == nil {
+					function.gotos = map[string]bool{}
+				}
+
+				function.gotos[node.Label.Name] = true
+			}
+		}
+
+		return true
+	})
+
 	list := r.stmtList(body.List, rangeFuncEnv{function: function})
 
 	if len(function.resultTemps) > 0 {
@@ -512,6 +572,8 @@ func (r *rangeFuncRewriter) single(stmts []ast.Stmt, pos token.Pos) ast.Stmt {
 }
 
 func (r *rangeFuncRewriter) stmt(stmt ast.Stmt, env rangeFuncEnv) []ast.Stmt {
+	label := env.label
+	env.label = nil
 	inner, innerLoop := env, env
 	inner.breaks++
 	innerLoop.breaks++
@@ -537,7 +599,14 @@ func (r *rangeFuncRewriter) stmt(stmt ast.Stmt, env rangeFuncEnv) []ast.Stmt {
 		r.literals(node.X)
 
 		if r.eligible(node, env.function) {
-			return r.lower(node, env)
+			return r.lower(node, env, label)
+		}
+
+		// A range-over-func loop kept for a reason that has no comment of its own: a range over a function literal,
+		// a recover in the body, loop variables the yield cannot bind, results named in part, a range over a value of
+		// a type parameter's type.
+		if t := r.info.TypeOf(node.X); rangeFuncKept[node] == "" && (rangeFuncYieldSignature(t) != nil || rangeFuncTypeParamOverFunc(t)) {
+			r.kept[rangeFuncKeptOther]++
 		}
 
 		node.Body.List = r.stmtList(node.Body.List, innerLoop)
@@ -552,12 +621,26 @@ func (r *rangeFuncRewriter) stmt(stmt ast.Stmt, env rangeFuncEnv) []ast.Stmt {
 	case *ast.SelectStmt:
 		r.clauses(node.Body, inner)
 	case *ast.LabeledStmt:
-		// A loop under a label is lowered only when nothing in its body names the label (eligible), which leaves a
-		// `goto` to the loop as the label's one possible use: the label then stands on the lowered statements.
-		node.Stmt = r.single(r.stmt(node.Stmt, env), node.Stmt.Pos())
+		// A lowered loop under a label: every `break` and `continue` that named the label is rewritten (lowerBranch),
+		// which leaves a `goto` to the loop as the label's one possible use.
+		labeled := env
+		labeled.label = node.Label
+		rewritten := r.stmt(node.Stmt, labeled)
+
+		// Without a `goto` the label names nothing any more. The lowered statements stand in its place, and the
+		// loop's comment keeps the label (lower).
+		if _, isRange := node.Stmt.(*ast.RangeStmt); isRange && len(rewritten) > 1 && !env.function.gotos[node.Label.Name] {
+			return rewritten
+		}
+
+		node.Stmt = r.single(rewritten, node.Stmt.Pos())
 	case *ast.BranchStmt:
-		if env.loop == nil || node.Label != nil {
+		if env.loop == nil {
 			break
+		}
+
+		if node.Label != nil {
+			return r.lowerBranch(node, env)
 		}
 
 		if node.Tok == token.BREAK && env.breaks == 0 {
@@ -594,6 +677,48 @@ func (r *rangeFuncRewriter) clauses(body *ast.BlockStmt, env rangeFuncEnv) {
 			node.Body = r.stmtList(node.Body, env)
 		}
 	}
+}
+
+// rangeFuncTypeParamOverFunc reports whether t is a type parameter whose type set holds a function type. A range over a
+// value of a type parameter's type compiles only when the type parameter has a core type, so such a range is a range
+// over a function, and the loop stays on the coroutine (rangeFuncYieldSignature).
+func rangeFuncTypeParamOverFunc(t types.Type) bool {
+	if t == nil {
+		return false
+	}
+
+	typeParam, ok := types.Unalias(t).(*types.TypeParam)
+
+	return ok && rangeFuncTypeSetHoldsFunc(typeParam.Constraint(), map[types.Type]bool{})
+}
+
+// rangeFuncTypeSetHoldsFunc reports whether the type set of constraint t holds a function type: a term of a union, an
+// embedded constraint, or a function type itself.
+func rangeFuncTypeSetHoldsFunc(t types.Type, seen map[types.Type]bool) bool {
+	if seen[t] {
+		return false
+	}
+
+	seen[t] = true
+
+	switch underlying := t.Underlying().(type) {
+	case *types.Signature:
+		return true
+	case *types.Union:
+		for i := range underlying.Len() {
+			if rangeFuncTypeSetHoldsFunc(underlying.Term(i).Type(), seen) {
+				return true
+			}
+		}
+	case *types.Interface:
+		for i := range underlying.NumEmbeddeds() {
+			if rangeFuncTypeSetHoldsFunc(underlying.EmbeddedType(i), seen) {
+				return true
+			}
+		}
+	}
+
+	return false
 }
 
 // rangeFuncYieldSignature answers the signature of the yield function a range expression of type t calls, or nil when
@@ -670,9 +795,7 @@ func (r *rangeFuncRewriter) eligible(rangeStmt *ast.RangeStmt, function *rangeFu
 		return false
 	}
 
-	// The body's own labels, every branch that names one, and what a lambda cannot hold.
-	declared := map[string]bool{}
-	var named []*ast.BranchStmt
+	// What a lambda cannot hold.
 	hasDefer, hasRecover, returnsResults := false, false, false
 
 	ast.Inspect(rangeStmt.Body, func(child ast.Node) bool {
@@ -688,12 +811,6 @@ func (r *rangeFuncRewriter) eligible(rangeStmt *ast.RangeStmt, function *rangeFu
 				if _, builtin := r.info.Uses[callee].(*types.Builtin); builtin {
 					hasRecover = true
 				}
-			}
-		case *ast.LabeledStmt:
-			declared[node.Label.Name] = true
-		case *ast.BranchStmt:
-			if node.Label != nil {
-				named = append(named, node)
 			}
 		}
 
@@ -722,12 +839,6 @@ func (r *rangeFuncRewriter) eligible(rangeStmt *ast.RangeStmt, function *rangeFu
 	// temporaries that the function's own named exit does not read.
 	if returnsResults && function.someNamed && function.namedResults == nil {
 		return false
-	}
-
-	for _, branch := range named {
-		if !declared[branch.Label.Name] {
-			return false
-		}
 	}
 
 	return true
@@ -846,17 +957,143 @@ func rangeFuncBoolType(*types.Info) types.Type {
 	return types.Typ[types.Bool]
 }
 
-// minusOne is the constant -1, Go's #next code for a return.
-func (r *rangeFuncRewriter) minusOne(pos token.Pos) ast.Expr {
-	one := &ast.BasicLit{ValuePos: pos, Kind: token.INT, Value: "1"}
-	negative := &ast.UnaryExpr{OpPos: pos, Op: token.SUB, X: one}
+// rangeFuncReturnCode is Go's #next code for a return.
+const rangeFuncReturnCode = -1
+
+// intConst is an int constant: a #next code, or the zero that clears one.
+func (r *rangeFuncRewriter) intConst(value int, pos token.Pos) ast.Expr {
+	magnitude := value
+
+	if value < 0 {
+		magnitude = -value
+	}
+
+	literal := &ast.BasicLit{ValuePos: pos, Kind: token.INT, Value: strconv.Itoa(magnitude)}
+
+	if value >= 0 {
+		r.register(func(info *types.Info, _ *types.Package) {
+			info.Types[literal] = rangeFuncTV(rangeFuncTemplates.constant, types.Typ[types.Int], constant.MakeInt64(int64(magnitude)))
+		})
+
+		return literal
+	}
+
+	negative := &ast.UnaryExpr{OpPos: pos, Op: token.SUB, X: literal}
 
 	r.register(func(info *types.Info, _ *types.Package) {
-		info.Types[one] = rangeFuncTV(rangeFuncTemplates.constant, types.Typ[types.Int], constant.MakeInt64(1))
-		info.Types[negative] = rangeFuncTV(rangeFuncTemplates.constant, types.Typ[types.Int], constant.MakeInt64(-1))
+		info.Types[literal] = rangeFuncTV(rangeFuncTemplates.constant, types.Typ[types.Int], constant.MakeInt64(int64(magnitude)))
+		info.Types[negative] = rangeFuncTV(rangeFuncTemplates.constant, types.Typ[types.Int], constant.MakeInt64(int64(value)))
 	})
 
 	return negative
+}
+
+// nextOf answers #next of the nest whose outermost lowered loop is top, making it on first use.
+func (r *rangeFuncRewriter) nextOf(top *rangeFuncLoop) *ast.Ident {
+	if top.next == nil {
+		top.next = r.define(r.tempName("next"), top.rangeStmt.For, rangeFuncIntType, top.rangeStmt, false, false)
+	}
+
+	return top.next
+}
+
+// setNext is `#next = value`.
+func (r *rangeFuncRewriter) setNext(top *rangeFuncLoop, value int, pos token.Pos) ast.Stmt {
+	return &ast.AssignStmt{Lhs: []ast.Expr{r.use(r.nextOf(top), pos)}, TokPos: pos, Tok: token.ASSIGN, Rhs: []ast.Expr{r.intConst(value, pos)}}
+}
+
+// ifNext is one check after a loop's call: `if #next op value { [#next = 0;] then }`. The block closes at the loop's
+// own brace, so the statement ends at pos, on the brace's line (see rawStmt).
+func (r *rangeFuncRewriter) ifNext(loop *rangeFuncLoop, op token.Token, value int, clear bool, then ast.Stmt, pos token.Pos) ast.Stmt {
+	condition := &ast.BinaryExpr{X: r.use(r.nextOf(loop.top), pos), OpPos: pos, Op: op, Y: r.intConst(value, pos)}
+
+	r.register(func(info *types.Info, _ *types.Package) {
+		info.Types[condition] = rangeFuncTV(rangeFuncTemplates.untypedEq, rangeFuncTemplates.untypedEq.Type, nil)
+	})
+
+	var list []ast.Stmt
+
+	if clear {
+		list = append(list, r.setNext(loop.top, 0, pos))
+	}
+
+	list = append(list, then)
+
+	return &ast.IfStmt{If: pos, Cond: condition, Body: &ast.BlockStmt{Lbrace: pos, List: list, Rbrace: loop.rangeStmt.Body.Rbrace}}
+}
+
+// labelCode answers Go's #next code for a jump to a label that is not a lowered loop's own: the labels of the
+// function take three codes each below the return's, in the order they stand, for break, continue and goto.
+func (function *rangeFuncEnclosing) labelCode(tok token.Token, label string) int {
+	code := rangeFuncReturnCode - 3*function.labels[label]
+
+	switch tok {
+	case token.CONTINUE:
+		code++
+	case token.GOTO:
+		code += 2
+	}
+
+	return code
+}
+
+// lowerBranch rewrites a `goto`, or a `break` or `continue` with a label, in a lowered loop's body. One whose label
+// stands in that body is left as it is. Any other leaves the body: #next takes the jump's code, the yield answers
+// false, and the checks lower writes after each call on the way out complete it.
+func (r *rangeFuncRewriter) lowerBranch(branch *ast.BranchStmt, env rangeFuncEnv) []ast.Stmt {
+	inner := env.loop
+	name := branch.Label.Name
+	pos := branch.Pos()
+
+	if inner.declared[name] {
+		return []ast.Stmt{branch}
+	}
+
+	// A break or continue of a lowered loop: this one, or one it is nested in.
+	if branch.Tok != token.GOTO {
+		for target := inner; target != nil; target = target.outer {
+			if target.label != name {
+				continue
+			}
+
+			if target == inner {
+				return []ast.Stmt{r.stateReturn(inner, branch.Tok == token.CONTINUE, pos)}
+			}
+
+			code := 2 * target.level
+
+			if branch.Tok == token.CONTINUE {
+				code--
+			}
+
+			for loop := inner; loop != target; loop = loop.outer {
+				loop.codes[code] = true
+			}
+
+			return []ast.Stmt{r.setNext(inner.top, code, pos), r.stateReturn(inner, false, pos)}
+		}
+	}
+
+	// A jump to a label of the function, or of an enclosing lowered body: the code crosses every loop the label
+	// is outside of, and the jump is made after the call of the last one.
+	exit := inner
+
+	for exit.outer != nil && !exit.outer.declared[name] {
+		exit.hasJump = true
+		exit = exit.outer
+	}
+
+	known := false
+
+	for _, jump := range exit.jumps {
+		known = known || jump.Tok == branch.Tok && jump.Label.Name == name
+	}
+
+	if !known {
+		exit.jumps = append(exit.jumps, branch)
+	}
+
+	return []ast.Stmt{r.setNext(inner.top, env.function.labelCode(branch.Tok, name), pos), r.stateReturn(inner, false, pos)}
 }
 
 // lowerReturn rewrites a `return` in a lowered loop's body: the results are assigned where the function will return
@@ -869,10 +1106,6 @@ func (r *rangeFuncRewriter) lowerReturn(ret *ast.ReturnStmt, env rangeFuncEnv) [
 
 	for loop := env.loop; loop != nil; loop = loop.outer {
 		loop.hasReturn = true
-	}
-
-	if top.next == nil {
-		top.next = r.define(r.tempName("next"), top.rangeStmt.For, rangeFuncIntType, top.rangeStmt, false, false)
 	}
 
 	if len(ret.Results) > 0 {
@@ -907,7 +1140,7 @@ func (r *rangeFuncRewriter) lowerReturn(ret *ast.ReturnStmt, env rangeFuncEnv) [
 		}
 	}
 
-	out = append(out, &ast.AssignStmt{Lhs: []ast.Expr{r.use(top.next, pos)}, TokPos: pos, Tok: token.ASSIGN, Rhs: []ast.Expr{r.minusOne(pos)}})
+	out = append(out, r.setNext(top, rangeFuncReturnCode, pos))
 	out = append(out, r.stateReturn(env.loop, false, pos))
 
 	return out
@@ -938,7 +1171,7 @@ func rangeFuncHeader(rangeStmt *ast.RangeStmt) string {
 }
 
 // lower replaces one loop with the statements of this file's header comment.
-func (r *rangeFuncRewriter) lower(rangeStmt *ast.RangeStmt, env rangeFuncEnv) []ast.Stmt {
+func (r *rangeFuncRewriter) lower(rangeStmt *ast.RangeStmt, env rangeFuncEnv, label *ast.Ident) []ast.Stmt {
 	// Positions carry meaning to the analyses: a variable declared before a literal's first position is one the
 	// literal captures, and one declared within its extent is its own. So what stands before the call takes the
 	// position of `for`, the literal starts one past it (its parameters are the loop's variables, which follow),
@@ -950,14 +1183,41 @@ func (r *rangeFuncRewriter) lower(rangeStmt *ast.RangeStmt, env rangeFuncEnv) []
 	x := rangeStmt.X
 	yieldParams := rangeFuncYieldSignature(r.info.TypeOf(x)).Params().Len()
 
-	loop := &rangeFuncLoop{outer: env.loop, rangeStmt: rangeStmt, state: r.tempName("range")}
+	loop := &rangeFuncLoop{outer: env.loop, rangeStmt: rangeStmt, state: r.tempName("range"), level: 1}
 	loop.top = loop
+	loop.declared = map[string]bool{}
+	loop.codes = map[int]bool{}
 
 	if env.loop != nil {
 		loop.top = env.loop.top
+		loop.level = env.loop.level + 1
 	}
 
-	out := []ast.Stmt{r.rawStmt(rangeFuncHeader(rangeStmt), pos)}
+	// The labels that stand in the body: a jump to one of them stays inside the yield literal.
+	ast.Inspect(rangeStmt.Body, func(child ast.Node) bool {
+		switch node := child.(type) {
+		case *ast.FuncLit:
+			return false
+		case *ast.LabeledStmt:
+			loop.declared[node.Label.Name] = true
+		}
+
+		return true
+	})
+
+	// The loop's own line as a comment. A label no `goto` names goes with the loop (stmt), so the comment keeps it
+	// and stands on its line.
+	header, headerPos := rangeFuncHeader(rangeStmt), pos
+
+	if label != nil {
+		loop.label = label.Name
+
+		if !env.function.gotos[label.Name] {
+			header, headerPos = "// "+label.Name+": "+strings.TrimPrefix(header, "// "), label.Pos()
+		}
+	}
+
+	out := []ast.Stmt{r.rawStmt(header, headerPos)}
 
 	// Go evaluates the range expression once, before the loop. A name or a selection is called where it stands; any
 	// other expression is evaluated into a local first, which also gives the async twins a callee they can pair.
@@ -1077,19 +1337,25 @@ func (r *rangeFuncRewriter) lower(rangeStmt *ast.RangeStmt, env rangeFuncEnv) []
 
 	out = append(out, &ast.ExprStmt{X: call}, r.rawStmt(loop.state+".Exit();", after))
 
-	if loop.hasReturn {
-		// Go's `if #next == -1 { return }` at the outermost loop, and `if #next < 0 { return false }` inside one.
-		condition := &ast.BinaryExpr{X: r.use(loop.top.next, after), OpPos: after, Op: token.EQL, Y: r.minusOne(after)}
+	// The checks after the call, in the order Go writes them. First the jumps that are made here: to a label of
+	// the function, or of the lowered body this loop stands in.
+	for _, jump := range loop.jumps {
+		target := &ast.Ident{NamePos: after, Name: jump.Label.Name}
+		source := jump.Label
 
 		r.register(func(info *types.Info, _ *types.Package) {
-			info.Types[condition] = rangeFuncTV(rangeFuncTemplates.untypedEq, rangeFuncTemplates.untypedEq.Type, nil)
+			if object := info.Uses[source]; object != nil {
+				info.Uses[target] = object
+			}
 		})
 
-		var exit ast.Stmt
+		code := env.function.labelCode(jump.Tok, jump.Label.Name)
+		out = append(out, r.ifNext(loop, token.EQL, code, true, &ast.BranchStmt{TokPos: after, Tok: jump.Tok, Label: target}, after))
+	}
 
-		if loop.outer != nil {
-			exit = r.stateReturn(loop.outer, false, after)
-		} else {
+	if loop.outer == nil {
+		// Go's `if #next == -1 { return }` at the outermost loop.
+		if loop.hasReturn {
 			ret := &ast.ReturnStmt{Return: after}
 
 			if env.function.namedResults == nil {
@@ -1098,11 +1364,36 @@ func (r *rangeFuncRewriter) lower(rangeStmt *ast.RangeStmt, env rangeFuncEnv) []
 				}
 			}
 
-			exit = ret
+			out = append(out, r.ifNext(loop, token.EQL, rangeFuncReturnCode, false, ret, after))
+		}
+	} else {
+		// Inside another lowered body. Go's `if #next < 0 { return false }` passes a return and a jump to a label
+		// further out; where only a return can be pending the test is written for its one code.
+		if loop.hasJump {
+			out = append(out, r.ifNext(loop, token.LSS, 0, false, r.stateReturn(loop.outer, false, after), after))
+		} else if loop.hasReturn {
+			out = append(out, r.ifNext(loop, token.EQL, rangeFuncReturnCode, false, r.stateReturn(loop.outer, false, after), after))
 		}
 
-		// The block closes at the loop's own brace, so the statement ends at `after`, on the brace's line (see rawStmt).
-		out = append(out, &ast.IfStmt{If: after, Cond: condition, Body: &ast.BlockStmt{Lbrace: after, List: []ast.Stmt{exit}, Rbrace: end}})
+		// A continue or a break of the loop this one stands in ends here; one of a loop further out is passed on.
+		continueCode, breakCode := 2*loop.outer.level-1, 2*loop.outer.level
+		further := false
+
+		for code := range loop.codes {
+			further = further || code < continueCode
+		}
+
+		if loop.codes[continueCode] {
+			out = append(out, r.ifNext(loop, token.EQL, continueCode, true, r.stateReturn(loop.outer, true, after), after))
+		}
+
+		if loop.codes[breakCode] {
+			out = append(out, r.ifNext(loop, token.EQL, breakCode, true, r.stateReturn(loop.outer, false, after), after))
+		}
+
+		if further {
+			out = append(out, r.ifNext(loop, token.GTR, 0, false, r.stateReturn(loop.outer, false, after), after))
+		}
 	}
 
 	r.lowered++

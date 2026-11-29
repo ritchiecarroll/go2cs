@@ -318,22 +318,42 @@ internal static (slice<nint>, pair) complexAssign() {
     return (a, p);
 }
 
-internal static nint keptLabeled() {
+internal static nint labeledNest() {
     nint total = 0;
-outer:
-    foreach (var i in range<nint>(count(4).Invoke)) {
-        foreach (var j in range<nint>(count(4).Invoke)) {
+    // outer: for i := range count(4)
+    var seqᴛ1 = count(4);
+    var rangeᴛ1 = new golib.RangeFuncState();
+    nint nextᴛ1 = default;
+    seqᴛ1([GoFunc("labeledNest-range1")] (nint i) => {
+        rangeᴛ1.Enter();
+        // for j := range count(4)
+        var seqᴛ2 = count(4);
+        var rangeᴛ2 = new golib.RangeFuncState();
+        seqᴛ2([GoFunc("labeledNest-range2")] (nint j) => {
+            rangeᴛ2.Enter();
             if (j == 2) {
-                goto continue_outer;
+                nextᴛ1 = 1;
+                return rangeᴛ2.Break();
             }
             if (i == 3) {
-                goto break_outer;
+                nextᴛ1 = 2;
+                return rangeᴛ2.Break();
             }
             total += i * 10 + j;
+            return rangeᴛ2.Continue();
+        });
+        rangeᴛ2.Exit();
+        if (nextᴛ1 == 1) {
+            nextᴛ1 = 0;
+            return rangeᴛ1.Continue();
         }
-continue_outer:;
-    }
-break_outer:;
+        if (nextᴛ1 == 2) {
+            nextᴛ1 = 0;
+            return rangeᴛ1.Break();
+        }
+        return rangeᴛ1.Continue();
+    });
+    rangeᴛ1.Exit();
     return total;
 }
 
@@ -474,7 +494,7 @@ internal static void main() {
     fmt.Println(switchInBody(4), switchInBody(9));
     var (ᴛ10, ᴛ11) = complexAssign();
     fmt.Println(ᴛ10, ᴛ11);
-    fmt.Println(keptLabeled());
+    fmt.Println(labeledNest());
     fmt.Println(keptDefer());
     fmt.Println(keptPark());
     fmt.Println(goInBody());

@@ -50,11 +50,6 @@ func run(name string, test func(t *T)) {
 }
 
 // main runs the tests in the order of rangefunc.go.
-//
-// Four are not run yet: TestPanickyIterator2, TestPanickyIterator3, TestVeryBad1 and TestVeryBad2. Each breaks out of
-// an enclosing range-over-func loop by its label from inside a nested one, and expects Go's "recovered a loop body
-// panic and did not resume panicking" check to fire. go2cs lowers such a loop in a later stage; until then the
-// labeled loop keeps its coroutine form, which has no such check.
 func main() {
 	run("TestNoVars", TestNoVars)
 	run("TestCheck", TestCheck)
@@ -82,10 +77,14 @@ func main() {
 	run("TestMultiBreak3", TestMultiBreak3)
 	run("TestPanickyIterator1", TestPanickyIterator1)
 	run("TestPanickyIterator1Check", TestPanickyIterator1Check)
+	run("TestPanickyIterator2", TestPanickyIterator2)
 	run("TestPanickyIterator2Check", TestPanickyIterator2Check)
+	run("TestPanickyIterator3", TestPanickyIterator3)
 	run("TestPanickyIterator3Check", TestPanickyIterator3Check)
 	run("TestPanickyIterator4", TestPanickyIterator4)
 	run("TestPanickyIterator4Check", TestPanickyIterator4Check)
+	run("TestVeryBad1", TestVeryBad1)
+	run("TestVeryBad2", TestVeryBad2)
 	run("TestVeryBadCheck", TestVeryBadCheck)
 	run("TestOk", TestOk)
 	run("TestBreak1BadDefer", TestBreak1BadDefer)

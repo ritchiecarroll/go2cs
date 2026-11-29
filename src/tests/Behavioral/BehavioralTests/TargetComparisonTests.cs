@@ -2383,7 +2383,13 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckRangeExprFuncLitCapture() => CheckTarget("RangeExprFuncLitCapture");
 
     [TestMethod]
+    public void CheckRangeFuncFrameNames() => CheckTarget("RangeFuncFrameNames");
+
+    [TestMethod]
     public void CheckRangeFuncLoweredCaptures() => CheckTarget("RangeFuncLoweredCaptures");
+
+    [TestMethod]
+    public void CheckRangeFuncLoweredJumps() => CheckTarget("RangeFuncLoweredJumps");
 
     [TestMethod]
     public void CheckRangeFuncLoweredShapes() => CheckTarget("RangeFuncLoweredShapes");

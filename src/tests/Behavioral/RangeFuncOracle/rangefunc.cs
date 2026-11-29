@@ -734,24 +734,39 @@ public static void TestBreak1(ж<T> Ꮡt) {
 public static void TestBreak2(ж<T> Ꮡt) {
     ref var t = ref Ꮡt.DerefOrNull();
 
-    slice<nint> result = default;
+    ref var result = ref heap<slice<nint>>(out var Ꮡresult);
     slice<nint> expect = slice<nint>([1, 2, -1, 1, 2, -2, 1, 2, -3]);
-outer:
-    foreach (var (_, x) in range<nint, nint>(OfSliceIndex<nint, slice<nint>>(slice<nint>([-1, -2, -3, -4])).Invoke)) {
-        foreach (var (_, y) in range<nint, nint>(OfSliceIndex<nint, slice<nint>>(slice<nint>([1, 2, 3, 4, 5, 6, 7, 8, 9, 10])).Invoke)) {
+    // outer: for _, x := range OfSliceIndex([]int{…})
+    var seqᴛ1 = OfSliceIndex<nint, slice<nint>>(slice<nint>([-1, -2, -3, -4]));
+    var rangeᴛ1 = new golib.RangeFuncState();
+    nint nextᴛ1 = default;
+    seqᴛ1([GoFunc("TestBreak2-range1")] (nint _, nint x) => {
+        rangeᴛ1.Enter();
+        // for _, y := range OfSliceIndex([]int{…})
+        var seqᴛ2 = OfSliceIndex<nint, slice<nint>>(slice<nint>([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]));
+        var rangeᴛ2 = new golib.RangeFuncState();
+        seqᴛ2([GoFunc("TestBreak2-range2")] (nint _, nint y) => {
+            rangeᴛ2.Enter();
             if (y == 3) {
-                break;
+                return rangeᴛ2.Break();
             }
             if (x == -4) {
-                goto break_outer;
+                nextᴛ1 = 2;
+                return rangeᴛ2.Break();
             }
 
-            result = append(result, y);
+            Ꮡresult.ValueSlot = append(Ꮡresult.ValueSlot, y);
+            return rangeᴛ2.Continue();
+        });
+        rangeᴛ2.Exit();
+        if (nextᴛ1 == 2) {
+            nextᴛ1 = 0;
+            return rangeᴛ1.Break();
         }
-        result = append(result, x);
-continue_outer:;
-    }
-break_outer:;
+        Ꮡresult.ValueSlot = append(Ꮡresult.ValueSlot, x);
+        return rangeᴛ1.Continue();
+    });
+    rangeᴛ1.Exit();
     if (!slices.Equal<slice<nint>, nint>(expect, result)) {
         t.Errorf("Expected %v, got %v", expect, result);
     }
@@ -760,25 +775,45 @@ break_outer:;
 public static void TestContinue(ж<T> Ꮡt) {
     ref var t = ref Ꮡt.DerefOrNull();
 
-    slice<nint> result = default;
+    ref var result = ref heap<slice<nint>>(out var Ꮡresult);
     slice<nint> expect = slice<nint>([-1, 1, 2, -2, 1, 2, -3, 1, 2, -4]);
-outer:
-    foreach (var (_, x) in range<nint, nint>(OfSliceIndex<nint, slice<nint>>(slice<nint>([-1, -2, -3, -4])).Invoke)) {
-        result = append(result, x);
-        foreach (var (_, y) in range<nint, nint>(OfSliceIndex<nint, slice<nint>>(slice<nint>([1, 2, 3, 4, 5, 6, 7, 8, 9, 10])).Invoke)) {
+    // outer: for _, x := range OfSliceIndex([]int{…})
+    var seqᴛ1 = OfSliceIndex<nint, slice<nint>>(slice<nint>([-1, -2, -3, -4]));
+    var rangeᴛ1 = new golib.RangeFuncState();
+    nint nextᴛ1 = default;
+    seqᴛ1([GoFunc("TestContinue-range1")] (nint _, nint x) => {
+        rangeᴛ1.Enter();
+        Ꮡresult.ValueSlot = append(Ꮡresult.ValueSlot, x);
+        // for _, y := range OfSliceIndex([]int{…})
+        var seqᴛ2 = OfSliceIndex<nint, slice<nint>>(slice<nint>([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]));
+        var rangeᴛ2 = new golib.RangeFuncState();
+        seqᴛ2([GoFunc("TestContinue-range2")] (nint _, nint y) => {
+            rangeᴛ2.Enter();
             if (y == 3) {
-                goto continue_outer;
+                nextᴛ1 = 1;
+                return rangeᴛ2.Break();
             }
             if (x == -4) {
-                goto break_outer;
+                nextᴛ1 = 2;
+                return rangeᴛ2.Break();
             }
 
-            result = append(result, y);
+            Ꮡresult.ValueSlot = append(Ꮡresult.ValueSlot, y);
+            return rangeᴛ2.Continue();
+        });
+        rangeᴛ2.Exit();
+        if (nextᴛ1 == 1) {
+            nextᴛ1 = 0;
+            return rangeᴛ1.Continue();
         }
-        result = append(result, x - 10);
-continue_outer:;
-    }
-break_outer:;
+        if (nextᴛ1 == 2) {
+            nextᴛ1 = 0;
+            return rangeᴛ1.Break();
+        }
+        Ꮡresult.ValueSlot = append(Ꮡresult.ValueSlot, x - 10);
+        return rangeᴛ1.Continue();
+    });
+    rangeᴛ1.Exit();
     if (!slices.Equal<slice<nint>, nint>(expect, result)) {
         t.Errorf("Expected %v, got %v", expect, result);
     }
@@ -787,39 +822,59 @@ break_outer:;
 public static void TestBreak3(ж<T> Ꮡt) {
     ref var t = ref Ꮡt.DerefOrNull();
 
-    slice<nint> result = default;
+    ref var result = ref heap<slice<nint>>(out var Ꮡresult);
     slice<nint> expect = slice<nint>([100, 10, 2, 4, 200, 10, 2, 4, 20, 2, 4, 300, 10, 2, 4, 20, 2, 4, 30]);
-X:
-    foreach (var (_, x) in range<nint, nint>(OfSliceIndex<nint, slice<nint>>(slice<nint>([100, 200, 300, 400])).Invoke)) {
-Y:
-        foreach (var (_, y) in range<nint, nint>(OfSliceIndex<nint, slice<nint>>(slice<nint>([10, 20, 30, 40])).Invoke)) {
+    // X: for _, x := range OfSliceIndex([]int{…})
+    var seqᴛ1 = OfSliceIndex<nint, slice<nint>>(slice<nint>([100, 200, 300, 400]));
+    var rangeᴛ1 = new golib.RangeFuncState();
+    nint nextᴛ1 = default;
+    seqᴛ1([GoFunc("TestBreak3-range1")] (nint _, nint x) => {
+        rangeᴛ1.Enter();
+        // Y: for _, y := range OfSliceIndex([]int{…})
+        var seqᴛ2 = OfSliceIndex<nint, slice<nint>>(slice<nint>([10, 20, 30, 40]));
+        var rangeᴛ2 = new golib.RangeFuncState();
+        seqᴛ2([GoFunc("TestBreak3-range2")] (nint _, nint y) => {
+            rangeᴛ2.Enter();
             if (10 * y >= x) {
-                break;
+                return rangeᴛ2.Break();
             }
-            result = append(result, y);
+            Ꮡresult.ValueSlot = append(Ꮡresult.ValueSlot, y);
             if (y == 30) {
-                goto continue_X;
+                nextᴛ1 = 1;
+                return rangeᴛ2.Break();
             }
-Z:
-            foreach (var (_, z) in range<nint, nint>(OfSliceIndex<nint, slice<nint>>(slice<nint>([1, 2, 3, 4, 5, 6, 7, 8, 9, 10])).Invoke)) {
+            // Z: for _, z := range OfSliceIndex([]int{…})
+            var seqᴛ3 = OfSliceIndex<nint, slice<nint>>(slice<nint>([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]));
+            var rangeᴛ3 = new golib.RangeFuncState();
+            seqᴛ3([GoFunc("TestBreak3-range3")] (nint _, nint z) => {
+                rangeᴛ3.Enter();
                 if ((z & 1) == 1) {
-                    goto continue_Z;
+                    return rangeᴛ3.Continue();
                 }
-                result = append(result, z);
+                Ꮡresult.ValueSlot = append(Ꮡresult.ValueSlot, z);
                 if (z >= 4) {
-                    goto continue_Y;
+                    nextᴛ1 = 3;
+                    return rangeᴛ3.Break();
                 }
-continue_Z:;
+                return rangeᴛ3.Continue();
+            });
+            rangeᴛ3.Exit();
+            if (nextᴛ1 == 3) {
+                nextᴛ1 = 0;
+                return rangeᴛ2.Continue();
             }
-break_Z:;
-            result = append(result, -y);
-continue_Y:;
+            Ꮡresult.ValueSlot = append(Ꮡresult.ValueSlot, -y);
+            return rangeᴛ2.Continue();
+        });
+        rangeᴛ2.Exit();
+        if (nextᴛ1 == 1) {
+            nextᴛ1 = 0;
+            return rangeᴛ1.Continue();
         }
-break_Y:;
-        result = append(result, x);
-continue_X:;
-    }
-break_X:;
+        Ꮡresult.ValueSlot = append(Ꮡresult.ValueSlot, x);
+        return rangeᴛ1.Continue();
+    });
+    rangeᴛ1.Exit();
     if (!slices.Equal<slice<nint>, nint>(expect, result)) {
         t.Errorf("Expected %v, got %v", expect, result);
     }
@@ -930,34 +985,67 @@ public static void TestBreak1BadB(ж<T> t) {
 public static void TestMultiCont0(ж<T> Ꮡt) {
     ref var t = ref Ꮡt.DerefOrNull();
 
-    slice<nint> result = default;
+    ref var result = ref heap<slice<nint>>(out var Ꮡresult);
     slice<nint> expect = slice<nint>([1000, 10, 2, 4, 2000]);
 
-W:
-    foreach (var (_, w) in range<nint, nint>(OfSliceIndex<nint, slice<nint>>(slice<nint>([1000, 2000])).Invoke)) {
-        result = append(result, w);
+    // W: for _, w := range OfSliceIndex([]int{…})
+    var seqᴛ1 = OfSliceIndex<nint, slice<nint>>(slice<nint>([1000, 2000]));
+    var rangeᴛ1 = new golib.RangeFuncState();
+    nint nextᴛ1 = default;
+    seqᴛ1([GoFunc("TestMultiCont0-range1")] (nint _, nint w) => {
+        rangeᴛ1.Enter();
+        Ꮡresult.ValueSlot = append(Ꮡresult.ValueSlot, w);
         if (w == 2000) {
-            break;
+            return rangeᴛ1.Break();
         }
-        foreach (var (_, x) in range<nint, nint>(OfSliceIndex<nint, slice<nint>>(slice<nint>([100, 200, 300, 400])).Invoke)) {
-            foreach (var (_, y) in range<nint, nint>(OfSliceIndex<nint, slice<nint>>(slice<nint>([10, 20, 30, 40])).Invoke)) {
-                result = append(result, y);
-                foreach (var (_, z) in range<nint, nint>(OfSliceIndex<nint, slice<nint>>(slice<nint>([1, 2, 3, 4, 5, 6, 7, 8, 9, 10])).Invoke)) {
+        // for _, x := range OfSliceIndex([]int{…})
+        var seqᴛ2 = OfSliceIndex<nint, slice<nint>>(slice<nint>([100, 200, 300, 400]));
+        var rangeᴛ2 = new golib.RangeFuncState();
+        seqᴛ2([GoFunc("TestMultiCont0-range2")] (nint _, nint x) => {
+            rangeᴛ2.Enter();
+            // for _, y := range OfSliceIndex([]int{…})
+            var seqᴛ3 = OfSliceIndex<nint, slice<nint>>(slice<nint>([10, 20, 30, 40]));
+            var rangeᴛ3 = new golib.RangeFuncState();
+            seqᴛ3([GoFunc("TestMultiCont0-range3")] (nint _, nint y) => {
+                rangeᴛ3.Enter();
+                Ꮡresult.ValueSlot = append(Ꮡresult.ValueSlot, y);
+                // for _, z := range OfSliceIndex([]int{…})
+                var seqᴛ4 = OfSliceIndex<nint, slice<nint>>(slice<nint>([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]));
+                var rangeᴛ4 = new golib.RangeFuncState();
+                seqᴛ4([GoFunc("TestMultiCont0-range4")] (nint _, nint z) => {
+                    rangeᴛ4.Enter();
                     if ((z & 1) == 1) {
-                        continue;
+                        return rangeᴛ4.Continue();
                     }
-                    result = append(result, z);
+                    Ꮡresult.ValueSlot = append(Ꮡresult.ValueSlot, z);
                     if (z >= 4) {
-                        goto continue_W;
+                        nextᴛ1 = 1;
+                        return rangeᴛ4.Break();
                     }
+                    return rangeᴛ4.Continue();
+                });
+                rangeᴛ4.Exit();
+                if (nextᴛ1 > 0) {
+                    return rangeᴛ3.Break();
                 }
-                result = append(result, -y);
+                Ꮡresult.ValueSlot = append(Ꮡresult.ValueSlot, -y);
+                return rangeᴛ3.Continue();
+            });
+            rangeᴛ3.Exit();
+            if (nextᴛ1 > 0) {
+                return rangeᴛ2.Break();
             }
-            result = append(result, x);
+            Ꮡresult.ValueSlot = append(Ꮡresult.ValueSlot, x);
+            return rangeᴛ2.Continue();
+        });
+        rangeᴛ2.Exit();
+        if (nextᴛ1 == 1) {
+            nextᴛ1 = 0;
+            return rangeᴛ1.Continue();
         }
-continue_W:;
-    }
-break_W:;
+        return rangeᴛ1.Continue();
+    });
+    rangeᴛ1.Exit();
     if (!slices.Equal<slice<nint>, nint>(expect, result)) {
         t.Errorf("Expected %v, got %v", expect, result);
     }
@@ -986,31 +1074,64 @@ public static void TestMultiCont1(ж<T> Ꮡt) {
             }
         }, ref ᒐ);
 
-W:
-        foreach (var (_, w) in range<nint, nint>(OfSliceIndex<nint, slice<nint>>(slice<nint>([1000, 2000])).Invoke)) {
-            result = append(result, w);
+        // W: for _, w := range OfSliceIndex([]int{…})
+        var seqᴛ1 = OfSliceIndex<nint, slice<nint>>(slice<nint>([1000, 2000]));
+        var rangeᴛ1 = new golib.RangeFuncState();
+        nint nextᴛ1 = default;
+        seqᴛ1([GoFunc("TestMultiCont1-range1")] (nint _, nint w) => {
+            rangeᴛ1.Enter();
+            Ꮡresult.ValueSlot = append(Ꮡresult.ValueSlot, w);
             if (w == 2000) {
-                break;
+                return rangeᴛ1.Break();
             }
-            foreach (var (_, x) in range<nint, nint>(BadOfSliceIndex<nint, slice<nint>>(slice<nint>([100, 200, 300, 400])).Invoke)) {
-                foreach (var (_, y) in range<nint, nint>(OfSliceIndex<nint, slice<nint>>(slice<nint>([10, 20, 30, 40])).Invoke)) {
-                    result = append(result, y);
-                    foreach (var (_, z) in range<nint, nint>(OfSliceIndex<nint, slice<nint>>(slice<nint>([1, 2, 3, 4, 5, 6, 7, 8, 9, 10])).Invoke)) {
+            // for _, x := range BadOfSliceIndex([]int{…})
+            var seqᴛ2 = BadOfSliceIndex<nint, slice<nint>>(slice<nint>([100, 200, 300, 400]));
+            var rangeᴛ2 = new golib.RangeFuncState();
+            seqᴛ2([GoFunc("TestMultiCont1-range2")] (nint _, nint x) => {
+                rangeᴛ2.Enter();
+                // for _, y := range OfSliceIndex([]int{…})
+                var seqᴛ3 = OfSliceIndex<nint, slice<nint>>(slice<nint>([10, 20, 30, 40]));
+                var rangeᴛ3 = new golib.RangeFuncState();
+                seqᴛ3([GoFunc("TestMultiCont1-range3")] (nint _, nint y) => {
+                    rangeᴛ3.Enter();
+                    Ꮡresult.ValueSlot = append(Ꮡresult.ValueSlot, y);
+                    // for _, z := range OfSliceIndex([]int{…})
+                    var seqᴛ4 = OfSliceIndex<nint, slice<nint>>(slice<nint>([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]));
+                    var rangeᴛ4 = new golib.RangeFuncState();
+                    seqᴛ4([GoFunc("TestMultiCont1-range4")] (nint _, nint z) => {
+                        rangeᴛ4.Enter();
                         if ((z & 1) == 1) {
-                            continue;
+                            return rangeᴛ4.Continue();
                         }
-                        result = append(result, z);
+                        Ꮡresult.ValueSlot = append(Ꮡresult.ValueSlot, z);
                         if (z >= 4) {
-                            goto continue_W;
+                            nextᴛ1 = 1;
+                            return rangeᴛ4.Break();
                         }
+                        return rangeᴛ4.Continue();
+                    });
+                    rangeᴛ4.Exit();
+                    if (nextᴛ1 > 0) {
+                        return rangeᴛ3.Break();
                     }
-                    result = append(result, -y);
+                    Ꮡresult.ValueSlot = append(Ꮡresult.ValueSlot, -y);
+                    return rangeᴛ3.Continue();
+                });
+                rangeᴛ3.Exit();
+                if (nextᴛ1 > 0) {
+                    return rangeᴛ2.Break();
                 }
-                result = append(result, x);
+                Ꮡresult.ValueSlot = append(Ꮡresult.ValueSlot, x);
+                return rangeᴛ2.Continue();
+            });
+            rangeᴛ2.Exit();
+            if (nextᴛ1 == 1) {
+                nextᴛ1 = 0;
+                return rangeᴛ1.Continue();
             }
-continue_W:;
-        }
-break_W:;
+            return rangeᴛ1.Continue();
+        });
+        rangeᴛ1.Exit();
         if (!slices.Equal<slice<nint>, nint>(expect, result)) {
             t.Errorf("Expected %v, got %v", expect, result);
         }
@@ -1042,31 +1163,64 @@ public static void TestMultiCont2(ж<T> Ꮡt) {
             }
         }, ref ᒐ);
 
-W:
-        foreach (var (_, w) in range<nint, nint>(OfSliceIndex<nint, slice<nint>>(slice<nint>([1000, 2000])).Invoke)) {
-            result = append(result, w);
+        // W: for _, w := range OfSliceIndex([]int{…})
+        var seqᴛ1 = OfSliceIndex<nint, slice<nint>>(slice<nint>([1000, 2000]));
+        var rangeᴛ1 = new golib.RangeFuncState();
+        nint nextᴛ1 = default;
+        seqᴛ1([GoFunc("TestMultiCont2-range1")] (nint _, nint w) => {
+            rangeᴛ1.Enter();
+            Ꮡresult.ValueSlot = append(Ꮡresult.ValueSlot, w);
             if (w == 2000) {
-                break;
+                return rangeᴛ1.Break();
             }
-            foreach (var (_, x) in range<nint, nint>(OfSliceIndex<nint, slice<nint>>(slice<nint>([100, 200, 300, 400])).Invoke)) {
-                foreach (var (_, y) in range<nint, nint>(BadOfSliceIndex<nint, slice<nint>>(slice<nint>([10, 20, 30, 40])).Invoke)) {
-                    result = append(result, y);
-                    foreach (var (_, z) in range<nint, nint>(OfSliceIndex<nint, slice<nint>>(slice<nint>([1, 2, 3, 4, 5, 6, 7, 8, 9, 10])).Invoke)) {
+            // for _, x := range OfSliceIndex([]int{…})
+            var seqᴛ2 = OfSliceIndex<nint, slice<nint>>(slice<nint>([100, 200, 300, 400]));
+            var rangeᴛ2 = new golib.RangeFuncState();
+            seqᴛ2([GoFunc("TestMultiCont2-range2")] (nint _, nint x) => {
+                rangeᴛ2.Enter();
+                // for _, y := range BadOfSliceIndex([]int{…})
+                var seqᴛ3 = BadOfSliceIndex<nint, slice<nint>>(slice<nint>([10, 20, 30, 40]));
+                var rangeᴛ3 = new golib.RangeFuncState();
+                seqᴛ3([GoFunc("TestMultiCont2-range3")] (nint _, nint y) => {
+                    rangeᴛ3.Enter();
+                    Ꮡresult.ValueSlot = append(Ꮡresult.ValueSlot, y);
+                    // for _, z := range OfSliceIndex([]int{…})
+                    var seqᴛ4 = OfSliceIndex<nint, slice<nint>>(slice<nint>([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]));
+                    var rangeᴛ4 = new golib.RangeFuncState();
+                    seqᴛ4([GoFunc("TestMultiCont2-range4")] (nint _, nint z) => {
+                        rangeᴛ4.Enter();
                         if ((z & 1) == 1) {
-                            continue;
+                            return rangeᴛ4.Continue();
                         }
-                        result = append(result, z);
+                        Ꮡresult.ValueSlot = append(Ꮡresult.ValueSlot, z);
                         if (z >= 4) {
-                            goto continue_W;
+                            nextᴛ1 = 1;
+                            return rangeᴛ4.Break();
                         }
+                        return rangeᴛ4.Continue();
+                    });
+                    rangeᴛ4.Exit();
+                    if (nextᴛ1 > 0) {
+                        return rangeᴛ3.Break();
                     }
-                    result = append(result, -y);
+                    Ꮡresult.ValueSlot = append(Ꮡresult.ValueSlot, -y);
+                    return rangeᴛ3.Continue();
+                });
+                rangeᴛ3.Exit();
+                if (nextᴛ1 > 0) {
+                    return rangeᴛ2.Break();
                 }
-                result = append(result, x);
+                Ꮡresult.ValueSlot = append(Ꮡresult.ValueSlot, x);
+                return rangeᴛ2.Continue();
+            });
+            rangeᴛ2.Exit();
+            if (nextᴛ1 == 1) {
+                nextᴛ1 = 0;
+                return rangeᴛ1.Continue();
             }
-continue_W:;
-        }
-break_W:;
+            return rangeᴛ1.Continue();
+        });
+        rangeᴛ1.Exit();
         if (!slices.Equal<slice<nint>, nint>(expect, result)) {
             t.Errorf("Expected %v, got %v", expect, result);
         }
@@ -1098,31 +1252,64 @@ public static void TestMultiCont3(ж<T> Ꮡt) {
             }
         }, ref ᒐ);
 
-W:
-        foreach (var (_, w) in range<nint, nint>(OfSliceIndex<nint, slice<nint>>(slice<nint>([1000, 2000])).Invoke)) {
-            result = append(result, w);
+        // W: for _, w := range OfSliceIndex([]int{…})
+        var seqᴛ1 = OfSliceIndex<nint, slice<nint>>(slice<nint>([1000, 2000]));
+        var rangeᴛ1 = new golib.RangeFuncState();
+        nint nextᴛ1 = default;
+        seqᴛ1([GoFunc("TestMultiCont3-range1")] (nint _, nint w) => {
+            rangeᴛ1.Enter();
+            Ꮡresult.ValueSlot = append(Ꮡresult.ValueSlot, w);
             if (w == 2000) {
-                break;
+                return rangeᴛ1.Break();
             }
-            foreach (var (_, x) in range<nint, nint>(OfSliceIndex<nint, slice<nint>>(slice<nint>([100, 200, 300, 400])).Invoke)) {
-                foreach (var (_, y) in range<nint, nint>(OfSliceIndex<nint, slice<nint>>(slice<nint>([10, 20, 30, 40])).Invoke)) {
-                    result = append(result, y);
-                    foreach (var (_, z) in range<nint, nint>(BadOfSliceIndex<nint, slice<nint>>(slice<nint>([1, 2, 3, 4, 5, 6, 7, 8, 9, 10])).Invoke)) {
+            // for _, x := range OfSliceIndex([]int{…})
+            var seqᴛ2 = OfSliceIndex<nint, slice<nint>>(slice<nint>([100, 200, 300, 400]));
+            var rangeᴛ2 = new golib.RangeFuncState();
+            seqᴛ2([GoFunc("TestMultiCont3-range2")] (nint _, nint x) => {
+                rangeᴛ2.Enter();
+                // for _, y := range OfSliceIndex([]int{…})
+                var seqᴛ3 = OfSliceIndex<nint, slice<nint>>(slice<nint>([10, 20, 30, 40]));
+                var rangeᴛ3 = new golib.RangeFuncState();
+                seqᴛ3([GoFunc("TestMultiCont3-range3")] (nint _, nint y) => {
+                    rangeᴛ3.Enter();
+                    Ꮡresult.ValueSlot = append(Ꮡresult.ValueSlot, y);
+                    // for _, z := range BadOfSliceIndex([]int{…})
+                    var seqᴛ4 = BadOfSliceIndex<nint, slice<nint>>(slice<nint>([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]));
+                    var rangeᴛ4 = new golib.RangeFuncState();
+                    seqᴛ4([GoFunc("TestMultiCont3-range4")] (nint _, nint z) => {
+                        rangeᴛ4.Enter();
                         if ((z & 1) == 1) {
-                            continue;
+                            return rangeᴛ4.Continue();
                         }
-                        result = append(result, z);
+                        Ꮡresult.ValueSlot = append(Ꮡresult.ValueSlot, z);
                         if (z >= 4) {
-                            goto continue_W;
+                            nextᴛ1 = 1;
+                            return rangeᴛ4.Break();
                         }
+                        return rangeᴛ4.Continue();
+                    });
+                    rangeᴛ4.Exit();
+                    if (nextᴛ1 > 0) {
+                        return rangeᴛ3.Break();
                     }
-                    result = append(result, -y);
+                    Ꮡresult.ValueSlot = append(Ꮡresult.ValueSlot, -y);
+                    return rangeᴛ3.Continue();
+                });
+                rangeᴛ3.Exit();
+                if (nextᴛ1 > 0) {
+                    return rangeᴛ2.Break();
                 }
-                result = append(result, x);
+                Ꮡresult.ValueSlot = append(Ꮡresult.ValueSlot, x);
+                return rangeᴛ2.Continue();
+            });
+            rangeᴛ2.Exit();
+            if (nextᴛ1 == 1) {
+                nextᴛ1 = 0;
+                return rangeᴛ1.Continue();
             }
-continue_W:;
-        }
-break_W:;
+            return rangeᴛ1.Continue();
+        });
+        rangeᴛ1.Exit();
         if (!slices.Equal<slice<nint>, nint>(expect, result)) {
             t.Errorf("Expected %v, got %v", expect, result);
         }
@@ -1154,31 +1341,64 @@ public static void TestMultiBreak0(ж<T> Ꮡt) {
             }
         }, ref ᒐ);
 
-W:
-        foreach (var (_, w) in range<nint, nint>(BadOfSliceIndex<nint, slice<nint>>(slice<nint>([1000, 2000])).Invoke)) {
-            result = append(result, w);
+        // W: for _, w := range BadOfSliceIndex([]int{…})
+        var seqᴛ1 = BadOfSliceIndex<nint, slice<nint>>(slice<nint>([1000, 2000]));
+        var rangeᴛ1 = new golib.RangeFuncState();
+        nint nextᴛ1 = default;
+        seqᴛ1([GoFunc("TestMultiBreak0-range1")] (nint _, nint w) => {
+            rangeᴛ1.Enter();
+            Ꮡresult.ValueSlot = append(Ꮡresult.ValueSlot, w);
             if (w == 2000) {
-                break;
+                return rangeᴛ1.Break();
             }
-            foreach (var (_, x) in range<nint, nint>(OfSliceIndex<nint, slice<nint>>(slice<nint>([100, 200, 300, 400])).Invoke)) {
-                foreach (var (_, y) in range<nint, nint>(OfSliceIndex<nint, slice<nint>>(slice<nint>([10, 20, 30, 40])).Invoke)) {
-                    result = append(result, y);
-                    foreach (var (_, z) in range<nint, nint>(OfSliceIndex<nint, slice<nint>>(slice<nint>([1, 2, 3, 4, 5, 6, 7, 8, 9, 10])).Invoke)) {
+            // for _, x := range OfSliceIndex([]int{…})
+            var seqᴛ2 = OfSliceIndex<nint, slice<nint>>(slice<nint>([100, 200, 300, 400]));
+            var rangeᴛ2 = new golib.RangeFuncState();
+            seqᴛ2([GoFunc("TestMultiBreak0-range2")] (nint _, nint x) => {
+                rangeᴛ2.Enter();
+                // for _, y := range OfSliceIndex([]int{…})
+                var seqᴛ3 = OfSliceIndex<nint, slice<nint>>(slice<nint>([10, 20, 30, 40]));
+                var rangeᴛ3 = new golib.RangeFuncState();
+                seqᴛ3([GoFunc("TestMultiBreak0-range3")] (nint _, nint y) => {
+                    rangeᴛ3.Enter();
+                    Ꮡresult.ValueSlot = append(Ꮡresult.ValueSlot, y);
+                    // for _, z := range OfSliceIndex([]int{…})
+                    var seqᴛ4 = OfSliceIndex<nint, slice<nint>>(slice<nint>([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]));
+                    var rangeᴛ4 = new golib.RangeFuncState();
+                    seqᴛ4([GoFunc("TestMultiBreak0-range4")] (nint _, nint z) => {
+                        rangeᴛ4.Enter();
                         if ((z & 1) == 1) {
-                            continue;
+                            return rangeᴛ4.Continue();
                         }
-                        result = append(result, z);
+                        Ꮡresult.ValueSlot = append(Ꮡresult.ValueSlot, z);
                         if (z >= 4) {
-                            goto break_W;
+                            nextᴛ1 = 2;
+                            return rangeᴛ4.Break();
                         }
+                        return rangeᴛ4.Continue();
+                    });
+                    rangeᴛ4.Exit();
+                    if (nextᴛ1 > 0) {
+                        return rangeᴛ3.Break();
                     }
-                    result = append(result, -y);
+                    Ꮡresult.ValueSlot = append(Ꮡresult.ValueSlot, -y);
+                    return rangeᴛ3.Continue();
+                });
+                rangeᴛ3.Exit();
+                if (nextᴛ1 > 0) {
+                    return rangeᴛ2.Break();
                 }
-                result = append(result, x);
+                Ꮡresult.ValueSlot = append(Ꮡresult.ValueSlot, x);
+                return rangeᴛ2.Continue();
+            });
+            rangeᴛ2.Exit();
+            if (nextᴛ1 == 2) {
+                nextᴛ1 = 0;
+                return rangeᴛ1.Break();
             }
-continue_W:;
-        }
-break_W:;
+            return rangeᴛ1.Continue();
+        });
+        rangeᴛ1.Exit();
         if (!slices.Equal<slice<nint>, nint>(expect, result)) {
             t.Errorf("Expected %v, got %v", expect, result);
         }
@@ -1210,31 +1430,64 @@ public static void TestMultiBreak1(ж<T> Ꮡt) {
             }
         }, ref ᒐ);
 
-W:
-        foreach (var (_, w) in range<nint, nint>(OfSliceIndex<nint, slice<nint>>(slice<nint>([1000, 2000])).Invoke)) {
-            result = append(result, w);
+        // W: for _, w := range OfSliceIndex([]int{…})
+        var seqᴛ1 = OfSliceIndex<nint, slice<nint>>(slice<nint>([1000, 2000]));
+        var rangeᴛ1 = new golib.RangeFuncState();
+        nint nextᴛ1 = default;
+        seqᴛ1([GoFunc("TestMultiBreak1-range1")] (nint _, nint w) => {
+            rangeᴛ1.Enter();
+            Ꮡresult.ValueSlot = append(Ꮡresult.ValueSlot, w);
             if (w == 2000) {
-                break;
+                return rangeᴛ1.Break();
             }
-            foreach (var (_, x) in range<nint, nint>(BadOfSliceIndex<nint, slice<nint>>(slice<nint>([100, 200, 300, 400])).Invoke)) {
-                foreach (var (_, y) in range<nint, nint>(OfSliceIndex<nint, slice<nint>>(slice<nint>([10, 20, 30, 40])).Invoke)) {
-                    result = append(result, y);
-                    foreach (var (_, z) in range<nint, nint>(OfSliceIndex<nint, slice<nint>>(slice<nint>([1, 2, 3, 4, 5, 6, 7, 8, 9, 10])).Invoke)) {
+            // for _, x := range BadOfSliceIndex([]int{…})
+            var seqᴛ2 = BadOfSliceIndex<nint, slice<nint>>(slice<nint>([100, 200, 300, 400]));
+            var rangeᴛ2 = new golib.RangeFuncState();
+            seqᴛ2([GoFunc("TestMultiBreak1-range2")] (nint _, nint x) => {
+                rangeᴛ2.Enter();
+                // for _, y := range OfSliceIndex([]int{…})
+                var seqᴛ3 = OfSliceIndex<nint, slice<nint>>(slice<nint>([10, 20, 30, 40]));
+                var rangeᴛ3 = new golib.RangeFuncState();
+                seqᴛ3([GoFunc("TestMultiBreak1-range3")] (nint _, nint y) => {
+                    rangeᴛ3.Enter();
+                    Ꮡresult.ValueSlot = append(Ꮡresult.ValueSlot, y);
+                    // for _, z := range OfSliceIndex([]int{…})
+                    var seqᴛ4 = OfSliceIndex<nint, slice<nint>>(slice<nint>([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]));
+                    var rangeᴛ4 = new golib.RangeFuncState();
+                    seqᴛ4([GoFunc("TestMultiBreak1-range4")] (nint _, nint z) => {
+                        rangeᴛ4.Enter();
                         if ((z & 1) == 1) {
-                            continue;
+                            return rangeᴛ4.Continue();
                         }
-                        result = append(result, z);
+                        Ꮡresult.ValueSlot = append(Ꮡresult.ValueSlot, z);
                         if (z >= 4) {
-                            goto break_W;
+                            nextᴛ1 = 2;
+                            return rangeᴛ4.Break();
                         }
+                        return rangeᴛ4.Continue();
+                    });
+                    rangeᴛ4.Exit();
+                    if (nextᴛ1 > 0) {
+                        return rangeᴛ3.Break();
                     }
-                    result = append(result, -y);
+                    Ꮡresult.ValueSlot = append(Ꮡresult.ValueSlot, -y);
+                    return rangeᴛ3.Continue();
+                });
+                rangeᴛ3.Exit();
+                if (nextᴛ1 > 0) {
+                    return rangeᴛ2.Break();
                 }
-                result = append(result, x);
+                Ꮡresult.ValueSlot = append(Ꮡresult.ValueSlot, x);
+                return rangeᴛ2.Continue();
+            });
+            rangeᴛ2.Exit();
+            if (nextᴛ1 == 2) {
+                nextᴛ1 = 0;
+                return rangeᴛ1.Break();
             }
-continue_W:;
-        }
-break_W:;
+            return rangeᴛ1.Continue();
+        });
+        rangeᴛ1.Exit();
         if (!slices.Equal<slice<nint>, nint>(expect, result)) {
             t.Errorf("Expected %v, got %v", expect, result);
         }
@@ -1266,31 +1519,64 @@ public static void TestMultiBreak2(ж<T> Ꮡt) {
             }
         }, ref ᒐ);
 
-W:
-        foreach (var (_, w) in range<nint, nint>(OfSliceIndex<nint, slice<nint>>(slice<nint>([1000, 2000])).Invoke)) {
-            result = append(result, w);
+        // W: for _, w := range OfSliceIndex([]int{…})
+        var seqᴛ1 = OfSliceIndex<nint, slice<nint>>(slice<nint>([1000, 2000]));
+        var rangeᴛ1 = new golib.RangeFuncState();
+        nint nextᴛ1 = default;
+        seqᴛ1([GoFunc("TestMultiBreak2-range1")] (nint _, nint w) => {
+            rangeᴛ1.Enter();
+            Ꮡresult.ValueSlot = append(Ꮡresult.ValueSlot, w);
             if (w == 2000) {
-                break;
+                return rangeᴛ1.Break();
             }
-            foreach (var (_, x) in range<nint, nint>(BadOfSliceIndex<nint, slice<nint>>(slice<nint>([100, 200, 300, 400])).Invoke)) {
-                foreach (var (_, y) in range<nint, nint>(BadOfSliceIndex<nint, slice<nint>>(slice<nint>([10, 20, 30, 40])).Invoke)) {
-                    result = append(result, y);
-                    foreach (var (_, z) in range<nint, nint>(OfSliceIndex<nint, slice<nint>>(slice<nint>([1, 2, 3, 4, 5, 6, 7, 8, 9, 10])).Invoke)) {
+            // for _, x := range BadOfSliceIndex([]int{…})
+            var seqᴛ2 = BadOfSliceIndex<nint, slice<nint>>(slice<nint>([100, 200, 300, 400]));
+            var rangeᴛ2 = new golib.RangeFuncState();
+            seqᴛ2([GoFunc("TestMultiBreak2-range2")] (nint _, nint x) => {
+                rangeᴛ2.Enter();
+                // for _, y := range BadOfSliceIndex([]int{…})
+                var seqᴛ3 = BadOfSliceIndex<nint, slice<nint>>(slice<nint>([10, 20, 30, 40]));
+                var rangeᴛ3 = new golib.RangeFuncState();
+                seqᴛ3([GoFunc("TestMultiBreak2-range3")] (nint _, nint y) => {
+                    rangeᴛ3.Enter();
+                    Ꮡresult.ValueSlot = append(Ꮡresult.ValueSlot, y);
+                    // for _, z := range OfSliceIndex([]int{…})
+                    var seqᴛ4 = OfSliceIndex<nint, slice<nint>>(slice<nint>([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]));
+                    var rangeᴛ4 = new golib.RangeFuncState();
+                    seqᴛ4([GoFunc("TestMultiBreak2-range4")] (nint _, nint z) => {
+                        rangeᴛ4.Enter();
                         if ((z & 1) == 1) {
-                            continue;
+                            return rangeᴛ4.Continue();
                         }
-                        result = append(result, z);
+                        Ꮡresult.ValueSlot = append(Ꮡresult.ValueSlot, z);
                         if (z >= 4) {
-                            goto break_W;
+                            nextᴛ1 = 2;
+                            return rangeᴛ4.Break();
                         }
+                        return rangeᴛ4.Continue();
+                    });
+                    rangeᴛ4.Exit();
+                    if (nextᴛ1 > 0) {
+                        return rangeᴛ3.Break();
                     }
-                    result = append(result, -y);
+                    Ꮡresult.ValueSlot = append(Ꮡresult.ValueSlot, -y);
+                    return rangeᴛ3.Continue();
+                });
+                rangeᴛ3.Exit();
+                if (nextᴛ1 > 0) {
+                    return rangeᴛ2.Break();
                 }
-                result = append(result, x);
+                Ꮡresult.ValueSlot = append(Ꮡresult.ValueSlot, x);
+                return rangeᴛ2.Continue();
+            });
+            rangeᴛ2.Exit();
+            if (nextᴛ1 == 2) {
+                nextᴛ1 = 0;
+                return rangeᴛ1.Break();
             }
-continue_W:;
-        }
-break_W:;
+            return rangeᴛ1.Continue();
+        });
+        rangeᴛ1.Exit();
         if (!slices.Equal<slice<nint>, nint>(expect, result)) {
             t.Errorf("Expected %v, got %v", expect, result);
         }
@@ -1322,31 +1608,64 @@ public static void TestMultiBreak3(ж<T> Ꮡt) {
             }
         }, ref ᒐ);
 
-W:
-        foreach (var (_, w) in range<nint, nint>(OfSliceIndex<nint, slice<nint>>(slice<nint>([1000, 2000])).Invoke)) {
-            result = append(result, w);
+        // W: for _, w := range OfSliceIndex([]int{…})
+        var seqᴛ1 = OfSliceIndex<nint, slice<nint>>(slice<nint>([1000, 2000]));
+        var rangeᴛ1 = new golib.RangeFuncState();
+        nint nextᴛ1 = default;
+        seqᴛ1([GoFunc("TestMultiBreak3-range1")] (nint _, nint w) => {
+            rangeᴛ1.Enter();
+            Ꮡresult.ValueSlot = append(Ꮡresult.ValueSlot, w);
             if (w == 2000) {
-                break;
+                return rangeᴛ1.Break();
             }
-            foreach (var (_, x) in range<nint, nint>(OfSliceIndex<nint, slice<nint>>(slice<nint>([100, 200, 300, 400])).Invoke)) {
-                foreach (var (_, y) in range<nint, nint>(OfSliceIndex<nint, slice<nint>>(slice<nint>([10, 20, 30, 40])).Invoke)) {
-                    result = append(result, y);
-                    foreach (var (_, z) in range<nint, nint>(BadOfSliceIndex<nint, slice<nint>>(slice<nint>([1, 2, 3, 4, 5, 6, 7, 8, 9, 10])).Invoke)) {
+            // for _, x := range OfSliceIndex([]int{…})
+            var seqᴛ2 = OfSliceIndex<nint, slice<nint>>(slice<nint>([100, 200, 300, 400]));
+            var rangeᴛ2 = new golib.RangeFuncState();
+            seqᴛ2([GoFunc("TestMultiBreak3-range2")] (nint _, nint x) => {
+                rangeᴛ2.Enter();
+                // for _, y := range OfSliceIndex([]int{…})
+                var seqᴛ3 = OfSliceIndex<nint, slice<nint>>(slice<nint>([10, 20, 30, 40]));
+                var rangeᴛ3 = new golib.RangeFuncState();
+                seqᴛ3([GoFunc("TestMultiBreak3-range3")] (nint _, nint y) => {
+                    rangeᴛ3.Enter();
+                    Ꮡresult.ValueSlot = append(Ꮡresult.ValueSlot, y);
+                    // for _, z := range BadOfSliceIndex([]int{…})
+                    var seqᴛ4 = BadOfSliceIndex<nint, slice<nint>>(slice<nint>([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]));
+                    var rangeᴛ4 = new golib.RangeFuncState();
+                    seqᴛ4([GoFunc("TestMultiBreak3-range4")] (nint _, nint z) => {
+                        rangeᴛ4.Enter();
                         if ((z & 1) == 1) {
-                            continue;
+                            return rangeᴛ4.Continue();
                         }
-                        result = append(result, z);
+                        Ꮡresult.ValueSlot = append(Ꮡresult.ValueSlot, z);
                         if (z >= 4) {
-                            goto break_W;
+                            nextᴛ1 = 2;
+                            return rangeᴛ4.Break();
                         }
+                        return rangeᴛ4.Continue();
+                    });
+                    rangeᴛ4.Exit();
+                    if (nextᴛ1 > 0) {
+                        return rangeᴛ3.Break();
                     }
-                    result = append(result, -y);
+                    Ꮡresult.ValueSlot = append(Ꮡresult.ValueSlot, -y);
+                    return rangeᴛ3.Continue();
+                });
+                rangeᴛ3.Exit();
+                if (nextᴛ1 > 0) {
+                    return rangeᴛ2.Break();
                 }
-                result = append(result, x);
+                Ꮡresult.ValueSlot = append(Ꮡresult.ValueSlot, x);
+                return rangeᴛ2.Continue();
+            });
+            rangeᴛ2.Exit();
+            if (nextᴛ1 == 2) {
+                nextᴛ1 = 0;
+                return rangeᴛ1.Break();
             }
-continue_W:;
-        }
-break_W:;
+            return rangeᴛ1.Continue();
+        });
+        rangeᴛ1.Exit();
         if (!slices.Equal<slice<nint>, nint>(expect, result)) {
             t.Errorf("Expected %v, got %v", expect, result);
         }
@@ -1452,22 +1771,37 @@ public static void TestPanickyIterator2(ж<T> t) {
         // for _, x := range OfSliceIndex([]int{…})
         var seqᴛ1 = OfSliceIndex<nint, slice<nint>>(slice<nint>([100, 200]));
         var rangeᴛ1 = new golib.RangeFuncState();
+        nint nextᴛ1 = default;
         seqᴛ1([GoFunc("TestPanickyIterator2-range1")] (nint _, nint x) => {
             rangeᴛ1.Enter();
             Ꮡresult.ValueSlot = append(Ꮡresult.ValueSlot, x);
-Y:
-            foreach (var (_, y) in range<nint, nint>(VeryBadOfSliceIndex<nint, slice<nint>>(slice<nint>([10, 20])).Invoke)) {
+            // Y: for _, y := range VeryBadOfSliceIndex([]int{…})
+            var seqᴛ2 = VeryBadOfSliceIndex<nint, slice<nint>>(slice<nint>([10, 20]));
+            var rangeᴛ2 = new golib.RangeFuncState();
+            seqᴛ2([GoFunc("TestPanickyIterator2-range2")] (nint _, nint y) => {
+                rangeᴛ2.Enter();
                 Ꮡresult.ValueSlot = append(Ꮡresult.ValueSlot, y);
 
-                foreach (var (k, z) in range<nint, nint>(PanickyOfSliceIndex<nint, slice<nint>>(slice<nint>([1, 2])).Invoke)) {
+                // for k, z := range PanickyOfSliceIndex([]int{…})
+                var seqᴛ3 = PanickyOfSliceIndex<nint, slice<nint>>(slice<nint>([1, 2]));
+                var rangeᴛ3 = new golib.RangeFuncState();
+                seqᴛ3([GoFunc("TestPanickyIterator2-range3")] (nint k, nint z) => {
+                    rangeᴛ3.Enter();
                     Ꮡresult.ValueSlot = append(Ꮡresult.ValueSlot, z);
                     if (k == 1) {
-                        goto break_Y;
+                        nextᴛ1 = 4;
+                        return rangeᴛ3.Break();
                     }
+                    return rangeᴛ3.Continue();
+                });
+                rangeᴛ3.Exit();
+                if (nextᴛ1 == 4) {
+                    nextᴛ1 = 0;
+                    return rangeᴛ2.Break();
                 }
-continue_Y:;
-            }
-break_Y:;
+                return rangeᴛ2.Continue();
+            });
+            rangeᴛ2.Exit();
             return rangeᴛ1.Continue();
         });
         rangeᴛ1.Exit();
@@ -1499,22 +1833,37 @@ public static void TestPanickyIterator2Check(ж<T> t) {
         // for _, x := range Check2(OfSliceIndex([]int{…}))
         var seqᴛ1 = Check2<nint, nint>(OfSliceIndex<nint, slice<nint>>(slice<nint>([100, 200])));
         var rangeᴛ1 = new golib.RangeFuncState();
+        nint nextᴛ1 = default;
         seqᴛ1([GoFunc("TestPanickyIterator2Check-range1")] (nint _, nint x) => {
             rangeᴛ1.Enter();
             Ꮡresult.ValueSlot = append(Ꮡresult.ValueSlot, x);
-Y:
-            foreach (var (_, y) in range<nint, nint>(Check2<nint, nint>(VeryBadOfSliceIndex<nint, slice<nint>>(slice<nint>([10, 20]))).Invoke)) {
+            // Y: for _, y := range Check2(VeryBadOfSliceIndex([]int{…}))
+            var seqᴛ2 = Check2<nint, nint>(VeryBadOfSliceIndex<nint, slice<nint>>(slice<nint>([10, 20])));
+            var rangeᴛ2 = new golib.RangeFuncState();
+            seqᴛ2([GoFunc("TestPanickyIterator2Check-range2")] (nint _, nint y) => {
+                rangeᴛ2.Enter();
                 Ꮡresult.ValueSlot = append(Ꮡresult.ValueSlot, y);
 
-                foreach (var (k, z) in range<nint, nint>(Check2<nint, nint>(PanickyOfSliceIndex<nint, slice<nint>>(slice<nint>([1, 2]))).Invoke)) {
+                // for k, z := range Check2(PanickyOfSliceIndex([]int{…}))
+                var seqᴛ3 = Check2<nint, nint>(PanickyOfSliceIndex<nint, slice<nint>>(slice<nint>([1, 2])));
+                var rangeᴛ3 = new golib.RangeFuncState();
+                seqᴛ3([GoFunc("TestPanickyIterator2Check-range3")] (nint k, nint z) => {
+                    rangeᴛ3.Enter();
                     Ꮡresult.ValueSlot = append(Ꮡresult.ValueSlot, z);
                     if (k == 1) {
-                        goto break_Y;
+                        nextᴛ1 = 4;
+                        return rangeᴛ3.Break();
                     }
+                    return rangeᴛ3.Continue();
+                });
+                rangeᴛ3.Exit();
+                if (nextᴛ1 == 4) {
+                    nextᴛ1 = 0;
+                    return rangeᴛ2.Break();
                 }
-continue_Y:;
-            }
-break_Y:;
+                return rangeᴛ2.Continue();
+            });
+            rangeᴛ2.Exit();
             return rangeᴛ1.Continue();
         });
         rangeᴛ1.Exit();
@@ -1546,22 +1895,37 @@ public static void TestPanickyIterator3(ж<T> t) {
         // for _, x := range OfSliceIndex([]int{…})
         var seqᴛ1 = OfSliceIndex<nint, slice<nint>>(slice<nint>([100, 200]));
         var rangeᴛ1 = new golib.RangeFuncState();
+        nint nextᴛ1 = default;
         seqᴛ1([GoFunc("TestPanickyIterator3-range1")] (nint _, nint x) => {
             rangeᴛ1.Enter();
             Ꮡresult.ValueSlot = append(Ꮡresult.ValueSlot, x);
-Y:
-            foreach (var (_, y) in range<nint, nint>(VeryBadOfSliceIndex<nint, slice<nint>>(slice<nint>([10, 20])).Invoke)) {
+            // Y: for _, y := range VeryBadOfSliceIndex([]int{…})
+            var seqᴛ2 = VeryBadOfSliceIndex<nint, slice<nint>>(slice<nint>([10, 20]));
+            var rangeᴛ2 = new golib.RangeFuncState();
+            seqᴛ2([GoFunc("TestPanickyIterator3-range2")] (nint _, nint y) => {
+                rangeᴛ2.Enter();
                 Ꮡresult.ValueSlot = append(Ꮡresult.ValueSlot, y);
 
-                foreach (var (k, z) in range<nint, nint>(OfSliceIndex<nint, slice<nint>>(slice<nint>([1, 2])).Invoke)) {
+                // for k, z := range OfSliceIndex([]int{…})
+                var seqᴛ3 = OfSliceIndex<nint, slice<nint>>(slice<nint>([1, 2]));
+                var rangeᴛ3 = new golib.RangeFuncState();
+                seqᴛ3([GoFunc("TestPanickyIterator3-range3")] (nint k, nint z) => {
+                    rangeᴛ3.Enter();
                     Ꮡresult.ValueSlot = append(Ꮡresult.ValueSlot, z);
                     if (k == 1) {
-                        goto break_Y;
+                        nextᴛ1 = 4;
+                        return rangeᴛ3.Break();
                     }
+                    return rangeᴛ3.Continue();
+                });
+                rangeᴛ3.Exit();
+                if (nextᴛ1 == 4) {
+                    nextᴛ1 = 0;
+                    return rangeᴛ2.Break();
                 }
-continue_Y:;
-            }
-break_Y:;
+                return rangeᴛ2.Continue();
+            });
+            rangeᴛ2.Exit();
             return rangeᴛ1.Continue();
         });
         rangeᴛ1.Exit();
@@ -1592,22 +1956,37 @@ public static void TestPanickyIterator3Check(ж<T> t) {
         // for _, x := range Check2(OfSliceIndex([]int{…}))
         var seqᴛ1 = Check2<nint, nint>(OfSliceIndex<nint, slice<nint>>(slice<nint>([100, 200])));
         var rangeᴛ1 = new golib.RangeFuncState();
+        nint nextᴛ1 = default;
         seqᴛ1([GoFunc("TestPanickyIterator3Check-range1")] (nint _, nint x) => {
             rangeᴛ1.Enter();
             Ꮡresult.ValueSlot = append(Ꮡresult.ValueSlot, x);
-Y:
-            foreach (var (_, y) in range<nint, nint>(Check2<nint, nint>(VeryBadOfSliceIndex<nint, slice<nint>>(slice<nint>([10, 20]))).Invoke)) {
+            // Y: for _, y := range Check2(VeryBadOfSliceIndex([]int{…}))
+            var seqᴛ2 = Check2<nint, nint>(VeryBadOfSliceIndex<nint, slice<nint>>(slice<nint>([10, 20])));
+            var rangeᴛ2 = new golib.RangeFuncState();
+            seqᴛ2([GoFunc("TestPanickyIterator3Check-range2")] (nint _, nint y) => {
+                rangeᴛ2.Enter();
                 Ꮡresult.ValueSlot = append(Ꮡresult.ValueSlot, y);
 
-                foreach (var (k, z) in range<nint, nint>(Check2<nint, nint>(OfSliceIndex<nint, slice<nint>>(slice<nint>([1, 2]))).Invoke)) {
+                // for k, z := range Check2(OfSliceIndex([]int{…}))
+                var seqᴛ3 = Check2<nint, nint>(OfSliceIndex<nint, slice<nint>>(slice<nint>([1, 2])));
+                var rangeᴛ3 = new golib.RangeFuncState();
+                seqᴛ3([GoFunc("TestPanickyIterator3Check-range3")] (nint k, nint z) => {
+                    rangeᴛ3.Enter();
                     Ꮡresult.ValueSlot = append(Ꮡresult.ValueSlot, z);
                     if (k == 1) {
-                        goto break_Y;
+                        nextᴛ1 = 4;
+                        return rangeᴛ3.Break();
                     }
+                    return rangeᴛ3.Continue();
+                });
+                rangeᴛ3.Exit();
+                if (nextᴛ1 == 4) {
+                    nextᴛ1 = 0;
+                    return rangeᴛ2.Break();
                 }
-continue_Y:;
-            }
-break_Y:;
+                return rangeᴛ2.Continue();
+            });
+            rangeᴛ2.Exit();
             return rangeᴛ1.Continue();
         });
         rangeᴛ1.Exit();
@@ -1691,85 +2070,133 @@ public static void TestPanickyIterator4Check(ж<T> t) {
 
 internal static slice<nint> veryBad(slice<nint> s) {
     ref var result = ref heap<slice<nint>>(out var Ꮡresult);
-X:
-    foreach (var (_, x) in range<nint, nint>(OfSliceIndex<nint, slice<nint>>(slice<nint>([1, 2, 3])).Invoke)) {
-        result = append(result, x);
+    // X: for _, x := range OfSliceIndex([]int{…})
+    var seqᴛ1 = OfSliceIndex<nint, slice<nint>>(slice<nint>([1, 2, 3]));
+    var rangeᴛ1 = new golib.RangeFuncState();
+    nint nextᴛ1 = default;
+    var sʗ1 = s;
+    seqᴛ1([GoFunc("veryBad-range1")] (nint _, nint x) => {
+        rangeᴛ1.Enter();
 
-        foreach (var (_, y) in range<nint, nint>(VeryBadOfSliceIndex<nint, slice<nint>>(s).Invoke)) {
-            result = append(result, y);
-            goto break_X;
+        Ꮡresult.ValueSlot = append(Ꮡresult.ValueSlot, x);
+
+        // for _, y := range VeryBadOfSliceIndex(s)
+        var seqᴛ2 = VeryBadOfSliceIndex<nint, slice<nint>>(sʗ1);
+        var rangeᴛ2 = new golib.RangeFuncState();
+        seqᴛ2([GoFunc("veryBad-range2")] (nint _, nint y) => {
+            rangeᴛ2.Enter();
+            Ꮡresult.ValueSlot = append(Ꮡresult.ValueSlot, y);
+            nextᴛ1 = 2;
+            return rangeᴛ2.Break();
+        });
+        rangeᴛ2.Exit();
+        if (nextᴛ1 == 2) {
+            nextᴛ1 = 0;
+            return rangeᴛ1.Break();
         }
         // for _, z := range OfSliceIndex([]int{…})
-        var seqᴛ1 = OfSliceIndex<nint, slice<nint>>(slice<nint>([100, 200, 300]));
-        var rangeᴛ1 = new golib.RangeFuncState();
-        seqᴛ1([GoFunc("veryBad-range1")] (nint _, nint z) => {
-            rangeᴛ1.Enter();
+        var seqᴛ3 = OfSliceIndex<nint, slice<nint>>(slice<nint>([100, 200, 300]));
+        var rangeᴛ3 = new golib.RangeFuncState();
+        seqᴛ3([GoFunc("veryBad-range3")] (nint _, nint z) => {
+            rangeᴛ3.Enter();
             Ꮡresult.ValueSlot = append(Ꮡresult.ValueSlot, z);
             if (z == 100) {
-                return rangeᴛ1.Break();
+                return rangeᴛ3.Break();
             }
-            return rangeᴛ1.Continue();
+            return rangeᴛ3.Continue();
         });
-        rangeᴛ1.Exit();
-continue_X:;
-    }
-break_X:;
+        rangeᴛ3.Exit();
+        return rangeᴛ1.Continue();
+    });
+    rangeᴛ1.Exit();
     return result;
 }
 
 internal static slice<nint> veryBadCheck(slice<nint> s) {
     ref var result = ref heap<slice<nint>>(out var Ꮡresult);
-X:
-    foreach (var (_, x) in range<nint, nint>(OfSliceIndex<nint, slice<nint>>(slice<nint>([1, 2, 3])).Invoke)) {
-        result = append(result, x);
+    // X: for _, x := range OfSliceIndex([]int{…})
+    var seqᴛ1 = OfSliceIndex<nint, slice<nint>>(slice<nint>([1, 2, 3]));
+    var rangeᴛ1 = new golib.RangeFuncState();
+    nint nextᴛ1 = default;
+    var sʗ1 = s;
+    seqᴛ1([GoFunc("veryBadCheck-range1")] (nint _, nint x) => {
+        rangeᴛ1.Enter();
 
-        foreach (var (_, y) in range<nint, nint>(Check2<nint, nint>(VeryBadOfSliceIndex<nint, slice<nint>>(s)).Invoke)) {
-            result = append(result, y);
-            goto break_X;
+        Ꮡresult.ValueSlot = append(Ꮡresult.ValueSlot, x);
+
+        // for _, y := range Check2(VeryBadOfSliceIndex(s))
+        var seqᴛ2 = Check2<nint, nint>(VeryBadOfSliceIndex<nint, slice<nint>>(sʗ1));
+        var rangeᴛ2 = new golib.RangeFuncState();
+        seqᴛ2([GoFunc("veryBadCheck-range2")] (nint _, nint y) => {
+            rangeᴛ2.Enter();
+            Ꮡresult.ValueSlot = append(Ꮡresult.ValueSlot, y);
+            nextᴛ1 = 2;
+            return rangeᴛ2.Break();
+        });
+        rangeᴛ2.Exit();
+        if (nextᴛ1 == 2) {
+            nextᴛ1 = 0;
+            return rangeᴛ1.Break();
         }
         // for _, z := range OfSliceIndex([]int{…})
-        var seqᴛ1 = OfSliceIndex<nint, slice<nint>>(slice<nint>([100, 200, 300]));
-        var rangeᴛ1 = new golib.RangeFuncState();
-        seqᴛ1([GoFunc("veryBadCheck-range1")] (nint _, nint z) => {
-            rangeᴛ1.Enter();
+        var seqᴛ3 = OfSliceIndex<nint, slice<nint>>(slice<nint>([100, 200, 300]));
+        var rangeᴛ3 = new golib.RangeFuncState();
+        seqᴛ3([GoFunc("veryBadCheck-range3")] (nint _, nint z) => {
+            rangeᴛ3.Enter();
             Ꮡresult.ValueSlot = append(Ꮡresult.ValueSlot, z);
             if (z == 100) {
-                return rangeᴛ1.Break();
+                return rangeᴛ3.Break();
             }
-            return rangeᴛ1.Continue();
+            return rangeᴛ3.Continue();
         });
-        rangeᴛ1.Exit();
-continue_X:;
-    }
-break_X:;
+        rangeᴛ3.Exit();
+        return rangeᴛ1.Continue();
+    });
+    rangeᴛ1.Exit();
     return result;
 }
 
 internal static slice<nint> okay(slice<nint> s) {
     ref var result = ref heap<slice<nint>>(out var Ꮡresult);
-X:
-    foreach (var (_, x) in range<nint, nint>(OfSliceIndex<nint, slice<nint>>(slice<nint>([1, 2, 3])).Invoke)) {
-        result = append(result, x);
+    // X: for _, x := range OfSliceIndex([]int{…})
+    var seqᴛ1 = OfSliceIndex<nint, slice<nint>>(slice<nint>([1, 2, 3]));
+    var rangeᴛ1 = new golib.RangeFuncState();
+    nint nextᴛ1 = default;
+    var sʗ1 = s;
+    seqᴛ1([GoFunc("okay-range1")] (nint _, nint x) => {
+        rangeᴛ1.Enter();
 
-        foreach (var (_, y) in range<nint, nint>(OfSliceIndex<nint, slice<nint>>(s).Invoke)) {
-            result = append(result, y);
-            goto break_X;
+        Ꮡresult.ValueSlot = append(Ꮡresult.ValueSlot, x);
+
+        // for _, y := range OfSliceIndex(s)
+        var seqᴛ2 = OfSliceIndex<nint, slice<nint>>(sʗ1);
+        var rangeᴛ2 = new golib.RangeFuncState();
+        seqᴛ2([GoFunc("okay-range2")] (nint _, nint y) => {
+            rangeᴛ2.Enter();
+            Ꮡresult.ValueSlot = append(Ꮡresult.ValueSlot, y);
+            nextᴛ1 = 2;
+            return rangeᴛ2.Break();
+        });
+        rangeᴛ2.Exit();
+        if (nextᴛ1 == 2) {
+            nextᴛ1 = 0;
+            return rangeᴛ1.Break();
         }
         // for _, z := range OfSliceIndex([]int{…})
-        var seqᴛ1 = OfSliceIndex<nint, slice<nint>>(slice<nint>([100, 200, 300]));
-        var rangeᴛ1 = new golib.RangeFuncState();
-        seqᴛ1([GoFunc("okay-range1")] (nint _, nint z) => {
-            rangeᴛ1.Enter();
+        var seqᴛ3 = OfSliceIndex<nint, slice<nint>>(slice<nint>([100, 200, 300]));
+        var rangeᴛ3 = new golib.RangeFuncState();
+        seqᴛ3([GoFunc("okay-range3")] (nint _, nint z) => {
+            rangeᴛ3.Enter();
             Ꮡresult.ValueSlot = append(Ꮡresult.ValueSlot, z);
             if (z == 100) {
-                return rangeᴛ1.Break();
+                return rangeᴛ3.Break();
             }
-            return rangeᴛ1.Continue();
+            return rangeᴛ3.Continue();
         });
-        rangeᴛ1.Exit();
-continue_X:;
-    }
-break_X:;
+        rangeᴛ3.Exit();
+        return rangeᴛ1.Continue();
+    });
+    rangeᴛ1.Exit();
     return result;
 }
 
@@ -1906,7 +2333,7 @@ internal static slice<nint> /*result*/ testBreak1BadDefer(ж<T> t) {
             // for _, y := range OfSliceIndex([]int{…})
             var seqᴛ1 = OfSliceIndex<nint, slice<nint>>(slice<nint>([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]));
             var rangeᴛ1 = new golib.RangeFuncState();
-            seqᴛ1([GoFunc("testBreak1BadDefer-range1")] (nint _, nint y) => {
+            seqᴛ1([GoFunc("testBreak1BadDefer-range2")] (nint _, nint y) => {
                 rangeᴛ1.Enter();
                 if (y == 3) {
                     return rangeᴛ1.Break();
@@ -1955,7 +2382,7 @@ internal static (slice<nint> result, any err) testReturn1(ref T t) {
             var seqᴛ1 = OfSliceIndex<nint, slice<nint>>(slice<nint>([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]));
             var rangeᴛ1 = new golib.RangeFuncState();
             nint nextᴛ1 = default;
-            seqᴛ1([GoFunc("testReturn1-range1")] (nint _, nint y) => {
+            seqᴛ1([GoFunc("testReturn1-range2")] (nint _, nint y) => {
                 rangeᴛ1.Enter();
                 if (y == 3) {
                     nextᴛ1 = -1;
@@ -1997,7 +2424,7 @@ internal static (slice<nint> result, any err) testReturn2(ref T t) {
             var seqᴛ1 = OfSliceIndex<nint, slice<nint>>(slice<nint>([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]));
             var rangeᴛ1 = new golib.RangeFuncState();
             nint nextᴛ1 = default;
-            seqᴛ1([GoFunc("testReturn2-range1")] (nint _, nint y) => {
+            seqᴛ1([GoFunc("testReturn2-range2")] (nint _, nint y) => {
                 rangeᴛ1.Enter();
                 if (y == 3) {
                     nextᴛ1 = -1;
@@ -2039,7 +2466,7 @@ internal static (slice<nint> result, any err) testReturn3(ref T t) {
             var seqᴛ1 = BadOfSliceIndex<nint, slice<nint>>(slice<nint>([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]));
             var rangeᴛ1 = new golib.RangeFuncState();
             nint nextᴛ1 = default;
-            seqᴛ1([GoFunc("testReturn3-range1")] (nint _, nint y) => {
+            seqᴛ1([GoFunc("testReturn3-range2")] (nint _, nint y) => {
                 rangeᴛ1.Enter();
                 if (y == 3) {
                     nextᴛ1 = -1;
@@ -2166,11 +2593,23 @@ internal static (slice<nint> result, any err) testGotoA1(ref T t) {
             defer([GoFunc("testGotoA1.func2")] () => {
                 result = append(result, x * 10);
             }, ref ᒐ);
-            foreach (var (_, y) in range<nint, nint>(OfSliceIndex<nint, slice<nint>>(slice<nint>([1, 2, 3, 4, 5, 6, 7, 8, 9, 10])).Invoke)) {
+            // for _, y := range OfSliceIndex([]int{…})
+            var seqᴛ1 = OfSliceIndex<nint, slice<nint>>(slice<nint>([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]));
+            var rangeᴛ1 = new golib.RangeFuncState();
+            nint nextᴛ1 = default;
+            seqᴛ1([GoFunc("testGotoA1-range2")] (nint _, nint y) => {
+                rangeᴛ1.Enter();
                 if (y == 3) {
-                    goto A;
+                    nextᴛ1 = -2;
+                    return rangeᴛ1.Break();
                 }
                 result = append(result, y);
+                return rangeᴛ1.Continue();
+            });
+            rangeᴛ1.Exit();
+            if (nextᴛ1 == -2) {
+                nextᴛ1 = 0;
+                goto A;
             }
             result = append(result, x);
 A:;
@@ -2198,11 +2637,23 @@ internal static (slice<nint> result, any err) testGotoA2(ref T t) {
             defer([GoFunc("testGotoA2.func2")] () => {
                 result = append(result, x * 10);
             }, ref ᒐ);
-            foreach (var (_, y) in range<nint, nint>(OfSliceIndex<nint, slice<nint>>(slice<nint>([1, 2, 3, 4, 5, 6, 7, 8, 9, 10])).Invoke)) {
+            // for _, y := range OfSliceIndex([]int{…})
+            var seqᴛ1 = OfSliceIndex<nint, slice<nint>>(slice<nint>([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]));
+            var rangeᴛ1 = new golib.RangeFuncState();
+            nint nextᴛ1 = default;
+            seqᴛ1([GoFunc("testGotoA2-range2")] (nint _, nint y) => {
+                rangeᴛ1.Enter();
                 if (y == 3) {
-                    goto A;
+                    nextᴛ1 = -2;
+                    return rangeᴛ1.Break();
                 }
                 result = append(result, y);
+                return rangeᴛ1.Continue();
+            });
+            rangeᴛ1.Exit();
+            if (nextᴛ1 == -2) {
+                nextᴛ1 = 0;
+                goto A;
             }
             result = append(result, x);
 A:;
@@ -2230,11 +2681,23 @@ internal static (slice<nint> result, any err) testGotoA3(ref T t) {
             defer([GoFunc("testGotoA3.func2")] () => {
                 result = append(result, x * 10);
             }, ref ᒐ);
-            foreach (var (_, y) in range<nint, nint>(BadOfSliceIndex<nint, slice<nint>>(slice<nint>([1, 2, 3, 4, 5, 6, 7, 8, 9, 10])).Invoke)) {
+            // for _, y := range BadOfSliceIndex([]int{…})
+            var seqᴛ1 = BadOfSliceIndex<nint, slice<nint>>(slice<nint>([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]));
+            var rangeᴛ1 = new golib.RangeFuncState();
+            nint nextᴛ1 = default;
+            seqᴛ1([GoFunc("testGotoA3-range2")] (nint _, nint y) => {
+                rangeᴛ1.Enter();
                 if (y == 3) {
-                    goto A;
+                    nextᴛ1 = -2;
+                    return rangeᴛ1.Break();
                 }
                 result = append(result, y);
+                return rangeᴛ1.Continue();
+            });
+            rangeᴛ1.Exit();
+            if (nextᴛ1 == -2) {
+                nextᴛ1 = 0;
+                goto A;
             }
             result = append(result, x);
 A:;
@@ -2307,11 +2770,23 @@ internal static (slice<nint> result, any err) testGotoB1(ref T t) {
             defer([GoFunc("testGotoB1.func2")] () => {
                 result = append(result, x * 10);
             }, ref ᒐ);
-            foreach (var (_, y) in range<nint, nint>(OfSliceIndex<nint, slice<nint>>(slice<nint>([1, 2, 3, 4, 5, 6, 7, 8, 9, 10])).Invoke)) {
+            // for _, y := range OfSliceIndex([]int{…})
+            var seqᴛ1 = OfSliceIndex<nint, slice<nint>>(slice<nint>([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]));
+            var rangeᴛ1 = new golib.RangeFuncState();
+            nint nextᴛ1 = default;
+            seqᴛ1([GoFunc("testGotoB1-range2")] (nint _, nint y) => {
+                rangeᴛ1.Enter();
                 if (y == 3) {
-                    goto B;
+                    nextᴛ1 = -2;
+                    return rangeᴛ1.Break();
                 }
                 result = append(result, y);
+                return rangeᴛ1.Continue();
+            });
+            rangeᴛ1.Exit();
+            if (nextᴛ1 == -2) {
+                nextᴛ1 = 0;
+                goto B;
             }
             result = append(result, x);
         }
@@ -2340,11 +2815,23 @@ internal static (slice<nint> result, any err) testGotoB2(ref T t) {
             defer([GoFunc("testGotoB2.func2")] () => {
                 result = append(result, x * 10);
             }, ref ᒐ);
-            foreach (var (_, y) in range<nint, nint>(OfSliceIndex<nint, slice<nint>>(slice<nint>([1, 2, 3, 4, 5, 6, 7, 8, 9, 10])).Invoke)) {
+            // for _, y := range OfSliceIndex([]int{…})
+            var seqᴛ1 = OfSliceIndex<nint, slice<nint>>(slice<nint>([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]));
+            var rangeᴛ1 = new golib.RangeFuncState();
+            nint nextᴛ1 = default;
+            seqᴛ1([GoFunc("testGotoB2-range2")] (nint _, nint y) => {
+                rangeᴛ1.Enter();
                 if (y == 3) {
-                    goto B;
+                    nextᴛ1 = -2;
+                    return rangeᴛ1.Break();
                 }
                 result = append(result, y);
+                return rangeᴛ1.Continue();
+            });
+            rangeᴛ1.Exit();
+            if (nextᴛ1 == -2) {
+                nextᴛ1 = 0;
+                goto B;
             }
             result = append(result, x);
         }
@@ -2373,11 +2860,23 @@ internal static (slice<nint> result, any err) testGotoB3(ref T t) {
             defer([GoFunc("testGotoB3.func2")] () => {
                 result = append(result, x * 10);
             }, ref ᒐ);
-            foreach (var (_, y) in range<nint, nint>(BadOfSliceIndex<nint, slice<nint>>(slice<nint>([1, 2, 3, 4, 5, 6, 7, 8, 9, 10])).Invoke)) {
+            // for _, y := range BadOfSliceIndex([]int{…})
+            var seqᴛ1 = BadOfSliceIndex<nint, slice<nint>>(slice<nint>([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]));
+            var rangeᴛ1 = new golib.RangeFuncState();
+            nint nextᴛ1 = default;
+            seqᴛ1([GoFunc("testGotoB3-range2")] (nint _, nint y) => {
+                rangeᴛ1.Enter();
                 if (y == 3) {
-                    goto B;
+                    nextᴛ1 = -2;
+                    return rangeᴛ1.Break();
                 }
                 result = append(result, y);
+                return rangeᴛ1.Continue();
+            });
+            rangeᴛ1.Exit();
+            if (nextᴛ1 == -2) {
+                nextᴛ1 = 0;
+                goto B;
             }
             result = append(result, x);
         }
