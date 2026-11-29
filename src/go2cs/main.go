@@ -1016,6 +1016,12 @@ func main() {
 					if err := processConversion(inputFilePath, isDir, outputFilePath, options); err != nil {
 						log.Fatalf("Conversion failed: %v\n", err)
 					}
+
+					// A plain package output outside every go2cs root gets the platform default -recurse and
+					// -tests outputs already carry; -tests writes its own beside the test host.
+					if isDir && !options.convertTests {
+						writePackageBuildFiles(outputFilePath, options)
+					}
 				}
 			}
 
