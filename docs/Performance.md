@@ -9,8 +9,8 @@
 > `win-x64` machine, and each names its own toolchain.
 
 > **The Native AOT column predates the Native AOT work** that shipped in 1.26.10.3 and 1.26.11.1
-> ([November 8](NEWS.md#november-8-2026--faster-native-aot-and-a-release-standard-library-from-source) and
-> [November 19](NEWS.md#november-19-2026--go-12611-cgo-conversion-linux-arm64-packages-and-typescripts-compiler-and-sqlite-in-c)).
+> ([November 8](https://github.com/ritchiecarroll/go2cs/blob/master/docs/NEWS.md#november-8-2026--faster-native-aot-and-a-release-standard-library-from-source) and
+> [November 19](https://github.com/ritchiecarroll/go2cs/blob/master/docs/NEWS.md#november-19-2026--go-12611-cgo-conversion-linux-arm64-packages-and-typescripts-compiler-and-sqlite-in-c)).
 > It is re-measured after 1.26.11.2.
 <!-- 2026-11-23 .5 docs pass (P1), UX-6, at master 97cca467a2: the tables were measured on the 1.26.10.2 packages
      (the "Measured on" note above; DATA-hop126-perf.md section 1); the Native AOT changes since are NEWS.md's
@@ -83,7 +83,9 @@ separately by the Startup row.
   `GoReadyToRunUserCode` ([deployments](https://github.com/ritchiecarroll/go2cs/blob/master/docs/Tuning.md#choosing-a-deployment)),
   or the tiered-compilation, dynamic PGO and quick-JIT-for-loops settings
   ([runtime settings](https://github.com/ritchiecarroll/go2cs/blob/master/docs/Tuning.md#net-runtime-settings)). The
-  diagnostic runs with tiering off never appear in the table.
+  diagnostic runs with tiering off never appear in the table. The one import the shared build file adds, golib's
+  `go.lib.twins.targets`, is inert unless a twin switch (`GoTwins` or one of its siblings) is set, and the headline
+  guard refuses every twin switch, so it changes no headline build.
 - **The table is what a user gets.** Each program references the published `go.*` packages from nuget.org, as
   published, and is converted with that release's defaults: the program's own string literals stay plain, and calls
   are counted from the start (a call-counting delay of 0). The tables under History were converted with the defaults
