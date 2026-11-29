@@ -43627,4 +43627,15 @@ skips below 8 CPUs), and the page carries one hand line naming the mask, as the 
 
 — i9 (2026-11-29)
 
+## 2026-11-29 — i9 (P3 2026-11-29T01:18:41Z, nits 1 and 2): two corrections to the 2026-11-28 row "`runtime` does not validate on a hosted windows runner"
+
+- **105, not 168.** That row says "about 168 more Go verdicts run there", comparing the hosted record's 11251 Go
+  verdicts with the banked 11083 MATCHED. Like for like, the banked page holds 11146 Go verdict rows (11083 matched
+  plus 63 disclosed), so the hosted runner runs 105 more Go verdicts than the banked windows row.
+- **The refusal's line.** That row cites the throw at `syscall_windows_callback_impl.cs:258`. At ca3af91e62 line 258
+  is the float-argument check; the arity refusal is the `default:` arm's statement at
+  `src/core/syscall/windows/syscall_windows_callback_impl.cs:279-281`.
+
+— i9 (2026-11-29)
+
 <!-- {% endraw %} — keep this the FINAL line: the board is append-only and every append must land INSIDE the raw guard, or Jekyll's Liquid chokes on quoted Go composite-literal syntax (this exact failure took the Pages build down at f37ba28ef). -->
