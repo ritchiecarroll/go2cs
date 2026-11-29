@@ -20,7 +20,10 @@
 //   TestCgoSecCheckPkgConfigFlags, TestCgoSecCheckCompilerFlagsForInternalLink, cgoSecMakeTestCOFFSection,
 //   cgoSecMakeTestCOFFLongSection, TestCgoSecCheckLinkerInputFiles, TestCgoSecCheckLinkerCOFFDrectve and
 //   TestCgoSecCheckLinkerObjectSections: DERIVED FROM the same file, the functions of those names, names prefixed cgoSec
-//   and each test's body run inside cgoSecTestRun (cmd/go's state as its own tests see it).
+//   and each test's body run inside cgoSecTestRun (cmd/go's state as its own tests see it). Every directory Go's
+//   bodies plant with t.TempDir() is planted with cgoSecTempDir instead, beneath os.TempDir(): t.TempDir() lands
+//   beneath GOTMPDIR when it is set, which cmd/go's isLocalLinkerPath does not admit, so on such a box the planted
+//   directories read as host paths and the scans under test are skipped (P2 on train 19, 2026-11-28).
 
 package main
 
@@ -55,6 +58,30 @@ func cgoSecTestRun(t *testing.T, body func()) {
 		body()
 		return nil
 	})
+}
+
+// cgoSecTempDir is a directory local to the build in cmd/go 1.26.11's sense: beneath os.TempDir(). cmd/go's
+// isLocalLinkerPath admits the working directory, the module cache and os.TempDir(), and not GOTMPDIR, where it puts
+// only its own work directory; t.TempDir() lands beneath GOTMPDIR when it is set (go1.26's testing), so a directory
+// planted there reads as a host path the scans skip (P2 on train 19, 2026-11-28).
+func cgoSecTempDir(t *testing.T) string {
+	t.Helper()
+
+	dir, err := os.MkdirTemp("", "go2cs-cgosec-")
+
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	// A directory left behind is named, as t.TempDir() names one it cannot remove (P3's NIT 2 on 047589c950): a
+	// read-only module cache under the side-list row would otherwise linger unreported.
+	t.Cleanup(func() {
+		if err := os.RemoveAll(dir); err != nil {
+			t.Errorf("cgoSecTempDir: %v", err)
+		}
+	})
+
+	return dir
 }
 
 // cgoSecTestCheck runs a check with cmd/go's state as its own tests see it: the host's GOOS and, in place of the
@@ -496,7 +523,7 @@ func TestCgoFlagsAllowedHoldsAPackagesFlagsToCmdGosAllowlist(t *testing.T) {
 		{"environment exempt", "", []string{"CGO_CFLAGS=-fplugin=./evil.so"}, ""},
 	} {
 		t.Run(row.name, func(t *testing.T) {
-			dir := t.TempDir()
+			dir := cgoSecTempDir(t)
 			files := map[string]string{
 				"go.mod":  "module example.com/flags\n\ngo 1.26\n",
 				"main.go": "package main\n\n/*\n" + row.preamble + "static int x(void) { return 1; }\n*/\nimport \"C\"\n\nfunc main() { _ = C.x() }\n",
@@ -568,7 +595,7 @@ func TestCgoTheRouteRefusesAFlagCmdGoRefusesWithoutTheLoad(t *testing.T) {
 // is refused, "go.mod file not found", while the load's listing reads its #cgo flags, and so the check refuses its
 // -fplugin in cmd/go's words. The proxy is a local directory, so nothing is fetched from the network.
 func TestCgoFlagsAllowedChecksTheListingTheSideBuildCompilesWith(t *testing.T) {
-	root := t.TempDir()
+	root := cgoSecTempDir(t)
 	proxy := filepath.Join(root, "proxy", "example.com", "dep", "@v")
 	main := filepath.Join(root, "main")
 
@@ -643,7 +670,7 @@ func TestCgoFlagsAllowedChecksTheListingTheSideBuildCompilesWith(t *testing.T) {
 
 func TestCgoSecCheckLinkerSysrootFlags(t *testing.T) {
 	cgoSecTestRun(t, func() {
-		dir := t.TempDir()
+		dir := cgoSecTempDir(t)
 		script := filepath.Join(dir, "script.ld")
 		if err := os.WriteFile(script, []byte("PLUGIN(\"/tmp/pwn.so\")\n"), 0644); err != nil {
 			t.Fatal(err)
@@ -674,7 +701,7 @@ func TestCgoSecCheckGCCSpecFiles(t *testing.T) {
 	cgoSecTestRun(t, func() {
 		// Compiler invocations always pass -c, which never evaluates GCC's
 		// *link_command spec (%:include(libsanitizer.spec) / %:include(libgomp.spec)).
-		cwdSpecDir := t.TempDir()
+		cwdSpecDir := cgoSecTempDir(t)
 		if err := os.WriteFile(filepath.Join(cwdSpecDir, "libsanitizer.spec"), []byte("*link_libubsan:\n"), 0644); err != nil {
 			t.Fatal(err)
 		}
@@ -691,7 +718,7 @@ func TestCgoSecCheckGCCSpecFiles(t *testing.T) {
 
 		// Verify -L, -isysroot, and -Wl,-syslibroot reject directories containing
 		// GCC spec files (directly, in subdirectories, or in multilib sibling dirs).
-		specDir := t.TempDir()
+		specDir := cgoSecTempDir(t)
 		if err := os.WriteFile(filepath.Join(specDir, "libgomp.spec"), []byte("*link_gomp: %{!static:}\n"), 0644); err != nil {
 			t.Fatal(err)
 		}
@@ -710,7 +737,7 @@ func TestCgoSecCheckGCCSpecFiles(t *testing.T) {
 		}
 
 		// Subdirectory spec file inside sysroot or -L directory.
-		nestedRoot := t.TempDir()
+		nestedRoot := cgoSecTempDir(t)
 		nestedLib := filepath.Join(nestedRoot, "usr", "lib")
 		if err := os.MkdirAll(nestedLib, 0755); err != nil {
 			t.Fatal(err)
@@ -724,7 +751,7 @@ func TestCgoSecCheckGCCSpecFiles(t *testing.T) {
 
 		// Multilib sibling directory (../lib64/libgomp.spec relative to -L<dir>/sub,
 		// both when <dir>/sub exists and when <dir>/nonexistent does not exist).
-		multiRoot := t.TempDir()
+		multiRoot := cgoSecTempDir(t)
 		subDir := filepath.Join(multiRoot, "sub")
 		lib64Dir := filepath.Join(multiRoot, "lib64")
 		if err := os.MkdirAll(subDir, 0755); err != nil {
@@ -745,7 +772,7 @@ func TestCgoSecCheckGCCSpecFiles(t *testing.T) {
 
 		// Symlinked directory pointing to a directory with a spec file, and
 		// subdirectory symlink inside a -L directory (N-2).
-		linkParent := t.TempDir()
+		linkParent := cgoSecTempDir(t)
 		symDir := filepath.Join(linkParent, "symlink-lib")
 		if err := os.Symlink(specDir, symDir); err == nil {
 			if err := cgoSecCheckLinkerFlags("test", "test", []string{"-L" + symDir, "-fopenmp"}); err == nil {
@@ -791,7 +818,7 @@ func TestCgoSecCheckGCCSpecFiles(t *testing.T) {
 
 		// CWD/package-dir spec checks must not walk ../lib* multilib siblings
 		// (e.g. ./../lib -> host /lib when CWD is a depth-1 directory).
-		cwdParent := t.TempDir()
+		cwdParent := cgoSecTempDir(t)
 		cwdChild := filepath.Join(cwdParent, "app")
 		cwdSiblingLib := filepath.Join(cwdParent, "lib")
 		if err := os.MkdirAll(cwdChild, 0755); err != nil {
@@ -826,7 +853,7 @@ func TestCgoSecCheckGCCSpecFiles(t *testing.T) {
 
 func TestCgoSecCheckLinkerWlFlags(t *testing.T) {
 	cgoSecTestRun(t, func() {
-		dir := t.TempDir()
+		dir := cgoSecTempDir(t)
 		script := filepath.Join(dir, "script.ld")
 		if err := os.WriteFile(script, []byte("PLUGIN(\"/tmp/pwn.so\")\n"), 0644); err != nil {
 			t.Fatal(err)
@@ -988,7 +1015,7 @@ func cgoSecMakeTestCOFFLongSection(longName string) []byte {
 
 func TestCgoSecCheckLinkerInputFiles(t *testing.T) {
 	cgoSecTestRun(t, func() {
-		dir := t.TempDir()
+		dir := cgoSecTempDir(t)
 
 		// 1. GNU ld implicit linker script disguised as a direct .so input (A-4),
 		// or passed via -Wl, flags ending in an object/library extension.
@@ -1043,7 +1070,7 @@ func TestCgoSecCheckLinkerInputFiles(t *testing.T) {
 			}
 		}
 		// Subdirectory symlink inside -L directory pointing to a directory with a linker script (N-2).
-		symSearchDir := t.TempDir()
+		symSearchDir := cgoSecTempDir(t)
 		if err := os.Symlink(libDir, filepath.Join(symSearchDir, "sub")); err == nil {
 			if err := cgoSecCheckLinkerFlags("LDFLAGS", "#cgo LDFLAGS", []string{"-L" + symSearchDir}); err == nil {
 				t.Errorf("expected error for -L directory containing symlinked subdirectory with linker script, got nil")
@@ -1136,7 +1163,7 @@ func TestCgoSecCheckLinkerInputFiles(t *testing.T) {
 
 func TestCgoSecCheckLinkerCOFFDrectve(t *testing.T) {
 	cgoSecTestRun(t, func() {
-		dir := t.TempDir()
+		dir := cgoSecTempDir(t)
 
 		// 1. PE/COFF object with safe .drectve directives should be allowed.
 		safeObj := filepath.Join(dir, "safe_drectve.o")
@@ -1193,7 +1220,7 @@ func TestCgoSecCheckLinkerCOFFDrectve(t *testing.T) {
 
 func TestCgoSecCheckLinkerObjectSections(t *testing.T) {
 	cgoSecTestRun(t, func() {
-		dir := t.TempDir()
+		dir := cgoSecTempDir(t)
 
 		// 1. PE/COFF object with GCC/LLVM LTO sections (.llvmbc or /4 -> .gnu.lto_.symtab.1234) must be rejected.
 		coffLtoShort := filepath.Join(dir, "coff_lto_short.o")
@@ -1447,7 +1474,7 @@ func TestCgoSecCheckLinkerObjectSections(t *testing.T) {
 // itself, not only by the loader (P3's SHOULD 4 on 4b, 2026-11-28). The offline conversion runs no go list -compiled.
 func TestCgoTheRouteScansTheRecordsLinkerDirectories(t *testing.T) {
 	files := cgoFixtureFiles(t, cgoPhase3FixtureDir)
-	evil := filepath.Join(t.TempDir(), "evil")
+	evil := filepath.Join(cgoSecTempDir(t), "evil")
 
 	if err := os.MkdirAll(evil, 0o755); err != nil {
 		t.Fatal(err)
@@ -1781,4 +1808,44 @@ func TestCgoTheRouteListsThePackageOnce(t *testing.T) {
 	if !handed["cgoFlagsAllowed"] || !handed["planCgoSideBuild"] {
 		t.Errorf("planCgoRoute's listing %s is handed to %v, want both cgoFlagsAllowed and planCgoSideBuild", listed, handed)
 	}
+}
+
+// The scans hold on a box that sets GOTMPDIR (P2 on train 19, 2026-11-28). cmd/go 1.26.11 reads GOTMPDIR only for its
+// work directory and admits os.TempDir() alone in isLocalLinkerPath, so a path beneath a GOTMPDIR outside the other
+// roots is a host path, as it is to cmd/go; and the tests' planted directories still read local and are scanned.
+func TestCgoSecScansHoldUnderGOTMPDIR(t *testing.T) {
+	parent := cgoSecTempDir(t)
+	tmp, gotmp := filepath.Join(parent, "tmp"), filepath.Join(parent, "gotmp")
+
+	for _, dir := range []string{tmp, gotmp} {
+		if err := os.MkdirAll(dir, 0o755); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	for _, key := range []string{"TMPDIR", "TMP", "TEMP"} {
+		t.Setenv(key, tmp)
+	}
+
+	t.Setenv("GOTMPDIR", gotmp)
+
+	cgoSecTestRun(t, func() {
+		if cgoSecIsLocalLinkerPath(filepath.Join(gotmp, "lib")) {
+			t.Errorf("a path beneath GOTMPDIR (%s) reads local; cmd/go 1.26.11 admits only os.TempDir() (%s)", gotmp, os.TempDir())
+		}
+
+		specDir := cgoSecTempDir(t)
+
+		if !strings.HasPrefix(specDir, tmp) {
+			t.Fatalf("the planted directory %s is not beneath os.TempDir() %s", specDir, tmp)
+		}
+
+		if err := os.WriteFile(filepath.Join(specDir, "libgomp.spec"), []byte("*link_gomp: %{!static:}\n"), 0o644); err != nil {
+			t.Fatal(err)
+		}
+
+		if err := cgoSecCheckLinkerFlags("test", "test", []string{"-L" + specDir, "-fopenmp"}); err == nil {
+			t.Errorf("the spec directory planted under GOTMPDIR's box was not scanned: -L%s passed", specDir)
+		}
+	})
 }
