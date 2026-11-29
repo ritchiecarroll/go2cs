@@ -193,6 +193,23 @@ func redeclareVar(n int) int {
 	return total
 }
 
+// A blank line after a loop stays a blank line after the statements the loop converts to.
+func spaced(n int) int {
+	total := 0
+	for v := range count(n) {
+		total += v
+	}
+
+	total *= 2
+	for v := range count(n) {
+		if v == 2 {
+			return total
+		}
+	}
+
+	return -total
+}
+
 func main() {
 	fmt.Println(sum(10))
 	fmt.Println(find(5, 3))
@@ -215,4 +232,5 @@ func main() {
 	fmt.Println(withMaps())
 	fmt.Println(redeclare(3))
 	fmt.Println(redeclareVar(4))
+	fmt.Println(spaced(4))
 }
