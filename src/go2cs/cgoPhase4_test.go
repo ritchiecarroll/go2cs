@@ -19,6 +19,7 @@ import (
 	"path/filepath"
 	"regexp"
 	"runtime"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -863,6 +864,30 @@ func TestSqlite3ReadingOnTheSideBuild(t *testing.T) {
 				}
 
 				t.Logf("READING %s go-sqlite3 build error: %s", target, e)
+			}
+
+			// PROBE: the source around each error, so a hosted reading shows the emission it failed on.
+			located := regexp.MustCompile(`(?m)^\s*(\S+\.cs)\((\d+),\d+\): error (CS\d+)`)
+			shown := map[string]bool{}
+
+			for _, match := range located.FindAllStringSubmatch(string(built), -1) {
+				key := match[1] + ":" + match[2]
+
+				if shown[key] || len(shown) == 12 {
+					continue
+				}
+
+				shown[key] = true
+				contents, readErr := os.ReadFile(match[1])
+
+				if readErr != nil {
+					continue
+				}
+
+				lines := strings.Split(strings.ReplaceAll(string(contents), "\r\n", "\n"), "\n")
+				at, _ := strconv.Atoi(match[2])
+				from, to := max(at-25, 1), min(at+6, len(lines))
+				t.Logf("READING %s go-sqlite3 %s at %s:%d:\n%s", target, match[3], filepath.Base(match[1]), at, strings.Join(lines[from-1:to], "\n"))
 			}
 		}
 	}
