@@ -39,7 +39,8 @@ standard library, and runs on Windows, Linux or macOS. **A longer evening:** lot
 
 * **Your code must build with the Go release go2cs tracks**, the one in
   [Requirements](README.md#requirements), which the go2cs dotnet tool downloads for you.
-* **cgo converts only through `-cgo`, and only calls of C a shared library defines or the package's own C defines** ([cgo](#cgo)).
+* **cgo converts only through `-cgo`**: calls of C that a shared library or the package's own C defines, C globals,
+  and callbacks C makes into Go through a function pointer, each within limits ([cgo](#cgo)).
 * **Assembly, `//go:linkname` and deep `unsafe` tricks compile clean, then fail at run time.** Many
   libraries ship a pure-Go fallback behind a build tag. A plain `-recurse` applies the common ones (`safe`, `purego`,
   `noasm`) for you; an explicit `-tags` replaces them, so restate them beside your own.
@@ -53,7 +54,8 @@ standard library, and runs on Windows, Linux or macOS. **A longer evening:** lot
 
 ## What won't make the trip
 
-* **cgo beyond calls of shared-library C functions**: see [cgo](#cgo).
+* **The parts of cgo go2cs does not bind yet**, such as unions, a package's own C++, Objective-C or Fortran files, and
+  a callback on a thread C made: see [cgo](#cgo).
 * **A self-referential constraint over a pointer, when a method shares the element's storage.**
   `Walk[*Node]` under `Walk[N Tree[N]]` with `Children() []N` stops the run with `error GO2CS2002`,
   naming the site and the method. Two related shapes over a pointer element are refused the same way, as
@@ -74,8 +76,18 @@ standard library, and runs on Windows, Linux or macOS. **A longer evening:** lot
   `no implementation reached this compilation`. Convert with the library's pure-Go build tag
   ([below](#third-party-modules-where-they-trip-today)), or write the body in C#. `//go:linkname` into
   the runtime gets the same stub, outside a short list the converter knows.
-* **One generics form.** `type Cell[T any] = struct{ Row, Col T }`, a generic alias of an anonymous
-  struct or interface, gets a warning, and every use is a C# compile error. Name the struct instead.
+* **A few generics forms.** `type Cell[T any] = struct{ Row, Col T }`, a generic alias of an anonymous
+  struct or interface, gets a warning, and every use is a C# compile error. Name the struct instead. A generic
+  function whose method-set constraint go2cs meets through a shape witness stops the run with `error GO2CS2013` at a
+  site the witness cannot reach yet: a type argument or constraint from another package, a method value taken through
+  the type parameter (`f := x.M`), or a value of the type parameter converted to a non-empty interface. Each site is
+  named; calling the method instead of taking its value, or converting a concrete value, gets past it.
+* **An identifier spelled like a name go2cs generates.** A package that declares a name with a letter go2cs writes into
+  generated names (`Ꮡ`, `ᴛ`, `ж` and others), or a `Δ` name equal to one go2cs generates in that package, stops the run
+  with `error GO2CS2015`, naming the identifier. Rename it.
+* **Another package's unexported interface method, met through an embedded struct.** Converting `type U struct{ lib.T }`
+  to `lib.I`, where `I` declares an unexported `m()`, stops the run with `error GO2CS2016` when `U` declares an `m` of
+  its own or `m` returns a value ([known issue](KnownIssues.md#another-packages-unexported-interface-method-met-through-an-embedded-struct-is-refused)).
 * **Code that doesn't type-check for the target** still converts, with the literal text `invalid type`
   where a type is missing (`error GO2CS1003`), and the C# build stops there.
 
@@ -264,6 +276,12 @@ standard library, and runs on Windows, Linux or macOS. **A longer evening:** lot
        are a BOARD row of 2026-10-22 (H); a test host lists a main package's dep lines and none for any other package,
        as Go's test binary does. -->
 * **A few quiet ones**, each rare, where converted code gives a different answer and says nothing:
+  * `cap()` after appending to a slice that does not escape can differ from Go's when `-stack-append` is off, as it
+    is by default for a plain or `-recurse` conversion
+    ([known issue](KnownIssues.md#by-default-cap-after-appending-to-a-slice-that-does-not-escape-can-differ-from-go)).
+  * In a few statement forms, a variable read beside a call sees its value from before the call, where Go's compiler
+    reads it after ([known issue](KnownIssues.md#operand-order-limits)). Both orders are allowed by the Go
+    specification.
   * A variadic function that keeps, returns or captures its `...T` parameter, or `append`s or `copy`s
     into it, works on a private copy: after `f(s...)`, its writes are not the caller's `s`.
   * Copying a struct by value shares any fixed-size array inside an embedded struct.
@@ -343,31 +361,34 @@ standard library, and runs on Windows, Linux or macOS. **A longer evening:** lot
   <!-- docs/phase4/DESIGN-syscall-windows-amd64-trampoline.md section 6, P3's re-read of revision 3 (SHOULD 3,
        2026-11-28): Go makes no CFG check in its trampoline, and neither did the C# function-pointer call under the
        JIT; the check is what keeps the stub from being an unchecked forwarder in a CFG process. -->
-  * Under Native AOT on Windows, `syscall.NewCallback` refuses a func whose type no call site names: one that reaches
-    it only as an `any` value (one stored in an interface before the call, as the runtime's own callback tests do),
-    one whose func type names a type parameter, and, from hand-written C#, a variadic or optional-parameter method,
-    one with a `ref` parameter or more than 16 parameters, or one with a pointer, ref-like or file-local type in its
-    signature. The call panics with "no native code for callback type". Pass the func itself, of its own func type.
-  <!-- docs/phase4/DESIGN-newcallback-native-aot.md: go2cs-gen registers each func type from the call site, which
-       closes the callback binder where Native AOT can see it; a type no call site shows (or one a module initializer
-       cannot name) has no closed binder, and the JIT's reflective path is not available under Native AOT. Measured by
-       TestSyscallNewCallbackNativeAot's "through any" line (2026-11-28). -->
-  * On Windows, `syscall.NewCallback` takes a func of 0 to 16 arguments. Go takes any number whose argument frame fits
-    64 words. A func of 17 or more panics with "N-argument callbacks are not implemented in this port"; under Native
-    AOT it panics with "no native code for callback type" instead, since a func of that many arguments has no type a
-    call site can name.
-  <!-- src/core/syscall/windows/syscall_windows_callback_impl.cs: one binder per arity, generic over a Func, and a Func
-       names at most 16 arguments; Go's limit is callbackMaxFrame (runtime/syscall_windows.go). COORD 201012Z ruled
-       0-16 bound and 17-64 a refusal by name. Measured by TestSyscallNewCallbackNativeAot's arity lines (0 to
-       17, each folding its words in order) and by the runtime's TestStdcallAndCDeclCallbacks (2026-11-28). -->
+* **Under Native AOT on Windows, `syscall.NewCallback` refuses a func whose type no call site names**: one that reaches
+  it only as an `any` value (one stored in an interface before the call, as the runtime's own callback tests do),
+  one whose func type names a type parameter, and, from hand-written C#, a variadic or optional-parameter method,
+  one with a `ref` parameter or more than 16 parameters, or one with a pointer, ref-like or file-local type in its
+  signature. The call panics with "no native code for callback type". Pass the func itself, of its own func type.
+<!-- docs/phase4/DESIGN-newcallback-native-aot.md: go2cs-gen registers each func type from the call site, which
+     closes the callback binder where Native AOT can see it; a type no call site shows (or one a module initializer
+     cannot name) has no closed binder, and the JIT's reflective path is not available under Native AOT. Measured by
+     TestSyscallNewCallbackNativeAot's "through any" line (2026-11-28). -->
+* **On Windows, `syscall.NewCallback` takes a func of 0 to 16 arguments.** Go takes any number whose argument frame fits
+  64 words. A func of 17 or more panics with "N-argument callbacks are not implemented in this port"; under Native
+  AOT it panics with "no native code for callback type" instead, since a func of that many arguments has no type a
+  call site can name.
+<!-- src/core/syscall/windows/syscall_windows_callback_impl.cs: one binder per arity, generic over a Func, and a Func
+     names at most 16 arguments; Go's limit is callbackMaxFrame (runtime/syscall_windows.go). COORD 201012Z ruled
+     0-16 bound and 17-64 a refusal by name. Measured by TestSyscallNewCallbackNativeAot's arity lines (0 to
+     17, each folding its words in order) and by the runtime's TestStdcallAndCDeclCallbacks (2026-11-28). -->
 
 ## cgo
 
 **What converts.** Without `-cgo`, a package whose build selects a file with `import "C"` stops the run with
 `error GO2CS2001`, which names the file. With `-cgo`, on a machine with a C compiler (`go env CC`), a package
-converts when every C use it makes is a call of a C function a shared library defines, passing integers,
-floating-point numbers and pointers, structs of integers and pointers by value, one struct or one scalar by
-pointer, or a `void *` that is nil or points at C memory. A struct with a `void *` member converts by pointer, the
+converts when every C use it makes is one go2cs binds. It calls C functions that a shared library defines, or that the
+package's preamble or its own C or assembly files define (go2cs compiles those into a side library beside the
+bindings). It passes integers, floating-point numbers and pointers, structs of integers and pointers by value, one
+struct or one scalar by pointer, and a `void *` that is nil, points at C memory, or points into Go memory that holds no
+Go pointers (held still for the call). It reads and writes a C variable of a scalar or struct type in place, and C
+can call back into an `//export` through a function pointer Go handed it. A struct with a `void *` member converts by pointer, the
 member nil or C memory, and a C pointer typedef (`typedef const char *T`) converts as a result and as a parameter. `C.CString`, `C.CBytes`, `C.GoString`, `C.GoStringN`,
 `C.GoBytes`, `C.malloc`, `C.free` and `defer C.f(…)` convert, with the package's C types and constants. A
 program that uses the converted package needs only the C library.
@@ -458,13 +479,12 @@ check runs at the package's first C call rather than when it loads.
 <!-- src/go2cs/internal/clihelp/options.go, the -cgo entry's history comment ("Not combinable with -stdlib or -tests. With -recurse, every non-standard-library package of the module loads cgo-on and each cgo package converts this way"); src/go2cs/csproj-template.xml:135 (`<ProjectReference Include="$(go2csPath)gen/go2cs-gen/go2cs-gen.csproj"`) and src/go2cs/csproj-template.xml:187 (`<ProjectReference Include="$(go2csPath)core/golib/golib.csproj" />`). COORD's ruling O2, 2026-11-14 (cgo 3.1's release-path seat). -->
 
 **What is refused, by name.** Each of these is not supported yet; [the Roadmap](Roadmap.md#cgo) says what is planned.
-- a pointer into Go memory handed to C as a `void *`, or to `C.GoBytes`, `C.GoString` or `C.GoStringN`.
-  A pointer into a slice or an array is refused when the package is converted;
-  `unsafe.Pointer(&x)` is refused when the call runs, with a message that names the call. Inside a method
-  with a pointer receiver, `unsafe.Pointer(p)` of a pointer of the receiver's own type is refused when the
+- a pointer into Go memory handed to C as a `void *`, or to `C.GoBytes`, `C.GoString` or `C.GoStringN`, when that
+  memory holds Go pointers (cgo's own rule) or go2cs cannot hold its storage still; the message names the call. Inside
+  a method with a pointer receiver, `unsafe.Pointer(p)` of a pointer of the receiver's own type is refused when the
   package is converted: move the call into a function that takes the pointer as a parameter;
 - a `#define` that is not a constant. A function or variable the preamble defines, or a C or assembly file of the
-  package's own defines, is compiled into a side library beside the bindings (cgo Phase 4 and 4b), except in a package
+  package's own defines, is compiled into a side library beside the bindings, except in a package
   that names `#cgo pkg-config`. A name a C++, Objective-C, Fortran or `.syso` file of the package's own could define
   is refused by name, and so is a name two of the package's files define as a global symbol, which C's link and Go's
   both reject. A file of the package's own that nothing the package's Go uses needs is left out of the conversion,
@@ -473,7 +493,7 @@ check runs at the package's first C call rather than when it loads.
   by name; an export C calls by its name rather than through a function pointer Go handed it; and an export that is
   a method, returns more than one result or a result that is not a C scalar, or takes a parameter that is not a C
   scalar, a `void *` or a pointer to a C type. An export C calls back through a pointer, on the thread of the Go call
-  into C, runs as Go runs it (cgo Phase 5). A panic in it reaches the Go code that called C, as it does under go, and
+  into C, runs as Go runs it. A panic in it reaches the Go code that called C, as it does under go, and
   `recover()` there stops it; but C gets the result's zero value and runs on to the end of its call, where under go
   the C frames between are abandoned. A further callback during that C call returns zero without running Go code, and
   the panic arrives only when the C call returns: a C call that never returns (a loop that keeps calling back) never
@@ -496,8 +516,8 @@ check runs at the package's first C call rather than when it loads.
        clang 22. [plan](PLAN-cgo-interop.md) (internal record, unlinked 2026-10-26, OQ-1);
        docs/phase4/DESIGN-cgo-phase2-pinvoke.md §11.20 -->
 
-**Where it differs from Go.** go2cs never hands C a pointer into Go's memory: it hands C a copy of the one
-struct a pointer points at, and copies it back after the call. So cgo's pointer check differs from Go's in
+**Where it differs from Go.** For a pointer to one Go struct or scalar, go2cs hands C a copy of the value it points
+at, and copies it back after the call. So cgo's pointer check differs from Go's in
 five cases, all where a program breaks or bends cgo's pointer rules. In two, Go panics and go2cs proceeds:
 - a pointer held in a variable, when the object it points into also holds a Go pointer;
 - a pointer held in a variable, when the object it points into lives in package-level memory.
@@ -538,14 +558,11 @@ holds a Go pointer.
 <!-- cgo Phase 3, increment 3.4, the struct image door: docs/phase4/DESIGN-cgo-phase3-marshaling.md 19.7 and 19.9
      (P3's B4 to B8, COORD inbox H 20261125T034229Z); GolibTests GoCgoImagesTests; e2e arms imgaddinto, imgmixed. -->
 
-**A known memory-safety gap: a pointer rebuilt from a number, in three narrow cases.** go2cs refuses, by
-name, any address inside Go memory that it is holding still, even after the address has been through a
-`uintptr`: `u := uintptr(unsafe.Pointer(p))`, then `unsafe.Pointer(u + n)`, the reversed sum
-`unsafe.Pointer(n + uintptr(unsafe.Pointer(p)))`, and a slice element viewed as another type
-(`(*C.int)(unsafe.Pointer(&b[4]))`) and then held as a `uintptr`. Go's own one-expression form,
-`unsafe.Pointer(uintptr(unsafe.Pointer(p)) + n)`, converts to `unsafe.Add`, which go2cs refuses by name, as
-it does `unsafe.Pointer(p)` itself. Three cases still cross, because go2cs is no longer holding the memory,
-or never was. In each, the call goes ahead, and the memory may move while C uses it:
+**A known memory-safety gap: a pointer rebuilt from a number, in three narrow cases.** A number made from a Go
+pointer (`u := uintptr(unsafe.Pointer(p))`, then `unsafe.Pointer(u + n)`, or Go's one-expression form) crosses as
+that Go memory, held still for the call, while go2cs can tell which Go value it came from. Three cases cross as C
+memory instead, because go2cs is no longer holding the memory, or never was. In each, the call goes ahead, and the
+memory may move while C uses it:
 - a number kept after nothing uses `p` any more. go2cs stops holding the memory still, and the number reads
   as C memory. Go's own rules already forbid keeping a pointer as a `uintptr` like this;
 - a number taken inside a method with a pointer receiver, from a pointer of the receiver's own type. go2cs
@@ -627,7 +644,8 @@ differences above.
   choose. Measure your own hot path, in Release.
 * **Startup, memory and shipping.** A converted program loads .NET and one DLL per converted Go package it uses,
   and the JIT compiles each method the first time it runs; package-level tables are built when first read. You ship
-  a .NET app, not Go's small static binary: `dotnet build` output needs the .NET 10 runtime, and
+  a .NET app, not Go's small static binary: `dotnet build` output needs the .NET 10 runtime, or rolls forward to a newer one when
+  no .NET 10 runtime is installed, and
   `dotnet publish -r <runtime>` gives a self-contained folder compiled ahead of time with ReadyToRun, which starts
   noticeably faster (on linux-x64). `dotnet run` and `dotnet build` never get ReadyToRun
   ([how](ConsumingGoFromCSharp.md#rough-edges)).
@@ -640,7 +658,7 @@ differences above.
   (on linux-x64): one IL2104 for each `go.*` package with trim warnings, a handful for a program that uses `fmt`, and
   `-p:TrimmerSingleWarn=false` lists the warnings behind them, most of them golib's, `runtime`'s and `reflect`'s use
   of reflection. A project built from the converted source lists them all. A Native AOT publish adds two more codes: one IL3053
-  for each package with AOT analysis warnings (three: `runtime`, `internal.abi` and `reflect`), and one IL3000, where
+  for each package with AOT analysis warnings (today `runtime`, `internal.abi` and `reflect`), and one IL3000, where
   `runtime` reads `Assembly.Location` to open a symbol file; the path is empty in a native image, and `runtime` falls
   back to reading the file another way.
   <!-- IL3053 and IL3000: P3's cold first-user pass on the published 1.26.11.1 packages (linux-x64, .NET SDK 10.0.404,
@@ -773,21 +791,22 @@ verdict, by full test name. That's a real bar, and narrower than the word sounds
   ([Roadmap](Roadmap.md#go-releases)).
   <!-- The float: src/go2cs/toolchainResolution.go:525 `return strings.TrimPrefix(minor, "go") + ".*"`; the release
        lines: docs/PLAN-version-lines.md (master carries the current Go line with patch hops). -->
-* **One Go release, one .NET release.** Convert with the Go release in
+* **One Go release, built for .NET 10.** Convert with the Go release in
   [Requirements](README.md#requirements), which the go2cs dotnet tool downloads for you; building the
   converter from a clone needs Go 1.26.11 or later (the release `src/go2cs/go.mod` names). `go2cs -version`
   should show that one release throughout. Rebuild after
   every pull. Each [GitHub release](https://github.com/ritchiecarroll/go2cs/releases) carries the converter
   prebuilt for six platforms, with Authenticode-signed Windows executables and a GPG-signed `SHA256SUMS`
   (`SHA256SUMS.asc`, by the key that signs the release tag). Converted projects and the `go.*` packages target
-  `net10.0`.
+  `net10.0`; on a machine with no .NET 10 runtime a converted program runs on a newer one, which the packages are not
+  validated on ([FAQ](FAQ.md)).
   <!-- .github/workflows/release-binaries.yml: a nuget-N.N.N.N tag builds the converter for six platforms and drafts a
        GitHub Release with the archives, SHA256SUMS and the attestation bundle. src/sign-release-binaries.ps1 (the
        release machine) signs the Windows executables and SHA256SUMS on the draft; .github/workflows/attest-release.yml
        attests the archives as the draft then holds them. Signing began with the 1.26.10.2 release. -->
 * **Where it runs.** The standard library is validated on x64 Windows, on Linux, x64 and Arm64 (glibc, on
   Microsoft's build of .NET: Ubuntu's own package has an entry in [Known issues](KnownIssues.md)), and on macOS,
-  Intel and Apple silicon. The [roster](ValidatedTestPackages.md) shows each package's counts on each platform; two
+  Intel and Apple silicon. The [roster](ValidatedTestPackages.md) shows each package's counts on each platform; the
   Windows-only packages have no Linux or macOS reading. The packages ship `win-x64`, `linux-x64`, `linux-arm64`, `osx-x64` and `osx-arm64`; a build for any other platform
   is refused or warned about
   ([Known issues](KnownIssues.md#platforms-the-packages-do-not-ship)).

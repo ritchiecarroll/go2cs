@@ -139,7 +139,9 @@ var options = []Option{
 		Details: "" +
 			"Converts a single cgo package. It loads the package with cgo on (`CGO_ENABLED=1`, which needs a C " +
 			"compiler) and converts it when every use of C it makes is one go2cs binds: calls of C functions a " +
-			"shared library defines ([Limitations](Limitations.md#cgo)). Any other use is refused by name " +
+			"shared library or the package's own C defines, C variables of a scalar or struct type, and " +
+			"callbacks C makes into an `//export` through a function pointer ([Limitations](Limitations.md#cgo)). " +
+			"Any other use is refused by name " +
 			"(`GO2CS2001`, see [Diagnostic codes](DiagnosticCodes.md)), with its reason, before anything is " +
 			"written.<!-- 2026-11-23 .5 docs pass (P1), UX-10 follow-on: no cgo refusal text names a phase " +
 			"(src/go2cs/cgoRoute.go). --> It converts for the machine's own operating system and architecture, or " +
@@ -299,7 +301,7 @@ var options = []Option{
 			"off the cache is never created. Default: `go2cs/probe-cache` under the user cache " +
 			"directory (`~/.cache` on Linux, `%LocalAppData%` on Windows, `~/Library/Caches` on macOS), or the " +
 			"`GO2CS_PROBE_CACHE` environment variable. It is kept apart from your own `GOCACHE` because those runs " +
-			"build the standard library for four targets with flags no ordinary build uses. Go removes entries " +
+			"build the standard library for each target it ships, with flags no ordinary build uses. Go removes entries " +
 			"unused for five days, and deleting the directory is always safe: the next conversion rebuilds what it " +
 			"needs. See [Known issues](KnownIssues.md#a-conversion-keeps-a-go-build-cache-of-its-own).",
 	},

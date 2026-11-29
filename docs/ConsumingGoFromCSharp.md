@@ -718,6 +718,9 @@ Each item is a first surprise, and what to write instead.
   for uuid ([Imports](#imports)).
 - **Warning CS8981 on each alias.** The NuGet packages switch it off for you. With a conversion you reference as
   projects, or with `GoConsumerUsings` set to `false`, add `<NoWarn>$(NoWarn);CS8981</NoWarn>` to the project.
+- **`array<T>.Alias` or a `slice<T>` static member does not compile (CS0119).** With `using static go.builtin`,
+  the builtin functions `array<T>(…)` and `slice<T>(…)` are found first: write `go.array<T>.Alias` and `go.slice<T>`
+  ([Public surface](PublicSurface.md)).
 - **`int n = len(s)` does not compile.** Go's `int` is `nint`: use `var`, `nint`, or a cast ([Numbers](#numbers)).
 - **`error e = nil;` does not compile.** Compare with `nil`, but produce a nil error with `null` or `default`.
 - **`foreach (var (i, v) in s)` does not compile.** `foreach` over a slice or an array gives its values; Go's
@@ -737,8 +740,8 @@ Each item is a first surprise, and what to write instead.
   each method runs. ReadyToRun compiles it ahead of time, and the .NET SDK applies ReadyToRun only when it
   publishes: `dotnet run` and `dotnet build` never do. A program that go2cs converts sets
   `<PublishReadyToRun>true</PublishReadyToRun>` in its project. In your own project that references `go.*`
-  packages, add that property and run the output of `dotnet publish -c Release`. On linux-x64, ReadyToRun cut a
-  converted program's median startup by about a third ([Tuning converted code](Tuning.md#choosing-a-deployment)). A single-file publish also needs
+  packages, add that property and run the output of `dotnet publish -c Release`. ReadyToRun shortens a converted
+  program's startup noticeably; [Tuning converted code](Tuning.md#choosing-a-deployment) has a measurement. A single-file publish also needs
   `<PublishReadyToRunComposite>false</PublishReadyToRunComposite>`, because its default composite image runs the
   ReadyToRun compiler out of memory
   ([Known issues](KnownIssues.md#a-single-file-publish-with-composite-readytorun-runs-out-of-memory)).

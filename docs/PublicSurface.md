@@ -132,7 +132,9 @@ For a project that references `go.*` or `nugetgo.*` packages:
 | `GoKeepSymbolsLoose` | on | Keeps those `.pdb` files beside a single-file publish. |
 
 For a converted project that builds against a local standard library: `GoTargetOS` (`windows`, `linux` or `darwin`)
-picks the platform build of each package.
+and `GoTargetArch` (`amd64` or `arm64`) pick the platform build of each package. Together they name one of the
+targets the standard library is laid out for: `windows/amd64`, `linux/amd64`, `darwin/amd64`, `linux/arm64` or
+`darwin/arm64`.
 
 Other properties go.lib sets are internal and can change.
 

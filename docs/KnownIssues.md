@@ -185,14 +185,19 @@ architecture (`linux-x64` run on `linux-arm64`).
      example moved to linux-riscv64, as S0's gate did. The old anchor is kept as an explicit id: go.lib.targets in the
      packages already published links to it. -->
 
-## On linux-arm64, a few standard-library members throw when called {#on-linux-arm64-15-standard-library-members-throw-when-called}
+## On arm64, a few standard-library members throw when called {#on-linux-arm64-15-standard-library-members-throw-when-called}
 
-The linux-arm64 build of the standard library has a few members that Go implements in arm64 assembly and that have
-no managed body yet, so each throws when called: `getisar0` and `getpfr0` in `internal/cpu`; `getisar0`, `getisar1`,
-`getpfr0` and `getzfr0` in `vendor/golang.org/x/sys/cpu`; `load_g`, `save_g`, `spillArgs`, `unspillArgs`,
-`asmcgocall_no_g`, `emptyfunc`, `panicBounds` and `panicExtend` in `runtime`; and `rawVforkSyscall` in `syscall`.
-Most of them exist only in the linux-arm64 build; the rest are routines that the other builds also leave without a
-body.
+The arm64 builds of the standard library, linux-arm64 and, on the master branch, osx-arm64, have a few members that Go
+implements in arm64 assembly and that have no managed body yet, so each throws when called: `getisar0` and `getpfr0`
+in `internal/cpu`; `getisar0`, `getisar1`, `getpfr0` and `getzfr0` in `vendor/golang.org/x/sys/cpu`; `load_g`,
+`save_g`, `spillArgs`, `unspillArgs`, `asmcgocall_no_g`, `emptyfunc`, `panicBounds` and `panicExtend` in `runtime`;
+and `rawVforkSyscall` in `syscall`. Most of them exist only in the arm64 builds; the rest are routines that the other
+builds also leave without a body. On osx-arm64 the list is the same less `rawVforkSyscall`, which only linux has, plus
+`getMIDR` in `internal/cpu`, which only linux calls.
+<!-- 2026-11-29 (visitor docs audit, KnownIssues.md:188-195): since D6 the shared arm64 folders (internal/cpu/arm64,
+     vendor/golang.org/x/sys/cpu/arm64, runtime/arm64) compile into the darwin/arm64 flavour too, read at 3d30de24b9;
+     rawVforkSyscall is in syscall/linux-arm64 only. The osx-arm64 list (less rawVforkSyscall, plus getMIDR) is P5's
+     census, relayed by COORD 2026-11-29 194746Z (the audit's item (e)). -->
 <!-- 2026-11-15 (P4, docs audit Q3): the heading and text no longer carry the census counts (15; nine and six), which
      no standing process re-measures; the explicit id keeps the old anchor, which published pages link. -->
 
@@ -232,8 +237,8 @@ the limit, but neither has been measured: `DOTNET_EnableWriteXorExecute=0` in th
 mappings each thread uses, and a larger `vm.max_map_count` on the machine.
 
 **Under [async twins](AsyncTwins.md)** (experimental, on the master branch only: build with twins and run with `GO2CS_MN=1`), a goroutine parked in a twin holds no
-thread, so the limit counts only the goroutines blocked in calls the twins do not cover: a `sync.WaitGroup` or
-`sync.Cond` wait, a Lock reached through a `sync.Locker` interface, a cgo or system call. About 16,000 of those blocked
+thread, so the limit counts only the goroutines blocked in calls the twins do not cover: a `sync.Cond` wait, a
+Lock reached through a `sync.Locker` interface, a cgo or system call. About 16,000 of those blocked
 at once end the program the same way (`PAL_SEHException`, then an abort); the same bound avoids it.
 <!-- Source (the M:N sentence): G's s_p convoy row, 2026-11-22, docs/phase4/DESIGN-mn-convoy.md section 7.
      MnBlockReturn (n goroutines blocked on one sync.WaitGroup), linux flavour, Ubuntu 22.04 under WSL, default
@@ -303,7 +308,7 @@ on one carrier and run out of stack at half of it on another, depending on which
 goroutine built with twins can still block somewhere golib does not see: a .NET wait in hand-written C# (`lock`, an
 event, `Task.Wait`, `Thread.Sleep`), or a native call. The scheduler notices a .NET wait that lasts two of its ticks and
 gives the goroutine's processor to other work. For anything else it starts more threads while work waits. In all it
-starts at most 10,000 threads (Go's default; set it with `debug.SetMaxThreads` or `GO2CS_MN_MAXTHREADS`). A program
+starts at most 10,000 threads (Go's default; set it with `debug.SetMaxThreads`). A program
 that needs more ends as Go's does: `runtime: program exceeds 10000-thread limit`, then `fatal error: thread exhaustion`
 and exit status 2.
 <!-- Source: src/core/golib/runtime/GoScheduler.cs, the monitor's sensed retake (N5 3a), re-armed injection and
@@ -514,13 +519,13 @@ that gates each release publishes a C# consumer of the packages and runs it on `
 not measured when it does not. A project that sets no trim mode of its own gets the packages' default, `partial`,
 which is the setting a converted project carries in its generated project file.
 
-A full trim (`TrimMode` set to `full`) produces a program that runs as well. That is measured on `win-x64`, on
-one development machine, with the 1.24.13.5 packages; the hosted check measures the default.
+A full trim (`TrimMode` set to `full`) produces a program that runs as well. That was measured on `win-x64` with
+older packages and has not been re-measured since; the hosted check measures the default.
 
 **What it costs.** With `partial`, Native AOT compiles every `go.*` assembly the program references in
-full, not only the parts the program uses. With the published 1.26.11.1 packages, on `linux-x64` (a 4-core cloud
-machine with 15 GB and .NET SDK 10.0.404), the README walkthrough's program, which uses github.com/fatih/color, took
-18 minutes 9 seconds to publish; the executable is 154.5 MB and runs in 0.21 seconds. A converted project pays the same
+full, not only the parts the program uses. With the published 1.26.11.1 packages, on a 4-core `linux-x64` cloud
+machine, the README walkthrough's program, which uses github.com/fatih/color, took about 18 minutes to publish; the
+executable is about 150 MB and runs in a fraction of a second. A converted project pays the same
 cost, because it uses the same setting. Those packages leave the .NET SDK's identical-method folding on, and that
 pass takes most of the compiler's time; packages newer than 1.26.11.1 turn it off for a Native AOT publish unless
 the project sets `IlcFoldIdenticalMethodBodies`, which makes the publish several times faster and the executable
@@ -655,8 +660,8 @@ A publish that is not a single file never makes a composite image, so it is not 
      from GOCACHE.
      Measured the same day on one very large package of another module: its probe entries took about 2,273 MB
      (about 200 MB of compiled object per target). Plain-statement ask from COORD 10:19Z. -->
-When `-stack-append` is on, go2cs runs `go build` (and `go test -c` for test files) with `-gcflags=-m` for four
-targets for each package it converts, so it emits the same stack-append buffers Go makes. The option is on by
+When `-stack-append` is on, go2cs runs `go build` (and `go test -c` for test files) with `-gcflags=-m` for each
+target the standard library ships, for each package it converts, so it emits the same stack-append buffers Go makes. The option is on by
 default only for `-stdlib` and `-tests`; a plain or `-recurse` conversion runs none of these builds and never
 creates the cache unless you pass `-stack-append=on`
 ([`-stack-append`](CommandLine.md#option-stack-append)). Those builds go into their own cache, not your `GOCACHE`:

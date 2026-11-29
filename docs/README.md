@@ -138,7 +138,9 @@ how to install it from a file on a machine with no network access, and `go2cs to
 ### Building it from source
 
 Clone the repository and install the converter from the clone. `go install` puts the `go2cs` binary in
-`GOBIN` (or `GOPATH/bin`), which a standard Go setup already has on its `PATH`:
+`GOBIN`, or `$(go env GOPATH)/bin` when `GOBIN` is not set. Go's installers do not always put that directory on your
+`PATH` (a Go unpacked from an archive, or the Go the dotnet tool downloads, does not), so add it if `go2cs` is not
+found:
 
 ```shell
 git clone https://github.com/ritchiecarroll/go2cs.git
@@ -173,6 +175,11 @@ go2cs -tests -recurse -go2cspath <go2cs>/src -test-action all module_dir out
 
 # which release this converter belongs to:
 go2cs -version
+
+# the common options, every option, or one option's full explanation:
+go2cs -help
+go2cs -help all
+go2cs -help recurse
 ```
 
 Give the output directory when you convert a package: without it, the C# is written beside the Go input.
@@ -183,7 +190,7 @@ Give the output directory when you convert a package: without it, the C# is writ
 | `-recurse=module,nuget` | Convert only the module's own packages, and reference the dependencies without converting them. Use it when a dependency does not convert yet; the solution builds once the dependencies are in place. |
 | `-tests` | Also convert the Go test suite. With `-test-action all`, build it, run it, and compare its results with `go test`. For a module it takes plain `-recurse`, not `=nuget` or `=module`, and `-go2cspath` with the absolute path of a go2cs clone's `src` folder, whose converted standard library the tests build against. |
 | `-platforms <os/arch>` | The platform to convert for. It defaults to the machine you are on. |
-| `-tags <list>` | The build tags to select files with, as in `go build -tags`. |
+| `-tags <list>` | The build tags to select files with, as in `go build -tags`. Under `-recurse` it replaces the default `safe,purego,noasm`, so restate those beside your own. |
 | `-comments` | Carry the Go comments into the C#. |
 | `-version` | Print the release this converter belongs to, and convert nothing. |
 
@@ -194,8 +201,9 @@ Give the output directory when you convert a package: without it, the C# is writ
 
 Four steps take a Go program with third-party dependencies to a running .NET program:
 
-1. **Start from Go that builds.** Set `GOTOOLCHAIN=local`, so Go uses the release you installed, and
-   run `go build ./...` in your module. A dependency that needs a newer Go has to be pinned to an older
+1. **Start from Go that builds.** Set `GOTOOLCHAIN=local`, so Go uses the release go2cs tracks, and
+   run `go build ./...` in your module. With no Go installed, the go2cs dotnet tool provides that release
+   ([The Go it converts with](DotnetTool.md#the-go-it-converts-with)). A dependency that needs a newer Go has to be pinned to an older
    release first.
 2. **Convert it.** In the module's directory, `go2cs -recurse=nuget . csharp` writes the C# for your
    packages and for every dependency under `csharp/`, and leaves the Go untouched.
