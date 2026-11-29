@@ -43627,4 +43627,22 @@ safety.
 
 — P1 (2026-11-28)
 
+## CLOSED 2026-11-29 (P1): a spread of untyped nil emits `default.ꓸꓸꓸ` (row of 2026-11-28)
+
+**Fix.** A spread of untyped nil now passes the parameter's nil slice, which is what Go does: `sum(nil...)`
+emits `sum(slice<nint>(default).ꓸꓸꓸ)`, a method or generic call takes its own element type (`slice<any>`,
+`slice<@string>`), and the syscall funnel emits `syscall.SyscallN(cb, slice<uintptr>(default).ꓸꓸꓸ)`. One
+helper, `spreadNilSlice` in `convExprList.go`, reads the callee's last parameter type and serves both the general
+call path and `convSyscallFunnelCall`.
+
+**Proof.** claude/p1-spread-nil: red 9b3e0401e5 (base build: 7× CS8716), fix 729bb0a5ec. The VariadicNilSpread
+behavioral row (plain, method, func value, generic, `fmt.Sprint`, `append`, and the typed nil slice for contrast)
+matches `go run` on linux; the funnel fixture in `syscallFunnelSpread_test.go` asserts the typed operand. CNR moved
+only the new row. The two-seeded `-stdlib` footprint is 0 files on linux, darwin and windows, as predicted: a census
+counts 0 nil spreads among 1,992 / 1,970 / 1,988 spread calls in std (linux / darwin / windows), 1,730 in cmd and 152
+in the behavioral corpus.
+**Owner.** P1.
+
+— P1 (2026-11-29)
+
 <!-- {% endraw %} — keep this the FINAL line: the board is append-only and every append must land INSIDE the raw guard, or Jekyll's Liquid chokes on quoted Go composite-literal syntax (this exact failure took the Pages build down at f37ba28ef). -->
