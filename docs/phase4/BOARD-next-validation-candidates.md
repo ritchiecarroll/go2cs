@@ -43759,4 +43759,92 @@ page): it then goes round with new boxes, up to 8 times, and fails by name on th
 
 — P2 (2026-11-28)
 
+## OPEN 2026-11-28 (P2, found in the untyped-const seat): a pure `~string` type parameter does not compile
+
+- **Row.** A type parameter whose type set is `~string` alone fails in four places. Probe (converted at
+  `21982e5b12`, built against that tree): `var hello T = "hi "` declares `any hello`, so `hello + v` is CS0019;
+  `return "lit"` from a func returning `T` is CS0029; the conversion `T(s)` renders `(T)s`, CS0030; and a NAMED string
+  type argument (`type Name string`, `greet(Name("go"))`) is CS0315 against the `ISlice<byte>` constraint the
+  converter writes for `~string`. A plain `string` argument (`pick("x")`) satisfies it. The CS0315 is seen, not rooted.
+- **Why the untyped-const seat left it.** That seat materializes a constant through golib's `ConvertToType<T>`,
+  which has `long`, `ulong` and `double` overloads only. A string constant has no such path, and a named string type
+  is a struct wrapping `@string`, so a generic `@string` to `T` conversion needs a generated surface (or reflection,
+  which would bring back a DynamicallyAccessedMembers annotation; readable output decides between them).
+- **Reach.** No behavioral test has a pure `~string` type parameter (the ones that name `~string` mix it with
+  `~[]byte` and take `IByteSeq`). The standard library has none on the default build: `encoding/json/internal/jsonwire`
+  mixes it with `~[]byte` and builds only under `goexperiment.jsonv2`, and `cmp.Ordered` mixes it with numbers.
+- **Size: MEDIUM.** Root the CS0315 first (no named string reaches the parameter until it is fixed), then the three
+  constant shapes share one materialization. Add a behavioral guard with a named string argument. No seat yet.
+
+— P2 (2026-11-28)
+
+## OPEN 2026-11-28 (P2, P3's probe in the untyped-const seat review): a constraint-interface term hides a numeric set
+
+- **Row.** The two type-set walks (`typeParamIsInteger`, `typeParamIsRealNumeric`, convSliceExpr.go) read each term
+  as a basic type, so a term that is itself a constraint interface reads false: `Integer interface{ Signed |
+  Unsigned }` (the x/exp/constraints spelling), `Number interface{ Integer | Float }`, and `~int32 | ~float64;
+  comparable`. An untyped constant meeting such a parameter keeps the bare literal: P3 measured `any s = 2; return v *
+  3 + s` at `874dfcb30e` and at `21982e5b12`, the same at both, so no regression.
+- **Fix shape.** When a term is an interface, walk that interface's own type set recursively (and skip a
+  `comparable` element, which adds no term), and the three forms take the existing `ConvertToType<T>`
+  materialization. Not prototyped.
+- **Reach.** Not measured in the standard library (x/exp is not vendored into GOROOT); generic numeric code outside
+  it uses this spelling routinely.
+- **Size: SMALL to MEDIUM.** One shared walk, a behavioral arm per spelling. No seat yet.
+
+— P2 (2026-11-28)
+
+## OPEN 2026-11-28 (P2, P3's probe in the untyped-const seat review): a switch over a type-parameter value
+
+- **Row.** `switch v { case 5: }` with `v T` emits `case builtin.ConvertToType<T>(5):`, and `switch { case v > 1.5: }`
+  emits `when v is > builtin.ConvertToType<T>(1.5D)`. Neither is a C# constant, so both are compile errors. An
+  integer set emits both at master since the 11-05 seat. For a mixed set the base emitted `case 5:`, which compiled and
+  never matched a float64, so the untyped-const seat turns a silent miss into a compile error.
+- **Fix shape.** A case value that is not a C# constant lowers to a `when` guard over equality (`case var _ when
+  AreEqual(v, ConvertToType<T>(5))`), or the switch to an if chain. Not prototyped.
+- **Size: SMALL.** One lowering in visitSwitchStmt, a behavioral arm for an integer and a mixed set. No seat yet.
+
+— P2 (2026-11-28)
+
+## OPEN 2026-11-28 (P2, P3's probe in the untyped-const seat review): a float32 type argument rounds a decimal constant twice
+
+- **Row.** A constant typed as a float type parameter travels through golib's `ConvertToType<T>(double)`, so a
+  float32 instantiation rounds the exact constant to float64 and then to float32. Go rounds once. P3's probe: `v *
+  1.00000005960464478` with `float32(1)` is 1.0000001 in Go; through a double it is 1 (the double is exactly the
+  float32 midpoint, which then rounds to even).
+- **Fix shape.** Pass a float32-rounded companion for a set holding float32 (a `float` overload chosen when the
+  instantiation is float32, with the converter emitting both roundings), or a decimal string the helper rounds per
+  instantiation. Readability decides between them.
+- **Reach.** Only constants within one float32 ulp of a float64 midpoint differ; none is known in the corpus.
+- **Size: SMALL.** No seat yet.
+
+— P2 (2026-11-28)
+
+## OPEN 2026-11-28 (P2, P3's probe in the untyped-const seat review): a non-constant conversion into a mixed or float set
+
+- **Row.** `T(n) + T(f)`, with `n int`, `f float64` and `T ~int64 | ~float64`, emits `((T)n) + ((T)f)`, which is
+  CS0030 (C# has no conversion from a value to an unconstrained type parameter). The untyped-const seat materializes
+  only a CONSTANT converted to such a set (`T(9)` is `ConvertToType<T>(9)`); the arm in convCallExpr.go asks for a
+  constant. It fails at compile time, so nothing reads a wrong value.
+- **Fix shape.** The same `builtin.ConvertToType<T>(n)` for a non-constant operand whose type golib has an overload
+  for (the integer and float kinds), keeping Go's truncation rules per kind. Not prototyped.
+- **Size: SMALL.** One arm, a behavioral arm per operand kind. No seat yet.
+
+— P2 (2026-11-28)
+
+## OPEN 2026-11-28 (P2, P3's read of the untyped-const fold round 3): a bare literal or named constant past 64 bits
+
+- **Row.** A constant typed as a float type parameter whose value fits no 64-bit integer keeps its source form when it
+  is a bare literal or a named constant, because the fold keeps those forms at any magnitude: `v / 18446744073709551616`
+  emits `builtin.ConvertToType<T>(18446744073709551616)`, CS1021 (an integer literal too large), and
+  `const huge = 1 << 64; v / huge` emits `builtin.ConvertToType<T>(huge)`, where `huge` is a GoBigConst with no
+  conversion to an overload's parameter type, CS1503. Both failed the same way before the seat; neither reads a wrong
+  value. P3 measured both by probe at `b62aeee97d`.
+- **Fix shape.** In typeParamConstText, the keep-the-form rule does not apply when the value fits no 64-bit integer, so
+  both take the past-64-bit arm's text (`18446744073709551616D`, with the named constant's source as a comment). A
+  behavioral arm for each form. Not prototyped.
+- **Size: SMALL.** Folded at the next touch of the fold (COORD 2026-11-28T18:49:44Z). No seat yet.
+
+— P2 (2026-11-28)
+
 <!-- {% endraw %} — keep this the FINAL line: the board is append-only and every append must land INSIDE the raw guard, or Jekyll's Liquid chokes on quoted Go composite-literal syntax (this exact failure took the Pages build down at f37ba28ef). -->

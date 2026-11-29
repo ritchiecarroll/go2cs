@@ -814,6 +814,15 @@ func typeParamIsNumericWithFloat(tp *types.TypeParam) bool {
 	return hasFloat
 }
 
+// typeParamIsRealNumeric reports whether every term of the type parameter's constraint type-set has an
+// integer or float basic underlying (`~int32 | ~int64`, `~int32 | ~float64`, `~float32 | ~float64`). Go types
+// an untyped constant that meets such a parameter AS the parameter, and golib's ConvertToType<T> has an
+// overload for every constant it can be (long, ulong, double), so the constant is materialized through it. A
+// complex term is not real: ConvertToType has no complex overload.
+func typeParamIsRealNumeric(tp *types.TypeParam) bool {
+	return typeParamIsInteger(tp) || typeParamIsNumericWithFloat(tp)
+}
+
 // typeParamIsStringByteUnion reports whether the type parameter's type set is Go's string-or-bytes
 // union: exactly two terms, one the unnamed `string` and one the unnamed `[]byte`, each with or
 // without `~`, in either order, written inline or through a named constraint (`type Stringish

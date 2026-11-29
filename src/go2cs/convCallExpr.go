@@ -1228,7 +1228,16 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 				return fmt.Sprintf("builtin.ConvertToType<%s>(builtin.ConvertToUInt64<%s>(%s))", targetTypeName, v.getCSharpTypeName(argTP), expr)
 			}
 
-			return fmt.Sprintf("builtin.ConvertToType<%s>(%s)", targetTypeName, expr)
+			return fmt.Sprintf("builtin.ConvertToType<%s>(%s)", targetTypeName, v.typeParamConstText(arg, expr))
+		}
+
+		// A CONSTANT converted to a type parameter whose set admits a float, `T(9)` or `T(0.5)` with
+		// T ~int32 | ~float64, is the parameter's value, as an untyped constant meeting it is: a cast is CS0030,
+		// so it takes the same ConvertToType<T>, the constant folded exactly as convExpr folds one.
+		if targetTP, ok := types.Unalias(v.info.TypeOf(callExpr)).(*types.TypeParam); ok && typeParamIsRealNumeric(targetTP) {
+			if tv, ok := v.info.Types[arg]; ok && tv.Value != nil {
+				return fmt.Sprintf("builtin.ConvertToType<%s>(%s)", targetTypeName, v.typeParamConstText(arg, expr))
+			}
 		}
 
 		// The MIRROR: a conversion FROM an integer-constrained type parameter TO a basic integer
