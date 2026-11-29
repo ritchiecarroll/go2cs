@@ -210,6 +210,28 @@ func spaced(n int) int {
 	return -total
 }
 
+type flag struct{ name string }
+
+func (f flag) show(on bool) string { return fmt.Sprint(f.name, "=", on) }
+
+func flagName(fs []flag, i int) string { return fs[i].name }
+
+// A method value stored under a key that a call computes, in a function with a converted loop. The loop's body
+// captures names, so the call moves ahead of the statement; the copy of the receiver follows it with no blank line.
+func table(fs []flag) []string {
+	names := map[string]func(bool) string{}
+	for i := 0; i < len(fs); i++ {
+		field := fs[i]
+		names[flagName(fs, i)] = field.show
+	}
+	var out []string
+	for i := range count(len(fs)) {
+		show := names[fs[i].name]
+		out = append(out, show(i%2 == 0))
+	}
+	return out
+}
+
 func main() {
 	fmt.Println(sum(10))
 	fmt.Println(find(5, 3))
@@ -233,4 +255,5 @@ func main() {
 	fmt.Println(redeclare(3))
 	fmt.Println(redeclareVar(4))
 	fmt.Println(spaced(4))
+	fmt.Println(table([]flag{{"a"}, {"b"}, {"c"}}))
 }
