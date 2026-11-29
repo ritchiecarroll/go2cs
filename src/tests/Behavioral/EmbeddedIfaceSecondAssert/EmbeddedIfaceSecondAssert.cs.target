@@ -68,6 +68,10 @@ partial struct partial {
     /*embed*/ internal wrap wrap;
 }
 
+// Go method set entry for the promoted 'Hidden.tag()' - selected through an interface embedded
+// below a struct embed of partial; the struct or a shallower embed supplies its other methods.
+[global::go.GoPromotedFrom(typeof(global::go.EmbeddedIfaceSecondAssert.ifacelib_package.Hidden))] internal static @string tag(this partial recvᴛ) => recvᴛ.Hidden.tag();
+
 partial interface pair {
     @string First();
     @string Second();
@@ -92,6 +96,10 @@ partial struct mixedPair {
     /*embed*/ internal firstOwn firstOwn;
     /*embed*/ internal pairHolder pairHolder;
 }
+
+// Go method set entry for the promoted 'pair.Second()' - selected through an interface embedded
+// below a struct embed of mixedPair; the struct or a shallower embed supplies its other methods.
+internal static @string Second(this mixedPair recvᴛ) => recvᴛ.pair.Second();
 
 partial struct NV {
     /*embed*/ public Worker Worker;
