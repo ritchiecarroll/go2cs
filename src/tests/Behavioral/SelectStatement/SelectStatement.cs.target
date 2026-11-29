@@ -200,6 +200,10 @@ internal static partial void main() {
     var cb = new channel<@string>(1);
     ca.ᐸꟷ("hello");
     fmt.Println(firstMsg(ca, cb));
+
+    var (stop, idle) = (new channel<EmptyStruct>(0), new channel<EmptyStruct>(0));
+    close(stop);
+    fmt.Println(nestedMsg(stop, idle));
     var done = new channel<EmptyStruct>(0);
     fmt.Println(poll(done));
     close(done);
@@ -218,6 +222,27 @@ internal static @string firstMsg(channel<@string> a, channel<@string> b) {
     }
     case 1 when bᴛ1.ꟷᐳ(out var m): {
         return "b:"u8 + m;
+    }}
+    return default;
+}
+
+internal static @string nestedMsg(channel<EmptyStruct> quit, channel<EmptyStruct> ready) {
+    var readyᴛ1 = ready;
+    var quitᴛ1 = quit;
+    switch (select(ᐸꟷ(readyᴛ1, ꓸꓸꓸ), ᐸꟷ(quitᴛ1, ꓸꓸꓸ))) {
+    case 0 when readyᴛ1.ꟷᐳ(out _): {
+        return "ready";
+    }
+    case 1 when quitᴛ1.ꟷᐳ(out _): {
+        var readyᴛ2 = ready;
+        switch (builtin.trySelect(ᐸꟷ(readyᴛ2, ꓸꓸꓸ))) {
+        case 0 when readyᴛ2.ꟷᐳ(out _): {
+            return "inner ready";
+        }
+        default: {
+            return "inner default";
+        }}
+        break;
     }}
     return default;
 }

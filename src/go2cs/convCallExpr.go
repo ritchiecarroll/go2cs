@@ -4610,7 +4610,7 @@ func (v *Visitor) applyImplicitConversionOf(funcType, argType types.Type, target
 				// operator dereferenced `.Value` on a BCL primitive (`new addrinfoErrno((nint)
 				// src.Value)` over `@int`, CS0246 — net's darwin leaf, second darwin census).
 				if targetTypeName != argTypeName && !typeIsPrimitiveAlias(argType) && !typeIsPrimitiveAlias(funcType) &&
-					v.conversionRecordHasLocalOperand(funcType, argType, false) {
+					v.conversionRecordHasLocalOperand(funcType, argType, false) && !v.cgoTypeWithForeignOperand(funcType, argType) {
 					// The recorded conversion type names use cross-package import aliases (e.g.
 					// `driver.IsolationLevel`); register them so package_info.cs emits a resolving
 					// `global using` — the STRUCT-conversion branch above already does this, but the
@@ -4654,6 +4654,23 @@ func (v *Visitor) applyImplicitConversionOf(funcType, argType types.Type, target
 	}
 
 	return expr
+}
+
+// cgoTypeWithForeignOperand reports whether one operand of a numeric conversion is a cmd/cgo C type and the other is
+// not declared in this package: go-sqlite3's syscall.Errno(C.sqlite3_system_errno(db)). Such a record has no host the
+// generator can realize. The C type lives in the pseudo-package class, not this package's, and the foreign type cannot
+// be reopened from here, so it hosted a phantom `partial struct Errno` whose `.Value` does not exist (CS1061, the
+// compile seat's reading of go-sqlite3 on the train 20 union). The C type's qualified name (`C.@int`) also read as an
+// imported one to the local-anchor swap below. Declining costs nothing: the call site emits the explicit cast chain,
+// `(syscall.Errno)(uintptr)v`, as it does for the both-foreign pair conversionRecordHasLocalOperand declines.
+func (v *Visitor) cgoTypeWithForeignOperand(funcType, argType types.Type) bool {
+	isCType := func(t types.Type) bool {
+		named, ok := types.Unalias(t).(*types.Named)
+
+		return ok && strings.HasPrefix(named.Obj().Name(), "_Ctype_")
+	}
+
+	return isCType(funcType) && !v.typeDeclaredInConvertedPackage(argType) || isCType(argType) && !v.typeDeclaredInConvertedPackage(funcType)
 }
 
 // conversionRecordHasLocalOperand reports whether a GoImplicitConv record over this operand pair

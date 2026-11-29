@@ -669,6 +669,46 @@ type _Ctype_struct_go2cs_pt struct {
 	}
 }
 
+// Cut (e), offline: a C numeric converted to a FOREIGN named numeric (go-sqlite3's
+// syscall.Errno(C.sqlite3_system_errno(db))) takes the inline cast and records no implicit conversion, whose host the
+// generator could not realize (a phantom `partial struct Errno`, CS1061). A conversion between a C numeric and the
+// package's OWN named numeric (go-sqlite3's C.int(err.Code) over `type ErrNo int`) keeps its record.
+func TestCgoPhase5ACNumericToAForeignNumericRecordsNoImplicitConversion(t *testing.T) {
+	files := cgoFixtureFiles(t, cgoPhase3FixtureDir)
+
+	cgoPhase2Libraries["go2cs_call_twice"] = "libgo2csprobe.so"
+	defer delete(cgoPhase2Libraries, "go2cs_call_twice")
+	files["cgo_import.go"] = strings.Replace(cgoOfflineImportFile(cgoPhase2Libraries), "package cgophase2", "package cgophase3", 1)
+	files["fixture.cgo1.go"] = strings.Replace(files["fixture.cgo1.go"], "import \"unsafe\"", "import \"unsafe\"\nimport \"syscall\"", 1) + `
+func sysErr(v _Ctype_int) syscall.Errno { return syscall.Errno(v) }
+
+type ErrNo int
+
+func back(e ErrNo) _Ctype_int { return _Ctype_int(e) }
+`
+	stderr, output, err := convertCgoOffline(t, files)
+
+	if err != nil {
+		t.Fatalf("%v\n%s", err, stderr)
+	}
+
+	converted, info := readConverted(t, output, "fixture.cs"), readConverted(t, output, "package_info.cs")
+
+	for _, want := range []string{"return (syscall.Errno)(uintptr)v;", "return (C.@int)(int32)e;"} {
+		if !strings.Contains(converted, want) {
+			t.Errorf("the conversion does not read %q:\n%s", want, converted)
+		}
+	}
+
+	if want := "[assembly: GoImplicitConv<ErrNo, C.@int>(Inverted = true, ValueType = \"nint\")]"; !strings.Contains(info, want) {
+		t.Errorf("the local pair's record %q is missing:\n%s", want, info)
+	}
+
+	if strings.Contains(info, "GoImplicitConv<syscall.Errno") {
+		t.Errorf("a record over a C type and a foreign type was written:\n%s", info)
+	}
+}
+
 // cgoPhase5OnAGoroutine renames a program's main to run and gives it a main that runs it on a goroutine and waits for
 // it, so under M:N the program's C calls and their callbacks are on a multiplexed goroutine.
 func cgoPhase5OnAGoroutine(program string) string {
