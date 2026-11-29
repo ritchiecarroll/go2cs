@@ -208,12 +208,15 @@ linux-arm64 packages. [News](NEWS.md) has the full list.
 - goroutine scheduling, many goroutines over a few threads, as an experimental mode that is off unless you build
   and run for it ([Known issues](KnownIssues.md#goroutines-on-a-shared-pool-of-threads-mn-are-experimental-and-off-unless-you-build-and-run-for-them));
   work on it continues ([Performance](#performance));
-- cgo packages converted with their module, against the `go.*` packages, and C memory read through a C struct's
-  pointer fields ([cgo](#cgo));
+- cgo packages converted with their module, against the `go.*` packages; C memory read through a C struct's
+  pointer fields; Go memory handed to C without a copy; a package's own C; C globals; and callbacks from C into Go
+  through a function pointer ([cgo](#cgo));
+- the standard library for Apple-silicon Macs built as `darwin/arm64`, its own build ([Platforms](#platforms));
 - a pointer to an unnamed array type made from an `unsafe.Pointer` and kept in a variable, which now reaches C
   memory, as SQLite's page cache needs;
 - faster start-up under the JIT for programs that ask many method-set questions ([Performance](#performance));
-- a smaller Native AOT publish of a large program, and a type assertion to `error` that answers under Native AOT as
+- a smaller Native AOT publish of a large program, a Native AOT publish several times faster because identical
+  method bodies are no longer folded by default, and a type assertion to `error` that answers under Native AOT as
   it does under the JIT ([Native AOT and trimming](#native-aot-and-trimming));
 - among other changes: `GOMAXPROCS` follows Go's rule, `sync.RWMutex` is Go's own code, and more generics under
   a method-set constraint convert.
@@ -223,8 +226,8 @@ linux-arm64 packages. [News](NEWS.md) has the full list.
        Breaking changes for hand-written C# (array literals, package main's methods, named slice and array methods)
        are listed in docs/DRAFT-news-next.md for the release notes. -->
 
-**Not on the main line yet:** handing Go memory to C without a copy, and converting the `net` resolver with cgo,
-are planned for a release after 1.26.11.2 ([cgo](#cgo)).
+**Not on the main line yet:** converting the `net` resolver with cgo is planned for a release after 1.26.11.2
+([cgo](#cgo)).
 
 ## Phase 4: validation against Go's own tests
 
@@ -342,6 +345,8 @@ AOT. Done so far:
   AOT publish of a large program is smaller and the compiler needs less memory for it (`win-x64`). A type
   assertion to `error` that the method set decides answers as it does under the JIT
   ([Known issues](KnownIssues.md#under-native-aot-a-type-assertion-to-error-that-the-method-set-decides-can-answer-false)).
+  A Native AOT publish no longer folds identical method bodies unless the project asks for it, so it compiles several
+  times faster for a somewhat larger executable ([Tuning](Tuning.md#native-aot-method-body-folding)).
   <!-- 2026-11-23 .5 docs pass (P1), at master 97cca467a2: lever E, 61b23a9888 (train 1), its BOARD row: the converted
        TypeScript parser demo, win-x64, about 29% fewer symbol names, a 13% smaller image, about 25% lower ILC peak
        memory. The error shell: a9ee17b1eb (train 3), claude/p2-aot-structural-hit 05728981b3. Replaces "as an option
@@ -440,11 +445,11 @@ on by default.
 
 ## cgo
 
-**In short.** `go2cs -cgo` converts a Go package that calls C library functions, on a machine with a C
-compiler, alone or with the module it belongs to. Next come publishing cgo packages as NuGet packages, Go memory
-handed to C without a copy, and a real standard-library cgo package; C code written inline in the Go file and
-callbacks from C into Go follow. [Limitations](Limitations.md#cgo) has the detail of what converts and what is
-refused.
+**In short.** `go2cs -cgo` converts a Go package that calls C library functions or C of its own, reads and writes C
+globals, and takes callbacks from C through a function pointer, on a machine with a C compiler, alone or with the
+module it belongs to. Next come a pointer to a pointer that C fills in and a real standard-library cgo package; an
+`//export` C calls by name and a callback on a thread C made come later. [Limitations](Limitations.md#cgo) has the
+detail of what converts and what is refused.
 
 The standard library is converted with `CGO_ENABLED=0`.
 <!-- The plan is [`PLAN-cgo-interop.md`](PLAN-cgo-interop.md) (internal record, unlinked 2026-10-26, OQ-1). -->
@@ -493,16 +498,24 @@ The standard library is converted with `CGO_ENABLED=0`.
   1.26.11.2 does.
 - C memory can be read and written through a C struct's pointer field and through a pointer to a C pointer
   (`**C.T`), as code that walks a list C allocated does.
+- Go memory that holds no Go pointers crosses to C as a `void *`, or as a number made from a Go pointer, held still
+  for the call, and C may keep a Go pointer past the call while a `runtime.Pinner` pins it. `C.GoBytes`,
+  `C.GoString` and `C.GoStringN` read Go memory as Go does.
+- A function or variable the preamble defines, or a C or assembly file of the package's own, is compiled into a side
+  library beside the bindings.
+- A C variable of a scalar or struct type is read and written in place.
+- An `//export` C calls back through a function pointer Go handed it, on the thread of the Go call into C, runs as Go
+  runs it.
 
 **Next, not on the main line yet:**
-- Go memory handed to C without a copy, and a pointer to a pointer that C fills in (`&db`), the rest of Phase 3.
+- A pointer to a pointer that C fills in (`&db`).
 - A real standard-library cgo package, the `net` resolver, converted and validated against its own tests as the
   proof.
 
 Both are planned for a release after 1.26.11.2.
 
-**Later:** C code written inline in the Go file (Phase 4), then `//export` and callbacks from C into Go
-(Phase 5). Until each lands, it is refused by name.
+**Later:** an `//export` C calls by its name, a callback on a thread the C library made, unions, and a package's own
+C++, Objective-C or Fortran files. Until each lands, it is refused by name.
 
 ## Phase 4D: examples, fuzz seed corpora and benchmarks
 
@@ -690,10 +703,10 @@ something else finishing first.
 
 | When | Planned |
 |:--|:--|
-| Now | On the main line, for 1.26.11.2: goroutine scheduling, cgo packages built with their module and against the `go.*` packages, the trimming work for Native AOT, and the start-up cost of a converted process ([1.26.11.1, and the release after it](#the-next-two-releases)). |
-| Next | Publishing cgo packages, once a `go.lib` with the load-time platform check is published. Go memory handed to C without a copy, and the `net` resolver converted with cgo. The .NET 11 measurement stage. The generic-methods design for Go 1.27. The decision on how often later hops run. |
+| Now | On the main line, for 1.26.11.2: goroutine scheduling, cgo packages built with their module and against the `go.*` packages, more of cgo (Go memory handed to C without a copy, a package's own C, C globals, callbacks through a function pointer), the trimming work for Native AOT, and the start-up cost of a converted process ([1.26.11.1, and the release after it](#the-next-two-releases)). |
+| Next | Publishing cgo packages, once a `go.lib` with the load-time platform check is published. The `net` resolver converted with cgo. The .NET 11 measurement stage. The generic-methods design for Go 1.27. The decision on how often later hops run. |
 | Q1 2027 | Go 1.27 hop, by about February. The Phase 4D design kickoff. The allocation work, whose design is written. |
-| Unscheduled | Inline C and callbacks from C (cgo Phases 4 and 5). The Phase 5 stubs that no exported call reaches, each closed when a real use needs it. Interface-conversion performance work. The remaining stack-string increments. Open converter items. |
+| Unscheduled | An `//export` C calls by name, and a callback on a thread C made. The Phase 5 stubs that no exported call reaches, each closed when a real use needs it. Interface-conversion performance work. The remaining stack-string increments. Open converter items. |
 
 ## How progress is tracked
 

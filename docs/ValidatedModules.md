@@ -66,11 +66,11 @@ is a behavioral proof instead: one hosted row per RID it ships.
 the tiered JIT off, the first attempt compiles the acquire path at full optimization before it can wait, which
 on the `linux/amd64` machine that measured it takes longer than 10 ms, so the test fails there and is disclosed as
 `runtime-capability`; the semaphore proof page pins the exact failure. The test depends on timing: on a machine
-fast enough to pass it, the entry reads as orphaned and the package still validates.
+fast enough to pass it, the disclosure goes unused and the package still validates.
 
 **`github.com/google/uuid`:** `TestClockSeqRace` skips on both sides. `TestVersion6` has an upstream race that can
-fail it on either runtime, so it carries a timing-sensitive disclosure; in this reading both sides passed it, and
-the entry is reported as orphaned, the ruled alternative reading.
+fail it on either runtime, so it carries a timing-sensitive disclosure; in this reading both sides passed it, so the
+disclosure went unused, which the validation allows for a timing-sensitive test.
 
 **`github.com/golang-jwt/jwt/v5`:** the module also holds `cmd/jwt` and `test`, which have no tests of their own.
 

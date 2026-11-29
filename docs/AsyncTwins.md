@@ -21,8 +21,8 @@ goroutine resumes, on whichever thread is free, when what it waited for arrives.
 
 The twin of a function returns a task, a `GoTask` (or a `GoTask<T>` for a result), and its body awaits the twins of
 the functions it calls. So a goroutine started on a twin runs as a chain of twins, each awaiting the next, down to the
-operation that actually waits: a channel send or receive, a `select`, or a `time.Sleep`. A `sync.Mutex.Lock` that has
-to wait parks as well, but only inside a function that can also wait on one of those
+operation that actually waits: a channel send or receive, a `select`, a `time.Sleep` or a `sync.WaitGroup.Wait`. A
+`sync.Mutex.Lock` that has to wait parks as well, but only inside a function that can also wait on one of those
 ([Which code gets twins](#which-code-gets-twins)).
 
 A public function that can never wait still gets a twin, so every caller can await it the same way. That twin is a

@@ -2,12 +2,16 @@
 
 Converted Go runs on .NET, and .NET gives you choices: how the program is compiled and deployed, how the runtime
 compiles it while it runs, and a few converter options that change what it costs. This page says which choices matter,
-what each one trades, and which to leave alone. Every claim names the platform it was measured on. For the numbers,
-see the [performance comparison](Performance.md), which is re-measured as the converter changes.
+what each one trades, and which to leave alone. Every claim names the platform it was measured on. The tables on
+this page are readings from one release and one machine each, so read them for their shape, not their exact figures.
+For the numbers, see the [performance comparison](Performance.md), which names the release and machine it was
+measured on.
 
-**In short:** keep the .NET defaults. Publish with ReadyToRun or Native AOT when start time matters, and prefer the JIT over
-Native AOT when tight loops dominate. Do not turn tiered compilation or dynamic PGO off for speed: on `win-x64`,
-the default runtime ran a pointer-heavy benchmark in roughly 40% less time than with either one off.
+**In short:** keep the .NET defaults, apart from the one go2cs changes for you: a Native AOT publish does not fold
+identical method bodies ([below](#native-aot-method-body-folding)). Publish with ReadyToRun or Native AOT when start
+time matters, and prefer the JIT over Native AOT when tight loops dominate. Do not turn tiered compilation or dynamic
+PGO off for speed: on `win-x64`, the default runtime ran a pointer-heavy benchmark in roughly 40% less time than with
+either one off.
 
 **Start-up or steady state: the one setting to know.** A converted program optimizes its hot code from its first
 moment. That keeps a service fast, and it costs a short-lived tool part of its start: on one CPU, about a quarter of a
@@ -564,11 +568,12 @@ for a program that starts many goroutines at once and never recurses deeply in o
 the process with no panic and no deferred calls ([Limitations](Limitations.md)).
 
 Under the experimental M:N scheduler ([Known issues](KnownIssues.md#goroutines-on-a-shared-pool-of-threads-mn-are-experimental-and-off-unless-you-build-and-run-for-them)),
-goroutines built with twins, and `main`, run on carrier threads instead: one per `GOMAXPROCS`, plus one beside each
-step that runs long and one for each carrier blocked in a call (17 to 32 for 1,000 goroutines at 16). Any carrier may
-run `main`, so each reserves 1 GiB, or the goroutine reserve when that is larger. A set `GO2CS_GOROUTINE_STACK` sizes
-the carriers instead, lower or higher, never below 1 MiB, and then bounds `main`'s recursion too. Set it on a host that
-charges each thread's full reserve to a commit limit, such as linux with `vm.overcommit_memory=2`.
+goroutines built with twins, and `main`, run on carrier threads instead: one per `GOMAXPROCS`, plus one beside each step
+that runs long and one for each carrier blocked in a call, so from a little over `GOMAXPROCS` to about twice it. Any
+carrier may run `main`, so each reserves 1 GiB, or the goroutine reserve when that is larger. A set
+`GO2CS_GOROUTINE_STACK` sizes the carriers instead, lower or higher, never below 1 MiB, and then bounds `main`'s
+recursion too. Set it on a host that charges each thread's full reserve to a commit limit, such as linux with
+`vm.overcommit_memory=2`.
 <!-- Source: src/core/golib/runtime/GoScheduler.cs, DefaultCarrierStackSize and CarrierStackSizeFor (M:N row 4, P3 and
      COORD 2026-11-24). The carrier count: MnMixedStorm (MN_STORM_N=1000) on R-LAPTOP, 16 Ps, the scheduler's READING
      peak-carriers=17-32 over nine runs at the row 4 tip 2d2c52a70f. -->
@@ -614,9 +619,11 @@ Turn it on to debug, not in production.
 
 | Option | Why it is not a tuning option |
 |:--|:--|
-| `-var`, `-uco`, `-indent`, `-comments`, `-provenance`, `-license`, `-tree` | Change how the emitted C# reads or what metadata it carries; the program does the same work. |
+| `-var`, `-uco`, `-indent`, `-comments`, `-provenance`, `-license`, `-tree`, `-trimpath` | Change how the emitted C# reads or what metadata it carries; the program does the same work. |
 | `-goroot`, `-gopath`, `-go2cspath`, `-stdlib`, `-recurse`, `-csproj`, `-tags`, `-platforms`, `-cgo` | Choose which Go code is converted and for which platforms, not how it runs. |
-| `-debug`, `-convert-timeout`, `-allow-stale-converter`, `-platform-census`, `-platform-stage`, `-ref-census`, `-version`, `-nuget-map`, `-nuget-map-*`, `-module-*` | Govern the conversion itself, or run an analysis that emits no C#. |
+| `-debug`, `-convert-timeout`, `-allow-stale-converter`, `-platform-census`, `-platform-stage`, `-ref-census`, `-version`, `-nuget-map`, `-nuget-map-*`, `-module-*`, `-probe-cache`, `-warn` | Govern the conversion itself, or run an analysis that emits no C#. |
+| `-stack-append` | Makes `cap()` after an `append` read as Go's, where Go gives a slice that does not escape a stack buffer. The buffer is a heap array in the converted program, so the program's speed and allocations do not change ([Known issues](KnownIssues.md#by-default-cap-after-appending-to-a-slice-that-does-not-escape-can-differ-from-go)). |
+| `-inline-arrays` | Chooses which structs hold their arrays inline, so a struct read from native memory has Go's layout. It is about correctness over native memory, and its run-time cost is not measured. |
 | `-dual-recv`, `-dual-recv-params` | Experimental, for converter development, and off by default: eligible pointer-receiver methods also emit a form that takes the receiver by reference. Their output is not validated, and their run-time cost is not measured. |
 | `-tests`, `-test-*` | Converted test hosts only; `-test-tiered` is covered [above](#net-runtime-settings). |
 | `GOGC`, `GOMEMLIMIT` | Read and reported, but .NET's collector does not follow them ([Limitations](Limitations.md)). |
