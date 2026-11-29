@@ -44042,8 +44042,6 @@ skips below 8 CPUs), and the page carries one hand line naming the mask, as the 
 
 — i9 (2026-11-29)
 
-<!-- {% endraw %} — keep this the FINAL line: the board is append-only and every append must land INSIDE the raw guard, or Jekyll's Liquid chokes on quoted Go composite-literal syntax (this exact failure took the Pages build down at f37ba28ef). -->
-
 
 ## 2026-11-29 — R (.5 Windows visitor walkthrough, pass (a), COORD): between releases a converter built from master emits golib API the published `go.*` packages lack — OPEN, owner P1 (train 22 seat, COORD's ruling (i))
 
@@ -44143,3 +44141,5 @@ skips below 8 CPUs), and the page carries one hand line naming the mask, as the 
 - **Not affected.** The README's own commands run interactively, with no PowerShell-level redirection.
 
 — R (2026-11-29)
+
+<!-- {% endraw %} — keep this the FINAL line: the board is append-only and every append must land INSIDE the raw guard, or Jekyll's Liquid chokes on quoted Go composite-literal syntax (this exact failure took the Pages build down at f37ba28ef). -->
