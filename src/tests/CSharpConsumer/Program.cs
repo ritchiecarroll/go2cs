@@ -190,6 +190,12 @@ static class Program
         nint letters = 0;
         foreach (var w in words) letters += len(w);     // Go: for _, w := range words
         Check("8 foreach gives the values", letters == 16);
+        slice<nint> primes = [2, 3, 5];     // Go: primes := []int{2, 3, 5}
+        slice<@string> none = [];           // an empty slice, not nil
+        Check("8 a collection expression builds a slice<T>", len(primes) == 3 && primes[0] == 2 && primes[2] == 5);
+        Check("8 [] is an empty slice, not nil", len(none) == 0 && none != nil);
+        var named = slice<nint>([2, 3, 5]);
+        Check("8 with var, name the slice type", len(named) == 3 && named[1] == 3);
         Check("8 LINQ sees a slice as its values", words.Count(w => len(w) == 5) == 2);
         List<@string> list = new(words);
         @string[] array = words.ToArray();
