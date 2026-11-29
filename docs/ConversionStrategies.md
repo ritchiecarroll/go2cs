@@ -985,7 +985,7 @@ The [source generators](#source-generators) add module initializers of their own
 golib keeps, such as each package's pointer adapters and zero-value factories. Each one only queues the
 package's registrations; when a lookup in a table misses, golib runs the queued registrations that could answer
 it, so none of that work runs at startup.
-<!-- src/gen/go2cs-gen/DeferredRegistration.cs:22-25#3390c7 (the queueing initializer, ᴛDefer<Name> => GoDeferredRegistrations.<Q>.Defer(ᴛRegister<Name>)); queues: src/core/golib/GoDeferredRegistrations.cs:55-67#f24eed (NativeArrayOpeners, ZeroFactories, Adapters, EscapeRegistry), Defer :91#2fc92d, Run :113#9577db. -->
+<!-- src/gen/go2cs-gen/DeferredRegistration.cs:22-25#3390c7 (the queueing initializer, ᴛDefer<Name> => GoDeferredRegistrations.<Q>.Defer(ᴛRegister<Name>)); queues: src/core/golib/GoDeferredRegistrations.cs:56-68#f24eed (NativeArrayOpeners, ZeroFactories, Adapters, EscapeRegistry), Defer :96#2fc92d, Run :118#9577db. -->
 
 Each hook name reads as "init, import, path". `ᴛ` marks a name the converter makes up, doubled here to
 keep these hooks apart from its other init helpers, and `ꓸ` stands in for the `/` of the import path
@@ -12018,11 +12018,13 @@ package gets one generated module initializer, code that .NET runs when the asse
 initializer only queues the package's registration method on golib's `GoDeferredRegistrations`. When a
 lookup in a registry finds nothing, the registry runs the queued registrations that could answer it (those of
 assemblies that can name every converted type the lookup asks about), then looks again. A program whose lookups
-never miss runs none of them, so under the JIT less code is compiled at startup.
+never miss runs none of them, so under the JIT less code is compiled at startup. Native AOT cannot read which
+assemblies an assembly references, so there a miss runs every queued registration; that code is compiled
+ahead of time, so running it compiles nothing.
 <!-- The queueing initializer:
      src/gen/go2cs-gen/DeferredRegistration.cs:22 (`public static string Initializer(string registry, string name)`).
-     The four queues: src/core/golib/GoDeferredRegistrations.cs:55
-     (`NativeArrayOpeners = new()`), :58 (`ZeroFactories = new()`), :61 (`Adapters = new()`), :67
+     The four queues: src/core/golib/GoDeferredRegistrations.cs:56
+     (`NativeArrayOpeners = new()`), :59 (`ZeroFactories = new()`), :62 (`Adapters = new()`), :68
      (`EscapeRegistry = new()`). Each consumer runs the registrations that can name its key on a miss, then looks
      again: src/core/golib/AdapterRegistry.cs:116 (`GoDeferredRegistrations.Adapters.RunFor(key.Item1, interfaceType)`),
      src/core/golib/builtin.cs:1655 (`GoDeferredRegistrations.ZeroFactories.RunFor(typeof(T))`),

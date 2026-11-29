@@ -39,9 +39,10 @@ namespace go;
 /// A registration whose assembly cannot be read, and any registration golib itself queues, always runs.
 /// </para>
 /// <para>
-/// Native AOT is unchanged: the queued method is a delegate the module initializer creates, so it and every
-/// instantiation it names are compiled exactly as before. An assembly loaded after a run queues its own, and the next
-/// miss runs those that can answer it.
+/// Native AOT is unchanged: it keeps no assembly references (GetReferencedAssemblies is not supported), so there a miss
+/// runs every queued registration, as before the key rule. Those are compiled ahead of time, so the full run costs no
+/// JIT, the cost the key rule removes. An assembly loaded after a run queues its own, and the next miss runs those that
+/// can answer it.
 /// </para>
 /// <para>
 /// The queues live on this class rather than on their registries so that queueing does not run a registry's static
@@ -68,6 +69,10 @@ public sealed class GoDeferredRegistrations
 
     private static readonly Assembly s_golib = typeof(GoDeferredRegistrations).Assembly;
 
+    // Whether this runtime can read an assembly's references. Native AOT cannot (PlatformNotSupportedException);
+    // there a miss runs the whole queue, and no registration's assembly is asked for.
+    private static readonly bool s_keyed = ReferencesReadable();
+
     // Per assembly: the simple names of the assemblies its metadata references, and whether it is converted code (golib,
     // or an assembly that references golib). Both are fixed for an assembly's lifetime.
     private static readonly ConcurrentDictionary<Assembly, HashSet<string>> s_references = new();
@@ -90,7 +95,7 @@ public sealed class GoDeferredRegistrations
     /// <summary>Queues <paramref name="register"/> to run on a miss it can answer.</summary>
     public void Defer(Action register)
     {
-        Assembly? owner = OwnerOf(register);
+        Assembly? owner = s_keyed ? OwnerOf(register) : null;
 
         lock (m_lock)
         {
@@ -149,6 +154,9 @@ public sealed class GoDeferredRegistrations
         if (!m_hasPending)
             return false;
 
+        if (!s_keyed)
+            return Run();
+
         HashSet<Assembly> key = [];
         AddConverted(first, key);
 
@@ -201,6 +209,19 @@ public sealed class GoDeferredRegistrations
         catch (NotSupportedException)
         {
             return null;
+        }
+    }
+
+    private static bool ReferencesReadable()
+    {
+        try
+        {
+            s_golib.GetReferencedAssemblies();
+            return true;
+        }
+        catch (NotSupportedException)
+        {
+            return false;
         }
     }
 

@@ -481,7 +481,9 @@ checkdemo ran 32 registration methods at start-up where it once ran 675. An asse
 its own registrations, and the next miss they could answer runs them. A caller that finds another thread running
 the queue waits for it.
 Under Native AOT nothing is lost: the queued method is a delegate the module initializer creates, so it, and
-every generic instantiation it names, is compiled ahead of time.
+every generic instantiation it names, is compiled ahead of time. Native AOT cannot read an assembly's references,
+so there a miss runs every queued registration, as before the key rule; that code is already compiled, and the
+cost the key rule removes is the JIT's.
 
 The queues live on `GoDeferredRegistrations` rather than on their registries, so queueing does not run a
 registry's static constructor (`GoTypeOps` registers the builtin types in its own). These module initializers
@@ -503,9 +505,9 @@ run.
      src/gen/go2cs-gen/EscapeRegistryGenerator.cs:408 (`DeferredRegistration.Initializer("EscapeRegistry", "EscapingContainers")`),
      src/gen/go2cs-gen/NativeArrayOpenerGenerator.cs:221
      (`DeferredRegistration.Initializer("NativeArrayOpeners", "NativeArrayOpeners")`).
-     The four queues: src/core/golib/GoDeferredRegistrations.cs:55 (`NativeArrayOpeners = new()`), :58
-     (`ZeroFactories = new()`), :61 (`Adapters = new()`), :67 (`EscapeRegistry = new()`); Defer :91
-     (`public void Defer(Action register)`); Run :113 (`internal bool Run()`); the keyed run :147
+     The four queues: src/core/golib/GoDeferredRegistrations.cs:56 (`NativeArrayOpeners = new()`), :59
+     (`ZeroFactories = new()`), :62 (`Adapters = new()`), :68 (`EscapeRegistry = new()`); Defer :96
+     (`public void Defer(Action register)`); Run :118 (`internal bool Run()`); the keyed run :152
      (`internal bool RunFor(Type first, Type? second = null)`); Native AOT :42 (`Native AOT is unchanged`). Each
      consumer runs the registrations that can name its key on a miss, then looks again:
      src/core/golib/AdapterRegistry.cs:116 (`GoDeferredRegistrations.Adapters.RunFor(key.Item1, interfaceType)`),
