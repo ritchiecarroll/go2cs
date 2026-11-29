@@ -1659,11 +1659,48 @@ exported twin, and `wrap` (which embeds `ifacelib.Hidden`) asserted to main's ow
 last is the one that pins the rule: under a receiver-package rule `wrap`'s `tag` would be main's and that
 assertion would hold.
 
-The stated residual is one level further down. A struct that embeds `wrap` (`outer{ wrap }`, `outerp{ *wrap }`)
-gets no forwarder for the methods `wrap` promotes from `Hidden`: go2cs-gen's promotion walk descends into
-embedded structs' declared methods only, and `wrap`'s are twins. So `outer` asserts false to ifacelib's
-`tagger`, and a direct `outer{...}.Other()` does not compile (CS1929). No probe rule is involved, since the
-candidate never exists. It is a BOARD row (OPEN, 2026-11-29) for its own generator seat.
+### An interface embedded below a struct embed promotes its methods, as a Promoted pair or one forwarder each
+
+Go promotes an embedded interface's methods through any number of struct embeds: for `outer{ wrap }` and
+`outerp{ *wrap }`, where `wrap` embeds `ifacelib.Hidden`, `outer` has `tag()` and `Other()`. go2cs-gen promotes
+an embedded struct's DECLARED methods, and `wrap` declares neither (its are twins of the depth-one interface
+embed), so `outer` once got no forwarder at all: it asserted false to ifacelib's `tagger` and to
+`interface{ Other() string }`, and a direct `outer{...}.Other()` was a C# build error (CS1929).
+
+The converter now records the pair the depth-one embed already records,
+`[assembly: GoImplement<outer, ifacelib.Hidden>(Promoted = true)]`, for each named, non-empty interface it finds
+below the struct's own fields through embedded structs (value or pointer), when the struct's VALUE method set
+selects every method of the interface through that embedded field. go2cs-gen then does exactly what it does at
+depth one: the struct implements the interface through its promoted field accessor (`outer.Hidden` is
+`ref wrap.Hidden`), and the twins class carries the method-set entries. The twin-package rule above names
+ifacelib for `tag()`, so main's `localTagger` stays false.
+
+The selection test is Go's promotion rule, read from go/types' selection path rather than restated. An interface
+whose method a shallower embed or the struct itself provides is not recorded as a pair, since the conformance
+member would forward that method to the interface field while Go calls the shallower one, and a C# member wins at
+a direct call. Its remaining methods, the ones Go does select through the deep field, each get a converter
+forwarder in the struct's method holder instead, the shape the pointer-only interface forwarder already has:
+`mixedPair{ firstOwn; pairHolder }`, where `firstOwn` declares `First()` and `pairHolder` embeds `pair`, gets
+`Second()` forwarding to `pairHolder.pair` and keeps its own `First()`. context's `afterFuncCtx` is the corpus case:
+its `cancelCtx` supplies `Done`, `Err` and `Value`, so only `Deadline` comes from the `Context` below it.
+
+A forwarder in the holder belongs to the struct's package, so an unexported method of ANOTHER package carries
+`[GoPromotedFrom(typeof(Iface))]`, and golib's method-set probe takes the method's package from that interface:
+`partial{ ownOther; wrap }` satisfies ifacelib's `tagger` through the `tag()` that `wrap`'s `Hidden` supplies, and
+not main's `localTagger`. A method Go leaves ambiguous at its depth gets nothing, as Go leaves it out of the method
+set. A generic struct is left out, as the depth-one gate cannot judge an uninstantiated type either.
+
+```go
+type wrap struct{ ifacelib.Hidden }
+type outer struct{ wrap }
+
+ifacelib.Tagged(outer{...})              // true; it read false with no depth-two record
+outer{...}.Other()                       // compiles; it was CS1929
+_, ok := any(outer{...}).(localTagger)   // false in both, main's tag() is not ifacelib's
+```
+
+Guarded by the depth-two arms of `EmbeddedIfaceSecondAssert`: `outer`, `*outer` and `outerp` three ways each,
+`partial` and `mixedPair` for the forwarder path, and the direct calls.
 
 ## Anonymous interfaces used as an adapter target are lifted package-wide
 
