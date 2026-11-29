@@ -397,13 +397,18 @@ and match Go's test results. C# written by hand against converted code may need 
   on a small pool of threads, as Go does, instead of one operating-system thread each. The technique is **async
   twins**: a second copy of each function that waits by giving its thread back to the scheduler. It is opt-in: a
   program gets it only when its projects are built with twins, which works only inside a go2cs repository clone, and
-  it runs with `GO2CS_MN=1`. <!-- (b)-dependent --> The published `go.*` packages are not built with twins, and a program that does not opt
-  in runs each goroutine on its own thread, as before. The diagnostics `GO2CS0014`, `GO2CS0015`, `GO2CS0017`,
+  it runs with `GO2CS_MN=1`. The `go.*` packages are built with their twins; a program that does not opt in never
+  calls them and runs each goroutine on its own thread, as before, but a Native AOT publish of it compiles them all
+  the same ([Known issues](KnownIssues.md)). The diagnostics `GO2CS0014`, `GO2CS0015`, `GO2CS0017`,
   `GO2CS0018`, `GO2CS0019`, `GO2CS0020` and `GO2CS0021` come only from a build with twins
   ([Async twins](AsyncTwins.md), [Known issues](KnownIssues.md#goroutines-on-a-shared-pool-of-threads-mn-are-experimental-and-off-unless-you-build-and-run-for-them)).
   <!-- 2026-11-24 (P4, row 18): "async twins" named and docs/AsyncTwins.md linked (COORD 2026-11-21 15:49Z, step 0).
        GO2CS0019 added: it landed with row 7's N1 (train 9, b2c9435159) and is reported only in a build with twins
        (DiagnosticCodes.md row 0019 at cb6def82a2). -->
+  <!-- 2026-11-29 (G, row 17): the sentence on the packages, rewritten for the twinned form the owner ruled on
+       2026-11-27 (GoStdlibTwins defaults to true, src/core/Directory.Build.props; repoguard TestStdlibTwinsDefaultOn).
+       The size it costs is P4's KnownIssues entry native-aot-async-twins-size (HOLD-R17), seated in the same train:
+       link that anchor once both are on master. -->
   <!-- 2026-11-23 (P1): the M:N rows, by first-parent merge: train 3 1c9c6a224e (claude/g-mn-proto-b1 1cfee4a63e, the
        scheduler, the twin generator, GO2CS0014/0015/0017/0018) and da3273f975 (claude/h-mn-origin-table 1fc98cd07c);
        train 4 467912f059 (g-mn-row6-parkstep), 817c346d85 (g-mn-gosched-park); train 5 13c748a241

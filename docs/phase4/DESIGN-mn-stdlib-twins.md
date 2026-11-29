@@ -128,3 +128,12 @@ The pieces after 2 and 3 are recorded in their own DATA files:
 TestStdlibTwinsDefaultOff holds it off. It turns on by default, and the `go.*` packages are packed with twins, only on
 row 10's ruling against section 4's T1-T5 (the owner's 2026-11-21 ruling). Until then a twinned standard library is
 built only by a gate or row 10 itself, with `-p:GoStdlibTwins=true`.
+
+**Amended 2026-11-29 (G, row 17): the flip landed as row 17.** The owner ruled on 2026-11-27 that .5 ships with the
+standard library packed twinned ("Good with shipping with async twins on modules"), and row 16 (DATA-mn-row16-verdict.md)
+scored T1-T5. Nothing implemented the flip; COORD gave it to G as row 17 on 2026-11-29. COORD ruled that the BUILD
+default flips, not only the pack, so the gates validate the bytes that ship. `GoStdlibTwins` now defaults to true,
+and repoguard TestStdlibTwinsDefaultOn (which replaces TestStdlibTwinsDefaultOff) refuses a default other than true
+and any tracked file that turns it off. A plain standard library is a command-line arm only, with
+`-p:GoStdlibTwins=false` (BuildingGo2cs.md). Branch claude/g-row17-stdlib-twins-flip, train 22, with P4's AOT-size
+disclosure (HOLD-R17).

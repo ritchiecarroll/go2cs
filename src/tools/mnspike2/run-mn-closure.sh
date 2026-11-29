@@ -5,10 +5,11 @@
 #   bash src/tools/mnspike2/run-mn-closure.sh [results-dir]
 #   Q1_CLOSURE_PROPS='-p:<Name>=<value> ...' bash src/tools/mnspike2/run-mn-closure.sh [results-dir]
 #
-# Q1_CLOSURE_PROPS adds MSBuild properties to the closure's build, each `-p:Name=value` with no space in it. It is how a
-# caller twins the standard library under the program: GoStdlibTwins set to true there. This script never sets that
-# switch itself: until row 10's T1-T5 ruling flips its default, no tracked file may turn it on (repoguard
-# TestStdlibTwinsDefaultOff), so it comes from the caller's command line or a dispatch input, run by run.
+# Q1_CLOSURE_PROPS adds MSBuild properties to the closure's build, each `-p:Name=value` with no space in it. Since row
+# 17 the standard library under the program is twinned by default (GoStdlibTwins, src/core/Directory.Build.props); a
+# caller that wants it plain sets that switch false there. This script never sets the switch itself: no tracked file
+# may turn it off (repoguard TestStdlibTwinsDefaultOn), so a plain arm comes from the caller's command line or a
+# dispatch input, run by run.
 #
 # Steps: build the converter from src/go2cs; convert the program into results-dir/out; add the tree's
 # Directory.Build.targets import to the output root (a converted program outside the tree needs it for the twin
