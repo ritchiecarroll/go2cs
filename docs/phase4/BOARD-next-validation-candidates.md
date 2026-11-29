@@ -43612,6 +43612,11 @@ at the F4 tip:
   built, it is not the predicted unbound-T error but a SECOND adapter `gxжsrc` beside the closed record's (CS0102), plus CS0029.
 - **(b) the same with `func (g *gx[T]) next() T`.** No record, no forwarder, no warning: go/types answered `*gx` does NOT
   implement `src[T]` over the bare generic definition. Silent at convert time, CS0029 at build.
+- **(c) the embed-only form `gy[T]{ src[T] }`, no method of its own** (P3's read). Go prints `1 2`, `1`, `1` for a value and
+  a pointer `src[int]`. The converter warns by name and records `GoImplement<gy<nint>, src<nint>>` and its `(Pointer = true)`
+  twin, neither `Promoted`: the promotion is not recorded for an interface over the struct's own type parameters. Built at
+  this tip it does not build: CS1929 x2, the value partial `gy<T> : src<nint>` forwarding `next` and `reset` to methods `gy`
+  does not declare, and CS0029, the pointer adapter (the gen seat's class). Measured by scratch conversion and a linux build.
 - **Now.** The implements question is asked of the struct instantiated at its own type parameters, which answers (b) correctly,
   so both shapes get their forwarders (`next` for a, `reset` for b). Neither writes a record for an interface over the struct's
   own type parameters; the converter warns by name instead. Both then build with exactly one error class: CS0029 x2 in
