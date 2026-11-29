@@ -43584,4 +43584,44 @@ safety.
 
 — COORD (2026-11-27)
 
+## OPEN 2026-11-29 (H): the anchored native-box window under-check (after the freeze, with OQ-2)
+
+- **The gap.** An element of a native window never reaches the window check, whether the window is anchored or not.
+  In door 1's overload, `GoCgoArgs.StructPointer<T>(..., out backing, out index)` answers `GoCgoStructPointer.Native`
+  for an `ElemRefBox<T>` whose `NativeElementAddress` is non-zero. That test comes before the Elements arm, which is
+  the only arm that reads the window. Such an element crosses by its address and nothing is checked: not its
+  neighbours, and not the addressed element either.
+  - Over C memory that is right, since there is no Go memory to check.
+  - Over Go memory it is the gap: an ANCHORED box (door B's view of an array field of a struct laid over Go bytes),
+    or a native-backed slice over the same memory.
+  - This row widens P5's door B row "an element of a native-backed array box takes the address-form window".
+- **Reach: zero measured.** The typed path refuses a Go pointer into such an element by name, on the store
+  (`StoreOverGoText`) and on the load (`LoadOverGoText`). The element can hold a Go pointer only after a RAW word
+  write that bypasses the field accessor. go needs three things at once to panic ("cgo argument has Go pointer to
+  unpinned Go pointer"):
+  1. a struct laid over Go bytes, with an array field of a C struct that holds a pointer word;
+  2. a raw word write of a Go pointer into a neighbouring element;
+  3. another element of that field handed to C.
+
+  go2cs hands C the memory unchecked. Nothing in the reach builds the shape:
+  - go-sqlite3 v1.14.53's arrays of C structs are over `C.malloc` memory;
+  - the corpus converts at CGO_ENABLED=0;
+  - no probe arm builds it.
+
+  The miss is a Go-side refusal of a program that is already unsafe, never a wrong result for a program Go runs to
+  its end.
+- **The arm, sized.**
+  - **golib, about 40 lines.** In `StructPointer`'s Native arm, and only when `INativeRooted.IsGenuinelyNativeRoot`
+    is false, walk the anchored window's elements. Decode each element's pointer words through NativeStructMarshal's
+    word table, and refuse a word that `GoPointerWords.NamesGoMemory` reports, with
+    `GoPointerToUnpinnedGoPointer()`. The cost is zero over C memory. The native-backed slice overload takes the
+    same helper.
+  - **Rows:** two GolibTests (an anchored array and an anchored slice, each with a planted word refused and a clean
+    neighbour admitted), and one cgo-e2e arm against go's panic text and exit code.
+  - **Cost:** half a day.
+- **Ruling (COORD 2026-11-29T01:55:19Z).** After the freeze, owner H, taken with cgo OQ-2. No Phase 5 change. The
+  sizing was read at door B's union tip 7056c13053 (GoCgoArgs.cs StructPointer, CgoPointerWords.cs, FieldRefBox.cs).
+
+— H (2026-11-29)
+
 <!-- {% endraw %} — keep this the FINAL line: the board is append-only and every append must land INSIDE the raw guard, or Jekyll's Liquid chokes on quoted Go composite-literal syntax (this exact failure took the Pages build down at f37ba28ef). -->
