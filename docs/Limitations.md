@@ -341,6 +341,15 @@ standard library, and runs on Windows, Linux or macOS. **A longer evening:** lot
   <!-- docs/phase4/DESIGN-syscall-windows-amd64-trampoline.md section 6, P3's re-read of revision 3 (SHOULD 3,
        2026-11-28): Go makes no CFG check in its trampoline, and neither did the C# function-pointer call under the
        JIT; the check is what keeps the stub from being an unchecked forwarder in a CFG process. -->
+  * Under Native AOT on Windows, `syscall.NewCallback` refuses a func whose type no call site names: one that reaches
+    it only as an `any` value (one stored in an interface before the call, as the runtime's own callback tests do),
+    one whose func type names a type parameter, and, from hand-written C#, a variadic or optional-parameter method,
+    one with a `ref` parameter or more than 16 parameters, or one with a pointer, ref-like or file-local type in its
+    signature. The call panics with "no native code for callback type". Pass the func itself, of its own func type.
+  <!-- docs/phase4/DESIGN-newcallback-native-aot.md: go2cs-gen registers each func type from the call site, which
+       closes the callback binder where Native AOT can see it; a type no call site shows (or one a module initializer
+       cannot name) has no closed binder, and the JIT's reflective path is not available under Native AOT. Measured by
+       TestSyscallNewCallbackNativeAot's "through any" line (2026-11-28). -->
 
 ## cgo
 
