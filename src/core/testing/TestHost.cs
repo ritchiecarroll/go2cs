@@ -1361,9 +1361,8 @@ public static class TestHost
 
             // The run root is the containment boundary, not the working directory: a shared fixture
             // legitimately resolves to a SIBLING of the package directory inside the sandbox.
-            if (!source.StartsWith(AppContext.BaseDirectory, StringComparison.OrdinalIgnoreCase) ||
-                !target.StartsWith(runRoot, StringComparison.OrdinalIgnoreCase))
-                throw new InvalidOperationException($"fixture escapes run root: {relativePath}");
+            if (FixtureEscape(source, AppContext.BaseDirectory, target, runRoot) is string escape)
+                throw new InvalidOperationException($"fixture escapes run root: {relativePath} ({escape})");
 
             // A RELOCATED copy of the single-file host has no fixture sources beside it — the
             // os/exec-style tests copy the lone executable to a temp directory and re-exec it,
@@ -1405,6 +1404,22 @@ public static class TestHost
                 "fail each reader with a bare file-not-found. This is a broken build/publish staging " +
                 "path, not a missing test input.");
         }
+    }
+
+    /// <summary>
+    /// Why a fixture copy from <paramref name="source"/> to <paramref name="target"/> leaves its bounds, or
+    /// null when it stays inside them: the source must lie in the host's own directory and the target in the
+    /// run root. The reason names the side that failed and both spellings compared.
+    /// </summary>
+    internal static string? FixtureEscape(string source, string baseDirectory, string target, string runRoot)
+    {
+        if (!source.StartsWith(baseDirectory, StringComparison.OrdinalIgnoreCase))
+            return $"source '{source}' is not inside the host directory '{baseDirectory}'";
+
+        if (!target.StartsWith(runRoot, StringComparison.OrdinalIgnoreCase))
+            return $"target '{target}' is not inside the run root '{runRoot}'";
+
+        return null;
     }
 
     // Whether this host is a lone executable someone copied out — os/exec's TestCommand and
