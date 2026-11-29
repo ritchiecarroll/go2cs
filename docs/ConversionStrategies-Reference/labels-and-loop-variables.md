@@ -70,6 +70,13 @@ break_RowLoop:;
 ```
 Both the `break_<label>`/`continue_<label>` labels are emitted for a labeled `for` **and** a labeled `range`/`foreach` loop (the label target is placed regardless of loop kind; a missing one is CS0159 "no such label"). Guarded by the `ForVariants` behavioral test (labeled `range` with nested `continue`/`break`).
 
+A labeled `switch`, type switch or `select` takes only the break label: `break_<label>:;` follows the
+C# `switch` it lowers to, so `break L` from a nested switch or loop, or from the statement's own
+clause, leaves it as in Go. A labeled `select` lacked the label until 2026-11-29 and failed CS0159; a
+`break L` clause also keeps a blocking select from taking the trailing `return default;` a
+value-returning function otherwise gets after it. Guarded by `LabeledSelectBreak` (standalone, in a
+loop, from a nested switch, from `default:`, and in a value-returning function, against `go run`).
+
 ## A user label on an empty statement emits an explicit empty statement
 
 A Go label can attach to an **empty statement** — `keep:` as the last line of a block, a
