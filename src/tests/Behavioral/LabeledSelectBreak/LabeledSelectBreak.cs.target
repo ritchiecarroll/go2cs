@@ -113,6 +113,65 @@ L:
     return -1;
 }
 
+internal static Action<Func<nint, bool>> count(nint n) {
+    return [GoFunc("count.func1")] (Func<nint, bool> yield) => {
+        for (nint i = 0; i < n; i++) {
+            if (!yield(i)) {
+                return;
+            }
+        }
+    };
+}
+
+internal static void selectInRangeBody(channel<nint> c) {
+    // range over func on a coroutine: body can park
+    foreach (var i in range(count(3))) {
+        c.ᐸꟷ(i);
+L:
+        var cᴛ1 = c;
+        switch (select(ᐸꟷ(cᴛ1, ꓸꓸꓸ))) {
+        case 0 when cᴛ1.ꟷᐳ(out var v): {
+            if (v == 1) {
+                goto break_L;
+            }
+            fmt.Println("selectInRangeBody: got", v);
+            break;
+        }}
+        break_L:;
+        fmt.Println("selectInRangeBody: after select", i);
+    }
+}
+
+internal static nint rangeBodyBreaksSelect(channel<nint> c) {
+L:
+    var cᴛ1 = c;
+    switch (select(ᐸꟷ(cᴛ1, ꓸꓸꓸ))) {
+    case 0 when cᴛ1.ꟷᐳ(out var n): {
+        // for i := range count(n)
+        var seqᴛ1 = count(n);
+        var rangeᴛ1 = new golib.RangeFuncState();
+        nint nextᴛ1 = default;
+        seqᴛ1([GoFunc("rangeBodyBreaksSelect-range1")] (nint i) => {
+            rangeᴛ1.Enter();
+            if (i == 2) {
+                fmt.Println("rangeBodyBreaksSelect: break L at", i);
+                nextᴛ1 = -4;
+                return rangeᴛ1.Break();
+            }
+            fmt.Println("rangeBodyBreaksSelect: body", i);
+            return rangeᴛ1.Continue();
+        });
+        rangeᴛ1.Exit();
+        if (nextᴛ1 == -4) {
+            nextᴛ1 = 0;
+            goto break_L;
+        }
+        return n;
+    }}
+    break_L:;
+    return -1;
+}
+
 internal static void main() {
     var c = new channel<nint>(1);
     standalone(c);
@@ -128,6 +187,11 @@ internal static void main() {
     fmt.Println("firstNegative([1 2 3]) =", firstNegative(cs));
     cs.ᐸꟷ(slice<nint>([1, -2, 3]));
     fmt.Println("firstNegative([1 -2 3]) =", firstNegative(cs));
+    selectInRangeBody(c);
+    c.ᐸꟷ(2);
+    fmt.Println("rangeBodyBreaksSelect(2) =", rangeBodyBreaksSelect(c));
+    c.ᐸꟷ(5);
+    fmt.Println("rangeBodyBreaksSelect(5) =", rangeBodyBreaksSelect(c));
 }
 
 } // end main_package

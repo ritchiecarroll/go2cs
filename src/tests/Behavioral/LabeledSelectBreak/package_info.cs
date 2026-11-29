@@ -49,7 +49,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("LabeledSelectBreak.go", "LabeledSelectBreak.cs", "7oKCgqSCgpS0poKCgoKkgpS0uIKCgoKklLS0tLiCgoKktIK0qoKCpIKUpKqCgqSCgoKmpKaCgoKCgoKCgoKCgoKCgg==")]
+[assembly: GoPositionMap("LabeledSelectBreak.go", "LabeledSelectBreak.cs", "7oKCgqSCgpS0poKCgoKkgpS0uIKCgoKklLS0tLiCgoKktIK0qoKCpIKUpKqCgqSCgoKmpKiCgoKC3oKSgoKkgpS0vIKCpICAgICAgoKCgJSCkICAgJKkpoKCgoKCgoKCgoKCgoKCgoKCgoI=", "100-106:1;131-137:1")]
 // </GoSourcePositionMaps>
 
 namespace go;

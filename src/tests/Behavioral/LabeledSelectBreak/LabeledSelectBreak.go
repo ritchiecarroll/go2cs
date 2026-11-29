@@ -95,6 +95,51 @@ L:
 	return -1
 }
 
+// count yields 0 to n-1: a range-over-func iterator, so the loops below run their bodies as yield callbacks.
+func count(n int) func(yield func(int) bool) {
+	return func(yield func(int) bool) {
+		for i := 0; i < n; i++ {
+			if !yield(i) {
+				return
+			}
+		}
+	}
+}
+
+// A labeled select inside a range-over-func body: `break L` leaves the select and the loop goes on.
+func selectInRangeBody(c chan int) {
+	for i := range count(3) {
+		c <- i
+	L:
+		select {
+		case v := <-c:
+			if v == 1 {
+				break L
+			}
+			fmt.Println("selectInRangeBody: got", v)
+		}
+		fmt.Println("selectInRangeBody: after select", i)
+	}
+}
+
+// A range-over-func loop inside a labeled select's clause: `break L` from its body leaves the loop
+// and the select together, so the iterator stops and the clause's code after the loop is skipped.
+func rangeBodyBreaksSelect(c chan int) int {
+L:
+	select {
+	case n := <-c:
+		for i := range count(n) {
+			if i == 2 {
+				fmt.Println("rangeBodyBreaksSelect: break L at", i)
+				break L
+			}
+			fmt.Println("rangeBodyBreaksSelect: body", i)
+		}
+		return n
+	}
+	return -1
+}
+
 func main() {
 	c := make(chan int, 1)
 	standalone(c)
@@ -110,4 +155,9 @@ func main() {
 	fmt.Println("firstNegative([1 2 3]) =", firstNegative(cs))
 	cs <- []int{1, -2, 3}
 	fmt.Println("firstNegative([1 -2 3]) =", firstNegative(cs))
+	selectInRangeBody(c)
+	c <- 2
+	fmt.Println("rangeBodyBreaksSelect(2) =", rangeBodyBreaksSelect(c))
+	c <- 5
+	fmt.Println("rangeBodyBreaksSelect(5) =", rangeBodyBreaksSelect(c))
 }
