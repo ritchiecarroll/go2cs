@@ -1579,6 +1579,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckMnSpinCap() => CheckTarget("MnSpinCap");
 
     [TestMethod]
+    public void CheckMnWaitGroup() => CheckTarget("MnWaitGroup");
+
+    [TestMethod]
     public void CheckMultiFileInitOrder() => CheckTarget("MultiFileInitOrder");
 
     [TestMethod]
@@ -1589,6 +1592,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckMultiValueReturnOrder() => CheckTarget("MultiValueReturnOrder");
+
+    [TestMethod]
+    public void CheckMultiVarDeclTuple() => CheckTarget("MultiVarDeclTuple");
 
     [TestMethod]
     public void CheckMulticastGroupJoin() => CheckTarget("MulticastGroupJoin");
@@ -2918,6 +2924,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckThisRefReceiverTC0() => CheckTarget("ThisRefReceiverTC0");
+
+    [TestMethod]
+    public void CheckTlsClientSuiteOrder() => CheckTarget("TlsClientSuiteOrder");
 
     [TestMethod]
     public void CheckTraceUserAnnotations() => CheckTarget("TraceUserAnnotations");
