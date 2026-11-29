@@ -1652,7 +1652,7 @@ public static partial class builtin
     // A constructed zero with no factory yet: the package's factories are registered on the first such ask
     // (GoDeferredRegistrations.ZeroFactories), and a generic struct, which has none, is built through its hook.
     private static T ConstructedZero<T>() =>
-        GoDeferredRegistrations.ZeroFactories.Run() && GoZeroFactory<T>.Create is { } create ? create() :
+        GoDeferredRegistrations.ZeroFactories.RunFor(typeof(T)) && GoZeroFactory<T>.Create is { } create ? create() :
         (T)((IGoZeroConstructed)(object)default(T)!).GoZeroNew();
 
     /// <summary>
