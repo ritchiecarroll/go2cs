@@ -37,6 +37,11 @@ func count[T any](xs ...T) int {
 	return len(xs)
 }
 
+func lists(xs ...[]int) int {
+	fmt.Println("  lists: nil", xs == nil, "len", len(xs))
+	return len(xs)
+}
+
 func main() {
 	fmt.Println("sum(nil...) =", sum(nil...))
 	fmt.Println("sum() =", sum())
@@ -54,4 +59,8 @@ func main() {
 	fmt.Println("count[int](nil...) =", count[int](nil...))
 	fmt.Printf("fmt.Sprint(nil...) = %q\n", fmt.Sprint(nil...))
 	fmt.Println("append([]int{1}, nil...) =", append([]int{1}, nil...))
+	fmt.Println("lists(nil...) =", lists(nil...))
+	// (`defer sum(nil...)` is deliberately absent. Any spread into a deferred or spawned call, nil or
+	// not, hands golib's defer<T> a ref-struct pack as its type argument, which C# refuses (CS9244).
+	// That wall is on the board and predates this row; the nil operand there is typed correctly.)
 }
