@@ -43598,4 +43598,34 @@ conversion path.
 
 — P6 (2026-11-27)
 
+## 2026-11-29 — P6 (F4 amended, P3's SHOULDs): the value form, and an embedded interface over the struct's own type parameters
+
+**CURED (value form); REFUSED with a warning (own-type-param records); the rest is go2cs-gen's.** Readings, by scratch conversion
+at the F4 tip:
+
+- **Value form** (`type gv[T any] struct { worker; v T }`, every method promoted). The converter wrote
+  `GoImplement<gv, worker>(Promoted = true)`: CS0305. It now writes `GoImplement(typeof(gv<>), typeof(worker), Promoted = true)`,
+  which needed a `Promoted` property on golib's `typeof` attribute; go2cs-gen's promoted twins over the open definition named an
+  unbound `T` (CS0246) and now declare the struct's type parameters and repeat its constraints. Promotion is read off the
+  definition's key, so a closed record met first emits the promoted form too (before: explicit members under `public`, CS0106).
+- **(a) `gx[T]{ src[T] }` with `func (g *gx[T]) reset()`.** Wrote `GoImplement(typeof(gx<>), typeof(src<T>), Pointer = true)`;
+  built, it is not the predicted unbound-T error but a SECOND adapter `gxжsrc` beside the closed record's (CS0102), plus CS0029.
+- **(b) the same with `func (g *gx[T]) next() T`.** No record, no forwarder, no warning: go/types answered `*gx` does NOT
+  implement `src[T]` over the bare generic definition. Silent at convert time, CS0029 at build.
+- **Now.** The implements question is asked of the struct instantiated at its own type parameters, which answers (b) correctly,
+  so both shapes get their forwarders (`next` for a, `reset` for b). Neither writes a record for an interface over the struct's
+  own type parameters; the converter warns by name instead. Both then build with exactly one error class: CS0029 x2 in
+  go2cs-gen, the adapter `gxжsrc<T> : src<nint>` forwarding a `T` where the interface wants `nint`. That is the generic
+  pointer-receiver adapter finding (R's repro, claude/r-gen-generic-ptr-repro), P6's next seat; the runtime arms for (a) and (b)
+  belong in that seat's behavioral project.
+- **Seen on the way, not F4's.** A value whose method comes only from an embedded interface misses a type assertion to a SECOND
+  interface (`any(nv{worker: impl{}}).(namer)` is false in C#, true in Go), for a non-generic `nv` as well; the promoted twin is
+  emitted and registered. Routed to COORD as a finding.
+
+Guards: `GenericIfaceEmbedForwarder` (gv by value and by pointer, gc under a constraint), the converter test
+`TestEmbeddedInterfaceOfGenericIsRecordedByDefinition` (red at the F4 tip on all five arms), and the GenTests rows
+`AnOpenPromotedRecordGeneratesGenericTwins` and `AClosedRecordMetFirstStillCarriesTheDefinitionsPromotion` (both red at the tip).
+
+— P6 (2026-11-29)
+
 <!-- {% endraw %} — keep this the FINAL line: the board is append-only and every append must land INSIDE the raw guard, or Jekyll's Liquid chokes on quoted Go composite-literal syntax (this exact failure took the Pages build down at f37ba28ef). -->

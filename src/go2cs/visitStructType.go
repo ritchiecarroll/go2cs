@@ -904,28 +904,57 @@ func (v *Visitor) visitStructType(structType *ast.StructType, identType types.Ty
 				// The VALUE form is what the record claims (the generated `partial struct T :
 				// iface` makes the value satisfy in C#), so the value method set is what is
 				// checked; a pair only *T satisfies is samePackageImplements' business, whose
-				// pointer-form records carry their own realizability gates. Type-parameter-carrying
-				// structs keep the old unconditional behavior — types.Implements is undefined over
-				// uninstantiated generics, the same exclusion convertToInterfaceType makes.
+				// pointer-form records carry their own realizability gates. A declared GENERIC struct is
+				// asked through its self-instantiation (selfInstantiatedType below): typeContainsTypeParams
+				// reads type ARGUMENTS only, so it is false for a declaration and the generic struct is
+				// tested by types.Implements like any other.
 				//
 				// An EMPTY interface (a named `interface{}`, or `any`) records nothing in either form:
 				// every type implements it, its C# side is `object`, and there is nothing to adapt — the
 				// conversion paths refuse it for the same reason (interfaceConversion.go's
 				// `!iface.Empty()`). Recorded, it reached ImplementGenerator as `GoImplement<S, object>`
 				// (go-cmp's cmpopts). The embedded field itself is emitted as before.
+				// go/types answers Implements over an UNINSTANTIATED generic definition by accident at best: a
+				// pointer-receiver method's receiver type parameters are not the declaration's, so `*gx` read
+				// false against `src[T]` where *gx[T] declares next() and promotes reset(). Instantiated at its
+				// OWN type parameters, the type asks the question Go means: every gx[T], for every T.
+				implementsSubject := selfInstantiatedType(declaredStructType)
+
+				// An interface over the struct's OWN type parameters (`gx[T]{ src[T] }`) has no record that can
+				// name it: the open form would read `typeof(src<T>)` with T unbound. The interface conversions
+				// record each instantiation they meet (`GoImplement<gx<nint>, src<nint>>`), and the forwarders
+				// below still give the box the promoted methods those records adapt.
+				ownTypeParamEmbed := typeContainsTypeParams(fieldType)
+
+				if ownTypeParamEmbed && !ifaceType.Empty() {
+					showWarning("%s embeds %s, an interface over its own type parameters: no open implementation record can name the pair, so only the instantiations an interface conversion meets are recorded",
+						structTypeName, goFullTypeName)
+				}
+
 				if ifaceType.Empty() {
 					// no record
-				} else if typeContainsTypeParams(declaredStructType) || types.Implements(declaredStructType, ifaceType) {
-					packageLock.Lock()
+				} else if typeContainsTypeParams(declaredStructType) || types.Implements(implementsSubject, ifaceType) {
+					// A GENERIC struct records its DEFINITION, as the pointer-only arm below does: the bare
+					// name `gv` is no type C# can resolve (CS0305), and an attribute's type argument cannot
+					// be an unbound generic, so the record takes the open typeof form.
+					promotedRecordName := structTypeName
 
-					if promotions, exists := promotedInterfaceImplementations[csFullTypeName]; exists {
-						promotions.Add(structTypeName)
-					} else {
-						promotedInterfaceImplementations[csFullTypeName] = hashset.NewHashSet([]string{structTypeName})
+					if recordName, ok := openGenericImplementRecordName(declaredStructType, structTypeName+"<>"); ok {
+						promotedRecordName = recordName
 					}
 
-					packageLock.Unlock()
-				} else if types.Implements(types.NewPointer(declaredStructType), ifaceType) {
+					if !ownTypeParamEmbed {
+						packageLock.Lock()
+
+						if promotions, exists := promotedInterfaceImplementations[csFullTypeName]; exists {
+							promotions.Add(promotedRecordName)
+						} else {
+							promotedInterfaceImplementations[csFullTypeName] = hashset.NewHashSet([]string{promotedRecordName})
+						}
+
+						packageLock.Unlock()
+					}
+				} else if types.Implements(types.NewPointer(implementsSubject), ifaceType) {
 					// POINTER-ONLY satisfaction through a DUAL embed — the fakeDNSPacketConn shape
 					// (net's dnsclient_unix_test.go:966): the struct embeds this interface AND a
 					// struct, and an explicit pointer-receiver override (or a pointer-receiver
@@ -958,15 +987,17 @@ func (v *Visitor) visitStructType(structType *ast.StructType, identType types.Ty
 						pointerRecordName = PointerPrefix + "<" + recordName + ">"
 					}
 
-					packageLock.Lock()
+					if !ownTypeParamEmbed {
+						packageLock.Lock()
 
-					if implementations, exists := interfaceImplementations[csFullTypeName]; exists {
-						implementations.Add(pointerRecordName)
-					} else {
-						interfaceImplementations[csFullTypeName] = hashset.NewHashSet([]string{pointerRecordName})
+						if implementations, exists := interfaceImplementations[csFullTypeName]; exists {
+							implementations.Add(pointerRecordName)
+						} else {
+							interfaceImplementations[csFullTypeName] = hashset.NewHashSet([]string{pointerRecordName})
+						}
+
+						packageLock.Unlock()
 					}
-
-					packageLock.Unlock()
 
 					for i := range ifaceType.NumMethods() {
 						method := ifaceType.Method(i)
@@ -1468,4 +1499,27 @@ func (v *Visitor) emitPromotedInterfaceForwarders(target *strings.Builder, mark 
 	}
 
 	v.promotedInterfaceForwarders = v.promotedInterfaceForwarders[:mark]
+}
+
+// selfInstantiatedType returns a generic named type instantiated at its own type parameters, and any other type
+// unchanged. Method-set questions about a generic DEFINITION are not well defined in go/types; the
+// self-instantiation is the type Go means when it type-checks a method of the generic type.
+func selfInstantiatedType(t types.Type) types.Type {
+	named, ok := t.(*types.Named)
+
+	if !ok || named.TypeParams().Len() == 0 || named.TypeArgs().Len() > 0 {
+		return t
+	}
+
+	args := make([]types.Type, named.TypeParams().Len())
+
+	for i := range args {
+		args[i] = named.TypeParams().At(i)
+	}
+
+	if instance, err := types.Instantiate(nil, named, args, false); err == nil {
+		return instance
+	}
+
+	return t
 }

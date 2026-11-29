@@ -35,6 +35,15 @@ internal class InterfaceImplTemplate : TemplateBase
     private string EmbedField => EmbedFieldName ?? GetSimpleName(InterfaceName, dropCollisionPrefix: true);
 
     public required bool Promoted;
+
+    // A GENERIC struct's type-parameter names (`T, U`, no brackets) and its constraint clause. The
+    // partial above may omit both (it extends the open definition, which carries them), but a promoted
+    // twin is a free extension METHOD over that definition: it must declare the parameters itself, and
+    // repeat the constraints the struct's own declaration places on them (CS0246 on `T` without the
+    // first, CS0314 under a constrained parameter without the second).
+    public string StructTypeParameters = "";
+    public string StructConstraintClause = "";
+
     public required HashSet<string> Overrides;
     public required List<MethodInfo> Methods;
 
@@ -225,7 +234,10 @@ internal class InterfaceImplTemplate : TemplateBase
 
                 result.Append($"\r\n\r\n    // Go method set entry for the promoted '{GetSimpleName(InterfaceName)}.{simpleMethodName}()':\r\n");
                 string goNameStamp = method.GoName is { } goName ? $"[global::go.GoName(\"{goName}\")] " : "";
-                result.Append($"    {goNameStamp}internal static {method.ReturnType} {EscapeCsKeyword(simpleMethodName)}{method.GetGenericSignature()}({parameterList}){method.GetWhereConstraints()} => ");
+                string methodGenerics = method.GetGenericSignature();
+                string twinGenerics = StructTypeParameters.Length == 0 ? methodGenerics :
+                    methodGenerics.Length == 0 ? $"<{StructTypeParameters}>" : $"<{StructTypeParameters}, {methodGenerics.Substring(1)}";
+                result.Append($"    {goNameStamp}internal static {method.ReturnType} {EscapeCsKeyword(simpleMethodName)}{twinGenerics}({parameterList}){StructConstraintClause}{method.GetWhereConstraints()} => ");
                 result.Append($"{receiver}.{embedField}.{simpleMethodName}{method.GetGenericSignature()}({callParameters});");
             }
 

@@ -287,6 +287,16 @@ public class ImplementGenerator : ISourceGenerator
             bool constraintProxy = bool.Parse(arguments.FirstOrDefault(arg => arg.name.Equals("ConstraintProxy")).value?.Trim() ?? "false");
             bool production = bool.Parse(arguments.FirstOrDefault(arg => arg.name.Equals("Production")).value?.Trim() ?? "false");
 
+            // A generic struct's promotion is recorded once, at its DEFINITION (the converter's open typeof record), and
+            // every closed value record of the type folds into the one partial its definition gets. Whichever record of
+            // the pair arrives first therefore reads the definition's key: the member names below are chosen from it,
+            // so a closed record read as unpromoted wrote explicit `iface.Name()` members under `public` (CS0106).
+            if (!promoted && !pointer && structType is INamedTypeSymbol { IsGenericType: true } promotedGeneric &&
+                promotedPairs.Contains($"{promotedGeneric.OriginalDefinition.ToDisplayString()}|{interfaceType.ToDisplayString()}"))
+            {
+                promoted = true;
+            }
+
             // A CLOSED CARRIER record (the converter's closedCarrier.go): ONE instantiation of a generic type
             // satisfies a NON-generic interface because a member the interface requires names the type's own
             // type parameter (`box<point>` against `valuer { point val(); }`, where `val<T>` returns T). The
@@ -1578,6 +1588,8 @@ public class ImplementGenerator : ISourceGenerator
             string implStructName = EscapeCsKeyword(structName);
             string implHintName = structName;
             string implTypeKey = structType.ToDisplayString();
+            string implTypeParameters = "";
+            string implConstraintClause = "";
 
             if (structType is INamedTypeSymbol { IsGenericType: true } genericValueStruct)
             {
@@ -1585,6 +1597,8 @@ public class ImplementGenerator : ISourceGenerator
                 implStructName = $"{EscapeCsKeyword(genericValueStruct.Name)}{openTypeParameters}";
                 implHintName = $"{genericValueStruct.Name}{openTypeParameters}";
                 implTypeKey = genericValueStruct.OriginalDefinition.ToDisplayString();
+                implTypeParameters = string.Join(", ", genericValueStruct.TypeParameters.Select(typeParameter => typeParameter.Name));
+                implConstraintClause = GetGenericConstraintClause(genericValueStruct.OriginalDefinition.TypeParameters);
 
                 if (!emittedGenericValueImpls.Add($"{implTypeKey}|{interfaceName}"))
                     continue;
@@ -1632,6 +1646,8 @@ public class ImplementGenerator : ISourceGenerator
                 // the type out from under it.
                 EmbedFieldName = ResolveEmbedFieldName(structType, interfaceType),
                 Promoted = promoted || promotedPairs.Contains($"{structType.ToDisplayString()}|{interfaceType.ToDisplayString()}"),
+                StructTypeParameters = implTypeParameters,
+                StructConstraintClause = implConstraintClause,
                 Overrides = overrides,
                 Methods = partialMethods,
                 EmbedHop = embedHop,
