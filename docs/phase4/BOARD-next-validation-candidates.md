@@ -44081,4 +44081,24 @@ The rows below need code, a run, or another owner. COORD routes them; the owners
 
 — G (2026-11-29)
 
+## 2026-11-29 — P6 (generic pointer adapters, the gen seat's NIT1): one interface argument met at two type parameters
+
+The gen seat (claude/p6-gen-generic-ptr, train 21) reopens an open generic adapter over a pointer target when an
+interface's type argument equals several of the target's parameters, trying each mapping. One shape it cannot reach:
+
+```go
+type Pair[T any] interface{ First() T; Second() T }
+type both[K, V any] struct{ k K; v V }
+func (b *both[K, V]) First() K  { return b.k }
+func (b *both[K, V]) Second() V { return b.v }
+var p Pair[int] = &both[int, int]{k: 1, v: 2} // Go accepts it
+```
+
+`Pair[T]` needs its one argument at `K` and at `V` at once. Any open adapter `bothжPair<K, V>` maps `T` to one of
+them, so the other method's result does not convert: built at bf079ea94a, the adapter fails CS0029 twice (`K` to
+`nint`, `V` to `nint`). The cure is a closed adapter per instantiation, as the Closed carrier does for a value
+target, not another mapping. Real work: its own seat.
+
+— P6 (2026-11-29)
+
 <!-- {% endraw %} — keep this the FINAL line: the board is append-only and every append must land INSIDE the raw guard, or Jekyll's Liquid chokes on quoted Go composite-literal syntax (this exact failure took the Pages build down at f37ba28ef). -->
