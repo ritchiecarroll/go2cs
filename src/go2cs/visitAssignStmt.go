@@ -1786,6 +1786,12 @@ func (v *Visitor) visitAssignStmt(assignStmt *ast.AssignStmt, format FormattingC
 					// `result` directly because there it precedes the LHS.
 					if decls := v.generateCaptureDeclarations(); decls != "" {
 						if hoistBuf != nil {
+							// An operand-order hoist ahead of the statement ends its own line, and the declarations
+							// open with a line break: together they would leave a blank line Go does not have.
+							if strings.HasSuffix(hoistBuf.String(), v.newline) {
+								decls = strings.TrimPrefix(decls, v.newline)
+							}
+
 							hoistBuf.WriteString(decls)
 						} else {
 							result.WriteString(decls)
