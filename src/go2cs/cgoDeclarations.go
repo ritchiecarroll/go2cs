@@ -325,13 +325,29 @@ func cgoStructMarker(declared types.Type) string {
 		case *types.Pointer:
 			return cgoStructMarkerAttr
 		case *types.Basic:
-			if fieldType.Kind() == types.UnsafePointer {
-				return cgoStructMarkerAttr
-			}
+			// PROBE HACK (wall 3 sizing): an unsafe.Pointer field is emitted as a word, so it no longer marks the struct.
+			_ = fieldType
 		}
 	}
 
 	return ""
+}
+
+// cgoIsCStructType reports whether a type is a struct cmd/cgo declared for a C struct, on the -cgo route (PROBE HACK).
+func cgoIsCStructType(declared types.Type) bool {
+	if !cgoRouteActive || declared == nil {
+		return false
+	}
+
+	named, ok := types.Unalias(declared).(*types.Named)
+
+	if !ok {
+		return false
+	}
+
+	declaration, ok := classifyCgoName(named.Obj().Name())
+
+	return ok && declaration.kind == cgoStruct
 }
 
 // cgoStructMarkerAttr is the marker's spelling, golib's GoCgoStructAttribute. It is qualified because the stamp

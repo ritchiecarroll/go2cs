@@ -612,6 +612,15 @@ func (v *Visitor) visitStructType(structType *ast.StructType, identType types.Ty
 			csDisplayTypeName = v.getCSharpTypeName(fieldType)
 		}
 
+		// PROBE HACK (wall 3 sizing, never lands): a C struct's unsafe.Pointer field is a word, so the struct is
+		// blittable and golib's native array view serves an array of it over C memory. unsafe.Pointer converts to and
+		// from uintptr implicitly (an address-only pointer).
+		if cgoIsCStructType(declaredStructType) {
+			if basic, ok := types.Unalias(fieldType).(*types.Basic); ok && basic.Kind() == types.UnsafePointer {
+				csDisplayTypeName = "uintptr"
+			}
+		}
+
 		displayLenDeviation := token.Pos(len(csDisplayTypeName) - len(goDisplayTypeName))
 		typeLenDeviation := token.Pos(len(csFullTypeName) - len(goFullTypeName))
 
