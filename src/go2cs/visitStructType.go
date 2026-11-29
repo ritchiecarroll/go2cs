@@ -1145,6 +1145,26 @@ func (v *Visitor) visitStructType(structType *ast.StructType, identType types.Ty
 		}
 	}
 
+	// An interface embedded deeper than this struct's own fields, reached through struct embeds (`outer{ wrap }`,
+	// `wrap{ ifacelib.Hidden }`), contributes its methods to this struct's method set exactly as a direct embed's do,
+	// so it is recorded as the same Promoted pair: go2cs-gen then makes the struct implement the interface through
+	// its promoted field accessor and mints the method-set twins, as it does at depth one.
+	if !typeContainsTypeParams(declaredStructType) {
+		for _, iface := range deepPromotedInterfaces(declaredStructType) {
+			ifaceName := convertToCSTypeName(v.getFullyQualifiedTypeName(iface, false))
+
+			packageLock.Lock()
+
+			if promotions, exists := promotedInterfaceImplementations[ifaceName]; exists {
+				promotions.Add(structTypeName)
+			} else {
+				promotedInterfaceImplementations[ifaceName] = hashset.NewHashSet([]string{structTypeName})
+			}
+
+			packageLock.Unlock()
+		}
+	}
+
 	v.indentLevel--
 	v.writeStringLn(target, "}")
 
@@ -1452,4 +1472,101 @@ func (v *Visitor) emitPromotedInterfaceForwarders(target *strings.Builder, mark 
 	}
 
 	v.promotedInterfaceForwarders = v.promotedInterfaceForwarders[:mark]
+}
+
+// deepPromotedInterfaces returns the named interfaces a struct embeds below its own fields, through embedded structs
+// (value or pointer), whose every method the struct's VALUE method set selects through that embedded interface field.
+// Go's promotion rule decides each method at its shallowest depth, so an interface whose method a shallower embed or
+// the struct itself provides, or whose method is ambiguous at its depth, is not one: a record for it would forward that
+// method to the interface field where Go calls another. A direct embed is visitStructType's own business.
+func deepPromotedInterfaces(structType types.Type) []types.Type {
+	st, ok := structType.Underlying().(*types.Struct)
+
+	if !ok {
+		return nil
+	}
+
+	var found []types.Type
+	seen := map[types.Type]bool{}
+
+	var walk func(st *types.Struct, depth int)
+
+	walk = func(st *types.Struct, depth int) {
+		for i := range st.NumFields() {
+			field := st.Field(i)
+
+			if !field.Embedded() {
+				continue
+			}
+
+			fieldType := field.Type()
+
+			if pointer, ok := fieldType.(*types.Pointer); ok {
+				fieldType = pointer.Elem()
+			}
+
+			if seen[fieldType] {
+				continue
+			}
+
+			seen[fieldType] = true
+
+			switch underlying := fieldType.Underlying().(type) {
+			case *types.Struct:
+				walk(underlying, depth+1)
+			case *types.Interface:
+				if depth > 0 && !underlying.Empty() && isNamedType(fieldType) && selectsEveryMethodThrough(structType, fieldType, underlying) {
+					found = append(found, fieldType)
+				}
+			}
+		}
+	}
+
+	walk(st, 0)
+
+	return found
+}
+
+// isNamedType reports whether t, through any alias, is a defined type.
+func isNamedType(t types.Type) bool {
+	_, ok := types.Unalias(t).(*types.Named)
+	return ok
+}
+
+// selectsEveryMethodThrough reports whether the value method set of structType holds every method of iface, each
+// selected along a path whose last field is an embedded field of type ifaceType.
+func selectsEveryMethodThrough(structType, ifaceType types.Type, iface *types.Interface) bool {
+	methodSet := types.NewMethodSet(structType)
+
+	for i := range iface.NumMethods() {
+		method := iface.Method(i)
+		selection := methodSet.Lookup(method.Pkg(), method.Name())
+
+		if selection == nil {
+			return false
+		}
+
+		path := selection.Index()
+		current := structType
+
+		for _, index := range path[:len(path)-1] {
+			if pointer, ok := current.(*types.Pointer); ok {
+				current = pointer.Elem()
+			}
+
+			fields, ok := current.Underlying().(*types.Struct)
+
+			if !ok {
+				return false
+			}
+
+			current = fields.Field(index).Type()
+		}
+
+		if !types.Identical(current, ifaceType) {
+			return false
+		}
+	}
+
+	return true
 }

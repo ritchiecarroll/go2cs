@@ -46,6 +46,8 @@ using static go.main_package;
 [assembly: GoImplement<impl, Worker>]
 [assembly: GoImplement<impl, worker>]
 [assembly: GoImplement<nv, worker>(Promoted = true)]
+[assembly: GoImplement<outer, go.EmbeddedIfaceSecondAssert.ifacelib_package.Hidden>(Promoted = true)]
+[assembly: GoImplement<outerp, go.EmbeddedIfaceSecondAssert.ifacelib_package.Hidden>(Promoted = true)]
 [assembly: GoImplement<wrap, go.EmbeddedIfaceSecondAssert.ifacelib_package.Hidden>(Promoted = true)]
 // </InterfaceImplementations>
 
@@ -60,7 +62,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("EmbeddedIfaceSecondAssert.go", "EmbeddedIfaceSecondAssert.cs", "ACNCgoKCAB0kgoKUpoKUpoKUgpSUtMQADAiCgpSCgoKUgoKCgoKCgoKCgoKCgoKUgoKSgpSkgg==", "110-115:1", "", "139=Invoke/1/1/5")]
+[assembly: GoPositionMap("EmbeddedIfaceSecondAssert.go", "EmbeddedIfaceSecondAssert.cs", "ACNCgoKCAB0kgoKUpoKUpoKUgpSUtMQADAiCgpSCgoKUgoKCgoKCgoKCgoKCgoKWgoKClIKCkoKUpII=", "116-121:1", "", "144=Invoke/1/1/5")]
 // </GoSourcePositionMaps>
 
 namespace go;

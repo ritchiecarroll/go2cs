@@ -134,6 +134,11 @@ internal static void main() {
     (_, ok) = ((any)new outerp(Ꮡ(new wrap(Hidden: new ifacelib.Impl(ID: "q")))))._<main_type>(ᐧ);
     fmt.Println("outerp Other", ok);
 
+    fmt.Println("outer.Other()", new outer(new wrap(Hidden: new ifacelib.Impl(ID: "r"))).Other());
+    fmt.Println("outerp.Other()", new outerp(Ꮡ(new wrap(Hidden: new ifacelib.Impl(ID: "s")))).Other());
+    (_, ok) = ((any)new outer(new wrap(Hidden: new ifacelib.Impl(ID: "t"))))._<ifacelib.Hidden>(ᐧ);
+    fmt.Println("outer ifacelib.Hidden", ok);
+
     any e = new NV(Worker: new impl(id: "e"));
     (var n, ok) = e._<Namer>(ᐧ);
     var nʗ1 = n;

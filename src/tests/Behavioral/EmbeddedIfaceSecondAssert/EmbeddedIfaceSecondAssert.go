@@ -105,6 +105,12 @@ func main() {
 	_, ok = any(outerp{&wrap{Hidden: ifacelib.Impl{ID: "q"}}}).(interface{ Other() string })
 	fmt.Println("outerp Other", ok)
 
+	// A direct call of a method promoted from two levels down, and the interface assertion Go answers from it.
+	fmt.Println("outer.Other()", outer{wrap{Hidden: ifacelib.Impl{ID: "r"}}}.Other())
+	fmt.Println("outerp.Other()", outerp{&wrap{Hidden: ifacelib.Impl{ID: "s"}}}.Other())
+	_, ok = any(outer{wrap{Hidden: ifacelib.Impl{ID: "t"}}}).(ifacelib.Hidden)
+	fmt.Println("outer ifacelib.Hidden", ok)
+
 	var e any = NV{Worker: impl{id: "e"}}
 	n, ok := e.(Namer)
 	fmt.Println("NV Namer", ok, func() string {
