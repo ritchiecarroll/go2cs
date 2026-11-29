@@ -33,6 +33,35 @@ internal static void main() {
     }
 
     fmt.Println("sum:", sum);
+
+    var (stop, idle) = (new channel<EmptyStruct>(0), new channel<EmptyStruct>(0));
+    close(stop);
+    fmt.Println(nestedMsg(stop, idle));
+
+    var ready = new channel<EmptyStruct>(0);
+    close(ready);
+    fmt.Println(nestedMsg(idle, ready));
+}
+
+internal static @string nestedMsg(channel<EmptyStruct> quit, channel<EmptyStruct> ready) {
+    var readyᴛ1 = ready;
+    var quitᴛ1 = quit;
+    switch (select(ᐸꟷ(readyᴛ1, ꓸꓸꓸ), ᐸꟷ(quitᴛ1, ꓸꓸꓸ))) {
+    case 0 when readyᴛ1.ꟷᐳ(out _): {
+        return "ready";
+    }
+    case 1 when quitᴛ1.ꟷᐳ(out _): {
+        var readyᴛ2 = ready;
+        switch (builtin.trySelect(ᐸꟷ(readyᴛ2, ꓸꓸꓸ))) {
+        case 0 when readyᴛ2.ꟷᐳ(out _): {
+            return "inner ready";
+        }
+        default: {
+            return "inner default";
+        }}
+        break;
+    }}
+    return default;
 }
 
 } // end main_package

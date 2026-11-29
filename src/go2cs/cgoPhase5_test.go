@@ -364,6 +364,65 @@ func TestCgoPhase5IATypeDefinedOverACTypeRunsAsGoDoes(t *testing.T) {
 	runCgoPhase4With(t, cgoPhase4Case{files: cgoPhase5SqliteDefined})
 }
 
+// cgoPhase5SqliteArgvOpaque, cuts (a) and (b) together (P3's NIT 3 on 7f151c707d, COORD 20261129T202545Z): go-sqlite3's
+// argv is an array of pointers to an OPAQUE struct (sqlite3_value), where Arm G's go2cs_pt is complete. The export reads
+// argv through the array view and hands each element back to C, which alone knows the struct.
+var cgoPhase5SqliteArgvOpaque = map[string]string{
+	"main.go": `package main
+
+/*
+typedef struct go2cs_item go2cs_item;
+extern void sum_items(int, go2cs_item **);
+void call_items(void (*f)(int, go2cs_item **), int a, int b);
+*/
+import "C"
+
+import "fmt"
+
+func main() {
+	C.call_items((*[0]byte)(C.sum_items), 3, 5)
+	fmt.Println("sum", total)
+}
+`,
+	"export.go": `package main
+
+/*
+typedef struct go2cs_item go2cs_item;
+int go2cs_item_get(go2cs_item *it);
+*/
+import "C"
+
+import (
+	"math"
+	"unsafe"
+)
+
+var total C.int
+
+//export sum_items
+func sum_items(argc C.int, argv **C.go2cs_item) {
+	items := (*[(math.MaxInt32 - 1) / unsafe.Sizeof((*C.go2cs_item)(nil))]*C.go2cs_item)(unsafe.Pointer(argv))[:int(argc):int(argc)]
+
+	for _, it := range items {
+		total += C.go2cs_item_get(it)
+	}
+}
+`,
+	"item.c": cgoPhase5SqliteItemC + `
+void call_items(void (*f)(int, struct go2cs_item **), int a, int b) {
+	struct go2cs_item x = { a }, y = { b };
+	struct go2cs_item *argv[2] = { &x, &y };
+	f(2, argv);
+}
+`,
+}
+
+// Cuts (a) and (b) together (P3's NIT 3): an export taking an array of pointers to an opaque C struct, read as
+// go-sqlite3 reads argv, each element handed back to C.
+func TestCgoPhase5KAnExportTakingAnArrayOfOpaqueCPointersRunsAsGoDoes(t *testing.T) {
+	runCgoPhase4With(t, cgoPhase4Case{files: cgoPhase5SqliteArgvOpaque, sideUnits: 2})
+}
+
 func cgoPhase5Files(main string) map[string]string {
 	return map[string]string{"main.go": "package main\n\n" + cgoPhase5Preamble + main, "export.go": cgoPhase5Exports}
 }

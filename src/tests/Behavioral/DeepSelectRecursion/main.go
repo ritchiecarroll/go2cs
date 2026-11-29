@@ -41,4 +41,30 @@ func main() {
 	}
 
 	fmt.Println("sum:", sum)
+
+	stop, idle := make(chan struct{}), make(chan struct{})
+	close(stop)
+	fmt.Println(nestedMsg(stop, idle)) // inner default
+
+	ready := make(chan struct{})
+	close(ready)
+	fmt.Println(nestedMsg(idle, ready)) // ready
+}
+
+// nestedMsg is go-sqlite3's SQLiteStmt.exec shape: a blocking select whose every case returns, one of them through a
+// nested select with a default whose every clause returns. Go's spec makes the nested select a terminating statement,
+// so the outer one is too; the emission's trailing `return default;` must see past it (CS0161 at go-sqlite3 v1.14.53's
+// sqlite3.go:2746). Each call has exactly one ready case, so the output is deterministic and compared against go run.
+func nestedMsg(quit, ready chan struct{}) string {
+	select {
+	case <-ready:
+		return "ready"
+	case <-quit:
+		select {
+		case <-ready:
+			return "inner ready"
+		default:
+			return "inner default"
+		}
+	}
 }
