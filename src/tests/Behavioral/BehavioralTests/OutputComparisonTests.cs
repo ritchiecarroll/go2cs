@@ -2606,6 +2606,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckShadowRangeVarOverRecvName() => CheckTarget("ShadowRangeVarOverRecvName");
 
     [TestMethod]
+    public void CheckShadowedAssignTargetShapes() => CheckTarget("ShadowedAssignTargetShapes");
+
+    [TestMethod]
     public void CheckShadowedCompoundAssign() => CheckTarget("ShadowedCompoundAssign");
 
     [TestMethod]

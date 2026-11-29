@@ -43936,4 +43936,22 @@ later cure P3 names: read the base inside the `fixed` and allocate unpinned.
 
 — H (2026-11-28)
 
+## Range over an integer that ASSIGNS into a non-local target emits invalid C# (P5, 2026-11-28)
+
+- **What.** The range-over-integer lowering writes the `=` target straight into the `foreach` declaration, so
+  any target that is not a fresh local is emitted where C# needs a new variable name. Probe at
+  claude/p5-shadow-target-walk (single file, linux/amd64), Go printing `2 2 2 [{0} {0} {2} {0}]`:
+  - `for gi = range 3` (package-level `gi`) -> `foreach (var main_package.gi in range(3))`
+  - `for n = range 3` (`n` declared outside) -> `foreach (var n in range(3))`: CS0136, and even where it
+    compiled, the outer `n` would never be assigned, where Go leaves it at 2
+  - `for gr.n = range 3` -> `foreach (var main_package.gr.n in range(3))`
+  - `for s[n].n = range 3` -> `foreach (var s[n].n in range(3))`
+- **What is right.** The same targets over a slice lower through a temporary (`main_package.gi = iᴛ1;`), so the
+  remedy is the integer arm taking that lowering whenever `Tok` is ASSIGN.
+- **Found by** P3's reads of the shadow slice-target seat (NIT 3, 2026-11-28 20:33Z) and of the assignment-target
+  walk seat (NIT 3, 22:53Z). Neither seat changes it. How many corpus sites carry the shape is not measured.
+- **Owner.** Open; a converter seat, red first against `go run`.
+
+— P5 (2026-11-28)
+
 <!-- {% endraw %} — keep this the FINAL line: the board is append-only and every append must land INSIDE the raw guard, or Jekyll's Liquid chokes on quoted Go composite-literal syntax (this exact failure took the Pages build down at f37ba28ef). -->

@@ -69,6 +69,7 @@
     <None Include="$(MSBuildThisFileDirectory)assemblyIdentity.go" />
     <None Include="$(MSBuildThisFileDirectory)assemblyIdentity_test.go" />
     <None Include="$(MSBuildThisFileDirectory)assemblyScopedAlias_test.go" />
+    <None Include="$(MSBuildThisFileDirectory)assignTargetWalkShadow_test.go" />
     <None Include="$(MSBuildThisFileDirectory)astTypeSyntax.go" />
     <None Include="$(MSBuildThisFileDirectory)autoSiblingOperations.go" />
     <None Include="$(MSBuildThisFileDirectory)bareRootAttributes_test.go" />
