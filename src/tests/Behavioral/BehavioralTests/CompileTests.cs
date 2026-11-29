@@ -667,6 +667,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckEmbeddedArrayCopy() => CheckTarget("EmbeddedArrayCopy");
 
     [TestMethod]
+    public void CheckEmbeddedIfaceSecondAssert() => CheckTarget("EmbeddedIfaceSecondAssert");
+
+    [TestMethod]
     public void CheckEmbeddedInterfaceMergedMethod() => CheckTarget("EmbeddedInterfaceMergedMethod");
 
     [TestMethod]

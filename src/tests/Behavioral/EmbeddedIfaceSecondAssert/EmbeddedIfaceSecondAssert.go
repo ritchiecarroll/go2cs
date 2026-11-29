@@ -1,0 +1,96 @@
+// A value whose methods come only by promotion from an embedded interface field asserts to a
+// SECOND interface that no declaration names for it, as Go's method set says it should.
+package main
+
+import (
+	"fmt"
+
+	"EmbeddedIfaceSecondAssert/ifacelib"
+)
+
+type worker interface {
+	name() string
+	run() string
+}
+
+type namer interface{ name() string }
+
+// lacker asks for a method no value here has: every assertion to it stays false.
+type lacker interface {
+	name() string
+	missing()
+}
+
+type Worker interface {
+	Name() string
+	Run() string
+}
+
+type Namer interface{ Name() string }
+
+type impl struct{ id string }
+
+func (i impl) name() string { return "name:" + i.id }
+func (i impl) run() string  { return "run:" + i.id }
+func (i impl) Name() string { return "Name:" + i.id }
+func (i impl) Run() string  { return "Run:" + i.id }
+
+type nv struct{ worker }
+
+// wrap promotes ifacelib's unexported tag(), which is ifacelib's method, not this package's.
+type wrap struct{ ifacelib.Hidden }
+
+// localTagger asks for THIS package's tag(): wrap has no such method.
+type localTagger interface{ tag() string }
+
+type NV struct{ Worker }
+
+func describe(label string, v any) {
+	if n, ok := v.(namer); ok {
+		fmt.Printf("%-22s namer   true  %s\n", label, n.name())
+	} else {
+		fmt.Printf("%-22s namer   false\n", label)
+	}
+
+	if w, ok := v.(worker); ok {
+		fmt.Printf("%-22s worker  true  %s\n", label, w.run())
+	} else {
+		fmt.Printf("%-22s worker  false\n", label)
+	}
+
+	_, ok := v.(lacker)
+	fmt.Printf("%-22s lacker  %v\n", label, ok)
+
+	_, ok = v.(interface{ name() string })
+	fmt.Printf("%-22s literal %v\n", label, ok)
+
+	switch x := v.(type) {
+	case lacker:
+		fmt.Printf("%-22s switch  lacker\n", label)
+	case namer:
+		fmt.Printf("%-22s switch  namer %s\n", label, x.name())
+	default:
+		fmt.Printf("%-22s switch  default\n", label)
+	}
+}
+
+func main() {
+	describe("nv", nv{worker: impl{id: "a"}})
+	describe("*nv", &nv{worker: impl{id: "b"}})
+
+	fmt.Println("wrap ifacelib.tagger", ifacelib.Tagged(wrap{Hidden: ifacelib.Impl{ID: "f"}}))
+	fmt.Println("*wrap ifacelib.tagger", ifacelib.Tagged(&wrap{Hidden: ifacelib.Impl{ID: "g"}}))
+	_, ok := any(wrap{Hidden: ifacelib.Impl{ID: "h"}}).(localTagger)
+	fmt.Println("wrap localTagger", ok)
+
+	var e any = NV{Worker: impl{id: "e"}}
+	n, ok := e.(Namer)
+	fmt.Println("NV Namer", ok, func() string {
+		if ok {
+			return n.Name()
+		}
+		return ""
+	}())
+	_, ok = e.(interface{ Missing() })
+	fmt.Println("NV Missing", ok)
+}

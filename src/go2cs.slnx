@@ -566,6 +566,8 @@
     <Project Path="tests/Behavioral/EmbeddedArrayCopy/EmbeddedArrayCopy.csproj" />
     <Project Path="tests/Behavioral/EmbeddedArrayCopy/lib/EmbeddedArrayCopy.lib.csproj" />
     <Project Path="tests/Behavioral/EmbeddedArrayCopy/other/EmbeddedArrayCopy.other.csproj" />
+    <Project Path="tests/Behavioral/EmbeddedIfaceSecondAssert/EmbeddedIfaceSecondAssert.csproj" />
+    <Project Path="tests/Behavioral/EmbeddedIfaceSecondAssert/ifacelib/EmbeddedIfaceSecondAssert.ifacelib.csproj" />
     <Project Path="tests/Behavioral/EmbeddedInterfaceMergedMethod/EmbeddedInterfaceMergedMethod.csproj" />
     <Project Path="tests/Behavioral/EmbeddedInterfaceWitness/EmbeddedInterfaceWitness.csproj" />
     <Project Path="tests/Behavioral/EmbeddedInterfaceWitness/iolike/EmbeddedInterfaceWitness.iolike.csproj" />
