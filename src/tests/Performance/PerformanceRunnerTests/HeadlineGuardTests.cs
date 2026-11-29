@@ -50,6 +50,7 @@ public class HeadlineGuardTests
     [
         (HeadlineCommand.InTreeTranspile, Headline.InTreeTranspile(@"C:\go2cs\src", @"C:\go2cs\src\tests\Performance\PerfFib")),
         (HeadlineCommand.GoBuild, Headline.GoBuild(@"C:\go2cs\bin\PerfFib.exe")),
+        (HeadlineCommand.InTreeRestore, Headline.InTreeRestore(@"C:\go2cs\obj\_AllTargets.slnx", "C:/go2cs/src/")),
         (HeadlineCommand.InTreeJitBuild, Headline.InTreeJitBuild(@"C:\go2cs\obj\_AllTargets.proj", "C:/go2cs/src/")),
         (HeadlineCommand.InTreeAotPublish, Headline.InTreeAotPublish(@"C:\go2cs\PerfFib\PerfFib.csproj", "C:/go2cs/src/", @"C:\go2cs\bin\aot")),
         (HeadlineCommand.ReleaseConvert, Headline.ReleaseConvert(@"D:\work\1.26\src\PerfFib", @"D:\work\1.26\out\PerfFib")),
