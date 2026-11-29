@@ -1,0 +1,123 @@
+namespace go;
+
+using fmt = fmt_package;
+using ifacelib = EmbeddedIfaceSecondAssert.ifacelib_package;
+using EmbeddedIfaceSecondAssert;
+
+partial class main_package {
+
+partial interface worker {
+    @string name();
+    @string run();
+}
+
+partial interface namer {
+    @string name();
+}
+
+partial interface lacker {
+    @string name();
+    void missing();
+}
+
+partial interface Worker {
+    @string Name();
+    @string Run();
+}
+
+partial interface Namer {
+    @string Name();
+}
+
+partial struct impl {
+    internal @string id;
+}
+
+internal static @string name(this impl i) { return "name:"u8 + i.id; }
+internal static @string run(this impl i) { return "run:"u8 + i.id; }
+internal static @string Name(this impl i) { return "Name:"u8 + i.id; }
+internal static @string Run(this impl i) { return "Run:"u8 + i.id; }
+
+partial struct nv {
+    /*embed*/ internal worker worker;
+}
+
+partial struct wrap {
+    /*embed*/ public EmbeddedIfaceSecondAssert.ifacelib_package.Hidden Hidden;
+}
+
+partial interface localTagger {
+    @string tag();
+}
+
+partial struct NV {
+    /*embed*/ public Worker Worker;
+}
+
+internal partial interface describe_type /*dyn*/ {
+    @string name();
+}
+
+internal static void describe(@string label, any v) {
+    var (n, okΔ1) = v._<namer>(ᐧ); if (okΔ1) {
+        fmt.Printf("%-22s namer   true  %s\n"u8, label, n.name());
+    } else {
+        fmt.Printf("%-22s namer   false\n"u8, label);
+    }
+
+    var (w, okΔ2) = v._<worker>(ᐧ); if (okΔ2) {
+        fmt.Printf("%-22s worker  true  %s\n"u8, label, w.run());
+    } else {
+        fmt.Printf("%-22s worker  false\n"u8, label);
+    }
+
+    var (_, ok) = v._<lacker>(ᐧ);
+    fmt.Printf("%-22s lacker  %v\n"u8, label, ok);
+
+    (_, ok) = v._<describe_type>(ᐧ);
+    fmt.Printf("%-22s literal %v\n"u8, label, ok);
+
+    switch (v.type()) {
+    case {} Δx when Δx._<lacker>(out var x): {
+        fmt.Printf("%-22s switch  lacker\n"u8, label);
+        break;
+    }
+    case {} Δx when Δx._<namer>(out var x): {
+        fmt.Printf("%-22s switch  namer %s\n"u8, label, x.name());
+        break;
+    }
+    default: {
+        var x = v;
+        fmt.Printf("%-22s switch  default\n"u8, label);
+        break;
+    }}
+}
+
+internal partial interface main_type /*dyn*/ {
+    void Missing();
+}
+
+internal static void main() {
+    describe("nv", new nv(worker: new impl(id: "a")));
+    describe("*nv", Ꮡ(new nv(worker: new impl(id: "b"))));
+
+    fmt.Println("wrap ifacelib.tagger", ifacelib.Tagged(new wrap(Hidden: new ifacelib.Impl(ID: "f"))));
+    fmt.Println("*wrap ifacelib.tagger", ifacelib.Tagged(Ꮡ(new wrap(Hidden: new ifacelib.Impl(ID: "g")))));
+    var (_, ok) = ((any)new wrap(Hidden: new ifacelib.Impl(ID: "h")))._<localTagger>(ᐧ);
+    fmt.Println("wrap localTagger", ok);
+
+    any e = new NV(Worker: new impl(id: "e"));
+    (var n, ok) = e._<Namer>(ᐧ);
+    var nʗ1 = n;
+    var evalᴛ1 = func([GoFunc("main.func1")] @string () => {
+        if (ok) {
+            return nʗ1.Name();
+        }
+        return "";
+    })();
+    fmt.Println("NV Namer", ok, evalᴛ1);
+    (_, ok) = e._<main_type>(ᐧ);
+    fmt.Println("NV Missing", ok);
+}
+
+} // end main_package

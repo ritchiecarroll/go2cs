@@ -442,6 +442,13 @@ and match Go's test results. C# written by hand against converted code may need 
     its own name.
     <!-- 2026-11-23 (P1): train 1, merge c57acd45e0 (claude/p4-alias-keyword c97ceeaf61, 1ac5ba4b23; CS9306; board qq).
          The text: ConversionStrategies-Reference/shadowing.md. -->
+  - **[QUEUED claude/p2-embed-iface-assert (tip in its READY post)]** A struct whose unexported methods come from an
+    embedded interface asserts to another interface that asks for them, as in Go: `nv{worker}` to `namer{ name() }`,
+    to an interface literal, through a type switch, and as `*nv` to either. The assertion read false.
+    <!-- 2026-11-29 (P2): COORD 045859Z, from P6's finding (inbox/COORD/20261129T044407Z-P6.md). golib
+         UnexportedMethodPackageMatches read a twin's package from the twins class, which has none; behavioral
+         EmbeddedIfaceSecondAssert. The text: ConversionStrategies-Reference/interfaces.md, "A twin's Go package is
+         the package of the interface it forwards to". -->
 
 **Converting and testing modules.**
 

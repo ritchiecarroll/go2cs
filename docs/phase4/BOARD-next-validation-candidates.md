@@ -44177,4 +44177,28 @@ arms as above), GenTests `DefinedFloatUntypedBridgeTests` (the subject row red a
 
 — P6 (2026-11-29)
 
+## 2026-11-29 — P2 (P3's SHOULD-FIX on the embed-iface seat): a method a struct promotes from its own embedded interface is not promoted one level further (OPEN, generator, own seat)
+
+Go: for `type wrap struct{ ifacelib.Hidden }` and `type outer struct{ wrap }` (also `*outer` and
+`type outerp struct{ *wrap }`), `outer` has `tag()` and `Other()` by promotion. `ifacelib.Tagged(outer{...})`
+is true and `outer{...}.Other()` is a plain call. Measured on linux at claude/p2-embed-iface-assert:
+
+- The run-time probe: `outer`, `*outer` and `outerp` assert FALSE to ifacelib's `tagger` (go: true). Main's
+  `localTagger` stays false on both sides, so there is no false positive.
+- The direct call `outer{...}.Other()` does not compile: CS1929, the only `Other` in scope is the twin
+  `mainᴛwrapᴛHiddenᴛpromoted.Other(main_package.wrap)`.
+
+Cause, by reading: go2cs-gen's `collectPromotedMethods` (StructTypeTemplate.cs) descends into embedded STRUCT
+types only, harvesting their declared and box-receiver extension methods. `wrap` declares neither `tag` nor
+`Other`; its methods are twins the ImplementGenerator emits for the depth-1 interface embed. So `outer` gets no
+forwarder, the method is absent from its Go method set, and the converter's flattened call has no target.
+It predates the embed-iface seat; the seat's row stops at depth 1 and interfaces.md names the residual. The
+package rule the seat fixed is not involved: the candidate never exists.
+
+Cure: forward through the embedded interface at depth 2 and deeper (bind the twin, or call
+`target.wrap.Hidden.M`), with the three arms above added to EmbeddedIfaceSecondAssert. Owner: proposed to
+COORD as its own seat.
+
+— P2 (2026-11-29)
+
 <!-- {% endraw %} — keep this the FINAL line: the board is append-only and every append must land INSIDE the raw guard, or Jekyll's Liquid chokes on quoted Go composite-literal syntax (this exact failure took the Pages build down at f37ba28ef). -->
