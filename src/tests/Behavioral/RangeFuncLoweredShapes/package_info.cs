@@ -53,7 +53,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "AA4sgoKCgtyCgoKC3IKCgICAgIKClIKUgpCCpsKAgICAgIKCgICUkICAkqaAgIKAgICAgIKCgICUkICAkqaCgICAgIKCgpCmgICCgoCAgICAgoCAgICCgpSCgICUgpCAgJKCgpSClJSUpLSQgICSpoKCgoCAgICAgpCCpoKCgICAgIKCkIKAgICAgoKQgoCAgICCgpCCpoKCgoCAgIKCkIKmgoKAgICAgoKQgqaCgoCAgICCgpCCgICAgIKCkIKmgoKCgoCAgJCCkpCCrIKCgICAgIKCkqKQgqiCgoCAgICCgoKCkIKmgoKSkpKCgoKCkpKSgoKClIKCgoI=", "23-29:1;33-39:1;44-52:1;57-61:1;66-70:1;75-78:1;83-108:1;84-92:1.1;115-116:1;122-124:1;125-127:2;128-130:3;137-139:1;145-147:1;146-146:1.1;153-155:1;156-158:2;166-168:1;177-181:1;178-178:1.1;188-192:1")]
+[assembly: GoPositionMap("main.go", "main.cs", "AA4sgoKCgtyCgoKC3IKCgICAgIKClIKUgpCCpsKAgICAgIKCgICUkICAkqaAgIKAgICAgIKCgICUkICAkqaCgICAgIKCgpCmgICCgoCAgICAgoCAgICCgpSCgICUgpCAgJKCgpSClJSUpLSQgICSpoKCgoCAgICAgpCCpoKCgICAgIKCkIKAgICAgoKQgoCAgICCgpCCpoKCgoCAgIKCkIKmgoKAgICAgoKQgqaCgoCAgICCgpCCgICAgIKCkIKmgoKCgoCAgJCCkpCCrIKCgICAgIKCkqKQgqiCgoCAgICCgoKCkIKogIKCgICAgIKCkJSCgICAgICCgoCAlJCAgKTqlJiCgoKCtIKAgICggoKSkIKmgoKSkpKCgoKCkpKSgoKClIKCgoKCgg==", "23-29:1;33-39:1;44-52:1;57-61:1;66-70:1;75-78:1;83-108:1;84-92:1.1;115-116:1;122-124:1;125-127:2;128-130:3;137-139:1;145-147:1;146-146:1.1;153-155:1;156-158:2;166-168:1;177-181:1;178-178:1.1;188-192:1;199-201:1;204-208:2;228-231:1", "225=main.flag.show")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -70,6 +70,7 @@ public static partial class main_package
 
     // <TypeAccessibility>
     internal partial struct box {}
+    internal partial struct flag {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import

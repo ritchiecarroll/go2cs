@@ -321,6 +321,74 @@ internal static nint redeclareVar(nint n) {
     return total;
 }
 
+internal static nint spaced(nint n) {
+    nint retᴛ1 = default;
+    nint total = 0;
+    // for v := range count(n)
+    var seqᴛ1 = count(n);
+    var rangeᴛ1 = new golib.RangeFuncState();
+    seqᴛ1([GoFunc("spaced-range1")] (nint v) => {
+        rangeᴛ1.Enter();
+        total += v;
+        return rangeᴛ1.Continue();
+    });
+    rangeᴛ1.Exit();
+
+    total *= 2;
+    // for v := range count(n)
+    var seqᴛ2 = count(n);
+    var rangeᴛ2 = new golib.RangeFuncState();
+    nint nextᴛ1 = default;
+    seqᴛ2([GoFunc("spaced-range2")] (nint v) => {
+        rangeᴛ2.Enter();
+        if (v == 2) {
+            retᴛ1 = total;
+            nextᴛ1 = -1;
+            return rangeᴛ2.Break();
+        }
+        return rangeᴛ2.Continue();
+    });
+    rangeᴛ2.Exit();
+    if (nextᴛ1 == -1) {
+        return retᴛ1;
+    }
+
+    return -total;
+}
+
+partial struct flag {
+    internal @string name;
+}
+
+internal static @string show(this flag f, bool on) { return fmt.Sprint(f.name, "=", on); }
+
+internal static @string flagName(slice<flag> fs, nint i) { return fs[i].name; }
+
+internal static slice<@string> table(slice<flag> fs) {
+    var names = new map<@string, Func<bool, @string>>{};
+    for (nint i = 0; i < len(fs); i++) {
+        var field = fs[i];
+        var evalᴛ1 = flagName(fs, i);
+        var fieldʗ1 = field;
+                names[evalᴛ1] = (bool p1) => fieldʗ1.show(p1);
+    }
+    ref var @out = ref heap<slice<@string>>(out var Ꮡout);
+    // for i := range count(len(fs))
+    var seqᴛ1 = count(len(fs));
+    var rangeᴛ1 = new golib.RangeFuncState();
+    var fsʗ1 = fs;
+    var namesʗ1 = names;
+    seqᴛ1([GoFunc("table-range1")] (nint i) => {
+        rangeᴛ1.Enter();
+        var show = namesʗ1[fsʗ1[i].name];
+        var evalᴛ2 = show(i % 2 == 0);
+        Ꮡout.ValueSlot = append(Ꮡout.ValueSlot, evalᴛ2);
+        return rangeᴛ1.Continue();
+    });
+    rangeᴛ1.Exit();
+    return @out;
+}
+
 internal static void main() {
     fmt.Println(sum(10));
     var (ᴛ1, ᴛ2, ᴛ3) = find(5, 3);
@@ -349,6 +417,8 @@ internal static void main() {
     fmt.Println(withMaps());
     fmt.Println(redeclare(3));
     fmt.Println(redeclareVar(4));
+    fmt.Println(spaced(4));
+    fmt.Println(table([new("a"), new("b"), new("c")]));
 }
 
 } // end main_package

@@ -449,6 +449,7 @@ public static void TestTrickyIterAll(ж<T> Ꮡt) {
             return rangeᴛ1.Continue();
         });
         rangeᴛ1.Exit();
+
         if (i != 36) {
             t.Errorf("Expected i == 36, saw %d instead", i);
         } else {
@@ -492,6 +493,7 @@ public static void TestTrickyIterOne(ж<T> Ꮡt) {
             return rangeᴛ1.Continue();
         });
         rangeᴛ1.Exit();
+
         t.Logf("i = %d", i);
 
         defer([GoFunc("TestTrickyIterOne.func1")] () => {
@@ -531,6 +533,7 @@ public static void TestTrickyIterZero(ж<T> Ꮡt) {
             return rangeᴛ1.Continue();
         });
         rangeᴛ1.Exit();
+
         t.Logf("i = %d", i);
 
         defer([GoFunc("TestTrickyIterZero.func1")] () => {
@@ -570,6 +573,7 @@ public static void TestTrickyIterZeroCheck(ж<T> Ꮡt) {
             return rangeᴛ1.Continue();
         });
         rangeᴛ1.Exit();
+
         t.Logf("i = %d", i);
 
         defer([GoFunc("TestTrickyIterZeroCheck.func1")] () => {
@@ -610,6 +614,7 @@ public static void TestTrickyIterEcho(ж<T> Ꮡt) {
             return rangeᴛ1.Continue();
         });
         rangeᴛ1.Exit();
+
         if (i != 10) {
             t.Errorf("Expected i == 10, saw %d instead", i);
         } else {
