@@ -19,7 +19,9 @@
 //     that reaches one;
 //   - a `go` statement, a function literal and a `select` with a default do not make a body park;
 //   - a function with unnamed results declares the temporaries a lowered `return` stores into ahead
-//     of its frame when it defers, and the frame's catch arm returns them.
+//     of its frame when it defers, and the frame's catch arm returns them;
+//   - the lowering's own temporaries are not refused as names spelled with a marker letter, and a
+//     package's own name spelled like one beside a lowered loop still is, counted once.
 package main
 
 import (
@@ -28,6 +30,8 @@ import (
 	"runtime"
 	"strings"
 	"testing"
+
+	"golang.org/x/tools/go/packages"
 )
 
 // convertRangeFuncLoweringFixture converts the one fixture the test reads and returns its emitted C#.
@@ -346,5 +350,113 @@ func TestRangeOverFuncLoweringDecision(t *testing.T) {
 
 	if !strings.Contains(framed, "GoFrame.Capture("+GoFrameVar+"p); return "+result+"; }") {
 		t.Errorf("framed: expected the catch arm to return %s:\n%s", result, framed)
+	}
+}
+
+// The marker refusal (markerGlyphRefusal.go) reads every name the package defines, and the lowering defines its
+// temporaries (seqᴛ1, rangeᴛ1 and the rest), each spelled with ᴛ, in the same table. They are names go2cs generated,
+// so they are not refused; a name the package itself spells that way beside a lowered loop still is, and the count the
+// diagnostic reports is the package's names alone.
+func TestRangeFuncTemporariesAreNotRefusedAsMarkers(t *testing.T) {
+	isolateConverterPathGlobals(t)
+
+	if testing.Short() {
+		t.Skip("integration test: loads the fixture package via go/packages")
+	}
+
+	const source = "package m\n\nimport \"iter\"\n\n" +
+		"func count(n int) iter.Seq[int] {\n\treturn func(yield func(int) bool) {\n\t\tfor i := range n {\n" +
+		"\t\t\tif !yield(i) {\n\t\t\t\treturn\n\t\t\t}\n\t\t}\n\t}\n}\n\n" +
+		"func Sum(n int) int {\n\ttotal := 0\n\tfor i := range count(n) {\n\t\ttotal += i\n\t}\n\treturn total\n}\n"
+
+	refuse := func(source string) *markerGlyphRefusal {
+		t.Helper()
+
+		pkg, counts := lowerRangeFuncSource(t, source)
+
+		if counts.lowered != 1 {
+			t.Fatalf("want the one loop lowered, got %d", counts.lowered)
+		}
+
+		// The lowering's temporaries are in the table the refusal reads, spelled with a marker letter: without the
+		// exemption they would be refused.
+		temporaries := 0
+
+		for ident := range pkg.TypesInfo.Defs {
+			if ident != nil && isRangeFuncDef(ident) && strings.Contains(ident.Name, TempVarMarker) {
+				temporaries++
+			}
+		}
+
+		if temporaries == 0 {
+			t.Fatal("the lowering defined no temporary spelled with " + TempVarMarker + "; the test reads nothing")
+		}
+
+		return refuseMarkerGlyphIdentifiers(pkg)
+	}
+
+	if refusal := refuse(source); refusal != nil {
+		t.Fatalf("the lowering's own temporaries were refused: %v", refusal.sites)
+	}
+
+	declared := strings.Replace(source, "\ttotal := 0\n", "\ttotal := 0\n\tseq"+TempVarMarker+"1 := 5\n\ttotal += seq"+TempVarMarker+"1\n", 1)
+	refusal := refuse(declared)
+
+	if refusal == nil {
+		t.Fatal("a seq" + TempVarMarker + "1 the package declares beside a lowered loop was not refused")
+	}
+
+	if len(refusal.sites) != 1 || !strings.HasPrefix(refusal.sites[0].text, "example.com/m.seq"+TempVarMarker+"1 ") {
+		t.Errorf("want one refusal, the package's seq%s1; got %v", TempVarMarker, refusal.sites)
+	}
+
+	if !strings.Contains(refusal.Error(), "declares 1 identifier(s)") {
+		t.Errorf("want the count to say 1: %s", refusal.Error())
+	}
+}
+
+// lowerRangeFuncSource loads one package, m.go holding source, lowers it as a conversion does, and answers the package
+// and the lowering's counts.
+func lowerRangeFuncSource(t *testing.T, source string) (*packages.Package, rangeFuncCounts) {
+	t.Helper()
+
+	dir := t.TempDir()
+	writeModuleFiles(t, dir, map[string]string{"go.mod": "module example.com/m\n\ngo 1.23\n", "m.go": source})
+
+	loaded, err := packages.Load(&packages.Config{Mode: packages.LoadAllSyntax, Dir: dir}, ".")
+
+	if err != nil || len(loaded) != 1 || len(loaded[0].Errors) > 0 {
+		t.Fatalf("load: %v %v", err, loaded)
+	}
+
+	return loaded[0], lowerRangeFuncLoopsInLoad(loaded)[loaded[0]]
+}
+
+// A range over a value of a type parameter's type is kept on the coroutine, and the summary line counts it under
+// "other" when the type parameter's type set is a function's; a range over one whose type set is a slice's is not a
+// range over a function and is counted in no number.
+func TestRangeOverATypeParameterValueCountsAsKeptOther(t *testing.T) {
+	isolateConverterPathGlobals(t)
+
+	if testing.Short() {
+		t.Skip("integration test: loads the fixture package via go/packages")
+	}
+
+	_, counts := lowerRangeFuncSource(t, "package m\n\n"+
+		"type seq interface{ ~func(func(int) bool) }\n\n"+
+		"func Each[S ~func(func(int) bool)](s S) int {\n\ttotal := 0\n\tfor v := range s {\n\t\ttotal += v\n\t}\n\treturn total\n}\n\n"+
+		"func Embedded[S seq](s S) int {\n\ttotal := 0\n\tfor v := range s {\n\t\ttotal += v\n\t}\n\treturn total\n}\n\n"+
+		"func Sum[S ~[]int](s S) int {\n\ttotal := 0\n\tfor _, v := range s {\n\t\ttotal += v\n\t}\n\treturn total\n}\n")
+
+	if counts.lowered != 0 {
+		t.Errorf("want no loop lowered, got %d", counts.lowered)
+	}
+
+	if other := counts.kept[rangeFuncKeptOther]; other != 2 {
+		t.Errorf("want the two ranges over a function-typed type parameter counted under other, got %d", other)
+	}
+
+	if kept := counts.kept[rangeFuncKeptDefer] + counts.kept[rangeFuncKeptPark]; kept != 0 {
+		t.Errorf("want no loop kept for a defer or a park, got %d", kept)
 	}
 }

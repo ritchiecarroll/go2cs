@@ -616,7 +616,9 @@ of the standard library that this changed.
 **The body's Go name.** Go names the body function `<outer>-range<N>`, counting the range-over-func bodies of
 the outer function from 1 in source order, a nested body after the body that holds it. `[GoFunc(…)]` records
 that name. A function literal inside a body is numbered as if it stood in the outer function
-(`closuresInBody.func1` above), which is also Go's rule.
+(`closuresInBody.func1` above), which is also Go's rule, and a loop inside a literal is named for the literal
+(`f.func4-range1`), as a loop in a method is for the method (`(*walker).walk-range1`). `runtime.Caller` and
+`runtime.FuncForPC` read the name from inside the body, as in Go.
 
 **Why.** The `foreach` form runs the iterator on a second goroutine and hands each value across with two
 goroutine switches. The call form runs no second goroutine, and it is the form Go's compiler produces, so the
@@ -635,7 +637,8 @@ than Go's, because a kept loop has no body function to count.
 
 Guarded by: `RangeFuncOracle` (Go's own `rangefunc_test.go` as a program, output compared with Go),
 `RangeFuncLoweredShapes`, `RangeFuncLoweredCaptures` and `RangeFuncLoweredJumps` (behavioral, output compared
-with Go),
+with Go), `RangeFuncFrameNames` (behavioral, output compared with Go: the name `runtime.FuncForPC` reads in ten
+places, the function, its literals, nested and sibling bodies, a loop in a literal and a loop in a method),
 `GenericTypeInference`, `ProxyContainerForwarding` and `SelectStatement` (goldens), the converter unit test
 `TestRangeOverFuncLoweringDecision`, and GolibTests `RangeFuncStateTests` and `RuntimeErrorClassesTests`.
 
@@ -1075,9 +1078,11 @@ no `default`; a range over a channel; a call of `time.Sleep`, `runtime.Gosched`,
 `(*sync.Cond).Wait`, `(*testing.T).Run` or `(*testing.B).Run`. A `select` with a `default` blocks only if one
 of its case bodies does. The check does not follow a function literal (it runs only when called), a `go`
 statement (its call runs on another goroutine), a call through a function value or an interface method, or a
-function of another package that is not in the list. `sync.Mutex.Lock` is not in the list: a lock wait alone
-does not make a function `async` under async twins either. In `runtime`, `sync`, `sync/atomic`, `internal/sync`, `time`,
-`iter` and the `internal/runtime/` packages, only the listed calls count.
+function of another package that is not in the list. A body that waits only through one of those is converted, and
+under M:N it holds its thread while it waits, where the `foreach` form would have parked: the program stays correct,
+because the scheduler adds a thread, but that wait no longer gives its thread back. `sync.Mutex.Lock` is not in the
+list: a lock wait alone does not make a function `async` under async twins either. In `runtime`, `sync`,
+`sync/atomic`, `internal/sync`, `time`, `iter` and the `internal/runtime/` packages, only the listed calls count.
 
 **The decision is made per package at conversion time,** from the package's own source and the fixed list, so
 converting one package alone decides as converting it with its dependencies does, and one emission serves a

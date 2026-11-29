@@ -2371,6 +2371,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckRangeExprFuncLitCapture() => CheckTarget("RangeExprFuncLitCapture");
 
     [TestMethod]
+    public void CheckRangeFuncFrameNames() => CheckTarget("RangeFuncFrameNames");
+
+    [TestMethod]
     public void CheckRangeFuncLoweredCaptures() => CheckTarget("RangeFuncLoweredCaptures");
 
     [TestMethod]

@@ -603,8 +603,9 @@ func (r *rangeFuncRewriter) stmt(stmt ast.Stmt, env rangeFuncEnv) []ast.Stmt {
 		}
 
 		// A range-over-func loop kept for a reason that has no comment of its own: a range over a function literal,
-		// a recover in the body, loop variables the yield cannot bind, results named in part.
-		if rangeFuncKept[node] == "" && rangeFuncYieldSignature(r.info.TypeOf(node.X)) != nil {
+		// a recover in the body, loop variables the yield cannot bind, results named in part, a range over a value of
+		// a type parameter's type.
+		if t := r.info.TypeOf(node.X); rangeFuncKept[node] == "" && (rangeFuncYieldSignature(t) != nil || rangeFuncTypeParamOverFunc(t)) {
 			r.kept[rangeFuncKeptOther]++
 		}
 
@@ -676,6 +677,48 @@ func (r *rangeFuncRewriter) clauses(body *ast.BlockStmt, env rangeFuncEnv) {
 			node.Body = r.stmtList(node.Body, env)
 		}
 	}
+}
+
+// rangeFuncTypeParamOverFunc reports whether t is a type parameter whose type set holds a function type. A range over a
+// value of a type parameter's type compiles only when the type parameter has a core type, so such a range is a range
+// over a function, and the loop stays on the coroutine (rangeFuncYieldSignature).
+func rangeFuncTypeParamOverFunc(t types.Type) bool {
+	if t == nil {
+		return false
+	}
+
+	typeParam, ok := types.Unalias(t).(*types.TypeParam)
+
+	return ok && rangeFuncTypeSetHoldsFunc(typeParam.Constraint(), map[types.Type]bool{})
+}
+
+// rangeFuncTypeSetHoldsFunc reports whether the type set of constraint t holds a function type: a term of a union, an
+// embedded constraint, or a function type itself.
+func rangeFuncTypeSetHoldsFunc(t types.Type, seen map[types.Type]bool) bool {
+	if seen[t] {
+		return false
+	}
+
+	seen[t] = true
+
+	switch underlying := t.Underlying().(type) {
+	case *types.Signature:
+		return true
+	case *types.Union:
+		for i := range underlying.Len() {
+			if rangeFuncTypeSetHoldsFunc(underlying.Term(i).Type(), seen) {
+				return true
+			}
+		}
+	case *types.Interface:
+		for i := range underlying.NumEmbeddeds() {
+			if rangeFuncTypeSetHoldsFunc(underlying.EmbeddedType(i), seen) {
+				return true
+			}
+		}
+	}
+
+	return false
 }
 
 // rangeFuncYieldSignature answers the signature of the yield function a range expression of type t calls, or nil when
