@@ -382,11 +382,6 @@ const cgoP3WideReinterpret = "C may write past one"
 // (GoCgoImages; the struct image door's B5).
 const cgoP3ImageTwoDoors = "name the same Go value"
 
-// cgoP3SliceElement is the go-sqlite3 slice's KNOWN REFUSAL (COORD's ruling of 2026-11-28 on the slice): an element of a
-// Go array of C structs handed to C (door 1, BOARD 2026-11-28, H's next seat). Its sibling, a C-memory array of such a
-// struct viewed through (*[N]T)(p), runs as Go does since door B (docs/phase4/DESIGN-array-pointer-doors.md 23.8).
-const cgoP3SliceElement = "an element of a Go array or slice: cgo lets C touch the whole array"
-
 // Door B's refusals by name (design 23.8): a slice of C memory of a C struct that holds a pointer word hands out no ref
 // and no span (golib slice<T>.StructWindowRefusal), and neither a whole element nor an array member has a ref into C
 // memory (NativeBox.Value and NativeBox.FieldRef, whose text says "read" for a store too).
@@ -433,7 +428,20 @@ func cgoP3Arms() []cgoG1Arm {
 		{name: "govoidnumberwrite"},
 		// The go-sqlite3 marshalling slice: a void * member written by C, from Go memory and from C memory; a Go pointer
 		// in that member, which cgo's own check refuses on both sides; and a typedef'd const char * result.
-		{name: "slicecolsgo", csFails: cgoP3SliceElement},
+		{name: "slicecolsgo"},
+		{name: "slicecolsgoptr2lit"},
+		{name: "slicecolsgoptr2var"},
+		{name: "slicecolsreslice"},
+		{name: "slicecursreslice"},
+		{name: "slicecolsonce"},
+		{name: "slicecolsnamed"},
+		{name: "slicecolsmid"},
+		{name: "slicecolsback"},
+		{name: "slicecolsresult"},
+		{name: "slicecolsarray"},
+		{name: "slicecolsfield"},
+		{name: "slicecolscap"},
+		{name: "slicecolsconc"},
 		{name: "slicecolsc"},
 		// Door B (design 23.8): the same records through unsafe.Slice, stores through an index, a read by value, a read
 		// after C rewrites a word; a nested struct of scalars, an array member read and its element's address; and the
@@ -459,6 +467,7 @@ func cgoP3Arms() []cgoG1Arm {
 		{name: "slicecolclear", csFails: cgoP3WindowClear},
 		{name: "slicecolappend", csFails: cgoP3WindowAppend},
 		{name: "slicecolgoptr"},
+		{name: "slicecolgoptrvar"},
 		{name: "slicecolone"},
 		{name: "slicefnamelen"},
 		{name: "slicefname"},
@@ -915,7 +924,7 @@ func cgoLinesContaining(text, substr string) string {
 func TestCgoSliceAVoidPointerMemberAndATypedefdPointerCross(t *testing.T) {
 	files := cgoFixtureFiles(t, cgoPhase3FixtureDir)
 
-	for _, name := range []string{"go2cs_col_fill", "go2cs_fname", "go2cs_fname_len"} {
+	for _, name := range []string{"go2cs_col_fill", "go2cs_col_pair", "go2cs_fname", "go2cs_fname_len"} {
 		cgoPhase2Libraries[name] = "libgo2csprobe.so"
 		defer delete(cgoPhase2Libraries, name)
 	}
@@ -932,6 +941,30 @@ func fileName() _Ctype_go2cs_fname {
 
 func fileNameLen(f _Ctype_go2cs_fname) _Ctype_int {
 	return func() _Ctype_int{ _cgo0 := f; _cgoCheckPointer(_cgo0, nil); return _Cfunc_go2cs_fname_len(_cgo0); }()
+}
+
+type colList []_Ctype_struct_go2cs_col
+
+func fillNamed(cl colList) _Ctype_int {
+	return func() _Ctype_int{ _cgoIndex0 := &cl; _cgo0 := &(*_cgoIndex0)[0]; _cgoCheckPointer(_cgo0, *_cgoIndex0); return _Cfunc_go2cs_col_fill(_cgo0); }()
+}
+
+func fillOnce(next func() []_Ctype_struct_go2cs_col) _Ctype_int {
+	return func() _Ctype_int{ _cgoIndex0 := next(); _cgo0 := &_cgoIndex0[0]; _cgoCheckPointer(_cgo0, _cgoIndex0); return _Cfunc_go2cs_col_fill(_cgo0); }()
+}
+
+func fillPair(next, other func() []_Ctype_struct_go2cs_col) _Ctype_int {
+	return func() _Ctype_int{ _cgoIndex0 := next(); _cgo0 := &_cgoIndex0[0]; _cgoIndex1 := other(); _cgo1 := &_cgoIndex1[0]; _cgoCheckPointer(_cgo0, _cgoIndex0); _cgoCheckPointer(_cgo1, _cgoIndex1); return _Cfunc_go2cs_col_pair(_cgo0, _cgo1); }()
+}
+
+func fillRows(rows [][]_Ctype_struct_go2cs_col, pick func() int) _Ctype_int {
+	return func() _Ctype_int{ _cgoIndex0 := &rows[pick()]; _cgo0 := &(*_cgoIndex0)[0]; _cgoCheckPointer(_cgo0, *_cgoIndex0); return _Cfunc_go2cs_col_fill(_cgo0); }()
+}
+
+type colArray [3]_Ctype_struct_go2cs_col
+
+func fillArray(ca colArray) _Ctype_int {
+	return func() _Ctype_int{ _cgoIndex0 := &ca; _cgo0 := &(*_cgoIndex0)[0]; _cgoCheckPointer(_cgo0, *_cgoIndex0); return _Cfunc_go2cs_col_fill(_cgo0); }()
 }
 `
 	stub := func(name, params, result, uses string) string {
@@ -955,6 +988,7 @@ type _Ctype_struct_go2cs_col struct {
 
 type _Ctype_go2cs_fname *_Ctype_char
 ` + stub("go2cs_col_fill", "p0 *_Ctype_struct_go2cs_col", "_Ctype_int", "p0") +
+		stub("go2cs_col_pair", "p0 *_Ctype_struct_go2cs_col, p1 *_Ctype_struct_go2cs_col", "_Ctype_int", "p0") +
 		stub("go2cs_fname", "", "_Ctype_go2cs_fname", "r1") +
 		stub("go2cs_fname_len", "p0 _Ctype_go2cs_fname", "_Ctype_int", "p0")
 
@@ -966,7 +1000,7 @@ type _Ctype_go2cs_fname *_Ctype_char
 
 	bindings := strings.ReplaceAll(readConverted(t, output, filepath.Join("linux-amd64", "cgophase3.cgo.cs")), "\r\n", "\n")
 
-	if !strings.Contains(bindings, "m.ptr = (nint)global::go.golib.GoCgoArgs.VoidPointerMember(v.ptr);") || !strings.Contains(bindings, "GoCgoArgs.VoidPointerMemberBack((nuint)m.ptr, c, function)") {
+	if !strings.Contains(bindings, "m.ptr = (nint)global::go.golib.GoCgoArgs.VoidPointerMember(v.ptr, k);") || !strings.Contains(bindings, "GoCgoArgs.VoidPointerMemberBack((nuint)m.ptr, c, function)") {
 		t.Errorf("the void * member ptr is not copied in and back as a pointer member:\n%s", cgoLinesContaining(bindings, "ptr"))
 	}
 
@@ -974,5 +1008,75 @@ type _Ctype_go2cs_fname *_Ctype_char
 		if !strings.Contains(bindings, want) {
 			t.Errorf("the bindings have no wrapper for %s", want)
 		}
+	}
+
+	// Door 1 (DESIGN-cgo-struct-array-element.md section 4, P3's SHOULDs 2 and 3 on bb60cf6f6e): the fold passes each
+	// form's window. The variable form names GoCgoWindow.Variable; a named slice operand reaches GoCgoWindow.Of through
+	// its underlying slice type; and a call operand is evaluated ONCE, kept in a local the window reads.
+	code := strings.ReplaceAll(readConverted(t, output, "fixture.cs"), "\r\n", "\n")
+	body := func(name string) string {
+		start := strings.Index(code, " "+name+"(")
+
+		if start < 0 {
+			t.Fatalf("the converted fixture has no %s", name)
+		}
+
+		end := strings.Index(code[start:], "\n}\n")
+
+		if end < 0 {
+			return code[start:]
+		}
+
+		return code[start : start+end]
+	}
+
+	if got := body("fillCol"); !strings.Contains(got, "ᴍwindow0: global::go.golib.GoCgoWindow.Variable") {
+		t.Errorf("the variable form's window is missing:\n%s", got)
+	}
+
+	if got := body("fillNamed"); !strings.Contains(got, "ᴍwindow0: global::go.golib.GoCgoWindow.Of(((slice<") {
+		t.Errorf("the named slice operand does not reach the window through its underlying type:\n%s", got)
+	}
+
+	if got := body("fillOnce"); strings.Count(got, "next()") != 1 || !strings.Contains(got, "global::go.golib.GoCgoWindow.Keep(") || !strings.Contains(got, "GoCgoWindow.Of(ᴍindex") {
+		t.Errorf("the call operand is not evaluated once and kept for the window:\n%s", got)
+	}
+
+	// Two hoisted operands in one call take their locals in argument order, whatever the map order (P3 on
+	// 649b0db8e5): next's local is named before other's, and each window reads its own argument's local.
+	local := func(got, call string) int {
+		at := strings.Index(got, call+", out var ᴍindex")
+
+		if at < 0 {
+			t.Fatalf("no Keep(%s, out var ᴍindexN) in:\n%s", call, got)
+		}
+
+		n := 0
+
+		for _, r := range got[at+len(call+", out var ᴍindex"):] {
+			if r < '0' || r > '9' {
+				break
+			}
+
+			n = n*10 + int(r-'0')
+		}
+
+		return n
+	}
+
+	if got := body("fillPair"); local(got, "next()") >= local(got, "other()") ||
+		!strings.Contains(got, fmt.Sprintf("ᴍwindow0: global::go.golib.GoCgoWindow.Of(ᴍindex%d)", local(got, "next()"))) ||
+		!strings.Contains(got, fmt.Sprintf("ᴍwindow1: global::go.golib.GoCgoWindow.Of(ᴍindex%d)", local(got, "other()"))) {
+		t.Errorf("the two hoisted operands are not named in argument order, each window its own:\n%s", got)
+	}
+
+	// The addressed form, &rows[pick()]: evaluated once, its local a box whose value the window reads.
+	if got := body("fillRows"); strings.Count(got, "pick()") != 1 || !strings.Contains(got, ".Value)") || !strings.Contains(got, "GoCgoWindow.Of(ᴍindex") {
+		t.Errorf("the addressed operand is not evaluated once with its box's value for the window:\n%s", got)
+	}
+
+	// A named ARRAY reaches the window through its underlying array type.
+	if got := body("fillArray"); !strings.Contains(got, "ᴍwindow0: global::go.golib.GoCgoWindow.Of(((array<") {
+		t.Errorf("the named array operand does not reach the window through its underlying type:\n%s", got)
 	}
 }

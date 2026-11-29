@@ -31,6 +31,10 @@ typedef const char *go2cs_probe_fname_t;
 void go2cs_probe_col_fill(struct go2cs_probe_col *cols, int ncol);
 int go2cs_probe_col_len(const struct go2cs_probe_col *col);
 go2cs_probe_fname_t go2cs_probe_fname(void);
+long long go2cs_probe_col_back(const struct go2cs_probe_col *col);
+struct go2cs_probe_col *go2cs_probe_col_at(struct go2cs_probe_col *col, int k);
+void go2cs_probe_col_poke_prev(struct go2cs_probe_col *col);
+void go2cs_probe_col_slow(struct go2cs_probe_col *col, int micros);
 int go2cs_probe_fname_len(go2cs_probe_fname_t name);
 typedef enum { go2cs_probe_red = 1, go2cs_probe_green = 2, go2cs_probe_blue = 4 } go2cs_probe_color;
 uint64_t go2cs_probe_wide_into(void *dst, uint64_t value);
@@ -80,6 +84,7 @@ struct go2cs_probe_rec
 };
 
 int go2cs_probe_cursor_set(struct go2cs_probe_cursor *cursor, char *buffer, int k);
+void go2cs_probe_cursor_poke_prev(struct go2cs_probe_cursor *cursor);
 struct go2cs_probe_cursor go2cs_probe_cursor_at(char *buffer, int k);
 int go2cs_probe_pick(int *a, int **out);
 int go2cs_probe_pick_b(struct go2cs_probe_pair *pair, int **out);
@@ -109,8 +114,12 @@ import (
 	"runtime"
 	"slices"
 	"syscall"
+	"time"
 	"unsafe"
 )
+
+// colList is a named slice of C records, door 1's slicecolsnamed arm.
+type colList []C.struct_go2cs_probe_col
 
 // goAddress is a Go struct of scalars, the shape of go2cs_probe_address, that increment 3.2's reinterpret arm reads C
 // memory through.
@@ -326,10 +335,9 @@ func main() {
 		C.memset(unsafe.Pointer(n+1), 7, 2)
 		fmt.Println("govoidnumberwrite", x)
 	case "slicecolsgo":
-		// The go-sqlite3 slice, A: three records in Go memory, each void * member written by C with a C string C owns,
-		// read back through the member, as go-sqlite3's _sqlite3_column_values and its caller do. A KNOWN REFUSAL under
-		// go2cs until door 1 (an element of a Go array of C structs handed to C; BOARD 2026-11-28): &cols[0] is refused by
-		// name. go run prints, the reference for door 1:
+		// The go-sqlite3 slice, A, and door 1 (docs/phase4/DESIGN-cgo-struct-array-element.md): three records in Go
+		// memory, each void * member written by C with a C string C owns, read back through the member, as go-sqlite3's
+		// _sqlite3_column_values and its caller do. go run prints:
 		//   slicecolsgo 1 10 0.5 alpha
 		//   slicecolsgo 2 20 1 beta
 		//   slicecolsgo 3 30 1.5 gamma
@@ -338,6 +346,130 @@ func main() {
 		for i := range cols {
 			fmt.Println("slicecolsgo", int(cols[i].typ), int64(cols[i].i64), float64(cols[i].f64), C.GoStringN((*C.char)(cols[i].ptr), cols[i].n))
 		}
+	case "slicecolsgoptr2lit":
+		// Door 1, the literal form: a Go pointer in element 2's void * member of a Go slice, the slice's first element
+		// handed as &cols[0]. cmd/cgo checks the slice from its start through its capacity, before any C runs, and
+		// names the member's kind. go run (hosted red at 816b5ffe75) panics:
+		//   panic: runtime error: argument of cgo function has Go pointer to unpinned Go unsafe pointer
+		var b [4]byte
+		cols := make([]C.struct_go2cs_probe_col, 3)
+		cols[2].ptr = unsafe.Pointer(&b[0])
+		C.go2cs_probe_col_fill(&cols[0], 3)
+		fmt.Println("slicecolsgoptr2lit", int(cols[0].typ))
+	case "slicecolsgoptr2var":
+		// Door 1, the variable form, go-sqlite3's (argp := &cargs[0]; C.f(argp)): cmd/cgo checks the whole heap object
+		// and says "pointer" whatever the member's kind. go run panics:
+		//   panic: runtime error: argument of cgo function has Go pointer to unpinned Go pointer
+		var b [4]byte
+		cols := make([]C.struct_go2cs_probe_col, 3)
+		cols[2].ptr = unsafe.Pointer(&b[0])
+		argp := &cols[0]
+		C.go2cs_probe_col_fill(argp, 3)
+		fmt.Println("slicecolsgoptr2var", int(cols[0].typ))
+	case "slicecolsreslice":
+		// Door 1, the literal form over a re-slice: a Go pointer in cols[0], BEFORE the slice cmd/cgo checks, so Go runs
+		// the call. C writes a scalar of that record (p[-1].n = 7) and fills the record it is handed. Go then reads the
+		// scalar changed and the pointer member intact. go run prints:
+		//   slicecolsreslice 7 true 1 alpha
+		var b [4]byte
+		cols := make([]C.struct_go2cs_probe_col, 3)
+		cols[0].ptr = unsafe.Pointer(&b[0])
+		cols[0].n = 4
+		rest := cols[1:]
+		C.go2cs_probe_col_poke_prev(&rest[0])
+		fmt.Println("slicecolsreslice", int(cols[0].n), cols[0].ptr == unsafe.Pointer(&b[0]), int(cols[1].typ), C.GoStringN((*C.char)(cols[1].ptr), cols[1].n))
+	case "slicecursreslice":
+		// Door 1, P3's MUST on bb60cf6f6e: slicecolsreslice's twin over a TYPED pointer member (char *cur). A Go pointer
+		// in cursors[0].cur sits before the slice cmd/cgo checks, so Go runs the call. C writes cursors[0].n = 7, so that
+		// element's bytes change and its copy-out runs; the cur word went in as 0 and is still 0, and Go keeps the
+		// original pointer. go run prints:
+		//   slicecursreslice 7 true 1
+		var b [4]byte
+		cursors := make([]C.struct_go2cs_probe_cursor, 3)
+		kept := (*C.char)(unsafe.Pointer(&b[0]))
+		cursors[0].cur = kept
+		rest := cursors[1:]
+		C.go2cs_probe_cursor_poke_prev(&rest[0])
+		fmt.Println("slicecursreslice", int(cursors[0].n), cursors[0].cur == kept, int(cursors[1].n))
+	case "slicecolsonce":
+		// Door 1, P3's SHOULD 2 on bb60cf6f6e: the indexed operand is a call, &next()[0]. cmd/cgo evaluates it ONCE
+		// (_cgoIndexN := next()), so next runs once. go run prints:
+		//   slicecolsonce 1 alpha
+		cols := make([]C.struct_go2cs_probe_col, 3)
+		calls := 0
+		next := func() []C.struct_go2cs_probe_col {
+			calls++
+			return cols
+		}
+		C.go2cs_probe_col_fill(&next()[0], 3)
+		fmt.Println("slicecolsonce", calls, C.GoStringN((*C.char)(cols[0].ptr), cols[0].n))
+	case "slicecolsnamed":
+		// Door 1, P3's SHOULD 3 on bb60cf6f6e: the element form over a NAMED slice type. The window takes its
+		// underlying slice type. go run prints:
+		//   slicecolsnamed 3 gamma
+		cl := make(colList, 3)
+		C.go2cs_probe_col_fill(&cl[0], 3)
+		fmt.Println("slicecolsnamed", int(cl[2].typ), C.GoStringN((*C.char)(cl[2].ptr), cl[2].n))
+	case "slicecolsmid":
+		// Door 1: &cols[1] with ncol 2. C fills records 1 and 2; record 0 is untouched. go run prints:
+		//   slicecolsmid 0 42 1 2 beta
+		cols := make([]C.struct_go2cs_probe_col, 3)
+		cols[0].n = 42
+		C.go2cs_probe_col_fill(&cols[1], 2)
+		fmt.Println("slicecolsmid", int(cols[0].typ), int(cols[0].n), int(cols[1].typ), int(cols[2].typ), C.GoStringN((*C.char)(cols[2].ptr), cols[2].n))
+	case "slicecolsback":
+		// Door 1: &cols[1], and C reads p[-1]. The Go memory C may touch is the whole backing array, so record 0 is
+		// there for C to read. go run prints:
+		//   slicecolsback 77
+		cols := make([]C.struct_go2cs_probe_col, 3)
+		cols[0].i64 = 77
+		fmt.Println("slicecolsback", int64(C.go2cs_probe_col_back(&cols[1])))
+	case "slicecolsresult":
+		// Door 1: C returns the record two past the one it is handed. It is &cols[2], as Go compares it. go run prints:
+		//   slicecolsresult true false
+		cols := make([]C.struct_go2cs_probe_col, 3)
+		got := C.go2cs_probe_col_at(&cols[0], 2)
+		fmt.Println("slicecolsresult", got == &cols[2], got == &cols[1])
+	case "slicecolsarray":
+		// Door 1 over a Go ARRAY: &arr[1] with ncol 2. go run prints:
+		//   slicecolsarray 0 1 2 beta
+		var arr [3]C.struct_go2cs_probe_col
+		C.go2cs_probe_col_fill(&arr[1], 2)
+		fmt.Println("slicecolsarray", int(arr[0].typ), int(arr[1].typ), int(arr[2].typ), C.GoStringN((*C.char)(arr[2].ptr), arr[2].n))
+	case "slicecolsfield":
+		// Door 1 over an ARRAY FIELD: &h.cols[0]. The literal form checks the field's array; the variable form would
+		// check the whole enclosing object (cgocall.go:752-760), which go2cs does not (Limitations). go run prints:
+		//   slicecolsfield 9 3 gamma
+		var h struct {
+			k    int
+			cols [3]C.struct_go2cs_probe_col
+		}
+		h.k = 9
+		C.go2cs_probe_col_fill(&h.cols[0], 3)
+		fmt.Println("slicecolsfield", h.k, int(h.cols[2].typ), C.GoStringN((*C.char)(h.cols[2].ptr), h.cols[2].n))
+	case "slicecolscap":
+		// Door 1: a Go pointer in a record between len and cap (a re-used cargs[:0]-shaped buffer). cmd/cgo checks the
+		// slice through its capacity, so Go panics before any C runs. go run panics:
+		//   panic: runtime error: argument of cgo function has Go pointer to unpinned Go unsafe pointer
+		var b [4]byte
+		cols := make([]C.struct_go2cs_probe_col, 3, 4)
+		cols[:4][3].ptr = unsafe.Pointer(&b[0])
+		C.go2cs_probe_col_fill(&cols[0], 3)
+		fmt.Println("slicecolscap", int(cols[0].typ))
+	case "slicecolsconc":
+		// Door 1: another goroutine writes record 2 while C, handed &cols[0], pauses and then writes only record 0. Both
+		// writes survive. go run prints:
+		//   slicecolsconc 5 99
+		cols := make([]C.struct_go2cs_probe_col, 3)
+		done := make(chan bool)
+		go func() {
+			time.Sleep(20 * time.Millisecond)
+			cols[2].n = 99
+			done <- true
+		}()
+		C.go2cs_probe_col_slow(&cols[0], 300000)
+		<-done
+		fmt.Println("slicecolsconc", int(cols[0].n), int(cols[2].n))
 	case "slicecolsc":
 		// The same three records in C memory, viewed through (*[3]T)(p): a C-memory array of a C struct whose Go side
 		// holds a reference (door 2 on the BOARD, 2026-11-28). It runs as Go does since door B (docs/phase4/
@@ -600,6 +732,17 @@ func main() {
 		// back to C at the typedef. go run prints:
 		//   slicefnamelen 7
 		fmt.Println("slicefnamelen", int(C.go2cs_probe_fname_len(C.go2cs_probe_fname())))
+	case "slicecolgoptrvar":
+		// slicecolgoptr's record through a VARIABLE (P3's NIT 4 on the slice): cmd/cgo's check is
+		// _cgoCheckPointer(_cgo0, nil), and the runtime checks the whole heap object and says "pointer", where the
+		// address form names the member's kind. Door 1's fold passes the variable form's window. go run panics:
+		//   panic: runtime error: argument of cgo function has Go pointer to unpinned Go pointer
+		var b [4]byte
+		var col C.struct_go2cs_probe_col
+		col.ptr = unsafe.Pointer(&b[0])
+		col.n = 4
+		p := &col
+		fmt.Println("slicecolgoptrvar", int(C.go2cs_probe_col_len(p)))
 	case "slicefname":
 		// The go-sqlite3 slice, B: a typedef of const char * as a result, as sqlite3_db_filename returns it.
 		fmt.Println("slicefname", C.GoString(C.go2cs_probe_fname()))
