@@ -23,6 +23,7 @@ func TestPackageIDForProjectReference(t *testing.T) {
 }
 
 func TestResolveRuntimeUsesConfiguredDefault(t *testing.T) {
+	stubReleasedConverter(t, "released-go2cs", "")
 	runner := newPipelineRunner(t.TempDir(), pipelineOptions{
 		defaultRuntime: "NuGet",
 		nugetSource:    t.TempDir(),
@@ -40,6 +41,7 @@ func TestResolveRuntimeUsesConfiguredDefault(t *testing.T) {
 }
 
 func TestResolvePipelineOptionsPrefersNuGetDefault(t *testing.T) {
+	stubReleasedConverter(t, "released-go2cs", "")
 	t.Setenv("GO2CS_NUGET_SOURCE", "")
 	t.Setenv("GO2CS_NUGET_VERSION", "")
 	repoRoot := t.TempDir()
@@ -94,6 +96,7 @@ func TestResolvePipelineOptionsHonorsExplicitCore(t *testing.T) {
 }
 
 func TestResolveRuntimeAcceptsEveryOption(t *testing.T) {
+	stubReleasedConverter(t, "released-go2cs", "")
 	repoRoot := t.TempDir()
 	writeVersionProps(t, repoRoot)
 	deployedRoot := t.TempDir()
