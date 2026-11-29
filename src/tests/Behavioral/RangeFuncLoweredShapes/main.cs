@@ -34,54 +34,114 @@ internal static Action<Func<nint, @string, bool>> pairs(nint n) {
 
 internal static nint sum(nint n) {
     nint total = 0;
-    foreach (var v in range<nint>(count(n).Invoke)) {
+    // for v := range count(n)
+    var seqᴛ1 = count(n);
+    var rangeᴛ1 = new golib.RangeFuncState();
+    seqᴛ1([GoFunc("sum-range1")] (nint v) => {
+        rangeᴛ1.Enter();
         if (v == 3) {
-            continue;
+            return rangeᴛ1.Continue();
         }
         if (v == 7) {
-            break;
+            return rangeᴛ1.Break();
         }
         total += v;
-    }
+        return rangeᴛ1.Continue();
+    });
+    rangeᴛ1.Exit();
     return total;
 }
 
 internal static (nint idx, @string name, bool ok) find(nint n, nint want) {
-    foreach (var (i, s) in range(pairs(n))) {
+    nint idx = default;
+    @string name = default;
+    bool ok = default;
+
+    // for i, s := range pairs(n)
+    var seqᴛ1 = pairs(n);
+    var rangeᴛ1 = new golib.RangeFuncState();
+    nint nextᴛ1 = default;
+    seqᴛ1([GoFunc("find-range1")] (nint i, @string s) => {
+        rangeᴛ1.Enter();
         if (i == want) {
-            return (i, s, true);
+            (idx, name, ok) = (i, s, true);
+            nextᴛ1 = -1;
+            return rangeᴛ1.Break();
         }
+        return rangeᴛ1.Continue();
+    });
+    rangeᴛ1.Exit();
+    if (nextᴛ1 == -1) {
+        return (idx, name, ok);
     }
     return (-1, "", false);
 }
 
 internal static (nint, @string) find2(nint n, nint want) {
-    foreach (var (i, s) in range(pairs(n))) {
+    nint retᴛ1 = default;
+    @string retᴛ2 = default;
+    // for i, s := range pairs(n)
+    var seqᴛ1 = pairs(n);
+    var rangeᴛ1 = new golib.RangeFuncState();
+    nint nextᴛ1 = default;
+    seqᴛ1([GoFunc("find2-range1")] (nint i, @string s) => {
+        rangeᴛ1.Enter();
         if (i == want) {
-            return (i, s);
+            (retᴛ1, retᴛ2) = (i, s);
+            nextᴛ1 = -1;
+            return rangeᴛ1.Break();
         }
+        return rangeᴛ1.Continue();
+    });
+    rangeᴛ1.Exit();
+    if (nextᴛ1 == -1) {
+        return (retᴛ1, retᴛ2);
     }
     return (-1, "");
 }
 
-internal static void fill(this ref box b, nint n) {
-    foreach (var v in range<nint>(count(n).Invoke)) {
-        b.n++;
-        b.seen = append(b.seen, v);
-    }
+internal static void fill(this ж<box> Ꮡb, nint n) {
+    // for v := range count(n)
+    var seqᴛ1 = count(n);
+    var rangeᴛ1 = new golib.RangeFuncState();
+    seqᴛ1([GoFunc("(*box).fill-range1")] (nint v) => {
+        rangeᴛ1.Enter();
+        Ꮡb.Value.n++;
+        Ꮡb.Value.seen = append(Ꮡb.Value.seen, v);
+        return rangeᴛ1.Continue();
+    });
+    rangeᴛ1.Exit();
 }
 
 internal static (nint, bool) nested(nint n) {
+    nint retᴛ1 = default;
+    bool retᴛ2 = default;
     nint total = 0;
-    foreach (var i in range<nint>(count(n).Invoke)) {
-        foreach (var j in range<nint>(count(n).Invoke)) {
+    // for i := range count(n)
+    var seqᴛ1 = count(n);
+    var rangeᴛ1 = new golib.RangeFuncState();
+    nint nextᴛ1 = default;
+    seqᴛ1([GoFunc("nested-range1")] (nint i) => {
+        rangeᴛ1.Enter();
+        // for j := range count(n)
+        var seqᴛ2 = count(n);
+        var rangeᴛ2 = new golib.RangeFuncState();
+        seqᴛ2([GoFunc("nested-range2")] (nint j) => {
+            rangeᴛ2.Enter();
             if (j > i) {
-                break;
+                return rangeᴛ2.Break();
             }
             if (i + j == 5) {
-                return (total, true);
+                (retᴛ1, retᴛ2) = (total, true);
+                nextᴛ1 = -1;
+                return rangeᴛ2.Break();
             }
             total += j;
+            return rangeᴛ2.Continue();
+        });
+        rangeᴛ2.Exit();
+        if (nextᴛ1 == -1) {
+            return rangeᴛ1.Break();
         }
         for (nint k = 0; k < 3; k++) {
             if (k == 1) {
@@ -94,14 +154,18 @@ internal static (nint, bool) nested(nint n) {
         }
         switch (i) {
         case 1: {
-            continue;
-            break;
+            return rangeᴛ1.Continue();
         }
         case 2: {
             break;
             break;
         }}
 
+        return rangeᴛ1.Continue();
+    });
+    rangeᴛ1.Exit();
+    if (nextᴛ1 == -1) {
+        return (retᴛ1, retᴛ2);
     }
     return (total, false);
 }
@@ -109,60 +173,116 @@ internal static (nint, bool) nested(nint n) {
 internal static (nint, @string) assignForm(nint n) {
     nint i = default;
     @string s = default;
-    foreach (var (i, s) in range(pairs(n))) {
-    }
+    // for i, s = range pairs(n)
+    var seqᴛ1 = pairs(n);
+    var rangeᴛ1 = new golib.RangeFuncState();
+    seqᴛ1([GoFunc("assignForm-range1")] (nint pᴛ1, @string pᴛ2) => {
+        rangeᴛ1.Enter();
+        (i, s) = (pᴛ1, pᴛ2);
+        return rangeᴛ1.Continue();
+    });
+    rangeᴛ1.Exit();
     return (i, s);
 }
 
 internal static nint keyOnly(nint n) {
     nint c = 0;
-    foreach ((_, _) in range(pairs(n))) {
+    // for range pairs(n)
+    var seqᴛ1 = pairs(n);
+    var rangeᴛ1 = new golib.RangeFuncState();
+    seqᴛ1([GoFunc("keyOnly-range1")] (nint _Δp0, @string _Δp1) => {
+        rangeᴛ1.Enter();
         c++;
-    }
-    foreach (var (i, _) in range(pairs(n))) {
+        return rangeᴛ1.Continue();
+    });
+    rangeᴛ1.Exit();
+    // for i := range pairs(n)
+    var seqᴛ2 = pairs(n);
+    var rangeᴛ2 = new golib.RangeFuncState();
+    seqᴛ2([GoFunc("keyOnly-range2")] (nint i, @string _) => {
+        rangeᴛ2.Enter();
         c += i;
-    }
-    foreach (var (_, s) in range(pairs(n))) {
+        return rangeᴛ2.Continue();
+    });
+    rangeᴛ2.Exit();
+    // for _, s := range pairs(n)
+    var seqᴛ3 = pairs(n);
+    var rangeᴛ3 = new golib.RangeFuncState();
+    seqᴛ3([GoFunc("keyOnly-range3")] (nint _, @string s) => {
+        rangeᴛ3.Enter();
         c += len(s);
-    }
+        return rangeᴛ3.Continue();
+    });
+    rangeᴛ3.Exit();
     return c;
 }
 
 internal static nint byName(nint n) {
     var seq = count(n);
     nint c = 0;
-    foreach (var v in range<nint>(seq.Invoke)) {
+    // for v := range seq
+    var rangeᴛ1 = new golib.RangeFuncState();
+    seq([GoFunc("byName-range1")] (nint v) => {
+        rangeᴛ1.Enter();
         c += v;
-    }
+        return rangeᴛ1.Continue();
+    });
+    rangeᴛ1.Exit();
     return c;
 }
 
 internal static slice<Func<nint>> closures(nint n) {
-    slice<Func<nint>> fs = default;
-    foreach (var v in range<nint>(count(n).Invoke)) {
-        fs = append(fs, [GoFunc("closures.func1")] () => v * v);
-    }
+    ref var fs = ref heap<slice<Func<nint>>>(out var Ꮡfs);
+    // for v := range count(n)
+    var seqᴛ1 = count(n);
+    var rangeᴛ1 = new golib.RangeFuncState();
+    seqᴛ1([GoFunc("closures-range1")] (nint v) => {
+        rangeᴛ1.Enter();
+        Ꮡfs.ValueSlot = append(Ꮡfs.ValueSlot, [GoFunc("closures.func1")] () => v * v);
+        return rangeᴛ1.Continue();
+    });
+    rangeᴛ1.Exit();
     return fs;
 }
 
 internal static nint shadow(nint n) {
     nint v = 100;
-    foreach (var vΔ1 in range<nint>(count(n).Invoke)) {
+    // for v := range count(n)
+    var seqᴛ1 = count(n);
+    var rangeᴛ1 = new golib.RangeFuncState();
+    seqᴛ1([GoFunc("shadow-range1")] (nint vΔ1) => {
+        rangeᴛ1.Enter();
         _ = vΔ1;
-    }
-    foreach (var vΔ2 in range<nint>(count(n).Invoke)) {
+        return rangeᴛ1.Continue();
+    });
+    rangeᴛ1.Exit();
+    // for v := range count(n)
+    var seqᴛ2 = count(n);
+    var rangeᴛ2 = new golib.RangeFuncState();
+    seqᴛ2([GoFunc("shadow-range2")] (nint vΔ2) => {
+        rangeᴛ2.Enter();
         _ = vΔ2;
-    }
+        return rangeᴛ2.Continue();
+    });
+    rangeᴛ2.Exit();
     return v;
 }
 
 internal static slice<@string> withMaps() {
     var m = new map<@string, nint>{["a"] = 1, ["b"] = 2, ["c"] = 3};
     var keys = slices.Sorted(maps.Keys<map<@string, nint>, @string, nint>(m));
-    slice<@string> @out = default;
-    foreach (var (i, k) in range<nint, @string>(slices.All<slice<@string>, @string>(keys).Invoke)) {
-        @out = append(@out, fmt.Sprint(i, k, m[k]));
-    }
+    ref var @out = ref heap<slice<@string>>(out var Ꮡout);
+    // for i, k := range slices.All(keys)
+    var seqᴛ1 = slices.All<slice<@string>, @string>(keys);
+    var rangeᴛ1 = new golib.RangeFuncState();
+    var mʗ1 = m;
+    seqᴛ1([GoFunc("withMaps-range1")] (nint i, @string k) => {
+        rangeᴛ1.Enter();
+        var evalᴛ1 = fmt.Sprint(i, k, mʗ1[k]);
+        Ꮡout.ValueSlot = append(Ꮡout.ValueSlot, evalᴛ1);
+        return rangeᴛ1.Continue();
+    });
+    rangeᴛ1.Exit();
     return @out;
 }
 
