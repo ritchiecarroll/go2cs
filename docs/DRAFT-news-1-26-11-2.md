@@ -475,6 +475,19 @@ and more of Go's own test suites match their Go results.
   <!-- 2026-11-29 (P4): train 20, merge 3d7aa8fbf1 (claude/i9-aot-fold-default 7e8c7b6b8a). Read again at master
        f015f9e960 against Tuning.md, "Folding identical method bodies takes most of a Native AOT build's time, so
        go2cs turns it off": the three claims stand, and the anchor is the page's own. -->
+- **[PENDING claude/i9-aot-nopdb-default]** **A Native AOT publish writes no native debug symbols unless the
+  project asks for them.** For a program that references the `go.*` packages, the native symbol file beside the
+  executable (a `.pdb` on Windows, a `.dbg` on Linux) runs to hundreds of megabytes and costs compile time and memory to
+  write, so a Native AOT publish now leaves it out. The executable and how it runs do not change. To keep the symbols
+  for debugging a crash, set `NativeDebugSymbols` to `true` in the project or with `-p:` on the publish
+  ([Tuning](Tuning.md#native-aot-debug-symbols)). Managed `.pdb` files, a build and `dotnet run` are unaffected.
+  <!-- 2026-11-29 (P4): i9's bullet for its train-22 seat claude/i9-aot-nopdb-default d9d978057a (inbox/P4
+       20261129T211655Z-i9.md, sent at COORD's ask 20261129T204128Z; owner ruling relayed by COORD 20261129T204128Z
+       per the seat's Tuning.md comment), reworded here. Checked against that branch's docs/Tuning.md (anchor
+       native-aot-debug-symbols): the default is set only when the project or command line did not ask for true; on
+       macOS the SDK still writes a .dSYM folder whatever the setting, which is why only Windows and Linux are named.
+       The seat's figures (PerfString, compile time and memory, the .pdb size) are not given here, per the style rule.
+       Drop this bullet and its Upgrading line if the seat misses the release. -->
 - **[PENDING claude/p4-rangefunc-direct]** **A `for … range` over an iterator function converts to a call of the
   iterator.** `for k, v := range seq { … }` is now `seq((k, v) => { … })`, the form Go's own compiler produces: the
   loop body is the function the iterator calls, and both run on the goroutine that runs the loop. Before, every such
@@ -904,6 +917,9 @@ or written by hand beside, an earlier go.* release.
 - **[LANDED 3d7aa8fbf1]** A Native AOT publish no longer folds identical method bodies unless the
   project sets `IlcFoldIdenticalMethodBodies`, so its executable is larger than the same publish against 1.26.11.1.
   Set the property to `true` for the earlier size ([Tuning](Tuning.md#native-aot-method-body-folding)).
+- **[PENDING claude/i9-aot-nopdb-default]** A Native AOT publish no longer writes a native `.pdb` or `.dbg` unless the
+  project sets `NativeDebugSymbols` to `true`; set it to keep them for crash debugging
+  ([Tuning](Tuning.md#native-aot-debug-symbols)).
 - **[PENDING claude/p4-rangefunc-direct]** `net/http/httptest`: `(*ResponseRecorder).Result` takes its receiver as
   `ж<ResponseRecorder>` only. Code that holds the pointer `httptest.NewRecorder()` returns is unaffected. C# that
   holds a `ResponseRecorder` value and calls `Result()` on it calls it through a pointer to that value.
