@@ -1,15 +1,19 @@
 <#
 .SYNOPSIS
     cgo-nuget-e2e's J2 (cgo against go.* INC 4): R-c, then pack github.com/mattn/go-pointer v0.0.1 -Cgo against J1's
-    go.* feed as a LOCAL closure, and leave the package, a doctored copy for R-a, and every reading in -OutDir.
+    go.* feed as a LOCAL closure, and leave the package, doctored copies for R-a and R-b, and every reading in -OutDir.
 
 .DESCRIPTION
     COORD's ruling (1), 2026-11-22: a rehearsal-only local closure, hosted, before .5. Nothing leaves the run's
     artifacts, and every package is named with the run's rehearsal suffix.
 
-    R-c, the BEFORE reading. The same chain on master, with no -Cgo, refuses go-pointer by name. master's converter,
-    built from origin/master, converts go-pointer's module-cache release with -recurse=nuget. The arm passes only when
-    that conversion exits non-zero and its output names github.com/mattn/go-pointer.
+    R-c, a READING of master without -cgo. master's converter, built from origin/master, converts go-pointer's
+    module-cache release with -recurse=nuget and no -cgo. It converts the package the way Go builds it under
+    CGO_ENABLED=0: pointer.go imports "C" and is left out, so the converted sources are doc.cs alone, exit 0. Any other
+    outcome fails (more files, fewer files, a non-zero exit), and a refusal by name still passes. Until INC 4 increment 1
+    (dfe8bdf189, the go.mod-less copy) reached master, R-c was the BEFORE reading "master refuses go-pointer by name":
+    that refusal was the go.mod-less release's preflight, the only thing R-c ever measured, and the increment took it
+    away (COORD's ruling, 2026-11-28, after run 46105005290).
 
     J2 itself:
     - -RecurseRoot is the module converted on this linux host with -recurse=nuget -cgo, its CC the pinned zig for
@@ -23,9 +27,16 @@
     and version, in its own folder. J3's win-x64 leg consumes it and expects A6 to refuse it at load, naming
     linux/amd64 and windows/amd64. No earlier check can refuse it: the consumer reads no digest or self-description.
 
+    R-b's input. A copy of the package with no runtimes/osx-arm64/ entry, under the same id and version, in its own
+    folder: the layout a -Cgo pack had before osx-arm64 joined with its own darwin/arm64 flavor. J3's osx-arm64 leg
+    consumes it and expects NUGETGOCGO001 naming osx-arm64, beside the undoctored package building and running on the
+    same leg (H's conditions, 2026-11-28). The package is unsigned, so removing entries breaks no signature, and a folder
+    feed checks no hash: the restore succeeds and the guard is what refuses. A signed copy is refused here.
+
 .OUTPUTS
     -OutDir/feed/                the package, beside nothing else
     -OutDir/feed-doctored/       R-a's package
+    -OutDir/feed-doctored-r-b/   R-b's package
     -OutDir/cgo-nuget-pack.md    the readings, one line each, and the verdict
 #>
 [CmdletBinding()]
@@ -73,7 +84,7 @@ if ($LASTEXITCODE -ne 0) { Failure "go mod download $ModulePath@$GoVersion exite
 $moduleDir = (Get-Content -Raw (Join-Path $work 'download.json') | ConvertFrom-Json).Dir
 Reading "module: $ModulePath@$GoVersion at <GOMODCACHE>/$((Split-Path -Leaf $moduleDir))"
 
-# ---- R-c: master's chain, without -Cgo, refuses go-pointer by name -----------------------------------------------------
+# ---- R-c: master's chain, without -cgo, converts go-pointer's CGO_ENABLED=0 view (doc.cs alone) ------------------------
 $master = Join-Path $work 'master'
 & git -C $repo fetch --no-tags --depth=1 origin master 2>&1 | Out-Null
 & git -C $repo worktree add --detach $master $MasterRef 2>&1 | Out-Null
@@ -93,7 +104,17 @@ else {
     $refusal = @(Get-Content -LiteralPath $rcLog | Where-Object { $_ -match [regex]::Escape($ModulePath) -and $_ -match 'fail|refus|GO2CS|error' } | Select-Object -First 1)
     $named = $refusal.Count -gt 0
     if ($rcExit -ne 0 -and $named) { Reading "R-c PASS: master $masterSha refuses $ModulePath (exit $rcExit): $($refusal[0] -replace [regex]::Escape($moduleDir), '<module dir>')" }
-    else { Failure "R-c: master $masterSha did not refuse $ModulePath by name (exit $rcExit, named $named)" }
+    elseif ($rcExit -eq 0) {
+        # 2026-11-28 (COORD's ruling after run 46105005290): INC 4 increment 1 (dfe8bdf189, the go.mod-less copy) took
+        # away the go.mod-less preflight refusal, the only thing R-c ever measured. Without -cgo, master converts the
+        # package as go builds it under CGO_ENABLED=0: pointer.go imports "C" and is left out, so only doc.go converts.
+        # R-c reads exactly that, and any other set of sources fails.
+        $rcProject = Join-Path $rcOut "src/$ModulePath"
+        $rcFiles = @(Get-ChildItem -LiteralPath $rcProject -File -Filter '*.cs' -ErrorAction SilentlyContinue | Where-Object { $_.Name -cne 'package_info.cs' } | ForEach-Object { $_.Name } | Sort-Object)
+        if (($rcFiles -join ',') -ceq 'doc.cs') { Reading "R-c READING: master $masterSha, without -cgo, converts $ModulePath as go builds it under CGO_ENABLED=0 (exit 0; source files: $($rcFiles -join ', '))" }
+        else { Failure "R-c: master $masterSha converted $ModulePath without -cgo (exit 0) into [$($rcFiles -join ', ')], not its CGO_ENABLED=0 view [doc.cs]" }
+    }
+    else { Failure "R-c: master $masterSha exited $rcExit converting $ModulePath without -cgo, and no line names the module as refused (named $named)" }
     & git -C $repo worktree remove --force $master 2>&1 | Out-Null
 }
 
@@ -170,9 +191,27 @@ else {
     finally { $zip.Dispose() }
     if ($swapped -eq 0) { Failure "R-a's input: no runtimes/win-x64 assembly had a linux-x64 twin to swap in" }
     else { Reading "R-a input: $swapped runtimes/win-x64 assembl$(if ($swapped -eq 1) { 'y' } else { 'ies' }) replaced by the linux-x64 flavor's, $((Get-FileHash -Algorithm SHA256 -LiteralPath $copy).Hash.ToLowerInvariant())" }
+
+    # ---- R-b's input: the package without runtimes/osx-arm64 -------------------------------------------------------------
+    $doctoredRb = Join-Path $OutDir 'feed-doctored-r-b'
+    New-Item -ItemType Directory -Force -Path $doctoredRb | Out-Null
+    $copyRb = Join-Path $doctoredRb $nupkg[0].Name
+    Copy-Item -LiteralPath $nupkg[0].FullName -Destination $copyRb
+    $zip = [System.IO.Compression.ZipFile]::Open($copyRb, 'Update')
+    try {
+        $signed = @($zip.Entries | Where-Object { $_.FullName -ceq '.signature.p7s' }).Count
+        $arm = @($zip.Entries | Where-Object { $_.FullName -like 'runtimes/osx-arm64/*' })
+        $removed = $arm.Count
+        foreach ($entry in $arm) { $entry.Delete() }
+        $left = @($zip.Entries | Where-Object { $_.FullName -like 'runtimes/*' } | ForEach-Object { ($_.FullName -split '/')[1] } | Sort-Object -Unique)
+    }
+    finally { $zip.Dispose() }
+    if ($signed) { Failure "R-b's input: the package is signed, so removing runtimes/osx-arm64 would break its signature and the restore could fail before the guard" }
+    elseif ($removed -eq 0) { Failure "R-b's input: the package has no runtimes/osx-arm64 entry to remove (the pack should carry osx-arm64)" }
+    else { Reading "R-b input: $removed runtimes/osx-arm64 entr$(if ($removed -eq 1) { 'y' } else { 'ies' }) removed, unsigned, runtimes left $($left -join ', '), $((Get-FileHash -Algorithm SHA256 -LiteralPath $copyRb).Hash.ToLowerInvariant())" }
 }
 
-$verdict = if ($failures.Count) { "FAIL: $($failures -join ' | ')" } else { 'PASS: R-c read, the package packed against the local closure, and R-a''s input written' }
+$verdict = if ($failures.Count) { "FAIL: $($failures -join ' | ')" } else { 'PASS: R-c read, the package packed against the local closure, and R-a''s and R-b''s inputs written' }
 $report = @("## cgo-nuget-e2e J2 -- $ModulePath@$GoVersion, linux", '', $verdict, '', '```') + $readings + @('```')
 [System.IO.File]::WriteAllLines((Join-Path $OutDir 'cgo-nuget-pack.md'), $report)
 if ($env:GITHUB_STEP_SUMMARY) {
