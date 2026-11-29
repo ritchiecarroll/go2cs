@@ -796,12 +796,24 @@ and more of Go's own test suites match their Go results.
   program calls them, and a full trim keeps them too.
   A program that does not opt in to M:N never calls them and still pays for them: about 8 MB on a small program, and
   more, in size and in share, for one that imports more packages (measured on `win-x64`).
-  <!-- T5 LINE, HELD (COORD inbox/P4 20261129T091628Z: "Word the note so a T5 line can be added without
-       restructuring it"). Whether the disclosure also covers a program that DOES opt in is with the owner. If he
-       rules that it does, one sentence goes here, after the sentence on a program that does not opt in and before
-       the JIT sentence, and nothing else moves. Its figures are in the same record, section 16d, T5 (opted in,
-       scheduler off, Native AOT, the same two rows as T3's and the same cause): Startup +6.4%, StringView +24.8%.
-       The record reads StringView as placement noise and Startup as likely page-in of the larger image. -->
+  A program that does opt in carries the same twins and pays the same size. In the same measurement, two of the
+  suite's 18 programs also ran slower under Native AOT. With the opt-in, the start-up program is slower by about 6%
+  and one string benchmark by about 25%; without it, each by a little less. That benchmark's loop is the same code
+  with and without the twins; the larger image changes where it is placed.
+  <!-- T5 LINE, 2026-11-29 (P4). Held until the owner ruled (COORD inbox/P4 20261129T091628Z: "Word the note so a
+       T5 line can be added without restructuring it"). RULED 2026-11-29 (COORD inbox/P4 20261129T135640Z), the
+       owner's words: "Yes, always disclose things we cannot fix, that's the whole AOT size thing, yes?" So the
+       disclosure covers a program that opts in. Quoted from G's record, claude/g-mn-row16e-record 669c946f6fb,
+       docs/phase4/DATA-mn-row16-verdict.md: the note "Answered, 2026-11-29 (the owner, via COORD)": "T5's two
+       AOT rows (Startup +6.4%, StringView +24.8%) are DISCLOSED under T3's AOT-size ruling." Verdict table, row
+       T5: "opted in, scheduler off: +5% of plain, JIT and AOT", "JIT MET 18/18; AOT MISSED on the same 2 rows
+       (Startup +6.4%, StringView +24.8%)". Row T3, for "a little more than without": "AOT time MISSED on 2
+       (Startup +4.4%, StringView +23.8%)". Section 16d, T5's table: Startup AOT 160.8 to 171.0 (1.0638),
+       StringView AOT 19.1 to 23.9 (1.2480); the opted arm is GoStdlibTwins=true, every program listed in
+       GoTwinsFor, GO2CS_MN unset. The loop sentence is the record's "StringView: placement noise": the code of
+       `main.run` "is identical in both images: same length, same code hash in ILC's map", and the loop head
+       lands at a different offset of its 64-byte line. The record reads Startup as likely page-in of the larger
+       image. Both figures are one Windows machine (win-x64 at ab72932491, the 16c battery). -->
   A program that runs on the JIT is not slower. A fix is planned for a later release
   ([Known issues](KnownIssues.md#native-aot-async-twins-size)).
   <!-- 2026-11-29 (P4): the owner's ruling of 2026-11-29 (COORD inbox/P4 20261129T025332Z): disclose for this
