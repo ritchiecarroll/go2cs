@@ -1354,6 +1354,7 @@ internal static bool policiesValid(slice<ж<Certificate>> chain, VerifyOptions o
                     return rangeᴛ1.Continue();
                 });
                 rangeᴛ1.Exit();
+
                 foreach (var (oidStr, parents) in missing) {
                     pg.insert(newPolicyGraphNode(new OID(der: slice<byte>(oidStr)), parents));
                 }

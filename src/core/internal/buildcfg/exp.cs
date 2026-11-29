@@ -119,7 +119,6 @@ public static (ж<ExperimentFlags>, error) ParseGOEXPERIMENT(@string goos, @stri
             var field = rv.Field(i);
             var evalᴛ1 = rt.Field(i);
             var evalᴛ2 = strings.ToLower(evalᴛ1.Name);
-
             var fieldʗ1 = field;
                         names[evalᴛ2] = (bool p1) => fieldʗ1.SetBool(p1);
         }

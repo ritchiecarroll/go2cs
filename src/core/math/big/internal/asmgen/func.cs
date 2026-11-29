@@ -74,6 +74,7 @@ internal static ж<Func> Func⁔(/*this*/ ж<Asm> Ꮡa, @string decl) {
         return rangeᴛ1.Continue();
     });
     rangeᴛ1.Exit();
+
     // Record mapping from names to offsets.
     nint off = 0;
     foreach (var (_, arg) in range(args)) {

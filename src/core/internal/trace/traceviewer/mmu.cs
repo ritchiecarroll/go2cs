@@ -155,6 +155,7 @@ internal static void HandlePlot⁔(/*this*/ ж<mmu> Ꮡm, http.ResponseWriter w,
         return rangeᴛ1.Continue();
     });
     rangeᴛ1.Exit();
+
     // Find a nice starting point for the plot.
     var xMin = time.Second;
     while (xMin > 1) {
