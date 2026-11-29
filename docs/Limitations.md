@@ -421,7 +421,10 @@ check runs at the package's first C call rather than when it loads.
   package's own defines, is compiled into a side library beside the bindings (cgo Phase 4 and 4b), except in a package
   that names `#cgo pkg-config`. A name a C++, Objective-C, Fortran or `.syso` file of the package's own could define
   is refused by name, and so is a name two of the package's files define as a global symbol, which C's link and Go's
-  both reject. A file of the package's own that nothing the package's Go uses needs is left out of the conversion,
+  both reject. A name the package's own C calls that nothing in the package defines and no library it links exports
+  (another package's C, or a Go `//export` called by its C name) is refused by name when the side library is linked,
+  on every target: Go links all of a program's C together, and go2cs links each package's C alone. A file of the
+  package's own that nothing the package's Go uses needs is left out of the conversion,
   and named (`warning GO2CS2017`): a constructor in it runs under go and not here;
 - `//export`;
 - a C variable whose type is not a C scalar or struct (an array, a pointer, a function pointer or a union);
