@@ -472,7 +472,8 @@ check runs at the package's first C call rather than when it loads.
 - an `//export` C calls on a thread no goroutine called C from (a thread the C library made), which ends the program
   by name; an export C calls by its name rather than through a function pointer Go handed it; and an export that is
   a method, returns more than one result or a result that is not a C scalar, or takes a parameter that is not a C
-  scalar, a `void *` or a pointer to a C type. An export C calls back through a pointer, on the thread of the Go call
+  scalar, a `void *`, a pointer to a C type, or a pointer to a pointer to a C struct (C's array of struct pointers,
+  read through its address, an array view over it as go-sqlite3 reads `argv`, or a direct `*argv`). A pointer to a pointer to a C scalar, `char **argv` among them, is refused. An export C calls back through a pointer, on the thread of the Go call
   into C, runs as Go runs it (cgo Phase 5). A panic in it reaches the Go code that called C, as it does under go, and
   `recover()` there stops it; but C gets the result's zero value and runs on to the end of its call, where under go
   the C frames between are abandoned. A further callback during that C call returns zero without running Go code, and
