@@ -448,6 +448,16 @@ static go2cs_col *go2cs_cols_new(int n) {
 
 static void go2cs_cols_free(go2cs_col *c) { free(c); }
 
+static void go2cs_cols_fill(int n, go2cs_col *c) {
+	for (int i = 0; i < n; i++) {
+		c[i].typ = i;
+		c[i].i64 = 10LL * i;
+		c[i].f64 = i + 0.5;
+		c[i].ptr = (i % 2) ? go2cs_text : NULL;
+		c[i].n = (i % 2) ? 5 : 0;
+	}
+}
+
 static int go2cs_cols_sum(go2cs_col *c, int n) {
 	int s = 0;
 	for (int i = 0; i < n; i++)
@@ -553,6 +563,43 @@ func main() {
 	for _, line := range <-done {
 		fmt.Println(line)
 	}
+}
+`}})
+}
+
+// Wall 3, red first (1c): the call that met the refusal in go-sqlite3's host. Its stack names sqlite3.go:3103,
+// `C._sqlite3_column_values(rc.s.s, C.int(len(dest)), rc.colvals)`: C memory handed to a C function whose parameter is
+// a pointer to the void * struct, which the wrapper's struct door crosses through an element window. Rows (1) and (1b)
+// hand C memory only to free and pass at d76863e7b5.
+func TestCgoWall3CMemoryOfAVoidPointerStructCrossesToAFillingCall(t *testing.T) {
+	runCgoPhase4With(t, cgoPhase4Case{files: map[string]string{"main.go": "package main\n\n" + cgoWall3Preamble + `
+import (
+	"fmt"
+	"math"
+	"unsafe"
+)
+
+func main() {
+	n := 4
+	colvals := (*C.go2cs_col)(C.malloc(C.size_t(n) * C.size_t(unsafe.Sizeof(C.go2cs_col{}))))
+	defer C.free(unsafe.Pointer(colvals))
+
+	C.go2cs_cols_fill(C.int(n), colvals)
+
+	cols := (*[(math.MaxInt32 - 1) / unsafe.Sizeof(C.go2cs_col{})]C.go2cs_col)(unsafe.Pointer(colvals))[:n:n]
+
+	for i := range cols {
+		col := &cols[i]
+		text := ""
+
+		if p := col.ptr; p != nil {
+			text = C.GoStringN((*C.char)(p), col.n)
+		}
+
+		fmt.Println(i, col.typ, col.i64, col.f64, text)
+	}
+
+	fmt.Println("sum", C.go2cs_cols_sum(colvals, C.int(n)))
 }
 `}})
 }
