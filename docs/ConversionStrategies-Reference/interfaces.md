@@ -1630,7 +1630,7 @@ appears at thousands of construction sites, whereas no source-level call ever bi
 MEMBER always wins) and the method-set registry discovers them by scanning every non-nested static
 class, never by name. The rename is invisible everywhere except in its own declaration.
 
-### A twin's Go package is its receiver's
+### A twin's Go package is the package of the interface it forwards to
 
 An unexported interface method is satisfied only by a method of the interface's own package, so the
 run-time probe reads each candidate's package (`UnexportedMethodPackageMatches`). The twins class carries
