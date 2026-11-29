@@ -1653,9 +1653,17 @@ _, ok := any(nv{worker: impl{}}).(namer)   // true; it read false while the prob
 
 The direct assertion to `worker` never depended on this, since the C# struct implements `worker`. Every
 assertion that needs the structural probe did: a second interface, an interface literal, a type switch,
-and every assertion of a `*nv`. Guarded by the `EmbeddedIfaceSecondAssert` behavioral test, whose two
-negative controls (an interface with a method nothing declares, and `interface{ Missing() }` on the
-exported twin) stay false.
+and every assertion of a `*nv`. Guarded by the `EmbeddedIfaceSecondAssert` behavioral test, whose three
+negative controls stay false: an interface with a method nothing declares, `interface{ Missing() }` on the
+exported twin, and `wrap` (which embeds `ifacelib.Hidden`) asserted to main's own `localTagger{ tag() }`. The
+last is the one that pins the rule: under a receiver-package rule `wrap`'s `tag` would be main's and that
+assertion would hold.
+
+The stated residual is one level further down. A struct that embeds `wrap` (`outer{ wrap }`, `outerp{ *wrap }`)
+gets no forwarder for the methods `wrap` promotes from `Hidden`: go2cs-gen's promotion walk descends into
+embedded structs' declared methods only, and `wrap`'s are twins. So `outer` asserts false to ifacelib's
+`tagger`, and a direct `outer{...}.Other()` does not compile (CS1929). No probe rule is involved, since the
+candidate never exists. It is a BOARD row (OPEN, 2026-11-29) for its own generator seat.
 
 ## Anonymous interfaces used as an adapter target are lifted package-wide
 

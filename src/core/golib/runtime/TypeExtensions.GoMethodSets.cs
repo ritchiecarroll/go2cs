@@ -274,18 +274,23 @@ public static partial class TypeExtensions
         if (candidate.DeclaringType is not { } declaring)
             return null;
 
-        Type? package = s_promotedHostPackages.GetOrAdd(declaring, static type =>
-            type.GetCustomAttributes(typeof(GoPromotedHostAttribute), inherit: false) is [GoPromotedHostAttribute host]
+        (Type? package, bool mayHoldTwins) = s_promotedHostPackages.GetOrAdd(declaring, static type =>
+        {
+            Type? found = type.GetCustomAttributes(typeof(GoPromotedHostAttribute), inherit: false) is [GoPromotedHostAttribute host]
                 ? host.Struct.DeclaringType
-                : GoMethodHostAttribute.PackageClassOf(type));
+                : GoMethodHostAttribute.PackageClassOf(type);
 
-        if (!ReferenceEquals(package, declaring) || declaring.IsDefined(typeof(GoPackageAttribute), inherit: false))
+            // A class that is its own package class and carries no Go package may hold an embedded interface's twins.
+            return (found, ReferenceEquals(found, type) && !type.IsDefined(typeof(GoPackageAttribute), inherit: false));
+        });
+
+        if (!mayHoldTwins)
             return package;
 
         return s_promotedTwinPackages.GetOrAdd(candidate, static method => PromotedInterfaceMethodPackage(method)) ?? package;
     }
 
-    private static readonly ConcurrentDictionary<Type, Type?> s_promotedHostPackages = [];
+    private static readonly ConcurrentDictionary<Type, (Type? Package, bool MayHoldTwins)> s_promotedHostPackages = [];
 
     private static readonly ConcurrentDictionary<MethodInfo, Type?> s_promotedTwinPackages = [];
 
