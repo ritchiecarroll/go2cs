@@ -798,6 +798,97 @@ const cgoPhase4BoundOnlyProgram = "package main\n\n/*\n#cgo LDFLAGS: -lm\n#inclu
 // name on a hosted leg (converter-cgo, filter ^TestSqlite3Reading). It downloads github.com/mattn/go-sqlite3 v1.14.53
 // through the module proxy and logs two READING lines: where a -cgo conversion of the package stops, and how long the
 // side build's own compile of sqlite3-binding.c takes with go list's flags for it. It fails only when it cannot set up.
+// PROBE (wall 3 sizing, COORD 20261129T203530Z): which C structs carry a pointer field. cmd/cgo itself writes each cgo
+// package's _cgo_gotypes.go (std's cgo packages for this GOOS, and go-sqlite3); every `type _Ctype_struct_X struct {`
+// whose fields hold a `*` or unsafe.Pointer is listed. Reported, never asserted.
+func TestCgoWall3PointerFieldCensus(t *testing.T) {
+	requireHostCC(t)
+
+	env := append(os.Environ(), "GOWORK=off", "GOFLAGS=", "GOTOOLCHAIN=local", "CGO_ENABLED=1")
+	list := exec.Command("go", "list", "-f", "{{if .CgoFiles}}{{.ImportPath}}{{end}}", "std")
+	list.Env = env
+	listed, err := list.Output()
+
+	if err != nil {
+		t.Fatalf("go list std: %v", err)
+	}
+
+	packages := strings.Fields(string(listed))
+
+	download := exec.Command("go", "mod", "download", "-json", "github.com/mattn/go-sqlite3@v1.14.53")
+	download.Dir = t.TempDir()
+	download.Env = env
+	out, _ := download.Output()
+
+	var module struct{ Dir string }
+	_ = json.Unmarshal(out, &module)
+
+	if module.Dir != "" {
+		packages = append(packages, module.Dir)
+	}
+
+	structPattern := regexp.MustCompile(`(?m)^type (_Ctype_struct_\w+|_Ctype_union_\w+) struct \{\n((?:\t[^\n]*\n)*?)\}`)
+	total := 0
+
+	for _, pkg := range packages {
+		info := exec.Command("go", "list", "-json", pkg)
+		info.Env = env
+		info.Dir = map[bool]string{true: pkg, false: ""}[filepath.IsAbs(pkg)]
+
+		if filepath.IsAbs(pkg) {
+			info.Args = []string{"go", "list", "-json", "."}
+		}
+
+		described, err := info.Output()
+
+		if err != nil {
+			t.Logf("READING wall3 census %s: go list failed: %v", pkg, err)
+			continue
+		}
+
+		var p struct {
+			Dir, ImportPath string
+			CgoFiles        []string
+			CgoCFLAGS       []string
+		}
+
+		_ = json.Unmarshal(described, &p)
+
+		objdir := t.TempDir()
+		args := append([]string{"tool", "cgo", "-objdir", objdir, "-importpath", p.ImportPath, "--"}, p.CgoCFLAGS...)
+		cgo := exec.Command("go", append(args, p.CgoFiles...)...)
+		cgo.Dir = p.Dir
+		cgo.Env = env
+
+		if cgoOut, err := cgo.CombinedOutput(); err != nil {
+			t.Logf("READING wall3 census %s: cmd/cgo failed: %v %s", p.ImportPath, err, lastLines(string(cgoOut), 3))
+			continue
+		}
+
+		types, _ := os.ReadFile(filepath.Join(objdir, "_cgo_gotypes.go"))
+		var withPointers []string
+
+		for _, match := range structPattern.FindAllStringSubmatch(string(types), -1) {
+			var fields []string
+
+			for _, field := range strings.Split(strings.TrimSpace(match[2]), "\n") {
+				if strings.Contains(field, "*") || strings.Contains(field, "unsafe.Pointer") {
+					fields = append(fields, strings.Join(strings.Fields(field), " "))
+				}
+			}
+
+			if len(fields) > 0 {
+				withPointers = append(withPointers, match[1]+" {"+strings.Join(fields, "; ")+"}")
+			}
+		}
+
+		total += len(withPointers)
+		t.Logf("READING wall3 census %s: %d struct(s) with a pointer field:\n%s", p.ImportPath, len(withPointers), strings.Join(withPointers, "\n"))
+	}
+
+	t.Logf("READING wall3 census total: %d struct(s) with a pointer field over %d package(s)", total, len(packages))
+}
+
 func TestSqlite3ReadingOnTheSideBuild(t *testing.T) {
 	requireHostCC(t)
 
@@ -838,6 +929,36 @@ func TestSqlite3ReadingOnTheSideBuild(t *testing.T) {
 	}
 
 	t.Logf("READING %s go-sqlite3 conversion's output ends:\n%s", target, lastLines(string(combined), 15))
+
+	// PROBE (wall 3 sizing, COORD 20261129T203530Z): the emission the sizing rests on. The C struct the row reads (cmd/cgo's
+	// struct___0 for sqlite3_go_col), readStepResult's converted body, and the bind path's use of a Go-allocated slice of
+	// the same struct.
+	if convertErr == nil {
+		_ = filepath.WalkDir(output, func(path string, entry fs.DirEntry, err error) error {
+			if err != nil || entry.IsDir() || !strings.HasSuffix(path, ".cs") {
+				return nil
+			}
+
+			data, readErr := os.ReadFile(path)
+
+			if readErr != nil {
+				return nil
+			}
+
+			lines := strings.Split(strings.ReplaceAll(string(data), "\r\n", "\n"), "\n")
+
+			for i, line := range lines {
+				for _, marker := range []string{"partial struct struct___0", "void readStepResult", "error readStepResult", " bindStepArgs(", "cargs"} {
+					if strings.Contains(line, marker) {
+						end := min(len(lines), i+map[bool]int{true: 70, false: 14}[strings.Contains(marker, "readStepResult")])
+						t.Logf("READING wall3 %s:%d (%s):\n%s", filepath.Base(path), i+1, marker, strings.Join(lines[max(0, i-3):end], "\n"))
+					}
+				}
+			}
+
+			return nil
+		})
+	}
 
 	if convertErr == nil && os.Getenv(cgoBuildEnv) == "1" {
 		framework := regexp.MustCompile(`<TargetFramework Condition="[^"]*">([^<]+)</TargetFramework>`).FindStringSubmatch(renderCsprojTemplate("Exe", "", ""))
