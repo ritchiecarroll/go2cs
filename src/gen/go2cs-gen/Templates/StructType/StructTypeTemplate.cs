@@ -340,16 +340,23 @@ internal class StructTypeTemplate : TemplateBase
     }
 
     // golib's construction hook (IGoZeroConstructed; trim stage 3b, docs/PLAN-golib-full-trim.md section 9.6): a struct
-    // whose constructor builds what `default` skips -- a needy member (IsNeedy) or a directional channel's stamp
-    // (ChanDirInitializerMembers) -- names its own zero here, generic or not, so golib never asks a type parameter for its
-    // constructor. A generic struct gains what the GoZero factory registration cannot give it (see GoZeroFactoryType).
-    // The rule is what the constructor BUILDS, so it also counts a blank `_` fixed array, whose `= new(N)` initializer
-    // the constructor runs although IsNeedy (the factory's rule) leaves an unobservable blank field out: golib built
-    // every such struct through Activator before, and GolibTests' GoZeroConstructionGuardTests holds the two equal.
-    private bool NeedsZeroConstruction => IsNeedy || HasBlankArrayMember || ChanDirInitializerMembers.Count > 0;
+    // whose constructor builds what `default` skips names its own zero here, generic or not, so golib never asks a type
+    // parameter for its constructor. A generic struct gains what the GoZero factory registration cannot give it (see
+    // GoZeroFactoryType). The rule is what the constructor BUILDS: a needy member (IsNeedy), a blank `_` fixed array
+    // (which IsNeedy, the factory's rule, leaves out as unobservable), and every instance field initializer, which the
+    // constructor runs and `default` skips. Besides a fixed array's `= new(N)`, the converter writes two: a directional
+    // channel's stamp (`= channel<T>.RecvOnly`) and a channel-of-channels field's direction chain
+    // (`= channel<...>.Nil(ChanCargo.Of(...))`). Until 2026-11-29 the rule named the stamp and missed the chain, so
+    // new(T) and `var z T` of a struct whose only constructed member is such a field lost its cargo
+    // (ChanDirectionChain's zero rows; P3's review of new<T>). GolibTests' GoZeroConstructionGuardTests holds every
+    // converted struct whose constructed value differs from `default` to carrying the hook.
+    private bool NeedsZeroConstruction => IsNeedy || HasBlankArrayMember || HasInstanceFieldInitializer;
 
     private bool HasBlankArrayMember => StructMembers.Any(member =>
         GetSimpleName(member.memberName) == "_" && !member.isReferenceType && member.typeName.Contains("go.array<"));
+
+    // Set by TypeGenerator from the declaration's syntax (StructDeclarationSyntaxExtensions.HasInstanceFieldInitializer).
+    public bool HasInstanceFieldInitializer;
 
     private string GoZeroConstructionHook =>
         NeedsZeroConstruction

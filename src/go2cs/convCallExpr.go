@@ -3295,8 +3295,8 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 
 			typeName := convertToCSTypeName(v.getExpressionTypeName(typeExpr, false))
 
-			// `new([N]T)` — golib's `@new<T>()` builds the zero value through the parameterless
-			// constructor, and `array<T>()` has NO length (the N lives only in the Go type), so
+			// `new([N]T)` — golib's `@new<T>()` builds the zero value with GoZero<T>, whose
+			// array<T> zero has NO length (the N lives only in the Go type), so
 			// the box came back with a length-0 backing: `len(*p)` reported 0 (Go says N) and the
 			// first indexed write panicked (flate's `f.bits = new([maxNumLit+maxNumDist]int)`).
 			// Construct the SIZED value and box it, threading the element factory for nested /

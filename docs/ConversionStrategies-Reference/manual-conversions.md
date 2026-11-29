@@ -3070,6 +3070,13 @@ slice/map/chan kinds and keeps running the constructor for every other kind, bec
 materializes a struct's fixed-size ARRAY fields from the initializers the converter emits into it. The
 two rules are one classification now, asked of the same `KindOf`.
 
+Since 2026-11-29 `@new<T>` boxes `GoZero<T>()` and runs no constructor through reflection. `GoZero`
+answers the nil container and the reference zero for those kinds, and builds a struct whose constructor
+builds something (a fixed array, a channel's direction stamp or chain) through the factory or the
+construction hook go2cs-gen writes on it. golib's own `array<T>` and `@string` zeros are `default` now,
+a null backing where the constructor allocated an empty one: both read as length 0 and compare equal,
+and `NewZeroParityTests` pins each kind.
+
 **Its other half is descriptor cargo.** A POINTER descriptor carries its POINTEE's array dims
 unshifted — the rule `Elem()` already applies when it hands them down — but nothing populated it, so
 `reflect.TypeOf(new([3]int)).Elem()` described a dimension-LESS array and `reflect.New` of it
