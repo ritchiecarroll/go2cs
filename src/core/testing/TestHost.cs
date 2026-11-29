@@ -1332,8 +1332,8 @@ public static class TestHost
 
             // A directory NAME never escapes the package directory; anything that resolves outside
             // it did not come from the converter's enumeration and is not created.
-            if (!target.StartsWith(workingDirectory, StringComparison.OrdinalIgnoreCase))
-                throw new InvalidOperationException($"fixture directory escapes run root: {name}");
+            if (!IsWithin(target, workingDirectory))
+                throw new InvalidOperationException($"fixture directory escapes run root: {name} ('{target}' is not inside '{workingDirectory}')");
 
             PackageAncestry.EnsureWritable(target, runRoot);
         }
@@ -1411,12 +1411,20 @@ public static class TestHost
     /// null when it stays inside them: the source must lie in the host's own directory and the target in the
     /// run root. The reason names the side that failed and both spellings compared.
     /// </summary>
+    /// <remarks>
+    /// Both sides of each test go through <see cref="IsWithin"/>, so both are resolved by
+    /// <see cref="Path.GetFullPath(string)"/> and the boundary is a separator. On windows GetFullPath expands an
+    /// 8.3 component of a path that exists (RUNNER~1 -> runneradmin), and AppContext.BaseDirectory keeps the
+    /// spelling the host was launched by. Compared raw, a host launched through a short path refused every
+    /// fixture it declared (cgo-e2e run 46320019423 at f015f9e960), and a run root admitted a target in a
+    /// sibling that shared its name as a prefix.
+    /// </remarks>
     internal static string? FixtureEscape(string source, string baseDirectory, string target, string runRoot)
     {
-        if (!source.StartsWith(baseDirectory, StringComparison.OrdinalIgnoreCase))
+        if (!IsWithin(source, baseDirectory))
             return $"source '{source}' is not inside the host directory '{baseDirectory}'";
 
-        if (!target.StartsWith(runRoot, StringComparison.OrdinalIgnoreCase))
+        if (!IsWithin(target, runRoot))
             return $"target '{target}' is not inside the run root '{runRoot}'";
 
         return null;
