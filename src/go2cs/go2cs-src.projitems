@@ -27,12 +27,14 @@
     <None Include="$(MSBuildThisFileDirectory)allocInliningFrames_test.go" />
     <None Include="$(MSBuildThisFileDirectory)bridgeTypeAccess_test.go" />
     <None Include="$(MSBuildThisFileDirectory)cgoBuild_test.go" />
+    <None Include="$(MSBuildThisFileDirectory)cgoExports.go" />
     <None Include="$(MSBuildThisFileDirectory)cgoFlagSecurity.go" />
     <None Include="$(MSBuildThisFileDirectory)cgoFlagSecurity_test.go" />
     <None Include="$(MSBuildThisFileDirectory)cgoG1_test.go" />
     <None Include="$(MSBuildThisFileDirectory)cgoLoadTag_test.go" />
     <None Include="$(MSBuildThisFileDirectory)cgoPhase3_test.go" />
     <None Include="$(MSBuildThisFileDirectory)cgoPhase4_test.go" />
+    <None Include="$(MSBuildThisFileDirectory)cgoPhase5_test.go" />
     <None Include="$(MSBuildThisFileDirectory)cgoTests_test.go" />
     <None Include="$(MSBuildThisFileDirectory)cgoPointerDoor.go" />
     <None Include="$(MSBuildThisFileDirectory)cgoPointerDoor_test.go" />
@@ -69,6 +71,7 @@
     <None Include="$(MSBuildThisFileDirectory)assemblyIdentity.go" />
     <None Include="$(MSBuildThisFileDirectory)assemblyIdentity_test.go" />
     <None Include="$(MSBuildThisFileDirectory)assemblyScopedAlias_test.go" />
+    <None Include="$(MSBuildThisFileDirectory)assignTargetWalkShadow_test.go" />
     <None Include="$(MSBuildThisFileDirectory)astTypeSyntax.go" />
     <None Include="$(MSBuildThisFileDirectory)autoSiblingOperations.go" />
     <None Include="$(MSBuildThisFileDirectory)bareRootAttributes_test.go" />
@@ -115,7 +118,12 @@
     <None Include="$(MSBuildThisFileDirectory)tailCalledFuncValue_test.go" />
     <None Include="$(MSBuildThisFileDirectory)targetScope_test.go" />
     <None Include="$(MSBuildThisFileDirectory)tempNamedAfterIdentifier_test.go" />
+    <None Include="$(MSBuildThisFileDirectory)syscallCallbackAot_test.go" />
     <None Include="$(MSBuildThisFileDirectory)syscallFunnelSet_test.go" />
+    <None Include="$(MSBuildThisFileDirectory)syscallFunnelSpread_test.go" />
+    <None Include="$(MSBuildThisFileDirectory)syscallTrampolineCfg_test.go" />
+    <None Include="$(MSBuildThisFileDirectory)syscallTrampolineCfgDotnet_test.go" />
+    <None Include="$(MSBuildThisFileDirectory)syscallTrampolineShipped_test.go" />
     <None Include="$(MSBuildThisFileDirectory)captureModeOperations.go" />
     <None Include="$(MSBuildThisFileDirectory)loadScopedCaches_test.go" />
     <None Include="$(MSBuildThisFileDirectory)cgoCheckClosureForms_test.go" />
@@ -149,6 +157,8 @@
     <None Include="$(MSBuildThisFileDirectory)cgoSideBuild_test.go" />
     <None Include="$(MSBuildThisFileDirectory)cgoSidePreamble.go" />
     <None Include="$(MSBuildThisFileDirectory)cgoSourceIdentity_test.go" />
+    <None Include="$(MSBuildThisFileDirectory)cgoStructIndexSites.go" />
+    <None Include="$(MSBuildThisFileDirectory)cgoStructIndexSites_test.go" />
     <None Include="$(MSBuildThisFileDirectory)cgoStructWrappers.go" />
     <None Include="$(MSBuildThisFileDirectory)cgoUnsafeArgsLift.go" />
     <None Include="$(MSBuildThisFileDirectory)cgoUnsafeArgsLift_test.go" />
@@ -329,6 +339,7 @@
     <None Include="$(MSBuildThisFileDirectory)funcLitGoNames_test.go" />
     <None Include="$(MSBuildThisFileDirectory)funcLitNamedNumericLiteralArm_test.go" />
     <None Include="$(MSBuildThisFileDirectory)funcResultProjection_test.go" />
+    <None Include="$(MSBuildThisFileDirectory)funcTypeAssert_test.go" />
     <None Include="$(MSBuildThisFileDirectory)funcWordOperations.go" />
     <None Include="$(MSBuildThisFileDirectory)funcWordOperations_test.go" />
     <None Include="$(MSBuildThisFileDirectory)genericDefinedMapChan_test.go" />
@@ -519,6 +530,7 @@
     <None Include="$(MSBuildThisFileDirectory)internal\repoguard\stdlibDisclosureWording_test.go" />
     <None Include="$(MSBuildThisFileDirectory)internal\repoguard\stdlibTwinsDefaultOff_test.go" />
     <None Include="$(MSBuildThisFileDirectory)internal\repoguard\suppressGCTransitionSeam_test.go" />
+    <None Include="$(MSBuildThisFileDirectory)internal\repoguard\syscallTrampolineBytes_test.go" />
     <None Include="$(MSBuildThisFileDirectory)internal\repoguard\testInfoPositionMapCopies_test.go" />
     <None Include="$(MSBuildThisFileDirectory)internal\repoguard\generatorLoadGuard_test.go" />
     <None Include="$(MSBuildThisFileDirectory)internal\repoguard\interceptorBuildGuard_test.go" />
@@ -548,6 +560,7 @@
     <None Include="$(MSBuildThisFileDirectory)internal\repoguard\rootFrameLines_test.go" />
     <None Include="$(MSBuildThisFileDirectory)lazyPackageVarOperations.go" />
     <None Include="$(MSBuildThisFileDirectory)lazyPackageVar_test.go" />
+    <None Include="$(MSBuildThisFileDirectory)lhsSliceShadow_test.go" />
     <None Include="$(MSBuildThisFileDirectory)liftedTypeNames.go" />
     <None Include="$(MSBuildThisFileDirectory)liftedTypeParams.go" />
     <None Include="$(MSBuildThisFileDirectory)lineEndingSeams_test.go" />

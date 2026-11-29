@@ -280,7 +280,7 @@ internal static uintptr Addr⁔(/*this*/ ref Proc p) {
 internal static (uintptr, uintptr, error) Call⁔(/*this*/ ref Proc p, params ꓸꓸꓸuintptr aʗp) {
     var a = aʗp;
 
-    var (ᴛ1, ᴛ2, ᴛ3) = SyscallN(p.Addr(), a);
+    var (ᴛ1, ᴛ2, ᴛ3) = SyscallN(p.Addr(), a.ꓸꓸꓸ);
     return (ᴛ1, ᴛ2, ᴛ3);
 }
 

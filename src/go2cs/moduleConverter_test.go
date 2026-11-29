@@ -362,3 +362,36 @@ func TestRecurseLocalRefsImportTheRollForward(t *testing.T) {
 		}
 	}
 }
+
+// TestRecurseLocalRefsImportTheAotFoldDefault: a Native AOT publish of a converted program turns identical-method
+// folding off unless the project chose (golib's go.lib.aot.targets, docs/Tuning.md#native-aot-method-body-folding).
+// A package consumer reads it through go.lib.targets; a local-reference program references golib's PROJECT, so
+// buildTransitive never reaches it and the output root imports the file itself, under the guard, as it does the
+// roll-forward. The imported file must exist where the import points, carry the guard and a default that yields to
+// a value the project set, and be packed and imported by go.lib.targets, or one of the two paths loses the default.
+func TestRecurseLocalRefsImportTheAotFoldDefault(t *testing.T) {
+	const want = `<Import Project="$(go2csPath)core/golib/buildTransitive/go.lib.aot.targets"`
+
+	root := t.TempDir()
+
+	NewModuleConverter(Options{go2csPath: filepath.Join(root, "runtime"), recurseOutputRoot: root, recurse: true, targetPlatform: "linux/amd64"}).generateRecurseBuildFiles()
+
+	targets := readGenerated(t, filepath.Join(root, "Directory.Build.targets"))
+
+	if !strings.Contains(targets, want) || !strings.Contains(targets, "'$(GoLibAotTargetsImported)' != 'true'") {
+		t.Errorf("output-root Directory.Build.targets does not import golib's go.lib.aot.targets under its guard:\n%s", targets)
+	}
+
+	golib := filepath.Join("..", "core", "golib")
+
+	for _, check := range []struct{ file, text string }{
+		{filepath.Join(golib, "buildTransitive", "go.lib.aot.targets"), "<GoLibAotTargetsImported>true</GoLibAotTargetsImported>"},
+		{filepath.Join(golib, "buildTransitive", "go.lib.aot.targets"), `<IlcFoldIdenticalMethodBodies Condition="'$(PublishAot)' == 'true' and '$(IlcFoldIdenticalMethodBodies)' == ''">false</IlcFoldIdenticalMethodBodies>`},
+		{filepath.Join(golib, "buildTransitive", "go.lib.targets"), `<Import Project="$(MSBuildThisFileDirectory)go.lib.aot.targets" Condition="'$(GoLibAotTargetsImported)' != 'true'" />`},
+		{filepath.Join(golib, "golib.csproj"), `<None Include="buildTransitive/go.lib.aot.targets" Pack="true" PackagePath="buildTransitive/" />`},
+	} {
+		if text := readGenerated(t, check.file); !strings.Contains(text, check.text) {
+			t.Errorf("%s lacks %q", check.file, check.text)
+		}
+	}
+}

@@ -327,7 +327,11 @@ OPT-IN: no schedule starts it, and it never runs as part of another stage. `goos
 - **J1** is `release-smoke`'s own `pack` job, unchanged: every go.* package of this tree, packed on windows with the
   run's rehearsal suffix `ci.<run id>`.
 - **J2** (`cgo-nuget-pack`, linux, the pinned zig) runs `.github/cgo-nuget-pack.ps1`.
-  - **R-c**, the before reading: `master`'s converter refuses go-pointer by name.
+  - **R-c**, a reading of `master`: its converter, without `-cgo`, converts go-pointer the way Go builds it with
+    `CGO_ENABLED=0` (`pointer.go` left out, `doc.cs` alone). Any other outcome fails.
+    <!-- 2026-11-28 (COORD's ruling after run 46105005290): until INC 4 increment 1 (dfe8bdf189, the go.mod-less copy)
+         reached master, R-c was "the before reading: master's converter refuses go-pointer by name". That refusal was
+         the go.mod-less release's preflight, and the increment took it away. -->
   - It converts the module with `-recurse=nuget -cgo`.
   - It packs it with `nugetgo-pack.ps1 -Cgo -LocalClosure <J1's feed>`. The package records `local-closure:`, so
     `src/_nugetpush.ps1` refuses it.
@@ -336,7 +340,12 @@ OPT-IN: no schedule starts it, and it never runs as part of another stage. `goos
   `src/tests/CgoNugetE2E/` is run with `go run`, converted against J2's package, and built and run against J1's go.*
   closure through `Invoke-NugetgoBehaviorRow.ps1 -ClosureFeed -ClosureVersion`.
   - The restore is private, and a stale `go.lib` planted in the global packages folder must not reach it.
-  - **R-b**: osx-arm64, which the package leaves out by name, must be refused `NUGETGOCGO001`.
+  - **R-b**: on osx-arm64, beside its J3 row, a copy of the package without `runtimes/osx-arm64/` must restore and
+    be refused `NUGETGOCGO001`, naming osx-arm64. The leg's J3 row, the same package with it, is the negative control.
+    J2 writes the copy (`feed-doctored-r-b/`) and refuses a signed package, whose signature the removal would break.
+    <!-- 2026-11-28 (P5, the cgo arm): before it osx-arm64 was left out of the package by name and R-b was the package
+         itself refused. H's conditions for the doctored form: assert the refusal text, the restore must not fail first,
+         and the undoctored copy builds on the same leg. -->
   - **R-a**: on win-x64 the doctored package must build and be refused at load by A6, naming `linux/amd64` and
     `windows/amd64`.
 
@@ -448,9 +457,9 @@ disclosure count is half of what makes a row honest.
 | `reconvert-footprint` | 60 min | 90 min | Two converter `go build`s and two full `-stdlib` conversions, one after the other, two seeded roots extracted from git, and one diff. Measured whole jobs: linux 8 and 9 min (runs 45107298207, 45109219711), windows 15 min (45109222613), darwin on osx-arm64 18 min (45109225319); the two conversions are 160-400 s each. |
 | `mn-platform` | 150 min | 225 min | The Q1 kit (22 Release builds of small programs, one at a time: about 20 min on a 4-core cloud box), then the closure: one converter `go build`, a `-recurse` conversion and a twinned build of its standard library closure (about 15 min on that box). Provisional. |
 | `converter-cgo` | 15 min | 23 min | The converter's `go test` filtered to its cgo tests: one cold module download and build, plus one converter `go build` for the driver-level arms. Provisional. |
-| `cgo-e2e` | 45 min | 68 min | cgo's end-to-end gate: a cgo program is built by Go and converted by go2cs with the leg's C compiler, the converted project is built with the .NET SDK, and each check is run both ways and compared. Provisional. |
+| `cgo-e2e` | 75 min | 113 min | cgo's end-to-end gate: a cgo program is built by Go and converted by go2cs with the leg's C compiler, the converted project is built with the .NET SDK, and each check is run both ways and compared. Its `go test` deadline is 60 minutes on every GOOS (40 until 2026-11-28, when darwin crossed it as a pattern: the gate program's build alone takes 12 to 14 minutes on osx-x64). Provisional. |
 | `release-smoke` | 90 min | 135 min | The leg only: converter `go build` plus eight small restore/build/run arms. The `pack` job (windows, 240 min) is separate. Provisional. |
-| `release-smoke` cgo job | 60 min | 60 min | One per shipped RID, beside the legs: one cold module download and converter test build, the probe library, and cgo-e2e's Phase 3 test alone, which builds golib and the converted closure cold. The slowest cgo-e2e job, four more tests, read 22 min (osx-x64). Provisional. |
+| `release-smoke` cgo job | 80 min | 80 min | One per shipped RID, beside the legs: one cold module download and converter test build, the probe library, and cgo-e2e's Phase 3 test alone, which builds golib and the converted closure cold, under cgo-e2e's 60-minute `go test` deadline. cgo-e2e's darwin jobs, which run more tests, cross 40 minutes since 2026-11-28 (osx-x64). Provisional. |
 | `cgo-nuget-e2e` | 90 min | 135 min | J3's leg: the `nugetgo-behavior` row's shape plus the pinned C toolchain's download, and on win-x64 a second row for R-a. `pack` (J1, windows, 240 min) and J2 (linux, 90 min) are separate jobs. PROVISIONAL until the first run. |
 | `nugetgo-behavior` | 90 min | 135 min | The leg: converter `go build`, one `go run`, one conversion against the feed, and one cold restore, build and run of the sample. `release-smoke`'s leg is the closest shape. Provisional. |
 | `aot-smoke` | 240 min | 360 min | The leg only, five RIDs: one Native AOT publish of a 31-package consumer under `TrimMode=partial` -- linux 56, windows 71, osx-x64 293 min before golib's generic-cycle fix (37523439849, where osx-arm64 did not finish in 360); after it, linux 212 s, windows 167 s, osx-arm64 354 s (38587876788), osx-x64 654 s (38575258530). |

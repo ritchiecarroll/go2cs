@@ -554,3 +554,32 @@ the test's premise, not in the seam, and the test now uses `/dev/null`. Its seco
 `ENODEV` on both RIDs at the green `b0a022eb2f` (run 42662788234), with the child killed and no pid returned. That was
 the same kind of premise miss, so the test now pins the measured `ENODEV`. The three window tests passed on both RIDs
 in that run.
+
+## 14. Amendment 2026-11-28 — `Exit()` may throw: a callback's recorded panic (cgo Phase 5, the owner's OQ-1 ruling)
+
+*(A dated block, not a rewrite. Lane H, the first commit of the Phase 5 seat, `claude/h-cgo-p5-same-thread`.)*
+
+**The ruling.** The owner ruled OQ-1 of [`DESIGN-cgo-phase5-same-thread.md`](DESIGN-cgo-phase5-same-thread.md) on
+2026-11-27, relayed by COORD, in the owner's words: "Option ii, recommended path". A panic in an `//export` callback
+that C called is caught at the callback's thunk, recorded on the goroutine, and answered to C with the C result's
+zero value. It is rethrown when the C call that called back returns. G's five conditions (that note, §9) are part of
+the ruling.
+
+**What changes in this contract.** §4.1 said `Exit()` returns normally. From the Phase 5 seat on:
+
+- **`Exit()` may throw.** Each goroutine has one pending-callback-panic slot, beside its native-call depth: the
+  captured exception and the depth of the C call it belongs to. When `Exit()` closes the C call at that depth, it
+  clears the slot and rethrows the exception with its original trace.
+- **The rethrow comes last.** It runs after the depth bookkeeping and, under M:N, after the P is taken back, so a
+  throwing `Exit()` leaves the goroutine exactly as a returning one does.
+- **Every native call passes it.** The drain is in `Exit()`, not in the cgo wrapper, so a syscall funnel's bracket and
+  a consumer's own bracket drain too. A wrapper-only drain would leave a stale slot that short-circuits the next call
+  at that depth.
+- **One slot covers nesting.** An inner C call's record drains when the inner call returns, before the panic reaches
+  the outer thunk, which records it again for the outer call. The slot is asserted empty when a panic is recorded.
+- **`ReenterManaged()` is not reached on the short-circuit.** While the slot holds a panic for the current C call, a
+  further callback into that goroutine returns zero before `ReenterManaged()` and runs no Go code, so it never waits
+  for a P.
+
+§6.4's list holds: the four operations stay the only transition, `Exit()` still runs after errno is read, and the raw
+class still never enters. A raw-class call has no callback path, so it never meets a recorded panic.

@@ -214,9 +214,9 @@ is a golib slice-model capability rather than a per-GOOS hand-own (`src/core/gol
      Mprotect(b[:pagesize],
      PROT_NONE) and Munmap(b) answered `invalid argument` (the kernel was handed a managed element address); writes
      landed
-     in the copy. The native-backed arm that retires it: src/core/unsafe/unsafe.cs:2028
+     in the copy. The native-backed arm that retires it: src/core/unsafe/unsafe.cs:2100
      (`A pointer that ALIASES a GENUINELY NATIVE address yields a NATIVE-BACKED slice over that`); the door:
-     src/core/golib/slice.cs:321 (`The single creation door for a native-backed slice`). -->
+     src/core/golib/slice.cs:376 (`The single creation door for a native-backed slice`). -->
 
 ## The CryptoAPI chain seam — when a native record must be READ as a struct and HANDED BACK as a pointer
 
@@ -1847,6 +1847,16 @@ Three details separate a faithful binding from a plausible one. Each was **measu
 
 The binding itself is `[LibraryImport]` rather than `[DllImport]` — the syscall boundary's FFI convention; see [Syscall-boundary P/Invokes are source-generated](#every-pinvoke-is-source-generated) for what that buys and what it cost to reach.
 
+## The Windows syscall trampoline — Go's register shape on amd64, and `r2` is XMM0
+
+Every Windows system call a converted program makes, `syscall.SyscallN`, every fixed-arity `Syscall*`, `Proc.Call`, `LazyProc.Call` and the `golang.org/x/sys/windows` wrappers that route through them, ends in one hand-owned function, `syscalln` in `core/syscall/windows/dll_windows.cs`. Go's own end of that funnel is assembly, `asmstdcall` in `internal/runtime/syscall/windows/asm_windows_amd64.s`, and its contract has a floating-point half: it loads each of the first four argument words into **both** its integer register (`RCX`, `RDX`, `R8`, `R9`) and its XMM register (`XMM0`–`XMM3`), because the Windows x64 convention passes a floating-point argument in the XMM register of its position, and it stores `XMM0`, where a native function leaves a `double` or `float` result, as `r2`. A Go program therefore calls a C function that takes or returns a double with `math.Float64bits` words in and `math.Float64frombits(r2)` out; `modernc.org/libc`'s Windows `strtod` does exactly that.
+
+A C# function pointer typed over `nuint` cannot honor that: it passes integer registers only and reads `RAX` only, and no single C# call returns both `RAX` and `XMM0`. The call shape is therefore Go's, in machine code: a 150-byte transcription of `asmstdcall` for the Windows x64 convention (Go's `MaxArgs`, 42 words, with a 43rd refused before the call in Go's own text; the words in both register files; `SetLastError(0)` and `GetLastError()` read straight from the TEB around the call; `RAX` to `r1`, `XMM0` to `r2`), mapped once into a page that is never writable and executable at once. The page is registered with `RtlAddFunctionTable`, with unwind codes for its three pushes and its stack allocation, so an exception raised in a callback the native function makes (`syscall.NewCallback`) unwinds through the frame as it does through any compiled frame. Guarded by `WindowsSyscallFloatReturn` (`strtod`, `sqrt`, `pow` and `ldexp` through `msvcrt`, `labs` as the integer control, 19 and 42 arguments, 43 recovered, and a failing call's errno), compared with `go run`, and by `TestSyscallTrampolineShipped` in the four callers a converted program can have.
+
+**Under Control Flow Guard the stub checks the call target.** A process built with CFG checks its indirect calls, so a stub that forwarded to `Fn` unchecked would remove a check the C# function-pointer call makes there. The stub calls the process image's own check routine (`GuardCFCheckFunctionPointer`, read from the loaded image's load config) on `Fn` before the call, so every CFG process, JIT or Native AOT, keeps it. Where the caller's own indirect calls are not checked (the JIT), the page is also narrowed so that only its entry is a valid call target. Design: `docs/phase4/DESIGN-syscall-windows-amd64-trampoline.md`.
+
+**arm64 keeps the C# call, and that is Go's behavior too.** Go's `asm_windows_arm64.s` passes integer registers only and never writes `R2` (a TODO in its source), so `r2` reads 0 there in Go as in go2cs. A process that cannot map executable memory also keeps the C# call, which is exact for every call that passes and returns integers only.
+
 <a id="every-pinvoke-is-source-generated"></a>
 
 ## Syscall-boundary P/Invokes are source-generated
@@ -3060,6 +3070,13 @@ slice/map/chan kinds and keeps running the constructor for every other kind, bec
 materializes a struct's fixed-size ARRAY fields from the initializers the converter emits into it. The
 two rules are one classification now, asked of the same `KindOf`.
 
+Since 2026-11-29 `@new<T>` boxes `GoZero<T>()` and runs no constructor through reflection. `GoZero`
+answers the nil container and the reference zero for those kinds, and builds a struct whose constructor
+builds something (a fixed array, a channel's direction stamp or chain) through the factory or the
+construction hook go2cs-gen writes on it. golib's own `array<T>` and `@string` zeros are `default` now,
+a null backing where the constructor allocated an empty one: both read as length 0 and compare equal,
+and `NewZeroParityTests` pins each kind.
+
 **Its other half is descriptor cargo.** A POINTER descriptor carries its POINTEE's array dims
 unshifted — the rule `Elem()` already applies when it hands them down — but nothing populated it, so
 `reflect.TypeOf(new([3]int)).Elem()` described a dimension-LESS array and `reflect.New` of it
@@ -4265,7 +4282,7 @@ statement it replaces, and maps no other line, so a traceback's `created by` lin
 The guard `TestHandOwnedGoStatementsMapToGo` checks every tracked hand-owned file under `src/core` against the pinned
 GOROOT: one record per file, each `goǃ(` line mapped to a Go `go` statement, and every other line left unmapped.
 <!-- src/go2cs/internal/repoguard/handOwnedGoStatementPositions_test.go:283 `func TestHandOwnedGoStatementsMapToGo(t *testing.T) {`;
-     examples: src/core/sync/waitgroup.cs:40 (`[assembly: go.GoPositionMap("sync/waitgroup.go", "waitgroup.cs", "AIwC3AMAANsD")]`),
+     examples: src/core/sync/waitgroup.cs:40 (`[assembly: go.GoPositionMap("sync/waitgroup.go", "waitgroup.cs", "AMQC3AMAANsD")]`),
      src/core/net/windows/lookup_windows.cs:64 (`[assembly: go.GoPositionMap("net/lookup_windows.go", "lookup_windows.cs",`). -->
 
 **The path is SPELLED Go's way, whichever file it names.** Which source a frame's path points

@@ -2077,7 +2077,7 @@ func (v *Visitor) convBinaryExprCore(binaryExpr *ast.BinaryExpr, context Pattern
 		rightOperand = v.convExpr(binaryExpr.Y, []ExprContext{identContext, basicLitContext})
 	}
 
-	// A binary op between an integer-constrained TYPE PARAMETER and an untyped CONSTANT —
+	// A binary op between a numeric-constrained TYPE PARAMETER and an untyped CONSTANT —
 	// `n <= 0` in rand.N[Int intType] — leaves the constant as C# `int`, which the lifted
 	// IComparisonOperators<Int, Int, bool> does not accept (CS0019). Go types the constant AS
 	// the type parameter; materialize it via golib ConvertToType<Int>(…).
@@ -2085,14 +2085,14 @@ func (v *Visitor) convBinaryExprCore(binaryExpr *ast.BinaryExpr, context Pattern
 		tp, ok := types.Unalias(operandType).(*types.TypeParam)
 
 		// convExpr has already materialized a constant Go types as the type parameter.
-		if !ok || !typeParamIsInteger(tp) || v.typeParamConstType(other) != nil {
+		if !ok || !typeParamIsRealNumeric(tp) || v.typeParamConstType(other) != nil {
 			return otherOperand
 		}
 
 		if tv, ok := v.info.Types[other]; ok && tv.Value != nil {
 			if otherType := v.info.TypeOf(other); otherType != nil {
 				if basic, isBasic := otherType.(*types.Basic); types.Identical(otherType, tp) || (isBasic && basic.Info()&types.IsUntyped != 0) {
-					return fmt.Sprintf("builtin.ConvertToType<%s>(%s)", v.getCSharpTypeName(tp), otherOperand)
+					return fmt.Sprintf("builtin.ConvertToType<%s>(%s)", v.getCSharpTypeName(tp), v.typeParamConstText(other, otherOperand))
 				}
 			}
 		}

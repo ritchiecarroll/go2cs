@@ -12,11 +12,13 @@
 # from that target's compiler, and refuses to call C anywhere else. So nugetgo-pack.ps1 -Cgo converts every flavor with
 # `-recurse=nuget -cgo`, each with the pinned zig for that flavor's target as CC, and the package is always RID-specific:
 #
-#   * runtimes/<rid>/lib/<tfm>/ carries each packed RID's own flavor, for the RIDs whose go.* bytes are TRUE for it.
-#     osx-arm64 is OUT BY NAME. Until D6 of DESIGN-darwin-arm64-flavour.md the go.* packages shipped it the darwin/amd64
-#     flavor, so a cgo flavor would have bound a C layout to go.* bytes built for another architecture. Since D6 they
-#     ship it darwin/arm64, and osx-arm64 joins with its own cgo flavor (zig's aarch64-macos target and a consume leg),
-#     a seat of its own; the guard below needs no change then. nugetgo-pack.ps1 converts the -Cgo map's flavors only.
+#   * runtimes/<rid>/lib/<tfm>/ carries each packed RID's own flavor, for the RIDs whose go.* bytes are TRUE for it:
+#     every RID the release ships. osx-arm64 was OUT BY NAME until the cgo arm (2026-11-28): before D6 of
+#     DESIGN-darwin-arm64-flavour.md the go.* packages shipped it the darwin/amd64 flavor, so a cgo flavor would have
+#     bound a C layout to go.* bytes built for another architecture. Since D6 they ship it darwin/arm64, and osx-arm64
+#     packs its own cgo flavor with zig's aarch64-macos target, read by cgo-nuget-e2e's J3 osx-arm64 leg. The exclusion
+#     map below stays, empty: a RID it names again is left out of the map, the flavors, the statement and the guard's
+#     note at once. nugetgo-pack.ps1 converts the -Cgo map's flavors only.
 #   * lib/<tfm>/ carries REFERENCE assemblies only (the reference flavor's), never an implementation another RID could
 #     fall back to: NuGet takes lib/ for any RID with no runtimes/ folder of its own, and a reference assembly refuses to
 #     load (BadImageFormatException), where an implementation would bind another target's C.
@@ -43,18 +45,21 @@ $script:Triples = [ordered]@{
     'linux/amd64'   = 'x86_64-linux-gnu'
     'darwin/amd64'  = 'x86_64-macos'
     'linux/arm64'   = 'aarch64-linux-gnu'
+    'darwin/arm64'  = 'aarch64-macos'
 }
 
-# The RIDs a -Cgo pack leaves out, each with the reason its README, VALIDATION.md and self-description state.
+# The RIDs a -Cgo pack leaves out, each with the reason its README, VALIDATION.md and self-description state. EMPTY
+# since the cgo arm (2026-11-28). It held 'osx-arm64' = 'a cgo package''s C binding is per target, and the darwin/arm64
+# C target (zig aarch64-macos) is not yet built or consumed, so osx-arm64 waits for its own darwin/arm64 cgo flavor'.
 function Get-NugetgoCgoExcludedRids {
-    [ordered]@{
-        'osx-arm64' = 'a cgo package''s C binding is per target, and the darwin/arm64 C target (zig aarch64-macos) is not yet built or consumed, so osx-arm64 waits for its own darwin/arm64 cgo flavor'
-    }
+    [ordered]@{}
 }
 
-# The release's RID map less the exclusions, in its order: the RIDs a -Cgo pack carries.
+# The release's RID map less the exclusions, in its order: the RIDs a -Cgo pack carries. -Excluded is for the self-test,
+# which reads the exclusion paths with a non-empty map; the pack always takes the module's own.
 function Get-NugetgoCgoRidFlavors {
-    $excluded = Get-NugetgoCgoExcludedRids
+    param($Excluded = (Get-NugetgoCgoExcludedRids))
+    $excluded = $Excluded
     $all = Get-NugetgoRidFlavors
     $map = [ordered]@{}
     foreach ($rid in $all.Keys) { if (-not $excluded.Contains($rid)) { $map[$rid] = $all[$rid] } }
@@ -90,9 +95,9 @@ function Join-NugetgoCgoList([string[]]$Items) {
 
 # What the pack states about its RIDs: VALIDATION.md carries it as a quoted paragraph, and the self-description as
 # comment lines.
-function Get-NugetgoCgoStatement([Parameter(Mandatory)][string]$PackageId) {
-    $excluded = Get-NugetgoCgoExcludedRids
-    $packed = @((Get-NugetgoCgoRidFlavors).Keys)
+function Get-NugetgoCgoStatement([Parameter(Mandatory)][string]$PackageId, $Excluded = (Get-NugetgoCgoExcludedRids)) {
+    $excluded = $Excluded
+    $packed = @((Get-NugetgoCgoRidFlavors -Excluded $excluded).Keys)
     $out = "Cgo: $PackageId converts a Go cgo package, whose C binding is per target. It carries assemblies for $(Join-NugetgoCgoList $packed) only."
     foreach ($rid in $excluded.Keys) { $out += " $rid is not packed: $($excluded[$rid])." }
     $out += " A build for any other RID fails with NUGETGOCGO001. A portable build (no -r) is checked against the .NET SDK's own RID, so on a host the package does not carry it is refused even when it will run elsewhere: build with -r and one of the packed RIDs."
@@ -102,9 +107,9 @@ function Get-NugetgoCgoStatement([Parameter(Mandatory)][string]$PackageId) {
 }
 
 # build/<id>.targets. Every name is suffixed with the package id, so two -Cgo packages in one build keep their own target.
-function New-NugetgoCgoRidGuard([Parameter(Mandatory)][string]$PackageId) {
+function New-NugetgoCgoRidGuard([Parameter(Mandatory)][string]$PackageId, $Excluded = (Get-NugetgoCgoExcludedRids)) {
     $key = $PackageId -replace '[^A-Za-z0-9_]', '_'
-    $excluded = Get-NugetgoCgoExcludedRids
+    $excluded = $Excluded
     $note = (@($excluded.Keys | ForEach-Object { "$_ is not packed: $($excluded[$_])." }) -join ' ')
     # MSBuild's escapes first, then XML's: an XML entity's ';' must reach the parser as written.
     $esc = { param($s) [System.Security.SecurityElement]::Escape(($s -replace '%', '%25' -replace '\$', '%24' -replace '@', '%40' -replace ';', '%3B')) }

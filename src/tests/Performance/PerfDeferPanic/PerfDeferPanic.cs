@@ -18,7 +18,7 @@ internal static nint /*r*/ viaLiteral(nint i) {
     nint r = default;
     GoFrame ᒐ = default;
     try {
-        defer(() => {
+        defer([GoFunc("viaLiteral.func1")] () => {
             r += (i & 7);
         }, ref ᒐ);
         r = i & 1;
@@ -46,7 +46,7 @@ internal static nint /*r*/ viaRecover(nint i) {
     nint r = default;
     GoFrame ᒐ = default;
     try {
-        defer(() => {
+        defer([GoFunc("viaRecover.func1")] () => {
             var e = recover(); if (AreEqual(e, errBoom)) {
                 r = i & 15;
             }

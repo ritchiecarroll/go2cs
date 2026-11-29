@@ -155,21 +155,25 @@ against the default:
 
 <a id="native-aot-method-body-folding"></a>
 
-**A Native AOT build spends most of its time folding identical method bodies.** After it compiles a program, the
-Native AOT compiler looks for methods whose machine code came out identical and keeps one copy of each. The .NET SDK
-does this by default in an optimized build, and the pass runs on a single core. On the go2cs programs measured, this
-one pass took three quarters or more of the compiler's time. Turning it off makes the build several times faster. The program runs the
-same; it is larger, and its symbol table is larger.
+**Folding identical method bodies takes most of a Native AOT build's time, so go2cs turns it off.** After it
+compiles a program, the Native AOT compiler looks for methods whose machine code came out identical and keeps one copy
+of each. The .NET SDK does this by default in an optimized build, and the pass runs on a single core. On the go2cs
+programs measured, this one pass took three quarters or more of the compiler's time. Turning it off makes the build
+several times faster. The program runs the same; it is larger, and its symbol table is larger.
 
-| Program (`win-x64`) | Compiler time, default | Compiler time, folding off | Executable | Compiler memory | Symbol names |
+| Program (`win-x64`) | Compiler time, SDK default | Compiler time, folding off | Executable | Compiler memory | Symbol names |
 |:--|--:|--:|--:|--:|--:|
 | PerfStartup | 6 min 29 s | 1 min 27 s | 87.6 → 101.0 MB (+15%) | +13% | 115.7 → 131.8 MB (+14%) |
 | TypeScript `parsedemo` | 32 min 20 s | 7 min 6 s | 252.3 → 280.1 MB (+11%) | +13% | 616.2 → 657.3 MB (+7%) |
 
-Turn folding off where build time matters more than size: a development loop, or a CI job that publishes Native
-AOT to test it. Keep the default for what you ship when the executable's size matters, and for a very large program:
-the symbol names grow, and the native symbol table has a 2 GiB ceiling, so a program already close to it can stop
-fitting. Folding only removes symbols, so a program that builds with folding off also builds with it on. A program
+**A program that references the `go.*` packages publishes with folding off.** go2cs sets
+`IlcFoldIdenticalMethodBodies=false` for a Native AOT publish (`PublishAot=true`) when the project has not set it,
+so the publish is several times faster and the executable larger; on the Performance suite's PerfString the
+executable grew 12%, and the program ran in the same time. A value the project sets always wins.
+
+Turn folding back on where the executable's size matters more than build time, and for a very large program: the
+symbol names grow with folding off, and the native symbol table has a 2 GiB ceiling, so a program already close to it
+can stop fitting. Folding only removes symbols, so a program that builds with folding off also builds with it on. A program
 past the ceiling fails late in the publish, on Linux with `System.OutOfMemoryException: Insufficient memory to
 continue the execution of the program.` and this line in the stack:
 `at ILCompiler.ObjectWriter.StringTableBuilder.CreateIndex(String)`. The message names memory, but the limit is the
@@ -180,15 +184,31 @@ string table's size, not the machine's RAM.
      runs. Windows and macOS write other object formats and were not read. With the 1.26.11.1 tree the same
      program's string table is 250 MiB (P1, colordemo.o .strtab 262,013,197 bytes). -->
 
-The setting is a project property, `IlcFoldIdenticalMethodBodies`. Set it in one of three places:
+The setting is a project property, `IlcFoldIdenticalMethodBodies`. To turn folding back on, set it to `true` in one
+of three places:
 
 | Where | How |
 |:--|:--|
-| The program's project file | `<IlcFoldIdenticalMethodBodies>false</IlcFoldIdenticalMethodBodies>` in a `<PropertyGroup>` |
-| One publish, on the command line | `dotnet publish -r <rid> -p:PublishAot=true -p:IlcFoldIdenticalMethodBodies=false` |
+| The program's project file | `<IlcFoldIdenticalMethodBodies>true</IlcFoldIdenticalMethodBodies>` in a `<PropertyGroup>` |
+| One publish, on the command line | `dotnet publish -r <rid> -p:PublishAot=true -p:IlcFoldIdenticalMethodBodies=true` |
 | Every project under a folder | the same property in a `<PropertyGroup>` of a `Directory.Build.props` there |
 
-go2cs's project templates do not set it, so a converted program builds with the SDK's default.
+With no value set, a Native AOT publish of a program that references the `go.*` packages uses `false`: golib's
+`go.lib.targets` sets it for a program that references the packages from NuGet, and the output root of a
+`go2cs -recurse` conversion sets it for one that references them as local projects. `true` folds the most methods
+(the compiler's `all` mode) and gives the smallest executable.
+
+One setting overrides yours: `StackTraceSupport=false` makes the .NET SDK fold every method, even when
+`IlcFoldIdenticalMethodBodies` is `false`. Leave stack traces on to keep folding off.
+<!-- 2026-11-28 (i9 seat claude/i9-aot-fold-default; owner decision relayed by COORD 2026-11-28T19:22:29Z): the default
+     moved to false in golib's buildTransitive/go.lib.aot.targets, imported by go.lib.targets and by the -recurse
+     output root's Directory.Build.targets. The StackTraceSupport rule is Microsoft.NETCore.Native.targets (ILCompiler
+     10.0.15) lines 227-229: "all" when IlcFoldIdenticalMethodBodies is true OR StackTraceSupport is false, tested
+     before the "generic" and "none" arms. PerfString's +12% is 129.4 -> 144.7 MB at master 4a56f17a3a, win-x64; its
+     run time did not move (docs/phase4/DATA-aot-lane.md sections 2 and 6 on claude/i9-aot-lane). -->
+<!-- Before 2026-11-28 this read: "go2cs's project templates do not set it, so a converted program builds with the
+     SDK's default." -->
+
 
 <!-- Source: the i9's measurement, 2026-11-15 (win-x64, Native AOT publish of PerfStartup with verbose ILC logging,
      one change between the arms: -p:IlcFoldIdenticalMethodBodies=false, which turns the compiler's

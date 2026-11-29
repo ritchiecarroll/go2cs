@@ -404,3 +404,22 @@ the AOT caveat, **bounded as §14.1 stated** rather than removed — a per-func-
 it simply builds a reinterpreting invoker instead of a converting one.
 
 **Next: the body.**
+
+## 16. ADDENDUM 2026-11-28 — arities 0 to 16 bound; 17 and up refused by name (COORD 201012Z)
+
+§12 enumerated four shims first (0, 1, 2 and 4) and eleven for full coverage of the test's 2-10 range. A hosted
+windows run of the runtime row (46179672114) read `TestStdcallAndCDeclCallbacks`' 5- and 9-argument subtests as the
+§12 refusal, and COORD ruled the follow-on: every arity a `Func` can name, 0 to 16, binds; 17 and up refuse by name.
+
+- **Go's limit is a frame, not a count.** `callbackMaxFrame` is 64 words (runtime/syscall_windows.go), so Go takes up
+  to 64 word-sized arguments, more for sub-word ones, and past that panics "function argument frame too large".
+- **Why 16.** Each binder is generic over a `Func`, which is what Native AOT closes from a registration (DESIGN-
+  newcallback-native-aot.md), and a `Func` names at most 16 arguments. A 17-argument func has a compiler-made type no
+  call site can name, so no registration exists for it.
+- **The refusal** keeps §12's form, this port's limit said as one, and states Go's rule beside it: "N-argument
+  callbacks are not implemented in this port; arities 0 to 16 are, where Go takes any argument frame up to 64 words".
+  Under Native AOT a 17-argument func reads the no-native-code refusal instead, because its type is unregistered.
+- **The generator follows the syscall it references**: it registers an arity only where that syscall has a `Register`
+  overload for it, so a syscall from before this addendum reads arity 3 as its own refusal, never a broken build.
+
+**Unchanged:** the reinterpret mechanism (§15), the table and identity rule (§13.1), the refusal texts of §7.

@@ -114,7 +114,7 @@ on:
           - linux
           - darwin
       stage:
-        description: 'What to run: census (compile the corpus flavor), behavioral-smoke (harness proof), behavioral-full (the whole enumeration in slices), sweep-shard (filtered validated sweep), behavioral-stderr (run named projects directly and keep their WHOLE stderr — the runner quotes one line per death), release-smoke (pack every go.* package on windows, then consume that ONE feed on all five shipped RIDs; goos is ignored), aot-smoke (the same pack, then ONE Native AOT publish and run of a hand-written package consumer on all five RIDs; long -- each publish compiles the whole go.* closure), nugetgo-behavior (one sample row per shipped RID for a nugetgo package, each run on its own OS: the sample program run with go, and converted against the package and run with dotnet. A module with no Go tests ships the rows as its proof; a module with Go tests, beside its test proof. goos is ignored), golib-tests (build and run src/tests/GolibTests for this GOOS on each of its runners; filter is an MSTest --filter expression, blank runs the whole suite, and may end ;jit=PATTERN), gen-tests (build and run src/tests/GenTests, the go2cs-gen analyzer suite, for this GOOS on each of its runners; filter is an MSTest --filter expression, blank runs the whole suite. Until this stage no hosted leg ran GenTests off windows, so batch 290 landed a linux-only GenTests red that no gate saw), solution-build (dotnet build src/go2cs.slnx, every member of the converter-dev workspace, for this GOOS on each of its runners; filter is the configuration, Release (blank) or Debug. Nothing else builds the solution whole, so a member broken against it went unseen: a Release build failed in the thousands until the test trees pinned go2csPath), stack-probe (OPT-IN diagnostic: filter is ROW;test=REGEX[;at=S,S] -- one row swept with -TestFilter REGEX while dotnet-stack dumps its converted test host at the at= offsets; proves the instrument on a deliberately hung program first; never banks), converter-cgo (OPT-IN: go test of the converter in src/go2cs on each runner of this GOOS, where a C compiler lets go list run cmd/cgo; filter is a go test -run regex, blank runs ^Test.*Cgo|^TestRealLoad, and may end ;cc=zig|llvm-mingw[;sha=HEX], a pinned C toolchain the leg downloads, refuses unless its sha256 matches, and hands go as CC; the summary names the C compiler go would use. No other hosted stage gives the converter tests one: until this stage, TestRealLoadRefusesOnlyASelectedCgoFile had never run on a hosted runner, and cgo Phase 1 has its exit gate here), cgo-nuget-e2e (OPT-IN: cgo against go.* INC 4''s hosted proof, never scheduled -- J1 is release-smoke''s own windows pack of every go.* package; J2 packs github.com/mattn/go-pointer v0.0.1 with nugetgo-pack -Cgo -LocalClosure against that pack on linux and reads R-c, master refusing it; J3 consumes it on all five shipped RIDs, each against go run on its own OS, with R-b (osx-arm64 refused NUGETGOCGO001) and R-a (win-x64 refusing a doctored runtime at load, A6). Nothing leaves the run''s artifacts, each named with the run''s rehearsal suffix. goos and filter are ignored), reconvert-footprint (a converter change''s corpus footprint on this GOOS: two -stdlib reconverts, by the converter at base= and at changed=, both seeded from base, diffed against each other; filter is ;base=SHA;changed=SHA, both 40 hex digits; one leg per GOOS, and on linux arch arm64 measures linux/arm64, both the two), mn-platform (the M:N platform read: src/tools/mnspike2/run-q1-kit.sh, the Q1 kit''s twin, plain and ifhall builds with each twin run compared to its plain run, then run-mn-closure.sh, MnHttpClosure built with twins and compared with go run; one leg per GOOS, darwin on osx-arm64; filter is extra MSBuild properties for the closure build, -p:Name=value separated by spaces, which is how a dispatch twins the standard library under it: no tracked file may turn that switch on)'
+        description: 'What to run: census (compile the corpus flavor), behavioral-smoke (harness proof), behavioral-full (the whole enumeration in slices), sweep-shard (filtered validated sweep), behavioral-stderr (run named projects directly and keep their WHOLE stderr — the runner quotes one line per death), release-smoke (pack every go.* package on windows, then consume that ONE feed on all five shipped RIDs; goos is ignored), aot-smoke (the same pack, then ONE Native AOT publish and run of a hand-written package consumer on all five RIDs; long -- each publish compiles the whole go.* closure), nugetgo-behavior (one sample row per shipped RID for a nugetgo package, each run on its own OS: the sample program run with go, and converted against the package and run with dotnet. A module with no Go tests ships the rows as its proof; a module with Go tests, beside its test proof. goos is ignored), golib-tests (build and run src/tests/GolibTests for this GOOS on each of its runners; filter is an MSTest --filter expression, blank runs the whole suite, and may end ;jit=PATTERN), gen-tests (build and run src/tests/GenTests, the go2cs-gen analyzer suite, for this GOOS on each of its runners; filter is an MSTest --filter expression, blank runs the whole suite. Until this stage no hosted leg ran GenTests off windows, so batch 290 landed a linux-only GenTests red that no gate saw), solution-build (dotnet build src/go2cs.slnx, every member of the converter-dev workspace, for this GOOS on each of its runners; filter is the configuration, Release (blank) or Debug. Nothing else builds the solution whole, so a member broken against it went unseen: a Release build failed in the thousands until the test trees pinned go2csPath), stack-probe (OPT-IN diagnostic: filter is ROW;test=REGEX[;at=S,S] -- one row swept with -TestFilter REGEX while dotnet-stack dumps its converted test host at the at= offsets; proves the instrument on a deliberately hung program first; never banks), converter-cgo (OPT-IN: go test of the converter in src/go2cs on each runner of this GOOS, where a C compiler lets go list run cmd/cgo; filter is a go test -run regex, blank runs ^Test.*Cgo|^TestRealLoad, and may end ;cc=zig|llvm-mingw[;sha=HEX], a pinned C toolchain the leg downloads, refuses unless its sha256 matches, and hands go as CC; the summary names the C compiler go would use. No other hosted stage gives the converter tests one: until this stage, TestRealLoadRefusesOnlyASelectedCgoFile had never run on a hosted runner, and cgo Phase 1 has its exit gate here), cgo-nuget-e2e (OPT-IN: cgo against go.* INC 4''s hosted proof, never scheduled -- J1 is release-smoke''s own windows pack of every go.* package; J2 packs github.com/mattn/go-pointer v0.0.1 with nugetgo-pack -Cgo -LocalClosure against that pack on linux and reads R-c, master without -cgo converting it as go builds it under CGO_ENABLED=0; J3 consumes it on all five shipped RIDs, each against go run on its own OS, with R-b (on osx-arm64 a doctored copy without runtimes/osx-arm64 refused NUGETGOCGO001) and R-a (win-x64 refusing a doctored runtime at load, A6). Nothing leaves the run''s artifacts, each named with the run''s rehearsal suffix. goos and filter are ignored), reconvert-footprint (a converter change''s corpus footprint on this GOOS: two -stdlib reconverts, by the converter at base= and at changed=, both seeded from base, diffed against each other; filter is ;base=SHA;changed=SHA, both 40 hex digits; one leg per GOOS, and on linux arch arm64 measures linux/arm64, both the two), mn-platform (the M:N platform read: src/tools/mnspike2/run-q1-kit.sh, the Q1 kit''s twin, plain and ifhall builds with each twin run compared to its plain run, then run-mn-closure.sh, MnHttpClosure built with twins and compared with go run; one leg per GOOS, darwin on osx-arm64; filter is extra MSBuild properties for the closure build, -p:Name=value separated by spaces, which is how a dispatch twins the standard library under it: no tracked file may turn that switch on)'
         type: choice
         required: true
         default: census
@@ -615,7 +615,8 @@ jobs:
           # two equal: S6 shipped linux-arm64 while this list kept four legs, so no hosted leg consumed that flavour until
           # seat S5c added its leg (DESIGN-linux-arm64-flavour.md section 6). The arm leg carries arch = arm64, which the run
           # job binds as GoTargetArch beside GoTargetOS, as the arch input's arm leg does above.
-          # cgo-nuget-e2e's J3 reads every shipped RID too: four consume the -Cgo package, and osx-arm64 reads R-b, its refusal.
+          # cgo-nuget-e2e's J3 reads every shipped RID too: all five consume the -Cgo package (osx-arm64 since the cgo arm,
+          # 2026-11-28), and osx-arm64 also reads R-b, the refusal of a copy without runtimes/osx-arm64.
           if ($env:INPUT_STAGE -in 'release-smoke', 'aot-smoke', 'nugetgo-behavior', 'cgo-nuget-e2e') {
               $targets = @(
                   @{ goos = 'windows'; runner = 'windows-latest';  rid = 'win-x64'   },
@@ -708,11 +709,13 @@ jobs:
               'converter-cgo'    = 15    # the converter's go test filtered to its cgo tests: one cold module download and
                                          # build, plus one converter go build for the driver-level arms. About 15 s of
                                          # tests on H with no compiler. PROVISIONAL until the first run (H, 2026-11-09).
-              'cgo-e2e'          = 45    # cgo Phase 2's exit gate: one conversion of the gate program, one go build of
+              'cgo-e2e'          = 75    # cgo Phase 2's exit gate: one conversion of the gate program, one go build of
                                          # it, and one cold dotnet build of it with its closure of the converted
                                          # standard library, then about forty short runs. The closure build alone was
                                          # 249 s on H for a three-package closure. PROVISIONAL until the first run
-                                         # (H, 2026-11-12).
+                                         # (H, 2026-11-12). 45 until 2026-11-28: the go test deadline rose from 40m to
+                                         # 60m when darwin crossed 40m as a pattern, the gate program's build alone
+                                         # taking 12-14 min on osx-x64 (H; 46105758929, 46123382509, 46127155163).
               'golib-tests'      = 90    # one Release build of GolibTests and its core closure for this GOOS from
                                          # cold, then `dotnet test` (whole suite, or a --filter). PROVISIONAL until
                                          # the first run; added for the AES seat's osx-arm64 guard (C1, 2026-11-06).
@@ -748,7 +751,9 @@ jobs:
               'cgo-nuget-e2e'    = 90    # J3's leg: the nugetgo-behavior row's shape (converter go build, go run, one
                                          # conversion, one cold restore and build of the sample with its go.* closure),
                                          # plus the pinned C toolchain's download, and on win-x64 a second row for R-a.
-                                         # PROVISIONAL until the first run (C2, 2026-11-22).
+                                         # PROVISIONAL until the first run (C2, 2026-11-22). Measured 45033824268: 1 to
+                                         # 5 min a leg. Since the cgo arm osx-arm64 runs J3 and R-b's row, with zig on
+                                         # darwin (about 3x Apple clang, H): the mac 1.5x leaves 135, ample.
               'nugetgo-behavior' = 90    # release-smoke's leg is the closest shape (C1, 2026-10-12): converter go build,
                                          # one `go run`, one conversion against the feed, and one restore, build and
                                          # run of the sample with its go.* closure restored cold. PROVISIONAL until
@@ -969,8 +974,10 @@ jobs:
     if: needs.plan.outputs.stage == 'release-smoke'
     name: release-smoke cgo (${{ matrix.goos }} / ${{ matrix.rid }})
     runs-on: ${{ matrix.runner }}
-    # The test's own deadline is 40 min (cgo-e2e's); the slowest cgo-e2e JOB, which runs four more tests, read 22 min.
-    timeout-minutes: 60
+    # The test's own deadline is 60 min (cgo-e2e's, .github/release-smoke-cgo.ps1's -Timeout). The job had 60 against
+    # 40 until 2026-11-28, when cgo-e2e's darwin runs crossed 40 min as a pattern (H: the gate program's build alone
+    # takes 12-14 min on osx-x64); 80 keeps the same 20 minutes for the probe build and the steps around the test.
+    timeout-minutes: 80
     strategy:
       # Every RID's reading is wanted, whatever another reads.
       fail-fast: false
@@ -1034,18 +1041,19 @@ jobs:
 
   # ---------------------------------------------------------------------------------------------
   # cgo-nuget-pack -- cgo-nuget-e2e's J2 (cgo against go.* INC 4, COORD's ruling (1), 2026-11-22). OPT-IN: no schedule or
-  # other stage starts it. On linux, with the pinned zig: R-c (master's converter refuses go-pointer by name), then
-  # github.com/mattn/go-pointer v0.0.1 packed with nugetgo-pack -Cgo -LocalClosure against J1's feed, and R-a's doctored
-  # copy. .github/cgo-nuget-pack.ps1 holds every step and its readings. The package records "local-closure:", which
-  # src/_nugetpush.ps1 refuses, and it leaves the run only as this run's artifact.
+  # other stage starts it. On linux, with the pinned zig: R-c (master's converter without -cgo converts go-pointer as
+  # go builds it with CGO_ENABLED=0), then github.com/mattn/go-pointer v0.0.1 packed with nugetgo-pack -Cgo
+  # -LocalClosure against J1's feed, and R-a's and R-b's doctored copies. .github/cgo-nuget-pack.ps1 holds every step
+  # and its readings. The package records "local-closure:", which src/_nugetpush.ps1 refuses, and it leaves the run
+  # only as this run's artifact.
   # ---------------------------------------------------------------------------------------------
   cgo-nuget-pack:
     needs: [plan, pack]
     if: ${{ !cancelled() && needs.plan.outputs.stage == 'cgo-nuget-e2e' && (needs.pack.result == 'success' || (needs.pack.result == 'skipped' && needs.plan.outputs.feed-run != '')) }}
     name: cgo-nuget-e2e J2 (linux / go-pointer -Cgo pack)
     runs-on: ubuntu-latest
-    # The pack converts four flavors with zig and builds each against the go.* closure from cold. PROVISIONAL until the
-    # first run (C2, 2026-11-22).
+    # The pack converts five flavors with zig (darwin/arm64 since the cgo arm) and builds each against the go.* closure
+    # from cold. PROVISIONAL until the first run (C2, 2026-11-22); 45033824268 read 4 min for four flavors.
     timeout-minutes: 90
     steps:
       - name: Checkout
@@ -1556,8 +1564,9 @@ jobs:
       # test links the Phase 2 fixture's probe functions against it through CGO_LDFLAGS, and on windows llvm-mingw's
       # linker reads an import library, never the DLL itself, so the build writes one beside it. The build is
       # .github/cgo-probe.ps1, shared with release-smoke's cgo job (release-smoke-cgo).
+      # linux-arm64 joined the RID list 2026-11-28 (run 46147369363: all 20 probe arms green); until then its arms read Inconclusive.
       - name: GolibTests — build the cgo probe library
-        if: (needs.plan.outputs.stage == 'golib-tests' || needs.plan.outputs.stage == 'converter-cgo' || needs.plan.outputs.stage == 'cgo-e2e') && contains(fromJSON('["linux-x64","osx-x64","osx-arm64","win-x64"]'), matrix.rid)
+        if: (needs.plan.outputs.stage == 'golib-tests' || needs.plan.outputs.stage == 'converter-cgo' || needs.plan.outputs.stage == 'cgo-e2e') && contains(fromJSON('["linux-x64","linux-arm64","osx-x64","osx-arm64","win-x64"]'), matrix.rid)
         shell: pwsh
         run: |
           & ./.github/cgo-probe.ps1 -Label 'golib-tests cgo probe'
@@ -1939,7 +1948,7 @@ jobs:
           CGO_CC_PINNED: ${{ needs.plan.outputs.cgo-cc }}
           GO2CS_CGO_BUILD: ${{ needs.plan.outputs.stage == 'cgo-e2e' && '1' || '' }}
           # The -tests -recurse arms that build and run a converted test project (TestTestsRecurseRuns*). Not cgo tests:
-          # they run in this stage because its budget (40-minute go test, 45-minute job) fits a cold build of the fixture's
+          # they run in this stage because its budget (60-minute go test, 75-minute job) fits a cold build of the fixture's
           # converted standard library closure, and converter-cgo's (10/15) does not.
           GO2CS_TESTS_E2E: ${{ needs.plan.outputs.stage == 'cgo-e2e' && '1' || '' }}
           # A6's musl arms (TestACgoPackageIsRefusedByNameInAProcessItWasNotConvertedFor) run in docker, which every hosted
@@ -1965,9 +1974,11 @@ jobs:
           # 30m: zig on darwin overran 10m with no test hung, at master and on every branch (BOARD, 2026-11-27).
           $testTimeout = if ($env:CGO_CC_PINNED) { '30m' } else { '10m' }
           if ($env:STAGE -eq 'cgo-e2e') {
-              # cgo Phase 4's exit gate (TestCgoPhase4*: preamble-defined C, side-built, run against go) rides here too.
-              if ([string]::IsNullOrWhiteSpace($filter)) { $filter = '^TestG1|^TestTheCgoRoutesOutputBuildsAsAProject$|^TestACgoProjectBuilt|^TestCgoPhase3Program|^TestCgoPhase4' }
-              $testTimeout = '40m'
+              # cgo Phase 4's exit gate (TestCgoPhase4*: preamble-defined C, side-built, run against go) rides here too, and Phase 5's (TestCgoPhase5*: //export callbacks C calls on the same thread).
+              if ([string]::IsNullOrWhiteSpace($filter)) { $filter = '^TestG1|^TestTheCgoRoutesOutputBuildsAsAProject$|^TestACgoProjectBuilt|^TestCgoPhase3Program|^TestCgoPhase4|^TestCgoPhase5' }
+              # 60m on every GOOS: darwin crossed 40m as a pattern, the gate program's build alone taking 12-14 min on
+              # osx-x64 (H, 2026-11-28; BOARD). One value, not a darwin special case.
+              $testTimeout = '60m'
           }
           if ([string]::IsNullOrWhiteSpace($filter)) { $filter = '^Test.*Cgo|^TestRealLoad' }
 
@@ -2185,7 +2196,9 @@ jobs:
           # The tool, pinned.
           $tools = Join-Path $env:RUNNER_TEMP 'stack-tools'
           & dotnet tool install dotnet-stack --version 10.0.731102 --tool-path $tools *>&1 | ForEach-Object { Write-Host $_ }
-          $dotnetStack = Join-Path $tools 'dotnet-stack'
+          # The tool and the self-test are apphosts, named with .exe on windows.
+          $exeSuffix = if ($IsWindows) { '.exe' } else { '' }
+          $dotnetStack = Join-Path $tools "dotnet-stack$exeSuffix"
           $probeScript = Join-Path $PWD '.github/stack-probe.ps1'
 
           # 1. THE INSTRUMENT, PROVEN: a program parked in a non-inlined ProbeSelfTestHang must show that frame.
@@ -2204,7 +2217,7 @@ jobs:
               '    static void Main() => ProbeSelfTestHang();'
               '}')
           & dotnet build $hang -c Release -nologo -v q *>&1 | ForEach-Object { Write-Host $_ }
-          $selfExe = Join-Path $hang 'bin/Release/net10.0/stackprobe-selftest'
+          $selfExe = Join-Path $hang "bin/Release/net10.0/stackprobe-selftest$exeSuffix"
           $selfProc = Start-Process -FilePath $selfExe -PassThru
           $self = @(& $probeScript -Pattern '/stackprobe-selftest$' -At 5 -OutDir (Join-Path $art 'stack-selftest') -DotnetStack $dotnetStack -WaitForStartSeconds 120)
           Stop-Process -Id $selfProc.Id -Force -ErrorAction SilentlyContinue
@@ -2232,7 +2245,7 @@ jobs:
           }
 
           $log = Join-Path $art "stack-probe-$goos-$rid.log"
-          # The sweep pins osx-arm64 rows to darwin/amd64 by itself until D7 (Resolve-SweepPlatforms, src/_roster.ps1).
+          # The sweep converts each row at the leg's own flavour (darwin/arm64 on osx-arm64 since D7; Resolve-SweepPlatforms, src/_roster.ps1).
           & ./src/run-validated-sweep.ps1 -Filter $row -Exact -TestTimeout $env:SWEEP_TEST_TIMEOUT -TestOracleGoarch $oracleGoarch -TestFilter $env:PROBE_TEST -IgnoreDiskPreflight *>&1 |
               Tee-Object -FilePath $log
           $sweepExit = $LASTEXITCODE
@@ -3023,13 +3036,14 @@ jobs:
           $sweepExit = 0
           $skipBuild = $false
 
-          # The osx-arm64 runner converts the darwin/amd64 corpus and runs its converted host as a NATIVE arm64 process,
-          # so its oracle runs at arm64 too, not as amd64 under Rosetta (COORD's osx-arm64 oracle seat, ruling (A); the
-          # converter's -test-oracle-goarch). Every other leg's host runs at the target's own arch: nothing is passed.
+          # The osx-arm64 runner's converted host runs as a NATIVE arm64 process, so its oracle runs at arm64 too, never as
+          # amd64 under Rosetta (COORD's osx-arm64 oracle seat, ruling (A); the converter's -test-oracle-goarch). Until D7 of
+          # docs/phase4/DESIGN-darwin-arm64-flavour.md that leg converted the darwin/amd64 corpus and this value differed from
+          # the target's arch; since D7 it converts darwin/arm64 and the value restates it. Every other leg passes nothing.
           $oracleGoarch = if ($env:RID -eq 'osx-arm64') { 'arm64' } else { '' }
-          # The row TARGET is the sweep's own (-Platforms; Resolve-SweepPlatforms, src/_roster.ps1): on osx-arm64 it pins
-          # darwin/amd64, the flavour every darwin row is banked on, until D7 of docs/phase4/DESIGN-darwin-arm64-flavour.md
-          # re-banks the osx-arm64 cells and removes the pin. Each row's verdict line names it ([platforms=...]).
+          # The row TARGET is the sweep's own (Resolve-SweepPlatforms, src/_roster.ps1): no -Platforms is passed, so each leg
+          # converts at its own flavour, darwin/arm64 on osx-arm64 since D7 removed the interim pin to darwin/amd64. The
+          # sweep's header names it ("target OS darwin (flavor arch ...)") and its timing file records the goarch.
           $failedRows = [System.Collections.Generic.List[string]]::new()
 
           foreach ($name in $names) {
@@ -3464,7 +3478,7 @@ jobs:
 
       # -------------------------------------------------------------------------------------
       # cgo-nuget-e2e's J3 -- the go-pointer sample against J2's -Cgo package and J1's go.* closure on this RID, compared
-      # with go run on this RID (.github/cgo-nuget-consume.ps1). osx-arm64 reads R-b, win-x64 also R-a. The OS's default
+      # with go run on this RID (.github/cgo-nuget-consume.ps1). osx-arm64 also reads R-b, win-x64 also R-a. The OS's default
       # pinned C toolchain serves go run and the sample's cgo-on conversion; the built program needs none.
       # -------------------------------------------------------------------------------------
       - name: cgo-nuget-e2e J3 -- download J1's go.* feed
@@ -3504,6 +3518,7 @@ jobs:
           $env:CC = $toolchain.Cc
           $env:CGO_ENABLED = '1'
           & ./.github/cgo-nuget-consume.ps1 -Feed (Join-Path $PWD 'gopointer/feed') -DoctoredFeed (Join-Path $PWD 'gopointer/feed-doctored') `
+              -DoctoredRbFeed (Join-Path $PWD 'gopointer/feed-doctored-r-b') `
               -ClosureFeed (Join-Path $PWD 'go-feed') -Suffix "ci.${{ github.run_id }}" -Rid $env:RID -OutDir (Join-Path $PWD 'artifacts/cgo-nuget-e2e')
           exit $LASTEXITCODE
 

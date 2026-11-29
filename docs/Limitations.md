@@ -122,13 +122,13 @@ standard library, and runs on Windows, Linux or macOS. **A longer evening:** lot
          goroutines;
        - osx-x64, macOS 15.7.9: kern.num_taskthreads 3072; the first failure at 3,051.
        Each is the cap less about 21 runtime and host threads, exact to the thread. The go statement itself throws
-       System.OutOfMemoryException, synchronously, from the thread start at src/core/golib/runtime/Goroutine.cs:1363
+       System.OutOfMemoryException, synchronously, from the thread start at src/core/golib/runtime/Goroutine.cs:1370
        (`GoroutineThreadPool.Run(() => Run(body, goroutine, bubble), stack);`); a smaller stack reserve does not raise
        the cap. Found when internal/synctest's TestWaitGroupManyBubbles (about 10,100 live goroutines) died on both mac
        runners at the 1.26.10.3 re-bank. A developer Mac's cap may differ. -->
   <!-- [Sizing M:N scheduling](DESIGN-mn-scheduler-sizing.md) has the measurements and what removing
        the limit would take (internal record, unlinked 2026-10-26, OQ-1). -->
-  <!-- Thread reuse: src/core/golib/runtime/Goroutine.cs:1363 `GoroutineThreadPool.Run(() => Run(body, goroutine, bubble), stack);`.
+  <!-- Thread reuse: src/core/golib/runtime/Goroutine.cs:1370 `GoroutineThreadPool.Run(() => Run(body, goroutine, bubble), stack);`.
        The figures are lane R's ParkStorm reading in docs/DESIGN-mn-scheduler-sizing.md §1 (Windows x64, 16 hardware
        threads, 31 GB RAM, Go 1.26.10, Release, today's 256 MiB stack reserve): 10,000 parked at 622 MB and 4.4 s against
        Go's 99 MB and 0.07 s; 100,000 at 5,904 MB and 302 s; 1,000,000 never parked within 600 s. -->
@@ -136,8 +136,8 @@ standard library, and runs on Windows, Linux or macOS. **A longer evening:** lot
   appears only when every goroutine, `main` included, waits on a nil channel or an empty `select {}`, and then
   with Go's goroutine blocks. A deadlock on an ordinary channel or lock blocks forever: break in with a debugger,
   where, by default, each goroutine is a thread named `goroutine-N`.
-  <!-- src/core/golib/runtime/Goroutine.cs:1107 `internal static bool IsForeverWait(WaitReason reason) =>`
-       and :1180 `internal static bool IsProvableDeadlock(IEnumerable<(WaitReason Reason, bool Readied, bool IsMain)> users)`. -->
+  <!-- src/core/golib/runtime/Goroutine.cs:1114 `internal static bool IsForeverWait(WaitReason reason) =>`
+       and :1187 `internal static bool IsProvableDeadlock(IEnumerable<(WaitReason Reason, bool Readied, bool IsMain)> users)`. -->
 * **Stacks don't grow.** By default, `main` runs on a thread that reserves 1 GiB, which covers Go's 1 GB limit for it, and
   a goroutine's thread reserves 256 MB (`GO2CS_GOROUTINE_STACK` changes it), or 16 MB when the converter proves it
   cannot recurse ([how](ConversionStrategies.md#goroutines)). Recursion past a thread's reserve ends the process
@@ -191,8 +191,10 @@ standard library, and runs on Windows, Linux or macOS. **A longer evening:** lot
 * **A func variable takes a pointer word stored into it only when the word is another func value's word.**
   `*(*unsafe.Pointer)(unsafe.Pointer(&f)) = p` copies the func when `p` was read the same way from another func,
   and nil is the nil func. A hand-built `funcval` whose word is a code address panics by name: go2cs does not bind a
-  function to a code address, which belongs with callbacks from C into Go, and those are not supported yet
+  function to a code address
   ([func words](ConversionStrategies-Reference/pointers.md#a-func-value-carried-as-a-number--one-word-per-static-function-through-gofunccookie)).
+  A callback from C into Go needs no such binding: C calls an `//export` through its native entry point, never
+  through a Go func value.
   This is the master branch. In go2cs 1.26.11.1 such a store is lost with no message: the func variable keeps the
   value it had, so a func that was nil stays nil and a call through it panics.
   <!-- 2026-11-23 .5 docs pass (P1), at master 97cca467a2: the store landed in train 5 (TC-13, claude/h-tc13-funcword,
@@ -329,6 +331,35 @@ standard library, and runs on Windows, Linux or macOS. **A longer evening:** lot
        2026-10-26 (R's docs follow-up) until the fix lands. -->
   * In a cgo package, a pointer into Go memory rebuilt from a number can reach C unchecked in three narrow
     cases ([cgo](#cgo)).
+* **On Windows x64, a system call to an address Control Flow Guard does not list as a call target ends the
+  process.** Converted programs run with Control Flow Guard under the JIT, as measured on the apphost and on
+  `dotnet.exe` (and under Native AOT when built with `<ControlFlowGuard>Guard</ControlFlowGuard>`), and `syscall`'s
+  call trampoline checks the function it is given the way the process's own indirect calls are checked. An exported
+  function, or a pointer the API handed out, passes. An address computed by offset inside a system DLL, which Go
+  and an unguarded call would reach, ends the process with `0xc0000409` and no go2cs message. Call exported
+  functions, through `LazyProc` or `GetProcAddress`. The trampoline makes one more check with the same exit code:
+  its argument block must lie on the calling thread's live stack, which every `Proc.Call` and `SyscallN` meets, so a
+  process that ends with `0xc0000409` at a system call was stopped by one of the two.
+  <!-- docs/phase4/DESIGN-syscall-windows-amd64-trampoline.md section 6, P3's re-read of revision 3 (SHOULD 3,
+       2026-11-28): Go makes no CFG check in its trampoline, and neither did the C# function-pointer call under the
+       JIT; the check is what keeps the stub from being an unchecked forwarder in a CFG process. -->
+  * Under Native AOT on Windows, `syscall.NewCallback` refuses a func whose type no call site names: one that reaches
+    it only as an `any` value (one stored in an interface before the call, as the runtime's own callback tests do),
+    one whose func type names a type parameter, and, from hand-written C#, a variadic or optional-parameter method,
+    one with a `ref` parameter or more than 16 parameters, or one with a pointer, ref-like or file-local type in its
+    signature. The call panics with "no native code for callback type". Pass the func itself, of its own func type.
+  <!-- docs/phase4/DESIGN-newcallback-native-aot.md: go2cs-gen registers each func type from the call site, which
+       closes the callback binder where Native AOT can see it; a type no call site shows (or one a module initializer
+       cannot name) has no closed binder, and the JIT's reflective path is not available under Native AOT. Measured by
+       TestSyscallNewCallbackNativeAot's "through any" line (2026-11-28). -->
+  * On Windows, `syscall.NewCallback` takes a func of 0 to 16 arguments. Go takes any number whose argument frame fits
+    64 words. A func of 17 or more panics with "N-argument callbacks are not implemented in this port"; under Native
+    AOT it panics with "no native code for callback type" instead, since a func of that many arguments has no type a
+    call site can name.
+  <!-- src/core/syscall/windows/syscall_windows_callback_impl.cs: one binder per arity, generic over a Func, and a Func
+       names at most 16 arguments; Go's limit is callbackMaxFrame (runtime/syscall_windows.go). COORD 201012Z ruled
+       0-16 bound and 17-64 a refusal by name. Measured by TestSyscallNewCallbackNativeAot's arity lines (0 to
+       17, each folding its words in order) and by the runtime's TestStdcallAndCDeclCallbacks (2026-11-28). -->
 
 ## cgo
 
@@ -336,7 +367,8 @@ standard library, and runs on Windows, Linux or macOS. **A longer evening:** lot
 `error GO2CS2001`, which names the file. With `-cgo`, on a machine with a C compiler (`go env CC`), a package
 converts when every C use it makes is a call of a C function a shared library defines, passing integers,
 floating-point numbers and pointers, structs of integers and pointers by value, one struct or one scalar by
-pointer, or a `void *` that is nil or points at C memory. `C.CString`, `C.CBytes`, `C.GoString`, `C.GoStringN`,
+pointer, or a `void *` that is nil or points at C memory. A struct with a `void *` member converts by pointer, the
+member nil or C memory, and a C pointer typedef (`typedef const char *T`) converts as a result and as a parameter. `C.CString`, `C.CBytes`, `C.GoString`, `C.GoStringN`,
 `C.GoBytes`, `C.malloc`, `C.free` and `defer C.f(…)` convert, with the package's C types and constants. A
 program that uses the converted package needs only the C library.
 
@@ -345,6 +377,19 @@ that lives in C memory (`l.next`), and loads and stores through a `**C.T` (`*p`,
 `addrinfo`'s `ai_next` does). A pointer field reached through a nested struct value, an array of pointers, a field
 whose type is a C pointer typedef, and a union are still refused by name, and so is storing a pointer into Go memory
 into C memory. In go2cs 1.26.11.1, reading a pointer field of a C struct in C memory fails with a panic.
+
+On the master branch, a slice of C memory whose element is a C struct with a pointer field (from `unsafe.Slice`, or
+`(*[N]C.T)(p)[:]`) converts as in Go: an element's fields are read and written through the index, a pointer field
+included, an element read by value is a copy decoded out of C memory, and a slice of an array member is a window on
+the C bytes. Storing a whole element by value (`s[i] = v`, or a range statement that assigns `s[i]`), storing into an
+element of an array member (`s[i].a[j] = x`), and `copy` into, `clear` of or an `append` within the capacity of such
+a slice are refused by name. Through a pointer to an element (`p := &s[i]`) the fields and the whole element read as
+through the index, but an element of an array member (`p.a[j]`) is refused by name: read it as `s[i].a[j]`.
+<!-- Door B's reference elements (P5, claude/p5-doorb-code; docs/phase4/DESIGN-array-pointer-doors.md 23.8), master
+     once that seat lands. Arms against go run in src/go2cs/testdata/cgo/p3/main.go: slicecolsview, slicerecview,
+     slicerecarrayread, slicerecarrayaddr, slicerecmember, slicecolrangego, slicecolsbyvalue, slicecolkept,
+     slicecolkeptvalue and slicereckeptvalue as Go; slicerecarray, slicecolwhole, slicecolswap, slicecolrange,
+     slicecolcopy, slicecolclear, slicecolappend and slicereckeptarray refused by name (P3 CHANGES 172554Z). -->
 
 On the master branch, a number made from a Go pointer (`unsafe.Pointer(uintptr(unsafe.Pointer(&x)) + off)`, in one
 expression or through a variable) is handed to C as a `void *` when it points into Go memory that holds no Go pointers,
@@ -377,8 +422,8 @@ named with `-platforms` when `CC` names that target's C compiler (for example `z
 package refuses its C bindings on any other: when the package loads, before any of its code runs. A single-package
 conversion builds against a go2cs clone (`dotnet build -p:go2csPath=<go2cs>/src/`). Under `-recurse -cgo` a module's
 cgo packages convert with the module, and under `-recurse=nuget -cgo` they reference the `go.*` packages. A module
-with a cgo package packs for publishing as a package for each of `win-x64`, `linux-x64`, `osx-x64` and
-`linux-arm64`; `osx-arm64` is left out until the `go.*` packages ship a true `osx-arm64` build. Such a package is
+with a cgo package packs for publishing as a package for each of `win-x64`, `linux-x64`, `osx-x64`, `linux-arm64`
+and `osx-arm64`, each with its own C binding. Such a package is
 published only against a `go.lib` that carries the load-time target check, which the go.* 1.26.11.1 packages do not.
 The standard library itself is converted with `CGO_ENABLED=0`, and a module converted with `-recurse -cgo` uses it as
 it is. So a package that imports `net` or `os/user` gets their builds without cgo, the ones Go itself uses with
@@ -397,7 +442,8 @@ check runs at the package's first C call rather than when it loads.
      - Another target with CC naming its compiler: INC 2a (commit 07378119f9; R3 steps aside without a CC, 78e369a4a9,
        merge 640d45c9eb).
      - The per-RID pack: claude/c2-cgo-pack-2b (merge ef9be9bd32): win-x64, linux-x64, osx-x64 and linux-arm64, osx-arm64
-       left out by name (docs/NugetgoPublish.md, "Cgo"; an internal runbook, so not linked).
+       left out by name (docs/NugetgoPublish.md, "Cgo"; an internal runbook, so not linked). osx-arm64 joined in the cgo
+       arm (2026-11-28, claude/p5-cgo-osx-arm64).
      - The load-time target check (A6): train 4, claude/c2-cgo-a6 (merge c9143ae615, commit 77e91b3c0c):
        GoCgoLibraries.Register refuses in the cgo package's module initializer; before it, Resolve refused at the
        first C call. nugetgo-pack -Cgo refuses a restored go.lib without it ("the published 1.26.11.1 is refused by
@@ -423,11 +469,23 @@ check runs at the package's first C call rather than when it loads.
   is refused by name, and so is a name two of the package's files define as a global symbol, which C's link and Go's
   both reject. A file of the package's own that nothing the package's Go uses needs is left out of the conversion,
   and named (`warning GO2CS2017`): a constructor in it runs under go and not here;
-- `//export`;
+- an `//export` C calls on a thread no goroutine called C from (a thread the C library made), which ends the program
+  by name; an export C calls by its name rather than through a function pointer Go handed it; and an export that is
+  a method, returns more than one result or a result that is not a C scalar, or takes a parameter that is not a C
+  scalar, a `void *` or a pointer to a C type. An export C calls back through a pointer, on the thread of the Go call
+  into C, runs as Go runs it (cgo Phase 5). A panic in it reaches the Go code that called C, as it does under go, and
+  `recover()` there stops it; but C gets the result's zero value and runs on to the end of its call, where under go
+  the C frames between are abandoned. A further callback during that C call returns zero without running Go code, and
+  the panic arrives only when the C call returns: a C call that never returns (a loop that keeps calling back) never
+  delivers it, where go ends the program or unwinds at the panic;
+  <!-- cgo Phase 5, claude/h-cgo-p5-same-thread (DESIGN-cgo-phase5-same-thread.md; the owner's OQ-1 ruling, option (ii);
+       DESIGN-native-call-seam §14). Measured against go run by TestCgoPhase5* on cgo-e2e: linux 46190918867 at
+       5d709013f4, six arms. -->
 - a C variable whose type is not a C scalar or struct (an array, a pointer, a function pointer or a union);
   `C.x` of a scalar or struct type reads and writes the variable in place, as Go does, once a library the
   package links exports it;
-- a C function used as a value, and `go C.f(…)` with a pointer cmd/cgo checks;
+- a C function used as a value, unless it is an `//export` (its address is then the export's native entry point), and
+  `go C.f(…)` with a pointer cmd/cgo checks;
 - a C function Go's own cgo build does not import by its C name: one a header renames (macOS on x64 makes
   `fstat` the symbol `fstat$INODE64`), or one the C compiler inlines. go2cs cannot tell the two apart, so it
   refuses both rather than bind a function C would not call:
@@ -510,6 +568,14 @@ or never was. In each, the call goes ahead, and the memory may move while C uses
      DESIGN-cgo-phase3-marshaling.md section 16.9, whose direct form the cgo route refuses at conversion. Moved into
      the cgo section at the batch-308 merge, where P4 gave cgo a section of its own. -->
 
+**A Go pointer in a `void *` member of one struct is refused with Go's text for the call's form.** For `C.f(&x)` Go
+names the member's kind, "Go pointer to unpinned Go unsafe pointer"; through a variable holding the struct's address
+(`p := &x; C.f(p)`) Go checks the whole object and says "Go pointer to unpinned Go pointer". go2cs says the same in
+each, from the call form the conversion passes the wrapper.
+<!-- P3's NIT 4 on the go-sqlite3 slice (2026-11-28): runtime cgocall.go:765 and :775 against :858-859. Closed on
+     door 1 (DESIGN-cgo-struct-array-element.md section 4): the fold passes GoCgoWindow.Variable for the variable
+     form, and the mirror door's copy-in checks under its Single, GoCgoCheck.Whole. -->
+
 **A Go array of C pointers costs its whole length on every call.** `C.f(&argv[0])` lets C read or fill every
 pointer in the array, as in Go. go2cs holds such an array as Go pointers rather than as machine words, so for the
 call it copies every element of the array into a word array, hands C that, and copies every word C changed back
@@ -520,6 +586,29 @@ lives in C memory crosses by its own address, with no copy.
 <!-- cgo Phase 3, .5 cgo item 2 (docs/phase4/DESIGN-cgo-phase3-marshaling.md 18.12.3, H's verdict (A), the word
      mirror): GoCgoWordMirror in golib, emitted for the out-parameter door and the void door. Rows: GolibTests
      CgoArgvTests and the cgo-e2e argv arms. -->
+
+**A Go array or slice of C structs costs its whole length on every call.** `C.f(&cols[0])` lets C read or write
+every struct in the array, before the one it is handed included, as in Go. go2cs holds such structs in a layout C
+cannot read, so for the call it copies every element of the backing array into an array of C structs, hands C the
+element's copy, and after the call copies back each element whose bytes C changed. So a goroutine's write to an
+element C did not touch survives the call. The copy covers the whole backing array, from its first element, whatever
+part C uses. Where go2cs differs from Go:
+- C's writes land in the Go array when the call returns, not while C runs;
+- two pointers into one Go array in one call (`swap(&a[i], &a[j])`), or one such pointer beside another pointer to
+  the same array, are refused by name, where Go hands C the one array;
+- a pointer C returns, or writes into a struct, that points inside an element (not at an element's start), or one
+  past the array's end, is refused by name, and so is a pointer member C sets to another element;
+- for an element before the slice Go checks (`&s[0]` where `s` is `cols[1:]`), or past its capacity (`cols[0:2:2]`), a
+  Go pointer in a pointer member crosses as NULL, and a NULL C stores there is not seen; Go checks nothing there either;
+- a C function used as a value (`defer C.f(&s[0])`, `go C.f(…)`, `f := C.f`) is checked as the address form, from the
+  first element of the backing array, where Go checks the slice the call names;
+- for `p := &x.cols[0]; C.f(p)`, Go checks the whole object that holds the array, and for a package-level variable
+  holding Go pointers it panics; go2cs checks the array itself.
+An element of an array in C memory crosses by its own address, with no copy.
+<!-- Door 1: docs/phase4/DESIGN-cgo-struct-array-element.md (P3's F1-F4 and delta d1-d6; COORD's rulings 2026-11-28).
+     GoCgoElements and GoCgoWindow in golib, GoCgoStructPointer.Elements; rows: GolibTests GoCgoElementsTests,
+     GoCgoElementsSchedulerTests (default and GO2CS_MN), CgoStructWrapperTests.AnElementOfAGoArrayCrossesAsTheWholeArray,
+     and the cgo-e2e slicecols* arms. -->
 
 **Platforms.** A converted cgo program was built and run against the Go build of the same program on
 linux/amd64, darwin/amd64, darwin/arm64 and windows/amd64, and printed what Go printed apart from the
@@ -663,8 +752,8 @@ A package's own Go `Test` functions were converted, run, and compared with `go t
 verdict, by full test name. That's a real bar, and narrower than the word sounds:
 
 * **Tests only.** Examples, benchmarks and fuzz targets never run. No race detector either.
-  <!-- src/go2cs/testConversion.go:4311 `entry.Kind, entry.Status, entry.Reason = "fuzz", "unsupported", "fuzz execution is deferred to Phase 4D"`;
-       Example- and Benchmark-only test files are left out of the compile set, :869
+  <!-- src/go2cs/testConversion.go:4302 `entry.Kind, entry.Status, entry.Reason = "fuzz", "unsupported", "fuzz execution is deferred to Phase 4D"`;
+       Example- and Benchmark-only test files are left out of the compile set, :859
        `// Phase-4D file exclusion (option-a ruling): drop Example/Benchmark-only test files from the`. -->
 * **Matched is not passed.** A test that skips on both sides counts as a match and measures nothing.
 * **Disclosed differences are real differences.** Where a Go test asserts something a managed runtime

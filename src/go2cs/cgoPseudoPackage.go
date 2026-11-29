@@ -74,6 +74,11 @@ func collectCgoPseudoPackageNames(pkg *types.Package) {
 	for goName, member := range cgoRouteVariables {
 		cgoPseudoPackageNames[goName] = AddressPrefix + member
 	}
+
+	// An export used as a value is C.fᴍfunc, its thunk's address, and cmd/cgo's _Cgo_ptr is C._Cgo_ptr (cgo Phase 5, E2).
+	for goName, member := range cgoRouteFuncValues {
+		cgoPseudoPackageNames[goName] = member
+	}
 }
 
 // cgoPseudoPackageKind reports whether a declaration kind is emitted into the pseudo-package by this increment: the C

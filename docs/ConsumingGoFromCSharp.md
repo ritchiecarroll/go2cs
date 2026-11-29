@@ -304,8 +304,8 @@ shortest exact text.
 `fmt.Sprintf("%v", x)` gives the Go text of any value as an `@string`. Converted Go code's `print` and `println`
 print a named value's underlying value and a pointer's address, as in Go, never its `String()`. That holds for a
 type-parameter value in generic code too.
-<!-- A pointer: src/core/golib/builtin.cs:3304 (`IPrintPointer pointer => pointer.PrintPointer(),`).
-     Every other value: src/core/golib/builtin.cs:3305 (`_ => GoPrintText.Text(arg) ?? arg.ToString()`).
+<!-- A pointer: src/core/golib/builtin.cs:3322 (`IPrintPointer pointer => pointer.PrintPointer(),`).
+     Every other value: src/core/golib/builtin.cs:3323 (`_ => GoPrintText.Text(arg) ?? arg.ToString()`).
      The run-time unwrap of a named basic type:
      src/core/golib/GoPrintText.cs:31 (`GoReflect.TryUnwrapWrapperValue(value, out object? underlying)`).
      Guard:
@@ -570,6 +570,13 @@ counter.Value = 2;
 ```
 
 `count` is still 1: the box holds a copy.
+
+`@new<T>()` holds Go's zero value of `T`. For a converted type that is what Go's `new(T)` gives. For a struct you
+write in C# yourself, it is the struct's `default`: its parameterless constructor and field initializers do not run.
+To box a constructed value, write `Ꮡ(new MyStruct())`.
+<!-- 2026-11-29 (P2, the new<T> seat, P3's review NIT 3): @new<T> builds its zero with GoZero<T>, which constructs a
+     struct only through the hook or factory go2cs-gen writes on a converted one; before, Activator ran the
+     parameterless constructor of any struct. src/core/golib/builtin.cs, @new<T>. -->
 
 ## Goroutines and channels
 
