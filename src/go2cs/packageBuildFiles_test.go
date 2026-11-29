@@ -33,7 +33,13 @@ func runPackageConversion(t *testing.T, inputDir, outputDir string, extra ...str
 		t.Fatal(err)
 	}
 
-	args := append([]string{"-go2cspath", treeSrc}, extra...)
+	runPackageConversionWithRoot(t, treeSrc, inputDir, outputDir, extra...)
+}
+
+func runPackageConversionWithRoot(t *testing.T, go2csPath, inputDir, outputDir string, extra ...string) {
+	t.Helper()
+
+	args := append([]string{"-go2cspath", go2csPath}, extra...)
 	args = append(args, inputDir, outputDir)
 
 	cmd := exec.Command(driverBinary(t), args...)
@@ -104,6 +110,44 @@ func TestPackageConversionWritesTheTargetPlatform(t *testing.T) {
 	}
 }
 
+// TestPackageConversionWithNoRootWritesThePlatformAndNoPin is the visitor with no go2cs root configured: the configured
+// root is not a go2cs root and none sits above the output, so there is nothing to pin go2csPath to. The platform is
+// still written; the build names its root with -p:go2csPath.
+func TestPackageConversionWithNoRootWritesThePlatformAndNoPin(t *testing.T) {
+	if testing.Short() {
+		t.Skip("integration test: builds the converter and converts a package")
+	}
+
+	base := t.TempDir()
+	input := filepath.Join(base, "hello")
+	output := filepath.Join(base, "out")
+	noRoot := filepath.Join(base, "no-root")
+	writeHelloPackage(t, input)
+
+	if err := os.MkdirAll(noRoot, 0o755); err != nil {
+		t.Fatal(err)
+	}
+
+	runPackageConversionWithRoot(t, noRoot, input, output)
+
+	flavour := corpusFlavourOf(corpusLattice(), runtime.GOOS+"/"+runtime.GOARCH)
+	props := readTestsHostFile(t, filepath.Join(output, "Directory.Build.props"))
+
+	for _, want := range []string{
+		packageBuildFileMarker,
+		"<GoTargetOS>" + goosOfTarget(flavour) + "</GoTargetOS>",
+		"<GoTargetArch>" + archOfTarget(flavour) + "</GoTargetArch>",
+	} {
+		if !strings.Contains(props, want) {
+			t.Errorf("Directory.Build.props lacks %q:\n%s", want, props)
+		}
+	}
+
+	if strings.Contains(props, "'$(go2csPath)' == ''") || strings.Contains(props, "<go2csPath>") {
+		t.Errorf("Directory.Build.props pins go2csPath with no go2cs root to pin it to:\n%s", props)
+	}
+}
+
 // TestPackageConversionWritesNoBuildFilesInsideARoot: inside a go2cs root (the behavioral tree, the corpus) the root's
 // own build files govern, so nothing is written there. This is what keeps the change off every committed tree.
 func TestPackageConversionWritesNoBuildFilesInsideARoot(t *testing.T) {
@@ -162,8 +206,9 @@ func TestPackageConversionBuildsAndRunsTheHostFlavour(t *testing.T) {
 
 	// A visitor's shell carries no platform. A hosted leg's does (os-matrix binds GoTargetOS/GoTargetArch for the job,
 	// and MSBuild reads environment variables as properties), which built the right flavour with no output build files
-	// at all: the first hosted red at 0dca1d2b47 read this arm PASS on linux. So both are removed here.
-	visitor := visitorEnvironment()
+	// at all: the first hosted red at 0dca1d2b47 read this arm PASS on linux. So both are removed here, by the filter
+	// every cgo build already applies.
+	visitor := cgoBuildEnvironment()
 
 	build := exec.Command(dotnet, "build", "-p:go2csPath="+filepath.ToSlash(treeSrc)+"/")
 	build.Dir = output
@@ -183,22 +228,4 @@ func TestPackageConversionBuildsAndRunsTheHostFlavour(t *testing.T) {
 	if strings.TrimSpace(string(got)) != strings.TrimSpace(string(want)) {
 		t.Errorf("dotnet run printed %q, go run %q", got, want)
 	}
-}
-
-// visitorEnvironment is this process's environment without GoTargetOS or GoTargetArch, in any letter case: MSBuild
-// property names are case-insensitive, and so is the environment on windows.
-func visitorEnvironment() []string {
-	var env []string
-
-	for _, entry := range os.Environ() {
-		name, _, _ := strings.Cut(entry, "=")
-
-		if strings.EqualFold(name, "GoTargetOS") || strings.EqualFold(name, "GoTargetArch") {
-			continue
-		}
-
-		env = append(env, entry)
-	}
-
-	return env
 }

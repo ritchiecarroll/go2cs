@@ -154,8 +154,15 @@ func writeOutputBuildFiles(outputPath string, options Options, marker string, pi
 
 	targetsLines = append(targetsLines, "", "</Project>", "")
 
-	writeTestsHostBuildFile(filepath.Join(outputPath, "Directory.Build.props"), propsLines)
-	writeTestsHostBuildFile(filepath.Join(outputPath, "Directory.Build.targets"), targetsLines)
+	// What a hand build loses when a foreign build file is left in place.
+	hint := "A hand build of the test host, or an IDE, needs go2csPath set: add -p:go2csPath=<go2cs root>/."
+
+	if marker == packageBuildFileMarker {
+		hint = "A build here takes the windows flavour of the standard library unless told the target: add -p:GoTargetOS=<goos> -p:GoTargetArch=<goarch>."
+	}
+
+	writeTestsHostBuildFile(filepath.Join(outputPath, "Directory.Build.props"), propsLines, hint)
+	writeTestsHostBuildFile(filepath.Join(outputPath, "Directory.Build.targets"), targetsLines, hint)
 }
 
 // testsHostNeedsBuildFiles reports whether a -tests output directory lacks a go2csPath pin of its own: it is not
@@ -271,12 +278,12 @@ func testsHostGo2CSPathPin(outputPath, go2csPath string) string {
 	return strings.TrimRight(filepath.ToSlash(go2csPath), "/") + "/"
 }
 
-// writeTestsHostBuildFile writes one generated build file, leaving a foreign one in place with a warning.
-func writeTestsHostBuildFile(path string, lines []string) {
+// writeTestsHostBuildFile writes one generated build file, leaving a foreign one in place with a warning and the hint.
+func writeTestsHostBuildFile(path string, lines []string, hint string) {
 	if existing, err := os.ReadFile(path); err == nil && !strings.Contains(string(existing), testsHostBuildFileMarker) &&
 		!strings.Contains(string(existing), packageBuildFileMarker) {
 		fmt.Printf("WARNING: %s already exists and was not written by go2cs — left as is.\n", path)
-		fmt.Printf("         A hand build of the test host, or an IDE, needs go2csPath set: add -p:go2csPath=<go2cs root>/.\n")
+		fmt.Printf("         %s\n", hint)
 		return
 	}
 
