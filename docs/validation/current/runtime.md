@@ -6,7 +6,7 @@ library, run under the Go-semantics test host, and compared verdict for verdict 
 comparison — it is the evidence behind the `runtime` row in
 [Validated Test Packages](../../ValidatedTestPackages.md).
 
-*Validated 2026-11-28 · converter `ca3af91e6`*
+*Validated 2026-11-29 · converter `5ca26b537`*
 
 **11083 matched · 63 disclosed** — Go 1.26.11, `windows/amd64`, converted package
 [`src/core/runtime`](https://github.com/ritchiecarroll/go2cs/tree/master/src/core/runtime).
@@ -14,6 +14,8 @@ comparison — it is the evidence behind the `runtime` row in
 Measured at `Release` (tiered JIT off), oracle `go version go1.26.11 windows/amd64`.
 
 Both runtimes skip 59 of the matched tests identically.
+`TestTraceGCSTW` is one of them because of the measuring machine: the run held the process to 4 cores (an affinity
+mask of `0xF`), and the test skips on fewer than 8 CPUs.
 
 5 tests are withdrawn from both sides and not counted above; see
 [Host-fatal tests, withdrawn from both sides](#host-fatal-tests-withdrawn-from-both-sides).
@@ -305,7 +307,7 @@ Both runtimes skip 59 of the matched tests identically.
 | `TestGCTestMoveStackOnNextCall` | pass | fail ([disclosed](#disclosed-divergences)) |
 | `TestGCTestMoveStackRepeatedly` | pass | pass |
 | `TestGCTestPointerClass` | pass | fail ([disclosed](#disclosed-divergences)) |
-| `TestGOMAXPROCSUpdate` | fail | fail |
+| `TestGOMAXPROCSUpdate` | pass | pass |
 | `TestGcArraySlice` | pass | pass |
 | `TestGcDeepNesting` | pass | pass |
 | `TestGcLastTime` | pass | pass |
