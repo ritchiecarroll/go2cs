@@ -397,6 +397,20 @@ and more of Go's own test suites match their Go results.
        that branch: the Performance suite's PerfString on win-x64, its executable about an eighth larger, its run time
        unchanged); no figure is given here, per the style rule. Drop this bullet and its Upgrading line if the seat
        misses the release. -->
+- **[PENDING claude/p4-rangefunc-direct]** **A `for … range` over an iterator function converts to a call of the
+  iterator.** `for k, v := range seq { … }` is now `seq((k, v) => { … })`, the form Go's own compiler produces: the
+  loop body is the function the iterator calls, and both run on the goroutine that runs the loop. Before, every such
+  loop ran its iterator on a second goroutine and switched goroutines twice for each value. A loop with a `defer`
+  in its body, or a body that can block, keeps the earlier `foreach` form, and a comment above it says why
+  ([Loops, Range and Labels](ConversionStrategies.md#loops-range-and-labels)).
+  <!-- 2026-11-29 (P4): the seat claude/p4-rangefunc-direct, stages 1 and 2 (COORD inbox/P4 20261129T051425Z, the
+       owner: "start it best effort for .5 with lambdas"), target train 21, not seated yet, so the mark names the
+       branch. The text: ConversionStrategies-Reference/labels-and-loop-variables.md on that branch, "A
+       range-over-func loop converts to a call of its iterator" (its Why and Limits paragraphs) and "A range-over-func
+       loop with a defer or a body that can block keeps the foreach form". The other kept loops (a labeled break,
+       continue or goto out of the body is stage 3; recover in the body; a function-literal or type-parameter range
+       expression; mixed named results) are not listed here. No timing figure is given: none is measured yet. Drop
+       this bullet and its Upgrading line if the seat misses the release. -->
 - **[LANDED 69feb33d6b, d0659896d7]** **A converted program runs on a newer .NET when .NET 10 is missing.** A
   converted executable, Windows GUI program or test host that references the `go.*` packages rolls forward to the
   newest installed .NET when no .NET 10 runtime is present, and a go2cs clone builds with a newer .NET SDK. The
@@ -674,19 +688,32 @@ and more of Go's own test suites match their Go results.
   ([Known issues](KnownIssues.md#in-optimized-code-runtimecaller-can-report-an-earlier-line-of-the-calling-function)).
   <!-- 2026-11-23 (P1): train 6, merge bb6267d0e4 (dc6af56c5c), measured on linux-x64. -->
 - **[PENDING claude/p4-twin-aot-size-disclosure]** **Newly described: a Native AOT executable is about 6% larger,
-  because the standard library carries its async twins.** A program that does not opt in to M:N never calls them, but
-  a Native AOT publish compiles them all the same: about 8 MB on a small program, and more, in size and in share,
-  for one that imports more packages (measured on `win-x64`). A full trim keeps them too. A program that runs on the
-  JIT is not slower. A fix is planned for a later release
+  because the standard library carries its async twins.** A Native AOT publish compiles the twins whether or not the
+  program calls them, and a full trim keeps them too.
+  A program that does not opt in to M:N never calls them and still pays for them: about 8 MB on a small program, and
+  more, in size and in share, for one that imports more packages (measured on `win-x64`).
+  <!-- T5 LINE, HELD (COORD inbox/P4 20261129T091628Z: "Word the note so a T5 line can be added without
+       restructuring it"). Whether the disclosure also covers a program that DOES opt in is with the owner. If he
+       rules that it does, one sentence goes here, after the sentence on a program that does not opt in and before
+       the JIT sentence, and nothing else moves. Its figures are in the same record, section 16d, T5 (opted in,
+       scheduler off, Native AOT, the same two rows as T3's and the same cause): Startup +6.4%, StringView +24.8%.
+       The record reads StringView as placement noise and Startup as likely page-in of the larger image. -->
+  A program that runs on the JIT is not slower. A fix is planned for a later release
   ([Known issues](KnownIssues.md#native-aot-async-twins-size)).
   <!-- 2026-11-29 (P4): the owner's ruling of 2026-11-29 (COORD inbox/P4 20261129T025332Z): disclose for this
        release, fix after it. The Known issues entry is the seat claude/p4-twin-aot-size-disclosure, which seats with
        or after the M:N plan's row 17 (the packages packed with twins); this bullet holds only if the release's
-       packages carry twins, so drop it with the M:N headline if they do not. Figures, G's (COORD inbox/P4
-       20261129T025450Z; win-x64 at ab72932491, the Performance suite, 5 runs, median): the Native AOT executable
-       +6.16% on 15 of 18 programs (+7.97 MB, 129.35 to 137.32 MB), TlsHandshake +9.12% (+19.5 MB);
-       TrimMode=full +5.5% on PerfStartup (+6.12 MB); JIT, no program over its bar. COORD allows the two rounded
-       figures in this line; the Known issues entry gives none beyond "about 6%". -->
+       packages carry twins, so drop it with the M:N headline if they do not. COORD allows the two rounded figures in
+       this line; the Known issues entry gives none beyond "about 6%". -->
+  <!-- 2026-11-29 (P4), figures re-read from G's verdict record, not from a post (COORD inbox/P4
+       20261129T091628Z): claude/g-mn-row16e-record 2fd5518512, docs/phase4/DATA-mn-row16-verdict.md. Its verdict
+       table, row T3 (a consumer that does not opt in): "AOT exe +6.16% on 15 of 18, up to +9.12%". Section 16c,
+       the AOT executable bytes table (win-x64 at ab72932491, the Performance suite, default publish): Startup
+       129,350,656 to 137,323,520 bytes (1.0616); "The delta is a near-constant +7.97 MB, and +19.5 MB for
+       TlsHandshake" (214,287,872 to 233,823,744 bytes, 1.0912). "Why T3 AOT misses", PerfStartup, one publish per
+       arm: full trim 112.09 to 118.20 MB (+6.12 MB, +5.5%). JIT: T3 MET on 18 of 18. The owner's words in the
+       record: "I am thinking disclosure is OK for now." The fix after this release is the record's route 1 (twins
+       out of the extension host's reflection reach, and go.* trimmable). -->
 
 **Documentation.**
 
@@ -743,6 +770,14 @@ or written by hand beside, an earlier go.* release.
 - **[PENDING claude/i9-aot-fold-default]** A Native AOT publish no longer folds identical method bodies unless the
   project sets `IlcFoldIdenticalMethodBodies`, so its executable is larger than the same publish against 1.26.11.1.
   Set the property to `true` for the earlier size ([Tuning](Tuning.md#native-aot-method-body-folding)).
+- **[PENDING claude/p4-rangefunc-direct]** `net/http/httptest`: `(*ResponseRecorder).Result` takes its receiver as
+  `ж<ResponseRecorder>` only. Code that holds the pointer `httptest.NewRecorder()` returns is unaffected. C# that
+  holds a `ResponseRecorder` value and calls `Result()` on it calls it through a pointer to that value.
+  <!-- 2026-11-29 (P4): COORD's ruling 20261129T071952Z (the box-form receiver is accepted; the one public member
+       change goes here) and inbox/P4 20261129T091628Z. The method's body holds a range-over-func loop that uses the
+       receiver, so the receiver is the box and the `ref ResponseRecorder` overload is gone: one CP0002, suppressed
+       in src/core/net/http/httptest/CompatibilitySuppressions.xml on that branch. The rebuild in the first item
+       covers compiled code. -->
 <!-- 2026-11-26 (P4, owner steer via COORD 11:36Z: "any upgrade notes or warnings can go in their own section towards
      the bottom. Less critical for breaking changes from prior releases since use is still expected to be very low").
      Moved from the top of the entry and shortened to one line each. The D line points at the D bullet under What
