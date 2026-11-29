@@ -958,6 +958,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckGenericHolderForeignConstraint() => CheckTarget("GenericHolderForeignConstraint");
 
     [TestMethod]
+    public void CheckGenericIfaceEmbedForwarder() => CheckTarget("GenericIfaceEmbedForwarder");
+
+    [TestMethod]
     public void CheckGenericInstClosedIface() => CheckTarget("GenericInstClosedIface");
 
     [TestMethod]
@@ -986,6 +989,9 @@ public class B2_CompileTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckGenericPointerInterfaceImpl() => CheckTarget("GenericPointerInterfaceImpl");
+
+    [TestMethod]
+    public void CheckGenericPtrIfaceAdapter() => CheckTarget("GenericPtrIfaceAdapter");
 
     [TestMethod]
     public void CheckGenericReceiverFieldAddress() => CheckTarget("GenericReceiverFieldAddress");

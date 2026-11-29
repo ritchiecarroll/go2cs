@@ -149,3 +149,126 @@ func main() {
 		t.Logf("package_info.cs:\n%s", info)
 	}
 }
+
+// An EMBEDDED interface gives a generic struct the same two record forms (visitStructType.go's promoted-pair arms),
+// and the bare name `gv` named no type there either (CS0305). gv satisfies worker by VALUE through the embed alone, so
+// its promotion is recorded by its definition. An interface over the struct's OWN type parameters (src[T]) can be
+// named by no open record (`typeof(src<T>)` leaves T unbound), so neither form is written for it, while the
+// forwarders still are: gxa promotes next() and gxb promotes reset(). gxb is reachable only through the
+// self-instantiation, since go/types reads *gxb as not implementing src[T] over the bare definition.
+func TestEmbeddedInterfaceOfGenericIsRecordedByDefinition(t *testing.T) {
+	isolateConverterPathGlobals(t)
+
+	root := t.TempDir()
+	appDir := filepath.Join(root, "app")
+
+	writeModuleFile(t, filepath.Join(appDir, "go.mod"), "module example.com/embedgeneric\n\ngo 1.24\n")
+	writeModuleFile(t, filepath.Join(appDir, "main.go"), `package main
+
+import "fmt"
+
+type worker interface{ name() string }
+
+type impl struct{}
+
+func (impl) name() string { return "impl" }
+
+type gv[T any] struct {
+	worker
+	v T
+}
+
+type src[T any] interface {
+	next() T
+	reset()
+}
+
+type gxa[T any] struct{ src[T] }
+
+func (g *gxa[T]) reset() {}
+
+type gxb[T any] struct{ src[T] }
+
+func (g *gxb[T]) next() T { var z T; return z }
+
+type gy[T any] struct{ src[T] }
+
+type ints struct{ i int }
+
+func (s *ints) next() int { return s.i }
+
+func (s *ints) reset() {}
+
+func main() {
+	var w worker = gv[int]{worker: impl{}}
+	var a src[int] = &gxa[int]{src: &ints{}}
+	var b src[int] = &gxb[int]{src: &ints{}}
+	var c src[int] = gy[int]{src: &ints{}}
+	fmt.Println(w.name(), a.next(), b.next(), c.next())
+}
+`)
+
+	goRoot := build.Default.GOROOT
+
+	if goRoot == "" {
+		goRoot = runtime.GOROOT()
+	}
+
+	options := Options{
+		goRoot:              goRoot,
+		goPath:              build.Default.GOPATH,
+		go2csPath:           filepath.Join(root, "out"),
+		recurse:             true,
+		targetPlatform:      runtime.GOOS + "/" + runtime.GOARCH,
+		indentSpaces:        4,
+		preferVarDecl:       true,
+		useChannelOperators: true,
+	}
+
+	build.Default.GOROOT = options.goRoot
+	build.Default.GOPATH = options.goPath
+
+	var convertErr error
+
+	stderr := captureStderr(t, func() { convertErr = NewModuleConverter(options).ConvertModule(appDir) })
+
+	if convertErr != nil {
+		t.Fatalf("ConvertModule: %v", convertErr)
+	}
+
+	// The warning names the shape that still does not build, gy (its value satisfies src[T] through the embed alone),
+	// and not gxa or gxb, whose pointer adapters build since go2cs-gen re-opens a pointer record's interface.
+	if !strings.Contains(stderr, "gy embeds src[T]") {
+		t.Errorf("no warning names gy; stderr:\n%s", stderr)
+	}
+
+	for _, quiet := range []string{"gxa embeds", "gxb embeds"} {
+		if strings.Contains(stderr, quiet) {
+			t.Errorf("a pair that builds is warned (%s); stderr:\n%s", quiet, stderr)
+		}
+	}
+
+	outDir := filepath.Join(options.go2csPath, "src", "example.com", "embedgeneric")
+	info := readGenerated(t, filepath.Join(outDir, PackageInfoFileName))
+	source := readGenerated(t, filepath.Join(outDir, "main.cs"))
+
+	if want := "[assembly: GoImplement(typeof(gv<>), typeof(worker), Promoted = true)]"; !strings.Contains(info, want) {
+		t.Errorf("package_info.cs is missing %s", want)
+	}
+
+	for _, unwanted := range []string{"GoImplement<gv, worker>", "typeof(src<T>)", "typeof(gxa<>)", "typeof(gxb<>)", "typeof(gy<>)"} {
+		if strings.Contains(info, unwanted) {
+			t.Errorf("package_info.cs records a pair no open record can name (%s)", unwanted)
+		}
+	}
+
+	for _, want := range []string{"next<T>(this gxa<T> recvᴛ) => recvᴛ.src.next()", "reset<T>(this gxb<T> recvᴛ) => recvᴛ.src.reset()"} {
+		if !strings.Contains(source, want) {
+			t.Errorf("main.cs is missing the promoted forwarder %s", want)
+		}
+	}
+
+	if t.Failed() {
+		t.Logf("package_info.cs:\n%s\nmain.cs:\n%s", info, source)
+	}
+}
