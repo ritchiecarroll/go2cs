@@ -18,6 +18,8 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"regexp"
+	"strconv"
 	"strings"
 	"testing"
 )
@@ -377,9 +379,27 @@ func cgoTestsWithHost(t *testing.T, pkg string, files map[string]string) testCom
 	cmd.Env = append(os.Environ(), "GOWORK=off", "GOFLAGS=", "CGO_ENABLED=1")
 	combined, err := cmd.CombinedOutput()
 
+	// Each C# error is logged with the converted line it names, which the run's own output does not show.
+	located := regexp.MustCompile(`([^\s:]+\.cs)\((\d+),\d+\): error CS`)
+	logged := map[string]bool{}
+
 	for _, line := range strings.Split(string(combined), "\n") {
-		if strings.Contains(line, "error CS") || strings.Contains(line, "warning CS0436") {
-			t.Logf("READING: %s", strings.TrimSpace(line))
+		if !strings.Contains(line, "error CS") && !strings.Contains(line, "warning CS0436") {
+			continue
+		}
+
+		t.Logf("READING: %s", strings.TrimSpace(line))
+
+		if match := located.FindStringSubmatch(line); match != nil && !logged[match[1]+":"+match[2]] {
+			logged[match[1]+":"+match[2]] = true
+
+			if source, readErr := os.ReadFile(match[1]); readErr == nil {
+				lines := strings.Split(strings.ReplaceAll(string(source), "\r\n", "\n"), "\n")
+
+				if number, _ := strconv.Atoi(match[2]); number >= 1 && number <= len(lines) {
+					t.Logf("READING: %s:%d is %s", filepath.Base(match[1]), number, strings.TrimSpace(lines[number-1]))
+				}
+			}
 		}
 	}
 
