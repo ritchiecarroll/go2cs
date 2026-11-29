@@ -431,6 +431,12 @@ func (v *Visitor) visitStructType(structType *ast.StructType, identType types.Ty
 	var layoutFieldIndex int
 
 	for _, field := range structType.Fields.List {
+		// PROBE HACK (wall 3 sizing, never lands): cmd/cgo's explicit padding (`_ [4]byte`) in a C struct is a managed
+		// array<byte> field, which alone makes the struct reference-bearing. The CLR's sequential layout pads as C does.
+		if cgoIsCStructType(declaredStructType) && len(field.Names) == 1 && field.Names[0].Name == "_" {
+			continue
+		}
+
 		v.writeDocString(target, field.Doc, field.Pos())
 
 		// The field's Go struct tag rides in a comment at the end of each line that declares the field
