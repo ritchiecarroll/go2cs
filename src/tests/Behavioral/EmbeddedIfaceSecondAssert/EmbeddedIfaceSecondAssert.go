@@ -43,6 +43,12 @@ type wrap struct{ ifacelib.Hidden }
 // localTagger asks for THIS package's tag(): wrap has no such method.
 type localTagger interface{ tag() string }
 
+// outer and outerp reach ifacelib's tag() one level further down, through an embed of this package's own
+// wrap: the method is still ifacelib's, so ifacelib's tagger holds and localTagger does not.
+type outer struct{ wrap }
+
+type outerp struct{ *wrap }
+
 type NV struct{ Worker }
 
 func describe(label string, v any) {
@@ -82,6 +88,22 @@ func main() {
 	fmt.Println("*wrap ifacelib.tagger", ifacelib.Tagged(&wrap{Hidden: ifacelib.Impl{ID: "g"}}))
 	_, ok := any(wrap{Hidden: ifacelib.Impl{ID: "h"}}).(localTagger)
 	fmt.Println("wrap localTagger", ok)
+
+	fmt.Println("outer ifacelib.tagger", ifacelib.Tagged(outer{wrap{Hidden: ifacelib.Impl{ID: "i"}}}))
+	fmt.Println("*outer ifacelib.tagger", ifacelib.Tagged(&outer{wrap{Hidden: ifacelib.Impl{ID: "j"}}}))
+	fmt.Println("outerp ifacelib.tagger", ifacelib.Tagged(outerp{&wrap{Hidden: ifacelib.Impl{ID: "k"}}}))
+	_, ok = any(outer{wrap{Hidden: ifacelib.Impl{ID: "l"}}}).(localTagger)
+	fmt.Println("outer localTagger", ok)
+	_, ok = any(&outer{wrap{Hidden: ifacelib.Impl{ID: "m"}}}).(localTagger)
+	fmt.Println("*outer localTagger", ok)
+	_, ok = any(outerp{&wrap{Hidden: ifacelib.Impl{ID: "n"}}}).(localTagger)
+	fmt.Println("outerp localTagger", ok)
+	_, ok = any(outer{wrap{Hidden: ifacelib.Impl{ID: "o"}}}).(interface{ Other() string })
+	fmt.Println("outer Other", ok)
+	_, ok = any(&outer{wrap{Hidden: ifacelib.Impl{ID: "p"}}}).(interface{ Other() string })
+	fmt.Println("*outer Other", ok)
+	_, ok = any(outerp{&wrap{Hidden: ifacelib.Impl{ID: "q"}}}).(interface{ Other() string })
+	fmt.Println("outerp Other", ok)
 
 	var e any = NV{Worker: impl{id: "e"}}
 	n, ok := e.(Namer)

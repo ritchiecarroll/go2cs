@@ -27,7 +27,8 @@ using static go.main_package;
 // when referenced.
 
 // <ExportedTypeAliases>
-[assembly: GoDynamicTypeLift("696e746572666163657b4d697373696e6728297d", "main_type")]
+[assembly: GoDynamicTypeLift("696e746572666163657b4d697373696e6728297d", "main_typeᴛ1")]
+[assembly: GoDynamicTypeLift("696e746572666163657b4f74686572282920737472696e677d", "main_type")]
 [assembly: GoDynamicTypeLift("696e746572666163657b6e616d65282920737472696e677d", "describe_type")]
 // </ExportedTypeAliases>
 
@@ -59,7 +60,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("EmbeddedIfaceSecondAssert.go", "EmbeddedIfaceSecondAssert.cs", "ACNCgoKCABUYgoKUpoKUpoKUgpSUtMQACAiCgpSCgoKUgoKSgpSkgg==", "88-93:1", "", "111=Invoke/1/1/5")]
+[assembly: GoPositionMap("EmbeddedIfaceSecondAssert.go", "EmbeddedIfaceSecondAssert.cs", "ACNCgoKCAB0kgoKUpoKUpoKUgpSUtMQADAiCgpSCgoKUgoKCgoKCgoKCgoKCgoKUgoKSgpSkgg==", "110-115:1", "", "139=Invoke/1/1/5")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -79,10 +80,13 @@ public static partial class main_package
     internal partial interface lacker {}
     internal partial interface localTagger {}
     internal partial interface main_type {}
+    internal partial interface main_typeᴛ1 {}
     internal partial interface namer {}
     internal partial interface worker {}
     internal partial struct impl {}
     internal partial struct nv {}
+    internal partial struct outer {}
+    internal partial struct outerp {}
     internal partial struct wrap {}
     public partial interface Namer {}
     public partial interface Worker {}

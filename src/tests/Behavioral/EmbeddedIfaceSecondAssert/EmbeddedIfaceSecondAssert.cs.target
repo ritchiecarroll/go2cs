@@ -50,6 +50,14 @@ partial interface localTagger {
     @string tag();
 }
 
+partial struct outer {
+    /*embed*/ internal wrap wrap;
+}
+
+partial struct outerp {
+    /*embed*/ internal ж<wrap> wrap;
+}
+
 partial struct NV {
     /*embed*/ public Worker Worker;
 }
@@ -94,6 +102,10 @@ internal static void describe(@string label, any v) {
 }
 
 internal partial interface main_type /*dyn*/ {
+    @string Other();
+}
+
+internal partial interface main_typeᴛ1 /*dyn*/ {
     void Missing();
 }
 
@@ -106,6 +118,22 @@ internal static void main() {
     var (_, ok) = ((any)new wrap(Hidden: new ifacelib.Impl(ID: "h")))._<localTagger>(ᐧ);
     fmt.Println("wrap localTagger", ok);
 
+    fmt.Println("outer ifacelib.tagger", ifacelib.Tagged(new outer(new wrap(Hidden: new ifacelib.Impl(ID: "i")))));
+    fmt.Println("*outer ifacelib.tagger", ifacelib.Tagged(Ꮡ(new outer(new wrap(Hidden: new ifacelib.Impl(ID: "j"))))));
+    fmt.Println("outerp ifacelib.tagger", ifacelib.Tagged(new outerp(Ꮡ(new wrap(Hidden: new ifacelib.Impl(ID: "k"))))));
+    (_, ok) = ((any)new outer(new wrap(Hidden: new ifacelib.Impl(ID: "l"))))._<localTagger>(ᐧ);
+    fmt.Println("outer localTagger", ok);
+    (_, ok) = ((any)(Ꮡ(new outer(new wrap(Hidden: new ifacelib.Impl(ID: "m"))))))._<localTagger>(ᐧ);
+    fmt.Println("*outer localTagger", ok);
+    (_, ok) = ((any)new outerp(Ꮡ(new wrap(Hidden: new ifacelib.Impl(ID: "n")))))._<localTagger>(ᐧ);
+    fmt.Println("outerp localTagger", ok);
+    (_, ok) = ((any)new outer(new wrap(Hidden: new ifacelib.Impl(ID: "o"))))._<main_type>(ᐧ);
+    fmt.Println("outer Other", ok);
+    (_, ok) = ((any)(Ꮡ(new outer(new wrap(Hidden: new ifacelib.Impl(ID: "p"))))))._<main_type>(ᐧ);
+    fmt.Println("*outer Other", ok);
+    (_, ok) = ((any)new outerp(Ꮡ(new wrap(Hidden: new ifacelib.Impl(ID: "q")))))._<main_type>(ᐧ);
+    fmt.Println("outerp Other", ok);
+
     any e = new NV(Worker: new impl(id: "e"));
     (var n, ok) = e._<Namer>(ᐧ);
     var nʗ1 = n;
@@ -116,7 +144,7 @@ internal static void main() {
         return "";
     })();
     fmt.Println("NV Namer", ok, evalᴛ1);
-    (_, ok) = e._<main_type>(ᐧ);
+    (_, ok) = e._<main_typeᴛ1>(ᐧ);
     fmt.Println("NV Missing", ok);
 }
 
