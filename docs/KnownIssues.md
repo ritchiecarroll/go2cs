@@ -636,6 +636,7 @@ packages carry no twins.
 
 No setting leaves the twins out of a publish that references the `go.*` packages. A fix is planned and has no date:
 the `go.*` assemblies become trimmable, so that a publish leaves out the standard-library code a program never calls.
+The plan to close this gap is on the [Roadmap](Roadmap.md#closing-the-native-aot-size-gap).
 
 ## A single-file publish with composite ReadyToRun runs out of memory
 
