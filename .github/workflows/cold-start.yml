@@ -1,8 +1,11 @@
 name: Cold start (a newcomer's first hour, on a clean Linux)
 
 # A LAUNCH-READINESS CHECK. It does what a first-time user does, on a machine with nothing installed, and
-# follows the README and the module walkthrough literally: install Go and the .NET SDK, clone, `go install`
-# the converter, then convert, build and run the walkthrough's program and compare its output with `go run`.
+# follows the README and the module walkthrough literally: install Go and the .NET SDK, clone, install the
+# converter as the README's dotnet tool, then convert, build and run the walkthrough's program and compare its
+# output with `go run`. The walkthrough converts with -recurse=nuget, so it takes the released converter: a
+# `go install` of the default branch is a development build of the next release, and it refuses -recurse=nuget
+# because no go.* packages are published for it (converterStamp.go).
 #
 # Each job runs in a clean container image (`container:`), not on the runner's own preinstalled image, so
 # nothing is there that the documentation did not tell the user to install. The one exception is stated in
@@ -102,7 +105,7 @@ jobs:
           v=$("$HOME/.dotnet/dotnet" --version)
           echo "| 2. .NET SDK, channel $DOTNET_CHANNEL, by dotnet-install.sh | $(( $(date +%s) - t0 )) | $v |" >> "$GITHUB_STEP_SUMMARY"
 
-      - name: 3. Clone the repository and go install the converter (README, Installing the converter)
+      - name: 3. Clone the repository and install the converter as a dotnet tool (README, Installing the converter)
         run: |
           set -euo pipefail
           t0=$(date +%s)
@@ -111,9 +114,10 @@ jobs:
           clone=$(( $(date +%s) - t0 ))
           echo "| 3a. git clone ($(du -sh go2cs | cut -f1), commit \`$(git -C go2cs rev-parse --short=10 HEAD)\`) | $clone | ok |" >> "$GITHUB_STEP_SUMMARY"
           t1=$(date +%s)
-          cd go2cs/src/go2cs
-          for try in 1 2 3; do go install . && break; sleep 15; done
-          echo "| 3b. go install . | $(( $(date +%s) - t1 )) | ok |" >> "$GITHUB_STEP_SUMMARY"
+          for try in 1 2 3; do "$HOME/.dotnet/dotnet" tool install -g go2cs && break; sleep 15; done
+          export PATH="$HOME/.dotnet/tools:$PATH"
+          echo "$HOME/.dotnet/tools" >> "$GITHUB_PATH"
+          echo "| 3b. dotnet tool install -g go2cs | $(( $(date +%s) - t1 )) | ok |" >> "$GITHUB_STEP_SUMMARY"
           t2=$(date +%s)
           go2cs -version | tee "$RUNNER_TEMP/version.txt"
           rel=$(sed -n 's/^go2cs\.release=//p' "$RUNNER_TEMP/version.txt")

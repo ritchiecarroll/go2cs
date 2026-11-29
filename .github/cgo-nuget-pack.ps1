@@ -84,6 +84,11 @@ if ($LASTEXITCODE -ne 0) { Failure "go mod download $ModulePath@$GoVersion exite
 $moduleDir = (Get-Content -Raw (Join-Path $work 'download.json') | ConvertFrom-Json).Dir
 Reading "module: $ModulePath@$GoVersion at <GOMODCACHE>/$((Split-Path -Leaf $moduleDir))"
 
+# Both conversions below run a development go2cs (a build of master, and of this tree) under -recurse=nuget, which it
+# does only when the go.* version is declared: its own release is never published (developmentNuGetRefusal). The
+# version is J1's closure, the one the pack restores; it is taken back out before the pack, which names its own.
+$env:GoStdLibVersion = $closureVersion
+
 # ---- R-c: master's chain, without -cgo, converts go-pointer's CGO_ENABLED=0 view (doc.cs alone) ------------------------
 $master = Join-Path $work 'master'
 & git -C $repo fetch --no-tags --depth=1 origin master 2>&1 | Out-Null
@@ -129,6 +134,7 @@ $env:CGO_ENABLED = '1'
 & $converter -recurse=nuget -stack-append=on -cgo=true -platforms linux/amd64 -go2cspath $src $moduleDir $recurseRoot *> (Join-Path $OutDir 'recurse-root.log')
 $convertExit = $LASTEXITCODE
 Remove-Item Env:CC -ErrorAction SilentlyContinue
+Remove-Item Env:GoStdLibVersion -ErrorAction SilentlyContinue
 if ($convertExit -ne 0) { Failure "-RecurseRoot: go2cs -recurse=nuget -cgo exited $convertExit (recurse-root.log)" }
 $identities = @(Get-ChildItem -LiteralPath $recurseRoot -Recurse -Filter 'package_info.cs' -File -ErrorAction SilentlyContinue |
     ForEach-Object { [regex]::Matches([System.IO.File]::ReadAllText($_.FullName), 'GoPositionMap\("([^"]*)"') } | ForEach-Object { $_.Groups[1].Value })
