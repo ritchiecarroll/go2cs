@@ -69,6 +69,24 @@
      M:N row 19's movability rules, the enterSyscall rollback and F1's ReenterManaged fix (both cure code this cycle
      added), and each train's union fixes. Still PENDING: the M:N headline, on G's rows. -->
 
+<!-- 2026-11-29 (P4): merged master f015f9e960 (train 20) and re-derived from
+     `git log --first-parent ca3af91e62..f015f9e960`.
+     Flipped to LANDED: the Native AOT folding default and its Upgrading line (3d7aa8fbf1).
+     Carried from master's docs/DRAFT-news-next.md, which P2 gave two bullets in train 20 (the named-number
+     conversion and `@new<T>()`): each is one Upgrading line here, and the first also has a Fixes line.
+     New bullets: callbacks from C under cgo (Phase 5), arrays and slices of C structs under cgo, `syscall` on
+     Windows (the call trampoline, `NewCallback` under Native AOT and its argument counts), and four fixes (the
+     shadow rename in assignment targets, constants beside a type parameter, a named-number conversion through a
+     type parameter, a reused WaitGroup). Sentences added to bullets already here: trim warnings, the slice append
+     fast path, and the cgo pack's five platforms (it replaces "Packing a cgo package for every platform is still to
+     come", written at train 7; Limitations.md has described the pack since train 8's docs pass, 7c0bd79461).
+     Not here, as internal: test-only and record-only merges (pin cost, the cpu overlay under GOMODCACHE, the cgo
+     security rows' temp directory, the cgo e2e deadline, the arm64 char tests and cgo probe, the perf goldens and
+     infra, the stack probe, the proof pages, D7's osx-arm64 re-bank, which moves no cell), reflect's retired
+     disclosure (the roster's counts carry it), and the two union fixes.
+     Still PENDING: the M:N headline (G's rows), the twin size disclosure, and the range-over-func bullet with its
+     Upgrading line (claude/p4-rangefunc-direct, target train 21). -->
+
 ---
 
 ## November XX, 2026 — TITLE PICKED AT RELEASE
@@ -168,9 +186,17 @@ and more of Go's own test suites match their Go results.
   multi-value declaration no longer leaves a field nothing reads (CS0649), a constant too wide for 32 bits is written
   `unchecked` where the compiler asks for it (CS8778), and an interface method that an embedded interface also
   declares is marked `new` (CS0108).
+  **[LANDED eb88fc75e0, 067cccd25e, b297ccaa5e]** A converted program's build reports fewer trim warnings too: a
+  type assertion to a func type (IL2026, IL2111), a conversion into a named numeric type through a type parameter,
+  and `new(T)` (both IL2091) no longer raise them.
   <!-- 2026-11-28 (P4): train 19, merge f8b40575c3 (claude/p4-emit-warnings 834dd5ca041), from the owner's go2cs.slnx
        warnings table. The standard library's footprint is one source file and its package's position map, the same
        on each target. -->
+  <!-- 2026-11-29 (P4): train 20, merges eb88fc75e0 (claude/p2-func-assert-trim 7c35f62e95: golib's `_ᶠ`, a func-type
+       assertion whose type argument carries no trim annotation, 678234262d), 067cccd25e (claude/p2-numeric-caster
+       4637cb9730: fd570b0c9c, no reflection in the named numeric conversions) and b297ccaa5e (claude/p2-new-zero
+       1de4c1d6ca: 6c5fa328ec, new(T) builds its zero without Activator). Each commit message names the codes. One
+       IL2091 class is still open: a type assertion to a type parameter (the BOARD row of 874dfcb30e). -->
 - **[LANDED 4029e7f3d4, 027073dd1f]** **Stack traces and `runtime.FuncForPC` name functions as Go does.** Every
   function literal now carries its Go name in a `[GoFunc]` attribute (`[GoFunc("main.func1")] () => …`, and
   `(*runner).fork.func1` for one inside a method), and a frame of a method body is named as Go names the method. A
@@ -198,8 +224,12 @@ and more of Go's own test suites match their Go results.
   system or architecture with `-platforms` when `CC` names that target's C compiler (for example
   `zig cc -target <triple>`). Such a module uses the standard library converted without cgo, so `net` resolves host
   names with Go's own resolver and `os/user` reads the user database files; a package that imports `runtime/cgo` or
-  `plugin` is refused by name. Packing a cgo package for every platform is still to come. See
+  `plugin` is refused by name. **[LANDED 9a48dbc8cb]** A module with a cgo package packs as one package for each of
+  `win-x64`, `linux-x64`, `osx-x64`, `linux-arm64` and `osx-arm64`, each with its own C binding. See
   [Limitations](Limitations.md#cgo).
+  <!-- 2026-11-29 (P4): the pack sentence is Limitations.md's, cgo, "One target", at f015f9e960; osx-arm64 joined in
+       train 20, merge 9a48dbc8cb (claude/p5-cgo-osx-arm64 d7d300c3c9). It replaces "Packing a cgo package for every
+       platform is still to come" (the 11-23 pass, read at train 7). -->
   <!-- 2026-11-23 (P1): train 3, merges 8de0f7ece2 (claude/c2-cgo-nuget-pack ef5c439ee1: -cgo with -recurse 32c6b517e5;
        another target with CC 07378119f9 and 3fe912eafd; runtime/cgo and plugin 4e98cf5fab), f74b4d7385
        (claude/c2-cgo-route-skip 1207fc9db1: a route refusal skips its package, 2b4e84400e) and 640d45c9eb (re-seat
@@ -256,6 +286,31 @@ and more of Go's own test suites match their Go results.
        (claude/h-cgo-p4b-own-sources 4e0e2912c5, Phase 4b: the package's own C and assembly files). The text:
        Limitations.md, cgo, "What is refused, by name", the `#define` item, and DiagnosticCodes.md's GO2CS2017 row.
        Designs: docs/phase4/DESIGN-cgo-phase4-sidebuild.md and DESIGN-cgo-phase4b-own-sources.md. -->
+- **[LANDED 412d698677]** **C can call back into Go under `-cgo`.** A Go function marked `//export`, whose address
+  Go hands to C, is called back by C during the Go call into C, on that call's thread, and runs as Go runs it. A
+  panic in the callback reaches the Go code that called C, where `recover()` stops it; C first gets the result's
+  zero value and runs on to the end of its call. An export that C calls on a thread of its own ends the program by
+  name. An export that C calls by its name, one that is a method, and one whose parameters or result are not C
+  scalars or pointers are refused by name ([Limitations](Limitations.md#cgo)).
+  <!-- 2026-11-29 (P4): train 20, merge 412d698677 (claude/h-cgo-p5-same-thread 61e25054c8, cgo Phase 5: ea19953696
+       "an //export gets an [UnmanagedCallersOnly] thunk (E1), and C.f, f an export, its address (E2)"). The text:
+       Limitations.md, cgo, "What is refused, by name", the `//export` item and the "C function used as a value"
+       item, at f015f9e960. Design: docs/phase4/DESIGN-cgo-phase5-same-thread.md. Measured against go run by
+       TestCgoPhase5* on cgo-e2e. -->
+- **[LANDED 15ae6a7535, 43bc309020, 1eb5b3e0cb]** **Arrays and slices of C structs under `-cgo`.** `C.f(&cols[0])`,
+  where `cols` is a Go array or slice of C structs, lets C read and write every struct in the array, as in Go. The
+  array is copied into C's layout for the call and each element C changed is copied back, so the call costs the
+  array's whole length. A slice of C memory whose element is a C struct with a pointer field (from `unsafe.Slice`)
+  reads and writes its elements' fields in C memory. A struct with a `void *` member converts by pointer, and a C
+  pointer typedef (`typedef const char *T`) converts as a result and as a parameter. The forms still refused are
+  named in [Limitations](Limitations.md#cgo).
+  <!-- 2026-11-29 (P4): train 20, merges 15ae6a7535 (claude/h-cgo-door1-struct-element 46011cd968, door 1:
+       docs/phase4/DESIGN-cgo-struct-array-element.md), 43bc309020 (claude/h-cgo-sqlite-slice 2e511258bc, the
+       go-sqlite3 marshalling slice: DESIGN-cgo-sqlite-marshalling.md) and 1eb5b3e0cb (claude/p5-doorb-code
+       f490bb5074, door B's reference elements: DESIGN-array-pointer-doors.md 23.8). The text: Limitations.md, cgo,
+       "A Go array or slice of C structs costs its whole length on every call", "On the master branch, a slice of C
+       memory whose element is a C struct with a pointer field" and the sentence on a `void *` member, at
+       f015f9e960. On release day Limitations.md's "On the master branch" opening is the release's to reword. -->
 - **[LANDED f72cb41c75]** **On Windows, a converted cgo program does not load a library's dependents from the current
   directory or `PATH`.** A library the cgo bindings name loads from beside the assembly or the application, or from
   the system's own directories, and so does every library it loads in turn. A hand-written `[DllImport]` compiled
@@ -277,6 +332,21 @@ and more of Go's own test suites match their Go results.
        managed slots a40cceb435 and d02c2dda3b); train 5, merge 3d7d5e6ec0 (claude/h-tc13-funcword 4dac8b5fc6: the
        func-word lost write, w4). The text: ConversionStrategies-Reference/pointers.md "The pointer WORD through a
        `*unsafe.Pointer`" and Limitations.md's two func-word bullets. -->
+- **[LANDED 4385f03f0c, 9a55ccbd4f, 23be375b13]** **On Windows x64, a system call passes floating-point values and
+  takes up to 42 arguments.** `Proc.Call` and `SyscallN` pass a floating-point argument in its register and return a
+  native function's `double` result as `r2`, as Go does, where `r2` was always 0; a C function reached this way,
+  such as modernc.org/libc's `strtod`, now returns its value. A call takes Go's limit of 42 arguments, where the
+  limit was 18. `syscall.NewCallback` works under Native AOT for a func whose type a call site names, and takes a
+  func of 0 to 16 arguments. Under Control Flow Guard, a system call to an address that is not a listed call target
+  ends the process, where Go makes the call ([Limitations](Limitations.md)).
+  <!-- 2026-11-29 (P4): train 20, merges 4385f03f0c (claude/p1-syscall-stack-block 3545306882, SECURITY: the
+       windows/amd64 call trampoline bb1f3e8f5a, its CFG check of Fn and the stack-block check 5117fee87b),
+       9a55ccbd4f (claude/p1-syscall-callback-aot 178b3e243e: a5e0868904, closed binders registered from the call
+       site) and 23be375b13 (claude/p1-callback-arities b5260c43cb: 62b4e205ca). The before-state:
+       docs/phase4/DESIGN-syscall-windows-amd64-trampoline.md ("At master `r2` is always 0", "more than the 18 this
+       port's C# call passes", and the strtod case, which is why sqlite-vec read zero vectors on windows). The text:
+       Limitations.md's three new items (Control Flow Guard, NewCallback under Native AOT, 0 to 16 arguments) at
+       f015f9e960. Design: docs/phase4/DESIGN-newcallback-native-aot.md. -->
 - **[LANDED ebbb1c850f, 0f96e28773]** **`GOMAXPROCS`
   follows Go's rule.** `runtime.NumCPU` is the number of CPUs the operating system lets the process run on, and the
   starting `GOMAXPROCS` is the `GOMAXPROCS` environment variable or Go's default for that count, on every converted
@@ -375,7 +445,8 @@ and more of Go's own test suites match their Go results.
   per-type tables in one shared holder, so a Native AOT publish of the converted TypeScript parser demo on win-x64 has
   about 29% fewer symbol names and a 13% smaller image, and the AOT compiler's peak memory is about 25% lower. A
   program with many types builds its method sets at start-up faster: about 0.3 s less for a large converted program,
-  measured on linux-x64.
+  measured on linux-x64. **[LANDED a226d2683b]** An append to a slice that has room, and a reslice, now inline
+  without a run-time profile, so a loop that appends is also faster under Native AOT, which has no profile.
   <!-- 2026-11-23 (P1). Reslicing: train 1, merge b72a8a405c (claude/r-window-inline ad1c7acf24; golib slice.cs Window
        and WindowRare), docs/phase4/DATA-pgo-window-inline.md sections 4 and 5: PerfString JIT median 588/582 ms at the
        cut against the .2 record's 606/610 and master's bimodal 1156/677; ReadyToRun 1114/1104 against .2's 1171/1199
@@ -386,7 +457,11 @@ and more of Go's own test suites match their Go results.
        allocation about 53 KB lower per run." Start-up: train 1, merge 2506d6d48f (claude/p5-b3-a1-keys ec60592f47,
        golib 0a59f08ab1), docs/phase4/DATA-startup-method-sets-a1.md: BigAst wall -297 ms paired median, 30/30 faster
        (cloud linux/amd64, 4 vCPU, JIT). -->
-- **[PENDING claude/i9-aot-fold-default]** **A Native AOT publish is several times faster by default, and its
+  <!-- 2026-11-29 (P4): train 20, merge a226d2683b (claude/i9-slice-inline-fastpath d0fce3a651; golib slice.cs,
+       4431654999). Its commit message: PerfString runs faster under the JIT, the JIT with TieredPGO=0 and Native
+       AOT, on the AOT lane; the figures are internal and the lane's platform is not named there, so none is given
+       here. Read the platform from the seat's record before release, per the style rule. -->
+- **[LANDED 3d7aa8fbf1]** **A Native AOT publish is several times faster by default, and its
   executable is larger.** A program that references the `go.*` packages now publishes with the .NET SDK's folding of
   identical method bodies turned off; that one pass took most of the compiler's time. The program runs the same. To
   fold again and get the smaller executable, set `IlcFoldIdenticalMethodBodies` to `true` in the project or with
@@ -397,6 +472,9 @@ and more of Go's own test suites match their Go results.
        that branch: the Performance suite's PerfString on win-x64, its executable about an eighth larger, its run time
        unchanged); no figure is given here, per the style rule. Drop this bullet and its Upgrading line if the seat
        misses the release. -->
+  <!-- 2026-11-29 (P4): train 20, merge 3d7aa8fbf1 (claude/i9-aot-fold-default 7e8c7b6b8a). Read again at master
+       f015f9e960 against Tuning.md, "Folding identical method bodies takes most of a Native AOT build's time, so
+       go2cs turns it off": the three claims stand, and the anchor is the page's own. -->
 - **[PENDING claude/p4-rangefunc-direct]** **A `for … range` over an iterator function converts to a call of the
   iterator.** `for k, v := range seq { … }` is now `seq((k, v) => { … })`, the form Go's own compiler produces: the
   loop body is the function the iterator calls, and both run on the goroutine that runs the loop. Before, every such
@@ -554,6 +632,32 @@ and more of Go's own test suites match their Go results.
     its own name.
     <!-- 2026-11-23 (P1): train 1, merge c57acd45e0 (claude/p4-alias-keyword c97ceeaf61, 1ac5ba4b23; CS9306; board qq).
          The text: ConversionStrategies-Reference/shadowing.md. -->
+  - **[LANDED e806c6fa90, 74782d1fa5]** An assignment that reaches a shadowed variable through a slice expression,
+    parentheses, an address-of, a receive or a composite literal (`s[:4][3].n = 7`, `(&r[0]).n = 1`), a `select`
+    receive into such a target, and a `range` statement that assigns one, now write the inner variable. Before,
+    they wrote the enclosing variable of the same name, silently, or failed to build where none was in scope.
+    <!-- 2026-11-29 (P4): train 20, merges e806c6fa90 (claude/p5-shadow-slice-target 4238376e71: 941c5d9252;
+         behavioral ShadowedSliceTargetAssign) and 74782d1fa5 (claude/p5-shadow-target-walk baec14c629: b60b71bab3,
+         7bcd33fa85; behavioral ShadowedAssignTargetShapes, red first against go run). -->
+  - **[LANDED dd71b563dd]** In generic code, a constant expression beside a value of a type parameter is folded as
+    Go folds it: `v + 1<<40` added 256, silently, because C# computed the shift in 32 bits. An untyped constant that
+    meets a type parameter whose type set mixes integer and float types, or holds only floats, converts, where it
+    failed to build.
+    <!-- 2026-11-29 (P4): train 20, merge dd71b563dd (claude/p2-untyped-const-typeset 5025b773aa: 21982e5b12 the
+         mixed and float sets (CS0019, CS0029, CS0030 before), 4ce5e3619b the fold past int32, c017b0ca82 past 64
+         bits; behavioral NamedNumericOperatorConstraint). Three shapes stay open as BOARD rows on that branch. -->
+  - **[LANDED 067cccd25e]** A conversion into a named numeric type through a type parameter, `T(x)` where `T` is a
+    `type small uint8`, truncates an out-of-range value as Go does, where it threw `OverflowException`, and a named
+    `uintptr` converts.
+    <!-- 2026-11-29 (P4): train 20, merge 067cccd25e (claude/p2-numeric-caster 4637cb9730: fd570b0c9c, "Convert is
+         checked. Out-of-range rows threw OverflowException where Go truncates, and a named uintptr had no
+         conversion"). Its break is under Upgrading. -->
+  - **[LANDED 0a7d4ed97e]** A `sync.WaitGroup` reused before an earlier `Wait` has returned panics with Go's message
+    ("sync: WaitGroup is reused before previous Wait has returned"), where that `Wait` could miss its wake-up and go
+    on waiting.
+    <!-- 2026-11-29 (P4): train 20, merge 0a7d4ed97e (claude/p4-wg-reuse 2d4dee7c2f: 8c3f9d1463;
+         docs/phase4/DESIGN-waitgroup-reuse.md; GolibTests WaitGroupReuseTests, behavioral WaitGroupReuse). The plain
+         Wait's race predates this cycle; the twin's half cures code this cycle added. -->
 
 **Converting and testing modules.**
 
@@ -767,7 +871,19 @@ or written by hand beside, an earlier go.* release.
   `MissingMethodException`; the rebuild in the first item covers it.
   <!-- 2026-11-28 (P4): P5's D6 bullet (master's docs/DRAFT-news-next.md at ca3af91e62), its break sentence. Its
        source comment there gives the census (the reachable removals are syscall's) and P2's floor ruling. -->
-- **[PENDING claude/i9-aot-fold-default]** A Native AOT publish no longer folds identical method bodies unless the
+- **[LANDED 067cccd25e]** A converted package built by an earlier go2cs cannot convert into a named numeric type
+  through a type parameter: the conversion throws `NotSupportedException` ("no numeric wrapper surface"). The rebuild
+  in the first item covers it.
+- **[LANDED b297ccaa5e]** `@new<T>()` of a struct written by hand in C# holds its `default`: its parameterless
+  constructor and field initializers no longer run there. Box a constructed one with `Ꮡ(new MyStruct())`
+  ([Consuming converted Go from C#](ConsumingGoFromCSharp.md#pointers)).
+  <!-- 2026-11-29 (P4): P2's two bullets in master's docs/DRAFT-news-next.md at f015f9e960 (train 20, merges
+       067cccd25e and b297ccaa5e), shortened to one line each for this section; their source comments there name the
+       rulings (COORD 065546Z and 122949Z; 151238Z item 2, option A) and P3's reads. The first: golib converts
+       through members the go2cs analyzer gives a named numeric type, which a package built earlier lacks; the break
+       floor already refuses that build (GO2CS3002). The second: golib builds Go's new(T) without reflection, so a
+       converted struct is constructed as before and a hand-written one is not. -->
+- **[LANDED 3d7aa8fbf1]** A Native AOT publish no longer folds identical method bodies unless the
   project sets `IlcFoldIdenticalMethodBodies`, so its executable is larger than the same publish against 1.26.11.1.
   Set the property to `true` for the earlier size ([Tuning](Tuning.md#native-aot-method-body-folding)).
 - **[PENDING claude/p4-rangefunc-direct]** `net/http/httptest`: `(*ResponseRecorder).Result` takes its receiver as
