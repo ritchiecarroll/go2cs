@@ -991,6 +991,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckGenericPointerInterfaceImpl() => CheckTarget("GenericPointerInterfaceImpl");
 
     [TestMethod]
+    public void CheckGenericPtrIfaceAdapter() => CheckTarget("GenericPtrIfaceAdapter");
+
+    [TestMethod]
     public void CheckGenericReceiverFieldAddress() => CheckTarget("GenericReceiverFieldAddress");
 
     [TestMethod]

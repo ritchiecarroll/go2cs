@@ -318,11 +318,20 @@ public class ImplementGenerator : ISourceGenerator
             // cannot be open). Validated member by member against the target's own Go methods, so a closed
             // argument that only COINCIDES with a target argument (`namer[E]` whose Get returns string,
             // implementing Getter[string]) keeps today's closed form.
-            if (!pointer && !constraintProxy &&
+            //
+            // A POINTER record takes the same re-open (`sliceSource[T]` with pointer receivers implementing
+            // `Source[T]`, recorded at `*Node` and at `int`). The local generic pointer adapter below is ONE class
+            // over the target's open parameters, `sliceSourceжSource<T>`, and the cast sites instantiate it at the
+            // record's own arguments; left closed, its interface was `Source<ж<Node>>` while its forwards return
+            // `(T, bool)` (CS0029), and each further instantiation minted the same class again under its own
+            // closed key (CS0102). Re-opened, every instantiation collapses to `sliceSourceжSource<T> : Source<T>`.
+            // A pointer method set holds the pointer-receiver methods too (`this ref sliceSource<T>`). A CLOSED
+            // CARRIER keeps its own per-instantiation adapter, and a foreign target keeps today's routes.
+            if ((!pointer || !closed) && !constraintProxy &&
                 structType is INamedTypeSymbol { IsGenericType: true } constructedTarget &&
                 interfaceType is INamedTypeSymbol { IsGenericType: true } closedInterface &&
                 SymbolEqualityComparer.Default.Equals(structType.ContainingAssembly, context.Compilation.Assembly) &&
-                ReopenInterfaceOverTarget(constructedTarget, closedInterface, context.Compilation) is { } openInterface)
+                ReopenInterfaceOverTarget(constructedTarget, closedInterface, context.Compilation, pointerReceivers: pointer) is { } openInterface)
             {
                 interfaceType = openInterface;
                 interfaceName = interfaceType.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
@@ -2625,9 +2634,10 @@ public class ImplementGenerator : ISourceGenerator
     /// <paramref name="constructedTarget"/>: every occurrence of the target itself and of each of its type
     /// arguments becomes the open target and its type parameters. Returns null when nothing re-opens, or
     /// when any member of the candidate is not satisfied by a Go method the open target declares (a
-    /// package-class extension method over its receiver), in which case the closed form is kept.
+    /// package-class extension method over its receiver), in which case the closed form is kept. An argument
+    /// equal to several of the target's arguments is tried at each of their parameters.
     /// </summary>
-    private static INamedTypeSymbol? ReopenInterfaceOverTarget(INamedTypeSymbol constructedTarget, INamedTypeSymbol closedInterface, Compilation compilation)
+    private static INamedTypeSymbol? ReopenInterfaceOverTarget(INamedTypeSymbol constructedTarget, INamedTypeSymbol closedInterface, Compilation compilation, bool pointerReceivers = false)
     {
         INamedTypeSymbol openTarget = constructedTarget.OriginalDefinition;
 
@@ -2637,10 +2647,36 @@ public class ImplementGenerator : ISourceGenerator
         var closedArguments = constructedTarget.TypeArguments;
         var openParameters = openTarget.TypeParameters;
 
+        // An argument can equal SEVERAL of the target's arguments (`pair<long, long>`, whose Next returns V): which
+        // parameter it stands for is not decided by the type, so each mapping is tried, first-equal first, and the one
+        // the target's own methods validate is taken. Mapped to the first alone, `Source<long>` re-opened to the
+        // `Source<K>` no method satisfies and stayed closed, while `pair<long, string>` re-opened to `Source<V>`: one
+        // adapter class over both (CS0695), minted twice (CS0102).
+        List<(ITypeSymbol Type, int[] Positions)> shared = [];
+
+        for (int i = 0; i < closedArguments.Length; i++)
+        {
+            if (shared.Any(entry => SymbolEqualityComparer.Default.Equals(entry.Type, closedArguments[i])))
+                continue;
+
+            int[] positions = Enumerable.Range(i, closedArguments.Length - i)
+                .Where(j => SymbolEqualityComparer.Default.Equals(closedArguments[j], closedArguments[i]))
+                .ToArray();
+
+            if (positions.Length > 1)
+                shared.Add((closedArguments[i], positions));
+        }
+
+        int mappings = shared.Aggregate(1, (count, entry) => count * entry.Positions.Length);
+        Dictionary<ITypeSymbol, int> chosen = new(SymbolEqualityComparer.Default);
+
         ITypeSymbol Reopen(ITypeSymbol type)
         {
             if (SymbolEqualityComparer.Default.Equals(type, constructedTarget))
                 return openTarget;
+
+            if (chosen.TryGetValue(type, out int position))
+                return openParameters[position];
 
             for (int i = 0; i < closedArguments.Length; i++)
             {
@@ -2653,47 +2689,63 @@ public class ImplementGenerator : ISourceGenerator
                 : type;
         }
 
-        INamedTypeSymbol candidate = closedInterface.OriginalDefinition.Construct(closedInterface.TypeArguments.Select(Reopen).ToArray());
-
-        if (SymbolEqualityComparer.Default.Equals(candidate, closedInterface))
-            return null;
-
-        IEnumerable<IMethodSymbol> members = candidate.GetAllBaseInterfaces(compilation)
-            .Concat([candidate])
-            .SelectMany(iface => iface.GetMembers().OfType<IMethodSymbol>())
-            .Where(method => method.MethodKind == MethodKind.Ordinary && !method.IsStatic && !IsTwinMember(method));
-
-        foreach (IMethodSymbol member in members)
+        for (int mapping = 0; mapping < mappings; mapping++)
         {
-            if (!DeclaresGoMethod(packageClass, openTarget, member))
-                return null;
+            chosen.Clear();
+
+            for (int index = mapping, s = 0; s < shared.Count; s++)
+            {
+                chosen[shared[s].Type] = shared[s].Positions[index % shared[s].Positions.Length];
+                index /= shared[s].Positions.Length;
+            }
+
+            INamedTypeSymbol candidate = closedInterface.OriginalDefinition.Construct(closedInterface.TypeArguments.Select(Reopen).ToArray());
+
+            if (SymbolEqualityComparer.Default.Equals(candidate, closedInterface))
+                continue;
+
+            IEnumerable<IMethodSymbol> members = candidate.GetAllBaseInterfaces(compilation)
+                .Concat([candidate])
+                .SelectMany(iface => iface.GetMembers().OfType<IMethodSymbol>())
+                .Where(method => method.MethodKind == MethodKind.Ordinary && !method.IsStatic && !IsTwinMember(method));
+
+            if (members.All(member => DeclaresGoMethod(packageClass, openTarget, member, pointerReceivers)))
+                return candidate;
         }
 
-        return candidate;
+        return null;
     }
 
     /// <summary>
     /// Reports whether the open target declares a Go VALUE method satisfying <paramref name="member"/>: an
     /// extension method of its package class named alike, over the target by value, generic over the
     /// target's own parameters in order, whose remaining signature equals the member's once those
-    /// parameters are the target's.
+    /// parameters are the target's. With <paramref name="pointerReceivers"/> the POINTER method set is asked:
+    /// a pointer-receiver method (over the target by <c>ref</c>, or over its pointer box) qualifies too.
     /// </summary>
-    private static bool DeclaresGoMethod(INamedTypeSymbol packageClass, INamedTypeSymbol openTarget, IMethodSymbol member)
+    private static bool DeclaresGoMethod(INamedTypeSymbol packageClass, INamedTypeSymbol openTarget, IMethodSymbol member, bool pointerReceivers = false)
     {
         foreach (IMethodSymbol method in GoMethodHosts.PackageMethods(packageClass, openTarget, member.Name))
         {
             if (!method.IsExtensionMethod || method.Parameters.Length != member.Parameters.Length + 1 ||
                 method.TypeParameters.Length != openTarget.TypeParameters.Length ||
-                method.Parameters[0].RefKind != RefKind.None ||
-                method.Parameters[0].Type is not INamedTypeSymbol receiver ||
-                !SymbolEqualityComparer.Default.Equals(receiver.OriginalDefinition, openTarget))
+                method.Parameters[0].Type is not INamedTypeSymbol receiver)
             {
                 continue;
             }
 
-            IMethodSymbol bound = method.Construct(openTarget.TypeParameters.Cast<ITypeSymbol>().ToArray());
+            bool overTarget = SymbolEqualityComparer.Default.Equals(receiver.OriginalDefinition, openTarget);
+            bool byValue = method.Parameters[0].RefKind == RefKind.None && overTarget;
+            bool byRef = pointerReceivers && method.Parameters[0].RefKind == RefKind.Ref && overTarget;
+            bool byBox = pointerReceivers && method.Parameters[0].RefKind == RefKind.None && IsPointerBoxOf(receiver, openTarget);
 
-            if (!SymbolEqualityComparer.Default.Equals(bound.Parameters[0].Type, openTarget) ||
+            if (!byValue && !byRef && !byBox)
+                continue;
+
+            IMethodSymbol bound = method.Construct(openTarget.TypeParameters.Cast<ITypeSymbol>().ToArray());
+            ITypeSymbol boundReceiver = byBox && bound.Parameters[0].Type is INamedTypeSymbol { TypeArguments.Length: 1 } box ? box.TypeArguments[0] : bound.Parameters[0].Type;
+
+            if (!SymbolEqualityComparer.Default.Equals(boundReceiver, openTarget) ||
                 !SymbolEqualityComparer.Default.Equals(bound.ReturnType, member.ReturnType))
             {
                 continue;
@@ -2713,4 +2765,9 @@ public class ImplementGenerator : ISourceGenerator
 
         return false;
     }
+
+    // The golib pointer box over the open target, ж<target<T…>>, matched by the box's own (glyph) name.
+    private static bool IsPointerBoxOf(INamedTypeSymbol receiver, INamedTypeSymbol openTarget) =>
+        receiver is { Name: "\u0436", TypeArguments.Length: 1 } && receiver.TypeArguments[0] is INamedTypeSymbol pointee &&
+        SymbolEqualityComparer.Default.Equals(pointee.OriginalDefinition, openTarget);
 }

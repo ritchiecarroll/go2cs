@@ -44109,4 +44109,44 @@ Guards: `GenericIfaceEmbedForwarder` (gv by value and by pointer, gc under a con
 
 — P6 (2026-11-29)
 
+## 2026-11-29 — go2cs-gen: a generic pointer type implementing a generic interface at two type arguments (P6)
+
+R's repro (claude/r-gen-generic-ptr-repro): `sliceSource[T]` with pointer receivers, assigned to `Source[*Node]` and to
+`Source[int]`, built with CS0102 and CS0029 in go2cs-gen's output.
+
+- **Root.** The converter records each closed pair (`GoImplement<sliceSource<ж<Node>>, Source<ж<Node>>>(Pointer = true)`), and
+  the local generic pointer adapter is ONE class over the type's open parameters, which the cast sites instantiate. The
+  adapter kept the record's CLOSED interface over that open class (`sliceSourceжSource<T> : Source<ж<Node>>`), so a forward
+  returning `T` could not convert (CS0029 — a single instantiation is enough, so R's README note that `ringSource[int]` alone
+  built clean does not hold at the old generator: GenTests' one-record row reds with CS0029), and a second record minted the
+  same class again under its own key (CS0102 and its CS0111/CS0579 train).
+- **Cure.** The value form's existing re-open (`ReopenInterfaceOverTarget`) now runs for pointer records too, validated against
+  the POINTER method set: a `this ref X<T>` method, a method declared over the box (`this ж<X<T>>`), or a by-value one. The
+  generated box twins are invisible to the generator, so the `this ref` methods decide. A record marked `Closed` keeps its
+  per-instantiation adapter. Coincident arguments and non-generic types keep the closed interface.
+- **F4's residue closes here.** The own-type-parameter embeds F4 warned about and converted (`gxa[T]{Source[T]}` with its own
+  `Reset`, `gxb[T]` with its own `Next`) were the same CS0029; both now build and match Go at runtime.
+- **P3's near misses (fold), each built at the fold tip on linux; go prints `1 2`, `x`, `3 4`, `y`, `5 6`, `z`.**
+  (a) Methods promoted from an embedded generic STRUCT, `derived[T]{ sliceSource[T]; tag string }` at `int` and `string`:
+  still RED, CS0102 with its CS0111/CS0579 train. The promoted methods are StructTypeTemplate's output, invisible here, so
+  `DeclaresGoMethod` finds no method of `derived`'s own, the re-open is declined and each record mints `derivedжSource<T>`.
+  Its own seat: the generator would have to read the embedded struct's method set through the field.
+  (b) Two parameters at equal arguments, `pair[K, V]` with `Next() (V, bool)` at `pair[int, int]` and `pair[int, string]`:
+  CURED. `Reopen` mapped the shared argument to the FIRST equal parameter, K, so `Source<K>` failed validation and that record stayed closed
+  while the other re-opened to `Source<V>` (CS0695, CS0102). Each mapping of an argument equal to several parameters is now
+  tried, first-equal first, and the one the target's methods validate is taken; builds and matches Go.
+  (c) F4's embed-only form, `gy[T]{ Source[T] }`, no method of its own: still RED here as at F4 (CS1929 x2 on the value
+  partial, CS0029 on the pointer adapter): the converter withholds the promotion. The converter's own-type-parameter warning
+  now fires only for this shape (the value satisfies the interface through the embed), and no longer for gxa or gxb.
+  A first build of all three arms in one project showed only (a)'s declaration errors: the compiler stops before method
+  bodies once declarations fail, so each arm was then built alone.
+
+Guards: `GenericPtrIfaceAdapter` (five generic and one non-generic adapters plus the gxa/gxb and pair arms, output-compared vs
+`go run`; red at the old generator) and GenTests `GenericPointerInterfaceReopenTests` (five rows; three red at the old
+generator with CS0102 and CS0029, the equal-argument row red at the seat's first tip with CS0695 and CS0102, the controls green
+at both). The converter test `TestEmbeddedInterfaceOfGenericIsRecordedByDefinition` asserts the warning names gy and neither
+gxa nor gxb (red at the seat's first tip on gxa and gxb).
+
+— P6 (2026-11-29)
+
 <!-- {% endraw %} — keep this the FINAL line: the board is append-only and every append must land INSIDE the raw guard, or Jekyll's Liquid chokes on quoted Go composite-literal syntax (this exact failure took the Pages build down at f37ba28ef). -->

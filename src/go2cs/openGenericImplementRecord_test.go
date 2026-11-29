@@ -191,6 +191,8 @@ type gxb[T any] struct{ src[T] }
 
 func (g *gxb[T]) next() T { var z T; return z }
 
+type gy[T any] struct{ src[T] }
+
 type ints struct{ i int }
 
 func (s *ints) next() int { return s.i }
@@ -201,7 +203,8 @@ func main() {
 	var w worker = gv[int]{worker: impl{}}
 	var a src[int] = &gxa[int]{src: &ints{}}
 	var b src[int] = &gxb[int]{src: &ints{}}
-	fmt.Println(w.name(), a.next(), b.next())
+	var c src[int] = gy[int]{src: &ints{}}
+	fmt.Println(w.name(), a.next(), b.next(), c.next())
 }
 `)
 
@@ -225,8 +228,24 @@ func main() {
 	build.Default.GOROOT = options.goRoot
 	build.Default.GOPATH = options.goPath
 
-	if err := NewModuleConverter(options).ConvertModule(appDir); err != nil {
-		t.Fatalf("ConvertModule: %v", err)
+	var convertErr error
+
+	stderr := captureStderr(t, func() { convertErr = NewModuleConverter(options).ConvertModule(appDir) })
+
+	if convertErr != nil {
+		t.Fatalf("ConvertModule: %v", convertErr)
+	}
+
+	// The warning names the shape that still does not build, gy (its value satisfies src[T] through the embed alone),
+	// and not gxa or gxb, whose pointer adapters build since go2cs-gen re-opens a pointer record's interface.
+	if !strings.Contains(stderr, "gy embeds src[T]") {
+		t.Errorf("no warning names gy; stderr:\n%s", stderr)
+	}
+
+	for _, quiet := range []string{"gxa embeds", "gxb embeds"} {
+		if strings.Contains(stderr, quiet) {
+			t.Errorf("a pair that builds is warned (%s); stderr:\n%s", quiet, stderr)
+		}
 	}
 
 	outDir := filepath.Join(options.go2csPath, "src", "example.com", "embedgeneric")
@@ -237,7 +256,7 @@ func main() {
 		t.Errorf("package_info.cs is missing %s", want)
 	}
 
-	for _, unwanted := range []string{"GoImplement<gv, worker>", "typeof(src<T>)", "typeof(gxa<>)", "typeof(gxb<>)"} {
+	for _, unwanted := range []string{"GoImplement<gv, worker>", "typeof(src<T>)", "typeof(gxa<>)", "typeof(gxb<>)", "typeof(gy<>)"} {
 		if strings.Contains(info, unwanted) {
 			t.Errorf("package_info.cs records a pair no open record can name (%s)", unwanted)
 		}

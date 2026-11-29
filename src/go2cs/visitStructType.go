@@ -926,14 +926,19 @@ func (v *Visitor) visitStructType(structType *ast.StructType, identType types.Ty
 				// below still give the box the promoted methods those records adapt.
 				ownTypeParamEmbed := typeContainsTypeParams(fieldType)
 
-				if ownTypeParamEmbed && !ifaceType.Empty() {
-					showWarning("%s embeds %s, an interface over its own type parameters: no open implementation record can name the pair, so only the instantiations an interface conversion meets are recorded",
-						structTypeName, goFullTypeName)
-				}
-
 				if ifaceType.Empty() {
 					// no record
 				} else if typeContainsTypeParams(declaredStructType) || types.Implements(implementsSubject, ifaceType) {
+					// The VALUE satisfies an interface over its own type parameters (`gy[T]{ src[T] }`, every method
+					// promoted): the promotion is withheld below, so the value records the conversions meet forward to
+					// methods the struct does not declare, and the pair does not build. Only this shape is warned; a
+					// pointer-only pair (`gxa`, `gxb`: one method declared on *T) builds through go2cs-gen's pointer
+					// adapter re-open.
+					if ownTypeParamEmbed && types.Implements(implementsSubject, ifaceType) {
+						showWarning("%s embeds %s, an interface over its own type parameters, and its value satisfies it: the promotion cannot be recorded, so a conversion of the value does not build",
+							structTypeName, goFullTypeName)
+					}
+
 					// A GENERIC struct records its DEFINITION, as the pointer-only arm below does: the bare
 					// name `gv` is no type C# can resolve (CS0305), and an attribute's type argument cannot
 					// be an unbound generic, so the record takes the open typeof form.
