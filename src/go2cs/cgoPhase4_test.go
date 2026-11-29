@@ -232,6 +232,39 @@ func TestCgoPhase4LANameTwoObjectsDefineGloballyIsRefusedByName(t *testing.T) {
 	requireCgoUseRefused(t, cgoRefusalLinesIn(combined, "main.go"), "main.go(", "C.go2cs_p4_dup", "other.go")
 }
 
+// A name the package's own C references and nothing the side library links defines is refused at the side link, on
+// every target, naming the name (COORD's ruling 2 of 2026-11-29T04:12:49Z, from the cgo OQ-2 design §2). The shape is
+// an own C file calling an //export through an extern declaration: go links it (cmd/cgo's _cgo_export.c defines the
+// name), and the side build does not compile _cgo_export.c until OQ-2. windows and darwin refused it at the link
+// already. linux linked it, since -shared admits an undefined symbol, so the conversion succeeded and the process died
+// at the first call that reached the name; -Wl,-z,defs makes the linux link refuse it as the others do.
+func TestCgoPhase4MAnUndefinedNameIsRefusedAtTheSideLink(t *testing.T) {
+	files := map[string]string{
+		"main.go": "package main\n\n/*\nint go2cs_zd_call(int v);\n*/\nimport \"C\"\n\nimport \"fmt\"\n\n//export go2cs_zd_twice\nfunc go2cs_zd_twice(v C.int) C.int { return 2 * v }\n\nfunc main() { fmt.Println(\"zdefs\", C.go2cs_zd_call(3)) }\n",
+		"own.c":   "extern int go2cs_zd_twice(int v);\n\nint go2cs_zd_call(int v) { return go2cs_zd_twice(v); }\n",
+	}
+
+	probeDir := cgoRealProbeDir(t)
+	combined, _, output, err := convertCgoReal(t, probeDir, files)
+	t.Logf("READING %s/%s: exit %v; the conversion's output ends:\n%s", runtime.GOOS, runtime.GOARCH, err, lastLines(combined, 12))
+
+	if err == nil {
+		// The silent gap: the conversion succeeded. Where the build tests are on, the run says how the program ends.
+		t.Errorf("an own C file's reference to a name nothing links was to be refused at the side link, and the conversion succeeded on %s/%s", runtime.GOOS, runtime.GOARCH)
+		runCgoPhase4With(t, cgoPhase4Case{files: files})
+
+		return
+	}
+
+	requireNothingWritten(t, output, err, combined)
+
+	for _, want := range []string{"did not link", "go2cs_zd_twice"} {
+		if !strings.Contains(combined, want) {
+			t.Errorf("the side link's refusal was to name %q:\n%s", want, lastLines(combined, 12))
+		}
+	}
+}
+
 // A relative #cgo CFLAGS include directory is the package directory's, as cmd/go runs each cgo compile there (review
 // of 500b0855c7, (c)): the side compile must find sub/dir/go2cs_rel.h through -Isub/dir.
 func TestCgoPhase4GARelativeIncludeDirectoryIsThePackages(t *testing.T) {
