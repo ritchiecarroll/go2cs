@@ -50,10 +50,10 @@
 // static function would be asserting Go's allocator rather than its contract. If one of the eleven
 // consumers does, it is a disclosure by signature with this paragraph as its reason.
 //
-// SCOPE. Arities 0, 1, 2 and 4 are implemented: §12 measured those as everything the consumers reach
-// without gcc, since the 2..10 range lives entirely inside `TestStdcallAndCDeclCallbacks`, which
-// SKIPS when gcc is missing. The remaining arities are a bounded, enumerated follow-on (11 total),
-// and an unimplemented arity refuses BY NAME rather than silently.
+// SCOPE. Arities 0 to 16 are implemented, every arity a Func can name (COORD 201012Z, after §12 first
+// took 0, 1, 2 and 4: the 2..10 range lives inside `TestStdcallAndCDeclCallbacks`, which skips without
+// gcc). Go takes any arity whose argument frame fits 64 words (runtime/syscall_windows.go
+// callbackMaxFrame); 17 and up refuse BY NAME as this port's limit, with Go's rule stated.
 //
 // NOT COVERED, deliberately, each refused with Go's own text: float arguments, float results,
 // oversized arguments, a non-function argument, and a wrong result count. `NewCallbackCDecl` shares
@@ -69,6 +69,7 @@
 using System;
 using System.Collections.Generic;
 using System.ComponentModel;
+using System.Linq;
 using System.Reflection;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
@@ -126,7 +127,55 @@ partial class syscall_package
     private delegate nuint GoCallbackShim2(nuint a1, nuint a2);
 
     [UnmanagedFunctionPointer(CallingConvention.Winapi)]
+    private delegate nuint GoCallbackShim3(nuint a1, nuint a2, nuint a3);
+
+    [UnmanagedFunctionPointer(CallingConvention.Winapi)]
     private delegate nuint GoCallbackShim4(nuint a1, nuint a2, nuint a3, nuint a4);
+
+    [UnmanagedFunctionPointer(CallingConvention.Winapi)]
+    private delegate nuint GoCallbackShim5(nuint a1, nuint a2, nuint a3, nuint a4, nuint a5);
+
+    [UnmanagedFunctionPointer(CallingConvention.Winapi)]
+    private delegate nuint GoCallbackShim6(nuint a1, nuint a2, nuint a3, nuint a4, nuint a5, nuint a6);
+
+    [UnmanagedFunctionPointer(CallingConvention.Winapi)]
+    private delegate nuint GoCallbackShim7(nuint a1, nuint a2, nuint a3, nuint a4, nuint a5, nuint a6, nuint a7);
+
+    [UnmanagedFunctionPointer(CallingConvention.Winapi)]
+    private delegate nuint GoCallbackShim8(nuint a1, nuint a2, nuint a3, nuint a4, nuint a5, nuint a6, nuint a7,
+        nuint a8);
+
+    [UnmanagedFunctionPointer(CallingConvention.Winapi)]
+    private delegate nuint GoCallbackShim9(nuint a1, nuint a2, nuint a3, nuint a4, nuint a5, nuint a6, nuint a7,
+        nuint a8, nuint a9);
+
+    [UnmanagedFunctionPointer(CallingConvention.Winapi)]
+    private delegate nuint GoCallbackShim10(nuint a1, nuint a2, nuint a3, nuint a4, nuint a5, nuint a6, nuint a7,
+        nuint a8, nuint a9, nuint a10);
+
+    [UnmanagedFunctionPointer(CallingConvention.Winapi)]
+    private delegate nuint GoCallbackShim11(nuint a1, nuint a2, nuint a3, nuint a4, nuint a5, nuint a6, nuint a7,
+        nuint a8, nuint a9, nuint a10, nuint a11);
+
+    [UnmanagedFunctionPointer(CallingConvention.Winapi)]
+    private delegate nuint GoCallbackShim12(nuint a1, nuint a2, nuint a3, nuint a4, nuint a5, nuint a6, nuint a7,
+        nuint a8, nuint a9, nuint a10, nuint a11, nuint a12);
+
+    [UnmanagedFunctionPointer(CallingConvention.Winapi)]
+    private delegate nuint GoCallbackShim13(nuint a1, nuint a2, nuint a3, nuint a4, nuint a5, nuint a6, nuint a7,
+        nuint a8, nuint a9, nuint a10, nuint a11, nuint a12, nuint a13);
+
+    [UnmanagedFunctionPointer(CallingConvention.Winapi)]
+    private delegate nuint GoCallbackShim14(nuint a1, nuint a2, nuint a3, nuint a4, nuint a5, nuint a6, nuint a7,
+        nuint a8, nuint a9, nuint a10, nuint a11, nuint a12, nuint a13, nuint a14);
+
+    [UnmanagedFunctionPointer(CallingConvention.Winapi)]
+    private delegate nuint GoCallbackShim15(nuint a1, nuint a2, nuint a3, nuint a4, nuint a5, nuint a6, nuint a7,
+        nuint a8, nuint a9, nuint a10, nuint a11, nuint a12, nuint a13, nuint a14, nuint a15);
+
+    [UnmanagedFunctionPointer(CallingConvention.Winapi)]
+    private delegate nuint GoCallbackShim16(nuint a1, nuint a2, nuint a3, nuint a4, nuint a5, nuint a6, nuint a7,
+        nuint a8, nuint a9, nuint a10, nuint a11, nuint a12, nuint a13, nuint a14, nuint a15, nuint a16);
 
     // ---- the binders: GENERIC per arity, constructed once per func value ----
     //
@@ -145,7 +194,7 @@ partial class syscall_package
     private static class GoCallbackBinder0<TR>
     {
         public static Delegate BindReflective(Delegate d) =>
-            Bind((Func<TR>)Delegate.CreateDelegate(typeof(Func<TR>), d.Target, d.Method));
+            Bind(goCallbackRetarget<Func<TR>>(d));
 
         public static Delegate Bind(Func<TR> f)
         {
@@ -163,7 +212,7 @@ partial class syscall_package
     private static class GoCallbackBinder1<T1, TR>
     {
         public static Delegate BindReflective(Delegate d) =>
-            Bind((Func<T1, TR>)Delegate.CreateDelegate(typeof(Func<T1, TR>), d.Target, d.Method));
+            Bind(goCallbackRetarget<Func<T1, TR>>(d));
 
         public static Delegate Bind(Func<T1, TR> f)
         {
@@ -182,7 +231,7 @@ partial class syscall_package
     private static class GoCallbackBinder2<T1, T2, TR>
     {
         public static Delegate BindReflective(Delegate d) =>
-            Bind((Func<T1, T2, TR>)Delegate.CreateDelegate(typeof(Func<T1, T2, TR>), d.Target, d.Method));
+            Bind(goCallbackRetarget<Func<T1, T2, TR>>(d));
 
         public static Delegate Bind(Func<T1, T2, TR> f)
         {
@@ -198,11 +247,33 @@ partial class syscall_package
         }
     }
 
+    private static class GoCallbackBinder3<T1, T2, T3, TR>
+    {
+        public static Delegate BindReflective(Delegate d) =>
+            Bind(goCallbackRetarget<Func<T1, T2, T3, TR>>(d));
+
+        public static Delegate Bind(Func<T1, T2, T3, TR> f)
+        {
+            goCallbackCheckArg<T1>(); goCallbackCheckArg<T2>(); goCallbackCheckArg<T3>();
+            goCallbackCheckResult<TR>();
+            return new GoCallbackShim3((a1, a2, a3) =>
+            {
+                runtime_package.GoCallbackCrossing entered = runtime_package.syscallCallbackEnter();
+
+                try
+                {
+                    return goCallbackToWord(f(goCallbackFromWord<T1>(a1), goCallbackFromWord<T2>(a2),
+                                              goCallbackFromWord<T3>(a3)));
+                }
+                finally { runtime_package.syscallCallbackExit(entered); }
+            });
+        }
+    }
+
     private static class GoCallbackBinder4<T1, T2, T3, T4, TR>
     {
         public static Delegate BindReflective(Delegate d) =>
-            Bind((Func<T1, T2, T3, T4, TR>)Delegate.CreateDelegate(
-                typeof(Func<T1, T2, T3, T4, TR>), d.Target, d.Method));
+            Bind(goCallbackRetarget<Func<T1, T2, T3, T4, TR>>(d));
 
         public static Delegate Bind(Func<T1, T2, T3, T4, TR> f)
         {
@@ -217,6 +288,349 @@ partial class syscall_package
                 {
                     return goCallbackToWord(f(goCallbackFromWord<T1>(a1), goCallbackFromWord<T2>(a2),
                                               goCallbackFromWord<T3>(a3), goCallbackFromWord<T4>(a4)));
+                }
+                finally { runtime_package.syscallCallbackExit(entered); }
+            });
+        }
+    }
+
+    private static class GoCallbackBinder5<T1, T2, T3, T4, T5, TR>
+    {
+        public static Delegate BindReflective(Delegate d) =>
+            Bind(goCallbackRetarget<Func<T1, T2, T3, T4, T5, TR>>(d));
+
+        public static Delegate Bind(Func<T1, T2, T3, T4, T5, TR> f)
+        {
+            goCallbackCheckArg<T1>(); goCallbackCheckArg<T2>(); goCallbackCheckArg<T3>(); goCallbackCheckArg<T4>();
+            goCallbackCheckArg<T5>();
+            goCallbackCheckResult<TR>();
+            return new GoCallbackShim5((a1, a2, a3, a4, a5) =>
+            {
+                runtime_package.GoCallbackCrossing entered = runtime_package.syscallCallbackEnter();
+
+                try
+                {
+                    return goCallbackToWord(f(goCallbackFromWord<T1>(a1), goCallbackFromWord<T2>(a2),
+                                              goCallbackFromWord<T3>(a3), goCallbackFromWord<T4>(a4),
+                                              goCallbackFromWord<T5>(a5)));
+                }
+                finally { runtime_package.syscallCallbackExit(entered); }
+            });
+        }
+    }
+
+    private static class GoCallbackBinder6<T1, T2, T3, T4, T5, T6, TR>
+    {
+        public static Delegate BindReflective(Delegate d) =>
+            Bind(goCallbackRetarget<Func<T1, T2, T3, T4, T5, T6, TR>>(d));
+
+        public static Delegate Bind(Func<T1, T2, T3, T4, T5, T6, TR> f)
+        {
+            goCallbackCheckArg<T1>(); goCallbackCheckArg<T2>(); goCallbackCheckArg<T3>(); goCallbackCheckArg<T4>();
+            goCallbackCheckArg<T5>(); goCallbackCheckArg<T6>();
+            goCallbackCheckResult<TR>();
+            return new GoCallbackShim6((a1, a2, a3, a4, a5, a6) =>
+            {
+                runtime_package.GoCallbackCrossing entered = runtime_package.syscallCallbackEnter();
+
+                try
+                {
+                    return goCallbackToWord(f(goCallbackFromWord<T1>(a1), goCallbackFromWord<T2>(a2),
+                                              goCallbackFromWord<T3>(a3), goCallbackFromWord<T4>(a4),
+                                              goCallbackFromWord<T5>(a5), goCallbackFromWord<T6>(a6)));
+                }
+                finally { runtime_package.syscallCallbackExit(entered); }
+            });
+        }
+    }
+
+    private static class GoCallbackBinder7<T1, T2, T3, T4, T5, T6, T7, TR>
+    {
+        public static Delegate BindReflective(Delegate d) =>
+            Bind(goCallbackRetarget<Func<T1, T2, T3, T4, T5, T6, T7, TR>>(d));
+
+        public static Delegate Bind(Func<T1, T2, T3, T4, T5, T6, T7, TR> f)
+        {
+            goCallbackCheckArg<T1>(); goCallbackCheckArg<T2>(); goCallbackCheckArg<T3>(); goCallbackCheckArg<T4>();
+            goCallbackCheckArg<T5>(); goCallbackCheckArg<T6>(); goCallbackCheckArg<T7>();
+            goCallbackCheckResult<TR>();
+            return new GoCallbackShim7((a1, a2, a3, a4, a5, a6, a7) =>
+            {
+                runtime_package.GoCallbackCrossing entered = runtime_package.syscallCallbackEnter();
+
+                try
+                {
+                    return goCallbackToWord(f(goCallbackFromWord<T1>(a1), goCallbackFromWord<T2>(a2),
+                                              goCallbackFromWord<T3>(a3), goCallbackFromWord<T4>(a4),
+                                              goCallbackFromWord<T5>(a5), goCallbackFromWord<T6>(a6),
+                                              goCallbackFromWord<T7>(a7)));
+                }
+                finally { runtime_package.syscallCallbackExit(entered); }
+            });
+        }
+    }
+
+    private static class GoCallbackBinder8<T1, T2, T3, T4, T5, T6, T7, T8, TR>
+    {
+        public static Delegate BindReflective(Delegate d) =>
+            Bind(goCallbackRetarget<Func<T1, T2, T3, T4, T5, T6, T7, T8, TR>>(d));
+
+        public static Delegate Bind(Func<T1, T2, T3, T4, T5, T6, T7, T8, TR> f)
+        {
+            goCallbackCheckArg<T1>(); goCallbackCheckArg<T2>(); goCallbackCheckArg<T3>(); goCallbackCheckArg<T4>();
+            goCallbackCheckArg<T5>(); goCallbackCheckArg<T6>(); goCallbackCheckArg<T7>(); goCallbackCheckArg<T8>();
+            goCallbackCheckResult<TR>();
+            return new GoCallbackShim8((a1, a2, a3, a4, a5, a6, a7, a8) =>
+            {
+                runtime_package.GoCallbackCrossing entered = runtime_package.syscallCallbackEnter();
+
+                try
+                {
+                    return goCallbackToWord(f(goCallbackFromWord<T1>(a1), goCallbackFromWord<T2>(a2),
+                                              goCallbackFromWord<T3>(a3), goCallbackFromWord<T4>(a4),
+                                              goCallbackFromWord<T5>(a5), goCallbackFromWord<T6>(a6),
+                                              goCallbackFromWord<T7>(a7), goCallbackFromWord<T8>(a8)));
+                }
+                finally { runtime_package.syscallCallbackExit(entered); }
+            });
+        }
+    }
+
+    private static class GoCallbackBinder9<T1, T2, T3, T4, T5, T6, T7, T8, T9, TR>
+    {
+        public static Delegate BindReflective(Delegate d) =>
+            Bind(goCallbackRetarget<Func<T1, T2, T3, T4, T5, T6, T7, T8, T9, TR>>(d));
+
+        public static Delegate Bind(Func<T1, T2, T3, T4, T5, T6, T7, T8, T9, TR> f)
+        {
+            goCallbackCheckArg<T1>(); goCallbackCheckArg<T2>(); goCallbackCheckArg<T3>(); goCallbackCheckArg<T4>();
+            goCallbackCheckArg<T5>(); goCallbackCheckArg<T6>(); goCallbackCheckArg<T7>(); goCallbackCheckArg<T8>();
+            goCallbackCheckArg<T9>();
+            goCallbackCheckResult<TR>();
+            return new GoCallbackShim9((a1, a2, a3, a4, a5, a6, a7, a8, a9) =>
+            {
+                runtime_package.GoCallbackCrossing entered = runtime_package.syscallCallbackEnter();
+
+                try
+                {
+                    return goCallbackToWord(f(goCallbackFromWord<T1>(a1), goCallbackFromWord<T2>(a2),
+                                              goCallbackFromWord<T3>(a3), goCallbackFromWord<T4>(a4),
+                                              goCallbackFromWord<T5>(a5), goCallbackFromWord<T6>(a6),
+                                              goCallbackFromWord<T7>(a7), goCallbackFromWord<T8>(a8),
+                                              goCallbackFromWord<T9>(a9)));
+                }
+                finally { runtime_package.syscallCallbackExit(entered); }
+            });
+        }
+    }
+
+    private static class GoCallbackBinder10<T1, T2, T3, T4, T5, T6, T7, T8, T9, T10, TR>
+    {
+        public static Delegate BindReflective(Delegate d) =>
+            Bind(goCallbackRetarget<Func<T1, T2, T3, T4, T5, T6, T7, T8, T9, T10, TR>>(d));
+
+        public static Delegate Bind(Func<T1, T2, T3, T4, T5, T6, T7, T8, T9, T10, TR> f)
+        {
+            goCallbackCheckArg<T1>(); goCallbackCheckArg<T2>(); goCallbackCheckArg<T3>(); goCallbackCheckArg<T4>();
+            goCallbackCheckArg<T5>(); goCallbackCheckArg<T6>(); goCallbackCheckArg<T7>(); goCallbackCheckArg<T8>();
+            goCallbackCheckArg<T9>(); goCallbackCheckArg<T10>();
+            goCallbackCheckResult<TR>();
+            return new GoCallbackShim10((a1, a2, a3, a4, a5, a6, a7, a8, a9, a10) =>
+            {
+                runtime_package.GoCallbackCrossing entered = runtime_package.syscallCallbackEnter();
+
+                try
+                {
+                    return goCallbackToWord(f(goCallbackFromWord<T1>(a1), goCallbackFromWord<T2>(a2),
+                                              goCallbackFromWord<T3>(a3), goCallbackFromWord<T4>(a4),
+                                              goCallbackFromWord<T5>(a5), goCallbackFromWord<T6>(a6),
+                                              goCallbackFromWord<T7>(a7), goCallbackFromWord<T8>(a8),
+                                              goCallbackFromWord<T9>(a9), goCallbackFromWord<T10>(a10)));
+                }
+                finally { runtime_package.syscallCallbackExit(entered); }
+            });
+        }
+    }
+
+    private static class GoCallbackBinder11<T1, T2, T3, T4, T5, T6, T7, T8, T9, T10, T11, TR>
+    {
+        public static Delegate BindReflective(Delegate d) =>
+            Bind(goCallbackRetarget<Func<T1, T2, T3, T4, T5, T6, T7, T8, T9, T10, T11, TR>>(d));
+
+        public static Delegate Bind(Func<T1, T2, T3, T4, T5, T6, T7, T8, T9, T10, T11, TR> f)
+        {
+            goCallbackCheckArg<T1>(); goCallbackCheckArg<T2>(); goCallbackCheckArg<T3>(); goCallbackCheckArg<T4>();
+            goCallbackCheckArg<T5>(); goCallbackCheckArg<T6>(); goCallbackCheckArg<T7>(); goCallbackCheckArg<T8>();
+            goCallbackCheckArg<T9>(); goCallbackCheckArg<T10>(); goCallbackCheckArg<T11>();
+            goCallbackCheckResult<TR>();
+            return new GoCallbackShim11((a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11) =>
+            {
+                runtime_package.GoCallbackCrossing entered = runtime_package.syscallCallbackEnter();
+
+                try
+                {
+                    return goCallbackToWord(f(goCallbackFromWord<T1>(a1), goCallbackFromWord<T2>(a2),
+                                              goCallbackFromWord<T3>(a3), goCallbackFromWord<T4>(a4),
+                                              goCallbackFromWord<T5>(a5), goCallbackFromWord<T6>(a6),
+                                              goCallbackFromWord<T7>(a7), goCallbackFromWord<T8>(a8),
+                                              goCallbackFromWord<T9>(a9), goCallbackFromWord<T10>(a10),
+                                              goCallbackFromWord<T11>(a11)));
+                }
+                finally { runtime_package.syscallCallbackExit(entered); }
+            });
+        }
+    }
+
+    private static class GoCallbackBinder12<T1, T2, T3, T4, T5, T6, T7, T8, T9, T10, T11, T12, TR>
+    {
+        public static Delegate BindReflective(Delegate d) =>
+            Bind(goCallbackRetarget<Func<T1, T2, T3, T4, T5, T6, T7, T8, T9, T10, T11, T12, TR>>(d));
+
+        public static Delegate Bind(Func<T1, T2, T3, T4, T5, T6, T7, T8, T9, T10, T11, T12, TR> f)
+        {
+            goCallbackCheckArg<T1>(); goCallbackCheckArg<T2>(); goCallbackCheckArg<T3>(); goCallbackCheckArg<T4>();
+            goCallbackCheckArg<T5>(); goCallbackCheckArg<T6>(); goCallbackCheckArg<T7>(); goCallbackCheckArg<T8>();
+            goCallbackCheckArg<T9>(); goCallbackCheckArg<T10>(); goCallbackCheckArg<T11>(); goCallbackCheckArg<T12>();
+            goCallbackCheckResult<TR>();
+            return new GoCallbackShim12((a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11, a12) =>
+            {
+                runtime_package.GoCallbackCrossing entered = runtime_package.syscallCallbackEnter();
+
+                try
+                {
+                    return goCallbackToWord(f(goCallbackFromWord<T1>(a1), goCallbackFromWord<T2>(a2),
+                                              goCallbackFromWord<T3>(a3), goCallbackFromWord<T4>(a4),
+                                              goCallbackFromWord<T5>(a5), goCallbackFromWord<T6>(a6),
+                                              goCallbackFromWord<T7>(a7), goCallbackFromWord<T8>(a8),
+                                              goCallbackFromWord<T9>(a9), goCallbackFromWord<T10>(a10),
+                                              goCallbackFromWord<T11>(a11), goCallbackFromWord<T12>(a12)));
+                }
+                finally { runtime_package.syscallCallbackExit(entered); }
+            });
+        }
+    }
+
+    private static class GoCallbackBinder13<T1, T2, T3, T4, T5, T6, T7, T8, T9, T10, T11, T12, T13, TR>
+    {
+        public static Delegate BindReflective(Delegate d) =>
+            Bind(goCallbackRetarget<Func<T1, T2, T3, T4, T5, T6, T7, T8, T9, T10, T11, T12, T13, TR>>(d));
+
+        public static Delegate Bind(Func<T1, T2, T3, T4, T5, T6, T7, T8, T9, T10, T11, T12, T13, TR> f)
+        {
+            goCallbackCheckArg<T1>(); goCallbackCheckArg<T2>(); goCallbackCheckArg<T3>(); goCallbackCheckArg<T4>();
+            goCallbackCheckArg<T5>(); goCallbackCheckArg<T6>(); goCallbackCheckArg<T7>(); goCallbackCheckArg<T8>();
+            goCallbackCheckArg<T9>(); goCallbackCheckArg<T10>(); goCallbackCheckArg<T11>(); goCallbackCheckArg<T12>();
+            goCallbackCheckArg<T13>();
+            goCallbackCheckResult<TR>();
+            return new GoCallbackShim13((a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11, a12, a13) =>
+            {
+                runtime_package.GoCallbackCrossing entered = runtime_package.syscallCallbackEnter();
+
+                try
+                {
+                    return goCallbackToWord(f(goCallbackFromWord<T1>(a1), goCallbackFromWord<T2>(a2),
+                                              goCallbackFromWord<T3>(a3), goCallbackFromWord<T4>(a4),
+                                              goCallbackFromWord<T5>(a5), goCallbackFromWord<T6>(a6),
+                                              goCallbackFromWord<T7>(a7), goCallbackFromWord<T8>(a8),
+                                              goCallbackFromWord<T9>(a9), goCallbackFromWord<T10>(a10),
+                                              goCallbackFromWord<T11>(a11), goCallbackFromWord<T12>(a12),
+                                              goCallbackFromWord<T13>(a13)));
+                }
+                finally { runtime_package.syscallCallbackExit(entered); }
+            });
+        }
+    }
+
+    private static class GoCallbackBinder14<T1, T2, T3, T4, T5, T6, T7, T8, T9, T10, T11, T12, T13, T14, TR>
+    {
+        public static Delegate BindReflective(Delegate d) =>
+            Bind(goCallbackRetarget<Func<T1, T2, T3, T4, T5, T6, T7, T8, T9, T10, T11, T12, T13, T14, TR>>(d));
+
+        public static Delegate Bind(Func<T1, T2, T3, T4, T5, T6, T7, T8, T9, T10, T11, T12, T13, T14, TR> f)
+        {
+            goCallbackCheckArg<T1>(); goCallbackCheckArg<T2>(); goCallbackCheckArg<T3>(); goCallbackCheckArg<T4>();
+            goCallbackCheckArg<T5>(); goCallbackCheckArg<T6>(); goCallbackCheckArg<T7>(); goCallbackCheckArg<T8>();
+            goCallbackCheckArg<T9>(); goCallbackCheckArg<T10>(); goCallbackCheckArg<T11>(); goCallbackCheckArg<T12>();
+            goCallbackCheckArg<T13>(); goCallbackCheckArg<T14>();
+            goCallbackCheckResult<TR>();
+            return new GoCallbackShim14((a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11, a12, a13, a14) =>
+            {
+                runtime_package.GoCallbackCrossing entered = runtime_package.syscallCallbackEnter();
+
+                try
+                {
+                    return goCallbackToWord(f(goCallbackFromWord<T1>(a1), goCallbackFromWord<T2>(a2),
+                                              goCallbackFromWord<T3>(a3), goCallbackFromWord<T4>(a4),
+                                              goCallbackFromWord<T5>(a5), goCallbackFromWord<T6>(a6),
+                                              goCallbackFromWord<T7>(a7), goCallbackFromWord<T8>(a8),
+                                              goCallbackFromWord<T9>(a9), goCallbackFromWord<T10>(a10),
+                                              goCallbackFromWord<T11>(a11), goCallbackFromWord<T12>(a12),
+                                              goCallbackFromWord<T13>(a13), goCallbackFromWord<T14>(a14)));
+                }
+                finally { runtime_package.syscallCallbackExit(entered); }
+            });
+        }
+    }
+
+    private static class GoCallbackBinder15<T1, T2, T3, T4, T5, T6, T7, T8, T9, T10, T11, T12, T13, T14, T15, TR>
+    {
+        public static Delegate BindReflective(Delegate d) =>
+            Bind(goCallbackRetarget<Func<T1, T2, T3, T4, T5, T6, T7, T8, T9, T10, T11, T12, T13, T14, T15, TR>>(d));
+
+        public static Delegate Bind(Func<T1, T2, T3, T4, T5, T6, T7, T8, T9, T10, T11, T12, T13, T14, T15, TR> f)
+        {
+            goCallbackCheckArg<T1>(); goCallbackCheckArg<T2>(); goCallbackCheckArg<T3>(); goCallbackCheckArg<T4>();
+            goCallbackCheckArg<T5>(); goCallbackCheckArg<T6>(); goCallbackCheckArg<T7>(); goCallbackCheckArg<T8>();
+            goCallbackCheckArg<T9>(); goCallbackCheckArg<T10>(); goCallbackCheckArg<T11>(); goCallbackCheckArg<T12>();
+            goCallbackCheckArg<T13>(); goCallbackCheckArg<T14>(); goCallbackCheckArg<T15>();
+            goCallbackCheckResult<TR>();
+            return new GoCallbackShim15((a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11, a12, a13, a14, a15) =>
+            {
+                runtime_package.GoCallbackCrossing entered = runtime_package.syscallCallbackEnter();
+
+                try
+                {
+                    return goCallbackToWord(f(goCallbackFromWord<T1>(a1), goCallbackFromWord<T2>(a2),
+                                              goCallbackFromWord<T3>(a3), goCallbackFromWord<T4>(a4),
+                                              goCallbackFromWord<T5>(a5), goCallbackFromWord<T6>(a6),
+                                              goCallbackFromWord<T7>(a7), goCallbackFromWord<T8>(a8),
+                                              goCallbackFromWord<T9>(a9), goCallbackFromWord<T10>(a10),
+                                              goCallbackFromWord<T11>(a11), goCallbackFromWord<T12>(a12),
+                                              goCallbackFromWord<T13>(a13), goCallbackFromWord<T14>(a14),
+                                              goCallbackFromWord<T15>(a15)));
+                }
+                finally { runtime_package.syscallCallbackExit(entered); }
+            });
+        }
+    }
+
+    private static class GoCallbackBinder16<T1, T2, T3, T4, T5, T6, T7, T8, T9, T10, T11, T12, T13, T14, T15, T16, TR>
+    {
+        public static Delegate BindReflective(Delegate d) =>
+            Bind(goCallbackRetarget<
+                Func<T1, T2, T3, T4, T5, T6, T7, T8, T9, T10, T11, T12, T13, T14, T15, T16, TR>>(d));
+
+        public static Delegate Bind(Func<T1, T2, T3, T4, T5, T6, T7, T8, T9, T10, T11, T12, T13, T14, T15, T16, TR> f)
+        {
+            goCallbackCheckArg<T1>(); goCallbackCheckArg<T2>(); goCallbackCheckArg<T3>(); goCallbackCheckArg<T4>();
+            goCallbackCheckArg<T5>(); goCallbackCheckArg<T6>(); goCallbackCheckArg<T7>(); goCallbackCheckArg<T8>();
+            goCallbackCheckArg<T9>(); goCallbackCheckArg<T10>(); goCallbackCheckArg<T11>(); goCallbackCheckArg<T12>();
+            goCallbackCheckArg<T13>(); goCallbackCheckArg<T14>(); goCallbackCheckArg<T15>(); goCallbackCheckArg<T16>();
+            goCallbackCheckResult<TR>();
+            return new GoCallbackShim16((a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11, a12, a13, a14, a15, a16) =>
+            {
+                runtime_package.GoCallbackCrossing entered = runtime_package.syscallCallbackEnter();
+
+                try
+                {
+                    return goCallbackToWord(f(goCallbackFromWord<T1>(a1), goCallbackFromWord<T2>(a2),
+                                              goCallbackFromWord<T3>(a3), goCallbackFromWord<T4>(a4),
+                                              goCallbackFromWord<T5>(a5), goCallbackFromWord<T6>(a6),
+                                              goCallbackFromWord<T7>(a7), goCallbackFromWord<T8>(a8),
+                                              goCallbackFromWord<T9>(a9), goCallbackFromWord<T10>(a10),
+                                              goCallbackFromWord<T11>(a11), goCallbackFromWord<T12>(a12),
+                                              goCallbackFromWord<T13>(a13), goCallbackFromWord<T14>(a14),
+                                              goCallbackFromWord<T15>(a15), goCallbackFromWord<T16>(a16)));
                 }
                 finally { runtime_package.syscallCallbackExit(entered); }
             });
@@ -284,6 +698,17 @@ partial class syscall_package
                 },
                 d => GoCallbackBinder2<T1, T2, TR>.Bind(typed(d))));
 
+        /// <summary>Registers a three-argument callback shape.</summary>
+        public static void Register<T1, T2, T3, TR>(Type funcType,
+            Func<Delegate, Func<T1, T2, T3, TR>> typed) =>
+            add(funcType, new GoCallbackShape(
+                static () =>
+                {
+                    goCallbackCheckFloatResult<TR>();
+                    goCallbackCheckFloatArg<T1>(); goCallbackCheckFloatArg<T2>(); goCallbackCheckFloatArg<T3>();
+                },
+                d => GoCallbackBinder3<T1, T2, T3, TR>.Bind(typed(d))));
+
         /// <summary>Registers a four-argument callback shape.</summary>
         public static void Register<T1, T2, T3, T4, TR>(Type funcType,
             Func<Delegate, Func<T1, T2, T3, T4, TR>> typed) =>
@@ -296,9 +721,179 @@ partial class syscall_package
                 },
                 d => GoCallbackBinder4<T1, T2, T3, T4, TR>.Bind(typed(d))));
 
+        /// <summary>Registers a five-argument callback shape.</summary>
+        public static void Register<T1, T2, T3, T4, T5, TR>(Type funcType,
+            Func<Delegate, Func<T1, T2, T3, T4, T5, TR>> typed) =>
+            add(funcType, new GoCallbackShape(
+                static () =>
+                {
+                    goCallbackCheckFloatResult<TR>();
+                    goCallbackCheckFloatArg<T1>(); goCallbackCheckFloatArg<T2>(); goCallbackCheckFloatArg<T3>();
+                    goCallbackCheckFloatArg<T4>(); goCallbackCheckFloatArg<T5>();
+                },
+                d => GoCallbackBinder5<T1, T2, T3, T4, T5, TR>.Bind(typed(d))));
+
+        /// <summary>Registers a six-argument callback shape.</summary>
+        public static void Register<T1, T2, T3, T4, T5, T6, TR>(Type funcType,
+            Func<Delegate, Func<T1, T2, T3, T4, T5, T6, TR>> typed) =>
+            add(funcType, new GoCallbackShape(
+                static () =>
+                {
+                    goCallbackCheckFloatResult<TR>();
+                    goCallbackCheckFloatArg<T1>(); goCallbackCheckFloatArg<T2>(); goCallbackCheckFloatArg<T3>();
+                    goCallbackCheckFloatArg<T4>(); goCallbackCheckFloatArg<T5>(); goCallbackCheckFloatArg<T6>();
+                },
+                d => GoCallbackBinder6<T1, T2, T3, T4, T5, T6, TR>.Bind(typed(d))));
+
+        /// <summary>Registers a seven-argument callback shape.</summary>
+        public static void Register<T1, T2, T3, T4, T5, T6, T7, TR>(Type funcType,
+            Func<Delegate, Func<T1, T2, T3, T4, T5, T6, T7, TR>> typed) =>
+            add(funcType, new GoCallbackShape(
+                static () =>
+                {
+                    goCallbackCheckFloatResult<TR>();
+                    goCallbackCheckFloatArg<T1>(); goCallbackCheckFloatArg<T2>(); goCallbackCheckFloatArg<T3>();
+                    goCallbackCheckFloatArg<T4>(); goCallbackCheckFloatArg<T5>(); goCallbackCheckFloatArg<T6>();
+                    goCallbackCheckFloatArg<T7>();
+                },
+                d => GoCallbackBinder7<T1, T2, T3, T4, T5, T6, T7, TR>.Bind(typed(d))));
+
+        /// <summary>Registers a eight-argument callback shape.</summary>
+        public static void Register<T1, T2, T3, T4, T5, T6, T7, T8, TR>(Type funcType,
+            Func<Delegate, Func<T1, T2, T3, T4, T5, T6, T7, T8, TR>> typed) =>
+            add(funcType, new GoCallbackShape(
+                static () =>
+                {
+                    goCallbackCheckFloatResult<TR>();
+                    goCallbackCheckFloatArg<T1>(); goCallbackCheckFloatArg<T2>(); goCallbackCheckFloatArg<T3>();
+                    goCallbackCheckFloatArg<T4>(); goCallbackCheckFloatArg<T5>(); goCallbackCheckFloatArg<T6>();
+                    goCallbackCheckFloatArg<T7>(); goCallbackCheckFloatArg<T8>();
+                },
+                d => GoCallbackBinder8<T1, T2, T3, T4, T5, T6, T7, T8, TR>.Bind(typed(d))));
+
+        /// <summary>Registers a nine-argument callback shape.</summary>
+        public static void Register<T1, T2, T3, T4, T5, T6, T7, T8, T9, TR>(Type funcType,
+            Func<Delegate, Func<T1, T2, T3, T4, T5, T6, T7, T8, T9, TR>> typed) =>
+            add(funcType, new GoCallbackShape(
+                static () =>
+                {
+                    goCallbackCheckFloatResult<TR>();
+                    goCallbackCheckFloatArg<T1>(); goCallbackCheckFloatArg<T2>(); goCallbackCheckFloatArg<T3>();
+                    goCallbackCheckFloatArg<T4>(); goCallbackCheckFloatArg<T5>(); goCallbackCheckFloatArg<T6>();
+                    goCallbackCheckFloatArg<T7>(); goCallbackCheckFloatArg<T8>(); goCallbackCheckFloatArg<T9>();
+                },
+                d => GoCallbackBinder9<T1, T2, T3, T4, T5, T6, T7, T8, T9, TR>.Bind(typed(d))));
+
+        /// <summary>Registers a ten-argument callback shape.</summary>
+        public static void Register<T1, T2, T3, T4, T5, T6, T7, T8, T9, T10, TR>(Type funcType,
+            Func<Delegate, Func<T1, T2, T3, T4, T5, T6, T7, T8, T9, T10, TR>> typed) =>
+            add(funcType, new GoCallbackShape(
+                static () =>
+                {
+                    goCallbackCheckFloatResult<TR>();
+                    goCallbackCheckFloatArg<T1>(); goCallbackCheckFloatArg<T2>(); goCallbackCheckFloatArg<T3>();
+                    goCallbackCheckFloatArg<T4>(); goCallbackCheckFloatArg<T5>(); goCallbackCheckFloatArg<T6>();
+                    goCallbackCheckFloatArg<T7>(); goCallbackCheckFloatArg<T8>(); goCallbackCheckFloatArg<T9>();
+                    goCallbackCheckFloatArg<T10>();
+                },
+                d => GoCallbackBinder10<T1, T2, T3, T4, T5, T6, T7, T8, T9, T10, TR>.Bind(typed(d))));
+
+        /// <summary>Registers a eleven-argument callback shape.</summary>
+        public static void Register<T1, T2, T3, T4, T5, T6, T7, T8, T9, T10, T11, TR>(Type funcType,
+            Func<Delegate, Func<T1, T2, T3, T4, T5, T6, T7, T8, T9, T10, T11, TR>> typed) =>
+            add(funcType, new GoCallbackShape(
+                static () =>
+                {
+                    goCallbackCheckFloatResult<TR>();
+                    goCallbackCheckFloatArg<T1>(); goCallbackCheckFloatArg<T2>(); goCallbackCheckFloatArg<T3>();
+                    goCallbackCheckFloatArg<T4>(); goCallbackCheckFloatArg<T5>(); goCallbackCheckFloatArg<T6>();
+                    goCallbackCheckFloatArg<T7>(); goCallbackCheckFloatArg<T8>(); goCallbackCheckFloatArg<T9>();
+                    goCallbackCheckFloatArg<T10>(); goCallbackCheckFloatArg<T11>();
+                },
+                d => GoCallbackBinder11<T1, T2, T3, T4, T5, T6, T7, T8, T9, T10, T11, TR>.Bind(typed(d))));
+
+        /// <summary>Registers a twelve-argument callback shape.</summary>
+        public static void Register<T1, T2, T3, T4, T5, T6, T7, T8, T9, T10, T11, T12, TR>(Type funcType,
+            Func<Delegate, Func<T1, T2, T3, T4, T5, T6, T7, T8, T9, T10, T11, T12, TR>> typed) =>
+            add(funcType, new GoCallbackShape(
+                static () =>
+                {
+                    goCallbackCheckFloatResult<TR>();
+                    goCallbackCheckFloatArg<T1>(); goCallbackCheckFloatArg<T2>(); goCallbackCheckFloatArg<T3>();
+                    goCallbackCheckFloatArg<T4>(); goCallbackCheckFloatArg<T5>(); goCallbackCheckFloatArg<T6>();
+                    goCallbackCheckFloatArg<T7>(); goCallbackCheckFloatArg<T8>(); goCallbackCheckFloatArg<T9>();
+                    goCallbackCheckFloatArg<T10>(); goCallbackCheckFloatArg<T11>(); goCallbackCheckFloatArg<T12>();
+                },
+                d => GoCallbackBinder12<T1, T2, T3, T4, T5, T6, T7, T8, T9, T10, T11, T12, TR>.Bind(typed(d))));
+
+        /// <summary>Registers a thirteen-argument callback shape.</summary>
+        public static void Register<T1, T2, T3, T4, T5, T6, T7, T8, T9, T10, T11, T12, T13, TR>(Type funcType,
+            Func<Delegate, Func<T1, T2, T3, T4, T5, T6, T7, T8, T9, T10, T11, T12, T13, TR>> typed) =>
+            add(funcType, new GoCallbackShape(
+                static () =>
+                {
+                    goCallbackCheckFloatResult<TR>();
+                    goCallbackCheckFloatArg<T1>(); goCallbackCheckFloatArg<T2>(); goCallbackCheckFloatArg<T3>();
+                    goCallbackCheckFloatArg<T4>(); goCallbackCheckFloatArg<T5>(); goCallbackCheckFloatArg<T6>();
+                    goCallbackCheckFloatArg<T7>(); goCallbackCheckFloatArg<T8>(); goCallbackCheckFloatArg<T9>();
+                    goCallbackCheckFloatArg<T10>(); goCallbackCheckFloatArg<T11>(); goCallbackCheckFloatArg<T12>();
+                    goCallbackCheckFloatArg<T13>();
+                },
+                d => GoCallbackBinder13<T1, T2, T3, T4, T5, T6, T7, T8, T9, T10, T11, T12, T13, TR>.Bind(typed(d))));
+
+        /// <summary>Registers a fourteen-argument callback shape.</summary>
+        public static void Register<T1, T2, T3, T4, T5, T6, T7, T8, T9, T10, T11, T12, T13, T14, TR>(Type funcType,
+            Func<Delegate, Func<T1, T2, T3, T4, T5, T6, T7, T8, T9, T10, T11, T12, T13, T14, TR>> typed) =>
+            add(funcType, new GoCallbackShape(
+                static () =>
+                {
+                    goCallbackCheckFloatResult<TR>();
+                    goCallbackCheckFloatArg<T1>(); goCallbackCheckFloatArg<T2>(); goCallbackCheckFloatArg<T3>();
+                    goCallbackCheckFloatArg<T4>(); goCallbackCheckFloatArg<T5>(); goCallbackCheckFloatArg<T6>();
+                    goCallbackCheckFloatArg<T7>(); goCallbackCheckFloatArg<T8>(); goCallbackCheckFloatArg<T9>();
+                    goCallbackCheckFloatArg<T10>(); goCallbackCheckFloatArg<T11>(); goCallbackCheckFloatArg<T12>();
+                    goCallbackCheckFloatArg<T13>(); goCallbackCheckFloatArg<T14>();
+                },
+                d => GoCallbackBinder14<T1, T2, T3, T4, T5, T6, T7, T8, T9, T10, T11, T12, T13, T14, TR>
+                    .Bind(typed(d))));
+
+        /// <summary>Registers a fifteen-argument callback shape.</summary>
+        public static void Register<T1, T2, T3, T4, T5, T6, T7, T8, T9, T10, T11, T12, T13, T14, T15, TR>(Type funcType,
+            Func<Delegate, Func<T1, T2, T3, T4, T5, T6, T7, T8, T9, T10, T11, T12, T13, T14, T15, TR>> typed) =>
+            add(funcType, new GoCallbackShape(
+                static () =>
+                {
+                    goCallbackCheckFloatResult<TR>();
+                    goCallbackCheckFloatArg<T1>(); goCallbackCheckFloatArg<T2>(); goCallbackCheckFloatArg<T3>();
+                    goCallbackCheckFloatArg<T4>(); goCallbackCheckFloatArg<T5>(); goCallbackCheckFloatArg<T6>();
+                    goCallbackCheckFloatArg<T7>(); goCallbackCheckFloatArg<T8>(); goCallbackCheckFloatArg<T9>();
+                    goCallbackCheckFloatArg<T10>(); goCallbackCheckFloatArg<T11>(); goCallbackCheckFloatArg<T12>();
+                    goCallbackCheckFloatArg<T13>(); goCallbackCheckFloatArg<T14>(); goCallbackCheckFloatArg<T15>();
+                },
+                d => GoCallbackBinder15<T1, T2, T3, T4, T5, T6, T7, T8, T9, T10, T11, T12, T13, T14, T15, TR>
+                    .Bind(typed(d))));
+
+        /// <summary>Registers a sixteen-argument callback shape.</summary>
+        public static void Register<T1, T2, T3, T4, T5, T6, T7, T8, T9, T10, T11, T12, T13, T14, T15, T16, TR>(
+            Type funcType,
+            Func<Delegate, Func<T1, T2, T3, T4, T5, T6, T7, T8, T9, T10, T11, T12, T13, T14, T15, T16, TR>> typed) =>
+            add(funcType, new GoCallbackShape(
+                static () =>
+                {
+                    goCallbackCheckFloatResult<TR>();
+                    goCallbackCheckFloatArg<T1>(); goCallbackCheckFloatArg<T2>(); goCallbackCheckFloatArg<T3>();
+                    goCallbackCheckFloatArg<T4>(); goCallbackCheckFloatArg<T5>(); goCallbackCheckFloatArg<T6>();
+                    goCallbackCheckFloatArg<T7>(); goCallbackCheckFloatArg<T8>(); goCallbackCheckFloatArg<T9>();
+                    goCallbackCheckFloatArg<T10>(); goCallbackCheckFloatArg<T11>(); goCallbackCheckFloatArg<T12>();
+                    goCallbackCheckFloatArg<T13>(); goCallbackCheckFloatArg<T14>(); goCallbackCheckFloatArg<T15>();
+                    goCallbackCheckFloatArg<T16>();
+                },
+                d => GoCallbackBinder16<T1, T2, T3, T4, T5, T6, T7, T8, T9, T10, T11, T12, T13, T14, T15, T16, TR>
+                    .Bind(typed(d))));
+
         /// <summary>
-        /// Registers a callback shape no binder takes (no result, or an arity other than 0, 1, 2 and 4), with the
-        /// facts go2cs-gen read from it.
+        /// Registers a callback shape no binder takes (no result, a float, or an arity this syscall has no Register
+        /// overload for), with the facts go2cs-gen read from it.
         /// </summary>
         public static void Refusal(Type funcType, int arity, bool hasResult, bool floatResult, bool floatArgument) =>
             add(funcType, new GoCallbackShape(
@@ -330,7 +925,7 @@ partial class syscall_package
         if (floatArgument)
             throw panic("compileCallback: float arguments not supported");
 
-        if (arity is not (0 or 1 or 2 or 4))
+        if (arity is < 0 or > goCallbackMaxArity)
             throw goCallbackArityRefusal(arity);
 
         // Facts that refuse nothing describe a shape a binder takes; the generator registers those with Register,
@@ -338,14 +933,16 @@ partial class syscall_package
         throw panic("compileCallback: a refusal was registered for a shape that refuses nothing");
     }
 
-    // §12: arities 0/1/2/4 are everything the consumers reach without gcc; the 2..10 range is a bounded,
-    // enumerated follow-on. This refusal deliberately does NOT borrow Go's "type … is currently not
-    // supported" text: Go has no unsupported-arity case at all (any arity fitting the frame works there),
-    // so this is OUR limitation and it says so rather than dressing itself as Go's contract.
+    // The most arguments a binder takes: a Func names at most 16.
+    private const int goCallbackMaxArity = 16;
+
+    // This refusal deliberately does NOT borrow Go's "type … is currently not supported" text: Go has no
+    // unsupported-arity case at all (any arity whose frame fits 64 words works there, and past that Go says
+    // "function argument frame too large"), so this is OUR limitation and it says so, with Go's rule beside it.
     private static PanicException goCallbackArityRefusal(int arity) =>
-        panic("compileCallback: " + arity +
-              "-argument callbacks are not implemented in this port; arities 0, 1, 2 and 4 are " +
-              "(docs/phase4/DESIGN-managed-newcallback.md §12)");
+        panic("compileCallback: " + arity + "-argument callbacks are not implemented in this port; arities 0 to " +
+              goCallbackMaxArity + " are, where Go takes any argument frame up to 64 words " +
+              "(docs/phase4/DESIGN-managed-newcallback.md §16)");
 
     /// <summary>
     /// Marks a method that passes its own <c>any</c> parameter straight to <c>NewCallback</c> or
@@ -450,18 +1047,11 @@ partial class syscall_package
                 throw panic("compileCallback: float arguments not supported");
         }
 
-        Type[] targs;
-        Type open;
-        switch (ps.Length)
-        {
-            case 0: open = typeof(GoCallbackBinder0<>);       targs = [ret]; break;
-            case 1: open = typeof(GoCallbackBinder1<,>);      targs = [ps[0].ParameterType, ret]; break;
-            case 2: open = typeof(GoCallbackBinder2<,,>);     targs = [ps[0].ParameterType, ps[1].ParameterType, ret]; break;
-            case 4: open = typeof(GoCallbackBinder4<,,,,>);   targs = [ps[0].ParameterType, ps[1].ParameterType,
-                                                                       ps[2].ParameterType, ps[3].ParameterType, ret]; break;
-            default:
-                throw goCallbackArityRefusal(ps.Length);
-        }
+        if (ps.Length >= s_goCallbackBinders.Length)
+            throw goCallbackArityRefusal(ps.Length);
+
+        Type open = s_goCallbackBinders[ps.Length];
+        Type[] targs = [.. ps.Select(p => p.ParameterType), ret];
 
         if (s_goCallbacks.Count >= goCallbackMax)
             throw panic("too many callback functions");
@@ -476,6 +1066,22 @@ partial class syscall_package
             .GetMethod("BindReflective", BindingFlags.Public | BindingFlags.Static)!
             .Invoke(null, BindingFlags.DoNotWrapExceptions, null, [d], null)!;
     }
+
+    // The binder for each arity, indexed by it: 0 to 16, every arity a Func can name.
+    private static readonly Type[] s_goCallbackBinders =
+    [
+        typeof(GoCallbackBinder0<>), typeof(GoCallbackBinder1<,>), typeof(GoCallbackBinder2<,,>),
+        typeof(GoCallbackBinder3<,,,>), typeof(GoCallbackBinder4<,,,,>), typeof(GoCallbackBinder5<,,,,,>),
+        typeof(GoCallbackBinder6<,,,,,,>), typeof(GoCallbackBinder7<,,,,,,,>), typeof(GoCallbackBinder8<,,,,,,,,>),
+        typeof(GoCallbackBinder9<,,,,,,,,,>), typeof(GoCallbackBinder10<,,,,,,,,,,>),
+        typeof(GoCallbackBinder11<,,,,,,,,,,,>), typeof(GoCallbackBinder12<,,,,,,,,,,,,>),
+        typeof(GoCallbackBinder13<,,,,,,,,,,,,,>), typeof(GoCallbackBinder14<,,,,,,,,,,,,,,>),
+        typeof(GoCallbackBinder15<,,,,,,,,,,,,,,,>), typeof(GoCallbackBinder16<,,,,,,,,,,,,,,,,>)
+    ];
+
+    // The reflective binders retarget the converted delegate the caller passed onto the binder's Func.
+    private static TFunc goCallbackRetarget<TFunc>(Delegate d) where TFunc : Delegate =>
+        (TFunc)Delegate.CreateDelegate(typeof(TFunc), d.Target, d.Method);
 
     // Go refuses float arguments and float results by KIND. The converted float types alias the CLR's,
     // so identity against them is the same test.

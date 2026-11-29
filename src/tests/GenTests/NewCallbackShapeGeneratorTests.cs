@@ -34,6 +34,62 @@ public class NewCallbackShapeGeneratorTests
 
             public static class GoNewCallbackShapes
             {
+                public static void Register<TR>(System.Type t,
+                    System.Func<System.Delegate, System.Func<TR>> f) { }
+                public static void Register<T1, TR>(System.Type t,
+                    System.Func<System.Delegate, System.Func<T1, TR>> f) { }
+                public static void Register<T1, T2, TR>(System.Type t,
+                    System.Func<System.Delegate, System.Func<T1, T2, TR>> f) { }
+                public static void Register<T1, T2, T3, TR>(System.Type t,
+                    System.Func<System.Delegate, System.Func<T1, T2, T3, TR>> f) { }
+                public static void Register<T1, T2, T3, T4, TR>(System.Type t,
+                    System.Func<System.Delegate, System.Func<T1, T2, T3, T4, TR>> f) { }
+                public static void Register<T1, T2, T3, T4, T5, TR>(System.Type t,
+                    System.Func<System.Delegate, System.Func<T1, T2, T3, T4, T5, TR>> f) { }
+                public static void Register<T1, T2, T3, T4, T5, T6, TR>(System.Type t,
+                    System.Func<System.Delegate, System.Func<T1, T2, T3, T4, T5, T6, TR>> f) { }
+                public static void Register<T1, T2, T3, T4, T5, T6, T7, TR>(System.Type t,
+                    System.Func<System.Delegate, System.Func<T1, T2, T3, T4, T5, T6, T7, TR>> f) { }
+                public static void Register<T1, T2, T3, T4, T5, T6, T7, T8, TR>(System.Type t,
+                    System.Func<System.Delegate, System.Func<T1, T2, T3, T4, T5, T6, T7, T8, TR>> f) { }
+                public static void Register<T1, T2, T3, T4, T5, T6, T7, T8, T9, TR>(System.Type t,
+                    System.Func<System.Delegate, System.Func<T1, T2, T3, T4, T5, T6, T7, T8, T9, TR>> f) { }
+                public static void Register<T1, T2, T3, T4, T5, T6, T7, T8, T9, T10, TR>(System.Type t,
+                    System.Func<System.Delegate, System.Func<T1, T2, T3, T4, T5, T6, T7, T8, T9, T10, TR>> f) { }
+                public static void Register<T1, T2, T3, T4, T5, T6, T7, T8, T9, T10, T11, TR>(System.Type t,
+                    System.Func<System.Delegate, System.Func<T1, T2, T3, T4, T5, T6, T7, T8, T9, T10, T11, TR>> f) { }
+                public static void Register<T1, T2, T3, T4, T5, T6, T7, T8, T9, T10, T11, T12, TR>(System.Type t,
+                    System.Func<System.Delegate, System.Func<T1, T2, T3, T4, T5, T6, T7, T8, T9, T10, T11, T12, TR>> f) { }
+                public static void Register<T1, T2, T3, T4, T5, T6, T7, T8, T9, T10, T11, T12, T13, TR>(System.Type t,
+                    System.Func<System.Delegate, System.Func<T1, T2, T3, T4, T5, T6, T7, T8, T9, T10, T11, T12, T13, TR>> f) { }
+                public static void Register<T1, T2, T3, T4, T5, T6, T7, T8, T9, T10, T11, T12, T13, T14, TR>(System.Type t,
+                    System.Func<System.Delegate, System.Func<T1, T2, T3, T4, T5, T6, T7, T8, T9, T10, T11, T12, T13, T14, TR>> f) { }
+                public static void Register<T1, T2, T3, T4, T5, T6, T7, T8, T9, T10, T11, T12, T13, T14, T15, TR>(System.Type t,
+                    System.Func<System.Delegate, System.Func<T1, T2, T3, T4, T5, T6, T7, T8, T9, T10, T11, T12, T13, T14, T15, TR>> f) { }
+                public static void Register<T1, T2, T3, T4, T5, T6, T7, T8, T9, T10, T11, T12, T13, T14, T15, T16, TR>(System.Type t,
+                    System.Func<System.Delegate, System.Func<T1, T2, T3, T4, T5, T6, T7, T8, T9, T10, T11, T12, T13, T14, T15, T16, TR>> f) { }
+                public static void Refusal(System.Type t, int arity, bool hasResult, bool floatResult,
+                    bool floatArgument) { }
+            }
+
+            [System.AttributeUsage(System.AttributeTargets.Assembly, AllowMultiple = true)]
+            public sealed class GoNewCallbackForwarderAttribute(System.Type holder, string method, int parameter)
+                : System.Attribute { }
+        }
+        """;
+
+    // A syscall from before arities 3 and 5 to 16: Register for 0, 1, 2 and 4 only.
+    private const string FourAritySyscallStub =
+        """
+        namespace go;
+
+        public static partial class syscall_package
+        {
+            public static uintptr NewCallback(object fn) => default;
+            public static uintptr NewCallbackCDecl(object fn) => default;
+
+            public static class GoNewCallbackShapes
+            {
                 public static void Register<TR>(System.Type t, System.Func<System.Delegate, System.Func<TR>> f) { }
                 public static void Register<T1, TR>(System.Type t, System.Func<System.Delegate, System.Func<T1, TR>> f) { }
                 public static void Register<T1, T2, TR>(System.Type t,
@@ -176,8 +232,62 @@ public class NewCallbackShapeGeneratorTests
     }
 
     [TestMethod]
+    public void AritiesThreeAndSixteenRegister()
+    {
+        // syscall binds every arity a Func can name, 0 to 16, so arities 3 and 16 register as 1 and 4 do.
+        (string? generated, string[] errors) = Run(
+            """
+            namespace go;
+
+            public static partial class main_package
+            {
+                private static uintptr three(uintptr a1, uintptr a2, uintptr a3) => a1;
+                private static uintptr sixteen(uintptr a1, uintptr a2, uintptr a3, uintptr a4, uintptr a5, uintptr a6, uintptr a7, uintptr a8, uintptr a9, uintptr a10, uintptr a11, uintptr a12, uintptr a13, uintptr a14, uintptr a15, uintptr a16) => a1;
+
+                internal static void main()
+                {
+                    syscall_package.NewCallback(three);
+                    syscall_package.NewCallback(sixteen);
+                }
+            }
+            """);
+
+        Assert.IsNotNull(generated);
+        AssertCompiles(errors);
+        string four = string.Join(", ", Enumerable.Repeat(U, 4));
+        string seventeen = string.Join(", ", Enumerable.Repeat(U, 17));
+        StringAssert.Contains(generated, $"Register<{four}>(typeof(global::System.Func<{four}>)");
+        StringAssert.Contains(generated, $"Register<{seventeen}>(typeof(global::System.Func<{seventeen}>)");
+        Assert.IsFalse(generated.Contains("Refusal(", StringComparison.Ordinal), "nothing here refuses: " + generated);
+    }
+
+    [TestMethod]
+    public void AnArityTheSyscallHasNoRegisterForIsARefusal()
+    {
+        // A syscall from before arities 3 and 5 to 16 has no Register overload for them; naming one would break the
+        // build, so the shape is registered as a refusal, which that syscall reads as its own arity limit.
+        (string? generated, string[] errors) = Run(
+            """
+            namespace go;
+
+            public static partial class main_package
+            {
+                private static uintptr three(uintptr a1, uintptr a2, uintptr a3) => a1;
+
+                internal static void main() => syscall_package.NewCallback(three);
+            }
+            """, FourAritySyscallStub);
+
+        Assert.IsNotNull(generated);
+        AssertCompiles(errors);
+        StringAssert.Contains(generated, $"Refusal(typeof(global::System.Func<{U}, {U}, {U}, {U}>), 3, true, false, false);");
+    }
+
+    [TestMethod]
     public void AShapeNoBinderTakesRegistersARefusalWithItsFacts()
     {
+        // No result is a shape no binder takes on any syscall; an arity-3 float argument is one only on a syscall that
+        // binds 0, 1, 2 and 4 (on today's, arity 3 registers and its Check refuses the float).
         (string? generated, string[] errors) = Run(
             """
             namespace go;
@@ -193,7 +303,7 @@ public class NewCallbackShapeGeneratorTests
                     syscall_package.NewCallback(three);
                 }
             }
-            """);
+            """, FourAritySyscallStub);
 
         Assert.IsNotNull(generated);
         AssertCompiles(errors);

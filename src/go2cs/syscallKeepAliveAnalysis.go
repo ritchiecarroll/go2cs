@@ -251,6 +251,14 @@ func (v *Visitor) convSyscallFunnelCall(callExpr *ast.CallExpr) string {
 
 		if source == nil {
 			args[i] = v.convExpr(arg, nil)
+
+			// A spread last argument, `syscall.SyscallN(cb, args...)`, keeps its spread operator as
+			// convExprList's general path writes it; without it the slice reaches the variadic
+			// uintptr parameter as one argument (CS1503).
+			if callExpr.Ellipsis.IsValid() && i == len(callExpr.Args)-1 {
+				args[i] += "." + EllipsisOperator
+			}
+
 			continue
 		}
 
