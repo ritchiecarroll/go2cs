@@ -1318,6 +1318,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckLabeledEmptyStmt() => CheckTarget("LabeledEmptyStmt");
 
     [TestMethod]
+    public void CheckLabeledSelectBreak() => CheckTarget("LabeledSelectBreak");
+
+    [TestMethod]
     public void CheckLambdaFunctions() => CheckTarget("LambdaFunctions");
 
     [TestMethod]

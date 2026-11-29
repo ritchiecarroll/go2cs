@@ -814,6 +814,7 @@
     <Project Path="tests/Behavioral/LambdaNilOnlyReturnInference/LambdaNilOnlyReturnInference.csproj" />
     <Project Path="tests/Behavioral/LambdaReturnsPointerParam/LambdaReturnsPointerParam.csproj" />
     <Project Path="tests/Behavioral/LabeledEmptyStmt/LabeledEmptyStmt.csproj" />
+    <Project Path="tests/Behavioral/LabeledSelectBreak/LabeledSelectBreak.csproj" />
     <Project Path="tests/Behavioral/LargeUintptrConst/LargeUintptrConst.csproj" />
     <Project Path="tests/Behavioral/LazyPackageVars/LazyPackageVars.csproj" />
     <Project Path="tests/Behavioral/LazyPackageVars/tables/LazyPackageVars.tables.csproj" />
