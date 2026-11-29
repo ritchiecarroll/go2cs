@@ -1501,6 +1501,7 @@
     <Project Path="tests/Behavioral/VariadicInterfaceAssert/VariadicInterfaceAssert.csproj" />
     <Project Path="tests/Behavioral/VariadicLiftedElement/VariadicLiftedElement.csproj" />
     <Project Path="tests/Behavioral/VariadicNamedEmptyIface/VariadicNamedEmptyIface.csproj" />
+    <Project Path="tests/Behavioral/VariadicNilSpread/VariadicNilSpread.csproj" />
     <Project Path="tests/Behavioral/VariadicPackPassThrough/VariadicPackPassThrough.csproj" />
     <Project Path="tests/Behavioral/VariadicPointerParam/VariadicPointerParam.csproj" />
     <Project Path="tests/Behavioral/VariadicPromotedForwarder/VariadicPromotedForwarder.csproj" />

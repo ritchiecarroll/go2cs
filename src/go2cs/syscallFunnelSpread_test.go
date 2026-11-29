@@ -17,6 +17,9 @@
 // it exists only there. Both controls are the shapes the interception exists for and must keep:
 // a pointer-derived argument still routes through its keepalive temp, and a call with no spread
 // still renders no spread operator.
+//
+// A spread of untyped nil, `syscall.SyscallN(cb, nil...)`, joined 2026-11-29: the funnel wrote the nil as
+// `default` and appended the spread operator, `default.ꓸꓸꓸ`, which does not compile (BOARD 2026-11-28).
 
 package main
 
@@ -42,6 +45,12 @@ func spread(cb uintptr, args []uintptr) uintptr {
 	return r
 }
 
+// POSITIVE - a spread of untyped nil: the variadic parameter takes a nil slice, as with no arguments.
+func spreadNil(cb uintptr) uintptr {
+	r, _, _ := syscall.SyscallN(cb, nil...)
+	return r
+}
+
 // CONTROL - a pointer-derived argument, no spread: the keepalive temp, and no spread operator.
 func pointer(cb uintptr, buf []byte) uintptr {
 	r, _, _ := syscall.SyscallN(cb, uintptr(unsafe.Pointer(&buf[0])), uintptr(len(buf)))
@@ -49,7 +58,7 @@ func pointer(cb uintptr, buf []byte) uintptr {
 }
 
 func main() {
-	fmt.Println(spread(0, []uintptr{1, 2}), pointer(0, make([]byte, 8)))
+	fmt.Println(spread(0, []uintptr{1, 2}), spreadNil(0), pointer(0, make([]byte, 8)))
 }
 `
 
@@ -93,6 +102,12 @@ func TestSyscallFunnelSpreadArgument(t *testing.T) {
 
 	if body := emittedFunction(t, mainCs, "spread"); !strings.Contains(body, "syscall.SyscallN(cb, args."+EllipsisOperator+")") {
 		t.Errorf("the spread argument must keep its spread operator, `args.%s`:\n%s", EllipsisOperator, body)
+	}
+
+	// A spread of untyped nil is the nil slice of the parameter's type, as `[]uintptr(nil)` converts; a bare
+	// `default` gives the spread operator no type (CS8716 on `default.ꓸꓸꓸ`).
+	if body := emittedFunction(t, mainCs, "spreadNil"); !strings.Contains(body, "syscall.SyscallN(cb, slice<uintptr>(default)."+EllipsisOperator+")") {
+		t.Errorf("a spread of untyped nil must pass the parameter's nil slice, `slice<uintptr>(default).%s`:\n%s", EllipsisOperator, body)
 	}
 
 	body := emittedFunction(t, mainCs, "pointer")
