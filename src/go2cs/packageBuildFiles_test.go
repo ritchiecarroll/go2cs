@@ -160,14 +160,21 @@ func TestPackageConversionBuildsAndRunsTheHostFlavour(t *testing.T) {
 
 	runPackageConversion(t, input, output)
 
+	// A visitor's shell carries no platform. A hosted leg's does (os-matrix binds GoTargetOS/GoTargetArch for the job,
+	// and MSBuild reads environment variables as properties), which built the right flavour with no output build files
+	// at all: the first hosted red at 0dca1d2b47 read this arm PASS on linux. So both are removed here.
+	visitor := visitorEnvironment()
+
 	build := exec.Command(dotnet, "build", "-p:go2csPath="+filepath.ToSlash(treeSrc)+"/")
 	build.Dir = output
+	build.Env = visitor
 	if out, err := build.CombinedOutput(); err != nil {
 		t.Fatalf("dotnet build: %v\n%s", err, out)
 	}
 
 	run := exec.Command(dotnet, "run", "--no-build")
 	run.Dir = output
+	run.Env = visitor
 	got, err := run.CombinedOutput()
 	if err != nil {
 		t.Fatalf("dotnet run: %v\n%s", err, got)
@@ -176,4 +183,22 @@ func TestPackageConversionBuildsAndRunsTheHostFlavour(t *testing.T) {
 	if strings.TrimSpace(string(got)) != strings.TrimSpace(string(want)) {
 		t.Errorf("dotnet run printed %q, go run %q", got, want)
 	}
+}
+
+// visitorEnvironment is this process's environment without GoTargetOS or GoTargetArch, in any letter case: MSBuild
+// property names are case-insensitive, and so is the environment on windows.
+func visitorEnvironment() []string {
+	var env []string
+
+	for _, entry := range os.Environ() {
+		name, _, _ := strings.Cut(entry, "=")
+
+		if strings.EqualFold(name, "GoTargetOS") || strings.EqualFold(name, "GoTargetArch") {
+			continue
+		}
+
+		env = append(env, entry)
+	}
+
+	return env
 }
