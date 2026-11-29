@@ -45,7 +45,7 @@ A published Go module works the same way. `github.com/google/uuid` is `nugetgo.g
 dotnet add package nugetgo.github.com.google.uuid
 ```
 
-<!-- source: src/tests/CSharpConsumer/Program.cs:12-291 -->
+<!-- source: src/tests/CSharpConsumer/Program.cs:12, 23, 290-291 -->
 ```csharp
 using go.github.com.google;                 // the methods of github.com/google/uuid
 …
@@ -489,7 +489,7 @@ A C# array converts to a slice implicitly, and the slice **shares** the array, a
 array: a write through either one shows in the other. Converting a slice back to `T[]` makes a copy. `ToSpan()`
 gives a `Span<T>` over the slice's elements without copying.
 
-<!-- source: src/tests/CSharpConsumer/Program.cs:205-212 -->
+<!-- source: src/tests/CSharpConsumer/Program.cs:205-207, 209, 212 -->
 ```csharp
 int[] numbers = [1, 2, 3];
 slice<int> shared = numbers;        // wraps the same array: no copy
@@ -513,7 +513,7 @@ age, ok := ages["ann"]
 delete(ages, "bob")
 ```
 
-<!-- source: src/tests/CSharpConsumer/Program.cs:217-225 -->
+<!-- source: src/tests/CSharpConsumer/Program.cs:217-218, 220, 222, 224-225 -->
 ```csharp
 var ages = new map<@string, nint> { ["ann"] = 31, ["bob"] = 42 };
 nint unknown = ages["zed"];         // a missing key gives the zero value
@@ -559,7 +559,7 @@ error uerr = target.UnmarshalText("6ba7b810-9dad-11d1-80b4-00c04fd430c8"u8.ToArr
 `Ꮡ(value)` makes a new box holding a copy of the value, like Go's `&T{...}`, and `.Value` reads or writes what a
 box holds. For a value method, call it on `.Value`.
 
-<!-- source: src/tests/CSharpConsumer/Program.cs:238-243 -->
+<!-- source: src/tests/CSharpConsumer/Program.cs:238-239, 241-243 -->
 ```csharp
 ж<uuid.UUID> boxed = Ꮡ(new uuid.UUID());    // Go: boxed := &uuid.UUID{}
 boxed.UnmarshalText("6ba7b810-9dad-11d1-80b4-00c04fd430c8"u8.ToArray());
@@ -647,7 +647,7 @@ A few things behave as Go's runtime does, so they are worth knowing from the C# 
 [`github.com/google/uuid`](https://github.com/google/uuid) shows most of these shapes at once. `uuid.UUID` is a Go
 `[16]byte`, a fixed-size array, and it indexes like one:
 
-<!-- source: src/tests/CSharpConsumer/Program.cs:290-299 -->
+<!-- source: src/tests/CSharpConsumer/Program.cs:290-291, 294, 296, 299 -->
 ```csharp
 uuid.UUID id = uuid.New();
 @string text = id.String();
@@ -686,7 +686,7 @@ uuid.Version version = parsed.Version();    // the type and the method keep the 
 and its generic functions and methods keep their type parameters. `hashset.NewHashSet<int>` is Go's
 `hashset.NewHashSet[int32]`:
 
-<!-- source: src/tests/CSharpConsumer/Program.cs:308-315 -->
+<!-- source: src/tests/CSharpConsumer/Program.cs:308, 312-313, 315 -->
 ```csharp
 var set = hashset.NewHashSet<int>(new[] { 1, 2, 3 });   // Go: hashset.NewHashSet[int32]
 …
