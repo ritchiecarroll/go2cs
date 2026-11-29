@@ -3133,7 +3133,7 @@ value embed by its own `new T(nil)`, and a pointer embed as a nil `ж<T>` box ra
 promoted access through it panics as Go does. `new(nil)` calls it. Here `Padded` is a struct of plain fields, so
 it stays `default!`, and `Embedded` embeds it:
 <!-- src/go2cs/visitValueSpec.go:508-513 `structHasPromotedEmbeds … a value embed by its own … new(nil);`; the
-     embed is declared as a field: src/go2cs/visitStructType.go:1096#2c5c9d (commit 814ff707c7). -->
+     embed is declared as a field: src/go2cs/visitStructType.go:1101#2c5c9d (commit 814ff707c7). -->
 
 <!-- source: src/tests/Behavioral/UnsafeOperations/UnsafeOperations.go:33-40,44-48,140-141 -->
 ```go
@@ -9227,7 +9227,7 @@ func firstMsg(a, b chan string) string {
 	}
 }
 ```
-<!-- source: src/tests/Behavioral/SelectStatement/SelectStatement.cs.target:216-227 -->
+<!-- source: src/tests/Behavioral/SelectStatement/SelectStatement.cs.target:222-233 -->
 ```csharp
 internal static @string firstMsg(channel<@string> a, channel<@string> b) {
     var aᴛ1 = a;
@@ -9259,7 +9259,7 @@ func poll(done chan struct{}) string {
 	return "pending"
 }
 ```
-<!-- source: src/tests/Behavioral/SelectStatement/SelectStatement.cs.target:250-260 -->
+<!-- source: src/tests/Behavioral/SelectStatement/SelectStatement.cs.target:256-266 -->
 ```csharp
 internal static @string poll(channel<EmptyStruct> done) {
     var doneᴛ1 = done;
