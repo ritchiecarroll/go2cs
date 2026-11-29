@@ -480,14 +480,16 @@ and more of Go's own test suites match their Go results.
   executable (a `.pdb` on Windows, a `.dbg` on Linux) runs to hundreds of megabytes and costs compile time and memory to
   write, so a Native AOT publish now leaves it out. The executable and how it runs do not change. To keep the symbols
   for debugging a crash, set `NativeDebugSymbols` to `true` in the project or with `-p:` on the publish
-  ([Tuning](Tuning.md#native-aot-debug-symbols)). Managed `.pdb` files, a build and `dotnet run` are unaffected.
+  ([Tuning](Tuning.md)). Managed `.pdb` files, a build and `dotnet run` are unaffected.
   <!-- 2026-11-29 (P4): i9's bullet for its train-22 seat claude/i9-aot-nopdb-default d9d978057a (inbox/P4
        20261129T211655Z-i9.md, sent at COORD's ask 20261129T204128Z; owner ruling relayed by COORD 20261129T204128Z
        per the seat's Tuning.md comment), reworded here. Checked against that branch's docs/Tuning.md (anchor
        native-aot-debug-symbols): the default is set only when the project or command line did not ask for true; on
        macOS the SDK still writes a .dSYM folder whatever the setting, which is why only Windows and Linux are named.
        The seat's figures (PerfString, compile time and memory, the .pdb size) are not given here, per the style rule.
-       Drop this bullet and its Upgrading line if the seat misses the release. -->
+       Drop this bullet and its Upgrading line if the seat misses the release. The anchor
+       native-aot-debug-symbols is on the seat's branch only, so both links name the page; add the anchor when the
+       seat lands. -->
 - **[PENDING claude/p4-rangefunc-direct]** **A `for … range` over an iterator function converts to a call of the
   iterator.** `for k, v := range seq { … }` is now `seq((k, v) => { … })`, the form Go's own compiler produces: the
   loop body is the function the iterator calls, and both run on the goroutine that runs the loop. Before, every such
@@ -919,7 +921,7 @@ or written by hand beside, an earlier go.* release.
   Set the property to `true` for the earlier size ([Tuning](Tuning.md#native-aot-method-body-folding)).
 - **[PENDING claude/i9-aot-nopdb-default]** A Native AOT publish no longer writes a native `.pdb` or `.dbg` unless the
   project sets `NativeDebugSymbols` to `true`; set it to keep them for crash debugging
-  ([Tuning](Tuning.md#native-aot-debug-symbols)).
+  ([Tuning](Tuning.md)).
 - **[PENDING claude/p4-rangefunc-direct]** `net/http/httptest`: `(*ResponseRecorder).Result` takes its receiver as
   `ж<ResponseRecorder>` only. Code that holds the pointer `httptest.NewRecorder()` returns is unaffected. C# that
   holds a `ResponseRecorder` value and calls `Result()` on it calls it through a pointer to that value.
