@@ -627,7 +627,6 @@ order of side effects, the goroutine that runs the body, and the panics for a mi
 - a loop with a `defer` in its body, or a body that can block; a comment names the reason
   ([the rule below](#a-range-over-func-loop-with-a-defer-or-a-body-that-can-block-keeps-the-foreach-form));
 - a loop whose body calls `recover()`, which answers for the function it is written in;
-- a loop whose body has a `goto`, or a labeled `break` or `continue`, that names a label outside the body;
 - a loop whose range expression is a function literal, or has a type parameter's type;
 - a loop whose body returns results from a function that names some results and not others (or names one `_`).
 
@@ -635,7 +634,8 @@ In a function that has both a kept loop and a later converted loop, the later bo
 than Go's, because a kept loop has no body function to count.
 
 Guarded by: `RangeFuncOracle` (Go's own `rangefunc_test.go` as a program, output compared with Go),
-`RangeFuncLoweredShapes` and `RangeFuncLoweredCaptures` (behavioral, output compared with Go),
+`RangeFuncLoweredShapes`, `RangeFuncLoweredCaptures` and `RangeFuncLoweredJumps` (behavioral, output compared
+with Go),
 `GenericTypeInference`, `ProxyContainerForwarding` and `SelectStatement` (goldens), the converter unit test
 `TestRangeOverFuncLoweringDecision`, and GolibTests `RangeFuncStateTests` and `RuntimeErrorClassesTests`.
 
@@ -688,8 +688,10 @@ are all named needs none: the body assigns the named results, and the exit after
 `return` with no results, in a function with no results or with named ones, only sets `nextᴛN`.
 
 **Nested loops share one `nextᴛN`.** It is declared for the outermost converted loop, and only when that loop's
-body, or a converted loop inside it, has a `return`. After an inner loop's `Exit()`, the outer body tests it and
-leaves in turn: `if (nextᴛ1 == -1) { return rangeᴛ1.Break(); }`.
+body, or a converted loop inside it, has a `return` or
+[a jump out of the body](#a-jump-out-of-a-range-over-func-body-stores-a-code-and-is-finished-after-the-call).
+After an inner loop's `Exit()`, the outer body tests it and leaves in turn:
+`if (nextᴛ1 == -1) { return rangeᴛ1.Break(); }`.
 
 **In a function with a `defer`, the `retᴛN` variables are declared ahead of the frame.** Such a function's body
 is a `try` block, and the arm that handles a recovered panic returns the function's results. A panic can
@@ -705,7 +707,7 @@ func g() string {
 	return "g not reached"
 }
 ```
-<!-- source: src/tests/Behavioral/RangeFuncOracle/rangefunc.cs.target:2472-2497 -->
+<!-- source: src/tests/Behavioral/RangeFuncOracle/rangefunc.cs.target:2971-2996 -->
 ```csharp
 internal static @string g() {
     @string retᴛ1 = default;
@@ -744,6 +746,205 @@ stored results. A loop in such a function whose body returns results keeps the `
 Guarded by: `RangeFuncLoweredShapes` (`find`, `find2`), `RangeFuncLoweredCaptures` (`inLiteral`, a return from
 a loop inside a function literal; `nested` in `RangeFuncLoweredShapes` returns through two loops) and
 `RangeFuncOracle` (`g`, `h`, `j`, `k`, `m`, `n`), all output compared with Go.
+
+## A jump out of a range-over-func body stores a code and is finished after the call
+A `goto`, or a `break` or `continue` with a label, can name a place outside the loop body. The body is a
+lambda, so the jump cannot be written there. The converter writes what Go's lowering writes: the body stores a
+code for the jump in `nextᴛN` and returns `rangeᴛN.Break()`, which stops the iterator. After
+`rangeᴛN.Exit()` a test of the code finishes the jump, or passes it to the loop outside.
+
+**A `break` or `continue` of a converted loop further out.** The converted loops of a nest are numbered from 1
+at the outermost. `continue` of loop `N` is code `2N-1` and `break` of loop `N` is code `2N`. The loop the jump
+names tests its code after the inner call, sets `nextᴛN` back to 0, and returns `Continue()` or `Break()`:
+
+<!-- source: src/tests/Behavioral/RangeFuncLoweredJumps/main.go:41-54 -->
+```go
+func continueOuter(n int) []int {
+	var seen []int
+Outer:
+	for i := range count(n) {
+		for j := range count(n) {
+			if j > i {
+				continue Outer
+			}
+			seen = append(seen, i*10+j)
+		}
+		seen = append(seen, -i)
+	}
+	return seen
+}
+```
+<!-- source: src/tests/Behavioral/RangeFuncLoweredJumps/main.cs.target:50-80 -->
+```csharp
+internal static slice<nint> continueOuter(nint n) {
+    ref var seen = ref heap<slice<nint>>(out var Ꮡseen);
+    // Outer: for i := range count(n)
+    var seqᴛ1 = count(n);
+    var rangeᴛ1 = new golib.RangeFuncState();
+    nint nextᴛ1 = default;
+    seqᴛ1([GoFunc("continueOuter-range1")] (nint i) => {
+        rangeᴛ1.Enter();
+        // for j := range count(n)
+        var seqᴛ2 = count(n);
+        var rangeᴛ2 = new golib.RangeFuncState();
+        seqᴛ2([GoFunc("continueOuter-range2")] (nint j) => {
+            rangeᴛ2.Enter();
+            if (j > i) {
+                nextᴛ1 = 1;
+                return rangeᴛ2.Break();
+            }
+            Ꮡseen.ValueSlot = append(Ꮡseen.ValueSlot, i * 10 + j);
+            return rangeᴛ2.Continue();
+        });
+        rangeᴛ2.Exit();
+        if (nextᴛ1 == 1) {
+            nextᴛ1 = 0;
+            return rangeᴛ1.Continue();
+        }
+        Ꮡseen.ValueSlot = append(Ꮡseen.ValueSlot, -i);
+        return rangeᴛ1.Continue();
+    });
+    rangeᴛ1.Exit();
+    return seen;
+}
+```
+
+The label `Outer` has no statement to stand on in C#, so it is not written. The comment above the converted loop
+names it.
+
+**A jump to any other label.** Each label of the function has three codes, by its place in the function counted
+from 1: `-1 - 3k` for a `break`, `-3k` for a `continue` and `1 - 3k` for a `goto` (code `-1` is a `return`). Each
+converted loop the jump crosses tests `nextᴛN < 0` after the inner call and returns `Break()`. After the
+outermost converted loop the jump crosses, the code is tested and the jump is written as it would be outside a
+body: `goto L` for a `goto`, and `goto break_L` or `goto continue_L` for a labeled `break` or `continue` of an
+ordinary loop:
+
+<!-- source: src/tests/Behavioral/RangeFuncLoweredJumps/main.go:92-104 -->
+```go
+func gotoOut(n int) (found string) {
+	for i := range count(n) {
+		for j := range count(n) {
+			if i*j == 6 {
+				found = fmt.Sprint(i, "x", j)
+				goto Done
+			}
+		}
+	}
+	found = "none"
+Done:
+	return found + "!"
+}
+```
+<!-- source: src/tests/Behavioral/RangeFuncLoweredJumps/main.cs.target:152-187 -->
+```csharp
+internal static @string /*found*/ gotoOut(nint n) {
+    @string found = default;
+
+    // for i := range count(n)
+    var seqᴛ1 = count(n);
+    var rangeᴛ1 = new golib.RangeFuncState();
+    nint nextᴛ1 = default;
+    seqᴛ1([GoFunc("gotoOut-range1")] (nint i) => {
+        rangeᴛ1.Enter();
+        // for j := range count(n)
+        var seqᴛ2 = count(n);
+        var rangeᴛ2 = new golib.RangeFuncState();
+        seqᴛ2([GoFunc("gotoOut-range2")] (nint j) => {
+            rangeᴛ2.Enter();
+            if (i * j == 6) {
+                found = fmt.Sprint(i, "x", j);
+                nextᴛ1 = -2;
+                return rangeᴛ2.Break();
+            }
+            return rangeᴛ2.Continue();
+        });
+        rangeᴛ2.Exit();
+        if (nextᴛ1 < 0) {
+            return rangeᴛ1.Break();
+        }
+        return rangeᴛ1.Continue();
+    });
+    rangeᴛ1.Exit();
+    if (nextᴛ1 == -2) {
+        nextᴛ1 = 0;
+        goto Done;
+    }
+    found = "none";
+Done:
+    return found + "!"u8;
+}
+```
+
+`Done` is the function's only label, so its `goto` is code `1 - 3 = -2`.
+
+**A `goto` to the loop's own label.** Go runs the loop statement again. The label stays, on a block that holds
+the converted loop, and the test after `Exit()` jumps to it:
+
+<!-- source: src/tests/Behavioral/RangeFuncLoweredJumps/main.go:125-137 -->
+```go
+func restart(n int) []int {
+	var seen []int
+	rounds := 0
+Again:
+	for i := range count(n) {
+		seen = append(seen, i)
+		if i == 1 && rounds < 2 {
+			rounds++
+			goto Again
+		}
+	}
+	return seen
+}
+```
+<!-- source: src/tests/Behavioral/RangeFuncLoweredJumps/main.cs.target:227-254 -->
+```csharp
+internal static slice<nint> restart(nint n) {
+    ref var seen = ref heap<slice<nint>>(out var Ꮡseen);
+    nint rounds = 0;
+Again:
+    {
+        // for i := range count(n)
+        var seqᴛ1 = count(n);
+        var rangeᴛ1 = new golib.RangeFuncState();
+        nint nextᴛ1 = default;
+        seqᴛ1([GoFunc("restart-range1")] (nint i) => {
+            rangeᴛ1.Enter();
+            Ꮡseen.ValueSlot = append(Ꮡseen.ValueSlot, i);
+            if (i == 1 && rounds < 2) {
+                rounds++;
+                nextᴛ1 = -2;
+                return rangeᴛ1.Break();
+            }
+            return rangeᴛ1.Continue();
+        });
+        rangeᴛ1.Exit();
+        if (nextᴛ1 == -2) {
+            nextᴛ1 = 0;
+            goto Again;
+        }
+    }
+
+    return seen;
+}
+```
+
+**What stays as written.** A jump whose label is declared inside the body is an ordinary jump of the lambda and
+is not changed. A labeled `break` or `continue` that names the converted loop the statement is directly in is
+that loop's own `Break()` or `Continue()`. A nest in which the only exit is a `return` keeps the test
+`nextᴛN == -1`; the wider `nextᴛN < 0` is written only where another negative code can cross.
+
+**Why.** These are the codes and the tests of Go's compiler (`cmd/compile/internal/rangefunc/rewrite.go`), so a
+jump stops each iterator it leaves in Go's order, from the innermost out, and an iterator that calls `yield`
+again after the body asked it to stop panics as it does in Go.
+
+**Limits.** Go's lowering also writes `if #next > 2*N { panic }` after a nested call, to catch a code for a loop
+that does not exist. The converter does not write it: no path stores such a code.
+
+Guarded by: `RangeFuncLoweredJumps` (behavioral, output compared with Go: `breakOuter`, `continueOuter`,
+`threeDeep`, `gotoOut`, `gotoBack`, `restart`, `plainLoops`, `inBody`, `local`, `mixed`), `RangeFuncOracle`
+(Go's own tests of labeled jumps out of nested iterators, `TestPanickyIterator2`, `TestPanickyIterator3`,
+`TestVeryBad1` and `TestVeryBad2` among them) and the converter unit test `TestRangeOverFuncLoweringDecision`
+(`jumping`).
 
 ## A range-over-func loop with a `defer` or a body that can block keeps the `foreach` form
 Two kinds of loop are not converted to a call. Each stays a `foreach` over golib's `range` helper, which runs

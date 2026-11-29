@@ -85,10 +85,14 @@ internal static void main() {
     run("TestMultiBreak3", TestMultiBreak3);
     run("TestPanickyIterator1", TestPanickyIterator1);
     run("TestPanickyIterator1Check", TestPanickyIterator1Check);
+    run("TestPanickyIterator2", TestPanickyIterator2);
     run("TestPanickyIterator2Check", TestPanickyIterator2Check);
+    run("TestPanickyIterator3", TestPanickyIterator3);
     run("TestPanickyIterator3Check", TestPanickyIterator3Check);
     run("TestPanickyIterator4", TestPanickyIterator4);
     run("TestPanickyIterator4Check", TestPanickyIterator4Check);
+    run("TestVeryBad1", TestVeryBad1);
+    run("TestVeryBad2", TestVeryBad2);
     run("TestVeryBadCheck", TestVeryBadCheck);
     run("TestOk", TestOk);
     run("TestBreak1BadDefer", TestBreak1BadDefer);

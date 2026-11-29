@@ -11,6 +11,8 @@
 // (RangeFuncOracle runs Go's own tests of the statement); this pins the decision and its spelling:
 //
 //   - a loop whose body runs to its end, breaks, continues or returns is lowered;
+//   - so is one whose body leaves it by a `goto` or by a `break` or `continue` with a label: the jump
+//     stores Go's code for it, and the check after each call ends it or passes it outward;
 //   - a loop with a `defer` in its body stays a foreach over a coroutine, and says so;
 //   - a loop whose body can park stays one too: a channel operation, a `select` with no default, a
 //     call of a parking function of the standard library, or a call of a function of the package
@@ -146,6 +148,31 @@ func polling(ch chan int) int {
 	return seen
 }
 
+// LOWERED - a continue and a break of the outer loop from the inner one, and a jump to a label of the function.
+func jumping() int {
+	total := 0
+Outer:
+	for i := range count {
+		for j := range count {
+			if j == 1 {
+				continue Outer
+			}
+
+			if i == 2 {
+				break Outer
+			}
+
+			if i+j == 9 {
+				goto Done
+			}
+
+			total += i + j
+		}
+	}
+Done:
+	return total
+}
+
 // LOWERED, in a deferring function with an unnamed result.
 func framed() int {
 	defer func() { recover() }()
@@ -158,7 +185,7 @@ func framed() int {
 }
 
 func main() {
-	fmt.Println(sum(), first(), polling(nil), framed())
+	fmt.Println(sum(), first(), polling(nil), framed(), jumping())
 	deferring()
 	sending(nil)
 	selecting(nil)
@@ -274,6 +301,37 @@ func TestRangeOverFuncLoweringDecision(t *testing.T) {
 
 		if strings.Contains(body, "foreach") || !strings.Contains(body, "RangeFuncState") {
 			t.Errorf("%s: expected the loop to be lowered:\n%s", name, body)
+		}
+	}
+
+	// LOWERED - a jump out of the body. The outer loop is level 1, so its continue is code 1 and its break code 2.
+	// Done is the function's second label, and a goto takes the last of a label's three codes: -1 - 3*2 + 2.
+	jumping := emittedFuncBody(t, mainCs, "jumping")
+	inner := "range" + TempVarMarker + "2"
+
+	for _, want := range []string{
+		"// Outer: for i := range count",
+		next + " = 1;",
+		next + " = 2;",
+		next + " = -5;",
+		"return " + inner + ".Break();",
+		"if (" + next + " < 0) {",
+		"if (" + next + " == 1) {",
+		"return " + state + ".Continue();",
+		"if (" + next + " == 2) {",
+		"return " + state + ".Break();",
+		"if (" + next + " == -5) {",
+		next + " = 0;",
+		"goto Done;",
+	} {
+		if !strings.Contains(jumping, want) {
+			t.Errorf("jumping: the lowered loops are missing %q:\n%s", want, jumping)
+		}
+	}
+
+	for _, unwanted := range []string{"foreach", "Outer:\n", "Outer:\r", "goto break_Outer", "goto continue_Outer"} {
+		if strings.Contains(strings.ReplaceAll(jumping, "// Outer:", ""), unwanted) {
+			t.Errorf("jumping: the lowered loops still hold %q:\n%s", unwanted, jumping)
 		}
 	}
 

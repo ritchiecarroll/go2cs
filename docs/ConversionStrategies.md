@@ -7375,7 +7375,7 @@ internal static void g3() {
 the box like Go's `*p`. A boxed `i` is always copied back, since code holding the pointer can change it
 ([Pointers](#pointers)).
 
-<!-- Reference rules: labels-and-loop-variables.md, "A range-over-func loop converts to a call of its iterator", "A `return` in a range-over-func body stores the results and returns after the call" and "A range-over-func loop with a `defer` or a body that can block keeps the `foreach` form". The named/generic Seq rule of the kept form (.Invoke, spelled-out type arguments) stays in generic-constraints.md. -->
+<!-- Reference rules: labels-and-loop-variables.md, "A range-over-func loop converts to a call of its iterator", "A `return` in a range-over-func body stores the results and returns after the call", "A jump out of a range-over-func body stores a code and is finished after the call" and "A range-over-func loop with a `defer` or a body that can block keeps the `foreach` form". The named/generic Seq rule of the kept form (.Invoke, spelled-out type arguments) stays in generic-constraints.md. -->
 **Range over a function becomes a call of the iterator.** In Go, an iterator is a function that takes a
 `yield` callback and calls it once per value. A generic named Go func type such as `Seq[V]` becomes a C#
 delegate. The iterator's function literal becomes a lambda that takes `Func<nint, bool> yield`, C#'s type
@@ -7500,6 +7500,69 @@ internal static (nint, @string) find2(nint n, nint want) {
 ```
 
 A function with named results needs no `retᴛ` variables: the body assigns the named results themselves.
+
+**A labeled `break` or `continue`, or a `goto`, that leaves the body stores a code, then leaves the loop.**
+The lambda cannot jump out of itself, so the body stores a number for the jump in `nextᴛ1` and calls
+`Break()` to stop the iterator. After the call, a test of that number finishes the jump. Here the inner body
+continues the outer loop: code 1 is `continue` of the outermost loop, and code 2 is its `break`. `count(n)`
+yields the numbers below `n`, and `seen` is shared with the lambdas through its box `Ꮟseen`
+([Pointers](#pointers)):
+
+<!-- source: src/tests/Behavioral/RangeFuncLoweredJumps/main.go:41-54 -->
+```go
+func continueOuter(n int) []int {
+	var seen []int
+Outer:
+	for i := range count(n) {
+		for j := range count(n) {
+			if j > i {
+				continue Outer
+			}
+			seen = append(seen, i*10+j)
+		}
+		seen = append(seen, -i)
+	}
+	return seen
+}
+```
+<!-- source: src/tests/Behavioral/RangeFuncLoweredJumps/main.cs.target:50-80 -->
+```csharp
+internal static slice<nint> continueOuter(nint n) {
+    ref var seen = ref heap<slice<nint>>(out var Ꮡseen);
+    // Outer: for i := range count(n)
+    var seqᴛ1 = count(n);
+    var rangeᴛ1 = new golib.RangeFuncState();
+    nint nextᴛ1 = default;
+    seqᴛ1([GoFunc("continueOuter-range1")] (nint i) => {
+        rangeᴛ1.Enter();
+        // for j := range count(n)
+        var seqᴛ2 = count(n);
+        var rangeᴛ2 = new golib.RangeFuncState();
+        seqᴛ2([GoFunc("continueOuter-range2")] (nint j) => {
+            rangeᴛ2.Enter();
+            if (j > i) {
+                nextᴛ1 = 1;
+                return rangeᴛ2.Break();
+            }
+            Ꮡseen.ValueSlot = append(Ꮡseen.ValueSlot, i * 10 + j);
+            return rangeᴛ2.Continue();
+        });
+        rangeᴛ2.Exit();
+        if (nextᴛ1 == 1) {
+            nextᴛ1 = 0;
+            return rangeᴛ1.Continue();
+        }
+        Ꮡseen.ValueSlot = append(Ꮡseen.ValueSlot, -i);
+        return rangeᴛ1.Continue();
+    });
+    rangeᴛ1.Exit();
+    return seen;
+}
+```
+
+The label `Outer` is not written, because the converted loop is no longer a statement a C# `goto` can name.
+The comment above the loop keeps it. A jump to a label elsewhere in the function uses a negative number and
+ends in an ordinary `goto` after the outermost loop it leaves.
 
 **A loop with a `defer` in its body, or a body that can block, stays a `foreach`.** A `defer` in the body
 belongs to the enclosing function and runs when that function returns, so the body must stay in the

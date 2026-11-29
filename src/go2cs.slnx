@@ -1197,6 +1197,7 @@
     <Project Path="tests/Behavioral/PublicizedInterfaceParam/PublicizedInterfaceParam.csproj" />
     <Project Path="tests/Behavioral/RangeExprFuncLitCapture/RangeExprFuncLitCapture.csproj" />
     <Project Path="tests/Behavioral/RangeFuncLoweredCaptures/RangeFuncLoweredCaptures.csproj" />
+    <Project Path="tests/Behavioral/RangeFuncLoweredJumps/RangeFuncLoweredJumps.csproj" />
     <Project Path="tests/Behavioral/RangeFuncLoweredShapes/RangeFuncLoweredShapes.csproj" />
     <Project Path="tests/Behavioral/RangeFuncOracle/RangeFuncOracle.csproj" />
     <Project Path="tests/Behavioral/RangeIntIndexAppend/RangeIntIndexAppend.csproj" />

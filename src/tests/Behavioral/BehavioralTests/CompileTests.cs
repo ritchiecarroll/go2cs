@@ -2374,6 +2374,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckRangeFuncLoweredCaptures() => CheckTarget("RangeFuncLoweredCaptures");
 
     [TestMethod]
+    public void CheckRangeFuncLoweredJumps() => CheckTarget("RangeFuncLoweredJumps");
+
+    [TestMethod]
     public void CheckRangeFuncLoweredShapes() => CheckTarget("RangeFuncLoweredShapes");
 
     [TestMethod]
