@@ -73,7 +73,12 @@ namespace go.golib;
         a.m_array is null ? default : new(Form.Slice, a.m_array, a.Low, a.Low + a.Length);
 
     /// <summary>The element form over a pointer to an array (<c>(*p)[i]</c>).</summary>
-    public static GoCgoWindow Of<T>(ж<array<T>>? p) => p is null || p.IsNilPointer ? default : Of(p.Value);
+    /// <remarks>
+    /// A native-backed array box (a <c>*[N]T</c> over a native block) has no managed array to check and none to
+    /// dereference, so it takes no window, as a native-backed slice takes none above.
+    /// </remarks>
+    public static GoCgoWindow Of<T>(ж<array<T>>? p) =>
+        p is null || p.IsNilPointer || p is NativeArrayBox<T> ? default : Of(p.Value);
 
     /// <summary>
     /// The indexed operand, evaluated ONCE and kept for the window (P3's SHOULD 2 on door 1): cmd/cgo binds it to
