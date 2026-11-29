@@ -7,8 +7,10 @@
 // inside that frame.
 //
 // Every enclosing function here is //go:noinline, so Go's names are the declared ones (an inlined function renames
-// the literals declared in it). Every loop here is one the converter writes as a direct call of the iterator; a loop
-// it keeps on a coroutine runs its body in the enclosing frame, so it would not report a loop body's name.
+// the literals declared in it). Every loop that prints is one the converter writes as a direct call of the iterator;
+// a loop it keeps on a coroutine runs its body in the enclosing frame, so it would not report a loop body's name. Go
+// still numbers a kept loop's body, so keptFirst and keptOuter each hold one (a defer in its body keeps it), and the
+// loop that prints after it, or inside it, takes the next number.
 package main
 
 import (
@@ -36,6 +38,9 @@ func here() string {
 
 //go:noinline
 func call(f func()) { f() }
+
+//go:noinline
+func noop() {}
 
 type walker struct{ n int }
 
@@ -75,7 +80,29 @@ func f() {
 	})
 }
 
+//go:noinline
+func keptFirst() {
+	for range count(1) {
+		defer noop()
+	}
+	for range count(1) {
+		fmt.Println("loop after a kept loop:", here())
+	}
+}
+
+//go:noinline
+func keptOuter() {
+	for range count(1) {
+		defer noop()
+		for range count(1) {
+			fmt.Println("loop in a kept loop:", here())
+		}
+	}
+}
+
 func main() {
 	f()
 	(&walker{}).walk()
+	keptFirst()
+	keptOuter()
 }

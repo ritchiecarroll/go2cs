@@ -23,6 +23,8 @@ internal static partial @string here() {
 
 internal static partial void call(Action f) { f(); }
 
+internal static partial void noop() { }
+
 partial struct walker {
     internal nint n;
 }
@@ -91,9 +93,53 @@ internal static partial void f() {
     });
 }
 
-internal static partial void main() {
+internal static partial void keptFirst() {
+    GoFrame ᒐ = default;
+    try {
+        // range over func on a coroutine: defer in body
+        foreach (var _ᴛ1 in range<nint>(count(1).Invoke)) {
+            defer(noop, ref ᒐ);
+        }
+        // for range count(1)
+        var seqᴛ1 = count(1);
+        var rangeᴛ1 = new golib.RangeFuncState();
+        seqᴛ1([GoFunc("keptFirst-range2")] (nint _) => {
+            rangeᴛ1.Enter();
+            fmt.Println("loop after a kept loop:", here());
+            return rangeᴛ1.Continue();
+        });
+        rangeᴛ1.Exit();
+    }
+    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
+    finally { ᒐ.Run(); }
+}
+
+internal static partial void keptOuter() {
+    GoFrame ᒐ = default;
+    try {
+        // range over func on a coroutine: defer in body
+        foreach (var _ᴛ1 in range<nint>(count(1).Invoke)) {
+            defer(noop, ref ᒐ);
+            // for range count(1)
+            var seqᴛ1 = count(1);
+            var rangeᴛ1 = new golib.RangeFuncState();
+            seqᴛ1([GoFunc("keptOuter-range2")] (nint _) => {
+                rangeᴛ1.Enter();
+                fmt.Println("loop in a kept loop:", here());
+                return rangeᴛ1.Continue();
+            });
+            rangeᴛ1.Exit();
+        }
+    }
+    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
+    finally { ᒐ.Run(); }
+}
+
+internal static void main() {
     f();
     (Ꮡ(new walker())).walk();
+    keptFirst();
+    keptOuter();
 }
 
 } // end main_package

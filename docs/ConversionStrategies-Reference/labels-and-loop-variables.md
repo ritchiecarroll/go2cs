@@ -613,9 +613,10 @@ keeps the `ж<T>` form of the method and loses the `ref T` form, so a caller tha
 called the method on it must call it through a pointer. `(*ResponseRecorder).Result` is the one exported method
 of the standard library that this changed.
 
-**The body's Go name.** Go names the body function `<outer>-range<N>`, counting the range-over-func bodies of
-the outer function from 1 in source order, a nested body after the body that holds it. `[GoFunc(…)]` records
-that name. A function literal inside a body is numbered as if it stood in the outer function
+**The body's Go name.** Go names the body function `<outer>-range<N>`, counting the range-over-func bodies of the
+outer function from 1 in source order, a nested body after the body that holds it. A loop that keeps the `foreach`
+form (below) takes its number too, as in Go, so a converted body after it or inside it keeps Go's number.
+`[GoFunc(…)]` records that name. A function literal inside a body is numbered as if it stood in the outer function
 (`closuresInBody.func1` above), which is also Go's rule, and a loop inside a literal is named for the literal
 (`f.func4-range1`), as a loop in a method is for the method (`(*walker).walk-range1`). `runtime.Caller` and
 `runtime.FuncForPC` read the name from inside the body, as in Go.
@@ -632,13 +633,14 @@ order of side effects, the goroutine that runs the body, and the panics for a mi
 - a loop whose range expression is a function literal, or has a type parameter's type;
 - a loop whose body returns results from a function that names some results and not others (or names one `_`).
 
-In a function that has both a kept loop and a later converted loop, the later body's `-range<N>` number is lower
-than Go's, because a kept loop has no body function to count.
+A kept loop's body runs in the enclosing function's frame, so `runtime.Caller` inside it reports the enclosing
+function, where Go reports `<outer>-range<N>`.
 
 Guarded by: `RangeFuncOracle` (Go's own `rangefunc_test.go` as a program, output compared with Go),
 `RangeFuncLoweredShapes`, `RangeFuncLoweredCaptures` and `RangeFuncLoweredJumps` (behavioral, output compared
-with Go), `RangeFuncFrameNames` (behavioral, output compared with Go: the name `runtime.FuncForPC` reads in ten
-places, the function, its literals, nested and sibling bodies, a loop in a literal and a loop in a method),
+with Go), `RangeFuncFrameNames` (behavioral, output compared with Go: the name `runtime.FuncForPC` reads in
+twelve places, the function, its literals, nested and sibling bodies, a loop in a literal, a loop in a method,
+and a loop after a kept loop and inside one),
 `GenericTypeInference`, `ProxyContainerForwarding` and `SelectStatement` (goldens), the converter unit test
 `TestRangeOverFuncLoweringDecision`, and GolibTests `RangeFuncStateTests` and `RuntimeErrorClassesTests`.
 
@@ -972,7 +974,7 @@ Outer:
             var seqᴛ1 = count(n);
             var rangeᴛ1 = new golib.RangeFuncState();
             nint nextᴛ1 = default;
-            seqᴛ1([GoFunc("keptOuter-range1")] (nint j) => {
+            seqᴛ1([GoFunc("keptOuter-range2")] (nint j) => {
                 rangeᴛ1.Enter();
                 if (j > i) {
                     nextᴛ1 = -3;

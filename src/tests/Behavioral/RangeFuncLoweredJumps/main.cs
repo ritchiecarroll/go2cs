@@ -488,7 +488,7 @@ Outer:
             var seqᴛ1 = count(n);
             var rangeᴛ1 = new golib.RangeFuncState();
             nint nextᴛ1 = default;
-            seqᴛ1([GoFunc("keptOuter-range1")] (nint j) => {
+            seqᴛ1([GoFunc("keptOuter-range2")] (nint j) => {
                 rangeᴛ1.Enter();
                 if (j > i) {
                     nextᴛ1 = -3;
@@ -598,7 +598,7 @@ B:
             // for c := range count(n)
             var seqᴛ2 = count(n);
             var rangeᴛ2 = new golib.RangeFuncState();
-            seqᴛ2([GoFunc("threeMixed-range2")] (nint c) => {
+            seqᴛ2([GoFunc("threeMixed-range3")] (nint c) => {
                 rangeᴛ2.Enter();
                 nint at = a * 100 + b * 10 + c;
                 if (at == 1) {
