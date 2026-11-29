@@ -25,6 +25,26 @@ internal static Limit every() {
     return tick;
 }
 
+internal static Limit halfOf() {
+    UntypedFloat h = 0.5;
+    return h;
+}
+
+internal static void uncast() {
+    UntypedInt limit = 3;
+    UntypedFloat half = 0.5;
+    Limit l = 10D;
+    ratio r = 10F;
+    fmt.Println(l < half, limit > l, l == limit, l != half);
+    l *= half;
+    r /= limit;
+    fmt.Println(l, r);
+    var s = slice<Limit>([limit, half]);
+    var a = array<Limit>([limit, half]);
+    var m = new map<Limit, ratio>{[half] = limit};
+    fmt.Println(s, a, m[half], len(m));
+}
+
 internal static void main() {
     UntypedInt limit = 1;
     UntypedInt burst = 5;
@@ -48,6 +68,7 @@ internal static void main() {
     fmt.Println(newLimiter(pkgRate, 4));
 
     fmt.Println(every());
+    fmt.Println(halfOf());
 
     Limit l = limit;
     l += rate;
@@ -56,6 +77,8 @@ internal static void main() {
     UntypedInt n = 7;
     fmt.Println(scale(n));
     fmt.Println(both(limit, burst));
+
+    uncast();
 }
 
 } // end main_package

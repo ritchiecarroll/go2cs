@@ -43601,8 +43601,16 @@ calls, a function-local `const ( limit = 1; burst = 5 )` against `type Limit flo
 - **Corpus reach.** Four named float types in production (`flag.float64Value`, `internal/trace.frequency`,
   `internal/trace.totalUtil`, `runtime/trace.frequency`) gain two operators each; none needed them to compile.
 
-Guards: `UntypedConstNamedFloat` (red at master with CS1503 x8 and CS0029 x2; the named-int near miss compiles), GenTests
-`DefinedFloatUntypedBridgeTests` (the subject row red at master, the control row green).
+- **Uncast shapes (fold, P3's SHOULD-FIX).** Measured by scratch conversion and a linux build against master's generator
+  (f015f9e960) and against the cure: an UntypedFloat return, `[]Limit{limit, half}`, `[2]Limit{limit, half}`,
+  `map[Limit]ratio{half: limit}` and `m[half]` are RED at master (CS0029 x5 on the return and the literal elements, CS1503 x2
+  on the map key and the index); the comparisons (`l < half`, `limit > l`, `l == limit`, `l != half`) and the compound
+  assignments (`l *= half`, `r /= limit` at float32) already compile there, through each operand's conversion to the
+  underlying. At the cure all build and print what go prints (`false false false true`, `5 3.3333333`, `0.5`,
+  `[3 0.5] [3 0.5] 3 1`). No new code: the row carries them.
+
+Guards: `UntypedConstNamedFloat` (red at master with CS1503 x8 and CS0029 x2; the named-int near miss compiles; the uncast
+arms as above), GenTests `DefinedFloatUntypedBridgeTests` (the subject row red at master, the control row green).
 
 — P6 (2026-11-29)
 

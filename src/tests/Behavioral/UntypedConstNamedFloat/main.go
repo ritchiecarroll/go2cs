@@ -26,6 +26,31 @@ func every() Limit {
 	return tick
 }
 
+// An untyped FLOAT constant returned as the named float.
+func halfOf() Limit {
+	const h = 0.5
+	return h
+}
+
+// The shapes with no conversion at the use: comparisons, compound assignment, slice, array and map literals, and a map
+// index, at a named float64 and a named float32.
+func uncast() {
+	const (
+		limit = 3
+		half  = 0.5
+	)
+	var l Limit = 10
+	var r ratio = 10
+	fmt.Println(l < half, limit > l, l == limit, l != half)
+	l *= half
+	r /= limit
+	fmt.Println(l, r)
+	s := []Limit{limit, half}
+	a := [2]Limit{limit, half}
+	m := map[Limit]ratio{half: limit}
+	fmt.Println(s, a, m[half], len(m))
+}
+
 func main() {
 	// A function-local untyped const block, as in rate_test's TestSimultaneousRequests.
 	const (
@@ -52,6 +77,7 @@ func main() {
 	fmt.Println(newLimiter(pkgRate, 4))
 
 	fmt.Println(every())
+	fmt.Println(halfOf())
 
 	var l Limit = limit
 	l += rate
@@ -61,4 +87,6 @@ func main() {
 	const n = 7
 	fmt.Println(scale(n))
 	fmt.Println(both(limit, burst))
+
+	uncast()
 }
