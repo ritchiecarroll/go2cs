@@ -600,6 +600,10 @@ that declaration.
 converter's analyses run, so captures follow the rules for a Go closure. In the example, `fs` is a slice local
 that a lambda appends to, so it lives in a heap box and the body writes it through `Ꮡfs.ValueSlot`. A loop
 variable declared by `:=` is a parameter of the lambda, which gives each pass its own variable, as Go requires.
+One rule of a loop body stays: Go declares the loop's variables in the loop statement's scope, one scope outside
+the body, so a declaration in the body that uses a loop variable's name (`v, odd := f(v)`, or `var v float64`)
+is a new variable. It takes a `Δ` name, as any shadowing declaration does (`redeclare` and `redeclareVar` in
+`RangeFuncLoweredShapes`). In an ordinary function literal the same `:=` assigns to the parameter.
 
 **The body's Go name.** Go names the body function `<outer>-range<N>`, counting the range-over-func bodies of
 the outer function from 1 in source order, a nested body after the body that holds it. `[GoFunc(…)]` records

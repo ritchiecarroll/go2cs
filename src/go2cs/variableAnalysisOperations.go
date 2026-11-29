@@ -1155,7 +1155,19 @@ func (v *Visitor) performVariableAnalysis(funcDecl *ast.FuncDecl, signature *typ
 			// beside later reuses (CS0841/CS0128 x5, os CopyFS's WalkDir literal). Push ONE
 			// scope holding params + body declarations, and visit the body's statements
 			// directly so no second block scope intervenes.
-			pushScope(collectBlockLevelDecls(node.Body.List))
+			//
+			// The body of a lowered range-over-func loop (rangeFuncLowering.go) is the exception. Its
+			// parameters are the loop's variables, and Go declares those in the loop statement's scope,
+			// one scope outside the body: a body-level `line, rest, ok := ...` declares a NEW `line`
+			// there, of any type. So the parameters of that literal take a scope of their own.
+			loopBody := isRangeFuncLit(node)
+
+			if loopBody {
+				pushScope(nil)
+			} else {
+				pushScope(collectBlockLevelDecls(node.Body.List))
+			}
+
 			tracker := registry.get(FuncTracker)
 			tracker.enter()
 			tracker.processing = true
@@ -1172,6 +1184,10 @@ func (v *Visitor) performVariableAnalysis(funcDecl *ast.FuncDecl, signature *typ
 
 			// Add function parameters (including receiver and results) to the current scope
 			addFunctionParams(funcDecl, signature)
+
+			if loopBody {
+				pushScope(collectBlockLevelDecls(node.Body.List))
+			}
 
 			// First pass: analyze the function body for captured variables
 			ast.Inspect(node.Body, func(n ast.Node) bool {
@@ -1202,6 +1218,11 @@ func (v *Visitor) performVariableAnalysis(funcDecl *ast.FuncDecl, signature *typ
 
 			// Exit the function literal scope
 			tracker.exit()
+
+			if loopBody {
+				popScope()
+			}
+
 			popScope()
 
 		case *ast.GoStmt:
