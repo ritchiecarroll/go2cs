@@ -4,7 +4,7 @@
 // converter rewrites: continue and break, a return of named and of unnamed results, a method that writes through its
 // receiver, a loop inside a loop with breaks, continues and a switch between them, the assignment form
 // (`for i, s = range seq`), every choice of loop variables, a range expression that is a variable, closures that
-// capture the loop variable, a loop variable that shadows a local, and an iterator of the standard library.
+// capture the loop variable, one that shadows a local, one the body declares again, and a standard-library iterator.
 package main
 
 import (
@@ -169,6 +169,30 @@ func withMaps() []string {
 	return out
 }
 
+// A `:=` in the body that names the loop variable declares a new variable, as in any loop body: the loop variable
+// belongs to the loop statement, one scope out. Here the new one has another type, and a closure made before the
+// declaration still reads the loop variable.
+func redeclare(n int) []string {
+	var out []string
+	for v := range count(n) {
+		get := func() int { return v }
+		v, odd := fmt.Sprint("#", v), v%2 == 1
+		out = append(out, fmt.Sprint(get(), v, odd))
+	}
+	return out
+}
+
+// The same with a `var` declaration.
+func redeclareVar(n int) int {
+	total := 0
+	for v := range count(n) {
+		total += v
+		var v float64 = 0.5
+		total += int(v * 4)
+	}
+	return total
+}
+
 func main() {
 	fmt.Println(sum(10))
 	fmt.Println(find(5, 3))
@@ -189,4 +213,6 @@ func main() {
 	fmt.Println()
 	fmt.Println(shadow(3))
 	fmt.Println(withMaps())
+	fmt.Println(redeclare(3))
+	fmt.Println(redeclareVar(4))
 }
