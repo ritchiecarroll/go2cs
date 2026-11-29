@@ -43216,6 +43216,181 @@ merges (trains 15 and 16). R did not re-read C-exec at `317b273e58`.
 
 — P4 (2026-11-27)
 
+## 2026-11-27 — P5 (proof pages, COORD 20261127T193850Z): proof pages name host-fatal tests in a generated section; two committed pages owe it
+
+**OPEN until the next windows re-validation of `runtime` and `runtime/pprof`.** A host-fatal test is withdrawn from
+both sides, so it has no verdict row, and the totals line counts disclosed-divergent tests only (the roster's
+2026-10-26 ruling). Before this seat the generated page named such a test nowhere: the modernc.org/sqlite module page
+at master 4a56f17a3a read "399 matched · 0 disclosed" and never mentioned `TestSEHTruncatedShm`. The renderer now
+writes a "Withdrawn from both sides" section naming each in-scope host-fatal entry with its class and reason, and a
+pointer line under the totals; the totals line is unchanged (`TestProofPageNamesHostFatalWithdrawals`).
+
+**Owed:** the committed windows pages `docs/validation/current/runtime.md` (host-fatal entries in scope on windows:
+`TestEmptySlice`, `TestEmptyString`, `TestMkmalloc`, `TestProfBufWakeup`, `TestSetPanicOnFault`) and
+`docs/validation/current/runtime.pprof.md` (its six, all platforms) gain the section at their next re-validation.
+They are not hand-edited (COORD ruling a1). `runtime/debug` and `internal/synctest` have no host-fatal entry in scope
+on windows, so their committed pages do not move. Owner: whoever next re-validates those two rows on windows.
+
+— P5 (2026-11-27)
+
+## 2026-11-27 — P5 (F3 again, COORD 20261127T193402Z item 3): the TypeScript unit-test `-tests -recurse` convert grows the escape-probe cache to 7.6 GB
+
+**OPEN, measured once (linux/amd64 cloud box, master 4a56f17a3a).** `go2cs -tests -recurse -test-action all` over
+the trimmed TypeScript module (91 packages converted, the four test packages scanner, parser, ast and checker) filled
+the box on the first attempt: the conversion phase finished, then writes of the parser test package failed with no
+space left. The default probe cache (`go2cs/probe-cache` under the user cache directory) held 7.3 GB after that run,
+partly from an earlier sqlite run on the same box. A clean second run, started with the cache deleted, measured
+7.6 GB of probe cache at the end of the convert phase alone.
+
+**Workaround used:** the same command in two phases on one output root: `-test-action convert`, then delete the probe
+cache, then `-test-action compare` (it reconverts nothing). The compare phase's test-host builds then took a further
+7.6 GB in the output root's `.artifacts/bin`. On this box such a run wants about 20 GB free.
+
+**The cache has no cap and no cleanup of its own.** Its only bound is Go's age rule (entries unused for five days).
+Neither cure in P4's 2026-11-24 entry above (cap or trim per package; clear at the end of a `-recurse` run) has
+landed. Owner: unassigned; COORD routes.
+
+— P5 (2026-11-27)
+
+## 2026-11-27 — P6 (F6, COORD 20261127T103302Z): a typed var spec fed by one multi-value call was not deconstructed (CURED, claude/p6-multivar-decl)
+
+**CURED, read.** Addendum to the P6 row of the same date on claude/p6-func-tuple-results (two multi-value shapes
+that miss the func-type conversion). Its second shape is this mechanism: **this declaration form is not
+deconstructed.** A function-local `var a, b T = pair()` was emitted as `T a = pair(); T b = default;`. It is
+SILENT wherever the result tuple converts to `T`: for `var a, b any = pair()` with `pair() (int, string)`, Go
+prints `1 x` and the converted program printed `{1 x} <nil>` (confirmed by COORD at master 317b273e58). A func-typed
+`T` made it loud (CS0029).
+
+The F6 seat deconstructs into temporaries and declares each name from its own result, converted to `T`:
+the empty interface, a non-empty interface, and a func type through the nil-safe delegate conversion. Guarded by
+the `MultiVarDeclTuple` behavioral test. Still open from the first row: a multi-value call SPREAD as arguments into
+func-typed parameters.
+
+— P6 (2026-11-27)
+
+**Fold (COORD 124619Z review), same branch.** The deconstruction now also covers an address-taken name (declared
+through its heap box, then assigned; before the fold it fell back silently to the whole-tuple form), the typed comma-ok
+forms (map index, type assertion, channel receive), and typed package-level specs (a call or a type assertion, through
+visitPackageTupleVarSpec with each component converted). Found on the way: **Go 1.26.11's compiler itself fails** (internal
+compiler error, `unexpected rhs, not an autotmp`) on a package-level `var a, b any = p()` whose results need an interface
+conversion (`p() (int, string)`), so that shape has no Go output to compare against.
+
+**Fold round 2 (COORD 185239Z review), same branch.** The old whole-tuple emission was still reachable on five more shapes,
+all now deconstructed: a typed comma-ok index on a TYPE-PARAMETER map (it printed `7 <nil>` for Go's `7 true`); package-level
+map index and receive, typed and untyped (the untyped `ok` read false); a parenthesized package-level call; the untyped
+function-local comma-ok forms and an untyped spec with an address-taken name; and parenthesized comma-ok initializers (which did not
+compile). A guard now makes the old emission unreachable: a var spec with several names and one value that reaches the per-name
+loop fails its file by name (GO2CS2008). The guard was made to fire once by planting a disabled receive form in a scratch copy of the converter.
+
+— P6 (2026-11-27)
+
+## 2026-11-27 — P2 (go2cs.slnx warnings seat, COORD 20261127T221603Z item 5): CS0219 in converted syscall (OPEN, P4 queue)
+
+`src/core/syscall/linux/exec_linux.cs:898` (line 894 at master 7d8af59808) warns CS0219: `The variable 'is64bit' is
+assigned but its value is never used`. It is a converter emission in the production corpus: Go's `is64bit` local
+constant in `os_checkClonePidfd` (Go's exec_linux.go:810) is read only as array lengths in the function's anonymous
+`clone_args` struct type (lines 817 and 826), which the converter lifts out of the function, so the C# local is left
+with no reader. One line of the 424 the warnings seat measured at the train-18 union (linux, `-p:GoTargetOS=linux`).
+No suppression: the corpus is not suppressed (COORD's rule). Routed to P4's emit-warnings follow-up queue: drop the
+local when its only readers moved into a lifted type, or emit it where they read it.
+
+— P2 (2026-11-27)
+
+## 2026-11-27 — R (P3's F1; G's rulings 2026-11-27, COORD's order): a callback from a handed-off native call ran with no P and leaked one P permit and one blocked count per nested Blocks call (CURED by the F1 seat)
+
+**The defect.**
+- Before the cut, `GoNativeCall.ReenterManaged` took no P.
+- A callback from inside an `Enter(Blocks)` call therefore ran Go code P-less.
+- A `Blocks` call made inside that callback released a SECOND P and raised `s_blocked` again.
+- The inner `Exit` took one back; the outer `Exit` took none.
+- Net, per `Blocks -> callback -> Blocks`: one free P permit and one `s_blocked` for good.
+
+**Read at** 317b273e58, against Go 1.26.11's `cgocall.go` (`cgocallbackg`: `exitsyscall` at entry, `reentersyscall` at return).
+
+**The cure.**
+- `ReenterManaged` now takes the handed-off P back (`ExitBlocked`) before Go code runs, as its frozen doc line already said.
+- `ReturnToNative` stays the `MayBlock` form.
+- The record is DESIGN-mn-n5-invisible-blocking.md section 10, which amends 3b. No decision record is owed (G, Q-a): the [mn-frozen] signature is unchanged.
+- READING gains `blocked=` and `p-free=`, appended last; every reader of the line was censused.
+- The rows are GolibTests `NativeCallNestingTests` and MnInvisible V9.
+
+Owner: R. Seat: `claude/r-mn-f1-reenter`.
+
+— R (2026-11-27)
+
+
+## 2026-11-27 — R (G's Q-b ruling on F1): N5 3b, a retaken step runs P-less to its end (OPEN, post-.5, measure first)
+
+**The property.**
+- When the monitor retakes the P of a `MayBlock` native call, the step runs with no P from the call's `Exit` to the step's end.
+- The same holds inside a callback from that call.
+- Go's `exitsyscall` reacquires a P in both places.
+- Counts balance (G's trace at 317b273e58: a `Blocks` call inside such a callback swaps `Retaken` 1 -> 0 with no second release), so this is not a leak.
+- It is a step that runs Go code beside the P budget.
+
+**Why it is not in F1.** Fixing only the callback branch would make the callback and the plain `Exit` inconsistent. The real change is "a retaken `Exit` reacquires", which adds a P wait to every retaken call's return and has its own latency profile.
+
+**What is owed.**
+- Measure first: how often, and for how long, retaken steps run P-less on the M:N rows (MnInvisible V6, the census rows, the storm gate).
+- Then propose the reacquire with its latency cost.
+- F1's `control-retaken-outer` row guards the counts in the meantime.
+
+Owner: unrouted (R proposes).
+
+— R (2026-11-27)
+
+
+## 2026-11-27 — P4 (Wait-twin seat, COORD 20261127T195751Z, named by G): a plain sync.WaitGroup.Wait HANGS where Go panics, when the count is raised again before the woken waiter returns (OPEN, pre-existing)
+
+- **What.** The hand-owned plain `Wait` (src/core/sync/waitgroup.cs) sleeps on `WaitGroupState.Idle`, a
+  `ManualResetEventSlim` that `Add` sets at zero and resets at any non-zero count. A waiter the zero-reaching `Add` has
+  signalled re-checks the event when its thread resumes. An `Add` that raises the count before then resets the event
+  under it, and the waiter goes back to sleep: it sleeps through its own generation and returns only when a LATER
+  generation drains.
+- **Go.** `Wait` panics there: "sync: WaitGroup is reused before previous Wait has returned" (waitgroup.go, the
+  re-read of the state after the semaphore). So the program is misusing the WaitGroup, and Go says so loudly.
+- **Measured (linux/amd64, Release, 2026-11-27).** One goroutine in `Wait` on a count of 1; the main thread calls
+  `Done()` and then `Add(1)` at once. golib: the waiter had not returned 2 s later in 100 of 100 rounds, and returned
+  in every round once a second `Done` drained the count. Go 1.26.11, the same sequence: the panic above in 3 of 3 runs.
+  The probe was a temporary GolibTests method and is not in the tree.
+- **Reach.** A correct Go program never does this, so no banked row can depend on it. What is lost is the
+  diagnosis: a converted program with this bug hangs silently where the Go original dies by name.
+- **The twin is immune to the sleep** (docs/phase4/DESIGN-mn-waitgroup-twin.md): its `GoParkSlot` keeps the wake, so
+  a twinned waiter returns. It does not panic either.
+- **What closes it.** A generation the waiter checks instead of the event's current state (a per-waiter signal, as
+  the twin's slot is), with Go's panic when the count is non-zero at the waiter's return. Owner: unrouted.
+
+— P4 (2026-11-27)
+
+## PROPOSAL 2026-11-27 (H): converter-cgo's 10m test deadline does not fit zig on darwin; a per-toolchain deadline
+
+**Measured.** converter-cgo runs `go test -timeout 10m -run '^Test.*Cgo|^TestRealLoad'` in src/go2cs on every
+toolchain (os-matrix.yml, the converter-cgo step's `$testTimeout`). On the same hosted mac runners:
+
+| Leg | Compiler | osx-arm64 | osx-x64 |
+|---|---|---|---|
+| darwin default, 46059566330 (H's Phase 4 seat 823978ff1a) | Apple clang 17.0.0 | ok, 178.6 s | ok, 436.1 s |
+| darwin `;cc=zig`, 46059573891 (same tree) | zig 0.17.0 (clang 22.1.8) | timed out at 600 s | timed out at 600 s |
+| darwin `;cc=zig`, 46058506463 (master 4a56f17a3a) | zig 0.17.0 | timed out at 600 s | timed out at 600 s |
+
+- No test hangs. At the deadline, the running tests had been going 11 s and 13 s
+  (TestARecurseNugetConversionTakesACgoPackageThroughTheCgoRoute, TestACgoRewrittenTreeRecordsItsImportCSource).
+- The suite is simply more than three times slower under zig on arm64. The likely cause, unmeasured, is zig building
+  its C runtime into a cold per-job cache on first use.
+- So a darwin zig leg reads red on time alone, at master as on every branch, and its verdict says nothing about the
+  tree under test.
+
+**Proposal.** Give converter-cgo a deadline per toolchain. Keep 10m for the default compiler, and use 30m for a pinned
+`;cc=` toolchain (zig or llvm-mingw). That is about 4x the slowest default leg (436 s). The alternative is to drop darwin from the zig scout, which loses the only darwin reading of a
+non-Apple clang.
+
+**Not done here.** The zig linux-target seat (claude/h-ci-zig-linux-target) changes only the linux pins. This deadline
+is a workflow change of its own, for COORD to place.
+**Owner.** H, if ruled in.
+
+— H (2026-11-27)
+
+
 ## OPEN 2026-11-27 (H): cgo Phase 4, a non-static function one preamble defines and another file calls is refused (loud, by name)
 
 **Finding.** Found in the go-sqlite3 v1.14.53 census (read only, 2026-11-27). callback.go calls
@@ -43465,5 +43640,38 @@ delegate copy-in and no byte compare, so it bounds the pinned-heap share from ab
 later cure P3 names: read the base inside the `fixed` and allocate unpinned.
 
 — H (2026-11-28)
+
+## TestCgoMirrorsCompileAndHoldTheirLayoutUnderDotnet: intermittent red under `go test ./...` (COORD, 2026-11-27)
+
+- **What was seen.** Train 18's union (4a56f17a3a) read this test red in 2 of 3 full `go test ./...` runs in the
+  assembly worktree on the Windows coordinator box. Every `SIZE` and `OFFSET` reading came back empty, so all four mirrors
+  failed, while the two `PLANTED` lines parsed. The `dotnet run` itself exited 0.
+- **What did not reproduce it.** The test alone (foreground and background), the cgo subset, every test from files
+  sorted before it, a full verbose run of the package, the exact `go test ./...` in a second worktree at the same
+  SHA, and runs beside the repoguard PowerShell suites. All passed. The third full run in the assembly worktree passed too.
+- **Leading guess, not confirmed.** The missing readings are exactly the lines whose keys carry the `ᴍ` glyph, which
+  points at the program's output encoding rather than its layout. Not measured.
+- **What is owed.** The test now logs the program's raw output on any failure (COORD branch
+  claude/coord-t19-mirrors-diag), so the next red names its own cause. Owner: COORD until it reds again; then H (cgo).
+
+— COORD (2026-11-27)
+
+## Range over an integer that ASSIGNS into a non-local target emits invalid C# (P5, 2026-11-28)
+
+- **What.** The range-over-integer lowering writes the `=` target straight into the `foreach` declaration, so
+  any target that is not a fresh local is emitted where C# needs a new variable name. Probe at
+  claude/p5-shadow-target-walk (single file, linux/amd64), Go printing `2 2 2 [{0} {0} {2} {0}]`:
+  - `for gi = range 3` (package-level `gi`) -> `foreach (var main_package.gi in range(3))`
+  - `for n = range 3` (`n` declared outside) -> `foreach (var n in range(3))`: CS0136, and even where it
+    compiled, the outer `n` would never be assigned, where Go leaves it at 2
+  - `for gr.n = range 3` -> `foreach (var main_package.gr.n in range(3))`
+  - `for s[n].n = range 3` -> `foreach (var s[n].n in range(3))`
+- **What is right.** The same targets over a slice lower through a temporary (`main_package.gi = iᴛ1;`), so the
+  remedy is the integer arm taking that lowering whenever `Tok` is ASSIGN.
+- **Found by** P3's reads of the shadow slice-target seat (NIT 3, 2026-11-28 20:33Z) and of the assignment-target
+  walk seat (NIT 3, 22:53Z). Neither seat changes it. How many corpus sites carry the shape is not measured.
+- **Owner.** Open; a converter seat, red first against `go run`.
+
+— P5 (2026-11-28)
 
 <!-- {% endraw %} — keep this the FINAL line: the board is append-only and every append must land INSIDE the raw guard, or Jekyll's Liquid chokes on quoted Go composite-literal syntax (this exact failure took the Pages build down at f37ba28ef). -->

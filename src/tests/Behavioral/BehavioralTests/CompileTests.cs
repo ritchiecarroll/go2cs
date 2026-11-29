@@ -1573,6 +1573,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckMnSpinCap() => CheckTarget("MnSpinCap");
 
     [TestMethod]
+    public void CheckMnWaitGroup() => CheckTarget("MnWaitGroup");
+
+    [TestMethod]
     public void CheckMultiFileInitOrder() => CheckTarget("MultiFileInitOrder");
 
     [TestMethod]
@@ -1583,6 +1586,9 @@ public class B2_CompileTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckMultiValueReturnOrder() => CheckTarget("MultiValueReturnOrder");
+
+    [TestMethod]
+    public void CheckMultiVarDeclTuple() => CheckTarget("MultiVarDeclTuple");
 
     [TestMethod]
     public void CheckMulticastGroupJoin() => CheckTarget("MulticastGroupJoin");
@@ -2659,6 +2665,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckShadowRangeVarOverRecvName() => CheckTarget("ShadowRangeVarOverRecvName");
 
     [TestMethod]
+    public void CheckShadowedAssignTargetShapes() => CheckTarget("ShadowedAssignTargetShapes");
+
+    [TestMethod]
     public void CheckShadowedCompoundAssign() => CheckTarget("ShadowedCompoundAssign");
 
     [TestMethod]
@@ -2675,6 +2684,9 @@ public class B2_CompileTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckShadowedPointerParam() => CheckTarget("ShadowedPointerParam");
+
+    [TestMethod]
+    public void CheckShadowedSliceTargetAssign() => CheckTarget("ShadowedSliceTargetAssign");
 
     [TestMethod]
     public void CheckShadowedStdlibImportAlias() => CheckTarget("ShadowedStdlibImportAlias");
@@ -2912,6 +2924,9 @@ public class B2_CompileTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckThisRefReceiverTC0() => CheckTarget("ThisRefReceiverTC0");
+
+    [TestMethod]
+    public void CheckTlsClientSuiteOrder() => CheckTarget("TlsClientSuiteOrder");
 
     [TestMethod]
     public void CheckTraceUserAnnotations() => CheckTarget("TraceUserAnnotations");

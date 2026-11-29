@@ -37,6 +37,7 @@
     <None Include="$(MSBuildThisFileDirectory)cgoPointerDoor.go" />
     <None Include="$(MSBuildThisFileDirectory)cgoPointerDoor_test.go" />
     <None Include="$(MSBuildThisFileDirectory)cgoResiduals_test.go" />
+    <None Include="$(MSBuildThisFileDirectory)cgoResolveDllSearch_test.go" />
     <None Include="$(MSBuildThisFileDirectory)cgoTargetCheck_test.go" />
     <None Include="$(MSBuildThisFileDirectory)corpusRelease.go" />
     <None Include="$(MSBuildThisFileDirectory)genericAllocCallerFrames_test.go" />
@@ -68,6 +69,7 @@
     <None Include="$(MSBuildThisFileDirectory)assemblyIdentity.go" />
     <None Include="$(MSBuildThisFileDirectory)assemblyIdentity_test.go" />
     <None Include="$(MSBuildThisFileDirectory)assemblyScopedAlias_test.go" />
+    <None Include="$(MSBuildThisFileDirectory)assignTargetWalkShadow_test.go" />
     <None Include="$(MSBuildThisFileDirectory)astTypeSyntax.go" />
     <None Include="$(MSBuildThisFileDirectory)autoSiblingOperations.go" />
     <None Include="$(MSBuildThisFileDirectory)bareRootAttributes_test.go" />
@@ -212,6 +214,7 @@
     <None Include="$(MSBuildThisFileDirectory)conversionDriver.go" />
     <None Include="$(MSBuildThisFileDirectory)conversionDriver_test.go" />
     <None Include="$(MSBuildThisFileDirectory)conversionRecordFileAlias_test.go" />
+    <None Include="$(MSBuildThisFileDirectory)convertedCodeWarnings_test.go" />
     <None Include="$(MSBuildThisFileDirectory)converterGlobalsIsolation_test.go" />
     <None Include="$(MSBuildThisFileDirectory)converterStaleness.go" />
     <None Include="$(MSBuildThisFileDirectory)converterStaleness_test.go" />
@@ -545,6 +548,7 @@
     <None Include="$(MSBuildThisFileDirectory)internal\repoguard\rootFrameLines_test.go" />
     <None Include="$(MSBuildThisFileDirectory)lazyPackageVarOperations.go" />
     <None Include="$(MSBuildThisFileDirectory)lazyPackageVar_test.go" />
+    <None Include="$(MSBuildThisFileDirectory)lhsSliceShadow_test.go" />
     <None Include="$(MSBuildThisFileDirectory)liftedTypeNames.go" />
     <None Include="$(MSBuildThisFileDirectory)liftedTypeParams.go" />
     <None Include="$(MSBuildThisFileDirectory)lineEndingSeams_test.go" />

@@ -898,6 +898,7 @@
     <Project Path="tests/Behavioral/MnParkedMultiLine/MnParkedMultiLine.csproj" />
     <Project Path="tests/Behavioral/MnParkedSameName/MnParkedSameName.csproj" />
     <Project Path="tests/Behavioral/MnSpinCap/MnSpinCap.csproj" />
+    <Project Path="tests/Behavioral/MnWaitGroup/MnWaitGroup.csproj" />
     <Project Path="tests/Behavioral/MnAotGeneric/MnAotGeneric.csproj" />
     <Project Path="tests/Behavioral/MnMainExit/MnMainExit.csproj" />
     <Project Path="tests/Behavioral/MnMixedStorm/MnMixedStorm.csproj" />
@@ -909,6 +910,7 @@
     <Project Path="tests/Behavioral/MultiPointerEmbedPromotion/MultiPointerEmbedPromotion.csproj" />
     <Project Path="tests/Behavioral/MultiValueFuncLiteralDefine/MultiValueFuncLiteralDefine.csproj" />
     <Project Path="tests/Behavioral/MultiValueReturnOrder/MultiValueReturnOrder.csproj" />
+    <Project Path="tests/Behavioral/MultiVarDeclTuple/MultiVarDeclTuple.csproj" />
     <Project Path="tests/Behavioral/NamedAnySliceType/NamedAnySliceType.csproj" />
     <Project Path="tests/Behavioral/NamedApproxStringByteConstraint/NamedApproxStringByteConstraint.csproj" />
     <Project Path="tests/Behavioral/NamedArrayAddressWrite/NamedArrayAddressWrite.csproj" />
@@ -1298,12 +1300,14 @@
     <Project Path="tests/Behavioral/ShadowedStdlibImportAlias/errors/ShadowedStdlibImportAlias.errors.csproj" />
     <Project Path="tests/Behavioral/SparseArrayIfaceElem/SparseArrayIfaceElem.csproj" />
     <Project Path="tests/Behavioral/SparseArrayNamedIntKey/SparseArrayNamedIntKey.csproj" />
+    <Project Path="tests/Behavioral/ShadowedAssignTargetShapes/ShadowedAssignTargetShapes.csproj" />
     <Project Path="tests/Behavioral/ShadowedCompoundAssign/ShadowedCompoundAssign.csproj" />
     <Project Path="tests/Behavioral/ShadowedHeapBoxReceiver/ShadowedHeapBoxReceiver.csproj" />
     <Project Path="tests/Behavioral/ShadowedImportConstLib/ShadowedImportConstLib.csproj" />
     <Project Path="tests/Behavioral/ShadowedImportConstUser/ShadowedImportConstUser.csproj" />
     <Project Path="tests/Behavioral/ShadowedInterfaceEmbed/ShadowedInterfaceEmbed.csproj" />
     <Project Path="tests/Behavioral/ShadowedPointerParam/ShadowedPointerParam.csproj" />
+    <Project Path="tests/Behavioral/ShadowedSliceTargetAssign/ShadowedSliceTargetAssign.csproj" />
     <Project Path="tests/Behavioral/ShadowedVarMethodCallLHS/ShadowedVarMethodCallLHS.csproj" />
     <Project Path="tests/Behavioral/ShadowLocalOverRecvName/ShadowLocalOverRecvName.csproj" />
     <Project Path="tests/Behavioral/ShadowRangeVarOverRecvName/ShadowRangeVarOverRecvName.csproj" />
@@ -1387,6 +1391,7 @@
     <Project Path="tests/Behavioral/TestingStructZeroLiteral/TestingStructZeroLiteral.csproj" />
     <Project Path="tests/Behavioral/TerminatingSwitchDefaultFallthrough/TerminatingSwitchDefaultFallthrough.csproj" />
     <Project Path="tests/Behavioral/ThisRefReceiverTC0/ThisRefReceiverTC0.csproj" />
+    <Project Path="tests/Behavioral/TlsClientSuiteOrder/TlsClientSuiteOrder.csproj" />
     <Project Path="tests/Behavioral/TraceUserAnnotations/TraceUserAnnotations.csproj" />
     <Project Path="tests/Behavioral/TransitiveAliasPreload/TransitiveAliasPreload.csproj" />
     <Project Path="tests/Behavioral/TupleDestructureEscapingLocal/TupleDestructureEscapingLocal.csproj" />
