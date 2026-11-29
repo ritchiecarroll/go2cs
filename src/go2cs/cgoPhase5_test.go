@@ -94,6 +94,12 @@ func deref(p *C.int) C.int { return *p + 1 }
 
 var quitCalls int
 
+// count_go is outside the slice (a Go int parameter): nothing takes its address, so it is a plain Go function every
+// arm converts, and program A calls it from Go (P3's SHOULD-FIX on 23a952384b: the moved refusal's behavioral row).
+//
+//export count_go
+func count_go(v int) C.int { return C.int(3 * v) }
+
 var fill = make(chan C.int)
 
 //export wait_go
@@ -123,6 +129,7 @@ import (
 func main() {
 	fmt.Println("twice", C.call_twice((*[0]byte)(C.twice_go), 5))
 	fmt.Println("handle", C.call_with((*[0]byte)(C.add_handle), unsafe.Pointer(uintptr(7)), 5))
+	fmt.Println("count", count_go(4))
 }
 `
 
@@ -464,8 +471,17 @@ func _Cfunc_go2cs_call_twice(p0 *[0]byte, p1 _Ctype_int) (r1 _Ctype_int) {
 				stderr, output, err := convertCgoOffline(t, files)
 
 				if used {
-					if want := "C." + shape.name + " used as a value: " + strings.TrimPrefix(shape.refusal, ""); err == nil || !strings.Contains(stderr, want) || !strings.Contains(stderr, shape.refusal) {
+					want := "C." + shape.name + " used as a value: " + shape.refusal
+
+					if err == nil || !strings.Contains(stderr, want) {
 						t.Errorf("the use of %s's address was to be refused naming %q, and the conversion read (err %v):\n%s", shape.name, shape.refusal, err, lastLines(stderr, 20))
+					}
+
+					// Positioned at the use, in the user's own file, never in cmd/cgo's types file (P3's NIT 5).
+					for _, line := range strings.Split(stderr, "\n") {
+						if strings.Contains(line, want) && !strings.Contains(line, "fixture.go(") {
+							t.Errorf("the refusal is not positioned in the user's file: %q", strings.TrimSpace(line))
+						}
 					}
 
 					return
@@ -480,5 +496,26 @@ func _Cfunc_go2cs_call_twice(p0 *[0]byte, p1 _Ctype_int) (r1 _Ctype_int) {
 				}
 			})
 		}
+	}
+}
+
+// A wrapper with no //go:cgo_export_dynamic line means cmd/cgo's output changed shape: the package is refused by name at
+// once, whether or not anything takes the export's address (P3's NIT 2 on 23a952384b).
+func TestCgoPhase5AnExportWrapperWithNoSymbolLineIsRefusedByName(t *testing.T) {
+	files := cgoFixtureFiles(t, cgoPhase3FixtureDir)
+	files["fixture.cgo1.go"] += "\nfunc nameless_go(v _Ctype_int) _Ctype_int { return v }\n"
+	files["cgo_gotypes.go"] += `
+func _cgoexp_55dd9c1e1280_nameless_go(a *struct {
+		p0 _Ctype_int
+		r0 _Ctype_int
+	}) {
+	a.r0 = nameless_go(a.p0)
+}
+`
+
+	stderr, _, err := convertCgoOffline(t, files)
+
+	if want := "cmd/cgo's export wrapper _cgoexp_55dd9c1e1280_nameless_go carries no //go:cgo_export_dynamic line"; err == nil || !strings.Contains(stderr, want) {
+		t.Errorf("a wrapper with no symbol line was to be refused naming %q, and the conversion read (err %v):\n%s", want, err, lastLines(stderr, 20))
 	}
 }

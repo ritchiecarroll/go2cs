@@ -949,6 +949,11 @@ func planCgoRoute(pkg *packages.Package, options Options, load cgoLoad) (*cgoRou
 	// The package's //export wrappers (cgo Phase 5, E1): each gets a thunk, and C.f used as a value names it (E2).
 	exports, refusedExports := cgoExportsOf(typesFile, info)
 
+	// A wrapper with no //go:cgo_export_dynamic line: cmd/cgo's output changed shape, so the package is refused by name.
+	if text, unnamed := refusedExports[""]; unnamed {
+		return nil, refuseCgoRoute(pkg, []cgoUseRefusal{{position: pkg.Fset.PositionFor(typesFile.Package, false), text: text}})
+	}
+
 	exported := map[string]cgoExport{}
 
 	for _, export := range exports {

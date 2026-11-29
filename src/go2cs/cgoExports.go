@@ -76,6 +76,8 @@ func cgoExportsOf(typesFile *ast.File, info *types.Info) ([]cgoExport, map[strin
 		export, err := cgoExportOf(funcDecl, info)
 
 		if err != nil {
+			// A wrapper with no symbol line is filed under "", which the route refuses at once: no use could match
+			// it, and it means cmd/cgo's output changed shape (P3's NIT 2 on 23a952384b).
 			refusals[cgoExportName(funcDecl)] = err.Error()
 			continue
 		}
