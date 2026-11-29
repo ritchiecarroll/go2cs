@@ -44182,4 +44182,22 @@ depth-one gate leaves them. The std corpus is not regenerated on the branch; the
 
 — P2 (2026-11-29)
 
+## 2026-11-29 — P2 (P3's NIT 1 on the depth-2 seat, COORD ruling 190720Z): a type assertion to an instantiated generic interface reads false when no record names the pair (OPEN, owner P2, own seat)
+
+- **Shape.** `type plainG struct{ nameOwn; nextOwn }`, where `nameOwn` declares `Name() string` and `nextOwn`
+  declares `Next() int`, satisfies `Source[int]` (`Next() T; Name() string`). `any(plainG{}).(Source[int])` is
+  `true` in Go and `false` in the converted C#. No interface is embedded anywhere, so depth plays no part; the
+  same holds for `partialG`, which takes `Next()` through an embedded `Source[int]` two levels down and
+  `Name()` from its own embed.
+- **SILENT WRONG**: the program runs and takes the other branch. A .5 item.
+- **Measured, not rooted.** The converter writes a `GoImplement<…, Namer>` record for `plainG` (the
+  non-generic interface) and none for `Source<nint>`, and the structural probe does not satisfy the
+  assertion without one. Why the record is missing, and what the probe does with an instantiated generic
+  interface, is the seat's first question. Seen while folding the depth-2 cure's generic row; the row
+  keeps only the `outerG` assertion and the direct `Next()` calls, which are correct.
+- **Next.** Seat claude/p2-generic-iface-assert off master: root cause first, cure aimed at train 22.
+  COORD rules on a Known issues entry if the cure cannot make it.
+
+— P2 (2026-11-29)
+
 <!-- {% endraw %} — keep this the FINAL line: the board is append-only and every append must land INSIDE the raw guard, or Jekyll's Liquid chokes on quoted Go composite-literal syntax (this exact failure took the Pages build down at f37ba28ef). -->

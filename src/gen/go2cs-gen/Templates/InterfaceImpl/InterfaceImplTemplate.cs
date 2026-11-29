@@ -31,8 +31,9 @@ internal class InterfaceImplTemplate : TemplateBase
     public string? EmbedFieldName;
 
     // The embed field the promoted/forwarding bodies address: the resolved name when the generator
-    // supplied one, else the interface's simple name with its Δ collision prefix dropped.
-    private string EmbedField => EmbedFieldName ?? GetSimpleName(InterfaceName, dropCollisionPrefix: true);
+    // supplied one, else the interface's simple name with its Δ collision prefix and type arguments dropped
+    // (Go names an embedded generic interface field without its type arguments).
+    private string EmbedField => EmbedFieldName ?? GetSimpleName(InterfaceName, dropGeneric: true, dropCollisionPrefix: true);
 
     public required bool Promoted;
 
@@ -170,7 +171,7 @@ internal class InterfaceImplTemplate : TemplateBase
             // rename is therefore invisible everywhere except in this declaration.
             string packagePart = PackageName.Replace("@", "");
             string structPart = StructName.Split('<')[0].Replace("@", "");
-            string interfacePart = GetSimpleName(InterfaceName).Replace("@", "");
+            string interfacePart = GetSimpleName(InterfaceName, dropGeneric: true).Replace("@", "");
 
             string className = DeclareExtensionHost($"{packagePart}{TempVarMarker}{structPart}{TempVarMarker}{interfacePart}{TempVarMarker}promoted");
 

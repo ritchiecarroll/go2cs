@@ -105,6 +105,39 @@ partial struct NV {
     /*embed*/ public Worker Worker;
 }
 
+partial interface Source<T> {
+    T Next();
+    @string Name();
+}
+
+partial struct sourceImpl {
+}
+
+internal static nint Next(this sourceImpl _) { return 7; }
+internal static @string Name(this sourceImpl _) { return "source"; }
+
+partial struct wrapG {
+    /*embed*/ public Source<nint> Source;
+}
+
+partial struct outerG {
+    /*embed*/ internal wrapG wrapG;
+}
+
+partial struct nameOwn {
+}
+
+internal static @string Name(this nameOwn _) { return "own name"; }
+
+partial struct partialG {
+    /*embed*/ internal nameOwn nameOwn;
+    /*embed*/ internal wrapG wrapG;
+}
+
+// Go method set entry for the promoted 'Source.Next()' - selected through an interface embedded
+// below a struct embed of partialG; the struct or a shallower embed supplies its other methods.
+internal static nint Next(this partialG recvᴛ) => recvᴛ.Source.Next();
+
 internal partial interface describe_type /*dyn*/ {
     @string name();
 }
@@ -194,10 +227,12 @@ internal static void main() {
     } else {
         fmt.Println("*partial ifacelib.Hidden false");
     }
-    var (s, okΔ2) = ((any)new mixedPair(pairHolder: new pairHolder(new pairImpl())))._<main_typeᴛ1>(ᐧ); if (okΔ2) {
-        fmt.Println("mixedPair Second true ", s.Second());
-    } else {
-        fmt.Println("mixedPair Second false");
+    {
+        var (s, okΔ2) = ((any)new mixedPair(pairHolder: new pairHolder(new pairImpl())))._<main_typeᴛ1>(ᐧ); if (okΔ2) {
+            fmt.Println("mixedPair Second true ", s.Second());
+        } else {
+            fmt.Println("mixedPair Second false");
+        }
     }
     var (p, okΔ3) = ((any)new mixedPair(pairHolder: new pairHolder(new pairImpl())))._<pair>(ᐧ); if (okΔ3) {
         fmt.Println("mixedPair pair true ", p.First(), "/", p.Second());
@@ -205,6 +240,15 @@ internal static void main() {
         fmt.Println("mixedPair pair false");
     }
     fmt.Println("mixedPair.Second()", new mixedPair(pairHolder: new pairHolder(new pairImpl())).Second());
+
+    {
+        var (s, okΔ4) = ((any)new outerG(new wrapG(new sourceImpl())))._<Source<nint>>(ᐧ); if (okΔ4) {
+            fmt.Println("outerG Source[int] true ", s.Next(), s.Name());
+        } else {
+            fmt.Println("outerG Source[int] false");
+        }
+    }
+    fmt.Println("outerG.Next()", new outerG(new wrapG(new sourceImpl())).Next(), "partialG.Next()", new partialG(wrapG: new wrapG(new sourceImpl())).Next(), new partialG().Name());
 
     any e = new NV(Worker: new impl(id: "e"));
     (var n, ok) = e._<Namer>(ᐧ);
