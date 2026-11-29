@@ -83,9 +83,15 @@ private static readonly @string flagsˢᵇ = "flags"u8;
 
 internal static trace.UtilFlags requestUtilFlags(ж<http.Request> r) {
     trace.UtilFlags flags = default;
-    foreach (var flagStr in range<@string>(strings.SplitSeq(r.FormValue(flagsˢ), "|").Invoke)) {
+    // for flagStr := range strings.SplitSeq(r.FormValue("flags"), "|")
+    var seqᴛ1 = strings.SplitSeq(r.FormValue(flagsˢ), "|");
+    var rangeᴛ1 = new golib.RangeFuncState();
+    seqᴛ1([GoFunc("requestUtilFlags-range1")] (@string flagStr) => {
+        rangeᴛ1.Enter();
         flags |= (trace.UtilFlags)(utilFlagNames[flagStr]);
-    }
+        return rangeᴛ1.Continue();
+    });
+    rangeᴛ1.Exit();
     return flags;
 }
 
@@ -136,14 +142,19 @@ internal static void HandlePlot⁔(/*this*/ ж<mmu> Ꮡm, http.ResponseWriter w,
         return;
     }
 
-    slice<float64> quantiles = default;
-    foreach (var flagStr in range<@string>(strings.SplitSeq(r.FormValue(flagsˢ), "|").Invoke)) {
+    ref var quantiles = ref heap<slice<float64>>(out var Ꮡquantiles);
+    // for flagStr := range strings.SplitSeq(r.FormValue("flags"), "|")
+    var seqᴛ1 = strings.SplitSeq(r.FormValue(flagsˢ), "|");
+    var rangeᴛ1 = new golib.RangeFuncState();
+    seqᴛ1([GoFunc("(*mmu).HandlePlot-range1")] (@string flagStr) => {
+        rangeᴛ1.Enter();
         if (flagStr == "mut"u8) {
-            quantiles = [0D, /* 1 - .999 */ 0.001D, /* 1 - .99 */ 0.01D, /* 1 - .95 */ 0.05D];
-            break;
+            Ꮡquantiles.ValueSlot = [0D, /* 1 - .999 */ 0.001D, /* 1 - .99 */ 0.01D, /* 1 - .95 */ 0.05D];
+            return rangeᴛ1.Break();
         }
-    }
-
+        return rangeᴛ1.Continue();
+    });
+    rangeᴛ1.Exit();
     // Find a nice starting point for the plot.
     var xMin = time.Second;
     while (xMin > 1) {

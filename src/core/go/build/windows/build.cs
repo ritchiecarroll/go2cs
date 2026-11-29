@@ -1852,13 +1852,15 @@ break_Lines:;
 // saveCgo saves the information from the #cgo lines in the import "C" comment.
 // These lines set CFLAGS, CPPFLAGS, CXXFLAGS and LDFLAGS and pkg-config directives
 // that affect the way cgo's C code is built.
-internal static error saveCgo⁔(/*this*/ ж<Context> Ꮡctxt, @string filename, ж<Package> Ꮡdi, ж<ast.CommentGroup> cg) {
-    ref var ctxt = ref Ꮡctxt.DerefOrNull();
-    ref var di = ref Ꮡdi.DerefOrNull();
-
+internal static error saveCgo⁔(/*this*/ ж<Context> Ꮡctxt, @string filename, ж<Package> di, ж<ast.CommentGroup> cg) {
+    ref var retᴛ1 = ref heap<error>(out var Ꮡretᴛ1);
     @string text = cg.Text();
-    foreach (var iᴛ1 in range<@string>(strings.SplitSeq(text, "\n").Invoke)) {
-        var line = iᴛ1;
+    // for line := range strings.SplitSeq(text, "\n")
+    var seqᴛ1 = strings.SplitSeq(text, "\n");
+    var rangeᴛ1 = new golib.RangeFuncState();
+    nint nextᴛ1 = default;
+    seqᴛ1([GoFunc("(*Context).saveCgo-range1")] (@string line) => {
+        rangeᴛ1.Enter();
         @string orig = line;
 
         // Line is
@@ -1866,24 +1868,28 @@ internal static error saveCgo⁔(/*this*/ ж<Context> Ꮡctxt, @string filename,
         //
         line = strings.TrimSpace(line);
         if (len(line) < 5 || line[..4] != "#cgo" || (line[4] != ' ' && line[4] != '\t')) {
-            continue;
+            return rangeᴛ1.Continue();
         }
 
         // #cgo (nocallback|noescape) <function name>
         var fields = strings.Fields(line); if (len(fields) == 3 && (fields[1] == "nocallback" || fields[1] == "noescape")) {
-            continue;
+            return rangeᴛ1.Continue();
         }
 
         // Split at colon.
         var (lineΔ1, argstr, ok) = strings.Cut(strings.TrimSpace(line[4..]), ":");
         if (!ok) {
-            return fmt.Errorf("%s: invalid #cgo line: %s"u8, filename, orig);
+            Ꮡretᴛ1.ValueSlot = fmt.Errorf("%s: invalid #cgo line: %s"u8, filename, orig);
+            nextᴛ1 = -1;
+            return rangeᴛ1.Break();
         }
 
         // Parse GOOS/GOARCH stuff.
         var f = strings.Fields(lineΔ1);
         if (len(f) < 1) {
-            return fmt.Errorf("%s: invalid #cgo line: %s"u8, filename, orig);
+            Ꮡretᴛ1.ValueSlot = fmt.Errorf("%s: invalid #cgo line: %s"u8, filename, orig);
+            nextᴛ1 = -1;
+            return rangeᴛ1.Break();
         }
 
         var cond = f.slice(0, len(f) - 1);
@@ -1897,19 +1903,23 @@ internal static error saveCgo⁔(/*this*/ ж<Context> Ꮡctxt, @string filename,
                 }
             }
             if (!okΔ1) {
-                continue;
+                return rangeᴛ1.Continue();
             }
         }
 
         var (args, err) = splitQuoted(argstr);
         if (err != nil) {
-            return fmt.Errorf("%s: invalid #cgo line: %s"u8, filename, orig);
+            Ꮡretᴛ1.ValueSlot = fmt.Errorf("%s: invalid #cgo line: %s"u8, filename, orig);
+            nextᴛ1 = -1;
+            return rangeᴛ1.Break();
         }
         foreach (var (i, vᴛ1) in range(args)) {
             var arg = vᴛ1;
 
-            (arg, ok) = expandSrcDir(arg, di.Dir); if (!ok) {
-                return fmt.Errorf("%s: malformed #cgo argument: %s"u8, filename, arg);
+            (arg, ok) = expandSrcDir(arg, di.Value.Dir); if (!ok) {
+                Ꮡretᴛ1.ValueSlot = fmt.Errorf("%s: malformed #cgo argument: %s"u8, filename, arg);
+                nextᴛ1 = -1;
+                return rangeᴛ1.Break();
             }
             args[i] = arg;
         }
@@ -1917,38 +1927,45 @@ internal static error saveCgo⁔(/*this*/ ж<Context> Ꮡctxt, @string filename,
         switch (ᐧ) {
         case {} when verb == "CFLAGS"u8 || verb == "CPPFLAGS"u8 || verb == "CXXFLAGS"u8 || verb == "FFLAGS"u8 || verb == "LDFLAGS"u8: {
             // Change relative paths to absolute.
-            ctxt.makePathsAbsolute(args, di.Dir);
+            Ꮡctxt.Value.makePathsAbsolute(args, di.Value.Dir);
             break;
         }}
 
         switch (ᐧ) {
         case {} when verb == "CFLAGS"u8: {
-            di.CgoCFLAGS = appendꓸꓸꓸ(di.CgoCFLAGS, args);
+            di.Value.CgoCFLAGS = appendꓸꓸꓸ(di.Value.CgoCFLAGS, args);
             break;
         }
         case {} when verb == "CPPFLAGS"u8: {
-            di.CgoCPPFLAGS = appendꓸꓸꓸ(di.CgoCPPFLAGS, args);
+            di.Value.CgoCPPFLAGS = appendꓸꓸꓸ(di.Value.CgoCPPFLAGS, args);
             break;
         }
         case {} when verb == "CXXFLAGS"u8: {
-            di.CgoCXXFLAGS = appendꓸꓸꓸ(di.CgoCXXFLAGS, args);
+            di.Value.CgoCXXFLAGS = appendꓸꓸꓸ(di.Value.CgoCXXFLAGS, args);
             break;
         }
         case {} when verb == "FFLAGS"u8: {
-            di.CgoFFLAGS = appendꓸꓸꓸ(di.CgoFFLAGS, args);
+            di.Value.CgoFFLAGS = appendꓸꓸꓸ(di.Value.CgoFFLAGS, args);
             break;
         }
         case {} when verb == "LDFLAGS"u8: {
-            di.CgoLDFLAGS = appendꓸꓸꓸ(di.CgoLDFLAGS, args);
+            di.Value.CgoLDFLAGS = appendꓸꓸꓸ(di.Value.CgoLDFLAGS, args);
             break;
         }
         case {} when verb == "pkg-config"u8: {
-            di.CgoPkgConfig = appendꓸꓸꓸ(di.CgoPkgConfig, args);
+            di.Value.CgoPkgConfig = appendꓸꓸꓸ(di.Value.CgoPkgConfig, args);
             break;
         }
         default: {
-            return fmt.Errorf("%s: invalid #cgo verb: %s"u8, filename, orig);
+            Ꮡretᴛ1.ValueSlot = fmt.Errorf("%s: invalid #cgo verb: %s"u8, filename, orig);
+            nextᴛ1 = -1;
+            return rangeᴛ1.Break();
         }}
+        return rangeᴛ1.Continue();
+    });
+    rangeᴛ1.Exit();
+    if (nextᴛ1 == -1) {
+        return retᴛ1;
     }
     return default;
 }

@@ -55,8 +55,12 @@ internal static ж<Func> Func⁔(/*this*/ ж<Asm> Ꮡa, @string decl) {
 
     // Assign implicit types to all arguments (x, y int -> x int, y int).
     @string typ = ""u8;
-    foreach (var (i, vᴛ1) in range<nint, @string>(slices.Backward<slice<@string>, @string>(args).Invoke)) {
-        var arg = vᴛ1;
+    // for i, arg := range slices.Backward(args)
+    var seqᴛ1 = slices.Backward<slice<@string>, @string>(args);
+    var rangeᴛ1 = new golib.RangeFuncState();
+    var argsʗ1 = args;
+    seqᴛ1([GoFunc("(*Asm).Func-range1")] (nint i, @string arg) => {
+        rangeᴛ1.Enter();
         arg = strings.TrimSpace(arg);
         if (!strings.Contains(arg, " ")) {
             if (typ == ""u8) {
@@ -66,9 +70,10 @@ internal static ж<Func> Func⁔(/*this*/ ж<Asm> Ꮡa, @string decl) {
         } else {
             (_, typ, _) = strings.Cut(arg, " ");
         }
-        args[i] = arg;
-    }
-
+        argsʗ1[i] = arg;
+        return rangeᴛ1.Continue();
+    });
+    rangeᴛ1.Exit();
     // Record mapping from names to offsets.
     nint off = 0;
     foreach (var (_, arg) in range(args)) {

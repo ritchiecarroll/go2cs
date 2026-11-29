@@ -65,6 +65,8 @@ private static readonly @string regabiˢᵇ = "regabi"u8;
 //
 // TODO(mdempsky): Move to [internal/goexperiment].
 public static (ж<ExperimentFlags>, error) ParseGOEXPERIMENT(@string goos, @string goarch, @string goexp) {
+    ref var retᴛ1 = ref heap<ж<ExperimentFlags>>(out var Ꮡretᴛ1);
+    ref var retᴛ2 = ref heap<error>(out var Ꮡretᴛ2);
     // regabiSupported is set to true on platforms where register ABI is
     // supported and enabled by default.
     // regabiAlwaysOn is set to true on platforms where register ABI is
@@ -115,8 +117,11 @@ public static (ж<ExperimentFlags>, error) ParseGOEXPERIMENT(@string goos, @stri
         var rt = rv.Type();
         for (nint i = 0; i < rt.NumField(); i++) {
             var field = rv.Field(i);
+            var evalᴛ1 = rt.Field(i);
+            var evalᴛ2 = strings.ToLower(evalᴛ1.Name);
+
             var fieldʗ1 = field;
-                        names[strings.ToLower(rt.Field(i).Name)] = (bool p1) => fieldʗ1.SetBool(p1);
+                        names[evalᴛ2] = (bool p1) => fieldʗ1.SetBool(p1);
         }
 
         // "regabi" is an alias for all working regabi
@@ -130,27 +135,40 @@ public static (ж<ExperimentFlags>, error) ParseGOEXPERIMENT(@string goos, @stri
         };
 
         // Parse names.
-        foreach (var iᴛ1 in range<@string>(strings.SplitSeq(goexp, ",").Invoke)) {
-            var f = iᴛ1;
+        // for f := range strings.SplitSeq(goexp, ",")
+        var seqᴛ1 = strings.SplitSeq(goexp, ",");
+        var rangeᴛ1 = new golib.RangeFuncState();
+        nint nextᴛ1 = default;
+        var flagsʗ2 = flags;
+        var namesʗ1 = names;
+        seqᴛ1([GoFunc("ParseGOEXPERIMENT-range1")] (@string f) => {
+            rangeᴛ1.Enter();
             if (f == ""u8) {
-                continue;
+                return rangeᴛ1.Continue();
             }
             if (f == "none"u8) {
                 // GOEXPERIMENT=none disables all experiment flags.
                 // This is used by cmd/dist, which doesn't know how
                 // to build with any experiment flags.
-                flags.Flags = new goexperiment.Flags();
-                continue;
+                flagsʗ2.Flags = new goexperiment.Flags();
+                return rangeᴛ1.Continue();
             }
             var val = true;
             if (strings.HasPrefix(f, "no")) {
                 (f, val) = (f[2..], false);
             }
-            var (set, ok) = names[f, ꟷ];
+            var (set, ok) = namesʗ1[f, ꟷ];
             if (!ok) {
-                return (default, fmt.Errorf("unknown GOEXPERIMENT %s"u8, f));
+                (Ꮡretᴛ1.ValueSlot, Ꮡretᴛ2.ValueSlot) = (default, fmt.Errorf("unknown GOEXPERIMENT %s"u8, f));
+                nextᴛ1 = -1;
+                return rangeᴛ1.Break();
             }
             set(val);
+            return rangeᴛ1.Continue();
+        });
+        rangeᴛ1.Exit();
+        if (nextᴛ1 == -1) {
+            return (retᴛ1, retᴛ2);
         }
     }
 
