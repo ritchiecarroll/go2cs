@@ -11,6 +11,7 @@ package main
 import (
 	"fmt"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"testing"
 )
@@ -589,6 +590,32 @@ func _cgoexp_55dd9c1e1280_sum_pts(a *struct {
 	}
 }
 
+// Cut (a)'s near-miss (P3's SHOULD-FIX 2 on 7f151c707d): the box over C's word serves its address and an array view
+// over it, as go-sqlite3 reads argv, but a direct *argv is refused by name at run time (NativeBox's reference floor),
+// where go reads C's first pointer.
+func TestCgoPhase5JADirectDereferenceOfACPointerArrayIsRefusedByName(t *testing.T) {
+	files := map[string]string{}
+
+	for name, contents := range cgoPhase5SqliteArgv {
+		files[name] = contents
+	}
+
+	files["export.go"] = strings.Replace(files["export.go"], `	pts := (*[(math.MaxInt32 - 1) / unsafe.Sizeof((*C.go2cs_pt)(nil))]*C.go2cs_pt)(unsafe.Pointer(argv))[:int(argc):int(argc)]
+
+	for _, pt := range pts {
+		total += pt.v
+	}`, `	_ = math.MaxInt32
+	_ = unsafe.Pointer(argv)
+	first := *argv
+	total = first.v`, 1)
+
+	if files["export.go"] == cgoPhase5SqliteArgv["export.go"] {
+		t.Fatal("the program's export was not rewritten to dereference argv")
+	}
+
+	runCgoPhase4With(t, cgoPhase4Case{files: files, sideUnits: 2, refusedAtRun: []string{"a managed reference where Go stores words"}})
+}
+
 // Cut (b), offline: a C struct no preamble defines, which cmd/cgo writes as a type over runtime/cgo's Incomplete, is a
 // plain empty struct of the package's own, never a wrapper naming runtime/cgo (COORD's ruling of 2026-11-29T05:01:51Z).
 func TestCgoPhase5AnOpaqueCStructIsAnEmptyStructOfItsOwn(t *testing.T) {
@@ -635,6 +662,16 @@ func TestCgoPhase5ATypeDefinedOverACStructNamesThePseudoPackageClass(t *testing.
 type Point _Ctype_struct_go2cs_pt
 
 func (p *Point) get() int { return int(p.v) }
+
+type Points []_Ctype_struct_go2cs_pt
+
+type Quad [4]_Ctype_struct_go2cs_pt
+
+type ByCode map[_Ctype_int]*_Ctype_struct_go2cs_pt
+
+type Pipe chan _Ctype_int
+
+func uses(ps Points, q Quad, m ByCode, c Pipe) int { return len(ps) + len(q) + len(m) + cap(c) }
 `
 	files["cgo_gotypes.go"] += `
 type _Ctype_struct_go2cs_pt struct {
@@ -651,7 +688,7 @@ type _Ctype_struct_go2cs_pt struct {
 	var declaration string
 
 	for _, line := range strings.Split(converted, "\n") {
-		if strings.Contains(line, "partial struct Point") {
+		if strings.Contains(line, "partial struct Point ") || strings.Contains(line, "partial struct Point/") {
 			declaration = strings.TrimSpace(line)
 		}
 	}
@@ -666,6 +703,24 @@ type _Ctype_struct_go2cs_pt struct {
 
 	if want := "/*global::go.example.com.cgooffline.cgophase3\ua4f8C_package.struct_go2cs_pt*/"; !strings.Contains(declaration, want) {
 		t.Errorf("the defined type's marker does not name the pseudo-package class: %q", declaration)
+	}
+
+	// The slice, array, map and chan forms (P3's SHOULD-FIX 1 on 7f151c707d): each marker names the class, and none
+	// spells the file's C alias.
+	for _, name := range []string{"Points", "Quad", "ByCode", "Pipe"} {
+		var line string
+
+		for _, candidate := range strings.Split(converted, "\n") {
+			if strings.Contains(candidate, "partial struct "+name+" ") || strings.Contains(candidate, "partial struct "+name+"/") {
+				line = strings.TrimSpace(candidate)
+			}
+		}
+
+		t.Logf("READING the %s declaration: %s", name, line)
+
+		if line == "" || !strings.Contains(line, "global::go.example.com.cgooffline.cgophase3\ua4f8C_package.") || regexp.MustCompile(`(^|[^\p{L}\p{N}_.])C\.`).MatchString(line) {
+			t.Errorf("the %s declaration does not name the pseudo-package class without the C alias: %q", name, line)
+		}
 	}
 }
 
@@ -743,6 +798,12 @@ func TestCgoPhase5AnExportOutsideTheSliceIsRefusedOnlyWhereItsAddressIsUsed(t *t
 			"p0 _Ctype_int\n\t\tr0 _Ctype_int\n\t\tr1 _Ctype_int", "a.r0, a.r1 = pair_go(a.p0)", "//export pair_go returns more than one result"},
 		{"count_go", "func count_go(v int) _Ctype_int { return _Ctype_int(v) }\n",
 			"p0 int\n\t\tr0 _Ctype_int", "a.r0 = count_go(a.p0)", "//export count_go's parameter 1 is int"},
+		// Outside cut (a), refused (P3's SHOULD-FIX 2 on 7f151c707d): a pointer to a pointer to a C scalar, and C's
+		// char **argv.
+		{"pint_go", "func pint_go(v **_Ctype_int) _Ctype_int { return 0 }\n",
+			"p0 **_Ctype_int\n\t\tr0 _Ctype_int", "a.r0 = pint_go(a.p0)", "//export pint_go's parameter 1 is **"},
+		{"argv_go", "func argv_go(argc _Ctype_int, argv **_Ctype_char) _Ctype_int { return argc }\n",
+			"p0 _Ctype_int\n\t\tp1 **_Ctype_char\n\t\tr0 _Ctype_int", "a.r0 = argv_go(a.p0, a.p1)", "//export argv_go's parameter 2 is **"},
 		{"ptr_go", "func ptr_go(v _Ctype_int) unsafe.Pointer { return nil }\n",
 			"p0 _Ctype_int\n\t\tr0 unsafe.Pointer", "a.r0 = ptr_go(a.p0)\n\t_cgoCheckResult(a.r0)", "//export ptr_go returns unsafe.Pointer, which is not a C scalar"},
 	} {

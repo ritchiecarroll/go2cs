@@ -4664,6 +4664,11 @@ func (v *Visitor) applyImplicitConversionOf(funcType, argType types.Type, target
 // imported one to the local-anchor swap below. Declining costs nothing: the call site emits the explicit cast chain,
 // `(syscall.Errno)(uintptr)v`, as it does for the both-foreign pair conversionRecordHasLocalOperand declines.
 func (v *Visitor) cgoTypeWithForeignOperand(funcType, argType types.Type) bool {
+	// cmd/cgo's names exist only in the cgo route's types file (P3's NIT 4 on 7f151c707d).
+	if !cgoRouteActive {
+		return false
+	}
+
 	isCType := func(t types.Type) bool {
 		named, ok := types.Unalias(t).(*types.Named)
 

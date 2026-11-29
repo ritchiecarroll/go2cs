@@ -433,7 +433,6 @@ func (v *Visitor) visitTypeSpec(typeSpec *ast.TypeSpec, doc *ast.CommentGroup) {
 			// qualifier for the same reason (see canonicalizeQualifierRename).
 			csName = strings.ReplaceAll(csName, "@unsafe.", "unsafe_package.")
 			csName = canonicalizeQualifierRename(csName)
-			csName = cgoPseudoPackageMarker(csName)
 
 			access := v.consumePendingTypeAccess()
 
@@ -524,7 +523,7 @@ func (v *Visitor) visitTypeSpec(typeSpec *ast.TypeSpec, doc *ast.CommentGroup) {
 				dimsAttr = dimsComment(dims)
 			}
 
-			goTypeAttr, goTypeComment := goTypeMarker(rootGoTypeDescriptor(cgoPseudoPackageMarker(pointerTypeName)))
+			goTypeAttr, goTypeComment := goTypeMarker(rootGoTypeDescriptor(pointerTypeName))
 			v.writeString(target, "%s%s%s%spartial class %s%s;", localName, goTypeAttr, dimsAttr, access, getSanitizedIdentifier(name), goTypeComment)
 			v.writePendingTypeComment(target, identType)
 			target.WriteString(v.newline)

@@ -73,8 +73,7 @@ func (v *Visitor) visitIdent(ident *ast.Ident, identType types.Type, name string
 
 	// A lifted function-local type's Go name rides its accessibility record where one is written.
 	localName, localNameRecord := v.recordedLocalName(identType, getSanitizedIdentifier(name))
-	// A C type is named by the pseudo-package class: the generated part reads the marker without the file's C alias.
-	definition := rootGoTypeDescriptor(cgoPseudoPackageMarker(csTypeName))
+	definition := rootGoTypeDescriptor(csTypeName)
 
 	if isNumericType(underlyingIdentType) {
 		definition = "num:" + definition
