@@ -542,6 +542,7 @@ func cgoSideCompile(toolchain cgoToolchain, goos string, flags []string, unit cg
 	}
 
 	args = append(append(args, cgoSideThreadFlag(goos)), prefixMaps...)
+	args = append(args, "-O0") // CONTROL ONLY
 
 	cmd := exec.Command(toolchain.cc[0], append(args, "-c", "-o", object, source)...)
 	cmd.Dir = packageDir
