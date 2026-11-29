@@ -2333,7 +2333,7 @@ internal static slice<nint> /*result*/ testBreak1BadDefer(ж<T> t) {
             // for _, y := range OfSliceIndex([]int{…})
             var seqᴛ1 = OfSliceIndex<nint, slice<nint>>(slice<nint>([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]));
             var rangeᴛ1 = new golib.RangeFuncState();
-            seqᴛ1([GoFunc("testBreak1BadDefer-range1")] (nint _, nint y) => {
+            seqᴛ1([GoFunc("testBreak1BadDefer-range2")] (nint _, nint y) => {
                 rangeᴛ1.Enter();
                 if (y == 3) {
                     return rangeᴛ1.Break();
@@ -2382,7 +2382,7 @@ internal static (slice<nint> result, any err) testReturn1(ref T t) {
             var seqᴛ1 = OfSliceIndex<nint, slice<nint>>(slice<nint>([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]));
             var rangeᴛ1 = new golib.RangeFuncState();
             nint nextᴛ1 = default;
-            seqᴛ1([GoFunc("testReturn1-range1")] (nint _, nint y) => {
+            seqᴛ1([GoFunc("testReturn1-range2")] (nint _, nint y) => {
                 rangeᴛ1.Enter();
                 if (y == 3) {
                     nextᴛ1 = -1;
@@ -2424,7 +2424,7 @@ internal static (slice<nint> result, any err) testReturn2(ref T t) {
             var seqᴛ1 = OfSliceIndex<nint, slice<nint>>(slice<nint>([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]));
             var rangeᴛ1 = new golib.RangeFuncState();
             nint nextᴛ1 = default;
-            seqᴛ1([GoFunc("testReturn2-range1")] (nint _, nint y) => {
+            seqᴛ1([GoFunc("testReturn2-range2")] (nint _, nint y) => {
                 rangeᴛ1.Enter();
                 if (y == 3) {
                     nextᴛ1 = -1;
@@ -2466,7 +2466,7 @@ internal static (slice<nint> result, any err) testReturn3(ref T t) {
             var seqᴛ1 = BadOfSliceIndex<nint, slice<nint>>(slice<nint>([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]));
             var rangeᴛ1 = new golib.RangeFuncState();
             nint nextᴛ1 = default;
-            seqᴛ1([GoFunc("testReturn3-range1")] (nint _, nint y) => {
+            seqᴛ1([GoFunc("testReturn3-range2")] (nint _, nint y) => {
                 rangeᴛ1.Enter();
                 if (y == 3) {
                     nextᴛ1 = -1;
@@ -2597,7 +2597,7 @@ internal static (slice<nint> result, any err) testGotoA1(ref T t) {
             var seqᴛ1 = OfSliceIndex<nint, slice<nint>>(slice<nint>([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]));
             var rangeᴛ1 = new golib.RangeFuncState();
             nint nextᴛ1 = default;
-            seqᴛ1([GoFunc("testGotoA1-range1")] (nint _, nint y) => {
+            seqᴛ1([GoFunc("testGotoA1-range2")] (nint _, nint y) => {
                 rangeᴛ1.Enter();
                 if (y == 3) {
                     nextᴛ1 = -2;
@@ -2641,7 +2641,7 @@ internal static (slice<nint> result, any err) testGotoA2(ref T t) {
             var seqᴛ1 = OfSliceIndex<nint, slice<nint>>(slice<nint>([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]));
             var rangeᴛ1 = new golib.RangeFuncState();
             nint nextᴛ1 = default;
-            seqᴛ1([GoFunc("testGotoA2-range1")] (nint _, nint y) => {
+            seqᴛ1([GoFunc("testGotoA2-range2")] (nint _, nint y) => {
                 rangeᴛ1.Enter();
                 if (y == 3) {
                     nextᴛ1 = -2;
@@ -2685,7 +2685,7 @@ internal static (slice<nint> result, any err) testGotoA3(ref T t) {
             var seqᴛ1 = BadOfSliceIndex<nint, slice<nint>>(slice<nint>([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]));
             var rangeᴛ1 = new golib.RangeFuncState();
             nint nextᴛ1 = default;
-            seqᴛ1([GoFunc("testGotoA3-range1")] (nint _, nint y) => {
+            seqᴛ1([GoFunc("testGotoA3-range2")] (nint _, nint y) => {
                 rangeᴛ1.Enter();
                 if (y == 3) {
                     nextᴛ1 = -2;
@@ -2774,7 +2774,7 @@ internal static (slice<nint> result, any err) testGotoB1(ref T t) {
             var seqᴛ1 = OfSliceIndex<nint, slice<nint>>(slice<nint>([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]));
             var rangeᴛ1 = new golib.RangeFuncState();
             nint nextᴛ1 = default;
-            seqᴛ1([GoFunc("testGotoB1-range1")] (nint _, nint y) => {
+            seqᴛ1([GoFunc("testGotoB1-range2")] (nint _, nint y) => {
                 rangeᴛ1.Enter();
                 if (y == 3) {
                     nextᴛ1 = -2;
@@ -2819,7 +2819,7 @@ internal static (slice<nint> result, any err) testGotoB2(ref T t) {
             var seqᴛ1 = OfSliceIndex<nint, slice<nint>>(slice<nint>([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]));
             var rangeᴛ1 = new golib.RangeFuncState();
             nint nextᴛ1 = default;
-            seqᴛ1([GoFunc("testGotoB2-range1")] (nint _, nint y) => {
+            seqᴛ1([GoFunc("testGotoB2-range2")] (nint _, nint y) => {
                 rangeᴛ1.Enter();
                 if (y == 3) {
                     nextᴛ1 = -2;
@@ -2864,7 +2864,7 @@ internal static (slice<nint> result, any err) testGotoB3(ref T t) {
             var seqᴛ1 = BadOfSliceIndex<nint, slice<nint>>(slice<nint>([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]));
             var rangeᴛ1 = new golib.RangeFuncState();
             nint nextᴛ1 = default;
-            seqᴛ1([GoFunc("testGotoB3-range1")] (nint _, nint y) => {
+            seqᴛ1([GoFunc("testGotoB3-range2")] (nint _, nint y) => {
                 rangeᴛ1.Enter();
                 if (y == 3) {
                     nextᴛ1 = -2;
