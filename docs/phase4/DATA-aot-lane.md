@@ -333,3 +333,49 @@ timing-dependent tier-up is the likely reading, but it is not measured. The afte
 throughout. So the fast path's JIT gain on PerfString is somewhere between -16% and -50%, depending on which *before*
 reading stands. This record quotes neither as the figure, and section 6's -16% (one launch, `4a56f17a3a`) carries the
 same caveat.
+
+## 10. The scan-graph trace with the registry door closed: what still constructs `ж<T>`
+
+Section 7's next step: the same scan-graph dump as section 5, on the registry experiment's build.
+- **Builds.** Control: section 5's own graph (master `4a56f17a3a`, PerfString, fold off, full trim, dgml on). Experiment:
+  the same publish against section 7's generator change (registration on the `ToString` override).
+- **Experiment publish.** 190.6 s, ILC 133 s, 7.5 GB, 110,996,992 bytes (section 7's full-trim arm, 111.00 MB).
+  Its stdout hashes to native Go's `25e3627d42d0fec6`.
+- **Graphs.** Control 4,933,649 nodes and 6,083,784 links; experiment 4,882,582 and 6,022,418.
+
+**Counting.** A `ж<T>` type node that ILC marks *constructed* is counted once per distinct `T`. The count is taken from
+the graph's own labels, not the mstat:
+- the control holds 1,312 such `T`, and the experiment 1,301;
+- every one of them is also a *with metadata* node, so in this build every `ж<T>` that carries metadata is constructed.
+
+Section 4's 5,568 distinct `T` is a different count: the mstat's compiled `ж<T>` methods, over generic and
+canonical forms. The two numbers are not comparable.
+
+**Attribution.** For each constructed `ж<T>`, the tool takes the shortest chain back to a node with no incoming edge.
+On that chain it finds the node nearest the type whose label does not name golib's assembly (`dgmlwhy origin`), and
+buckets the types by it. Control of the tool: `ж<mheap>` alone lands where a hand-read `why` chain ends, in
+`go.runtime`'s static constructor.
+
+| Nearest site on the shortest keep chain | Control | Experiment |
+|:--|--:|--:|
+| `GoTypeRegistry.RegisterGolibTypes()`'s `[DynamicDependency]` list (golib's own registry) | 535 | 561 |
+| `go.runtime`'s static constructor (a `StaticBox<T>` per package-level variable, e.g. `mheap_`) | 33 | 70 |
+| `unsafe.Pointer.To<T>` / `FromPinnedBox<T>` reflectable methods | 18 | 28 |
+| `fmt`'s `RegisterEscapingContainers` | 5 | 23 |
+| everything else, no bucket over 21 | 721 | 619 |
+
+`StaticBox<T>` is constructed for 122 distinct `T` in both graphs, and every one of them also has `ж<T>` constructed.
+
+**Reading.** Closing the generator's per-package registration moves its types onto other chains rather than freeing
+them, mostly onto golib's own registry list and the runtime's static constructor. So the per-type fan-out has at least
+three keep roots:
+- the generator registry (section 5);
+- golib's own registry list;
+- package-level variables boxed at static-constructor time (any program runs `go.runtime`'s).
+
+A shortest chain is one keep path per type, not the only one. This table names where to try next. It does not show
+that removing any one root frees a type. That design work is the trimmable go.* item, post-.5 by design
+(COORD 2026-11-29T20:35:46Z).
+
+Tool: `dgmlwhy`, a small reader over the scan dgml (`why`, `preds`, `find`, and `origin` added for this section, with
+`re:` regex patterns). It lives in the lane's work folder, not in the repository.
