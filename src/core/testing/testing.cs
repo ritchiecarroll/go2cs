@@ -110,6 +110,25 @@ public static partial class testing_package
     }
 
     /// <summary>
+    /// Go's InternalBenchmark: a benchmark function and its name. Internal to Go's toolchain, but exported, and
+    /// built by hand where a package runs a table of its own benchmarks through <c>b.Run</c> (go-sqlite3's
+    /// BenchmarkSuite).
+    /// </summary>
+    public struct InternalBenchmark
+    {
+        public @string Name;
+        public Action<ж<B>> F;
+
+        public InternalBenchmark(NilType _) { F = default!; }
+
+        public InternalBenchmark(@string Name = default, Action<ж<B>> F = default!)
+        {
+            this.Name = Name;
+            this.F = F;
+        }
+    }
+
+    /// <summary>
     /// Go's <c>testing.RunTests</c>: runs <paramref name="tests"/> on a FRESH root, as Go's runTests does,
     /// and reports whether every one that ran passed.
     /// </summary>
