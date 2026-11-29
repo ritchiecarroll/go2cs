@@ -6,8 +6,8 @@
 // (`for a[0], p.b = range seq`), and it panics out of a body into a deferred recover.
 //
 // Three loops stay on a coroutine and must still run as Go does: one with a defer in its body, one whose body uses a
-// channel and one whose body sleeps. A loop that leaves through a label of an enclosing range-over-func loop keeps
-// its coroutine form too.
+// channel and one whose body sleeps. A loop that leaves through a label of an enclosing range-over-func loop is
+// lowered as the others are (labeledNest; RangeFuncLoweredJumps holds the other jump shapes).
 package main
 
 import (
@@ -196,7 +196,7 @@ func complexAssign() ([]int, pair) {
 	return a, p
 }
 
-func keptLabeled() int {
+func labeledNest() int {
 	total := 0
 outer:
 	for i := range count(4) {
@@ -287,7 +287,7 @@ func main() {
 	fmt.Println(inLiteral())
 	fmt.Println(switchInBody(4), switchInBody(9))
 	fmt.Println(complexAssign())
-	fmt.Println(keptLabeled())
+	fmt.Println(labeledNest())
 	fmt.Println(keptDefer())
 	fmt.Println(keptPark())
 	fmt.Println(goInBody())

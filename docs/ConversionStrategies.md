@@ -7581,7 +7581,7 @@ func keptDefer() (out []int) {
 	return
 }
 ```
-<!-- source: src/tests/Behavioral/RangeFuncLoweredCaptures/main.cs.target:340-354 -->
+<!-- source: src/tests/Behavioral/RangeFuncLoweredCaptures/main.cs.target:360-374 -->
 ```csharp
 internal static slice<nint> /*out*/ keptDefer() {
     slice<nint> @out = default;
