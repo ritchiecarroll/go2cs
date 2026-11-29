@@ -23,7 +23,7 @@ namespace PerformanceRunner
     /// <summary>The commands a headline column's binary comes from.</summary>
     internal enum HeadlineCommand
     {
-        InTreeTranspile, GoBuild, InTreeJitBuild, InTreeAotPublish, ReleaseConvert, ReleaseJitBuild, ReleaseReadyToRunPublish
+        InTreeTranspile, GoBuild, InTreeRestore, InTreeJitBuild, InTreeAotPublish, ReleaseConvert, ReleaseJitBuild, ReleaseReadyToRunPublish
     }
 
     /// <summary>
@@ -45,6 +45,11 @@ namespace PerformanceRunner
         internal static string InTreeTranspile(string srcRoot, string projectDir) => $"-go2cspath \"{srcRoot}\" \"{projectDir}\"";
 
         internal static string GoBuild(string exe) => $"build -o \"{exe}\" .";
+
+        // The restore that runs before the one-shot JIT build. RestoreUseStaticGraphEvaluation says how restore walks the
+        // project graph (one static-graph walk of every target, not one Restore per target); it compiles nothing.
+        internal static string InTreeRestore(string solution, string go2csPath) =>
+            $"restore \"{solution}\" -nologo -clp:ErrorsOnly -p:Configuration={Configuration} -p:go2csPath={go2csPath} -p:RestoreUseStaticGraphEvaluation=true";
 
         internal static string InTreeJitBuild(string project, string go2csPath) =>
             $"build \"{project}\" -nologo -clp:ErrorsOnly -p:Configuration={Configuration} -p:go2csPath={go2csPath}";
@@ -78,6 +83,7 @@ namespace PerformanceRunner
             {
                 [HeadlineCommand.InTreeTranspile] = (["-go2cspath"], []),
                 [HeadlineCommand.GoBuild] = (["-o"], []),
+                [HeadlineCommand.InTreeRestore] = (["-nologo", "-clp:ErrorsOnly"], ["Configuration", "go2csPath", "RestoreUseStaticGraphEvaluation"]),
                 [HeadlineCommand.InTreeJitBuild] = (["-nologo", "-clp:ErrorsOnly"], ["Configuration", "go2csPath"]),
                 [HeadlineCommand.InTreeAotPublish] = (["-nologo", "-clp:ErrorsOnly", "-c", "-o"], ["PerfAot", "go2csPath"]),
                 [HeadlineCommand.ReleaseConvert] = (["-recurse=nuget"], []),
