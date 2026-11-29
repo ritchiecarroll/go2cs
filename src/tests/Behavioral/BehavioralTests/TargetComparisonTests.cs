@@ -1312,6 +1312,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckLabeledEmptyStmt() => CheckTarget("LabeledEmptyStmt");
 
     [TestMethod]
+    public void CheckLabeledSelectBreak() => CheckTarget("LabeledSelectBreak");
+
+    [TestMethod]
     public void CheckLambdaFunctions() => CheckTarget("LambdaFunctions");
 
     [TestMethod]
