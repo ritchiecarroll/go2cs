@@ -32,6 +32,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"regexp"
 	"runtime"
 	"sort"
 	"strings"
@@ -682,7 +683,11 @@ func cgoObjectSymbols(path, goos string, names []string) (map[string]cgoSymbolBi
 // conversion path is written into it. The link strips debug information (-S), whose paths name the converting machine
 // (review of 500b0855c7, #2). On ELF it binds the library's own definitions first (-Bsymbolic), as Go's link binds a
 // preamble's: without it a non-static preamble function resolves through the process's global scope, to any library
-// the host already holds that exports the same name (review of 500b0855c7, #4).
+// the host already holds that exports the same name (review of 500b0855c7, #4). On ELF it also refuses an undefined
+// symbol (-z defs), as the PE and Mach-O links already do: -shared admits one, so the library linked, the conversion
+// succeeded and the process died at the first call that reached the name. An own C file calling an //export through
+// extern is that shape until the side build compiles _cgo_export.c (cgo OQ-2), and so is a name another package's C
+// defines (COORD's ruling 2 of 2026-11-29T04:12:49Z; TestCgoPhase4MAnUndefinedNameIsRefusedAtTheSideLink).
 func cgoSideLink(toolchain cgoToolchain, goos string, flags cgoLinkFlags, objects []string, output string) error {
 	args := append(append(append([]string{}, toolchain.cc[1:]...), toolchain.arch...), "-shared", "-o", output)
 	args = append(args, objects...)
@@ -692,7 +697,7 @@ func cgoSideLink(toolchain cgoToolchain, goos string, flags cgoLinkFlags, object
 	case "darwin":
 		args = append(args, "-Wl,-install_name,"+filepath.Base(output))
 	case "linux":
-		args = append(args, "-Wl,-Bsymbolic")
+		args = append(args, "-Wl,-Bsymbolic", "-Wl,-z,defs")
 	}
 
 	for _, dir := range flags.dirs {
@@ -712,10 +717,70 @@ func cgoSideLink(toolchain cgoToolchain, goos string, flags cgoLinkFlags, object
 	cmd.Env = append(os.Environ(), toolchain.env...)
 
 	if out, err := cmd.CombinedOutput(); err != nil {
+		if undefined := cgoSideUndefinedSymbols(goos, string(out)); len(undefined) > 0 {
+			return cgoSideUndefinedRefusal(filepath.Base(output), undefined)
+		}
+
 		return cgoSideFailure("link", filepath.Base(output), string(out)+err.Error())
 	}
 
 	return nil
+}
+
+// cgoSideUndefinedPatterns read the names a failed link reports undefined, in each linker's words: GNU ld ("undefined
+// reference to `f'"), lld ("undefined symbol: f") and Apple's ld (`  "_f", referenced from:`). A linker's summary line
+// ("ld returned 1 exit status") names nothing, so without them the refusal named no symbol (the red of
+// TestCgoPhase4MAnUndefinedNameIsRefusedAtTheSideLink on windows and darwin, cgo-e2e 46224786184 and 46224788135).
+var cgoSideUndefinedPatterns = []*regexp.Regexp{
+	regexp.MustCompile("undefined reference to [`']([^'`]+)'"),
+	regexp.MustCompile(`undefined symbol: ([^\s(]+)`),
+	regexp.MustCompile(`^\s*"([^"]+)", referenced from:`),
+}
+
+// cgoSideUndefinedLimit caps how many undefined names a refusal lists.
+const cgoSideUndefinedLimit = 8
+
+// cgoSideUndefinedSymbols answers the C names a failed link reports undefined, sorted and each once. On darwin a
+// Mach-O symbol carries C's leading underscore, which is dropped so the name reads as the C source spells it.
+func cgoSideUndefinedSymbols(goos, output string) []string {
+	seen := map[string]bool{}
+	var names []string
+
+	for _, line := range strings.Split(strings.ReplaceAll(output, "\r\n", "\n"), "\n") {
+		for _, pattern := range cgoSideUndefinedPatterns {
+			match := pattern.FindStringSubmatch(line)
+
+			if match == nil {
+				continue
+			}
+
+			name := match[1]
+
+			if goos == "darwin" {
+				name = strings.TrimPrefix(name, "_")
+			}
+
+			if name = cgoToolchainLine(name); name != "" && !seen[name] {
+				seen[name] = true
+				names = append(names, name)
+			}
+		}
+	}
+
+	sort.Strings(names)
+
+	return names
+}
+
+// cgoSideUndefinedRefusal is the refusal of a side link that left names undefined, naming each.
+func cgoSideUndefinedRefusal(library string, names []string) error {
+	listed := names
+
+	if len(listed) > cgoSideUndefinedLimit {
+		listed = append(append([]string{}, listed[:cgoSideUndefinedLimit]...), fmt.Sprintf("and %d more", len(names)-cgoSideUndefinedLimit))
+	}
+
+	return fmt.Errorf("cgo: the side build of %s did not link: undefined %s: no object of the package defines it and no library the package links exports it. go links all of a program's C together, and go2cs links each package's C alone, so a name another package's C defines, or a Go //export that C calls by name (cgo OQ-2), is not supported yet", library, strings.Join(listed, ", "))
 }
 
 // cgoSideBuildUnits classifies each candidate name of each unit and builds the side library from those the preambles

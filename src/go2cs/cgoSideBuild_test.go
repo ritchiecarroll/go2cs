@@ -9,6 +9,7 @@
 package main
 
 import (
+	"fmt"
 	"go/ast"
 	"go/importer"
 	"go/parser"
@@ -351,6 +352,49 @@ func TestCgoSideFailureNamesTheFileAndTheFirstDiagnostic(t *testing.T) {
 
 	if got := cgoSideFailure("compile", "x", "error \u2028"+strings.Repeat("e", 200)).Error(); strings.ContainsRune(got, '\u2028') || len(got) > len("cgo: the side build of x's preamble did not compile: ")+cgoToolchainLineLimit {
 		t.Errorf("a failure line is not sanitized and capped: %q", got)
+	}
+}
+
+// A side link that leaves a name undefined is refused naming the name, in each linker's words: GNU ld (MinGW's on
+// windows), lld and Apple's ld, whose Mach-O name drops C's underscore. A link failure that names no undefined symbol
+// keeps the first-diagnostic refusal.
+func TestCgoSideLinkNamesAnUndefinedSymbol(t *testing.T) {
+	rows := []struct {
+		linker, goos, output string
+	}{
+		{"GNU ld", "windows", "own0.o:own.c:(.text+0x11): undefined reference to `go2cs_zd_twice'\r\ncollect2.exe: error: ld returned 1 exit status\r\n"},
+		{"lld", "linux", "ld.lld: error: undefined symbol: go2cs_zd_twice\n>>> referenced by own.c\n>>>               own0.o:(go2cs_zd_call)\n"},
+		{"Apple ld", "darwin", "Undefined symbols for architecture arm64:\n  \"_go2cs_zd_twice\", referenced from:\n      _go2cs_zd_call in own0.o\nld: symbol(s) not found for architecture arm64\nclang: error: linker command failed with exit code 1 (use -v to see invocation)\n"},
+	}
+
+	for _, row := range rows {
+		names := cgoSideUndefinedSymbols(row.goos, row.output)
+
+		if len(names) != 1 || names[0] != "go2cs_zd_twice" {
+			t.Errorf("%s: undefined names %q, want [go2cs_zd_twice]", row.linker, names)
+		}
+	}
+
+	refusal := cgoSideUndefinedRefusal("libgo2cs-cgo-main-08fe4678.so", []string{"go2cs_zd_twice"}).Error()
+
+	for _, want := range []string{"did not link", "undefined go2cs_zd_twice", "cgo OQ-2"} {
+		if !strings.Contains(refusal, want) {
+			t.Errorf("the refusal %q does not name %q", refusal, want)
+		}
+	}
+
+	if names := cgoSideUndefinedSymbols("linux", "ld: cannot find -lnone\ncollect2: ld returned 1 exit status\n"); len(names) != 0 {
+		t.Errorf("a link failure naming no undefined symbol read %q", names)
+	}
+
+	many := make([]string, cgoSideUndefinedLimit+3)
+
+	for i := range many {
+		many[i] = fmt.Sprintf("n%02d", i)
+	}
+
+	if got := cgoSideUndefinedRefusal("x", many).Error(); !strings.Contains(got, "and 3 more") || strings.Contains(got, many[len(many)-1]) {
+		t.Errorf("the refusal does not cap its list: %q", got)
 	}
 }
 
