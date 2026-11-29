@@ -1,8 +1,21 @@
 # DECISION: a program that does not opt in to M:N pays nothing for the standard library's twins
 
-> **STATUS: PROPOSED (G), 2026-11-29, for COORD to dispatch.** The owner ruled the T3 AOT size miss "Fix before .5"
-> (relayed by COORD). Measurements are G's (PerfStartup and PerfStringView at the battery tree `ab72932491`, ILC mstat,
+> **STATUS: SUPERSEDED BY THE OWNER (the dated block below).** Was PROPOSED (G), 2026-11-29, for COORD to dispatch,
+> after the owner ruled the T3 AOT size miss "Fix before .5" (relayed by COORD). Measurements are G's (PerfStartup and PerfStringView at the battery tree `ab72932491`, ILC mstat,
 > map and scan dgml; data in G's scratch, kept until the fix lands).
+>
+> **AMENDED 2026-11-29 (G): the owner REVERSED "Fix before .5", relayed by COORD.** His words: "I don't like that
+> option, honestly, things are getting complicated from a deployment perspective with two outputs. Let's rewind to the
+> 'fix before .5' on AOT size costs. I am not sure this is a good direction. I am thinking disclosure is OK for now."
+> The ruling, as COORD relayed it:
+> - **No route 3.**
+> - **T3 AOT size is scored MISSED, ACCEPTED BY THE OWNER 2026-11-29, and DISCLOSED.** The disclosure is about +6%
+>   (about 8 MB) on a non-opt-in default AOT publish, from the stdlib twins that partial trim roots. Startup's +4.4%
+>   likely rides on it, and StringView is placement noise.
+> - **Row 10 resumes.** Route 1 (S-1 plus go.* trimmable, through PLAN-golib-full-trim stage 5) is the post-.5 fix.
+> - **P4 writes the disclosure.**
+>
+> The analysis below stands as written. It is the record for route 1, and route 3's recommendation is withdrawn.
 
 ## 1. What is being fixed
 
