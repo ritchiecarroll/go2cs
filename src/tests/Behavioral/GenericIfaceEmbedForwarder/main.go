@@ -45,6 +45,22 @@ func (p *pair[K, V]) run() { fmt.Println("pair run", p.k, p.v) }
 
 func (p *pair[K, V]) name() string { return fmt.Sprint("pair ", p.k) }
 
+// A generic struct that satisfies worker by VALUE: every method is promoted from the embedded field.
+type gv[T any] struct {
+	worker
+	v T
+}
+
+// The value form under a constraint: the promoted twins repeat gc's where clause.
+type label string
+
+func (l label) String() string { return string(l) }
+
+type gc[T fmt.Stringer] struct {
+	worker
+	v T
+}
+
 func use(w worker) {
 	w.run()
 	fmt.Println(w.name())
@@ -61,6 +77,11 @@ func main() {
 	g := &gw[bool]{worker: impl{"d"}, v: true}
 	g.input("direct")
 	g.inputs()
+
+	// The value form, stored by value and by pointer.
+	use(gv[int]{worker: impl{"v"}, v: 5})
+	use(&gv[string]{worker: impl{"p"}, v: "q"})
+	use(gc[label]{worker: impl{"c2"}, v: "L"})
 
 	// The same shape in a library, through its method holder.
 	workerlib.Demo()

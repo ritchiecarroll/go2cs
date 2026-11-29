@@ -65,6 +65,22 @@ internal static void run<K, V>(this ref pair<K, V> p) { fmt.Println("pair run", 
 
 internal static @string name<K, V>(this ref pair<K, V> p) { return fmt.Sprint("pair ", (p.k).OrTypedNilOf()); }
 
+partial struct gv<T> {
+    /*embed*/ internal worker worker;
+    internal T v;
+}
+
+partial struct label /*@string*/;
+
+internal static @string String(this label l) { return (@string)l; }
+
+partial struct gc<T>
+    where T : fmt.Stringer
+{
+    /*embed*/ internal worker worker;
+    internal T v;
+}
+
 internal static void use(worker w) {
     w.run();
     fmt.Println(w.name());
@@ -83,6 +99,10 @@ internal static void main() {
     var g = Ꮡ(new gw<bool>(worker: new impl("d"), v: true));
     (~g).worker.input(directˢ);
     (~g).worker.inputs();
+
+    use(new gv<nint>(worker: new impl("v"), v: 5));
+    use(new gvжworker<@string>(Ꮡ(new gv<@string>(worker: new impl("p"), v: "q"))));
+    use(new gc<label>(worker: new impl("c2"), v: (@string)"L"));
 
     workerlib.Demo();
 }

@@ -36,11 +36,17 @@ using static go.main_package;
 // this way is what keeps startup free of reflection.
 
 // <InterfaceImplementations>
+[assembly: GoImplement(typeof(gc<>), typeof(worker), Promoted = true)]
+[assembly: GoImplement(typeof(gv<>), typeof(worker), Promoted = true)]
 [assembly: GoImplement(typeof(gw<>), typeof(worker), Pointer = true)]
 [assembly: GoImplement(typeof(pair<,>), typeof(worker), Pointer = true)]
+[assembly: GoImplement<gc<label>, worker>]
+[assembly: GoImplement<gv<@string>, worker>(Pointer = true)]
+[assembly: GoImplement<gv<nint>, worker>]
 [assembly: GoImplement<gw<@string>, worker>(Pointer = true)]
 [assembly: GoImplement<gw<nint>, worker>(Pointer = true)]
 [assembly: GoImplement<impl, worker>]
+[assembly: GoImplement<label, fmt_package.Stringer>]
 [assembly: GoImplement<pair<@string, float64>, worker>(Pointer = true)]
 // </InterfaceImplementations>
 
@@ -55,7 +61,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "AB0ulNiUlJSgABASlJSCgoKC1oKCgpaCgpY=")]
+[assembly: GoPositionMap("main.go", "main.cs", "AB0ulNiUlJSgABASlAAIFgAIDoKCgoLWgoKCloKCloKClg==")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -72,8 +78,11 @@ public static partial class main_package
 
     // <TypeAccessibility>
     internal partial interface worker {}
+    internal partial struct gc<T> {}
+    internal partial struct gv<T> {}
     internal partial struct gw<T> {}
     internal partial struct impl {}
+    internal partial struct label {}
     internal partial struct pair<K, V> {}
     // </TypeAccessibility>
 
