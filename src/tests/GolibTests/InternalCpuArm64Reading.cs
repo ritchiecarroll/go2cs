@@ -170,6 +170,10 @@ internal static class InternalCpuArm64Reading
         start.Environment["GOTOOLCHAIN"] = "local";
         start.Environment.Remove("GOFLAGS");
 
+        // A module cache of the child's own: a toolchain installed through the module proxy has its GOROOT beneath
+        // GOMODCACHE, and the go command refuses an overlay that names a file there. The test needs no module.
+        start.Environment["GOMODCACHE"] = Path.Combine(directory, "modcache");
+
         using Process process = Process.Start(start)!;
         Task<string> stdout = process.StandardOutput.ReadToEndAsync();
         Task<string> stderr = process.StandardError.ReadToEndAsync();
