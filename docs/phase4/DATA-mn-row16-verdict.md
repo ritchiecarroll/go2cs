@@ -28,6 +28,9 @@ trimmable through PLAN-golib-full-trim stage 5. Both are in DECISION-twins-aot-s
 program carries the same twinned standard library. The 2026-11-29 ruling names T3. I read it as covering T5's
 two rows too, but no ruling says so. COORD to confirm, or put them to the owner.
 
+**Answered, 2026-11-29 (the owner, via COORD):** "Yes, always disclose things we cannot fix, that's the whole AOT
+size thing, yes?" T5's two AOT rows (Startup +6.4%, StringView +24.8%) are DISCLOSED under T3's AOT-size ruling.
+
 ## The owner's rulings (verbatim, relayed by COORD)
 
 - **T4, 2026-11-26:** "Median is fine. Not necessarily beholden to a previously selected target." T4 is scored by
