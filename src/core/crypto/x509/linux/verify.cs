@@ -1339,13 +1339,21 @@ internal static bool policiesValid(slice<ж<Certificate>> chain, VerifyOptions o
             if (policies[builtin.tmpstring(anyPolicyOID.der)] && (inhibitAnyPolicy > 0 || (n - i < n && isSelfSigned))) {
                 var missing = new map<@string, slice<ж<policyGraphNode>>>{};
                 var leaves = pg.leaves();
-                foreach (var p in range<ж<policyGraphNode>>(pg.parents().Invoke)) {
+                // for p := range pg.parents()
+                var seqᴛ1 = pg.parents();
+                var rangeᴛ1 = new golib.RangeFuncState();
+                var leavesʗ1 = leaves;
+                var missingʗ1 = missing;
+                seqᴛ1([GoFunc("policiesValid-range1")] (ж<policyGraphNode> p) => {
+                    rangeᴛ1.Enter();
                     foreach (var (_, expected) in range(p.expectedPolicySet)) {
-                        if (leaves[builtin.tmpstring(expected.der)] == nil) {
-                            missing[((@string)expected.der)] = append(missing[builtin.tmpstring(expected.der)], p);
+                        if (leavesʗ1[builtin.tmpstring(expected.der)] == nil) {
+                            missingʗ1[((@string)expected.der)] = append(missingʗ1[builtin.tmpstring(expected.der)], p);
                         }
                     }
-                }
+                    return rangeᴛ1.Continue();
+                });
+                rangeᴛ1.Exit();
 
                 foreach (var (oidStr, parents) in missing) {
                     pg.insert(newPolicyGraphNode(new OID(der: slice<byte>(oidStr)), parents));

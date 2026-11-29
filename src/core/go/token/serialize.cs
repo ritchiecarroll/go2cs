@@ -57,12 +57,16 @@ internal static error Write⁔(/*this*/ ж<FileSet> Ꮡs, Func<any, error> encod
 
     Ꮡs.Ꮡmutex.Lock();
     ss.Base = s.@base;
-    slice<serializedFile> files = default;
-    foreach (var f in range<ж<File>>(Ꮡs.Ꮡtree.all().Invoke)) {
+    ref var files = ref heap<slice<serializedFile>>(out var Ꮡfiles);
+    // for f := range s.tree.all()
+    var seqᴛ1 = Ꮡs.Ꮡtree.all();
+    var rangeᴛ1 = new golib.RangeFuncState();
+    seqᴛ1([GoFunc("(*FileSet).Write-range1")] (ж<File> f) => {
+        rangeᴛ1.Enter();
         f.Ꮡmutex.Lock();
         var evalᴛ1 = slices.Clone<slice<nint>, nint>(f.lines);
         var evalᴛ2 = slices.Clone<slice<lineInfo>, lineInfo>(f.infos);
-        files = append(files, new serializedFile(
+        Ꮡfiles.ValueSlot = append(Ꮡfiles.ValueSlot, new serializedFile(
             Name: f.name,
             Base: f.@base,
             Size: f.size,
@@ -70,7 +74,9 @@ internal static error Write⁔(/*this*/ ж<FileSet> Ꮡs, Func<any, error> encod
             Infos: evalᴛ2
         ));
         f.Ꮡmutex.Unlock();
-    }
+        return rangeᴛ1.Continue();
+    });
+    rangeᴛ1.Exit();
     ss.Files = files;
     Ꮡs.Ꮡmutex.Unlock();
 

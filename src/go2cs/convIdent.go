@@ -43,6 +43,14 @@ func (v *Visitor) exprIsUniverseNil(expr ast.Expr) bool {
 }
 
 func (v *Visitor) convIdent(ident *ast.Ident, context IdentContext) string {
+	// A lowered range-over-func loop's `return true`/`return false` stands for a RangeFuncState call
+	// (rangeFuncLowering.go).
+	if ident.Name == "true" || ident.Name == "false" {
+		if text, found := rangeFuncRawExpr(ident); found {
+			return text
+		}
+	}
+
 	// A variable of an unwrapped cmd/cgo check closure renders what it stands for (cgoRoute.go).
 	if argument, found := v.cgoClosureArguments[v.info.Uses[ident]]; found && v.info.Uses[ident] != nil {
 		return v.convCgoClosureArgument(argument, context)

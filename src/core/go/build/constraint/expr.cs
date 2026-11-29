@@ -440,17 +440,27 @@ private static readonly @string ignoreˢᵇ = "ignore"u8;
 
 // parsePlusBuildExpr parses a legacy build tag expression (as used with “// +build”).
 internal static (Expr, error) parsePlusBuildExpr(@string text) {
+    ref var retᴛ1 = ref heap<Expr>(out var Ꮡretᴛ1);
+    ref var retᴛ2 = ref heap<error>(out var Ꮡretᴛ2);
     // Only allow up to 100 AND/OR operators for "old" syntax.
     // This is much less than the limit for "new" syntax,
     // but uses of old syntax were always very simple.
     const nint maxOldSize = 100;
     nint size = 0;
 
-    Expr x = default;
-    foreach (var clause in range<@string>(strings.FieldsSeq(text).Invoke)) {
-        Expr y = default;
-        foreach (var iᴛ1 in range<@string>(strings.SplitSeq(clause, ",").Invoke)) {
-            var lit = iᴛ1;
+    ref var x = ref heap<Expr>(out var Ꮡx);
+    // for clause := range strings.FieldsSeq(text)
+    var seqᴛ1 = strings.FieldsSeq(text);
+    var rangeᴛ1 = new golib.RangeFuncState();
+    nint nextᴛ1 = default;
+    seqᴛ1([GoFunc("parsePlusBuildExpr-range1")] (@string clause) => {
+        rangeᴛ1.Enter();
+        ref var y = ref heap<Expr>(out var Ꮡy);
+        // for lit := range strings.SplitSeq(clause, ",")
+        var seqᴛ2 = strings.SplitSeq(clause, ",");
+        var rangeᴛ2 = new golib.RangeFuncState();
+        seqᴛ2([GoFunc("parsePlusBuildExpr-range2")] (@string lit) => {
+            rangeᴛ2.Enter();
             Expr z = default;
             bool neg = default;
             if (strings.HasPrefix(lit, "!!") || lit == "!"u8) {
@@ -469,23 +479,37 @@ internal static (Expr, error) parsePlusBuildExpr(@string text) {
                     z = not(z);
                 }
             }
-            if (y == nil) {
-                y = z;
+            if (Ꮡy.ValueSlot == nil) {
+                Ꮡy.ValueSlot = z;
             } else {
                 size++; if (size > maxOldSize) {
-                    return (default, errComplex);
+                    (Ꮡretᴛ1.ValueSlot, Ꮡretᴛ2.ValueSlot) = (default, errComplex);
+                    nextᴛ1 = -1;
+                    return rangeᴛ2.Break();
                 }
-                y = and(y, z);
+                Ꮡy.ValueSlot = and(Ꮡy.ValueSlot, z);
             }
+            return rangeᴛ2.Continue();
+        });
+        rangeᴛ2.Exit();
+        if (nextᴛ1 == -1) {
+            return rangeᴛ1.Break();
         }
-        if (x == nil) {
-            x = y;
+        if (Ꮡx.ValueSlot == nil) {
+            Ꮡx.ValueSlot = Ꮡy.ValueSlot;
         } else {
             size++; if (size > maxOldSize) {
-                return (default, errComplex);
+                (Ꮡretᴛ1.ValueSlot, Ꮡretᴛ2.ValueSlot) = (default, errComplex);
+                nextᴛ1 = -1;
+                return rangeᴛ1.Break();
             }
-            x = or(x, y);
+            Ꮡx.ValueSlot = or(Ꮡx.ValueSlot, Ꮡy.ValueSlot);
         }
+        return rangeᴛ1.Continue();
+    });
+    rangeᴛ1.Exit();
+    if (nextᴛ1 == -1) {
+        return (retᴛ1, retᴛ2);
     }
     if (x == nil) {
         x = tag(ignoreˢ);

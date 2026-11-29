@@ -148,19 +148,25 @@ internal static bool /*_*/ Δbuiltin⁔(/*this*/ ж<Checker> Ꮡcheck, ж<operan
             if (nargs == 2 && hasDots(ref (Ꮡcall).DerefOrNull())) {
                 {
                     var (ok, _) = Ꮡx.assignableTo(Ꮡcheck, new SliceжType(NewSlice(universeByte)), nil); if (ok) {
-                        var y = args[1];
+                        ref var y = ref heap<ж<operand>>(args[1], out var Ꮡy);
                         var hasString = false;
-                        foreach (var (_, u) in range<Type, Type>(typeset(y.typ).Invoke)) {
+                        // for _, u := range typeset(y.typ)
+                        var seqᴛ1 = typeset(y.typ);
+                        var rangeᴛ1 = new golib.RangeFuncState();
+                        seqᴛ1([GoFunc("(*Checker).builtin-range1")] (Type _Δp0, Type u) => {
+                            rangeᴛ1.Enter();
                             var (s, _) = u._<ж<Slice>>(ᐧ); if (s != nil && Identical(s.elem, universeByte)) {
                                 // typeset ⊇ {[]byte}
                             } else if (u != nil && isString(u)) {
                                 // typeset ⊇ {string}
                                 hasString = true;
                             } else {
-                                y = default;
-                                break;
+                                Ꮡy.ValueSlot = default;
+                                return rangeᴛ1.Break();
                             }
-                        }
+                            return rangeᴛ1.Continue();
+                        });
+                        rangeᴛ1.Exit();
                         if (y != nil && hasString) {
                             // setting the signature also signals that we're done
                             sig = makeSig(x.typ, x.typ, y.typ);
@@ -455,16 +461,22 @@ internal static bool /*_*/ Δbuiltin⁔(/*this*/ ж<Checker> Ꮡcheck, ж<operan
             {
                 var (ok, _) = Ꮡx.assignableTo(Ꮡcheck, new SliceжType(NewSlice(universeByte)), nil); if (ok) {
                     special = true;
-                    foreach (var (_, u) in range<Type, Type>(typeset(y.typ).Invoke)) {
+                    // for _, u := range typeset(y.typ)
+                    var seqᴛ2 = typeset(y.typ);
+                    var rangeᴛ2 = new golib.RangeFuncState();
+                    seqᴛ2([GoFunc("(*Checker).builtin-range2")] (Type _Δp0, Type u) => {
+                        rangeᴛ2.Enter();
                         var (s, _) = u._<ж<Slice>>(ᐧ); if (s != nil && Identical(s.elem, universeByte)) {
                             // typeset ⊇ {[]byte}
                         } else if (u != nil && isString(u)) {
                             // typeset ⊇ {string}
                         } else {
                             special = false;
-                            break;
+                            return rangeᴛ2.Break();
                         }
-                    }
+                        return rangeᴛ2.Continue();
+                    });
+                    rangeᴛ2.Exit();
                 }
             }
 
@@ -1145,23 +1157,41 @@ internal static bool /*_*/ Δbuiltin⁔(/*this*/ ж<Checker> Ꮡcheck, ж<operan
 internal static (Type, ж<typeError>) sliceElem(ж<operand> Ꮡx) {
     ref var x = ref Ꮡx.DerefOrNull();
 
-    Type E = default;
-    foreach (var (_, u) in range<Type, Type>(typeset(x.typ).Invoke)) {
+    ref var retᴛ1 = ref heap<Type>(out var Ꮡretᴛ1);
+    ref var retᴛ2 = ref heap<ж<typeError>>(out var Ꮡretᴛ2);
+    ref var E = ref heap<Type>(out var ᏑE);
+    // for _, u := range typeset(x.typ)
+    var seqᴛ1 = typeset(x.typ);
+    var rangeᴛ1 = new golib.RangeFuncState();
+    nint nextᴛ1 = default;
+    seqᴛ1([GoFunc("sliceElem-range1")] (Type _Δp0, Type u) => {
+        rangeᴛ1.Enter();
         var (s, _) = u._<ж<Slice>>(ᐧ);
         if (s == nil) {
-            if (x.isNil()) {
+            if (Ꮡx.Value.isNil()) {
                 // Printing x in this case would just print "nil".
                 // Special case this so we can emphasize "untyped".
-                return (default, typeErrorf("argument must be a slice; have untyped nil"));
+                (Ꮡretᴛ1.ValueSlot, Ꮡretᴛ2.ValueSlot) = (default, typeErrorf("argument must be a slice; have untyped nil"));
+                nextᴛ1 = -1;
+                return rangeᴛ1.Break();
             } else {
-                return (default, typeErrorf("argument must be a slice; have %s", Ꮡx.OrTypedNil()));
+                (Ꮡretᴛ1.ValueSlot, Ꮡretᴛ2.ValueSlot) = (default, typeErrorf("argument must be a slice; have %s", Ꮡx.OrTypedNil()));
+                nextᴛ1 = -1;
+                return rangeᴛ1.Break();
             }
         }
-        if (E == nil) {
-            E = s.elem;
-        } else if (!Identical(E, s.elem)) {
-            return (default, typeErrorf("mismatched slice element types %s and %s in %s", E, s.elem, Ꮡx.OrTypedNil()));
+        if (ᏑE.ValueSlot == nil) {
+            ᏑE.ValueSlot = s.elem;
+        } else if (!Identical(ᏑE.ValueSlot, s.elem)) {
+            (Ꮡretᴛ1.ValueSlot, Ꮡretᴛ2.ValueSlot) = (default, typeErrorf("mismatched slice element types %s and %s in %s", ᏑE.ValueSlot, s.elem, Ꮡx.OrTypedNil()));
+            nextᴛ1 = -1;
+            return rangeᴛ1.Break();
         }
+        return rangeᴛ1.Continue();
+    });
+    rangeᴛ1.Exit();
+    if (nextᴛ1 == -1) {
+        return (retᴛ1, retᴛ2);
     }
     return (E, default);
 }

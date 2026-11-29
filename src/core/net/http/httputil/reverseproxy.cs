@@ -747,12 +747,18 @@ internal static bool shouldPanicOnCopyError(ж<http.Request> Ꮡreq) {
 internal static void removeHopByHopHeaders(http.Header h) {
     // RFC 7230, section 6.1: Remove headers listed in the "Connection" header.
     foreach (var (_, f) in range(h[connectionˢ])) {
-        foreach (var iᴛ1 in range<@string>(strings.SplitSeq(f, ",").Invoke)) {
-            var sf = iᴛ1;
+        // for sf := range strings.SplitSeq(f, ",")
+        var seqᴛ1 = strings.SplitSeq(f, ",");
+        var rangeᴛ1 = new golib.RangeFuncState();
+        var hʗ1 = h;
+        seqᴛ1([GoFunc("removeHopByHopHeaders-range1")] (@string sf) => {
+            rangeᴛ1.Enter();
             sf = textproto.TrimString(sf); if (sf != ""u8) {
-                h.Del(sf);
+                hʗ1.Del(sf);
             }
-        }
+            return rangeᴛ1.Continue();
+        });
+        rangeᴛ1.Exit();
     }
     // RFC 2616, section 13.5.1: Remove a set of known hop-by-hop headers.
     // This behavior is superseded by the RFC 7230 Connection header, but
