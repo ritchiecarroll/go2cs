@@ -21,8 +21,11 @@
                  (the value printed, not judged), and its STRUCTURAL-ASSERT line reading false, then true (judged:
                  two type assertions settled from the method set, as Go answers them), and its .ilc.rsp naming
                  method-body folding "none" (judged: go.lib's fold-off default reaches a package consumer that sets no
-                 fold property; a pack made before that default reads "generic"); the publish wall time and the
-                 .pdb it leaves are printed. Under
+                 fold property; a pack made before that default reads "generic"), and no native debug symbols (judged:
+                 go.lib's default leaves -g off the .ilc.rsp, and no PackageSymbols.pdb (Windows) or .dbg (Linux) in
+                 the output; a pack made before that default reads -g and leaves the file; on macOS the SDK writes a
+                 .dSYM whatever the setting, so it is printed, not judged); the publish wall time and the .pdb it
+                 leaves are printed. Under
                  go.lib's TrimMode=partial the publish compiles every referenced go.* assembly whole, so it is long:
                  release-smoke leaves it out and the os-matrix aot-smoke stage runs it alone (-AotOnly).
 
@@ -237,6 +240,16 @@ if ($Aot -or $AotOnly) {
         $fold = if ($rsp.Count) { "$(@(Get-Content -LiteralPath $rsp[0].FullName | Where-Object { $_ -like '--methodbodyfolding:*' }) -join ' ')" } else { '' }
         Write-Host "READ (AOT method-body folding): $(if ($fold) { $fold } else { 'no .ilc.rsp line' })"
 
+        # JUDGED below (i9, 2026-11-29): this consumer sets no NativeDebugSymbols, so its publish takes go.lib's default
+        # from go.lib.aot.targets, no native debug symbols: ILC is not passed -g, and the linker writes no native symbol
+        # file, so publish copies none (PackageSymbols.pdb on Windows, PackageSymbols.dbg on Linux). A pack made before
+        # the default reads one -g line and leaves the file. On macOS the SDK's strip step runs dsymutil whatever the
+        # setting, so a PackageSymbols.dSYM folder is printed there and not judged.
+        $gLines = if ($rsp.Count) { @(Get-Content -LiteralPath $rsp[0].FullName | Where-Object { $_ -eq '-g' }).Count } else { -1 }
+        $symFiles = @(Get-ChildItem $out -Filter 'PackageSymbols.*' -ErrorAction SilentlyContinue | Where-Object { $_.Extension -in '.pdb', '.dbg', '.dSYM' } | ForEach-Object Name | Sort-Object)
+        $judgedSym = @($symFiles | Where-Object { $_ -notlike '*.dSYM' })
+        Write-Host "READ (AOT native debug symbols): ilc -g lines $gLines; native symbol file in the output: $(if ($symFiles.Count) { $symFiles -join ', ' } else { 'none' })"
+
         $run = @(& (Join-Path $out $exe) 2>&1 | ForEach-Object { "$_" })
         $code = $LASTEXITCODE
         $line = Get-FrameLine $run
@@ -266,7 +279,10 @@ if ($Aot -or $AotOnly) {
         if ($fold -ne '--methodbodyfolding:none') {
             return "FAIL (AOT): the publish did not take go.lib's fold-off default (read '$(if ($fold) { $fold } else { 'no .ilc.rsp line' })', want '--methodbodyfolding:none')"
         }
-        return "PASS (AOT): $line; $assert; $fold"
+        if ($gLines -ne 0 -or $judgedSym.Count) {
+            return "FAIL (AOT): the publish did not take go.lib's no-native-debug-symbols default (ilc -g lines $gLines, want 0; native symbol file: $(if ($judgedSym.Count) { $judgedSym -join ', ' } else { 'none' }), want none)"
+        }
+        return "PASS (AOT): $line; $assert; $fold; native debug symbols off"
     }
 }
 
