@@ -524,7 +524,12 @@ machine with 15 GB and .NET SDK 10.0.404), the README walkthrough's program, whi
 cost, because it uses the same setting. Those packages leave the .NET SDK's identical-method folding on, and that
 pass takes most of the compiler's time; packages newer than 1.26.11.1 turn it off for a Native AOT publish unless
 the project sets `IlcFoldIdenticalMethodBodies`, which makes the publish several times faster and the executable
-larger ([Native AOT method body folding](Tuning.md#native-aot-method-body-folding)).
+larger ([Native AOT method body folding](Tuning.md#native-aot-method-body-folding)). They also write native debug
+symbols, a symbol file of hundreds of megabytes beside the executable; packages newer than 1.26.11.1 leave those out
+unless the project asks for them, which makes the publish a little faster
+([Native AOT debug symbols](Tuning.md#native-aot-debug-symbols)).
+<!-- 2026-11-29 (i9 seat claude/i9-aot-nopdb-default): the no-native-debug-symbols default; no publish with it has been
+     timed on that machine either. -->
 <!-- 2026-11-28 (i9 seat claude/i9-aot-fold-default): the fold-off default. The 18 min 9 s reading is P3's on the
      published 1.26.11.1 packages, which predate it; no publish with the new default has been timed on that machine,
      so no figure is given. -->
