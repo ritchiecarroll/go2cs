@@ -98,6 +98,25 @@ func (g *gxb[T]) Next() (T, bool) {
 	return v, ok
 }
 
+// Two parameters at equal arguments: at pair[int, int] the argument int stands for V, the parameter Next returns, not K.
+type pair[K comparable, V any] struct {
+	k K
+	v []V
+	i int
+}
+
+func (p *pair[K, V]) Next() (V, bool) {
+	var zero V
+	if p.i >= len(p.v) {
+		return zero, false
+	}
+	x := p.v[p.i]
+	p.i++
+	return x, true
+}
+
+func (p *pair[K, V]) Reset() { p.i = 0 }
+
 func drain[T any](name string, src Source[T]) {
 	src.Reset()
 	n := 0
@@ -128,6 +147,9 @@ func main() {
 
 	drain("gxa", Source[int](&gxa[int]{Source: &sliceSource[int]{s: []int{4, 5}}}))
 	drain("gxb", Source[string](&gxb[string]{Source: &ringSource[string]{s: []string{"p"}}}))
+
+	drain("pair int", Source[int](&pair[int, int]{k: 1, v: []int{3, 4}}))
+	drain("pair string", Source[string](&pair[int, string]{k: 2, v: []string{"y"}}))
 
 	// The generic function instantiated over the pointer type, called through the adapter twice.
 	drain("again", a)

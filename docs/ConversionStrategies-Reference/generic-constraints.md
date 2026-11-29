@@ -470,9 +470,20 @@ converter emits as `this ref sliceSource<T>`, or one declared over the box itsel
 (`this ж<boxed<T>>`), counts, and an argument that only coincides keeps the closed interface. A
 record marked `Closed` (the carrier that keeps a per-instantiation adapter) is not re-opened. A
 generic over an interface over a COMPOSITE of its parameter re-opens the same way
-(`chunker[T]` implementing `Source[[]T]` takes `chunkerжSource<T> : Source<slice<T>>`). (Guarded by
-`GenericPtrIfaceAdapter`, output-compared vs `go run`, and GenTests
-`GenericPointerInterfaceReopenTests`, red at the old generator with CS0102 and CS0029.)
+(`chunker[T]` implementing `Source[[]T]` takes `chunkerжSource<T> : Source<slice<T>>`). An argument
+equal to more than one of the type's arguments (`pair[int, int]`, whose `Next` returns `V`) is tried
+at each of their parameters, and the mapping the type's own methods validate is taken
+(`pairжSource<K, V> : Source<V>`). (Guarded by `GenericPtrIfaceAdapter`, output-compared vs
+`go run`, and GenTests `GenericPointerInterfaceReopenTests`, red at the old generator with CS0102 and
+CS0029, and for the equal arguments with CS0695.)
+
+Two pointer shapes keep the closed interface and do not build. A type whose interface methods are all
+PROMOTED from an embedded generic struct (`derived[T]{ sliceSource[T]; tag string }`): the promoted
+methods are written by the struct-embedding generator, whose output this generator cannot see, so the
+re-open finds no method of the type's own and two records mint one adapter twice (CS0102). And a type
+whose methods all come from an embedded interface over its own parameters (`gy[T]{ Source[T] }`): the
+converter cannot record that promotion and warns by name, and the value partial forwards to methods
+the type does not declare (CS1929) while the pointer adapter forwards a `T` (CS0029).
 
 One shape remains. A constraint with type TERMS beside its methods
 (`interface{ ~int; String() string }`) emits as the CRTP `Str_T<ΔT>`, and no record can name its

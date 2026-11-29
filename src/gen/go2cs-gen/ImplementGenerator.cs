@@ -2634,7 +2634,8 @@ public class ImplementGenerator : ISourceGenerator
     /// <paramref name="constructedTarget"/>: every occurrence of the target itself and of each of its type
     /// arguments becomes the open target and its type parameters. Returns null when nothing re-opens, or
     /// when any member of the candidate is not satisfied by a Go method the open target declares (a
-    /// package-class extension method over its receiver), in which case the closed form is kept.
+    /// package-class extension method over its receiver), in which case the closed form is kept. An argument
+    /// equal to several of the target's arguments is tried at each of their parameters.
     /// </summary>
     private static INamedTypeSymbol? ReopenInterfaceOverTarget(INamedTypeSymbol constructedTarget, INamedTypeSymbol closedInterface, Compilation compilation, bool pointerReceivers = false)
     {
@@ -2646,10 +2647,36 @@ public class ImplementGenerator : ISourceGenerator
         var closedArguments = constructedTarget.TypeArguments;
         var openParameters = openTarget.TypeParameters;
 
+        // An argument can equal SEVERAL of the target's arguments (`pair<long, long>`, whose Next returns V): which
+        // parameter it stands for is not decided by the type, so each mapping is tried, first-equal first, and the one
+        // the target's own methods validate is taken. Mapped to the first alone, `Source<long>` re-opened to the
+        // `Source<K>` no method satisfies and stayed closed, while `pair<long, string>` re-opened to `Source<V>`: one
+        // adapter class over both (CS0695), minted twice (CS0102).
+        List<(ITypeSymbol Type, int[] Positions)> shared = [];
+
+        for (int i = 0; i < closedArguments.Length; i++)
+        {
+            if (shared.Any(entry => SymbolEqualityComparer.Default.Equals(entry.Type, closedArguments[i])))
+                continue;
+
+            int[] positions = Enumerable.Range(i, closedArguments.Length - i)
+                .Where(j => SymbolEqualityComparer.Default.Equals(closedArguments[j], closedArguments[i]))
+                .ToArray();
+
+            if (positions.Length > 1)
+                shared.Add((closedArguments[i], positions));
+        }
+
+        int mappings = shared.Aggregate(1, (count, entry) => count * entry.Positions.Length);
+        Dictionary<ITypeSymbol, int> chosen = new(SymbolEqualityComparer.Default);
+
         ITypeSymbol Reopen(ITypeSymbol type)
         {
             if (SymbolEqualityComparer.Default.Equals(type, constructedTarget))
                 return openTarget;
+
+            if (chosen.TryGetValue(type, out int position))
+                return openParameters[position];
 
             for (int i = 0; i < closedArguments.Length; i++)
             {
@@ -2662,23 +2689,31 @@ public class ImplementGenerator : ISourceGenerator
                 : type;
         }
 
-        INamedTypeSymbol candidate = closedInterface.OriginalDefinition.Construct(closedInterface.TypeArguments.Select(Reopen).ToArray());
-
-        if (SymbolEqualityComparer.Default.Equals(candidate, closedInterface))
-            return null;
-
-        IEnumerable<IMethodSymbol> members = candidate.GetAllBaseInterfaces(compilation)
-            .Concat([candidate])
-            .SelectMany(iface => iface.GetMembers().OfType<IMethodSymbol>())
-            .Where(method => method.MethodKind == MethodKind.Ordinary && !method.IsStatic && !IsTwinMember(method));
-
-        foreach (IMethodSymbol member in members)
+        for (int mapping = 0; mapping < mappings; mapping++)
         {
-            if (!DeclaresGoMethod(packageClass, openTarget, member, pointerReceivers))
-                return null;
+            chosen.Clear();
+
+            for (int index = mapping, s = 0; s < shared.Count; s++)
+            {
+                chosen[shared[s].Type] = shared[s].Positions[index % shared[s].Positions.Length];
+                index /= shared[s].Positions.Length;
+            }
+
+            INamedTypeSymbol candidate = closedInterface.OriginalDefinition.Construct(closedInterface.TypeArguments.Select(Reopen).ToArray());
+
+            if (SymbolEqualityComparer.Default.Equals(candidate, closedInterface))
+                continue;
+
+            IEnumerable<IMethodSymbol> members = candidate.GetAllBaseInterfaces(compilation)
+                .Concat([candidate])
+                .SelectMany(iface => iface.GetMembers().OfType<IMethodSymbol>())
+                .Where(method => method.MethodKind == MethodKind.Ordinary && !method.IsStatic && !IsTwinMember(method));
+
+            if (members.All(member => DeclaresGoMethod(packageClass, openTarget, member, pointerReceivers)))
+                return candidate;
         }
 
-        return candidate;
+        return null;
     }
 
     /// <summary>

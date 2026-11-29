@@ -40,6 +40,8 @@ using static go.main_package;
 [assembly: GoImplement<gxa<nint>, Source<nint>>(Pointer = true)]
 [assembly: GoImplement<gxb<@string>, Source<@string>>(Pointer = true)]
 [assembly: GoImplement<nodeOnce, Source<ж<Node>>>(Pointer = true)]
+[assembly: GoImplement<pair<nint, @string>, Source<@string>>(Pointer = true)]
+[assembly: GoImplement<pair<nint, nint>, Source<nint>>(Pointer = true)]
 [assembly: GoImplement<ringSource<@string>, Source<@string>>(Pointer = true)]
 [assembly: GoImplement<sliceSource<nint>, Source<nint>>(Pointer = true)]
 [assembly: GoImplement<sliceSource<ж<Node>>, Source<ж<Node>>>(Pointer = true)]
@@ -56,7 +58,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "ABUwgoKClIKCpgAGEIKCgpSCgqYABhCCgpSCpgAHEoKClIKCgqYACQoACQiCgqaCgoKCgoKUgriClIKCgoKUgoKCgpSCloI=")]
+[assembly: GoPositionMap("main.go", "main.cs", "ABUwgoKClIKCpgAGEIKCgpSCgqYABhCCgpSCpgAHEoKClIKCgqYACQoACQiCggAIFIKCgpSCgqaUgoKCgoKClIK4gpSCgoKClIKCgoKUgpSCloI=")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -76,6 +78,7 @@ public static partial class main_package
     internal partial struct gxa<T> {}
     internal partial struct gxb<T> {}
     internal partial struct nodeOnce {}
+    internal partial struct pair<K, V> {}
     internal partial struct ringSource<T> {}
     internal partial struct sliceSource<T> {}
     public partial interface Source<T> {}

@@ -104,6 +104,24 @@ internal static (T, bool) Next<T>(this ref gxb<T> g) {
     return (v, ok);
 }
 
+partial struct pair<K, V> {
+    internal K k;
+    internal slice<V> v;
+    internal nint i;
+}
+
+internal static (V, bool) Next<K, V>(this ref pair<K, V> p) {
+    V zero = builtin.GoZero<V>();
+    if (p.i >= len(p.v)) {
+        return (zero, false);
+    }
+    var x = p.v[p.i];
+    p.i++;
+    return (x, true);
+}
+
+internal static void Reset<K, V>(this ref pair<K, V> p) { p.i = 0; }
+
 internal static void drain<T>(@string name, Source<T> src) {
     src.Reset();
     nint n = 0;
@@ -134,6 +152,9 @@ internal static void main() {
 
     drain("gxa", (Source<nint>)new gxaжSource<nint>(Ꮡ(new gxa<nint>(Source: new sliceSourceжSource<nint>(Ꮡ(new sliceSource<nint>(s: [4, 5])))))));
     drain("gxb", (Source<@string>)new gxbжSource<@string>(Ꮡ(new gxb<@string>(Source: new ringSourceжSource<@string>(Ꮡ(new ringSource<@string>(s: ["p"])))))));
+
+    drain("pair int", ((Source<nint>)new pairжSource<nint, nint>(Ꮡ(new pair<nint, nint>(k: 1, v: [3, 4])))));
+    drain("pair string", ((Source<@string>)new pairжSource<nint, @string>(Ꮡ(new pair<nint, @string>(k: 2, v: ["y"])))));
 
     drain("again", a);
     var (ᴛ1, ᴛ2) = a.Next();
