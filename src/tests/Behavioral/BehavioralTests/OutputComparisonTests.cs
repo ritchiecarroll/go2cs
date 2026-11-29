@@ -2621,6 +2621,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckShadowedPointerParam() => CheckTarget("ShadowedPointerParam");
 
     [TestMethod]
+    public void CheckShadowedSliceTargetAssign() => CheckTarget("ShadowedSliceTargetAssign");
+
+    [TestMethod]
     public void CheckShadowedStdlibImportAlias() => CheckTarget("ShadowedStdlibImportAlias");
 
     [TestMethod]

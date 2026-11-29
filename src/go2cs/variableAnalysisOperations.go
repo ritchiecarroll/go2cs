@@ -1077,6 +1077,14 @@ func (v *Visitor) performVariableAnalysis(funcDecl *ast.FuncDecl, signature *typ
 							// parameter rather than the case variable `nΔ1` (CS0023, and a silent wrong bind
 							// wherever the outer name happens to type-check).
 							visitNode(e.X)
+						case *ast.SliceExpr:
+							// A SLICE in the LHS chain -- `s[:4][3].n = 7`, a re-used buffer written past its length
+							// (the cgo p3 program's slicecolscap). It is a navigation step like the index case, and it
+							// was in no arm either, so the root below it kept its raw name and bound the ENCLOSING
+							// variable once shadow-renamed (CS0103 out of its scope, a silent wrong bind in it). Visit
+							// the slice whole, as the call and assertion cases do: its operand carries the root and
+							// its bounds carry idents of their own.
+							visitNode(e)
 						}
 
 						break
