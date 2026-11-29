@@ -84,6 +84,31 @@ type mixedPair struct {
 
 type NV struct{ Worker }
 
+// Source is a generic interface; outerG reaches all of Source[int] two levels down, partialG takes Name()
+// from nameOwn and only Next() from the Source below its wrapG.
+type Source[T any] interface {
+	Next() T
+	Name() string
+}
+
+type sourceImpl struct{}
+
+func (sourceImpl) Next() int    { return 7 }
+func (sourceImpl) Name() string { return "source" }
+
+type wrapG struct{ Source[int] }
+
+type outerG struct{ wrapG }
+
+type nameOwn struct{}
+
+func (nameOwn) Name() string { return "own name" }
+
+type partialG struct {
+	nameOwn
+	wrapG
+}
+
 func describe(label string, v any) {
 	if n, ok := v.(namer); ok {
 		fmt.Printf("%-22s namer   true  %s\n", label, n.name())
@@ -164,6 +189,13 @@ func main() {
 		fmt.Println("mixedPair pair false")
 	}
 	fmt.Println("mixedPair.Second()", mixedPair{pairHolder: pairHolder{pairImpl{}}}.Second())
+
+	if s, ok := any(outerG{wrapG{sourceImpl{}}}).(Source[int]); ok {
+		fmt.Println("outerG Source[int] true ", s.Next(), s.Name())
+	} else {
+		fmt.Println("outerG Source[int] false")
+	}
+	fmt.Println("outerG.Next()", outerG{wrapG{sourceImpl{}}}.Next(), "partialG.Next()", partialG{wrapG: wrapG{sourceImpl{}}}.Next(), partialG{}.Name())
 
 	var e any = NV{Worker: impl{id: "e"}}
 	n, ok := e.(Namer)

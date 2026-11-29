@@ -46,12 +46,19 @@ using static go.main_package;
 [assembly: GoImplement<impl, Namer>]
 [assembly: GoImplement<impl, Worker>]
 [assembly: GoImplement<impl, worker>]
+[assembly: GoImplement<nameOwn, Namer>]
 [assembly: GoImplement<nv, worker>(Promoted = true)]
 [assembly: GoImplement<outer, go.EmbeddedIfaceSecondAssert.ifacelib_package.Hidden>(Promoted = true)]
+[assembly: GoImplement<outerG, Source<nint>>(Promoted = true)]
 [assembly: GoImplement<outerp, go.EmbeddedIfaceSecondAssert.ifacelib_package.Hidden>(Promoted = true)]
 [assembly: GoImplement<pairHolder, pair>(Promoted = true)]
 [assembly: GoImplement<pairImpl, pair>]
+[assembly: GoImplement<partialG, Namer>]
+[assembly: GoImplement<sourceImpl, Namer>]
+[assembly: GoImplement<sourceImpl, Source<nint>>]
 [assembly: GoImplement<wrap, go.EmbeddedIfaceSecondAssert.ifacelib_package.Hidden>(Promoted = true)]
+[assembly: GoImplement<wrapG, Namer>]
+[assembly: GoImplement<wrapG, Source<nint>>(Promoted = true)]
 // </InterfaceImplementations>
 
 // <ImplicitConversions>
@@ -65,7 +72,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("EmbeddedIfaceSecondAssert.go", "EmbeddedIfaceSecondAssert.cs", "ACNCgoKCABgoABIeggAIDAASEoKClKaClKaClIKUlLTEABAIgoKUgoKClIKCgoKCgoKCgoKCgoKCloKCgpaCgoKClJSClJSClJSUgoKSgpSkgg==", "170-175:1", "", "211=Invoke/1/1/5")]
+[assembly: GoPositionMap("EmbeddedIfaceSecondAssert.go", "EmbeddedIfaceSecondAssert.cs", "ACNCgoKCABgoABIeggAIDAAWJIIADBAADg6CgpSmgpSmgpSClJS0xAAQCIKClIKCgpSCgoKCgoKCgoKCgoKCgpaCgoKWgoKCgpSUgIKUpIKUlJSAgpSklIKCkoKUpII=", "202-207:1", "", "255=Invoke/1/1/5")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -93,15 +100,21 @@ public static partial class main_package
     internal partial struct firstOwn {}
     internal partial struct impl {}
     internal partial struct mixedPair {}
+    internal partial struct nameOwn {}
     internal partial struct nv {}
     internal partial struct outer {}
+    internal partial struct outerG {}
     internal partial struct outerp {}
     internal partial struct ownOther {}
     internal partial struct pairHolder {}
     internal partial struct pairImpl {}
     internal partial struct partial {}
+    internal partial struct partialG {}
+    internal partial struct sourceImpl {}
     internal partial struct wrap {}
+    internal partial struct wrapG {}
     public partial interface Namer {}
+    public partial interface Source<T> {}
     public partial interface Worker {}
     public partial struct NV {}
     // </TypeAccessibility>
