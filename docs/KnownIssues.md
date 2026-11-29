@@ -634,8 +634,9 @@ packages carry no twins.
   quarter slower on the same machine, whether or not it opts in to M:N. Its loop is the same code with and without
   the twins; the larger image changes where that code is placed.
 
-No setting leaves the twins out of a publish that references the `go.*` packages. A fix is planned and has no date:
-the `go.*` assemblies become trimmable, so that a publish leaves out the standard-library code a program never calls.
+No setting leaves the twins out of a publish that references the `go.*` packages. A fix is planned as the next work
+after 1.26.11.2: the twins move out of the class the packages' extension host reads by reflection, and the `go.*`
+assemblies become trimmable, so that a publish leaves out the standard-library code a program never calls.
 The plan to close this gap is on the [Roadmap](Roadmap.md#closing-the-native-aot-size-gap).
 
 ## A single-file publish with composite ReadyToRun runs out of memory
