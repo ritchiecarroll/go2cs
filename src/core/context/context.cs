@@ -377,6 +377,10 @@ partial struct afterFuncCtx {
     internal Action f;
 }
 
+// Go method set entry for the promoted 'Context.Deadline()' - selected through an interface embedded
+// below a struct embed of afterFuncCtx; the struct or a shallower embed supplies its other methods.
+internal static (time.Time, bool) Deadline⁔(/*this*/ afterFuncCtx recvᴛ) => recvᴛ.Context.Deadline();
+
 internal static void cancel⁔(/*this*/ ж<afterFuncCtx> Ꮡa, bool removeFromParent, error err, error cause) {
     ref var a = ref Ꮡa.DerefOrNull();
 

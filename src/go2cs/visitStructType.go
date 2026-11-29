@@ -31,6 +31,8 @@ type promotedInterfaceForwarder struct {
 	embedName     string
 	method        *types.Func
 	valueReceiver bool
+	promotedFrom  string // a [GoPromotedFrom] attribute naming the method's interface, or ""
+	deep          bool   // reached through an interface embedded below a struct embed (deepPromotedInterfaces)
 }
 
 func (v *Visitor) visitStructType(structType *ast.StructType, identType types.Type, name string, doc *ast.CommentGroup, lifted bool, target *strings.Builder) (structTypeName string) {
@@ -1189,6 +1191,57 @@ func (v *Visitor) visitStructType(structType *ast.StructType, identType types.Ty
 		}
 	}
 
+	// An interface embedded deeper than this struct's own fields, reached through struct embeds (`outer{ wrap }`,
+	// `wrap{ ifacelib.Hidden }`), contributes its methods to this struct's method set exactly as a direct embed's do.
+	// When Go selects EVERY method of it through that field, it is recorded as the same Promoted pair: go2cs-gen then
+	// makes the struct implement the interface through its promoted field accessor and mints the method-set twins, as
+	// it does at depth one. When a shallower embed provides some of them (context's afterFuncCtx, whose cancelCtx
+	// supplies Done/Err/Value over the Context it embeds), only the rest are the field's, so each of those gets a
+	// forwarder of its own, the shape the pointer-only arm above emits.
+	// A struct converted with no declared type (an unnamed struct lifted from a type assertion's
+	// `i.(struct{ Hz int })`) has no method set to read here, so it is left out, as a generic struct is.
+	if declaredStructType != nil && !typeContainsTypeParams(declaredStructType) {
+		for _, deep := range deepPromotedInterfaces(declaredStructType) {
+			if deep.every {
+				ifaceName := convertToCSTypeName(v.getFullyQualifiedTypeName(deep.iface, false))
+
+				packageLock.Lock()
+
+				if promotions, exists := promotedInterfaceImplementations[ifaceName]; exists {
+					promotions.Add(structTypeName)
+				} else {
+					promotedInterfaceImplementations[ifaceName] = hashset.NewHashSet([]string{structTypeName})
+				}
+
+				packageLock.Unlock()
+
+				continue
+			}
+
+			for _, method := range deep.methods {
+				// A forwarder lives in the struct's method holder, whose Go package is the struct's. An unexported
+				// method of ANOTHER package is that package's, so its forwarder names the interface it comes from,
+				// and golib's method-set probe reads the package from that (GoPromotedFromAttribute); unmarked, it
+				// would satisfy a same-named interface of this package, which Go keeps apart.
+				promotedFrom := ""
+
+				if !method.Exported() && method.Pkg() != v.pkg {
+					promotedFrom = fmt.Sprintf("[global::%s.golib.GoPromotedFrom(typeof(global::%s.%s))] ", RootNamespace, RootNamespace, convertToCSTypeName(v.getFullyQualifiedTypeName(deep.iface, false)))
+				}
+
+				v.promotedInterfaceForwarders = append(v.promotedInterfaceForwarders, promotedInterfaceForwarder{
+					structName:    structTypeName,
+					structAccess:  structGoAccess(declaredStructType, structTypeName),
+					embedName:     getCoreSanitizedIdentifier(deep.fieldName),
+					method:        method,
+					valueReceiver: true,
+					promotedFrom:  promotedFrom,
+					deep:          true,
+				})
+			}
+		}
+	}
+
 	v.indentLevel--
 	v.writeStringLn(target, "}")
 
@@ -1483,8 +1536,14 @@ func (v *Visitor) emitPromotedInterfaceForwarders(target *strings.Builder, mark 
 		}
 
 		target.WriteString(v.newline)
-		v.writeStringLn(target, "// Go method set entry for the promoted '%s.%s()' - provided ONLY by the embedded", fwd.embedName, methodName)
-		v.writeStringLn(target, "// interface field in *%s's method set; see the pointer-only satisfaction record.", fwd.structName)
+
+		if fwd.deep {
+			v.writeStringLn(target, "// Go method set entry for the promoted '%s.%s()' - selected through an interface embedded", fwd.embedName, methodName)
+			v.writeStringLn(target, "// below a struct embed of %s; the struct or a shallower embed supplies its other methods.", fwd.structName)
+		} else {
+			v.writeStringLn(target, "// Go method set entry for the promoted '%s.%s()' - provided ONLY by the embedded", fwd.embedName, methodName)
+			v.writeStringLn(target, "// interface field in *%s's method set; see the pointer-only satisfaction record.", fwd.structName)
+		}
 
 		// The method survives in Go's VALUE method set (nothing shadows it), so the forwarder is a value method — the
 		// generator's own Promoted-path extension form. Otherwise `this ref` is the pointer-receiver shape: golib reads
@@ -1497,13 +1556,124 @@ func (v *Visitor) emitPromotedInterfaceForwarders(target *strings.Builder, mark 
 
 		if holder != "" {
 			v.writeStringLn(target, "internal static %s %s%s(/*this*/ %s%s)%s => recvᴛ.%s.%s(%s);", resultType, suffixBodyName(methodName), typeParams, receiverParameter, params.String(), constraints, fwd.embedName, methodName, args.String())
-			v.recordForwarder(receiver.Obj().Pos(), holder, access, false, resultType, methodName, fwd.method.Name(), typeParams, "this "+receiverParameter+params.String(), constraints, fwd.method.Type().(*types.Signature))
+			v.recordForwarderAttributed(receiver.Obj().Pos(), holder, access, false, resultType, methodName, fwd.method.Name(), typeParams, "this "+receiverParameter+params.String(), constraints, fwd.method.Type().(*types.Signature), fwd.promotedFrom)
 		} else {
-			v.writeStringLn(target, "%s%s static %s %s%s(this %s%s)%s => recvᴛ.%s.%s(%s);", goNameAttr(fwd.method.Name(), methodName), access, resultType, methodName, typeParams, receiverParameter, params.String(), constraints, fwd.embedName, methodName, args.String())
+			v.writeStringLn(target, "%s%s%s static %s %s%s(this %s%s)%s => recvᴛ.%s.%s(%s);", fwd.promotedFrom, goNameAttr(fwd.method.Name(), methodName), access, resultType, methodName, typeParams, receiverParameter, params.String(), constraints, fwd.embedName, methodName, args.String())
 		}
 	}
 
 	v.promotedInterfaceForwarders = v.promotedInterfaceForwarders[:mark]
+}
+
+// deepPromoted is a named interface a struct embeds below its own fields, with the methods of it Go selects through
+// that embedded field and whether those are all of them.
+type deepPromoted struct {
+	iface     types.Type
+	fieldName string
+	methods   []*types.Func
+	every     bool
+}
+
+// deepPromotedInterfaces returns the named, non-empty interfaces a struct embeds below its own fields, through
+// embedded structs (value or pointer), that supply at least one method of the struct's VALUE method set. Go's
+// promotion rule decides each method at its shallowest depth, and go/types' selection path says which field
+// supplies it, so a method a shallower embed or the struct itself provides, or one ambiguous at its depth, is not
+// counted. A direct embed is visitStructType's own business.
+func deepPromotedInterfaces(structType types.Type) []deepPromoted {
+	st, ok := structType.Underlying().(*types.Struct)
+
+	if !ok {
+		return nil
+	}
+
+	methodSet := types.NewMethodSet(structType)
+
+	var found []deepPromoted
+	seen := map[types.Type]bool{}
+
+	var walk func(st *types.Struct, depth int)
+
+	walk = func(st *types.Struct, depth int) {
+		for i := range st.NumFields() {
+			field := st.Field(i)
+
+			if !field.Embedded() {
+				continue
+			}
+
+			fieldType := field.Type()
+
+			if pointer, ok := fieldType.(*types.Pointer); ok {
+				fieldType = pointer.Elem()
+			}
+
+			if seen[fieldType] {
+				continue
+			}
+
+			seen[fieldType] = true
+
+			switch underlying := fieldType.Underlying().(type) {
+			case *types.Struct:
+				walk(underlying, depth+1)
+			case *types.Interface:
+				if depth == 0 || underlying.Empty() || !isNamedType(fieldType) {
+					continue
+				}
+
+				var through []*types.Func
+
+				for j := range underlying.NumMethods() {
+					method := underlying.Method(j)
+
+					if selectsThrough(structType, fieldType, methodSet.Lookup(method.Pkg(), method.Name())) {
+						through = append(through, method)
+					}
+				}
+
+				if len(through) > 0 {
+					found = append(found, deepPromoted{iface: fieldType, fieldName: field.Name(), methods: through, every: len(through) == underlying.NumMethods()})
+				}
+			}
+		}
+	}
+
+	walk(st, 0)
+
+	return found
+}
+
+// isNamedType reports whether t, through any alias, is a defined type.
+func isNamedType(t types.Type) bool {
+	_, ok := types.Unalias(t).(*types.Named)
+	return ok
+}
+
+// selectsThrough reports whether selection, a method of structType's method set, is reached along a path whose last
+// field is an embedded field of type ifaceType.
+func selectsThrough(structType, ifaceType types.Type, selection *types.Selection) bool {
+	if selection == nil {
+		return false
+	}
+
+	path := selection.Index()
+	current := structType
+
+	for _, index := range path[:len(path)-1] {
+		if pointer, ok := current.(*types.Pointer); ok {
+			current = pointer.Elem()
+		}
+
+		fields, ok := current.Underlying().(*types.Struct)
+
+		if !ok {
+			return false
+		}
+
+		current = fields.Field(index).Type()
+	}
+
+	return types.Identical(current, ifaceType)
 }
 
 // selfInstantiatedType returns a generic named type instantiated at its own type parameters, and any other type

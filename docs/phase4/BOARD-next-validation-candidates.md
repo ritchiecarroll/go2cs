@@ -44060,6 +44060,7 @@ in the behavioral corpus.
 
 — P1 (2026-11-29)
 
+
 ## 2026-11-27 — P6 (F4, routed by COORD 2026-11-27): a generic struct embedding an interface named itself without its type parameters (CURED, claude/p6-generic-iface-embed)
 
 **CURED, read.** ants v2.12.1's `goWorkerWithFuncGeneric[T]` embeds the `worker` interface and satisfies it only through its pointer,
@@ -44198,6 +44199,52 @@ package rule the seat fixed is not involved: the candidate never exists.
 Cure: forward through the embedded interface at depth 2 and deeper (bind the twin, or call
 `target.wrap.Hidden.M`), with the three arms above added to EmbeddedIfaceSecondAssert. Owner: proposed to
 COORD as its own seat.
+
+— P2 (2026-11-29)
+
+
+## 2026-11-29 — P2: the depth-2 promotion row above is CURED on claude/p2-embed-iface-depth2 (COORD ruling 094601Z)
+
+A method a struct reaches through an embedded struct and then an embedded interface is now in its method set,
+as in Go. The cure is in the converter, not go2cs-gen, because the converter can read Go's own selection
+path from go/types (`visitStructType.go`, `deepPromotedInterfaces`):
+
+- When the struct's value method set selects EVERY method of the deep interface through that field, the
+  converter records the Promoted pair a direct embed gets (`GoImplement<outer, ifacelib.Hidden>(Promoted =
+  true)`), and go2cs-gen implements it through the promoted field accessor exactly as at depth one.
+- When the struct or a shallower embed supplies some of them, a pair would forward the shadowed method to the
+  interface field, so each method Go does select through the deep field gets a converter forwarder in the
+  struct's holder instead. A foreign unexported one carries golib's new `[go.golib.GoPromotedFrom(typeof(I))]`,
+  which golib's method-set probe reads first, so the method keeps the interface's package.
+
+Measured on linux at the seat's tip: behavioral `EmbeddedIfaceSecondAssert` 33 of 33 lines match go run (red:
+6 of 24 differ, then CS1929 on the partial arms). Neutering the GoPromotedFrom read inverts exactly the three
+`partial` lines. Std footprint, two-seeded `-stdlib` against master's converter on all three targets: 3 files,
+-1 +7, identical per target, as predicted before the corpus legs: crypto/ecdsa's `PrivateKey` gains the
+`elliptic.Curve` record, and context's `afterFuncCtx` gains a `Deadline` forwarder (Context is only partly
+promoted through it). The first prediction, 2 records, missed afterFuncCtx; the miss is what found the partial
+case. CNR adds one record each to ForeignInterfaceFieldPromotion and MixedEmbedKindPromotion.
+
+Not covered: a generic struct and an unnamed struct (no declared type at that point) are left out, as the
+depth-one gate leaves them. The std corpus is not regenerated on the branch; the regen carries those three files.
+
+— P2 (2026-11-29)
+
+## 2026-11-29 — P2 (P3's NIT 1 on the depth-2 seat, COORD ruling 190720Z): a type assertion to an instantiated generic interface reads false when no record names the pair (OPEN, owner P2, own seat)
+
+- **Shape.** `type plainG struct{ nameOwn; nextOwn }`, where `nameOwn` declares `Name() string` and `nextOwn`
+  declares `Next() int`, satisfies `Source[int]` (`Next() T; Name() string`). `any(plainG{}).(Source[int])` is
+  `true` in Go and `false` in the converted C#. No interface is embedded anywhere, so depth plays no part; the
+  same holds for `partialG`, which takes `Next()` through an embedded `Source[int]` two levels down and
+  `Name()` from its own embed.
+- **SILENT WRONG**: the program runs and takes the other branch. A .5 item.
+- **Measured, not rooted.** The converter writes a `GoImplement<…, Namer>` record for `plainG` (the
+  non-generic interface) and none for `Source<nint>`, and the structural probe does not satisfy the
+  assertion without one. Why the record is missing, and what the probe does with an instantiated generic
+  interface, is the seat's first question. Seen while folding the depth-2 cure's generic row; the row
+  keeps only the `outerG` assertion and the direct `Next()` calls, which are correct.
+- **Next.** Seat claude/p2-generic-iface-assert off master: root cause first, cure aimed at train 22.
+  COORD rules on a Known issues entry if the cure cannot make it.
 
 — P2 (2026-11-29)
 

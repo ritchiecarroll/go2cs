@@ -1033,6 +1033,11 @@ func (v *Visitor) recordMethodForwarder(funcDecl *ast.FuncDecl, holder string, a
 // the package's forwarders (its declaration's position), and signature, when known, is walked for the imported types
 // it spells (recordForwarderTypeQualifiers).
 func (v *Visitor) recordForwarder(pos token.Pos, holder string, access string, isUnsafe bool, result string, name string, goName string, typeParams string, params string, constraints string, signature *types.Signature) {
+	v.recordForwarderAttributed(pos, holder, access, isUnsafe, result, name, goName, typeParams, params, constraints, signature, "")
+}
+
+// recordForwarderAttributed is recordForwarder with further attributes written ahead of the forwarder's own.
+func (v *Visitor) recordForwarderAttributed(pos token.Pos, holder string, access string, isUnsafe bool, result string, name string, goName string, typeParams string, params string, constraints string, signature *types.Signature, attributes string) {
 	modifiers := access + " static"
 
 	if isUnsafe {
@@ -1051,7 +1056,7 @@ func (v *Visitor) recordForwarder(pos token.Pos, holder string, access string, i
 	params = respellForwarderUnsafe(params)
 	constraints = respellForwarderUnsafe(flattenConstraints(constraints))
 
-	line := fmt.Sprintf("%s[%s] %s %s %s%s(%s)%s => %s;", goNameAttr(goName, name), methodForwarderAttributes, modifiers, result, name, typeParams, params, constraints, call)
+	line := fmt.Sprintf("%s%s[%s] %s %s %s%s(%s)%s => %s;", attributes, goNameAttr(goName, name), methodForwarderAttributes, modifiers, result, name, typeParams, params, constraints, call)
 
 	position := v.fset.Position(pos)
 	key := fmt.Sprintf("%s\x00%010d\x00%s", filepath.Base(position.Filename), position.Offset, name)

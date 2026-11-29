@@ -249,6 +249,11 @@ public static partial class TypeExtensions
     // package is the package of the interface method it forwards to, read from the interface the twin's receiver
     // implements: `nv{worker}` satisfies `namer{ name() }` through the `name` it promotes from `worker` (behavioral
     // EmbeddedIfaceSecondAssert read false while this method read the twin's own class, which has no Go package).
+    //
+    // A forwarder the CONVERTER writes for a method a struct reaches only through an interface embedded below a struct
+    // embed, where a shallower embed supplies the interface's other methods, sits in the struct's method holder. For an
+    // unexported method of another package it carries [GoPromotedFrom(typeof(Iface))], and its package is that
+    // interface's: `partial{ ownOther; wrap }` satisfies ifacelib's `tagger` through the `tag` wrap's Hidden supplies.
     private static bool UnexportedMethodPackageMatches(MethodInfo interfaceMethod, MethodInfo candidate)
     {
         string goName = GoNameAttribute.GoNameOf(interfaceMethod);
@@ -274,6 +279,14 @@ public static partial class TypeExtensions
         if (candidate.DeclaringType is not { } declaring)
             return null;
 
+        if (s_promotedFromPackages.GetOrAdd(candidate, static method =>
+                method.GetCustomAttributes(typeof(GoPromotedFromAttribute), inherit: false) is [GoPromotedFromAttribute from]
+                    ? from.Interface.DeclaringType
+                    : null) is { } promotedFrom)
+        {
+            return promotedFrom;
+        }
+
         (Type? package, bool mayHoldTwins) = s_promotedHostPackages.GetOrAdd(declaring, static type =>
         {
             Type? found = type.GetCustomAttributes(typeof(GoPromotedHostAttribute), inherit: false) is [GoPromotedHostAttribute host]
@@ -293,6 +306,8 @@ public static partial class TypeExtensions
     private static readonly ConcurrentDictionary<Type, (Type? Package, bool MayHoldTwins)> s_promotedHostPackages = [];
 
     private static readonly ConcurrentDictionary<MethodInfo, Type?> s_promotedTwinPackages = [];
+
+    private static readonly ConcurrentDictionary<MethodInfo, Type?> s_promotedFromPackages = [];
 
     // The package of the Go interface method a promoted twin forwards to: the package class of an interface the twin's
     // receiver struct implements that declares a method of the twin's name and signature. A twin exists because its
