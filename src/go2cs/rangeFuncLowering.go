@@ -738,8 +738,11 @@ func (r *rangeFuncRewriter) tempName(prefix string) string {
 	return fmt.Sprintf("%s%s%d", prefix, TempVarMarker, r.counters[prefix])
 }
 
+// rawStmt is a statement the visitor writes as text. It has no width (an implicit semicolon ends where it starts),
+// so one placed after the loop's closing brace still ends on the brace's line: the statement gap reads Go's blank
+// line after a loop from the line the previous statement ends on.
 func (r *rangeFuncRewriter) rawStmt(text string, pos token.Pos) ast.Stmt {
-	stmt := &ast.EmptyStmt{Semicolon: pos}
+	stmt := &ast.EmptyStmt{Semicolon: pos, Implicit: true}
 	rangeFuncRawStmts[stmt] = text
 	return stmt
 }
@@ -1098,7 +1101,8 @@ func (r *rangeFuncRewriter) lower(rangeStmt *ast.RangeStmt, env rangeFuncEnv) []
 			exit = ret
 		}
 
-		out = append(out, &ast.IfStmt{If: after, Cond: condition, Body: &ast.BlockStmt{Lbrace: after, List: []ast.Stmt{exit}, Rbrace: after}})
+		// The block closes at the loop's own brace, so the statement ends at `after`, on the brace's line (see rawStmt).
+		out = append(out, &ast.IfStmt{If: after, Cond: condition, Body: &ast.BlockStmt{Lbrace: after, List: []ast.Stmt{exit}, Rbrace: end}})
 	}
 
 	r.lowered++
