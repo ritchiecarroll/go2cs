@@ -184,6 +184,14 @@ and match Go's test results. C# written by hand against converted code may need 
        consumers, the 24 constants and the go.* release. The "build check" is GoBreakFloor (go.lib.targets). On release day
        docs/KnownIssues.md "On Apple silicon, the standard library is the amd64 build" is rewritten with this entry: until
        then it describes the published packages. -->
+- **[QUEUED claude/p2-numeric-caster (train 20, tip in its READY post)]** **A converted package built by an older
+  go2cs needs a rebuild to convert into a named number through a type parameter.** golib now converts `T(x)`,
+  `uint64(v)`, `float64(v)` and `float32(v)` into or out of a named numeric type argument (`type small uint8`) through
+  members the go2cs analyzer gives that type, where it used reflection. A package built by an earlier go2cs has no such
+  members, so the conversion throws `NotSupportedException` ("no numeric wrapper surface"); the release's break floor
+  already refuses to build against such a package (GO2CS3002). Rebuild it with this release.
+  <!-- 2026-11-28 (P2): the IL2091 numeric-caster seat (COORD rulings 065546Z and 122949Z, P3 read 122533Z SHOULD 2);
+       the floor comment in src/core/golib/buildTransitive/go.lib.targets names it. -->
 
 **What changed.**
 

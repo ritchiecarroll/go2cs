@@ -43739,6 +43739,24 @@ page): it then goes round with new boxes, up to 8 times, and fails by name on th
   crosses 60m is the signal to share the build across the tests or to split the stage.
 - **Owner.** Whoever owns os-matrix.yml's cgo stages (H for the cgo tests), when ruled in.
 
+## OPEN 2026-11-28 (P2, sized in the IL2091 seat): a type assertion to a type parameter keeps an IL2091
+
+- **Row.** `x.(T)` where `T` is a type parameter calls golib's `_<T>`, whose `T` carries a DynamicallyAccessedMembers
+  annotation (PublicMethods, PublicConstructors, PublicFields, NonPublicFields). The converter writes no annotation on
+  its own type parameters, so each such call site is an IL2091 under trimming. It is the last of the 42 behavioral
+  IL2091 the numeric-caster seat (claude/p2-numeric-caster) did not close, at
+  PartialInstantiationAnonymousTypeArg's `assertAs<T, V>`.
+- **Why the annotation is there.** `_<T>`'s fallback, TryTypeAssert (src/core/golib/builtin.cs), still reflects over
+  `T`: AdapterBinder.TryCreate builds an interface shell for `T` from its methods, and the dynamic-struct arm copies a
+  value into a fresh `T` field by field (GetStructFieldNames, Activator.CreateInstance(typeof(T)), GetField/SetValue).
+  error.cs's `_<T>` and the two-parameter `_<TSource, T>` carry the same annotation for the same paths.
+- **Size: LARGE.** Every reflective path in TryTypeAssert needs a generated surface first (an adapter factory per
+  interface, and a field copy per dynamic struct), and the assertion order the TS checkdemo measurement fixed
+  (AssertHit, then TryTypeAssert) must not move. No seat yet (COORD 20261128T121455Z item 3).
+- **Until then.** The warning is narrow: a concrete `T` satisfies the annotation, so only an assertion to a type
+  parameter warns. Whether a trimmed publish can then drop a member the assertion needs is not measured; the
+  behavioral row passes untrimmed.
+
 — P2 (2026-11-28)
 
 <!-- {% endraw %} — keep this the FINAL line: the board is append-only and every append must land INSIDE the raw guard, or Jekyll's Liquid chokes on quoted Go composite-literal syntax (this exact failure took the Pages build down at f37ba28ef). -->
