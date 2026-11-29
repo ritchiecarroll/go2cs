@@ -993,6 +993,7 @@ The full identity enumeration golib maintains (invariant: **nil ⟺ `m_array is 
 | `append(s, elems...)` with elements | non-nil | in-place or reallocated — always a real array |
 | `f()` — zero-argument variadic call | nil | empty literal `params` pack → its `.slice()` copies through `Span<T>.slice()`, which answers `default` |
 | `f(nilSlice...)` — spread of nil | nil | the `variadic<T>` pack carries the caller's nil slice, and `.slice()` hands it back |
+| `f(nil...)` — spread of untyped nil | nil | the operand is typed as the parameter's nil slice, `f(slice<T>(default).ꓸꓸꓸ)` |
 | `f([]T{}...)`, `f(x[:0]...)` — spread of non-nil empty | non-nil empty | the pack carries the caller's slice itself, and `.slice()` hands it back |
 
 A spread passes the caller's slice itself, as Go does, so the last two rows need nothing more. The
@@ -1017,6 +1018,18 @@ the `Reslice` fix, `appendNilNothing` the `Append` fix, and `packZeroArgs`/`spre
 `variadicDerived` checking that a pack's nil-ness survives the reslice, no-op append, and
 re-spread a callee typically performs before observing it. `NilSliceConversion` continues to guard
 the `[]T(nil)` conversion row.)
+
+**A spread of untyped nil names the parameter's slice type.** Go accepts `f(nil...)` and hands the variadic
+parameter a nil slice, as `f()` does. A bare `default` cannot carry the spread operator, because C# has no
+target type to give it (CS8716), so the converter writes the last parameter's nil slice as the operand:
+`sum(nil...)` emits `sum(slice<nint>(default).ꓸꓸꓸ)`, a method or generic callee takes its own element type
+(`slice<any>`, `slice<T>`), and the syscall funnel emits `syscall.SyscallN(cb, slice<uintptr>(default).ꓸꓸꓸ)`.
+Two shapes are not covered. A func value typed by a type parameter keeps `f(default.ꓸꓸꓸ)`, a shape the
+converter does not convert at all today. A deferred or spawned spread gets the typed operand as an eager
+argument but does not compile, nil or not: golib's `defer<T>` cannot take the ref-struct pack (CS9244), an
+open wall on the board.
+(Guarded by the `VariadicNilSpread` behavioral test against `go run`, and by the `spreadNil` fixture in
+`src/go2cs/syscallFunnelSpread_test.go` for the funnel.)
 
 ## `append` grows a slice exactly as Go's `growslice` does
 
