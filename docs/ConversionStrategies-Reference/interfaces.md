@@ -1630,6 +1630,33 @@ appears at thousands of construction sites, whereas no source-level call ever bi
 MEMBER always wins) and the method-set registry discovers them by scanning every non-nested static
 class, never by name. The rename is invisible everywhere except in its own declaration.
 
+### A twin's Go package is its receiver's
+
+An unexported interface method is satisfied only by a method of the interface's own package, so the
+run-time probe reads each candidate's package (`UnexportedMethodPackageMatches`). The twins class carries
+no Go package of its own: it is neither a package class nor marked as a method holder or a promoted-method
+class. The probe therefore reads a twin's package from the interface it forwards to: the twin's receiver
+struct implements the embedded interface, and the interface among the struct's that declares the method
+(by name and signature) is nested in its package class. That is Go's answer: a promoted method keeps the
+identity of the method it promotes, so a method of an interface embedded from another package belongs to
+that package. The receiver's own package would be wrong for a cross-package forwarder
+(`<pkg>ᴛ<Struct>ᴛxpkg`), whose struct implements no interface declaring the method, so such a forwarder
+keeps the old answer.
+
+```go
+type worker interface{ name() string; run() string }
+type namer  interface{ name() string }
+type nv struct{ worker }
+
+_, ok := any(nv{worker: impl{}}).(namer)   // true; it read false while the probe used the twins class
+```
+
+The direct assertion to `worker` never depended on this, since the C# struct implements `worker`. Every
+assertion that needs the structural probe did: a second interface, an interface literal, a type switch,
+and every assertion of a `*nv`. Guarded by the `EmbeddedIfaceSecondAssert` behavioral test, whose two
+negative controls (an interface with a method nothing declares, and `interface{ Missing() }` on the
+exported twin) stay false.
+
 ## Anonymous interfaces used as an adapter target are lifted package-wide
 
 An inline anonymous interface used as a `GoImplement` target — internal/trace's `readBatch(r
