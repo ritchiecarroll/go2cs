@@ -8,7 +8,10 @@ using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.ComponentModel;
+using System.Diagnostics.CodeAnalysis;
 using System.Reflection;
+using System.Runtime.CompilerServices;
+using System.Threading;
 
 namespace go;
 
@@ -36,7 +39,14 @@ namespace go;
 /// its first adapter miss, and with the key rule 32 (start-up 3,712 -> 3,580 ms, -3.6% beyond an A/A of -0.5%, 20
 /// rotated rounds; PerfStartup, which never misses, unchanged). Framework assemblies are left out of the key, since
 /// facades and type forwarding hide where their types live and every converted assembly references the framework.
-/// A registration whose assembly cannot be read, and any registration golib itself queues, always runs.
+/// The rule's premise is that no converted assembly forwards a type: the assembly that defines a converted type is
+/// the one a registration's metadata references to name it. A registration whose assembly cannot be read, and any
+/// registration golib itself queues, always runs.
+/// </para>
+/// <para>
+/// A miss the queue cannot answer (P3's review, 2026-11-29) is remembered per key until the next registration is
+/// queued, so a lookup that keeps missing, such as the zero of a generic needy struct (which no factory registers),
+/// scans the queue once, not on every call.
 /// </para>
 /// <para>
 /// Native AOT is unchanged: it keeps no assembly references (GetReferencedAssemblies is not supported), so there a miss
@@ -68,15 +78,21 @@ public sealed class GoDeferredRegistrations
     public static readonly GoDeferredRegistrations EscapeRegistry = new();
 
     private static readonly Assembly s_golib = typeof(GoDeferredRegistrations).Assembly;
+    private static readonly string? s_golibName = s_golib.GetName().Name;
 
-    // Whether this runtime can read an assembly's references. Native AOT cannot (PlatformNotSupportedException);
-    // there a miss runs the whole queue, and no registration's assembly is asked for.
+    // Whether this runtime can read an assembly's references. Native AOT cannot (PlatformNotSupportedException, or an
+    // empty list); there a miss runs the whole queue, and no registration's assembly is asked for.
     private static readonly bool s_keyed = ReferencesReadable();
 
-    // Per assembly: the simple names of the assemblies its metadata references, and whether it is converted code (golib,
-    // or an assembly that references golib). Both are fixed for an assembly's lifetime.
-    private static readonly ConcurrentDictionary<Assembly, HashSet<string>> s_references = new();
-    private static readonly ConcurrentDictionary<Assembly, bool> s_converted = new();
+    // Per assembly, read once: its simple name, the simple names of the assemblies its metadata references, and whether
+    // it is converted code. Weak, so an assembly of a collectible load context is not kept alive by this table.
+    private static readonly ConditionalWeakTable<Assembly, AssemblyFacts> s_facts = new();
+
+    // Why reading references is sound under trimming (IL2026: the trimmer may drop an assembly reference no kept code
+    // uses).
+    private const string KeptReferences =
+        "A registration that names a type uses it, so the trimmer keeps its reference to that type's assembly. An " +
+        "assembly whose golib reference is trimmed leaves the key, and a smaller key runs more registrations, never fewer.";
 
     private readonly object m_lock = new();
 
@@ -86,7 +102,22 @@ public sealed class GoDeferredRegistrations
     private readonly List<Assembly?> m_owners = [];
     private int m_next;
     private int m_remaining;
+
+    // How many runs of this queue are in progress on the thread that holds m_lock: a registration that misses again
+    // re-enters. Only the outermost run resets the queue or remembers a miss.
+    private int m_depth;
+
+    // Registrations queued so far, ever. A remembered miss holds the count it was scanned at.
+    private long m_deferred;
+
     private volatile bool m_hasPending;
+
+    // Whether any registration of this queue has run. Once one has, a caller whose lookup missed may have missed it.
+    private volatile bool m_ran;
+
+    // Per miss key (the first type, then the second or typeof(void)): the m_deferred at which no queued registration
+    // could name it. Weak in the first type.
+    private readonly ConditionalWeakTable<Type, ConcurrentDictionary<Type, long>> m_unanswerable = new();
 
     private GoDeferredRegistrations()
     {
@@ -102,13 +133,15 @@ public sealed class GoDeferredRegistrations
             m_pending.Add(register);
             m_owners.Add(owner);
             m_remaining++;
+            m_deferred++;
             m_hasPending = true;
         }
     }
 
     /// <summary>
-    /// Runs every registration queued so far, each once. Answers <c>true</c> when there were any, so the caller looks
-    /// again; <c>false</c> means the miss stands.
+    /// Runs every registration queued so far, each once. Answers <c>true</c> when the caller should look again: this
+    /// call took the queue, or a registration of this queue has run before. <c>false</c> means nothing was ever
+    /// registered through this queue, so the miss stands.
     /// </summary>
     /// <remarks>
     /// A caller that finds another thread running the queue waits for it, so a <c>true</c> answer always follows every
@@ -118,23 +151,34 @@ public sealed class GoDeferredRegistrations
     internal bool Run()
     {
         if (!m_hasPending)
-            return false;
+            return m_ran;
 
         lock (m_lock)
         {
-            while (m_next < m_pending.Count)
+            m_depth++;
+
+            try
             {
-                Action? register = m_pending[m_next];
-                m_pending[m_next++] = null;
+                while (m_next < m_pending.Count)
+                {
+                    Action? register = m_pending[m_next];
+                    m_pending[m_next++] = null;
 
-                if (register is null)
-                    continue;
+                    if (register is null)
+                        continue;
 
-                m_remaining--;
-                register();
+                    m_remaining--;
+                    register();
+                    m_ran = true;
+                }
+            }
+            finally
+            {
+                m_depth--;
             }
 
-            Reset();
+            if (m_depth == 0)
+                Reset();
         }
 
         return true;
@@ -142,20 +186,31 @@ public sealed class GoDeferredRegistrations
 
     /// <summary>
     /// Runs, each once, the registrations queued so far whose assembly can name every converted type in a miss's key:
-    /// <paramref name="first"/> and, when given, <paramref name="second"/>. Answers <c>true</c> when it ran any, so the
-    /// caller looks again; <c>false</c> means no queued registration could answer the miss, and it stands.
+    /// <paramref name="first"/> and, when given, <paramref name="second"/>. Answers <c>true</c> when the caller should
+    /// look again: this call took the queue (whether it ran a registration or waited for another thread's run, which
+    /// may have registered the answer), or a registration of this queue has run before (the caller's lookup may have
+    /// come before it). <c>false</c> means nothing was ever registered through this queue, so the miss stands.
     /// </summary>
     /// <remarks>
     /// The same waiting and re-entrancy as <see cref="Run"/>: a <c>true</c> answer follows every registration queued
-    /// before the call that could answer it, which is every registration a full run would have added for this key.
+    /// before the call that could answer it, which is every registration a full run would have added for this key. A
+    /// key no queued registration can name is remembered until the next <see cref="Defer"/>, and a miss on it skips the
+    /// scan: it is remembered only by an outermost run, when no registration of this queue is running, so every
+    /// registration that could have answered it has finished.
     /// </remarks>
     internal bool RunFor(Type first, Type? second = null)
     {
         if (!m_hasPending)
-            return false;
+            return m_ran;
 
         if (!s_keyed)
             return Run();
+
+        Type other = second ?? typeof(void);
+
+        if (m_unanswerable.TryGetValue(first, out ConcurrentDictionary<Type, long>? seconds) &&
+            seconds.TryGetValue(other, out long scannedAt) && scannedAt == Volatile.Read(ref m_deferred))
+            return m_ran;
 
         HashSet<Assembly> key = [];
         AddConverted(first, key);
@@ -163,30 +218,43 @@ public sealed class GoDeferredRegistrations
         if (second is not null)
             AddConverted(second, key);
 
-        bool ran = false;
-
         lock (m_lock)
         {
-            // By index, re-reading the count: a registration that queues more appends to this list, and one that is
-            // run by a nested call is nulled before this loop reaches it.
-            for (int i = 0; i < m_pending.Count; i++)
+            m_depth++;
+
+            try
             {
-                Action? register = m_pending[i];
+                // By index, re-reading the count: a registration that queues more appends to this list, and one that is
+                // run by a nested call is nulled before this loop reaches it.
+                for (int i = 0; i < m_pending.Count; i++)
+                {
+                    Action? register = m_pending[i];
 
-                if (register is null || !CanName(m_owners[i], key))
-                    continue;
+                    if (register is null || !CanName(m_owners[i], key))
+                        continue;
 
-                m_pending[i] = null;
-                m_remaining--;
-                ran = true;
-                register();
+                    m_pending[i] = null;
+                    m_remaining--;
+                    register();
+                    m_ran = true;
+                }
+            }
+            finally
+            {
+                m_depth--;
             }
 
-            if (m_remaining == 0)
-                Reset();
+            if (m_depth == 0)
+            {
+                // The loop reached every entry, appended ones included, so nothing queued now can name this key.
+                m_unanswerable.GetOrCreateValue(first)[other] = m_deferred;
+
+                if (m_remaining == 0)
+                    Reset();
+            }
         }
 
-        return ran;
+        return true;
     }
 
     private void Reset()
@@ -212,12 +280,12 @@ public sealed class GoDeferredRegistrations
         }
     }
 
+    [UnconditionalSuppressMessage("Trimming", "IL2026", Justification = KeptReferences)]
     private static bool ReferencesReadable()
     {
         try
         {
-            s_golib.GetReferencedAssemblies();
-            return true;
+            return s_golib.GetReferencedAssemblies().Length > 0;
         }
         catch (NotSupportedException)
         {
@@ -226,33 +294,22 @@ public sealed class GoDeferredRegistrations
     }
 
     // Whether a registration of owner's could name every assembly in key. golib's own registrations, and those of an
-    // unknown assembly, always could.
+    // unknown assembly, always could. By the premise above, naming a type means referencing the assembly that defines it.
     private static bool CanName(Assembly? owner, HashSet<Assembly> key)
     {
         if (owner is null || owner == s_golib)
             return true;
 
-        HashSet<string>? references = null;
+        AssemblyFacts? facts = null;
 
         foreach (Assembly assembly in key)
         {
             if (assembly == owner)
                 continue;
 
-            references ??= s_references.GetOrAdd(owner, static candidate =>
-            {
-                HashSet<string> names = new(StringComparer.Ordinal);
+            facts ??= FactsOf(owner);
 
-                foreach (AssemblyName reference in candidate.GetReferencedAssemblies())
-                {
-                    if (reference.Name is { } name)
-                        names.Add(name);
-                }
-
-                return names;
-            });
-
-            if (assembly.GetName().Name is not { } name || !references.Contains(name))
+            if (FactsOf(assembly).Name is not { } name || !facts.References.Contains(name))
                 return false;
         }
 
@@ -277,24 +334,34 @@ public sealed class GoDeferredRegistrations
             type = type.GetGenericTypeDefinition();
         }
 
-        if (IsConverted(type.Assembly))
+        if (FactsOf(type.Assembly).Converted)
             key.Add(type.Assembly);
     }
 
-    private static bool IsConverted(Assembly assembly) =>
-        s_converted.GetOrAdd(assembly, static candidate =>
+    private static AssemblyFacts FactsOf(Assembly assembly) =>
+        s_facts.GetValue(assembly, static candidate => new AssemblyFacts(candidate));
+
+    // What the key rule reads of one assembly, fixed for its lifetime.
+    private sealed class AssemblyFacts
+    {
+        public readonly string? Name;
+        public readonly HashSet<string> References = new(StringComparer.Ordinal);
+
+        // golib, or an assembly that references golib.
+        public readonly bool Converted;
+
+        [UnconditionalSuppressMessage("Trimming", "IL2026", Justification = KeptReferences)]
+        public AssemblyFacts(Assembly assembly)
         {
-            if (candidate == s_golib)
-                return true;
+            Name = assembly.GetName().Name;
 
-            string? golib = s_golib.GetName().Name;
-
-            foreach (AssemblyName reference in candidate.GetReferencedAssemblies())
+            foreach (AssemblyName reference in assembly.GetReferencedAssemblies())
             {
-                if (reference.Name == golib)
-                    return true;
+                if (reference.Name is { } name)
+                    References.Add(name);
             }
 
-            return false;
-        });
+            Converted = assembly == s_golib || s_golibName is not null && References.Contains(s_golibName);
+        }
+    }
 }

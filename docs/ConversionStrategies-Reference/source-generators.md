@@ -505,10 +505,10 @@ run.
      src/gen/go2cs-gen/EscapeRegistryGenerator.cs:408 (`DeferredRegistration.Initializer("EscapeRegistry", "EscapingContainers")`),
      src/gen/go2cs-gen/NativeArrayOpenerGenerator.cs:221
      (`DeferredRegistration.Initializer("NativeArrayOpeners", "NativeArrayOpeners")`).
-     The four queues: src/core/golib/GoDeferredRegistrations.cs:56 (`NativeArrayOpeners = new()`), :59
-     (`ZeroFactories = new()`), :62 (`Adapters = new()`), :68 (`EscapeRegistry = new()`); Defer :96
-     (`public void Defer(Action register)`); Run :118 (`internal bool Run()`); the keyed run :152
-     (`internal bool RunFor(Type first, Type? second = null)`); Native AOT :42 (`Native AOT is unchanged`). Each
+     The four queues: src/core/golib/GoDeferredRegistrations.cs:66 (`NativeArrayOpeners = new()`), :69
+     (`ZeroFactories = new()`), :72 (`Adapters = new()`), :78 (`EscapeRegistry = new()`); Defer :127
+     (`public void Defer(Action register)`); Run :151 (`internal bool Run()`); the keyed run :201
+     (`internal bool RunFor(Type first, Type? second = null)`); Native AOT :52 (`Native AOT is unchanged`). Each
      consumer runs the registrations that can name its key on a miss, then looks again:
      src/core/golib/AdapterRegistry.cs:116 (`GoDeferredRegistrations.Adapters.RunFor(key.Item1, interfaceType)`),
      src/core/golib/builtin.cs:1655 (`GoDeferredRegistrations.ZeroFactories.RunFor(typeof(T))`),

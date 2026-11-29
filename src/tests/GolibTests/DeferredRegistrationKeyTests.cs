@@ -7,6 +7,7 @@
 using System;
 using System.IO;
 using System.Reflection;
+using System.Threading;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.Emit;
@@ -226,6 +227,177 @@ public class DeferredRegistrationKeyTests
         _ = GoZero<NameableNeedy>();
 
         Assert.IsTrue(Ran(sighted), "a miss runs a queued registration whose assembly can name its key");
+    }
+
+    // The race rows' gate: the registration signals that it is running, then waits to be released.
+    private static readonly ManualResetEventSlim s_raceEntered = new();
+    private static readonly ManualResetEventSlim s_raceRelease = new();
+
+    public static void RaceInside()
+    {
+        s_raceEntered.Set();
+        s_raceRelease.Wait();
+    }
+
+    // An assembly whose registration registers the adapter for (Gizmo, IKeyGreet), after the race gate when gated.
+    private static Assembly CompileGizmo(string stem, bool gated) => Compile(stem, $$"""
+        namespace keyfixture
+        {
+            public sealed class Gizmo
+            {
+                public string Greet() => "gizmo";
+            }
+
+            public sealed class GizmoGreeter(Gizmo gizmo) : GolibTests.DeferredRegistrationKeyTests.IKeyGreet
+            {
+                public string Greet() => gizmo.Greet();
+            }
+
+            public static class Registrations
+            {
+                public static bool Ran;
+
+                public static void Register()
+                {
+                    Ran = true;
+                    {{(gated ? "GolibTests.DeferredRegistrationKeyTests.RaceInside();" : "")}}
+                    go.AdapterRegistry.Register(typeof(Gizmo), typeof(GolibTests.DeferredRegistrationKeyTests.IKeyGreet), static value => new GizmoGreeter((Gizmo)value));
+                }
+            }
+        }
+        """, references: [typeof(DeferredRegistrationKeyTests).Assembly]);
+
+    [TestMethod]
+    public void AMissThatWaitedOnAnotherThreadsRunLooksAgain()
+    {
+        // P3's MUST-FIX (2026-11-29): thread A runs the registration that answers (Gizmo, IKeyGreet); thread B misses
+        // the same key while A holds the queue, and waits. When B gets the queue, A's registration has run and is no
+        // longer queued, so B runs nothing; but A's run registered what B missed, so B must be told to look again.
+        Assembly owner = CompileGizmo("keyrace", gated: true);
+        Type gizmo = owner.GetType("keyfixture.Gizmo")!;
+
+        s_raceEntered.Reset();
+        s_raceRelease.Reset();
+        Queue(GoDeferredRegistrations.Adapters, owner);
+
+        bool foundByA = false, foundByB = false;
+        Thread a = new(() => foundByA = AdapterRegistry.TryGetAdapterFactory(gizmo, typeof(IKeyGreet), out _));
+        Thread b = new(() => foundByB = AdapterRegistry.TryGetAdapterFactory(gizmo, typeof(IKeyGreet), out _));
+
+        try
+        {
+            a.Start();
+            Assert.IsTrue(s_raceEntered.Wait(TimeSpan.FromSeconds(30)), "control: A is running the registration");
+
+            // B's first lookup misses, since nothing is registered yet, and it blocks on the queue A holds.
+            b.Start();
+            System.Diagnostics.Stopwatch waited = System.Diagnostics.Stopwatch.StartNew();
+
+            while ((b.ThreadState & System.Threading.ThreadState.WaitSleepJoin) == 0 && waited.Elapsed < TimeSpan.FromSeconds(30))
+                Thread.Sleep(1);
+
+            Assert.IsTrue((b.ThreadState & System.Threading.ThreadState.WaitSleepJoin) != 0, "control: B is blocked behind A's run");
+        }
+        finally
+        {
+            s_raceRelease.Set();
+        }
+
+        Assert.IsTrue(a.Join(TimeSpan.FromSeconds(30)) && b.Join(TimeSpan.FromSeconds(30)), "both lookups returned");
+        Assert.IsTrue(foundByA, "control: A, which ran the registration, found the adapter");
+        Assert.IsTrue(foundByB, "B, which waited on A's run, was told to look again and found the adapter A registered");
+    }
+
+    [TestMethod]
+    public void AMissBeforeAnotherThreadsRunFinishedLooksAgain()
+    {
+        // The same contract without the wait: a caller whose lookup missed before another thread's run registered the
+        // answer asks after that run has finished and the queue holds nothing for its key. It must still be told to
+        // look again, since its lookup came before the registration. (The run here stands in for the other thread's.)
+        Assembly owner = CompileGizmo("keylate", gated: false);
+        Type gizmo = owner.GetType("keyfixture.Gizmo")!;
+
+        Queue(GoDeferredRegistrations.Adapters, owner);
+
+        Assert.IsTrue(AdapterRegistry.TryGetAdapterFactory(gizmo, typeof(IKeyGreet), out _), "control: the other thread's run registered it");
+        Assert.IsTrue(GoDeferredRegistrations.Adapters.RunFor(gizmo, typeof(IKeyGreet)), "a caller that missed before that run is told to look again");
+    }
+
+    [TestMethod]
+    public void AMissOnASynthesizedStructRunsNoCompiledRegistration()
+    {
+        // P3's unread case: a struct golib mints at run time (reflect.StructOf) lives in golib's dynamic assembly. No
+        // compiled registration can name it, so a miss on it runs none, and reading the dynamic assembly's references
+        // must not throw.
+        Assembly blind = Compile("keysynth", FlagOnly, references: []);
+
+        Queue(GoDeferredRegistrations.EscapeRegistry, blind);
+
+        Type synthesized = GoStructSynthesis.SynthesizeStructType([new GoSynthField("KeySynth" + Guid.NewGuid().ToString("N"), typeof(long), "", false, null, null, "")], "");
+
+        Assert.IsTrue(synthesized.Assembly.IsDynamic, "control: the key is a dynamic assembly's type");
+        Assert.IsNotNull(GoTypeOps.Of(synthesized), "the miss answered through the fallback");
+        Assert.IsFalse(Ran(blind), "no compiled registration can name a type minted at run time, so none ran");
+
+        GoDeferredRegistrations.EscapeRegistry.Run();
+
+        Assert.IsTrue(Ran(blind), "control: a full run does run it");
+    }
+
+    public struct RememberedNeedy : IGoZeroConstructed
+    {
+        public array<int> cells = new(3);
+
+        public RememberedNeedy() { }
+
+        object IGoZeroConstructed.GoZeroNew() => new RememberedNeedy();
+    }
+
+    // A flag-only registration that names RememberedNeedy, so its metadata references this assembly (a reference no
+    // code uses is not emitted).
+    private const string FlagSighted = """
+        namespace keyfixture
+        {
+            public static class Registrations
+            {
+                public static bool Ran;
+
+                public static System.Type Seen;
+
+                public static void Register()
+                {
+                    Ran = true;
+                    Seen = typeof(GolibTests.DeferredRegistrationKeyTests.RememberedNeedy);
+                }
+            }
+        }
+        """;
+
+    [TestMethod]
+    public void AMissRememberedAsUnanswerableIsAskedAgainAfterTheNextDefer()
+    {
+        // P3's SHOULD-FIX 2: a key no queued registration can name is remembered, so a miss that keeps standing scans the
+        // queue once. A registration queued later may name it, so the next Defer must make the next miss scan again.
+        Assembly blind = Compile("keyremember", FlagOnly, references: []);
+
+        Queue(GoDeferredRegistrations.ZeroFactories, blind);
+
+        _ = GoZero<RememberedNeedy>();
+        _ = GoZero<RememberedNeedy>();
+
+        Assert.IsFalse(Ran(blind), "control: the queue holds nothing that names RememberedNeedy, and the miss stood");
+
+        Assembly sighted = Compile("keyremembersighted", FlagSighted, references: [typeof(DeferredRegistrationKeyTests).Assembly]);
+
+        Queue(GoDeferredRegistrations.ZeroFactories, sighted);
+
+        _ = GoZero<RememberedNeedy>();
+
+        Assert.IsTrue(Ran(sighted), "a registration queued after the miss was remembered is run by the next miss");
+
+        GoDeferredRegistrations.ZeroFactories.Run();
+
+        Assert.IsTrue(Ran(blind), "control: a full run does run the blind one");
     }
 
     // Queues the assembly's Registrations.Register as a generated module initializer does: a delegate over a static method
