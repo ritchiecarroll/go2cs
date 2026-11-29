@@ -79,7 +79,8 @@ import (
 //	                                    if nextᴛ1 == -2 { nextᴛ1 = 0; goto Done }
 //
 // Go also writes `if #next > 2*N { panic }` after a nested call, which its own comment leaves unreasoned. It is not
-// written here: every path that would leave such a code pending ends in one of the four state checks first.
+// written here: in a program without a data race, a code above 2*N is cleared by the test of the loop it names, or
+// the path ends in one of the four state checks, before control comes back to that point.
 //
 // Everything Go can spell is a typed go/ast node: the call, the literal, #next, the result temporaries, the
 // dispatch. The RangeFuncState operations have no Go spelling, so they are carried as placeholder nodes the
@@ -96,7 +97,7 @@ import (
 // rangeFuncLits maps every yield literal the pass synthesized to its ordinal among the range literals of its
 // declaring function, which Go counts apart from the function's other literals.
 // rangeFuncKept maps a range-over-func loop this pass left on the coroutine for one of the two standing reasons to
-// that reason.
+// that reason. A loop kept for any other reason is counted as rangeFuncKeptOther and is not in the map.
 // rangeFuncDefs holds the defining identifier of every variable the pass made: names go2cs generated, which the
 // refusal of a SOURCE name spelled like one must not read as the package's own.
 // rangeFuncUses holds every reference to a variable that the pass wrote, which names its variable through the type
@@ -122,6 +123,7 @@ var (
 const (
 	rangeFuncKeptDefer = "defer in body"
 	rangeFuncKeptPark  = "body can park"
+	rangeFuncKeptOther = "other"
 )
 
 // isRangeFuncLit reports whether lit is the yield literal of a lowered range-over-func loop.
@@ -340,16 +342,17 @@ func lowerRangeFuncLoopsInLoad(loaded []*packages.Package) map[*packages.Package
 }
 
 // reportRangeFuncKept prints one line for a package that keeps a range-over-func loop on the coroutine, counting
-// each standing reason beside the loops lowered.
+// each standing reason, and the loops kept for any other, beside the loops lowered.
 func reportRangeFuncKept(pkgPath string, counts rangeFuncCounts) {
-	kept := counts.kept[rangeFuncKeptDefer] + counts.kept[rangeFuncKeptPark]
+	kept := counts.kept[rangeFuncKeptDefer] + counts.kept[rangeFuncKeptPark] + counts.kept[rangeFuncKeptOther]
 
 	if kept == 0 {
 		return
 	}
 
-	fmt.Printf("Range-over-func loops in %s: %d direct, %d kept on a coroutine (%s: %d, %s: %d)\n", pkgPath, counts.lowered, kept,
-		rangeFuncKeptDefer, counts.kept[rangeFuncKeptDefer], rangeFuncKeptPark, counts.kept[rangeFuncKeptPark])
+	fmt.Printf("Range-over-func loops in %s: %d direct, %d kept on a coroutine (%s: %d, %s: %d, %s: %d)\n", pkgPath, counts.lowered, kept,
+		rangeFuncKeptDefer, counts.kept[rangeFuncKeptDefer], rangeFuncKeptPark, counts.kept[rangeFuncKeptPark],
+		rangeFuncKeptOther, counts.kept[rangeFuncKeptOther])
 }
 
 // lowerRangeFuncLoops rewrites every eligible range-over-func loop of one package's syntax in place. files holds the
@@ -597,6 +600,12 @@ func (r *rangeFuncRewriter) stmt(stmt ast.Stmt, env rangeFuncEnv) []ast.Stmt {
 
 		if r.eligible(node, env.function) {
 			return r.lower(node, env, label)
+		}
+
+		// A range-over-func loop kept for a reason that has no comment of its own: a range over a function literal,
+		// a recover in the body, loop variables the yield cannot bind, results named in part.
+		if rangeFuncKept[node] == "" && rangeFuncYieldSignature(r.info.TypeOf(node.X)) != nil {
+			r.kept[rangeFuncKeptOther]++
 		}
 
 		node.Body.List = r.stmtList(node.Body.List, innerLoop)

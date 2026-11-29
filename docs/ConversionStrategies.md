@@ -7508,7 +7508,7 @@ continues the outer loop: code 1 is `continue` of the outermost loop, and code 2
 yields the numbers below `n`, and `seen` is shared with the lambdas through its box `Ꮟseen`
 ([Pointers](#pointers)):
 
-<!-- source: src/tests/Behavioral/RangeFuncLoweredJumps/main.go:41-54 -->
+<!-- source: src/tests/Behavioral/RangeFuncLoweredJumps/main.go:45-58 -->
 ```go
 func continueOuter(n int) []int {
 	var seen []int
@@ -7560,9 +7560,9 @@ internal static slice<nint> continueOuter(nint n) {
 }
 ```
 
-The label `Outer` is not written, because the converted loop is no longer a statement a C# `goto` can name.
-The comment above the loop keeps it. A jump to a label elsewhere in the function uses a negative number and
-ends in an ordinary `goto` after the outermost loop it leaves.
+The label `Outer` is not written: every `break` and `continue` that named it is now a stored number, so nothing
+in the C# can name it. The comment above the loop keeps the name. A jump to a label elsewhere in the function
+uses a negative number and ends in an ordinary `goto` after the outermost loop it leaves.
 
 **A loop with a `defer` in its body, or a body that can block, stays a `foreach`.** A `defer` in the body
 belongs to the enclosing function and runs when that function returns, so the body must stay in the

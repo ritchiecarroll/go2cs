@@ -4,6 +4,10 @@
 // read after the call. A break or continue of an enclosing range-over-func loop ends in that loop's own yield
 // function; a jump to any other label is made by the function, or the enclosing body, the label stands in.
 // RangeFuncLoweredShapes holds the bodies with no such jump, and RangeFuncOracle Go's own tests of the statement.
+//
+// Three functions mix the two forms of the loop: a loop that stays on a coroutine (its body defers, or it ranges
+// over a function literal) holds a lowered loop that jumps to its label, or sits inside a lowered loop and is left
+// early by a jump that ends there. The coroutine's iterator must stop and run its defers each time.
 package main
 
 import (
@@ -247,6 +251,135 @@ Out:
 	return total, "jumped"
 }
 
+// keptOuter jumps to the label of a loop that stays on a coroutine, because its body defers, from a lowered loop
+// inside it. The jump is finished in the coroutine loop's body, by the converter's ordinary labeled jump.
+func keptOuter(n int) (seen []int) {
+Outer:
+	for i := range count(n) {
+		defer func() { seen = append(seen, -100-i) }()
+		for j := range count(n) {
+			if j > i {
+				continue Outer
+			}
+			if i == 2 {
+				break Outer
+			}
+			seen = append(seen, i*10+j)
+		}
+		seen = append(seen, -i)
+	}
+	seen = append(seen, 1000)
+	return seen
+}
+
+// keptInner leaves a loop that stays on a coroutine, because it ranges over a function literal, by jumps that end
+// in the lowered loop around it or in the function. The iterator's defer shows that it stopped each time.
+func keptInner(n int, mode int) (seen []int) {
+Outer:
+	for i := range count(n) {
+		for j := range func(yield func(int) bool) {
+			defer func() { seen = append(seen, -50-i) }()
+			for j := 0; j < n; j++ {
+				if !yield(j) {
+					return
+				}
+			}
+		} {
+			if j == 1 && mode == 0 {
+				continue Outer
+			}
+			if j == 1 && i == 1 && mode == 1 {
+				break Outer
+			}
+			if j == 1 && i == 1 && mode == 2 {
+				goto Done
+			}
+			seen = append(seen, i*10+j)
+		}
+		seen = append(seen, -i)
+	}
+	seen = append(seen, 1000)
+Done:
+	return seen
+}
+
+// threeMixed nests a lowered loop in a coroutine loop in a lowered loop. The innermost body continues and breaks
+// each of the two loops around it.
+func threeMixed(n int) (seen []int) {
+A:
+	for a := range count(n) {
+	B:
+		for b := range func(yield func(int) bool) {
+			defer func() { seen = append(seen, -500-a) }()
+			for b := 0; b < n; b++ {
+				if !yield(b) {
+					return
+				}
+			}
+		} {
+			for c := range count(n) {
+				at := a*100 + b*10 + c
+				if at == 1 {
+					continue B
+				}
+				if at == 12 {
+					break B
+				}
+				if at == 101 {
+					continue A
+				}
+				if at == 210 {
+					break A
+				}
+				seen = append(seen, at)
+			}
+			seen = append(seen, -(a*10 + b))
+		}
+		seen = append(seen, -1000-a)
+	}
+	return seen
+}
+
+// both names one loop's label by a continue and by a goto. The label stays for the goto, and the continue takes the
+// loop's own code.
+func both(n int) (seen []int) {
+	rounds := 0
+Again:
+	for i := range count(n) {
+		for j := range count(n) {
+			if j == 1 {
+				continue Again
+			}
+			if i == 2 && rounds < 1 {
+				rounds++
+				goto Again
+			}
+			seen = append(seen, i*10+j)
+		}
+	}
+	return seen
+}
+
+// innerAgain jumps to the label of a nested range-over-func loop from a loop inside it. The label is declared in the
+// outer body, so the jump ends there and runs the labeled loop statement again.
+func innerAgain(n int) (seen []int) {
+	rounds := 0
+	for i := range count(n) {
+	Inner:
+		for j := range count(n) {
+			for k := range count(2) {
+				seen = append(seen, i*100+j*10+k)
+				if j == 1 && k == 1 && rounds < 2 {
+					rounds++
+					goto Inner
+				}
+			}
+		}
+		seen = append(seen, -i)
+	}
+	return seen
+}
+
 func main() {
 	fmt.Println(breakOuter(4))
 	fmt.Println(continueOuter(3))
@@ -261,4 +394,11 @@ func main() {
 	fmt.Println(mixed(5, 99))
 	fmt.Println(mixed(5, 3))
 	fmt.Println(mixed(2, 99))
+	fmt.Println(keptOuter(3))
+	fmt.Println(keptInner(3, 0))
+	fmt.Println(keptInner(3, 1))
+	fmt.Println(keptInner(3, 2))
+	fmt.Println(threeMixed(3))
+	fmt.Println(both(3))
+	fmt.Println(innerAgain(2))
 }
