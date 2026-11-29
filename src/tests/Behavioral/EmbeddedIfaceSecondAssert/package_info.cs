@@ -27,8 +27,9 @@ using static go.main_package;
 // when referenced.
 
 // <ExportedTypeAliases>
-[assembly: GoDynamicTypeLift("696e746572666163657b4d697373696e6728297d", "main_typeᴛ1")]
+[assembly: GoDynamicTypeLift("696e746572666163657b4d697373696e6728297d", "main_typeᴛ2")]
 [assembly: GoDynamicTypeLift("696e746572666163657b4f74686572282920737472696e677d", "main_type")]
+[assembly: GoDynamicTypeLift("696e746572666163657b5365636f6e64282920737472696e677d", "main_typeᴛ1")]
 [assembly: GoDynamicTypeLift("696e746572666163657b6e616d65282920737472696e677d", "describe_type")]
 // </ExportedTypeAliases>
 
@@ -48,6 +49,8 @@ using static go.main_package;
 [assembly: GoImplement<nv, worker>(Promoted = true)]
 [assembly: GoImplement<outer, go.EmbeddedIfaceSecondAssert.ifacelib_package.Hidden>(Promoted = true)]
 [assembly: GoImplement<outerp, go.EmbeddedIfaceSecondAssert.ifacelib_package.Hidden>(Promoted = true)]
+[assembly: GoImplement<pairHolder, pair>(Promoted = true)]
+[assembly: GoImplement<pairImpl, pair>]
 [assembly: GoImplement<wrap, go.EmbeddedIfaceSecondAssert.ifacelib_package.Hidden>(Promoted = true)]
 // </InterfaceImplementations>
 
@@ -62,7 +65,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("EmbeddedIfaceSecondAssert.go", "EmbeddedIfaceSecondAssert.cs", "ACNCgoKCAB0kgoKUpoKUpoKUgpSUtMQADAiCgpSCgoKUgoKCgoKCgoKCgoKCgoKWgoKClIKCkoKUpII=", "116-121:1", "", "144=Invoke/1/1/5")]
+[assembly: GoPositionMap("EmbeddedIfaceSecondAssert.go", "EmbeddedIfaceSecondAssert.cs", "ACNCgoKCABgoAA4eggAIDAAOEoKClKaClKaClIKUlLTEABAIgoKUgoKClIKCgoKCgoKCgoKCgoKCloKCgpaCgoKClJSClJSClJSUgoKSgpSkgg==", "170-175:1", "", "203=Invoke/1/1/5")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -83,12 +86,20 @@ public static partial class main_package
     internal partial interface localTagger {}
     internal partial interface main_type {}
     internal partial interface main_typeᴛ1 {}
+    internal partial interface main_typeᴛ2 {}
     internal partial interface namer {}
+    internal partial interface pair {}
     internal partial interface worker {}
+    internal partial struct firstOwn {}
     internal partial struct impl {}
+    internal partial struct mixedPair {}
     internal partial struct nv {}
     internal partial struct outer {}
     internal partial struct outerp {}
+    internal partial struct ownOther {}
+    internal partial struct pairHolder {}
+    internal partial struct pairImpl {}
+    internal partial struct partial {}
     internal partial struct wrap {}
     public partial interface Namer {}
     public partial interface Worker {}

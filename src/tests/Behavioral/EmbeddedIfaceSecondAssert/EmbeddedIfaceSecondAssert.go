@@ -49,6 +49,39 @@ type outer struct{ wrap }
 
 type outerp struct{ *wrap }
 
+// ownOther declares Other, so partial's Other is ownOther's (depth 1) while its tag is still ifacelib's, reached
+// two levels down through wrap's Hidden: only part of Hidden is promoted through that field.
+type ownOther struct{}
+
+func (ownOther) Other() string { return "own other" }
+
+type partial struct {
+	ownOther
+	wrap
+}
+
+// pair is this package's interface; mixedPair gets First from firstOwn and Second from pairHolder's pair.
+type pair interface {
+	First() string
+	Second() string
+}
+
+type pairImpl struct{}
+
+func (pairImpl) First() string  { return "pair first" }
+func (pairImpl) Second() string { return "pair second" }
+
+type pairHolder struct{ pair }
+
+type firstOwn struct{}
+
+func (firstOwn) First() string { return "own first" }
+
+type mixedPair struct {
+	firstOwn
+	pairHolder
+}
+
 type NV struct{ Worker }
 
 func describe(label string, v any) {
@@ -110,6 +143,27 @@ func main() {
 	fmt.Println("outerp.Other()", outerp{&wrap{Hidden: ifacelib.Impl{ID: "s"}}}.Other())
 	_, ok = any(outer{wrap{Hidden: ifacelib.Impl{ID: "t"}}}).(ifacelib.Hidden)
 	fmt.Println("outer ifacelib.Hidden", ok)
+
+	// Part of an interface promoted two levels down, the rest supplied by a shallower embed.
+	fmt.Println("partial ifacelib.tagger", ifacelib.Tagged(partial{wrap: wrap{Hidden: ifacelib.Impl{ID: "u"}}}))
+	_, ok = any(partial{wrap: wrap{Hidden: ifacelib.Impl{ID: "v"}}}).(localTagger)
+	fmt.Println("partial localTagger", ok)
+	if h, ok := any(&partial{wrap: wrap{Hidden: ifacelib.Impl{ID: "w"}}}).(ifacelib.Hidden); ok {
+		fmt.Println("*partial ifacelib.Hidden true ", h.Other())
+	} else {
+		fmt.Println("*partial ifacelib.Hidden false")
+	}
+	if s, ok := any(mixedPair{pairHolder: pairHolder{pairImpl{}}}).(interface{ Second() string }); ok {
+		fmt.Println("mixedPair Second true ", s.Second())
+	} else {
+		fmt.Println("mixedPair Second false")
+	}
+	if p, ok := any(mixedPair{pairHolder: pairHolder{pairImpl{}}}).(pair); ok {
+		fmt.Println("mixedPair pair true ", p.First(), "/", p.Second())
+	} else {
+		fmt.Println("mixedPair pair false")
+	}
+	fmt.Println("mixedPair.Second()", mixedPair{pairHolder: pairHolder{pairImpl{}}}.Second())
 
 	var e any = NV{Worker: impl{id: "e"}}
 	n, ok := e.(Namer)

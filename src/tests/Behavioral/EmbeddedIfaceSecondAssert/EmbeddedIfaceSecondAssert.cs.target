@@ -58,6 +58,41 @@ partial struct outerp {
     /*embed*/ internal ж<wrap> wrap;
 }
 
+partial struct ownOther {
+}
+
+internal static @string Other(this ownOther _) { return "own other"; }
+
+partial struct partial {
+    /*embed*/ internal ownOther ownOther;
+    /*embed*/ internal wrap wrap;
+}
+
+partial interface pair {
+    @string First();
+    @string Second();
+}
+
+partial struct pairImpl {
+}
+
+internal static @string First(this pairImpl _) { return "pair first"; }
+internal static @string Second(this pairImpl _) { return "pair second"; }
+
+partial struct pairHolder {
+    /*embed*/ internal pair pair;
+}
+
+partial struct firstOwn {
+}
+
+internal static @string First(this firstOwn _) { return "own first"; }
+
+partial struct mixedPair {
+    /*embed*/ internal firstOwn firstOwn;
+    /*embed*/ internal pairHolder pairHolder;
+}
+
 partial struct NV {
     /*embed*/ public Worker Worker;
 }
@@ -106,6 +141,10 @@ internal partial interface main_type /*dyn*/ {
 }
 
 internal partial interface main_typeᴛ1 /*dyn*/ {
+    @string Second();
+}
+
+internal partial interface main_typeᴛ2 /*dyn*/ {
     void Missing();
 }
 
@@ -139,6 +178,26 @@ internal static void main() {
     (_, ok) = ((any)new outer(new wrap(Hidden: new ifacelib.Impl(ID: "t"))))._<ifacelib.Hidden>(ᐧ);
     fmt.Println("outer ifacelib.Hidden", ok);
 
+    fmt.Println("partial ifacelib.tagger", ifacelib.Tagged(new partial(wrap: new wrap(Hidden: new ifacelib.Impl(ID: "u")))));
+    (_, ok) = ((any)new partial(wrap: new wrap(Hidden: new ifacelib.Impl(ID: "v"))))._<localTagger>(ᐧ);
+    fmt.Println("partial localTagger", ok);
+    var (h, okΔ1) = ((any)(Ꮡ(new partial(wrap: new wrap(Hidden: new ifacelib.Impl(ID: "w"))))))._<ifacelib.Hidden>(ᐧ); if (okΔ1) {
+        fmt.Println("*partial ifacelib.Hidden true ", h.Other());
+    } else {
+        fmt.Println("*partial ifacelib.Hidden false");
+    }
+    var (s, okΔ2) = ((any)new mixedPair(pairHolder: new pairHolder(new pairImpl())))._<main_typeᴛ1>(ᐧ); if (okΔ2) {
+        fmt.Println("mixedPair Second true ", s.Second());
+    } else {
+        fmt.Println("mixedPair Second false");
+    }
+    var (p, okΔ3) = ((any)new mixedPair(pairHolder: new pairHolder(new pairImpl())))._<pair>(ᐧ); if (okΔ3) {
+        fmt.Println("mixedPair pair true ", p.First(), "/", p.Second());
+    } else {
+        fmt.Println("mixedPair pair false");
+    }
+    fmt.Println("mixedPair.Second()", new mixedPair(pairHolder: new pairHolder(new pairImpl())).Second());
+
     any e = new NV(Worker: new impl(id: "e"));
     (var n, ok) = e._<Namer>(ᐧ);
     var nʗ1 = n;
@@ -149,7 +208,7 @@ internal static void main() {
         return "";
     })();
     fmt.Println("NV Namer", ok, evalᴛ1);
-    (_, ok) = e._<main_typeᴛ1>(ᐧ);
+    (_, ok) = e._<main_typeᴛ2>(ᐧ);
     fmt.Println("NV Missing", ok);
 }
 
