@@ -814,13 +814,14 @@ and more of Go's own test suites match their Go results.
        `main.run` "is identical in both images: same length, same code hash in ILC's map", and the loop head
        lands at a different offset of its 64-byte line. The record reads Startup as likely page-in of the larger
        image. Both figures are one Windows machine (win-x64 at ab72932491, the 16c battery). -->
-  A program that runs on the JIT is not slower. A fix is planned for the next release, and the
+  A program that runs on the JIT is not slower. A fix is planned to follow this release, and the
   [Roadmap](Roadmap.md#closing-the-native-aot-size-gap) gives the plan to close the gap
   ([Known issues](KnownIssues.md#native-aot-async-twins-size)).
   <!-- 2026-11-29 (P4): the Roadmap link, at the owner's request (COORD inbox/P4 20261129T142643Z): "where these
        large AOT deviations are disclosed, we link to the updated roadmap section to show the plan to close the
        gap". The subsection is the seat claude/p4-twin-aot-size-disclosure a385407cf68, merged here; it states the
-       plan as for the release after 1.26.11.2. -->
+       plan as for the release after 1.26.11.2. COORD's ruling 20261129T185616Z (P3's NIT 2): the three pages say it
+       the same way with no release number, so "the next release" became "planned to follow this release". -->
   <!-- 2026-11-29 (P4): the owner's ruling of 2026-11-29 (COORD inbox/P4 20261129T025332Z): disclose for this
        release, fix after it. The Known issues entry is the seat claude/p4-twin-aot-size-disclosure, which seats with
        or after the M:N plan's row 17 (the packages packed with twins); this bullet holds only if the release's
