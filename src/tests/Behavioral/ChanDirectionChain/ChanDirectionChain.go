@@ -93,4 +93,23 @@ func main() {
 	fmt.Println("assignable chan [3]int -> chan [4]int:", c3.AssignableTo(reflect.ChanOf(reflect.BothDir, reflect.ArrayOf(4, intT))))
 	fmt.Println("assignable chan [3]int -> chan [3]int:", c3.AssignableTo(reflect.ChanOf(reflect.BothDir, reflect.ArrayOf(3, intT))))
 	fmt.Println("convertible chan [3]int -> chan [4]int:", c3.ConvertibleTo(reflect.ChanOf(reflect.BothDir, reflect.ArrayOf(4, intT))))
+
+	// The ZERO of a struct whose only constructed member is a channel-of-channels field. Its cargo rides
+	// the field initializer, so the zero must run the constructor: new(T), a generic new(T) and a generic
+	// `var z T` all reach golib's GoZero, which builds a struct only through its generated hook or factory.
+	// Without one each row prints the unstamped `chan chan string` (P3's review of new<T>, 2026-11-29).
+	fmt.Printf("zero new(cargoHolder).x          : %T\n", new(cargoHolder).x)
+	fmt.Printf("zero generic new(T).x            : %T\n", newOf[cargoHolder]().x)
+	fmt.Printf("zero generic var z T, z.x        : %T\n", zeroOf[cargoHolder]().x)
+	fmt.Printf("literal cargoHolder{}.x          : %T\n", cargoHolder{}.x)
+	fmt.Printf("literal cargoHolder{x: nil}.x    : %T\n", cargoHolder{x: nil}.x)
+}
+
+type cargoHolder struct{ x chan<- <-chan string }
+
+func newOf[T any]() *T { return new(T) }
+
+func zeroOf[T any]() T {
+	var z T
+	return z
 }
