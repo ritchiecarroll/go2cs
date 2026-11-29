@@ -1154,7 +1154,9 @@ func (v *Visitor) visitStructType(structType *ast.StructType, identType types.Ty
 	// it does at depth one. When a shallower embed provides some of them (context's afterFuncCtx, whose cancelCtx
 	// supplies Done/Err/Value over the Context it embeds), only the rest are the field's, so each of those gets a
 	// forwarder of its own, the shape the pointer-only arm above emits.
-	if !typeContainsTypeParams(declaredStructType) {
+	// A struct converted with no declared type (an unnamed struct lifted from a type assertion's
+	// `i.(struct{ Hz int })`) has no method set to read here, so it is left out, as a generic struct is.
+	if declaredStructType != nil && !typeContainsTypeParams(declaredStructType) {
 		for _, deep := range deepPromotedInterfaces(declaredStructType) {
 			if deep.every {
 				ifaceName := convertToCSTypeName(v.getFullyQualifiedTypeName(deep.iface, false))
@@ -1180,7 +1182,7 @@ func (v *Visitor) visitStructType(structType *ast.StructType, identType types.Ty
 				promotedFrom := ""
 
 				if !method.Exported() && method.Pkg() != v.pkg {
-					promotedFrom = fmt.Sprintf("[global::%s.GoPromotedFrom(typeof(global::%s.%s))] ", RootNamespace, RootNamespace, convertToCSTypeName(v.getFullyQualifiedTypeName(deep.iface, false)))
+					promotedFrom = fmt.Sprintf("[global::%s.golib.GoPromotedFrom(typeof(global::%s.%s))] ", RootNamespace, RootNamespace, convertToCSTypeName(v.getFullyQualifiedTypeName(deep.iface, false)))
 				}
 
 				v.promotedInterfaceForwarders = append(v.promotedInterfaceForwarders, promotedInterfaceForwarder{

@@ -6,7 +6,7 @@
 
 using System;
 
-namespace go;
+namespace go.golib;
 
 /// <summary>
 /// Names the Go interface an unexported method was promoted from, on a converter-emitted forwarder whose
