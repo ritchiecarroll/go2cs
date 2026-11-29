@@ -153,7 +153,8 @@ func (v *Visitor) visitStmt(stmt ast.Stmt, contexts []StmtContext) {
 		v.lastStatementWasReturn = true
 		v.lastReturnIndentLevel = v.indentLevel
 	case *ast.SelectStmt:
-		v.visitSelectStmt(stmtType)
+		target := getStmtContext[LabeledStmtContext](contexts)
+		v.visitSelectStmt(stmtType, target)
 	case *ast.SendStmt:
 		format := getStmtContext[FormattingContext](contexts)
 		v.visitSendStmt(stmtType, format)
