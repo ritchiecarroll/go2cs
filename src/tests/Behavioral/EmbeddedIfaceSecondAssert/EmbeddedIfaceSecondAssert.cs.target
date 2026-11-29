@@ -70,7 +70,7 @@ partial struct partial {
 
 // Go method set entry for the promoted 'Hidden.tag()' - selected through an interface embedded
 // below a struct embed of partial; the struct or a shallower embed supplies its other methods.
-[global::go.GoPromotedFrom(typeof(global::go.EmbeddedIfaceSecondAssert.ifacelib_package.Hidden))] internal static @string tag(this partial recvᴛ) => recvᴛ.Hidden.tag();
+[global::go.golib.GoPromotedFrom(typeof(global::go.EmbeddedIfaceSecondAssert.ifacelib_package.Hidden))] internal static @string tag(this partial recvᴛ) => recvᴛ.Hidden.tag();
 
 partial interface pair {
     @string First();

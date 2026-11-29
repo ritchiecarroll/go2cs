@@ -37,6 +37,7 @@ using static go.main_package;
 
 // <InterfaceImplementations>
 [assembly: GoImplement<D, go.ForeignInterfaceFieldPromotion.lib_package.I>(Pointer = true)]
+[assembly: GoImplement<D, go.ForeignInterfaceFieldPromotion.lib_package.I>(Promoted = true)]
 [assembly: GoImplement<D, go.ForeignInterfaceFieldPromotion.lib_package.I>]
 [assembly: GoImplement<R, go.ForeignInterfaceFieldPromotion.lib_package.Sentinel>(Promoted = true)]
 [assembly: GoImplement<R, go.ForeignInterfaceFieldPromotion.lib_package.Sentinel>]
