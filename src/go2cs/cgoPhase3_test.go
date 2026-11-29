@@ -396,6 +396,8 @@ const (
 	cgoP3ArrayMember  = "its CLR layout is not its Go layout (field vals is a managed reference where Go stores the value inline)"
 	// A nested struct holding an array member has no ref into C memory either, so a slice of that member is refused.
 	cgoP3NestedMember = "its CLR layout is not its Go layout (field inner is a managed reference where Go stores the value inline)"
+	// A pointer to such an element handed to a function, or dereferenced in writing, binds the box's Value or slot.
+	cgoP3NodeSlot = "its CLR layout is not its Go layout (field next is a managed reference where Go stores the value inline)"
 )
 
 // cgoP3Arms are the end-to-end program's arms. An arm with neither goFails nor csFails prints the same lines and exits
@@ -464,6 +466,8 @@ func cgoP3Arms() []cgoG1Arm {
 		{name: "slicecolkeptvalue"},
 		{name: "slicereckeptvalue"},
 		{name: "slicenodekeptvalue"},
+		{name: "slicenodeptrarg", csFails: cgoP3NodeSlot},
+		{name: "slicenodederef", csFails: cgoP3NodeSlot},
 		{name: "slicerecmembergo"},
 		{name: "slicerecnested", csFails: cgoP3NestedMember},
 		{name: "slicereckeptarray", csFails: cgoP3ArrayMember},

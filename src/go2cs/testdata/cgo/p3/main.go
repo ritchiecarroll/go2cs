@@ -677,6 +677,30 @@ func main() {
 		nv := *n1
 		fmt.Println("slicenodekeptvalue", int(nv.value), nv.next == nil, int(cgoNodeAt(ns, 1).value))
 		C.free(p)
+	case "slicenodeptrarg":
+		// Door B, refused by name: a pointer to an element of C memory handed to a function that reads the whole element.
+		// The pointer parameter binds the box's slot, which a native box refuses (P3 120948Z, finding 1a). go run prints:
+		//   slicenodeptrarg 7
+		size := C.size_t(unsafe.Sizeof(C.struct_go2cs_probe_node{}))
+		p := C.malloc(2 * size)
+		C.memset(p, 0, 2*size)
+		ns := unsafe.Slice((*C.struct_go2cs_probe_node)(p), 2)
+		ns[1].value = 7
+		n1 := &ns[1]
+		fmt.Println("slicenodeptrarg", int(cgoNodeOf(n1).value))
+		C.free(p)
+	case "slicenodederef":
+		// Door B, refused by name: a field read through a written dereference of a pointer to an element of C memory,
+		// where `n1.value` reads (P3 120948Z, finding 1b). go run prints:
+		//   slicenodederef 7
+		size := C.size_t(unsafe.Sizeof(C.struct_go2cs_probe_node{}))
+		p := C.malloc(2 * size)
+		C.memset(p, 0, 2*size)
+		ns := unsafe.Slice((*C.struct_go2cs_probe_node)(p), 2)
+		ns[1].value = 7
+		n1 := &ns[1]
+		fmt.Println("slicenodederef", int((*n1).value))
+		C.free(p)
 	case "slicerecmembergo":
 		// Door B: a slice of an array member of a C struct in Go memory, taken through an index. Copy into it, a store
 		// through a kept one, and clear, each landing in the Go slice's element (P3 185725Z, NIT 2). go run prints:
@@ -1368,6 +1392,12 @@ func main() {
 // in a function handed the slice (P3 185725Z, finding 1).
 func cgoNodeAt(ns []C.struct_go2cs_probe_node, i int) C.struct_go2cs_probe_node {
 	p := &ns[i]
+	return *p
+}
+
+// cgoNodeOf is the element a pointer to an array-free C struct with a pointer word points at, read in a function
+// handed the pointer (P3 120948Z, finding 1a).
+func cgoNodeOf(p *C.struct_go2cs_probe_node) C.struct_go2cs_probe_node {
 	return *p
 }
 
