@@ -50,6 +50,13 @@ internal static nint count<T>(params variadic<T> xsʗp) {
     return len(xs);
 }
 
+internal static nint lists(params variadic<slice<nint>> xsʗp) {
+    var xs = xsʗp.slice();
+
+    fmt.Println("  lists: nil", xs == nil, "len", len(xs));
+    return len(xs);
+}
+
 internal static void main() {
     fmt.Println("sum(nil...) =", sum(slice<nint>(default).ꓸꓸꓸ));
     fmt.Println("sum() =", sum());
@@ -67,6 +74,7 @@ internal static void main() {
     fmt.Println("count[int](nil...) =", count<nint>(slice<nint>(default).ꓸꓸꓸ));
     fmt.Printf("fmt.Sprint(nil...) = %q\n"u8, fmt.Sprint(slice<any>(default).ꓸꓸꓸ));
     fmt.Println("append([]int{1}, nil...) =", append(slice<nint>([1]), slice<nint>(default).ꓸꓸꓸ));
+    fmt.Println("lists(nil...) =", lists(slice<slice<nint>>(default).ꓸꓸꓸ));
 }
 
 } // end main_package
