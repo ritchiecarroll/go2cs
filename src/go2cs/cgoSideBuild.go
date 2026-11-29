@@ -714,7 +714,9 @@ func cgoSideLink(toolchain cgoToolchain, goos string, flags cgoLinkFlags, object
 
 	cmd := exec.Command(toolchain.cc[0], args...)
 	cmd.Dir = filepath.Dir(output)
-	cmd.Env = append(os.Environ(), toolchain.env...)
+	// LC_ALL=C: binutils translates its messages, and the undefined-symbol patterns read the untranslated ones (P3's
+	// NIT 3 on ea4b1c2433). A translated line would fall back to the first-diagnostic refusal and name no symbol.
+	cmd.Env = append(append(os.Environ(), toolchain.env...), "LC_ALL=C")
 
 	if out, err := cmd.CombinedOutput(); err != nil {
 		if undefined := cgoSideUndefinedSymbols(goos, string(out)); len(undefined) > 0 {
@@ -756,8 +758,12 @@ func cgoSideUndefinedSymbols(goos, output string) []string {
 
 			name := match[1]
 
-			if goos == "darwin" {
+			switch goos {
+			case "darwin":
 				name = strings.TrimPrefix(name, "_")
+			case "windows":
+				// MinGW names a call through a missing import by its thunk, __imp_<name> (P3's NIT 5).
+				name = strings.TrimPrefix(name, "__imp_")
 			}
 
 			if name = cgoToolchainLine(name); name != "" && !seen[name] {
@@ -780,7 +786,7 @@ func cgoSideUndefinedRefusal(library string, names []string) error {
 		listed = append(append([]string{}, listed[:cgoSideUndefinedLimit]...), fmt.Sprintf("and %d more", len(names)-cgoSideUndefinedLimit))
 	}
 
-	return fmt.Errorf("cgo: the side build of %s did not link: undefined %s: no object of the package defines it and no library the package links exports it. go links all of a program's C together, and go2cs links each package's C alone, so a name another package's C defines, or a Go //export that C calls by name (cgo OQ-2), is not supported yet", library, strings.Join(listed, ", "))
+	return fmt.Errorf("cgo: the side build of %s did not link: undefined %s: no object of the package defines it and no library the package links exports it. Either it is in a library the package does not name in #cgo LDFLAGS, which go's link needs too, or it is another package's C or a Go //export that C calls by name (cgo OQ-2): go links all of a program's C together and go2cs links each package's C alone, so those are not supported yet", library, strings.Join(listed, ", "))
 }
 
 // cgoSideBuildUnits classifies each candidate name of each unit and builds the side library from those the preambles

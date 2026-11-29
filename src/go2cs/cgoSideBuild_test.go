@@ -363,6 +363,8 @@ func TestCgoSideLinkNamesAnUndefinedSymbol(t *testing.T) {
 		linker, goos, output string
 	}{
 		{"GNU ld", "windows", "own0.o:own.c:(.text+0x11): undefined reference to `go2cs_zd_twice'\r\ncollect2.exe: error: ld returned 1 exit status\r\n"},
+		{"GNU ld, MinGW's import thunk", "windows", "own0.o:own.c:(.text+0x11): undefined reference to `__imp_go2cs_zd_twice'\r\ncollect2.exe: error: ld returned 1 exit status\r\n"},
+		{"GNU ld, ELF's two-line form", "linux", "/usr/bin/ld: own0.o: in function `go2cs_zd_call':\nown.c:(.text+0x5): undefined reference to `go2cs_zd_twice'\ncollect2: error: ld returned 1 exit status\n"},
 		{"lld", "linux", "ld.lld: error: undefined symbol: go2cs_zd_twice\n>>> referenced by own.c\n>>>               own0.o:(go2cs_zd_call)\n"},
 		{"Apple ld", "darwin", "Undefined symbols for architecture arm64:\n  \"_go2cs_zd_twice\", referenced from:\n      _go2cs_zd_call in own0.o\nld: symbol(s) not found for architecture arm64\nclang: error: linker command failed with exit code 1 (use -v to see invocation)\n"},
 	}
@@ -377,14 +379,23 @@ func TestCgoSideLinkNamesAnUndefinedSymbol(t *testing.T) {
 
 	refusal := cgoSideUndefinedRefusal("libgo2cs-cgo-main-08fe4678.so", []string{"go2cs_zd_twice"}).Error()
 
-	for _, want := range []string{"did not link", "undefined go2cs_zd_twice", "cgo OQ-2"} {
+	for _, want := range []string{"did not link", "undefined go2cs_zd_twice", "a library the package does not name in #cgo LDFLAGS, which go's link needs too", "cgo OQ-2"} {
 		if !strings.Contains(refusal, want) {
 			t.Errorf("the refusal %q does not name %q", refusal, want)
 		}
 	}
 
-	if names := cgoSideUndefinedSymbols("linux", "ld: cannot find -lnone\ncollect2: ld returned 1 exit status\n"); len(names) != 0 {
-		t.Errorf("a link failure naming no undefined symbol read %q", names)
+	// Lines that must NOT be read as an undefined name (P3's NIT 4): no undefined symbol, a library missing from the
+	// command line (GNU ld's DSO form, which names a versioned symbol of a library the link did not take), and lld's
+	// hidden-symbol form. Each keeps the first-diagnostic refusal.
+	for _, output := range []string{
+		"ld: cannot find -lnone\ncollect2: ld returned 1 exit status\n",
+		"/usr/bin/ld: own0.o: undefined reference to symbol 'sqrt@@GLIBC_2.2.5'\n/usr/bin/ld: /lib/x86_64-linux-gnu/libm.so.6: error adding symbols: DSO missing from command line\n",
+		"ld.lld: error: undefined hidden symbol: go2cs_zd_hidden\n",
+	} {
+		if names := cgoSideUndefinedSymbols("linux", output); len(names) != 0 {
+			t.Errorf("a link failure naming no plain undefined symbol read %q from:\n%s", names, output)
+		}
 	}
 
 	many := make([]string, cgoSideUndefinedLimit+3)

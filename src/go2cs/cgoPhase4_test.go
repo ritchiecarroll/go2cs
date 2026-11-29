@@ -265,6 +265,31 @@ func TestCgoPhase4MAnUndefinedNameIsRefusedAtTheSideLink(t *testing.T) {
 	}
 }
 
+// The two near-misses -z defs must keep letting through (P3's SHOULD-FIX 2 on ea4b1c2433, COORD 2026-11-29T06:00:53Z),
+// each against go. Both are green by construction rather than red first: what they guard is that a later flag change
+// (another spelling of --no-undefined, or a side compile at -O0) does not start refusing them. P3 measured both shapes
+// linking under -z defs with GNU ld 2.42.
+
+// An unused static function that calls a name nothing defines: the side compile takes go's CGO_CFLAGS (-O2), which
+// drops it, as go's own compile does, so no undefined reference reaches the link.
+func TestCgoPhase4NAnUnusedStaticFunctionCallingAnUndefinedNameStillLinks(t *testing.T) {
+	runCgoPhase4Files(t, map[string]string{
+		"main.go": "package main\n\n/*\nextern int go2cs_zd_nowhere(int);\nstatic int go2cs_zd_unused(int v) { return go2cs_zd_nowhere(v); }\nstatic int go2cs_zd_three(void) { return 3; }\n*/\nimport \"C\"\n\nimport \"fmt\"\n\nfunc main() { fmt.Println(\"three\", C.go2cs_zd_three()) }\n",
+	})
+}
+
+// A weak undefined reference taking its null branch: -z defs admits a weak undefined symbol, which resolves to null at
+// load. Linux only: the change is linux's, and PE and Mach-O links have no portable undefined weak reference.
+func TestCgoPhase4OAWeakUndefinedReferenceStillLinks(t *testing.T) {
+	if runtime.GOOS != "linux" {
+		t.Skipf("NOT RUN on %s: -z defs is linux's, and this shape has no portable spelling on PE or Mach-O", runtime.GOOS)
+	}
+
+	runCgoPhase4Files(t, map[string]string{
+		"main.go": "package main\n\n/*\nextern int go2cs_zd_weak(void) __attribute__((weak));\nstatic int go2cs_zd_weak_or(void) { return go2cs_zd_weak ? go2cs_zd_weak() : -1; }\n*/\nimport \"C\"\n\nimport \"fmt\"\n\nfunc main() { fmt.Println(\"weak\", C.go2cs_zd_weak_or()) }\n",
+	})
+}
+
 // A relative #cgo CFLAGS include directory is the package directory's, as cmd/go runs each cgo compile there (review
 // of 500b0855c7, (c)): the side compile must find sub/dir/go2cs_rel.h through -Isub/dir.
 func TestCgoPhase4GARelativeIncludeDirectoryIsThePackages(t *testing.T) {

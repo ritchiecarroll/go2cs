@@ -423,7 +423,9 @@ check runs at the package's first C call rather than when it loads.
   is refused by name, and so is a name two of the package's files define as a global symbol, which C's link and Go's
   both reject. A name the package's own C calls that nothing in the package defines and no library it links exports
   (another package's C, or a Go `//export` called by its C name) is refused by name when the side library is linked,
-  on every target: Go links all of a program's C together, and go2cs links each package's C alone. A file of the
+  on every target: Go links all of a program's C together, and go2cs links each package's C alone. So is a name in a
+  library the package does not name in `#cgo LDFLAGS` (a preamble calling `sin` with no `-lm`), which go's link
+  refuses too. A file of the
   package's own that nothing the package's Go uses needs is left out of the conversion,
   and named (`warning GO2CS2017`): a constructor in it runs under go and not here;
 - `//export`;
