@@ -479,6 +479,9 @@ Each topic is its own page. The summary, [Conversion Strategies](../ConversionSt
   - [A blank scalar range variable never emits as `_`](labels-and-loop-variables.md#a-blank-scalar-range-variable-never-emits-as-_)
   - [`for range` over a slice allocates NOTHING — `range(s)` and `GetEnumerator()` return structs](labels-and-loop-variables.md#for-range-over-a-slice-allocates-nothing--ranges-and-getenumerator-return-structs)
   - [`range` over an ARRAY VALUE iterates a COPY — the snapshot is the range EXPRESSION's `ΔRangeSnapshot()`](labels-and-loop-variables.md#range-over-an-array-value-iterates-a-copy--the-snapshot-is-the-range-expressions-δrangesnapshot)
+  - [A range-over-func loop converts to a call of its iterator](labels-and-loop-variables.md#a-range-over-func-loop-converts-to-a-call-of-its-iterator)
+  - [A `return` in a range-over-func body stores the results and returns after the call](labels-and-loop-variables.md#a-return-in-a-range-over-func-body-stores-the-results-and-returns-after-the-call)
+  - [A range-over-func loop with a `defer` or a body that can block keeps the `foreach` form](labels-and-loop-variables.md#a-range-over-func-loop-with-a-defer-or-a-body-that-can-block-keeps-the-foreach-form)
 - **[The `go.golib` support namespace](golib-namespace.md)**
   - [Foreign renamed types reference the recorded imported-type alias](golib-namespace.md#foreign-renamed-types-reference-the-recorded-imported-type-alias)
   - [A foreign package's collision rename is derived from that package, not from the conversion run](golib-namespace.md#a-foreign-packages-collision-rename-is-derived-from-that-package-not-from-the-conversion-run)
