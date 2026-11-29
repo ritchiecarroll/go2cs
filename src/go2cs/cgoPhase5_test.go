@@ -332,14 +332,11 @@ static int pt_get(go2cs_pt *p) { return p->v; }
 */
 import "C"
 
-import (
-	"fmt"
-	"unsafe"
-)
+import "fmt"
 
 type Point C.go2cs_pt
 
-func (p *Point) get() int { return int(C.pt_get((*C.go2cs_pt)(unsafe.Pointer(p)))) }
+func (p *Point) get() int { return int(C.pt_get((*C.go2cs_pt)(p))) }
 
 func main() {
 	p := Point{v: 6}
@@ -524,6 +521,151 @@ func _cgoexp_55dd9c1e1280_twice_go(a *struct {
 
 	if want := "C.go2cs_call_twice(@unsafe.Pointer.ToArray<byte>(C._Cgo_ptr(C.twice_goᴍfunc), 0), 5)"; !strings.Contains(converted, want) {
 		t.Errorf("the function value does not read %q:\n%s", want, converted)
+	}
+}
+
+// Cut (a), offline: an export whose parameter is a pointer to a pointer to a C struct takes a thunk, and the parameter
+// crosses as a native box over C's word (COORD's ruling of 2026-11-29T05:01:51Z). The wrapper is cmd/cgo's shape.
+func TestCgoPhase5AnExportTakingAPointerToACStructPointerBecomesAThunk(t *testing.T) {
+	files := cgoFixtureFiles(t, cgoPhase3FixtureDir)
+
+	cgoPhase2Libraries["go2cs_call_twice"] = "libgo2csprobe.so"
+	defer delete(cgoPhase2Libraries, "go2cs_call_twice")
+	files["cgo_import.go"] = strings.Replace(cgoOfflineImportFile(cgoPhase2Libraries), "package cgophase2", "package cgophase3", 1)
+	files["fixture.cgo1.go"] += `
+func sum_pts(argc _Ctype_int, argv **_Ctype_struct_go2cs_pt) {}
+
+func callSum() _Ctype_int {
+	return _Cfunc_go2cs_call_twice((*[0]byte)(_Cgo_ptr(_Cfpvar_fp_sum_pts)), 5)
+}
+`
+	files["cgo_gotypes.go"] += `
+type _Ctype_struct_go2cs_pt struct {
+	v _Ctype_int
+}
+
+//go:linkname __cgo_sum_pts sum_pts
+//go:cgo_import_static sum_pts
+var __cgo_sum_pts byte
+var _Cfpvar_fp_sum_pts unsafe.Pointer = (unsafe.Pointer)(unsafe.Pointer(&__cgo_sum_pts))
+
+//go:cgo_import_static _cgo_55dd9c1e1280_Cfunc_go2cs_call_twice
+//go:linkname __cgofn__cgo_55dd9c1e1280_Cfunc_go2cs_call_twice _cgo_55dd9c1e1280_Cfunc_go2cs_call_twice
+var __cgofn__cgo_55dd9c1e1280_Cfunc_go2cs_call_twice byte
+var _cgo_55dd9c1e1280_Cfunc_go2cs_call_twice = unsafe.Pointer(&__cgofn__cgo_55dd9c1e1280_Cfunc_go2cs_call_twice)
+
+//go:cgo_unsafe_args
+func _Cfunc_go2cs_call_twice(p0 *[0]byte, p1 _Ctype_int) (r1 _Ctype_int) {
+	_cgo_runtime_cgocall(_cgo_55dd9c1e1280_Cfunc_go2cs_call_twice, uintptr(unsafe.Pointer(&p0)))
+	if _Cgo_always_false {
+		_Cgo_use(p0)
+		_Cgo_use(p1)
+	}
+	return
+}
+
+//go:cgo_export_dynamic sum_pts
+//go:linkname _cgoexp_55dd9c1e1280_sum_pts _cgoexp_55dd9c1e1280_sum_pts
+//go:cgo_export_static _cgoexp_55dd9c1e1280_sum_pts
+func _cgoexp_55dd9c1e1280_sum_pts(a *struct {
+		p0 _Ctype_int
+		p1 **_Ctype_struct_go2cs_pt
+	}) {
+	sum_pts(a.p0, a.p1)
+}
+`
+	stderr, output, err := convertCgoOffline(t, files)
+
+	if err != nil {
+		t.Fatalf("%v\n%s", err, stderr)
+	}
+
+	bindings := readConverted(t, output, filepath.Join("linux-amd64", "cgophase3.cgo.cs"))
+
+	for _, want := range []string{"internal static void sum_ptsᴍexport(int p0, nint p1)", "global::go.golib.GoCgoArgs.PointerMemberBack<ж<", ">>((nuint)p1, null, 0)"} {
+		if !strings.Contains(bindings, want) {
+			t.Errorf("the bindings do not carry %q:\n%s", want, bindings)
+		}
+	}
+}
+
+// Cut (b), offline: a C struct no preamble defines, which cmd/cgo writes as a type over runtime/cgo's Incomplete, is a
+// plain empty struct of the package's own, never a wrapper naming runtime/cgo (COORD's ruling of 2026-11-29T05:01:51Z).
+func TestCgoPhase5AnOpaqueCStructIsAnEmptyStructOfItsOwn(t *testing.T) {
+	files := cgoFixtureFiles(t, cgoPhase3FixtureDir)
+
+	cgoPhase2Libraries["go2cs_call_twice"] = "libgo2csprobe.so"
+	defer delete(cgoPhase2Libraries, "go2cs_call_twice")
+	files["cgo_import.go"] = strings.Replace(cgoOfflineImportFile(cgoPhase2Libraries), "package cgophase2", "package cgophase3", 1)
+	files["fixture.cgo1.go"] += `
+type holder struct{ it *_Ctype_struct_go2cs_item }
+
+func held(h holder) bool { return h.it != nil }
+`
+	files["cgo_gotypes.go"] += `
+type _Ctype_struct_go2cs_item _cgopackage.Incomplete
+`
+	stderr, output, err := convertCgoOffline(t, files)
+
+	if err != nil {
+		t.Fatalf("%v\n%s", err, stderr)
+	}
+
+	bindings := readConverted(t, output, filepath.Join("linux-amd64", "cgophase3.cgo.cs"))
+
+	if want := "partial struct struct_go2cs_item {"; !strings.Contains(bindings, want) {
+		t.Errorf("the opaque struct is not %q:\n%s", want, bindings)
+	}
+
+	if strings.Contains(bindings, "Incomplete") {
+		t.Errorf("the bindings name runtime/cgo's Incomplete:\n%s", bindings)
+	}
+}
+
+// Cut (c), offline: a Go type defined over a C struct type (go-sqlite3's `type SQLiteContext C.sqlite3_context`) names the
+// C type in its GoType marker by the pseudo-package class, which the generated part can resolve, never by the file's
+// `C` alias, which it cannot (COORD's ruling of 2026-11-29T05:01:51Z).
+func TestCgoPhase5ATypeDefinedOverACStructNamesThePseudoPackageClass(t *testing.T) {
+	files := cgoFixtureFiles(t, cgoPhase3FixtureDir)
+
+	cgoPhase2Libraries["go2cs_call_twice"] = "libgo2csprobe.so"
+	defer delete(cgoPhase2Libraries, "go2cs_call_twice")
+	files["cgo_import.go"] = strings.Replace(cgoOfflineImportFile(cgoPhase2Libraries), "package cgophase2", "package cgophase3", 1)
+	files["fixture.cgo1.go"] += `
+type Point _Ctype_struct_go2cs_pt
+
+func (p *Point) get() int { return int(p.v) }
+`
+	files["cgo_gotypes.go"] += `
+type _Ctype_struct_go2cs_pt struct {
+	v _Ctype_int
+}
+`
+	stderr, output, err := convertCgoOffline(t, files)
+
+	if err != nil {
+		t.Fatalf("%v\n%s", err, stderr)
+	}
+
+	converted := readConverted(t, output, "fixture.cs")
+	var declaration string
+
+	for _, line := range strings.Split(converted, "\n") {
+		if strings.Contains(line, "partial struct Point") {
+			declaration = strings.TrimSpace(line)
+		}
+	}
+
+	for _, line := range strings.Split(converted, "\n") {
+		if strings.HasPrefix(line, "namespace ") {
+			t.Logf("READING the file's %s", strings.TrimSpace(line))
+		}
+	}
+
+	t.Logf("READING the declaration: %s", declaration)
+
+	if want := "/*global::go.example.com.cgooffline.cgophase3\ua4f8C_package.struct_go2cs_pt*/"; !strings.Contains(declaration, want) {
+		t.Errorf("the defined type's marker does not name the pseudo-package class: %q", declaration)
 	}
 }
 
