@@ -96,6 +96,23 @@ L:
     return -1;
 }
 
+internal static nint firstNegative(channel<slice<nint>> c) {
+L:
+    var cᴛ1 = c;
+    switch (select(ᐸꟷ(cᴛ1, ꓸꓸꓸ))) {
+    case 0 when cᴛ1.ꟷᐳ(out var xs): {
+        for (nint i = 0; i < len(xs); i++) {
+            if (xs[i] < 0) {
+                fmt.Println("firstNegative: found", xs[i], "at", i);
+                goto break_L;
+            }
+        }
+        return len(xs);
+    }}
+    break_L:;
+    return -1;
+}
+
 internal static void main() {
     var c = new channel<nint>(1);
     standalone(c);
@@ -106,6 +123,11 @@ internal static void main() {
     fmt.Println("pick(5) =", pick(c));
     c.ᐸꟷ(-5);
     fmt.Println("pick(-5) =", pick(c));
+    var cs = new channel<slice<nint>>(1);
+    cs.ᐸꟷ(slice<nint>([1, 2, 3]));
+    fmt.Println("firstNegative([1 2 3]) =", firstNegative(cs));
+    cs.ᐸꟷ(slice<nint>([1, -2, 3]));
+    fmt.Println("firstNegative([1 -2 3]) =", firstNegative(cs));
 }
 
 } // end main_package

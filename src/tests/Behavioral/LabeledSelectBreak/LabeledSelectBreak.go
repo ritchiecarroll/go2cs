@@ -78,6 +78,23 @@ L:
 	return -1
 }
 
+// `break L` from inside a for loop within a clause crosses the loop and leaves the select, so this
+// clause does not terminate either.
+func firstNegative(c chan []int) int {
+L:
+	select {
+	case xs := <-c:
+		for i := 0; i < len(xs); i++ {
+			if xs[i] < 0 {
+				fmt.Println("firstNegative: found", xs[i], "at", i)
+				break L
+			}
+		}
+		return len(xs)
+	}
+	return -1
+}
+
 func main() {
 	c := make(chan int, 1)
 	standalone(c)
@@ -88,4 +105,9 @@ func main() {
 	fmt.Println("pick(5) =", pick(c))
 	c <- -5
 	fmt.Println("pick(-5) =", pick(c))
+	cs := make(chan []int, 1)
+	cs <- []int{1, 2, 3}
+	fmt.Println("firstNegative([1 2 3]) =", firstNegative(cs))
+	cs <- []int{1, -2, 3}
+	fmt.Println("firstNegative([1 -2 3]) =", firstNegative(cs))
 }
