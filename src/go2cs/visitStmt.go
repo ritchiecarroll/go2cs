@@ -127,7 +127,9 @@ func (v *Visitor) visitStmt(stmt ast.Stmt, contexts []StmtContext) {
 	case *ast.CommClause:
 		v.visitCommClause(stmtType)
 	case *ast.DeclStmt:
-		v.visitDeclStmt(stmtType)
+		if !v.hoistRangeFuncResult(stmtType) {
+			v.visitDeclStmt(stmtType)
+		}
 	case *ast.DeferStmt:
 		v.visitDeferStmt(stmtType)
 	case *ast.ExprStmt:
@@ -166,7 +168,12 @@ func (v *Visitor) visitStmt(stmt ast.Stmt, contexts []StmtContext) {
 	case *ast.BadStmt:
 		v.showWarning("@visitStmt - BadStmt encountered: %#v", stmtType)
 	case *ast.EmptyStmt:
-		// Nothing to do
+		// Nothing to do, but for a placeholder of the range-over-func lowering, which stands for one C# line.
+		if text, found := rangeFuncRawStmt(stmtType); found {
+			v.outputBuilder.WriteString(v.newline)
+			v.outputBuilder.WriteString(v.indent(v.indentLevel))
+			v.outputBuilder.WriteString(text)
+		}
 	default:
 		panic(fmt.Sprintf("@visitStmt - Unexpected Stmt type: %#v", v.getPrintedNode(stmtType)))
 	}

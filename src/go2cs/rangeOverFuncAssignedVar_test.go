@@ -17,6 +17,11 @@
 //
 // Controls: a yielded variable the body only READS keeps the bare `foreach (var x in range(seq))`
 // with no temp, and in a two-value range each position is decided on its own.
+//
+// Each loop body of the fixture defers a call. A range-over-func loop is otherwise lowered to a call
+// of the iterator with the body as its yield function (rangeFuncLowering.go), where the yielded
+// variable is a lambda parameter and needs no copy; a `defer` in the body keeps the loop on the
+// foreach this guards.
 package main
 
 import (
@@ -47,6 +52,8 @@ func trimBangs(clause string) []string {
 	var out []string
 
 	for lit := range strings.SplitSeq(clause, ",") {
+		defer func() {}()
+
 		if strings.HasPrefix(lit, "!") {
 			lit = lit[len("!"):]
 		}
@@ -62,6 +69,7 @@ func countLits(clause string) int {
 	n := 0
 
 	for lit := range strings.SplitSeq(clause, ",") {
+		defer func() {}()
 		n += len(lit)
 	}
 
@@ -73,6 +81,7 @@ func bumpKeys(seq func(yield func(int, string) bool)) int {
 	total := 0
 
 	for k, v := range seq {
+		defer func() {}()
 		k++
 		total += k + len(v)
 	}
@@ -85,6 +94,7 @@ func trimValues(seq func(yield func(int, string) bool)) []string {
 	var out []string
 
 	for k, v := range seq {
+		defer func() {}()
 		v += "!"
 		out = append(out, fmt.Sprint(k, v))
 	}

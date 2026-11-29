@@ -572,6 +572,12 @@ type Visitor struct {
 	// defer scope, and a ref struct cannot be captured by a lambda in any case. convFuncLit saves
 	// and restores it for exactly that reason.
 	inGoFrame bool
+	// rangeFuncFrameDecls and rangeFuncFrameResults belong to the function whose frame is being emitted, when its
+	// results are unnamed and a lowered range-over-func loop returns from it: the declarations of the result
+	// temporaries, which go ahead of the frame, and their names, which the frame's catch arm returns (see
+	// hoistRangeFuncResult). convFuncLit saves and restores both, as it does inGoFrame.
+	rangeFuncFrameDecls   string
+	rangeFuncFrameResults []string
 	// openGoFrames counts the GoFrame scopes currently open around the emission point — the
 	// enclosing function's, plus one per nested function literal that carries its own. The frame
 	// LOCALS need no numbering: a C# lambda or local function may shadow an enclosing method local,

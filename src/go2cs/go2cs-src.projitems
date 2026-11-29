@@ -746,6 +746,8 @@
     <None Include="$(MSBuildThisFileDirectory)rangeOverFuncAssignedVar_test.go" />
     <None Include="$(MSBuildThisFileDirectory)rangeOverFuncBinding_test.go" />
     <None Include="$(MSBuildThisFileDirectory)rangeScalarAssignedVar_test.go" />
+    <None Include="$(MSBuildThisFileDirectory)rangeFuncLowering.go" />
+    <None Include="$(MSBuildThisFileDirectory)rangeFuncLowering_test.go" />
     <None Include="$(MSBuildThisFileDirectory)readme.go" />
     <None Include="$(MSBuildThisFileDirectory)readmeBadgeExclusion_test.go" />
     <None Include="$(MSBuildThisFileDirectory)readmeDocLinks.go" />

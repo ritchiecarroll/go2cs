@@ -807,6 +807,18 @@ func (v *Visitor) performVariableAnalysis(funcDecl *ast.FuncDecl, signature *typ
 
 	reassignVar := func(varName string, ident *ast.Ident) {
 		varObj := lookupVar(varName)
+
+		// A reference the range-over-func lowering wrote names its variable through the type record. The name
+		// lookup answers the innermost variable of that name, which is another one where the loop body shadows a
+		// named result that its `return` assigns.
+		if isRangeFuncUse(ident) {
+			if written, ok := v.info.Uses[ident].(*types.Var); ok {
+				if _, named := v.varNames[written]; named {
+					varObj = written
+				}
+			}
+		}
+
 		if varObj == nil {
 			return
 		}
@@ -2108,7 +2120,11 @@ func (v *Visitor) processPotentialCapture(ident *ast.Ident) {
 	// time name filter drops them (convFuncLit); routing one box-ref would render a box that is
 	// never declared.
 	if lit := v.closureBodyCaptureLit(); lit != nil && (varObj.Pos() < lit.Pos() || varObj.Pos() > lit.End()) {
-		if facts := v.varShareFacts(varObj); facts.writtenAfterCapture && !facts.loopStmtDefined {
+		// The body of a lowered range-over-func loop (rangeFuncLowering.go) is not a closure in Go: it runs only
+		// while its loop statement does, and golib's RangeFuncState refuses a call of it after that. So it shares
+		// the variable of an enclosing loop statement as well, as the loop body it is: there is one iteration's
+		// variable for it to see, and a snapshot would lose the body's writes to it.
+		if facts := v.varShareFacts(varObj); facts.writtenAfterCapture && (!facts.loopStmtDefined || isRangeFuncLit(lit)) {
 			if escapesToHeap {
 				v.lambdaCapture.boxRefVars[varObj] = true
 			}

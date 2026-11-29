@@ -815,6 +815,10 @@ func processTestConversion(inputPath, outputPath string, options Options) (err e
 		return fmt.Errorf("load test package variants: %w", err)
 	}
 
+	// The variants share each production file's syntax tree with the production package, so the loops are lowered
+	// once for the load and registered with every package that holds the file (rangeFuncLowering.go).
+	rangeFuncLoad := lowerRangeFuncLoopsInLoad(loaded)
+
 	production := findProductionPackage(loaded, inputPath)
 	if production == nil {
 		return fmt.Errorf("go/packages did not return a production package for %q", inputPath)
@@ -840,6 +844,12 @@ func processTestConversion(inputPath, outputPath string, options Options) (err e
 	internal, external := findTestVariants(loaded, production)
 	if internal == nil && external == nil {
 		return writeNoTestsManifest(production, inputPath, outputPath, targetParts, options)
+	}
+
+	for _, variant := range []*packages.Package{internal, external} {
+		if variant != nil {
+			reportRangeFuncKept(variant.ID, rangeFuncLoad[variant])
+		}
 	}
 
 	// An identifier spelled with a go2cs marker letter refuses the package before either half converts, wherever it is
