@@ -646,8 +646,8 @@ function, where Go reports `<outer>-range<N>`.
 Guarded by: `RangeFuncOracle` (Go's own `rangefunc_test.go` as a program, output compared with Go),
 `RangeFuncLoweredShapes`, `RangeFuncLoweredCaptures` and `RangeFuncLoweredJumps` (behavioral, output compared
 with Go), `RangeFuncFrameNames` (behavioral, output compared with Go: the name `runtime.FuncForPC` reads in
-twelve places, the function, its literals, nested and sibling bodies, a loop in a literal, a loop in a method,
-and a loop after a kept loop and inside one),
+thirteen places, the function, its literals, nested and sibling bodies, a loop in a literal, a loop in a method,
+a loop after a kept loop and inside one, and a loop after ranges over an int, a slice and a channel),
 `GenericTypeInference`, `ProxyContainerForwarding` and `SelectStatement` (goldens), the converter unit test
 `TestRangeOverFuncLoweringDecision`, and GolibTests `RangeFuncStateTests` and `RuntimeErrorClassesTests`.
 

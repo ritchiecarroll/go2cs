@@ -135,11 +135,32 @@ internal static partial void keptOuter() {
     finally { ᒐ.Run(); }
 }
 
+internal static partial void otherRanges() {
+    foreach (var _ᴛ1 in range(2)) {
+    }
+    foreach (var _ᴛ2 in range(len(slice<nint>([1])))) {
+    }
+    var ch = new channel<nint>(0);
+    close(ch);
+    foreach (var _ᴛ3 in ch) {
+    }
+    // for range count(1)
+    var seqᴛ1 = count(1);
+    var rangeᴛ1 = new golib.RangeFuncState();
+    seqᴛ1([GoFunc("otherRanges-range1")] (nint _) => {
+        rangeᴛ1.Enter();
+        fmt.Println("loop after an int, a slice and a channel:", here());
+        return rangeᴛ1.Continue();
+    });
+    rangeᴛ1.Exit();
+}
+
 internal static void main() {
     f();
     (Ꮡ(new walker())).walk();
     keptFirst();
     keptOuter();
+    otherRanges();
 }
 
 } // end main_package

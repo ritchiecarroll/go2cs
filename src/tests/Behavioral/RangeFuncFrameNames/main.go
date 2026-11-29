@@ -10,7 +10,8 @@
 // the literals declared in it). Every loop that prints is one the converter writes as a direct call of the iterator;
 // a loop it keeps on a coroutine runs its body in the enclosing frame, so it would not report a loop body's name. Go
 // still numbers a kept loop's body, so keptFirst and keptOuter each hold one (a defer in its body keeps it), and the
-// loop that prints after it, or inside it, takes the next number.
+// loop that prints after it, or inside it, takes the next number. A range over an int, a slice or a channel has no
+// body function and no number, so the loop after one in otherRanges is still the first.
 package main
 
 import (
@@ -100,9 +101,25 @@ func keptOuter() {
 	}
 }
 
+//go:noinline
+func otherRanges() {
+	for range 2 {
+	}
+	for range []int{1} {
+	}
+	ch := make(chan int)
+	close(ch)
+	for range ch {
+	}
+	for range count(1) {
+		fmt.Println("loop after an int, a slice and a channel:", here())
+	}
+}
+
 func main() {
 	f()
 	(&walker{}).walk()
 	keptFirst()
 	keptOuter()
+	otherRanges()
 }
