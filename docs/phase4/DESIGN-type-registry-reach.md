@@ -135,6 +135,30 @@ share of startup), the feature-switch shape above is the design to revisit.
 - **Box rule.** A quiet box, nothing else building, and launch-equivalent to PerformanceRunner (i9 section 1 shows
   the launch moves times).
 
+**AMENDED 2026-11-29 (G): instrument 1 measured, and section 4 corrected.** The trace is EventPipe JIT + Loader
+at verbose, three traced runs and five untraced per program. The programs are PerfStartup JIT at `ab72932491`
+(untraced about 555 ms) and checkdemo-min (typescript-go-cs `6ba3f6b` on the 1.26.11.1 packs, 165 assemblies, 103
+go.*; untraced about 3,650 ms). That is the 100+-package program. Tracing inflates the runs, so every traced figure
+is an upper bound. Stable within about 10% across runs:
+
+| Traced, JIT including nested work | PerfStartup | checkdemo-min |
+|:--|--:|--:|
+| R1, R8, R9 registry initializers | 51, 1.5 ms | 138, 3.4-4.1 ms |
+| `ᴛDefer*` queue calls | 58, 4.5 ms | 205, 16.7-17.2 ms |
+| Drained registrations (`ᴛRegisterAdapter`, `ᴛRegisterAdapters`, `ᴛRegisterGoZeroFactories`), run included | none | 675, 207-220 ms |
+
+Against the prediction file (written first):
+- (1) is missed on PerfStartup as written (about 1.1% on the upper bound) and met on checkdemo (0.56%);
+- (2) is missed on both: the per-method cost was right, but the per-type queue calls were not counted;
+- (3) is not scoreable, because a traced JIT interval includes the static constructors the JIT runs.
+
+**The correction to section 4.** `GoDeferredRegistrations.Run` drains every registration of every loaded assembly
+on a registry's first miss. "Taken out of the startup path" therefore holds only for a program that never misses.
+checkdemo misses once and compiles and runs 675 registration methods across its closure. Estimated at the run's
+1.6x inflation, that is about 130-140 ms, roughly 3.5-4% of its wall: an estimate, not a measurement. Instrument
+2 is retargeted at that drain: queues keyed by the queuing assembly, a miss draining the owner's queue first,
+measured by an untraced A/B. It was proposed to COORD the same day.
+
 ### 5.2 AOT: what each root costs (i9, in progress)
 
 i9's used-type A/B is the AOT side: methods compiled, distinct `T` per golib generic, ILC wall and memory, executable
