@@ -26,6 +26,12 @@ int go2cs_probe_text_fill(char *buffer, int size);
 long go2cs_probe_sum(const void *bytes, int count);
 void *go2cs_probe_same(void *pointer);
 uintptr_t go2cs_probe_word(uintptr_t word);
+struct go2cs_probe_col { int typ; long long i64; double f64; const void *ptr; int n; };
+typedef const char *go2cs_probe_fname_t;
+void go2cs_probe_col_fill(struct go2cs_probe_col *cols, int ncol);
+int go2cs_probe_col_len(const struct go2cs_probe_col *col);
+go2cs_probe_fname_t go2cs_probe_fname(void);
+int go2cs_probe_fname_len(go2cs_probe_fname_t name);
 typedef enum { go2cs_probe_red = 1, go2cs_probe_green = 2, go2cs_probe_blue = 4 } go2cs_probe_color;
 uint64_t go2cs_probe_wide_into(void *dst, uint64_t value);
 int go2cs_probe_color_into(void *dst, go2cs_probe_color color);
@@ -310,6 +316,61 @@ func main() {
 		n := uintptr(unsafe.Pointer(&x))
 		C.memset(unsafe.Pointer(n+1), 7, 2)
 		fmt.Println("govoidnumberwrite", x)
+	case "slicecolsgo":
+		// The go-sqlite3 slice, A: three records in Go memory, each void * member written by C with a C string C owns,
+		// read back through the member, as go-sqlite3's _sqlite3_column_values and its caller do. A KNOWN REFUSAL under
+		// go2cs until door 1 (an element of a Go array of C structs handed to C; BOARD 2026-11-28): &cols[0] is refused by
+		// name. go run prints, the reference for door 1:
+		//   slicecolsgo 1 10 0.5 alpha
+		//   slicecolsgo 2 20 1 beta
+		//   slicecolsgo 3 30 1.5 gamma
+		var cols [3]C.struct_go2cs_probe_col
+		C.go2cs_probe_col_fill(&cols[0], 3)
+		for i := range cols {
+			fmt.Println("slicecolsgo", int(cols[i].typ), int64(cols[i].i64), float64(cols[i].f64), C.GoStringN((*C.char)(cols[i].ptr), cols[i].n))
+		}
+	case "slicecolsc":
+		// The same three records in C memory. A KNOWN REFUSAL under go2cs until door 2 (a C-memory array of a C struct
+		// whose Go side holds a reference; BOARD 2026-11-28, P5): the whole-array view is refused by name. go run prints
+		// the same three lines as slicecolsgo, with "slicecolsc".
+		size := C.size_t(unsafe.Sizeof(C.struct_go2cs_probe_col{}))
+		cols := (*[3]C.struct_go2cs_probe_col)(C.malloc(3 * size))
+		C.go2cs_probe_col_fill(&cols[0], 3)
+		for i := range cols {
+			fmt.Println("slicecolsc", int(cols[i].typ), int64(cols[i].i64), float64(cols[i].f64), C.GoStringN((*C.char)(cols[i].ptr), cols[i].n))
+		}
+		C.free(unsafe.Pointer(cols))
+	case "slicecolgoptr":
+		// A Go pointer in the void * member of a record in Go memory: cgo refuses it (cgocheck), and so does go2cs.
+		var b [4]byte
+		var col C.struct_go2cs_probe_col
+		col.ptr = unsafe.Pointer(&b[0])
+		col.n = 4
+		fmt.Println("slicecolgoptr", int(C.go2cs_probe_col_len(&col)))
+	case "slicecolone":
+		// The go-sqlite3 slice, A, on ONE record in Go memory (P3's MUST on the slice): C writes a C string it owns into
+		// the void * member, and Go reads the bytes back through it (the copy-back's new-address path). Handed back with
+		// ptr now C memory, the member crosses as its number and comes back unchanged (the copy-back's unchanged-word
+		// path); handed back with ptr nil, it crosses as NULL and comes back nil. go run prints:
+		//   slicecolone 1 10 0.5 alpha 5
+		//   slicecolone 5 true
+		//   slicecolone 3 true
+		var col C.struct_go2cs_probe_col
+		C.go2cs_probe_col_fill(&col, 1)
+		fmt.Println("slicecolone", int(col.typ), int64(col.i64), float64(col.f64), C.GoStringN((*C.char)(col.ptr), col.n), int(col.n))
+		kept := col.ptr
+		fmt.Println("slicecolone", int(C.go2cs_probe_col_len(&col)), col.ptr == kept)
+		col.ptr = nil
+		col.n = 3
+		fmt.Println("slicecolone", int(C.go2cs_probe_col_len(&col)), col.ptr == nil)
+	case "slicefnamelen":
+		// The go-sqlite3 slice, B, as a PARAMETER (P3's SHOULD on the slice): the typedef'd pointer C returned is handed
+		// back to C at the typedef. go run prints:
+		//   slicefnamelen 7
+		fmt.Println("slicefnamelen", int(C.go2cs_probe_fname_len(C.go2cs_probe_fname())))
+	case "slicefname":
+		// The go-sqlite3 slice, B: a typedef of const char * as a result, as sqlite3_db_filename returns it.
+		fmt.Println("slicefname", C.GoString(C.go2cs_probe_fname()))
 	case "typedefwide":
 		// The S4 cure's near miss (P3, F1): a uint64_t parameter, a typedef of a typedef on glibc, handed a constant above
 		// 2^32 beside a void pointer. The void pointer is what makes cmd/cgo write its check closure, which declares the
