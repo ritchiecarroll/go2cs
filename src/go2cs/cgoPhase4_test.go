@@ -895,6 +895,43 @@ func TestSqlite3ReadingOnTheSideBuild(t *testing.T) {
 					}
 				} else {
 					t.Logf("READING %s go-sqlite3 tests: no comparison record: %v", target, readErr)
+
+					// PROBE: the test project's shape, for the wall the host build met.
+					if project, projectErr := os.ReadFile(filepath.Join(testsOutput, "github.com.mattn.go-sqlite3.tests.csproj")); projectErr == nil {
+						t.Logf("READING %s go-sqlite3 tests project:\n%s", target, lastLines(strings.ReplaceAll(string(project), "\r\n", "\n"), 80))
+					}
+
+					if info, infoErr := os.ReadFile(filepath.Join(testsOutput, "package_test_info.cs")); infoErr == nil {
+						var lines []string
+
+						for _, line := range strings.Split(strings.ReplaceAll(string(info), "\r\n", "\n"), "\n") {
+							if strings.Contains(line, "C_package") || strings.Contains(line, "namespace") || strings.Contains(line, "partial class") {
+								lines = append(lines, line)
+							}
+						}
+
+						t.Logf("READING %s go-sqlite3 package_test_info.cs C-class lines (%d):\n%s", target, len(lines), strings.Join(lines[:min(len(lines), 40)], "\n"))
+					}
+
+					_ = filepath.WalkDir(testsOutput, func(path string, entry fs.DirEntry, err error) error {
+						if err == nil && !entry.IsDir() && strings.HasSuffix(entry.Name(), "escape-registry.g.cs") && strings.Contains(entry.Name(), "internal_test") {
+							if contents, readErr := os.ReadFile(path); readErr == nil {
+								t.Logf("READING %s go-sqlite3 %s:\n%s", target, entry.Name(), lastLines(strings.ReplaceAll(string(contents), "\r\n", "\n"), 40))
+							}
+						}
+
+						return nil
+					})
+
+					var listed []string
+
+					entries, _ := os.ReadDir(testsOutput)
+
+					for _, entry := range entries {
+						listed = append(listed, entry.Name())
+					}
+
+					t.Logf("READING %s go-sqlite3 tests output holds: %q", target, listed)
 				}
 			}
 
