@@ -160,7 +160,7 @@ go2cs [options] <input_dir> [output_dir]
 go2cs -recurse=nuget module_dir out
 
 # only the module's own packages:
-go2cs -recurse=module,nuget module_dir out
+go2cs "-recurse=module,nuget" module_dir out
 
 # one package; it builds against a go2cs clone: dotnet build -p:go2csPath=<go2cs>/src/:
 go2cs package_dir out

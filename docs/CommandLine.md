@@ -32,7 +32,7 @@ go2cs -recurse=nuget module_dir out
 go2cs -recurse -go2cspath <gopath>/src/go2cs module_dir out
 
 # convert only the module's own packages (deps referenced, not converted):
-go2cs -recurse=module,nuget module_dir out
+go2cs "-recurse=module,nuget" module_dir out
 
 # convert a package plus its Go test suite:
 go2cs -tests goroot_pkg_dir converted_pkg_dir

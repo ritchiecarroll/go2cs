@@ -49,7 +49,7 @@ Each `visit*` file handles one Go AST node category, emitting the corresponding 
 | File | Handles |
 |---|---|
 | `visitFile.go` | Top-level file: namespace, usings, package partial class. |
-| `visitDecl.go` / `visitGenDecl.go` / `visitFuncDecl.go` | Declarations: general (var/const/type/import), functions & methods (a pointer receiver → `this ref`). |
+| `visitDecl.go` / `visitGenDecl.go` / `visitFuncDecl.go` | Declarations: general (var/const/type/import), functions & methods (a method's body is a static `<Name>⁔` member of the package class; the Go-named extension method, `this ref` for a pointer receiver, is a forwarder to it). |
 | `visitTypeSpec.go` / `visitValueSpec.go` / `visitImportSpec.go` | Type/value/import specs. |
 | `visitStructType.go` / `visitInterfaceType.go` | Struct & interface type defs (embedding, method sets → generators). |
 | `visitArrayType.go` / `visitMapType.go` / `visitChanType.go` / `visitFuncType.go` | Composite type forms. |
@@ -58,7 +58,7 @@ Each `visit*` file handles one Go AST node category, emitting the corresponding 
 | `visitIfStmt.go` / `visitForStmt.go` / `visitRangeStmt.go` | Conditionals & loops (range handles ptr deref). |
 | `visitSwitchStmt.go` / `visitTypeSwitchStmt.go` / `visitSelectStmt.go` / `visitCommClause.go` | switch / type-switch / select + comm clauses. |
 | `visitReturnStmt.go` / `visitBranchStmt.go` / `visitLabeledStmt.go` | return, break/continue/goto, labels. |
-| `visitDeferStmt.go` / `visitGoStmt.go` | `defer` (registers into the enclosing `GoFrame`, drained LIFO), `go` (a `goǃ` call; golib runs the goroutine on its own OS thread by default, reused through `GoroutineThreadPool`, or, built with twins and run with `GO2CS_MN=1`, on `GoScheduler`'s pool threads ([Async twins](AsyncTwins.md)). |
+| `visitDeferStmt.go` / `visitGoStmt.go` | `defer` (registers into the enclosing `GoFrame`, drained LIFO), `go` (a `goǃ` call; golib runs the goroutine on its own OS thread by default, reused through `GoroutineThreadPool`, or, built with twins and run with `GO2CS_MN=1`, on `GoScheduler`'s pool threads ([Async twins](AsyncTwins.md))). |
 | `visitIdent.go` | Identifier emission / name sanitization. |
 
 ## `conv*.go` — expression & type converters
@@ -82,7 +82,7 @@ Supporting: `Stack.go` (a generic stack), the `github.com/ritchiecarroll/hashset
 - `escapeAnalysisOperations.go` — stack-vs-heap escape detection, informs allocation strategy (`ж<T>` boxing).
 - `refLoweringAnalysisOperations.go` / `refLoweringEmissionOperations.go` — decide which pointer
   parameters can be C# `ref` parameters instead of `ж<T>` heap boxes, and emit them.
-- `variableAnalysisOperations.go` — lexical scope + shadowing; generates save/restore (`i__prev1` …) so
+- `variableAnalysisOperations.go` — lexical scope + shadowing; renames a shadowing declaration (`iΔ1` …) so
   Go's shadowing semantics survive in C#.
 - `nameCollisionAnalysisOperations.go` — resolves C#-keyword / cross-symbol name collisions.
 - `constraintOperations.go` — generic type constraint conversion (Go 1.18+).
@@ -113,14 +113,19 @@ Compile-time emission so converted C# stays visually close to Go. Referenced as 
 | `RuntimeInitHookGenerator` | an executable that references the converted `runtime` package | A module initializer that lets golib initialize `runtime` lazily, so an unrecovered panic prints Go's traceback. |
 | `MainEntryGenerator` | an executable whose `main_package` declares Go's `main` and no entry point | The C# entry point, `Main() => MainThread.Run(main)`: Go's `main` runs as the main goroutine on a thread reserving Go's 1 GB stack. |
 | `BoundedGoroutineInterceptorGenerator` | `[assembly: GoBoundedGoroutine(...)]` records (in `package_info.cs`), each naming a `goǃ` call the converter proved cannot recurse | An interceptor of that `goǃ` call that starts the goroutine on golib's smaller stack reservation; a record that lands on no such call fails the build (`GO2CS0010`). |
+| `TwinGenerator` | a project built with `GoTwins=true` (the opt-in M:N scheduler) | A hidden async twin beside each converted function that can park, so a goroutine run with `GO2CS_MN=1` waits without holding a pool thread ([Async twins](AsyncTwins.md)); inert otherwise. |
+| `GoFrameRuleGenerator` | every file that names golib's `GoFrame` | `GO2CS0016`, refusing any copy, store or capture of a function's defer list. It is a generator, not an analyzer, so it still runs when `RunAnalyzers` is off. |
+| `NewCallbackShapeGenerator` | a call of `syscall.NewCallback` or `syscall.NewCallbackCDecl` | A module initializer registering each callback's func type, so Native AOT compiles the generic binder the callback needs. |
 | `ExtensionHostListGenerator` | every converted project | `[assembly: GoExtensionHostList]` and one `[assembly: GoExtensionHost(typeof(X))]` per top-level static class, which golib's extension-method scan reads in place of `Assembly.GetTypes()` under Native AOT. |
 
-Four analyzers ship beside them: `StringLiteralBindingAnalyzer` fails the build when a C# string literal in
+Six analyzers ship beside them: `StringLiteralBindingAnalyzer` fails the build when a C# string literal in
 converted code binds a C# type where Go has a `string`; `StackAppendBufferAnalyzer` fails it when a
 stack-append buffer is passed as anything but a plain local; `MethodLimitAnalyzer` fails it on a type with
 more methods than the .NET runtime loads (`GO2CS0012`); `MethodHolderNameAnalyzer` fails it when a name in a
-method-holder class binds another member than its package's (`GO2CS0013`); and `RefusalDowngradedAnalyzer`
-warns, in every build, on each refusal a conversion downgraded with `-warn` (`GO2CS0011`).
+method-holder class binds another member than its package's (`GO2CS0013`); `RefusalDowngradedAnalyzer`
+warns, in every build, on each refusal a conversion downgraded with `-warn` (`GO2CS0011`); and
+`GoFrameRuleAnalyzer` binds the `GoFrame` uses `GoFrameRuleGenerator` could not bind alone and reports them with
+the same code.
 
 ## Runtime type map (`src/core/golib/`)
 

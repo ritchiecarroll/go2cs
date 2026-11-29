@@ -68,13 +68,31 @@ body if you like; do not list it as an author.
 
 ## 3. What a change owes before it is proposed
 
-[docs/Architecture.md](docs/Architecture.md) maps the code, and [CLAUDE.md](CLAUDE.md)
-carries the same discipline in the form AI coding agents read. A converter change comes with a
+[docs/Architecture.md](docs/Architecture.md) maps the code, and [docs/coding-style.md](docs/coding-style.md)
+gives the C# style. A converter change comes with a
 behavioral test that fails without it, a clean `src/tests/Behavioral/check-no-regression.ps1` run or an
-explained set of golden updates, and a passing converter test suite
-(`go test ./...` from `src/go2cs`). A change to `src/gen` or `src/core/golib` also
-owes a full behavioral compile. Corpus regenerations are separate from converter
+explained set of golden updates, and a passing converter test suite. A change to `src/gen` or
+`src/core/golib` also owes a full behavioral compile. Corpus regenerations are separate from converter
 fixes so a fix is reviewable on its own.
+
+The converter's test suite runs from `src/go2cs`. Some of its tests run .NET tools from the repository's tool
+manifest, so restore them first, and give the suite more than `go test`'s default ten minutes:
+
+```shell
+dotnet tool restore
+cd src/go2cs
+go test -timeout 60m ./...
+```
+
+The behavioral scripts need PowerShell 7 (`pwsh`). From `src/tests/Behavioral`, `run-behavioral.ps1` transpiles,
+compiles and compares every behavioral test (`--filter <Name>` runs only the tests whose name matches), and
+`check-no-regression.ps1` re-transpiles every test and reports any generated file that changed:
+
+```shell
+cd src/tests/Behavioral
+pwsh -NoProfile -File ./run-behavioral.ps1 --filter <Name>
+pwsh -NoProfile -File ./check-no-regression.ps1
+```
 
 `global.json` takes the highest .NET SDK installed from 10.0.400 up, newer majors included. 10.0.4xx and 11.0.100
 are measured to build the repository and pass its tests. On a machine whose only runtime is newer than .NET 10, run

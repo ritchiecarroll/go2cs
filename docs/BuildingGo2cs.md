@@ -23,14 +23,29 @@ same Go release you convert with.
 ## Run the converter's own tests
 
 ```shell
-cd go2cs/src/go2cs
-go test ./...
+cd go2cs
+dotnet tool restore
+cd src/go2cs
+go test -timeout 60m ./...
 ```
+
+Some of the tests run .NET tools from the repository's tool manifest, which `dotnet tool restore` installs, and the
+whole suite takes longer than `go test`'s default ten-minute deadline.
 
 The per-feature Go-versus-C# tests live under `src/tests/Behavioral`: each one is transpiled, compiled
 and compared against a committed expected output, and each runnable one is executed with its output
-compared against Go's. [`CONTRIBUTING.md`](https://github.com/ritchiecarroll/go2cs/blob/master/CONTRIBUTING.md)
-says how to run them before you send a change.
+compared against Go's. Their scripts need PowerShell 7 (`pwsh`):
+
+```shell
+cd go2cs/src/tests/Behavioral
+pwsh -NoProfile -File ./run-behavioral.ps1 --filter <Name>
+pwsh -NoProfile -File ./check-no-regression.ps1
+```
+
+`run-behavioral.ps1` runs every test, or with `--filter` only those whose name matches;
+`check-no-regression.ps1` re-transpiles every test and reports any generated file that changed.
+[`CONTRIBUTING.md`](https://github.com/ritchiecarroll/go2cs/blob/master/CONTRIBUTING.md) says what a change owes
+before you send it.
 
 These focused checks run by hand when you change what they guard:
 
@@ -74,7 +89,7 @@ go2cs -tests -test-action all -test-timeout 10m "$(go env GOROOT)/src/unicode/ut
 ```
 
 Expected final line, in outline (its counts depend on the Go release and the platform; the package's
-[proof page](validation/current/unicode.utf8.md) has the current figures):
+[proof page](validation/current/unicode.utf8.md) has the figures from its last validation run):
 
 ```text
 Validated <n> tests against go test (<s> skipped identically on both sides, <d> disclosed-divergent (deferred), <u> disclosed-unsupported declarations excluded).

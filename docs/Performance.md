@@ -1,11 +1,11 @@
 # Go vs transpiled C# — runtime performance comparison
 
-> **Measured on:** the results below were measured on G-LAPTOP, an AMD Ryzen 5 PRO 6650U running
+> **Measured on:** the results below were measured on a laptop with an AMD Ryzen 5 PRO 6650U running
 > Windows 11. The C# columns are Windows x64 (`win-x64`): each program is converted by go2cs from
 > Go 1.26.10 and references the published `go.*` 1.26.10.2 packages from nuget.org, and it runs on
 > .NET 10 (SDK 10.0.400, runtime 10.0.11). The Go column is the same programs built by Go 1.26.10 for
 > `windows/amd64`. The `win-x64` Native AOT images were compiled on a second machine (SDK 10.0.403,
-> ILC 10.0.14) and timed on G-LAPTOP. The tables under History were measured on the same
+> ILC 10.0.14) and timed on the laptop. The tables under History were measured on the same
 > `win-x64` machine, and each names its own toolchain.
 
 > **The Native AOT column predates the Native AOT work** that shipped in 1.26.10.3 and 1.26.11.1
@@ -113,11 +113,10 @@ separately by the Startup row.
   with the compiler peaking at 12.4 to 13.5 GB, and TlsHandshake's took about 26 minutes at a 24 GB peak. The
   full disclosure, the reasoning, and the compile-farm mitigation live in the suite README's
   ["What the AOT column costs to produce"](https://github.com/ritchiecarroll/go2cs/blob/master/src/tests/Performance/README.md#what-the-aot-column-costs-to-produce--the-honesty-footnote)
-  section. Most of that compile time is one pass: ILC folding identical method bodies, which the .NET SDK does by default
-  and this suite keeps. Turning it off (`IlcFoldIdenticalMethodBodies=false`) cut ILC's time about 4.5 times on one
+  section. Most of that compile time is one pass: ILC folding identical method bodies, which the .NET SDK does by default. Turning it off (`IlcFoldIdenticalMethodBodies=false`) cut ILC's time about 4.5 times on one
   measured publish (PerfStartup, `win-x64`, on a different machine from the one that ran the timed table), for an
-  executable about 15% larger and a larger symbol table. A converted program's own publish turns folding off by
-  default, so the table's Native AOT executables are folded, and smaller than that publish produces;
+  executable about 15% larger and a larger symbol table. The table's images were published before go2cs turned folding
+  off by default for a converted program's own publish, so they are folded, and smaller than that publish now produces;
   [Tuning converted code](https://github.com/ritchiecarroll/go2cs/blob/master/docs/Tuning.md#native-aot-method-body-folding) says how
   to choose.
 
@@ -163,7 +162,7 @@ packages. The same programs measured in the same session against `go.*` 1.24.13.
 
 <!-- PERF-RESULTS:BEGIN -->
 
-**Environment:** AMD Ryzen 5 PRO 6650U with Radeon Graphics (G-LAPTOP) · Microsoft Windows 10.0.26300 · go1.26.10 · .NET SDK 10.0.400, runtime 10.0.11 · `go.*` 1.26.10.2 · 2026-11-04/05
+**Environment:** AMD Ryzen 5 PRO 6650U with Radeon Graphics · Microsoft Windows 10.0.26300 · go1.26.10 · .NET SDK 10.0.400, runtime 10.0.11 · `go.*` 1.26.10.2 · 2026-11-04/05
 
 **Columns**, one RID and shape each:
 
@@ -173,7 +172,7 @@ packages. The same programs measured in the same session against `go.*` 1.24.13.
   partial trim, with golib and the `go.*` packages compiled ReadyToRun and the program's own code left IL-only, so the
   JIT compiles it as it runs.
 - **C# (Native AOT):** `win-x64`, the same publish with `-p:PublishAot=true`: self-contained, partial trim, the
-  default instruction set. Compiled on a second machine (.NET SDK 10.0.403, ILC 10.0.14) and timed on G-LAPTOP once
+  default instruction set. Compiled on a second machine (.NET SDK 10.0.403, ILC 10.0.14) and timed on the laptop once
   its SHA-256, size and converted-source hash matched.
 
 Median of 5 runs (11 for Startup, Sort, Channel, IfaceCall, Iface and RefLower, and for FieldView under Native AOT),
@@ -286,6 +285,8 @@ window, and the Native AOT ratio to the same Go binaries timed again in the Nati
   real unbuffered rendezvous, single-fire select, operand-once hoisting. About 2× to 2.6× Go on
   this producer→consumer churn: the rendezvous rides managed synchronization primitives where Go's
   scheduler hands off directly. Notably machine-sensitive — measure on your own hardware before drawing conclusions.
+  Every column runs each goroutine on its own OS thread, go2cs's default; the opt-in M:N scheduler
+  ([Async twins](https://github.com/ritchiecarroll/go2cs/blob/master/docs/AsyncTwins.md)) is not measured here.
   <!-- Pre-2026-10-26 wording: "a cost the cooperative-scheduler arc
        ([DESIGN-cooperative-scheduler.md](https://github.com/ritchiecarroll/go2cs/blob/master/docs/phase4/DESIGN-cooperative-scheduler.md))
        owns" (an internal record; visible link removed under OQ-1). -->
@@ -340,11 +341,10 @@ binary costs to **build**, and the cost is large enough that omitting it would m
   target), and TlsHandshake's took about 26 minutes. A program that references fewer packages publishes faster: a
   31-package consumer publishes in under four minutes on a hosted Linux runner
   ([Known issues](https://github.com/ritchiecarroll/go2cs/blob/master/docs/KnownIssues.md#a-native-aot-publish-of-a-program-that-references-the-packages-is-slow-and-large)).
-  Most of that compile time is one pass: ILC folding identical method bodies, which the .NET SDK does by default
-  and this suite keeps. Turning it off (`IlcFoldIdenticalMethodBodies=false`) cut ILC's time about 4.5 times on one
+  Most of that compile time is one pass: ILC folding identical method bodies, which the .NET SDK does by default. Turning it off (`IlcFoldIdenticalMethodBodies=false`) cut ILC's time about 4.5 times on one
   measured publish (PerfStartup, `win-x64`, on a different machine from the one that ran the timed table), for an
-  executable about 15% larger and a larger symbol table. A converted program's own publish turns folding off by
-  default, so the table's Native AOT executables are folded, and smaller than that publish produces;
+  executable about 15% larger and a larger symbol table. The table's images were published before go2cs turned folding
+  off by default for a converted program's own publish, so they are folded, and smaller than that publish now produces;
   [Tuning converted code](https://github.com/ritchiecarroll/go2cs/blob/master/docs/Tuning.md#native-aot-method-body-folding) says how
   to choose.
   <!-- Measured figures and the run series: [DATA-hopN-perf.md](https://github.com/ritchiecarroll/go2cs/blob/master/docs/phase4/DATA-hopN-perf.md)
