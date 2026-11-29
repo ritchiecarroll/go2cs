@@ -428,6 +428,7 @@ func TestCgoPhase5KAnExportTakingAnArrayOfOpaqueCPointersRunsAsGoDoes(t *testing
 // which cmd/cgo writes as blank `_ [N]byte` fields, beside a void * field.
 const cgoWall3Preamble = `/*
 #include <stdlib.h>
+#include <string.h>
 
 typedef struct { int typ; long long i64; double f64; const void *ptr; int n; } go2cs_col;
 
@@ -497,6 +498,60 @@ func main() {
 		}
 
 		fmt.Println(i, col.typ, col.i64, col.f64, col.ptr == nil, text)
+	}
+}
+`}})
+}
+
+// Wall 3, red first (1b): go-sqlite3's colvals shape as go-sqlite3 writes it (sqlite3.go:3063-3110): the row buffer is
+// C.malloc'd from Go into a field of a Go struct, C fills it, and a method reads it on a goroutine through the view
+// `(*[(math.MaxInt32-1)/unsafe.Sizeof(T{})]T)(unsafe.Pointer(r.colvals))[:n:n]`. Row (1) reads a C-allocated array
+// from a local and passes at d76863e7b5; go-sqlite3's own host refused this shape by name at its first row read.
+func TestCgoWall3TheRowBufferAsGoSqlite3ReadsIt(t *testing.T) {
+	runCgoPhase4With(t, cgoPhase4Case{files: map[string]string{"main.go": "package main\n\n" + cgoWall3Preamble + `
+import (
+	"fmt"
+	"math"
+	"unsafe"
+)
+
+type rows struct {
+	colvals *C.go2cs_col
+	n       int
+}
+
+func (r *rows) read() []string {
+	cols := (*[(math.MaxInt32 - 1) / unsafe.Sizeof(C.go2cs_col{})]C.go2cs_col)(unsafe.Pointer(r.colvals))[:r.n:r.n]
+	var out []string
+
+	for i := range cols {
+		col := &cols[i]
+		text := ""
+
+		if p := col.ptr; p != nil {
+			text = C.GoStringN((*C.char)(p), col.n)
+		}
+
+		out = append(out, fmt.Sprint(i, col.typ, col.i64, col.f64, text))
+	}
+
+	return out
+}
+
+func main() {
+	r := &rows{n: 4}
+	r.colvals = (*C.go2cs_col)(C.malloc(C.size_t(r.n) * C.size_t(unsafe.Sizeof(C.go2cs_col{}))))
+	defer C.free(unsafe.Pointer(r.colvals))
+
+	filled := C.go2cs_cols_new(C.int(r.n))
+	defer C.go2cs_cols_free(filled)
+	C.memcpy(unsafe.Pointer(r.colvals), unsafe.Pointer(filled), C.size_t(r.n)*C.size_t(unsafe.Sizeof(C.go2cs_col{})))
+
+	done := make(chan []string)
+	go func() { done <- r.read() }()
+
+	for _, line := range <-done {
+		fmt.Println(line)
 	}
 }
 `}})
