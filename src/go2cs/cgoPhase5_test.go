@@ -229,6 +229,143 @@ func main() {
 }
 `
 
+// The go-sqlite3 compile shapes (COORD's ruling of 2026-11-29T05:01:51Z, from the sizing at 20261129T050052Z): the
+// three classes the reading's C# build of go-sqlite3 v1.14.53 met on the train 20 union, each in its own program so a
+// red names one cut. Each pairs main.go with item.c, a C file of the package's own that defines the structs' functions.
+
+// cgoPhase5SqliteItemC defines the functions over go2cs_item (left opaque to Go: no preamble defines the struct) and
+// go2cs_pt (complete in every preamble).
+const cgoPhase5SqliteItemC = `#include <stdlib.h>
+
+struct go2cs_item { int v; };
+
+struct go2cs_item *go2cs_item_new(int v) { struct go2cs_item *it = malloc(sizeof *it); it->v = v; return it; }
+
+int go2cs_item_get(struct go2cs_item *it) { return it->v; }
+
+void go2cs_item_free(struct go2cs_item *it) { free(it); }
+`
+
+// cgoPhase5SqliteArgv, cut (a): an export whose parameter is a pointer to a C pointer, read as go-sqlite3's
+// callbackTrampoline reads argv (an unsafe.Pointer cast to an array of C pointers, sliced to argc). C calls it back
+// through the pointer Go hands it, with a C array of two struct pointers.
+var cgoPhase5SqliteArgv = map[string]string{
+	"main.go": `package main
+
+/*
+typedef struct go2cs_pt { int v; } go2cs_pt;
+extern void sum_pts(int, go2cs_pt **);
+static void call_pts(void (*f)(int, go2cs_pt **), int a, int b) {
+	go2cs_pt x = { a }, y = { b };
+	go2cs_pt *argv[2] = { &x, &y };
+	f(2, argv);
+}
+*/
+import "C"
+
+import "fmt"
+
+func main() {
+	C.call_pts((*[0]byte)(C.sum_pts), 3, 5)
+	fmt.Println("sum", total)
+}
+`,
+	"export.go": `package main
+
+/*
+typedef struct go2cs_pt { int v; } go2cs_pt;
+*/
+import "C"
+
+import (
+	"math"
+	"unsafe"
+)
+
+var total C.int
+
+//export sum_pts
+func sum_pts(argc C.int, argv **C.go2cs_pt) {
+	pts := (*[(math.MaxInt32 - 1) / unsafe.Sizeof((*C.go2cs_pt)(nil))]*C.go2cs_pt)(unsafe.Pointer(argv))[:int(argc):int(argc)]
+
+	for _, pt := range pts {
+		total += pt.v
+	}
+}
+`,
+}
+
+// cgoPhase5SqliteOpaque, cut (b): a struct no preamble defines (cmd/cgo writes it as a struct of one runtime/cgo
+// Incomplete), handed out by C and back to C, as go-sqlite3 holds *C.sqlite3.
+var cgoPhase5SqliteOpaque = map[string]string{
+	"main.go": `package main
+
+/*
+typedef struct go2cs_item go2cs_item;
+go2cs_item *go2cs_item_new(int v);
+int go2cs_item_get(go2cs_item *it);
+void go2cs_item_free(go2cs_item *it);
+*/
+import "C"
+
+import "fmt"
+
+type holder struct{ it *C.go2cs_item }
+
+func main() {
+	h := holder{C.go2cs_item_new(4)}
+	fmt.Println("item", C.go2cs_item_get(h.it), h.it != nil)
+	C.go2cs_item_free(h.it)
+}
+`,
+	"item.c": cgoPhase5SqliteItemC,
+}
+
+// cgoPhase5SqliteDefined, cut (c): a Go type defined over a C struct type, as go-sqlite3's
+// `type SQLiteContext C.sqlite3_context`, converted back to the C type to call C.
+var cgoPhase5SqliteDefined = map[string]string{
+	"main.go": `package main
+
+/*
+typedef struct go2cs_pt { int v; } go2cs_pt;
+static int pt_get(go2cs_pt *p) { return p->v; }
+*/
+import "C"
+
+import (
+	"fmt"
+	"unsafe"
+)
+
+type Point C.go2cs_pt
+
+func (p *Point) get() int { return int(C.pt_get((*C.go2cs_pt)(unsafe.Pointer(p)))) }
+
+func main() {
+	p := Point{v: 6}
+	fmt.Println("point", p.get(), p.v)
+}
+`,
+}
+
+// Cut (a): an export taking argv as go-sqlite3's callbackTrampoline does. Red at 61e25054c8: refused at the use, "C.sum_pts used
+// as a value: //export sum_pts's parameter 2 is **..._Ctype_go2cs_pt" (Phase 5's slice).
+func TestCgoPhase5GAnExportTakingACPointerArrayRunsAsGoDoes(t *testing.T) {
+	runCgoPhase4With(t, cgoPhase4Case{files: cgoPhase5SqliteArgv, sideUnits: 2})
+}
+
+// Cut (b): an opaque C struct held in Go and handed back to C. Red at 61e25054c8 (predicted from the reading): the
+// struct's generated companion names runtime/cgo (CS0234).
+func TestCgoPhase5HAnOpaqueCStructRunsAsGoDoes(t *testing.T) {
+	runCgoPhase4With(t, cgoPhase4Case{files: cgoPhase5SqliteOpaque})
+}
+
+// Cut (c): a Go type defined over a C struct type, with a method. Red at 61e25054c8 (predicted from the reading): its
+// generated companion spells the bare C qualifier (CS0246).
+func TestCgoPhase5IATypeDefinedOverACTypeRunsAsGoDoes(t *testing.T) {
+	runCgoPhase4With(t, cgoPhase4Case{files: cgoPhase5SqliteDefined})
+}
+
 func cgoPhase5Files(main string) map[string]string {
 	return map[string]string{"main.go": "package main\n\n" + cgoPhase5Preamble + main, "export.go": cgoPhase5Exports}
 }
