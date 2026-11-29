@@ -203,7 +203,8 @@ jobs:
             mkdir -p "$stage"
             exe=go2cs
             if [ "$goos" = windows ]; then exe=go2cs.exe; fi
-            GOOS="$goos" GOARCH="$goarch" go build -trimpath -o "$stage/$exe" .
+            # A release build: without -X main.releaseBuild=true go2cs.release is the next release's -dev stamp.
+            GOOS="$goos" GOARCH="$goarch" go build -trimpath -ldflags "-X main.releaseBuild=true" -o "$stage/$exe" .
             cp "$GITHUB_WORKSPACE/src/go2cs/LICENSE" "$GITHUB_WORKSPACE/src/go2cs/LICENSE-EXCEPTION" "$stage/"
             # Asset names carry no version, so releases/latest/download/<name> stays a stable URL.
             if [ "$goos" = windows ]; then

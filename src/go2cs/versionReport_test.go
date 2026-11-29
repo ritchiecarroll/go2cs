@@ -70,7 +70,7 @@ func checkVersionReportValues(t *testing.T, values map[string]string, converter 
 	t.Helper()
 
 	want := map[string]string{
-		"go2cs.release":   corpusRelease(),
+		"go2cs.release":   converterStamp(),
 		"go2cs.converter": converter,
 		"go.build":        runtime.Version(),
 		"go.toolchain":    "unknown",

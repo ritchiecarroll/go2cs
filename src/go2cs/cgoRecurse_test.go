@@ -107,7 +107,7 @@ func convertCgoRecurseEnv(t *testing.T, files map[string]string, extraEnv []stri
 
 	output := t.TempDir()
 	cmd := exec.Command(driverBinary(t), append(append([]string{}, args...), "-go2cspath", treeSrc, dir, output)...)
-	cmd.Env = append(append(os.Environ(), "GOWORK=off", "GOFLAGS=", "CGO_ENABLED="), extraEnv...)
+	cmd.Env = append(append(os.Environ(), "GOWORK=off", "GOFLAGS=", "CGO_ENABLED=", goStdLibVersionEnv+"="+corpusRelease()), extraEnv...)
 	combined, err := cmd.CombinedOutput()
 
 	return string(combined), output, err

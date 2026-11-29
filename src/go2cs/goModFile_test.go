@@ -401,7 +401,7 @@ func TestPlainRecurseConvertsAModuleCacheReleaseWithNoGoMod(t *testing.T) {
 			output := t.TempDir()
 			cmd := exec.Command(driverBinary(t), "-recurse=nuget", "-provenance", "-go2cspath", treeSrc, dir, output)
 			cmd.Env = append(os.Environ(), "GOMODCACHE="+moduleCache, "GOFLAGS=", "GOPROXY=off", "GOWORK=off", "GOTOOLCHAIN=local", "GONOSUMDB=*",
-				"TMPDIR="+tmp, "TMP="+tmp, "TEMP="+tmp)
+				"TMPDIR="+tmp, "TMP="+tmp, "TEMP="+tmp, goStdLibVersionEnv+"="+corpusRelease())
 			combined, err := cmd.CombinedOutput()
 
 			if err != nil {

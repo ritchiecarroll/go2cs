@@ -88,7 +88,7 @@ func TestNugetgoPackOfANonCgoRidSpecificModuleEndToEnd(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	release, err := exec.Command("go", "run", ".", "-version").Output()
+	release, err := exec.Command("go", "run", "-ldflags", "-X main.releaseBuild=true", ".", "-version").Output()
 
 	if err != nil {
 		t.Fatalf("go2cs -version: %v", err)

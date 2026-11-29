@@ -159,7 +159,8 @@ if ($Converter) {
 } else {
     $G = Join-Path $Work "bin/go2cs$exe"
     Push-Location (Join-Path $T 'src/go2cs')
-    try { go build -o $G . ; if ($LASTEXITCODE) { Refuse "go build of G exited $LASTEXITCODE" } } finally { Pop-Location }
+    # A release build (-X main.releaseBuild=true): G reports the corpus release T records, which the check below holds.
+    try { go build -ldflags '-X main.releaseBuild=true' -o $G . ; if ($LASTEXITCODE) { Refuse "go build of G exited $LASTEXITCODE" } } finally { Pop-Location }
 }
 $gVersion = @(& $G -version)
 $gRelease = ($gVersion | Where-Object { $_ -like 'go2cs.release=*' }) -replace '^go2cs\.release=', ''

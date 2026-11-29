@@ -227,3 +227,29 @@ func firstSubmatch(pattern *regexp.Regexp, contents string) string {
 
 	return ""
 }
+
+// DevelopmentSuffix marks a stamp that names a release which is not published: the release a development
+// build of go2cs belongs to. push-nuget.ps1 refuses any suffixed version with -Push, so no feed ever carries
+// go.* packages at such a stamp.
+const DevelopmentSuffix = "-dev"
+
+// DevelopmentStamp names the release a development build of go2cs belongs to -- the one after published:
+//
+//	published is on base           -> base.<published build + 1>-dev   (1.26.11.1 on 1.26.11 -> 1.26.11.2-dev)
+//	published is on an older base  -> base.1-dev                       (a hop: nothing is published on base yet)
+//
+// base is the Go release the build converts for (go.mod's go line). This is version.props's own arithmetic:
+// GoBuildNumber names the last published build on GoStdLibVersion (push-nuget bumps it as it publishes, and
+// a hop resets it to 0), so its next publish is GoBuildNumber + 1. It is computed rather than committed so
+// that no step after a publish has to remember to move it.
+func DevelopmentStamp(published string, base string) string {
+	build := 1
+
+	if cut := strings.LastIndex(published, "."); cut > 0 && published[:cut] == base {
+		if n, err := strconv.Atoi(published[cut+1:]); err == nil {
+			build = n + 1
+		}
+	}
+
+	return base + "." + strconv.Itoa(build) + DevelopmentSuffix
+}

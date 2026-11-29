@@ -159,7 +159,8 @@ func TestACgoRewrittenTreeRecordsItsImportCSource(t *testing.T) {
 			t.Helper()
 			output := t.TempDir()
 			cmd := exec.Command(driverBinary(t), "-recurse=nuget", "-cgo=true", "-go2cspath", treeSrc, dir, output)
-			cmd.Env = append(append(os.Environ(), "GOMODCACHE="+cache, "GOWORK=off", "GOFLAGS=", "CGO_ENABLED=", "GOPROXY=off", "GOTOOLCHAIN=local", "TMPDIR="+t.TempDir()), extraEnv...)
+			cmd.Env = append(append(os.Environ(), "GOMODCACHE="+cache, "GOWORK=off", "GOFLAGS=", "CGO_ENABLED=", "GOPROXY=off", "GOTOOLCHAIN=local", "TMPDIR="+t.TempDir(),
+				goStdLibVersionEnv+"="+corpusRelease()), extraEnv...)
 			out, err := cmd.CombinedOutput()
 
 			if err != nil {
