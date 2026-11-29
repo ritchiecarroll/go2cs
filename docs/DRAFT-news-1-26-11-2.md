@@ -673,6 +673,19 @@ and more of Go's own test suites match their Go results.
   entry names; converted tests are not affected
   ([Known issues](KnownIssues.md#in-optimized-code-runtimecaller-can-report-an-earlier-line-of-the-calling-function)).
   <!-- 2026-11-23 (P1): train 6, merge bb6267d0e4 (dc6af56c5c), measured on linux-x64. -->
+- **[PENDING claude/p4-twin-aot-size-disclosure]** **Newly described: a Native AOT executable is about 6% larger,
+  because the standard library carries its async twins.** A program that does not opt in to M:N never calls them, but
+  a Native AOT publish compiles them all the same: about 8 MB on a small program, and more for one that imports more
+  packages (measured on `win-x64`). A full trim keeps them too. A program that runs on the JIT is not slower. A fix
+  is planned for a later release ([Known issues](KnownIssues.md#native-aot-async-twins-size)).
+  <!-- 2026-11-29 (P4): the owner's ruling of 2026-11-29 (COORD inbox/P4 20261129T025332Z): disclose for this
+       release, fix after it. The Known issues entry is the seat claude/p4-twin-aot-size-disclosure, which seats with
+       or after the M:N plan's row 17 (the packages packed with twins); this bullet holds only if the release's
+       packages carry twins, so drop it with the M:N headline if they do not. Figures, G's (COORD inbox/P4
+       20261129T025450Z; win-x64 at ab72932491, the Performance suite, 5 runs, median): the Native AOT executable
+       +6.16% on 15 of 18 programs (+7.97 MB, 129.35 to 137.32 MB), TlsHandshake +9.12% (+19.5 MB);
+       TrimMode=full +5.5% on PerfStartup (+6.12 MB); JIT, no program over its bar. COORD allows the two rounded
+       figures in this line; the Known issues entry gives none beyond "about 6%". -->
 
 **Documentation.**
 
