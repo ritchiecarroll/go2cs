@@ -374,8 +374,8 @@ in two parts.
 
 - **Trimmable `go.*` packages.** Each package marks itself as trimmable, and the twins move out of the class the
   packages' extension host reads by reflection, so a publish drops the code a program never reaches, twins included.
-  Marking alone is not enough: under a full trim that reflection still keeps most of the twins. The mark has to be on each
-  package: a setting in the program that references the packages is not honored. This is also how the same work
+  Marking alone is not enough: under a full trim that reflection still keeps most of the twins. The mark has to be on
+  each package: a setting in the program that references the packages is not honored. This is also how the same work
   reaches its other goal, a faster Native AOT publish, since the compiler then compiles only the code the program
   reaches.
 - **A stub in place of each twin, for a program that does not opt in.** This smaller step can come first. When the
