@@ -1,6 +1,7 @@
 # cgo OQ-2: C calls an `//export` by its name
 
-Status: **DESIGN, for P3's read (G reads §6).** Owner H. Branch `claude/h-cgo-oq2-design`, on cgo Phase 5's tip
+Status: **DESIGN, for P3's read; G confirmed §6. Ruled for .6** (COORD 2026-11-29T04:12:49Z: go-sqlite3's default
+build has no by-name call, §9). §4.5's `-z defs` half ships alone for .5 (branch `claude/h-cgo-zdefs`). Owner H. Branch `claude/h-cgo-oq2-design`, on cgo Phase 5's tip
 61e25054c8 (P3 CLEAR, waiting for train 20). Assigned by COORD 2026-11-29T03:54:53Z with the owner's approval. It is
 the next cgo increment after Phase 5 ([DESIGN-cgo-phase5-same-thread.md](DESIGN-cgo-phase5-same-thread.md) §8, OQ-2).
 
@@ -64,7 +65,8 @@ four names that C expects from Go's runtime:
      These are cmd/cgo's own `_cgo_main.c` stubs (out.go:64-67): the runtime work they stand for is the
      goroutine's, and the thunk does it (§5).
    - for each export `f`, `void _cgoexp<prefix>_f(void *a)`, which calls through slot `i` of an exported, writable
-     table, `go2cs_cgo_exports`.
+     table, `go2cs_cgo_exports`. It tests the slot first: an empty slot prints "cgo export f called before go2cs
+     bound it" to stderr and aborts (§4.6).
 
    The names `_cgoexp<prefix>_f` are read from `_cgo_export.c`'s object, as its undefined references. The table is
    indexed by export, never by the hash, so cmd/cgo's prefix needs to match nothing.
@@ -80,8 +82,10 @@ four names that C expects from Go's runtime:
    transition.
 6. **The slot write.** The pseudo-package writes `&fᴍframe` into `go2cs_cgo_exports[i]` when it first reads the side
    library's tables, before any C call into that library can run. That same read is the one that resolves
-   `ᴍside<n>`. C can reach `f` by name only from inside such a call (§4.1), so a slot cannot be read before it is
-   written.
+   `ᴍside<n>`. C reaches `f` by name from inside such a call (§4.1), after the write. The one way in before it is C
+   that runs at load: a constructor, or DllMain, calling an export while the library is being loaded. Go waits for
+   its runtime there (`_cgo_wait_runtime_init_done`), and the shim stubs that wait to 0, so the empty slot is caught
+   by name instead (§4.6, COORD's NIT on G's confirmation, 2026-11-29T04:14:48Z).
 
 What falls out of it for free:
 - **C taking `&f`** gets the C wrapper too, which works the same way.
@@ -105,7 +109,10 @@ What falls out of it for free:
 5. **An undefined symbol at the side link:** linux links with `-Wl,-z,defs`, so all three targets refuse it with the
    linker's text, and the conversion fails instead of the process. The visible case is C calling ANOTHER package's
    export by name. Go links every package's C into one binary, while go2cs builds one side library per package, so
-   that reference stays refused. This half is independent of OQ-2 and closes §2's linux row by itself.
+   that reference stays refused. This half is independent of OQ-2 and closes §2's linux row by itself. It ships
+   first, alone, for .5 (COORD's ruling 2), with a red arm that converts and dies at run time on linux today.
+6. **An export called before go2cs bound it** (C that runs at load, §3.6): the shim's slot test prints
+   "cgo export f called before go2cs bound it" and aborts. A run-time end by name, as the foreign-thread case.
 
 Hidden visibility (§3.3, §3.4) keeps each package's export definitions and shim private to its library on ELF and
 Mach-O. Windows exports only what is marked `dllexport`, which is the table and nothing else. So no other library
@@ -128,9 +135,14 @@ Same-thread only. A by-name call from a thread a C library made is OQ-3, which i
 
 Nothing new reaches the scheduler. A by-name entry is the same crossing as a pointer entry: the C wrapper's
 `crosscall2` calls the shim, the shim calls `fᴍframe`, and `fᴍframe` runs Phase 5's sequence. §9's rulings (a)-(d)
-apply unchanged. One M:N arm is proposed (§7, arm F2): the unlock_notify shape, where the export, called by name,
-blocks on a channel that another goroutine fills. It runs under GO2CS_MN=1 and GOMAXPROCS=1, and its reading must end
-with `blocked=0 p-free=1`. G: please confirm that no new ruling is needed.
+apply unchanged. **G confirmed: no new M:N ruling** (COORD 2026-11-29T04:14:48Z). One M:N arm, F2 (§7), is the REAL
+unlock_notify shape, two exports on two goroutines:
+- goroutine A calls C, and that C calls the export `wait` BY NAME, which parks on a channel inside the callback;
+- goroutine B calls C, and that C calls the export `notify` back, which sends on A's channel from inside its
+  callback, while B holds the only P (GOMAXPROCS=1).
+
+It runs against go, under GO2CS_MN=1, and its reading must end with `blocked=0 p-free=1` and show `handoffs>=1`
+(the harness's `mnHandoff`, as Phase 5's r1).
 
 ## 7. Red first, gates, size
 
@@ -145,7 +157,8 @@ with `blocked=0 p-free=1`. G: please confirm that no new ruling is needed.
 | N5 | Go calls its own export through C (`C.f`) |
 | N6 | a panic in an export called by name, recovered by the Go caller (OQ-1 parity), and unrecovered (exit code and panic line, as Phase 5's `panicLine`) |
 | N7 | nesting: Go -> C -> f by name -> C -> f by name |
-| F2 | the M:N arm (§6) |
+| F2 | the M:N arm (§6): A parks in `wait` called by name, B sends from `notify`'s callback holding the only P; gated on `handoffs>=1` and `blocked=0 p-free=1` |
+| N8 | an export called from a C constructor at load: ends by name, "cgo export f called before go2cs bound it" (§4.6). What go does there (its wrapper waits for a runtime that has not started) is read first and recorded; the row asserts go2cs's text and exit code |
 | R1 | refused: an out-of-slice export named in C. The refusal names the object and the export (offline row) |
 | R2 | refused: an export of another package named in C. The side link refuses on all three targets (linux through `-z defs`) |
 
