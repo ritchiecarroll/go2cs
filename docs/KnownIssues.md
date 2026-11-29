@@ -570,6 +570,50 @@ Native AOT are not affected. For the 1.24.13.7 packages and earlier, see
      both still compiling at the four-hour ceiling. The ~250 MB consumer above measured 243,136,000 bytes on the same
      machine and tree. -->
 
+## A Native AOT executable is larger because the standard library carries its async twins {#native-aot-async-twins-size}
+
+<!-- 2026-11-29 (P4; owner ruling of 2026-11-29 relayed by COORD 20261129T025332Z: disclose for the 1.26.11.2
+     release, the fix follows it). ORDER: this entry describes the standard library BUILT WITH TWINS, which is the
+     M:N plan's row 17 (GoStdlibTwins flipped, the packages packed twinned). It seats in the same train as that flip
+     or after it; before the flip, master's standard library carries no twins and the entry is not yet true.
+     Figures, G's (row 16c of the T3 battery; docs/phase4/DECISION-twins-aot-size.md on
+     claude/g-iter-typeswitch-design; relayed by COORD 20261129T025450Z): win-x64 at ab72932491, the Performance
+     suite's 18 programs, 5 runs, median; a plain program (no opt-in), standard library with twins against without.
+     - Native AOT executable, default publish (partial trim): +6.16% on 15 programs (+7.97 MB, 129.35 to 137.32 MB);
+       Sort +6.27%; StringMatch +6.18%; TlsHandshake +9.12% (+19.5 MB, 214.29 to 233.82 MB).
+     - TrimMode=full: PerfStartup +6.12 MB (+5.5%, 112.09 to 118.20 MB).
+     - Start-up: the Startup program's Native AOT process time +4.4% (161 to 168 ms), one machine; the larger image
+       is the likely cause and is not separately proven.
+     - JIT: no program over its bar.
+     The size figures are exact bytes; the timing is one machine. StringView's Native AOT loop time moved by more
+     with byte-identical loop code (code placement), and is not a cost of the twins; it is not quoted here.
+     Why they are kept (G's reading of ILC's map and mstat): under partial trim ILC roots every member of an
+     assembly that is not IsTrimmable, and no go.* assembly is; under a full trim GoExtensionHost's
+     DynamicallyAccessedMembers on each package class keeps that class's static methods, the twins among them.
+     The planned fix is docs/PLAN-golib-full-trim.md stage 5 (the go.* assemblies trimmable). -->
+
+The converted standard library is built with async twins: an async copy of each function, which the experimental M:N
+scheduler runs ([Async twins](AsyncTwins.md)). A program that does not opt in to M:N never calls them, but a Native AOT
+publish compiles them all the same. With the default trim mode, `partial`, Native AOT compiles every member of every
+`go.*` assembly the program references
+([the section above](#a-native-aot-publish-of-a-program-that-references-the-packages-is-slow-and-large)), twins
+included. The executable is about 6% larger than the same publish without the twins: several MB for a small program,
+and more for a program that imports more packages, such as one that uses TLS (measured on `win-x64`, on the
+performance suite's programs). This is on the master branch only; the 1.26.11.1 packages carry no twins.
+
+- **A full trim does not avoid it.** With `TrimMode` set to `full` the twins are kept as well, and the executable is
+  larger by about the same share.
+- **A program that opts in to M:N carries the same twins.** It references the same standard library, and it uses
+  them.
+- **A program that runs on the JIT is not slower.** The JIT compiles a twin only when something calls it, and in the
+  performance suite no program on the JIT ran slower by more than the limit set for the change.
+- **Start-up can be a little slower.** The suite's start-up program, published with Native AOT, takes a few percent
+  longer from launch to exit on one Windows machine. The larger image is the likely cause; that is not separately
+  measured.
+
+No setting leaves the twins out of a publish that references the `go.*` packages. A fix is planned and has no date:
+the `go.*` assemblies become trimmable, so that a publish leaves out the standard-library code a program never calls.
+
 ## A single-file publish with composite ReadyToRun runs out of memory
 
 A converted program's project turns ReadyToRun on for `dotnet publish`. When the publish is also a single file
