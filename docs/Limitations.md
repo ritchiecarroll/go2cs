@@ -338,7 +338,8 @@ standard library, and runs on Windows, Linux or macOS. **A longer evening:** lot
 `error GO2CS2001`, which names the file. With `-cgo`, on a machine with a C compiler (`go env CC`), a package
 converts when every C use it makes is a call of a C function a shared library defines, passing integers,
 floating-point numbers and pointers, structs of integers and pointers by value, one struct or one scalar by
-pointer, or a `void *` that is nil or points at C memory. `C.CString`, `C.CBytes`, `C.GoString`, `C.GoStringN`,
+pointer, or a `void *` that is nil or points at C memory. A struct with a `void *` member converts by pointer, the
+member nil or C memory, and a C pointer typedef (`typedef const char *T`) converts as a result and as a parameter. `C.CString`, `C.CBytes`, `C.GoString`, `C.GoStringN`,
 `C.GoBytes`, `C.malloc`, `C.free` and `defer C.f(…)` convert, with the package's C types and constants. A
 program that uses the converted package needs only the C library.
 
@@ -524,6 +525,14 @@ or never was. In each, the call goes ahead, and the memory may move while C uses
      DESIGN-cgo-phase3-marshaling.md section 16.9, whose direct form the cgo route refuses at conversion. Moved into
      the cgo section at the batch-308 merge, where P4 gave cgo a section of its own. -->
 
+**A Go pointer in a `void *` member of one struct is refused with Go's text for the call's form.** For `C.f(&x)` Go
+names the member's kind, "Go pointer to unpinned Go unsafe pointer"; through a variable holding the struct's address
+(`p := &x; C.f(p)`) Go checks the whole object and says "Go pointer to unpinned Go pointer". go2cs says the same in
+each, from the call form the conversion passes the wrapper.
+<!-- P3's NIT 4 on the go-sqlite3 slice (2026-11-28): runtime cgocall.go:765 and :775 against :858-859. Closed on
+     door 1 (DESIGN-cgo-struct-array-element.md section 4): the fold passes GoCgoWindow.Variable for the variable
+     form, and the mirror door's copy-in checks under its Single, GoCgoCheck.Whole. -->
+
 **A Go array of C pointers costs its whole length on every call.** `C.f(&argv[0])` lets C read or fill every
 pointer in the array, as in Go. go2cs holds such an array as Go pointers rather than as machine words, so for the
 call it copies every element of the array into a word array, hands C that, and copies every word C changed back
@@ -534,6 +543,29 @@ lives in C memory crosses by its own address, with no copy.
 <!-- cgo Phase 3, .5 cgo item 2 (docs/phase4/DESIGN-cgo-phase3-marshaling.md 18.12.3, H's verdict (A), the word
      mirror): GoCgoWordMirror in golib, emitted for the out-parameter door and the void door. Rows: GolibTests
      CgoArgvTests and the cgo-e2e argv arms. -->
+
+**A Go array or slice of C structs costs its whole length on every call.** `C.f(&cols[0])` lets C read or write
+every struct in the array, before the one it is handed included, as in Go. go2cs holds such structs in a layout C
+cannot read, so for the call it copies every element of the backing array into an array of C structs, hands C the
+element's copy, and after the call copies back each element whose bytes C changed. So a goroutine's write to an
+element C did not touch survives the call. The copy covers the whole backing array, from its first element, whatever
+part C uses. Where go2cs differs from Go:
+- C's writes land in the Go array when the call returns, not while C runs;
+- two pointers into one Go array in one call (`swap(&a[i], &a[j])`), or one such pointer beside another pointer to
+  the same array, are refused by name, where Go hands C the one array;
+- a pointer C returns, or writes into a struct, that points inside an element (not at an element's start), or one
+  past the array's end, is refused by name, and so is a pointer member C sets to another element;
+- for an element before the slice Go checks (`&s[0]` where `s` is `cols[1:]`), or past its capacity (`cols[0:2:2]`), a
+  Go pointer in a pointer member crosses as NULL, and a NULL C stores there is not seen; Go checks nothing there either;
+- a C function used as a value (`defer C.f(&s[0])`, `go C.f(…)`, `f := C.f`) is checked as the address form, from the
+  first element of the backing array, where Go checks the slice the call names;
+- for `p := &x.cols[0]; C.f(p)`, Go checks the whole object that holds the array, and for a package-level variable
+  holding Go pointers it panics; go2cs checks the array itself.
+An element of an array in C memory crosses by its own address, with no copy.
+<!-- Door 1: docs/phase4/DESIGN-cgo-struct-array-element.md (P3's F1-F4 and delta d1-d6; COORD's rulings 2026-11-28).
+     GoCgoElements and GoCgoWindow in golib, GoCgoStructPointer.Elements; rows: GolibTests GoCgoElementsTests,
+     GoCgoElementsSchedulerTests (default and GO2CS_MN), CgoStructWrapperTests.AnElementOfAGoArrayCrossesAsTheWholeArray,
+     and the cgo-e2e slicecols* arms. -->
 
 **Platforms.** A converted cgo program was built and run against the Go build of the same program on
 linux/amd64, darwin/amd64, darwin/arm64 and windows/amd64, and printed what Go printed apart from the

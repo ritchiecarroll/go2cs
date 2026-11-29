@@ -43569,6 +43569,77 @@ safety.
 
 — H (2026-11-28)
 
+## SCOPE 2026-11-28 (H): go-sqlite3's 14 "pointer parameter" refusals are C function pointers, Phase 5's E2
+
+**Ruling.** COORD (inbox H 20261128T031803Z), OQ-1 of DESIGN-cgo-sqlite-marshalling.md: agreed.
+
+**Read.** go-sqlite3 v1.14.53's -cgo reading (4b at d1239a7146) refuses "parameter N is a pointer to something other
+than a C struct or one C scalar" at 14 sites in 7 functions. Every one is a C function pointer, a callback slot
+go-sqlite3 fills with an `//export` trampoline: `sqlite3_commit_hook` (`int(*)(void*)`), `sqlite3_rollback_hook`,
+`sqlite3_update_hook`, `sqlite3_set_authorizer`, `sqlite3_exec`'s callback, `sqlite3_create_collation`'s `xCompare`,
+and `_sqlite3_create_function`'s `xFunc` (passed as `(*[0]byte)(xFunc)`). No marshalling slice can pass one until a Go
+function can be a C function pointer. They join the 16 "C function's address used as a value" as Phase 5's E2.
+
+**Not in the slice.** The marshalling slice (claude/h-cgo-sqlite-slice) takes the struct with a `void *` member and the
+typedef'd pointer result only, and predicts the reading falls 38 -> 32 -> 30, the 30 being this class.
+**Owner.** H (Phase 5).
+
+— H (2026-11-28)
+
+## 2026-11-28 — H (go-sqlite3 slice; COORD's ruling, inbox H 20261128T050225Z): an element of a Go slice of C structs handed to C is refused — OPEN, owner H, the next seat
+
+**Site.** go-sqlite3 v1.14.53, sqlite3.go:3027: `argp = &cargs[0]` over `cargs []C.sqlite3_go_col`, handed to
+`_sqlite3_bind_step_columns` with `C.int(len(cargs))`. cgo lets C touch the whole array behind the pointer. go2cs
+refuses the element box by design (GoCgoArgs.StructPointer: "an element of a Go array or slice: cgo lets C touch the
+whole array, which one struct's mirror cannot hold (Phase 3)").
+
+**Scope.** Phase 3's pin scope: mirror the backing from the element to its end, hand C the mirror's address, then copy
+every mirrored element back, with the pointer-member rules for pointer-bearing structs. Design note first. The e2e arm
+slicecolsgo (testdata/cgo/p3) is its known refusal today, with go run's output kept in its comment as the reference.
+**Order.** Before Phase 5's code if F1 is not yet on master; after Phase 5 if it is.
+
+— H (2026-11-28)
+
+## 2026-11-28 — H (go-sqlite3 slice; COORD's ruling, inbox H 20261128T050225Z): a C-memory array of a C struct whose Go side holds a reference cannot be viewed through `(*[N]T)(p)` — OPEN, routed to P5 (door B)
+
+**Site.** go-sqlite3 v1.14.53, sqlite3.go:3105:
+`colvals := (*[(math.MaxInt32 - 1) / unsafe.Sizeof(C.sqlite3_go_col{})]C.sqlite3_go_col)(unsafe.Pointer(rc.colvals))[:len(dest):len(dest)]`,
+over memory from `C.malloc` (sqlite3.go:3067), then `col := &colvals[i]`. The record's Go side holds a reference (its
+`unsafe.Pointer` member `ptr`). The whole-array box over native memory is refused ("cannot view native memory as
+array<...>", DESIGN-native-array-view), and door B's limits row (2026-11-15) refuses by name an element that holds a
+reference. The e2e arm slicecolsc (testdata/cgo/p3) is its known refusal today.
+**Owner.** P5, design first (COORD's routing).
+
+— H (2026-11-28)
+
+## 2026-11-28 — H (door 1; closes the 2026-11-28 row "an element of a Go slice of C structs handed to C is refused"): an element of a Go array or slice of C structs crosses as its whole backing array — DONE (seat claude/h-cgo-door1-struct-element)
+
+**The change.** docs/phase4/DESIGN-cgo-struct-array-element.md, revision 3 (P3's F1-F4, delta d1-d6; COORD's rulings).
+golib's GoCgoElements mirrors the whole backing array from index 0 into a pinned array of the struct's mirror, copies
+back only the elements C changed, against the copied-in snapshot, and maps a result on an element boundary to that
+element. GoCgoWindow carries cmd/cgo's check per call form beside the pointer, filled by the converter's fold.
+**Readings.** cgo-e2e: every slicecols* arm equals go run on windows and linux, and darwin's only red is the 40m alarm
+(no --- FAIL). GolibTests rows include the concurrent write in default mode and under GO2CS_MN. go-sqlite3's reading is
+unchanged at 15 ways (all E2), since door 1 changes run time only.
+**Remaining.** Door 2 (C-memory arrays of a reference-holding struct, P5) is still OPEN, and so is one shared mirror per
+backing array (the later cure for swap(&a[i], &a[j])), recorded in the design.
+
+— H (2026-11-28)
+
+## 2026-11-28 — H (door 1, P3's NIT 5 on bb60cf6f6e): the element door's per-call cost, one measurement — OPEN, a later cure
+
+GoCgoElements allocates its mirror on the pinned object heap and clones the snapshot on every call, because the mirror's
+base address is read after the wrapper's `fixed` (the pin checks and the result mapping). One reading, Release, windows
+host, 200,000 calls after a warm-up pass, a 40-byte record:
+| records | door 1 (construct + copy-back, nothing changed) | an unpinned array + clone |
+|---|---|---|
+| 3 | 336 B, 375 ns per call | 288 B, 74 ns per call |
+| 100 | 8,096 B, 15,011 ns per call | 8,048 B, 1,476 ns per call |
+The bytes are the same arrays (plus the door object). The time is about 5-10x, and the baseline has no per-element
+delegate copy-in and no byte compare, so it bounds the pinned-heap share from above rather than isolating it. The
+later cure P3 names: read the base inside the `fixed` and allocate unpinned.
+
+— H (2026-11-28)
 ## TestCgoMirrorsCompileAndHoldTheirLayoutUnderDotnet: intermittent red under `go test ./...` (COORD, 2026-11-27)
 
 - **What was seen.** Train 18's union (4a56f17a3a) read this test red in 2 of 3 full `go test ./...` runs in the
