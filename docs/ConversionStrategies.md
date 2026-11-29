@@ -985,7 +985,7 @@ The [source generators](#source-generators) add module initializers of their own
 golib keeps, such as each package's pointer adapters and zero-value factories. Each one only queues the
 package's registrations; when a lookup in a table misses, golib runs the queued registrations that could answer
 it, so none of that work runs at startup.
-<!-- src/gen/go2cs-gen/DeferredRegistration.cs:22-25#3390c7 (the queueing initializer, ᴛDefer<Name> => GoDeferredRegistrations.<Q>.Defer(ᴛRegister<Name>)); queues: src/core/golib/GoDeferredRegistrations.cs:66-78#f24eed (NativeArrayOpeners, ZeroFactories, Adapters, EscapeRegistry), Defer :127#2fc92d, Run :151#9577db. -->
+<!-- src/gen/go2cs-gen/DeferredRegistration.cs:22-25#3390c7 (the queueing initializer, ᴛDefer<Name> => GoDeferredRegistrations.<Q>.Defer(ᴛRegister<Name>)); queues: src/core/golib/GoDeferredRegistrations.cs:66-78#f24eed (NativeArrayOpeners, ZeroFactories, Adapters, EscapeRegistry), Defer :129#2fc92d, Run :153#9577db. -->
 
 Each hook name reads as "init, import, path". `ᴛ` marks a name the converter makes up, doubled here to
 keep these hooks apart from its other init helpers, and `ꓸ` stands in for the `/` of the import path

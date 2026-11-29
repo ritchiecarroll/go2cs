@@ -400,6 +400,67 @@ public class DeferredRegistrationKeyTests
         Assert.IsTrue(Ran(blind), "control: a full run does run the blind one");
     }
 
+    [TestMethod]
+    public void ARunWhoseRegistrationThrewAfterRegisteringStillSaysLookAgain() =>
+        AThrowingRegistrationCounts(static queue => queue.Run());
+
+    [TestMethod]
+    public void AKeyedRunWhoseRegistrationThrewAfterRegisteringStillSaysLookAgain() =>
+        AThrowingRegistrationCounts(static queue => queue.RunFor(typeof(object)));
+
+    // P3's NIT 1 (2026-11-29): a registration that registers its answer and then throws has still run, so a caller whose
+    // lookup missed before it must be told to look again once the queue is empty. On a queue of the row's own, so no
+    // other row's run is what answers.
+    private static void AThrowingRegistrationCounts(Func<GoDeferredRegistrations, bool> run)
+    {
+        GoDeferredRegistrations queue = NewQueue();
+        bool registered = false;
+
+        queue.Defer(() =>
+        {
+            registered = true;
+            throw new InvalidOperationException("registered, then threw");
+        });
+
+        Assert.ThrowsException<InvalidOperationException>(() => run(queue), "control: the registration's throw reaches the caller");
+        Assert.IsTrue(registered, "control: the registration ran and registered");
+
+        // The throw left the queue unreset; the next run finds nothing left to run and resets it.
+        Assert.IsTrue(run(queue), "control: the run that resets the queue says look again");
+        Assert.IsTrue(run(queue), "with nothing pending, a caller that missed before the throwing registration is told to look again");
+    }
+
+    [TestMethod]
+    public void AMissKeyedOnAnUnreadableAssemblyRunsAndDoesNotThrow()
+    {
+        // P3's NIT 2 (2026-11-29): on a runtime that reads assembly references, one assembly whose references cannot be
+        // read must not throw out of the caller's lookup. Its type is left out of the key, and a smaller key runs more
+        // registrations, never fewer.
+        GoDeferredRegistrations queue = NewQueue();
+        bool ran = false;
+
+        queue.Defer(() => ran = true);
+
+        Assert.IsTrue(queue.RunFor(new UnreadableAssemblyType(typeof(KeyNeedy))), "the miss says look again");
+        Assert.IsTrue(ran, "the queued registration ran");
+    }
+
+    private static GoDeferredRegistrations NewQueue() =>
+        (GoDeferredRegistrations)Activator.CreateInstance(typeof(GoDeferredRegistrations), nonPublic: true)!;
+
+    // An assembly whose references cannot be read, and a type that reports it as its own.
+    private sealed class UnreadableAssembly : Assembly
+    {
+        public override AssemblyName GetName(bool copiedName) => new("keyunreadable");
+
+        public override AssemblyName[] GetReferencedAssemblies() => throw new NotSupportedException("references unreadable");
+    }
+
+    private sealed class UnreadableAssemblyType(Type delegatingType) : TypeDelegator(delegatingType)
+    {
+        public override Assembly Assembly { get; } = new UnreadableAssembly();
+    }
+
     // Queues the assembly's Registrations.Register as a generated module initializer does: a delegate over a static method
     // of that assembly, so the queue records the assembly the registration was compiled in.
     private static void Queue(GoDeferredRegistrations registry, Assembly assembly) =>

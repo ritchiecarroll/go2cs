@@ -41,7 +41,7 @@ namespace go;
 /// facades and type forwarding hide where their types live and every converted assembly references the framework.
 /// The rule's premise is that no converted assembly forwards a type: the assembly that defines a converted type is
 /// the one a registration's metadata references to name it. A registration whose assembly cannot be read, and any
-/// registration golib itself queues, always runs.
+/// registration golib itself queues, always runs; a type whose assembly cannot be read is left out of a key.
 /// </para>
 /// <para>
 /// A miss the queue cannot answer (P3's review, 2026-11-29) is remembered per key until the next registration is
@@ -112,11 +112,13 @@ public sealed class GoDeferredRegistrations
 
     private volatile bool m_hasPending;
 
-    // Whether any registration of this queue has run. Once one has, a caller whose lookup missed may have missed it.
+    // Whether any registration of this queue has started: set before it runs, so one that registers and then throws
+    // counts. Once one has, a caller whose lookup missed may have missed what it registered.
     private volatile bool m_ran;
 
     // Per miss key (the first type, then the second or typeof(void)): the m_deferred at which no queued registration
-    // could name it. Weak in the first type.
+    // could name it. Weak in the first type only: the second (an interface, for Adapters) is held while its first
+    // lives, so a collectible second outlives its load context only as long as a first type it was missed with.
     private readonly ConditionalWeakTable<Type, ConcurrentDictionary<Type, long>> m_unanswerable = new();
 
     private GoDeferredRegistrations()
@@ -168,8 +170,8 @@ public sealed class GoDeferredRegistrations
                         continue;
 
                     m_remaining--;
-                    register();
                     m_ran = true;
+                    register();
                 }
             }
             finally
@@ -235,8 +237,8 @@ public sealed class GoDeferredRegistrations
 
                     m_pending[i] = null;
                     m_remaining--;
-                    register();
                     m_ran = true;
+                    register();
                 }
             }
             finally
@@ -309,6 +311,9 @@ public sealed class GoDeferredRegistrations
 
             facts ??= FactsOf(owner);
 
+            if (!facts.Readable)
+                return true;
+
             if (FactsOf(assembly).Name is not { } name || !facts.References.Contains(name))
                 return false;
         }
@@ -350,17 +355,32 @@ public sealed class GoDeferredRegistrations
         // golib, or an assembly that references golib.
         public readonly bool Converted;
 
+        // Whether its name and references could be read. One that cannot (P3's review, 2026-11-29) is blind: as an
+        // owner its registrations always run, and its types are left out of a key, as if not converted. Either way a
+        // miss runs more registrations, never fewer, and the caller's lookup never throws for it.
+        public readonly bool Readable;
+
         [UnconditionalSuppressMessage("Trimming", "IL2026", Justification = KeptReferences)]
         public AssemblyFacts(Assembly assembly)
         {
-            Name = assembly.GetName().Name;
-
-            foreach (AssemblyName reference in assembly.GetReferencedAssemblies())
+            try
             {
-                if (reference.Name is { } name)
-                    References.Add(name);
+                Name = assembly.GetName().Name;
+
+                foreach (AssemblyName reference in assembly.GetReferencedAssemblies())
+                {
+                    if (reference.Name is { } name)
+                        References.Add(name);
+                }
+            }
+            catch (Exception)
+            {
+                Name = null;
+                References.Clear();
+                return;
             }
 
+            Readable = true;
             Converted = assembly == s_golib || s_golibName is not null && References.Contains(s_golibName);
         }
     }
