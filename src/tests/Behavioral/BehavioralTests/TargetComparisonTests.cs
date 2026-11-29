@@ -3172,6 +3172,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckUntypedConstFloatContext() => CheckTarget("UntypedConstFloatContext");
 
     [TestMethod]
+    public void CheckUntypedConstNamedFloat() => CheckTarget("UntypedConstNamedFloat");
+
+    [TestMethod]
     public void CheckUntypedConstTypeArg() => CheckTarget("UntypedConstTypeArg");
 
     [TestMethod]

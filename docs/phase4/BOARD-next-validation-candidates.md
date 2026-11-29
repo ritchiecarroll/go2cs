@@ -44147,6 +44147,34 @@ generator with CS0102 and CS0029, the equal-argument row red at the seat's first
 at both). The converter test `TestEmbeddedInterfaceOfGenericIsRecordedByDefinition` asserts the warning names gy and neither
 gxa nor gxb (red at the seat's first tip on gxa and gxb).
 
+## 2026-11-29 — F5: an untyped constant into a defined float type (P6)
+
+Found by arm P of the M:N module scout: `golang.org/x/time/rate`'s tests host failed CS1503 at two `NewLimiter(limit, burst)`
+calls, a function-local `const ( limit = 1; burst = 5 )` against `type Limit float64`.
+
+- **Not local-only.** A package-level untyped constant, a return, and a declaration fail the same way: any named untyped
+  constant renders as golib's `UntypedInt`/`UntypedFloat` wrapper, and the wrapper reaches `float64` only through its own
+  user-defined conversion, which C# never chains with the wrapper type's own. Integer and complex named types already
+  carried bridges from those wrappers (`UntypedIntBridgeOperator`, `UntypedFloatBridgeOperator`, `ComplexBridgeOperators`);
+  float32- and float64-based types did not.
+- **Cure.** The integer bridges now cover `float32` and `float64` (`InheritedTypeTemplate`). INTO the wrapper only, no
+  `UntypedComplex` bridge. `DefinedComplexBridgeTests` had pinned "a float wrapper gains no Untyped bridge" as the complex
+  seat's scope control; that assertion now lives, inverted, in the new GenTests file, and the complex test keeps its
+  `UntypedComplex` absence.
+- **Corpus reach.** Four named float types in production (`flag.float64Value`, `internal/trace.frequency`,
+  `internal/trace.totalUtil`, `runtime/trace.frequency`) gain two operators each; none needed them to compile.
+
+- **Uncast shapes (fold, P3's SHOULD-FIX).** Measured by scratch conversion and a linux build against master's generator
+  (f015f9e960) and against the cure: an UntypedFloat return, `[]Limit{limit, half}`, `[2]Limit{limit, half}`,
+  `map[Limit]ratio{half: limit}` and `m[half]` are RED at master (CS0029 x5 on the return and the literal elements, CS1503 x2
+  on the map key and the index); the comparisons (`l < half`, `limit > l`, `l == limit`, `l != half`) and the compound
+  assignments (`l *= half`, `r /= limit` at float32) already compile there, through each operand's conversion to the
+  underlying. At the cure all build and print what go prints (`false false false true`, `5 3.3333333`, `0.5`,
+  `[3 0.5] [3 0.5] 3 1`). No new code: the row carries them.
+
+Guards: `UntypedConstNamedFloat` (red at master with CS1503 x8 and CS0029 x2; the named-int near miss compiles; the uncast
+arms as above), GenTests `DefinedFloatUntypedBridgeTests` (the subject row red at master, the control row green).
+
 — P6 (2026-11-29)
 
 <!-- {% endraw %} — keep this the FINAL line: the board is append-only and every append must land INSIDE the raw guard, or Jekyll's Liquid chokes on quoted Go composite-literal syntax (this exact failure took the Pages build down at f37ba28ef). -->

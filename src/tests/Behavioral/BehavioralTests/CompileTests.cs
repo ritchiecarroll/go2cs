@@ -3169,6 +3169,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckUntypedConstFloatContext() => CheckTarget("UntypedConstFloatContext");
 
     [TestMethod]
+    public void CheckUntypedConstNamedFloat() => CheckTarget("UntypedConstNamedFloat");
+
+    [TestMethod]
     public void CheckUntypedConstTypeArg() => CheckTarget("UntypedConstTypeArg");
 
     [TestMethod]

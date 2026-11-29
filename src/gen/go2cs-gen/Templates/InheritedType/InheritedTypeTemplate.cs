@@ -469,8 +469,11 @@ internal class InheritedTypeTemplate : TemplateBase
     // A named type over a plain INTEGER needs the UntypedInt bridge for named untyped
     // consts: `(token)(endBlockMarker)` (compress/flate, CS0030 ×2) would otherwise chain
     // two user-defined conversions (UntypedInt→uint32, uint32→token), which C# never
-    // composes.
-    private string UntypedIntBridgeOperator => TypeName is "byte" or "uint8" or "uint16" or "uint32" or "uint64" or "int8" or "int16" or "int32" or "int64" or "nint" or "nuint" or "rune" ?
+    // composes. A named FLOAT needs it for the same reason: Go converts an untyped integer
+    // constant to a defined float type implicitly (`NewLimiter(limit, burst)` with a local
+    // `const limit = 1` and `type Limit float64`, golang.org/x/time/rate's tests, CS1503),
+    // and UntypedInt reaches float64 only through its own user-defined conversion.
+    private string UntypedIntBridgeOperator => TypeName is "byte" or "uint8" or "uint16" or "uint32" or "uint64" or "int8" or "int16" or "int32" or "int64" or "nint" or "nuint" or "rune" or "float32" or "float64" ?
         $"""
 
                 public static implicit operator {ObjectName}(UntypedInt value) => new {ObjectName}(({TypeName})value);
@@ -536,8 +539,10 @@ internal class InheritedTypeTemplate : TemplateBase
     // (runtime's `advance(gcCPULimiterUpdatePeriod)`, a time.Duration parameter) when the value IS
     // exactly representable as one, so by the time this operator is ever reached the cast through
     // UntypedFloat's own existing conversion to the primitive underlying type can never truncate a
-    // fraction Go itself would have rejected.
-    private string UntypedFloatBridgeOperator => TypeName is "byte" or "uint8" or "uint16" or "uint32" or "uint64" or "int8" or "int16" or "int32" or "int64" or "nint" or "nuint" or "rune" ?
+    // fraction Go itself would have rejected. A named FLOAT takes the same bridge for any untyped
+    // float constant (`const half = 0.5` into a `type Limit float64` parameter); the cast to float32
+    // rounds exactly as Go's constant conversion to a float32-based type does.
+    private string UntypedFloatBridgeOperator => TypeName is "byte" or "uint8" or "uint16" or "uint32" or "uint64" or "int8" or "int16" or "int32" or "int64" or "nint" or "nuint" or "rune" or "float32" or "float64" ?
         $"""
 
                 public static implicit operator {ObjectName}(UntypedFloat value) => new {ObjectName}(({TypeName})value);
