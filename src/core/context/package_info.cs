@@ -79,7 +79,7 @@ using System.Runtime.CompilerServices;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("context/context.go", "context.cs", "AKYBzgK4AAgIgoLssqaCpoKmggAKCoIACgqCrsKuwgAIIPKCkAAPNAALAoKQtoKClIKCAAIS4oKClIKCgoKC7gACKAARAqaCkoKClIKUAA0cooKClIIAEzDigoKUgoKUgoKUqJKCgpSCgpSCgpQAChaUggARHqKClKbSgoKUgoKCgoKU1pSUgpSqwpSCgqa2otiAlIKUlIKUlIK2gJSCgrS4graCgrQADhSCgpSmgqzSgpSClIKCgpSCgoKClJSUlIKUggADEMKClO6ypoKmgqaCpoIAAhgACQKs0oKUlJSmgoKCgpCkgpKCkraQAA8agqaCqqKClJSCgoKUAAIaAAoCrLIAAiAADQKClIKUgpQAGRqylKSklKaCqoKClKaCgpSClLSClLSmlLSClNS0", "242-242:1;270-270:1;330-339:1;332-334:1.1;357-359:1;510-512:1;522-528:2;647-647:1;652-654:2;656-656:3", "", "757=String/1/2/1,Until/1/1/2,String/2/2/2;864=stringify/1/2/1,stringify/2/2/2")]
+[assembly: GoPositionMap("context/context.go", "context.cs", "AKYBzgK4AAgIgoLssqaCpoKmggAKCoIACgqCrsKuwgAIIPKCkAAPNAALAoKQtoKClIKCAAIS4oKClIKCgoKC7gACKAARAqaCkoKClIKUABEcooKClIIAEzDigoKUgoKUgoKUqJKCgpSCgpSCgpQAChaUggARHqKClKbSgoKUgoKCgoKU1pSUgpSqwpSCgqa2otiAlIKUlIKUlIK2gJSCgrS4graCgrQADhSCgpSmgqzSgpSClIKCgpSCgoKClJSUlIKUggADEMKClO6ypoKmgqaCpoIAAhgACQKs0oKUlJSmgoKCgpCkgpKCkraQAA8agqaCqqKClJSCgoKUAAIaAAoCrLIAAiAADQKClIKUgpQAGRqylKSklKaCqoKClKaCgpSClLSClLSmlLSClNS0", "242-242:1;270-270:1;330-339:1;332-334:1.1;357-359:1;510-512:1;522-528:2;647-647:1;652-654:2;656-656:3", "", "761=String/1/2/1,Until/1/1/2,String/2/2/2;868=stringify/1/2/1,stringify/2/2/2")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -152,6 +152,7 @@ public static partial class context_package
 // the body's frame as the Go method.
 // <MethodForwarders>
 partial class contextᴛafterFuncCtx {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static (time.Time, bool) Deadline(this afterFuncCtx recvᴛ) => context_package.Deadline⁔(recvᴛ);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void cancel(this ж<afterFuncCtx> Ꮡa, bool removeFromParent, error err, error cause) => context_package.cancel⁔(Ꮡa, removeFromParent, err, cause);
 }
 partial class contextᴛbackgroundCtx {
