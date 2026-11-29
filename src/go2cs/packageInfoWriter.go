@@ -687,6 +687,12 @@ func writePackageInfoFile(packageInfoFileName string, mergeExisting bool) {
 		// Add new promoted interface implementations to package info file (hashset ensures uniqueness)
 		for interfaceName, implementations := range promotedInterfaceImplementations {
 			for implementation := range implementations {
+				// A generic struct's promotion names its definition, which only the typeof form can carry.
+				if strings.HasPrefix(implementation, openGenericImplementRecordPrefix) {
+					lines.Add(fmt.Sprintf("[assembly: GoImplement(%s, typeof(%s), Promoted = true)]", openGenericTypeofRef(implementation), qualifyLocalTypeRef(interfaceName)))
+					continue
+				}
+
 				lines.Add(fmt.Sprintf("[assembly: GoImplement<%s, %s>(Promoted = true)]", qualifyLocalTypeRef(implementation), qualifyLocalTypeRef(interfaceName)))
 			}
 		}
