@@ -590,10 +590,11 @@ func _cgoexp_55dd9c1e1280_sum_pts(a *struct {
 	}
 }
 
-// Cut (a)'s near-miss (P3's SHOULD-FIX 2 on 7f151c707d): the box over C's word serves its address and an array view
-// over it, as go-sqlite3 reads argv, but a direct *argv is refused by name at run time (NativeBox's reference floor),
-// where go reads C's first pointer.
-func TestCgoPhase5JADirectDereferenceOfACPointerArrayIsRefusedByName(t *testing.T) {
+// Cut (a)'s near-miss (P3's SHOULD-FIX 2 on 7f151c707d): beside the array view go-sqlite3 reads argv through, a direct
+// *argv reads C's first pointer and runs as go runs it. This arm was first written expecting a refusal by name (the
+// fold 47f963639a); its first hosted run read go and go2cs both printing "sum 3" on all four flavours (46298109495,
+// 46298114241, 46298118769), so the expectation, not the conversion, was wrong.
+func TestCgoPhase5JADirectDereferenceOfACPointerArrayRunsAsGoRunsIt(t *testing.T) {
 	files := map[string]string{}
 
 	for name, contents := range cgoPhase5SqliteArgv {
@@ -613,7 +614,7 @@ func TestCgoPhase5JADirectDereferenceOfACPointerArrayIsRefusedByName(t *testing.
 		t.Fatal("the program's export was not rewritten to dereference argv")
 	}
 
-	runCgoPhase4With(t, cgoPhase4Case{files: files, sideUnits: 2, refusedAtRun: []string{"a managed reference where Go stores words"}})
+	runCgoPhase4With(t, cgoPhase4Case{files: files, sideUnits: 2})
 }
 
 // Cut (b), offline: a C struct no preamble defines, which cmd/cgo writes as a type over runtime/cgo's Incomplete, is a
