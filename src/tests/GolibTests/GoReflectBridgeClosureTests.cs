@@ -457,21 +457,25 @@ public class GoReflectBridgeClosureTests
     [TestMethod]
     public void NewOfAStructStillRunsItsFieldInitializers()
     {
-        // The other half of the same rule, and the reason the carve-out is by KIND rather than
-        // wholesale: running the parameterless constructor is what materializes a struct's
-        // fixed-size ARRAY fields from the initializers the converter emits into it.
+        // The other half of the same rule: a struct's fixed-size ARRAY fields are materialized from the
+        // initializers the converter emits into its constructor. Since 2026-11-28 new(T) builds that zero
+        // with GoZero<T> rather than Activator, so the constructor runs through go2cs-gen's registered
+        // factory or, as here, its construction hook (NewZeroParityTests pins every kind).
         withArray value = @new<withArray>().Value;
 
         Assert.IsNotNull(value.Fixed);
         Assert.AreEqual(4, (int)value.Fixed.Length);
     }
 
+    // The construction hook exactly as go2cs-gen writes it on a needy struct it cannot register.
     [GoType]
-    private struct withArray
+    private struct withArray : IGoZeroConstructed
     {
         public array<byte> Fixed = new(4);
 
         public withArray() { }
+
+        object IGoZeroConstructed.GoZeroNew() => new withArray();
     }
 
     // ---- a pointer descriptor carries its POINTEE's array dims -------------------------------------

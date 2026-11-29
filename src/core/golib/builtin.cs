@@ -1106,7 +1106,14 @@ public static partial class builtin
                 // An element that owns array storage is copied element by element instead
                 // (GoElementCopy.CopyInto), so the two slices never share an inner array; that test
                 // folds at JIT time too.
-                Span<T2> source = src.ToSpan();
+                //
+                // A slice of C memory of a C struct that holds a pointer word (slice<T>.IsNativeStructWindow) has no
+                // span: copy out of one decodes its elements, and copy into one is refused by name, since a whole
+                // element store would write managed references where C keeps words.
+                if (dst.IsNativeStructWindow)
+                    throw go.slice<T1>.StructWindowRefusal("copy into");
+
+                Span<T2> source = src.IsNativeStructWindow ? src.NativeStructValues() : src.ToSpan();
 
                 GoElementCopy.CopyInto<T1>(Unsafe.As<Span<T2>, Span<T1>>(ref source)[..(int)min], dst.ToSpan()[..(int)min]);
             }
@@ -1553,6 +1560,10 @@ public static partial class builtin
         // See the ISlice overload: zero-size elements are already their own zero value.
         if (GoZeroSizeFacts<T>.IsZeroSize)
             return;
+
+        // A slice of C memory of a C struct that holds a pointer word has no span to clear (slice<T>.IsNativeStructWindow).
+        if (slice.IsNativeStructWindow)
+            throw go.slice<T>.StructWindowRefusal("clear");
 
         clear(slice.ToSpan());
     }
@@ -2881,6 +2892,12 @@ public static partial class builtin
     {
         if (ShadowArrayBox<T>.Needed)
         {
+            // A C struct the converter marked (GoCgoStructAttribute), over memory the Go runtime did not allocate, is a
+            // native struct window at Go's stride (docs/phase4/DESIGN-array-pointer-doors.md 23.8): NativeArrayBox's
+            // view is slice<T>.OverNativeStructMemory, and its elements are reached through their boxes.
+            if (address != 0 && !GoOsMemory.Owns(address) && CgoStructWindow<T>.Admitted)
+                return NativeArrayBox<T>.Over(address, length, retainedSource);
+
             // A POINTER element over memory the Go runtime did not allocate is a foreign address, read from its
             // word (G's ruling, 2026-10-19; see NativePointerArrayBox and GoOsMemory). Ownership is asked FIRST, so
             // the runtime's own arena never reaches the door, which is E's registered opener (NativeArrayOpeners).
@@ -2894,6 +2911,12 @@ public static partial class builtin
         }
 
         return NativeArrayBox<T>.Over(address, length, retainedSource);
+    }
+
+    // Whether T is a marked C struct that a native struct window can carry: decided once per T.
+    private static class CgoStructWindow<T>
+    {
+        internal static readonly bool Admitted = NativeStructMarshal.IsCgoStruct(typeof(T)) && NativeStructMarshal.CgoValueDecodeRefusal(typeof(T)) is null;
     }
 
     // E for a pointer element T = ж<E>, else null: a pure type query, decided once per T.
@@ -3062,14 +3085,28 @@ public static partial class builtin
     /// Creates a heap allocated pointer reference to a new zero value instance of type.
     /// </summary>
     /// <returns>Pointer to heap allocated zero value of provided type.</returns>
-    public static ж<T> @new<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicConstructors)] T>()
+    /// <remarks>
+    /// <para>
+    /// Go's <c>new(T)</c> is a pointer to the ZERO value of <typeparamref name="T"/>, so the box holds exactly what
+    /// <see cref="GoZero{T}()"/> answers: a converted struct whose constructor builds something (a fixed-size array
+    /// field, a directional channel's stamp) from its registered factory or its generated hook, and
+    /// <c>default</c> for every other type. That is the nil container for a slice, a map and a channel
+    /// (<c>p := new([]int); *p == nil</c> in Go), nil for a reference or delegate type, and a zero-initialized
+    /// struct otherwise. There is no <c>where T : new()</c> bound, so a delegate type argument like
+    /// <c>atomic.Pointer[func()]</c> stays legal, and no reflection, so no trimming annotation on
+    /// <typeparamref name="T"/>.
+    /// </para>
+    /// <para>
+    /// golib's own <see cref="array{T}"/> and <see cref="@string"/> declare parameterless constructors that allocate
+    /// an EMPTY backing array, which Activator ran before; <c>default</c> leaves that backing null. Both read as length
+    /// 0 and compare equal to their default, and the zero a fixed-size <c>[N]E</c> needs is built by
+    /// <see cref="GoArrayZero.New{T, TDims}"/>, whose companion carries the length; this answer is the bare residual
+    /// <see cref="GoZero{T}()"/> already states.
+    /// </para>
+    /// </remarks>
+    public static ж<T> @new<T>()
     {
-        // No `where T : new()` bound: an unconstrained Go type parameter does not carry one, so that a
-        // delegate/func type argument like `atomic.Pointer[func()]` stays legal. Construct the zero value the
-        // way Go's `new(T)` does: a value type is zero-initialized via its parameterless ctor (running
-        // any field initializers, e.g. fixed-size array fields); a reference/delegate type is null — with
-        // the one kind-family where running that ctor is NOT Go's zero carved out by GoNewZero.
-        T value = GoNewZero<T>.UseDefault ? default! : Activator.CreateInstance<T>();
+        T value = GoZero<T>();
 
         // the same type gate as Ꮡ<T>(): a consumer type's box carries the field-view slot
         ж<T> box = BoxShape<T>.Slotted ? new SlottedStandardBox<T>(value) : new StandardBox<T>(value);
@@ -3079,31 +3116,12 @@ public static partial class builtin
         return box;
     }
 
-    // Whether `new(T)` must take `default(T)` rather than run T's parameterless constructor.
-    //
-    // Go's `new(T)` yields a pointer to the ZERO value of T, and for the three REFERENCE kinds that zero
-    // is the NIL one — `p := new([]int); *p == nil` and `p := new(map[K]V); *p == nil` are both true in
-    // Go. golib's container structs each declare a parameterless constructor that ALLOCATES (map<K,V>
-    // makes its backing Dictionary, slice<T> takes the empty array), and Activator.CreateInstance<T>
-    // honors a declared parameterless constructor — so `new(map[string]any)` and `new([]any)` handed back
-    // a pointer to a non-nil EMPTY container where Go hands back nil.
-    //
-    // Silently, which is why it lasted: the two differ only under `== nil`, len() agrees at 0, a range
-    // over either yields nothing, and encoding/json marshals them by the same branch. It surfaced through
-    // reflection, where the two zero-FABRICATION paths finally met — reflect.Zero/New build a zero through
-    // GoReflect.ZeroValueOf, which has always answered the NIL container for these kinds — so
-    // `reflect.DeepEqual(new([]any), reflect.New(typ).Interface())` compared a nil slice against an empty
-    // one and was false. That comparison is the precondition encoding/json's whole TestUnmarshal table
-    // checks before every subtest, and it blocked forty-odd of them. The two rules now agree by
-    // construction: this IS ZeroValueOf's classification, asked of the same KindOf.
-    //
-    // Every other kind must still RUN the constructor — that is what materializes a struct's fixed-size
-    // ARRAY fields from the initializers the converter emits into it (`= new(4)`).
-    private static class GoNewZero<T>
-    {
-        internal static readonly bool UseDefault =
-            !typeof(T).IsValueType || GoReflect.KindOf(typeof(T)) is GoReflect.Slice or GoReflect.Map or GoReflect.Chan;
-    }
+    // Until 2026-11-28 `new(T)` built its zero with Activator.CreateInstance<T>(), carving the slice, map and chan
+    // kinds and reference types out to `default` (GoNewZero<T>, which asked GoReflect.KindOf: an allocating
+    // container constructor made `new([]any)` a non-nil EMPTY slice, which reflect.DeepEqual against reflect.New's
+    // zero exposed in encoding/json's TestUnmarshal table). GoZero<T> answers the same nil containers and builds a
+    // needy struct the same way, without the DynamicallyAccessedMembers annotation Activator needed (IL2091 at every
+    // generic caller, P2's numeric-caster census, COORD 2026-11-28 option A).
 
     /// <summary>
     /// Creates a new reference for <typeparamref name="T"/>.

@@ -36,6 +36,14 @@ using static go.main_package;
 // this way is what keeps startup free of reflection.
 
 // <InterfaceImplementations>
+[assembly: GoImplement<Handler, Named>]
+[assembly: GoImplement<Handler, error>]
+[assembly: GoImplement<Handler, fmt_package.Stringer>]
+[assembly: GoImplement<Handler, hidden>]
+[assembly: GoImplement<tag, Named>]
+[assembly: GoImplement<tag, error>]
+[assembly: GoImplement<tag, fmt_package.Stringer>]
+[assembly: GoImplement<tag, hidden>]
 // </InterfaceImplementations>
 
 // <ImplicitConversions>
@@ -49,7 +57,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("MethodlessFuncTypeAssert.go", "MethodlessFuncTypeAssert.cs", "AAgWhIKUpoKCgpaC", "20-20:1")]
+[assembly: GoPositionMap("MethodlessFuncTypeAssert.go", "MethodlessFuncTypeAssert.cs", "AAgghIKUAAsWgoKCyIKCgpaigJKipIKCgpaClqKioqKClJCSgJKAkoCSgJKQkpCSkJKWgoI=", "46-46:1;51-51:1;67-67:2;68-68:3;69-69:4;70-70:5;71-71:6;72-72:7;73-73:8;74-74:9;78-78:10", "", "", "", "41:49,42:13")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -65,6 +73,9 @@ public static partial class main_package
     // via declarations below.
 
     // <TypeAccessibility>
+    internal partial interface hidden {}
+    internal partial struct tag {}
+    public partial interface Named {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import

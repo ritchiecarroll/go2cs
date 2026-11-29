@@ -2606,6 +2606,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckShadowRangeVarOverRecvName() => CheckTarget("ShadowRangeVarOverRecvName");
 
     [TestMethod]
+    public void CheckShadowedAssignTargetShapes() => CheckTarget("ShadowedAssignTargetShapes");
+
+    [TestMethod]
     public void CheckShadowedCompoundAssign() => CheckTarget("ShadowedCompoundAssign");
 
     [TestMethod]
@@ -2619,6 +2622,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckShadowedPointerParam() => CheckTarget("ShadowedPointerParam");
+
+    [TestMethod]
+    public void CheckShadowedSliceTargetAssign() => CheckTarget("ShadowedSliceTargetAssign");
 
     [TestMethod]
     public void CheckShadowedStdlibImportAlias() => CheckTarget("ShadowedStdlibImportAlias");
@@ -3194,7 +3200,13 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckVersionedImport() => CheckTarget("VersionedImport");
 
     [TestMethod]
+    public void CheckWaitGroupReuse() => CheckTarget("WaitGroupReuse");
+
+    [TestMethod]
     public void CheckWindowsNewCallback() => CheckTarget("WindowsNewCallback");
+
+    [TestMethod]
+    public void CheckWindowsSyscallFloatReturn() => CheckTarget("WindowsSyscallFloatReturn");
 
     [TestMethod]
     public void CheckWritevIovecSeam() => CheckTarget("WritevIovecSeam");

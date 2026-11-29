@@ -201,14 +201,15 @@
       "value": "\u1da0",
       "csharp": true,
       "goEscape": true,
-      "goTrailing": "Suffix of an sstring twin's canonical value delegate (Sprintf\u1da0). Variants: \u1da0 \u1da0\u1da0",
+      "goTrailing": "Marks a func value: an sstring twin's canonical value delegate (Sprintf\u1da0), golib's func-type assertion (x._\u1da0<F>()). Variants: \u1da0 \u1da0\u1da0",
       "csComment": [
-        "Suffixes the name of an sstring twin's canonical value delegate (`Sprintf\u1da0`) - the one",
-        "`static readonly` delegate every func-value site names, because a twinned function has no single",
+        "Marks a func value. It suffixes the name of an sstring twin's canonical value delegate (`Sprintf\u1da0`) - the",
+        "one `static readonly` delegate every func-value site names, because a twinned function has no single",
         "method group (see docs/phase4/DESIGN-sstring-twin-pilot.md). The converter names it; the",
-        "StrGenerator declares it."
+        "StrGenerator declares it. It also names golib's func-type assertion, `x._\u1da0<F>()`, whose delegate",
+        "type argument carries no trim annotation."
       ],
-      "note": "U+1DA0 - sstring twin canonical value delegate suffix, in the family of HoistedLiteralMarker (U+02E2) and HoistedConstMarker (U+1D9C). Shared with go2cs-gen, which emits the field."
+      "note": "U+1DA0 - sstring twin canonical value delegate suffix, and golib's func-type assertion `_\u1da0`, in the family of HoistedLiteralMarker (U+02E2) and HoistedConstMarker (U+1D9C). Shared with go2cs-gen, which emits the twin field, and golib."
     },
     {
       "name": "TrueMarker",
@@ -308,17 +309,17 @@
         "NamedWrapperValue is the name of the underlying-value property a named non-struct wrapper (slice,",
         "map, chan, array, numeric) declares when the Go type is itself NAMED `Value`: a member may not share",
         "its type's name (CS0542), so `type Value []byte` (go-json-experiment/json's jsontext.Value) keeps this",
-        "door in place of `Value`. Every other wrapper keeps the plain `Value`. The converter, the generator",
-        "and golib's by-name probes all spell it from here. It follows MapWrapperSet's door: U+203F keeps it",
-        "out of reach of every Go identifier."
+        "door in place of `Value`. Every other wrapper keeps the plain `Value`. The converter and the generator",
+        "spell it from here. It follows MapWrapperSet's door: U+203F keeps it out of reach of every Go",
+        "identifier."
       ],
       "csComment": [
         "NamedWrapperValue is the name of the underlying-value property a named non-struct wrapper (slice,",
         "map, chan, array, numeric) declares when the Go type is itself NAMED `Value`: a member may not share",
         "its type's name (CS0542), so `type Value []byte` (go-json-experiment/json's jsontext.Value) keeps this",
-        "door in place of `Value`. Every other wrapper keeps the plain `Value`. The converter, the generator",
-        "and golib's by-name probes all spell it from here. It follows MapWrapperSet's door: U+203F keeps it",
-        "out of reach of every Go identifier."
+        "door in place of `Value`. Every other wrapper keeps the plain `Value`. The converter and the generator",
+        "spell it from here. It follows MapWrapperSet's door: U+203F keeps it out of reach of every Go",
+        "identifier."
       ]
     },
     {

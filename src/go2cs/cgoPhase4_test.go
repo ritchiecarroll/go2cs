@@ -296,6 +296,26 @@ type cgoPhase4Case struct {
 	// sideUnits is the number of side translation units the conversion writes; 0 means 1 (cgo Phase 4b: a package whose
 	// other file defines a name compiles that file's unit too).
 	sideUnits int
+
+	// panicLine, when set, is a line both runs' stderr must carry, where both end the program the same way and print
+	// the same stdout first (cgo Phase 5: a callback's panic no Go code recovers).
+	panicLine string
+
+	// mn builds the converted program with twins and runs it on the M:N scheduler (GO2CS_MN=1) at GOMAXPROCS=1, both
+	// sides at that GOMAXPROCS, and reads F1's counters at exit (GO2CS_MN_READING=1): blocked=0 and p-free=1 at
+	// quiescence, where a leaked P handoff stays raised (cgo Phase 5, G's rows on §5). Without twins nothing is
+	// multiplexed and the scheduler never starts, so a single-package conversion, which imports no
+	// go.lib.twins.targets, gets the import in a Directory.Build.targets beside its project, as a -recurse output root
+	// carries it (moduleConverter.go), and GoTwinsFor names the project. A run that writes no reading fails.
+	mn bool
+
+	// mnRetake, with mn, requires the monitor to have retaken a P at least once (the reading's retakes=): the premise of
+	// a row about the retaken path, checked rather than assumed.
+	mnRetake bool
+
+	// mnHandoff, with mn, requires at least one P handoff (the reading's handoffs=): a row about a callback that blocks
+	// must block, or a channel ready early turns it into a plain callback that stays green (G's SHOULD on Phase 5).
+	mnHandoff bool
 }
 
 // runCgoPhase4With converts one case, checks the side library, and where the build tests are on, builds the program
@@ -410,6 +430,13 @@ func runCgoPhase4With(t *testing.T, c cgoPhase4Case) {
 	}
 
 	libraryEnv := cgoG1LibraryEnv(probeDir)
+	csEnv := libraryEnv
+
+	if c.mn {
+		libraryEnv = append(append([]string{}, libraryEnv...), "GOMAXPROCS=1")
+		csEnv = append(append([]string{}, libraryEnv...), "GO2CS_MN=1", "GO2CS_MN_READING=1")
+	}
+
 	arm := cgoG1Arm{name: "all"}
 	goRun := runCgoG1(t, []string{goProgram}, arm, empty, libraryEnv)
 
@@ -422,6 +449,20 @@ func runCgoPhase4With(t *testing.T, c cgoPhase4Case) {
 	started := time.Now()
 	dotnetBuild := exec.Command(dotnet, cgoBuildArgs(t, projects[0], runtime.GOOS, "")...)
 	dotnetBuild.Env = cgoBuildEnvironment()
+
+	if c.mn {
+		twins := `<Project>
+  <Import Project="$(go2csPath)core/golib/buildTransitive/go.lib.twins.targets"
+          Condition="'$(GoLibTwinsTargetsImported)' != 'true' and '$(go2csPath)' != '' and Exists('$(go2csPath)core/golib/buildTransitive/go.lib.twins.targets')" />
+</Project>
+`
+
+		if err := os.WriteFile(filepath.Join(filepath.Dir(projects[0]), "Directory.Build.targets"), []byte(twins), 0o644); err != nil {
+			t.Fatal(err)
+		}
+
+		dotnetBuild.Env = append(dotnetBuild.Env, "GoTwinsFor="+strings.TrimSuffix(filepath.Base(projects[0]), ".csproj"))
+	}
 	built, err := dotnetBuild.CombinedOutput()
 	buildErrors := cgoCompilerErrors(string(built))
 
@@ -432,9 +473,45 @@ func runCgoPhase4With(t *testing.T, c cgoPhase4Case) {
 	}
 
 	assembly := cgoBuiltAssembly(t, cgoBuildDir(t, output), projects[0])
-	csRun := runCgoG1(t, []string{dotnet, assembly}, arm, empty, libraryEnv)
+	csRun := runCgoG1(t, []string{dotnet, assembly}, arm, empty, csEnv)
+
+	if c.mn {
+		reading := ""
+
+		for _, line := range strings.Split(csRun.stderr, "\n") {
+			if strings.Contains(line, " p-free=") {
+				reading = strings.TrimSpace(line)
+			}
+		}
+
+		t.Logf("READING %s: M:N at GOMAXPROCS=1: %s", target, cgoPhase4MNKeys(reading))
+
+		if !strings.HasSuffix(reading, " blocked=0 p-free=1") {
+			t.Errorf("the M:N run did not end at base (blocked=0 p-free=1): %q", reading)
+		}
+
+		if c.mnHandoff && (strings.Contains(reading, " handoffs=0 ") || !strings.Contains(reading, " handoffs=")) {
+			t.Errorf("the M:N run was to block in its callback and hand its P off, and its reading shows no handoff: %q", cgoPhase4MNKeys(reading))
+		}
+
+		if c.mnRetake && (strings.Contains(reading, " retakes=0 ") || !strings.Contains(reading, " retakes=")) {
+			t.Errorf("the M:N run was to take the retaken path, and its reading shows no retake: %q", cgoPhase4MNKeys(reading))
+		}
+	}
 
 	t.Logf("READING %s: go exit %d %q; go2cs exit %d %q %s", target, goRun.exit, strings.TrimSpace(goRun.stdout), csRun.exit, strings.TrimSpace(csRun.stdout), cgoP3FirstLine(csRun.stderr))
+
+	if c.panicLine != "" {
+		if goRun.exit == 0 || !strings.Contains(goRun.stderr, c.panicLine) {
+			t.Fatalf("go was to end the program with %q, and exited %d:\n%s%s", c.panicLine, goRun.exit, goRun.stdout, lastLines(goRun.stderr, 8))
+		}
+
+		if csRun.exit != goRun.exit || csRun.stdout != goRun.stdout || !strings.Contains(csRun.stderr, c.panicLine) {
+			t.Errorf("the two runs differ:\n   go: exit %d %q\ngo2cs: exit %d %q\n%s", goRun.exit, goRun.stdout, csRun.exit, csRun.stdout, lastLines(csRun.stderr, 12))
+		}
+
+		return
+	}
 
 	if goRun.exit != 0 || goRun.stdout == "" {
 		t.Fatalf("go was to run the program to its end, and exited %d:\n%s%s", goRun.exit, goRun.stdout, lastLines(goRun.stderr, 8))
@@ -453,6 +530,21 @@ func runCgoPhase4With(t *testing.T, c cgoPhase4Case) {
 	if csRun.exit != goRun.exit || csRun.stdout != goRun.stdout {
 		t.Errorf("the two runs differ:\n   go: exit %d %q\ngo2cs: exit %d %q\n%s", goRun.exit, goRun.stdout, csRun.exit, csRun.stdout, lastLines(csRun.stderr, 12))
 	}
+}
+
+// cgoPhase4MNKeys is the M:N reading's keys this harness reports: the retakes and the F1 snapshots.
+func cgoPhase4MNKeys(reading string) string {
+	var keys []string
+
+	for _, field := range strings.Fields(reading) {
+		for _, key := range []string{"retakes=", "handoffs=", "blocked=", "p-free="} {
+			if strings.HasPrefix(field, key) {
+				keys = append(keys, field)
+			}
+		}
+	}
+
+	return strings.Join(keys, " ")
 }
 
 // cgoPhase4DebugSections names the debug sections an object file carries: ELF's and PE's .debug_*, Mach-O's __DWARF.

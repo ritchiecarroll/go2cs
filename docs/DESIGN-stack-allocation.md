@@ -116,7 +116,7 @@ positions split into `&T{}` 422, `make` 282, `new` 118, slice literal 34 and `ma
 when methods moved to their receiver's holder), read at master 4efe149858. src/core/math/big/nat.cs:238
 (`Ꮡelem<Word>(x.slice(0, cap(x)), cap(x) - 1) == Ꮡelem<Word>(y.slice(0, cap(y)), cap(y) - 1)`). src/core/math/big/arith.cs:116 (`if (Ꮡelem(z, 0) != Ꮡelem(x, 0)) {`).
 Both read `Ꮡ(…)` until 1.26.10.2 seat #10 gave the compare `Ꮡelem` (docs/phase4/DESIGN-element-address-compare.md).
-src/core/golib/builtin.cs:2542-2543 (`AllocationCounter.Count();`…`return new ElemRefBox<T>(target, index);`).
+src/core/golib/builtin.cs:2553-2554 (`AllocationCounter.Count();`…`return new ElemRefBox<T>(target, index);`).
 src/go2cs/escapeAnalysisOperations.go:40-41 (`Phase A never lowers a METHOD's pointer`…`parameters (the §10.1
 boundary in the ref-lowering doc)`). -->
 
@@ -184,7 +184,7 @@ its buffer comes from S2. <!-- src/core/golib/stackAppend.cs:47-48
 
 **S4 — inline the callee in the converter.** **Rejected**, because it breaks the one-for-one function boundaries the
 emitted code keeps so it reads like the Go source. reflect's TestMapIterSet disclosure argues from the same premise.
-<!-- src/core/reflect/go2cs_test_disclosures.json:97 (`The only route is inlining MapRange into its callers`). -->
+<!-- src/core/reflect/go2cs_test_disclosures.json:90 (`The only route is inlining MapRange into its callers`). -->
 
 ### The INLINED seam
 

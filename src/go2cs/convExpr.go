@@ -11,7 +11,10 @@ package main
 import (
 	"fmt"
 	"go/ast"
+	"go/constant"
+	"go/token"
 	"go/types"
+	"math"
 	"strconv"
 	"strings"
 )
@@ -569,24 +572,27 @@ func (v *Visitor) convExpr(expr ast.Expr, contexts []ExprContext) string {
 		return name
 	}
 
-	// Go gives an untyped constant the type of the integer TYPE PARAMETER it meets -- `return 1` in a func
+	// Go gives an untyped constant the type of the numeric TYPE PARAMETER it meets -- `return 1` in a func
 	// returning T, `var x T = 1 << n`, an argument for a T parameter, a []T element, the left operand of a
 	// shift typed T -- and C# has no implicit conversion from a numeric literal to a type parameter (CS0029,
 	// or CS0030 for a cast). So the outermost such constant is materialized once through golib's
 	// ConvertToType<T>, the same helper a `T(x)` conversion takes, and the constant inside renders as it
-	// always has: `ConvertToType<T>(1 << 3)`.
+	// always has: `ConvertToType<T>(1 << 3)`. A set that mixes integer and float kinds, or holds only floats,
+	// takes it too (`v * 3` with T ~int32 | ~float64 is `v * builtin.ConvertToType<T>(3)`). A constant
+	// EXPRESSION goes in folded, `v + 1<<40` as `v + builtin.ConvertToType<T>(1099511627776L)`, since C#
+	// would compute it in int (typeParamConstText).
 	if tp := v.typeParamConstType(expr); tp != nil && !v.renderingTypeParamConst {
 		v.renderingTypeParamConst = true
 		inner := v.convExprCore(expr, contexts)
 		v.renderingTypeParamConst = false
 
-		return fmt.Sprintf("builtin.ConvertToType<%s>(%s)", v.getCSharpTypeName(tp), stripOuterParens(inner))
+		return fmt.Sprintf("builtin.ConvertToType<%s>(%s)", v.getCSharpTypeName(tp), v.typeParamConstText(expr, stripOuterParens(inner)))
 	}
 
 	return v.convExprCore(expr, contexts)
 }
 
-// typeParamConstType reports the integer type parameter Go types a constant expression as, or nil: the
+// typeParamConstType reports the numeric type parameter Go types a constant expression as, or nil: the
 // condition under which convExpr materializes it through ConvertToType<T>.
 func (v *Visitor) typeParamConstType(expr ast.Expr) *types.TypeParam {
 	tv, ok := v.info.Types[expr]
@@ -595,11 +601,112 @@ func (v *Visitor) typeParamConstType(expr ast.Expr) *types.TypeParam {
 		return nil
 	}
 
-	if tp, ok := types.Unalias(tv.Type).(*types.TypeParam); ok && typeParamIsInteger(tp) {
+	if tp, ok := types.Unalias(tv.Type).(*types.TypeParam); ok && typeParamIsRealNumeric(tp) {
 		return tp
 	}
 
 	return nil
+}
+
+// typeParamConstText renders the inside of the ConvertToType<T> that materializes a constant as a numeric
+// type parameter. A literal and a named constant keep their own rendering (`3`, `3000000000`, `0.5D`, `five`):
+// C# gives each its exact value, and golib's long, ulong and double overloads take any of them. So does an
+// operator form whose value fits int32 (`1 << 3`), since a subtree whose own value leaves int32 is untyped and
+// overflowingConstLiteral has already folded it (`1099511627776L >> 20`). Any other operator form is FOLDED to
+// the exact value Go computes, because C# would evaluate it in its own int arithmetic: `1<<40` masks its shift
+// count to 5 bits and reads 256, `1<<31` reads -2147483648, and `1<<64` reads 1. A float operator form folds
+// too, even inside int32. The fold carries the suffix that picks golib's overload: L or UL past int32, and D
+// for a value that is not an integer or that fits no 64-bit integer,
+// and a fold that swallows a named constant keeps its source as a comment, as the other constant folds do
+// (floatContextConstLiteral).
+func (v *Visitor) typeParamConstText(expr ast.Expr, rendered string) string {
+	tv, ok := v.info.Types[expr]
+
+	if !ok || tv.Value == nil {
+		return rendered
+	}
+
+	var text string
+	fitsInt32 := false
+
+	value := tv.Value
+
+	// A float-kind value with no fraction (`1 << 40 * 1.5`, which a set holding an integer requires) renders
+	// as the integer it is. It is not exact in C# even inside int32: a double computes (0.1 + 0.2) * 10 as
+	// 3.0000000000000004 where Go's constant is 3, so only an INTEGER form inside int32 keeps its source.
+	floatForm := value.Kind() == constant.Float
+
+	if floatForm {
+		if integral := constant.ToInt(value); integral.Kind() == constant.Int {
+			value = integral
+		}
+	}
+
+	switch value.Kind() {
+	case constant.Int:
+		if i, exact := constant.Int64Val(value); exact {
+			inInt32 := i >= math.MinInt32 && i <= math.MaxInt32
+			fitsInt32 = inInt32 && !floatForm
+
+			if inInt32 {
+				text = strconv.FormatInt(i, 10)
+			} else {
+				text = strconv.FormatInt(i, 10) + "L"
+			}
+		} else if u, exact := constant.Uint64Val(value); exact {
+			text = strconv.FormatUint(u, 10) + "UL"
+		} else if f, _ := constant.Float64Val(value); !math.IsInf(f, 0) {
+			// Past 64 bits only a float set holds the value (`v / (1 << 64)`), and C# would read the shift as
+			// `1 << 0`. It goes in as a double, with its exact digits, as plain float code folds it.
+			text = value.ExactString() + "D"
+		}
+	case constant.Float:
+		if f, _ := constant.Float64Val(value); !math.IsInf(f, 0) {
+			text = strconv.FormatFloat(f, 'g', -1, 64) + "D"
+		}
+	}
+
+	keepsForm := fitsInt32 || isBareNumericLiteral(expr) || v.isNamedConstRef(expr)
+
+	if text == "" || keepsForm {
+		return rendered
+	}
+
+	if v.containsUntypedNamedConstRef(expr) {
+		return fmt.Sprintf("/* %s */ %s", strings.TrimSpace(v.getPrintedNode(expr)), text)
+	}
+
+	return text
+}
+
+// isBareNumericLiteral reports whether expr is an integer or float literal, signed or parenthesized.
+func isBareNumericLiteral(expr ast.Expr) bool {
+	switch e := ast.Unparen(expr).(type) {
+	case *ast.BasicLit:
+		return e.Kind == token.INT || e.Kind == token.FLOAT
+	case *ast.UnaryExpr:
+		return (e.Op == token.SUB || e.Op == token.ADD) && isBareNumericLiteral(e.X)
+	}
+
+	return false
+}
+
+// isNamedConstRef reports whether expr names a constant, `five` or `pkg.Five`.
+func (v *Visitor) isNamedConstRef(expr ast.Expr) bool {
+	var ident *ast.Ident
+
+	switch e := ast.Unparen(expr).(type) {
+	case *ast.Ident:
+		ident = e
+	case *ast.SelectorExpr:
+		ident = e.Sel
+	default:
+		return false
+	}
+
+	_, isConst := v.info.ObjectOf(ident).(*types.Const)
+
+	return isConst
 }
 
 // convExprCore is convExpr without the type-parameter constant materialization.

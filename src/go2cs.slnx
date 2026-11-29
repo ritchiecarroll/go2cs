@@ -1300,12 +1300,14 @@
     <Project Path="tests/Behavioral/ShadowedStdlibImportAlias/errors/ShadowedStdlibImportAlias.errors.csproj" />
     <Project Path="tests/Behavioral/SparseArrayIfaceElem/SparseArrayIfaceElem.csproj" />
     <Project Path="tests/Behavioral/SparseArrayNamedIntKey/SparseArrayNamedIntKey.csproj" />
+    <Project Path="tests/Behavioral/ShadowedAssignTargetShapes/ShadowedAssignTargetShapes.csproj" />
     <Project Path="tests/Behavioral/ShadowedCompoundAssign/ShadowedCompoundAssign.csproj" />
     <Project Path="tests/Behavioral/ShadowedHeapBoxReceiver/ShadowedHeapBoxReceiver.csproj" />
     <Project Path="tests/Behavioral/ShadowedImportConstLib/ShadowedImportConstLib.csproj" />
     <Project Path="tests/Behavioral/ShadowedImportConstUser/ShadowedImportConstUser.csproj" />
     <Project Path="tests/Behavioral/ShadowedInterfaceEmbed/ShadowedInterfaceEmbed.csproj" />
     <Project Path="tests/Behavioral/ShadowedPointerParam/ShadowedPointerParam.csproj" />
+    <Project Path="tests/Behavioral/ShadowedSliceTargetAssign/ShadowedSliceTargetAssign.csproj" />
     <Project Path="tests/Behavioral/ShadowedVarMethodCallLHS/ShadowedVarMethodCallLHS.csproj" />
     <Project Path="tests/Behavioral/ShadowLocalOverRecvName/ShadowLocalOverRecvName.csproj" />
     <Project Path="tests/Behavioral/ShadowRangeVarOverRecvName/ShadowRangeVarOverRecvName.csproj" />
@@ -1513,7 +1515,9 @@
     <Project Path="tests/Behavioral/VendoredPathModuleImport/text/transform/golang.org.x.text.transform.csproj" />
     <Project Path="tests/Behavioral/VersionedImport/VersionedImport.csproj" />
     <Project Path="tests/Behavioral/VersionedImport/vlib/vlib.v2.csproj" />
+    <Project Path="tests/Behavioral/WaitGroupReuse/WaitGroupReuse.csproj" />
     <Project Path="tests/Behavioral/WindowsNewCallback/WindowsNewCallback.csproj" />
+    <Project Path="tests/Behavioral/WindowsSyscallFloatReturn/WindowsSyscallFloatReturn.csproj" />
     <Project Path="tests/Behavioral/WrittenCaptureParam/WrittenCaptureParam.csproj" />
     <Project Path="tests/Behavioral/WsaProtocolInfo/WsaProtocolInfo.csproj" />
     <Project Path="tests/Behavioral/WsaSendtoRoundTrip/WsaSendtoRoundTrip.csproj" />

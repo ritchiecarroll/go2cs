@@ -54,6 +54,8 @@ func resetPackageState(pkg *packages.Package) {
 	cgoBindingsWritten = false
 	cgoRouteFunctions = nil
 	cgoRouteVariables = nil
+	cgoRouteFuncValues = nil
+	cgoRouteExportFuncs = nil
 	cgoCheckClosures = nil
 	currentPackagePath = pkg.PkgPath
 	packageInfoSystemClashes = systemUsingClashes(pkg.Types)
@@ -124,6 +126,7 @@ func resetPackageState(pkg *packages.Package) {
 	packageInlineAdmission = nil
 	packageInlineArrayRecords = nil
 	packageValueDecodeSites = nil
+	packageCgoStructIndexSites = nil
 	productionHoistedConstOrdinals = nil
 	metadataAnchorClassPrefix = ""
 	metadataAnchorLocalTypes = false

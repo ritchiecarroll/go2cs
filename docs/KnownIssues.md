@@ -521,7 +521,14 @@ one development machine, with the 1.24.13.5 packages; the hosted check measures 
 full, not only the parts the program uses. With the published 1.26.11.1 packages, on `linux-x64` (a 4-core cloud
 machine with 15 GB and .NET SDK 10.0.404), the README walkthrough's program, which uses github.com/fatih/color, took
 18 minutes 9 seconds to publish; the executable is 154.5 MB and runs in 0.21 seconds. A converted project pays the same
-cost, because it uses the same setting. With the 1.26.10.3 packages the walkthrough's program does not publish at
+cost, because it uses the same setting. Those packages leave the .NET SDK's identical-method folding on, and that
+pass takes most of the compiler's time; packages newer than 1.26.11.1 turn it off for a Native AOT publish unless
+the project sets `IlcFoldIdenticalMethodBodies`, which makes the publish several times faster and the executable
+larger ([Native AOT method body folding](Tuning.md#native-aot-method-body-folding)).
+<!-- 2026-11-28 (i9 seat claude/i9-aot-fold-default): the fold-off default. The 18 min 9 s reading is P3's on the
+     published 1.26.11.1 packages, which predate it; no publish with the new default has been timed on that machine,
+     so no figure is given. -->
+With the 1.26.10.3 packages the walkthrough's program does not publish at
 all on `linux-x64`: the compiler stops at the native string table's 2 GiB ceiling
 ([how to recognize it](Tuning.md#native-aot-method-body-folding)). A build, `dotnet run` and a publish without
 Native AOT are not affected. For the 1.24.13.7 packages and earlier, see
