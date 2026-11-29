@@ -236,7 +236,10 @@ func cgoExportParamOf(cName string, index int, t types.Type) (cgoExportParam, er
 			return cgoExportParam{pointee: cgoGoSideName(named)}, nil
 		}
 
-		// PROBE: a pointer to a pointer to a C struct (go-sqlite3's argv **C.sqlite3_value), as a native box of C's word.
+		// A pointer to a pointer to a C struct is C memory holding C pointers: go-sqlite3's callbackTrampoline and
+		// stepTrampoline take argv **C.sqlite3_value and read it as an array of argc C pointers. It crosses as a native
+		// box over C's first word (the pointee ж<S>), so unsafe.Pointer(argv) is C's address again and the array view
+		// over it reads C's pointers in place (COORD's ruling of 2026-11-29T05:01:51Z, cut (a)).
 		if inner, ok := types.Unalias(pointer.Elem()).(*types.Pointer); ok {
 			if named := cgoStructOf(inner.Elem()); named != nil {
 				return cgoExportParam{pointee: "\u0436<" + cgoGoSideName(named) + ">"}, nil
@@ -252,7 +255,7 @@ func cgoExportParamOf(cName string, index int, t types.Type) (cgoExportParam, er
 		return cgoExportParam{scalar: &scalar}, nil
 	}
 
-	return cgoExportParam{}, fmt.Errorf("cgo: //export %s's %s is %s, which go2cs does not take from C in an export yet (a C scalar, a void pointer or a pointer to a C type)", cName, role, t)
+	return cgoExportParam{}, fmt.Errorf("cgo: //export %s's %s is %s, which go2cs does not take from C in an export yet (a C scalar, a void pointer, a pointer to a C type, or a pointer to a pointer to a C struct)", cName, role, t)
 }
 
 // nativeType is the parameter's C# type in the thunk's native signature.

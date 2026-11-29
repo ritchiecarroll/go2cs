@@ -433,6 +433,7 @@ func (v *Visitor) visitTypeSpec(typeSpec *ast.TypeSpec, doc *ast.CommentGroup) {
 			// qualifier for the same reason (see canonicalizeQualifierRename).
 			csName = strings.ReplaceAll(csName, "@unsafe.", "unsafe_package.")
 			csName = canonicalizeQualifierRename(csName)
+			csName = cgoPseudoPackageMarker(csName)
 
 			access := v.consumePendingTypeAccess()
 
@@ -461,6 +462,20 @@ func (v *Visitor) visitTypeSpec(typeSpec *ast.TypeSpec, doc *ast.CommentGroup) {
 			// visitMapType); the GoType string names the instantiation in those parameters' terms.
 			typeParams, constraints := v.getGenericDefinition(identType)
 			inlineAttrs := v.recordTypeAccessibility("struct", getSanitizedIdentifier(name), typeParams, access, localNameRecord+wrapperValueCloneAttr(rhsType))
+
+			// cmd/cgo writes a C struct no preamble defines as a type over runtime/cgo's Incomplete (cmd/cgo gcc.go,
+			// `incomplete`), a zero-size type Go only ever holds by pointer. A converted package does not reference
+			// runtime/cgo, so wrapping it named a package the build cannot see (CS0234 in each struct's generated part,
+			// go-sqlite3's sqlite3, sqlite3_stmt and the rest). The opaque struct is emitted as Go's struct{} is, a plain
+			// empty struct of the package's own (COORD's ruling of 2026-11-29T05:01:51Z, cut (b)).
+			if cgoRouteActive && cgoIsIncomplete(rhsType) {
+				v.writeString(target, "%s%s%spartial struct %s {%s}", localName, inlineAttrs, access, getSanitizedIdentifier(name), v.newline)
+				v.writePendingTypeComment(target, identType)
+				target.WriteString(v.newline)
+				finish()
+
+				return
+			}
 
 			goTypeAttr, goTypeComment := goTypeMarker(rootGoTypeDescriptor(csName))
 			v.writeString(target, "%s%s%s%spartial struct %s%s%s%s;", localName, goTypeAttr, inlineAttrs, access, getSanitizedIdentifier(name), typeParams, goTypeComment, constraints)
@@ -509,7 +524,7 @@ func (v *Visitor) visitTypeSpec(typeSpec *ast.TypeSpec, doc *ast.CommentGroup) {
 				dimsAttr = dimsComment(dims)
 			}
 
-			goTypeAttr, goTypeComment := goTypeMarker(rootGoTypeDescriptor(pointerTypeName))
+			goTypeAttr, goTypeComment := goTypeMarker(rootGoTypeDescriptor(cgoPseudoPackageMarker(pointerTypeName)))
 			v.writeString(target, "%s%s%s%spartial class %s%s;", localName, goTypeAttr, dimsAttr, access, getSanitizedIdentifier(name), goTypeComment)
 			v.writePendingTypeComment(target, identType)
 			target.WriteString(v.newline)

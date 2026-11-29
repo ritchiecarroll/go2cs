@@ -13,6 +13,7 @@ import (
 	"debug/macho"
 	"debug/pe"
 	"encoding/json"
+	"io/fs"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -502,6 +503,7 @@ func runCgoPhase4With(t *testing.T, c cgoPhase4Case) {
 	t.Logf("READING %s: the converted program's build: %d distinct error(s) in %s", target, len(buildErrors), time.Since(started).Round(time.Second))
 
 	if err != nil {
+		cgoLogNamedGeneratedFiles(t, cgoBuildDir(t, output), buildErrors)
 		t.Fatalf("the converted program does not build: %v\n%s", err, lastLines(strings.ReplaceAll(string(built), "\r\n", "\n"), 40))
 	}
 
@@ -578,6 +580,39 @@ func cgoPhase4MNKeys(reading string) string {
 	}
 
 	return strings.Join(keys, " ")
+}
+
+// cgoLogNamedGeneratedFiles logs each generator output (.g.cs) a build error names, so a hosted red shows the emission
+// it failed on rather than its name alone (the go-sqlite3 compile seat: its seven errors were all in such files).
+func cgoLogNamedGeneratedFiles(t *testing.T, dir string, buildErrors []string) {
+	t.Helper()
+	logged := map[string]bool{}
+
+	for _, line := range buildErrors {
+		open := strings.LastIndex(line, "(")
+
+		if open < 0 || !strings.HasSuffix(line, ".g.cs)") {
+			continue
+		}
+
+		name := line[open+1 : len(line)-1]
+
+		if logged[name] {
+			continue
+		}
+
+		logged[name] = true
+
+		_ = filepath.WalkDir(dir, func(path string, entry fs.DirEntry, err error) error {
+			if err == nil && !entry.IsDir() && entry.Name() == name {
+				if contents, readErr := os.ReadFile(path); readErr == nil {
+					t.Logf("READING the generated %s:\n%s", name, lastLines(strings.ReplaceAll(string(contents), "\r\n", "\n"), 60))
+				}
+			}
+
+			return nil
+		})
+	}
 }
 
 // cgoPhase4DebugSections names the debug sections an object file carries: ELF's and PE's .debug_*, Mach-O's __DWARF.
