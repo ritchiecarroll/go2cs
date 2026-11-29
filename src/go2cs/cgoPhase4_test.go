@@ -19,6 +19,7 @@ import (
 	"path/filepath"
 	"regexp"
 	"runtime"
+	"sort"
 	"strconv"
 	"strings"
 	"testing"
@@ -857,6 +858,45 @@ func TestSqlite3ReadingOnTheSideBuild(t *testing.T) {
 			}
 
 			t.Logf("READING %s go-sqlite3 build: %v in %s, %d distinct error(s), by code %v", target, buildErr, time.Since(started).Round(time.Second), len(errors), codes)
+
+			// PROBE: a first run of go-sqlite3's own test host against go test (COORD's ruling of 2026-11-29T05:01:51Z: the
+			// next sizing after the compile seat). Reported, never asserted.
+			if buildErr == nil {
+				root := seedCgoScratchRoot(t, treeSrc)
+				testsOutput := filepath.Join(root, "core", "go-sqlite3")
+				started = time.Now()
+				tests := exec.Command(driverBinary(t), "-go2cspath", root, "-cgo", "-tests", "-test-action", "all", "-test-timeout", "15m", module.Dir, testsOutput)
+				tests.Env = append(env, "GO2CS_CGO_BUILD=1")
+				testsOut, testsErr := tests.CombinedOutput()
+				t.Logf("READING %s go-sqlite3 tests: exit %v in %s; output ends:\n%s", target, testsErr, time.Since(started).Round(time.Second), lastLines(string(testsOut), 25))
+
+				if data, readErr := os.ReadFile(filepath.Join(testsOutput, "go2cs_test_comparison.json")); readErr == nil {
+					var record testComparison
+
+					if json.Unmarshal(data, &record) == nil {
+						counts := map[string]int{}
+						var differ []string
+
+						for name, verdict := range record.Go {
+							csharp := record.CSharp[name]
+							counts["go "+verdict+" / go2cs "+csharp]++
+
+							if verdict != csharp && len(differ) < 40 {
+								differ = append(differ, name+": go "+verdict+", go2cs "+csharp)
+							}
+						}
+
+						sort.Strings(differ)
+						t.Logf("READING %s go-sqlite3 tests: status %q matched %v, %d go verdicts, %d go2cs verdicts, by pair %v, %d error(s): %q", target, record.Status, record.Matched, len(record.Go), len(record.CSharp), counts, len(record.Errors), record.Errors)
+
+						for _, line := range differ {
+							t.Logf("READING %s go-sqlite3 tests differ: %s", target, line)
+						}
+					}
+				} else {
+					t.Logf("READING %s go-sqlite3 tests: no comparison record: %v", target, readErr)
+				}
+			}
 
 			for i, e := range errors {
 				if i == 60 {
