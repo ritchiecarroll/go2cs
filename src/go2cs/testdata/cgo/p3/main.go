@@ -83,6 +83,18 @@ struct go2cs_probe_rec
     struct go2cs_probe_pair pair;
 };
 
+// Door B's nested member: an array inside a nested struct, beside a pointer word.
+struct go2cs_probe_inner
+{
+    int arr[2];
+};
+
+struct go2cs_probe_outer
+{
+    const void *ptr;
+    struct go2cs_probe_inner inner;
+};
+
 int go2cs_probe_cursor_set(struct go2cs_probe_cursor *cursor, char *buffer, int k);
 void go2cs_probe_cursor_poke_prev(struct go2cs_probe_cursor *cursor);
 struct go2cs_probe_cursor go2cs_probe_cursor_at(char *buffer, int k);
@@ -650,6 +662,41 @@ func main() {
 		rec := &recs[0]
 		v := *rec
 		fmt.Println("slicereckeptvalue", int(v.vals[1]))
+		C.free(p)
+	case "slicenodekeptvalue":
+		// Door B: the whole element of an array-free C struct with a pointer word, read through a pointer to it, and the
+		// same read in a function handed the slice, a decode by value as through the index (P3 185725Z, finding 1).
+		// go run prints:
+		//   slicenodekeptvalue 7 true 7
+		size := C.size_t(unsafe.Sizeof(C.struct_go2cs_probe_node{}))
+		p := C.malloc(2 * size)
+		C.memset(p, 0, 2*size)
+		ns := unsafe.Slice((*C.struct_go2cs_probe_node)(p), 2)
+		ns[1].value = 7
+		n1 := &ns[1]
+		nv := *n1
+		fmt.Println("slicenodekeptvalue", int(nv.value), nv.next == nil, int(cgoNodeAt(ns, 1).value))
+		C.free(p)
+	case "slicerecmembergo":
+		// Door B: a slice of an array member of a C struct in Go memory, taken through an index. Copy into it, a store
+		// through a kept one, and clear, each landing in the Go slice's element (P3 185725Z, NIT 2). go run prints:
+		//   slicerecmembergo 3 0 9 6
+		gs := make([]C.struct_go2cs_probe_rec, 2)
+		n := copy(gs[1].vals[:], []C.int{4, 5, 6})
+		sl := gs[1].vals[1:]
+		sl[0] = 9
+		clear(gs[1].vals[:1])
+		fmt.Println("slicerecmembergo", n, int(gs[1].vals[0]), int(gs[1].vals[1]), int(gs[1].vals[2]))
+	case "slicerecnested":
+		// Door B: a slice of an array member of a nested struct of a C struct in C memory, taken through an index
+		// (P3 185725Z, NIT 2). go run prints:
+		//   slicerecnested 2 3 4
+		size := C.size_t(unsafe.Sizeof(C.struct_go2cs_probe_outer{}))
+		p := C.malloc(size)
+		C.memset(p, 0, size)
+		outs := unsafe.Slice((*C.struct_go2cs_probe_outer)(p), 1)
+		n := copy(outs[0].inner.arr[:], []C.int{3, 4})
+		fmt.Println("slicerecnested", n, int(outs[0].inner.arr[0]), int(outs[0].inner.arr[1]))
 		C.free(p)
 	case "slicereckeptarray":
 		// Door B, refused by name (a narrowing, docs/Limitations.md): an element of an array member read through a
@@ -1315,6 +1362,13 @@ func main() {
 		fmt.Println("unknown arm", arm)
 		os.Exit(64)
 	}
+}
+
+// cgoNodeAt is the element at i of a slice of an array-free C struct with a pointer word, read through a pointer to it
+// in a function handed the slice (P3 185725Z, finding 1).
+func cgoNodeAt(ns []C.struct_go2cs_probe_node, i int) C.struct_go2cs_probe_node {
+	p := &ns[i]
+	return *p
 }
 
 // cgoColsInC is n records C filled in C memory, viewed through unsafe.Slice: door B's slice of a C struct that holds a

@@ -394,6 +394,8 @@ const (
 	cgoP3WindowAppend = "append within capacity over a slice of C memory of"
 	cgoP3WholeElement = "its CLR layout is not its Go layout (field ptr is a managed reference where Go stores the value inline)"
 	cgoP3ArrayMember  = "its CLR layout is not its Go layout (field vals is a managed reference where Go stores the value inline)"
+	// A nested struct holding an array member has no ref into C memory either, so a slice of that member is refused.
+	cgoP3NestedMember = "its CLR layout is not its Go layout (field inner is a managed reference where Go stores the value inline)"
 )
 
 // cgoP3Arms are the end-to-end program's arms. An arm with neither goFails nor csFails prints the same lines and exits
@@ -461,6 +463,9 @@ func cgoP3Arms() []cgoG1Arm {
 		{name: "slicecolkept"},
 		{name: "slicecolkeptvalue"},
 		{name: "slicereckeptvalue"},
+		{name: "slicenodekeptvalue"},
+		{name: "slicerecmembergo"},
+		{name: "slicerecnested", csFails: cgoP3NestedMember},
 		{name: "slicereckeptarray", csFails: cgoP3ArrayMember},
 		{name: "slicecolwhole", csFails: cgoP3WholeElement},
 		{name: "slicecolswap", csFails: cgoP3WholeElement},

@@ -385,11 +385,14 @@ the C bytes. Storing a whole element by value (`s[i] = v`, or a range statement 
 element of an array member (`s[i].a[j] = x`), and `copy` into, `clear` of or an `append` within the capacity of such
 a slice are refused by name. Through a pointer to an element (`p := &s[i]`) the fields and the whole element read as
 through the index, but an element of an array member (`p.a[j]`) is refused by name: read it as `s[i].a[j]`.
+A slice of an array member of a nested struct (`s[i].in.a[:]`) is refused by name.
 <!-- Door B's reference elements (P5, claude/p5-doorb-code; docs/phase4/DESIGN-array-pointer-doors.md 23.8), master
      once that seat lands. Arms against go run in src/go2cs/testdata/cgo/p3/main.go: slicecolsview, slicerecview,
      slicerecarrayread, slicerecarrayaddr, slicerecmember, slicecolrangego, slicecolsbyvalue, slicecolkept,
      slicecolkeptvalue and slicereckeptvalue as Go; slicerecarray, slicecolwhole, slicecolswap, slicecolrange,
-     slicecolcopy, slicecolclear, slicecolappend and slicereckeptarray refused by name (P3 CHANGES 172554Z). -->
+     slicecolcopy, slicecolclear, slicecolappend and slicereckeptarray refused by name (P3 CHANGES 172554Z).
+     Train 21 follow-up (P3 185725Z, SHOULD-FIX 1 and NIT 2): slicenodekeptvalue and slicerecmembergo as Go,
+     slicerecnested refused by name. -->
 
 On the master branch, a number made from a Go pointer (`unsafe.Pointer(uintptr(unsafe.Pointer(&x)) + off)`, in one
 expression or through a variable) is handed to C as a `void *` when it points into Go memory that holds no Go pointers,
