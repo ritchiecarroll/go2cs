@@ -293,19 +293,6 @@ func (set *cgoWrapperSet) copyMember(function, member string, depth int, m, g st
 			break
 		}
 
-		// PROBE HACK (wall 3 sizing, never lands): a C struct's unsafe.Pointer field is a uintptr word (visitStructType),
-		// so the member crosses through the void door as an unsafe.Pointer and comes back as its word.
-		if !strings.Contains(g, "[") {
-			switch mode {
-			case cgoCopyIn:
-				return fmt.Sprintf("%s%s = (nint)global::go.golib.GoCgoArgs.VoidPointerMember((%s)(%s), k);\n", indent, m, cgoVoidPointerType, g), nil
-			case cgoPinCheck:
-				return fmt.Sprintf("%sglobal::go.golib.GoCgoArgs.RequireWordOutsidePin((nuint)%s, g, f, function);\n", indent, m), nil
-			}
-
-			return fmt.Sprintf("%s%s = (uintptr)global::go.golib.GoCgoArgs.VoidPointerMemberBack((nuint)%s, c, function);\n", indent, g, m), nil
-		}
-
 		switch mode {
 		case cgoCopyIn:
 			return fmt.Sprintf("%s%s = (nint)global::go.golib.GoCgoArgs.VoidPointerMember(%s, k);\n", indent, m, g), nil

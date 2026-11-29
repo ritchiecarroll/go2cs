@@ -431,12 +431,6 @@ func (v *Visitor) visitStructType(structType *ast.StructType, identType types.Ty
 	var layoutFieldIndex int
 
 	for _, field := range structType.Fields.List {
-		// PROBE HACK (wall 3 sizing, never lands): cmd/cgo's explicit padding (`_ [4]byte`) in a C struct is a managed
-		// array<byte> field, which alone makes the struct reference-bearing. The CLR's sequential layout pads as C does.
-		if cgoIsCStructType(declaredStructType) && len(field.Names) == 1 && field.Names[0].Name == "_" {
-			continue
-		}
-
 		v.writeDocString(target, field.Doc, field.Pos())
 
 		// The field's Go struct tag rides in a comment at the end of each line that declares the field
@@ -616,15 +610,6 @@ func (v *Visitor) visitStructType(structType *ast.StructType, identType types.Ty
 		// the lost tuple names in the rare rerouted field.
 		if sig, isSignature := fieldType.(*types.Signature); isSignature && (sig.Variadic() || strings.Contains(goDisplayTypeName, "/")) {
 			csDisplayTypeName = v.getCSharpTypeName(fieldType)
-		}
-
-		// PROBE HACK (wall 3 sizing, never lands): a C struct's unsafe.Pointer field is a word, so the struct is
-		// blittable and golib's native array view serves an array of it over C memory. unsafe.Pointer converts to and
-		// from uintptr implicitly (an address-only pointer).
-		if cgoIsCStructType(declaredStructType) {
-			if basic, ok := types.Unalias(fieldType).(*types.Basic); ok && basic.Kind() == types.UnsafePointer {
-				csDisplayTypeName = "uintptr"
-			}
 		}
 
 		displayLenDeviation := token.Pos(len(csDisplayTypeName) - len(goDisplayTypeName))

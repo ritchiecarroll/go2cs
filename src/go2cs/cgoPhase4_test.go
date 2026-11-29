@@ -384,6 +384,26 @@ func runCgoPhase4With(t *testing.T, c cgoPhase4Case) {
 		t.Fatalf("a program whose preamble defines the C it calls did not convert on %s: %v\n%s", target, err, lastLines(combined, 30))
 	}
 
+	// PROBE (wall 3): the converted program's view and C-call lines, and its C struct declarations.
+	if strings.Contains(t.Name(), "Wall3") {
+		_ = filepath.WalkDir(output, func(path string, entry fs.DirEntry, err error) error {
+			if err != nil || entry.IsDir() || !strings.HasSuffix(path, ".cs") {
+				return nil
+			}
+
+			data, _ := os.ReadFile(path)
+
+			for n, line := range strings.Split(strings.ReplaceAll(string(data), "\r\n", "\n"), "\n") {
+				if strings.Contains(line, "AliasPointer") || strings.Contains(line, "go2cs_cols_fill(") || strings.Contains(line, "partial struct struct___") ||
+					strings.Contains(line, "GoCgoStruct") || strings.Contains(line, ".slice(") || strings.Contains(line, "ArrayPointer") || strings.Contains(line, " ptr;") {
+					t.Logf("READING wall3 dump %s:%d: %s", filepath.Base(path), n+1, strings.TrimSpace(line))
+				}
+			}
+
+			return nil
+		})
+	}
+
 	// The side library and its translation unit, beside the bindings (design §2.4).
 	sideDir := filepath.Join(cgoBuildDir(t, output), "cgo", strings.ReplaceAll(target, "/", "-"))
 
