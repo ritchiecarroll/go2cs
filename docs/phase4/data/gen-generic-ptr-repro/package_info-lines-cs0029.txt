@@ -1,0 +1,6 @@
+39:[assembly: GoImplement<kindCounter, Visitor<ж<Node>>>(Pointer = true)]
+40:[assembly: GoImplement<maskOf<nint>, Visitor<nint>>]
+41:[assembly: GoImplement<posSum, Visitor<ж<Node>>>(Pointer = true)]
+42:[assembly: GoImplement<ringSource<nint>, Source<nint>>(Pointer = true)]
+43:[assembly: GoImplement<shiftOf<nint>, Visitor<nint>>]
+44:[assembly: GoImplement<sliceSource<ж<Node>>, Source<ж<Node>>>(Pointer = true)]

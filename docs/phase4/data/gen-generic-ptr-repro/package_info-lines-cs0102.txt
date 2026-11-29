@@ -1,0 +1,10 @@
+// this way is what keeps startup free of reflection.
+
+// <InterfaceImplementations>
+[assembly: GoImplement<kindCounter, Visitor<ж<Node>>>(Pointer = true)]
+[assembly: GoImplement<maskOf<nint>, Visitor<nint>>]
+[assembly: GoImplement<posSum, Visitor<ж<Node>>>(Pointer = true)]
+[assembly: GoImplement<shiftOf<nint>, Visitor<nint>>]
+[assembly: GoImplement<sliceSource<nint>, Source<nint>>(Pointer = true)]
+[assembly: GoImplement<sliceSource<ж<Node>>, Source<ж<Node>>>(Pointer = true)]
+// </InterfaceImplementations>
