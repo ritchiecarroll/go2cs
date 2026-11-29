@@ -605,6 +605,14 @@ the body, so a declaration in the body that uses a loop variable's name (`v, odd
 is a new variable. It takes a `Δ` name, as any shadowing declaration does (`redeclare` and `redeclareVar` in
 `RangeFuncLoweredShapes`). In an ordinary function literal the same `:=` assigns to the parameter.
 
+**A pointer receiver the body uses takes the box form.** A lambda cannot capture a `ref` parameter, so a method
+whose pointer receiver is used in a converted loop body takes its receiver as the box, as a method with any
+capturing function literal does: `Result⁔(ж<ResponseRecorder> Ꮡrw)` in `net/http/httptest`, where the receiver
+was `ref ResponseRecorder rw`. For an exported method this is a change of public surface. The method holder
+keeps the `ж<T>` form of the method and loses the `ref T` form, so a caller that held the struct by value and
+called the method on it must call it through a pointer. `(*ResponseRecorder).Result` is the one exported method
+of the standard library that this changed.
+
 **The body's Go name.** Go names the body function `<outer>-range<N>`, counting the range-over-func bodies of
 the outer function from 1 in source order, a nested body after the body that holds it. `[GoFunc(…)]` records
 that name. A function literal inside a body is numbered as if it stood in the outer function

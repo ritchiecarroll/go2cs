@@ -436,6 +436,19 @@ try {
             $fcgiRead.Count -eq 1 -and $fcgiRead[0].DiagnosticId -ceq 'CP0001' -and $fcgiRead[0].Target -ceq $fcgiTarget -and
             $fcgiText.Contains('shadowing.md')) "$($fcgiRead.Count) entries: $(@($fcgiRead | ForEach-Object { "$($_.DiagnosticId) $($_.Target)" }) -join '; ')"
     }
+    # Range over a function as a call (docs/ConversionStrategies-Reference/labels-and-loop-variables.md): a pointer
+    # receiver that a lowered loop's body uses takes the box form, so net/http/httptest's (*ResponseRecorder).Result lost
+    # its ref form. One CP0002, the one failure the pinned tool read for the assembly against 1.26.11.1 (COORD
+    # 2026-11-29T07:19:52Z); it goes once .5 is published, as the other .5 files do. Tee is [char]0x1D1B.
+    $known += 'go.net.http.httptest'
+    if ($real.Contains('go.net.http.httptest')) {
+        $recorderRead = @(Read-GoApiCompatSuppressions $real['go.net.http.httptest'])
+        $recorderTarget = 'M:go.net.http.httptest' + [char]0x1D1B + 'ResponseRecorder.Result(go.net.http.httptest_package.ResponseRecorder@)'
+        $recorderText = [System.IO.File]::ReadAllText($real['go.net.http.httptest'])
+        Check 'httptest carries only the box-form receiver''s CP0002 and cites its section' (
+            $recorderRead.Count -eq 1 -and $recorderRead[0].DiagnosticId -ceq 'CP0002' -and $recorderRead[0].Target -ceq $recorderTarget -and
+            $recorderText.Contains('labels-and-loop-variables.md')) "$($recorderRead.Count) entries: $(@($recorderRead | ForEach-Object { "$($_.DiagnosticId) $($_.Target)" }) -join '; ')"
+    }
     # D6 (docs/phase4/DESIGN-darwin-arm64-flavour.md section 3): osx-arm64 ships the darwin/arm64 flavour, where it
     # shipped the darwin/amd64 flavour's bytes, so every public member darwin/amd64 declares and darwin/arm64 does not
     # leaves the osx-arm64 asset. The D6 census (P5, 2026-11-27, at 4a56f17a3a: the 20 packages with an arch folder built
