@@ -128,6 +128,29 @@ public unsafe class GoCgoElementsTests
         Assert.AreEqual(GoCgoCheck.Kind, window.At(new rec[3], 0), "another backing array is not this window's");
     }
 
+    // Door B on door 1: a pointer to an array over a native block (NativeArrayBox, a *[N]T over C memory) has no managed
+    // array to check and none to dereference, so its window is the address form, as a native-backed slice's is. Before
+    // the arm, Of read the array through p.Value, which that box refuses by name (the e2e arm slicecolsc).
+    [TestMethod]
+    public void APointerToAnArrayOverNativeMemoryTakesTheAddressForm()
+    {
+        rec* block = (rec*)System.Runtime.InteropServices.NativeMemory.AllocZeroed(3, (nuint)sizeof(rec));
+
+        try
+        {
+            ж<array<rec>> native = NativeArrayBox<rec>.Over((nuint)block, 3);
+            GoCgoWindow window = GoCgoWindow.Of(native);
+
+            Assert.AreEqual(GoCgoCheck.Kind, window.Single);
+            Assert.AreEqual(GoCgoCheck.Kind, window.At(new rec[3], 0), "the address form checks the element by its kind");
+            Assert.AreEqual(GoCgoCheck.Kind, window.At(new rec[3], 2));
+        }
+        finally
+        {
+            System.Runtime.InteropServices.NativeMemory.Free(block);
+        }
+    }
+
     [TestMethod]
     public void AnElementBeforeTheWindowCarriesAGoPointerAcrossAsZero()
     {
