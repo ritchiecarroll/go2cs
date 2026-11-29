@@ -463,6 +463,23 @@ namespace go.golib;
     }
 
     /// <summary>
+    /// A C function pointer handed to C (cgo Phase 5, E2): cmd/cgo gives Go one as <c>*[0]byte</c>. Nil crosses as 0, and
+    /// a pointer that aliases native memory (an <c>//export</c>'s thunk, whose address the bindings hand Go, or a
+    /// function pointer C handed Go) crosses as its address. A pointer into Go memory is refused by name: Go memory is no
+    /// C function, and C would call into it.
+    /// </summary>
+    public static nint FunctionPointer<T>(ж<T>? pointer, string function)
+    {
+        if (pointer is null || pointer.IsNilPointer)
+            return 0;
+
+        if (pointer.NativeAddress is var address and not 0)
+            return (nint)address;
+
+        throw RuntimeErrorPanic.ErrorString($"cgo: C.{function} was handed a pointer to Go memory where C expects a C function pointer, and go2cs refuses it: Go memory is no C function");
+    }
+
+    /// <summary>
     /// A pointer member's value as it is copied back out of a mirror: 0 is nil, the address the member was copied in as
     /// is the ORIGINAL pointer (so a member C left alone keeps its identity), and any other address is C memory.
     /// </summary>

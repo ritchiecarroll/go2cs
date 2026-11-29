@@ -122,13 +122,13 @@ standard library, and runs on Windows, Linux or macOS. **A longer evening:** lot
          goroutines;
        - osx-x64, macOS 15.7.9: kern.num_taskthreads 3072; the first failure at 3,051.
        Each is the cap less about 21 runtime and host threads, exact to the thread. The go statement itself throws
-       System.OutOfMemoryException, synchronously, from the thread start at src/core/golib/runtime/Goroutine.cs:1363
+       System.OutOfMemoryException, synchronously, from the thread start at src/core/golib/runtime/Goroutine.cs:1370
        (`GoroutineThreadPool.Run(() => Run(body, goroutine, bubble), stack);`); a smaller stack reserve does not raise
        the cap. Found when internal/synctest's TestWaitGroupManyBubbles (about 10,100 live goroutines) died on both mac
        runners at the 1.26.10.3 re-bank. A developer Mac's cap may differ. -->
   <!-- [Sizing M:N scheduling](DESIGN-mn-scheduler-sizing.md) has the measurements and what removing
        the limit would take (internal record, unlinked 2026-10-26, OQ-1). -->
-  <!-- Thread reuse: src/core/golib/runtime/Goroutine.cs:1363 `GoroutineThreadPool.Run(() => Run(body, goroutine, bubble), stack);`.
+  <!-- Thread reuse: src/core/golib/runtime/Goroutine.cs:1370 `GoroutineThreadPool.Run(() => Run(body, goroutine, bubble), stack);`.
        The figures are lane R's ParkStorm reading in docs/DESIGN-mn-scheduler-sizing.md §1 (Windows x64, 16 hardware
        threads, 31 GB RAM, Go 1.26.10, Release, today's 256 MiB stack reserve): 10,000 parked at 622 MB and 4.4 s against
        Go's 99 MB and 0.07 s; 100,000 at 5,904 MB and 302 s; 1,000,000 never parked within 600 s. -->
@@ -136,8 +136,8 @@ standard library, and runs on Windows, Linux or macOS. **A longer evening:** lot
   appears only when every goroutine, `main` included, waits on a nil channel or an empty `select {}`, and then
   with Go's goroutine blocks. A deadlock on an ordinary channel or lock blocks forever: break in with a debugger,
   where, by default, each goroutine is a thread named `goroutine-N`.
-  <!-- src/core/golib/runtime/Goroutine.cs:1107 `internal static bool IsForeverWait(WaitReason reason) =>`
-       and :1180 `internal static bool IsProvableDeadlock(IEnumerable<(WaitReason Reason, bool Readied, bool IsMain)> users)`. -->
+  <!-- src/core/golib/runtime/Goroutine.cs:1114 `internal static bool IsForeverWait(WaitReason reason) =>`
+       and :1187 `internal static bool IsProvableDeadlock(IEnumerable<(WaitReason Reason, bool Readied, bool IsMain)> users)`. -->
 * **Stacks don't grow.** By default, `main` runs on a thread that reserves 1 GiB, which covers Go's 1 GB limit for it, and
   a goroutine's thread reserves 256 MB (`GO2CS_GOROUTINE_STACK` changes it), or 16 MB when the converter proves it
   cannot recurse ([how](ConversionStrategies.md#goroutines)). Recursion past a thread's reserve ends the process
@@ -191,8 +191,10 @@ standard library, and runs on Windows, Linux or macOS. **A longer evening:** lot
 * **A func variable takes a pointer word stored into it only when the word is another func value's word.**
   `*(*unsafe.Pointer)(unsafe.Pointer(&f)) = p` copies the func when `p` was read the same way from another func,
   and nil is the nil func. A hand-built `funcval` whose word is a code address panics by name: go2cs does not bind a
-  function to a code address, which belongs with callbacks from C into Go, and those are not supported yet
+  function to a code address
   ([func words](ConversionStrategies-Reference/pointers.md#a-func-value-carried-as-a-number--one-word-per-static-function-through-gofunccookie)).
+  A callback from C into Go needs no such binding: C calls an `//export` through its native entry point, never
+  through a Go func value.
   This is the master branch. In go2cs 1.26.11.1 such a store is lost with no message: the func variable keeps the
   value it had, so a func that was nil stays nil and a call through it panics.
   <!-- 2026-11-23 .5 docs pass (P1), at master 97cca467a2: the store landed in train 5 (TC-13, claude/h-tc13-funcword,
@@ -467,11 +469,23 @@ check runs at the package's first C call rather than when it loads.
   is refused by name, and so is a name two of the package's files define as a global symbol, which C's link and Go's
   both reject. A file of the package's own that nothing the package's Go uses needs is left out of the conversion,
   and named (`warning GO2CS2017`): a constructor in it runs under go and not here;
-- `//export`;
+- an `//export` C calls on a thread no goroutine called C from (a thread the C library made), which ends the program
+  by name; an export C calls by its name rather than through a function pointer Go handed it; and an export that is
+  a method, returns more than one result or a result that is not a C scalar, or takes a parameter that is not a C
+  scalar, a `void *` or a pointer to a C type. An export C calls back through a pointer, on the thread of the Go call
+  into C, runs as Go runs it (cgo Phase 5). A panic in it reaches the Go code that called C, as it does under go, and
+  `recover()` there stops it; but C gets the result's zero value and runs on to the end of its call, where under go
+  the C frames between are abandoned. A further callback during that C call returns zero without running Go code, and
+  the panic arrives only when the C call returns: a C call that never returns (a loop that keeps calling back) never
+  delivers it, where go ends the program or unwinds at the panic;
+  <!-- cgo Phase 5, claude/h-cgo-p5-same-thread (DESIGN-cgo-phase5-same-thread.md; the owner's OQ-1 ruling, option (ii);
+       DESIGN-native-call-seam §14). Measured against go run by TestCgoPhase5* on cgo-e2e: linux 46190918867 at
+       5d709013f4, six arms. -->
 - a C variable whose type is not a C scalar or struct (an array, a pointer, a function pointer or a union);
   `C.x` of a scalar or struct type reads and writes the variable in place, as Go does, once a library the
   package links exports it;
-- a C function used as a value, and `go C.f(…)` with a pointer cmd/cgo checks;
+- a C function used as a value, unless it is an `//export` (its address is then the export's native entry point), and
+  `go C.f(…)` with a pointer cmd/cgo checks;
 - a C function Go's own cgo build does not import by its C name: one a header renames (macOS on x64 makes
   `fstat` the symbol `fstat$INODE64`), or one the C compiler inlines. go2cs cannot tell the two apart, so it
   refuses both rather than bind a function C would not call:

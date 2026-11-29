@@ -4,7 +4,9 @@
 // Use of this source code is governed by an MIT-style license
 // that can be found in the LICENSE file.
 
+using System;
 using System.Runtime.CompilerServices;
+using System.Runtime.ExceptionServices;
 
 namespace go.golib;
 
@@ -82,6 +84,11 @@ namespace go.golib;
     }
 
     /// <summary>The native call <see cref="Enter"/> opened has returned: Go's <c>exitsyscall</c>.</summary>
+    /// <remarks>
+    /// It may throw (DESIGN-native-call-seam §14, the owner's OQ-1 ruling): when an <c>//export</c> callback of this call
+    /// panicked, <see cref="GoCgoCallback.Panicked"/> recorded the panic, and it is rethrown here with its original trace, after
+    /// the depth and P bookkeeping, so the goroutine is left as a returning call leaves it.
+    /// </remarks>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static void Exit()
     {
@@ -100,6 +107,10 @@ namespace go.golib;
             goroutine.m_nativeHandedOff = false;
             GoScheduler.ExitBlocked();
         }
+
+        // Last, after the bookkeeping (§14): a callback of this call that panicked rethrows here.
+        if (goroutine.m_callbackPanic is not null)
+            DrainCallbackPanic(goroutine);
     }
 
     /// <summary>Native code calls back into Go: <c>cgocallbackg</c>'s <c>exitsyscall</c>.</summary>
@@ -136,6 +147,19 @@ namespace go.golib;
 
         goroutine.m_nativeDepth--;
         goroutine.EnterBlockedOn();
+    }
+
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static void DrainCallbackPanic(Goroutine goroutine)
+    {
+        // Only the call the panic belongs to rethrows it: the call at the depth Exit just closed.
+        if (goroutine.m_callbackPanicDepth != goroutine.m_nativeDepth + 1)
+            return;
+
+        ExceptionDispatchInfo panic = goroutine.m_callbackPanic!;
+
+        goroutine.m_callbackPanic = null;
+        panic.Throw();
     }
 
     /// <summary>The calling goroutine's transition depth (§12.3), or -1 on a thread with no goroutine identity.</summary>
