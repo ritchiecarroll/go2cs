@@ -194,7 +194,7 @@ in `internal/cpu`; `getisar0`, `getisar1`, `getpfr0` and `getzfr0` in `vendor/go
 and `rawVforkSyscall` in `syscall`. Most of them exist only in the arm64 builds; the rest are routines that the other
 builds also leave without a body. On osx-arm64 the list is the same less `rawVforkSyscall`, which only linux has, plus
 `getMIDR` in `internal/cpu`, which only linux calls.
-<!-- 2026-11-29 (visitor docs audit, KnownIssues.md:188-195): since D6 the shared arm64 folders (internal/cpu/arm64,
+<!-- 2026-11-29 (visitor docs audit, the arm64 entry): since D6 the shared arm64 folders (internal/cpu/arm64,
      vendor/golang.org/x/sys/cpu/arm64, runtime/arm64) compile into the darwin/arm64 flavour too, read at 3d30de24b9;
      rawVforkSyscall is in syscall/linux-arm64 only. The osx-arm64 list (less rawVforkSyscall, plus getMIDR) is P5's
      census, relayed by COORD 2026-11-29 194746Z (the audit's item (e)). -->
