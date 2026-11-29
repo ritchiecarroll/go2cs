@@ -158,12 +158,26 @@ $genRoot = Join-Path $Target 'gen'
 # the verify build stayed green because no standard-library package uses one, and the first program with an
 # inline array (golang.org/x/sys/windows) failed with 73 CS0246 'arrayN<>' errors. Both reference spellings are
 # read: $(go2csPath)gen\<name>\... (converted packages) and ../../gen/<name>/... (hand-owned ones).
-$analyzerReference = [regex]'<ProjectReference\b[^>]*\bInclude="(?<include>[^"]+)"[^>]*\bOutputItemType="Analyzer"'
+# Each reference is read element by element and then attribute by attribute, so the order of its attributes does not
+# matter. A project carrying more OutputItemType="Analyzer" than the analyzer elements read (an element the pattern
+# cannot delimit, such as one with a '>' inside a Condition) is refused, not skipped (P3's review, 2026-11-29).
+$projectReference = [regex]'<ProjectReference\b[^>]*>'
+$includeAttribute = [regex]'\bInclude="(?<include>[^"]+)"'
+$analyzerAttribute = 'OutputItemType="Analyzer"'
 $genSource = [System.IO.Path]::GetFullPath((Join-Path $srcRoot 'gen')).TrimEnd('\', '/')
 $analyzerProjects = @(Get-ChildItem -LiteralPath (Join-Path $srcRoot 'core') -Recurse -Filter *.csproj |
     Where-Object { $_.Name -notlike '*.tests.csproj' } | ForEach-Object {
+        $projectFile = $_.FullName
         $projectDir = $_.DirectoryName
-        foreach ($match in $analyzerReference.Matches([System.IO.File]::ReadAllText($_.FullName))) {
+        $text = [System.IO.File]::ReadAllText($projectFile)
+        $analyzerElements = @($projectReference.Matches($text) | Where-Object { $_.Value.Contains($analyzerAttribute) })
+        $analyzerMentions = [regex]::Matches($text, [regex]::Escape($analyzerAttribute)).Count
+        if ($analyzerMentions -ne $analyzerElements.Count) {
+            throw "$projectFile carries $analyzerMentions $analyzerAttribute but $($analyzerElements.Count) analyzer ProjectReference element(s) could be read: write each analyzer reference as one <ProjectReference ... /> element with no '>' inside it."
+        }
+        foreach ($element in $analyzerElements) {
+            $match = $includeAttribute.Match($element.Value)
+            if (-not $match.Success) { throw "$projectFile has an analyzer ProjectReference with no Include: $($element.Value)" }
             $include = $match.Groups['include'].Value.Replace('$(go2csPath)', "$srcRoot/")
             if (-not [System.IO.Path]::IsPathRooted($include)) { $include = Join-Path $projectDir $include }
             $resolved = [System.IO.Path]::GetFullPath($include)
@@ -171,7 +185,7 @@ $analyzerProjects = @(Get-ChildItem -LiteralPath (Join-Path $srcRoot 'core') -Re
                 $resolved.Substring($genSource.Length + 1)
             }
             if (-not $relative -or -not (Test-Path -LiteralPath $resolved)) {
-                throw "$($_.FullName) references the analyzer $($match.Groups['include'].Value), which is not a project under $genSource; this script stages only src\gen."
+                throw "$projectFile references the analyzer $($match.Groups['include'].Value), which is not a project under $genSource; this script stages only src\gen."
             }
             ($relative -split '[\\/]')[0]
         }

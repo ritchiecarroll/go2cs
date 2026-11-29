@@ -73,7 +73,17 @@ func TestDeployCoreStagesEveryGenInput(t *testing.T) {
 //
 // The guard: the core projects reference at least the two analyzers by both spellings, and the script derives
 // its staged set from those references rather than naming an analyzer to copy.
-var coreAnalyzerReference = regexp.MustCompile(`<ProjectReference\b[^>]*\bInclude="([^"]+)"[^>]*\bOutputItemType="Analyzer"`)
+//
+// A reference is read element by element and then attribute by attribute, so the order of its attributes does not
+// matter, and a csproj carrying more OutputItemType="Analyzer" than the analyzer elements read (an element the
+// pattern cannot delimit, such as one with a '>' inside a Condition) fails by name rather than reading green over a
+// skipped reference (P3's review of 650024abd5, 2026-11-29). deploy-core.ps1 applies the same two rules.
+var (
+	coreProjectReference = regexp.MustCompile(`<ProjectReference\b[^>]*>`)
+	coreIncludeAttribute = regexp.MustCompile(`\bInclude="([^"]+)"`)
+)
+
+const coreAnalyzerAttribute = `OutputItemType="Analyzer"`
 
 func TestDeployCoreStagesEveryCoreAnalyzer(t *testing.T) {
 	names := coreAnalyzerProjects(t)
@@ -134,7 +144,27 @@ func coreAnalyzerProjects(t *testing.T) []string {
 			return err
 		}
 
-		for _, m := range coreAnalyzerReference.FindAllStringSubmatch(string(data), -1) {
+		text := string(data)
+		var analyzerElements []string
+
+		for _, element := range coreProjectReference.FindAllString(text, -1) {
+			if strings.Contains(element, coreAnalyzerAttribute) {
+				analyzerElements = append(analyzerElements, element)
+			}
+		}
+
+		if mentions := strings.Count(text, coreAnalyzerAttribute); mentions != len(analyzerElements) {
+			t.Errorf("%s carries %d %s but %d analyzer ProjectReference element(s) could be read: a reference the pattern cannot delimit would be skipped by deploy-core.ps1 and by this guard", p, mentions, coreAnalyzerAttribute, len(analyzerElements))
+		}
+
+		for _, element := range analyzerElements {
+			m := coreIncludeAttribute.FindStringSubmatch(element)
+
+			if m == nil {
+				t.Errorf("%s has an analyzer ProjectReference with no Include: %s", p, element)
+				continue
+			}
+
 			include := strings.ReplaceAll(m[1], `\`, "/")
 			viaGo2csPath := strings.HasPrefix(include, "$(go2csPath)")
 
