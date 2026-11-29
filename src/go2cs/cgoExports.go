@@ -236,6 +236,13 @@ func cgoExportParamOf(cName string, index int, t types.Type) (cgoExportParam, er
 			return cgoExportParam{pointee: cgoGoSideName(named)}, nil
 		}
 
+		// PROBE: a pointer to a pointer to a C struct (go-sqlite3's argv **C.sqlite3_value), as a native box of C's word.
+		if inner, ok := types.Unalias(pointer.Elem()).(*types.Pointer); ok {
+			if named := cgoStructOf(inner.Elem()); named != nil {
+				return cgoExportParam{pointee: "\u0436<" + cgoGoSideName(named) + ">"}, nil
+			}
+		}
+
 		if scalar, err := cgoScalarOf(cName, role, pointer.Elem()); err == nil && !scalar.isVoid {
 			return cgoExportParam{pointee: scalar.goSide}, nil
 		}

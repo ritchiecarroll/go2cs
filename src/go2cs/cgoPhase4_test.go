@@ -769,6 +769,36 @@ func TestSqlite3ReadingOnTheSideBuild(t *testing.T) {
 
 	t.Logf("READING %s go-sqlite3 conversion's output ends:\n%s", target, lastLines(string(combined), 15))
 
+	if convertErr == nil && os.Getenv(cgoBuildEnv) == "1" {
+		framework := regexp.MustCompile(`<TargetFramework Condition="[^"]*">([^<]+)</TargetFramework>`).FindStringSubmatch(renderCsprojTemplate("Exe", "", ""))
+		dotnet := requireDotnetSdk(t, framework[1])
+		projects, _ := filepath.Glob(filepath.Join(cgoBuildDir(t, output), "*.csproj"))
+		t.Logf("READING %s go-sqlite3 projects: %q", target, projects)
+
+		if len(projects) == 1 {
+			started := time.Now()
+			build := exec.Command(dotnet, cgoBuildArgs(t, projects[0], runtime.GOOS, "")...)
+			build.Env = cgoBuildEnvironment()
+			built, buildErr := build.CombinedOutput()
+			errors := cgoCompilerErrors(string(built))
+			codes := map[string]int{}
+
+			for _, e := range errors {
+				codes[strings.Fields(e)[0]]++
+			}
+
+			t.Logf("READING %s go-sqlite3 build: %v in %s, %d distinct error(s), by code %v", target, buildErr, time.Since(started).Round(time.Second), len(errors), codes)
+
+			for i, e := range errors {
+				if i == 60 {
+					break
+				}
+
+				t.Logf("READING %s go-sqlite3 build error: %s", target, e)
+			}
+		}
+	}
+
 	// The side build's own compile of the amalgamation, with go list's flags for the package (OQ-2).
 	load := cgoLoad{env: env, dir: module.Dir}
 	toolchain, toolchainLine, err := cgoResolveToolchain(load, runtime.GOOS, runtime.GOARCH)
