@@ -3244,6 +3244,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckVariadicNamedEmptyIface() => CheckTarget("VariadicNamedEmptyIface");
 
     [TestMethod]
+    public void CheckVariadicNilSpread() => CheckTarget("VariadicNilSpread");
+
+    [TestMethod]
     public void CheckVariadicPackPassThrough() => CheckTarget("VariadicPackPassThrough");
 
     [TestMethod]
