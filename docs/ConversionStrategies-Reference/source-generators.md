@@ -470,12 +470,20 @@ internal static void ᴛDeferAdapters() =>
     global::go.GoDeferredRegistrations.Adapters.Defer(ᴛRegisterAdapters);
 ```
 
-When a lookup in a registry finds nothing, the registry runs every registration queued so far, each once, and
-looks again. A program whose lookups never miss runs none of them, so under the JIT less code is compiled at
-startup. An assembly loaded after a run queues its own
-registrations, and the next miss runs them. A caller that finds another thread running the queue waits for it.
+When a lookup in a registry finds nothing, the registry runs the registrations queued so far that could answer
+it, each once, and looks again. A registration names the types it registers in C#, so its assembly declares each
+of them or references the assembly that does; a miss runs only the queued registrations of assemblies that can
+name every converted type in its key (the value and the interface of an adapter lookup, the type of a zero value).
+No other queued registration could answer it. golib's own registrations, and any whose assembly the runtime
+cannot read, run on every miss. A program whose lookups never miss runs none of them, so under the JIT less code
+is compiled at startup, and a program that misses compiles only what could answer its misses: typescript-go-cs's
+checkdemo ran 32 registration methods at start-up where it once ran 675. An assembly loaded after a run queues
+its own registrations, and the next miss they could answer runs them. A caller that finds another thread running
+the queue waits for it.
 Under Native AOT nothing is lost: the queued method is a delegate the module initializer creates, so it, and
-every generic instantiation it names, is compiled ahead of time.
+every generic instantiation it names, is compiled ahead of time. Native AOT cannot read an assembly's references,
+so there a miss runs every queued registration, as before the key rule; that code is already compiled, and the
+cost the key rule removes is the JIT's.
 
 The queues live on `GoDeferredRegistrations` rather than on their registries, so queueing does not run a
 registry's static constructor (`GoTypeOps` registers the builtin types in its own). These module initializers
@@ -486,7 +494,10 @@ changes nothing.
 
 Guarded by GolibTests' `DeferredRegistrationTests`: the first miss of each registry (a native array, a constructed
 zero, an adapter, a container's operations, a variadic family) runs its queued registration, and a registration
-queued after a run is run by the next miss.
+queued after a run is run by the next miss. `DeferredRegistrationKeyTests` guards the key rule: a queued
+registration that cannot name a miss's key stays queued, a two-assembly adapter key runs the assembly that names
+both, a foreign value's adapter registered by a third assembly runs, and a registration that can name the key is
+run.
 <!-- The queueing initializer: src/gen/go2cs-gen/DeferredRegistration.cs:22
      (`public static string Initializer(string registry, string name)`). Its callers:
      src/gen/go2cs-gen/ImplementGenerator.cs:1731 (`DeferredRegistration.Initializer("Adapters", "Adapters")`),
@@ -494,16 +505,19 @@ queued after a run is run by the next miss.
      src/gen/go2cs-gen/EscapeRegistryGenerator.cs:408 (`DeferredRegistration.Initializer("EscapeRegistry", "EscapingContainers")`),
      src/gen/go2cs-gen/NativeArrayOpenerGenerator.cs:221
      (`DeferredRegistration.Initializer("NativeArrayOpeners", "NativeArrayOpeners")`).
-     The four queues: src/core/golib/GoDeferredRegistrations.cs:41 (`NativeArrayOpeners = new()`), :44
-     (`ZeroFactories = new()`), :47 (`Adapters = new()`), :53 (`EscapeRegistry = new()`); Defer :65
-     (`public void Defer(Action register)`); Run :83 (`internal bool Run()`); Native AOT :28
-     (`Native AOT is unchanged`). Each consumer runs its queue on a miss, then looks again:
-     src/core/golib/AdapterRegistry.cs:116 (`GoDeferredRegistrations.Adapters.Run()`),
-     src/core/golib/builtin.cs:1666 (`GoDeferredRegistrations.ZeroFactories.Run()`),
-     src/core/golib/GoTypeOps.cs:233 (`GoDeferredRegistrations.EscapeRegistry.Run()`),
-     src/core/golib/GoReflect.VariadicRegistry.cs:51 (`GoDeferredRegistrations.EscapeRegistry.Run()`),
-     src/core/golib/NativeArrayOpeners.cs:57 (`GoDeferredRegistrations.NativeArrayOpeners.Run()`), :67
-     (`GoDeferredRegistrations.NativeArrayOpeners.Run()`). Guard: src/tests/GolibTests/DeferredRegistrationTests.cs:212
+     The four queues: src/core/golib/GoDeferredRegistrations.cs:66 (`NativeArrayOpeners = new()`), :69
+     (`ZeroFactories = new()`), :72 (`Adapters = new()`), :78 (`EscapeRegistry = new()`); Defer :129
+     (`public void Defer(Action register)`); Run :153 (`internal bool Run()`); the keyed run :203
+     (`internal bool RunFor(Type first, Type? second = null)`); Native AOT :52 (`Native AOT is unchanged`). Each
+     consumer runs the registrations that can name its key on a miss, then looks again:
+     src/core/golib/AdapterRegistry.cs:116 (`GoDeferredRegistrations.Adapters.RunFor(key.Item1, interfaceType)`),
+     src/core/golib/builtin.cs:1666 (`GoDeferredRegistrations.ZeroFactories.RunFor(typeof(T))`),
+     src/core/golib/GoTypeOps.cs:233 (`GoDeferredRegistrations.EscapeRegistry.RunFor(type)`),
+     src/core/golib/GoReflect.VariadicRegistry.cs:51 (`GoDeferredRegistrations.EscapeRegistry.RunFor(familyType)`),
+     src/core/golib/NativeArrayOpeners.cs:57 (`GoDeferredRegistrations.NativeArrayOpeners.RunFor(element)`), :67
+     (`GoDeferredRegistrations.NativeArrayOpeners.RunFor(element)`). The key rule (G, 2026-11-29, instrument 2 of
+     docs/phase4/DESIGN-type-registry-reach.md: checkdemo-min 3,712 -> 3,580 ms, A/A -0.5%, 20 rotated rounds) is
+     in the comment of GoDeferredRegistrations.cs. Guard: src/tests/GolibTests/DeferredRegistrationTests.cs:212
      (`public void ARegistrationQueuedAfterARunIsRunByTheNextMiss()`). The startup measurement is in the comment of
      GoDeferredRegistrations.cs (PerfStartup, 2026-10-22, win-x64 JIT, median of 9 interleaved runs: 4,402 -> 3,188
      methods compiled at startup, 706 -> 627 ms wall); not re-measured by any guard. -->
