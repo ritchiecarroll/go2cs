@@ -9,7 +9,10 @@ using System.Reflection;
 using System.Runtime.CompilerServices;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using go;
+using go.golib;
 using static go.builtin;
+using Δruntime = go.runtime_package;
+using fmt = go.fmt_package;
 using sha3 = go.crypto.sha3_package;
 
 namespace GolibTests;
@@ -57,6 +60,30 @@ public class NewZeroParityTests
     // The box's own storage, as the converter reads it (`*p == nil` on a `new(any)` emits `p.ValueSlot == nil`).
     // Value is the guarded dereference, which answers nil for a box whose reference-typed value is null.
     private static T NewValue<T>() => @new<T>().ValueSlot;
+
+    // What recover() sees when fn panics, run in a frame shaped as the converter emits `defer func() { r = recover() }()`
+    // (RuntimeErrorPanicValueTests' helper). A .NET exception that is not a Go panic escapes, which is itself a failure.
+    private static object? PanicValue(Action fn)
+    {
+        object? recovered = null;
+        GoFrame frame = default;
+
+        try
+        {
+            frame.Push(() => recovered = recover());
+            fn();
+        }
+        catch (Exception ex) when (GoFrame.IsPanic(ex, out PanicException? p))
+        {
+            GoFrame.Capture(p);
+        }
+        finally
+        {
+            frame.Run();
+        }
+
+        return recovered;
+    }
 
     // SHA3 holds a fips140 sha3.Digest, whose `a [200]byte` is the fixed-array field.
     private static nint DigestStateLength(sha3.SHA3 value)
@@ -107,6 +134,50 @@ public class NewZeroParityTests
         // The zero-shape change: the constructor's EMPTY backing against default's NULL one. Equal, and both length 0.
         Assert.IsTrue(value == new array<int>(), "the constructed empty array compares equal");
         Assert.AreEqual((nint)0, new array<int>().Length, "and is length 0");
+    }
+
+    [TestMethod]
+    public void TheNullBackingArrayBehavesAsGosEmptyArray()
+    {
+        // Every read goes through the backing's empty fallback (array.cs Backing), so the default shape is Go's [0]T
+        // in each use, not only in len and ==. P3's review of new<T>, NIT 2.
+        array<int> value = NewValue<array<int>>();
+
+        int ranged = 0;
+
+        foreach (int _ in value)
+            ranged++;
+
+        Assert.AreEqual(0, ranged, "range yields nothing");
+
+        slice<int> whole = value[..];
+
+        Assert.AreEqual((nint)0, len(whole), "a[:] has length 0");
+        Assert.AreEqual((nint)0, cap(whole), "and capacity 0");
+        Assert.IsFalse(whole == nil, "and is not nil: Go's a[:] points at the array");
+
+        slice<int> grown = append(whole, 7);
+
+        Assert.AreEqual((nint)1, len(grown), "append onto it grows a new backing");
+        Assert.AreEqual(7, grown[0]);
+
+        Assert.AreEqual("[]", fmt.Sprint(value).ToString(), "it prints as Go prints a [0]int");
+
+        object? recovered = PanicValue(() => _ = value[0]);
+
+        Assert.IsNotNull(recovered, "an index panics");
+        Assert.IsTrue(recovered._<Δruntime.Error>(out Δruntime.Error? error), "with Go's run-time error, not a NullReferenceException");
+        Assert.AreEqual("runtime error: index out of range [0] with length 0", error!.Error().ToString());
+    }
+
+    [TestMethod]
+    public void TheNullBackingStringBehavesAsGosEmptyString()
+    {
+        @string value = NewValue<@string>();
+
+        Assert.AreEqual(0, value.Bytes.Length, "its bytes are an empty span");
+        Assert.IsTrue(value + "go" == "go", "concatenation treats it as \"\"");
+        Assert.AreEqual("", fmt.Sprint(value).ToString(), "it prints as Go prints \"\"");
     }
 
     [TestMethod]

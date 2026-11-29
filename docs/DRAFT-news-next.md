@@ -192,6 +192,12 @@ and match Go's test results. C# written by hand against converted code may need 
   already refuses to build against such a package (GO2CS3002). Rebuild it with this release.
   <!-- 2026-11-28 (P2): the IL2091 numeric-caster seat (COORD rulings 065546Z and 122949Z, P3 read 122533Z SHOULD 2);
        the floor comment in src/core/golib/buildTransitive/go.lib.targets names it. -->
+- **[QUEUED claude/p2-new-zero (train 20, tip in its READY post)]** **`@new<T>()` of a struct you wrote in C# holds
+  its `default`.** golib builds Go's `new(T)` without reflection now, so a converted package trims cleanly. A converted
+  struct is still constructed as before. A hand-written C# struct is not: its parameterless constructor and field
+  initializers no longer run under `@new<T>()`. Box a constructed one with `Ꮡ(new MyStruct())`.
+  <!-- 2026-11-29 (P2): the new<T> seat (COORD 151238Z item 2, option A; P3 read 004342Z NIT 3).
+       docs/ConsumingGoFromCSharp.md, Pointers, says the same. -->
 
 **What changed.**
 

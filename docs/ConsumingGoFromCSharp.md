@@ -571,6 +571,13 @@ counter.Value = 2;
 
 `count` is still 1: the box holds a copy.
 
+`@new<T>()` holds Go's zero value of `T`. For a converted type that is what Go's `new(T)` gives. For a struct you
+write in C# yourself, it is the struct's `default`: its parameterless constructor and field initializers do not run.
+To box a constructed value, write `Ꮡ(new MyStruct())`.
+<!-- 2026-11-29 (P2, the new<T> seat, P3's review NIT 3): @new<T> builds its zero with GoZero<T>, which constructs a
+     struct only through the hook or factory go2cs-gen writes on a converted one; before, Activator ran the
+     parameterless constructor of any struct. src/core/golib/builtin.cs, @new<T>. -->
+
 ## Goroutines and channels
 
 `goǃ` starts a goroutine, from C# as from converted Go, and a Go channel is `channel<T>`, with `Send` and

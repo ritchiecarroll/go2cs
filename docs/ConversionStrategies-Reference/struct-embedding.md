@@ -39,7 +39,7 @@ instead of `default!`: `var s shadowed` emits `shadowed s = new(nil);`, an unini
 `new(new shadowed(nil))`), and a named result `(r shadowed)` declares `shadowed r = new(nil);`. The **generator**
 builds the embeds in the *parameterless* constructor too, so the `new S()` zero values materialized by
 `heap(new S(), out var Ꮡs)` (an address-taken local) and golib's `@new<T>()` (`p := new(shadowed)`, which
-constructs via `Activator.CreateInstance<T>()`) are equally usable. The detection (`structHasPromotedEmbeds`,
+constructs through the zero-construction hook the generator writes on such a struct) are equally usable. The detection (`structHasPromotedEmbeds`,
 `visitStructType.go`) mirrors the embedded-field emission: an embed counts unless it is a same-package interface, a
 builtin non-named embed (`int`), or a pointer to a non-named type; a cross-package embed (selector type) always
 counts. Residual gap: an instance materialized as `default(T)` *outside* a declaration (a missing-key map read, a
