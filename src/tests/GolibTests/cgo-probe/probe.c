@@ -212,6 +212,55 @@ GO2CS_PROBE_EXPORT uintptr_t go2cs_probe_word(uintptr_t word)
     return word;
 }
 
+// The go-sqlite3 marshalling slice (DESIGN-cgo-sqlite-marshalling.md): go-sqlite3's sqlite3_go_col shape, a record with
+// a void * member. go2cs_probe_col_fill writes ncol records, each ptr a C string C owns; go2cs_probe_col_len reads one
+// record Go filled. go2cs_probe_fname returns a typedef of const char *, as sqlite3_db_filename does.
+struct go2cs_probe_col
+{
+    int typ;
+    long long i64;
+    double f64;
+    const void *ptr;
+    int n;
+};
+
+typedef const char *go2cs_probe_fname_t;
+
+GO2CS_PROBE_EXPORT void go2cs_probe_col_fill(struct go2cs_probe_col *cols, int ncol)
+{
+    static const char *words[] = { "alpha", "beta", "gamma" };
+    static const int lengths[] = { 5, 4, 5 };
+
+    for (int i = 0; i < ncol; i++)
+    {
+        cols[i].typ = i + 1;
+        cols[i].i64 = 10 * (i + 1);
+        cols[i].f64 = 0.5 * (i + 1);
+        cols[i].ptr = words[i % 3];
+        cols[i].n = lengths[i % 3];
+    }
+}
+
+GO2CS_PROBE_EXPORT int go2cs_probe_col_len(const struct go2cs_probe_col *col)
+{
+    return col->n;
+}
+
+GO2CS_PROBE_EXPORT int go2cs_probe_fname_len(go2cs_probe_fname_t name)
+{
+    int n = 0;
+
+    while (name[n] != 0)
+        n++;
+
+    return n;
+}
+
+GO2CS_PROBE_EXPORT go2cs_probe_fname_t go2cs_probe_fname(void)
+{
+    return "main.db";
+}
+
 // The near misses of the S4 cure (P3's read, F1): a parameter cmd/cgo declares at a C typedef, beside a void pointer. A
 // void pointer is what makes cmd/cgo write its check closure, which declares the constant at that typedef; a typed
 // pointer to a C integer needs no check, takes no closure, and so never reaches the cast. uint64_t is a typedef of a
@@ -504,4 +553,39 @@ GO2CS_PROBE_EXPORT int go2cs_probe_bump(int step)
     go2cs_probe_gauge_now.total += go2cs_probe_counter;
 
     return go2cs_probe_counter;
+}
+
+// Door 1 (docs/phase4/DESIGN-cgo-struct-array-element.md): C handed a pointer to an element of a Go array of records
+// may reach the whole array. go2cs_probe_col_back reads the record BEFORE the one it is handed; go2cs_probe_col_at
+// returns the record k past it; go2cs_probe_col_poke_prev writes a scalar of the record before it and fills the record
+// it is handed; go2cs_probe_col_slow pauses, then writes only the record it is handed, so another goroutine can write a
+// different record of the same array during the call.
+GO2CS_PROBE_EXPORT long long go2cs_probe_col_back(const struct go2cs_probe_col *col)
+{
+    return col[-1].i64;
+}
+
+GO2CS_PROBE_EXPORT struct go2cs_probe_col *go2cs_probe_col_at(struct go2cs_probe_col *col, int k)
+{
+    return col + k;
+}
+
+GO2CS_PROBE_EXPORT void go2cs_probe_col_poke_prev(struct go2cs_probe_col *col)
+{
+    col[-1].n = 7;
+    go2cs_probe_col_fill(col, 1);
+}
+
+GO2CS_PROBE_EXPORT void go2cs_probe_col_slow(struct go2cs_probe_col *col, int micros)
+{
+    go2cs_probe_pause(micros);
+    col->n = 5;
+}
+
+// Door 1, P3's MUST on bb60cf6f6e: C handed an element of a Go array of cursors writes a scalar of the cursor BEFORE it
+// and marks the one it is handed, leaving the earlier cursor's char * member as it was.
+GO2CS_PROBE_EXPORT void go2cs_probe_cursor_poke_prev(struct go2cs_probe_cursor *cursor)
+{
+    cursor[-1].n = 7;
+    cursor->n = 1;
 }

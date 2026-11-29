@@ -43,6 +43,10 @@ public class GoZeroConstructionHookTests
             partial struct Padded { internal nint x; internal array<byte> _; }
 
             [GoType("Needy")] partial struct WrappedNeedy;
+
+            partial struct Stamped { internal channel<nint> c = channel<nint>.RecvOnly; }
+
+            partial struct Chained { internal channel<channel<nint>> x = channel<channel<nint>>.Nil(ChanCargo.Of(new GoChanDir[] { GoChanDir.Send, GoChanDir.Recv }, null)); }
         }
         """;
 
@@ -111,6 +115,24 @@ public class GoZeroConstructionHookTests
 
         StringAssert.Contains(part, "global::go.IGoZeroConstructed", "the wrapper implements the hook");
         StringAssert.Contains(part, "object global::go.IGoZeroConstructed.GoZeroNew() => new WrappedNeedy();", "its zero is its constructed underlying");
+    }
+
+    [TestMethod]
+    public void AStructWhoseOnlyBuiltFieldIsADirectionStampNamesItsZero()
+    {
+        StringAssert.Contains(PartFor("Stamped"), "object global::go.IGoZeroConstructed.GoZeroNew() => new Stamped();");
+    }
+
+    [TestMethod]
+    public void AStructWhoseOnlyBuiltFieldIsADirectionChainNamesItsZeroAndKeepsItForANilArgument()
+    {
+        // A channel-of-channels field's chain rides a cargo-carrying nil initializer (ChanDirectionChain's zero and
+        // literal rows, 2026-11-29). The constructor runs it, so the struct names its zero; and a nil argument to the
+        // field-wise constructor must leave it standing, as it does a direction stamp.
+        string part = PartFor("Chained");
+
+        StringAssert.Contains(part, "object global::go.IGoZeroConstructed.GoZeroNew() => new Chained();", "the chain's initializer is constructed");
+        StringAssert.Contains(part, "if (x != nil)", "a nil argument keeps the initializer's cargo");
     }
 
     [TestMethod]

@@ -37,7 +37,7 @@ internal static F fmin<F>(F x, F y)
     if (!AreEqual(y, y) || y < x) {
         return y;
     }
-    if (!AreEqual(x, x) || x < y || !AreEqual(x, 0)) {
+    if (!AreEqual(x, x) || x < y || !AreEqual(x, builtin.ConvertToType<F>(0))) {
         return x;
     }
     // x and y are both ±0
@@ -51,7 +51,7 @@ internal static F fmax<F>(F x, F y)
     if (!AreEqual(y, y) || y > x) {
         return y;
     }
-    if (!AreEqual(x, x) || x > y || !AreEqual(x, 0)) {
+    if (!AreEqual(x, x) || x > y || !AreEqual(x, builtin.ConvertToType<F>(0))) {
         return x;
     }
     // x and y are both ±0

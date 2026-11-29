@@ -79,7 +79,7 @@ const HoistedLiteralMarker = "\u02E2"            // Suffix of a hoisted string-l
 const HoistedConstMarker = "\u1D9C"              // Suffix of a hoisted function-local constant field name: a big constant (maskᶜ) or a string constant (fnAtoiᶜ). Variants: ᶜ ᶜᶜ
 const StaticBackingFieldMarker = "\u1D47"        // Suffix of the private backing field behind a struct-typed static read through a same-named ref readonly accessor (trueˢᵇ, seat #53). Variants: ᵇ
 const StackBufferMarker = "\u1D37"               // Suffix of a stack-append buffer local: var xᴷ = new stackAppend<T>(); at a function's entry, passed at x's first qualifying append, x = append(xᴷ, x, v).
-const FuncValueMarker = "\u1DA0"                 // Suffix of an sstring twin's canonical value delegate (Sprintfᶠ). Variants: ᶠ ᶠᶠ
+const FuncValueMarker = "\u1DA0"                 // Marks a func value: an sstring twin's canonical value delegate (Sprintfᶠ), golib's func-type assertion (x._ᶠ<F>()). Variants: ᶠ ᶠᶠ
 const TrueMarker = "\u1427"                      // Variants: ᐧ true
 const OpaqueTrueMarker = TrueMarker + TrueMarker // golib static readonly true - NOT compiler-foldable (leading constant-true case, CS8120)
 const ValueAdapterInfix = "\u1D20"               // ᴠ - value-form foreign adapter infix ({Struct}ᴠ{Iface})
@@ -99,9 +99,9 @@ const MapWrapperSet = "Set\u203F"
 // NamedWrapperValue is the name of the underlying-value property a named non-struct wrapper (slice,
 // map, chan, array, numeric) declares when the Go type is itself NAMED `Value`: a member may not share
 // its type's name (CS0542), so `type Value []byte` (go-json-experiment/json's jsontext.Value) keeps this
-// door in place of `Value`. Every other wrapper keeps the plain `Value`. The converter, the generator
-// and golib's by-name probes all spell it from here. It follows MapWrapperSet's door: U+203F keeps it
-// out of reach of every Go identifier.
+// door in place of `Value`. Every other wrapper keeps the plain `Value`. The converter and the generator
+// spell it from here. It follows MapWrapperSet's door: U+203F keeps it out of reach of every Go
+// identifier.
 const NamedWrapperValue = "Value\u203F"
 
 // FieldAccessTokenSuffix ends the name of a struct field's ONE accessor token, `T.Field‿Tokens.Ꮡf‿`:

@@ -11,7 +11,7 @@ internal static partial nint run(nint n) {
 
     var chʗ1 = ch;
     var doneʗ1 = done;
-    goǃ(() => {
+    goǃ([GoFunc("run.func1")] () => {
         nint total = 0;
         foreach (var v in chʗ1) {
             total += (v & 4095);

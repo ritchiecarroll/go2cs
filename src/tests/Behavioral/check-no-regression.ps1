@@ -1,7 +1,8 @@
 <#
 .SYNOPSIS
-    Fast converter no-regression check: re-transpile every behavioral project and report any change
-    to the converter's output (.cs and .csproj). No compile, no run, no testhost.
+    Fast converter no-regression check: re-transpile every behavioral project and every Performance
+    benchmark, and report any change to the converter's output (.cs and .csproj). No compile, no run,
+    no testhost.
 
 .DESCRIPTION
     Per CLAUDE.md: byte-identical generated .cs  =>  identical compile+run  =>  identical results.
@@ -10,6 +11,12 @@
     the generated .csproj (the transpile rewrites both). If nothing changed, the converter change is
     provably output-neutral for the behavioral corpus with zero build/run cost. If files changed,
     this prints them so you can inspect (intended new goldens) vs. revert (regression).
+
+    The src\tests\Performance benchmarks (every Perf* package) are covered the same way, and by the
+    same rule: re-transpiled unconditionally, with the command PerformanceRunner itself uses (no
+    extra converter options). Until 2026-11-28 this walked src\tests\Behavioral only, so five
+    converter changes from batch 311 on landed without re-baselining eight Performance files, and
+    nothing said so (COORD ruling A, 2026-11-28; the Performance re-baseline names the five).
 
     This regenerates the output in-place. That IS the check: identical output leaves the tree clean.
 
@@ -234,6 +241,7 @@ $repoRoot     = $RepoRoot
 $converterSrc = $ConverterSrc
 $go2csExe     = $Go2csExe
 $behavioral   = $BehavioralRoot
+$performance  = Join-Path (Split-Path $behavioral -Parent) 'Performance'
 
 # The converter's -go2cspath (env GO2CSPATH, default ~/go2cs) is the root it reads an imported
 # package's package_info.cs from to mint the emitted <ImportedTypeAliases> block -- NOT the MSBuild
@@ -312,7 +320,56 @@ if (($depths | Sort-Object -Unique).Count -lt 2) {
     exit 1
 }
 
-Write-Host "==> transpiling $($projects.Count) behavioral packages (deepest-first, depths $(($depths | Measure-Object -Minimum).Minimum)-$(($depths | Measure-Object -Maximum).Maximum))..." -ForegroundColor Cyan
+# 2b. The Performance benchmarks, by the same Go-source predicate: PerformanceRunner and
+#     PerformanceRunnerTests hold no Go source, so they are not packages. The walk is TOP-LEVEL,
+#     as PerformanceRunner's own project list is (Directory.GetDirectories over the Performance
+#     root): a nested folder with Go source would be transpiled by neither, and the completeness
+#     check below names it (its tracked .csproj is not in the walk). The floor is a shape assertion
+#     like the one above, not a pinned count: an empty walk means the path is wrong.
+$perfProjects = @(Get-ChildItem -Path $performance -Directory |
+    Where-Object { Get-ChildItem $_.FullName -Filter *.go -File } |
+    Sort-Object -Property FullName)
+
+if ($perfProjects.Count -lt 10) {
+    Write-Host "==> ENUMERATION BROKEN: found only $($perfProjects.Count) Performance packages under $performance." -ForegroundColor Red
+    Write-Host "    There have been more than ten Perf* benchmarks since 2026-07; a walk this small means the" -ForegroundColor Red
+    Write-Host "    root or its bin/obj filter is wrong, not that the benchmarks vanished." -ForegroundColor Red
+    exit 1
+}
+
+# A floor catches an empty walk, not a vanished SUBSET: a project that loses its .go (a move or a rename) while its .cs
+# and .csproj stay tracked is not re-transpiled, its stale emission reads clean, and the verdict would be NO
+# REGRESSION. So every tracked project must be in its walk, derived from git rather than pinned: each directory
+# holding a tracked .csproj, the hand-written tooling directories aside. Both trees, one rule (P3's review and COORD's
+# ruling, 2026-11-29); the behavioral half closes the same hole in the floor of 400 above, which predates it.
+function Get-UnwalkedProjects([string] $tree, [string] $root, [object[]] $walked, [string] $toolingPattern) {
+    $walkedNames = @($walked | ForEach-Object { Get-RelativeDisplayPath $_.FullName $root })
+    $tracked = @(& git -C $repoRoot ls-files -- "src/tests/$tree/*.csproj" |
+        ForEach-Object { ($_ -replace "^src/tests/$tree/", '') -replace '/[^/]+\.csproj$', '' } |
+        Where-Object { $_ -notmatch $toolingPattern } | Sort-Object -Unique)
+    return @($tracked | Where-Object { $walkedNames -notcontains $_ } | ForEach-Object { "$tree/$_" })
+}
+
+$unwalked = @(Get-UnwalkedProjects 'Behavioral' $behavioral $projects '^Behavioral(Tests|Runner)$') +
+            @(Get-UnwalkedProjects 'Performance' $performance $perfProjects '^PerformanceRunner(Tests)?$')
+
+if ($unwalked.Count -gt 0) {
+    Write-Host "==> ENUMERATION INCOMPLETE: $($unwalked.Count) tracked project(s) are not in the walk (no Go source, or nested below a top-level-only walk), so this run would not re-transpile them:" -ForegroundColor Red
+    $unwalked | ForEach-Object { Write-Host "    $_" -ForegroundColor Red }
+    Write-Host "    Restore the project's .go, or remove its tracked .cs and .csproj with it." -ForegroundColor Red
+    exit 1
+}
+
+# A package's name in every report line: relative to its own root, with Performance packages
+# prefixed so a Perf* name cannot be read as a behavioral one.
+function Get-PackageDisplayPath([string] $packageDir) {
+    if ($packageDir.StartsWith($performance)) {
+        return 'Performance/' + (Get-RelativeDisplayPath $packageDir $performance)
+    }
+    return Get-RelativeDisplayPath $packageDir $behavioral
+}
+
+Write-Host "==> transpiling $($projects.Count) behavioral and $($perfProjects.Count) Performance packages (deepest-first, depths $(($depths | Measure-Object -Minimum).Minimum)-$(($depths | Measure-Object -Maximum).Maximum))..." -ForegroundColor Cyan
 # go2cs writes WARNINGs to stderr. Under $ErrorActionPreference='Stop' native-command stderr surfaces
 # as a terminating NativeCommandError and aborts the loop, so relax it here and CAPTURE the merged
 # output instead of discarding it (it was `| Out-Null` until 2026-08-08, which is how a loud converter
@@ -390,7 +447,7 @@ $measuredGoarch = $HostGoarch
 $skippedExclusive = @()
 $measurable = @()
 
-foreach ($proj in $projects) {
+foreach ($proj in @($projects) + $perfProjects) {
     $platforms = Get-PlatformExclusivePlatforms $proj.FullName
     $arches = Get-ArchExclusiveArches $proj.FullName
 
@@ -399,7 +456,7 @@ foreach ($proj in $projects) {
 
     if ($wrongPlatform -or $wrongArch) {
         $skippedExclusive += [pscustomobject]@{
-            Name      = Get-RelativeDisplayPath $proj.FullName $behavioral
+            Name      = Get-PackageDisplayPath $proj.FullName
             Platforms = ((@($platforms) + @($arches)) -join ', ')
         }
     }
@@ -417,7 +474,10 @@ if ($skippedExclusive.Count -gt 0) {
 # shared reader (tests/BehavioralPackages.cs, ConverterOptions). It may carry -warn=<codes> and -stack-append=on and
 # nothing else; any other line stops the run by name. A nested sub-library takes its PROJECT's options (the file sits at the project root).
 # repoguard's TestBehavioralHarnessReadsConverterOptions fails by name if this call site stops reading it.
+# A Performance package takes none: PerformanceRunner transpiles with -go2cspath alone, and this gate must emit what
+# that runner emits.
 function Get-ConverterOptions([string]$packageDir) {
+    if ($packageDir.StartsWith($performance)) { return ,[System.Collections.Generic.List[string]]::new() }
     $relative = [IO.Path]::GetRelativePath($behavioral, $packageDir)
     $projectDir = Join-Path $behavioral (($relative -split '[\\/]')[0])
     $file = Join-Path $projectDir 'go2cs.options'
@@ -447,7 +507,7 @@ try {
         $lines = @(& $go2csExe @converterOptions -go2cspath $go2csRoot $proj.FullName 2>&1 | ForEach-Object { "$_" })
         # Report the path relative to the behavioral root: a bare .Name is ambiguous for nested
         # sub-libraries (three of them are called "inner", two "latelib").
-        $rel = Get-RelativeDisplayPath $proj.FullName $behavioral
+        $rel = Get-PackageDisplayPath $proj.FullName
         $vacuous = @($lines | Where-Object { $_ -match 'did not fully type-check|visit file error' })
         if ($LASTEXITCODE -ne 0) {
             Write-Host "    [transpile FAILED] $rel" -ForegroundColor Red
@@ -472,8 +532,11 @@ finally { $ErrorActionPreference = $savedEAP }
 #    was missing from this filter until 2026-08-02, so editing the runner made CNR accuse itself of a
 #    regression.) The per-file warning entries (`.editorconfig`, src/go2cs/warningEntries.go) are
 #    converter output too, written beside the project file on every transpile.
-$changed = & git -C $repoRoot status --short -- "src/tests/Behavioral/*.cs" "src/tests/Behavioral/*.csproj" "src/tests/Behavioral/*.editorconfig" |
-    Where-Object { $_ -notmatch "Behavioral(Tests|Runner)/" }
+#    The Performance tree joins on the same terms (2026-11-28): its generated .cs and .csproj, with
+#    its two hand-written C# tooling dirs, PerformanceRunner and PerformanceRunnerTests, excluded.
+$changed = & git -C $repoRoot status --short -- "src/tests/Behavioral/*.cs" "src/tests/Behavioral/*.csproj" "src/tests/Behavioral/*.editorconfig" `
+        "src/tests/Performance/*.cs" "src/tests/Performance/*.csproj" "src/tests/Performance/*.editorconfig" |
+    Where-Object { $_ -notmatch "Behavioral(Tests|Runner)/|PerformanceRunner(Tests)?/" }
 
 # ---------------------------------------------------------------------------------------------
 # PLATFORM-ALIAS DRIFT -- the standing check (coordinator ruling 2026-09-02, option 1: named, not
@@ -597,7 +660,7 @@ if (-not $changed -and $unmeasured.Count -eq 0) {
     # exists to stop. The skipped names are restated here so the verdict line and the skip line
     # cannot drift apart in a log someone reads later.
     $skipNote = if ($skippedExclusive.Count -gt 0) { " ($($skippedExclusive.Count) platform-exclusive skipped: $(($skippedExclusive | ForEach-Object { $_.Name }) -join ", "))" } else { "" }
-    Write-Host "==> NO REGRESSION: generated C# and .csproj are byte-identical across all $($measurable.Count) behavioral packages ($advisoryWarnings advisory converter warnings)$skipNote." -ForegroundColor Green
+    Write-Host "==> NO REGRESSION: generated C# and .csproj are byte-identical across all $($measurable.Count) packages ($(@($measurable | Where-Object { -not $_.FullName.StartsWith($performance) }).Count) behavioral, $(@($measurable | Where-Object { $_.FullName.StartsWith($performance) }).Count) Performance; $advisoryWarnings advisory converter warnings)$skipNote." -ForegroundColor Green
     exit 0
 }
 
@@ -618,11 +681,15 @@ if ($Revert -and $changed) {
     Write-Host "==> -Revert: restoring changed .cs/.csproj/.editorconfig to HEAD" -ForegroundColor Cyan
     # The entry-file pathspec joins only when some entry file is tracked: a pathspec that matches no
     # tracked file makes `git checkout` refuse the WHOLE command, which would restore nothing.
-    $revertSpecs = @("src/tests/Behavioral/*.cs", "src/tests/Behavioral/*.csproj")
-    if (& git -C $repoRoot ls-files -- "src/tests/Behavioral/*.editorconfig") { $revertSpecs += "src/tests/Behavioral/*.editorconfig" }
+    $revertSpecs = @("src/tests/Behavioral/*.cs", "src/tests/Behavioral/*.csproj", "src/tests/Performance/*.cs", "src/tests/Performance/*.csproj")
+    foreach ($tree in "Behavioral", "Performance") {
+        if (& git -C $repoRoot ls-files -- "src/tests/$tree/*.editorconfig") { $revertSpecs += "src/tests/$tree/*.editorconfig" }
+    }
     & git -C $repoRoot checkout -- @revertSpecs `
         ":(exclude)src/tests/Behavioral/BehavioralTests/*" `
-        ":(exclude)src/tests/Behavioral/BehavioralRunner/*"
+        ":(exclude)src/tests/Behavioral/BehavioralRunner/*" `
+        ":(exclude)src/tests/Performance/PerformanceRunner/*" `
+        ":(exclude)src/tests/Performance/PerformanceRunnerTests/*"
 }
 
 exit 1

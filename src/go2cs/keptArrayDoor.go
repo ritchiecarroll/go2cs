@@ -94,7 +94,10 @@ func (v *Visitor) keptArrayDoorLength(callExpr *ast.CallExpr, arg ast.Expr) (int
 
 	arr, ok := types.Unalias(ptr.Elem()).(*types.Array)
 
-	if !ok || goImageReferenceBearing(arr.Elem(), map[types.Type]bool{}) {
+	// A marked C struct is the one reference-bearing element the door takes (cgoStructMarker, the -cgo route only):
+	// over C memory ToArray opens a native struct window, reached element by element through its boxes
+	// (cgoStructIndexSites.go).
+	if !ok || goImageReferenceBearing(arr.Elem(), map[types.Type]bool{}) && cgoStructMarker(arr.Elem()) == "" {
 		return 0, false
 	}
 

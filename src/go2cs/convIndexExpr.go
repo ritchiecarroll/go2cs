@@ -22,6 +22,12 @@ func (v *Visitor) convIndexExpr(indexExpr *ast.IndexExpr, context IndexExprConte
 		return emission
 	}
 
+	// An element of a C struct the converter marks goes through the element's box (cgoStructIndexSites.go): over C
+	// memory there is no ref to hand out.
+	if emission, ok := v.cgoStructIndexEmission(indexExpr); ok {
+		return emission
+	}
+
 	// An index of `(*A)(p)`, p an unsafe.Pointer, is the location the pointer names: the element door, which
 	// receives the pointer itself (arrayPointerElementDoor.go).
 	if door, ok := v.arrayPointerElementRefDoor(indexExpr); ok {

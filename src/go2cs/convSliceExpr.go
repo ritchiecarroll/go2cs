@@ -33,6 +33,11 @@ func (v *Visitor) convSliceExpr(sliceExpr *ast.SliceExpr) string {
 		if box, ok := v.fieldAccessArrayField(selectorExpr); ok {
 			return v.anonymousArrayBoxSlice(box, sliceExpr)
 		}
+
+		// An array member of an index of a marked C struct slices through the element's box (cgoStructIndexSites.go).
+		if box, ok := v.cgoStructIndexArrayMember(selectorExpr); ok {
+			return v.anonymousArrayBoxSlice(box, sliceExpr)
+		}
 	}
 
 	// The explicit dereference of a field view, sliced: `(*p)[lo:hi]` slices the array p names in place, which is
@@ -812,6 +817,15 @@ func typeParamIsNumericWithFloat(tp *types.TypeParam) bool {
 	}
 
 	return hasFloat
+}
+
+// typeParamIsRealNumeric reports whether every term of the type parameter's constraint type-set has an
+// integer or float basic underlying (`~int32 | ~int64`, `~int32 | ~float64`, `~float32 | ~float64`). Go types
+// an untyped constant that meets such a parameter AS the parameter, and golib's ConvertToType<T> has an
+// overload for every constant it can be (long, ulong, double), so the constant is materialized through it. A
+// complex term is not real: ConvertToType has no complex overload.
+func typeParamIsRealNumeric(tp *types.TypeParam) bool {
+	return typeParamIsInteger(tp) || typeParamIsNumericWithFloat(tp)
 }
 
 // typeParamIsStringByteUnion reports whether the type parameter's type set is Go's string-or-bytes

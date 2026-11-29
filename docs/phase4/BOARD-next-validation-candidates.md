@@ -27417,6 +27417,11 @@ in the third, only the added type argument; all three compile and print the same
 
 — P1 (measured 2026-10-17)
 
+**Amended 2026-11-28 (P2): residuals 1 and 2 hold for a func-type target too.** A func-type assertion takes golib's
+`_ᶠ` (claude/p2-func-assert-trim), which names its source by the same rule (`funcAssertSourceIsNameable`,
+convTypeAssertExpr.go), so another package's unexported interface, or a function-local one, asserted to a func type
+prints `interface {}` where Go names it. funcTypeAssert_test.go's `hid` case pins the form (`hid._ᶠ<rw>()`).
+
 ## 2026-10-19 — P2: a pointer array over memory the Go runtime did not allocate reads its words as foreign addresses; stores refuse by name — SEATED (owner P2)
 
 Go reads a Windows DNS TXT record's strings as
@@ -43583,6 +43588,459 @@ safety.
   claude/coord-t19-mirrors-diag), so the next red names its own cause. Owner: COORD until it reds again; then H (cgo).
 
 — COORD (2026-11-27)
+
+## 2026-11-28 — P1 (NewCallback AOT design, P3 NIT 7): a two-result callback passes the size check (OPEN)
+
+- **`syscall.NewCallback` takes a func with two `uint32` results that Go refuses.** `func() (uint32, uint32)` converts
+  to `Func<(uint32, uint32)>`; the tuple is 8 bytes, so `goCallbackCheckResult<T>`
+  (`syscall/windows/syscall_windows_callback_impl.cs:110-113`) accepts it as one uintptr-sized result under both
+  runtimes, where Go's `compileCallback` refuses any result count but one. The fix is a result-count check (a
+  `ValueTuple` result refuses with Go's text) before the size check. Not the Native AOT seat's: that seat keeps the
+  check as it is. Read, not run.
+- Owner: unrouted.
+
+— P1 (2026-11-28)
+
+## 2026-11-28 — P1 (NewCallback AOT, P3 NIT 6): syscall's callback checks run in a different order from Go's (OPEN)
+
+- **Go checks each argument before the result; go2cs checks the result first.** Go's `compileCallback`
+  (runtime/syscall_windows.go) walks the arguments (each: larger than a word, then a float kind), then the result
+  count, the result size, and only then a float result. syscall's reflective path and its registered shapes
+  (`syscall/windows/syscall_windows_callback_impl.cs`, `goCallbackRefuse` and `goCallbackBindReflective`) refuse no
+  result and a float result first, then float arguments, then the sizes. One defect reads Go's text either way; a func
+  with two defects can read a different one (`func(v float64)` with no result: Go says float arguments, go2cs says
+  expected function with one uintptr-sized result).
+- **`func() float32`**: Go refuses its size first ("expected function with one uintptr-sized result"); go2cs says
+  "float results not supported".
+- **A named float type** (`type F float64` as an argument or result): Go refuses it by kind; go2cs compares CLR types,
+  so the converted `F` struct is bound. All three at master, under the JIT and Native AOT alike. The fix is one order
+  in syscall for both paths, Go's, and a kind test that looks through named types. Read, not run.
+- Owner: unrouted.
+
+— P1 (2026-11-28)
+
+## 2026-11-28 — P1 (NewCallback arities, P3 NIT 5): a spread of untyped nil emits `default.ꓸꓸꓸ` (OPEN)
+
+- **`f(nil...)` converts to invalid C#.** Go takes untyped nil as the spread slice of a variadic call; the converter
+  writes the operand as `default` and appends the spread operator, so `sum(nil...)` emits `sum(default.ꓸꓸꓸ)` and
+  `syscall.SyscallN(0, nil...)` emits `syscall.SyscallN(0, default.ꓸꓸꓸ)`, which do not compile. Both paths do it: the
+  general call path (`convExprList.go`, the spread suffix) and, since the arities seat, the syscall funnel
+  (`syscallKeepAliveAnalysis.go`, `convSyscallFunnelCall`). Loud, never wrong at run time. Run by P1 on a scratch
+  module with the arities converter (windows/amd64); the standard library has no such call. The fix is to drop the
+  spread for an untyped-nil operand and pass no variadic arguments, or to type the nil as the parameter's slice.
+- Owner: unrouted.
+
+— P1 (2026-11-28)
+
+## 2026-11-28 — P4 (reuse seat, COORD 20261127T234312Z and 20261128T015335Z, design read by G): the plain sync.WaitGroup.Wait no longer hangs where Go panics; a reused WaitGroup panics as Go does (CLOSES the 2026-11-27 row above)
+
+- **Closed by.** src/core/sync/waitgroup.cs (hand-owned). The event the plain waiters shared is gone. A plain waiter
+  records a generation counter under `Gate` and sleeps on `Gate` until the counter has moved; the `Add` that reaches
+  zero steps it and pulses. Nothing is reset, so an `Add` from zero back up cannot put a released waiter back to
+  sleep. Released, the waiter re-reads the state as Go's does (waitgroup.go:207-213: the counter, the waiter count and
+  the bubble flag) and a non-zero state is `panic("sync: WaitGroup is reused before previous Wait has returned")`.
+  Design and readings: docs/phase4/DESIGN-waitgroup-reuse.md.
+- **Amends the 2026-11-27 row's twin line (G's ruling).** "The twin is immune to the sleep" stands. "It does not panic
+  either" does not: immune to the sleep; panics as Go does since this seat. `Waitꞏtwin` makes the same read after its
+  await and throws the same panic.
+- **Measured (linux/amd64, Release, 2026-11-28).** The 2026-11-27 sequence as a standing row: 100 of 100 rounds end,
+  all 100 by the panic (before: 0 of 100 ended inside 2 s). Rows: GolibTests WaitGroupReuseTests (six, one inside a
+  synctest bubble, one that lands the race before the waiter sleeps: 197 of 200 rounds), two rows in the scheduler
+  child of WaitGroupTwinTests (twins; twins and a plain waiter together), and Behavioral WaitGroupReuse against
+  `go run`, plain and `--mn`. Three neuters, each restored byte-identical.
+- **Cost, default mode (G's required reading; the note's section 8 has every run).** As first designed the plain
+  `Wait` was 7 to 9 times slower where `Done` follows the registration closely: `ManualResetEventSlim.Wait` spins
+  before it sleeps and `Monitor.Wait` does not. The cut spins for the event's own count before it sleeps and reads
+  level with before on four of five shapes. 64 waiters all asleep before `Done` read 8 percent slower (about 2.3 us
+  per waiter per generation): the woken waiters re-take `Gate` one after another. G ACCEPTED that cost (COORD
+  20261128T025814Z). Saved on the other side: the event object per WaitGroup and the lock object it allocated
+  lazily.
+- **Two named limits, both in the note's section 6.** Go's two `Add`-side misuse panics ("Add called concurrently with
+  Wait") stay unreachable: their window is inside one hold of `Gate` here, and the same misuse shows at the waiter's
+  read. The panic's frame is the C# one (waitgroup.cs and its line), because a hand-kept position record may map `go`
+  statements only.
+
+## CLOSED 2026-11-28 — P4 (COORD 20261128T103119Z): the pin-cost row's 304 B is the pin index's page entry
+
+GolibTests `RuntimePinnerTests.TheCostPerPinIsMeasured` holds one distinct `runtime.Pinner` pin to 256 B. It read
+304 B now and then. No row for it was on the board at `4a56f17a3ab`; this entry opens it and closes it.
+
+**The two readings.**
+
+- H, osx-arm64: os-matrix golib-tests 46092081856, attempt 1, 304 B. Attempt 2 passed, and so did master
+  (46096422242). H's post 20261128T032359Z.
+- P4, linux/amd64: at Debug, 1 of 2 unfiltered GolibTests runs at `e6df79ead86` read 304 B, and 1 of 3 runs of the
+  row alone. At Release, 0 of 3 runs of the row alone.
+
+So it is one size on two systems and not a darwin effect.
+
+**Cause, measured** (a probe against the built golib, then the rows below). What a distinct pin allocates:
+
+| process | a pin | the first live pin on a 4 KiB page |
+|---|---|---|
+| the pin index off (no cgo package linked) | 120 B | 120 B |
+| the pin index on (every cgo process, GolibTests included) | 216 B | 304 B |
+
+The 120 B are the pin record, its one-element array, the pinned buffer and the storage count. The index (`PinExtents`,
+cgo S6) adds 96 B to every pin: 8 B of pinned buffer, a weak reference and a node. It files a pin under the 4 KiB
+page its bytes lie on, and the first live pin on a page adds that page's entry, a `Page` and its dictionary node,
+88 B. The page's entry goes when its last live pin goes. The row pinned ten boxes and measured the eleventh. It read
+216 + 88 = 304 B whenever the allocator had put the eleventh box on a page none of the ten was on (a page boundary,
+or the end of the thread's allocation buffer, between the tenth box and the eleventh). So the allocation is not a
+48 B box: 48 B is 304 minus the bound, and the object is the page entry.
+
+Nothing is wrong in golib: a page entry is the index's design, and its cost is bounded by the pages that hold a pin.
+
+**The fix is in the measurement** (tests only, two commits, red first).
+
+- `14fc547cd7a`: a new row, `TheCostPerPinIsTheSameWhenAPinIsTheFirstOnItsPage`, puts its measured boxes after four
+  pages of bytes and asks the index (`PinExtents.EntriesOver`) that the first box's page holds no live pin. With
+  master's measurement (the first pin after the warm-up, alone) it fails by name on every run: "measured 304 B",
+  3 of 3, at its first attempt.
+- The fix commit: both rows read a distinct pin's cost as the MEDIAN of 31 pins. The bound stays 256 B and a repeat
+  pin stays 0 B. The new row also requires its first pin to cost more than the median, which is the page entry by
+  name. As run (linux/amd64, the two rows, Release 5 of 5 and Debug 3 of 3): `distinct object 216 B`, and in the
+  new row `that pin 304 B; distinct object 216 B (of 31 pins, least 216 B, most 2984 B); the pin index's page
+  entry 88 B; attempt 1`.
+
+One run's 31 costs show why one pin is not a measurement: 28 pins at 216 B, one at 304 B (a page entry the allocator
+placed on its own), and the two pins where the Pinner's list doubles (its 17th and 33rd pin, 280 B and 536 B more)
+at 1,984 B and 3,520 B. So 1,488 B and 2,768 B more rode those two pins; the new row's run has the 2,768 B on a pin
+of its own (2,984 B). That is GoPinTable's two ConditionalWeakTables rebuilding their containers (named by P3's read
+20261128T130313Z, then measured): every distinct pin adds one entry to each, and a probe of one such table reads
+744 B at the Add that takes it from 16 slots to 32 and 1,384 B at the one that takes it to 64, so the two read
+1,488 B and 2,768 B. A removed entry's slot is not reused, so a table filled by entries since removed is rebuilt at
+the size it has (the probe at 8 slots: 264 B on every 8th Add). The new row's pin fits that by its size, two tables
+rebuilt at 64 slots; it is not measured in the row. The median moves only when more than half of the pins are hit.
+
+Limits. The index-off figure (120 B) is the probe's, since no GolibTests process runs with the index off. The row's
+premise can fail (a collection moves the box between the two reads of its page, or another test's live pin is on that
+page): it then goes round with new boxes, up to 8 times, and fails by name on the premise if none holds.
+
+— P4 (2026-11-28)
+
+## OPEN 2026-11-28 (P2, from H's finding): cgo-e2e builds the converted gate program once per test
+
+- **Row.** cgo-e2e builds the converted gate program once per test. A shared build, or a split, is the durable cure
+  when the darwin job nears 60m.
+- **Measured (H, os-matrix stage=cgo-e2e, goos=darwin, osx-x64).** The stage's 40-minute `go test` deadline was crossed:
+  - 46105758929, at fdb1bb8556: the first attempt crossed it, with the gate program's build taking 12m34s. The rerun
+    was green.
+  - 46123382509, at bf8c807968: crossed, with a gate build of 13m38s, plus a real slicecolgoptr miss (since fixed).
+  - 46127155163, at a6275523ae: crossed, and nothing else; there was no `--- FAIL`. windows 46127136610 and linux
+    46127145874 were green at the same SHA.
+- **Why it grows.** Every cgo seat adds arms to the gate program (door 1 alone adds 11), and the darwin runner builds
+  the converted program in 12 to 14 minutes.
+- **Done for now (COORD 20261128T094317Z, P2's claude/p2-cgo-e2e-deadline).**
+  - cgo-e2e's `go test` deadline is 60m on every GOOS, and its job is 75 minutes (113 on the mac legs).
+  - The release-smoke cgo job runs the same test under the same 60m (`.github/release-smoke-cgo.ps1`), with 80
+    minutes for the job.
+- **Until the cure.** A darwin cgo-e2e red still owes a read of its log for `--- FAIL` before it counts. A run that
+  crosses 60m is the signal to share the build across the tests or to split the stage.
+- **Owner.** Whoever owns os-matrix.yml's cgo stages (H for the cgo tests), when ruled in.
+
+## OPEN 2026-11-28 (P2, sized in the IL2091 seat): a type assertion to a type parameter keeps an IL2091
+
+- **Row.** `x.(T)` where `T` is a type parameter calls golib's `_<T>`, whose `T` carries a DynamicallyAccessedMembers
+  annotation (PublicMethods, PublicConstructors, PublicFields, NonPublicFields). The converter writes no annotation on
+  its own type parameters, so each such call site is an IL2091 under trimming. It is the last of the 42 behavioral
+  IL2091 the numeric-caster seat (claude/p2-numeric-caster) did not close, at
+  PartialInstantiationAnonymousTypeArg's `assertAs<T, V>`.
+- **Why the annotation is there.** `_<T>`'s fallback, TryTypeAssert (src/core/golib/builtin.cs), still reflects over
+  `T`: AdapterBinder.TryCreate builds an interface shell for `T` from its methods, and the dynamic-struct arm copies a
+  value into a fresh `T` field by field (GetStructFieldNames, Activator.CreateInstance(typeof(T)), GetField/SetValue).
+  error.cs's `_<T>` and the two-parameter `_<TSource, T>` carry the same annotation for the same paths.
+- **Size: LARGE.** Every reflective path in TryTypeAssert needs a generated surface first (an adapter factory per
+  interface, and a field copy per dynamic struct), and the assertion order the TS checkdemo measurement fixed
+  (AssertHit, then TryTypeAssert) must not move. No seat yet (COORD 20261128T121455Z item 3).
+- **Until then.** The warning is narrow: a concrete `T` satisfies the annotation, so only an assertion to a type
+  parameter warns. Whether a trimmed publish can then drop a member the assertion needs is not measured; the
+  behavioral row passes untrimmed.
+
+— P2 (2026-11-28)
+
+## OPEN 2026-11-28 (P2, found in the untyped-const seat): a pure `~string` type parameter does not compile
+
+- **Row.** A type parameter whose type set is `~string` alone fails in four places. Probe (converted at
+  `21982e5b12`, built against that tree): `var hello T = "hi "` declares `any hello`, so `hello + v` is CS0019;
+  `return "lit"` from a func returning `T` is CS0029; the conversion `T(s)` renders `(T)s`, CS0030; and a NAMED string
+  type argument (`type Name string`, `greet(Name("go"))`) is CS0315 against the `ISlice<byte>` constraint the
+  converter writes for `~string`. A plain `string` argument (`pick("x")`) satisfies it. The CS0315 is seen, not rooted.
+- **Why the untyped-const seat left it.** That seat materializes a constant through golib's `ConvertToType<T>`,
+  which has `long`, `ulong` and `double` overloads only. A string constant has no such path, and a named string type
+  is a struct wrapping `@string`, so a generic `@string` to `T` conversion needs a generated surface (or reflection,
+  which would bring back a DynamicallyAccessedMembers annotation; readable output decides between them).
+- **Reach.** No behavioral test has a pure `~string` type parameter (the ones that name `~string` mix it with
+  `~[]byte` and take `IByteSeq`). The standard library has none on the default build: `encoding/json/internal/jsonwire`
+  mixes it with `~[]byte` and builds only under `goexperiment.jsonv2`, and `cmp.Ordered` mixes it with numbers.
+- **Size: MEDIUM.** Root the CS0315 first (no named string reaches the parameter until it is fixed), then the three
+  constant shapes share one materialization. Add a behavioral guard with a named string argument. No seat yet.
+
+— P2 (2026-11-28)
+
+## OPEN 2026-11-28 (P2, P3's probe in the untyped-const seat review): a constraint-interface term hides a numeric set
+
+- **Row.** The two type-set walks (`typeParamIsInteger`, `typeParamIsRealNumeric`, convSliceExpr.go) read each term
+  as a basic type, so a term that is itself a constraint interface reads false: `Integer interface{ Signed |
+  Unsigned }` (the x/exp/constraints spelling), `Number interface{ Integer | Float }`, and `~int32 | ~float64;
+  comparable`. An untyped constant meeting such a parameter keeps the bare literal: P3 measured `any s = 2; return v *
+  3 + s` at `874dfcb30e` and at `21982e5b12`, the same at both, so no regression.
+- **Fix shape.** When a term is an interface, walk that interface's own type set recursively (and skip a
+  `comparable` element, which adds no term), and the three forms take the existing `ConvertToType<T>`
+  materialization. Not prototyped.
+- **Reach.** Not measured in the standard library (x/exp is not vendored into GOROOT); generic numeric code outside
+  it uses this spelling routinely.
+- **Size: SMALL to MEDIUM.** One shared walk, a behavioral arm per spelling. No seat yet.
+
+— P2 (2026-11-28)
+
+## OPEN 2026-11-28 (P2, P3's probe in the untyped-const seat review): a switch over a type-parameter value
+
+- **Row.** `switch v { case 5: }` with `v T` emits `case builtin.ConvertToType<T>(5):`, and `switch { case v > 1.5: }`
+  emits `when v is > builtin.ConvertToType<T>(1.5D)`. Neither is a C# constant, so both are compile errors. An
+  integer set emits both at master since the 11-05 seat. For a mixed set the base emitted `case 5:`, which compiled and
+  never matched a float64, so the untyped-const seat turns a silent miss into a compile error.
+- **Fix shape.** A case value that is not a C# constant lowers to a `when` guard over equality (`case var _ when
+  AreEqual(v, ConvertToType<T>(5))`), or the switch to an if chain. Not prototyped.
+- **Size: SMALL.** One lowering in visitSwitchStmt, a behavioral arm for an integer and a mixed set. No seat yet.
+
+— P2 (2026-11-28)
+
+## OPEN 2026-11-28 (P2, P3's probe in the untyped-const seat review): a float32 type argument rounds a decimal constant twice
+
+- **Row.** A constant typed as a float type parameter travels through golib's `ConvertToType<T>(double)`, so a
+  float32 instantiation rounds the exact constant to float64 and then to float32. Go rounds once. P3's probe: `v *
+  1.00000005960464478` with `float32(1)` is 1.0000001 in Go; through a double it is 1 (the double is exactly the
+  float32 midpoint, which then rounds to even).
+- **Fix shape.** Pass a float32-rounded companion for a set holding float32 (a `float` overload chosen when the
+  instantiation is float32, with the converter emitting both roundings), or a decimal string the helper rounds per
+  instantiation. Readability decides between them.
+- **Reach.** Only constants within one float32 ulp of a float64 midpoint differ; none is known in the corpus.
+- **Size: SMALL.** No seat yet.
+
+— P2 (2026-11-28)
+
+## OPEN 2026-11-28 (P2, P3's probe in the untyped-const seat review): a non-constant conversion into a mixed or float set
+
+- **Row.** `T(n) + T(f)`, with `n int`, `f float64` and `T ~int64 | ~float64`, emits `((T)n) + ((T)f)`, which is
+  CS0030 (C# has no conversion from a value to an unconstrained type parameter). The untyped-const seat materializes
+  only a CONSTANT converted to such a set (`T(9)` is `ConvertToType<T>(9)`); the arm in convCallExpr.go asks for a
+  constant. It fails at compile time, so nothing reads a wrong value.
+- **Fix shape.** The same `builtin.ConvertToType<T>(n)` for a non-constant operand whose type golib has an overload
+  for (the integer and float kinds), keeping Go's truncation rules per kind. Not prototyped.
+- **Size: SMALL.** One arm, a behavioral arm per operand kind. No seat yet.
+
+— P2 (2026-11-28)
+
+## OPEN 2026-11-28 (P2, P3's read of the untyped-const fold round 3): a bare literal or named constant past 64 bits
+
+- **Row.** A constant typed as a float type parameter whose value fits no 64-bit integer keeps its source form when it
+  is a bare literal or a named constant, because the fold keeps those forms at any magnitude: `v / 18446744073709551616`
+  emits `builtin.ConvertToType<T>(18446744073709551616)`, CS1021 (an integer literal too large), and
+  `const huge = 1 << 64; v / huge` emits `builtin.ConvertToType<T>(huge)`, where `huge` is a GoBigConst with no
+  conversion to an overload's parameter type, CS1503. Both failed the same way before the seat; neither reads a wrong
+  value. P3 measured both by probe at `b62aeee97d`.
+- **Fix shape.** In typeParamConstText, the keep-the-form rule does not apply when the value fits no 64-bit integer, so
+  both take the past-64-bit arm's text (`18446744073709551616D`, with the named constant's source as a comment). A
+  behavioral arm for each form. Not prototyped.
+- **Size: SMALL.** Folded at the next touch of the fold (COORD 2026-11-28T18:49:44Z). No seat yet.
+
+## 2026-11-28 — P2 (COORD 20261128T131713Z, claude/p2-reflect-pointer-orphan): reflect's TestValuePointerAndUnsafePointer/pointer disclosure RETIRED
+
+- **Reading.** At master `4a56f17a3a` every hosted flavour read reflect at 446 matched + 20 disclosed against an
+  expectation of 21 (20 pinned entries plus the parent's roll-up), 0 undisclosed, so the sweep word was DISC on
+  windows, linux-x64, linux-arm64, osx-arm64 and osx-x64 (osx-x64: run 46157223284).
+  The one entry no divergence matched was `TestValuePointerAndUnsafePointer/pointer`, on every
+  flavour alike, so it is retired outright rather than scoped per flavour.
+- **What made it pass.** `3e89160e55` (pfmt prototype, 2026-11-22): reflect's pointer number is the box's own uintptr
+  conversion, so `ValueOf(ptr).Pointer()` equals `uintptr(unsafe.Pointer(ptr))`, which the subtest checks along with
+  `UnsafePointer()`.
+- **Change.** The manifest entry removed (20 -> 19 pinned entries; the disclosed expectation 21 -> 20); proof page
+  and README badge from the windows run's render; roster row 446 + 20,
+  linux and darwin segments 446 + 20 (darwin read 445 + 21 before), the three host headers and the
+  runtime-capability count re-derived. Re-read at the branch tip `0c9756fc61`, filter `reflect`, all PASS 446:
+  linux both run 46158968888 (evidence `rebank-1.26.10.4/linux-arm64/evidence/h10-go1.26.11/P2-RFX-L1.tsv`), darwin
+  run 46158971675 (`rebank-1.26.10.3/darwin/reread/P2-RFX.tsv` with a README section), windows run 46158974412.
+
+— P2 (2026-11-28)
+
+
+## SCOPE 2026-11-28 (H): go-sqlite3's 14 "pointer parameter" refusals are C function pointers, Phase 5's E2
+
+**Ruling.** COORD (inbox H 20261128T031803Z), OQ-1 of DESIGN-cgo-sqlite-marshalling.md: agreed.
+
+**Read.** go-sqlite3 v1.14.53's -cgo reading (4b at d1239a7146) refuses "parameter N is a pointer to something other
+than a C struct or one C scalar" at 14 sites in 7 functions. Every one is a C function pointer, a callback slot
+go-sqlite3 fills with an `//export` trampoline: `sqlite3_commit_hook` (`int(*)(void*)`), `sqlite3_rollback_hook`,
+`sqlite3_update_hook`, `sqlite3_set_authorizer`, `sqlite3_exec`'s callback, `sqlite3_create_collation`'s `xCompare`,
+and `_sqlite3_create_function`'s `xFunc` (passed as `(*[0]byte)(xFunc)`). No marshalling slice can pass one until a Go
+function can be a C function pointer. They join the 16 "C function's address used as a value" as Phase 5's E2.
+
+**Not in the slice.** The marshalling slice (claude/h-cgo-sqlite-slice) takes the struct with a `void *` member and the
+typedef'd pointer result only, and predicts the reading falls 38 -> 32 -> 30, the 30 being this class.
+**Owner.** H (Phase 5).
+
+— H (2026-11-28)
+
+## 2026-11-28 — H (go-sqlite3 slice; COORD's ruling, inbox H 20261128T050225Z): an element of a Go slice of C structs handed to C is refused — OPEN, owner H, the next seat
+
+**Site.** go-sqlite3 v1.14.53, sqlite3.go:3027: `argp = &cargs[0]` over `cargs []C.sqlite3_go_col`, handed to
+`_sqlite3_bind_step_columns` with `C.int(len(cargs))`. cgo lets C touch the whole array behind the pointer. go2cs
+refuses the element box by design (GoCgoArgs.StructPointer: "an element of a Go array or slice: cgo lets C touch the
+whole array, which one struct's mirror cannot hold (Phase 3)").
+
+**Scope.** Phase 3's pin scope: mirror the backing from the element to its end, hand C the mirror's address, then copy
+every mirrored element back, with the pointer-member rules for pointer-bearing structs. Design note first. The e2e arm
+slicecolsgo (testdata/cgo/p3) is its known refusal today, with go run's output kept in its comment as the reference.
+**Order.** Before Phase 5's code if F1 is not yet on master; after Phase 5 if it is.
+
+— H (2026-11-28)
+
+## 2026-11-28 — H (go-sqlite3 slice; COORD's ruling, inbox H 20261128T050225Z): a C-memory array of a C struct whose Go side holds a reference cannot be viewed through `(*[N]T)(p)` — OPEN, routed to P5 (door B)
+
+**Site.** go-sqlite3 v1.14.53, sqlite3.go:3105:
+`colvals := (*[(math.MaxInt32 - 1) / unsafe.Sizeof(C.sqlite3_go_col{})]C.sqlite3_go_col)(unsafe.Pointer(rc.colvals))[:len(dest):len(dest)]`,
+over memory from `C.malloc` (sqlite3.go:3067), then `col := &colvals[i]`. The record's Go side holds a reference (its
+`unsafe.Pointer` member `ptr`). The whole-array box over native memory is refused ("cannot view native memory as
+array<...>", DESIGN-native-array-view), and door B's limits row (2026-11-15) refuses by name an element that holds a
+reference. The e2e arm slicecolsc (testdata/cgo/p3) is its known refusal today.
+**Owner.** P5, design first (COORD's routing).
+
+— H (2026-11-28)
+
+## 2026-11-28 — H (door 1; closes the 2026-11-28 row "an element of a Go slice of C structs handed to C is refused"): an element of a Go array or slice of C structs crosses as its whole backing array — DONE (seat claude/h-cgo-door1-struct-element)
+
+**The change.** docs/phase4/DESIGN-cgo-struct-array-element.md, revision 3 (P3's F1-F4, delta d1-d6; COORD's rulings).
+golib's GoCgoElements mirrors the whole backing array from index 0 into a pinned array of the struct's mirror, copies
+back only the elements C changed, against the copied-in snapshot, and maps a result on an element boundary to that
+element. GoCgoWindow carries cmd/cgo's check per call form beside the pointer, filled by the converter's fold.
+**Readings.** cgo-e2e: every slicecols* arm equals go run on windows and linux, and darwin's only red is the 40m alarm
+(no --- FAIL). GolibTests rows include the concurrent write in default mode and under GO2CS_MN. go-sqlite3's reading is
+unchanged at 15 ways (all E2), since door 1 changes run time only.
+**Remaining.** Door 2 (C-memory arrays of a reference-holding struct, P5) is still OPEN, and so is one shared mirror per
+backing array (the later cure for swap(&a[i], &a[j])), recorded in the design.
+
+— H (2026-11-28)
+
+## 2026-11-28 — H (door 1, P3's NIT 5 on bb60cf6f6e): the element door's per-call cost, one measurement — OPEN, a later cure
+
+GoCgoElements allocates its mirror on the pinned object heap and clones the snapshot on every call, because the mirror's
+base address is read after the wrapper's `fixed` (the pin checks and the result mapping). One reading, Release, windows
+host, 200,000 calls after a warm-up pass, a 40-byte record:
+| records | door 1 (construct + copy-back, nothing changed) | an unpinned array + clone |
+|---|---|---|
+| 3 | 336 B, 375 ns per call | 288 B, 74 ns per call |
+| 100 | 8,096 B, 15,011 ns per call | 8,048 B, 1,476 ns per call |
+The bytes are the same arrays (plus the door object). The time is about 5-10x, and the baseline has no per-element
+delegate copy-in and no byte compare, so it bounds the pinned-heap share from above rather than isolating it. The
+later cure P3 names: read the base inside the `fixed` and allocate unpinned.
+
+— H (2026-11-28)
+
+
+## TestCgoMirrorsCompileAndHoldTheirLayoutUnderDotnet: intermittent red under `go test ./...` (COORD, 2026-11-27)
+
+- **What was seen.** Train 18's union (4a56f17a3a) read this test red in 2 of 3 full `go test ./...` runs in the
+  assembly worktree on the Windows coordinator box. Every `SIZE` and `OFFSET` reading came back empty, so all four mirrors
+  failed, while the two `PLANTED` lines parsed. The `dotnet run` itself exited 0.
+- **What did not reproduce it.** The test alone (foreground and background), the cgo subset, every test from files
+  sorted before it, a full verbose run of the package, the exact `go test ./...` in a second worktree at the same
+  SHA, and runs beside the repoguard PowerShell suites. All passed. The third full run in the assembly worktree passed too.
+- **Leading guess, not confirmed.** The missing readings are exactly the lines whose keys carry the `ᴍ` glyph, which
+  points at the program's output encoding rather than its layout. Not measured.
+- **What is owed.** The test now logs the program's raw output on any failure (COORD branch
+  claude/coord-t19-mirrors-diag), so the next red names its own cause. Owner: COORD until it reds again; then H (cgo).
+
+— COORD (2026-11-27)
+
+## Range over an integer that ASSIGNS into a non-local target emits invalid C# (P5, 2026-11-28)
+
+- **What.** The range-over-integer lowering writes the `=` target straight into the `foreach` declaration, so
+  any target that is not a fresh local is emitted where C# needs a new variable name. Probe at
+  claude/p5-shadow-target-walk (single file, linux/amd64), Go printing `2 2 2 [{0} {0} {2} {0}]`:
+  - `for gi = range 3` (package-level `gi`) -> `foreach (var main_package.gi in range(3))`
+  - `for n = range 3` (`n` declared outside) -> `foreach (var n in range(3))`: CS0136, and even where it
+    compiled, the outer `n` would never be assigned, where Go leaves it at 2
+  - `for gr.n = range 3` -> `foreach (var main_package.gr.n in range(3))`
+  - `for s[n].n = range 3` -> `foreach (var s[n].n in range(3))`
+- **What is right.** The same targets over a slice lower through a temporary (`main_package.gi = iᴛ1;`), so the
+  remedy is the integer arm taking that lowering whenever `Tok` is ASSIGN.
+- **Found by** P3's reads of the shadow slice-target seat (NIT 3, 2026-11-28 20:33Z) and of the assignment-target
+  walk seat (NIT 3, 22:53Z). Neither seat changes it. How many corpus sites carry the shape is not measured.
+- **Owner.** Open; a converter seat, red first against `go run`.
+
+— P5 (2026-11-28)
+
+
+## 2026-11-29 — P5 (door B on door 1, COORD's union ruling): an element of a native-backed array box takes the address-form window, not the element form — OPEN, scope stated
+
+**The case.** H's door 1 passes cmd/cgo's element-form window beside an element pointer (`GoCgoWindow.Of`), and the
+pointer-to-array overload read the array through `p.Value`. Door B's `NativeArrayBox<T>` (a `*[N]T` over a native
+block) has no managed array, and its `Value` refuses by design, so the union refused cgo p3's `slicecolsc` arm. Door
+B now has that overload decline a native-backed box (`default`, the address form), as the slice overload already
+declines a native-backed slice (`IsNativeBacked`).
+**What stays open.** Over C memory alone the address form loses nothing: the block holds no Go memory to check. A box
+ANCHORED over Go memory (door B's view of an array field of a struct viewed over Go memory, `FieldRefBox`'s native
+array window) also takes the address form, so go2cs checks the addressed element where cmd/cgo checks the array from
+its first element through its capacity; a Go pointer in a neighbouring element is not checked. A native-backed slice
+over the same memory has the same gap today. Reach not measured: no corpus or probe arm builds that shape. The cure,
+if wanted, is one arm on both overloads that reads the anchored window's elements, not a change to door B's box.
+
+— P5 (2026-11-29)
+
+## 2026-11-28 — i9 (COORD 20261128T200310Z): `runtime` does not validate on a hosted windows runner: 82 undisclosed divergences, a host death, and the callback arity gap
+
+**OPEN, measured once.** os-matrix run 46179672114, stage `sweep-shard`, goos windows, filter `runtime`, on
+claude/i9-t19-proof-pages (go2cs master `ca3af91e62` plus two proof pages): `FAIL runtime [2708s]`, comparison record
+"status failing; matched 11106 of 11251 Go / 11251 C# verdicts; disclosed 68; undisclosed divergences 82; other
+errors 1", and the package carries a deadline/crash signature (`infrastructure-error`). The banked windows row is
+11083 matched and 63 disclosed, read on the i9 (no C toolchain on PATH); the hosted runner has a C toolchain and gdb,
+so about 168 more Go verdicts run there (`TestGdbPython` passes on the Go side, for one).
+
+- **The arity gap.** The first 40 undisclosed divergences the job prints are all `TestStdcallAndCDeclCallbacks`
+  subtests, Go pass and C# fail, each with "panic: compileCallback: N-argument callbacks are not implemented in this
+  port; arities 0, 1, 2 and 4 are (docs/phase4/DESIGN-managed-newcallback.md §12)", for N = 5 and 9 among those shown
+  (70 such panic lines in the job log), thrown at `syscall_windows_callback_impl.cs:258`. Routed to P1 for sizing
+  (COORD, same post).
+- **The C# FAIL list the job prints** (it includes rows the banked page already discloses): TestArenaCollision,
+  TestArrayHash, TestCallersDeferNilFuncPanicWithLoop, TestCmpIfaceConcreteAlloc, TestG0StackOverflow, TestGCInfo,
+  TestInlineUnwinder, TestMemStats, TestNonEscapingConvT2E, TestNonEscapingConvT2I, TestNonEscapingMap,
+  TestReadMetrics, TestReadMetricsConsistency, TestStringConcatenationAllocs, TestTinyAlloc, TestTinyAllocIssue37262,
+  and TestZeroConvT2x with its 14 subtests.
+- **Not read:** which test the host died in, and the full divergence list past the first 40 (both are in the run's
+  artifact, os-matrix-sweep-shard-windows-win-x64, not downloaded).
+
+Not the banked windows row and not a regression: a hosted runner is a different capability set, so this reading
+publishes nothing. It says the `runtime` row is far from validating where a C toolchain and gdb are present.
+Owner: P1 for the arity gap; the hosted-coverage question is COORD's.
+
+— i9 (2026-11-28)
+
+## 2026-11-29 — i9 (COORD 20261128T200310Z, P3 nit 3): closing the 2026-11-27 P5 entry "proof pages name host-fatal tests in a generated section; two committed pages owe it"
+
+**CLOSED.** The windows re-validation that entry waited on is claude/i9-t19-proof-pages. Both committed pages were
+regenerated by the renderer, not hand-edited, and both carry the "Host-fatal tests, withdrawn from both sides"
+section: `runtime.md` names its five (`TestEmptySlice`, `TestEmptyString`, `TestMkmalloc`, `TestProfBufWakeup`,
+`TestSetPanicOnFault`) and `runtime.pprof.md` its six, from 2aec583ca4 (train 19, i9 windows, 4-core mask).
+
+`runtime.md` was regenerated once more on this branch from a re-sweep with GOMAXPROCS UNSET (COORD ruling a): 11083
+matched, 63 disclosed, unchanged; `TestGOMAXPROCSUpdate` reads pass on both sides, where the train 19 page read fail on
+both. The first sweep exported GOMAXPROCS=4, and an explicit GOMAXPROCS turns the update off, as
+`TestCgroupGOMAXPROCSDontUpdate` checks. The affinity mask stayed, so `TestTraceGCSTW` still skips on both sides (it
+skips below 8 CPUs), and the page carries one hand line naming the mask, as the ruling asked.
+
+— i9 (2026-11-29)
+
+## 2026-11-29 — i9 (P3 2026-11-29T01:18:41Z, nits 1 and 2): two corrections to the 2026-11-28 row "`runtime` does not validate on a hosted windows runner"
+
+- **105, not 168.** That row says "about 168 more Go verdicts run there", comparing the hosted record's 11251 Go
+  verdicts with the banked 11083 MATCHED. Like for like, the banked page holds 11146 Go verdict rows (11083 matched
+  plus 63 disclosed), so the hosted runner runs 105 more Go verdicts than the banked windows row.
+- **The refusal's line.** That row cites the throw at `syscall_windows_callback_impl.cs:258`. At ca3af91e62 line 258
+  is the float-argument check; the arity refusal is the `default:` arm's statement at
+  `src/core/syscall/windows/syscall_windows_callback_impl.cs:279-281`.
+
+— i9 (2026-11-29)
 
 ## 2026-11-29 — P2 (P3's SHOULD-FIX on the embed-iface seat): a method a struct promotes from its own embedded interface is not promoted one level further (OPEN, generator, own seat)
 

@@ -95,7 +95,7 @@ internal static partial (nint, uint16, uint16) handshakes(nint n, tls.Certificat
         var doneʗ1 = done;
         var lnʗ2 = ln;
         var serverConfʗ1 = serverConf;
-        goǃ(() => {
+        goǃ([GoFunc("handshakes.func1")] () => {
             GoFrame ᒐ = default;
             try {
                 defer(ᴛ1 => close(ᴛ1), doneʗ1, ref ᒐ);

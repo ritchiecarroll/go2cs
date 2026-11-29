@@ -163,6 +163,7 @@ public class TypeGenerator : ISourceGenerator
                             FullyQualifiedStructType = fullyQualifiedIdentifier,
                             StructMembers = structDeclaration.GetStructMembers(context.Compilation, true),
                             ChanDirInitializerMembers = structDeclaration.GetChanDirInitializerMembers(),
+                            HasInstanceFieldInitializer = structDeclaration.HasInstanceFieldInitializer(),
                             ReadOnlyZeroSizeMembers = structDeclaration.GetReadOnlyExplicitLayoutMembers(),
                             AlignmentCarrierMembers = structDeclaration.GetAlignmentCarrierMembers(),
                             GoNameMembers = structDeclaration.GetGoNameMembers(),

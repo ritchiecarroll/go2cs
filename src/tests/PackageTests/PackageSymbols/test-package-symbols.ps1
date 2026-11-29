@@ -19,7 +19,9 @@
       AOT        (-Aot or -AotOnly; needs the ILCompiler packages and the platform's native toolchain) a Native AOT
                  publish of this consumer, which sets no trim mode of its own, RUNS: exit 0 and its PACKAGE-SYMBOLS line
                  (the value printed, not judged), and its STRUCTURAL-ASSERT line reading false, then true (judged:
-                 two type assertions settled from the method set, as Go answers them); the publish wall time and the
+                 two type assertions settled from the method set, as Go answers them), and its .ilc.rsp naming
+                 method-body folding "none" (judged: go.lib's fold-off default reaches a package consumer that sets no
+                 fold property; a pack made before that default reads "generic"); the publish wall time and the
                  .pdb it leaves are printed. Under
                  go.lib's TrimMode=partial the publish compiles every referenced go.* assembly whole, so it is long:
                  release-smoke leaves it out and the os-matrix aot-smoke stage runs it alone (-AotOnly).
@@ -226,6 +228,15 @@ if ($Aot -or $AotOnly) {
         Write-Host "READ (ILC cycle-cutoff methods): $cutoffs"
         Write-Host "READ (IlcCompile ms): $(if ($ilcMs.Count) { $ilcMs[0] } else { 'n/a' })"
 
+        # JUDGED below (i9, 2026-11-28): this consumer sets no fold property, so its publish takes the default
+        # go.lib.targets imports from go.lib.aot.targets, IlcFoldIdenticalMethodBodies=false. ILC writes its command line
+        # to obj/.../native/PackageSymbols.ilc.rsp, where that reads --methodbodyfolding:none; a pack made before the
+        # default reads generic, the SDK's own choice. The local-reference route has its own guard in the converter
+        # suite (TestRecurseLocalRefsImportTheAotFoldDefault); this line is the package route's.
+        $rsp = @(Get-ChildItem $work -Recurse -Filter 'PackageSymbols.ilc.rsp' -File -ErrorAction SilentlyContinue | Select-Object -First 1)
+        $fold = if ($rsp.Count) { "$(@(Get-Content -LiteralPath $rsp[0].FullName | Where-Object { $_ -like '--methodbodyfolding:*' }) -join ' ')" } else { '' }
+        Write-Host "READ (AOT method-body folding): $(if ($fold) { $fold } else { 'no .ilc.rsp line' })"
+
         $run = @(& (Join-Path $out $exe) 2>&1 | ForEach-Object { "$_" })
         $code = $LASTEXITCODE
         $line = Get-FrameLine $run
@@ -252,7 +263,10 @@ if ($Aot -or $AotOnly) {
         if ($code -ne 0) {
             return "FAIL (AOT): the Native AOT executable exited $code after its assertion line$(if ($why) { "; $why" })"
         }
-        return "PASS (AOT): $line; $assert"
+        if ($fold -ne '--methodbodyfolding:none') {
+            return "FAIL (AOT): the publish did not take go.lib's fold-off default (read '$(if ($fold) { $fold } else { 'no .ilc.rsp line' })', want '--methodbodyfolding:none')"
+        }
+        return "PASS (AOT): $line; $assert; $fold"
     }
 }
 

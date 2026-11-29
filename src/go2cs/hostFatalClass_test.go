@@ -442,10 +442,10 @@ func TestProofPageNamesHostFatalWithdrawalsSortedAndCounted(t *testing.T) {
 // tests (8482bd339a). Each picks the section up at its next re-validation on its own platform (COORD ruling a1: no
 // hand-edited generated pages; BOARD 2026-11-27). The list may only SHRINK: a page here that already names every
 // in-scope host-fatal test fails, so its row is removed the day it is regenerated.
-var committedPagesOwedHostFatalSection = map[string]bool{
-	"runtime":       true,
-	"runtime/pprof": true,
-}
+//
+// Emptied at train 20's union: i9's 2aec583ca4 re-validated runtime and runtime/pprof on windows at train 19, and both
+// pages gained the section.
+var committedPagesOwedHostFatalSection = map[string]bool{}
 
 var proofPageHeadingPattern = regexp.MustCompile("(?m)^# `([^`]+)` — validation proof$")
 

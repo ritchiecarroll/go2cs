@@ -26,8 +26,8 @@ internal static void norm(ref array<uint64> @out, uint64 k) {
 }
 
 internal static void mix(ref felem e, ref felem t, uint64 k) {
-    norm(ref nonnil(ref e).x, k);
-    norm(ref nonnil(ref t).x, k + 1);
+    norm(ref builtin.nonnil(ref e).x, k);
+    norm(ref builtin.nonnil(ref t).x, k + 1);
     for (nint i = 0; i < 4; i++) {
         uint64 s = default;
         cmov(ref s, t.x[i] & 1, e.x[i] + t.x[i], e.x[i] ^ t.x[i]);
@@ -40,8 +40,8 @@ internal static void main() {
 
     felem e = new();
     felem t = new();
-    e.x = new uint64[]{0x9e3779b97f4a7c15UL, 0xbf58476d1ce4e5b9UL, 0x94d049bb133111ebUL, 0x2545f4914f6cdd1dUL}.array();
-    t.x = new uint64[]{1, 2, 3, 4}.array();
+    e.x.Assign(array<uint64>([0x9e3779b97f4a7c15UL, 0xbf58476d1ce4e5b9UL, 0x94d049bb133111ebUL, 0x2545f4914f6cdd1dUL]));
+    t.x.Assign(array<uint64>([1, 2, 3, 4]));
     for (nint r = 0; r < 20000000; r++) {
         mix(ref e, ref t, (uint64)r);
     }
