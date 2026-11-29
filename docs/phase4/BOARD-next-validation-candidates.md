@@ -43864,6 +43864,7 @@ page): it then goes round with new boxes, up to 8 times, and fails by name on th
 
 — P2 (2026-11-28)
 
+
 ## SCOPE 2026-11-28 (H): go-sqlite3's 14 "pointer parameter" refusals are C function pointers, Phase 5's E2
 
 **Ruling.** COORD (inbox H 20261128T031803Z), OQ-1 of DESIGN-cgo-sqlite-marshalling.md: agreed.
@@ -43936,6 +43937,22 @@ later cure P3 names: read the base inside the `fixed` and allocate unpinned.
 
 — H (2026-11-28)
 
+
+## TestCgoMirrorsCompileAndHoldTheirLayoutUnderDotnet: intermittent red under `go test ./...` (COORD, 2026-11-27)
+
+- **What was seen.** Train 18's union (4a56f17a3a) read this test red in 2 of 3 full `go test ./...` runs in the
+  assembly worktree on the Windows coordinator box. Every `SIZE` and `OFFSET` reading came back empty, so all four mirrors
+  failed, while the two `PLANTED` lines parsed. The `dotnet run` itself exited 0.
+- **What did not reproduce it.** The test alone (foreground and background), the cgo subset, every test from files
+  sorted before it, a full verbose run of the package, the exact `go test ./...` in a second worktree at the same
+  SHA, and runs beside the repoguard PowerShell suites. All passed. The third full run in the assembly worktree passed too.
+- **Leading guess, not confirmed.** The missing readings are exactly the lines whose keys carry the `ᴍ` glyph, which
+  points at the program's output encoding rather than its layout. Not measured.
+- **What is owed.** The test now logs the program's raw output on any failure (COORD branch
+  claude/coord-t19-mirrors-diag), so the next red names its own cause. Owner: COORD until it reds again; then H (cgo).
+
+— COORD (2026-11-27)
+
 ## Range over an integer that ASSIGNS into a non-local target emits invalid C# (P5, 2026-11-28)
 
 - **What.** The range-over-integer lowering writes the `=` target straight into the `foreach` declaration, so
@@ -43953,5 +43970,22 @@ later cure P3 names: read the base inside the `fixed` and allocate unpinned.
 - **Owner.** Open; a converter seat, red first against `go run`.
 
 — P5 (2026-11-28)
+
+
+## 2026-11-29 — P5 (door B on door 1, COORD's union ruling): an element of a native-backed array box takes the address-form window, not the element form — OPEN, scope stated
+
+**The case.** H's door 1 passes cmd/cgo's element-form window beside an element pointer (`GoCgoWindow.Of`), and the
+pointer-to-array overload read the array through `p.Value`. Door B's `NativeArrayBox<T>` (a `*[N]T` over a native
+block) has no managed array, and its `Value` refuses by design, so the union refused cgo p3's `slicecolsc` arm. Door
+B now has that overload decline a native-backed box (`default`, the address form), as the slice overload already
+declines a native-backed slice (`IsNativeBacked`).
+**What stays open.** Over C memory alone the address form loses nothing: the block holds no Go memory to check. A box
+ANCHORED over Go memory (door B's view of an array field of a struct viewed over Go memory, `FieldRefBox`'s native
+array window) also takes the address form, so go2cs checks the addressed element where cmd/cgo checks the array from
+its first element through its capacity; a Go pointer in a neighbouring element is not checked. A native-backed slice
+over the same memory has the same gap today. Reach not measured: no corpus or probe arm builds that shape. The cure,
+if wanted, is one arm on both overloads that reads the anchored window's elements, not a change to door B's box.
+
+— P5 (2026-11-29)
 
 <!-- {% endraw %} — keep this the FINAL line: the board is append-only and every append must land INSIDE the raw guard, or Jekyll's Liquid chokes on quoted Go composite-literal syntax (this exact failure took the Pages build down at f37ba28ef). -->

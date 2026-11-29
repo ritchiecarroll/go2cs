@@ -376,6 +376,19 @@ that lives in C memory (`l.next`), and loads and stores through a `**C.T` (`*p`,
 whose type is a C pointer typedef, and a union are still refused by name, and so is storing a pointer into Go memory
 into C memory. In go2cs 1.26.11.1, reading a pointer field of a C struct in C memory fails with a panic.
 
+On the master branch, a slice of C memory whose element is a C struct with a pointer field (from `unsafe.Slice`, or
+`(*[N]C.T)(p)[:]`) converts as in Go: an element's fields are read and written through the index, a pointer field
+included, an element read by value is a copy decoded out of C memory, and a slice of an array member is a window on
+the C bytes. Storing a whole element by value (`s[i] = v`, or a range statement that assigns `s[i]`), storing into an
+element of an array member (`s[i].a[j] = x`), and `copy` into, `clear` of or an `append` within the capacity of such
+a slice are refused by name. Through a pointer to an element (`p := &s[i]`) the fields and the whole element read as
+through the index, but an element of an array member (`p.a[j]`) is refused by name: read it as `s[i].a[j]`.
+<!-- Door B's reference elements (P5, claude/p5-doorb-code; docs/phase4/DESIGN-array-pointer-doors.md 23.8), master
+     once that seat lands. Arms against go run in src/go2cs/testdata/cgo/p3/main.go: slicecolsview, slicerecview,
+     slicerecarrayread, slicerecarrayaddr, slicerecmember, slicecolrangego, slicecolsbyvalue, slicecolkept,
+     slicecolkeptvalue and slicereckeptvalue as Go; slicerecarray, slicecolwhole, slicecolswap, slicecolrange,
+     slicecolcopy, slicecolclear, slicecolappend and slicereckeptarray refused by name (P3 CHANGES 172554Z). -->
+
 On the master branch, a number made from a Go pointer (`unsafe.Pointer(uintptr(unsafe.Pointer(&x)) + off)`, in one
 expression or through a variable) is handed to C as a `void *` when it points into Go memory that holds no Go pointers,
 and that memory is held still for the call. A number one past the end of that memory, the end of a begin/end pair, is
@@ -725,7 +738,7 @@ A package's own Go `Test` functions were converted, run, and compared with `go t
 verdict, by full test name. That's a real bar, and narrower than the word sounds:
 
 * **Tests only.** Examples, benchmarks and fuzz targets never run. No race detector either.
-  <!-- src/go2cs/testConversion.go:4301 `entry.Kind, entry.Status, entry.Reason = "fuzz", "unsupported", "fuzz execution is deferred to Phase 4D"`;
+  <!-- src/go2cs/testConversion.go:4302 `entry.Kind, entry.Status, entry.Reason = "fuzz", "unsupported", "fuzz execution is deferred to Phase 4D"`;
        Example- and Benchmark-only test files are left out of the compile set, :859
        `// Phase-4D file exclusion (option-a ruling): drop Example/Benchmark-only test files from the`. -->
 * **Matched is not passed.** A test that skips on both sides counts as a match and measures nothing.

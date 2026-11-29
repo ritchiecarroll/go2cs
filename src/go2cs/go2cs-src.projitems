@@ -155,6 +155,8 @@
     <None Include="$(MSBuildThisFileDirectory)cgoSideBuild_test.go" />
     <None Include="$(MSBuildThisFileDirectory)cgoSidePreamble.go" />
     <None Include="$(MSBuildThisFileDirectory)cgoSourceIdentity_test.go" />
+    <None Include="$(MSBuildThisFileDirectory)cgoStructIndexSites.go" />
+    <None Include="$(MSBuildThisFileDirectory)cgoStructIndexSites_test.go" />
     <None Include="$(MSBuildThisFileDirectory)cgoStructWrappers.go" />
     <None Include="$(MSBuildThisFileDirectory)cgoUnsafeArgsLift.go" />
     <None Include="$(MSBuildThisFileDirectory)cgoUnsafeArgsLift_test.go" />

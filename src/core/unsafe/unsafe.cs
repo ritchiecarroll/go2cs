@@ -221,6 +221,13 @@ internal static class PointerTypedNilRegistration {
     internal static void Register() => TypedNilOfExtensions.UnsafePointerNil = Pointer.Nil;
 }
 
+// Registers the unsafe.Pointer over a C address that golib's value decode of a C struct mints for a word of C memory
+// (CgoPointerWords.DecodeWord; docs/phase4/DESIGN-array-pointer-doors.md 23.8), as LoadWord mints it for the same word.
+internal static class PointerOfWordRegistration {
+    [System.Runtime.CompilerServices.ModuleInitializer]
+    internal static void Register() => CgoPointerWords.UnsafePointerOfWord = static word => new Pointer((uintptr)word);
+}
+
 public class Pointer : StandardBox<uintptr>, IUnsafePointer {
     // The ZERO address IS the nil pointer: Go's `unsafe.Pointer(uintptr(0)) == nil` holds, and
     // every uintptr round-trip of a nil pointer lands here (the converter bridges an
@@ -941,8 +948,27 @@ public class Pointer : StandardBox<uintptr>, IUnsafePointer {
     // The window door for E, or null for an E that holds a reference (whose window is not this door's to open).
     private static class KeptArrayOpener<E>
     {
+        // A marked C struct (GoCgoStructAttribute) is the one E that holds a reference with an opener: over C memory
+        // alone it opens the native struct window (OpenStructWindow).
         internal static readonly global::System.Func<nuint, nint, object?, object?, ж<array<E>>?>? Open =
-            RuntimeHelpers.IsReferenceOrContainsReferences<E>() ? null : static (address, length, resolved, carried) => OpenWindow(address, length, resolved, carried);
+            !RuntimeHelpers.IsReferenceOrContainsReferences<E>() ? static (address, length, resolved, carried) => OpenWindow(address, length, resolved, carried) :
+            NativeStructMarshal.IsCgoStruct(typeof(E)) ? static (address, length, resolved, carried) => OpenStructWindow(address, length, resolved, carried) :
+            null;
+
+        // A marked C struct over C memory: an address no Go value owns, derived from no Go value, that names no Go
+        // memory (StructWindow's test, at door C). Anything else declines, and the conversion answers what To answers.
+        private static ж<array<E>>? OpenStructWindow(nuint address, nint length, object? resolved, object? carried)
+        {
+            object? kept = NativeDerivation.Kept(carried);
+
+            if (resolved is not null || NativeDerivation.HeldSource(kept) is not null || GoPointerWords.NamesGoMemory(address) ||
+                NativeStructMarshal.CgoValueDecodeRefusal(typeof(E)) is not null)
+            {
+                return null;
+            }
+
+            return builtin.NativeArrayPointer<E>(address, length, kept);
+        }
 
         // `resolved` is the live Go box the number names, or null; `carried` is what the pointer carried.
         private static ж<array<E>>? OpenWindow(nuint address, nint length, object? resolved, object? carried)
@@ -1069,9 +1095,11 @@ public class Pointer : StandardBox<uintptr>, IUnsafePointer {
     {
         unaliased = null;
 
-        // The converter refuses such an element at the site; the doors are public, so they refuse it too.
+        // An element that holds references has no image at an address, with one exception: a C struct the converter
+        // marked, over C memory (StructWindow, below). The converter refuses every other such element at the site; the
+        // doors are public, so they refuse it too.
         if (RuntimeHelpers.IsReferenceOrContainsReferences<E>())
-            throw new PanicException((@string)$"go2cs: {ViewForm<E>(lo, count, length, use)}: an element that holds references cannot be viewed at an address");
+            return StructWindow<E>(p, lo, count, capacity, length, use);
 
         // A zero-size element has no storage to view, so a length past any span is still a valid Go slice
         // (unsafe.Slice's exemption). Its capacity is its length.
@@ -1153,6 +1181,50 @@ public class Pointer : StandardBox<uintptr>, IUnsafePointer {
         unaliased = ptr;
 
         return default;
+    }
+
+    // ---- door B's reference elements: the native struct window (docs/phase4/DESIGN-array-pointer-doors.md 23.4, 23.8) ----
+    //
+    // `(*[N]E)(p)[lo:hi]`, `(*[N]E)(p)[i]` and `*(*[N]E)(p)`, E a C struct the converter marked (GoCgoStructAttribute:
+    // cmd/cgo's struct for a C struct with a pointer field), p C memory. This is V3 alone, at E's GO stride: the
+    // window is golib's native struct window (slice<E>.OverNativeStructMemory), whose elements are read by value and
+    // reached through their pointers, never by a ref or a span. Nothing else is viewed:
+    //
+    //   - an E outside the class (unmarked, or marked and holding a shape with no image in memory), by name;
+    //   - a p that names Go memory (a Go value of such an E holds managed references, so no Go storage has its C
+    //     image), by name;
+    //   - the field view (`(*[N]E)(unsafe.Pointer(&p.f))`), which reaches no C memory here, by the old text.
+    //
+    // The other forms answer through the window: an element's box is a native box at p + i*size (ElementAddressUnchecked),
+    // a load copies out of the window (copy decodes), and a store, a copy into it and ElementRef's whole-element ref are
+    // refused by golib's window, by name.
+    private static slice<E> StructWindow<E>(Pointer p, long lo, long count, long capacity, long length, ViewUse use)
+    {
+        string form = ViewForm<E>(lo, count, length, use);
+
+        if (use is ViewUse.FieldView || !NativeStructMarshal.IsCgoStruct(typeof(E)))
+            throw new PanicException((@string)$"go2cs: {form}: an element that holds references cannot be viewed at an address");
+
+        if (NativeStructMarshal.CgoValueDecodeRefusal(typeof(E)) is { } reason)
+            throw new PanicException((@string)$"go2cs: {form}: {GoReflect.GoTypeName(typeof(E))} cannot be viewed in C memory: {reason}");
+
+        if (GoSliceLimit.LongerThanAnySpan(count))
+            throw RuntimeErrorPanic.RuntimeRaised($"go2cs: {form}: length {count} exceeds the maximum slice length of this runtime");
+
+        nuint number = (nuint)p.Value.Value;
+        object? kept = NativeDerivation.Kept(p.m_retainedSource);
+
+        // C memory: a number the registry does not know, that names user memory and no Go memory, derived from no Go
+        // value. The same test as ElementRef's fast path, and V3's (HeldSource null).
+        if (ManagedPointerTokens.IsTaggedToken(number) || ManagedPointerTokens.NamesNoUserMemory(number) || ManagedPointerTokens.Resolve(number) is not null ||
+            GoPointerWords.NamesGoMemory(number) || NativeDerivation.HeldSource(kept) is not null)
+        {
+            throw new PanicException((@string)$"go2cs: {form}: p does not point to C memory, and a C struct that holds a pointer word is viewed only there (a Go value of it holds managed references, not C's words)");
+        }
+
+        nuint address = number + (nuint)lo * (nuint)GoReflect.GoSizeOf(typeof(E));
+
+        return slice<E>.OverNativeStructMemory(address, (nint)count, (nint)capacity, NativeSliceAnchors<E>.For(kept));
     }
 
     // A window on the bytes of a Go value its box holds still (V2): `room` bytes exist from `address` to the end of
@@ -2057,6 +2129,21 @@ public static slice<T> Slice<T, TLen>(ж<T> ptr, TLen len) where TLen : System.N
             slice<T> words = builtin.NativeArrayPointer<T>(ptr.NativeAddress, n).slice(0, n, n);
             NativeSliceAnchors<T>.Keep(words, NativeDerivation.Kept(ptr));
             return words;
+        }
+
+        // A C struct that holds a pointer word (GoCgoStructAttribute) over C memory is door B's native struct window
+        // (docs/phase4/DESIGN-array-pointer-doors.md 23.8), the view door's answer for the same bytes: elements read by
+        // value and reached through their boxes, never by ref. Only C memory: a number that names Go memory, or a pointer
+        // derived from a Go value, is refused by name (unsafe.Pointer.StructWindow's test).
+        if (System.Runtime.CompilerServices.RuntimeHelpers.IsReferenceOrContainsReferences<T>() && NativeStructMarshal.IsCgoStruct(typeof(T)))
+        {
+            object? kept = NativeDerivation.Kept(ptr);
+            nuint number = ptr.NativeAddress;
+
+            if (ManagedPointerTokens.IsTaggedToken(number) || ManagedPointerTokens.NamesNoUserMemory(number) || GoPointerWords.NamesGoMemory(number) || NativeDerivation.HeldSource(kept) is not null)
+                throw new PanicException((@string)$"go2cs: unsafe.Slice of {GoReflect.GoTypeName(typeof(T))}: ptr does not point to C memory, and a C struct that holds a pointer word is viewed only there (a Go value of it holds managed references, not C's words)");
+
+            return slice<T>.OverNativeStructMemory(number, n, n, NativeSliceAnchors<T>.For(kept));
         }
 
         return slice<T>.OverNativeMemory(ptr.NativeAddress, n, n, NativeSliceAnchors<T>.For(NativeDerivation.Kept(ptr)));

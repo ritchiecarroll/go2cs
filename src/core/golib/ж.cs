@@ -530,6 +530,11 @@ public abstract partial class ж<T> : IPointer<T>, IEquatable<ж<T>>, INilPointe
         if (!array.IndexIsValid(index))
             throw RuntimeErrorPanic.IndexOutOfRange(index, array.Length);
 
+        // A native struct window (a marked C struct over C memory) has no ref into its bytes: element i is a native
+        // box at its address, as builtin.Ꮡ answers for the window.
+        if (array is slice<Telem> { IsNativeStructWindow: true } window)
+            return builtin.Ꮡ(window, index);
+
         return new ElemRefBox<Telem>(array, (int)index);
     }
 
@@ -548,6 +553,9 @@ public abstract partial class ж<T> : IPointer<T>, IEquatable<ж<T>>, INilPointe
 
         if (index >= (ulong)array.Length)
             throw RuntimeErrorPanic.IndexOutOfRange(index, array.Length);
+
+        if (array is slice<Telem> { IsNativeStructWindow: true } window)
+            return builtin.Ꮡ(window, (nint)index);
 
         return new ElemRefBox<Telem>(array, (int)index);
     }

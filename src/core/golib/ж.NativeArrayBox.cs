@@ -121,6 +121,12 @@ internal sealed class NativeArrayBox<T> : ж<array<T>>, IGoReflectBox, INativeRo
         if (IsNilPointer)
             return null;
 
+        // A T that holds a reference reaches this kind only as a marked C struct over C memory (NativeArrayPointer's
+        // CgoStructWindow arm): its view is golib's native struct window, at Go's stride, whose elements are read by
+        // value and reached through their boxes (slice<T>.IsNativeStructWindow).
+        if (RuntimeHelpers.IsReferenceOrContainsReferences<T>())
+            return slice<T>.OverNativeStructMemory(m_nativeAddr, m_length, m_length, m_anchor);
+
         return slice<T>.OverNativeMemory(m_nativeAddr, m_length, m_length, m_anchor);
     }
 
@@ -144,6 +150,10 @@ internal sealed class NativeArrayBox<T> : ж<array<T>>, IGoReflectBox, INativeRo
     {
         if (IsNilPointer)
             throw RuntimeErrorPanic.NilPointerDereference();
+
+        // A native struct window's elements are decoded, never referenced.
+        if (RuntimeHelpers.IsReferenceOrContainsReferences<T>())
+            return new array<T>(slice<T>.OverNativeStructMemory(m_nativeAddr, m_length, m_length, m_anchor).NativeStructValues());
 
         array<T> copy = new(m_length);
 
@@ -212,6 +222,11 @@ internal sealed class NativeArrayBox<T> : ж<array<T>>, IGoReflectBox, INativeRo
     {
         if (index < 0 || index >= m_length)
             throw RuntimeErrorPanic.IndexOutOfRange(index, m_length);
+
+        // A marked C struct over C memory has no ref into its bytes (its CLR layout is not C's): the converter reaches
+        // its elements through their boxes (at<T>), and a ref is refused by name, as the struct window's indexer is.
+        if (RuntimeHelpers.IsReferenceOrContainsReferences<T>())
+            throw slice<T>.StructWindowRefusal("p[i]");
 
         return ref Unsafe.AsRef<T>((void*)(m_nativeAddr + (nuint)index * (nuint)Unsafe.SizeOf<T>()));
     }

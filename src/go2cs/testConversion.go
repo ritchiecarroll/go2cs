@@ -3351,6 +3351,7 @@ func convertTestVariant(pkg *packages.Package, testEntries []FileEntry, outputPa
 	}
 
 	packageValueDecodeSites = collectValueDecodeSites(allFiles, pkg.TypesInfo, packageInlineAdmission)
+	packageCgoStructIndexSites = collectCgoStructIndexSites(allFiles, pkg.TypesInfo)
 
 	// ж-box A2 (three-driver rule, DESIGN-zh-box-reduction §3.5): the ref-lowering classification
 	// runs in the -tests driver too — over the PRODUCTION files only (prodEntries; the entry point

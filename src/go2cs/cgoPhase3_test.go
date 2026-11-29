@@ -384,10 +384,17 @@ const cgoP3WideReinterpret = "C may write past one"
 // (GoCgoImages; the struct image door's B5).
 const cgoP3ImageTwoDoors = "name the same Go value"
 
-// The go-sqlite3 slice's C-memory array form, a KNOWN REFUSAL (COORD's ruling of 2026-11-28 on the slice): a C-memory
-// array of a C struct whose Go side holds a reference, viewed through (*[N]T)(p) (door 2, BOARD 2026-11-28, routed to
-// P5). The Go-memory form is door 1's, and runs.
-const cgoP3NativeStructView = "cannot view native memory as array<struct_go2cs_probe_col>"
+// Door B's refusals by name (design 23.8): a slice of C memory of a C struct that holds a pointer word hands out no ref
+// and no span (golib slice<T>.StructWindowRefusal), and neither a whole element nor an array member has a ref into C
+// memory (NativeBox.Value and NativeBox.FieldRef, whose text says "read" for a store too).
+const (
+	cgoP3WindowIndex  = "s[i] over a slice of C memory of"
+	cgoP3WindowCopy   = "copy into over a slice of C memory of"
+	cgoP3WindowClear  = "clear over a slice of C memory of"
+	cgoP3WindowAppend = "append within capacity over a slice of C memory of"
+	cgoP3WholeElement = "its CLR layout is not its Go layout (field ptr is a managed reference where Go stores the value inline)"
+	cgoP3ArrayMember  = "its CLR layout is not its Go layout (field vals is a managed reference where Go stores the value inline)"
+)
 
 // cgoP3Arms are the end-to-end program's arms. An arm with neither goFails nor csFails prints the same lines and exits
 // 0 both ways. Since increment 3.2 seat 1b (18.12, P-2) an arm that hands C or a helper a pointer into Go memory whose
@@ -437,7 +444,30 @@ func cgoP3Arms() []cgoG1Arm {
 		{name: "slicecolsfield"},
 		{name: "slicecolscap"},
 		{name: "slicecolsconc"},
-		{name: "slicecolsc", csFails: cgoP3NativeStructView},
+		{name: "slicecolsc"},
+		// Door B (design 23.8): the same records through unsafe.Slice, stores through an index, a read by value, a read
+		// after C rewrites a word; a nested struct of scalars, an array member read and its element's address; and the
+		// refusals by name.
+		{name: "slicecolsview"},
+		{name: "slicerecview"},
+		{name: "slicerecarrayread"},
+		{name: "slicerecarrayaddr"},
+		{name: "slicerecarray", csFails: cgoP3ArrayMember},
+		{name: "slicecolgostore", csFails: cgoP3StoreGoIntoC},
+		{name: "slicerecmember"},
+		{name: "slicecolrange", csFails: cgoP3WholeElement},
+		{name: "slicecolrangego"},
+		{name: "slicecolsbyvalue"},
+		{name: "slicecolkept"},
+		{name: "slicecolkeptvalue"},
+		{name: "slicereckeptvalue"},
+		{name: "slicereckeptarray", csFails: cgoP3ArrayMember},
+		{name: "slicecolwhole", csFails: cgoP3WholeElement},
+		{name: "slicecolswap", csFails: cgoP3WholeElement},
+		{name: "slicecolgeneric", csFails: cgoP3WindowIndex},
+		{name: "slicecolcopy", csFails: cgoP3WindowCopy},
+		{name: "slicecolclear", csFails: cgoP3WindowClear},
+		{name: "slicecolappend", csFails: cgoP3WindowAppend},
 		{name: "slicecolgoptr"},
 		{name: "slicecolgoptrvar"},
 		{name: "slicecolone"},
