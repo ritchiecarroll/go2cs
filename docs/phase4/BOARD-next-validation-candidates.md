@@ -43674,4 +43674,20 @@ later cure P3 names: read the base inside the `fixed` and allocate unpinned.
 
 — P5 (2026-11-28)
 
+## 2026-11-29 — P5 (door B on door 1, COORD's union ruling): an element of a native-backed array box takes the address-form window, not the element form — OPEN, scope stated
+
+**The case.** H's door 1 passes cmd/cgo's element-form window beside an element pointer (`GoCgoWindow.Of`), and the
+pointer-to-array overload read the array through `p.Value`. Door B's `NativeArrayBox<T>` (a `*[N]T` over a native
+block) has no managed array, and its `Value` refuses by design, so the union refused cgo p3's `slicecolsc` arm. Door
+B now has that overload decline a native-backed box (`default`, the address form), as the slice overload already
+declines a native-backed slice (`IsNativeBacked`).
+**What stays open.** Over C memory alone the address form loses nothing: the block holds no Go memory to check. A box
+ANCHORED over Go memory (door B's view of an array field of a struct viewed over Go memory, `FieldRefBox`'s native
+array window) also takes the address form, so go2cs checks the addressed element where cmd/cgo checks the array from
+its first element through its capacity; a Go pointer in a neighbouring element is not checked. A native-backed slice
+over the same memory has the same gap today. Reach not measured: no corpus or probe arm builds that shape. The cure,
+if wanted, is one arm on both overloads that reads the anchored window's elements, not a change to door B's box.
+
+— P5 (2026-11-29)
+
 <!-- {% endraw %} — keep this the FINAL line: the board is append-only and every append must land INSIDE the raw guard, or Jekyll's Liquid chokes on quoted Go composite-literal syntax (this exact failure took the Pages build down at f37ba28ef). -->
