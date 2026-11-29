@@ -322,7 +322,7 @@ at landing: 570 behavioral packages, and exactly one non-`int` range operand in 
 is re-measured by a guard. -->
 
 ## An index-only range over a slice or array reads no element
-<!-- src/go2cs/visitRangeStmt.go:816 `} else if (isSlice || isArray) && valExpr == "_" {` and :888
+<!-- src/go2cs/visitRangeStmt.go:823 `} else if (isSlice || isArray) && valExpr == "_" {` and :895
 `foreach (%s%s in range(%s(%s)))` (the length call spelled by `v.golibCall("len")`); src/core/golib/builtin.cs:2223 `public static nint len<T>(in slice<T> slice)`,
 :2233 `public static nint len<T>(in sslice<T> slice)`, :2183 `public static nint len<T>(in array<T> array)`. -->
 Go's index-only range (`for i := range s`, `for i, _ := range s`, or `for range s`) reads the length once and
@@ -705,7 +705,7 @@ func g() string {
 	return "g not reached"
 }
 ```
-<!-- source: src/tests/Behavioral/RangeFuncOracle/rangefunc.cs.target:2467-2492 -->
+<!-- source: src/tests/Behavioral/RangeFuncOracle/rangefunc.cs.target:2472-2497 -->
 ```csharp
 internal static @string g() {
     @string retᴛ1 = default;
