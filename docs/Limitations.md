@@ -39,8 +39,9 @@ standard library, and runs on Windows, Linux or macOS. **A longer evening:** lot
 
 * **Your code must build with the Go release go2cs tracks**, the one in
   [Requirements](README.md#requirements), which the go2cs dotnet tool downloads for you.
-* **cgo converts only through `-cgo`**: calls of C that a shared library or the package's own C defines, C globals,
-  and callbacks C makes into Go through a function pointer, each within limits ([cgo](#cgo)).
+* **cgo converts only through `-cgo`**: in go2cs 1.26.11.1, only calls of C functions a shared library defines. On
+  the master branch, also calls of the package's own C, C globals, and callbacks C makes into Go through a function
+  pointer, each within limits ([cgo](#cgo)).
 * **Assembly, `//go:linkname` and deep `unsafe` tricks compile clean, then fail at run time.** Many
   libraries ship a pure-Go fallback behind a build tag. A plain `-recurse` applies the common ones (`safe`, `purego`,
   `noasm`) for you; an explicit `-tags` replaces them, so restate them beside your own.
@@ -55,7 +56,8 @@ standard library, and runs on Windows, Linux or macOS. **A longer evening:** lot
 ## What won't make the trip
 
 * **The parts of cgo go2cs does not bind yet**, such as unions, a package's own C++, Objective-C or Fortran files, and
-  a callback on a thread C made: see [cgo](#cgo).
+  a callback on a thread C made. In go2cs 1.26.11.1, that is everything beyond calls of shared-library C functions:
+  see [cgo](#cgo).
 * **A self-referential constraint over a pointer, when a method shares the element's storage.**
   `Walk[*Node]` under `Walk[N Tree[N]]` with `Children() []N` stops the run with `error GO2CS2002`,
   naming the site and the method. Two related shapes over a pointer element are refused the same way, as
@@ -383,15 +385,18 @@ standard library, and runs on Windows, Linux or macOS. **A longer evening:** lot
 
 **What converts.** Without `-cgo`, a package whose build selects a file with `import "C"` stops the run with
 `error GO2CS2001`, which names the file. With `-cgo`, on a machine with a C compiler (`go env CC`), a package
-converts when every C use it makes is one go2cs binds. It calls C functions that a shared library defines, or that the
-package's preamble or its own C or assembly files define (go2cs compiles those into a side library beside the
-bindings). It passes integers, floating-point numbers and pointers, structs of integers and pointers by value, one
-struct or one scalar by pointer, and a `void *` that is nil, points at C memory, or points into Go memory that holds no
-Go pointers (held still for the call). It reads and writes a C variable of a scalar or struct type in place, and C
-can call back into an `//export` through a function pointer Go handed it. A struct with a `void *` member converts by pointer, the
-member nil or C memory, and a C pointer typedef (`typedef const char *T`) converts as a result and as a parameter. `C.CString`, `C.CBytes`, `C.GoString`, `C.GoStringN`,
-`C.GoBytes`, `C.malloc`, `C.free` and `defer C.f(…)` convert, with the package's C types and constants. A
-program that uses the converted package needs only the C library.
+converts when every C use it makes is one go2cs binds. In go2cs 1.26.11.1, that is a call of a C function a shared
+library defines, passing integers, floating-point numbers and pointers, structs of integers and pointers by value,
+one struct or one scalar by pointer, or a `void *` that is nil or points at C memory. `C.CString`, `C.CBytes`,
+`C.GoString`, `C.GoStringN`, `C.GoBytes`, `C.malloc`, `C.free` and `defer C.f(…)` convert, with the package's C
+types and constants. A program that uses the converted package needs only the C library.
+
+On the master branch, a package also converts when it calls C that its preamble or its own C or assembly files define
+(go2cs compiles those into a side library beside the bindings), or passes a `void *` that points into Go memory holding
+no Go pointers (held still for the call). It reads and writes a C variable of a scalar or struct type in place, and C
+can call back into an `//export` through a function pointer Go handed it. A struct with a `void *` member converts by
+pointer, the member nil or C memory, and a C pointer typedef (`typedef const char *T`) converts as a result and as a
+parameter.
 
 On the master branch, Go code that walks C memory converts too: it reads and writes a pointer field of a C struct
 that lives in C memory (`l.next`), and loads and stores through a `**C.T` (`*p`, as a walk down a C list such as
@@ -559,10 +564,11 @@ holds a Go pointer.
      (P3's B4 to B8, COORD inbox H 20261125T034229Z); GolibTests GoCgoImagesTests; e2e arms imgaddinto, imgmixed. -->
 
 **A known memory-safety gap: a pointer rebuilt from a number, in three narrow cases.** A number made from a Go
-pointer (`u := uintptr(unsafe.Pointer(p))`, then `unsafe.Pointer(u + n)`, or Go's one-expression form) crosses as
-that Go memory, held still for the call, while go2cs can tell which Go value it came from. Three cases cross as C
-memory instead, because go2cs is no longer holding the memory, or never was. In each, the call goes ahead, and the
-memory may move while C uses it:
+pointer (`u := uintptr(unsafe.Pointer(p))`, then `unsafe.Pointer(u + n)`, or Go's one-expression form) and handed to
+C as a `void *` crosses, on the master branch, as that Go memory, held still for the call, while go2cs can tell which
+Go value it came from. In go2cs 1.26.11.1 such a number is refused by name. In both, three cases cross as C memory
+instead, because go2cs is no longer holding the memory, or never was. In each, the call goes ahead, and the memory
+may move while C uses it:
 - a number kept after nothing uses `p` any more. go2cs stops holding the memory still, and the number reads
   as C memory. Go's own rules already forbid keeping a pointer as a `uintptr` like this;
 - a number taken inside a method with a pointer receiver, from a pointer of the receiver's own type. go2cs
