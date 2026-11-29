@@ -276,9 +276,9 @@ amendment to DESIGN-native-call-seam, quoting the owner. Code still waits for F1
 *(A dated block, not a rewrite.)* F1 landed with train 19, so the seat began. In commit order:
 
 1. **The ruling first.** `DESIGN-native-call-seam` §14 lands the owner's OQ-1 ruling: `GoNativeCall.Exit()` may throw.
-2. **golib.** One slot on the Goroutine, `m_callbackPanic` with `m_callbackPanicDepth`. `GoNativeCall.EnterCallback`
+2. **golib.** One slot on the Goroutine, `m_callbackPanic` with `m_callbackPanicDepth`. `GoCgoCallback.Enter` (`GoNativeCall.EnterCallback` until the fold below)
    ends the program by name for a thread with no goroutine or one outside a native call (the null test first, §9's
-   trap), and answers false while the C call holds a record, before any crossing (condition 4). `CallbackPanicked`
+   trap), and answers false while the C call holds a record, before any crossing (condition 4). `GoCgoCallback.Panicked`
    records any exception, Goexit included (condition 5), and asserts the slot empty (condition 2). `Exit` drains last,
    after the depth and P bookkeeping (condition 3). Seven GolibTests rows; with the drain neutered, all seven are red.
 3. **The red.** `TestCgoPhase5*` on cgo-e2e, arms A to E, then F (Goexit). Linux run 46187151479 at `8e1f96be15`: all five
@@ -295,7 +295,7 @@ amendment to DESIGN-native-call-seam, quoting the owner. Code still waits for F1
   golib moved the depth and not the goroutine's `_Gsyscall` status, which golib sits below and cannot move. The thunk
   now crosses with `runtime.syscallCallbackEnter`/`syscallCallbackExit`, the crossing `syscall.NewCallback`'s shim
   already uses (`cgocallbackg`'s `exitsyscall`/`reentersyscall`, seam §6.3). `exitsyscall` moves the status back
-  before a rethrown panic unwinds into the caller's defers. `EnterCallback` keeps the check and the short-circuit.
+  before a rethrown panic unwinds into the caller's defers. `GoCgoCallback.Enter` keeps the check and the short-circuit.
 - **Ref lowering keeps an export's boxed signature** (veto `X5-cgo-export`). The thunk hands the export boxes, and
   cmd/cgo's wrapper, which calls it, is not converted, so a per-package scan would lower a pointer parameter to
   `ref` and nothing would call it. The offline row reads red with the veto neutered.
@@ -334,3 +334,21 @@ not measured.
 
 **Still owed (§7):** the showcase gate on go-sqlite3, which needs the cross-file gap (BOARD, 2026-11-27); and OQ-2, C
 calling an export by name, the next increment.
+
+**The review fold (2026-11-29; G's rulings, COORD 20261128T234702Z; P3's verdict, COORD 20261129T000511Z).**
+- **Tier 2, off the frozen surface** (G): the thunk's three members leave GoNativeCall for `GoCgoCallback`, a public
+  `[EditorBrowsable(Never)]` class in go.golib, as GoCgoArgs is, and are not in PublicSurface.golib.txt.
+  `GoNativeCall.Exit`'s "may throw" stays (tier 1, §14). `GoCgoCallback.SameThreadRefusal` returns the wrong-thread
+  text, so a row reads it without the fatal end.
+- **Both crossings fail by name** (G's NIT, P3's NIT 3): `syscallCallbackEnter` is inside a try, and a throw from
+  either side calls `GoCgoCallback.CrossingFailed(export, e)`.
+- **An export outside the slice is refused only where its address is used** (P3's SHOULD-FIX 1, a regression against
+  master): the refusal is kept by C name and raised at `C.f`, in the user's own file. Such an export gets no thunk, and
+  one nothing takes the address of converts as a plain Go function, as before Phase 5.
+- **cmd/cgo's `_cgoCheckResult(a.r0)`** (P3's NIT 4) is read past, so a pointer result is refused at r0.
+- **Rows** (P3's SHOULD-FIX 2): `TestCgoPhase5AnExportOutsideTheSliceIsRefusedOnlyWhereItsAddressIsUsed`, four shapes
+  times used and unused. With the eager refusal restored all eight are red, and with the `_cgoCheckResult` read removed
+  the pointer-result row is red. GolibTests: FunctionPointer's nil, native and Go-memory arms, and the same-thread
+  refusal.
+- **r1 is gated on handoffs>=1** (G's SHOULD), as r2 is on retakes>=1.
+- **Limitations** (P3's NIT 6): a C call that never returns never delivers the panic.

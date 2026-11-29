@@ -9,6 +9,7 @@
 package main
 
 import (
+	"fmt"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -276,19 +277,19 @@ func TestCgoPhase5FAGoexitInACallbackEndsItsGoroutineAsGoDoes(t *testing.T) {
 // its callbacks run on a multiplexed goroutine, the case the rows are about.
 func TestCgoPhase5MArmsRunAsGoDoesUnderMN(t *testing.T) {
 	for _, arm := range []struct {
-		name, program string
-		retake        bool
+		name, program   string
+		handoff, retake bool
 	}{
-		{"A", cgoPhase5ProgramA, false},
-		{"B", cgoPhase5ProgramB, false},
-		{"D", cgoPhase5ProgramD, false},
-		{"E", cgoPhase5ProgramE, false},
-		{"F", cgoPhase5ProgramF, false},
-		{"r1", cgoPhase5ProgramR1, false},
-		{"r2", cgoPhase5ProgramR2, true},
+		{"A", cgoPhase5ProgramA, false, false},
+		{"B", cgoPhase5ProgramB, false, false},
+		{"D", cgoPhase5ProgramD, false, false},
+		{"E", cgoPhase5ProgramE, false, false},
+		{"F", cgoPhase5ProgramF, false, false},
+		{"r1", cgoPhase5ProgramR1, true, false},
+		{"r2", cgoPhase5ProgramR2, false, true},
 	} {
 		t.Run(arm.name, func(t *testing.T) {
-			runCgoPhase4With(t, cgoPhase4Case{files: cgoPhase5Files(cgoPhase5OnAGoroutine(arm.program)), sideUnits: 2, mn: true, mnRetake: arm.retake})
+			runCgoPhase4With(t, cgoPhase4Case{files: cgoPhase5Files(cgoPhase5OnAGoroutine(arm.program)), sideUnits: 2, mn: true, mnHandoff: arm.handoff, mnRetake: arm.retake})
 		})
 	}
 }
@@ -355,12 +356,13 @@ func _cgoexp_55dd9c1e1280_twice_go(a *struct {
 	for _, want := range []string{
 		"[global::System.Runtime.InteropServices.UnmanagedCallersOnly(CallConvs = new[] { typeof(global::System.Runtime.CompilerServices.CallConvCdecl) })]",
 		"internal static int twice_goᴍexport(int p0, nint p1, nint p2)",
-		`if (!global::go.golib.GoNativeCall.EnterCallback("twice_go"))`,
+		`if (!global::go.golib.GoCgoCallback.Enter("twice_go"))`,
 		"r = (int32)cgophase3_package.twice_go((@int)(int32)p0, new @unsafe.Pointer((uintptr)(nuint)p1), global::go.golib.GoCgoArgs.PointerMemberBack<@int>((nuint)p2, null, 0));",
-		"global::go.golib.GoNativeCall.CallbackPanicked(e);",
-		"global::go.runtime_package.GoCallbackCrossing crossing = global::go.runtime_package.syscallCallbackEnter();",
+		"global::go.golib.GoCgoCallback.Panicked(e);",
+		"global::go.runtime_package.GoCallbackCrossing crossing = default;",
+		"crossing = global::go.runtime_package.syscallCallbackEnter();",
 		"global::go.runtime_package.syscallCallbackExit(crossing);",
-		"global::go.golib.GoNativeCall.CallbackReturnFailed(e);",
+		`global::go.golib.GoCgoCallback.CrossingFailed("twice_go", e);`,
 		"internal static @unsafe.Pointer twice_goᴍfunc => new((uintptr)(nuint)(nint)(delegate* unmanaged[Cdecl]<int, nint, nint, int>)&twice_goᴍexport);",
 		"internal static @unsafe.Pointer _Cgo_ptr(@unsafe.Pointer ptr) => ptr;",
 		`nint a0 = global::go.golib.GoCgoArgs.FunctionPointer(p0, "go2cs_call_twice");`,
@@ -396,4 +398,87 @@ func main() {
 	<-done
 }
 `
+}
+
+// The four exports go2cs gives no thunk (DESIGN-cgo-phase5-same-thread §6), each read twice (P3's SHOULD-FIX 1 and 2 on
+// e3041c7e1e, COORD 20261129T000511Z). With its address used as a value, the conversion is refused by name at the use;
+// unused, the export is a plain Go function and the package converts as it did before Phase 5, with no thunk. The
+// wrappers are cmd/cgo's shapes (out.go, writeExports), the pointer result with its _cgoCheckResult (P3's NIT 4).
+func TestCgoPhase5AnExportOutsideTheSliceIsRefusedOnlyWhereItsAddressIsUsed(t *testing.T) {
+	cgoPhase2Libraries["go2cs_call_twice"] = "libgo2csprobe.so"
+	defer delete(cgoPhase2Libraries, "go2cs_call_twice")
+
+	for _, shape := range []struct {
+		name, goSource, block, body, refusal string
+	}{
+		{"bump", "type cgoCounter struct{ n int }\n\nfunc (c *cgoCounter) bump(v _Ctype_int) _Ctype_int { return v }\n",
+			"recv *cgoCounter\n\t\tp0 _Ctype_int\n\t\tr0 _Ctype_int", "a.r0 = a.recv.bump(a.p0)", "//export bump is a method"},
+		{"pair_go", "func pair_go(v _Ctype_int) (_Ctype_int, _Ctype_int) { return v, v }\n",
+			"p0 _Ctype_int\n\t\tr0 _Ctype_int\n\t\tr1 _Ctype_int", "a.r0, a.r1 = pair_go(a.p0)", "//export pair_go returns more than one result"},
+		{"count_go", "func count_go(v int) _Ctype_int { return _Ctype_int(v) }\n",
+			"p0 int\n\t\tr0 _Ctype_int", "a.r0 = count_go(a.p0)", "//export count_go's parameter 1 is int"},
+		{"ptr_go", "func ptr_go(v _Ctype_int) unsafe.Pointer { return nil }\n",
+			"p0 _Ctype_int\n\t\tr0 unsafe.Pointer", "a.r0 = ptr_go(a.p0)\n\t_cgoCheckResult(a.r0)", "//export ptr_go returns unsafe.Pointer, which is not a C scalar"},
+	} {
+		for _, used := range []bool{true, false} {
+			t.Run(fmt.Sprintf("%s used=%v", shape.name, used), func(t *testing.T) {
+				files := cgoFixtureFiles(t, cgoPhase3FixtureDir)
+				files["cgo_import.go"] = strings.Replace(cgoOfflineImportFile(cgoPhase2Libraries), "package cgophase2", "package cgophase3", 1)
+				files["fixture.cgo1.go"] += "\n" + shape.goSource
+				files["cgo_gotypes.go"] += fmt.Sprintf(`
+//go:cgo_export_dynamic %[1]s
+//go:linkname _cgoexp_55dd9c1e1280_%[1]s _cgoexp_55dd9c1e1280_%[1]s
+//go:cgo_export_static _cgoexp_55dd9c1e1280_%[1]s
+func _cgoexp_55dd9c1e1280_%[1]s(a *struct {
+		%[2]s
+	}) {
+	%[3]s
+}
+`, shape.name, shape.block, shape.body)
+
+				if used {
+					files["fixture.cgo1.go"] += fmt.Sprintf("\nfunc use_%[1]s() _Ctype_int {\n\treturn _Cfunc_go2cs_call_twice((*[0]byte)(_Cgo_ptr(_Cfpvar_fp_%[1]s)), 5)\n}\n", shape.name)
+					files["cgo_gotypes.go"] += fmt.Sprintf(`
+//go:linkname __cgo_%[1]s %[1]s
+//go:cgo_import_static %[1]s
+var __cgo_%[1]s byte
+var _Cfpvar_fp_%[1]s unsafe.Pointer = (unsafe.Pointer)(unsafe.Pointer(&__cgo_%[1]s))
+
+//go:cgo_import_static _cgo_55dd9c1e1280_Cfunc_go2cs_call_twice
+//go:linkname __cgofn__cgo_55dd9c1e1280_Cfunc_go2cs_call_twice _cgo_55dd9c1e1280_Cfunc_go2cs_call_twice
+var __cgofn__cgo_55dd9c1e1280_Cfunc_go2cs_call_twice byte
+var _cgo_55dd9c1e1280_Cfunc_go2cs_call_twice = unsafe.Pointer(&__cgofn__cgo_55dd9c1e1280_Cfunc_go2cs_call_twice)
+
+//go:cgo_unsafe_args
+func _Cfunc_go2cs_call_twice(p0 *[0]byte, p1 _Ctype_int) (r1 _Ctype_int) {
+	_cgo_runtime_cgocall(_cgo_55dd9c1e1280_Cfunc_go2cs_call_twice, uintptr(unsafe.Pointer(&p0)))
+	if _Cgo_always_false {
+		_Cgo_use(p0)
+		_Cgo_use(p1)
+	}
+	return
+}
+`, shape.name)
+				}
+
+				stderr, output, err := convertCgoOffline(t, files)
+
+				if used {
+					if want := "C." + shape.name + " used as a value: " + strings.TrimPrefix(shape.refusal, ""); err == nil || !strings.Contains(stderr, want) || !strings.Contains(stderr, shape.refusal) {
+						t.Errorf("the use of %s's address was to be refused naming %q, and the conversion read (err %v):\n%s", shape.name, shape.refusal, err, lastLines(stderr, 20))
+					}
+
+					return
+				}
+
+				if err != nil {
+					t.Fatalf("a package whose unused export is outside the slice no longer converts (master converts it): %v\n%s", err, lastLines(stderr, 20))
+				}
+
+				if bindings := readConverted(t, output, filepath.Join("linux-amd64", "cgophase3.cgo.cs")); strings.Contains(bindings, shape.name+"ᴍexport") {
+					t.Errorf("an export outside the slice got a thunk:\n%s", bindings)
+				}
+			})
+		}
+	}
 }

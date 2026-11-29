@@ -312,6 +312,10 @@ type cgoPhase4Case struct {
 	// mnRetake, with mn, requires the monitor to have retaken a P at least once (the reading's retakes=): the premise of
 	// a row about the retaken path, checked rather than assumed.
 	mnRetake bool
+
+	// mnHandoff, with mn, requires at least one P handoff (the reading's handoffs=): a row about a callback that blocks
+	// must block, or a channel ready early turns it into a plain callback that stays green (G's SHOULD on Phase 5).
+	mnHandoff bool
 }
 
 // runCgoPhase4With converts one case, checks the side library, and where the build tests are on, builds the program
@@ -484,6 +488,10 @@ func runCgoPhase4With(t *testing.T, c cgoPhase4Case) {
 
 		if !strings.HasSuffix(reading, " blocked=0 p-free=1") {
 			t.Errorf("the M:N run did not end at base (blocked=0 p-free=1): %q", reading)
+		}
+
+		if c.mnHandoff && (strings.Contains(reading, " handoffs=0 ") || !strings.Contains(reading, " handoffs=")) {
+			t.Errorf("the M:N run was to block in its callback and hand its P off, and its reading shows no handoff: %q", cgoPhase4MNKeys(reading))
 		}
 
 		if c.mnRetake && (strings.Contains(reading, " retakes=0 ") || !strings.Contains(reading, " retakes=")) {

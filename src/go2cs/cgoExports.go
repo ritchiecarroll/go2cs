@@ -53,15 +53,17 @@ type cgoExport struct {
 // cgoExportFuncValueSuffix names the pseudo-package member that holds an export's thunk address (E2).
 const cgoExportFuncValueSuffix = cgoMirrorSuffix + "func"
 
-// cgoExportsOf reads every export wrapper in the types file. A wrapper go2cs cannot give a thunk is refused by name at
-// its position: a method, more than one result, or a parameter or result outside the slice's C scalars, void pointers
-// and pointers to C types (design §6).
-func cgoExportsOf(typesFile *ast.File, info *types.Info, fset *token.FileSet) ([]cgoExport, []cgoUseRefusal) {
+// cgoExportsOf reads every export wrapper in the types file. A wrapper go2cs cannot give a thunk (a method, more than
+// one result, or a parameter or result outside the slice's C scalars, void pointers and pointers to C types; design §6)
+// gets none, and its refusal is returned by C name: the route raises it where Go code uses the export's address, which
+// is the only use a thunk serves. An export nothing takes the address of is a plain Go function, as it was before
+// Phase 5 (P3's SHOULD-FIX 1 on e3041c7e1e: an eager refusal refused packages master converts).
+func cgoExportsOf(typesFile *ast.File, info *types.Info) ([]cgoExport, map[string]string) {
 	var exports []cgoExport
-	var refusals []cgoUseRefusal
+	refusals := map[string]string{}
 
 	if typesFile == nil {
-		return nil, nil
+		return nil, refusals
 	}
 
 	for _, decl := range typesFile.Decls {
@@ -74,7 +76,7 @@ func cgoExportsOf(typesFile *ast.File, info *types.Info, fset *token.FileSet) ([
 		export, err := cgoExportOf(funcDecl, info)
 
 		if err != nil {
-			refusals = append(refusals, cgoUseRefusal{position: fset.PositionFor(funcDecl.Pos(), false), text: err.Error()})
+			refusals[cgoExportName(funcDecl)] = err.Error()
 			continue
 		}
 
@@ -84,17 +86,22 @@ func cgoExportsOf(typesFile *ast.File, info *types.Info, fset *token.FileSet) ([
 	return exports, refusals
 }
 
-// cgoExportOf reads one wrapper.
-func cgoExportOf(funcDecl *ast.FuncDecl, info *types.Info) (cgoExport, error) {
-	cName := ""
-
+// cgoExportName is the C symbol a wrapper defines (its //go:cgo_export_dynamic line), or "" when it carries none.
+func cgoExportName(funcDecl *ast.FuncDecl) string {
 	if funcDecl.Doc != nil {
 		for _, comment := range funcDecl.Doc.List {
 			if name, found := strings.CutPrefix(comment.Text, cgoExportDirective); found {
-				cName = strings.TrimSpace(name)
+				return strings.TrimSpace(name)
 			}
 		}
 	}
+
+	return ""
+}
+
+// cgoExportOf reads one wrapper.
+func cgoExportOf(funcDecl *ast.FuncDecl, info *types.Info) (cgoExport, error) {
+	cName := cgoExportName(funcDecl)
 
 	if cName == "" {
 		return cgoExport{}, fmt.Errorf("cgo: cmd/cgo's export wrapper %s carries no %s line, so go2cs cannot tell which C symbol it defines", funcDecl.Name.Name, strings.TrimSpace(cgoExportDirective))
@@ -102,7 +109,13 @@ func cgoExportOf(funcDecl *ast.FuncDecl, info *types.Info) (cgoExport, error) {
 
 	export := cgoExport{cName: cName, position: funcDecl.Pos()}
 
-	// The body is one statement: `a.r0 = f(a.p0, …)`, or `f(a.p0, …)` for a function with no result.
+	// The body is one statement: `a.r0 = f(a.p0, …)`, or `f(a.p0, …)` for a function with no result. For a result that
+	// can hold a pointer cmd/cgo adds `_cgoCheckResult(a.r0)` (cmd/cgo/out.go); it is read past here, and the result
+	// itself is refused at r0 below.
+	if funcDecl.Body != nil && len(funcDecl.Body.List) == 2 && cgoIsCheckResult(funcDecl.Body.List[1]) {
+		funcDecl = &ast.FuncDecl{Doc: funcDecl.Doc, Name: funcDecl.Name, Type: funcDecl.Type, Body: &ast.BlockStmt{List: funcDecl.Body.List[:1]}}
+	}
+
 	if funcDecl.Body == nil || len(funcDecl.Body.List) != 1 {
 		return cgoExport{}, fmt.Errorf("cgo: //export %s: cmd/cgo's wrapper is not one call, a shape go2cs does not read", cName)
 	}
@@ -189,6 +202,25 @@ func cgoExportOf(funcDecl *ast.FuncDecl, info *types.Info) (cgoExport, error) {
 	return export, nil
 }
 
+// cgoIsCheckResult reports whether a statement is cmd/cgo's `_cgoCheckResult(…)` call.
+func cgoIsCheckResult(statement ast.Stmt) bool {
+	expression, ok := statement.(*ast.ExprStmt)
+
+	if !ok {
+		return false
+	}
+
+	call, ok := expression.X.(*ast.CallExpr)
+
+	if !ok {
+		return false
+	}
+
+	callee, ok := call.Fun.(*ast.Ident)
+
+	return ok && callee.Name == "_cgoCheckResult"
+}
+
 // cgoExportParamOf reads one parameter of an export: a C scalar, a void pointer, or a pointer to a C struct or scalar.
 func cgoExportParamOf(cName string, index int, t types.Type) (cgoExportParam, error) {
 	role := fmt.Sprintf("parameter %d", index)
@@ -236,11 +268,11 @@ func (param cgoExportParam) goArgument(p string) string {
 }
 
 // cgoExportThunk is the export's [UnmanagedCallersOnly] thunk (design §3): the same-thread check and the short-circuit
-// of a C call that holds a recorded panic (GoNativeCall.EnterCallback), the arguments from C, the Go function, and
+// of a C call that holds a recorded panic (GoCgoCallback.Enter), the arguments from C, the Go function, and
 // every exception it throws recorded for the C call, which GoNativeCall.Exit rethrows when that call returns (the
 // owner's OQ-1 ruling, option (ii)). C gets the result's zero value after a panic.
 func cgoExportThunk(export cgoExport, packageClass string) string {
-	const golib = "global::go.golib.GoNativeCall."
+	const golib = "global::go.golib.GoCgoCallback."
 	const runtime = "global::go.runtime_package."
 
 	var text strings.Builder
@@ -271,12 +303,16 @@ func cgoExportThunk(export cgoExport, packageClass string) string {
 	// and ReturnToNative around the goroutine's _Gsyscall <-> _Grunning move, so a C call inside the callback enters
 	// the system call again from _Grunning.
 	if export.result == nil {
-		fmt.Fprintf(&text, "        if (!%sEnterCallback(%q))\n            return;\n\n", golib, export.cName)
+		fmt.Fprintf(&text, "        if (!%sEnter(%q))\n            return;\n\n", golib, export.cName)
 	} else {
-		fmt.Fprintf(&text, "        if (!%sEnterCallback(%q))\n            return default;\n\n", golib, export.cName)
+		fmt.Fprintf(&text, "        if (!%sEnter(%q))\n            return default;\n\n", golib, export.cName)
 	}
 
-	fmt.Fprintf(&text, "        %sGoCallbackCrossing crossing = %ssyscallCallbackEnter();\n", runtime, runtime)
+	fmt.Fprintf(&text, "        %sGoCallbackCrossing crossing = default;\n\n", runtime)
+	text.WriteString("        try\n        {\n")
+	fmt.Fprintf(&text, "            crossing = %ssyscallCallbackEnter();\n", runtime)
+	text.WriteString("        }\n        catch (global::System.Exception e)\n        {\n")
+	fmt.Fprintf(&text, "            %sCrossingFailed(%q, e);\n        }\n", golib, export.cName)
 
 	if export.result == nil {
 		text.WriteString("\n        try\n        {\n")
@@ -288,11 +324,11 @@ func cgoExportThunk(export cgoExport, packageClass string) string {
 	}
 
 	text.WriteString("        }\n        catch (global::System.Exception e)\n        {\n")
-	fmt.Fprintf(&text, "            %sCallbackPanicked(e);\n        }\n\n", golib)
+	fmt.Fprintf(&text, "            %sPanicked(e);\n        }\n\n", golib)
 	text.WriteString("        try\n        {\n")
 	fmt.Fprintf(&text, "            %ssyscallCallbackExit(crossing);\n", runtime)
 	text.WriteString("        }\n        catch (global::System.Exception e)\n        {\n")
-	fmt.Fprintf(&text, "            %sCallbackReturnFailed(e);\n        }\n", golib)
+	fmt.Fprintf(&text, "            %sCrossingFailed(%q, e);\n        }\n", golib, export.cName)
 
 	if export.result != nil {
 		text.WriteString("\n        return r;\n")

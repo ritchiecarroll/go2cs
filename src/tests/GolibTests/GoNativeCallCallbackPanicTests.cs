@@ -63,7 +63,7 @@ public class GoNativeCallCallbackPanicTests
     // callback crossing, which runs ReenterManaged and ReturnToNative around the status move; these two stand in for it.
     private static int Thunk(Func<int> export)
     {
-        if (!GoNativeCall.EnterCallback("export"))
+        if (!GoCgoCallback.Enter("export"))
             return default;
 
         GoNativeCall.ReenterManaged();
@@ -76,7 +76,7 @@ public class GoNativeCallCallbackPanicTests
         }
         catch (Exception exception)
         {
-            GoNativeCall.CallbackPanicked(exception);
+            GoCgoCallback.Panicked(exception);
         }
 
         GoNativeCall.ReturnToNative();
@@ -218,6 +218,65 @@ public class GoNativeCallCallbackPanicTests
             Assert.AreEqual(5, outer);
             Assert.AreEqual(0, GoNativeCall.TransitionDepth);
         });
+    }
+
+    // GoCgoCallback.Enter's same-thread check (P3's SHOULD-FIX 2, COORD 20261129T000511Z): a callback on a thread with no
+    // goroutine, or on a goroutine outside any native call, is refused by name; Enter ends the program with this text.
+    [TestMethod]
+    public void ACallbackOffTheThreadThatEnteredCIsRefusedByName()
+    {
+        string? noGoroutine = null;
+        Thread bare = new(() => noGoroutine = GoCgoCallback.SameThreadRefusal("twice_go"));
+
+        bare.Start();
+        bare.Join();
+
+        StringAssert.Contains(noGoroutine, "cgo callback to twice_go on a thread go2cs did not enter C from");
+
+        OnFreshThread(() =>
+        {
+            StringAssert.Contains(GoCgoCallback.SameThreadRefusal("twice_go"), "did not enter C from", "a goroutine outside any native call");
+
+            GoNativeCall.Enter();
+
+            try
+            {
+                Assert.IsNull(GoCgoCallback.SameThreadRefusal("twice_go"), "a goroutine inside a native call is the same thread");
+            }
+            finally
+            {
+                GoNativeCall.Exit();
+            }
+        });
+    }
+
+    // GoCgoArgs.FunctionPointer, the C function-pointer parameter's door (cgo Phase 5, E2): nil crosses as 0 (P3's
+    // SHOULD-FIX 2 on e3041c7e1e: each refusal and arm owes a row).
+    [TestMethod]
+    public void ANilFunctionPointerCrossesAsZero()
+    {
+        Assert.AreEqual((nint)0, GoCgoArgs.FunctionPointer<array<byte>>(null, "f"));
+        Assert.AreEqual((nint)0, GoCgoArgs.FunctionPointer(global::go.ж<array<byte>>.NilBox, "f"));
+    }
+
+    // A pointer into Go memory handed where C expects a function pointer is refused by name: Go memory is no C function.
+    [TestMethod]
+    public void AGoPointerAsAFunctionPointerIsRefusedByName()
+    {
+        builtin.heap(new array<byte>(4), out ж<array<byte>> goMemory);
+
+        PanicException refused = Assert.ThrowsException<PanicException>(() => GoCgoArgs.FunctionPointer(goMemory, "go2cs_call_twice"));
+
+        StringAssert.Contains(refused.Message, "C.go2cs_call_twice was handed a pointer to Go memory where C expects a C function pointer");
+    }
+
+    // A native address crosses as itself: an export's thunk, or a function pointer C handed Go.
+    [TestMethod]
+    public void ANativeFunctionPointerCrossesAsItsAddress()
+    {
+        nint address = unchecked((nint)0x7F00_1234_5000);
+
+        Assert.AreEqual(address, GoCgoArgs.FunctionPointer(builtin.NativeArrayPointer<byte>((nuint)address, 0), "f"));
     }
 
     [TestMethod]

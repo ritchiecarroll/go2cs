@@ -947,11 +947,7 @@ func planCgoRoute(pkg *packages.Package, options Options, load cgoLoad) (*cgoRou
 	}
 
 	// The package's //export wrappers (cgo Phase 5, E1): each gets a thunk, and C.f used as a value names it (E2).
-	exports, exportRefusals := cgoExportsOf(typesFile, info, pkg.Fset)
-
-	if len(exportRefusals) > 0 {
-		return nil, refuseCgoRoute(pkg, exportRefusals)
-	}
+	exports, refusedExports := cgoExportsOf(typesFile, info)
 
 	exported := map[string]cgoExport{}
 
@@ -1109,6 +1105,9 @@ func planCgoRoute(pkg *packages.Package, options Options, load cgoLoad) (*cgoRou
 				// An export's address is its thunk's (cgo Phase 5, E2); any other C function's address is not supported yet.
 				if _, isExport := exported[declaration.cName]; isExport {
 					funcValues[ident.Name] = declaration.cName + cgoExportFuncValueSuffix
+				} else if text, refused := refusedExports[declaration.cName]; refused {
+					// An export outside the slice has no thunk: refused here, at the use, in the user's own file.
+					refuse(ident.Pos(), fmt.Sprintf("C.%s used as a value: %s", declaration.cName, strings.TrimPrefix(text, "cgo: ")))
 				} else {
 					refuse(ident.Pos(), fmt.Sprintf("C.%s: a C function's address used as a value: not supported yet", declaration.cName))
 				}

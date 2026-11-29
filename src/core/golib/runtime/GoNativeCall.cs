@@ -5,7 +5,6 @@
 // that can be found in the LICENSE file.
 
 using System;
-using System.Diagnostics.CodeAnalysis;
 using System.Runtime.CompilerServices;
 using System.Runtime.ExceptionServices;
 
@@ -87,7 +86,7 @@ namespace go.golib;
     /// <summary>The native call <see cref="Enter"/> opened has returned: Go's <c>exitsyscall</c>.</summary>
     /// <remarks>
     /// It may throw (DESIGN-native-call-seam §14, the owner's OQ-1 ruling): when an <c>//export</c> callback of this call
-    /// panicked, <see cref="CallbackPanicked"/> recorded the panic, and it is rethrown here with its original trace, after
+    /// panicked, <see cref="GoCgoCallback.Panicked"/> recorded the panic, and it is rethrown here with its original trace, after
     /// the depth and P bookkeeping, so the goroutine is left as a returning call leaves it.
     /// </remarks>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -149,52 +148,6 @@ namespace go.golib;
         goroutine.m_nativeDepth--;
         goroutine.EnterBlockedOn();
     }
-
-    /// <summary>
-    /// An <c>//export</c> callback's thunk begins (cgo Phase 5): false when the C call that called back already holds a
-    /// recorded panic, and the thunk then returns C's zero value and runs no Go code; true when the thunk goes on to
-    /// cross into Go, through the runtime family's callback crossing (<c>runtime.syscallCallbackEnter</c>, which calls
-    /// <see cref="ReenterManaged"/> and moves the goroutine's status, as Go's <c>cgocallbackg</c> does).
-    /// </summary>
-    /// <remarks>
-    /// A thread with no goroutine identity, or a goroutine not inside a native call, is not a same-thread callback: the
-    /// program ends by name. The short-circuit is answered before the crossing, so it never waits for a P
-    /// (DESIGN-cgo-phase5-same-thread §9, condition 4).
-    /// </remarks>
-    public static bool EnterCallback(string export)
-    {
-        Goroutine? goroutine = Goroutine.Current;
-
-        // TransitionDepth reads -1 with no goroutine, and -1 is odd: the null test comes first (§9's trap).
-        if (goroutine is null || (goroutine.m_nativeDepth & 1) == 0)
-            FatalReport.Fatal($"cgo callback to {export} on a thread go2cs did not enter C from (cgo Phase 5 takes same-thread callbacks only)", userFault: false);
-
-        return goroutine.m_callbackPanic is null || goroutine.m_callbackPanicDepth != goroutine.m_nativeDepth;
-    }
-
-    /// <summary>
-    /// The Go function an <c>//export</c> thunk called threw: the exception (a panic, a runtime error, Goexit, any) is
-    /// recorded for the C call that called back, and <see cref="Exit"/> rethrows it when that call returns.
-    /// </summary>
-    public static void CallbackPanicked(Exception exception)
-    {
-        Goroutine goroutine = Goroutine.Current!;
-
-        // One slot covers nesting, so it is empty here: an inner record drained when the inner call returned.
-        if (goroutine.m_callbackPanic is not null)
-            FatalReport.Fatal($"go2cs: a callback panic recorded over one not yet rethrown (transition depth {goroutine.m_nativeDepth})", userFault: false);
-
-        goroutine.m_callbackPanic = ExceptionDispatchInfo.Capture(exception);
-        goroutine.m_callbackPanicDepth = goroutine.m_nativeDepth - 1;
-    }
-
-    /// <summary>
-    /// An <c>//export</c> thunk's return to C failed (the runtime family's crossing back refused, which is a go2cs
-    /// defect): nothing may throw past the thunk's <c>[UnmanagedCallersOnly]</c> frame, so the program ends by name.
-    /// </summary>
-    [DoesNotReturn]
-    public static void CallbackReturnFailed(Exception exception) =>
-        FatalReport.Fatal(exception.Message, userFault: false);
 
     [MethodImpl(MethodImplOptions.NoInlining)]
     private static void DrainCallbackPanic(Goroutine goroutine)

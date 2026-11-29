@@ -431,7 +431,9 @@ check runs at the package's first C call rather than when it loads.
   scalar, a `void *` or a pointer to a C type. An export C calls back through a pointer, on the thread of the Go call
   into C, runs as Go runs it (cgo Phase 5). A panic in it reaches the Go code that called C, as it does under go, and
   `recover()` there stops it; but C gets the result's zero value and runs on to the end of its call, where under go
-  the C frames between are abandoned. A further callback during that C call returns zero without running Go code;
+  the C frames between are abandoned. A further callback during that C call returns zero without running Go code, and
+  the panic arrives only when the C call returns: a C call that never returns (a loop that keeps calling back) never
+  delivers it, where go ends the program or unwinds at the panic;
   <!-- cgo Phase 5, claude/h-cgo-p5-same-thread (DESIGN-cgo-phase5-same-thread.md; the owner's OQ-1 ruling, option (ii);
        DESIGN-native-call-seam §14). Measured against go run by TestCgoPhase5* on cgo-e2e: linux 46190918867 at
        5d709013f4, six arms. -->
