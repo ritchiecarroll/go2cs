@@ -9050,7 +9050,7 @@ When every case returns, Go needs no `return` after the `select`. C# cannot prov
 returns, so an unreachable `return default!;` follows it. The `"a:"u8` literal stays inline, because a
 literal in a concatenation is not hoisted ([Strings](#strings-string-and-sstring)):
 
-<!-- source: src/tests/Behavioral/SelectStatement/SelectStatement.go:189-196 -->
+<!-- source: src/tests/Behavioral/SelectStatement/SelectStatement.go:193-200 -->
 ```go
 func firstMsg(a, b chan string) string {
 	select {
@@ -9061,7 +9061,7 @@ func firstMsg(a, b chan string) string {
 	}
 }
 ```
-<!-- source: src/tests/Behavioral/SelectStatement/SelectStatement.cs.target:212-223 -->
+<!-- source: src/tests/Behavioral/SelectStatement/SelectStatement.cs.target:216-227 -->
 ```csharp
 internal static @string firstMsg(channel<@string> a, channel<@string> b) {
     var aᴛ1 = a;
@@ -9082,7 +9082,7 @@ without waiting and returns -1 when no case is ready. The C# `default:` label th
 would. Go's `struct{}` is golib's [`EmptyStruct`](../src/core/golib/EmptyStruct.cs), a struct with no
 fields:
 
-<!-- source: src/tests/Behavioral/SelectStatement/SelectStatement.go:200-207 -->
+<!-- source: src/tests/Behavioral/SelectStatement/SelectStatement.go:222-229 -->
 ```go
 func poll(done chan struct{}) string {
 	select {
@@ -9093,7 +9093,7 @@ func poll(done chan struct{}) string {
 	return "pending"
 }
 ```
-<!-- source: src/tests/Behavioral/SelectStatement/SelectStatement.cs.target:225-235 -->
+<!-- source: src/tests/Behavioral/SelectStatement/SelectStatement.cs.target:250-260 -->
 ```csharp
 internal static @string poll(channel<EmptyStruct> done) {
     var doneᴛ1 = done;
