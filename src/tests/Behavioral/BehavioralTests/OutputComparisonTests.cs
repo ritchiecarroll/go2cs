@@ -3089,6 +3089,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckUntypedConstFloatContext() => CheckTarget("UntypedConstFloatContext");
 
     [TestMethod]
+    public void CheckUntypedConstNamedFloat() => CheckTarget("UntypedConstNamedFloat");
+
+    [TestMethod]
     public void CheckUntypedConstTypeArg() => CheckTarget("UntypedConstTypeArg");
 
     [TestMethod]
