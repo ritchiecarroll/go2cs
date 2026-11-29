@@ -321,18 +321,42 @@ if (($depths | Sort-Object -Unique).Count -lt 2) {
 }
 
 # 2b. The Performance benchmarks, by the same Go-source predicate: PerformanceRunner and
-#     PerformanceRunnerTests hold no Go source, so they are not packages. The floor is a shape
-#     assertion like the one above, not a pinned count: an empty walk means the path is wrong.
-$perfProjects = @(Get-ChildItem -Path $performance -Directory -Recurse |
-    Where-Object { $_.FullName -notmatch "$SepPattern(bin|obj)($SepPattern|`$)" } |
+#     PerformanceRunnerTests hold no Go source, so they are not packages. The walk is TOP-LEVEL,
+#     as PerformanceRunner's own project list is (Directory.GetDirectories over the Performance
+#     root): a nested folder with Go source would be transpiled by neither, and the completeness
+#     check below names it (its tracked .csproj is not in the walk). The floor is a shape assertion
+#     like the one above, not a pinned count: an empty walk means the path is wrong.
+$perfProjects = @(Get-ChildItem -Path $performance -Directory |
     Where-Object { Get-ChildItem $_.FullName -Filter *.go -File } |
-    Sort-Object -Property @{ Expression = { Get-PathDepth $_.FullName }; Descending = $true },
-                          @{ Expression = { $_.FullName }; Descending = $false })
+    Sort-Object -Property FullName)
 
 if ($perfProjects.Count -lt 10) {
     Write-Host "==> ENUMERATION BROKEN: found only $($perfProjects.Count) Performance packages under $performance." -ForegroundColor Red
     Write-Host "    There have been more than ten Perf* benchmarks since 2026-07; a walk this small means the" -ForegroundColor Red
     Write-Host "    root or its bin/obj filter is wrong, not that the benchmarks vanished." -ForegroundColor Red
+    exit 1
+}
+
+# A floor catches an empty walk, not a vanished SUBSET: a project that loses its .go (a move or a rename) while its .cs
+# and .csproj stay tracked is not re-transpiled, its stale emission reads clean, and the verdict would be NO
+# REGRESSION. So every tracked project must be in its walk, derived from git rather than pinned: each directory
+# holding a tracked .csproj, the hand-written tooling directories aside. Both trees, one rule (P3's review and COORD's
+# ruling, 2026-11-29); the behavioral half closes the same hole in the floor of 400 above, which predates it.
+function Get-UnwalkedProjects([string] $tree, [string] $root, [object[]] $walked, [string] $toolingPattern) {
+    $walkedNames = @($walked | ForEach-Object { Get-RelativeDisplayPath $_.FullName $root })
+    $tracked = @(& git -C $repoRoot ls-files -- "src/tests/$tree/*.csproj" |
+        ForEach-Object { ($_ -replace "^src/tests/$tree/", '') -replace '/[^/]+\.csproj$', '' } |
+        Where-Object { $_ -notmatch $toolingPattern } | Sort-Object -Unique)
+    return @($tracked | Where-Object { $walkedNames -notcontains $_ } | ForEach-Object { "$tree/$_" })
+}
+
+$unwalked = @(Get-UnwalkedProjects 'Behavioral' $behavioral $projects '^Behavioral(Tests|Runner)$') +
+            @(Get-UnwalkedProjects 'Performance' $performance $perfProjects '^PerformanceRunner(Tests)?$')
+
+if ($unwalked.Count -gt 0) {
+    Write-Host "==> ENUMERATION INCOMPLETE: $($unwalked.Count) tracked project(s) are not in the walk (no Go source, or nested below a top-level-only walk), so this run would not re-transpile them:" -ForegroundColor Red
+    $unwalked | ForEach-Object { Write-Host "    $_" -ForegroundColor Red }
+    Write-Host "    Restore the project's .go, or remove its tracked .cs and .csproj with it." -ForegroundColor Red
     exit 1
 }
 
