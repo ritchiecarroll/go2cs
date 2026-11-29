@@ -202,3 +202,134 @@ A trace of the JIT build (`dotnet-trace`, providers `Microsoft-Windows-DotNETRun
 
 ILC reads the profile (`run` compiles "optimized using Synthesized PGO", 11 inlinees with PGO data) and still calls
 `Append` and the reslice. On this program static PGO does not close the gap and costs about 5%.
+
+## 7. The registry A/B: keying registration to a boxed type (finding 6)
+
+Section 5's chain begins at the trimming registry. The experiment closes that one door and keeps everything else.
+
+- **Arm.** A detached worktree of master `4a56f17a3a`, go2cs-gen `TypeGenerator.cs` only, nothing pushed. For a struct
+  whose generated source has exactly one `ToString` override, its
+  `[DynamicDependency(GoTypeRegistry.<members>, typeof(T))]` moves from the package's module initializer onto that
+  override. Native AOT keeps an override only when `T` is constructed. Interfaces, pointer classes and structs with no
+  such override stay in the module initializer. `MethodSetKeep` is unchanged.
+- **Control.** The same programs built against master's generator.
+- **Method.** As in section 1: fold off, ILCompiler 10.0.15, 4-core mask.
+
+| Program, arm | ILC wall, control -> arm | Peak WS, control -> arm | Exe, control -> arm | stdout |
+|:--|--:|--:|--:|:--|
+| AotReflectGaps, partial trim | 140.2 -> 139.0 s | 8.6 -> 8.8 GB | 145.12 -> 145.13 MB | = native Go |
+| AotReflectGaps, full trim | 111.5 -> 111.2 s | 6.7 -> 6.5 GB | 112.42 -> 111.33 MB | = native Go |
+| PerfString, partial trim | 139 -> 138 s | | 144.73 -> 144.74 MB | = native Go |
+| PerfString, full trim (mstat) | 112.3 -> 111.2 s | | 112.09 -> 111.00 MB | = native Go |
+
+AotReflectGaps is the behavioral program written for golib's Native AOT reflect gaps. It covers:
+- the type operations of a type no code names;
+- `Method(i).Type`;
+- an interface method's func type;
+- a struct reached only through a nil pointer.
+
+Its native stdout hash `cc59601073910b60` is matched by all four arms, so no reflect or fmt answer changed under either
+trim.
+
+PerfString, full trim, read from the mstat:
+- compiled methods: 516,365 -> 511,107 (-1.0%);
+- `ж<T>`: 5,568 -> 5,515 distinct `T`;
+- golib: 407,290 -> 403,207 methods.
+
+**Reading.** Section 5's chain is real but not exclusive. With the registry door closed, other roots still keep nearly
+every type of every imported package. The candidates are not separated by measurement:
+- the `ToString` keep of a type boxed for another reason;
+- method-set and zero-factory registration;
+- the generic golib helpers that name `T`.
+
+The next measurement is the same scan-graph trace (section 5) on the arm's build, to name the next root, before any
+design goes to the generator's owner.
+
+## 8. OptimizationPreference at run time, and the box's GOMAXPROCS
+
+**OptimizationPreference** (the owner asked for speed over size, 2026-11-28). PerfString AOT, fold off, timed by the
+section 6 launcher: 2 warm-ups, median of 21 runs. Every run's stdout matched native Go.
+
+| Arm | Median |
+|:--|--:|
+| no preference | 848 ms |
+| `OptimizationPreference=Speed` | 858 ms |
+| `OptimizationPreference=Size` | 870 ms |
+| folding generic, no preference | 859 ms |
+
+Neither preference moves run time on this program; the spread is under 3%. Section 2 already showed build time equal
+across the three. `Speed` costs about 3% of executable size. On this evidence the setting is a no-op for PerfString's
+run time, so the owner's speed preference costs only that 3% here. A program whose hot path is not slice and string
+helpers could differ; none has been measured.
+
+**GOMAXPROCS.** This box's environment script exports `GOMAXPROCS=4`, matching its 4-core affinity mask. Most
+scripts in this record source it. A Go program with an explicit `GOMAXPROCS` turns off Go 1.25+'s automatic GOMAXPROCS
+update. Measured with native `go test -run '^TestGOMAXPROCSUpdate$' runtime` (go1.26.11 windows/amd64, alone, under the
+same mask):
+- `GOMAXPROCS=4` exported: FAIL in 10.83 s (`waitForMaxProcsChange` gives up);
+- `GOMAXPROCS` unset: PASS in 1.81 s.
+
+So the train-19 runtime page's fail/fail on that test was the box's environment, not the mask. A re-sweep with the
+variable unset read pass/pass (`claude/i9-t19-proof-pages`).
+
+For this record: PerfString and PerfAotIter run one goroutine, and no time here is expected to depend on the setting.
+That expectation is not measured. A re-measurement on another box should export `GOMAXPROCS=4` as this one did, or
+state that it did not.
+
+## 9. The landed slice fast path: size, publish time, and NoInlining on the private body (P3's nits 2 and 3)
+
+Lever (a) landed in train 20 (`4431654999`, with its test row `d0fce3a651`). P3's review asked for two readings in this
+record:
+- nit 3: one AOT size and publish-time reading, before and after;
+- nit 2: whether the private `Append` body wants `[MethodImpl(NoInlining)]`, as `WindowRare` has. P3's concern: with a
+  trusted profile, the JIT may inline the private body beside the forced arm at a hot site.
+
+**Method.** Three detached worktrees of master `f015f9e960` that differ in golib `slice.cs` only:
+- *before*: `4431654999`'s three `slice.cs` hunks reverse-applied (22 lines out);
+- *after*: master as is;
+- *noinl*: master plus one `[MethodImpl(MethodImplOptions.NoInlining)]` on the private
+  `Append(in slice<T>, ReadOnlySpan<T>, bool)`.
+
+PerfString is master's committed program, not reconverted. Each arm gets a JIT Release build and a Native AOT publish,
+with fold off read back as `--methodbodyfolding:none` from each `.ilc.rsp` and the publish wrapper of section 1. Run time
+is taken by the section 6 launcher: 2 or 3 warm-ups, 21 or 41 runs, arms alternated, native Go built from the same
+tree. Every run of every arm printed native Go's `25e3627d42d0fec6`.
+
+| Arm | Publish wall | ILC window | ILC peak WS | Exe | AOT run (2 launches) |
+|:--|--:|--:|--:|--:|--:|
+| before | 186.9 s | 136.1 s | 8,497 MB | 145,835,520 B | 868.1, 871.0 ms |
+| after | 185.0 s | 134.7 s | 8,481 MB | 146,142,720 B | 668.0, 675.9 ms |
+| noinl | 184.6 s | 136.7 s | 8,531 MB | 146,142,720 B | 674.8, 676.8 ms |
+
+**Nit 3, size and publish time.** The fast path, inlined at every append site of every assembly in the closure, adds
+307,200 bytes, which is +0.21%. ILC time and memory do not move outside one run's noise. Run time under AOT: -23%
+(868 to 668 ms), reproduced in a second launch (871 to 676 ms). That agrees with section 6's -21%, measured on
+master `4a56f17a3a`.
+
+**Nit 2, NoInlining on the private body: no effect, not added.**
+- AOT: no run-time difference (668.0 against 674.8 ms, and 675.9 against 676.8 ms) and an executable of the same byte count
+  (contents not compared).
+- JIT: three launches, after against noinl: 173.3 / 163.0 ms (21 runs); 160.6 / 160.9 ms (41 runs); 161.8 / 161.0 ms
+  (41 runs); and 165.8 / 165.6 ms (21 runs) under the first launch's exact environment.
+
+With the fast-path arm forced inline, the JIT does not inline the private body at PerfString's hot site with or without
+the attribute. The first launch's 10 ms gap did not reproduce. Nothing here argues for the attribute; it would be a
+guard against a case this program does not show.
+
+**Not resolved: the JIT *before* arm is unstable.** Its first launch read 193.2 ms (21 runs, 186.8-212.6), close to
+section 6's 195 ms for master golib at `4a56f17a3a`. Four later launches, over the same binaries, read 319.6-322.7 ms,
+each tight (313-360 ms apart from two single runs near 600 ms). These were:
+- two of 41 runs, in two arm orders;
+- two of 21 runs, one with `GOMAXPROCS=4` against unset;
+- one under the first launch's exact environment.
+
+What was ruled out:
+- the binaries: no file was rewritten after the first launch;
+- `GOMAXPROCS`: no effect on either arm;
+- the box: idle, and the AOT arms reproduced to 1%.
+
+This arm is the one whose hot calls depend on dynamic PGO inlining the private `Append` body (section 6). So a
+timing-dependent tier-up is the likely reading, but it is not measured. The after and noinl arms stay at 160-166 ms
+throughout. So the fast path's JIT gain on PerfString is somewhere between -16% and -50%, depending on which *before*
+reading stands. This record quotes neither as the figure, and section 6's -16% (one launch, `4a56f17a3a`) carries the
+same caveat.
