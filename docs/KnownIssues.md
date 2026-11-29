@@ -582,24 +582,29 @@ Native AOT are not affected. For the 1.24.13.7 packages and earlier, see
      - Native AOT executable, default publish (partial trim): +6.16% on 15 programs (+7.97 MB, 129.35 to 137.32 MB);
        Sort +6.27%; StringMatch +6.18%; TlsHandshake +9.12% (+19.5 MB, 214.29 to 233.82 MB).
      - TrimMode=full: PerfStartup +6.12 MB (+5.5%, 112.09 to 118.20 MB).
-     - Start-up: the Startup program's Native AOT process time +4.4% (161 to 168 ms), one machine; the larger image
-       is the likely cause and is not separately proven.
+     - Start-up: the Startup program's Native AOT process time +4.4%, one machine (the readings in milliseconds are
+       in G's record); the larger image is the likely cause and is not separately proven.
      - JIT: no program over its bar.
      The size figures are exact bytes; the timing is one machine. StringView's Native AOT loop time moved by more
      with byte-identical loop code (code placement), and is not a cost of the twins; it is not quoted here.
      Why they are kept (G's reading of ILC's map and mstat): under partial trim ILC roots every member of an
      assembly that is not IsTrimmable, and no go.* assembly is; under a full trim GoExtensionHost's
      DynamicallyAccessedMembers on each package class keeps that class's static methods, the twins among them.
-     The planned fix is docs/PLAN-golib-full-trim.md stage 5 (the go.* assemblies trimmable). -->
+     The planned fix is docs/PLAN-golib-full-trim.md stage 5 (the go.* assemblies trimmable).
+     2026-11-29, P3's read (COORD inbox 20261129T030800Z), folded: NIT 2, "each function" was wider than the twin
+     rule (docs/AsyncTwins.md, Which code gets twins: every public member, and a member that is not public where
+     the analysis needs it); NIT 3, the TLS program grows in share as well as in megabytes (+9.12% against
+     +6.16%); and the start-up timing keeps its percentage only. -->
 
-The converted standard library is built with async twins: an async copy of each function, which the experimental M:N
-scheduler runs ([Async twins](AsyncTwins.md)). A program that does not opt in to M:N never calls them, but a Native AOT
-publish compiles them all the same. With the default trim mode, `partial`, Native AOT compiles every member of every
-`go.*` assembly the program references
+The converted standard library is built with async twins: an async copy of each public function, and of the others
+that can wait, which the experimental M:N scheduler runs ([Async twins](AsyncTwins.md)). A program that does not opt
+in to M:N never calls them, but a Native AOT publish compiles them all the same. With the default trim mode,
+`partial`, Native AOT compiles every member of every `go.*` assembly the program references
 ([the section above](#a-native-aot-publish-of-a-program-that-references-the-packages-is-slow-and-large)), twins
-included. The executable is about 6% larger than the same publish without the twins: several MB for a small program,
-and more for a program that imports more packages, such as one that uses TLS (measured on `win-x64`, on the
-performance suite's programs). This is on the master branch only; the 1.26.11.1 packages carry no twins.
+included. The executable is about 6% larger than the same publish without the twins, which is several MB for a small
+program. A program that imports more packages, such as one that uses TLS, grows by more, in size and in share
+(measured on `win-x64`, on the performance suite's programs). This is on the master branch only; the 1.26.11.1
+packages carry no twins.
 
 - **A full trim does not avoid it.** With `TrimMode` set to `full` the twins are kept as well, and the executable is
   larger by about the same share.
