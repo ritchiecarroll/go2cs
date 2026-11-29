@@ -2019,6 +2019,7 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 	// Check if the call is using the spread operator "..."
 	if callExpr.Ellipsis.IsValid() {
 		callExprContext.hasSpreadOperator = true
+		callExprContext.spreadNilSlice, _ = v.spreadNilSlice(callExpr)
 	}
 
 	// An anonymous struct written as an explicit TYPE ARGUMENT is lifted and published here: every
