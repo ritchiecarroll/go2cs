@@ -5,6 +5,8 @@ global using ListPtr = go.ж<go.main_package.List>;
 namespace go;
 
 using fmt = fmt_package;
+using runtime = runtime_package;
+using System.Runtime.CompilerServices;
 
 partial class main_package {
 
@@ -59,7 +61,7 @@ public static void LinkFrom(this NodePtr Ꮡp, ж<Node> Ꮡother) {
     other.next = Ꮡp;
 }
 
-public static Func<@string> Namer(this NodePtr Ꮡp) { return () => Ꮡp.Value.name; }
+public static Func<@string> Namer(this NodePtr Ꮡp) { return [GoFunc("(*Node).Namer.func1")] () => Ꮡp.Value.name; }
 
 public static Func<nint, (nint, bool)> ModeFunc(this NodePtr Ꮡp) { return Ꮡp.Mode; }
 
@@ -109,7 +111,7 @@ public static @string /*s*/ Deferred(this NodePtr Ꮡp) {
     try {
         ref var p = ref Ꮡp.DerefOrNull();
 
-        defer(() => {
+        defer([GoFunc("(*Node).Deferred.func1")] () => {
             var r = recover(); if (r != nil) {
                 s = "recovered";
             }
@@ -137,7 +139,8 @@ internal static nint viaParam(NodePtr Ꮡq) {
         return -1;
     }
     q.kind++;
-    return q.kind + Ꮡq.Kind();
+    var evalᴛ1 = Ꮡq.Kind();
+    return q.kind + evalᴛ1;
 }
 
 internal static @string viaLocal(ж<Node> n) {
@@ -216,7 +219,7 @@ internal static nint kindVia(ж<Node> Ꮡp)
 internal static void @try(@string label, Action fn) {
     GoFrame ᒐ = default;
     try {
-        defer(() => {
+        defer([GoFunc("try.func1")] () => {
             var r = recover(); if (r != nil) {
                 fmt.Println(label, "panic:", r);
             }
@@ -234,87 +237,87 @@ partial struct holder {
 
 internal static void run(@string tag, ж<holder> h) {
     fmt.Println("==", tag);
-    @try("Mode", () => {
+    @try("Mode", [GoFunc("run.func1")] () => {
         var (ᴛ1, ᴛ2) = h.Value.attrs.Mode(7);
         fmt.Println(ᴛ1, ᴛ2);
     });
-    @try("ModeNamed", () => {
+    @try("ModeNamed", [GoFunc("run.func2")] () => {
         var (ᴛ3, ᴛ4) = h.Value.attrs.ModeNamed(7);
         fmt.Println(ᴛ3, ᴛ4);
     });
-    @try("Self", () => {
+    @try("Self", [GoFunc("run.func3")] () => {
         fmt.Println(h.Value.attrs.Self() == h.Value.attrs);
     });
-    @try("Describe", () => {
+    @try("Describe", [GoFunc("run.func4")] () => {
         fmt.Println(h.Value.attrs.Describe());
     });
-    @try("Register", () => {
+    @try("Register", [GoFunc("run.func5")] () => {
         h.Value.attrs.Register();
         fmt.Println(len(registry), registry[len(registry) - 1] == h.Value.attrs);
     });
-    @try("KindPtr", () => {
+    @try("KindPtr", [GoFunc("run.func6")] () => {
         var p = h.Value.attrs.KindPtr();
         p.Value = p.Value + 1;
         fmt.Println(p.Value, h.Value.attrs.kind);
     });
-    @try("LinkFrom", () => {
+    @try("LinkFrom", [GoFunc("run.func7")] () => {
         ref var o = ref heap(new Node(), out var Ꮡo);
         h.Value.attrs.LinkFrom(Ꮡo);
         fmt.Println(o.next == h.Value.attrs);
     });
-    @try("Namer", () => {
+    @try("Namer", [GoFunc("run.func8")] () => {
         var f = h.Value.attrs.Namer();
         fmt.Println("namer made");
         fmt.Println(f());
     });
-    @try("ModeFunc", () => {
+    @try("ModeFunc", [GoFunc("run.func9")] () => {
         var f = h.Value.attrs.ModeFunc();
         var (ᴛ5, ᴛ6) = f(9);
         fmt.Println(ᴛ5, ᴛ6);
     });
-    @try("Announce", () => {
+    @try("Announce", [GoFunc("run.func10")] () => {
         fmt.Println(h.Value.attrs.Announce());
     });
-    @try("SetKind", () => {
+    @try("SetKind", [GoFunc("run.func11")] () => {
         h.Value.attrs.SetKind(h.Value.attrs.kind + 10);
         fmt.Println(h.Value.attrs.kind);
     });
-    @try("SafeName", () => {
+    @try("SafeName", [GoFunc("run.func12")] () => {
         fmt.Println(h.Value.attrs.SafeName());
     });
-    @try("IsNil", () => {
+    @try("IsNil", [GoFunc("run.func13")] () => {
         fmt.Println(h.Value.attrs.IsNil());
     });
-    @try("Tail", () => {
+    @try("Tail", [GoFunc("run.func14")] () => {
         fmt.Println(h.Value.attrs.Tail() == h.Value.attrs);
     });
-    @try("Kind", () => {
+    @try("Kind", [GoFunc("run.func15")] () => {
         fmt.Println(h.Value.attrs.Kind());
     });
-    @try("Len", () => {
+    @try("Len", [GoFunc("run.func16")] () => {
         fmt.Println(h.Value.list.Len());
     });
-    @try("Push", () => {
+    @try("Push", [GoFunc("run.func17")] () => {
         h.Value.list.Push(4);
         fmt.Println(h.Value.list.Len(), h.Value.list.ValueSlot);
     });
-    @try("Deferred", () => {
+    @try("Deferred", [GoFunc("run.func18")] () => {
         fmt.Println(h.Value.attrs.Deferred());
     });
-    @try("String", () => {
+    @try("String", [GoFunc("run.func19")] () => {
         fmt.Println(h.Value.attrs.String());
     });
-    @try("Stringer", () => {
+    @try("Stringer", [GoFunc("run.func20")] () => {
         fmt.Println(h.Value.attrs.OrTypedNil());
     });
-    @try("expression", () => {
-        var f = ((Func<ж<Node>, nint, (nint, bool)>)(Mode));
+    @try("expression", [GoFunc("run.func21")] () => {
+        var f = ((Func<ж<Node>, nint, (nint, bool)>)(main_package.Mode));
         var (ᴛ7, ᴛ8) = f(h.Value.attrs, 12);
         fmt.Println(ᴛ7, ᴛ8);
     });
 }
 
-internal static void Main() {
+internal static void main() {
     run("nil", Ꮡ(new holder()));
     run("non-nil", Ꮡ(new holder(attrs: Ꮡ(new Node(kind: 3, name: "attrs")), list: Ꮡ(new List(new nint[]{1, 2}.slice())))));
     run("zero value", Ꮡ(new holder(attrs: Ꮡ(new Node()), list: Ꮡ(new List(new nint[]{}.slice())))));
@@ -327,7 +330,9 @@ internal static void Main() {
 
     var linked = Ꮡ(new Node(name: "head", next: Ꮡ(new Node(name: "tail"))));
     NodePtr q = linked;
-    fmt.Println(linked.Tail().name, q.Tail() == linked.next);
+    var evalᴛ1 = linked.Tail();
+    var evalᴛ2 = q.Tail();
+    fmt.Println(evalᴛ1.name, evalᴛ2 == linked.next);
     
     var qʗ1 = q;
     var mode = (nint p1) => qʗ1.Mode(p1);
@@ -339,13 +344,28 @@ internal static void Main() {
     fmt.Println(walk(linked), walk(nil));
     kindOf(linked).Value = 9;
     fmt.Println(copyOf(ref (linked).DerefOrNull()).kind);
-    @try("copyOf", () => {
+    @try("copyOf", [GoFunc("main.func1")] () => {
         fmt.Println(copyOf(ref ((NodePtr)default).DerefOrNull()).kind);
     });
     elements(linked);
 
     setKind(linked, 21);
-    fmt.Println(linked.kind, isNilOf(linked), isNilOf(nil), kindVia(linked));
+    var evalᴛ3 = isNilOf(linked);
+    var evalᴛ4 = isNilOf(nil);
+    var evalᴛ5 = kindVia(linked);
+    fmt.Println(linked.kind, evalᴛ3, evalᴛ4, evalᴛ5);
+
+    fmt.Println(linked.Frame()());
+    fmt.Println(linked.ChainFrame()());
 }
+
+internal static partial @string here() {
+    var (pc, _, _, _) = runtime.Caller(1);
+    return runtime.FuncForPC(pc).Name();
+}
+
+public static partial Func<@string> Frame(this ref Node p) { return [MethodImpl(MethodImplOptions.NoInlining), GoFunc("(*Node).Frame.func1")] () => here(); }
+
+public static partial Func<@string> ChainFrame(this ref Node p) { return [MethodImpl(MethodImplOptions.NoInlining), GoFunc("(*Node).ChainFrame.func1")] () => here(); }
 
 } // end main_package
