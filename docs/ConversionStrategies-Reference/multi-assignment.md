@@ -248,17 +248,20 @@ The temps are numbered per function, never from the file's tuple counter, so a h
 
 Go evaluates a call's function value, and a method call's receiver, before its arguments. When the one argument is a multi-value call spread into the parameters, its results go into tuple temps ahead of the statement, so a callee or receiver that is itself a call is hoisted into the same prelude first:
 
-<!-- source: src/tests/Behavioral/SpreadCalleeOrder/main.go:110,113 -->
+<!-- source: src/tests/Behavioral/SpreadCalleeOrder/main.go:110-113 -->
 ```go
 fmt.Println(pick()(g()))
+flush("callee call")
+
 fmt.Println(mk().add(g()))
 ```
-<!-- source: src/tests/Behavioral/SpreadCalleeOrder/main.cs.target:118-120,123-125 -->
+<!-- source: src/tests/Behavioral/SpreadCalleeOrder/main.cs.target:118-125 -->
 ```csharp
 var evalᴛ1 = pick();
 var (ᴛ1, ᴛ2) = g();
 fmt.Println(evalᴛ1(ᴛ1, ᴛ2));
-// ...
+flush("callee call");
+
 var evalᴛ2 = mk();
 var (ᴛ3, ᴛ4) = g();
 fmt.Println(evalᴛ2.add(ᴛ3, ᴛ4));
