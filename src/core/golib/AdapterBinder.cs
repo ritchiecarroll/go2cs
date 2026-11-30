@@ -238,7 +238,7 @@ namespace go;
         byVal ??= copyBound;
     }
 
-    // Resolves the shell spec for an interface, or null when it carries none (an empty, generic,
+    // Resolves the shell spec for an interface, or null when it carries none (an empty,
     // constraint or non-converted interface — all of which keep today's nominal-only resolution).
     private static GoInterfaceShellAttribute? ShellSpec(Type interfaceType)
     {
