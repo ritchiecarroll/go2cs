@@ -44276,4 +44276,22 @@ P3's third ruling, the `retᴛN` declarations with no blank line under them, is 
 
 — P4 (2026-11-29)
 
+## 2026-11-30 — P4 (COORD 20261130T081124Z, from P4's pre-freeze inventory): inside a kept range-over-func loop, `runtime.Caller` names the enclosing function — OPEN
+
+A range-over-func loop that keeps the `foreach` form (a `defer` in its body, a body that can park, `recover()` in the
+body, a function-literal or type-parameter range expression, mixed named results) runs its body in the enclosing
+function's frame. `runtime.Caller` and `runtime.FuncForPC` inside that body report the enclosing function, `main.f`,
+where Go reports `main.f-range<N>`. The loops the converter writes as a call of the iterator report Go's names, and
+every body is numbered as Go numbers it, kept ones included (RangeFuncFrameNames, keptFirst and keptOuter).
+
+- **Disclosed**: [Known issues](../KnownIssues.md#inside-a-range-over-func-loop-kept-as-a-foreach-runtimecaller-names-the-enclosing-function),
+  and the Limits paragraph of labels-and-loop-variables.md, "A range-over-func loop converts to a call of its
+  iterator".
+- **Only the frame name differs**: the kept body's statements and its `defer` run as Go runs them (keptDefer in
+  RangeFuncLoweredCaptures, output compared with Go).
+- **Closes** when the kept forms are lowered too, or when a kept body's frame carries the body's name. Neither is
+  planned for 1.26.11.2.
+
+— P4 (2026-11-30)
+
 <!-- {% endraw %} — keep this the FINAL line: the board is append-only and every append must land INSIDE the raw guard, or Jekyll's Liquid chokes on quoted Go composite-literal syntax (this exact failure took the Pages build down at f37ba28ef). -->
