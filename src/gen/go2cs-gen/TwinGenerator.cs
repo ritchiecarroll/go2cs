@@ -926,9 +926,14 @@ public sealed partial class TwinGenerator : ISourceGenerator
         // `go f(c, 2*time.Millisecond)` are `goǃ((ᴛ1) => f(ᴛ1, time.Second), c)` and `goǃ((ᴛ1) => f(ᴛ1, 2 * time.Millisecond), c)`.
         // Literals and constants, joined by operators, signs, parentheses, casts and checked/unchecked: it reads nothing
         // the go statement would have evaluated, so the wrapper's twin launches the same goroutine. A constant is a C#
-        // `const`, or a Go constant C# cannot spell `const` (a named type's, as time.Second is): the converter emits that
-        // as a get-only static property of its package class (visitValueSpec.go), where a Go variable is a field or a
-        // property with a setter. Anything else (a variable, a field, a settable property, a call) is not followed.
+        // `const`, or a Go constant C# cannot spell `const`, which the converter emits in its package class
+        // (visitValueSpec.go, hoistedLiteralOperations.go) as one of three forms:
+        // - a named type's constant (time.Second): a get-only static property, `static Duration Second => 1000000000;`;
+        // - a string constant in a user package: a static readonly field, `static readonly @string local = "loc"u8;`;
+        // - a string constant in the standard library: a ref readonly accessor over its hoisted field,
+        //   `static ref readonly @string RFC3339 => ref RFC3339ᵇ;`.
+        // A Go variable is a field that is not readonly, a property with a setter, or a ref (not ref readonly) accessor
+        // (an addressed global). Anything else (a variable, a field, a settable property, a call) is not followed.
         private static bool ConstantArgument(ExpressionSyntax expression, SemanticModel model) => expression switch
         {
             LiteralExpressionSyntax or DefaultExpressionSyntax => true,
@@ -948,12 +953,15 @@ public sealed partial class TwinGenerator : ISourceGenerator
 
         private static bool ConstantSymbol(ISymbol? symbol) => symbol switch
         {
-            IFieldSymbol field => field.IsConst,
+            IFieldSymbol { IsConst: true } => true,
+            IFieldSymbol { IsStatic: true, IsReadOnly: true } field => IsPackageClass(field.ContainingType),
             ILocalSymbol local => local.IsConst,
-            IPropertySymbol { IsStatic: true, IsIndexer: false, SetMethod: null, ReturnsByRef: false, ReturnsByRefReadonly: false } property =>
-                property.ContainingType is { IsStatic: true } package && package.Name.EndsWith("_package", StringComparison.Ordinal),
+            IPropertySymbol { IsStatic: true, IsIndexer: false, SetMethod: null, ReturnsByRef: false } property => IsPackageClass(property.ContainingType),
             _ => false
         };
+
+        private static bool IsPackageClass(INamedTypeSymbol? type) =>
+            type is { IsStatic: true } && type.Name.EndsWith("_package", StringComparison.Ordinal);
 
         // A by-ref wrapper's thunk is followed only where every argument is what the go statement evaluated, as Go evaluates
         // them all there: each by-ref argument a `ref ᴛk.DerefOrNull()` over one of the literal's own parameters, and each
