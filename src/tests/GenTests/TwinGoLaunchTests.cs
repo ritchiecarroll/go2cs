@@ -75,6 +75,10 @@ public class TwinGoLaunchTests
 
             internal static ref nint counterRef => ref counter;
 
+            // An addressed global's box: a static readonly field (its reference never changes), so a constant symbol. `~`
+            // over it is Go's dereference, a read of the variable, which is not a constant.
+            internal static readonly ж<nint> Ꮡboxed = default!;
+
             internal static nint settable { get; set; }
 
             internal static nint quietValue(nint x) => x;
@@ -131,7 +135,7 @@ public class TwinGoLaunchTests
         """;
 
     // Near misses: the same shapes over what is NOT a constant (a variable, a package variable, a ref accessor over one,
-    // a property with a setter, a call). The converter never writes them, and a twin is not taken on a guess: each stays plain and warns by name.
+    // a dereference of an addressed global's box, a property with a setter, a call). The converter never writes them, and a twin is not taken on a guess: each stays plain and warns by name.
     private const string NonConstantWrappers = """
             public static void launchNearVariable(channel<nint> c, nint v)
             {
@@ -146,6 +150,11 @@ public class TwinGoLaunchTests
             public static void launchNearRefAccessor(channel<nint> c, nint v)
             {
                 goǃ((ᴛ1, ᴛ2) => parksWith(ᴛ1, ᴛ2, launch_package.counterRef), c, v);
+            }
+
+            public static void launchNearDereference(channel<nint> c, nint v)
+            {
+                goǃ((ᴛ1, ᴛ2) => parksWith(ᴛ1, ᴛ2, ~launch_package.Ꮡboxed), c, v);
             }
 
             public static void launchNearProperty(channel<nint> c, nint v)
@@ -427,9 +436,9 @@ public class TwinGoLaunchTests
         string[] warnings = generator.Where(diagnostic => diagnostic.Id == "GO2CS0015").Select(diagnostic => diagnostic.GetMessage()).ToArray();
         string all = string.Join("\n", generator.Select(diagnostic => diagnostic.ToString()));
 
-        Assert.AreEqual(5, warnings.Length, all);
+        Assert.AreEqual(6, warnings.Length, all);
 
-        foreach (string method in new[] { "launchNearVariable", "launchNearStatic", "launchNearRefAccessor", "launchNearProperty", "launchNearCall" })
+        foreach (string method in new[] { "launchNearVariable", "launchNearStatic", "launchNearRefAccessor", "launchNearDereference", "launchNearProperty", "launchNearCall" })
             Assert.IsTrue(warnings.Any(text => text.Contains(method + "(", StringComparison.Ordinal) && text.Contains("(literal-shape)", StringComparison.Ordinal)), method + ": " + all);
     }
 
