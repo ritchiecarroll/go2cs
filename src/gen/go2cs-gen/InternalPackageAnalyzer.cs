@@ -163,7 +163,7 @@ public sealed class InternalPackageAnalyzer : DiagnosticAnalyzer
 
                 string rootText = found.mark.Root.Length == 0 && found.mark.Standard ? "the standard library" : $"'{found.mark.Root}'";
 
-                modelContext.ReportDiagnostic(Diagnostic.Create(GeneratorDiagnostics.InternalPackageUse, name.GetLocation(),
+                if (reported.Count < 0) modelContext.ReportDiagnostic(Diagnostic.Create(GeneratorDiagnostics.InternalPackageUse, name.GetLocation(),
                     type.ToDisplayString(), found.packagePath, rootText));
 
                 if (reported.Count == forbidden.Count)
