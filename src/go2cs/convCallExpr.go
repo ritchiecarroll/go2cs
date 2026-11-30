@@ -2062,6 +2062,21 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 	// today's emission and the invoke-time thunk derives each ref (marked for convExprList).
 	refLoweredPositions := v.refLoweredCalleePositions(callExpr)
 
+	// A SOLE multi-value argument spreads its results into the parameters, `use(context.WithCancelCause(p))`: the
+	// parameters are read from the call's own instantiated signature, since a generic callee's declaration names
+	// its type parameters, and convExprList converts each result as it would a written argument.
+	if len(callExpr.Args) == 1 {
+		if inner, ok := callExpr.Args[0].(*ast.CallExpr); ok {
+			if tuple, ok := v.getExprType(inner).(*types.Tuple); ok && tuple.Len() > 1 {
+				if calleeType := v.info.TypeOf(callExpr.Fun); calleeType != nil {
+					if sig, ok := calleeType.Underlying().(*types.Signature); ok {
+						callExprContext.tupleSpreadParams = spreadParamTypes(sig, tuple.Len())
+					}
+				}
+			}
+		}
+	}
+
 	if funcSignature != nil {
 		// Check if any parameters of callExpr.Fun are interface or pointer types
 		params := funcSignature.Params()
@@ -8310,4 +8325,24 @@ func (v *Visitor) reflectHeaderDataOperand(arg ast.Expr) (ast.Expr, bool) {
 	}
 
 	return nil, false
+}
+
+// spreadParamTypes is the parameter type each of count spread results lands in: its own parameter, or for a variadic
+// tail the slice's element. A result past a non-variadic signature's parameters has none (nil).
+func spreadParamTypes(sig *types.Signature, count int) []types.Type {
+	params := sig.Params()
+	result := make([]types.Type, count)
+
+	for i := range count {
+		switch {
+		case sig.Variadic() && i >= params.Len()-1:
+			if slice, ok := params.At(params.Len() - 1).Type().Underlying().(*types.Slice); ok {
+				result[i] = slice.Elem()
+			}
+		case i < params.Len():
+			result[i] = params.At(i).Type()
+		}
+	}
+
+	return result
 }

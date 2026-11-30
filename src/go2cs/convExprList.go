@@ -334,6 +334,17 @@ func (v *Visitor) convExprList(exprs []ast.Expr, prevEndPos token.Pos, callConte
 						tupleHoist.WriteString(v.newline)
 					}
 
+					// A result whose func type differs from its parameter's converts as a written argument does
+					// (`use(context.WithCancelCause(p))` with `cancel func(error)`): a C# delegate reaches another
+					// delegate type only through a new delegate.
+					if callContext != nil && callContext.tupleSpreadParams != nil {
+						for ti := range tuple.Len() {
+							if ti < len(callContext.tupleSpreadParams) {
+								tempNames[ti] = v.funcValueForResult(callContext.tupleSpreadParams[ti], tuple.At(ti).Type(), tempNames[ti])
+							}
+						}
+					}
+
 					resultExpr = strings.Join(tempNames, ", ")
 					tupleExpanded = true
 				}
