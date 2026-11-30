@@ -2425,7 +2425,7 @@ way, so the tests after it in the root host are unmeasured in both runs. It is n
 
 20.2 says a window kept past a whole assignment to its value addresses the old elements, because `a = b` is emitted
 `a = b.Clone()`. For a whole assignment in statement position that emission had already gone when door C landed: since
-the in-place reassign (DESIGN-array-reassign-in-place.md on claude/r-reassign-census, landed as 5953f454d0), a whole
+the in-place reassign (docs/phase4/DESIGN-array-reassign-in-place.md, landed as 5953f454d0), a whole
 assignment to an existing array location is emitted `a.Assign(b)`, and to a struct holding an array `h.AssignFrom(...)`,
 and both copy into the storage the location already has. The window is cut over that storage, so it sees the new
 elements and a write through it lands in them. 20.2 was read from the code and not measured, and it misread that
