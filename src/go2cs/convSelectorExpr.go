@@ -1853,7 +1853,7 @@ func (v *Visitor) convSelectorExpr(selectorExpr *ast.SelectorExpr, context Lambd
 
 									snapshotInit := v.convExprAtHoistSite(selectorExpr.X)
 
-									v.declareReceiverCopy(snapshotName, v.methodValueReceiverCopy(selectorExpr, snapshotInit))
+									v.declareReceiverCopy(snapshotName, snapshotInit, selectorExpr)
 									recvExpr = snapshotName
 								}
 							}
@@ -2052,7 +2052,7 @@ func (v *Visitor) convSelectorExpr(selectorExpr *ast.SelectorExpr, context Lambd
 								// visitAssignStmt's flush), so a buffer that only leads glues the next
 								// statement on. Same reasoning convSyscallFunnelCall records for its
 								// temps.
-								v.declareReceiverCopy(snapshotName, v.methodValueReceiverCopy(selectorExpr, snapshotInit))
+								v.declareReceiverCopy(snapshotName, snapshotInit, selectorExpr)
 							}
 						}
 					}
@@ -3161,7 +3161,7 @@ func (v *Visitor) hoistReceiverTemp(recvExpr ast.Expr, deref bool, selectorExpr 
 		initExpr = PointerDerefOp + initExpr
 	}
 
-	v.declareReceiverCopy(tempName, v.methodValueReceiverCopy(selectorExpr, initExpr))
+	v.declareReceiverCopy(tempName, initExpr, selectorExpr)
 
 	return tempName
 }
@@ -3177,7 +3177,15 @@ func (v *Visitor) receiverCopySinkExists() bool {
 // && apply(() => recvʗ1.Val()))`. Ahead of the statement it would run whatever the left operand said, so a nil guard
 // would not guard the copy's deref, and a left operand that writes the receiver would not reach it. Anywhere else the
 // statement's prelude takes it, and a loop condition's prelude then runs before every pass (receiverCopyCount).
-func (v *Visitor) declareReceiverCopy(name, initExpr string) {
+//
+// selectorExpr is the method value the copy is for, or nil. Go copies a value receiver when the method value is
+// evaluated, so a receiver that holds an array (an array, a named array, a struct carrying one) is copied here, not
+// shared with the variable it was read from (methodValueReceiverCopy).
+func (v *Visitor) declareReceiverCopy(name, initExpr string, selectorExpr *ast.SelectorExpr) {
+	if selectorExpr != nil {
+		initExpr = v.methodValueReceiverCopy(selectorExpr, initExpr)
+	}
+
 	if v.shortCircuitPrefix != nil {
 		v.shortCircuitPrefix.WriteString(fmt.Sprintf("%s is var %s && ", initExpr, name))
 		return
