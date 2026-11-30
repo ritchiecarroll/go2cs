@@ -1,0 +1,137 @@
+namespace go;
+
+using fmt = fmt_package;
+
+partial class main_package {
+
+partial struct node {
+    internal nint kind;
+}
+
+internal static nint Val(this node n) { return n.kind; }
+
+partial struct holder {
+    internal ж<node> p;
+}
+
+internal static bool apply(Func<nint> f) { return f() > 0; }
+
+internal static @string andGuard(ж<node> Ꮡp) {
+    ref var p = ref Ꮡp.DerefOrNull();
+
+    if (Ꮡp != nil && (p is var recvʗ1 && apply(() => recvʗ1.Val()))) {
+        return "and yes";
+    }
+    return "and no";
+}
+
+internal static @string orGuard(ж<node> Ꮡp) {
+    ref var p = ref Ꮡp.DerefOrNull();
+
+    if (Ꮡp == nil || (p is var recvʗ1 && !apply(() => recvʗ1.Val()))) {
+        return "or nil";
+    }
+    return "or set";
+}
+
+internal static bool nested(ж<node> Ꮡp, ж<node> Ꮡq) {
+    ref var p = ref Ꮡp.DerefOrNull();
+    ref var q = ref Ꮡq.DerefOrNull();
+
+    return Ꮡp != nil && (Ꮡq == nil || (q is var recvʗ1 && apply(() => recvʗ1.Val()))) && (p is var recvʗ2 && apply(() => recvʗ2.Val()));
+}
+
+internal static @string caseGuard(ж<node> Ꮡp) {
+    ref var p = ref Ꮡp.DerefOrNull();
+
+    switch (ᐧ) {
+    case {} when Ꮡp != nil && (p is var recvʗ1 && apply(() => recvʗ1.Val())): {
+        return "case yes";
+    }
+    default: {
+        return "case no";
+    }}
+
+}
+
+internal static nint forGuard(slice<ж<node>> ps) {
+    nint i = 0;
+    while (i < len(ps) && ps[i] != nil && (~ps[i] is var recvʗ1 && apply(() => recvʗ1.Val()))) {
+        i++;
+    }
+    return i;
+}
+
+internal static nint clauseGuard(slice<ж<node>> ps) {
+    nint n = 0;
+    for (nint i = 0; i < len(ps) && ps[i] != nil && (~ps[i] is var recvʗ1 && apply(() => recvʗ1.Val())); i++) {
+        n++;
+    }
+    return n;
+}
+
+internal static bool set(ref holder h, ж<node> n) {
+    h.p = n;
+    return true;
+}
+
+internal static bool leftWrites(ref holder h) {
+    return set(ref h, Ꮡ(new node(kind: 3))) && (~h.p is var recvʗ1 && apply(() => recvʗ1.Val()));
+}
+
+internal static bool fieldGuard(ref holder h) {
+    return h.p != nil && (~h.p is var recvʗ1 && apply(() => recvʗ1.Val()));
+}
+
+internal static ж<node> pkgNil;
+internal static bool pkgLevel = pkgNil != nil && (~pkgNil is var recvʗ2 && apply(() => recvʗ2.Val()));
+
+internal static nint loopLeft(ж<node> Ꮡp) {
+    ref var p = ref Ꮡp.DerefOrNull();
+
+    nint n = 0;
+    for (;;) {
+        var recvʗ1 = p;
+        if (!(apply(() => recvʗ1.Val()) && n < 3)) break;
+        n++;
+        p.kind--;
+    }
+    return n;
+}
+
+internal static @string /*msg*/ reached(ж<node> Ꮡp, bool ok) {
+    @string msg = default;
+    GoFrame ᒐ = default;
+    try {
+        ref var p = ref Ꮡp.DerefOrNull();
+
+        defer([GoFunc("reached.func1")] () => {
+            msg = fmt.Sprint(recover());
+        }, ref ᒐ);
+        if (ok && (p is var recvʗ1 && apply(() => recvʗ1.Val()))) {
+            msg = "applied"; goto ᒐdone;
+        }
+        msg = "skipped";
+    }
+    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
+    finally { ᒐ.Run(); }
+    ᒐdone: return msg;
+}
+
+internal static void main() {
+    fmt.Println(andGuard(nil), andGuard(Ꮡ(new node(kind: 1))));
+    fmt.Println(orGuard(nil), orGuard(Ꮡ(new node(kind: 2))));
+    fmt.Println(nested(nil, nil), nested(Ꮡ(new node(kind: 1)), nil), nested(Ꮡ(new node(kind: 1)), Ꮡ(new node(kind: 0))));
+    fmt.Println(caseGuard(nil), caseGuard(Ꮡ(new node(kind: 4))));
+    fmt.Println(forGuard([Ꮡ(new node(kind: 1)), Ꮡ(new node(kind: 2)), default, Ꮡ(new node(kind: 3))]), clauseGuard([Ꮡ(new node(kind: 1)), default, Ꮡ(new node(kind: 3))]));
+    var ᴛ1 = new holder();
+
+    var ᴛ2 = new holder();
+
+    var ᴛ3 = new holder(p: Ꮡ(new node(kind: 5)));
+    fmt.Println(leftWrites(ref ᴛ1), fieldGuard(ref ᴛ2), fieldGuard(ref ᴛ3));
+    fmt.Println(pkgLevel);
+    fmt.Println(loopLeft(Ꮡ(new node(kind: 2))), reached(nil, false), reached(nil, true));
+}
+
+} // end main_package

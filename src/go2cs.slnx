@@ -1332,6 +1332,7 @@
     <Project Path="tests/Behavioral/ShellCacheNilFunc/ShellCacheNilFunc.csproj" />
     <Project Path="tests/Behavioral/ShellCacheReassertEquality/ShellCacheReassertEquality.csproj" />
     <Project Path="tests/Behavioral/ShellForwardArity/ShellForwardArity.csproj" />
+    <Project Path="tests/Behavioral/ShortCircuitReceiverCopy/ShortCircuitReceiverCopy.csproj" />
     <Project Path="tests/Behavioral/SiblingPackageNames/SiblingPackageNames.csproj" />
     <Project Path="tests/Behavioral/SiblingPackageNames/teststructs/foo1/SiblingPackageNames.teststructs.foo1.csproj" />
     <Project Path="tests/Behavioral/SiblingPackageNames/teststructs/foo2/SiblingPackageNames.teststructs.foo2.csproj" />

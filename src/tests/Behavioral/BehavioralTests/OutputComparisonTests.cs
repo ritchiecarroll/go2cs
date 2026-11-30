@@ -2690,6 +2690,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckShiftPrecedenceUnsigned() => CheckTarget("ShiftPrecedenceUnsigned");
 
     [TestMethod]
+    public void CheckShortCircuitReceiverCopy() => CheckTarget("ShortCircuitReceiverCopy");
+
+    [TestMethod]
     public void CheckSiblingPackageNames() => CheckTarget("SiblingPackageNames");
 
     [TestMethod]
