@@ -1143,6 +1143,43 @@ on slice<byte> and 776 B/parse on @string; the range-indexer box was 48 B (slice
 
 Measured: **0 B/parse** on `slice<byte>`; on `@string` what remains is exactly the six `byte[]` copies the six `[]byte(string)` conversions must materialize (Go copies too), since an `@string` sub-slice is a window over its backing and allocates nothing. Guarded by GolibTests `ByteSeqAllocationTests`, which asserts the zero, the six-object count on `@string`, and a deliberately-boxed control that must still report at least 700 B/parse. <!-- @string history from the guard's comments: 776 B/parse originally, 416 B after the boxing went, 192 B once sub-slicing stopped copying. --> That control pins its box behind a `[MethodImpl(NoInlining)]` boundary on purpose: the JIT elides a box/unbox pair written adjacently in one method, so an inline control would understate the box's cost. An interface indexer boxes inside a callee and returns, which is why the cost is really paid.<!-- an inline control measured 384 B/parse (platform not recorded). -->
 
+## A `~string` type parameter takes `IByteSeq`, and a string meets it through `StringToType`
+A type parameter whose every term is a string (`~string`, `string`, or a named constraint such as `type Str interface{ ~string }`) gets the same self-referential `IByteSeq<T, byte>` as the `string | []byte` union, and keeps the lifted operators, since a string set is comparable, ordered and additive. Indexing, `len`, sub-slicing and `string(t)` (as `t.ToGoString()`) then work as they do for the union. `range t` reads `t.ToGoString()`, because Go ranges a string by rune and `IByteSeq` enumerates nothing.
+
+A string VALUE meeting `T` cannot be a C# cast: `T` is a type parameter, and `@string` is not `T` even when `T` is instantiated at a defined type such as `type Mode string`. Each such site goes through golib's `builtin.StringToType<T>(@string)`, which returns the string itself when `T` is `@string` and otherwise calls the `IGoStringWrapper<T>` member that go2cs-gen gives every defined string type:
+```go
+const c = "on"
+func eqConst[T ~string](t T) bool  { return t == c }
+func konst[T ~string]() T           { return "k" }
+func before[T ~string](t T) bool    { return t < "m" }
+func toStr[T ~string](t T) string   { return string(t) }
+```
+<!-- source: src/tests/Behavioral/ApproxStringDefinedType/main.cs:14-16, 61-71 -->
+```csharp
+internal static bool eqConst<T>(T t)
+    where T : /* ~string */ IByteSeq<T, byte>, IAdditionOperators<T, T, T>, IEqualityOperators<T, T, bool>, IComparisonOperators<T, T, bool>, new()
+{ return AreEqual(t, builtin.StringToType<T>(c)); }
+…
+internal static T konst<T>()
+    where T : /* ~string */ IByteSeq<T, byte>, IAdditionOperators<T, T, T>, IEqualityOperators<T, T, bool>, IComparisonOperators<T, T, bool>, new()
+{ return builtin.StringToType<T>((@string)"k"u8); }
+
+internal static bool before<T>(T t)
+    where T : /* ~string */ IByteSeq<T, byte>, IAdditionOperators<T, T, T>, IEqualityOperators<T, T, bool>, IComparisonOperators<T, T, bool>, new()
+{ return t < builtin.StringToType<T>("m"); }
+
+internal static @string toStr<T>(T t)
+    where T : /* ~string */ IByteSeq<T, byte>, IAdditionOperators<T, T, T>, IEqualityOperators<T, T, bool>, IComparisonOperators<T, T, bool>, new()
+{ return t.ToGoString(); }
+```
+The same conversion covers Go's `T(s)` and `var s T = "a"`, which declares `T` rather than `any`. The comparison is the reason the conversion is not optional: without it `t == c` compared a `Mode` with an `@string` through `AreEqual`'s object overload and answered false where Go answers true.
+
+The conversion is a separate method rather than a `ConvertToType<T>(@string)` overload: `@string` converts implicitly from a rune, so an `@string` overload would make the numeric `ConvertToType<T>(int literal)` calls ambiguous.
+
+Until 2026-11-30 a lone `~string` constraint emitted `ISlice<byte>`, which `@string` does not implement, so any instantiation failed with CS0315, the built-in `string` included (BOARD, 2026-11-28 P2 row). A constraint with METHODS beside its `~string` term (`interface{ ~string; String() string }`) is not covered: it lifts to a generic constraint interface whose generated implementation does not compile, a separate open item.
+
+Guarded by `ApproxStringDefinedType` (every shape above plus `len`, indexing, sub-slicing, concatenation, rune ranging over non-ASCII text, `cmp.Ordered` and a named `Str` constraint, instantiated at `Mode` and at `string`, output-compared against `go run`), by GenTests `StringWrapperConversionTests` for the generated member, and by `typeParamUntypedConst_test.go` in the converter.
+
 ## Explicit type arguments come from the callee's instantiation
 A generic function's explicit type arguments are read from the CALLEE's resolved instantiation (`info.Instances`), not from the RESULT type's arguments -- the two lists differ whenever the callee has more type parameters than the result names. reflect's `rangeNum[T, N](num N, t Type) iter.Seq[Value]` called `rangeNum[int8](v.Int(), v.Type())`: the result `Seq[Value]` carries ONE argument where the method needs TWO (CS0305). The result's own arguments still gate *whether* to emit, so a generic callee returning a plain named type keeps C# inference:
 <!-- source: src/core/reflect/iter.cs:51 -->

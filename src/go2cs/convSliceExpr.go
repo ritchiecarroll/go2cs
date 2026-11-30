@@ -828,6 +828,56 @@ func typeParamIsRealNumeric(tp *types.TypeParam) bool {
 	return typeParamIsInteger(tp) || typeParamIsNumericWithFloat(tp)
 }
 
+// typeParamIsString reports whether every term of the type parameter's constraint type-set has a string
+// underlying (`~string`, `string`, a named `interface{ ~string }`, or one that also lists methods). Go types an
+// untyped string constant that meets such a parameter AS the parameter, and `T(s)` is a conversion to it; C# has
+// no conversion from @string to a type parameter (CS0029, CS0030), so both go through golib's StringToType<T>,
+// which a defined string type reaches through go2cs-gen's IGoStringWrapper. Mirrors typeParamIsInteger's walk.
+func typeParamIsString(tp *types.TypeParam) bool {
+	iface, ok := tp.Constraint().Underlying().(*types.Interface)
+
+	if !ok {
+		return false
+	}
+
+	found := false
+
+	isString := func(t types.Type) bool {
+		basic, ok := t.Underlying().(*types.Basic)
+		return ok && basic.Kind() == types.String
+	}
+
+	for i := range iface.NumEmbeddeds() {
+		switch et := iface.EmbeddedType(i).(type) {
+		case *types.Union:
+			for j := range et.Len() {
+				if !isString(et.Term(j).Type()) {
+					return false
+				}
+
+				found = true
+			}
+		default:
+			if !isString(et) {
+				return false
+			}
+
+			found = true
+		}
+	}
+
+	return found
+}
+
+// typeParamIsByteSeqString reports whether the type parameter is a string-only set with NO methods, the
+// shape whose emitted constraint is IByteSeq<T, byte> (getGenericDefinition): its index, sub-slice,
+// `string(t)` and range read through that interface. A string set that also lists methods is lifted to its
+// own interface instead, and only the constant and `T(s)` conversions (StringToType, typeParamIsString) apply.
+func typeParamIsByteSeqString(tp *types.TypeParam) bool {
+	iface, ok := tp.Constraint().Underlying().(*types.Interface)
+	return ok && iface.NumMethods() == 0 && typeParamIsString(tp)
+}
+
 // typeParamIsStringByteUnion reports whether the type parameter's type set is Go's string-or-bytes
 // union: exactly two terms, one the unnamed `string` and one the unnamed `[]byte`, each with or
 // without `~`, in either order, written inline or through a named constraint (`type Stringish

@@ -1179,7 +1179,9 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 				// boxes the caller's struct on every conversion; the extension takes the
 				// concrete type as its own type parameter, so the argument passes unboxed.
 				// See the matching `[]byte(s)` case below, and golib ByteSeqExtensions.
-				if typeParamIsStringByteUnion(tp) {
+				// A `~string` parameter takes it too: its constraint is the same IByteSeq<T, byte>, and for a
+				// string source ToGoString returns the @string itself, with no copy (the constructor copies).
+				if typeParamIsStringByteUnion(tp) || typeParamIsByteSeqString(tp) {
 					return fmt.Sprintf("%s.ToGoString()", expr)
 				}
 
@@ -1229,6 +1231,18 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 			}
 
 			return fmt.Sprintf("builtin.ConvertToType<%s>(%s)", targetTypeName, v.typeParamConstText(arg, expr))
+		}
+
+		// A conversion whose TARGET is a string-only TYPE PARAMETER, `T(s)` with T ~string, cannot be a C# cast
+		// (CS0030): it goes through golib's StringToType<T>. The argument converts to @string as it does for any
+		// string conversion (a []byte copies, a rune encodes); one that is ITSELF a string type parameter reads
+		// as its @string first (ToGoString, no copy).
+		if targetTP, ok := types.Unalias(v.info.TypeOf(callExpr)).(*types.TypeParam); ok && typeParamIsString(targetTP) {
+			if argTP, ok := types.Unalias(v.info.TypeOf(arg)).(*types.TypeParam); ok && typeParamIsByteSeqString(argTP) {
+				return fmt.Sprintf("builtin.StringToType<%s>(%s.ToGoString())", targetTypeName, expr)
+			}
+
+			return fmt.Sprintf("builtin.StringToType<%s>(%s)", targetTypeName, expr)
 		}
 
 		// A CONSTANT converted to a type parameter whose set admits a float, `T(9)` or `T(0.5)` with

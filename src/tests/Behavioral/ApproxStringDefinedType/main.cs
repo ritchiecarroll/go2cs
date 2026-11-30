@@ -12,11 +12,11 @@ public static @string String(this Mode m) { return "mode:"u8 + ((@string)m); }
 internal static readonly @string c = "on"u8;
 
 internal static bool eqConst<T>(T t)
-    where T : /* ~string */ ISlice<byte>, IAdditionOperators<T, T, T>, IEqualityOperators<T, T, bool>, IComparisonOperators<T, T, bool>, new()
-{ return AreEqual(t, c); }
+    where T : /* ~string */ IByteSeq<T, byte>, IAdditionOperators<T, T, T>, IEqualityOperators<T, T, bool>, IComparisonOperators<T, T, bool>, new()
+{ return AreEqual(t, builtin.StringToType<T>(c)); }
 
 internal static nint length<T>(T t)
-    where T : /* ~string */ ISlice<byte>, IAdditionOperators<T, T, T>, IEqualityOperators<T, T, bool>, IComparisonOperators<T, T, bool>, new()
+    where T : /* ~string */ IByteSeq<T, byte>, IAdditionOperators<T, T, T>, IEqualityOperators<T, T, bool>, IComparisonOperators<T, T, bool>, new()
 { return len(t); }
 
 internal static byte first<T>(T t)
@@ -29,7 +29,7 @@ partial interface Str<ΔT> /*operators = Sum, Comparable, Ordered*/ {
 }
 
 internal static bool eqNamed<T>(T a, T b)
-    where T : /* Str */ IAdditionOperators<T, T, T>, IEqualityOperators<T, T, bool>, IComparisonOperators<T, T, bool>, new()
+    where T : /* Str */ IByteSeq<T, byte>, IAdditionOperators<T, T, T>, IEqualityOperators<T, T, bool>, IComparisonOperators<T, T, bool>, new()
 { return AreEqual(a, b); }
 
 internal static bool less<T>(T a, T b)
@@ -37,38 +37,38 @@ internal static bool less<T>(T a, T b)
 { return a < b; }
 
 internal static T concat<T>(T a, T b)
-    where T : /* ~string */ ISlice<byte>, IAdditionOperators<T, T, T>, IEqualityOperators<T, T, bool>, IComparisonOperators<T, T, bool>, new()
+    where T : /* ~string */ IByteSeq<T, byte>, IAdditionOperators<T, T, T>, IEqualityOperators<T, T, bool>, IComparisonOperators<T, T, bool>, new()
 { return a + b; }
 
 internal static nint runes<T>(T t)
-    where T : /* ~string */ ISlice<byte>, IAdditionOperators<T, T, T>, IEqualityOperators<T, T, bool>, IComparisonOperators<T, T, bool>, new()
+    where T : /* ~string */ IByteSeq<T, byte>, IAdditionOperators<T, T, T>, IEqualityOperators<T, T, bool>, IComparisonOperators<T, T, bool>, new()
 {
     nint n = 0;
-    foreach ((_, _) in t) {
+    foreach ((_, _) in t.ToGoString()) {
         n++;
     }
     return n;
 }
 
 internal static (byte, T) middle<T>(T t)
-    where T : /* ~string */ ISlice<byte>, IAdditionOperators<T, T, T>, IEqualityOperators<T, T, bool>, IComparisonOperators<T, T, bool>, new()
+    where T : /* ~string */ IByteSeq<T, byte>, IAdditionOperators<T, T, T>, IEqualityOperators<T, T, bool>, IComparisonOperators<T, T, bool>, new()
 { return (t[1], t[1..3]); }
 
 internal static T fromVar<T>(@string s)
-    where T : /* ~string */ ISlice<byte>, IAdditionOperators<T, T, T>, IEqualityOperators<T, T, bool>, IComparisonOperators<T, T, bool>, new()
-{ return (T)s; }
+    where T : /* ~string */ IByteSeq<T, byte>, IAdditionOperators<T, T, T>, IEqualityOperators<T, T, bool>, IComparisonOperators<T, T, bool>, new()
+{ return builtin.StringToType<T>(s); }
 
 internal static T konst<T>()
-    where T : /* ~string */ ISlice<byte>, IAdditionOperators<T, T, T>, IEqualityOperators<T, T, bool>, IComparisonOperators<T, T, bool>, new()
-{ return (@string)"k"u8; }
+    where T : /* ~string */ IByteSeq<T, byte>, IAdditionOperators<T, T, T>, IEqualityOperators<T, T, bool>, IComparisonOperators<T, T, bool>, new()
+{ return builtin.StringToType<T>((@string)"k"u8); }
 
 internal static bool before<T>(T t)
-    where T : /* ~string */ ISlice<byte>, IAdditionOperators<T, T, T>, IEqualityOperators<T, T, bool>, IComparisonOperators<T, T, bool>, new()
-{ return t < "m"; }
+    where T : /* ~string */ IByteSeq<T, byte>, IAdditionOperators<T, T, T>, IEqualityOperators<T, T, bool>, IComparisonOperators<T, T, bool>, new()
+{ return t < builtin.StringToType<T>("m"); }
 
 internal static @string toStr<T>(T t)
-    where T : /* ~string */ ISlice<byte>, IAdditionOperators<T, T, T>, IEqualityOperators<T, T, bool>, IComparisonOperators<T, T, bool>, new()
-{ return new @string(t); }
+    where T : /* ~string */ IByteSeq<T, byte>, IAdditionOperators<T, T, T>, IEqualityOperators<T, T, bool>, IComparisonOperators<T, T, bool>, new()
+{ return t.ToGoString(); }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 private static readonly @string offˢ = "off"u8;

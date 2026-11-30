@@ -1350,6 +1350,15 @@ func (v *Visitor) getGenericDefinition(srcType types.Type) (string, string) {
 					// boxed the concrete struct on every one. See golib IByteSeq.
 					typeConstraint = fmt.Sprintf("IByteSeq<%s, byte>", typeParamNames[i])
 					suppressLiftedConstraints = true
+				} else if typeParamIsByteSeqString(typeParam) {
+					// A string-only type set with no methods (`~string`, `string`, a named
+					// `interface{ ~string }`) takes the same self-referential IByteSeq<T, byte>, so an index
+					// reads a byte and a sub-slice returns T, and KEEPS the lifted operator constraints:
+					// Go's ~string has +, == and the ordering operators, and @string and every defined
+					// string type go2cs-gen wraps implement them. It was ISlice<byte>, which neither
+					// implements, so no type argument at all could satisfy it (CS0315, the built-in string
+					// included). One that also lists methods is lifted to its own interface (the arm below).
+					typeConstraint = fmt.Sprintf("IByteSeq<%s, byte>", typeParamNames[i])
 				} else if strings.HasPrefix(constraintExpr, "[]") {
 					// Handle slice via ISlice interface. ISliceWrap supplies the S-preserving factory:
 					// a sub-slice or append of a constrained S must yield S again (Go's named-slice
@@ -1390,11 +1399,9 @@ func (v *Visitor) getGenericDefinition(srcType types.Type) (string, string) {
 					v.showWarning("@getGenericDefinition - unhandled struct constraint `%s` on `%s`", constraintName, srcType.String())
 					typeConstraint = originalConstraint
 				} else {
-					// Handle special case for string and []byte types (the union form is hoisted
-					// to the head of this chain - see above)
-					if constraintExpr == "string" || constraintExpr == "[]byte" {
-						typeConstraint = "ISlice<byte>"
-					} else if constraintExpr == "comparable" {
+					// (A string-only type set takes IByteSeq above, decided from the type set; a lone `[]byte`
+					// takes the `[]` prefix arm.)
+					if constraintExpr == "comparable" {
 						// Go's built-in `comparable` admits every ==-able Go type — numerics,
 						// strings, pointers, channels, comparable structs/arrays/interfaces. No C#
 						// constraint can express that set: golib's comparable<T> CRTP is
