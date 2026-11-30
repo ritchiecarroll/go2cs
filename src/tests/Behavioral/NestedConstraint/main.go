@@ -1,0 +1,91 @@
+package main
+
+import "fmt"
+
+// The constraints as golang.org/x/exp/constraints spells them: each set is reached through named terms.
+type Signed interface {
+	~int | ~int8 | ~int16 | ~int32 | ~int64
+}
+
+type Unsigned interface {
+	~uint | ~uint8 | ~uint16 | ~uint32 | ~uint64 | ~uintptr
+}
+
+type Integer interface{ Signed | Unsigned }
+
+type Float interface{ ~float32 | ~float64 }
+
+type Ordered interface{ Integer | Float | ~string }
+
+// A user's own number, built from the two.
+type Number interface{ Integer | Float }
+
+type Celsius float64
+
+type Count int
+
+// 1. Comparison with a constant: silently false in the converted program before the fix.
+func isZero[T Number](v T) bool { return v == 0 }
+
+func nonZero[T Integer](v T) bool { return v != 0 }
+
+// 2. Arithmetic and ordering against constants, and a constant returned as T.
+func scale[T Number](v T) T { return v*2 + 1 }
+
+func big[T Number](v T) bool { return v > 100 }
+
+func hundred[T Float]() T { return 100 }
+
+// 3. Conversions out of and into T.
+func toFloat[T Number](v T) float64 { return float64(v) }
+
+func fromInt[T Number](n int) T { return T(n) }
+
+// 4. A slice literal of T.
+func firstThree[T Integer]() []T { return []T{1, 2, 3} }
+
+// 5. Ordered: comparisons of two T values, and against a constant of the set.
+func least[T Ordered](a, b T) T {
+	if a < b {
+		return a
+	}
+	return b
+}
+
+// 6. A slice set and a map set through a named term.
+type Ints interface{ ~[]int }
+
+type Ints2 interface{ Ints }
+
+func head[S Ints2](s S) int { return s[0] }
+
+type Maps interface{ ~map[string]int }
+
+type Maps2 interface{ Maps }
+
+func lookup[M Maps2](m M) int { return m["a"] }
+
+// 7. A string-or-bytes set through named terms (P3's item B).
+type Str interface{ ~string }
+
+type Bytes interface{ ~[]byte }
+
+type Seq interface{ Str | Bytes }
+
+func firstByte[T Seq](t T) byte { return t[0] }
+
+func size[T Seq](t T) int { return len([]byte(t)) }
+
+func main() {
+	fmt.Println(isZero(0), isZero(int8(0)), isZero(uint64(3)), isZero(float32(0)), isZero(0.5), isZero(Count(0)), isZero(Celsius(0)))
+	fmt.Println(nonZero(0), nonZero(int8(-1)), nonZero(uint64(0)), nonZero(Count(7)))
+	fmt.Println(scale(3), scale(int8(4)), scale(uint64(5)), scale(float32(1.5)), scale(2.25), scale(Count(6)), scale(Celsius(0.5)))
+	fmt.Println(big(101), big(int8(100)), big(uint64(200)), big(float32(100.5)), big(99.0), big(Count(1000)), big(Celsius(37)))
+	fmt.Println(hundred[float32](), hundred[float64](), hundred[Celsius]())
+	fmt.Println(toFloat(7), toFloat(int8(-2)), toFloat(uint64(9)), toFloat(float32(0.25)), toFloat(Count(3)), toFloat(Celsius(1.5)))
+	fmt.Println(fromInt[int](4), fromInt[int8](5), fromInt[uint64](6), fromInt[float32](7), fromInt[float64](8), fromInt[Count](9), fromInt[Celsius](10))
+	fmt.Println(firstThree[int](), firstThree[int8](), firstThree[uint64](), firstThree[Count]())
+	fmt.Println(least(3, 2), least(int8(-1), int8(1)), least(uint64(7), 9), least(float32(2.5), 1.5), least(Celsius(5), 6), least("b", "a"))
+	fmt.Println(head([]int{4, 5}), lookup(map[string]int{"a": 7}))
+	fmt.Println(firstByte("go"), firstByte([]byte("x")), size("héllo"), size([]byte{1, 2}))
+}

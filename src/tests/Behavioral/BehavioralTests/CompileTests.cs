@@ -1903,6 +1903,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckNestedAliasUser() => CheckTarget("NestedAliasUser");
 
     [TestMethod]
+    public void CheckNestedConstraint() => CheckTarget("NestedConstraint");
+
+    [TestMethod]
     public void CheckNestedEmbeddingPromotion() => CheckTarget("NestedEmbeddingPromotion");
 
     [TestMethod]
