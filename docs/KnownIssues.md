@@ -329,6 +329,34 @@ completion, and frozen, so a program that uses it keeps working across releases.
      PublicSurface.golib.txt's [mn-frozen] section. Behavioral MnInvisible V5 (Blocks) and V6 (MayBlock), from the
      fixture's hand_impl.cs. -->
 
+## A slice, array or string holds at most about 2.1 billion elements {#slice-element-ceiling}
+
+A Go slice, array or string is backed by one .NET array, and a .NET array holds at most `Array.MaxLength` elements,
+2,147,483,591. Go on a 64-bit machine allows more. The limit counts elements, not bytes, so a slice of larger elements
+can pass 2 GB in total; a `[]byte` or a string cannot.
+
+- A `make` with a longer length or capacity panics with Go's own recoverable message, `makeslice: len out of range`
+  or `makeslice: cap out of range`, and an `append` that would grow a slice past the limit panics with
+  `growslice: len out of range`.
+- A slice of a zero-size element, such as `[]struct{}`, has no limit at `make`, as in Go, but some operations on one
+  that long panic with a message that names the limit.
+- Joining strings into one longer than the limit is not checked: it ends the program with a .NET
+  `OutOfMemoryException` or `OverflowException`, which `recover` cannot catch.
+
+Most programs that meet it hold a whole large file, or a decompressor's whole output, in one `[]byte`. **To avoid
+it**, work in chunks, or stream through an `io.Reader` and `io.Writer`.
+<!-- 2026-11-30 (P6, COORD 164349Z; the owner asked for a Known issues entry). Found by H's zstd first reading: the
+     package's own tests matched 51 of 52, the other one meeting this limit (mailbox 20261130, H -> COORD, zstd FIRST
+     READING). Read at master 4e3850f0b8. make:
+     src/core/golib/slice.cs:737 `if (length < 0 || length > Array.MaxLength)`
+     and :740 `if (capacity > Array.MaxLength)`, after the zero-size exemption at
+     :716 `if (GoZeroSizeFacts<T>.IsZeroSize)`. append: :2045 `if (neededLength > Array.MaxLength)`.
+     A zero-size slice read as a span: :1159 `if (m_length > Array.MaxLength)`. String concatenation:
+     src/core/golib/string.cs:850 `byte[] bytes = AllocationCounter.NewArray<byte>(sa.Length + sb.Length);`
+     with no length check, and RuntimeErrorPanic.TryAsPanic adopts neither OutOfMemoryException nor
+     OverflowException. A string is one byte[], so a []byte/string conversion cannot pass the limit.
+     gcAllowVeryLargeObjects is on by default in .NET and raises the byte total, never the element count. -->
+
 ## A nugetgo package built on 1.26.10.3 beside the go.* 1.26.11.1 packages fails at restore {#a-nugetgo-package-built-on-126103-beside-the-go-126111-packages-fails-at-restore}
 
 **Symptom.** `dotnet restore`, or the restore a `dotnet build` starts with, stops with `NU1107`, a version conflict
