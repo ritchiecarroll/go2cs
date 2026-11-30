@@ -36,4 +36,42 @@
     <GoLibAotTargetsImported>true</GoLibAotTargetsImported>
     <IlcFoldIdenticalMethodBodies Condition="'$(PublishAot)' == 'true' and '$(IlcFoldIdenticalMethodBodies)' == ''">false</IlcFoldIdenticalMethodBodies>
   </PropertyGroup>
+
+  <!--
+    NATIVE AOT: NO NATIVE DEBUG SYMBOLS BY DEFAULT. With native debug symbols on, the Native AOT compiler writes debug
+    information for every method it compiles and the linker writes a native symbol file beside the executable (a .pdb
+    on Windows, a .dbg on Linux); on a program that references the go.* packages that file is hundreds of megabytes,
+    and writing it costs compile time and memory. The executable and how it runs do not change. So a Native AOT publish
+    (PublishAot=true) gets NativeDebugSymbols=false unless the project or the command line set it to true, which keeps
+    the symbols for crash debugging (docs/Tuning.md#native-aot-debug-symbols). A publish without Native AOT, a build
+    and `dotnet run` read nothing here, and managed .pdb files are unaffected.
+
+    Why a target and not a property: the ILCompiler package's targets, read after this file, set NativeDebugSymbols
+    to true whenever DebugType is set, which in an SDK project it always is, overwriting any value a property here or
+    in the project body gave it. Only a command-line value survives that line. So the choice is read here, before that
+    line runs (_GoNativeDebugSymbolsChosen holds the project's or command line's value, empty when neither set one),
+    and the default is applied in a target that runs before the first target that reads the property. A project
+    value of false is honoured the same way, where the ILCompiler package alone would have turned it back to true.
+
+    On macOS the SDK's strip step runs dsymutil whatever this property says, so a .dSYM folder is still written there;
+    without native debug symbols it holds far less.
+  -->
+  <!-- 2026-11-29 (i9, AOT lane; owner ruling relayed by COORD 2026-11-29T20:41:28Z). Measured on win-x64, ILCompiler
+       10.0.15, PerfString (PublishAot, partial trim, folding off), one change between arms: without native debug
+       symbols ILC took 8% less time and 17% less memory, the 616 MB native .pdb was not written, the executable was the
+       same size, and the program printed what native Go prints. Record: docs/phase4/DATA-aot-lane.md section 3 on
+       claude/i9-aot-lane. The evaluation order and the overwrite were read on a scratch PublishAot app: our value is
+       set, then the ILCompiler line returns it to true; the target below turns it off (no -g in the .ilc.rsp, no .pdb
+       in the publish), a project or command line value of true keeps both, and with this file removed the .pdb
+       returns. -->
+  <PropertyGroup>
+    <_GoNativeDebugSymbolsChosen>$(NativeDebugSymbols)</_GoNativeDebugSymbolsChosen>
+  </PropertyGroup>
+  <Target Name="_GoNativeDebugSymbolsDefault"
+          BeforeTargets="SetupOSSpecificProps;WriteIlcRspFileForCompilation;LinkNative"
+          Condition="'$(PublishAot)' == 'true' and '$(_GoNativeDebugSymbolsChosen)' == 'true'">
+    <PropertyGroup>
+      <NativeDebugSymbols>false</NativeDebugSymbols>
+    </PropertyGroup>
+  </Target>
 </Project>
