@@ -2916,7 +2916,7 @@ public static partial class builtin
     // Whether T is a marked C struct that a native struct window can carry: decided once per T.
     private static class CgoStructWindow<T>
     {
-        internal static readonly bool Admitted = NativeStructMarshal.IsCgoStruct(typeof(T)) && NativeStructMarshal.CgoValueDecodeRefusal(typeof(T)) is null;
+        internal static readonly bool Admitted = false; // CONTROL (never lands): door B switched off, so a C-memory struct window takes the pre-door-B path
     }
 
     // E for a pointer element T = ж<E>, else null: a pure type query, decided once per T.
