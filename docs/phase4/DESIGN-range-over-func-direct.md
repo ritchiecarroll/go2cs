@@ -3,6 +3,21 @@
 > **STATUS: OPEN (G), 2026-11-29. A design note with a sizing; no cut. P3 reads after .5 seats.**
 > Asked by COORD 2026-11-29 from i9's JIT frames. Source read at master `ca3af91e62`; Go read at 1.26.11. The
 > measurements are i9's (traces and the hand-lowered A/B kept by i9); nothing here is re-measured.
+>
+> **AMENDED 2026-11-30 (G, P3's records-seat NIT): implemented for the shapes P4 lowers.** Train 21 carries the cut:
+> claude/p4-rangefunc-direct (the lowering, read at `7906bd9696`) and claude/p4-rangefunc-s3 (its stage 3: a `goto`
+> or a labeled `break`/`continue` out of the body, at `76cd64318c`). It lowers `for k, v := range seq { body }` to
+> `seq(func(k, v) bool { body })` on the syntax tree before the analyses, as section 2 designs, in
+> `src/go2cs/rangeFuncLowering.go`. Section 1's foreach form is what master emitted before that cut. It stays the
+> emission for every loop the pass keeps, and that is what remains open here: a `defer` in the body; a body that
+> can park; a `recover()` in the body; a `return` with results in a function whose results are mixed (some named,
+> some not or blank); and a range expression that is a function literal or whose type is a type parameter. The
+> pass's `eligible` is the authority (it also keeps a few binding shapes, such as a `:=` key that is not a new
+> name). Against section 4: a parking body is kept in EVERY build, not only a twinned one (the pass decides
+> once, so one emission serves both); recover, mixed results and the literal or type-parameter range are kept
+> beyond its two cases; and rule 4 holds as designed (the pass runs before the analyses, so a body that captures a
+> `ref` receiver or `ref` local takes a Go closure's capture forms).
+> The "OPEN ... no cut" line above is the text as written on 2026-11-29.
 
 ## 1. The finding
 
