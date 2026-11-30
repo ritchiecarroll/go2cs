@@ -24,10 +24,12 @@ internal static void perIterationFile() {
     ch.ᐸꟷ(5);
     close(ch);
     nint x = default;
-    foreach (var x in ch) {
+    foreach (var iᴛ2 in ch) {
+        x = iᴛ2;
     }
     nint n = default;
-    foreach (var n in range(3)) {
+    foreach (var iᴛ3 in range(3)) {
+        n = iᴛ3;
     }
     fmt.Println("go1.22 file, assigning range:", x, n);
 }
