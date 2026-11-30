@@ -9,5 +9,6 @@ namespace go;
 partial class main_package {
     static main_package() {
         initᴛpkgRelocated();
+        initᴛlpr();
     }
 } // end main_package

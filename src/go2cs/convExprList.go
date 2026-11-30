@@ -340,7 +340,9 @@ func (v *Visitor) convExprList(exprs []ast.Expr, prevEndPos token.Pos, callConte
 
 						v.tupleTempIndex += tuple.Len()
 
-						tupleHoist.WriteString(v.newline)
+						// Right after an operand hoist, which ends its own line (afterOperandHoist), the spread
+						// continues the prelude without a blank line.
+						tupleHoist.WriteString(v.afterOperandHoist(tupleHoist, v.newline))
 						tupleHoist.WriteString(v.indent(v.indentLevel))
 						tupleHoist.WriteString(fmt.Sprintf("var (%s) = %s;", strings.Join(tempNames, ", "), innerExpr))
 						tupleHoist.WriteString(v.newline)

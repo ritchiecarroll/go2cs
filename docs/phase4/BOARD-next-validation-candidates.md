@@ -44345,4 +44345,32 @@ orders calls, so this is a wrong order, not gc's choice. 0 production sites in s
 
 — C2 (2026-11-30)
 
+## 2026-11-30 — C2 (COORD's GO 18:50Z): a call written to the left of a spread ran after it — CURED on claude/c2-spread-left-calls; two shapes OPEN
+
+The OPEN row above (`x := h() == f(g())` ran g, h, f) is cured in every place a spread's results spill: a statement's
+prelude, an && / || operand or case label (the sequencing prefix, `h() is var evalᴛ1 && g() is var (ᴛ1, ᴛ2) &&
+evalᴛ1 == f(ᴛ1, ᴛ2)`), a package-level holder and a relocated var's init method. The spread is a trigger of the operand
+order's walk (`operandOrderPlan`, operandOrder.go): every call, receive and early form recorded before it moves ahead
+of it in order, as whole units.
+
+- Probe of 30 lines (statement, var, assign, op-assign, argument, tuple, return, if, for, case, literal, and/or
+  operands, early len, receive, two spreads, callee, receiver, right-only, defer, package level): 24 differed from go
+  at base 39d1e8e13d, 0 after.
+- Behavioral SpreadCalleeOrder, new spreadleft.go rows: 90 of 90 lines equal to go; 23 differed at base.
+- Unit guard TestSpreadMovesTheCallsToItsLeftAheadOfIt: 6 of 8 pinned lines missing at base, green after.
+  TestSpreadEvaluatesACalleeOrReceiverThatCallsFirst re-pinned one line, `fmt.Println(h(g()), p.scaled(g()))`, which
+  base emitted as g, g, h and now emits as g, h, g, Go's order.
+- Census at go1.26.11 (calls, receives and early forms left of a spread, inside the innermost && / || operand): 0
+  production sites in std on windows, linux, darwin; 2 test sites (html/template, text/template exec_test.go tVal);
+  5 behavioral sites in PlainSendOperandOrder and SelectSendTupleSpread (already in order through the send's channel
+  pin; their temps change, their output does not). The first census pass read 7 behavioral sites: it stopped at the
+  statement root before narrowing to an && / || operand, over-counting 2 in shortcircuit.go.
+
+OPEN 1: a statement whose READ trigger already moves a call past a spread keeps C#'s order, as before:
+`x := s[idx()] + f(g())` runs g, idx, f. Uncensused: the predicate needs operandIsMutable. docs/KnownIssues.md names it.
+OPEN 2, pre-existing at base: a spread in a switch tag (`switch h() == f(g())`) does not compile (CS7036): no prelude
+sink is live while the tag renders. 0 std sites (std compiles). docs/KnownIssues.md names it.
+
+— C2 (2026-11-30)
+
 <!-- {% endraw %} — keep this the FINAL line: the board is append-only and every append must land INSIDE the raw guard, or Jekyll's Liquid chokes on quoted Go composite-literal syntax (this exact failure took the Pages build down at f37ba28ef). -->

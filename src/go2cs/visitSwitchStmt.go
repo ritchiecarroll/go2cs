@@ -617,7 +617,9 @@ func (v *Visitor) visitSwitchStmtCore(switchStmt *ast.SwitchStmt, label string) 
 					cond.WriteRune('(')
 				}
 
+				endPrefixOrder := v.beginPrefixSpreadOrder(expr)
 				labelExpr := v.convExpr(expr, []ExprContext{context})
+				endPrefixOrder()
 				v.shortCircuitPrefix = savedShortCircuitPrefix
 
 				if labelCast != "" {

@@ -221,6 +221,7 @@ internal static partial void main() {
 
     printPackageLevel();
     printShortCircuit();
+    printLeftCalls();
 }
 
 } // end main_package

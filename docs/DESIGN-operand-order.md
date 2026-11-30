@@ -105,13 +105,32 @@ patterns, which always match (`convShortCircuitOperand`):
 right operand, or of the case's comparison, so it runs before anything else in it; a nested `&&` or `||` opens its own
 for its own right operand. It needs no statement, so a loop condition keeps its header, and a return, an argument, a
 case and a package-level initializer take the same form. A spread in a left operand runs either way and keeps the
-statement's prelude. Inside one operand the spread still runs ahead of a call written to its left, as it does
-ahead of one in its statement ([Known issues](KnownIssues.md#a-spread-call-runs-before-a-call-to-its-left)).
+statement's prelude.
 <!-- S4 short-circuit, 2026-11-30 (C2; P3's CHANGES 114135Z, COORD's ruling 120109Z): at master 4e3850f0b8 `if ok &&
      f(g())` ran g() ahead of the if, and the first S4 cut also hoisted the callee there, so `ok && pick()(g())` ran
      pick with ok false. `case pick()(g()):` and a defer argument `ok && f(g())` did not compile (CS7036). The
      census of spreads under && / || or in a case label found 0 in std (production and tests, windows, linux and
      darwin) and 0 in the behavioral corpus; the probe it was controlled on held 21. -->
+
+The spread is also a trigger of the walk. Its results are evaluated ahead of the expression that holds them, so every
+call, receive and early form the walk records before the spread moves ahead of it, in order (`operandOrderPlan`): into
+the statement's prelude through `beginOperandOrder`, into an operand's or a case label's sequencing prefix as a var
+pattern of its own (`beginPrefixSpreadOrder`, `h() is var evalᴛ1 && g() is var (ᴛ1, ᴛ2) && evalᴛ1 == f(ᴛ1, ᴛ2)`), or
+into a package-level holder (`beginPackageSpreadOrder`), where only the spread moves anything. What moves only for a
+spread moves as whole units, so `newHolder().get()` stays one temp. The spread itself stays where `convExprList` puts
+it, and an earlier spread among the moved units writes its results into the prelude as its unit renders, ahead of it.
+A callee or receiver already moved this way is not hoisted again (`reusePlannedCallee` keys `(pick())` to its call's
+temp), and a send's channel operand that moved needs no `chanᴛN` or `selᴛN` pin. Two limits are named: a statement
+whose read trigger already moves a call past a spread (`s[idx()] + f(g())`) keeps C#'s order, as a statement with a
+multi-value call among its hoists always has
+([Known issues](KnownIssues.md#a-spread-call-runs-before-a-call-to-its-left)); and a spread in a switch tag does not
+compile, since no prelude sink is live while the tag renders
+([Known issues](KnownIssues.md#a-multi-value-spread-in-a-switch-tag-does-not-compile)).
+<!-- Left calls, 2026-11-30 (C2, COORD's GO 18:50Z): at base 39d1e8e13d `x := h() == f(g())` ran g, h, f. Census at
+     go1.26.11 (calls, receives and early forms left of a spread, within the innermost && / || operand): 0 production
+     sites in std on windows, linux and darwin; 2 test sites (html/template and text/template exec_test.go, tVal); 5
+     behavioral sites (PlainSendOperandOrder 4, SelectSendTupleSpread 1). The read-plus-spread limit is uncensused: its
+     predicate needs operandIsMutable, so its population is unmeasured. -->
 
 A `go` or `defer` statement whose own call is the spread (`defer pick()(g())`) takes the temp-parameter form: the tuple
 is the thunk's one argument, evaluated at the statement, and the thunk spreads it when it runs. Its callee or receiver

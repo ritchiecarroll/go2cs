@@ -306,6 +306,25 @@ With `ok` false Go runs neither `spick` nor `sg`, and neither does the converted
      lines, and the case and defer-argument forms did not compile (CS7036); SpreadCalleeOrder 62 of 62 equal after.
      Population: 0 such spreads in std or the behavioral corpus. -->
 
+Go runs a statement's calls in lexical order, so a call written to the left of a spread runs before the spread's argument call. The spread's results are evaluated ahead of the expression that holds them, so whatever Go runs before the spread moves ahead of it too, in order, as the operand order's own hoists (`evalᴛN`):
+
+<!-- source: src/tests/Behavioral/SpreadCalleeOrder/spreadleft.go:68 -->
+```go
+x := lh() == lf(lg())
+```
+<!-- source: src/tests/Behavioral/SpreadCalleeOrder/spreadleft.cs.target:114-116 -->
+```csharp
+var evalᴛ1 = lh();
+var (ᴛ7, ᴛ8) = lg();
+var x = evalᴛ1 == lf(ᴛ7, ᴛ8);
+```
+
+Go runs `lh`, `lg`, `lf`; before this the converted program ran `lg` first. A call that runs before the spread moves as one unit, so `k(h()) + f(g())` hoists `k(h())` whole, and a call to the right of the spread (`k(f(g()), h())`) stays where it is. A receive or an early form (`len(s)`, a conversion that copies) to the left moves the same way, since gc orders them among the calls. In an `&&` or `||` operand or a `case` the moved call leads the sequencing prefix, `ok && (lh() is var evalᴛ12 && lg() is var (ᴛ29, ᴛ30) && evalᴛ12 == lf(ᴛ29, ᴛ30))`, and in a package-level initializer it becomes a hidden static field ahead of the tuple field, as a callee does. A statement that also reads an operand a call in it can write, where the operand order already moves a call past the spread (`s[idx()] + f(g())`), keeps C#'s order ([Known issues](../KnownIssues.md#a-spread-call-runs-before-a-call-to-its-left)). (Guarded by `SpreadCalleeOrder`'s left-call rows, output-compared against `go run`, and `TestSpreadMovesTheCallsToItsLeftAheadOfIt`; `operandOrderPlan` in `operandOrder.go` owns the rule.)
+<!-- Left calls, 2026-11-30 (C2, COORD's GO 18:50Z): at base 39d1e8e13d the probe for these shapes differed from go on
+     24 of 30 lines and SpreadCalleeOrder's new rows on 23 of 90; 0 after. Population at go1.26.11: 0 production sites
+     in std on windows, linux and darwin; 2 test sites (html/template, text/template exec_test.go tVal); 5 behavioral
+     sites in PlainSendOperandOrder and SelectSendTupleSpread, already in Go's order through the send's channel pin. -->
+
 ## A SELECTOR left-hand side counts as a reassignment — a field swap must stay simultaneous
 
 The paren-deref fix above closed the *index* form of the target-classification gap; the **selector** form (`x.f, y.g = …`) had the same hole. The classifier deliberately drops a selector LHS's root identifier (`getIdentifier` would return the *base* — a package name, or a struct local — which, not itself being reassigned, would wrongly be counted as a new declaration and take a `var` prefix), and then counted it as **neither** reassigned nor declared. A parallel assignment whose targets are *all* selectors therefore satisfied no tuple-path gate — not `lhsLen == reassignedCount`, not `lhsLen == declaredCount`, and (with no single-call RHS) not `tupleResult` — and shattered into sequential stores, losing the swap's implicit temporary:

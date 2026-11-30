@@ -173,4 +173,5 @@ func main() {
 
 	printPackageLevel()
 	printShortCircuit()
+	printLeftCalls()
 }

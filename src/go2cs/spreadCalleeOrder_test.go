@@ -134,23 +134,24 @@ func TestSpreadEvaluatesACalleeOrReceiverThatCallsFirst(t *testing.T) {
 		"var evalᴛ1 = pickV();\n    goǃ(ᴛ1 => evalᴛ1(ᴛ1.Item1, ᴛ1.Item2), g());",
 		// Controls: a function name, a func variable and a plain receiver read nothing before the calls.
 		"var (ᴛ9, ᴛ10) = g();\n    fmt.Println(add(ᴛ9, ᴛ10));",
-		"fmt.Println(h(ᴛ11, ᴛ12), p.scaled(ᴛ13, ᴛ14));",
+		// h is a name, never a callee hoist; but h(g()) runs before the second spread, so the call moves whole.
+		"var (ᴛ11, ᴛ12) = g();\n    var evalᴛ5 = h(ᴛ11, ᴛ12);\n    var (ᴛ13, ᴛ14) = g();\n    fmt.Println(evalᴛ5, p.scaled(ᴛ13, ᴛ14));",
 		// A package-level initializer: the callee or receiver is a hidden static field ahead of the tuple field, since
 		// static field initializers run in textual order.
 		"internal static Func<nint, nint, nint> evalᴛ1ʗ = pick();\ninternal static (nint, nint) tupleᴛ1ʗ = g();\ninternal static nint pv = evalᴛ1ʗ(tupleᴛ1ʗ.Item1, tupleᴛ1ʗ.Item2);",
 		"internal static point evalᴛ2ʗ = mk();\ninternal static (nint, nint) tupleᴛ2ʗ = g();\ninternal static nint pr = evalᴛ2ʗ.scaled(tupleᴛ2ʗ.Item1, tupleᴛ2ʗ.Item2);",
 		// A relocated package var: its init method hoists the callee as a statement ahead of the spread's.
-		"var evalᴛ5 = pick();\n    var (ᴛ15, ᴛ16) = gl();\n    pm = evalᴛ5(ᴛ15, ᴛ16);",
+		"var evalᴛ6 = pick();\n    var (ᴛ15, ᴛ16) = gl();\n    pm = evalᴛ6(ᴛ15, ᴛ16);",
 	} {
 		if !strings.Contains(cs, want) {
 			t.Errorf("want\n%s\nin:\n%s", want, cs)
 		}
 	}
 
-	// Four hoists in main, one each in the go and defer functions, one in pm's init method, and two hidden fields:
-	// none for a control.
-	if hoists := len(regexp.MustCompile(`(var evalᴛ\d+|evalᴛ\d+ʗ) = `).FindAllString(cs, -1)); hoists != 9 {
-		t.Errorf("want 9 callee hoists, got %d (a control was hoisted, or a shape was missed):\n%s", hoists, cs)
+	// Four callee hoists in main and h(g()) ahead of the second spread, one each in the go and defer functions, one in
+	// pm's init method, and two hidden fields: none for a control.
+	if hoists := len(regexp.MustCompile(`(var evalᴛ\d+|evalᴛ\d+ʗ) = `).FindAllString(cs, -1)); hoists != 10 {
+		t.Errorf("want 10 hoists, got %d (a control was hoisted, or a shape was missed):\n%s", hoists, cs)
 	}
 }
 
@@ -235,5 +236,78 @@ func TestShortCircuitSpreadStaysInsideItsOperand(t *testing.T) {
 
 	if hoists := len(regexp.MustCompile(`var evalᴛ\d+ = `).FindAllString(cs, -1)); hoists != 0 {
 		t.Errorf("want no callee hoisted to a prelude, got %d:\n%s", hoists, cs)
+	}
+}
+
+// spreadLeftCallsFixture holds a call written to the LEFT of a spread in each place a spread's results spill: a
+// statement, a return, an && operand, a case, a package-level holder and a relocated var's init method; a call to the
+// right of the spread, which stays where it is; and a read that already moves a call past the spread, which keeps C#'s
+// order (the named limit).
+const spreadLeftCallsFixture = `package main
+
+import "fmt"
+
+func g() (int, int) {
+	fmt.Println("g")
+	return 1, 2
+}
+
+func f(a, b int) int { return a + b }
+
+func h() int {
+	fmt.Println("h")
+	return 3
+}
+
+func k(a, b int) int { return a + b }
+
+func idx() int { return 0 }
+
+var pv = h() == f(g())
+var pr = later + h() + f(g())
+var later = 1
+
+func ret() int { return h() + f(g()) }
+
+func main() {
+	x := h() == f(g())
+	ok := x
+	y := ok && h() == f(g())
+	switch {
+	case h() == f(g()):
+		fmt.Println("case")
+	}
+	_ = k(f(g()), h())
+	s := []int{1}
+	_ = s[idx()] + f(g())
+	fmt.Println(y, ret(), pv, pr)
+}
+`
+
+func TestSpreadMovesTheCallsToItsLeftAheadOfIt(t *testing.T) {
+	if testing.Short() {
+		t.Skip("integration test: runs the real converter over a module fixture")
+	}
+
+	cs := convertSpreadCalleeOrderFixture(t, spreadLeftCallsFixture)
+
+	for _, want := range []string{
+		// A package-level holder: a hidden static field of its own ahead of the tuple field.
+		"internal static nint evalᴛ1ʗ = h();\ninternal static (nint, nint) tupleᴛ1ʗ = g();\ninternal static bool pv = evalᴛ1ʗ == f(tupleᴛ1ʗ.Item1, tupleᴛ1ʗ.Item2);",
+		// A relocated var's init method, a return and a statement: the prelude, h first, with no blank line between.
+		"var evalᴛ1 = h();\n    var (ᴛ1, ᴛ2) = g();\n    pr = later + evalᴛ1 + f(ᴛ1, ᴛ2);",
+		"var evalᴛ1 = h();\n    var (ᴛ3, ᴛ4) = g();\n    return evalᴛ1 + f(ᴛ3, ᴛ4);",
+		"var evalᴛ1 = h();\n    var (ᴛ5, ᴛ6) = g();\n    var x = evalᴛ1 == f(ᴛ5, ᴛ6);",
+		// An && operand and a case: the sequencing prefix, h's pattern ahead of the spread's.
+		"var y = ok && (h() is var evalᴛ2 && g() is var (ᴛ7, ᴛ8) && evalᴛ2 == f(ᴛ7, ᴛ8));",
+		"case {} when (h() is var evalᴛ3 && g() is var (ᴛ9, ᴛ10) && evalᴛ3 == f(ᴛ9, ᴛ10)):",
+		// A call to the right of the spread stays where it is.
+		"var (ᴛ11, ᴛ12) = g();\n    _ = k(f(ᴛ11, ᴛ12), h());",
+		// The named limit: a read that moves a call past the spread keeps C#'s order for the statement.
+		"var (ᴛ13, ᴛ14) = g();\n    _ = s[idx()] + f(ᴛ13, ᴛ14);",
+	} {
+		if !strings.Contains(cs, want) {
+			t.Errorf("want\n%s\nin:\n%s", want, cs)
+		}
 	}
 }
