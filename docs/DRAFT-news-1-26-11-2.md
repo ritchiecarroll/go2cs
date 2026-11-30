@@ -869,6 +869,90 @@ and more of Go's own test suites match their Go results.
          flag 24, go/types 597 and registry 6 still validating. The text: ConversionStrategies-Reference, "A type
          written over another package's named basic type wraps the basic underlying". A generic or composite base
          keeps the old form (that entry's Limits). -->
+  - **[QUEUED claude/h-named-const-compare (tip in its READY post)]** A defined string type compared with a named
+    untyped string constant, as in `m == lib.ReadOnly`, `m == local` or `case lib.ReadOnly:` in a switch on `m`,
+    builds; it failed with `CS9342`.
+    <!-- 2026-11-30 (P4): COORD inbox/P4 20261130T211121Z. H's SEATS READY COORD 20261130T142937Z (wall 1),
+         claude/h-named-const-compare bec91179ab, then P3's SHOULD-FIX 1 and NIT 1 at ae89874eb7 (switch labels and
+         constant expressions; G's read COORD 20261130T191141Z, CLEAR WITH NITS). Behavioral
+         NamedStringUntypedConstCompare, red first; production footprint 0. Drop if the seat misses train 22. -->
+  - **[QUEUED claude/h-typeswitch-array-length (tip in its READY post)]** A type switch with cases for arrays of
+    different lengths, `case [2]T:` beside `case [3]T:`, builds and picks the case of the value's length; it failed to
+    build.
+    <!-- 2026-11-30 (P4): COORD inbox/P4 20261130T211121Z. H's SEATS READY COORD 20261130T142937Z (wall 2),
+         claude/h-typeswitch-array-length 7527fca6e9, P3 CLEAR 143813Z; CS8120 before (otel's AsSlice shape).
+         Behavioral TypeSwitchArrayLength, red first; production footprint 0; one behavioral golden moved
+         (InlineArrayFields). Drop if the seat misses train 22. -->
+  - **[QUEUED claude/h-promoted-pointer-record (tip in its READY post)]** A struct that embeds an interface named
+    through an alias of another package's interface, such as `type FileInfo = fs.FileInfo`, builds; its promoted
+    methods failed with `CS0106`.
+    <!-- 2026-11-30 (P4): COORD inbox/P4 20261130T211121Z. H's wall 5, claude/h-promoted-pointer-record b0005165fa
+         (status in H's COORD 20261130T145538Z); G's read COORD 20261130T191141Z was CHANGES (the root is the pair
+         recorded twice, plain and Promoted, keyed by the alias), so read H's final READY post and keep this line to
+         what lands. Drop if the seat misses train 22. -->
+  - **[QUEUED claude/h-generic-slice-bound (tip in its READY post)]** A slice expression whose bound is a value of an
+    integer type parameter, `b[i:]` where `i` is an `I` constrained to integers, builds; it failed with `CS1503`.
+    <!-- 2026-11-30 (P4): COORD inbox/P4 20261130T211121Z. H's SEAT READY COORD 20261130T145538Z (wall 6),
+         claude/h-generic-slice-bound 78aadf97fb, P3 CLEAR 151457Z. Shape: klauspost/compress internal/le.
+         Behavioral GenericIntegerSliceBound, red first; production footprint 0. Drop if the seat misses train 22. -->
+  - **[QUEUED claude/p1-found1-closure-recv (tip in its READY post)]** A method value taken inside a function literal,
+    `f := h.attrs.Kind` where `h` is a pointer parameter of the enclosing function, builds; it failed with `CS8175`.
+    <!-- 2026-11-30 (P4): COORD inbox/P4 20261130T211121Z. P1's SEAT READY COORD 20261130T150150Z,
+         claude/p1-found1-closure-recv 4c5b3ffdc2, P3 CLEAR 144117Z and 144604Z. The text:
+         ConversionStrategies-Reference/value-receiver-delegates.md, "Inside a function literal, the receiver temp is
+         rendered as the literal reads it"; behavioral MethodValueInClosure; standard-library footprint 0. Drop if
+         the seat misses train 22. -->
+  - **[QUEUED claude/p1-defer-methodvalue-arg (tip in its READY post)]** A method value with a value receiver passed
+    to `defer` or `go`, as in `defer use(n.Val)`, copies its receiver at the statement, as Go does. Before, the
+    receiver was read when the deferred or spawned call ran, so a later write showed through, silently; through a
+    field of a `ref` parameter it failed to build.
+    <!-- 2026-11-30 (P4): COORD inbox/P4 20261130T211121Z. P1's seat claude/p1-defer-methodvalue-arg cb48d1886c, docs
+         71daebaf8e, stacked on FOUND 1; P3 CLEAR 153913Z and 154209Z (P3's find at 144117Z). The text:
+         value-receiver-delegates.md, "A method value passed to `defer` or `go` saves its receiver at the
+         statement" (printed 77 where Go prints 6; CS1628 and CS8175 before); behavioral DeferGoMethodValueArgs;
+         standard-library footprint 0. Drop if the seat misses train 22. -->
+  - **[QUEUED claude/p2-generic-iface-assert (tip in its READY post)]** A type assertion or type switch to an
+    instantiated generic interface, `v.(Getter[int])`, answers by the value's methods as in Go, under the JIT and
+    Native AOT. Before, it answered false, silently.
+    <!-- 2026-11-30 (P4): COORD inbox/P4 20261130T211121Z. P2's SEAT READY COORD 20261130T152958Z,
+         claude/p2-generic-iface-assert 0bd570368d, NIT folded 83dc193a95; P3 CLEAR WITH NITS 153833Z. Red
+         738595d0f7, cure b28860a1fe (BOARD item 2): go2cs-gen emits both shells for a generic interface and golib
+         closes them over the asserted instantiation; aot-smoke judges it on five RIDs. Where a shell cannot be built
+         and the methods bind, the assertion panics naming both types rather than answer false. The branch also
+         carries i9's Native AOT debug-symbols default (PENDING above). Drop if the seat misses train 22. -->
+  - **[QUEUED claude/c2-spread-left-calls (tip in its READY post)]** In `x := lh() == lf(lg())`, where `lg` returns
+    several values, `lh` runs before `lg`, as in Go; it ran after. A statement that also reads an element, a field or
+    a pointer that one of its calls can change, such as `s[idx()] + f(g())`, still runs `g` first
+    ([Known issues](KnownIssues.md)).
+    <!-- 2026-11-30 (P4): COORD inbox/P4 20261130T211121Z. C2's 368e8ef81b on claude/c2-spread-left-calls, stacked
+         on claude/c2-spread-callee-order 39d1e8e13d (the line above). The text:
+         ConversionStrategies-Reference/multi-assignment.md, "Go runs a statement's calls in lexical order, so a call
+         written to the left of a spread runs before the spread's argument call"; the narrowed limit is
+         the branch's KnownIssues entry "A call whose results spread into another call can run before a call written
+         to its left": add its fragment #a-spread-call-runs-before-a-call-to-its-left at the landing pass (the
+         anchor is not on master, and repoguard resolves fragments).
+         Behavioral SpreadCalleeOrder's spreadleft.go; 0 production sites. Read C2's final READY post before the
+         train. Drop if the seat misses train 22. -->
+  - **[QUEUED claude/c1-approx-string-constraint (tip in its READY post)]** A generic function constrained by
+    `~string`, called with a defined string type such as `type Mode string`, builds and runs as in Go: `t == "on"`,
+    `t < "m"`, `string(t)`, `len(t)`, indexing, concatenation and a string constant returned as `T`. It failed with
+    `CS0315`. A constraint that lists a method beside its type term, such as `interface{ ~string; String() string }`,
+    still does not build ([Known issues](KnownIssues.md)).
+    <!-- 2026-11-30 (P4): COORD inbox/P4 20261130T211121Z. C1's claude/c1-approx-string-constraint 2d56f87780
+         (COORD's ruling and C1's ACK 20261130T203329Z; progress 210847Z), stacked on the OQ1 seat. The text:
+         ConversionStrategies-Reference, "A `~string` type parameter takes `IByteSeq`, and a string meets it through
+         `StringToType`"; behavioral ApproxStringDefinedType, red first at f329080bda. The Known issues entry is on
+         that branch: add its fragment #a-constraint-with-a-method-and-a-type-term-does-not-compile at the landing
+         pass. Read C1's final READY post. Drop if the seat
+         misses train 22. -->
+  - **[QUEUED claude/g-constant-go-args (tip in its READY post)]** Under the experimental M:N scheduler, a `go`
+    statement with a constant argument such as `time.Second` or `2 * time.Millisecond` runs its goroutine on the
+    scheduler. Before, it ran on a thread of its own, with warning `GO2CS0015`.
+    <!-- 2026-11-30 (P4): COORD inbox/P4 20261130T211121Z. G's read COORD 20261130T192226Z item 2 (the converter
+         wraps a constant argument, and TwinGenerator's WrapperCall took only bare names and literals: literal-shape),
+         and claude/g-constant-go-args 74c46794da (red 23176bce39, MnConstGoArgs; TwinGoLaunchTests 16 of 16). No
+         converter change; 0 of 41 converter wrappers in the tree are literal-shape. Drop if the seat misses
+         train 22. -->
 
 **Converting and testing modules.**
 
