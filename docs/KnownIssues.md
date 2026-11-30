@@ -311,9 +311,18 @@ gives the goroutine's processor to other work. For anything else it starts more 
 starts at most 10,000 threads (Go's default; set it with `debug.SetMaxThreads`). A program
 that needs more ends as Go's does: `runtime: program exceeds 10000-thread limit`, then `fatal error: thread exhaustion`
 and exit status 2.
+Goroutines that only compute can make it add threads too, where Go adds none: it starts threads while compute work
+waits for a processor, and more of them the more goroutines there are. So under `GO2CS_MN=1` a program that lowers the
+ceiling with `debug.SetMaxThreads` and starts hundreds of compute goroutines can end that way where Go finishes. Raise
+the ceiling, or leave M:N off; with M:N off, the default, this does not happen.
 <!-- Source: src/core/golib/runtime/GoScheduler.cs, the monitor's sensed retake (N5 3a), re-armed injection and
      ThreadExhaustion (3c, COORD's Q1 ruling 2026-11-23); docs/phase4/DESIGN-mn-n5-invisible-blocking.md section 9.
      Behavioral MnInvisible V1, V2 and V7. -->
+<!-- 2026-11-30 (P6, COORD 191308Z): R's measurement, claude/r-cited-records 6694785bff, DATA-mn-f2-v8.md section 2
+     (behavioral MnInvisible's V8 row, R-LAPTOP, P = 16): under GO2CS_MN=1, compute-only goroutines raised the
+     scheduler's carrier peak with their number, and with SetMaxThreads at 20, 32 or 64 and 256 or more of them every
+     run died with Go's two lines while Go completed; with no ceiling set the peak stayed far under 10000 at the sizes
+     run; with M:N off every arm completed. G is sizing a fix; COORD drops this paragraph if one seats in .5. -->
 
 **C# that blocks in its own native call says so with `GoNativeCall`.** Code you write in C# that calls a native
 function which can block (a P/Invoke that waits on a device, a socket or a lock) brackets the call, so the scheduler
