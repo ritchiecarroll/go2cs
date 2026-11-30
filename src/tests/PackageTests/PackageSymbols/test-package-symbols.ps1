@@ -24,8 +24,9 @@
                  fold property; a pack made before that default reads "generic"), and no native debug symbols (judged:
                  go.lib's default leaves -g off the .ilc.rsp, and no PackageSymbols.pdb (Windows) or .dbg (Linux) in
                  the output; a pack made before that default reads -g and leaves the file; on macOS the SDK writes a
-                 .dSYM whatever the setting, so it is printed, not judged); the publish wall time and the .pdb it
-                 leaves are printed. Under
+                 .dSYM whatever the setting, so it is printed, not judged), and a second publish with
+                 -p:NativeDebugSymbols=true keeping them (judged: -g on its .ilc.rsp, and the .pdb or .dbg in its
+                 output on Windows and Linux); the publish wall time and the .pdb it leaves are printed. Under
                  go.lib's TrimMode=partial the publish compiles every referenced go.* assembly whole, so it is long:
                  release-smoke leaves it out and the os-matrix aot-smoke stage runs it alone (-AotOnly).
 
@@ -279,10 +280,34 @@ if ($Aot -or $AotOnly) {
         if ($fold -ne '--methodbodyfolding:none') {
             return "FAIL (AOT): the publish did not take go.lib's fold-off default (read '$(if ($fold) { $fold } else { 'no .ilc.rsp line' })', want '--methodbodyfolding:none')"
         }
+        # The symbols half collects both of its checks, the default and the opt-back-in below, and reports every one that
+        # failed, so a red run names each half on its own.
+        $symFails = @()
         if ($gLines -ne 0 -or $judgedSym.Count) {
-            return "FAIL (AOT): the publish did not take go.lib's no-native-debug-symbols default (ilc -g lines $gLines, want 0; native symbol file: $(if ($judgedSym.Count) { $judgedSym -join ', ' } else { 'none' }), want none)"
+            $symFails += "the publish did not take go.lib's no-native-debug-symbols default (ilc -g lines $gLines, want 0; native symbol file: $(if ($judgedSym.Count) { $judgedSym -join ', ' } else { 'none' }), want none)"
         }
-        return "PASS (AOT): $line; $assert; $fold; native debug symbols off"
+
+        # JUDGED (i9, 2026-11-30; P3's NIT 1, COORD 2026-11-30T00:11:24Z): the opt-back-in Tuning.md promises. A second
+        # publish of the same consumer with -p:NativeDebugSymbols=true keeps the symbols: one or more -g lines in its
+        # .ilc.rsp, and the native symbol file in the output on Windows (.pdb) and Linux (.dbg). macOS writes its .dSYM
+        # whatever the setting, so there the file is printed and only the -g line is judged. Without this, a go.lib edit
+        # that dropped every publish's symbols would leave the default's check above green.
+        Clear-Build
+        $outTrue = Join-Path $work 'out-aot-symbols'
+        $null = @(Invoke-Dotnet 'AOT, NativeDebugSymbols=true' (@('publish', $project, '-c', 'Release', '-r', $rid, '-p:PublishAot=true', '-p:NativeDebugSymbols=true', '-o', $outTrue) + $common))
+        $rspTrue = @(Get-ChildItem $work -Recurse -Filter 'PackageSymbols.ilc.rsp' -File -ErrorAction SilentlyContinue | Select-Object -First 1)
+        $gTrue = if ($rspTrue.Count) { @(Get-Content -LiteralPath $rspTrue[0].FullName | Where-Object { $_ -eq '-g' }).Count } else { -1 }
+        $symTrue = @(Get-ChildItem $outTrue -Filter 'PackageSymbols.*' -ErrorAction SilentlyContinue | Where-Object { $_.Extension -in '.pdb', '.dbg', '.dSYM' } | ForEach-Object Name | Sort-Object)
+        $judgedTrue = @($symTrue | Where-Object { $_ -notlike '*.dSYM' })
+        $symbolFileJudged = $rid -notlike 'osx-*'
+        Write-Host "READ (AOT native debug symbols, NativeDebugSymbols=true): ilc -g lines $gTrue; native symbol file in the output: $(if ($symTrue.Count) { $symTrue -join ', ' } else { 'none' })"
+        if ($gTrue -lt 1 -or ($symbolFileJudged -and $judgedTrue.Count -eq 0)) {
+            $symFails += "a publish with NativeDebugSymbols=true did not keep its symbols (ilc -g lines $gTrue, want 1 or more; native symbol file: $(if ($judgedTrue.Count) { $judgedTrue -join ', ' } else { 'none' })$(if ($symbolFileJudged) { ', want PackageSymbols.pdb or .dbg' } else { ', not judged on macOS' }))"
+        }
+        if ($symFails.Count) {
+            return "FAIL (AOT): $($symFails -join '; ')"
+        }
+        return "PASS (AOT): $line; $assert; $fold; native debug symbols off by default, kept with NativeDebugSymbols=true"
     }
 }
 
