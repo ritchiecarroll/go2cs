@@ -1183,6 +1183,33 @@ func TestZstdReading(t *testing.T) {
 						for _, line := range differ {
 							t.Logf("READING %s zstd tests differ: %s", target, line)
 						}
+
+						// PROBE: the converted host's own record around each differing test, so a failure's message (or
+						// its deadline) is read rather than guessed.
+						if results, resultsErr := os.ReadFile(filepath.Join(testsOutput, "go2cs_test_results.json")); resultsErr == nil {
+							text := string(results)
+
+							for name, verdict := range record.Go {
+								if record.CSharp[name] == verdict {
+									continue
+								}
+
+								quoted := `"` + name + `"`
+
+								for at, seen := strings.Index(text, quoted), 0; at >= 0 && seen < 4; seen++ {
+									t.Logf("READING %s zstd host record near %s:\n%s", target, name, text[at:min(len(text), at+2500)])
+									next := strings.Index(text[at+len(quoted):], quoted)
+
+									if next < 0 {
+										break
+									}
+
+									at += len(quoted) + next
+								}
+							}
+						} else {
+							t.Logf("READING %s zstd host record: %v", target, resultsErr)
+						}
 					}
 				} else {
 					t.Logf("READING %s zstd tests: no comparison record: %v", target, readErr)
