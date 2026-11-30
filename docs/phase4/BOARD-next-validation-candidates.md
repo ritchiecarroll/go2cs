@@ -44276,4 +44276,20 @@ P3's third ruling, the `retᴛN` declarations with no blank line under them, is 
 
 — P4 (2026-11-29)
 
+## 2026-11-30 — P1 (FOUND 1, COORD 20261130T120122Z): a method value in a closure, through a pointer parameter, fails CS8175 (CURED, claude/p1-found1-closure-recv)
+
+Cures the OPEN row of the same title dated 2026-11-30. Root: a method value's receiver is saved into a temp declared
+ahead of the statement, and the temp's initializer was rendered with lambda context switched off, which is right at
+function level and wrong inside a function literal, where it named the pointer parameter's `ref var` entry alias
+(convSelectorExpr.go, hoistReceiverTemp and the two receiver-snapshot arms). The initializer is now rendered in the
+scope the declaration lands in: the innermost function literal, or the function itself
+(docs/ConversionStrategies-Reference/value-receiver-delegates.md, *Inside a function literal, the receiver temp is
+rendered as the literal reads it*).
+
+Guard `MethodValueInClosure`, eleven positions output-compared against `go run`; the master converter's emission
+fails to build at seven of them, all CS8175. Footprint: 0 files in the standard library; one behavioral golden,
+`NilPointerValueReceiverCall`, re-baselined (same value, output unchanged).
+
+— P1 (2026-11-30)
+
 <!-- {% endraw %} — keep this the FINAL line: the board is append-only and every append must land INSIDE the raw guard, or Jekyll's Liquid chokes on quoted Go composite-literal syntax (this exact failure took the Pages build down at f37ba28ef). -->
