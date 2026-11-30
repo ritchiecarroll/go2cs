@@ -494,6 +494,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckDeferFrameScopes() => CheckTarget("DeferFrameScopes");
 
     [TestMethod]
+    public void CheckDeferGoMethodValueArgs() => CheckTarget("DeferGoMethodValueArgs");
+
+    [TestMethod]
     public void CheckDeferGoPointerValueReceiver() => CheckTarget("DeferGoPointerValueReceiver");
 
     [TestMethod]
@@ -1455,6 +1458,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckMethodValueFuncNames() => CheckTarget("MethodValueFuncNames");
+
+    [TestMethod]
+    public void CheckMethodValueInClosure() => CheckTarget("MethodValueInClosure");
 
     [TestMethod]
     public void CheckMethodValuePointeeCopy() => CheckTarget("MethodValuePointeeCopy");
@@ -2690,6 +2696,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckShiftPrecedenceUnsigned() => CheckTarget("ShiftPrecedenceUnsigned");
 
     [TestMethod]
+    public void CheckShortCircuitReceiverCopy() => CheckTarget("ShortCircuitReceiverCopy");
+
+    [TestMethod]
     public void CheckSiblingPackageNames() => CheckTarget("SiblingPackageNames");
 
     [TestMethod]
@@ -2751,6 +2760,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckSparseArrayNamedIntKey() => CheckTarget("SparseArrayNamedIntKey");
+
+    [TestMethod]
+    public void CheckSpreadCalleeOrder() => CheckTarget("SpreadCalleeOrder");
 
     [TestMethod]
     public void CheckSpreadOperator() => CheckTarget("SpreadOperator");

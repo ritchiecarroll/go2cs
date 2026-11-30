@@ -693,6 +693,40 @@ func (v *Visitor) operandOrderSharedLocals() map[*types.Var]bool {
 // run. stores are the left sides of an assignment and exprs everything else the statement evaluates, in lexical
 // order; readStores marks an assignment that also reads its left side (x += f()).
 func (v *Visitor) operandOrderHoists(stores []ast.Expr, readStores bool, exprs []ast.Expr) []ast.Expr {
+	return v.operandOrderPlan(stores, readStores, exprs, true)
+}
+
+// spreadSources returns the multi-value calls of exprs that a call spreads into its parameters (`g()` in `f(g())`),
+// outside func literals: the shape convExprList expands, whose results it evaluates ahead of the expression that
+// holds them (into a statement prelude, a package-level holder, or the sequencing prefix of an && or || operand).
+func (v *Visitor) spreadSources(exprs []ast.Expr) map[ast.Expr]bool {
+	var sources map[ast.Expr]bool
+
+	for _, expr := range exprs {
+		ast.Inspect(expr, func(node ast.Node) bool {
+			switch n := node.(type) {
+			case *ast.FuncLit:
+				return false
+			case *ast.CallExpr:
+				if v.multiValueSpreadArity(n) >= 2 {
+					if sources == nil {
+						sources = map[ast.Expr]bool{}
+					}
+
+					sources[ast.Unparen(n.Args[0])] = true
+				}
+			}
+
+			return true
+		})
+	}
+
+	return sources
+}
+
+// operandOrderPlan is operandOrderHoists. readTriggers false plans only for the spreads: a sequencing prefix and a
+// package-level initializer move what runs before a spread, and nothing for a read, which needs a statement.
+func (v *Visitor) operandOrderPlan(stores []ast.Expr, readStores bool, exprs []ast.Expr, readTriggers bool) []ast.Expr {
 	walk := &operandOrderWalk{v: v}
 
 	for _, store := range stores {
@@ -713,7 +747,7 @@ func (v *Visitor) operandOrderHoists(stores []ast.Expr, readStores bool, exprs [
 	last := -1
 
 	for i, event := range walk.events {
-		if event.kind != operandOrderCall {
+		if event.kind != operandOrderCall || !readTriggers {
 			continue
 		}
 
@@ -725,12 +759,53 @@ func (v *Visitor) operandOrderHoists(stores []ast.Expr, readStores bool, exprs [
 		}
 	}
 
-	var hoists []ast.Expr
+	// A spread's results are evaluated ahead of the expression that holds them (convExprList), so every call, receive
+	// and early form Go runs before the spread moves ahead of it too, in order: `h() == f(g())` runs h, g, f. An event
+	// before the spread is never its ancestor, which the walk records after its operands. The spread itself, and an
+	// earlier spread among the moved units, stays where convExprList puts it: a moved unit that holds a spread writes
+	// the spread's results into the same prelude as it renders, ahead of itself.
+	//
+	// A read that moves a call after a spread keeps the spread among the hoists, as before: beginOperandOrder then keeps
+	// C#'s order for the whole statement (a named limit, docs/DESIGN-operand-order.md).
+	sources := v.spreadSources(append(append([]ast.Expr{}, stores...), exprs...))
 
 	for _, event := range walk.events[:last+1] {
-		if event.kind != operandOrderRead {
-			hoists = append(hoists, event.node)
+		if sources[event.node] {
+			sources = nil
+			break
 		}
+	}
+
+	readLast := last
+
+	for i, event := range walk.events {
+		if sources[event.node] && i-1 > last {
+			last = i - 1
+		}
+	}
+
+	// What moves only for a spread moves as whole units: a call inside another moved unit runs when that unit runs, and
+	// every event between them in the walk's order lies inside it, so `newHolder().get()` stays one temp.
+	spreadMoved := map[ast.Expr]bool{}
+
+	for _, event := range walk.events[readLast+1 : last+1] {
+		if event.kind != operandOrderRead && !sources[event.node] {
+			spreadMoved[event.node] = true
+		}
+	}
+
+	var hoists []ast.Expr
+
+	for i, event := range walk.events[:last+1] {
+		if event.kind == operandOrderRead || sources[event.node] {
+			continue
+		}
+
+		if i > readLast && operandEnclosedBy(event.ancestors, spreadMoved) {
+			continue
+		}
+
+		hoists = append(hoists, event.node)
 	}
 
 	if len(hoists) > 0 && !operandOrderCovers(v, walk.events, hoists, stores, exprs) {
@@ -806,6 +881,17 @@ func operandOrderCovers(v *Visitor, events []operandOrderEvent, hoists []ast.Exp
 	return covered
 }
 
+// operandEnclosedBy reports whether one of ancestors is in units.
+func operandEnclosedBy(ancestors, units map[ast.Expr]bool) bool {
+	for ancestor := range ancestors {
+		if units[ancestor] {
+			return true
+		}
+	}
+
+	return false
+}
+
 func operandAncestorsWithin(inner, outer map[ast.Expr]bool) bool {
 	for ancestor := range inner {
 		if !outer[ancestor] {
@@ -836,37 +922,222 @@ func (v *Visitor) beginOperandOrder(stores []ast.Expr, readStores bool, exprs ..
 		}
 	}
 
-	if v.operandTemps == nil {
-		v.operandTemps = map[ast.Expr]string{}
-	}
-
-	sink := v.hoistedDecls
-
 	for _, hoist := range hoists {
-		rendered := v.convExpr(hoist, nil)
-		// A name of its own (`evalᴛN`, numbered per function), never the per-file tuple counter: a hoist that took a
-		// tuple number would renumber every later tuple temp in the file. operandHoistCount tells a loop header that
-		// its condition spilled (visitForStmt).
-		name := v.getTempVarName("eval")
-		v.operandHoistCount++
-
-		// One leading newline per prelude: a hoist rendered after another (its argument) must not leave a blank line.
-		if pending := sink.String(); pending == "" || !strings.HasSuffix(pending, v.newline) {
-			sink.WriteString(v.newline)
-		}
-
-		sink.WriteString(v.indent(v.indentLevel))
-		sink.WriteString(fmt.Sprintf("var %s = %s;", name, rendered))
-		sink.WriteString(v.newline)
-		v.operandHoistSink, v.operandHoistEnd = sink, sink.Len()
-
-		v.operandTemps[hoist] = name
+		v.hoistOperand(v.hoistedDecls, hoist, true)
 	}
 
 	return func() {
 		for _, hoist := range hoists {
 			delete(v.operandTemps, hoist)
 		}
+	}
+}
+
+// hoistOperand writes `var evalᴛN = <hoist>;` to sink and makes every later rendering of hoist read the temp
+// (convExpr consults operandTemps first). The caller deletes the operandTemps entry when its statement ends.
+// trailingNewline is false when the next write to sink opens with its own newline, as a spread's hoist does.
+func (v *Visitor) hoistOperand(sink *strings.Builder, hoist ast.Expr, trailingNewline bool) string {
+	if v.operandTemps == nil {
+		v.operandTemps = map[ast.Expr]string{}
+	}
+
+	rendered := v.convExpr(ast.Unparen(hoist), nil)
+	// A name of its own (`evalᴛN`, numbered per function), never the per-file tuple counter: a hoist that took a
+	// tuple number would renumber every later tuple temp in the file. operandHoistCount tells a loop header that
+	// its condition spilled (visitForStmt).
+	name := v.getTempVarName("eval")
+	v.operandHoistCount++
+
+	// One leading newline per prelude: a hoist rendered after another (its argument) must not leave a blank line.
+	if pending := sink.String(); pending == "" || !strings.HasSuffix(pending, v.newline) {
+		sink.WriteString(v.newline)
+	}
+
+	sink.WriteString(v.indent(v.indentLevel))
+	sink.WriteString(fmt.Sprintf("var %s = %s;", name, rendered))
+
+	// Only a hoist that ends its own line is a place a capture declaration may follow without its leading newline
+	// (afterOperandHoist).
+	if trailingNewline {
+		sink.WriteString(v.newline)
+		v.operandHoistSink, v.operandHoistEnd = sink, sink.Len()
+	}
+
+	v.operandTemps[hoist] = name
+
+	return name
+}
+
+// spreadCalleeHoist returns the callee or receiver of call that Go evaluates before call's arguments and that is itself a
+// call, keyed whole (parentheses included), or nil. Go evaluates the function value, and a method call's receiver,
+// before the arguments: pick()(g()) runs pick, then g; mk().add(g()) runs mk, then g. A function name, a func variable
+// and a plain receiver evaluate nothing gc orders against a call, as for any operand. The key is the whole callee, so a
+// temp never renders inside parentheses ahead of an argument list, `(evalᴛ1)(ᴛ1, ᴛ2)`, which C# parses as a cast.
+func (v *Visitor) spreadCalleeHoist(call *ast.CallExpr) ast.Expr {
+	isHoistableCall := func(expr ast.Expr) bool {
+		inner, isCall := ast.Unparen(expr).(*ast.CallExpr)
+		return isCall && v.operandCallKind(inner) == operandCallHoistable
+	}
+
+	switch callee := ast.Unparen(call.Fun).(type) {
+	case *ast.CallExpr:
+		if isHoistableCall(callee) {
+			return call.Fun
+		}
+	case *ast.SelectorExpr:
+		if !v.isPackageQualifier(callee.X) && isHoistableCall(callee.X) {
+			return callee.X
+		}
+	}
+
+	return nil
+}
+
+// hoistSpreadCallee keeps Go's order for a call whose one argument is a multi-value call spread into its parameters.
+// convExprList hoists the spread's results into tuple temps ahead of the statement, which ran g first, so a callee or
+// receiver that is itself a call (spreadCalleeHoist) is hoisted into the same sink ahead of them (hoistOperand), and
+// the call reads its temp. The operand walk above leaves a multi-value call alone, so this is where the two meet. A
+// package-level initializer follows its spill (globalDeclHoist): a hidden static field ahead of the tuple field, or a
+// statement of a relocated var's init method. In the right operand of an && or || (convShortCircuitOperand) it leads
+// the operand's sequencing prefix instead, so it runs only when the operand does. A go or defer statement's own call is
+// beginSpreadCalleeOrder's. It returns the function that ends the call, or nil when nothing moved.
+func (v *Visitor) hoistSpreadCallee(callExpr *ast.CallExpr, callExprContext *CallExprContext, context LambdaContext, constructType string) func() {
+	if constructType != "" || context.callArgs != nil || callExpr.Ellipsis.IsValid() || len(callExpr.Args) != 1 {
+		return nil
+	}
+
+	// Exactly the shape convExprList expands: an unparenthesized call argument with two or more results.
+	argument, argumentIsCall := callExpr.Args[0].(*ast.CallExpr)
+
+	if !argumentIsCall {
+		return nil
+	}
+
+	if tuple, isTuple := v.getExprType(argument).(*types.Tuple); !isTuple || tuple.Len() < 2 {
+		return nil
+	}
+
+	hoist := v.spreadCalleeHoist(callExpr)
+
+	if hoist == nil {
+		return nil
+	}
+
+	if _, hoisted := v.operandTemps[hoist]; hoisted {
+		return nil
+	}
+
+	if reused := v.reusePlannedCallee(hoist); reused != nil {
+		return reused
+	}
+
+	// The sink convExprList writes the spread into.
+	var sink *strings.Builder
+
+	switch {
+	case v.shortCircuitPrefix != nil:
+		// The right operand of an && or || runs only when its left lets it, so nothing in it may move ahead of the
+		// statement. The spread there sequences inside the operand (convShortCircuitOperand), and the callee leads it:
+		// `pick() is var evalᴛ1 && g() is var (ᴛ1, ᴛ2) && evalᴛ1(ᴛ1, ᴛ2)`.
+		if v.operandTemps == nil {
+			v.operandTemps = map[ast.Expr]string{}
+		}
+
+		rendered := v.convExpr(ast.Unparen(hoist), nil)
+		name := v.shortCircuitTempName("eval")
+		v.shortCircuitPrefix.WriteString(fmt.Sprintf("%s is var %s && ", rendered, name))
+		v.operandTemps[hoist] = name
+
+		return func() {
+			delete(v.operandTemps, hoist)
+		}
+	case callExprContext != nil && callExprContext.deferredDecls != nil:
+		sink = callExprContext.deferredDecls
+	case v.hoistedDecls != nil:
+		sink = v.hoistedDecls
+	case !v.inFunction && v.globalDeclHoist != nil && !v.globalDeclHoistStatements:
+		// A package-level initializer spills its spread into a hidden static tuple field written ahead of the var
+		// (convExprList), and static field initializers run in textual order, so the callee becomes a hidden static
+		// field of its own, written ahead of the tuple field: `internal static … evalᴛ1ʗ = pick();`.
+		if v.operandTemps == nil {
+			v.operandTemps = map[ast.Expr]string{}
+		}
+
+		rendered := v.convExpr(ast.Unparen(hoist), nil)
+		name := getGlobalTempVarName("eval") + CapturedVarMarker
+		v.globalDeclHoist.WriteString(fmt.Sprintf("internal static %s %s = %s;%s", v.getCSharpTypeName(v.getExprType(hoist)), name, rendered, v.newline))
+		v.operandTemps[hoist] = name
+
+		return func() {
+			delete(v.operandTemps, hoist)
+		}
+	case !v.inFunction && v.globalDeclHoist != nil:
+		// A relocated package var's initializer runs in its init method, where the spill is a statement.
+		sink = v.globalDeclHoist
+	default:
+		return nil
+	}
+
+	// No trailing newline: the spread's own hoist, which always follows, opens with one.
+	v.hoistOperand(sink, hoist, false)
+
+	return func() {
+		delete(v.operandTemps, hoist)
+	}
+}
+
+// reusePlannedCallee keys a parenthesized callee, `(pick())(g())`, to the temp the operand order already moved its call
+// into (operandOrderPlan records the call inside the parentheses), so the callee renders as that temp rather than as a
+// second one holding the first. It returns the function that drops the key, or nil when the call has no temp.
+func (v *Visitor) reusePlannedCallee(hoist ast.Expr) func() {
+	inner := ast.Unparen(hoist)
+
+	if inner == hoist {
+		return nil
+	}
+
+	name, planned := v.operandTemps[inner]
+
+	if !planned {
+		return nil
+	}
+
+	v.operandTemps[hoist] = name
+
+	return func() {
+		delete(v.operandTemps, hoist)
+	}
+}
+
+// beginSpreadCalleeOrder is hoistSpreadCallee for a go or defer statement whose own call is the spread
+// (`defer pick()(g())`). That call takes the temp-parameter form: the tuple is the thunk's one argument, evaluated at
+// the statement, and the thunk spreads it when it runs (`ᴛ1 => pick()(ᴛ1.Item1, ᴛ1.Item2)`), which ran pick after g
+// and on the thunk's side. Go evaluates the function value and the arguments at the statement, so a callee or receiver
+// that is a call goes into the statement's prelude, v.hoistedDecls, beside the operand hoists and before the
+// statement's capture copies, and the thunk reads its temp. It returns the function that ends the statement.
+func (v *Visitor) beginSpreadCalleeOrder(call *ast.CallExpr) func() {
+	if v.hoistedDecls == nil || v.multiValueSpreadArity(call) < 2 {
+		return func() {}
+	}
+
+	hoist := v.spreadCalleeHoist(call)
+
+	if hoist == nil {
+		return func() {}
+	}
+
+	if _, hoisted := v.operandTemps[hoist]; hoisted {
+		return func() {}
+	}
+
+	if reused := v.reusePlannedCallee(hoist); reused != nil {
+		return reused
+	}
+
+	v.hoistOperand(v.hoistedDecls, hoist, true)
+
+	return func() {
+		delete(v.operandTemps, hoist)
 	}
 }
 
@@ -885,6 +1156,141 @@ func (v *Visitor) beginOperandOrderPrelude(exprs ...ast.Expr) func() {
 	}
 
 	return end
+}
+
+// convShortCircuitOperand converts the right operand of an && or ||. Go evaluates it only when the left operand lets it,
+// so a multi-value spread in it (`ok && f(g())`) cannot spill ahead of the statement, which ran g() whatever ok was.
+// The operand is a bool, so the spread sequences inside it instead: convExprList and hoistSpreadCallee write
+// `g() is var (ᴛ1, ᴛ2) && ` to v.shortCircuitPrefix, and the operand renders as `(g() is var (ᴛ1, ᴛ2) && f(ᴛ1, ᴛ2))`.
+// A var pattern always matches, so the prefix only orders; it needs no statement, so a condition, a case, a return, an
+// argument and a package-level initializer take the same form. A nested && or || opens its own prefix for its own
+// right operand, and its left operand shares this one, which runs before it either way.
+func (v *Visitor) convShortCircuitOperand(operand ast.Expr, contexts []ExprContext) string {
+	saved := v.shortCircuitPrefix
+	prefix := &strings.Builder{}
+	v.shortCircuitPrefix = prefix
+
+	defer func() {
+		v.shortCircuitPrefix = saved
+	}()
+
+	endPrefixOrder := v.beginPrefixSpreadOrder(operand)
+	rendered := v.convExpr(operand, contexts)
+	endPrefixOrder()
+
+	if prefix.Len() == 0 {
+		return rendered
+	}
+
+	return "(" + prefix.String() + rendered + ")"
+}
+
+// spreadOrderHoists returns what must move ahead of the spreads of expr for Go's order (operandOrderPlan with only the
+// spread trigger), or nil when nothing does or a moved unit is itself a multi-value call that is not a spread.
+func (v *Visitor) spreadOrderHoists(expr ast.Expr) []ast.Expr {
+	hoists := v.operandOrderPlan(nil, false, []ast.Expr{expr}, false)
+
+	for _, hoist := range hoists {
+		if _, isTuple := v.getExprType(hoist).(*types.Tuple); isTuple {
+			return nil
+		}
+	}
+
+	return hoists
+}
+
+// beginPrefixSpreadOrder keeps Go's order inside a sequencing prefix (convShortCircuitOperand, a case label): what runs
+// before a spread of expr leads the prefix as a pattern of its own, `h() is var evalᴛ1 && g() is var (ᴛ1, ᴛ2) &&
+// evalᴛ1 == f(ᴛ1, ᴛ2)`, ahead of the spread's own pattern, which convExprList writes as the expression renders. A var
+// pattern always matches, so the prefix only orders. It returns the function that ends the expression.
+func (v *Visitor) beginPrefixSpreadOrder(expr ast.Expr) func() {
+	if v.shortCircuitPrefix == nil {
+		return func() {}
+	}
+
+	hoists := v.spreadOrderHoists(expr)
+
+	if len(hoists) == 0 {
+		return func() {}
+	}
+
+	if v.operandTemps == nil {
+		v.operandTemps = map[ast.Expr]string{}
+	}
+
+	for _, hoist := range hoists {
+		rendered := v.convExpr(ast.Unparen(hoist), nil)
+		name := v.shortCircuitTempName("eval")
+		v.shortCircuitPrefix.WriteString(fmt.Sprintf("%s is var %s && ", rendered, name))
+		v.operandTemps[hoist] = name
+	}
+
+	return func() {
+		for _, hoist := range hoists {
+			delete(v.operandTemps, hoist)
+		}
+	}
+}
+
+// beginPackageSpreadOrder keeps Go's order in a package-level initializer, whose spread spills ahead of the var
+// (convExprList, globalDeclHoist): what runs before the spread spills ahead of it, in order, the way a spread's callee
+// does (hoistSpreadCallee). Only the spread moves anything here; a package-level initializer has no statement prelude
+// for the read trigger (a named limit, visitValueSpec). It returns the function that ends the initializer.
+func (v *Visitor) beginPackageSpreadOrder(expr ast.Expr) func() {
+	if v.inFunction || v.globalDeclHoist == nil {
+		return func() {}
+	}
+
+	hoists := v.spreadOrderHoists(expr)
+
+	if len(hoists) == 0 {
+		return func() {}
+	}
+
+	for _, hoist := range hoists {
+		v.hoistPackageLevel(hoist)
+	}
+
+	return func() {
+		for _, hoist := range hoists {
+			delete(v.operandTemps, hoist)
+		}
+	}
+}
+
+// hoistPackageLevel moves hoist out of a package-level initializer into v.globalDeclHoist: a hidden static field
+// (`internal static … evalᴛ1ʗ = pick();`), since static field initializers run in textual order, or a statement of a
+// relocated var's init method, where the initializer's spill is a statement.
+func (v *Visitor) hoistPackageLevel(hoist ast.Expr) {
+	if v.globalDeclHoistStatements {
+		v.hoistOperand(v.globalDeclHoist, hoist, false)
+		return
+	}
+
+	if v.operandTemps == nil {
+		v.operandTemps = map[ast.Expr]string{}
+	}
+
+	rendered := v.convExpr(ast.Unparen(hoist), nil)
+	name := getGlobalTempVarName("eval") + CapturedVarMarker
+	v.globalDeclHoist.WriteString(fmt.Sprintf("internal static %s %s = %s;%s", v.getCSharpTypeName(v.getExprType(hoist)), name, rendered, v.newline))
+	v.operandTemps[hoist] = name
+}
+
+// spilledTupleTemps counts the tuple temps written to a prelude: tupleTempIndex less those a short-circuit prefix took,
+// which stay in their operand (convShortCircuitOperand).
+func (v *Visitor) spilledTupleTemps() int {
+	return v.tupleTempIndex - v.shortCircuitTempCount
+}
+
+// shortCircuitTempName names a pattern variable of a short-circuit operand's prefix: numbered per function inside one,
+// and per package in a package-level initializer, whose pattern variables share the package's static scope.
+func (v *Visitor) shortCircuitTempName(prefix string) string {
+	if !v.inFunction {
+		return getGlobalTempVarName(prefix)
+	}
+
+	return v.getTempVarName(prefix)
 }
 
 // convIfCond converts the condition of an if statement or a loop, with the condition's calls hoisted ahead of its

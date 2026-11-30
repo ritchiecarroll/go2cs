@@ -1840,7 +1840,7 @@ func (v *Visitor) convSelectorExpr(selectorExpr *ast.SelectorExpr, context Lambd
 		// so this arm fires nowhere in the corpus today and the emission is expected byte-identical;
 		// it closes a shape that is one refactor away, not an observed wrong answer.
 		if recvExpr == "" {
-			if recvIdent, isIdent := selectorExpr.X.(*ast.Ident); isIdent && v.hoistedDecls != nil && v.lambdaCapture != nil && v.isLambdaBoxRefVar(v.info.ObjectOf(recvIdent)) {
+			if recvIdent, isIdent := selectorExpr.X.(*ast.Ident); isIdent && v.receiverCopySinkExists() && v.lambdaCapture != nil && v.isLambdaBoxRefVar(v.info.ObjectOf(recvIdent)) {
 				if funcObj, ok := v.info.ObjectOf(selectorExpr.Sel).(*types.Func); ok {
 					if sig, ok := funcObj.Type().(*types.Signature); ok && sig.Recv() != nil {
 						_, isPtrRecv := sig.Recv().Type().(*types.Pointer)
@@ -1851,12 +1851,9 @@ func (v *Visitor) convSelectorExpr(selectorExpr *ast.SelectorExpr, context Lambd
 									v.lambdaCapture.detectingCaptures = false
 									snapshotName := v.getCapturedVarName(recvIdent.Name)
 
-									savedInLambda := v.lambdaCapture.conversionInLambda
-									v.lambdaCapture.conversionInLambda = false
-									snapshotInit := v.convExpr(selectorExpr.X, nil)
-									v.lambdaCapture.conversionInLambda = savedInLambda
+									snapshotInit := v.convExprAtHoistSite(selectorExpr.X)
 
-									v.hoistedDecls.WriteString(fmt.Sprintf("%s%svar %s = %s;%s", v.newline, v.indent(v.indentLevel), snapshotName, snapshotInit, v.newline))
+									v.declareReceiverCopy(snapshotName, snapshotInit)
 									recvExpr = snapshotName
 								}
 							}
@@ -2025,9 +2022,19 @@ func (v *Visitor) convSelectorExpr(selectorExpr *ast.SelectorExpr, context Lambd
 					// IDENT receiver of non-pointer type, which is the shape the census found; a
 					// POINTER receiver expression auto-deref'd to a value receiver takes the pointee
 					// hoist immediately below instead, because what it has to snapshot is the DEREF.
+					//
+					// A defer or go ARGUMENT converts with no statement sink, so every arm below declined there and
+					// the deferred call read its receiver when it ran (`defer use(n.Val)` printed a later write to
+					// `*n`). The statement's own prelude takes the temp instead: visitDeferStmt and visitGoStmt
+					// write it ahead of the defer or go, exactly where Go evaluates the argument.
 					snapshotName := ""
 
-					if recvIdent, isIdent := selectorExpr.X.(*ast.Ident); isIdent && v.hoistedDecls != nil && v.lambdaCapture != nil {
+					if v.hoistedDecls == nil && v.deferGoArgSink != nil {
+						v.hoistedDecls = v.deferGoArgSink
+						defer func() { v.hoistedDecls = nil }()
+					}
+
+					if recvIdent, isIdent := selectorExpr.X.(*ast.Ident); isIdent && v.receiverCopySinkExists() && v.lambdaCapture != nil {
 						if recvType := v.getType(selectorExpr.X, false); recvType != nil {
 							if _, isPtr := recvType.(*types.Pointer); !isPtr {
 								// getCapturedVarName only advances its per-name counter once the
@@ -2036,10 +2043,7 @@ func (v *Visitor) convSelectorExpr(selectorExpr *ast.SelectorExpr, context Lambd
 								v.lambdaCapture.detectingCaptures = false
 								snapshotName = v.getCapturedVarName(recvIdent.Name)
 
-								savedInLambda := v.lambdaCapture.conversionInLambda
-								v.lambdaCapture.conversionInLambda = false
-								snapshotInit := v.convExpr(selectorExpr.X, nil)
-								v.lambdaCapture.conversionInLambda = savedInLambda
+								snapshotInit := v.convExprAtHoistSite(selectorExpr.X)
 
 								// Leading newline+indent per entry is the hoisted-decls convention; the
 								// TRAILING pair is what generateCaptureDeclarations also writes, and is
@@ -2048,7 +2052,7 @@ func (v *Visitor) convSelectorExpr(selectorExpr *ast.SelectorExpr, context Lambd
 								// visitAssignStmt's flush), so a buffer that only leads glues the next
 								// statement on. Same reasoning convSyscallFunnelCall records for its
 								// temps.
-								v.hoistedDecls.WriteString(fmt.Sprintf("%s%svar %s = %s;%s", v.newline, v.indent(v.indentLevel), snapshotName, snapshotInit, v.newline))
+								v.declareReceiverCopy(snapshotName, snapshotInit)
 							}
 						}
 					}
@@ -3027,7 +3031,7 @@ func (v *Visitor) getSelIdentContext(selectorExpr *ast.SelectorExpr) IdentContex
 // Where there is no statement-level sink, the previous rendering stands and the site is left as it
 // was -- never apply a rename you cannot also declare.
 func (v *Visitor) hoistReceiverEvaluation(selectorExpr *ast.SelectorExpr, rendered string) string {
-	if rendered == "" || v.hoistedDecls == nil || v.lambdaCapture == nil {
+	if rendered == "" || !v.receiverCopySinkExists() || v.lambdaCapture == nil {
 		return rendered
 	}
 
@@ -3122,21 +3126,29 @@ func (v *Visitor) receiverExprIsAutoDerefdPointee(selectorExpr *ast.SelectorExpr
 // in scope at the statement position where this declaration lands. Same discipline the ident arms
 // already use, and for the same reason.
 func (v *Visitor) hoistReceiverTemp(recvExpr ast.Expr, deref bool) string {
-	if v.hoistedDecls == nil || v.lambdaCapture == nil {
+	if !v.receiverCopySinkExists() {
 		return ""
 	}
 
-	// Shares getCapturedVarName's per-prefix counter so a receiver temp can never collide with a
-	// capture name; the flag it clears is the same one prepareStmtCaptures clears, and for the same
-	// reason (the counter does not advance while the detection phase is still set, which would hand
-	// out one name twice).
-	v.lambdaCapture.detectingCaptures = false
-	tempName := v.getCapturedVarName(receiverTempPrefix)
+	var tempName, initExpr string
 
-	savedInLambda := v.lambdaCapture.conversionInLambda
-	v.lambdaCapture.conversionInLambda = false
-	initExpr := v.convExpr(recvExpr, nil)
-	v.lambdaCapture.conversionInLambda = savedInLambda
+	switch {
+	case v.lambdaCapture != nil:
+		// Shares getCapturedVarName's per-prefix counter so a receiver temp can never collide with a
+		// capture name; the flag it clears is the same one prepareStmtCaptures clears, and for the same
+		// reason (the counter does not advance while the detection phase is still set, which would hand
+		// out one name twice).
+		v.lambdaCapture.detectingCaptures = false
+		tempName = v.getCapturedVarName(receiverTempPrefix)
+		initExpr = v.convExprAtHoistSite(recvExpr)
+	case v.shortCircuitPrefix != nil && !v.inFunction:
+		// A package-level initializer has no capture machinery and no lambda to leave: the copy is named
+		// the way the operand's other pattern variables are, in the package's static scope.
+		tempName = v.shortCircuitTempName(receiverTempPrefix)
+		initExpr = v.convExpr(recvExpr, nil)
+	default:
+		return ""
+	}
 
 	if initExpr == "" {
 		return ""
@@ -3146,9 +3158,68 @@ func (v *Visitor) hoistReceiverTemp(recvExpr ast.Expr, deref bool) string {
 		initExpr = PointerDerefOp + initExpr
 	}
 
-	v.hoistedDecls.WriteString(fmt.Sprintf("%s%svar %s = %s;%s", v.newline, v.indent(v.indentLevel), tempName, initExpr, v.newline))
+	v.declareReceiverCopy(tempName, initExpr)
 
 	return tempName
+}
+
+// receiverCopySinkExists reports whether a method value's receiver copy has somewhere to be declared: the right operand
+// of an && or || the method value sits in, or the statement's prelude (declareReceiverCopy).
+func (v *Visitor) receiverCopySinkExists() bool {
+	return v.shortCircuitPrefix != nil || v.hoistedDecls != nil
+}
+
+// declareReceiverCopy declares a method value's receiver copy where Go evaluates it. In the right operand of an && or ||
+// that is inside the operand, after its left operand, as a pattern that always matches: `p != nil && (p is var recvʗ1
+// && apply(() => recvʗ1.Val()))`. Ahead of the statement it would run whatever the left operand said, so a nil guard
+// would not guard the copy's deref, and a left operand that writes the receiver would not reach it. Anywhere else the
+// statement's prelude takes it, and a loop condition's prelude then runs before every pass (receiverCopyCount).
+func (v *Visitor) declareReceiverCopy(name, initExpr string) {
+	if v.shortCircuitPrefix != nil {
+		v.shortCircuitPrefix.WriteString(fmt.Sprintf("%s is var %s && ", initExpr, name))
+		return
+	}
+
+	v.hoistedDecls.WriteString(fmt.Sprintf("%s%svar %s = %s;%s", v.newline, v.indent(v.indentLevel), name, initExpr, v.newline))
+	v.receiverCopyCount++
+}
+
+// convExprAtHoistSite renders expr as the statement a hoisted declaration lands in reads it. A method value's
+// receiver temp is declared into the statement's hoist buffer, ahead of the statement, so its initializer belongs to
+// the statement's scope and not to the wrapper lambda being converted when it is minted: the wrapper's own capture
+// snapshots are declared into the same buffer AFTER the temp (CS0841 if the initializer named them).
+//
+// That scope is the innermost function LITERAL being converted, or the function itself. Inside a literal the
+// initializer is still inside a lambda, so a pointer parameter or receiver must read through its box (`Ꮡh.Value`)
+// rather than the `ref var h` entry alias, which a lambda cannot capture (CS8175), and a captured local reads the
+// literal's own snapshot name. The wrapper's frame (an assignment's method value) and a go/defer pass-through frame
+// declare nothing there, so they are skipped. At function level this is exactly the old rendering: not in a lambda.
+func (v *Visitor) convExprAtHoistSite(expr ast.Expr) string {
+	lc := v.lambdaCapture
+	saved := lambdaConversionState{lc.conversionInLambda, lc.currentConversion, lc.currentLambdaVars, lc.currentLambdaVarObjs}
+	site := saved
+	site.conversionInLambda = false
+
+	if _, inLiteral := saved.currentConversion.(*ast.FuncLit); inLiteral {
+		site = saved
+		site.conversionInLambda = true
+	} else {
+		for i := len(lc.conversionStack) - 1; i >= 0; i-- {
+			if _, inLiteral := lc.conversionStack[i].currentConversion.(*ast.FuncLit); inLiteral {
+				site = lc.conversionStack[i]
+				site.conversionInLambda = true
+				break
+			}
+		}
+	}
+
+	lc.conversionInLambda, lc.currentConversion = site.conversionInLambda, site.currentConversion
+	lc.currentLambdaVars, lc.currentLambdaVarObjs = site.currentLambdaVars, site.currentLambdaVarObjs
+	result := v.convExpr(expr, nil)
+	lc.conversionInLambda, lc.currentConversion = saved.conversionInLambda, saved.currentConversion
+	lc.currentLambdaVars, lc.currentLambdaVarObjs = saved.currentLambdaVars, saved.currentLambdaVarObjs
+
+	return result
 }
 
 // methodExpressionWrapperReceiver spells how a `(*T).M` value-method wrapper reads its receiver, so a nil

@@ -51,10 +51,10 @@ internal static void main() {
     }}
 
     log = default;
-    var selᴛ6 = chanFor(ch);
+    var evalᴛ1 = chanFor(ch);
     var (ᴛ5, ᴛ6) = pair();
-    var selᴛ7 = selᴛ6.ᐸꟷ(must(ᴛ5, ᴛ6), ꓸꓸꓸ);
-    switch (select(selᴛ7)) {
+    var selᴛ6 = evalᴛ1.ᐸꟷ(must(ᴛ5, ᴛ6), ꓸꓸꓸ);
+    switch (select(selᴛ6)) {
     case 0: {
         fmt.Println("order:", log);
         break;

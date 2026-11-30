@@ -504,6 +504,7 @@
     <Project Path="tests/Behavioral/DeferEvalParamFunc/DeferEvalParamFunc.csproj" />
     <Project Path="tests/Behavioral/DeferFinallyLowering/DeferFinallyLowering.csproj" />
     <Project Path="tests/Behavioral/DeferFrameScopes/DeferFrameScopes.csproj" />
+    <Project Path="tests/Behavioral/DeferGoMethodValueArgs/DeferGoMethodValueArgs.csproj" />
     <Project Path="tests/Behavioral/DeferHeapFieldPtrMethod/DeferHeapFieldPtrMethod.csproj" />
     <Project Path="tests/Behavioral/DescriptorCarrierFieldName/DescriptorCarrierFieldName.csproj" />
     <Project Path="tests/Behavioral/DeferHeapLocalPtrMethod/DeferHeapLocalPtrMethod.csproj" />
@@ -880,6 +881,7 @@
     <Project Path="tests/Behavioral/MethodSelector/MethodSelector.csproj" />
     <Project Path="tests/Behavioral/MethodValueFmRecord/MethodValueFmRecord.csproj" />
     <Project Path="tests/Behavioral/MethodValueFuncNames/MethodValueFuncNames.csproj" />
+    <Project Path="tests/Behavioral/MethodValueInClosure/MethodValueInClosure.csproj" />
     <Project Path="tests/Behavioral/MethodValuePointeeCopy/MethodValuePointeeCopy.csproj" />
     <Project Path="tests/Behavioral/MethodValueReassignCapture/MethodValueReassignCapture.csproj" />
     <Project Path="tests/Behavioral/MethodValueReceiverEscape/MethodValueReceiverEscape.csproj" />
@@ -1332,6 +1334,7 @@
     <Project Path="tests/Behavioral/ShellCacheNilFunc/ShellCacheNilFunc.csproj" />
     <Project Path="tests/Behavioral/ShellCacheReassertEquality/ShellCacheReassertEquality.csproj" />
     <Project Path="tests/Behavioral/ShellForwardArity/ShellForwardArity.csproj" />
+    <Project Path="tests/Behavioral/ShortCircuitReceiverCopy/ShortCircuitReceiverCopy.csproj" />
     <Project Path="tests/Behavioral/SiblingPackageNames/SiblingPackageNames.csproj" />
     <Project Path="tests/Behavioral/SiblingPackageNames/teststructs/foo1/SiblingPackageNames.teststructs.foo1.csproj" />
     <Project Path="tests/Behavioral/SiblingPackageNames/teststructs/foo2/SiblingPackageNames.teststructs.foo2.csproj" />
@@ -1353,6 +1356,7 @@
     <Project Path="tests/Behavioral/Solitaire/Solitaire.csproj" />
     <Project Path="tests/Behavioral/SortArrayType/SortArrayType.csproj" />
     <Project Path="tests/Behavioral/SortMethodSelfCapture/SortMethodSelfCapture.csproj" />
+    <Project Path="tests/Behavioral/SpreadCalleeOrder/SpreadCalleeOrder.csproj" />
     <Project Path="tests/Behavioral/SpreadOperator/SpreadOperator.csproj" />
     <Project Path="tests/Behavioral/StackAppendBackingStore/StackAppendBackingStore.csproj" />
     <Project Path="tests/Behavioral/StatementTableFuncNames/StatementTableFuncNames.csproj" />

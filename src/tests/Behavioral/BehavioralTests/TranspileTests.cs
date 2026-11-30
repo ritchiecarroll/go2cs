@@ -517,6 +517,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckDeferFrameScopes() => CheckTarget("DeferFrameScopes");
 
     [TestMethod]
+    public void CheckDeferGoMethodValueArgs() => CheckTarget("DeferGoMethodValueArgs");
+
+    [TestMethod]
     public void CheckDeferGoPointerValueReceiver() => CheckTarget("DeferGoPointerValueReceiver");
 
     [TestMethod]
@@ -1499,6 +1502,9 @@ public class A1_TranspileTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckMethodValueFuncNames() => CheckTarget("MethodValueFuncNames");
+
+    [TestMethod]
+    public void CheckMethodValueInClosure() => CheckTarget("MethodValueInClosure");
 
     [TestMethod]
     public void CheckMethodValuePointeeCopy() => CheckTarget("MethodValuePointeeCopy");
@@ -2752,6 +2758,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckShiftPrecedenceUnsigned() => CheckTarget("ShiftPrecedenceUnsigned");
 
     [TestMethod]
+    public void CheckShortCircuitReceiverCopy() => CheckTarget("ShortCircuitReceiverCopy");
+
+    [TestMethod]
     public void CheckSiblingPackageNames() => CheckTarget("SiblingPackageNames");
 
     [TestMethod]
@@ -2813,6 +2822,9 @@ public class A1_TranspileTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckSparseArrayNamedIntKey() => CheckTarget("SparseArrayNamedIntKey");
+
+    [TestMethod]
+    public void CheckSpreadCalleeOrder() => CheckTarget("SpreadCalleeOrder");
 
     [TestMethod]
     public void CheckSpreadOperator() => CheckTarget("SpreadOperator");

@@ -44276,4 +44276,163 @@ P3's third ruling, the `retᴛN` declarations with no blank line under them, is 
 
 — P4 (2026-11-29)
 
+## 2026-11-30 — P1 (FOUND 1, COORD 20261130T120122Z): a method value in a closure, through a pointer parameter, fails CS8175 (CURED, claude/p1-found1-closure-recv)
+
+Cures the OPEN row of the same title dated 2026-11-30. Root: a method value's receiver is saved into a temp declared
+ahead of the statement, and the temp's initializer was rendered with lambda context switched off, which is right at
+function level and wrong inside a function literal, where it named the pointer parameter's `ref var` entry alias
+(convSelectorExpr.go, hoistReceiverTemp and the two receiver-snapshot arms). The initializer is now rendered in the
+scope the declaration lands in: the innermost function literal, or the function itself
+(docs/ConversionStrategies-Reference/value-receiver-delegates.md, *Inside a function literal, the receiver temp is
+rendered as the literal reads it*).
+
+Guard `MethodValueInClosure`, eleven positions output-compared against `go run`; the master converter's emission
+fails to build at seven of them, all CS8175. Footprint: 0 files in the standard library; one behavioral golden,
+`NilPointerValueReceiverCall`, re-baselined (same value, output unchanged).
+
+— P1 (2026-11-30)
+
+## 2026-11-30 — P1 (FOUND 1 seat, P3's read 20261130T144120Z): a value-receiver method value passed to `defer` or `go` is read when the call runs, not at the statement (OPEN, pre-existing)
+
+Found by P3 and confirmed here at a9e999bf93, by emission (not built). Go evaluates a deferred or spawned call's
+arguments at the statement, and a method value saves its receiver when it is evaluated, so a value receiver is
+copied there:
+
+```go
+func probe(n *node) { // Val has a value receiver
+	ready := make(chan bool)
+	wg.Add(1)
+	go goUse(n.Val, ready)
+	defer use(n.Val)
+	n.kind = 77
+	ready <- true
+	wg.Wait()
+}
+```
+
+Go prints `go use 6` and `use 6`. The emission is `goǃ(goUse, () => Ꮡn.Value.Val(), ready);` and
+`defer(use, () => Ꮡn.Value.Val(), ref ᒐ);`, the same at 4e3850f0b8: the lambda reads the pointee when `goUse` and
+`use` call it, after the write, so the inferred output is 77 twice. Silent: the package builds. The same holds inside
+a function literal (`defer use(h.attrs.Val)` gives `() => h.Value.attrs.Val()`). An ordinary call argument is right,
+because it saves the copy first (`var recvʗ1 = n;` ahead of the statement).
+
+Proposal: give the go/defer argument path the receiver copy the call path already makes, declared ahead of the
+statement, with a behavioral guard for both statements, at function level and inside a literal. Owner: COORD.
+
+— P1 (2026-11-30)
+
+## 2026-11-30 — P1 (defer/go seat, COORD 20261130T145129Z): a value-receiver method value passed to `defer` or `go` saves its receiver at the statement (CURED)
+
+Cures the OPEN row of the same subject dated 2026-11-30. Root: a `defer` or `go` converts its call's arguments with
+no statement sink, and the method-value argument arm declares its receiver temp only where one exists, so every arm
+declined and the wrapper read the receiver when the call ran. The statement's own prelude, which it writes ahead of
+the `defer` or `go`, is now the sink for that span; a function literal's body detaches it
+(docs/ConversionStrategies-Reference/value-receiver-delegates.md, *A method value passed to `defer` or `go` saves its
+receiver at the statement*).
+
+Measured at the base before the fix, wider than the OPEN row inferred: besides the silent late read (a pointer
+parameter and a literal's body print 77 and 81 where Go prints 6 and 10), a field path through a `ref` parameter and a
+reassigned `ref` local did not build (CS1628, CS8175). The callee form (`go v.Report(…)`, `defer v.Show(…)`) was
+already right. Guard `DeferGoMethodValueArgs`, both statements on every row, output-compared against `go run`.
+Footprint: 0 files in the standard library on a local linux/amd64 two-seeded emission; no behavioral golden moved.
+
+— P1 (2026-11-30)
+
+## 2026-11-30 — C2 (COORD's GO NOW 20261130T074538Z): a spread call ran its argument before its callee or receiver (S4) — CURED on claude/c2-spread-callee-order
+
+Go evaluates a call's function value, and a method call's receiver, before its arguments. When the one argument is a
+multi-value call spread into the parameters, master 4e3850f0b8 hoisted the argument's results ahead of the statement and
+left the callee inline, so `pick()(g())` ran `g` first and `mk().add(g())` ran `g` before `mk`. A `go` or `defer`
+statement whose own call was the spread was worse: `defer pickNote()(g())` ran `pickNote` at unwind, and
+`go sendTo(ch)(g())` ran `sendTo` on the new goroutine. All silent.
+
+The cure hoists a callee or receiver that is itself a call into the same prelude, ahead of the spread
+(`var evalᴛ1 = pick(); var (ᴛ1, ᴛ2) = g(); fmt.Println(evalᴛ1(ᴛ1, ᴛ2));`), through the operand-order machinery's
+temps (`hoistSpreadCallee`, `beginSpreadCalleeOrder`, operandOrder.go). A function name, a func variable, a plain
+receiver, a one-value argument and an ellipsis call keep their form. docs/DESIGN-operand-order.md carries the rule.
+
+- Behavioral SpreadCalleeOrder: 14 of 31 lines differed from go at 4e3850f0b8; 31 of 31 equal on the seat.
+- Unit guard TestSpreadEvaluatesACalleeOrReceiverThatCallsFirst: red at 4e3850f0b8, green on the seat.
+- Population at go1.26.11: 0 production sites in std on windows, linux and darwin; 172 test sites, all callee shapes,
+  all in internal/sync's hashtriemap_test.go; 0 receiver shapes anywhere in std.
+- Supersedes f882d4c6ab (claude/c2-eval-order, READY 2026-11-13, never seated), which covered the callee form only.
+
+— C2 (2026-11-30)
+
+## 2026-11-30 — C2 (from COORD's measurement at 4e3850f0b8): three statements where gc reads an operand before a later call and go2cs reads it after — OPEN, gc-specific, unspecified by the spec
+
+Go's spec orders a statement's calls but not a plain read against them. In three measured shapes gc reads the operand
+at its place, before a later call of the same statement writes it; go2cs reads every plain operand after the calls.
+Both are valid Go. From StatementCallOrder (claude/c2-eval-order), measured by COORD on the i7:
+
+| arm | shape | go | go2cs |
+|---|---|---|---|
+| inplace-mapkey-lit | `mk[key{sk.g, "a"}] + sk.poke()` | 11 | 91 |
+| inplace-iface-closure | `fmt.Println(sc, setSc())`, `setSc` writes `sc.f` | {1 1} 1 | {9 1} 1 |
+| inplace-mapkey-closure | `mk[kc] + setKc()`, `setKc` writes `kc.a` | 11 | 91 |
+
+Not cured, by ruling: the order is the compiler's choice, and matching gc here would mean modelling which operands gc
+keeps in place. docs/Limitations.md names the three for users ("Where Go leaves the order open…"), and
+docs/DESIGN-operand-order.md states the rule. The other 22 of StatementCallOrder's 25 lines match at 4e3850f0b8
+(P4's operand-order seat, train 17).
+
+— C2 (2026-11-30)
+
+## 2026-11-30 — C2 (P3's CHANGES 114135Z, COORD's ruling 120109Z): a spread under && or || ran ahead of the statement — CURED on claude/c2-spread-callee-order
+
+The right operand of `&&` or `||` runs only when the left one lets it. At master 4e3850f0b8 a multi-value spread there
+spilled ahead of the statement like any other, so `if ok && f(g())` ran `g()` with `ok` false; the first S4 cut also
+hoisted a callee there, so `ok && pick()(g())` ran `pick` too. A spread in a `case` expression, and in an argument of
+a deferred call, did not compile (CS7036, CS1501).
+
+The cure keeps the spread inside its operand, which is a bool: always-matching var patterns sequence it,
+`ok && (pick() is var evalᴛ1 && g() is var (ᴛ1, ᴛ2) && evalᴛ1(ᴛ1, ᴛ2))` (`convShortCircuitOperand`, operandOrder.go). A
+`case` comparison takes the same form in its `when` clause, a loop condition keeps its header, and a left operand
+keeps the statement's prelude.
+
+- Probe of 27 lines (and, or, nested, mixed, return, argument, generic, left operand, func literal, loop, package
+  level): 14 differed from go at the converter before the cure, 0 after; its case and defer forms did not compile
+  before and match go after (33 of 33).
+- Behavioral SpreadCalleeOrder, shortcircuit.go rows: 62 of 62 lines equal to go; the converter before the cure does
+  not compile them (5 errors, all in the case, tagged-case and defer-argument rows).
+- Unit guard TestShortCircuitSpreadStaysInsideItsOperand: red before the cure (6 shapes missing, 4 prelude spreads
+  where 1 is right, 2 callee hoists where 0 is), green after.
+- Population at go1.26.11: 0 spreads under && / || or in a case in std (production and tests, windows, linux, darwin)
+  and 0 in the behavioral corpus; the census found the 21 in the probe it was controlled on.
+
+OPEN, found on the way, pre-existing at master: a spread's argument call runs ahead of a call written to its left in
+the same statement (`x := h() == f(g())` runs g, h, f; Go runs h, g, f), and inside an operand the same way. The spec
+orders calls, so this is a wrong order, not gc's choice. 0 production sites in std on the three targets; 2 test sites
+(html/template and text/template exec_test.go, inside the tVal literal). docs/KnownIssues.md names it.
+
+— C2 (2026-11-30)
+
+## 2026-11-30 — C2 (COORD's GO 18:50Z): a call written to the left of a spread ran after it — CURED on claude/c2-spread-left-calls; two shapes OPEN
+
+The OPEN row above (`x := h() == f(g())` ran g, h, f) is cured in every place a spread's results spill: a statement's
+prelude, an && / || operand or case label (the sequencing prefix, `h() is var evalᴛ1 && g() is var (ᴛ1, ᴛ2) &&
+evalᴛ1 == f(ᴛ1, ᴛ2)`), a package-level holder and a relocated var's init method. The spread is a trigger of the operand
+order's walk (`operandOrderPlan`, operandOrder.go): every call, receive and early form recorded before it moves ahead
+of it in order, as whole units.
+
+- Probe of 30 lines (statement, var, assign, op-assign, argument, tuple, return, if, for, case, literal, and/or
+  operands, early len, receive, two spreads, callee, receiver, right-only, defer, package level): 24 differed from go
+  at base 39d1e8e13d, 0 after.
+- Behavioral SpreadCalleeOrder, new spreadleft.go rows: 90 of 90 lines equal to go; 23 differed at base.
+- Unit guard TestSpreadMovesTheCallsToItsLeftAheadOfIt: 6 of 8 pinned lines missing at base, green after.
+  TestSpreadEvaluatesACalleeOrReceiverThatCallsFirst re-pinned one line, `fmt.Println(h(g()), p.scaled(g()))`, which
+  base emitted as g, g, h and now emits as g, h, g, Go's order.
+- Census at go1.26.11 (calls, receives and early forms left of a spread, inside the innermost && / || operand): 0
+  production sites in std on windows, linux, darwin; 2 test sites (html/template, text/template exec_test.go tVal);
+  5 behavioral sites in PlainSendOperandOrder and SelectSendTupleSpread (already in order through the send's channel
+  pin; their temps change, their output does not). The first census pass read 7 behavioral sites: it stopped at the
+  statement root before narrowing to an && / || operand, over-counting 2 in shortcircuit.go.
+
+OPEN 1: a statement whose READ trigger already moves a call past a spread keeps C#'s order, as before:
+`x := s[idx()] + f(g())` runs g, idx, f. Uncensused: the predicate needs operandIsMutable. docs/KnownIssues.md names it.
+OPEN 2, pre-existing at base: a spread in a switch tag (`switch h() == f(g())`) does not compile (CS7036): no prelude
+sink is live while the tag renders. 0 std sites (std compiles). docs/KnownIssues.md names it.
+
+— C2 (2026-11-30)
+
 <!-- {% endraw %} — keep this the FINAL line: the board is append-only and every append must land INSIDE the raw guard, or Jekyll's Liquid chokes on quoted Go composite-literal syntax (this exact failure took the Pages build down at f37ba28ef). -->

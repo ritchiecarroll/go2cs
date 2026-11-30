@@ -486,6 +486,15 @@ func (v *Visitor) convFuncLit(funcLit *ast.FuncLit, context LambdaContext) strin
 		v.loweredDefers, v.loweredDeferIndex = savedLoweredDefers, savedLoweredDeferIndex
 	}()
 
+	// A short-circuit operand's sequencing prefix belongs to the expression that holds the literal, not to the
+	// statements of its body, which spill into preludes of their own.
+	savedShortCircuitPrefix := v.shortCircuitPrefix
+	v.shortCircuitPrefix = nil
+
+	defer func() {
+		v.shortCircuitPrefix = savedShortCircuitPrefix
+	}()
+
 	litSig, _ := v.info.TypeOf(funcLit).(*types.Signature)
 
 	// visitReturnStmt derives a bare `return`'s emitted RESULTS from the return signature. A nested
@@ -789,6 +798,8 @@ func (v *Visitor) convFuncLit(funcLit *ast.FuncLit, context LambdaContext) strin
 	// position inside it, and restore afterward so the enclosing statement keeps its own sink.
 	savedHoist := v.hoistedDecls
 	v.hoistedDecls = nil
+	savedArgSink := v.deferGoArgSink
+	v.deferGoArgSink = nil
 
 	// The pending KeepAlive list is FRAME-scoped the same way: a box the ENCLOSING statement has
 	// already named (`consumeWith(noescape(unsafe.Pointer(&i)), func() { … })` names Ꮡi before
@@ -814,6 +825,7 @@ func (v *Visitor) convFuncLit(funcLit *ast.FuncLit, context LambdaContext) strin
 	v.pendingSyscallKeepAlive = savedPendingKeepAlive
 
 	v.hoistedDecls = savedHoist
+	v.deferGoArgSink = savedArgSink
 
 	if litNamedDefer || useLitFrame {
 		v.indentLevel--
