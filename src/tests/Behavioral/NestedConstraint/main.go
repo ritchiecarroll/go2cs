@@ -41,6 +41,13 @@ func toFloat[T Number](v T) float64 { return float64(v) }
 
 func fromInt[T Number](n int) T { return T(n) }
 
+// 3b. Conversions out of a set that admits a float: to a basic integer, and from one type parameter to another.
+func toInt[T Number](v T) int { return int(v) }
+
+func toInt8[T Number](v T) int8 { return int8(v) }
+
+func convert[U, T Number](v T) U { return U(v) }
+
 // 4. A slice literal of T.
 func firstThree[T Integer]() []T { return []T{1, 2, 3} }
 
@@ -88,4 +95,8 @@ func main() {
 	fmt.Println(least(3, 2), least(int8(-1), int8(1)), least(uint64(7), 9), least(float32(2.5), 1.5), least(Celsius(5), 6), least("b", "a"))
 	fmt.Println(head([]int{4, 5}), lookup(map[string]int{"a": 7}))
 	fmt.Println(firstByte("go"), firstByte([]byte("x")), size("héllo"), size([]byte{1, 2}))
+	fmt.Println(toInt(7), toInt(int8(-2)), toInt(uint64(9)), toInt(float32(-2.5)), toInt(-3.7), toInt(Count(4)), toInt(Celsius(2.9)))
+	fmt.Println(toInt8(100), toInt8(-1.5), toInt8(Celsius(-7.9)), toInt8(uint64(12)))
+	fmt.Println(convert[int](-3.7), convert[float32](5), convert[Count](Celsius(2.5)), convert[Celsius](Count(-4)), convert[uint64](float32(8.75)))
+	fmt.Println(convert[float64](uint64(1<<63)), convert[int64](int64(-1<<62-1)), convert[float64](int8(-128)))
 }

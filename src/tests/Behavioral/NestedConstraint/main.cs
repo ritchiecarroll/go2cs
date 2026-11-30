@@ -66,6 +66,19 @@ internal static T fromInt<T>(nint n)
     where T : /* Number */ IAdditionOperators<T, T, T>, ISubtractionOperators<T, T, T>, IMultiplyOperators<T, T, T>, IDivisionOperators<T, T, T>, IIncrementOperators<T>, IDecrementOperators<T>, IUnaryNegationOperators<T, T>, IEqualityOperators<T, T, bool>, IComparisonOperators<T, T, bool>, new()
 { return builtin.ConvertToType<T>((long)n); }
 
+internal static nint toInt<T>(T v)
+    where T : /* Number */ IAdditionOperators<T, T, T>, ISubtractionOperators<T, T, T>, IMultiplyOperators<T, T, T>, IDivisionOperators<T, T, T>, IIncrementOperators<T>, IDecrementOperators<T>, IUnaryNegationOperators<T, T>, IEqualityOperators<T, T, bool>, IComparisonOperators<T, T, bool>, new()
+{ return (nint)v; }
+
+internal static int8 toInt8<T>(T v)
+    where T : /* Number */ IAdditionOperators<T, T, T>, ISubtractionOperators<T, T, T>, IMultiplyOperators<T, T, T>, IDivisionOperators<T, T, T>, IIncrementOperators<T>, IDecrementOperators<T>, IUnaryNegationOperators<T, T>, IEqualityOperators<T, T, bool>, IComparisonOperators<T, T, bool>, new()
+{ return (int8)v; }
+
+internal static U convert<U, T>(T v)
+    where U : /* Number */ IAdditionOperators<U, U, U>, ISubtractionOperators<U, U, U>, IMultiplyOperators<U, U, U>, IDivisionOperators<U, U, U>, IIncrementOperators<U>, IDecrementOperators<U>, IUnaryNegationOperators<U, U>, IEqualityOperators<U, U, bool>, IComparisonOperators<U, U, bool>, new()
+    where T : /* Number */ IAdditionOperators<T, T, T>, ISubtractionOperators<T, T, T>, IMultiplyOperators<T, T, T>, IDivisionOperators<T, T, T>, IIncrementOperators<T>, IDecrementOperators<T>, IUnaryNegationOperators<T, T>, IEqualityOperators<T, T, bool>, IComparisonOperators<T, T, bool>, new()
+{ return (U)v; }
+
 internal static slice<T> firstThree<T>()
     where T : /* Integer */ IAdditionOperators<T, T, T>, ISubtractionOperators<T, T, T>, IMultiplyOperators<T, T, T>, IDivisionOperators<T, T, T>, IIncrementOperators<T>, IDecrementOperators<T>, IUnaryNegationOperators<T, T>, IModulusOperators<T, T, T>, IBitwiseOperators<T, T, T>, IShiftOperators<T, int, T>, IEqualityOperators<T, T, bool>, IComparisonOperators<T, T, bool>, new()
 { return [builtin.ConvertToType<T>(1), builtin.ConvertToType<T>(2), builtin.ConvertToType<T>(3)]; }
@@ -145,6 +158,10 @@ internal static void main() {
     fmt.Println(least<nint>(3, 2), least((int8)(-1), (int8)1), least((uint64)7, (uint64)9), least((float32)2.5F, (float32)1.5F), least((Celsius)5D, (Celsius)6D), least((@string)"b", (@string)"a"));
     fmt.Println(head(slice<nint>([4, 5])), lookup(new map<@string, nint>{["a"] = 7}));
     fmt.Println(firstByte((@string)"go"), firstByte(slice<byte>("x"u8)), size(hLloˢ), size(slice<byte>([1, 2])));
+    fmt.Println(toInt<nint>(7), toInt((int8)(-2)), toInt((uint64)9), toInt((float32)(-2.5F)), toInt(-3.7D), toInt((Count)4), toInt((Celsius)2.9D));
+    fmt.Println(toInt8<nint>(100), toInt8(-1.5D), toInt8((Celsius)(-7.9D)), toInt8((uint64)12));
+    fmt.Println(convert<nint, float64>(-3.7D), convert<float32, nint>(5), convert<Count, Celsius>((Celsius)2.5D), convert<Celsius, Count>((Count)(-4)), convert<uint64, float32>((float32)8.75F));
+    fmt.Println(convert<float64, uint64>((uint64)((uint64)1 << 63)), convert<int64, int64>((int64)(-4611686018427387905L)), convert<float64, int8>((int8)(-128)));
 }
 
 } // end main_package
