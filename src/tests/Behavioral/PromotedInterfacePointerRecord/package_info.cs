@@ -10,7 +10,7 @@
 // importing type aliases at a namespace level.
 
 // <ImportedTypeAliases>
-global using osꓸFileInfo = go.io.fs_package.FileInfo;
+global using infoaliasꓸFileInfo = go.io.fs_package.FileInfo;
 // </ImportedTypeAliases>
 
 using go;
@@ -40,7 +40,7 @@ using static go.main_package;
 [assembly: GoImplement<fakeInfo, go.io.fs_package.FileInfo>]
 [assembly: GoImplement<nosysFileInfo, go.archive.tar_package.FileInfoNames>(Pointer = true)]
 [assembly: GoImplement<nosysFileInfo, go.io.fs_package.FileInfo>]
-[assembly: GoImplement<nosysFileInfo, osꓸFileInfo>(Promoted = true)]
+[assembly: GoImplement<nosysFileInfo, infoaliasꓸFileInfo>(Promoted = true)]
 // </InterfaceImplementations>
 
 // <ImplicitConversions>
@@ -58,7 +58,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "AAwY3JSUyIKCgoKylIKClII=")]
+[assembly: GoPositionMap("main.go", "main.cs", "AA0e3JSUyIKCgoKylIKClII=")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -85,9 +85,9 @@ public static partial class main_package
     // item of the project guarantees.
 
     // <ImportInitializers>
+    [GoInit] internal static void initᴛᴛimportꓸPromotedInterfacePointerRecordꓸinfoalias() => builtin.initPackage(typeof(PromotedInterfacePointerRecord.infoalias_package));
     [GoInit] internal static void initᴛᴛimportꓸarchiveꓸtar() => builtin.initPackage(typeof(archive.tar_package));
     [GoInit] internal static void initᴛᴛimportꓸfmt() => builtin.initPackage(typeof(fmt_package));
-    [GoInit] internal static void initᴛᴛimportꓸos() => builtin.initPackage(typeof(os_package));
     [GoInit] internal static void initᴛᴛimportꓸtime() => builtin.initPackage(typeof(time_package));
     // </ImportInitializers>
 }

@@ -2,8 +2,9 @@ namespace go;
 
 using tar = archive.tar_package;
 using fmt = fmt_package;
-using os = os_package;
 using time = time_package;
+using infoalias = PromotedInterfacePointerRecord.infoalias_package;
+using PromotedInterfacePointerRecord;
 using archive;
 using fs = io.fs_package;
 using io;
@@ -13,7 +14,7 @@ partial class main_package {
 internal static tar.FileInfoNames _ᴛ1ʗ = new nosysFileInfoжFileInfoNames(((ж<nosysFileInfo>)nil));
 
 partial struct nosysFileInfo {
-    /*embed*/ public osꓸFileInfo FileInfo;
+    /*embed*/ public infoaliasꓸFileInfo FileInfo;
 }
 
 internal static (@string, error) Uname(this nosysFileInfo fi) { return ("", default); }
