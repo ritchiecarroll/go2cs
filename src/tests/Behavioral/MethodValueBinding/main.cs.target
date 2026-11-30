@@ -1,0 +1,346 @@
+namespace go;
+
+using fmt = fmt_package;
+
+partial class main_package {
+
+partial struct N /*num:nint*/;
+
+public static N Get(this N n) { return n; }
+
+internal static void send(this N n, channel<bool> gate, channel<N> ch) {
+    ᐸꟷ(gate);
+    ch.ᐸꟷ(n);
+}
+
+partial struct F /*num:float64*/;
+
+public static F Get(this F f) { return f; }
+
+partial struct B /*bool*/;
+
+public static B Get(this B b) { return b; }
+
+partial struct S /*@string*/;
+
+public static S Get(this S s) { return s; }
+
+partial struct node {
+    internal nint kind;
+}
+
+internal static nint Val(this node n) { return n.kind; }
+internal static nint PVal(this ref node n) { return n.kind * 100; }
+internal static void show(this node n) { fmt.Println("show", n.kind); }
+internal static void pshow(this ref node n) { fmt.Println("pshow", n.kind); }
+
+partial struct C {
+    internal nint n;
+}
+
+internal static nint Get⁔(/*this*/ C c) { return c.n; }
+
+internal static void report⁔(/*this*/ C c, channel<bool> gate, channel<nint> ch) {
+    ᐸꟷ(gate);
+    ch.ᐸꟷ(c.n);
+}
+
+internal static void print⁔(/*this*/ C c, @string tag) { fmt.Println(tag, c.n); }
+
+internal static N printed(this N n) {
+    fmt.Println("printed", n);
+    return n;
+}
+
+internal static N gn = 5;
+
+internal static slice<node> gs = [new(1)];
+internal static node recvᴛ1ʗ = gs[0];
+internal static Func<nint> pkgIndex = () => recvᴛ1ʗ.Val();
+internal static N gb = 3;
+internal static N recvᴛ2ʗ = gb;
+internal static Func<N> pkgBasic = () => recvᴛ2ʗ.Get();
+internal static W gw = new W(Ꮡ(new C(4)));
+internal static C recvᴛ3ʗ = gw.C.Value;
+internal static Func<nint> pkgPromoted = () => recvᴛ3ʗ.Get();
+internal static Func<nint> pkgForward;
+internal static void initᴛpkgForward() {
+    var recvᴛ4 = later[0];
+    pkgForward = () => recvᴛ4.Val();
+}
+internal static slice<node> later = [new(6)];
+
+partial interface I {
+    nint Val();
+}
+
+partial struct W {
+    /*embed*/ public ж<C> C;
+}
+
+partial struct V {
+    /*embed*/ public C C;
+}
+
+partial struct pair {
+    internal node a, b;
+}
+
+partial struct holder {
+    internal Func<nint> f;
+}
+
+internal static slice<@string> trace;
+
+internal static node mk() {
+    trace = append(trace, (@string)"mk");
+    return new node(1);
+}
+
+internal static nint twice(Func<nint> f) { return f() + f(); }
+
+internal static nint never(Func<nint> f) { return 0; }
+
+internal static Func<nint> kept;
+
+internal static void keep(Func<nint> f) { kept = f; }
+
+internal static Func<nint> retIndex(slice<node> s) {
+    var recvʗ1 = s[0];
+    return () => recvʗ1.Val();
+}
+
+internal static bool apply(Func<nint> f, ref node p) {
+    p.kind--;
+    return f() == 7;
+}
+
+internal static partial void main() {
+    N n = (N)1;
+    var recvʗ1 = n;
+    var f = () => recvʗ1.Get();
+    n = 2;
+    Func<N> g = default;
+    N m = (N)3;
+    var recvʗ2 = m;
+    g = () => recvʗ2.Get();
+    m = 4;
+    fmt.Println("basic", f(), g());
+    N x = (N)10;
+    for (nint i = 0; i < 2; i++) {
+        var recvʗ3 = x;
+        var fx = () => recvʗ3.Get();
+        x++;
+        fmt.Println("basic loop", fx());
+    }
+    var fl = (F)1.5D;
+    var bo = (B)true;
+    S st = (S)(@string)"a";
+    var recvʗ4 = fl;
+
+    var recvʗ5 = bo;
+
+    var recvʗ6 = st;
+    var ff = () => recvʗ4.Get();
+    var fb = () => recvʗ5.Get();
+    var fs = () => recvʗ6.Get();
+    (fl, bo, st) = (2.5D, false, (@string)"b");
+    fmt.Println("basic kinds", ff(), fb(), fs());
+
+    var ch = new channel<N>(20);
+    var gate = new channel<bool>(0);
+    foreach (var i in range(20)) {
+        N r = (N)i;
+        goǃ((ᴛ0, ᴛ1, ᴛ2) => ᴛ0.send(ᴛ1, ᴛ2), r, gate, ch);
+        r = -1000;
+        _ = r;
+        gate.ᐸꟷ(true);
+    }
+    N sum = (N)0;
+    foreach (var _ᴛ1 in range(20)) {
+        sum += ᐸꟷ(ch);
+    }
+    fmt.Println("basic go", sum);
+
+    ref var w = ref heap<W>(new W(Ꮡ(new C(1))), out var Ꮡw);
+    var recvʗ7 = w.C.Value;
+    
+    var wʗ1 = w;
+    var wf = () => recvʗ7.Get();
+    w.n = 9;
+    var pv = Ꮡ(new V(new C(1)));
+    var recvʗ8 = pv.Value.C;
+    
+    var pvʗ1 = pv;
+    var pf = () => recvʗ8.Get();
+    pv.n = 9;
+    fmt.Println("promoted", wf(), pf());
+
+    trace = default;
+    var recvʗ9 = mk();
+    nint t1 = twice(() => recvʗ9.Val());
+    fmt.Println("call arg twice", t1, len(trace));
+    trace = default;
+    var recvʗ10 = mk();
+    never(() => recvʗ10.Val());
+    fmt.Println("call arg never", len(trace));
+    var s = slice<node>([new(7)]);
+    s[0].kind = 7;
+    var recvʗ11 = s[0];
+    keep(() => recvʗ11.Val());
+    s[0].kind = 9;
+    fmt.Println("index arg", kept());
+    var mp = new map<@string, node>{["k"] = new(3)};
+    var recvʗ12 = mp["k"];
+    keep(() => recvʗ12.Val());
+    mp["k"] = new node(4);
+    fmt.Println("map arg", kept());
+    any a = new node(5);
+    var recvʗ13 = a._<node>();
+    keep(() => recvʗ13.Val());
+    a = new node(6);
+    fmt.Println("assert arg", kept());
+    var nc = new channel<node>(3);
+    nc.ᐸꟷ(new node(1));
+    nc.ᐸꟷ(new node(2));
+    nc.ᐸꟷ(new node(3));
+    var recvʗ14 = (ᐸꟷ(nc));
+    fmt.Println("recv arg", twice(() => recvʗ14.Val()), len(nc));
+    var loc = new pair(new node(1), new node(2));
+    var recvʗ15 = loc.b;
+    keep(() => recvʗ15.Val());
+    loc.b.kind = 8;
+    var pl = Ꮡ(new pair(new node(1), new node(2)));
+    var k1 = kept;
+    var recvʗ16 = pl.b;
+    keep(() => recvʗ16.Val());
+    pl.b.kind = 8;
+    fmt.Println("field arg", k1(), kept());
+    s[0].kind = 7;
+    var rf = retIndex(s);
+    s[0].kind = 9;
+    fmt.Println("return", rf());
+    s[0].kind = 7;
+    var recvʗ17 = s[0];
+    var fs2 = slice<Func<nint>>([() => recvʗ17.Val()]);
+    var recvʗ18 = s[0];
+    var hs = new holder(f: () => recvʗ18.Val());
+    var fc = new channel<Func<nint>>(1);
+    var recvʗ19 = s[0];
+    fc.ᐸꟷ(() => recvʗ19.Val());
+    s[0].kind = 9;
+    fmt.Println("literal send", fs2[0](), hs.f(), (ᐸꟷ(fc))());
+
+    N vn = (N)1;
+
+    var vnʗ1 = vn;
+    Func<N> fv = () => vnʗ1.Get();
+    vn = 2;
+    I iv = new node(5);
+    
+    var ivʗ1 = iv;
+    var fi = ivʗ1.Val;
+    iv = new node(6);
+    ref var pn = ref heap<node>(new node(7), out var Ꮡpn);
+    var fp = Ꮡpn.PVal;
+    pn.kind = 8;
+    fmt.Println("near miss", fv(), fi(), fp());
+
+    s[0].kind = 7;
+    var ok = len(s) > 0 && (s[0] is var recvʗ20 && apply(() => recvʗ20.Val(), ref s[0]));
+    s[0].kind = 7;
+    nint c = 0;
+    while (c < 3 && (s[0] is var recvʗ21 && apply(() => recvʗ21.Val(), ref s[0]))) {
+        c++;
+    }
+    fmt.Println("operand loop", ok, c, s[0].kind);
+
+    gs[0].kind = 9;
+    gb = 8;
+    gw.n = 7;
+    later[0].kind = 0;
+    fmt.Println("package init", pkgIndex(), pkgBasic(), pkgPromoted(), pkgForward());
+
+    var recvʗ22 = gn;
+    
+    var gf = () => recvʗ22.Get();
+    goǃ((ᴛ0, ᴛ1, ᴛ2) => ᴛ0.send(ᴛ1, ᴛ2), gn, gate, ch);
+    gn = 6;
+    gate.ᐸꟷ(true);
+    fmt.Println("package", gf(), ᐸꟷ(ch));
+
+    var ic = new channel<nint>(1);
+    var wʗ2 = w;
+    goǃ((ᴛ0, ᴛ1, ᴛ2) => ᴛ0.report(ᴛ1, ᴛ2), wʗ2.C.Value, gate, ic);
+    w.n = 3;
+    gate.ᐸꟷ(true);
+    fmt.Println("promoted go", ᐸꟷ(ic));
+    deferPromoted();
+
+    deferPair();
+    deferBoxed();
+    deferBasic();
+}
+
+internal static void deferPromoted() {
+    GoFrame ᒐ = default;
+    try {
+        ref var w = ref heap<W>(new W(Ꮡ(new C(1))), out var Ꮡw);
+        var wʗ1 = w;
+        defer((ᴛ0, ᴛ1) => ᴛ0.print(ᴛ1), wʗ1.C.Value, (@string)"promoted defer", ref ᒐ);
+        w.n = 4;
+    }
+    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
+    finally { ᒐ.Run(); }
+}
+
+internal static partial void deferBoxed() {
+    GoFrame ᒐ = default;
+    try {
+        var c = new channel<N>(2);
+        var gate = new channel<bool>(1);
+        ref var t = ref heap<N>((N)1, out var Ꮡt);
+        var tʗ1 = t;
+        goǃ((ᴛ0, ᴛ1, ᴛ2) => ᴛ0.send(ᴛ1, ᴛ2), tʗ1, gate, c);
+        var cʗ1 = c;
+        defer([GoFunc("deferBoxed.func1")] () => {
+            fmt.Println("boxed defer", ᐸꟷ(cʗ1));
+        }, ref ᒐ);
+        var tʗ2 = t;
+        defer((ᴛ0, ᴛ1, ᴛ2) => ᴛ0.send(ᴛ1, ᴛ2), tʗ2, gate, c, ref ᒐ);
+        [GoFunc("deferBoxed.func2")] N g() => Ꮡt.Value;
+        var pt = Ꮡt;
+        pt.Value = 2;
+        gate.ᐸꟷ(true);
+        fmt.Println("boxed", g(), ᐸꟷ(c));
+        gate.ᐸꟷ(true);
+    }
+    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
+    finally { ᒐ.Run(); }
+}
+
+internal static void deferBasic() {
+    GoFrame ᒐ = default;
+    try {
+        N n = (N)1;
+        defer(ᴛ0 => ᴛ0.printed(), n, ref ᒐ);
+        n = 9;
+    }
+    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
+    finally { ᒐ.Run(); }
+}
+
+internal static void deferPair() {
+    GoFrame ᒐ = default;
+    try {
+        ref var t = ref heap<node>(new node(1), out var Ꮡt);
+        var tʗ1 = t;
+        defer(ᴛ0 => ᴛ0.show(), tʗ1, ref ᒐ);
+        defer(Ꮡt.pshow, ref ᒐ);
+        t.kind = 5;
+    }
+    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
+    finally { ᒐ.Run(); }
+}
+
+} // end main_package

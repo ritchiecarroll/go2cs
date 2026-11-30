@@ -1492,6 +1492,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckMethodSelector() => CheckTarget("MethodSelector");
 
     [TestMethod]
+    public void CheckMethodValueBinding() => CheckTarget("MethodValueBinding");
+
+    [TestMethod]
     public void CheckMethodValueFmRecord() => CheckTarget("MethodValueFmRecord");
 
     [TestMethod]

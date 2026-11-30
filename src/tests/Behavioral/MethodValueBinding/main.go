@@ -1,0 +1,258 @@
+// Go evaluates a method value's receiver once, when the method value is bound, and saves a copy of it for a value
+// receiver. Each row binds a method value, changes or re-reads the receiver's source, then calls the func value.
+package main
+
+import "fmt"
+
+type N int
+
+func (n N) Get() N { return n }
+
+// send waits for gate, so the caller has written the receiver's source before the method reads its copy.
+func (n N) send(gate chan bool, ch chan N) { <-gate; ch <- n }
+
+type F float64
+
+func (f F) Get() F { return f }
+
+type B bool
+
+func (b B) Get() B { return b }
+
+type S string
+
+func (s S) Get() S { return s }
+
+type node struct{ kind int }
+
+func (n node) Val() int    { return n.kind }
+func (n *node) PVal() int  { return n.kind * 100 }
+func (n node) show()       { fmt.Println("show", n.kind) }
+func (n *node) pshow()     { fmt.Println("pshow", n.kind) }
+
+type C struct{ n int }
+
+func (c C) Get() int { return c.n }
+
+func (c C) report(gate chan bool, ch chan int) { <-gate; ch <- c.n }
+
+func (c C) print(tag string) { fmt.Println(tag, c.n) }
+
+func (n N) printed() N { fmt.Println("printed", n); return n }
+
+var gn N = 5
+
+// Package-level initializers: Go saves each receiver when the var is initialized, before main writes the source.
+var gs = []node{{1}}
+var pkgIndex = gs[0].Val
+var gb N = 3
+var pkgBasic = gb.Get
+var gw = W{&C{4}}
+var pkgPromoted = gw.Get
+var pkgForward = later[0].Val // reads a var declared below, so its initializer runs in the package's init order
+var later = []node{{6}}
+
+type I interface{ Val() int }
+
+type W struct{ *C }
+
+type V struct{ C }
+
+type pair struct{ a, b node }
+
+type holder struct{ f func() int }
+
+var trace []string
+
+func mk() node { trace = append(trace, "mk"); return node{1} }
+
+func twice(f func() int) int { return f() + f() }
+
+func never(f func() int) int { return 0 }
+
+var kept func() int
+
+func keep(f func() int) { kept = f }
+
+func retIndex(s []node) func() int { return s[0].Val }
+
+// apply calls f after writing the receiver's source through p: f still sees the value saved at binding.
+func apply(f func() int, p *node) bool {
+	p.kind--
+	return f() == 7
+}
+
+func main() {
+	// A named basic receiver under :=, = and a loop.
+	n := N(1)
+	f := n.Get
+	n = 2
+	var g func() N
+	m := N(3)
+	g = m.Get
+	m = 4
+	fmt.Println("basic", f(), g())
+	x := N(10)
+	for i := 0; i < 2; i++ {
+		fx := x.Get
+		x++
+		fmt.Println("basic loop", fx())
+	}
+	fl, bo, st := F(1.5), B(true), S("a")
+	ff, fb, fs := fl.Get, bo.Get, st.Get
+	fl, bo, st = 2.5, false, "b"
+	fmt.Println("basic kinds", ff(), fb(), fs())
+
+	// A go statement on a named basic receiver: the receiver is read at the go statement.
+	ch := make(chan N, 20)
+	gate := make(chan bool)
+	for i := range 20 {
+		r := N(i)
+		go r.send(gate, ch)
+		r = -1000
+		_ = r
+		gate <- true
+	}
+	sum := N(0)
+	for range 20 {
+		sum += <-ch
+	}
+	fmt.Println("basic go", sum)
+
+	// A promoted value method through a pointer.
+	w := W{&C{1}}
+	wf := w.Get
+	w.n = 9
+	pv := &V{C{1}}
+	pf := pv.Get
+	pv.n = 9
+	fmt.Println("promoted", wf(), pf())
+
+	// A receiver that is a call, index, map read, assertion, receive or field chain, in every position.
+	trace = nil
+	t1 := twice(mk().Val)
+	fmt.Println("call arg twice", t1, len(trace))
+	trace = nil
+	never(mk().Val)
+	fmt.Println("call arg never", len(trace))
+	s := []node{{7}}
+	s[0].kind = 7
+	keep(s[0].Val)
+	s[0].kind = 9
+	fmt.Println("index arg", kept())
+	mp := map[string]node{"k": {3}}
+	keep(mp["k"].Val)
+	mp["k"] = node{4}
+	fmt.Println("map arg", kept())
+	var a any = node{5}
+	keep(a.(node).Val)
+	a = node{6}
+	fmt.Println("assert arg", kept())
+	nc := make(chan node, 3)
+	nc <- node{1}
+	nc <- node{2}
+	nc <- node{3}
+	fmt.Println("recv arg", twice((<-nc).Val), len(nc))
+	loc := pair{node{1}, node{2}}
+	keep(loc.b.Val)
+	loc.b.kind = 8
+	pl := &pair{node{1}, node{2}}
+	k1 := kept
+	keep(pl.b.Val)
+	pl.b.kind = 8
+	fmt.Println("field arg", k1(), kept())
+	s[0].kind = 7
+	rf := retIndex(s)
+	s[0].kind = 9
+	fmt.Println("return", rf())
+	s[0].kind = 7
+	fs2 := []func() int{s[0].Val}
+	hs := holder{f: s[0].Val}
+	fc := make(chan func() int, 1)
+	fc <- s[0].Val
+	s[0].kind = 9
+	fmt.Println("literal send", fs2[0](), hs.f(), (<-fc)())
+
+	// Near misses that were right before: a var declaration, an interface receiver, a pointer receiver.
+	vn := N(1)
+	var fv = vn.Get
+	vn = 2
+	var iv I = node{5}
+	fi := iv.Val
+	iv = node{6}
+	pn := node{7}
+	fp := pn.PVal
+	pn.kind = 8
+	fmt.Println("near miss", fv(), fi(), fp())
+
+	// Under && and in a loop condition, with a receiver that is not an identifier.
+	s[0].kind = 7
+	ok := len(s) > 0 && apply(s[0].Val, &s[0])
+	s[0].kind = 7
+	c := 0
+	for c < 3 && apply(s[0].Val, &s[0]) {
+		c++
+	}
+	fmt.Println("operand loop", ok, c, s[0].kind)
+
+	// Package-level initializers.
+	gs[0].kind = 9
+	gb = 8
+	gw.n = 7
+	later[0].kind = 0
+	fmt.Println("package init", pkgIndex(), pkgBasic(), pkgPromoted(), pkgForward())
+
+	// A package-level receiver under :=, go and defer.
+	gf := gn.Get
+	go gn.send(gate, ch)
+	gn = 6
+	gate <- true
+	fmt.Println("package", gf(), <-ch)
+
+	// go and defer of a promoted method through a pointer.
+	ic := make(chan int, 1)
+	go w.report(gate, ic)
+	w.n = 3
+	gate <- true
+	fmt.Println("promoted go", <-ic)
+	deferPromoted()
+
+	// A value method deferred beside a pointer method on the same local, and beside a closure that sees a later write.
+	deferPair()
+	deferBoxed()
+	deferBasic()
+}
+
+func deferPromoted() {
+	w := W{&C{1}}
+	defer w.print("promoted defer")
+	w.n = 4
+}
+
+func deferBoxed() {
+	c := make(chan N, 2)
+	gate := make(chan bool, 1)
+	t := N(1)
+	go t.send(gate, c)
+	defer func() { fmt.Println("boxed defer", <-c) }()
+	defer t.send(gate, c)
+	g := func() N { return t }
+	pt := &t
+	*pt = 2
+	gate <- true
+	fmt.Println("boxed", g(), <-c)
+	gate <- true
+}
+
+func deferBasic() {
+	n := N(1)
+	defer n.printed()
+	n = 9
+}
+
+func deferPair() {
+	t := node{1}
+	defer t.show()
+	defer t.pshow()
+	t.kind = 5
+}

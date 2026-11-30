@@ -1495,6 +1495,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckMethodSelector() => CheckTarget("MethodSelector");
 
     [TestMethod]
+    public void CheckMethodValueBinding() => CheckTarget("MethodValueBinding");
+
+    [TestMethod]
     public void CheckMethodValueFmRecord() => CheckTarget("MethodValueFmRecord");
 
     [TestMethod]
