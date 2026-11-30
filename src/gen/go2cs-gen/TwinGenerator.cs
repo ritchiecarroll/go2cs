@@ -940,8 +940,11 @@ public sealed partial class TwinGenerator : ISourceGenerator
             ParenthesizedExpressionSyntax parenthesized => ConstantArgument(parenthesized.Expression, model),
             CastExpressionSyntax cast => ConstantArgument(cast.Expression, model),
             CheckedExpressionSyntax check => ConstantArgument(check.Expression, model),
+            // `~` over a Go pointer (a ж<T> box, or a type with IPointer<T>'s operator) is Go's dereference, a read of the
+            // variable when the goroutine starts: an addressed global's box is a constant symbol, its target is not.
             PrefixUnaryExpressionSyntax unary =>
                 unary.Kind() is SyntaxKind.UnaryMinusExpression or SyntaxKind.UnaryPlusExpression or SyntaxKind.BitwiseNotExpression or SyntaxKind.LogicalNotExpression &&
+                !(unary.IsKind(SyntaxKind.BitwiseNotExpression) && IsGoPointer(model.GetTypeInfo(unary.Operand).Type)) &&
                 ConstantArgument(unary.Operand, model),
             BinaryExpressionSyntax binary =>
                 binary.Kind() is not (SyntaxKind.AsExpression or SyntaxKind.IsExpression or SyntaxKind.CoalesceExpression) &&
@@ -962,6 +965,9 @@ public sealed partial class TwinGenerator : ISourceGenerator
 
         private static bool IsPackageClass(INamedTypeSymbol? type) =>
             type is { IsStatic: true } && type.Name.EndsWith("_package", StringComparison.Ordinal);
+
+        private static bool IsGoPointer(ITypeSymbol? type) =>
+            type is INamedTypeSymbol named && (named.Name == "ж" || named.AllInterfaces.Any(contract => contract.Name == "IPointer"));
 
         // A by-ref wrapper's thunk is followed only where every argument is what the go statement evaluated, as Go evaluates
         // them all there: each by-ref argument a `ref ᴛk.DerefOrNull()` over one of the literal's own parameters, and each
