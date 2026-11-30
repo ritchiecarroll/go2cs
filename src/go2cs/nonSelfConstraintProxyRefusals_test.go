@@ -48,6 +48,19 @@ func viaUnion[P ptrParser](p P) P { p.Parse("u"); return p }
 
 func unionSite() *impl { return viaUnion(&impl{}) } // REFUSED union
 
+type ptrCore[T any] interface {
+	*T
+	Parse(string) bool
+}
+
+func viaPtrCore[T any, P ptrCore[T]](s string) T {
+	var t T
+	P(&t).Parse(s)
+	return t
+}
+
+func ptrCoreSite() impl { return viaPtrCore[impl]("c") } // REFUSED ptr-core
+
 func many[O parser](p O, all []O) O { p.Parse("m"); return p }
 
 func manySite() *impl { return many(&impl{}, nil) } // ALLOWED
@@ -182,7 +195,7 @@ func TestNonSelfProxyRefusalsFireBySite(t *testing.T) {
 
 	var want []int
 
-	for _, marker := range []string{"REFUSED named", "REFUSED union", "REFUSED aliasing", "REFUSED aliasing-result", "REFUSED sibling", "REFUSED zero-call", "REFUSED zero-any", "REFUSED onward", "REFUSED onward-any"} {
+	for _, marker := range []string{"REFUSED named", "REFUSED union", "REFUSED ptr-core", "REFUSED aliasing", "REFUSED aliasing-result", "REFUSED sibling", "REFUSED zero-call", "REFUSED zero-any", "REFUSED onward", "REFUSED onward-any"} {
 		want = append(want, nonSelfFixtureLine(t, marker))
 	}
 
@@ -219,6 +232,7 @@ func TestNonSelfProxyRefusalsNameTheirReason(t *testing.T) {
 	for marker, reason := range map[string]string{
 		"REFUSED named":           "generic NAMED type",
 		"REFUSED union":           "type-term union with methods",
+		"REFUSED ptr-core":        "pointer to a type parameter beside methods",
 		"REFUSED aliasing":        "the parameter of type map[string]O",
 		"REFUSED aliasing-result": "the result of type []O",
 		"REFUSED sibling":         "sibling type parameter S",
