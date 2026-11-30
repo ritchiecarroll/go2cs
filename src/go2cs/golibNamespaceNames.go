@@ -331,6 +331,7 @@ var golibBuiltinMembers = nameSet(
 	"NilSafeDelegateConversion",
 	"RunMainꞏtwin",
 	"StackAllocThreshold",
+	"StringToType",
 	"TryTypeAssert",
 	"TypeImplements",
 	"ZeroElements",
