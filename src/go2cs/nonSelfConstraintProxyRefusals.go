@@ -92,6 +92,11 @@ func refuseNonSelfConstraintProxies(pkg *packages.Package) *nonSelfProxyRefusal 
 				continue
 			}
 
+			if refusesPointerCorePlusMethods(typeParam, typeArg) {
+				refuse(position, "%s: a constraint that holds a pointer to a type parameter beside methods (`interface{ *T; M() }`) is neither erased as a pointer core nor carried by a constraint proxy, so its conversion P(&t) and method calls have no C# form (DESIGN-constraint-proxy-nonself ruling 3a)", subject)
+				continue
+			}
+
 			if refusesUnionPlusMethods(typeParam, typeArg) {
 				refuse(position, "%s: a constraint that mixes a type-term union with methods is neither erased nor carried by a constraint proxy, so a pointer type argument cannot satisfy it (DESIGN-constraint-proxy-nonself ruling 3a)", subject)
 				continue
@@ -203,6 +208,59 @@ func refusesUnionPlusMethods(typeParam *types.TypeParam, typeArg types.Type) boo
 	iface, ok := typeParam.Constraint().Underlying().(*types.Interface)
 
 	return ok && iface.NumMethods() > 0 && !iface.IsMethodSet() && !isMethodSetWithPointerNamedUnion(iface) && !isMethodSetBeyondComparable(iface)
+}
+
+// refusesPointerCorePlusMethods reports a pointer type argument against a constraint whose type set is a pointer to a
+// type parameter beside methods, the `PT interface{ *T; M() }` idiom, spelled through a GENERIC named constraint
+// (`PT Setter[T]`). refusesUnionPlusMethods leaves a generic named constraint alone, and the inline spelling reaches it
+// there; through the named spelling the pointer core is not erased (pointerCoreConstraint requires no methods) and no
+// proxy is minted, so the emission converted the box to the bare type parameter (CS0030) and called the method on it
+// (CS1929). Refused by name until the idiom has a C# form.
+func refusesPointerCorePlusMethods(typeParam *types.TypeParam, typeArg types.Type) bool {
+	if _, ok := types.Unalias(typeArg).(*types.Pointer); !ok {
+		return false
+	}
+
+	named, ok := types.Unalias(typeParam.Constraint()).(*types.Named)
+
+	if !ok || named.TypeArgs().Len() == 0 {
+		return false
+	}
+
+	iface, ok := named.Underlying().(*types.Interface)
+
+	if !ok || iface.NumMethods() == 0 {
+		return false
+	}
+
+	for i := range iface.NumEmbeddeds() {
+		if isPointerToTypeParam(iface.EmbeddedType(i)) {
+			return true
+		}
+
+		if union, ok := iface.EmbeddedType(i).(*types.Union); ok {
+			for j := range union.Len() {
+				if isPointerToTypeParam(union.Term(j).Type()) {
+					return true
+				}
+			}
+		}
+	}
+
+	return false
+}
+
+// isPointerToTypeParam reports whether t is *T for a type parameter T.
+func isPointerToTypeParam(t types.Type) bool {
+	ptr, ok := types.Unalias(t).(*types.Pointer)
+
+	if !ok {
+		return false
+	}
+
+	_, ok = types.Unalias(ptr.Elem()).(*types.TypeParam)
+
+	return ok
 }
 
 // aliasingTypeParamPosition names the first parameter or result of the signature that carries the type parameter
