@@ -221,6 +221,14 @@ func (v *Visitor) visitSwitchStmtCore(switchStmt *ast.SwitchStmt, label string) 
 	tagIsNamedWrapper := false
 	var tagNamedType *types.Named
 
+	// An INTERFACE tag compares each untyped constant label as Go's default type for it (an int 1, not a
+	// C# Int32; an @string, not a u8 span), the cast the interface `==` takes (applyUntypedConstBoxCast).
+	tagIsInterface := false
+
+	if tag != nil {
+		tagIsInterface, _ = isInterface(v.getType(tag, false))
+	}
+
 	if tag != nil {
 		if named, ok := types.Unalias(v.getType(tag, false)).(*types.Named); ok {
 			if tagIface, _ := isInterface(named); !tagIface {
@@ -606,6 +614,10 @@ func (v *Visitor) visitSwitchStmtCore(switchStmt *ast.SwitchStmt, label string) 
 					labelExpr = v.structCastOf(labelCast, expr, labelExpr)
 				}
 
+				if tagIsInterface {
+					labelExpr = v.applyUntypedConstBoxCast(expr, labelExpr)
+				}
+
 				// A CONSTANT label under a named-wrapper tag renders from its underlying-typed
 				// parts (a bare `0x01`), so the `==` is ambiguous between the wrapper's operator
 				// and the underlying's built-in (see tagIsNamedWrapper above) — cast it to the tag
@@ -958,7 +970,13 @@ func (v *Visitor) visitSwitchStmtCore(switchStmt *ast.SwitchStmt, label string) 
 						v.outputBuilder.WriteString(" or ")
 					}
 
-					v.outputBuilder.WriteString(v.convExpr(expr, nil))
+					labelExpr := v.convExpr(expr, nil)
+
+					if tagIsInterface {
+						labelExpr = v.applyUntypedConstBoxCast(expr, labelExpr)
+					}
+
+					v.outputBuilder.WriteString(labelExpr)
 
 					if i == len(caseClause.List)-1 {
 						v.outputBuilder.WriteString(": {")

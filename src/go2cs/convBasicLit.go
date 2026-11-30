@@ -81,6 +81,21 @@ func stringLiteralNeedsByteArray(token string) bool {
 	return false
 }
 
+// csharpNewlineChars escapes the characters C# reads as a line break that Go reads as ordinary text: NEL
+// (U+0085), LINE SEPARATOR (U+2028) and PARAGRAPH SEPARATOR (U+2029). Go allows them raw inside an
+// interpreted string or a rune literal, but copied raw into the C# literal they end its line (CS1010,
+// "Newline in constant"). The C# escape denotes the same character. A raw Go string renders as a C#
+// verbatim or raw literal, which may hold a line break, so it keeps them.
+var csharpNewlineChars = strings.NewReplacer("\u0085", `\u0085`, "\u2028", `\u2028`, "\u2029", `\u2029`)
+
+func escapeCSharpNewlineChars(literal string) string {
+	if !strings.ContainsAny(literal, "\u0085\u2028\u2029") {
+		return literal
+	}
+
+	return csharpNewlineChars.Replace(literal)
+}
+
 // isOctalDigit reports whether b is an ASCII octal digit.
 func isOctalDigit(b byte) bool {
 	return b >= '0' && b <= '7'
@@ -787,7 +802,7 @@ func (v *Visitor) convBasicLit(basicLit *ast.BasicLit, context BasicLitContext) 
 			}
 
 			if !emitted {
-				result.WriteString(charCast + value)
+				result.WriteString(charCast + escapeCSharpNewlineChars(value))
 			}
 		}
 	case token.STRING:
@@ -807,7 +822,7 @@ func (v *Visitor) convBasicLit(basicLit *ast.BasicLit, context BasicLitContext) 
 		strVal, isRawStr := v.getStringLiteral(value)
 
 		if !isRawStr {
-			strVal = replaceOctalChars(strVal)
+			strVal = escapeCSharpNewlineChars(replaceOctalChars(strVal))
 		}
 
 		if context.sourceIsRuneArray || context.castToGoString {

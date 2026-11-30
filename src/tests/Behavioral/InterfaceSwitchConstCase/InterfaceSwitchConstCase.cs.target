@@ -20,7 +20,7 @@ internal static any get(any v) { return v; }
 
 internal static @string kinds(any x) {
     switch (x) {
-    case 1: {
+    case (nint)1: {
         return "int";
     }
     case 2.5D: {
@@ -29,7 +29,7 @@ internal static @string kinds(any x) {
     case (rune)'a': {
         return "rune";
     }
-    case var ᴛ when AreEqual(ᴛ, "a"u8): {
+    case var ᴛ when AreEqual(ᴛ, (@string)("a"u8)): {
         return "string";
     }
     case var ᴛ when AreEqual(ᴛ, 1D + 2D.i()): {
@@ -44,16 +44,16 @@ internal static @string kinds(any x) {
 
 internal static @string named(any x) {
     switch (x) {
-    case var ᴛ when AreEqual(ᴛ, K): {
+    case var ᴛ when AreEqual(ᴛ, (nint)(K)): {
         return "K";
     }
     case var ᴛ when AreEqual(ᴛ, S): {
         return "S";
     }
-    case var ᴛ when AreEqual(ᴛ, F): {
+    case var ᴛ when AreEqual(ᴛ, (float64)(F)): {
         return "F";
     }
-    case var ᴛ when AreEqual(ᴛ, R): {
+    case var ᴛ when AreEqual(ᴛ, (int32)(R)): {
         return "R";
     }
     case T: {
@@ -74,19 +74,19 @@ internal static @string named(any x) {
 
 internal static @string exprs(any x) {
     switch (x) {
-    case var ᴛ when AreEqual(ᴛ, 1 + 1): {
+    case var ᴛ when AreEqual(ᴛ, (nint)(1 + 1)): {
         return "1+1";
     }
-    case var ᴛ when AreEqual(ᴛ, (1 << 3)): {
+    case var ᴛ when AreEqual(ᴛ, (nint)(1 << 3)): {
         return "1<<3";
     }
-    case var ᴛ when AreEqual(ᴛ, -1): {
+    case var ᴛ when AreEqual(ᴛ, (nint)(-1)): {
         return "-1";
     }
-    case var ᴛ when AreEqual(ᴛ, 2 * K): {
+    case var ᴛ when AreEqual(ᴛ, (nint)(2 * K)): {
         return "2*K";
     }
-    case var ᴛ when AreEqual(ᴛ, "a"u8 + "b"u8): {
+    case var ᴛ when AreEqual(ᴛ, (@string)("a"u8 + "b"u8)): {
         return "a+b";
     }
     case var ᴛ when AreEqual(ᴛ, S + "!"): {
@@ -104,13 +104,13 @@ internal static @string exprs(any x) {
 
 internal static @string multi(any x) {
     switch (x) {
-    case 10 or 11 or 12: {
+    case (nint)10 or (nint)11 or (nint)12: {
         return "10-12";
     }
-    case var ᴛ when AreEqual(ᴛ, 20) || AreEqual(ᴛ, "twenty"u8) || AreEqual(ᴛ, 20.5D) || AreEqual(ᴛ, false): {
+    case var ᴛ when AreEqual(ᴛ, (nint)20) || AreEqual(ᴛ, (@string)("twenty"u8)) || AreEqual(ᴛ, 20.5D) || AreEqual(ᴛ, false): {
         return "mixed";
     }
-    case var ᴛ when AreEqual(ᴛ, "x"u8) || AreEqual(ᴛ, "y"u8): {
+    case var ᴛ when AreEqual(ᴛ, (@string)("x"u8)) || AreEqual(ᴛ, (@string)("y"u8)): {
         return "x|y";
     }}
 
@@ -122,10 +122,10 @@ internal static @string defaultFirst(any x) {
     default: {
         return "default";
     }
-    case 1: {
+    case (nint)1: {
         return "one";
     }
-    case var ᴛ when AreEqual(ᴛ, "a"u8): {
+    case var ᴛ when AreEqual(ᴛ, (@string)("a"u8)): {
         return "a";
     }}
 
@@ -133,13 +133,13 @@ internal static @string defaultFirst(any x) {
 
 internal static @string defaultMiddle(any x) {
     switch (x) {
-    case 1: {
+    case (nint)1: {
         return "one";
     }
     default: {
         return "default";
     }
-    case var ᴛ when AreEqual(ᴛ, "a"u8): {
+    case var ᴛ when AreEqual(ᴛ, (@string)("a"u8)): {
         return "a";
     }}
 
@@ -147,10 +147,10 @@ internal static @string defaultMiddle(any x) {
 
 internal static @string defaultLast(any x) {
     switch (x) {
-    case 1: {
+    case (nint)1: {
         return "one";
     }
-    case var ᴛ when AreEqual(ᴛ, "a"u8): {
+    case var ᴛ when AreEqual(ᴛ, (@string)("a"u8)): {
         return "a";
     }
     default: {
@@ -162,18 +162,18 @@ internal static @string defaultLast(any x) {
 internal static @string fall(any x) {
     @string @out = "";
     var matchᴛ1 = false;
-    if (x is 1) { matchᴛ1 = true;
+    if (x is (nint)1) { matchᴛ1 = true;
         @out += "one,"u8;
         fallthrough = true;
     }
-    if (fallthrough || !matchᴛ1 && AreEqual(x, "a"u8)) { matchᴛ1 = true;
+    if (fallthrough || !matchᴛ1 && AreEqual(x, (@string)("a"u8))) { matchᴛ1 = true;
         @out += "a,"u8;
         fallthrough = true;
     }
     if (fallthrough || !matchᴛ1 && x is 2.5D) { matchᴛ1 = true;
         @out += "2.5,"u8;
     }
-    else if (x is 3) {
+    else if (x is (nint)3) {
         @out += "three,"u8;
     }
     else if (!matchᴛ1) { /* default: */
@@ -185,13 +185,13 @@ internal static @string fall(any x) {
 
 internal static @string call(any x) {
     switch (get(x)) {
-    case 1: {
+    case (nint)1: {
         return "one";
     }
-    case var ᴛ when AreEqual(ᴛ, "a"u8): {
+    case var ᴛ when AreEqual(ᴛ, (@string)("a"u8)): {
         return "a";
     }
-    case var ᴛ when AreEqual(ᴛ, 1 + 1): {
+    case var ᴛ when AreEqual(ᴛ, (nint)(1 + 1)): {
         return "two";
     }}
 
@@ -254,7 +254,7 @@ internal static @string typed(any x) {
 
 internal static @string tagless(any y) {
     switch (ᐧ) {
-    case {} when y is 2: {
+    case {} when y is (nint)2: {
         return "y==2";
     }
     case {} when AreEqual(y, (nint)(-1)): {
@@ -340,10 +340,10 @@ internal static void main() {
     }
 
     fmt.Println("strings");
-    fmt.Println(" ", "a"u8 < "b"u8, "b"u8 >= "a"u8, "ab"u8 > "b"u8, "b"u8 <= "ab"u8, ""u8 < "a"u8);
-    fmt.Println(" ", S < "f", S + "x" > "ess", ("a"u8 + "b"u8) < "ac"u8, N < "o"u8);
-    fmt.Println(" ", "a"u8 == "a"u8, "a"u8 != "a"u8, "ab"u8 == "a"u8 + "b"u8, S == "ess", "é"u8 > "z"u8);
-    fmt.Println(" ", "ab"u8[..1] == "a", "ab"u8[..1] != "a", "ab"u8[1..] < "c", "abc"u8[..2] >= "ab");
+    fmt.Println(" ", ((@string)"a"u8) < "b"u8, ((@string)"b"u8) >= "a"u8, ((@string)"ab"u8) > "b"u8, ((@string)"b"u8) <= "ab"u8, ((@string)""u8) < "a"u8);
+    fmt.Println(" ", S < "f", S + "x" > "ess", ((@string)("a"u8 + "b"u8)) < "ac"u8, N < "o"u8);
+    fmt.Println(" ", ((@string)"a"u8) == "a"u8, ((@string)"a"u8) != "a"u8, ((@string)"ab"u8) == "a"u8 + "b"u8, S == "ess", ((@string)"é"u8) > "z"u8);
+    fmt.Println(" ", ((@string)"ab"u8[..1]) == "a", ((@string)"ab"u8[..1]) != "a", ((@string)"ab"u8[1..]) < "c", ((@string)"abc"u8[..2]) >= "ab");
 
     fmt.Println("tagless");
     foreach (var (_, y) in range(slice<any>([(nint)2, (int32)2, (nint)(-1), (@string)"s", (MyString)(@string)"s", 2.5D, (float32)2.5F, (nint)3, (int8)3, (nint)0, default]))) {
@@ -351,11 +351,11 @@ internal static void main() {
     }
 
     fmt.Println("separators");
-    @string ls = " ";
-    @string ps = " ";
-    fmt.Println(" ", len(ls), len(ps), ls == "\u2028"u8, ps == "\u2029"u8, slice<byte>("a b c"u8));
-    @string nel = "xy";
-    var lr = (rune)' ';
+    @string ls = "\u2028";
+    @string ps = "\u2029";
+    fmt.Println(" ", len(ls), len(ps), ls == "\u2028"u8, ps == "\u2029"u8, slice<byte>("a\u2028b\u2029c"u8));
+    @string nel = "x\u0085y";
+    var lr = (rune)'\u2028';
     @string raw = @"p q r";
     fmt.Println(" ", len(nel), nel == "x\u0085y"u8, lr == '\u2028', len(raw), raw == "p\u2028q\u2029r"u8);
 }

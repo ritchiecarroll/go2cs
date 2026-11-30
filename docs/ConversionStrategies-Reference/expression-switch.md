@@ -161,6 +161,57 @@ output-compared vs Go.)
 <!-- at landing: full-stdlib footprint 12 files: socks_bundle, archive/zip, encoding/xml, go/printer, go/types,
 internal/poll and the syscall zsyscall shims. -->
 
+## Constant case labels under an interface tag take their default type
+
+Go compares an interface tag with each case label as `==` does: an untyped constant label is first
+converted to its default type, and the comparison then needs the same dynamic type and the same value. So
+`switch x { case 1: }` matches an `int` 1 and nothing else, not an `int32` 1 or an `int64` 1.
+
+A label renders as C# writes the constant, which is not always that type. A small integer literal is a C#
+`int` (`System.Int32`), a named untyped constant is a golib `UntypedInt` or `UntypedFloat` wrapper, and a
+string literal is a `"…"u8` span. Rendered bare, `case 1:` is an Int32 constant pattern: a boxed Go `int`
+(a `nint`) never matches it, and a boxed `int32` does. A wrapper label matches no dynamic value at all,
+and a span cannot be passed to `AreEqual` (CS1503).
+
+Each such label takes the cast the interface `==` takes (`untypedConstBoxCast`, the rule in
+[empty-interface](empty-interface.md)), in the constant switch, in the guarded pattern switch and in the
+fallthrough chain:
+
+```csharp
+switch (x) {
+case (nint)1: {
+    return "int";
+}
+case 2.5D: {
+    return "float";
+}
+case (rune)'a': {
+    return "rune";
+}
+case var ᴛ when AreEqual(ᴛ, (@string)("a"u8)): {
+    return "string";
+}
+```
+<!-- from src/tests/Behavioral/InterfaceSwitchConstCase/InterfaceSwitchConstCase.cs.target, `kinds`. -->
+
+A `(nint)` constant is still a C# constant, so a multi-value clause keeps its pattern:
+`case (nint)10 or (nint)11 or (nint)12:`. A float literal (`2.5D`) and a rune literal (`(rune)'a'`) already
+render at their default type and stay as written, and so do a typed constant, a conversion and a constant of a
+named type. A tagless switch whose case is `y == 2` with `y` an interface renders the comparison as a pattern,
+and its constant takes the same cast: `case {} when y is (nint)2:`.
+
+A NAMED untyped complex constant (`case C:` with `const C = 2 + 3i`) is not covered: it renders as a wrapper
+the cast does not reach. It is the same gap as boxing that constant into any interface (`fmt.Println(C)`),
+a separate item.
+
+(Guarded by `InterfaceSwitchConstCase`: every untyped constant kind and the typed near misses at every
+width, named constants, constant expressions, multi-value and mixed clauses, `default` first, in the middle
+and last, `fallthrough`, a call as the tag, and the tagless form, output-compared vs Go.)
+<!-- R, claude/r-switch-literals, 2026-11-30/12-01, i9's S3 and C1 (inbox/COORD/20261130T213747Z-i9.md and
+214546Z-i9.md). Red at 8bee22e556: the row did not compile (C1's CS1503 at 10 sites); with only the string
+sites patched, the base emission differed from Go on 20 of 121 output lines, including `int32(1)` matching
+`case 1`. Source census, five targets, std with and without tests: 0 sites. -->
+
 ## A trailing `default` in a switch WITH `fallthrough` is guarded on `!match`
 A Go `switch` with no fallthroughs is a C# switch, whose `default` runs only when no case matched. A
 `fallthrough` takes the `if / else if / … / else { default }` chain, and it also **breaks the chain**: the case that `fallthrough` targets is emitted as a SEPARATE, `!match`-guarded `if`

@@ -1597,6 +1597,19 @@ func (v *Visitor) floatContextConstLiteral(expr ast.Expr) string {
 	return val.ExactString() + suffix
 }
 
+// exprRendersAsStringSpan reports whether a string operand renders as a bare `ReadOnlySpan<byte>`: a string
+// literal, a sliced string literal, or a `+` of such operands (C#'s UTF-8 literal concatenation).
+func exprRendersAsStringSpan(expr ast.Expr) bool {
+	switch e := ast.Unparen(expr).(type) {
+	case *ast.BasicLit:
+		return e.Kind == token.STRING
+	case *ast.BinaryExpr:
+		return e.Op == token.ADD && exprRendersAsStringSpan(e.X) && exprRendersAsStringSpan(e.Y)
+	}
+
+	return exprIsSlicedStringLiteral(expr)
+}
+
 // exprIsSlicedStringLiteral reports whether expr is a SLICE of a string literal (`"abc"[:n]`,
 // possibly parenthesized at either level) — the shape that renders as `"abc"u8[..n]`, a bare
 // `ReadOnlySpan<byte>` rather than the UTF-8 literal C#'s span concatenation requires.
@@ -2123,6 +2136,15 @@ func (v *Visitor) convBinaryExprCore(binaryExpr *ast.BinaryExpr, context Pattern
 		} else if exprIsSlicedStringLiteral(binaryExpr.Y) {
 			rightOperand = fmt.Sprintf("((@string)%s)", rightOperand)
 		}
+	}
+
+	// A comparison of two string constants written as literals (`"a" < "b"`, `"ab" == "a" + "b"`) renders
+	// both operands as `"…"u8` spans. C# has no relational operator on ReadOnlySpan<byte> (CS0019), and its
+	// `==` on two spans compares their addresses, not their bytes. One `@string` operand binds golib's
+	// byte-wise operator against the other span, as Go compares strings.
+	if isComparisonOperator(binaryExpr.Op) && !context.usePattenMatch &&
+		exprRendersAsStringSpan(binaryExpr.X) && exprRendersAsStringSpan(binaryExpr.Y) {
+		leftOperand = fmt.Sprintf("((@string)%s)", leftOperand)
 	}
 
 	// A NAMED untyped STRING constant compared with an operand of a defined string type (`type M string`;
@@ -2680,6 +2702,14 @@ func (v *Visitor) convBinaryExprCore(binaryExpr *ast.BinaryExpr, context Pattern
 		return v.joinWithOperandComments(binaryExpr,
 			unparenthesizedOperand(leftOperand, binaryExpr.X, binaryExpr.Op, false), binaryOp,
 			unparenthesizedOperand(rightOperand, binaryExpr.Y, binaryExpr.Op, true))
+	}
+
+	// A pattern against an INTERFACE operand (a tagless switch's `case y == 2:`, `y is 2`) tests the boxed
+	// dynamic type, so an untyped constant takes Go's default type for it, as the AreEqual form above does.
+	if isEqualityComparison {
+		if lhsIsIface, _ := isInterface(lhsType); lhsIsIface {
+			rightOperand = v.applyUntypedConstBoxCast(binaryExpr.Y, rightOperand)
+		}
 	}
 
 	// Handle start of pattern match expression with "is" keyword. Go's `!=` has no C# pattern
