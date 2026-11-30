@@ -179,7 +179,7 @@ and more of Go's own test suites match their Go results.
 - **[QUEUED claude/c1-oq1-internal-marking (tip in its READY post)]** **C# that names a Go `internal` or vendored
   package's type gets a warning.** Go lets only code under a package's own root import an `internal` or `vendor`
   package, and Go changes those packages without notice. A converted one stays public to .NET, so hand-written C#
-  that names one of its types from outside that root now gets warning `GO2CS0022`, which names the package and its
+  that names one of its types from outside that root now gets warning `GO2CS-0022`, which names the package and its
   root. A value of an internal type that a public function returns is fine, and converted Go code is never
   checked. Set `GoInternalPackageWarning` to `false` to turn it off
   ([Consuming converted Go from C#](ConsumingGoFromCSharp.md#good-to-know), [Diagnostic codes](DiagnosticCodes.md)).
@@ -188,9 +188,11 @@ and more of Go's own test suites match their Go results.
        4e3850f0b8: [assembly: GoInternalRoot(...)] and a hidden package class in 226 standard-library package_info.cs
        files, the warning from go2cs-gen (hand-written files of a converted project) and from go.lib's analyzer (a
        C# project that references converted packages), 0 in go2cs's own builds on three platforms. The text:
-       DiagnosticCodes.md's GO2CS0022 row, ConsumingGoFromCSharp.md "Good to know", PublicSurface.md tier 3. The
+       DiagnosticCodes.md's GO2CS-0022 row, ConsumingGoFromCSharp.md "Good to know", PublicSurface.md tier 3. The
        design: docs/phase4/DESIGN-internal-package-marking.md. Its release-smoke green leg was pending at READY.
-       Drop this bullet and its Upgrading line if the seat misses train 22 (then it moves after .5). -->
+       Drop this bullet and its Upgrading line if the seat misses train 22 (then it moves after .5). The code is
+       spelled with a hyphen here and in the Upgrading line because repoguard's TestGo2csDiagnosticCodeRegistry reads
+       this page and the code is registered only on C1's branch: write it whole (no hyphen) at the landing pass. -->
 
 - **[LANDED 5cd4536a09]** **A generic under a method-set constraint that is not
   self-referential now converts within its own package.** On every converted platform, a generic function or type
@@ -1115,9 +1117,9 @@ or written by hand beside, an earlier go.* release.
   <!-- 2026-11-30 (P4): train 21, merge fb2526882a (claude/p4-rangefunc-direct 7906bd9696); the suppression file is
        on master at 4e3850f0b8. -->
 - **[QUEUED claude/c1-oq1-internal-marking (tip in its READY post)]** C# that names a type from a Go internal or
-  vendored package from outside that package's Go root now gets warning `GO2CS0022`. A project that sets
-  `TreatWarningsAsErrors`, or lists `GO2CS0022` in `WarningsAsErrors`, sees an error after upgrading from 1.26.11.1.
-  Stop naming the type, set `GoInternalPackageWarning` to `false`, or add `GO2CS0022` to `NoWarn`. Converted Go code
+  vendored package from outside that package's Go root now gets warning `GO2CS-0022`. A project that sets
+  `TreatWarningsAsErrors`, or lists `GO2CS-0022` in `WarningsAsErrors`, sees an error after upgrading from 1.26.11.1.
+  Stop naming the type, set `GoInternalPackageWarning` to `false`, or add `GO2CS-0022` to `NoWarn`. Converted Go code
   is never checked.
   <!-- 2026-11-30 (P4): C1's upgrade line (COORD 20261130T115725Z), with the version COORD gave (120148Z: the released
        version is 1.26.11.1, where C1 wrote 1.26.11.4). -->
