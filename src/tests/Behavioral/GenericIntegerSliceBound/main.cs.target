@@ -17,15 +17,15 @@ public static byte Load8<I>(slice<byte> b, I i)
 
 public static uint16 Load16<I>(slice<byte> b, I i)
     where I : /* Indexer */ IAdditionOperators<I, I, I>, ISubtractionOperators<I, I, I>, IMultiplyOperators<I, I, I>, IDivisionOperators<I, I, I>, IIncrementOperators<I>, IDecrementOperators<I>, IUnaryNegationOperators<I, I>, IModulusOperators<I, I, I>, IBitwiseOperators<I, I, I>, IShiftOperators<I, int, I>, IEqualityOperators<I, I, bool>, IComparisonOperators<I, I, bool>, new()
-{ return binary.LittleEndian.Uint16(b.slice(i)); }
+{ return binary.LittleEndian.Uint16(b.slice((nint)(builtin.ConvertToUInt64<I>(i)))); }
 
 public static slice<byte> Window<I>(slice<byte> b, I lo, I hi)
     where I : /* Indexer */ IAdditionOperators<I, I, I>, ISubtractionOperators<I, I, I>, IMultiplyOperators<I, I, I>, IDivisionOperators<I, I, I>, IIncrementOperators<I>, IDecrementOperators<I>, IUnaryNegationOperators<I, I>, IModulusOperators<I, I, I>, IBitwiseOperators<I, I, I>, IShiftOperators<I, int, I>, IEqualityOperators<I, I, bool>, IComparisonOperators<I, I, bool>, new()
-{ return b.slice(lo, hi); }
+{ return b.slice((nint)(builtin.ConvertToUInt64<I>(lo)), (nint)(builtin.ConvertToUInt64<I>(hi))); }
 
 public static slice<byte> Capped<I>(slice<byte> b, I lo, I hi, I max)
     where I : /* Indexer */ IAdditionOperators<I, I, I>, ISubtractionOperators<I, I, I>, IMultiplyOperators<I, I, I>, IDivisionOperators<I, I, I>, IIncrementOperators<I>, IDecrementOperators<I>, IUnaryNegationOperators<I, I>, IModulusOperators<I, I, I>, IBitwiseOperators<I, I, I>, IShiftOperators<I, int, I>, IEqualityOperators<I, I, bool>, IComparisonOperators<I, I, bool>, new()
-{ return b.slice(lo, hi, max); }
+{ return b.slice((nint)(builtin.ConvertToUInt64<I>(lo)), (nint)(builtin.ConvertToUInt64<I>(hi)), (nint)(builtin.ConvertToUInt64<I>(max))); }
 
 internal static void main() {
     var b = slice<byte>([1, 2, 3, 4, 5, 6]);
