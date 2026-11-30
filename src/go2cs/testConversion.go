@@ -11176,11 +11176,6 @@ func filterMatchedNothing(testFilter, status string, matched bool, goCount, csCo
 			"measured nothing and must not read as a pass (%s)", testFilter, excludedNote), true
 }
 
-// oracleTestArgs builds the argument list for the `go test -json` oracle run that
-// compareGoAndConvertedTests measures the converted side against. Extracted from the comparison
-// body so the arguments can be asserted directly: what the oracle selects is a property of this
-// list alone, and a defect in it reads downstream as a divergence in the corpus rather than as a
-// mismatch between the two command lines.
 // oracleDirNotWritableNote is the warning, and the comparison record's note, for a go test that runs in a directory
 // it cannot write (OracleDirNotWritable), and "" for one it can. It names the package, never the directory: a record
 // must not carry a machine's path.
@@ -11204,11 +11199,21 @@ func directoryWritable(dir string) bool {
 
 	name := probe.Name()
 	_ = probe.Close()
-	_ = os.Remove(name)
+
+	// A probe that cannot be removed (a scanner or indexer holding it on Windows) stays in the input directory, where a
+	// test listing its working directory would see it, so it is named rather than left silently (P3's NIT 2).
+	if err := os.Remove(name); err != nil {
+		fmt.Fprintf(os.Stderr, "WARNING: the writability probe %s could not be removed: %v\n", name, err)
+	}
 
 	return true
 }
 
+// oracleTestArgs builds the argument list for the `go test -json` oracle run that
+// compareGoAndConvertedTests measures the converted side against. Extracted from the comparison
+// body so the arguments can be asserted directly: what the oracle selects is a property of this
+// list alone, and a defect in it reads downstream as a divergence in the corpus rather than as a
+// mismatch between the two command lines.
 func oracleTestArgs(options Options, packagePath, hostFatalSkip string) []string {
 	args := []string{"test", "-json", "-count=1", "-timeout", options.testTimeout.String()}
 	if options.testFilter != "" {
