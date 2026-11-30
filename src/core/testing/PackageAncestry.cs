@@ -405,7 +405,7 @@ internal static class PackageAncestry
 
         // Outside the sandbox there is nothing of this view's to unlink, but the directory is still
         // owed to the caller — every caller is about to write into it.
-        if (!full.StartsWith(root, StringComparison.OrdinalIgnoreCase))
+        if (!TestHost.IsWithin(full, root))
         {
             Directory.CreateDirectory(full);
             return;
@@ -511,10 +511,10 @@ internal static class PackageAncestry
             // The converter enumerates these from the package's own tree, so an escaping path is a
             // defect rather than a configuration; both ends are checked, because the two roots fail
             // for different reasons.
-            if (!target.StartsWith(root, StringComparison.OrdinalIgnoreCase))
+            if (!TestHost.IsWithin(target, root))
                 throw new InvalidOperationException($"fixture link escapes run root: {relativePath}");
 
-            if (!real.StartsWith(Path.GetFullPath(realPackageDirectory), StringComparison.OrdinalIgnoreCase))
+            if (!TestHost.IsWithin(real, realPackageDirectory))
                 throw new InvalidOperationException($"fixture link escapes the package's source directory: {relativePath}");
 
             if (!Directory.Exists(real))

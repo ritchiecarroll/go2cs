@@ -984,8 +984,9 @@ public static class TestHost
     }
 
     // Path containment, asked the way the rest of this file asks it: case-insensitively, over fully
-    // resolved paths, with the root's own directory counting as inside itself.
-    private static bool IsWithin(string candidate, string root)
+    // resolved paths, with the root's own directory counting as inside itself. Internal because
+    // PackageAncestry asks the same question at its sandbox and fixture-link bounds.
+    internal static bool IsWithin(string candidate, string root)
     {
         try
         {
