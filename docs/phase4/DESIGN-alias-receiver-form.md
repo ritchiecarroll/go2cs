@@ -269,3 +269,55 @@ Written at 21:25Z, after the full `go test` and before the regression check and 
 
 - The struct equality operator with nil (section 7), unchanged.
 - TypeScript: the 24 C48 units are the TS session's to re-read on this branch.
+
+## Amendment 3 of 2026-11-30 — part B re-cut on master 4e3850f0b8 for train 22
+
+> COORD accepted part B on 2026-11-30 (07:10Z) and ordered it re-cut on master `4e3850f0b8` (train 21) as branch
+> `claude/p1-pointer-alias-reads`, by merging master into the 11-11 tip rather than rebasing by hand, and running the
+> bare-read test at the merge before anything else. Measured on linux, go1.26.11.
+
+### I. The merge
+
+Seven files conflicted. In the four converter files (`cgoStructWrappers.go`, `convCallExpr.go`, `convSelectorExpr.go`,
+`typedNilInterfaceBoxing.go`) every conflict was a line master rewrote where part B had added `types.Unalias`; each
+hunk takes master's side and part B's other hunks stay. Master deleted `sameNameMethodCapture` (method holders), and it
+stays deleted. The test fixture keeps both of part B's fixtures with master's CRLF-tolerant regexes. NEWS takes
+master's side: the released 1.26.11.1 section keeps its sentence that a `type P = *T` receiver does not compile.
+
+### J. The bare reads added since 11-11 (measured, `TestPointerTypeReadsResolveAliases` at the merge)
+
+16 reads, in code that landed after part B was cut (cgo, door B, typed-nil boxing, slice widening, promotion,
+interface promotion through struct fields) or on a conflict line. **13 resolve the alias** first: `cgoExportOf`,
+`cgoExportParamOf`, `convCgoCheckClosure`, `cgoWrapperSet.helper` (its `charPointer`), `cgoWrapperSet.variable`,
+`convSelectorExpr`'s pointer-receiver method value, `aliasPerNameLifts`, `elementWiseSliceWidening`,
+`receiverTypeAccess`, `applyTypedNilPointerBox`, `applyTypedNilPointerBoxToType`, `deepPromotedInterfaces`,
+`selectsThrough`. **3 read `underlyingOf(x)`** (`checkCompositeElements`, `unreachableEmbeddedField`,
+`recordNamedUnnamedStructMoves`), which is `x.Underlying()` with a nil guard and never an alias, so the detector now
+accepts it as it accepts `.Underlying()`, and its own sample holds the case. No new named keep: the two type-name
+renderers are still the only ones.
+
+### K. Found by the re-cut, and fixed here: the Go name of a literal in an alias-receiver method
+
+The `[GoFunc]` literal names landed after part A, and `funcDeclGoName` spelled a method's receiver from its syntax. So
+a literal in `func (p NodePtr) Frame()` was named `NodePtr.Frame.func1` and one in `func (n *AttrNode) Frame()`
+`(*AttrNode).Frame.func1`; master's own `AliasReceiverForms` golden carries `(*AttrNode).Namer.func1`. Go names both
+`main.(*Node).Frame.func1`, and a value receiver `func (n AttrNode) V()` `main.Node.V.func1` (go1.26.11, run here,
+with and without inlining). `TestPointerAliasEmitsAsPointer` caught the pointer-alias half (`ж<Node>.Namer.func1`
+against `(*Node).Namer.func1`); the element-alias half is invisible to `TestAliasReceiverEmitsAsNamedReceiver`,
+whose rename map turns `(*AttrNode)` into `(*Node)` before comparing. The fix reads the receiver from the type checker
+(`receiverGoName`), and the syntax still decides when the type checker has no answer. Guards: frame-name lines in
+both behavioral projects, output-compared against `go run`, from `//go:noinline` methods.
+
+### L. Predictions, stated before CNR and the footprint ran
+
+- **CNR**: NO REGRESSION over the whole behavioral tree. The only goldens the change moves are the two re-baselined
+  ones, already committed; no other behavioral project declares a method through an alias (part A's census at
+  742a3dbb24 read none outside the fixtures; inferred unchanged since).
+- **Footprint**, two-seeded, master's converter against the tip's, on linux/amd64, windows/amd64, darwin/amd64 and
+  linux/arm64: **0 files** on each. `types.Unalias` is the identity on a type that is not an alias, and
+  `receiverGoName` answers the name the syntax gives for every receiver written with its own type name; the standard
+  library writes no receiver and no pointer through an alias in a default build.
+
+### M. Boarded, not fixed (COORD 07:10Z: board both OPEN in this seat)
+
+Part B's FOUND items 1 and 2 (section G), re-measured at `4e3850f0b8`, are rows on the BOARD dated 2026-11-30.

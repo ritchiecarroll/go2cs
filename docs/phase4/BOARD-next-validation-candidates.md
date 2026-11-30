@@ -44276,4 +44276,52 @@ P3's third ruling, the `retᴛN` declarations with no blank line under them, is 
 
 — P4 (2026-11-29)
 
+## 2026-11-30 — P1 (C48 re-cut, COORD 071029Z): a method value in a closure, through a pointer parameter, fails CS8175 (OPEN)
+
+Measured on linux at 4e3850f0b8, go1.26.11. Go runs this and prints `7`:
+
+```go
+func viaClosure(h *holder) func() int {
+	return func() int {
+		f := h.attrs.Kind // Kind has a pointer receiver
+		return f()
+	}
+}
+```
+
+go2cs converts it with no warning, and the C# fails to build with CS8175 ("Cannot use ref local 'h' inside an
+anonymous method"): the parameter becomes `ref var h = ref Ꮡh.DerefOrNull();`, and the literal's method-value
+receiver is hoisted as `var recvʗ1 = h.attrs;`, which names the `ref` local where it should read the box
+(`Ꮡh.Value.attrs` or the box's own field reference). No alias is involved: the program above uses `*Node`. Loud,
+not silent: the package does not build. First seen on 11-11 while cutting C48 part B
+(docs/phase4/DESIGN-alias-receiver-form.md, section G), where the fixture moved the shape out of its closure.
+
+No proposal in this row. Owner: COORD.
+
+— P1 (2026-11-30)
+
+## 2026-11-30 — P1 (C48 re-cut, COORD 071029Z): seven type walkers have no case for an alias (OPEN)
+
+Read at 4e3850f0b8, not measured: no probe shows a wrong emission. A recursive function whose type switch walks a
+type's structure and has no `*types.Alias` case does not descend into an alias, of any kind, and reads it as the
+default case. An AST scan of the converter (recursive function; a type switch with three or more structural cases,
+no `*types.Alias` case, and a subject that is not `types.Unalias`, `.Underlying()` or `underlyingOf`) names eleven;
+two switch on a value that is already an underlying type, and two are the type-name renderers, which keep an alias's
+spelling on purpose. The seven left:
+
+- `getConstraintsFromType` and `getConstraintTypeSet` (constraintOperations.go: constraint sets);
+- `recordConversionPackageUsing` (convCallExpr.go: the usings an implicit conversion record needs);
+- `typeUsesTypeParam` (convCallExpr.go: whether a type mentions a type parameter);
+- `aliasPerNameLifts` (dynamicStructOperations.go; both sides come from one type expression, so one alias object
+  meets its identity check first, inferred harmless);
+- `collectTypePackages` and `collectCrossPackagePaths` (typeNameResolution.go: the packages a type names).
+
+The likely shape of a wrong answer is a missing using or package reference when an alias denotes a type from
+another package, or a generic alias whose type argument is a type parameter. First listed on 11-11 (eight read then,
+by hand) in docs/phase4/DESIGN-alias-receiver-form.md, section G.
+
+No proposal in this row. Owner: COORD.
+
+— P1 (2026-11-30)
+
 <!-- {% endraw %} — keep this the FINAL line: the board is append-only and every append must land INSIDE the raw guard, or Jekyll's Liquid chokes on quoted Go composite-literal syntax (this exact failure took the Pages build down at f37ba28ef). -->

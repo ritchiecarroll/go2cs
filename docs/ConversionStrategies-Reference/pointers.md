@@ -2445,7 +2445,7 @@ func (n *AttrNode) Mode(def int) (int, bool) {
 `Mode` is a method of `Node`, callable on a nil `*Node`. It is emitted exactly as it would be under the
 type's own name, with the alias kept in the signature as Go wrote it:
 
-<!-- source: src/tests/Behavioral/AliasReceiverForms/main.cs:21-28 -->
+<!-- source: src/tests/Behavioral/AliasReceiverForms/main.cs:23-30 -->
 ```csharp
 public static (nint, bool) Mode(this ж<AttrNode> Ꮡn, nint def) {
     ref var n = ref Ꮡn.DerefOrNull();
@@ -2469,11 +2469,20 @@ the TypeScript-Go type-check slice panicked in ast.(*Node).GetResolutionModeOver
 use of such a receiver was a compile error. Census at master 742a3dbb24: 0 alias-typed receivers in the
 standard library on four targets and in the behavioral tree. docs/phase4/DESIGN-alias-receiver-form.md. -->
 
+A function literal inside such a method is named as Go names it, for the type the method belongs to:
+the `[GoFunc]` name of a literal in `func (n *AttrNode) Frame()` is `(*Node).Frame.func1`, and in
+`func (n AttrNode) ValueFrame()` it is `Node.ValueFrame.func1`, the names `runtime.FuncForPC` reports in Go.
+The literal-naming pass reads the receiver from the type checker (`receiverGoName`), not from the receiver's
+syntax. <!-- history: C48 part B re-cut, 2026-11-30. The GoFunc names (funcLitGoNames.go) landed after
+part A and spelled the receiver from its syntax, so master 4e3850f0b8 named these literals
+`(*AttrNode).Namer.func1`; Go names them `main.(*Node).Namer.func1` (go1.26.11, run here). -->
+
 A receiver that is an alias of the POINTER type (`type P = *T`, `func (p P) M()`) is the next section.
 
 (Guarded by the `AliasReceiverForms` behavioral test, output-compared vs `go run`: fifteen receiver
 shapes through aliases, each called on a nil and on a real pointer, with a named-receiver control and a
-value-receiver control; and by the converter tests `TestAliasReceiverTakesTheNamedForm` and
+value-receiver control, and the frame names of literals in three methods declared through the aliases; and by
+the converter tests `TestAliasReceiverTakesTheNamedForm` and
 `TestAliasReceiverEmitsAsNamedReceiver`, the second of which converts one source with alias-typed and
 with named receivers and requires the same emission.)
 
@@ -2495,7 +2504,7 @@ func (p NodePtr) Mode(def int) (int, bool) {
 `Mode` is the pointer method `(*Node).Mode`. It is emitted as it is when the source writes `*Node`, with
 the alias kept where Go writes it:
 
-<!-- source: src/tests/Behavioral/PointerAliasForms/main.cs:21-28 -->
+<!-- source: src/tests/Behavioral/PointerAliasForms/main.cs:23-30 -->
 ```csharp
 public static (nint, bool) Mode(this NodePtr Ꮡp, nint def) {
     ref var p = ref Ꮡp.DerefOrNull();
@@ -2514,6 +2523,8 @@ receivers. A parameter, a local, a field, an element, a map value and a channel 
 are pointers and keep the alias name (`viaParam(NodePtr Ꮡq)`, `internal NodePtr attrs;`,
 `slice<NodePtr>`), a call on one reaches a pointer method without taking the variable's address, and a
 type parameter constrained by the alias (`[P NodePtr]`) is erased to the pointer exactly as `[P *Node]` is.
+A function literal in a method declared through the alias is named for the method Go declares: the
+`[GoFunc]` name in `func (p NodePtr) Frame()` is `(*Node).Frame.func1`, as in the section above.
 
 **The rule in the converter**: a read that decides what a type IS resolves an alias first
 (`types.Unalias(x).(*types.Pointer)`). Only the two type-name renderers read the type as written, which
@@ -2526,13 +2537,17 @@ no box and no entry alias. The fixture did not compile (34 errors at 17 sites), 
 alias-typed receiver at all, only variables of the alias type calling ordinary pointer methods, read 14
 errors at master 742a3dbb24. The standard library spells no pointer through an alias in a default build
 (runtime's `dlogger = *dloggerImpl` is behind the debuglog tag), which is how the class stayed unseen.
-docs/phase4/DESIGN-alias-receiver-form.md, the second amendment of 2026-11-11. -->
+docs/phase4/DESIGN-alias-receiver-form.md, the second amendment of 2026-11-11. Re-cut on master
+4e3850f0b8 for train 22 (third amendment, 2026-11-30): the test named 16 bare reads added since, in the cgo,
+door B, typed-nil boxing, slice widening and promotion code; 13 resolve the alias, and 3 read
+`underlyingOf(x)`, which is `x.Underlying()`, so the test now accepts it as resolved. -->
 
 (Guarded by the `PointerAliasForms` behavioral test, output-compared vs `go run`: seventeen receiver
 shapes through the alias, each on a nil pointer, a real pointer and a real pointer to a zero value, with a
 pointer-receiver and a value-receiver control; then the alias as a parameter, a local, a field, an
 element, a map value, a channel element, a typed nil in an interface, a type-switch case and a type
-parameter's constraint. And by the converter tests `TestPointerAliasEmitsAsPointer`, which converts the
+parameter's constraint, and the frame names of literals in two methods declared through the aliases. And by
+the converter tests `TestPointerAliasEmitsAsPointer`, which converts the
 source as written and with `*Node` and requires one emission, and `TestPointerTypeReadsResolveAliases`.)
 
 ## A pointer PARAMETER is nil-deferring for exactly the reason a receiver is
