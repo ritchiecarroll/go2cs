@@ -646,6 +646,14 @@ type Visitor struct {
 	// after it does not open with a blank line.
 	operandHoistSink *strings.Builder
 	operandHoistEnd  int
+	// shortCircuitPrefix collects, while the right operand of an && or || converts, the sequencing patterns a
+	// multi-value spread in it needs (`g() is var (ᴛ1, ᴛ2) && `); convBinaryExpr writes them at the operand's head,
+	// so they run only when the operand does (operandOrder.go, convShortCircuitOperand). nil outside one, and inside
+	// a func literal's body, whose statements have preludes of their own.
+	shortCircuitPrefix *strings.Builder
+	// shortCircuitTempCount counts the tuple temps a short-circuit prefix numbered from tupleTempIndex: they live in
+	// the operand, not in a prelude, so a loop condition that took one did not spill (visitForStmt, spilledTupleTemps).
+	shortCircuitTempCount int
 	// operandSharedLocals caches, for operandSharedLocalsFile, the locals a call can write (operandOrderSharedLocals).
 	operandSharedLocals     map[*types.Var]bool
 	operandSharedLocalsFile *ast.File

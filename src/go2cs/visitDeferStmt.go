@@ -59,8 +59,10 @@ func (v *Visitor) visitDeferStmt(deferStmt *ast.DeferStmt) {
 	savedOperandHoist := v.hoistedDecls
 	v.hoistedDecls = lambdaContext.deferredDecls
 	endOperandOrder := v.beginOperandOrder(nil, false, append([]ast.Expr{deferStmt.Call.Fun}, deferStmt.Call.Args...)...)
+	endSpreadCallee := v.beginSpreadCalleeOrder(deferStmt.Call)
 	v.hoistedDecls = savedOperandHoist
 	defer endOperandOrder()
+	defer endSpreadCallee()
 
 	paramCount := len(deferStmt.Call.Args)
 
@@ -261,13 +263,24 @@ func (v *Visitor) visitDeferStmt(deferStmt *ast.DeferStmt) {
 		}
 	}
 
+	decls := v.generateCaptureDeclarations()
+	hasDecls := strings.TrimSpace(decls) != ""
+
 	if lambdaContext.deferredDecls != nil && lambdaContext.deferredDecls.Len() > 0 {
 		result.WriteString(lambdaContext.deferredDecls.String())
-		result.WriteString(v.indent(v.indentLevel))
+
+		// The prelude ends its own line, and the capture copies open with a newline and carry their own indent: joined
+		// as they were, the two left a line holding only the indent between them.
+		if hasDecls {
+			decls = strings.TrimPrefix(decls, v.newline)
+		} else {
+			result.WriteString(v.indent(v.indentLevel))
+		}
+
 		wroteDecls = true
 	}
 
-	if decls := v.generateCaptureDeclarations(); strings.TrimSpace(decls) != "" {
+	if hasDecls {
 		result.WriteString(decls)
 		wroteDecls = true
 	}

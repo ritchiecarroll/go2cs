@@ -81,6 +81,16 @@ standard library, and runs on Windows, Linux or macOS. **A longer evening:** lot
 
 ## What converts, but doesn't behave exactly like Go
 
+* **Where Go leaves the order open, go2cs can read a value at a different moment than gc does.** Go orders a
+  statement's calls, but not a plain read of a variable against them. In a few such statements gc reads the variable
+  before a later call writes it, and go2cs reads it after: a map key built from a struct field beside a method call
+  that changes the field (`m[key{s.g, "a"}] + s.poke()`), a local struct passed to an `any` parameter beside a closure
+  call that changes it (`fmt.Println(s, set())`), and a map key a closure captures and changes (`m[k] + setK()`). Both
+  results are valid Go. Code that depends on one of them depends on the compiler, so read the value into a variable
+  before the call.
+  <!-- COORD's measurement at master 4e3850f0b8 (2026-11-30), StatementCallOrder's inplace-mapkey-lit,
+       inplace-iface-closure and inplace-mapkey-closure arms; BOARD row of 2026-11-30 (C2). docs/DESIGN-operand-order.md,
+       "What is never moved", carries the rule. -->
 * **Reflection cannot read a struct whose arrays are held inline.** When a package reads native memory as a
   struct, through `(*T)(unsafe.Pointer(p))`, go2cs lays that struct out as Go does and holds its array fields inside
   it. Indexing, `len`, `range` and printing one of those arrays work as in Go. Reflection over the struct that holds

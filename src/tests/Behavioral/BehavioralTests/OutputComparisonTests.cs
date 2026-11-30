@@ -2753,6 +2753,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckSparseArrayNamedIntKey() => CheckTarget("SparseArrayNamedIntKey");
 
     [TestMethod]
+    public void CheckSpreadCalleeOrder() => CheckTarget("SpreadCalleeOrder");
+
+    [TestMethod]
     public void CheckSpreadOperator() => CheckTarget("SpreadOperator");
 
     [TestMethod]

@@ -87,6 +87,73 @@ untouched.
 - A multi-value call, and a statement whose right side is one (`a, b = f()`) or a comma-ok form. A statement with
   such a call among its hoists keeps C#'s order.
 
+One shape meets the multi-value spread instead: a call whose one argument is a multi-value call, `pick()(g())` or
+`mk().add(g())`. The spread hoists `g()`'s results into tuple temps ahead of the statement, so a callee or a receiver
+that is itself a call is hoisted into the same prelude first, as `evalᴛN` (`hoistSpreadCallee`), and Go's order holds:
+the function value and the receiver, then the arguments. Only a callee or receiver that is a call moves; a function
+name, a func variable and a plain receiver read nothing a call orders. A package-level initializer has no statement
+prelude, but the spread spills there too: into a hidden static tuple field written ahead of the var, or, for a var
+whose initializer runs in its init method, into a statement of that method. The callee follows it: a hidden static
+field of its own, `evalᴛNʗ`, written ahead of the tuple field (static field initializers run in textual order), or a
+statement ahead of the spread's in the init method.
+
+A spread that Go may never reach cannot spill at all: the right operand of `&&` or `||` runs only when the left one
+lets it, and a `case` expression only when the cases before it did not match. Hoisting there ran `g()`, and the
+callee, whatever the left operand was. Such an operand is a bool, so the spread sequences inside it with var
+patterns, which always match (`convShortCircuitOperand`):
+`ok && (pick() is var evalᴛ1 && g() is var (ᴛ1, ᴛ2) && evalᴛ1(ᴛ1, ᴛ2))`. The prefix goes at the head of the whole
+right operand, or of the case's comparison, so it runs before anything else in it; a nested `&&` or `||` opens its own
+for its own right operand. It needs no statement, so a loop condition keeps its header, and a return, an argument, a
+case and a package-level initializer take the same form. A spread in a left operand runs either way and keeps the
+statement's prelude.
+<!-- S4 short-circuit, 2026-11-30 (C2; P3's CHANGES 114135Z, COORD's ruling 120109Z): at master 4e3850f0b8 `if ok &&
+     f(g())` ran g() ahead of the if, and the first S4 cut also hoisted the callee there, so `ok && pick()(g())` ran
+     pick with ok false. `case pick()(g()):` and a defer argument `ok && f(g())` did not compile (CS7036). The
+     census of spreads under && / || or in a case label found 0 in std (production and tests, windows, linux and
+     darwin) and 0 in the behavioral corpus; the probe it was controlled on held 21. -->
+
+The spread is also a trigger of the walk. Its results are evaluated ahead of the expression that holds them, so every
+call, receive and early form the walk records before the spread moves ahead of it, in order (`operandOrderPlan`): into
+the statement's prelude through `beginOperandOrder`, into an operand's or a case label's sequencing prefix as a var
+pattern of its own (`beginPrefixSpreadOrder`, `h() is var evalᴛ1 && g() is var (ᴛ1, ᴛ2) && evalᴛ1 == f(ᴛ1, ᴛ2)`), or
+into a package-level holder (`beginPackageSpreadOrder`), where only the spread moves anything. What moves only for a
+spread moves as whole units, so `newHolder().get()` stays one temp. The spread itself stays where `convExprList` puts
+it, and an earlier spread among the moved units writes its results into the prelude as its unit renders, ahead of it.
+A callee or receiver already moved this way is not hoisted again (`reusePlannedCallee` keys `(pick())` to its call's
+temp), and a send's channel operand that moved needs no `chanᴛN` or `selᴛN` pin. Two limits are named: a statement
+whose read trigger already moves a call past a spread (`s[idx()] + f(g())`) keeps C#'s order, as a statement with a
+multi-value call among its hoists always has
+([Known issues](KnownIssues.md#a-spread-call-runs-before-a-call-to-its-left)); and a spread in a switch tag does not
+compile, since no prelude sink is live while the tag renders
+([Known issues](KnownIssues.md#a-multi-value-spread-in-a-switch-tag-does-not-compile)).
+<!-- Left calls, 2026-11-30 (C2, COORD's GO 18:50Z): at base 39d1e8e13d `x := h() == f(g())` ran g, h, f. Census at
+     go1.26.11 (calls, receives and early forms left of a spread, within the innermost && / || operand): 0 production
+     sites in std on windows, linux and darwin; 2 test sites (html/template and text/template exec_test.go, tVal); 5
+     behavioral sites (PlainSendOperandOrder 4, SelectSendTupleSpread 1). The read-plus-spread limit is uncensused: its
+     predicate needs operandIsMutable, so its population is unmeasured. -->
+
+A `go` or `defer` statement whose own call is the spread (`defer pick()(g())`) takes the temp-parameter form: the tuple
+is the thunk's one argument, evaluated at the statement, and the thunk spreads it when it runs. Its callee or receiver
+call goes into the statement's prelude with the operand hoists (`beginSpreadCalleeOrder`), so it runs at the
+statement, ahead of `g()`, as Go runs it, and not when the thunk runs.
+<!-- S4, 2026-11-30 (C2, COORD's GO NOW 20261130T074538Z): master 4e3850f0b8 printed g before pick and g before mk,
+     and for `defer pickNote()(g())` it ran pickNote at unwind (`defer(ᴛ1 => pickNote()(ᴛ1.Item1, ᴛ1.Item2), g(), ref
+     ᒐ)`); `go sendTo(ch)(g())` ran sendTo on the new goroutine. A deferred call with plain arguments was already
+     right (`defer(pickNote(), one(), 2, ref ᒐ)`). Guards: TestSpreadEvaluatesACalleeOrReceiverThatCallsFirst
+     (src/go2cs/spreadCalleeOrder_test.go) and the behavioral project SpreadCalleeOrder (14 of 31 lines differed from
+     go at 4e3850f0b8; 31 of 31 equal after). Population at go1.26.11: 0 production sites in std on windows, linux and
+     darwin; 172 test sites, all callee shapes, all in internal/sync's hashtriemap_test.go; 0 receiver shapes
+     anywhere in std. Ports f882d4c6ab (claude/c2-eval-order, READY 11-13, never seated) onto this machinery's
+     evalᴛN temps instead of tuple numbers. -->
+
+What gc does where the spec leaves the order open is not always what this walk does. gc reads a few operands at their
+place, before a later call of the same statement writes them, where this walk reads every plain operand after the
+calls. Measured, and left as they are: a map key built from a struct field (`m[key{s.g, "a"}] + s.poke()`), a local
+struct boxed to `any` beside a closure call that writes it (`fmt.Println(s, set())`), and a captured map key a closure
+writes (`m[k] + setK()`). Both orders are valid Go. Limitations.md names them for users, and the BOARD carries the row.
+<!-- Measured by COORD at master 4e3850f0b8 on the i7 (2026-11-30), from StatementCallOrder's inplace arms on
+     claude/c2-eval-order: go printed 11 / {1 1} 1 / 11 where go2cs printed 91 / {9 1} 1 / 91. -->
+
 ## Address-of
 
 `&T{...}` evaluates the literal's elements like any other operands: a call in it is ordered among the statement's
@@ -122,7 +189,8 @@ of an earlier one.
 
 **Limits, which keep C#'s order:**
 
-- `case` expressions: Go evaluates them lazily, top to bottom, so none can move ahead of the switch;
+- `case` expressions: Go evaluates them lazily, top to bottom, so none can move ahead of the switch (a multi-value
+  spread in one sequences inside its comparison instead);
 - package-level initializers, which have no statement prelude to write into;
 - a statement with a multi-value call or a comma-ok form among its hoists, such as `x := g + sum(two())`.
 - a division or other operation that can panic: gc runs the statement's calls before it, and C# panics at its place.
@@ -138,7 +206,7 @@ A hoist is `var evalᴛN = <call>;`, numbered per function. A func literal share
 a literal's hoist inside a statement that has one of its own takes the next number and never shadows it (CS0136). It does not take the converter's per-file tuple counter
 (`tupleTempIndex`): a hoist numbered there would renumber every later tuple temp in the file, and the change would
 reach lines it does not touch. A loop header learns that its condition spilled from `operandHoistCount`, as it learns
-of a tuple spread from `tupleTempIndex`.
+of a tuple spread from `spilledTupleTemps`, which leaves out the tuple temps a short-circuit operand kept.
 
 A hoist renders with no expression context (`convExpr(hoist, nil)`). That cannot change its text: a hoist is a call,
 a receive or an early form. A call's context carries only the lambda context; its other fields (the argument and
