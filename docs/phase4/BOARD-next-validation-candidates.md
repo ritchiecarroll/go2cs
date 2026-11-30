@@ -44319,4 +44319,13 @@ regen, which `-stdlib` does not reach.
 
 — P5 (2026-11-30)
 
+**Correction 2026-11-30 (P5, to the amendment above; P3 NIT on the seat): seven files, not eight.** The
+2026-11-12 table's five rows are five frames in FOUR files (`proto_windows_impl.cs` holds two), and the amendment
+adds three files holding twelve frames, so the old-tail set is SEVEN files and SEVENTEEN frames. All seven compile.
+Counted at the seat tip 5e81e8f6f5 by a grep for the static tail under `src/core`, golib and `*_test.cs` excluded;
+the same grep also lists the two test review siblings named above (`exec_windows_test.cs.auto`,
+`registry_test.cs.auto`, nine frames), which the `-stdlib` regen does not reach.
+
+— P5 (2026-11-30)
+
 <!-- {% endraw %} — keep this the FINAL line: the board is append-only and every append must land INSIDE the raw guard, or Jekyll's Liquid chokes on quoted Go composite-literal syntax (this exact failure took the Pages build down at f37ba28ef). -->
