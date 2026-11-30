@@ -36,8 +36,9 @@ import (
 //
 // What is never hoisted, and what a call never reorders:
 //   - an operand of && or ||, which runs only after the left one: an && or || that holds a call moves whole or not
-//     at all;
-//   - an element of a map literal, which moves with its literal;
+//     at all, except that a multi-value spread in its left operand opens it, so the calls before the spread move and
+//     the right operand stays one conditional unit (operandOrderPlan);
+//   - an element of a map literal, which moves with its literal, except that a multi-value spread in it opens it;
 //   - a func literal's body, which is another function;
 //   - a multi-value call, and a statement whose right side is one (a, b = f()) or a comma-ok form.
 //
@@ -63,6 +64,39 @@ type operandOrderWalk struct {
 	v      *Visitor
 	stack  []ast.Expr
 	events []operandOrderEvent
+
+	// spreads, when set, opens the ordered units that hold one of these spreads where it always runs (operandOrderPlan):
+	// an && or || whose left operand holds it, and a map literal. Their calls become events, so what Go runs before the
+	// spread can move ahead of it; an && or || keeps its right operand as one conditional unit, which never moves alone.
+	spreads     map[ast.Expr]bool
+	conditional map[ast.Expr]bool
+}
+
+// holdsSpread reports whether expr holds one of the walk's spreads, outside func literals.
+func (w *operandOrderWalk) holdsSpread(expr ast.Expr) bool {
+	if w.spreads == nil {
+		return false
+	}
+
+	found := false
+
+	ast.Inspect(expr, func(node ast.Node) bool {
+		if found {
+			return false
+		}
+
+		if _, isFuncLit := node.(*ast.FuncLit); isFuncLit {
+			return false
+		}
+
+		if e, isExpr := node.(ast.Expr); isExpr && w.spreads[e] {
+			found = true
+		}
+
+		return !found
+	})
+
+	return found
 }
 
 func (w *operandOrderWalk) record(node ast.Expr, kind operandOrderKind) {
@@ -136,7 +170,21 @@ func (w *operandOrderWalk) walk(expr ast.Expr) {
 			// literal is one ordered unit: a call when it holds one, like && and ||, and otherwise an early form when it
 			// reads an operand a call can write. Either way it moves whole.
 			if operandHoldsCall(v, e) {
-				w.walkUnit(e, operandOrderCall, nil)
+				if !w.holdsSpread(e) {
+					w.walkUnit(e, operandOrderCall, nil)
+					return
+				}
+
+				// Opened for a spread: the elements are ordinary events, in place, so what precedes the spread moves.
+				for _, elt := range e.Elts {
+					if kv, ok := elt.(*ast.KeyValueExpr); ok {
+						w.walk(kv.Key)
+						w.walk(kv.Value)
+					} else {
+						w.walk(elt)
+					}
+				}
+
 				return
 			}
 
@@ -190,7 +238,26 @@ func (w *operandOrderWalk) walk(expr ast.Expr) {
 		if e.Op == token.LAND || e.Op == token.LOR {
 			// One ordered unit when it holds a call: its right operand runs only after its left, so it moves whole.
 			if operandHoldsCall(v, e) {
-				w.walkUnit(e, operandOrderCall, nil)
+				if !w.holdsSpread(e.X) {
+					w.walkUnit(e, operandOrderCall, nil)
+					return
+				}
+
+				// Opened for a spread in its left operand, which always runs: the left operand's events are the
+				// statement's, and the right operand is one conditional unit after them.
+				w.walk(e.X)
+
+				if operandHoldsCall(v, e.Y) {
+					if w.conditional == nil {
+						w.conditional = map[ast.Expr]bool{}
+					}
+
+					w.conditional[e.Y] = true
+					w.walkUnit(e.Y, operandOrderCall, nil)
+				} else {
+					w.walk(e.Y)
+				}
+
 				return
 			}
 		}
@@ -727,19 +794,23 @@ func (v *Visitor) spreadSources(exprs []ast.Expr) map[ast.Expr]bool {
 // operandOrderPlan is operandOrderHoists. readTriggers false plans only for the spreads: a sequencing prefix and a
 // package-level initializer move what runs before a spread, and nothing for a read, which needs a statement.
 func (v *Visitor) operandOrderPlan(stores []ast.Expr, readStores bool, exprs []ast.Expr, readTriggers bool) []ast.Expr {
-	walk := &operandOrderWalk{v: v}
-
-	for _, store := range stores {
-		if readStores {
-			walk.walk(store)
-		} else {
-			walk.walkStore(store)
+	walkAll := func(walk *operandOrderWalk) *operandOrderWalk {
+		for _, store := range stores {
+			if readStores {
+				walk.walk(store)
+			} else {
+				walk.walkStore(store)
+			}
 		}
+
+		for _, expr := range exprs {
+			walk.walk(expr)
+		}
+
+		return walk
 	}
 
-	for _, expr := range exprs {
-		walk.walk(expr)
-	}
+	walk := walkAll(&operandOrderWalk{v: v})
 
 	// A call must move when a read evaluated before it can see its write: a read whose every enclosing unit also
 	// encloses the call. A read inside an earlier call or early form is evaluated when that unit runs, before the call
@@ -769,6 +840,18 @@ func (v *Visitor) operandOrderPlan(stores []ast.Expr, readStores bool, exprs []a
 	// C#'s order for the whole statement (a named limit, docs/DESIGN-operand-order.md).
 	sources := v.spreadSources(append(append([]ast.Expr{}, stores...), exprs...))
 
+	// A spread inside an ordered unit (an && or || left operand, a map literal) is evaluated ahead of the statement all
+	// the same, so with no read trigger the walk opens those units and what Go runs before the spread moves too:
+	// `h() == f(g()) && ok` runs h, g, f. An opened && or || keeps its right operand as one conditional unit, which must
+	// never move alone; a plan that would move one keeps the units closed.
+	if last < 0 && len(sources) > 0 {
+		opened := walkAll(&operandOrderWalk{v: v, spreads: sources})
+
+		if hoists, ok := v.spreadOrderPlan(opened, sources, stores, exprs); ok {
+			return hoists
+		}
+	}
+
 	for _, event := range walk.events[:last+1] {
 		if sources[event.node] {
 			sources = nil
@@ -785,11 +868,13 @@ func (v *Visitor) operandOrderPlan(stores []ast.Expr, readStores bool, exprs []a
 	}
 
 	// What moves only for a spread moves as whole units: a call inside another moved unit runs when that unit runs, and
-	// every event between them in the walk's order lies inside it, so `newHolder().get()` stays one temp.
+	// every event between them in the walk's order lies inside it, so `newHolder().get()` stays one temp. An event inside
+	// a spread itself runs as part of it, ahead of its results in either form, so it stays: the receiver of
+	// `template.Must(template.New(n).Parse(t))` is not to the left of the spread.
 	spreadMoved := map[ast.Expr]bool{}
 
 	for _, event := range walk.events[readLast+1 : last+1] {
-		if event.kind != operandOrderRead && !sources[event.node] {
+		if event.kind != operandOrderRead && !sources[event.node] && !operandEnclosedBy(event.ancestors, sources) {
 			spreadMoved[event.node] = true
 		}
 	}
@@ -801,7 +886,7 @@ func (v *Visitor) operandOrderPlan(stores []ast.Expr, readStores bool, exprs []a
 			continue
 		}
 
-		if i > readLast && operandEnclosedBy(event.ancestors, spreadMoved) {
+		if i > readLast && (operandEnclosedBy(event.ancestors, spreadMoved) || operandEnclosedBy(event.ancestors, sources)) {
 			continue
 		}
 
@@ -813,6 +898,51 @@ func (v *Visitor) operandOrderPlan(stores []ast.Expr, readStores bool, exprs []a
 	}
 
 	return hoists
+}
+
+// spreadOrderPlan is operandOrderPlan's spread trigger over a walk that opened the ordered units holding a spread
+// (operandOrderWalk.spreads), when no read moves a call: every call, receive and early form before a spread moves
+// ahead of it, in order, as whole units, and nothing inside a spread moves. ok is false when the plan would move an
+// opened && or ||'s right operand alone, or a form the walk does not know lies before a hoist: the caller then keeps
+// the units closed.
+func (v *Visitor) spreadOrderPlan(walk *operandOrderWalk, sources map[ast.Expr]bool, stores, exprs []ast.Expr) (hoists []ast.Expr, ok bool) {
+	last := -1
+
+	for i, event := range walk.events {
+		if sources[event.node] && i-1 > last {
+			last = i - 1
+		}
+	}
+
+	moved := map[ast.Expr]bool{}
+
+	for _, event := range walk.events[:last+1] {
+		if event.kind != operandOrderRead && !sources[event.node] && !operandEnclosedBy(event.ancestors, sources) {
+			moved[event.node] = true
+		}
+	}
+
+	for _, event := range walk.events[:last+1] {
+		if event.kind == operandOrderRead || sources[event.node] {
+			continue
+		}
+
+		if operandEnclosedBy(event.ancestors, moved) || operandEnclosedBy(event.ancestors, sources) {
+			continue
+		}
+
+		if walk.conditional[event.node] {
+			return nil, false
+		}
+
+		hoists = append(hoists, event.node)
+	}
+
+	if len(hoists) > 0 && !operandOrderCovers(v, walk.events, hoists, stores, exprs) {
+		return nil, false
+	}
+
+	return hoists, true
 }
 
 // operandOrderCovers is the fail-safe: every call, receive and early form the statement evaluates before its last hoist
@@ -1038,14 +1168,15 @@ func (v *Visitor) hoistSpreadCallee(callExpr *ast.CallExpr, callExprContext *Cal
 	case v.shortCircuitPrefix != nil:
 		// The right operand of an && or || runs only when its left lets it, so nothing in it may move ahead of the
 		// statement. The spread there sequences inside the operand (convShortCircuitOperand), and the callee leads it:
-		// `pick() is var evalᴛ1 && g() is var (ᴛ1, ᴛ2) && evalᴛ1(ᴛ1, ᴛ2)`.
+		// `(pick()) is var evalᴛ1 && g() is var (ᴛ1, ᴛ2) && evalᴛ1(ᴛ1, ᴛ2)`. The moved unit is parenthesized because C#'s
+		// `is` binds tighter than ==, &, ^, |, && and ||.
 		if v.operandTemps == nil {
 			v.operandTemps = map[ast.Expr]string{}
 		}
 
 		rendered := v.convExpr(ast.Unparen(hoist), nil)
 		name := v.shortCircuitTempName("eval")
-		v.shortCircuitPrefix.WriteString(fmt.Sprintf("%s is var %s && ", rendered, name))
+		v.shortCircuitPrefix.WriteString(fmt.Sprintf("(%s) is var %s && ", rendered, name))
 		v.operandTemps[hoist] = name
 
 		return func() {
@@ -1200,9 +1331,11 @@ func (v *Visitor) spreadOrderHoists(expr ast.Expr) []ast.Expr {
 }
 
 // beginPrefixSpreadOrder keeps Go's order inside a sequencing prefix (convShortCircuitOperand, a case label): what runs
-// before a spread of expr leads the prefix as a pattern of its own, `h() is var evalᴛ1 && g() is var (ᴛ1, ᴛ2) &&
+// before a spread of expr leads the prefix as a pattern of its own, `(h()) is var evalᴛ1 && g() is var (ᴛ1, ᴛ2) &&
 // evalᴛ1 == f(ᴛ1, ᴛ2)`, ahead of the spread's own pattern, which convExprList writes as the expression renders. A var
-// pattern always matches, so the prefix only orders. It returns the function that ends the expression.
+// pattern always matches, so the prefix only orders. The moved unit is parenthesized: C#'s `is` binds tighter than
+// ==, &, ^, |, && and ||, so `p() && q() is var evalᴛ1` would test only q() and skip the rest when p() is false. It
+// returns the function that ends the expression.
 func (v *Visitor) beginPrefixSpreadOrder(expr ast.Expr) func() {
 	if v.shortCircuitPrefix == nil {
 		return func() {}
@@ -1221,7 +1354,7 @@ func (v *Visitor) beginPrefixSpreadOrder(expr ast.Expr) func() {
 	for _, hoist := range hoists {
 		rendered := v.convExpr(ast.Unparen(hoist), nil)
 		name := v.shortCircuitTempName("eval")
-		v.shortCircuitPrefix.WriteString(fmt.Sprintf("%s is var %s && ", rendered, name))
+		v.shortCircuitPrefix.WriteString(fmt.Sprintf("(%s) is var %s && ", rendered, name))
 		v.operandTemps[hoist] = name
 	}
 

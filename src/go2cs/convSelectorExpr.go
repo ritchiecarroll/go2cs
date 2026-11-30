@@ -3187,6 +3187,8 @@ func (v *Visitor) declareReceiverCopy(name, initExpr string, selectorExpr *ast.S
 	}
 
 	if v.shortCircuitPrefix != nil {
+		// Unparenthesized: initExpr is a receiver expression (an ident, a selector, an index, a call, or `~` over one),
+		// each of which binds tighter than `is`.
 		v.shortCircuitPrefix.WriteString(fmt.Sprintf("%s is var %s && ", initExpr, name))
 		return
 	}

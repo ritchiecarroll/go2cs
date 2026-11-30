@@ -817,7 +817,11 @@ for the read, and a statement ordered that way with a spread among its calls kee
      literal, after earlier calls of the same literal). BOARD row of 2026-11-30 (C2), OPEN.
      NARROWED 2026-11-30 (C2, claude/c2-spread-left-calls): the calls Go runs before a spread now move ahead of it in a
      statement, an && / || operand, a case and a package-level initializer; what remains is a statement the read
-     trigger already orders (`s[idx()] + f(g())`), whose population is unmeasured (its predicate needs operandIsMutable). -->
+     trigger already orders (`s[idx()] + f(g())`), whose population is unmeasured (its predicate needs operandIsMutable).
+     NARROWED again 2026-11-30 (C2, P3 review of 368e8ef81b): a spread in the LEFT operand of an && or || and one in a
+     map literal now move what Go runs before them too (`h() == f(g()) && p`, `k() + b2i(fb(g()) && ok)`,
+     `map[int]int{h(): f(g())}`). In a statement the read trigger orders, those units stay closed as well, so the
+     remainder is still exactly the read-ordered statement. -->
 
 ## A multi-value spread in a switch tag does not compile {#a-multi-value-spread-in-a-switch-tag-does-not-compile}
 
