@@ -1,6 +1,9 @@
 package main
 
-import "fmt"
+import (
+	"fmt"
+	"runtime"
+)
 
 // A method's receiver type may be written through an ALIAS (`type AttrNode = Node`, then
 // `func (n *AttrNode) Mode()`), and such a method is the method of the type the alias denotes. This
@@ -162,4 +165,28 @@ func main() {
 	run("non-nil", &holder{attrs: &Node{kind: 3, name: "attrs"}, list: &List{1, 2}})
 	// A real pointer to a struct that holds its zero value is not nil.
 	run("zero value", &holder{attrs: &Node{}, list: &List{}})
+
+	frames := &Node{}
+	fmt.Println(frames.Frame()())
+	fmt.Println(frames.ValueFrame()())
+	fmt.Println(frames.ChainFrame()())
 }
+
+// A function literal in a method declared through the alias is named for the type the alias denotes,
+// as Go names it: (*Node).Frame.func1, not (*AttrNode).Frame.func1. Each line prints the name the
+// literal's frame reports. Every method here is //go:noinline, so Go's names are the declared ones.
+
+//go:noinline
+func here() string {
+	pc, _, _, _ := runtime.Caller(1)
+	return runtime.FuncForPC(pc).Name()
+}
+
+//go:noinline
+func (n *AttrNode) Frame() func() string { return func() string { return here() } }
+
+//go:noinline
+func (n AttrNode) ValueFrame() func() string { return func() string { return here() } }
+
+//go:noinline
+func (c *Chain) ChainFrame() func() string { return func() string { return here() } }

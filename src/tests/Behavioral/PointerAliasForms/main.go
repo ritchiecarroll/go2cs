@@ -1,6 +1,9 @@
 package main
 
-import "fmt"
+import (
+	"fmt"
+	"runtime"
+)
 
 // A pointer type may be written through an ALIAS (`type NodePtr = *Node`), and a value of that type is
 // a pointer whatever its spelling: as a method's receiver (`func (p NodePtr) Mode()`, which Go accepts
@@ -269,4 +272,23 @@ func main() {
 
 	setKind(linked, 21)
 	fmt.Println(linked.kind, isNilOf(linked), isNilOf[NodePtr](nil), kindVia(linked))
+
+	fmt.Println(linked.Frame()())
+	fmt.Println(linked.ChainFrame()())
 }
+
+// A function literal in a method declared through the pointer alias is named for the method Go
+// declares, (*Node).Frame.func1, not NodePtr.Frame.func1. Each line prints the name the literal's
+// frame reports. Every method here is //go:noinline, so Go's names are the declared ones.
+
+//go:noinline
+func here() string {
+	pc, _, _, _ := runtime.Caller(1)
+	return runtime.FuncForPC(pc).Name()
+}
+
+//go:noinline
+func (p NodePtr) Frame() func() string { return func() string { return here() } }
+
+//go:noinline
+func (p ChainPtr) ChainFrame() func() string { return func() string { return here() } }
