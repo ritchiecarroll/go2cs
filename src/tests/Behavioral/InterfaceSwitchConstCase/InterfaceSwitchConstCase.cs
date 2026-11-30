@@ -1,0 +1,363 @@
+namespace go;
+
+using fmt = fmt_package;
+
+partial class main_package {
+
+partial struct MyInt /*num:nint*/;
+
+partial struct MyString /*@string*/;
+
+public static UntypedInt K => 2;
+public static readonly @string S = "ess"u8;
+public static UntypedFloat F => 0.5;
+public static UntypedInt R => /* 'r' */ 114;
+public const int64 T = 7;
+public static MyInt M => 4;
+public static readonly MyString N = "n"u8;
+
+internal static any get(any v) { return v; }
+
+internal static @string kinds(any x) {
+    switch (x) {
+    case 1: {
+        return "int";
+    }
+    case 2.5D: {
+        return "float";
+    }
+    case (rune)'a': {
+        return "rune";
+    }
+    case var ᴛ when AreEqual(ᴛ, "a"u8): {
+        return "string";
+    }
+    case var ᴛ when AreEqual(ᴛ, 1D + 2D.i()): {
+        return "complex";
+    }
+    case var ᴛ when AreEqual(ᴛ, true): {
+        return "bool";
+    }}
+
+    return fmt.Sprintf("none(%T)"u8, x);
+}
+
+internal static @string named(any x) {
+    switch (x) {
+    case var ᴛ when AreEqual(ᴛ, K): {
+        return "K";
+    }
+    case var ᴛ when AreEqual(ᴛ, S): {
+        return "S";
+    }
+    case var ᴛ when AreEqual(ᴛ, F): {
+        return "F";
+    }
+    case var ᴛ when AreEqual(ᴛ, R): {
+        return "R";
+    }
+    case T: {
+        return "T";
+    }
+    case var ᴛ when AreEqual(ᴛ, M): {
+        return "M";
+    }
+    case var ᴛ when AreEqual(ᴛ, N): {
+        return "N";
+    }
+    case var ᴛ when AreEqual(ᴛ, ((MyInt)9)): {
+        return "MyInt(9)";
+    }}
+
+    return fmt.Sprintf("none(%T)"u8, x);
+}
+
+internal static @string exprs(any x) {
+    switch (x) {
+    case var ᴛ when AreEqual(ᴛ, 1 + 1): {
+        return "1+1";
+    }
+    case var ᴛ when AreEqual(ᴛ, (1 << 3)): {
+        return "1<<3";
+    }
+    case var ᴛ when AreEqual(ᴛ, -1): {
+        return "-1";
+    }
+    case var ᴛ when AreEqual(ᴛ, 2 * K): {
+        return "2*K";
+    }
+    case var ᴛ when AreEqual(ᴛ, "a"u8 + "b"u8): {
+        return "a+b";
+    }
+    case var ᴛ when AreEqual(ᴛ, S + "!"): {
+        return "S+!";
+    }
+    case var ᴛ when AreEqual(ᴛ, (rune)'a' + 1): {
+        return "'a'+1";
+    }
+    case var ᴛ when AreEqual(ᴛ, 1.0D / 4D): {
+        return "1.0/4";
+    }}
+
+    return fmt.Sprintf("none(%T)"u8, x);
+}
+
+internal static @string multi(any x) {
+    switch (x) {
+    case 10 or 11 or 12: {
+        return "10-12";
+    }
+    case var ᴛ when AreEqual(ᴛ, 20) || AreEqual(ᴛ, "twenty"u8) || AreEqual(ᴛ, 20.5D) || AreEqual(ᴛ, false): {
+        return "mixed";
+    }
+    case var ᴛ when AreEqual(ᴛ, "x"u8) || AreEqual(ᴛ, "y"u8): {
+        return "x|y";
+    }}
+
+    return fmt.Sprintf("none(%T)"u8, x);
+}
+
+internal static @string defaultFirst(any x) {
+    switch (x) {
+    default: {
+        return "default";
+    }
+    case 1: {
+        return "one";
+    }
+    case var ᴛ when AreEqual(ᴛ, "a"u8): {
+        return "a";
+    }}
+
+}
+
+internal static @string defaultMiddle(any x) {
+    switch (x) {
+    case 1: {
+        return "one";
+    }
+    default: {
+        return "default";
+    }
+    case var ᴛ when AreEqual(ᴛ, "a"u8): {
+        return "a";
+    }}
+
+}
+
+internal static @string defaultLast(any x) {
+    switch (x) {
+    case 1: {
+        return "one";
+    }
+    case var ᴛ when AreEqual(ᴛ, "a"u8): {
+        return "a";
+    }
+    default: {
+        return "default";
+    }}
+
+}
+
+internal static @string fall(any x) {
+    @string @out = "";
+    var matchᴛ1 = false;
+    if (x is 1) { matchᴛ1 = true;
+        @out += "one,"u8;
+        fallthrough = true;
+    }
+    if (fallthrough || !matchᴛ1 && AreEqual(x, "a"u8)) { matchᴛ1 = true;
+        @out += "a,"u8;
+        fallthrough = true;
+    }
+    if (fallthrough || !matchᴛ1 && x is 2.5D) { matchᴛ1 = true;
+        @out += "2.5,"u8;
+    }
+    else if (x is 3) {
+        @out += "three,"u8;
+    }
+    else if (!matchᴛ1) { /* default: */
+        @out += "default,"u8;
+    }
+
+    return @out;
+}
+
+internal static @string call(any x) {
+    switch (get(x)) {
+    case 1: {
+        return "one";
+    }
+    case var ᴛ when AreEqual(ᴛ, "a"u8): {
+        return "a";
+    }
+    case var ᴛ when AreEqual(ᴛ, 1 + 1): {
+        return "two";
+    }}
+
+    return "none";
+}
+
+internal static @string typed(any x) {
+    switch (x) {
+    case var ᴛ when AreEqual(ᴛ, (int8)1): {
+        return "int8";
+    }
+    case var ᴛ when AreEqual(ᴛ, (int16)1): {
+        return "int16";
+    }
+    case var ᴛ when AreEqual(ᴛ, (int32)1): {
+        return "int32";
+    }
+    case var ᴛ when AreEqual(ᴛ, (int64)1): {
+        return "int64";
+    }
+    case var ᴛ when AreEqual(ᴛ, (nuint)1): {
+        return "uint";
+    }
+    case var ᴛ when AreEqual(ᴛ, (uint8)1): {
+        return "uint8";
+    }
+    case var ᴛ when AreEqual(ᴛ, (uint16)1): {
+        return "uint16";
+    }
+    case var ᴛ when AreEqual(ᴛ, (uint32)1): {
+        return "uint32";
+    }
+    case var ᴛ when AreEqual(ᴛ, (uint64)1): {
+        return "uint64";
+    }
+    case var ᴛ when AreEqual(ᴛ, (uintptr)1): {
+        return "uintptr";
+    }
+    case var ᴛ when AreEqual(ᴛ, (float32)1F): {
+        return "float32";
+    }
+    case var ᴛ when AreEqual(ᴛ, (float64)1D): {
+        return "float64";
+    }
+    case var ᴛ when AreEqual(ᴛ, (nint)1): {
+        return "int";
+    }
+    case var ᴛ when AreEqual(ᴛ, ((MyString)(@string)"a")): {
+        return "MyString";
+    }
+    case var ᴛ when AreEqual(ᴛ, ((@string)"a"u8)): {
+        return "string";
+    }
+    case var ᴛ when AreEqual(ᴛ, default): {
+        return "nil";
+    }}
+
+    return fmt.Sprintf("none(%T)"u8, x);
+}
+
+internal static @string tagless(any y) {
+    switch (ᐧ) {
+    case {} when y is 2: {
+        return "y==2";
+    }
+    case {} when AreEqual(y, (nint)(-1)): {
+        return "y==-1";
+    }
+    case {} when AreEqual(y, (@string)("s")): {
+        return "y==s";
+    }
+    case {} when AreEqual(y, (nint)(K)): {
+        return "y==K";
+    }
+    case {} when !AreEqual(y, (nint)0) && AreEqual(y, 2.5D): {
+        return "y==2.5";
+    }
+    case {} when AreEqual((nint)3, y): {
+        return "3==y";
+    }}
+
+    return fmt.Sprintf("none(%T)"u8, y);
+}
+
+internal static @string ifs(any y) {
+    if (AreEqual(y, (nint)2)) {
+        return "y==2";
+    }
+    if (AreEqual(y, (@string)("s"))) {
+        return "y==s";
+    }
+    if (!AreEqual(y, (nint)0)) {
+        return "y!=0";
+    }
+    return "y==0";
+}
+
+// Hoisted @string literals (single allocation; Go keeps these in RODATA)
+private static readonly @string essˢ = "ess"u8;
+private static readonly object essˢ2 = (@string)"ess!"u8;
+private static readonly object twentyˢ = (@string)"twenty"u8;
+
+internal static void main() {
+    var widths = slice<any>([(nint)1, (int8)1, (int16)1, (int32)1, (int64)1, (nuint)1, (uint8)1, (uint16)1, (uint32)1, (uint64)1,
+        (uintptr)1, (float32)1F, (float64)1D, (MyInt)1]);
+
+    fmt.Println("kinds");
+    foreach (var (_, x) in range(append(widths, (any)2.5D, (any)((float32)2.5F), (any)((rune)'a'), (any)((byte)'a'), (any)((@string)"a"), (any)((MyString)(@string)"a"), (any)(1D + 2D.i()), (any)((complex64)(1F + 2F.i())), (any)(true), (any)(default)))) {
+        fmt.Printf("  %T %v -> %s\n"u8, x, x, kinds(x));
+    }
+
+    fmt.Println("named");
+    foreach (var (_, x) in range(slice<any>([(nint)2, (int64)2, essˢ, (MyString)(@string)essˢ, 0.5D, (float32)0.5F, (rune)'r', (int64)7, (nint)7, (MyInt)4, (nint)4,
+        (MyString)(@string)"n", (@string)"n", (MyInt)9, (nint)9]))) {
+        fmt.Printf("  %T %v -> %s\n"u8, x, x, named(x));
+    }
+
+    fmt.Println("exprs");
+    foreach (var (_, x) in range(slice<any>([(nint)2, (nint)8, (nint)(-1), (nint)4, (@string)"ab", essˢ2, (rune)'b', (nint)98, 0.25D, (int64)2, (uint8)8]))) {
+        fmt.Printf("  %T %v -> %s\n"u8, x, x, exprs(x));
+    }
+
+    fmt.Println("multi");
+    foreach (var (_, x) in range(slice<any>([(nint)10, (nint)12, (int16)11, (nint)20, twentyˢ, 20.5D, false, (@string)"y", (MyString)(@string)"x", (nint)13]))) {
+        fmt.Printf("  %T %v -> %s\n"u8, x, x, multi(x));
+    }
+
+    fmt.Println("default");
+    foreach (var (_, x) in range(slice<any>([(nint)1, (@string)"a", (int64)1, (MyString)(@string)"a", default]))) {
+        fmt.Printf("  %T %v -> %s %s %s\n"u8, x, x, defaultFirst(x), defaultMiddle(x), defaultLast(x));
+    }
+
+    fmt.Println("fall");
+    foreach (var (_, x) in range(slice<any>([(nint)1, (@string)"a", 2.5D, (nint)3, (int64)1, (@string)"b"]))) {
+        fmt.Printf("  %T %v -> %s\n"u8, x, x, fall(x));
+    }
+
+    fmt.Println("call");
+    foreach (var (_, x) in range(slice<any>([(nint)1, (@string)"a", (nint)2, (int32)1, (MyString)(@string)"a"]))) {
+        fmt.Printf("  %T %v -> %s\n"u8, x, x, call(x));
+    }
+
+    fmt.Println("typed");
+    foreach (var (_, x) in range(append(widths, (any)((@string)"a"), (any)((MyString)(@string)"a"), (any)(default)))) {
+        fmt.Printf("  %T %v -> %s\n"u8, x, x, typed(x));
+    }
+
+    fmt.Println("strings");
+    fmt.Println(" ", "a"u8 < "b"u8, "b"u8 >= "a"u8, "ab"u8 > "b"u8, "b"u8 <= "ab"u8, ""u8 < "a"u8);
+    fmt.Println(" ", S < "f", S + "x" > "ess", ("a"u8 + "b"u8) < "ac"u8, N < "o"u8);
+    fmt.Println(" ", "a"u8 == "a"u8, "a"u8 != "a"u8, "ab"u8 == "a"u8 + "b"u8, S == "ess", "é"u8 > "z"u8);
+    fmt.Println(" ", "ab"u8[..1] == "a", "ab"u8[..1] != "a", "ab"u8[1..] < "c", "abc"u8[..2] >= "ab");
+
+    fmt.Println("tagless");
+    foreach (var (_, y) in range(slice<any>([(nint)2, (int32)2, (nint)(-1), (@string)"s", (MyString)(@string)"s", 2.5D, (float32)2.5F, (nint)3, (int8)3, (nint)0, default]))) {
+        fmt.Printf("  %T %v -> %s %s\n"u8, y, y, tagless(y), ifs(y));
+    }
+
+    fmt.Println("separators");
+    @string ls = " ";
+    @string ps = " ";
+    fmt.Println(" ", len(ls), len(ps), ls == "\u2028"u8, ps == "\u2029"u8, slice<byte>("a b c"u8));
+    @string nel = "xy";
+    var lr = (rune)' ';
+    @string raw = @"p q r";
+    fmt.Println(" ", len(nel), nel == "x\u0085y"u8, lr == '\u2028', len(raw), raw == "p\u2028q\u2029r"u8);
+}
+
+} // end main_package

@@ -1261,6 +1261,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckInterfaceMapKeyPointer() => CheckTarget("InterfaceMapKeyPointer");
 
     [TestMethod]
+    public void CheckInterfaceSwitchConstCase() => CheckTarget("InterfaceSwitchConstCase");
+
+    [TestMethod]
     public void CheckInterfaceToInterfaceAdapter() => CheckTarget("InterfaceToInterfaceAdapter");
 
     [TestMethod]
