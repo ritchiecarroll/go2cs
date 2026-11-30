@@ -872,6 +872,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckFuncMethodSameNameCollision() => CheckTarget("FuncMethodSameNameCollision");
 
     [TestMethod]
+    public void CheckFuncResultSpreadConversion() => CheckTarget("FuncResultSpreadConversion");
+
+    [TestMethod]
     public void CheckFuncTypeNilConversion() => CheckTarget("FuncTypeNilConversion");
 
     [TestMethod]

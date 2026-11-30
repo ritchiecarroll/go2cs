@@ -56,15 +56,15 @@ internal static Action<error> gb = builtin.NilSafeDelegateConversion<Action<erro
 
 internal static void main() {
     var (ᴛ1, ᴛ2) = context.WithCancelCause(context.Background());
-    use(ᴛ1, ᴛ2);
+    use(ᴛ1, builtin.NilSafeDelegateConversion<Action<error>, context.CancelCauseFunc>(ᴛ2));
     var (ᴛ3, ᴛ4) = pairS();
-    use(ᴛ3, ᴛ4);
+    use(ᴛ3, builtin.NilSafeDelegateConversion<Action<error>, context.CancelCauseFunc>(ᴛ4));
     var (ᴛ5, ᴛ6) = two();
-    useNamed(ᴛ5, ᴛ6);
+    useNamed(ᴛ5, builtin.NilSafeDelegateConversion<Stop, Action<error>>(ᴛ6));
     var (ᴛ7, ᴛ8) = twoNil();
-    useNamed(ᴛ7, ᴛ8);
+    useNamed(ᴛ7, builtin.NilSafeDelegateConversion<Stop, Action<error>>(ᴛ8));
     var (ᴛ9, ᴛ10, ᴛ11) = labeled();
-    useMany(ᴛ9, ᴛ10, ᴛ11);
+    useMany(ᴛ9, builtin.NilSafeDelegateConversion<Action<error>, Stop>(ᴛ10), builtin.NilSafeDelegateConversion<Action<error>, Stop>(ᴛ11));
 
     var (aᴛ1, bᴛ1) = pair();
     Action<error> a = builtin.NilSafeDelegateConversion<Action<error>, context.CancelCauseFunc>(aᴛ1);
