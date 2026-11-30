@@ -3143,10 +3143,22 @@ func (v *Visitor) writeLinknameForwarder(signature *types.Signature, alias strin
 	args := make([]string, params.Len())
 	locals := make([]string, params.Len())
 
+	// An assembly sibling whose pointer parameters ref lowering rewrote takes `ref` at those positions.
+	var refPositions map[int]bool
+
+	if alias == "" {
+		refPositions = v.asmForwardSiblingRefPositions()
+	}
+
 	for i := 0; i < params.Len(); i++ {
 		param := params.At(i)
 		name := v.linknameForwardArgName(param, i, dupBlank, signature.Variadic() && i == params.Len()-1)
 		locals[i] = name
+
+		if refPositions[i] {
+			args[i] = fmt.Sprintf("ref (%s).DerefOrNull()", name)
+			continue
+		}
 
 		if v.isUintptrBridgeable(param.Type()) {
 			name = "(uintptr)" + name

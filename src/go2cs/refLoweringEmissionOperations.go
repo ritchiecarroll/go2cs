@@ -72,7 +72,19 @@ func (v *Visitor) refLoweredCalleePositions(callExpr *ast.CallExpr) map[int]bool
 
 	obj, ok := v.info.Uses[ident].(*types.Func)
 
-	if !ok || obj.Pkg() == nil || obj.Pkg().Path() != result.PkgPath {
+	if !ok {
+		return nil
+	}
+
+	return refLoweredPositionsOf(obj)
+}
+
+// refLoweredPositionsOf answers the parameter positions of a function that lowered under the current
+// package's Phase-A verdicts: nil when it is not a same-package lowered function.
+func refLoweredPositionsOf(obj *types.Func) map[int]bool {
+	result := packageRefLoweringResult
+
+	if result == nil || len(result.LoweredPositions) == 0 || obj.Pkg() == nil || obj.Pkg().Path() != result.PkgPath {
 		return nil
 	}
 

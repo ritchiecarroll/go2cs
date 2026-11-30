@@ -147,7 +147,9 @@ func accumBlockNEON(acc *[8]u64, data, key unsafe.Pointer)
 
 func accumScalar(accs *[8]u64, p, secret ptr, l u64) { accs[0] += l }
 
-func accumBlockScalar(accs *[8]u64, p, secret ptr) { accs[1]++ }
+func accumBlockScalar(accs *[8]u64, p, secret ptr) { kept = accs; accs[1]++ }
+
+var kept *[8]u64
 
 func Sum(n u64) u64 {
 	var acc [8]u64
@@ -212,16 +214,26 @@ func TestAsmSiblingForwardEmission(t *testing.T) {
 
 	xxh3Cs := strings.ReplaceAll(readGenerated(t, filepath.Join(options.go2csPath, "src", "github.com", "zeebo", "xxh3", "xxh3.cs")), "\r\n", "\n")
 
-	// A forwarder is the partial's implementing declaration, with a body: `{ accumScalar(acc, data, key, len); }`.
-	for name, call := range map[string]string{"accumNEON": "accumScalar(acc, data, key, len);", "accumBlockNEON": "accumBlockScalar(acc, data, key);"} {
-		forwarder := emittedFunction(t, xxh3Cs, name)
+	// A forwarder is the partial's implementing declaration, with a body. accumScalar's pointer does not
+	// escape, so ref lowering takes it as `ref array<u64>` and the forward passes `ref` (CS1620 on
+	// linux/arm64 and darwin/arm64 before it did); accumBlockScalar keeps its pointer, so its parameter
+	// stays a box and the forward passes the box through: the control.
+	for _, sibling := range []struct{ stub, call, name, param string }{
+		{"accumNEON", "accumScalar(ref (acc).DerefOrNull(), data, key, len);", "accumScalar", "ref array<u64> accs"},
+		{"accumBlockNEON", "accumBlockScalar(acc, data, key);", "accumBlockScalar", "ж<array<u64>> Ꮡaccs"},
+	} {
+		forwarder := emittedFunction(t, xxh3Cs, sibling.stub)
 
-		if !strings.Contains(forwarder, call) {
-			t.Errorf("%s must forward to its same-package sibling, `%s`, not stay a bodyless stub:\n%s", name, call, forwarder)
+		if !strings.Contains(forwarder, sibling.call) {
+			t.Errorf("%s must forward to its same-package sibling, `%s`, not stay a bodyless stub:\n%s", sibling.stub, sibling.call, forwarder)
 		}
 
-		if strings.Contains(stderr, "github.com/zeebo/xxh3."+name+" has no Go body") {
-			t.Errorf("%s is forwarded, so it must not be named as a stub (GO2CS2012):\n%s", name, stderr)
+		if declaration := emittedFunction(t, xxh3Cs, sibling.name); !strings.Contains(declaration, sibling.param) {
+			t.Errorf("the fixture must give %s the parameter `%s`, or the row above does not test what it says:\n%s", sibling.name, sibling.param, declaration)
+		}
+
+		if strings.Contains(stderr, "github.com/zeebo/xxh3."+sibling.stub+" has no Go body") {
+			t.Errorf("%s is forwarded, so it must not be named as a stub (GO2CS2012):\n%s", sibling.stub, stderr)
 		}
 	}
 }
@@ -250,7 +262,7 @@ func TestAsmSiblingForwardIsRefusedBySite(t *testing.T) {
 
 	// accumScalar drops a parameter, and accumBlockScalar is gone: both rows must be refused, each by name.
 	wrong := strings.Replace(asmSiblingXxh3Go, "func accumScalar(accs *[8]u64, p, secret ptr, l u64) { accs[0] += l }", "func accumScalar(accs *[8]u64, p ptr, l u64) { accs[0] += l }", 1)
-	wrong = strings.Replace(wrong, "func accumBlockScalar(accs *[8]u64, p, secret ptr) { accs[1]++ }\n", "", 1)
+	wrong = strings.Replace(wrong, "func accumBlockScalar(accs *[8]u64, p, secret ptr) { kept = accs; accs[1]++ }\n", "", 1)
 
 	refusal := refuseAsmForwardSignatures(loadProductionForDir(t, write(wrong)))
 

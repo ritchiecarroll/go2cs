@@ -8649,7 +8649,7 @@ name in a comment, `bool /*ok*/`. Go's `return true` becomes `ok = true;`, becau
 returned after the `finally`. A function literal that defers gets its own `ᒐ` inside its lambda
 ([Function Values and Closures](#function-values-and-closures)).
 
-<!-- Verified against src/go2cs/refLoweringEmissionOperations.go:532#01f1ae (the eager `builtin.nonnil(ref …)` wrap on a
+<!-- Verified against src/go2cs/refLoweringEmissionOperations.go:544#01f1ae (the eager `builtin.nonnil(ref …)` wrap on a
 pointer's deref alias, golden DirectBoxReceiverPassedWhole/main.cs.target:18#1511b7), src/core/golib/builtin.cs
 `nonnil`, src/core/golib/ж.cs `operator ~` and ж.StandardBox.cs `Value`, all throwing
 RuntimeErrorPanic.NilPointerDereference(). No divide check is emitted anywhere in src/go2cs.

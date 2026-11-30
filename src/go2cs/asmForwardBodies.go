@@ -156,6 +156,39 @@ func (v *Visitor) funcAsmBodyForward(funcDecl *ast.FuncDecl) (alias string, targ
 	return row.alias, row.member, true
 }
 
+// asmForwardSiblingRefPositions answers the parameter positions at which the current function's sibling
+// takes a `ref` where the stub holds a box. Ref lowering rewrites a non-escaping pointer parameter of an
+// unexported function to `ref T` (accumScalar's `accs *[8]u64` becomes `ref array<u64>`), so the two
+// signatures are identical in Go but not in C#. The stub keeps its box: it is bodyless, so it is never
+// lowered, and its declaration is the partial its callers and go2cs-gen bind to. Only the forward body sees
+// both signatures, so the call adapts there, the way ref lowering's own call sites pass a box at a lowered
+// position: `ref (p).DerefOrNull()`.
+func (v *Visitor) asmForwardSiblingRefPositions() map[int]bool {
+	if !currentPackageOutsideGoroot || v.currentFuncDecl == nil {
+		return nil
+	}
+
+	row, listed, matches := asmForwardRowOf(v.currentFuncDecl, currentPackagePath, v.info)
+
+	if !listed || !matches || row.sibling == "" {
+		return nil
+	}
+
+	funcObj, ok := v.info.Defs[v.currentFuncDecl.Name].(*types.Func)
+
+	if !ok {
+		return nil
+	}
+
+	sibling, found := asmForwardSiblingOf(funcObj, row.sibling)
+
+	if !found {
+		return nil
+	}
+
+	return refLoweredPositionsOf(sibling)
+}
+
 // asmForwardSignatureRefusal is the error refuseAsmForwardSignatures returns: one canonical diagnostic per
 // listed function whose declared signature is not its row's.
 type asmForwardSignatureRefusal struct {
