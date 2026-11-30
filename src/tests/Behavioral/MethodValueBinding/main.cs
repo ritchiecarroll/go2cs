@@ -105,6 +105,8 @@ internal static Func<nint> kept;
 
 internal static void keep(Func<nint> f) { kept = f; }
 
+internal static N callN(Func<N> f) { return f(); }
+
 internal static Func<nint> retIndex(slice<node> s) {
     var recvʗ1 = s[0];
     return () => recvʗ1.Val();
@@ -137,9 +139,7 @@ internal static partial void main() {
     var bo = (B)true;
     S st = (S)(@string)"a";
     var recvʗ4 = fl;
-
     var recvʗ5 = bo;
-
     var recvʗ6 = st;
     var ff = () => recvʗ4.Get();
     var fb = () => recvʗ5.Get();
@@ -244,7 +244,7 @@ internal static partial void main() {
     ref var pn = ref heap<node>(new node(7), out var Ꮡpn);
     var fp = Ꮡpn.PVal;
     pn.kind = 8;
-    fmt.Println("near miss", fv(), fi(), fp());
+    fmt.Println("near miss", fv(), fi(), fp(), callN(() => ((N)4).Get()));
 
     s[0].kind = 7;
     var ok = len(s) > 0 && (s[0] is var recvʗ20 && apply(() => recvʗ20.Val(), ref s[0]));

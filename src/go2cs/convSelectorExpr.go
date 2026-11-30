@@ -2122,8 +2122,10 @@ func (v *Visitor) convSelectorExpr(selectorExpr *ast.SelectorExpr, context Lambd
 					// to a ref-lowered root, the shape that did not compile; a chain rooted at a pointer local
 					// (crypto/tls's `cipherSuite.hash.New`) compiled and read its receiver late. A PROMOTED method
 					// (selection depth > 1) reaches its receiver through the `.of(…)` hop machinery and keeps that
-					// emission, unless its path crosses a pointer (hoistPointerPromotedReceiver, above).
-					if snapshotName == "" {
+					// emission, unless its path crosses a pointer (hoistPointerPromotedReceiver, above). A CONSTANT
+					// receiver (`floatEncoder(32).encode`, encoding/json) reads the same value at every call, so it
+					// stays inline: a temp would add a line and save nothing.
+					if tv, isConst := v.info.Types[selectorExpr.X]; snapshotName == "" && !(isConst && tv.Value != nil) {
 						if _, recvIsIdent := ast.Unparen(selectorExpr.X).(*ast.Ident); !recvIsIdent {
 							if sel := v.info.Selections[selectorExpr]; sel != nil && sel.Kind() == types.MethodVal && len(sel.Index()) == 1 {
 								snapshotName = v.hoistReceiverTemp(selectorExpr.X, false)
@@ -3401,7 +3403,15 @@ func (v *Visitor) declareReceiverCopy(name, initExpr string) {
 		return
 	}
 
-	v.hoistedDecls.WriteString(fmt.Sprintf("%s%svar %s = %s;%s", v.newline, v.indent(v.indentLevel), name, initExpr, v.newline))
+	// A second copy in the same statement follows the first directly, without a blank line between them
+	// (`ff, fb := fl.Get, bo.Get`).
+	lead := v.newline
+
+	if strings.HasSuffix(v.hoistedDecls.String(), v.newline) {
+		lead = ""
+	}
+
+	v.hoistedDecls.WriteString(fmt.Sprintf("%s%svar %s = %s;%s", lead, v.indent(v.indentLevel), name, initExpr, v.newline))
 	v.receiverCopyCount++
 }
 

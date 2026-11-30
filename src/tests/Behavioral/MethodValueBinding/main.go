@@ -25,10 +25,10 @@ func (s S) Get() S { return s }
 
 type node struct{ kind int }
 
-func (n node) Val() int    { return n.kind }
-func (n *node) PVal() int  { return n.kind * 100 }
-func (n node) show()       { fmt.Println("show", n.kind) }
-func (n *node) pshow()     { fmt.Println("pshow", n.kind) }
+func (n node) Val() int   { return n.kind }
+func (n *node) PVal() int { return n.kind * 100 }
+func (n node) show()      { fmt.Println("show", n.kind) }
+func (n *node) pshow()    { fmt.Println("pshow", n.kind) }
 
 type C struct{ n int }
 
@@ -73,6 +73,8 @@ func never(f func() int) int { return 0 }
 var kept func() int
 
 func keep(f func() int) { kept = f }
+
+func callN(f func() N) N { return f() }
 
 func retIndex(s []node) func() int { return s[0].Val }
 
@@ -173,7 +175,8 @@ func main() {
 	s[0].kind = 9
 	fmt.Println("literal send", fs2[0](), hs.f(), (<-fc)())
 
-	// Near misses that were right before: a var declaration, an interface receiver, a pointer receiver.
+	// Near misses that were right before: a var declaration, an interface receiver, a pointer receiver,
+	// and a constant receiver, which reads the same value at every call and needs no temp.
 	vn := N(1)
 	var fv = vn.Get
 	vn = 2
@@ -183,7 +186,7 @@ func main() {
 	pn := node{7}
 	fp := pn.PVal
 	pn.kind = 8
-	fmt.Println("near miss", fv(), fi(), fp())
+	fmt.Println("near miss", fv(), fi(), fp(), callN(N(4).Get))
 
 	// Under && and in a loop condition, with a receiver that is not an identifier.
 	s[0].kind = 7
