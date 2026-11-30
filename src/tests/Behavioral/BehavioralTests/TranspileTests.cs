@@ -1537,6 +1537,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckMnBoxAlias() => CheckTarget("MnBoxAlias");
 
     [TestMethod]
+    public void CheckMnConstGoArgs() => CheckTarget("MnConstGoArgs");
+
+    [TestMethod]
     public void CheckMnContended() => CheckTarget("MnContended");
 
     [TestMethod]

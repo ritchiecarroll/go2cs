@@ -1540,6 +1540,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckMnBoxAlias() => CheckTarget("MnBoxAlias");
 
     [TestMethod]
+    public void CheckMnConstGoArgs() => CheckTarget("MnConstGoArgs");
+
+    [TestMethod]
     public void CheckMnContended() => CheckTarget("MnContended");
 
     [TestMethod]
