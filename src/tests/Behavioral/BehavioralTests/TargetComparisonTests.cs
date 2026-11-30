@@ -1906,6 +1906,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckNestedAliasUser() => CheckTarget("NestedAliasUser");
 
     [TestMethod]
+    public void CheckNestedConstraint() => CheckTarget("NestedConstraint");
+
+    [TestMethod]
     public void CheckNestedEmbeddingPromotion() => CheckTarget("NestedEmbeddingPromotion");
 
     [TestMethod]

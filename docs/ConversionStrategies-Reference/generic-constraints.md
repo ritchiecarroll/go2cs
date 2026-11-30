@@ -268,6 +268,33 @@ Every generated named-slice wrapper also implements the non-generic `IArray` sur
 
 **An EXPLICITLY-instantiated generic function through a package selector renders its type arguments once.** Go's `pkg.Func[T](…)` is an `IndexExpr` (or `IndexListExpr` for `pkg.Func[K, V]`) whose base `X` is the selector `pkg.Func`. `convIndexExpr`/`convIndexListExpr` renders the `[T]` as `<T>` itself. But the base is *also* a generic-function value, and `convSelectorExpr` spells a generic function's inferred type arguments when it appears as a method-group **value** (the `slices.SortFunc(all, slices.Compare)` path, needed because C# can't infer a method group's type parameters), so appending there too would produce `pkg.Func<T><T>()` — CS1525 (`reflect.TypeFor[X]()` → invalid expression term), CS0119 (a plain-return generic like `saferio.SliceCap[T]`), or CS8124 (`<T>()` parsed as a one-element tuple), across encoding/gob, xml, asn1, json, text/template, database/sql/driver, debug/macho·pe·elf, and unique. The index expression therefore converts its base with a `suppressGenericTypeArgs` context flag, so `convSelectorExpr` skips the value-path append when it is the base of an explicit instantiation (the standalone method-group-value case carries no flag and appends). A *local* generic function (`Func[T]()`, base is an `Ident` not a selector) never hit this, since only `convSelectorExpr` appends. (Guarded by the `CrossPkgUser` extension — `CrossPkgLib.Wrap[int](5)` (IndexExpr) and `CrossPkgLib.Pair[string, int](…)` (IndexListExpr), both rendering single type-argument lists, output vs Go.) <!-- at the fix: ~67 errors. -->
 
+## A type set is read through its named terms
+Every question the converter asks of a type parameter's set (is it integer, numeric with a float, string, string or `[]byte`, a slice, a map) is answered from the set's terms as Go forms them. A term that is itself a named constraint, as in golang.org/x/exp/constraints (`type Integer interface{ Signed | Unsigned }`, `type Number interface{ Integer | Float }`), or an embedded one (`interface{ Ints }`), gives its own terms; `comparable` and a method-only interface give none. So `Number` reads as a numeric set with a float, exactly as `~int | ~float64` does:
+```go
+type Number interface{ Integer | Float }
+func isZero[T Number](v T) bool { return v == 0 }
+
+type Ints2 interface{ Ints }
+func head[S Ints2](s S) int { return s[0] }
+```
+<!-- source: src/tests/Behavioral/NestedConstraint/main.cs:41-43, 92-94 -->
+```csharp
+internal static bool isZero<T>(T v)
+    where T : /* Number */ IAdditionOperators<T, T, T>, ISubtractionOperators<T, T, T>, IMultiplyOperators<T, T, T>, IDivisionOperators<T, T, T>, IIncrementOperators<T>, IDecrementOperators<T>, IUnaryNegationOperators<T, T>, IEqualityOperators<T, T, bool>, IComparisonOperators<T, T, bool>, new()
+{ return AreEqual(v, builtin.ConvertToType<T>(0)); }
+…
+internal static nint head<S>(S s)
+    where S : /* Ints2 */ ISlice<nint>, ISupportMake<S>, ISliceWrap<S, nint>, new()
+{ return s[0]; }
+```
+Without it the comparison bound `AreEqual(object, object)`, whose dynamic-type check answered false where Go answers true, and the set's literals, conversions, slices and maps did not compile.
+
+Guarded by `NestedConstraint` (x/exp's Integer, Ordered and Float and a user Number, at int, int8, uint64, float32, float64, a defined int and a defined float; slice and map sets and a string-or-bytes set through named terms; output-compared against `go run`).
+<!-- 2026-11-30 (C1, COORD ruling 23:03:04Z, from P3 224559Z item A and 224713Z). One walk, constraintTermTypes
+     (convSliceExpr.go), asked by every type-set predicate, and type-set slice/map arms in getGenericDefinition for a set
+     with no `[]`/`map[` in its text. Census (go/types): std 0 on windows, linux and darwin amd64; in the behavioral tree
+     GenericTypeInference, GenericFuncCall and PointerCoreConstraints reach a nested set and transpile byte-identical. -->
+
 ## Integer type-parameter conversions route through golib (the `E(100)` family)
 
 C# has no cast to or from a type parameter, so the Go conversions in `rand.N[Int intType]` — `Int(x)`, `uint64(n)` — and an untyped constant compared against the parameter (`n <= 0`, which Go types AS `Int` but C# leaves as `int`, unacceptable to the lifted `IComparisonOperators<Int, Int, bool>`) have no direct C# form (CS0030/CS0019). Three coordinated pieces, gated on a constraint whose every type-set term has an **integer underlying** (`typeParamIsInteger`): a conversion **to** the parameter emits golib's runtime-typed `ConvertToType<Int>(…)` (typeof-dispatch that JIT-folds to a single branch per instantiation; signed kinds sign-extend, unsigned zero-extend — Go's exact conversion semantics; a `/*num:**/` wrapper instantiation goes through the `IGoNumericWrapper<T>` members go2cs-gen gives it, below); a conversion **from** the parameter to a basic integer emits `ConvertToUInt64<Int>(n)` (plus a plain numeric cast when the target is not `uint64`); and a **constant operand** of a binary op against the parameter materializes via `ConvertToType<Int>(0)` — except a SHIFT count, which Go types independently and the emission already coerces to `int`. Result: `if (n <= ConvertToType<Int>(0)) … return ConvertToType<Int>(ConvertToUInt64<Int>(n) / 2);`. (Guarded by the `GenericTypeInference` extension `halveN` — `~int32 | ~int64` with the compare, both conversions, and a negative value proving sign-extension, values vs Go; math/rand/v2's `N` takes this path.)

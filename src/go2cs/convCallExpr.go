@@ -1255,6 +1255,20 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 			if tv, ok := v.info.Types[arg]; ok && tv.Value != nil {
 				return fmt.Sprintf("builtin.ConvertToType<%s>(%s)", targetTypeName, v.typeParamConstText(arg, expr))
 			}
+
+			// A VARIABLE of a basic integer or float type, `T(n)` with n int: the same ConvertToType<T>, the
+			// operand widened to the overload that holds its value exactly (long, ulong, double). The cast is
+			// explicit because a narrow unsigned operand converts implicitly to both long and ulong (CS0121).
+			if basic, ok := types.Unalias(v.info.TypeOf(arg)).Underlying().(*types.Basic); ok && basic.Kind() != types.Uintptr {
+				switch info := basic.Info(); {
+				case info&types.IsInteger != 0 && info&types.IsUnsigned != 0:
+					return fmt.Sprintf("builtin.ConvertToType<%s>((ulong)%s)", targetTypeName, expr)
+				case info&types.IsInteger != 0:
+					return fmt.Sprintf("builtin.ConvertToType<%s>((long)%s)", targetTypeName, expr)
+				case info&types.IsFloat != 0:
+					return fmt.Sprintf("builtin.ConvertToType<%s>((double)%s)", targetTypeName, expr)
+				}
+			}
 		}
 
 		// The MIRROR: a conversion FROM an integer-constrained type parameter TO a basic integer

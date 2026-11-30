@@ -40,19 +40,19 @@ partial struct Count /*num:nint*/;
 
 internal static bool isZero<T>(T v)
     where T : /* Number */ IAdditionOperators<T, T, T>, ISubtractionOperators<T, T, T>, IMultiplyOperators<T, T, T>, IDivisionOperators<T, T, T>, IIncrementOperators<T>, IDecrementOperators<T>, IUnaryNegationOperators<T, T>, IEqualityOperators<T, T, bool>, IComparisonOperators<T, T, bool>, new()
-{ return AreEqual(v, 0); }
+{ return AreEqual(v, builtin.ConvertToType<T>(0)); }
 
 internal static bool nonZero<T>(T v)
     where T : /* Integer */ IAdditionOperators<T, T, T>, ISubtractionOperators<T, T, T>, IMultiplyOperators<T, T, T>, IDivisionOperators<T, T, T>, IIncrementOperators<T>, IDecrementOperators<T>, IUnaryNegationOperators<T, T>, IModulusOperators<T, T, T>, IBitwiseOperators<T, T, T>, IShiftOperators<T, int, T>, IEqualityOperators<T, T, bool>, IComparisonOperators<T, T, bool>, new()
-{ return !AreEqual(v, 0); }
+{ return !AreEqual(v, builtin.ConvertToType<T>(0)); }
 
 internal static T scale<T>(T v)
     where T : /* Number */ IAdditionOperators<T, T, T>, ISubtractionOperators<T, T, T>, IMultiplyOperators<T, T, T>, IDivisionOperators<T, T, T>, IIncrementOperators<T>, IDecrementOperators<T>, IUnaryNegationOperators<T, T>, IEqualityOperators<T, T, bool>, IComparisonOperators<T, T, bool>, new()
-{ return v * 2 + 1; }
+{ return v * builtin.ConvertToType<T>(2) + builtin.ConvertToType<T>(1); }
 
 internal static bool big<T>(T v)
     where T : /* Number */ IAdditionOperators<T, T, T>, ISubtractionOperators<T, T, T>, IMultiplyOperators<T, T, T>, IDivisionOperators<T, T, T>, IIncrementOperators<T>, IDecrementOperators<T>, IUnaryNegationOperators<T, T>, IEqualityOperators<T, T, bool>, IComparisonOperators<T, T, bool>, new()
-{ return v > 100; }
+{ return v > builtin.ConvertToType<T>(100); }
 
 internal static T hundred<T>()
     where T : /* Float */ IAdditionOperators<T, T, T>, ISubtractionOperators<T, T, T>, IMultiplyOperators<T, T, T>, IDivisionOperators<T, T, T>, IIncrementOperators<T>, IDecrementOperators<T>, IUnaryNegationOperators<T, T>, IEqualityOperators<T, T, bool>, IComparisonOperators<T, T, bool>, new()
@@ -60,15 +60,15 @@ internal static T hundred<T>()
 
 internal static float64 toFloat<T>(T v)
     where T : /* Number */ IAdditionOperators<T, T, T>, ISubtractionOperators<T, T, T>, IMultiplyOperators<T, T, T>, IDivisionOperators<T, T, T>, IIncrementOperators<T>, IDecrementOperators<T>, IUnaryNegationOperators<T, T>, IEqualityOperators<T, T, bool>, IComparisonOperators<T, T, bool>, new()
-{ return (float64)v; }
+{ return builtin.ConvertToFloat64<T>(v); }
 
 internal static T fromInt<T>(nint n)
     where T : /* Number */ IAdditionOperators<T, T, T>, ISubtractionOperators<T, T, T>, IMultiplyOperators<T, T, T>, IDivisionOperators<T, T, T>, IIncrementOperators<T>, IDecrementOperators<T>, IUnaryNegationOperators<T, T>, IEqualityOperators<T, T, bool>, IComparisonOperators<T, T, bool>, new()
-{ return (T)n; }
+{ return builtin.ConvertToType<T>((long)n); }
 
 internal static slice<T> firstThree<T>()
     where T : /* Integer */ IAdditionOperators<T, T, T>, ISubtractionOperators<T, T, T>, IMultiplyOperators<T, T, T>, IDivisionOperators<T, T, T>, IIncrementOperators<T>, IDecrementOperators<T>, IUnaryNegationOperators<T, T>, IModulusOperators<T, T, T>, IBitwiseOperators<T, T, T>, IShiftOperators<T, int, T>, IEqualityOperators<T, T, bool>, IComparisonOperators<T, T, bool>, new()
-{ return [1, 2, 3]; }
+{ return [builtin.ConvertToType<T>(1), builtin.ConvertToType<T>(2), builtin.ConvertToType<T>(3)]; }
 
 internal static T least<T>(T a, T b)
     where T : /* Ordered */ IAdditionOperators<T, T, T>, IEqualityOperators<T, T, bool>, IComparisonOperators<T, T, bool>, new()
@@ -90,7 +90,7 @@ partial interface Ints2<ΔT> {
 }
 
 internal static nint head<S>(S s)
-    where S : /* Ints2 */ new()
+    where S : /* Ints2 */ ISlice<nint>, ISupportMake<S>, ISliceWrap<S, nint>, new()
 { return s[0]; }
 
 partial interface Maps<ΔT> {
@@ -104,7 +104,7 @@ partial interface Maps2<ΔT> {
 }
 
 internal static nint lookup<M>(M m)
-    where M : /* Maps2 */ new()
+    where M : /* Maps2 */ IMap<@string, nint>, ISupportMake<M>, new()
 { return m["a"u8]; }
 
 partial interface Str<ΔT> /*operators = Sum, Comparable, Ordered*/ {
@@ -123,12 +123,12 @@ partial interface Seq<ΔT> {
 }
 
 internal static byte firstByte<T>(T t)
-    where T : /* Seq = Str | Bytes */ new()
+    where T : /* Seq */ IByteSeq<T, byte>, new()
 { return t[0]; }
 
 internal static nint size<T>(T t)
-    where T : /* Seq = Str | Bytes */ new()
-{ return len(slice<byte>(t)); }
+    where T : /* Seq */ IByteSeq<T, byte>, new()
+{ return len(t.ToSlice()); }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 private static readonly @string hLloˢ = "héllo"u8;

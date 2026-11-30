@@ -1,0 +1,150 @@
+namespace go;
+
+using fmt = fmt_package;
+
+partial class main_package {
+
+partial interface Signed<ΔT> /*operators = Sum, Arithmetic, Integer, Comparable, Ordered*/ {
+    //  Type constraints: ~int | ~int8 | ~int16 | ~int32 | ~int64
+    // Derived operators: +, -, *, /, %, &, |, ^, <<, >>, ==, !=, <, <=, >, >=
+}
+
+partial interface Unsigned<ΔT> /*operators = Sum, Arithmetic, Integer, Comparable, Ordered*/ {
+    //  Type constraints: ~uint | ~uint8 | ~uint16 | ~uint32 | ~uint64 | ~uintptr
+    // Derived operators: +, -, *, /, %, &, |, ^, <<, >>, ==, !=, <, <=, >, >=
+}
+
+partial interface Integer<ΔT> /*operators = Sum, Arithmetic, Integer, Comparable, Ordered*/ {
+    //  Type constraints: Signed | Unsigned
+    // Derived operators: +, -, *, /, %, &, |, ^, <<, >>, ==, !=, <, <=, >, >=
+}
+
+partial interface Float<ΔT> /*operators = Sum, Arithmetic, Comparable, Ordered*/ {
+    //  Type constraints: ~float32 | ~float64
+    // Derived operators: +, -, *, /, ==, !=, <, <=, >, >=
+}
+
+partial interface Ordered<ΔT> /*operators = Sum, Comparable, Ordered*/ {
+    //  Type constraints: Integer | Float | ~string
+    // Derived operators: +, ==, !=, <, <=, >, >=
+}
+
+partial interface Number<ΔT> /*operators = Sum, Arithmetic, Comparable, Ordered*/ {
+    //  Type constraints: Integer | Float
+    // Derived operators: +, -, *, /, ==, !=, <, <=, >, >=
+}
+
+partial struct Celsius /*num:float64*/;
+
+partial struct Count /*num:nint*/;
+
+internal static bool isZero<T>(T v)
+    where T : /* Number */ IAdditionOperators<T, T, T>, ISubtractionOperators<T, T, T>, IMultiplyOperators<T, T, T>, IDivisionOperators<T, T, T>, IIncrementOperators<T>, IDecrementOperators<T>, IUnaryNegationOperators<T, T>, IEqualityOperators<T, T, bool>, IComparisonOperators<T, T, bool>, new()
+{ return AreEqual(v, builtin.ConvertToType<T>(0)); }
+
+internal static bool nonZero<T>(T v)
+    where T : /* Integer */ IAdditionOperators<T, T, T>, ISubtractionOperators<T, T, T>, IMultiplyOperators<T, T, T>, IDivisionOperators<T, T, T>, IIncrementOperators<T>, IDecrementOperators<T>, IUnaryNegationOperators<T, T>, IModulusOperators<T, T, T>, IBitwiseOperators<T, T, T>, IShiftOperators<T, int, T>, IEqualityOperators<T, T, bool>, IComparisonOperators<T, T, bool>, new()
+{ return !AreEqual(v, builtin.ConvertToType<T>(0)); }
+
+internal static T scale<T>(T v)
+    where T : /* Number */ IAdditionOperators<T, T, T>, ISubtractionOperators<T, T, T>, IMultiplyOperators<T, T, T>, IDivisionOperators<T, T, T>, IIncrementOperators<T>, IDecrementOperators<T>, IUnaryNegationOperators<T, T>, IEqualityOperators<T, T, bool>, IComparisonOperators<T, T, bool>, new()
+{ return v * builtin.ConvertToType<T>(2) + builtin.ConvertToType<T>(1); }
+
+internal static bool big<T>(T v)
+    where T : /* Number */ IAdditionOperators<T, T, T>, ISubtractionOperators<T, T, T>, IMultiplyOperators<T, T, T>, IDivisionOperators<T, T, T>, IIncrementOperators<T>, IDecrementOperators<T>, IUnaryNegationOperators<T, T>, IEqualityOperators<T, T, bool>, IComparisonOperators<T, T, bool>, new()
+{ return v > builtin.ConvertToType<T>(100); }
+
+internal static T hundred<T>()
+    where T : /* Float */ IAdditionOperators<T, T, T>, ISubtractionOperators<T, T, T>, IMultiplyOperators<T, T, T>, IDivisionOperators<T, T, T>, IIncrementOperators<T>, IDecrementOperators<T>, IUnaryNegationOperators<T, T>, IEqualityOperators<T, T, bool>, IComparisonOperators<T, T, bool>, new()
+{ return builtin.ConvertToType<T>(100); }
+
+internal static float64 toFloat<T>(T v)
+    where T : /* Number */ IAdditionOperators<T, T, T>, ISubtractionOperators<T, T, T>, IMultiplyOperators<T, T, T>, IDivisionOperators<T, T, T>, IIncrementOperators<T>, IDecrementOperators<T>, IUnaryNegationOperators<T, T>, IEqualityOperators<T, T, bool>, IComparisonOperators<T, T, bool>, new()
+{ return builtin.ConvertToFloat64<T>(v); }
+
+internal static T fromInt<T>(nint n)
+    where T : /* Number */ IAdditionOperators<T, T, T>, ISubtractionOperators<T, T, T>, IMultiplyOperators<T, T, T>, IDivisionOperators<T, T, T>, IIncrementOperators<T>, IDecrementOperators<T>, IUnaryNegationOperators<T, T>, IEqualityOperators<T, T, bool>, IComparisonOperators<T, T, bool>, new()
+{ return builtin.ConvertToType<T>((long)n); }
+
+internal static slice<T> firstThree<T>()
+    where T : /* Integer */ IAdditionOperators<T, T, T>, ISubtractionOperators<T, T, T>, IMultiplyOperators<T, T, T>, IDivisionOperators<T, T, T>, IIncrementOperators<T>, IDecrementOperators<T>, IUnaryNegationOperators<T, T>, IModulusOperators<T, T, T>, IBitwiseOperators<T, T, T>, IShiftOperators<T, int, T>, IEqualityOperators<T, T, bool>, IComparisonOperators<T, T, bool>, new()
+{ return [builtin.ConvertToType<T>(1), builtin.ConvertToType<T>(2), builtin.ConvertToType<T>(3)]; }
+
+internal static T least<T>(T a, T b)
+    where T : /* Ordered */ IAdditionOperators<T, T, T>, IEqualityOperators<T, T, bool>, IComparisonOperators<T, T, bool>, new()
+{
+    if (a < b) {
+        return a;
+    }
+    return b;
+}
+
+partial interface Ints<ΔT> {
+    //  Type constraints: ~[]int
+    // Derived operators: none
+}
+
+partial interface Ints2<ΔT> {
+    //  Type constraints: Ints
+    // Derived operators: none
+}
+
+internal static nint head<S>(S s)
+    where S : /* Ints2 */ ISlice<nint>, ISupportMake<S>, ISliceWrap<S, nint>, new()
+{ return s[0]; }
+
+partial interface Maps<ΔT> {
+    //  Type constraints: ~map[string]int
+    // Derived operators: none
+}
+
+partial interface Maps2<ΔT> {
+    //  Type constraints: Maps
+    // Derived operators: none
+}
+
+internal static nint lookup<M>(M m)
+    where M : /* Maps2 */ IMap<@string, nint>, ISupportMake<M>, new()
+{ return m["a"u8]; }
+
+partial interface Str<ΔT> /*operators = Sum, Comparable, Ordered*/ {
+    //  Type constraints: ~string
+    // Derived operators: +, ==, !=, <, <=, >, >=
+}
+
+partial interface Bytes<ΔT> {
+    //  Type constraints: ~[]byte
+    // Derived operators: none
+}
+
+partial interface Seq<ΔT> {
+    //  Type constraints: Str | Bytes
+    // Derived operators: none
+}
+
+internal static byte firstByte<T>(T t)
+    where T : /* Seq */ IByteSeq<T, byte>, new()
+{ return t[0]; }
+
+internal static nint size<T>(T t)
+    where T : /* Seq */ IByteSeq<T, byte>, new()
+{ return len(t.ToSlice()); }
+
+// Hoisted @string literals (single allocation; Go keeps these in RODATA)
+private static readonly @string hLloˢ = "héllo"u8;
+
+internal static void main() {
+    fmt.Println(isZero<nint>(0), isZero((int8)0), isZero((uint64)3), isZero((float32)0F), isZero(0.5D), isZero((Count)0), isZero((Celsius)0D));
+    fmt.Println(nonZero<nint>(0), nonZero((int8)(-1)), nonZero((uint64)0), nonZero((Count)7));
+    fmt.Println(scale<nint>(3), scale((int8)4), scale((uint64)5), scale((float32)1.5F), scale(2.25D), scale((Count)6), scale((Celsius)0.5D));
+    fmt.Println(big<nint>(101), big((int8)100), big((uint64)200), big((float32)100.5F), big(99.0D), big((Count)1000), big((Celsius)37D));
+    fmt.Println(hundred<float32>(), hundred<float64>(), hundred<Celsius>());
+    fmt.Println(toFloat<nint>(7), toFloat((int8)(-2)), toFloat((uint64)9), toFloat((float32)0.25F), toFloat((Count)3), toFloat((Celsius)1.5D));
+    fmt.Println(fromInt<nint>(4), fromInt<int8>(5), fromInt<uint64>(6), fromInt<float32>(7), fromInt<float64>(8), fromInt<Count>(9), fromInt<Celsius>(10));
+    fmt.Println(firstThree<nint>(), firstThree<int8>(), firstThree<uint64>(), firstThree<Count>());
+    fmt.Println(least<nint>(3, 2), least((int8)(-1), (int8)1), least((uint64)7, (uint64)9), least((float32)2.5F, (float32)1.5F), least((Celsius)5D, (Celsius)6D), least((@string)"b", (@string)"a"));
+    fmt.Println(head(slice<nint>([4, 5])), lookup(new map<@string, nint>{["a"] = 7}));
+    fmt.Println(firstByte((@string)"go"), firstByte(slice<byte>("x"u8)), size(hLloˢ), size(slice<byte>([1, 2])));
+}
+
+} // end main_package
