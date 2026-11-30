@@ -548,12 +548,25 @@ internal static (slice<ast.Decl>, map<@string, bool>) findDeclsAndUnresolved(ast
 }
 
 internal static bool hasIota(ast.Spec s) {
-    foreach (var n in range<ast.Node>(ast.Preorder(s).Invoke)) {
+    bool retᴛ1 = default;
+    // for n := range ast.Preorder(s)
+    var seqᴛ1 = ast.Preorder(s);
+    var rangeᴛ1 = new golib.RangeFuncState();
+    nint nextᴛ1 = default;
+    seqᴛ1([GoFunc("hasIota-range1")] (ast.Node n) => {
+        rangeᴛ1.Enter();
         // Check that this is the special built-in "iota" identifier, not
         // a user-defined shadow.
         var (id, ok) = n._<ж<ast.Ident>>(ᐧ); if (ok && id.Name == "iota"u8 && id.Obj == nil) {
-            return true;
+            retᴛ1 = true;
+            nextᴛ1 = -1;
+            return rangeᴛ1.Break();
         }
+        return rangeᴛ1.Continue();
+    });
+    rangeᴛ1.Exit();
+    if (nextᴛ1 == -1) {
+        return retᴛ1;
     }
     return false;
 }

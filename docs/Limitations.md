@@ -411,11 +411,16 @@ the C bytes. Storing a whole element by value (`s[i] = v`, or a range statement 
 element of an array member (`s[i].a[j] = x`), and `copy` into, `clear` of or an `append` within the capacity of such
 a slice are refused by name. Through a pointer to an element (`p := &s[i]`) the fields and the whole element read as
 through the index, but an element of an array member (`p.a[j]`) is refused by name: read it as `s[i].a[j]`.
+Handing such a pointer to a function (`f(p)` with a `*C.T` parameter) and reading a field through a written
+dereference (`(*p).f`) are refused by name: read the element as `*p` or the field as `p.f` where the pointer is.
+A slice of an array member of a nested struct (`s[i].in.a[:]`) is refused by name.
 <!-- Door B's reference elements (P5, claude/p5-doorb-code; docs/phase4/DESIGN-array-pointer-doors.md 23.8), master
      once that seat lands. Arms against go run in src/go2cs/testdata/cgo/p3/main.go: slicecolsview, slicerecview,
      slicerecarrayread, slicerecarrayaddr, slicerecmember, slicecolrangego, slicecolsbyvalue, slicecolkept,
      slicecolkeptvalue and slicereckeptvalue as Go; slicerecarray, slicecolwhole, slicecolswap, slicecolrange,
-     slicecolcopy, slicecolclear, slicecolappend and slicereckeptarray refused by name (P3 CHANGES 172554Z). -->
+     slicecolcopy, slicecolclear, slicecolappend and slicereckeptarray refused by name (P3 CHANGES 172554Z).
+     Train 21 follow-up (P3 185725Z, SHOULD-FIX 1 and NIT 2): slicenodekeptvalue and slicerecmembergo as Go,
+     slicerecnested refused by name; P3 120948Z finding 1: slicenodeptrarg and slicenodederef refused by name. -->
 
 On the master branch, a number made from a Go pointer (`unsafe.Pointer(uintptr(unsafe.Pointer(&x)) + off)`, in one
 expression or through a variable) is handed to C as a `void *` when it points into Go memory that holds no Go pointers,
@@ -492,13 +497,20 @@ check runs at the package's first C call rather than when it loads.
   package's own defines, is compiled into a side library beside the bindings, except in a package
   that names `#cgo pkg-config`. A name a C++, Objective-C, Fortran or `.syso` file of the package's own could define
   is refused by name, and so is a name two of the package's files define as a global symbol, which C's link and Go's
-  both reject. A file of the package's own that nothing the package's Go uses needs is left out of the conversion,
+  both reject. A name the package's own C calls that nothing in the package defines and no library it links exports
+  (another package's C, or a Go `//export` called by its C name) is refused by name when the side library is linked,
+  on every target: Go links all of a program's C together, and go2cs links each package's C alone. So is a name in a
+  library the package does not name in `#cgo LDFLAGS` (a preamble calling `sin` with no `-lm`), which go's link
+  refuses too. A file of the
+  package's own that nothing the package's Go uses needs is left out of the conversion,
   and named (`warning GO2CS2017`): a constructor in it runs under go and not here;
 - an `//export` C calls on a thread no goroutine called C from (a thread the C library made), which ends the program
   by name; an export C calls by its name rather than through a function pointer Go handed it; and an export that is
   a method, returns more than one result or a result that is not a C scalar, or takes a parameter that is not a C
-  scalar, a `void *` or a pointer to a C type. An export C calls back through a pointer, on the thread of the Go call
-  into C, runs as Go runs it. A panic in it reaches the Go code that called C, as it does under go, and
+  scalar, a `void *`, a pointer to a C type, or a pointer to a pointer to a C struct (C's array of struct pointers,
+  read through its address, an array view over it as go-sqlite3 reads `argv`, or a direct `*argv`). A pointer to a
+  pointer to a C scalar, `char **argv` among them, is refused. An export C calls back through a pointer, on the thread
+  of the Go call into C, runs as Go runs it. A panic in it reaches the Go code that called C, as it does under go, and
   `recover()` there stops it; but C gets the result's zero value and runs on to the end of its call, where under go
   the C frames between are abandoned. A further callback during that C call returns zero without running Go code, and
   the panic arrives only when the C call returns: a C call that never returns (a loop that keeps calling back) never
@@ -776,8 +788,8 @@ A package's own Go `Test` functions were converted, run, and compared with `go t
 verdict, by full test name. That's a real bar, and narrower than the word sounds:
 
 * **Tests only.** Examples, benchmarks and fuzz targets never run. No race detector either.
-  <!-- src/go2cs/testConversion.go:4302 `entry.Kind, entry.Status, entry.Reason = "fuzz", "unsupported", "fuzz execution is deferred to Phase 4D"`;
-       Example- and Benchmark-only test files are left out of the compile set, :859
+  <!-- src/go2cs/testConversion.go:4312 `entry.Kind, entry.Status, entry.Reason = "fuzz", "unsupported", "fuzz execution is deferred to Phase 4D"`;
+       Example- and Benchmark-only test files are left out of the compile set, :869
        `// Phase-4D file exclusion (option-a ruling): drop Example/Benchmark-only test files from the`. -->
 * **Matched is not passed.** A test that skips on both sides counts as a match and measures nothing.
 * **Disclosed differences are real differences.** Where a Go test asserts something a managed runtime

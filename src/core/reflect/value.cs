@@ -1973,6 +1973,7 @@ internal static bool CanConvert⁔(/*this*/ Value v, Type t) {
 // If this reports true then v.Interface() == x will not panic for any x,
 // nor will v.Equal(u) for any Value u.
 internal static bool Comparable⁔(/*this*/ Value v) {
+    bool retᴛ1 = default;
     Kind k = v.Kind();
     switch (k) {
     case var ᴛ when ᴛ == Invalid: {
@@ -1994,10 +1995,22 @@ internal static bool Comparable⁔(/*this*/ Value v) {
         return v.IsNil() || v.Elem().Comparable();
     }
     case var ᴛ when ᴛ == Struct: {
-        foreach (var (_, value) in range<StructField, Value>(v.Fields().Invoke)) {
+        // for _, value := range v.Fields()
+        var seqᴛ1 = v.Fields();
+        var rangeᴛ1 = new golib.RangeFuncState();
+        nint nextᴛ1 = default;
+        seqᴛ1([GoFunc("Value.Comparable-range1")] (StructField _, Value value) => {
+            rangeᴛ1.Enter();
             if (!value.Comparable()) {
-                return false;
+                retᴛ1 = false;
+                nextᴛ1 = -1;
+                return rangeᴛ1.Break();
             }
+            return rangeᴛ1.Continue();
+        });
+        rangeᴛ1.Exit();
+        if (nextᴛ1 == -1) {
+            return retᴛ1;
         }
         return true;
     }

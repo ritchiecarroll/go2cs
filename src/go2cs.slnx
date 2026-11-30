@@ -566,6 +566,8 @@
     <Project Path="tests/Behavioral/EmbeddedArrayCopy/EmbeddedArrayCopy.csproj" />
     <Project Path="tests/Behavioral/EmbeddedArrayCopy/lib/EmbeddedArrayCopy.lib.csproj" />
     <Project Path="tests/Behavioral/EmbeddedArrayCopy/other/EmbeddedArrayCopy.other.csproj" />
+    <Project Path="tests/Behavioral/EmbeddedIfaceSecondAssert/EmbeddedIfaceSecondAssert.csproj" />
+    <Project Path="tests/Behavioral/EmbeddedIfaceSecondAssert/ifacelib/EmbeddedIfaceSecondAssert.ifacelib.csproj" />
     <Project Path="tests/Behavioral/EmbeddedInterfaceMergedMethod/EmbeddedInterfaceMergedMethod.csproj" />
     <Project Path="tests/Behavioral/EmbeddedInterfaceWitness/EmbeddedInterfaceWitness.csproj" />
     <Project Path="tests/Behavioral/EmbeddedInterfaceWitness/iolike/EmbeddedInterfaceWitness.iolike.csproj" />
@@ -682,6 +684,8 @@
     <Project Path="tests/Behavioral/GenericHolderForeignConstraint/GenericHolderForeignConstraint.csproj" />
     <Project Path="tests/Behavioral/GenericHolderForeignConstraint/iterators/GenericHolderForeignConstraint.iterators.csproj" />
     <Project Path="tests/Behavioral/GenericHolderForeignConstraint/text/GenericHolderForeignConstraint.text.csproj" />
+    <Project Path="tests/Behavioral/GenericIfaceEmbedForwarder/GenericIfaceEmbedForwarder.csproj" />
+    <Project Path="tests/Behavioral/GenericIfaceEmbedForwarder/workerlib/GenericIfaceEmbedForwarder.workerlib.csproj" />
     <Project Path="tests/Behavioral/GenericInstClosedIface/GenericInstClosedIface.csproj" />
     <Project Path="tests/Behavioral/GenericInstClosedIfaceConsumer/GenericInstClosedIfaceConsumer.csproj" />
     <Project Path="tests/Behavioral/GenericInstClosedIfaceConsumer/boxlib/GenericInstClosedIfaceConsumer.boxlib.csproj" />
@@ -689,6 +693,7 @@
     <Project Path="tests/Behavioral/GenericInterfaceCrossPackage/GenericInterfaceCrossPackage.csproj" />
     <Project Path="tests/Behavioral/GenericInterfaceCrossPackage/keylike/GenericInterfaceCrossPackage.keylike.csproj" />
     <Project Path="tests/Behavioral/GenericPointerInterfaceImpl/GenericPointerInterfaceImpl.csproj" />
+    <Project Path="tests/Behavioral/GenericPtrIfaceAdapter/GenericPtrIfaceAdapter.csproj" />
     <Project Path="tests/Behavioral/GenericReceiverFieldAddress/GenericReceiverFieldAddress.csproj" />
     <Project Path="tests/Behavioral/GenericResultLambdaInfer/GenericResultLambdaInfer.csproj" />
     <Project Path="tests/Behavioral/GenericStringTypeArg/GenericStringTypeArg.csproj" />
@@ -809,6 +814,7 @@
     <Project Path="tests/Behavioral/LambdaNilOnlyReturnInference/LambdaNilOnlyReturnInference.csproj" />
     <Project Path="tests/Behavioral/LambdaReturnsPointerParam/LambdaReturnsPointerParam.csproj" />
     <Project Path="tests/Behavioral/LabeledEmptyStmt/LabeledEmptyStmt.csproj" />
+    <Project Path="tests/Behavioral/LabeledSelectBreak/LabeledSelectBreak.csproj" />
     <Project Path="tests/Behavioral/LargeUintptrConst/LargeUintptrConst.csproj" />
     <Project Path="tests/Behavioral/LazyPackageVars/LazyPackageVars.csproj" />
     <Project Path="tests/Behavioral/LazyPackageVars/tables/LazyPackageVars.tables.csproj" />
@@ -1196,6 +1202,11 @@
     <Project Path="tests/Behavioral/PublicizedInterfaceAnonAlias/PublicizedInterfaceAnonAlias.csproj" />
     <Project Path="tests/Behavioral/PublicizedInterfaceParam/PublicizedInterfaceParam.csproj" />
     <Project Path="tests/Behavioral/RangeExprFuncLitCapture/RangeExprFuncLitCapture.csproj" />
+    <Project Path="tests/Behavioral/RangeFuncFrameNames/RangeFuncFrameNames.csproj" />
+    <Project Path="tests/Behavioral/RangeFuncLoweredCaptures/RangeFuncLoweredCaptures.csproj" />
+    <Project Path="tests/Behavioral/RangeFuncLoweredJumps/RangeFuncLoweredJumps.csproj" />
+    <Project Path="tests/Behavioral/RangeFuncLoweredShapes/RangeFuncLoweredShapes.csproj" />
+    <Project Path="tests/Behavioral/RangeFuncOracle/RangeFuncOracle.csproj" />
     <Project Path="tests/Behavioral/RangeIntIndexAppend/RangeIntIndexAppend.csproj" />
     <Project Path="tests/Behavioral/RangeOverIntegerTypes/RangeOverIntegerTypes.csproj" />
     <Project Path="tests/Behavioral/RangePointerArrayConversion/RangePointerArrayConversion.csproj" />
@@ -1446,6 +1457,7 @@
     <Project Path="tests/Behavioral/UnicodeConsoleOutput/UnicodeConsoleOutput.csproj" />
     <Project Path="tests/Behavioral/UnionElementArrayDoor/UnionElementArrayDoor.csproj" />
     <Project Path="tests/Behavioral/UnsafePointerWordRead/UnsafePointerWordRead.csproj" />
+    <Project Path="tests/Behavioral/UntypedConstNamedFloat/UntypedConstNamedFloat.csproj" />
     <Project Path="tests/Behavioral/UntypedConstTypeArg/UntypedConstTypeArg.csproj" />
     <Project Path="tests/Behavioral/UntypedFloatTypedCompare/UntypedFloatTypedCompare.csproj" />
     <Project Path="tests/Behavioral/UntypedIntExactConstArithmetic/UntypedIntExactConstArithmetic.csproj" />
@@ -1503,6 +1515,7 @@
     <Project Path="tests/Behavioral/VariadicInterfaceAssert/VariadicInterfaceAssert.csproj" />
     <Project Path="tests/Behavioral/VariadicLiftedElement/VariadicLiftedElement.csproj" />
     <Project Path="tests/Behavioral/VariadicNamedEmptyIface/VariadicNamedEmptyIface.csproj" />
+    <Project Path="tests/Behavioral/VariadicNilSpread/VariadicNilSpread.csproj" />
     <Project Path="tests/Behavioral/VariadicPackPassThrough/VariadicPackPassThrough.csproj" />
     <Project Path="tests/Behavioral/VariadicPointerParam/VariadicPointerParam.csproj" />
     <Project Path="tests/Behavioral/VariadicPromotedForwarder/VariadicPromotedForwarder.csproj" />

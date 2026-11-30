@@ -78,10 +78,14 @@ public static ж<Signature> NewSignatureType(ж<Var> recv, slice<ж<TypeParam>> 
             throw panic("variadic function must have at least one parameter");
         }
         var last = @params.At(n - 1).typ;
-        ж<Slice> S = default;
-        foreach (var (t, _) in range<Type, Type>(typeset(last).Invoke)) {
+        ref var S = ref heap<ж<Slice>>(out var ᏑS);
+        // for t := range typeset(last)
+        var seqᴛ1 = typeset(last);
+        var rangeᴛ1 = new golib.RangeFuncState();
+        seqᴛ1([GoFunc("NewSignatureType-range1")] (Type t, Type _Δp1) => {
+            rangeᴛ1.Enter();
             if (t == nil) {
-                break;
+                return rangeᴛ1.Break();
             }
             ж<Slice> s = default;
             if (isString(t)) {
@@ -101,13 +105,15 @@ public static ж<Signature> NewSignatureType(ж<Var> recv, slice<ж<TypeParam>> 
                 // know that it is dealing with the append special case.)
                 (s, _) = t.Underlying()._<ж<Slice>>(ᐧ);
             }
-            if (S == nil) {
-                S = s;
-            } else if (s == nil || !Identical(new SliceжType(S), new SliceжType(s))) {
-                S = default;
-                break;
+            if (ᏑS.ValueSlot == nil) {
+                ᏑS.ValueSlot = s;
+            } else if (s == nil || !Identical(new SliceжType(ᏑS.ValueSlot), new SliceжType(s))) {
+                ᏑS.ValueSlot = default;
+                return rangeᴛ1.Break();
             }
-        }
+            return rangeᴛ1.Continue();
+        });
+        rangeᴛ1.Exit();
         if (S == nil) {
             throw panic(fmt.Sprintf("got %s, want variadic parameter of slice or string type"u8, last));
         }
