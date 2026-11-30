@@ -1470,7 +1470,17 @@ func (v *Visitor) convSelectorExpr(selectorExpr *ast.SelectorExpr, context Lambd
 
 					// wrapperRecv: a nil receiver faults IN the wrapper, as Go's does, raised as the
 					// wrapper's own panic (the emitter's marker runtime.Callers keeps the frame on).
-					return fmt.Sprintf("((%s)(%s(%s) => builtin.wrapperRecv(p0).%s(%s)))", delegateType, v.methodExpressionWrapperMark(sel, false), strings.Join(params, ", "), methodName, strings.Join(args, ", "))
+					recv := "builtin.wrapperRecv(p0)"
+
+					// A TYPE PARAMETER's method expression, `T.String` with `T fmt.Stringer`, reaches here
+					// because its underlying is the constraint's interface, but its receiver may be a value
+					// type: wrapperRecv's class constraint refuses it (CS0452), and C#'s constrained call on
+					// the parameter itself is the dispatch.
+					if _, isTypeParam := types.Unalias(sel.Recv()).(*types.TypeParam); isTypeParam {
+						recv = "p0"
+					}
+
+					return fmt.Sprintf("((%s)(%s(%s) => %s.%s(%s)))", delegateType, v.methodExpressionWrapperMark(sel, false), strings.Join(params, ", "), recv, methodName, strings.Join(args, ", "))
 				}
 			}
 		}
