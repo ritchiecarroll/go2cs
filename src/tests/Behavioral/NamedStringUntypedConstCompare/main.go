@@ -41,9 +41,12 @@ const bridgeX = strconst.Bridge + "x"
 
 func (m Mode) IsBridgeX() bool { return m == strconst.Bridge+"x" && m == bridgeX }
 
+// A constant expression with no literal, the constant on the left: red before the cure (CS9342).
+func (m Mode) NotBH() bool { return strconst.Bridge+strconst.Host != m }
+
 func main() {
 	for _, m := range []Mode{"bridge", "host", "local", "none", "nat", "bridgex"} {
-		fmt.Println(m, m.IsBridge(), m.IsHost(), m.IsLocal(), m.NotBridge(), m.BeforeHost(), m.IsNone(), m.Kind(), m.IsBridgeX())
+		fmt.Println(m, m.IsBridge(), m.IsHost(), m.IsLocal(), m.NotBridge(), m.BeforeHost(), m.IsNone(), m.Kind(), m.IsBridgeX(), m.NotBH())
 	}
 
 	var m Mode = strconst.Bridge

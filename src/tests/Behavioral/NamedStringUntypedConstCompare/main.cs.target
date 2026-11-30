@@ -38,9 +38,11 @@ internal static readonly @string bridgeX = "bridgex";
 
 public static bool IsBridgeX(this Mode m) { return m == ((Mode)(strconst.Bridge + "x")) && m == ((Mode)bridgeX); }
 
+public static bool NotBH(this Mode m) { return ((Mode)(strconst.Bridge + strconst.Host)) != m; }
+
 internal static void main() {
     foreach (var (_, mΔ1) in range(slice<Mode>([(@string)"bridge", (@string)"host", (@string)"local", (@string)"none", (@string)"nat", (@string)"bridgex"]))) {
-        fmt.Println(mΔ1, mΔ1.IsBridge(), mΔ1.IsHost(), mΔ1.IsLocal(), mΔ1.NotBridge(), mΔ1.BeforeHost(), mΔ1.IsNone(), mΔ1.Kind(), mΔ1.IsBridgeX());
+        fmt.Println(mΔ1, mΔ1.IsBridge(), mΔ1.IsHost(), mΔ1.IsLocal(), mΔ1.NotBridge(), mΔ1.BeforeHost(), mΔ1.IsNone(), mΔ1.Kind(), mΔ1.IsBridgeX(), mΔ1.NotBH());
     }
 
     Mode m = strconst.Bridge;
