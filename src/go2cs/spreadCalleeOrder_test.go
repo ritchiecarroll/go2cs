@@ -490,3 +490,60 @@ func TestSpreadBeforeALaterSpreadKeepsTheUnitsClosed(t *testing.T) {
 		}
 	}
 }
+
+// spreadThunkOperandsFixture defers and spawns calls whose own argument is a multi-value spread. The thunk receives
+// the spread's tuple; Go evaluates the function value and the receiver at the statement, so a receiver or func value
+// the thunk would read when it runs (a package-level variable, an element, a field) is snapshotted as `ᴛ0`. A local
+// variable is copied by the capture hoist already and keeps its form.
+const spreadThunkOperandsFixture = `package main
+
+type T struct{ n int }
+
+func (t T) m(a, b int)   {}
+func (t *T) pm(a, b int) {}
+
+type H struct{ fn func(int, int) }
+
+func g() (int, int) { return 1, 2 }
+
+var gv = T{1}
+var gp = &T{1}
+var gf = func(a, b int) {}
+
+func main() {
+	defer gv.m(g())
+	defer gp.pm(g())
+	defer gf(g())
+	fns := []func(int, int){gf}
+	j := 0
+	defer fns[j](g())
+	h := &H{fn: gf}
+	defer h.fn(g())
+	lv := T{1}
+	defer lv.m(g())
+	go gv.m(g())
+	gv, gp, gf, j, lv = T{9}, &T{9}, nil, 1, T{9}
+}
+`
+
+func TestSpreadThunkSnapshotsItsReceiverAndFuncValue(t *testing.T) {
+	if testing.Short() {
+		t.Skip("integration test: runs the real converter over a module fixture")
+	}
+
+	cs := convertSpreadCalleeOrderFixture(t, spreadThunkOperandsFixture)
+
+	for _, want := range []string{
+		"defer((ᴛ0, ᴛ1) => ᴛ0.m(ᴛ1.Item1, ᴛ1.Item2), gv, g(), ref ᒐ);",
+		"defer((ᴛ0, ᴛ1) => ᴛ0.pm(ᴛ1.Item1, ᴛ1.Item2), gp, g(), ref ᒐ);",
+		"defer((ᴛ0, ᴛ1) => ᴛ0(ᴛ1.Item1, ᴛ1.Item2), gf, g(), ref ᒐ);",
+		"defer((ᴛ0, ᴛ1) => ᴛ0(ᴛ1.Item1, ᴛ1.Item2), fnsʗ1[j], g(), ref ᒐ);",
+		"defer((ᴛ0, ᴛ1) => ᴛ0(ᴛ1.Item1, ᴛ1.Item2), hʗ1.fn, g(), ref ᒐ);",
+		"defer(ᴛ1 => lvʗ1.m(ᴛ1.Item1, ᴛ1.Item2), g(), ref ᒐ);",
+		"goǃ((ᴛ0, ᴛ1) => ᴛ0.m(ᴛ1.Item1, ᴛ1.Item2), gv, g());",
+	} {
+		if !strings.Contains(cs, want) {
+			t.Errorf("want\n%s\nin:\n%s", want, cs)
+		}
+	}
+}

@@ -286,6 +286,21 @@ Without it, `pickNote()` sat inside the thunk and ran at unwind. (Guarded by the
      Population at go1.26.11: 0 production sites in std on windows, linux and darwin; 172 test sites, all in
      internal/sync's hashtriemap_test.go. -->
 
+A receiver or func value that is not a call is evaluated at the statement as well. Where the thunk would read it when it runs (a package-level variable, an element, a field), it becomes the thunk's first argument:
+
+<!-- source: src/tests/Behavioral/SpreadCalleeOrder/spreadthunk.go:37 -->
+```go
+defer tgv.m(tg())
+```
+<!-- source: src/tests/Behavioral/SpreadCalleeOrder/spreadthunk.cs.target:47 -->
+```csharp
+defer((ᴛ0, ᴛ1) => ᴛ0.m(ᴛ1.Item1, ᴛ1.Item2), tgv, tg(), ref ᒐ);
+```
+
+A later `tgv = tval{9}` no longer reaches the deferred call, and `defer arr[tidx()].m(tg())` runs `tidx` at the statement, ahead of `tg`. A local variable is copied by the capture hoist already and keeps its form. (Guarded by `SpreadCalleeOrder`'s thunk rows and `TestSpreadThunkSnapshotsItsReceiverAndFuncValue`; `spreadLateOperand` and `thunkCallArgs` in `visitDeferStmt.go` own the rule, for `go` too.)
+<!-- Item 3, 2026-11-30 (C2; P3's find on 368e8ef81b): at 8943ac9895 the rows printed m9, m2, pm9, gf2, fn1, h2, idx at
+     unwind, and gom9 for the go statement; 0 after. Population at go1.26.11: 0 production spread go/defer in std. -->
+
 The right operand of `&&` or `||` runs only when the left one lets it, and a `case` expression only when the cases before it did not match, so a spread there cannot move ahead of the statement. The operand is a bool, so the spread sequences inside it, with var patterns that always match:
 
 <!-- source: src/tests/Behavioral/SpreadCalleeOrder/shortcircuit.go:79-81 -->

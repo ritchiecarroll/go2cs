@@ -146,7 +146,16 @@ compile, since no prelude sink is live while the tag renders
 A `go` or `defer` statement whose own call is the spread (`defer pick()(g())`) takes the temp-parameter form: the tuple
 is the thunk's one argument, evaluated at the statement, and the thunk spreads it when it runs. Its callee or receiver
 call goes into the statement's prelude with the operand hoists (`beginSpreadCalleeOrder`), so it runs at the
-statement, ahead of `g()`, as Go runs it, and not when the thunk runs.
+statement, ahead of `g()`, as Go runs it, and not when the thunk runs. A receiver or func value that is not a call
+is evaluated at the statement as well: one the thunk would read when it runs (a package-level variable, an element, a
+field, a dereference) becomes the thunk's `ᴛ0` argument, `defer((ᴛ0, ᴛ1) => ᴛ0.m(ᴛ1.Item1, ᴛ1.Item2), gv, g(), ref ᒐ)`
+(`spreadLateOperand`, `thunkCallArgs`, visitDeferStmt.go; the same in visitGoStmt.go). A local variable is copied by
+the capture hoist already and keeps its form.
+<!-- Item 3, 2026-11-30 (C2; P3's pre-existing find on 368e8ef81b, COORD 214251Z): the receiver snapshot split the
+     rendered call on `(ᴛ1, …)`, which a spread never renders, and the capture hoist copies locals only, so
+     `defer gt.m(g()); gt = T{9}` ran m on T{9}, `defer arr[idx()].m(g())` ran idx at unwind, and `go tgo.gom(tg())`
+     read tgo on the new goroutine. Census at go1.26.11: 0 production spread go/defer in std at all; 4 in tests, none
+     of this shape. Guards: SpreadCalleeOrder's spreadthunk.go rows and TestSpreadThunkSnapshotsItsReceiverAndFuncValue. -->
 <!-- S4, 2026-11-30 (C2, COORD's GO NOW 20261130T074538Z): master 4e3850f0b8 printed g before pick and g before mk,
      and for `defer pickNote()(g())` it ran pickNote at unwind (`defer(ᴛ1 => pickNote()(ᴛ1.Item1, ᴛ1.Item2), g(), ref
      ᒐ)`); `go sendTo(ch)(g())` ran sendTo on the new goroutine. A deferred call with plain arguments was already
