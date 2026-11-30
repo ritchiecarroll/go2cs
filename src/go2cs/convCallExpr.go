@@ -1228,6 +1228,12 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 				return fmt.Sprintf("builtin.ConvertToType<%s>(builtin.ConvertToUInt64<%s>(%s))", targetTypeName, v.getCSharpTypeName(argTP), expr)
 			}
 
+			// A source type parameter whose set holds a FLOAT truncates toward zero, which the uint64 drop above
+			// cannot say for a negative value: the two-parameter ConvertToType reads the source's own kind.
+			if argTP, ok := types.Unalias(v.info.TypeOf(arg)).(*types.TypeParam); ok && typeParamIsRealNumeric(argTP) {
+				return fmt.Sprintf("builtin.ConvertToType<%s, %s>(%s)", targetTypeName, v.getCSharpTypeName(argTP), expr)
+			}
+
 			return fmt.Sprintf("builtin.ConvertToType<%s>(%s)", targetTypeName, v.typeParamConstText(arg, expr))
 		}
 
@@ -1237,6 +1243,19 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 		if targetTP, ok := types.Unalias(v.info.TypeOf(callExpr)).(*types.TypeParam); ok && typeParamIsRealNumeric(targetTP) {
 			if tv, ok := v.info.Types[arg]; ok && tv.Value != nil {
 				return fmt.Sprintf("builtin.ConvertToType<%s>(%s)", targetTypeName, v.typeParamConstText(arg, expr))
+			}
+
+			// A VALUE converted to such a parameter, `U(x)` in `func From[U Num](x int) U` or `func Conv[U, T Num](x T)
+			// U`, is CS0030 as a cast too. A type-parameter source takes the two-parameter ConvertToType, which routes
+			// by the source's kind, so a negative integer reaches a float U with its sign. A basic integer or float
+			// source binds the ConvertToType overload of its own kind (signed long, unsigned ulong, double) by C#'s
+			// overload resolution, as the integer-target arm above relies on.
+			if argTP, ok := types.Unalias(v.info.TypeOf(arg)).(*types.TypeParam); ok && typeParamIsRealNumeric(argTP) {
+				return fmt.Sprintf("builtin.ConvertToType<%s, %s>(%s)", targetTypeName, v.getCSharpTypeName(argTP), expr)
+			}
+
+			if argBasic, ok := v.info.TypeOf(arg).Underlying().(*types.Basic); ok && argBasic.Info()&(types.IsInteger|types.IsFloat) != 0 && argBasic.Info()&types.IsUntyped == 0 {
+				return fmt.Sprintf("builtin.ConvertToType<%s>(%s)", targetTypeName, expr)
 			}
 		}
 
@@ -1254,15 +1273,22 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 
 				return fmt.Sprintf("(%s)%s", targetTypeName, inner)
 			}
+
+			// A source whose set holds a FLOAT, `int(v)` with `T ~int | ~float64`, truncates a float toward zero, which
+			// the uint64 drop cannot do for a negative value: the two-parameter ConvertToType reads the source's kind.
+			if argTP, ok := types.Unalias(v.info.TypeOf(arg)).(*types.TypeParam); ok && typeParamIsNumericWithFloat(argTP) {
+				return fmt.Sprintf("builtin.ConvertToType<%s, %s>(%s)", targetTypeName, v.getCSharpTypeName(argTP), expr)
+			}
 		}
 
 		// The FLOAT sibling: a conversion from a type parameter whose type set holds a FLOAT member TO a basic
 		// float, `float64(v)` with `T int | float64` (Go 1.26 math/big's calibrate_test csv[T], CS0030 as a cast).
 		// golib's ConvertToFloat64/ConvertToFloat32 decide per instantiation: a float is the identity or a
 		// rounding, an integer is C#'s round-to-nearest numeric conversion, as Go's is. float32 has its own
-		// helper so an integer rounds once, never through float64.
+		// helper so an integer rounds once, never through float64. An INTEGER-only set takes the same helpers
+		// (`float64(x)` with `T ~int | ~int64`): the ladder converts an integer with its own sign.
 		if targetBasic, ok := v.info.TypeOf(callExpr).(*types.Basic); ok && targetBasic.Info()&types.IsFloat != 0 {
-			if argTP, ok := types.Unalias(v.info.TypeOf(arg)).(*types.TypeParam); ok && typeParamIsNumericWithFloat(argTP) {
+			if argTP, ok := types.Unalias(v.info.TypeOf(arg)).(*types.TypeParam); ok && typeParamIsRealNumeric(argTP) {
 				helper := "builtin.ConvertToFloat64"
 
 				if targetBasic.Kind() == types.Float32 {
@@ -8310,4 +8336,24 @@ func (v *Visitor) reflectHeaderDataOperand(arg ast.Expr) (ast.Expr, bool) {
 	}
 
 	return nil, false
+}
+
+// spreadParamTypes is the parameter type each of count spread results lands in: its own parameter, or for a variadic
+// tail the slice's element. A result past a non-variadic signature's parameters has none (nil).
+func spreadParamTypes(sig *types.Signature, count int) []types.Type {
+	params := sig.Params()
+	result := make([]types.Type, count)
+
+	for i := range count {
+		switch {
+		case sig.Variadic() && i >= params.Len()-1:
+			if slice, ok := params.At(params.Len() - 1).Type().Underlying().(*types.Slice); ok {
+				result[i] = slice.Elem()
+			}
+		case i < params.Len():
+			result[i] = params.At(i).Type()
+		}
+	}
+
+	return result
 }
