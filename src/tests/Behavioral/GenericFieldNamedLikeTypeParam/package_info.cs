@@ -69,7 +69,7 @@ public static partial class main_package
     // via declarations below.
 
     // <TypeAccessibility>
-    [GoValueClone("A")] public partial struct Arr<A> {}
+    [GoValueClone("ΔA")] public partial struct Arr<A> {}
     public partial struct Other<E> {}
     public partial struct Outer {}
     public partial struct Pair<K, V> {}

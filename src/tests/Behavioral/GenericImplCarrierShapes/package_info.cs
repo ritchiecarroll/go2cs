@@ -40,11 +40,12 @@ using static go.main_package;
 // <InterfaceImplementations>
 [assembly: GoImplement<Pair<@string, float64>, Getter<float64>>]
 [assembly: GoImplement<Ptr<nint>, Getter<nint>>(Pointer = true)]
-[assembly: GoImplement<Stack<nint>, main_p>(Pointer = true)]
+[assembly: GoImplement<Stack<nint>, main_p>(Pointer = true, Closed = true)]
 [assembly: GoImplement<Stack<nint>, pusher>(Pointer = true, Closed = true)]
+[assembly: GoImplement<Wrapper<nint>, Getter<nint>>(Pointer = true)]
 [assembly: GoImplement<Wrapper<nint>, Getter<nint>>]
 [assembly: GoImplement<box<@string>, Getter<@string>>]
-[assembly: GoImplement<box<@string>, main_g>]
+[assembly: GoImplement<box<@string>, main_g>(Closed = true)]
 [assembly: GoImplement<box<float64>, Getter<float64>>]
 [assembly: GoImplement<box<nint>, Getter<nint>>]
 // </InterfaceImplementations>
@@ -64,7 +65,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "AAoilAAJDAAPIoCAAA4IhIKCgpaCloKCloKUgpSClIKWgoI=")]
+[assembly: GoPositionMap("main.go", "main.cs", "AAoilAAJDAAXIoCAAA4IhIKCgpaCloKCloKUgpSClIKUgpaCgg==")]
 // </GoSourcePositionMaps>
 
 namespace go;

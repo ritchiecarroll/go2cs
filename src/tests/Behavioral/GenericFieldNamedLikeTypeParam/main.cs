@@ -6,11 +6,11 @@ using reflect = reflect_package;
 partial class main_package {
 
 partial struct Pair<K, V> {
-    public K K;
-    public V V;
+    public K ΔK;
+    public V ΔV;
 }
 
-public static @string String<K, V>(this Pair<K, V> p) { return fmt.Sprint((p.K).OrTypedNilOf(), "=", (p.V).OrTypedNilOf()); }
+public static @string String<K, V>(this Pair<K, V> p) { return fmt.Sprint((p.ΔK).OrTypedNilOf(), "=", (p.ΔV).OrTypedNilOf()); }
 
 partial struct Outer {
     /*embed*/ public Pair<@string, nint> Pair;
@@ -18,7 +18,7 @@ partial struct Outer {
 }
 
 partial struct Arr<A> {
-    public array<A> A = new(2);
+    public array<A> ΔA = new(2);
 }
 
 partial struct Other<E> {
@@ -26,31 +26,31 @@ partial struct Other<E> {
 }
 
 internal static void main() {
-    var p = new Pair<@string, nint>(K: "a", V: 1);
-    fmt.Println(p.K, p.V);
+    var p = new Pair<@string, nint>(ΔK: "a", ΔV: 1);
+    fmt.Println(p.ΔK, p.ΔV);
     fmt.Println(p);
 
     var pos = new Pair<nint, bool>(1, true);
-    fmt.Println(pos.K, pos.V);
+    fmt.Println(pos.ΔK, pos.ΔV);
 
     var o = new Outer(Pair: p, N: 2);
-    o.K = "b";
-    fmt.Println(o.K, o.V, o.N);
+    o.ΔK = "b";
+    fmt.Println(o.ΔK, o.ΔV, o.N);
 
     var t = reflect.TypeOf(p);
     fmt.Println(t.Field(0).Name, t.Field(1).Name);
     fmt.Printf("%+v\n"u8, new Other<nint>(T: 5));
 
-    var a = new Arr<nint>(A: array<nint>([1, 2]));
+    var a = new Arr<nint>(ΔA: array<nint>([1, 2]));
     var b = a.ΔClone();
-    b.A[0] = 9;
-    fmt.Println(a.A, b.A);
+    b.ΔA[0] = 9;
+    fmt.Println(a.ΔA, b.ΔA);
 
-    var m = new map<Pair<nint, nint>, @string>{[new(K: 1, V: 2)] = "x"};
+    var m = new map<Pair<nint, nint>, @string>{[new(ΔK: 1, ΔV: 2)] = "x"};
     fmt.Println(m[new Pair<nint, nint>(1, 2)]);
 
-    var ptr = Ꮡ(new Pair<@string, @string>(K: "k"));
-    ptr.V = "v";
+    var ptr = Ꮡ(new Pair<@string, @string>(ΔK: "k"));
+    ptr.ΔV = "v";
     fmt.Println(ptr.Value);
 }
 

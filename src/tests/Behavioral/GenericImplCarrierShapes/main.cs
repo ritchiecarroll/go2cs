@@ -26,10 +26,18 @@ partial struct Wrapper<T> {
     /*embed*/ public Getter<T> Getter;
 }
 
+// Go method set entry for the promoted 'Getter.Get()' - provided ONLY by the embedded
+// interface field in *Wrapper's method set; see the pointer-only satisfaction record.
+public static T Get<T>(this Wrapper<T> recvᴛ) => recvᴛ.Getter.Get();
+
 partial struct Pair<K, V> {
     /*embed*/ public Getter<V> Getter;
     internal K key;
 }
+
+// Go method set entry for the promoted 'Getter.Get()' - provided ONLY by the embedded
+// interface field in *Pair's method set; see the pointer-only satisfaction record.
+public static V Get<K, V>(this Pair<K, V> recvᴛ) => recvᴛ.Getter.Get();
 
 partial struct Ptr<T> {
     /*embed*/ public Getter<T> Getter;
@@ -54,12 +62,12 @@ internal partial interface main_g /*dyn*/ {
 }
 
 internal static void main() {
-    main_p p = new Stackжmain_p<nint>(Ꮡ(new Stack<nint>()));
+    main_p p = new Stackжmain_p(Ꮡ(new Stack<nint>()));
     p.Push(3);
     p.Push(4);
     fmt.Println("anon ptr:", p._<ж<Stack<nint>>>().Len());
 
-    main_g g = new box<@string>("seven");
+    main_g g = new boxᴠmain_g(new box<@string>("seven"));
     fmt.Println("anon value:", g.Get());
 
     pusher n = new Stackжpusher(Ꮡ(new Stack<nint>()));
@@ -74,6 +82,9 @@ internal static void main() {
 
     Getter<float64> q = new Pair<@string, float64>(new box<float64>(2.5D), "k");
     fmt.Println("embed pair:", q.Get());
+
+    Getter<nint> wp = new WrapperжGetter<nint>(Ꮡ(new Wrapper<nint>(new box<nint>(8))));
+    fmt.Println("embed value via pointer:", wp.Get());
 
     var (_, isWrapper) = w._<Wrapper<nint>>(ᐧ);
     fmt.Println("assert:", isWrapper);

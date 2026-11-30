@@ -149,7 +149,31 @@ func fieldCollidesWithOwnerType(fieldName string, xType types.Type) bool {
 		return false
 	}
 
-	return fieldCollidesWithTypeName(fieldName, obj.Name())
+	return fieldCollidesWithTypeName(fieldName, obj.Name()) || fieldCollidesWithTypeParam(fieldName, named)
+}
+
+// fieldCollidesWithTypeParam reports whether a field of a GENERIC struct is named like one of the struct's own type
+// parameters (`type Pair[K comparable, V any] struct{ K K; V V }`). Go keeps the two apart; C# declares a type
+// parameter in the type's member space, so the field is CS0102 ("already contains a definition for 'K'"). The field
+// takes the same rename as a field named like its struct (typeCollidingFieldName), and every site that reads the
+// type-name rule reads this one beside it, so declaration, access, keyed literal and value-clone stamp agree.
+// The type parameter keeps its Go name: it is spelled at every use of it, and the field only at its own.
+func fieldCollidesWithTypeParam(goFieldName string, named *types.Named) bool {
+	if named == nil {
+		return false
+	}
+
+	typeParams := named.Origin().TypeParams()
+
+	for i := range typeParams.Len() {
+		name := typeParams.At(i).Obj().Name()
+
+		if name == goFieldName || strings.TrimPrefix(getCoreSanitizedIdentifier(goFieldName), "@") == strings.TrimPrefix(getCoreSanitizedIdentifier(name), "@") {
+			return true
+		}
+	}
+
+	return false
 }
 
 // fieldCollidesWithTypeName is the one rule, read by the field's declaration and by every access, for
@@ -199,7 +223,7 @@ func structGoAccess(owner types.Type, structTypeName string) string {
 func structFieldDeclCollides(goFieldName string, owner types.Type, structTypeName string) bool {
 	if named, ok := types.Unalias(owner).(*types.Named); ok {
 		if obj := named.Obj(); obj.Pkg() != nil && obj.Parent() == obj.Pkg().Scope() {
-			return fieldCollidesWithTypeName(goFieldName, obj.Name())
+			return fieldCollidesWithTypeName(goFieldName, obj.Name()) || fieldCollidesWithTypeParam(goFieldName, named)
 		}
 	}
 

@@ -928,6 +928,63 @@ func (v *Visitor) visitStructType(structType *ast.StructType, identType types.Ty
 				// below still give the box the promoted methods those records adapt.
 				ownTypeParamEmbed := typeContainsTypeParams(fieldType)
 
+				// The forwarders for the methods only this embedded interface provides (see the pointer-only arm).
+				addForwarders := func() {
+					for i := range ifaceType.NumMethods() {
+						method := ifaceType.Method(i)
+
+						// The forwarder exists only for a method whose *T-method-set provider IS
+						// the interface promotion through this embed: an explicit method or a
+						// struct-embed promotion already has its extension, and an equal-depth
+						// collision resolves to nil (Go removed it; emitting would resurrect it —
+						// the JOB-010 direction).
+						provider, _, _ := types.LookupFieldOrMethod(declaredStructType, true, v.pkg, method.Name())
+
+						providerFunc, isFunc := provider.(*types.Func)
+
+						if !isFunc || providerFunc.Type().(*types.Signature).Recv() == nil {
+							continue
+						}
+
+						if _, recvIsIface := providerFunc.Type().(*types.Signature).Recv().Type().Underlying().(*types.Interface); !recvIsIface {
+							continue
+						}
+
+						// A VARIADIC method forwards too: emitPromotedInterfaceForwarders spells its last
+						// parameter the way the interface declares it (`params ꓸꓸꓸT nameʗp`) and hands the
+						// span straight on. The first cut skipped it with a warning, which left the method
+						// out of the struct's surface: a method value did not compile (CS1061), and reflect
+						// read NumMethod one short on BOTH forms while MethodByName missed it silently.
+						// TypeScript's compiler hosts embed a CompilerHost whose Trace is variadic
+						// (catalogue C3, EXPERIMENT-ts-readiness-2026-11-07.md). Guarded by
+						// tests/Behavioral/VariadicPromotedForwarder.
+
+						// An interface-promoted method that ALSO survives in the VALUE method set
+						// (nothing shadows it — pointerOnly's Read, not its Write) is a value
+						// method in Go, so its forwarder takes the value-receiver extension form
+						// the generator's own Promoted path emits (no [GoRecv], no ref) — which is
+						// what keeps reflect's NumMethod arithmetic matching Go on BOTH forms
+						// (measured: ptr 2 / val 1 in Go; the all-ref first cut read val 0).
+						valueReceiver := false
+						valueMethodSet := types.NewMethodSet(declaredStructType)
+
+						for j := range valueMethodSet.Len() {
+							if valueMethodSet.At(j).Obj() == providerFunc {
+								valueReceiver = true
+								break
+							}
+						}
+
+						v.promotedInterfaceForwarders = append(v.promotedInterfaceForwarders, promotedInterfaceForwarder{
+							structName:    structTypeName,
+							structAccess:  structGoAccess(declaredStructType, structTypeName),
+							embedName:     embedName,
+							method:        method,
+							valueReceiver: valueReceiver,
+						})
+					}
+				}
+
 				if ifaceType.Empty() {
 					// no record
 				} else if typeContainsTypeParams(declaredStructType) || types.Implements(implementsSubject, ifaceType) {
@@ -936,9 +993,14 @@ func (v *Visitor) visitStructType(structType *ast.StructType, identType types.Ty
 					// methods the struct does not declare, and the pair does not build. Only this shape is warned; a
 					// pointer-only pair (`gxa`, `gxb`: one method declared on *T) builds through go2cs-gen's pointer
 					// adapter re-open.
+					// The promotion itself cannot be recorded (no open record names `src<T>`), so the struct takes
+					// value-receiver forwarders for the promoted methods instead: `Get<T>(this Wrapper<T> recv)`. Those are
+					// Go methods over the open definition, which is what go2cs-gen's re-open reads when it widens the
+					// conversions' closed records (`GoImplement<Wrapper<nint>, Getter<nint>>`) to
+					// `partial struct Wrapper<T> : Getter<T>`. Without them the re-open found no Get, kept the closed
+					// interface, and forwarded to a method the struct does not have (CS1929; P2's 3c, shape B).
 					if ownTypeParamEmbed && types.Implements(implementsSubject, ifaceType) {
-						showWarning("%s embeds %s, an interface over its own type parameters, and its value satisfies it: the promotion cannot be recorded, so a conversion of the value does not build",
-							structTypeName, goFullTypeName)
+						addForwarders()
 					}
 
 					// A GENERIC struct records its DEFINITION, as the pointer-only arm below does: the bare
@@ -1006,59 +1068,7 @@ func (v *Visitor) visitStructType(structType *ast.StructType, identType types.Ty
 						packageLock.Unlock()
 					}
 
-					for i := range ifaceType.NumMethods() {
-						method := ifaceType.Method(i)
-
-						// The forwarder exists only for a method whose *T-method-set provider IS
-						// the interface promotion through this embed: an explicit method or a
-						// struct-embed promotion already has its extension, and an equal-depth
-						// collision resolves to nil (Go removed it; emitting would resurrect it —
-						// the JOB-010 direction).
-						provider, _, _ := types.LookupFieldOrMethod(declaredStructType, true, v.pkg, method.Name())
-
-						providerFunc, isFunc := provider.(*types.Func)
-
-						if !isFunc || providerFunc.Type().(*types.Signature).Recv() == nil {
-							continue
-						}
-
-						if _, recvIsIface := providerFunc.Type().(*types.Signature).Recv().Type().Underlying().(*types.Interface); !recvIsIface {
-							continue
-						}
-
-						// A VARIADIC method forwards too: emitPromotedInterfaceForwarders spells its last
-						// parameter the way the interface declares it (`params ꓸꓸꓸT nameʗp`) and hands the
-						// span straight on. The first cut skipped it with a warning, which left the method
-						// out of the struct's surface: a method value did not compile (CS1061), and reflect
-						// read NumMethod one short on BOTH forms while MethodByName missed it silently.
-						// TypeScript's compiler hosts embed a CompilerHost whose Trace is variadic
-						// (catalogue C3, EXPERIMENT-ts-readiness-2026-11-07.md). Guarded by
-						// tests/Behavioral/VariadicPromotedForwarder.
-
-						// An interface-promoted method that ALSO survives in the VALUE method set
-						// (nothing shadows it — pointerOnly's Read, not its Write) is a value
-						// method in Go, so its forwarder takes the value-receiver extension form
-						// the generator's own Promoted path emits (no [GoRecv], no ref) — which is
-						// what keeps reflect's NumMethod arithmetic matching Go on BOTH forms
-						// (measured: ptr 2 / val 1 in Go; the all-ref first cut read val 0).
-						valueReceiver := false
-						valueMethodSet := types.NewMethodSet(declaredStructType)
-
-						for j := range valueMethodSet.Len() {
-							if valueMethodSet.At(j).Obj() == providerFunc {
-								valueReceiver = true
-								break
-							}
-						}
-
-						v.promotedInterfaceForwarders = append(v.promotedInterfaceForwarders, promotedInterfaceForwarder{
-							structName:    structTypeName,
-							structAccess:  structGoAccess(declaredStructType, structTypeName),
-							embedName:     embedName,
-							method:        method,
-							valueReceiver: valueReceiver,
-						})
-					}
+					addForwarders()
 				}
 
 				// An embedded INTERFACE is emitted as a plain field named after its type, which nothing in

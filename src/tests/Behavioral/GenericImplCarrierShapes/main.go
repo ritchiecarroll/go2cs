@@ -69,6 +69,9 @@ func main() {
 	var q Getter[float64] = Pair[string, float64]{box[float64]{2.5}, "k"}
 	fmt.Println("embed pair:", q.Get())
 
+	var wp Getter[int] = &Wrapper[int]{box[int]{8}}
+	fmt.Println("embed value via pointer:", wp.Get())
+
 	_, isWrapper := w.(Wrapper[int])
 	fmt.Println("assert:", isWrapper)
 
