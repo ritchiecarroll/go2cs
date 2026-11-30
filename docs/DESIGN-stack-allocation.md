@@ -110,8 +110,8 @@ positions split into `&T{}` 422, `make` 282, `new` 118, slice literal 34 and `ma
   TestMulUnbalanced's excess. Done in 1.26.10.2 seat #10: a compare of two element address-ofs takes golib's
   `Ꮡelem`, which allocates nothing.
 
-<!-- src/core/math/big/natmul.cs:228-237 (`var (x0, x1) = (Ꮡ(new Int(abs: x.slice(0, n2).norm()))`…`var ty =
-Ꮡ(new Int(abs: z.slice(n2, 2 * n2)));`), :324-330 (`var z0 = Ꮡ(new Int(abs: z.slice(0, 2 * n2)));`…`var tx =
+<!-- src/core/math/big/natmul.cs:211-220 (`var (x0, x1) = (Ꮡ(new Int(abs: x.slice(0, n2).norm()))`…`var ty =
+Ꮡ(new Int(abs: z.slice(n2, 2 * n2)));`), :302-308 (`var z0 = Ꮡ(new Int(abs: z.slice(0, 2 * n2)));`…`var tx =
 Ꮡ(new Int(abs: z.slice(0, n2)));`). Until 2026-11-11 the type read `ΔInt` (the type-vs-method rename, retired
 when methods moved to their receiver's holder), read at master 4efe149858. src/core/math/big/nat.cs:238
 (`Ꮡelem<Word>(x.slice(0, cap(x)), cap(x) - 1) == Ꮡelem<Word>(y.slice(0, cap(y)), cap(y) - 1)`). src/core/math/big/arith.cs:116 (`if (Ꮡelem(z, 0) != Ꮡelem(x, 0)) {`).
