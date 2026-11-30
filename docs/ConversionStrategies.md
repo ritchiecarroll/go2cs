@@ -1423,6 +1423,24 @@ are .NET module initializers ([Functions and Methods](#functions-and-methods)). 
 sees every package var already set, because .NET initializes the package class before the body reads its
 fields.
 
+**Outside the standard library, a package initializes as Go does, before `main`.** Go initializes every
+package of a program before `main` runs, whether or not anything reads it, in a fixed order: imported
+packages first, and otherwise sorted by import path. For a package outside the standard library,
+`package_init.cs` holds a method `ᴛᴛinit` instead of a static constructor. It initializes the program's
+packages that this one imports, then this package's vars, then its `init` functions, which are then plain
+methods rather than `[GoInit]`. The generated entry point runs package `main`'s `ᴛᴛinit` just before
+`main`. A var whose initializer makes a call keeps its place in Go's order too, except a call that nothing
+can watch running, such as `errors.New("x")`, which stays a field initializer.
+
+<!-- source: src/tests/Behavioral/PackageVarDriverInit/package_init.cs:12-16 -->
+```csharp
+    public static void ᴛᴛinit() => global::go.builtin.initPackageOnce(typeof(main_package), static () => {
+        ᴛᴛinitImports();
+        global::go.builtin.initPackageVars(typeof(main_package));
+        initᴛlabel();
+    });
+```
+
 **Full detail:** [Reference → Package-Level Variable Initialization Order](ConversionStrategies-Reference/variable-initialization-order.md#package-level-variable-initialization-order) — how dependencies are traced, the other var shapes that move, and the tests that guard each.
 
 ---

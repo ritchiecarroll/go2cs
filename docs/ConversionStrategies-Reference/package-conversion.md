@@ -63,8 +63,11 @@ the Go does.
   main function to be invoked on that thread". `MainThread.Run` reads the main goroutine's lock count, which
   runtime's hand-owned `LockOSThread` and `UnlockOSThread` mirror into golib, and calls `main` inline when it
   is locked. That `main` has the startup thread's stack.
-- The main package's own `init` functions run before `Main`, on the startup thread, as module initializers of
-  the entry assembly. They keep the startup thread's stack (a disclosed limitation).
+- The main package's own `init` functions run before `main`, on the startup thread, and keep the startup
+  thread's stack (a disclosed limitation). Outside the standard library they run from the program's `ᴛᴛinit`,
+  which `MainThread.Run` calls before it starts `main`'s thread (see
+  [Package-Level Variable Initialization Order](variable-initialization-order.md));
+  a standard-library `init` is a module initializer of its assembly.
 - The generator writes nothing when the compilation already declares an entry-point-shaped `Main`: the
   converted-test host's `Go2CsTestHost.Main(string[])`, or a program converted before this rule, which declares
   `main_package.Main` itself. A Go *method* named `Main` is a static extension method, which is not an
@@ -1619,6 +1622,13 @@ pseudo-package skip, while `TestPackageInitializesTransitively` and
 covering each shape — no init at all, constant-only initializers, a `func init()`, a non-constant
 variable initializer, and reaching an initializing package one and two hops away — plus the
 unknown-path direction.
+
+**Outside the standard library the hooks still force each import's module, and the order is the program's.**
+A package outside GOROOT initializes from its `ᴛᴛinit`, and its module initializer only registers or runs that
+method (see [Package-Level Variable Initialization Order](variable-initialization-order.md)). In a converted
+program the forced module therefore does nothing at module-initialization time: package `main`'s `ᴛᴛinit`
+initializes every package of the program, in Go's order, before `main`. The hooks keep forcing the standard
+library's packages exactly as above.
 
 ## A `-tests` production-reference project forces the package under test's own `init`
 

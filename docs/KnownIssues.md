@@ -797,6 +797,48 @@ on the division; the converted program panics first, so `bump` never runs.
 **Workaround.** Make the call its own statement first, then read the variable: `b := bump()` and then
 `x := pick(g, b)` reads `g` after the call in both languages.
 
+## Package initialization outside the standard library: the limits {#package-initialization-outside-the-standard-library}
+
+On the master branch a package outside the standard library initializes as Go does: package `main`'s entry point
+initializes every package of the program in Go's order before `main`
+([Package-Level Variable Initialization Order](ConversionStrategies-Reference/variable-initialization-order.md)).
+1.26.11.1 initializes such a package when .NET first touches it. These limits remain on master.
+
+**A package variable whose initializer waits for a goroutine that reads the package hangs.**
+*Symptom.* `var ready = start()`, where `start` starts a goroutine that reads another variable of the package and
+waits for its answer, never returns. *Cause.* The initializer still runs as a C# static field initializer, inside the
+class's type initializer, and a second thread that reads a static field of the class waits until the type
+initializer finishes. A goroutine that reads only its own arguments is not affected. *Workaround.* Do the work in an
+`init` function (`var ready bool` and `func init() { ready = start() }`): `init` functions run outside the type
+initializer. Or pass the goroutine the values it needs as arguments.
+
+**Without a converted Go program, packages initialize in .NET's order.**
+*Symptom.* In a library used from C#, and in the host that runs a package's converted tests (`-tests`), an imported
+package still initializes before its importer, but two packages that do not import each other initialize in the
+order .NET loads them, where Go sorts them by import path. An `init` function that starts a goroutine which calls
+the package and waits for it hangs there. *Cause.* With no Go `main`, each package runs its initialization from its
+own module initializer, and a module initializer holds a lock that the goroutine waits on. *Workaround.* Do not
+depend on the order of two packages that do not import each other; import the one that must come first. Start such
+a goroutine on first use rather than from `init`.
+
+**A dependency converted by an older go2cs initializes earlier than Go.**
+*Symptom.* A package converted by go2cs 1.26.11.1 or earlier, referenced by a program converted on master, runs its
+`init` functions when the program's module initializers force it, before the program's other packages and so
+before Go would. *Cause.* Such a package has no `ᴛᴛinit` for the program to call, so the program falls back to
+forcing its module, as before. *Workaround.* Convert the dependency again with the same go2cs as the program.
+
+**In a converted test package, a test file's relocated initializers run after the package's `init` functions.**
+*Symptom.* A package variable declared in a `_test.go` file, whose initializer reads a variable declared later or in
+another file, is assigned only after the package's own `init` functions have run; Go assigns it before them. An
+`init` function in a production file that reads such a test variable sees its zero value. *Cause.* The test files
+compile into the test assembly, which runs their relocated initializers from its own module initializer after the
+production package's initialization. *Workaround.* Have the `init` function read the variable through a function
+called later, or declare the variable in the file that reads it.
+<!-- 2026-11-30, P5 W1+W2 seat (claude/p5-package-var-init), COORD 230247Z term 5. The first limit is hunt program
+     m17 (a var initializer whose goroutine reads `limit`): seat converter rc 124 (timeout) where Go prints and exits
+     0; the init-function form matches Go. The second is the library and -tests form of design B (hunt m21 and
+     P3's depth-first note). The third is term 2's fallback (InitImportsGenerator). The fourth is P3's item 7. -->
+
 ## Another package's unexported interface method, met through an embedded struct, is refused {#another-packages-unexported-interface-method-met-through-an-embedded-struct-is-refused}
 
 **Symptom.** Converting a package stops with error `GO2CS2016` at a conversion such as `lib.CallM(u)` or
