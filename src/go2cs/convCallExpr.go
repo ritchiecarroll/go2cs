@@ -512,7 +512,20 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 			// name the (lifted) interface or C# infers the CONCRETE type and the Go type is lost
 			// -- it compiles and even calls the right method, which is why the loss is quiet.
 			// convertToInterfaceType still runs first: it records the witness the lift needs.
-			converted := v.convertToInterfaceType(ifaceType, argType, v.convExpr(callExpr.Args[0], nil))
+			var converted string
+
+			if isEmptyInterfaceTarget(ifaceType) {
+				// The EMPTY literal, `interface{}(x)`, is `any(x)` in another spelling and takes the same
+				// boxing: a pointer operand boxes the POINTER, nil-typed through OrTypedNil, and an untyped
+				// constant hops through its default type. convertToInterfaceType is the non-empty
+				// interface's helper and treats a pointer source as its pointee: `interface{}(p)` emitted
+				// `(any)(~p)`, which boxed a COPY of the pointed-to struct, so `a.(*P)` failed and a later
+				// write through p was invisible through a (a silent wrong at master, not a compile error).
+				converted = v.boxPointerIntoEmptyInterface(ifaceType, callExpr.Args[0],
+					v.applyUntypedConstBoxCast(callExpr.Args[0], v.convExpr(v.pointerOperand(callExpr.Args[0]), v.pointerOperandContexts(callExpr.Args[0], nil))))
+			} else {
+				converted = v.convertToInterfaceType(ifaceType, argType, v.convExpr(callExpr.Args[0], nil))
+			}
 
 			// A STRING CONSTANT renders as a u8 literal, a ReadOnlySpan<byte> that cannot box, so the
 			// `any("y")` spelling of the same conversion boxes it through @string first; this arm did
@@ -520,7 +533,9 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 			// Only a BASIC string constant: a constant of a NAMED string type keeps that type as its
 			// dynamic type in Go, and boxing it through @string would lose it.
 			if tv := v.info.Types[callExpr.Args[0]]; tv.Value != nil && tv.Value.Kind() == constant.String {
-				if basic, ok := types.Unalias(tv.Type).(*types.Basic); ok && basic.Info()&types.IsString != 0 {
+				// The empty literal's any(x) boxing above already hops an UNTYPED string constant through
+				// @string; only a typed one still needs it here.
+				if basic, ok := types.Unalias(tv.Type).(*types.Basic); ok && basic.Info()&types.IsString != 0 && !strings.HasPrefix(converted, "(@string)") {
 					converted = fmt.Sprintf("(@string)(%s)", converted)
 				}
 			}
@@ -884,7 +899,8 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 			convContexts = []ExprContext{convLambdaContext}
 		}
 
-		expr := v.checkForImplicitConversion(funcType, arg, targetTypeName, convContexts)
+		// A pointer PARAMETER operand converts as the pointer, its box, not its value alias (pointerOperandContexts).
+		expr := v.checkForImplicitConversion(funcType, v.pointerOperand(arg), targetTypeName, v.pointerOperandContexts(arg, convContexts))
 
 		// A conversion whose TARGET is a non-empty INTERFACE and whose SOURCE is a POINTER —
 		// `image.Image(dst)` with `dst *image.RGBA` (image/draw) — is Go's ordinary
@@ -2023,6 +2039,18 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 	// tuple, evaluated once at the defer/go statement exactly as Go requires.
 	if callExprContext.callArgs != nil {
 		callExprContext.multiValueSpreadArity = v.multiValueSpreadArity(callExpr)
+	}
+
+	// A conversion to a NAMED POINTER type, `PP(v)` with `type PP *P`, constructs the wrapper here
+	// rather than in the conversion arm (isTypeConversion compares the operand's pointee), and the
+	// wrapper takes the POINTER: a deref-aliased pointer parameter operand passes its box `Ꮡv`, not
+	// its value alias (CS1503). See pointerOperandContexts for the conversion arm's twin.
+	if constructType == "new " && len(callExpr.Args) == 1 {
+		if tv, ok := v.info.Types[callExpr.Fun]; ok && tv.IsType() && isNamedPointerType(tv.Type) {
+			if _, isIdent := callExpr.Args[0].(*ast.Ident); isIdent && v.derefdPointerParamOperand(callExpr.Args[0]) != nil {
+				callExprContext.argTypeIsPtr[0] = true
+			}
+		}
 	}
 
 	// Check if the call is using the spread operator "..."
@@ -4426,6 +4454,51 @@ func (v *Visitor) identDeclaredFromMethodGroup(ident *ast.Ident) bool {
 	})
 
 	return found
+}
+
+// pointerOperand returns a conversion operand that names a deref-aliased pointer PARAMETER as the bare
+// identifier, its parentheses peeled, and returns every other operand unchanged. A parenthesised
+// identifier renders through convParenExpr, which does not hand the pointer context on to the name, so
+// `any((v))` would read the value alias even with pointerOperandContexts applied.
+func (v *Visitor) pointerOperand(arg ast.Expr) ast.Expr {
+	if ident := v.derefdPointerParamOperand(arg); ident != nil {
+		return ident
+	}
+
+	return arg
+}
+
+// pointerOperandContexts adds the POINTER identifier context to a conversion operand's contexts when the
+// operand is a deref-aliased pointer PARAMETER. A conversion of a pointer converts the pointer, never the
+// value it points to: `any(v)`, `interface{}(v)` and `PP(v)` (with `type PP *P`) each take the box `Ꮡv`.
+// The parameter's bare name is the deref'd VALUE alias (`ref var v = ref Ꮡv.DerefOrNull()`), so the
+// operand rendered without the context handed the boxing a `P` where it needs a `ж<P>` (CS0411 on
+// `OrTypedNil`). Every other pointer-typed operand already renders as the pointer and is left alone.
+func (v *Visitor) pointerOperandContexts(arg ast.Expr, contexts []ExprContext) []ExprContext {
+	if v.derefdPointerParamOperand(arg) == nil {
+		return contexts
+	}
+
+	identContext := DefaultIdentContext()
+	identContext.isPointer = true
+
+	return append(append([]ExprContext(nil), contexts...), identContext)
+}
+
+// derefdPointerParamOperand returns the identifier of a conversion operand that is a plain `*T` pointer
+// parameter declared with a deref'd value alias, looking through parentheses, and nil for anything else.
+func (v *Visitor) derefdPointerParamOperand(arg ast.Expr) *ast.Ident {
+	ident, ok := ast.Unparen(arg).(*ast.Ident)
+
+	if !ok || !v.isDerefdPointerParamIdent(ident) {
+		return nil
+	}
+
+	if _, isPtr := types.Unalias(v.getIdentType(ident)).(*types.Pointer); !isPtr {
+		return nil
+	}
+
+	return ident
 }
 
 // checkForImplicitConversion converts arg and applies any implicit conversion the call site needs,
