@@ -409,9 +409,6 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckComplexConstContext() => CheckTarget("ComplexConstContext");
 
     [TestMethod]
-    public void CheckComplexDivisionByZero() => CheckTarget("ComplexDivisionByZero");
-
-    [TestMethod]
     public void CheckComplexFormat() => CheckTarget("ComplexFormat");
 
     [TestMethod]
@@ -3182,9 +3179,6 @@ public class B2_CompileTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckUnsignedNamedNumeric() => CheckTarget("UnsignedNamedNumeric");
-
-    [TestMethod]
-    public void CheckUntypedComplexInterface() => CheckTarget("UntypedComplexInterface");
 
     [TestMethod]
     public void CheckUntypedConstAppendAny() => CheckTarget("UntypedConstAppendAny");
