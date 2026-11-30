@@ -313,6 +313,10 @@ public readonly struct array<T> : IArray<T>, IList<T>, IReadOnlyList<T>, IEquata
     /// </remarks>
     public static ж<array<T>> AliasPointer(ж<T>? element, nint length)
     {
+        // PROBE TRACE (wall 3, never lands): which element box reaches the view.
+        if (typeof(T).Name.Contains("struct___"))
+            System.Console.Error.WriteLine($"WALL3TRACE AliasPointer<{typeof(T).Name}> element={element?.GetType().Name} native=0x{element?.NativeAddress:x} storage={element?.TryGetElementStorage(out _, out _)} length={length}");
+
         if (length >= 0 && element is not null && element.TryGetElementStorage(out T[]? backing, out nint index))
         {
             nint available = backing.Length - index;

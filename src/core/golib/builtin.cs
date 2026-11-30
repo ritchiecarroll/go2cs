@@ -2879,6 +2879,10 @@ public static partial class builtin
     // unchanged, and keep nothing as before.
     internal static ж<array<T>> NativeArrayPointer<T>(nuint address, nint length, object? retainedSource)
     {
+        // PROBE TRACE (wall 3, never lands): which array box the native view takes.
+        if (typeof(T).Name.Contains("struct___"))
+            System.Console.Error.WriteLine($"WALL3TRACE NativeArrayPointer<{typeof(T).Name}> address=0x{address:x} needed={ShadowArrayBox<T>.Needed} owns={GoOsMemory.Owns(address)} length={length}");
+
         if (ShadowArrayBox<T>.Needed)
         {
             // A POINTER element over memory the Go runtime did not allocate is a foreign address, read from its
