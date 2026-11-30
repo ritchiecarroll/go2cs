@@ -856,14 +856,13 @@ The assertion answers correctly when the same package also converts that type to
 somewhere, for example `var s Source[int] = direct{}`, an argument of type `Source[int]` or a return value of that
 type.
 
-**Cause.** Go decides the assertion by the value's method set. The converted program first looks for an adapter
-that a conversion in the package recorded for the pair, then builds the interface value from a run-time shell that
-go2cs generates for each interface. go2cs generates no run-time shell for a generic interface, so with no recorded
-conversion the assertion reads as a miss.
+**Cause.** Go decides the assertion by the value's method set. The converted program answers from code that a
+conversion to that interface in the same package generates, or from code go2cs generates for each interface; go2cs
+generates none for a generic interface, so with no such conversion the assertion reads as a miss.
 
-**Workaround.** Convert the value to the instantiation once, where its type is known, and pass the interface value
-on instead of `any`: `var s Source[int] = direct{}`. That conversion records the pair, and an assertion of the same
-pair then answers as Go's does.
+**Workaround.** Convert a value of the type to the instantiation once, in the same package:
+`var s Source[int] = direct{}`. An assertion of that type to that instantiation, through `any` as well, then
+answers as Go's does.
 <!-- 2026-11-30 (P2, COORD ruling 20261130T033033Z item 4: write the entry now, drop it if cure A lands in the train).
      Root cause posted 20261129T194736Z, read at master f015f9e960 and unchanged at train 21's 4e3850f0b8:
      - converter: the empty-source assertion path (src/go2cs/convTypeAssertExpr.go) records only when the asserted
@@ -876,8 +875,12 @@ pair then answers as Go's does.
      each; Source[float64] false on both. The cure is seat claude/p2-generic-iface-assert (behavioral row
      GenericIfaceAssert). The workaround, measured at 4e3850f0b8 on a linux build: a program with
      `var s Source[int] = direct{}` in main records GoImplement<direct, Source<nint>>, and then reads true for an
-     assertion of direct through `any` and false for hidden, which no code converts (Go: true, true). The panic of the
-     one-result form is inferred from golib's `_<T>`, which throws on a miss; it was not run. -->
+     assertion of direct through `any` and false for hidden, which no code converts (Go: true, true). The other two
+     forms, run in the same probe on the same build (P3 SHOULD-FIX 1, 20261130T035805Z): the one-result
+     `v.(Source[int])` of hidden, inside a recover, panicked "interface conversion: interface is main.hidden, not
+     main.Source[int]" where Go returned "hidden"; a type switch with `case Source[int]:` answered that case for direct
+     and the default for hidden (Go: the case for both). The Cause and the Workaround read in visitor terms since the
+     same review (NITs 1 and 2). -->
 
 ## Issues in older versions {#issues-in-older-versions}
 
