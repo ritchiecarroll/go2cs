@@ -1522,6 +1522,16 @@ func (v *Visitor) canUsePatternMatch(caseClauseCount int, caseClause *ast.CaseCl
 				break
 			}
 
+			// A constant compared with a TYPE PARAMETER meets it through a golib call (`t == "a"` with T ~string reads
+			// `builtin.StringToType<T>("a")`, `v == 5` reads `builtin.ConvertToType<T>(5)`), which is no C# constant
+			// (CS0150 in `t is …`). Go typed the constant as T, so the type to test is the operand's.
+			if tv, ok := v.info.Types[binaryExpr.Y]; ok && tv.Type != nil {
+				if _, isTypeParam := types.Unalias(tv.Type).(*types.TypeParam); isTypeParam {
+					usePattenMatch = false
+					break
+				}
+			}
+
 			// Check if all lhs expression targets are the same
 			if i == 0 {
 				firstExpr = v.convExpr(binaryExpr.X, nil)

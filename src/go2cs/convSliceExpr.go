@@ -840,33 +840,47 @@ func typeParamIsString(tp *types.TypeParam) bool {
 		return false
 	}
 
-	found := false
+	allString, found := interfaceTermsAreString(iface)
+	return allString && found
+}
 
+// interfaceTermsAreString walks an interface's type terms the way go/types forms its type set: an embedded
+// INTERFACE contributes its own terms (`type Str2 interface{ Str }`), and one with none, a method set or
+// `comparable`, contributes nothing (`interface{ ~string; comparable }` is a string set). It reports whether
+// every term found has a string underlying, and whether any term was found at all.
+func interfaceTermsAreString(iface *types.Interface) (allString bool, found bool) {
 	isString := func(t types.Type) bool {
 		basic, ok := t.Underlying().(*types.Basic)
 		return ok && basic.Kind() == types.String
+	}
+
+	term := func(t types.Type) bool {
+		if inner, ok := t.Underlying().(*types.Interface); ok {
+			innerString, innerFound := interfaceTermsAreString(inner)
+			found = found || innerFound
+			return innerString
+		}
+
+		found = true
+		return isString(t)
 	}
 
 	for i := range iface.NumEmbeddeds() {
 		switch et := iface.EmbeddedType(i).(type) {
 		case *types.Union:
 			for j := range et.Len() {
-				if !isString(et.Term(j).Type()) {
-					return false
+				if !term(et.Term(j).Type()) {
+					return false, found
 				}
-
-				found = true
 			}
 		default:
-			if !isString(et) {
-				return false
+			if !term(et) {
+				return false, found
 			}
-
-			found = true
 		}
 	}
 
-	return found
+	return true, found
 }
 
 // typeParamIsByteSeqString reports whether the type parameter is a string-only set with NO methods, the
