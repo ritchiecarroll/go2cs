@@ -352,22 +352,17 @@ internal static @string merged(any a) {
     new("ifacesw", [GoFunc("init.func2")] (any a) => which(reflect.ValueOf(a).Interface()))
 }.slice(); }
 
-internal static void runOne(@string arm, @string kind, probe p) {
-    GoFrame ᒐ = default;
-    try {
-        var pʗ1 = p;
-        defer([GoFunc("runOne.func1")] () => {
-            var r = recover(); if (r != nil) {
-                fmt.Println(arm, kind, pʗ1.name, "= PANIC", r);
-            }
-        }, ref ᒐ);
-        var a = build(arm, kind);
-        var evalᴛ1 = p.run(a);
-        fmt.Println(arm, kind, p.name, "=", evalᴛ1);
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+internal static void runOne(@string arm, @string kind, probe p) { GoFrame ᒐ = default; try {
+    var pʗ1 = p;
+    defer([GoFunc("runOne.func1")] () => {
+        var r = recover(); if (r != nil) {
+            fmt.Println(arm, kind, pʗ1.name, "= PANIC", r);
+        }
+    }, ref ᒐ);
+    var a = build(arm, kind);
+    var evalᴛ1 = p.run(a);
+    fmt.Println(arm, kind, p.name, "=", evalᴛ1);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 internal static bool skip(@string kind, @string name) {
     return name == "reswitch"u8 && !hasName(kind);

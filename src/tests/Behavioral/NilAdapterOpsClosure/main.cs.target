@@ -19,19 +19,14 @@ internal static Greetable wrap(Action<@string> handler) {
     return new GreeterᴠGreetable(builtin.NilSafeDelegateConversion<Greeter, Action<@string>>(handler));
 }
 
-internal static void @try(@string label, Action f) {
-    GoFrame ᒐ = default;
-    try {
-        defer([GoFunc("try.func1")] () => {
-            var r = recover(); if (r != nil) {
-                fmt.Println(label, "panicked:", r);
-            }
-        }, ref ᒐ);
-        f();
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+internal static void @try(@string label, Action f) { GoFrame ᒐ = default; try {
+    defer([GoFunc("try.func1")] () => {
+        var r = recover(); if (r != nil) {
+            fmt.Println(label, "panicked:", r);
+        }
+    }, ref ᒐ);
+    f();
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 internal static void main() {
     @try("equality", [GoFunc("main.func1")] () => {

@@ -15,19 +15,14 @@ partial struct builder {
     internal counter c;
 }
 
-internal static void run(this ж<builder> Ꮡb) {
-    GoFrame ᒐ = default;
-    try {
-        ref var b = ref Ꮡb.DerefOrNull();
+internal static void run(this ж<builder> Ꮡb) { GoFrame ᒐ = default; try {
+    ref var b = ref Ꮡb.DerefOrNull();
 
-        defer(Ꮡb.Ꮡc.reset, ref ᒐ);
-        b.c.inc();
-        b.c.inc();
-        fmt.Println("inside:", b.c.n);
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    defer(Ꮡb.Ꮡc.reset, ref ᒐ);
+    b.c.inc();
+    b.c.inc();
+    fmt.Println("inside:", b.c.n);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 internal static void main() {
     var b = Ꮡ(new builder());
@@ -36,17 +31,12 @@ internal static void main() {
 
     var x = Ꮡ(new builder());
     var xʗ1 = x;
-    func([GoFunc("main.func1")] () => {
-        GoFrame ᒐ = default;
-        try {
-            var xʗ2 = xʗ1;
-            defer(xʗ2.Ꮡc.reset, ref ᒐ);
-            xʗ1.Ꮡc.inc();
-            fmt.Println("inside2:", xʗ1.c.n);
-        }
-        catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-        finally { ᒐ.Run(); }
-    })();
+    func([GoFunc("main.func1")] () => { GoFrame ᒐ = default; try {
+        var xʗ2 = xʗ1;
+        defer(xʗ2.Ꮡc.reset, ref ᒐ);
+        xʗ1.Ꮡc.inc();
+        fmt.Println("inside2:", xʗ1.c.n);
+    } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } })();
     fmt.Println("after2:", x.c.n);
 }
 

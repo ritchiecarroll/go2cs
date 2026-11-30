@@ -52,7 +52,7 @@ using System.Runtime.CompilerServices;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("check.go", "check.cs", "AA0ggpSygJKC5g==", "20-20:1", "", "", "", "21:45,22:13")]
+[assembly: GoPositionMap("check.go", "check.cs", "AA0ggpSCgJKCpg==", "20-20:1", "", "", "", "18:41,19:9")]
 // </GoSourcePositionMaps>
 
 namespace go.NestedNamespaceReach.b.x;

@@ -93,25 +93,20 @@ internal static nint typeSwitch(any a, nint b) {
     return 0;
 }
 
-internal static void arm(@string @class, Func<@string> f) {
-    GoFrame ᒐ = default;
-    try {
-        if (len(os.Args) > 1 && os.Args[1] != @class) {
-            return;
-        }
-
-        defer([GoFunc("arm.func1")] () => {
-            var r = recover(); if (r != nil) {
-                fmt.Println(@class + ": panic:", r);
-            }
-        }, ref ᒐ);
-
-        var evalᴛ1 = f();
-        fmt.Println(@class + ":", evalᴛ1);
+internal static void arm(@string @class, Func<@string> f) { GoFrame ᒐ = default; try {
+    if (len(os.Args) > 1 && os.Args[1] != @class) {
+        return;
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+
+    defer([GoFunc("arm.func1")] () => {
+        var r = recover(); if (r != nil) {
+            fmt.Println(@class + ": panic:", r);
+        }
+    }, ref ᒐ);
+
+    var evalᴛ1 = f();
+    fmt.Println(@class + ":", evalᴛ1);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 internal static void main() {
     arm("int", [GoFunc("main.func1")] () => fmt.Sprint(quo(i, m1) == Δmath.MinInt, " ", rem(i, m1)));

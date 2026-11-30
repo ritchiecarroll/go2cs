@@ -93,47 +93,37 @@ internal static partial void f() {
     });
 }
 
-internal static partial void keptFirst() {
-    GoFrame ᒐ = default;
-    try {
-        // range over func on a coroutine: defer in body
-        foreach (var _ᴛ1 in range<nint>(count(1).Invoke)) {
-            defer(noop, ref ᒐ);
-        }
+internal static partial void keptFirst() { GoFrame ᒐ = default; try {
+    // range over func on a coroutine: defer in body
+    foreach (var _ᴛ1 in range<nint>(count(1).Invoke)) {
+        defer(noop, ref ᒐ);
+    }
+    // for range count(1)
+    var seqᴛ1 = count(1);
+    var rangeᴛ1 = new golib.RangeFuncState();
+    seqᴛ1([GoFunc("keptFirst-range2")] (nint _) => {
+        rangeᴛ1.Enter();
+        fmt.Println("loop after a kept loop:", here());
+        return rangeᴛ1.Continue();
+    });
+    rangeᴛ1.Exit();
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
+
+internal static partial void keptOuter() { GoFrame ᒐ = default; try {
+    // range over func on a coroutine: defer in body
+    foreach (var _ᴛ1 in range<nint>(count(1).Invoke)) {
+        defer(noop, ref ᒐ);
         // for range count(1)
         var seqᴛ1 = count(1);
         var rangeᴛ1 = new golib.RangeFuncState();
-        seqᴛ1([GoFunc("keptFirst-range2")] (nint _) => {
+        seqᴛ1([GoFunc("keptOuter-range2")] (nint _) => {
             rangeᴛ1.Enter();
-            fmt.Println("loop after a kept loop:", here());
+            fmt.Println("loop in a kept loop:", here());
             return rangeᴛ1.Continue();
         });
         rangeᴛ1.Exit();
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
-
-internal static partial void keptOuter() {
-    GoFrame ᒐ = default;
-    try {
-        // range over func on a coroutine: defer in body
-        foreach (var _ᴛ1 in range<nint>(count(1).Invoke)) {
-            defer(noop, ref ᒐ);
-            // for range count(1)
-            var seqᴛ1 = count(1);
-            var rangeᴛ1 = new golib.RangeFuncState();
-            seqᴛ1([GoFunc("keptOuter-range2")] (nint _) => {
-                rangeᴛ1.Enter();
-                fmt.Println("loop in a kept loop:", here());
-                return rangeᴛ1.Continue();
-            });
-            rangeᴛ1.Exit();
-        }
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 internal static void main() {
     f();

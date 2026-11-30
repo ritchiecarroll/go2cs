@@ -45,17 +45,10 @@ partial struct stringer {
 
 internal static (nint, F) pairF() { return (1, [GoFunc("pairF.func1")] (@string _) => default); }
 
-internal static @string /*out*/ deferF(F f) {
-    @string @out = default;
-    GoFrame ᒐ = default;
-    try {
-        defer(builtin.NilSafeDelegateConversion<Func<@string, error>, F>(f), (@string)"deferred", ref ᒐ);
-        @out = "deferred call";
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-    return @out;
-}
+internal static @string /*out*/ deferF(F f) { @string @out = default; GoFrame ᒐ = default; try {
+    defer(builtin.NilSafeDelegateConversion<Func<@string, error>, F>(f), (@string)"deferred", ref ᒐ);
+    @out = "deferred call";
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } return @out; }
 
 partial struct node {
     internal nint v;

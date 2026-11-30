@@ -6,21 +6,16 @@ using sync;
 
 partial class main_package {
 
-internal static void recovered(@string label, Action fn) {
-    GoFrame ᒐ = default;
-    try {
-        defer([GoFunc("recovered.func1")] () => {
-            var r = recover(); if (r != nil) {
-                fmt.Printf("%s: PANIC %v\n"u8, label, r);
-                return;
-            }
-            fmt.Printf("%s: ok\n"u8, label);
-        }, ref ᒐ);
-        fn();
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+internal static void recovered(@string label, Action fn) { GoFrame ᒐ = default; try {
+    defer([GoFunc("recovered.func1")] () => {
+        var r = recover(); if (r != nil) {
+            fmt.Printf("%s: PANIC %v\n"u8, label, r);
+            return;
+        }
+        fmt.Printf("%s: ok\n"u8, label);
+    }, ref ᒐ);
+    fn();
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 internal static void main() {
     ref var v1 = ref heap(new atomic.Value(), out var Ꮡv1);

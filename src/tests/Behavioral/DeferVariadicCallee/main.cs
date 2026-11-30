@@ -36,22 +36,17 @@ internal static void bump(this ref counter c, params ꓸꓸꓸnint deltasʗp) {
     }
 }
 
-internal static ж<counter> run() {
-    GoFrame ᒐ = default;
-    try {
-        var c = Ꮡ(new counter());
-        defer(() => note(), ref ᒐ);
-        defer(() => note("a", "b"), ref ᒐ);
-        var cʗ1 = c;
-        defer(() => cʗ1.bump(), ref ᒐ);
-        var cʗ2 = c;
-        defer(() => cʗ2.bump(2, 3), ref ᒐ);
-        order = append(order, (@string)"body");
-        return c;
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { ᒐ.Run(); }
-}
+internal static ж<counter> run() { GoFrame ᒐ = default; try {
+    var c = Ꮡ(new counter());
+    defer(() => note(), ref ᒐ);
+    defer(() => note("a", "b"), ref ᒐ);
+    var cʗ1 = c;
+    defer(() => cʗ1.bump(), ref ᒐ);
+    var cʗ2 = c;
+    defer(() => cʗ2.bump(2, 3), ref ᒐ);
+    order = append(order, (@string)"body");
+    return c;
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 
 internal static channel<EmptyStruct> defaultDone = new channel<EmptyStruct>(0);
 

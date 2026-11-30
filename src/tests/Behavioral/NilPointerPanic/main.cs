@@ -18,22 +18,17 @@ partial struct box {
     internal ж<node> p;
 }
 
-internal static void @catch(@string what, Action f) {
-    GoFrame ᒐ = default;
-    try {
-        defer([GoFunc("catch.func1")] () => {
-            var r = recover(); if (r != nil) {
-                var (_, isRuntimeError) = r._<runtime.Error>(ᐧ);
-                fmt.Printf("%s recovered: %v runtime.Error: %v\n"u8, what, r, isRuntimeError);
-            } else {
-                fmt.Printf("%s NO PANIC\n"u8, what);
-            }
-        }, ref ᒐ);
-        f();
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+internal static void @catch(@string what, Action f) { GoFrame ᒐ = default; try {
+    defer([GoFunc("catch.func1")] () => {
+        var r = recover(); if (r != nil) {
+            var (_, isRuntimeError) = r._<runtime.Error>(ᐧ);
+            fmt.Printf("%s recovered: %v runtime.Error: %v\n"u8, what, r, isRuntimeError);
+        } else {
+            fmt.Printf("%s NO PANIC\n"u8, what);
+        }
+    }, ref ᒐ);
+    f();
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 internal static void main() {
     ж<node> p = default;

@@ -49,7 +49,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "AA5IgriygoKmguqCgpSmggABGoKWgoKCgqiCqIKCloKWgqiCqIKClIKCloKugoIAARyClsyCgoIAAhKQtoI=", "42-46:1;165-165:1", "", "16=Kind/1/1/1,Len/1/1/1,Elem/1/1/1,Size/1/1/1,Align/1/1/1,Name/1/1/1;54=AssignableTo/1/1/1,Comparable/1/1/1;58=Len/1/2/1,Elem/1/2/1,Elem/2/2/1,Len/2/2/1,Size/1/1/1;69=TypeOf/1/1/1;73=TypeOf/1/1/1;85=TypeOf/1/1/1;95=ArrayOf/2/2/1,TypeOf/1/3/1,SliceOf/1/2/2,TypeOf/2/3/2,PointerTo/1/1/3,SliceOf/2/2/3,TypeOf/3/3/3;103=Interface/2/2/1;113=Kind/1/1/1,Elem/1/1/1,Size/1/1/1,Align/1/1/1,Name/1/1/1", "", "24:49,25:13")]
+[assembly: GoPositionMap("main.go", "main.cs", "AA5IgriCgoKmgqqCgpSmggABGoKWgoKCgqiCqIKCloKWgqiCqIKClIKCloKugoIAARyClsyCgoIAAhKQtoI=", "42-46:1;165-165:1", "", "16=Kind/1/1/1,Len/1/1/1,Elem/1/1/1,Size/1/1/1,Align/1/1/1,Name/1/1/1;47=AssignableTo/1/1/1,Comparable/1/1/1;51=Len/1/2/1,Elem/1/2/1,Elem/2/2/1,Len/2/2/1,Size/1/1/1;62=TypeOf/1/1/1;66=TypeOf/1/1/1;78=TypeOf/1/1/1;88=ArrayOf/2/2/1,TypeOf/1/3/1,SliceOf/1/2/2,TypeOf/2/3/2,PointerTo/1/1/3,SliceOf/2/2/3,TypeOf/3/3/3;96=Interface/2/2/1;106=Kind/1/1/1,Elem/1/1/1,Size/1/1/1,Align/1/1/1,Name/1/1/1", "", "21:45,22:9")]
 // </GoSourcePositionMaps>
 
 namespace go;

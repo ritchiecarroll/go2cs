@@ -88,18 +88,13 @@ internal static partial void main() {
 
     var h = slice<@string>(["h="]);
     var hʗ1 = h;
-    func([GoFunc("main.func7")] () => {
-        GoFrame ᒐ = default;
-        try {
-            var hʗ2 = hʗ1;
-            defer(ᴛ1 => run(ᴛ1, 80), new Handler([GoFunc("main.func7.1")] (nint i) => {
-                var evalᴛ7 = fmt.Sprint(hʗ2[0], i);
-                @out.ᐸꟷ(evalᴛ7);
-            }), ref ᒐ);
-        }
-        catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-        finally { ᒐ.Run(); }
-    })();
+    func([GoFunc("main.func7")] () => { GoFrame ᒐ = default; try {
+        var hʗ2 = hʗ1;
+        defer(ᴛ1 => run(ᴛ1, 80), new Handler([GoFunc("main.func7.1")] (nint i) => {
+            var evalᴛ7 = fmt.Sprint(hʗ2[0], i);
+            @out.ᐸꟷ(evalᴛ7);
+        }), ref ᒐ);
+    } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } })();
     fmt.Println(ᐸꟷ(@out));
 
     var i9 = slice<@string>(["i="]);

@@ -26,24 +26,17 @@ partial struct holder {
     internal Func<@string> fn;
 }
 
-internal static bool /*recovered*/ tryRecover(bool doPanic) {
-    bool recovered = default;
-    GoFrame ᒐ = default;
-    try {
-        defer([GoFunc("tryRecover.func1")] () => {
-            recovered = recover() != nil;
-        }, ref ᒐ);
+internal static bool /*recovered*/ tryRecover(bool doPanic) { bool recovered = default; GoFrame ᒐ = default; try {
+    defer([GoFunc("tryRecover.func1")] () => {
+        recovered = recover() != nil;
+    }, ref ᒐ);
 
-        if (doPanic) {
-            throw panic("boom");
-        }
-
-        recovered = false;
+    if (doPanic) {
+        throw panic("boom");
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-    return recovered;
-}
+
+    recovered = false;
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } return recovered; }
 
 internal static @string describe(any v) {
     switch (v) {

@@ -16,53 +16,33 @@ internal static void Run(this path p, ж<Δsync.WaitGroup> wg) {
     wg.Done();
 }
 
-internal static void pointerLocal() {
-    GoFrame ᒐ = default;
-    try {
-        var p = Ꮡ(new path("pointee"));
-        var pʗ1 = p;
-        defer(ᴛ0 => ᴛ0.Done(), (~pʗ1), ref ᒐ);
-        p.Value = new path("replaced");
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+internal static void pointerLocal() { GoFrame ᒐ = default; try {
+    var p = Ꮡ(new path("pointee"));
+    var pʗ1 = p;
+    defer(ᴛ0 => ᴛ0.Done(), (~pʗ1), ref ᒐ);
+    p.Value = new path("replaced");
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
-internal static void pointerLocalArg(nint k) {
-    GoFrame ᒐ = default;
-    try {
-        var p = Ꮡ(new path("pointee"));
-        var pʗ1 = p;
-        defer((ᴛ0, ᴛ1) => ᴛ0.Pop(ᴛ1), (~pʗ1), k, ref ᒐ);
-        p.Value = new path("replaced");
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+internal static void pointerLocalArg(nint k) { GoFrame ᒐ = default; try {
+    var p = Ꮡ(new path("pointee"));
+    var pʗ1 = p;
+    defer((ᴛ0, ᴛ1) => ᴛ0.Pop(ᴛ1), (~pʗ1), k, ref ᒐ);
+    p.Value = new path("replaced");
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
-internal static void pointerParam(ж<path> Ꮡp) {
-    GoFrame ᒐ = default;
-    try {
-        ref var p = ref Ꮡp.DerefOrNull();
+internal static void pointerParam(ж<path> Ꮡp) { GoFrame ᒐ = default; try {
+    ref var p = ref Ꮡp.DerefOrNull();
 
-        defer(ᴛ0 => ᴛ0.Done(), Ꮡp.Value, ref ᒐ);
-        p = new path("replaced");
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    defer(ᴛ0 => ᴛ0.Done(), Ꮡp.Value, ref ᒐ);
+    p = new path("replaced");
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
-internal static void pointerParamArg(ж<path> Ꮡp, nint k) {
-    GoFrame ᒐ = default;
-    try {
-        ref var p = ref Ꮡp.DerefOrNull();
+internal static void pointerParamArg(ж<path> Ꮡp, nint k) { GoFrame ᒐ = default; try {
+    ref var p = ref Ꮡp.DerefOrNull();
 
-        defer((ᴛ0, ᴛ1) => ᴛ0.Pop(ᴛ1), Ꮡp.Value, k, ref ᒐ);
-        p = new path("replaced");
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    defer((ᴛ0, ᴛ1) => ᴛ0.Pop(ᴛ1), Ꮡp.Value, k, ref ᒐ);
+    p = new path("replaced");
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 internal static partial void goLocal() {
     ref var wg = ref heap(new Δsync.WaitGroup(), out var Ꮡwg);
@@ -74,20 +54,15 @@ internal static partial void goLocal() {
     Ꮡwg.Wait();
 }
 
-internal static void nilDefer() {
-    GoFrame ᒐ = default;
-    try {
-        defer([GoFunc("nilDefer.func1")] () => {
-            fmt.Println("recovered:", recover() != nil);
-        }, ref ᒐ);
-        ж<path> p = default;
-        var pʗ1 = p;
-        defer(ᴛ0 => ᴛ0.Done(), (~pʗ1), ref ᒐ);
-        fmt.Println("after the defer statement");
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+internal static void nilDefer() { GoFrame ᒐ = default; try {
+    defer([GoFunc("nilDefer.func1")] () => {
+        fmt.Println("recovered:", recover() != nil);
+    }, ref ᒐ);
+    ж<path> p = default;
+    var pʗ1 = p;
+    defer(ᴛ0 => ᴛ0.Done(), (~pʗ1), ref ᒐ);
+    fmt.Println("after the defer statement");
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 internal static void main() {
     pointerLocal();

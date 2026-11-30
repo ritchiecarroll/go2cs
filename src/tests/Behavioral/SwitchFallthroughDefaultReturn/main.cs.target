@@ -55,32 +55,24 @@ internal static partial nint conditionalReturn(nint n) {
     return 777;
 }
 
-internal static partial (nint r, bool ok) namedDefer(nint n) {
-    nint r = default;
-    bool ok = default;
-    GoFrame ᒐ = default;
-    try {
-        defer([GoFunc("namedDefer.func1")] () => {
-            if (recover() != nil) {
-                (r, ok) = (-1, false);
-            }
-        }, ref ᒐ);
-        var matchᴛ1 = false;
-        if (n is 0) { matchᴛ1 = true;
-            (r, ok) = (100, true); goto ᒐdone;
+internal static partial (nint r, bool ok) namedDefer(nint n) { nint r = default; bool ok = default; GoFrame ᒐ = default; try {
+    defer([GoFunc("namedDefer.func1")] () => {
+        if (recover() != nil) {
+            (r, ok) = (-1, false);
         }
-        if (n is 1) { matchᴛ1 = true;
-            fallthrough = true;
-        }
-        if (fallthrough || !matchᴛ1) { /* default: */
-            (r, ok) = (n * 10, true); goto ᒐdone;
-        }
-
+    }, ref ᒐ);
+    var matchᴛ1 = false;
+    if (n is 0) { matchᴛ1 = true;
+        (r, ok) = (100, true); goto ᒐdone;
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-    ᒐdone: return (r, ok);
-}
+    if (n is 1) { matchᴛ1 = true;
+        fallthrough = true;
+    }
+    if (fallthrough || !matchᴛ1) { /* default: */
+        (r, ok) = (n * 10, true); goto ᒐdone;
+    }
+
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } ᒐdone: return (r, ok); }
 
 internal static @string keepAlive(nint idle, nint interval) {
     switch (ᐧ) {

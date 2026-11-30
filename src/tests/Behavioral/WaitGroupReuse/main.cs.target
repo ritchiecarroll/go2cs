@@ -24,26 +24,21 @@ internal static partial void main() {
         for (nint i = 0; i < waiters; i++) {
             var reportʗ1 = report;
             var startingʗ1 = starting;
-            goǃ([GoFunc("main.func1")] () => {
-                GoFrame ᒐ = default;
-                try {
-                    var reportʗ2 = reportʗ1;
-                    defer([GoFunc("main.func1.1")] () => {
-                        var x = recover(); if (x != nil) {
-                            var evalᴛ1 = fmt.Sprint(x);
-                            reportʗ2.ᐸꟷ(evalᴛ1);
-                            return;
-                        }
+            goǃ([GoFunc("main.func1")] () => { GoFrame ᒐ = default; try {
+                var reportʗ2 = reportʗ1;
+                defer([GoFunc("main.func1.1")] () => {
+                    var x = recover(); if (x != nil) {
+                        var evalᴛ1 = fmt.Sprint(x);
+                        reportʗ2.ᐸꟷ(evalᴛ1);
+                        return;
+                    }
 
-                        reportʗ2.ᐸꟷ("");
-                    }, ref ᒐ);
+                    reportʗ2.ᐸꟷ("");
+                }, ref ᒐ);
 
-                    startingʗ1.ᐸꟷ(new EmptyStruct());
-                    Ꮡwg.Wait();
-                }
-                catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-                finally { ᒐ.Run(); }
-            });
+                startingʗ1.ᐸꟷ(new EmptyStruct());
+                Ꮡwg.Wait();
+            } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
         }
 
         for (nint i = 0; i < waiters; i++) {

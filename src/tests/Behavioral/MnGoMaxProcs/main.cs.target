@@ -31,15 +31,10 @@ internal static partial nint work(nint n) {
     for (nint i = 0; i < n; i++) {
         Ꮡwg.Add(1);
         var resultsʗ1 = results;
-        goǃ([GoFunc("work.func1")] (nint iΔ1) => {
-            GoFrame ᒐ = default;
-            try {
-                defer(Ꮡwg.Done, ref ᒐ);
-                resultsʗ1.ᐸꟷ(iΔ1 * iΔ1);
-            }
-            catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-            finally { ᒐ.Run(); }
-        }, i);
+        goǃ([GoFunc("work.func1")] (nint iΔ1) => { GoFrame ᒐ = default; try {
+            defer(Ꮡwg.Done, ref ᒐ);
+            resultsʗ1.ᐸꟷ(iΔ1 * iΔ1);
+        } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }, i);
     }
 
     var resultsʗ2 = results;

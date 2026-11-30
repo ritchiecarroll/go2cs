@@ -29,84 +29,79 @@ internal static bool sameAddr(syscall.Sockaddr a, syscall.Sockaddr b) {
     return false;
 }
 
-internal static void roundTrip(@string label, nint family, syscall.Sockaddr bindTo) {
-    GoFrame ᒐ = default;
-    try {
-        var (server, err) = syscall.Socket(family, syscall.SOCK_STREAM, syscall.IPPROTO_TCP);
-        if (err != nil) {
-            fmt.Printf("%s: socket failed\n"u8, label);
-            return;
-        }
-        defer(syscall.Closesocket, server, ref ᒐ);
-
-        var errΔ1 = syscall.Bind(server, bindTo); if (errΔ1 != nil) {
-            fmt.Printf("%s: bind failed\n"u8, label);
-            return;
-        }
-
-        (var bound, err) = syscall.Getsockname(server);
-        if (err != nil) {
-            fmt.Printf("%s: getsockname failed\n"u8, label);
-            return;
-        }
-
-        var (boundAddr, boundPort, ok) = describe(bound);
-        if (!ok) {
-            fmt.Printf("%s: getsockname returned an unexpected Sockaddr type\n"u8, label);
-            return;
-        }
-        fmt.Printf("%s bound: addr=%s portAssigned=%v\n"u8, label, boundAddr, boundPort > 0);
-
-        var errΔ2 = syscall.Listen(server, 1); if (errΔ2 != nil) {
-            fmt.Printf("%s: listen failed\n"u8, label);
-            return;
-        }
-
-        (var client, err) = syscall.Socket(family, syscall.SOCK_STREAM, syscall.IPPROTO_TCP);
-        if (err != nil) {
-            fmt.Printf("%s: client socket failed\n"u8, label);
-            return;
-        }
-        defer(syscall.Closesocket, client, ref ᒐ);
-
-        var errΔ3 = syscall.Connect(client, bound); if (errΔ3 != nil) {
-            fmt.Printf("%s: connect failed\n"u8, label);
-            return;
-        }
-
-        (var peer, err) = syscall.Getpeername(client);
-        if (err != nil) {
-            fmt.Printf("%s: getpeername failed\n"u8, label);
-            return;
-        }
-
-        (var peerAddr, var peerPort, ok) = describe(peer);
-        if (!ok) {
-            fmt.Printf("%s: getpeername returned an unexpected Sockaddr type\n"u8, label);
-            return;
-        }
-
-        fmt.Printf("%s peer matches bound: addr=%v port=%v\n"u8,
-            label, sameAddr(peer, bound) && peerAddr == boundAddr, peerPort == boundPort);
-
-        (var local, err) = syscall.Getsockname(client);
-        if (err != nil) {
-            fmt.Printf("%s: client getsockname failed\n"u8, label);
-            return;
-        }
-
-        (var localAddr, var localPort, ok) = describe(local);
-        if (!ok) {
-            fmt.Printf("%s: client getsockname returned an unexpected Sockaddr type\n"u8, label);
-            return;
-        }
-
-        fmt.Printf("%s client local: addr=%s portAssigned=%v distinctFromListener=%v\n"u8,
-            label, localAddr, localPort > 0, localPort != boundPort);
+internal static void roundTrip(@string label, nint family, syscall.Sockaddr bindTo) { GoFrame ᒐ = default; try {
+    var (server, err) = syscall.Socket(family, syscall.SOCK_STREAM, syscall.IPPROTO_TCP);
+    if (err != nil) {
+        fmt.Printf("%s: socket failed\n"u8, label);
+        return;
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    defer(syscall.Closesocket, server, ref ᒐ);
+
+    var errΔ1 = syscall.Bind(server, bindTo); if (errΔ1 != nil) {
+        fmt.Printf("%s: bind failed\n"u8, label);
+        return;
+    }
+
+    (var bound, err) = syscall.Getsockname(server);
+    if (err != nil) {
+        fmt.Printf("%s: getsockname failed\n"u8, label);
+        return;
+    }
+
+    var (boundAddr, boundPort, ok) = describe(bound);
+    if (!ok) {
+        fmt.Printf("%s: getsockname returned an unexpected Sockaddr type\n"u8, label);
+        return;
+    }
+    fmt.Printf("%s bound: addr=%s portAssigned=%v\n"u8, label, boundAddr, boundPort > 0);
+
+    var errΔ2 = syscall.Listen(server, 1); if (errΔ2 != nil) {
+        fmt.Printf("%s: listen failed\n"u8, label);
+        return;
+    }
+
+    (var client, err) = syscall.Socket(family, syscall.SOCK_STREAM, syscall.IPPROTO_TCP);
+    if (err != nil) {
+        fmt.Printf("%s: client socket failed\n"u8, label);
+        return;
+    }
+    defer(syscall.Closesocket, client, ref ᒐ);
+
+    var errΔ3 = syscall.Connect(client, bound); if (errΔ3 != nil) {
+        fmt.Printf("%s: connect failed\n"u8, label);
+        return;
+    }
+
+    (var peer, err) = syscall.Getpeername(client);
+    if (err != nil) {
+        fmt.Printf("%s: getpeername failed\n"u8, label);
+        return;
+    }
+
+    (var peerAddr, var peerPort, ok) = describe(peer);
+    if (!ok) {
+        fmt.Printf("%s: getpeername returned an unexpected Sockaddr type\n"u8, label);
+        return;
+    }
+
+    fmt.Printf("%s peer matches bound: addr=%v port=%v\n"u8,
+        label, sameAddr(peer, bound) && peerAddr == boundAddr, peerPort == boundPort);
+
+    (var local, err) = syscall.Getsockname(client);
+    if (err != nil) {
+        fmt.Printf("%s: client getsockname failed\n"u8, label);
+        return;
+    }
+
+    (var localAddr, var localPort, ok) = describe(local);
+    if (!ok) {
+        fmt.Printf("%s: client getsockname returned an unexpected Sockaddr type\n"u8, label);
+        return;
+    }
+
+    fmt.Printf("%s client local: addr=%s portAssigned=%v distinctFromListener=%v\n"u8,
+        label, localAddr, localPort > 0, localPort != boundPort);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 internal static void putRaw(ref syscall.RawSockaddrAny rsa, nint off, byte v) {
     if (off < 16) {
@@ -150,50 +145,45 @@ internal static void decodeRawAny(@string label, uint16 family, Action<Action<ni
     }}
 }
 
-internal static void main() {
-    GoFrame ᒐ = default;
-    try {
-        ref var data = ref heap(new syscall.WSAData(), out var Ꮡdata);
-        var err = syscall.WSAStartup((uint32)0x202, Ꮡdata); if (err != nil) {
-            fmt.Println("WSAStartup failed");
-            return;
-        }
-        defer(() => syscall.WSACleanup(), ref ᒐ);
-
-        roundTrip("tcp4", syscall.AF_INET, new syscall.SockaddrInet4жSockaddr(Ꮡ(new syscall.SockaddrInet4(Addr: array<byte>([127, 0, 0, 1])))));
-        roundTrip("tcp6", syscall.AF_INET6, new syscall.SockaddrInet6жSockaddr(Ꮡ(new syscall.SockaddrInet6(Addr: new array<byte>(16){[15] = 1}))));
-
-        decodeRawAny("raw4", syscall.AF_INET, [GoFunc("main.func1")] (Action<nint, byte> put) => {
-            put(2, 0x1F);
-            put(3, 0x90);
-            put(4, 203);
-            put(5, 0);
-            put(6, 113);
-            put(7, 42);
-        });
-
-        decodeRawAny("raw6", syscall.AF_INET6, [GoFunc("main.func2")] (Action<nint, byte> put) => {
-            put(2, 0x01);
-            put(3, 0xF4);
-            for (nint i = 0; i < 16; i++) {
-                put(8 + i, (byte)(0x10 + i));
-            }
-            put(24, 7);
-        });
-
-        decodeRawAny("rawunix", syscall.AF_UNIX, [GoFunc("main.func3")] (Action<nint, byte> put) => {
-            foreach (var (i, c) in range(slice<byte>("go2cs.sock"u8))) {
-                put(2 + i, c);
-            }
-        });
-
-        decodeRawAny("rawbad", 0xFEED, [GoFunc("main.func4")] (Action<nint, byte> put) => {
-        });
-
-        fmt.Println("done");
+internal static void main() { GoFrame ᒐ = default; try {
+    ref var data = ref heap(new syscall.WSAData(), out var Ꮡdata);
+    var err = syscall.WSAStartup((uint32)0x202, Ꮡdata); if (err != nil) {
+        fmt.Println("WSAStartup failed");
+        return;
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    defer(() => syscall.WSACleanup(), ref ᒐ);
+
+    roundTrip("tcp4", syscall.AF_INET, new syscall.SockaddrInet4жSockaddr(Ꮡ(new syscall.SockaddrInet4(Addr: array<byte>([127, 0, 0, 1])))));
+    roundTrip("tcp6", syscall.AF_INET6, new syscall.SockaddrInet6жSockaddr(Ꮡ(new syscall.SockaddrInet6(Addr: new array<byte>(16){[15] = 1}))));
+
+    decodeRawAny("raw4", syscall.AF_INET, [GoFunc("main.func1")] (Action<nint, byte> put) => {
+        put(2, 0x1F);
+        put(3, 0x90);
+        put(4, 203);
+        put(5, 0);
+        put(6, 113);
+        put(7, 42);
+    });
+
+    decodeRawAny("raw6", syscall.AF_INET6, [GoFunc("main.func2")] (Action<nint, byte> put) => {
+        put(2, 0x01);
+        put(3, 0xF4);
+        for (nint i = 0; i < 16; i++) {
+            put(8 + i, (byte)(0x10 + i));
+        }
+        put(24, 7);
+    });
+
+    decodeRawAny("rawunix", syscall.AF_UNIX, [GoFunc("main.func3")] (Action<nint, byte> put) => {
+        foreach (var (i, c) in range(slice<byte>("go2cs.sock"u8))) {
+            put(2 + i, c);
+        }
+    });
+
+    decodeRawAny("rawbad", 0xFEED, [GoFunc("main.func4")] (Action<nint, byte> put) => {
+    });
+
+    fmt.Println("done");
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 } // end main_package

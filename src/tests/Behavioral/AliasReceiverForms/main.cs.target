@@ -92,23 +92,16 @@ public static nint Len(this ж<ListAlias> Ꮡl) {
     return len(l);
 }
 
-public static @string /*s*/ Deferred(this ж<AttrNode> Ꮡn) {
-    @string s = default;
-    GoFrame ᒐ = default;
-    try {
-        ref var n = ref Ꮡn.DerefOrNull();
+public static @string /*s*/ Deferred(this ж<AttrNode> Ꮡn) { @string s = default; GoFrame ᒐ = default; try {
+    ref var n = ref Ꮡn.DerefOrNull();
 
-        defer([GoFunc("(*AttrNode).Deferred.func1")] () => {
-            var r = recover(); if (r != nil) {
-                s = "recovered";
-            }
-        }, ref ᒐ);
-        s = n.name;
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-    return s;
-}
+    defer([GoFunc("(*AttrNode).Deferred.func1")] () => {
+        var r = recover(); if (r != nil) {
+            s = "recovered";
+        }
+    }, ref ᒐ);
+    s = n.name;
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } return s; }
 
 public static @string String(this ж<AttrNode> Ꮡn) {
     ref var n = ref Ꮡn.DerefOrNull();
@@ -119,19 +112,14 @@ public static @string String(this ж<AttrNode> Ꮡn) {
     return "Node("u8 + n.name + ")"u8;
 }
 
-internal static void @try(@string label, Action fn) {
-    GoFrame ᒐ = default;
-    try {
-        defer([GoFunc("try.func1")] () => {
-            var r = recover(); if (r != nil) {
-                fmt.Println(label, "panic:", r);
-            }
-        }, ref ᒐ);
-        fn();
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+internal static void @try(@string label, Action fn) { GoFrame ᒐ = default; try {
+    defer([GoFunc("try.func1")] () => {
+        var r = recover(); if (r != nil) {
+            fmt.Println(label, "panic:", r);
+        }
+    }, ref ᒐ);
+    fn();
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 partial struct holder {
     internal ж<AttrNode> attrs;

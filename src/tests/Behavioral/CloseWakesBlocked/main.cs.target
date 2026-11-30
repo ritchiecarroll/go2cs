@@ -4,17 +4,12 @@ using fmt = fmt_package;
 
 partial class main_package {
 
-internal static void expectPanic(@string name, Action f) {
-    GoFrame ᒐ = default;
-    try {
-        defer([GoFunc("expectPanic.func1")] () => {
-            fmt.Println(name, "->", recover());
-        }, ref ᒐ);
-        f();
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+internal static void expectPanic(@string name, Action f) { GoFrame ᒐ = default; try {
+    defer([GoFunc("expectPanic.func1")] () => {
+        fmt.Println(name, "->", recover());
+    }, ref ᒐ);
+    f();
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 internal static partial void main() {
     var ch = new channel<nint>(0);
@@ -37,22 +32,17 @@ internal static partial void main() {
     var res2 = new channel<@string>(1);
     var ch2ʗ1 = ch2;
     var res2ʗ1 = res2;
-    goǃ([GoFunc("main.func2")] () => {
-        GoFrame ᒐ = default;
-        try {
-            var res2ʗ2 = res2ʗ1;
-            defer([GoFunc("main.func2.1")] () => {
-                var r = recover(); if (r != nil) {
-                    var evalᴛ2 = fmt.Sprintf("sender panicked: %v"u8, r);
-                    res2ʗ2.ᐸꟷ(evalᴛ2);
-                }
-            }, ref ᒐ);
-            ch2ʗ1.ᐸꟷ(1);
-            res2ʗ1.ᐸꟷ("sender completed (wrong)");
-        }
-        catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-        finally { ᒐ.Run(); }
-    });
+    goǃ([GoFunc("main.func2")] () => { GoFrame ᒐ = default; try {
+        var res2ʗ2 = res2ʗ1;
+        defer([GoFunc("main.func2.1")] () => {
+            var r = recover(); if (r != nil) {
+                var evalᴛ2 = fmt.Sprintf("sender panicked: %v"u8, r);
+                res2ʗ2.ᐸꟷ(evalᴛ2);
+            }
+        }, ref ᒐ);
+        ch2ʗ1.ᐸꟷ(1);
+        res2ʗ1.ᐸꟷ("sender completed (wrong)");
+    } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
     close(ch2);
     fmt.Println(ᐸꟷ(res2));
 
@@ -86,32 +76,27 @@ internal static partial void main() {
     var ch4ʗ1 = ch4;
     var other2ʗ1 = other2;
     var res4ʗ1 = res4;
-    goǃ([GoFunc("main.func4")] () => {
-        GoFrame ᒐ = default;
-        try {
-            var res4ʗ2 = res4ʗ1;
-            defer([GoFunc("main.func4.1")] () => {
-                var r = recover(); if (r != nil) {
-                    var evalᴛ5 = fmt.Sprintf("select send panicked: %v"u8, r);
-                    res4ʗ2.ᐸꟷ(evalᴛ5);
-                }
-            }, ref ᒐ);
-            var ch4ᴛ1 = ch4ʗ1.ᐸꟷ(99, ꓸꓸꓸ);
-            var other2ᴛ1 = other2ʗ1;
-            switch (select(ch4ᴛ1, ᐸꟷ(other2ᴛ1, ꓸꓸꓸ))) {
-            case 0: {
-                res4ʗ1.ᐸꟷ("select send completed (wrong)");
-                break;
+    goǃ([GoFunc("main.func4")] () => { GoFrame ᒐ = default; try {
+        var res4ʗ2 = res4ʗ1;
+        defer([GoFunc("main.func4.1")] () => {
+            var r = recover(); if (r != nil) {
+                var evalᴛ5 = fmt.Sprintf("select send panicked: %v"u8, r);
+                res4ʗ2.ᐸꟷ(evalᴛ5);
             }
-            case 1 when other2ᴛ1.ꟷᐳ(out var v): {
-                var evalᴛ6 = fmt.Sprintf("other %d (wrong)"u8, v);
-                res4ʗ1.ᐸꟷ(evalᴛ6);
-                break;
-            }}
+        }, ref ᒐ);
+        var ch4ᴛ1 = ch4ʗ1.ᐸꟷ(99, ꓸꓸꓸ);
+        var other2ᴛ1 = other2ʗ1;
+        switch (select(ch4ᴛ1, ᐸꟷ(other2ᴛ1, ꓸꓸꓸ))) {
+        case 0: {
+            res4ʗ1.ᐸꟷ("select send completed (wrong)");
+            break;
         }
-        catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-        finally { ᒐ.Run(); }
-    });
+        case 1 when other2ᴛ1.ꟷᐳ(out var v): {
+            var evalᴛ6 = fmt.Sprintf("other %d (wrong)"u8, v);
+            res4ʗ1.ᐸꟷ(evalᴛ6);
+            break;
+        }}
+    } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
     close(ch4);
     fmt.Println(ᐸꟷ(res4));
 

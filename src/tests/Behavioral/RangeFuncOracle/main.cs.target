@@ -34,22 +34,17 @@ internal static void run(@string name, Action<ж<T>> test) {
     fmt.Printf("=== RUN   %s\n"u8, name);
 
     var tʗ1 = t;
-    func([GoFunc("run.func1")] () => {
-        GoFrame ᒐ = default;
-        try {
-            var tʗ2 = tʗ1;
-            defer([GoFunc("run.func1.1")] () => {
-                var r = recover(); if (r != nil) {
-                    tʗ2.failed = true;
-                    fmt.Printf("    PANIC: %v\n"u8, r);
-                }
-            }, ref ᒐ);
+    func([GoFunc("run.func1")] () => { GoFrame ᒐ = default; try {
+        var tʗ2 = tʗ1;
+        defer([GoFunc("run.func1.1")] () => {
+            var r = recover(); if (r != nil) {
+                tʗ2.failed = true;
+                fmt.Printf("    PANIC: %v\n"u8, r);
+            }
+        }, ref ᒐ);
 
-            test(tʗ1);
-        }
-        catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-        finally { ᒐ.Run(); }
-    })();
+        test(tʗ1);
+    } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } })();
 
     if (t.failed) {
         fmt.Printf("--- FAIL: %s\n"u8, name);

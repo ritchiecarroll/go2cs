@@ -40,20 +40,15 @@ partial struct Tally {
     internal @string log;
 }
 
-public static void Add(this ж<Tally> Ꮡt, nint n) {
-    GoFrame ᒐ = default;
-    try {
-        ref var t = ref Ꮡt.DerefOrNull();
+public static void Add(this ж<Tally> Ꮡt, nint n) { GoFrame ᒐ = default; try {
+    ref var t = ref Ꮡt.DerefOrNull();
 
-        defer([GoFunc("(*Tally).Add.func1")] () => {
-            var evalᴛ1 = fmt.Sprintf("%s+%d"u8, Ꮡt.Value.log, n);
-            Ꮡt.Value.log = evalᴛ1;
-        }, ref ᒐ);
-        t.total += n;
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    defer([GoFunc("(*Tally).Add.func1")] () => {
+        var evalᴛ1 = fmt.Sprintf("%s+%d"u8, Ꮡt.Value.log, n);
+        Ꮡt.Value.log = evalᴛ1;
+    }, ref ᒐ);
+    t.total += n;
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 partial struct Holder {
     internal @string name;

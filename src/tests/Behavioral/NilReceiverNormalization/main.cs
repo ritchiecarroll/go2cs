@@ -73,19 +73,14 @@ internal static void main() {
     fmt.Println(real.firstUseReads());
 
     var nilLocʗ1 = nilLoc;
-    func([GoFunc("main.func1")] () => {
-        GoFrame ᒐ = default;
-        try {
-            defer([GoFunc("main.func1.1")] () => {
-                var r = recover(); if (r != nil) {
-                    fmt.Println("recovered");
-                }
-            }, ref ᒐ);
-            fmt.Println(nilLocʗ1.firstUseReads());
-        }
-        catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-        finally { ᒐ.Run(); }
-    })();
+    func([GoFunc("main.func1")] () => { GoFrame ᒐ = default; try {
+        defer([GoFunc("main.func1.1")] () => {
+            var r = recover(); if (r != nil) {
+                fmt.Println("recovered");
+            }
+        }, ref ᒐ);
+        fmt.Println(nilLocʗ1.firstUseReads());
+    } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } })();
 }
 
 } // end main_package

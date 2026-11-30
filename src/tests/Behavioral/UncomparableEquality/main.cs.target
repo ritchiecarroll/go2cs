@@ -49,37 +49,27 @@ partial struct sliceErr {
 
 internal static @string Error(this sliceErr _) { return "sliceErr"; }
 
-internal static void check(@string name, Action f) {
-    GoFrame ᒐ = default;
-    try {
-        defer([GoFunc("check.func1")] () => {
-            var r = recover(); if (r != nil) {
-                fmt.Printf("%-24s PANIC: %v\n"u8, name, r);
-                return;
-            }
-            fmt.Printf("%-24s no panic\n"u8, name);
-        }, ref ᒐ);
-        f();
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+internal static void check(@string name, Action f) { GoFrame ᒐ = default; try {
+    defer([GoFunc("check.func1")] () => {
+        var r = recover(); if (r != nil) {
+            fmt.Printf("%-24s PANIC: %v\n"u8, name, r);
+            return;
+        }
+        fmt.Printf("%-24s no panic\n"u8, name);
+    }, ref ᒐ);
+    f();
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
-internal static void checkPanicOnly(@string name, Action f) {
-    GoFrame ᒐ = default;
-    try {
-        defer([GoFunc("checkPanicOnly.func1")] () => {
-            var r = recover(); if (r != nil) {
-                fmt.Printf("%-24s PANIC\n"u8, name);
-                return;
-            }
-            fmt.Printf("%-24s no panic\n"u8, name);
-        }, ref ᒐ);
-        f();
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+internal static void checkPanicOnly(@string name, Action f) { GoFrame ᒐ = default; try {
+    defer([GoFunc("checkPanicOnly.func1")] () => {
+        var r = recover(); if (r != nil) {
+            fmt.Printf("%-24s PANIC\n"u8, name);
+            return;
+        }
+        fmt.Printf("%-24s no panic\n"u8, name);
+    }, ref ᒐ);
+    f();
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 internal partial struct main_nestedComparable /*dyn*/ {
     public point P;

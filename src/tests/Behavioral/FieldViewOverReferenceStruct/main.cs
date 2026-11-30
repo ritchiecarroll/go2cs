@@ -199,21 +199,14 @@ internal static @string arrayFieldOfVariable() {
     return fmt.Sprint(p.ElementRef(0), p.ElementRef(1), s[3], raw.addr[3], len(s));
 }
 
-internal static @string /*text*/ outOfRange(ж<rawInet4> raw, nint i) {
-    @string text = default;
-    GoFrame ᒐ = default;
-    try {
-        defer([GoFunc("outOfRange.func1")] () => {
-            text = fmt.Sprint(recover());
-        }, ref ᒐ);
+internal static @string /*text*/ outOfRange(ж<rawInet4> raw, nint i) { @string text = default; GoFrame ᒐ = default; try {
+    defer([GoFunc("outOfRange.func1")] () => {
+        text = fmt.Sprint(recover());
+    }, ref ᒐ);
 
-        var p = @unsafe.ArrayPointer<byte>.Of(raw.Ꮡport, 2);
-        text = fmt.Sprint(p.ElementRef(i));
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-    return text;
-}
+    var p = @unsafe.ArrayPointer<byte>.Of(raw.Ꮡport, 2);
+    text = fmt.Sprint(p.ElementRef(i));
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } return text; }
 
 internal static void main() {
     var raw = Ꮡ(new rawInet4(family: 2, port: 0x1234, addr: array<byte>([127, 0, 0, 1])));

@@ -71,19 +71,14 @@ internal static void main() {
     fmt.Println("1 func store at +8 landed:", tbl.a != 0);
     var evalᴛ1 = wordOf(add);
     fmt.Println("1 slot is add's word:", tbl.a == evalᴛ1);
-    func([GoFunc("main.func1")] () => {
-        GoFrame ᒐ = default;
-        try {
-            defer([GoFunc("main.func1.1")] () => {
-                var r = recover(); if (r != nil) {
-                    fmt.Println("1 call through slot: PANIC");
-                }
-            }, ref ᒐ);
-            fmt.Println("1 call through slot:", callWord(tbl.a, 2, 3));
-        }
-        catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-        finally { ᒐ.Run(); }
-    })();
+    func([GoFunc("main.func1")] () => { GoFrame ᒐ = default; try {
+        defer([GoFunc("main.func1.1")] () => {
+            var r = recover(); if (r != nil) {
+                fmt.Println("1 call through slot: PANIC");
+            }
+        }, ref ᒐ);
+        fmt.Println("1 call through slot:", callWord(tbl.a, 2, 3));
+    } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } })();
 
     (@unsafe.Pointer.To<uintptr>(@unsafe.Add(@unsafe.Pointer.FromPinnedBox(Ꮡtbl), 16))).Value = 42;
     fmt.Println("2 word store at +16:", tbl.b);

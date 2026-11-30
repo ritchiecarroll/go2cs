@@ -18,21 +18,16 @@ internal static partial void main() {
     var release = new channel<EmptyStruct>(0);
 
     var releaseʗ1 = release;
-    goǃ([GoFunc("main.func1")] () => {
-        GoFrame ᒐ = default;
-        try {
-            var releaseʗ2 = releaseʗ1;
-            defer([GoFunc("main.func1.1")] () => {
-                recover();
-                ᐸꟷ(releaseʗ2);
-                fmt.Println("recovered");
-            }, ref ᒐ);
-            defer(Ꮡwg.Done, ref ᒐ);
-            throw panic("recovered later");
-        }
-        catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-        finally { ᒐ.Run(); }
-    });
+    goǃ([GoFunc("main.func1")] () => { GoFrame ᒐ = default; try {
+        var releaseʗ2 = releaseʗ1;
+        defer([GoFunc("main.func1.1")] () => {
+            recover();
+            ᐸꟷ(releaseʗ2);
+            fmt.Println("recovered");
+        }, ref ᒐ);
+        defer(Ꮡwg.Done, ref ᒐ);
+        throw panic("recovered later");
+    } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
 
     Ꮡwg.Wait();
 

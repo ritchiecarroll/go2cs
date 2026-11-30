@@ -4,46 +4,29 @@ using fmt = fmt_package;
 
 partial class main_package {
 
-internal static void handle(@string label, ref error err) {
-    GoFrame ᒐ = default;
-    try {
-        var calledByDefer = GoFrame.TakeDeferredCall(); // Go: is this call the deferred one?
+internal static void handle(@string label, ref error err) { GoFrame ᒐ = default; try {
+    var calledByDefer = GoFrame.TakeDeferredCall(); // Go: is this call the deferred one?
 
-        var e = recover(calledByDefer); if (e != nil) {
-            var prev = err;
-            throw panic(fmt.Sprintf("wrapped %s: %v (prev=%v)"u8, label, e, prev));
+    var e = recover(calledByDefer); if (e != nil) {
+        var prev = err;
+        throw panic(fmt.Sprintf("wrapped %s: %v (prev=%v)"u8, label, e, prev));
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
+
+internal static error /*err*/ doit() { heap<error>(out var Ꮡerr); GoFrame ᒐ = default; try {
+    ref var err = ref Ꮡerr.ValueSlot;
+
+    defer(ᴛ1 => handle("doit", ref ᴛ1.DerefOrNull()), Ꮡerr, ref ᒐ, recovers: true);
+    throw panic("boom");
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } return Ꮡerr.ValueSlot; }
+
+internal static void main() { GoFrame ᒐ = default; try {
+    defer([GoFunc("main.func1")] () => {
+        var e = recover(); if (e != nil) {
+            fmt.Println(e);
         }
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
-
-internal static error /*err*/ doit() {
-    heap<error>(out var Ꮡerr);
-    GoFrame ᒐ = default;
-    try {
-        ref var err = ref Ꮡerr.ValueSlot;
-
-        defer(ᴛ1 => handle("doit", ref ᴛ1.DerefOrNull()), Ꮡerr, ref ᒐ, recovers: true);
-        throw panic("boom");
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-    return Ꮡerr.ValueSlot;
-}
-
-internal static void main() {
-    GoFrame ᒐ = default;
-    try {
-        defer([GoFunc("main.func1")] () => {
-            var e = recover(); if (e != nil) {
-                fmt.Println(e);
-            }
-        }, ref ᒐ);
-        doit();
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    }, ref ᒐ);
+    doit();
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 } // end main_package

@@ -16,18 +16,13 @@ public static nint Count<T>(params variadic<T> valsʗp) {
     return len(vals);
 }
 
-public static nint DeferredCount<T>(params variadic<T> valsʗp) {
-    GoFrame ᒐ = default;
-    try {
-        var vals = valsʗp.sslice();
+public static nint DeferredCount<T>(params variadic<T> valsʗp) { GoFrame ᒐ = default; try {
+    var vals = valsʗp.sslice();
 
-        defer([GoFunc("DeferredCount[...].func1")] () => {
-        }, ref ᒐ);
-        return len(vals);
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { ᒐ.Run(); }
-}
+    defer([GoFunc("DeferredCount[...].func1")] () => {
+    }, ref ᒐ);
+    return len(vals);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 
 public static T Or<T>(params variadic<T> valsʗp) {
     var vals = valsʗp.sslice();

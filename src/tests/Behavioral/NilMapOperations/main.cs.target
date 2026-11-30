@@ -6,20 +6,15 @@ partial class main_package {
 
 internal static bool writePanicked;
 
-internal static void tryWrite(map<@string, nint> m) {
-    GoFrame ᒐ = default;
-    try {
-        writePanicked = false;
-        defer([GoFunc("tryWrite.func1")] () => {
-            var r = recover(); if (r != nil) {
-                writePanicked = true;
-            }
-        }, ref ᒐ);
-        m["x"] = 1;
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+internal static void tryWrite(map<@string, nint> m) { GoFrame ᒐ = default; try {
+    writePanicked = false;
+    defer([GoFunc("tryWrite.func1")] () => {
+        var r = recover(); if (r != nil) {
+            writePanicked = true;
+        }
+    }, ref ᒐ);
+    m["x"] = 1;
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 internal static void main() {
     map<@string, nint> m = default;

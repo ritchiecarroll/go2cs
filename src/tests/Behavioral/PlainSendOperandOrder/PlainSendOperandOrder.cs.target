@@ -28,20 +28,15 @@ internal static nint idx() {
     return 1;
 }
 
-internal static void deferredSend(channel<nint> ch) {
-    GoFrame ᒐ = default;
-    try {
-        var chʗ1 = ch;
-        defer([GoFunc("deferredSend.func1")] () => {
-            var chanᴛ1 = chanFor(chʗ1);
-            var (ᴛ1, ᴛ2) = pair();
-            chanᴛ1.ᐸꟷ(must(ᴛ1, ᴛ2));
-        }, ref ᒐ);
-        log = append(log, (@string)"body");
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+internal static void deferredSend(channel<nint> ch) { GoFrame ᒐ = default; try {
+    var chʗ1 = ch;
+    defer([GoFunc("deferredSend.func1")] () => {
+        var chanᴛ1 = chanFor(chʗ1);
+        var (ᴛ1, ᴛ2) = pair();
+        chanᴛ1.ᐸꟷ(must(ᴛ1, ᴛ2));
+    }, ref ᒐ);
+    log = append(log, (@string)"body");
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 internal static partial void main() {
     var ch = new channel<nint>(8);

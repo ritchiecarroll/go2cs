@@ -27,24 +27,17 @@ internal static (@string, @string) declRedeclare(fmt.Stringer sʗp) {
     return (before, after);
 }
 
-internal static @string /*result*/ declDeferObserver(fmt.Stringer xʗp, fmt.Stringer y) {
-    @string result = default;
-    GoFrame ᒐ = default;
-    try {
-        ref var x = ref heap(xʗp, out var Ꮡx);
+internal static @string /*result*/ declDeferObserver(fmt.Stringer xʗp, fmt.Stringer y) { @string result = default; GoFrame ᒐ = default; try {
+    ref var x = ref heap(xʗp, out var Ꮡx);
 
-        defer([GoFunc("declDeferObserver.func1")] () => {
-            result = "final:"u8 + Ꮡx.ValueSlot.String() + "/"u8 + y.String();
-        }, ref ᒐ);
-        (x, y) = (y, x);
-        (x, var n) = swap(x);
-        _ = n;
-        result = "";
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-    return result;
-}
+    defer([GoFunc("declDeferObserver.func1")] () => {
+        result = "final:"u8 + Ꮡx.ValueSlot.String() + "/"u8 + y.String();
+    }, ref ᒐ);
+    (x, y) = (y, x);
+    (x, var n) = swap(x);
+    _ = n;
+    result = "";
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } return result; }
 
 internal static @string declClosureWrite(fmt.Stringer sʗp) {
     ref var s = ref heap(sʗp, out var Ꮡs);

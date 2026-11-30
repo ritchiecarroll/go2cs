@@ -24,20 +24,15 @@ partial struct large {
     internal array<int64> pad = new(16);
 }
 
-internal static void @try(@string name, Action register) {
-    GoFrame ᒐ = default;
-    try {
-        defer([GoFunc("try.func1")] () => {
-            var r = recover(); if (r != nil) {
-                fmt.Printf("%s: panic: %v\n"u8, name, r);
-            }
-        }, ref ᒐ);
-        register();
-        fmt.Printf("%s: registered\n"u8, name);
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+internal static void @try(@string name, Action register) { GoFrame ᒐ = default; try {
+    defer([GoFunc("try.func1")] () => {
+        var r = recover(); if (r != nil) {
+            fmt.Printf("%s: panic: %v\n"u8, name, r);
+        }
+    }, ref ᒐ);
+    register();
+    fmt.Printf("%s: registered\n"u8, name);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 internal static void nothing(nint _) { }
 

@@ -298,19 +298,12 @@ internal static nint funcValueLocal(hertz h) {
     return f(h);
 }
 
-internal static nint /*n*/ deferForeign(lib.Pitch p) {
-    nint n = default;
-    GoFrame ᒐ = default;
-    try {
-        defer([GoFunc("deferForeign.func1")] (anonBox_V a) => {
-            n = a.Hz;
-        }, p, ref ᒐ);
-        n = 0;
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-    return n;
-}
+internal static nint /*n*/ deferForeign(lib.Pitch p) { nint n = default; GoFrame ᒐ = default; try {
+    defer([GoFunc("deferForeign.func1")] (anonBox_V a) => {
+        n = a.Hz;
+    }, p, ref ᒐ);
+    n = 0;
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } return n; }
 internal static partial nint goLocal(hertz h) {
     var c = new channel<nint>(0);
     var cʗ1 = c;
@@ -464,19 +457,12 @@ internal static nint backFuncValueForeign(anonBox_V a) {
     return f(a);
 }
 
-internal static nint /*n*/ backDeferLocal(anonBox_V a) {
-    nint n = default;
-    GoFrame ᒐ = default;
-    try {
-        defer([GoFunc("backDeferLocal.func1")] (hertz h) => {
-            n = h.half();
-        }, a, ref ᒐ);
-        n = 0;
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-    return n;
-}
+internal static nint /*n*/ backDeferLocal(anonBox_V a) { nint n = default; GoFrame ᒐ = default; try {
+    defer([GoFunc("backDeferLocal.func1")] (hertz h) => {
+        n = h.half();
+    }, a, ref ᒐ);
+    n = 0;
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } return n; }
 internal static partial nint backGoForeign(anonBox_V a) {
     var c = new channel<nint>(0);
     var cʗ1 = c;

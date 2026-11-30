@@ -57,7 +57,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("MethodlessFuncTypeAssert.go", "MethodlessFuncTypeAssert.cs", "AAgghIKUAAsWgoKCyIKCgpaigJKipIKCgpaClqKioqKClJCSgJKAkoCSgJKQkpCSkJKWgoI=", "46-46:1;51-51:1;67-67:2;68-68:3;69-69:4;70-70:5;71-71:6;72-72:7;73-73:8;74-74:9;78-78:10", "", "", "", "41:49,42:13")]
+[assembly: GoPositionMap("MethodlessFuncTypeAssert.go", "MethodlessFuncTypeAssert.cs", "AAgghIKUAAsWgoKCyIKCgpaCgJKClIKCgpaClqKioqKClJCSgJKAkoCSgJKQkpCSkJKWgoI=", "46-46:1;51-51:1;67-67:2;68-68:3;69-69:4;70-70:5;71-71:6;72-72:7;73-73:8;74-74:9;78-78:10", "", "", "", "39:45,40:9")]
 // </GoSourcePositionMaps>
 
 namespace go;

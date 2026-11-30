@@ -35,23 +35,18 @@ partial struct point {
     internal nint x, y;
 }
 
-internal static void @catch(@string what, Action f) {
-    GoFrame ᒐ = default;
-    try {
-        defer([GoFunc("catch.func1")] () => {
-            var r = recover(); if (r != nil) {
-                var (_, isRuntimeError) = r._<runtime.Error>(ᐧ);
-                var (_, isError) = r._<error>(ᐧ);
-                fmt.Printf("%s: %T runtime.Error: %v error: %v: %v\n"u8, what, r, isRuntimeError, isError, r);
-            } else {
-                fmt.Printf("%s: NO PANIC\n"u8, what);
-            }
-        }, ref ᒐ);
-        f();
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+internal static void @catch(@string what, Action f) { GoFrame ᒐ = default; try {
+    defer([GoFunc("catch.func1")] () => {
+        var r = recover(); if (r != nil) {
+            var (_, isRuntimeError) = r._<runtime.Error>(ᐧ);
+            var (_, isError) = r._<error>(ᐧ);
+            fmt.Printf("%s: %T runtime.Error: %v error: %v: %v\n"u8, what, r, isRuntimeError, isError, r);
+        } else {
+            fmt.Printf("%s: NO PANIC\n"u8, what);
+        }
+    }, ref ᒐ);
+    f();
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 internal static void main() {
     any boxed = (nint)7;

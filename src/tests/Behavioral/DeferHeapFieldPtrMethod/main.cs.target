@@ -25,19 +25,14 @@ internal static void seed(ref parser p) {
     p.trk.lines = append(p.trk.lines, (@string)"seed");
 }
 
-internal static void run() {
-    GoFrame ᒐ = default;
-    try {
-        ref var p = ref heap<parser>(new parser(name: "p1"), out var Ꮡp);
-        seed(ref p);
-        defer(Ꮡp.Ꮡtrk.flush, ref ᒐ);
-        p.trk.lines = append(p.trk.lines, (@string)"after-defer");
-        p.trk.lines = append(p.trk.lines, (@string)"final");
-        fmt.Println("run done:", p.name);
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+internal static void run() { GoFrame ᒐ = default; try {
+    ref var p = ref heap<parser>(new parser(name: "p1"), out var Ꮡp);
+    seed(ref p);
+    defer(Ꮡp.Ꮡtrk.flush, ref ᒐ);
+    p.trk.lines = append(p.trk.lines, (@string)"after-defer");
+    p.trk.lines = append(p.trk.lines, (@string)"final");
+    fmt.Println("run done:", p.name);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 internal static void main() {
     run();

@@ -27,17 +27,12 @@ internal static partial bool released(nint k) {
 
     for (nint i = 0; i < k; i++) {
         var resultsʗ1 = results;
-        goǃ([GoFunc("released.func1")] (nint iΔ1) => {
-            GoFrame ᒐ = default;
-            try {
-                defer(Ꮡdone.Done, ref ᒐ);
-                Ꮡready.Done();
-                waitAll(Ꮡwork);
-                resultsʗ1[iΔ1] = iΔ1 * iΔ1;
-            }
-            catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-            finally { ᒐ.Run(); }
-        }, i);
+        goǃ([GoFunc("released.func1")] (nint iΔ1) => { GoFrame ᒐ = default; try {
+            defer(Ꮡdone.Done, ref ᒐ);
+            Ꮡready.Done();
+            waitAll(Ꮡwork);
+            resultsʗ1[iΔ1] = iΔ1 * iΔ1;
+        } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }, i);
     }
 
     Ꮡready.Wait();
@@ -61,17 +56,12 @@ internal static partial bool generations(nint k, nint n) {
     for (nint gen = 0; gen < n; gen++) {
         Ꮡwg.Add(k);
         for (nint i = 0; i < k; i++) {
-            goǃ([GoFunc("generations.func1")] () => {
-                GoFrame ᒐ = default;
-                try {
-                    defer(Ꮡwg.Done, ref ᒐ);
-                    Ꮡmu.Lock();
-                    total++;
-                    Ꮡmu.Unlock();
-                }
-                catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-                finally { ᒐ.Run(); }
-            });
+            goǃ([GoFunc("generations.func1")] () => { GoFrame ᒐ = default; try {
+                defer(Ꮡwg.Done, ref ᒐ);
+                Ꮡmu.Lock();
+                total++;
+                Ꮡmu.Unlock();
+            } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
         }
         Ꮡwg.Wait();
     }

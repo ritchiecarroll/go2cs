@@ -11,27 +11,19 @@ internal static (nint, error) pair(nint n) {
     return (n * 2, default);
 }
 
-internal static (int64 written, error err) send(nint n) {
-    int64 written = default;
-    heap<error>(out var Ꮡerr);
-    GoFrame ᒐ = default;
-    try {
-        ref var err = ref Ꮡerr.ValueSlot;
+internal static (int64 written, error err) send(nint n) { int64 written = default; heap<error>(out var Ꮡerr); GoFrame ᒐ = default; try {
+    ref var err = ref Ꮡerr.ValueSlot;
 
-        defer([GoFunc("send.func1")] () => {
-            fmt.Println("hook:", written, Ꮡerr.ValueSlot, written > 0);
-        }, ref ᒐ);
-        (var v, err) = pair(n);
-        if (err != nil) {
-            (written, err) = (0, fmt.Errorf("send: %w"u8, err));
-            goto ᒐdone;
-        }
-        written = (int64)v;
+    defer([GoFunc("send.func1")] () => {
+        fmt.Println("hook:", written, Ꮡerr.ValueSlot, written > 0);
+    }, ref ᒐ);
+    (var v, err) = pair(n);
+    if (err != nil) {
+        (written, err) = (0, fmt.Errorf("send: %w"u8, err));
+        goto ᒐdone;
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-    ᒐdone: return (written, Ꮡerr.ValueSlot);
-}
+    written = (int64)v;
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } ᒐdone: return (written, Ꮡerr.ValueSlot); }
 
 internal static nint /*x*/ addrv() {
     ref var x = ref heap(new nint(), out var Ꮡx);
@@ -45,26 +37,18 @@ internal static nint /*x*/ addrv() {
 }
 
 internal static (int64, error) lit(nint n) {
-    [GoFunc("lit.func1")] (int64 w, error e) f() {
-        int64 w = default;
-        heap<error>(out var Ꮡe);
-        GoFrame ᒐ = default;
-        try {
-            ref var e = ref Ꮡe.ValueSlot;
-            defer([GoFunc("lit.func1.1")] () => {
-                fmt.Println("lit hook:", w, Ꮡe.ValueSlot);
-            }, ref ᒐ);
-            (var v, Ꮡe.ValueSlot) = pair(n);
-            if (Ꮡe.ValueSlot != nil) {
-                goto ᒐdone;
-            }
-            w = (int64)v;
+    [GoFunc("lit.func1")] (int64 w, error e) f() { int64 w = default; heap<error>(out var Ꮡe); GoFrame ᒐ = default; try {
+        ref var e = ref Ꮡe.ValueSlot;
+        defer([GoFunc("lit.func1.1")] () => {
+            fmt.Println("lit hook:", w, Ꮡe.ValueSlot);
+        }, ref ᒐ);
+        (var v, Ꮡe.ValueSlot) = pair(n);
+        if (Ꮡe.ValueSlot != nil) {
             goto ᒐdone;
         }
-        catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-        finally { ᒐ.Run(); }
-        ᒐdone: return (w, Ꮡe.ValueSlot);
-    }
+        w = (int64)v;
+        goto ᒐdone;
+    } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } ᒐdone: return (w, Ꮡe.ValueSlot); }
     return f();
 }
 

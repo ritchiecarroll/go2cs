@@ -9,20 +9,15 @@ partial struct Tally {
     internal @string log;
 }
 
-public static void Add(this ж<Tally> Ꮡt, nint n) {
-    GoFrame ᒐ = default;
-    try {
-        ref var t = ref Ꮡt.DerefOrNull();
+public static void Add(this ж<Tally> Ꮡt, nint n) { GoFrame ᒐ = default; try {
+    ref var t = ref Ꮡt.DerefOrNull();
 
-        defer([GoFunc("(*Tally).Add.func1")] () => {
-            var evalᴛ1 = fmt.Sprintf("%s+%d"u8, Ꮡt.Value.log, n);
-            Ꮡt.Value.log = evalᴛ1;
-        }, ref ᒐ);
-        t.total += n;
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    defer([GoFunc("(*Tally).Add.func1")] () => {
+        var evalᴛ1 = fmt.Sprintf("%s+%d"u8, Ꮡt.Value.log, n);
+        Ꮡt.Value.log = evalᴛ1;
+    }, ref ᒐ);
+    t.total += n;
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 internal static (nint, nint, @string) closureRead(Tally tʗp, nint n) {
     ref var t = ref heap(tʗp, out var Ꮡt);
@@ -46,43 +41,27 @@ internal static (nint, @string) closureWrite(Tally tʗp, nint n) {
     return (t.total, t.log);
 }
 
-internal static (nint result, @string log) deferClosure(Tally tʗp, nint n) {
-    nint result = default;
-    @string log = default;
-    GoFrame ᒐ = default;
-    try {
-        ref var t = ref heap(tʗp, out var Ꮡt);
+internal static (nint result, @string log) deferClosure(Tally tʗp, nint n) { nint result = default; @string log = default; GoFrame ᒐ = default; try {
+    ref var t = ref heap(tʗp, out var Ꮡt);
 
-        defer([GoFunc("deferClosure.func1")] () => {
-            (result, log) = (Ꮡt.Value.total, Ꮡt.Value.log);
-        }, ref ᒐ);
-        Ꮡt.Add(n);
-        t.total += 7;
-        (result, log) = (0, "");
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-    return (result, log);
-}
+    defer([GoFunc("deferClosure.func1")] () => {
+        (result, log) = (Ꮡt.Value.total, Ꮡt.Value.log);
+    }, ref ᒐ);
+    Ꮡt.Add(n);
+    t.total += 7;
+    (result, log) = (0, "");
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } return (result, log); }
 
-internal static (nint total, @string log) deferMethodValue(Tally tʗp, nint n) {
-    nint total = default;
-    @string log = default;
-    GoFrame ᒐ = default;
-    try {
-        ref var t = ref heap(tʗp, out var Ꮡt);
+internal static (nint total, @string log) deferMethodValue(Tally tʗp, nint n) { nint total = default; @string log = default; GoFrame ᒐ = default; try {
+    ref var t = ref heap(tʗp, out var Ꮡt);
 
-        defer([GoFunc("deferMethodValue.func1")] () => {
-            (total, log) = (Ꮡt.Value.total, Ꮡt.Value.log);
-        }, ref ᒐ);
-        defer(Ꮡt.Add, n, ref ᒐ);
-        t.total++;
-        (total, log) = (0, "");
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-    return (total, log);
-}
+    defer([GoFunc("deferMethodValue.func1")] () => {
+        (total, log) = (Ꮡt.Value.total, Ꮡt.Value.log);
+    }, ref ᒐ);
+    defer(Ꮡt.Add, n, ref ᒐ);
+    t.total++;
+    (total, log) = (0, "");
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } return (total, log); }
 
 internal static void main() {
     var t = new Tally(total: 5, log: "start");

@@ -5,46 +5,31 @@ using runtime = runtime_package;
 
 partial class main_package {
 
-internal static void pin(@string label, any v) {
-    GoFrame ᒐ = default;
-    try {
-        defer([GoFunc("pin.func1")] () => {
-            fmt.Println(label + ":", recover());
-        }, ref ᒐ);
+internal static void pin(@string label, any v) { GoFrame ᒐ = default; try {
+    defer([GoFunc("pin.func1")] () => {
+        fmt.Println(label + ":", recover());
+    }, ref ᒐ);
 
-        runtime.Pinner p = new(nil);
-        p.Pin(v);
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    runtime.Pinner p = new(nil);
+    p.Pin(v);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
-internal static void assertString(@string label, any v) {
-    GoFrame ᒐ = default;
-    try {
-        defer([GoFunc("assertString.func1")] () => {
-            fmt.Println(label + ":", recover());
-        }, ref ᒐ);
+internal static void assertString(@string label, any v) { GoFrame ᒐ = default; try {
+    defer([GoFunc("assertString.func1")] () => {
+        fmt.Println(label + ":", recover());
+    }, ref ᒐ);
 
-        _ = v._<@string>();
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    _ = v._<@string>();
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
-internal static void hashKey(@string label, any k) {
-    GoFrame ᒐ = default;
-    try {
-        defer([GoFunc("hashKey.func1")] () => {
-            fmt.Println(label + ":", recover());
-        }, ref ᒐ);
+internal static void hashKey(@string label, any k) { GoFrame ᒐ = default; try {
+    defer([GoFunc("hashKey.func1")] () => {
+        fmt.Println(label + ":", recover());
+    }, ref ᒐ);
 
-        var m = new map<any, nint>{};
-        m[k] = 1;
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    var m = new map<any, nint>{};
+    m[k] = 1;
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 internal static void main() {
     pin("pin int32", (int32)5);

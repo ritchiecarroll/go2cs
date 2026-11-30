@@ -53,7 +53,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("DeferMultiValueSpread.go", "DeferMultiValueSpread.cs", "AAkYmIKCpoKCqIKCpoKCpoKmgqaCpoKmgoLugqqigoKipqKCgqKoooKCgoKiqKKCgoKiqKKCgpKCoqiigoKUoqiigoKiqKKCgqKogoKCgqqCgoKCpoKCpoKCgoKCgoKCgoKCgoKCpqKmnIKCgoKoooKCoqqigoKUoqiigoKi", "205-207:1", "", "", "65:21,76:21,87:21,100:21,101:21,114:21,127:25,139:21,159:15,166:15,212:21,223:21,236:21")]
+[assembly: GoPositionMap("DeferMultiValueSpread.go", "DeferMultiValueSpread.cs", "AAkYmIKCpoKCqIKCpoKCpoKmgqaCpoKmgoLugqqCgoKCloKCgoKYgoKCgoKCmIKCgoKCmIKCgpKCgpiCgoKUgpiCgoKCmIKCgoKYgoKCgqqCgoKCpoKCpoKCgoKCgoKCgoKCgoKCpqKmnIKCgoKogoKCgpqCgoKUgpiCgoKC", "205-207:1", "", "", "63:17,69:17,75:17,83:17,84:17,92:17,100:21,107:17,119:15,126:15,170:17,176:17,184:17")]
 // </GoSourcePositionMaps>
 
 namespace go;

@@ -71,20 +71,13 @@ internal static @string snprintfInts(ж<syscall.LazyDLL> msvcrt, nint n) {
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 private static readonly object returnedˢ = (@string)"returned"u8;
 
-internal static any /*text*/ tooMany(ж<syscall.LazyDLL> msvcrt) {
-    any text = default;
-    GoFrame ᒐ = default;
-    try {
-        defer([GoFunc("tooMany.func1")] () => {
-            text = recover();
-        }, ref ᒐ);
+internal static any /*text*/ tooMany(ж<syscall.LazyDLL> msvcrt) { any text = default; GoFrame ᒐ = default; try {
+    defer([GoFunc("tooMany.func1")] () => {
+        text = recover();
+    }, ref ᒐ);
 
-        msvcrt.NewProc("labs").Call(new slice<uintptr>(43).ꓸꓸꓸ);
-        text = returnedˢ;
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-    return text;
-}
+    msvcrt.NewProc("labs").Call(new slice<uintptr>(43).ꓸꓸꓸ);
+    text = returnedˢ;
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } return text; }
 
 } // end main_package

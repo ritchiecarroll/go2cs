@@ -74,24 +74,17 @@ internal static void p5() {
 }
 
 internal static void p6() {
-    [GoFunc("p6.func1")] nint /*r*/ guard(nint n) {
-        nint r = default;
-        GoFrame ᒐ = default;
-        try {
-            defer([GoFunc("p6.func1.1")] () => {
-                var e = recover(); if (e != nil) {
-                    r = -1;
-                }
-            }, ref ᒐ);
-            if (n < 0) {
-                throw panic("negative");
+    [GoFunc("p6.func1")] nint /*r*/ guard(nint n) { nint r = default; GoFrame ᒐ = default; try {
+        defer([GoFunc("p6.func1.1")] () => {
+            var e = recover(); if (e != nil) {
+                r = -1;
             }
-            r = n * 2; goto ᒐdone;
+        }, ref ᒐ);
+        if (n < 0) {
+            throw panic("negative");
         }
-        catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-        finally { ᒐ.Run(); }
-        ᒐdone: return r;
-    }
+        r = n * 2; goto ᒐdone;
+    } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } ᒐdone: return r; }
     fmt.Println("P6:", guard(3), guard(-1));
 }
 

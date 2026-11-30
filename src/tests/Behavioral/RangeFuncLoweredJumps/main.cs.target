@@ -474,52 +474,45 @@ Out:
     return (total, "jumped");
 }
 
-internal static slice<nint> /*seen*/ keptOuter(nint n) {
-    slice<nint> seen = default;
-    GoFrame ᒐ = default;
-    try {
+internal static slice<nint> /*seen*/ keptOuter(nint n) { slice<nint> seen = default; GoFrame ᒐ = default; try {
 Outer:
-        // range over func on a coroutine: defer in body
-        foreach (var i in range<nint>(count(n).Invoke)) {
-            defer([GoFunc("keptOuter.func1")] () => {
-                seen = append(seen, -100 - i);
-            }, ref ᒐ);
-            // for j := range count(n)
-            var seqᴛ1 = count(n);
-            var rangeᴛ1 = new golib.RangeFuncState();
-            nint nextᴛ1 = default;
-            seqᴛ1([GoFunc("keptOuter-range2")] (nint j) => {
-                rangeᴛ1.Enter();
-                if (j > i) {
-                    nextᴛ1 = -3;
-                    return rangeᴛ1.Break();
-                }
-                if (i == 2) {
-                    nextᴛ1 = -4;
-                    return rangeᴛ1.Break();
-                }
-                seen = append(seen, i * 10 + j);
-                return rangeᴛ1.Continue();
-            });
-            rangeᴛ1.Exit();
-            if (nextᴛ1 == -3) {
-                nextᴛ1 = 0;
-                goto continue_Outer;
+    // range over func on a coroutine: defer in body
+    foreach (var i in range<nint>(count(n).Invoke)) {
+        defer([GoFunc("keptOuter.func1")] () => {
+            seen = append(seen, -100 - i);
+        }, ref ᒐ);
+        // for j := range count(n)
+        var seqᴛ1 = count(n);
+        var rangeᴛ1 = new golib.RangeFuncState();
+        nint nextᴛ1 = default;
+        seqᴛ1([GoFunc("keptOuter-range2")] (nint j) => {
+            rangeᴛ1.Enter();
+            if (j > i) {
+                nextᴛ1 = -3;
+                return rangeᴛ1.Break();
             }
-            if (nextᴛ1 == -4) {
-                nextᴛ1 = 0;
-                goto break_Outer;
+            if (i == 2) {
+                nextᴛ1 = -4;
+                return rangeᴛ1.Break();
             }
-            seen = append(seen, -i);
-continue_Outer:;
+            seen = append(seen, i * 10 + j);
+            return rangeᴛ1.Continue();
+        });
+        rangeᴛ1.Exit();
+        if (nextᴛ1 == -3) {
+            nextᴛ1 = 0;
+            goto continue_Outer;
         }
-break_Outer:;
-        seen = append(seen, (nint)1000);
+        if (nextᴛ1 == -4) {
+            nextᴛ1 = 0;
+            goto break_Outer;
+        }
+        seen = append(seen, -i);
+continue_Outer:;
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-    return seen;
-}
+break_Outer:;
+    seen = append(seen, (nint)1000);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } return seen; }
 
 internal static slice<nint> /*seen*/ keptInner(nint n, nint mode) {
     slice<nint> seen = default;
@@ -530,21 +523,16 @@ internal static slice<nint> /*seen*/ keptInner(nint n, nint mode) {
     nint nextᴛ1 = default;
     seqᴛ1([GoFunc("keptInner-range1")] (nint i) => {
         rangeᴛ1.Enter();
-        foreach (var j in range([GoFunc("keptInner.func1")] (Func<nint, bool> yield) => {
-            GoFrame ᒐ = default;
-            try {
-                defer([GoFunc("keptInner.func1.1")] () => {
-                    seen = append(seen, -50 - i);
-                }, ref ᒐ);
-                for (nint jΔ1 = 0; jΔ1 < n; jΔ1++) {
-                    if (!yield(jΔ1)) {
-                        return;
-                    }
+        foreach (var j in range([GoFunc("keptInner.func1")] (Func<nint, bool> yield) => { GoFrame ᒐ = default; try {
+            defer([GoFunc("keptInner.func1.1")] () => {
+                seen = append(seen, -50 - i);
+            }, ref ᒐ);
+            for (nint jΔ1 = 0; jΔ1 < n; jΔ1++) {
+                if (!yield(jΔ1)) {
+                    return;
                 }
             }
-            catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-            finally { ᒐ.Run(); }
-        })) {
+        } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } })) {
             if (j == 1 && mode == 0) {
                 return rangeᴛ1.Continue();
             }
@@ -580,21 +568,16 @@ internal static slice<nint> /*seen*/ threeMixed(nint n) {
     seqᴛ1([GoFunc("threeMixed-range1")] (nint a) => {
         rangeᴛ1.Enter();
 B:
-        foreach (var b in range([GoFunc("threeMixed.func1")] (Func<nint, bool> yield) => {
-            GoFrame ᒐ = default;
-            try {
-                defer([GoFunc("threeMixed.func1.1")] () => {
-                    seen = append(seen, -500 - a);
-                }, ref ᒐ);
-                for (nint bΔ1 = 0; bΔ1 < n; bΔ1++) {
-                    if (!yield(bΔ1)) {
-                        return;
-                    }
+        foreach (var b in range([GoFunc("threeMixed.func1")] (Func<nint, bool> yield) => { GoFrame ᒐ = default; try {
+            defer([GoFunc("threeMixed.func1.1")] () => {
+                seen = append(seen, -500 - a);
+            }, ref ᒐ);
+            for (nint bΔ1 = 0; bΔ1 < n; bΔ1++) {
+                if (!yield(bΔ1)) {
+                    return;
                 }
             }
-            catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-            finally { ᒐ.Run(); }
-        })) {
+        } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } })) {
             // for c := range count(n)
             var seqᴛ2 = count(n);
             var rangeᴛ2 = new golib.RangeFuncState();

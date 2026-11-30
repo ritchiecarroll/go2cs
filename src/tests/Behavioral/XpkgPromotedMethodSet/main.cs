@@ -148,21 +148,16 @@ internal static void report(@string label, any v) {
     fmt.Printf("%-10s ptr   %s\n"u8, label, methods(reflect.PointerTo(t)));
 }
 
-internal static void probe(@string label, Func<@string> f) {
-    GoFrame ᒐ = default;
-    try {
-        defer([GoFunc("probe.func1")] () => {
-            var r = recover(); if (r != nil) {
-                fmt.Printf("%s: PANIC %v\n"u8, label, r);
-            }
-        }, ref ᒐ);
+internal static void probe(@string label, Func<@string> f) { GoFrame ᒐ = default; try {
+    defer([GoFunc("probe.func1")] () => {
+        var r = recover(); if (r != nil) {
+            fmt.Printf("%s: PANIC %v\n"u8, label, r);
+        }
+    }, ref ᒐ);
 
-        var evalᴛ1 = f();
-        fmt.Printf("%s: %s\n"u8, label, evalᴛ1);
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    var evalᴛ1 = f();
+    fmt.Printf("%s: %s\n"u8, label, evalᴛ1);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 internal partial interface main_type /*dyn*/ {
     inner.Token Tok();

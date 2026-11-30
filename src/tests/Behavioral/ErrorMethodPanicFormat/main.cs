@@ -35,19 +35,14 @@ internal static void main() {
     fmt.Println(fmt.Sprintf("%s"u8, e));
 
     var eʗ1 = e;
-    func([GoFunc("main.func1")] () => {
-        GoFrame ᒐ = default;
-        try {
-            defer([GoFunc("main.func1.1")] () => {
-                fmt.Println("recovered:", recover());
-            }, ref ᒐ);
-            var (err, ok) = eʗ1._<error>(ᐧ); if (ok) {
-                fmt.Println("unreached:", err.Error());
-            }
+    func([GoFunc("main.func1")] () => { GoFrame ᒐ = default; try {
+        defer([GoFunc("main.func1.1")] () => {
+            fmt.Println("recovered:", recover());
+        }, ref ᒐ);
+        var (err, ok) = eʗ1._<error>(ᐧ); if (ok) {
+            fmt.Println("unreached:", err.Error());
         }
-        catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-        finally { ᒐ.Run(); }
-    })();
+    } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } })();
 
     any v = new V(7);
     fmt.Println(fmt.Sprintf("%v"u8, v));

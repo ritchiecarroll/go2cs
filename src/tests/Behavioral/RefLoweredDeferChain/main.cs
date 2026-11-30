@@ -21,17 +21,10 @@ partial struct Root {
     internal ж<root> root;
 }
 
-internal static nint /*seen*/ deferChain<T>(ref Root r, T mark) {
-    nint seen = default;
-    GoFrame ᒐ = default;
-    try {
-        defer(r.root.release, ref ᒐ);
-        seen = r.root.fd;
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-    return seen;
-}
+internal static nint /*seen*/ deferChain<T>(ref Root r, T mark) { nint seen = default; GoFrame ᒐ = default; try {
+    defer(r.root.release, ref ᒐ);
+    seen = r.root.fd;
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } return seen; }
 
 internal static partial nint goChain(ref Root r) {
     goǃ(r.root.release);
@@ -43,31 +36,19 @@ internal static nint immediateChain(ref Root r) {
     return r.root.fd;
 }
 
-internal static nint /*before*/ directReceiver(ж<root> Ꮡp) {
-    nint before = default;
-    GoFrame ᒐ = default;
-    try {
-        ref var p = ref Ꮡp.DerefOrNull();
+internal static nint /*before*/ directReceiver(ж<root> Ꮡp) { nint before = default; GoFrame ᒐ = default; try {
+    ref var p = ref Ꮡp.DerefOrNull();
 
-        defer(Ꮡp.release, ref ᒐ);
-        before = p.fd;
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-    return before;
-}
+    defer(Ꮡp.release, ref ᒐ);
+    before = p.fd;
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } return before; }
 
-internal static nint localChain() {
-    GoFrame ᒐ = default;
-    try {
-        var r = Ꮡ(new Root(root: Ꮡ(new root(fd: 7))));
-        var rʗ1 = r;
-        defer(rʗ1.root.release, ref ᒐ);
-        return r.root.fd;
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { ᒐ.Run(); }
-}
+internal static nint localChain() { GoFrame ᒐ = default; try {
+    var r = Ꮡ(new Root(root: Ꮡ(new root(fd: 7))));
+    var rʗ1 = r;
+    defer(rʗ1.root.release, ref ᒐ);
+    return r.root.fd;
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 
 internal static void main() {
     var a = Ꮡ(new Root(root: Ꮡ(new root(fd: 3))));

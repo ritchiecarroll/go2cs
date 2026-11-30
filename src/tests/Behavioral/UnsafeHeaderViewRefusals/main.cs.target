@@ -15,27 +15,22 @@ partial struct str {
 
 partial struct bytes /*[]byte*/;
 
-internal static void @try(@string name, Func<@string> f) {
-    GoFrame ᒐ = default;
-    try {
-        defer([GoFunc("try.func1")] () => {
-            var r = recover(); if (r != nil) {
-                @string text = fmt.Sprint(r);
+internal static void @try(@string name, Func<@string> f) { GoFrame ᒐ = default; try {
+    defer([GoFunc("try.func1")] () => {
+        var r = recover(); if (r != nil) {
+            @string text = fmt.Sprint(r);
 
-                nint i = strings.Index(text, " ("); if (i >= 0) {
-                    text = text.slice(0, i);
-                }
-
-                fmt.Printf("%s: panic: %s\n"u8, name, text);
+            nint i = strings.Index(text, " ("); if (i >= 0) {
+                text = text.slice(0, i);
             }
-        }, ref ᒐ);
 
-        var evalᴛ1 = f();
-        fmt.Printf("%s: %s\n"u8, name, evalᴛ1);
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+            fmt.Printf("%s: panic: %s\n"u8, name, text);
+        }
+    }, ref ᒐ);
+
+    var evalᴛ1 = f();
+    fmt.Printf("%s: %s\n"u8, name, evalᴛ1);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 internal static void main() {
     @try("string store", [GoFunc("main.func1")] () => {

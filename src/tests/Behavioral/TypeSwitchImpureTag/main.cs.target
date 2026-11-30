@@ -28,35 +28,28 @@ internal static @string classify(any x) {
     }}
 }
 
-internal static @string /*result*/ recovered(any v) {
-    @string result = default;
-    GoFrame ᒐ = default;
-    try {
-        defer([GoFunc("recovered.func1")] () => {
-            var switchᴛ2 = recover();
-            switch (switchᴛ2.type()) {
-            case @string _:
-            case nint _: {
-                var p = switchᴛ2;
-                result = fmt.Sprintf("caught:%v"u8, p);
-                break;
-            }
-            case null: {
-                result = "no panic?";
-                break;
-            }
-            default: {
-                var p = switchᴛ2;
-                result = fmt.Sprintf("caught-other:%v"u8, p);
-                break;
-            }}
-        }, ref ᒐ);
-        throw panic(v);
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-    return result;
-}
+internal static @string /*result*/ recovered(any v) { @string result = default; GoFrame ᒐ = default; try {
+    defer([GoFunc("recovered.func1")] () => {
+        var switchᴛ2 = recover();
+        switch (switchᴛ2.type()) {
+        case @string _:
+        case nint _: {
+            var p = switchᴛ2;
+            result = fmt.Sprintf("caught:%v"u8, p);
+            break;
+        }
+        case null: {
+            result = "no panic?";
+            break;
+        }
+        default: {
+            var p = switchᴛ2;
+            result = fmt.Sprintf("caught-other:%v"u8, p);
+            break;
+        }}
+    }, ref ᒐ);
+    throw panic(v);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } return result; }
 
 internal static @string fromChan(channel<any> ch) {
     var switchᴛ3 = (ᐸꟷ(ch));

@@ -50,7 +50,7 @@ using static go.main_package;
 [assembly: GoBoundedGoroutine("GoStmtReceiverBoxGroup.cs", 23, 58, 0)]
 [assembly: GoBoundedGoroutine("GoStmtReceiverBoxGroup.cs", 24, 61, 1)]
 [assembly: GoBoundedGoroutine("GoStmtReceiverBoxGroup.cs", 25, 63, 2)]
-[assembly: GoBoundedGoroutine("GoStmtReceiverBoxGroup.cs", 36, 72, 3)]
+[assembly: GoBoundedGoroutine("GoStmtReceiverBoxGroup.cs", 31, 72, 3)]
 
 // Go source positions are recorded here, one `GoPositionMap` attribute per converted
 // source file in this compilation, so that `runtime.Caller` and the tracebacks built on it
@@ -60,7 +60,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("GoStmtReceiverBoxGroup.go", "GoStmtReceiverBoxGroup.cs", "AAoWAAcQgoKUgoKSoKCilIKCgoKCgoKCgoKCgg==")]
+[assembly: GoPositionMap("GoStmtReceiverBoxGroup.go", "GoStmtReceiverBoxGroup.cs", "AAoWAAcQgoKUgoKSgICSlIKCgoKCgoKCgoKCgg==")]
 // </GoSourcePositionMaps>
 
 namespace go;

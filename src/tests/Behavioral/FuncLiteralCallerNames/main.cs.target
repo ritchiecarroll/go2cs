@@ -88,18 +88,13 @@ internal static partial void viaArg() {
     });
 }
 
-internal static partial void deferred() {
-    GoFrame ᒐ = default;
-    try {
-        fmt.Println("named-control:", who());
+internal static partial void deferred() { GoFrame ᒐ = default; try {
+    fmt.Println("named-control:", who());
 
-        defer([GoFunc("deferred.func1")] () => {
-            fmt.Println("deferred:", who());
-        }, ref ᒐ);
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    defer([GoFunc("deferred.func1")] () => {
+        fmt.Println("deferred:", who());
+    }, ref ᒐ);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 internal static void main() {
     siblings();

@@ -53,20 +53,15 @@ internal static void main() {
         fmt.Println("val-miss-ok");
     }
 
-    func([GoFunc("main.func1")] () => {
-        GoFrame ᒐ = default;
-        try {
-            defer([GoFunc("main.func1.1")] () => {
-                var r = recover(); if (r != nil) {
-                    fmt.Println("recovered");
-                }
-            }, ref ᒐ);
-            _ = pointerSourced()._<valErr>();
-            fmt.Println("unreachable");
-        }
-        catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-        finally { ᒐ.Run(); }
-    })();
+    func([GoFunc("main.func1")] () => { GoFrame ᒐ = default; try {
+        defer([GoFunc("main.func1.1")] () => {
+            var r = recover(); if (r != nil) {
+                fmt.Println("recovered");
+            }
+        }, ref ᒐ);
+        _ = pointerSourced()._<valErr>();
+        fmt.Println("unreachable");
+    } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } })();
 
     if (pointerSourced()._<main_type>(out var s)) {
         fmt.Println("iface-assert", s.Error());

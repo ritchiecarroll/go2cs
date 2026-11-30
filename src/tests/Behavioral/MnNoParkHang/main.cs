@@ -72,17 +72,12 @@ internal static partial nint readerBlocks() {
     return ᐸꟷ(done);
 }
 
-internal static nint plainLock(ж<Δsync.Mutex> mu, ref nint n) {
-    GoFrame ᒐ = default;
-    try {
-        mu.Lock();
-        defer(mu.Unlock, ref ᒐ);
-        n++;
-        return n;
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { ᒐ.Run(); }
-}
+internal static nint plainLock(ж<Δsync.Mutex> mu, ref nint n) { GoFrame ᒐ = default; try {
+    mu.Lock();
+    defer(mu.Unlock, ref ᒐ);
+    n++;
+    return n;
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 
 internal static partial (nint, nint) weakLockBlocks() {
     ref var mu = ref heap(new Δsync.Mutex(), out var Ꮡmu);

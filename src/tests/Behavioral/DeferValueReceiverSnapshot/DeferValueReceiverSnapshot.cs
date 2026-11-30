@@ -16,65 +16,40 @@ partial struct state {
     internal path cur;
 }
 
-internal static void fieldOfPointer(this ж<state> Ꮡs, nint k) {
-    GoFrame ᒐ = default;
-    try {
-        ref var s = ref Ꮡs.DerefOrNull();
+internal static void fieldOfPointer(this ж<state> Ꮡs, nint k) { GoFrame ᒐ = default; try {
+    ref var s = ref Ꮡs.DerefOrNull();
 
-        defer((ᴛ0, ᴛ1) => ᴛ0.Pop(ᴛ1), Ꮡs.Value.cur, k, ref ᒐ);
-        defer((ᴛ0, ᴛ1, ᴛ2) => ᴛ0.Pair(ᴛ1, ᴛ2), Ꮡs.Value.cur, k, (@string)"b", ref ᒐ);
-        s.cur = new path("replaced");
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    defer((ᴛ0, ᴛ1) => ᴛ0.Pop(ᴛ1), Ꮡs.Value.cur, k, ref ᒐ);
+    defer((ᴛ0, ᴛ1, ᴛ2) => ᴛ0.Pair(ᴛ1, ᴛ2), Ꮡs.Value.cur, k, (@string)"b", ref ᒐ);
+    s.cur = new path("replaced");
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
-internal static void fieldOfValue(this state s, nint k) {
-    GoFrame ᒐ = default;
-    try {
-        var sʗ1 = s;
-        defer((ᴛ0, ᴛ1) => ᴛ0.Pop(ᴛ1), sʗ1.cur, k, ref ᒐ);
-        s.cur = new path("replaced");
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+internal static void fieldOfValue(this state s, nint k) { GoFrame ᒐ = default; try {
+    var sʗ1 = s;
+    defer((ᴛ0, ᴛ1) => ᴛ0.Pop(ᴛ1), sʗ1.cur, k, ref ᒐ);
+    s.cur = new path("replaced");
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
-internal static void nullary(this ж<state> Ꮡs) {
-    GoFrame ᒐ = default;
-    try {
-        ref var s = ref Ꮡs.DerefOrNull();
+internal static void nullary(this ж<state> Ꮡs) { GoFrame ᒐ = default; try {
+    ref var s = ref Ꮡs.DerefOrNull();
 
-        defer(ᴛ0 => ᴛ0.Done(), Ꮡs.Value.cur, ref ᒐ);
-        s.cur = new path("replaced");
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    defer(ᴛ0 => ᴛ0.Done(), Ꮡs.Value.cur, ref ᒐ);
+    s.cur = new path("replaced");
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
-internal static void local(nint k) {
-    GoFrame ᒐ = default;
-    try {
-        ref var p = ref heap<path>(new path("local"), out var Ꮡp);
-        var pʗ1 = p;
-        defer((ᴛ0, ᴛ1) => ᴛ0.Pop(ᴛ1), pʗ1, k, ref ᒐ);
-        p = new path("replaced");
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+internal static void local(nint k) { GoFrame ᒐ = default; try {
+    ref var p = ref heap<path>(new path("local"), out var Ꮡp);
+    var pʗ1 = p;
+    defer((ᴛ0, ᴛ1) => ᴛ0.Pop(ᴛ1), pʗ1, k, ref ᒐ);
+    p = new path("replaced");
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
-internal static void viaPointer(ж<path> Ꮡp) {
-    GoFrame ᒐ = default;
-    try {
-        ref var p = ref Ꮡp.DerefOrNull();
+internal static void viaPointer(ж<path> Ꮡp) { GoFrame ᒐ = default; try {
+    ref var p = ref Ꮡp.DerefOrNull();
 
-        defer(ᴛ0 => ᴛ0.Done(), Ꮡp.Value, ref ᒐ);
-        p = new path("replaced");
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    defer(ᴛ0 => ᴛ0.Done(), Ꮡp.Value, ref ᒐ);
+    p = new path("replaced");
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 internal static void main() {
     var s = Ꮡ(new state(cur: new path("orig")));

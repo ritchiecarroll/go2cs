@@ -47,35 +47,21 @@ partial interface lener {
 
 internal static bool eq(any a, any b) { return AreEqual(a, b); }
 
-internal static @string /*text*/ panicText(any a, any b) {
-    @string text = default;
-    GoFrame ᒐ = default;
-    try {
-        defer([GoFunc("panicText.func1")] () => {
-            text = fmt.Sprint(recover());
-        }, ref ᒐ);
-        _ = AreEqual(a, b);
-        text = "no panic";
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-    return text;
-}
+internal static @string /*text*/ panicText(any a, any b) { @string text = default; GoFrame ᒐ = default; try {
+    defer([GoFunc("panicText.func1")] () => {
+        text = fmt.Sprint(recover());
+    }, ref ᒐ);
+    _ = AreEqual(a, b);
+    text = "no panic";
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } return text; }
 
-internal static @string /*text*/ lenText(lener a, lener b) {
-    @string text = default;
-    GoFrame ᒐ = default;
-    try {
-        defer([GoFunc("lenText.func1")] () => {
-            text = fmt.Sprint(recover());
-        }, ref ᒐ);
-        _ = AreEqual(a, b);
-        text = "no panic";
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-    return text;
-}
+internal static @string /*text*/ lenText(lener a, lener b) { @string text = default; GoFrame ᒐ = default; try {
+    defer([GoFunc("lenText.func1")] () => {
+        text = fmt.Sprint(recover());
+    }, ref ᒐ);
+    _ = AreEqual(a, b);
+    text = "no panic";
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } return text; }
 
 internal partial struct main_b /*dyn*/ {
     internal slice<nint> s;

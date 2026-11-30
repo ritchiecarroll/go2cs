@@ -4,61 +4,38 @@ using fmt = fmt_package;
 
 partial class main_package {
 
-internal static (nint result, bool recovered) safeDiv(nint a, nint b) {
-    nint result = default;
-    bool recovered = default;
-    GoFrame ᒐ = default;
-    try {
-        defer([GoFunc("safeDiv.func1")] () => {
-            var r = recover(); if (r != nil) {
-                fmt.Println("  recovered:", r);
-                (result, recovered) = (-1, true);
-            }
-        }, ref ᒐ);
-        result = quo(a, b);
-        (result, recovered) = (result, false);
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-    return (result, recovered);
-}
+internal static (nint result, bool recovered) safeDiv(nint a, nint b) { nint result = default; bool recovered = default; GoFrame ᒐ = default; try {
+    defer([GoFunc("safeDiv.func1")] () => {
+        var r = recover(); if (r != nil) {
+            fmt.Println("  recovered:", r);
+            (result, recovered) = (-1, true);
+        }
+    }, ref ᒐ);
+    result = quo(a, b);
+    (result, recovered) = (result, false);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } return (result, recovered); }
 
-internal static (nint result, bool recovered) safeMod(nint a, nint b) {
-    nint result = default;
-    bool recovered = default;
-    GoFrame ᒐ = default;
-    try {
-        defer([GoFunc("safeMod.func1")] () => {
-            var r = recover(); if (r != nil) {
-                (result, recovered) = (-2, true);
-            }
-        }, ref ᒐ);
-        result = rem(a, b);
-        (result, recovered) = (result, false);
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-    return (result, recovered);
-}
+internal static (nint result, bool recovered) safeMod(nint a, nint b) { nint result = default; bool recovered = default; GoFrame ᒐ = default; try {
+    defer([GoFunc("safeMod.func1")] () => {
+        var r = recover(); if (r != nil) {
+            (result, recovered) = (-2, true);
+        }
+    }, ref ᒐ);
+    result = rem(a, b);
+    (result, recovered) = (result, false);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } return (result, recovered); }
 
 internal static nint divide(nint a, nint b) { return quo(a, b); }
 
-internal static bool /*ok*/ outerGuard(nint a, nint b) {
-    bool ok = default;
-    GoFrame ᒐ = default;
-    try {
-        defer([GoFunc("outerGuard.func1")] () => {
-            if (recover() != nil) {
-                ok = false;
-            }
-        }, ref ᒐ);
-        divide(a, b);
-        ok = true;
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-    return ok;
-}
+internal static bool /*ok*/ outerGuard(nint a, nint b) { bool ok = default; GoFrame ᒐ = default; try {
+    defer([GoFunc("outerGuard.func1")] () => {
+        if (recover() != nil) {
+            ok = false;
+        }
+    }, ref ᒐ);
+    divide(a, b);
+    ok = true;
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } return ok; }
 
 internal static void main() {
     var (q, rec) = safeDiv(10, 2);

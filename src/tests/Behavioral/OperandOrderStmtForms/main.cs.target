@@ -26,16 +26,11 @@ internal static void declCase() {
     fmt.Println("var pair:", w, z);
 }
 
-internal static void deferCase() {
-    GoFrame ᒐ = default;
-    try {
-        var evalᴛ1 = bump();
-        defer(show, g, evalᴛ1, ref ᒐ);
-        fmt.Println("defer registered at:", g);
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+internal static void deferCase() { GoFrame ᒐ = default; try {
+    var evalᴛ1 = bump();
+    defer(show, g, evalᴛ1, ref ᒐ);
+    fmt.Println("defer registered at:", g);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 internal static partial void goCase() {
     var done = new channel<bool>(0);

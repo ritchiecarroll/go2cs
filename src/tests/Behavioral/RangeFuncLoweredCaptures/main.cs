@@ -357,21 +357,14 @@ internal static nint labeledNest() {
     return total;
 }
 
-internal static slice<nint> /*out*/ keptDefer() {
-    slice<nint> @out = default;
-    GoFrame ᒐ = default;
-    try {
-        // range over func on a coroutine: defer in body
-        foreach (var v in range<nint>(count(3).Invoke)) {
-            defer([GoFunc("keptDefer.func1")] () => {
-                @out = append(@out, v);
-            }, ref ᒐ);
-        }
+internal static slice<nint> /*out*/ keptDefer() { slice<nint> @out = default; GoFrame ᒐ = default; try {
+    // range over func on a coroutine: defer in body
+    foreach (var v in range<nint>(count(3).Invoke)) {
+        defer([GoFunc("keptDefer.func1")] () => {
+            @out = append(@out, v);
+        }, ref ᒐ);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-    return @out;
-}
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } return @out; }
 
 internal static partial nint keptPark() {
     var ch = new channel<nint>(1);
@@ -386,15 +379,10 @@ internal static partial nint keptPark() {
     // range over func on a coroutine: body can park
     foreach (var v in range<nint>(count(2).Invoke)) {
         Ꮡwg.Add(1);
-        goǃ([GoFunc("keptPark.func1")] () => {
-            GoFrame ᒐ = default;
-            try {
-                defer(Ꮡwg.Done, ref ᒐ);
-                total += v * 0;
-            }
-            catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-            finally { ᒐ.Run(); }
-        });
+        goǃ([GoFunc("keptPark.func1")] () => { GoFrame ᒐ = default; try {
+            defer(Ꮡwg.Done, ref ᒐ);
+            total += v * 0;
+        } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
         time.Sleep(time.Millisecond);
     }
     Ꮡwg.Wait();
@@ -411,17 +399,12 @@ internal static nint goInBody() {
     seqᴛ1([MethodImpl(MethodImplOptions.NoInlining), GoFunc("goInBody-range1")] (nint v) => {
         rangeᴛ1.Enter();
         Ꮡwg.Add(1);
-        goǃ([GoFunc("goInBody.func1")] () => {
-            GoFrame ᒐ = default;
-            try {
-                defer(Ꮡwg.Done, ref ᒐ);
-                Ꮡmu.Lock();
-                total += v;
-                Ꮡmu.Unlock();
-            }
-            catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-            finally { ᒐ.Run(); }
-        });
+        goǃ([GoFunc("goInBody.func1")] () => { GoFrame ᒐ = default; try {
+            defer(Ꮡwg.Done, ref ᒐ);
+            Ꮡmu.Lock();
+            total += v;
+            Ꮡmu.Unlock();
+        } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
         return rangeᴛ1.Continue();
     });
     rangeᴛ1.Exit();
@@ -429,30 +412,23 @@ internal static nint goInBody() {
     return total;
 }
 
-internal static any /*r*/ panics() {
-    any r = default;
-    GoFrame ᒐ = default;
-    try {
-        defer([GoFunc("panics.func1")] () => {
-            r = recover();
-        }, ref ᒐ);
-        // for v := range count(5)
-        var seqᴛ1 = count(5);
-        var rangeᴛ1 = new golib.RangeFuncState();
-        seqᴛ1([GoFunc("panics-range1")] (nint v) => {
-            rangeᴛ1.Enter();
-            if (v == 2) {
-                throw panic(fmt.Sprint("boom ", v));
-            }
-            return rangeᴛ1.Continue();
-        });
-        rangeᴛ1.Exit();
-        r = default;
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-    return r;
-}
+internal static any /*r*/ panics() { any r = default; GoFrame ᒐ = default; try {
+    defer([GoFunc("panics.func1")] () => {
+        r = recover();
+    }, ref ᒐ);
+    // for v := range count(5)
+    var seqᴛ1 = count(5);
+    var rangeᴛ1 = new golib.RangeFuncState();
+    seqᴛ1([GoFunc("panics-range1")] (nint v) => {
+        rangeᴛ1.Enter();
+        if (v == 2) {
+            throw panic(fmt.Sprint("boom ", v));
+        }
+        return rangeᴛ1.Continue();
+    });
+    rangeᴛ1.Exit();
+    r = default;
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } return r; }
 
 internal static nint empty() {
     nint n = 0;

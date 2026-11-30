@@ -70,22 +70,15 @@ internal static partial nint goMoved(ж<node> n) {
     return n.DerefOrNull().val;
 }
 
-internal static nint /*v*/ deferMoved(ж<node> n) {
-    nint v = default;
-    GoFrame ᒐ = default;
-    try {
-        defer([GoFunc("deferMoved.func1")] () => {
-            v = n.DerefOrNull().val;
-        }, ref ᒐ);
-        defer([GoFunc("deferMoved.func2")] () => {
-            n = n.DerefOrNull().kids[0];
-        }, ref ᒐ);
+internal static nint /*v*/ deferMoved(ж<node> n) { nint v = default; GoFrame ᒐ = default; try {
+    defer([GoFunc("deferMoved.func1")] () => {
         v = n.DerefOrNull().val;
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-    return v;
-}
+    }, ref ᒐ);
+    defer([GoFunc("deferMoved.func2")] () => {
+        n = n.DerefOrNull().kids[0];
+    }, ref ᒐ);
+    v = n.DerefOrNull().val;
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } return v; }
 
 internal static nint rangeMoved(ж<node> n) {
     [GoFunc("rangeMoved.func1")] void f() {
@@ -167,36 +160,24 @@ internal static nint tag(this ref node n) {
     return n.val;
 }
 
-internal static nint nilCount(ж<node> n) {
-    GoFrame ᒐ = default;
-    try {
-        defer([GoFunc("nilCount.func1")] () => {
-            n = default;
-        }, ref ᒐ);
-        return n.count();
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { ᒐ.Run(); }
-}
+internal static nint nilCount(ж<node> n) { GoFrame ᒐ = default; try {
+    defer([GoFunc("nilCount.func1")] () => {
+        n = default;
+    }, ref ᒐ);
+    return n.count();
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 
-internal static nint /*v*/ nilTag(ж<node> n) {
-    nint v = default;
-    GoFrame ᒐ = default;
-    try {
-        defer([GoFunc("nilTag.func1")] () => {
-            if (recover() != nil) {
-                v = -1;
-            }
-        }, ref ᒐ);
-        defer([GoFunc("nilTag.func2")] () => {
-            n = default;
-        }, ref ᒐ);
-        v = n.DerefOrNull().tag();
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-    return v;
-}
+internal static nint /*v*/ nilTag(ж<node> n) { nint v = default; GoFrame ᒐ = default; try {
+    defer([GoFunc("nilTag.func1")] () => {
+        if (recover() != nil) {
+            v = -1;
+        }
+    }, ref ᒐ);
+    defer([GoFunc("nilTag.func2")] () => {
+        n = default;
+    }, ref ᒐ);
+    v = n.DerefOrNull().tag();
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } return v; }
 
 internal static nint gotoWalk(ж<node> Ꮡn) {
     ref var n = ref Ꮡn.DerefOrNull();

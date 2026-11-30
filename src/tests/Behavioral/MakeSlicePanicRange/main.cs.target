@@ -4,30 +4,23 @@ using fmt = fmt_package;
 
 partial class main_package {
 
-internal static partial any /*r*/ tryMake(nint length, nint capacity) {
-    any r = default;
-    GoFrame ᒐ = default;
-    try {
-        defer([GoFunc("tryMake.func1")] () => {
-            r = recover();
-        }, ref ᒐ);
+internal static partial any /*r*/ tryMake(nint length, nint capacity) { any r = default; GoFrame ᒐ = default; try {
+    defer([GoFunc("tryMake.func1")] () => {
+        r = recover();
+    }, ref ᒐ);
 
-        slice<byte> b = default;
+    slice<byte> b = default;
 
-        if (capacity < 0) {
-            b = new slice<byte>(length);
-        } else {
-            b = new slice<byte>(length, capacity);
-        }
-
-        _ = b;
-
-        r = default;
+    if (capacity < 0) {
+        b = new slice<byte>(length);
+    } else {
+        b = new slice<byte>(length, capacity);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-    return r;
-}
+
+    _ = b;
+
+    r = default;
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } return r; }
 
 internal static void main() {
     fmt.Println(tryMake(4, -1));

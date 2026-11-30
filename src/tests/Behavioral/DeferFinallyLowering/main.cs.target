@@ -21,191 +21,126 @@ partial struct box {
     internal tracer b;
 }
 
-internal static void two(this ж<box> Ꮡx) {
-    GoFrame ᒐ = default;
-    bool ᒐd1 = false;
-    bool ᒐd2 = false;
-    try {
-        ref var x = ref Ꮡx.DerefOrNull();
+internal static void two(this ж<box> Ꮡx) { GoFrame ᒐ = default; bool ᒐd1 = false; bool ᒐd2 = false; try {
+    ref var x = ref Ꮡx.DerefOrNull();
 
-        x.a.touch();
+    x.a.touch();
+    x.b.touch();
+    /* defer x.a.done() */ ᒐd1 = true;
+    /* defer x.b.done() */ ᒐd2 = true;
+    fmt.Println("body two");
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { if (ᒐd2) Ꮡx.DerefOrNull().b.done(); if (ᒐd1) Ꮡx.DerefOrNull().a.done(); ᒐ.Run(); } }
+
+internal static void boom(this ж<box> Ꮡx) { GoFrame ᒐ = default; bool ᒐd1 = false; try {
+    ref var x = ref Ꮡx.DerefOrNull();
+
+    x.a.touch();
+    /* defer x.a.done() */ ᒐd1 = true;
+    throw panic("boom");
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { if (ᒐd1) Ꮡx.DerefOrNull().a.done(); ᒐ.Run(); } }
+
+internal static void early(this ж<box> Ꮡx, bool skip) { GoFrame ᒐ = default; bool ᒐd1 = false; try {
+    ref var x = ref Ꮡx.DerefOrNull();
+
+    x.a.touch();
+
+    if (skip) {
+        fmt.Println("early out");
+        return;
+    }
+
+    /* defer x.a.done() */ ᒐd1 = true;
+    fmt.Println("body early");
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { if (ᒐd1) Ꮡx.DerefOrNull().a.done(); ᒐ.Run(); } }
+
+internal static void mixed(this ж<box> Ꮡx, bool f) { GoFrame ᒐ = default; bool ᒐd1 = false; bool ᒐd2 = false; try {
+    ref var x = ref Ꮡx.DerefOrNull();
+
+    x.a.touch();
+    x.b.touch();
+    /* defer x.a.done() */ ᒐd1 = true;
+
+    if (f) {
+        /* defer x.b.done() */ ᒐd2 = true;
+    }
+
+    fmt.Println("body mixed");
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { if (ᒐd2) Ꮡx.DerefOrNull().b.done(); if (ᒐd1) Ꮡx.DerefOrNull().a.done(); ᒐ.Run(); } }
+
+internal static void unguarded(this ж<box> Ꮡx) { GoFrame ᒐ = default; try {
+    ref var x = ref Ꮡx.DerefOrNull();
+
+    x.a.touch();
+    defer(Ꮡx.Ꮡb.done, ref ᒐ);
+    fmt.Println("body unguarded");
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
+
+internal static void withLit(this ж<box> Ꮡx) { GoFrame ᒐ = default; bool ᒐd1 = false; try {
+    ref var x = ref Ꮡx.DerefOrNull();
+
+    x.a.touch();
+    /* defer x.a.done() */ ᒐd1 = true;
+
+    [GoFunc("(*box).withLit.func1")] void f() { GoFrame ᒐ = default; try {
+        var r = builtin.recoverChecked(); if (r != nil) {
+            fmt.Println("inner recovered", r);
+        }
+    } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
+
+    f();
+    fmt.Println("body withLit");
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { if (ᒐd1) Ꮡx.DerefOrNull().a.done(); ᒐ.Run(); } }
+
+internal static void condPrefix(this ж<box> Ꮡx, bool f) { GoFrame ᒐ = default; try {
+    ref var x = ref Ꮡx.DerefOrNull();
+
+    x.a.touch();
+
+    if (f) {
         x.b.touch();
-        ᒐd1 = true;
-        ᒐd2 = true;
-        fmt.Println("body two");
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { if (ᒐd2) Ꮡx.DerefOrNull().b.done(); if (ᒐd1) Ꮡx.DerefOrNull().a.done(); ᒐ.Run(); }
-}
 
-internal static void boom(this ж<box> Ꮡx) {
-    GoFrame ᒐ = default;
-    bool ᒐd1 = false;
-    try {
-        ref var x = ref Ꮡx.DerefOrNull();
-
-        x.a.touch();
-        ᒐd1 = true;
-        throw panic("boom");
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { if (ᒐd1) Ꮡx.DerefOrNull().a.done(); ᒐ.Run(); }
-}
-
-internal static void early(this ж<box> Ꮡx, bool skip) {
-    GoFrame ᒐ = default;
-    bool ᒐd1 = false;
-    try {
-        ref var x = ref Ꮡx.DerefOrNull();
-
-        x.a.touch();
-
-        if (skip) {
-            fmt.Println("early out");
-            return;
-        }
-
-        ᒐd1 = true;
-        fmt.Println("body early");
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { if (ᒐd1) Ꮡx.DerefOrNull().a.done(); ᒐ.Run(); }
-}
-
-internal static void mixed(this ж<box> Ꮡx, bool f) {
-    GoFrame ᒐ = default;
-    bool ᒐd1 = false;
-    bool ᒐd2 = false;
-    try {
-        ref var x = ref Ꮡx.DerefOrNull();
-
-        x.a.touch();
-        x.b.touch();
-        ᒐd1 = true;
-
-        if (f) {
-            ᒐd2 = true;
-        }
-
-        fmt.Println("body mixed");
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { if (ᒐd2) Ꮡx.DerefOrNull().b.done(); if (ᒐd1) Ꮡx.DerefOrNull().a.done(); ᒐ.Run(); }
-}
-
-internal static void unguarded(this ж<box> Ꮡx) {
-    GoFrame ᒐ = default;
-    try {
-        ref var x = ref Ꮡx.DerefOrNull();
-
-        x.a.touch();
-        defer(Ꮡx.Ꮡb.done, ref ᒐ);
-        fmt.Println("body unguarded");
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
-
-internal static void withLit(this ж<box> Ꮡx) {
-    GoFrame ᒐ = default;
-    bool ᒐd1 = false;
-    try {
-        ref var x = ref Ꮡx.DerefOrNull();
-
-        x.a.touch();
-        ᒐd1 = true;
-
-        [GoFunc("(*box).withLit.func1")] void f() {
-            GoFrame ᒐ = default;
-            try {
-                var r = builtin.recoverChecked(); if (r != nil) {
-                    fmt.Println("inner recovered", r);
-                }
-            }
-            catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-            finally { ᒐ.Run(); }
-        }
-
-        f();
-        fmt.Println("body withLit");
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { if (ᒐd1) Ꮡx.DerefOrNull().a.done(); ᒐ.Run(); }
-}
-
-internal static void condPrefix(this ж<box> Ꮡx, bool f) {
-    GoFrame ᒐ = default;
-    try {
-        ref var x = ref Ꮡx.DerefOrNull();
-
-        x.a.touch();
-
-        if (f) {
-            x.b.touch();
-        }
-
-        defer(Ꮡx.Ꮡb.done, ref ᒐ);
-        fmt.Println("body condPrefix");
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    defer(Ꮡx.Ꮡb.done, ref ᒐ);
+    fmt.Println("body condPrefix");
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 internal static void finish(this ref box x) {
     fmt.Println("finish", x.a.id);
 }
 
-internal static void methodShape(this ж<box> Ꮡx) {
-    GoFrame ᒐ = default;
-    bool ᒐd1 = false;
-    try {
-        ref var x = ref Ꮡx.DerefOrNull();
+internal static void methodShape(this ж<box> Ꮡx) { GoFrame ᒐ = default; bool ᒐd1 = false; try {
+    ref var x = ref Ꮡx.DerefOrNull();
 
-        x.a.touch();
-        ᒐd1 = true;
-        fmt.Println("body methodShape");
+    x.a.touch();
+    /* defer x.finish() */ ᒐd1 = true;
+    fmt.Println("body methodShape");
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { if (ᒐd1) Ꮡx.DerefOrNull().finish(); ᒐ.Run(); } }
+
+internal static void writeShape(this ж<box> Ꮡx, bool isFile) { GoFrame ᒐ = default; bool ᒐd1 = false; bool ᒐd2 = false; try {
+    ref var x = ref Ꮡx.DerefOrNull();
+
+    @string id = x.a.id; if (id == ""u8) {
+        return;
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { if (ᒐd1) Ꮡx.DerefOrNull().finish(); ᒐ.Run(); }
-}
 
-internal static void writeShape(this ж<box> Ꮡx, bool isFile) {
-    GoFrame ᒐ = default;
-    bool ᒐd1 = false;
-    bool ᒐd2 = false;
-    try {
-        ref var x = ref Ꮡx.DerefOrNull();
+    /* defer x.finish() */ ᒐd1 = true;
 
-        @string id = x.a.id; if (id == ""u8) {
-            return;
-        }
-
-        ᒐd1 = true;
-
-        if (isFile) {
-            x.b.touch();
-            ᒐd2 = true;
-        }
-
-        fmt.Println("body writeShape", isFile);
+    if (isFile) {
+        x.b.touch();
+        /* defer x.b.done() */ ᒐd2 = true;
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { if (ᒐd2) Ꮡx.DerefOrNull().b.done(); if (ᒐd1) Ꮡx.DerefOrNull().finish(); ᒐ.Run(); }
-}
 
-internal static void rebound(this ж<box> Ꮡx, ж<box> other) {
-    GoFrame ᒐ = default;
-    try {
-        ref var x = ref Ꮡx.DerefOrNull();
+    fmt.Println("body writeShape", isFile);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { if (ᒐd2) Ꮡx.DerefOrNull().b.done(); if (ᒐd1) Ꮡx.DerefOrNull().finish(); ᒐ.Run(); } }
 
-        x.a.touch();
-        defer(Ꮡx.Ꮡa.done, ref ᒐ);
-        Ꮡx = other; x = ref Ꮡx.DerefOrNull();
-        fmt.Println("body rebound", x.a.id);
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+internal static void rebound(this ж<box> Ꮡx, ж<box> other) { GoFrame ᒐ = default; try {
+    ref var x = ref Ꮡx.DerefOrNull();
+
+    x.a.touch();
+    defer(Ꮡx.Ꮡa.done, ref ᒐ);
+    Ꮡx = other; x = ref Ꮡx.DerefOrNull();
+    fmt.Println("body rebound", x.a.id);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 internal static void main() {
     var x = Ꮡ(new box(a: new tracer(id: "a"), b: new tracer(id: "b")));
@@ -213,20 +148,15 @@ internal static void main() {
     x.two();
 
     var xʗ1 = x;
-    func([GoFunc("main.func1")] () => {
-        GoFrame ᒐ = default;
-        try {
-            defer([GoFunc("main.func1.1")] () => {
-                var r = recover(); if (r != nil) {
-                    fmt.Println("recovered", r);
-                }
-            }, ref ᒐ);
+    func([GoFunc("main.func1")] () => { GoFrame ᒐ = default; try {
+        defer([GoFunc("main.func1.1")] () => {
+            var r = recover(); if (r != nil) {
+                fmt.Println("recovered", r);
+            }
+        }, ref ᒐ);
 
-            xʗ1.boom();
-        }
-        catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-        finally { ᒐ.Run(); }
-    })();
+        xʗ1.boom();
+    } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } })();
 
     x.early(true);
     x.early(false);

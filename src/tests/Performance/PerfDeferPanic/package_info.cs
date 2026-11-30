@@ -53,7 +53,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("PerfDeferPanic.go", "PerfDeferPanic.cs", "AAwklJSygJLmwoKS1rKCgqYACRCClIKClJSCgpSUgpSUgoKCgg==", "23-23:1;34-38:1", "", "", "", "21:50,22:13,49:50,50:13")]
+[assembly: GoPositionMap("PerfDeferPanic.go", "PerfDeferPanic.cs", "AAwklJSCgJKmooKSpoKCgqYABRCClIKClJSCgpSUgpSUgoKCgg==", "23-23:1;34-38:1", "", "", "", "18:46,19:9,34:46,35:9")]
 // </GoSourcePositionMaps>
 
 namespace go;

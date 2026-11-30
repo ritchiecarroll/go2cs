@@ -58,101 +58,61 @@ internal static void take(this ref sink s, nint n, @string msg) {
     fmt.Println("  sink", s.tag, "took", n, msg);
 }
 
-internal static void deferSpread() {
-    GoFrame ᒐ = default;
-    try {
-        fmt.Println("deferSpread: enter");
-        defer(ᴛ1 => show(ᴛ1.Item1, ᴛ1.Item2), two(), ref ᒐ);
-        fmt.Println("deferSpread: body");
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+internal static void deferSpread() { GoFrame ᒐ = default; try {
+    fmt.Println("deferSpread: enter");
+    defer(ᴛ1 => show(ᴛ1.Item1, ᴛ1.Item2), two(), ref ᒐ);
+    fmt.Println("deferSpread: body");
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
-internal static void deferThree() {
-    GoFrame ᒐ = default;
-    try {
-        fmt.Println("deferThree: enter");
-        defer(ᴛ1 => show3(ᴛ1.Item1, ᴛ1.Item2, ᴛ1.Item3), three(), ref ᒐ);
-        fmt.Println("deferThree: body");
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+internal static void deferThree() { GoFrame ᒐ = default; try {
+    fmt.Println("deferThree: enter");
+    defer(ᴛ1 => show3(ᴛ1.Item1, ᴛ1.Item2, ᴛ1.Item3), three(), ref ᒐ);
+    fmt.Println("deferThree: body");
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
-internal static void deferCapture() {
-    GoFrame ᒐ = default;
-    try {
-        fmt.Println("deferCapture: enter");
+internal static void deferCapture() { GoFrame ᒐ = default; try {
+    fmt.Println("deferCapture: enter");
+    defer(ᴛ1 => report(ᴛ1.Item1, ᴛ1.Item2), next(), ref ᒐ);
+    next();
+    next();
+    fmt.Println("deferCapture: counter is now", counter);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
+
+internal static void deferOrder() { GoFrame ᒐ = default; try {
+    fmt.Println("deferOrder: enter");
+    defer(ᴛ1 => show(ᴛ1.Item1, ᴛ1.Item2), two(), ref ᒐ);
+    defer(ᴛ1 => show3(ᴛ1.Item1, ᴛ1.Item2, ᴛ1.Item3), three(), ref ᒐ);
+    fmt.Println("deferOrder: body");
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
+
+internal static void deferMethodSpread() { GoFrame ᒐ = default; try {
+    fmt.Println("deferMethodSpread: enter");
+    var s = Ꮡ(new sink(tag: "A"));
+    var sʗ1 = s;
+    defer(ᴛ1 => sʗ1.take(ᴛ1.Item1, ᴛ1.Item2), two(), ref ᒐ);
+    s.tag = "B";
+    fmt.Println("deferMethodSpread: body");
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
+
+internal static void deferLoopSpread() { GoFrame ᒐ = default; try {
+    fmt.Println("deferLoopSpread: enter");
+    for (nint i = 0; i < 3; i++) {
         defer(ᴛ1 => report(ᴛ1.Item1, ᴛ1.Item2), next(), ref ᒐ);
-        next();
-        next();
-        fmt.Println("deferCapture: counter is now", counter);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    fmt.Println("deferLoopSpread: body, counter", counter);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
-internal static void deferOrder() {
-    GoFrame ᒐ = default;
-    try {
-        fmt.Println("deferOrder: enter");
-        defer(ᴛ1 => show(ᴛ1.Item1, ᴛ1.Item2), two(), ref ᒐ);
-        defer(ᴛ1 => show3(ᴛ1.Item1, ᴛ1.Item2, ᴛ1.Item3), three(), ref ᒐ);
-        fmt.Println("deferOrder: body");
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+internal static void deferControlPlain() { GoFrame ᒐ = default; try {
+    fmt.Println("deferControlPlain: enter");
+    defer(() => show(11, "eleven"), ref ᒐ);
+    fmt.Println("deferControlPlain: body");
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
-internal static void deferMethodSpread() {
-    GoFrame ᒐ = default;
-    try {
-        fmt.Println("deferMethodSpread: enter");
-        var s = Ꮡ(new sink(tag: "A"));
-        var sʗ1 = s;
-        defer(ᴛ1 => sʗ1.take(ᴛ1.Item1, ᴛ1.Item2), two(), ref ᒐ);
-        s.tag = "B";
-        fmt.Println("deferMethodSpread: body");
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
-
-internal static void deferLoopSpread() {
-    GoFrame ᒐ = default;
-    try {
-        fmt.Println("deferLoopSpread: enter");
-        for (nint i = 0; i < 3; i++) {
-            defer(ᴛ1 => report(ᴛ1.Item1, ᴛ1.Item2), next(), ref ᒐ);
-        }
-        fmt.Println("deferLoopSpread: body, counter", counter);
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
-
-internal static void deferControlPlain() {
-    GoFrame ᒐ = default;
-    try {
-        fmt.Println("deferControlPlain: enter");
-        defer(() => show(11, "eleven"), ref ᒐ);
-        fmt.Println("deferControlPlain: body");
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
-
-internal static void deferControlSingleValueCall() {
-    GoFrame ᒐ = default;
-    try {
-        fmt.Println("deferControlSingleValueCall: enter");
-        defer(showOne, one(), ref ᒐ);
-        fmt.Println("deferControlSingleValueCall: body");
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+internal static void deferControlSingleValueCall() { GoFrame ᒐ = default; try {
+    fmt.Println("deferControlSingleValueCall: enter");
+    defer(showOne, one(), ref ᒐ);
+    fmt.Println("deferControlSingleValueCall: body");
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 internal static partial void goSpread() {
     fmt.Println("goSpread: enter");
@@ -205,39 +165,24 @@ internal static (nint, nint, nint) setRegs(nint a, nint b, nint c) {
     return (old[0], old[1], old[2]);
 }
 
-internal static void deferResultReturningSpread() {
-    GoFrame ᒐ = default;
-    try {
-        fmt.Println("deferResultReturningSpread: enter");
-        defer(ᴛ1 => setRegs(ᴛ1.Item1, ᴛ1.Item2, ᴛ1.Item3), setRegs(7, 8, 9), ref ᒐ);
-        fmt.Println("deferResultReturningSpread: body, regs", regs);
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+internal static void deferResultReturningSpread() { GoFrame ᒐ = default; try {
+    fmt.Println("deferResultReturningSpread: enter");
+    defer(ᴛ1 => setRegs(ᴛ1.Item1, ᴛ1.Item2, ᴛ1.Item3), setRegs(7, 8, 9), ref ᒐ);
+    fmt.Println("deferResultReturningSpread: body, regs", regs);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
-internal static void deferFuncLitSpread() {
-    GoFrame ᒐ = default;
-    try {
-        fmt.Println("deferFuncLitSpread: enter");
-        defer(ᴛ1 => ((Action<nint, @string>)([GoFunc("deferFuncLitSpread.func1")] (nint n, @string s) => {
-            fmt.Println("  lit:", n, s);
-        }))(ᴛ1.Item1, ᴛ1.Item2), two(), ref ᒐ);
-        fmt.Println("deferFuncLitSpread: body");
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+internal static void deferFuncLitSpread() { GoFrame ᒐ = default; try {
+    fmt.Println("deferFuncLitSpread: enter");
+    defer(ᴛ1 => ((Action<nint, @string>)([GoFunc("deferFuncLitSpread.func1")] (nint n, @string s) => {
+        fmt.Println("  lit:", n, s);
+    }))(ᴛ1.Item1, ᴛ1.Item2), two(), ref ᒐ);
+    fmt.Println("deferFuncLitSpread: body");
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
-internal static void deferVariadicSpread() {
-    GoFrame ᒐ = default;
-    try {
-        fmt.Println("deferVariadicSpread: enter");
-        defer(ᴛ1 => showAll(ᴛ1.Item1, ᴛ1.Item2), two(), ref ᒐ);
-        fmt.Println("deferVariadicSpread: body");
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+internal static void deferVariadicSpread() { GoFrame ᒐ = default; try {
+    fmt.Println("deferVariadicSpread: enter");
+    defer(ᴛ1 => showAll(ᴛ1.Item1, ᴛ1.Item2), two(), ref ᒐ);
+    fmt.Println("deferVariadicSpread: body");
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 } // end main_package

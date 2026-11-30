@@ -13,20 +13,14 @@ partial struct Guarded {
 
 public static ж<Guarded> New(nint n) { return Ꮡ(new Guarded(n: n)); }
 
-internal static nint Add⁔(/*this*/ ж<Guarded> Ꮡg, nint d) {
-    GoFrame ᒐ = default;
-    bool ᒐd1 = false;
-    try {
-        ref var g = ref Ꮡg.DerefOrNull();
+internal static nint Add⁔(/*this*/ ж<Guarded> Ꮡg, nint d) { GoFrame ᒐ = default; bool ᒐd1 = false; try {
+    ref var g = ref Ꮡg.DerefOrNull();
 
-        Ꮡg.of(Guarded.ᏑMutex).Lock();
-        ᒐd1 = true;
-        g.n += d;
-        return g.n;
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { if (ᒐd1) Ꮡg.of(Guarded.ᏑMutex).Unlock(); ᒐ.Run(); }
-}
+    Ꮡg.of(Guarded.ᏑMutex).Lock();
+    /* defer g.Unlock() */ ᒐd1 = true;
+    g.n += d;
+    return g.n;
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { if (ᒐd1) Ꮡg.of(Guarded.ᏑMutex).Unlock(); ᒐ.Run(); } }
 
 public static nint Base() { return isync.NewGauge(3).Value(); }
 

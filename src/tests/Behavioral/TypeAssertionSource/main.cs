@@ -29,21 +29,16 @@ internal static error Close(this ref pipe _) { return default; }
 internal static @string name(this ref a _) { return "a"; }
 internal static @string name(this ref b _) { return "b"; }
 
-internal static void @catch(@string what, Action f) {
-    GoFrame ᒐ = default;
-    try {
-        defer([GoFunc("catch.func1")] () => {
-            var r = recover(); if (r != nil) {
-                fmt.Printf("%s: %T: %v\n"u8, what, r, r);
-            } else {
-                fmt.Printf("%s: NO PANIC\n"u8, what);
-            }
-        }, ref ᒐ);
-        f();
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+internal static void @catch(@string what, Action f) { GoFrame ᒐ = default; try {
+    defer([GoFunc("catch.func1")] () => {
+        var r = recover(); if (r != nil) {
+            fmt.Printf("%s: %T: %v\n"u8, what, r, r);
+        } else {
+            fmt.Printf("%s: NO PANIC\n"u8, what);
+        }
+    }, ref ᒐ);
+    f();
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 internal partial interface main_anon /*dyn*/ {
     @string name();

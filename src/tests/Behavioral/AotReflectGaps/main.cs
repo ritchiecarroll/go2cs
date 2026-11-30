@@ -31,19 +31,14 @@ partial struct Ghost {
 
 public static uint32 Haunt(this Ghost g, bool b, rune r) { return (uint32)g.X + (uint32)r; }
 
-internal static void run(@string name, Action f) {
-    GoFrame ᒐ = default;
-    try {
-        defer([GoFunc("run.func1")] () => {
-            var r = recover(); if (r != nil) {
-                fmt.Printf("%s: recovered: %v\n"u8, name, r);
-            }
-        }, ref ᒐ);
-        f();
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+internal static void run(@string name, Action f) { GoFrame ᒐ = default; try {
+    defer([GoFunc("run.func1")] () => {
+        var r = recover(); if (r != nil) {
+            fmt.Printf("%s: recovered: %v\n"u8, name, r);
+        }
+    }, ref ᒐ);
+    f();
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 internal static void main() {
     @string only = "";

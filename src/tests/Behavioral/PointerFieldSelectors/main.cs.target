@@ -147,33 +147,23 @@ internal static void main() {
     fmt.Println("native bytes:", buf[..12]);
     fmt.Println("native fields:", h.w.Tag, h.w.Size, h.w.Flag);
 
-    func([GoFunc("main.func1")] () => {
-        GoFrame ᒐ = default;
-        try {
-            defer([GoFunc("main.func1.1")] () => {
-                fmt.Println("nil read:", recover(), goFrames());
-            }, ref ᒐ);
+    func([GoFunc("main.func1")] () => { GoFrame ᒐ = default; try {
+        defer([GoFunc("main.func1.1")] () => {
+            fmt.Println("nil read:", recover(), goFrames());
+        }, ref ᒐ);
 
-            ж<point> np = default;
-            fmt.Println(np.X);
-        }
-        catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-        finally { ᒐ.Run(); }
-    })();
+        ж<point> np = default;
+        fmt.Println(np.X);
+    } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } })();
 
-    func([GoFunc("main.func2")] () => {
-        GoFrame ᒐ = default;
-        try {
-            defer([GoFunc("main.func2.1")] () => {
-                fmt.Println("nil write:", recover());
-            }, ref ᒐ);
+    func([GoFunc("main.func2")] () => { GoFrame ᒐ = default; try {
+        defer([GoFunc("main.func2.1")] () => {
+            fmt.Println("nil write:", recover());
+        }, ref ᒐ);
 
-            ж<node> nn = default;
-            nn.x = 1;
-        }
-        catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-        finally { ᒐ.Run(); }
-    })();
+        ж<node> nn = default;
+        nn.x = 1;
+    } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } })();
 }
 
 } // end main_package

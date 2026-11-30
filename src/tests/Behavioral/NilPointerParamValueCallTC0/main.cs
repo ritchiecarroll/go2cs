@@ -55,20 +55,15 @@ internal static @string ptrParam(ж<T> Ꮡp) {
     return p.PtrHello();
 }
 
-internal static void @try(@string name, Func<@string> f) {
-    GoFrame ᒐ = default;
-    try {
-        defer([GoFunc("try.func1")] () => {
-            var r = recover(); if (r != nil) {
-                fmt.Println(name, "panicked:", r);
-            }
-        }, ref ᒐ);
-        var evalᴛ1 = f();
-        fmt.Println(name, "returned:", evalᴛ1);
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+internal static void @try(@string name, Func<@string> f) { GoFrame ᒐ = default; try {
+    defer([GoFunc("try.func1")] () => {
+        var r = recover(); if (r != nil) {
+            fmt.Println(name, "panicked:", r);
+        }
+    }, ref ᒐ);
+    var evalᴛ1 = f();
+    fmt.Println(name, "returned:", evalᴛ1);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 internal static void main() {
     ж<T> p = default;

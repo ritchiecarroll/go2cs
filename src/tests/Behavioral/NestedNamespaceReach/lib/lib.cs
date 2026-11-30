@@ -11,20 +11,14 @@ partial struct Counter {
     internal nint n;
 }
 
-internal static nint Inc⁔(/*this*/ ж<Counter> Ꮡc) {
-    GoFrame ᒐ = default;
-    bool ᒐd1 = false;
-    try {
-        ref var c = ref Ꮡc.DerefOrNull();
+internal static nint Inc⁔(/*this*/ ж<Counter> Ꮡc) { GoFrame ᒐ = default; bool ᒐd1 = false; try {
+    ref var c = ref Ꮡc.DerefOrNull();
 
-        Ꮡc.of(Counter.ᏑMutex).Lock();
-        ᒐd1 = true;
-        c.n++;
-        return c.n;
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { if (ᒐd1) Ꮡc.of(Counter.ᏑMutex).Unlock(); ᒐ.Run(); }
-}
+    Ꮡc.of(Counter.ᏑMutex).Lock();
+    /* defer c.Unlock() */ ᒐd1 = true;
+    c.n++;
+    return c.n;
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { if (ᒐd1) Ꮡc.of(Counter.ᏑMutex).Unlock(); ᒐ.Run(); } }
 
 public static @string Tag() { return sync.Name(); }
 

@@ -21,20 +21,15 @@ partial interface Greetable {
     @string Shout();
 }
 
-internal static void call(@string label, Func<@string> f) {
-    GoFrame ᒐ = default;
-    try {
-        defer([GoFunc("call.func1")] () => {
-            var r = recover(); if (r != nil) {
-                fmt.Println(label, "panic:", r);
-            }
-        }, ref ᒐ);
-        var evalᴛ1 = f();
-        fmt.Println(label, "=", evalᴛ1);
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+internal static void call(@string label, Func<@string> f) { GoFrame ᒐ = default; try {
+    defer([GoFunc("call.func1")] () => {
+        var r = recover(); if (r != nil) {
+            fmt.Println(label, "panic:", r);
+        }
+    }, ref ᒐ);
+    var evalᴛ1 = f();
+    fmt.Println(label, "=", evalᴛ1);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 internal static void main() {
     Greeter g = default;

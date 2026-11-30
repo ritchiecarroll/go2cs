@@ -116,20 +116,14 @@ partial struct @file {
     internal nint n;
 }
 
-internal static nint bump(this ж<@file> Ꮡf) {
-    GoFrame ᒐ = default;
-    bool ᒐd1 = false;
-    try {
-        ref var f = ref Ꮡf.DerefOrNull();
+internal static nint bump(this ж<@file> Ꮡf) { GoFrame ᒐ = default; bool ᒐd1 = false; try {
+    ref var f = ref Ꮡf.DerefOrNull();
 
-        f.mu.Lock();
-        ᒐd1 = true;
-        f.n++;
-        return f.n;
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { if (ᒐd1) Ꮡf.DerefOrNull().mu.Unlock(); ᒐ.Run(); }
-}
+    f.mu.Lock();
+    /* defer f.mu.Unlock() */ ᒐd1 = true;
+    f.n++;
+    return f.n;
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { if (ᒐd1) Ꮡf.DerefOrNull().mu.Unlock(); ᒐ.Run(); } }
 
 partial struct handle {
     /*embed*/ internal ж<@file> @file;

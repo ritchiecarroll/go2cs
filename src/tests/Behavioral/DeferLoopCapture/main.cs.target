@@ -43,35 +43,25 @@ internal static error Close(this ref asyncConn a) {
     return default;
 }
 
-internal static void receiverReassignedNoLoop() {
-    GoFrame ᒐ = default;
-    try {
-        fmt.Println("-- control: receiver bound at defer-statement time --");
-        var x = Ꮡ(new conn(name: "first"));
-        var xʗ1 = x;
-        defer(() => xʗ1.Close(), ref ᒐ);
-        x = Ꮡ(new conn(name: "second"));
-        _ = x;
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+internal static void receiverReassignedNoLoop() { GoFrame ᒐ = default; try {
+    fmt.Println("-- control: receiver bound at defer-statement time --");
+    var x = Ꮡ(new conn(name: "first"));
+    var xʗ1 = x;
+    defer(() => xʗ1.Close(), ref ᒐ);
+    x = Ꮡ(new conn(name: "second"));
+    _ = x;
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
-internal static void deferIndexedReceiverInLoop() {
-    GoFrame ᒐ = default;
-    try {
-        fmt.Println("-- red 1: defer c[i].Close() --");
-        ref var c = ref heap(new array<closer>(3), out var Ꮡc);
-        for (nint iᴛ1 = 0; iᴛ1 < 3; iᴛ1++) {
-            var i = iᴛ1;
-            c[i] = new connжcloser(Ꮡ(new conn(name: fmt.Sprint("conn", i))));
-            var cʗ1 = c;
-            defer(ᴛ0 => ᴛ0.Close(), cʗ1[i], ref ᒐ);
-        }
+internal static void deferIndexedReceiverInLoop() { GoFrame ᒐ = default; try {
+    fmt.Println("-- red 1: defer c[i].Close() --");
+    ref var c = ref heap(new array<closer>(3), out var Ꮡc);
+    for (nint iᴛ1 = 0; iᴛ1 < 3; iᴛ1++) {
+        var i = iᴛ1;
+        c[i] = new connжcloser(Ꮡ(new conn(name: fmt.Sprint("conn", i))));
+        var cʗ1 = c;
+        defer(ᴛ0 => ᴛ0.Close(), cʗ1[i], ref ᒐ);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 internal static partial void goIndexedReceiverInLoop() {
     fmt.Println("-- red 2: go c[i].Close() --");
@@ -103,38 +93,28 @@ internal static partial void goIndexedReceiverInLoop() {
     }
 }
 
-internal static void deferElementReassigned() {
-    GoFrame ᒐ = default;
-    try {
-        fmt.Println("-- red 3: defer c[0].Close(), then c[0] = other --");
-        ref var c = ref heap(new array<closer>(2), out var Ꮡc);
-        c[0] = new connжcloser(Ꮡ(new conn(name: "first")));
-        var cʗ1 = c;
-        defer(ᴛ0 => ᴛ0.Close(), cʗ1[0], ref ᒐ);
-        ref var p = ref heap(new array<ж<conn>>(2), out var Ꮡp);
-        p[0] = Ꮡ(new conn(name: "first ptr"));
-        var pʗ1 = p;
-        defer(ᴛ0 => ᴛ0.Close(), pʗ1[0], ref ᒐ);
-        c[0] = new connжcloser(Ꮡ(new conn(name: "second")));
-        p[0] = Ꮡ(new conn(name: "second ptr"));
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+internal static void deferElementReassigned() { GoFrame ᒐ = default; try {
+    fmt.Println("-- red 3: defer c[0].Close(), then c[0] = other --");
+    ref var c = ref heap(new array<closer>(2), out var Ꮡc);
+    c[0] = new connжcloser(Ꮡ(new conn(name: "first")));
+    var cʗ1 = c;
+    defer(ᴛ0 => ᴛ0.Close(), cʗ1[0], ref ᒐ);
+    ref var p = ref heap(new array<ж<conn>>(2), out var Ꮡp);
+    p[0] = Ꮡ(new conn(name: "first ptr"));
+    var pʗ1 = p;
+    defer(ᴛ0 => ᴛ0.Close(), pʗ1[0], ref ᒐ);
+    c[0] = new connжcloser(Ꮡ(new conn(name: "second")));
+    p[0] = Ꮡ(new conn(name: "second ptr"));
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
-internal static void deferElementAddressReceiver() {
-    GoFrame ᒐ = default;
-    try {
-        fmt.Println("-- red 4: defer v[0].Close() on a [2]conn, then v[0] = other --");
-        ref var v = ref heap(new array<conn>(2), out var Ꮡv);
-        v[0] = new conn(name: "first value");
-        defer(ᴛ0 => ᴛ0.Close(), Ꮡv.at<conn>(0), ref ᒐ);
-        defer(Ꮡv.at<conn>(0).Reset, ref ᒐ);
-        v[0] = new conn(name: "second value");
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+internal static void deferElementAddressReceiver() { GoFrame ᒐ = default; try {
+    fmt.Println("-- red 4: defer v[0].Close() on a [2]conn, then v[0] = other --");
+    ref var v = ref heap(new array<conn>(2), out var Ꮡv);
+    v[0] = new conn(name: "first value");
+    defer(ᴛ0 => ᴛ0.Close(), Ꮡv.at<conn>(0), ref ᒐ);
+    defer(Ꮡv.at<conn>(0).Reset, ref ᒐ);
+    v[0] = new conn(name: "second value");
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 internal static partial void goElementReassigned() {
     fmt.Println("-- red 5: go c[0].Close(), then c[0] = other --");
@@ -169,46 +149,31 @@ internal static partial void goElementReassigned() {
     }
 }
 
-internal static void closureCapture3Clause() {
-    GoFrame ᒐ = default;
-    try {
-        fmt.Println("-- control: closure capture (3-clause) --");
-        for (nint iᴛ1 = 0; iᴛ1 < 3; iᴛ1++) {
-            var i = iᴛ1;
-            defer([GoFunc("closureCapture3Clause.func1")] () => {
-                fmt.Println("closure", i);
-            }, ref ᒐ);
-        }
+internal static void closureCapture3Clause() { GoFrame ᒐ = default; try {
+    fmt.Println("-- control: closure capture (3-clause) --");
+    for (nint iᴛ1 = 0; iᴛ1 < 3; iᴛ1++) {
+        var i = iᴛ1;
+        defer([GoFunc("closureCapture3Clause.func1")] () => {
+            fmt.Println("closure", i);
+        }, ref ᒐ);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
-internal static void closureCaptureRange() {
-    GoFrame ᒐ = default;
-    try {
-        fmt.Println("-- control: closure capture (range) --");
-        foreach (var (_, v) in range(slice<@string>(["x", "y", "z"]))) {
-            defer([GoFunc("closureCaptureRange.func1")] () => {
-                fmt.Println("range", v);
-            }, ref ᒐ);
-        }
+internal static void closureCaptureRange() { GoFrame ᒐ = default; try {
+    fmt.Println("-- control: closure capture (range) --");
+    foreach (var (_, v) in range(slice<@string>(["x", "y", "z"]))) {
+        defer([GoFunc("closureCaptureRange.func1")] () => {
+            fmt.Println("range", v);
+        }, ref ᒐ);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
-internal static void plainArgs() {
-    GoFrame ᒐ = default;
-    try {
-        fmt.Println("-- control: plain args (3-clause) --");
-        for (nint i = 0; i < 3; i++) {
-            defer(ᴛ1 => fmt.Println("arg", ᴛ1), i, ref ᒐ);
-        }
+internal static void plainArgs() { GoFrame ᒐ = default; try {
+    fmt.Println("-- control: plain args (3-clause) --");
+    for (nint i = 0; i < 3; i++) {
+        defer(ᴛ1 => fmt.Println("arg", ᴛ1), i, ref ᒐ);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 internal static void main() {
     receiverReassignedNoLoop();

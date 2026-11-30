@@ -47,20 +47,13 @@ internal static partial void main() {
     goǃ(emit, @out);
     fmt.Println("emit:", ᐸꟷ(@out));
 
-    goǃ([GoFunc("main.func2")] (channel<nint> o) => {
-        error retErr = default;
-        GoFrame ᒐ = default;
-        try {
-            var oʗ1 = o;
-            defer([GoFunc("main.func2.1")] () => {
-                oʗ1.ᐸꟷ(11);
-            }, ref ᒐ);
-            retErr = default; goto ᒐdone;
-        }
-        catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-        finally { ᒐ.Run(); }
-        ᒐdone: return retErr;
-    }, @out);
+    goǃ([GoFunc("main.func2")] (channel<nint> o) => { error retErr = default; GoFrame ᒐ = default; try {
+        var oʗ1 = o;
+        defer([GoFunc("main.func2.1")] () => {
+            oʗ1.ᐸꟷ(11);
+        }, ref ᒐ);
+        retErr = default; goto ᒐdone;
+    } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } ᒐdone: return retErr; }, @out);
     fmt.Println("litval:", ᐸꟷ(@out));
 
     goǃ([GoFunc("main.func3")] error (channel<nint> o, nint n) => {

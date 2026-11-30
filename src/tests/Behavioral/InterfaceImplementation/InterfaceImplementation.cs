@@ -102,15 +102,10 @@ internal static error release(errno e) {
     return errAgain;
 }
 
-internal static void useAndRelease() {
-    GoFrame ᒐ = default;
-    try {
-        defer(() => release(errAgain), ref ᒐ);
-        fmt.Println("using");
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+internal static void useAndRelease() { GoFrame ᒐ = default; try {
+    defer(() => release(errAgain), ref ᒐ);
+    fmt.Println("using");
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 public static void ShowZoo(/*[2]*/ ж<array<Animal>> Ꮡzoo) {
     ref var zoo = ref Ꮡzoo.DerefOrNull();

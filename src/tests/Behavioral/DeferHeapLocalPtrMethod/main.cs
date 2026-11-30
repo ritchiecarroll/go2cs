@@ -17,30 +17,20 @@ internal static void add(this ref state s, nint d) {
     s.n += d;
 }
 
-internal static void run() {
-    GoFrame ᒐ = default;
-    try {
-        ref var st = ref heap<state>(new state(n: 0, label: "run"), out var Ꮡst);
-        defer(Ꮡst.free, ref ᒐ);
-        st.add(5);
-        st.add(10);
-        fmt.Printf("during run: n=%d\n"u8, st.n);
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+internal static void run() { GoFrame ᒐ = default; try {
+    ref var st = ref heap<state>(new state(n: 0, label: "run"), out var Ꮡst);
+    defer(Ꮡst.free, ref ᒐ);
+    st.add(5);
+    st.add(10);
+    fmt.Printf("during run: n=%d\n"u8, st.n);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
-internal static void twice() {
-    GoFrame ᒐ = default;
-    try {
-        ref var st = ref heap<state>(new state(n: 100, label: "twice"), out var Ꮡst);
-        defer(Ꮡst.free, ref ᒐ);
-        st.add(1);
-        fmt.Printf("during twice: n=%d\n"u8, st.n);
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+internal static void twice() { GoFrame ᒐ = default; try {
+    ref var st = ref heap<state>(new state(n: 100, label: "twice"), out var Ꮡst);
+    defer(Ꮡst.free, ref ᒐ);
+    st.add(1);
+    fmt.Printf("during twice: n=%d\n"u8, st.n);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 internal static void main() {
     run();

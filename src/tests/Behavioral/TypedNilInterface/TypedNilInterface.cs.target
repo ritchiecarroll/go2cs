@@ -126,25 +126,18 @@ internal static void main() {
 
 internal static any boxed(ж<BErr> p) { return p.OrTypedNil(); }
 
-internal static @string /*msg*/ panicked() {
-    @string msg = default;
-    GoFrame ᒐ = default;
-    try {
-        defer([GoFunc("panicked.func1")] () => {
-            var r = recover();
-            var (q, ok) = r._<ж<AErr>>(ᐧ); if (ok) {
-                msg = fmt.Sprintf("panic-recovered *AErr nil=%v"u8, q == nil);
-            } else {
-                msg = fmt.Sprintf("panic-recovered other %T %v"u8, r, r == nil);
-            }
-        }, ref ᒐ);
+internal static @string /*msg*/ panicked() { @string msg = default; GoFrame ᒐ = default; try {
+    defer([GoFunc("panicked.func1")] () => {
+        var r = recover();
+        var (q, ok) = r._<ж<AErr>>(ᐧ); if (ok) {
+            msg = fmt.Sprintf("panic-recovered *AErr nil=%v"u8, q == nil);
+        } else {
+            msg = fmt.Sprintf("panic-recovered other %T %v"u8, r, r == nil);
+        }
+    }, ref ᒐ);
 
-        ж<AErr> p = default;
-        throw panic(p.OrTypedNil());
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-    return msg;
-}
+    ж<AErr> p = default;
+    throw panic(p.OrTypedNil());
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } return msg; }
 
 } // end main_package

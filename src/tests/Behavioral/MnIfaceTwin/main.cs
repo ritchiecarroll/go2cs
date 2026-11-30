@@ -68,16 +68,11 @@ internal static partial nint drive(Parker p, nint n, time.Duration hold) {
     for (nint i = 0; i < n; i++) {
         Ꮡwg.Add(1);
         var resultsʗ1 = results;
-        goǃ([GoFunc("drive.func1")] () => {
-            GoFrame ᒐ = default;
-            try {
-                defer(Ꮡwg.Done, ref ᒐ);
-                var evalᴛ1 = p.Park(hold);
-                resultsʗ1.ᐸꟷ(evalᴛ1);
-            }
-            catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-            finally { ᒐ.Run(); }
-        });
+        goǃ([GoFunc("drive.func1")] () => { GoFrame ᒐ = default; try {
+            defer(Ꮡwg.Done, ref ᒐ);
+            var evalᴛ1 = p.Park(hold);
+            resultsʗ1.ᐸꟷ(evalᴛ1);
+        } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
     }
     Ꮡwg.Wait();
     nint sum = 0;

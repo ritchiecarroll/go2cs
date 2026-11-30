@@ -178,21 +178,16 @@ internal static void rangeUnderOverwrite() {
     fmt.Println("interface range under overwrite: inconsistent", bad, "both orders seen", after > 0 && before > 0);
 }
 
-internal static void @try(@string label, Action f) {
-    GoFrame ᒐ = default;
-    try {
-        defer([GoFunc("try.func1")] () => {
-            var r = recover(); if (r != nil) {
-                var (_, isRuntimeError) = r._<runtime.Error>(ᐧ);
-                fmt.Println(label + ": panic:", r, "runtime.Error:", isRuntimeError);
-            }
-        }, ref ᒐ);
-        f();
-        fmt.Println(label + ": no panic");
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+internal static void @try(@string label, Action f) { GoFrame ᒐ = default; try {
+    defer([GoFunc("try.func1")] () => {
+        var r = recover(); if (r != nil) {
+            var (_, isRuntimeError) = r._<runtime.Error>(ᐧ);
+            fmt.Println(label + ": panic:", r, "runtime.Error:", isRuntimeError);
+        }
+    }, ref ᒐ);
+    f();
+    fmt.Println(label + ": no panic");
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 internal static void hashPanic() {
     slice<nint> Δslice = default;

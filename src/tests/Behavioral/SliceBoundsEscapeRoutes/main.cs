@@ -6,20 +6,15 @@ using sync;
 
 partial class main_package {
 
-internal static void arm(@string name, Action f) {
-    GoFrame ᒐ = default;
-    try {
-        defer([GoFunc("arm.func1")] () => {
-            var r = recover(); if (r != nil) {
-                fmt.Println(name, "recovered:", r);
-            }
-        }, ref ᒐ);
-        f();
-        fmt.Println(name, "no panic");
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+internal static void arm(@string name, Action f) { GoFrame ᒐ = default; try {
+    defer([GoFunc("arm.func1")] () => {
+        var r = recover(); if (r != nil) {
+            fmt.Println(name, "recovered:", r);
+        }
+    }, ref ᒐ);
+    f();
+    fmt.Println(name, "no panic");
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 internal static void main() {
     uint64 wideU = (uint64)(4294967296L + 5);

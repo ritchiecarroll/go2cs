@@ -50,18 +50,13 @@ internal static void main() {
     readNil();
 }
 
-internal static void readNil() {
-    GoFrame ᒐ = default;
-    try {
-        defer([GoFunc("readNil.func1")] () => {
-            fmt.Println("recovered:", recover() != nil);
-        }, ref ᒐ);
+internal static void readNil() { GoFrame ᒐ = default; try {
+    defer([GoFunc("readNil.func1")] () => {
+        fmt.Println("recovered:", recover() != nil);
+    }, ref ᒐ);
 
-        var broken = slice<ж<Labeled>>([Ꮡ(new Labeled(label: "nil shape"))]);
-        fmt.Println(broken[0].X);
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    var broken = slice<ж<Labeled>>([Ꮡ(new Labeled(label: "nil shape"))]);
+    fmt.Println(broken[0].X);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 } // end main_package

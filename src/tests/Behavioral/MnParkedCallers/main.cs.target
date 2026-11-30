@@ -101,29 +101,22 @@ internal static nint bmid(channel<nint> c) {
     return 0;
 }
 
-internal static partial nint /*r*/ btop(channel<nint> c) {
-    nint r = default;
-    GoFrame ᒐ = default;
-    try {
-        defer([MethodImpl(MethodImplOptions.NoInlining), GoFunc("btop.func1")] () => {
-            var pcs = new slice<uintptr>(16);
-            nint n = runtime.Callers(1, pcs);
+internal static partial nint /*r*/ btop(channel<nint> c) { nint r = default; GoFrame ᒐ = default; try {
+    defer([MethodImpl(MethodImplOptions.NoInlining), GoFunc("btop.func1")] () => {
+        var pcs = new slice<uintptr>(16);
+        nint n = runtime.Callers(1, pcs);
 
-            show("deferred callers", pcs.slice(0, n), "main.btop");
+        show("deferred callers", pcs.slice(0, n), "main.btop");
 
-            if (os.Getenv("MN_CRASH") == ""u8) {
-                fmt.Println("recovered", recover());
-                r = 7;
-            }
-        }, ref ᒐ);
+        if (os.Getenv("MN_CRASH") == ""u8) {
+            fmt.Println("recovered", recover());
+            r = 7;
+        }
+    }, ref ᒐ);
 
-        nint v = bmid(c);
-        r = v;
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-    return r;
-}
+    nint v = bmid(c);
+    r = v;
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } return r; }
 
 internal static void broot(channel<nint> c, channel<nint> d) {
     nint v = btop(c);

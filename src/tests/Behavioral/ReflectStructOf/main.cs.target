@@ -11,22 +11,15 @@ partial struct stringer {
 
 internal static @string String(this stringer s) { return fmt.Sprint(s.n); }
 
-internal static @string /*msg*/ recovered(Action fn) {
-    @string msg = default;
-    GoFrame ᒐ = default;
-    try {
-        defer([GoFunc("recovered.func1")] () => {
-            var r = recover(); if (r != nil) {
-                msg = fmt.Sprint(r);
-            }
-        }, ref ᒐ);
-        fn();
-        msg = "no panic";
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-    return msg;
-}
+internal static @string /*msg*/ recovered(Action fn) { @string msg = default; GoFrame ᒐ = default; try {
+    defer([GoFunc("recovered.func1")] () => {
+        var r = recover(); if (r != nil) {
+            msg = fmt.Sprint(r);
+        }
+    }, ref ᒐ);
+    fn();
+    msg = "no panic";
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } return msg; }
 
 internal static reflect.StructField field(@string name, reflect.Type t) {
     return new reflect.StructField(Name: name, Type: t);

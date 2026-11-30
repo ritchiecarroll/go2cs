@@ -8,20 +8,15 @@ partial struct bytes /*[]byte*/;
 partial struct path /*@string*/;
 partial struct block /*[4]byte*/;
 
-internal static void @try(@string name, Func<byte> f) {
-    GoFrame ᒐ = default;
-    try {
-        defer([GoFunc("try.func1")] () => {
-            var r = recover(); if (r != nil) {
-                fmt.Printf("%s: %v\n"u8, name, r);
-            }
-        }, ref ᒐ);
-        var evalᴛ1 = f();
-        fmt.Printf("%s: read %d\n"u8, name, evalᴛ1);
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+internal static void @try(@string name, Func<byte> f) { GoFrame ᒐ = default; try {
+    defer([GoFunc("try.func1")] () => {
+        var r = recover(); if (r != nil) {
+            fmt.Printf("%s: %v\n"u8, name, r);
+        }
+    }, ref ᒐ);
+    var evalᴛ1 = f();
+    fmt.Printf("%s: read %d\n"u8, name, evalᴛ1);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 internal static void main() {
     @string s = "0123456789";
