@@ -1,7 +1,7 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
 
   <!--
-    go.lib's consumer analyzer: the consumer copy of go2cs-gen's InternalPackageAnalyzer (GO2CS0014), for plain C#
+    go.lib's consumer analyzer: the consumer copy of go2cs-gen's InternalPackageAnalyzer (GO2CS0022), for plain C#
     projects that reference converted go.* or nugetgo.* packages and so never load go2cs-gen. golib.csproj builds it
     and packs the DLL under buildTransitive/, where go.lib.targets adds it as an Analyzer item. It acts only in a
     compilation that declares no [GoPackage] class, and go2cs-gen's copy only in one that does, so a compilation that

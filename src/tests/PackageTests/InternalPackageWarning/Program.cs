@@ -1,4 +1,4 @@
-// A public Go package: no GO2CS0014.
+// A public Go package: no GO2CS0022.
 public static class Program
 {
     public static int Main()

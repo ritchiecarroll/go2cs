@@ -44,7 +44,7 @@
     <CompilerVisibleProperty Include="MSBuildProjectDirectory" />
   </ItemGroup>
 
-  <!-- Every project of this tree is the standard library. go2cs-gen's InternalPackageAnalyzer (GO2CS0014) reads the
+  <!-- Every project of this tree is the standard library. go2cs-gen's InternalPackageAnalyzer (GO2CS0022) reads the
        flag: Go lets only standard-library code import a standard internal or vendored package, and tests that by
        directory (below GOROOT/src) rather than by import path, so the path alone cannot say it. A module named
        `crypto/x` is not the standard library. -->

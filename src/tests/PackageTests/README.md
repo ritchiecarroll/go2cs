@@ -177,19 +177,19 @@ Run with `-TargetsFile src/core/golib/buildTransitive/go.lib.targets` and a `-Ve
 older), each now fails with `GO2CS3002` naming every go.* package of that release: pass a `-Version` at or above the
 floor.
 
-# `InternalPackageWarning`: GO2CS0014 on a Go internal package
+# `InternalPackageWarning`: GO2CS0022 on a Go internal package
 
 `InternalPackageWarning` is the consumer fixture for go.lib's consumer analyzer
 (`src/gen/go2cs-consumer-analyzers`), which `buildTransitive/go.lib.targets` adds as an Analyzer item. A Go
 `internal` or `vendor` package carries `[assembly: GoInternalRoot]`, and C# that names one of its types from outside
-the package's root gets warning `GO2CS0014` (`docs/phase4/DESIGN-internal-package-marking.md`). The fixture references
+the package's root gets warning `GO2CS0022` (`docs/phase4/DESIGN-internal-package-marking.md`). The fixture references
 go.unicode.utf8 (public) and go.internal.goversion (internal, root the standard library); `Internal.cs` names
 goversion's package class twice. `test-internal-package-warning.ps1` restores it from ONE feed into a fresh package
-cache, counts `GO2CS0014` in the compiler's SARIF log, and runs five arms:
+cache, counts `GO2CS0022` in the compiler's SARIF log, and runs five arms:
 
-- (A) WARN: exactly one `GO2CS0014`, a warning, at the first name in `Internal.cs`; the build and run succeed;
+- (A) WARN: exactly one `GO2CS0022`, a warning, at the first name in `Internal.cs`; the build and run succeed;
 - (B) PUBLIC: without `Internal.cs` (`-p:NameInternal=false`) none;
-- (C) ERROR: with `-p:WarningsAsErrors=GO2CS0014` the build fails with `GO2CS0014`;
+- (C) ERROR: with `-p:WarningsAsErrors=GO2CS0022` the build fails with `GO2CS0022`;
 - (D) WITH GEN: with go.gen also referenced (`-p:GoWithGen=true`) still exactly one, since go2cs-gen's copy acts only
   in a project that declares a Go package;
 - (E) OPT-OUT: with `-p:GoInternalPackageWarning=false` none.

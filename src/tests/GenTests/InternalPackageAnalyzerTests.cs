@@ -18,7 +18,7 @@ using Microsoft.VisualStudio.TestTools.UnitTesting;
 namespace go2cs.Tests;
 
 /// <summary>
-/// InternalPackageAnalyzer, GO2CS0014: hand-written C# that names a type of a Go internal or vendored package from
+/// InternalPackageAnalyzer, GO2CS0022: hand-written C# that names a type of a Go internal or vendored package from
 /// outside its root (docs/phase4/DESIGN-internal-package-marking.md, section 10).
 /// </summary>
 /// <remarks>
@@ -160,8 +160,8 @@ public class InternalPackageAnalyzerTests
 
     private static void AssertSites(Diagnostic[] diagnostics, params string[] expected)
     {
-        Assert.IsTrue(diagnostics.All(diagnostic => diagnostic.Id == "GO2CS0014" && diagnostic.Severity == DiagnosticSeverity.Warning),
-            "every diagnostic is a GO2CS0014 warning: " + string.Join("; ", diagnostics.Select(diagnostic => diagnostic.ToString())));
+        Assert.IsTrue(diagnostics.All(diagnostic => diagnostic.Id == "GO2CS0022" && diagnostic.Severity == DiagnosticSeverity.Warning),
+            "every diagnostic is a GO2CS0022 warning: " + string.Join("; ", diagnostics.Select(diagnostic => diagnostic.ToString())));
 
         CollectionAssert.AreEqual(expected, Sites(diagnostics), "sites: " + string.Join(" | ", Sites(diagnostics)));
     }

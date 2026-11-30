@@ -1,5 +1,5 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <!-- Consumer fixture for GO2CS0014, go.lib's consumer analyzer (src/gen/go2cs-consumer-analyzers, added as an Analyzer
+  <!-- Consumer fixture for GO2CS0022, go.lib's consumer analyzer (src/gen/go2cs-consumer-analyzers, added as an Analyzer
        item by src/core/golib/buildTransitive/go.lib.targets). Driven by test-internal-package-warning.ps1, which restores
        it from a chosen feed into a fresh package cache; it is not a solution member and is never built by the corpus.
        Program.cs names a public package (unicode/utf8); Internal.cs names a Go internal package (internal/goversion),
@@ -17,7 +17,7 @@
     <PackageReference Include="go.unicode.utf8" Version="$(GoPackageVersion)" />
     <PackageReference Include="go.internal.goversion" Version="$(GoPackageVersion)" />
     <!-- Arm (D): go2cs-gen beside go.lib's analyzer. Its copy acts only in a project that declares a Go package, so
-         this plain project still gets exactly one GO2CS0014. -->
+         this plain project still gets exactly one GO2CS0022. -->
     <PackageReference Include="go.gen" Version="$(GoGenVersion)" PrivateAssets="all" Condition="'$(GoWithGen)' == 'true'" />
   </ItemGroup>
 

@@ -15,7 +15,7 @@ using Microsoft.CodeAnalysis.Diagnostics;
 namespace go2cs;
 
 /// <summary>
-/// Reports GO2CS0014, a warning, where hand-written C# names a type of a Go internal or vendored package from outside
+/// Reports GO2CS0022, a warning, where hand-written C# names a type of a Go internal or vendored package from outside
 /// the package's root. Go lets only code at or below that root import such a package; .NET has no such rule, so the
 /// converter keeps the package public and stamps its assembly with <c>[assembly: GoInternalRoot(root)]</c>
 /// (docs/phase4/DESIGN-internal-package-marking.md).

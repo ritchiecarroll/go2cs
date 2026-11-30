@@ -13,7 +13,7 @@ namespace go;
 /// </summary>
 /// <remarks>
 /// The converter stamps it in the package's <c>package_info.cs</c>. The package stays public to .NET, so go2cs-gen and
-/// go.lib's consumer analyzer read this attribute and warn (GO2CS0014) on hand-written C# that names one of the
+/// go.lib's consumer analyzer read this attribute and warn (GO2CS0022) on hand-written C# that names one of the
 /// package's types from outside its root. Go internal and vendored packages are not covered by any compatibility
 /// promise.
 /// </remarks>

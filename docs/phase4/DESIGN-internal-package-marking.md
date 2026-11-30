@@ -569,3 +569,19 @@ widens if the warning ever becomes an error. `RunAnalyzers=false` silences it.
 csproj property. (ii) The consumer DLL keeps the name `go2cs-consumer-analyzers.dll` (Q8). After S1 the name is no
 longer load-bearing.
 
+## Amendment, 2026-11-30: re-cut on master 4e3850f0b8 (C1)
+
+COORD dropped this seat on 2026-11-13. On 2026-11-30 (inbox/C1 `20261130T080827Z`) COORD ordered it re-cut on master
+`4e3850f0b8` as `claude/c1-oq1-internal-marking`. Lane C1 carried C2's commits across with C2 kept as author. This
+block records what changed; the design above remains the record.
+
+- **The code is `GO2CS0022`, not `GO2CS0014`.** At the re-cut tip the twin generator holds 0014 (a refused func-value
+  caller), and 0015 to 0021 are taken too. 0022 is the next free code in `docs/DiagnosticCodes.md` and
+  `GeneratorDiagnostics.cs`. Every GO2CS0014 above in this design means GO2CS0022.
+- **Five targets, not four.** The corpus now converts windows/amd64, linux/amd64, darwin/amd64, linux/arm64 and
+  darwin/arm64, and the `linux-arm64` and `darwin-arm64` key folders are new. Section 4.3's census and section 10.2's
+  predictions are re-measured at the re-cut tip and posted before the regen. The 224-file and per-target figures
+  above are 1.26.10-era readings.
+- **The corpus commit is not carried.** C2's marking of 224 `package_info.cs` files (`3496779167`) is replaced by a
+  seeded five-target regen from the re-cut converter, scored against the re-cut prediction.
+

@@ -1,17 +1,17 @@
 #Requires -Version 7
 <#
 .SYNOPSIS
-    Gate for GO2CS0014, go.lib's consumer analyzer (src/gen/go2cs-consumer-analyzers).
+    Gate for GO2CS0022, go.lib's consumer analyzer (src/gen/go2cs-consumer-analyzers).
 
 .DESCRIPTION
     Restores the InternalPackageWarning fixture from ONE feed into a FRESH package cache, then builds it five ways and
-    counts GO2CS0014 in the compiler's own SARIF log (one result per diagnostic, so a count is not doubled by the
+    counts GO2CS0022 in the compiler's own SARIF log (one result per diagnostic, so a count is not doubled by the
     build summary):
 
-      (A) WARN       Internal.cs names go.internal.goversion's package class twice: exactly one GO2CS0014, a warning,
+      (A) WARN       Internal.cs names go.internal.goversion's package class twice: exactly one GO2CS0022, a warning,
                      in Internal.cs, and the build and run succeed.
       (B) PUBLIC     without Internal.cs (-p:NameInternal=false) only a public package is named: none.
-      (C) ERROR      -p:WarningsAsErrors=GO2CS0014: the build fails, and the error it fails with is GO2CS0014.
+      (C) ERROR      -p:WarningsAsErrors=GO2CS0022: the build fails, and the error it fails with is GO2CS0022.
       (D) WITH GEN   go.gen also referenced (-p:GoWithGen=true): still exactly one. go2cs-gen's copy acts only in a
                      project that declares a Go package, so the two copies never both report.
       (E) OPT-OUT    -p:GoInternalPackageWarning=false: none.
@@ -70,11 +70,11 @@ $project = Join-Path $work 'InternalPackageWarning.csproj'
 $sarif = Join-Path $work 'diagnostics.sarif'
 $common = @("-p:GoPackageVersion=$Version", "-p:GoGenVersion=$GenVersion", '-nologo', '-v:m', "-p:ErrorLog=$sarif%2Cversion=2.1")
 
-# The GO2CS0014 results of the last build, as "level file:line".
+# The GO2CS0022 results of the last build, as "level file:line".
 function Read-Results {
     if (-not (Test-Path $sarif)) { return @() }
     $log = Get-Content $sarif -Raw | ConvertFrom-Json
-    @($log.runs | ForEach-Object { $_.results } | Where-Object { $_.ruleId -eq 'GO2CS0014' } | ForEach-Object {
+    @($log.runs | ForEach-Object { $_.results } | Where-Object { $_.ruleId -eq 'GO2CS0022' } | ForEach-Object {
         $location = $_.locations[0].physicalLocation
         "$($_.level) $([System.IO.Path]::GetFileName(([uri]$location.artifactLocation.uri).LocalPath)):$($location.region.startLine)"
     })
@@ -89,13 +89,13 @@ function Invoke-Arm([string] $Name, [string[]] $Extra, [bool] $ExpectBuild, [str
 
     if ($built -ne $ExpectBuild) {
         $log | Select-String ' error ' | Select-Object -First 5 | ForEach-Object { Write-Host "    $_" }
-        return "FAIL ($Name): expected the build to $(if ($ExpectBuild) { 'succeed' } else { 'fail' }); GO2CS0014: $read"
+        return "FAIL ($Name): expected the build to $(if ($ExpectBuild) { 'succeed' } else { 'fail' }); GO2CS0022: $read"
     }
 
-    if (-not $ExpectBuild -and -not ($log -match 'error GO2CS0014')) { return "FAIL ($Name): the build failed, but not with GO2CS0014" }
+    if (-not $ExpectBuild -and -not ($log -match 'error GO2CS0022')) { return "FAIL ($Name): the build failed, but not with GO2CS0022" }
 
     if ((@($results) -join '|') -ne (@($ExpectResults) -join '|')) {
-        return "FAIL ($Name): GO2CS0014 read $read, expected $(if ($ExpectResults.Count -eq 0) { 'none' } else { $ExpectResults -join ', ' })"
+        return "FAIL ($Name): GO2CS0022 read $read, expected $(if ($ExpectResults.Count -eq 0) { 'none' } else { $ExpectResults -join ', ' })"
     }
 
     if ($ExpectBuild) {
@@ -103,14 +103,14 @@ function Invoke-Arm([string] $Name, [string[]] $Extra, [bool] $ExpectBuild, [str
         if ($LASTEXITCODE -ne 0 -or -not ($run -match 'INTERNAL-PACKAGE-WARNING: ok')) { return "FAIL ($Name): the fixture did not run clean" }
     }
 
-    return "PASS ($Name): GO2CS0014 $read"
+    return "PASS ($Name): GO2CS0022 $read"
 }
 
 Write-Host "Internal package warning gate: go.* $Version (go.gen $GenVersion) from $Source"
 $verdicts = @()
 $verdicts += Invoke-Arm '(A) WARN' @() $true @('warning Internal.cs:5')
 $verdicts += Invoke-Arm '(B) PUBLIC' @('-p:NameInternal=false') $true @()
-$verdicts += Invoke-Arm '(C) ERROR' @('-p:WarningsAsErrors=GO2CS0014') $false @('error Internal.cs:5')
+$verdicts += Invoke-Arm '(C) ERROR' @('-p:WarningsAsErrors=GO2CS0022') $false @('error Internal.cs:5')
 $verdicts += Invoke-Arm '(D) WITH GEN' @('-p:GoWithGen=true') $true @('warning Internal.cs:5')
 $verdicts += Invoke-Arm '(E) OPT-OUT' @('-p:GoInternalPackageWarning=false') $true @()
 

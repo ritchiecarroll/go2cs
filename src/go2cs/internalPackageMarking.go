@@ -16,7 +16,7 @@
 //	[GoPackage("aes")]
 //	public static partial class aes_package
 //
-// go2cs-gen and go.lib's consumer analyzer read the assembly stamp and warn (GO2CS0014) on hand-written C# that names
+// go2cs-gen and go.lib's consumer analyzer read the assembly stamp and warn (GO2CS0022) on hand-written C# that names
 // one of the package's types from outside its root. Both lines are regenerated on every write of package_info.cs, so a
 // package that leaves internal/ loses them. Test info files are not marked: a test assembly is never referenced.
 package main
@@ -72,7 +72,7 @@ func internalRootStampProseLines() []string {
 	return []string{
 		"// This is a Go internal or vendored package: Go lets only code at or below the root named",
 		"// below import it. It stays public to .NET, so go2cs-gen and go.lib's analyzer warn",
-		"// (GO2CS0014) on hand-written C# that names its types from outside that root.",
+		"// (GO2CS0022) on hand-written C# that names its types from outside that root.",
 	}
 }
 

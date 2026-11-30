@@ -111,7 +111,7 @@
     <None Include="buildTransitive/go.lib.pack.targets" Pack="true" PackagePath="buildTransitive/" />
   </ItemGroup>
 
-  <!-- The consumer analyzer (GO2CS0014, src/gen/go2cs-consumer-analyzers), packed beside go.lib.targets, which adds it
+  <!-- The consumer analyzer (GO2CS0022, src/gen/go2cs-consumer-analyzers), packed beside go.lib.targets, which adds it
        as an Analyzer item for every C# consumer. Built here so the pack always carries the current one; no reference
        to its assembly and no package dependency. A project reference to golib does not import buildTransitive, so
        the corpus never loads it: converted projects get the same check from go2cs-gen. -->
