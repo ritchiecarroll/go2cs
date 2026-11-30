@@ -11185,11 +11185,27 @@ func filterMatchedNothing(testFilter, status string, matched bool, goCount, csCo
 // it cannot write (OracleDirNotWritable), and "" for one it can. It names the package, never the directory: a record
 // must not carry a machine's path.
 func oracleDirNotWritableNote(dir, packagePath string, writable func(string) bool) string {
-	return ""
+	if writable(dir) {
+		return ""
+	}
+
+	return fmt.Sprintf("go test runs in %s's directory, which is not writable: a test that writes to its working directory "+
+		"fails under go there, while the converted host runs in a writable directory of its own, so such a test can read "+
+		"as a go2cs-only pass", packagePath)
 }
 
 // directoryWritable reports whether a file can be created in dir, by creating one and removing it.
 func directoryWritable(dir string) bool {
+	probe, err := os.CreateTemp(dir, ".go2cs-writable-*")
+
+	if err != nil {
+		return false
+	}
+
+	name := probe.Name()
+	_ = probe.Close()
+	_ = os.Remove(name)
+
 	return true
 }
 
@@ -11477,6 +11493,14 @@ func compareGoAndConvertedTests(inputPath, outputPath, testProject, packagePath 
 		fmt.Fprintln(os.Stderr, "WARNING: "+note)
 	}
 
+	// go test runs in the input directory (the oracle below); when that is not writable, a test writing its working
+	// directory fails under go alone. Named here and in the record (OracleDirNotWritable); no verdict changes.
+	oracleDirNote := oracleDirNotWritableNote(inputPath, packagePath, directoryWritable)
+
+	if oracleDirNote != "" {
+		fmt.Fprintln(os.Stderr, "WARNING: "+oracleDirNote)
+	}
+
 	// -test-oracle-vet-off: what go test's vet reports is read first, by analyzer, and the option is refused for a
 	// package it does not stop: the oracle drops vet only where Go's own run fails at it (decided 2026-11-22, 3f94b4818a).
 	var vetFindings []string
@@ -11588,8 +11612,9 @@ func compareGoAndConvertedTests(inputPath, outputPath, testProject, packagePath 
 		Package: comparisonRecordPackage(manifest, inputPath), Status: status, Go: goResults, CSharp: csResults,
 		Matched: true, Skipped: []string{}, Disclosed: []string{}, Excluded: excludedDeclarations(manifest), Errors: []string{},
 		Gated: gated, Withdrawn: []string{}, RuntimeDeclared: runtimeDeclared, Environment: environment,
-		TargetArchExcluded: targetArchExcludedRecord(archExcluded),
-		OracleVetOff:       vetFindings,
+		TargetArchExcluded:   targetArchExcludedRecord(archExcluded),
+		OracleVetOff:         vetFindings,
+		OracleDirNotWritable: oracleDirNote,
 	}
 	if len(archExcluded) > 0 {
 		fmt.Printf("Withdrew %d test(s) from both sides, their files not built for every architecture %s ships:\n  %s\n",

@@ -44042,4 +44042,37 @@ skips below 8 CPUs), and the page carries one hand line naming the mask, as the 
 
 — i9 (2026-11-29)
 
+## 2026-11-30 — H (COORD 20261130T011429Z): -tests runs go test in its input directory, so a read-only input reads go-fail / go2cs-pass
+
+The oracle runs `go test -json` with its working directory set to the input (`compareGoAndConvertedTests`), while the
+converted host runs in a writable run root of its own. A test that writes to its working directory therefore fails
+under go and passes under go2cs whenever the input is not writable, and the comparison reads go2cs as better than go.
+
+- **Measured:** go-sqlite3 v1.14.53 converted from the read-only module cache read TestOpenNoCreate and TestOpenWithVFS
+  go fail / go2cs pass ("unable to open database file", sqlite3_test.go:188 and :137). Over a writable copy of the
+  module, with every other input unchanged, the host validates 101 of 101 (os-matrix run 46331503633, linux).
+- **Exposed:** a module package converted from GOMODCACHE, and any GOROOT the user cannot write. std's own tests mostly
+  write to t.TempDir, so the roster is not known to be exposed; unmeasured, since the hosted runners' GOROOT is writable.
+- **.5 (this seat):** -tests warns by name when the oracle's directory is not writable, and the comparison record
+  carries the note (`oracleDirNotWritable`). No verdict changes.
+- **.6, sized at about a lane day:** for a module package, copy its module root (go.mod and go.sum with it) to a
+  writable directory and run the oracle at the package's relative path there. A GOROOT package cannot be copied out
+  of GOROOT and keeps the warning.
+
+— H (2026-11-30)
+
+## 2026-11-30 — H (COORD 20261130T004259Z): a probe's base is part of its instrument
+
+The wall 3 sizing (go-sqlite3's row view, a C struct with a `void *` field read as an array over C memory) was read on
+a union probe whose base, 4e12974b26, predated P5's door B (train 20, C-memory struct arrays). The sizing named the probe
+but not its base. The owner ruled a remedy into .5 on it. On master plus the walls seat the wall was already gone: the
+remedy's red rows all passed against go, a golib trace on the probe showed the pre-door-B path, and go-sqlite3's host
+read 99 of 101 (then 101 of 101 over a writable module copy). The remedy was retired before any code (COORD
+20261130T004038Z); its rows stand as door B's guards (claude/h-cgo-wall3).
+
+Rule: a reading names its probe's base, and checks it against master before it is read as a wall
+(`git merge-base --is-ancestor <master tip> <probe>`, or a diff of the files on the path the wall goes through).
+
+— H (2026-11-30)
+
 <!-- {% endraw %} — keep this the FINAL line: the board is append-only and every append must land INSIDE the raw guard, or Jekyll's Liquid chokes on quoted Go composite-literal syntax (this exact failure took the Pages build down at f37ba28ef). -->
