@@ -2125,6 +2125,18 @@ func (v *Visitor) convBinaryExprCore(binaryExpr *ast.BinaryExpr, context Pattern
 		}
 	}
 
+	// A NAMED untyped STRING constant compared with an operand of a defined string type (`type M string`;
+	// `m == p.X`, docker's `n == network.NetworkNone`) emits as an `@string` static, and C# then sees two
+	// equally good operators: the defined type's generated `operator ==(M, ReadOnlySpan<byte>)` (the
+	// constant through @string's implicit span conversion) and @string's own `operator ==(@string, @string)`
+	// (the operand through M's implicit @string conversion) — CS9342. Go types the constant AS the defined
+	// type, so the emission says so: `m == ((M)p.X)` binds M's own operator. A string LITERAL is not
+	// affected (it emits as a `u8` span, which binds the span operator directly).
+	if isComparisonOperator(binaryExpr.Op) && !context.usePattenMatch {
+		leftOperand = v.castNamedUntypedStringConst(binaryExpr.X, leftOperand)
+		rightOperand = v.castNamedUntypedStringConst(binaryExpr.Y, rightOperand)
+	}
+
 	if !context.usePattenMatch {
 		// Check for comparisons between interface and pointer types. Go compares an interface
 		// against a pointer by POINTER IDENTITY (the interface holds the *T); the interface value
@@ -2940,4 +2952,42 @@ func (v *Visitor) nilComparandRendersNil(t types.Type) bool {
 	}
 
 	return false
+}
+
+// castNamedUntypedStringConst wraps operand, the emission of expr, in a cast to the defined string type Go
+// typed it as, when expr is a reference (ident or selector) to a NAMED untyped string constant and that type
+// is a defined (named) type whose underlying type is string. Anything else is returned unchanged.
+func (v *Visitor) castNamedUntypedStringConst(expr ast.Expr, operand string) string {
+	var ident *ast.Ident
+
+	switch e := ast.Unparen(expr).(type) {
+	case *ast.Ident:
+		ident = e
+	case *ast.SelectorExpr:
+		ident = e.Sel
+	default:
+		return operand
+	}
+
+	obj, ok := v.info.Uses[ident].(*types.Const)
+
+	if !ok {
+		return operand
+	}
+
+	if basic, ok := obj.Type().(*types.Basic); !ok || basic.Kind() != types.UntypedString {
+		return operand
+	}
+
+	named, ok := types.Unalias(v.info.TypeOf(expr)).(*types.Named)
+
+	if !ok {
+		return operand
+	}
+
+	if basic, ok := named.Underlying().(*types.Basic); !ok || basic.Info()&types.IsString == 0 {
+		return operand
+	}
+
+	return fmt.Sprintf("((%s)%s)", v.getCSharpTypeName(named), operand)
 }

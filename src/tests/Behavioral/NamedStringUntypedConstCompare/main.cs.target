@@ -10,15 +10,15 @@ partial struct Mode /*@string*/;
 
 internal static readonly @string local = "local"u8;
 
-public static bool IsBridge(this Mode m) { return m == strconst.Bridge; }
+public static bool IsBridge(this Mode m) { return m == ((Mode)strconst.Bridge); }
 
-public static bool IsHost(this Mode m) { return strconst.Host == m; }
+public static bool IsHost(this Mode m) { return ((Mode)strconst.Host) == m; }
 
-public static bool IsLocal(this Mode m) { return m == local; }
+public static bool IsLocal(this Mode m) { return m == ((Mode)local); }
 
-public static bool NotBridge(this Mode m) { return m != strconst.Bridge; }
+public static bool NotBridge(this Mode m) { return m != ((Mode)strconst.Bridge); }
 
-public static bool BeforeHost(this Mode m) { return m < strconst.Host; }
+public static bool BeforeHost(this Mode m) { return m < ((Mode)strconst.Host); }
 
 public static bool IsNone(this Mode m) { return ((@string)m) == strconst.None; }
 
@@ -28,7 +28,7 @@ internal static void main() {
     }
 
     Mode m = strconst.Bridge;
-    fmt.Println(m, m == strconst.Bridge, m != (strconst.Host));
+    fmt.Println(m, m == ((Mode)strconst.Bridge), m != ((Mode)(strconst.Host)));
 }
 
 } // end main_package
