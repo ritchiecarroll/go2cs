@@ -1202,6 +1202,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckInterfaceCasting() => CheckTarget("InterfaceCasting");
 
     [TestMethod]
+    public void CheckInterfaceConversionOperands() => CheckTarget("InterfaceConversionOperands");
+
+    [TestMethod]
     public void CheckInterfaceEqualityTyped() => CheckTarget("InterfaceEqualityTyped");
 
     [TestMethod]

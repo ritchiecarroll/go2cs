@@ -16,53 +16,27 @@ partial interface Shower {
     @string Show();
 }
 
-internal static any toAny(ж<P> Ꮡv) {
-    ref var v = ref Ꮡv.DerefOrNull();
-
-    return (any)v.OrTypedNil();
-}
-
-internal static any toAnyParen(ж<P> Ꮡv) {
-    ref var v = ref Ꮡv.DerefOrNull();
-
-    return (any)(v).OrTypedNil();
-}
-
-internal static any toEmptyLiteral(ж<P> Ꮡv) {
-    ref var v = ref Ꮡv.DerefOrNull();
-
-    return (any)(~v);
-}
-
-internal static PP toNamed(ж<P> Ꮡv) {
-    ref var v = ref Ꮡv.DerefOrNull();
-
-    return new PP(v);
-}
-
+internal static any toAny(ж<P> v) { return (any)v.OrTypedNil(); }
+internal static any toAnyParen(ж<P> v) { return (any)v.OrTypedNil(); }
+internal static any toEmptyLiteral(ж<P> v) { return (any)(v.OrTypedNil()); }
+internal static PP toNamed(ж<P> v) { return new PP(v); }
 internal static Shower toShower(ж<P> v) { return ((Shower)new PжShower(v)); }
 
 internal static nint bump(ж<P> Ꮡv) {
     ref var v = ref Ꮡv.DerefOrNull();
 
     v.n++;
-    return ((any)v.OrTypedNil())._<ж<P>>().n;
+    return ((any)Ꮡv.OrTypedNil())._<ж<P>>().n;
 }
 
-internal static @string describe<T>(ж<T> Ꮡv) {
-    ref var v = ref Ꮡv.DerefOrNull();
-
+internal static @string describe<T>(ж<T> v) {
     var (s, ok) = ((any)v.OrTypedNil())._<fmt.Stringer>(ᐧ); if (ok) {
         return s.String();
     }
     return "plain";
 }
 
-internal static slice<any> store<T>(ж<T> Ꮡv) {
-    ref var v = ref Ꮡv.DerefOrNull();
-
-    return [Ꮡv.OrTypedNil(), (any)v.OrTypedNil()];
-}
+internal static slice<any> store<T>(ж<T> v) { return [v.OrTypedNil(), (any)v.OrTypedNil()]; }
 
 public static @string String(this P p) { return fmt.Sprint("p", p.n); }
 
@@ -87,11 +61,11 @@ internal static void main() {
     fmt.Println(AreEqual(s[0], s[1]), s[0]._<ж<P>>() == p);
 
     var r = Ꮡ(new P(5));
-    var b = (any)(~r);
+    var b = (any)(r.OrTypedNil());
     r.n = 6;
     fmt.Println(b._<ж<P>>().n);
 
-    var x = (any)7;
+    var x = (any)((nint)7);
     var (_, isInt) = x._<nint>(ᐧ);
     var y = (any)2.5D;
     var (_, isFloat) = y._<float64>(ᐧ);
