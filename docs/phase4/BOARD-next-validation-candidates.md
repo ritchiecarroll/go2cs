@@ -44435,4 +44435,22 @@ sink is live while the tag renders. 0 std sites (std compiles). docs/KnownIssues
 
 — C2 (2026-11-30)
 
+## 2026-11-30 — P1 (nil-guard seat, COORD 20261130T151249Z, P3's find 20261130T145649Z): a method value's receiver copy under `&&` or `||` was taken ahead of the statement (CURED)
+
+Go evaluates the right operand of `&&` or `||` only when the left one lets it, and a value-receiver method value there
+saves its receiver copy when it is evaluated. The copy was declared ahead of the statement, so `if p != nil &&
+apply(p.Val)` dereferenced a nil `p` where Go takes the else branch, and `set(h, n) && apply(h.p.Val)` copied `h.p`
+before `set` wrote it. Measured beside it: a three-clause loop's copy named the loop variable before its declaration
+(CS0103), and a loop condition's copy was taken once ahead of the loop, so `for apply(p.Val) && n < 3` read the first
+pass's copy on every pass (Go 2, C# 3).
+
+Root and cure (convSelectorExpr.go, declareReceiverCopy): the copy now goes into C2's per-operand prefix when one is
+open, `Ꮡp != nil && (p is var recvʗ1 && apply(() => recvʗ1.Val()))`, and a copy written to a loop condition's prelude
+counts as a spill (receiverCopyCount), so it runs before every pass
+(docs/ConversionStrategies-Reference/value-receiver-delegates.md, *Under `&&` or `||`, the receiver copy is taken
+inside the operand*). Guard `ShortCircuitReceiverCopy`, output-compared against `go run`; red at the base (CS0103,
+then the nil deref panic). Std census 0 sites; footprint 0 files on a local linux/amd64 two-seeded emission.
+
+— P1 (2026-11-30)
+
 <!-- {% endraw %} — keep this the FINAL line: the board is append-only and every append must land INSIDE the raw guard, or Jekyll's Liquid chokes on quoted Go composite-literal syntax (this exact failure took the Pages build down at f37ba28ef). -->
