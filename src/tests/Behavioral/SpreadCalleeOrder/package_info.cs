@@ -49,7 +49,8 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "AAoclIKCpoKCpoKCpoKCpoKCpoKCpoKCpoKCkLaCgqaCguqUlIKCpoKC6oKCpoKCpoKCgLaCgpC2uISilKKUopSilKKUopSilqKUopaSlJKUgpSCloKQspSigJKioqaCooKUooCSkqI=", "38-38:1;43-43:1;48-48:1;53-53:1;63-63:1;96-96:1;101-101:1;153-153:1;156-160:2;157-157:2.1;168-172:3;169-169:3.1", "", "186=Invoke/1/1/4;208=Invoke/1/1/4", "194:25,204:15,215:25", "189:50,190:17,211:50,212:17")]
+[assembly: GoPositionMap("main.go", "main.cs", "AAoclIKCpoKCpoKCpoKCpoKCpoKCpoKCpoKCkLaCgqaCguqUlIKCpoKC6oKCpoKCpoKCgLaCgpC2uISilKKUopSilKKUopSilqKUopaSlJKUgpSCloKQspSigJKioqaCooKUooCSkqKk", "38-38:1;43-43:1;48-48:1;53-53:1;63-63:1;96-96:1;101-101:1;153-153:1;156-160:2;157-157:2.1;168-172:3;169-169:3.1", "", "186=Invoke/1/1/4;208=Invoke/1/1/4", "194:25,204:15,215:25", "189:50,190:17,211:50,212:17")]
+[assembly: GoPositionMap("pkglevel.go", "pkglevel.cs", "AAkalIKCpoKC6pSCgqi0uKLI1IKCyoKC", "22-22:1")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -67,6 +68,7 @@ public static partial class main_package
     // <TypeAccessibility>
     internal partial struct acc {}
     internal partial struct holder {}
+    internal partial struct pacc {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import

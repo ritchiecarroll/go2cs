@@ -911,8 +911,8 @@ func (v *Visitor) spreadCalleeHoist(call *ast.CallExpr) ast.Expr {
 // convExprList hoists the spread's results into tuple temps ahead of the statement, which ran g first, so a callee or
 // receiver that is itself a call (spreadCalleeHoist) is hoisted into the same sink ahead of them (hoistOperand), and
 // the call reads its temp. The operand walk above leaves a multi-value call alone, so this is where the two meet. A
-// package-level initializer has no statement sink and keeps its order; a go or defer statement's own call is
-// beginSpreadCalleeOrder's. It returns the function that ends the call, or nil when nothing moved.
+// package-level initializer follows its spill (globalDeclHoist): a hidden static field ahead of the tuple field, or a
+// statement of a relocated var's init method. A go or defer statement's own call is beginSpreadCalleeOrder's. It returns the function that ends the call, or nil when nothing moved.
 func (v *Visitor) hoistSpreadCallee(callExpr *ast.CallExpr, callExprContext *CallExprContext, context LambdaContext, constructType string) func() {
 	if constructType != "" || context.callArgs != nil || callExpr.Ellipsis.IsValid() || len(callExpr.Args) != 1 {
 		return nil
@@ -947,6 +947,25 @@ func (v *Visitor) hoistSpreadCallee(callExpr *ast.CallExpr, callExprContext *Cal
 		sink = callExprContext.deferredDecls
 	case v.hoistedDecls != nil:
 		sink = v.hoistedDecls
+	case !v.inFunction && v.globalDeclHoist != nil && !v.globalDeclHoistStatements:
+		// A package-level initializer spills its spread into a hidden static tuple field written ahead of the var
+		// (convExprList), and static field initializers run in textual order, so the callee becomes a hidden static
+		// field of its own, written ahead of the tuple field: `internal static … evalᴛ1ʗ = pick();`.
+		if v.operandTemps == nil {
+			v.operandTemps = map[ast.Expr]string{}
+		}
+
+		rendered := v.convExpr(ast.Unparen(hoist), nil)
+		name := getGlobalTempVarName("eval") + CapturedVarMarker
+		v.globalDeclHoist.WriteString(fmt.Sprintf("internal static %s %s = %s;%s", v.getCSharpTypeName(v.getExprType(hoist)), name, rendered, v.newline))
+		v.operandTemps[hoist] = name
+
+		return func() {
+			delete(v.operandTemps, hoist)
+		}
+	case !v.inFunction && v.globalDeclHoist != nil:
+		// A relocated package var's initializer runs in its init method, where the spill is a statement.
+		sink = v.globalDeclHoist
 	default:
 		return nil
 	}

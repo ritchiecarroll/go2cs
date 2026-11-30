@@ -218,6 +218,8 @@ internal static partial void main() {
         catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
         finally { ᒐ.Run(); }
     })();
+
+    printPackageLevel();
 }
 
 } // end main_package

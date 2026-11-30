@@ -170,4 +170,6 @@ func main() {
 		defer pickNote()(g())
 		flush("defer spread")
 	}()
+
+	printPackageLevel()
 }

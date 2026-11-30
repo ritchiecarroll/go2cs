@@ -91,8 +91,11 @@ One shape meets the multi-value spread instead: a call whose one argument is a m
 `mk().add(g())`. The spread hoists `g()`'s results into tuple temps ahead of the statement, so a callee or a receiver
 that is itself a call is hoisted into the same prelude first, as `evalᴛN` (`hoistSpreadCallee`), and Go's order holds:
 the function value and the receiver, then the arguments. Only a callee or receiver that is a call moves; a function
-name, a func variable and a plain receiver read nothing a call orders. A package-level initializer has no prelude and
-keeps its form.
+name, a func variable and a plain receiver read nothing a call orders. A package-level initializer has no statement
+prelude, but the spread spills there too: into a hidden static tuple field written ahead of the var, or, for a var
+whose initializer runs in its init method, into a statement of that method. The callee follows it: a hidden static
+field of its own, `evalᴛNʗ`, written ahead of the tuple field (static field initializers run in textual order), or a
+statement ahead of the spread's in the init method.
 
 A `go` or `defer` statement whose own call is the spread (`defer pick()(g())`) takes the temp-parameter form: the tuple
 is the thunk's one argument, evaluated at the statement, and the thunk spreads it when it runs. Its callee or receiver

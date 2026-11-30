@@ -267,7 +267,7 @@ var (ᴛ3, ᴛ4) = g();
 fmt.Println(evalᴛ2.add(ᴛ3, ᴛ4));
 ```
 
-Go runs `pick`, then `g`, and `mk`, then `g`. Before the hoist the callee stayed inline, after the spread's temps, and ran second. A function name, a func variable, a plain receiver, a one-value argument and an ellipsis call (`f()(xs...)`) evaluate nothing to order and keep their form; a package-level initializer has no prelude and keeps its form.
+Go runs `pick`, then `g`, and `mk`, then `g`. Before the hoist the callee stayed inline, after the spread's temps, and ran second. A function name, a func variable, a plain receiver, a one-value argument and an ellipsis call (`f()(xs...)`) evaluate nothing to order and keep their form. A package-level initializer keeps the order too: `var x = pick()(g())` makes the callee a hidden static field written ahead of the hidden tuple field, `internal static Func<nint, nint, nint> evalᴛ1ʗ = ppick();` then `internal static (nint, nint) tupleᴛ1ʗ = pg();`, since static field initializers run in textual order, and a var whose initializer runs in its init method hoists the callee as a statement there.
 
 A `go` or `defer` statement whose own call is the spread evaluates its callee at the statement too. The thunk takes the tuple as its one argument and spreads it when it runs, so the callee goes into the statement's prelude, and the thunk reads it:
 
