@@ -10,7 +10,7 @@ using System.Numerics;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 
-namespace go;
+namespace go.golib;
 
 /// <summary>
 /// Go's <c>==</c> on two arrays of one element type: equal lengths and every element pair equal under the element

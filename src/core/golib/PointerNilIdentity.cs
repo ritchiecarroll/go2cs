@@ -58,7 +58,7 @@ internal static class PointerNilIdentity<T>
     /// <summary>
     /// The element comparer for <see cref="array{T}"/>'s structural hash: for a pointer element type, one that hashes
     /// the two nils alike; otherwise <see cref="EqualityComparer{T}.Default"/>. The array's equality is Go's ==,
-    /// <see cref="ArrayElementEquality{T}"/>, which keeps the same nil rule.
+    /// <see cref="go.golib.ArrayElementEquality{T}"/>, which keeps the same nil rule.
     /// </summary>
     internal static readonly IEqualityComparer ElementComparer = IsPointerType ? new NilNormalizingComparer() : EqualityComparer<T>.Default;
 
