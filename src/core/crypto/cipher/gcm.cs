@@ -120,15 +120,15 @@ partial struct gcmWithRandomNonce {
     /*embed*/ public ж<crypto.@internal.fips140.aes.gcm_package.GCM> GCM;
 }
 
-internal static nint NonceSize(this gcmWithRandomNonce g) {
+internal static nint NonceSize⁔(/*this*/ gcmWithRandomNonce g) {
     return 0;
 }
 
-internal static nint Overhead(this gcmWithRandomNonce g) {
+internal static nint Overhead⁔(/*this*/ gcmWithRandomNonce g) {
     return gcmStandardNonceSize + gcmTagSize;
 }
 
-internal static slice<byte> Seal(this gcmWithRandomNonce g, slice<byte> dst, slice<byte> nonce, slice<byte> plaintext, slice<byte> additionalData) {
+internal static slice<byte> Seal⁔(/*this*/ gcmWithRandomNonce g, slice<byte> dst, slice<byte> nonce, slice<byte> plaintext, slice<byte> additionalData) {
     if (len(nonce) != 0) {
         throw panic("crypto/cipher: non-empty nonce passed to GCMWithRandomNonce");
     }
@@ -175,7 +175,7 @@ internal static slice<byte> Seal(this gcmWithRandomNonce g, slice<byte> dst, sli
     return ret;
 }
 
-internal static (slice<byte>, error) Open(this gcmWithRandomNonce g, slice<byte> dst, slice<byte> nonce, slice<byte> ciphertext, slice<byte> additionalData) {
+internal static (slice<byte>, error) Open⁔(/*this*/ gcmWithRandomNonce g, slice<byte> dst, slice<byte> nonce, slice<byte> ciphertext, slice<byte> additionalData) {
     if (len(nonce) != 0) {
         throw panic("crypto/cipher: non-empty nonce passed to GCMWithRandomNonce");
     }
@@ -251,15 +251,15 @@ partial struct gcmFallback {
     internal nint tagSize;
 }
 
-internal static nint NonceSize(this ref gcmFallback g) {
+internal static nint NonceSize⁔(/*this*/ ref gcmFallback g) {
     return g.nonceSize;
 }
 
-internal static nint Overhead(this ref gcmFallback g) {
+internal static nint Overhead⁔(/*this*/ ref gcmFallback g) {
     return g.tagSize;
 }
 
-internal static slice<byte> Seal(this ref gcmFallback g, slice<byte> dst, slice<byte> nonce, slice<byte> plaintext, slice<byte> additionalData) {
+internal static slice<byte> Seal⁔(/*this*/ ref gcmFallback g, slice<byte> dst, slice<byte> nonce, slice<byte> plaintext, slice<byte> additionalData) {
     if (len(nonce) != g.nonceSize) {
         throw panic("crypto/cipher: incorrect nonce length given to GCM");
     }
@@ -296,7 +296,7 @@ internal static slice<byte> Seal(this ref gcmFallback g, slice<byte> dst, slice<
 
 internal static error errOpen = errors.New("cipher: message authentication failed");
 
-internal static (slice<byte>, error) Open(this ref gcmFallback g, slice<byte> dst, slice<byte> nonce, slice<byte> ciphertext, slice<byte> additionalData) {
+internal static (slice<byte>, error) Open⁔(/*this*/ ref gcmFallback g, slice<byte> dst, slice<byte> nonce, slice<byte> ciphertext, slice<byte> additionalData) {
     if (len(nonce) != g.nonceSize) {
         throw panic("crypto/cipher: incorrect nonce length given to GCM");
     }

@@ -18,7 +18,7 @@ internal partial struct main_point /*dyn*/ {
     public nint X, Y;
 }
 
-internal static void Main() {
+internal static void main() {
     var a = new main_a(X: 1);
     main_a b = default;
     b = a;
@@ -27,7 +27,7 @@ internal static void Main() {
     fmt.Println(p.X + p.Y);
     fmt.Printf("%T %T\n"u8, p, Ꮡp);
 
-    describe(nint (nint x) => 0);
+    describe([GoFunc("main.func1")] nint (nint x) => 0);
 
     embeddedLocalTypes();
     foreignUnderlyingLocalTypes();

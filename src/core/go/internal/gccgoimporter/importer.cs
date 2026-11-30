@@ -50,13 +50,13 @@ internal static (@string, error) findExportFile(slice<@string> searchpaths, @str
         @string pkgfullpath = filepath.Join(spath, pkgpath);
         var (pkgdir, name) = filepath.Split(pkgfullpath);
 
-        foreach (var (_, filepathΔ1) in range(new @string[]{
+        foreach (var (_, filepathΔ1) in range(array<@string>([
             pkgfullpath,
             pkgfullpath + ".gox"u8,
             pkgdir + "lib"u8 + name + ".so"u8,
             pkgdir + "lib"u8 + name + ".a"u8,
             pkgfullpath + ".o"u8
-        }.array())) {
+        ]))) {
             var (fi, err) = os.Stat(filepathΔ1);
             if (err == nil && !fi.IsDir()) {
                 return (filepathΔ1, default);
@@ -98,7 +98,7 @@ internal static (io.ReadSeeker reader, io.Closer closer, error err) openExportFi
         }
         closer = new os_FileжCloser(f);
         var fʗ1 = f;
-        defer(() => {
+        defer([GoFunc("openExportFile.func1")] () => {
             if (Ꮡerr.ValueSlot != nil && closer != nil) {
                 fʗ1.Close();
             }
@@ -163,16 +163,16 @@ internal static (io.ReadSeeker reader, io.Closer closer, error err) openExportFi
 // the map entry. Otherwise, the importer must load the package data for the
 // given path into a new *Package, record it in imports map, and return the
 // package.
-// type Importer is a methodless func type — rendered inline as its base delegate
+public delegate (ж<types.Package>, error) Importer(map<@string, ж<types.Package>> imports, @string path, @string srcDir, Func<@string, (io.ReadCloser, error)> lookup);
 
 internal partial interface GetImporter_type /*dyn*/ {
     @string Name();
 }
 
-public static Func<map<@string, ж<types.Package>>, @string, @string, Func<@string, (io.ReadCloser, error)>, (ж<types.Package>, error)> GetImporter(slice<@string> searchpaths, map<ж<types.Package>, InitData> initmap) {
+public static Importer GetImporter(slice<@string> searchpaths, map<ж<types.Package>, InitData> initmap) {
     var initmapʗ1 = initmap;
     var searchpathsʗ1 = searchpaths;
-    return (map<@string, ж<types.Package>> imports, @string pkgpath, @string srcDir, Func<@string, (io.ReadCloser, error)> lookup) => {
+    return [GoFunc("GetImporter.func1")] (map<@string, ж<types.Package>> imports, @string pkgpath, @string srcDir, Func<@string, (io.ReadCloser, error)> lookup) => {
         ж<types.Package> pkg = default;
         error err = default;
         GoFrame ᒐ = default;
@@ -244,9 +244,8 @@ public static Func<map<@string, ж<types.Package>>, @string, @string, Func<@stri
                 }
             }
 
-            var exprᴛ1 = magics;
             switch (ᐧ) {
-            case {} when exprᴛ1 == gccgov1Magic || exprᴛ1 == gccgov2Magic || exprᴛ1 == gccgov3Magic: {
+            case {} when magics == gccgov1Magic || magics == gccgov2Magic || magics == gccgov3Magic: {
                 ref var p = ref heap(new parser(), out var Ꮡp);
                 Ꮡp.init(fpath, reader, imports);
                 pkg = Ꮡp.parsePackage();

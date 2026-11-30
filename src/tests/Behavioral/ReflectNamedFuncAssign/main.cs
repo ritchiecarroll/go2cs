@@ -15,28 +15,28 @@ public static bool Equal(this AssignA x, Func<nint> y) { return x() == y(); }
 
 internal static nint apply(Func<nint> f) { return f() * 10; }
 
-internal static void Main() {
-    var a = new AssignA(() => 7);
+internal static void main() {
+    var a = new AssignA([GoFunc("main.func1")] () => 7);
 
     var (m, _) = reflect.TypeOf((a).OrTypedNilFunc()).MethodByName("Equal");
     fmt.Println("assignable:", m.Type.In(0).AssignableTo(m.Type.In(1)));
-    fmt.Println("Equal via Call:", m.Func.Call(slice<reflectꓸValue>([reflect.ValueOf((a).OrTypedNilFunc()), reflect.ValueOf((a).OrTypedNilFunc())]))[0].Bool());
+    fmt.Println("Equal via Call:", m.Func.Call(slice<reflect.Value>([reflect.ValueOf((a).OrTypedNilFunc()), reflect.ValueOf((a).OrTypedNilFunc())]))[0].Bool());
 
-    fmt.Println("apply via Call:", reflect.ValueOf(apply).Call(slice<reflectꓸValue>([reflect.ValueOf((a).OrTypedNilFunc())]))[0].Int());
+    fmt.Println("apply via Call:", reflect.ValueOf(apply).Call(slice<reflect.Value>([reflect.ValueOf((a).OrTypedNilFunc())]))[0].Int());
 
     ref var f = ref heap<Func<nint>>(out var Ꮡf);
     reflect.ValueOf(Ꮡf).Elem().Set(reflect.ValueOf((a).OrTypedNilFunc()));
     fmt.Println("named into unnamed:", f());
 
     ref var b = ref heap<AssignA>(out var Ꮡb);
-    reflect.ValueOf(Ꮡb).Elem().Set(reflect.ValueOf(nint () => 9));
+    reflect.ValueOf(Ꮡb).Elem().Set(reflect.ValueOf([GoFunc("main.func2")] nint () => 9));
     fmt.Println("unnamed into named:", b());
 
     var aʗ1 = a;
-    func(() => {
+    func([GoFunc("main.func3")] () => {
         GoFrame ᒐ = default;
         try {
-            defer(() => {
+            defer([GoFunc("main.func3.1")] () => {
                 fmt.Println("named into other named:", recover());
             }, ref ᒐ);
             ref var o = ref heap<Other>(out var Ꮡo);

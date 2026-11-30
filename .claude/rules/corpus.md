@@ -57,10 +57,16 @@ ONE stdlib, on disk and in any build; no path rewriting anywhere. Five kinds of 
    `crypto/internal/boring/bcache`, `internal/concurrent`, `internal/godebug`, `internal/weak` — **re-census, never quote.**
 5. **`golib`** (`src/core/golib/`) — the hand-written runtime, shared by everything, never auto-generated; `src/core/go2cs` (the
    `Symbols.cs` shared project) sits beside it.
+- **The lane that ADDS a hand-own (an `*_impl.cs`, or a file carrying the `GoManualConversion` marker) owes its PROVENANCE
+  block or its row on `src/go2cs/testdata/licensing/handown-unheaded.txt` IN ITS OWN SEAT** — `TestLicensingHandOwnsAreClassified`
+  is red until one lands. A block when anything in the file follows a Go function's statements or contract; `own` only when
+  nothing does. <!-- 2026-11-26, P3 NIT 5 on the guard-floor seat (claude/p5-attr-t17, COORD 193812Z): without this the
+  floor's author would read every other lane's new hand-own at each merge. P3 reads every change to the list at seat reads.
+  Block shape: docs/phase4/DESIGN-provenance-header.md. golib is outside the population (BOARD 2026-11-26). -->
 - **A hand-own that rewires ONE CALLER of a runtime door and leaves the DOOR ITSELF leaves a silent no-op
   for the next caller.** Rewire or RETIRE the door, and grep the callers of every door a hand-own retires.
   <!-- ⚠ 2026-09-13, C1 f9f41e8d8 §3, with COORD ruling `runtime/mcleanup.cs` a hand-own OWED rather than a
-  free add at H5. `mfinal.cs:496` rewired `SetFinalizer` to `GoFinalizerQueue.EnsureRunner`; `createfing`
+  free add at H5. `mfinal.cs:509` rewired `SetFinalizer` to `GoFinalizerQueue.EnsureRunner`; `createfing`
   at :182 was NEVER rewired and still starts the CONVERTED runner that :644 calls vestigial and the file
   header declares DEAD. 1.24's `mcleanup.cs` is one of 12 new files and its `AddCleanup` calls
   `createfing()` at :115 — so adding it as the plain auto makes `runtime.AddCleanup` compile, return a
@@ -152,6 +158,20 @@ ONE stdlib, on disk and in any build; no path rewriting anywhere. Five kinds of 
      (`Current().Uid == user.Uid`), so `listGroupsForUsernameAndDomain` is reached only by a test that
      creates an account — skipped outside Go's own builders. When Go's suite cannot reach a hand-own on
      any fleet box, the row owes a `GolibTests` observer that drives the branch through a seam. -->
+- **A HAND-OWN THAT USES UNSAFE CODE DECLARES IT: `[module: go.GoRequiresUnsafe]`, BESIDE ITS
+  `[module: go.GoManualConversion]`.** The package's `<AllowUnsafeBlocks>` is the converter's own emission OR a
+  declaration; a hand-own with neither compiles only while converted code beside it happens to be unsafe, and
+  the converter change that removes the last such function reds the package on every target (CS0227). Guard:
+  repoguard `TestHandOwnedUnsafeIsDeclared`. <!-- ⚠ 2026-11-15 (P5, door A's four-target footprint, base 305
+     converter against the a0c43a357b converter). The posted prediction said "no .csproj moves"; `runtime/runtime.csproj`
+     moved `<AllowUnsafeBlocks>true</AllowUnsafeBlocks>` to `false` on linux/amd64 and windows/amd64. The functions
+     the view doors rewrote (heapdump 2, iface 1, mbitmap 1, os_windows 2) were the ONLY converted unsafe code in
+     `runtime`, and five hand-owned files there (memmove_impl.cs, linux/mem_linux_impl.cs, linux/stubs2_impl.cs,
+     windows/signal_windows_impl.cs, darwin/libccall_impl.cs) used unsafe code with no declaration. Census the
+     same day over tracked src/core: 43 hand-owned production files use unsafe code in 7 packages, and `runtime`
+     was the only package with no declaration. Remedy: the declaration on the five, as its own commit before the
+     regen, so the project file does not move. The prediction missed because it was derived from the lines the
+     change rewrites and never counted what those lines were holding up for the rest of the package. -->
 
 ## Layout L3 — per-GOOS folders
 

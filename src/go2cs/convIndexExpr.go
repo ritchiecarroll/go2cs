@@ -17,6 +17,23 @@ import (
 )
 
 func (v *Visitor) convIndexExpr(indexExpr *ast.IndexExpr, context IndexExprContext) string {
+	// ccgo's __ccgo_fp, an interface's data word read as a func's number (funcWordOperations.go).
+	if emission, ok := v.funcWordEmission(indexExpr); ok {
+		return emission
+	}
+
+	// An element of a C struct the converter marks goes through the element's box (cgoStructIndexSites.go): over C
+	// memory there is no ref to hand out.
+	if emission, ok := v.cgoStructIndexEmission(indexExpr); ok {
+		return emission
+	}
+
+	// An index of `(*A)(p)`, p an unsafe.Pointer, is the location the pointer names: the element door, which
+	// receives the pointer itself (arrayPointerElementDoor.go).
+	if door, ok := v.arrayPointerElementRefDoor(indexExpr); ok {
+		return door
+	}
+
 	var contexts []ExprContext
 	var ptrDeref string
 
@@ -169,7 +186,8 @@ func (v *Visitor) convIndexExpr(indexExpr *ast.IndexExpr, context IndexExprConte
 			// mistook the selector's parameter ROOT for the indexed pointer and skipped it
 			// (CS0021 on every named-array-wrapper box index).
 			if ident, isBare := indexExpr.X.(*ast.Ident); !isBare || !v.isDerefdPointerParamIdent(ident) {
-				ptrDeref = ".Value"
+				// A named pointer type itself named Value declares the member as NamedWrapperValue (pointerWrapperMember).
+				ptrDeref = "." + v.pointerWrapperMember(typeAndVal.Type, "Value")
 
 				// A deref-aliased pointer RECEIVER (`this ref T v`) is the named array's WRAPPER, not a box,
 				// so this `.Value` is the wrapper's underlying-value property, which a type named Value
@@ -221,6 +239,12 @@ func (v *Visitor) convIndexExpr(indexExpr *ast.IndexExpr, context IndexExprConte
 			}
 
 			written = kept
+		}
+
+		// An explicit instantiation of a shape-witness FUNCTION names its witnesses after the written arguments
+		// (shapeWitness.go), so it renders the resolved list.
+		if witnessed := v.shapeWitnessExplicitTypeArgs(indexExpr.X); witnessed != nil {
+			return fmt.Sprintf("%s%s<%s>", v.convExpr(indexExpr.X, xContexts), ptrDeref, strings.Join(witnessed, ", "))
 		}
 
 		// A PARTIAL Go instantiation of a generic FUNCTION completes from the resolved instance —
@@ -318,7 +342,7 @@ func (v *Visitor) convIndexExpr(indexExpr *ast.IndexExpr, context IndexExprConte
 				// indexing `d.dense[id]` — has no C# cast to nint (a constrained type parameter is
 				// not directly convertible). Route through golib's ConvertToUInt64<T> bridge (the
 				// integer-type-param conversion family, cf. rand.N's E(x)), then narrow to nint.
-				index = fmt.Sprintf("(nint)(ConvertToUInt64<%s>(%s))", v.getCSharpTypeName(tp), index)
+				index = fmt.Sprintf("(nint)(builtin.ConvertToUInt64<%s>(%s))", v.getCSharpTypeName(tp), index)
 			}
 		}
 	}
@@ -342,7 +366,37 @@ func (v *Visitor) convIndexExpr(indexExpr *ast.IndexExpr, context IndexExprConte
 		}
 	}
 
-	baseExpr := v.convExpr(indexExpr.X, xContexts)
+	// An EXPLICIT dereference of a pointer conversion, `(*(*[N]T)(p))[i]`, indexes the same array as
+	// the implicit `(*[N]T)(p)[i]`, so it renders the same way: the wrapped cast and its `.Value`.
+	// Through the star the base was `~cast`, a COPY of the array, and a store into it was CS0131 (the
+	// root of sqlite-cs S17).
+	var baseExpr string
+
+	derefd := v.derefdPointerConversion(indexExpr.X)
+
+	// The field view indexed where it is written, `(*[N]T)(unsafe.Pointer(&p.f))[i]` or its explicit
+	// dereference, reads through ElementRef as a local bound by it does: the view has no array<T> for Value
+	// to return (see nativeFieldArrayView.go). The helper is a call, so it takes no wrapping parentheses.
+	if view := indexExpr.X; ptrDeref == ".Value" || derefd != nil && ptrDeref == "" {
+		if derefd != nil {
+			view = derefd
+		}
+
+		if v.isNativeFieldArrayViewConversion(view) {
+			return fmt.Sprintf("%s.ElementRef(%s)", v.convExpr(view, xContexts), index)
+		}
+	}
+
+	// `(*p)[i]`, p a local bound by the field view, is the same element, in place.
+	if star, ok := ast.Unparen(indexExpr.X).(*ast.StarExpr); ok && ptrDeref == "" && (v.isNativeFieldArrayViewLocal(star.X) || v.isKeptArrayDoorLocal(star.X)) {
+		return fmt.Sprintf("%s.ElementRef(%s)", v.convExpr(star.X, xContexts), index)
+	}
+
+	if derefd != nil && ptrDeref == "" {
+		baseExpr, ptrDeref = "("+v.convExpr(derefd, xContexts)+")", ".Value"
+	} else {
+		baseExpr = v.convExpr(indexExpr.X, xContexts)
+	}
 
 	// A type-CONVERSION base renders as a C# cast, and postfix binds tighter than a cast — both
 	// the pointer auto-deref `.Value` and the index itself would re-bind onto the cast's INNER
@@ -355,7 +409,7 @@ func (v *Visitor) convIndexExpr(indexExpr *ast.IndexExpr, context IndexExprConte
 	}
 
 	if literalByteAt {
-		return fmt.Sprintf("LiteralByteAt(%s, %s)", baseExpr, index)
+		return fmt.Sprintf("builtin.LiteralByteAt(%s, %s)", baseExpr, index)
 	}
 
 	// A map READ whose element carries shape takes golib's zero-factory indexer overload.
@@ -366,6 +420,11 @@ func (v *Visitor) convIndexExpr(indexExpr *ast.IndexExpr, context IndexExprConte
 	// A local bound by the native field-view door reads through ElementRef: a native array pointer has
 	// no array<T> for Value to return (see nativeFieldArrayView.go).
 	if ptrDeref == ".Value" && v.isNativeFieldArrayViewLocal(indexExpr.X) {
+		return fmt.Sprintf("%s.ElementRef(%s)", baseExpr, index)
+	}
+
+	// So does a local bound by door C's unnamed form, `f := (*[N]E)(p)` (keptArrayDoor.go).
+	if ptrDeref == ".Value" && v.isKeptArrayDoorLocal(indexExpr.X) {
 		return fmt.Sprintf("%s.ElementRef(%s)", baseExpr, index)
 	}
 
@@ -471,7 +530,7 @@ func (v *Visitor) mapReadTmpStringKey(mapType *types.Map, keyExpr ast.Expr) (str
 		return "", false
 	}
 
-	return fmt.Sprintf("tmpstring(%s)", v.convExpr(call.Args[0], nil)), true
+	return fmt.Sprintf("builtin.tmpstring(%s)", v.convExpr(call.Args[0], nil)), true
 }
 
 func (v *Visitor) isGenericTypeArgument(indexExpr *ast.IndexExpr) bool {
@@ -504,4 +563,27 @@ func (v *Visitor) isGenericTypeArgument(indexExpr *ast.IndexExpr) bool {
 	}
 
 	return false
+}
+
+// derefdPointerConversion returns the conversion `(*T)(x)` when expr, parentheses aside, is an explicit
+// dereference of it, `*(*T)(x)`, and the conversion's type is a pointer; nil otherwise. Such a deref
+// names the same variable as the implicit forms `(*T)(x).F` and `(*T)(x)[i]`, and renders like them.
+func (v *Visitor) derefdPointerConversion(expr ast.Expr) *ast.CallExpr {
+	star, ok := ast.Unparen(expr).(*ast.StarExpr)
+
+	if !ok {
+		return nil
+	}
+
+	call, ok := ast.Unparen(star.X).(*ast.CallExpr)
+
+	if !ok || !v.callExprIsTypeConversion(call) {
+		return nil
+	}
+
+	if _, isPtr := types.Unalias(v.info.TypeOf(call)).Underlying().(*types.Pointer); !isPtr {
+		return nil
+	}
+
+	return call
 }

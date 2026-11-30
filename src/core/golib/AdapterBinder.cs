@@ -68,11 +68,12 @@ namespace go;
 /// </para>
 /// <para>
 /// <b>Fail-soft.</b> <see cref="TryCreate"/> answers <c>false</c> for anything it cannot build. A MISS
-/// is normal control flow at every emitted assertion and type-switch site, and the structural probe
-/// that gates this call is deliberately NAME-ONLY for an open-generic receiver method — a Go
-/// <c>box[int]</c> whose <c>Get() T</c> returns an <c>int</c> matches <c>interface{ Get() string }</c>
-/// under that weaker rule. Go answers <c>ok=false</c> there, so a construction failure must reproduce
-/// today's harmless miss, never escape as an exception.
+/// is normal control flow at every emitted assertion and type-switch site. The structural probe that
+/// gates this call compares a generic type's method by full signature, closed over the value's type
+/// arguments (<see cref="go.golib.TypeExtensions.StructurallyImplements"/>), so a Go <c>box[int]</c>
+/// whose <c>Get() T</c> returns an <c>int</c> does not match <c>interface{ Get() string }</c>, as Go
+/// answers <c>ok=false</c> there. A construction failure past that gate must still read as a miss,
+/// never escape as an exception.
 /// </para>
 /// <para>
 /// <b>Method-set discipline.</b> Binding resolves through
@@ -81,7 +82,7 @@ namespace go;
 /// value-receiver methods and can never widen a Go method set.
 /// </para>
 /// </remarks>
-public static class AdapterBinder
+[EditorBrowsable(EditorBrowsableState.Never)] public static class AdapterBinder
 {
     private static readonly ConcurrentDictionary<Type, GoInterfaceShellAttribute?> s_shellSpecs = [];
 
@@ -464,8 +465,37 @@ public static class AdapterBinder
     // (NotSupportedException / PlatformNotSupportedException / TypeLoadException), a constraint or
     // argument mismatch, a static binder that threw (TypeInitializationException), a constructor that
     // threw (TargetInvocationException), or an inaccessible member.
-    private static bool IsBindingFailure(Exception ex)
+    // One exception is never a miss: A6's refusal of C bindings converted for another target (GoCgoTargetMismatchException,
+    // a PlatformNotSupportedException), anywhere in the chain. A type assertion that is a cgo assembly's first touch runs
+    // its module initializer, which throws it wrapped in a TypeInitializationException; reading that as "does not implement"
+    // would let a wrong-target program print the default form and carry on (review of cgo INC 3, MUST 1; 77e91b3c0c). The filter
+    // returning false rethrows it as it is.
+    // A6's refusal anywhere in the chain: an InnerException, or any of an AggregateException's InnerExceptions.
+    private static bool CarriesCgoTargetMismatch(Exception? ex)
     {
+        for (; ex is not null; ex = ex.InnerException)
+        {
+            if (ex is global::go.golib.GoCgoTargetMismatchException)
+                return true;
+
+            if (ex is AggregateException aggregate)
+            {
+                foreach (Exception inner in aggregate.InnerExceptions)
+                {
+                    if (CarriesCgoTargetMismatch(inner))
+                        return true;
+                }
+            }
+        }
+
+        return false;
+    }
+
+    internal static bool IsBindingFailure(Exception ex)
+    {
+        if (CarriesCgoTargetMismatch(ex))
+            return false;
+
         return ex is NotSupportedException
             or PlatformNotSupportedException
             or TypeLoadException
@@ -487,7 +517,7 @@ public static class AdapterBinder
 /// of <see cref="GoInterfaceShellAttribute.MethodNames"/>, which is the order the generated shell's
 /// forwarders were emitted in.
 /// </remarks>
-public sealed class GoShellBinding
+[EditorBrowsable(EditorBrowsableState.Never)] public sealed class GoShellBinding
 {
     private readonly MethodInvoker?[] m_invokers;
     private readonly bool[] m_dereference;
@@ -539,8 +569,12 @@ public sealed class GoShellBinding
     {
         // A value-receiver method reached through a pointer source runs on the CURRENT pointee: Go
         // copies the value at the call, so the deref has to happen per call, never once at binding.
+        // DoNotWrapExceptions: a NIL pointer's Value getter raises Go's nil-dereference panic, which
+        // must reach the caller as itself. Wrapped in a TargetInvocationException, recover() and fmt's
+        // catchPanic do not match it (builtin.AreEqual's operator invoke, the same rule). The invokers
+        // below need no flag: MethodInvoker does not wrap what the method throws.
         if (m_dereference[index] && m_pointee is not null)
-            target = m_pointee.GetValue(target)!;
+            target = m_pointee.GetValue(target, BindingFlags.DoNotWrapExceptions, null, null, null)!;
 
         MethodInvoker invoker = m_invokers[index]!;
 

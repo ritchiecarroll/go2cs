@@ -14,6 +14,9 @@
 
 using go;
 using static go.runtime.debug_package;
+using System.ComponentModel;
+using System.Diagnostics;
+using System.Runtime.CompilerServices;
 
 // For encountered type alias declarations, e.g., `type Table = map[string]int`,
 // go2cs code converter will generate a `global using` statement for the alias in
@@ -62,13 +65,15 @@ using static go.runtime.debug_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("runtime/debug/garbage.go", "garbage.cs", "ABU+AAoM0oIACBKCgoKCgoKUgpSCgqaCgriCgoKCgpQABCAACwKuwgACHgAMAgACIgAOAgACJgAQAgACGAAKFgAKbgA1Ag==")]
-[assembly: GoPositionMap("runtime/debug/mod.go", "mod.cs", "AA0eqrKCgpSCgoLulAA3epKokgAICJKCgpSClIKSgoKCgoKCgpSClJSClIKUgoKClIKClKYAHhIACgKCgoK4AAcUgoKUgoKClO6CvIKCgpSUgrSCgoKCxoKCgoKCxoKClIKUyrSCgqaSlKaCgpSClIKUgraCgoKUgsiCgpSCgoLIgoLapJQ=", "117-131:1;161-165:1;177-191:2", "", "", "", "196:21,197:13")]
-[assembly: GoPositionMap("runtime/debug/stack.go", "stack.cs", "ABAikqqigoKCgpQACCYACwKCABk0goKUgpSmlKg=")]
+[assembly: GoPositionMap("runtime/debug/garbage.go", "garbage.cs", "ABU+AAoM0oIACBKCgoKCgoKUgpSCgraCgriCgoKCgpQABCAACwKuwgACHgAMAgACIgAOAgACJgAQAgACGAAKFgAKbgA1Ag==")]
+[assembly: GoPositionMap("runtime/debug/mod.go", "mod.cs", "AA0eqrKCgpSCgoLulAA3epKokgAICJKCgpSClIKSgoKCgoKCgpSClJSClIKUgoKClIKClKYAHhIACgKCgoK4AAcUgoKUgoKClO6CvIKCgpSUgrSCgoKCxoKCgoKCxoKClIKUyrSCgqaSlKaCgpSClIKUgraCgoKUgsiCgpSCgoLIgoLapJQ=", "117-131:1;161-165:1;177-191:2", "", "", "", "196:54,197:13")]
+[assembly: GoPositionMap("runtime/debug/stack.go", "stack.cs", "ABAikrqigoKCgpQACCYACwKCABk0goKUgpSmlKg=")]
 [assembly: GoPositionMap("runtime/debug/stubs.go", "stubs.cs", "AAkYkoKCgoKC")]
 // </GoSourcePositionMaps>
 
 namespace go.runtime;
+
+using static go.runtime.debug_package;
 
 [GoPackage("debug")]
 public static partial class debug_package
@@ -104,3 +109,23 @@ public static partial class debug_package
     [GoInit] internal static void initᴛᴛimportꓸtime() => builtin.initPackage(typeof(time_package));
     // </ImportInitializers>
 }
+
+// A Go method is an extension method on its receiver type. The methods of one type are
+// in a class of their own beside the package class, so that a method and a package-level
+// type, constant or variable can share a name as they do in Go. Each class is declared
+// below with the type it holds the methods of; its blocks are in the converted sources,
+// in Go's declaration order.
+
+// <MethodHolders>
+[GoMethodHost(typeof(debug_package.BuildInfo)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class debugᴛBuildInfo;
+// </MethodHolders>
+
+// A Go method's body sits in its package class beside its type, named with a trailing U+2054 (`String⁔`),
+// which no Go identifier can spell. The Go-named extension method its holder declares is a one-line
+// forwarder to that body: every call, interface and method set reads the forwarder, and the runtime names
+// the body's frame as the Go method.
+// <MethodForwarders>
+partial class debugᴛBuildInfo {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static @string String(this ref BuildInfo bi) => debug_package.String⁔(ref bi);
+}
+// </MethodForwarders>

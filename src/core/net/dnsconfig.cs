@@ -6,7 +6,7 @@ namespace go;
 using os = os_package;
 using atomic = go.sync.atomic_package;
 using time = time_package;
-// blank import: unsafe_package (side effects only; no using emitted — a `using _` alias hijacks C# discards)
+// import _ "unsafe" (nothing to initialize)
 using go.sync;
 
 partial class net_package {
@@ -49,7 +49,7 @@ partial struct dnsConfig {
 // indices of servers in c.servers when making queries.
 // When the rotate option is enabled, this offset increases.
 // Otherwise it is always 0.
-internal static uint32 serverOffset(this ж<dnsConfig> Ꮡc) {
+internal static uint32 serverOffset⁔(/*this*/ ж<dnsConfig> Ꮡc) {
     ref var c = ref Ꮡc.DerefOrNull();
 
     if (c.rotate) {

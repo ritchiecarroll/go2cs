@@ -4,6 +4,18 @@
 // SPDX-License-Identifier: BSD-3-Clause
 // Use of this source code is governed by a BSD-style license
 // that can be found in the LICENSE file.
+//
+// Parts of this file are derived from Go, whose notice they carry (license of record: LICENSES/BSD-3-Clause.txt):
+//
+// Copyright 2013 The Go Authors. All rights reserved.
+// Use of this source code is governed by a BSD-style
+// license that can be found in the LICENSE file.
+//
+// PROVENANCE, part by part:
+// - fdMutex.increfAndClose, rwlock, rwunlock: DERIVED FROM src/internal/poll/fd_mutex.go, Go 1.26.11, methods
+//   fdMutex.increfAndClose, fdMutex.rwlock, fdMutex.rwunlock. Go's state-word protocol and comments, with a per-mutex
+//   gate in place of the runtime semaphore words.
+// - gateOf: original go2cs code. Creates that gate.
 
 // Hand-owned companions for internal/poll's fdMutex read/write lock — `rwlock` and `rwunlock`,
 // displaced from the converted fd_mutex.cs through manualConversionFuncs. Nothing else in
@@ -56,6 +68,8 @@ using WaitReason = go.golib.WaitReason;
 
 namespace go.@internal;
 
+using static poll_package;
+
 partial class poll_package {
 
 // The inline gates backing fdMutex's two semaphore words. Lazily created, so a zero fdMutex is a
@@ -72,7 +86,7 @@ partial struct fdMutex {
 // A counting semaphore starting at zero — internal/poll's contract has no handoff or starvation
 // mode, so a release simply increments and a waiter re-competes, which is what the side-table
 // implementation it replaces did with a count plus a FIFO queue.
-private static SemaphoreSlim gateOf(ref fdMutex mu, bool read) {
+internal static SemaphoreSlim gateOf(ref fdMutex mu, bool read) {
     ref SemaphoreSlim? slot = ref read ? ref mu.rgate : ref mu.wgate;
 
     SemaphoreSlim? g = Volatile.Read(ref slot);
@@ -91,6 +105,8 @@ private static SemaphoreSlim gateOf(ref fdMutex mu, bool read) {
 
     return created;
 }
+
+} partial class pollᴛfdMutex {
 
 // increfAndClose sets the state of mu to closed.
 // It returns false if the file was already closed.
@@ -245,5 +261,7 @@ private static SemaphoreSlim gateOf(ref fdMutex mu, bool read) {
         }
     }
 }
+
+} partial class poll_package {
 
 }

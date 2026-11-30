@@ -61,7 +61,7 @@ partial struct Graph {
 
 // FlatValue returns the exclusive value for this node, computing the
 // mean if a divisor is available.
-public static int64 FlatValue(this ref Node n) {
+internal static int64 FlatValue⁔(/*this*/ ref Node n) {
     if (n.FlatDiv == 0) {
         return n.Flat;
     }
@@ -70,7 +70,7 @@ public static int64 FlatValue(this ref Node n) {
 
 // CumValue returns the inclusive value for this node, computing the
 // mean if a divisor is available.
-public static int64 CumValue(this ref Node n) {
+internal static int64 CumValue⁔(/*this*/ ref Node n) {
     if (n.CumDiv == 0) {
         return n.Cum;
     }
@@ -79,13 +79,13 @@ public static int64 CumValue(this ref Node n) {
 
 // AddToEdge increases the weight of an edge between two nodes. If
 // there isn't such an edge one is created.
-public static void AddToEdge(this ж<Node> Ꮡn, ж<Node> to, int64 v, bool residual, bool inline) {
+internal static void AddToEdge⁔(/*this*/ ж<Node> Ꮡn, ж<Node> to, int64 v, bool residual, bool inline) {
     Ꮡn.AddToEdgeDiv(to, 0, v, residual, inline);
 }
 
 // AddToEdgeDiv increases the weight of an edge between two nodes. If
 // there isn't such an edge one is created.
-public static void AddToEdgeDiv(this ж<Node> Ꮡn, ж<Node> Ꮡto, int64 dv, int64 v, bool residual, bool inline) {
+internal static void AddToEdgeDiv⁔(/*this*/ ж<Node> Ꮡn, ж<Node> Ꮡto, int64 dv, int64 v, bool residual, bool inline) {
     ref var n = ref Ꮡn.DerefOrNull();
     ref var to = ref Ꮡto.DerefOrNull();
 
@@ -114,12 +114,12 @@ partial struct NodeInfo {
 }
 
 // PrintableName calls the Node's Formatter function with a single space separator.
-public static @string PrintableName(this ref NodeInfo i) {
+internal static @string PrintableName⁔(/*this*/ ref NodeInfo i) {
     return strings.Join(i.NameComponents(), " ");
 }
 
 // NameComponents returns the components of the printable name to be used for a node.
-public static slice<@string> NameComponents(this ref NodeInfo i) {
+internal static slice<@string> NameComponents⁔(/*this*/ ref NodeInfo i) {
     slice<@string> name = default;
     if (i.Address != 0) {
         name = append(name, fmt.Sprintf("%016x"u8, i.Address));
@@ -166,7 +166,7 @@ partial struct NodePtrSet /*map[ж<Node>, bool]*/;
 // FindOrInsertNode takes the info for a node and either returns a matching node
 // from the node map if one exists, or adds one to the map if one does not.
 // If kept is non-nil, nodes are only added if they can be located on it.
-public static ж<Node> FindOrInsertNode(this NodeMap nm, NodeInfo info, NodeSet kept) {
+internal static ж<Node> FindOrInsertNode⁔(/*this*/ NodeMap nm, NodeInfo info, NodeSet kept) {
     if (kept != nil) {
         var (_, ok) = kept[info, ꟷ]; if (!ok) {
             return default;
@@ -197,7 +197,7 @@ public static ж<Node> FindOrInsertNode(this NodeMap nm, NodeInfo info, NodeSet 
 // EdgeMap is used to represent the incoming/outgoing edges from a node.
 partial struct EdgeMap /*[]ж<Edge>*/;
 
-public static ж<Edge> FindTo(this EdgeMap em, ж<Node> n) {
+internal static ж<Edge> FindTo⁔(/*this*/ EdgeMap em, ж<Node> n) {
     foreach (var (_, e) in range<ж<Edge>>(em)) {
         if (e.Dest == n) {
             return e;
@@ -206,11 +206,11 @@ public static ж<Edge> FindTo(this EdgeMap em, ж<Node> n) {
     return default;
 }
 
-public static void Add(this ref EdgeMap em, ж<Edge> e) {
+internal static void Add⁔(/*this*/ ref EdgeMap em, ж<Edge> e) {
     em = append(em, e);
 }
 
-public static void Delete(this ref EdgeMap em, ж<Edge> e) {
+internal static void Delete⁔(/*this*/ ref EdgeMap em, ж<Edge> e) {
     foreach (var (i, edge) in range<ж<Edge>>(em)) {
         if (edge == e) {
             (em)[i] = (em)[len(em) - 1];
@@ -234,7 +234,7 @@ partial struct Edge {
 
 // WeightValue returns the weight value for this edge, normalizing if a
 // divisor is available.
-public static int64 WeightValue(this ref Edge e) {
+internal static int64 WeightValue⁔(/*this*/ ref Edge e) {
     if (e.WeightDiv == 0) {
         return e.Weight;
     }
@@ -352,7 +352,7 @@ public partial struct locationMap {
     internal map<uint64, Nodes> m; // fallback for large IDs (unlikely)
 }
 
-internal static void add(this ref locationMap l, uint64 id, Nodes n) {
+internal static void add⁔(/*this*/ ref locationMap l, uint64 id, Nodes n) {
     if (id < (uint64)len(l.s)) {
         l.s[id] = n;
     } else {
@@ -360,7 +360,7 @@ internal static void add(this ref locationMap l, uint64 id, Nodes n) {
     }
 }
 
-internal static Nodes get(this locationMap l, uint64 id) {
+internal static Nodes get⁔(/*this*/ locationMap l, uint64 id) {
     if (id < (uint64)len(l.s)) {
         return l.s[id];
     } else {
@@ -390,7 +390,7 @@ public static (Nodes, locationMap) CreateNodes(ж<Profile> Ꮡprof, ж<Options> 
     return (nm.nodes(), locations);
 }
 
-internal static Nodes nodes(this NodeMap nm) {
+internal static Nodes nodes⁔(/*this*/ NodeMap nm) {
     var nodes = new Nodes(0, len(nm));
     foreach (var (_, n) in nm) {
         nodes = append(nodes, n);
@@ -398,7 +398,7 @@ internal static Nodes nodes(this NodeMap nm) {
     return nodes;
 }
 
-internal static ж<Node> findOrInsertLine(this NodeMap nm, ж<Location> Ꮡl, Line li, ж<Options> Ꮡo) {
+internal static ж<Node> findOrInsertLine⁔(/*this*/ NodeMap nm, ж<Location> Ꮡl, Line li, ж<Options> Ꮡo) {
     ref var l = ref Ꮡl.DerefOrNull();
     ref var o = ref Ꮡo.DerefOrNull();
 
@@ -427,7 +427,7 @@ internal static ж<NodeInfo> nodeInfo(ref Location l, Line line, @string objfile
 }
 
 // Sum adds the flat and cum values of a set of nodes.
-public static (int64 flat, int64 cum) Sum(this Nodes ns) {
+internal static (int64 flat, int64 cum) Sum⁔(/*this*/ Nodes ns) {
     int64 flat = default;
     int64 cum = default;
 
@@ -438,7 +438,7 @@ public static (int64 flat, int64 cum) Sum(this Nodes ns) {
     return (flat, cum);
 }
 
-internal static void addSample(this ref Node n, int64 dw, int64 w, bool flat) {
+internal static void addSample⁔(/*this*/ ref Node n, int64 dw, int64 w, bool flat) {
     // Update sample value
     if (flat) {
         n.FlatDiv += dw;
@@ -450,7 +450,7 @@ internal static void addSample(this ref Node n, int64 dw, int64 w, bool flat) {
 }
 
 // String returns a text representation of a graph, for debugging purposes.
-public static @string String(this ref Graph g) {
+internal static @string String⁔(/*this*/ ref Graph g) {
     var sᴷ = new stackAppend<@string>();
 
     slice<@string> s = default;
@@ -480,7 +480,7 @@ public static @string String(this ref Graph g) {
 // Sort returns a slice of the edges in the map, in a consistent
 // order. The sort order is first based on the edge weight
 // (higher-to-lower) and then by the node names to avoid flakiness.
-public static slice<ж<Edge>> Sort(this EdgeMap em) {
+internal static slice<ж<Edge>> Sort⁔(/*this*/ EdgeMap em) {
     var el = new edgeList(0, len(em));
     foreach (var (_, w) in range<ж<Edge>>(em)) {
         el = append(el, w);
@@ -491,7 +491,7 @@ public static slice<ж<Edge>> Sort(this EdgeMap em) {
 }
 
 // Sum returns the total weight for a set of nodes.
-public static int64 Sum(this EdgeMap em) {
+internal static int64 Sum⁔(/*this*/ EdgeMap em) {
     int64 ret = default;
     foreach (var (_, edge) in range<ж<Edge>>(em)) {
         ret += edge.Weight;
@@ -501,11 +501,11 @@ public static int64 Sum(this EdgeMap em) {
 
 partial struct edgeList /*[]ж<Edge>*/;
 
-internal static nint Len(this edgeList el) {
+internal static nint Len⁔(/*this*/ edgeList el) {
     return len(el);
 }
 
-internal static bool Less(this edgeList el, nint i, nint j) {
+internal static bool Less⁔(/*this*/ edgeList el, nint i, nint j) {
     if (el[i].Weight != el[j].Weight) {
         return abs64(el[i].Weight) > abs64(el[j].Weight);
     }
@@ -522,7 +522,7 @@ internal static bool Less(this edgeList el, nint i, nint j) {
     return to1 < to2;
 }
 
-internal static void Swap(this edgeList el, nint i, nint j) {
+internal static void Swap⁔(/*this*/ edgeList el, nint i, nint j) {
     (el[i], el[j]) = (el[j], el[i]);
 }
 

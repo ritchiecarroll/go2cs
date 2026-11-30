@@ -4,6 +4,21 @@
 // SPDX-License-Identifier: BSD-3-Clause
 // Use of this source code is governed by a BSD-style license
 // that can be found in the LICENSE file.
+//
+// This file is derived from or inspired by Go, whose notice it carries (license of record:
+// LICENSES/BSD-3-Clause.txt):
+//
+// Copyright 2017 The Go Authors. All rights reserved.
+// Use of this source code is governed by a BSD-style
+// license that can be found in the LICENSE file.
+//
+// PROVENANCE, part by part:
+// - rawToSockaddrInet4, rawToSockaddrInet6, sockaddrInet4ToRaw, sockaddrInet6ToRaw: INSPIRED BY
+//   src/internal/poll/fd_windows.go, Go 1.26.11, funcs rawToSockaddrInet4, rawToSockaddrInet6, sockaddrInet4ToRaw,
+//   sockaddrInet6ToRaw. The same conversions through syscall's decoders and encoders, without re-viewing the raw
+//   buffer.
+// - FD.DisassociateIOCP: DERIVED FROM src/internal/poll/fd_windows.go, Go 1.26.11, method FD.DisassociateIOCP. Go's
+//   statements, with the handle's poller state cleared in the managed poller.
 
 // Hand-written implementations of fd_windows.go's FOUR raw-sockaddr converters -- the two DECODERS
 // rawToSockaddrInet4/rawToSockaddrInet6 and the two ENCODERS sockaddrInet4ToRaw/sockaddrInet6ToRaw --
@@ -116,7 +131,7 @@ namespace go.@internal;
 // spells it the same way for the same reason.
 using Δsyscall = go.syscall_package;
 using windows = go.@internal.syscall.windows_package;
-using atomic = go.sync.atomic_package;
+using static poll_package;
 
 partial class poll_package
 {
@@ -156,6 +171,20 @@ partial class poll_package
 
     internal static int32 sockaddrInet6ToRaw(ж<Δsyscall.RawSockaddrAny> Ꮡrsa, ref Δsyscall.SockaddrInet6 sa) {
         return Δsyscall.GoRawSockaddrFromInet6(Ꮡrsa, sa.Port, sa.ZoneId, sa.Addr);
+    }
+
+} partial class pollᴛFD {
+
+    // (*FD).pin (cgo S6, docs/phase4/DESIGN-cgo-phase3-marshaling.md 21.8). Go's body pins ptr with the FD's read or write
+    // Pinner for the IO operation, because the kernel writes into the buffer after the submitting syscall returns. Here
+    // the managed poller already holds the buffer for exactly that flight: the submit converts the buffer's element box to
+    // an address (the box's own pinned GCHandle) and retains the box in the operation record until the next Rearm. A
+    // Pinner pin, which since S6 takes a handle of its own, would add a second handle to every overlapped read and write.
+    // So this does nothing, and execIO's deferred Unpin finds an empty Pinner. A blocking FD took Go's early return anyway.
+    //
+    // pin pins ptr for the duration of the IO operation.
+    // If fd is in blocking mode, pin does nothing.
+    [GoRecv] internal static void pin(this ref FD fd, nint mode, any ptr) {
     }
 
     // (*FD).DisassociateIOCP. Go's body asks the kernel to drop the handle's completion port, which
@@ -200,9 +229,9 @@ partial class poll_package
             }
 
             golib.GoAsyncIO.MarkUnassociated(descriptor);
-            // Through the alias: in namespace go.@internal the extension lookup reaches go.sync_package's
-            // generic Store first (CS7036), where the generated file's `using go.sync;` finds atomic's.
-            atomic.Store(Ꮡfd.of(FD.Ꮡdisassociated), true);
+            // Through atomic.Bool's method holder: from namespace go.@internal the extension lookup does not
+            // reach go.sync, where the holder is declared.
+            go.sync.atomicᴛBool.Store(Ꮡfd.of(FD.Ꮡdisassociated), true);
             // Don't call fd.pd.close(), it would be too racy.
             // There is no harm on leaving fd.pd open until Close is called.
             return default!;
@@ -210,4 +239,7 @@ partial class poll_package
         catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default!; }
         finally { if (ᒐd1) Ꮡfd.decref(); ᒐ.Run(); }
     }
+
+} partial class poll_package {
+
 }

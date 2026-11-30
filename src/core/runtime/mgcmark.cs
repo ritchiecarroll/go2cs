@@ -56,7 +56,7 @@ internal static UntypedInt pagesPerSpanRoot => /* min(512, pagesPerArena) */ 512
 // Such goroutines are never leak detection candidates according to the GC.
 //
 //go:nosplit
-internal static bool internalBlocked(this ref g gp) {
+internal static bool internalBlocked⁔(/*this*/ ref g gp) {
     var reason = gp.waitreason;
     return reason < waitReasonChanReceiveNilChan || waitReasonSyncWaitGroupWait < reason;
 }
@@ -109,7 +109,7 @@ internal static void gcPrepareMarkRoots() {
     assertWorldStopped();
 
     // Compute how many data and BSS root blocks there are.
-    nint nBlocks(uintptr bytes) => (nint)divRoundUp(bytes, rootBlockBytes);
+    [GoFunc("gcPrepareMarkRoots.func1")] nint nBlocks(uintptr bytes) => (nint)divRoundUp(bytes, rootBlockBytes);
 
     work.nDataRoots = 0;
     work.nBSSRoots = 0;
@@ -191,14 +191,15 @@ internal static void gcMarkRootCheck() {
     // Since we don't care about newer Gs (see comment in
     // gcPrepareMarkRoots), no locking is required.
     nint i = 0;
-    forEachGRace((ж<g> gp) => {
+    forEachGRace([GoFunc("gcMarkRootCheck.func1")] (ж<g> gp) => {
         if (i >= work.nStackRoots) {
             return;
         }
 
         if (!(~gp).gcscandone) {
+            var evalᴛ1 = readgstatus(gp);
             println((@string)"gp", gp.OrTypedNil(), (@string)"goid", (~gp).goid,
-                (@string)"status", readgstatus(gp),
+                (@string)"status", evalᴛ1,
                 (@string)"gcscandone", (~gp).gcscandone);
             @throw(scanMissedAGˢ);
         }
@@ -208,7 +209,7 @@ internal static void gcMarkRootCheck() {
 }
 
 // oneptrmask for an allocation containing a single pointer.
-internal static readonly ж<array<uint8>> Ꮡoneptrmask = new StaticBox<array<uint8>>(new uint8[]{1}.array());
+internal static readonly ж<array<uint8>> Ꮡoneptrmask = new StaticBox<array<uint8>>(array<uint8>([1]));
 internal static ref array<uint8> oneptrmask => ref ((StaticBox<array<uint8>>)Ꮡoneptrmask).ValueSlot;
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
@@ -236,14 +237,16 @@ internal static int64 markroot(ж<gcWork> gcw, uint32 i, bool flushBgCredit) {
     case {} when work.baseData <= i && i < work.baseBSS: {
         workCounter = ᏑgcController.ᏑglobalsScanWork;
         foreach (var (_, datap) in range(activeModules())) {
-            workDone += markrootBlock(datap.data, datap.edata - datap.data, datap.gcdatamask.bytedata, gcw, (nint)(i - work.baseData));
+            var evalᴛ1 = markrootBlock(datap.data, datap.edata - datap.data, datap.gcdatamask.bytedata, gcw, (nint)(i - work.baseData));
+            workDone += evalᴛ1;
         }
         break;
     }
     case {} when work.baseBSS <= i && i < work.baseSpans: {
         workCounter = ᏑgcController.ᏑglobalsScanWork;
         foreach (var (_, datap) in range(activeModules())) {
-            workDone += markrootBlock(datap.bss, datap.ebss - datap.bss, datap.gcbssmask.bytedata, gcw, (nint)(i - work.baseBSS));
+            var evalᴛ2 = markrootBlock(datap.bss, datap.ebss - datap.bss, datap.gcbssmask.bytedata, gcw, (nint)(i - work.baseBSS));
+            workDone += evalᴛ2;
         }
         break;
     }
@@ -261,7 +264,7 @@ internal static int64 markroot(ж<gcWork> gcw, uint32 i, bool flushBgCredit) {
         break;
     }
     case {} when i == fixedRootCleanups: {
-        for (var cb = (ж<cleanupBlock>)(uintptr)(ᏑgcCleanups.of(cleanupQueue.Ꮡall).Load()); cb != nil; cb = cb.Value.alllink) {
+        for (var cb = @unsafe.Pointer.To<cleanupBlock>(ᏑgcCleanups.of(cleanupQueue.Ꮡall).Load()); cb != nil; cb = cb.Value.alllink) {
             // N.B. This only needs to synchronize with cleanup execution, which only resets these blocks.
             // All cleanup queueing happens during sweep.
             var n = (uintptr)atomic.Load(cb.of(cleanupBlock.Ꮡn));
@@ -294,7 +297,7 @@ internal static int64 markroot(ж<gcWork> gcw, uint32 i, bool flushBgCredit) {
         // scanstack must be done on the system stack in case
         // we're trying to scan our own stack.
         var gpʗ1 = gp;
-        systemstack(() => {
+        systemstack([GoFunc("markroot.func1")] () => {
             // If this is a self-scan, put the user G in
             // _Gwaiting to prevent self-deadlock. It may
             // already be in _Gwaiting if this is a mark
@@ -320,7 +323,8 @@ internal static int64 markroot(ж<gcWork> gcw, uint32 i, bool flushBgCredit) {
             if ((~gpʗ1).gcscandone) {
                 @throw(gAlreadyScannedˢ);
             }
-            workDone += scanstack(gpʗ1, gcw);
+            var evalᴛ3 = scanstack(gpʗ1, gcw);
+            workDone += evalᴛ3;
             gpʗ1.Value.gcscandone = true;
             resumeG(stopped);
 
@@ -363,7 +367,7 @@ internal static int64 markrootBlock(uintptr b0, uintptr n0, ж<uint8> ptrmask0, 
         return 0;
     }
     var b = b0 + off;
-    var ptrmask = (ж<uint8>)(uintptr)(add(@unsafe.Pointer.FromPinnedBox(ptrmask0), (uintptr)shard * (uintptr)(rootBlockBytes / (8 * goarch.PtrSize))));
+    var ptrmask = @unsafe.Pointer.To<uint8>(add(@unsafe.Pointer.FromPinnedBox(ptrmask0), (uintptr)shard * (uintptr)(rootBlockBytes / (8 * goarch.PtrSize))));
     var n = (uintptr)rootBlockBytes;
     if (off + n > n0) {
         n = n0 - off;
@@ -401,7 +405,8 @@ internal static void markrootFreeGStacks() {
         }
     }
 
-    var q = new gQueue(list.head, tail.guintptr(), list.size);
+    var evalᴛ1 = tail.guintptr();
+    var q = new gQueue(list.head, evalᴛ1, list.size);
 
     // Put Gs back on the free list.
     @lock(Ꮡsched.of(schedt.ᏑgFree).of(schedt_gFree.Ꮡlock));
@@ -439,7 +444,9 @@ internal static void markrootSpans(ж<gcWork> gcw, nint shard) {
 
     // Find the arena and page index into that arena for this shard.
     arenaIdx ai = mheap_.markArenas[shard / (nint)(pagesPerArena / pagesPerSpanRoot)];
-    var ha = mheap_.arenas[ai.l1()].Value[ai.l2()];
+    var evalᴛ1 = ai.l1();
+    var evalᴛ2 = ai.l2();
+    var ha = mheap_.arenas[evalᴛ1].Value[evalᴛ2];
     nuint arenaPage = (nuint)((uintptr)shard * (uintptr)pagesPerSpanRoot % (uintptr)pagesPerArena);
 
     // Construct slice of bitmap which we'll iterate over.
@@ -509,13 +516,13 @@ internal static void gcScanFinalizer(ж<specialfinalizer> Ꮡspf, ж<mspan> Ꮡs
     // Don't mark finalized object, but scan it so we retain everything it points to.
 
     // A finalizer can be set for an inner byte of an object, find object beginning.
-    var Δp = s.@base() + spf.special.offset / s.elemsize * s.elemsize;
+    var p = s.@base() + spf.special.offset / s.elemsize * s.elemsize;
 
     // Mark everything that can be reached from
     // the object (but *not* the object itself or
     // we'll never collect it).
     if (!s.spanclass.noscan()) {
-        scanObject(Δp, gcw);
+        scanObject(p, gcw);
     }
 
     // The special itself is also a root.
@@ -555,7 +562,7 @@ internal static void gcAssistAlloc(ж<g> Ꮡgp) {
                 gpΔ1.Value.bubble = default;
                 var bubbleʗ1 = bubble;
                 var gpʗ1 = gpΔ1;
-                defer(() => {
+                defer([GoFunc("gcAssistAlloc.func1")] () => {
                     gpʗ1.Value.bubble = bubbleʗ1;
                 }, ref ᒐ);
             }
@@ -579,9 +586,9 @@ retry:
             // If the CPU limiter is enabled, intentionally don't
             // assist to reduce the amount of CPU time spent in the GC.
             if (enteredMarkAssistForTracing) {
-                var Δtrace = traceAcquire();
-                if (Δtrace.ok()) {
-                    Δtrace.GCMarkAssistDone();
+                var trace = traceAcquire();
+                if (trace.ok()) {
+                    trace.GCMarkAssistDone();
                     // Set this *after* we trace the end to make sure
                     // that we emit an in-progress event if this is
                     // the first event for the goroutine in the trace
@@ -590,7 +597,7 @@ retry:
                     // goroutine's trace state, and it must be atomic
                     // with respect to the tracer.
                     gp.inMarkAssist = false;
-                    traceRelease(Δtrace);
+                    traceRelease(trace);
                 } else {
                     // This state is tracked even if tracing isn't enabled.
                     // It's only used by the new tracer.
@@ -637,9 +644,9 @@ retry:
                 // We were able to steal all of the credit we
                 // needed.
                 if (enteredMarkAssistForTracing) {
-                    var Δtrace = traceAcquire();
-                    if (Δtrace.ok()) {
-                        Δtrace.GCMarkAssistDone();
+                    var trace = traceAcquire();
+                    if (trace.ok()) {
+                        trace.GCMarkAssistDone();
                         // Set this *after* we trace the end to make sure
                         // that we emit an in-progress event if this is
                         // the first event for the goroutine in the trace
@@ -648,7 +655,7 @@ retry:
                         // goroutine's trace state, and it must be atomic
                         // with respect to the tracer.
                         gp.inMarkAssist = false;
-                        traceRelease(Δtrace);
+                        traceRelease(trace);
                     } else {
                         // This state is tracked even if tracing isn't enabled.
                         // It's only used by the new tracer.
@@ -660,13 +667,13 @@ retry:
             }
         }
         if (!enteredMarkAssistForTracing) {
-            var Δtrace = traceAcquire();
-            if (Δtrace.ok()) {
-                Δtrace.GCMarkAssistStart();
+            var trace = traceAcquire();
+            if (trace.ok()) {
+                trace.GCMarkAssistStart();
                 // Set this *after* we trace the start, otherwise we may
                 // emit an in-progress event for an assist we're about to start.
                 gp.inMarkAssist = true;
-                traceRelease(Δtrace);
+                traceRelease(trace);
             } else {
                 gp.inMarkAssist = true;
             }
@@ -679,7 +686,7 @@ retry:
         }
 
         // Perform assist work
-        systemstack(() => {
+        systemstack([GoFunc("gcAssistAlloc.func2")] () => {
             gcAssistAlloc1(Ꮡgp, scanWork);
             // The user stack may have moved, so this can't touch
             // anything on it until it returns from systemstack.
@@ -721,9 +728,9 @@ retry:
             // this G's assist debt, or the GC cycle is over.
         }
         if (enteredMarkAssistForTracing) {
-            var Δtrace = traceAcquire();
-            if (Δtrace.ok()) {
-                Δtrace.GCMarkAssistDone();
+            var trace = traceAcquire();
+            if (trace.ok()) {
+                trace.GCMarkAssistDone();
                 // Set this *after* we trace the end to make sure
                 // that we emit an in-progress event if this is
                 // the first event for the goroutine in the trace
@@ -732,7 +739,7 @@ retry:
                 // goroutine's trace state, and it must be atomic
                 // with respect to the tracer.
                 gp.inMarkAssist = false;
-                traceRelease(Δtrace);
+                traceRelease(trace);
             } else {
                 // This state is tracked even if tracing isn't enabled.
                 // It's only used by the new tracer.
@@ -781,7 +788,7 @@ internal static void gcAssistAlloc1(ж<g> Ꮡgp, int64 scanWork) {
     // Limiter event tracking might be disabled if we end up here
     // while on a mark worker.
     var startTime = nanotime();
-    var trackLimiterEvent = (~gp.m).p.ptr().of(runtime_package.Δp.ᏑlimiterEvent).start(limiterEventMarkAssist, startTime);
+    var trackLimiterEvent = (~gp.m).p.ptr().of(p.ᏑlimiterEvent).start(limiterEventMarkAssist, startTime);
 
     gcBeginWork();
 
@@ -790,7 +797,7 @@ internal static void gcAssistAlloc1(ж<g> Ꮡgp, int64 scanWork) {
 
     // drain own cached work first in the hopes that it
     // will be more cache friendly.
-    var gcw = (~(~getg()).m).p.ptr().of(runtime_package.Δp.Ꮡgcw);
+    var gcw = (~(~getg()).m).p.ptr().of(p.Ꮡgcw);
     var workDone = gcDrainN(gcw, scanWork);
 
     casgstatus(Ꮡgp, _Gwaiting, _Grunning);
@@ -818,7 +825,7 @@ internal static void gcAssistAlloc1(ж<g> Ꮡgp, int64 scanWork) {
     var pp = (~gp.m).p.ptr();
     pp.Value.gcAssistTime += duration;
     if (trackLimiterEvent) {
-        pp.of(runtime_package.Δp.ᏑlimiterEvent).stop(limiterEventMarkAssist, now);
+        pp.of(p.ᏑlimiterEvent).stop(limiterEventMarkAssist, now);
     }
     if ((~pp).gcAssistTime > gcAssistTimeSlack) {
         ᏑgcController.ᏑassistTime.Add((~pp).gcAssistTime);
@@ -966,13 +973,15 @@ internal static int64 scanstack(ж<g> Ꮡgp, ж<gcWork> gcw) {
     ref var gp = ref Ꮡgp.DerefOrNull();
 
     if ((readgstatus(Ꮡgp) & (uint32)_Gscan) == 0) {
-        print((@string)"runtime:scanstack: gp=", Ꮡgp.OrTypedNil(), (@string)", goid=", gp.goid, (@string)", gp->atomicstatus=", (Δhex)(uint64)readgstatus(Ꮡgp), (@string)"\n");
+        var evalᴛ1 = readgstatus(Ꮡgp);
+        print((@string)"runtime:scanstack: gp=", Ꮡgp.OrTypedNil(), (@string)", goid=", gp.goid, (@string)", gp->atomicstatus=", (hex)(uint64)evalᴛ1, (@string)"\n");
         @throw(scanstackBadStatusˢ);
     }
 
     switch ((readgstatus(Ꮡgp) & ~(uint32)_Gscan)) {
     default: {
-        print((@string)"runtime: gp=", Ꮡgp.OrTypedNil(), (@string)", goid=", gp.goid, (@string)", gp->atomicstatus=", readgstatus(Ꮡgp), (@string)"\n");
+        var evalᴛ2 = readgstatus(Ꮡgp);
+        print((@string)"runtime: gp=", Ꮡgp.OrTypedNil(), (@string)", goid=", gp.goid, (@string)", gp->atomicstatus=", evalᴛ2, (@string)"\n");
         @throw(markBadStatusˢ);
         break;
     }
@@ -980,7 +989,8 @@ internal static int64 scanstack(ж<g> Ꮡgp, ж<gcWork> gcw) {
         return 0;
     }
     case var ᴛ when ᴛ == _Grunning: {
-        print((@string)"runtime: gp=", Ꮡgp.OrTypedNil(), (@string)", goid=", gp.goid, (@string)", gp->atomicstatus=", readgstatus(Ꮡgp), (@string)"\n");
+        var evalᴛ3 = readgstatus(Ꮡgp);
+        print((@string)"runtime: gp=", Ꮡgp.OrTypedNil(), (@string)", goid=", gp.goid, (@string)", gp->atomicstatus=", evalᴛ3, (@string)"\n");
         @throw(scanstackGoroutineNotˢ);
         break;
     }
@@ -1006,9 +1016,9 @@ internal static int64 scanstack(ж<g> Ꮡgp, ж<gcWork> gcw) {
 
     // Keep statistics for initial stack size calculation.
     // Note that this accumulates the scanned size, not the allocated size.
-    var Δp = (~(~getg()).m).p.ptr();
-    Δp.Value.scannedStackSize += (uint64)scannedSize;
-    Δp.Value.scannedStacks++;
+    var p = (~(~getg()).m).p.ptr();
+    p.Value.scannedStackSize += (uint64)scannedSize;
+    p.Value.scannedStacks++;
 
     if (isShrinkStackSafe(Ꮡgp)) {
         // Shrink the stack if not much of it is being used.
@@ -1026,7 +1036,7 @@ internal static int64 scanstack(ж<g> Ꮡgp, ж<gcWork> gcw) {
     }
 
     if (debugScanConservative && gp.asyncSafePoint) {
-        print((@string)"scanning async preempted goroutine ", gp.goid, (@string)" stack [", (Δhex)(uint64)gp.stack.lo, (@string)",", (Δhex)(uint64)gp.stack.hi, (@string)")\n");
+        print((@string)"scanning async preempted goroutine ", gp.goid, (@string)" stack [", (hex)(uint64)gp.stack.lo, (@string)",", (hex)(uint64)gp.stack.hi, (@string)")\n");
     }
 
     // Scan the saved context register. This is effectively a live
@@ -1095,7 +1105,7 @@ internal static int64 scanstack(ж<g> Ꮡgp, ж<gcWork> gcw) {
         obj.setRecord(nil); // Don't scan it again.
         if (stackTraceDebug) {
             printlock();
-            print((@string)"  live stkobj at", (Δhex)(uint64)(state.stack.lo + (uintptr)obj.off), (@string)"of size", obj.size);
+            print((@string)"  live stkobj at", (hex)(uint64)(state.stack.lo + (uintptr)obj.off), (@string)"of size", obj.size);
             if (conservative) {
                 print((@string)" (conservative)");
             }
@@ -1122,7 +1132,7 @@ internal static int64 scanstack(ж<g> Ꮡgp, ж<gcWork> gcw) {
                 if (obj.r == nil) { // reachable
                     continue;
                 }
-                println((@string)"  dead stkobj at", (Δhex)(uint64)(gp.stack.lo + (uintptr)obj.off), (@string)"of size", obj.r.size);
+                println((@string)"  dead stkobj at", (hex)(uint64)(gp.stack.lo + (uintptr)obj.off), (@string)"of size", obj.r.size);
                 // Note: not necessarily really dead - only reachable-from-ptr dead.
             }
         }
@@ -1150,7 +1160,7 @@ internal static void scanframeworker(ж<stkframe> Ꮡframe, ж<stackScanState> �
     var isDebugCall = frame.fn.valid() && frame.fn.funcID == abi.FuncID_debugCallV2;
     if (state.conservative || isAsyncPreempt || isDebugCall) {
         if (debugScanConservative) {
-            println((@string)"conservatively scanning function", funcname(frame.fn), (@string)"at PC", (Δhex)(uint64)frame.continpc);
+            println((@string)"conservatively scanning function", funcname(frame.fn), (@string)"at PC", (hex)(uint64)frame.continpc);
         }
 
         // Conservatively scan the frame. Unlike the precise
@@ -1230,7 +1240,7 @@ internal static void scanframeworker(ж<stkframe> Ꮡframe, ж<stackScanState> �
                 continue;
             }
             if (stackTraceDebug) {
-                println((@string)"stkobj at", (Δhex)(uint64)ptr, (@string)"of size", obj.size);
+                println((@string)"stkobj at", (hex)(uint64)ptr, (@string)"of size", obj.size);
             }
             state.addObject(ptr, obj);
         }
@@ -1589,13 +1599,13 @@ internal static void scanblock(uintptr b0, uintptr n0, ж<uint8> ptrmask, ж<gcW
         for (nint j = 0; j < 8 && i < n; j++) {
             if ((bits & 1) != 0) {
                 // Same work as in scanObject; see comments there.
-                var Δp = ~(ж<uintptr>)(uintptr)((@unsafe.Pointer)(b + i));
-                if (Δp != 0) {
-                    if (Ꮡstk != nil && Δp >= stk.stack.lo && Δp < stk.stack.hi) {
-                        Ꮡstk.putPtr(Δp, false);
+                var p = ~@unsafe.Pointer.To<uintptr>((@unsafe.Pointer)(b + i));
+                if (p != 0) {
+                    if (Ꮡstk != nil && p >= stk.stack.lo && p < stk.stack.hi) {
+                        Ꮡstk.putPtr(p, false);
                     } else {
-                        if (!tryDeferToSpanScan(Δp, gcw)) {
-                            var (obj, span, objIndex) = findObject(Δp, b, i); if (obj != 0) {
+                        if (!tryDeferToSpanScan(p, gcw)) {
+                            var (obj, span, objIndex) = findObject(p, b, i); if (obj != 0) {
                                 greyobject(obj, b, i, span, gcw, objIndex);
                             }
                         }
@@ -1625,17 +1635,17 @@ internal static void scanConservative(uintptr b, uintptr n, ж<uint8> ptrmask, �
 
     if (debugScanConservative) {
         printlock();
-        print((@string)"conservatively scanning [", (Δhex)(uint64)b, (@string)",", (Δhex)(uint64)(b + n), (@string)")\n");
-        hexdumpWords(b, n, (uintptr Δp, hexdumpMarker m) => {
+        print((@string)"conservatively scanning [", (hex)(uint64)b, (@string)",", (hex)(uint64)(b + n), (@string)")\n");
+        hexdumpWords(b, n, [GoFunc("scanConservative.func1")] (uintptr p, hexdumpMarker m) => {
             if (ptrmask != nil) {
-                var word = (Δp - b) / (uintptr)goarch.PtrSize;
+                var word = (p - b) / (uintptr)goarch.PtrSize;
                 var bits = addb(ptrmask, word / 8).Value;
                 if ((byte)((bits >> (int)(word % 8)) & 1) == 0) {
                     return;
                 }
             }
 
-            var val = ~(ж<uintptr>)(uintptr)((@unsafe.Pointer)Δp);
+            var val = ~@unsafe.Pointer.To<uintptr>((@unsafe.Pointer)p);
             if (Ꮡstate != nil && Ꮡstate.Value.stack.lo <= val && val < Ꮡstate.Value.stack.hi) {
                 m.start();
                 println((@string)"ptr to stack");
@@ -1678,7 +1688,7 @@ internal static void scanConservative(uintptr b, uintptr n, ж<uint8> ptrmask, �
             }
         }
 
-        var val = ~(ж<uintptr>)(uintptr)((@unsafe.Pointer)(b + i));
+        var val = ~@unsafe.Pointer.To<uintptr>((@unsafe.Pointer)(b + i));
 
         // Check if val points into the stack.
         if (Ꮡstate != nil && state.stack.lo <= val && val < state.stack.hi) {
@@ -1723,7 +1733,7 @@ internal static void scanConservative(uintptr b, uintptr n, ж<uint8> ptrmask, �
 //
 //go:nowritebarrier
 internal static void shade(uintptr b) {
-    var gcw = (~(~getg()).m).p.ptr().of(runtime_package.Δp.Ꮡgcw);
+    var gcw = (~(~getg()).m).p.ptr().of(p.Ꮡgcw);
     if (!tryDeferToSpanScan(b, gcw)) {
         var (obj, span, objIndex) = findObject(b, 0, 0); if (obj != 0) {
             greyobject(obj, 0, 0, span, gcw, objIndex);
@@ -1760,11 +1770,11 @@ internal static void greyobject(uintptr obj, uintptr @base, uintptr off, ж<mspa
             return;
         }
         if (debug.checkfinalizers > 1) {
-            print((@string)"  mark ", (Δhex)(uint64)obj, (@string)" found at *(", (Δhex)(uint64)@base, (@string)"+", (Δhex)(uint64)off, (@string)")\n");
+            print((@string)"  mark ", (hex)(uint64)obj, (@string)" found at *(", (hex)(uint64)@base, (@string)"+", (hex)(uint64)off, (@string)")\n");
         }
     } else {
         if (debug.gccheckmark > 0 && span.isFree(objIndex)) {
-            print((@string)"runtime: marking free object ", (Δhex)(uint64)obj, (@string)" found at *(", (Δhex)(uint64)@base, (@string)"+", (Δhex)(uint64)off, (@string)")\n");
+            print((@string)"runtime: marking free object ", (hex)(uint64)obj, (@string)" found at *(", (hex)(uint64)@base, (@string)"+", (hex)(uint64)off, (@string)")\n");
             gcDumpObject(baseˢ, @base, off);
             gcDumpObject(objˢ, obj, ~(uintptr)0);
             getg().Value.m.Value.traceback = 2;
@@ -1806,12 +1816,12 @@ internal static void greyobject(uintptr obj, uintptr @base, uintptr off, ж<mspa
 // field at byte offset off in obj.
 internal static void gcDumpObject(@string label, uintptr obj, uintptr off) {
     var s = spanOf(obj);
-    print(label, (@string)"=", (Δhex)(uint64)obj);
+    print(label, (@string)"=", (hex)(uint64)obj);
     if (s == nil) {
         print((@string)" s=nil\n");
         return;
     }
-    print((@string)" s.base()=", (Δhex)(uint64)s.@base(), (@string)" s.limit=", (Δhex)(uint64)s.limit, (@string)" s.spanclass=", s.spanclass, (@string)" s.elemsize=", s.elemsize, (@string)" s.state=");
+    print((@string)" s.base()=", (hex)(uint64)s.@base(), (@string)" s.limit=", (hex)(uint64)s.limit, (@string)" s.spanclass=", s.spanclass, (@string)" s.elemsize=", s.elemsize, (@string)" s.state=");
     var state = s.Ꮡstate.get(); if (0 <= state && (nint)state < len(mSpanStateNames)) {
         print(mSpanStateNames[state], (@string)"\n");
     } else {
@@ -1838,7 +1848,7 @@ internal static void gcDumpObject(@string label, uintptr obj, uintptr off) {
             print((@string)" ...\n");
             skipped = false;
         }
-        print((@string)" *(", label, (@string)"+", i, (@string)") = ", (Δhex)(uint64)(~(ж<uintptr>)(uintptr)((@unsafe.Pointer)(obj + i))));
+        print((@string)" *(", label, (@string)"+", i, (@string)") = ", (hex)(uint64)(~@unsafe.Pointer.To<uintptr>((@unsafe.Pointer)(obj + i))));
         if (i == off) {
             print((@string)" <==");
         }
@@ -1885,7 +1895,7 @@ internal static void gcmarknewobject(ж<mspan> Ꮡspan, uintptr obj) {
         atomic.Or8(arena.at(heapArena.ᏑpageMarks, (ulong)(pageIdx)), pageMask);
     }
 
-    var gcw = (~(~getg()).m).p.ptr().of(runtime_package.Δp.Ꮡgcw);
+    var gcw = (~(~getg()).m).p.ptr().of(p.Ꮡgcw);
     gcw.bytesMarked += (uint64)span.elemsize;
 }
 
@@ -1895,12 +1905,12 @@ internal static void gcmarknewobject(ж<mspan> Ꮡspan, uintptr obj) {
 internal static void gcMarkTinyAllocs() {
     assertWorldStopped();
 
-    foreach (var (_, Δp) in range(allp)) {
-        var c = Δp.Value.mcache;
+    foreach (var (_, p) in range(allp)) {
+        var c = p.Value.mcache;
         if (c == nil || c.tiny == 0) {
             continue;
         }
-        var gcw = Δp.of(runtime_package.Δp.Ꮡgcw);
+        var gcw = p.of(runtime_package.p.Ꮡgcw);
         if (!tryDeferToSpanScan(c.tiny, gcw)) {
             var (_, span, objIndex) = findObject(c.tiny, 0, 0);
             greyobject(c.tiny, 0, 0, span, gcw, objIndex);

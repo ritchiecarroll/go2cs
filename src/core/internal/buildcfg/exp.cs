@@ -30,7 +30,7 @@ partial struct ExperimentFlags {
 // configuration and any variation from this is an experiment.
 public static readonly ж<ExperimentFlags> ᏑExperiment = new StaticBox<ExperimentFlags>(default(ExperimentFlags));
 public static ref ExperimentFlags Experiment => ref ((StaticBox<ExperimentFlags>)ᏑExperiment).ValueSlot;
-internal static void initᴛExperiment() { Experiment = func(ExperimentFlags () => {
+internal static void initᴛExperiment() { Experiment = func([GoFunc("init.func1")] ExperimentFlags () => {
     var (flags, err) = ParseGOEXPERIMENT(GOOS, GOARCH, envOr("GOEXPERIMENT", defaultGOEXPERIMENT));
     if (err != nil) {
         Error = err;
@@ -65,20 +65,21 @@ private static readonly @string regabiˢᵇ = "regabi"u8;
 //
 // TODO(mdempsky): Move to [internal/goexperiment].
 public static (ж<ExperimentFlags>, error) ParseGOEXPERIMENT(@string goos, @string goarch, @string goexp) {
+    ref var retᴛ1 = ref heap<ж<ExperimentFlags>>(out var Ꮡretᴛ1);
+    ref var retᴛ2 = ref heap<error>(out var Ꮡretᴛ2);
     // regabiSupported is set to true on platforms where register ABI is
     // supported and enabled by default.
     // regabiAlwaysOn is set to true on platforms where register ABI is
     // always on.
     bool regabiSupported = default;
     bool regabiAlwaysOn = default;
-    var exprᴛ1 = goarch;
     switch (ᐧ) {
-    case {} when exprᴛ1 == "amd64"u8 || exprᴛ1 == "arm64"u8 || exprᴛ1 == "loong64"u8 || exprᴛ1 == "ppc64le"u8 || exprᴛ1 == "ppc64"u8 || exprᴛ1 == "riscv64"u8: {
+    case {} when goarch == "amd64"u8 || goarch == "arm64"u8 || goarch == "loong64"u8 || goarch == "ppc64le"u8 || goarch == "ppc64"u8 || goarch == "riscv64"u8: {
         regabiAlwaysOn = true;
         regabiSupported = true;
         break;
     }
-    case {} when exprᴛ1 == "s390x"u8: {
+    case {} when goarch == "s390x"u8: {
         regabiSupported = true;
         break;
     }}
@@ -116,8 +117,10 @@ public static (ж<ExperimentFlags>, error) ParseGOEXPERIMENT(@string goos, @stri
         var rt = rv.Type();
         for (nint i = 0; i < rt.NumField(); i++) {
             var field = rv.Field(i);
+            var evalᴛ1 = rt.Field(i);
+            var evalᴛ2 = strings.ToLower(evalᴛ1.Name);
             var fieldʗ1 = field;
-                        names[strings.ToLower(rt.Field(i).Name)] = (bool p1) => fieldʗ1.SetBool(p1);
+                        names[evalᴛ2] = (bool p1) => fieldʗ1.SetBool(p1);
         }
 
         // "regabi" is an alias for all working regabi
@@ -125,33 +128,46 @@ public static (ж<ExperimentFlags>, error) ParseGOEXPERIMENT(@string goos, @stri
         // this as an alias make both "regabi" and "noregabi"
         // do the right thing.
         var flagsʗ1 = flags;
-        names[regabiˢ] = (bool v) => {
+        names[regabiˢ] = [GoFunc("ParseGOEXPERIMENT.func1")] (bool v) => {
             flagsʗ1.RegabiWrappers = v;
             flagsʗ1.RegabiArgs = v;
         };
 
         // Parse names.
-        foreach (var iᴛ1 in range<@string>(strings.SplitSeq(goexp, ",").Invoke)) {
-            var f = iᴛ1;
+        // for f := range strings.SplitSeq(goexp, ",")
+        var seqᴛ1 = strings.SplitSeq(goexp, ",");
+        var rangeᴛ1 = new golib.RangeFuncState();
+        nint nextᴛ1 = default;
+        var flagsʗ2 = flags;
+        var namesʗ1 = names;
+        seqᴛ1([GoFunc("ParseGOEXPERIMENT-range1")] (@string f) => {
+            rangeᴛ1.Enter();
             if (f == ""u8) {
-                continue;
+                return rangeᴛ1.Continue();
             }
             if (f == "none"u8) {
                 // GOEXPERIMENT=none disables all experiment flags.
                 // This is used by cmd/dist, which doesn't know how
                 // to build with any experiment flags.
-                flags.Flags = new goexperiment.Flags();
-                continue;
+                flagsʗ2.Flags = new goexperiment.Flags();
+                return rangeᴛ1.Continue();
             }
             var val = true;
             if (strings.HasPrefix(f, "no")) {
                 (f, val) = (f[2..], false);
             }
-            var (set, ok) = names[f, ꟷ];
+            var (set, ok) = namesʗ1[f, ꟷ];
             if (!ok) {
-                return (default, fmt.Errorf("unknown GOEXPERIMENT %s"u8, f));
+                (Ꮡretᴛ1.ValueSlot, Ꮡretᴛ2.ValueSlot) = (default, fmt.Errorf("unknown GOEXPERIMENT %s"u8, f));
+                nextᴛ1 = -1;
+                return rangeᴛ1.Break();
             }
             set(val);
+            return rangeᴛ1.Continue();
+        });
+        rangeᴛ1.Exit();
+        if (nextᴛ1 == -1) {
+            return (retᴛ1, retᴛ2);
         }
     }
 
@@ -173,7 +189,7 @@ public static (ж<ExperimentFlags>, error) ParseGOEXPERIMENT(@string goos, @stri
 
 // String returns the canonical GOEXPERIMENT string to enable this experiment
 // configuration. (Experiments in the same state as in the baseline are elided.)
-public static @string String(this ж<ExperimentFlags> Ꮡexp) {
+internal static @string String⁔(/*this*/ ж<ExperimentFlags> Ꮡexp) {
     return strings.Join(expList(Ꮡexp.ᏑFlags, Ꮡexp.Ꮡbaseline, false), ",");
 }
 
@@ -184,7 +200,7 @@ public static @string String(this ж<ExperimentFlags> Ꮡexp) {
 internal static slice<@string> expList(ж<goexperiment.Flags> exp, ж<goexperiment.Flags> @base, bool all) {
     slice<@string> list = default;
     var rv = reflect.ValueOf(exp.OrTypedNil()).Elem();
-    reflectꓸValue rBase = new(nil);
+    reflect.Value rBase = new(nil);
     if (@base != nil) {
         rBase = reflect.ValueOf(@base.OrTypedNil()).Elem();
     }
@@ -209,13 +225,13 @@ internal static slice<@string> expList(ж<goexperiment.Flags> exp, ж<goexperime
 
 // Enabled returns a list of enabled experiments, as
 // lower-cased experiment names.
-public static slice<@string> Enabled(this ж<ExperimentFlags> Ꮡexp) {
+internal static slice<@string> Enabled⁔(/*this*/ ж<ExperimentFlags> Ꮡexp) {
     return expList(Ꮡexp.ᏑFlags, nil, false);
 }
 
 // All returns a list of all experiment settings.
 // Disabled experiments appear in the list prefixed by "no".
-public static slice<@string> All(this ж<ExperimentFlags> Ꮡexp) {
+internal static slice<@string> All⁔(/*this*/ ж<ExperimentFlags> Ꮡexp) {
     return expList(Ꮡexp.ᏑFlags, nil, true);
 }
 

@@ -45,11 +45,11 @@ private static readonly @string xmlNameᵇ = "XMLName"u8;
 internal static readonly ж<sync.Map> ᏑtinfoMap = new StaticBox<sync.Map>(default(sync.Map));
 internal static ref sync.Map tinfoMap => ref ((StaticBox<sync.Map>)ᏑtinfoMap).ValueSlot; // map[reflect.Type]*typeInfo
 
-internal static reflectꓸType nameType = reflect.TypeFor<Name>();
+internal static reflect.Type nameType = reflect.TypeFor<Name>();
 
 // getTypeInfo returns the typeInfo structure with details necessary
 // for marshaling and unmarshaling typ.
-internal static (ж<typeInfo>, error) getTypeInfo(reflectꓸType typ) {
+internal static (ж<typeInfo>, error) getTypeInfo(reflect.Type typ) {
     var (tiΔ1, ok) = ᏑtinfoMap.Load(typ); if (ok) {
         return (tiΔ1._<ж<typeInfo>>(), default);
     }
@@ -66,7 +66,7 @@ internal static (ж<typeInfo>, error) getTypeInfo(reflectꓸType typ) {
             // For embedded structs, embed its fields.
             if (f.Anonymous) {
                 var t = f.Type;
-                if (t.Kind() == reflect.ΔPointer) {
+                if (t.Kind() == reflect.Pointer) {
                     t = t.Elem();
                 }
                 if (t.Kind() == reflect.Struct) {
@@ -113,7 +113,7 @@ internal static (ж<typeInfo>, error) getTypeInfo(reflectꓸType typ) {
 }
 
 // structFieldInfo builds and returns a fieldInfo for f.
-internal static (ж<fieldInfo>, error) structFieldInfo(reflectꓸType typ, ref reflect.StructField f) {
+internal static (ж<fieldInfo>, error) structFieldInfo(reflect.Type typ, ref reflect.StructField f) {
     var finfo = Ꮡ(new fieldInfo(idx: f.Index));
 
     // Split the tag from the xml namespace if necessary.
@@ -129,33 +129,32 @@ internal static (ж<fieldInfo>, error) structFieldInfo(reflectꓸType typ, ref r
     } else {
         tag = tokens[0];
         foreach (var (_, flag) in range(tokens[1..])) {
-            var exprᴛ1 = flag;
             switch (ᐧ) {
-            case {} when exprᴛ1 == "attr"u8: {
+            case {} when flag == "attr"u8: {
                 finfo.flags |= (fieldFlags)(fAttr);
                 break;
             }
-            case {} when exprᴛ1 == "cdata"u8: {
+            case {} when flag == "cdata"u8: {
                 finfo.flags |= (fieldFlags)(fCDATA);
                 break;
             }
-            case {} when exprᴛ1 == "chardata"u8: {
+            case {} when flag == "chardata"u8: {
                 finfo.flags |= (fieldFlags)(fCharData);
                 break;
             }
-            case {} when exprᴛ1 == "innerxml"u8: {
+            case {} when flag == "innerxml"u8: {
                 finfo.flags |= (fieldFlags)(fInnerXML);
                 break;
             }
-            case {} when exprᴛ1 == "comment"u8: {
+            case {} when flag == "comment"u8: {
                 finfo.flags |= (fieldFlags)(fComment);
                 break;
             }
-            case {} when exprᴛ1 == "any"u8: {
+            case {} when flag == "any"u8: {
                 finfo.flags |= (fieldFlags)(fAny);
                 break;
             }
-            case {} when exprᴛ1 == "omitempty"u8: {
+            case {} when flag == "omitempty"u8: {
                 finfo.flags |= (fieldFlags)(fOmitEmpty);
                 break;
             }}
@@ -187,15 +186,17 @@ internal static (ж<fieldInfo>, error) structFieldInfo(reflectꓸType typ, ref r
             valid = false;
         }
         if (!valid) {
+            var evalᴛ1 = f.Tag.Get(xmlˢ);
             return (default, fmt.Errorf("xml: invalid tag in field %s of type %s: %q"u8,
-                f.Name, typ, f.Tag.Get(xmlˢ)));
+                f.Name, typ, evalᴛ1));
         }
     }
 
     // Use of xmlns without a name is not allowed.
     if (finfo.xmlns != ""u8 && tag == ""u8) {
+        var evalᴛ2 = f.Tag.Get(xmlˢ);
         return (default, fmt.Errorf("xml: namespace without name in field %s of type %s: %q"u8,
-            f.Name, typ, f.Tag.Get(xmlˢ)));
+            f.Name, typ, evalᴛ2));
     }
 
     if (f.Name == xmlName) {
@@ -251,8 +252,8 @@ internal static (ж<fieldInfo>, error) structFieldInfo(reflectꓸType typ, ref r
 // lookupXMLName returns the fieldInfo for typ's XMLName field
 // in case it exists and has a valid xml field tag, otherwise
 // it returns nil.
-internal static ж<fieldInfo> /*xmlname*/ lookupXMLName(reflectꓸType typ) {
-    while (typ.Kind() == reflect.ΔPointer) {
+internal static ж<fieldInfo> /*xmlname*/ lookupXMLName(reflect.Type typ) {
+    while (typ.Kind() == reflect.Pointer) {
         typ = typ.Elem();
     }
     if (typ.Kind() != reflect.Struct) {
@@ -281,7 +282,7 @@ internal static ж<fieldInfo> /*xmlname*/ lookupXMLName(reflectꓸType typ) {
 // A conflict occurs when the path (parent + name) to a field is
 // itself a prefix of another path, or when two paths match exactly.
 // It is okay for field paths to share a common, shorter prefix.
-internal static error addFieldInfo(reflectꓸType typ, ж<typeInfo> Ꮡtinfo, ref fieldInfo newf) {
+internal static error addFieldInfo(reflect.Type typ, ж<typeInfo> Ꮡtinfo, ref fieldInfo newf) {
     ref var tinfo = ref Ꮡtinfo.DerefOrNull();
     var conflictsᴷ = new stackAppend<nint>();
 
@@ -356,12 +357,12 @@ break_Loop:;
 // A TagPathError represents an error in the unmarshaling process
 // caused by the use of field tags with conflicting paths.
 partial struct TagPathError {
-    public reflectꓸType Struct;
+    public reflect.Type Struct;
     public @string Field1, Tag1;
     public @string Field2, Tag2;
 }
 
-public static @string Error(this ref TagPathError e) {
+internal static @string Error⁔(/*this*/ ref TagPathError e) {
     return fmt.Sprintf("%s field %q with tag %q conflicts with field %q with tag %q"u8, e.Struct, e.Field1, e.Tag1, e.Field2, e.Tag2);
 }
 
@@ -373,14 +374,14 @@ internal const bool dontInitNilPointers = false;
 // initNilPointers, it initializes and dereferences pointers as necessary.
 // When passed dontInitNilPointers and a nil pointer is reached, the function
 // returns a zero reflect.Value.
-internal static reflectꓸValue value(this ref fieldInfo finfo, reflectꓸValue v, bool shouldInitNilPointers) {
+internal static reflect.Value value⁔(/*this*/ ref fieldInfo finfo, reflect.Value v, bool shouldInitNilPointers) {
     foreach (var (i, x) in range(finfo.idx)) {
         if (i > 0) {
             var t = v.Type();
-            if (t.Kind() == reflect.ΔPointer && t.Elem().Kind() == reflect.Struct) {
+            if (t.Kind() == reflect.Pointer && t.Elem().Kind() == reflect.Struct) {
                 if (v.IsNil()) {
                     if (!shouldInitNilPointers) {
-                        return new reflectꓸValue();
+                        return new reflect.Value();
                     }
                     v.Set(reflect.New(v.Type().Elem()));
                 }

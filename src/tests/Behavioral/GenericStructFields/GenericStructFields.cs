@@ -27,7 +27,7 @@ partial struct wrapped<T> {
     internal nint count;
 }
 
-internal static void Main() {
+internal static void main() {
     var container = new Container(
         IntResult: new Result<nint>(
             Value: 42,
@@ -52,7 +52,7 @@ internal static void Main() {
     fmt.Printf("First float value: %f\n"u8, container.FloatValues[0].Value);
     fmt.Printf("Completion status: %t\n"u8, container.Mappings["completed"].Value);
 
-    Δpool<nint> pl = default;
+    pool<nint> pl = default;
     pl.items = append(pl.items, (nint)7, (nint)8);
     var (v, ok) = pl.take();
     fmt.Println(v, ok, new keeper().pool());
@@ -61,13 +61,13 @@ internal static void Main() {
     fmt.Println(w.label, w.tag.show(), w.count);
 }
 
-partial struct Δpool<T> {
+partial struct pool<T> {
     internal slice<T> items;
 }
 
-internal static (T, bool) take<T>(this ref Δpool<T> p) {
+internal static (T, bool) take<T>(this ref pool<T> p) {
     if (len(p.items) == 0) {
-        T zero = GoZero<T>();
+        T zero = builtin.GoZero<T>();
         return (zero, false);
     }
     var v = p.items[len(p.items) - 1];
@@ -78,6 +78,6 @@ internal static (T, bool) take<T>(this ref Δpool<T> p) {
 partial struct keeper {
 }
 
-internal static @string pool(this keeper k) { return "kept"; }
+internal static @string pool⁔(/*this*/ keeper k) { return "kept"; }
 
 } // end main_package

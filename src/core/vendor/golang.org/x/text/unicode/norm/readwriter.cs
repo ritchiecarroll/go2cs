@@ -16,7 +16,7 @@ partial struct normWriter {
 // Write implements the standard write interface.  If the last characters are
 // not at a normalization boundary, the bytes will be buffered for the next
 // write. The remaining bytes will be written on close.
-internal static (nint n, error err) Write(this ж<normWriter> Ꮡw, slice<byte> data) {
+internal static (nint n, error err) Write⁔(/*this*/ ж<normWriter> Ꮡw, slice<byte> data) {
     nint n = default;
     error err = default;
     ref var w = ref Ꮡw.DerefOrNull();
@@ -38,7 +38,7 @@ internal static (nint n, error err) Write(this ж<normWriter> Ꮡw, slice<byte> 
 
         // Write out complete prefix, save remainder.
         // Note that lastBoundary looks back at most 31 runes.
-        nint i = lastBoundary(ref nonnil(ref w).rb.f, w.buf);
+        nint i = lastBoundary(ref builtin.nonnil(ref w).rb.f, w.buf);
         if (i == -1) {
             i = 0;
         }
@@ -54,7 +54,7 @@ internal static (nint n, error err) Write(this ж<normWriter> Ꮡw, slice<byte> 
 }
 
 // Close forces data that remains in the buffer to be written.
-internal static error Close(this ref normWriter w) {
+internal static error Close⁔(/*this*/ ref normWriter w) {
     if (len(w.buf) > 0) {
         var (_, err) = w.w.Write(w.buf);
         if (err != nil) {
@@ -68,7 +68,7 @@ internal static error Close(this ref normWriter w) {
 // by writing f(b) to w. The returned writer may use an
 // internal buffer to maintain state across Write calls.
 // Calling its Close method writes any buffered data to w.
-public static io.WriteCloser Writer(this Form f, io.Writer w) {
+internal static io.WriteCloser Writer⁔(/*this*/ Form f, io.Writer w) {
     var wr = Ꮡ(new normWriter(rb: new reorderBuffer(), w: w));
     wr.Ꮡrb.init(f, default);
     return new normWriterжWriteCloser(wr);
@@ -85,7 +85,7 @@ partial struct normReader {
 }
 
 // Read implements the standard read interface.
-internal static (nint, error) Read(this ж<normReader> Ꮡr, slice<byte> p) {
+internal static (nint, error) Read⁔(/*this*/ ж<normReader> Ꮡr, slice<byte> p) {
     ref var r = ref Ꮡr.DerefOrNull();
 
     for (;;) {
@@ -113,7 +113,7 @@ internal static (nint, error) Read(this ж<normReader> Ꮡr, slice<byte> p) {
         if (AreEqual(err, io.EOF)) {
             r.lastBoundary = len(r.outbuf);
         } else {
-            r.lastBoundary = lastBoundary(ref nonnil(ref r).rb.f, r.outbuf);
+            r.lastBoundary = lastBoundary(ref builtin.nonnil(ref r).rb.f, r.outbuf);
             if (r.lastBoundary == -1) {
                 r.lastBoundary = 0;
             }
@@ -123,7 +123,7 @@ internal static (nint, error) Read(this ж<normReader> Ꮡr, slice<byte> p) {
 
 // Reader returns a new reader that implements Read
 // by reading data from r and returning f(data).
-public static io.Reader Reader(this Form f, io.Reader r) {
+internal static io.Reader Reader⁔(/*this*/ Form f, io.Reader r) {
     const nint chunk = 4000;
     var buf = new slice<byte>(chunk);
     var rr = Ꮡ(new normReader(rb: new reorderBuffer(), r: r, inbuf: buf));

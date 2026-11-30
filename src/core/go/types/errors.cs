@@ -13,7 +13,7 @@ using strings = strings_package;
 using errors = global::go.@internal.types.errors_package;
 using global::go.go;
 using io = io_package;
-using ꓸꓸꓸany = Span<any>;
+using ꓸꓸꓸany = variadic<any>;
 
 partial class types_package {
 
@@ -50,7 +50,7 @@ partial struct error_ {
 }
 
 // newError returns a new error_ with the given error code.
-internal static ж<error_> newError(this ж<Checker> Ꮡcheck, errors.Code code) {
+internal static ж<error_> newError⁔(/*this*/ ж<Checker> Ꮡcheck, errors.Code code) {
     if (code == 0) {
         throw panic("error code must not be 0");
     }
@@ -63,15 +63,16 @@ internal static ж<error_> newError(this ж<Checker> Ꮡcheck, errors.Code code)
 // Subsequent calls to addf provide additional information in the form of additional lines
 // in the error message (types2) or continuation errors identified by a tab-indented error
 // message (go/types).
-internal static void addf(this ref error_ err, positioner at, @string format, params ꓸꓸꓸany argsʗp) {
-    var args = argsʗp.sslice();
+internal static void addf⁔(/*this*/ ref error_ err, positioner at, @string format, params ꓸꓸꓸany argsʗp) {
+    var args = argsʗp;
 
-    err.desc = append(err.desc, new errorDesc(at, err.check.sprintf(format, args.ꓸꓸꓸ)));
+    var evalᴛ1 = err.check.sprintf(format, args.ꓸꓸꓸ);
+    err.desc = append(err.desc, new errorDesc(at, evalᴛ1));
 }
 
 // addAltDecl is a specialized form of addf reporting another declaration of obj.
-internal static void addAltDecl(this ref error_ err, Object obj) {
-    tokenꓸPos pos = obj.Pos(); if (pos.IsValid()) {
+internal static void addAltDecl⁔(/*this*/ ref error_ err, Object obj) {
+    token.Pos pos = obj.Pos(); if (pos.IsValid()) {
         // We use "other" rather than "previous" here because
         // the first declaration seen may not be textually
         // earlier in the source.
@@ -79,11 +80,11 @@ internal static void addAltDecl(this ref error_ err, Object obj) {
     }
 }
 
-internal static bool empty(this ref error_ err) {
+internal static bool empty⁔(/*this*/ ref error_ err) {
     return err.desc == nil;
 }
 
-internal static positioner posn(this ref error_ err) {
+internal static positioner posn⁔(/*this*/ ref error_ err) {
     if (err.empty()) {
         return noposn;
     }
@@ -95,7 +96,7 @@ internal static ref readonly @string noErrorˢ => ref noErrorˢᵇ;
 private static readonly @string noErrorˢᵇ = "no error"u8;
 
 // msg returns the formatted error message without the primary error position pos().
-internal static @string msg(this ref error_ err) {
+internal static @string msg⁔(/*this*/ ref error_ err) {
     if (err.empty()) {
         return noErrorˢ;
     }
@@ -106,7 +107,8 @@ internal static @string msg(this ref error_ err) {
         if (i > 0) {
             fmt.Fprint(new strings_BuilderжWriter(Ꮡbuf), "\n\t");
             if (p.posn.Pos().IsValid()) {
-                fmt.Fprintf(new strings_BuilderжWriter(Ꮡbuf), "%s: "u8, err.check.fset.Position(p.posn.Pos()));
+                var evalᴛ1 = p.posn.Pos();
+                fmt.Fprintf(new strings_BuilderжWriter(Ꮡbuf), "%s: "u8, err.check.fset.Position(evalᴛ1));
             }
         }
         Ꮡbuf.WriteString(p.msg);
@@ -123,7 +125,7 @@ internal static ref readonly @string errorSCodeDˢ => ref errorSCodeDˢᵇ;
 private static readonly @string errorSCodeDˢᵇ = "ERROR: %s (code = %d)"u8;
 
 // report reports the error err, setting check.firstError if necessary.
-internal static void report(this ref error_ err) {
+internal static void report⁔(/*this*/ ref error_ err) {
     if (err.empty()) {
         throw panic("no error");
     }
@@ -165,7 +167,9 @@ internal static void report(this ref error_ err) {
             check.handleError(i, p.posn, err.code, p.msg, err.soft);
         }
     } else {
-        check.handleError(0, err.posn(), err.code, err.msg(), err.soft);
+        var evalᴛ1 = err.posn();
+        var evalᴛ2 = err.msg();
+        check.handleError(0, evalᴛ1, err.code, evalᴛ2, err.soft);
     }
 
     // make sure the error is not reported twice
@@ -173,7 +177,7 @@ internal static void report(this ref error_ err) {
 }
 
 // handleError should only be called by error_.report.
-internal static void handleError(this ref Checker check, nint index, positioner posn, errors.Code code, @string msg, bool soft) {
+internal static void handleError⁔(/*this*/ ref Checker check, nint index, positioner posn, errors.Code code, @string msg, bool soft) {
     assert(code != 0);
 
     if (index == 0) {
@@ -209,10 +213,11 @@ internal static void handleError(this ref Checker check, nint index, positioner 
     }
 
     var span = spanOf(posn);
-    var e = new ΔError(
+    var evalᴛ1 = stripAnnotations(msg);
+    var e = new Error(
         Fset: check.fset,
         Pos: span.pos,
-        Msg: stripAnnotations(msg),
+        Msg: evalᴛ1,
         Soft: soft,
         go116code: code,
         go116start: span.start,
@@ -248,25 +253,25 @@ private static readonly @string invalidOpᵇ = "invalid operation: "u8;
 
 // The positioner interface is used to extract the position of type-checker errors.
 partial interface positioner {
-    tokenꓸPos Pos();
+    token.Pos Pos();
 }
 
-internal static void error(this ж<Checker> Ꮡcheck, positioner at, errors.Code code, @string msg) {
+internal static void error⁔(/*this*/ ж<Checker> Ꮡcheck, positioner at, errors.Code code, @string msg) {
     var err = Ꮡcheck.newError(code);
     err.addf(at, "%s", msg);
     err.report();
 }
 
-internal static void errorf(this ж<Checker> Ꮡcheck, positioner at, errors.Code code, @string format, params ꓸꓸꓸany argsʗp) {
-    var args = argsʗp.sslice();
+internal static void errorf⁔(/*this*/ ж<Checker> Ꮡcheck, positioner at, errors.Code code, @string format, params ꓸꓸꓸany argsʗp) {
+    var args = argsʗp;
 
     var err = Ꮡcheck.newError(code);
     err.addf(at, format, args.ꓸꓸꓸ);
     err.report();
 }
 
-internal static void softErrorf(this ж<Checker> Ꮡcheck, positioner at, errors.Code code, @string format, params ꓸꓸꓸany argsʗp) {
-    var args = argsʗp.sslice();
+internal static void softErrorf⁔(/*this*/ ж<Checker> Ꮡcheck, positioner at, errors.Code code, @string format, params ꓸꓸꓸany argsʗp) {
+    var args = argsʗp;
 
     var err = Ꮡcheck.newError(code);
     err.addf(at, format, args.ꓸꓸꓸ);
@@ -274,8 +279,8 @@ internal static void softErrorf(this ж<Checker> Ꮡcheck, positioner at, errors
     err.report();
 }
 
-internal static void versionErrorf(this ж<Checker> Ꮡcheck, positioner at, goVersion v, @string format, params ꓸꓸꓸany argsʗp) {
-    var args = argsʗp.sslice();
+internal static void versionErrorf⁔(/*this*/ ж<Checker> Ꮡcheck, positioner at, goVersion v, @string format, params ꓸꓸꓸany argsʗp) {
+    var args = argsʗp;
 
     @string msg = Ꮡcheck.sprintf(format, args.ꓸꓸꓸ);
     var err = Ꮡcheck.newError(UnsupportedFeature);
@@ -284,10 +289,10 @@ internal static void versionErrorf(this ж<Checker> Ꮡcheck, positioner at, goV
 }
 
 // atPos wraps a token.Pos to implement the positioner interface.
-partial struct atPos /*global::go.go.token_package.ΔPos*/;
+partial struct atPos /*global::go.go.token_package.Pos*/;
 
-internal static tokenꓸPos Pos(this atPos s) {
-    return (tokenꓸPos)s;
+internal static token.Pos Pos⁔(/*this*/ atPos s) {
+    return (token.Pos)s;
 }
 
 // posSpan holds a position range along with a highlighted position within that
@@ -296,19 +301,19 @@ internal static tokenꓸPos Pos(this atPos s) {
 // and end defining the full span of syntax being considered when the error was
 // detected. Invariant: start <= pos < end || start == pos == end.
 partial struct posSpan {
-    internal tokenꓸPos start, pos, end;
+    internal token.Pos start, pos, end;
 }
 
-internal static tokenꓸPos Pos(this posSpan e) {
+internal static token.Pos Pos⁔(/*this*/ posSpan e) {
     return e.pos;
 }
 
 // inNode creates a posSpan for the given node.
 // Invariant: node.Pos() <= pos < node.End() (node.End() is the position of the
 // first byte after node within the source).
-internal static posSpan inNode(ast.Node node, tokenꓸPos pos) {
-    tokenꓸPos start = node.Pos();
-    tokenꓸPos end = node.End();
+internal static posSpan inNode(ast.Node node, token.Pos pos) {
+    token.Pos start = node.Pos();
+    token.Pos end = node.End();
     if (debug) {
         assert(start <= pos && pos < end);
     }
@@ -328,19 +333,19 @@ internal static posSpan spanOf(positioner at) {
         return x;
     }
     case {} Δx when Δx._<ast.Node>(out var x): {
-        tokenꓸPos pos = x.Pos();
+        token.Pos pos = x.Pos();
         return new posSpan(pos, pos, x.End());
     }
     case ж<operand> x: {
         if (x.expr != nil) {
-            tokenꓸPos pos = x.Pos();
+            token.Pos pos = x.Pos();
             return new posSpan(pos, pos, x.expr.End());
         }
         return new posSpan(nopos, nopos, nopos);
     }
     default: {
         var x = at;
-        tokenꓸPos pos = at.Pos();
+        token.Pos pos = at.Pos();
         return new posSpan(pos, pos, pos);
     }}
 }

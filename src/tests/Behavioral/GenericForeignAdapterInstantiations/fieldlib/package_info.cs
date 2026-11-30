@@ -14,6 +14,9 @@
 
 using go;
 using static go.GenericForeignAdapterInstantiations.fieldlib_package;
+using System.ComponentModel;
+using System.Diagnostics;
+using System.Runtime.CompilerServices;
 
 // For encountered type alias declarations, e.g., `type Table = map[string]int`,
 // go2cs code converter will generate a `global using` statement for the alias in
@@ -54,6 +57,8 @@ using static go.GenericForeignAdapterInstantiations.fieldlib_package;
 
 namespace go.GenericForeignAdapterInstantiations;
 
+using static go.GenericForeignAdapterInstantiations.fieldlib_package;
+
 [GoPackage("fieldlib")]
 public static partial class fieldlib_package
 {
@@ -80,3 +85,28 @@ public static partial class fieldlib_package
     [GoInit] internal static void initᴛᴛimportꓸfmt() => builtin.initPackage(typeof(fmt_package));
     // </ImportInitializers>
 }
+
+// A Go method is an extension method on its receiver type. The methods of one type are
+// in a class of their own beside the package class, so that a method and a package-level
+// type, constant or variable can share a name as they do in Go. Each class is declared
+// below with the type it holds the methods of; its blocks are in the converted sources,
+// in Go's declaration order.
+
+// <MethodHolders>
+[GoMethodHost(typeof(fieldlib_package.Box<>)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class fieldlibᴛBox;
+[GoMethodHost(typeof(fieldlib_package.Expected<>)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class fieldlibᴛExpected;
+// </MethodHolders>
+
+// A Go method's body sits in its package class beside its type, named with a trailing U+2054 (`String⁔`),
+// which no Go identifier can spell. The Go-named extension method its holder declares is a one-line
+// forwarder to that body: every call, interface and method set reads the forwarder, and the runtime names
+// the body's frame as the Go method.
+// <MethodForwarders>
+partial class fieldlibᴛBox {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static T Get<T>(this ref Box<T> b) => fieldlib_package.Get⁔<T>(ref b);
+}
+partial class fieldlibᴛExpected {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static bool IsPresent<T>(this ref Expected<T> e) => fieldlib_package.IsPresent⁔<T>(ref e);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static @string Describe<T>(this ref Expected<T> e) => fieldlib_package.Describe⁔<T>(ref e);
+}
+// </MethodForwarders>

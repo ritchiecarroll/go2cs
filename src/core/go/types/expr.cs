@@ -14,7 +14,7 @@ using global::go.go;
 
 partial class types_package {
 
-partial struct opPredicates /*map[token.Token, Func<ΔType, bool>]*/;
+partial struct opPredicates /*map[token.Token, Func<Type, bool>]*/;
 
 /*
 Basic algorithm:
@@ -61,7 +61,7 @@ internal static opPredicates unaryOpPredicates;
 
 [GoInit] internal static void init() {
     // Setting unaryOpPredicates in init avoids declaration cycles.
-    unaryOpPredicates = new opPredicates(new map<token.Token, Func<ΔType, bool>>{
+    unaryOpPredicates = new opPredicates(new map<token.Token, Func<Type, bool>>{
         [token.ADD] = allNumeric,
         [token.SUB] = allNumeric,
         [token.XOR] = allInteger,
@@ -69,7 +69,7 @@ internal static opPredicates unaryOpPredicates;
     });
 }
 
-internal static bool op(this ж<Checker> Ꮡcheck, opPredicates m, ж<operand> Ꮡx, token.Token op) {
+internal static bool op⁔(/*this*/ ж<Checker> Ꮡcheck, opPredicates m, ж<operand> Ꮡx, token.Token op) {
     ref var x = ref Ꮡx.DerefOrNull();
 
     var pred = m[op]; if (pred != nil) {
@@ -86,7 +86,7 @@ internal static bool op(this ж<Checker> Ꮡcheck, opPredicates m, ж<operand> �
 
 // opPos returns the position of the operator if x is an operation;
 // otherwise it returns the start position of x.
-internal static tokenꓸPos opPos(ast.Expr x) {
+internal static token.Pos opPos(ast.Expr x) {
     switch (x.type()) {
     case null: {
         return nopos; // don't crash
@@ -139,7 +139,7 @@ internal static ref readonly @string cannotUseOutsideOfˢ2 => ref cannotUseOutsi
 private static readonly @string cannotUseOutsideOfˢ2ᵇ = "cannot use ~ outside of interface or type constraint (use ^ for bitwise complement)"u8;
 
 // The unary expression e may be nil. It's passed in for better error messages only.
-internal static void unary(this ж<Checker> Ꮡcheck, ж<operand> Ꮡx, ж<ast.UnaryExpr> Ꮡe) {
+internal static void unary⁔(/*this*/ ж<Checker> Ꮡcheck, ж<operand> Ꮡx, ж<ast.UnaryExpr> Ꮡe) {
     ref var check = ref Ꮡcheck.DerefOrNull();
     ref var x = ref Ꮡx.DerefOrNull();
     ref var e = ref Ꮡe.DerefOrNull();
@@ -160,7 +160,7 @@ internal static void unary(this ж<Checker> Ꮡcheck, ж<operand> Ꮡx, ж<ast.U
             return;
         }
         x.mode = value;
-        x.typ = new PointerжΔType(Ꮡ(new Pointer(@base: x.typ)));
+        x.typ = new PointerжType(Ꮡ(new Pointer(@base: x.typ)));
         return;
     }
     case var ᴛ when ᴛ == token.ARROW: {
@@ -212,10 +212,10 @@ internal static void unary(this ж<Checker> Ꮡcheck, ж<operand> Ꮡx, ж<ast.U
 // chanElem returns the channel element type of x for a receive from x (recv == true)
 // or send to x (recv == false) operation. If the operation is not valid, chanElem
 // reports an error and returns nil.
-internal static ΔType chanElem(this ж<Checker> Ꮡcheck, positioner pos, ж<operand> Ꮡx, bool recv) {
+internal static Type chanElem⁔(/*this*/ ж<Checker> Ꮡcheck, positioner pos, ж<operand> Ꮡx, bool recv) {
     ref var x = ref Ꮡx.DerefOrNull();
 
-    var (u, err) = commonUnder(x.typ, (ΔType t, ΔType uΔ1) => {
+    var (u, err) = commonUnder(x.typ, [GoFunc("(*Checker).chanElem.func1")] (Type t, Type uΔ1) => {
         if (uΔ1 == nil) {
             return typeErrorf("no specific channel type");
         }
@@ -281,7 +281,7 @@ private static readonly @string vFoundOldTypeSSNewSˢᵇ = "%v: found old type(%
 // Also, if x is a constant, it must be representable as a value of typ,
 // and if x is the (formerly untyped) lhs operand of a non-constant
 // shift, it must be an integer value.
-internal static void updateExprType(this ж<Checker> Ꮡcheck, ast.Expr x, ΔType typ, bool final) {
+internal static void updateExprType⁔(/*this*/ ж<Checker> Ꮡcheck, ast.Expr x, Type typ, bool final) {
     ref var check = ref Ꮡcheck.DerefOrNull();
 
     var (old, found) = check.untyped[x, ꟷ];
@@ -396,7 +396,7 @@ internal static void updateExprType(this ж<Checker> Ꮡcheck, ast.Expr x, ΔTyp
     }
     if (old.val != nil) {
         // If x is a constant, it must be representable as a value of typ.
-        ref var c = ref heap<operand>(new operand(old.mode, x, new BasicжΔType(old.typ), old.val, 0), out var Ꮡc);
+        ref var c = ref heap<operand>(new operand(old.mode, x, new BasicжType(old.typ), old.val, 0), out var Ꮡc);
         Ꮡcheck.convertUntyped(Ꮡc, typ);
         if (c.mode == invalid) {
             return;
@@ -408,7 +408,7 @@ internal static void updateExprType(this ж<Checker> Ꮡcheck, ast.Expr x, ΔTyp
 }
 
 // updateExprVal updates the value of x to val.
-internal static void updateExprVal(this ref Checker check, ast.Expr x, constant.Value val) {
+internal static void updateExprVal⁔(/*this*/ ref Checker check, ast.Expr x, constant.Value val) {
     var (info, ok) = check.untyped[x, ꟷ]; if (ok) {
         info.val = val;
         check.untyped[x] = info;
@@ -421,7 +421,7 @@ internal static void updateExprVal(this ref Checker check, ast.Expr x, constant.
 //
 // If x is a constant operand, the returned constant.Value will be the
 // representation of x in this context.
-internal static (ΔType, constant.Value, errors.Code) implicitTypeAndValue(this ж<Checker> Ꮡcheck, ж<operand> Ꮡx, ΔType target) {
+internal static (Type, constant.Value, errors.Code) implicitTypeAndValue⁔(/*this*/ ж<Checker> Ꮡcheck, ж<operand> Ꮡx, Type target) {
     ref var x = ref Ꮡx.DerefOrNull();
 
     if (x.mode == invalid || isTyped(x.typ) || !isValid(target)) {
@@ -479,7 +479,7 @@ internal static (ΔType, constant.Value, errors.Code) implicitTypeAndValue(this 
                 return (default, default, InvalidUntypedConversion);
             }
             // Preserve the type of nil as UntypedNil: see go.dev/issue/13061.
-            return (new BasicжΔType(Typ[UntypedNil]), default, 0);
+            return (new BasicжType(Typ[UntypedNil]), default, 0);
         }
         default: {
             return (default, default, InvalidUntypedConversion);
@@ -488,7 +488,7 @@ internal static (ΔType, constant.Value, errors.Code) implicitTypeAndValue(this 
     }
     case ж<Interface> u: {
         if (isTypeParam(target)) {
-            if (!underIs(target, (ΔType uΔ1) => {
+            if (!underIs(target, [GoFunc("(*Checker).implicitTypeAndValue.func1")] (Type uΔ1) => {
                 if (uΔ1 == nil) {
                     return false;
                 }
@@ -499,7 +499,7 @@ internal static (ΔType, constant.Value, errors.Code) implicitTypeAndValue(this 
             }
             // keep nil untyped (was bug go.dev/issue/39755)
             if (x.isNil()) {
-                return (new BasicжΔType(Typ[UntypedNil]), default, 0);
+                return (new BasicжType(Typ[UntypedNil]), default, 0);
             }
             break;
         }
@@ -508,7 +508,7 @@ internal static (ΔType, constant.Value, errors.Code) implicitTypeAndValue(this 
         // need the dynamic type for argument checking of say, print
         // functions)
         if (x.isNil()) {
-            return (new BasicжΔType(Typ[UntypedNil]), default, 0);
+            return (new BasicжType(Typ[UntypedNil]), default, 0);
         }
         // cannot assign untyped values to non-empty interfaces
         if (!u.Empty()) {
@@ -517,7 +517,7 @@ internal static (ΔType, constant.Value, errors.Code) implicitTypeAndValue(this 
         return (Default(x.typ), default, 0);
     }
     case ж<Pointer> _:
-    case ж<ΔSignature> _:
+    case ж<Signature> _:
     case ж<Slice> _:
     case ж<Map> _:
     case ж<Chan> _: {
@@ -526,7 +526,7 @@ internal static (ΔType, constant.Value, errors.Code) implicitTypeAndValue(this 
             return (default, default, InvalidUntypedConversion);
         }
         // Keep nil untyped - see comment for interfaces, above.
-        return (new BasicжΔType(Typ[UntypedNil]), default, 0);
+        return (new BasicжType(Typ[UntypedNil]), default, 0);
     }
     default: {
         var u = switchᴛ6;
@@ -536,7 +536,7 @@ internal static (ΔType, constant.Value, errors.Code) implicitTypeAndValue(this 
 }
 
 // If switchCase is true, the operator op is ignored.
-internal static void comparison(this ж<Checker> Ꮡcheck, ж<operand> Ꮡx, ж<operand> Ꮡy, token.Token op, bool switchCase) {
+internal static void comparison⁔(/*this*/ ж<Checker> Ꮡcheck, ж<operand> Ꮡx, ж<operand> Ꮡy, token.Token op, bool switchCase) {
     ref var x = ref Ꮡx.DerefOrNull();
     ref var y = ref Ꮡy.DerefOrNull();
 
@@ -566,7 +566,7 @@ internal static void comparison(this ж<Checker> Ꮡcheck, ж<operand> Ꮡx, ж<
         // a type mismatch.
         errOp = Ꮡy;
         cause = Ꮡcheck.sprintf("mismatched types %s and %s", x.typ, y.typ);
-        goto ΔError;
+        goto Error;
     }
 
     // check if comparison is defined for operands
@@ -587,20 +587,20 @@ internal static void comparison(this ж<Checker> Ꮡcheck, ж<operand> Ꮡx, ж<
                 // know after seeing the 2nd operand whether we have
                 // an invalid comparison.
                 errOp = Ꮡy;
-                goto ΔError;
+                goto Error;
             }
             break;
         }
         case {} when !Comparable(x.typ): {
             errOp = Ꮡx;
             cause = Ꮡcheck.incomparableCause(x.typ);
-            goto ΔError;
+            goto Error;
             break;
         }
         case {} when !Comparable(y.typ): {
             errOp = Ꮡy;
             cause = Ꮡcheck.incomparableCause(y.typ);
-            goto ΔError;
+            goto Error;
             break;
         }}
         break;
@@ -610,12 +610,12 @@ internal static void comparison(this ж<Checker> Ꮡcheck, ж<operand> Ꮡx, ж<
         switch (ᐧ) {
         case {} when !allOrdered(x.typ): {
             errOp = Ꮡx;
-            goto ΔError;
+            goto Error;
             break;
         }
         case {} when !allOrdered(y.typ): {
             errOp = Ꮡy;
-            goto ΔError;
+            goto Error;
             break;
         }}
         break;
@@ -636,16 +636,18 @@ internal static void comparison(this ж<Checker> Ꮡcheck, ж<operand> Ꮡx, ж<
         // time will be materialized. Update the expression trees.
         // If the current types are untyped, the materialized type
         // is the respective default type.
-        Ꮡcheck.updateExprType(x.expr, Default(x.typ), true);
-        Ꮡcheck.updateExprType(y.expr, Default(y.typ), true);
+        var evalᴛ1 = Default(x.typ);
+        Ꮡcheck.updateExprType(x.expr, evalᴛ1, true);
+        var evalᴛ2 = Default(y.typ);
+        Ꮡcheck.updateExprType(y.expr, evalᴛ2, true);
     }
 
     // spec: "Comparison operators compare two operands and yield
     //        an untyped boolean value."
-    x.typ = new BasicжΔType(Typ[UntypedBool]);
+    x.typ = new BasicжType(Typ[UntypedBool]);
     return;
 
-ΔError:
+Error:
     if (cause == ""u8) {
         // We have an offending operand errOp and possibly an error cause.
         if (isTypeParam(x.typ) || isTypeParam(y.typ)) {
@@ -673,10 +675,10 @@ internal static void comparison(this ж<Checker> Ꮡcheck, ж<operand> Ꮡx, ж<
 
 // incomparableCause returns a more specific cause why typ is not comparable.
 // If there is no more specific cause, the result is "".
-internal static @string incomparableCause(this ж<Checker> Ꮡcheck, ΔType typ) {
+internal static @string incomparableCause⁔(/*this*/ ж<Checker> Ꮡcheck, Type typ) {
     switch (typ.Underlying().type()) {
     case ж<Slice> _:
-    case ж<ΔSignature> _:
+    case ж<Signature> _:
     case ж<Map> _: {
         return compositeKind(typ) + " can only be compared to nil"u8;
     }}
@@ -685,7 +687,7 @@ internal static @string incomparableCause(this ж<Checker> Ꮡcheck, ΔType typ)
 }
 
 // If e != nil, it must be the shift expression; it may be nil for non-constant shifts.
-internal static void shift(this ж<Checker> Ꮡcheck, ж<operand> Ꮡx, ж<operand> Ꮡy, ast.Expr e, token.Token op) {
+internal static void shift⁔(/*this*/ ж<Checker> Ꮡcheck, ж<operand> Ꮡx, ж<operand> Ꮡy, ast.Expr e, token.Token op) {
     ref var check = ref Ꮡcheck.DerefOrNull();
     ref var x = ref Ꮡx.DerefOrNull();
     ref var y = ref Ꮡy.DerefOrNull();
@@ -744,7 +746,7 @@ internal static void shift(this ж<Checker> Ꮡcheck, ж<operand> Ꮡx, ж<opera
         case {} when isUntyped(y.typ): {
             // This is incorrect, but preserves pre-existing behavior.
             // See also go.dev/issue/47410.
-            Ꮡcheck.convertUntyped(Ꮡy, new BasicжΔType(Typ[Uint]));
+            Ꮡcheck.convertUntyped(Ꮡy, new BasicжType(Typ[Uint]));
             if (y.mode == invalid) {
                 x.mode = invalid;
                 return;
@@ -765,7 +767,7 @@ internal static void shift(this ж<Checker> Ꮡcheck, ж<operand> Ꮡx, ж<opera
                 x.val = constant.MakeUnknown();
                 // ensure the correct type - see comment below
                 if (!isInteger(x.typ)) {
-                    x.typ = new BasicжΔType(Typ[ΔUntypedInt]);
+                    x.typ = new BasicжType(Typ[ΔUntypedInt]);
                 }
                 return;
             }
@@ -782,7 +784,7 @@ internal static void shift(this ж<Checker> Ꮡcheck, ж<operand> Ꮡx, ж<opera
             // non-integer numeric constants. Correct the type so that the shift
             // result is of integer type.
             if (!isInteger(x.typ)) {
-                x.typ = new BasicжΔType(Typ[ΔUntypedInt]);
+                x.typ = new BasicжType(Typ[ΔUntypedInt]);
             }
             // x is a constant so xval != nil and it must be of Int kind.
             x.val = constant.Shift(xval, op, (nuint)s);
@@ -836,7 +838,7 @@ internal static opPredicates binaryOpPredicates;
 
 [GoInit] internal static void initΔ1() {
     // Setting binaryOpPredicates in init avoids declaration cycles.
-    binaryOpPredicates = new opPredicates(new map<token.Token, Func<ΔType, bool>>{
+    binaryOpPredicates = new opPredicates(new map<token.Token, Func<Type, bool>>{
         [token.ADD] = allNumericOrString,
         [token.SUB] = allNumeric,
         [token.MUL] = allNumeric,
@@ -855,7 +857,7 @@ internal static opPredicates binaryOpPredicates;
 
 // If e != nil, it must be the binary expression; it may be nil for non-constant expressions
 // (when invoked for an assignment operation where the binary expression is implicit).
-internal static void binary(this ж<Checker> Ꮡcheck, ж<operand> Ꮡx, ast.Expr e, ast.Expr lhs, ast.Expr rhs, token.Token op, tokenꓸPos opPos) {
+internal static void binary⁔(/*this*/ ж<Checker> Ꮡcheck, ж<operand> Ꮡx, ast.Expr e, ast.Expr lhs, ast.Expr rhs, token.Token op, token.Pos opPos) {
     ref var x = ref Ꮡx.DerefOrNull();
 
     ref var y = ref heap(new operand(), out var Ꮡy);
@@ -953,7 +955,7 @@ internal static void binary(this ж<Checker> Ꮡcheck, ж<operand> Ꮡx, ast.Exp
 
 // matchTypes attempts to convert any untyped types x and y such that they match.
 // If an error occurs, x.mode is set to invalid.
-internal static void matchTypes(this ж<Checker> Ꮡcheck, ж<operand> Ꮡx, ж<operand> Ꮡy) {
+internal static void matchTypes⁔(/*this*/ ж<Checker> Ꮡcheck, ж<operand> Ꮡx, ж<operand> Ꮡy) {
     ref var x = ref Ꮡx.DerefOrNull();
     ref var y = ref Ꮡy.DerefOrNull();
 
@@ -966,7 +968,7 @@ internal static void matchTypes(this ж<Checker> Ꮡcheck, ж<operand> Ꮡx, ж<
     // If mayConvert returns false, we continue without an
     // attempt at conversion, and if the operand types are
     // not compatible, we report a type mismatch error.
-    bool mayConvert(ж<operand> xΔ1, ж<operand> yΔ1) {
+    [GoFunc("(*Checker).matchTypes.func1")] bool mayConvert(ж<operand> xΔ1, ж<operand> yΔ1) {
         // If both operands are typed, there's no need for an implicit conversion.
         if (isTyped(xΔ1.typ) && isTyped(yΔ1.typ)) {
             return false;
@@ -1022,22 +1024,22 @@ internal static void matchTypes(this ж<Checker> Ꮡcheck, ж<operand> Ꮡx, ж<
 // determines if an expression is valid in 'statement context'.
 partial struct exprKind /*num:nint*/;
 
-internal static exprKind Δconversion => /* iota */ 0;
+internal static exprKind conversion => /* iota */ 0;
 internal static exprKind expression => 1;
 internal static exprKind statement => 2;
 
 // target represent the (signature) type and description of the LHS
 // variable of an assignment, or of a function result variable.
 partial struct target {
-    internal ж<ΔSignature> sig;
+    internal ж<Signature> sig;
     internal @string desc;
 }
 
 // newTarget creates a new target for the given type and description.
 // The result is nil if typ is not a signature.
-internal static ж<target> newTarget(ΔType typ, @string desc) {
+internal static ж<target> newTarget(Type typ, @string desc) {
     if (typ != nil) {
-        var (sig, _) = typ.Underlying()._<ж<ΔSignature>>(ᐧ); if (sig != nil) {
+        var (sig, _) = typ.Underlying()._<ж<Signature>>(ᐧ); if (sig != nil) {
             return Ꮡ(new target(sig, desc));
         }
     }
@@ -1055,17 +1057,19 @@ private static readonly @string exprSˢᵇ = "-- expr %s"u8;
 // If hint != nil, it is the type of a composite literal element.
 // If allowGeneric is set, the operand type may be an uninstantiated
 // parameterized type or function value.
-internal static exprKind rawExpr(this ж<Checker> Ꮡcheck, ж<target> T, ж<operand> x, ast.Expr e, ΔType hint, bool allowGeneric) {
+internal static exprKind rawExpr⁔(/*this*/ ж<Checker> Ꮡcheck, ж<target> T, ж<operand> x, ast.Expr e, Type hint, bool allowGeneric) {
     GoFrame ᒐ = default;
     try {
         ref var check = ref Ꮡcheck.DerefOrNull();
 
         if (check.conf._Trace) {
-            Ꮡcheck.trace(e.Pos(), exprSˢ, e);
+            var evalᴛ1 = e.Pos();
+            Ꮡcheck.trace(evalᴛ1, exprSˢ, e);
             check.indent++;
-            defer(() => {
+            defer([GoFunc("(*Checker).rawExpr.func1")] () => {
                 Ꮡcheck.Value.indent--;
-                Ꮡcheck.trace(e.Pos(), "=> %s", x.OrTypedNil());
+                var evalᴛ2 = e.Pos();
+                Ꮡcheck.trace(evalᴛ2, "=> %s", x.OrTypedNil());
             }, ref ᒐ);
         }
 
@@ -1099,7 +1103,7 @@ private static readonly @string functionˢᵇ = "function"u8;
 // If x is a generic type, or a generic function whose type arguments cannot be inferred
 // from a non-nil target T, nonGeneric reports an error and invalidates x.mode and x.typ.
 // Otherwise it leaves x alone.
-internal static void nonGeneric(this ж<Checker> Ꮡcheck, ж<target> T, ж<operand> Ꮡx) {
+internal static void nonGeneric⁔(/*this*/ ж<Checker> Ꮡcheck, ж<target> T, ж<operand> Ꮡx) {
     ref var x = ref Ꮡx.DerefOrNull();
 
     if (x.mode == invalid || x.mode == novalue) {
@@ -1115,7 +1119,7 @@ internal static void nonGeneric(this ж<Checker> Ꮡcheck, ж<target> T, ж<oper
         }
         break;
     }
-    case ж<ΔSignature> t: {
+    case ж<Signature> t: {
         if (t.tparams != nil) {
             if (enableReverseTypeInference && T != nil) {
                 Ꮡcheck.funcInst(T, x.Pos(), Ꮡx, nil, true);
@@ -1128,14 +1132,14 @@ internal static void nonGeneric(this ж<Checker> Ꮡcheck, ж<target> T, ж<oper
     if (what != ""u8) {
         Ꮡcheck.errorf(new ast_Exprᴠpositioner(x.expr), WrongTypeArgCount, "cannot use generic %s %s without instantiation", what, x.expr);
         x.mode = invalid;
-        x.typ = new BasicжΔType(Typ[Invalid]);
+        x.typ = new BasicжType(Typ[Invalid]);
     }
 }
 
 // If x has a pending type (i.e. its declaring object is on the object path), pendingType
 // reports an error and invalidates x.mode and x.typ.
 // Otherwise it leaves x alone.
-internal static void pendingType(this ж<Checker> Ꮡcheck, ж<operand> Ꮡx) {
+internal static void pendingType⁔(/*this*/ ж<Checker> Ꮡcheck, ж<operand> Ꮡx) {
     ref var x = ref Ꮡx.DerefOrNull();
 
     if (x.mode == invalid || x.mode == novalue) {
@@ -1143,7 +1147,7 @@ internal static void pendingType(this ж<Checker> Ꮡcheck, ж<operand> Ꮡx) {
     }
     if (!Ꮡcheck.finiteSize(x.typ)) {
         x.mode = invalid;
-        x.typ = new BasicжΔType(Typ[Invalid]);
+        x.typ = new BasicжType(Typ[Invalid]);
     }
 }
 
@@ -1158,7 +1162,7 @@ private static readonly @string noKeyValueExpectedˢᵇ = "no key:value expected
 // exprInternal contains the core of type checking of expressions.
 // Must only be called by rawExpr.
 // (See rawExpr for an explanation of the parameters.)
-internal static exprKind exprInternal(this ж<Checker> Ꮡcheck, ж<target> ᏑT, ж<operand> Ꮡx, ast.Expr e, ΔType hint) {
+internal static exprKind exprInternal⁔(/*this*/ ж<Checker> Ꮡcheck, ж<target> ᏑT, ж<operand> Ꮡx, ast.Expr e, Type hint) {
     ref var check = ref Ꮡcheck.DerefOrNull();
     ref var T = ref ᏑT.DerefOrNull();
     ref var x = ref Ꮡx.DerefOrNull();
@@ -1166,11 +1170,11 @@ internal static exprKind exprInternal(this ж<Checker> Ꮡcheck, ж<target> ᏑT
     // make sure x has a valid state in case of bailout
     // (was go.dev/issue/5770)
     x.mode = invalid;
-    x.typ = new BasicжΔType(Typ[Invalid]);
+    x.typ = new BasicжType(Typ[Invalid]);
 
     switch (e.type()) {
     case ж<ast.BadExpr> eΔ1: {
-        goto ΔError; // error was reported before
+        goto Error; // error was reported before
         break;
     }
     case ж<ast.Ident> eΔ1: {
@@ -1180,27 +1184,27 @@ internal static exprKind exprInternal(this ж<Checker> Ꮡcheck, ж<target> ᏑT
     case ж<ast.Ellipsis> eΔ1: {
         // ellipses are handled explicitly where they are valid
         Ꮡcheck.error(new ast_Ellipsisжpositioner(eΔ1), InvalidSyntaxTree, invalidUseOfˢ);
-        goto ΔError;
+        goto Error;
         break;
     }
     case ж<ast.BasicLit> eΔ1: {
         Ꮡcheck.basicLit(Ꮡx, eΔ1);
         if (x.mode == invalid) {
-            goto ΔError;
+            goto Error;
         }
         break;
     }
     case ж<ast.FuncLit> eΔ1: {
         Ꮡcheck.funcLit(Ꮡx, eΔ1);
         if (x.mode == invalid) {
-            goto ΔError;
+            goto Error;
         }
         break;
     }
     case ж<ast.CompositeLit> eΔ1: {
         Ꮡcheck.compositeLit(Ꮡx, eΔ1, hint);
         if (x.mode == invalid) {
-            goto ΔError;
+            goto Error;
         }
         break;
     }
@@ -1222,43 +1226,44 @@ internal static exprKind exprInternal(this ж<Checker> Ꮡcheck, ж<target> ᏑT
             if (!enableReverseTypeInference) {
                 ᏑT = default; T = ref ᏑT.DerefOrNull();
             }
-            Ꮡcheck.funcInst(ᏑT, eΔ1.Pos(), Ꮡx, ix, true);
+            var evalᴛ1 = eΔ1.Pos();
+            Ꮡcheck.funcInst(ᏑT, evalᴛ1, Ꮡx, ix, true);
         }
         if (x.mode == invalid) {
-            goto ΔError;
+            goto Error;
         }
         break;
     }
     case ж<ast.SliceExpr> eΔ1: {
         Ꮡcheck.sliceExpr(Ꮡx, eΔ1);
         if (x.mode == invalid) {
-            goto ΔError;
+            goto Error;
         }
         break;
     }
     case ж<ast.TypeAssertExpr> eΔ1: {
         Ꮡcheck.expr(nil, Ꮡx, eΔ1.X);
         if (x.mode == invalid) {
-            goto ΔError;
+            goto Error;
         }
         // x.(type) expressions are handled explicitly in type switches
         if (eΔ1.Type == nil) {
             // Don't use InvalidSyntaxTree because this can occur in the AST produced by
             // go/parser.
             Ꮡcheck.error(new ast_TypeAssertExprжpositioner(eΔ1), BadTypeKeyword, useOfTypeOutsideTypeˢ);
-            goto ΔError;
+            goto Error;
         }
         if (isTypeParam(x.typ)) {
             Ꮡcheck.errorf(new operandжpositioner(Ꮡx), InvalidAssert, invalidOp + "cannot use type assertion on type parameter value %s", Ꮡx.OrTypedNil());
-            goto ΔError;
+            goto Error;
         }
         var (_, ok) = x.typ.Underlying()._<ж<Interface>>(ᐧ); if (!ok) {
             Ꮡcheck.errorf(new operandжpositioner(Ꮡx), InvalidAssert, invalidOp + "%s is not an interface", Ꮡx.OrTypedNil());
-            goto ΔError;
+            goto Error;
         }
         var TΔ1 = Ꮡcheck.varType(eΔ1.Type);
         if (!isValid(TΔ1)) {
-            goto ΔError;
+            goto Error;
         }
         Ꮡcheck.typeAssertion(new ast.TypeAssertExprжExpr(eΔ1), Ꮡx, TΔ1, false);
         x.mode = commaok;
@@ -1272,17 +1277,17 @@ internal static exprKind exprInternal(this ж<Checker> Ꮡcheck, ж<target> ᏑT
         Ꮡcheck.exprOrType(Ꮡx, eΔ1.X, false);
         switch (x.mode) {
         case var ᴛ when ᴛ == invalid: {
-            goto ΔError;
+            goto Error;
             break;
         }
         case var ᴛ when ᴛ == typexpr: {
             Ꮡcheck.validVarType(eΔ1.X, x.typ);
-            x.typ = new PointerжΔType(Ꮡ(new Pointer(@base: x.typ)));
+            x.typ = new PointerжType(Ꮡ(new Pointer(@base: x.typ)));
             break;
         }
         default: {
-            ref var @base = ref heap<ΔType>(out var Ꮡbase);
-            if (!underIs(x.typ, (ΔType u) => {
+            ref var @base = ref heap<Type>(out var Ꮡbase);
+            if (!underIs(x.typ, [GoFunc("(*Checker).exprInternal.func1")] (Type u) => {
                 var (p, _) = u._<ж<Pointer>>(ᐧ);
                 if (p == nil) {
                     Ꮡcheck.errorf(new operandжpositioner(Ꮡx), InvalidIndirection, invalidOp + "cannot indirect %s", Ꮡx.OrTypedNil());
@@ -1295,7 +1300,7 @@ internal static exprKind exprInternal(this ж<Checker> Ꮡcheck, ж<target> ᏑT
                 Ꮡbase.ValueSlot = p.@base;
                 return true;
             })) {
-                goto ΔError;
+                goto Error;
             }
             x.mode = variable;
             x.typ = @base;
@@ -1306,7 +1311,7 @@ internal static exprKind exprInternal(this ж<Checker> Ꮡcheck, ж<target> ᏑT
     case ж<ast.UnaryExpr> eΔ1: {
         Ꮡcheck.unary(Ꮡx, eΔ1);
         if (x.mode == invalid) {
-            goto ΔError;
+            goto Error;
         }
         if (eΔ1.Op == token.ARROW) {
             x.expr = new ast.UnaryExprжExpr(eΔ1);
@@ -1317,14 +1322,14 @@ internal static exprKind exprInternal(this ж<Checker> Ꮡcheck, ж<target> ᏑT
     case ж<ast.BinaryExpr> eΔ1: {
         Ꮡcheck.binary(Ꮡx, new ast.BinaryExprжExpr(eΔ1), eΔ1.X, eΔ1.Y, eΔ1.Op, eΔ1.OpPos);
         if (x.mode == invalid) {
-            goto ΔError;
+            goto Error;
         }
         break;
     }
     case ж<ast.KeyValueExpr> eΔ1: {
         // key:value expressions are handled in composite literals
         Ꮡcheck.error(new ast_KeyValueExprжpositioner(eΔ1), InvalidSyntaxTree, noKeyValueExpectedˢ);
-        goto ΔError;
+        goto Error;
         break;
     }
     case ж<ast.ArrayType> _:
@@ -1335,7 +1340,8 @@ internal static exprKind exprInternal(this ж<Checker> Ꮡcheck, ж<target> ᏑT
     case ж<ast.ChanType> _: {
         var eΔ1 = e;
         x.mode = typexpr;
-        x.typ = Ꮡcheck.typ(eΔ1);
+        var evalᴛ2 = Ꮡcheck.typ(eΔ1);
+        x.typ = evalᴛ2;
         // Note: rawExpr (caller of exprInternal) will call check.recordTypeAndValue
         // even though check.typ has already called it. This is fine as both
         // times the same expression and type are recorded. It is also not a
@@ -1345,7 +1351,8 @@ internal static exprKind exprInternal(this ж<Checker> Ꮡcheck, ж<target> ᏑT
     }
     default: {
         var eΔ1 = e;
-        throw panic(fmt.Sprintf("%s: unknown expression type %T"u8, check.fset.Position(eΔ1.Pos()), eΔ1));
+        var evalᴛ3 = eΔ1.Pos();
+        throw panic(fmt.Sprintf("%s: unknown expression type %T"u8, check.fset.Position(evalᴛ3), eΔ1));
         break;
     }}
 
@@ -1353,7 +1360,7 @@ internal static exprKind exprInternal(this ж<Checker> Ꮡcheck, ж<target> ᏑT
     x.expr = e;
     return expression;
 
-ΔError:
+Error:
     x.mode = invalid;
     x.expr = e;
     return statement; // avoid follow-up errors
@@ -1401,7 +1408,7 @@ internal static any keyVal(constant.Value x) {
             }
         }
     }
-    else if (exprᴛ1 == constant.ΔString) {
+    else if (exprᴛ1 == constant.String) {
         return constant.StringVal(x);
     }
     else if (exprᴛ1 == constant.Bool) { matchᴛ1 = true;
@@ -1411,7 +1418,7 @@ internal static any keyVal(constant.Value x) {
 }
 
 // typeAssertion checks x.(T). The type of x must be an interface.
-internal static void typeAssertion(this ж<Checker> Ꮡcheck, ast.Expr e, ж<operand> Ꮡx, ΔType T, bool typeSwitch) {
+internal static void typeAssertion⁔(/*this*/ ж<Checker> Ꮡcheck, ast.Expr e, ж<operand> Ꮡx, Type T, bool typeSwitch) {
     ref var x = ref Ꮡx.DerefOrNull();
 
     ref var cause = ref heap(new @string(), out var Ꮡcause);
@@ -1432,16 +1439,16 @@ internal static void typeAssertion(this ж<Checker> Ꮡcheck, ast.Expr e, ж<ope
 // a function call, T is used to infer the type arguments for e.
 // The result must be a single value.
 // If an error occurred, x.mode is set to invalid.
-internal static void expr(this ж<Checker> Ꮡcheck, ж<target> T, ж<operand> x, ast.Expr e) {
+internal static void expr⁔(/*this*/ ж<Checker> Ꮡcheck, ж<target> T, ж<operand> x, ast.Expr e) {
     Ꮡcheck.rawExpr(T, x, e, default, false);
-    Ꮡcheck.exclude(x, (nuint)((nuint)(UntypedInt)(1 << (int)(novalue) | 1 << (int)(Δbuiltinᴛ)) | (nuint)(1 << (int)(typexpr))));
+    Ꮡcheck.exclude(x, (nuint)((nuint)(UntypedInt)(1 << (int)(novalue) | 1 << (int)(Δbuiltin)) | (nuint)(1 << (int)(typexpr))));
     Ꮡcheck.singleValue(x);
 }
 
 // genericExpr is like expr but the result may also be generic.
-internal static void genericExpr(this ж<Checker> Ꮡcheck, ж<operand> x, ast.Expr e) {
+internal static void genericExpr⁔(/*this*/ ж<Checker> Ꮡcheck, ж<operand> x, ast.Expr e) {
     Ꮡcheck.rawExpr(nil, x, e, default, true);
-    Ꮡcheck.exclude(x, (nuint)((nuint)(UntypedInt)(1 << (int)(novalue) | 1 << (int)(Δbuiltinᴛ)) | (nuint)(1 << (int)(typexpr))));
+    Ꮡcheck.exclude(x, (nuint)((nuint)(UntypedInt)(1 << (int)(novalue) | 1 << (int)(Δbuiltin)) | (nuint)(1 << (int)(typexpr))));
     Ꮡcheck.singleValue(x);
 }
 
@@ -1450,13 +1457,13 @@ internal static void genericExpr(this ж<Checker> Ꮡcheck, ж<operand> x, ast.E
 // expression, the result is a two-element list containing the value
 // of e, and an untyped bool value or an error value, respectively.
 // If an error occurred, list[0] is not valid.
-internal static (slice<ж<operand>> list, bool commaOk) multiExpr(this ж<Checker> Ꮡcheck, ast.Expr e, bool allowCommaOk) {
+internal static (slice<ж<operand>> list, bool commaOk) multiExpr⁔(/*this*/ ж<Checker> Ꮡcheck, ast.Expr e, bool allowCommaOk) {
     slice<ж<operand>> list = default;
     bool commaOk = default;
 
     ref var x = ref heap(new operand(), out var Ꮡx);
     Ꮡcheck.rawExpr(nil, Ꮡx, e, default, false);
-    Ꮡcheck.exclude(Ꮡx, (nuint)((nuint)(UntypedInt)(1 << (int)(novalue) | 1 << (int)(Δbuiltinᴛ)) | (nuint)(1 << (int)(typexpr))));
+    Ꮡcheck.exclude(Ꮡx, (nuint)((nuint)(UntypedInt)(1 << (int)(novalue) | 1 << (int)(Δbuiltin)) | (nuint)(1 << (int)(typexpr))));
 
     var (t, ok) = x.typ._<ж<Tuple>>(ᐧ); if (ok && x.mode != invalid) {
         // multiple values
@@ -1470,7 +1477,7 @@ internal static (slice<ж<operand>> list, bool commaOk) multiExpr(this ж<Checke
     // exactly one (possibly invalid or comma-ok) value
     list = [Ꮡx];
     if (allowCommaOk && (x.mode == mapindex || x.mode == commaok || x.mode == commaerr)) {
-        var x2 = Ꮡ(new operand(mode: value, expr: e, typ: new BasicжΔType(Typ[UntypedBool])));
+        var x2 = Ꮡ(new operand(mode: value, expr: e, typ: new BasicжType(Typ[UntypedBool])));
         if (x.mode == commaerr) {
             x2.typ = universeError;
         }
@@ -1484,10 +1491,10 @@ internal static (slice<ж<operand>> list, bool commaOk) multiExpr(this ж<Checke
 // exprWithHint typechecks expression e and initializes x with the expression value;
 // hint is the type of a composite literal element.
 // If an error occurred, x.mode is set to invalid.
-internal static void exprWithHint(this ж<Checker> Ꮡcheck, ж<operand> x, ast.Expr e, ΔType hint) {
+internal static void exprWithHint⁔(/*this*/ ж<Checker> Ꮡcheck, ж<operand> x, ast.Expr e, Type hint) {
     assert(hint != nil);
     Ꮡcheck.rawExpr(nil, x, e, hint, false);
-    Ꮡcheck.exclude(x, (nuint)((nuint)(UntypedInt)(1 << (int)(novalue) | 1 << (int)(Δbuiltinᴛ)) | (nuint)(1 << (int)(typexpr))));
+    Ꮡcheck.exclude(x, (nuint)((nuint)(UntypedInt)(1 << (int)(novalue) | 1 << (int)(Δbuiltin)) | (nuint)(1 << (int)(typexpr))));
     Ꮡcheck.singleValue(x);
 }
 
@@ -1495,7 +1502,7 @@ internal static void exprWithHint(this ж<Checker> Ꮡcheck, ж<operand> x, ast.
 // If allowGeneric is set, the operand type may be an uninstantiated parameterized type or function
 // value.
 // If an error occurred, x.mode is set to invalid.
-internal static void exprOrType(this ж<Checker> Ꮡcheck, ж<operand> x, ast.Expr e, bool allowGeneric) {
+internal static void exprOrType⁔(/*this*/ ж<Checker> Ꮡcheck, ж<operand> x, ast.Expr e, bool allowGeneric) {
     Ꮡcheck.rawExpr(nil, x, e, default, allowGeneric);
     Ꮡcheck.exclude(x, (nuint)1 << (int)(novalue));
     Ꮡcheck.singleValue(x);
@@ -1513,7 +1520,7 @@ private static readonly @string sIsNotAnExpressionˢᵇ = "%s is not an expressi
 
 // exclude reports an error if x.mode is in modeset and sets x.mode to invalid.
 // The modeset may contain any of 1<<novalue, 1<<builtin, 1<<typexpr.
-internal static void exclude(this ж<Checker> Ꮡcheck, ж<operand> Ꮡx, nuint modeset) {
+internal static void exclude⁔(/*this*/ ж<Checker> Ꮡcheck, ж<operand> Ꮡx, nuint modeset) {
     ref var x = ref Ꮡx.DerefOrNull();
 
     if ((modeset & (((nuint)1).Lsh((uint64)(x.mode)))) != 0) {
@@ -1529,7 +1536,7 @@ internal static void exclude(this ж<Checker> Ꮡcheck, ж<operand> Ꮡx, nuint 
             code = TooManyValues;
             break;
         }
-        case var ᴛ when ᴛ == Δbuiltinᴛ: {
+        case var ᴛ when ᴛ == Δbuiltin: {
             msg = sMustBeCalledˢ;
             code = UncalledBuiltin;
             break;
@@ -1549,7 +1556,7 @@ internal static void exclude(this ж<Checker> Ꮡcheck, ж<operand> Ꮡx, nuint 
 }
 
 // singleValue reports an error if x describes a tuple and sets x.mode to invalid.
-internal static void singleValue(this ж<Checker> Ꮡcheck, ж<operand> Ꮡx) {
+internal static void singleValue⁔(/*this*/ ж<Checker> Ꮡcheck, ж<operand> Ꮡx) {
     ref var x = ref Ꮡx.DerefOrNull();
 
     if (x.mode == value) {

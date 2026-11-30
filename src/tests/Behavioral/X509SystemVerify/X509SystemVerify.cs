@@ -19,9 +19,7 @@ using Δio = io_package;
 
 partial class main_package {
 
-internal static void Main() {
-    var namesᴷ = new stackAppend<@string>();
-
+internal static void main() {
     var (key, err) = ecdsa.GenerateKey(elliptic.P256(), rand.Reader);
     if (err != nil) {
         fmt.Println("generate key error:", err);
@@ -31,8 +29,8 @@ internal static void Main() {
     var template = Ꮡ(new x509.Certificate(
         SerialNumber: big.NewInt(20261011),
         Subject: new pkix.Name(CommonName: "go2cs.example"),
-        NotBefore: now.Add(-time.ΔHour),
-        NotAfter: now.Add(time.ΔHour),
+        NotBefore: now.Add(-time.Hour),
+        NotAfter: now.Add(time.Hour),
         DNSNames: ["go2cs.example"]
     ));
     (var der, err) = x509.CreateCertificate(rand.Reader, template, template, key.ᏑPublicKey, key.OrTypedNil());
@@ -75,7 +73,7 @@ internal static void Main() {
     foreach (var (_, chain) in range(chains)) {
         slice<@string> names = default;
         foreach (var (_, c) in range(chain)) {
-            names = append(namesᴷ, names, c.Subject.CommonName);
+            names = append(names, c.Subject.CommonName);
         }
         fmt.Println("public chain:", strings.Join(names, " -> "));
     }

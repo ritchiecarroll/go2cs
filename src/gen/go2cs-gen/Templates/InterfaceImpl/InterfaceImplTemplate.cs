@@ -31,10 +31,20 @@ internal class InterfaceImplTemplate : TemplateBase
     public string? EmbedFieldName;
 
     // The embed field the promoted/forwarding bodies address: the resolved name when the generator
-    // supplied one, else the interface's simple name with its Δ collision prefix dropped.
-    private string EmbedField => EmbedFieldName ?? GetSimpleName(InterfaceName, dropCollisionPrefix: true);
+    // supplied one, else the interface's simple name with its Δ collision prefix and type arguments dropped
+    // (Go names an embedded generic interface field without its type arguments).
+    private string EmbedField => EmbedFieldName ?? GetSimpleName(InterfaceName, dropGeneric: true, dropCollisionPrefix: true);
 
     public required bool Promoted;
+
+    // A GENERIC struct's type-parameter names (`T, U`, no brackets) and its constraint clause. The
+    // partial above may omit both (it extends the open definition, which carries them), but a promoted
+    // twin is a free extension METHOD over that definition: it must declare the parameters itself, and
+    // repeat the constraints the struct's own declaration places on them (CS0246 on `T` without the
+    // first, CS0314 under a constrained parameter without the second).
+    public string StructTypeParameters = "";
+    public string StructConstraintClause = "";
+
     public required HashSet<string> Overrides;
     public required List<MethodInfo> Methods;
 
@@ -71,6 +81,10 @@ internal class InterfaceImplTemplate : TemplateBase
     // class, so its static call names it (GoMethodHosts).
     public string? ValueEmbedHopPromotedClass;
     public HashSet<string>? ValueEmbedHopPromotedMethods;
+
+    // The foreign value embed's method holders, by the name of each method they declare: the converter declares a
+    // type's methods in the type's holder, beside the package class, so the static call of one names its holder.
+    public Dictionary<string, string>? ValueEmbedHopHolderClasses;
 
     // Both sides' effective accessibility, resolved by the GENERATOR from the SYMBOLS (see
     // ImplementGenerator.AdapterSidePublic / Common.EffectiveScopeIsPublic). The template cannot ask
@@ -157,7 +171,7 @@ internal class InterfaceImplTemplate : TemplateBase
             // rename is therefore invisible everywhere except in this declaration.
             string packagePart = PackageName.Replace("@", "");
             string structPart = StructName.Split('<')[0].Replace("@", "");
-            string interfacePart = GetSimpleName(InterfaceName).Replace("@", "");
+            string interfacePart = GetSimpleName(InterfaceName, dropGeneric: true).Replace("@", "");
 
             string className = DeclareExtensionHost($"{packagePart}{TempVarMarker}{structPart}{TempVarMarker}{interfacePart}{TempVarMarker}promoted");
 
@@ -220,7 +234,11 @@ internal class InterfaceImplTemplate : TemplateBase
                 string embedField = EmbedField;
 
                 result.Append($"\r\n\r\n    // Go method set entry for the promoted '{GetSimpleName(InterfaceName)}.{simpleMethodName}()':\r\n");
-                result.Append($"    internal static {method.ReturnType} {EscapeCsKeyword(simpleMethodName)}{method.GetGenericSignature()}({parameterList}){method.GetWhereConstraints()} => ");
+                string goNameStamp = method.GoName is { } goName ? $"[global::go.GoName(\"{goName}\")] " : "";
+                string methodGenerics = method.GetGenericSignature();
+                string twinGenerics = StructTypeParameters.Length == 0 ? methodGenerics :
+                    methodGenerics.Length == 0 ? $"<{StructTypeParameters}>" : $"<{StructTypeParameters}, {methodGenerics.Substring(1)}";
+                result.Append($"    {goNameStamp}internal static {method.ReturnType} {EscapeCsKeyword(simpleMethodName)}{twinGenerics}({parameterList}){StructConstraintClause}{method.GetWhereConstraints()} => ");
                 result.Append($"{receiver}.{embedField}.{simpleMethodName}{method.GetGenericSignature()}({callParameters});");
             }
 
@@ -262,6 +280,18 @@ internal class InterfaceImplTemplate : TemplateBase
                     result.Append($"// '{simpleInterfaceName}.{simpleMethodName}()' implicit implementation mapped to promoted interface receiver method:\r\n        ");
                     result.Append($"[{NonUserCodeAttribute}] public {method.ReturnType} {method.GetSignature()} => {EmbedField}.{simpleMethodName}{method.GetGenericSignature()}({method.CallParameters});");
                 }
+                else if (!methodOverriden && method.IsInaccessibleMarker && method.ForwardTargetReachable == false)
+                {
+                    // A member internal to another assembly's interface, which the struct meets only by promotion
+                    // through a type this assembly cannot reach (a package-sealing marker such as a generated gRPC
+                    // server's mustEmbedUnimplemented...Server()), has nothing to forward to: the promoted method is
+                    // internal there. Stub it, as the pointer and value adapters do. Only then: where the path ends in
+                    // this assembly, at an interface field, or in an assembly granting this one access (an internal test
+                    // assembly), the forward below binds and a stub would answer a silent zero value. GO2CS2016 refuses
+                    // the shapes where the stub would be wrong (a rival method of the same name, or a returned value).
+                    result.Append($"// '{simpleInterfaceName}.{simpleMethodName}()' is internal to another assembly; a stub stands in for the promoted method:\r\n        ");
+                    result.Append($"[{NonUserCodeAttribute}] {method.ReturnType} {method.GetSignature()}{(method.ReturnType == "void" ? " { }" : " => default!;")}");
+                }
                 else
                 {
                     if (Promoted && methodOverriden)
@@ -292,7 +322,9 @@ internal class InterfaceImplTemplate : TemplateBase
                         if (ValueEmbedHopStaticClass is not null)
                         {
                             string staticArgs = string.IsNullOrEmpty(method.CallParameters) ? $"this.{ValueEmbedHop}" : $"this.{ValueEmbedHop}, {method.CallParameters}";
-                            string staticClass = ValueEmbedHopPromotedMethods?.Contains(simpleMethodName.TrimStart('@')) is true ? ValueEmbedHopPromotedClass! : ValueEmbedHopStaticClass;
+                            string staticMember = simpleMethodName.TrimStart('@');
+                            string staticClass = ValueEmbedHopPromotedMethods?.Contains(staticMember) is true ? ValueEmbedHopPromotedClass! :
+                                ValueEmbedHopHolderClasses is not null && ValueEmbedHopHolderClasses.TryGetValue(staticMember, out string? holderClass) ? holderClass : ValueEmbedHopStaticClass;
                             result.Append($"[{NonUserCodeAttribute}] {method.ReturnType} {method.GetSignature()} => {staticClass}.{simpleMethodName}{method.GetGenericSignature()}({staticArgs});");
                             continue;
                         }

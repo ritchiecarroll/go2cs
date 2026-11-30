@@ -51,12 +51,15 @@ partial struct SyscallError {
     public error Err;
 }
 
-public static @string Error(this ref SyscallError e) { return e.Syscall + ": "u8 + e.Err.Error(); }
+internal static @string Error⁔(/*this*/ ref SyscallError e) {
+    var evalᴛ1 = e.Err.Error();
+    return e.Syscall + ": "u8 + evalᴛ1;
+}
 
-public static error Unwrap(this ref SyscallError e) { return e.Err; }
+internal static error Unwrap⁔(/*this*/ ref SyscallError e) { return e.Err; }
 
 // Timeout reports whether this error represents a timeout.
-public static bool Timeout(this ref SyscallError e) {
+internal static bool Timeout⁔(/*this*/ ref SyscallError e) {
     var (t, ok) = e.Err._<timeout>(ᐧ);
     return ok && t.Timeout();
 }

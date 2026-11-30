@@ -54,7 +54,7 @@ internal static ж<temporaryError> errServerTemporarilyMisbehaving = Ꮡ(new tem
 // netedns0 controls whether we send an EDNS0 additional header.
 internal static ж<godebug.Setting> netedns0 = godebug.New("netedns0");
 
-internal static (uint16 id, slice<byte> udpReq, slice<byte> tcpReq, error err) newRequest(dnsmessageꓸQuestion q, bool ad) {
+internal static (uint16 id, slice<byte> udpReq, slice<byte> tcpReq, error err) newRequest(dnsmessage.Question q, bool ad) {
     uint16 id = default;
     slice<byte> udpReq = default;
     slice<byte> tcpReq = default;
@@ -81,7 +81,7 @@ internal static (uint16 id, slice<byte> udpReq, slice<byte> tcpReq, error err) n
         var errΔ4 = rh.SetEDNS0(maxDNSPacketSize, dnsmessage.RCodeSuccess, false); if (errΔ4 != nil) {
             return (0, default, default, errΔ4);
         }
-        var errΔ5 = Ꮡb.OPTResource(rh, new dnsmessageꓸOPTResource()); if (errΔ5 != nil) {
+        var errΔ5 = Ꮡb.OPTResource(rh, new dnsmessage.OPTResource()); if (errΔ5 != nil) {
             return (0, default, default, errΔ5);
         }
     }
@@ -97,7 +97,7 @@ internal static (uint16 id, slice<byte> udpReq, slice<byte> tcpReq, error err) n
     return (id, udpReq, tcpReq, default);
 }
 
-internal static bool checkResponse(uint16 reqID, dnsmessageꓸQuestion reqQues, dnsmessage.Header respHdr, dnsmessageꓸQuestion respQues) {
+internal static bool checkResponse(uint16 reqID, dnsmessage.Question reqQues, dnsmessage.Header respHdr, dnsmessage.Question respQues) {
     reqQues = reqQues.ΔClone();
     respQues = respQues.ΔClone();
 
@@ -113,7 +113,7 @@ internal static bool checkResponse(uint16 reqID, dnsmessageꓸQuestion reqQues, 
     return true;
 }
 
-internal static (dnsmessage.Parser, dnsmessage.Header, error) dnsPacketRoundTrip(Conn c, uint16 id, dnsmessageꓸQuestion query, slice<byte> b) {
+internal static (dnsmessage.Parser, dnsmessage.Header, error) dnsPacketRoundTrip(Conn c, uint16 id, dnsmessage.Question query, slice<byte> b) {
     query = query.ΔClone();
 
     {
@@ -144,7 +144,7 @@ internal static (dnsmessage.Parser, dnsmessage.Header, error) dnsPacketRoundTrip
     }
 }
 
-internal static (dnsmessage.Parser, dnsmessage.Header, error) dnsStreamRoundTrip(Conn c, uint16 id, dnsmessageꓸQuestion query, slice<byte> b) {
+internal static (dnsmessage.Parser, dnsmessage.Header, error) dnsStreamRoundTrip(Conn c, uint16 id, dnsmessage.Question query, slice<byte> b) {
     query = query.ΔClone();
 
     var (_, errΔ1) = c.Write(b); if (errΔ1 != nil) {
@@ -179,7 +179,7 @@ internal static (dnsmessage.Parser, dnsmessage.Header, error) dnsStreamRoundTrip
 }
 
 // exchange sends a query on the connection and hopes for a response.
-internal static (dnsmessage.Parser, dnsmessage.Header, error) exchange(this ж<Resolver> Ꮡr, context.Context ctx, @string server, dnsmessageꓸQuestion q, time.Duration timeout, bool useTCP, bool ad) {
+internal static (dnsmessage.Parser, dnsmessage.Header, error) exchange⁔(/*this*/ ж<Resolver> Ꮡr, context.Context ctx, @string server, dnsmessage.Question q, time.Duration timeout, bool useTCP, bool ad) {
     GoFrame ᒐ = default;
     try {
         q = q.ΔClone();
@@ -319,7 +319,7 @@ internal static (dnsmessage.RCode, bool) extractExtendedRCode(dnsmessage.Parser 
 
 // Do a lookup for a single name, which must be rooted
 // (otherwise answer will not find the answers).
-internal static (dnsmessage.Parser, @string, error) tryOneName(this ж<Resolver> Ꮡr, context.Context ctx, ж<dnsConfig> Ꮡcfg, @string name, dnsmessage.Type qtype) {
+internal static (dnsmessage.Parser, @string, error) tryOneName⁔(/*this*/ ж<Resolver> Ꮡr, context.Context ctx, ж<dnsConfig> Ꮡcfg, @string name, dnsmessage.Type qtype) {
     ref var cfg = ref Ꮡcfg.DerefOrNull();
 
     error lastErr = default;
@@ -330,7 +330,7 @@ internal static (dnsmessage.Parser, @string, error) tryOneName(this ж<Resolver>
     if (err != nil) {
         return (new dnsmessage.Parser(), "", new DNSErrorжerror(Ꮡ(new DNSError(Err: errCannotMarshalDNSMessage.Error(), Name: name))));
     }
-    var q = new dnsmessageꓸQuestion(
+    var q = new dnsmessage.Question(
         Name: n.ΔClone(),
         Type: qtype,
         Class: dnsmessage.ClassINET
@@ -357,7 +357,8 @@ internal static (dnsmessage.Parser, @string, error) tryOneName(this ж<Resolver>
                 if (AreEqual(errΔ2, errNoSuchHost)) {
                     // The name does not exist, so trying
                     // another server won't help.
-                    return (p, server, new DNSErrorжerror(newDNSError(new notFoundErrorжerror(errNoSuchHost), name, server)));
+                    var evalᴛ1 = newDNSError(new notFoundErrorжerror(errNoSuchHost), name, server);
+                    return (p, server, new DNSErrorжerror(evalᴛ1));
                 }
                 lastErr = new DNSErrorжerror(newDNSError(errΔ2, name, server));
                 continue;
@@ -367,7 +368,8 @@ internal static (dnsmessage.Parser, @string, error) tryOneName(this ж<Resolver>
                 if (AreEqual(errΔ3, errNoSuchHost)) {
                     // The name does not exist, so trying
                     // another server won't help.
-                    return (p, server, new DNSErrorжerror(newDNSError(new notFoundErrorжerror(errNoSuchHost), name, server)));
+                    var evalᴛ2 = newDNSError(new notFoundErrorжerror(errNoSuchHost), name, server);
+                    return (p, server, new DNSErrorжerror(evalᴛ2));
                 }
                 lastErr = new DNSErrorжerror(newDNSError(errΔ3, name, server));
                 continue;
@@ -402,7 +404,7 @@ internal static ж<dnsConfig> getSystemDNSConfig() {
 }
 
 // init initializes conf and is only called via conf.initOnce.
-internal static void init(this ж<resolverConfig> Ꮡconf) {
+internal static void init⁔(/*this*/ ж<resolverConfig> Ꮡconf) {
     ref var conf = ref Ꮡconf.DerefOrNull();
 
     // Set dnsConfig and lastChecked so we don't parse
@@ -418,7 +420,7 @@ internal static void init(this ж<resolverConfig> Ꮡconf) {
 // tryUpdate tries to update conf with the named resolv.conf file.
 // The name variable only exists for testing. It is otherwise always
 // "/etc/resolv.conf".
-internal static void tryUpdate(this ж<resolverConfig> Ꮡconf, @string name) {
+internal static void tryUpdate⁔(/*this*/ ж<resolverConfig> Ꮡconf, @string name) {
     GoFrame ᒐ = default;
     bool ᒐd1 = false;
     try {
@@ -437,7 +439,8 @@ internal static void tryUpdate(this ж<resolverConfig> Ꮡconf, @string name) {
         ᒐd1 = true;
 
         var now = time.Now();
-        if (conf.lastChecked.After(now.Add((time.Duration)(-5000000000L)))) {
+        var evalᴛ1 = now.Add((time.Duration)(-5000000000L));
+        if (conf.lastChecked.After(evalᴛ1)) {
             return;
         }
         conf.lastChecked = now;
@@ -470,9 +473,9 @@ internal static void tryUpdate(this ж<resolverConfig> Ꮡconf, @string name) {
     finally { if (ᒐd1) Ꮡconf.DerefOrNull().releaseSema(); ᒐ.Run(); }
 }
 
-internal static bool tryAcquireSema(this ref resolverConfig conf) {
+internal static bool tryAcquireSema⁔(/*this*/ ref resolverConfig conf) {
     var selᴛ10 = conf.ch.ᐸꟷ(new EmptyStruct(), ꓸꓸꓸ);
-    switch (trySelect(selᴛ10)) {
+    switch (builtin.trySelect(selᴛ10)) {
     case 0: {
         return true;
     }
@@ -481,11 +484,11 @@ internal static bool tryAcquireSema(this ref resolverConfig conf) {
     }}
 }
 
-internal static void releaseSema(this ref resolverConfig conf) {
+internal static void releaseSema⁔(/*this*/ ref resolverConfig conf) {
     ᐸꟷ(conf.ch);
 }
 
-internal static (dnsmessage.Parser, @string, error) lookup(this ж<Resolver> Ꮡr, context.Context ctx, @string name, dnsmessage.Type qtype, ж<dnsConfig> Ꮡconf) {
+internal static (dnsmessage.Parser, @string, error) lookup⁔(/*this*/ ж<Resolver> Ꮡr, context.Context ctx, @string name, dnsmessage.Type qtype, ж<dnsConfig> Ꮡconf) {
     ref var conf = ref Ꮡconf.DerefOrNull();
 
     if (!isDomainName(name)) {
@@ -509,7 +512,7 @@ internal static (dnsmessage.Parser, @string, error) lookup(this ж<Resolver> Ꮡ
         if (err == nil) {
             break;
         }
-        var (nerr, ok) = err._<ΔError>(ᐧ); if (ok && nerr.Temporary() && Ꮡr.strictErrors()) {
+        var (nerr, ok) = err._<Error>(ᐧ); if (ok && nerr.Temporary() && Ꮡr.strictErrors()) {
             // If we hit a temporary error with StrictErrors enabled,
             // stop immediately instead of trying more names.
             break;
@@ -544,7 +547,7 @@ internal static bool avoidDNS(@string name) {
 }
 
 // nameList returns a list of names for sequential DNS queries.
-internal static slice<@string> nameList(this ref dnsConfig conf, @string name) {
+internal static slice<@string> nameList⁔(/*this*/ ref dnsConfig conf, @string name) {
     // Check name length (see isDomainName).
     nint l = len(name);
     var rooted = l > 0 && name[l - 1] == '.';
@@ -587,16 +590,16 @@ internal static slice<@string> nameList(this ref dnsConfig conf, @string name) {
 // hostLookupOrder specifies the order of LookupHost lookup strategies.
 // It is basically a simplified representation of nsswitch.conf.
 // "files" means /etc/hosts.
-partial struct ΔhostLookupOrder /*num:nint*/;
+partial struct hostLookupOrder /*num:nint*/;
 
 // hostLookupCgo means defer to cgo.
-internal static ΔhostLookupOrder hostLookupCgo => /* iota */ 0;
-internal static ΔhostLookupOrder hostLookupFilesDNS => 1; // files first
-internal static ΔhostLookupOrder hostLookupDNSFiles => 2; // dns first
-internal static ΔhostLookupOrder hostLookupFiles => 3;    // only files
-internal static ΔhostLookupOrder hostLookupDNS => 4;      // only DNS
+internal static hostLookupOrder hostLookupCgo => /* iota */ 0;
+internal static hostLookupOrder hostLookupFilesDNS => 1; // files first
+internal static hostLookupOrder hostLookupDNSFiles => 2; // dns first
+internal static hostLookupOrder hostLookupFiles => 3;    // only files
+internal static hostLookupOrder hostLookupDNS => 4;      // only DNS
 
-internal static map<ΔhostLookupOrder, @string> lookupOrderName = new map<ΔhostLookupOrder, @string>{
+internal static map<hostLookupOrder, @string> lookupOrderName = new map<hostLookupOrder, @string>{
     [hostLookupCgo] = "cgo",
     [hostLookupFilesDNS] = "files,dns",
     [hostLookupDNSFiles] = "dns,files",
@@ -604,14 +607,14 @@ internal static map<ΔhostLookupOrder, @string> lookupOrderName = new map<Δhost
     [hostLookupDNS] = "dns"
 };
 
-internal static @string String(this ΔhostLookupOrder o) {
+internal static @string String⁔(/*this*/ hostLookupOrder o) {
     var (s, ok) = lookupOrderName[o, ꟷ]; if (ok) {
         return s;
     }
     return "hostLookupOrder="u8 + strconv.Itoa((nint)o) + "??"u8;
 }
 
-internal static (slice<@string> addrs, error err) goLookupHostOrder(this ж<Resolver> Ꮡr, context.Context ctx, @string name, ΔhostLookupOrder order, ж<dnsConfig> conf) {
+internal static (slice<@string> addrs, error err) goLookupHostOrder⁔(/*this*/ ж<Resolver> Ꮡr, context.Context ctx, @string name, hostLookupOrder order, ж<dnsConfig> conf) {
     slice<@string> addrs = default;
     error err = default;
 
@@ -659,7 +662,7 @@ internal static (slice<IPAddr> addrs, @string canonical) goLookupIPFiles(@string
 
 // goLookupIP is the native Go implementation of LookupIP.
 // The libc versions are in cgo_*.go.
-internal static (slice<IPAddr> addrs, error err) goLookupIP(this ж<Resolver> Ꮡr, context.Context ctx, @string network, @string host, ΔhostLookupOrder order, ж<dnsConfig> conf) {
+internal static (slice<IPAddr> addrs, error err) goLookupIP⁔(/*this*/ ж<Resolver> Ꮡr, context.Context ctx, @string network, @string host, hostLookupOrder order, ж<dnsConfig> conf) {
     slice<IPAddr> addrs = default;
     error err = default;
 
@@ -673,7 +676,7 @@ internal partial struct goLookupIPCNAMEOrder_result /*dyn*/ {
     /*embed*/ internal error error;
 }
 
-internal static (slice<IPAddr> addrs, dnsmessage.Name cname, error err) goLookupIPCNAMEOrder(this ж<Resolver> Ꮡr, context.Context ctx, @string network, @string name, ΔhostLookupOrder order, ж<dnsConfig> Ꮡconf) {
+internal static (slice<IPAddr> addrs, dnsmessage.Name cname, error err) goLookupIPCNAMEOrder⁔(/*this*/ ж<Resolver> Ꮡr, context.Context ctx, @string network, @string name, hostLookupOrder order, ж<dnsConfig> Ꮡconf) {
     slice<IPAddr> addrs = default;
     dnsmessage.Name cname = new();
     ref var conf = ref Ꮡconf.DerefOrNull();
@@ -685,7 +688,8 @@ internal static (slice<IPAddr> addrs, dnsmessage.Name cname, error err) goLookup
 
         if (len(addrs) > 0) {
             error errΔ1 = default;
-            (cname, errΔ1) = dnsmessage.NewName(canonical);
+            (var cnameᴛ1, errΔ1) = dnsmessage.NewName(canonical);
+            cname.AssignFrom(cnameᴛ1);
             if (errΔ1 != nil) {
                 return (default, new dnsmessage.Name(), errΔ1);
             }
@@ -723,9 +727,9 @@ internal static (slice<IPAddr> addrs, dnsmessage.Name cname, error err) goLookup
     Action<@string, dnsmessage.Type> queryFn = default;
     Func<@string, dnsmessage.Type, goLookupIPCNAMEOrder_result> responseFn = default;
     if (conf.singleRequest) {
-        queryFn = (@string fqdn, dnsmessage.Type qtype) => {
+        queryFn = [GoFunc("(*Resolver).goLookupIPCNAMEOrder.func1")] (@string fqdn, dnsmessage.Type qtype) => {
         };
-        responseFn = (@string fqdn, dnsmessage.Type qtype) => {
+        responseFn = [GoFunc("(*Resolver).goLookupIPCNAMEOrder.func2")] (@string fqdn, dnsmessage.Type qtype) => {
             GoFrame ᒐ = default;
             try {
                 ᏑdnsWaitGroup.Add(1);
@@ -738,10 +742,10 @@ internal static (slice<IPAddr> addrs, dnsmessage.Name cname, error err) goLookup
         };
     } else {
         var laneʗ1 = lane;
-        queryFn = [MethodImpl(MethodImplOptions.NoInlining)] (@string fqdn, dnsmessage.Type qtype) => {
+        queryFn = [MethodImpl(MethodImplOptions.NoInlining), GoFunc("(*Resolver).goLookupIPCNAMEOrder.func3")] (@string fqdn, dnsmessage.Type qtype) => {
             ᏑdnsWaitGroup.Add(1);
             var laneʗ2 = laneʗ1;
-            goǃ((dnsmessage.Type qtypeΔ1) => {
+            goǃ([GoFunc("(*Resolver).goLookupIPCNAMEOrder.func3.1")] (dnsmessage.Type qtypeΔ1) => {
                 ref var p = ref heap<dnsmessage.Parser>(out var Ꮡp);
                 (p, var server, var errΔ3) = Ꮡr.tryOneName(ctx, Ꮡconf, fqdn, qtypeΔ1);
                 laneʗ2.ᐸꟷ(new goLookupIPCNAMEOrder_result(p, server, errΔ3));
@@ -749,7 +753,7 @@ internal static (slice<IPAddr> addrs, dnsmessage.Name cname, error err) goLookup
             }, qtype);
         };
         var laneʗ3 = lane;
-        responseFn = (@string fqdn, dnsmessage.Type qtype) => ᐸꟷ(laneʗ3);
+        responseFn = [GoFunc("(*Resolver).goLookupIPCNAMEOrder.func4")] (@string fqdn, dnsmessage.Type qtype) => ᐸꟷ(laneʗ3);
     }
     error lastErr = default;
     foreach (var (_, fqdn) in range(conf.nameList(name))) {
@@ -760,7 +764,7 @@ internal static (slice<IPAddr> addrs, dnsmessage.Name cname, error err) goLookup
         foreach (var (_, qtype) in range(qtypes)) {
             var result = responseFn(fqdn, qtype);
             if (result.error != nil) {
-                var (nerr, ok) = result.error._<ΔError>(ᐧ); if (ok && nerr.Temporary() && Ꮡr.strictErrors()) {
+                var (nerr, ok) = result.error._<Error>(ᐧ); if (ok && nerr.Temporary() && Ꮡr.strictErrors()) {
                     // This error will abort the nameList loop.
                     hitStrictError = true;
                     lastErr = result.error;
@@ -812,7 +816,7 @@ loop:
                     }
                     addrs = append(addrs, new IPAddr(IP: ((IP)(a.A[..]))));
                     if (cname.Length == 0 && h.Name.Length != 0) {
-                        cname = h.Name.ΔClone();
+                        cname.AssignFrom(h.Name);
                     }
                     break;
                 }
@@ -828,7 +832,7 @@ loop:
                     }
                     addrs = append(addrs, new IPAddr(IP: ((IP)(aaaa.AAAA[..]))));
                     if (cname.Length == 0 && h.Name.Length != 0) {
-                        cname = h.Name.ΔClone();
+                        cname.AssignFrom(h.Name);
                     }
                     break;
                 }
@@ -843,7 +847,7 @@ loop:
                         goto break_loop;
                     }
                     if (cname.Length == 0 && c.CNAME.Length > 0) {
-                        cname = c.CNAME.ΔClone();
+                        cname.AssignFrom(c.CNAME);
                     }
                     break;
                 }
@@ -887,7 +891,8 @@ break_loop:;
             (addrs, canonical) = goLookupIPFiles(name);
             if (len(addrs) > 0) {
                 error errΔ11 = default;
-                (cname, errΔ11) = dnsmessage.NewName(canonical);
+                (var cnameᴛ2, errΔ11) = dnsmessage.NewName(canonical);
+                cname.AssignFrom(cnameᴛ2);
                 if (errΔ11 != nil) {
                     return (default, new dnsmessage.Name(), errΔ11);
                 }
@@ -906,13 +911,13 @@ internal static ref readonly @string cnameˢ => ref cnameˢᵇ;
 private static readonly @string cnameˢᵇ = "CNAME"u8;
 
 // goLookupCNAME is the native Go (non-cgo) implementation of LookupCNAME.
-internal static (@string, error) goLookupCNAME(this ж<Resolver> Ꮡr, context.Context ctx, @string host, ΔhostLookupOrder order, ж<dnsConfig> conf) {
+internal static (@string, error) goLookupCNAME⁔(/*this*/ ж<Resolver> Ꮡr, context.Context ctx, @string host, hostLookupOrder order, ж<dnsConfig> conf) {
     var (_, cname, err) = Ꮡr.goLookupIPCNAMEOrder(ctx, cnameˢ, host, order, conf);
     return (cname.String(), err);
 }
 
 // goLookupPTR is the native Go implementation of LookupAddr.
-internal static (slice<@string>, error) goLookupPTR(this ж<Resolver> Ꮡr, context.Context ctx, @string addr, ΔhostLookupOrder order, ж<dnsConfig> conf) {
+internal static (slice<@string>, error) goLookupPTR⁔(/*this*/ ж<Resolver> Ꮡr, context.Context ctx, @string addr, hostLookupOrder order, ж<dnsConfig> conf) {
     var ptrsᴷ = new stackAppend<@string>(moves: true);
 
     if (order == hostLookupFiles || order == hostLookupFilesDNS) {
@@ -978,7 +983,7 @@ internal static (slice<@string>, error) goLookupPTR(this ж<Resolver> Ꮡr, cont
         ptrs = append(ptrsᴷ, ptrs, ptr.PTR.String());
     }
 
-    ptrs = move2heap(ptrsᴷ, ptrs);
+    ptrs = builtin.move2heap(ptrsᴷ, ptrs);
     return (ptrs, default);
 }
 

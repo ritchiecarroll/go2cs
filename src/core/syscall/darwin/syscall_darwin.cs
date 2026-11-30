@@ -13,7 +13,7 @@ namespace go;
 using abi = @internal.abi_package;
 using @unsafe = unsafe_package;
 using @internal;
-using ꓸꓸꓸuintptr = Span<uintptr>;
+using ꓸꓸꓸuintptr = variadic<uintptr>;
 
 partial class syscall_package {
 
@@ -134,7 +134,7 @@ internal static partial void libc_getfsstat_trampoline();
  * Wrapped
  */
 //sys	kill(pid int, signum int, posix int) (err error)
-public static error /*err*/ Kill(nint pid, ΔSignal signum) { return kill(pid, (nint)signum, 1); }
+public static error /*err*/ Kill(nint pid, Signal signum) { return kill(pid, (nint)signum, 1); }
 
 /*
  * Exposed directly

@@ -1,7 +1,7 @@
 namespace go;
 
 using fmt = fmt_package;
-using ꓸꓸꓸbyte = Span<byte>;
+using ꓸꓸꓸbyte = variadic<byte>;
 
 partial class main_package {
 
@@ -19,9 +19,9 @@ internal static void with(ж<sink> s, Action<ж<sink>> f) {
     f(s);
 }
 
-internal static void Main() {
+internal static void main() {
     var s = Ꮡ(new sink());
-    with(s, (ж<sink> c) => {
+    with(s, [GoFunc("main.func1")] (ж<sink> c) => {
         c.add(0xff);
         c.add(1, 2, 3);
         c.add();

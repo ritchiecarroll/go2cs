@@ -16,7 +16,7 @@ partial class ast_package {
 
 // sortComments sorts the list of comment groups in source order.
 internal static void sortComments(slice<ж<CommentGroup>> list) {
-    slices.SortFunc(list, (ж<CommentGroup> a, ж<CommentGroup> b) => cmp.Compare(a.Pos(), b.Pos()));
+    slices.SortFunc(list, [GoFunc("sortComments.func1")] (ж<CommentGroup> a, ж<CommentGroup> b) => cmp.Compare(a.Pos(), b.Pos()));
 }
 
 // A CommentMap maps an AST node to a list of comment groups
@@ -24,7 +24,7 @@ internal static void sortComments(slice<ж<CommentGroup>> list) {
 // the association.
 partial struct CommentMap /*map[Node, slice<ж<CommentGroup>>]*/;
 
-internal static void addComment(this CommentMap cmap, Node n, ж<CommentGroup> c) {
+internal static void addComment⁔(/*this*/ CommentMap cmap, Node n, ж<CommentGroup> c) {
     var list = cmap[n];
     if (len(list) == 0) {
         list = [c];
@@ -37,7 +37,7 @@ internal static void addComment(this CommentMap cmap, Node n, ж<CommentGroup> c
 // nodeList returns the list of nodes of the AST n in source order.
 internal static slice<Node> nodeList(Node n) {
     ref var list = ref heap<slice<Node>>(out var Ꮡlist);
-    Inspect(n, (Node nΔ1) => {
+    Inspect(n, [GoFunc("nodeList.func1")] (Node nΔ1) => {
         // don't collect comments
         switch (nΔ1.type()) {
         case null:
@@ -70,18 +70,20 @@ partial struct commentListReader {
     internal slice<ж<CommentGroup>> list;
     internal nint index;
     internal ж<CommentGroup> comment; // comment group at current index
-    internal tokenꓸPosition pos, end; // source interval of comment group at current index
+    internal token.Position pos, end; // source interval of comment group at current index
 }
 
-internal static bool eol(this ref commentListReader r) {
+internal static bool eol⁔(/*this*/ ref commentListReader r) {
     return r.index >= len(r.list);
 }
 
-internal static void next(this ref commentListReader r) {
+internal static void next⁔(/*this*/ ref commentListReader r) {
     if (!r.eol()) {
         r.comment = r.list[r.index];
-        r.pos = r.fset.Position(r.comment.Pos());
-        r.end = r.fset.Position(r.comment.End());
+        var evalᴛ1 = r.comment.Pos();
+        r.pos = r.fset.Position(evalᴛ1);
+        var evalᴛ2 = r.comment.End();
+        r.end = r.fset.Position(evalᴛ2);
         r.index++;
     }
 }
@@ -92,7 +94,7 @@ partial struct nodeStack /*[]Node*/;
 
 // push pops all nodes that appear lexically before n
 // and then pushes n on the stack.
-internal static void push(this ref nodeStack s, Node n) {
+internal static void push⁔(/*this*/ ref nodeStack s, Node n) {
     s.pop(n.Pos());
     s = append((s), n);
 }
@@ -100,7 +102,7 @@ internal static void push(this ref nodeStack s, Node n) {
 // pop pops all nodes that appear lexically before pos
 // (i.e., whose lexical extent has ended before or at pos).
 // It returns the last node popped.
-internal static Node /*top*/ pop(this ref nodeStack s, tokenꓸPos pos) {
+internal static Node /*top*/ pop⁔(/*this*/ ref nodeStack s, token.Pos pos) {
     Node top = default;
 
     nint i = len(s);
@@ -149,13 +151,13 @@ public static CommentMap NewCommentMap(ж<token.FileSet> fset, Node node, slice<
 
     // set up iteration variables
     Node p = default;               // previous node
-    tokenꓸPosition pend = default;  // end of p
+    token.Position pend = default;  // end of p
     Node pg = default;              // previous node group (enclosing nodes of "importance")
-    tokenꓸPosition pgend = default; // end of pg
+    token.Position pgend = default; // end of pg
     nodeStack stack = default;      // stack of node groups
 
     foreach (var (_, q) in range(nodes)) {
-        tokenꓸPosition qpos = default;
+        token.Position qpos = default;
         if (q != nil) {
             qpos = fset.Position(q.Pos()); // current node position
         } else {
@@ -234,7 +236,7 @@ public static CommentMap NewCommentMap(ж<token.FileSet> fset, Node node, slice<
 // Update replaces an old node in the comment map with the new node
 // and returns the new node. Comments that were associated with the
 // old node are associated with the new node.
-public static Node Update(this CommentMap cmap, Node old, Node @new) {
+internal static Node Update⁔(/*this*/ CommentMap cmap, Node old, Node @new) {
     var list = cmap[old]; if (len(list) > 0) {
         delete(cmap, old);
         cmap[@new] = appendꓸꓸꓸ(cmap[@new], list);
@@ -245,11 +247,11 @@ public static Node Update(this CommentMap cmap, Node old, Node @new) {
 // Filter returns a new comment map consisting of only those
 // entries of cmap for which a corresponding node exists in
 // the AST specified by node.
-public static CommentMap Filter(this CommentMap cmap, Node node) {
+internal static CommentMap Filter⁔(/*this*/ CommentMap cmap, Node node) {
     var umap = new CommentMap(0);
     var cmapʗ1 = cmap;
     var umapʗ1 = umap;
-    Inspect(node, (Node n) => {
+    Inspect(node, [GoFunc("CommentMap.Filter.func1")] (Node n) => {
         var g = cmapʗ1[n]; if (len(g) > 0) {
             umapʗ1[n] = g;
         }
@@ -260,7 +262,7 @@ public static CommentMap Filter(this CommentMap cmap, Node node) {
 
 // Comments returns the list of comment groups in the comment map.
 // The result is sorted in source order.
-public static slice<ж<CommentGroup>> Comments(this CommentMap cmap) {
+internal static slice<ж<CommentGroup>> Comments⁔(/*this*/ CommentMap cmap) {
     var list = new slice<ж<CommentGroup>>(0, len(cmap));
     foreach (var (_, e) in cmap) {
         list = appendꓸꓸꓸ(list, e);
@@ -311,7 +313,7 @@ break_loop:;
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static readonly object commentMapˢ = (@string)"CommentMap {"u8;
 
-public static @string String(this CommentMap cmap) {
+internal static @string String⁔(/*this*/ CommentMap cmap) {
     var nodesᴷ = new stackAppend<Node>();
 
     // print map entries in sorted order
@@ -319,7 +321,7 @@ public static @string String(this CommentMap cmap) {
     foreach (var (node, _) in cmap) {
         nodes = append(nodesᴷ, nodes, node);
     }
-    slices.SortFunc(nodes, (Node a, Node b) => {
+    slices.SortFunc(nodes, [GoFunc("CommentMap.String.func1")] (Node a, Node b) => {
         nint r = cmp.Compare(a.Pos(), b.Pos());
         if (r != 0) {
             return r;

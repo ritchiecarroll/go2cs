@@ -47,7 +47,7 @@ namespace go;
 /// <summary>
 /// Mints and resolves synthetic program counters for converted Go functions.
 /// </summary>
-public static class GoSyntheticPC
+[EditorBrowsable(EditorBrowsableState.Never)] public static class GoSyntheticPC
 {
     // 4 KiB per function. Large enough that no caller's PC arithmetic (`+1`, `+PCQuantum`) leaves
     // the function's own span; small enough that the 64-bit space holds 2^35 of them.
@@ -82,7 +82,7 @@ public static class GoSyntheticPC
     {
         ArgumentNullException.ThrowIfNull(target);
 
-        return Of(target.Method);
+        return Of(golib.GoFuncPair.Underlying(target).Method);
     }
 
     /// <summary>
@@ -169,6 +169,14 @@ public static class GoSyntheticPC
 
         string name = method.Name;
 
+        // A suffix-form method's BODY `<name>⁔` is the Go method `<name>` (the converter's GlyphMethodSuffix): U+2054 is
+        // connector punctuation, which no Go identifier can spell, so the trailing suffix alone marks a body.
+        if (method.IsStatic && name.Length > 1 && name.EndsWith('\u2054'))
+            name = name[..^1];
+        // A literal inside a body is named for it by Roslyn (`<name⁔>b__N_M`); its outer is the Go method.
+        else if (name.StartsWith('<') && name.IndexOf("\u2054>", StringComparison.Ordinal) is var glyph and > 1)
+            name = name.Remove(glyph, 1);
+
         // An sstring twin's canonical value delegate (`Sprintfᶠ`) is a lambda. Its method is a
         // compiler-generated `<.cctor>b__X_Y` on the nested `<>c` class, so the function's Go name is
         // RECORDED on it, and its package is the enclosing package class, not the closure class
@@ -196,6 +204,12 @@ public static class GoSyntheticPC
         // inside a segment, a major-version directory, or a name that differs from its directory
         // (GoPackageAttribute.ImportPath). The converter stamps each test variant with the path Go
         // gives it, so neither suffix rule below applies to a stamped class.
+        //
+        // A method is declared in the holder of its receiver type, a class beside the package class
+        // ([GoMethodHost]); Go names it by the type's package, so the holder is read through first.
+        if (owner.DeclaringType is null)
+            owner = GoMethodHostAttribute.PackageClassOf(owner);
+
         if (GoReflect.GoPackageImportPathOf(owner) is { } verbatim)
             return $"{verbatim}.{name}";
 

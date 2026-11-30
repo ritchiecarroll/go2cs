@@ -10,10 +10,14 @@
 // importing type aliases at a namespace level.
 
 // <ImportedTypeAliases>
+using io = go.io_package;
 // </ImportedTypeAliases>
 
 using go;
 using static go.debug.plan9obj_package;
+using System.ComponentModel;
+using System.Diagnostics;
+using System.Runtime.CompilerServices;
 
 // For encountered type alias declarations, e.g., `type Table = map[string]int`,
 // go2cs code converter will generate a `global using` statement for the alias in
@@ -27,7 +31,6 @@ using static go.debug.plan9obj_package;
 // when referenced.
 
 // <ExportedTypeAliases>
-[assembly: GoTypeAlias("Section", "ΔSection")]
 // </ExportedTypeAliases>
 
 // As types are cast to interfaces in Go source code, the go2cs code converter
@@ -37,10 +40,10 @@ using static go.debug.plan9obj_package;
 // this way is what keeps startup free of reflection.
 
 // <InterfaceImplementations>
+[assembly: GoImplement<Section, io_package.ReaderAt>(Promoted = true)]
 [assembly: GoImplement<formatError, error>(Pointer = true)]
 [assembly: GoImplement<os_package.File, io_package.Closer>(Pointer = true)]
 [assembly: GoImplement<os_package.File, io_package.ReaderAt>(Pointer = true)]
-[assembly: GoImplement<ΔSection, io_package.ReaderAt>(Promoted = true)]
 // </InterfaceImplementations>
 
 // <ImplicitConversions>
@@ -55,9 +58,9 @@ using static go.debug.plan9obj_package;
 // The struct types whose fields this package reaches through a pointer, as Go spells it, `p.f`:
 // go2cs-gen emits a field property on the pointer for each of their fields.
 [assembly: GoFieldAccess(typeof(File))]
+[assembly: GoFieldAccess(typeof(Section))]
 [assembly: GoFieldAccess(typeof(Sym))]
 [assembly: GoFieldAccess(typeof(prog))]
-[assembly: GoFieldAccess(typeof(ΔSection))]
 
 // Go source positions are recorded here, one `GoPositionMap` attribute per converted
 // source file in this compilation, so that `runtime.Caller` and the tracebacks built on it
@@ -71,6 +74,9 @@ using static go.debug.plan9obj_package;
 // </GoSourcePositionMaps>
 
 namespace go.debug;
+
+using static go.debug.plan9obj_package;
+using io = go.io_package;
 
 [GoPackage("plan9obj")]
 public static partial class plan9obj_package
@@ -88,9 +94,9 @@ public static partial class plan9obj_package
     internal partial struct sym {}
     public partial struct File {}
     public partial struct FileHeader {}
+    public partial struct Section {}
     public partial struct SectionHeader {}
     public partial struct Sym {}
-    public partial struct ΔSection {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import
@@ -108,3 +114,34 @@ public static partial class plan9obj_package
     [GoInit] internal static void initᴛᴛimportꓸos() => builtin.initPackage(typeof(os_package));
     // </ImportInitializers>
 }
+
+// A Go method is an extension method on its receiver type. The methods of one type are
+// in a class of their own beside the package class, so that a method and a package-level
+// type, constant or variable can share a name as they do in Go. Each class is declared
+// below with the type it holds the methods of; its blocks are in the converted sources,
+// in Go's declaration order.
+
+// <MethodHolders>
+[GoMethodHost(typeof(plan9obj_package.File)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class plan9objᴛFile;
+[GoMethodHost(typeof(plan9obj_package.Section)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class plan9objᴛSection;
+[GoMethodHost(typeof(plan9obj_package.formatError)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class plan9objᴛformatError;
+// </MethodHolders>
+
+// A Go method's body sits in its package class beside its type, named with a trailing U+2054 (`String⁔`),
+// which no Go identifier can spell. The Go-named extension method its holder declares is a one-line
+// forwarder to that body: every call, interface and method set reads the forwarder, and the runtime names
+// the body's frame as the Go method.
+// <MethodForwarders>
+partial class plan9objᴛFile {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static error Close(this ref File f) => plan9obj_package.Close⁔(ref f);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static (slice<Sym>, error) Symbols(this ref File f) => plan9obj_package.Symbols⁔(ref f);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static ж<Section> Section(this ref File f, @string name) => plan9obj_package.Section⁔(ref f, name);
+}
+partial class plan9objᴛSection {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static (slice<byte>, error) Data(this ref Section s) => plan9obj_package.Data⁔(ref s);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static io.ReadSeeker Open(this ref Section s) => plan9obj_package.Open⁔(ref s);
+}
+partial class plan9objᴛformatError {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static @string Error(this ref formatError e) => plan9obj_package.Error⁔(ref e);
+}
+// </MethodForwarders>

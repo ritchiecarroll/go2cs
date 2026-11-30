@@ -57,7 +57,7 @@ internal static @string labelTwo() {
 
 internal static @string shadow() {
     @string s = "outer-scope";
-    @string inner() {
+    [GoFunc("shadow.func1")] @string inner() {
         @string sΔ1 = "inner-scope";
         return sΔ1;
     }
@@ -66,7 +66,7 @@ internal static @string shadow() {
 
 internal static Func<@string> closure() {
     @string captured = "captured-const";
-    return () => captured;
+    return [GoFunc("closure.func1")] () => captured;
 }
 
 internal static nint empty() {
@@ -82,9 +82,8 @@ internal static @string concatenated() {
 internal static @string classify(@string x) {
     @string yes = "matched";
     @string no = "unmatched";
-    var exprᴛ1 = x;
     switch (ᐧ) {
-    case {} when exprᴛ1 == yes: {
+    case {} when x == yes: {
         return "case:" + yes;
     }}
 
@@ -123,7 +122,7 @@ internal static @string initValue;
     initValue = fromInit;
 }
 
-internal static void Main() {
+internal static void main() {
     fmt.Println(greeting);
     fmt.Println(atoi(""), atoi("42"));
     fmt.Println(named());

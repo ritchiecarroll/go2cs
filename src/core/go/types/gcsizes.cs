@@ -14,13 +14,13 @@ partial struct gcSizes {
     public int64 MaxAlign; // maximum alignment in bytes - must be >= 1
 }
 
-internal static int64 /*result*/ Alignof(this ж<gcSizes> Ꮡs, ΔType T) {
+internal static int64 /*result*/ Alignof⁔(/*this*/ ж<gcSizes> Ꮡs, Type T) {
     int64 result = default;
     GoFrame ᒐ = default;
     try {
         ref var s = ref Ꮡs.DerefOrNull();
 
-        defer([MethodImpl(MethodImplOptions.NoInlining)] () => {
+        defer([MethodImpl(MethodImplOptions.NoInlining), GoFunc("(*gcSizes).Alignof.func1")] () => {
             assert(result >= 1);
         }, ref ᒐ);
 
@@ -98,7 +98,7 @@ internal static int64 /*result*/ Alignof(this ж<gcSizes> Ꮡs, ΔType T) {
     ᒐdone: return result;
 }
 
-internal static slice<int64> Offsetsof(this ж<gcSizes> Ꮡs, slice<ж<Var>> fields) {
+internal static slice<int64> Offsetsof⁔(/*this*/ ж<gcSizes> Ꮡs, slice<ж<Var>> fields) {
     var offsets = new slice<int64>(len(fields));
     int64 offs = default;
     foreach (var (i, f) in range(fields)) {
@@ -120,7 +120,7 @@ internal static slice<int64> Offsetsof(this ж<gcSizes> Ꮡs, slice<ж<Var>> fie
     return offsets;
 }
 
-internal static int64 Sizeof(this ж<gcSizes> Ꮡs, ΔType T) {
+internal static int64 Sizeof⁔(/*this*/ ж<gcSizes> Ꮡs, Type T) {
     ref var s = ref Ꮡs.DerefOrNull();
 
     var switchᴛ8 = T.Underlying();
@@ -133,7 +133,7 @@ internal static int64 Sizeof(this ж<gcSizes> Ꮡs, ΔType T) {
                 return (int64)sΔ1;
             }
         }
-        if (k == ΔString) {
+        if (k == String) {
             return s.WordSize * 2;
         }
         break;
@@ -179,7 +179,7 @@ internal static int64 Sizeof(this ж<gcSizes> Ꮡs, ΔType T) {
             size = 1;
         }
         // gc: Size includes alignment padding.
-        return align(offs + size, Ꮡs.Alignof(new StructжΔType(t))); // may overflow to < 0 which is ok
+        return align(offs + size, Ꮡs.Alignof(new StructжType(t))); // may overflow to < 0 which is ok
     }
     case ж<Interface> t: {
         // Type parameters lead to variable sizes/alignments;

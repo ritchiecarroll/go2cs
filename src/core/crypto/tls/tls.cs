@@ -79,15 +79,15 @@ partial struct listener {
 
 // Go method set entry for the promoted 'Listener.Addr()' - provided ONLY by the embedded
 // interface field in *listener's method set; see the pointer-only satisfaction record.
-internal static netꓸAddr Addr(this listener recvᴛ) => recvᴛ.Listener.Addr();
+internal static net.Addr Addr⁔(/*this*/ listener recvᴛ) => recvᴛ.Listener.Addr();
 
 // Go method set entry for the promoted 'Listener.Close()' - provided ONLY by the embedded
 // interface field in *listener's method set; see the pointer-only satisfaction record.
-internal static error Close(this listener recvᴛ) => recvᴛ.Listener.Close();
+internal static error Close⁔(/*this*/ listener recvᴛ) => recvᴛ.Listener.Close();
 
 // Accept waits for and returns the next incoming TLS connection.
 // The returned connection is of type *Conn.
-internal static (net.Conn, error) Accept(this ref listener l) {
+internal static (net.Conn, error) Accept⁔(/*this*/ ref listener l) {
     var (c, err) = l.Listener.Accept();
     if (err != nil) {
         return (default, err);
@@ -137,9 +137,9 @@ partial struct timeoutError {
 internal static ref readonly @string tlsDialWithDialerTimedˢ => ref tlsDialWithDialerTimedˢᵇ;
 private static readonly @string tlsDialWithDialerTimedˢᵇ = "tls: DialWithDialer timed out"u8;
 
-internal static @string Error(this timeoutError _) { return tlsDialWithDialerTimedˢ; }
-internal static bool Timeout(this timeoutError _) { return true; }
-internal static bool Temporary(this timeoutError _) { return true; }
+internal static @string Error⁔(/*this*/ timeoutError _) { return tlsDialWithDialerTimedˢ; }
+internal static bool Timeout⁔(/*this*/ timeoutError _) { return true; }
+internal static bool Temporary⁔(/*this*/ timeoutError _) { return true; }
 
 // DialWithDialer connects to the given network address using dialer.Dial and
 // then initiates a TLS handshake, returning the resulting TLS connection. Any
@@ -162,14 +162,14 @@ internal static (ж<Conn>, error) dial(context.Context ctx, ж<net.Dialer> Ꮡne
         ref var config = ref Ꮡconfig.DerefOrNull();
 
         if (netDialer.Timeout != 0) {
-            Action cancel = default;
+            context.CancelFunc cancel = default;
             (ctx, cancel) = context.WithTimeout(ctx, netDialer.Timeout);
             var cancelʗ1 = cancel;
             defer(() => cancelʗ1(), ref ᒐ);
         }
 
         if (!netDialer.Deadline.IsZero()) {
-            Action cancel = default;
+            context.CancelFunc cancel = default;
             (ctx, cancel) = context.WithDeadline(ctx, netDialer.Deadline);
             var cancelʗ2 = cancel;
             defer(() => cancelʗ2(), ref ᒐ);
@@ -240,11 +240,11 @@ partial struct Dialer {
 //
 // Dial uses context.Background internally; to specify the context,
 // use [Dialer.DialContext].
-public static (net.Conn, error) Dial(this ref Dialer d, @string network, @string addr) {
+internal static (net.Conn, error) Dial⁔(/*this*/ ref Dialer d, @string network, @string addr) {
     return d.DialContext(context.Background(), network, addr);
 }
 
-internal static ж<net.Dialer> netDialer(this ref Dialer d) {
+internal static ж<net.Dialer> netDialer⁔(/*this*/ ref Dialer d) {
     if (d.NetDialer != nil) {
         return d.NetDialer;
     }
@@ -260,7 +260,7 @@ internal static ж<net.Dialer> netDialer(this ref Dialer d) {
 // connection.
 //
 // The returned [Conn], if any, will always be of type *[Conn].
-public static (net.Conn, error) DialContext(this ref Dialer d, context.Context ctx, @string network, @string addr) {
+internal static (net.Conn, error) DialContext⁔(/*this*/ ref Dialer d, context.Context ctx, @string network, @string addr) {
     var (c, err) = dial(ctx, d.netDialer(), network, addr, d.Config);
     if (err != nil) {
         // Don't return c (a typed nil) in an interface.
@@ -318,7 +318,7 @@ private static readonly @string tlsUnknownPublicKeyˢᵇ = "tls: unknown public 
 // discarded. This behavior can be re-enabled by setting "x509keypairleaf=0"
 // in the GODEBUG environment variable.
 public static (Certificate, error) X509KeyPair(slice<byte> certPEMBlock, slice<byte> keyPEMBlock) {
-    (Certificate, error) fail(error errΔ1) => (new Certificate(), errΔ1);
+    [GoFunc("X509KeyPair.func1")] (Certificate, error) fail(error errΔ1) => (new Certificate(), errΔ1);
 
     Certificate cert = default;
     slice<@string> skippedBlockTypes = default;

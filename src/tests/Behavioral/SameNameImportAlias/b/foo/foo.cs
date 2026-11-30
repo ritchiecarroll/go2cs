@@ -8,11 +8,11 @@ partial struct Other {
     public @string S;
 }
 
-partial struct ΔKind /*@string*/;
+partial struct Kind /*@string*/;
 
 partial struct S {
 }
 
-public static ΔKind Kind(this S _) { return (@string)"b"; }
+internal static Kind Kind⁔(/*this*/ S _) { return (@string)"b"; }
 
 } // end foo_package

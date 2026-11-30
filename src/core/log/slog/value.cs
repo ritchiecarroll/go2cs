@@ -12,7 +12,7 @@ using strings = strings_package;
 using time = time_package;
 using @unsafe = unsafe_package;
 using io = io_package;
-using ꓸꓸꓸAttr = Span<slog_package.Attr>;
+using ꓸꓸꓸAttr = variadic<slog_package.Attr>;
 
 partial class slog_package {
 
@@ -41,20 +41,20 @@ partial class stringptr /*ж<byte>*/; // used in Value.any when the Value is a s
 partial class groupptr /*ж<Attr>*/;  // used in Value.any when the Value is a []Attr
 
 // Kind is the kind of a [Value].
-partial struct ΔKind /*num:nint*/;
+partial struct Kind /*num:nint*/;
 
 // The following list is sorted alphabetically, but it's also important that
 // KindAny is 0 so that a zero Value represents nil.
-public static ΔKind KindAny => /* iota */ 0;
-public static ΔKind KindBool => 1;
-public static ΔKind KindDuration => 2;
-public static ΔKind KindFloat64 => 3;
-public static ΔKind KindInt64 => 4;
-public static ΔKind KindString => 5;
-public static ΔKind KindTime => 6;
-public static ΔKind KindUint64 => 7;
-public static ΔKind KindGroup => 8;
-public static ΔKind KindLogValuer => 9;
+public static Kind KindAny => /* iota */ 0;
+public static Kind KindBool => 1;
+public static Kind KindDuration => 2;
+public static Kind KindFloat64 => 3;
+public static Kind KindInt64 => 4;
+public static Kind KindString => 5;
+public static Kind KindTime => 6;
+public static Kind KindUint64 => 7;
+public static Kind KindGroup => 8;
+public static Kind KindLogValuer => 9;
 
 internal static slice<@string> kindStrings = [
     "Any",
@@ -73,7 +73,7 @@ internal static slice<@string> kindStrings = [
 internal static ref readonly @string unknownSlogKindˢ => ref unknownSlogKindˢᵇ;
 private static readonly @string unknownSlogKindˢᵇ = "<unknown slog.Kind>"u8;
 
-public static @string String(this ΔKind k) {
+internal static @string String⁔(/*this*/ Kind k) {
     if (k >= 0 && (nint)k < len(kindStrings)) {
         return kindStrings[k];
     }
@@ -85,9 +85,9 @@ public static @string String(this ΔKind k) {
 partial struct kind /*num:nint*/;
 
 // Kind returns v's Kind.
-public static ΔKind Kind(this Value v) {
+internal static Kind Kind⁔(/*this*/ Value v) {
     switch (v.any.type()) {
-    case ΔKind x: {
+    case Kind x: {
         return x;
     }
     case stringptr x: {
@@ -101,7 +101,7 @@ public static ΔKind Kind(this Value v) {
     case groupptr x: {
         return KindGroup;
     }
-    case {} Δx when Δx._<ΔLogValuer>(out var x): {
+    case {} Δx when Δx._<LogValuer>(out var x): {
         return KindLogValuer;
     }
     case kind x: { // a kind is just a wrapper for a Kind
@@ -151,7 +151,7 @@ public static Value BoolValue(bool v) {
 
 // Unexported version of *time.Location, just so we can store *time.Locations in
 // Values. (No user-provided value has this type.)
-partial class timeLocation /*ж<timeꓸLocation>*/;
+partial class timeLocation /*ж<time.Location>*/;
 
 // timeTime is for times where UnixNano is undefined.
 partial struct timeTime /*global::go.time_package.Time*/;
@@ -167,7 +167,7 @@ public static Value TimeValue(time.Time v) {
         return new Value(any: ((timeLocation)nil));
     }
     var nsec = v.UnixNano();
-    var t = time_package.Unix(0, nsec);
+    var t = time.Unix(0, nsec);
     if (v.Equal(t)) {
         // UnixNano correctly represents the time, so use a zero-alloc representation.
         return new Value(num: (uint64)nsec, any: new timeLocation(v.Location()));
@@ -194,7 +194,7 @@ public static Value GroupValue(params ꓸꓸꓸAttr @asʗp) {
         var as2 = new slice<Attr>(0, len(@as) - n);
         foreach (var (_, a) in range(@as)) {
             if (!a.Value.isEmptyGroup()) {
-                as2 = builtin.append(as2, a);
+                as2 = append(as2, a);
             }
         }
         @as = as2;
@@ -248,10 +248,10 @@ public static Value AnyValue(any v) {
     case bool vΔ1: {
         return BoolValue(vΔ1);
     }
-    case time_package.Duration vΔ1: {
+    case time.Duration vΔ1: {
         return DurationValue(vΔ1);
     }
-    case time_package.Time vΔ1: {
+    case time.Time vΔ1: {
         return TimeValue(vΔ1);
     }
     case uint8 vΔ1: {
@@ -284,7 +284,7 @@ public static Value AnyValue(any v) {
     case slice<Attr> vΔ1: {
         return GroupValue(vΔ1.ꓸꓸꓸ);
     }
-    case ΔKind vΔ1: {
+    case Kind vΔ1: {
         return new Value(any: ((kind)(nint)vΔ1));
     }
     case Value vΔ1: {
@@ -299,11 +299,11 @@ public static Value AnyValue(any v) {
 //////////////// Accessors
 
 // Any returns v's value as an any.
-public static any Any(this Value v) {
+internal static any Any⁔(/*this*/ Value v) {
     switch (v.Kind()) {
     case var ᴛ when ᴛ == KindAny: {
         var (k, ok) = v.any._<kind>(ᐧ); if (ok) {
-            return (ΔKind)(nint)k;
+            return (Kind)(nint)k;
         }
         return v.any;
     }
@@ -343,7 +343,7 @@ public static any Any(this Value v) {
 // String returns Value's value as a string, formatted like [fmt.Sprint]. Unlike
 // the methods Int64, Float64, and so on, which panic if v is of the
 // wrong kind, String never panics.
-public static @string String(this Value v) {
+internal static @string String⁔(/*this*/ Value v) {
     var (sp, ok) = v.any._<stringptr>(ᐧ); if (ok) {
         return @unsafe.String(sp, v.num);
     }
@@ -351,15 +351,15 @@ public static @string String(this Value v) {
     return (@string)v.append(buf);
 }
 
-internal static @string str(this Value v) {
+internal static @string str⁔(/*this*/ Value v) {
     return @unsafe.String(v.any._<stringptr>(), v.num);
 }
 
 // Int64 returns v's value as an int64. It panics
 // if v is not a signed integer.
-public static int64 Int64(this Value v) {
-    ΔKind g = v.Kind();
-    ΔKind w = KindInt64; if (g != w) {
+internal static int64 Int64⁔(/*this*/ Value v) {
+    Kind g = v.Kind();
+    Kind w = KindInt64; if (g != w) {
         throw panic(fmt.Sprintf("Value kind is %s, not %s"u8, g, w));
     }
     return (int64)v.num;
@@ -367,9 +367,9 @@ public static int64 Int64(this Value v) {
 
 // Uint64 returns v's value as a uint64. It panics
 // if v is not an unsigned integer.
-public static uint64 Uint64(this Value v) {
-    ΔKind g = v.Kind();
-    ΔKind w = KindUint64; if (g != w) {
+internal static uint64 Uint64⁔(/*this*/ Value v) {
+    Kind g = v.Kind();
+    Kind w = KindUint64; if (g != w) {
         throw panic(fmt.Sprintf("Value kind is %s, not %s"u8, g, w));
     }
     return v.num;
@@ -377,66 +377,66 @@ public static uint64 Uint64(this Value v) {
 
 // Bool returns v's value as a bool. It panics
 // if v is not a bool.
-public static bool Bool(this Value v) {
-    ΔKind g = v.Kind();
-    ΔKind w = KindBool; if (g != w) {
+internal static bool Bool⁔(/*this*/ Value v) {
+    Kind g = v.Kind();
+    Kind w = KindBool; if (g != w) {
         throw panic(fmt.Sprintf("Value kind is %s, not %s"u8, g, w));
     }
     return v.@bool();
 }
 
-internal static bool @bool(this Value v) {
+internal static bool bool⁔(/*this*/ Value v) {
     return v.num == 1;
 }
 
 // Duration returns v's value as a [time.Duration]. It panics
 // if v is not a time.Duration.
-public static time.Duration Duration(this Value v) {
-    ΔKind g = v.Kind();
-    ΔKind w = KindDuration; if (g != w) {
+internal static time.Duration Duration⁔(/*this*/ Value v) {
+    Kind g = v.Kind();
+    Kind w = KindDuration; if (g != w) {
         throw panic(fmt.Sprintf("Value kind is %s, not %s"u8, g, w));
     }
 
     return v.duration();
 }
 
-internal static time.Duration duration(this Value v) {
+internal static time.Duration duration⁔(/*this*/ Value v) {
     return (time.Duration)(int64)v.num;
 }
 
 // Float64 returns v's value as a float64. It panics
 // if v is not a float64.
-public static float64 Float64(this Value v) {
-    ΔKind g = v.Kind();
-    ΔKind w = KindFloat64; if (g != w) {
+internal static float64 Float64⁔(/*this*/ Value v) {
+    Kind g = v.Kind();
+    Kind w = KindFloat64; if (g != w) {
         throw panic(fmt.Sprintf("Value kind is %s, not %s"u8, g, w));
     }
 
     return v.@float();
 }
 
-internal static float64 @float(this Value v) {
+internal static float64 float⁔(/*this*/ Value v) {
     return math.Float64frombits(v.num);
 }
 
 // Time returns v's value as a [time.Time]. It panics
 // if v is not a time.Time.
-public static time.Time Time(this Value v) {
-    ΔKind g = v.Kind();
-    ΔKind w = KindTime; if (g != w) {
+internal static time.Time Time⁔(/*this*/ Value v) {
+    Kind g = v.Kind();
+    Kind w = KindTime; if (g != w) {
         throw panic(fmt.Sprintf("Value kind is %s, not %s"u8, g, w));
     }
     return v.time();
 }
 
 // See TimeValue to understand how times are represented.
-internal static time.Time time(this Value v) {
+internal static time.Time time⁔(/*this*/ Value v) {
     switch (v.any.type()) {
     case timeLocation a: {
         if (a == nil) {
-            return new time_package.Time();
+            return new time.Time();
         }
-        return time_package.Unix(0, (int64)v.num).In(a);
+        return time.Unix(0, (int64)v.num).In(a);
     }
     case timeTime a: {
         return (time.Time)a;
@@ -450,29 +450,29 @@ internal static time.Time time(this Value v) {
 
 // LogValuer returns v's value as a LogValuer. It panics
 // if v is not a LogValuer.
-public static ΔLogValuer LogValuer(this Value v) {
-    return v.any._<ΔLogValuer>();
+internal static LogValuer LogValuer⁔(/*this*/ Value v) {
+    return v.any._<LogValuer>();
 }
 
 // Group returns v's value as a []Attr.
 // It panics if v's [Kind] is not [KindGroup].
-public static slice<Attr> Group(this Value v) {
+internal static slice<Attr> Group⁔(/*this*/ Value v) {
     var (sp, ok) = v.any._<groupptr>(ᐧ); if (ok) {
         return @unsafe.Slice((ж<Attr>)(sp), v.num);
     }
     throw panic("Group: bad kind");
 }
 
-internal static slice<Attr> group(this Value v) {
+internal static slice<Attr> group⁔(/*this*/ Value v) {
     return @unsafe.Slice((ж<Attr>)(v.any._<groupptr>()), v.num);
 }
 
 //////////////// Other
 
 // Equal reports whether v and w represent the same Go value.
-public static bool Equal(this Value v, Value w) {
-    ΔKind k1 = v.Kind();
-    ΔKind k2 = w.Kind();
+internal static bool Equal⁔(/*this*/ Value v, Value w) {
+    Kind k1 = v.Kind();
+    Kind k2 = w.Kind();
     if (k1 != k2) {
         return false;
     }
@@ -493,7 +493,7 @@ public static bool Equal(this Value v, Value w) {
         return AreEqual(v.any, w.any); // may panic if non-comparable
     }
     case var ᴛ when ᴛ == KindGroup: {
-        return slices.EqualFunc<slice<Attr>, slice<Attr>, Attr, Attr>(v.group(), w.group(), ((Func<Attr, Attr, bool>)(Equal)));
+        return slices.EqualFunc<slice<Attr>, slice<Attr>, Attr, Attr>(v.group(), w.group(), ((Func<Attr, Attr, bool>)(slog_package.Equal⁔)));
     }
     default: {
         throw panic(fmt.Sprintf("bad kind: %s"u8, k1));
@@ -502,7 +502,7 @@ public static bool Equal(this Value v, Value w) {
 }
 
 // isEmptyGroup reports whether v is a group that has no attributes.
-internal static bool isEmptyGroup(this Value v) {
+internal static bool isEmptyGroup⁔(/*this*/ Value v) {
     if (v.Kind() != KindGroup) {
         return false;
     }
@@ -514,10 +514,10 @@ internal static bool isEmptyGroup(this Value v) {
 
 // append appends a text representation of v to dst.
 // v is formatted as with fmt.Sprint.
-internal static slice<byte> append(this Value v, slice<byte> dst) {
+internal static slice<byte> append⁔(/*this*/ Value v, slice<byte> dst) {
     switch (v.Kind()) {
     case var ᴛ when ᴛ == KindString: {
-        return builtin.append(dst, v.str().ꓸꓸꓸ);
+        return append(dst, v.str().ꓸꓸꓸ);
     }
     case var ᴛ when ᴛ == KindInt64: {
         return strconv.AppendInt(dst, (int64)v.num, 10);
@@ -532,10 +532,10 @@ internal static slice<byte> append(this Value v, slice<byte> dst) {
         return strconv.AppendBool(dst, v.@bool());
     }
     case var ᴛ when ᴛ == KindDuration: {
-        return builtin.append(dst, v.duration().String().ꓸꓸꓸ);
+        return append(dst, v.duration().String().ꓸꓸꓸ);
     }
     case var ᴛ when ᴛ == KindTime: {
-        return builtin.append(dst, v.time().String().ꓸꓸꓸ);
+        return append(dst, v.time().String().ꓸꓸꓸ);
     }
     case var ᴛ when ᴛ == KindGroup: {
         return fmt.Append(dst, v.group());
@@ -553,7 +553,7 @@ internal static slice<byte> append(this Value v, slice<byte> dst) {
 //
 // This mechanism may be used to defer expensive operations until they are
 // needed, or to expand a single value into a sequence of components.
-partial interface ΔLogValuer {
+partial interface LogValuer {
     Value LogValue();
 }
 
@@ -566,12 +566,12 @@ internal static UntypedInt maxLogValues => 100;
 // If the number of LogValue calls exceeds a threshold, a Value containing an
 // error is returned.
 // Resolve's return value is guaranteed not to be of Kind [KindLogValuer].
-public static Value /*rv*/ Resolve(this Value v) {
+internal static Value /*rv*/ Resolve⁔(/*this*/ Value v) {
     Value rv = default;
     GoFrame ᒐ = default;
     try {
         var orig = v;
-        defer(() => {
+        defer([GoFunc("Value.Resolve.func1")] () => {
             var r = recover(); if (r != nil) {
                 rv = AnyValue(fmt.Errorf("LogValue panicked\n%s"u8, stack(3, 5)));
             }

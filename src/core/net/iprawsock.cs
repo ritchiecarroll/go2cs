@@ -28,7 +28,7 @@ partial class net_package {
 // and calling bind with TCP protocol don't work.
 //
 // See Winsock reference for details.
-internal static ж<IPAddr> ipAddrFromAddr(netipꓸAddr addr) {
+internal static ж<IPAddr> ipAddrFromAddr(netip.Addr addr) {
     return Ꮡ(new IPAddr(
         IP: addr.AsSlice(),
         Zone: addr.Zone()
@@ -42,9 +42,9 @@ partial struct IPAddr {
 }
 
 // Network returns the address's network name, "ip".
-public static @string Network(this ref IPAddr a) { return "ip"; }
+internal static @string Network⁔(/*this*/ ref IPAddr a) { return "ip"; }
 
-public static @string String(this ж<IPAddr> Ꮡa) {
+internal static @string String⁔(/*this*/ ж<IPAddr> Ꮡa) {
     ref var a = ref Ꮡa.DerefOrNull();
 
     if (Ꮡa == nil) {
@@ -57,7 +57,7 @@ public static @string String(this ж<IPAddr> Ꮡa) {
     return ip;
 }
 
-internal static bool isWildcard(this ж<IPAddr> Ꮡa) {
+internal static bool isWildcard⁔(/*this*/ ж<IPAddr> Ꮡa) {
     ref var a = ref Ꮡa.DerefOrNull();
 
     if (Ꮡa == nil || a.IP == nil) {
@@ -66,11 +66,11 @@ internal static bool isWildcard(this ж<IPAddr> Ꮡa) {
     return a.IP.IsUnspecified();
 }
 
-internal static ΔAddr opAddr(this ж<IPAddr> Ꮡa) {
+internal static Addr opAddr⁔(/*this*/ ж<IPAddr> Ꮡa) {
     if (Ꮡa == nil) {
         return default;
     }
-    return new IPAddrжΔAddr(Ꮡa);
+    return new IPAddrжAddr(Ꮡa);
 }
 
 // ResolveIPAddr returns an address of IP end point.
@@ -94,9 +94,8 @@ public static (ж<IPAddr>, error) ResolveIPAddr(@string network, @string address
     if (err != nil) {
         return (default, err);
     }
-    var exprᴛ1 = afnet;
     switch (ᐧ) {
-    case {} when exprᴛ1 == "ip"u8 || exprᴛ1 == "ip4"u8 || exprᴛ1 == "ip6"u8: {
+    case {} when afnet == "ip"u8 || afnet == "ip4"u8 || afnet == "ip6"u8: {
         break;
     }
     default: {
@@ -117,7 +116,7 @@ partial struct IPConn {
 
 // SyscallConn returns a raw network connection.
 // This implements the [syscall.Conn] interface.
-public static (syscall.RawConn, error) SyscallConn(this ж<IPConn> Ꮡc) {
+internal static (syscall.RawConn, error) SyscallConn⁔(/*this*/ ж<IPConn> Ꮡc) {
     ref var c = ref Ꮡc.DerefOrNull();
 
     if (!Ꮡc.of(IPConn.Ꮡconn).ok()) {
@@ -127,7 +126,7 @@ public static (syscall.RawConn, error) SyscallConn(this ж<IPConn> Ꮡc) {
 }
 
 // ReadFromIP acts like ReadFrom but returns an IPAddr.
-public static (nint, ж<IPAddr>, error) ReadFromIP(this ж<IPConn> Ꮡc, slice<byte> b) {
+internal static (nint, ж<IPAddr>, error) ReadFromIP⁔(/*this*/ ж<IPConn> Ꮡc, slice<byte> b) {
     ref var c = ref Ꮡc.DerefOrNull();
 
     if (!Ꮡc.of(IPConn.Ꮡconn).ok()) {
@@ -141,7 +140,7 @@ public static (nint, ж<IPAddr>, error) ReadFromIP(this ж<IPConn> Ꮡc, slice<b
 }
 
 // ReadFrom implements the [PacketConn] ReadFrom method.
-public static (nint, ΔAddr, error) ReadFrom(this ж<IPConn> Ꮡc, slice<byte> b) {
+internal static (nint, Addr, error) ReadFrom⁔(/*this*/ ж<IPConn> Ꮡc, slice<byte> b) {
     ref var c = ref Ꮡc.DerefOrNull();
 
     if (!Ꮡc.of(IPConn.Ꮡconn).ok()) {
@@ -154,7 +153,7 @@ public static (nint, ΔAddr, error) ReadFrom(this ж<IPConn> Ꮡc, slice<byte> b
     if (addr == nil) {
         return (n, default, err);
     }
-    return (n, new IPAddrжΔAddr(addr), err);
+    return (n, new IPAddrжAddr(addr), err);
 }
 
 // ReadMsgIP reads a message from c, copying the payload into b and
@@ -164,7 +163,7 @@ public static (nint, ΔAddr, error) ReadFrom(this ж<IPConn> Ꮡc, slice<byte> b
 //
 // The packages golang.org/x/net/ipv4 and golang.org/x/net/ipv6 can be
 // used to manipulate IP-level socket options in oob.
-public static (nint n, nint oobn, nint flags, ж<IPAddr> addr, error err) ReadMsgIP(this ж<IPConn> Ꮡc, slice<byte> b, slice<byte> oob) {
+internal static (nint n, nint oobn, nint flags, ж<IPAddr> addr, error err) ReadMsgIP⁔(/*this*/ ж<IPConn> Ꮡc, slice<byte> b, slice<byte> oob) {
     nint n = default;
     nint oobn = default;
     nint flags = default;
@@ -183,7 +182,7 @@ public static (nint n, nint oobn, nint flags, ж<IPAddr> addr, error err) ReadMs
 }
 
 // WriteToIP acts like [IPConn.WriteTo] but takes an [IPAddr].
-public static (nint, error) WriteToIP(this ж<IPConn> Ꮡc, slice<byte> b, ж<IPAddr> addr) {
+internal static (nint, error) WriteToIP⁔(/*this*/ ж<IPConn> Ꮡc, slice<byte> b, ж<IPAddr> addr) {
     ref var c = ref Ꮡc.DerefOrNull();
 
     if (!Ꮡc.of(IPConn.Ꮡconn).ok()) {
@@ -191,13 +190,14 @@ public static (nint, error) WriteToIP(this ж<IPConn> Ꮡc, slice<byte> b, ж<IP
     }
     var (n, err) = c.writeTo(b, addr);
     if (err != nil) {
-        err = new OpErrorжerror(Ꮡ(new OpError(Op: "write", Net: c.fd.net, Source: c.fd.laddr, Addr: addr.opAddr(), Err: err)));
+        var evalᴛ1 = addr.opAddr();
+        err = new OpErrorжerror(Ꮡ(new OpError(Op: "write", Net: c.fd.net, Source: c.fd.laddr, Addr: evalᴛ1, Err: err)));
     }
     return (n, err);
 }
 
 // WriteTo implements the [PacketConn] WriteTo method.
-public static (nint, error) WriteTo(this ж<IPConn> Ꮡc, slice<byte> b, ΔAddr addr) {
+internal static (nint, error) WriteTo⁔(/*this*/ ж<IPConn> Ꮡc, slice<byte> b, Addr addr) {
     ref var c = ref Ꮡc.DerefOrNull();
 
     if (!Ꮡc.of(IPConn.Ꮡconn).ok()) {
@@ -209,7 +209,8 @@ public static (nint, error) WriteTo(this ж<IPConn> Ꮡc, slice<byte> b, ΔAddr 
     }
     var (n, err) = c.writeTo(b, a);
     if (err != nil) {
-        err = new OpErrorжerror(Ꮡ(new OpError(Op: "write", Net: c.fd.net, Source: c.fd.laddr, Addr: a.opAddr(), Err: err)));
+        var evalᴛ1 = a.opAddr();
+        err = new OpErrorжerror(Ꮡ(new OpError(Op: "write", Net: c.fd.net, Source: c.fd.laddr, Addr: evalᴛ1, Err: err)));
     }
     return (n, err);
 }
@@ -220,7 +221,7 @@ public static (nint, error) WriteTo(this ж<IPConn> Ꮡc, slice<byte> b, ΔAddr 
 //
 // The packages golang.org/x/net/ipv4 and golang.org/x/net/ipv6 can be
 // used to manipulate IP-level socket options in oob.
-public static (nint n, nint oobn, error err) WriteMsgIP(this ж<IPConn> Ꮡc, slice<byte> b, slice<byte> oob, ж<IPAddr> addr) {
+internal static (nint n, nint oobn, error err) WriteMsgIP⁔(/*this*/ ж<IPConn> Ꮡc, slice<byte> b, slice<byte> oob, ж<IPAddr> addr) {
     nint n = default;
     nint oobn = default;
     error err = default;
@@ -231,7 +232,8 @@ public static (nint n, nint oobn, error err) WriteMsgIP(this ж<IPConn> Ꮡc, sl
     }
     (n, oobn, err) = c.writeMsg(b, oob, addr);
     if (err != nil) {
-        err = new OpErrorжerror(Ꮡ(new OpError(Op: "write", Net: c.fd.net, Source: c.fd.laddr, Addr: addr.opAddr(), Err: err)));
+        var evalᴛ1 = addr.opAddr();
+        err = new OpErrorжerror(Ꮡ(new OpError(Op: "write", Net: c.fd.net, Source: c.fd.laddr, Addr: evalᴛ1, Err: err)));
     }
     return (n, oobn, err);
 }

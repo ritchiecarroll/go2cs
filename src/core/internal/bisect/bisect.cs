@@ -181,7 +181,7 @@ using sync = go.sync_package;
 using atomic = go.sync.atomic_package;
 using go;
 using go.sync;
-using ꓸꓸꓸany = Span<any>;
+using ꓸꓸꓸany = variadic<any>;
 
 partial class bisect_package {
 
@@ -253,36 +253,35 @@ public static (ж<Matcher>, error) New(@string pattern) {
             wid = 4;
             continue;
         }
-        var exprᴛ1 = c;
         var matchᴛ1 = false;
-        var matchᴛ2 = (exprᴛ1 is (byte)'2' or (byte)'3' or (byte)'4' or (byte)'5' or (byte)'6' or (byte)'7' or (byte)'8' or (byte)'9') || (exprᴛ1 is (byte)'0' or (byte)'1') || (exprᴛ1 is (byte)'a' or (byte)'b' or (byte)'c' or (byte)'d' or (byte)'e' or (byte)'f' or (byte)'A' or (byte)'B' or (byte)'C' or (byte)'D' or (byte)'E' or (byte)'F') || exprᴛ1 is (byte)'y' || (exprᴛ1 is (byte)'+' or (byte)'-');
+        var matchᴛ2 = (c is (byte)'2' or (byte)'3' or (byte)'4' or (byte)'5' or (byte)'6' or (byte)'7' or (byte)'8' or (byte)'9') || (c is (byte)'0' or (byte)'1') || (c is (byte)'a' or (byte)'b' or (byte)'c' or (byte)'d' or (byte)'e' or (byte)'f' or (byte)'A' or (byte)'B' or (byte)'C' or (byte)'D' or (byte)'E' or (byte)'F') || c is (byte)'y' || (c is (byte)'+' or (byte)'-');
         if (!matchᴛ2) { /* default: */
             return (default, new parseErrorжerror(Ꮡ(new parseError("invalid pattern syntax: "u8 + pattern))));
         }
-        if (exprᴛ1 is (byte)'2' or (byte)'3' or (byte)'4' or (byte)'5' or (byte)'6' or (byte)'7' or (byte)'8' or (byte)'9') { matchᴛ1 = true;
+        if (c is (byte)'2' or (byte)'3' or (byte)'4' or (byte)'5' or (byte)'6' or (byte)'7' or (byte)'8' or (byte)'9') { matchᴛ1 = true;
             if (wid != 4) {
                 return (default, new parseErrorжerror(Ꮡ(new parseError("invalid pattern syntax: "u8 + pattern))));
             }
             fallthrough = true;
         }
-        if (fallthrough || !matchᴛ1 && (exprᴛ1 is (byte)'0' or (byte)'1')) { matchᴛ1 = true;
+        if (fallthrough || !matchᴛ1 && (c is (byte)'0' or (byte)'1')) { matchᴛ1 = true;
             bits.LshAssign((int64)(wid));
             bits |= (uint64)((uint64)((byte)(c - '0')));
         }
-        else if (exprᴛ1 is (byte)'a' or (byte)'b' or (byte)'c' or (byte)'d' or (byte)'e' or (byte)'f' or (byte)'A' or (byte)'B' or (byte)'C' or (byte)'D' or (byte)'E' or (byte)'F') { matchᴛ1 = true;
+        else if (c is (byte)'a' or (byte)'b' or (byte)'c' or (byte)'d' or (byte)'e' or (byte)'f' or (byte)'A' or (byte)'B' or (byte)'C' or (byte)'D' or (byte)'E' or (byte)'F') { matchᴛ1 = true;
             if (wid != 4) {
                 return (default, new parseErrorжerror(Ꮡ(new parseError("invalid pattern syntax: "u8 + pattern))));
             }
             bits <<= 4;
             bits |= (uint64)((uint64)((byte)((byte)(c & ~0x20) - 'A' + 10)));
         }
-        else if (exprᴛ1 is (byte)'y') {
+        else if (c is (byte)'y') {
             if (i + 1 < len(p) && (p[i + 1] == '0' || p[i + 1] == '1')) {
                 return (default, new parseErrorжerror(Ꮡ(new parseError("invalid pattern syntax: "u8 + pattern))));
             }
             bits = 0;
         }
-        else if (exprᴛ1 is (byte)'+' or (byte)'-') { matchᴛ1 = true;
+        else if (c is (byte)'+' or (byte)'-') { matchᴛ1 = true;
             if (c == '+' && result == false) {
                 // Have already seen a -. Should be - from here on.
                 return (default, new parseErrorжerror(Ꮡ(new parseError("invalid pattern syntax (+ after -): "u8 + pattern))));
@@ -335,12 +334,12 @@ partial struct cond {
 // a given change, omitting the identifying information.
 // MarkerOnly returns true when bisect is using the printed reports
 // only for an intermediate search step, not for showing to users.
-public static bool MarkerOnly(this ref Matcher m) {
+internal static bool MarkerOnly⁔(/*this*/ ref Matcher m) {
     return !m.verbose;
 }
 
 // ShouldEnable reports whether the change with the given id should be enabled.
-public static bool ShouldEnable(this ж<Matcher> Ꮡm, uint64 id) {
+internal static bool ShouldEnable⁔(/*this*/ ж<Matcher> Ꮡm, uint64 id) {
     ref var m = ref Ꮡm.DerefOrNull();
 
     if (Ꮡm == nil) {
@@ -350,7 +349,7 @@ public static bool ShouldEnable(this ж<Matcher> Ꮡm, uint64 id) {
 }
 
 // ShouldPrint reports whether to print identifying information about the change with the given id.
-public static bool ShouldPrint(this ж<Matcher> Ꮡm, uint64 id) {
+internal static bool ShouldPrint⁔(/*this*/ ж<Matcher> Ꮡm, uint64 id) {
     ref var m = ref Ꮡm.DerefOrNull();
 
     if (Ꮡm == nil || m.quiet) {
@@ -360,7 +359,7 @@ public static bool ShouldPrint(this ж<Matcher> Ꮡm, uint64 id) {
 }
 
 // matchResult returns the result from the first condition that matches id.
-internal static bool matchResult(this ref Matcher m, uint64 id) {
+internal static bool matchResult⁔(/*this*/ ref Matcher m, uint64 id) {
     for (nint i = len(m.list) - 1; i >= 0; i--) {
         var c = Ꮡ(m.list, i);
         if ((id & c.mask) == c.bits) {
@@ -372,7 +371,7 @@ internal static bool matchResult(this ref Matcher m, uint64 id) {
 
 // FileLine reports whether the change identified by file and line should be enabled.
 // If the change should be printed, FileLine prints a one-line report to w.
-public static bool FileLine(this ж<Matcher> Ꮡm, Writer w, @string @file, nint line) {
+internal static bool FileLine⁔(/*this*/ ж<Matcher> Ꮡm, Writer w, @string @file, nint line) {
     if (Ꮡm == nil) {
         return true;
     }
@@ -381,7 +380,7 @@ public static bool FileLine(this ж<Matcher> Ꮡm, Writer w, @string @file, nint
 
 // fileLine does the real work for FileLine.
 // This lets FileLine's body handle m == nil and potentially be inlined.
-internal static bool fileLine(this ж<Matcher> Ꮡm, Writer w, @string @file, nint line) {
+internal static bool fileLine⁔(/*this*/ ж<Matcher> Ꮡm, Writer w, @string @file, nint line) {
     ref var m = ref Ꮡm.DerefOrNull();
 
     var h = Hash(@file, line);
@@ -429,7 +428,7 @@ internal static slice<byte> appendFileLine(slice<byte> dst, @string @file, nint 
 // MatchStack assigns the current call stack a change ID.
 // If the stack should be printed, MatchStack prints it.
 // Then MatchStack reports whether a change at the current call stack should be enabled.
-public static partial bool Stack(this ж<Matcher> Ꮡm, Writer w) {
+internal static partial bool Stack⁔(/*this*/ ж<Matcher> Ꮡm, Writer w) {
     if (Ꮡm == nil) {
         return true;
     }
@@ -438,7 +437,7 @@ public static partial bool Stack(this ж<Matcher> Ꮡm, Writer w) {
 
 // stack does the real work for Stack.
 // This lets stack's body handle m == nil and potentially be inlined.
-internal static partial bool stack(this ж<Matcher> Ꮡm, Writer w) {
+internal static partial bool stack⁔(/*this*/ ж<Matcher> Ꮡm, Writer w) {
     ref var m = ref Ꮡm.DerefOrNull();
 
     UntypedInt maxStack = 16;
@@ -547,7 +546,7 @@ public static slice<byte> AppendMarker(slice<byte> dst, uint64 id) {
     array<byte> buf = new(33); /* len(prefix) + 16 + 1 */
     copy(buf[..], prefix);
     for (nint i = 0; i < 16; i++) {
-        buf[len(prefix) + i] = LiteralByteAt("0123456789abcdef"u8, (id >> 60));
+        buf[len(prefix) + i] = builtin.LiteralByteAt("0123456789abcdef"u8, (id >> 60));
         id <<= 4;
     }
     buf[len(prefix) + 16] = (byte)']';
@@ -764,7 +763,7 @@ partial struct parseError {
     internal @string text;
 }
 
-internal static @string Error(this ref parseError e) { return e.text; }
+internal static @string Error⁔(/*this*/ ref parseError e) { return e.text; }
 
 // FNV-1a implementation. See Go's hash/fnv/fnv.go.
 // Copied here for simplicity (can handle integers more directly)
@@ -821,7 +820,7 @@ partial struct dedup {
 
 // seen records that h has now been seen and reports whether it was seen before.
 // When seen returns false, the caller is expected to print a report for h.
-internal static bool seen(this ж<dedup> Ꮡd, uint64 h) {
+internal static bool seen⁔(/*this*/ ж<dedup> Ꮡd, uint64 h) {
     ref var d = ref Ꮡd.DerefOrNull();
 
     d.mu.Lock();
@@ -838,7 +837,7 @@ internal static bool seen(this ж<dedup> Ꮡd, uint64 h) {
 // Each cache entry is N-way set-associative: h can appear in any of the slots.
 // If h does not appear in any of them, then it is inserted into a random slot,
 // overwriting whatever was there before.
-internal static bool seenLossy(this ref dedup d, uint64 h) {
+internal static bool seenLossy⁔(/*this*/ ref dedup d, uint64 h) {
     var cache = Ꮡ(d.recent, (nuint)h % (nuint)len(d.recent));
     for (nint i = 0; i < 4; i++) {
         if (atomic.LoadUint64(cache.at<uint64>(i)) == h) {

@@ -19,8 +19,8 @@ using encoding;
 using go.@internal;
 using go.@internal.trace;
 using io = io_package;
-using ꓸꓸꓸany = Span<any>;
-using ꓸꓸꓸuint64 = Span<uint64>;
+using ꓸꓸꓸany = variadic<any>;
+using ꓸꓸꓸuint64 = variadic<uint64>;
 
 partial class testgen_package {
 
@@ -64,7 +64,7 @@ partial struct Trace {
     internal map<@string, tracev2.EventType> names;
     internal slice<tracev2.EventSpec> specs;
     internal slice<raw.Event> events;
-    internal slice<ж<ΔGeneration>> gens;
+    internal slice<ж<Generation>> gens;
     internal bool validTimestamps;
     internal Time lastTs;
     // Expectation state.
@@ -84,29 +84,30 @@ public static ж<Trace> NewTrace(version.Version ver) {
 
 // ExpectFailure writes down that the trace should be broken. The caller
 // must provide a pattern matching the expected error produced by the parser.
-public static void ExpectFailure(this ref Trace t, @string pattern) {
+internal static void ExpectFailure⁔(/*this*/ ref Trace t, @string pattern) {
     t.bad = true;
     t.badMatch = regexp.MustCompile(pattern);
 }
 
 // ExpectSuccess writes down that the trace should successfully parse.
-public static void ExpectSuccess(this ref Trace t) {
+internal static void ExpectSuccess⁔(/*this*/ ref Trace t) {
     t.bad = false;
 }
 
 // RawEvent emits an event into the trace. name must correspond to one
 // of the names in Specs() result for the version that was passed to
 // this trace.
-public static void RawEvent(this ref Trace t, tracev2.EventType typ, slice<byte> data, params ꓸꓸꓸuint64 argsʗp) {
-    var args = argsʗp.sslice();
+internal static void RawEvent⁔(/*this*/ ref Trace t, tracev2.EventType typ, slice<byte> data, params ꓸꓸꓸuint64 argsʗp) {
+    var args = argsʗp;
 
-    t.events = append(t.events, t.createEvent(typ, data, args.ꓸꓸꓸ));
+    var evalᴛ1 = t.createEvent(typ, data, args.ꓸꓸꓸ);
+    t.events = append(t.events, evalᴛ1);
 }
 
 // DisableTimestamps makes the timestamps for all events generated after
 // this call zero. Raw events are exempted from this because the caller
 // has to pass their own timestamp into those events anyway.
-public static void DisableTimestamps(this ref Trace t) {
+internal static void DisableTimestamps⁔(/*this*/ ref Trace t) {
     t.validTimestamps = false;
 }
 
@@ -114,10 +115,10 @@ public static void DisableTimestamps(this ref Trace t) {
 //
 // This provides more structure than Event to allow for more easily
 // creating complex traces that are mostly or completely correct.
-public static ж<ΔGeneration> Generation(this ж<Trace> Ꮡt, uint64 gen) {
+internal static ж<Generation> Generation⁔(/*this*/ ж<Trace> Ꮡt, uint64 gen) {
     ref var t = ref Ꮡt.DerefOrNull();
 
-    var g = Ꮡ(new ΔGeneration(
+    var g = Ꮡ(new Generation(
         trace: Ꮡt,
         gen: gen,
         strings: new map<@string, uint64>(),
@@ -129,7 +130,7 @@ public static ж<ΔGeneration> Generation(this ж<Trace> Ꮡt, uint64 gen) {
 }
 
 // Generate creates a test file for the trace.
-public static slice<byte> Generate(this ref Trace t) {
+internal static slice<byte> Generate⁔(/*this*/ ref Trace t) {
     // Trace file contents.
     ref var buf = ref heap(new bytes.Buffer(), out var Ꮡbuf);
     var (tw, err) = raw.NewTextWriter(new bytes_BufferжWriter(Ꮡbuf), t.ver);
@@ -162,7 +163,7 @@ public static slice<byte> Generate(this ref Trace t) {
     )));
 }
 
-internal static raw.Event createEvent(this ref Trace t, tracev2.EventType ev, slice<byte> data, params ꓸꓸꓸuint64 argsʗp) {
+internal static raw.Event createEvent⁔(/*this*/ ref Trace t, tracev2.EventType ev, slice<byte> data, params ꓸꓸꓸuint64 argsʗp) {
     var args = argsʗp.slice();
 
     var spec = t.specs[ev];
@@ -190,10 +191,10 @@ public static readonly ж<slice<trace.StackFrame>> ᏑNoStack = new StaticBox<sl
 public static ref slice<trace.StackFrame> NoStack => ref ((StaticBox<slice<trace.StackFrame>>)ᏑNoStack).ValueSlot;
 
 // Generation represents a single generation in the trace.
-partial struct ΔGeneration {
+partial struct Generation {
     internal ж<Trace> trace;
     internal uint64 gen;
-    internal slice<ж<ΔBatch>> batches;
+    internal slice<ж<Batch>> batches;
     internal map<@string, uint64> strings;
     internal map<stack, uint64> stacks;
     internal sync sync;
@@ -205,10 +206,10 @@ partial struct ΔGeneration {
 // Batch starts a new event batch in the trace data.
 //
 // This is convenience function for generating correct batches.
-public static ж<ΔBatch> Batch(this ж<ΔGeneration> Ꮡg, trace.ThreadID thread, Time time) {
+internal static ж<Batch> Batch⁔(/*this*/ ж<Generation> Ꮡg, trace.ThreadID thread, Time time) {
     ref var g = ref Ꮡg.DerefOrNull();
 
-    var b = Ꮡ(new ΔBatch(
+    var b = Ꮡ(new Batch(
         gen: Ꮡg,
         thread: thread
     ));
@@ -221,7 +222,7 @@ public static ж<ΔBatch> Batch(this ж<ΔGeneration> Ꮡg, trace.ThreadID threa
 //
 // This is a convenience function for easily adding correct
 // strings to traces.
-public static uint64 String(this ref ΔGeneration g, @string s) {
+internal static uint64 String⁔(/*this*/ ref Generation g, @string s) {
     if (len(s) == 0) {
         return 0;
     }
@@ -237,7 +238,7 @@ public static uint64 String(this ref ΔGeneration g, @string s) {
 //
 // This is a convenience function for easily adding correct
 // stacks to traces.
-public static uint64 Stack(this ref ΔGeneration g, slice<trace.StackFrame> stk) {
+internal static uint64 Stack⁔(/*this*/ ref Generation g, slice<trace.StackFrame> stk) {
     if (len(stk) == 0) {
         return 0;
     }
@@ -259,7 +260,7 @@ public static uint64 Stack(this ref ΔGeneration g, slice<trace.StackFrame> stk)
 // the time value is the timestamp of the EvClockSnapshot event. For earlier
 // version, the time value is the timestamp of the batch containing a lone
 // EvFrequency event.
-public static void Sync(this ref ΔGeneration g, uint64 freq, Time timeΔ1, uint64 mono, time.Time wall) {
+internal static void Sync⁔(/*this*/ ref Generation g, uint64 freq, Time timeΔ1, uint64 mono, time.Time wall) {
     if (g.trace.ver < version.Go125 && (mono != 0 || !wall.IsZero())) {
         throw panic(fmt.Sprintf("mono and wall args are not supported in go1.%d traces"u8, g.trace.ver));
     }
@@ -283,7 +284,7 @@ private static ref readonly @string clockSnapshotˢ => ref clockSnapshotˢᵇ;
 private static readonly @string clockSnapshotˢᵇ = "ClockSnapshot"u8;
 
 // writeEventsTo emits event batches in the generation to tw.
-internal static void writeEventsTo(this ж<ΔGeneration> Ꮡg, ж<raw.TextWriter> Ꮡtw) {
+internal static void writeEventsTo⁔(/*this*/ ж<Generation> Ꮡg, ж<raw.TextWriter> Ꮡtw) {
     ref var g = ref Ꮡg.DerefOrNull();
     ref var tw = ref Ꮡtw.DerefOrNull();
 
@@ -357,17 +358,17 @@ internal static void writeEventsTo(this ж<ΔGeneration> Ꮡg, ж<raw.TextWriter
     }
 }
 
-internal static ж<ΔBatch> newStructuralBatch(this ж<ΔGeneration> Ꮡg) {
+internal static ж<Batch> newStructuralBatch⁔(/*this*/ ж<Generation> Ꮡg) {
     ref var g = ref Ꮡg.DerefOrNull();
 
-    var b = Ꮡ(new ΔBatch(gen: Ꮡg, thread: trace.NoThread));
+    var b = Ꮡ(new Batch(gen: Ꮡg, thread: trace.NoThread));
     b.setTimestamp(g.trace.lastTs + 1);
     return b;
 }
 
 // Batch represents an event batch.
-partial struct ΔBatch {
-    internal ж<ΔGeneration> gen;
+partial struct Batch {
+    internal ж<Generation> gen;
     internal trace.ThreadID thread;
     internal Time timestamp;
     internal uint64 size;
@@ -377,7 +378,7 @@ partial struct ΔBatch {
 // Event emits an event into a batch. name must correspond to one
 // of the names in Specs() result for the version that was passed to
 // this trace. Callers must omit the timestamp delta.
-public static void Event(this ref ΔBatch b, @string name, params ꓸꓸꓸany argsʗp) {
+internal static void Event⁔(/*this*/ ref Batch b, @string name, params ꓸꓸꓸany argsʗp) {
     var args = argsʗp.sslice();
 
     var (ev, ok) = b.gen.trace.names[name, ꟷ];
@@ -405,52 +406,51 @@ public static void Event(this ref ΔBatch b, @string name, params ꓸꓸꓸany a
     b.RawEvent(ev, default, uintArgs.ꓸꓸꓸ);
 }
 
-internal static uint64 uintArgFor(this ref ΔBatch b, any arg, @string argSpec) {
+internal static uint64 uintArgFor⁔(/*this*/ ref Batch b, any arg, @string argSpec) {
     var components = strings.SplitN(argSpec, "_", 2);
     @string typStr = components[0];
     if (len(components) == 2) {
         typStr = components[1];
     }
     uint64 u = default;
-    var exprᴛ1 = typStr;
     switch (ᐧ) {
-    case {} when exprᴛ1 == "value"u8 || exprᴛ1 == "mono"u8 || exprᴛ1 == "sec"u8 || exprᴛ1 == "nsec"u8: {
+    case {} when typStr == "value"u8 || typStr == "mono"u8 || typStr == "sec"u8 || typStr == "nsec"u8: {
         u = arg._<uint64>();
         break;
     }
-    case {} when exprᴛ1 == "stack"u8: {
+    case {} when typStr == "stack"u8: {
         u = b.gen.Stack(arg._<slice<trace.StackFrame>>());
         break;
     }
-    case {} when exprᴛ1 == "seq"u8: {
+    case {} when typStr == "seq"u8: {
         u = (uint64)(arg._<Seq>());
         break;
     }
-    case {} when exprᴛ1 == "pstatus"u8: {
+    case {} when typStr == "pstatus"u8: {
         u = (uint64)(arg._<tracev2.ProcStatus>());
         break;
     }
-    case {} when exprᴛ1 == "gstatus"u8: {
+    case {} when typStr == "gstatus"u8: {
         u = (uint64)(arg._<tracev2.GoStatus>());
         break;
     }
-    case {} when exprᴛ1 == "g"u8: {
+    case {} when typStr == "g"u8: {
         u = (uint64)(arg._<trace.GoID>());
         break;
     }
-    case {} when exprᴛ1 == "m"u8: {
+    case {} when typStr == "m"u8: {
         u = (uint64)(arg._<trace.ThreadID>());
         break;
     }
-    case {} when exprᴛ1 == "p"u8: {
+    case {} when typStr == "p"u8: {
         u = (uint64)(arg._<trace.ProcID>());
         break;
     }
-    case {} when exprᴛ1 == "string"u8: {
+    case {} when typStr == "string"u8: {
         u = b.gen.String(arg._<@string>());
         break;
     }
-    case {} when exprᴛ1 == "task"u8: {
+    case {} when typStr == "task"u8: {
         u = (uint64)(arg._<trace.TaskID>());
         break;
     }
@@ -464,8 +464,8 @@ internal static uint64 uintArgFor(this ref ΔBatch b, any arg, @string argSpec) 
 // RawEvent emits an event into a batch. name must correspond to one
 // of the names in Specs() result for the version that was passed to
 // this trace.
-public static void RawEvent(this ref ΔBatch b, tracev2.EventType typ, slice<byte> data, params ꓸꓸꓸuint64 argsʗp) {
-    var args = argsʗp.sslice();
+internal static void RawEvent⁔(/*this*/ ref Batch b, tracev2.EventType typ, slice<byte> data, params ꓸꓸꓸuint64 argsʗp) {
+    var args = argsʗp.slice();
 
     var ev = b.gen.trace.createEvent(typ, data, args.ꓸꓸꓸ);
 
@@ -473,10 +473,15 @@ public static void RawEvent(this ref ΔBatch b, tracev2.EventType typ, slice<byt
     b.size += 1; // One byte for the event header.
     array<byte> buf = new(10); /* binary.MaxVarintLen64 */
     foreach (var (_, arg) in range(args)) {
-        b.size += (uint64)binary.PutUvarint(buf[..], arg);
+        var evalᴛ1 = buf[..];
+        var evalᴛ2 = binary.PutUvarint(evalᴛ1, arg);
+        b.size += (uint64)evalᴛ2;
     }
     if (len(data) != 0) {
-        b.size += (uint64)binary.PutUvarint(buf[..], (uint64)len(data));
+        var evalᴛ3 = buf[..];
+        var evalᴛ4 = len(data);
+        var evalᴛ5 = binary.PutUvarint(evalᴛ3, (uint64)evalᴛ4);
+        b.size += (uint64)evalᴛ5;
         b.size += (uint64)len(data);
     }
 
@@ -485,7 +490,7 @@ public static void RawEvent(this ref ΔBatch b, tracev2.EventType typ, slice<byt
 }
 
 // writeEventsTo emits events in the batch, including the batch header, to tw.
-internal static void writeEventsTo(this ref ΔBatch b, ж<raw.TextWriter> Ꮡtw) {
+internal static void writeEventsTo⁔(/*this*/ ref Batch b, ж<raw.TextWriter> Ꮡtw) {
     ref var tw = ref Ꮡtw.DerefOrNull();
 
     tw.WriteEvent(new raw.Event(
@@ -499,7 +504,7 @@ internal static void writeEventsTo(this ref ΔBatch b, ж<raw.TextWriter> Ꮡtw)
 }
 
 // setTimestamp sets the timestamp for the batch.
-internal static void setTimestamp(this ref ΔBatch b, Time t) {
+internal static void setTimestamp⁔(/*this*/ ref Batch b, Time t) {
     if (b.gen.trace.validTimestamps) {
         b.timestamp = t;
         b.gen.trace.lastTs = t;

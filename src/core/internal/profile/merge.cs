@@ -70,7 +70,7 @@ public static (ж<Profile>, error) Merge(slice<ж<Profile>> srcs) {
 // Normalize normalizes the source profile by multiplying each value in profile by the
 // ratio of the sum of the base profile's values of that sample type to the sum of the
 // source profile's value of that sample type.
-public static error Normalize(this ref Profile p, ж<Profile> Ꮡpb) {
+internal static error Normalize⁔(/*this*/ ref Profile p, ж<Profile> Ꮡpb) {
     ref var pb = ref Ꮡpb.DerefOrNull();
 
     var err = p.compatible(Ꮡpb); if (err != nil) {
@@ -130,7 +130,7 @@ partial struct mapInfo {
     internal int64 offset;
 }
 
-internal static ж<Sample> mapSample(this ref profileMerger pm, ж<Sample> Ꮡsrc) {
+internal static ж<Sample> mapSample⁔(/*this*/ ref profileMerger pm, ж<Sample> Ꮡsrc) {
     ref var src = ref Ꮡsrc.DerefOrNull();
 
     var s = Ꮡ(new Sample(
@@ -141,7 +141,8 @@ internal static ж<Sample> mapSample(this ref profileMerger pm, ж<Sample> Ꮡsr
         NumUnit: new map<@string, slice<@string>>(len(src.NumLabel))
     ));
     foreach (var (i, l) in range(src.Location)) {
-        s.Location[i] = pm.mapLocation(l);
+        var evalᴛ1 = pm.mapLocation(l);
+        s.Location[i] = evalᴛ1;
     }
     foreach (var (kΔ1, v) in src.Label) {
         var vv = new slice<@string>(len(v));
@@ -174,7 +175,7 @@ internal static ж<Sample> mapSample(this ref profileMerger pm, ж<Sample> Ꮡsr
 }
 
 // key generates sampleKey to be used as a key for maps.
-internal static sampleKey key(this ref Sample sample) {
+internal static sampleKey key⁔(/*this*/ ref Sample sample) {
     var labelsᴷ = new stackAppend<@string>();
     var numlabelsᴷ = new stackAppend<@string>();
 
@@ -208,7 +209,7 @@ partial struct sampleKey {
     internal @string numlabels;
 }
 
-internal static ж<Location> mapLocation(this ref profileMerger pm, ж<Location> Ꮡsrc) {
+internal static ж<Location> mapLocation⁔(/*this*/ ref profileMerger pm, ж<Location> Ꮡsrc) {
     ref var src = ref Ꮡsrc.DerefOrNull();
 
     if (Ꮡsrc == nil) {
@@ -229,7 +230,8 @@ internal static ж<Location> mapLocation(this ref profileMerger pm, ж<Location>
         IsFolded: src.IsFolded
     ));
     foreach (var (i, ln) in range(src.Line)) {
-        l.Line[i] = pm.mapLine(ln);
+        var evalᴛ1 = pm.mapLine(ln);
+        l.Line[i] = evalᴛ1;
     }
     // Check memoization table. Must be done on the remapped location to
     // account for the remapped mapping ID.
@@ -245,7 +247,7 @@ internal static ж<Location> mapLocation(this ref profileMerger pm, ж<Location>
 }
 
 // key generates locationKey to be used as a key for maps.
-internal static locationKey key(this ref Location l) {
+internal static locationKey key⁔(/*this*/ ref Location l) {
     var key = new locationKey(
         addr: l.Address,
         isFolded: l.IsFolded
@@ -272,7 +274,7 @@ partial struct locationKey {
     internal bool isFolded;
 }
 
-internal static mapInfo mapMapping(this ref profileMerger pm, ж<Mapping> Ꮡsrc) {
+internal static mapInfo mapMapping⁔(/*this*/ ref profileMerger pm, ж<Mapping> Ꮡsrc) {
     ref var src = ref Ꮡsrc.DerefOrNull();
 
     if (Ꮡsrc == nil) {
@@ -313,7 +315,7 @@ internal static mapInfo mapMapping(this ref profileMerger pm, ж<Mapping> Ꮡsrc
 
 // key generates encoded strings of Mapping to be used as a key for
 // maps.
-internal static mappingKey key(this ref Mapping m) {
+internal static mappingKey key⁔(/*this*/ ref Mapping m) {
     // Normalize addresses to handle address space randomization.
     // Round up to next 4K boundary to avoid minor discrepancies.
     const uint64 mapsizeRounding = 0x1000;
@@ -349,7 +351,7 @@ partial struct mappingKey {
     internal @string buildIDOrFile;
 }
 
-internal static Line mapLine(this ref profileMerger pm, Line src) {
+internal static Line mapLine⁔(/*this*/ ref profileMerger pm, Line src) {
     var ln = new Line(
         Function: pm.mapFunction(src.Function),
         ΔLine: src.ΔLine
@@ -357,7 +359,7 @@ internal static Line mapLine(this ref profileMerger pm, Line src) {
     return ln;
 }
 
-internal static ж<Function> mapFunction(this ref profileMerger pm, ж<Function> Ꮡsrc) {
+internal static ж<Function> mapFunction⁔(/*this*/ ref profileMerger pm, ж<Function> Ꮡsrc) {
     ref var src = ref Ꮡsrc.DerefOrNull();
 
     if (Ꮡsrc == nil) {
@@ -385,7 +387,7 @@ internal static ж<Function> mapFunction(this ref profileMerger pm, ж<Function>
 }
 
 // key generates a struct to be used as a key for maps.
-internal static functionKey key(this ref Function f) {
+internal static functionKey key⁔(/*this*/ ref Function f) {
     return new functionKey(
         f.StartLine,
         f.Name,
@@ -454,7 +456,7 @@ internal static (ж<Profile>, error) combineHeaders(slice<ж<Profile>> srcs) {
 // compatible determines if two profiles can be compared/merged.
 // returns nil if the profiles are compatible; otherwise an error with
 // details on the incompatibility.
-internal static error compatible(this ref Profile p, ж<Profile> Ꮡpb) {
+internal static error compatible⁔(/*this*/ ref Profile p, ж<Profile> Ꮡpb) {
     ref var pb = ref Ꮡpb.DerefOrNull();
 
     if (!equalValueType(ref (p.PeriodType).DerefOrNull(), ref (pb.PeriodType).DerefOrNull())) {

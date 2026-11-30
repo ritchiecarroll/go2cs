@@ -10,8 +10,6 @@
 // importing type aliases at a namespace level.
 
 // <ImportedTypeAliases>
-global using osꓸSignal = go.os_package.ΔSignal;
-global using syscallꓸSignal = go.syscall_package.ΔSignal;
 // </ImportedTypeAliases>
 
 using go;
@@ -41,7 +39,7 @@ using static go.@internal.testenv_package;
 // <InterfaceImplementations>
 [assembly: GoImplement<bytes_package.Buffer, io_package.Writer>(Pointer = true)]
 [assembly: GoImplement<strings_package.Builder, io_package.Writer>(Pointer = true)]
-[assembly: GoImplement<syscall_package.ΔSignal, os_package.ΔSignal>]
+[assembly: GoImplement<syscall_package.Signal, os_package.Signal>]
 // </InterfaceImplementations>
 
 // <ImplicitConversions>
@@ -65,10 +63,10 @@ using static go.@internal.testenv_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("internal/testenv/exec.go", "exec.cs", "ABlCAAwCgoKClILIgugACxi4yoKClIKCrsKUgoKCgpSUpgAEErKUgoKClIKCAAkUAAgCgpSmgqaClJQADBYACgKClKqIpoKCgoKUyoKCAAsYlLjKgqLc3JSUlKKClIK4qsKC", "206-222:1;225-232:2")]
+[assembly: GoPositionMap("internal/testenv/exec.go", "exec.cs", "ABlCAAwCgoKClILIgugACxi4yoKClIKCrsKUgoKCgpSUpgAEErKUgoKClIKCAAkUAAgCgpSmgqaClJQADBYACgKClKqIpoKCgoKUyoKCAAsYlLjKgqLc3KSUlKKClIK4qsKC", "206-222:1;225-232:2")]
 [assembly: GoPositionMap("internal/testenv/opt.go", "opt.cs", "AAgUkg==")]
-[assembly: GoPositionMap("internal/testenv/testenv.go", "testenv.cs", "ACpGAAUWAAkC6qLKprbcgoKUgoKCgpSCgpSCpgAIEoKCgoKClIKClIKmrLKCgpSCgrqkqqKCgr6ypJSqooKCAAMQwoKCgsqClKaS3AAOHoKCpoKCgpSmgoKmgoKCgpSUlIKCgoKUAAUa8oKCgpSClOiSgpSmnKKkgsyirLKCgpSCgrqSpoKCgpSCgoKClIKClKiSgoK8ogAOIrKClIKCgpS+soKCvrKCgrqSgqqigoKCusiqooKCuJSCgoIACAiCgoK6kqSUrsKCguqSgoIADxQACAKUgoKCppSCgoKCgqaCgpSCgpSCyoCCzKKssoKU")]
-[assembly: GoPositionMap("internal/testenv/testenv_notwin.go", "testenv_notwin.cs", "ABEiwqT+goKUgpSCgpSCgpTI", "", "", "", "", "38:25,39:17")]
+[assembly: GoPositionMap("internal/testenv/testenv.go", "testenv.cs", "ACpGAAUWAAkC6qLKprbcgoKUgoKCgpSCgpSCpgAIEoKCgoKClIKClIKmrLKCgpSCgrqkqqKCgr6ypJSqooKCAAMQwoKCgsqClKaS3AAOHoKCpoKCgpSmgoKmgoKCgpSUlIKCgoKUAAUa8oKCgpSClOiSgpSmnKKkgsyirLKCgpSCgrqSpoKCgpSCgoKClIKClKiSgoK8ogAOIrKClIKCgpS+soKCvrKCgrqSgqqigoKCusiqooKCuJSCgoIACAiCgoK6kqSUrsKCguqSgoIADxQACAKUgoKCppSSgoKCgqaAgICwgoKUgoKUgpSQpoCCzKKssoKU", "492-503:1")]
+[assembly: GoPositionMap("internal/testenv/testenv_notwin.go", "testenv_notwin.cs", "ABEiwqT+goKUgpSCgpSCgpTI", "", "", "", "", "38:50,39:17")]
 [assembly: GoPositionMap("internal/testenv/testenv_unix.go", "testenv_unix.cs", "ABImgoKmgrjIuIKm")]
 // </GoSourcePositionMaps>
 

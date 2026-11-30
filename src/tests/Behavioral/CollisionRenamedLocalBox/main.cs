@@ -4,14 +4,14 @@ using fmt = fmt_package;
 
 partial class main_package {
 
-partial struct Δp {
+partial struct p {
     internal nint id;
 }
 
 partial struct tagger {
 }
 
-internal static void p(this tagger _) { }
+internal static void p⁔(/*this*/ tagger _) { }
 
 partial struct box {
     internal nint n;
@@ -34,27 +34,28 @@ internal static void bump(ж<nint> Ꮡnp) {
     np += 100;
 }
 
-internal static readonly ж<box> ᏑΔcounter = new StaticBox<box>(default(box));
-internal static ref box Δcounter => ref ((StaticBox<box>)ᏑΔcounter).ValueSlot;
+internal static readonly ж<box> Ꮡcounter = new StaticBox<box>(default(box));
+internal static ref box counter => ref ((StaticBox<box>)Ꮡcounter).ValueSlot;
 
-internal static nint counter(this tagger _) { return 1; }
+internal static nint counter⁔(/*this*/ tagger _) { return 1; }
 
 internal static nint usesTypeP() {
-    Δp pv = default;
+    p pv = default;
     pv.id = 1;
     tagger t = default;
     t.p();
     return pv.id;
 }
 
-internal static void Main() {
-    ref var Δp = ref heap<box>(new box(n: 0), out var Ꮡp);
+internal static void main() {
+    ref var p = ref heap<box>(new box(n: 0), out var Ꮡp);
     setN(Ꮡp, 7);
-    setN(Ꮡp, Δp.n + 3);
+    setN(Ꮡp, p.n + 3);
     bump(Ꮡp.Ꮡn);
-    bump(ᏑΔcounter.Ꮡn);
-    fmt.Println(Δcounter.n);
-    fmt.Println(Δp.n, usesTypeP());
+    bump(Ꮡcounter.Ꮡn);
+    fmt.Println(counter.n);
+    var evalᴛ1 = usesTypeP();
+    fmt.Println(p.n, evalᴛ1);
     fmt.Println(lastBox.n, lastInt.Value);
 }
 

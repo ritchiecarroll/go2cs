@@ -19,7 +19,7 @@ partial class gob_package {
 
 internal static UntypedInt uint64Size => 8;
 
-// type encHelper is a methodless func type — rendered inline as its base delegate
+internal delegate bool encHelper(ж<encoderState> state, reflect.Value v);
 
 // encoderState is the global execution state of an instance of the encoder.
 // Field numbers are delta encoded and always increase. The field
@@ -42,7 +42,7 @@ partial struct encBuffer {
 }
 
 [GoLazy] partial class lazyᴛencBufferPool { internal static readonly ж<sync.Pool> ᏑencBufferPool = new StaticBox<sync.Pool>(new sync.Pool(
-    New: () => {
+    New: [GoFunc("init.func1")] () => {
         var e = @new<encBuffer>();
         e.data = e.scratch[0..0];
         return e.OrTypedNil();
@@ -50,28 +50,28 @@ partial struct encBuffer {
 )); }
 internal static ref sync.Pool encBufferPool => ref ((StaticBox<sync.Pool>)ᏑencBufferPool).ValueSlot;
 
-internal static void writeByte(this ref encBuffer e, byte c) {
+internal static void writeByte⁔(/*this*/ ref encBuffer e, byte c) {
     e.data = append(e.data, c);
 }
 
-internal static (nint, error) Write(this ref encBuffer e, slice<byte> p) {
+internal static (nint, error) Write⁔(/*this*/ ref encBuffer e, slice<byte> p) {
     e.data = appendꓸꓸꓸ(e.data, p);
     return (len(p), default);
 }
 
-internal static void WriteString(this ref encBuffer e, @string s) {
+internal static void WriteString⁔(/*this*/ ref encBuffer e, @string s) {
     e.data = append(e.data, s.ꓸꓸꓸ);
 }
 
-internal static nint Len(this ref encBuffer e) {
+internal static nint Len⁔(/*this*/ ref encBuffer e) {
     return len(e.data);
 }
 
-internal static slice<byte> Bytes(this ref encBuffer e) {
+internal static slice<byte> Bytes⁔(/*this*/ ref encBuffer e) {
     return e.data;
 }
 
-internal static void Reset(this ref encBuffer e) {
+internal static void Reset⁔(/*this*/ ref encBuffer e) {
     if (len(e.data) >= tooBig) {
         e.data = e.scratch[0..0];
     } else {
@@ -79,7 +79,7 @@ internal static void Reset(this ref encBuffer e) {
     }
 }
 
-internal static ж<encoderState> newEncoderState(this ж<Encoder> Ꮡenc, ж<encBuffer> Ꮡb) {
+internal static ж<encoderState> newEncoderState⁔(/*this*/ ж<Encoder> Ꮡenc, ж<encBuffer> Ꮡb) {
     ref var enc = ref Ꮡenc.DerefOrNull();
     ref var b = ref Ꮡb.DerefOrNull();
 
@@ -99,7 +99,7 @@ internal static ж<encoderState> newEncoderState(this ж<Encoder> Ꮡenc, ж<enc
     return e;
 }
 
-internal static void freeEncoderState(this ref Encoder enc, ж<encoderState> Ꮡe) {
+internal static void freeEncoderState⁔(/*this*/ ref Encoder enc, ж<encoderState> Ꮡe) {
     ref var e = ref Ꮡe.DerefOrNull();
 
     e.next = enc.freeList;
@@ -112,7 +112,7 @@ internal static void freeEncoderState(this ref Encoder enc, ж<encoderState> Ꮡ
 // by the byte length, negated.
 
 // encodeUint writes an encoded unsigned integer to state.b.
-internal static void encodeUint(this ref encoderState state, uint64 x) {
+internal static void encodeUint⁔(/*this*/ ref encoderState state, uint64 x) {
     if (x <= 0x7F) {
         state.b.writeByte((uint8)x);
         return;
@@ -128,7 +128,7 @@ internal static void encodeUint(this ref encoderState state, uint64 x) {
 // encodeInt writes an encoded signed integer to state.w.
 // The low bit of the encoding says whether to bit complement the (other bits of the)
 // uint to recover the int.
-internal static void encodeInt(this ref encoderState state, int64 i) {
+internal static void encodeInt⁔(/*this*/ ref encoderState state, int64 i) {
     uint64 x = default;
     if (i < 0) {
         x = (uint64)(~i << 1) | 1;
@@ -139,11 +139,11 @@ internal static void encodeInt(this ref encoderState state, int64 i) {
 }
 
 // encOp is the signature of an encoding operator for a given type.
-// type encOp is a methodless func type — rendered inline as its base delegate
+internal delegate void encOp(ж<encInstr> i, ж<encoderState> state, reflect.Value v);
 
 // The 'instructions' of the encoding machine
 partial struct encInstr {
-    internal Action<ж<encInstr>, ж<encoderState>, reflectꓸValue> op;
+    internal encOp op;
     internal nint field;        // field number in input
     internal slice<nint> index; // struct index
     internal nint indir;        // how many pointer indirections to reach the value in the struct
@@ -151,7 +151,7 @@ partial struct encInstr {
 
 // update emits a field number and updates the state to record its value for delta encoding.
 // If the instruction pointer is nil, it does nothing
-internal static void update(this ref encoderState state, ж<encInstr> Ꮡinstr) {
+internal static void update⁔(/*this*/ ref encoderState state, ж<encInstr> Ꮡinstr) {
     ref var instr = ref Ꮡinstr.DerefOrNull();
 
     if (Ꮡinstr != nil) {
@@ -170,7 +170,7 @@ internal static void update(this ref encoderState state, ж<encInstr> Ꮡinstr) 
 // format.
 
 // encIndirect dereferences pv indir times and returns the result.
-internal static reflectꓸValue encIndirect(reflectꓸValue pv, nint indir) {
+internal static reflect.Value encIndirect(reflect.Value pv, nint indir) {
     for (; indir > 0; indir--) {
         if (pv.IsNil()) {
             break;
@@ -181,7 +181,7 @@ internal static reflectꓸValue encIndirect(reflectꓸValue pv, nint indir) {
 }
 
 // encBool encodes the bool referenced by v as an unsigned 0 or 1.
-internal static void encBool(ж<encInstr> i, ж<encoderState> Ꮡstate, reflectꓸValue v) {
+internal static void encBool(ж<encInstr> i, ж<encoderState> Ꮡstate, reflect.Value v) {
     ref var state = ref Ꮡstate.DerefOrNull();
 
     var b = v.Bool();
@@ -196,7 +196,7 @@ internal static void encBool(ж<encInstr> i, ж<encoderState> Ꮡstate, reflect�
 }
 
 // encInt encodes the signed integer (int int8 int16 int32 int64) referenced by v.
-internal static void encInt(ж<encInstr> i, ж<encoderState> Ꮡstate, reflectꓸValue v) {
+internal static void encInt(ж<encInstr> i, ж<encoderState> Ꮡstate, reflect.Value v) {
     ref var state = ref Ꮡstate.DerefOrNull();
 
     var value = v.Int();
@@ -207,7 +207,7 @@ internal static void encInt(ж<encInstr> i, ж<encoderState> Ꮡstate, reflect�
 }
 
 // encUint encodes the unsigned integer (uint uint8 uint16 uint32 uint64 uintptr) referenced by v.
-internal static void encUint(ж<encInstr> i, ж<encoderState> Ꮡstate, reflectꓸValue v) {
+internal static void encUint(ж<encInstr> i, ж<encoderState> Ꮡstate, reflect.Value v) {
     ref var state = ref Ꮡstate.DerefOrNull();
 
     var value = v.Uint();
@@ -229,7 +229,7 @@ internal static uint64 floatBits(float64 f) {
 }
 
 // encFloat encodes the floating point value (float32 float64) referenced by v.
-internal static void encFloat(ж<encInstr> i, ж<encoderState> Ꮡstate, reflectꓸValue v) {
+internal static void encFloat(ж<encInstr> i, ж<encoderState> Ꮡstate, reflect.Value v) {
     ref var state = ref Ꮡstate.DerefOrNull();
 
     var f = v.Float();
@@ -242,7 +242,7 @@ internal static void encFloat(ж<encInstr> i, ж<encoderState> Ꮡstate, reflect
 
 // encComplex encodes the complex value (complex64 complex128) referenced by v.
 // Complex numbers are just a pair of floating-point numbers, real part first.
-internal static void encComplex(ж<encInstr> Ꮡi, ж<encoderState> Ꮡstate, reflectꓸValue v) {
+internal static void encComplex(ж<encInstr> Ꮡi, ж<encoderState> Ꮡstate, reflect.Value v) {
     ref var i = ref Ꮡi.DerefOrNull();
     ref var state = ref Ꮡstate.DerefOrNull();
 
@@ -258,7 +258,7 @@ internal static void encComplex(ж<encInstr> Ꮡi, ж<encoderState> Ꮡstate, re
 
 // encUint8Array encodes the byte array referenced by v.
 // Byte arrays are encoded as an unsigned count followed by the raw bytes.
-internal static void encUint8Array(ж<encInstr> i, ж<encoderState> Ꮡstate, reflectꓸValue v) {
+internal static void encUint8Array(ж<encInstr> i, ж<encoderState> Ꮡstate, reflect.Value v) {
     ref var state = ref Ꮡstate.DerefOrNull();
 
     var b = v.Bytes();
@@ -271,7 +271,7 @@ internal static void encUint8Array(ж<encInstr> i, ж<encoderState> Ꮡstate, re
 
 // encString encodes the string referenced by v.
 // Strings are encoded as an unsigned count followed by the raw bytes.
-internal static void encString(ж<encInstr> i, ж<encoderState> Ꮡstate, reflectꓸValue v) {
+internal static void encString(ж<encInstr> i, ж<encoderState> Ꮡstate, reflect.Value v) {
     ref var state = ref Ꮡstate.DerefOrNull();
 
     @string s = v.String();
@@ -284,7 +284,7 @@ internal static void encString(ж<encInstr> i, ж<encoderState> Ꮡstate, reflec
 
 // encStructTerminator encodes the end of an encoded struct
 // as delta field number of 0.
-internal static void encStructTerminator(ж<encInstr> i, ж<encoderState> Ꮡstate, reflectꓸValue v) {
+internal static void encStructTerminator(ж<encInstr> i, ж<encoderState> Ꮡstate, reflect.Value v) {
     ref var state = ref Ꮡstate.DerefOrNull();
 
     state.encodeUint(0);
@@ -302,19 +302,19 @@ internal static UntypedInt singletonField => 0;
 
 // valid reports whether the value is valid and a non-nil pointer.
 // (Slices, maps, and chans take care of themselves.)
-internal static bool valid(reflectꓸValue v) {
+internal static bool valid(reflect.Value v) {
     switch (v.Kind()) {
     case var ᴛ when ᴛ == reflect.Invalid: {
         return false;
     }
-    case var ᴛ when ᴛ == reflect.ΔPointer: {
+    case var ᴛ when ᴛ == reflect.Pointer: {
         return !v.IsNil();
     }}
     return true;
 }
 
 // encodeSingle encodes a single top-level non-struct value.
-internal static void encodeSingle(this ж<Encoder> Ꮡenc, ж<encBuffer> b, ж<encEngine> Ꮡengine, reflectꓸValue value) {
+internal static void encodeSingle⁔(/*this*/ ж<Encoder> Ꮡenc, ж<encBuffer> b, ж<encEngine> Ꮡengine, reflect.Value value) {
     GoFrame ᒐ = default;
     try {
         ref var engine = ref Ꮡengine.DerefOrNull();
@@ -338,7 +338,7 @@ internal static void encodeSingle(this ж<Encoder> Ꮡenc, ж<encBuffer> b, ж<e
 }
 
 // encodeStruct encodes a single struct value.
-internal static void encodeStruct(this ж<Encoder> Ꮡenc, ж<encBuffer> b, ж<encEngine> Ꮡengine, reflectꓸValue value) {
+internal static void encodeStruct⁔(/*this*/ ж<Encoder> Ꮡenc, ж<encBuffer> b, ж<encEngine> Ꮡengine, reflect.Value value) {
     GoFrame ᒐ = default;
     try {
         ref var engine = ref Ꮡengine.DerefOrNull();
@@ -353,7 +353,7 @@ internal static void encodeStruct(this ж<Encoder> Ꮡenc, ж<encBuffer> b, ж<e
             var instr = Ꮡ(engine.instr, i);
             if (i >= value.NumField()) {
                 // encStructTerminator
-                instr.op(instr, state, new reflectꓸValue());
+                instr.op(instr, state, new reflect.Value());
                 break;
             }
             var field = value.FieldByIndex(instr.index);
@@ -372,7 +372,7 @@ internal static void encodeStruct(this ж<Encoder> Ꮡenc, ж<encBuffer> b, ж<e
 }
 
 // encodeArray encodes an array.
-internal static void encodeArray(this ж<Encoder> Ꮡenc, ж<encBuffer> b, reflectꓸValue value, Action<ж<encInstr>, ж<encoderState>, reflectꓸValue> op, nint elemIndir, nint length, Func<ж<encoderState>, reflectꓸValue, bool> helper) {
+internal static void encodeArray⁔(/*this*/ ж<Encoder> Ꮡenc, ж<encBuffer> b, reflect.Value value, encOp op, nint elemIndir, nint length, encHelper helper) {
     GoFrame ᒐ = default;
     try {
         var state = Ꮡenc.newEncoderState(b);
@@ -400,7 +400,7 @@ internal static void encodeArray(this ж<Encoder> Ꮡenc, ж<encBuffer> b, refle
 }
 
 // encodeReflectValue is a helper for maps. It encodes the value v.
-internal static void encodeReflectValue(ж<encoderState> state, reflectꓸValue v, Action<ж<encInstr>, ж<encoderState>, reflectꓸValue> op, nint indir) {
+internal static void encodeReflectValue(ж<encoderState> state, reflect.Value v, encOp op, nint indir) {
     for (nint i = 0; i < indir && v.IsValid(); i++) {
         v = reflect.Indirect(v);
     }
@@ -411,7 +411,7 @@ internal static void encodeReflectValue(ж<encoderState> state, reflectꓸValue 
 }
 
 // encodeMap encodes a map as unsigned count followed by key:value pairs.
-internal static void encodeMap(this ж<Encoder> Ꮡenc, ж<encBuffer> b, reflectꓸValue mv, Action<ж<encInstr>, ж<encoderState>, reflectꓸValue> keyOp, Action<ж<encInstr>, ж<encoderState>, reflectꓸValue> elemOp, nint keyIndir, nint elemIndir) {
+internal static void encodeMap⁔(/*this*/ ж<Encoder> Ꮡenc, ж<encBuffer> b, reflect.Value mv, encOp keyOp, encOp elemOp, nint keyIndir, nint elemIndir) {
     ref var enc = ref Ꮡenc.DerefOrNull();
 
     var state = Ꮡenc.newEncoderState(b);
@@ -431,14 +431,14 @@ internal static void encodeMap(this ж<Encoder> Ꮡenc, ж<encBuffer> b, reflect
 // by the type identifier (which might require defining that type right now), followed
 // by the concrete value. A nil value gets sent as the empty string for the name,
 // followed by no value.
-internal static void encodeInterface(this ж<Encoder> Ꮡenc, ж<encBuffer> Ꮡb, reflectꓸValue iv) {
+internal static void encodeInterface⁔(/*this*/ ж<Encoder> Ꮡenc, ж<encBuffer> Ꮡb, reflect.Value iv) {
     ref var enc = ref Ꮡenc.DerefOrNull();
     ref var b = ref Ꮡb.DerefOrNull();
 
     // Gobs can encode nil interface values but not typed interface
     // values holding nil pointers, since nil pointers point to no value.
     var elem = iv.Elem();
-    if (elem.Kind() == reflect.ΔPointer && elem.IsNil()) {
+    if (elem.Kind() == reflect.Pointer && elem.IsNil()) {
         errorf("gob: cannot encode nil pointer of type %s inside interface", iv.Elem().Type());
     }
     var state = Ꮡenc.newEncoderState(Ꮡb);
@@ -484,7 +484,7 @@ internal static void encodeInterface(this ж<Encoder> Ꮡenc, ж<encBuffer> Ꮡb
 
 // encodeGobEncoder encodes a value that implements the GobEncoder interface.
 // The data is sent as a byte array.
-internal static void encodeGobEncoder(this ж<Encoder> Ꮡenc, ж<encBuffer> Ꮡb, ж<userTypeInfo> Ꮡut, reflectꓸValue v) {
+internal static void encodeGobEncoder⁔(/*this*/ ж<Encoder> Ꮡenc, ж<encBuffer> Ꮡb, ж<userTypeInfo> Ꮡut, reflect.Value v) {
     ref var enc = ref Ꮡenc.DerefOrNull();
     ref var b = ref Ꮡb.DerefOrNull();
     ref var ut = ref Ꮡut.DerefOrNull();
@@ -520,7 +520,7 @@ internal static void encodeGobEncoder(this ж<Encoder> Ꮡenc, ж<encBuffer> Ꮡ
     enc.freeEncoderState(state);
 }
 
-[GoLazy] partial class lazyᴛencOpTable { internal static array<Action<ж<encInstr>, ж<encoderState>, reflectꓸValue>> encOpTable = new golib.SparseArray<Action<ж<encInstr>, ж<encoderState>, reflectꓸValue>>{
+[GoLazy] partial class lazyᴛencOpTable { internal static array<encOp> encOpTable = new golib.SparseArray<encOp>{
     [1] = encBool,
     [2] = encInt,
     [3] = encInt,
@@ -542,7 +542,7 @@ internal static void encodeGobEncoder(this ж<Encoder> Ꮡenc, ж<encBuffer> Ꮡ
 
 // encOpFor returns (a pointer to) the encoding op for the base type under rt and
 // the indirection count to reach it.
-internal static (ж<Action<ж<encInstr>, ж<encoderState>, reflectꓸValue>>, nint) encOpFor(reflectꓸType rt, map<reflectꓸType, ж<Action<ж<encInstr>, ж<encoderState>, reflectꓸValue>>> inProgress, map<ж<typeInfo>, bool> building) {
+internal static (ж<encOp>, nint) encOpFor(reflect.Type rt, map<reflect.Type, ж<encOp>> inProgress, map<ж<typeInfo>, bool> building) {
     var ut = userType(rt);
     // If the type implements GobEncoder, we handle it without further processing.
     if (ut.externalEnc != 0) {
@@ -555,8 +555,8 @@ internal static (ж<Action<ж<encInstr>, ж<encoderState>, reflectꓸValue>>, ni
     }
     var typ = ut.@base;
     nint indir = ut.indir;
-    reflectꓸKind k = typ.Kind();
-    ref var op = ref heap<Action<ж<encInstr>, ж<encoderState>, reflectꓸValue>>(out var Ꮡop);
+    reflect.Kind k = typ.Kind();
+    ref var op = ref heap<encOp>(out var Ꮡop);
     if ((nint)k < len(encOpTable)) {
         op = encOpTable[k];
     }
@@ -566,34 +566,40 @@ internal static (ж<Action<ж<encInstr>, ж<encoderState>, reflectꓸValue>>, ni
         {
             var t = typ;
             switch (t.Kind()) {
-            case var ᴛ when ᴛ == reflect.ΔSlice: {
+            case var ᴛ when ᴛ == reflect.Slice: {
                 if (t.Elem().Kind() == reflect.Uint8) {
                     op = encUint8Array;
                     break;
                 }
                 // Slices have a header; we decode it to find the underlying array.
                 var (elemOp, elemIndir) = encOpFor(t.Elem(), inProgress, building);
-                var helper = encSliceHelper[t.Elem().Kind()];
+                var evalᴛ1 = t.Elem();
+                var evalᴛ2 = evalᴛ1.Kind();
+                var helper = encSliceHelper[evalᴛ2];
                 var elemOpʗ1 = elemOp;
                 var helperʗ1 = helper;
-                op = (ж<encInstr> i, ж<encoderState> state, reflectꓸValue Δslice) => {
+                op = [GoFunc("encOpFor.func1")] (ж<encInstr> i, ж<encoderState> state, reflect.Value Δslice) => {
                     if (!state.sendZero && Δslice.Len() == 0) {
                         return;
                     }
                     state.update(i);
-                    state.enc.encodeArray(state.b, Δslice, elemOpʗ1.ValueSlot, elemIndir, Δslice.Len(), helperʗ1);
+                    var evalᴛ3 = Δslice.Len();
+                    state.enc.encodeArray(state.b, Δslice, elemOpʗ1.ValueSlot, elemIndir, evalᴛ3, helperʗ1);
                 };
                 break;
             }
             case var ᴛ when ᴛ == reflect.Array: {
                 // True arrays have size in the type.
                 var (elemOp, elemIndir) = encOpFor(t.Elem(), inProgress, building);
-                var helper = encArrayHelper[t.Elem().Kind()];
+                var evalᴛ4 = t.Elem();
+                var evalᴛ5 = evalᴛ4.Kind();
+                var helper = encArrayHelper[evalᴛ5];
                 var elemOpʗ2 = elemOp;
                 var helperʗ2 = helper;
-                op = (ж<encInstr> i, ж<encoderState> state, reflectꓸValue Δarray) => {
+                op = [GoFunc("encOpFor.func2")] (ж<encInstr> i, ж<encoderState> state, reflect.Value Δarray) => {
                     state.update(i);
-                    state.enc.encodeArray(state.b, Δarray, elemOpʗ2.ValueSlot, elemIndir, Δarray.Len(), helperʗ2);
+                    var evalᴛ6 = Δarray.Len();
+                    state.enc.encodeArray(state.b, Δarray, elemOpʗ2.ValueSlot, elemIndir, evalᴛ6, helperʗ2);
                 };
                 break;
             }
@@ -602,7 +608,7 @@ internal static (ж<Action<ж<encInstr>, ж<encoderState>, reflectꓸValue>>, ni
                 var (elemOp, elemIndir) = encOpFor(t.Elem(), inProgress, building);
                 var elemOpʗ3 = elemOp;
                 var keyOpʗ1 = keyOp;
-                op = (ж<encInstr> i, ж<encoderState> state, reflectꓸValue mv) => {
+                op = [GoFunc("encOpFor.func3")] (ж<encInstr> i, ж<encoderState> state, reflect.Value mv) => {
                     // We send zero-length (but non-nil) maps because the
                     // receiver might want to use the map.  (Maps don't use append.)
                     if (!state.sendZero && mv.IsNil()) {
@@ -618,7 +624,7 @@ internal static (ж<Action<ж<encInstr>, ж<encoderState>, reflectꓸValue>>, ni
                 getEncEngine(ref (userType(typ)).DerefOrNull(), building);
                 var info = mustGetTypeInfo(typ);
                 var infoʗ1 = info;
-                op = (ж<encInstr> i, ж<encoderState> state, reflectꓸValue sv) => {
+                op = [GoFunc("encOpFor.func4")] (ж<encInstr> i, ж<encoderState> state, reflect.Value sv) => {
                     state.update(i);
                     // indirect through info to delay evaluation for recursive structs
                     var enc = infoʗ1.Ꮡencoder.Load();
@@ -626,8 +632,8 @@ internal static (ж<Action<ж<encInstr>, ж<encoderState>, reflectꓸValue>>, ni
                 };
                 break;
             }
-            case var ᴛ when ᴛ == reflect.ΔInterface: {
-                op = (ж<encInstr> i, ж<encoderState> state, reflectꓸValue iv) => {
+            case var ᴛ when ᴛ == reflect.Interface: {
+                op = [GoFunc("encOpFor.func5")] (ж<encInstr> i, ж<encoderState> state, reflect.Value iv) => {
                     if (!state.sendZero && (!iv.IsValid() || iv.IsNil())) {
                         return;
                     }
@@ -645,7 +651,7 @@ internal static (ж<Action<ж<encInstr>, ж<encoderState>, reflectꓸValue>>, ni
 }
 
 // gobEncodeOpFor returns the op for a type that is known to implement GobEncoder.
-internal static (ж<Action<ж<encInstr>, ж<encoderState>, reflectꓸValue>>, nint) gobEncodeOpFor(ж<userTypeInfo> Ꮡut) {
+internal static (ж<encOp>, nint) gobEncodeOpFor(ж<userTypeInfo> Ꮡut) {
     ref var ut = ref Ꮡut.DerefOrNull();
 
     var rt = ut.user;
@@ -656,9 +662,9 @@ internal static (ж<Action<ж<encInstr>, ж<encoderState>, reflectꓸValue>>, ni
             rt = rt.Elem();
         }
     }
-    ref var op = ref heap<Action<ж<encInstr>, ж<encoderState>, reflectꓸValue>>(out var Ꮡop);
+    ref var op = ref heap<encOp>(out var Ꮡop);
     var rtʗ1 = rt;
-    op = (ж<encInstr> i, ж<encoderState> state, reflectꓸValue v) => {
+    op = [GoFunc("gobEncodeOpFor.func1")] (ж<encInstr> i, ж<encoderState> state, reflect.Value v) => {
         if (Ꮡut.Value.encIndir == -1) {
             // Need to climb up one level to turn value into pointer.
             if (!v.CanAddr()) {
@@ -679,7 +685,7 @@ internal static (ж<Action<ж<encInstr>, ж<encoderState>, reflectꓸValue>>, ni
 internal static ж<encEngine> compileEnc(ref userTypeInfo ut, map<ж<typeInfo>, bool> building) {
     var srt = ut.@base;
     var engine = @new<encEngine>();
-    var seen = new map<reflectꓸType, ж<Action<ж<encInstr>, ж<encoderState>, reflectꓸValue>>>();
+    var seen = new map<reflect.Type, ж<encOp>>();
     var rt = ut.@base;
     if (ut.externalEnc != 0) {
         rt = ut.user;
@@ -697,7 +703,7 @@ internal static ж<encEngine> compileEnc(ref userTypeInfo ut, map<ж<typeInfo>, 
         if (srt.NumField() > 0 && len(engine.instr) == 0) {
             errorf("type %s has no exported fields", rt);
         }
-        engine.instr = append(engine.instr, new encInstr(new Action<ж<encInstr>, ж<encoderState>, reflectꓸValue>(encStructTerminator), 0, default, 0));
+        engine.instr = append(engine.instr, new encInstr(new encOp(encStructTerminator), 0, default, 0));
     } else {
         engine.instr = new slice<encInstr>(1);
         var (op, indir) = encOpFor(rt, seen, building);
@@ -745,7 +751,7 @@ internal static ж<encEngine> buildEncEngine(ж<typeInfo> Ꮡinfo, ref userTypeI
     finally { ᒐ.Run(); }
 }
 
-internal static void encode(this ж<Encoder> Ꮡenc, ж<encBuffer> b, reflectꓸValue value, ж<userTypeInfo> Ꮡut) {
+internal static void encode⁔(/*this*/ ж<Encoder> Ꮡenc, ж<encBuffer> b, reflect.Value value, ж<userTypeInfo> Ꮡut) {
     GoFrame ᒐ = default;
     try {
         ref var ut = ref Ꮡut.DerefOrNull();

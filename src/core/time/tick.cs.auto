@@ -48,7 +48,7 @@ public static ж<Ticker> NewTicker(Duration d) {
     // If the client falls behind while reading, we drop ticks
     // on the floor until the client catches up.
     var c = new channel<Time>(1);
-    var t = newTimer(when(d), (int64)d, sendTime, c, (uintptr)syncTimer(c)).Reinterpret<Timer, Ticker>();
+    var t = newTimer(when(d), (int64)d, sendTime, c, syncTimer(c)).Reinterpret<Timer, Ticker>();
     t.of(Ticker.ᏑC).Value = c.AsRecvOnly();
     return t;
 }
@@ -56,7 +56,7 @@ public static ж<Ticker> NewTicker(Duration d) {
 // Stop turns off a ticker. After Stop, no more ticks will be sent.
 // Stop does not close the channel, to prevent a concurrent goroutine
 // reading from the channel from seeing an erroneous "tick".
-public static void Stop(this ж<Ticker> Ꮡt) {
+internal static void Stop⁔(/*this*/ ж<Ticker> Ꮡt) {
     ref var t = ref Ꮡt.DerefOrNull();
 
     if (!t.initTicker) {
@@ -71,7 +71,7 @@ public static void Stop(this ж<Ticker> Ꮡt) {
 // Reset stops a ticker and resets its period to the specified duration.
 // The next tick will arrive after the new period elapses. The duration d
 // must be greater than zero; if not, Reset will panic.
-public static void Reset(this ж<Ticker> Ꮡt, Duration d) {
+internal static void Reset⁔(/*this*/ ж<Ticker> Ꮡt, Duration d) {
     ref var t = ref Ꮡt.DerefOrNull();
 
     if (d <= 0) {

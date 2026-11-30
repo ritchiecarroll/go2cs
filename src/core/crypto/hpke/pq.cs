@@ -33,11 +33,11 @@ internal static ж<hybridKEM> mlkem768X25519 = Ꮡ(new hybridKEM(
     pqEncapsKeySize: mlkem.EncapsulationKeySize768,
     pqCiphertextSize: mlkem.CiphertextSize768,
 
-    pqNewPublicKey: (slice<byte> data) => {
+    pqNewPublicKey: [GoFunc("init.func1")] (slice<byte> data) => {
         var (ᴛ1, ᴛ2) = mlkem.NewEncapsulationKey768(data);
         return (new mlkem.EncapsulationKey768жEncapsulator(ᴛ1), ᴛ2);
     },
-    pqNewPrivateKey: (slice<byte> data) => {
+    pqNewPrivateKey: [GoFunc("init.func2")] (slice<byte> data) => {
         var (ᴛ1, ᴛ2) = mlkem.NewDecapsulationKey768(data);
         return (new mlkem.DecapsulationKey768жDecapsulator(ᴛ1), ᴛ2);
     }
@@ -45,8 +45,8 @@ internal static ж<hybridKEM> mlkem768X25519 = Ꮡ(new hybridKEM(
 
 // MLKEM768X25519 returns a KEM implementing MLKEM768-X25519 (a.k.a. X-Wing)
 // from draft-ietf-hpke-pq.
-public static ΔKEM MLKEM768X25519() {
-    return new hybridKEMжΔKEM(mlkem768X25519);
+public static KEM MLKEM768X25519() {
+    return new hybridKEMжKEM(mlkem768X25519);
 }
 
 internal static ж<hybridKEM> mlkem768P256 = Ꮡ(new hybridKEM(
@@ -59,19 +59,19 @@ internal static ж<hybridKEM> mlkem768P256 = Ꮡ(new hybridKEM(
     pqEncapsKeySize: mlkem.EncapsulationKeySize768,
     pqCiphertextSize: mlkem.CiphertextSize768,
 
-    pqNewPublicKey: (slice<byte> data) => {
+    pqNewPublicKey: [GoFunc("init.func3")] (slice<byte> data) => {
         var (ᴛ1, ᴛ2) = mlkem.NewEncapsulationKey768(data);
         return (new mlkem.EncapsulationKey768жEncapsulator(ᴛ1), ᴛ2);
     },
-    pqNewPrivateKey: (slice<byte> data) => {
+    pqNewPrivateKey: [GoFunc("init.func4")] (slice<byte> data) => {
         var (ᴛ1, ᴛ2) = mlkem.NewDecapsulationKey768(data);
         return (new mlkem.DecapsulationKey768жDecapsulator(ᴛ1), ᴛ2);
     }
 ));
 
 // MLKEM768P256 returns a KEM implementing MLKEM768-P256 from draft-ietf-hpke-pq.
-public static ΔKEM MLKEM768P256() {
-    return new hybridKEMжΔKEM(mlkem768P256);
+public static KEM MLKEM768P256() {
+    return new hybridKEMжKEM(mlkem768P256);
 }
 
 internal static ж<hybridKEM> mlkem1024P384 = Ꮡ(new hybridKEM(
@@ -84,25 +84,25 @@ internal static ж<hybridKEM> mlkem1024P384 = Ꮡ(new hybridKEM(
     pqEncapsKeySize: mlkem.EncapsulationKeySize1024,
     pqCiphertextSize: mlkem.CiphertextSize1024,
 
-    pqNewPublicKey: (slice<byte> data) => {
+    pqNewPublicKey: [GoFunc("init.func5")] (slice<byte> data) => {
         var (ᴛ1, ᴛ2) = mlkem.NewEncapsulationKey1024(data);
         return (new mlkem.EncapsulationKey1024жEncapsulator(ᴛ1), ᴛ2);
     },
-    pqNewPrivateKey: (slice<byte> data) => {
+    pqNewPrivateKey: [GoFunc("init.func6")] (slice<byte> data) => {
         var (ᴛ1, ᴛ2) = mlkem.NewDecapsulationKey1024(data);
         return (new mlkem.DecapsulationKey1024жDecapsulator(ᴛ1), ᴛ2);
     }
 ));
 
 // MLKEM1024P384 returns a KEM implementing MLKEM1024-P384 from draft-ietf-hpke-pq.
-public static ΔKEM MLKEM1024P384() {
-    return new hybridKEMжΔKEM(mlkem1024P384);
+public static KEM MLKEM1024P384() {
+    return new hybridKEMжKEM(mlkem1024P384);
 }
 
 partial struct hybridKEM {
     internal uint16 id;
     internal @string label;
-    internal ecdhꓸCurve curve;
+    internal ecdh.Curve curve;
     internal nint curveSeedSize;
     internal nint curvePointSize;
     internal nint pqEncapsKeySize;
@@ -111,15 +111,15 @@ partial struct hybridKEM {
     internal Func<slice<byte>, (crypto.Decapsulator, error)> pqNewPrivateKey;
 }
 
-internal static uint16 ID(this ref hybridKEM kem) {
+internal static uint16 ID⁔(/*this*/ ref hybridKEM kem) {
     return kem.id;
 }
 
-internal static nint encSize(this ref hybridKEM kem) {
+internal static nint encSize⁔(/*this*/ ref hybridKEM kem) {
     return kem.pqCiphertextSize + kem.curvePointSize;
 }
 
-internal static slice<byte> sharedSecret(this ref hybridKEM kem, slice<byte> ssPQ, slice<byte> ssT, slice<byte> ctT, slice<byte> ekT) {
+internal static slice<byte> sharedSecret⁔(/*this*/ ref hybridKEM kem, slice<byte> ssPQ, slice<byte> ssT, slice<byte> ctT, slice<byte> ekT) {
     var h = sha3.New256();
     h.Write(ssPQ);
     h.Write(ssT);
@@ -131,7 +131,7 @@ internal static slice<byte> sharedSecret(this ref hybridKEM kem, slice<byte> ssP
 
 partial struct hybridPublicKey {
     internal ж<hybridKEM> kem;
-    internal ж<ecdhꓸPublicKey> t;
+    internal ж<ecdh.PublicKey> t;
     internal crypto.Encapsulator pq;
 }
 
@@ -156,7 +156,7 @@ private static readonly @string invalidPqKemForP384ˢᵇ = "invalid PQ KEM for P
 // This function is meant for applications that already have instantiated
 // crypto/ecdh and crypto/mlkem public keys. Otherwise, applications should use
 // the [KEM.NewPublicKey] method of e.g. [MLKEM768X25519].
-public static (ΔPublicKey, error) NewHybridPublicKey(crypto.Encapsulator pq, ж<ecdhꓸPublicKey> Ꮡt) {
+public static (PublicKey, error) NewHybridPublicKey(crypto.Encapsulator pq, ж<ecdh.PublicKey> Ꮡt) {
     ref var t = ref Ꮡt.DerefOrNull();
 
     switch (t.Curve()) {
@@ -164,19 +164,19 @@ public static (ΔPublicKey, error) NewHybridPublicKey(crypto.Encapsulator pq, ж
         if (!pq._<ж<mlkem.EncapsulationKey768>>(out _)) {
             return (default, errors.New(invalidPqKemForX25519ˢ));
         }
-        return (new hybridPublicKeyжΔPublicKey(Ꮡ(new hybridPublicKey(mlkem768X25519, Ꮡt, pq))), default);
+        return (new hybridPublicKeyжPublicKey(Ꮡ(new hybridPublicKey(mlkem768X25519, Ꮡt, pq))), default);
     }
     case var ᴛ when AreEqual(ᴛ, ecdh.P256()): {
         if (!pq._<ж<mlkem.EncapsulationKey768>>(out _)) {
             return (default, errors.New(invalidPqKemForP256ˢ));
         }
-        return (new hybridPublicKeyжΔPublicKey(Ꮡ(new hybridPublicKey(mlkem768P256, Ꮡt, pq))), default);
+        return (new hybridPublicKeyжPublicKey(Ꮡ(new hybridPublicKey(mlkem768P256, Ꮡt, pq))), default);
     }
     case var ᴛ when AreEqual(ᴛ, ecdh.P384()): {
         if (!pq._<ж<mlkem.EncapsulationKey1024>>(out _)) {
             return (default, errors.New(invalidPqKemForP384ˢ));
         }
-        return (new hybridPublicKeyжΔPublicKey(Ꮡ(new hybridPublicKey(mlkem1024P384, Ꮡt, pq))), default);
+        return (new hybridPublicKeyжPublicKey(Ꮡ(new hybridPublicKey(mlkem1024P384, Ꮡt, pq))), default);
     }
     default: {
         return (default, errors.New(unsupportedCurveˢ));
@@ -187,7 +187,7 @@ public static (ΔPublicKey, error) NewHybridPublicKey(crypto.Encapsulator pq, ж
 internal static ref readonly @string invalidPublicKeySizeˢ => ref invalidPublicKeySizeˢᵇ;
 private static readonly @string invalidPublicKeySizeˢᵇ = "invalid public key size"u8;
 
-internal static (ΔPublicKey, error) NewPublicKey(this ж<hybridKEM> Ꮡkem, slice<byte> data) {
+internal static (PublicKey, error) NewPublicKey⁔(/*this*/ ж<hybridKEM> Ꮡkem, slice<byte> data) {
     ref var kem = ref Ꮡkem.DerefOrNull();
 
     if (len(data) != kem.pqEncapsKeySize + kem.curvePointSize) {
@@ -198,9 +198,9 @@ internal static (ΔPublicKey, error) NewPublicKey(this ж<hybridKEM> Ꮡkem, sli
     if (err != nil) {
         return (default, err);
     }
-    ref var k = ref heap<ж<ecdhꓸPublicKey>>(out var Ꮡk);
+    ref var k = ref heap<ж<ecdh.PublicKey>>(out var Ꮡk);
     var dataʗ1 = data;
-    fips140.WithoutEnforcement(() => { // Hybrid of ML-KEM, which is Approved.
+    fips140.WithoutEnforcement([GoFunc("(*hybridKEM).NewPublicKey.func1")] () => { // Hybrid of ML-KEM, which is Approved.
         (Ꮡk.ValueSlot, Ꮡerr.ValueSlot) = Ꮡkem.Value.curve.NewPublicKey(dataʗ1.slice(Ꮡkem.Value.pqEncapsKeySize));
     });
     if (err != nil) {
@@ -209,22 +209,22 @@ internal static (ΔPublicKey, error) NewPublicKey(this ж<hybridKEM> Ꮡkem, sli
     return NewHybridPublicKey(pq, k);
 }
 
-internal static ΔKEM KEM(this ref hybridPublicKey pk) {
-    return new hybridKEMжΔKEM(pk.kem);
+internal static KEM KEM⁔(/*this*/ ref hybridPublicKey pk) {
+    return new hybridKEMжKEM(pk.kem);
 }
 
-internal static slice<byte> Bytes(this ref hybridPublicKey pk) {
+internal static slice<byte> Bytes⁔(/*this*/ ref hybridPublicKey pk) {
     return appendꓸꓸꓸ(pk.pq.Bytes(), pk.t.Bytes());
 }
 
 internal static Func<(slice<byte>, slice<byte>)> testingOnlyEncapsulate;
 
-internal static (slice<byte> sharedSecret, slice<byte> encapPub, error err) encap(this ж<hybridPublicKey> Ꮡpk) {
+internal static (slice<byte> sharedSecret, slice<byte> encapPub, error err) encap⁔(/*this*/ ж<hybridPublicKey> Ꮡpk) {
     error err = default;
     ref var pk = ref Ꮡpk.DerefOrNull();
 
     ref var skE = ref heap<ж<ecdh.PrivateKey>>(out var ᏑskE);
-    fips140.WithoutEnforcement(() => { // Hybrid of ML-KEM, which is Approved.
+    fips140.WithoutEnforcement([GoFunc("(*hybridPublicKey).encap.func1")] () => { // Hybrid of ML-KEM, which is Approved.
         (ᏑskE.ValueSlot, err) = Ꮡpk.Value.t.Curve().GenerateKey(rand.Reader);
     });
     if (err != nil) {
@@ -234,7 +234,7 @@ internal static (slice<byte> sharedSecret, slice<byte> encapPub, error err) enca
         skE = testingOnlyGenerateKey();
     }
     ref var ssT = ref heap<slice<byte>>(out var ᏑssT);
-    fips140.WithoutEnforcement(() => {
+    fips140.WithoutEnforcement([GoFunc("(*hybridPublicKey).encap.func2")] () => {
         (ᏑssT.ValueSlot, err) = ᏑskE.ValueSlot.ECDH(Ꮡpk.Value.t);
     });
     if (err != nil) {
@@ -247,7 +247,8 @@ internal static (slice<byte> sharedSecret, slice<byte> encapPub, error err) enca
         (ssPQ, ctPQ) = testingOnlyEncapsulate();
     }
 
-    var ss = pk.kem.sharedSecret(ssPQ, ssT, ctT, pk.t.Bytes());
+    var evalᴛ1 = pk.t.Bytes();
+    var ss = pk.kem.sharedSecret(ssPQ, ssT, ctT, evalᴛ1);
     var ct = appendꓸꓸꓸ(ctPQ, ctT);
     return (ss, ct, default);
 }
@@ -278,7 +279,7 @@ public static (PrivateKey, error) NewHybridPrivateKey(crypto.Decapsulator pq, ec
     return newHybridPrivateKey(pq, t, default);
 }
 
-internal static (PrivateKey, error) GenerateKey(this ж<hybridKEM> Ꮡkem) {
+internal static (PrivateKey, error) GenerateKey⁔(/*this*/ ж<hybridKEM> Ꮡkem) {
     var seed = new slice<byte>(32);
     drbg.Read(seed);
     return Ꮡkem.NewPrivateKey(seed);
@@ -288,7 +289,7 @@ internal static (PrivateKey, error) GenerateKey(this ж<hybridKEM> Ꮡkem) {
 internal static ref readonly @string hpkeInvalidHybridKemˢ => ref hpkeInvalidHybridKemˢᵇ;
 private static readonly @string hpkeInvalidHybridKemˢᵇ = "hpke: invalid hybrid KEM secret length"u8;
 
-internal static (PrivateKey, error) NewPrivateKey(this ж<hybridKEM> Ꮡkem, slice<byte> priv) {
+internal static (PrivateKey, error) NewPrivateKey⁔(/*this*/ ж<hybridKEM> Ꮡkem, slice<byte> priv) {
     ref var kem = ref Ꮡkem.DerefOrNull();
 
     if (len(priv) != 32) {
@@ -311,7 +312,7 @@ internal static (PrivateKey, error) NewPrivateKey(this ж<hybridKEM> Ꮡkem, sli
         s.Read(seedT);
         ref var k = ref heap<ecdh.KeyExchanger>(out var Ꮡk);
         var seedTʗ1 = seedT;
-        fips140.WithoutEnforcement(() => { // Hybrid of ML-KEM, which is Approved.
+        fips140.WithoutEnforcement([GoFunc("(*hybridKEM).NewPrivateKey.func1")] () => { // Hybrid of ML-KEM, which is Approved.
             var (ᴛ1, ᴛ2) = Ꮡkem.Value.curve.NewPrivateKey(seedTʗ1);
             (Ꮡk.ValueSlot, Ꮡerr.ValueSlot) = (new ecdh.PrivateKeyжKeyExchanger(ᴛ1), ᴛ2);
         });
@@ -328,19 +329,22 @@ internal static (PrivateKey, error) newHybridPrivateKey(crypto.Decapsulator pq, 
         if (!pq.Encapsulator()._<ж<mlkem.EncapsulationKey768>>(out _)) {
             return (default, errors.New(invalidPqKemForX25519ˢ));
         }
-        return (new hybridPrivateKeyжPrivateKey(Ꮡ(new hybridPrivateKey(mlkem768X25519, bytes.Clone(seed), t, pq))), default);
+        var evalᴛ1 = bytes.Clone(seed);
+        return (new hybridPrivateKeyжPrivateKey(Ꮡ(new hybridPrivateKey(mlkem768X25519, evalᴛ1, t, pq))), default);
     }
     case var ᴛ when AreEqual(ᴛ, ecdh.P256()): {
         if (!pq.Encapsulator()._<ж<mlkem.EncapsulationKey768>>(out _)) {
             return (default, errors.New(invalidPqKemForP256ˢ));
         }
-        return (new hybridPrivateKeyжPrivateKey(Ꮡ(new hybridPrivateKey(mlkem768P256, bytes.Clone(seed), t, pq))), default);
+        var evalᴛ2 = bytes.Clone(seed);
+        return (new hybridPrivateKeyжPrivateKey(Ꮡ(new hybridPrivateKey(mlkem768P256, evalᴛ2, t, pq))), default);
     }
     case var ᴛ when AreEqual(ᴛ, ecdh.P384()): {
         if (!pq.Encapsulator()._<ж<mlkem.EncapsulationKey1024>>(out _)) {
             return (default, errors.New(invalidPqKemForP384ˢ));
         }
-        return (new hybridPrivateKeyжPrivateKey(Ꮡ(new hybridPrivateKey(mlkem1024P384, bytes.Clone(seed), t, pq))), default);
+        var evalᴛ3 = bytes.Clone(seed);
+        return (new hybridPrivateKeyжPrivateKey(Ꮡ(new hybridPrivateKey(mlkem1024P384, evalᴛ3, t, pq))), default);
     }
     default: {
         return (default, errors.New(unsupportedCurveˢ));
@@ -351,7 +355,7 @@ internal static (PrivateKey, error) newHybridPrivateKey(crypto.Decapsulator pq, 
 internal static ref readonly @string deriveKeyPairˢ => ref deriveKeyPairˢᵇ;
 private static readonly @string deriveKeyPairˢᵇ = "DeriveKeyPair"u8;
 
-internal static (PrivateKey, error) DeriveKeyPair(this ж<hybridKEM> Ꮡkem, slice<byte> ikm) {
+internal static (PrivateKey, error) DeriveKeyPair⁔(/*this*/ ж<hybridKEM> Ꮡkem, slice<byte> ikm) {
     ref var kem = ref Ꮡkem.DerefOrNull();
 
     var suiteID = byteorder.BEAppendUint16(slice<byte>("KEM"u8), kem.id);
@@ -362,26 +366,28 @@ internal static (PrivateKey, error) DeriveKeyPair(this ж<hybridKEM> Ꮡkem, sli
     return Ꮡkem.NewPrivateKey(dk);
 }
 
-internal static ΔKEM KEM(this ref hybridPrivateKey k) {
-    return new hybridKEMжΔKEM(k.kem);
+internal static KEM KEM⁔(/*this*/ ref hybridPrivateKey k) {
+    return new hybridKEMжKEM(k.kem);
 }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string privateKeySeedNotˢ => ref privateKeySeedNotˢᵇ;
 private static readonly @string privateKeySeedNotˢᵇ = "private key seed not available"u8;
 
-internal static (slice<byte>, error) Bytes(this ref hybridPrivateKey k) {
+internal static (slice<byte>, error) Bytes⁔(/*this*/ ref hybridPrivateKey k) {
     if (k.seed == nil) {
         return (default, errors.New(privateKeySeedNotˢ));
     }
     return (k.seed, default);
 }
 
-internal static ΔPublicKey PublicKey(this ref hybridPrivateKey k) {
-    return new hybridPublicKeyжΔPublicKey(Ꮡ(new hybridPublicKey(
+internal static PublicKey PublicKey⁔(/*this*/ ref hybridPrivateKey k) {
+    var evalᴛ1 = k.t.PublicKey();
+    var evalᴛ2 = k.pq.Encapsulator();
+    return new hybridPublicKeyжPublicKey(Ꮡ(new hybridPublicKey(
         kem: k.kem,
-        t: k.t.PublicKey(),
-        pq: k.pq.Encapsulator()
+        t: evalᴛ1,
+        pq: evalᴛ2
     )));
 }
 
@@ -389,7 +395,7 @@ internal static ΔPublicKey PublicKey(this ref hybridPrivateKey k) {
 internal static ref readonly @string invalidEncapsulatedKeyˢ => ref invalidEncapsulatedKeyˢᵇ;
 private static readonly @string invalidEncapsulatedKeyˢᵇ = "invalid encapsulated key size"u8;
 
-internal static (slice<byte>, error) decap(this ж<hybridPrivateKey> Ꮡk, slice<byte> enc) {
+internal static (slice<byte>, error) decap⁔(/*this*/ ж<hybridPrivateKey> Ꮡk, slice<byte> enc) {
     ref var k = ref Ꮡk.DerefOrNull();
 
     if (len(enc) != k.kem.pqCiphertextSize + k.kem.curvePointSize) {
@@ -401,67 +407,69 @@ internal static (slice<byte>, error) decap(this ж<hybridPrivateKey> Ꮡk, slice
     if (err != nil) {
         return (default, err);
     }
-    ref var pub = ref heap<ж<ecdhꓸPublicKey>>(out var Ꮡpub);
+    ref var pub = ref heap<ж<ecdh.PublicKey>>(out var Ꮡpub);
     var ctTʗ1 = ctT;
-    fips140.WithoutEnforcement(() => { // Hybrid of ML-KEM, which is Approved.
+    fips140.WithoutEnforcement([GoFunc("(*hybridPrivateKey).decap.func1")] () => { // Hybrid of ML-KEM, which is Approved.
         (Ꮡpub.ValueSlot, Ꮡerr.ValueSlot) = Ꮡk.Value.t.Curve().NewPublicKey(ctTʗ1);
     });
     if (err != nil) {
         return (default, err);
     }
     ref var ssT = ref heap<slice<byte>>(out var ᏑssT);
-    fips140.WithoutEnforcement(() => {
+    fips140.WithoutEnforcement([GoFunc("(*hybridPrivateKey).decap.func2")] () => {
         (ᏑssT.ValueSlot, Ꮡerr.ValueSlot) = Ꮡk.Value.t.ECDH(Ꮡpub.ValueSlot);
     });
     if (err != nil) {
         return (default, err);
     }
-    var ss = k.kem.sharedSecret(ssPQ, ssT, ctT, k.t.PublicKey().Bytes());
+    var evalᴛ1 = k.t.PublicKey();
+    var evalᴛ2 = evalᴛ1.Bytes();
+    var ss = k.kem.sharedSecret(ssPQ, ssT, ctT, evalᴛ2);
     return (ss, default);
 }
 
 [GoLazy] partial class lazyᴛmlkem768 { internal static ж<mlkemKEM> mlkem768 = Ꮡ(new mlkemKEM(
     id: 0x0041,
     ciphertextSize: mlkem.CiphertextSize768,
-    newPublicKey: (slice<byte> data) => {
+    newPublicKey: [GoFunc("init.func7")] (slice<byte> data) => {
         var (ᴛ1, ᴛ2) = mlkem.NewEncapsulationKey768(data);
         return (new mlkem.EncapsulationKey768жEncapsulator(ᴛ1), ᴛ2);
     },
-    newPrivateKey: (slice<byte> data) => {
+    newPrivateKey: [GoFunc("init.func8")] (slice<byte> data) => {
         var (ᴛ1, ᴛ2) = mlkem.NewDecapsulationKey768(data);
         return (new mlkem.DecapsulationKey768жDecapsulator(ᴛ1), ᴛ2);
     },
-    generateKey: () => {
+    generateKey: [GoFunc("init.func9")] () => {
         var (ᴛ1, ᴛ2) = mlkem.GenerateKey768();
         return (new mlkem.DecapsulationKey768жDecapsulator(ᴛ1), ᴛ2);
     }
 )); }
 
 // MLKEM768 returns a KEM implementing ML-KEM-768 from draft-ietf-hpke-pq.
-public static ΔKEM MLKEM768() {
-    return new mlkemKEMжΔKEM(mlkem768);
+public static KEM MLKEM768() {
+    return new mlkemKEMжKEM(mlkem768);
 }
 
 [GoLazy] partial class lazyᴛmlkem1024 { internal static ж<mlkemKEM> mlkem1024 = Ꮡ(new mlkemKEM(
     id: 0x0042,
     ciphertextSize: mlkem.CiphertextSize1024,
-    newPublicKey: (slice<byte> data) => {
+    newPublicKey: [GoFunc("init.func10")] (slice<byte> data) => {
         var (ᴛ1, ᴛ2) = mlkem.NewEncapsulationKey1024(data);
         return (new mlkem.EncapsulationKey1024жEncapsulator(ᴛ1), ᴛ2);
     },
-    newPrivateKey: (slice<byte> data) => {
+    newPrivateKey: [GoFunc("init.func11")] (slice<byte> data) => {
         var (ᴛ1, ᴛ2) = mlkem.NewDecapsulationKey1024(data);
         return (new mlkem.DecapsulationKey1024жDecapsulator(ᴛ1), ᴛ2);
     },
-    generateKey: () => {
+    generateKey: [GoFunc("init.func12")] () => {
         var (ᴛ1, ᴛ2) = mlkem.GenerateKey1024();
         return (new mlkem.DecapsulationKey1024жDecapsulator(ᴛ1), ᴛ2);
     }
 )); }
 
 // MLKEM1024 returns a KEM implementing ML-KEM-1024 from draft-ietf-hpke-pq.
-public static ΔKEM MLKEM1024() {
-    return new mlkemKEMжΔKEM(mlkem1024);
+public static KEM MLKEM1024() {
+    return new mlkemKEMжKEM(mlkem1024);
 }
 
 partial struct mlkemKEM {
@@ -472,11 +480,11 @@ partial struct mlkemKEM {
     internal Func<(crypto.Decapsulator, error)> generateKey;
 }
 
-internal static uint16 ID(this ref mlkemKEM kem) {
+internal static uint16 ID⁔(/*this*/ ref mlkemKEM kem) {
     return kem.id;
 }
 
-internal static nint encSize(this ref mlkemKEM kem) {
+internal static nint encSize⁔(/*this*/ ref mlkemKEM kem) {
     return kem.ciphertextSize;
 }
 
@@ -500,20 +508,20 @@ private static readonly @string unsupportedPublicKeyTypeˢᵇ = "unsupported pub
 // This function is meant for applications that already have an instantiated
 // crypto/mlkem public key. Otherwise, applications should use the
 // [KEM.NewPublicKey] method of e.g. [MLKEM768].
-public static (ΔPublicKey, error) NewMLKEMPublicKey(crypto.Encapsulator pub) {
+public static (PublicKey, error) NewMLKEMPublicKey(crypto.Encapsulator pub) {
     switch (pub.type()) {
     case ж<mlkem.EncapsulationKey768>: {
-        return (new mlkemPublicKeyжΔPublicKey(Ꮡ(new mlkemPublicKey(mlkem768, pub))), default);
+        return (new mlkemPublicKeyжPublicKey(Ꮡ(new mlkemPublicKey(mlkem768, pub))), default);
     }
     case ж<mlkem.EncapsulationKey1024>: {
-        return (new mlkemPublicKeyжΔPublicKey(Ꮡ(new mlkemPublicKey(mlkem1024, pub))), default);
+        return (new mlkemPublicKeyжPublicKey(Ꮡ(new mlkemPublicKey(mlkem1024, pub))), default);
     }
     default: {
         return (default, errors.New(unsupportedPublicKeyTypeˢ));
     }}
 }
 
-internal static (ΔPublicKey, error) NewPublicKey(this ref mlkemKEM kem, slice<byte> data) {
+internal static (PublicKey, error) NewPublicKey⁔(/*this*/ ref mlkemKEM kem, slice<byte> data) {
     var (pq, err) = kem.newPublicKey(data);
     if (err != nil) {
         return (default, err);
@@ -521,15 +529,15 @@ internal static (ΔPublicKey, error) NewPublicKey(this ref mlkemKEM kem, slice<b
     return NewMLKEMPublicKey(pq);
 }
 
-internal static ΔKEM KEM(this ref mlkemPublicKey pk) {
-    return new mlkemKEMжΔKEM(pk.kem);
+internal static KEM KEM⁔(/*this*/ ref mlkemPublicKey pk) {
+    return new mlkemKEMжKEM(pk.kem);
 }
 
-internal static slice<byte> Bytes(this ref mlkemPublicKey pk) {
+internal static slice<byte> Bytes⁔(/*this*/ ref mlkemPublicKey pk) {
     return pk.pq.Bytes();
 }
 
-internal static (slice<byte> sharedSecret, slice<byte> encapPub, error err) encap(this ref mlkemPublicKey pk) {
+internal static (slice<byte> sharedSecret, slice<byte> encapPub, error err) encap⁔(/*this*/ ref mlkemPublicKey pk) {
     var (ss, ct) = pk.pq.Encapsulate();
     if (testingOnlyEncapsulate != nil) {
         (ss, ct) = testingOnlyEncapsulate();
@@ -566,7 +574,7 @@ public static (PrivateKey, error) NewMLKEMPrivateKey(crypto.Decapsulator priv) {
     }}
 }
 
-internal static (PrivateKey, error) GenerateKey(this ref mlkemKEM kem) {
+internal static (PrivateKey, error) GenerateKey⁔(/*this*/ ref mlkemKEM kem) {
     var (pq, err) = kem.generateKey();
     if (err != nil) {
         return (default, err);
@@ -574,7 +582,7 @@ internal static (PrivateKey, error) GenerateKey(this ref mlkemKEM kem) {
     return NewMLKEMPrivateKey(pq);
 }
 
-internal static (PrivateKey, error) NewPrivateKey(this ref mlkemKEM kem, slice<byte> priv) {
+internal static (PrivateKey, error) NewPrivateKey⁔(/*this*/ ref mlkemKEM kem, slice<byte> priv) {
     var (pq, err) = kem.newPrivateKey(priv);
     if (err != nil) {
         return (default, err);
@@ -582,7 +590,7 @@ internal static (PrivateKey, error) NewPrivateKey(this ref mlkemKEM kem, slice<b
     return NewMLKEMPrivateKey(pq);
 }
 
-internal static (PrivateKey, error) DeriveKeyPair(this ref mlkemKEM kem, slice<byte> ikm) {
+internal static (PrivateKey, error) DeriveKeyPair⁔(/*this*/ ref mlkemKEM kem, slice<byte> ikm) {
     var suiteID = byteorder.BEAppendUint16(slice<byte>("KEM"u8), kem.id);
     var (dk, err) = SHAKE256().labeledDerive(suiteID, ikm, deriveKeyPairˢ, default, 64);
     if (err != nil) {
@@ -591,15 +599,15 @@ internal static (PrivateKey, error) DeriveKeyPair(this ref mlkemKEM kem, slice<b
     return kem.NewPrivateKey(dk);
 }
 
-internal static ΔKEM KEM(this ref mlkemPrivateKey k) {
-    return new mlkemKEMжΔKEM(k.kem);
+internal static KEM KEM⁔(/*this*/ ref mlkemPrivateKey k) {
+    return new mlkemKEMжKEM(k.kem);
 }
 
 internal partial interface Bytes_type /*dyn*/ {
     slice<byte> Bytes();
 }
 
-internal static (slice<byte>, error) Bytes(this ref mlkemPrivateKey k) {
+internal static (slice<byte>, error) Bytes⁔(/*this*/ ref mlkemPrivateKey k) {
     var (pq, ok) = k.pq._<Bytes_type>(ᐧ);
     if (!ok) {
         return (default, errors.New(privateKeySeedNotˢ));
@@ -607,14 +615,15 @@ internal static (slice<byte>, error) Bytes(this ref mlkemPrivateKey k) {
     return (pq.Bytes(), default);
 }
 
-internal static ΔPublicKey PublicKey(this ref mlkemPrivateKey k) {
-    return new mlkemPublicKeyжΔPublicKey(Ꮡ(new mlkemPublicKey(
+internal static PublicKey PublicKey⁔(/*this*/ ref mlkemPrivateKey k) {
+    var evalᴛ1 = k.pq.Encapsulator();
+    return new mlkemPublicKeyжPublicKey(Ꮡ(new mlkemPublicKey(
         kem: k.kem,
-        pq: k.pq.Encapsulator()
+        pq: evalᴛ1
     )));
 }
 
-internal static (slice<byte>, error) decap(this ref mlkemPrivateKey k, slice<byte> enc) {
+internal static (slice<byte>, error) decap⁔(/*this*/ ref mlkemPrivateKey k, slice<byte> enc) {
     return k.pq.Decapsulate(enc);
 }
 

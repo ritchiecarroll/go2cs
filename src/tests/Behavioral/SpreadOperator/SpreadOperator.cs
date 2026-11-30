@@ -1,7 +1,7 @@
 namespace go;
 
 using fmt = fmt_package;
-using ꓸꓸꓸnint = Span<nint>;
+using ꓸꓸꓸnint = variadic<nint>;
 
 partial class main_package {
 
@@ -15,7 +15,7 @@ internal static nint sum(params ꓸꓸꓸnint numsʗp) {
     return total;
 }
 
-internal static void Main() {
+internal static void main() {
     var values = slice<nint>([1, 2, 3]);
 
     fmt.Println(sum(values.ꓸꓸꓸ));

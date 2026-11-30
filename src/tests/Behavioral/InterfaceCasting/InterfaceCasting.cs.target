@@ -59,7 +59,7 @@ internal static void addTo(ref nint p, nint delta) {
 public static @string Inc(this ж<Counter> Ꮡc) {
     ref var c = ref Ꮡc.DerefOrNull();
 
-    addTo(ref nonnil(ref c).n, 1);
+    addTo(ref builtin.nonnil(ref c).n, 1);
     return "inc";
 }
 
@@ -112,9 +112,7 @@ internal static (Animal, @string) pick(nint kind) {
 
 public static Animal Self(this ж<Cat> Ꮡc) { return new CatжAnimal(Ꮡc); }
 
-internal static void Main() {
-    var packᴷ = new stackAppend<Animal>();
-
+internal static void main() {
     error err = default;
 
     err = new MyError("bar");
@@ -156,7 +154,7 @@ internal static void Main() {
     fmt.Println(readers[0].read());
 
     slice<Animal> pack = default;
-    pack = append(packᴷ, pack, (Animal)(new CatжAnimal(Ꮡ(new Cat()))));
+    pack = append(pack, (Animal)(new CatжAnimal(Ꮡ(new Cat()))));
     pack = append(pack, (Animal)(new Dog()));
     fmt.Println(len(pack), pack[0].Speak(), pack[1].Speak());
     var cp = Ꮡ(new Cat());
@@ -174,7 +172,7 @@ internal static void Main() {
     inc2.Inc();
     fmt.Println("deconstructed into iface:", inc2.Total(), err == nil);
 
-    Animal makeAnimal(bool feline) {
+    [GoFunc("main.func1")] Animal makeAnimal(bool feline) {
         if (feline) {
             return new CatжAnimal(Ꮡ(new Cat()));
         }
@@ -215,8 +213,8 @@ partial struct badge {
     internal nint num;
 }
 
-internal static @string @string(this ref badge b) { return b.text; }
-internal static nint @int(this ref badge b) { return b.num; }
+internal static @string string⁔(/*this*/ ref badge b) { return b.text; }
+internal static nint int⁔(/*this*/ ref badge b) { return b.num; }
 
 internal static void replaceAnimal(ref Animal a) {
     a = new CatжAnimal(Ꮡ(new Cat()));
@@ -255,8 +253,8 @@ partial struct fileRdr {
     internal @string name;
 }
 
-internal static @string read(this fileRdr f) { return "read:"u8 + f.name; }
-internal static @string close(this fileRdr f) { return "close:"u8 + f.name; }
+internal static @string read⁔(/*this*/ fileRdr f) { return "read:"u8 + f.name; }
+internal static @string close⁔(/*this*/ fileRdr f) { return "close:"u8 + f.name; }
 
 internal static rdCloser open(@string name) { return new fileRdr(name); }
 

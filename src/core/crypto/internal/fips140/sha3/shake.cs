@@ -51,30 +51,34 @@ internal static slice<byte> leftEncode(uint64 x) {
 internal static ж<SHAKE> newCShake(ж<SHAKE> Ꮡc, slice<byte> N, slice<byte> S, nint rate, nint outputLen, byte dsbyte) {
     ref var c = ref Ꮡc.DerefOrNull();
 
-    c.d = new Digest(rate: rate, outputLen: outputLen, dsbyte: dsbyte);
+    c.d.AssignFrom(new Digest(rate: rate, outputLen: outputLen, dsbyte: dsbyte));
     c.initBlock = new slice<byte>(0, 9 + len(N) + 9 + len(S)); // leftEncode returns max 9 bytes
-    c.initBlock = appendꓸꓸꓸ(c.initBlock, leftEncode((uint64)len(N) * 8));
+    var evalᴛ1 = len(N);
+    var evalᴛ2 = leftEncode((uint64)evalᴛ1 * 8);
+    c.initBlock = appendꓸꓸꓸ(c.initBlock, evalᴛ2);
     c.initBlock = appendꓸꓸꓸ(c.initBlock, N);
-    c.initBlock = appendꓸꓸꓸ(c.initBlock, leftEncode((uint64)len(S) * 8));
+    var evalᴛ3 = len(S);
+    var evalᴛ4 = leftEncode((uint64)evalᴛ3 * 8);
+    c.initBlock = appendꓸꓸꓸ(c.initBlock, evalᴛ4);
     c.initBlock = appendꓸꓸꓸ(c.initBlock, S);
     bytepadWrite(Ꮡc, c.initBlock, c.d.rate);
     return Ꮡc;
 }
 
-public static nint BlockSize(this ref SHAKE s) { return s.d.BlockSize(); }
-public static nint Size(this ref SHAKE s) { return s.d.Size(); }
+internal static nint BlockSize⁔(/*this*/ ref SHAKE s) { return s.d.BlockSize(); }
+internal static nint Size⁔(/*this*/ ref SHAKE s) { return s.d.Size(); }
 
 // Sum appends a portion of output to b and returns the resulting slice. The
 // output length is selected to provide full-strength generic security: 32 bytes
 // for SHAKE128 and 64 bytes for SHAKE256. It does not change the underlying
 // state. It panics if any output has already been read.
-public static slice<byte> Sum(this ref SHAKE s, slice<byte> @in) { return s.d.Sum(@in); }
+internal static slice<byte> Sum⁔(/*this*/ ref SHAKE s, slice<byte> @in) { return s.d.Sum(@in); }
 
 // Write absorbs more data into the hash's state.
 // It panics if any output has already been read.
-public static (nint n, error err) Write(this ж<SHAKE> Ꮡs, slice<byte> p) { return Ꮡs.Ꮡd.Write(p); }
+internal static (nint n, error err) Write⁔(/*this*/ ж<SHAKE> Ꮡs, slice<byte> p) { return Ꮡs.Ꮡd.Write(p); }
 
-public static (nint n, error err) Read(this ж<SHAKE> Ꮡs, slice<byte> @out) {
+internal static (nint n, error err) Read⁔(/*this*/ ж<SHAKE> Ꮡs, slice<byte> @out) {
     fips140.RecordApproved();
     // Note that read is not exposed on Digest since SHA-3 does not offer
     // variable output length. It is only used internally by Sum.
@@ -82,7 +86,7 @@ public static (nint n, error err) Read(this ж<SHAKE> Ꮡs, slice<byte> @out) {
 }
 
 // Reset resets the hash to initial state.
-public static void Reset(this ж<SHAKE> Ꮡs) {
+internal static void Reset⁔(/*this*/ ж<SHAKE> Ꮡs) {
     ref var s = ref Ꮡs.DerefOrNull();
 
     s.d.Reset();
@@ -92,16 +96,16 @@ public static void Reset(this ж<SHAKE> Ꮡs) {
 }
 
 // Clone returns a copy of the SHAKE context in its current state.
-public static ж<SHAKE> Clone(this ref SHAKE s) {
+internal static ж<SHAKE> Clone⁔(/*this*/ ref SHAKE s) {
     ref var ret = ref heap<SHAKE>(s.ΔClone(), out var Ꮡret);
     return Ꮡret;
 }
 
-public static (slice<byte>, error) MarshalBinary(this ref SHAKE s) {
+internal static (slice<byte>, error) MarshalBinary⁔(/*this*/ ref SHAKE s) {
     return s.AppendBinary(new slice<byte>(0, marshaledSize + len(s.initBlock)));
 }
 
-public static (slice<byte>, error) AppendBinary(this ref SHAKE s, slice<byte> b) {
+internal static (slice<byte>, error) AppendBinary⁔(/*this*/ ref SHAKE s, slice<byte> b) {
     (b, var err) = s.d.AppendBinary(b);
     if (err != nil) {
         return (default, err);
@@ -110,7 +114,7 @@ public static (slice<byte>, error) AppendBinary(this ref SHAKE s, slice<byte> b)
     return (b, default);
 }
 
-public static error UnmarshalBinary(this ref SHAKE s, slice<byte> b) {
+internal static error UnmarshalBinary⁔(/*this*/ ref SHAKE s, slice<byte> b) {
     if (len(b) < marshaledSize) {
         return errors.New(sha3InvalidHashStateˢ);
     }
@@ -146,7 +150,7 @@ internal static ж<SHAKE> newCShake128(ж<SHAKE> Ꮡc, slice<byte> N, slice<byte
     ref var c = ref Ꮡc.DerefOrNull();
 
     if (len(N) == 0 && len(S) == 0) {
-        c = NewShake128().Value.ΔClone();
+        c.AssignFrom(NewShake128().Value);
         return Ꮡc;
     }
     return newCShake(Ꮡc, N, S, rateK256, 32, dsbyteCShake);
@@ -167,7 +171,7 @@ internal static ж<SHAKE> newCShake256(ж<SHAKE> Ꮡc, slice<byte> N, slice<byte
     ref var c = ref Ꮡc.DerefOrNull();
 
     if (len(N) == 0 && len(S) == 0) {
-        c = NewShake256().Value.ΔClone();
+        c.AssignFrom(NewShake256().Value);
         return Ꮡc;
     }
     return newCShake(Ꮡc, N, S, rateK512, 64, dsbyteCShake);

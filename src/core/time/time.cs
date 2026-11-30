@@ -92,7 +92,7 @@ namespace go;
 
 using errors = errors_package;
 using bits = math.bits_package;
-/* blank import: unsafe_package (side effects only; no using emitted — a `using _` alias hijacks C# discards) */ // for go:linkname
+/* import _ "unsafe" (nothing to initialize) */ // for go:linkname
 using math;
 
 partial class time_package {
@@ -157,7 +157,7 @@ partial struct Time {
     // that correspond to this Time.
     // The nil location means UTC.
     // All UTC times are represented with loc==nil, never loc==&utcLoc.
-    internal ж<ΔLocation> loc;
+    internal ж<Location> loc;
 }
 
 internal static UntypedInt hasMonotonic => /* 1 << 63 */ 9223372036854775808;
@@ -171,12 +171,12 @@ internal static UntypedInt nsecShift => 30;
 // to make them cheaper to call.
 
 // nsec returns the time's nanoseconds.
-internal static int32 nsec(this ref Time t) {
+internal static int32 nsec⁔(/*this*/ ref Time t) {
     return (int32)(t.wall & (uint64)nsecMask);
 }
 
 // sec returns the time's seconds since Jan 1 year 1.
-internal static int64 sec(this ref Time t) {
+internal static int64 sec⁔(/*this*/ ref Time t) {
     if ((t.wall & (uint64)hasMonotonic) != 0) {
         return wallToInternal + (int64)((t.wall << 1) >> (int)(nsecShift + 1));
     }
@@ -184,10 +184,10 @@ internal static int64 sec(this ref Time t) {
 }
 
 // unixSec returns the time's seconds since Jan 1 1970 (Unix time).
-internal static int64 unixSec(this ref Time t) { return t.sec() + internalToUnix; }
+internal static int64 unixSec⁔(/*this*/ ref Time t) { return t.sec() + internalToUnix; }
 
 // addSec adds d seconds to the time.
-internal static void addSec(this ref Time t, int64 d) {
+internal static void addSec⁔(/*this*/ ref Time t, int64 d) {
     if ((t.wall & (uint64)hasMonotonic) != 0) {
         var sec = (int64)((t.wall << 1) >> (int)(nsecShift + 1));
         var dsec = sec + d;
@@ -212,7 +212,7 @@ internal static void addSec(this ref Time t, int64 d) {
 }
 
 // setLoc sets the location associated with the time.
-internal static void setLoc(this ref Time t, ж<ΔLocation> Ꮡloc) {
+internal static void setLoc⁔(/*this*/ ref Time t, ж<Location> Ꮡloc) {
     ref var loc = ref Ꮡloc.DerefOrNull();
 
     if (Ꮡloc == ᏑutcLoc) {
@@ -223,7 +223,7 @@ internal static void setLoc(this ref Time t, ж<ΔLocation> Ꮡloc) {
 }
 
 // stripMono strips the monotonic clock reading in t.
-internal static void stripMono(this ref Time t) {
+internal static void stripMono⁔(/*this*/ ref Time t) {
     if ((t.wall & (uint64)hasMonotonic) != 0) {
         t.ext = t.sec();
         t.wall &= (uint64)(nsecMask);
@@ -234,7 +234,7 @@ internal static void stripMono(this ref Time t) {
 // If t cannot hold a monotonic clock reading,
 // because its wall time is too large,
 // setMono is a no-op.
-internal static void setMono(this ref Time t, int64 m) {
+internal static void setMono⁔(/*this*/ ref Time t, int64 m) {
     if ((t.wall & (uint64)hasMonotonic) == 0) {
         var sec = t.ext;
         if (sec < minWall || maxWall < sec) {
@@ -250,7 +250,7 @@ internal static void setMono(this ref Time t, int64 m) {
 // This function is used only for testing,
 // so it's OK that technically 0 is a valid
 // monotonic clock reading as well.
-internal static int64 mono(this ref Time t) {
+internal static int64 mono⁔(/*this*/ ref Time t) {
     if ((t.wall & (uint64)hasMonotonic) == 0) {
         return 0;
     }
@@ -259,7 +259,7 @@ internal static int64 mono(this ref Time t) {
 
 // IsZero reports whether t represents the zero time instant,
 // January 1, year 1, 00:00:00 UTC.
-public static bool IsZero(this Time t) {
+internal static bool IsZero⁔(/*this*/ Time t) {
     // If hasMonotonic is set in t.wall, then the time can't be before 1885, so it can't be the year 1.
     // If hasMonotonic is zero, then all the bits in wall other than the nanoseconds field should be 0.
     // So if there are no nanoseconds then t.wall == 0, and if there are no seconds then t.ext == 0.
@@ -268,7 +268,7 @@ public static bool IsZero(this Time t) {
 }
 
 // After reports whether the time instant t is after u.
-public static bool After(this Time t, Time u) {
+internal static bool After⁔(/*this*/ Time t, Time u) {
     if ((t.wall & u.wall & (uint64)hasMonotonic) != 0) {
         return t.ext > u.ext;
     }
@@ -278,7 +278,7 @@ public static bool After(this Time t, Time u) {
 }
 
 // Before reports whether the time instant t is before u.
-public static bool Before(this Time t, Time u) {
+internal static bool Before⁔(/*this*/ Time t, Time u) {
     if ((t.wall & u.wall & (uint64)hasMonotonic) != 0) {
         return t.ext < u.ext;
     }
@@ -289,7 +289,7 @@ public static bool Before(this Time t, Time u) {
 
 // Compare compares the time instant t with u. If t is before u, it returns -1;
 // if t is after u, it returns +1; if they're the same, it returns 0.
-public static nint Compare(this Time t, Time u) {
+internal static nint Compare⁔(/*this*/ Time t, Time u) {
     int64 tc = default;
     int64 uc = default;
     if ((t.wall & u.wall & (uint64)hasMonotonic) != 0) {
@@ -315,7 +315,7 @@ public static nint Compare(this Time t, Time u) {
 // For example, 6:00 +0200 and 4:00 UTC are Equal.
 // See the documentation on the Time type for the pitfalls of using == with
 // Time values; most code should use Equal instead.
-public static bool Equal(this Time t, Time u) {
+internal static bool Equal⁔(/*this*/ Time t, Time u) {
     if ((t.wall & u.wall & (uint64)hasMonotonic) != 0) {
         return t.ext == u.ext;
     }
@@ -323,23 +323,23 @@ public static bool Equal(this Time t, Time u) {
 }
 
 // A Month specifies a month of the year (January = 1, ...).
-partial struct ΔMonth /*num:nint*/;
+partial struct Month /*num:nint*/;
 
-public static ΔMonth January => /* 1 + iota */ 1;
-public static ΔMonth February => 2;
-public static ΔMonth March => 3;
-public static ΔMonth April => 4;
-public static ΔMonth May => 5;
-public static ΔMonth June => 6;
-public static ΔMonth July => 7;
-public static ΔMonth August => 8;
-public static ΔMonth September => 9;
-public static ΔMonth October => 10;
-public static ΔMonth November => 11;
-public static ΔMonth December => 12;
+public static Month January => /* 1 + iota */ 1;
+public static Month February => 2;
+public static Month March => 3;
+public static Month April => 4;
+public static Month May => 5;
+public static Month June => 6;
+public static Month July => 7;
+public static Month August => 8;
+public static Month September => 9;
+public static Month October => 10;
+public static Month November => 11;
+public static Month December => 12;
 
 // String returns the English name of the month ("January", "February", ...).
-public static @string String(this ΔMonth m) {
+internal static @string String⁔(/*this*/ Month m) {
     if (January <= m && m <= December) {
         return longMonthNames[m - 1];
     }
@@ -349,18 +349,18 @@ public static @string String(this ΔMonth m) {
 }
 
 // A Weekday specifies a day of the week (Sunday = 0, ...).
-partial struct ΔWeekday /*num:nint*/;
+partial struct Weekday /*num:nint*/;
 
-public static ΔWeekday Sunday => /* iota */ 0;
-public static ΔWeekday Monday => 1;
-public static ΔWeekday Tuesday => 2;
-public static ΔWeekday Wednesday => 3;
-public static ΔWeekday Thursday => 4;
-public static ΔWeekday Friday => 5;
-public static ΔWeekday Saturday => 6;
+public static Weekday Sunday => /* iota */ 0;
+public static Weekday Monday => 1;
+public static Weekday Tuesday => 2;
+public static Weekday Wednesday => 3;
+public static Weekday Thursday => 4;
+public static Weekday Friday => 5;
+public static Weekday Saturday => 6;
 
 // String returns the English name of the day ("Sunday", "Monday", ...).
-public static @string String(this ΔWeekday d) {
+internal static @string String⁔(/*this*/ Weekday d) {
     if (Sunday <= d && d <= Saturday) {
         return longDayNames[d];
     }
@@ -592,7 +592,7 @@ partial struct absJanFeb /*num:nint*/;
 // dateToAbsDays takes a standard year/month/day and returns the
 // number of days from the absolute epoch to that day.
 // The days argument can be out of range and in particular can be negative.
-internal static absDays dateToAbsDays(int64 year, ΔMonth month, nint day) {
+internal static absDays dateToAbsDays(int64 year, Month month, nint day) {
     // See “Computations on Times” comment above.
     var amonth = (uint32)month;
     var janFeb = (uint32)0;
@@ -631,12 +631,12 @@ internal static absDays dateToAbsDays(int64 year, ΔMonth month, nint day) {
 }
 
 // days converts absolute seconds to absolute days.
-internal static absDays days(this absSeconds abs) {
+internal static absDays days⁔(/*this*/ absSeconds abs) {
     return (absDays)(uint64)(abs / (uint64)secondsPerDay);
 }
 
 // split splits days into century, cyear, ayday.
-internal static (absCentury century, absCyear cyear, absYday ayday) split(this absDays days) {
+internal static (absCentury century, absCyear cyear, absYday ayday) split⁔(/*this*/ absDays days) {
     absCentury century = default;
     absCyear cyear = default;
     absYday ayday = default;
@@ -678,7 +678,7 @@ internal static (absCentury century, absCyear cyear, absYday ayday) split(this a
 }
 
 // split splits ayday into absolute month and standard (1-based) day-in-month.
-internal static (absMonth m, nint mday) split(this absYday ayday) {
+internal static (absMonth m, nint mday) split⁔(/*this*/ absYday ayday) {
     // See “Computations on Times” comment above.
     //
     // For yday in the range [0,366],
@@ -698,7 +698,7 @@ internal static (absMonth m, nint mday) split(this absYday ayday) {
 }
 
 // janFeb returns 1 if the March 1-based ayday is in January or February, 0 otherwise.
-internal static absJanFeb janFeb(this absYday ayday) {
+internal static absJanFeb janFeb⁔(/*this*/ absYday ayday) {
     // See “Computations on Times” comment above.
     absJanFeb jf = (absJanFeb)0;
     if (ayday >= marchThruDecember) {
@@ -708,13 +708,13 @@ internal static absJanFeb janFeb(this absYday ayday) {
 }
 
 // month returns the standard Month for (m, janFeb)
-internal static ΔMonth month(this absMonth m, absJanFeb janFeb) {
+internal static Month month⁔(/*this*/ absMonth m, absJanFeb janFeb) {
     // See “Computations on Times” comment above.
-    return ((ΔMonth)(nint)m) - ((ΔMonth)(nint)janFeb) * 12;
+    return ((Month)(nint)m) - ((Month)(nint)janFeb) * 12;
 }
 
 // leap returns 1 if (century, cyear) is a leap year, 0 otherwise.
-internal static absLeap leap(this absCentury century, absCyear cyear) {
+internal static absLeap leap⁔(/*this*/ absCentury century, absCyear cyear) {
     // See “Computations on Times” comment above.
     nint y4ok = 0;
     if (cyear % 4 == 0) {
@@ -732,21 +732,21 @@ internal static absLeap leap(this absCentury century, absCyear cyear) {
 }
 
 // year returns the standard year for (century, cyear, janFeb).
-internal static nint year(this absCentury century, absCyear cyear, absJanFeb janFeb) {
+internal static nint year⁔(/*this*/ absCentury century, absCyear cyear, absJanFeb janFeb) {
     // See “Computations on Times” comment above.
     return (nint)((uint64)century * 100 - (uint64)absoluteYears) + (nint)cyear + (nint)janFeb;
 }
 
 // yday returns the standard 1-based yday for (ayday, janFeb, leap).
-internal static nint yday(this absYday ayday, absJanFeb janFeb, absLeap leap) {
+internal static nint yday⁔(/*this*/ absYday ayday, absJanFeb janFeb, absLeap leap) {
     // See “Computations on Times” comment above.
     return (nint)ayday + (1 + 31 + 28) + ((nint)leap & ~(nint)janFeb) - 365 * (nint)janFeb;
 }
 
 // date converts days into standard year, month, day.
-internal static (nint year, ΔMonth month, nint day) date(this absDays days) {
+internal static (nint year, Month month, nint day) date⁔(/*this*/ absDays days) {
     nint year = default;
-    ΔMonth month = default;
+    Month month = default;
     nint day = default;
 
     var (century, cyear, ayday) = days.split();
@@ -758,7 +758,7 @@ internal static (nint year, ΔMonth month, nint day) date(this absDays days) {
 }
 
 // yearYday converts days into the standard year and 1-based yday.
-internal static (nint year, nint yday) yearYday(this absDays days) {
+internal static (nint year, nint yday) yearYday⁔(/*this*/ absDays days) {
     nint year = default;
     nint yday = default;
 
@@ -773,7 +773,7 @@ internal static (nint year, nint yday) yearYday(this absDays days) {
 // It is called when computing a presentation property like Month or Hour.
 // We'd rather call it abs, but there are linknames to abs that make that problematic.
 // See timeAbs below.
-internal static absSeconds absSec(this Time t) {
+internal static absSeconds absSec⁔(/*this*/ Time t) {
     var l = t.loc;
     // Avoid function calls when possible.
     if (l == nil || l == ᏑlocalLoc) {
@@ -797,7 +797,7 @@ private static readonly @string utcˢᵇ = "UTC"u8;
 
 // locabs is a combination of the Zone and abs methods,
 // extracting both return values from a single zone lookup.
-internal static (@string name, nint offset, absSeconds abs) locabs(this Time t) {
+internal static (@string name, nint offset, absSeconds abs) locabs⁔(/*this*/ Time t) {
     @string name = default;
     nint offset = default;
     absSeconds abs = default;
@@ -824,47 +824,47 @@ internal static (@string name, nint offset, absSeconds abs) locabs(this Time t) 
 }
 
 // Date returns the year, month, and day in which t occurs.
-public static (nint year, ΔMonth month, nint day) Date(this Time t) {
+internal static (nint year, Month month, nint day) Date⁔(/*this*/ Time t) {
     return t.absSec().days().date();
 }
 
 // Year returns the year in which t occurs.
-public static nint Year(this Time t) {
+internal static nint Year⁔(/*this*/ Time t) {
     var (century, cyear, ayday) = t.absSec().days().split();
     absJanFeb janFeb = ayday.janFeb();
     return century.year(cyear, janFeb);
 }
 
 // Month returns the month of the year specified by t.
-public static ΔMonth Month(this Time t) {
+internal static Month Month⁔(/*this*/ Time t) {
     var (_, _, ayday) = t.absSec().days().split();
     var (amonth, _) = ayday.split();
     return amonth.month(ayday.janFeb());
 }
 
 // Day returns the day of the month specified by t.
-public static nint Day(this Time t) {
+internal static nint Day⁔(/*this*/ Time t) {
     var (_, _, ayday) = t.absSec().days().split();
     var (_, day) = ayday.split();
     return day;
 }
 
 // Weekday returns the day of the week specified by t.
-public static ΔWeekday Weekday(this Time t) {
+internal static Weekday Weekday⁔(/*this*/ Time t) {
     return t.absSec().days().weekday();
 }
 
 // weekday returns the day of the week specified by days.
-internal static ΔWeekday weekday(this absDays days) {
+internal static Weekday weekday⁔(/*this*/ absDays days) {
     // March 1 of the absolute year, like March 1 of 2000, was a Wednesday.
-    return (ΔWeekday)(nint)(((uint64)days + (uint64)Wednesday) % 7);
+    return (Weekday)(nint)(((uint64)days + (uint64)Wednesday) % 7);
 }
 
 // ISOWeek returns the ISO 8601 year and week number in which t occurs.
 // Week ranges from 1 to 53. Jan 01 to Jan 03 of year n might belong to
 // week 52 or 53 of year n-1, and Dec 29 to Dec 31 might belong to week 1
 // of year n+1.
-public static (nint year, nint week) ISOWeek(this Time t) {
+internal static (nint year, nint week) ISOWeek⁔(/*this*/ Time t) {
     nint year = default;
 
     // According to the rule that the first calendar week of a calendar year is
@@ -884,12 +884,12 @@ public static (nint year, nint week) ISOWeek(this Time t) {
 }
 
 // Clock returns the hour, minute, and second within the day specified by t.
-public static (nint hour, nint min, nint sec) Clock(this Time t) {
+internal static (nint hour, nint min, nint sec) Clock⁔(/*this*/ Time t) {
     return t.absSec().clock();
 }
 
 // clock returns the hour, minute, and second within the day specified by abs.
-internal static (nint hour, nint min, nint sec) clock(this absSeconds abs) {
+internal static (nint hour, nint min, nint sec) clock⁔(/*this*/ absSeconds abs) {
     nint hour = default;
     nint min = default;
     nint sec = default;
@@ -903,29 +903,29 @@ internal static (nint hour, nint min, nint sec) clock(this absSeconds abs) {
 }
 
 // Hour returns the hour within the day specified by t, in the range [0, 23].
-public static nint Hour(this Time t) {
+internal static nint Hour⁔(/*this*/ Time t) {
     return (nint)(t.absSec() % (uint64)secondsPerDay) / (nint)secondsPerHour;
 }
 
 // Minute returns the minute offset within the hour specified by t, in the range [0, 59].
-public static nint Minute(this Time t) {
+internal static nint Minute⁔(/*this*/ Time t) {
     return (nint)(t.absSec() % (uint64)secondsPerHour) / (nint)secondsPerMinute;
 }
 
 // Second returns the second offset within the minute specified by t, in the range [0, 59].
-public static nint Second(this Time t) {
+internal static nint Second⁔(/*this*/ Time t) {
     return (nint)(t.absSec() % (uint64)secondsPerMinute);
 }
 
 // Nanosecond returns the nanosecond offset within the second specified by t,
 // in the range [0, 999999999].
-public static nint Nanosecond(this Time t) {
+internal static nint Nanosecond⁔(/*this*/ Time t) {
     return (nint)t.nsec();
 }
 
 // YearDay returns the day of the year specified by t, in the range [1,365] for non-leap years,
 // and [1,366] in leap years.
-public static nint YearDay(this Time t) {
+internal static nint YearDay⁔(/*this*/ Time t) {
     var (_, yday) = t.absSec().days().yearYday();
     return yday;
 }
@@ -950,18 +950,18 @@ internal static Duration maxDuration => /* 1<<63 - 1 */ 9223372036854775807;
 //
 //	seconds := 10
 //	fmt.Print(time.Duration(seconds)*time.Second) // prints 10s
-public static Duration ΔNanosecond => 1;
+public static Duration Nanosecond => 1;
 public static Duration Microsecond => /* 1000 * Nanosecond */ 1000;
 public static Duration Millisecond => /* 1000 * Microsecond */ 1000000;
-public static Duration ΔSecond => /* 1000 * Millisecond */ 1000000000;
-public static Duration ΔMinute => /* 60 * Second */ 60000000000;
-public static Duration ΔHour => /* 60 * Minute */ 3600000000000;
+public static Duration Second => /* 1000 * Millisecond */ 1000000000;
+public static Duration Minute => /* 60 * Second */ 60000000000;
+public static Duration Hour => /* 60 * Minute */ 3600000000000;
 
 // String returns a string representing the duration in the form "72h3m0.5s".
 // Leading zero units are omitted. As a special case, durations less than one
 // second format use a smaller unit (milli-, micro-, or nanoseconds) to ensure
 // that the leading digit is non-zero. The zero duration formats as 0s.
-public static @string String(this Duration d) {
+internal static @string String⁔(/*this*/ Duration d) {
     // This is inlinable to take advantage of "function outlining".
     // Thus, the caller can decide whether a string must be heap allocated.
     ref var arr = ref heap(new array<byte>(32), out var Ꮡarr);
@@ -971,7 +971,7 @@ public static @string String(this Duration d) {
 
 // format formats the representation of d into the end of buf and
 // returns the offset of the first character.
-internal static nint format(this Duration d, /*[32]*/ ж<array<byte>> Ꮡbuf) {
+internal static nint format⁔(/*this*/ Duration d, /*[32]*/ ж<array<byte>> Ꮡbuf) {
     ref var buf = ref Ꮡbuf.DerefOrNull();
 
     // Largest time is 2540400h10m10.000000000s
@@ -983,7 +983,7 @@ internal static nint format(this Duration d, /*[32]*/ ж<array<byte>> Ꮡbuf) {
         u = ((uint64)0 - u);
     }
 
-    if (u < (uint64)ΔSecond) {
+    if (u < (uint64)Second) {
         // Special case: if duration is smaller than a second,
         // use smaller units, like 1.2ms
         nint prec = default;
@@ -1094,13 +1094,13 @@ internal static nint fmtInt(slice<byte> buf, uint64 v) {
 }
 
 // Nanoseconds returns the duration as an integer nanosecond count.
-public static int64 Nanoseconds(this Duration d) { return (int64)d; }
+internal static int64 Nanoseconds⁔(/*this*/ Duration d) { return (int64)d; }
 
 // Microseconds returns the duration as an integer microsecond count.
-public static int64 Microseconds(this Duration d) { return (int64)d / 1000; }
+internal static int64 Microseconds⁔(/*this*/ Duration d) { return (int64)d / 1000; }
 
 // Milliseconds returns the duration as an integer millisecond count.
-public static int64 Milliseconds(this Duration d) { return (int64)d / 1000000; }
+internal static int64 Milliseconds⁔(/*this*/ Duration d) { return (int64)d / 1000000; }
 
 // These methods return float64 because the dominant
 // use case is for printing a floating point number like 1.5s, and
@@ -1112,29 +1112,29 @@ public static int64 Milliseconds(this Duration d) { return (int64)d / 1000000; }
 // differently.
 
 // Seconds returns the duration as a floating point number of seconds.
-public static float64 Seconds(this Duration d) {
-    var sec = d / ΔSecond;
-    var nsec = d % ΔSecond;
+internal static float64 Seconds⁔(/*this*/ Duration d) {
+    var sec = d / Second;
+    var nsec = d % Second;
     return (float64)sec + (float64)nsec / 1e9D;
 }
 
 // Minutes returns the duration as a floating point number of minutes.
-public static float64 Minutes(this Duration d) {
-    var min = d / ΔMinute;
-    var nsec = d % ΔMinute;
+internal static float64 Minutes⁔(/*this*/ Duration d) {
+    var min = d / Minute;
+    var nsec = d % Minute;
     return (float64)min + (float64)nsec / (60D * 1e9D);
 }
 
 // Hours returns the duration as a floating point number of hours.
-public static float64 Hours(this Duration d) {
-    var hour = d / ΔHour;
-    var nsec = d % ΔHour;
+internal static float64 Hours⁔(/*this*/ Duration d) {
+    var hour = d / Hour;
+    var nsec = d % Hour;
     return (float64)hour + (float64)nsec / (60D * 60D * 1e9D);
 }
 
 // Truncate returns the result of rounding d toward zero to a multiple of m.
 // If m <= 0, Truncate returns d unchanged.
-public static Duration Truncate(this Duration d, Duration m) {
+internal static Duration Truncate⁔(/*this*/ Duration d, Duration m) {
     if (m <= 0) {
         return d;
     }
@@ -1153,7 +1153,7 @@ internal static bool lessThanHalf(Duration x, Duration y) {
 // value that can be stored in a [Duration],
 // Round returns the maximum (or minimum) duration.
 // If m <= 0, Round returns d unchanged.
-public static Duration Round(this Duration d, Duration m) {
+internal static Duration Round⁔(/*this*/ Duration d, Duration m) {
     if (m <= 0) {
         return d;
     }
@@ -1182,7 +1182,7 @@ public static Duration Round(this Duration d, Duration m) {
 // Abs returns the absolute value of d.
 // As a special case, Duration([math.MinInt64]) is converted to Duration([math.MaxInt64]),
 // reducing its magnitude by 1 nanosecond.
-public static Duration Abs(this Duration d) {
+internal static Duration Abs⁔(/*this*/ Duration d) {
     switch (ᐧ) {
     case {} when d >= 0: {
         return d;
@@ -1196,7 +1196,7 @@ public static Duration Abs(this Duration d) {
 }
 
 // Add returns the time t+d.
-public static Time Add(this Time t, Duration d) {
+internal static Time Add⁔(/*this*/ Time t, Duration d) {
     var dsec = (int64)(d / 1000000000);
     var nsec = t.nsec() + (int32)(d % 1000000000);
     if (nsec >= 1000000000) {
@@ -1224,11 +1224,11 @@ public static Time Add(this Time t, Duration d) {
 // value that can be stored in a [Duration], the maximum (or minimum) duration
 // will be returned.
 // To compute t-d for a duration d, use t.Add(-d).
-public static Duration Sub(this Time t, Time u) {
+internal static Duration Sub⁔(/*this*/ Time t, Time u) {
     if ((t.wall & u.wall & (uint64)hasMonotonic) != 0) {
         return subMono(t.ext, u.ext);
     }
-    var d = ((Duration)(t.sec() - u.sec())) * ΔSecond + ((Duration)(int64)(t.nsec() - u.nsec()));
+    var d = ((Duration)(t.sec() - u.sec())) * Second + ((Duration)(int64)(t.nsec() - u.nsec()));
     // Check for overflow or underflow.
     switch (ᐧ) {
     case {} when u.Add(d).Equal(t): {
@@ -1290,15 +1290,15 @@ public static Duration Until(Time t) {
 // AddDate normalizes its result in the same way that Date does,
 // so, for example, adding one month to October 31 yields
 // December 1, the normalized form for November 31.
-public static Time AddDate(this Time t, nint years, nint months, nint days) {
+internal static Time AddDate⁔(/*this*/ Time t, nint years, nint months, nint days) {
     var (year, month, day) = t.Date();
     var (hour, min, sec) = t.Clock();
-    return Date(year + years, month + ((ΔMonth)months), day + days, hour, min, sec, (nint)t.nsec(), t.Location());
+    return Date(year + years, month + ((Month)months), day + days, hour, min, sec, (nint)t.nsec(), t.Location());
 }
 
 // daysBefore returns the number of days in a non-leap year before month m.
 // daysBefore(December+1) returns 365.
-internal static nint daysBefore(ΔMonth m) {
+internal static nint daysBefore(Month m) {
     nint adj = 0;
     if (m >= March) {
         adj = -2;
@@ -1317,7 +1317,7 @@ internal static nint daysBefore(ΔMonth m) {
     return (214 * (nint)m - 211) / 7 + adj;
 }
 
-internal static nint daysIn(ΔMonth m, nint year) {
+internal static nint daysIn(Month m, nint year) {
     if (m == February) {
         if (isLeap(year)) {
             return 29;
@@ -1328,7 +1328,7 @@ internal static nint daysIn(ΔMonth m, nint year) {
     //	31 30 31 30 31 30 31 31 30 31 30 31
     // Adding m&1 produces the basic alternation;
     // adding (m>>3)&1 inverts the alternation starting in August.
-    return 30 + (nint)((ΔMonth)((m + (m >> 3)) & 1));
+    return 30 + (nint)((Month)((m + (m >> 3)) & 1));
 }
 
 // Provided by package runtime.
@@ -1378,7 +1378,7 @@ internal static int64 startNano = runtimeNano() - 1;
 public static Time Now() {
     var (sec, nsec, mono) = runtimeNow();
     if (mono == 0) {
-        return new Time((uint64)nsec, sec + unixToInternal, ΔLocal);
+        return new Time((uint64)nsec, sec + unixToInternal, Local);
     }
     mono -= startNano;
     sec += 2682288000L;
@@ -1386,24 +1386,24 @@ public static Time Now() {
         // Seconds field overflowed the 33 bits available when
         // storing a monotonic time. This will be true after
         // March 16, 2157.
-        return new Time((uint64)nsec, sec + minWall, ΔLocal);
+        return new Time((uint64)nsec, sec + minWall, Local);
     }
-    return new Time((uint64)hasMonotonic | (uint64)sec << (int)(nsecShift) | (uint64)nsec, mono, ΔLocal);
+    return new Time((uint64)hasMonotonic | (uint64)sec << (int)(nsecShift) | (uint64)nsec, mono, Local);
 }
 
 internal static Time unixTime(int64 sec, int32 nsec) {
-    return new Time((uint64)nsec, sec + unixToInternal, ΔLocal);
+    return new Time((uint64)nsec, sec + unixToInternal, Local);
 }
 
 // UTC returns t with the location set to UTC.
-public static Time UTC(this Time t) {
+internal static Time UTC⁔(/*this*/ Time t) {
     t.setLoc(ᏑutcLoc);
     return t;
 }
 
 // Local returns t with the location set to local time.
-public static Time Local(this Time t) {
-    t.setLoc(ΔLocal);
+internal static Time Local⁔(/*this*/ Time t) {
+    t.setLoc(Local);
     return t;
 }
 
@@ -1412,7 +1412,7 @@ public static Time Local(this Time t) {
 // purposes.
 //
 // In panics if loc is nil.
-public static Time In(this Time t, ж<ΔLocation> loc) {
+internal static Time In⁔(/*this*/ Time t, ж<Location> loc) {
     if (loc == nil) {
         throw panic("time: missing Location in call to Time.In");
     }
@@ -1421,17 +1421,17 @@ public static Time In(this Time t, ж<ΔLocation> loc) {
 }
 
 // Location returns the time zone information associated with t.
-public static ж<ΔLocation> Location(this Time t) {
+internal static ж<Location> Location⁔(/*this*/ Time t) {
     var l = t.loc;
     if (l == nil) {
-        l = ΔUTC;
+        l = UTC;
     }
     return l;
 }
 
 // Zone computes the time zone in effect at time t, returning the abbreviated
 // name of the zone (such as "CET") and its offset in seconds east of UTC.
-public static (@string name, nint offset) Zone(this Time t) {
+internal static (@string name, nint offset) Zone⁔(/*this*/ Time t) {
     @string name = default;
     nint offset = default;
 
@@ -1444,7 +1444,7 @@ public static (@string name, nint offset) Zone(this Time t) {
 // If the zone begins at the beginning of time, start will be returned as a zero Time.
 // If the zone goes on forever, end will be returned as a zero Time.
 // The Location of the returned times will be the same as t.
-public static (Time start, Time end) ZoneBounds(this Time t) {
+internal static (Time start, Time end) ZoneBounds⁔(/*this*/ Time t) {
     Time start = default;
     Time end = default;
 
@@ -1466,7 +1466,7 @@ public static (Time start, Time end) ZoneBounds(this Time t) {
 // Unix-like operating systems often record time as a 32-bit
 // count of seconds, but since the method here returns a 64-bit
 // value it is valid for billions of years into the past or future.
-public static int64 Unix(this Time t) {
+internal static int64 Unix⁔(/*this*/ Time t) {
     return t.unixSec();
 }
 
@@ -1475,7 +1475,7 @@ public static int64 Unix(this Time t) {
 // milliseconds cannot be represented by an int64 (a date more than 292 million
 // years before or after 1970). The result does not depend on the
 // location associated with t.
-public static int64 UnixMilli(this Time t) {
+internal static int64 UnixMilli⁔(/*this*/ Time t) {
     return t.unixSec() * 1000 + (int64)t.nsec() / 1000000;
 }
 
@@ -1484,7 +1484,7 @@ public static int64 UnixMilli(this Time t) {
 // microseconds cannot be represented by an int64 (a date before year -290307 or
 // after year 294246). The result does not depend on the location associated
 // with t.
-public static int64 UnixMicro(this Time t) {
+internal static int64 UnixMicro⁔(/*this*/ Time t) {
     return t.unixSec() * 1000000 + (int64)t.nsec() / 1000;
 }
 
@@ -1494,7 +1494,7 @@ public static int64 UnixMicro(this Time t) {
 // 1678 or after 2262). Note that this means the result of calling UnixNano
 // on the zero Time is undefined. The result does not depend on the
 // location associated with t.
-public static int64 UnixNano(this Time t) {
+internal static int64 UnixNano⁔(/*this*/ Time t) {
     return (t.unixSec()) * 1000000000 + (int64)t.nsec();
 }
 
@@ -1506,12 +1506,12 @@ internal static ref readonly @string timeMarshalBinaryˢ => ref timeMarshalBinar
 private static readonly @string timeMarshalBinaryˢᵇ = "Time.MarshalBinary: unexpected zone offset"u8;
 
 // AppendBinary implements the [encoding.BinaryAppender] interface.
-public static (slice<byte>, error) AppendBinary(this Time t, slice<byte> b) {
+internal static (slice<byte>, error) AppendBinary⁔(/*this*/ Time t, slice<byte> b) {
     int16 offsetMin = default; // minutes east of UTC. -1 is UTC.
     int8 offsetSec = default;
     var version = timeBinaryVersionV1;
 
-    if (t.Location() == ΔUTC) {
+    if (t.Location() == UTC) {
         offsetMin = (int16)(-1);
     } else {
         var (_, offset) = t.Zone();
@@ -1552,7 +1552,7 @@ public static (slice<byte>, error) AppendBinary(this Time t, slice<byte> b) {
 }
 
 // MarshalBinary implements the [encoding.BinaryMarshaler] interface.
-public static (slice<byte>, error) MarshalBinary(this Time t) {
+internal static (slice<byte>, error) MarshalBinary⁔(/*this*/ Time t) {
     var (b, err) = t.AppendBinary(new slice<byte>(0, 16));
     if (err != nil) {
         return (default, err);
@@ -1569,7 +1569,7 @@ internal static ref readonly @string timeUnmarshalBinaryˢ2 => ref timeUnmarshal
 private static readonly @string timeUnmarshalBinaryˢ2ᵇ = "Time.UnmarshalBinary: invalid length"u8;
 
 // UnmarshalBinary implements the [encoding.BinaryUnmarshaler] interface.
-public static error UnmarshalBinary(this ref Time t, slice<byte> data) {
+internal static error UnmarshalBinary⁔(/*this*/ ref Time t, slice<byte> data) {
     var buf = data;
     if (len(buf) == 0) {
         return errors.New(timeUnmarshalBinaryNoˢ);
@@ -1607,8 +1607,8 @@ public static error UnmarshalBinary(this ref Time t, slice<byte> data) {
 
     if (offset == -1 * 60) {
         t.setLoc(ᏑutcLoc);
-    } else if (ΔLocal.lookup(t.unixSec()) is var (_, localoff, _, _, _) && offset == localoff) {
-        t.setLoc(ΔLocal);
+    } else if (Local.lookup(t.unixSec()) is var (_, localoff, _, _, _) && offset == localoff) {
+        t.setLoc(Local);
     } else {
         t.setLoc(FixedZone(""u8, offset));
     }
@@ -1621,12 +1621,12 @@ public static error UnmarshalBinary(this ref Time t, slice<byte> data) {
 // UnmarshalBinary, UnmarshalText.
 
 // GobEncode implements the gob.GobEncoder interface.
-public static (slice<byte>, error) GobEncode(this Time t) {
+internal static (slice<byte>, error) GobEncode⁔(/*this*/ Time t) {
     return t.MarshalBinary();
 }
 
 // GobDecode implements the gob.GobDecoder interface.
-public static error GobDecode(this ref Time t, slice<byte> data) {
+internal static error GobDecode⁔(/*this*/ ref Time t, slice<byte> data) {
     return t.UnmarshalBinary(data);
 }
 
@@ -1634,7 +1634,7 @@ public static error GobDecode(this ref Time t, slice<byte> data) {
 // The time is a quoted string in the RFC 3339 format with sub-second precision.
 // If the timestamp cannot be represented as valid RFC 3339
 // (e.g., the year is out of range), then an error is reported.
-public static (slice<byte>, error) MarshalJSON(this Time t) {
+internal static (slice<byte>, error) MarshalJSON⁔(/*this*/ Time t) {
     var b = new slice<byte>(0, len(RFC3339Nano) + len(@""""""));
     b = append(b, (byte)'"');
     (b, var err) = t.appendStrictRFC3339(b);
@@ -1651,7 +1651,7 @@ private static readonly @string timeUnmarshalJSONInputIsˢᵇ = "Time.UnmarshalJ
 
 // UnmarshalJSON implements the [encoding/json.Unmarshaler] interface.
 // The time must be a quoted string in the RFC 3339 format.
-public static error UnmarshalJSON(this ref Time t, slice<byte> data) {
+internal static error UnmarshalJSON⁔(/*this*/ ref Time t, slice<byte> data) {
     if (((sstring)data) == "null"u8) {
         return default;
     }
@@ -1665,7 +1665,7 @@ public static error UnmarshalJSON(this ref Time t, slice<byte> data) {
     return err;
 }
 
-internal static (slice<byte>, error) appendTo(this Time t, slice<byte> b, @string errPrefix) {
+internal static (slice<byte>, error) appendTo⁔(/*this*/ Time t, slice<byte> b, @string errPrefix) {
     (b, var err) = t.appendStrictRFC3339(b);
     if (err != nil) {
         return (default, errors.New(errPrefix + err.Error()));
@@ -1681,7 +1681,7 @@ private static readonly @string timeAppendTextˢᵇ = "Time.AppendText: "u8;
 // The time is formatted in RFC 3339 format with sub-second precision.
 // If the timestamp cannot be represented as valid RFC 3339
 // (e.g., the year is out of range), then an error is returned.
-public static (slice<byte>, error) AppendText(this Time t, slice<byte> b) {
+internal static (slice<byte>, error) AppendText⁔(/*this*/ Time t, slice<byte> b) {
     return t.appendTo(b, timeAppendTextˢ);
 }
 
@@ -1693,13 +1693,13 @@ private static readonly @string timeMarshalTextˢᵇ = "Time.MarshalText: "u8;
 // matches that of calling the [Time.AppendText] method.
 //
 // See [Time.AppendText] for more information.
-public static (slice<byte>, error) MarshalText(this Time t) {
+internal static (slice<byte>, error) MarshalText⁔(/*this*/ Time t) {
     return t.appendTo(new slice<byte>(0, len(RFC3339Nano)), timeMarshalTextˢ);
 }
 
 // UnmarshalText implements the [encoding.TextUnmarshaler] interface.
 // The time must be in the RFC 3339 format.
-public static error UnmarshalText(this ref Time t, slice<byte> data) {
+internal static error UnmarshalText⁔(/*this*/ ref Time t, slice<byte> data) {
     error err = default;
     (t, err) = parseStrictRFC3339(data);
     return err;
@@ -1736,7 +1736,7 @@ public static Time UnixMicro(int64 usec) {
 }
 
 // IsDST reports whether the time in the configured location is in Daylight Savings Time.
-public static bool IsDST(this Time t) {
+internal static bool IsDST⁔(/*this*/ Time t) {
     var (_, _, _, _, isDST) = t.loc.lookup(t.Unix());
     return isDST;
 }
@@ -1789,7 +1789,7 @@ internal static (nint nhi, nint nlo) norm(nint hi, nint lo, nint @base) {
 // in the transition, but it does not guarantee which.
 //
 // Date panics if loc is nil.
-public static Time Date(nint year, ΔMonth month, nint day, nint hour, nint min, nint sec, nint nsec, ж<ΔLocation> loc) {
+public static Time Date(nint year, Month month, nint day, nint hour, nint min, nint sec, nint nsec, ж<Location> loc) {
     if (loc == nil) {
         throw panic("time: missing Location in call to Date");
     }
@@ -1797,7 +1797,7 @@ public static Time Date(nint year, ΔMonth month, nint day, nint hour, nint min,
     // Normalize month, overflowing into year.
     nint m = (nint)month - 1;
     (year, m) = norm(year, m, 12);
-    month = ((ΔMonth)m) + 1;
+    month = ((Month)m) + 1;
 
     // Normalize nsec, sec, min, hour, overflowing into day.
     (sec, nsec) = norm(sec, nsec, 1000000000);
@@ -1835,7 +1835,7 @@ public static Time Date(nint year, ΔMonth month, nint day, nint hour, nint min,
 // zero time; it does not operate on the presentation form of the
 // time. Thus, Truncate(Hour) may return a time with a non-zero
 // minute, depending on the time's Location.
-public static Time Truncate(this Time t, Duration d) {
+internal static Time Truncate⁔(/*this*/ Time t, Duration d) {
     t.stripMono();
     if (d <= 0) {
         return t;
@@ -1852,7 +1852,7 @@ public static Time Truncate(this Time t, Duration d) {
 // zero time; it does not operate on the presentation form of the
 // time. Thus, Round(Hour) may return a time with a non-zero
 // minute, depending on the time's Location.
-public static Time Round(this Time t, Duration d) {
+internal static Time Round⁔(/*this*/ Time t, Duration d) {
     t.stripMono();
     if (d <= 0) {
         return t;
@@ -1887,16 +1887,16 @@ internal static (nint qmod2, Duration r) div(Time t, Duration d) {
 
     switch (ᐧ) {
     // Special case: 2d divides 1 second.
-    case {} when d < ΔSecond && ΔSecond % (d + d) == 0: {
+    case {} when d < Second && Second % (d + d) == 0: {
         qmod2 = (nint)(quo(nsec, (int32)d)) & 1;
         r = (Duration)(int64)(rem(nsec, (int32)d));
         break;
     }
     // Special case: d is a multiple of 1 second.
-    case {} when d % ΔSecond == 0: {
-        var d1 = (int64)(d / ΔSecond);
+    case {} when d % Second == 0: {
+        var d1 = (int64)(d / Second);
         qmod2 = (nint)(quo(sec, d1)) & 1;
-        r = ((Duration)(rem(sec, d1))) * ΔSecond + ((Duration)(int64)nsec);
+        r = ((Duration)(rem(sec, d1))) * Second + ((Duration)(int64)nsec);
         break;
     }
     // General case.
@@ -2001,9 +2001,9 @@ public static (nint hour, nint min, nint sec) legacyAbsClock(uint64 abs) {
 }
 
 //go:linkname legacyAbsDate time.absDate
-public static (nint year, ΔMonth month, nint day, nint yday) legacyAbsDate(uint64 abs, bool full) {
+public static (nint year, Month month, nint day, nint yday) legacyAbsDate(uint64 abs, bool full) {
     nint year = default;
-    ΔMonth month = default;
+    Month month = default;
     nint day = default;
     nint yday = default;
 

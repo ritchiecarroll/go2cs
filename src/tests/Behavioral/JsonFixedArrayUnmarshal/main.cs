@@ -11,7 +11,7 @@ internal partial struct main_point /*dyn*/ {
     public nint Y; /*`json:"y"`*/
 }
 
-internal static void Main() {
+internal static void main() {
     ref var a = ref heap(new array<any>(1), out var Ꮡa);
     fmt.Println("iface1:", unmarshal("[42]", Ꮡa), a);
 
@@ -25,7 +25,7 @@ internal static void Main() {
     fmt.Println("zerofill:", unmarshal(@"[""x""]", Ꮡd), d);
 
     ref var e = ref heap(new array<nint>(2), out var Ꮡe);
-    e = new nint[]{9, 9}.array();
+    e.Assign(array<nint>([9, 9]));
     fmt.Println("empty:", unmarshal("[]", Ꮡe), e);
 
     ref var f = ref heap(new array<array<nint>>(2, () => new(2)), out var Ꮡf);

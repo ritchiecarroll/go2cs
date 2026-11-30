@@ -141,11 +141,18 @@ param(
     # no config: it is added after the execution args on either path below.
     [switch] $PublishBinlog,
     # Threads the converter's -test-oracle-goarch to every row: the GOARCH each row's ORACLE `go test` runs at, when it
-    # must differ from the target's. The osx-arm64 legs pass arm64: the darwin corpus is converted for darwin/amd64 and
-    # its converted host runs as a native arm64 process there, so an oracle at the target's arch ran under Rosetta and
-    # read Rosetta's behaviour as the package's (COORD's osx-arm64 oracle seat, ruling (A)). Empty, the default, adds
-    # nothing to any row's arguments.
+    # must differ from the target's. The osx-arm64 legs pass arm64: until D7 of docs/phase4/DESIGN-darwin-arm64-flavour.md
+    # their rows were converted for darwin/amd64 while the converted host ran as a native arm64 process, so an oracle at
+    # the target's arch ran under Rosetta and read Rosetta's behaviour as the package's (COORD's osx-arm64 oracle seat,
+    # ruling (A)). Since D7 those rows convert at darwin/arm64 and the value restates the target's own arch. Empty, the
+    # default, adds nothing to any row's arguments.
     [string] $TestOracleGoarch = '',
+    # Threads the converter's -platforms to every row: the ONE os/arch target each row converts at and its test host
+    # builds at. It must be a target of the corpus universe on this host's GOOS (Resolve-SweepPlatforms, _roster.ps1).
+    # Empty, the default, takes the interim pin where one applies to this host ($SweepInterimPlatformPins, EMPTY since
+    # D7 of docs/phase4/DESIGN-darwin-arm64-flavour.md re-banked the osx-arm64 cells on darwin/arm64), and otherwise adds
+    # nothing to any row's arguments.
+    [string] $Platforms = '',
     # DIAGNOSTIC ONLY: a regex handed to the converter's -test-filter, which filters BOTH sides of the compare (go test
     # -run and the converted host --run). The os-matrix stack-probe stage runs one test of one row this way, so a hang
     # can be dumped (COORD's ruling, 2026-11-08). A filtered row's counts are not its banked counts, so such a sweep
@@ -183,6 +190,8 @@ if ($freeGB -lt 25) {
     Write-Host "*** DISK PREFLIGHT: $freeGB GB free on the repo drive -- below the 25 GB floor ***" -ForegroundColor Red
     Write-Host '    Below this, writes fail mid-run: builds and conversions report FALSE REDS, and a' -ForegroundColor Red
     Write-Host '    partial write leaves a TRACKED FILE TRUNCATED (three such incidents, 2026-08-13).' -ForegroundColor Red
+    Write-Host '    The escape probe build cache counts too: GO2CS_PROBE_CACHE (default go2cs/probe-cache under the' -ForegroundColor Red
+    Write-Host '    user cache directory) is safe to delete; the next conversion rebuilds it.' -ForegroundColor Red
     Write-Host '    Free space, or pass -IgnoreDiskPreflight to proceed with unmeasurable results.' -ForegroundColor Red
 
     if (-not $IgnoreDiskPreflight) { exit 1 }
@@ -199,6 +208,18 @@ if ($freeGB -lt 25) {
 # _paths.ps1, which is what pins $env:GoTargetOS on a Linux host -- the variable Get-SweepTargetGoos
 # reads to decide which OS's expectation this run is measuring against.
 . (Join-Path $PSScriptRoot '_roster.ps1')
+
+# ---- the row target (-Platforms, and any interim pin) ----------------------------------------------
+# Resolved once, after _paths.ps1 has pinned GoTargetOS/GoTargetArch to the host's flavour: a resolved target
+# re-pins both to ITSELF, so the roster expectation (Get-SweepTargetGoos/-Goarch below) and every child dotnet
+# build read the flavour the rows are converted at, never the host's. Empty leaves both as _paths.ps1 set them.
+$Platforms = Resolve-SweepPlatforms -Explicit $Platforms -HostGoos $HostGoos -HostGoarch $HostGoarch
+if ($Platforms) {
+    $env:GoTargetOS = $Platforms.Split('/')[0]
+    $env:GoTargetArch = $Platforms.Split('/')[1]
+    $pinNote = if ($Platforms -ceq $SweepInterimPlatformPins["$HostGoos/$HostGoarch"]) { ' (the interim pin for this host)' } else { '' }
+    Write-Host "platforms: every row converts and builds at $Platforms$pinNote"
+}
 
 # ---- cgo pin, WHOLE RUN, every platform (coordinator ruling 2026-09-03, mailbox a29200e47) -------
 # Both comparison sides share ONE cgo state and the converted side can only be the corpus's, which
@@ -656,94 +677,9 @@ function ConvertTo-GoDuration([string] $value) {
 }
 
 # ---- host-conditional verdicts ------------------------------------------------------------------
-# A banked count is normally exact, but a verdict COUNT can be legitimately host-dependent:
-# path/filepath banks 61 on a host without symlink-creation privilege, where Go itself skips
-# TestWalkSymlinkRoot -- and on a host WITH the privilege the test runs and spawns its six
-# table-driven subtests, six verdict rows that simply do not exist on the banking host (the
-# skip->pass flips of the other privilege-gated tests are count-NEUTRAL; only rows that appear or
-# vanish move the count). Banking the larger number would false-red every unprivileged host, the
-# larger population -- so the roster banks the FLOOR and names the conditional verdicts, and the
-# sweep accepts floor+k ONLY when the k extra rows are exactly k of the named tests, agreeing on
-# both runtimes, with no banked verdict missing. Anything outside the named set still fails
-# loudly, exactly as before.
-#
-# The check needs the banked verdict NAME SET, not just the count -- count arithmetic alone would
-# wave through a lost banked row canceling against a rogue new one. That set is the package's
-# committed proof page (docs/validation/current/<pkg-dots>.md), read from HEAD deliberately: the
-# sweep run that just validated at the larger count has already REWRITTEN the working-tree page to
-# match itself, so only the committed copy still records what was banked.
-function Test-HostConditionalDelta {
-    param(
-        [int] $Expected,           # banked matching-verdict count (roster column 2, the floor)
-        [int] $Disclosed,          # banked disclosed count (roster column 3)
-        [string[]] $Conditional,   # the named host-conditional verdicts (roster annotation)
-        [int] $Got,                # the live run's validated count
-        $Comparison,               # the run's go2cs_test_comparison.json via ConvertFrom-ComparisonRecord:
-                                   # go/csharp are ORDINAL dictionaries (never PSObjects -- a PSObject
-                                   # cannot hold the legal case-only verdict-name pairs; see _roster.ps1)
-        [string[]] $BankedNames    # verdict names from the committed proof page's Verdicts table
-    )
-
-    # Local to this function -- nested definitions do not leak into the script scope.
-    function New-HostConditionalVerdictResult([bool] $accepted, [string[]] $extras, [string] $reason) {
-        return [PSCustomObject]@{ Accepted = $accepted; Extras = $extras; Reason = $reason }
-    }
-
-    $k = $Got - $Expected
-    if ($k -lt 1) {
-        return New-HostConditionalVerdictResult $false @() "count $Got is below the banked floor $Expected -- a lost verdict is never host-conditional"
-    }
-    if ($k -gt $Conditional.Count) {
-        return New-HostConditionalVerdictResult $false @() "count $Got exceeds the floor by $k, more than the $($Conditional.Count) named host-conditional verdicts"
-    }
-    if ($null -eq $Comparison -or $null -eq $Comparison.go -or $null -eq $Comparison.csharp) {
-        return New-HostConditionalVerdictResult $false @() 'comparison record carries no per-test verdict maps'
-    }
-
-    # A moved disclosed count shifts the same arithmetic this check relies on, and a disclosure
-    # appearing or retiring is roster maintenance, never host capability.
-    $liveDisclosed = if ($null -eq $Comparison.disclosed) { 0 } else { @($Comparison.disclosed).Count }
-    if ($liveDisclosed -ne $Disclosed) {
-        return New-HostConditionalVerdictResult $false @() "disclosed count moved ($liveDisclosed live vs $Disclosed banked) -- not a host-conditional shape"
-    }
-
-    # The proof page lists every compared verdict: the matched rows plus the disclosed-divergent
-    # ones. If page and roster disagree the banked evidence is inconsistent -- absorb nothing.
-    if ($BankedNames.Count -ne ($Expected + $Disclosed)) {
-        return New-HostConditionalVerdictResult $false @() "committed proof page lists $($BankedNames.Count) verdicts where the roster banks $Expected matched + $Disclosed disclosed -- page and table disagree"
-    }
-
-    $goMap = $Comparison.go
-    $csMap = $Comparison.csharp
-    $liveNames = @($goMap.Keys)
-
-    $missing = @($BankedNames | Where-Object { $liveNames -notcontains $_ })
-    if ($missing.Count -gt 0) {
-        return New-HostConditionalVerdictResult $false @() "banked verdicts missing from this run: $($missing -join ', ')"
-    }
-
-    $extras = @($liveNames | Where-Object { $BankedNames -notcontains $_ })
-    $outside = @($extras | Where-Object { $Conditional -notcontains $_ })
-    if ($outside.Count -gt 0) {
-        return New-HostConditionalVerdictResult $false @() "extra verdicts outside the named host-conditional set: $($outside -join ', ')"
-    }
-
-    # With nothing missing this equals $k by construction; a mismatch means the count and the
-    # verdict maps have come apart (a converter-side accounting change) -- refuse to absorb.
-    if ($extras.Count -ne $k) {
-        return New-HostConditionalVerdictResult $false @() "the $($extras.Count) extra verdict rows do not account for the count delta of $k"
-    }
-
-    foreach ($name in $extras) {
-        $goVerdict = $goMap[$name]
-        if (-not $csMap.ContainsKey($name) -or $csMap[$name] -ne $goVerdict) {
-            $csVerdict = if (-not $csMap.ContainsKey($name)) { 'absent' } else { $csMap[$name] }
-            return New-HostConditionalVerdictResult $false @() "conditional verdict ${name}: go '$goVerdict' vs C# '$csVerdict' -- the sides do not agree"
-        }
-    }
-
-    return New-HostConditionalVerdictResult $true $extras $null
-}
+# Test-HostConditionalDelta, the pure rule, lives in _roster.ps1 (dot-sourced above) beside its sibling
+# Test-HostConditionalDisclosureDelta, so check-roster-format.ps1 proves it with fixtures (R1, 2026-11-25:
+# the FAMILY form). Get-HostConditionalVerdict below reads the evidence and calls it.
 
 # ---- per-OS expectations -------------------------------------------------------------------------
 # The disclosed count this run produced. The converter's "Validated N tests against go test" line
@@ -839,6 +775,15 @@ function Get-HostConditionalVerdict {
         return [PSCustomObject]@{ Accepted = $false; Extras = @(); Reason = "unreadable comparison record at ${comparisonPath}: $comparisonError" }
     }
 
+    # An OS-annotated row (Source names the OS, not 'columns') with a host-conditional FAMILY has no committed page for
+    # its OS: the floor's name set is the live record outside the families, which the pure rule derives and counts
+    # against the annotation itself (R1, 2026-11-25). The Windows page is not read for it.
+    $families = @($Row.ConditionalFamilies | Where-Object { $null -ne $_ })
+    if ($Row.Effective.Source -ne 'columns' -and $families.Count -gt 0) {
+        return Test-HostConditionalDelta -Expected $Row.Effective.Expected -Disclosed $Row.Effective.Disclosed -Conditional $Row.Conditional `
+            -Families $families -Got $Got -Comparison $comparison -BankedNames $null
+    }
+
     # 2>$null is safe here: the sweep loop runs under 'Continue', so a missing page's stderr lines
     # become discarded ErrorRecords rather than a terminating abort (the 'Stop' hazard the drift
     # section documents), and the rejection below already names the path loudly.
@@ -862,9 +807,10 @@ function Get-HostConditionalVerdict {
     # records the banking host's verdict names, so on an OS-annotated row the page-vs-roster
     # cross-check rejects rather than absorbs -- honestly, and by design. Proof pages gain the OS
     # dimension at the anchor release, per the per-OS ruling; until then a non-Windows host
-    # exceeding an annotation is reported, never waved through.
+    # exceeding an annotation is reported, never waved through -- unless the row names a FAMILY,
+    # which took the live-floor path above.
     return Test-HostConditionalDelta -Expected $Row.Effective.Expected -Disclosed $Row.Effective.Disclosed -Conditional $Row.Conditional `
-        -Got $Got -Comparison $comparison -BankedNames $bankedNames.ToArray()
+        -Families $families -Got $Got -Comparison $comparison -BankedNames $bankedNames.ToArray()
 }
 
 # The FOURTH absorption's reader (Q31): a row naming host-conditional DISCLOSURES -- entries whose
@@ -1142,7 +1088,21 @@ function Invoke-SweepRow {
 
     # The cgo state is pinned ONCE for the whole run (see the pin above the row loop); the per-row
     # -CgoOff switch this function carried until 2026-09-03 retired with the per-package table.
-    return & $exe -tests -test-action all -test-timeout $PkgTimeout @ExecArgs -go2cspath $src $GoDir $OutDir 2>&1
+    # A row's child go test flags ($childGoTestFlags) reach every go command its run starts, both sides', through
+    # GOFLAGS for the row alone; the ambient value is kept in front and restored after.
+    $childFlags = Get-RowChildGoTestFlags $Package
+    if (-not $childFlags) {
+        return & $exe -tests -test-action all -test-timeout $PkgTimeout @ExecArgs -go2cspath $src $GoDir $OutDir 2>&1
+    }
+
+    $ambient = $env:GOFLAGS
+    $env:GOFLAGS = (@($ambient, $childFlags) | Where-Object { $_ }) -join ' '
+    try {
+        return & $exe -tests -test-action all -test-timeout $PkgTimeout @ExecArgs -go2cspath $src $GoDir $OutDir 2>&1
+    }
+    finally {
+        $env:GOFLAGS = $ambient
+    }
 }
 
 # Packages whose C# suite legitimately exceeds the default package deadline. hash/maphash's
@@ -1275,7 +1235,29 @@ $longTimeouts = @{ 'hash/maphash' = '60m'; 'index/suffixarray' = '120m'; 'crypto
 #     package floor, as crypto/dsa and go/parser do.
 # Every key here must also be a $longTimeouts row: a test bound above its own package's default deadline is
 # meaningless, and run-h10-recon.ps1 refuses such an orphan by name.
-$testDeadlineFloors = @{ 'crypto/dsa' = '120m'; 'go/parser' = '90m'; 'runtime' = '60m'; 'internal/poll' = '30m'; 'sync/atomic' = '150m' }
+$testDeadlineFloors = @{ 'crypto/dsa' = '120m'; 'go/parser' = '90m'; 'runtime' = '60m'; 'internal/poll' = '30m'; 'sync/atomic' = '150m'; 'crypto/tls' = '30m' }
+
+# CHILD go test FLAGS, per row and host OS: flags for a go test that a test itself starts, which neither the sweep's
+# -test-timeout nor the converter reaches. They go to the row's run through GOFLAGS (Invoke-SweepRow), so the same
+# child gets them on both sides: Go's oracle and the converted test host start the same command, and a flag the
+# current go command does not know is ignored, while the oracle's own go test keeps its explicit -timeout.
+#   crypto/tls linux -timeout=25m, added 2026-11-15 (COORD ruling on P5's hosted linux reads): TestBogoSuite runs
+#     BoringSSL's runner as a child `go test` under Go's default 10m limit. On hosted linux the test PASSED in 522.2 s
+#     on one runner and its child was KILLED at 600 s on four runners whose witness rows read 1.3x to 1.8x slower
+#     (1.8 x 522 s = about 940 s), so the row read red with no defect whenever the runner was about 1.15x slow. 25m is
+#     1.6x that projection. Linux only: linux banks the full fan-out (host state 1), while windows and darwin bank
+#     the runner's death at its 600 s wall under the row's host-limit entry (host state 3), which a raised wall
+#     would turn into a different reading of the same limit. Its per-test deadline floor (30m, above) keeps the 15m
+#     watchdog from abandoning the test before the child's own limit.
+$childGoTestFlags = @{ 'crypto/tls' = @{ linux = '-timeout=25m' } }
+
+# The row's child go test flags on this host's OS, or '' for none.
+function Get-RowChildGoTestFlags([string] $Package) {
+    $byOs = $childGoTestFlags[$Package]
+    if (-not $byOs) { return '' }
+    $os = if ($IsWindows) { 'windows' } elseif ($IsMacOS) { 'darwin' } else { 'linux' }
+    return [string]$byOs[$os]
+}
 
 # A row's per-test deadline: the LONGER of the asked -TestDeadline and the row's floor, compared as Go
 # durations, the package floor's rule. '0' is no deadline, which is longer than any duration, so an asked
@@ -1497,6 +1479,11 @@ foreach ($row in $rows) {
         $execSuffix += " [oracle-goarch=$TestOracleGoarch]"
     }
 
+    if ($Platforms) {
+        $execArgs += @('-platforms', $Platforms)
+        $execSuffix += " [platforms=$Platforms]"
+    }
+
     if ($TestFilter) {
         $execArgs += @('-test-filter', $TestFilter)
         $execSuffix += " [test-filter=$TestFilter, diagnostic]"
@@ -1510,6 +1497,10 @@ foreach ($row in $rows) {
     # The publish cap, in every row's arguments when -TestBuildMaxCpu asks for one. @() keeps an empty answer empty:
     # a bare += of nothing would append a $null argument.
     $execArgs += @(Get-TestBuildMaxCpuArgs $TestBuildMaxCpu)
+
+    # A row's child go test flags, on its verdict line so a re-run repeats them.
+    $rowChildFlags = Get-RowChildGoTestFlags $pkg
+    if ($rowChildFlags) { $execSuffix += " [GOFLAGS=$rowChildFlags]" }
 
     $rowStarted = Get-Date
     $out = Invoke-SweepRow -Package $pkg -GoDir $goDir -OutDir $outDir -PkgTimeout $pkgTimeout -ExecArgs $execArgs
@@ -1615,7 +1606,7 @@ foreach ($row in $rows) {
                  else { Get-SweepRowClassification -Expectation $row.Effective -Got $got -GotDisclosed $gotDisclosed -TargetGoos $targetGoos }
         $hostConditional = $null
 
-        if (-not $Hop -and $class -ne 'pass' -and $row.Conditional.Count -gt 0) {
+        if (-not $Hop -and $class -ne 'pass' -and ($row.Conditional.Count + @($row.ConditionalFamilies | Where-Object { $null -ne $_ }).Count) -gt 0) {
             $hostConditional = Get-HostConditionalVerdict -Row $row -Got $got -OutDir $outDir
 
             if ($hostConditional.Accepted) {

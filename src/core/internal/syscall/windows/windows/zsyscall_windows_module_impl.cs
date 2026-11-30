@@ -4,6 +4,19 @@
 // SPDX-License-Identifier: BSD-3-Clause
 // Use of this source code is governed by a BSD-style license
 // that can be found in the LICENSE file.
+//
+// Parts of this file are derived from Go, whose notice they carry (license of record: LICENSES/BSD-3-Clause.txt):
+//
+// Copyright 2014 The Go Authors. All rights reserved.
+// Use of this source code is governed by a BSD-style
+// license that can be found in the LICENSE file.
+//
+// PROVENANCE, part by part:
+// - Module32First, Module32Next: DERIVED FROM src/internal/syscall/windows/zsyscall_windows.go (generated from the
+//   declarations in src/internal/syscall/windows/syscall_windows.go, whose notice this file carries), Go 1.24.13,
+//   funcs Module32First, Module32Next. The generated calls and error mapping, with the record copied from native
+//   memory.
+// - copyNativeModuleEntry, copyNativeModuleName: original go2cs code. That copy.
 
 // The MODULE-ENUMERATION member of the syscall struct-passing class -- the wrappers whose STRUCT
 // cannot cross the managed/native boundary by address.
@@ -104,7 +117,7 @@ partial class windows_package
     /// it — which is what lets <c>readMapping</c>'s <c>err != nil</c> arm fall back to its fake
     /// mapping entry without reading a half-filled record.
     /// </remarks>
-    public static unsafe error /*err*/ Module32First(syscallꓸHandle snapshot, ж<ModuleEntry32> ᏑmoduleEntry) {
+    public static unsafe error /*err*/ Module32First(syscall.Handle snapshot, ж<ModuleEntry32> ᏑmoduleEntry) {
         NativeModuleEntry32 native = default;
 
         // dwSize is an INPUT: Module32FirstW rejects the call unless it is the native record size.
@@ -136,7 +149,7 @@ partial class windows_package
     /// snapshot handle, not in the entry — Go reuses one entry only because it is the caller's
     /// buffer.
     /// </remarks>
-    public static unsafe error /*err*/ Module32Next(syscallꓸHandle snapshot, ж<ModuleEntry32> ᏑmoduleEntry) {
+    public static unsafe error /*err*/ Module32Next(syscall.Handle snapshot, ж<ModuleEntry32> ᏑmoduleEntry) {
         NativeModuleEntry32 native = default;
 
         native.Size = (uint32)sizeof(NativeModuleEntry32);

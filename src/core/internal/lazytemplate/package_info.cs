@@ -10,10 +10,15 @@
 // importing type aliases at a namespace level.
 
 // <ImportedTypeAliases>
+using io = go.io_package;
+using template = go.text.template_package;
 // </ImportedTypeAliases>
 
 using go;
 using static go.@internal.lazytemplate_package;
+using System.ComponentModel;
+using System.Diagnostics;
+using System.Runtime.CompilerServices;
 
 // For encountered type alias declarations, e.g., `type Table = map[string]int`,
 // go2cs code converter will generate a `global using` statement for the alias in
@@ -64,6 +69,10 @@ using static go.@internal.lazytemplate_package;
 
 namespace go.@internal;
 
+using static go.@internal.lazytemplate_package;
+using io = go.io_package;
+using template = go.text.template_package;
+
 [GoPackage("lazytemplate")]
 public static partial class lazytemplate_package
 {
@@ -91,3 +100,25 @@ public static partial class lazytemplate_package
     [GoInit] internal static void initᴛᴛimportꓸtextꓸtemplate() => builtin.initPackage(typeof(text.template_package));
     // </ImportInitializers>
 }
+
+// A Go method is an extension method on its receiver type. The methods of one type are
+// in a class of their own beside the package class, so that a method and a package-level
+// type, constant or variable can share a name as they do in Go. Each class is declared
+// below with the type it holds the methods of; its blocks are in the converted sources,
+// in Go's declaration order.
+
+// <MethodHolders>
+[GoMethodHost(typeof(lazytemplate_package.Template)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class lazytemplateᴛTemplate;
+// </MethodHolders>
+
+// A Go method's body sits in its package class beside its type, named with a trailing U+2054 (`String⁔`),
+// which no Go identifier can spell. The Go-named extension method its holder declares is a one-line
+// forwarder to that body: every call, interface and method set reads the forwarder, and the runtime names
+// the body's frame as the Go method.
+// <MethodForwarders>
+partial class lazytemplateᴛTemplate {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static ж<template.Template> tp(this ж<Template> Ꮡr) => lazytemplate_package.tp⁔(Ꮡr);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void build(this ref Template r) => lazytemplate_package.build⁔(ref r);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static error Execute(this ж<Template> Ꮡr, io.Writer w, any data) => lazytemplate_package.Execute⁔(Ꮡr, w, data);
+}
+// </MethodForwarders>

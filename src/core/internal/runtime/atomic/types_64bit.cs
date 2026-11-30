@@ -15,7 +15,7 @@ partial class atomic_package {
 // WARNING: Use sparingly and with great care.
 //
 //go:nosplit
-public static uint64 LoadAcquire(this ж<Uint64> Ꮡu) {
+internal static uint64 LoadAcquire⁔(/*this*/ ж<Uint64> Ꮡu) {
     return LoadAcq64(Ꮡu.Ꮡvalue);
 }
 
@@ -28,7 +28,7 @@ public static uint64 LoadAcquire(this ж<Uint64> Ꮡu) {
 // WARNING: Use sparingly and with great care.
 //
 //go:nosplit
-public static void StoreRelease(this ж<Uint64> Ꮡu, uint64 value) {
+internal static void StoreRelease⁔(/*this*/ ж<Uint64> Ꮡu, uint64 value) {
     StoreRel64(Ꮡu.Ꮡvalue, value);
 }
 

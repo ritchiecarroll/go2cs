@@ -61,11 +61,12 @@ internal static (nint proto, error err) getprotobyname(@string name) {
 internal static partial (nint, error) lookupProtocol(context.Context ctx, @string name) {
     var ch = new channel<lookupProtocol_result>(1); // buffer so that next goroutine never blocks
     var chʗ1 = ch;
-    goǃ(() => {
+    goǃ([GoFunc("lookupProtocol.func1")] () => {
         GoFrame ᒐ = default;
         try {
             var errΔ1 = acquireThread(ctx); if (errΔ1 != nil) {
-                chʗ1.ᐸꟷ(new lookupProtocol_result(err: mapErr(errΔ1)));
+                var evalᴛ1 = mapErr(errΔ1);
+                chʗ1.ᐸꟷ(new lookupProtocol_result(err: evalᴛ1));
                 return;
             }
             defer(releaseThread, ref ᒐ);
@@ -77,10 +78,10 @@ internal static partial (nint, error) lookupProtocol(context.Context ctx, @strin
         catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
         finally { ᒐ.Run(); }
     });
-    var selᴛ13 = ch;
+    var chᴛ1 = ch;
     var selᴛ14 = ctx.Done();
-    switch (select(ᐸꟷ(selᴛ13, ꓸꓸꓸ), ᐸꟷ(selᴛ14, ꓸꓸꓸ))) {
-    case 0 when selᴛ13.ꟷᐳ(out var r): {
+    switch (select(ᐸꟷ(chᴛ1, ꓸꓸꓸ), ᐸꟷ(selᴛ14, ꓸꓸꓸ))) {
+    case 0 when chᴛ1.ꟷᐳ(out var r): {
         if (r.err != nil) {
             var (proto, err) = lookupProtocolMap(name); if (err == nil) {
                 return (proto, default);
@@ -95,7 +96,7 @@ internal static partial (nint, error) lookupProtocol(context.Context ctx, @strin
     return default;
 }
 
-internal static (slice<@string>, error) lookupHost(this ж<Resolver> Ꮡr, context.Context ctx, @string name) {
+internal static (slice<@string>, error) lookupHost⁔(/*this*/ ж<Resolver> Ꮡr, context.Context ctx, @string name) {
     var (ips, err) = Ꮡr.lookupIP(ctx, "ip"u8, name);
     if (err != nil) {
         return (default, err);
@@ -115,7 +116,7 @@ internal static (slice<@string>, error) lookupHost(this ж<Resolver> Ꮡr, conte
     internal error err;
 }
 
-internal static partial (slice<IPAddr>, error) lookupIP(this ж<Resolver> Ꮡr, context.Context ctx, @string network, @string name) {
+internal static partial (slice<IPAddr>, error) lookupIP⁔(/*this*/ ж<Resolver> Ꮡr, context.Context ctx, @string network, @string name) {
     var (order, conf) = systemConf().hostLookupOrder(Ꮡr, name); if (order != hostLookupCgo) {
         return Ꮡr.goLookupIP(ctx, network, name, order, conf);
     }
@@ -133,7 +134,7 @@ internal static partial (slice<IPAddr>, error) lookupIP(this ж<Resolver> Ꮡr, 
         break;
     }}
 
-    (slice<IPAddr>, error) getaddr() {
+    [GoFunc("(*Resolver).lookupIP.func1")] (slice<IPAddr>, error) getaddr() {
         GoFrame ᒐ = default;
         try {
             var errΔ1 = acquireThread(ctx); if (errΔ1 != nil) {
@@ -170,13 +171,13 @@ internal static partial (slice<IPAddr>, error) lookupIP(this ж<Resolver> Ꮡr, 
                 @unsafe.Pointer addr = (@unsafe.Pointer)(uintptr)(result.Addr);
                 switch (result.Family) {
                 case var ᴛ when ᴛ == syscall.AF_INET: {
-                    var a = ((ж<syscall.RawSockaddrInet4>)(uintptr)(addr)).Value.Addr.Clone();
+                    var a = (@unsafe.Pointer.To<syscall.RawSockaddrInet4>(addr)).Value.Addr.Clone();
                     addrs = append(addrs, new IPAddr(IP: copyIP(a[..])));
                     break;
                 }
                 case var ᴛ when ᴛ == syscall.AF_INET6: {
-                    var a = ((ж<syscall.RawSockaddrInet6>)(uintptr)(addr)).Value.Addr.Clone();
-                    @string zone = zoneCache.name((nint)((ж<syscall.RawSockaddrInet6>)(uintptr)(addr)).Value.Scope_id);
+                    var a = (@unsafe.Pointer.To<syscall.RawSockaddrInet6>(addr)).Value.Addr.Clone();
+                    @string zone = zoneCache.name((nint)(@unsafe.Pointer.To<syscall.RawSockaddrInet6>(addr)).Value.Scope_id);
                     addrs = append(addrs, new IPAddr(IP: copyIP(a[..]), Zone: zone));
                     break;
                 }
@@ -195,16 +196,16 @@ internal static partial (slice<IPAddr>, error) lookupIP(this ж<Resolver> Ꮡr, 
         ch = new channel<lookupIP_ret>(1);
         var chʗ1 = ch;
         var getaddrʗ1 = getaddr;
-        goǃ(() => {
+        goǃ([GoFunc("(*Resolver).lookupIP.func2")] () => {
             var (addr, err) = getaddrʗ1();
             chʗ1.ᐸꟷ(new lookupIP_ret(addrs: addr, err: err));
         });
     }
 
-    var selᴛ15 = ch;
+    var chᴛ1 = ch;
     var selᴛ16 = ctx.Done();
-    switch (select(ᐸꟷ(selᴛ15, ꓸꓸꓸ), ᐸꟷ(selᴛ16, ꓸꓸꓸ))) {
-    case 0 when selᴛ15.ꟷᐳ(out var rΔ1): {
+    switch (select(ᐸꟷ(chᴛ1, ꓸꓸꓸ), ᐸꟷ(selᴛ16, ꓸꓸꓸ))) {
+    case 0 when chᴛ1.ꟷᐳ(out var rΔ1): {
         return (rΔ1.addrs, rΔ1.err);
     }
     case 1 when selᴛ16.ꟷᐳ(out _): {
@@ -221,7 +222,7 @@ internal static partial (slice<IPAddr>, error) lookupIP(this ж<Resolver> Ꮡr, 
     return default;
 }
 
-internal static (nint, error) lookupPort(this ж<Resolver> Ꮡr, context.Context ctx, @string network, @string service) {
+internal static (nint, error) lookupPort⁔(/*this*/ ж<Resolver> Ꮡr, context.Context ctx, @string network, @string service) {
     GoFrame ᒐ = default;
     try {
         if (systemConf().mustUseGoResolver(Ꮡr)) {
@@ -236,17 +237,16 @@ internal static (nint, error) lookupPort(this ж<Resolver> Ꮡr, context.Context
 
         ref var hints = ref heap(new syscall.AddrinfoW(), out var Ꮡhints);
 
-        var exprᴛ1 = network;
         switch (ᐧ) {
-        case {} when exprᴛ1 == "ip"u8: { // no hints
+        case {} when network == "ip"u8: { // no hints
             break;
         }
-        case {} when exprᴛ1 == "tcp"u8 || exprᴛ1 == "tcp4"u8 || exprᴛ1 == "tcp6"u8: {
+        case {} when network == "tcp"u8 || network == "tcp4"u8 || network == "tcp6"u8: {
             hints.Socktype = syscall.SOCK_STREAM;
             hints.Protocol = syscall.IPPROTO_TCP;
             break;
         }
-        case {} when exprᴛ1 == "udp"u8 || exprᴛ1 == "udp4"u8 || exprᴛ1 == "udp6"u8: {
+        case {} when network == "udp"u8 || network == "udp4"u8 || network == "udp6"u8: {
             hints.Socktype = syscall.SOCK_DGRAM;
             hints.Protocol = syscall.IPPROTO_UDP;
             break;
@@ -293,11 +293,11 @@ internal static (nint, error) lookupPort(this ж<Resolver> Ꮡr, context.Context
         @unsafe.Pointer addr = (@unsafe.Pointer)(uintptr)(result.Addr);
         switch (result.Family) {
         case var ᴛ when ᴛ == syscall.AF_INET: {
-            var a = (ж<syscall.RawSockaddrInet4>)(uintptr)(addr);
+            var a = @unsafe.Pointer.To<syscall.RawSockaddrInet4>(addr);
             return ((nint)syscall.Ntohs(a.Port), default);
         }
         case var ᴛ when ᴛ == syscall.AF_INET6: {
-            var a = (ж<syscall.RawSockaddrInet6>)(uintptr)(addr);
+            var a = @unsafe.Pointer.To<syscall.RawSockaddrInet6>(addr);
             return ((nint)syscall.Ntohs(a.Port), default);
         }}
         return (0, new DNSErrorжerror(newDNSError(syscall.EINVAL, network + "/"u8 + service, ""u8)));
@@ -306,7 +306,7 @@ internal static (nint, error) lookupPort(this ж<Resolver> Ꮡr, context.Context
     finally { ᒐ.Run(); }
 }
 
-internal static (@string, error) lookupCNAME(this ж<Resolver> Ꮡr, context.Context ctx, @string name) {
+internal static (@string, error) lookupCNAME⁔(/*this*/ ж<Resolver> Ꮡr, context.Context ctx, @string name) {
     GoFrame ᒐ = default;
     try {
         var (order, conf) = systemConf().hostLookupOrder(Ꮡr, name); if (order != hostLookupCgo) {
@@ -343,7 +343,7 @@ internal static (@string, error) lookupCNAME(this ж<Resolver> Ꮡr, context.Con
     finally { ᒐ.Run(); }
 }
 
-internal static (@string, slice<ж<SRV>>, error) lookupSRV(this ж<Resolver> Ꮡr, context.Context ctx, @string service, @string proto, @string name) {
+internal static (@string, slice<ж<SRV>>, error) lookupSRV⁔(/*this*/ ж<Resolver> Ꮡr, context.Context ctx, @string service, @string proto, @string name) {
     GoFrame ᒐ = default;
     try {
         if (systemConf().mustUseGoResolver(Ꮡr)) {
@@ -379,7 +379,7 @@ internal static (@string, slice<ж<SRV>>, error) lookupSRV(this ж<Resolver> Ꮡ
     finally { ᒐ.Run(); }
 }
 
-internal static (slice<ж<MX>>, error) lookupMX(this ж<Resolver> Ꮡr, context.Context ctx, @string name) {
+internal static (slice<ж<MX>>, error) lookupMX⁔(/*this*/ ж<Resolver> Ꮡr, context.Context ctx, @string name) {
     GoFrame ᒐ = default;
     try {
         if (systemConf().mustUseGoResolver(Ꮡr)) {
@@ -409,7 +409,7 @@ internal static (slice<ж<MX>>, error) lookupMX(this ж<Resolver> Ꮡr, context.
     finally { ᒐ.Run(); }
 }
 
-internal static (slice<ж<NS>>, error) lookupNS(this ж<Resolver> Ꮡr, context.Context ctx, @string name) {
+internal static (slice<ж<NS>>, error) lookupNS⁔(/*this*/ ж<Resolver> Ꮡr, context.Context ctx, @string name) {
     GoFrame ᒐ = default;
     try {
         if (systemConf().mustUseGoResolver(Ꮡr)) {
@@ -438,7 +438,7 @@ internal static (slice<ж<NS>>, error) lookupNS(this ж<Resolver> Ꮡr, context.
     finally { ᒐ.Run(); }
 }
 
-internal static (slice<@string>, error) lookupTXT(this ж<Resolver> Ꮡr, context.Context ctx, @string name) {
+internal static (slice<@string>, error) lookupTXT⁔(/*this*/ ж<Resolver> Ꮡr, context.Context ctx, @string name) {
     GoFrame ᒐ = default;
     try {
         if (systemConf().mustUseGoResolver(Ꮡr)) {
@@ -460,7 +460,7 @@ internal static (slice<@string>, error) lookupTXT(this ж<Resolver> Ꮡr, contex
         foreach (var (_, p) in range(validRecs(rec, syscall.DNS_TYPE_TEXT, name))) {
             var d = p.at(syscall.DNSRecord.ᏑData, 0).Reinterpret<byte, syscall.DNSTXTData>();
             @string s = ""u8;
-            foreach (var (_, v) in range(array<ж<uint16>>.AliasPointer(Ꮡ((d.of(syscall.DNSTXTData.ᏑStringArray).ElementRef(0))), 1024).slice(0, d.StringCount, d.StringCount))) {
+            foreach (var (_, v) in range(array<ж<uint16>>.AliasPointer(d.at(syscall.DNSTXTData.ᏑStringArray, 0), 1024).slice(0, d.StringCount, d.StringCount))) {
                 s += windows.UTF16PtrToString(v);
             }
             txts = append(txts, s);
@@ -471,7 +471,7 @@ internal static (slice<@string>, error) lookupTXT(this ж<Resolver> Ꮡr, contex
     finally { ᒐ.Run(); }
 }
 
-internal static (slice<@string>, error) lookupAddr(this ж<Resolver> Ꮡr, context.Context ctx, @string addr) {
+internal static (slice<@string>, error) lookupAddr⁔(/*this*/ ж<Resolver> Ꮡr, context.Context ctx, @string addr) {
     GoFrame ᒐ = default;
     try {
         var (order, conf) = systemConf().addrLookupOrder(Ꮡr, addr); if (order != hostLookupCgo) {

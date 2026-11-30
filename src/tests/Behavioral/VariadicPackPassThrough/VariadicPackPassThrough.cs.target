@@ -1,13 +1,13 @@
 namespace go;
 
 using fmt = fmt_package;
-using ꓸꓸꓸany = Span<any>;
-using ꓸꓸꓸnint = Span<nint>;
+using ꓸꓸꓸany = variadic<any>;
+using ꓸꓸꓸnint = variadic<nint>;
 
 partial class main_package {
 
 internal static void bump(params ꓸꓸꓸnint xsʗp) {
-    var xs = xsʗp.sslice();
+    var xs = xsʗp.slice();
 
     foreach (var i in range(len(xs))) {
         xs[i] += 10;
@@ -15,7 +15,7 @@ internal static void bump(params ꓸꓸꓸnint xsʗp) {
 }
 
 internal static void forward(params ꓸꓸꓸnint xsʗp) {
-    var xs = xsʗp.sslice();
+    var xs = xsʗp;
 
     bump(xs.ꓸꓸꓸ);
 }
@@ -43,7 +43,7 @@ internal static nint fill(slice<nint> dst, params ꓸꓸꓸnint xsʗp) {
 }
 
 internal static @string describe(@string format, params ꓸꓸꓸany argsʗp) {
-    var args = argsʗp.sslice();
+    var args = argsʗp;
 
     return fmt.Sprintf(format, args.ꓸꓸꓸ);
 }
@@ -70,7 +70,7 @@ internal static Func<nint> capture(params ꓸꓸꓸnint xsʗp) {
     var xs = xsʗp.slice();
 
     var xsʗ1 = xs;
-    return () => sum(xsʗ1.ꓸꓸꓸ);
+    return [GoFunc("capture.func1")] () => sum(xsʗ1.ꓸꓸꓸ);
 }
 
 internal static void deferred(ж<nint> @out, params ꓸꓸꓸnint xsʗp) {
@@ -79,15 +79,16 @@ internal static void deferred(ж<nint> @out, params ꓸꓸꓸnint xsʗp) {
         var xs = xsʗp.slice();
 
         var xsʗ1 = xs;
-        defer(() => {
-            @out.Value = sum(xsʗ1.ꓸꓸꓸ);
+        defer([GoFunc("deferred.func1")] () => {
+            var evalᴛ1 = sum(xsʗ1.ꓸꓸꓸ);
+            @out.Value = evalᴛ1;
         }, ref ᒐ);
     }
     catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
     finally { ᒐ.Run(); }
 }
 
-internal static void Main() {
+internal static void main() {
     var a = slice<nint>([1, 2, 3]);
     forward(a.ꓸꓸꓸ);
     fmt.Println("forward wrote through:", a);

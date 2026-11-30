@@ -29,19 +29,19 @@ partial class big_package {
 // attacker-controlled inputs and the determination of whether a bug in math/big
 // is considered a security vulnerability might depend on the impact on the
 // standard library.
-partial struct ΔInt {
+partial struct Int {
     internal bool neg; // sign
-    internal Δnat abs; // absolute value of the integer
+    internal nat abs;  // absolute value of the integer
 }
 
-internal static ж<ΔInt> intOne;
-internal static void initᴛintOne() { intOne = Ꮡ(new ΔInt(false, natOne)); }
+internal static ж<Int> intOne;
+internal static void initᴛintOne() { intOne = Ꮡ(new Int(false, natOne)); }
 
 // Sign returns:
 //   - -1 if x < 0;
 //   - 0 if x == 0;
 //   - +1 if x > 0.
-public static nint Sign(this ref ΔInt x) {
+internal static nint Sign⁔(/*this*/ ref Int x) {
     // This function is used in cryptographic operations. It must not leak
     // anything but the Int's sign and bit size through side-channels. Any
     // changes must be reviewed by a security expert.
@@ -55,7 +55,7 @@ public static nint Sign(this ref ΔInt x) {
 }
 
 // SetInt64 sets z to x and returns z.
-public static ж<ΔInt> SetInt64(this ж<ΔInt> Ꮡz, int64 x) {
+internal static ж<Int> SetInt64⁔(/*this*/ ж<Int> Ꮡz, int64 x) {
     ref var z = ref Ꮡz.DerefOrNull();
 
     var neg = false;
@@ -69,7 +69,7 @@ public static ж<ΔInt> SetInt64(this ж<ΔInt> Ꮡz, int64 x) {
 }
 
 // SetUint64 sets z to x and returns z.
-public static ж<ΔInt> SetUint64(this ж<ΔInt> Ꮡz, uint64 x) {
+internal static ж<Int> SetUint64⁔(/*this*/ ж<Int> Ꮡz, uint64 x) {
     ref var z = ref Ꮡz.DerefOrNull();
 
     z.abs = z.abs.setUint64(x);
@@ -78,7 +78,7 @@ public static ж<ΔInt> SetUint64(this ж<ΔInt> Ꮡz, uint64 x) {
 }
 
 // NewInt allocates and returns a new [Int] set to x.
-public static ж<ΔInt> NewInt(int64 x) {
+public static ж<Int> NewInt(int64 x) {
     // This code is arranged to be inlineable and produce
     // zero allocations when inlined. See issue 29951.
     var u = (uint64)x;
@@ -92,11 +92,11 @@ public static ж<ΔInt> NewInt(int64 x) {
     } else {
         abs = [(Word)(nuint)u];
     }
-    return Ꮡ(new ΔInt(neg: x < 0, abs: abs));
+    return Ꮡ(new Int(neg: x < 0, abs: abs));
 }
 
 // Set sets z to x and returns z.
-public static ж<ΔInt> Set(this ж<ΔInt> Ꮡz, ж<ΔInt> Ꮡx) {
+internal static ж<Int> Set⁔(/*this*/ ж<Int> Ꮡz, ж<Int> Ꮡx) {
     ref var z = ref Ꮡz.DerefOrNull();
     ref var x = ref Ꮡx.DerefOrNull();
 
@@ -112,7 +112,7 @@ public static ж<ΔInt> Set(this ж<ΔInt> Ꮡz, ж<ΔInt> Ꮡx) {
 // the same underlying array.
 // Bits is intended to support implementation of missing low-level [Int]
 // functionality outside this package; it should be avoided otherwise.
-public static slice<Word> Bits(this ref ΔInt x) {
+internal static slice<Word> Bits⁔(/*this*/ ref Int x) {
     // This function is used in cryptographic operations. It must not leak
     // anything but the Int's sign and bit size through side-channels. Any
     // changes must be reviewed by a security expert.
@@ -124,16 +124,16 @@ public static slice<Word> Bits(this ref ΔInt x) {
 // z. The result and abs share the same underlying array.
 // SetBits is intended to support implementation of missing low-level [Int]
 // functionality outside this package; it should be avoided otherwise.
-public static ж<ΔInt> SetBits(this ж<ΔInt> Ꮡz, slice<Word> abs) {
+internal static ж<Int> SetBits⁔(/*this*/ ж<Int> Ꮡz, slice<Word> abs) {
     ref var z = ref Ꮡz.DerefOrNull();
 
-    z.abs = ((Δnat)abs).norm();
+    z.abs = ((nat)abs).norm();
     z.neg = false;
     return Ꮡz;
 }
 
 // Abs sets z to |x| (the absolute value of x) and returns z.
-public static ж<ΔInt> Abs(this ж<ΔInt> Ꮡz, ж<ΔInt> x) {
+internal static ж<Int> Abs⁔(/*this*/ ж<Int> Ꮡz, ж<Int> x) {
     ref var z = ref Ꮡz.DerefOrNull();
 
     Ꮡz.Set(x);
@@ -142,7 +142,7 @@ public static ж<ΔInt> Abs(this ж<ΔInt> Ꮡz, ж<ΔInt> x) {
 }
 
 // Neg sets z to -x and returns z.
-public static ж<ΔInt> Neg(this ж<ΔInt> Ꮡz, ж<ΔInt> x) {
+internal static ж<Int> Neg⁔(/*this*/ ж<Int> Ꮡz, ж<Int> x) {
     ref var z = ref Ꮡz.DerefOrNull();
 
     Ꮡz.Set(x);
@@ -151,7 +151,7 @@ public static ж<ΔInt> Neg(this ж<ΔInt> Ꮡz, ж<ΔInt> x) {
 }
 
 // Add sets z to the sum x+y and returns z.
-public static ж<ΔInt> Add(this ж<ΔInt> Ꮡz, ж<ΔInt> Ꮡx, ж<ΔInt> Ꮡy) {
+internal static ж<Int> Add⁔(/*this*/ ж<Int> Ꮡz, ж<Int> Ꮡx, ж<Int> Ꮡy) {
     ref var z = ref Ꮡz.DerefOrNull();
     ref var x = ref Ꮡx.DerefOrNull();
     ref var y = ref Ꮡy.DerefOrNull();
@@ -176,7 +176,7 @@ public static ж<ΔInt> Add(this ж<ΔInt> Ꮡz, ж<ΔInt> Ꮡx, ж<ΔInt> Ꮡy)
 }
 
 // Sub sets z to the difference x-y and returns z.
-public static ж<ΔInt> Sub(this ж<ΔInt> Ꮡz, ж<ΔInt> Ꮡx, ж<ΔInt> Ꮡy) {
+internal static ж<Int> Sub⁔(/*this*/ ж<Int> Ꮡz, ж<Int> Ꮡx, ж<Int> Ꮡy) {
     ref var z = ref Ꮡz.DerefOrNull();
     ref var x = ref Ꮡx.DerefOrNull();
     ref var y = ref Ꮡy.DerefOrNull();
@@ -201,7 +201,7 @@ public static ж<ΔInt> Sub(this ж<ΔInt> Ꮡz, ж<ΔInt> Ꮡx, ж<ΔInt> Ꮡy)
 }
 
 // Mul sets z to the product x*y and returns z.
-public static ж<ΔInt> Mul(this ж<ΔInt> Ꮡz, ж<ΔInt> x, ж<ΔInt> y) {
+internal static ж<Int> Mul⁔(/*this*/ ж<Int> Ꮡz, ж<Int> x, ж<Int> y) {
     ref var z = ref Ꮡz.DerefOrNull();
 
     z.mul(nil, x, y);
@@ -211,7 +211,7 @@ public static ж<ΔInt> Mul(this ж<ΔInt> Ꮡz, ж<ΔInt> x, ж<ΔInt> y) {
 // mul is like Mul but takes an explicit stack to use, for internal use.
 // It does not return a *Int because doing so makes the stack-allocated Ints
 // used in natmul.go escape to the heap (even though the result is unused).
-internal static void mul(this ref ΔInt z, ж<stack> stk, ж<ΔInt> Ꮡx, ж<ΔInt> Ꮡy) {
+internal static void mul⁔(/*this*/ ref Int z, ж<stack> stk, ж<Int> Ꮡx, ж<Int> Ꮡy) {
     ref var x = ref Ꮡx.DerefOrNull();
     ref var y = ref Ꮡy.DerefOrNull();
 
@@ -231,7 +231,7 @@ internal static void mul(this ref ΔInt z, ж<stack> stk, ж<ΔInt> Ꮡx, ж<ΔI
 // MulRange sets z to the product of all integers
 // in the range [a, b] inclusively and returns z.
 // If a > b (empty range), the result is 1.
-public static ж<ΔInt> MulRange(this ж<ΔInt> Ꮡz, int64 a, int64 b) {
+internal static ж<Int> MulRange⁔(/*this*/ ж<Int> Ꮡz, int64 a, int64 b) {
     ref var z = ref Ꮡz.DerefOrNull();
 
     switch (ᐧ) {
@@ -255,7 +255,7 @@ public static ж<ΔInt> MulRange(this ж<ΔInt> Ꮡz, int64 a, int64 b) {
 }
 
 // Binomial sets z to the binomial coefficient C(n, k) and returns z.
-public static ж<ΔInt> Binomial(this ж<ΔInt> Ꮡz, int64 n, int64 k) {
+internal static ж<Int> Binomial⁔(/*this*/ ж<Int> Ꮡz, int64 n, int64 k) {
     if (k > n) {
         return Ꮡz.SetInt64(0);
     }
@@ -284,10 +284,10 @@ public static ж<ΔInt> Binomial(this ж<ΔInt> Ꮡz, int64 n, int64 k) {
     //     i++
     //     z /= i
     // }
-    ref var N = ref heap(new ΔInt(), out var ᏑN);
-    ref var K = ref heap(new ΔInt(), out var ᏑK);
-    ref var i = ref heap(new ΔInt(), out var Ꮡi);
-    ref var t = ref heap(new ΔInt(), out var Ꮡt);
+    ref var N = ref heap(new Int(), out var ᏑN);
+    ref var K = ref heap(new Int(), out var ᏑK);
+    ref var i = ref heap(new Int(), out var Ꮡi);
+    ref var t = ref heap(new Int(), out var Ꮡt);
     ᏑN.SetInt64(n);
     ᏑK.SetInt64(k);
     Ꮡz.Set(intOne);
@@ -302,7 +302,7 @@ public static ж<ΔInt> Binomial(this ж<ΔInt> Ꮡz, int64 n, int64 k) {
 // Quo sets z to the quotient x/y for y != 0 and returns z.
 // If y == 0, a division-by-zero run-time panic occurs.
 // Quo implements truncated division (like Go); see [Int.QuoRem] for more details.
-public static ж<ΔInt> Quo(this ж<ΔInt> Ꮡz, ж<ΔInt> Ꮡx, ж<ΔInt> Ꮡy) {
+internal static ж<Int> Quo⁔(/*this*/ ж<Int> Ꮡz, ж<Int> Ꮡx, ж<Int> Ꮡy) {
     ref var z = ref Ꮡz.DerefOrNull();
     ref var x = ref Ꮡx.DerefOrNull();
     ref var y = ref Ꮡy.DerefOrNull();
@@ -315,12 +315,12 @@ public static ж<ΔInt> Quo(this ж<ΔInt> Ꮡz, ж<ΔInt> Ꮡx, ж<ΔInt> Ꮡy)
 // Rem sets z to the remainder x%y for y != 0 and returns z.
 // If y == 0, a division-by-zero run-time panic occurs.
 // Rem implements truncated modulus (like Go); see [Int.QuoRem] for more details.
-public static ж<ΔInt> Rem(this ж<ΔInt> Ꮡz, ж<ΔInt> Ꮡx, ж<ΔInt> Ꮡy) {
+internal static ж<Int> Rem⁔(/*this*/ ж<Int> Ꮡz, ж<Int> Ꮡx, ж<Int> Ꮡy) {
     ref var z = ref Ꮡz.DerefOrNull();
     ref var x = ref Ꮡx.DerefOrNull();
     ref var y = ref Ꮡy.DerefOrNull();
 
-    (_, z.abs) = ((Δnat)default).div(nil, z.abs, x.abs, y.abs);
+    (_, z.abs) = ((nat)default).div(nil, z.abs, x.abs, y.abs);
     z.neg = len(z.abs) > 0 && x.neg; // 0 has no sign
     return Ꮡz;
 }
@@ -336,7 +336,7 @@ public static ж<ΔInt> Rem(this ж<ΔInt> Ꮡz, ж<ΔInt> Ꮡx, ж<ΔInt> Ꮡy)
 //
 // (See Daan Leijen, “Division and Modulus for Computer Scientists”.)
 // See [Int.DivMod] for Euclidean division and modulus (unlike Go).
-public static (ж<ΔInt>, ж<ΔInt>) QuoRem(this ж<ΔInt> Ꮡz, ж<ΔInt> Ꮡx, ж<ΔInt> Ꮡy, ж<ΔInt> Ꮡr) {
+internal static (ж<Int>, ж<Int>) QuoRem⁔(/*this*/ ж<Int> Ꮡz, ж<Int> Ꮡx, ж<Int> Ꮡy, ж<Int> Ꮡr) {
     ref var z = ref Ꮡz.DerefOrNull();
     ref var x = ref Ꮡx.DerefOrNull();
     ref var y = ref Ꮡy.DerefOrNull();
@@ -350,11 +350,11 @@ public static (ж<ΔInt>, ж<ΔInt>) QuoRem(this ж<ΔInt> Ꮡz, ж<ΔInt> Ꮡx,
 // Div sets z to the quotient x/y for y != 0 and returns z.
 // If y == 0, a division-by-zero run-time panic occurs.
 // Div implements Euclidean division (unlike Go); see [Int.DivMod] for more details.
-public static ж<ΔInt> Div(this ж<ΔInt> Ꮡz, ж<ΔInt> x, ж<ΔInt> Ꮡy) {
+internal static ж<Int> Div⁔(/*this*/ ж<Int> Ꮡz, ж<Int> x, ж<Int> Ꮡy) {
     ref var y = ref Ꮡy.DerefOrNull();
 
     var y_neg = y.neg; // z may be an alias for y
-    ref var r = ref heap(new ΔInt(), out var Ꮡr);
+    ref var r = ref heap(new Int(), out var Ꮡr);
     Ꮡz.QuoRem(x, Ꮡy, Ꮡr);
     if (r.neg) {
         if (y_neg) {
@@ -369,15 +369,15 @@ public static ж<ΔInt> Div(this ж<ΔInt> Ꮡz, ж<ΔInt> x, ж<ΔInt> Ꮡy) {
 // Mod sets z to the modulus x%y for y != 0 and returns z.
 // If y == 0, a division-by-zero run-time panic occurs.
 // Mod implements Euclidean modulus (unlike Go); see [Int.DivMod] for more details.
-public static ж<ΔInt> Mod(this ж<ΔInt> Ꮡz, ж<ΔInt> x, ж<ΔInt> Ꮡy) {
+internal static ж<Int> Mod⁔(/*this*/ ж<Int> Ꮡz, ж<Int> x, ж<Int> Ꮡy) {
     ref var z = ref Ꮡz.DerefOrNull();
     ref var y = ref Ꮡy.DerefOrNull();
 
     var y0 = Ꮡy; // save y
     if (Ꮡz == Ꮡy || alias(z.abs, y.abs)) {
-        y0 = @new<ΔInt>().Set(Ꮡy);
+        y0 = @new<Int>().Set(Ꮡy);
     }
-    ref var q = ref heap(new ΔInt(), out var Ꮡq);
+    ref var q = ref heap(new Int(), out var Ꮡq);
     Ꮡq.QuoRem(x, Ꮡy, Ꮡz);
     if (z.neg) {
         if (y0.neg) {
@@ -403,14 +403,14 @@ public static ж<ΔInt> Mod(this ж<ΔInt> Ꮡz, ж<ΔInt> x, ж<ΔInt> Ꮡy) {
 // Systems (TOPLAS), 14(2):127-144, New York, NY, USA, 4/1992.
 // ACM press.)
 // See [Int.QuoRem] for T-division and modulus (like Go).
-public static (ж<ΔInt>, ж<ΔInt>) DivMod(this ж<ΔInt> Ꮡz, ж<ΔInt> x, ж<ΔInt> Ꮡy, ж<ΔInt> Ꮡm) {
+internal static (ж<Int>, ж<Int>) DivMod⁔(/*this*/ ж<Int> Ꮡz, ж<Int> x, ж<Int> Ꮡy, ж<Int> Ꮡm) {
     ref var z = ref Ꮡz.DerefOrNull();
     ref var y = ref Ꮡy.DerefOrNull();
     ref var m = ref Ꮡm.DerefOrNull();
 
     var y0 = Ꮡy; // save y
     if (Ꮡz == Ꮡy || alias(z.abs, y.abs)) {
-        y0 = @new<ΔInt>().Set(Ꮡy);
+        y0 = @new<Int>().Set(Ꮡy);
     }
     Ꮡz.QuoRem(x, Ꮡy, Ꮡm);
     if (m.neg) {
@@ -429,7 +429,7 @@ public static (ж<ΔInt>, ж<ΔInt>) DivMod(this ж<ΔInt> Ꮡz, ж<ΔInt> x, ж
 //   - -1 if x < y;
 //   - 0 if x == y;
 //   - +1 if x > y.
-public static nint /*r*/ Cmp(this ж<ΔInt> Ꮡx, ж<ΔInt> Ꮡy) {
+internal static nint /*r*/ Cmp⁔(/*this*/ ж<Int> Ꮡx, ж<Int> Ꮡy) {
     nint r = default;
     ref var x = ref Ꮡx.DerefOrNull();
     ref var y = ref Ꮡy.DerefOrNull();
@@ -465,14 +465,14 @@ public static nint /*r*/ Cmp(this ж<ΔInt> Ꮡx, ж<ΔInt> Ꮡy) {
 //   - -1 if |x| < |y|;
 //   - 0 if |x| == |y|;
 //   - +1 if |x| > |y|.
-public static nint CmpAbs(this ref ΔInt x, ж<ΔInt> Ꮡy) {
+internal static nint CmpAbs⁔(/*this*/ ref Int x, ж<Int> Ꮡy) {
     ref var y = ref Ꮡy.DerefOrNull();
 
     return x.abs.cmp(y.abs);
 }
 
 // low32 returns the least significant 32 bits of x.
-internal static uint32 low32(Δnat x) {
+internal static uint32 low32(nat x) {
     if (len(x) == 0) {
         return 0;
     }
@@ -480,7 +480,7 @@ internal static uint32 low32(Δnat x) {
 }
 
 // low64 returns the least significant 64 bits of x.
-internal static uint64 low64(Δnat x) {
+internal static uint64 low64(nat x) {
     if (len(x) == 0) {
         return 0;
     }
@@ -493,7 +493,7 @@ internal static uint64 low64(Δnat x) {
 
 // Int64 returns the int64 representation of x.
 // If x cannot be represented in an int64, the result is undefined.
-public static int64 Int64(this ref ΔInt x) {
+internal static int64 Int64⁔(/*this*/ ref Int x) {
     var v = (int64)low64(x.abs);
     if (x.neg) {
         v = -v;
@@ -503,12 +503,12 @@ public static int64 Int64(this ref ΔInt x) {
 
 // Uint64 returns the uint64 representation of x.
 // If x cannot be represented in a uint64, the result is undefined.
-public static uint64 Uint64(this ref ΔInt x) {
+internal static uint64 Uint64⁔(/*this*/ ref Int x) {
     return low64(x.abs);
 }
 
 // IsInt64 reports whether x can be represented as an int64.
-public static bool IsInt64(this ref ΔInt x) {
+internal static bool IsInt64⁔(/*this*/ ref Int x) {
     if (len(x.abs) <= (nint)(64 / _W)) {
         var w = (int64)low64(x.abs);
         return w >= 0 || x.neg && w == -w;
@@ -517,13 +517,13 @@ public static bool IsInt64(this ref ΔInt x) {
 }
 
 // IsUint64 reports whether x can be represented as a uint64.
-public static bool IsUint64(this ref ΔInt x) {
+internal static bool IsUint64⁔(/*this*/ ref Int x) {
     return !x.neg && len(x.abs) <= (nint)(64 / _W);
 }
 
 // Float64 returns the float64 value nearest x,
 // and an indication of any rounding that occurred.
-public static (float64, Accuracy) Float64(this ж<ΔInt> Ꮡx) {
+internal static (float64, Accuracy) Float64⁔(/*this*/ ж<Int> Ꮡx) {
     ref var x = ref Ꮡx.DerefOrNull();
 
     nint n = x.abs.bitLen(); // NB: still uses slow crypto impl!
@@ -565,13 +565,13 @@ public static (float64, Accuracy) Float64(this ж<ΔInt> Ꮡx) {
 // Incorrect placement of underscores is reported as an error if there
 // are no other errors. If base != 0, underscores are not recognized
 // and act like any other character that is not a valid digit.
-public static (ж<ΔInt>, bool) SetString(this ж<ΔInt> Ꮡz, @string s, nint @base) {
+internal static (ж<Int>, bool) SetString⁔(/*this*/ ж<Int> Ꮡz, @string s, nint @base) {
     return Ꮡz.setFromScanner(new strings_ReaderжByteScanner(strings.NewReader(s)), @base);
 }
 
 // setFromScanner implements SetString given an io.ByteScanner.
 // For documentation see comments of SetString.
-internal static (ж<ΔInt>, bool) setFromScanner(this ж<ΔInt> Ꮡz, io.ByteScanner r, nint @base) {
+internal static (ж<Int>, bool) setFromScanner⁔(/*this*/ ж<Int> Ꮡz, io.ByteScanner r, nint @base) {
     {
         var (_, _, err) = Ꮡz.scan(r, @base); if (err != nil) {
             return (default, false);
@@ -588,7 +588,7 @@ internal static (ж<ΔInt>, bool) setFromScanner(this ж<ΔInt> Ꮡz, io.ByteSca
 
 // SetBytes interprets buf as the bytes of a big-endian unsigned
 // integer, sets z to that value, and returns z.
-public static ж<ΔInt> SetBytes(this ж<ΔInt> Ꮡz, slice<byte> buf) {
+internal static ж<Int> SetBytes⁔(/*this*/ ж<Int> Ꮡz, slice<byte> buf) {
     ref var z = ref Ꮡz.DerefOrNull();
 
     z.abs = z.abs.setBytes(buf);
@@ -599,7 +599,7 @@ public static ж<ΔInt> SetBytes(this ж<ΔInt> Ꮡz, slice<byte> buf) {
 // Bytes returns the absolute value of x as a big-endian byte slice.
 //
 // To use a fixed length slice, or a preallocated one, use [Int.FillBytes].
-public static slice<byte> Bytes(this ref ΔInt x) {
+internal static slice<byte> Bytes⁔(/*this*/ ref Int x) {
     // This function is used in cryptographic operations. It must not leak
     // anything but the Int's sign and bit size through side-channels. Any
     // changes must be reviewed by a security expert.
@@ -611,7 +611,7 @@ public static slice<byte> Bytes(this ref ΔInt x) {
 // big-endian byte slice, and returns buf.
 //
 // If the absolute value of x doesn't fit in buf, FillBytes will panic.
-public static slice<byte> FillBytes(this ref ΔInt x, slice<byte> buf) {
+internal static slice<byte> FillBytes⁔(/*this*/ ref Int x, slice<byte> buf) {
     // Clear whole buffer.
     clear(buf);
     x.abs.bytes(buf);
@@ -620,7 +620,7 @@ public static slice<byte> FillBytes(this ref ΔInt x, slice<byte> buf) {
 
 // BitLen returns the length of the absolute value of x in bits.
 // The bit length of 0 is 0.
-public static nint BitLen(this ref ΔInt x) {
+internal static nint BitLen⁔(/*this*/ ref Int x) {
     // This function is used in cryptographic operations. It must not leak
     // anything but the Int's sign and bit size through side-channels. Any
     // changes must be reviewed by a security expert.
@@ -629,7 +629,7 @@ public static nint BitLen(this ref ΔInt x) {
 
 // TrailingZeroBits returns the number of consecutive least significant zero
 // bits of |x|.
-public static nuint TrailingZeroBits(this ref ΔInt x) {
+internal static nuint TrailingZeroBits⁔(/*this*/ ref Int x) {
     return x.abs.trailingZeroBits();
 }
 
@@ -639,15 +639,15 @@ public static nuint TrailingZeroBits(this ref ΔInt x) {
 //
 // Modular exponentiation of inputs of a particular size is not a
 // cryptographically constant-time operation.
-public static ж<ΔInt> Exp(this ж<ΔInt> Ꮡz, ж<ΔInt> x, ж<ΔInt> y, ж<ΔInt> m) {
+internal static ж<Int> Exp⁔(/*this*/ ж<Int> Ꮡz, ж<Int> x, ж<Int> y, ж<Int> m) {
     return Ꮡz.exp(x, y, m, false);
 }
 
-internal static ж<ΔInt> expSlow(this ж<ΔInt> Ꮡz, ж<ΔInt> x, ж<ΔInt> y, ж<ΔInt> m) {
+internal static ж<Int> expSlow⁔(/*this*/ ж<Int> Ꮡz, ж<Int> x, ж<Int> y, ж<Int> m) {
     return Ꮡz.exp(x, y, m, true);
 }
 
-internal static ж<ΔInt> exp(this ж<ΔInt> Ꮡz, ж<ΔInt> Ꮡx, ж<ΔInt> Ꮡy, ж<ΔInt> Ꮡm, bool slow) {
+internal static ж<Int> exp⁔(/*this*/ ж<Int> Ꮡz, ж<Int> Ꮡx, ж<Int> Ꮡy, ж<Int> Ꮡm, bool slow) {
     ref var z = ref Ꮡz.DerefOrNull();
     ref var x = ref Ꮡx.DerefOrNull();
     ref var y = ref Ꮡy.DerefOrNull();
@@ -660,7 +660,7 @@ internal static ж<ΔInt> exp(this ж<ΔInt> Ꮡz, ж<ΔInt> Ꮡx, ж<ΔInt> Ꮡ
             return Ꮡz.SetInt64(1);
         }
         // for y < 0: x**y mod m == (x**(-1))**|y| mod m
-        var inverse = @new<ΔInt>().ModInverse(Ꮡx, Ꮡm);
+        var inverse = @new<Int>().ModInverse(Ꮡx, Ꮡm);
         if (inverse == nil) {
             return default;
         }
@@ -668,10 +668,10 @@ internal static ж<ΔInt> exp(this ж<ΔInt> Ꮡz, ж<ΔInt> Ꮡx, ж<ΔInt> Ꮡ
     }
     var yWords = y.abs;
 
-    Δnat mWords = default;
+    nat mWords = default;
     if (Ꮡm != nil) {
         if (Ꮡz == Ꮡm || alias(z.abs, m.abs)) {
-            Ꮡm = @new<ΔInt>().Set(Ꮡm); m = ref Ꮡm.DerefOrNull();
+            Ꮡm = @new<Int>().Set(Ꮡm); m = ref Ꮡm.DerefOrNull();
         }
         mWords = m.abs; // m.abs may be nil for m == 0
     }
@@ -698,7 +698,7 @@ internal static ж<ΔInt> exp(this ж<ΔInt> Ꮡz, ж<ΔInt> Ꮡx, ж<ΔInt> Ꮡ
 // If a == 0 and b != 0, GCD sets z = |b|, x = 0, y = sign(b) * 1.
 //
 // If a != 0 and b == 0, GCD sets z = |a|, x = sign(a) * 1, y = 0.
-public static ж<ΔInt> GCD(this ж<ΔInt> Ꮡz, ж<ΔInt> Ꮡx, ж<ΔInt> Ꮡy, ж<ΔInt> Ꮡa, ж<ΔInt> Ꮡb) {
+internal static ж<Int> GCD⁔(/*this*/ ж<Int> Ꮡz, ж<Int> Ꮡx, ж<Int> Ꮡy, ж<Int> Ꮡa, ж<Int> Ꮡb) {
     ref var z = ref Ꮡz.DerefOrNull();
     ref var x = ref Ꮡx.DerefOrNull();
     ref var y = ref Ꮡy.DerefOrNull();
@@ -750,7 +750,7 @@ public static ж<ΔInt> GCD(this ж<ΔInt> Ꮡz, ж<ΔInt> Ꮡx, ж<ΔInt> Ꮡy,
 // we use 'even' to track the sign of the cosequences.
 // For even iterations: u0, v1 >= 0 && u1, v0 <= 0
 // For odd  iterations: u0, v1 <= 0 && u1, v0 >= 0
-internal static (Word u0, Word u1, Word v0, Word v1, bool even) lehmerSimulate(ref ΔInt A, ref ΔInt B) {
+internal static (Word u0, Word u1, Word v0, Word v1, bool even) lehmerSimulate(ref Int A, ref Int B) {
     Word u0 = default;
     Word u1 = default;
     Word v0 = default;
@@ -818,7 +818,7 @@ internal static (Word u0, Word u1, Word v0, Word v1, bool even) lehmerSimulate(r
 // For even == true: u0, v1 >= 0 && u1, v0 <= 0
 // For even == false: u0, v1 <= 0 && u1, v0 >= 0
 // q, r, s, t are temporary variables to avoid allocations in the multiplication.
-internal static void lehmerUpdate(ж<ΔInt> A, ж<ΔInt> B, ж<ΔInt> q, ж<ΔInt> r, Word u0, Word u1, Word v0, Word v1, bool even) {
+internal static void lehmerUpdate(ж<Int> A, ж<Int> B, ж<Int> q, ж<Int> r, Word u0, Word u1, Word v0, Word v1, bool even) {
     mulW(ref (q).DerefOrNull(), ref (B).DerefOrNull(), even, v0);
     mulW(ref (r).DerefOrNull(), ref (A).DerefOrNull(), even, u1);
     mulW(ref (A).DerefOrNull(), ref (A).DerefOrNull(), !even, u0);
@@ -829,7 +829,7 @@ internal static void lehmerUpdate(ж<ΔInt> A, ж<ΔInt> B, ж<ΔInt> q, ж<ΔIn
 
 // mulW sets z = x * (-?)w
 // where the minus sign is present when neg is true.
-internal static void mulW(ref ΔInt z, ref ΔInt x, bool neg, Word w) {
+internal static void mulW(ref Int z, ref Int x, bool neg, Word w) {
     z.abs = z.abs.mulAddWW(x.abs, w, 0);
     z.neg = x.neg != neg;
 }
@@ -837,7 +837,7 @@ internal static void mulW(ref ΔInt z, ref ΔInt x, bool neg, Word w) {
 // euclidUpdate performs a single step of the Euclidean GCD algorithm
 // if extended is true, it also updates the cosequence Ua, Ub.
 // q and r are used as temporaries; the initial values are ignored.
-internal static (ж<ΔInt> nA, ж<ΔInt> nB, ж<ΔInt> nr, ж<ΔInt> nUa, ж<ΔInt> nUb) euclidUpdate(ж<ΔInt> A, ж<ΔInt> B, ж<ΔInt> ᏑUa, ж<ΔInt> ᏑUb, ж<ΔInt> q, ж<ΔInt> r, bool extended) {
+internal static (ж<Int> nA, ж<Int> nB, ж<Int> nr, ж<Int> nUa, ж<Int> nUb) euclidUpdate(ж<Int> A, ж<Int> B, ж<Int> ᏑUa, ж<Int> ᏑUb, ж<Int> q, ж<Int> r, bool extended) {
     ref var Ua = ref ᏑUa.DerefOrNull();
     ref var Ub = ref ᏑUb.DerefOrNull();
 
@@ -863,30 +863,30 @@ internal static (ж<ΔInt> nA, ж<ΔInt> nB, ж<ΔInt> nr, ж<ΔInt> nUa, ж<ΔI
 // Design and Implementation of Symbolic Computation Systems, pp 45-58.
 // The cosequences are updated according to Algorithm 10.45 from
 // Cohen et al. "Handbook of Elliptic and Hyperelliptic Curve Cryptography" pp 192.
-internal static ж<ΔInt> lehmerGCD(this ж<ΔInt> Ꮡz, ж<ΔInt> Ꮡx, ж<ΔInt> Ꮡy, ж<ΔInt> Ꮡa, ж<ΔInt> b) {
+internal static ж<Int> lehmerGCD⁔(/*this*/ ж<Int> Ꮡz, ж<Int> Ꮡx, ж<Int> Ꮡy, ж<Int> Ꮡa, ж<Int> b) {
     ref var x = ref Ꮡx.DerefOrNull();
     ref var y = ref Ꮡy.DerefOrNull();
     ref var a = ref Ꮡa.DerefOrNull();
 
-    ж<ΔInt> A = default;
-    ж<ΔInt> B = default;
-    ж<ΔInt> Ua = default;
-    ж<ΔInt> Ub = default;
+    ж<Int> A = default;
+    ж<Int> B = default;
+    ж<Int> Ua = default;
+    ж<Int> Ub = default;
 
-    A = @new<ΔInt>().Abs(Ꮡa);
-    B = @new<ΔInt>().Abs(b);
+    A = @new<Int>().Abs(Ꮡa);
+    B = @new<Int>().Abs(b);
 
     var extended = Ꮡx != nil || Ꮡy != nil;
 
     if (extended) {
         // Ua (Ub) tracks how many times input a has been accumulated into A (B).
-        Ua = @new<ΔInt>().SetInt64(1);
-        Ub = @new<ΔInt>();
+        Ua = @new<Int>().SetInt64(1);
+        Ub = @new<Int>();
     }
 
     // temp variables for multiprecision update
-    var q = @new<ΔInt>();
-    var r = @new<ΔInt>();
+    var q = @new<Int>();
+    var r = @new<Int>();
 
     // ensure A >= B
     if (A.abs.cmp(B.abs) < 0) {
@@ -989,7 +989,7 @@ internal static ж<ΔInt> lehmerGCD(this ж<ΔInt> Ꮡz, ж<ΔInt> Ꮡx, ж<ΔIn
 //
 // As this uses the [math/rand] package, it must not be used for
 // security-sensitive work. Use [crypto/rand.Int] instead.
-public static ж<ΔInt> Rand(this ж<ΔInt> Ꮡz, ж<rand.Rand> rnd, ж<ΔInt> Ꮡn) {
+internal static ж<Int> Rand⁔(/*this*/ ж<Int> Ꮡz, ж<rand.Rand> rnd, ж<Int> Ꮡn) {
     ref var z = ref Ꮡz.DerefOrNull();
     ref var n = ref Ꮡn.DerefOrNull();
 
@@ -1000,7 +1000,8 @@ public static ж<ΔInt> Rand(this ж<ΔInt> Ꮡz, ж<rand.Rand> rnd, ж<ΔInt> �
         return Ꮡz;
     }
     z.neg = false;
-    z.abs = z.abs.random(rnd, n.abs, n.abs.bitLen());
+    var evalᴛ1 = n.abs.bitLen();
+    z.abs = z.abs.random(rnd, n.abs, evalᴛ1);
     return Ꮡz;
 }
 
@@ -1008,21 +1009,21 @@ public static ж<ΔInt> Rand(this ж<ΔInt> Ꮡz, ж<rand.Rand> rnd, ж<ΔInt> �
 // and returns z. If g and n are not relatively prime, g has no multiplicative
 // inverse in the ring ℤ/nℤ.  In this case, z is unchanged and the return value
 // is nil. If n == 0, a division-by-zero run-time panic occurs.
-public static ж<ΔInt> ModInverse(this ж<ΔInt> Ꮡz, ж<ΔInt> Ꮡg, ж<ΔInt> Ꮡn) {
+internal static ж<Int> ModInverse⁔(/*this*/ ж<Int> Ꮡz, ж<Int> Ꮡg, ж<Int> Ꮡn) {
     ref var g = ref Ꮡg.DerefOrNull();
     ref var n = ref Ꮡn.DerefOrNull();
 
     // GCD expects parameters a and b to be > 0.
     if (n.neg) {
-        ref var n2 = ref heap(new ΔInt(), out var Ꮡn2);
+        ref var n2 = ref heap(new Int(), out var Ꮡn2);
         Ꮡn = Ꮡn2.Neg(Ꮡn); n = ref Ꮡn.DerefOrNull();
     }
     if (g.neg) {
-        ref var g2 = ref heap(new ΔInt(), out var Ꮡg2);
+        ref var g2 = ref heap(new Int(), out var Ꮡg2);
         Ꮡg = Ꮡg2.Mod(Ꮡg, Ꮡn); g = ref Ꮡg.DerefOrNull();
     }
-    ref var d = ref heap(new ΔInt(), out var Ꮡd);
-    ref var x = ref heap(new ΔInt(), out var Ꮡx);
+    ref var d = ref heap(new Int(), out var Ꮡd);
+    ref var x = ref heap(new Int(), out var Ꮡx);
     Ꮡd.GCD(Ꮡx, nil, Ꮡg, Ꮡn);
 
     // if and only if d==1, g and n are relatively prime
@@ -1040,14 +1041,14 @@ public static ж<ΔInt> ModInverse(this ж<ΔInt> Ꮡz, ж<ΔInt> Ꮡg, ж<ΔInt
     return Ꮡz;
 }
 
-internal static Δnat modInverse(this Δnat z, Δnat g, Δnat n) {
+internal static nat modInverse⁔(/*this*/ nat z, nat g, nat n) {
     // TODO(rsc): ModInverse should be implemented in terms of this function.
-    return (Ꮡ(new ΔInt(abs: z))).ModInverse(Ꮡ(new ΔInt(abs: g)), Ꮡ(new ΔInt(abs: n))).abs;
+    return (Ꮡ(new Int(abs: z))).ModInverse(Ꮡ(new Int(abs: g)), Ꮡ(new Int(abs: n))).abs;
 }
 
 // Jacobi returns the Jacobi symbol (x/y), either +1, -1, or 0.
 // The y argument must be an odd integer.
-public static nint Jacobi(ж<ΔInt> x, ж<ΔInt> Ꮡy) {
+public static nint Jacobi(ж<Int> x, ж<Int> Ꮡy) {
     ref var y = ref Ꮡy.DerefOrNull();
 
     if (len(y.abs) == 0 || (Word)(y.abs[0] & 1) == 0) {
@@ -1058,9 +1059,9 @@ public static nint Jacobi(ж<ΔInt> x, ж<ΔInt> Ꮡy) {
     // "The Yacas Book of Algorithms":
     // http://yacas.sourceforge.net/Algo.book.pdf
 
-    ref var a = ref heap(new ΔInt(), out var Ꮡa);
-    ref var b = ref heap(new ΔInt(), out var Ꮡb);
-    ref var c = ref heap(new ΔInt(), out var Ꮡc);
+    ref var a = ref heap(new Int(), out var Ꮡa);
+    ref var b = ref heap(new Int(), out var Ꮡb);
+    ref var c = ref heap(new Int(), out var Ꮡc);
     Ꮡa.Set(x);
     Ꮡb.Set(Ꮡy);
     nint j = 1;
@@ -1112,10 +1113,10 @@ public static nint Jacobi(ж<ΔInt> x, ж<ΔInt> Ꮡy) {
 //
 // to calculate the square root of any quadratic residue mod p quickly for 3
 // mod 4 primes.
-internal static ж<ΔInt> modSqrt3Mod4Prime(this ж<ΔInt> Ꮡz, ж<ΔInt> x, ж<ΔInt> p) {
-    var e = @new<ΔInt>().Add(p, intOne); // e = p + 1
-    e.Rsh(e, 2);                         // e = (p + 1) / 4
-    Ꮡz.Exp(x, e, p);                     // z = x^e mod p
+internal static ж<Int> modSqrt3Mod4Prime⁔(/*this*/ ж<Int> Ꮡz, ж<Int> x, ж<Int> p) {
+    var e = @new<Int>().Add(p, intOne); // e = p + 1
+    e.Rsh(e, 2);                        // e = (p + 1) / 4
+    Ꮡz.Exp(x, e, p);                    // z = x^e mod p
     return Ꮡz;
 }
 
@@ -1127,13 +1128,13 @@ internal static ж<ΔInt> modSqrt3Mod4Prime(this ж<ΔInt> Ꮡz, ж<ΔInt> x, ж
 //
 // to calculate the square root of any quadratic residue mod p quickly for 5
 // mod 8 primes.
-internal static ж<ΔInt> modSqrt5Mod8Prime(this ж<ΔInt> Ꮡz, ж<ΔInt> x, ж<ΔInt> p) {
+internal static ж<Int> modSqrt5Mod8Prime⁔(/*this*/ ж<Int> Ꮡz, ж<Int> x, ж<Int> p) {
     // p == 5 mod 8 implies p = e*8 + 5
     // e is the quotient and 5 the remainder on division by 8
-    var e = @new<ΔInt>().Rsh(p, 3);  // e = (p - 5) / 8
-    var tx = @new<ΔInt>().Lsh(x, 1); // tx = 2*x
-    var alpha = @new<ΔInt>().Exp(tx, e, p);
-    var beta = @new<ΔInt>().Mul(alpha, alpha);
+    var e = @new<Int>().Rsh(p, 3);  // e = (p - 5) / 8
+    var tx = @new<Int>().Lsh(x, 1); // tx = 2*x
+    var alpha = @new<Int>().Exp(tx, e, p);
+    var beta = @new<Int>().Mul(alpha, alpha);
     beta.Mod(beta, p);
     beta.Mul(beta, tx);
     beta.Mod(beta, p);
@@ -1147,15 +1148,15 @@ internal static ж<ΔInt> modSqrt5Mod8Prime(this ж<ΔInt> Ꮡz, ж<ΔInt> x, ж
 
 // modSqrtTonelliShanks uses the Tonelli-Shanks algorithm to find the square
 // root of a quadratic residue modulo any prime.
-internal static ж<ΔInt> modSqrtTonelliShanks(this ж<ΔInt> Ꮡz, ж<ΔInt> x, ж<ΔInt> p) {
+internal static ж<Int> modSqrtTonelliShanks⁔(/*this*/ ж<Int> Ꮡz, ж<Int> x, ж<Int> p) {
     // Break p-1 into s*2^e such that s is odd.
-    ref var s = ref heap(new ΔInt(), out var Ꮡs);
+    ref var s = ref heap(new Int(), out var Ꮡs);
     Ꮡs.Sub(p, intOne);
     nuint e = s.abs.trailingZeroBits();
     Ꮡs.Rsh(Ꮡs, e);
 
     // find some non-square n
-    ref var n = ref heap(new ΔInt(), out var Ꮡn);
+    ref var n = ref heap(new Int(), out var Ꮡn);
     Ꮡn.SetInt64(2);
     while (Jacobi(Ꮡn, p) != -1) {
         Ꮡn.Add(Ꮡn, intOne);
@@ -1165,10 +1166,10 @@ internal static ж<ΔInt> modSqrtTonelliShanks(this ж<ΔInt> Ꮡz, ж<ΔInt> x,
     // section 6 of "Square roots from 1; 24, 51, 10 to Dan Shanks" by Ezra
     // Brown:
     // https://www.maa.org/sites/default/files/pdf/upload_library/22/Polya/07468342.di020786.02p0470a.pdf
-    ref var y = ref heap(new ΔInt(), out var Ꮡy);
-    ref var b = ref heap(new ΔInt(), out var Ꮡb);
-    ref var g = ref heap(new ΔInt(), out var Ꮡg);
-    ref var t = ref heap(new ΔInt(), out var Ꮡt);
+    ref var y = ref heap(new Int(), out var Ꮡy);
+    ref var b = ref heap(new Int(), out var Ꮡb);
+    ref var g = ref heap(new Int(), out var Ꮡg);
+    ref var t = ref heap(new Int(), out var Ꮡt);
     Ꮡy.Add(Ꮡs, intOne);
     Ꮡy.Rsh(Ꮡy, 1);
     Ꮡy.Exp(x, Ꮡy, p);  // y = x^((s+1)/2)
@@ -1201,7 +1202,7 @@ internal static ж<ΔInt> modSqrtTonelliShanks(this ж<ΔInt> Ꮡz, ж<ΔInt> x,
 // returns z. The modulus p must be an odd prime. If x is not a square mod p,
 // ModSqrt leaves z unchanged and returns nil. This function panics if p is
 // not an odd integer, its behavior is undefined if p is odd but not prime.
-public static ж<ΔInt> ModSqrt(this ж<ΔInt> Ꮡz, ж<ΔInt> Ꮡx, ж<ΔInt> Ꮡp) {
+internal static ж<Int> ModSqrt⁔(/*this*/ ж<Int> Ꮡz, ж<Int> Ꮡx, ж<Int> Ꮡp) {
     ref var x = ref Ꮡx.DerefOrNull();
     ref var p = ref Ꮡp.DerefOrNull();
 
@@ -1217,7 +1218,7 @@ public static ж<ΔInt> ModSqrt(this ж<ΔInt> Ꮡz, ж<ΔInt> Ꮡx, ж<ΔInt> �
         break;
     }}
     if (x.neg || Ꮡx.Cmp(Ꮡp) >= 0) { // ensure 0 <= x < p
-        Ꮡx = @new<ΔInt>().Mod(Ꮡx, Ꮡp); x = ref Ꮡx.DerefOrNull();
+        Ꮡx = @new<Int>().Mod(Ꮡx, Ꮡp); x = ref Ꮡx.DerefOrNull();
     }
 
     switch (ᐧ) {
@@ -1236,7 +1237,7 @@ public static ж<ΔInt> ModSqrt(this ж<ΔInt> Ꮡz, ж<ΔInt> Ꮡx, ж<ΔInt> �
 }
 
 // Lsh sets z = x << n and returns z.
-public static ж<ΔInt> Lsh(this ж<ΔInt> Ꮡz, ж<ΔInt> Ꮡx, nuint n) {
+internal static ж<Int> Lsh⁔(/*this*/ ж<Int> Ꮡz, ж<Int> Ꮡx, nuint n) {
     ref var z = ref Ꮡz.DerefOrNull();
     ref var x = ref Ꮡx.DerefOrNull();
 
@@ -1246,7 +1247,7 @@ public static ж<ΔInt> Lsh(this ж<ΔInt> Ꮡz, ж<ΔInt> Ꮡx, nuint n) {
 }
 
 // Rsh sets z = x >> n and returns z.
-public static ж<ΔInt> Rsh(this ж<ΔInt> Ꮡz, ж<ΔInt> Ꮡx, nuint n) {
+internal static ж<Int> Rsh⁔(/*this*/ ж<Int> Ꮡz, ж<Int> Ꮡx, nuint n) {
     ref var z = ref Ꮡz.DerefOrNull();
     ref var x = ref Ꮡx.DerefOrNull();
 
@@ -1266,7 +1267,7 @@ public static ж<ΔInt> Rsh(this ж<ΔInt> Ꮡz, ж<ΔInt> Ꮡx, nuint n) {
 
 // Bit returns the value of the i'th bit of x. That is, it
 // returns (x>>i)&1. The bit index i must be >= 0.
-public static nuint Bit(this ref ΔInt x, nint i) {
+internal static nuint Bit⁔(/*this*/ ref Int x, nint i) {
     if (i == 0) {
         // optimization for common case: odd/even test of x
         if (len(x.abs) > 0) {
@@ -1278,7 +1279,7 @@ public static nuint Bit(this ref ΔInt x, nint i) {
         throw panic("negative bit index");
     }
     if (x.neg) {
-        var t = ((Δnat)default).sub(x.abs, natOne);
+        var t = ((nat)default).sub(x.abs, natOne);
         return t.bit((nuint)i) ^ 1;
     }
 
@@ -1290,7 +1291,7 @@ public static nuint Bit(this ref ΔInt x, nint i) {
 //   - if b is 1, SetBit sets z = x | (1 << i);
 //   - if b is 0, SetBit sets z = x &^ (1 << i);
 //   - if b is not 0 or 1, SetBit will panic.
-public static ж<ΔInt> SetBit(this ж<ΔInt> Ꮡz, ж<ΔInt> Ꮡx, nint i, nuint b) {
+internal static ж<Int> SetBit⁔(/*this*/ ж<Int> Ꮡz, ж<Int> Ꮡx, nint i, nuint b) {
     ref var z = ref Ꮡz.DerefOrNull();
     ref var x = ref Ꮡx.DerefOrNull();
 
@@ -1310,7 +1311,7 @@ public static ж<ΔInt> SetBit(this ж<ΔInt> Ꮡz, ж<ΔInt> Ꮡx, nint i, nuin
 }
 
 // And sets z = x & y and returns z.
-public static ж<ΔInt> And(this ж<ΔInt> Ꮡz, ж<ΔInt> Ꮡx, ж<ΔInt> Ꮡy) {
+internal static ж<Int> And⁔(/*this*/ ж<Int> Ꮡz, ж<Int> Ꮡx, ж<Int> Ꮡy) {
     ref var z = ref Ꮡz.DerefOrNull();
     ref var x = ref Ꮡx.DerefOrNull();
     ref var y = ref Ꮡy.DerefOrNull();
@@ -1318,9 +1319,10 @@ public static ж<ΔInt> And(this ж<ΔInt> Ꮡz, ж<ΔInt> Ꮡx, ж<ΔInt> Ꮡy)
     if (x.neg == y.neg) {
         if (x.neg) {
             // (-x) & (-y) == ^(x-1) & ^(y-1) == ^((x-1) | (y-1)) == -(((x-1) | (y-1)) + 1)
-            var x1 = ((Δnat)default).sub(x.abs, natOne);
-            var y1Δ1 = ((Δnat)default).sub(y.abs, natOne);
-            z.abs = z.abs.add(z.abs.or(x1, y1Δ1), natOne);
+            var x1 = ((nat)default).sub(x.abs, natOne);
+            var y1Δ1 = ((nat)default).sub(y.abs, natOne);
+            var evalᴛ1 = z.abs.or(x1, y1Δ1);
+            z.abs = z.abs.add(evalᴛ1, natOne);
             z.neg = true; // z cannot be zero if x and y are negative
             return Ꮡz;
         }
@@ -1337,14 +1339,14 @@ public static ж<ΔInt> And(this ж<ΔInt> Ꮡz, ж<ΔInt> Ꮡx, ж<ΔInt> Ꮡy)
     }
 
     // x & (-y) == x & ^(y-1) == x &^ (y-1)
-    var y1 = ((Δnat)default).sub(y.abs, natOne);
+    var y1 = ((nat)default).sub(y.abs, natOne);
     z.abs = z.abs.andNot(x.abs, y1);
     z.neg = false;
     return Ꮡz;
 }
 
 // AndNot sets z = x &^ y and returns z.
-public static ж<ΔInt> AndNot(this ж<ΔInt> Ꮡz, ж<ΔInt> Ꮡx, ж<ΔInt> Ꮡy) {
+internal static ж<Int> AndNot⁔(/*this*/ ж<Int> Ꮡz, ж<Int> Ꮡx, ж<Int> Ꮡy) {
     ref var z = ref Ꮡz.DerefOrNull();
     ref var x = ref Ꮡx.DerefOrNull();
     ref var y = ref Ꮡy.DerefOrNull();
@@ -1352,8 +1354,8 @@ public static ж<ΔInt> AndNot(this ж<ΔInt> Ꮡz, ж<ΔInt> Ꮡx, ж<ΔInt> �
     if (x.neg == y.neg) {
         if (x.neg) {
             // (-x) &^ (-y) == ^(x-1) &^ ^(y-1) == ^(x-1) & (y-1) == (y-1) &^ (x-1)
-            var x1 = ((Δnat)default).sub(x.abs, natOne);
-            var y1Δ1 = ((Δnat)default).sub(y.abs, natOne);
+            var x1 = ((nat)default).sub(x.abs, natOne);
+            var y1Δ1 = ((nat)default).sub(y.abs, natOne);
             z.abs = z.abs.andNot(y1Δ1, x1);
             z.neg = false;
             return Ꮡz;
@@ -1367,21 +1369,22 @@ public static ж<ΔInt> AndNot(this ж<ΔInt> Ꮡz, ж<ΔInt> Ꮡx, ж<ΔInt> �
 
     if (x.neg) {
         // (-x) &^ y == ^(x-1) &^ y == ^(x-1) & ^y == ^((x-1) | y) == -(((x-1) | y) + 1)
-        var x1 = ((Δnat)default).sub(x.abs, natOne);
-        z.abs = z.abs.add(z.abs.or(x1, y.abs), natOne);
+        var x1 = ((nat)default).sub(x.abs, natOne);
+        var evalᴛ1 = z.abs.or(x1, y.abs);
+        z.abs = z.abs.add(evalᴛ1, natOne);
         z.neg = true; // z cannot be zero if x is negative and y is positive
         return Ꮡz;
     }
 
     // x &^ (-y) == x &^ ^(y-1) == x & (y-1)
-    var y1 = ((Δnat)default).sub(y.abs, natOne);
+    var y1 = ((nat)default).sub(y.abs, natOne);
     z.abs = z.abs.and(x.abs, y1);
     z.neg = false;
     return Ꮡz;
 }
 
 // Or sets z = x | y and returns z.
-public static ж<ΔInt> Or(this ж<ΔInt> Ꮡz, ж<ΔInt> Ꮡx, ж<ΔInt> Ꮡy) {
+internal static ж<Int> Or⁔(/*this*/ ж<Int> Ꮡz, ж<Int> Ꮡx, ж<Int> Ꮡy) {
     ref var z = ref Ꮡz.DerefOrNull();
     ref var x = ref Ꮡx.DerefOrNull();
     ref var y = ref Ꮡy.DerefOrNull();
@@ -1389,9 +1392,10 @@ public static ж<ΔInt> Or(this ж<ΔInt> Ꮡz, ж<ΔInt> Ꮡx, ж<ΔInt> Ꮡy) 
     if (x.neg == y.neg) {
         if (x.neg) {
             // (-x) | (-y) == ^(x-1) | ^(y-1) == ^((x-1) & (y-1)) == -(((x-1) & (y-1)) + 1)
-            var x1 = ((Δnat)default).sub(x.abs, natOne);
-            var y1Δ1 = ((Δnat)default).sub(y.abs, natOne);
-            z.abs = z.abs.add(z.abs.and(x1, y1Δ1), natOne);
+            var x1 = ((nat)default).sub(x.abs, natOne);
+            var y1Δ1 = ((nat)default).sub(y.abs, natOne);
+            var evalᴛ1 = z.abs.and(x1, y1Δ1);
+            z.abs = z.abs.add(evalᴛ1, natOne);
             z.neg = true; // z cannot be zero if x and y are negative
             return Ꮡz;
         }
@@ -1408,14 +1412,15 @@ public static ж<ΔInt> Or(this ж<ΔInt> Ꮡz, ж<ΔInt> Ꮡx, ж<ΔInt> Ꮡy) 
     }
 
     // x | (-y) == x | ^(y-1) == ^((y-1) &^ x) == -(^((y-1) &^ x) + 1)
-    var y1 = ((Δnat)default).sub(y.abs, natOne);
-    z.abs = z.abs.add(z.abs.andNot(y1, x.abs), natOne);
+    var y1 = ((nat)default).sub(y.abs, natOne);
+    var evalᴛ2 = z.abs.andNot(y1, x.abs);
+    z.abs = z.abs.add(evalᴛ2, natOne);
     z.neg = true; // z cannot be zero if one of x or y is negative
     return Ꮡz;
 }
 
 // Xor sets z = x ^ y and returns z.
-public static ж<ΔInt> Xor(this ж<ΔInt> Ꮡz, ж<ΔInt> Ꮡx, ж<ΔInt> Ꮡy) {
+internal static ж<Int> Xor⁔(/*this*/ ж<Int> Ꮡz, ж<Int> Ꮡx, ж<Int> Ꮡy) {
     ref var z = ref Ꮡz.DerefOrNull();
     ref var x = ref Ꮡx.DerefOrNull();
     ref var y = ref Ꮡy.DerefOrNull();
@@ -1423,8 +1428,8 @@ public static ж<ΔInt> Xor(this ж<ΔInt> Ꮡz, ж<ΔInt> Ꮡx, ж<ΔInt> Ꮡy)
     if (x.neg == y.neg) {
         if (x.neg) {
             // (-x) ^ (-y) == ^(x-1) ^ ^(y-1) == (x-1) ^ (y-1)
-            var x1 = ((Δnat)default).sub(x.abs, natOne);
-            var y1Δ1 = ((Δnat)default).sub(y.abs, natOne);
+            var x1 = ((nat)default).sub(x.abs, natOne);
+            var y1Δ1 = ((nat)default).sub(y.abs, natOne);
             z.abs = z.abs.xor(x1, y1Δ1);
             z.neg = false;
             return Ꮡz;
@@ -1442,14 +1447,15 @@ public static ж<ΔInt> Xor(this ж<ΔInt> Ꮡz, ж<ΔInt> Ꮡx, ж<ΔInt> Ꮡy)
     }
 
     // x ^ (-y) == x ^ ^(y-1) == ^(x ^ (y-1)) == -((x ^ (y-1)) + 1)
-    var y1 = ((Δnat)default).sub(y.abs, natOne);
-    z.abs = z.abs.add(z.abs.xor(x.abs, y1), natOne);
+    var y1 = ((nat)default).sub(y.abs, natOne);
+    var evalᴛ1 = z.abs.xor(x.abs, y1);
+    z.abs = z.abs.add(evalᴛ1, natOne);
     z.neg = true; // z cannot be zero if only one of x or y is negative
     return Ꮡz;
 }
 
 // Not sets z = ^x and returns z.
-public static ж<ΔInt> Not(this ж<ΔInt> Ꮡz, ж<ΔInt> Ꮡx) {
+internal static ж<Int> Not⁔(/*this*/ ж<Int> Ꮡz, ж<Int> Ꮡx) {
     ref var z = ref Ꮡz.DerefOrNull();
     ref var x = ref Ꮡx.DerefOrNull();
 
@@ -1468,7 +1474,7 @@ public static ж<ΔInt> Not(this ж<ΔInt> Ꮡz, ж<ΔInt> Ꮡx) {
 
 // Sqrt sets z to ⌊√x⌋, the largest integer such that z² ≤ x, and returns z.
 // It panics if x is negative.
-public static ж<ΔInt> Sqrt(this ж<ΔInt> Ꮡz, ж<ΔInt> Ꮡx) {
+internal static ж<Int> Sqrt⁔(/*this*/ ж<Int> Ꮡz, ж<Int> Ꮡx) {
     ref var z = ref Ꮡz.DerefOrNull();
     ref var x = ref Ꮡx.DerefOrNull();
 

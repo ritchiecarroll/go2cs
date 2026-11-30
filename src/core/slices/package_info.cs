@@ -14,6 +14,9 @@
 
 using go;
 using static go.slices_package;
+using System.ComponentModel;
+using System.Diagnostics;
+using System.Runtime.CompilerServices;
 
 // For encountered type alias declarations, e.g., `type Table = map[string]int`,
 // go2cs code converter will generate a `global using` statement for the alias in
@@ -55,7 +58,7 @@ using static go.slices_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("slices/iter.go", "iter.cs", "AAocwoKCggAFEMKCgoLesoKCggAFEtKClKqirNKCgqyygoIAAhDSgoIAAhDygqaClLiC", "15-21:1;27-33:1;38-44:1;102-113:1")]
+[assembly: GoPositionMap("slices/iter.go", "iter.cs", "AAocwoKCggAFEMKCgoLesoKCggAFEtKAgICCgpCCqqKs0oKCrLKCggACENKCggACEPKCpoKUuII=", "15-21:1;27-33:1;38-44:1;51-53:1;102-113:1")]
 [assembly: GoPositionMap("slices/slices.go", "slices.cs", "AA4oAAgCgpSCgqYAAhAACAKClIKCgqYAAhQACgKCgpSCgqaClAACEAAIAoKClIKCpoKUqsKCgqaqwoKCpqiyqsIAAhYADAKUgoKUgoKUyoKCgpQADyDKAAcQ7u7u7gACEgAIApSCpoKCgq7igoKmgoKCpoIAAhAACQKUgpSCgoKUpoKUgoKCppSUgoKCAA0clIKCAA4elIKCgoKUgoKCggAHEIKCgq70grgAAhIACAKClIKCgoKCgriCpq7igpSCgoKCgoK4gqYAAhDygpSUlKrCAAIS4oKClIIABCiigoKCuKiygrzigoKCgtyCgpQAAhDygqaCgoKmgoKClA==")]
 [assembly: GoPositionMap("slices/sort.go", "sort.cs", "AAwg0oIAAhgACwKCqsKowoKCpqrCgoKmrOKClIKClKzSgpSCgoKmrOKClIKClKzSgpSCgoKmrgAIBKaSgpSClLgAAhQACQKmkoKUgpS4AAscgoKCgqaCqsI=")]
 [assembly: GoPositionMap("slices/zsortanyfunc.go", "zsortanyfunc.cs", "AAgUkoKCzqKCgoKClIKUgpSCuIKCgqaCuIKCAAMU4pSqgpSCgriCgriCgqaCgriCuIKC3IKCgqaClJKCgoKClIKCAAQSwoKkgpSClIKClIKClIKClIKUgpSCgpSCqqKCpIKClIKUgpSCgpSokpiCgoKmgqaCpqaCgoKUuIKCgpS4qqKCgoKUgoKClAAEFNKqlM6ClIKCpqaUpKS6koKClKiSgoKCqJKmgoKCgoKCuIKCuIKCkoKCgpSUgoKCgoKUgpQAAy4AFgi4goKCgoKUuIKU3LiCgoKCgpS4gpSmgoKSgoKUgpSUgoKClLiCgpSClIIAAxDCgpSCgoKUgrg=")]
@@ -63,6 +66,8 @@ using static go.slices_package;
 // </GoSourcePositionMaps>
 
 namespace go;
+
+using static go.slices_package;
 
 [GoPackage("slices")]
 public static partial class slices_package
@@ -89,3 +94,23 @@ public static partial class slices_package
     [GoInit] internal static void initᴛᴛimportꓸmathꓸbits() => builtin.initPackage(typeof(math.bits_package));
     // </ImportInitializers>
 }
+
+// A Go method is an extension method on its receiver type. The methods of one type are
+// in a class of their own beside the package class, so that a method and a package-level
+// type, constant or variable can share a name as they do in Go. Each class is declared
+// below with the type it holds the methods of; its blocks are in the converted sources,
+// in Go's declaration order.
+
+// <MethodHolders>
+[GoMethodHost(typeof(slices_package.xorshift)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class slicesᴛxorshift;
+// </MethodHolders>
+
+// A Go method's body sits in its package class beside its type, named with a trailing U+2054 (`String⁔`),
+// which no Go identifier can spell. The Go-named extension method its holder declares is a one-line
+// forwarder to that body: every call, interface and method set reads the forwarder, and the runtime names
+// the body's frame as the Go method.
+// <MethodForwarders>
+partial class slicesᴛxorshift {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static uint64 Next(this ref xorshift r) => slices_package.Next⁔(ref r);
+}
+// </MethodForwarders>

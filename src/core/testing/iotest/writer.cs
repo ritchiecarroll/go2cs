@@ -18,7 +18,7 @@ partial struct truncateWriter {
     internal int64 n;
 }
 
-internal static (nint n, error err) Write(this ref truncateWriter t, slice<byte> p) {
+internal static (nint n, error err) Write⁔(/*this*/ ref truncateWriter t, slice<byte> p) {
     nint n = default;
     error err = default;
 

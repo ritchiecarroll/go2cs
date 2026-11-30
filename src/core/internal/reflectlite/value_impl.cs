@@ -4,8 +4,25 @@
 // SPDX-License-Identifier: BSD-3-Clause
 // Use of this source code is governed by a BSD-style license
 // that can be found in the LICENSE file.
+//
+// Parts of this file are inspired by Go, whose notice they carry (license of record: LICENSES/BSD-3-Clause.txt):
+//
+// Copyright 2009 The Go Authors. All rights reserved.
+// Use of this source code is governed by a BSD-style
+// license that can be found in the LICENSE file.
+//
+// PROVENANCE, part by part:
+// - ValueOf, valueInterface, unpackEface, Value.Len, Value.Elem, Value.IsNil, Value.Set, methodName: INSPIRED BY
+//   src/internal/reflectlite/value.go, Go 1.26.11, funcs ValueOf, valueInterface, unpackEface, methodName; methods
+//   Value.Len, Value.Elem, Value.IsNil, Value.Set. Same contract over the managed value, Go's guards and panics kept.
+// - ifaceE2I, typedmemmove, unsafe_New, chanlen, maplen: bodies for the bodyless Go declarations of the same names in
+//   src/internal/reflectlite/value.go. Original go2cs code.
+// - makeReflectValue, unwrapShell, makeTypedValue: original go2cs code. Helpers over GoReflect.
 
 namespace go.@internal;
+
+using abi = go.@internal.abi_package;
+using static reflectlite_package;
 
 partial class reflectlite_package
 {
@@ -65,10 +82,17 @@ partial class reflectlite_package
     // makeReflectValue builds a Value carrying a boxed managed value. typ_ is the Phase-1
     // synthetic abi.Type (Kind_ classified from the value's System.Type); the flag holds the
     // Kind so Kind()/IsValid() resolve from value.cs unchanged.
+    //
+    // A value that arrives inside an interface SHELL is unwrapped here, once, exactly as reflect's
+    // makeReflectValue does it (see reflect/value_impl.cs): sort.Slice over a named slice held in
+    // an interface read Len 0 and sorted nothing. No identity token rides along in this package:
+    // its Value has no equality that reads the datum.
     internal static Value makeReflectValue(object? boxed)
     {
         if (boxed is null)
             return new Value(nil);
+
+        boxed = unwrapShell(boxed);
 
         ж<abi_package.Type> t = abi_package.TypeOf(boxed);
         Value v = new Value(t, default!, (flag)(uintptr)(uint8)GoReflect.KindOf(GoReflect.GoDynamicTypeOf(boxed)));
@@ -76,6 +100,24 @@ partial class reflectlite_package
         v.boxed = boxed;
 
         return v;
+    }
+
+    // unwrapShell mirrors reflect's: the structural chain first, then one adapter, and a shell
+    // around a NIL keeps the WHOLE shell, except over a null FUNC, which is the canonical nil func.
+    internal static object unwrapShell(object boxed)
+    {
+        object cur = boxed;
+
+        while (cur is IInterfaceAdapter { Value: not null } interfaceAdapter)
+            cur = interfaceAdapter.Value;
+
+        return cur switch
+        {
+            IжAdapter { Box: not null } pointerAdapter => pointerAdapter.Box,
+            IValueAdapter { Value: not null } valueAdapter => valueAdapter.Value,
+            IGoAdapter => (object?)GoReflect.NilFuncOf(cur) ?? boxed,
+            _ => cur
+        };
     }
 
     // makeTypedValue builds a Value typed by a STATIC System.Type (a slot's declared type), so
@@ -118,7 +160,7 @@ partial class reflectlite_package
         if (cur is not null)
             return cur;
 
-        abiꓸKind k = v.kind();
+        abi.Kind k = v.kind();
 
         // A nil FUNC packs as (type=func-type, value=nil) exactly as a nil pointer does —
         // GoReflect.CanonicalNilFunc, mirroring reflect's packInterfaceValue arm.
@@ -141,6 +183,8 @@ partial class reflectlite_package
     {
         return ValueOf(i);
     }
+
+} partial class reflectliteᴛValue {
 
     // Len returns v's length (v must be an Array, Chan, Map, Slice, or String).
     public static nint Len(this Value v)
@@ -165,7 +209,7 @@ partial class reflectlite_package
     // is v's value). A structurally nil pointer yields the invalid zero Value.
     public static Value Elem(this Value v)
     {
-        abiꓸKind k = v.kind();
+        abi.Kind k = v.kind();
 
         if (k == abi_package.Interface)
             return makeReflectValue(v.live);
@@ -252,9 +296,12 @@ partial class reflectlite_package
         GoReflect.WritePointerSlot(v.addrBox, marshalled);
     }
 
+} partial class reflectlite_package {
+
     // methodName returns a best-effort Go-shaped name of the calling reflectlite method for
     // panic messages — runtime.Caller has no managed form; walk the managed stack instead. The
-    // name is only ever observed in panic text.
+    // name is only ever observed in panic text. A Go method sits in its receiver type's holder,
+    // `reflectliteᴛValue`, which names the type as Go's symbol does.
     internal static @string methodName()
     {
         System.Diagnostics.StackTrace trace = new(2, false);
@@ -264,10 +311,15 @@ partial class reflectlite_package
             System.Reflection.MethodBase? method = trace.GetFrame(i)?.GetMethod();
             System.Type? decl = method?.DeclaringType;
 
-            if (method is null || decl is null)
+            if (method is null || decl is null || method.Name.StartsWith("mustBe"))
                 continue;
 
-            if (decl.Name.EndsWith("_package") && !method.Name.StartsWith("mustBe"))
+            int holderMark = decl.Name.IndexOf('ᴛ');
+
+            if (holderMark > 0)
+                return (@string)(decl.Name[..holderMark] + "." + decl.Name[(holderMark + 1)..] + "." + method.Name);
+
+            if (decl.Name.EndsWith("_package"))
                 return (@string)(decl.Name[..^"_package".Length] + "." + method.Name);
         }
 

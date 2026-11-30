@@ -1,15 +1,15 @@
 namespace go;
 
 using fmt = fmt_package;
-// blank import: unsafe_package (side effects only; no using emitted — a `using _` alias hijacks C# discards)
+// import _ "unsafe" (nothing to initialize)
 
 partial class main_package {
 
 /*linkname*/ internal static partial any clone(any m) {
-    return mapclone(m);
+    return builtin.mapclone(m);
 }
 
-internal static void Main() {
+internal static void main() {
     var m = new map<@string, nint>{["a"] = 1, ["b"] = 2, ["c"] = 3};
 
     var mc = clone(m)._<map<@string, nint>>();

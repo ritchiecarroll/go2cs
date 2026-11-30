@@ -9,7 +9,7 @@ using @internal;
 
 partial class os_package {
 
-internal static (FileInfo, error) lstatat(this ж<File> Ꮡf, @string name) {
+internal static (FileInfo, error) lstatat⁔(/*this*/ ж<File> Ꮡf, @string name) {
     ref var f = ref Ꮡf.DerefOrNull();
 
     if (stathook != nil) {

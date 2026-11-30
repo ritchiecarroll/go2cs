@@ -53,7 +53,7 @@ public class RuntimeErrorClassesTests
         Assert.IsNotNull(recovered, $"{site}: did not panic");
         Assert.AreEqual(goType, recovered.GetType().Name, $"{site}: the recovered value's Go type");
 
-        Assert.IsTrue(recovered._<Δruntime.ΔError>(out Δruntime.ΔError? error),
+        Assert.IsTrue(recovered._<Δruntime.Error>(out Δruntime.Error? error),
             $"{site}: recovered value {recovered} (type {recovered.GetType().FullName}) does not implement runtime.Error");
 
         Assert.AreEqual(want, error!.Error().ToString(), $"{site}: runtime.Error text");
@@ -150,7 +150,7 @@ public class RuntimeErrorClassesTests
         slice<nint> s = new(2);
 
         AssertRuntimeError(PanicValue(() => _ = new array<nint>(s, 4)), "boundsError", want, "[4]T(s)");
-        AssertRuntimeError(PanicValue(() => _ = array<nint>.Alias(s, 4)), "boundsError", want, "(*[4]T)(s)");
+        AssertRuntimeError(PanicValue(() => _ = go.array<nint>.Alias(s, 4)), "boundsError", want, "(*[4]T)(s)");
     }
 
     // ---- errorString: unsafe.Slice and unsafe.String refusals (runtime/unsafe.go:46,50,102,114) -------
@@ -193,6 +193,9 @@ public class RuntimeErrorClassesTests
                 (RuntimeErrorPanic.GrowSliceLenOutOfRange, "runtime error: growslice: len out of range"),
                 (() => RuntimeErrorPanic.ComparingUncomparableType("[]int"), "runtime error: comparing uncomparable type []int"),
                 (RuntimeErrorPanic.RangeFunctionContinued, "runtime error: range function continued iteration after function for loop body returned false"),
+                (RuntimeErrorPanic.RangeFunctionContinuedAfterPanic, "runtime error: range function continued iteration after loop body panic"),
+                (RuntimeErrorPanic.RangeFunctionContinuedAfterExit, "runtime error: range function continued iteration after whole loop exit"),
+                (RuntimeErrorPanic.RangeFunctionMissingPanic, "runtime error: range function recovered a loop body panic and did not resume panicking"),
                 (() => RuntimeErrorPanic.Panicwrap("value method main.T.M called using nil *T pointer"), "value method main.T.M called using nil *T pointer"),
                 (() => RuntimeErrorPanic.ArrayConversionLength(2, 4), "runtime error: cannot convert slice with length 2 to array or pointer to array with length 4"),
             ];

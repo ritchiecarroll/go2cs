@@ -10,7 +10,7 @@ using path;
 
 partial class main_package {
 
-internal static void Main() {
+internal static void main() {
     GoFrame ᒐ = default;
     try {
         var (dir, err) = os.MkdirTemp("", "statlayouttruth");
@@ -83,7 +83,7 @@ internal static void Main() {
 
         nint visited = 0;
         nint files = 0;
-        var werr = filepath.WalkDir(dir, error (@string p, fs.DirEntry d, error errΔ4) => {
+        var werr = filepath.WalkDir(dir, [GoFunc("main.func1")] error (@string p, fs.DirEntry d, error errΔ4) => {
             if (errΔ4 != nil) {
                 return errΔ4;
             }

@@ -51,7 +51,7 @@ Stop at the first one that fails.
 4. **The host reaches the services.** `proxy.golang.org`, `api.nuget.org`, `apiint.nugettest.org` (when the rehearsal
    takes the test gallery), `nugetgo.net` and `github.com`. The toolchain is the corpus Go (`go version`), with
    `GOTOOLCHAIN=local`, the .NET SDK and pwsh 7.
-   Free disk is preflighted as for any battery.
+   Free disk is preflighted as for any battery, counting the probe cache the conversion fills (trap 13).
 5. **`ID` is free on nuget.org.** This reads 404, or an index listing only this project's earlier versions (`id` is
    `ID` in lower case):
    ```
@@ -80,10 +80,17 @@ Stop at the first one that fails.
    Then `VR/validation/M/MODULE.md` exists, every package row carries an
    `Input digest`, and its disclosed and excluded declarations are read. COORD reads MODULE.md: it is what the
    package ships as VALIDATION.md.
-4. Convert the pack's input into another fresh root `PR`: `G -recurse=nuget -platforms P -go2cspath <T>/src <SRC> <PR>`.
+4. Convert the pack's input into another fresh root `PR`:
+   `G -recurse=nuget -stack-append=on -platforms P -go2cspath <T>/src <SRC> <PR>`. For a module with a proof,
+   `-stack-append=on` packs the emission step 2 validated: `-tests` turns the stack-append buffer on by default
+   and `-recurse=nuget` turns it off, and `GoInputDigest` records the mode, so a pack converted without it fails
+   step 5. The go.* standard-library
+   packages carry the buffer too. `Invoke-NugetgoRepack.ps1` and `nugetgo-pack.ps1` pass it.
    For a module whose `-LicenseSpdx` names Apache-2.0, add `-provenance`: its section 4(b) asks every modified file
    to carry a notice that it was changed, and the pack refuses a `PR` whose converted files lack go2cs's.
    `Invoke-NugetgoRepack.ps1` adds it from the module's row.
+   <!-- 2026-11-24 (P5, train 12): the owner ruled that a published module is packed with the stack-append hint on,
+        the emission its proof validated (COORD 2026-11-24 20:07Z, on P3's review of the -stack-append seat). -->
 5. **Gate: the binding.** Each library project under `PR/src/M` records a `GoInputDigest` equal to its MODULE.md row.
    The pack checks this again; reading it here catches a wrong binary before a pack runs.
 
@@ -136,6 +143,52 @@ RID's flavor, with every flavor's `go.*` dependencies. The pack prints which it 
 the pack builds a converter from its own tree. That matches `G` only when `G` was built from the same directory with
 the same toolchain.
 
+**Cgo** (COORD's ruling (a), 2026-11-21; *not yet publishable*). A module with a cgo package packs with
+`-Cgo -Zig <zig>`, where `<zig>` is the pinned zig of `.github/cgo-toolchain.ps1` (0.17.0), and `PR` converted with
+`-recurse=nuget -cgo`. Each flavor converts with `-cgo`, and its `CC` is that zig with the flavor's target
+(`x86_64-windows-gnu`, `x86_64-linux-gnu`, `x86_64-macos`, `aarch64-linux-gnu`, `aarch64-macos`). A cgo package's C binding is per
+target, so the package is always RID-specific, and differs from the layout above in three ways:
+- It carries every RID the release ships: win-x64, linux-x64, osx-x64, linux-arm64 and osx-arm64, each its own
+  flavor. NugetgoCgo.psm1 keeps an exclusion map, empty: a RID it names is left out of the pack, its flavors, VALIDATION.md,
+  `go2cs/source-metadata.txt` and the guard's message at once.
+  <!-- 2026-11-28 (P5, the cgo arm, claude/p5-cgo-osx-arm64): until it, "osx-arm64 is left out by name: the go.*
+       packages ship it their darwin/amd64 flavor, so it waits for true darwin/arm64 go.* assets. This amends the cgo
+       plan's R3, which refused to pack a cgo package for fewer RIDs than the release ships, for this one exclusion
+       only." D6 made the go.* osx-arm64 assets darwin/arm64, and the cgo arm packs osx-arm64 with zig aarch64-macos, so
+       R3 holds again unamended. -->
+- `lib/<tfm>/` holds the windows flavor's **reference** assemblies, never an implementation. NuGet falls back to
+  `lib/` for a RID with no `runtimes/` folder of its own, and a reference assembly refuses to load there, where an
+  implementation would bind another target's C.
+- `build/<id>.targets`, and the same file under `buildTransitive/` for a consumer that reaches the package through a
+  project reference, fails a consumer build with `NUGETGOCGO001` when the build's RID has no `runtimes/<rid>/lib/`
+  folder in the package. That RID is `-r`'s, or the .NET SDK's own for a portable build, so a portable build on an
+  unpacked host is refused even when it will run elsewhere: build with `-r` and a packed RID. The guard reads the set
+  from the package's folders, so osx-arm64 joined by being packed, with no change to the guard. A portable build made
+  on a packed host and run on linux-musl takes `runtimes/linux-x64` by .NET's RID fallback, whose C binding is glibc's.
+  There the package's `go.lib` refuses those bindings at load, before any C call: its run-time target check.
+
+The read-back also checks R7: each RID's assembly has exactly the public surface of `lib/`'s reference assembly
+(ApiCompat, strict mode). **A `-Cgo` pack is pushed only when the `go.lib` it was packed against carries the run-time
+target check**, which its `go2cs/source-metadata.txt` records (`a6:`). Before it pushes anything, `src/_nugetpush.ps1`
+refuses a `-Cgo` package without that record: one whose `build/<id>.targets` carries `NUGETGOCGO001`, or whose `lib/`
+holds a reference assembly beside `runtimes/`. `-Cgo` runs under
+PowerShell 7 only.
+
+**A local closure** (`-LocalClosure <folder>`; COORD's ruling (1) for the cgo item's hosted proof, 2026-11-22). Before a
+published `go.lib` declares A6, a `-Cgo` pack can be made only against `go.*` packages built from the tree. The folder
+is a NuGet folder feed that holds them. The switch is accepted only with `-RehearsalSuffix` and `-Cgo`, and it is
+refused with `-Release`.
+- Every `go.*` package restores from that folder alone, through package source mapping.
+- The published-closure check is replaced by one that each restored `go.*` package is `-ClosureVersion` and
+  byte-equal to the folder's nupkg (SHA-512).
+- `go2cs/source-metadata.txt` records `local-closure:`. `src/_nugetpush.ps1` refuses any package that carries it, and
+  so does `Assert-NugetgoPushable.ps1` before a hand push, so a local-closure pack is never pushed.
+
+Every pack also refuses a `GoPositionMap` record whose Go file is an absolute path or a Go build-cache file, and names
+the record. It checks each `package_info.cs` before it builds, and each packed assembly after the pack. A packed
+record names its file the way `go build -trimpath` does (`<module>@<version>/<file>`). Until the cgo item's increment
+1c, the `-cgo` route recorded the build-cache file that cmd/cgo wrote for each `import "C"` source.
+
 The package README is `PR/src/M/nuget/README.md`, in the style of the `go.*` packages (owner, 2026-10-10). The pack
 writes it on the first pack (see *Customizing the package page* below). Its generated block holds the description,
 whose module path links the Go source at its version, a badge row, and the license line. There is no "PROOF:" in it
@@ -155,7 +208,7 @@ The package page belongs to the module's author; the pack keeps its facts true (
   it. From then on the file is the author's: retitle it, rewrite the synopsis, add sections.
 - **The generated block** lies between `[//]: # (nugetgo:generated:begin)` and `[//]: # (nugetgo:generated:end)`.
   Every pack rewrites it from what it measured: the callout with the Go-source link and the security caveat, the
-  Tests, C# Source, Go module and go2cs badges, the license line (which links the Go source and the conversion
+  converted-by, Tests, C# Source, Go module and go2cs badges, the license line (which links the Go source and the conversion
   repository at `nuget-<PV>`), the release line (the package is compiled against the go.* release `-ClosureVersion`
   names, and a release that changes a package's public shape takes the package's rebuild), and the artwork line when
   the icon is go2cs's.
@@ -213,8 +266,13 @@ The rehearsal runs on the test gallery, or from a local folder feed (*From a loc
 1. **Owner:** push the REHEARSAL package, unsigned, to the test gallery with that gallery's own API key. The
    release candidate never goes there.
    ```
+   pwsh -NoProfile -File src/tools/nugetgo/Assert-NugetgoPushable.ps1 <out-rehearsal>/<ID>.<PV>-int.1.nupkg
    dotnet nuget push <out-rehearsal>/<ID>.<PV>-int.1.nupkg --source https://apiint.nugettest.org/v3/index.json
    ```
+   `Assert-NugetgoPushable.ps1` refuses, by name, a package packed against a local `go.*` closure and a `-Cgo` pack
+   whose `go.lib` floor lacks the run-time target check: the refusals `src/_nugetpush.ps1` makes on the `go.*` push,
+   which a hand push never passes through. `Test-SheetPaste.ps1` refuses a sheet whose push has no such line before it
+   in the same block.
 2. **Lane:** wait until int's flat container lists `PV-int.1`.
 3. **Lane:** convert the module's sample program (named in the instance plan). The registry has no row yet, so a
    local mappings file carries the row, and the feed flag points selection at the test gallery:
@@ -294,8 +352,9 @@ COORD rules sections 1-3 green before this step. The owner works this step from 
 1. **Sign** the release candidate with the certificate registered to B1's account, as `release-nuget.ps1` Phase 2
    does: `dotnet nuget sign` with the card. nuget.org rejects an unsigned package from that account.
 2. **Verify:** `dotnet nuget verify --all <ID>.<PV>.nupkg`.
-3. **Push:** `dotnet nuget push <ID>.<PV>.nupkg --source https://api.nuget.org/v3/index.json`. A published version
-   can be unlisted but never deleted.
+3. **Push:** `pwsh -NoProfile -File src/tools/nugetgo/Assert-NugetgoPushable.ps1 <ID>.<PV>.nupkg`, then
+   `dotnet nuget push <ID>.<PV>.nupkg --source https://api.nuget.org/v3/index.json`. A published version can be
+   unlisted but never deleted.
 4. **Lane:** wait until the flat container and the registration list `PV`. The registry's checks read both.
 5. **COORD, BEFORE step 1:** push the conversion source to the conversion repository, and mint the signed tag
    `nuget-<PV>` on that commit (the stdlib release's order: the tag exists before the package is signed). The owner
@@ -450,3 +509,21 @@ PLAN section 6, step 5: the launch demo and the standing integration test.
          test_deadcode/test_deadcode_elimination.go: no such file or directory". With the cache chmod u+w it read
          405 + 0, the reading the 1.26.10.1 wave had banked; COORD ruled it accepted (2026-11-05). -->
 
+13. **The conversion fills its probe cache.** For each package with an `append` the converter may lower, it
+    compiles the package once per corpus target (four) with `go build -trimpath -gcflags=-m ...`, and under `-tests`
+    once more per target with `go test -c`, to read the compiler's escape decisions (`src/go2cs/stackAppendHints.go`).
+    It does so when `-stack-append` resolves on, which it does by default under `-tests`; a plain or `-recurse`
+    conversion runs none of these builds unless it passes `-stack-append=on`, which the pack's conversions do
+    (section 1, step 4).
+    Those builds go into the probe cache, not `GOCACHE`: `-probe-cache <dir>`, else `GO2CS_PROBE_CACHE`, else
+    `go2cs/probe-cache` under the user cache directory ([Known issues](KnownIssues.md#a-conversion-keeps-a-go-build-cache-of-its-own)).
+    Each target caches its own dependency closure there, and Go removes an entry only after five days unused, so
+    the growth stays after the run. A large module can fill a cloud box's disk mid-run. Before step 1.2 on a large
+    module, give the run a probe cache on a volume with room (`-probe-cache` or `GO2CS_PROBE_CACHE`), count it in
+    the disk preflight, and delete it after the run's results are recorded if the space is needed; the next
+    conversion rebuilds what it needs. Measured on linux/amd64: one package of the TypeScript module, from an empty
+    cache, added 322 MB for its `go build` and 1,152 MB more for its `go test -c` on one target; each further
+    package added 0 to 76 MB per target.
+    <!-- 2026-11-21 (P1, F3; COORD 2026-11-20 08:55Z asked for a BOARD row and a runbook line): the readings and the
+         three runs behind them are in the BOARD row of 2026-11-21, "the converter's escape harvest fills the Go
+         build cache". Go 1.26.11, GOTOOLCHAIN=local, CGO_ENABLED=0, the harvest's own command line. -->

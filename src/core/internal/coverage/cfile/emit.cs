@@ -196,7 +196,8 @@ internal static (slice<rtcov.CovMetaBlob>, error) prepareForMetaEmit() {
     capturedOsArgs = captureOsArgs();
 
     if (s.debug) {
-        fmt.Fprintf(new os.FileжWriter(os.Stderr), "=+= GOCOVERDIR is %s\n"u8, os.Getenv(gocoverdirˢ));
+        var evalᴛ1 = os.Getenv(gocoverdirˢ);
+        fmt.Fprintf(new os.FileжWriter(os.Stderr), "=+= GOCOVERDIR is %s\n"u8, evalᴛ1);
         fmt.Fprintf(new os.FileжWriter(os.Stderr), "=+= contents of covmetalist:\n"u8);
         foreach (var (k, vᴛ1) in range(ml)) {
             var b = vᴛ1.ΔClone();
@@ -351,7 +352,7 @@ internal static error emitCounterDataToDirectory(@string outdir) {
 }
 
 // emitCounterDataToWriter emits counter data for this coverage run to an io.Writer.
-internal static error emitCounterDataToWriter(this ж<emitState> Ꮡs, io.Writer w) {
+internal static error emitCounterDataToWriter⁔(/*this*/ ж<emitState> Ꮡs, io.Writer w) {
     var err = Ꮡs.emitCounterDataFile(finalHash, w); if (err != nil) {
         return err;
     }
@@ -363,7 +364,7 @@ internal static error emitCounterDataToWriter(this ж<emitState> Ꮡs, io.Writer
 // dir. It updates mfname/mftmp/mf fields in 's', returning an error
 // if something went wrong. See the comment on the emitState type
 // definition above for more on how file opening is managed.
-internal static error openMetaFile(this ref emitState s, /*[16]*/ array<byte> metaHash, uint64 metaLen) {
+internal static error openMetaFile⁔(/*this*/ ref emitState s, /*[16]*/ array<byte> metaHash, uint64 metaLen) {
     metaHash = metaHash.Clone();
 
     // Open meta-outfile for reading to see if it exists.
@@ -385,7 +386,7 @@ internal static error openMetaFile(this ref emitState s, /*[16]*/ array<byte> me
 // openCounterFile opens an output file for the counter data portion
 // of a test coverage run. If updates the 'cfname' and 'cf' fields in
 // 's', returning an error if something went wrong.
-internal static error openCounterFile(this ref emitState s, /*[16]*/ array<byte> metaHash) {
+internal static error openCounterFile⁔(/*this*/ ref emitState s, /*[16]*/ array<byte> metaHash) {
     metaHash = metaHash.Clone();
 
     nint processID = os.Getpid();
@@ -411,7 +412,7 @@ internal static error openCounterFile(this ref emitState s, /*[16]*/ array<byte>
 // 'mf', close it, and then rename 'mftmp' to 'mfname'. This function
 // also opens the counter data output file, setting 'cf' and 'cfname'
 // in the state struct.
-internal static error openOutputFiles(this ref emitState s, /*[16]*/ array<byte> metaHash, uint64 metaLen, fileType which) {
+internal static error openOutputFiles⁔(/*this*/ ref emitState s, /*[16]*/ array<byte> metaHash, uint64 metaLen, fileType which) {
     metaHash = metaHash.Clone();
 
     var (fi, err) = os.Stat(s.outdir);
@@ -438,7 +439,7 @@ internal static error openOutputFiles(this ref emitState s, /*[16]*/ array<byte>
 // emitMetaDataFile emits coverage meta-data to a previously opened
 // temporary file (s.mftmp), then renames the generated file to the
 // final path (s.mfname).
-internal static error emitMetaDataFile(this ref emitState s, /*[16]*/ array<byte> finalHash, uint64 tlen) {
+internal static error emitMetaDataFile⁔(/*this*/ ref emitState s, /*[16]*/ array<byte> finalHash, uint64 tlen) {
     finalHash = finalHash.Clone();
 
     {
@@ -466,7 +467,7 @@ internal static error emitMetaDataFile(this ref emitState s, /*[16]*/ array<byte
 // needMetaDataFile returns TRUE if we need to emit a meta-data file
 // for this program run. It should be used only after
 // openOutputFiles() has been invoked.
-internal static bool needMetaDataFile(this ref emitState s) {
+internal static bool needMetaDataFile⁔(/*this*/ ref emitState s) {
     return s.mf != nil;
 }
 
@@ -490,10 +491,10 @@ internal static error writeMetaData(io.Writer w, slice<rtcov.CovMetaBlob> metali
     return mfw.Write(finalHash, blobs, cmode, gran);
 }
 
-internal static error VisitFuncs(this ref emitState s, Func<uint32, uint32, slice<uint32>, error> f) {
+internal static error VisitFuncs⁔(/*this*/ ref emitState s, encodecounter.CounterVisitorFn f) {
     slice<uint32> tcounters = default;
 
-    slice<uint32> rdCounters(slice<atomic.Uint32> actrs, slice<uint32> ctrs) {
+    [GoFunc("(*emitState).VisitFuncs.func1")] slice<uint32> rdCounters(slice<atomic.Uint32> actrs, slice<uint32> ctrs) {
         ctrs = ctrs[..0];
         foreach (var i in range(len(actrs))) {
             ctrs = append(ctrs, Ꮡ(actrs, i).Load());
@@ -610,7 +611,7 @@ internal static map<@string, @string> captureOsArgs() {
 
 // emitCounterDataFile emits the counter data portion of a
 // coverage output file (to the file 's.cf').
-internal static error emitCounterDataFile(this ж<emitState> Ꮡs, /*[16]*/ array<byte> finalHash, io.Writer w) {
+internal static error emitCounterDataFile⁔(/*this*/ ж<emitState> Ꮡs, /*[16]*/ array<byte> finalHash, io.Writer w) {
     finalHash = finalHash.Clone();
 
     var cfw = encodecounter.NewCoverageDataWriter(w, coverage.CtrULeb128);

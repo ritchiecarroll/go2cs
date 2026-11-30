@@ -207,7 +207,7 @@ internal static slice<uint32> /*out*/ ksRotate(uint32 @in) {
 }
 
 // creates 16 56-bit subkeys from the original key.
-internal static void generateSubkeys(this ref desCipher c, slice<byte> keyBytes) {
+internal static void generateSubkeys⁔(/*this*/ ref desCipher c, slice<byte> keyBytes) {
     ᏑfeistelBoxOnce.Do(initFeistelBox);
 
     // apply PC1 permutation to key

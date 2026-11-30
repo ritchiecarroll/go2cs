@@ -14,6 +14,9 @@
 
 using go;
 using static go.ForeignPointerImplementSuppression.tone_package;
+using System.ComponentModel;
+using System.Diagnostics;
+using System.Runtime.CompilerServices;
 
 // For encountered type alias declarations, e.g., `type Table = map[string]int`,
 // go2cs code converter will generate a `global using` statement for the alias in
@@ -27,7 +30,6 @@ using static go.ForeignPointerImplementSuppression.tone_package;
 // when referenced.
 
 // <ExportedTypeAliases>
-[assembly: GoTypeAlias("Tone", "ΔTone")]
 // </ExportedTypeAliases>
 
 // As types are cast to interfaces in Go source code, the go2cs code converter
@@ -39,7 +41,7 @@ using static go.ForeignPointerImplementSuppression.tone_package;
 // <InterfaceImplementations>
 [assembly: GoImplement<Lone, Level>(Pointer = true)]
 [assembly: GoImplement<Plain, Level>(Pointer = true)]
-[assembly: GoImplement<ΔTone, Level>(Pointer = true)]
+[assembly: GoImplement<Tone, Level>(Pointer = true)]
 // </InterfaceImplementations>
 
 // <ImplicitConversions>
@@ -58,6 +60,8 @@ using static go.ForeignPointerImplementSuppression.tone_package;
 
 namespace go.ForeignPointerImplementSuppression;
 
+using static go.ForeignPointerImplementSuppression.tone_package;
+
 [GoPackage("tone")]
 public static partial class tone_package
 {
@@ -71,7 +75,7 @@ public static partial class tone_package
     public partial interface Level {}
     public partial struct Lone {}
     public partial struct Plain {}
-    public partial struct ΔTone {}
+    public partial struct Tone {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import
@@ -83,3 +87,37 @@ public static partial class tone_package
     // <ImportInitializers>
     // </ImportInitializers>
 }
+
+// A Go method is an extension method on its receiver type. The methods of one type are
+// in a class of their own beside the package class, so that a method and a package-level
+// type, constant or variable can share a name as they do in Go. Each class is declared
+// below with the type it holds the methods of; its blocks are in the converted sources,
+// in Go's declaration order.
+
+// <MethodHolders>
+[GoMethodHost(typeof(tone_package.Lone)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class toneᴛLone;
+[GoMethodHost(typeof(tone_package.Plain)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class toneᴛPlain;
+[GoMethodHost(typeof(tone_package.Tone)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class toneᴛTone;
+// </MethodHolders>
+
+// A Go method's body sits in its package class beside its type, named with a trailing U+2054 (`String⁔`),
+// which no Go identifier can spell. The Go-named extension method its holder declares is a one-line
+// forwarder to that body: every call, interface and method set reads the forwarder, and the runtime names
+// the body's frame as the Go method.
+// <MethodForwarders>
+partial class toneᴛLone {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static nint Tone(this ref Lone l) => tone_package.Tone⁔(ref l);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static @string Name(this ref Lone l) => tone_package.Name⁔(ref l);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static void Set(this ref Lone l, nint d) => tone_package.Set⁔(ref l, d);
+}
+partial class toneᴛPlain {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static nint Tone(this ref Plain p) => tone_package.Tone⁔(ref p);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static @string Name(this ref Plain p) => tone_package.Name⁔(ref p);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static void Set(this ref Plain p, nint d) => tone_package.Set⁔(ref p, d);
+}
+partial class toneᴛTone {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static nint Tone(this ref Tone t) => tone_package.Tone⁔(ref t);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static @string Name(this ref Tone t) => tone_package.Name⁔(ref t);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static void Set(this ref Tone t, nint d) => tone_package.Set⁔(ref t, d);
+}
+// </MethodForwarders>

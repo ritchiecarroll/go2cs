@@ -16,7 +16,7 @@ partial class gob_package {
 partial struct Encoder {
     internal sync.Mutex mutex;               // each item must be sent atomically
     internal slice<io.Writer> w;             // where to send the data
-    internal map<reflectꓸType, typeId> sent; // which types we've already sent
+    internal map<reflect.Type, typeId> sent; // which types we've already sent
     internal ж<encoderState> countState;     // stage for writing counts
     internal ж<encoderState> freeList;       // list of free encoderStates; avoids reallocation
     internal encBuffer byteBuf;              // buffer for top-level encoderState
@@ -33,27 +33,27 @@ internal static slice<byte> spaceForLength = new slice<byte>(maxLength);
 public static ж<Encoder> NewEncoder(io.Writer w) {
     var enc = @new<Encoder>();
     enc.w = [w];
-    enc.sent = new map<reflectꓸType, typeId>();
+    enc.sent = new map<reflect.Type, typeId>();
     enc.countState = enc.newEncoderState(@new<encBuffer>());
     return enc;
 }
 
 // writer returns the innermost writer the encoder is using.
-internal static io.Writer writer(this ref Encoder enc) {
+internal static io.Writer writer⁔(/*this*/ ref Encoder enc) {
     return enc.w[len(enc.w) - 1];
 }
 
 // pushWriter adds a writer to the encoder.
-internal static void pushWriter(this ref Encoder enc, io.Writer w) {
+internal static void pushWriter⁔(/*this*/ ref Encoder enc, io.Writer w) {
     enc.w = append(enc.w, w);
 }
 
 // popWriter pops the innermost writer.
-internal static void popWriter(this ref Encoder enc) {
+internal static void popWriter⁔(/*this*/ ref Encoder enc) {
     enc.w = enc.w.slice(0, len(enc.w) - 1);
 }
 
-internal static void setError(this ref Encoder enc, error err) {
+internal static void setError⁔(/*this*/ ref Encoder enc, error err) {
     if (enc.err == nil) { // remember the first.
         enc.err = err;
     }
@@ -64,7 +64,7 @@ internal static ref readonly @string gobEncoderMessageTooBigˢ => ref gobEncoder
 private static readonly @string gobEncoderMessageTooBigˢᵇ = "gob: encoder: message too big"u8;
 
 // writeMessage sends the data item preceded by an unsigned count of its length.
-internal static void writeMessage(this ref Encoder enc, io.Writer w, ж<encBuffer> Ꮡb) {
+internal static void writeMessage⁔(/*this*/ ref Encoder enc, io.Writer w, ж<encBuffer> Ꮡb) {
     ref var b = ref Ꮡb.DerefOrNull();
 
     // Space has been reserved for the length at the head of the message.
@@ -95,7 +95,7 @@ internal static void writeMessage(this ref Encoder enc, io.Writer w, ж<encBuffe
 
 // sendActualType sends the requested type, without further investigation, unless
 // it's been sent before.
-internal static bool /*sent*/ sendActualType(this ж<Encoder> Ꮡenc, io.Writer w, ж<encoderState> Ꮡstate, ж<userTypeInfo> Ꮡut, reflectꓸType actual) {
+internal static bool /*sent*/ sendActualType⁔(/*this*/ ж<Encoder> Ꮡenc, io.Writer w, ж<encoderState> Ꮡstate, ж<userTypeInfo> Ꮡut, reflect.Type actual) {
     bool sent = default;
     ref var enc = ref Ꮡenc.DerefOrNull();
     ref var state = ref Ꮡstate.DerefOrNull();
@@ -113,7 +113,8 @@ internal static bool /*sent*/ sendActualType(this ж<Encoder> Ꮡenc, io.Writer 
     // Id:
     state.encodeInt(-(int64)info.id);
     // Type:
-    Ꮡenc.encode(state.b, reflect.ValueOf(info.wire), wireTypeUserInfo);
+    var evalᴛ1 = reflect.ValueOf(info.wire);
+    Ꮡenc.encode(state.b, evalᴛ1, wireTypeUserInfo);
     enc.writeMessage(w, state.b);
     if (enc.err != nil) {
         return sent;
@@ -135,7 +136,7 @@ internal static bool /*sent*/ sendActualType(this ж<Encoder> Ꮡenc, io.Writer 
         }
         break;
     }
-    case var ᴛ when ᴛ == reflect.Array || ᴛ == reflect.ΔSlice: {
+    case var ᴛ when ᴛ == reflect.Array || ᴛ == reflect.Slice: {
         Ꮡenc.sendType(w, Ꮡstate, st.Elem());
         break;
     }
@@ -148,7 +149,7 @@ internal static bool /*sent*/ sendActualType(this ж<Encoder> Ꮡenc, io.Writer 
 }
 
 // sendType sends the type info to the other side, if necessary.
-internal static bool /*sent*/ sendType(this ж<Encoder> Ꮡenc, io.Writer w, ж<encoderState> state, reflectꓸType origt) {
+internal static bool /*sent*/ sendType⁔(/*this*/ ж<Encoder> Ꮡenc, io.Writer w, ж<encoderState> state, reflect.Type origt) {
     bool sent = default;
 
     var ut = userType(origt);
@@ -165,7 +166,7 @@ internal static bool /*sent*/ sendType(this ж<Encoder> Ꮡenc, io.Writer w, ж<
         // Basic types and interfaces do not need to be described.
         return sent;
     }
-    case var ᴛ when ᴛ == reflect.ΔSlice: {
+    case var ᴛ when ᴛ == reflect.Slice: {
         // If it's []uint8, don't send; it's considered basic.
         if (rt.Elem().Kind() == reflect.Uint8) {
             return sent;
@@ -200,14 +201,14 @@ internal static bool /*sent*/ sendType(this ж<Encoder> Ꮡenc, io.Writer w, ж<
 // Encode transmits the data item represented by the empty interface value,
 // guaranteeing that all necessary type information has been transmitted first.
 // Passing a nil pointer to Encoder will panic, as they cannot be transmitted by gob.
-public static error Encode(this ж<Encoder> Ꮡenc, any e) {
+internal static error Encode⁔(/*this*/ ж<Encoder> Ꮡenc, any e) {
     return Ꮡenc.EncodeValue(reflect.ValueOf(e));
 }
 
 // sendTypeDescriptor makes sure the remote side knows about this type.
 // It will send a descriptor if this is the first time the type has been
 // sent.
-internal static void sendTypeDescriptor(this ж<Encoder> Ꮡenc, io.Writer w, ж<encoderState> state, ж<userTypeInfo> Ꮡut) {
+internal static void sendTypeDescriptor⁔(/*this*/ ж<Encoder> Ꮡenc, io.Writer w, ж<encoderState> state, ж<userTypeInfo> Ꮡut) {
     ref var enc = ref Ꮡenc.DerefOrNull();
     ref var ut = ref Ꮡut.DerefOrNull();
 
@@ -238,7 +239,7 @@ internal static void sendTypeDescriptor(this ж<Encoder> Ꮡenc, io.Writer w, ж
 }
 
 // sendTypeId sends the id, which must have already been defined.
-internal static void sendTypeId(this ref Encoder enc, ж<encoderState> Ꮡstate, ж<userTypeInfo> Ꮡut) {
+internal static void sendTypeId⁔(/*this*/ ref Encoder enc, ж<encoderState> Ꮡstate, ж<userTypeInfo> Ꮡut) {
     ref var state = ref Ꮡstate.DerefOrNull();
     ref var ut = ref Ꮡut.DerefOrNull();
 
@@ -253,7 +254,7 @@ private static readonly @string gobCannotEncodeNilValueˢᵇ = "gob: cannot enco
 // EncodeValue transmits the data item represented by the reflection value,
 // guaranteeing that all necessary type information has been transmitted first.
 // Passing a nil pointer to EncodeValue will panic, as they cannot be transmitted by gob.
-public static error EncodeValue(this ж<Encoder> Ꮡenc, reflectꓸValue value) {
+internal static error EncodeValue⁔(/*this*/ ж<Encoder> Ꮡenc, reflect.Value value) {
     GoFrame ᒐ = default;
     bool ᒐd1 = false;
     try {
@@ -262,7 +263,7 @@ public static error EncodeValue(this ж<Encoder> Ꮡenc, reflectꓸValue value) 
         if (value.Kind() == reflect.Invalid) {
             return errors.New(gobCannotEncodeNilValueˢ);
         }
-        if (value.Kind() == reflect.ΔPointer && value.IsNil()) {
+        if (value.Kind() == reflect.Pointer && value.IsNil()) {
             throw panic("gob: cannot encode nil pointer of type " + value.Type().String());
         }
 

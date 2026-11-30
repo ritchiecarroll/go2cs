@@ -28,13 +28,13 @@ internal static @string nameOf(any fn) {
     return name;
 }
 
-internal static void Main() {
+internal static void main() {
     fmt.Println("func:  ", nameOf(passInt));
     fmt.Println("func:  ", nameOf(passString));
 
-    fmt.Println("method:", nameOf(((Action<receiver>)(method))));
+    fmt.Println("method:", nameOf(((Action<receiver>)(main_package.method))));
 
-    var literal = () => {
+    var literal = [GoFunc("main.func1")] () => {
     };
     fmt.Println("literal present:", nameOf((literal).OrTypedNilFunc()) != "<empty name>"u8 && nameOf((literal).OrTypedNilFunc()) != "<nil Func>"u8);
 }

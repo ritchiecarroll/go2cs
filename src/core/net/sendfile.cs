@@ -53,7 +53,7 @@ internal static (int64 written, error err, bool handled) sendFile(ж<netFD> c, �
     }
 
     ref var werr = ref heap<error>(out var Ꮡwerr);
-    err = sc.Read((uintptr fd) => {
+    err = sc.Read([GoFunc("sendFile.func1")] (uintptr fd) => {
         (written, Ꮡwerr.ValueSlot, handled) = poll.SendFile(c.Ꮡpfd, fd, remain);
         return true;
     });
@@ -65,7 +65,8 @@ internal static (int64 written, error err, bool handled) sendFile(ж<netFD> c, �
         lr.N = remain - written;
     }
 
-    return (written, wrapSyscallError(sendfileˢ, err), handled);
+    var evalᴛ1 = wrapSyscallError(sendfileˢ, err);
+    return (written, evalᴛ1, handled);
 }
 
 } // end net_package

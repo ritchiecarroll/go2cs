@@ -23,7 +23,7 @@ internal static void show(@string label, map<any, any> m) {
     fmt.Println(label, len(m), keys);
 }
 
-internal static void Main() {
+internal static void main() {
     var m = new map<any, any>{};
     var v = reflect.ValueOf(m);
     var keyType = v.Type().Key();
@@ -44,7 +44,7 @@ internal static void Main() {
 
     v.SetMapIndex(reflect.Zero(keyType), reflect.ValueOf("again"));
     fmt.Println("m[nil] after overwrite:", m[default]);
-    v.SetMapIndex(reflect.Zero(keyType), new reflectꓸValue());
+    v.SetMapIndex(reflect.Zero(keyType), new reflect.Value());
     show("after delete nil key:", m);
 
     var keys = v.MapKeys();

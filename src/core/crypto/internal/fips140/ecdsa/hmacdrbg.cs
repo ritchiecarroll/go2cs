@@ -33,14 +33,14 @@ internal static UntypedInt maxRequestSize => /* (1 << 19) / 8 */ 65536;
 // plainPersonalizationString is used by HMAC_DRBG as-is.
 partial struct plainPersonalizationString /*[]byte*/;
 
-internal static void isPersonalizationString(this plainPersonalizationString _) { }
+internal static void isPersonalizationString⁔(/*this*/ plainPersonalizationString _) { }
 
 // Each entry in blockAlignedPersonalizationString is written to the HMAC at a
 // block boundary, as specified in draft-irtf-cfrg-det-sigs-with-noise-04,
 // Section 4.
 partial struct blockAlignedPersonalizationString /*[]slice<byte>*/;
 
-internal static void isPersonalizationString(this blockAlignedPersonalizationString _) { }
+internal static void isPersonalizationString⁔(/*this*/ blockAlignedPersonalizationString _) { }
 
 partial interface personalizationString {
     void isPersonalizationString();
@@ -53,7 +53,7 @@ internal static ж<hmacDRBG> newDRBG<H>(Func<H> hashΔ1, slice<byte> entropy, sl
     fips140.RecordApproved();
 
     var d = Ꮡ(new hmacDRBG(
-        newHMAC: (slice<byte> key) => hmac.New(hashΔ1, key)
+        newHMAC: [GoFunc("newDRBG[...].func1")] (slice<byte> key) => hmac.New(hashΔ1, key)
     ));
     nint size = hashΔ1().Size();
 
@@ -141,7 +141,7 @@ internal static void pad000(ж<hmac.HMAC> Ꮡh, nint writtenSoFar) {
 }
 
 // Generate produces at most maxRequestSize bytes of random data in out.
-public static void Generate(this ref hmacDRBG d, slice<byte> @out) {
+internal static void Generate⁔(/*this*/ ref hmacDRBG d, slice<byte> @out) {
     // HMAC_DRBG_Generate_algorithm, per Section 10.1.2.5.
     fips140.RecordApproved();
 

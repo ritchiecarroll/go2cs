@@ -19,7 +19,7 @@ partial struct DecodingError {
     public error Err;
 }
 
-public static @string Error(this DecodingError de) {
+internal static @string Error⁔(/*this*/ DecodingError de) {
     return fmt.Sprintf("decoding error: %v"u8, de.Err);
 }
 
@@ -27,7 +27,7 @@ public static @string Error(this DecodingError de) {
 // entry before the static table or after the end of the dynamic table.
 partial struct InvalidIndexError /*num:nint*/;
 
-public static @string Error(this InvalidIndexError e) {
+internal static @string Error⁔(/*this*/ InvalidIndexError e) {
     return fmt.Sprintf("invalid indexed representation index %d"u8, (nint)e);
 }
 
@@ -44,15 +44,15 @@ partial struct HeaderField {
 // That is, it reports whether it starts with a colon.
 // It is not otherwise guaranteed to be a valid pseudo header field,
 // though.
-public static bool IsPseudo(this HeaderField hf) {
-    return builtin.len(hf.Name) != 0 && hf.Name[0] == ':';
+internal static bool IsPseudo⁔(/*this*/ HeaderField hf) {
+    return len(hf.Name) != 0 && hf.Name[0] == ':';
 }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 private static ref readonly @string sensitiveˢ => ref sensitiveˢᵇ;
 private static readonly @string sensitiveˢᵇ = " (sensitive)"u8;
 
-public static @string String(this HeaderField hf) {
+internal static @string String⁔(/*this*/ HeaderField hf) {
     @string suffix = default;
     if (hf.Sensitive) {
         suffix = sensitiveˢ;
@@ -61,7 +61,7 @@ public static @string String(this HeaderField hf) {
 }
 
 // Size returns the size of an entry per RFC 7541 section 4.1.
-public static uint32 Size(this HeaderField hf) {
+internal static uint32 Size⁔(/*this*/ HeaderField hf) {
     // https://httpwg.org/specs/rfc7541.html#rfc.section.4.1
     // "The size of the dynamic table is the sum of the size of
     // its entries. The size of an entry is the sum of its name's
@@ -74,7 +74,7 @@ public static uint32 Size(this HeaderField hf) {
     // Name and/or Value by hand, but we don't care, because that
     // won't happen on the wire because the encoding doesn't allow
     // it.
-    return (uint32)(builtin.len(hf.Name) + builtin.len(hf.Value) + 32);
+    return (uint32)(len(hf.Name) + len(hf.Value) + 32);
 }
 
 // A Decoder is the decoding context for incremental processing of
@@ -118,14 +118,14 @@ public static error ErrStringLength = errors.New("hpack: string too long");
 // value string. If a string exceeds this length (even after any
 // decompression), Write will return ErrStringLength.
 // A value of 0 means unlimited and is the default from NewDecoder.
-public static void SetMaxStringLength(this ref Decoder d, nint n) {
+internal static void SetMaxStringLength⁔(/*this*/ ref Decoder d, nint n) {
     d.maxStrLen = n;
 }
 
 // SetEmitFunc changes the callback used when new header fields
 // are decoded.
 // It must be non-nil. It does not affect EmitEnabled.
-public static void SetEmitFunc(this ref Decoder d, Action<HeaderField> emitFunc) {
+internal static void SetEmitFunc⁔(/*this*/ ref Decoder d, Action<HeaderField> emitFunc) {
     d.emit = emitFunc;
 }
 
@@ -136,22 +136,22 @@ public static void SetEmitFunc(this ref Decoder d, Action<HeaderField> emitFunc)
 // while still decoding and keeping in-sync with decoder state, but
 // without doing unnecessary decompression or generating unnecessary
 // garbage for header fields past the limit.
-public static void SetEmitEnabled(this ref Decoder d, bool v) { d.emitEnabled = v; }
+internal static void SetEmitEnabled⁔(/*this*/ ref Decoder d, bool v) { d.emitEnabled = v; }
 
 // EmitEnabled reports whether calls to the emitFunc provided to NewDecoder
 // are currently enabled. The default is true.
-public static bool EmitEnabled(this ref Decoder d) { return d.emitEnabled; }
+internal static bool EmitEnabled⁔(/*this*/ ref Decoder d) { return d.emitEnabled; }
 
 // TODO: add method *Decoder.Reset(maxSize, emitFunc) to let callers re-use Decoders and their
 // underlying buffers for garbage reasons.
-public static void SetMaxDynamicTableSize(this ref Decoder d, uint32 v) {
+internal static void SetMaxDynamicTableSize⁔(/*this*/ ref Decoder d, uint32 v) {
     d.dynTab.setMaxSize(v);
 }
 
 // SetAllowedMaxDynamicTableSize sets the upper bound that the encoded
 // stream (via dynamic table size updates) may set the maximum size
 // to.
-public static void SetAllowedMaxDynamicTableSize(this ref Decoder d, uint32 v) {
+internal static void SetAllowedMaxDynamicTableSize⁔(/*this*/ ref Decoder d, uint32 v) {
     d.dynTab.allowedMaxSize = v;
 }
 
@@ -163,35 +163,37 @@ partial struct dynamicTable {
     internal uint32 allowedMaxSize; // maxSize may go up to this, inclusive
 }
 
-internal static void setMaxSize(this ref dynamicTable dt, uint32 v) {
+internal static void setMaxSize⁔(/*this*/ ref dynamicTable dt, uint32 v) {
     dt.maxSize = v;
     dt.evict();
 }
 
-internal static void add(this ref dynamicTable dt, HeaderField f) {
+internal static void add⁔(/*this*/ ref dynamicTable dt, HeaderField f) {
     dt.table.addEntry(f);
-    dt.size += f.Size();
+    var evalᴛ1 = f.Size();
+    dt.size += evalᴛ1;
     dt.evict();
 }
 
 // If we're too big, evict old stuff.
-internal static void evict(this ref dynamicTable dt) {
+internal static void evict⁔(/*this*/ ref dynamicTable dt) {
     nint n = default;
     while (dt.size > dt.maxSize && n < dt.table.len()) {
-        dt.size -= dt.table.ents[n].Size();
+        var evalᴛ1 = dt.table.ents[n].Size();
+        dt.size -= evalᴛ1;
         n++;
     }
     dt.table.evictOldest(n);
 }
 
-internal static nint maxTableIndex(this ref Decoder d) {
+internal static nint maxTableIndex⁔(/*this*/ ref Decoder d) {
     // This should never overflow. RFC 7540 Section 6.5.2 limits the size of
     // the dynamic table to 2^32 bytes, where each entry will occupy more than
     // one byte. Further, the staticTable has a fixed, small length.
     return d.dynTab.table.len() + staticTable.len();
 }
 
-internal static (HeaderField hf, bool ok) at(this ref Decoder d, uint64 i) {
+internal static (HeaderField hf, bool ok) at⁔(/*this*/ ref Decoder d, uint64 i) {
     HeaderField hf = default;
     bool ok = default;
 
@@ -209,14 +211,16 @@ internal static (HeaderField hf, bool ok) at(this ref Decoder d, uint64 i) {
     // However, dt.ents[0] is the oldest entry. Hence, dt.ents is
     // the reversed dynamic table.
     var dt = d.dynTab.table;
-    return (dt.ents[dt.len() - ((nint)i - staticTable.len())], true);
+    var evalᴛ1 = dt.len();
+    var evalᴛ2 = staticTable.len();
+    return (dt.ents[evalᴛ1 - ((nint)i - evalᴛ2)], true);
 }
 
 // DecodeFull decodes an entire block.
 //
 // TODO: remove this method and make it incremental later? This is
 // easier for debugging now.
-public static (slice<HeaderField>, error) DecodeFull(this ж<Decoder> Ꮡd, slice<byte> p) {
+internal static (slice<HeaderField>, error) DecodeFull⁔(/*this*/ ж<Decoder> Ꮡd, slice<byte> p) {
     GoFrame ᒐ = default;
     try {
         ref var d = ref Ꮡd.DerefOrNull();
@@ -224,10 +228,10 @@ public static (slice<HeaderField>, error) DecodeFull(this ж<Decoder> Ꮡd, slic
         ref var hf = ref heap<slice<HeaderField>>(out var Ꮡhf);
         var saveFunc = d.emit;
         var saveFuncʗ1 = saveFunc;
-        defer(() => {
+        defer([GoFunc("(*Decoder).DecodeFull.func1")] () => {
             Ꮡd.Value.emit = saveFuncʗ1;
         }, ref ᒐ);
-        d.emit = (HeaderField f) => {
+        d.emit = [GoFunc("(*Decoder).DecodeFull.func2")] (HeaderField f) => {
             Ꮡhf.ValueSlot = append(Ꮡhf.ValueSlot, f);
         };
         {
@@ -253,7 +257,7 @@ private static readonly @string truncatedHeadersˢᵇ = "truncated headers"u8;
 // Close declares that the decoding is complete and resets the Decoder
 // to be reused again for a new header block. If there is any remaining
 // data in the decoder's buffer, Close returns an error.
-public static error Close(this ref Decoder d) {
+internal static error Close⁔(/*this*/ ref Decoder d) {
     if (d.saveBuf.Len() > 0) {
         d.saveBuf.Reset();
         return new DecodingError(errors.New(truncatedHeadersˢ));
@@ -262,11 +266,11 @@ public static error Close(this ref Decoder d) {
     return default;
 }
 
-public static (nint n, error err) Write(this ref Decoder d, slice<byte> p) {
+internal static (nint n, error err) Write⁔(/*this*/ ref Decoder d, slice<byte> p) {
     nint n = default;
     error err = default;
 
-    if (builtin.len(p) == 0) {
+    if (len(p) == 0) {
         // Prevent state machine CPU attacks (making us redo
         // work up to the point of finding out we don't have
         // enough data)
@@ -282,7 +286,7 @@ public static (nint n, error err) Write(this ref Decoder d, slice<byte> p) {
         d.saveBuf.Reset();
     }
 
-    while (builtin.len(d.buf) > 0) {
+    while (len(d.buf) > 0) {
         err = d.parseHeaderFieldRepr();
         if (AreEqual(err, errNeedMore)) {
             // Extra paranoia, making sure saveBuf won't
@@ -291,18 +295,18 @@ public static (nint n, error err) Write(this ref Decoder d, slice<byte> p) {
             // overlong things and return ErrStringLength,
             // but keep this as a last resort.
             const int64 varIntOverhead = 8; // conservative
-            if (d.maxStrLen != 0 && (int64)builtin.len(d.buf) > 2 * ((int64)d.maxStrLen + varIntOverhead)) {
+            if (d.maxStrLen != 0 && (int64)len(d.buf) > 2 * ((int64)d.maxStrLen + varIntOverhead)) {
                 return (0, ErrStringLength);
             }
             d.saveBuf.Write(d.buf);
-            return (builtin.len(p), default);
+            return (len(p), default);
         }
         d.firstField = false;
         if (err != nil) {
             break;
         }
     }
-    return (builtin.len(p), err);
+    return (len(p), err);
 }
 
 // errNeedMore is an internal sentinel error value that means the
@@ -316,8 +320,8 @@ internal static indexType indexedTrue => /* iota */ 0;
 internal static indexType indexedFalse => 1;
 internal static indexType indexedNever => 2;
 
-internal static bool indexed(this indexType v) { return v == indexedTrue; }
-internal static bool sensitive(this indexType v) { return v == indexedNever; }
+internal static bool indexed⁔(/*this*/ indexType v) { return v == indexedTrue; }
+internal static bool sensitive⁔(/*this*/ indexType v) { return v == indexedNever; }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 private static ref readonly @string invalidEncodingˢ => ref invalidEncodingˢᵇ;
@@ -327,7 +331,7 @@ private static readonly @string invalidEncodingˢᵇ = "invalid encoding"u8;
 // any other error is fatal.
 // consumes d.buf iff it returns nil.
 // precondition: must be called with len(d.buf) > 0
-internal static error parseHeaderFieldRepr(this ref Decoder d) {
+internal static error parseHeaderFieldRepr⁔(/*this*/ ref Decoder d) {
     var b = d.buf[0];
     switch (ᐧ) {
     case {} when (byte)(b & 128) != 0: {
@@ -365,7 +369,7 @@ internal static error parseHeaderFieldRepr(this ref Decoder d) {
 }
 
 // (same invariants and behavior as parseHeaderFieldRepr)
-internal static error parseFieldIndexed(this ref Decoder d) {
+internal static error parseFieldIndexed⁔(/*this*/ ref Decoder d) {
     var buf = d.buf;
     (var idx, buf, var err) = readVarInt(7, buf);
     if (err != nil) {
@@ -380,7 +384,7 @@ internal static error parseFieldIndexed(this ref Decoder d) {
 }
 
 // (same invariants and behavior as parseHeaderFieldRepr)
-internal static error parseFieldLiteral(this ref Decoder d, uint8 n, indexType it) {
+internal static error parseFieldLiteral⁔(/*this*/ ref Decoder d, uint8 n, indexType it) {
     var buf = d.buf;
     (var nameIdx, buf, var err) = readVarInt(n, buf);
     if (err != nil) {
@@ -426,9 +430,9 @@ internal static error parseFieldLiteral(this ref Decoder d, uint8 n, indexType i
     return d.callEmit(hf);
 }
 
-internal static error callEmit(this ref Decoder d, HeaderField hf) {
+internal static error callEmit⁔(/*this*/ ref Decoder d, HeaderField hf) {
     if (d.maxStrLen != 0) {
-        if (builtin.len(hf.Name) > d.maxStrLen || builtin.len(hf.Value) > d.maxStrLen) {
+        if (len(hf.Name) > d.maxStrLen || len(hf.Value) > d.maxStrLen) {
             return ErrStringLength;
         }
     }
@@ -445,7 +449,7 @@ private static ref readonly @string dynamicTableSizeUpdateˢ2 => ref dynamicTabl
 private static readonly @string dynamicTableSizeUpdateˢ2ᵇ = "dynamic table size update too large"u8;
 
 // (same invariants and behavior as parseHeaderFieldRepr)
-internal static error parseDynamicTableSizeUpdate(this ref Decoder d) {
+internal static error parseDynamicTableSizeUpdate⁔(/*this*/ ref Decoder d) {
     // RFC 7541, sec 4.2: This dynamic table size update MUST occur at the
     // beginning of the first header block following the change to the dynamic table size.
     if (!d.firstField && d.dynTab.size > 0) {
@@ -481,7 +485,7 @@ internal static (uint64 i, slice<byte> remain, error err) readVarInt(byte n, sli
     if (n < 1 || n > 8) {
         throw panic("bad n");
     }
-    if (builtin.len(p) == 0) {
+    if (len(p) == 0) {
         return (0, p, errNeedMore);
     }
     i = (uint64)p[0];
@@ -495,7 +499,7 @@ internal static (uint64 i, slice<byte> remain, error err) readVarInt(byte n, sli
     var origP = p;
     p = p[1..];
     uint64 m = default;
-    while (builtin.len(p) > 0) {
+    while (len(p) > 0) {
         var b = p[0];
         p = p[1..];
         i += ((uint64)((byte)(b & 127))).Lsh(m);
@@ -514,11 +518,11 @@ internal static (uint64 i, slice<byte> remain, error err) readVarInt(byte n, sli
 //
 // It returns a reference to the encoded string data to permit deferring decode costs
 // until after the caller verifies all data is present.
-internal static (undecodedString u, slice<byte> remain, error err) readString(this ref Decoder d, slice<byte> p) {
+internal static (undecodedString u, slice<byte> remain, error err) readString⁔(/*this*/ ref Decoder d, slice<byte> p) {
     undecodedString u = default;
     error err = default;
 
-    if (builtin.len(p) == 0) {
+    if (len(p) == 0) {
         return (u, p, errNeedMore);
     }
     var isHuff = (byte)(p[0] & 128) != 0;
@@ -534,7 +538,7 @@ internal static (undecodedString u, slice<byte> remain, error err) readString(th
         // affect the decoding state.
         return (u, default, ErrStringLength);
     }
-    if ((uint64)builtin.len(p) < strLen) {
+    if ((uint64)len(p) < strLen) {
         return (u, p, errNeedMore);
     }
     u.isHuff = isHuff;
@@ -547,7 +551,7 @@ partial struct undecodedString {
     internal slice<byte> b;
 }
 
-internal static (@string, error) decodeString(this ref Decoder d, undecodedString u) {
+internal static (@string, error) decodeString⁔(/*this*/ ref Decoder d, undecodedString u) {
     if (!u.isHuff) {
         return ((@string)u.b, default);
     }

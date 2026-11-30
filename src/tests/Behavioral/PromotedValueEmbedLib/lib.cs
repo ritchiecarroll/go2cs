@@ -6,7 +6,7 @@ partial struct common {
     internal @string label;
 }
 
-internal static @string Name(this ref common c) {
+internal static @string Name⁔(/*this*/ ref common c) {
     return c.label;
 }
 
@@ -22,7 +22,7 @@ partial struct Gadget {
     internal @string tag;
 }
 
-public static @string Name(this ref Gadget g) {
+internal static @string Name⁔(/*this*/ ref Gadget g) {
     return g.tag;
 }
 
@@ -35,13 +35,13 @@ partial struct Meta {
     internal bool ok;
 }
 
-public static @string Text(this Meta m) { return m.text; }
+internal static @string Text⁔(/*this*/ Meta m) { return m.text; }
 
-public static bool Ok(this Meta m) { return m.ok; }
+internal static bool Ok⁔(/*this*/ Meta m) { return m.ok; }
 
-public static (@string, bool) Both(this Meta m) { return (m.text, m.ok); }
+internal static (@string, bool) Both⁔(/*this*/ Meta m) { return (m.text, m.ok); }
 
-public static (ж<Meta>, @string) Self(this ж<Meta> Ꮡm) {
+internal static (ж<Meta>, @string) Self⁔(/*this*/ ж<Meta> Ꮡm) {
     ref var m = ref Ꮡm.DerefOrNull();
 
     return (Ꮡm, m.text);

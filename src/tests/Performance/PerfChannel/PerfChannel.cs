@@ -11,7 +11,7 @@ internal static partial nint run(nint n) {
 
     var chʗ1 = ch;
     var doneʗ1 = done;
-    goǃ(() => {
+    goǃ([GoFunc("run.func1")] () => {
         nint total = 0;
         foreach (var v in chʗ1) {
             total += (v & 4095);
@@ -27,7 +27,7 @@ internal static partial nint run(nint n) {
     return ᐸꟷ(done);
 }
 
-internal static void Main() {
+internal static void main() {
     var start = time.Now().UnixNano();
 
     nint total = run(1000000);

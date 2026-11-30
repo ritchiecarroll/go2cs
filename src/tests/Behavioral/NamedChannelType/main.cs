@@ -20,7 +20,7 @@ internal static void Wait(this closeWaiter cw) {
 
 partial struct intQueue /*chan nint*/;
 
-internal static partial void Main() {
+internal static partial void main() {
     closeWaiter cw = default;
     cw.Init();
     cw.Close();
@@ -64,7 +64,7 @@ internal static partial void Main() {
     var pipe = new intQueue(0);
     fmt.Println(len(pipe), cap(pipe));
     var pipeʗ1 = pipe;
-    goǃ(() => {
+    goǃ([GoFunc("main.func1")] () => {
         pipeʗ1.ᐸꟷ(77);
     });
     fmt.Println(ᐸꟷ<nint>(pipe));

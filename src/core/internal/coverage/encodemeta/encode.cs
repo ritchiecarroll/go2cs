@@ -66,13 +66,15 @@ partial struct funcDesc {
 }
 
 // AddFunc registers a new function with the meta data builder.
-public static nuint AddFunc(this ref CoverageMetaDataBuilder b, coverage.FuncDesc f) {
+internal static nuint AddFunc⁔(/*this*/ ref CoverageMetaDataBuilder b, coverage.FuncDesc f) {
     hashFuncDesc(b.h, ref f, b.tmp);
     var fd = new funcDesc();
     b.tmp = b.tmp[..0];
     b.tmp = uleb128.AppendUleb128(b.tmp, (nuint)len(f.Units));
-    b.tmp = uleb128.AppendUleb128(b.tmp, (nuint)b.stab.Lookup(f.Funcname));
-    b.tmp = uleb128.AppendUleb128(b.tmp, (nuint)b.stab.Lookup(f.Srcfile));
+    var evalᴛ1 = b.stab.Lookup(f.Funcname);
+    b.tmp = uleb128.AppendUleb128(b.tmp, (nuint)evalᴛ1);
+    var evalᴛ2 = b.stab.Lookup(f.Srcfile);
+    b.tmp = uleb128.AppendUleb128(b.tmp, (nuint)evalᴛ2);
     foreach (var (_, u) in range(f.Units)) {
         b.tmp = uleb128.AppendUleb128(b.tmp, (nuint)u.StLine);
         b.tmp = uleb128.AppendUleb128(b.tmp, (nuint)u.StCol);
@@ -91,7 +93,7 @@ public static nuint AddFunc(this ref CoverageMetaDataBuilder b, coverage.FuncDes
     return rv;
 }
 
-internal static int64 emitFuncOffsets(this ref CoverageMetaDataBuilder b, io.WriteSeeker w, int64 off) {
+internal static int64 emitFuncOffsets⁔(/*this*/ ref CoverageMetaDataBuilder b, io.WriteSeeker w, int64 off) {
     nint nFuncs = len(b.funcs);
     int64 foff = (int64)coverage.CovMetaHeaderSize + (int64)b.stab.Size() + (int64)nFuncs * 4;
     for (nint idx = 0; idx < nFuncs; idx++) {
@@ -101,7 +103,7 @@ internal static int64 emitFuncOffsets(this ref CoverageMetaDataBuilder b, io.Wri
     return off + ((int64)len(b.funcs) * 4);
 }
 
-internal static (int64, error) emitFunc(this ref CoverageMetaDataBuilder b, io.WriteSeeker w, int64 off, funcDesc f) {
+internal static (int64, error) emitFunc⁔(/*this*/ ref CoverageMetaDataBuilder b, io.WriteSeeker w, int64 off, funcDesc f) {
     nint ew = len(f.encoded);
     var (nw, err) = w.Write(f.encoded); if (err != nil) {
         return (0, err);
@@ -111,13 +113,13 @@ internal static (int64, error) emitFunc(this ref CoverageMetaDataBuilder b, io.W
     return (off + (int64)ew, default);
 }
 
-internal static void reportWriteError(this ref CoverageMetaDataBuilder b, error err) {
+internal static void reportWriteError⁔(/*this*/ ref CoverageMetaDataBuilder b, error err) {
     if (b.werr != nil) {
         b.werr = err;
     }
 }
 
-internal static void wrUint32(this ref CoverageMetaDataBuilder b, io.WriteSeeker w, uint32 v) {
+internal static void wrUint32⁔(/*this*/ ref CoverageMetaDataBuilder b, io.WriteSeeker w, uint32 v) {
     b.tmp = b.tmp[..0];
     b.tmp = append(b.tmp, (byte)0, (byte)0, (byte)0, (byte)0);
     binary.LittleEndian.PutUint32(b.tmp, v);
@@ -130,19 +132,20 @@ internal static void wrUint32(this ref CoverageMetaDataBuilder b, io.WriteSeeker
 
 // Emit writes the meta-data accumulated so far in this builder to 'w'.
 // Returns a hash of the meta-data payload and an error.
-public static (array<byte>, error) Emit(this ж<CoverageMetaDataBuilder> Ꮡb, io.WriteSeeker w) {
+internal static (array<byte>, error) Emit⁔(/*this*/ ж<CoverageMetaDataBuilder> Ꮡb, io.WriteSeeker w) {
     ref var b = ref Ꮡb.DerefOrNull();
 
     // Emit header.  Length will initially be zero, we'll
     // back-patch it later.
     array<byte> digest = new(16);
     copy(digest[..], b.h.Sum(default));
+    var evalᴛ1 = b.stab.Nentries();
     var mh = new coverage.MetaSymbolHeader(
         // hash and length initially zero, will be back-patched
         PkgPath: (uint32)b.pkgpath,
         PkgName: (uint32)b.pkgname,
         ModulePath: (uint32)b.modpath,
-        NumFiles: (uint32)b.stab.Nentries(),
+        NumFiles: (uint32)evalᴛ1,
         NumFuncs: (uint32)len(b.funcs),
         MetaHash: digest.Clone()
     );
@@ -151,7 +154,8 @@ public static (array<byte>, error) Emit(this ж<CoverageMetaDataBuilder> Ꮡb, i
     }
     {
         var err = binary.Write(w, binary.LittleEndian, mh); if (err != nil) {
-            return (digest.Clone(), fmt.Errorf("error writing meta-file header: %v"u8, err));
+            var evalᴛ2 = fmt.Errorf("error writing meta-file header: %v"u8, err);
+            return (digest.Clone(), evalᴛ2);
         }
     }
     var off = (int64)coverage.CovMetaHeaderSize;

@@ -24,7 +24,7 @@ partial struct serializedFileSet {
 }
 
 // Read calls decode to deserialize a file set into s; s must not be nil.
-public static error Read(this ж<FileSet> Ꮡs, Func<any, error> decode) {
+internal static error Read⁔(/*this*/ ж<FileSet> Ꮡs, Func<any, error> decode) {
     ref var s = ref Ꮡs.DerefOrNull();
 
     ref var ss = ref heap(new serializedFileSet(), out var Ꮡss);
@@ -35,7 +35,7 @@ public static error Read(this ж<FileSet> Ꮡs, Func<any, error> decode) {
     Ꮡs.Ꮡmutex.Lock();
     s.@base = ss.Base;
     foreach (var (_, f) in range(ss.Files)) {
-        Ꮡs.Ꮡtree.add(Ꮡ(new ΔFile(
+        Ꮡs.Ꮡtree.add(Ꮡ(new File(
             name: f.Name,
             @base: f.Base,
             size: f.Size,
@@ -50,25 +50,33 @@ public static error Read(this ж<FileSet> Ꮡs, Func<any, error> decode) {
 }
 
 // Write calls encode to serialize the file set s.
-public static error Write(this ж<FileSet> Ꮡs, Func<any, error> encode) {
+internal static error Write⁔(/*this*/ ж<FileSet> Ꮡs, Func<any, error> encode) {
     ref var s = ref Ꮡs.DerefOrNull();
 
     serializedFileSet ss = default;
 
     Ꮡs.Ꮡmutex.Lock();
     ss.Base = s.@base;
-    slice<serializedFile> files = default;
-    foreach (var f in range<ж<ΔFile>>(Ꮡs.Ꮡtree.all().Invoke)) {
+    ref var files = ref heap<slice<serializedFile>>(out var Ꮡfiles);
+    // for f := range s.tree.all()
+    var seqᴛ1 = Ꮡs.Ꮡtree.all();
+    var rangeᴛ1 = new golib.RangeFuncState();
+    seqᴛ1([GoFunc("(*FileSet).Write-range1")] (ж<File> f) => {
+        rangeᴛ1.Enter();
         f.Ꮡmutex.Lock();
-        files = append(files, new serializedFile(
+        var evalᴛ1 = slices.Clone<slice<nint>, nint>(f.lines);
+        var evalᴛ2 = slices.Clone<slice<lineInfo>, lineInfo>(f.infos);
+        Ꮡfiles.ValueSlot = append(Ꮡfiles.ValueSlot, new serializedFile(
             Name: f.name,
             Base: f.@base,
             Size: f.size,
-            Lines: slices.Clone<slice<nint>, nint>(f.lines),
-            Infos: slices.Clone<slice<lineInfo>, lineInfo>(f.infos)
+            Lines: evalᴛ1,
+            Infos: evalᴛ2
         ));
         f.Ꮡmutex.Unlock();
-    }
+        return rangeᴛ1.Continue();
+    });
+    rangeᴛ1.Exit();
     ss.Files = files;
     Ꮡs.Ꮡmutex.Unlock();
 

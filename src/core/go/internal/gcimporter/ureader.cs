@@ -26,7 +26,7 @@ partial struct pkgReader {
     // PosBase, Pkg, and Type sections, respectively.
     internal slice<@string> posBases; // position bases (i.e., file names)
     internal slice<ж<types.Package>> pkgs;
-    internal slice<typesꓸType> typs;
+    internal slice<types.Type> typs;
     // laterFns holds functions that need to be invoked at the end of
     // import reading.
     internal slice<Action> laterFns;
@@ -36,7 +36,7 @@ partial struct pkgReader {
 }
 
 // later adds a function to be invoked at the end of import reading.
-internal static void later(this ref pkgReader pr, Action fn) {
+internal static void later⁔(/*this*/ ref pkgReader pr, Action fn) {
     pr.laterFns = append(pr.laterFns, fn);
 }
 
@@ -47,20 +47,26 @@ internal static ж<types.Package> readUnifiedPackage(ж<token.FileSet> fset, ж<
     try {
         input = input.ΔClone();
 
+        var evalᴛ1 = new map<@string, ж<fileInfo>>();
+        var evalᴛ2 = input.NumElems(pkgbits.SectionPosBase);
+        var evalᴛ3 = new slice<@string>(evalᴛ2);
+        var evalᴛ4 = input.NumElems(pkgbits.SectionPkg);
+        var evalᴛ5 = new slice<ж<types.Package>>(evalᴛ4);
+        var evalᴛ6 = input.NumElems(pkgbits.SectionType);
         ref var pr = ref heap<pkgReader>(new pkgReader(
             PkgDecoder: input.ΔClone(),
 
             fake: new fakeFileSet(
                 fset: fset,
-                files: new map<@string, ж<fileInfo>>()
+                files: evalᴛ1
             ),
 
             ctxt: ctxt,
             imports: imports,
 
-            posBases: new slice<@string>(input.NumElems(pkgbits.SectionPosBase)),
-            pkgs: new slice<ж<types.Package>>(input.NumElems(pkgbits.SectionPkg)),
-            typs: new slice<typesꓸType>(input.NumElems(pkgbits.SectionType))
+            posBases: evalᴛ3,
+            pkgs: evalᴛ5,
+            typs: new slice<types.Type>(evalᴛ6)
         ), out var Ꮡpr);
         defer(Ꮡpr.Ꮡfake.setLines, ref ᒐ);
 
@@ -77,7 +83,8 @@ internal static ж<types.Package> readUnifiedPackage(ж<token.FileSet> fset, ж<
             if (r.of(reader.ᏑDecoder).Version().Has(pkgbits.DerivedFuncInstance)) {
                 assert(!r.of(reader.ᏑDecoder).Bool());
             }
-            r.p.objIdx(r.of(reader.ᏑDecoder).Reloc(pkgbits.SectionObj));
+            var evalᴛ7 = r.of(reader.ᏑDecoder).Reloc(pkgbits.SectionObj);
+            r.p.objIdx(evalᴛ7);
             assert(r.of(reader.ᏑDecoder).Len() == 0);
         }
 
@@ -98,7 +105,7 @@ internal static ж<types.Package> readUnifiedPackage(ж<token.FileSet> fset, ж<
                 imps = append(imps, imp);
             }
         }
-        slices.SortFunc(imps, (ж<types.Package> a, ж<types.Package> b) => strings.Compare(a.Path(), b.Path()));
+        slices.SortFunc(imps, [GoFunc("readUnifiedPackage.func1")] (ж<types.Package> a, ж<types.Package> b) => strings.Compare(a.Path(), b.Path()));
         pkg.SetImports(imps);
 
         pkg.MarkComplete();
@@ -127,29 +134,29 @@ partial struct readerDict {
     // derived is a slice of types derived from tparams, which may be
     // instantiated while reading the current element.
     internal slice<derivedInfo> derived;
-    internal slice<typesꓸType> derivedTypes; // lazily instantiated from derived
+    internal slice<types.Type> derivedTypes; // lazily instantiated from derived
 }
 
-internal static ж<reader> newReader(this ж<pkgReader> Ꮡpr, pkgbits.SectionKind k, pkgbits.Index idx, pkgbits.SyncMarker marker) {
+internal static ж<reader> newReader⁔(/*this*/ ж<pkgReader> Ꮡpr, pkgbits.SectionKind k, pkgbits.Index idx, pkgbits.SyncMarker marker) {
     return Ꮡ(new reader(
         Decoder: Ꮡpr.of(pkgReader.ᏑPkgDecoder).NewDecoder(k, idx, marker),
         p: Ꮡpr
     ));
 }
 
-internal static ж<reader> tempReader(this ж<pkgReader> Ꮡpr, pkgbits.SectionKind k, pkgbits.Index idx, pkgbits.SyncMarker marker) {
+internal static ж<reader> tempReader⁔(/*this*/ ж<pkgReader> Ꮡpr, pkgbits.SectionKind k, pkgbits.Index idx, pkgbits.SyncMarker marker) {
     return Ꮡ(new reader(
         Decoder: Ꮡpr.of(pkgReader.ᏑPkgDecoder).TempDecoder(k, idx, marker),
         p: Ꮡpr
     ));
 }
 
-internal static void retireReader(this ref pkgReader pr, ж<reader> r) {
+internal static void retireReader⁔(/*this*/ ref pkgReader pr, ж<reader> r) {
     pr.PkgDecoder.RetireDecoder(r.ᏑDecoder);
 }
 
 // @@@ Positions
-internal static tokenꓸPos pos(this ж<reader> Ꮡr) {
+internal static token.Pos pos⁔(/*this*/ ж<reader> Ꮡr) {
     ref var r = ref Ꮡr.DerefOrNull();
 
     Ꮡr.of(reader.ᏑDecoder).Sync(pkgbits.SyncPos);
@@ -164,13 +171,14 @@ internal static tokenꓸPos pos(this ж<reader> Ꮡr) {
     return r.p.Ꮡfake.pos(posBase, (nint)line, (nint)col);
 }
 
-internal static @string posBase(this ж<reader> Ꮡr) {
+internal static @string posBase⁔(/*this*/ ж<reader> Ꮡr) {
     ref var r = ref Ꮡr.DerefOrNull();
 
-    return r.p.posBaseIdx(Ꮡr.of(reader.ᏑDecoder).Reloc(pkgbits.SectionPosBase));
+    var evalᴛ1 = Ꮡr.of(reader.ᏑDecoder).Reloc(pkgbits.SectionPosBase);
+    return r.p.posBaseIdx(evalᴛ1);
 }
 
-internal static @string posBaseIdx(this ж<pkgReader> Ꮡpr, pkgbits.Index idx) {
+internal static @string posBaseIdx⁔(/*this*/ ж<pkgReader> Ꮡpr, pkgbits.Index idx) {
     ref var pr = ref Ꮡpr.DerefOrNull();
 
     @string bΔ1 = pr.posBases[idx]; if (bΔ1 != ""u8) {
@@ -191,7 +199,7 @@ internal static @string posBaseIdx(this ж<pkgReader> Ꮡpr, pkgbits.Index idx) 
         if (r.of(reader.ᏑDecoder).Bool()) { // file base
             // Was: "b = token.NewTrimmedFileBase(filename, true)"
         } else { // line base
-            tokenꓸPos pos = r.pos();
+            token.Pos pos = r.pos();
             nuint line = r.of(reader.ᏑDecoder).Uint();
             nuint col = r.of(reader.ᏑDecoder).Uint();
 
@@ -208,14 +216,15 @@ internal static @string posBaseIdx(this ж<pkgReader> Ꮡpr, pkgbits.Index idx) 
 }
 
 // @@@ Packages
-internal static ж<types.Package> pkg(this ж<reader> Ꮡr) {
+internal static ж<types.Package> pkg⁔(/*this*/ ж<reader> Ꮡr) {
     ref var r = ref Ꮡr.DerefOrNull();
 
     Ꮡr.of(reader.ᏑDecoder).Sync(pkgbits.SyncPkg);
-    return r.p.pkgIdx(Ꮡr.of(reader.ᏑDecoder).Reloc(pkgbits.SectionPkg));
+    var evalᴛ1 = Ꮡr.of(reader.ᏑDecoder).Reloc(pkgbits.SectionPkg);
+    return r.p.pkgIdx(evalᴛ1);
 }
 
-internal static ж<types.Package> pkgIdx(this ж<pkgReader> Ꮡpr, pkgbits.Index idx) {
+internal static ж<types.Package> pkgIdx⁔(/*this*/ ж<pkgReader> Ꮡpr, pkgbits.Index idx) {
     ref var pr = ref Ꮡpr.DerefOrNull();
 
     // TODO(mdempsky): Consider using some non-nil pointer to indicate
@@ -229,20 +238,19 @@ internal static ж<types.Package> pkgIdx(this ж<pkgReader> Ꮡpr, pkgbits.Index
     return pkg;
 }
 
-internal static ж<types.Package> doPkg(this ж<reader> Ꮡr) {
+internal static ж<types.Package> doPkg⁔(/*this*/ ж<reader> Ꮡr) {
     ref var r = ref Ꮡr.DerefOrNull();
 
     @string path = Ꮡr.of(reader.ᏑDecoder).String();
-    var exprᴛ1 = path;
     switch (ᐧ) {
-    case {} when exprᴛ1 == ""u8: {
+    case {} when path == ""u8: {
         path = r.p.of(pkgReader.ᏑPkgDecoder).PkgPath();
         break;
     }
-    case {} when exprᴛ1 == "builtin"u8: {
+    case {} when path == "builtin"u8: {
         return default; // universe
     }
-    case {} when exprᴛ1 == "unsafe"u8: {
+    case {} when path == "unsafe"u8: {
         return types.Unsafe;
     }}
 
@@ -259,13 +267,14 @@ internal static ж<types.Package> doPkg(this ж<reader> Ꮡr) {
 }
 
 // @@@ Types
-internal static typesꓸType typ(this ж<reader> Ꮡr) {
+internal static types.Type typ⁔(/*this*/ ж<reader> Ꮡr) {
     ref var r = ref Ꮡr.DerefOrNull();
 
-    return r.p.typIdx(Ꮡr.typInfo(), r.dict);
+    var evalᴛ1 = Ꮡr.typInfo();
+    return r.p.typIdx(evalᴛ1, r.dict);
 }
 
-internal static typeInfo typInfo(this ж<reader> Ꮡr) {
+internal static typeInfo typInfo⁔(/*this*/ ж<reader> Ꮡr) {
     Ꮡr.of(reader.ᏑDecoder).Sync(pkgbits.SyncType);
     if (Ꮡr.of(reader.ᏑDecoder).Bool()) {
         return new typeInfo(idx: ((pkgbits.Index)(int32)Ꮡr.of(reader.ᏑDecoder).Len()), derived: true);
@@ -273,12 +282,12 @@ internal static typeInfo typInfo(this ж<reader> Ꮡr) {
     return new typeInfo(idx: Ꮡr.of(reader.ᏑDecoder).Reloc(pkgbits.SectionType), derived: false);
 }
 
-internal static typesꓸType typIdx(this ж<pkgReader> Ꮡpr, typeInfo info, ж<readerDict> Ꮡdict) {
+internal static types.Type typIdx⁔(/*this*/ ж<pkgReader> Ꮡpr, typeInfo info, ж<readerDict> Ꮡdict) {
     ref var pr = ref Ꮡpr.DerefOrNull();
     ref var dict = ref Ꮡdict.DerefOrNull();
 
     var idx = info.idx;
-    ж<typesꓸType> where = default;
+    ж<types.Type> where = default;
     if (info.derived) {
         where = Ꮡ(dict.derivedTypes, idx);
         idx = dict.derived[idx].idx;
@@ -290,7 +299,7 @@ internal static typesꓸType typIdx(this ж<pkgReader> Ꮡpr, typeInfo info, ж<
         return typΔ1;
     }
 
-    typesꓸType typ = default;
+    types.Type typ = default;
     {
         var r = Ꮡpr.tempReader(pkgbits.SectionType, idx, pkgbits.SyncTypeIdx);
         r.dict = Ꮡdict;
@@ -308,7 +317,7 @@ internal static typesꓸType typIdx(this ж<pkgReader> Ꮡpr, typeInfo info, ж<
     return typ;
 }
 
-internal static typesꓸType /*res*/ doTyp(this ж<reader> Ꮡr) {
+internal static types.Type /*res*/ doTyp⁔(/*this*/ ж<reader> Ꮡr) {
     ref var r = ref Ꮡr.DerefOrNull();
 
     pkgbits.CodeType tag = (pkgbits.CodeType)Ꮡr.of(reader.ᏑDecoder).Code(pkgbits.SyncType);
@@ -319,7 +328,8 @@ internal static typesꓸType /*res*/ doTyp(this ж<reader> Ꮡr) {
         break;
     }
     case var ᴛ when ᴛ == pkgbits.TypeBasic: {
-        return new types.BasicжΔType(types.Typ[Ꮡr.of(reader.ᏑDecoder).Len()]);
+        var evalᴛ1 = Ꮡr.of(reader.ᏑDecoder).Len();
+        return new types.BasicжType(types.Typ[evalᴛ1]);
     }
     case var ᴛ when ᴛ == pkgbits.TypeNamed: {
         var (obj, targs) = Ꮡr.obj();
@@ -331,44 +341,45 @@ internal static typesꓸType /*res*/ doTyp(this ж<reader> Ꮡr) {
         return name.Type();
     }
     case var ᴛ when ᴛ == pkgbits.TypeTypeParam: {
-        return new types.TypeParamжΔType(r.dict.tparams[Ꮡr.of(reader.ᏑDecoder).Len()]);
+        var evalᴛ2 = Ꮡr.of(reader.ᏑDecoder).Len();
+        return new types.TypeParamжType(r.dict.tparams[evalᴛ2]);
     }
     case var ᴛ when ᴛ == pkgbits.TypeArray: {
         var lenΔ2 = (int64)Ꮡr.of(reader.ᏑDecoder).Uint64();
-        return new types.ArrayжΔType(types.NewArray(Ꮡr.typ(), lenΔ2));
+        return new types.ArrayжType(types.NewArray(Ꮡr.typ(), lenΔ2));
     }
     case var ᴛ when ᴛ == pkgbits.TypeChan: {
         types.ChanDir dir = (types.ChanDir)Ꮡr.of(reader.ᏑDecoder).Len();
-        return new types.ChanжΔType(types.NewChan(dir, Ꮡr.typ()));
+        return new types.ChanжType(types.NewChan(dir, Ꮡr.typ()));
     }
     case var ᴛ when ᴛ == pkgbits.TypeMap: {
-        return new types.MapжΔType(types.NewMap(Ꮡr.typ(), Ꮡr.typ()));
+        return new types.MapжType(types.NewMap(Ꮡr.typ(), Ꮡr.typ()));
     }
     case var ᴛ when ᴛ == pkgbits.TypePointer: {
-        return new types.PointerжΔType(types.NewPointer(Ꮡr.typ()));
+        return new types.PointerжType(types.NewPointer(Ꮡr.typ()));
     }
     case var ᴛ when ᴛ == pkgbits.TypeSignature: {
-        return new types.ΔSignatureжΔType(Ꮡr.signature(nil, default, default));
+        return new types.SignatureжType(Ꮡr.signature(nil, default, default));
     }
     case var ᴛ when ᴛ == pkgbits.TypeSlice: {
-        return new types.SliceжΔType(types.NewSlice(Ꮡr.typ()));
+        return new types.SliceжType(types.NewSlice(Ꮡr.typ()));
     }
     case var ᴛ when ᴛ == pkgbits.TypeStruct: {
-        return new types.StructжΔType(Ꮡr.structType());
+        return new types.StructжType(Ꮡr.structType());
     }
     case var ᴛ when ᴛ == pkgbits.TypeInterface: {
-        return new types.InterfaceжΔType(Ꮡr.interfaceType());
+        return new types.InterfaceжType(Ꮡr.interfaceType());
     }
     case var ᴛ when ᴛ == pkgbits.TypeUnion: {
-        return new types.UnionжΔType(Ꮡr.unionType());
+        return new types.UnionжType(Ꮡr.unionType());
     }}
 }
 
-internal static ж<types.Struct> structType(this ж<reader> Ꮡr) {
+internal static ж<types.Struct> structType⁔(/*this*/ ж<reader> Ꮡr) {
     var fields = new slice<ж<types.Var>>(Ꮡr.of(reader.ᏑDecoder).Len());
     slice<@string> tags = default;
     foreach (var i in range(len(fields))) {
-        tokenꓸPos pos = Ꮡr.pos();
+        token.Pos pos = Ꮡr.pos();
         var (pkg, name) = Ꮡr.selector();
         var ftyp = Ꮡr.typ();
         @string tag = Ꮡr.of(reader.ᏑDecoder).String();
@@ -385,23 +396,23 @@ internal static ж<types.Struct> structType(this ж<reader> Ꮡr) {
     return types.NewStruct(fields, tags);
 }
 
-internal static ж<types.Union> unionType(this ж<reader> Ꮡr) {
-    var terms = new slice<ж<typesꓸTerm>>(Ꮡr.of(reader.ᏑDecoder).Len());
+internal static ж<types.Union> unionType⁔(/*this*/ ж<reader> Ꮡr) {
+    var terms = new slice<ж<types.Term>>(Ꮡr.of(reader.ᏑDecoder).Len());
     foreach (var i in range(len(terms))) {
         terms[i] = types.NewTerm(Ꮡr.of(reader.ᏑDecoder).Bool(), Ꮡr.typ());
     }
     return types.NewUnion(terms);
 }
 
-internal static ж<types.Interface> interfaceType(this ж<reader> Ꮡr) {
+internal static ж<types.Interface> interfaceType⁔(/*this*/ ж<reader> Ꮡr) {
     ref var r = ref Ꮡr.DerefOrNull();
 
     var methods = new slice<ж<types.Func>>(Ꮡr.of(reader.ᏑDecoder).Len());
-    var embeddeds = new slice<typesꓸType>(Ꮡr.of(reader.ᏑDecoder).Len());
+    var embeddeds = new slice<types.Type>(Ꮡr.of(reader.ᏑDecoder).Len());
     var @implicit = len(methods) == 0 && len(embeddeds) == 1 && Ꮡr.of(reader.ᏑDecoder).Bool();
 
     foreach (var i in range(len(methods))) {
-        tokenꓸPos pos = Ꮡr.pos();
+        token.Pos pos = Ꮡr.pos();
         var (pkg, name) = Ꮡr.selector();
         var mtyp = Ꮡr.signature(nil, default, default);
         methods[i] = types.NewFunc(pos, pkg, name, mtyp);
@@ -428,7 +439,7 @@ internal static ж<types.Interface> interfaceType(this ж<reader> Ꮡr) {
     return iface;
 }
 
-internal static ж<typesꓸSignature> signature(this ж<reader> Ꮡr, ж<types.Var> recv, slice<ж<types.TypeParam>> rtparams, slice<ж<types.TypeParam>> tparams) {
+internal static ж<types.Signature> signature⁔(/*this*/ ж<reader> Ꮡr, ж<types.Var> recv, slice<ж<types.TypeParam>> rtparams, slice<ж<types.TypeParam>> tparams) {
     Ꮡr.of(reader.ᏑDecoder).Sync(pkgbits.SyncSignature);
 
     var @params = Ꮡr.@params(types.ParamVar);
@@ -438,7 +449,7 @@ internal static ж<typesꓸSignature> signature(this ж<reader> Ꮡr, ж<types.V
     return types.NewSignatureType(recv, rtparams, tparams, @params, results, variadic);
 }
 
-internal static ж<types.Tuple> @params(this ж<reader> Ꮡr, types.VarKind kind) {
+internal static ж<types.Tuple> params⁔(/*this*/ ж<reader> Ꮡr, types.VarKind kind) {
     Ꮡr.of(reader.ᏑDecoder).Sync(pkgbits.SyncParams);
 
     var @params = new slice<ж<types.Var>>(Ꮡr.of(reader.ᏑDecoder).Len());
@@ -449,10 +460,10 @@ internal static ж<types.Tuple> @params(this ж<reader> Ꮡr, types.VarKind kind
     return types.NewTuple(@params.ꓸꓸꓸ);
 }
 
-internal static ж<types.Var> param(this ж<reader> Ꮡr, types.VarKind kind) {
+internal static ж<types.Var> param⁔(/*this*/ ж<reader> Ꮡr, types.VarKind kind) {
     Ꮡr.of(reader.ᏑDecoder).Sync(pkgbits.SyncParam);
 
-    tokenꓸPos pos = Ꮡr.pos();
+    token.Pos pos = Ꮡr.pos();
     var (pkg, name) = Ꮡr.localIdent();
     var typ = Ꮡr.typ();
 
@@ -462,7 +473,7 @@ internal static ж<types.Var> param(this ж<reader> Ꮡr, types.VarKind kind) {
 }
 
 // @@@ Objects
-internal static (types.Object, slice<typesꓸType>) obj(this ж<reader> Ꮡr) {
+internal static (types.Object, slice<types.Type>) obj⁔(/*this*/ ж<reader> Ꮡr) {
     ref var r = ref Ꮡr.DerefOrNull();
 
     Ꮡr.of(reader.ᏑDecoder).Sync(pkgbits.SyncObject);
@@ -474,7 +485,7 @@ internal static (types.Object, slice<typesꓸType>) obj(this ж<reader> Ꮡr) {
     var (pkg, name) = r.p.objIdx(Ꮡr.of(reader.ᏑDecoder).Reloc(pkgbits.SectionObj));
     var obj = pkgScope(pkg).Lookup(name);
 
-    var targs = new slice<typesꓸType>(Ꮡr.of(reader.ᏑDecoder).Len());
+    var targs = new slice<types.Type>(Ꮡr.of(reader.ᏑDecoder).Len());
     foreach (var i in range(len(targs))) {
         targs[i] = Ꮡr.typ();
     }
@@ -482,7 +493,7 @@ internal static (types.Object, slice<typesꓸType>) obj(this ж<reader> Ꮡr) {
     return (obj, targs);
 }
 
-internal static (ж<types.Package>, @string) objIdx(this ж<pkgReader> Ꮡpr, pkgbits.Index idx) {
+internal static (ж<types.Package>, @string) objIdx⁔(/*this*/ ж<pkgReader> Ꮡpr, pkgbits.Index idx) {
     ref var pr = ref Ꮡpr.DerefOrNull();
 
     ж<types.Package> objPkg = default;
@@ -515,7 +526,7 @@ internal static (ж<types.Package>, @string) objIdx(this ж<pkgReader> Ꮡpr, pk
         r.dict = dict;
 
         var objPkgʗ1 = objPkg;
-        void declare(types.Object obj) {
+        [GoFunc("(*pkgReader).objIdx.func1")] void declare(types.Object obj) {
             objPkgʗ1.Scope().Insert(obj);
         }
 
@@ -525,7 +536,7 @@ internal static (ж<types.Package>, @string) objIdx(this ж<pkgReader> Ꮡpr, pk
             break;
         }
         case var ᴛ when ᴛ == pkgbits.ObjAlias: {
-            tokenꓸPos pos = r.pos();
+            token.Pos pos = r.pos();
             slice<ж<types.TypeParam>> tparams = default;
             if (r.of(reader.ᏑDecoder).Version().Has(pkgbits.AliasTypeParamNames)) {
                 tparams = r.typeParamNames();
@@ -535,21 +546,21 @@ internal static (ж<types.Package>, @string) objIdx(this ж<pkgReader> Ꮡpr, pk
             break;
         }
         case var ᴛ when ᴛ == pkgbits.ObjConst: {
-            tokenꓸPos pos = r.pos();
+            token.Pos pos = r.pos();
             var typ = r.typ();
             var val = r.of(reader.ᏑDecoder).Value();
             declare(new types.ConstжObject(types.NewConst(pos, objPkg, objName, typ, val)));
             break;
         }
         case var ᴛ when ᴛ == pkgbits.ObjFunc: {
-            tokenꓸPos pos = r.pos();
+            token.Pos pos = r.pos();
             var tparams = r.typeParamNames();
             var sig = r.signature(nil, default, tparams);
             declare(new types.FuncжObject(types.NewFunc(pos, objPkg, objName, sig)));
             break;
         }
         case var ᴛ when ᴛ == pkgbits.ObjType: {
-            tokenꓸPos pos = r.pos();
+            token.Pos pos = r.pos();
 
             var obj = types.NewTypeName(pos, objPkg, objName, default);
             var named = types.NewNamed(obj, default, default);
@@ -568,19 +579,19 @@ internal static (ж<types.Package>, @string) objIdx(this ж<pkgReader> Ꮡpr, pk
                     var fn = iface.ExplicitMethod(i);
                     var sig = fn.Signature();
 
-                    var recv = types.NewVar(fn.Pos(), fn.Pkg(), ""u8, new types.NamedжΔType(named));
+                    var recv = types.NewVar(fn.Pos(), fn.Pkg(), ""u8, new types.NamedжType(named));
                     recv.SetKind(types.RecvVar);
                     methods[i] = types.NewFunc(fn.Pos(), fn.Pkg(), fn.Name(), types.NewSignature(recv, sig.Params(), sig.Results(), sig.Variadic()));
                 }
 
-                var embeds = new slice<typesꓸType>(iface.NumEmbeddeds());
+                var embeds = new slice<types.Type>(iface.NumEmbeddeds());
                 foreach (var i in range(len(embeds))) {
                     embeds[i] = iface.EmbeddedType(i);
                 }
 
                 var newIface = types.NewInterfaceType(methods, embeds);
                 r.p.ifaces = append(r.p.ifaces, newIface);
-                underlying = new types.InterfaceжΔType(newIface);
+                underlying = new types.InterfaceжType(newIface);
             }
 
             named.SetUnderlying(underlying);
@@ -591,7 +602,7 @@ internal static (ж<types.Package>, @string) objIdx(this ж<pkgReader> Ꮡpr, pk
             break;
         }
         case var ᴛ when ᴛ == pkgbits.ObjVar: {
-            tokenꓸPos pos = r.pos();
+            token.Pos pos = r.pos();
             var typ = r.typ();
             declare(new types.VarжObject(types.NewVar(pos, objPkg, objName, typ)));
             break;
@@ -601,7 +612,7 @@ internal static (ж<types.Package>, @string) objIdx(this ж<pkgReader> Ꮡpr, pk
     return (objPkg, objName);
 }
 
-internal static ж<readerDict> objDictIdx(this ж<pkgReader> Ꮡpr, pkgbits.Index idx) {
+internal static ж<readerDict> objDictIdx⁔(/*this*/ ж<pkgReader> Ꮡpr, pkgbits.Index idx) {
     ref var pr = ref Ꮡpr.DerefOrNull();
 
     ref var dict = ref heap(new readerDict(), out var Ꮡdict);
@@ -614,13 +625,15 @@ internal static ж<readerDict> objDictIdx(this ж<pkgReader> Ꮡpr, pkgbits.Inde
 
         dict.bounds = new slice<typeInfo>(r.of(reader.ᏑDecoder).Len());
         foreach (var i in range(len(dict.bounds))) {
-            dict.bounds[i] = r.typInfo();
+            var evalᴛ1 = r.typInfo();
+            dict.bounds[i] = evalᴛ1;
         }
 
         dict.derived = new slice<derivedInfo>(r.of(reader.ᏑDecoder).Len());
-        dict.derivedTypes = new slice<typesꓸType>(len(dict.derived));
+        dict.derivedTypes = new slice<types.Type>(len(dict.derived));
         foreach (var i in range(len(dict.derived))) {
-            dict.derived[i] = new derivedInfo(idx: r.of(reader.ᏑDecoder).Reloc(pkgbits.SectionType));
+            var evalᴛ2 = r.of(reader.ᏑDecoder).Reloc(pkgbits.SectionType);
+            dict.derived[i] = new derivedInfo(idx: evalᴛ2);
             if (r.of(reader.ᏑDecoder).Version().Has(pkgbits.DerivedInfoNeeded)) {
                 assert(!r.of(reader.ᏑDecoder).Bool());
             }
@@ -633,7 +646,7 @@ internal static ж<readerDict> objDictIdx(this ж<pkgReader> Ꮡpr, pkgbits.Inde
     return Ꮡdict;
 }
 
-internal static slice<ж<types.TypeParam>> typeParamNames(this ж<reader> Ꮡr) {
+internal static slice<ж<types.TypeParam>> typeParamNames⁔(/*this*/ ж<reader> Ꮡr) {
     ref var r = ref Ꮡr.DerefOrNull();
 
     Ꮡr.of(reader.ᏑDecoder).Sync(pkgbits.SyncTypeParamNames);
@@ -654,16 +667,18 @@ internal static slice<ж<types.TypeParam>> typeParamNames(this ж<reader> Ꮡr) 
 
     r.dict.tparams = new slice<ж<types.TypeParam>>(len(r.dict.bounds));
     foreach (var i in range(len(r.dict.bounds))) {
-        tokenꓸPos pos = Ꮡr.pos();
+        token.Pos pos = Ꮡr.pos();
         var (pkg, name) = Ꮡr.localIdent();
 
         var tname = types.NewTypeName(pos, pkg, name, default);
-        r.dict.tparams[i] = types.NewTypeParam(tname, default);
+        var evalᴛ1 = types.NewTypeParam(tname, default);
+        r.dict.tparams[i] = evalᴛ1;
     }
 
-    var typs = new slice<typesꓸType>(len(r.dict.bounds));
+    var typs = new slice<types.Type>(len(r.dict.bounds));
     foreach (var (i, bound) in range(r.dict.bounds)) {
-        typs[i] = r.p.typIdx(bound, r.dict);
+        var evalᴛ2 = r.p.typIdx(bound, r.dict);
+        typs[i] = evalᴛ2;
     }
 
     // TODO(mdempsky): This is subtle, elaborate further.
@@ -681,7 +696,7 @@ internal static slice<ж<types.TypeParam>> typeParamNames(this ж<reader> Ꮡr) 
     var tparams = r.dict.tparams;
     var tparamsʗ1 = tparams;
     var typsʗ1 = typs;
-    r.p.later(() => {
+    r.p.later([GoFunc("(*reader).typeParamNames.func1")] () => {
         foreach (var (i, typ) in range(typsʗ1)) {
             tparamsʗ1[i].SetConstraint(typ);
         }
@@ -690,9 +705,9 @@ internal static slice<ж<types.TypeParam>> typeParamNames(this ж<reader> Ꮡr) 
     return r.dict.tparams;
 }
 
-internal static ж<types.Func> method(this ж<reader> Ꮡr) {
+internal static ж<types.Func> method⁔(/*this*/ ж<reader> Ꮡr) {
     Ꮡr.of(reader.ᏑDecoder).Sync(pkgbits.SyncMethod);
-    tokenꓸPos pos = Ꮡr.pos();
+    token.Pos pos = Ꮡr.pos();
     var (pkg, name) = Ꮡr.selector();
 
     var rparams = Ꮡr.typeParamNames();
@@ -702,11 +717,11 @@ internal static ж<types.Func> method(this ж<reader> Ꮡr) {
     return types.NewFunc(pos, pkg, name, sig);
 }
 
-internal static (ж<types.Package>, @string) qualifiedIdent(this ж<reader> Ꮡr) { return Ꮡr.ident(pkgbits.SyncSym); }
-internal static (ж<types.Package>, @string) localIdent(this ж<reader> Ꮡr) { return Ꮡr.ident(pkgbits.SyncLocalIdent); }
-internal static (ж<types.Package>, @string) selector(this ж<reader> Ꮡr) { return Ꮡr.ident(pkgbits.SyncSelector); }
+internal static (ж<types.Package>, @string) qualifiedIdent⁔(/*this*/ ж<reader> Ꮡr) { return Ꮡr.ident(pkgbits.SyncSym); }
+internal static (ж<types.Package>, @string) localIdent⁔(/*this*/ ж<reader> Ꮡr) { return Ꮡr.ident(pkgbits.SyncLocalIdent); }
+internal static (ж<types.Package>, @string) selector⁔(/*this*/ ж<reader> Ꮡr) { return Ꮡr.ident(pkgbits.SyncSelector); }
 
-internal static (ж<types.Package>, @string) ident(this ж<reader> Ꮡr, pkgbits.SyncMarker marker) {
+internal static (ж<types.Package>, @string) ident⁔(/*this*/ ж<reader> Ꮡr, pkgbits.SyncMarker marker) {
     Ꮡr.of(reader.ᏑDecoder).Sync(marker);
     return (Ꮡr.pkg(), Ꮡr.of(reader.ᏑDecoder).String());
 }
@@ -715,7 +730,7 @@ internal static (ж<types.Package>, @string) ident(this ж<reader> Ꮡr, pkgbits
 // If pkg is nil, it returns types.Universe instead.
 //
 // TODO(mdempsky): Remove after x/tools can depend on Go 1.19.
-internal static ж<typesꓸScope> pkgScope(ж<types.Package> pkg) {
+internal static ж<types.Scope> pkgScope(ж<types.Package> pkg) {
     if (pkg != nil) {
         return pkg.Scope();
     }
@@ -727,7 +742,7 @@ private static ref readonly @string gotypesaliasˢ => ref gotypesaliasˢᵇ;
 private static readonly @string gotypesaliasˢᵇ = "gotypesalias"u8;
 
 // newAliasTypeName returns a new TypeName, with a materialized *types.Alias if supported.
-internal static ж<types.TypeName> newAliasTypeName(tokenꓸPos pos, ж<types.Package> pkg, @string name, typesꓸType rhs, slice<ж<types.TypeParam>> tparams) {
+internal static ж<types.TypeName> newAliasTypeName(token.Pos pos, ж<types.Package> pkg, @string name, types.Type rhs, slice<ж<types.TypeParam>> tparams) {
     // When GODEBUG=gotypesalias=1 or unset, the Type() of the return value is a
     // *types.Alias. Copied from x/tools/internal/aliases.NewAlias.
     var exprᴛ1 = godebug.New(gotypesaliasˢ).Value();

@@ -14,6 +14,7 @@
 
 using go;
 using static go.sync.atomic_package;
+using System.ComponentModel;
 
 // For encountered type alias declarations, e.g., `type Table = map[string]int`,
 // go2cs code converter will generate a `global using` statement for the alias in
@@ -82,3 +83,21 @@ public static partial class atomic_package
     // <ImportInitializers>
     // </ImportInitializers>
 }
+
+// A Go method is an extension method on its receiver type. The methods of one type are
+// in a class of their own beside the package class, so that a method and a package-level
+// type, constant or variable can share a name as they do in Go. Each class is declared
+// below with the type it holds the methods of; its blocks are in the converted sources,
+// in Go's declaration order.
+
+// <MethodHolders>
+[GoMethodHost(typeof(atomic_package.Bool)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class atomicᴛBool;
+[GoMethodHost(typeof(atomic_package.Int32)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class atomicᴛInt32;
+[GoMethodHost(typeof(atomic_package.Int64)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class atomicᴛInt64;
+[GoMethodHost(typeof(atomic_package.Pointer<>)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class atomicᴛPointer;
+[GoMethodHost(typeof(atomic_package.Uint32)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class atomicᴛUint32;
+[GoMethodHost(typeof(atomic_package.Uint64)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class atomicᴛUint64;
+[GoMethodHost(typeof(atomic_package.Uintptr)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class atomicᴛUintptr;
+[GoMethodHost(typeof(atomic_package.Value)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class atomicᴛValue;
+[GoMethodHost(typeof(atomic_package.noCopy)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class atomicᴛnoCopy;
+// </MethodHolders>

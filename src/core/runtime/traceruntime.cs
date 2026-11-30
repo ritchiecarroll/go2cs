@@ -6,7 +6,7 @@ namespace go;
 
 using atomic = @internal.runtime.atomic_package;
 using tracev2 = @internal.trace.tracev2_package;
-/* blank import: unsafe_package (side effects only; no using emitted — a `using _` alias hijacks C# discards) */ // for go:linkname
+/* import _ "unsafe" (nothing to initialize) */ // for go:linkname
 using @internal.runtime;
 using @internal.trace;
 
@@ -18,8 +18,8 @@ partial struct gTraceState {
 }
 
 // reset resets the gTraceState for a new goroutine.
-internal static void reset(this ref gTraceState s) {
-    s.seq = new uint64[]{}.array(2);
+internal static void reset⁔(/*this*/ ref gTraceState s) {
+    s.seq.Assign(new uint64[]{}.array(2));
     // N.B. s.statusTraced is managed and cleared separately.
 }
 
@@ -53,15 +53,15 @@ partial struct pTraceState {
 internal static void traceLockInit() {
     // Sharing a lock rank here is fine because they should never be accessed
     // together. If they are, we want to find out immediately.
-    lockInit(ref Δtrace.stringTab[0].@lock, lockRankTraceStrings);
-    lockInit(ref Δtrace.stringTab[0].tab.mem.@lock, lockRankTraceStrings);
-    lockInit(ref Δtrace.stringTab[1].@lock, lockRankTraceStrings);
-    lockInit(ref Δtrace.stringTab[1].tab.mem.@lock, lockRankTraceStrings);
-    lockInit(ref Δtrace.stackTab[0].tab.mem.@lock, lockRankTraceStackTab);
-    lockInit(ref Δtrace.stackTab[1].tab.mem.@lock, lockRankTraceStackTab);
-    lockInit(ref Δtrace.typeTab[0].tab.mem.@lock, lockRankTraceTypeTab);
-    lockInit(ref Δtrace.typeTab[1].tab.mem.@lock, lockRankTraceTypeTab);
-    lockInit(ref Δtrace.@lock, lockRankTrace);
+    lockInit(ref trace.stringTab[0].@lock, lockRankTraceStrings);
+    lockInit(ref trace.stringTab[0].tab.mem.@lock, lockRankTraceStrings);
+    lockInit(ref trace.stringTab[1].@lock, lockRankTraceStrings);
+    lockInit(ref trace.stringTab[1].tab.mem.@lock, lockRankTraceStrings);
+    lockInit(ref trace.stackTab[0].tab.mem.@lock, lockRankTraceStackTab);
+    lockInit(ref trace.stackTab[1].tab.mem.@lock, lockRankTraceStackTab);
+    lockInit(ref trace.typeTab[0].tab.mem.@lock, lockRankTraceTypeTab);
+    lockInit(ref trace.typeTab[1].tab.mem.@lock, lockRankTraceTypeTab);
+    lockInit(ref trace.@lock, lockRankTrace);
 }
 
 // lockRankMayTraceFlush records the lock ranking effects of a
@@ -71,7 +71,7 @@ internal static void traceLockInit() {
 //
 //go:nosplit
 internal static void lockRankMayTraceFlush() {
-    lockWithRankMayAcquire(ᏑΔtrace.of(runtime_package.Δtraceᴛ1.Ꮡlock), getLockRank(ᏑΔtrace.of(runtime_package.Δtraceᴛ1.Ꮡlock)));
+    lockWithRankMayAcquire(Ꮡtrace.of(traceᴛ1.Ꮡlock), getLockRank(Ꮡtrace.of(traceᴛ1.Ꮡlock)));
 }
 
 // traceBlockReason is an enumeration of reasons a goroutine might block.
@@ -141,7 +141,7 @@ internal static array<@string> traceGoStopReasonStrings = new golib.SparseArray<
 //
 //go:nosplit
 internal static bool traceEnabled() {
-    return Δtrace.enabled;
+    return trace.enabled;
 }
 
 // traceAllocFreeEnabled returns true if the trace is currently enabled
@@ -149,12 +149,12 @@ internal static bool traceEnabled() {
 //
 //go:nosplit
 internal static bool traceAllocFreeEnabled() {
-    return Δtrace.enabledWithAllocFree;
+    return trace.enabledWithAllocFree;
 }
 
 // traceShuttingDown returns true if the trace is currently shutting down.
 internal static bool traceShuttingDown() {
-    return ᏑΔtrace.of(runtime_package.Δtraceᴛ1.Ꮡshutdown).Load();
+    return Ꮡtrace.of(traceᴛ1.Ꮡshutdown).Load();
 }
 
 // traceLocker represents an M writing trace events. While a traceLocker value
@@ -224,7 +224,7 @@ internal static traceLocker traceAcquireEnabled() {
     // Because we're doing this load again, it also means that the trace
     // might end up being disabled when we load it. In that case we need to undo
     // what we did and bail.
-    var gen = ᏑΔtrace.of(runtime_package.Δtraceᴛ1.Ꮡgen).Load();
+    var gen = Ꮡtrace.of(traceᴛ1.Ꮡgen).Load();
     if (gen == 0) {
         mp.of(m.Ꮡtrace).Ꮡwriting.Store(false);
         releasem(ref (mp).DerefOrNull());
@@ -239,7 +239,7 @@ internal static traceLocker traceAcquireEnabled() {
 // nosplit because it's called on the syscall path when stack movement is forbidden.
 //
 //go:nosplit
-internal static bool ok(this traceLocker tl) {
+internal static bool ok⁔(/*this*/ traceLocker tl) {
     return tl.gen != 0;
 }
 
@@ -261,32 +261,34 @@ internal static void traceRelease(traceLocker tl) {
 //
 // Must be paired with a traceExitedSyscall call.
 internal static void traceExitingSyscall() {
-    ᏑΔtrace.of(runtime_package.Δtraceᴛ1.ᏑexitingSyscall).Add(1);
+    Ꮡtrace.of(traceᴛ1.ᏑexitingSyscall).Add(1);
 }
 
 // traceExitedSyscall marks a goroutine as having exited the syscall slow path.
 internal static void traceExitedSyscall() {
-    ᏑΔtrace.of(runtime_package.Δtraceᴛ1.ᏑexitingSyscall).Add(-1);
+    Ꮡtrace.of(traceᴛ1.ᏑexitingSyscall).Add(-1);
 }
 
 // Gomaxprocs emits a ProcsChange event.
-internal static void Gomaxprocs(this traceLocker tl, int32 procs) {
+internal static void Gomaxprocs⁔(/*this*/ traceLocker tl, int32 procs) {
     tl.eventWriter(tracev2.GoRunning, tracev2.ProcRunning).@event(tracev2.EvProcsChange, (traceArg)(uint64)procs, tl.stack(1));
 }
 
 // ProcStart traces a ProcStart event.
 //
 // Must be called with a valid P.
-internal static void ProcStart(this traceLocker tl) {
+internal static void ProcStart⁔(/*this*/ traceLocker tl) {
     var pp = (~tl.mp).p.ptr();
     // Procs are typically started within the scheduler when there is no user goroutine. If there is a user goroutine,
     // it must be in _Gsyscall because the only time a goroutine is allowed to have its Proc moved around from under it
     // is during a syscall.
-    tl.eventWriter(tracev2.GoSyscall, tracev2.ProcIdle).@event(tracev2.EvProcStart, (traceArg)(uint64)(~pp).id, pp.of(runtime_package.Δp.Ꮡtrace).of(pTraceState.ᏑtraceSchedResourceState).nextSeq(tl.gen));
+    var evalᴛ1 = tl.eventWriter(tracev2.GoSyscall, tracev2.ProcIdle);
+    var evalᴛ2 = pp.of(p.Ꮡtrace).of(pTraceState.ᏑtraceSchedResourceState).nextSeq(tl.gen);
+    evalᴛ1.@event(tracev2.EvProcStart, (traceArg)(uint64)(~pp).id, evalᴛ2);
 }
 
 // ProcStop traces a ProcStop event.
-internal static void ProcStop(this traceLocker tl, ж<Δp> pp) {
+internal static void ProcStop⁔(/*this*/ traceLocker tl, ж<p> pp) {
     // The only time a goroutine is allowed to have its Proc moved around
     // from under it is during a syscall.
     tl.eventWriter(tracev2.GoSyscall, tracev2.ProcRunning).@event(tracev2.EvProcStop);
@@ -296,44 +298,46 @@ internal static void ProcStop(this traceLocker tl, ж<Δp> pp) {
 //
 // Must be emitted by an actively running goroutine on an active P. This restriction can be changed
 // easily and only depends on where it's currently called.
-internal static void GCActive(this traceLocker tl) {
-    tl.eventWriter(tracev2.GoRunning, tracev2.ProcRunning).@event(tracev2.EvGCActive, (traceArg)Δtrace.seqGC);
+internal static void GCActive⁔(/*this*/ traceLocker tl) {
+    tl.eventWriter(tracev2.GoRunning, tracev2.ProcRunning).@event(tracev2.EvGCActive, (traceArg)trace.seqGC);
     // N.B. Only one GC can be running at a time, so this is naturally
     // serialized by the caller.
-    Δtrace.seqGC++;
+    trace.seqGC++;
 }
 
 // GCStart traces a GCBegin event.
 //
 // Must be emitted by an actively running goroutine on an active P. This restriction can be changed
 // easily and only depends on where it's currently called.
-internal static void GCStart(this traceLocker tl) {
-    tl.eventWriter(tracev2.GoRunning, tracev2.ProcRunning).@event(tracev2.EvGCBegin, (traceArg)Δtrace.seqGC, tl.stack(3));
+internal static void GCStart⁔(/*this*/ traceLocker tl) {
+    var evalᴛ1 = tl.eventWriter(tracev2.GoRunning, tracev2.ProcRunning);
+    var evalᴛ2 = tl.stack(3);
+    evalᴛ1.@event(tracev2.EvGCBegin, (traceArg)trace.seqGC, evalᴛ2);
     // N.B. Only one GC can be running at a time, so this is naturally
     // serialized by the caller.
-    Δtrace.seqGC++;
+    trace.seqGC++;
 }
 
 // GCDone traces a GCEnd event.
 //
 // Must be emitted by an actively running goroutine on an active P. This restriction can be changed
 // easily and only depends on where it's currently called.
-internal static void GCDone(this traceLocker tl) {
-    tl.eventWriter(tracev2.GoRunning, tracev2.ProcRunning).@event(tracev2.EvGCEnd, (traceArg)Δtrace.seqGC);
+internal static void GCDone⁔(/*this*/ traceLocker tl) {
+    tl.eventWriter(tracev2.GoRunning, tracev2.ProcRunning).@event(tracev2.EvGCEnd, (traceArg)trace.seqGC);
     // N.B. Only one GC can be running at a time, so this is naturally
     // serialized by the caller.
-    Δtrace.seqGC++;
+    trace.seqGC++;
 }
 
 // STWStart traces a STWBegin event.
-internal static void STWStart(this traceLocker tl, stwReason reason) {
+internal static void STWStart⁔(/*this*/ traceLocker tl, stwReason reason) {
     // Although the current P may be in _Pgcstop here, we model the P as running during the STW. This deviates from the
     // runtime's state tracking, but it's more accurate and doesn't result in any loss of information.
     tl.eventWriter(tracev2.GoRunning, tracev2.ProcRunning).@event(tracev2.EvSTWBegin, tl.@string(reason.String()), tl.stack(2));
 }
 
 // STWDone traces a STWEnd event.
-internal static void STWDone(this traceLocker tl) {
+internal static void STWDone⁔(/*this*/ traceLocker tl) {
     // Although the current P may be in _Pgcstop here, we model the P as running during the STW. This deviates from the
     // runtime's state tracking, but it's more accurate and doesn't result in any loss of information.
     tl.eventWriter(tracev2.GoRunning, tracev2.ProcRunning).@event(tracev2.EvSTWEnd);
@@ -350,7 +354,7 @@ private static readonly @string doubleTraceGCSweepStartˢᵇ = "double traceGCSw
 // must be no preemption points between these two calls.
 //
 // Must be called with a valid P.
-internal static void GCSweepStart(this traceLocker tl) {
+internal static void GCSweepStart⁔(/*this*/ traceLocker tl) {
     // Delay the actual GCSweepBegin event until the first span
     // sweep. If we don't sweep anything, don't emit any events.
     var pp = (~tl.mp).p.ptr();
@@ -368,7 +372,7 @@ internal static void GCSweepStart(this traceLocker tl) {
 // pair; however, it will not emit any trace events in this case.
 //
 // Must be called with a valid P.
-internal static void GCSweepSpan(this traceLocker tl, uintptr bytesSwept) {
+internal static void GCSweepSpan⁔(/*this*/ traceLocker tl, uintptr bytesSwept) {
     var pp = (~tl.mp).p.ptr();
     if ((~pp).trace.maySweep) {
         if ((~pp).trace.swept == 0) {
@@ -388,7 +392,7 @@ private static readonly @string missingTraceGCSweepStartˢᵇ = "missing traceGC
 // a GCSweepEnd event.
 //
 // Must be called with a valid P.
-internal static void GCSweepDone(this traceLocker tl) {
+internal static void GCSweepDone⁔(/*this*/ traceLocker tl) {
     var pp = (~tl.mp).p.ptr();
     if (!(~pp).trace.maySweep) {
         @throw(missingTraceGCSweepStartˢ);
@@ -401,17 +405,17 @@ internal static void GCSweepDone(this traceLocker tl) {
 }
 
 // GCMarkAssistStart emits a MarkAssistBegin event.
-internal static void GCMarkAssistStart(this traceLocker tl) {
+internal static void GCMarkAssistStart⁔(/*this*/ traceLocker tl) {
     tl.eventWriter(tracev2.GoRunning, tracev2.ProcRunning).@event(tracev2.EvGCMarkAssistBegin, tl.stack(1));
 }
 
 // GCMarkAssistDone emits a MarkAssistEnd event.
-internal static void GCMarkAssistDone(this traceLocker tl) {
+internal static void GCMarkAssistDone⁔(/*this*/ traceLocker tl) {
     tl.eventWriter(tracev2.GoRunning, tracev2.ProcRunning).@event(tracev2.EvGCMarkAssistEnd);
 }
 
 // GoCreate emits a GoCreate event.
-internal static void GoCreate(this traceLocker tl, ж<g> Ꮡnewg, uintptr pc, bool blocked) {
+internal static void GoCreate⁔(/*this*/ traceLocker tl, ж<g> Ꮡnewg, uintptr pc, bool blocked) {
     ref var newg = ref Ꮡnewg.DerefOrNull();
 
     Ꮡnewg.of(g.Ꮡtrace).of(gTraceState.ᏑtraceSchedResourceState).setStatusTraced(tl.gen);
@@ -419,64 +423,76 @@ internal static void GoCreate(this traceLocker tl, ж<g> Ꮡnewg, uintptr pc, bo
     if (blocked) {
         ev = tracev2.EvGoCreateBlocked;
     }
-    tl.eventWriter(tracev2.GoRunning, tracev2.ProcRunning).@event(ev, (traceArg)newg.goid, tl.startPC(pc), tl.stack(2));
+    var evalᴛ1 = tl.eventWriter(tracev2.GoRunning, tracev2.ProcRunning);
+    var evalᴛ2 = tl.startPC(pc);
+    var evalᴛ3 = tl.stack(2);
+    evalᴛ1.@event(ev, (traceArg)newg.goid, evalᴛ2, evalᴛ3);
 }
 
 // GoStart emits a GoStart event.
 //
 // Must be called with a valid P.
-internal static void GoStart(this traceLocker tl) {
+internal static void GoStart⁔(/*this*/ traceLocker tl) {
     var gp = getg().Value.m.Value.curg;
     var pp = gp.Value.m.Value.p;
     var w = tl.eventWriter(tracev2.GoRunnable, tracev2.ProcRunning);
-    w.@event(tracev2.EvGoStart, (traceArg)(~gp).goid, gp.of(g.Ꮡtrace).of(gTraceState.ᏑtraceSchedResourceState).nextSeq(tl.gen));
+    var evalᴛ1 = gp.of(g.Ꮡtrace).of(gTraceState.ᏑtraceSchedResourceState).nextSeq(tl.gen);
+    w.@event(tracev2.EvGoStart, (traceArg)(~gp).goid, evalᴛ1);
     if ((~pp.ptr()).gcMarkWorkerMode != gcMarkWorkerNotWorker) {
-        w.@event(tracev2.EvGoLabel, Δtrace.markWorkerLabels[tl.gen % 2][(~pp.ptr()).gcMarkWorkerMode]);
+        var evalᴛ2 = pp.ptr();
+        w.@event(tracev2.EvGoLabel, trace.markWorkerLabels[tl.gen % 2][(~evalᴛ2).gcMarkWorkerMode]);
     }
 }
 
 // GoEnd emits a GoDestroy event.
 //
 // TODO(mknyszek): Rename this to GoDestroy.
-internal static void GoEnd(this traceLocker tl) {
+internal static void GoEnd⁔(/*this*/ traceLocker tl) {
     tl.eventWriter(tracev2.GoRunning, tracev2.ProcRunning).@event(tracev2.EvGoDestroy);
 }
 
 // GoSched emits a GoStop event with a GoSched reason.
-internal static void GoSched(this traceLocker tl) {
+internal static void GoSched⁔(/*this*/ traceLocker tl) {
     tl.GoStop(traceGoStopGoSched);
 }
 
 // GoPreempt emits a GoStop event with a GoPreempted reason.
-internal static void GoPreempt(this traceLocker tl) {
+internal static void GoPreempt⁔(/*this*/ traceLocker tl) {
     tl.GoStop(traceGoStopPreempted);
 }
 
 // GoStop emits a GoStop event with the provided reason.
-internal static void GoStop(this traceLocker tl, traceGoStopReason reason) {
-    tl.eventWriter(tracev2.GoRunning, tracev2.ProcRunning).@event(tracev2.EvGoStop, Δtrace.goStopReasons[tl.gen % 2][reason], tl.stack(0));
+internal static void GoStop⁔(/*this*/ traceLocker tl, traceGoStopReason reason) {
+    var evalᴛ1 = tl.eventWriter(tracev2.GoRunning, tracev2.ProcRunning);
+    var evalᴛ2 = tl.stack(0);
+    evalᴛ1.@event(tracev2.EvGoStop, trace.goStopReasons[tl.gen % 2][reason], evalᴛ2);
 }
 
 // GoPark emits a GoBlock event with the provided reason.
 //
 // TODO(mknyszek): Replace traceBlockReason with waitReason. It's silly
 // that we have both, and waitReason is way more descriptive.
-internal static void GoPark(this traceLocker tl, traceBlockReason reason, nint skip) {
-    tl.eventWriter(tracev2.GoRunning, tracev2.ProcRunning).@event(tracev2.EvGoBlock, Δtrace.goBlockReasons[tl.gen % 2][reason], tl.stack(skip));
+internal static void GoPark⁔(/*this*/ traceLocker tl, traceBlockReason reason, nint skip) {
+    var evalᴛ1 = tl.eventWriter(tracev2.GoRunning, tracev2.ProcRunning);
+    var evalᴛ2 = tl.stack(skip);
+    evalᴛ1.@event(tracev2.EvGoBlock, trace.goBlockReasons[tl.gen % 2][reason], evalᴛ2);
 }
 
 // GoUnpark emits a GoUnblock event.
-internal static void GoUnpark(this traceLocker tl, ж<g> Ꮡgp, nint skip) {
+internal static void GoUnpark⁔(/*this*/ traceLocker tl, ж<g> Ꮡgp, nint skip) {
     ref var gp = ref Ꮡgp.DerefOrNull();
 
     // Emit a GoWaiting status if necessary for the unblocked goroutine.
     tl.emitUnblockStatus(Ꮡgp, tl.gen);
-    tl.eventWriter(tracev2.GoRunning, tracev2.ProcRunning).@event(tracev2.EvGoUnblock, (traceArg)gp.goid, Ꮡgp.of(g.Ꮡtrace).of(gTraceState.ᏑtraceSchedResourceState).nextSeq(tl.gen), tl.stack(skip));
+    var evalᴛ1 = tl.eventWriter(tracev2.GoRunning, tracev2.ProcRunning);
+    var evalᴛ2 = Ꮡgp.of(g.Ꮡtrace).of(gTraceState.ᏑtraceSchedResourceState).nextSeq(tl.gen);
+    var evalᴛ3 = tl.stack(skip);
+    evalᴛ1.@event(tracev2.EvGoUnblock, (traceArg)gp.goid, evalᴛ2, evalᴛ3);
 }
 
 // GoSwitch emits a GoSwitch event. If destroy is true, the calling goroutine
 // is simultaneously being destroyed.
-internal static void GoSwitch(this traceLocker tl, ж<g> Ꮡnextg, bool destroy) {
+internal static void GoSwitch⁔(/*this*/ traceLocker tl, ж<g> Ꮡnextg, bool destroy) {
     ref var nextg = ref Ꮡnextg.DerefOrNull();
 
     // Emit a GoWaiting status if necessary for the unblocked goroutine.
@@ -486,12 +502,13 @@ internal static void GoSwitch(this traceLocker tl, ж<g> Ꮡnextg, bool destroy)
     if (destroy) {
         ev = tracev2.EvGoSwitchDestroy;
     }
-    w.@event(ev, (traceArg)nextg.goid, Ꮡnextg.of(g.Ꮡtrace).of(gTraceState.ᏑtraceSchedResourceState).nextSeq(tl.gen));
+    var evalᴛ1 = Ꮡnextg.of(g.Ꮡtrace).of(gTraceState.ᏑtraceSchedResourceState).nextSeq(tl.gen);
+    w.@event(ev, (traceArg)nextg.goid, evalᴛ1);
 }
 
 // emitUnblockStatus emits a GoStatus GoWaiting event for a goroutine about to be
 // unblocked to the trace writer.
-internal static void emitUnblockStatus(this traceLocker tl, ж<g> Ꮡgp, uintptr gen) {
+internal static void emitUnblockStatus⁔(/*this*/ traceLocker tl, ж<g> Ꮡgp, uintptr gen) {
     ref var gp = ref Ꮡgp.DerefOrNull();
 
     if (!Ꮡgp.of(g.Ꮡtrace).of(gTraceState.ᏑtraceSchedResourceState).statusWasTraced(gen) && Ꮡgp.of(g.Ꮡtrace).of(gTraceState.ᏑtraceSchedResourceState).acquireStatus(gen)) {
@@ -505,11 +522,11 @@ internal static void emitUnblockStatus(this traceLocker tl, ж<g> Ꮡgp, uintptr
 // GoSysCall emits a GoSyscallBegin event.
 //
 // Must be called with a valid P.
-internal static void GoSysCall(this traceLocker tl) {
+internal static void GoSysCall⁔(/*this*/ traceLocker tl) {
     // Scribble down the M that the P is currently attached to.
     var pp = (~tl.mp).p.ptr();
     pp.Value.trace.mSyscallID = (int64)(~tl.mp).procid;
-    tl.eventWriter(tracev2.GoRunning, tracev2.ProcRunning).@event(tracev2.EvGoSyscallBegin, pp.of(runtime_package.Δp.Ꮡtrace).of(pTraceState.ᏑtraceSchedResourceState).nextSeq(tl.gen), tl.stack(1));
+    tl.eventWriter(tracev2.GoRunning, tracev2.ProcRunning).@event(tracev2.EvGoSyscallBegin, pp.of(p.Ꮡtrace).of(pTraceState.ᏑtraceSchedResourceState).nextSeq(tl.gen), tl.stack(1));
 }
 
 // GoSysExit emits a GoSyscallEnd event, possibly along with a GoSyscallBlocked event
@@ -521,7 +538,7 @@ internal static void GoSysCall(this traceLocker tl) {
 // - The goroutine lost its P, it ran some other code, and then got it back. It's now running with that P.
 // - The goroutine lost its P and was unable to reacquire it, and is now running without a P.
 // - The goroutine lost its P and acquired a different one, and is now running with that P.
-internal static void GoSysExit(this traceLocker tl, bool lostP) {
+internal static void GoSysExit⁔(/*this*/ traceLocker tl, bool lostP) {
     var ev = tracev2.EvGoSyscallEnd;
     var procStatus = tracev2.ProcSyscall; // Procs implicitly enter tracev2.ProcSyscall on GoSyscallBegin.
     if (lostP) {
@@ -536,7 +553,7 @@ internal static void GoSysExit(this traceLocker tl, bool lostP) {
 // ProcSteal indicates that our current M stole a P from another M.
 //
 // The caller must have ownership of pp.
-internal static void ProcSteal(this traceLocker tl, ж<Δp> Ꮡpp) {
+internal static void ProcSteal⁔(/*this*/ traceLocker tl, ж<p> Ꮡpp) {
     ref var pp = ref Ꮡpp.DerefOrNull();
 
     // Grab the M ID we stole from.
@@ -548,7 +565,7 @@ internal static void ProcSteal(this traceLocker tl, ж<Δp> Ꮡpp) {
     // from a syscall context we're always stealing a P for ourselves, we may have not wired it up yet (so
     // it wouldn't be visible to eventWriter) or we may not even intend to wire it up to ourselves
     // at all and plan to hand it back to the runtime.
-    if (!Ꮡpp.of(runtime_package.Δp.Ꮡtrace).of(pTraceState.ᏑtraceSchedResourceState).statusWasTraced(tl.gen) && Ꮡpp.of(runtime_package.Δp.Ꮡtrace).of(pTraceState.ᏑtraceSchedResourceState).acquireStatus(tl.gen)) {
+    if (!Ꮡpp.of(p.Ꮡtrace).of(pTraceState.ᏑtraceSchedResourceState).statusWasTraced(tl.gen) && Ꮡpp.of(p.Ꮡtrace).of(pTraceState.ᏑtraceSchedResourceState).acquireStatus(tl.gen)) {
         // Careful: don't use the event writer. We never want status or in-progress events
         // to trigger more in-progress events.
         tl.writer().writeProcStatus((uint64)pp.id, tracev2.ProcSyscallAbandoned, pp.trace.inSweep).end();
@@ -566,16 +583,18 @@ internal static void ProcSteal(this traceLocker tl, ж<Δp> Ꮡpp) {
         goStatus = tracev2.GoSyscall;
         procStatus = tracev2.ProcSyscallAbandoned;
     }
-    tl.eventWriter(goStatus, procStatus).@event(tracev2.EvProcSteal, (traceArg)(uint64)pp.id, Ꮡpp.of(runtime_package.Δp.Ꮡtrace).of(pTraceState.ᏑtraceSchedResourceState).nextSeq(tl.gen), (traceArg)(uint64)mStolenFrom);
+    var evalᴛ1 = tl.eventWriter(goStatus, procStatus);
+    var evalᴛ2 = Ꮡpp.of(p.Ꮡtrace).of(pTraceState.ᏑtraceSchedResourceState).nextSeq(tl.gen);
+    evalᴛ1.@event(tracev2.EvProcSteal, (traceArg)(uint64)pp.id, evalᴛ2, (traceArg)(uint64)mStolenFrom);
 }
 
 // HeapAlloc emits a HeapAlloc event.
-internal static void HeapAlloc(this traceLocker tl, uint64 live) {
+internal static void HeapAlloc⁔(/*this*/ traceLocker tl, uint64 live) {
     tl.eventWriter(tracev2.GoRunning, tracev2.ProcRunning).@event(tracev2.EvHeapAlloc, (traceArg)live);
 }
 
 // HeapGoal reads the current heap goal and emits a HeapGoal event.
-internal static void HeapGoal(this traceLocker tl) {
+internal static void HeapGoal⁔(/*this*/ traceLocker tl) {
     var heapGoal = ᏑgcController.heapGoal();
     // The heapGoal calculations will result in strange numbers if the GC if off. See go.dev/issue/63864.
     // Check gcPercent before using the heapGoal in the trace.
@@ -592,7 +611,7 @@ internal static void HeapGoal(this traceLocker tl) {
 //
 // This occurs when C code calls into Go. On pthread platforms it occurs only when
 // a C thread calls into Go code for the first time.
-internal static void GoCreateSyscall(this traceLocker tl, ж<g> Ꮡgp) {
+internal static void GoCreateSyscall⁔(/*this*/ traceLocker tl, ж<g> Ꮡgp) {
     ref var gp = ref Ꮡgp.DerefOrNull();
 
     // N.B. We should never trace a status for this goroutine (which we're currently running on),
@@ -609,7 +628,7 @@ internal static void GoCreateSyscall(this traceLocker tl, ж<g> Ꮡgp) {
 //
 // This occurs when Go code returns back to C. On pthread platforms it occurs only when
 // the C thread is destroyed.
-internal static void GoDestroySyscall(this traceLocker tl) {
+internal static void GoDestroySyscall⁔(/*this*/ traceLocker tl) {
     // Write the status for the goroutine if necessary.
     var gp = tl.mp.Value.curg; if (gp != nil && !gp.of(g.Ꮡtrace).of(gTraceState.ᏑtraceSchedResourceState).statusWasTraced(tl.gen) && gp.of(g.Ꮡtrace).of(gTraceState.ᏑtraceSchedResourceState).acquireStatus(tl.gen)) {
         tl.writer().writeGoStatus((~gp).goid, (int64)(~tl.mp).procid, tracev2.GoSyscall, false, 0 /* no stack */).end();
@@ -716,8 +735,8 @@ internal static void traceThreadDestroy(ж<m> mp) {
         @throw(badUseOfTraceWritingˢ);
     }
     mp.of(m.Ꮡtrace).Ꮡwriting.Store(true);
-    systemstack(() => {
-        @lock(ᏑΔtrace.of(runtime_package.Δtraceᴛ1.Ꮡlock));
+    systemstack([GoFunc("traceThreadDestroy.func1")] () => {
+        @lock(Ꮡtrace.of(traceᴛ1.Ꮡlock));
         foreach (var i in range(len(mp.Value.trace.buf))) {
             foreach (var (exp, buf) in range(mp.Value.trace.buf[i].ΔRangeSnapshot())) {
                 if (buf != nil) {
@@ -728,7 +747,7 @@ internal static void traceThreadDestroy(ж<m> mp) {
                 }
             }
         }
-        unlock(ᏑΔtrace.of(runtime_package.Δtraceᴛ1.Ꮡlock));
+        unlock(Ꮡtrace.of(traceᴛ1.Ꮡlock));
     });
     mp.of(m.Ꮡtrace).Ꮡwriting.Store(false);
 }

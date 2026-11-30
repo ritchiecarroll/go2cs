@@ -811,13 +811,46 @@ func isGoHeaderShaped(structType *types.Struct) bool {
 var (
 	packageHandOwnedTypes = map[*types.TypeName]bool{}
 	packageHandOwnedVars  = map[*types.Var]bool{}
+
+	// packageHandOwnedMethods holds the methods whose C# a hand-owned file supplies: every method a hand-owned file
+	// declares, and every method manualConversionFuncs displaces for this target. Their hand-written extension methods
+	// stand in their holders as declared, so no suffix-form body exists for a method expression to bind.
+	packageHandOwnedMethods = map[*types.Func]bool{}
+
+	// packageHandOwnedFuncs holds the free functions a hand-owned file declares: their C# is hand-written, so no
+	// converter-made shape (an array-dims overload, computeArrayDimsFacts) can be assumed of them.
+	packageHandOwnedFuncs = map[*types.Func]bool{}
 )
 
 // collectHandOwnedDecls records the types and vars declared by the files whose destination is a hand-owned `.cs`, and
 // the vars a hand-owned member supplies (manualConversionVars). The converter emits none of their declarations, so
 // nothing may assume the shape it would have emitted (lazyPackageVarOperations.go keeps such a var eager).
-func collectHandOwnedDecls(files []FileEntry, pkg *types.Package, info *types.Info, goos string) {
+func collectHandOwnedDecls(files []FileEntry, pkg *types.Package, info *types.Info, target string) {
 	for _, entry := range files {
+		for _, decl := range entry.file.Decls {
+			funcDecl, ok := decl.(*ast.FuncDecl)
+
+			if !ok {
+				continue
+			}
+
+			if funcDecl.Recv == nil {
+				if entry.manualConversion {
+					if fn, ok := info.Defs[funcDecl.Name].(*types.Func); ok {
+						packageHandOwnedFuncs[fn] = true
+					}
+				}
+
+				continue
+			}
+
+			if entry.manualConversion || pkg != nil && isManualFuncDeclInPackage(pkg.Path(), target, funcDecl) {
+				if fn, ok := info.Defs[funcDecl.Name].(*types.Func); ok {
+					packageHandOwnedMethods[fn] = true
+				}
+			}
+		}
+
 		if !entry.manualConversion {
 			continue
 		}
@@ -855,7 +888,7 @@ func collectHandOwnedDecls(files []FileEntry, pkg *types.Package, info *types.In
 	}
 
 	for _, name := range pkg.Scope().Names() {
-		if obj, ok := pkg.Scope().Lookup(name).(*types.Var); ok && isManualVarInPackage(pkg.Path(), goos, name) {
+		if obj, ok := pkg.Scope().Lookup(name).(*types.Var); ok && isManualVarInPackage(pkg.Path(), target, name) {
 			packageHandOwnedVars[obj] = true
 		}
 	}
@@ -929,6 +962,12 @@ func (v *Visitor) fieldAccessBoxAccessor(pointee types.Type, sel *ast.Ident, str
 // `ref p.Value.arr[i]` in managed memory) and the slice form `p.of(T.Ꮡarr).slice(…)`; ok is false for any other
 // selection.
 func (v *Visitor) fieldAccessArrayField(selectorExpr *ast.SelectorExpr) (string, bool) {
+	// An inline array (a go.arrays member, inlineArrayEmission.go) lives in the struct itself, so the field property
+	// reaches it and its indexer reads the element in place: it takes no field view.
+	if v.isInlineArrayExpr(selectorExpr) {
+		return "", false
+	}
+
 	pointee := v.fieldAccessLocal(selectorExpr.X)
 
 	if pointee == nil {
@@ -956,7 +995,7 @@ func (v *Visitor) recordFieldAccessType(pointee types.Type) {
 	// A generic struct is listed by its open definition, `typeof(pair<>)`: go2cs-gen reads the definition anyway, and
 	// an instantiation's arguments may be type parameters no record can name.
 	if named, ok := types.Unalias(pointee).(*types.Named); ok && named.TypeArgs().Len() > 0 {
-		typeName = openGenericTypeName(typeName, named.TypeArgs().Len())
+		typeName = openGenericTypeName(typeName, named.TypeArgs().Len()+shapeWitnessArity(named.Origin().Obj()))
 	}
 
 	packageLock.Lock()

@@ -21,30 +21,30 @@ using path = path_package;
 using slices = slices_package;
 using strconv = strconv_package;
 using strings = strings_package;
-/* blank import: unsafe_package (side effects only; no using emitted — a `using _` alias hijacks C# discards) */ // for linkname
+/* import _ "unsafe" (nothing to initialize) */ // for linkname
 using @internal;
 using go.net;
-using ꓸꓸꓸstring = Span<@string>;
+using ꓸꓸꓸstring = variadic<@string>;
 
 partial class url_package {
 
 internal static ж<godebug.Setting> urlstrictcolons = godebug.New("urlstrictcolons");
 
 // Error reports an error and the operation and URL that caused it.
-partial struct ΔError {
+partial struct Error {
     public @string Op;
     public @string URL;
     public error Err;
 }
 
-public static error Unwrap(this ref ΔError e) { return e.Err; }
-public static @string Error(this ref ΔError e) { return fmt.Sprintf("%s %q: %s"u8, e.Op, e.URL, e.Err); }
+internal static error Unwrap⁔(/*this*/ ref Error e) { return e.Err; }
+internal static @string Error⁔(/*this*/ ref Error e) { return fmt.Sprintf("%s %q: %s"u8, e.Op, e.URL, e.Err); }
 
 internal partial interface Timeout_type /*dyn*/ {
     bool Timeout();
 }
 
-public static bool Timeout(this ref ΔError e) {
+internal static bool Timeout⁔(/*this*/ ref Error e) {
     var (t, ok) = e.Err._<Timeout_type>(ᐧ);
     return ok && t.Timeout();
 }
@@ -53,7 +53,7 @@ internal partial interface Temporary_type /*dyn*/ {
     bool Temporary();
 }
 
-public static bool Temporary(this ref ΔError e) {
+internal static bool Temporary⁔(/*this*/ ref Error e) {
     var (t, ok) = e.Err._<Temporary_type>(ᐧ);
     return ok && t.Temporary();
 }
@@ -72,13 +72,13 @@ internal static byte unhex(byte c) {
 
 partial struct EscapeError /*@string*/;
 
-public static @string Error(this EscapeError e) {
+internal static @string Error⁔(/*this*/ EscapeError e) {
     return "invalid URL escape "u8 + strconv.Quote((@string)e);
 }
 
 partial struct InvalidHostError /*@string*/;
 
-public static @string Error(this InvalidHostError e) {
+internal static @string Error⁔(/*this*/ InvalidHostError e) {
     return "invalid character "u8 + strconv.Quote((@string)e) + " in host name"u8;
 }
 
@@ -355,7 +355,7 @@ partial struct Userinfo {
 }
 
 // Username returns the username.
-public static @string Username(this ж<Userinfo> Ꮡu) {
+internal static @string Username⁔(/*this*/ ж<Userinfo> Ꮡu) {
     ref var u = ref Ꮡu.DerefOrNull();
 
     if (Ꮡu == nil) {
@@ -365,7 +365,7 @@ public static @string Username(this ж<Userinfo> Ꮡu) {
 }
 
 // Password returns the password in case it is set, and whether it is set.
-public static (@string, bool) Password(this ж<Userinfo> Ꮡu) {
+internal static (@string, bool) Password⁔(/*this*/ ж<Userinfo> Ꮡu) {
     ref var u = ref Ꮡu.DerefOrNull();
 
     if (Ꮡu == nil) {
@@ -376,7 +376,7 @@ public static (@string, bool) Password(this ж<Userinfo> Ꮡu) {
 
 // String returns the encoded userinfo information in the standard form
 // of "username[:password]".
-public static @string String(this ж<Userinfo> Ꮡu) {
+internal static @string String⁔(/*this*/ ж<Userinfo> Ꮡu) {
     ref var u = ref Ꮡu.DerefOrNull();
 
     if (Ꮡu == nil) {
@@ -437,13 +437,13 @@ public static (ж<URL>, error) Parse(@string rawURL) {
     (u, var frag, _) = strings.Cut(rawURL, "#");
     var (url, err) = parse(u, false);
     if (err != nil) {
-        return (default, new ΔErrorжerror(Ꮡ(new ΔError("parse", u, err))));
+        return (default, new Errorжerror(Ꮡ(new Error("parse", u, err))));
     }
     if (frag == ""u8) {
         return (url, default);
     }
     err = url.setFragment(frag); if (err != nil) {
-        return (default, new ΔErrorжerror(Ꮡ(new ΔError("parse", rawURL, err))));
+        return (default, new Errorжerror(Ꮡ(new Error("parse", rawURL, err))));
     }
     return (url, default);
 }
@@ -456,7 +456,7 @@ public static (ж<URL>, error) Parse(@string rawURL) {
 public static (ж<URL>, error) ParseRequestURI(@string rawURL) {
     var (url, err) = parse(rawURL, true);
     if (err != nil) {
-        return (default, new ΔErrorжerror(Ꮡ(new ΔError("parse", rawURL, err))));
+        return (default, new Errorжerror(Ꮡ(new Error("parse", rawURL, err))));
     }
     return (url, default);
 }
@@ -719,7 +719,7 @@ internal static (@string, error) parseHost(@string scheme, @string host) {
 // See go.dev/issue/67401.
 //
 //go:linkname badSetPath net/url.(*URL).setPath
-internal static error setPath(this ref URL u, @string p) {
+internal static error setPath⁔(/*this*/ ref URL u, @string p) {
     var (path, err) = unescape(p, encodePath);
     if (err != nil) {
         return err;
@@ -746,7 +746,7 @@ internal static partial error badSetPath(ж<URL> _Δp0, @string _Δp1);
 // their results.
 // In general, code should call EscapedPath instead of
 // reading u.RawPath directly.
-public static @string EscapedPath(this ref URL u) {
+internal static @string EscapedPath⁔(/*this*/ ref URL u) {
     if (u.RawPath != ""u8 && validEncoded(u.RawPath, encodePath)) {
         var (p, err) = unescape(u.RawPath, encodePath);
         if (err == nil && p == u.Path) {
@@ -793,7 +793,7 @@ internal static bool validEncoded(@string s, encoding mode) {
 }
 
 // setFragment is like setPath but for Fragment/RawFragment.
-internal static error setFragment(this ref URL u, @string f) {
+internal static error setFragment⁔(/*this*/ ref URL u, @string f) {
     var (frag, err) = unescape(f, encodeFragment);
     if (err != nil) {
         return err;
@@ -816,7 +816,7 @@ internal static error setFragment(this ref URL u, @string f) {
 // The [URL.String] method uses EscapedFragment to construct its result.
 // In general, code should call EscapedFragment instead of
 // reading u.RawFragment directly.
-public static @string EscapedFragment(this ref URL u) {
+internal static @string EscapedFragment⁔(/*this*/ ref URL u) {
     if (u.RawFragment != ""u8 && validEncoded(u.RawFragment, encodeFragment)) {
         var (f, err) = unescape(u.RawFragment, encodeFragment);
         if (err == nil && f == u.Fragment) {
@@ -864,7 +864,7 @@ internal static bool validOptionalPort(@string port) {
 //     the form host/path does not add its own /.
 //   - if u.RawQuery is empty, ?query is omitted.
 //   - if u.Fragment is empty, #fragment is omitted.
-public static @string String(this ref URL u) {
+internal static @string String⁔(/*this*/ ref URL u) {
     ref var buf = ref heap(new strings.Builder(), out var Ꮡbuf);
 
     nint n = len(u.Scheme);
@@ -939,7 +939,7 @@ private static readonly @string xxxxxˢᵇ = "xxxxx"u8;
 
 // Redacted is like [URL.String] but replaces any password with "xxxxx".
 // Only the password in u.User is redacted.
-public static @string Redacted(this ж<URL> Ꮡu) {
+internal static @string Redacted⁔(/*this*/ ж<URL> Ꮡu) {
     ref var u = ref Ꮡu.DerefOrNull();
 
     if (Ꮡu == nil) {
@@ -963,7 +963,7 @@ partial struct Values /*map[@string, slice<@string>]*/;
 // If there are no values associated with the key, Get returns
 // the empty string. To access multiple values, use the map
 // directly.
-public static @string Get(this Values v, @string key) {
+internal static @string Get⁔(/*this*/ Values v, @string key) {
     var vs = v[key];
     if (len(vs) == 0) {
         return ""u8;
@@ -973,23 +973,23 @@ public static @string Get(this Values v, @string key) {
 
 // Set sets the key to value. It replaces any existing
 // values.
-public static void Set(this Values v, @string key, @string value) {
+internal static void Set⁔(/*this*/ Values v, @string key, @string value) {
     v[key] = [value];
 }
 
 // Add adds the value to key. It appends to any existing
 // values associated with key.
-public static void Add(this Values v, @string key, @string value) {
+internal static void Add⁔(/*this*/ Values v, @string key, @string value) {
     v[key] = append(v[key], value);
 }
 
 // Del deletes the values associated with key.
-public static void Del(this Values v, @string key) {
+internal static void Del⁔(/*this*/ Values v, @string key) {
     delete(v, key);
 }
 
 // Has checks whether a given key is set.
-public static bool Has(this Values v, @string key) {
+internal static bool Has⁔(/*this*/ Values v, @string key) {
     var (_, ok) = v[key, ꟷ];
     return ok;
 }
@@ -1073,7 +1073,7 @@ internal static error /*err*/ parseQuery(Values m, @string query) {
 
 // Encode encodes the values into “URL encoded” form
 // ("bar=baz&foo=quux") sorted by key.
-public static @string Encode(this Values v) {
+internal static @string Encode⁔(/*this*/ Values v) {
     if (len(v) == 0) {
         return ""u8;
     }
@@ -1128,14 +1128,13 @@ internal static @string resolvePath(@string @base, @string @ref) {
     var first = true;
     while (found) {
         (elem, remaining, found) = strings.Cut(remaining, "/");
-        var exprᴛ1 = elem;
         switch (ᐧ) {
-        case {} when exprᴛ1 == "."u8: {
+        case {} when elem == "."u8: {
             first = false;
             continue;
             break;
         }
-        case {} when exprᴛ1 == ".."u8: {
+        case {} when elem == ".."u8: {
             nint i = bytes.LastIndexByte(dst[1..], (byte)'/'); if (i >= 0) {
                 dst = dst.slice(0, i + 1);
             } else {
@@ -1167,14 +1166,14 @@ internal static @string resolvePath(@string @base, @string @ref) {
 
 // IsAbs reports whether the [URL] is absolute.
 // Absolute means that it has a non-empty scheme.
-public static bool IsAbs(this ref URL u) {
+internal static bool IsAbs⁔(/*this*/ ref URL u) {
     return u.Scheme != ""u8;
 }
 
 // Parse parses a [URL] in the context of the receiver. The provided URL
 // may be relative or absolute. Parse returns nil, err on parse
 // failure, otherwise its return value is the same as [URL.ResolveReference].
-public static (ж<URL>, error) Parse(this ref URL u, @string @ref) {
+internal static (ж<URL>, error) Parse⁔(/*this*/ ref URL u, @string @ref) {
     var (refURL, err) = Parse(@ref);
     if (err != nil) {
         return (default, err);
@@ -1188,7 +1187,7 @@ public static (ж<URL>, error) Parse(this ref URL u, @string @ref) {
 // [URL] instance, even if the returned URL is identical to either the
 // base or reference. If ref is an absolute URL, then ResolveReference
 // ignores base and returns a copy of ref.
-public static ж<URL> ResolveReference(this ref URL u, ж<URL> Ꮡref) {
+internal static ж<URL> ResolveReference⁔(/*this*/ ref URL u, ж<URL> Ꮡref) {
     ref var @ref = ref Ꮡref.DerefOrNull();
 
     ref var url = ref heap<URL>(@ref, out var Ꮡurl);
@@ -1232,14 +1231,14 @@ public static ж<URL> ResolveReference(this ref URL u, ж<URL> Ꮡref) {
 // Query parses RawQuery and returns the corresponding values.
 // It silently discards malformed value pairs.
 // To check errors use [ParseQuery].
-public static Values Query(this ref URL u) {
+internal static Values Query⁔(/*this*/ ref URL u) {
     var (v, _) = ParseQuery(u.RawQuery);
     return v;
 }
 
 // RequestURI returns the encoded path?query or opaque?query
 // string that would be used in an HTTP request for u.
-public static @string RequestURI(this ref URL u) {
+internal static @string RequestURI⁔(/*this*/ ref URL u) {
     @string result = u.Opaque;
     if (result == ""u8) {
         result = u.EscapedPath();
@@ -1261,7 +1260,7 @@ public static @string RequestURI(this ref URL u) {
 //
 // If the result is enclosed in square brackets, as literal IPv6 addresses are,
 // the square brackets are removed from the result.
-public static @string Hostname(this ref URL u) {
+internal static @string Hostname⁔(/*this*/ ref URL u) {
     var (host, _) = splitHostPort(u.Host);
     return host;
 }
@@ -1269,7 +1268,7 @@ public static @string Hostname(this ref URL u) {
 // Port returns the port part of u.Host, without the leading colon.
 //
 // If u.Host doesn't contain a valid numeric port, Port returns an empty string.
-public static @string Port(this ref URL u) {
+internal static @string Port⁔(/*this*/ ref URL u) {
     var (_, port) = splitHostPort(u.Host);
     return port;
 }
@@ -1297,15 +1296,15 @@ internal static (@string host, @string port) splitHostPort(@string hostPort) {
 
 // Marshaling interface implementations.
 // Would like to implement MarshalText/UnmarshalText but that will change the JSON representation of URLs.
-public static (slice<byte> text, error err) MarshalBinary(this ref URL u) {
+internal static (slice<byte> text, error err) MarshalBinary⁔(/*this*/ ref URL u) {
     return u.AppendBinary(default);
 }
 
-public static (slice<byte>, error) AppendBinary(this ref URL u, slice<byte> b) {
+internal static (slice<byte>, error) AppendBinary⁔(/*this*/ ref URL u, slice<byte> b) {
     return (append(b, u.String().ꓸꓸꓸ), default);
 }
 
-public static error UnmarshalBinary(this ref URL u, slice<byte> text) {
+internal static error UnmarshalBinary⁔(/*this*/ ref URL u, slice<byte> text) {
     var (u1, err) = Parse((@string)text);
     if (err != nil) {
         return err;
@@ -1318,14 +1317,14 @@ public static error UnmarshalBinary(this ref URL u, slice<byte> text) {
 // any existing path and the resulting path cleaned of any ./ or ../ elements.
 // Any sequences of multiple / characters will be reduced to a single /.
 // Path elements must already be in escaped form, as produced by [PathEscape].
-public static ж<URL> JoinPath(this ref URL u, params ꓸꓸꓸstring elemʗp) {
-    var elem = elemʗp.sslice();
+internal static ж<URL> JoinPath⁔(/*this*/ ref URL u, params ꓸꓸꓸstring elemʗp) {
+    var elem = elemʗp;
 
     var (url, _) = u.joinPath(elem.ꓸꓸꓸ);
     return url;
 }
 
-internal static (ж<URL>, error) joinPath(this ref URL u, params ꓸꓸꓸstring elemʗp) {
+internal static (ж<URL>, error) joinPath⁔(/*this*/ ref URL u, params ꓸꓸꓸstring elemʗp) {
     var elem = elemʗp.slice();
 
     elem = appendꓸꓸꓸ(slice<@string>([u.EscapedPath()]), elem);
@@ -1410,7 +1409,7 @@ internal static bool stringContainsCTLByte(@string s) {
 public static (@string result, error err) JoinPath(@string @base, params ꓸꓸꓸstring elemʗp) {
     @string result = default;
     error err = default;
-    var elem = elemʗp.sslice();
+    var elem = elemʗp;
 
     (var url, err) = Parse(@base);
     if (err != nil) {

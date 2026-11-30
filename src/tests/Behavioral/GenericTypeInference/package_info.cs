@@ -49,7 +49,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("GenericTypeInference.go", "GenericTypeInference.cs", "ABcqgqiygoKUqIKCrrKssoKCgoKssoKClIKosoKoooK+sgAEEKKClIKCpgAGFIKCgoLcgoK8ooKUgoKUqKKmgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKUlIKClIKCgoKCgoKCgoKCgpSCrKKClAACELKCgoIABRCygpKCgoKUpq6igpSqog==", "116-122:1;126-128:1;214-220:1")]
+[assembly: GoPositionMap("GenericTypeInference.go", "GenericTypeInference.cs", "ABcqgqiygoKUqIKCrrKssoKCgoKssoKClIKosoKoooK+sgAEEKKClIKCpgAGFIKCgoLcgoK8ooKUgoKUqKKmgoKCgoKCgoKCgoKCgoKCgoKCgoKCgICAgIKClIKQgoKAgICAgoKQgoKCgoKCgoKCgoKCgICAgIKCkIKCrKKClAACELKCgoIABRCygpKCgoKUpq6igpSqog==", "116-122:1;126-128:1;170-175:1;177-179:2;191-193:3;214-220:1")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -82,3 +82,12 @@ public static partial class main_package
     [GoInit] internal static void initᴛᴛimportꓸfmt() => builtin.initPackage(typeof(fmt_package));
     // </ImportInitializers>
 }
+
+// A Go method is an extension method on its receiver type. The methods of one type are
+// in a class of their own beside the package class, so that a method and a package-level
+// type, constant or variable can share a name as they do in Go. Each class is declared
+// below with the type it holds the methods of; its blocks are in the converted sources,
+// in Go's declaration order.
+
+// <MethodHolders>
+// </MethodHolders>

@@ -44,7 +44,7 @@ public static ж<Encoder> NewEncoder(io.Writer w) {
 // WriteField encodes f into a single Write to e's underlying Writer.
 // This function may also produce bytes for "Header Table Size Update"
 // if necessary. If produced, it is done before encoding f.
-public static error WriteField(this ж<Encoder> Ꮡe, HeaderField f) {
+internal static error WriteField⁔(/*this*/ ж<Encoder> Ꮡe, HeaderField f) {
     ref var e = ref Ꮡe.DerefOrNull();
 
     e.buf = e.buf[..0];
@@ -74,7 +74,7 @@ public static error WriteField(this ж<Encoder> Ꮡe, HeaderField f) {
         }
     }
     var (n, err) = e.w.Write(e.buf);
-    if (err == nil && n != builtin.len(e.buf)) {
+    if (err == nil && n != len(e.buf)) {
         err = io.ErrShortWrite;
     }
     return err;
@@ -87,7 +87,7 @@ public static error WriteField(this ж<Encoder> Ꮡe, HeaderField f) {
 // match, i is the matched index and nameValueMatch becomes true. If
 // only name matches, i points to that index and nameValueMatch
 // becomes false.
-internal static (uint64 i, bool nameValueMatch) searchTable(this ж<Encoder> Ꮡe, HeaderField f) {
+internal static (uint64 i, bool nameValueMatch) searchTable⁔(/*this*/ ж<Encoder> Ꮡe, HeaderField f) {
     uint64 i = default;
     bool nameValueMatch = default;
 
@@ -107,7 +107,7 @@ internal static (uint64 i, bool nameValueMatch) searchTable(this ж<Encoder> Ꮡ
 // SetMaxDynamicTableSize changes the dynamic header table size to v.
 // The actual size is bounded by the value passed to
 // SetMaxDynamicTableSizeLimit.
-public static void SetMaxDynamicTableSize(this ref Encoder e, uint32 v) {
+internal static void SetMaxDynamicTableSize⁔(/*this*/ ref Encoder e, uint32 v) {
     if (v > e.maxSizeLimit) {
         v = e.maxSizeLimit;
     }
@@ -119,7 +119,7 @@ public static void SetMaxDynamicTableSize(this ref Encoder e, uint32 v) {
 }
 
 // MaxDynamicTableSize returns the current dynamic header table size.
-public static uint32 /*v*/ MaxDynamicTableSize(this ref Encoder e) {
+internal static uint32 /*v*/ MaxDynamicTableSize⁔(/*this*/ ref Encoder e) {
     return e.dynTab.maxSize;
 }
 
@@ -130,7 +130,7 @@ public static uint32 /*v*/ MaxDynamicTableSize(this ref Encoder e) {
 // dynamic header table size is strictly greater than v, "Header Table
 // Size Update" will be done in the next WriteField call and the
 // maximum dynamic header table size is truncated to v.
-public static void SetMaxDynamicTableSizeLimit(this ref Encoder e, uint32 v) {
+internal static void SetMaxDynamicTableSizeLimit⁔(/*this*/ ref Encoder e, uint32 v) {
     e.maxSizeLimit = v;
     if (e.dynTab.maxSize > v) {
         e.tableSizeUpdate = true;
@@ -139,14 +139,14 @@ public static void SetMaxDynamicTableSizeLimit(this ref Encoder e, uint32 v) {
 }
 
 // shouldIndex reports whether f should be indexed.
-internal static bool shouldIndex(this ref Encoder e, HeaderField f) {
+internal static bool shouldIndex⁔(/*this*/ ref Encoder e, HeaderField f) {
     return !f.Sensitive && f.Size() <= e.dynTab.maxSize;
 }
 
 // appendIndexed appends index i, as encoded in "Indexed Header Field"
 // representation, to dst and returns the extended buffer.
 internal static slice<byte> appendIndexed(slice<byte> dst, uint64 i) {
-    nint first = builtin.len(dst);
+    nint first = len(dst);
     dst = appendVarInt(dst, 7, i);
     dst[first] |= (byte)(0x80);
     return dst;
@@ -173,7 +173,7 @@ internal static slice<byte> appendNewName(slice<byte> dst, HeaderField f, bool i
 // f.Sensitive is false and indexing is true, "Incremental Indexing"
 // representation is used.
 internal static slice<byte> appendIndexedName(slice<byte> dst, HeaderField f, uint64 i, bool indexing) {
-    nint first = builtin.len(dst);
+    nint first = len(dst);
     byte n = default;
     if (indexing) {
         n = 6;
@@ -181,14 +181,15 @@ internal static slice<byte> appendIndexedName(slice<byte> dst, HeaderField f, ui
         n = 4;
     }
     dst = appendVarInt(dst, n, i);
-    dst[first] |= (byte)(encodeTypeByte(indexing, f.Sensitive));
+    var evalᴛ1 = encodeTypeByte(indexing, f.Sensitive);
+    dst[first] |= (byte)(evalᴛ1);
     return appendHpackString(dst, f.Value);
 }
 
 // appendTableSize appends v, as encoded in "Header Table Size Update"
 // representation, to dst and returns the extended buffer.
 internal static slice<byte> appendTableSize(slice<byte> dst, uint32 v) {
-    nint first = builtin.len(dst);
+    nint first = len(dst);
     dst = appendVarInt(dst, 5, (uint64)v);
     dst[first] |= (byte)(0x20);
     return dst;
@@ -219,13 +220,13 @@ internal static slice<byte> appendVarInt(slice<byte> dst, byte n, uint64 i) {
 // shorter byte string.
 internal static slice<byte> appendHpackString(slice<byte> dst, @string s) {
     var huffmanLength = HuffmanEncodeLength(s);
-    if (huffmanLength < (uint64)builtin.len(s)) {
-        nint first = builtin.len(dst);
+    if (huffmanLength < (uint64)len(s)) {
+        nint first = len(dst);
         dst = appendVarInt(dst, 7, huffmanLength);
         dst = AppendHuffmanString(dst, s);
         dst[first] |= (byte)(0x80);
     } else {
-        dst = appendVarInt(dst, 7, (uint64)builtin.len(s));
+        dst = appendVarInt(dst, 7, (uint64)len(s));
         dst = append(dst, s.ꓸꓸꓸ);
     }
     return dst;

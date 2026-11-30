@@ -168,54 +168,11 @@ func (v *Visitor) collectTypePackages(t types.Type, seen map[types.Type]bool) {
 	}
 }
 
-// methodlessNamedFuncSignature reports the underlying *types.Signature when t is a NON-GENERIC
-// named func type with NO methods — `type releaseConn func(error)`, `context.CancelFunc`. Go treats
-// such a type as freely interconvertible with its underlying `func(...)` (the name is purely
-// documentary when there are no methods), but the converter would otherwise emit a distinct C#
-// delegate (`ΔreleaseConn`) incompatible with the base `Action<error>` its underlying renders to —
-// so a value flowing between the two (database/sql's grabConn returns `releaseConn`, queryDC takes
-// `func(error)`) fails (CS1503/CS0029, and the mismatch blocks the ж-receiver overload → CS1929).
-// Such a type is rendered AS its base delegate everywhere and its declaration is skipped
-// (visitFuncType), making the conversions identity, exactly as Go models them. A named func type
-// WITH methods keeps its distinct delegate (its method set is meaningful); a GENERIC one keeps its
-// name (it is referenced as `Seq<V>`, and the type parameter must stay in scope).
-func methodlessNamedFuncSignature(t types.Type) (*types.Signature, bool) {
-	named, ok := types.Unalias(t).(*types.Named)
-
-	if !ok {
-		return nil, false
-	}
-
-	if named.NumMethods() != 0 || named.TypeParams() != nil {
-		return nil, false
-	}
-
-	sig, ok := named.Underlying().(*types.Signature)
-
-	if !ok {
-		return nil, false
-	}
-
-	// Don't collapse when the signature references ANY named func type (its own or another) in
-	// its params/results. A SELF-referential func type — `type stateFn func(*machine) stateFn`
-	// (a Go state machine) — has no finite base-delegate form (`Func<M, Func<M, …>>` is infinite),
-	// and a reference to ANOTHER named func type would leave that name undefined after collapse
-	// (FirstClassFunctions' `strategy func(score) action`). Keeping such a type as a named
-	// delegate is correct and self-consistent; only the leaves of the func-type reference graph
-	// (whose signatures name no func types — database/sql's `releaseConn func(error)`, context's
-	// `CancelFunc func()`) collapse.
-	if signatureReferencesNamedFuncType(sig) {
-		return nil, false
-	}
-
-	return sig, true
-}
-
 // signatureReferencesNamedFuncType reports whether any param/result of sig is (or, through
 // pointer/slice/array/map/chan wrappers, contains) a NAMED type whose underlying is a func
-// signature — i.e. a named func type. Used to keep self- or mutually-referential func types as
-// named delegates (see methodlessNamedFuncSignature). Struct fields are not descended into (a
-// struct-typed param does not make the delegate recursive).
+// signature — i.e. a named func type. namedFuncTypeNameForSignature uses it: a local declared from a
+// method group needs the package's named delegate only where its structural form would name one. Struct
+// fields are not descended into (a struct-typed param does not make the delegate recursive).
 func signatureReferencesNamedFuncType(sig *types.Signature) bool {
 	var referencesFunc func(t types.Type) bool
 
@@ -276,14 +233,6 @@ func (v *Visitor) getAliasQualifiedTypeName(t types.Type, isUnderlying bool) str
 
 	if target, ok := genericAliasTarget(t); ok {
 		return v.getAliasQualifiedTypeName(target, isUnderlying)
-	}
-
-	// A non-generic methodless named func type renders as its base C# delegate (its underlying
-	// signature), matching Go's free named↔underlying func interconversion (see
-	// methodlessNamedFuncSignature). Guarded so a pointer/composite wrapper still recurses here.
-	if sig, ok := methodlessNamedFuncSignature(t); ok {
-		v.collectTypePackages(t, nil)
-		return v.getAliasQualifiedTypeName(sig, isUnderlying)
 	}
 
 	// Register any foreign package whose type is emitted here so visitFile can supply the file-local
@@ -461,6 +410,10 @@ func (v *Visitor) getAliasQualifiedTypeName(t types.Type, isUnderlying bool) str
 				}
 			}
 
+			// A shape-witness CARRIER names its canonical witness for each selected position after the declared
+			// arguments, so the C# identity is the same wherever the Go type is written (shapeWitness.go).
+			args = append(args, v.shapeWitnessInstanceArgs(named.Origin().Obj(), typeArgs, true)...)
+
 			if pkg := obj.Pkg(); pkg != nil && pkg != v.pkg {
 				// Prefer THIS FILE's actual import alias for the type's package over the canonical
 				// package NAME — the SAME rule the non-generic arm below already takes, against the
@@ -491,15 +444,7 @@ func (v *Visitor) getAliasQualifiedTypeName(t types.Type, isUnderlying bool) str
 					aliasQualifier = qualifier
 				}
 
-				// The member as the producing package declares it: Δ-renamed when its name collides with a
-				// method or function there (`coll.ΔSet<T>`; see foreignRenamedGenericMember).
-				member := obj.Name()
-
-				if renamed, ok := foreignRenamedGenericMember(obj); ok {
-					member = renamed
-				}
-
-				return fmt.Sprintf("%s.%s[%s]", aliasQualifier, member, strings.Join(args, ", "))
+				return fmt.Sprintf("%s.%s[%s]", aliasQualifier, obj.Name(), strings.Join(args, ", "))
 			}
 
 			// A SAME-PACKAGE instantiated generic must ALSO render structurally — each type ARGUMENT
@@ -553,24 +498,40 @@ func (v *Visitor) getAliasQualifiedTypeName(t types.Type, isUnderlying bool) str
 					return aliasQualifier + "." + target[strings.LastIndex(target, ".")+1:]
 				}
 
-				// A collision-renamed type this file reaches ONLY through another package's alias, with no import
-				// of the type's own package, so no alias key was loaded for it: spell the producer's member,
-				// `jsontext.ΔEncoder`, not the Go name (TS readiness C22e; see foreignRenamedTypeSpelling). A file
-				// that imports the producer holds the key and keeps its `pkgꓸName` alias route unchanged.
-				if !importedTypeAliasPublished(key) {
-					if spelling, bare, ok := foreignRenamedTypeSpelling(obj); ok {
-						// The two-hop form (`type Token any`): the producer's member stands for the concrete type its
-						// definition names, so render that, exactly as any reference to it would be rendered.
-						if bare {
-							return v.getAliasQualifiedTypeName(named.Underlying(), isUnderlying)
-						}
-
-						return aliasQualifier + "." + spelling
+				// An EXPLICITLY-aliased import (`gotime "time"`) qualifies the type with the file's alias, and the
+				// alias table is keyed by the DECLARED package name, so a member the package collision-renames kept
+				// its Go name: `ж<gotime.Location>` where time declares `ΔLocation` (CS0426, sqlite-cs S10). Swap
+				// the member and keep the alias. A member the table does not rename (cryptobyte's
+				// `encoding_asn1.BitString`) keeps its spelling.
+				if fileAlias, ok := v.importPathAliases[pkg.Path()]; ok && fileAlias != "" && fileAlias != pkg.Name() {
+					if member, renamed := explicitAliasRenamedTypeMember(key, obj.Name(), pkg); renamed {
+						return aliasQualifier + "." + member
 					}
+				}
+
+				// A type its package emits as a `global using` over the empty interface (`type Token any`),
+				// which this file reaches ONLY through another package's alias, with no import of the type's
+				// own package, so no alias key was loaded for it: the Go name is no member of that package's
+				// class (`lib.Token`, CS0426). Render what it stands for, exactly as any reference to that
+				// would be rendered (see foreignUsingAliasOverEmptyInterface). A file that imports the
+				// package holds the key and keeps its `pkgꓸName` alias route unchanged.
+				if !importedTypeAliasPublished(key) && foreignUsingAliasOverEmptyInterface(obj) {
+					return v.getAliasQualifiedTypeName(named.Underlying(), isUnderlying)
 				}
 			}
 
 			pkgPrefix = aliasQualifier + "."
+			plainPkgPrefix = pkg.Name() + "."
+			foreignPathPrefix = pkg.Path() + "."
+		}
+	} else if alias, ok := t.(*types.Alias); ok {
+		// Another package's ALIAS reaching here (one whose target is not a foreign defined type: an anonymous
+		// struct, a basic type) carries its import PATH too, and the slash-strip below would leave the path's
+		// last segment as its qualifier. That is the package NAME only when the two agree: modernc.org/sqlite/lib
+		// declares `package sqlite3`, so `lib.Sqlite3_int64` named a package this file never imported (CS0246,
+		// sqlite-cs S19). Reduce the path to the name, as the defined-type arm above does; where they agree the
+		// result is what the strip produced.
+		if pkg := alias.Obj().Pkg(); pkg != nil && pkg != v.pkg {
 			plainPkgPrefix = pkg.Name() + "."
 			foreignPathPrefix = pkg.Path() + "."
 		}
@@ -585,6 +546,13 @@ func (v *Visitor) getAliasQualifiedTypeName(t types.Type, isUnderlying bool) str
 	// + ~170-error parser cascade).
 	if !isUnderlying {
 		if name := v.deferredDynamicTypeName(t); name != "" {
+			// A marker an import's identical lift can answer now (sqlite-cs W2, forwardImportedStructLift).
+			if strings.HasPrefix(name, dynamicTypeMarkerPrefix) {
+				if imported := v.forwardImportedStructLift(t); imported != "" {
+					return imported
+				}
+			}
+
 			return name
 		}
 	}
@@ -648,6 +616,47 @@ func (v *Visitor) getAliasQualifiedTypeName(t types.Type, isUnderlying bool) str
 // methodless named func types, lifted anonymous types, array/slice/chan composites); the two must
 // flip together, since a shape one renders and the other does not is a name that exists in only
 // half the emission.
+// foreignAnonStructAliasTarget returns the lift another package published for its alias of an anonymous struct,
+// `<ns>.lib_package.Tindex_constraintᴛ1` below the `go` root for modernc.org/sqlite/lib's `Tindex_constraint`
+// (its GoTypeAlias record), when t is that alias. A `global using` RHS cannot name the importer's own
+// `libꓸTindex_constraint` alias, and unaliasing reaches a bare struct this package never lifted, which rendered as
+// Go text: `type cIndexConstraint = sqlite3.Tsqlite3_index_constraint` emitted
+// `go.main_package/struct{FiColumn int32; Fop uint8}` (sqlite-cs S2). The publisher's lift is the type.
+func foreignAnonStructAliasTarget(t types.Type, current *types.Package) (string, bool) {
+	alias, ok := t.(*types.Alias)
+
+	if !ok {
+		return "", false
+	}
+
+	obj := alias.Obj()
+
+	if obj == nil || obj.Pkg() == nil || obj.Pkg() == current {
+		return "", false
+	}
+
+	if st, isStruct := types.Unalias(alias).(*types.Struct); !isStruct || st.NumFields() == 0 {
+		return "", false
+	}
+
+	key := getSanitizedIdentifier(obj.Pkg().Name()) + "." + getCoreSanitizedIdentifier(obj.Name())
+
+	packageLock.Lock()
+	target, exists := importedTypeAliases[key]
+	ambiguous := ambiguousImportedTypeAliases.Contains(key)
+	packageLock.Unlock()
+
+	unrooted, rooted := strings.CutPrefix(target, RootNamespace+".")
+
+	if !exists || ambiguous || !rooted {
+		return "", false
+	}
+
+	// The RHS renderer roots every name it is given (renderCSFullTypeName's rootNested mode), so hand it the name
+	// below the root, as every other arm does.
+	return unrooted, true
+}
+
 func (v *Visitor) getFullyQualifiedTypeName(t types.Type, isUnderlying bool) string {
 	if t == nil {
 		return ""
@@ -662,6 +671,10 @@ func (v *Visitor) getFullyQualifiedTypeName(t types.Type, isUnderlying bool) str
 	// replaced by what it RESOLVES to, at any depth. `type second = first` (with `type first =
 	// []Header`) otherwise renders the alias's own name and resolves to nothing.
 	if v.inUsingAliasTarget {
+		if target, ok := foreignAnonStructAliasTarget(t, v.pkg); ok {
+			return target
+		}
+
 		if unaliased := types.Unalias(t); unaliased != t {
 			return v.getFullyQualifiedTypeName(unaliased, isUnderlying)
 		}
@@ -689,13 +702,13 @@ func (v *Visitor) getFullyQualifiedTypeName(t types.Type, isUnderlying bool) str
 		}
 	}
 
-	// A non-generic methodless named func type renders as its base C# delegate (see
-	// methodlessNamedFuncSignature / the getAliasQualifiedTypeName twin).
-	if sig, ok := methodlessNamedFuncSignature(t); ok {
-		return v.getFullyQualifiedTypeName(sig, isUnderlying)
-	}
-
 	if name, ok := v.liftedNameFor(t); ok {
+		if v.inUsingAliasTarget {
+			if target, imported := importedStructLiftTarget(name); imported {
+				return target
+			}
+		}
+
 		return v.usingAliasTypeQualifier(t) + name
 	}
 
@@ -761,12 +774,6 @@ func (v *Visitor) getFullyQualifiedTypeName(t types.Type, isUnderlying bool) str
 					}
 				}
 
-				// A Δ-renamed foreign generic names its declared member, as the alias-qualified twin does
-				// (see foreignRenamedGenericMember).
-				if renamed, ok := foreignRenamedGenericMember(obj); ok {
-					baseName = getSanitizedImport(packageClassPath(pkg.Path(), pkg.Name())+PackageSuffix) + "." + renamed
-				}
-
 				return baseName + "[" + strings.Join(args, ", ") + "]"
 			}
 
@@ -802,6 +809,9 @@ func (v *Visitor) getFullyQualifiedTypeName(t types.Type, isUnderlying bool) str
 				}
 			}
 
+			// A same-package shape-witness CARRIER names its witnesses here too (shapeWitness.go); a foreign one is stage 2.
+			args = append(args, v.shapeWitnessInstanceArgs(named.Origin().Obj(), typeArgs, true)...)
+
 			return qualifier + getSanitizedIdentifier(obj.Name()) + "[" + strings.Join(args, ", ") + "]"
 		}
 
@@ -819,7 +829,32 @@ func (v *Visitor) getFullyQualifiedTypeName(t types.Type, isUnderlying bool) str
 	// name or a deferred marker, never raw Go type text (see the getAliasQualifiedTypeName twin).
 	if !isUnderlying {
 		if name := v.deferredDynamicTypeName(t); name != "" {
-			return v.usingAliasTypeQualifier(t) + name
+			// A marker an import's identical lift can answer now: another package's type, so this package's
+			// qualifier never prefixes it (sqlite-cs W2, forwardImportedStructLift).
+			if strings.HasPrefix(name, dynamicTypeMarkerPrefix) {
+				if imported := v.forwardImportedStructLift(t); imported != "" {
+					if v.inUsingAliasTarget {
+						if target, ok := importedStructLiftTarget(imported); ok {
+							return target
+						}
+					}
+
+					return imported
+				}
+			}
+
+			qualifier := v.usingAliasTypeQualifier(t)
+
+			// A deferred MARKER is replaced by the lift's name only after the file-visit barrier, so the
+			// `<pkg>_package/` qualifier's slash, which the rendering below turns into a dot for a name, is
+			// never rewritten in front of a marker: a `global using` declared in an EARLIER file than the
+			// anonymous struct it names emitted `go.main_package/TAggInfoᴛ1` (sqlite-cs S15). Give a marker
+			// the dotted qualifier the slash would have become.
+			if qualifier != "" && strings.HasPrefix(name, dynamicTypeMarkerPrefix) {
+				qualifier = strings.TrimSuffix(qualifier, "/") + "."
+			}
+
+			return qualifier + name
 		}
 	}
 
@@ -841,6 +876,15 @@ func (v *Visitor) getFullyQualifiedTypeName(t types.Type, isUnderlying bool) str
 	}
 
 	typeName = strings.ReplaceAll(typeName, packagePathPrefix, packagePathReplacement)
+
+	// Another package's alias carries its import PATH; reduce it to the package NAME before the strip below, which
+	// would keep the path's last segment (`lib.Tdb` for modernc.org/sqlite/lib's `package sqlite3`, sqlite-cs S19;
+	// see the getAliasQualifiedTypeName twin). Where the two agree the result is what the strip produced.
+	if alias, ok := t.(*types.Alias); ok {
+		if pkg := alias.Obj().Pkg(); pkg != nil && pkg != v.pkg && strings.HasPrefix(typeName, pkg.Path()+".") {
+			typeName = pkg.Name() + "." + typeName[len(pkg.Path())+1:]
+		}
+	}
 
 	// Skip the cross-package last-segment strip for composite/func type strings whose slashes are
 	// internal (e.g. `func(go2cs/x/sub.Record)`); they are converted structurally downstream.
@@ -1021,7 +1065,12 @@ func getAliasedTypeName(typeName string) string {
 	// io_package;` — `io` collides with the go.io CHILD NAMESPACE once io/fs is in the
 	// reference closure): rewrite the qualifier so the type reference binds the renamed
 	// alias (mime's `CharsetReader Func<@string, io.Reader, …>` field, CS0234 ×6).
-	if qualifier, rest, found := strings.Cut(typeName, "."); found {
+	//
+	// Only a name written `<alias>.<Member>` starts with an alias. A member written through its
+	// package class (`math.bits_package.Len64`, the spelling a holder uses where one of its methods
+	// carries the import's name) starts with a NAMESPACE, which no using renames: there `math` is
+	// go.math, and `Δmath` would be the alias of package math's class.
+	if qualifier, rest, found := strings.Cut(typeName, "."); found && !strings.Contains(strings.SplitN(rest, "<", 2)[0], ".") {
 		if renamed, ok := packageImportAliasRenames[qualifier]; ok {
 			// No recursion: a foreign type WITH its own rename already hit the alias map
 			// above under the raw key; this qualifier rewrite is the final form.
@@ -1074,6 +1123,29 @@ func getAliasedTypeName(typeName string) string {
 	}
 
 	return typeName
+}
+
+// explicitAliasRenamedTypeMember returns the C# member name a published TYPE alias entry gives the
+// foreign type behind key (`time.Location` -> `ΔLocation`) when that name differs from the Go name, and
+// only when the entry came from pkg (see aliasSourceMatchesPackage). A const entry, an unpublished key
+// or an unrenamed member answers false.
+func explicitAliasRenamedTypeMember(key, goName string, pkg *types.Package) (string, bool) {
+	packageLock.Lock()
+	target, published := importedTypeAliases[key]
+	isConst := constImportedTypeAliases.Contains(key)
+	packageLock.Unlock()
+
+	if !published || isConst || !aliasSourceMatchesPackage(key, pkg) {
+		return "", false
+	}
+
+	member := target[strings.LastIndex(target, ".")+1:]
+
+	if member == getCoreSanitizedIdentifier(goName) || member == getSanitizedIdentifier(goName) {
+		return "", false
+	}
+
+	return member, true
 }
 
 // getRefParameterTypeName renders t as the C#-shaped spelling a `ref` parameter position needs.
@@ -1141,6 +1213,35 @@ func (v *Visitor) wrapperValueMember(t types.Type) string {
 	return NamedWrapperValue
 }
 
+// pointerWrapperMember names a box member the emitter spells on a pointer operand of type t -- Value, ValueSlot, of or
+// at -- as t declares it. A named POINTER type is go2cs-gen's wrapper class rather than the box, and when the type's own
+// name is that member, the wrapper declares it as NamedWrapperValue (Value) or Δ + the member (the rest), since a C#
+// member may not share its type's name (CS0542; behavioral NamedChanMapNumericShadow). go2cs-gen's
+// Common.PointerWrapperMember decides the same from the declared C# name, and the collision-renamed carve-out matches
+// wrapperValueMember's; keep the two in sync. Every other operand -- a ж<T> box, a named pointer named otherwise --
+// keeps the member's own name, so their emission is unchanged by construction.
+func (v *Visitor) pointerWrapperMember(t types.Type, member string) string {
+	named, ok := types.Unalias(t).(*types.Named)
+
+	if !ok || named.Obj().Name() != member {
+		return member
+	}
+
+	if _, isPointer := named.Underlying().(*types.Pointer); !isPointer {
+		return member
+	}
+
+	if named.Obj().Pkg() == v.pkg && nameCollisions[member] {
+		return member
+	}
+
+	if member == "Value" {
+		return NamedWrapperValue
+	}
+
+	return ShadowVarMarker + member
+}
+
 // getCSharpTypeName renders t C#-shaped rather than Go-shaped: the alias-qualified Go name mapped
 // through convertToCSTypeName, so `[]byte` arrives as `slice<byte>` and `*T` as `ж<T>`. Reach for
 // it wherever the string lands in a C# TYPE position — a declaration, an element type, a generic
@@ -1161,25 +1262,38 @@ func (v *Visitor) getCSharpTypeName(t types.Type) string {
 		return v.iifeDelegateType(sig)
 	}
 
-	// A methodless named func type collapses to its base delegate (methodlessNamedFuncSignature);
-	// render it structurally via iifeDelegateType — the same correct-qualification path the
-	// anonymous signature above takes — rather than through convertToCSTypeName(getAliasQualifiedTypeName(t)).
-	// getAliasQualifiedTypeName collapses it to its signature and emits the STRING form
-	// (`func(map[string]*go/ast.Object) …`), whose string-path package-path conversion mangles a
-	// slash-bearing cross-package element to a naive namespace form (`go.ast.Object` — no
-	// `_package` class, no file alias): CS0234, and the resulting error-typed delegate then fails
-	// the method-group conversion of a func passed to it (go/doc wraps `simpleImporter` for
-	// `ast.NewPackage`'s `ast.Importer` param — `new Func<…go.ast.Object…>(simpleImporter)`, CS0123).
-	// iifeDelegateType names each element via aliasedElementTypeName, so `ast.Object` keeps its alias.
-	if sig, ok := methodlessNamedFuncSignature(t); ok {
-		return v.iifeDelegateType(sig)
-	}
-
 	if aliased, ok := v.foreignAliasedTypeName(t); ok {
 		return aliased
 	}
 
 	return convertToCSTypeName(v.getAliasQualifiedTypeName(t, false))
+}
+
+// isForeignAliasOfNamed reports whether t is an alias declared in ANOTHER package whose target is a defined type
+// (modernc.org/libc's `stdio.FILE`, `type FILE = X_iobuf`, sqlite-cs S12). Such an alias is a name for a
+// defined type, spelled through the importer's alias table, so the paths that keep a defined type's spelling and
+// lift every other struct by expression must not treat it as anonymous: lifted, it was written by its raw Go name
+// (`.at<stdio.FILE>`, CS0426). A same-package alias resolves through its own `global using` and keeps its form.
+func (v *Visitor) isForeignAliasOfNamed(t types.Type) bool {
+	alias, ok := t.(*types.Alias)
+
+	if !ok || alias.Obj().Pkg() == nil || alias.Obj().Pkg() == v.pkg {
+		return false
+	}
+
+	_, isNamed := types.Unalias(alias).(*types.Named)
+
+	return isNamed
+}
+
+// isPublishedForeignAnonStructAlias reports whether t is another package's alias of a non-empty ANONYMOUS struct
+// whose lift that package published (foreignAnonStructAliasTarget): libc's real `stdio.FILE` is `type FILE =
+// X_iobuf` with `type X_iobuf = struct{...}` (ccgo), so isForeignAliasOfNamed's defined-type test misses it
+// (sqlite-cs W5a). Its declarations already spell it `stdioꓸFILE`; an unpublished one keeps its path.
+func (v *Visitor) isPublishedForeignAnonStructAlias(t types.Type) bool {
+	_, ok := foreignAnonStructAliasTarget(t, v.pkg)
+
+	return ok
 }
 
 // foreignAliasedTypeName resolves a cross-package type that is RENAMED (or Go-aliased) inside
@@ -1267,12 +1381,11 @@ func (v *Visitor) namedFuncTypeNameForSignature(sig *types.Signature) string {
 			continue
 		}
 
-		// A METHODLESS named func type is rendered inline as its base delegate and declares no C#
-		// type (methodlessNamedFuncSignature), so its name cannot type anything: the structural
-		// delegate a caller falls back to IS what that name renders to. Naming it here declared the
-		// local with a type that was never emitted: CS0246 at Go 1.26's internal/runtime/gc/scan
-		// tests (`expR := scan.ExpandReference` beside `type expandFunc func(...)`).
-		if _, collapses := methodlessNamedFuncSignature(named); collapses {
+		// A METHODLESS named func type whose signature names no func type is not a candidate: the
+		// structural delegate expresses that signature exactly, and Go types the local with the
+		// UNNAMED signature, so naming it would give the local the wrong identity. The recovery is
+		// for a signature that cannot be written structurally (the self-referential stateFn).
+		if named.NumMethods() == 0 && !signatureReferencesNamedFuncType(underlyingSig) {
 			continue
 		}
 
@@ -1359,98 +1472,6 @@ func (v *Visitor) discardTargetTypeName(expr ast.Expr) string {
 	}
 
 	return v.iifeDelegateType(sig)
-}
-
-// methodGroupClashDelegateType returns the C# delegate type a package-level func used as a VALUE must
-// be cast to when its package also declares a METHOD of the same name, or "" when no cast is needed.
-// Go methods are emitted as extension methods in the package class, so `func Run()` and
-// `func (T) Run()` — and, across packages, `time.After` and `Time.After` — are ONE C# method group.
-// Where the site supplies a delegate type (a func-typed parameter, var or field) C# picks the func
-// by signature; where it supplies none — a `:=` local, an `any` slot — the group has no natural type
-// (CS8917, CS1503). The structural `Func<…>`/`Action<…>` is used, never a package named func type: in
-// an interface slot the delegate type IS the dynamic type, and Go's dynamic type is the unnamed
-// signature.
-//
-// Any same-named method counts, whatever its visibility: one on an unexported type is invisible to
-// another assembly, but a test assembly can see it, and the cast is valid C# either way. A GENERIC
-// func is left alone (no instantiation to name).
-func (v *Visitor) methodGroupClashDelegateType(expr ast.Expr) string {
-	for {
-		paren, ok := expr.(*ast.ParenExpr)
-
-		if !ok {
-			break
-		}
-
-		expr = paren.X
-	}
-
-	var ident *ast.Ident
-
-	switch e := expr.(type) {
-	case *ast.Ident:
-		ident = e
-	case *ast.SelectorExpr:
-		ident = e.Sel
-	default:
-		return ""
-	}
-
-	fn, ok := v.info.ObjectOf(ident).(*types.Func)
-
-	if !ok || fn.Pkg() == nil || fn.Parent() != fn.Pkg().Scope() {
-		return ""
-	}
-
-	sig, ok := fn.Type().(*types.Signature)
-
-	if !ok || sig.Recv() != nil || sig.TypeParams().Len() > 0 || !packageDeclaresMethodNamed(fn.Pkg(), fn.Name()) {
-		return ""
-	}
-
-	return v.iifeDelegateType(sig)
-}
-
-// applyMethodGroupClashCast casts a rendered value to its delegate type when methodGroupClashDelegateType
-// says the bare method group is ambiguous; every other value passes through unchanged.
-func (v *Visitor) applyMethodGroupClashCast(expr ast.Expr, rendered string) string {
-	if expr == nil || rendered == "" {
-		return rendered
-	}
-
-	if delegateType := v.methodGroupClashDelegateType(expr); delegateType != "" {
-		return castOf(delegateType, rendered)
-	}
-
-	return rendered
-}
-
-// packageDeclaresMethodNamed reports whether any named type declared at pkg's scope has a method
-// called name.
-func packageDeclaresMethodNamed(pkg *types.Package, name string) bool {
-	scope := pkg.Scope()
-
-	for _, typeName := range scope.Names() {
-		obj, ok := scope.Lookup(typeName).(*types.TypeName)
-
-		if !ok || obj.IsAlias() {
-			continue
-		}
-
-		named, ok := obj.Type().(*types.Named)
-
-		if !ok {
-			continue
-		}
-
-		for i := 0; i < named.NumMethods(); i++ {
-			if named.Method(i).Name() == name {
-				return true
-			}
-		}
-	}
-
-	return false
 }
 
 func convertToCSTypeName(typeName string) string {
@@ -1567,6 +1588,21 @@ func delegateRoot(rootNested bool, family string) string {
 // `Action`/`Func` delegates, which root to `System.` rather than to `go.` (the golib variadic
 // FAMILY `Actionꓸꓸꓸ`/`Funcꓸꓸꓸ` does live in `go`, and is rooted there).
 func renderCSFullTypeName(typeName string, rootNested bool) string {
+	return renderCSFullTypeNameAs(typeName, rootNested, false)
+}
+
+// convertToCSDeclaredTypeName renders the name of a type the Go source DECLARES (a package-level or
+// function-local TypeName, never a Universe one). Such a name can share a spelling with a basic type
+// the switch below maps (`int`, `string`), or with a C# type keyword it maps (`float`), and it must
+// still name the user's type: modernc.org/mathutil's `type float struct{…}` built as `float{n: n}`
+// emitted `new float64(…)` (CS1739). The caller decides from the go/types object, not the spelling.
+func convertToCSDeclaredTypeName(typeName string) string {
+	return strings.TrimPrefix(renderCSFullTypeNameAs(typeName, false, true), RootNamespace+".")
+}
+
+// renderCSFullTypeNameAs is renderCSFullTypeName; declared skips the basic-type spellings (see
+// convertToCSDeclaredTypeName).
+func renderCSFullTypeNameAs(typeName string, rootNested bool, declared bool) string {
 	typeName = strings.TrimPrefix(typeName, "~")
 
 	if strings.HasPrefix(typeName, "untyped ") {
@@ -1828,6 +1864,15 @@ func renderCSFullTypeName(typeName string, rootNested bool) string {
 				base = getCollisionAvoidanceIdentifier(base)
 			}
 
+			// A generic type of the package that the current method's holder cannot name bare
+			// (holderHiddenTypes) is named through its declaring class, as the leaf below names a
+			// type without arguments.
+			if !rootNested {
+				if hidden := holderHiddenTypeName(base); hidden != "" {
+					base = RootNamespace + "." + hidden
+				}
+			}
+
 			typeName = fmt.Sprintf("%s<%s>%s", base, strings.Join(subTypes, ", "), typeName[end+1:])
 		}
 	}
@@ -1854,7 +1899,13 @@ func renderCSFullTypeName(typeName string, rootNested bool) string {
 		return typeName
 	}
 
-	switch typeName {
+	builtinSpelling := typeName
+
+	if declared {
+		builtinSpelling = ""
+	}
+
+	switch builtinSpelling {
 	case "int":
 		return "nint"
 	case "uint":
@@ -1904,6 +1955,14 @@ func renderCSFullTypeName(typeName string, rootNested bool) string {
 						return target
 					}
 				}
+			}
+		}
+
+		// A type of the package that the current method's holder cannot name bare (holderHiddenTypes)
+		// is named through its declaring class.
+		if !rootNested {
+			if hidden := holderHiddenTypeName(typeName); hidden != "" {
+				return RootNamespace + "." + hidden
 			}
 		}
 

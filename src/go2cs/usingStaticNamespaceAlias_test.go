@@ -235,8 +235,8 @@ func TestEveryFileOfAReferenceModelTestProjectBindsByAlias(t *testing.T) {
 	dir := t.TempDir()
 
 	writeModuleFiles(t, dir, map[string]string{
-		"go.mod":    "module example/aliasvariant\n\ngo 1.23\n",
-		"lib.go":    "package aliasvariant\n\nvar Unsafe = \"unsafe\"\n\nfunc Name() string { return Unsafe }\n",
+		"go.mod": "module example/aliasvariant\n\ngo 1.23\n",
+		"lib.go": "package aliasvariant\n\nvar Unsafe = \"unsafe\"\n\nfunc Name() string { return Unsafe }\n",
 		"inner_test.go": "package aliasvariant\n\n" +
 			"func innerProbe(done chan string) {\n\tgo func() { done <- Unsafe }()\n}\n\n" +
 			"func innerLauncher(done chan string) func() {\n\treturn func() { go func() { done <- Unsafe }() }\n}\n",
@@ -266,14 +266,12 @@ func TestEveryFileOfAReferenceModelTestProjectBindsByAlias(t *testing.T) {
 		testInternalBridgeName: bridgeName,
 	}
 
-	testMethodRenames = make(map[types.Object]bool)
 	testTypeRenames = make(map[types.Object]bool)
 	whiteboxInternalTestObjects = collectWhiteboxInternalTestObjects(internal)
 	whiteboxBridgeDeclaredNames = collectWhiteboxBridgeDeclaredNames(internal)
 	whiteboxBridgeTypeNames = collectWhiteboxBridgeTypeNames(internal)
 
 	t.Cleanup(func() {
-		testMethodRenames = nil
 		testTypeRenames = nil
 		whiteboxInternalTestObjects = nil
 		whiteboxBridgeDeclaredNames = hashset.HashSet[string]{}
@@ -348,11 +346,9 @@ func TestAnExternalOnlyTestFileBindsByAlias(t *testing.T) {
 		testMetadataAnchorName: getSanitizedImport("aliasexternal_test" + PackageSuffix),
 	}
 
-	testMethodRenames = make(map[types.Object]bool)
 	testTypeRenames = make(map[types.Object]bool)
 
 	t.Cleanup(func() {
-		testMethodRenames = nil
 		testTypeRenames = nil
 	})
 

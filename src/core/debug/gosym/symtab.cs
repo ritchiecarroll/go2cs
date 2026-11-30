@@ -32,14 +32,14 @@ partial struct Sym {
 }
 
 // Static reports whether this symbol is static (not visible outside its file).
-public static bool Static(this ref Sym s) { return s.Type >= 'a'; }
+internal static bool Static⁔(/*this*/ ref Sym s) { return s.Type >= 'a'; }
 
 // nameWithoutInst returns s.Name if s.Name has no brackets (does not reference an
 // instantiated type, function, or method). If s.Name contains brackets, then it
 // returns s.Name with all the contents between (and including) the outermost left
 // and right bracket removed. This is useful to ignore any extra slashes or dots
 // inside the brackets from the string searches below, where needed.
-internal static @string nameWithoutInst(this ref Sym s) {
+internal static @string nameWithoutInst⁔(/*this*/ ref Sym s) {
     nint start = strings.Index(s.Name, "[");
     if (start < 0) {
         return s.Name;
@@ -60,7 +60,7 @@ private static readonly @string typeˢ2ᵇ = "type."u8;
 
 // PackageName returns the package part of the symbol name,
 // or the empty string if there is none.
-public static @string PackageName(this ref Sym s) {
+internal static @string PackageName⁔(/*this*/ ref Sym s) {
     @string name = s.nameWithoutInst();
 
     // Since go1.20, a prefix of "type:" and "go:" is a compiler-generated symbol,
@@ -90,7 +90,7 @@ public static @string PackageName(this ref Sym s) {
 // ReceiverName returns the receiver type name of this symbol,
 // or the empty string if there is none.  A receiver name is only detected in
 // the case that s.Name is fully-specified with a package name.
-public static @string ReceiverName(this ref Sym s) {
+internal static @string ReceiverName⁔(/*this*/ ref Sym s) {
     @string name = s.nameWithoutInst();
     // If we find a slash in name, it should precede any bracketed expression
     // that was removed, so pathend will apply correctly to name and s.Name.
@@ -115,7 +115,7 @@ public static @string ReceiverName(this ref Sym s) {
 }
 
 // BaseName returns the symbol name without the package or receiver name.
-public static @string BaseName(this ref Sym s) {
+internal static @string BaseName⁔(/*this*/ ref Sym s) {
     @string name = s.nameWithoutInst();
     nint i = strings.LastIndex(name, "."); if (i != -1) {
         if (s.Name != name) {
@@ -346,7 +346,7 @@ public static (ж<Table>, error) NewTable(slice<byte> symtab, ж<LineTable> Ꮡp
     ref var pcln = ref Ꮡpcln.DerefOrNull();
 
     nint n = default;
-    var err = walksymtab(symtab, (sym s) => {
+    var err = walksymtab(symtab, [GoFunc("NewTable.func1")] (sym s) => {
         n++;
         return default;
     });
@@ -364,7 +364,7 @@ public static (ж<Table>, error) NewTable(slice<byte> symtab, ж<LineTable> Ꮡp
     nint nz = 0;
     var lasttyp = (uint8)0;
     var fnameʗ1 = fname;
-    err = walksymtab(symtab, error (sym s) => {
+    err = walksymtab(symtab, [GoFunc("NewTable.func2")] error (sym s) => {
         nint nΔ1 = len(Ꮡt.Value.Syms);
         Ꮡt.Value.Syms = Ꮡt.Value.Syms.slice(0, nΔ1 + 1);
         var ts = Ꮡ(Ꮡt.Value.Syms, nΔ1);
@@ -567,7 +567,7 @@ break_countloop:;
 
 // PCToFunc returns the function containing the program counter pc,
 // or nil if there is no such function.
-public static ж<Func> PCToFunc(this ref Table t, uint64 pc) {
+internal static ж<Func> PCToFunc⁔(/*this*/ ref Table t, uint64 pc) {
     var funcs = t.Funcs;
     while (len(funcs) > 0) {
         nint m = len(funcs) / 2;
@@ -590,7 +590,7 @@ public static ж<Func> PCToFunc(this ref Table t, uint64 pc) {
 
 // PCToLine looks up line number information for a program counter.
 // If there is no information, it returns fn == nil.
-public static (@string @file, nint line, ж<Func> fn) PCToLine(this ref Table t, uint64 pc) {
+internal static (@string @file, nint line, ж<Func> fn) PCToLine⁔(/*this*/ ref Table t, uint64 pc) {
     @string @file = default;
     nint line = default;
     ж<Func> fn = default;
@@ -610,7 +610,7 @@ public static (@string @file, nint line, ж<Func> fn) PCToLine(this ref Table t,
 // LineToPC looks up the first program counter on the given line in
 // the named file. It returns [UnknownFileError] or [UnknownLineError] if
 // there is an error looking up this line.
-public static (uint64 pc, ж<Func> fn, error err) LineToPC(this ref Table t, @string @file, nint line) {
+internal static (uint64 pc, ж<Func> fn, error err) LineToPC⁔(/*this*/ ref Table t, @string @file, nint line) {
     uint64 pc = default;
     ж<Func> fn = default;
     error err = default;
@@ -644,7 +644,7 @@ public static (uint64 pc, ж<Func> fn, error err) LineToPC(this ref Table t, @st
 
 // LookupSym returns the text, data, or bss symbol with the given name,
 // or nil if no such symbol is found.
-public static ж<Sym> LookupSym(this ref Table t, @string name) {
+internal static ж<Sym> LookupSym⁔(/*this*/ ref Table t, @string name) {
     // TODO(austin) Maybe make a map
     foreach (var i in range(len(t.Syms))) {
         var s = Ꮡ(t.Syms, i);
@@ -661,7 +661,7 @@ public static ж<Sym> LookupSym(this ref Table t, @string name) {
 
 // LookupFunc returns the text, data, or bss symbol with the given name,
 // or nil if no such symbol is found.
-public static ж<Func> LookupFunc(this ref Table t, @string name) {
+internal static ж<Func> LookupFunc⁔(/*this*/ ref Table t, @string name) {
     foreach (var i in range(len(t.Funcs))) {
         var f = Ꮡ(t.Funcs, i);
         if (f.Sym.Name == name) {
@@ -672,7 +672,7 @@ public static ж<Func> LookupFunc(this ref Table t, @string name) {
 }
 
 // SymByAddr returns the text, data, or bss symbol starting at the given address.
-public static ж<Sym> SymByAddr(this ref Table t, uint64 addr) {
+internal static ж<Sym> SymByAddr⁔(/*this*/ ref Table t, uint64 addr) {
     foreach (var i in range(len(t.Syms))) {
         var s = Ꮡ(t.Syms, i);
         switch (s.Type) {
@@ -706,7 +706,7 @@ internal partial struct lineFromAline_stackEnt /*dyn*/ {
 // we never quite found all the corner cases.
 //
 // Go 1.2 and later use a simpler format, documented at golang.org/s/go12symtab.
-internal static (@string, nint) lineFromAline(this ref Obj o, nint aline) {
+internal static (@string, nint) lineFromAline⁔(/*this*/ ref Obj o, nint aline) {
     var noPath = Ꮡ(new lineFromAline_stackEnt("", 0, 0, nil));
     var tos = noPath;
 
@@ -747,7 +747,7 @@ break_pathloop:;
     return (tos.path, aline - tos.start - tos.offset + 1);
 }
 
-internal static (nint, error) alineFromLine(this ref Obj o, @string path, nint line) {
+internal static (nint, error) alineFromLine⁔(/*this*/ ref Obj o, @string path, nint line) {
     if (line < 1) {
         return (0, new UnknownLineErrorжerror(Ꮡ(new UnknownLineError(path, line))));
     }
@@ -801,7 +801,7 @@ break_pathloop:;
 // the symbol table.
 partial struct UnknownFileError /*@string*/;
 
-public static @string Error(this UnknownFileError e) { return "unknown file: "u8 + ((@string)e); }
+internal static @string Error⁔(/*this*/ UnknownFileError e) { return "unknown file: "u8 + ((@string)e); }
 
 // UnknownLineError represents a failure to map a line to a program
 // counter, either because the line is beyond the bounds of the file
@@ -811,8 +811,9 @@ partial struct UnknownLineError {
     public nint Line;
 }
 
-public static @string Error(this ref UnknownLineError e) {
-    return "no code at "u8 + e.File + ":"u8 + strconv.Itoa(e.Line);
+internal static @string Error⁔(/*this*/ ref UnknownLineError e) {
+    var evalᴛ1 = strconv.Itoa(e.Line);
+    return "no code at "u8 + e.File + ":"u8 + evalᴛ1;
 }
 
 // DecodingError represents an error during the decoding of
@@ -823,7 +824,7 @@ partial struct DecodingError {
     internal any val;
 }
 
-public static @string Error(this ref DecodingError e) {
+internal static @string Error⁔(/*this*/ ref DecodingError e) {
     @string msg = e.msg;
     if (e.val != nil) {
         msg += fmt.Sprintf(" '%v'"u8, e.val);

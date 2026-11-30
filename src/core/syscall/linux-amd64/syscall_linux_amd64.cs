@@ -104,19 +104,19 @@ internal static Timeval setTimeval(int64 sec, int64 usec) {
     return new Timeval(Sec: sec, Usec: usec);
 }
 
-public static uint64 PC(this ref PtraceRegs r) { return r.Rip; }
+internal static uint64 PC⁔(/*this*/ ref PtraceRegs r) { return r.Rip; }
 
-public static void SetPC(this ref PtraceRegs r, uint64 pc) { r.Rip = pc; }
+internal static void SetPC⁔(/*this*/ ref PtraceRegs r, uint64 pc) { r.Rip = pc; }
 
-public static void SetLen(this ref Iovec iov, nint length) {
+internal static void SetLen⁔(/*this*/ ref Iovec iov, nint length) {
     iov.Len = (uint64)length;
 }
 
-public static void SetControllen(this ref Msghdr msghdr, nint length) {
+internal static void SetControllen⁔(/*this*/ ref Msghdr msghdr, nint length) {
     msghdr.Controllen = (uint64)length;
 }
 
-public static void SetLen(this ref Cmsghdr cmsg, nint length) {
+internal static void SetLen⁔(/*this*/ ref Cmsghdr cmsg, nint length) {
     cmsg.Len = (uint64)length;
 }
 

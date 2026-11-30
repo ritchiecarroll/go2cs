@@ -134,7 +134,7 @@ internal static void touchMemory(ж<ScratchBuffer> memory, uint32 idx) {
     atomic.SwapUint32(u32, last + 13);
 }
 
-internal static uint8 Sample(this ref source s) {
+internal static uint8 Sample⁔(/*this*/ ref source s) {
     // Perform a few memory accesses in an unpredictable pattern to expose the
     // next measurement to as much system noise as possible.
     var (memory, lcgState) = (s.memory, s.lcgState);

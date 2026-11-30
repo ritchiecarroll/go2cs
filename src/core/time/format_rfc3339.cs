@@ -15,7 +15,7 @@ partial class time_package {
 // with the second most popular format only being used 8% of the time.
 // The overwhelming use of RFC 3339 compared to all other formats justifies
 // the addition of logic to optimize formatting and parsing.
-internal static slice<byte> appendFormatRFC3339(this Time t, slice<byte> b, bool nanos) {
+internal static slice<byte> appendFormatRFC3339⁔(/*this*/ Time t, slice<byte> b, bool nanos) {
     var (_, offset, abs) = t.locabs();
 
     // Format date.
@@ -65,14 +65,14 @@ private static readonly @string yearOutsideOfRange09999ˢᵇ = "year outside of 
 internal static ref readonly @string timezoneHourOutsideOfˢ => ref timezoneHourOutsideOfˢᵇ;
 private static readonly @string timezoneHourOutsideOfˢᵇ = "timezone hour outside of range [0,23]"u8;
 
-internal static (slice<byte>, error) appendStrictRFC3339(this Time t, slice<byte> b) {
+internal static (slice<byte>, error) appendStrictRFC3339⁔(/*this*/ Time t, slice<byte> b) {
     nint n0 = len(b);
     b = t.appendFormatRFC3339(b, true);
 
     // Not all valid Go timestamps can be serialized as valid RFC 3339.
     // Explicitly check for these edge cases.
     // See https://go.dev/issue/4556 and https://go.dev/issue/54580.
-    byte num2(slice<byte> bΔ1) => (byte)(10 * (bΔ1[0] - '0') + (bΔ1[1] - '0'));
+    [GoFunc("Time.appendStrictRFC3339.func1")] byte num2(slice<byte> bΔ1) => (byte)(10 * (bΔ1[0] - '0') + (bΔ1[1] - '0'));
     switch (ᐧ) {
     case {} when b[n0 + len("9999")] != (byte)'-': { // year must be exactly 4 digits wide
         return (b, errors.New(yearOutsideOfRange09999ˢ));
@@ -87,7 +87,7 @@ internal static (slice<byte>, error) appendStrictRFC3339(this Time t, slice<byte
     return (b, default);
 }
 
-internal static (Time, bool) parseRFC3339<bytes>(bytes s, ж<ΔLocation> local)
+internal static (Time, bool) parseRFC3339<bytes>(bytes s, ж<Location> local)
     where bytes : /* []byte | string */ IByteSeq<bytes, byte>, new()
 {
     // parseUint parses s as an unsigned decimal integer and
@@ -95,7 +95,7 @@ internal static (Time, bool) parseRFC3339<bytes>(bytes s, ж<ΔLocation> local)
     // If it is invalid or out-of-range,
     // it sets ok to false and returns the min value.
     var ok = true;
-    nint /*x*/ parseUint(bytes sΔ1, nint minΔ1, nint max) {
+    [GoFunc("parseRFC3339[...].func1")] nint /*x*/ parseUint(bytes sΔ1, nint minΔ1, nint max) {
         nint x = default;
         foreach (var (_, c) in range(sΔ1.ToSlice())) {
             if (c < '0' || '9' < c) {
@@ -115,12 +115,12 @@ internal static (Time, bool) parseRFC3339<bytes>(bytes s, ж<ΔLocation> local)
     if (len(s) < len("2006-01-02T15:04:05")) {
         return (new Time(), false);
     }
-    nint year = parseUint(s[0..4], 0, 9999);                        // e.g., 2006
-    nint month = parseUint(s[5..7], 1, 12);                         // e.g., 01
-    nint day = parseUint(s[8..10], 1, daysIn((ΔMonth)month, year)); // e.g., 02
-    nint hour = parseUint(s[11..13], 0, 23);                        // e.g., 15
-    nint min = parseUint(s[14..16], 0, 59);                         // e.g., 04
-    nint sec = parseUint(s[17..19], 0, 59);                         // e.g., 05
+    nint year = parseUint(s[0..4], 0, 9999);                       // e.g., 2006
+    nint month = parseUint(s[5..7], 1, 12);                        // e.g., 01
+    nint day = parseUint(s[8..10], 1, daysIn((Month)month, year)); // e.g., 02
+    nint hour = parseUint(s[11..13], 0, 23);                       // e.g., 15
+    nint min = parseUint(s[14..16], 0, 59);                        // e.g., 04
+    nint sec = parseUint(s[17..19], 0, 59);                        // e.g., 05
     if (!ok || !(s[4] == '-' && s[7] == '-' && s[10] == 'T' && s[13] == ':' && s[16] == ':')) {
         return (new Time(), false);
     }
@@ -137,7 +137,7 @@ internal static (Time, bool) parseRFC3339<bytes>(bytes s, ж<ΔLocation> local)
     }
 
     // Parse the time zone.
-    var t = Date(year, (ΔMonth)month, day, hour, min, sec, nsec, ΔUTC);
+    var t = Date(year, (Month)month, day, hour, min, sec, nsec, UTC);
     if (len(s) != 1 || s[0] != 'Z') {
         if (len(s) != len("-07:00")) {
             return (new Time(), false);
@@ -164,7 +164,7 @@ internal static (Time, bool) parseRFC3339<bytes>(bytes s, ж<ΔLocation> local)
 }
 
 internal static (Time, error) parseStrictRFC3339(slice<byte> b) {
-    var (t, ok) = parseRFC3339(b, ΔLocal);
+    var (t, ok) = parseRFC3339(b, Local);
     if (!ok) {
         var (tΔ1, err) = Parse(RFC3339, (@string)b);
         if (err != nil) {
@@ -174,7 +174,7 @@ internal static (Time, error) parseStrictRFC3339(slice<byte> b) {
         // The parse template syntax cannot correctly validate RFC 3339.
         // Explicitly check for cases that Parse is unable to validate for.
         // See https://go.dev/issue/54580.
-        byte num2(slice<byte> bΔ1) => (byte)(10 * (bΔ1[0] - '0') + (bΔ1[1] - '0'));
+        [GoFunc("parseStrictRFC3339.func1")] byte num2(slice<byte> bΔ1) => (byte)(10 * (bΔ1[0] - '0') + (bΔ1[1] - '0'));
         switch (ᐧ) {
         // TODO(https://go.dev/issue/54580): Strict parsing is disabled for now.
         // Enable this again with a GODEBUG opt-out.

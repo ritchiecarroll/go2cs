@@ -46,6 +46,12 @@ type FileEntry struct {
 	// types.Object and computed per file in performEscapeAnalysis.
 	ssliceEligible map[types.Object]bool
 
+	// packForwardOnly flags an ssliceEligible variadic parameter whose ONLY use is one spread into a
+	// non-builtin call outside any loop (`f(x, xs...)`). Its prologue binds the pack itself
+	// (`var xs = xsʗp;`), so the callee receives the caller's own pack: a spread `g(s...)` stays the
+	// caller's slice through the forward, as Go hands it on. Keyed like ssliceEligible.
+	packForwardOnly map[types.Object]bool
+
 	// sstringConvExprs flags the specific `string(x)` conversion CallExprs that must emit `(sstring)x`
 	// (the zero-copy view) rather than `(@string)x` (the heap copy): the RHS of an eligible local
 	// (above) and unnamed `string(x)` temporaries consumed within a comparison against a literal
@@ -61,6 +67,9 @@ type FileEntry struct {
 	// redirected to the non-compiled `<name>.cs.auto` review sibling instead of overwriting
 	// the hand-owned `<name>.cs`.
 	manualConversion bool
+	// handOwnedTypeNames is, for a manualConversion file, the set of type names the package's C# sources
+	// declare (csharpDeclaredTypeNames); nil for any other file.
+	handOwnedTypeNames map[string]bool
 	// emissionExcluded marks a `-tests` variant file the Phase-4D file-exclusion ruling drops from
 	// emission entirely (an Example/Benchmark-only `_test.go`, selectCompileExcludedTestFiles). It
 	// stays in the variant's analysis entry list — pkg.Syntax feeds the shared passes — but no C#
@@ -70,6 +79,10 @@ type FileEntry struct {
 	// `"abc"` in ExampleClone did exactly this once 3-char slugs became hoistable — CS0103 across
 	// reader_test/replace_test).
 	emissionExcluded bool
+	// outputBase names a cgo tree's converted file for the import "C" source it was rewritten from, and cgoBindings
+	// marks cmd/cgo's types file, which becomes the package's bindings file (cgoRoute.go).
+	outputBase  string
+	cgoBindings bool
 }
 
 // CapturedVarInfo tracks information about captured variables
@@ -132,6 +145,10 @@ type lambdaConversionState struct {
 }
 
 type Visitor struct {
+	// inlineArrayLiterals marks the array literals that initialize an inline array field (inlineArrayEmission.go),
+	// each with the array type the go.arrays member is named after.
+	inlineArrayLiterals map[*ast.CompositeLit]*types.Array
+
 	// The slices of copy's arguments that take the Go-image view, marked before the call's arguments convert
 	// (goImageCopyView.go).
 	goImageCopySlices map[*ast.SliceExpr]bool
@@ -182,12 +199,17 @@ type Visitor struct {
 	liftedTypeNames hashset.HashSet[string]
 	liftedTypeMap   map[types.Type]string
 
+	// structLiftCasts holds the casts the visit wrote between two lifts of one unnamed struct type, as
+	// (operand type, cast type) pairs, until the file's lifts all have their names and the pairs can be
+	// recorded (recordNamedUnnamedStructMoves).
+	structLiftCasts [][2]types.Type
+
 	// capturedLiftNames dedups lifts that close over type parameters (liftedTypeParams.go) WITHIN the
 	// declaration owning those parameters, where one signature is one Go type; liftBaseMarked records the
 	// lifts whose instantiation base parts are written (dynamicInterfaceBase.go).
 	capturedLiftNames map[string]string
 	liftBaseMarked    map[string]bool
-	subStructTypes  map[types.Type][]types.Type
+	subStructTypes    map[types.Type][]types.Type
 
 	// inUsingAliasTarget is set only while a type alias's `global using` RHS is being rendered.
 	// That RHS resolves at COMPILATION scope — outside `namespace go` and outside the emitted
@@ -265,6 +287,21 @@ type Visitor struct {
 	// them). Read by forcingTargetShadowed, which needs to know which class's nested types can
 	// occlude a namespace-qualified reference written into that class's body.
 	emittedClassName string
+	// fileClassName is the class this file's own class block names, and openClassName the class whose
+	// block is open where the file's emission stands: fileClassName, or the method holder of the
+	// receiver type whose methods are being emitted (methodHolder.go).
+	fileClassName string
+	openClassName string
+	// astFile is the Go file being converted. fileUsesSelfAlias records that a method of the file named
+	// the package's own class through the self-alias, which the file then declares; the two fields after
+	// it cache whether the file may take that alias at all (fileSelfAliasBlocked).
+	astFile                *ast.File
+	fileUsesSelfAlias      bool
+	fileSelfAliasDecided   bool
+	fileSelfAliasIsBlocked bool
+	// namespaceHiddenTypes is the package's types a method holder cannot name bare, each with its
+	// declaring class (holderHiddenTypes), read once per file.
+	namespaceHiddenTypes map[string]string
 	// A cross-package type reference emits a short-alias form (`pkg.Type`, `@unsafe.Pointer`) that
 	// resolves only through a file-local alias `using <alias> = <namespace>;`. That alias is emitted
 	// when the file imports the package under its canonical (unaliased) name; a file can reference the
@@ -315,6 +352,13 @@ type Visitor struct {
 	// (cgoUnsafeArgsLift.go): the block-prefix assembly renders its construction line and convCallExpr
 	// renders its `unsafe.Pointer(&first)` as the block's pinned box.
 	currentCgoLift *cgoUnsafeArgsLift
+
+	// cgoClosureArguments holds, while an unwrapped call through cmd/cgo's check closure converts, what each of the
+	// closure's variables stands for (cgoRoute.go).
+	cgoClosureArguments map[types.Object]cgoClosureArgument
+	// cgoHoistCounter and cgoHoistRendered name and track door 1's once-evaluated element-form operands (ᴍindexN).
+	cgoHoistCounter  int
+	cgoHoistRendered map[string]bool
 	// liftAtCallBoundary marks an anonymous-struct/interface lift reached from a function's OWN
 	// parameter/result declaration or from a call argument being passed to a known callee's
 	// matching parameter — positions whose type is externally significant ACROSS function scopes,
@@ -335,16 +379,11 @@ type Visitor struct {
 	// See liftExplicitAnonStructTypeArgs for the measured shape and the three-step resolution that
 	// makes the registry the only route from that position.
 	liftAtCallBoundary bool
-	// heapIntrinsicShadowed reports that a Go DECLARATION named `heap` is visible where the
-	// current function's heap-box emissions land, so each of them must spell golib's boxing
-	// intrinsic as `builtin.heap` rather than the bare `heap` (see heapIntrinsicName). Set per
-	// function declaration, and OR-ed with a function literal's own declarations (save/restore in
-	// convFuncLit) so a literal nested inside a clean function is still covered by its own params.
-	heapIntrinsicShadowed bool
-	// heapIdentInPackage caches whether the package under conversion declares `heap` at ALL (see
-	// packageMentionsHeapIntrinsicIdent) — the gate that keeps the per-declaration scan from
-	// costing every package a second AST traversal to learn a package-wide fact.
-	heapIdentInPackage   *bool
+	// golibCallScope is the function declaration, or package-level function literal, whose
+	// declarations golibCall consults (setGolibCallScope); golibCallScopeNames caches the names it
+	// declares, collected on first use.
+	golibCallScope       ast.Node
+	golibCallScopeNames  hashset.HashSet[string]
 	currentFuncSignature *types.Signature
 	// funcSignatureIsLiteralSeed records that currentFuncSignature is a func LITERAL's own signature,
 	// seeded by convFuncLit because there was no enclosing declaration to take it from — the state a
@@ -360,6 +399,9 @@ type Visitor struct {
 	currentReturnSignature *types.Signature
 	currentFuncName        string
 	currentFuncPrefix      *strings.Builder
+	// currentFuncHoists receives what is hoisted for a METHOD's body alone, which is emitted beside
+	// the method in its holder; nil for a function, whose one prefix takes it (hoistPrefix).
+	currentFuncHoists *strings.Builder
 	// packageInitLiftName is the name of the PACKAGE-LEVEL declaration whose initializer is
 	// currently being converted — the name seed a type lifted from inside a func literal in that
 	// initializer takes, standing in for the enclosing function name it has no access to.
@@ -397,6 +439,9 @@ type Visitor struct {
 	// func literals the same way, so a `var x T` inside a closure reads the enclosing declaration's
 	// companion.
 	currentFuncArrayDimsNames map[*types.TypeParam]string
+	// shapeWitnessTypeOwner is the generic named type whose declaration is being emitted, so a field naming a witness
+	// carrier (`Index[T]`) passes the declaring type's own witness parameter (shapeWitness.go).
+	shapeWitnessTypeOwner *types.Named
 	// closedConstraintsRecorded holds the (type argument, closed constraint) pairs
 	// recordClosedConstraintImplementation has recorded, so each records once. It is also what
 	// ends the recursion of a SELF-referential constraint, whose recording renders the closed
@@ -409,6 +454,10 @@ type Visitor struct {
 	// nativeFieldViewLocalCache memoizes isNativeFieldArrayViewLocal per local (nativeFieldArrayView.go);
 	// lazily initialized and never cleared, on the same per-object reasoning as the cache above.
 	nativeFieldViewLocalCache map[types.Object]bool
+	// keptArrayDoorConversions marks each `(*[N]E)(p)` rendered through door C's unnamed form, and
+	// keptArrayDoorLocalCache memoizes isKeptArrayDoorLocal per local (keptArrayDoor.go), on the same reasoning.
+	keptArrayDoorConversions map[*ast.CallExpr]bool
+	keptArrayDoorLocalCache  map[types.Object]bool
 	// fieldAccessLocalCache memoizes fieldAccessLocal per local (fieldAccess.go), on the same per-object
 	// reasoning: the pointee struct type of a local the provenance rule admits, or nil.
 	fieldAccessLocalCache map[types.Object]types.Type
@@ -490,15 +539,25 @@ type Visitor struct {
 	// funcLitRbrace is the closing brace of the func literal whose body is being visited; a comment past it
 	// on a statement's line labels the literal, not the statement (writeTrailingComment).
 	funcLitRbrace token.Pos
+	// trailingCommentAnchor is where, in outputBuilder, the first line of the statement just written ends,
+	// when that statement emitted more lines after it: a tuple assignment's follow-up lines (`lhs =
+	// NilSafeDelegateConversion<…>(tmp);`). The statement's Go end-of-line comment belongs on that first
+	// line, beside the call it describes (writeTrailingComment); visitListStmt clears it.
+	trailingCommentAnchor commentAnchor
 	// manualConversion mirrors the file entry's flag: this file's destination `.cs` is a hand-owned
 	// manual conversion, so the visit still feeds package-wide state but the emitted text lands in
 	// the non-compiled `.cs.auto` review sibling. Consulted by recordTypeAccessibility, which must
 	// not declare the accessibility of types the hand-written file owns.
 	manualConversion bool
+	// handOwnedTypeNames mirrors the file entry's set: for a hand-owned file, the type names the package's
+	// C# sources declare (funcDeclClass writes a holder only for one of them); nil for any other file.
+	handOwnedTypeNames map[string]bool
 	// sourceFilePath is the ABSOLUTE-able path of the Go file this visitor is converting, kept so
 	// the position map can record the source identity Go itself would have baked for the same build
 	// (goSourceIdentity). Mirrors the file entry, which the driver does not hand back to the writer.
 	sourceFilePath string
+	// cgoBindings mirrors the file entry's: this tree is cmd/cgo's types file, which no Go source of the package wrote.
+	cgoBindings bool
 	// namedReturnDeferMode is set when the current function has named return values AND uses
 	// defer/recover. Such a function is emitted as a block body that declares the named returns
 	// *outside* the `func((defer, recover) => …)` wrapper (so deferred code, including recover,
@@ -516,6 +575,12 @@ type Visitor struct {
 	// defer scope, and a ref struct cannot be captured by a lambda in any case. convFuncLit saves
 	// and restores it for exactly that reason.
 	inGoFrame bool
+	// rangeFuncFrameDecls and rangeFuncFrameResults belong to the function whose frame is being emitted, when its
+	// results are unnamed and a lowered range-over-func loop returns from it: the declarations of the result
+	// temporaries, which go ahead of the frame, and their names, which the frame's catch arm returns (see
+	// hoistRangeFuncResult). convFuncLit saves and restores both, as it does inGoFrame.
+	rangeFuncFrameDecls   string
+	rangeFuncFrameResults []string
 	// openGoFrames counts the GoFrame scopes currently open around the emission point — the
 	// enclosing function's, plus one per nested function literal that carries its own. The frame
 	// LOCALS need no numbering: a C# lambda or local function may shadow an enclosing method local,
@@ -545,6 +610,10 @@ type Visitor struct {
 	// from (`c` → `Ꮡc.DerefOrNull()`). The alias is declared INSIDE the frame's try, so the finally
 	// cannot name it and a lowered defer's call is re-rooted on the box instead.
 	entryAliasBoxPaths map[string]string
+	// closureRepointedParams holds the current declaration's pointer parameters that a func literal
+	// assigns: they keep their box, take no entry alias, and every value read renders `Ꮡp.Value`
+	// (see closureRepointedPointerParams).
+	closureRepointedParams map[types.Object]bool
 	// blankResultNames interns the generated slot name for each BLANK (`_`) result of a
 	// namedReturnDefer signature — Go allows mixing blank and named results
 	// (`func parse(…) (_ *Regexp, err error)`), and the blank slot still needs a C# local so
@@ -561,6 +630,19 @@ type Visitor struct {
 	// tupleTempIndex numbers the multi-value-call expansion temp markers monotonically per
 	// file (see convExprList's tuple-arg expansion).
 	tupleTempIndex int
+	// operandTemps maps each call or receive the current statement hoisted into its prelude to the temp that holds
+	// its result (operandOrder.go); convExpr renders the temp in its place.
+	operandTemps map[ast.Expr]string
+	// operandHoistCount counts the hoists beginOperandOrder has written, so a loop header can tell that its condition
+	// spilled a prelude (visitForStmt), as it tells a tuple spread by tupleTempIndex.
+	operandHoistCount int
+	// operandHoistSink and operandHoistEnd mark where the last hoist ended, so a capture declaration written straight
+	// after it does not open with a blank line.
+	operandHoistSink *strings.Builder
+	operandHoistEnd  int
+	// operandSharedLocals caches, for operandSharedLocalsFile, the locals a call can write (operandOrderSharedLocals).
+	operandSharedLocals     map[*types.Var]bool
+	operandSharedLocalsFile *ast.File
 	// inForPost is set while emitting a for-loop's POST statement. A deref-aliased pointer
 	// param/box repointed in the post (`for ; scope != nil; scope = scope.Outer`) expands to a
 	// box-repoint PLUS a value re-alias (`Ꮡscope = scope.Outer; scope = ref Ꮡscope…`). The
@@ -594,12 +676,16 @@ type Visitor struct {
 	tightenedConsts         map[*types.Const]*types.Basic // Function-local untyped consts declared at their single concrete use type (see performUntypedConstAnalysis)
 	sstringEligible         map[types.Object]bool         // String locals emittable as stack-only sstring (see FileEntry.sstringEligible)
 	ssliceEligible          map[types.Object]bool         // Variadic params emittable as stack-only sslice (see FileEntry.ssliceEligible)
+	packForwardOnly         map[types.Object]bool         // Variadic params whose only use is a forward (see FileEntry.packForwardOnly)
 	sstringConvExprs        map[*ast.CallExpr]bool        // `string(x)` conversions that emit `(sstring)x` (see FileEntry.sstringConvExprs)
 	emitStringConvAsSString bool                          // Transient: while emitting an eligible decl's RHS, a string([]byte) conversion emits `(sstring)` not `(@string)`
 	sstringHoistedConvExprs map[*ast.CallExpr]string      // Per-func: eligible `string(x)` uses lifted to a shared sstring temp — each emits the temp NAME (see planSStringHoists)
 	sstringHoistsByStmt     map[ast.Stmt][]sstringHoist   // Per-func: hoisted sstring temp decls to inject before a top-level body statement (its anchor)
 	suppressSStringHoist    bool                          // Transient: while rendering a hoisted temp's OWN initializer, ignore sstringHoistedConvExprs so the real `((sstring)x)` view is emitted
 	deadUnsafePointerBoxes  map[*ast.CallExpr]bool        // `unsafe.Pointer(x)` conversions whose wrapper object an enclosing `uintptr(…)` reads straight back — emitted without it (see markDeadUnsafePointerBox)
+	spanViewConversions     map[*ast.CallExpr]bool        // `(*[N]T)(p)` conversions convSliceExpr lowers to a span over the raw pointer: they keep the cast text that lowering cuts (see typedPointerDoorEmission)
+	carriedPointerCasts     map[*ast.CallExpr]bool        // `unsafe.Pointer(x)` conversions handed to golib as a POINTER: unsafe.Add's first argument and the P of an arithmetic form (see pointerArithmetic.go)
+	pointerArithmeticBase   *ast.CallExpr                 // the `uintptr(P)` leaf of the arithmetic form being rendered; it renders as pointerArithmeticSentinel
 	identNames              map[*ast.Ident]string         // Local identifiers to adjusted names map
 	isReassigned            map[*ast.Ident]bool           // Local identifiers to reassignment status map
 	initScopeShapes         map[ast.Stmt]initScopeShape   // Per-func: how a head if/switch/type switch emits its init (analyzeInitScopes)

@@ -6,8 +6,8 @@ partial struct Mutex {
     internal bool held;
 }
 
-public static void Lock(this ref Mutex m) { m.held = true; }
-public static void Unlock(this ref Mutex m) { m.held = false; }
+internal static void Lock⁔(/*this*/ ref Mutex m) { m.held = true; }
+internal static void Unlock⁔(/*this*/ ref Mutex m) { m.held = false; }
 
 partial struct Gauge {
     internal nint v;
@@ -15,6 +15,6 @@ partial struct Gauge {
 
 public static Gauge NewGauge(nint v) { return new Gauge(v); }
 
-public static nint Value(this Gauge g) { return g.v; }
+internal static nint Value⁔(/*this*/ Gauge g) { return g.v; }
 
 } // end sync_package

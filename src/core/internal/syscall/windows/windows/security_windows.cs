@@ -64,7 +64,7 @@ partial struct TOKEN_MANDATORY_LABEL {
     public SID_AND_ATTRIBUTES Label;
 }
 
-public static uint32 Size(this ref TOKEN_MANDATORY_LABEL tml) {
+internal static uint32 Size⁔(/*this*/ ref TOKEN_MANDATORY_LABEL tml) {
     return (uint32)/* unsafe.Sizeof(TOKEN_MANDATORY_LABEL{}) */ (uintptr)16 + syscall.GetLengthSid(tml.Label.Sid);
 }
 
@@ -189,7 +189,7 @@ public static UntypedInt SECURITY_LOCAL_SERVICE_RID => 19;
 public static UntypedInt SECURITY_NETWORK_SERVICE_RID => 20;
 
 public static readonly ж<SID_IDENTIFIER_AUTHORITY> ᏑSECURITY_NT_AUTHORITY = new StaticBox<SID_IDENTIFIER_AUTHORITY>(new SID_IDENTIFIER_AUTHORITY(
-    Value: new byte[]{0, 0, 0, 0, 0, 5}.array()
+    Value: array<byte>([0, 0, 0, 0, 0, 5])
 ));
 public static ref SID_IDENTIFIER_AUTHORITY SECURITY_NT_AUTHORITY => ref ((StaticBox<SID_IDENTIFIER_AUTHORITY>)ᏑSECURITY_NT_AUTHORITY).ValueSlot;
 
@@ -212,7 +212,7 @@ public static uint32 GetSidSubAuthority(ж<syscall.SID> sid, uint32 subAuthority
     GoFrame ᒐ = default;
     try {
         defer(runtime.KeepAlive, sid.OrTypedNil(), ref ᒐ);
-        return ~(ж<uint32>)(uintptr)((@unsafe.Pointer)getSidSubAuthority(sid, subAuthorityIdx));
+        return ~@unsafe.Pointer.To<uint32>((@unsafe.Pointer)getSidSubAuthority(sid, subAuthorityIdx));
     }
     catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
     finally { ᒐ.Run(); }
@@ -223,7 +223,7 @@ public static uint8 GetSidSubAuthorityCount(ж<syscall.SID> sid) {
     GoFrame ᒐ = default;
     try {
         defer(runtime.KeepAlive, sid.OrTypedNil(), ref ᒐ);
-        return ~(ж<uint8>)(uintptr)((@unsafe.Pointer)getSidSubAuthorityCount(sid));
+        return ~@unsafe.Pointer.To<uint8>((@unsafe.Pointer)getSidSubAuthorityCount(sid));
     }
     catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
     finally { ᒐ.Run(); }

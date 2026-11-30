@@ -1,8 +1,8 @@
 namespace go;
 
 using fmt = fmt_package;
-using ꓸꓸꓸany = Span<any>;
-using ꓸꓸꓸstring = Span<@string>;
+using ꓸꓸꓸany = variadic<any>;
+using ꓸꓸꓸstring = variadic<@string>;
 
 partial class main_package {
 
@@ -29,7 +29,7 @@ internal static @string slashJoin(params ꓸꓸꓸstring elemʗp) {
 }
 
 internal static @string join(this ref Context c, params ꓸꓸꓸstring elemʗp) {
-    var elem = elemʗp.sslice();
+    var elem = elemʗp.slice();
 
     if (c.JoinPath != nil) {
         return c.JoinPath(elem.ꓸꓸꓸ);
@@ -38,12 +38,12 @@ internal static @string join(this ref Context c, params ꓸꓸꓸstring elemʗp)
     return slashJoin(elem.ꓸꓸꓸ);
 }
 
-internal static void Main() {
+internal static void main() {
     var ctxt = new Context(
         Name: "demo",
         JoinPath: slashJoin,
-        Log: (@string format, params ꓸꓸꓸany argsʗp) => {
-            var args = argsʗp.sslice();
+        Log: [GoFunc("main.func1")] (@string format, params ꓸꓸꓸany argsʗp) => {
+            var args = argsʗp;
             fmt.Printf(format + "\n"u8, args.ꓸꓸꓸ);
         }
     );
@@ -55,7 +55,7 @@ internal static void Main() {
     var parts = slice<@string>(["x", "y"]);
     fmt.Println(ctxt.join(parts.ꓸꓸꓸ));
 
-    ctxt.JoinPath = @string (params ꓸꓸꓸstring elemʗp) => {
+    ctxt.JoinPath = [GoFunc("main.func2")] @string (params ꓸꓸꓸstring elemʗp) => {
         var elem = elemʗp.sslice();
         return fmt.Sprint(len(elem));
     };

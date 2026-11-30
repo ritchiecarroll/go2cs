@@ -4,7 +4,7 @@
 namespace go.crypto;
 
 using sys = go.@internal.runtime.sys_package;
-// blank import: unsafe_package (side effects only; no using emitted — a `using _` alias hijacks C# discards)
+// import _ "unsafe" (nothing to initialize)
 using go.@internal.runtime;
 
 partial class subtle_package {
@@ -49,7 +49,7 @@ public static partial void WithDataIndependentTiming(Action f) {
 
         // disableDIT is called in a deferred function so that if f panics we will
         // still disable DIT, in case the panic is recovered further up the stack.
-        defer(() => {
+        defer([GoFunc("WithDataIndependentTiming.func1")] () => {
             if (!alreadyEnabled) {
                 setDITDisabled();
             }

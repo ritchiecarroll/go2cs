@@ -4,19 +4,19 @@ using fmt = fmt_package;
 
 partial class main_package {
 
-partial struct ΔHeader /*map[@string, slice<@string>]*/;
+partial struct Header /*map[@string, slice<@string>]*/;
 
 partial struct Counts /*map[@string, nint]*/;
 
 partial struct response {
-    internal ΔHeader hdr;
+    internal Header hdr;
 }
 
-internal static ΔHeader Header(this ref response r) { return r.hdr; }
+internal static Header Header⁔(/*this*/ ref response r) { return r.hdr; }
 
-internal static ж<response> newResponse() { return Ꮡ(new response(hdr: new ΔHeader(new map<@string, slice<@string>>{}))); }
+internal static ж<response> newResponse() { return Ꮡ(new response(hdr: new Header(new map<@string, slice<@string>>{}))); }
 
-internal static void Main() {
+internal static void main() {
     var r = newResponse();
 
     r.Header()["Content-Type"] = ["text/plain"];
@@ -26,7 +26,7 @@ internal static void Main() {
 
     var c = new Counts(new map<@string, nint>{});
     var cʗ1 = c;
-    Counts get() => cʗ1;
+    [GoFunc("main.func1")] Counts get() => cʗ1;
 
     get()["hits"] = 3;
     get()["hits"] = get()["hits"] + 1;

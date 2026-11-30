@@ -28,7 +28,7 @@ using strconv = strconv_package;
 using strings = strings_package;
 using unicode = unicode_package;
 using utf8 = global::go.unicode.utf8_package;
-/* blank import: unsafe_package (side effects only; no using emitted — a `using _` alias hijacks C# discards) */ // for linkname
+/* import _ "unsafe" (nothing to initialize) */ // for linkname
 using global::go.@internal;
 using global::go.go;
 using global::go.go.build;
@@ -37,7 +37,7 @@ using global::go.os;
 using global::go.path;
 using global::go.unicode;
 using iter = iter_package;
-using ꓸꓸꓸstring = Span<@string>;
+using ꓸꓸꓸstring = variadic<@string>;
 
 partial class build_package {
 
@@ -113,8 +113,8 @@ partial struct Context {
 }
 
 // joinPath calls ctxt.JoinPath (if not nil) or else filepath.Join.
-internal static @string joinPath(this ref Context ctxt, params ꓸꓸꓸstring elemʗp) {
-    var elem = elemʗp.sslice();
+internal static @string joinPath⁔(/*this*/ ref Context ctxt, params ꓸꓸꓸstring elemʗp) {
+    var elem = elemʗp.slice();
 
     var f = ctxt.JoinPath; if (f != nil) {
         return f(elem.ꓸꓸꓸ);
@@ -123,7 +123,7 @@ internal static @string joinPath(this ref Context ctxt, params ꓸꓸꓸstring e
 }
 
 // splitPathList calls ctxt.SplitPathList (if not nil) or else filepath.SplitList.
-internal static slice<@string> splitPathList(this ref Context ctxt, @string s) {
+internal static slice<@string> splitPathList⁔(/*this*/ ref Context ctxt, @string s) {
     var f = ctxt.SplitPathList; if (f != nil) {
         return f(s);
     }
@@ -131,7 +131,7 @@ internal static slice<@string> splitPathList(this ref Context ctxt, @string s) {
 }
 
 // isAbsPath calls ctxt.IsAbsPath (if not nil) or else filepath.IsAbs.
-internal static bool isAbsPath(this ref Context ctxt, @string path) {
+internal static bool isAbsPath⁔(/*this*/ ref Context ctxt, @string path) {
     var f = ctxt.IsAbsPath; if (f != nil) {
         return f(path);
     }
@@ -139,7 +139,7 @@ internal static bool isAbsPath(this ref Context ctxt, @string path) {
 }
 
 // isDir calls ctxt.IsDir (if not nil) or else uses os.Stat.
-internal static bool isDir(this ref Context ctxt, @string path) {
+internal static bool isDir⁔(/*this*/ ref Context ctxt, @string path) {
     var f = ctxt.IsDir; if (f != nil) {
         return f(path);
     }
@@ -149,7 +149,7 @@ internal static bool isDir(this ref Context ctxt, @string path) {
 
 // hasSubdir calls ctxt.HasSubdir (if not nil) or else uses
 // the local file system to answer the question.
-internal static (@string rel, bool ok) hasSubdir(this ref Context ctxt, @string root, @string dir) {
+internal static (@string rel, bool ok) hasSubdir⁔(/*this*/ ref Context ctxt, @string root, @string dir) {
     @string rel = default;
     bool ok = default;
 
@@ -197,7 +197,7 @@ internal static (@string rel, bool ok) hasSubdir(@string root, @string dir) {
 }
 
 // readDir calls ctxt.ReadDir (if not nil) or else os.ReadDir.
-internal static (slice<fs.DirEntry>, error) readDir(this ref Context ctxt, @string path) {
+internal static (slice<fs.DirEntry>, error) readDir⁔(/*this*/ ref Context ctxt, @string path) {
     // TODO: add a fs.DirEntry version of Context.ReadDir
     var f = ctxt.ReadDir; if (f != nil) {
         var (fis, err) = f(path);
@@ -214,7 +214,7 @@ internal static (slice<fs.DirEntry>, error) readDir(this ref Context ctxt, @stri
 }
 
 // openFile calls ctxt.OpenFile (if not nil) or else os.Open.
-internal static (io.ReadCloser, error) openFile(this ref Context ctxt, @string path) {
+internal static (io.ReadCloser, error) openFile⁔(/*this*/ ref Context ctxt, @string path) {
     var fn = ctxt.OpenFile; if (fn != nil) {
         return fn(path);
     }
@@ -229,7 +229,7 @@ internal static (io.ReadCloser, error) openFile(this ref Context ctxt, @string p
 // isFile determines whether path is a file by trying to open it.
 // It reuses openFile instead of adding another function to the
 // list in Context.
-internal static bool isFile(this ref Context ctxt, @string path) {
+internal static bool isFile⁔(/*this*/ ref Context ctxt, @string path) {
     var (f, err) = ctxt.openFile(path);
     if (err != nil) {
         return false;
@@ -239,7 +239,7 @@ internal static bool isFile(this ref Context ctxt, @string path) {
 }
 
 // gopath returns the list of Go path directories.
-internal static slice<@string> gopath(this ref Context ctxt) {
+internal static slice<@string> gopath⁔(/*this*/ ref Context ctxt) {
     var allᴷ = new stackAppend<@string>(moves: true);
 
     slice<@string> all = default;
@@ -268,7 +268,7 @@ internal static slice<@string> gopath(this ref Context ctxt) {
         }
         all = append(allᴷ, all, p);
     }
-    all = move2heap(allᴷ, all);
+    all = builtin.move2heap(allᴷ, all);
     return all;
 }
 
@@ -279,7 +279,7 @@ private static readonly @string srcˢᵇ = "src"u8;
 // SrcDirs returns a list of package source root directories.
 // It draws from the current Go root and Go path but omits directories
 // that do not exist.
-public static slice<@string> SrcDirs(this ref Context ctxt) {
+internal static slice<@string> SrcDirs⁔(/*this*/ ref Context ctxt) {
     slice<@string> all = default;
     if (ctxt.GOROOT != ""u8 && ctxt.Compiler != "gccgo"u8) {
         @string dir = ctxt.joinPath(ctxt.GOROOT, srcˢ);
@@ -390,13 +390,12 @@ internal static Context defaultContext() {
     if (env == ""u8) {
         env = buildcfg.DefaultCGO_ENABLED;
     }
-    var exprᴛ1 = env;
     switch (ᐧ) {
-    case {} when exprᴛ1 == "1"u8: {
+    case {} when env == "1"u8: {
         c.CgoEnabled = true;
         break;
     }
-    case {} when exprᴛ1 == "0"u8: {
+    case {} when env == "0"u8: {
         c.CgoEnabled = false;
         break;
     }
@@ -514,40 +513,40 @@ partial struct Package {
     public slice<Directive> XTestDirectives;
     // Dependency information
     public slice<@string> Imports;                             // import paths from GoFiles, CgoFiles
-    public map<@string, slice<tokenꓸPosition>> ImportPos;      // line information for Imports
+    public map<@string, slice<token.Position>> ImportPos;      // line information for Imports
     public slice<@string> TestImports;                         // import paths from TestGoFiles
-    public map<@string, slice<tokenꓸPosition>> TestImportPos;  // line information for TestImports
+    public map<@string, slice<token.Position>> TestImportPos;  // line information for TestImports
     public slice<@string> XTestImports;                        // import paths from XTestGoFiles
-    public map<@string, slice<tokenꓸPosition>> XTestImportPos; // line information for XTestImports
+    public map<@string, slice<token.Position>> XTestImportPos; // line information for XTestImports
     // //go:embed patterns found in Go source files
     // For example, if a source file says
     //	//go:embed a* b.c
     // then the list will contain those two strings as separate entries.
     // (See package embed for more details about //go:embed.)
     public slice<@string> EmbedPatterns;                             // patterns from GoFiles, CgoFiles
-    public map<@string, slice<tokenꓸPosition>> EmbedPatternPos;      // line information for EmbedPatterns
+    public map<@string, slice<token.Position>> EmbedPatternPos;      // line information for EmbedPatterns
     public slice<@string> TestEmbedPatterns;                         // patterns from TestGoFiles
-    public map<@string, slice<tokenꓸPosition>> TestEmbedPatternPos;  // line information for TestEmbedPatterns
+    public map<@string, slice<token.Position>> TestEmbedPatternPos;  // line information for TestEmbedPatterns
     public slice<@string> XTestEmbedPatterns;                        // patterns from XTestGoFiles
-    public map<@string, slice<tokenꓸPosition>> XTestEmbedPatternPos; // line information for XTestEmbedPatternPos
+    public map<@string, slice<token.Position>> XTestEmbedPatternPos; // line information for XTestEmbedPatternPos
 }
 
 // A Directive is a Go directive comment (//go:zzz...) found in a source file.
 partial struct Directive {
     public @string Text;       // full line comment including leading slashes
-    public tokenꓸPosition Pos; // position of comment
+    public token.Position Pos; // position of comment
 }
 
 // IsCommand reports whether the package is considered a
 // command to be installed (not just a library).
 // Packages named "main" are treated as commands.
-public static bool IsCommand(this ref Package p) {
+internal static bool IsCommand⁔(/*this*/ ref Package p) {
     return p.Name == "main"u8;
 }
 
 // ImportDir is like [Import] but processes the Go package found in
 // the named directory.
-public static (ж<Package>, error) ImportDir(this ж<Context> Ꮡctxt, @string dir, ImportMode mode) {
+internal static (ж<Package>, error) ImportDir⁔(/*this*/ ж<Context> Ꮡctxt, @string dir, ImportMode mode) {
     return Ꮡctxt.Import(".", dir, mode);
 }
 
@@ -558,7 +557,7 @@ partial struct NoGoError {
     public @string Dir;
 }
 
-public static @string Error(this ref NoGoError e) {
+internal static @string Error⁔(/*this*/ ref NoGoError e) {
     return "no buildable Go source files in "u8 + e.Dir;
 }
 
@@ -570,7 +569,7 @@ partial struct MultiplePackageError {
     public slice<@string> Files;    // corresponding files: Files[i] declares package Packages[i]
 }
 
-public static @string Error(this ref MultiplePackageError e) {
+internal static @string Error⁔(/*this*/ ref MultiplePackageError e) {
     // Error string limited to two entries for compatibility.
     return fmt.Sprintf("found packages %s (%s) and %s (%s) in %s"u8, e.Packages[0], e.Files[0], e.Packages[1], e.Files[1], e.Dir);
 }
@@ -634,7 +633,7 @@ internal partial struct Import_tried /*dyn*/ {
 //
 // If an error occurs, Import returns a non-nil error and a non-nil
 // *[Package] containing partial information.
-public static (ж<Package>, error) Import(this ж<Context> Ꮡctxt, @string path, @string srcDir, ImportMode mode) {
+internal static (ж<Package>, error) Import⁔(/*this*/ ж<Context> Ꮡctxt, @string path, @string srcDir, ImportMode mode) {
     ref var ctxt = ref Ꮡctxt.DerefOrNull();
     var pathsᴷ = new stackAppend<@string>();
     var Sfilesᴷ = new stackAppend<@string>();
@@ -643,7 +642,8 @@ public static (ж<Package>, error) Import(this ж<Context> Ꮡctxt, @string path
         ImportPath: path
     ));
     if (path == ""u8) {
-        return (p, fmt.Errorf("import %q: invalid import path"u8, path));
+        var evalᴛ1 = fmt.Errorf("import %q: invalid import path"u8, path);
+        return (p, evalᴛ1);
     }
 
     @string pkgtargetroot = default;
@@ -669,7 +669,7 @@ public static (ж<Package>, error) Import(this ж<Context> Ꮡctxt, @string path
         break;
     }}
     var pʗ1 = p;
-    void setPkga() {
+    [GoFunc("(*Context).Import.func1")] void setPkga() {
         var exprᴛ2 = Ꮡctxt.Value.Compiler;
         switch (ᐧ) {
         case {} when exprᴛ2 == "gccgo"u8: {
@@ -688,15 +688,17 @@ public static (ж<Package>, error) Import(this ж<Context> Ꮡctxt, @string path
     if (IsLocalImport(path)) {
         pkga = ""u8; // local imports have no installed path
         if (srcDir == ""u8) {
-            return (p, fmt.Errorf("import %q: import relative to unknown directory"u8, path));
+            var evalᴛ2 = fmt.Errorf("import %q: import relative to unknown directory"u8, path);
+            return (p, evalᴛ2);
         }
         if (!ctxt.isAbsPath(path)) {
-            p.Dir = ctxt.joinPath(srcDir, path);
+            var evalᴛ3 = ctxt.joinPath(srcDir, path);
+            p.Dir = evalᴛ3;
         }
         // p.Dir directory may or may not exist. Gather partial information first, check if it exists later.
         // Determine canonical import path, if any.
         // Exclude results where the import path would include /testdata/.
-        bool inTestdata(@string sub) => strings.Contains(sub, testdataˢ) || strings.HasSuffix(sub, testdataˢ2) || strings.HasPrefix(sub, testdataˢ3) || sub == "testdata"u8;
+        [GoFunc("(*Context).Import.func2")] bool inTestdata(@string sub) => strings.Contains(sub, testdataˢ) || strings.HasSuffix(sub, testdataˢ2) || strings.HasPrefix(sub, testdataˢ3) || sub == "testdata"u8;
         if (ctxt.GOROOT != ""u8) {
             @string root = ctxt.joinPath(ctxt.GOROOT, srcˢ);
             var (sub, ok) = ctxt.hasSubdir(root, p.Dir); if (ok && !inTestdata(sub)) {
@@ -739,7 +741,8 @@ public static (ж<Package>, error) Import(this ж<Context> Ꮡctxt, @string path
         // Keep going with the information we have.
     } else {
         if (strings.HasPrefix(path, "/")) {
-            return (p, fmt.Errorf("import %q: cannot import absolute path"u8, path));
+            var evalᴛ4 = fmt.Errorf("import %q: cannot import absolute path"u8, path);
+            return (p, evalᴛ4);
         }
 
         var errΔ1 = ctxt.importGo(p, path, srcDir, mode); if (errΔ1 == nil) {
@@ -757,7 +760,7 @@ public static (ж<Package>, error) Import(this ж<Context> Ꮡctxt, @string path
         if ((ImportMode)(mode & IgnoreVendor) == 0 && srcDir != ""u8) {
             var pʗ2 = p;
             var setPkgaʗ1 = setPkga;
-            bool searchVendor(@string root, bool isGoroot) {
+            [GoFunc("(*Context).Import.func3")] bool searchVendor(@string root, bool isGoroot) {
                 var (sub, ok) = Ꮡctxt.Value.hasSubdir(root, srcDir);
                 if (!ok || !strings.HasPrefix(sub, srcˢ2) || strings.Contains(sub, testdataˢ)) {
                     return false;
@@ -768,7 +771,9 @@ public static (ж<Package>, error) Import(this ж<Context> Ꮡctxt, @string path
                         @string dir = Ꮡctxt.Value.joinPath(vendor, path);
                         if (Ꮡctxt.Value.isDir(dir) && hasGoFiles(Ꮡctxt, dir)) {
                             pʗ2.Dir = dir;
-                            pʗ2.ImportPath = strings.TrimPrefix(pathpkg.Join(sub, vendorˢ, path), srcˢ2);
+                            var evalᴛ5 = pathpkg.Join(sub, vendorˢ, path);
+                            var evalᴛ6 = strings.TrimPrefix(evalᴛ5, srcˢ2);
+                            pʗ2.ImportPath = evalᴛ6;
                             pʗ2.Goroot = isGoroot;
                             pʗ2.Root = root;
                             setPkgaʗ1(); // p.ImportPath changed
@@ -822,7 +827,8 @@ public static (ж<Package>, error) Import(this ж<Context> Ꮡctxt, @string path
                 // TODO(bcmills): Setting p.Dir here is misleading, because gccgo
                 // doesn't actually load its standard-library packages from this
                 // directory. See if we can leave it unset.
-                p.Dir = ctxt.joinPath(ctxt.GOROOT, srcˢ, path);
+                var evalᴛ7 = ctxt.joinPath(ctxt.GOROOT, srcˢ, path);
+                p.Dir = evalᴛ7;
                 p.Goroot = true;
                 p.Root = ctxt.GOROOT;
                 goto Found;
@@ -878,25 +884,32 @@ public static (ж<Package>, error) Import(this ж<Context> Ꮡctxt, @string path
         if (len(tried.gopath) == 0) {
             paths = append(paths, (@string)"\t($GOPATH not set. For more details see: 'go help gopath')");
         }
-        return (p, fmt.Errorf("cannot find package %q in any of:\n%s"u8, path, strings.Join(paths, "\n")));
+        var evalᴛ8 = strings.Join(paths, "\n");
+        var evalᴛ9 = fmt.Errorf("cannot find package %q in any of:\n%s"u8, path, evalᴛ8);
+        return (p, evalᴛ9);
     }
 
 Found:
     if (p.Root != ""u8) {
-        p.SrcRoot = ctxt.joinPath(p.Root, srcˢ);
-        p.PkgRoot = ctxt.joinPath(p.Root, pkgˢ);
-        p.BinDir = ctxt.joinPath(p.Root, binˢ);
+        var evalᴛ10 = ctxt.joinPath(p.Root, srcˢ);
+        p.SrcRoot = evalᴛ10;
+        var evalᴛ11 = ctxt.joinPath(p.Root, pkgˢ);
+        p.PkgRoot = evalᴛ11;
+        var evalᴛ12 = ctxt.joinPath(p.Root, binˢ);
+        p.BinDir = evalᴛ12;
         if (pkga != ""u8) {
             // Always set PkgTargetRoot. It might be used when building in shared
             // mode.
-            p.PkgTargetRoot = ctxt.joinPath(p.Root, pkgtargetroot);
+            var evalᴛ13 = ctxt.joinPath(p.Root, pkgtargetroot);
+            p.PkgTargetRoot = evalᴛ13;
 
             // Set the install target if applicable.
             if (!p.Goroot || (installgoroot.Value() == "all"u8 && p.ImportPath != "unsafe"u8 && p.ImportPath != "builtin"u8)) {
                 if (p.Goroot) {
                     installgoroot.IncNonDefault();
                 }
-                p.PkgObj = ctxt.joinPath(p.Root, pkga);
+                var evalᴛ14 = ctxt.joinPath(p.Root, pkga);
+                p.PkgObj = evalᴛ14;
             }
         }
     }
@@ -913,7 +926,8 @@ Found:
         }
 
         // package was not found
-        return (p, fmt.Errorf("cannot find package %q in:\n\t%s"u8, p.ImportPath, p.Dir));
+        var evalᴛ15 = fmt.Errorf("cannot find package %q in:\n\t%s"u8, p.ImportPath, p.Dir);
+        return (p, evalᴛ15);
     }
 
     if ((ImportMode)(mode & FindOnly) != 0) {
@@ -937,7 +951,7 @@ Found:
     var badGoFiles = new map<@string, bool>();
     var badGoFilesʗ1 = badGoFiles;
     var pʗ3 = p;
-    void badGoFile(@string name, error errΔ2) {
+    [GoFunc("(*Context).Import.func4")] void badGoFile(@string name, error errΔ2) {
         if (ᏑbadGoError.ValueSlot == nil) {
             ᏑbadGoError.ValueSlot = errΔ2;
         }
@@ -950,12 +964,12 @@ Found:
     slice<@string> Sfiles = default; // files with ".S"(capital S)/.sx(capital s equivalent for case insensitive filesystems)
     @string firstFile = default;
     @string firstCommentFile = default;
-    var embedPos = new map<@string, slice<tokenꓸPosition>>();
-    var testEmbedPos = new map<@string, slice<tokenꓸPosition>>();
-    var xTestEmbedPos = new map<@string, slice<tokenꓸPosition>>();
-    var importPos = new map<@string, slice<tokenꓸPosition>>();
-    var testImportPos = new map<@string, slice<tokenꓸPosition>>();
-    var xTestImportPos = new map<@string, slice<tokenꓸPosition>>();
+    var embedPos = new map<@string, slice<token.Position>>();
+    var testEmbedPos = new map<@string, slice<token.Position>>();
+    var xTestEmbedPos = new map<@string, slice<token.Position>>();
+    var importPos = new map<@string, slice<token.Position>>();
+    var testImportPos = new map<@string, slice<token.Position>>();
+    var xTestImportPos = new map<@string, slice<token.Position>>();
     var allTags = new map<@string, bool>();
     var fset = token.NewFileSet();
     foreach (var (_, d) in range(dirs)) {
@@ -963,7 +977,9 @@ Found:
             continue;
         }
         if (d.Type() == fs.ModeSymlink) {
-            if (ctxt.isDir(ctxt.joinPath(p.Dir, d.Name()))) {
+            var evalᴛ16 = d.Name();
+            var evalᴛ17 = ctxt.joinPath(p.Dir, evalᴛ16);
+            if (ctxt.isDir(evalᴛ17)) {
                 // Symlinks to directories are not source files.
                 continue;
             }
@@ -989,13 +1005,12 @@ Found:
         }
 
         // Going to save the file. For non-Go files, can stop here.
-        var exprᴛ3 = ext;
         switch (ᐧ) {
-        case {} when exprᴛ3 == ".go"u8: {
+        case {} when ext == ".go"u8: {
             // keep going
             break;
         }
-        case {} when exprᴛ3 == ".S"u8 || exprᴛ3 == ".sx"u8: {
+        case {} when ext == ".S"u8 || ext == ".sx"u8: {
             // special case for cgo, handled at end
             Sfiles = append(Sfilesᴷ, Sfiles, name);
             continue;
@@ -1049,7 +1064,9 @@ Found:
         }
         // Grab the first package comment as docs, provided it is not from a test file.
         if (info.parsed != nil && info.parsed.Doc != nil && p.Doc == ""u8 && !isTest && !isXTest) {
-            p.Doc = Δdoc.Synopsis(info.parsed.Doc.Text());
+            var evalᴛ18 = info.parsed.Doc.Text();
+            var evalᴛ19 = Δdoc.Synopsis(evalᴛ18);
+            p.Doc = evalᴛ19;
         }
 
         if ((ImportMode)(mode & ImportComment) != 0) {
@@ -1085,8 +1102,8 @@ Found:
         }
 
         ж<slice<@string>> fileList = default;
-        map<@string, slice<tokenꓸPosition>> importMap = default;
-        map<@string, slice<tokenꓸPosition>> embedMap = default;
+        map<@string, slice<token.Position>> importMap = default;
+        map<@string, slice<token.Position>> embedMap = default;
         ж<slice<Directive>> directives = default;
         switch (ᐧ) {
         case {} when isCgo: {
@@ -1126,7 +1143,8 @@ Found:
         fileList.ValueSlot = append(fileList.ValueSlot, name);
         if (importMap != nil) {
             foreach (var (_, imp) in range(info.imports)) {
-                importMap[imp.path] = append(importMap[imp.path], fset.Position(imp.pos));
+                var evalᴛ20 = fset.Position(imp.pos);
+                importMap[imp.path] = append(importMap[imp.path], evalᴛ20);
             }
         }
         if (embedMap != nil) {
@@ -1173,33 +1191,32 @@ Found:
 }
 
 internal static ж<slice<@string>> fileListForExt(ж<Package> p, @string ext) {
-    var exprᴛ1 = ext;
     switch (ᐧ) {
-    case {} when exprᴛ1 == ".c"u8: {
+    case {} when ext == ".c"u8: {
         return p.ᏑCFiles;
     }
-    case {} when exprᴛ1 == ".cc"u8 || exprᴛ1 == ".cpp"u8 || exprᴛ1 == ".cxx"u8: {
+    case {} when ext == ".cc"u8 || ext == ".cpp"u8 || ext == ".cxx"u8: {
         return p.ᏑCXXFiles;
     }
-    case {} when exprᴛ1 == ".m"u8: {
+    case {} when ext == ".m"u8: {
         return p.ᏑMFiles;
     }
-    case {} when exprᴛ1 == ".h"u8 || exprᴛ1 == ".hh"u8 || exprᴛ1 == ".hpp"u8 || exprᴛ1 == ".hxx"u8: {
+    case {} when ext == ".h"u8 || ext == ".hh"u8 || ext == ".hpp"u8 || ext == ".hxx"u8: {
         return p.ᏑHFiles;
     }
-    case {} when exprᴛ1 == ".f"u8 || exprᴛ1 == ".F"u8 || exprᴛ1 == ".for"u8 || exprᴛ1 == ".f90"u8: {
+    case {} when ext == ".f"u8 || ext == ".F"u8 || ext == ".for"u8 || ext == ".f90"u8: {
         return p.ᏑFFiles;
     }
-    case {} when exprᴛ1 == ".s"u8 || exprᴛ1 == ".S"u8 || exprᴛ1 == ".sx"u8: {
+    case {} when ext == ".s"u8 || ext == ".S"u8 || ext == ".sx"u8: {
         return p.ᏑSFiles;
     }
-    case {} when exprᴛ1 == ".swig"u8: {
+    case {} when ext == ".swig"u8: {
         return p.ᏑSwigFiles;
     }
-    case {} when exprᴛ1 == ".swigcxx"u8: {
+    case {} when ext == ".swigcxx"u8: {
         return p.ᏑSwigCXXFiles;
     }
-    case {} when exprᴛ1 == ".syso"u8: {
+    case {} when ext == ".syso"u8: {
         return p.ᏑSysoFiles;
     }}
     return default;
@@ -1243,7 +1260,7 @@ private static readonly @string fDirImportPathRootGorootˢᵇ = "-f={{.Dir}}\n{{
 // about the requested package and all dependencies and then only reports about the requested package.
 // Then we reinvoke it for every dependency. But this is still better than not working at all.
 // See golang.org/issue/26504.
-internal static error importGo(this ref Context ctxt, ж<Package> Ꮡp, @string path, @string srcDir, ImportMode mode) {
+internal static error importGo⁔(/*this*/ ref Context ctxt, ж<Package> Ꮡp, @string path, @string srcDir, ImportMode mode) {
     ref var p = ref Ꮡp.DerefOrNull();
 
     // To invoke the go command,
@@ -1265,9 +1282,8 @@ internal static error importGo(this ref Context ctxt, ж<Package> Ꮡp, @string 
     // one of its parents. Running 'go env GOMOD' in the source directory would
     // give a canonical answer, but we'd prefer not to execute another command.
     @string go111Module = os.Getenv(go111moduleˢ);
-    var exprᴛ1 = go111Module;
     switch (ᐧ) {
-    case {} when exprᴛ1 == "off"u8: {
+    case {} when go111Module == "off"u8: {
         return errNoModules;
     }
     default: { // "", "on", "auto", anything else
@@ -1342,7 +1358,8 @@ internal static error importGo(this ref Context ctxt, ж<Package> Ꮡp, @string 
     }
 
     @string goCmd = filepath.Join(ctxt.GOROOT, binˢ, "go");
-    var cmd = exec.Command(goCmd, listˢ, "-e", "-compiler=" + ctxt.Compiler, "-tags=" + strings.Join(ctxt.BuildTags, ","), "-installsuffix=" + ctxt.InstallSuffix, fDirImportPathRootGorootˢ, "--", path);
+    var evalᴛ1 = strings.Join(ctxt.BuildTags, ",");
+    var cmd = exec.Command(goCmd, listˢ, "-e", "-compiler=" + ctxt.Compiler, "-tags=" + evalᴛ1, "-installsuffix=" + ctxt.InstallSuffix, fDirImportPathRootGorootˢ, "--", path);
 
     if (ctxt.Dir != ""u8) {
         cmd.Dir = ctxt.Dir;
@@ -1529,7 +1546,7 @@ internal static (slice<byte> word, slice<byte> rest) parseWord(slice<byte> data)
 //
 // MatchFile considers the name of the file and may use ctxt.OpenFile to
 // read some or all of the file's content.
-public static (bool match, error err) MatchFile(this ж<Context> Ꮡctxt, @string dir, @string name) {
+internal static (bool match, error err) MatchFile⁔(/*this*/ ж<Context> Ꮡctxt, @string dir, @string name) {
     error err = default;
 
     (var info, err) = Ꮡctxt.matchFile(dir, name, default, nil, nil);
@@ -1553,13 +1570,13 @@ partial struct fileInfo {
 
 partial struct fileImport {
     internal @string path;
-    internal tokenꓸPos pos;
+    internal token.Pos pos;
     internal ж<ast.CommentGroup> doc;
 }
 
 partial struct fileEmbed {
     internal @string pattern;
-    internal tokenꓸPosition pos;
+    internal token.Position pos;
 }
 
 // matchFile determines whether the file with the given name in the given directory
@@ -1574,7 +1591,7 @@ partial struct fileEmbed {
 //
 // If allTags is non-nil, matchFile records any encountered build tag
 // by setting allTags[tag] = true.
-internal static (ж<fileInfo>, error) matchFile(this ж<Context> Ꮡctxt, @string dir, @string name, map<@string, bool> allTags, ж<bool> ᏑbinaryOnly, ж<token.FileSet> fset) {
+internal static (ж<fileInfo>, error) matchFile⁔(/*this*/ ж<Context> Ꮡctxt, @string dir, @string name, map<@string, bool> allTags, ж<bool> ᏑbinaryOnly, ж<token.FileSet> fset) {
     ref var ctxt = ref Ꮡctxt.DerefOrNull();
     ref var binaryOnly = ref ᏑbinaryOnly.DerefOrNull();
 
@@ -1638,7 +1655,7 @@ internal static (ж<fileInfo>, error) matchFile(this ж<Context> Ꮡctxt, @strin
     return (info, default);
 }
 
-internal static (slice<@string>, map<@string, slice<tokenꓸPosition>>) cleanDecls(map<@string, slice<tokenꓸPosition>> m) {
+internal static (slice<@string>, map<@string, slice<token.Position>>) cleanDecls(map<@string, slice<token.Position>> m) {
     var all = new slice<@string>(0, len(m));
     foreach (var (path, _) in m) {
         all = append(all, path);
@@ -1694,7 +1711,7 @@ internal static slice<byte> binaryOnlyComment = slice<byte>("//go:binary-only-pa
 //
 // shouldBuild reports whether the file should be built
 // and whether a //go:binary-only-package comment was found.
-internal static (bool shouldBuild, bool binaryOnly, error err) shouldBuild(this ж<Context> Ꮡctxt, slice<byte> content, map<@string, bool> allTags) {
+internal static (bool shouldBuild, bool binaryOnly, error err) shouldBuild⁔(/*this*/ ж<Context> Ꮡctxt, slice<byte> content, map<@string, bool> allTags) {
     bool shouldBuild = default;
     error err = default;
 
@@ -1835,13 +1852,15 @@ break_Lines:;
 // saveCgo saves the information from the #cgo lines in the import "C" comment.
 // These lines set CFLAGS, CPPFLAGS, CXXFLAGS and LDFLAGS and pkg-config directives
 // that affect the way cgo's C code is built.
-internal static error saveCgo(this ж<Context> Ꮡctxt, @string filename, ж<Package> Ꮡdi, ж<ast.CommentGroup> cg) {
-    ref var ctxt = ref Ꮡctxt.DerefOrNull();
-    ref var di = ref Ꮡdi.DerefOrNull();
-
+internal static error saveCgo⁔(/*this*/ ж<Context> Ꮡctxt, @string filename, ж<Package> di, ж<ast.CommentGroup> cg) {
+    ref var retᴛ1 = ref heap<error>(out var Ꮡretᴛ1);
     @string text = cg.Text();
-    foreach (var iᴛ1 in range<@string>(strings.SplitSeq(text, "\n").Invoke)) {
-        var line = iᴛ1;
+    // for line := range strings.SplitSeq(text, "\n")
+    var seqᴛ1 = strings.SplitSeq(text, "\n");
+    var rangeᴛ1 = new golib.RangeFuncState();
+    nint nextᴛ1 = default;
+    seqᴛ1([GoFunc("(*Context).saveCgo-range1")] (@string line) => {
+        rangeᴛ1.Enter();
         @string orig = line;
 
         // Line is
@@ -1849,24 +1868,28 @@ internal static error saveCgo(this ж<Context> Ꮡctxt, @string filename, ж<Pac
         //
         line = strings.TrimSpace(line);
         if (len(line) < 5 || line[..4] != "#cgo" || (line[4] != ' ' && line[4] != '\t')) {
-            continue;
+            return rangeᴛ1.Continue();
         }
 
         // #cgo (nocallback|noescape) <function name>
         var fields = strings.Fields(line); if (len(fields) == 3 && (fields[1] == "nocallback" || fields[1] == "noescape")) {
-            continue;
+            return rangeᴛ1.Continue();
         }
 
         // Split at colon.
         var (lineΔ1, argstr, ok) = strings.Cut(strings.TrimSpace(line[4..]), ":");
         if (!ok) {
-            return fmt.Errorf("%s: invalid #cgo line: %s"u8, filename, orig);
+            Ꮡretᴛ1.ValueSlot = fmt.Errorf("%s: invalid #cgo line: %s"u8, filename, orig);
+            nextᴛ1 = -1;
+            return rangeᴛ1.Break();
         }
 
         // Parse GOOS/GOARCH stuff.
         var f = strings.Fields(lineΔ1);
         if (len(f) < 1) {
-            return fmt.Errorf("%s: invalid #cgo line: %s"u8, filename, orig);
+            Ꮡretᴛ1.ValueSlot = fmt.Errorf("%s: invalid #cgo line: %s"u8, filename, orig);
+            nextᴛ1 = -1;
+            return rangeᴛ1.Break();
         }
 
         var cond = f.slice(0, len(f) - 1);
@@ -1880,60 +1903,69 @@ internal static error saveCgo(this ж<Context> Ꮡctxt, @string filename, ж<Pac
                 }
             }
             if (!okΔ1) {
-                continue;
+                return rangeᴛ1.Continue();
             }
         }
 
         var (args, err) = splitQuoted(argstr);
         if (err != nil) {
-            return fmt.Errorf("%s: invalid #cgo line: %s"u8, filename, orig);
+            Ꮡretᴛ1.ValueSlot = fmt.Errorf("%s: invalid #cgo line: %s"u8, filename, orig);
+            nextᴛ1 = -1;
+            return rangeᴛ1.Break();
         }
         foreach (var (i, vᴛ1) in range(args)) {
             var arg = vᴛ1;
 
-            (arg, ok) = expandSrcDir(arg, di.Dir); if (!ok) {
-                return fmt.Errorf("%s: malformed #cgo argument: %s"u8, filename, arg);
+            (arg, ok) = expandSrcDir(arg, di.Value.Dir); if (!ok) {
+                Ꮡretᴛ1.ValueSlot = fmt.Errorf("%s: malformed #cgo argument: %s"u8, filename, arg);
+                nextᴛ1 = -1;
+                return rangeᴛ1.Break();
             }
             args[i] = arg;
         }
 
-        var exprᴛ1 = verb;
         switch (ᐧ) {
-        case {} when exprᴛ1 == "CFLAGS"u8 || exprᴛ1 == "CPPFLAGS"u8 || exprᴛ1 == "CXXFLAGS"u8 || exprᴛ1 == "FFLAGS"u8 || exprᴛ1 == "LDFLAGS"u8: {
+        case {} when verb == "CFLAGS"u8 || verb == "CPPFLAGS"u8 || verb == "CXXFLAGS"u8 || verb == "FFLAGS"u8 || verb == "LDFLAGS"u8: {
             // Change relative paths to absolute.
-            ctxt.makePathsAbsolute(args, di.Dir);
+            Ꮡctxt.Value.makePathsAbsolute(args, di.Value.Dir);
             break;
         }}
 
-        var exprᴛ2 = verb;
         switch (ᐧ) {
-        case {} when exprᴛ2 == "CFLAGS"u8: {
-            di.CgoCFLAGS = appendꓸꓸꓸ(di.CgoCFLAGS, args);
+        case {} when verb == "CFLAGS"u8: {
+            di.Value.CgoCFLAGS = appendꓸꓸꓸ(di.Value.CgoCFLAGS, args);
             break;
         }
-        case {} when exprᴛ2 == "CPPFLAGS"u8: {
-            di.CgoCPPFLAGS = appendꓸꓸꓸ(di.CgoCPPFLAGS, args);
+        case {} when verb == "CPPFLAGS"u8: {
+            di.Value.CgoCPPFLAGS = appendꓸꓸꓸ(di.Value.CgoCPPFLAGS, args);
             break;
         }
-        case {} when exprᴛ2 == "CXXFLAGS"u8: {
-            di.CgoCXXFLAGS = appendꓸꓸꓸ(di.CgoCXXFLAGS, args);
+        case {} when verb == "CXXFLAGS"u8: {
+            di.Value.CgoCXXFLAGS = appendꓸꓸꓸ(di.Value.CgoCXXFLAGS, args);
             break;
         }
-        case {} when exprᴛ2 == "FFLAGS"u8: {
-            di.CgoFFLAGS = appendꓸꓸꓸ(di.CgoFFLAGS, args);
+        case {} when verb == "FFLAGS"u8: {
+            di.Value.CgoFFLAGS = appendꓸꓸꓸ(di.Value.CgoFFLAGS, args);
             break;
         }
-        case {} when exprᴛ2 == "LDFLAGS"u8: {
-            di.CgoLDFLAGS = appendꓸꓸꓸ(di.CgoLDFLAGS, args);
+        case {} when verb == "LDFLAGS"u8: {
+            di.Value.CgoLDFLAGS = appendꓸꓸꓸ(di.Value.CgoLDFLAGS, args);
             break;
         }
-        case {} when exprᴛ2 == "pkg-config"u8: {
-            di.CgoPkgConfig = appendꓸꓸꓸ(di.CgoPkgConfig, args);
+        case {} when verb == "pkg-config"u8: {
+            di.Value.CgoPkgConfig = appendꓸꓸꓸ(di.Value.CgoPkgConfig, args);
             break;
         }
         default: {
-            return fmt.Errorf("%s: invalid #cgo verb: %s"u8, filename, orig);
+            Ꮡretᴛ1.ValueSlot = fmt.Errorf("%s: invalid #cgo verb: %s"u8, filename, orig);
+            nextᴛ1 = -1;
+            return rangeᴛ1.Break();
         }}
+        return rangeᴛ1.Continue();
+    });
+    rangeᴛ1.Exit();
+    if (nextᴛ1 == -1) {
+        return retᴛ1;
     }
     return default;
 }
@@ -1974,7 +2006,7 @@ internal static (@string, bool) expandSrcDir(@string str, @string srcdir) {
 // Using filepath.IsAbs and filepath.Join here means the results will be
 // different on different systems, but that's OK: -I and -L options are
 // inherently system-dependent.
-internal static void makePathsAbsolute(this ref Context ctxt, slice<@string> args, @string srcDir) {
+internal static void makePathsAbsolute⁔(/*this*/ ref Context ctxt, slice<@string> args, @string srcDir) {
     var nextPath = false;
     foreach (var (i, arg) in range(args)) {
         if (nextPath) {
@@ -2098,7 +2130,7 @@ internal static (slice<@string> r, error err) splitQuoted(@string s) {
 //
 // matchAuto is only used for testing of tag evaluation
 // and in #cgo lines, which accept either syntax.
-internal static bool matchAuto(this ж<Context> Ꮡctxt, @string text, map<@string, bool> allTags) {
+internal static bool matchAuto⁔(/*this*/ ж<Context> Ꮡctxt, @string text, map<@string, bool> allTags) {
     if (strings.ContainsAny(text, "&|()")) {
         text = "//go:build "u8 + text;
     } else {
@@ -2111,9 +2143,9 @@ internal static bool matchAuto(this ж<Context> Ꮡctxt, @string text, map<@stri
     return Ꮡctxt.eval(x, allTags);
 }
 
-internal static bool eval(this ж<Context> Ꮡctxt, constraint.Expr x, map<@string, bool> allTags) {
+internal static bool eval⁔(/*this*/ ж<Context> Ꮡctxt, constraint.Expr x, map<@string, bool> allTags) {
     var allTagsʗ1 = allTags;
-    return x.Eval((@string tag) => Ꮡctxt.Value.matchTag(tag, allTagsʗ1));
+    return x.Eval([GoFunc("(*Context).eval.func1")] (@string tag) => Ꮡctxt.Value.matchTag(tag, allTagsʗ1));
 }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
@@ -2134,7 +2166,7 @@ private static readonly @string goexperimentBoringcryptoˢᵇ = "goexperiment.bo
 //	tag (if tag is listed in ctxt.BuildTags, ctxt.ToolTags, or ctxt.ReleaseTags)
 //
 // It records all consulted tags in allTags.
-internal static bool matchTag(this ref Context ctxt, @string name, map<@string, bool> allTags) {
+internal static bool matchTag⁔(/*this*/ ref Context ctxt, @string name, map<@string, bool> allTags) {
     if (allTags != nil) {
         allTags[name] = true;
     }
@@ -2181,7 +2213,7 @@ internal static bool matchTag(this ref Context ctxt, @string name, map<@string, 
 // if GOOS=android, then files with GOOS=linux are also matched.
 // if GOOS=illumos, then files with GOOS=solaris are also matched.
 // if GOOS=ios, then files with GOOS=darwin are also matched.
-internal static bool goodOSArchFile(this ref Context ctxt, @string name, map<@string, bool> allTags) {
+internal static bool goodOSArchFile⁔(/*this*/ ref Context ctxt, @string name, map<@string, bool> allTags) {
     (name, _, _) = strings.Cut(name, ".");
 
     // Before Go 1.4, a file called "linux.go" would be equivalent to having a

@@ -213,7 +213,7 @@ private static readonly @string strᶜᵇ = "dalTLDpSugct?"u8;
 private static ref readonly @string rwxᶜ => ref rwxᶜᵇ;
 private static readonly @string rwxᶜᵇ = "rwxrwxrwx"u8;
 
-public static @string String(this FileMode m) {
+internal static @string String⁔(/*this*/ FileMode m) {
     @string str = strᶜ;
     array<byte> buf = new(32); // Mode is uint32.
     nint w = 0;
@@ -241,23 +241,23 @@ public static @string String(this FileMode m) {
 
 // IsDir reports whether m describes a directory.
 // That is, it tests for the [ModeDir] bit being set in m.
-public static bool IsDir(this FileMode m) {
+internal static bool IsDir⁔(/*this*/ FileMode m) {
     return (FileMode)(m & ModeDir) != 0;
 }
 
 // IsRegular reports whether m describes a regular file.
 // That is, it tests that no mode type bits are set.
-public static bool IsRegular(this FileMode m) {
+internal static bool IsRegular⁔(/*this*/ FileMode m) {
     return (FileMode)(m & ModeType) == 0;
 }
 
 // Perm returns the Unix permission bits in m (m & [ModePerm]).
-public static FileMode Perm(this FileMode m) {
+internal static FileMode Perm⁔(/*this*/ FileMode m) {
     return (FileMode)(m & ModePerm);
 }
 
 // Type returns type bits in m (m & [ModeType]).
-public static FileMode Type(this FileMode m) {
+internal static FileMode Type⁔(/*this*/ FileMode m) {
     return (FileMode)(m & ModeType);
 }
 
@@ -268,16 +268,19 @@ partial struct PathError {
     public error Err;
 }
 
-public static @string Error(this ref PathError e) { return e.Op + " "u8 + e.Path + ": "u8 + e.Err.Error(); }
+internal static @string Error⁔(/*this*/ ref PathError e) {
+    var evalᴛ1 = e.Err.Error();
+    return e.Op + " "u8 + e.Path + ": "u8 + evalᴛ1;
+}
 
-public static error Unwrap(this ref PathError e) { return e.Err; }
+internal static error Unwrap⁔(/*this*/ ref PathError e) { return e.Err; }
 
 internal partial interface Timeout_type /*dyn*/ {
     bool Timeout();
 }
 
 // Timeout reports whether this error represents a timeout.
-public static bool Timeout(this ref PathError e) {
+internal static bool Timeout⁔(/*this*/ ref PathError e) {
     var (t, ok) = e.Err._<Timeout_type>(ᐧ);
     return ok && t.Timeout();
 }

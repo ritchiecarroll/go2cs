@@ -25,11 +25,11 @@ partial interface Color {
 //
 // An alpha-premultiplied color component C has been scaled by alpha (A), so
 // has valid values 0 <= C <= A.
-partial struct ΔRGBA {
+partial struct RGBA {
     public uint8 R, G, B, A;
 }
 
-public static (uint32 r, uint32 g, uint32 b, uint32 a) RGBA(this ΔRGBA c) {
+internal static (uint32 r, uint32 g, uint32 b, uint32 a) RGBA⁔(/*this*/ RGBA c) {
     uint32 r = default;
     uint32 g = default;
     uint32 b = default;
@@ -55,7 +55,7 @@ partial struct RGBA64 {
     public uint16 R, G, B, A;
 }
 
-public static (uint32 r, uint32 g, uint32 b, uint32 a) RGBA(this RGBA64 c) {
+internal static (uint32 r, uint32 g, uint32 b, uint32 a) RGBA⁔(/*this*/ RGBA64 c) {
     return ((uint32)c.R, (uint32)c.G, (uint32)c.B, (uint32)c.A);
 }
 
@@ -64,7 +64,7 @@ partial struct NRGBA {
     public uint8 R, G, B, A;
 }
 
-public static (uint32 r, uint32 g, uint32 b, uint32 a) RGBA(this NRGBA c) {
+internal static (uint32 r, uint32 g, uint32 b, uint32 a) RGBA⁔(/*this*/ NRGBA c) {
     uint32 r = default;
     uint32 g = default;
     uint32 b = default;
@@ -93,7 +93,7 @@ partial struct NRGBA64 {
     public uint16 R, G, B, A;
 }
 
-public static (uint32 r, uint32 g, uint32 b, uint32 a) RGBA(this NRGBA64 c) {
+internal static (uint32 r, uint32 g, uint32 b, uint32 a) RGBA⁔(/*this*/ NRGBA64 c) {
     uint32 r = default;
     uint32 g = default;
     uint32 b = default;
@@ -117,7 +117,7 @@ partial struct Alpha {
     public uint8 A;
 }
 
-public static (uint32 r, uint32 g, uint32 b, uint32 a) RGBA(this Alpha c) {
+internal static (uint32 r, uint32 g, uint32 b, uint32 a) RGBA⁔(/*this*/ Alpha c) {
     uint32 a = default;
 
     a = (uint32)c.A;
@@ -130,7 +130,7 @@ partial struct Alpha16 {
     public uint16 A;
 }
 
-public static (uint32 r, uint32 g, uint32 b, uint32 a) RGBA(this Alpha16 c) {
+internal static (uint32 r, uint32 g, uint32 b, uint32 a) RGBA⁔(/*this*/ Alpha16 c) {
     uint32 a = default;
 
     a = (uint32)c.A;
@@ -142,7 +142,7 @@ partial struct Gray {
     public uint8 Y;
 }
 
-public static (uint32 r, uint32 g, uint32 b, uint32 a) RGBA(this Gray c) {
+internal static (uint32 r, uint32 g, uint32 b, uint32 a) RGBA⁔(/*this*/ Gray c) {
     var y = (uint32)c.Y;
     y |= (uint32)((y << 8));
     return (y, y, y, 0xffff);
@@ -153,7 +153,7 @@ partial struct Gray16 {
     public uint16 Y;
 }
 
-public static (uint32 r, uint32 g, uint32 b, uint32 a) RGBA(this Gray16 c) {
+internal static (uint32 r, uint32 g, uint32 b, uint32 a) RGBA⁔(/*this*/ Gray16 c) {
     var y = (uint32)c.Y;
     return (y, y, y, 0xffff);
 }
@@ -178,7 +178,7 @@ partial struct modelFunc {
     internal Func<Color, Color> f;
 }
 
-internal static Color Convert(this ref modelFunc m, Color c) {
+internal static Color Convert⁔(/*this*/ ref modelFunc m, Color c) {
     return m.f(c);
 }
 
@@ -193,11 +193,11 @@ public static Model GrayModel = ModelFunc(grayModel);
 public static Model Gray16Model = ModelFunc(gray16Model);
 
 internal static Color rgbaModel(Color c) {
-    var (_, ok) = c._<ΔRGBA>(ᐧ); if (ok) {
+    var (_, ok) = c._<RGBA>(ᐧ); if (ok) {
         return c;
     }
     var (r, g, b, a) = c.RGBA();
-    return new ΔRGBA((uint8)(r >> 8), (uint8)(g >> 8), (uint8)(b >> 8), (uint8)(a >> 8));
+    return new RGBA((uint8)(r >> 8), (uint8)(g >> 8), (uint8)(b >> 8), (uint8)(a >> 8));
 }
 
 internal static Color rgba64Model(Color c) {
@@ -299,7 +299,7 @@ internal static Color gray16Model(Color c) {
 partial struct Palette /*[]Color*/;
 
 // Convert returns the palette color closest to c in Euclidean R,G,B space.
-public static Color Convert(this Palette p, Color c) {
+internal static Color Convert⁔(/*this*/ Palette p, Color c) {
     if (len(p) == 0) {
         return default;
     }
@@ -308,7 +308,7 @@ public static Color Convert(this Palette p, Color c) {
 
 // Index returns the index of the palette color closest to c in Euclidean
 // R,G,B,A space.
-public static nint Index(this Palette p, Color c) {
+internal static nint Index⁔(/*this*/ Palette p, Color c) {
     // A batch version of this computation is in image/draw/draw.go.
 
     var (cr, cg, cb, ca) = c.RGBA();

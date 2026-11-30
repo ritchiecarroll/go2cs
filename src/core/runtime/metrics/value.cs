@@ -31,14 +31,14 @@ partial struct Value {
 }
 
 // Kind returns the tag representing the kind of value this is.
-public static ValueKind Kind(this Value v) {
+internal static ValueKind Kind⁔(/*this*/ Value v) {
     return v.kind;
 }
 
 // Uint64 returns the internal uint64 value for the metric.
 //
 // If v.Kind() != KindUint64, this method panics.
-public static uint64 Uint64(this Value v) {
+internal static uint64 Uint64⁔(/*this*/ Value v) {
     if (v.kind != KindUint64) {
         throw panic("called Uint64 on non-uint64 metric value");
     }
@@ -48,7 +48,7 @@ public static uint64 Uint64(this Value v) {
 // Float64 returns the internal float64 value for the metric.
 //
 // If v.Kind() != KindFloat64, this method panics.
-public static float64 Float64(this Value v) {
+internal static float64 Float64⁔(/*this*/ Value v) {
     if (v.kind != KindFloat64) {
         throw panic("called Float64 on non-float64 metric value");
     }
@@ -58,11 +58,11 @@ public static float64 Float64(this Value v) {
 // Float64Histogram returns the internal *Float64Histogram value for the metric.
 //
 // If v.Kind() != KindFloat64Histogram, this method panics.
-public static ж<ΔFloat64Histogram> Float64Histogram(this Value v) {
+internal static ж<Float64Histogram> Float64Histogram⁔(/*this*/ Value v) {
     if (v.kind != KindFloat64Histogram) {
         throw panic("called Float64Histogram on non-Float64Histogram metric value");
     }
-    return (ж<ΔFloat64Histogram>)(uintptr)(v.pointer);
+    return @unsafe.Pointer.To<Float64Histogram>(v.pointer);
 }
 
 } // end metrics_package

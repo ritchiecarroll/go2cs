@@ -5,7 +5,7 @@ using syscall = syscall_package;
 
 partial class main_package {
 
-internal static (@string addr, nint port, bool ok) describe(syscallꓸSockaddr sa) {
+internal static (@string addr, nint port, bool ok) describe(syscall.Sockaddr sa) {
     switch (sa.type()) {
     case ж<syscall.SockaddrInet4> s: {
         return (fmt.Sprintf("%d.%d.%d.%d"u8, s.Addr[0], s.Addr[1], s.Addr[2], s.Addr[3]), s.Port, true);
@@ -16,7 +16,7 @@ internal static (@string addr, nint port, bool ok) describe(syscallꓸSockaddr s
     return ("", 0, false);
 }
 
-internal static bool sameAddr(syscallꓸSockaddr a, syscallꓸSockaddr b) {
+internal static bool sameAddr(syscall.Sockaddr a, syscall.Sockaddr b) {
     switch (a.type()) {
     case ж<syscall.SockaddrInet4> x: {
         var (y, ok) = b._<ж<syscall.SockaddrInet4>>(ᐧ);
@@ -29,7 +29,7 @@ internal static bool sameAddr(syscallꓸSockaddr a, syscallꓸSockaddr b) {
     return false;
 }
 
-internal static void roundTrip(@string label, nint family, syscallꓸSockaddr bindTo) {
+internal static void roundTrip(@string label, nint family, syscall.Sockaddr bindTo) {
     GoFrame ᒐ = default;
     try {
         var (server, err) = syscall.Socket(family, syscall.SOCK_STREAM, syscall.IPPROTO_TCP);
@@ -119,7 +119,7 @@ internal static void putRaw(ref syscall.RawSockaddrAny rsa, nint off, byte v) {
 internal static void decodeRawAny(@string label, uint16 family, Action<Action<nint, byte>> fill) {
     ref var rsa = ref heap(new syscall.RawSockaddrAny(), out var Ꮡrsa);
     rsa.Addr.Family = family;
-    fill((nint off, byte v) => {
+    fill([GoFunc("decodeRawAny.func1")] (nint off, byte v) => {
         putRaw(ref (Ꮡrsa).DerefOrNull(), off, v);
     });
 
@@ -150,7 +150,7 @@ internal static void decodeRawAny(@string label, uint16 family, Action<Action<ni
     }}
 }
 
-internal static void Main() {
+internal static void main() {
     GoFrame ᒐ = default;
     try {
         ref var data = ref heap(new syscall.WSAData(), out var Ꮡdata);
@@ -160,10 +160,10 @@ internal static void Main() {
         }
         defer(() => syscall.WSACleanup(), ref ᒐ);
 
-        roundTrip("tcp4", syscall.AF_INET, new syscall.SockaddrInet4жΔSockaddr(Ꮡ(new syscall.SockaddrInet4(Addr: new byte[]{127, 0, 0, 1}.array()))));
-        roundTrip("tcp6", syscall.AF_INET6, new syscall.SockaddrInet6жΔSockaddr(Ꮡ(new syscall.SockaddrInet6(Addr: new array<byte>(16){[15] = 1}))));
+        roundTrip("tcp4", syscall.AF_INET, new syscall.SockaddrInet4жSockaddr(Ꮡ(new syscall.SockaddrInet4(Addr: array<byte>([127, 0, 0, 1])))));
+        roundTrip("tcp6", syscall.AF_INET6, new syscall.SockaddrInet6жSockaddr(Ꮡ(new syscall.SockaddrInet6(Addr: new array<byte>(16){[15] = 1}))));
 
-        decodeRawAny("raw4", syscall.AF_INET, (Action<nint, byte> put) => {
+        decodeRawAny("raw4", syscall.AF_INET, [GoFunc("main.func1")] (Action<nint, byte> put) => {
             put(2, 0x1F);
             put(3, 0x90);
             put(4, 203);
@@ -172,7 +172,7 @@ internal static void Main() {
             put(7, 42);
         });
 
-        decodeRawAny("raw6", syscall.AF_INET6, (Action<nint, byte> put) => {
+        decodeRawAny("raw6", syscall.AF_INET6, [GoFunc("main.func2")] (Action<nint, byte> put) => {
             put(2, 0x01);
             put(3, 0xF4);
             for (nint i = 0; i < 16; i++) {
@@ -181,13 +181,13 @@ internal static void Main() {
             put(24, 7);
         });
 
-        decodeRawAny("rawunix", syscall.AF_UNIX, (Action<nint, byte> put) => {
+        decodeRawAny("rawunix", syscall.AF_UNIX, [GoFunc("main.func3")] (Action<nint, byte> put) => {
             foreach (var (i, c) in range(slice<byte>("go2cs.sock"u8))) {
                 put(2 + i, c);
             }
         });
 
-        decodeRawAny("rawbad", 0xFEED, (Action<nint, byte> put) => {
+        decodeRawAny("rawbad", 0xFEED, [GoFunc("main.func4")] (Action<nint, byte> put) => {
         });
 
         fmt.Println("done");

@@ -15,7 +15,7 @@ internal static void consume(ref uint64 p, uint64 marker) {
 
 internal static void eagerFrom(ref elem e) {
     var m = side("side effect ran");
-    consume(ref nonnil(ref e).x, m);
+    consume(ref builtin.nonnil(ref e).x, m);
     fmt.Println("eagerFrom completed");
 }
 
@@ -43,7 +43,7 @@ internal static ж<elem> nilElem() {
 internal static void tryEager(@string label, ref elem e) {
     GoFrame ᒐ = default;
     try {
-        defer(() => {
+        defer([GoFunc("tryEager.func1")] () => {
             fmt.Println(label, "recovered:", recover());
         }, ref ᒐ);
         eagerFrom(ref e);
@@ -56,7 +56,7 @@ internal static void tryEager(@string label, ref elem e) {
 internal static void deferredFault() {
     GoFrame ᒐ = default;
     try {
-        defer(() => {
+        defer([GoFunc("deferredFault.func1")] () => {
             fmt.Println("deferred recovered:", recover());
         }, ref ᒐ);
         ж<uint64> q = default;
@@ -67,7 +67,7 @@ internal static void deferredFault() {
     finally { ᒐ.Run(); }
 }
 
-internal static void Main() {
+internal static void main() {
     ж<elem> e1 = default;
     tryEager("zerovar", ref (e1).DerefOrNull());
 

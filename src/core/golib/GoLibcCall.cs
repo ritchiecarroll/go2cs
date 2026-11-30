@@ -3,6 +3,17 @@
 //
 // Use of this source code is governed by an MIT-style license
 // that can be found in the LICENSE file.
+//
+// Parts of this file are inspired by Go, whose notice they carry (license of record: LICENSES/BSD-3-Clause.txt):
+//
+// Copyright 2018 The Go Authors. All rights reserved.
+// Use of this source code is governed by a BSD-style
+// license that can be found in the LICENSE file.
+//
+// PROVENANCE, part by part:
+// - Call, ReadErrno and GoLibcErrnoRule: INSPIRED BY src/runtime/sys_darwin.go, Go 1.26.11, func syscall_rawsyscalln.
+//   Errno is read after every call and Go's failure test decides whether it is returned.
+// - the native dispatch, marshalling and register conversion: original go2cs code.
 
 using System;
 using System.Reflection;
@@ -19,7 +30,7 @@ namespace go;
 /// <c>runtime·syscall_rawsyscalln</c>, which reads errno after EVERY call and leaves the failure test
 /// to the caller (syscall's <c>errno</c>, <c>errnoX</c> and <c>errnoPtr</c>): that is <see cref="AlwaysRead"/>.
 /// </summary>
-public enum GoLibcErrnoRule
+[EditorBrowsable(EditorBrowsableState.Never)] public enum GoLibcErrnoRule
 {
     /// <summary>The call cannot fail in the errno sense; errno is never read.</summary>
     None,
@@ -74,7 +85,7 @@ public enum GoLibcErrnoRule
 /// than in registers, IS modelled since S9 (2026-10-02): see <see cref="VariadicStackSlot"/>.
 /// </para>
 /// </remarks>
-public static unsafe class GoLibcCall
+[EditorBrowsable(EditorBrowsableState.Never)] public static unsafe class GoLibcCall
 {
     /// <summary>The widest keystone entry: <c>Syscall9</c>.</summary>
     public const int MaxArgs = 9;

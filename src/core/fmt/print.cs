@@ -13,7 +13,7 @@ using utf8 = unicode.utf8_package;
 using @internal;
 using @unsafe = unsafe_package;
 using unicode;
-using ꓸꓸꓸany = Span<any>;
+using ꓸꓸꓸany = variadic<any>;
 
 partial class fmt_package {
 
@@ -122,19 +122,19 @@ public static @string FormatString(State state, rune verb) {
 // Use simple []byte instead of bytes.Buffer to avoid large dependency.
 partial struct buffer /*[]byte*/;
 
-internal static void write(this ref buffer b, slice<byte> p) {
+internal static void write⁔(/*this*/ ref buffer b, slice<byte> p) {
     b = appendꓸꓸꓸ(b, p);
 }
 
-internal static void writeString(this ref buffer b, sstring s) {
+internal static void writeString⁔(/*this*/ ref buffer b, sstring s) {
     b = append(b, s.ꓸꓸꓸ);
 }
 
-internal static void writeByte(this ref buffer b, byte c) {
+internal static void writeByte⁔(/*this*/ ref buffer b, byte c) {
     b = append(b, c);
 }
 
-internal static void writeRune(this ref buffer b, rune r) {
+internal static void writeRune⁔(/*this*/ ref buffer b, rune r) {
     b = utf8.AppendRune(b, r);
 }
 
@@ -144,7 +144,7 @@ partial struct pp {
     // arg holds the current item, as an interface{}.
     internal any arg;
     // value is used instead of arg for reflect values.
-    internal reflectꓸValue value;
+    internal reflect.Value value;
     // fmt is used to format basic items such as integers or strings.
     internal fmt fmt;
     // reordered records whether the format string used argument reordering.
@@ -162,7 +162,7 @@ partial struct pp {
 }
 
 internal static readonly ж<Δsync.Pool> ᏑppFree = new StaticBox<Δsync.Pool>(new Δsync.Pool(
-    New: () => @new<pp>()
+    New: [GoFunc("init.func1")] () => @new<pp>()
 ));
 internal static ref Δsync.Pool ppFree => ref ((StaticBox<Δsync.Pool>)ᏑppFree).ValueSlot;
 
@@ -177,7 +177,7 @@ internal static ж<pp> newPrinter() {
 }
 
 // free saves used pp structs in ppFree; avoids an allocation per invocation.
-internal static void free(this ж<pp> Ꮡp) {
+internal static void free⁔(/*this*/ ж<pp> Ꮡp) {
     ref var p = ref Ꮡp.DerefOrNull();
 
     // Proper usage of a sync.Pool requires each entry to have approximately
@@ -197,16 +197,16 @@ internal static void free(this ж<pp> Ꮡp) {
     }
 
     p.arg = default;
-    p.value = new reflectꓸValue();
+    p.value = new reflect.Value();
     p.wrappedErrs = p.wrappedErrs[..0];
     ᏑppFree.Put(Ꮡp.OrTypedNil());
 }
 
-internal static (nint wid, bool ok) Width(this ref pp p) { return (p.fmt.wid, p.fmt.widPresent); }
+internal static (nint wid, bool ok) Width⁔(/*this*/ ref pp p) { return (p.fmt.wid, p.fmt.widPresent); }
 
-internal static (nint prec, bool ok) Precision(this ref pp p) { return (p.fmt.prec, p.fmt.precPresent); }
+internal static (nint prec, bool ok) Precision⁔(/*this*/ ref pp p) { return (p.fmt.prec, p.fmt.precPresent); }
 
-internal static bool Flag(this ref pp p, nint b) {
+internal static bool Flag⁔(/*this*/ ref pp p, nint b) {
     switch (b) {
     case '-': {
         return p.fmt.minus;
@@ -228,14 +228,14 @@ internal static bool Flag(this ref pp p, nint b) {
 
 // Write implements [io.Writer] so we can call [Fprintf] on a pp (through [State]), for
 // recursive use in custom verbs.
-internal static (nint ret, error err) Write(this ref pp p, slice<byte> b) {
+internal static (nint ret, error err) Write⁔(/*this*/ ref pp p, slice<byte> b) {
     p.buf.write(b);
     return (len(b), default);
 }
 
 // WriteString implements [io.StringWriter] so that we can call [io.WriteString]
 // on a pp (through state), for efficiency.
-internal static (nint ret, error err) WriteString(this ref pp p, @string s) {
+internal static (nint ret, error err) WriteString⁔(/*this*/ ref pp p, @string s) {
     p.buf.writeString(s);
     return (len(s), default);
 }
@@ -259,7 +259,7 @@ public static (nint n, error err) Fprintf(Δio.Writer w, sstring format, params 
 // Printf formats according to a format specifier and writes to standard output.
 // It returns the number of bytes written and any write error encountered.
 public static (nint n, error err) Printf(sstring format, params ꓸꓸꓸany aʗp) {
-    var a = aʗp.sslice();
+    var a = aʗp;
 
     return Fprintf(new os.FileжWriter(os.Stdout), format, a.ꓸꓸꓸ);
 }
@@ -308,7 +308,7 @@ public static (nint n, error err) Fprint(Δio.Writer w, params ꓸꓸꓸany aʗp
 // Spaces are added between operands when neither is a string.
 // It returns the number of bytes written and any write error encountered.
 public static (nint n, error err) Print(params ꓸꓸꓸany aʗp) {
-    var a = aʗp.sslice();
+    var a = aʗp;
 
     return Fprint(new os.FileжWriter(os.Stdout), a.ꓸꓸꓸ);
 }
@@ -361,7 +361,7 @@ public static (nint n, error err) Fprintln(Δio.Writer w, params ꓸꓸꓸany a�
 // Spaces are always added between operands and a newline is appended.
 // It returns the number of bytes written and any write error encountered.
 public static (nint n, error err) Println(params ꓸꓸꓸany aʗp) {
-    var a = aʗp.sslice();
+    var a = aʗp;
 
     return Fprintln(new os.FileжWriter(os.Stdout), a.ꓸꓸꓸ);
 }
@@ -394,9 +394,9 @@ public static slice<byte> Appendln(slice<byte> b, params ꓸꓸꓸany aʗp) {
 // getField gets the i'th field of the struct value.
 // If the field itself is a non-nil interface, return a value for
 // the thing inside the interface, not the interface itself.
-internal static reflectꓸValue getField(reflectꓸValue v, nint i) {
+internal static reflect.Value getField(reflect.Value v, nint i) {
     var val = v.Field(i);
-    if (val.Kind() == reflect.ΔInterface && !val.IsNil()) {
+    if (val.Kind() == reflect.Interface && !val.IsNil()) {
         val = val.Elem();
     }
     return val;
@@ -428,7 +428,7 @@ internal static (nint num, bool isnum, nint newi) parsenum(sstring s, nint start
     return (num, isnum, newi);
 }
 
-internal static void unknownType(this ref pp p, reflectꓸValue v) {
+internal static void unknownType⁔(/*this*/ ref pp p, reflect.Value v) {
     if (!v.IsValid()) {
         p.buf.writeString(nilAngleString);
         return;
@@ -438,7 +438,7 @@ internal static void unknownType(this ref pp p, reflectꓸValue v) {
     p.buf.writeByte((byte)'?');
 }
 
-internal static void badVerb(this ж<pp> Ꮡp, rune verb) {
+internal static void badVerb⁔(/*this*/ ж<pp> Ꮡp, rune verb) {
     ref var p = ref Ꮡp.DerefOrNull();
 
     p.erroring = true;
@@ -466,7 +466,7 @@ internal static void badVerb(this ж<pp> Ꮡp, rune verb) {
     p.erroring = false;
 }
 
-internal static void fmtBool(this ж<pp> Ꮡp, bool v, rune verb) {
+internal static void fmtBool⁔(/*this*/ ж<pp> Ꮡp, bool v, rune verb) {
     ref var p = ref Ꮡp.DerefOrNull();
 
     switch (verb) {
@@ -482,7 +482,7 @@ internal static void fmtBool(this ж<pp> Ꮡp, bool v, rune verb) {
 
 // fmt0x64 formats a uint64 in hexadecimal and prefixes it with 0x or
 // not, as requested, by temporarily setting the sharp flag.
-internal static void fmt0x64(this ref pp p, uint64 v, bool leading0x) {
+internal static void fmt0x64⁔(/*this*/ ref pp p, uint64 v, bool leading0x) {
     var sharp = p.fmt.sharp;
     p.fmt.sharp = leading0x;
     p.fmt.fmtInteger(v, 16, unsigned, 'v', ldigits);
@@ -490,7 +490,7 @@ internal static void fmt0x64(this ref pp p, uint64 v, bool leading0x) {
 }
 
 // fmtInteger formats a signed or unsigned integer.
-internal static void fmtInteger(this ж<pp> Ꮡp, uint64 v, bool isSigned, rune verb) {
+internal static void fmtInteger⁔(/*this*/ ж<pp> Ꮡp, uint64 v, bool isSigned, rune verb) {
     ref var p = ref Ꮡp.DerefOrNull();
 
     switch (verb) {
@@ -542,7 +542,7 @@ internal static void fmtInteger(this ж<pp> Ꮡp, uint64 v, bool isSigned, rune 
 
 // fmtFloat formats a float. The default precision for each verb
 // is specified as last argument in the call to fmt_float.
-internal static void fmtFloat(this ж<pp> Ꮡp, float64 v, nint size, rune verb) {
+internal static void fmtFloat⁔(/*this*/ ж<pp> Ꮡp, float64 v, nint size, rune verb) {
     ref var p = ref Ꮡp.DerefOrNull();
 
     switch (verb) {
@@ -571,7 +571,7 @@ internal static void fmtFloat(this ж<pp> Ꮡp, float64 v, nint size, rune verb)
 // fmtComplex formats a complex number v with
 // r = real(v) and j = imag(v) as (r+ji) using
 // fmtFloat for r and j formatting.
-internal static void fmtComplex(this ж<pp> Ꮡp, complex128 v, nint size, rune verb) {
+internal static void fmtComplex⁔(/*this*/ ж<pp> Ꮡp, complex128 v, nint size, rune verb) {
     ref var p = ref Ꮡp.DerefOrNull();
 
     // Make sure any unsupported verbs are found before the
@@ -594,7 +594,7 @@ internal static void fmtComplex(this ж<pp> Ꮡp, complex128 v, nint size, rune 
     }}
 }
 
-internal static void fmtString(this ж<pp> Ꮡp, @string v, rune verb) {
+internal static void fmtString⁔(/*this*/ ж<pp> Ꮡp, @string v, rune verb) {
     ref var p = ref Ꮡp.DerefOrNull();
 
     switch (verb) {
@@ -628,7 +628,7 @@ internal static void fmtString(this ж<pp> Ꮡp, @string v, rune verb) {
     }}
 }
 
-internal static void fmtBytes(this ж<pp> Ꮡp, slice<byte> v, rune verb, sstring typeString) {
+internal static void fmtBytes⁔(/*this*/ ж<pp> Ꮡp, slice<byte> v, rune verb, sstring typeString) {
     ref var p = ref Ꮡp.DerefOrNull();
 
     switch (verb) {
@@ -681,13 +681,13 @@ internal static void fmtBytes(this ж<pp> Ꮡp, slice<byte> v, rune verb, sstrin
     }}
 }
 
-internal static void fmtPointer(this ж<pp> Ꮡp, reflectꓸValue value, rune verb) {
+internal static void fmtPointer⁔(/*this*/ ж<pp> Ꮡp, reflect.Value value, rune verb) {
     ref var p = ref Ꮡp.DerefOrNull();
 
     uintptr u = default;
     switch (value.Kind()) {
-    case var ᴛ when ᴛ == reflect.Chan || ᴛ == reflect.Func || ᴛ == reflect.Map || ᴛ == reflect.ΔPointer || ᴛ == reflect.ΔSlice || ᴛ == reflect.ΔUnsafePointer: {
-        u = (uintptr)(uintptr)value.UnsafePointer();
+    case var ᴛ when ᴛ == reflect.Chan || ᴛ == reflect.Func || ᴛ == reflect.Map || ᴛ == reflect.Pointer || ᴛ == reflect.Slice || ᴛ == reflect.UnsafePointer: {
+        u = (uintptr)value.UnsafePointer();
         break;
     }
     default: {
@@ -734,7 +734,7 @@ internal static void fmtPointer(this ж<pp> Ꮡp, reflectꓸValue value, rune ve
 internal static ref readonly @string methodˢ => ref methodˢᵇ;
 private static readonly @string methodˢᵇ = " method: "u8;
 
-internal static void catchPanic(this ж<pp> Ꮡp, any arg, rune verb, @string method) {
+internal static void catchPanic⁔(/*this*/ ж<pp> Ꮡp, any arg, rune verb, @string method) {
     GoFrame ᒐ = default;
     try {
         var calledByDefer = GoFrame.TakeDeferredCall(); // Go: is this call the deferred one?
@@ -744,7 +744,7 @@ internal static void catchPanic(this ж<pp> Ꮡp, any arg, rune verb, @string me
             // If it's a nil pointer, just say "<nil>". The likeliest causes are a
             // Stringer that fails to guard against nil or a nil pointer for a
             // value receiver, and in either case, "<nil>" is a nice result.
-            var v = reflect.ValueOf(arg); if (v.Kind() == reflect.ΔPointer && v.IsNil()) {
+            var v = reflect.ValueOf(arg); if (v.Kind() == reflect.Pointer && v.IsNil()) {
                 p.buf.writeString(nilAngleString);
                 return;
             }
@@ -786,7 +786,7 @@ private static readonly @string errorˢᵇ = "Error"u8;
 internal static ref readonly @string stringˢ => ref stringˢᵇ;
 private static readonly @string stringˢᵇ = "String"u8;
 
-internal static bool /*handled*/ handleMethods(this ж<pp> Ꮡp, rune verb) {
+internal static bool /*handled*/ handleMethods⁔(/*this*/ ж<pp> Ꮡp, rune verb) {
     bool handled = default;
     GoFrame ᒐ = default;
     try {
@@ -864,11 +864,11 @@ internal static bool /*handled*/ handleMethods(this ж<pp> Ꮡp, rune verb) {
 internal static ref readonly @string byteˢ => ref byteˢᵇ;
 private static readonly @string byteˢᵇ = "[]byte"u8;
 
-internal static void printArg(this ж<pp> Ꮡp, any arg, rune verb) {
+internal static void printArg⁔(/*this*/ ж<pp> Ꮡp, any arg, rune verb) {
     ref var p = ref Ꮡp.DerefOrNull();
 
     p.arg = arg;
-    p.value = new reflectꓸValue();
+    p.value = new reflect.Value();
 
     if (arg == nil) {
         switch (verb) {
@@ -969,7 +969,7 @@ internal static void printArg(this ж<pp> Ꮡp, any arg, rune verb) {
         Ꮡp.fmtBytes(f, verb, byteˢ);
         break;
     }
-    case reflectꓸValue f: {
+    case reflect.Value f: {
         // Handle extractable values with special methods
         // since printValue does not handle them at depth 0.
         if (f.IsValid() && f.CanInterface()) {
@@ -995,7 +995,7 @@ internal static void printArg(this ж<pp> Ꮡp, any arg, rune verb) {
 
 // printValue is similar to printArg but starts with a reflect value, not an interface{} value.
 // It does not handle 'p' and 'T' verbs because these should have been already handled by printArg.
-internal static void printValue(this ж<pp> Ꮡp, reflectꓸValue value, rune verb, nint depth) {
+internal static void printValue⁔(/*this*/ ж<pp> Ꮡp, reflect.Value value, rune verb, nint depth) {
     ref var p = ref Ꮡp.DerefOrNull();
 
     // Handle values with special methods if not already handled by printArg (depth == 0).
@@ -1026,13 +1026,13 @@ internal static void printValue(this ж<pp> Ꮡp, reflectꓸValue value, rune ve
             }}
         }
     }
-    else if (exprᴛ1 == reflect.ΔBool) { matchᴛ1 = true;
+    else if (exprᴛ1 == reflect.Bool) { matchᴛ1 = true;
         Ꮡp.fmtBool(f.Bool(), verb);
     }
-    else if (exprᴛ1 == reflect.ΔInt || exprᴛ1 == reflect.Int8 || exprᴛ1 == reflect.Int16 || exprᴛ1 == reflect.Int32 || exprᴛ1 == reflect.Int64) { matchᴛ1 = true;
+    else if (exprᴛ1 == reflect.Int || exprᴛ1 == reflect.Int8 || exprᴛ1 == reflect.Int16 || exprᴛ1 == reflect.Int32 || exprᴛ1 == reflect.Int64) { matchᴛ1 = true;
         Ꮡp.fmtInteger((uint64)f.Int(), signed, verb);
     }
-    else if (exprᴛ1 == reflect.ΔUint || exprᴛ1 == reflect.Uint8 || exprᴛ1 == reflect.Uint16 || exprᴛ1 == reflect.Uint32 || exprᴛ1 == reflect.Uint64 || exprᴛ1 == reflect.Uintptr) { matchᴛ1 = true;
+    else if (exprᴛ1 == reflect.Uint || exprᴛ1 == reflect.Uint8 || exprᴛ1 == reflect.Uint16 || exprᴛ1 == reflect.Uint32 || exprᴛ1 == reflect.Uint64 || exprᴛ1 == reflect.Uintptr) { matchᴛ1 = true;
         Ꮡp.fmtInteger(f.Uint(), unsigned, verb);
     }
     else if (exprᴛ1 == reflect.Float32) { matchᴛ1 = true;
@@ -1047,7 +1047,7 @@ internal static void printValue(this ж<pp> Ꮡp, reflectꓸValue value, rune ve
     else if (exprᴛ1 == reflect.Complex128) { matchᴛ1 = true;
         Ꮡp.fmtComplex(f.Complex(), 128, verb);
     }
-    else if (exprᴛ1 == reflect.ΔString) { matchᴛ1 = true;
+    else if (exprᴛ1 == reflect.String) { matchᴛ1 = true;
         Ꮡp.fmtString(f.String(), verb);
     }
     else if (exprᴛ1 == reflect.Map) { matchᴛ1 = true;
@@ -1103,7 +1103,7 @@ internal static void printValue(this ж<pp> Ꮡp, reflectꓸValue value, rune ve
         }
         p.buf.writeByte((byte)'}');
     }
-    else if (exprᴛ1 == reflect.ΔInterface) { matchᴛ1 = true;
+    else if (exprᴛ1 == reflect.Interface) { matchᴛ1 = true;
         var valueΔ2 = f.Elem();
         if (!valueΔ2.IsValid()) {
             if (p.fmt.sharpV) {
@@ -1116,14 +1116,14 @@ internal static void printValue(this ж<pp> Ꮡp, reflectꓸValue value, rune ve
             Ꮡp.printValue(valueΔ2, verb, depth + 1);
         }
     }
-    else if (exprᴛ1 == reflect.Array || exprᴛ1 == reflect.ΔSlice) { matchᴛ1 = true;
+    else if (exprᴛ1 == reflect.Array || exprᴛ1 == reflect.Slice) { matchᴛ1 = true;
         switch (verb) {
         case 's' or 'q' or 'x' or 'X': {
             // Handle byte and uint8 slices and arrays special for the above verbs.
             var t = f.Type();
             if (t.Elem().Kind() == reflect.Uint8) {
                 slice<byte> bytes = default;
-                if (f.Kind() == reflect.ΔSlice || f.CanAddr()) {
+                if (f.Kind() == reflect.Slice || f.CanAddr()) {
                     bytes = f.Bytes();
                 } else {
                     // We have an array, but we cannot Bytes() a non-addressable array,
@@ -1141,7 +1141,7 @@ internal static void printValue(this ж<pp> Ꮡp, reflectꓸValue value, rune ve
         }}
         if (p.fmt.sharpV) {
             p.buf.writeString(f.Type().String());
-            if (f.Kind() == reflect.ΔSlice && f.IsNil()) {
+            if (f.Kind() == reflect.Slice && f.IsNil()) {
                 p.buf.writeString(nilParenString);
                 return;
             }
@@ -1164,13 +1164,13 @@ internal static void printValue(this ж<pp> Ꮡp, reflectꓸValue value, rune ve
             p.buf.writeByte((byte)']');
         }
     }
-    else if (exprᴛ1 == reflect.ΔPointer) { matchᴛ1 = true;
+    else if (exprᴛ1 == reflect.Pointer) { matchᴛ1 = true;
         // pointer to array or slice or struct? ok at top level
         // but not embedded (avoid loops)
-        if (depth == 0 && (uintptr)f.UnsafePointer() != nil) {
+        if (depth == 0 && f.UnsafePointer() != nil) {
             var a = f.Elem();
             switch (a.Kind()) {
-            case var ᴛ when ᴛ == reflect.Array || ᴛ == reflect.ΔSlice || ᴛ == reflect.Struct || ᴛ == reflect.Map: {
+            case var ᴛ when ᴛ == reflect.Array || ᴛ == reflect.Slice || ᴛ == reflect.Struct || ᴛ == reflect.Map: {
                 p.buf.writeByte((byte)'&');
                 Ꮡp.printValue(a, verb, depth + 1);
                 return;
@@ -1178,7 +1178,7 @@ internal static void printValue(this ж<pp> Ꮡp, reflectꓸValue value, rune ve
         }
         fallthrough = true;
     }
-    if (fallthrough || !matchᴛ1 && (exprᴛ1 == reflect.Chan || exprᴛ1 == reflect.Func || exprᴛ1 == reflect.ΔUnsafePointer)) {
+    if (fallthrough || !matchᴛ1 && (exprᴛ1 == reflect.Chan || exprᴛ1 == reflect.Func || exprᴛ1 == reflect.UnsafePointer)) {
         Ꮡp.fmtPointer(f, verb);
     }
     else if (!matchᴛ1) { /* default: */
@@ -1199,7 +1199,7 @@ internal static (nint num, bool isInt, nint newArgNum) intFromArg(slice<any> a, 
             // Work harder.
             var v = reflect.ValueOf(a[argNum]);
             switch (v.Kind()) {
-            case var ᴛ when ᴛ == reflect.ΔInt || ᴛ == reflect.Int8 || ᴛ == reflect.Int16 || ᴛ == reflect.Int32 || ᴛ == reflect.Int64: {
+            case var ᴛ when ᴛ == reflect.Int || ᴛ == reflect.Int8 || ᴛ == reflect.Int16 || ᴛ == reflect.Int32 || ᴛ == reflect.Int64: {
                 var n = v.Int();
                 if ((int64)(nint)n == n) {
                     num = (nint)n;
@@ -1207,7 +1207,7 @@ internal static (nint num, bool isInt, nint newArgNum) intFromArg(slice<any> a, 
                 }
                 break;
             }
-            case var ᴛ when ᴛ == reflect.ΔUint || ᴛ == reflect.Uint8 || ᴛ == reflect.Uint16 || ᴛ == reflect.Uint32 || ᴛ == reflect.Uint64 || ᴛ == reflect.Uintptr: {
+            case var ᴛ when ᴛ == reflect.Uint || ᴛ == reflect.Uint8 || ᴛ == reflect.Uint16 || ᴛ == reflect.Uint32 || ᴛ == reflect.Uint64 || ᴛ == reflect.Uintptr: {
                 var n = v.Uint();
                 if ((int64)n >= 0 && (uint64)(nint)n == n) {
                     num = (nint)n;
@@ -1257,7 +1257,7 @@ internal static (nint index, nint wid, bool ok) parseArgNumber(sstring format) {
 // argNumber returns the next argument to evaluate, which is either the value of the passed-in
 // argNum or the value of the bracketed integer that begins format[i:]. It also returns
 // the new value of i, that is, the index of the next byte of the format to process.
-internal static (nint newArgNum, nint newi, bool found) argNumber(this ref pp p, nint argNum, sstring format, nint i, nint numArgs) {
+internal static (nint newArgNum, nint newi, bool found) argNumber⁔(/*this*/ ref pp p, nint argNum, sstring format, nint i, nint numArgs) {
     if (len(format) <= i || format[i] != '[') {
         return (argNum, i, false);
     }
@@ -1270,19 +1270,19 @@ internal static (nint newArgNum, nint newi, bool found) argNumber(this ref pp p,
     return (argNum, i + wid, ok);
 }
 
-internal static void badArgNum(this ref pp p, rune verb) {
+internal static void badArgNum⁔(/*this*/ ref pp p, rune verb) {
     p.buf.writeString(percentBangString);
     p.buf.writeRune(verb);
     p.buf.writeString(badIndexString);
 }
 
-internal static void missingArg(this ref pp p, rune verb) {
+internal static void missingArg⁔(/*this*/ ref pp p, rune verb) {
     p.buf.writeString(percentBangString);
     p.buf.writeRune(verb);
     p.buf.writeString(missingString);
 }
 
-internal static void doPrintf(this ж<pp> Ꮡp, sstring format, slice<any> a) {
+internal static void doPrintf⁔(/*this*/ ж<pp> Ꮡp, sstring format, slice<any> a) {
     ref var p = ref Ꮡp.DerefOrNull();
 
     nint end = len(format);
@@ -1337,13 +1337,12 @@ simpleFormat:
                 // Fast path for common case of ascii lower case simple verbs
                 // without precision or width or argument indices.
                 if ('a' <= c && c <= 'z' && argNum < len(a)) {
-                    var exprᴛ1 = c;
                     var matchᴛ1 = false;
-                    if (exprᴛ1 is (byte)'w') {
+                    if (c is (byte)'w') {
                         p.wrappedErrs = append(p.wrappedErrs, argNum);
                         fallthrough = true;
                     }
-                    if (fallthrough || !matchᴛ1 && exprᴛ1 is (byte)'v') { matchᴛ1 = true;
+                    if (fallthrough || !matchᴛ1 && c is (byte)'v') { matchᴛ1 = true;
                         // Go syntax
                         p.fmt.sharpV = p.fmt.sharp;
                         p.fmt.sharp = false;
@@ -1484,12 +1483,12 @@ break_formatLoop:;
     }
 }
 
-internal static void doPrint(this ж<pp> Ꮡp, slice<any> a) {
+internal static void doPrint⁔(/*this*/ ж<pp> Ꮡp, slice<any> a) {
     ref var p = ref Ꮡp.DerefOrNull();
 
     var prevString = false;
     foreach (var (argNum, arg) in range(a)) {
-        var isString = arg != nil && reflect.TypeOf(arg).Kind() == reflect.ΔString;
+        var isString = arg != nil && reflect.TypeOf(arg).Kind() == reflect.String;
         // Add a space between two non-string arguments.
         if (argNum > 0 && !isString && !prevString) {
             p.buf.writeByte((byte)' ');
@@ -1501,7 +1500,7 @@ internal static void doPrint(this ж<pp> Ꮡp, slice<any> a) {
 
 // doPrintln is like doPrint but always adds a space between arguments
 // and a newline after the last argument.
-internal static void doPrintln(this ж<pp> Ꮡp, slice<any> a) {
+internal static void doPrintln⁔(/*this*/ ж<pp> Ꮡp, slice<any> a) {
     ref var p = ref Ꮡp.DerefOrNull();
 
     foreach (var (argNum, arg) in range(a)) {

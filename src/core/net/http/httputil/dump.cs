@@ -45,16 +45,16 @@ partial struct dumpConn {
     /*embed*/ public io_package.Reader Reader;
 }
 
-internal static error Close(this ref dumpConn c) { return default; }
-internal static netꓸAddr LocalAddr(this ref dumpConn c) { return default; }
-internal static netꓸAddr RemoteAddr(this ref dumpConn c) { return default; }
-internal static error SetDeadline(this ref dumpConn c, time.Time t) { return default; }
-internal static error SetReadDeadline(this ref dumpConn c, time.Time t) { return default; }
-internal static error SetWriteDeadline(this ref dumpConn c, time.Time t) { return default; }
+internal static error Close⁔(/*this*/ ref dumpConn c) { return default; }
+internal static net.Addr LocalAddr⁔(/*this*/ ref dumpConn c) { return default; }
+internal static net.Addr RemoteAddr⁔(/*this*/ ref dumpConn c) { return default; }
+internal static error SetDeadline⁔(/*this*/ ref dumpConn c, time.Time t) { return default; }
+internal static error SetReadDeadline⁔(/*this*/ ref dumpConn c, time.Time t) { return default; }
+internal static error SetWriteDeadline⁔(/*this*/ ref dumpConn c, time.Time t) { return default; }
 
 partial struct neverEnding /*num:byte*/;
 
-internal static (nint n, error err) Read(this neverEnding b, slice<byte> p) {
+internal static (nint n, error err) Read⁔(/*this*/ neverEnding b, slice<byte> p) {
     foreach (var i in range(len(p))) {
         p[i] = (byte)b;
     }
@@ -132,7 +132,7 @@ public static partial (slice<byte>, error) DumpRequestOut(ж<http.Request> Ꮡre
             var drʗ1 = dr;
             var pwʗ2 = pw;
         var t = Ꮡ(new http.Transport(
-            Dial: (@string netΔ1, @string addr) => (new dumpConnжConn(Ꮡ(new dumpConn(io.MultiWriter(new bytes_BufferжWriter(Ꮡbuf), new io.PipeWriterжWriter(pwʗ2)), new delegateReaderжReader(drʗ1)))), default)
+            Dial: [GoFunc("DumpRequestOut.func1")] (@string netΔ1, @string addr) => (new dumpConnжConn(Ꮡ(new dumpConn(io.MultiWriter(new bytes_BufferжWriter(Ꮡbuf), new io.PipeWriterжWriter(pwʗ2)), new delegateReaderжReader(drʗ1)))), default)
         ));
         var tʗ1 = t;
         defer(tʗ1.CloseIdleConnections, ref ᒐ);
@@ -145,7 +145,7 @@ public static partial (slice<byte>, error) DumpRequestOut(ж<http.Request> Ꮡre
         var drʗ2 = dr;
         var prʗ2 = pr;
         var quitReadChʗ1 = quitReadCh;
-        goǃ(() => {
+        goǃ([GoFunc("DumpRequestOut.func2")] () => {
             var (reqΔ1, errΔ2) = http.ReadRequest(bufio.NewReader(new io.PipeReaderжReader(prʗ2)));
             if (errΔ2 == nil) {
                 // Ensure all the body is read; otherwise
@@ -153,13 +153,14 @@ public static partial (slice<byte>, error) DumpRequestOut(ж<http.Request> Ꮡre
                 io.Copy(io.Discard, reqΔ1.Body);
                 reqΔ1.Body.Close();
             }
-            var selᴛ1 = drʗ2.c.ᐸꟷ(new strings_ReaderжReader(strings.NewReader(http11204NoContentˢ)), ꓸꓸꓸ);
-            var selᴛ2 = quitReadChʗ1;
-            switch (select(selᴛ1, ᐸꟷ(selᴛ2, ꓸꓸꓸ))) {
+            var evalᴛ1 = strings.NewReader(http11204NoContentˢ);
+            var selᴛ1 = drʗ2.c.ᐸꟷ(new strings_ReaderжReader(evalᴛ1), ꓸꓸꓸ);
+            var quitReadChᴛ1 = quitReadChʗ1;
+            switch (select(selᴛ1, ᐸꟷ(quitReadChᴛ1, ꓸꓸꓸ))) {
             case 0: {
                 break;
             }
-            case 1 when selᴛ2.ꟷᐳ(out _): {
+            case 1 when quitReadChᴛ1.ꟷᐳ(out _): {
                 // Ensure delegateReader.Read doesn't block forever if we get an error.
                 close(drʗ2.c);
                 break;
@@ -200,7 +201,7 @@ partial struct delegateReader {
     internal io.Reader r; // nil until received from c
 }
 
-internal static (nint, error) Read(this ref delegateReader r, slice<byte> p) {
+internal static (nint, error) Read⁔(/*this*/ ref delegateReader r, slice<byte> p) {
     if (r.r == nil) {
         bool ok = default;
         (r.r, ok) = ᐸꟷ(r.c, ꟷ); if (!ok) {
@@ -331,8 +332,8 @@ internal static error errNoBody = errors.New("sentinel error value");
 partial struct failureToReadBody {
 }
 
-internal static (nint, error) Read(this failureToReadBody _Δp0, slice<byte> _Δp1) { return (0, errNoBody); }
-internal static error Close(this failureToReadBody _) { return default; }
+internal static (nint, error) Read⁔(/*this*/ failureToReadBody _Δp0, slice<byte> _Δp1) { return (0, errNoBody); }
+internal static error Close⁔(/*this*/ failureToReadBody _) { return default; }
 
 // emptyBody is an instance of empty reader.
 internal static io.ReadCloser emptyBody = io.NopCloser(new strings_ReaderжReader(strings.NewReader("")));

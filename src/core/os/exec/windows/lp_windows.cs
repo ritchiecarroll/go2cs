@@ -61,7 +61,7 @@ internal static (@string, error) findExecutable(@string @file, slice<@string> ex
 
 internal static (@string, error) lookPath(@string @file) {
     var err = validateLookPath(@file); if (err != nil) {
-        return ("", new ΔErrorжerror(Ꮡ(new ΔError(@file, err))));
+        return ("", new Errorжerror(Ꮡ(new Error(@file, err))));
     }
 
     return lookPathExts(@file, pathExt());
@@ -78,7 +78,7 @@ internal static (@string, error) lookPath(@string @file) {
 // program is actually "C:\foo\example.com.exe".
 internal static (@string, error) lookExtensions(@string path, @string dir) {
     var errΔ1 = validateLookPath(path); if (errΔ1 != nil) {
-        return ("", new ΔErrorжerror(Ꮡ(new ΔError(path, errΔ1))));
+        return ("", new Errorжerror(Ꮡ(new Error(path, errΔ1))));
     }
 
     if (filepath.Base(path) == path) {
@@ -117,19 +117,24 @@ internal static ref readonly @string pathextˢ => ref pathextˢᵇ;
 private static readonly @string pathextˢᵇ = @"PATHEXT"u8;
 
 internal static slice<@string> pathExt() {
-    slice<@string> exts = default;
+    ref var exts = ref heap<slice<@string>>(out var Ꮡexts);
     @string x = os.Getenv(pathextˢ);
     if (x != ""u8) {
-        foreach (var iᴛ1 in range<@string>(strings.SplitSeq(strings.ToLower(x), @";").Invoke)) {
-            var e = iᴛ1;
+        // for e := range strings.SplitSeq(strings.ToLower(x), `;`)
+        var seqᴛ1 = strings.SplitSeq(strings.ToLower(x), @";");
+        var rangeᴛ1 = new golib.RangeFuncState();
+        seqᴛ1([GoFunc("pathExt-range1")] (@string e) => {
+            rangeᴛ1.Enter();
             if (e == ""u8) {
-                continue;
+                return rangeᴛ1.Continue();
             }
             if (e[0] != '.') {
                 e = "."u8 + e;
             }
-            exts = append(exts, e);
-        }
+            Ꮡexts.ValueSlot = append(Ꮡexts.ValueSlot, e);
+            return rangeᴛ1.Continue();
+        });
+        rangeᴛ1.Exit();
     } else {
         exts = [".com", ".exe", ".bat", ".cmd"];
     }
@@ -147,7 +152,7 @@ internal static (@string, error) lookPathExts(@string @file, slice<@string> exts
         if (err == nil) {
             return (f, default);
         }
-        return ("", new ΔErrorжerror(Ꮡ(new ΔError(@file, err))));
+        return ("", new Errorжerror(Ꮡ(new Error(@file, err))));
     }
 
     // On Windows, creating the NoDefaultCurrentDirectoryInExePath
@@ -167,7 +172,7 @@ internal static (@string, error) lookPathExts(@string @file, slice<@string> exts
                 execerrdot.IncNonDefault();
                 return (f, default);
             }
-            (dotf, dotErr) = (f, new ΔErrorжerror(Ꮡ(new ΔError(@file, ErrDot))));
+            (dotf, dotErr) = (f, new Errorжerror(Ꮡ(new Error(@file, ErrDot))));
         }
     }
 
@@ -202,7 +207,7 @@ internal static (@string, error) lookPathExts(@string @file, slice<@string> exts
                     // Otherwise, record this path as the one to which we must resolve,
                     // with or without a dotErr.
                     if (dotErr == nil) {
-                        (dotf, dotErr) = (f, new ΔErrorжerror(Ꮡ(new ΔError(@file, ErrDot))));
+                        (dotf, dotErr) = (f, new Errorжerror(Ꮡ(new Error(@file, ErrDot))));
                     }
                     continue;
                 }
@@ -215,7 +220,7 @@ internal static (@string, error) lookPathExts(@string @file, slice<@string> exts
     if (dotErr != nil) {
         return (dotf, dotErr);
     }
-    return ("", new ΔErrorжerror(Ꮡ(new ΔError(@file, ErrNotFound))));
+    return ("", new Errorжerror(Ꮡ(new Error(@file, ErrNotFound))));
 }
 
 } // end exec_package

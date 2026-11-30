@@ -40,7 +40,7 @@ internal static void traceSnapshotMemory(uintptr gen) {
     }
 
     // Emit info.
-    w.varint(runtime_package.Δtrace.minPageHeapAddr);
+    w.varint(runtime_package.trace.minPageHeapAddr);
     w.varint((uint64)pageSize);
     w.varint((uint64)gc.MinHeapAlign);
     w.varint((uint64)fixedStack);
@@ -72,7 +72,8 @@ internal static void traceSnapshotMemory(uintptr gen) {
         for (var i = (uintptr)0; i < (uintptr)s.nelems; i++) {
             if (abits.index < (uintptr)s.freeindex || abits.isMarked()) {
                 var x = s.@base() + i * s.elemsize;
-                traceΔ1.HeapObjectExists(x, s.typePointersOfUnchecked(x).typ);
+                var evalᴛ1 = s.typePointersOfUnchecked(x);
+                traceΔ1.HeapObjectExists(x, evalᴛ1.typ);
             }
             abits.advance();
         }
@@ -80,7 +81,7 @@ internal static void traceSnapshotMemory(uintptr gen) {
 
     // Write out all the goroutine stacks.
     var traceʗ1 = traceΔ1;
-    forEachGRace((ж<g> gp) => {
+    forEachGRace([GoFunc("traceSnapshotMemory.func1")] (ж<g> gp) => {
         traceʗ1.GoroutineStackExists((~gp).stack.lo, (~gp).stack.hi - (~gp).stack.lo);
     });
     traceRelease(traceΔ1);
@@ -96,21 +97,27 @@ internal static traceArg traceSpanTypeAndClass(ж<mspan> Ꮡs) {
 }
 
 // SpanExists records an event indicating that the span exists.
-internal static void SpanExists(this traceLocker tl, ж<mspan> Ꮡs) {
+internal static void SpanExists⁔(/*this*/ traceLocker tl, ж<mspan> Ꮡs) {
     ref var s = ref Ꮡs.DerefOrNull();
 
-    tl.eventWriter(tracev2.GoRunning, tracev2.ProcRunning).@event(tracev2.EvSpan, traceSpanID(Ꮡs), (traceArg)(uint64)s.npages, traceSpanTypeAndClass(Ꮡs));
+    var evalᴛ1 = tl.eventWriter(tracev2.GoRunning, tracev2.ProcRunning);
+    var evalᴛ2 = traceSpanID(Ꮡs);
+    var evalᴛ3 = traceSpanTypeAndClass(Ꮡs);
+    evalᴛ1.@event(tracev2.EvSpan, evalᴛ2, (traceArg)(uint64)s.npages, evalᴛ3);
 }
 
 // SpanAlloc records an event indicating that the span has just been allocated.
-internal static void SpanAlloc(this traceLocker tl, ж<mspan> Ꮡs) {
+internal static void SpanAlloc⁔(/*this*/ traceLocker tl, ж<mspan> Ꮡs) {
     ref var s = ref Ꮡs.DerefOrNull();
 
-    tl.eventWriter(tracev2.GoRunning, tracev2.ProcRunning).@event(tracev2.EvSpanAlloc, traceSpanID(Ꮡs), (traceArg)(uint64)s.npages, traceSpanTypeAndClass(Ꮡs));
+    var evalᴛ1 = tl.eventWriter(tracev2.GoRunning, tracev2.ProcRunning);
+    var evalᴛ2 = traceSpanID(Ꮡs);
+    var evalᴛ3 = traceSpanTypeAndClass(Ꮡs);
+    evalᴛ1.@event(tracev2.EvSpanAlloc, evalᴛ2, (traceArg)(uint64)s.npages, evalᴛ3);
 }
 
 // SpanFree records an event indicating that the span is about to be freed.
-internal static void SpanFree(this traceLocker tl, ж<mspan> s) {
+internal static void SpanFree⁔(/*this*/ traceLocker tl, ж<mspan> s) {
     tl.eventWriter(tracev2.GoRunning, tracev2.ProcRunning).@event(tracev2.EvSpanFree, traceSpanID(s));
 }
 
@@ -118,53 +125,53 @@ internal static void SpanFree(this traceLocker tl, ж<mspan> s) {
 internal static traceArg traceSpanID(ж<mspan> Ꮡs) {
     ref var s = ref Ꮡs.DerefOrNull();
 
-    return ((traceArg)((uint64)s.@base() - Δtrace.minPageHeapAddr)) / (uint64)pageSize;
+    return ((traceArg)((uint64)s.@base() - trace.minPageHeapAddr)) / (uint64)pageSize;
 }
 
 // HeapObjectExists records that an object already exists at addr with the provided type.
 // The type is optional, and the size of the slot occupied the object is inferred from the
 // span containing it.
-internal static void HeapObjectExists(this traceLocker tl, uintptr addr, ж<abi.Type> typ) {
+internal static void HeapObjectExists⁔(/*this*/ traceLocker tl, uintptr addr, ж<abi.Type> typ) {
     tl.eventWriter(tracev2.GoRunning, tracev2.ProcRunning).@event(tracev2.EvHeapObject, traceHeapObjectID(addr), tl.rtype(typ));
 }
 
 // HeapObjectAlloc records that an object was newly allocated at addr with the provided type.
 // The type is optional, and the size of the slot occupied the object is inferred from the
 // span containing it.
-internal static void HeapObjectAlloc(this traceLocker tl, uintptr addr, ж<abi.Type> typ) {
+internal static void HeapObjectAlloc⁔(/*this*/ traceLocker tl, uintptr addr, ж<abi.Type> typ) {
     tl.eventWriter(tracev2.GoRunning, tracev2.ProcRunning).@event(tracev2.EvHeapObjectAlloc, traceHeapObjectID(addr), tl.rtype(typ));
 }
 
 // HeapObjectFree records that an object at addr is about to be freed.
-internal static void HeapObjectFree(this traceLocker tl, uintptr addr) {
+internal static void HeapObjectFree⁔(/*this*/ traceLocker tl, uintptr addr) {
     tl.eventWriter(tracev2.GoRunning, tracev2.ProcRunning).@event(tracev2.EvHeapObjectFree, traceHeapObjectID(addr));
 }
 
 // traceHeapObjectID creates a trace ID for a heap object at address addr.
 internal static traceArg traceHeapObjectID(uintptr addr) {
-    return ((traceArg)((uint64)addr - Δtrace.minPageHeapAddr)) / (uint64)gc.MinHeapAlign;
+    return ((traceArg)((uint64)addr - trace.minPageHeapAddr)) / (uint64)gc.MinHeapAlign;
 }
 
 // GoroutineStackExists records that a goroutine stack already exists at address base with the provided size.
-internal static void GoroutineStackExists(this traceLocker tl, uintptr @base, uintptr size) {
+internal static void GoroutineStackExists⁔(/*this*/ traceLocker tl, uintptr @base, uintptr size) {
     var order = traceCompressStackSize(size);
     tl.eventWriter(tracev2.GoRunning, tracev2.ProcRunning).@event(tracev2.EvGoroutineStack, traceGoroutineStackID(@base), order);
 }
 
 // GoroutineStackAlloc records that a goroutine stack was newly allocated at address base with the provided size..
-internal static void GoroutineStackAlloc(this traceLocker tl, uintptr @base, uintptr size) {
+internal static void GoroutineStackAlloc⁔(/*this*/ traceLocker tl, uintptr @base, uintptr size) {
     var order = traceCompressStackSize(size);
     tl.eventWriter(tracev2.GoRunning, tracev2.ProcRunning).@event(tracev2.EvGoroutineStackAlloc, traceGoroutineStackID(@base), order);
 }
 
 // GoroutineStackFree records that a goroutine stack at address base is about to be freed.
-internal static void GoroutineStackFree(this traceLocker tl, uintptr @base) {
+internal static void GoroutineStackFree⁔(/*this*/ traceLocker tl, uintptr @base) {
     tl.eventWriter(tracev2.GoRunning, tracev2.ProcRunning).@event(tracev2.EvGoroutineStackFree, traceGoroutineStackID(@base));
 }
 
 // traceGoroutineStackID creates a trace ID for the goroutine stack from its base address.
 internal static traceArg traceGoroutineStackID(uintptr @base) {
-    return ((traceArg)((uint64)@base - Δtrace.minPageHeapAddr)) / (uint64)fixedStack;
+    return ((traceArg)((uint64)@base - trace.minPageHeapAddr)) / (uint64)fixedStack;
 }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)

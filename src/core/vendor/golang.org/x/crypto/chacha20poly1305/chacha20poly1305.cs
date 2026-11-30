@@ -21,7 +21,7 @@ public static UntypedInt KeySize => 32;
 //
 // Note that this is too short to be safely generated at random if the same
 // key is reused more than 2³² times.
-public static UntypedInt ΔNonceSize => 12;
+public static UntypedInt NonceSize => 12;
 
 // NonceSizeX is the size of the nonce used with the XChaCha20-Poly1305
 // variant of this AEAD, in bytes.
@@ -29,7 +29,7 @@ public static UntypedInt NonceSizeX => 24;
 
 // Overhead is the size of the Poly1305 authentication tag, and the
 // difference between a ciphertext length and its plaintext.
-public static UntypedInt ΔOverhead => 16;
+public static UntypedInt Overhead => 16;
 
 partial struct chacha20poly1305 {
     internal array<byte> key = new(KeySize);
@@ -54,16 +54,16 @@ public static (cipher.AEAD, error) New(slice<byte> key) {
     return (new chacha20poly1305жAEAD(ret), default);
 }
 
-internal static nint NonceSize(this ref chacha20poly1305 c) {
-    return ΔNonceSize;
+internal static nint NonceSize⁔(/*this*/ ref chacha20poly1305 c) {
+    return NonceSize;
 }
 
-internal static nint Overhead(this ref chacha20poly1305 c) {
-    return ΔOverhead;
+internal static nint Overhead⁔(/*this*/ ref chacha20poly1305 c) {
+    return Overhead;
 }
 
-internal static slice<byte> Seal(this ref chacha20poly1305 c, slice<byte> dst, slice<byte> nonce, slice<byte> plaintext, slice<byte> additionalData) {
-    if (len(nonce) != ΔNonceSize) {
+internal static slice<byte> Seal⁔(/*this*/ ref chacha20poly1305 c, slice<byte> dst, slice<byte> nonce, slice<byte> plaintext, slice<byte> additionalData) {
+    if (len(nonce) != NonceSize) {
         throw panic("chacha20poly1305: bad nonce length passed to Seal");
     }
 
@@ -76,8 +76,8 @@ internal static slice<byte> Seal(this ref chacha20poly1305 c, slice<byte> dst, s
 
 internal static error errOpen = errors.New("chacha20poly1305: message authentication failed");
 
-internal static (slice<byte>, error) Open(this ref chacha20poly1305 c, slice<byte> dst, slice<byte> nonce, slice<byte> ciphertext, slice<byte> additionalData) {
-    if (len(nonce) != ΔNonceSize) {
+internal static (slice<byte>, error) Open⁔(/*this*/ ref chacha20poly1305 c, slice<byte> dst, slice<byte> nonce, slice<byte> ciphertext, slice<byte> additionalData) {
+    if (len(nonce) != NonceSize) {
         throw panic("chacha20poly1305: bad nonce length passed to Open");
     }
     if (len(ciphertext) < 16) {

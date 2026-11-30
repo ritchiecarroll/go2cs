@@ -116,12 +116,12 @@ private static readonly @string arenaNewNonPointerTypeˢᵇ = "arena_New: non-po
 internal static any arena_arena_New(@unsafe.Pointer arena, any typʗp) {
     ref var typ = ref heap(typʗp, out var Ꮡtyp);
 
-    var t = (ж<_type>)(uintptr)((~efaceOf(Ꮡtyp)).data);
+    var t = @unsafe.Pointer.To<_type>((~efaceOf(Ꮡtyp)).data);
     if (t.Kind() != abi.Pointer) {
         @throw(arenaNewNonPointerTypeˢ);
     }
     var te = (t.Reinterpret<_type, ptrtype>()).Value.Elem;
-    @unsafe.Pointer x = (uintptr)(((ж<userArena>)(uintptr)(arena))).@new(te);
+    @unsafe.Pointer x = ((@unsafe.Pointer.To<userArena>(arena))).@new(te);
     ref var result = ref heap<any>(out var Ꮡresult);
     var e = efaceOf(Ꮡresult);
     e.Value._type = t;
@@ -132,15 +132,15 @@ internal static any arena_arena_New(@unsafe.Pointer arena, any typʗp) {
 // arena_arena_Slice is a wrapper around (*userArena).slice.
 //
 //go:linkname arena_arena_Slice arena.runtime_arena_arena_Slice
-internal static void arena_arena_Slice(@unsafe.Pointer arena, any Δsliceᴛ, nint cap) {
-    (((ж<userArena>)(uintptr)(arena))).Δslice(Δsliceᴛ, cap);
+internal static void arena_arena_Slice(@unsafe.Pointer arena, any Δslice, nint cap) {
+    ((@unsafe.Pointer.To<userArena>(arena))).Δslice(Δslice, cap);
 }
 
 // arena_arena_Free is a wrapper around (*userArena).free.
 //
 //go:linkname arena_arena_Free arena.runtime_arena_arena_Free
 internal static void arena_arena_Free(@unsafe.Pointer arena) {
-    (((ж<userArena>)(uintptr)(arena))).free();
+    ((@unsafe.Pointer.To<userArena>(arena))).free();
 }
 
 // go2cs generated this placeholder — func arena_heapify is hand-converted with managed semantics in the package's *_impl.cs ([module: GoManualConversion])
@@ -223,11 +223,11 @@ partial struct userArena {
 // in a new chunk. If cap is negative, the type will be taken literally, otherwise
 // it will be considered as an element type for a slice backing store with capacity
 // cap.
-internal static @unsafe.Pointer alloc(this ref userArena a, ж<_type> typ, nint cap) {
+internal static @unsafe.Pointer alloc⁔(/*this*/ ref userArena a, ж<_type> typ, nint cap) {
     var s = a.active;
     @unsafe.Pointer x = default;
     for (;;) {
-        x = (uintptr)s.userArenaNextFree(typ, cap);
+        x = s.userArenaNextFree(typ, cap);
         if (x != nil) {
             break;
         }
@@ -244,7 +244,7 @@ private static readonly @string outOfMemoryˢᵇ = "out of memory"u8;
 
 // refill inserts the current arena chunk onto the full list and obtains a new
 // one, either from the partial list or allocating a new one, both from mheap.
-internal static ж<mspan> refill(this ref userArena a) {
+internal static ж<mspan> refill⁔(/*this*/ ref userArena a) {
     // If there's an active chunk, assume it's full.
     var s = a.active;
     if (s != nil) {
@@ -320,7 +320,7 @@ private static readonly @string mallocgcCalledWithoutAPˢᵇ = "mallocgc called 
 
 // userArenaNextFree reserves space in the user arena for an item of the specified
 // type. If cap is not -1, this is for an array of cap elements of type t.
-internal static @unsafe.Pointer userArenaNextFree(this ж<mspan> Ꮡs, ж<_type> Ꮡtyp, nint cap) {
+internal static @unsafe.Pointer userArenaNextFree⁔(/*this*/ ж<mspan> Ꮡs, ж<_type> Ꮡtyp, nint cap) {
     ref var s = ref Ꮡs.DerefOrNull();
     ref var typ = ref Ꮡtyp.DerefOrNull();
 
@@ -339,9 +339,9 @@ internal static @unsafe.Pointer userArenaNextFree(this ж<mspan> Ꮡs, ж<_type>
         // Redirect allocations that don't fit into a chunk well directly
         // from the heap.
         if (cap >= 0) {
-            return (uintptr)newarray(Ꮡtyp, cap);
+            return newarray(Ꮡtyp, cap);
         }
-        return (uintptr)newobject(Ꮡtyp);
+        return newobject(Ꮡtyp);
     }
 
     // Prevent preemption as we set up the space for a new object.
@@ -351,7 +351,8 @@ internal static @unsafe.Pointer userArenaNextFree(this ж<mspan> Ꮡs, ж<_type>
     if ((~mp).mallocing != 0) {
         @throw(mallocDeadlockˢ);
     }
-    if ((~mp).gsignal == getg()) {
+    var evalᴛ1 = getg();
+    if ((~mp).gsignal == evalᴛ1) {
         @throw(mallocDuringSignalˢ);
     }
     mp.Value.mallocing = 1;
@@ -425,7 +426,7 @@ internal static void userArenaHeapBitsSetSliceType(ж<_type> Ꮡtyp, nint n, @un
         throw panic(((plainError)(@string)runtimeAllocationSizeOutˢ));
     }
     for (nint i = 0; i < n; i++) {
-        userArenaHeapBitsSetType(Ꮡtyp, (uintptr)add(ptr, (uintptr)i * typ.Size_), s);
+        userArenaHeapBitsSetType(Ꮡtyp, add(ptr, (uintptr)i * typ.Size_), s);
     }
 }
 
@@ -440,7 +441,7 @@ internal static void userArenaHeapBitsSetType(ж<_type> Ꮡtyp, @unsafe.Pointer 
     var @base = s.@base();
     var h = s.writeUserArenaHeapBits((uintptr)ptr);
 
-    var Δp = getGCMask(Ꮡtyp); // start of 1-bit pointer mask
+    var p = getGCMask(Ꮡtyp); // start of 1-bit pointer mask
     var nb = typ.PtrBytes / (uintptr)goarch.PtrSize;
 
     for (var i = (uintptr)0; i < nb; i += ptrBits) {
@@ -454,7 +455,7 @@ internal static void userArenaHeapBitsSetType(ж<_type> Ꮡtyp, @unsafe.Pointer 
         // a platform-ordered way for efficiency, but stores back the
         // data in little endian order, since we expose the bitmap through
         // a dummy type.
-        h = h.write(Ꮡs, readUintptr(addb(Δp, i / 8)), k);
+        h = h.write(Ꮡs, readUintptr(addb(p, i / 8)), k);
     }
     // Note: we call pad here to ensure we emit explicit 0 bits
     // for the pointerless tail of the object. This ensures that
@@ -476,15 +477,15 @@ internal static void userArenaHeapBitsSetType(ж<_type> Ꮡtyp, @unsafe.Pointer 
     }
 }
 
-partial struct ΔwriteUserArenaHeapBits {
+partial struct writeUserArenaHeapBits {
     internal uintptr offset; // offset in span that the low bit of mask represents the pointer state of.
     internal uintptr mask;   // some pointer bits starting at the address addr.
     internal uintptr valid;  // number of bits in buf that are valid (including low)
     internal uintptr low;    // number of low-order bits to not overwrite
 }
 
-internal static ΔwriteUserArenaHeapBits /*h*/ writeUserArenaHeapBits(this ref mspan s, uintptr addr) {
-    ΔwriteUserArenaHeapBits h = default;
+internal static writeUserArenaHeapBits /*h*/ writeUserArenaHeapBits⁔(/*this*/ ref mspan s, uintptr addr) {
+    writeUserArenaHeapBits h = default;
 
     var offset = addr - s.@base();
 
@@ -505,7 +506,7 @@ internal static ΔwriteUserArenaHeapBits /*h*/ writeUserArenaHeapBits(this ref m
 
 // write appends the pointerness of the next valid pointer slots
 // using the low valid bits of bits. 1=pointer, 0=scalar.
-internal static ΔwriteUserArenaHeapBits write(this ΔwriteUserArenaHeapBits h, ж<mspan> Ꮡs, uintptr bits, uintptr valid) {
+internal static writeUserArenaHeapBits write⁔(/*this*/ writeUserArenaHeapBits h, ж<mspan> Ꮡs, uintptr bits, uintptr valid) {
     ref var s = ref Ꮡs.DerefOrNull();
 
     if (h.valid + valid <= ptrBits) {
@@ -538,7 +539,7 @@ internal static ΔwriteUserArenaHeapBits write(this ΔwriteUserArenaHeapBits h, 
 }
 
 // Add padding of size bytes.
-internal static ΔwriteUserArenaHeapBits pad(this ΔwriteUserArenaHeapBits h, ж<mspan> s, uintptr size) {
+internal static writeUserArenaHeapBits pad⁔(/*this*/ writeUserArenaHeapBits h, ж<mspan> s, uintptr size) {
     if (size == 0) {
         return h;
     }
@@ -552,7 +553,7 @@ internal static ΔwriteUserArenaHeapBits pad(this ΔwriteUserArenaHeapBits h, ж
 
 // Flush the bits that have been written, and add zeros as needed
 // to cover the full object [addr, addr+size).
-internal static void flush(this ΔwriteUserArenaHeapBits h, ж<mspan> Ꮡs, uintptr addr, uintptr size) {
+internal static void flush⁔(/*this*/ writeUserArenaHeapBits h, ж<mspan> Ꮡs, uintptr addr, uintptr size) {
     ref var s = ref Ꮡs.DerefOrNull();
 
     var offset = addr - s.@base();
@@ -654,14 +655,15 @@ internal static (@unsafe.Pointer, ж<mspan>) newUserArenaChunk() {
     if ((~mp).mallocing != 0) {
         @throw(mallocDeadlockˢ);
     }
-    if ((~mp).gsignal == getg()) {
+    var evalᴛ1 = getg();
+    if ((~mp).gsignal == evalᴛ1) {
         @throw(mallocDuringSignalˢ);
     }
     mp.Value.mallocing = 1;
 
     // Allocate a new user arena.
     ref var span = ref heap<ж<mspan>>(out var Ꮡspan);
-    systemstack(() => {
+    systemstack([GoFunc("newUserArenaChunk.func1")] () => {
         Ꮡspan.ValueSlot = Ꮡmheap_.allocUserArenaChunk();
     });
     if (span == nil) {
@@ -674,7 +676,8 @@ internal static (@unsafe.Pointer, ж<mspan>) newUserArenaChunk() {
     // This may be racing with GC so do it atomically if there can be
     // a race marking the bit.
     if (gcphase != _GCoff) {
-        gcmarknewobject(span, span.@base());
+        var evalᴛ2 = span.@base();
+        gcmarknewobject(span, evalᴛ2);
     }
 
     if (raceenabled) {
@@ -743,7 +746,7 @@ internal static (@unsafe.Pointer, ж<mspan>) newUserArenaChunk() {
 // This is really only meant to be used by accounting tests in the runtime to
 // distinguish when a span shouldn't be counted (since mSpanInUse might not be
 // enough).
-internal static bool isUnusedUserArenaChunk(this ref mspan s) {
+internal static bool isUnusedUserArenaChunk⁔(/*this*/ ref mspan s) {
     return s.isUserArenaChunk && s.spanclass == makeSpanClass(0, true);
 }
 
@@ -758,7 +761,7 @@ private static readonly @string spanOnUserArenaFaultListˢᵇ = "span on userAre
 //
 // Must be in a non-preemptible state to ensure the consistency of statistics
 // exported to MemStats.
-internal static void setUserArenaChunkToFault(this ж<mspan> Ꮡs) {
+internal static void setUserArenaChunkToFault⁔(/*this*/ ж<mspan> Ꮡs) {
     ref var s = ref Ꮡs.DerefOrNull();
 
     if (!s.isUserArenaChunk) {
@@ -780,7 +783,8 @@ internal static void setUserArenaChunkToFault(this ж<mspan> Ꮡs) {
     // treated as a large object span and there's no meaningful difference between scan
     // and noscan large objects in the sweeper. The STW at the start of the GC acts as a
     // barrier for this update.
-    s.spanclass = makeSpanClass(0, true);
+    var evalᴛ1 = makeSpanClass(0, true);
+    s.spanclass = evalᴛ1;
 
     // Actually set the arena chunk to fault, so we'll get dangling pointer errors.
     // sysFault currently uses a method on each OS that forces it to evacuate all
@@ -817,7 +821,7 @@ internal static void setUserArenaChunkToFault(this ж<mspan> Ꮡs) {
         racefree((@unsafe.Pointer)s.@base(), s.elemsize);
     }
 
-    systemstack(() => {
+    systemstack([GoFunc("(*mspan).setUserArenaChunkToFault.func1")] () => {
         // Add the user arena to the quarantine list.
         @lock(Ꮡmheap_.Ꮡlock);
         Ꮡmheap_.ᏑuserArena.of(mheap_userArena.ᏑquarantineList).insert(Ꮡs);
@@ -826,8 +830,8 @@ internal static void setUserArenaChunkToFault(this ж<mspan> Ꮡs) {
 }
 
 // inUserArenaChunk returns true if p points to a user arena chunk.
-internal static bool inUserArenaChunk(uintptr Δp) {
-    var s = spanOf(Δp);
+internal static bool inUserArenaChunk(uintptr p) {
+    var s = spanOf(p);
     if (s == nil) {
         return false;
     }
@@ -916,7 +920,7 @@ private static readonly @string userArenaChunkˢᵇ = "user arena chunk"u8;
 // Acquires the heap lock. Must run on the system stack for that reason.
 //
 //go:systemstack
-internal static ж<mspan> allocUserArenaChunk(this ж<mheap> Ꮡh) {
+internal static ж<mspan> allocUserArenaChunk⁔(/*this*/ ж<mheap> Ꮡh) {
     ref var h = ref Ꮡh.DerefOrNull();
 
     ж<mspan> s = default;
@@ -981,7 +985,8 @@ internal static ж<mspan> allocUserArenaChunk(this ж<mheap> Ꮡh) {
     // kernel guarantees it will be zero-filled on its next use.
     Ꮡh.initSpan(s, spanAllocHeap, spc, @base, userArenaChunkPages, userArenaChunkBytes);
     s.isUserArenaChunk = true;
-    s.elemsize -= userArenaChunkReserveBytes();
+    var evalᴛ1 = userArenaChunkReserveBytes();
+    s.elemsize -= evalᴛ1;
     s.freeindex = 1;
     s.allocCount = 1;
 
@@ -996,7 +1001,8 @@ internal static ж<mspan> allocUserArenaChunk(this ж<mheap> Ꮡh) {
 
     // Adjust size to include redzone.
     if (asanenabled) {
-        s.elemsize -= redZoneSize(s.elemsize);
+        var evalᴛ2 = redZoneSize(s.elemsize);
+        s.elemsize -= evalᴛ2;
     }
 
     // Account for this new arena chunk memory.

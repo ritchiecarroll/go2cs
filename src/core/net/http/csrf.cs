@@ -38,7 +38,7 @@ partial struct CrossOriginProtection {
     internal atomic.Pointer<ServeMux> bypass;
     internal sync.RWMutex trustedMu;
     internal map<@string, bool> trusted;
-    internal atomic.Pointer<ΔHandler> deny;
+    internal atomic.Pointer<Handler> deny;
 }
 
 // NewCrossOriginProtection returns a new [CrossOriginProtection] value.
@@ -55,7 +55,7 @@ public static ж<CrossOriginProtection> NewCrossOriginProtection() {
 // or request handling, and applies to future requests.
 //
 // [Origin]: https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Origin
-public static error AddTrustedOrigin(this ж<CrossOriginProtection> Ꮡc, @string origin) {
+internal static error AddTrustedOrigin⁔(/*this*/ ж<CrossOriginProtection> Ꮡc, @string origin) {
     GoFrame ᒐ = default;
     bool ᒐd1 = false;
     try {
@@ -89,9 +89,9 @@ public static error AddTrustedOrigin(this ж<CrossOriginProtection> Ꮡc, @strin
 partial struct noopHandler {
 }
 
-internal static void ServeHTTP(this noopHandler _Δp0, ResponseWriter _Δp1, ж<Request> _Δp2) { }
+internal static void ServeHTTP⁔(/*this*/ noopHandler _Δp0, ResponseWriter _Δp1, ж<Request> _Δp2) { }
 
-internal static ΔHandler sentinelHandler = new noopHandlerжΔHandler(Ꮡ(new noopHandler()));
+internal static Handler sentinelHandler = new noopHandlerжHandler(Ꮡ(new noopHandler()));
 
 // AddInsecureBypassPattern permits all requests that match the given pattern.
 //
@@ -106,7 +106,7 @@ internal static ΔHandler sentinelHandler = new noopHandlerжΔHandler(Ꮡ(new n
 //
 // AddInsecureBypassPattern can be called concurrently with other methods or
 // request handling, and applies to future requests.
-public static void AddInsecureBypassPattern(this ж<CrossOriginProtection> Ꮡc, @string pattern) {
+internal static void AddInsecureBypassPattern⁔(/*this*/ ж<CrossOriginProtection> Ꮡc, @string pattern) {
     ж<ServeMux> bypass = default;
 
     // Lazily initialize c.bypass
@@ -131,7 +131,7 @@ public static void AddInsecureBypassPattern(this ж<CrossOriginProtection> Ꮡc,
 // or request handling, and applies to future requests.
 //
 // Check does not call the error handler.
-public static void SetDenyHandler(this ж<CrossOriginProtection> Ꮡc, ΔHandler hʗp) {
+internal static void SetDenyHandler⁔(/*this*/ ж<CrossOriginProtection> Ꮡc, Handler hʗp) {
     ref var h = ref heap(hʗp, out var Ꮡh);
 
     if (h == nil) {
@@ -149,7 +149,7 @@ private static readonly @string originˢᵇ = "Origin"u8;
 
 // Check applies cross-origin checks to a request.
 // It returns an error if the request should be rejected.
-public static error Check(this ж<CrossOriginProtection> Ꮡc, ж<Request> Ꮡreq) {
+internal static error Check⁔(/*this*/ ж<CrossOriginProtection> Ꮡc, ж<Request> Ꮡreq) {
     ref var req = ref Ꮡreq.DerefOrNull();
 
     var exprᴛ1 = req.Method;
@@ -204,7 +204,7 @@ internal static error errCrossOriginRequestFromOldBrowser = errors.New("cross-or
 
 // isRequestExempt checks the bypasses which require taking a lock, and should
 // be deferred until the last moment.
-internal static bool isRequestExempt(this ж<CrossOriginProtection> Ꮡc, ж<Request> Ꮡreq) {
+internal static bool isRequestExempt⁔(/*this*/ ж<CrossOriginProtection> Ꮡc, ж<Request> Ꮡreq) {
     GoFrame ᒐ = default;
     bool ᒐd1 = false;
     try {
@@ -234,8 +234,8 @@ internal static bool isRequestExempt(this ж<CrossOriginProtection> Ꮡc, ж<Req
 // If a request fails cross-origin checks, the request is rejected
 // with a 403 Forbidden status or handled with the handler passed
 // to [CrossOriginProtection.SetDenyHandler].
-public static ΔHandler Handler(this ж<CrossOriginProtection> Ꮡc, ΔHandler h) {
-    return new HandlerFuncᴠΔHandler(new HandlerFunc((ResponseWriter w, ж<Request> r) => {
+internal static Handler Handler⁔(/*this*/ ж<CrossOriginProtection> Ꮡc, Handler h) {
+    return new HandlerFuncᴠHandler(new HandlerFunc([GoFunc("(*CrossOriginProtection).Handler.func1")] (ResponseWriter w, ж<Request> r) => {
         var err = Ꮡc.Check(r); if (err != nil) {
             var deny = Ꮡc.Ꮡdeny.Load(); if (deny != nil) {
                 (deny.ValueSlot).ServeHTTP(w, r);

@@ -49,7 +49,7 @@ internal static mptcpStatusDial mptcpUseDefaultDial => /* iota */ 0;
 internal static mptcpStatusDial mptcpEnabledDial => 1;
 internal static mptcpStatusDial mptcpDisabledDial => 2;
 
-internal static bool get(this ref mptcpStatusDial m) {
+internal static bool get⁔(/*this*/ ref mptcpStatusDial m) {
     switch (m) {
     case var ᴛ when ᴛ == mptcpEnabledDial: {
         return true;
@@ -68,7 +68,7 @@ internal static bool get(this ref mptcpStatusDial m) {
     return defaultMPTCPEnabledDial;
 }
 
-internal static void set(this ref mptcpStatusDial m, bool use) {
+internal static void set⁔(/*this*/ ref mptcpStatusDial m, bool use) {
     if (use) {
         m = mptcpEnabledDial;
     } else {
@@ -85,7 +85,7 @@ internal static mptcpStatusListen mptcpUseDefaultListen => /* iota */ 0;
 internal static mptcpStatusListen mptcpEnabledListen => 1;
 internal static mptcpStatusListen mptcpDisabledListen => 2;
 
-internal static bool get(this ref mptcpStatusListen m) {
+internal static bool get⁔(/*this*/ ref mptcpStatusListen m) {
     switch (m) {
     case var ᴛ when ᴛ == mptcpEnabledListen: {
         return true;
@@ -105,7 +105,7 @@ internal static bool get(this ref mptcpStatusListen m) {
     return defaultMPTCPEnabledListen;
 }
 
-internal static void set(this ref mptcpStatusListen m, bool use) {
+internal static void set⁔(/*this*/ ref mptcpStatusListen m, bool use) {
     if (use) {
         m = mptcpEnabledListen;
     } else {
@@ -143,7 +143,7 @@ partial struct Dialer {
     // address. The address must be of a compatible type for the
     // network being dialed.
     // If nil, a local address is automatically chosen.
-    public ΔAddr LocalAddr;
+    public Addr LocalAddr;
     // DualStack previously enabled RFC 6555 Fast Fallback
     // support, also known as "Happy Eyeballs", in which IPv4 is
     // tried soon if IPv6 appears to be misconfigured and
@@ -216,7 +216,7 @@ partial struct Dialer {
     internal mptcpStatusDial mptcpStatus;
 }
 
-internal static bool dualStack(this ref Dialer d) { return d.FallbackDelay >= 0; }
+internal static bool dualStack⁔(/*this*/ ref Dialer d) { return d.FallbackDelay >= 0; }
 
 internal static time.Time minNonzeroTime(time.Time a, time.Time b) {
     if (a.IsZero()) {
@@ -234,7 +234,7 @@ internal static time.Time minNonzeroTime(time.Time a, time.Time b) {
 //   - the context's deadline
 //
 // Or zero, if none of Timeout, Deadline, or context's deadline is set.
-internal static time.Time /*earliest*/ deadline(this ref Dialer d, context.Context ctx, time.Time now) {
+internal static time.Time /*earliest*/ deadline⁔(/*this*/ ref Dialer d, context.Context ctx, time.Time now) {
     time.Time earliest = default;
 
     if (d.Timeout != 0) { // including negative, for historical reasons
@@ -246,7 +246,7 @@ internal static time.Time /*earliest*/ deadline(this ref Dialer d, context.Conte
     return minNonzeroTime(earliest, d.Deadline);
 }
 
-internal static ж<Resolver> resolver(this ref Dialer d) {
+internal static ж<Resolver> resolver⁔(/*this*/ ref Dialer d) {
     if (d.Resolver != nil) {
         return d.Resolver;
     }
@@ -277,7 +277,7 @@ internal static (time.Time, error) partialDeadline(time.Time now, time.Time dead
     return (now.Add(timeout), default);
 }
 
-internal static time.Duration fallbackDelay(this ref Dialer d) {
+internal static time.Duration fallbackDelay⁔(/*this*/ ref Dialer d) {
     if (d.FallbackDelay > 0) {
         return d.FallbackDelay;
     } else {
@@ -291,21 +291,20 @@ internal static (@string afnet, nint proto, error err) parseNetwork(context.Cont
 
     nint i = bytealg.LastIndexByteString(network, (byte)':');
     if (i < 0) { // no colon
-        var exprᴛ1 = network;
         switch (ᐧ) {
-        case {} when exprᴛ1 == "tcp"u8 || exprᴛ1 == "tcp4"u8 || exprᴛ1 == "tcp6"u8: {
+        case {} when network == "tcp"u8 || network == "tcp4"u8 || network == "tcp6"u8: {
             break;
         }
-        case {} when exprᴛ1 == "udp"u8 || exprᴛ1 == "udp4"u8 || exprᴛ1 == "udp6"u8: {
+        case {} when network == "udp"u8 || network == "udp4"u8 || network == "udp6"u8: {
             break;
         }
-        case {} when exprᴛ1 == "ip"u8 || exprᴛ1 == "ip4"u8 || exprᴛ1 == "ip6"u8: {
+        case {} when network == "ip"u8 || network == "ip4"u8 || network == "ip6"u8: {
             if (needsProto) {
                 return ("", 0, ((UnknownNetworkError)network));
             }
             break;
         }
-        case {} when exprᴛ1 == "unix"u8 || exprᴛ1 == "unixgram"u8 || exprᴛ1 == "unixpacket"u8: {
+        case {} when network == "unix"u8 || network == "unixgram"u8 || network == "unixpacket"u8: {
             break;
         }
         default: {
@@ -314,9 +313,8 @@ internal static (@string afnet, nint proto, error err) parseNetwork(context.Cont
         return (network, 0, default);
     }
     afnet = network.slice(0, i);
-    var exprᴛ2 = afnet;
     switch (ᐧ) {
-    case {} when exprᴛ2 == "ip"u8 || exprᴛ2 == "ip4"u8 || exprᴛ2 == "ip6"u8: {
+    case {} when afnet == "ip"u8 || afnet == "ip4"u8 || afnet == "ip6"u8: {
         @string protostr = network.slice(i + 1);
         var (protoΔ2, iΔ2, ok) = dtoi(protostr);
         if (!ok || iΔ2 != len(protostr)) {
@@ -333,7 +331,7 @@ internal static (@string afnet, nint proto, error err) parseNetwork(context.Cont
 // resolveAddrList resolves addr using hint and returns a list of
 // addresses. The result contains at least one address when error is
 // nil.
-internal static (addrList, error) resolveAddrList(this ж<Resolver> Ꮡr, context.Context ctx, @string op, @string network, @string addr, ΔAddr hint) {
+internal static (addrList, error) resolveAddrList⁔(/*this*/ ж<Resolver> Ꮡr, context.Context ctx, @string op, @string network, @string addr, Addr hint) {
     var (afnet, _, err) = parseNetwork(ctx, network, true);
     if (err != nil) {
         return (default, err);
@@ -341,9 +339,8 @@ internal static (addrList, error) resolveAddrList(this ж<Resolver> Ꮡr, contex
     if (op == "dial"u8 && addr == ""u8) {
         return (default, errMissingAddress);
     }
-    var exprᴛ1 = afnet;
     switch (ᐧ) {
-    case {} when exprᴛ1 == "unix"u8 || exprᴛ1 == "unixgram"u8 || exprᴛ1 == "unixpacket"u8: {
+    case {} when afnet == "unix"u8 || afnet == "unixgram"u8 || afnet == "unixpacket"u8: {
         var (addrΔ2, errΔ2) = ResolveUnixAddr(afnet, addr);
         if (errΔ2 != nil) {
             return (default, errΔ2);
@@ -351,7 +348,7 @@ internal static (addrList, error) resolveAddrList(this ж<Resolver> Ꮡr, contex
         if (op == "dial"u8 && hint != nil && addrΔ2.Network() != hint.Network()) {
             return (default, new AddrErrorжerror(Ꮡ(new AddrError(Err: "mismatched local address type", Addr: hint.String()))));
         }
-        return (new addrList(new ΔAddr[]{new UnixAddrжΔAddr(addrΔ2)}.slice()), default);
+        return (new addrList(new Addr[]{new UnixAddrжAddr(addrΔ2)}.slice()), default);
     }}
     (var addrs, err) = Ꮡr.internetAddrList(ctx, afnet, addr);
     if (err != nil || op != "dial"u8 || hint == nil) {
@@ -378,7 +375,7 @@ internal static (addrList, error) resolveAddrList(this ж<Resolver> Ꮡr, contex
         break;
     }}
     var naddrs = addrs[..0];
-    foreach (var (_, addrΔ3) in range<ΔAddr>(addrs)) {
+    foreach (var (_, addrΔ3) in range<Addr>(addrs)) {
         if (addrΔ3.Network() != hint.Network()) {
             return (default, new AddrErrorжerror(Ꮡ(new AddrError(Err: "mismatched local address type", Addr: hint.String()))));
         }
@@ -387,21 +384,21 @@ internal static (addrList, error) resolveAddrList(this ж<Resolver> Ꮡr, contex
             if (!wildcard && !addrΔ4.isWildcard() && !addrΔ4.IP.matchAddrFamily(tcp.IP)) {
                 continue;
             }
-            naddrs = append(naddrs, (ΔAddr)(new TCPAddrжΔAddr(addrΔ4)));
+            naddrs = append(naddrs, (Addr)(new TCPAddrжAddr(addrΔ4)));
             break;
         }
         case ж<UDPAddr> addrΔ4: {
             if (!wildcard && !addrΔ4.isWildcard() && !addrΔ4.IP.matchAddrFamily(udp.IP)) {
                 continue;
             }
-            naddrs = append(naddrs, (ΔAddr)(new UDPAddrжΔAddr(addrΔ4)));
+            naddrs = append(naddrs, (Addr)(new UDPAddrжAddr(addrΔ4)));
             break;
         }
         case ж<IPAddr> addrΔ4: {
             if (!wildcard && !addrΔ4.isWildcard() && !addrΔ4.IP.matchAddrFamily(ip.IP)) {
                 continue;
             }
-            naddrs = append(naddrs, (ΔAddr)(new IPAddrжΔAddr(addrΔ4)));
+            naddrs = append(naddrs, (Addr)(new IPAddrжAddr(addrΔ4)));
             break;
         }}
     }
@@ -415,7 +412,7 @@ internal static (addrList, error) resolveAddrList(this ж<Resolver> Ꮡr, contex
 //
 // This method doesn't check if MPTCP is supported by the operating
 // system or not.
-public static bool MultipathTCP(this ref Dialer d) {
+internal static bool MultipathTCP⁔(/*this*/ ref Dialer d) {
     return d.mptcpStatus.get();
 }
 
@@ -425,7 +422,7 @@ public static bool MultipathTCP(this ref Dialer d) {
 //
 // If MPTCP is not available on the host or not supported by the server,
 // the Dial methods will fall back to TCP.
-public static void SetMultipathTCP(this ref Dialer d, bool use) {
+internal static void SetMultipathTCP⁔(/*this*/ ref Dialer d, bool use) {
     d.mptcpStatus.set(use);
 }
 
@@ -511,7 +508,7 @@ partial struct sysDialer {
 //
 // Dial uses [context.Background] internally; to specify the context, use
 // [Dialer.DialContext].
-public static (Conn, error) Dial(this ж<Dialer> Ꮡd, @string network, @string address) {
+internal static (Conn, error) Dial⁔(/*this*/ ж<Dialer> Ꮡd, @string network, @string address) {
     return Ꮡd.DialContext(context.Background(), network, address);
 }
 
@@ -537,7 +534,7 @@ private static readonly @string dialˢᵇ = "dial"u8;
 //
 // See func [Dial] for a description of the network and address
 // parameters.
-public static (Conn, error) DialContext(this ж<Dialer> Ꮡd, context.Context ctx, @string network, @string address) {
+internal static (Conn, error) DialContext⁔(/*this*/ ж<Dialer> Ꮡd, context.Context ctx, @string network, @string address) {
     GoFrame ᒐ = default;
     try {
         ref var d = ref Ꮡd.DerefOrNull();
@@ -580,13 +577,13 @@ public static (Conn, error) DialContext(this ж<Dialer> Ꮡd, context.Context ct
     finally { ᒐ.Run(); }
 }
 
-internal static partial (context.Context, Action) dialCtx(this ref Dialer d, context.Context ctx) {
+internal static partial (context.Context, context.CancelFunc) dialCtx⁔(/*this*/ ref Dialer d, context.Context ctx) {
     if (ctx == nil) {
         throw panic("nil context");
     }
     var deadline = d.deadline(ctx, time.Now());
-    Action cancel1 = default;
-    Action cancel2 = default;
+    context.CancelFunc cancel1 = default;
+    context.CancelFunc cancel2 = default;
     if (!deadline.IsZero()) {
         testHookStepTime();
         var (dΔ1, ok) = ctx.Deadline(); if (!ok || deadline.Before(dΔ1)) {
@@ -601,11 +598,11 @@ internal static partial (context.Context, Action) dialCtx(this ref Dialer d, con
             var cancel2ʗ1 = cancel2Δ1;
             var oldCancelʗ1 = oldCancel;
             var subCtxʗ1 = subCtx;
-            goǃ(() => {
-                var selᴛ3 = oldCancelʗ1;
+            goǃ([GoFunc("(*Dialer).dialCtx.func1")] () => {
+                var oldCancelᴛ1 = oldCancelʗ1;
                 var selᴛ4 = subCtxʗ1.Done();
-                switch (select(ᐸꟷ(selᴛ3, ꓸꓸꓸ), ᐸꟷ(selᴛ4, ꓸꓸꓸ))) {
-                case 0 when selᴛ3.ꟷᐳ(out _): {
+                switch (select(ᐸꟷ(oldCancelᴛ1, ꓸꓸꓸ), ᐸꟷ(selᴛ4, ꓸꓸꓸ))) {
+                case 0 when oldCancelᴛ1.ꟷᐳ(out _): {
                     cancel2ʗ1();
                     break;
                 }
@@ -618,7 +615,7 @@ internal static partial (context.Context, Action) dialCtx(this ref Dialer d, con
     }
     var cancel1ʗ1 = cancel1;
     var cancel2ʗ2 = cancel2;
-    return (ctx, () => {
+    return (ctx, [GoFunc("(*Dialer).dialCtx.func2")] () => {
         if (cancel1ʗ1 != nil) {
             cancel1ʗ1();
         }
@@ -636,7 +633,7 @@ internal static partial (context.Context, Action) dialCtx(this ref Dialer d, con
 // connection.
 //
 // The network must be a TCP network name; see func Dial for details.
-public static (ж<TCPConn>, error) DialTCP(this ж<Dialer> Ꮡd, context.Context ctx, @string network, netip.AddrPort laddr, netip.AddrPort raddr) {
+internal static (ж<TCPConn>, error) DialTCP⁔(/*this*/ ж<Dialer> Ꮡd, context.Context ctx, @string network, netip.AddrPort laddr, netip.AddrPort raddr) {
     GoFrame ᒐ = default;
     try {
         ref var d = ref Ꮡd.DerefOrNull();
@@ -644,7 +641,15 @@ public static (ж<TCPConn>, error) DialTCP(this ж<Dialer> Ꮡd, context.Context
         (ctx, var cancel) = d.dialCtx(ctx);
         var cancelʗ1 = cancel;
         defer(() => cancelʗ1(), ref ᒐ);
-        return dialTCP(ctx, Ꮡd, network, TCPAddrFromAddrPort(laddr), TCPAddrFromAddrPort(raddr));
+        ж<TCPAddr> laddrTCP = default;
+        ж<TCPAddr> raddrTCP = default;
+        if (laddr.IsValid()) {
+            laddrTCP = TCPAddrFromAddrPort(laddr);
+        }
+        if (raddr.IsValid()) {
+            raddrTCP = TCPAddrFromAddrPort(raddr);
+        }
+        return dialTCP(ctx, Ꮡd, network, laddrTCP, raddrTCP);
     }
     catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
     finally { ᒐ.Run(); }
@@ -658,7 +663,7 @@ public static (ж<TCPConn>, error) DialTCP(this ж<Dialer> Ꮡd, context.Context
 // connection.
 //
 // The network must be a UDP network name; see func Dial for details.
-public static (ж<UDPConn>, error) DialUDP(this ж<Dialer> Ꮡd, context.Context ctx, @string network, netip.AddrPort laddr, netip.AddrPort raddr) {
+internal static (ж<UDPConn>, error) DialUDP⁔(/*this*/ ж<Dialer> Ꮡd, context.Context ctx, @string network, netip.AddrPort laddr, netip.AddrPort raddr) {
     GoFrame ᒐ = default;
     try {
         ref var d = ref Ꮡd.DerefOrNull();
@@ -666,7 +671,15 @@ public static (ж<UDPConn>, error) DialUDP(this ж<Dialer> Ꮡd, context.Context
         (ctx, var cancel) = d.dialCtx(ctx);
         var cancelʗ1 = cancel;
         defer(() => cancelʗ1(), ref ᒐ);
-        return dialUDP(ctx, Ꮡd, network, UDPAddrFromAddrPort(laddr), UDPAddrFromAddrPort(raddr));
+        ж<UDPAddr> laddrUDP = default;
+        ж<UDPAddr> raddrUDP = default;
+        if (laddr.IsValid()) {
+            laddrUDP = UDPAddrFromAddrPort(laddr);
+        }
+        if (raddr.IsValid()) {
+            raddrUDP = UDPAddrFromAddrPort(raddr);
+        }
+        return dialUDP(ctx, Ꮡd, network, laddrUDP, raddrUDP);
     }
     catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
     finally { ᒐ.Run(); }
@@ -680,7 +693,7 @@ public static (ж<UDPConn>, error) DialUDP(this ж<Dialer> Ꮡd, context.Context
 // connection.
 //
 // The network must be an IP network name; see func Dial for details.
-public static (ж<IPConn>, error) DialIP(this ж<Dialer> Ꮡd, context.Context ctx, @string network, netipꓸAddr laddr, netipꓸAddr raddr) {
+internal static (ж<IPConn>, error) DialIP⁔(/*this*/ ж<Dialer> Ꮡd, context.Context ctx, @string network, netip.Addr laddr, netip.Addr raddr) {
     GoFrame ᒐ = default;
     try {
         ref var d = ref Ꮡd.DerefOrNull();
@@ -688,7 +701,15 @@ public static (ж<IPConn>, error) DialIP(this ж<Dialer> Ꮡd, context.Context c
         (ctx, var cancel) = d.dialCtx(ctx);
         var cancelʗ1 = cancel;
         defer(() => cancelʗ1(), ref ᒐ);
-        return dialIP(ctx, Ꮡd, network, ipAddrFromAddr(laddr), ipAddrFromAddr(raddr));
+        ж<IPAddr> laddrIP = default;
+        ж<IPAddr> raddrIP = default;
+        if (laddr.IsValid()) {
+            laddrIP = ipAddrFromAddr(laddr);
+        }
+        if (raddr.IsValid()) {
+            raddrIP = ipAddrFromAddr(raddr);
+        }
+        return dialIP(ctx, Ꮡd, network, laddrIP, raddrIP);
     }
     catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
     finally { ᒐ.Run(); }
@@ -702,7 +723,7 @@ public static (ж<IPConn>, error) DialIP(this ж<Dialer> Ꮡd, context.Context c
 // connection.
 //
 // The network must be a Unix network name; see func Dial for details.
-public static (ж<UnixConn>, error) DialUnix(this ж<Dialer> Ꮡd, context.Context ctx, @string network, ж<UnixAddr> laddr, ж<UnixAddr> raddr) {
+internal static (ж<UnixConn>, error) DialUnix⁔(/*this*/ ж<Dialer> Ꮡd, context.Context ctx, @string network, ж<UnixAddr> laddr, ж<UnixAddr> raddr) {
     GoFrame ᒐ = default;
     try {
         ref var d = ref Ꮡd.DerefOrNull();
@@ -727,7 +748,7 @@ internal partial struct dialParallel_dialResult /*dyn*/ {
 // head start. It returns the first established connection and
 // closes the others. Otherwise it returns an error from the first
 // primary address.
-internal static partial (Conn, error) dialParallel(this ж<sysDialer> Ꮡsd, context.Context ctx, addrList primaries, addrList fallbacks) {
+internal static partial (Conn, error) dialParallel⁔(/*this*/ ж<sysDialer> Ꮡsd, context.Context ctx, addrList primaries, addrList fallbacks) {
     GoFrame ᒐ = default;
     try {
         if (len(fallbacks) == 0) {
@@ -735,26 +756,26 @@ internal static partial (Conn, error) dialParallel(this ж<sysDialer> Ꮡsd, con
         }
 
         var returned = new channel<EmptyStruct>(0);
-        defer(ᴛ1 => builtin.close(ᴛ1), returned, ref ᒐ);
+        defer(ᴛ1 => close(ᴛ1), returned, ref ᒐ);
         var results = new channel<dialParallel_dialResult>(0); // unbuffered
 
         var fallbacksʗ1 = fallbacks;
         var primariesʗ1 = primaries;
         var resultsʗ1 = results;
         var returnedʗ1 = returned;
-        void startRacer(context.Context ctxΔ1, bool primaryΔ1) {
+        [GoFunc("(*sysDialer).dialParallel.func1")] void startRacer(context.Context ctxΔ1, bool primaryΔ1) {
             var ras = primariesʗ1;
             if (!primaryΔ1) {
                 ras = fallbacksʗ1;
             }
             var (c, err) = Ꮡsd.dialSerial(ctxΔ1, ras);
-            var selᴛ5 = resultsʗ1.ᐸꟷ(new dialParallel_dialResult(Conn: c, error: err, primary: primaryΔ1, done: true), ꓸꓸꓸ);
-            var selᴛ6 = returnedʗ1;
-            switch (select(selᴛ5, ᐸꟷ(selᴛ6, ꓸꓸꓸ))) {
+            var resultsᴛ1 = resultsʗ1.ᐸꟷ(new dialParallel_dialResult(Conn: c, error: err, primary: primaryΔ1, done: true), ꓸꓸꓸ);
+            var returnedᴛ1 = returnedʗ1;
+            switch (select(resultsᴛ1, ᐸꟷ(returnedᴛ1, ꓸꓸꓸ))) {
             case 0: {
                 break;
             }
-            case 1 when selᴛ6.ꟷᐳ(out _): {
+            case 1 when returnedᴛ1.ꟷᐳ(out _): {
                 if (c != nil) {
                     c.Close();
                 }
@@ -779,8 +800,8 @@ internal static partial (Conn, error) dialParallel(this ж<sysDialer> Ꮡsd, con
 
         for (;;) {
             var selᴛ7 = fallbackTimer.C;
-            var selᴛ8 = results;
-            switch (select(ᐸꟷ(selᴛ7, ꓸꓸꓸ), ᐸꟷ(selᴛ8, ꓸꓸꓸ))) {
+            var resultsᴛ2 = results;
+            switch (select(ᐸꟷ(selᴛ7, ꓸꓸꓸ), ᐸꟷ(resultsᴛ2, ꓸꓸꓸ))) {
             case 0 when selᴛ7.ꟷᐳ(out _): {
                 var (fallbackCtx, fallbackCancel) = context.WithCancel(ctx);
                 var fallbackCancelʗ1 = fallbackCancel;
@@ -789,7 +810,7 @@ internal static partial (Conn, error) dialParallel(this ж<sysDialer> Ꮡsd, con
                 goǃ(startRacerʗ2, fallbackCtx, (bool)false);
                 break;
             }
-            case 1 when selᴛ8.ꟷᐳ(out var res): {
+            case 1 when resultsᴛ2.ꟷᐳ(out var res): {
                 if (res.error == nil) {
                     return (res.Conn, default);
                 }
@@ -818,18 +839,20 @@ internal static partial (Conn, error) dialParallel(this ж<sysDialer> Ꮡsd, con
 
 // dialSerial connects to a list of addresses in sequence, returning
 // either the first successful connection, or the first error.
-internal static (Conn, error) dialSerial(this ж<sysDialer> Ꮡsd, context.Context ctx, addrList ras) {
+internal static (Conn, error) dialSerial⁔(/*this*/ ж<sysDialer> Ꮡsd, context.Context ctx, addrList ras) {
     GoFrame ᒐ = default;
     try {
         ref var sd = ref Ꮡsd.DerefOrNull();
 
         error firstErr = default; // The error from the first address is most relevant.
 
-        foreach (var (i, ra) in range<ΔAddr>(ras)) {
+        foreach (var (i, ra) in range<Addr>(ras)) {
             var selᴛ9 = ctx.Done();
-            switch (trySelect(ᐸꟷ(selᴛ9, ꓸꓸꓸ))) {
+            switch (builtin.trySelect(ᐸꟷ(selᴛ9, ꓸꓸꓸ))) {
             case 0 when selᴛ9.ꟷᐳ(out _): {
-                return (default, new OpErrorжerror(Ꮡ(new OpError(Op: "dial", Net: sd.network, Source: sd.LocalAddr, Addr: ra, Err: mapErr(ctx.Err())))));
+                var evalᴛ1 = ctx.Err();
+                var evalᴛ2 = mapErr(evalᴛ1);
+                return (default, new OpErrorжerror(Ꮡ(new OpError(Op: "dial", Net: sd.network, Source: sd.LocalAddr, Addr: ra, Err: evalᴛ2))));
             }
             default: {
                 break;
@@ -847,7 +870,7 @@ internal static (Conn, error) dialSerial(this ж<sysDialer> Ꮡsd, context.Conte
                         break;
                     }
                     if (partialDeadlineΔ1.Before(deadline)) {
-                        Action cancel = default;
+                        context.CancelFunc cancel = default;
                         (dialCtx, cancel) = context.WithDeadline(ctx, partialDeadlineΔ1);
                         var cancelʗ1 = cancel;
                         defer(() => cancelʗ1(), ref ᒐ);
@@ -875,7 +898,7 @@ internal static (Conn, error) dialSerial(this ж<sysDialer> Ꮡsd, context.Conte
 
 // dialSingle attempts to establish and returns a single connection to
 // the destination address.
-internal static (Conn c, error err) dialSingle(this ж<sysDialer> Ꮡsd, context.Context ctx, ΔAddr ra) {
+internal static (Conn c, error err) dialSingle⁔(/*this*/ ж<sysDialer> Ꮡsd, context.Context ctx, Addr ra) {
     Conn c = default;
     error err = default;
     GoFrame ᒐ = default;
@@ -890,7 +913,7 @@ internal static (Conn c, error err) dialSingle(this ж<sysDialer> Ꮡsd, context
             }
             if (trace.ConnectDone != nil) {
                 var traceʗ1 = trace;
-                defer(() => {
+                defer([GoFunc("(*sysDialer).dialSingle.func1")] () => {
                     traceʗ1.ConnectDone(Ꮡsd.Value.network, raStr, err);
                 }, ref ᒐ);
             }
@@ -979,7 +1002,7 @@ partial struct ListenConfig {
 //
 // This method doesn't check if MPTCP is supported by the operating
 // system or not.
-public static bool MultipathTCP(this ref ListenConfig lc) {
+internal static bool MultipathTCP⁔(/*this*/ ref ListenConfig lc) {
     return lc.mptcpStatus.get();
 }
 
@@ -989,7 +1012,7 @@ public static bool MultipathTCP(this ref ListenConfig lc) {
 //
 // If MPTCP is not available on the host or not supported by the client,
 // the Listen method will fall back to TCP.
-public static void SetMultipathTCP(this ref ListenConfig lc, bool use) {
+internal static void SetMultipathTCP⁔(/*this*/ ref ListenConfig lc, bool use) {
     lc.mptcpStatus.set(use);
 }
 
@@ -1004,7 +1027,7 @@ private static readonly @string listenˢᵇ = "listen"u8;
 //
 // The ctx argument is used while resolving the address on which to listen;
 // it does not affect the returned Listener.
-public static (Listener, error) Listen(this ref ListenConfig lc, context.Context ctx, @string network, @string address) {
+internal static (Listener, error) Listen⁔(/*this*/ ref ListenConfig lc, context.Context ctx, @string network, @string address) {
     var (addrs, err) = DefaultResolver.resolveAddrList(ctx, listenˢ, network, address, default);
     if (err != nil) {
         return (default, new OpErrorжerror(Ꮡ(new OpError(Op: "listen", Net: network, Source: default, Addr: default, Err: err))));
@@ -1049,7 +1072,7 @@ public static (Listener, error) Listen(this ref ListenConfig lc, context.Context
 //
 // The ctx argument is used while resolving the address on which to listen;
 // it does not affect the returned PacketConn.
-public static (PacketConn, error) ListenPacket(this ref ListenConfig lc, context.Context ctx, @string network, @string address) {
+internal static (PacketConn, error) ListenPacket⁔(/*this*/ ref ListenConfig lc, context.Context ctx, @string network, @string address) {
     var (addrs, err) = DefaultResolver.resolveAddrList(ctx, listenˢ, network, address, default);
     if (err != nil) {
         return (default, new OpErrorжerror(Ꮡ(new OpError(Op: "listen", Net: network, Source: default, Addr: default, Err: err))));

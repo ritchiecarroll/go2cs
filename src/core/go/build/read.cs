@@ -16,7 +16,7 @@ using strconv = strconv_package;
 using strings = strings_package;
 using unicode = unicode_package;
 using utf8 = global::go.unicode.utf8_package;
-/* blank import: unsafe_package (side effects only; no using emitted — a `using _` alias hijacks C# discards) */ // for linkname
+/* import _ "unsafe" (nothing to initialize) */ // for linkname
 using global::go.go;
 using global::go.unicode;
 
@@ -29,7 +29,7 @@ partial struct importReader {
     internal error err;
     internal bool eof;
     internal nint nerr;
-    internal tokenꓸPosition pos;
+    internal token.Position pos;
 }
 
 internal static slice<byte> bom = [0xef, 0xbb, 0xbf];
@@ -45,7 +45,7 @@ internal static ж<importReader> newImportReader(@string name, io.Reader r) {
     }
     return Ꮡ(new importReader(
         b: b,
-        pos: new tokenꓸPosition(
+        pos: new token.Position(
             Filename: name,
             Line: 1,
             Column: 1
@@ -61,7 +61,7 @@ internal static error errSyntax = errors.New("syntax error");
 internal static error errNUL = errors.New("unexpected NUL in input");
 
 // syntaxError records a syntax error, but only if an I/O error has not already been recorded.
-internal static void syntaxError(this ref importReader r) {
+internal static void syntaxError⁔(/*this*/ ref importReader r) {
     if (r.err == nil) {
         r.err = errSyntax;
     }
@@ -69,7 +69,7 @@ internal static void syntaxError(this ref importReader r) {
 
 // readByte reads the next byte from the input, saves it in buf, and returns it.
 // If an error occurs, readByte records the error in r.err and returns 0.
-internal static byte readByte(this ref importReader r) {
+internal static byte readByte⁔(/*this*/ ref importReader r) {
     var (c, err) = r.b.ReadByte();
     if (err == nil) {
         r.buf = append(r.buf, c);
@@ -89,7 +89,7 @@ internal static byte readByte(this ref importReader r) {
 }
 
 // readRest reads the entire rest of the file into r.buf.
-internal static void readRest(this ref importReader r) {
+internal static void readRest⁔(/*this*/ ref importReader r) {
     for (;;) {
         if (len(r.buf) == cap(r.buf)) {
             // Grow the buffer
@@ -110,7 +110,7 @@ internal static void readRest(this ref importReader r) {
 
 // peekByte returns the next byte from the input reader but does not advance beyond it.
 // If skipSpace is set, peekByte skips leading spaces and comments.
-internal static byte peekByte(this ref importReader r, bool skipSpace) {
+internal static byte peekByte⁔(/*this*/ ref importReader r, bool skipSpace) {
     if (r.err != nil) {
         r.nerr++; if (r.nerr > 10000) {
             throw panic("go/build: import reader looping");
@@ -164,7 +164,7 @@ internal static byte peekByte(this ref importReader r, bool skipSpace) {
 }
 
 // nextByte is like peekByte but advances beyond the returned byte.
-internal static byte nextByte(this ref importReader r, bool skipSpace) {
+internal static byte nextByte⁔(/*this*/ ref importReader r, bool skipSpace) {
     var c = r.peekByte(skipSpace);
     r.peek = 0;
     return c;
@@ -172,7 +172,7 @@ internal static byte nextByte(this ref importReader r, bool skipSpace) {
 
 // readKeyword reads the given keyword from the input.
 // If the keyword is not present, readKeyword records a syntax error.
-internal static void readKeyword(this ref importReader r, @string kw) {
+internal static void readKeyword⁔(/*this*/ ref importReader r, @string kw) {
     r.peekByte(true);
     for (nint i = 0; i < len(kw); i++) {
         if (r.nextByte(false) != kw[i]) {
@@ -187,7 +187,7 @@ internal static void readKeyword(this ref importReader r, @string kw) {
 
 // readIdent reads an identifier from the input.
 // If an identifier is not present, readIdent records a syntax error.
-internal static void readIdent(this ref importReader r) {
+internal static void readIdent⁔(/*this*/ ref importReader r) {
     var c = r.peekByte(true);
     if (!isIdent(c)) {
         r.syntaxError();
@@ -200,7 +200,7 @@ internal static void readIdent(this ref importReader r) {
 
 // readString reads a quoted string literal from the input.
 // If an identifier is not present, readString records a syntax error.
-internal static void readString(this ref importReader r) {
+internal static void readString⁔(/*this*/ ref importReader r) {
     switch (r.nextByte(true)) {
     case (byte)'`': {
         while (r.err == nil) {
@@ -236,7 +236,7 @@ internal static void readString(this ref importReader r) {
 
 // readImport reads an import clause - optional identifier followed by quoted string -
 // from the input.
-internal static void readImport(this ref importReader r) {
+internal static void readImport⁔(/*this*/ ref importReader r) {
     var c = r.peekByte(true);
     if (c == '.') {
         r.peek = 0;
@@ -349,7 +349,8 @@ internal static error readGoInfo(io.Reader f, ref fileInfo info) {
             if (!isValidImport(path)) {
                 // The parser used to return a parse error for invalid import paths, but
                 // no longer does, so check for and create the error here instead.
-                info.parseErr = new scanner_ΔErrorᴠerror(new scannerꓸError(Pos: info.fset.Position(spec.Pos()), Msg: "invalid import path: "u8 + path));
+                var evalᴛ1 = spec.Pos();
+                info.parseErr = new scanner_Errorᴠerror(new scanner.Error(Pos: info.fset.Position(evalᴛ1), Msg: "invalid import path: "u8 + path));
                 info.imports = default;
                 return default;
             }
@@ -361,7 +362,8 @@ internal static error readGoInfo(io.Reader f, ref fileInfo info) {
             if (doc == nil && len(d.Specs) == 1) {
                 doc = d.Doc;
             }
-            info.imports = append(info.imports, new fileImport(path, spec.Pos(), doc));
+            var evalᴛ2 = spec.Pos();
+            info.imports = append(info.imports, new fileImport(path, evalᴛ2, doc));
         }
     }
 
@@ -372,7 +374,8 @@ internal static error readGoInfo(io.Reader f, ref fileInfo info) {
         }
         foreach (var (_, c) in range(group.List)) {
             if (strings.HasPrefix(c.Text, "//go:")) {
-                info.directives = append(info.directives, new Directive(c.Text, info.fset.Position(c.Slash)));
+                var evalᴛ3 = info.fset.Position(c.Slash);
+                info.directives = append(info.directives, new Directive(c.Text, evalᴛ3));
             }
         }
     }
@@ -431,7 +434,7 @@ internal static bool isValidImport(@string s) {
 // parseGoEmbed parses a "//go:embed" to extract the glob patterns.
 // It accepts unquoted space-separated patterns as well as double-quoted and back-quoted Go strings.
 // This must match the behavior of cmd/compile/internal/noder.go.
-internal static (slice<fileEmbed>, error) parseGoEmbed(ж<token.FileSet> fset, tokenꓸPos pos, @string comment) {
+internal static (slice<fileEmbed>, error) parseGoEmbed(ж<token.FileSet> fset, token.Pos pos, @string comment) {
     var (dir, ok) = ast.ParseDirective(pos, comment);
     if (!ok || dir.Tool != "go"u8 || dir.Name != "embed"u8) {
         return (default, default);

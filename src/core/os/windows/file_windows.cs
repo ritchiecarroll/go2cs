@@ -36,7 +36,7 @@ partial struct @file {
 }
 
 // fd is the Windows implementation of Fd.
-internal static uintptr fd(this ж<File> Ꮡfile) {
+internal static uintptr fd⁔(/*this*/ ж<File> Ꮡfile) {
     ref var @file = ref Ꮡfile.DerefOrNull();
 
     if (Ꮡfile == nil) {
@@ -79,7 +79,7 @@ private static readonly @string fileNetˢᵇ = "file+net"u8;
 // newFile returns a new File with the given file handle and name.
 // Unlike NewFile, it does not check that h is syscall.InvalidHandle.
 // If nonBlocking is true, it tries to add the file to the runtime poller.
-internal static ж<File> newFile(syscallꓸHandle h, @string name, newFileKind kind, bool nonBlocking) {
+internal static ж<File> newFile(syscall.Handle h, @string name, newFileKind kind, bool nonBlocking) {
     @string typ = fileˢ;
     switch (kind) {
     case var ᴛ when ᴛ == kindNewFile || ᴛ == kindOpenFile: {
@@ -136,7 +136,7 @@ internal static ж<File> newFile(syscallꓸHandle h, @string name, newFileKind k
         name: name
     ))
     ));
-    runtime.SetFinalizer(f.@file.OrTypedNil(), ((Func<ж<@file>, error>)(close)));
+    runtime.SetFinalizer(f.@file.OrTypedNil(), ((Func<ж<@file>, error>)(os_package.close⁔)));
 
     // Ignore initialization errors.
     // Assume any problems will show up in later I/O.
@@ -145,13 +145,13 @@ internal static ж<File> newFile(syscallꓸHandle h, @string name, newFileKind k
 }
 
 // newConsoleFile creates new File that will be used as console.
-internal static ж<File> newConsoleFile(syscallꓸHandle h, @string name) {
+internal static ж<File> newConsoleFile(syscall.Handle h, @string name) {
     return newFile(h, name, kindConsole, false);
 }
 
 // newFileFromNewFile is called by [NewFile].
 internal static ж<File> newFileFromNewFile(uintptr fd, @string name) {
-    var h = (syscallꓸHandle)fd;
+    var h = (syscall.Handle)fd;
     if (h == syscall.InvalidHandle) {
         return default;
     }
@@ -163,7 +163,7 @@ internal static ж<File> newFileFromNewFile(uintptr fd, @string name) {
 // instead of [syscall.CloseHandle].
 //
 //go:linkname net_newWindowsFile net.newWindowsFile
-public static ж<File> net_newWindowsFile(syscallꓸHandle h, @string name) {
+public static ж<File> net_newWindowsFile(syscall.Handle h, @string name) {
     if (h == syscall.InvalidHandle) {
         throw panic("invalid FD");
     }
@@ -196,7 +196,7 @@ internal static (ж<File>, error) openDirNolog(@string name) {
     return openFileNolog(name, (nint)(O_RDONLY | (nint)windows.O_DIRECTORY), 0);
 }
 
-internal static error close(this ж<@file> Ꮡfile) {
+internal static error close⁔(/*this*/ ж<@file> Ꮡfile) {
     ref var @file = ref Ꮡfile.DerefOrNull();
 
     if (Ꮡfile == nil) {
@@ -222,7 +222,7 @@ internal static error close(this ж<@file> Ꮡfile) {
 // according to whence: 0 means relative to the origin of the file, 1 means
 // relative to the current offset, and 2 means relative to the end.
 // It returns the new offset and an error, if any.
-internal static (int64 ret, error err) seek(this ж<File> Ꮡf, int64 offset, nint whence) {
+internal static (int64 ret, error err) seek⁔(/*this*/ ж<File> Ꮡf, int64 offset, nint whence) {
     int64 ret = default;
     error err = default;
 
@@ -308,7 +308,7 @@ internal static error rename(@string oldname, @string newname) {
 // It returns the files and an error, if any. The Windows handles underlying
 // the returned files are marked as inheritable by child processes.
 public static (ж<File> r, ж<File> w, error err) Pipe() {
-    array<syscallꓸHandle> p = new(2);
+    array<syscall.Handle> p = new(2);
     var e = syscall.Pipe(p[..]);
     if (e != nil) {
         return (default, default, NewSyscallError(pipeˢ, e));
@@ -317,7 +317,7 @@ public static (ж<File> r, ж<File> w, error err) Pipe() {
     return (newFile(p[0], "|0", kindPipe, false), newFile(p[1], "|1", kindPipe, false), default);
 }
 
-internal static Func<bool> useGetTempPath2 = Δsync.OnceValue(bool () => windows.ErrorLoadingGetTempPath2() == nil);
+internal static Func<bool> useGetTempPath2 = Δsync.OnceValue([GoFunc("init.func2")] bool () => windows.ErrorLoadingGetTempPath2() == nil);
 
 internal static @string tempDir() {
     var getTempPath = syscall.GetTempPath;
@@ -426,7 +426,7 @@ public static error Symlink(@string oldname, @string newname) {
 // openSymlink calls CreateFile Windows API with FILE_FLAG_OPEN_REPARSE_POINT
 // parameter, so that Windows does not follow symlink, if path is a symlink.
 // openSymlink returns opened file handle.
-internal static (syscallꓸHandle, error) openSymlink(@string path) {
+internal static (syscall.Handle, error) openSymlink(@string path) {
     var (p, err) = syscall.UTF16PtrFromString(path);
     if (err != nil) {
         return (0, err);

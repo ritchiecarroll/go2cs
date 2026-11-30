@@ -73,6 +73,7 @@ High level timeline of the project's major turning points; the tags carry the de
 | 2022-03-13 | [`v0.1.2` release](NEWS.md#march-13-2022--v012-release) | [`v0.1.2`](https://github.com/ritchiecarroll/go2cs/releases/tag/v0.1.2) | The mature ANTLR4-era converter, tagged. |
 | 2025-01-12 | [The converter is rewritten in Go](NEWS.md#january-12-2025--the-converter-is-rewritten-in-go-go2cs-version-2) | `87465f5f5` | Rebuilt on `go/ast` + `go/types`, with the `golib` runtime library and Roslyn source generators supplying Go's semantics. |
 | 2025-05-05 | [First full standard-library auto-conversion](NEWS.md#may-5-2025--first-full-standard-library-auto-conversion) | `6ca1c45b7` · [`full-conversion-2025-05`](https://github.com/ritchiecarroll/go2cs/releases/tag/full-conversion-2025-05) (`cc14584c7`) | Every Go file gets a C# file; compiling comes later. |
+| 2026-06-25 | [AI coding agents join the project](AIAssistance.md) | `b418801c28` | The first commit an agent co-authored; fifteen days later the whole standard library compiled. |
 | 2026-07-10 | [**First clean full-standard-library compile**](NEWS.md#july-10-2026--the-entire-go-standard-library-compiles-in-net) | `5cc07f8f33` · [`stdlib-green-2026-07-10`](https://github.com/ritchiecarroll/go2cs/releases/tag/stdlib-green-2026-07-10) | Every package compiles with zero errors, `runtime`, `reflect` and `net/http` included ([details](StdLibCompileMilestone.md)). |
 | 2026-07-14 | [Standard library on NuGet](NEWS.md#july-14-2026--the-converted-go-standard-library-is-on-nuget) | `2363af0e6` · `dd821a556` · [`nuget-stdlib-2026-07-14`](https://github.com/ritchiecarroll/go2cs/releases/tag/nuget-stdlib-2026-07-14) | A converted app references the standard library from nuget.org, with no local go2cs checkout. |
 | 2026-07-17 | [**First Go test suite passing in C#**](NEWS.md#july-17-2026--gos-own-tests-now-pass-in-c) | `337a928df` · [`utf8-tests-green-2026-07-17`](https://github.com/ritchiecarroll/go2cs/releases/tag/utf8-tests-green-2026-07-17) | `unicode/utf8` matches `go test`, test for test. |
@@ -860,7 +861,10 @@ RID-specific assets in a single package — one `go.<pkg>` ID carrying each targ
 emission under `runtimes/<rid>/`, selected automatically by the consumer's runtime identifier —
 so Go-faithful per-platform semantics never fork the package graph.
 
-## Progress tracking
+## Progress tracking (as recorded 2026-09-23)
+
+The table is the state recorded when the history was split from the Roadmap; the [Roadmap](Roadmap.md) and
+[Validated Test Packages](ValidatedTestPackages.md) carry the current state.
 
 | Metric | Source | Status |
 |---|---|---|
@@ -872,9 +876,12 @@ so Go-faithful per-platform semantics never fork the package graph.
 | Assembly-backed implementations | Phase 5 external-declaration inventory | ◻ Phase 5 planned — gated by Phase 4 validation |
 | Linux / multi-target | Platforms section above | ◻ converts on Windows and Linux; a module reaching `golang.org/x/sys/unix` (the README walkthrough) builds and runs on `linux/amd64` with go2cs packages ≥ 1.24.13.2 and a converter from a checkout that includes them; the wider operational `syscall` surface and a Linux validation roster are in progress |
 
-## Reference: open converter items (`src/go2cs/ToDo.md`)
+## Reference: open converter items
 
-`visitMapType` completion; remaining dynamic-struct implicit-cast checks across `AssignStmt`/`CompositeLit`/
-`IndexExpr`/`BinaryExpr`/`UnaryExpr`/`SelectorExpr`/`TypeSwitchStmt`/`ValueSpec`; optional recursive
-dependent-package conversion; map/channel `GoType` generator support (`IMap`/`IChannel`); comment
-conversion; cgo + Go-assembler (`.s`) targets.
+The open items are on the Roadmap, under [Open converter items](Roadmap.md#open-converter-items).
+<!-- 2026-11-15 (P4, docs audit): the list that stood here named done work as open (`visitMapType` completion and
+     recursive dependent-package conversion are struck in src/go2cs/ToDo.md; cgo ships Phases 1, 2 and 3.1 in
+     1.26.11.1). It read: `visitMapType` completion; remaining dynamic-struct implicit-cast checks across
+     AssignStmt/CompositeLit/IndexExpr/BinaryExpr/UnaryExpr/SelectorExpr/TypeSwitchStmt/ValueSpec; optional recursive
+     dependent-package conversion; map/channel GoType generator support (IMap/IChannel); comment conversion; cgo +
+     Go-assembler (.s) targets. -->

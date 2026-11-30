@@ -58,7 +58,7 @@ Each `visit*` file handles one Go AST node category, emitting the corresponding 
 | `visitIfStmt.go` / `visitForStmt.go` / `visitRangeStmt.go` | Conditionals & loops (range handles ptr deref). |
 | `visitSwitchStmt.go` / `visitTypeSwitchStmt.go` / `visitSelectStmt.go` / `visitCommClause.go` | switch / type-switch / select + comm clauses. |
 | `visitReturnStmt.go` / `visitBranchStmt.go` / `visitLabeledStmt.go` | return, break/continue/goto, labels. |
-| `visitDeferStmt.go` / `visitGoStmt.go` | `defer` (registers into the enclosing `GoFrame`, drained LIFO), `go` (goroutine → its own OS thread, reused through `GoroutineThreadPool`). |
+| `visitDeferStmt.go` / `visitGoStmt.go` | `defer` (registers into the enclosing `GoFrame`, drained LIFO), `go` (a `goǃ` call; golib runs the goroutine on its own OS thread by default, reused through `GoroutineThreadPool`, or, built with twins and run with `GO2CS_MN=1`, on `GoScheduler`'s pool threads ([Async twins](AsyncTwins.md)). |
 | `visitIdent.go` | Identifier emission / name sanitization. |
 
 ## `conv*.go` — expression & type converters
@@ -111,12 +111,16 @@ Compile-time emission so converted C# stays visually close to Go. Referenced as 
 | `EscapeRegistryGenerator` | a closed golib container converted to an interface | A per-package registration of that container's operations, so reflect can reach them. |
 | `NativeArrayOpenerGenerator` | a native array spelled with a pointer element (`*[N]*E` and native struct array fields) | A per-package registration of an opener for each such element. |
 | `RuntimeInitHookGenerator` | an executable that references the converted `runtime` package | A module initializer that lets golib initialize `runtime` lazily, so an unrecovered panic prints Go's traceback. |
+| `MainEntryGenerator` | an executable whose `main_package` declares Go's `main` and no entry point | The C# entry point, `Main() => MainThread.Run(main)`: Go's `main` runs as the main goroutine on a thread reserving Go's 1 GB stack. |
 | `BoundedGoroutineInterceptorGenerator` | `[assembly: GoBoundedGoroutine(...)]` records (in `package_info.cs`), each naming a `goǃ` call the converter proved cannot recurse | An interceptor of that `goǃ` call that starts the goroutine on golib's smaller stack reservation; a record that lands on no such call fails the build (`GO2CS0010`). |
 | `ExtensionHostListGenerator` | every converted project | `[assembly: GoExtensionHostList]` and one `[assembly: GoExtensionHost(typeof(X))]` per top-level static class, which golib's extension-method scan reads in place of `Assembly.GetTypes()` under Native AOT. |
 
-Two analyzers ship beside them: `StringLiteralBindingAnalyzer` fails the build when a C# string literal in
-converted code binds a C# type where Go has a `string`, and `StackAppendBufferAnalyzer` fails it when a
-stack-append buffer is passed as anything but a plain local.
+Four analyzers ship beside them: `StringLiteralBindingAnalyzer` fails the build when a C# string literal in
+converted code binds a C# type where Go has a `string`; `StackAppendBufferAnalyzer` fails it when a
+stack-append buffer is passed as anything but a plain local; `MethodLimitAnalyzer` fails it on a type with
+more methods than the .NET runtime loads (`GO2CS0012`); `MethodHolderNameAnalyzer` fails it when a name in a
+method-holder class binds another member than its package's (`GO2CS0013`); and `RefusalDowngradedAnalyzer`
+warns, in every build, on each refusal a conversion downgraded with `-warn` (`GO2CS0011`).
 
 ## Runtime type map (`src/core/golib/`)
 
@@ -135,7 +139,7 @@ stack-append buffer is passed as anything but a plain local.
 | `uint8`/`rune`/`complex128`/… | aliases (`byte`/`int32`/`Complex`) via global usings |
 | `uintptr` | the `uintptr` struct — `uintptr.cs` |
 | panic / runtime error | `PanicException` / `RuntimeErrorPanic` |
-| per-call `defer` list | `GoFrame` (`ref struct`, LIFO drain) — `GoFrame.cs` |
+| per-call `defer` list | `GoFrame` (struct, never copied: GO2CS0016; LIFO drain) — `GoFrame.cs` |
 
 See [`ConversionStrategies.md`](ConversionStrategies.md) for a high-level, example-driven tour of the
 per-construct mapping, and [`ConversionStrategies-Reference/`](ConversionStrategies-Reference/README.md) for the

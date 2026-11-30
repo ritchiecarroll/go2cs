@@ -3,7 +3,7 @@ namespace go;
 using fmt = fmt_package;
 using os = os_package;
 using runtime = runtime_package;
-using ꓸꓸꓸnint = Span<nint>;
+using ꓸꓸꓸnint = variadic<nint>;
 
 partial class main_package {
 
@@ -18,10 +18,10 @@ partial struct pair {
     internal nint a, b;
 }
 
-internal static array<nint> arrayFirst = new nint[]{line(),
+internal static array<nint> arrayFirst = array<nint>([line(),
     line(),
     line()
-}.array();
+]);
 
 internal static slice<nint> sliceAfterArray = slice<nint>([line(),
     line(),
@@ -54,7 +54,7 @@ internal static void show(@string label, params ꓸꓸꓸnint valuesʗp) {
     }
 }
 
-internal static void Main() {
+internal static void main() {
     var local = slice<nint>([line(),
         line()
     ]);

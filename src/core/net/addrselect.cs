@@ -17,18 +17,20 @@ internal static void sortByRFC6724(slice<IPAddr> addrs) {
     sortByRFC6724withSrcs(addrs, srcAddrs(addrs));
 }
 
-internal static void sortByRFC6724withSrcs(slice<IPAddr> addrs, slice<netipꓸAddr> srcs) {
+internal static void sortByRFC6724withSrcs(slice<IPAddr> addrs, slice<netip.Addr> srcs) {
     if (len(addrs) != len(srcs)) {
         throw panic("internal error");
     }
     var addrInfos = new slice<byRFC6724Info>(len(addrs));
     foreach (var (i, v) in range(addrs)) {
         var (addrAttrIP, _) = netip.AddrFromSlice(v.IP);
+        var evalᴛ1 = ipAttrOf(addrAttrIP);
+        var evalᴛ2 = ipAttrOf(srcs[i]);
         addrInfos[i] = new byRFC6724Info(
             addr: addrs[i],
-            addrAttr: ipAttrOf(addrAttrIP),
+            addrAttr: evalᴛ1,
             src: srcs[i],
-            srcAttr: ipAttrOf(srcs[i])
+            srcAttr: evalᴛ2
         );
     }
     slices.SortStableFunc<slice<byRFC6724Info>, byRFC6724Info>(addrInfos, compareByRFC6724);
@@ -44,8 +46,8 @@ private static readonly @string udpˢᵇ = "udp"u8;
 // srcAddrs tries to UDP-connect to each address to see if it has a
 // route. (This doesn't send any packets). The destination port
 // number is irrelevant.
-internal static slice<netipꓸAddr> srcAddrs(slice<IPAddr> addrs) {
-    var srcs = new slice<netipꓸAddr>(len(addrs));
+internal static slice<netip.Addr> srcAddrs(slice<IPAddr> addrs) {
+    var srcs = new slice<netip.Addr>(len(addrs));
     ref var dst = ref heap<UDPAddr>(new UDPAddr(Port: 53), out var Ꮡdst);
     foreach (var i in range(len(addrs))) {
         dst.IP = addrs[i].IP;
@@ -67,7 +69,7 @@ partial struct ipAttr {
     public uint8 Label;
 }
 
-internal static ipAttr ipAttrOf(netipꓸAddr ip) {
+internal static ipAttr ipAttrOf(netip.Addr ip) {
     if (!ip.IsValid()) {
         return new ipAttr();
     }
@@ -82,7 +84,7 @@ internal static ipAttr ipAttrOf(netipꓸAddr ip) {
 partial struct byRFC6724Info {
     internal IPAddr addr;
     internal ipAttr addrAttr;
-    internal netipꓸAddr src;
+    internal netip.Addr src;
     internal ipAttr srcAttr;
 }
 
@@ -212,7 +214,7 @@ internal static nint compareByRFC6724(byRFC6724Info aʗp, byRFC6724Info bʗp) {
 }
 
 partial struct policyTableEntry {
-    public netipꓸPrefix Prefix;
+    public netip.Prefix Prefix;
     public uint8 Precedence;
     public uint8 Label;
 }
@@ -224,14 +226,14 @@ partial struct policyTable /*[]policyTableEntry*/;
 internal static policyTable rfc6724policyTable = new policyTable(new policyTableEntry[]{
     new(
         // "::1/128"
-        Prefix: netip.PrefixFrom(netip.AddrFrom16(new byte[]{0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0x01}.array()), 128),
+        Prefix: netip.PrefixFrom(netip.AddrFrom16(array<byte>([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0x01])), 128),
         Precedence: 50,
         Label: 0
     ),
     new(
         // "::ffff:0:0/96"
         // IPv4-compatible, etc.
-        Prefix: netip.PrefixFrom(netip.AddrFrom16(new byte[]{0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0xff, 0xff}.array(16)), 96),
+        Prefix: netip.PrefixFrom(netip.AddrFrom16(array<byte>(16, [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0xff, 0xff])), 96),
         Precedence: 35,
         Label: 4
     ),
@@ -244,32 +246,32 @@ internal static policyTable rfc6724policyTable = new policyTable(new policyTable
     new(
         // "2001::/32"
         // Teredo
-        Prefix: netip.PrefixFrom(netip.AddrFrom16(new byte[]{0x20, 0x01}.array(16)), 32),
+        Prefix: netip.PrefixFrom(netip.AddrFrom16(array<byte>(16, [0x20, 0x01])), 32),
         Precedence: 5,
         Label: 5
     ),
     new(
         // "2002::/16"
         // 6to4
-        Prefix: netip.PrefixFrom(netip.AddrFrom16(new byte[]{0x20, 0x02}.array(16)), 16),
+        Prefix: netip.PrefixFrom(netip.AddrFrom16(array<byte>(16, [0x20, 0x02])), 16),
         Precedence: 30,
         Label: 2
     ),
     new(
         // "3ffe::/16"
-        Prefix: netip.PrefixFrom(netip.AddrFrom16(new byte[]{0x3f, 0xfe}.array(16)), 16),
+        Prefix: netip.PrefixFrom(netip.AddrFrom16(array<byte>(16, [0x3f, 0xfe])), 16),
         Precedence: 1,
         Label: 12
     ),
     new(
         // "fec0::/10"
-        Prefix: netip.PrefixFrom(netip.AddrFrom16(new byte[]{0xfe, 0xc0}.array(16)), 10),
+        Prefix: netip.PrefixFrom(netip.AddrFrom16(array<byte>(16, [0xfe, 0xc0])), 10),
         Precedence: 1,
         Label: 11
     ),
     new(
         // "fc00::/7"
-        Prefix: netip.PrefixFrom(netip.AddrFrom16(new byte[]{0xfc}.array(16)), 7),
+        Prefix: netip.PrefixFrom(netip.AddrFrom16(array<byte>(16, [0xfc])), 7),
         Precedence: 3,
         Label: 13
     ),
@@ -284,7 +286,7 @@ internal static policyTable rfc6724policyTable = new policyTable(new policyTable
 // Classify returns the policyTableEntry of the entry with the longest
 // matching prefix that contains ip.
 // The table t must be sorted from largest mask size to smallest.
-internal static policyTableEntry Classify(this policyTable t, netipꓸAddr ip) {
+internal static policyTableEntry Classify⁔(/*this*/ policyTable t, netip.Addr ip) {
     // Prefix.Contains() will not match an IPv6 prefix for an IPv4 address.
     if (ip.Is4()) {
         ip = netip.AddrFrom16(ip.As16());
@@ -307,7 +309,7 @@ internal static scope scopeSiteLocal => 0x5;
 internal static scope scopeOrgLocal => 0x8;
 internal static scope scopeGlobal => 0xe;
 
-internal static scope classifyScope(netipꓸAddr ip) {
+internal static scope classifyScope(netip.Addr ip) {
     if (ip.IsLoopback() || ip.IsLinkLocalUnicast()) {
         return scopeLinkLocal;
     }
@@ -334,7 +336,7 @@ internal static scope classifyScope(netipꓸAddr ip) {
 // If a and b are different IP versions, 0 is returned.
 //
 // See https://tools.ietf.org/html/rfc6724#section-2.2
-internal static nint /*cpl*/ commonPrefixLen(netipꓸAddr a, IP b) {
+internal static nint /*cpl*/ commonPrefixLen(netip.Addr a, IP b) {
     nint cpl = default;
 
     var b4 = b.To4(); if (b4 != nil) {

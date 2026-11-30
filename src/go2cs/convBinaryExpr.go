@@ -955,7 +955,7 @@ func (v *Visitor) shiftCountUint64Operand(expr ast.Expr, converted string) strin
 	}
 
 	if tp, ok := types.Unalias(v.getType(expr, false)).(*types.TypeParam); ok && typeParamIsInteger(tp) {
-		return fmt.Sprintf("ConvertToUInt64<%s>(%s)", v.getCSharpTypeName(tp), converted)
+		return fmt.Sprintf("builtin.ConvertToUInt64<%s>(%s)", v.getCSharpTypeName(tp), converted)
 	}
 
 	return castOf(width, converted)
@@ -1251,6 +1251,34 @@ func (v *Visitor) overflowingConstLiteral(expr ast.Expr) string {
 // either way — wholeExprIsCastOfType peels an `unchecked(` wrapper, so the enclosing redundancy
 // guards still recognize the cast and do not re-wrap it — and an in-range fold stays
 // byte-identical to the pre-fix emission.
+// nativeIntCastBeyond32Bit reports whether a constant cast to the C# native integer csType falls
+// outside what that type holds on a 32-bit host. C# checks a constant conversion to nint/nuint as
+// if the host could be 32-bit and reports CS8778; go2cs targets are 64-bit, so the value is exact
+// and the cast goes in unchecked(...) (uncheckedIfBeyond32Bit). Only `nint` and `nuint`: golib's
+// `uintptr` is a struct, its conversion is user-defined, and it draws no such warning.
+func nativeIntCastBeyond32Bit(csType string, value constant.Value) bool {
+	if value == nil {
+		return false
+	}
+
+	switch csType {
+	case "nint":
+		i, exact := constant.Int64Val(constant.ToInt(value))
+		return !exact || i < math.MinInt32 || i > math.MaxInt32
+	case "nuint":
+		folded := constant.ToInt(value)
+
+		if constant.Sign(folded) < 0 {
+			return true
+		}
+
+		u, exact := constant.Uint64Val(folded)
+		return !exact || u > math.MaxUint32
+	}
+
+	return false
+}
+
 func uncheckedIfBeyond32Bit(csType, lit string, beyond32Bit bool) string {
 	cast := "(" + csType + ")(" + lit + ")"
 
@@ -1415,6 +1443,7 @@ func (v *Visitor) bigIntegerConstMaterialization(expr ast.Expr, rendered string)
 //     what `1<<40 * 1.5` needs (see the untyped context handling below). The int-context counterpart
 //     — an inner shift left `untyped int` by an int64-typed parent (`1<<40 + 7`) — is not this
 //     function's business: it keeps IsInteger and overflowingConstLiteral folds it to `…L`.
+//
 // complexConstLiteral returns the EXACT folded C# text for a COMPLEX-kind constant operator
 // expression — `1230000 - 0i` as `1230000D + 0D.i()` — or "" for anything that is not one.
 //
@@ -1680,7 +1709,7 @@ func (v *Visitor) convBinaryExpr(binaryExpr *ast.BinaryExpr, context PatternMatc
 	// widenedConstExprCastType. The BITWISE path already returns its result wrapped in exactly
 	// this cast, so skip when the whole rendering is one (the shared wholeExprIsCastOfType test).
 	if castType := v.widenedConstExprCastType(binaryExpr); castType != "" && !wholeExprIsCastOfType(core, castType) {
-		return "(" + castType + ")(" + core + ")"
+		return uncheckedIfBeyond32Bit(castType, core, nativeIntCastBeyond32Bit(castType, v.info.Types[binaryExpr].Value))
 	}
 
 	// A NON-constant narrow-integer result whose consumer is not wrap-invariant narrows itself back
@@ -1837,6 +1866,12 @@ func (v *Visitor) isU8StringOperand(expr ast.Expr) bool {
 }
 
 func (v *Visitor) convBinaryExprCore(binaryExpr *ast.BinaryExpr, context PatternMatchExprContext, litContext BasicLitContext) string {
+	// A named struct value compared with an unnamed one casts the unnamed operand
+	// (namedUnnamedStructConversion.go).
+	if compared, ok := v.namedUnnamedStructComparison(binaryExpr); ok {
+		return compared
+	}
+
 	lhsType := v.getExprType(binaryExpr.X)
 	rhsType := v.getExprType(binaryExpr.Y)
 
@@ -2042,7 +2077,7 @@ func (v *Visitor) convBinaryExprCore(binaryExpr *ast.BinaryExpr, context Pattern
 		rightOperand = v.convExpr(binaryExpr.Y, []ExprContext{identContext, basicLitContext})
 	}
 
-	// A binary op between an integer-constrained TYPE PARAMETER and an untyped CONSTANT —
+	// A binary op between a numeric-constrained TYPE PARAMETER and an untyped CONSTANT —
 	// `n <= 0` in rand.N[Int intType] — leaves the constant as C# `int`, which the lifted
 	// IComparisonOperators<Int, Int, bool> does not accept (CS0019). Go types the constant AS
 	// the type parameter; materialize it via golib ConvertToType<Int>(…).
@@ -2050,14 +2085,14 @@ func (v *Visitor) convBinaryExprCore(binaryExpr *ast.BinaryExpr, context Pattern
 		tp, ok := types.Unalias(operandType).(*types.TypeParam)
 
 		// convExpr has already materialized a constant Go types as the type parameter.
-		if !ok || !typeParamIsInteger(tp) || v.typeParamConstType(other) != nil {
+		if !ok || !typeParamIsRealNumeric(tp) || v.typeParamConstType(other) != nil {
 			return otherOperand
 		}
 
 		if tv, ok := v.info.Types[other]; ok && tv.Value != nil {
 			if otherType := v.info.TypeOf(other); otherType != nil {
 				if basic, isBasic := otherType.(*types.Basic); types.Identical(otherType, tp) || (isBasic && basic.Info()&types.IsUntyped != 0) {
-					return fmt.Sprintf("ConvertToType<%s>(%s)", v.getCSharpTypeName(tp), otherOperand)
+					return fmt.Sprintf("builtin.ConvertToType<%s>(%s)", v.getCSharpTypeName(tp), v.typeParamConstText(other, otherOperand))
 				}
 			}
 		}
@@ -2139,6 +2174,17 @@ func (v *Visitor) convBinaryExprCore(binaryExpr *ast.BinaryExpr, context Pattern
 				// int (which never routes through AreEqual) stays untouched.
 				leftOperand = v.applyUntypedConstBoxCast(binaryExpr.X, leftOperand)
 				rightOperand = v.applyUntypedConstBoxCast(binaryExpr.Y, rightOperand)
+
+				// The POINTER operand of a comparison against an EMPTY interface is converted to that interface
+				// first, as Go does (`x == p` is `x == any(p)`), so a nil one crosses as its typed nil: bare, AreEqual
+				// compared the interface's typed nil box with a C# null and answered false where Go answers true
+				// (NamedPointerNilInterface's `x==p` for a named pointer and `z==up` for a *T). A non-nil pointer is
+				// unchanged by the boundary treatment, so box identity still decides.
+				if lhsIsInterface && rhsIsPointer {
+					rightOperand = v.boxPointerIntoEmptyInterface(lhsType, binaryExpr.Y, rightOperand)
+				} else if rhsIsInterface && lhsIsPointer {
+					leftOperand = v.boxPointerIntoEmptyInterface(rhsType, binaryExpr.X, leftOperand)
+				}
 
 				// Handle interface comparison with special runtime function
 				if binaryOp == "==" {

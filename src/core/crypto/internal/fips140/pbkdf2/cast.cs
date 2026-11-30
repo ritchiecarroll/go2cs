@@ -5,7 +5,7 @@ namespace go.crypto.@internal.fips140;
 
 using bytes = bytes_package;
 using fips140 = go.crypto.@internal.fips140_package;
-// blank import: go.crypto.@internal.fips140.check_package (side effects only; no using emitted — a `using _` alias hijacks C# discards)
+// import _ "crypto/internal/fips140/check" (init forced in ImportInitializers)
 using sha256 = go.crypto.@internal.fips140.sha256_package;
 using errors = errors_package;
 using go.crypto.@internal;
@@ -22,7 +22,7 @@ partial class pbkdf2_package {
     //   "The Iteration Count parameter does not need to be among those
     //   supported by the module in the approved mode but shall be at least
     //   two."
-    fips140.CAST("PBKDF2", error () => {
+    fips140.CAST("PBKDF2", [GoFunc("init.0.func1")] error () => {
         var salt = slice<byte>([
             0x0A, 0x0B, 0x0C, 0x0D, 0x0E, 0x0F, 0x10, 0x11,
             0x12, 0x13, 0x14, 0x15, 0x16, 0x17, 0x18, 0x19
@@ -32,7 +32,7 @@ partial class pbkdf2_package {
             0x2D, 0x3A, 0xA6, 0xDF, 0x29, 0x96
         ]);
 
-        var (mk, err) = Key<hash.Hash>(widen<ж<sha256.Digest>, hash.Hash>(sha256.New, elemᴛ0 => new sha256_DigestжHash(elemᴛ0)), "password", salt, 2, 14);
+        var (mk, err) = Key<hash.Hash>(builtin.widen<ж<sha256.Digest>, hash.Hash>(sha256.New, elemᴛ0 => new sha256_DigestжHash(elemᴛ0)), "password", salt, 2, 14);
         if (err != nil) {
             return err;
         }

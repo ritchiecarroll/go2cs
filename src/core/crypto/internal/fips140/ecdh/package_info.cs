@@ -14,6 +14,9 @@
 
 using go;
 using static go.crypto.@internal.fips140.ecdh_package;
+using System.ComponentModel;
+using System.Diagnostics;
+using System.Runtime.CompilerServices;
 
 // For encountered type alias declarations, e.g., `type Table = map[string]int`,
 // go2cs code converter will generate a `global using` statement for the alias in
@@ -27,7 +30,6 @@ using static go.crypto.@internal.fips140.ecdh_package;
 // when referenced.
 
 // <ExportedTypeAliases>
-[assembly: GoTypeAlias("PublicKey", "ΔPublicKey")]
 // </ExportedTypeAliases>
 
 // As types are cast to interfaces in Go source code, the go2cs code converter
@@ -65,10 +67,12 @@ using static go.crypto.@internal.fips140.ecdh_package;
 
 // <GoSourcePositionMaps>
 [assembly: GoPositionMap("crypto/internal/fips140/ecdh/cast.go", "cast.cs", "ABAelILcAAoW3IKCgoKUgpQ=")]
-[assembly: GoPositionMap("crypto/internal/fips140/ecdh/ecdh.go", "ecdh.cs", "AB48gqaCAAcQggAgOILu7oLu7oLuAAgSgu4AEBjSuIKCgILauIKmgoIACxiSgoKUgpSm+PiCpoKmpoK4poLm1ILugqamooKCAAgGooKUgu6CyoKCuILKqJKCgpSqooLcgpSCgqiSgoK4", "174-183:1")]
+[assembly: GoPositionMap("crypto/internal/fips140/ecdh/ecdh.go", "ecdh.cs", "AB48gqaCAAcQggAgOILu7oLu7oLuAAgSgu4AEBjSgriCgoCC2riCpoKCAAsYkoKClIKUpvjCyoKmgqamgrimgubUgu6CpraigoIACAaigpSC7oLKgoK4gsqokoKClKqigtyClIKCqJKCgrg=", "175-184:1")]
 // </GoSourcePositionMaps>
 
 namespace go.crypto.@internal.fips140;
+
+using static go.crypto.@internal.fips140.ecdh_package;
 
 [GoPackage("ecdh")]
 public static partial class ecdh_package
@@ -84,7 +88,7 @@ public static partial class ecdh_package
     public partial interface Point<P> {}
     public partial struct Curve<P> {}
     public partial struct PrivateKey {}
-    public partial struct ΔPublicKey {}
+    public partial struct PublicKey {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import
@@ -105,3 +109,28 @@ public static partial class ecdh_package
     [GoInit] internal static void initᴛᴛimportꓸsync() => builtin.initPackage(typeof(sync_package));
     // </ImportInitializers>
 }
+
+// A Go method is an extension method on its receiver type. The methods of one type are
+// in a class of their own beside the package class, so that a method and a package-level
+// type, constant or variable can share a name as they do in Go. Each class is declared
+// below with the type it holds the methods of; its blocks are in the converted sources,
+// in Go's declaration order.
+
+// <MethodHolders>
+[GoMethodHost(typeof(ecdh_package.PrivateKey)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class ecdhᴛPrivateKey;
+[GoMethodHost(typeof(ecdh_package.PublicKey)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class ecdhᴛPublicKey;
+// </MethodHolders>
+
+// A Go method's body sits in its package class beside its type, named with a trailing U+2054 (`String⁔`),
+// which no Go identifier can spell. The Go-named extension method its holder declares is a one-line
+// forwarder to that body: every call, interface and method set reads the forwarder, and the runtime names
+// the body's frame as the Go method.
+// <MethodForwarders>
+partial class ecdhᴛPrivateKey {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static slice<byte> Bytes(this ref PrivateKey priv) => ecdh_package.Bytes⁔(ref priv);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static ж<PublicKey> PublicKey(this ж<PrivateKey> Ꮡpriv) => ecdh_package.PublicKey⁔(Ꮡpriv);
+}
+partial class ecdhᴛPublicKey {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static slice<byte> Bytes(this ref PublicKey pub) => ecdh_package.Bytes⁔(ref pub);
+}
+// </MethodForwarders>

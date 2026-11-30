@@ -4,6 +4,17 @@
 // SPDX-License-Identifier: BSD-3-Clause
 // Use of this source code is governed by a BSD-style license
 // that can be found in the LICENSE file.
+//
+// This file is derived from Go, whose notice it carries (license of record: LICENSES/BSD-3-Clause.txt):
+//
+// Copyright 2009 The Go Authors. All rights reserved.
+// Use of this source code is governed by a BSD-style
+// license that can be found in the LICENSE file.
+//
+// PROVENANCE:
+// - getStartupInfo: DERIVED FROM src/syscall/zsyscall_windows.go (generated from the declarations in
+//   src/syscall/syscall_windows.go, whose notice this file carries), Go 1.24.13, func getStartupInfo. The structure
+//   is read into a native mirror and copied field by field.
 
 // The STARTUPINFOW member of the syscall struct-passing class, and the one that kept syscall's
 // banked row from re-banking at 1.24.13.
@@ -49,6 +60,8 @@ using System;
 
 namespace go;
 
+using @unsafe = unsafe_package;
+
 partial class syscall_package
 {
     // The mirror is NOT declared here: exec_windows.cs (hand-owned, the StartProcess seam) already
@@ -90,9 +103,9 @@ partial class syscall_package
         Syscall(procGetStartupInfoW.Addr(), 1, (uintptr)(void*)(&native), 0, 0);
 
         managed.Cb = native.Cb;
-        managed._ = (ж<uint16>)(uintptr)(nuint)native.Reserved;
-        managed.Desktop = (ж<uint16>)(uintptr)(nuint)native.Desktop;
-        managed.Title = (ж<uint16>)(uintptr)(nuint)native.Title;
+        managed._ = @unsafe.Pointer.To<uint16>((uintptr)(nuint)native.Reserved);
+        managed.Desktop = @unsafe.Pointer.To<uint16>((uintptr)(nuint)native.Desktop);
+        managed.Title = @unsafe.Pointer.To<uint16>((uintptr)(nuint)native.Title);
         managed.X = native.X;
         managed.Y = native.Y;
         managed.XSize = native.XSize;
@@ -103,9 +116,9 @@ partial class syscall_package
         managed.Flags = native.Flags;
         managed.ShowWindow = native.ShowWindow;
         managed.__ = native.Reserved2Length;
-        managed.___ = (ж<byte>)(uintptr)(nuint)native.Reserved2;
-        managed.StdInput = (ΔHandle)(uintptr)(nuint)native.StdInput;
-        managed.StdOutput = (ΔHandle)(uintptr)(nuint)native.StdOutput;
-        managed.StdErr = (ΔHandle)(uintptr)(nuint)native.StdErr;
+        managed.___ = @unsafe.Pointer.To<byte>((uintptr)(nuint)native.Reserved2);
+        managed.StdInput = (Handle)(uintptr)(nuint)native.StdInput;
+        managed.StdOutput = (Handle)(uintptr)(nuint)native.StdOutput;
+        managed.StdErr = (Handle)(uintptr)(nuint)native.StdErr;
     }
 }

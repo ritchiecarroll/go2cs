@@ -182,7 +182,7 @@ partial struct seekerReadAt {
     internal io.ReadSeeker seeker;
 }
 
-internal static (nint, error) ReadAt(this seekerReadAt sra, slice<byte> p, int64 off) {
+internal static (nint, error) ReadAt⁔(/*this*/ seekerReadAt sra, slice<byte> p, int64 off) {
     var (_, err) = sra.seeker.Seek(off, io.SeekStart); if (err != nil) {
         return (0, err);
     }

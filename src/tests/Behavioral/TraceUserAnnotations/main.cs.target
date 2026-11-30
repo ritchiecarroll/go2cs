@@ -15,7 +15,7 @@ internal static void annotate(@string label) {
         var taskʗ1 = task;
         defer(taskʗ1.End, ref ᒐ);
 
-        trace.WithRegion(ctx, "prepare", () => {
+        trace.WithRegion(ctx, "prepare", [GoFunc("annotate.func1")] () => {
             fmt.Println(label, "inside WithRegion");
         });
 
@@ -25,19 +25,20 @@ internal static void annotate(@string label) {
         region.End();
 
         var (subctx, subtask) = trace.NewTask(ctx, "inner");
-        trace.WithRegion(subctx, "nested", () => {
+        trace.WithRegion(subctx, "nested", [GoFunc("annotate.func2")] () => {
             fmt.Println(label, "inside nested region");
         });
         subtask.End();
         subtask.End();
 
-        fmt.Println(label, "annotated, enabled =", trace.IsEnabled());
+        var evalᴛ1 = trace.IsEnabled();
+        fmt.Println(label, "annotated, enabled =", evalᴛ1);
     }
     catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
     finally { ᒐ.Run(); }
 }
 
-internal static void Main() {
+internal static void main() {
     annotate("off:");
 
     var err = trace.Start(Δio.Discard); if (err != nil) {

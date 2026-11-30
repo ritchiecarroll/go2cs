@@ -4,7 +4,6 @@
 // Use of this source code is governed by an MIT-style license
 // that can be found in the LICENSE file.
 
-using System.Diagnostics.CodeAnalysis;
 using System.Runtime.CompilerServices;
 
 namespace go;
@@ -26,14 +25,14 @@ namespace go;
 /// reflection and the same answer under native AOT.
 /// </para>
 /// </remarks>
-public interface IGoArrayDims
+[EditorBrowsable(EditorBrowsableState.Never)] public interface IGoArrayDims
 {
     /// <summary>The array dimensions, outermost first; empty when the type argument is not an array.</summary>
     static abstract nint[] Dims { get; }
 }
 
 /// <summary>The array-dims companion for a type argument that is not an array.</summary>
-public readonly struct ᴀnone : IGoArrayDims
+[EditorBrowsable(EditorBrowsableState.Never)] public readonly struct ᴀnone : IGoArrayDims
 {
     /// <inheritdoc/>
     public static nint[] Dims => [];
@@ -42,7 +41,7 @@ public readonly struct ᴀnone : IGoArrayDims
 /// <summary>
 /// Go zero values of a type parameter whose array dimensions travel in an <see cref="IGoArrayDims"/> companion.
 /// </summary>
-public static class GoArrayZero
+[EditorBrowsable(EditorBrowsableState.Never)] public static class GoArrayZero
 {
     /// <summary>The zero value of <typeparamref name="T"/>: <c>var x T</c>.</summary>
     /// <typeparam name="T">The type parameter.</typeparam>
@@ -57,7 +56,7 @@ public static class GoArrayZero
     /// <typeparam name="TDims">Its array-dims companion.</typeparam>
     /// <returns>The box <see cref="builtin.@new{T}()"/> returns, holding a sized zero array when <typeparamref name="TDims"/> names dims.</returns>
     /// <remarks><see cref="builtin.Ꮡ{T}(in T)"/> charges the allocation to GoMemProfile, as <see cref="builtin.@new{T}()"/> does.</remarks>
-    public static ж<T> New<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicConstructors)] T, TDims>() where TDims : IGoArrayDims =>
+    public static ж<T> New<T, TDims>() where TDims : IGoArrayDims =>
         TDims.Dims.Length == 0 ? builtin.@new<T>() : builtin.Ꮡ(Of<T, TDims>());
 
     /// <summary>

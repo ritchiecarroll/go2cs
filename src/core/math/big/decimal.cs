@@ -30,7 +30,7 @@ partial struct @decimal {
 }
 
 // at returns the i'th mantissa digit, starting with the most significant digit at 0.
-internal static byte at(this ref @decimal d, nint i) {
+internal static byte at⁔(/*this*/ ref @decimal d, nint i) {
     if (0 <= i && i < len(d.mant)) {
         return d.mant[i];
     }
@@ -51,7 +51,7 @@ internal static UntypedInt maxShift => /* _W - 4 */ 60;
 
 // Init initializes x to the decimal representation of m << shift (for
 // shift >= 0), or m >> -shift (for shift < 0).
-internal static void init(this ж<@decimal> Ꮡx, Δnat m, nint shift) {
+internal static void init⁔(/*this*/ ж<@decimal> Ꮡx, nat m, nint shift) {
     ref var x = ref Ꮡx.DerefOrNull();
 
     // special case 0
@@ -70,13 +70,13 @@ internal static void init(this ж<@decimal> Ꮡx, Δnat m, nint shift) {
         if (sΔ1 >= ntz) {
             sΔ1 = ntz; // shift at most ntz bits
         }
-        m = ((Δnat)default).rsh(m, sΔ1);
+        m = ((nat)default).rsh(m, sΔ1);
         shift += (nint)sΔ1;
     }
 
     // Do any shift left in binary representation.
     if (shift > 0) {
-        m = ((Δnat)default).lsh(m, (nuint)shift);
+        m = ((nat)default).lsh(m, (nuint)shift);
         shift = 0;
     }
 
@@ -158,7 +158,7 @@ internal static void rsh(ref @decimal x, nuint s) {
     trim(ref x);
 }
 
-internal static @string String(this ref @decimal x) {
+internal static @string String⁔(/*this*/ ref @decimal x) {
     var bufᴷ = new stackAppend<byte>();
 
     if (len(x.mant) == 0) {
@@ -202,7 +202,7 @@ internal static slice<byte> appendZeros(slice<byte> buf, nint n) {
     for (; n > 0; n--) {
         buf = append(bufᴷ, buf, (byte)'0');
     }
-    buf = move2heap(bufᴷ, buf);
+    buf = builtin.move2heap(bufᴷ, buf);
     return buf;
 }
 
@@ -221,7 +221,7 @@ internal static bool shouldRoundUp(ref @decimal x, nint n) {
 // round sets x to (at most) n mantissa digits by rounding it
 // to the nearest even value with n (or fever) mantissa digits.
 // If n < 0, x remains unchanged.
-internal static void round(this ж<@decimal> Ꮡx, nint n) {
+internal static void round⁔(/*this*/ ж<@decimal> Ꮡx, nint n) {
     ref var x = ref Ꮡx.DerefOrNull();
 
     if (n < 0 || n >= len(x.mant)) {
@@ -235,7 +235,7 @@ internal static void round(this ж<@decimal> Ꮡx, nint n) {
     }
 }
 
-internal static void roundUp(this ref @decimal x, nint n) {
+internal static void roundUp⁔(/*this*/ ref @decimal x, nint n) {
     if (n < 0 || n >= len(x.mant)) {
         return; // nothing to do
     }
@@ -260,7 +260,7 @@ internal static void roundUp(this ref @decimal x, nint n) {
     // x already trimmed
 }
 
-internal static void roundDown(this ж<@decimal> Ꮡx, nint n) {
+internal static void roundDown⁔(/*this*/ ж<@decimal> Ꮡx, nint n) {
     ref var x = ref Ꮡx.DerefOrNull();
 
     if (n < 0 || n >= len(x.mant)) {

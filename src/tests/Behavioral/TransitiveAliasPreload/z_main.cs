@@ -5,8 +5,8 @@ using CrossPkgLib = CrossPkgLib_package;
 
 partial class main_package {
 
-internal static void Main() {
-    var p = peekPtr(7)._<ж<CrossPkgLibꓸStatus>>();
+internal static void main() {
+    var p = peekPtr(7)._<ж<CrossPkgLib.Status>>();
     fmt.Println(p.Code);
     fmt.Println((float64)CrossPkgLib.Freezing());
 }

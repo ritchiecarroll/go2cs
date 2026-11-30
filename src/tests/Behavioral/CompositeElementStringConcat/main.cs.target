@@ -10,12 +10,12 @@ internal partial struct main_rec /*dyn*/ {
     internal @string a, b;
 }
 
-internal static void Main() {
+internal static void main() {
     @string prefix = "go";
 
     var typedSlice = slice<@string>([prefix + "-a"u8, prefix + "-b"u8]);
 
-    var typedArray = new @string[]{prefix + "-c"u8, prefix + "-d"u8}.array();
+    var typedArray = array<@string>([prefix + "-c"u8, prefix + "-d"u8]);
 
     var elided = slice<slice<@string>>([[prefix + "-e"u8]]);
 

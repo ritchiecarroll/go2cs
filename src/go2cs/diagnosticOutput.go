@@ -128,9 +128,15 @@ const (
 	diagnosticTypeError  = "GO2CS1003"
 	diagnosticCgoRefused = "GO2CS2001"
 
-	// diagnosticProxyRefused: an instantiation needing a constraint proxy that cannot forward its constraint
-	// without breaking Go's aliasing (constraintProxyForwarding.go).
+	// diagnosticProxyRefused: an instantiation needing a SELF-REFERENTIAL constraint proxy that cannot forward its
+	// constraint without breaking Go's aliasing (constraintProxyForwarding.go). Its forwarder panics when reached, so
+	// -warn may downgrade it (warnOption.go).
 	diagnosticProxyRefused = "GO2CS2002"
+
+	// diagnosticNonSelfProxyRefused: a pointer type argument the NON-self constraint proxy cannot carry with Go's
+	// semantics (nonSelfConstraintProxyRefusals.go). Split from GO2CS2002 because its downgraded sites are not loud
+	// (most do not compile; a zero value boxed to an interface would be silently wrong), so -warn may not downgrade it.
+	diagnosticNonSelfProxyRefused = "GO2CS2005"
 
 	// diagnosticManualTypeReceiverRefused: a conversion to a manual type whose operand is the method's own pointer
 	// receiver, which has no box to pass (manualTypeReceiverRefusal.go).
@@ -140,6 +146,63 @@ const (
 	// instantiated generic type (`type Q pair[int]`, `type P[T any] pair[T]`), which now converts (visitTypeSpec.go).
 	// The code stays registered so its number is not given to another refusal.
 	diagnosticGenericInstantiationRefused = "GO2CS2004"
+
+	// diagnosticSliceWideningRefused: a []*T passed as an element-wise copy to a generic []N parameter whose callee
+	// may write the slice, so its writes would reach the copy and not the caller (sliceWideningWriteRefusals.go).
+	diagnosticSliceWideningRefused = "GO2CS2006"
+
+	// diagnosticClosedCarrierRefused: a WARNING. An instantiation of a generic type satisfies a non-generic interface
+	// through a closed carrier, in a shape the carrier does not serve: a type-argument slot, a promoted method, or
+	// a second instantiation for one pair (closedCarrier.go). The conversion goes on and the C# build fails there.
+	diagnosticClosedCarrierRefused = "GO2CS2007"
+	// diagnosticFileDropped: a file the converter failed on (a recovered visitor panic), whose output was not
+	// written; the run fails at its end naming each one (droppedFiles.go). -warn may not downgrade it: the loss is
+	// not loud.
+	diagnosticFileDropped = "GO2CS2008"
+
+	// diagnosticInlineArrayCapped: a struct type the inline-array rule SELECTS (converted whole through unsafe.Pointer by
+	// its own package, or forced by -inline-arrays) that a cap, or a closure reaching another package's struct, keeps
+	// out. A WARNING (COORD 2026-11-13): the type stays exactly as today (inlineArrayAdmission.go).
+	diagnosticInlineArrayCapped = "GO2CS2009"
+
+	// diagnosticInlineArrayMixedPair: a reinterpret chain (*T)(unsafe.Pointer(e)) whose two struct sides both hold
+	// arrays and disagree on inline storage. A refusal: the two layouts differ (inlineArrayAdmission.go). Under the
+	// automatic rule a local pair agrees by keeping its admitted side out (GO2CS2009) instead.
+	diagnosticInlineArrayMixedPair = "GO2CS2010"
+
+	// diagnosticAsmForwardSignatureRefused: a bodyless function asmForwardBodies lists (x/sys/cpu's cpuid, xgetbv)
+	// declares another signature than the golib body it forwards to answers (asmForwardBodies.go). The two numbers
+	// before it belong to the inline-array seat.
+	diagnosticAsmForwardSignatureRefused = "GO2CS2011"
+	// diagnosticAsmStubUnforwarded: a WARNING. A bodyless function of a module outside GOROOT that nothing forwards
+	// converts to a stub that throws when called; the conversion names each one (asmForwardBodies.go).
+	diagnosticAsmStubUnforwarded = "GO2CS2012"
+	// diagnosticShapeWitnessRefused: a site the narrow shape witness selects that its current stage cannot place -- a
+	// pair needing another package's witness, an instantiation of another package's witness declaration, a method value
+	// through a witnessed type parameter, or a witnessed value converted to an interface (shapeWitness.go).
+	diagnosticShapeWitnessRefused = "GO2CS2013"
+
+	// diagnosticDeferredMarkerUnresolved: a deferred-marker pass (deferredMarkerOperations.go) could not leave a written
+	// file free of markers: the file cannot be read or written back, a marker has no closing sentinel, or a marker's
+	// payload does not decode. A refusal: the file would not compile, and the run used to exit 0 over it.
+	diagnosticDeferredMarkerUnresolved = "GO2CS2014"
+
+	// diagnosticMarkerGlyphIdentifierRefused: a Go identifier spelled with a marker letter go2cs or go2cs-gen writes
+	// into the names it generates (Ꮡ, ᴛ, ˢ, ж, ꞏ...), or a Δ name equal to one go2cs generates in that package. A
+	// refusal: such a name can equal a generated one and bind to it silently (markerGlyphRefusal.go).
+	diagnosticMarkerGlyphIdentifierRefused = "GO2CS2015"
+
+	// diagnosticForeignUnexportedPromotionRefused: a value converted to an interface whose unexported method it
+	// satisfies only through a CONCRETE method promoted from another package. go2cs-gen maps an interface member by its
+	// bare name, so the adapter would call the type's own method of that name, or one internal to another assembly
+	// (foreignUnexportedPromotionRefusal.go).
+	diagnosticForeignUnexportedPromotionRefused = "GO2CS2016"
+
+	// diagnosticCgoOwnFileUnlinked: a WARNING. A source file of the package's own that go's build links is not in the
+	// conversion: a C or assembly file when nothing Go uses needs the side library, or a C++, Objective-C, Fortran or
+	// .syso file, which the side build never compiles. Code in it that runs on its own (a constructor) does not run
+	// (cgo Phase 4b, P3's MUST 2; cgoSideBuild.go, cgoSideUnlinkedWarning).
+	diagnosticCgoOwnFileUnlinked = "GO2CS2017"
 )
 
 // diagnosticPositionPattern splits "file:line[:col]". The file part is matched lazily up to the LAST
@@ -152,6 +215,14 @@ var diagnosticLineBreaks = regexp.MustCompile(`\s*[\r\n]+\s*`)
 // "file:line:col", "file:line" or "file"; empty or "-" names no file, and the origin is then the tool.
 // A multi-line text is joined onto one line, since a matcher reads one line per diagnostic.
 func canonicalDiagnostic(position, code, text string) string {
+	return canonicalDiagnosticAs("error", position, code, text)
+}
+
+// canonicalDiagnosticAs is canonicalDiagnostic with the severity named: "error", or "warning" for a refusal -warn
+// downgraded (warnOption.go). The two lines differ in that one word only, so a matcher reads both.
+func canonicalDiagnosticAs(severity, position, code, text string) string {
+	// A go.mod-less module-cache release converts from a copy (copyModuleCacheRelease); a user reads the release's own path.
+	position, text = remapCopiedPaths(position), remapCopiedPaths(text)
 	origin := "go2cs"
 
 	if position != "" && position != "-" {
@@ -168,13 +239,18 @@ func canonicalDiagnostic(position, code, text string) string {
 		}
 	}
 
-	return fmt.Sprintf("%s: error %s: %s", origin, code, diagnosticLineBreaks.ReplaceAllString(strings.TrimSpace(text), " "))
+	return fmt.Sprintf("%s: %s %s: %s", origin, severity, code, diagnosticLineBreaks.ReplaceAllString(strings.TrimSpace(text), " "))
 }
 
 // reportDiagnostic prints one canonical diagnostic on stderr, without the log package's timestamp,
 // which would put text before the origin a matcher anchors on.
 func reportDiagnostic(position, code, text string) {
 	os.Stderr.WriteString(canonicalDiagnostic(position, code, text) + "\n")
+}
+
+// reportWarningDiagnostic prints one canonical WARNING on stderr: a refusal -warn downgraded (warnOption.go).
+func reportWarningDiagnostic(position, code, text string) {
+	os.Stderr.WriteString(canonicalDiagnosticAs("warning", position, code, text) + "\n")
 }
 
 // loadErrorCode is the GO2CS1xxx code for a go/packages error kind.

@@ -24,16 +24,17 @@ partial struct timedEventArgs /*[4]uint64*/;
 // fundamental data structure across.
 partial struct baseEvent {
     internal tracev2.EventType typ;
-    internal ΔTime time;
+    internal Time time;
     internal timedEventArgs args;
 }
 
 // extra returns a slice representing extra available space in args
 // that the parser can use to pass data up into Event.
-internal static slice<uint64> extra(this ref baseEvent e, version.Version v) {
+internal static slice<uint64> extra⁔(/*this*/ ref baseEvent e, version.Version v) {
     switch (v) {
     case var ᴛ when ᴛ == version.Go122: {
-        return e.args.slice(len(tracev2.Specs()[e.typ].Args) - 1);
+        var evalᴛ1 = tracev2.Specs();
+        return e.args.slice(len(evalᴛ1[e.typ].Args) - 1);
     }}
     throw panic(fmt.Sprintf("unsupported version: go 1.%d"u8, v));
 }
@@ -57,7 +58,7 @@ partial struct evTable {
 
 // addExtraString adds an extra string to the evTable and returns
 // a unique ID for the string in the table.
-internal static extraStringID addExtraString(this ref evTable t, @string s) {
+internal static extraStringID addExtraString⁔(/*this*/ ref evTable t, @string s) {
     if (s == ""u8) {
         return 0;
     }
@@ -69,14 +70,14 @@ internal static extraStringID addExtraString(this ref evTable t, @string s) {
     }
     t.nextExtra++;
     var id = t.nextExtra;
-    t.extraStrings = builtin.append(t.extraStrings, s);
+    t.extraStrings = append(t.extraStrings, s);
     t.extraStringIDs[s] = id;
     return id;
 }
 
 // getExtraString returns the extra string for the provided ID.
 // The ID must have been produced by addExtraString for this evTable.
-internal static @string getExtraString(this ref evTable t, extraStringID id) {
+internal static @string getExtraString⁔(/*this*/ ref evTable t, extraStringID id) {
     if (id == 0) {
         return ""u8;
     }
@@ -97,7 +98,7 @@ partial struct dataTable<EI, E>
 // Returns an error if a mapping for id already exists, regardless
 // of whether or not s is the same in content. This should be used
 // for validation during parsing.
-internal static error insert<EI, E>(this ref dataTable<EI, E> d, EI id, E data)
+internal static error insert⁔<EI, E>(/*this*/ ref dataTable<EI, E> d, EI id, E data)
     where EI : /* ~uint64 */ IAdditionOperators<EI, EI, EI>, ISubtractionOperators<EI, EI, EI>, IMultiplyOperators<EI, EI, EI>, IDivisionOperators<EI, EI, EI>, IIncrementOperators<EI>, IDecrementOperators<EI>, IUnaryNegationOperators<EI, EI>, IModulusOperators<EI, EI, EI>, IBitwiseOperators<EI, EI, EI>, IShiftOperators<EI, int, EI>, IEqualityOperators<EI, EI, bool>, IComparisonOperators<EI, EI, bool>, new()
 {
     if (d.sparse == nil) {
@@ -111,13 +112,13 @@ internal static error insert<EI, E>(this ref dataTable<EI, E> d, EI id, E data)
 }
 
 // append adds a new element to the data table and returns its ID.
-internal static EI append<EI, E>(this ref dataTable<EI, E> d, E data)
+internal static EI append⁔<EI, E>(/*this*/ ref dataTable<EI, E> d, E data)
     where EI : /* ~uint64 */ IAdditionOperators<EI, EI, EI>, ISubtractionOperators<EI, EI, EI>, IMultiplyOperators<EI, EI, EI>, IDivisionOperators<EI, EI, EI>, IIncrementOperators<EI>, IDecrementOperators<EI>, IUnaryNegationOperators<EI, EI>, IModulusOperators<EI, EI, EI>, IBitwiseOperators<EI, EI, EI>, IShiftOperators<EI, int, EI>, IEqualityOperators<EI, EI, bool>, IComparisonOperators<EI, EI, bool>, new()
 {
     if (d.sparse == nil) {
         d.sparse = new map<EI, E>();
     }
-    var id = ConvertToType<EI>(len(d.sparse)) + ConvertToType<EI>(1);
+    var id = builtin.ConvertToType<EI>(len(d.sparse)) + builtin.ConvertToType<EI>(1);
     d.sparse[id] = data;
     return id;
 }
@@ -125,7 +126,7 @@ internal static EI append<EI, E>(this ref dataTable<EI, E> d, E data)
 // compactify attempts to compact sparse into dense.
 //
 // This is intended to be called only once after insertions are done.
-internal static void compactify<EI, E>(this ref dataTable<EI, E> d)
+internal static void compactify⁔<EI, E>(/*this*/ ref dataTable<EI, E> d)
     where EI : /* ~uint64 */ IAdditionOperators<EI, EI, EI>, ISubtractionOperators<EI, EI, EI>, IMultiplyOperators<EI, EI, EI>, IDivisionOperators<EI, EI, EI>, IIncrementOperators<EI>, IDecrementOperators<EI>, IUnaryNegationOperators<EI, EI>, IModulusOperators<EI, EI, EI>, IBitwiseOperators<EI, EI, EI>, IShiftOperators<EI, int, EI>, IEqualityOperators<EI, EI, bool>, IComparisonOperators<EI, EI, bool>, new()
 {
     if (d.sparse == nil || len(d.dense) != 0) {
@@ -133,8 +134,8 @@ internal static void compactify<EI, E>(this ref dataTable<EI, E> d)
         return;
     }
     // Find the range of IDs.
-    var maxID = ConvertToType<EI>(0);
-    var minID = ~ConvertToType<EI>(0);
+    var maxID = builtin.ConvertToType<EI>(0);
+    var minID = ~builtin.ConvertToType<EI>(0);
     foreach (var (id, _) in d.sparse) {
         if (id > maxID) {
             maxID = id;
@@ -143,38 +144,38 @@ internal static void compactify<EI, E>(this ref dataTable<EI, E> d)
             minID = id;
         }
     }
-    if (maxID >= ConvertToType<EI>(math.MaxInt)) {
+    if (maxID >= builtin.ConvertToType<EI>(math.MaxInt)) {
         // We can't create a slice big enough to hold maxID elements
         return;
     }
     // We're willing to waste at most 2x memory.
-    if ((nint)ConvertToUInt64<EI>(maxID - minID) > max(len(d.sparse), 2 * len(d.sparse))) {
+    if ((nint)builtin.ConvertToUInt64<EI>(maxID - minID) > max(len(d.sparse), 2 * len(d.sparse))) {
         return;
     }
-    if ((nint)ConvertToUInt64<EI>(minID) > len(d.sparse)) {
+    if ((nint)builtin.ConvertToUInt64<EI>(minID) > len(d.sparse)) {
         return;
     }
-    nint size = (nint)ConvertToUInt64<EI>(maxID) + 1;
+    nint size = (nint)builtin.ConvertToUInt64<EI>(maxID) + 1;
     d.present = new slice<uint8>((size + 7) / 8);
     d.dense = new slice<E>(size);
     foreach (var (id, data) in d.sparse) {
-        d.dense[(nint)(ConvertToUInt64<EI>(id))] = data;
-        d.present[(nint)(ConvertToUInt64<EI>(id / ConvertToType<EI>(8)))] |= (uint8)((uint8)((uint8)1 << (int)(ConvertToUInt64<EI>((id % ConvertToType<EI>(8))))));
+        d.dense[(nint)(builtin.ConvertToUInt64<EI>(id))] = data;
+        d.present[(nint)(builtin.ConvertToUInt64<EI>(id / builtin.ConvertToType<EI>(8)))] |= (uint8)((uint8)((uint8)1 << (int)(builtin.ConvertToUInt64<EI>((id % builtin.ConvertToType<EI>(8))))));
     }
     d.sparse = default;
 }
 
 // get returns the E for id or false if it doesn't
 // exist. This should be used for validation during parsing.
-internal static (E, bool) get<EI, E>(this ref dataTable<EI, E> d, EI id)
+internal static (E, bool) get⁔<EI, E>(/*this*/ ref dataTable<EI, E> d, EI id)
     where EI : /* ~uint64 */ IAdditionOperators<EI, EI, EI>, ISubtractionOperators<EI, EI, EI>, IMultiplyOperators<EI, EI, EI>, IDivisionOperators<EI, EI, EI>, IIncrementOperators<EI>, IDecrementOperators<EI>, IUnaryNegationOperators<EI, EI>, IModulusOperators<EI, EI, EI>, IBitwiseOperators<EI, EI, EI>, IShiftOperators<EI, int, EI>, IEqualityOperators<EI, EI, bool>, IComparisonOperators<EI, EI, bool>, new()
 {
-    if (AreEqual(id, ConvertToType<EI>(0))) {
+    if (AreEqual(id, builtin.ConvertToType<EI>(0))) {
         return (@new<E>().ValueSlot, true);
     }
-    if (ConvertToUInt64<EI>(id) < (uint64)len(d.dense)) {
-        if ((uint8)(d.present[(nint)(ConvertToUInt64<EI>(id / ConvertToType<EI>(8)))] & ((uint8)((uint8)1 << (int)(ConvertToUInt64<EI>((id % ConvertToType<EI>(8))))))) != 0) {
-            return (d.dense[(nint)(ConvertToUInt64<EI>(id))], true);
+    if (builtin.ConvertToUInt64<EI>(id) < (uint64)len(d.dense)) {
+        if ((uint8)(d.present[(nint)(builtin.ConvertToUInt64<EI>(id / builtin.ConvertToType<EI>(8)))] & ((uint8)((uint8)1 << (int)(builtin.ConvertToUInt64<EI>((id % builtin.ConvertToType<EI>(8))))))) != 0) {
+            return (d.dense[(nint)(builtin.ConvertToUInt64<EI>(id))], true);
         }
     } else if (d.sparse != nil) {
         var (data, ok) = d.sparse[id, ꟷ]; if (ok) {
@@ -185,14 +186,14 @@ internal static (E, bool) get<EI, E>(this ref dataTable<EI, E> d, EI id)
 }
 
 // forEach iterates over all ID/value pairs in the data table.
-internal static bool forEach<EI, E>(this ref dataTable<EI, E> d, Func<EI, E, bool> yield)
+internal static bool forEach⁔<EI, E>(/*this*/ ref dataTable<EI, E> d, Func<EI, E, bool> yield)
     where EI : /* ~uint64 */ IAdditionOperators<EI, EI, EI>, ISubtractionOperators<EI, EI, EI>, IMultiplyOperators<EI, EI, EI>, IDivisionOperators<EI, EI, EI>, IIncrementOperators<EI>, IDecrementOperators<EI>, IUnaryNegationOperators<EI, EI>, IModulusOperators<EI, EI, EI>, IBitwiseOperators<EI, EI, EI>, IShiftOperators<EI, int, EI>, IEqualityOperators<EI, EI, bool>, IComparisonOperators<EI, EI, bool>, new()
 {
     foreach (var (id, value) in range(d.dense)) {
         if ((uint8)(d.present[id / 8] & (((uint8)1).Lsh((int64)(id % 8)))) == 0) {
             continue;
         }
-        if (!yield(ConvertToType<EI>(id), value)) {
+        if (!yield(builtin.ConvertToType<EI>(id), value)) {
             return false;
         }
     }
@@ -210,7 +211,7 @@ internal static bool forEach<EI, E>(this ref dataTable<EI, E> d, Func<EI, E, boo
 // mustGet returns the E for id or panics if it fails.
 //
 // This should only be used if id has already been validated.
-internal static E mustGet<EI, E>(this ref dataTable<EI, E> d, EI id)
+internal static E mustGet⁔<EI, E>(/*this*/ ref dataTable<EI, E> d, EI id)
     where EI : /* ~uint64 */ IAdditionOperators<EI, EI, EI>, ISubtractionOperators<EI, EI, EI>, IMultiplyOperators<EI, EI, EI>, IDivisionOperators<EI, EI, EI>, IIncrementOperators<EI>, IDecrementOperators<EI>, IUnaryNegationOperators<EI, EI>, IModulusOperators<EI, EI, EI>, IBitwiseOperators<EI, EI, EI>, IShiftOperators<EI, int, EI>, IEqualityOperators<EI, EI, bool>, IComparisonOperators<EI, EI, bool>, new()
 {
     var (data, ok) = d.get(id);
@@ -224,8 +225,8 @@ internal static E mustGet<EI, E>(this ref dataTable<EI, E> d, EI id)
 partial struct frequency /*num:float64*/;
 
 // mul multiplies an unprocessed to produce a time in nanoseconds.
-internal static ΔTime mul(this frequency f, timestamp t) {
-    return (ΔTime)(int64)((float64)t * (float64)f);
+internal static Time mul⁔(/*this*/ frequency f, timestamp t) {
+    return (Time)(int64)((float64)t * (float64)f);
 }
 
 // stringID is an index into the string table for a generation.
@@ -240,7 +241,7 @@ partial struct stackID /*num:uint64*/;
 // cpuSample represents a CPU profiling sample captured by the trace.
 partial struct cpuSample {
     /*embed*/ internal schedCtx schedCtx;
-    internal ΔTime time;
+    internal Time time;
     internal stackID stack;
 }
 
@@ -249,10 +250,10 @@ partial struct cpuSample {
 //
 // We don't just store it as an Event in generation to minimize
 // the amount of pointer data floating around.
-internal static ΔEvent asEvent(this cpuSample s, ж<evTable> table) {
+internal static Event asEvent⁔(/*this*/ cpuSample s, ж<evTable> table) {
     // TODO(mknyszek): This is go122-specific, but shouldn't be.
     // Generalize this in the future.
-    var e = new ΔEvent(
+    var e = new Event(
         table: table,
         ctx: s.schedCtx,
         @base: new baseEvent(
@@ -269,7 +270,7 @@ partial struct stack {
     internal slice<uint64> pcs;
 }
 
-internal static @string String(this stack s) {
+internal static @string String⁔(/*this*/ stack s) {
     ref var sb = ref heap(new strings.Builder(), out var Ꮡsb);
     foreach (var (_, frame) in range(s.pcs)) {
         fmt.Fprintf(new strings_BuilderжWriter(Ꮡsb), "\t%#v\n"u8, frame);

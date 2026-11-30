@@ -13,7 +13,7 @@ partial class tls_package {
 // which wraps AlertError rather than sending a TLS alert.
 partial struct AlertError /*num:uint8*/;
 
-public static @string Error(this AlertError e) {
+internal static @string Error⁔(/*this*/ AlertError e) {
     return ((alert)(uint8)e).String();
 }
 
@@ -95,7 +95,7 @@ internal static alert alertECHRequired => 121;
     [alertECHRequired] = "encrypted client hello required"
 }; }
 
-internal static @string String(this alert e) {
+internal static @string String⁔(/*this*/ alert e) {
     var (s, ok) = alertText[e, ꟷ];
     if (ok) {
         return "tls: "u8 + s;
@@ -103,7 +103,7 @@ internal static @string String(this alert e) {
     return "tls: alert("u8 + strconv.Itoa((nint)e) + ")"u8;
 }
 
-internal static @string Error(this alert e) {
+internal static @string Error⁔(/*this*/ alert e) {
     return e.String();
 }
 

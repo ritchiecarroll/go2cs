@@ -57,7 +57,7 @@ internal static error mapOpenError(error originalErr, @string name, rune sep, Fu
     }
 
     var parts = strings.Split(name, (@string)sep);
-    foreach (var i in range(builtin.len(parts))) {
+    foreach (var i in range(len(parts))) {
         if (parts[i] == "") {
             continue;
         }
@@ -79,7 +79,7 @@ internal static error errInvalidUnsafePath = errors.New("http: invalid or unsafe
 
 // Open implements [FileSystem] using [os.Open], opening files for reading rooted
 // and relative to the directory d.
-public static (File, error) Open(this Dir d, @string name) {
+internal static (File, error) Open⁔(/*this*/ Dir d, @string name) {
     @string pathΔ1 = path.Clean("/"u8 + name)[1..];
     if (pathΔ1 == ""u8) {
         pathΔ1 = ".";
@@ -133,15 +133,15 @@ partial interface anyDirs {
 
 partial struct fileInfoDirs /*[]global::go.io.fs_package.FileInfo*/;
 
-internal static nint len(this fileInfoDirs d) { return builtin.len(d); }
-internal static bool isDir(this fileInfoDirs d, nint i) { return d[i].IsDir(); }
-internal static @string name(this fileInfoDirs d, nint i) { return d[i].Name(); }
+internal static nint len⁔(/*this*/ fileInfoDirs d) { return len(d); }
+internal static bool isDir⁔(/*this*/ fileInfoDirs d, nint i) { return d[i].IsDir(); }
+internal static @string name⁔(/*this*/ fileInfoDirs d, nint i) { return d[i].Name(); }
 
 partial struct dirEntryDirs /*[]global::go.io.fs_package.DirEntry*/;
 
-internal static nint len(this dirEntryDirs d) { return builtin.len(d); }
-internal static bool isDir(this dirEntryDirs d, nint i) { return d[i].IsDir(); }
-internal static @string name(this dirEntryDirs d, nint i) { return d[i].Name(); }
+internal static nint len⁔(/*this*/ dirEntryDirs d) { return len(d); }
+internal static bool isDir⁔(/*this*/ dirEntryDirs d, nint i) { return d[i].IsDir(); }
+internal static @string name⁔(/*this*/ dirEntryDirs d, nint i) { return d[i].Name(); }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string errorReadingDirectoryˢ => ref errorReadingDirectoryˢᵇ;
@@ -171,7 +171,7 @@ internal static void dirList(ResponseWriter w, ж<Request> r, File f) {
         return;
     }
     var dirsʗ1 = dirs;
-    sort.Slice(dirs, (nint i, nint j) => dirsʗ1.name(i) < dirsʗ1.name(j));
+    sort.Slice(dirs, [GoFunc("dirList.func1")] (nint i, nint j) => dirsʗ1.name(i) < dirsʗ1.name(j));
 
     w.Header().Set(contentTypeˢ, textHtmlCharsetUtf8ˢ);
     fmt.Fprintf(new ResponseWriterᴠWriter(w), "<!doctype html>\n"u8);
@@ -257,7 +257,7 @@ internal static void serveError(ResponseWriter w, @string text, nint code) {
 // The GODEBUG setting httpservecontentkeepheaders=1 causes ServeContent
 // to preserve these headers.
 public static void ServeContent(ResponseWriter w, ж<Request> req, @string name, time.Time modtime, io.ReadSeeker content) {
-    var sizeFunc = (int64, error) () => {
+    var sizeFunc = [GoFunc("ServeContent.func1")] (int64, error) () => {
         var (size, err) = content.Seek(0, io.SeekEnd);
         if (err != nil) {
             return (0, errSeeker);
@@ -330,7 +330,7 @@ internal static partial void serveContent(ResponseWriter w, ref Request r, @stri
                 }
             }
             w.Header().Set(contentTypeˢ, ctype);
-        } else if (builtin.len(ctypes) > 0) {
+        } else if (len(ctypes) > 0) {
             ctype = ctypes[0];
         }
 
@@ -349,11 +349,10 @@ internal static partial void serveContent(ResponseWriter w, ref Request r, @stri
         var sendSize = size;
         io.Reader sendContent = content;
         (var ranges, err) = parseRange(rangeReq, size);
-        var exprᴛ1 = err;
         var matchᴛ1 = false;
-        if (AreEqual(exprᴛ1, default)) { matchᴛ1 = true;
+        if (AreEqual(err, default)) { matchᴛ1 = true;
         }
-        else if (AreEqual(exprᴛ1, errNoOverlap)) { matchᴛ1 = true;
+        else if (AreEqual(err, errNoOverlap)) { matchᴛ1 = true;
             do {
                 if (size == 0) {
                     // Some clients add a Range header to all requests to
@@ -380,7 +379,7 @@ internal static partial void serveContent(ResponseWriter w, ref Request r, @stri
             ranges = default;
         }
         switch (ᐧ) {
-        case {} when builtin.len(ranges) is 1: {
+        case {} when len(ranges) is 1: {
             // RFC 7233, Section 4.1:
             // "If a single part is being transferred, the server
             // generating the 206 response MUST generate a
@@ -402,7 +401,7 @@ internal static partial void serveContent(ResponseWriter w, ref Request r, @stri
             w.Header().Set(contentRangeˢ, ra.contentRange(size));
             break;
         }
-        case {} when builtin.len(ranges) is > 1: {
+        case {} when len(ranges) is > 1: {
             sendSize = rangesMIMESize(ranges, ctype, size);
             code = StatusPartialContent;
 
@@ -415,7 +414,7 @@ internal static partial void serveContent(ResponseWriter w, ref Request r, @stri
             var mwʗ1 = mw;
             var pwʗ1 = pw;
             var rangesʗ1 = ranges;
-            goǃ(() => {
+            goǃ([GoFunc("serveContent.func1")] () => {
                 foreach (var (_, vᴛ1) in range(rangesʗ1)) {
                     ref var ra = ref heap(new httpRange(), out var Ꮡra);
                     ra = vᴛ1;
@@ -467,7 +466,7 @@ internal static partial void serveContent(ResponseWriter w, ref Request r, @stri
         // A possible future improvement on this might be to look at the type
         // of the ResponseWriter, and always set Content-Length if it's one
         // that we recognize.
-        if (builtin.len(ranges) > 0 || w.Header().Get(contentEncodingˢ) == ""u8) {
+        if (len(ranges) > 0 || w.Header().Get(contentEncodingˢ) == ""u8) {
             w.Header().Set(contentLengthˢ, strconv.FormatInt(sendSize, 10));
         }
         w.WriteHeader(code);
@@ -489,12 +488,12 @@ internal static (@string etag, @string remain) scanETag(@string s) {
     if (strings.HasPrefix(s, "W/")) {
         start = 2;
     }
-    if (builtin.len(s.slice(start)) < 2 || s[start] != '"') {
+    if (len(s.slice(start)) < 2 || s[start] != '"') {
         return ("", "");
     }
     // ETag is either W/"text" or "text".
     // See RFC 7232 2.3.
-    for (nint i = start + 1; i < builtin.len(s); i++) {
+    for (nint i = start + 1; i < len(s); i++) {
         var c = s[i];
         switch (ᐧ) {
         // Character values allowed in ETags.
@@ -544,7 +543,7 @@ internal static condResult checkIfMatch(ResponseWriter w, ref Request r) {
     }
     for (;;) {
         im = textproto.TrimString(im);
-        if (builtin.len(im) == 0) {
+        if (len(im) == 0) {
             break;
         }
         if (im[0] == ',') {
@@ -583,7 +582,7 @@ internal static condResult checkIfUnmodifiedSince(ref Request r, time.Time modti
 
     // The Last-Modified header truncates sub-second precision so
     // the modtime needs to be truncated too.
-    modtime = modtime.Truncate(time.ΔSecond);
+    modtime = modtime.Truncate(time.Second);
     nint ret = modtime.Compare(t); if (ret <= 0) {
         return condTrue;
     }
@@ -602,7 +601,7 @@ internal static condResult checkIfNoneMatch(ResponseWriter w, ref Request r) {
     @string buf = inm;
     for (;;) {
         buf = textproto.TrimString(buf);
-        if (builtin.len(buf) == 0) {
+        if (len(buf) == 0) {
             break;
         }
         if (buf[0] == ',') {
@@ -642,7 +641,7 @@ internal static condResult checkIfModifiedSince(ref Request r, time.Time modtime
     }
     // The Last-Modified header truncates sub-second precision so
     // the modtime needs to be truncated too.
-    modtime = modtime.Truncate(time.ΔSecond);
+    modtime = modtime.Truncate(time.Second);
     nint ret = modtime.Compare(t); if (ret <= 0) {
         return condFalse;
     }
@@ -806,11 +805,11 @@ internal static void serveFile(ResponseWriter w, ж<Request> Ꮡr, FileSystem fs
             // r.URL.Path always begins with /
             @string url = r.URL.Path;
             if (d.IsDir()) {
-                if (url[builtin.len(url) - 1] != '/') {
+                if (url[len(url) - 1] != '/') {
                     localRedirect(w, ref (Ꮡr).DerefOrNull(), path.Base(url) + "/"u8);
                     return;
                 }
-            } else if (url[builtin.len(url) - 1] == '/') {
+            } else if (url[len(url) - 1] == '/') {
                 @string @base = path.Base(url);
                 if (@base == "/"u8 || @base == "."u8) {
                     // The FileSystem maps a path like "/" or "/./" to a file instead of a directory.
@@ -826,7 +825,7 @@ internal static void serveFile(ResponseWriter w, ж<Request> Ꮡr, FileSystem fs
         if (d.IsDir()) {
             @string url = r.URL.Path;
             // redirect if the directory name doesn't end in a slash
-            if (url == ""u8 || url[builtin.len(url) - 1] != '/') {
+            if (url == ""u8 || url[len(url) - 1] != '/') {
                 localRedirect(w, ref (Ꮡr).DerefOrNull(), path.Base(url) + "/"u8);
                 return;
             }
@@ -858,7 +857,7 @@ internal static void serveFile(ResponseWriter w, ж<Request> Ꮡr, FileSystem fs
 
         // serveContent will check modification time
         var dʗ1 = d;
-        var sizeFunc = (int64, error) () => (dʗ1.Size(), default);
+        var sizeFunc = [GoFunc("serveFile.func1")] (int64, error) () => (dʗ1.Size(), default);
         serveContent(w, ref (Ꮡr).DerefOrNull(), d.Name(), d.ModTime(), sizeFunc, new FileᴠReadSeeker(f));
     }
     catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
@@ -979,13 +978,26 @@ public static void ServeFileFS(ResponseWriter w, ж<Request> Ꮡr, fs.FS fsys, @
 }
 
 internal static bool containsDotDot(@string v) {
+    bool retᴛ1 = default;
     if (!strings.Contains(v, "..")) {
         return false;
     }
-    foreach (var ent in range<@string>(strings.FieldsFuncSeq(v, isSlashRune).Invoke)) {
+    // for ent := range strings.FieldsFuncSeq(v, isSlashRune)
+    var seqᴛ1 = strings.FieldsFuncSeq(v, isSlashRune);
+    var rangeᴛ1 = new golib.RangeFuncState();
+    nint nextᴛ1 = default;
+    seqᴛ1([GoFunc("containsDotDot-range1")] (@string ent) => {
+        rangeᴛ1.Enter();
         if (ent == ".."u8) {
-            return true;
+            retᴛ1 = true;
+            nextᴛ1 = -1;
+            return rangeᴛ1.Break();
         }
+        return rangeᴛ1.Continue();
+    });
+    rangeᴛ1.Exit();
+    if (nextᴛ1 == -1) {
+        return retᴛ1;
     }
     return false;
 }
@@ -1004,7 +1016,7 @@ partial struct ioFile {
     internal fs.File @file;
 }
 
-internal static (File, error) Open(this ioFS f, @string name) {
+internal static (File, error) Open⁔(/*this*/ ioFS f, @string name) {
     if (name == "/"u8) {
         name = ".";
     } else {
@@ -1013,19 +1025,19 @@ internal static (File, error) Open(this ioFS f, @string name) {
     var (@file, err) = f.fsys.Open(name);
     if (err != nil) {
         var fʗ1 = f;
-        return (default, mapOpenError(err, name, '/', (@string path) => fs.Stat(fʗ1.fsys, path)));
+        return (default, mapOpenError(err, name, '/', [GoFunc("ioFS.Open.func1")] (@string path) => fs.Stat(fʗ1.fsys, path)));
     }
     return (new ioFile(@file), default);
 }
 
-internal static error Close(this ioFile f) { return f.@file.Close(); }
-internal static (nint, error) Read(this ioFile f, slice<byte> b) { return f.@file.Read(b); }
-internal static (fs.FileInfo, error) Stat(this ioFile f) { return f.@file.Stat(); }
+internal static error Close⁔(/*this*/ ioFile f) { return f.@file.Close(); }
+internal static (nint, error) Read⁔(/*this*/ ioFile f, slice<byte> b) { return f.@file.Read(b); }
+internal static (fs.FileInfo, error) Stat⁔(/*this*/ ioFile f) { return f.@file.Stat(); }
 
 internal static error errMissingSeek = errors.New("io.File missing Seek method");
 internal static error errMissingReadDir = errors.New("io.File directory missing ReadDir method");
 
-internal static (int64, error) Seek(this ioFile f, int64 offset, nint whence) {
+internal static (int64, error) Seek⁔(/*this*/ ioFile f, int64 offset, nint whence) {
     var (s, ok) = f.@file._<io.Seeker>(ᐧ);
     if (!ok) {
         return (0, errMissingSeek);
@@ -1033,7 +1045,7 @@ internal static (int64, error) Seek(this ioFile f, int64 offset, nint whence) {
     return s.Seek(offset, whence);
 }
 
-internal static (slice<fs.DirEntry>, error) ReadDir(this ioFile f, nint count) {
+internal static (slice<fs.DirEntry>, error) ReadDir⁔(/*this*/ ioFile f, nint count) {
     var (d, ok) = f.@file._<fs.ReadDirFile>(ᐧ);
     if (!ok) {
         return (default, errMissingReadDir);
@@ -1041,14 +1053,14 @@ internal static (slice<fs.DirEntry>, error) ReadDir(this ioFile f, nint count) {
     return d.ReadDir(count);
 }
 
-internal static (slice<fs.FileInfo>, error) Readdir(this ioFile f, nint count) {
+internal static (slice<fs.FileInfo>, error) Readdir⁔(/*this*/ ioFile f, nint count) {
     var (d, ok) = f.@file._<fs.ReadDirFile>(ᐧ);
     if (!ok) {
         return (default, errMissingReadDir);
     }
     slice<fs.FileInfo> list = default;
     for (;;) {
-        var (dirs, err) = d.ReadDir(count - builtin.len(list));
+        var (dirs, err) = d.ReadDir(count - len(list));
         foreach (var (_, dir) in range(dirs)) {
             var (info, errΔ1) = dir.Info();
             if (errΔ1 != nil) {
@@ -1060,7 +1072,7 @@ internal static (slice<fs.FileInfo>, error) Readdir(this ioFile f, nint count) {
         if (err != nil) {
             return (list, err);
         }
-        if (count < 0 || builtin.len(list) >= count) {
+        if (count < 0 || len(list) >= count) {
             break;
         }
     }
@@ -1087,8 +1099,8 @@ public static FileSystem FS(fs.FS fsys) {
 //	http.Handle("/", http.FileServer(http.Dir("/tmp")))
 //
 // To use an [fs.FS] implementation, use [http.FileServerFS] instead.
-public static ΔHandler FileServer(FileSystem root) {
-    return new fileHandlerжΔHandler(Ꮡ(new fileHandler(root)));
+public static Handler FileServer(FileSystem root) {
+    return new fileHandlerжHandler(Ꮡ(new fileHandler(root)));
 }
 
 // FileServerFS returns a handler that serves HTTP requests
@@ -1100,11 +1112,11 @@ public static ΔHandler FileServer(FileSystem root) {
 // "index.html".
 //
 //	http.Handle("/", http.FileServerFS(fsys))
-public static ΔHandler FileServerFS(fs.FS root) {
+public static Handler FileServerFS(fs.FS root) {
     return FileServer(FS(root));
 }
 
-internal static void ServeHTTP(this ref fileHandler f, ResponseWriter w, ж<Request> Ꮡr) {
+internal static void ServeHTTP⁔(/*this*/ ref fileHandler f, ResponseWriter w, ж<Request> Ꮡr) {
     ref var r = ref Ꮡr.DerefOrNull();
 
     @string upath = r.URL.Path;
@@ -1112,7 +1124,8 @@ internal static void ServeHTTP(this ref fileHandler f, ResponseWriter w, ж<Requ
         upath = "/"u8 + upath;
         r.URL.Path = upath;
     }
-    serveFile(w, Ꮡr, f.root, path.Clean(upath), true);
+    var evalᴛ1 = path.Clean(upath);
+    serveFile(w, Ꮡr, f.root, evalᴛ1, true);
 }
 
 // httpRange specifies the byte range to be sent to the client.
@@ -1120,11 +1133,11 @@ partial struct httpRange {
     internal int64 start, length;
 }
 
-internal static @string contentRange(this httpRange r, int64 size) {
+internal static @string contentRange⁔(/*this*/ httpRange r, int64 size) {
     return fmt.Sprintf("bytes %d-%d/%d"u8, r.start, r.start + r.length - 1, size);
 }
 
-internal static textproto.MIMEHeader mimeHeader(this httpRange r, @string contentType, int64 size) {
+internal static textproto.MIMEHeader mimeHeader⁔(/*this*/ httpRange r, @string contentType, int64 size) {
     return new textproto.MIMEHeader(new map<@string, slice<@string>>{
         ["Content-Range"] = slice<@string>([r.contentRange(size)]),
         ["Content-Type"] = [contentType]
@@ -1161,6 +1174,8 @@ private static readonly @string bᶜᵇ = "bytes="u8;
 // parseRange parses a Range header string as per RFC 7233.
 // errNoOverlap is returned if none of the ranges overlap.
 internal static (slice<httpRange>, error) parseRange(@string s, int64 size) {
+    ref var retᴛ1 = ref heap<slice<httpRange>>(out var Ꮡretᴛ1);
+    ref var retᴛ2 = ref heap<error>(out var Ꮡretᴛ2);
     if (s == ""u8) {
         return (default, default); // header not present
     }
@@ -1168,9 +1183,9 @@ internal static (slice<httpRange>, error) parseRange(@string s, int64 size) {
     if (!strings.HasPrefix(s, b)) {
         return (default, errors.New(invalidRangeˢ));
     }
-    slice<httpRange> ranges = default;
+    ref var ranges = ref heap<slice<httpRange>>(out var Ꮡranges);
     var noOverlap = false;
-    nint numRanges = strings.Count(s[(int)(builtin.len(b))..], ",") + 1;
+    nint numRanges = strings.Count(s[(int)(len(b))..], ",") + 1;
     nint maxRanges = maxContentRanges();
     if ((numRanges > maxRanges) != (numRanges > defaultMaxContentRanges)) {
         httpservecontentmaxranges.IncNonDefault();
@@ -1178,15 +1193,21 @@ internal static (slice<httpRange>, error) parseRange(@string s, int64 size) {
     if (numRanges > maxRanges) {
         return (default, default); // ignore header with too many ranges
     }
-    foreach (var iᴛ1 in range<@string>(strings.SplitSeq(s[(int)(builtin.len(b))..], ",").Invoke)) {
-        var ra = iᴛ1;
+    // for ra := range strings.SplitSeq(s[len(b):], ",")
+    var seqᴛ1 = strings.SplitSeq(s[(int)(len(b))..], ",");
+    var rangeᴛ1 = new golib.RangeFuncState();
+    nint nextᴛ1 = default;
+    seqᴛ1([GoFunc("parseRange-range1")] (@string ra) => {
+        rangeᴛ1.Enter();
         ra = textproto.TrimString(ra);
         if (ra == ""u8) {
-            continue;
+            return rangeᴛ1.Continue();
         }
         var (start, end, ok) = strings.Cut(ra, "-");
         if (!ok) {
-            return (default, errors.New(invalidRangeˢ));
+            (Ꮡretᴛ1.ValueSlot, Ꮡretᴛ2.ValueSlot) = (default, errors.New(invalidRangeˢ));
+            nextᴛ1 = -1;
+            return rangeᴛ1.Break();
         }
         (start, end) = (textproto.TrimString(start), textproto.TrimString(end));
         httpRange r = default;
@@ -1197,11 +1218,15 @@ internal static (slice<httpRange>, error) parseRange(@string s, int64 size) {
             // which has to be a non-negative integer as per
             // RFC 7233 Section 2.1 "Byte-Ranges".
             if (end == ""u8 || end[0] == '-') {
-                return (default, errors.New(invalidRangeˢ));
+                (Ꮡretᴛ1.ValueSlot, Ꮡretᴛ2.ValueSlot) = (default, errors.New(invalidRangeˢ));
+                nextᴛ1 = -1;
+                return rangeᴛ1.Break();
             }
             var (i, err) = strconv.ParseInt(end, 10, 64);
             if (i < 0 || err != nil) {
-                return (default, errors.New(invalidRangeˢ));
+                (Ꮡretᴛ1.ValueSlot, Ꮡretᴛ2.ValueSlot) = (default, errors.New(invalidRangeˢ));
+                nextᴛ1 = -1;
+                return rangeᴛ1.Break();
             }
             if (i > size) {
                 i = size;
@@ -1211,13 +1236,15 @@ internal static (slice<httpRange>, error) parseRange(@string s, int64 size) {
         } else {
             var (i, err) = strconv.ParseInt(start, 10, 64);
             if (err != nil || i < 0) {
-                return (default, errors.New(invalidRangeˢ));
+                (Ꮡretᴛ1.ValueSlot, Ꮡretᴛ2.ValueSlot) = (default, errors.New(invalidRangeˢ));
+                nextᴛ1 = -1;
+                return rangeᴛ1.Break();
             }
             if (i >= size) {
                 // If the range begins after the size of the content,
                 // then it does not overlap.
                 noOverlap = true;
-                continue;
+                return rangeᴛ1.Continue();
             }
             r.start = i;
             if (end == ""u8) {
@@ -1226,7 +1253,9 @@ internal static (slice<httpRange>, error) parseRange(@string s, int64 size) {
             } else {
                 var (iΔ1, errΔ1) = strconv.ParseInt(end, 10, 64);
                 if (errΔ1 != nil || r.start > iΔ1) {
-                    return (default, errors.New(invalidRangeˢ));
+                    (Ꮡretᴛ1.ValueSlot, Ꮡretᴛ2.ValueSlot) = (default, errors.New(invalidRangeˢ));
+                    nextᴛ1 = -1;
+                    return rangeᴛ1.Break();
                 }
                 if (iΔ1 >= size) {
                     iΔ1 = size - 1;
@@ -1234,9 +1263,14 @@ internal static (slice<httpRange>, error) parseRange(@string s, int64 size) {
                 r.length = iΔ1 - r.start + 1;
             }
         }
-        ranges = append(ranges, r);
+        Ꮡranges.ValueSlot = append(Ꮡranges.ValueSlot, r);
+        return rangeᴛ1.Continue();
+    });
+    rangeᴛ1.Exit();
+    if (nextᴛ1 == -1) {
+        return (retᴛ1, retᴛ2);
     }
-    if (noOverlap && builtin.len(ranges) == 0) {
+    if (noOverlap && len(ranges) == 0) {
         // The specified ranges did not overlap with the content.
         return (default, errNoOverlap);
     }
@@ -1246,9 +1280,9 @@ internal static (slice<httpRange>, error) parseRange(@string s, int64 size) {
 // countingWriter counts how many bytes have been written to it.
 partial struct countingWriter /*num:int64*/;
 
-internal static (nint n, error err) Write(this ref countingWriter w, slice<byte> p) {
-    w += ((countingWriter)(int64)builtin.len(p));
-    return (builtin.len(p), default);
+internal static (nint n, error err) Write⁔(/*this*/ ref countingWriter w, slice<byte> p) {
+    w += ((countingWriter)(int64)len(p));
+    return (len(p), default);
 }
 
 // rangesMIMESize returns the number of bytes it takes to encode the

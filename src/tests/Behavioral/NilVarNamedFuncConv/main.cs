@@ -15,18 +15,18 @@ partial interface Greetable {
 }
 
 internal static Greetable wrap(Action<@string> handler) {
-    return new GreeterᴠGreetable(NilSafeDelegateConversion<Greeter, Action<@string>>(handler));
+    return new GreeterᴠGreetable(builtin.NilSafeDelegateConversion<Greeter, Action<@string>>(handler));
 }
 
-internal static void Main() {
+internal static void main() {
     var nilGreetable = wrap(default);
-    var (nilGreeter, nilOk) = nilGreetable._<Greeter>(ᐧ);
+    var (nilGreeter, nilOk) = nilGreetable._ᶠ<Greeter>(ᐧ);
     fmt.Println(nilOk, nilGreeter == nil);
 
-    var realGreetable = wrap((@string name) => {
+    var realGreetable = wrap([GoFunc("main.func1")] (@string name) => {
         fmt.Println("hello", name);
     });
-    var (realGreeter, realOk) = realGreetable._<Greeter>(ᐧ);
+    var (realGreeter, realOk) = realGreetable._ᶠ<Greeter>(ᐧ);
     fmt.Println(realOk, realGreeter == nil);
     realGreeter.Greet("world");
 }

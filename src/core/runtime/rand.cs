@@ -9,7 +9,7 @@ using chacha8rand = @internal.chacha8rand_package;
 using goarch = @internal.goarch_package;
 using Δmath = @internal.runtime.math_package;
 using @unsafe = unsafe_package;
-/* blank import: unsafe_package (side effects only; no using emitted — a `using _` alias hijacks C# discards) */ // for go:linkname
+/* import _ "unsafe" (nothing to initialize) */ // for go:linkname
 using @internal;
 using @internal.runtime;
 
@@ -66,7 +66,7 @@ internal static void randinit() {
         }
     }
     ᏑglobalRand.of(globalRandᴛ1.Ꮡstate).Init(seed.Value);
-    builtin.clear(seed.slice());
+    clear(seed.slice());
 
     if (startupRand != nil) {
         // Overwrite startupRand instead of clearing it, in case cgo programs

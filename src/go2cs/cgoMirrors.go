@@ -21,7 +21,9 @@ import (
 // wrappers that cross with a mirror are increment 3.
 
 // cgoMirrorSuffix ends a generated mirror's C# name, and cgoMirrorArrayPrefix starts an inline-array helper's. A
-// C-derived name is ASCII, so neither can collide with a name cmd/cgo declares.
+// C-derived name is ASCII, so neither can collide with a name cmd/cgo declares. go2cs-gen reads both too
+// (Common.CgoMirrorSuffix, Common.CgoMirrorArrayPrefix): a mirror and its helpers sit directly in the pseudo-package
+// class, so its converted-Go-type rule would otherwise take each for a Go type.
 const (
 	cgoMirrorSuffix      = "ᴍ"
 	cgoMirrorArrayPrefix = "ᴍarray"
@@ -147,7 +149,7 @@ func (builder *cgoMirrorBuilder) mirror(named *types.Named) (*cgoMirror, error) 
 // member works out the C# type of one member of owner, and the size go/types gives it.
 func (builder *cgoMirrorBuilder) member(owner, field string, fieldType types.Type) (cgoMirrorField, error) {
 	refuse := func(reason string) (cgoMirrorField, error) {
-		return cgoMirrorField{}, fmt.Errorf("cgo mirror: %s.%s is %s, which Phase 2 cannot mirror", owner, field, reason)
+		return cgoMirrorField{}, fmt.Errorf("cgo mirror: %s.%s is %s, which go2cs cannot mirror in C# (docs/Limitations.md#cgo)", owner, field, reason)
 	}
 
 	member := cgoMirrorField{goSize: builder.sizes.Sizeof(fieldType)}

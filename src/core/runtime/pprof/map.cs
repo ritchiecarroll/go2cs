@@ -26,7 +26,7 @@ partial struct profMapEntry {
     internal int64 count;
 }
 
-internal static ж<profMapEntry> lookup(this ref profMap m, slice<uint64> stk, @unsafe.Pointer tag) {
+internal static ж<profMapEntry> lookup⁔(/*this*/ ref profMap m, slice<uint64> stk, @unsafe.Pointer tag) {
     // Compute hash of (stk, tag).
     var h = (uintptr)0;
     foreach (var (_, x) in range(stk)) {

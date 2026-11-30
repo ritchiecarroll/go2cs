@@ -47,7 +47,7 @@ partial interface valued {
     nint Value();
 }
 
-internal static void Main() {
+internal static void main() {
     var k = (LocalKey)slice<byte>((@string)"abc"u8);
     var s = ((fmt.Stringer)k);
     fmt.Println("foreign-slice:", s.String());
@@ -68,12 +68,12 @@ internal static void Main() {
     fmt.Println("local-iface:", li.G());
     fmt.Println("local-iface-eq:", AreEqual(li, ((LocalIface)new localImpl(N: 2))), AreEqual(li, ((LocalIface)new localImpl(N: 3))));
 
-    var mv = ((valued)new meterᴠvalued(new meter(() => 11)));
+    var mv = ((valued)new meterᴠvalued(new meter([GoFunc("main.func1")] () => 11)));
     var gv = ((valued)((gauge)4));
     fmt.Println("func-source:", mv.Value(), "numeric-source:", gv.Value());
 
     switch (gv.type()) {
-    case meter t: {
+    case {} Δt when Δt._ᶠ<meter>(out var t): {
         fmt.Println("switch:", "meter", t());
         break;
     }

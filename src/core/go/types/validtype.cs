@@ -14,8 +14,8 @@ partial class types_package {
 // producing a cycle in the type graph.
 // (Cycles involving alias types, as in "type A = [10]A" are detected
 // earlier, via the objDecl cycle detection mechanism.)
-internal static void validType(this ж<Checker> Ꮡcheck, ж<Named> typ) {
-    Ꮡcheck.validType0(nopos, new NamedжΔType(typ), default, default);
+internal static void validType⁔(/*this*/ ж<Checker> Ꮡcheck, ж<Named> typ) {
+    Ꮡcheck.validType0(nopos, new NamedжType(typ), default, default);
 }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
@@ -32,7 +32,7 @@ private static readonly @string validTypeSNestVPathVˢᵇ = "validType(%s) nest 
 // of) F in S, leading to the nest S->F. If a type appears in its own nest
 // (say S->F->S) we have an invalid recursive type. The path list is the full
 // path of named types in a cycle, it is only needed for error reporting.
-internal static bool validType0(this ж<Checker> Ꮡcheck, tokenꓸPos pos, ΔType typ, slice<ж<Named>> nest, slice<ж<Named>> path) {
+internal static bool validType0⁔(/*this*/ ж<Checker> Ꮡcheck, token.Pos pos, Type typ, slice<ж<Named>> nest, slice<ж<Named>> path) {
     GoFrame ᒐ = default;
     try {
         ref var check = ref Ꮡcheck.DerefOrNull();
@@ -47,8 +47,12 @@ internal static bool validType0(this ж<Checker> Ꮡcheck, tokenꓸPos pos, ΔTy
                 pos = t.obj.pos;
             }
             check.indent++;
-            Ꮡcheck.trace(pos, validTypeSNestVPathVˢ, typ, pathString(makeObjList(nest)), pathString(makeObjList(path)));
-            defer(() => {
+            var evalᴛ1 = makeObjList(nest);
+            var evalᴛ2 = pathString(evalᴛ1);
+            var evalᴛ3 = makeObjList(path);
+            var evalᴛ4 = pathString(evalᴛ3);
+            Ꮡcheck.trace(pos, validTypeSNestVPathVˢ, typ, evalᴛ2, evalᴛ4);
+            defer([GoFunc("(*Checker).validType0.func1")] () => {
                 Ꮡcheck.Value.indent--;
             }, ref ᒐ);
         }
@@ -113,7 +117,7 @@ internal static bool validType0(this ж<Checker> Ꮡcheck, tokenꓸPos pos, ΔTy
             // If the current type t is also found in nest, (the memory of) t is
             // embedded in itself, indicating an invalid recursive type.
             foreach (var (_, e) in range(nest)) {
-                if (Identical(new NamedжΔType(e), new NamedжΔType(t))) {
+                if (Identical(new NamedжType(e), new NamedжType(t))) {
                     // We have a cycle. If t != t.Origin() then t is an instance of
                     // the generic type t.Origin(). Because t is in the nest, t must
                     // occur within the definition (RHS) of the generic type t.Origin(),
@@ -139,7 +143,7 @@ internal static bool validType0(this ж<Checker> Ꮡcheck, tokenꓸPos pos, ΔTy
                     assert(t.Origin().obj.pkg == check.pkg);
 
                     // let t become invalid when it is unpacked
-                    t.Origin().fromRHS = new BasicжΔType(Typ[Invalid]);
+                    t.Origin().fromRHS = new BasicжType(Typ[Invalid]);
 
                     // Find the starting point of the cycle and report it.
                     // Because each type in nest must also appear in path (see invariant below),
@@ -147,8 +151,10 @@ internal static bool validType0(this ж<Checker> Ꮡcheck, tokenꓸPos pos, ΔTy
                     // is in nest. Specifically t may appear in path with an earlier index than the
                     // index of t in nest. Search again.
                     foreach (var (start, p) in range(path)) {
-                        if (Identical(new NamedжΔType(p), new NamedжΔType(t))) {
-                            Ꮡcheck.cycleError(makeObjList(path.slice(start)), 0);
+                        if (Identical(new NamedжType(p), new NamedжType(t))) {
+                            var evalᴛ5 = path.slice(start);
+                            var evalᴛ6 = makeObjList(evalᴛ5);
+                            Ꮡcheck.cycleError(evalᴛ6, 0);
                             return false;
                         }
                     }
@@ -161,7 +167,9 @@ internal static bool validType0(this ж<Checker> Ꮡcheck, tokenꓸPos pos, ΔTy
             // must also be in path (invariant). But not every type in path is in nest, since
             // nest may be pruned (see below, *TypeParam case).
             t.Origin().unpack();
-            if (!Ꮡcheck.validType0(pos, t.Origin().rhs(), append(nestᴷ, nest, t), append(pathᴷ, path, t))) {
+            var evalᴛ7 = t.Origin();
+            var evalᴛ8 = evalᴛ7.rhs();
+            if (!Ꮡcheck.validType0(pos, evalᴛ8, append(nestᴷ, nest, t), append(pathᴷ, path, t))) {
                 return false;
             }
 

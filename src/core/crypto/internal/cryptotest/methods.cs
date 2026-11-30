@@ -7,7 +7,7 @@ using fmt = fmt_package;
 using reflect = reflect_package;
 using slices = slices_package;
 using testing = testing_package;
-using ꓸꓸꓸstring = Span<@string>;
+using ꓸꓸꓸstring = variadic<@string>;
 
 partial class cryptotest_package {
 
@@ -39,7 +39,7 @@ internal static (slice<@string>, error) extraMethods(any ip) {
     var extraMethodsᴷ = new stackAppend<@string>(moves: true);
 
     var v = reflect.ValueOf(ip);
-    if (v.Kind() != reflect.Ptr || v.Elem().Kind() != reflect.ΔInterface || v.Elem().IsNil()) {
+    if (v.Kind() != reflect.Ptr || v.Elem().Kind() != reflect.Interface || v.Elem().IsNil()) {
         return (default, fmt.Errorf("argument must be a pointer to a non-nil interface"u8));
     }
 
@@ -62,7 +62,7 @@ internal static (slice<@string>, error) extraMethods(any ip) {
         }
     }
 
-    extraMethods = move2heap(extraMethodsᴷ, extraMethods);
+    extraMethods = builtin.move2heap(extraMethodsᴷ, extraMethods);
     return (extraMethods, default);
 }
 

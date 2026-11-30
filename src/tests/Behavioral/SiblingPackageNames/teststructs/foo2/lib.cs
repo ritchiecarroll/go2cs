@@ -10,7 +10,7 @@ partial struct Triple {
     public @string A, B, C;
 }
 
-public static @string Join(this Triple t) {
+internal static @string Join⁔(/*this*/ Triple t) {
     return t.A + t.B + t.C;
 }
 

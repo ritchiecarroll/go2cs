@@ -18,7 +18,7 @@ using go.io;
 using go.path;
 using text;
 using text.template;
-using ꓸꓸꓸstring = Span<@string>;
+using ꓸꓸꓸstring = variadic<@string>;
 
 partial class template_package {
 
@@ -49,7 +49,7 @@ partial struct nameSpace {
 
 // Templates returns a slice of the templates associated with t, including t
 // itself.
-public static slice<ж<Template>> Templates(this ж<Template> Ꮡt) {
+internal static slice<ж<Template>> Templates⁔(/*this*/ ж<Template> Ꮡt) {
     GoFrame ᒐ = default;
     try {
         ref var t = ref Ꮡt.DerefOrNull();
@@ -87,8 +87,8 @@ public static slice<ж<Template>> Templates(this ж<Template> Ꮡt) {
 //		The operation returns the zero value for the map type's element.
 //	"missingkey=error"
 //		Execution stops immediately with an error.
-public static ж<Template> Option(this ж<Template> Ꮡt, params ꓸꓸꓸstring optʗp) {
-    var opt = optʗp.sslice();
+internal static ж<Template> Option⁔(/*this*/ ж<Template> Ꮡt, params ꓸꓸꓸstring optʗp) {
+    var opt = optʗp;
     ref var t = ref Ꮡt.DerefOrNull();
 
     t.text.Option(opt.ꓸꓸꓸ);
@@ -97,7 +97,7 @@ public static ж<Template> Option(this ж<Template> Ꮡt, params ꓸꓸꓸstring
 
 // checkCanParse checks whether it is OK to parse templates.
 // If not, it returns an error.
-internal static error checkCanParse(this ж<Template> Ꮡt) {
+internal static error checkCanParse⁔(/*this*/ ж<Template> Ꮡt) {
     GoFrame ᒐ = default;
     try {
         ref var t = ref Ꮡt.DerefOrNull();
@@ -117,7 +117,7 @@ internal static error checkCanParse(this ж<Template> Ꮡt) {
 }
 
 // escape escapes all associated templates.
-internal static error escape(this ж<Template> Ꮡt) {
+internal static error escape⁔(/*this*/ ж<Template> Ꮡt) {
     GoFrame ᒐ = default;
     try {
         ref var t = ref Ꮡt.DerefOrNull();
@@ -129,7 +129,8 @@ internal static error escape(this ж<Template> Ꮡt) {
             if (t.Tree == nil) {
                 return fmt.Errorf("template: %q is an incomplete or empty template"u8, t.Name());
             }
-            var err = escapeTemplate(Ꮡt, new parse.ListNodeжNode(t.text.Root), t.Name()); if (err != nil) {
+            var evalᴛ1 = t.Name();
+            var err = escapeTemplate(Ꮡt, new parse.ListNodeжNode(t.text.Root), evalᴛ1); if (err != nil) {
                 return err;
             }
         } else if (!AreEqual(t.escapeErr, escapeOK)) {
@@ -148,7 +149,7 @@ internal static error escape(this ж<Template> Ꮡt) {
 // the output writer.
 // A template may be executed safely in parallel, although if parallel
 // executions share a Writer the output may be interleaved.
-public static error Execute(this ж<Template> Ꮡt, io.Writer wr, any data) {
+internal static error Execute⁔(/*this*/ ж<Template> Ꮡt, io.Writer wr, any data) {
     ref var t = ref Ꮡt.DerefOrNull();
 
     var err = Ꮡt.escape(); if (err != nil) {
@@ -164,7 +165,7 @@ public static error Execute(this ж<Template> Ꮡt, io.Writer wr, any data) {
 // the output writer.
 // A template may be executed safely in parallel, although if parallel
 // executions share a Writer the output may be interleaved.
-public static error ExecuteTemplate(this ж<Template> Ꮡt, io.Writer wr, @string name, any data) {
+internal static error ExecuteTemplate⁔(/*this*/ ж<Template> Ꮡt, io.Writer wr, @string name, any data) {
     var (tmpl, err) = Ꮡt.lookupAndEscapeTemplate(name);
     if (err != nil) {
         return err;
@@ -175,7 +176,7 @@ public static error ExecuteTemplate(this ж<Template> Ꮡt, io.Writer wr, @strin
 // lookupAndEscapeTemplate guarantees that the template with the given name
 // is escaped, or returns an error if it cannot be. It returns the named
 // template.
-internal static (ж<Template> tmpl, error err) lookupAndEscapeTemplate(this ж<Template> Ꮡt, @string name) {
+internal static (ж<Template> tmpl, error err) lookupAndEscapeTemplate⁔(/*this*/ ж<Template> Ꮡt, @string name) {
     ж<Template> tmpl = default;
     error err = default;
     GoFrame ᒐ = default;
@@ -210,7 +211,7 @@ internal static (ж<Template> tmpl, error err) lookupAndEscapeTemplate(this ж<T
 // DefinedTemplates returns a string listing the defined templates,
 // prefixed by the string "; defined templates are: ". If there are none,
 // it returns the empty string. Used to generate an error message.
-public static @string DefinedTemplates(this ref Template t) {
+internal static @string DefinedTemplates⁔(/*this*/ ref Template t) {
     return t.text.DefinedTemplates();
 }
 
@@ -225,7 +226,7 @@ public static @string DefinedTemplates(this ref Template t) {
 // is considered empty and will not replace an existing template's body.
 // This allows using Parse to add new named template definitions without
 // overwriting the main template body.
-public static (ж<Template>, error) Parse(this ж<Template> Ꮡt, @string text) {
+internal static (ж<Template>, error) Parse⁔(/*this*/ ж<Template> Ꮡt, @string text) {
     GoFrame ᒐ = default;
     try {
         ref var t = ref Ꮡt.DerefOrNull();
@@ -263,7 +264,7 @@ public static (ж<Template>, error) Parse(this ж<Template> Ꮡt, @string text) 
 // and associates it with t.
 //
 // It returns an error if t or any associated template has already been executed.
-public static (ж<Template>, error) AddParseTree(this ж<Template> Ꮡt, @string name, ж<parse.Tree> tree) {
+internal static (ж<Template>, error) AddParseTree⁔(/*this*/ ж<Template> Ꮡt, @string name, ж<parse.Tree> tree) {
     GoFrame ᒐ = default;
     try {
         ref var t = ref Ꮡt.DerefOrNull();
@@ -299,7 +300,7 @@ public static (ж<Template>, error) AddParseTree(this ж<Template> Ꮡt, @string
 // by adding the variants after the clone is made.
 //
 // It returns an error if t has already been executed.
-public static (ж<Template>, error) Clone(this ж<Template> Ꮡt) {
+internal static (ж<Template>, error) Clone⁔(/*this*/ ж<Template> Ꮡt) {
     GoFrame ᒐ = default;
     try {
         ref var t = ref Ꮡt.DerefOrNull();
@@ -321,7 +322,8 @@ public static (ж<Template>, error) Clone(this ж<Template> Ꮡt) {
             textClone.Tree,
             ns
         ));
-        ret.set[ret.Name()] = ret;
+        var evalᴛ1 = ret.Name();
+        ret.set[evalᴛ1] = ret;
         foreach (var (_, x) in range(textClone.Templates())) {
             @string name = x.Name();
             var src = t.set[name];
@@ -337,7 +339,8 @@ public static (ж<Template>, error) Clone(this ж<Template> Ꮡt) {
             ));
         }
         // Return the template associated with the name of this template.
-        return (ret.set[ret.Name()], default);
+        var evalᴛ2 = ret.Name();
+        return (ret.set[evalᴛ2], default);
     }
     catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
     finally { ᒐ.Run(); }
@@ -349,7 +352,7 @@ public static ж<Template> New(@string name) {
     ns.esc = makeEscaper(ns);
     var tmpl = Ꮡ(new Template(
         default,
-        text.template_package.New(name),
+        template.New(name),
         nil,
         ns
     ));
@@ -364,7 +367,7 @@ public static ж<Template> New(@string name) {
 // If a template with the given name already exists, the new HTML template
 // will replace it. The existing template will be reset and disassociated with
 // t.
-public static ж<Template> New(this ж<Template> Ꮡt, @string name) {
+internal static ж<Template> New⁔(/*this*/ ж<Template> Ꮡt, @string name) {
     GoFrame ᒐ = default;
     try {
         ref var t = ref Ꮡt.DerefOrNull();
@@ -378,7 +381,7 @@ public static ж<Template> New(this ж<Template> Ꮡt, @string name) {
 }
 
 // new is the implementation of New, without the lock.
-internal static ж<Template> @new(this ref Template t, @string name) {
+internal static ж<Template> new⁔(/*this*/ ref Template t, @string name) {
     var tmpl = Ꮡ(new Template(
         default,
         t.text.New(name),
@@ -394,7 +397,7 @@ internal static ж<Template> @new(this ref Template t, @string name) {
 }
 
 // Name returns the name of the template.
-public static @string Name(this ref Template t) {
+internal static @string Name⁔(/*this*/ ref Template t) {
     return t.text.Name();
 }
 
@@ -403,7 +406,7 @@ public static @string Name(this ref Template t) {
 // It panics if a value in the map is not a function with appropriate return
 // type. However, it is legal to overwrite elements of the map. The return
 // value is the template, so calls can be chained.
-public static ж<Template> Funcs(this ж<Template> Ꮡt, FuncMap funcMap) {
+internal static ж<Template> Funcs⁔(/*this*/ ж<Template> Ꮡt, FuncMap funcMap) {
     ref var t = ref Ꮡt.DerefOrNull();
 
     t.text.Funcs((template.FuncMap)funcMap);
@@ -415,7 +418,7 @@ public static ж<Template> Funcs(this ж<Template> Ꮡt, FuncMap funcMap) {
 // definitions will inherit the settings. An empty delimiter stands for the
 // corresponding default: {{ or }}.
 // The return value is the template, so calls can be chained.
-public static ж<Template> Delims(this ж<Template> Ꮡt, @string left, @string right) {
+internal static ж<Template> Delims⁔(/*this*/ ж<Template> Ꮡt, @string left, @string right) {
     ref var t = ref Ꮡt.DerefOrNull();
 
     t.text.Delims(left, right);
@@ -424,7 +427,7 @@ public static ж<Template> Delims(this ж<Template> Ꮡt, @string left, @string 
 
 // Lookup returns the template with the given name that is associated with t,
 // or nil if there is no such template.
-public static ж<Template> Lookup(this ж<Template> Ꮡt, @string name) {
+internal static ж<Template> Lookup⁔(/*this*/ ж<Template> Ꮡt, @string name) {
     GoFrame ᒐ = default;
     try {
         ref var t = ref Ꮡt.DerefOrNull();
@@ -459,7 +462,7 @@ public static ж<Template> Must(ж<Template> t, error err) {
 // For instance, ParseFiles("a/foo", "b/foo") stores "b/foo" as the template
 // named "foo", while "a/foo" is unavailable.
 public static (ж<Template>, error) ParseFiles(params ꓸꓸꓸstring filenamesʗp) {
-    var filenames = filenamesʗp.sslice();
+    var filenames = filenamesʗp;
 
     return parseFiles(nil, readFileOS, filenames.ꓸꓸꓸ);
 }
@@ -472,8 +475,8 @@ public static (ж<Template>, error) ParseFiles(params ꓸꓸꓸstring filenames�
 // the last one mentioned will be the one that results.
 //
 // ParseFiles returns an error if t or any associated template has already been executed.
-public static (ж<Template>, error) ParseFiles(this ж<Template> Ꮡt, params ꓸꓸꓸstring filenamesʗp) {
-    var filenames = filenamesʗp.sslice();
+internal static (ж<Template>, error) ParseFiles⁔(/*this*/ ж<Template> Ꮡt, params ꓸꓸꓸstring filenamesʗp) {
+    var filenames = filenamesʗp;
 
     return parseFiles(Ꮡt, readFileOS, filenames.ꓸꓸꓸ);
 }
@@ -546,7 +549,7 @@ public static (ж<Template>, error) ParseGlob(@string pattern) {
 // the last one mentioned will be the one that results.
 //
 // ParseGlob returns an error if t or any associated template has already been executed.
-public static (ж<Template>, error) ParseGlob(this ж<Template> Ꮡt, @string pattern) {
+internal static (ж<Template>, error) ParseGlob⁔(/*this*/ ж<Template> Ꮡt, @string pattern) {
     return parseGlob(Ꮡt, pattern);
 }
 
@@ -569,7 +572,7 @@ internal static (ж<Template>, error) parseGlob(ж<Template> t, @string pattern)
 // and whether the value has a meaningful truth value. This is the definition of
 // truth used by if and other such actions.
 public static (bool truth, bool ok) IsTrue(any val) {
-    return text.template_package.IsTrue(val);
+    return template.IsTrue(val);
 }
 
 // ParseFS is like [ParseFiles] or [ParseGlob] but reads from the file system fs
@@ -586,7 +589,7 @@ public static (ж<Template>, error) ParseFS(fs.FS fsΔ1, params ꓸꓸꓸstring 
 // instead of the host operating system's file system.
 // It accepts a list of glob patterns.
 // (Note that most file names serve as glob patterns matching only themselves.)
-public static (ж<Template>, error) ParseFS(this ж<Template> Ꮡt, fs.FS fsΔ1, params ꓸꓸꓸstring patternsʗp) {
+internal static (ж<Template>, error) ParseFS⁔(/*this*/ ж<Template> Ꮡt, fs.FS fsΔ1, params ꓸꓸꓸstring patternsʗp) {
     var patterns = patternsʗp.slice();
 
     return parseFS(Ꮡt, fsΔ1, patterns);
@@ -618,7 +621,7 @@ internal static (@string name, slice<byte> b, error err) readFileOS(@string @fil
 }
 
 internal static Func<@string, (@string, slice<byte>, error)> readFileFS(fs.FS fsys) {
-    return (@string @file) => {
+    return [GoFunc("readFileFS.func1")] (@string @file) => {
         @string name = default;
         slice<byte> b = default;
         error err = default;

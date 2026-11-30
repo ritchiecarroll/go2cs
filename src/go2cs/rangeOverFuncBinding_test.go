@@ -14,7 +14,10 @@
 //     declared by the foreach itself, so emitting its box at the loop's own scope declared the
 //     name TWICE — CS0136. The box belongs inside the body, fresh each pass, with the foreach
 //     iterating a temp. Controls: an UNBOXED yielded variable keeps the bare `foreach (var now in
-//     range(seq))` with no temp at all, and a range over a SLICE is untouched.
+//     range(seq))` with no temp at all, and a range over a SLICE is untouched. Each range-over-func
+//     loop body of the fixture defers a call: a loop without one is lowered to a call of the
+//     iterator (rangeFuncLowering.go), where the yielded variable is a lambda parameter, and a
+//     `defer` in the body keeps the loop on the foreach this guards.
 //
 //  2. INSTANTIATED DELEGATE PARAM (convCallExpr's named func-type argument rule). A value bound
 //     to a GENERIC named func-type parameter — `iter.Pull[V any](seq Seq[V])` — reached the rule
@@ -57,6 +60,7 @@ func boxedYield(seq func(yield func(stamp) bool)) []stamp {
 	var got []stamp
 	go func() {
 		for now := range seq {
+			defer func() {}()
 			got = append(got, now)
 		}
 	}()
@@ -67,6 +71,7 @@ func boxedYield(seq func(yield func(stamp) bool)) []stamp {
 func unboxedYield(seq func(yield func(stamp) bool)) []stamp {
 	var got []stamp
 	for now := range seq {
+		defer func() {}()
 		got = append(got, now)
 	}
 	return got
@@ -79,6 +84,7 @@ func boxedYieldPair(seq func(yield func(int, stamp) bool)) ([]*int, []stamp) {
 	var got []stamp
 	go func() {
 		for i, now := range seq {
+			defer func() {}()
 			now.n += i
 			idx = append(idx, &i)
 			got = append(got, now)
@@ -93,6 +99,7 @@ func boxedYieldPairValueOnly(seq func(yield func(int, stamp) bool)) []stamp {
 	var got []stamp
 	go func() {
 		for i, now := range seq {
+			defer func() {}()
 			now.n += i
 			got = append(got, now)
 		}
@@ -317,8 +324,10 @@ func TestGenericNamedDelegateParamWrapsWithItsInstantiation(t *testing.T) {
 
 	implicit := emittedFuncBody(t, mainCs, "pullImplicit")
 
-	if !strings.Contains(implicit, "iter.Pull(new iter.Seq<stamp>(seq))") {
-		t.Errorf("pullImplicit: expected the substituted delegate wrap `new iter.Seq<stamp>(seq)` (without it C# infers no type argument, CS0411):\n%s", implicit)
+	// seq is a func VALUE, which can be nil, so the wrap is the nil-safe conversion (delegateArgWrap.go, TS C47);
+	// its explicit target is still the substituted iter.Seq<stamp>, which is what lets C# infer Pull's type argument.
+	if !strings.Contains(implicit, "iter.Pull(builtin.NilSafeDelegateConversion<iter.Seq<stamp>, Action<Func<stamp, bool>>>(seq))") {
+		t.Errorf("pullImplicit: expected the substituted nil-safe delegate wrap `builtin.NilSafeDelegateConversion<iter.Seq<stamp>, ...>(seq)` (without the substitution C# infers no type argument, CS0411):\n%s", implicit)
 	}
 
 	// CONTROL - a func literal converts natively; wrapping it would be redundant construction.
@@ -331,14 +340,14 @@ func TestGenericNamedDelegateParamWrapsWithItsInstantiation(t *testing.T) {
 	// CONTROL - the value already has the parameter's type, so nothing is wrapped.
 	typed := emittedFuncBody(t, mainCs, "pullTyped")
 
-	if strings.Contains(typed, "new iter.Seq<stamp>(seq)") {
+	if strings.Contains(typed, "new iter.Seq<stamp>(seq)") || strings.Contains(typed, "builtin.NilSafeDelegateConversion<") {
 		t.Errorf("pullTyped: a value already of the parameter's type was wrapped anyway:\n%s", typed)
 	}
 
 	// CONTROL - the substituted parameter is still open (T), so the rule declines.
 	forwarded := emittedFuncBody(t, mainCs, "pullForwarded")
 
-	if strings.Contains(forwarded, "new iter.Seq<T>(") {
+	if strings.Contains(forwarded, "new iter.Seq<T>(") || strings.Contains(forwarded, "builtin.NilSafeDelegateConversion<iter.Seq<T>") {
 		t.Errorf("pullForwarded: an unsubstituted type parameter was rendered into a wrap:\n%s", forwarded)
 	}
 }

@@ -3,6 +3,17 @@
 //
 // Use of this source code is governed by an MIT-style license
 // that can be found in the LICENSE file.
+//
+// Parts of this file are inspired by Go, whose notice they carry (license of record: LICENSES/BSD-3-Clause.txt):
+//
+// Copyright 2009 The Go Authors. All rights reserved.
+// Use of this source code is governed by a BSD-style
+// license that can be found in the LICENSE file.
+//
+// PROVENANCE, part by part:
+// - InitializeWindowsLongPaths: INSPIRED BY src/runtime/os_windows.go, Go 1.26.11, func initLongPathSupport. The same
+//   version check and PEB bit.
+// - the P/Invoke declaration: original go2cs code.
 
 // ReSharper disable InconsistentNaming
 
@@ -87,7 +98,7 @@ public static partial class builtin
     /// It answers false off Windows, below 10.0.15063, and on any host where the write did not take
     /// - so a consumer needs no platform test of its own, and the conservative <c>\\?\</c>-prefix
     /// behavior is what a false answer produces. Visible to the converted <c>runtime</c> assembly
-    /// through this assembly's existing <c>InternalsVisibleTo("runtime")</c>.
+    /// through this assembly's existing <c>InternalsVisibleTo("go.runtime")</c>.
     /// </para>
     /// </remarks>
     internal static bool WindowsLongPathsEnabled { get; private set; }

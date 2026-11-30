@@ -19,7 +19,7 @@ internal static (ж<nint>, ж<nint>, ж<nint>) viaParam(pubPtr pp, ж<pub> q) {
     return (pp.of(pub.ᏑI), pp.of(pub.ᏑI), q.ᏑI);
 }
 
-internal static void Main() {
+internal static void main() {
     var pp = new pubPtr(Ꮡ(new pub(3)));
     var a = pp.of(pub.ᏑI);
     a.Value = 7;
@@ -29,7 +29,7 @@ internal static void Main() {
     b.Value = 8;
     fmt.Println("implicit named:", (pp.Value).I);
 
-    var f = reflect.ValueOf(pp).Elem().Field(0);
+    var f = reflect.ValueOf((pp ?? (pubPtr)nil)).Elem().Field(0);
     fmt.Println("reflect agrees:", f.Addr().Interface()._<ж<nint>>() == pp.of(pub.ᏑI));
 
     var h = new holder(p: new pubPtr(Ꮡ(new pub(1))));

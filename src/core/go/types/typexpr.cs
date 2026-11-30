@@ -24,7 +24,7 @@ private static readonly @string cannotUseIotaOutsideˢᵇ = "cannot use iota out
 // ident type-checks identifier e and initializes x with the value or type of e.
 // If an error occurred, x.mode is set to invalid.
 // If wantType is set, the identifier e is expected to denote a type.
-internal static void ident(this ж<Checker> Ꮡcheck, ж<operand> Ꮡx, ж<ast.Ident> Ꮡe, bool wantType) {
+internal static void ident⁔(/*this*/ ж<Checker> Ꮡcheck, ж<operand> Ꮡx, ж<ast.Ident> Ꮡe, bool wantType) {
     ref var check = ref Ꮡcheck.DerefOrNull();
     ref var x = ref Ꮡx.DerefOrNull();
     ref var e = ref Ꮡe.DerefOrNull();
@@ -95,7 +95,8 @@ internal static void ident(this ж<Checker> Ꮡcheck, ж<operand> Ꮡx, ж<ast.I
     // If so, mark the respective package as used.
     // (This code is only needed for dot-imports. Without them,
     // we only have to mark variables, see *Var case below).
-    var pkgName = check.dotImportMap[new dotImportKey(scope, obj.Name())]; if (pkgName != nil) {
+    var evalᴛ1 = obj.Name();
+    var pkgName = check.dotImportMap[new dotImportKey(scope, evalᴛ1)]; if (pkgName != nil) {
         check.usedPkgNames[pkgName] = true;
     }
 
@@ -151,7 +152,7 @@ internal static void ident(this ж<Checker> Ꮡcheck, ж<operand> Ꮡx, ж<ast.I
     }
     case ж<Builtin> objΔ1: {
         x.id = objΔ1.id;
-        x.mode = Δbuiltinᴛ;
+        x.mode = Δbuiltin;
         break;
     }
     case ж<Nil> objΔ1: {
@@ -169,14 +170,14 @@ internal static void ident(this ж<Checker> Ꮡcheck, ж<operand> Ꮡx, ж<ast.I
 
 // typ type-checks the type expression e and returns its type, or Typ[Invalid].
 // The type must not be an (uninstantiated) generic type.
-internal static ΔType typ(this ж<Checker> Ꮡcheck, ast.Expr e) {
+internal static Type typ⁔(/*this*/ ж<Checker> Ꮡcheck, ast.Expr e) {
     return Ꮡcheck.declaredType(e, nil);
 }
 
 // varType type-checks the type expression e and returns its type, or Typ[Invalid].
 // The type must not be an (uninstantiated) generic type and it must not be a
 // constraint interface.
-internal static ΔType varType(this ж<Checker> Ꮡcheck, ast.Expr e) {
+internal static Type varType⁔(/*this*/ ж<Checker> Ꮡcheck, ast.Expr e) {
     var typ = Ꮡcheck.declaredType(e, nil);
     Ꮡcheck.validVarType(e, typ);
     return typ;
@@ -184,7 +185,7 @@ internal static ΔType varType(this ж<Checker> Ꮡcheck, ast.Expr e) {
 
 // validVarType reports an error if typ is a constraint interface.
 // The expression e is used for error reporting, if any.
-internal static void validVarType(this ж<Checker> Ꮡcheck, ast.Expr e, ΔType typ) {
+internal static void validVarType⁔(/*this*/ ж<Checker> Ꮡcheck, ast.Expr e, Type typ) {
     ref var check = ref Ꮡcheck.DerefOrNull();
 
     // If we have a type parameter there's nothing to do.
@@ -195,9 +196,10 @@ internal static void validVarType(this ж<Checker> Ꮡcheck, ast.Expr e, ΔType 
     // We don't want to call typ.Underlying() or complete interfaces while we are in
     // the middle of type-checking parameter declarations that might belong
     // to interface methods. Delay this check to the end of type-checking.
-    check.later(() => {
+    check.later([GoFunc("(*Checker).validVarType.func1")] () => {
         var (t, _) = typ.Underlying()._<ж<Interface>>(ᐧ); if (t != nil) {
-            var tset = computeInterfaceTypeSet(Ꮡcheck, e.Pos(), t); // TODO(gri) is this the correct position?
+            var evalᴛ1 = e.Pos();
+            var tset = computeInterfaceTypeSet(Ꮡcheck, evalᴛ1, t); // TODO(gri) is this the correct position?
             if (!tset.IsMethodSet()) {
                 if (tset.comparable) {
                     Ꮡcheck.softErrorf(new ast_Exprᴠpositioner(e), MisplacedConstraintIface, "cannot use type %s outside a type constraint: interface is (or embeds) comparable", typ);
@@ -213,14 +215,14 @@ internal static void validVarType(this ж<Checker> Ꮡcheck, ast.Expr e, ΔType 
 // If def != nil, e is the type specification for the [Alias] or [Named] type
 // named def, and def.typ.fromRHS will be set to the [Type] of e immediately
 // after its creation.
-internal static ΔType declaredType(this ж<Checker> Ꮡcheck, ast.Expr e, ж<TypeName> def) {
+internal static Type declaredType⁔(/*this*/ ж<Checker> Ꮡcheck, ast.Expr e, ж<TypeName> def) {
     ref var check = ref Ꮡcheck.DerefOrNull();
 
     var typ = Ꮡcheck.typInternal(e, def);
     assert(isTyped(typ));
     if (isGeneric(typ)) {
         Ꮡcheck.errorf(new ast_Exprᴠpositioner(e), WrongTypeArgCount, "cannot use generic type %s without instantiation", typ);
-        typ = new BasicжΔType(Typ[Invalid]);
+        typ = new BasicжType(Typ[Invalid]);
     }
     check.recordTypeAndValue(e, typexpr, typ, default);
     return typ;
@@ -233,7 +235,7 @@ internal static ΔType declaredType(this ж<Checker> Ꮡcheck, ast.Expr e, ж<Ty
 // Note: If the type expression was invalid and an error was reported before,
 // cause will not be populated; thus cause alone cannot be used to determine
 // if an error occurred.
-internal static ΔType genericType(this ж<Checker> Ꮡcheck, ast.Expr e, ж<@string> Ꮡcause) {
+internal static Type genericType⁔(/*this*/ ж<Checker> Ꮡcheck, ast.Expr e, ж<@string> Ꮡcause) {
     ref var check = ref Ꮡcheck.DerefOrNull();
     ref var cause = ref Ꮡcause.DerefOrNull();
 
@@ -243,7 +245,7 @@ internal static ΔType genericType(this ж<Checker> Ꮡcheck, ast.Expr e, ж<@st
         if (Ꮡcause != nil) {
             cause = Ꮡcheck.sprintf("%s is not a generic type", typ);
         }
-        typ = new BasicжΔType(Typ[Invalid]);
+        typ = new BasicжType(Typ[Invalid]);
     }
     // TODO(gri) what is the correct call below?
     check.recordTypeAndValue(e, typexpr, typ, default);
@@ -256,7 +258,7 @@ private static readonly @string typesˢᵇ = "types."u8;
 
 // goTypeName returns the Go type name for typ and
 // removes any occurrences of "types." from that name.
-internal static @string goTypeName(ΔType typ) {
+internal static @string goTypeName(Type typ) {
     return strings.ReplaceAll(fmt.Sprintf("%T"u8, typ), typesˢ, ""u8);
 }
 
@@ -272,27 +274,32 @@ private static readonly @string missingComparableˢᵇ = " (missing comparable c
 
 // typInternal drives type checking of types.
 // Must only be called by declaredType or genericType.
-internal static ΔType /*T*/ typInternal(this ж<Checker> Ꮡcheck, ast.Expr e0, ж<TypeName> def) {
-    ΔType T = default;
+internal static Type /*T*/ typInternal⁔(/*this*/ ж<Checker> Ꮡcheck, ast.Expr e0, ж<TypeName> def) {
+    Type T = default;
     GoFrame ᒐ = default;
     try {
         ref var check = ref Ꮡcheck.DerefOrNull();
 
         if (check.conf._Trace) {
-            Ꮡcheck.trace(e0.Pos(), typeSˢ, e0);
+            var evalᴛ1 = e0.Pos();
+            Ꮡcheck.trace(evalᴛ1, typeSˢ, e0);
             check.indent++;
-            defer(() => {
+            defer([GoFunc("(*Checker).typInternal.func1")] () => {
                 Ꮡcheck.Value.indent--;
-                ΔType under = default;
+                Type under = default;
                 if (T != nil) {
                     // Calling T.Underlying() here may lead to endless instantiations.
                     // Test case: type T[P any] *T[P]
                     under = safeUnderlying(T);
                 }
                 if (AreEqual(T, under)) {
-                    Ꮡcheck.trace(e0.Pos(), "=> %s // %s", T, goTypeName(T));
+                    var evalᴛ2 = e0.Pos();
+                    var evalᴛ3 = goTypeName(T);
+                    Ꮡcheck.trace(evalᴛ2, "=> %s // %s", T, evalᴛ3);
                 } else {
-                    Ꮡcheck.trace(e0.Pos(), sUnderSSˢ, T, under, goTypeName(T));
+                    var evalᴛ4 = e0.Pos();
+                    var evalᴛ5 = goTypeName(T);
+                    Ꮡcheck.trace(evalᴛ4, sUnderSSˢ, T, under, evalᴛ5);
                 }
             }, ref ᒐ);
         }
@@ -350,7 +357,8 @@ internal static ΔType /*T*/ typInternal(this ж<Checker> Ꮡcheck, ast.Expr e0,
         case ж<ast.IndexListExpr> _: {
             var e = e0;
             var ix = unpackIndexedExpr(e);
-            Ꮡcheck.verifyVersionf(inNode(e, ix.lbrack), go1_18, "type instantiation");
+            var evalᴛ6 = inNode(e, ix.lbrack);
+            Ꮡcheck.verifyVersionf(evalᴛ6, go1_18, "type instantiation");
             T = Ꮡcheck.instantiatedType(ix); goto ᒐdone;
         }
         case ж<ast.ParenExpr> e: {
@@ -362,7 +370,7 @@ internal static ΔType /*T*/ typInternal(this ж<Checker> Ꮡcheck, ast.Expr e0,
             if (e.Len == nil) {
                 var typΔ1 = @new<Slice>();
                 typΔ1.elem = Ꮡcheck.varType(e.Elt);
-                T = new SliceжΔType(typΔ1); goto ᒐdone;
+                T = new SliceжType(typΔ1); goto ᒐdone;
             }
 
             var typΔ2 = @new<Array>();
@@ -376,7 +384,7 @@ internal static ΔType /*T*/ typInternal(this ж<Checker> Ꮡcheck, ast.Expr e0,
             }
             typΔ2.elem = Ꮡcheck.varType(e.Elt);
             if (typΔ2.len >= 0) {
-                T = new ArrayжΔType(typΔ2); goto ᒐdone;
+                T = new ArrayжType(typΔ2); goto ᒐdone;
             }
             // report error if we encountered [...]
             break;
@@ -389,35 +397,37 @@ internal static ΔType /*T*/ typInternal(this ж<Checker> Ꮡcheck, ast.Expr e0,
         case ж<ast.StructType> e: {
             var typΔ3 = @new<Struct>();
             Ꮡcheck.structType(typΔ3, e);
-            T = new StructжΔType(typΔ3); goto ᒐdone;
+            T = new StructжType(typΔ3); goto ᒐdone;
         }
         case ж<ast.StarExpr> e: {
             var typΔ4 = @new<Pointer>();
-            typΔ4.@base = new BasicжΔType(Typ[Invalid]); // avoid nil base in invalid recursive type declaration
+            typΔ4.@base = new BasicжType(Typ[Invalid]); // avoid nil base in invalid recursive type declaration
             typΔ4.@base = Ꮡcheck.varType(e.X);
             // If typ.base is invalid, it's unlikely that *base is particularly
             // useful - even a valid dereferenciation will lead to an invalid
             // type again, and in some cases we get unexpected follow-on errors
             // (e.g., go.dev/issue/49005). Return an invalid type instead.
             if (!isValid(typΔ4.@base)) {
-                T = new BasicжΔType(Typ[Invalid]); goto ᒐdone;
+                T = new BasicжType(Typ[Invalid]); goto ᒐdone;
             }
-            T = new PointerжΔType(typΔ4); goto ᒐdone;
+            T = new PointerжType(typΔ4); goto ᒐdone;
         }
         case ж<ast.FuncType> e: {
-            var typΔ5 = @new<ΔSignature>();
+            var typΔ5 = @new<Signature>();
             Ꮡcheck.funcType(typΔ5, nil, e);
-            T = new ΔSignatureжΔType(typΔ5); goto ᒐdone;
+            T = new SignatureжType(typΔ5); goto ᒐdone;
         }
         case ж<ast.InterfaceType> e: {
             var typΔ6 = Ꮡcheck.newInterface();
             Ꮡcheck.interfaceType(typΔ6, e, def);
-            T = new InterfaceжΔType(typΔ6); goto ᒐdone;
+            T = new InterfaceжType(typΔ6); goto ᒐdone;
         }
         case ж<ast.MapType> e: {
             var typΔ7 = @new<Map>();
-            typΔ7.key = Ꮡcheck.varType(e.Key);
-            typΔ7.elem = Ꮡcheck.varType((~e).Value);
+            var evalᴛ7 = Ꮡcheck.varType(e.Key);
+            typΔ7.key = evalᴛ7;
+            var evalᴛ8 = Ꮡcheck.varType((~e).Value);
+            typΔ7.elem = evalᴛ8;
 
             // spec: "The comparison operators == and != must be fully defined
             // for operands of the key type; thus the key type must not be a
@@ -426,7 +436,7 @@ internal static ΔType /*T*/ typInternal(this ж<Checker> Ꮡcheck, ast.Expr e0,
             // Delay this check because it requires fully setup types;
             // it is safe to continue in any case (was go.dev/issue/6667).
             var typʗ1 = typΔ7;
-            check.later(() => {
+            check.later([GoFunc("(*Checker).typInternal.func2")] () => {
                 if (!Comparable(typʗ1.key)) {
                     @string why = default;
                     if (isTypeParam(typʗ1.key)) {
@@ -436,7 +446,7 @@ internal static ΔType /*T*/ typInternal(this ж<Checker> Ꮡcheck, ast.Expr e0,
                 }
             }).describef(new ast_Exprᴠpositioner(e.Key), "check map key %s", typΔ7.key);
 
-            T = new MapжΔType(typΔ7); goto ᒐdone;
+            T = new MapжType(typΔ7); goto ᒐdone;
         }
         case ж<ast.ChanType> e: {
             var typΔ8 = @new<Chan>();
@@ -463,7 +473,7 @@ internal static ΔType /*T*/ typInternal(this ж<Checker> Ꮡcheck, ast.Expr e0,
 
             typΔ8.dir = dir;
             typΔ8.elem = Ꮡcheck.varType((~e).Value);
-            T = new ChanжΔType(typΔ8); goto ᒐdone;
+            T = new ChanжType(typΔ8); goto ᒐdone;
         }
         default: {
             var e = e0;
@@ -473,7 +483,7 @@ internal static ΔType /*T*/ typInternal(this ж<Checker> Ꮡcheck, ast.Expr e0,
         }}
 
         var typ = Typ[Invalid];
-        T = new BasicжΔType(typ);
+        T = new BasicжType(typ);
     }
     catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
     finally { ᒐ.Run(); }
@@ -488,20 +498,22 @@ internal partial interface instantiatedType_type /*dyn*/ {
     ж<TypeName> Obj();
 }
 
-internal static ΔType /*res*/ instantiatedType(this ж<Checker> Ꮡcheck, ж<indexedExpr> Ꮡix) {
-    ΔType res = default;
+internal static Type /*res*/ instantiatedType⁔(/*this*/ ж<Checker> Ꮡcheck, ж<indexedExpr> Ꮡix) {
+    Type res = default;
     GoFrame ᒐ = default;
     try {
         ref var check = ref Ꮡcheck.DerefOrNull();
         ref var ix = ref Ꮡix.DerefOrNull();
 
         if (check.conf._Trace) {
-            Ꮡcheck.trace(ix.Pos(), instantiatingTypeSWithSˢ, ix.x, ix.indices);
+            var evalᴛ1 = ix.Pos();
+            Ꮡcheck.trace(evalᴛ1, instantiatingTypeSWithSˢ, ix.x, ix.indices);
             check.indent++;
-            defer(() => {
+            defer([GoFunc("(*Checker).instantiatedType.func1")] () => {
                 Ꮡcheck.Value.indent--;
                 // Don't format the underlying here. It will always be nil.
-                Ꮡcheck.trace(Ꮡix.Value.Pos(), "=> %s", res);
+                var evalᴛ2 = Ꮡix.Value.Pos();
+                Ꮡcheck.trace(evalᴛ2, "=> %s", res);
             }, ref ᒐ);
         }
 
@@ -514,49 +526,53 @@ internal static ΔType /*res*/ instantiatedType(this ж<Checker> Ꮡcheck, ж<in
             res = typ; goto ᒐdone; // error already reported
         }
         // typ must be a generic Alias or Named type (but not a *Signature)
-        var (_, ok) = typ._<ж<ΔSignature>>(ᐧ); if (ok) {
+        var (_, ok) = typ._<ж<Signature>>(ᐧ); if (ok) {
             throw panic("unexpected generic signature");
         }
-        var gtyp = typ._<ΔgenericType>();
+        var gtyp = typ._<genericType>();
 
         // evaluate arguments
         var targs = Ꮡcheck.typeList(ix.indices);
         if (targs == nil) {
-            res = new BasicжΔType(Typ[Invalid]); goto ᒐdone;
+            res = new BasicжType(Typ[Invalid]); goto ᒐdone;
         }
 
         // create instance
         // The instance is not generic anymore as it has type arguments, but unless
         // instantiation failed, it still satisfies the genericType interface because
         // it has type parameters, too.
-        var ityp = Ꮡcheck.instance(ix.Pos(), gtyp, targs, nil, check.context());
-        var (inst, _) = ityp._<ΔgenericType>(ᐧ);
+        var evalᴛ3 = ix.Pos();
+        var evalᴛ4 = check.context();
+        var ityp = Ꮡcheck.instance(evalᴛ3, gtyp, targs, nil, evalᴛ4);
+        var (inst, _) = ityp._<genericType>(ᐧ);
         if (inst == nil) {
-            res = new BasicжΔType(Typ[Invalid]); goto ᒐdone;
+            res = new BasicжType(Typ[Invalid]); goto ᒐdone;
         }
 
         // For Named types, orig.tparams may not be set up, so we need to do expansion later.
         var instʗ1 = inst;
         var targsʗ1 = targs;
-        check.later(() => {
+        check.later([GoFunc("(*Checker).instantiatedType.func2")] () => {
             // This is an instance from the source, not from recursive substitution,
             // and so it must be resolved during type-checking so that we can report
             // errors.
             Ꮡcheck.Value.recordInstance(Ꮡix.Value.orig, targsʗ1, instʗ1);
 
-            @string name = instʗ1._<ΔgenericType, instantiatedType_type>().Obj().name;
+            @string name = instʗ1._<genericType, instantiatedType_type>().Obj().name;
             var tparams = instʗ1.TypeParams().list();
-            if (Ꮡcheck.validateTArgLen(Ꮡix.Value.Pos(), name, len(tparams), len(targsʗ1))) {
+            var evalᴛ5 = Ꮡix.Value.Pos();
+            if (Ꮡcheck.validateTArgLen(evalᴛ5, name, len(tparams), len(targsʗ1))) {
                 // check type constraints
                 var (i, err) = Ꮡcheck.verify(Ꮡix.Value.Pos(), instʗ1.TypeParams().list(), targsʗ1, Ꮡcheck.Value.context()); if (err != nil) {
                     // best position for error reporting
-                    tokenꓸPos pos = Ꮡix.Value.Pos();
+                    token.Pos pos = Ꮡix.Value.Pos();
                     if (i < len(Ꮡix.Value.indices)) {
                         pos = Ꮡix.Value.indices[i].Pos();
                     }
                     Ꮡcheck.softErrorf((atPos)pos, InvalidTypeArg, "%v", err);
                 } else {
-                    Ꮡcheck.Ꮡmono.recordInstance(Ꮡcheck.Value.pkg, Ꮡix.Value.Pos(), tparams, targsʗ1, Ꮡix.Value.indices);
+                    var evalᴛ6 = Ꮡix.Value.Pos();
+                    Ꮡcheck.Ꮡmono.recordInstance(Ꮡcheck.Value.pkg, evalᴛ6, tparams, targsʗ1, Ꮡix.Value.indices);
                 }
             }
         }).describef(new indexedExprжpositioner(Ꮡix), "verify instantiation %s", inst);
@@ -577,7 +593,7 @@ private static readonly @string arrayLengthSMustBeˢᵇ = "array length %s must 
 // arrayLength type-checks the array length expression e
 // and returns the constant length >= 0, or a value < 0
 // to indicate an error (and thus an unknown length).
-internal static int64 arrayLength(this ж<Checker> Ꮡcheck, ast.Expr e) {
+internal static int64 arrayLength⁔(/*this*/ ж<Checker> Ꮡcheck, ast.Expr e) {
     // If e is an identifier, the array declaration might be an
     // attempt at a parameterized type declaration with missing
     // constraint. Provide an error message that mentions array
@@ -625,8 +641,8 @@ internal static int64 arrayLength(this ж<Checker> Ꮡcheck, ast.Expr e) {
 
 // typeList provides the list of types corresponding to the incoming expression list.
 // If an error occurred, the result is nil, but all list elements were type-checked.
-internal static slice<ΔType> typeList(this ж<Checker> Ꮡcheck, slice<ast.Expr> list) {
-    var res = new slice<ΔType>(len(list)); // res != nil even if len(list) == 0
+internal static slice<Type> typeList⁔(/*this*/ ж<Checker> Ꮡcheck, slice<ast.Expr> list) {
+    var res = new slice<Type>(len(list)); // res != nil even if len(list) == 0
     foreach (var (i, x) in range(list)) {
         var t = Ꮡcheck.varType(x);
         if (!isValid(t)) {

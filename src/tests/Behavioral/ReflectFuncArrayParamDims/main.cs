@@ -35,21 +35,21 @@ internal static nint declared(/*[16]*/ array<byte> @in) {
     return len(@in);
 }
 
-internal static void Main() {
-    var f32 = ([GoArrayDims(32)] array<byte> @in) => {
+internal static void main() {
+    var f32 = [GoFunc("main.func1")] ([GoArrayDims(32)] array<byte> @in) => {
         @in = @in.Clone();
         return len(@in) == 32;
     };
-    var f64 = ([GoArrayDims(64)] array<byte> @in, wrap w) => {
+    var f64 = [GoFunc("main.func2")] ([GoArrayDims(64)] array<byte> @in, wrap w) => {
         @in = @in.Clone();
         w = w.ΔClone();
         return len(@in) + len(w.Buf);
     };
-    var nested = ([GoArrayDims(2, 3)] array<array<nint>> @in) => {
+    var nested = [GoFunc("main.func3")] ([GoArrayDims(2, 3)] array<array<nint>> @in) => {
         @in = @in.Clone();
         return len(@in) * len(@in[0]);
     };
-    var plain = (nint a, slice<byte> s) => a + len(s);
+    var plain = [GoFunc("main.func4")] (nint a, slice<byte> s) => a + len(s);
 
     report("f32", reflect.TypeOf((f32).OrTypedNilFunc()));
     report("f64", reflect.TypeOf((f64).OrTypedNilFunc()));
@@ -85,7 +85,7 @@ internal static void reportMethod() {
     fmt.Println("method ptr param: kind =", ptr.Kind(), "elem =", elem, "len =", elem.Len());
 
     var reply = reflect.New(elem);
-    m.Func.Call(slice<reflectꓸValue>([reflect.ValueOf(new filler()), reflect.ValueOf((nint)7), reply]));
+    m.Func.Call(slice<reflect.Value>([reflect.ValueOf(new filler()), reflect.ValueOf((nint)7), reply]));
     fmt.Println("filled through the pointer:", reply.Elem().Interface());
 
     (var s, ok) = t.MethodByName("SumArray");
@@ -102,11 +102,11 @@ internal static void reportMethod() {
         arg.Index(i).SetInt((int64)(i + 1));
     }
 
-    var @out = s.Func.Call(slice<reflectꓸValue>([reflect.ValueOf(new filler()), arg]));
+    var @out = s.Func.Call(slice<reflect.Value>([reflect.ValueOf(new filler()), arg]));
     fmt.Println("method sum:", @out[0].Int());
 }
 
-internal static void report(@string name, reflectꓸType t) {
+internal static void report(@string name, reflect.Type t) {
     var in0 = t.In(0);
     @string line = fmt.Sprintf("%-9s in0=%-10v kind=%-7v len=%d"u8, name, in0, in0.Kind(), lenOf(in0));
 
@@ -117,14 +117,14 @@ internal static void report(@string name, reflectꓸType t) {
     fmt.Println(line);
 }
 
-internal static nint lenOf(reflectꓸType t) {
+internal static nint lenOf(reflect.Type t) {
     if (t.Kind() == reflect.Array) {
         return t.Len();
     }
     return 0;
 }
 
-internal static slice<any> generateAndCall(reflectꓸValue fn) {
+internal static slice<any> generateAndCall(reflect.Value fn) {
     var argType = fn.Type().In(0);
     var arg = reflect.New(argType).Elem();
 

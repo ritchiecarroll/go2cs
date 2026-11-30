@@ -1,13 +1,13 @@
 namespace go;
 
 using fmt = fmt_package;
-using ꓸꓸꓸany = Span<any>;
+using ꓸꓸꓸany = variadic<any>;
 
 partial class main_package {
 
 internal static void add(@string verb, slice<@string> args) {
-    void errorf(@string format, params ꓸꓸꓸany argsΔ1ʗp) {
-        var argsΔ1 = argsΔ1ʗp.sslice();
+    [GoFunc("add.func1")] void errorf(@string format, params ꓸꓸꓸany argsΔ1ʗp) {
+        var argsΔ1 = argsΔ1ʗp;
         fmt.Println(fmt.Sprintf(format, argsΔ1.ꓸꓸꓸ));
     }
 
@@ -19,7 +19,7 @@ internal static void add(@string verb, slice<@string> args) {
     errorf("%s: %s", verb, args[0]);
 }
 
-internal static void Main() {
+internal static void main() {
     add("go", ["1.23.0"]);
     add("go", default);
 }

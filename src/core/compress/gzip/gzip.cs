@@ -66,26 +66,26 @@ public static (ж<Writer>, error) NewWriterLevel(io.Writer w, nint level) {
     return (z, default);
 }
 
-internal static void init(this ref Writer z, io.Writer w, nint level) {
+internal static void init⁔(/*this*/ ref Writer z, io.Writer w, nint level) {
     var compressor = z.compressor;
     if (compressor != nil) {
         compressor.Reset(w);
     }
-    z = new Writer(
+    z.AssignFrom(new Writer(
         Header: new Header(
             OS: 255 // unknown
         ),
         w: w,
         level: level,
         compressor: compressor
-    );
+    ));
 }
 
 // Reset discards the [Writer] z's state and makes it equivalent to the
 // result of its original state from [NewWriter] or [NewWriterLevel], but
 // writing to w instead. This permits reusing a [Writer] rather than
 // allocating a new one.
-public static void Reset(this ref Writer z, io.Writer w) {
+internal static void Reset⁔(/*this*/ ref Writer z, io.Writer w) {
     z.init(w, z.level);
 }
 
@@ -94,7 +94,7 @@ internal static ref readonly @string gzipWriteExtraDataIsTooˢ => ref gzipWriteE
 private static readonly @string gzipWriteExtraDataIsTooˢᵇ = "gzip.Write: Extra data is too large"u8;
 
 // writeBytes writes a length-prefixed byte slice to z.w.
-internal static error writeBytes(this ref Writer z, slice<byte> b) {
+internal static error writeBytes⁔(/*this*/ ref Writer z, slice<byte> b) {
     if (len(b) > 0xffff) {
         return errors.New(gzipWriteExtraDataIsTooˢ);
     }
@@ -113,7 +113,7 @@ private static readonly @string gzipWriteNonLatin1Headerˢᵇ = "gzip.Write: non
 
 // writeString writes a UTF-8 string s in GZIP's format to z.w.
 // GZIP (RFC 1952) specifies that strings are NUL-terminated ISO 8859-1 (Latin-1).
-internal static error /*err*/ writeString(this ref Writer z, @string s) {
+internal static error /*err*/ writeString⁔(/*this*/ ref Writer z, @string s) {
     error err = default;
 
     // GZIP stores Latin-1 strings; error if non-Latin-1; convert if non-ASCII.
@@ -146,7 +146,7 @@ internal static error /*err*/ writeString(this ref Writer z, @string s) {
 
 // Write writes a compressed form of p to the underlying [io.Writer]. The
 // compressed bytes are not necessarily flushed until the [Writer] is closed.
-public static (nint, error) Write(this ref Writer z, slice<byte> p) {
+internal static (nint, error) Write⁔(/*this*/ ref Writer z, slice<byte> p) {
     if (z.err != nil) {
         return (0, z.err);
     }
@@ -154,7 +154,7 @@ public static (nint, error) Write(this ref Writer z, slice<byte> p) {
     // Write the GZIP header lazily.
     if (!z.wroteHeader) {
         z.wroteHeader = true;
-        z.buf = new array<byte>(10){[0] = gzipID1, [1] = gzipID2, [2] = gzipDeflate};
+        z.buf.Assign(new array<byte>(10){[0] = gzipID1, [1] = gzipID2, [2] = gzipDeflate});
         if (z.Extra != nil) {
             z.buf[3] |= (byte)(0x04);
         }
@@ -164,10 +164,13 @@ public static (nint, error) Write(this ref Writer z, slice<byte> p) {
         if (z.Comment != ""u8) {
             z.buf[3] |= (byte)(0x10);
         }
-        if (z.ModTime.After(time.Unix(0, 0))) {
+        var evalᴛ1 = time.Unix(0, 0);
+        if (z.ModTime.After(evalᴛ1)) {
             // Section 2.3.1, the zero value for MTIME means that the
             // modified time is not set.
-            le.PutUint32(z.buf[4..8], (uint32)z.ModTime.Unix());
+            var evalᴛ2 = z.buf[4..8];
+            var evalᴛ3 = z.ModTime.Unix();
+            le.PutUint32(evalᴛ2, (uint32)evalᴛ3);
         }
         if (z.level == BestCompression) {
             z.buf[8] = 2;
@@ -215,7 +218,7 @@ public static (nint, error) Write(this ref Writer z, slice<byte> p) {
 // writer returns an error, Flush returns that error.
 //
 // In the terminology of the zlib library, Flush is equivalent to Z_SYNC_FLUSH.
-public static error Flush(this ref Writer z) {
+internal static error Flush⁔(/*this*/ ref Writer z) {
     if (z.err != nil) {
         return z.err;
     }
@@ -235,7 +238,7 @@ public static error Flush(this ref Writer z) {
 // Close closes the [Writer] by flushing any unwritten data to the underlying
 // [io.Writer] and writing the GZIP footer.
 // It does not close the underlying [io.Writer].
-public static error Close(this ref Writer z) {
+internal static error Close⁔(/*this*/ ref Writer z) {
     if (z.err != nil) {
         return z.err;
     }

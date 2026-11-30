@@ -44,7 +44,7 @@ partial struct mmapper {
     internal Func<uintptr, uintptr, error> munmap;
 }
 
-internal static (slice<byte> data, error err) Mmap(this ж<mmapper> Ꮡm, nint fd, int64 offset, nint length, nint prot, nint flags) {
+internal static (slice<byte> data, error err) Mmap⁔(/*this*/ ж<mmapper> Ꮡm, nint fd, int64 offset, nint length, nint prot, nint flags) {
     slice<byte> data = default;
     error err = default;
     GoFrame ᒐ = default;
@@ -62,7 +62,7 @@ internal static (slice<byte> data, error err) Mmap(this ж<mmapper> Ꮡm, nint f
         }
 
         // Use unsafe to turn addr into a []byte.
-        var b = @unsafe.Slice((ж<byte>)(uintptr)((@unsafe.Pointer)addr), length);
+        var b = @unsafe.Slice(@unsafe.Pointer.To<byte>((@unsafe.Pointer)addr), length);
 
         // Register mapping in m and return it.
         var p = Ꮡ(b, cap(b) - 1);
@@ -76,7 +76,7 @@ internal static (slice<byte> data, error err) Mmap(this ж<mmapper> Ꮡm, nint f
     ᒐdone: return (data, err);
 }
 
-internal static error /*err*/ Munmap(this ж<mmapper> Ꮡm, slice<byte> data) {
+internal static error /*err*/ Munmap⁔(/*this*/ ж<mmapper> Ꮡm, slice<byte> data) {
     error err = default;
     GoFrame ᒐ = default;
     try {
@@ -123,7 +123,7 @@ internal static error /*err*/ Munmap(this ж<mmapper> Ꮡm, slice<byte> data) {
 //	if errors.Is(err, fs.ErrNotExist) ...
 partial struct Errno /*num:uintptr*/;
 
-public static @string Error(this Errno e) {
+internal static @string Error⁔(/*this*/ Errno e) {
     if (0 <= (nint)e && (nint)e < len(errors)) {
         @string s = errors[e];
         if (s != ""u8) {
@@ -133,7 +133,7 @@ public static @string Error(this Errno e) {
     return "errno "u8 + strconv.Itoa((nint)e);
 }
 
-public static bool Is(this Errno e, error target) {
+internal static bool Is⁔(/*this*/ Errno e, error target) {
     switch (target) {
     case var ᴛ when AreEqual(ᴛ, oserror.ErrPermission): {
         return e == EACCES || e == EPERM;
@@ -150,11 +150,11 @@ public static bool Is(this Errno e, error target) {
     return false;
 }
 
-public static bool Temporary(this Errno e) {
+internal static bool Temporary⁔(/*this*/ Errno e) {
     return e == EINTR || e == EMFILE || e == ENFILE || e.Timeout();
 }
 
-public static bool Timeout(this Errno e) {
+internal static bool Timeout⁔(/*this*/ Errno e) {
     return e == EAGAIN || e == EWOULDBLOCK || e == ETIMEDOUT;
 }
 
@@ -185,11 +185,11 @@ internal static error errnoErr(Errno e) {
 
 // A Signal is a number describing a process signal.
 // It implements the [os.Signal] interface.
-partial struct ΔSignal /*num:nint*/;
+partial struct Signal /*num:nint*/;
 
-public static void Signal(this ΔSignal s) { }
+internal static void Signal⁔(/*this*/ Signal s) { }
 
-public static @string String(this ΔSignal s) {
+internal static @string String⁔(/*this*/ Signal s) {
     if (0 <= s && (nint)s < len(signals)) {
         @string str = signals[s];
         if (str != ""u8) {
@@ -347,7 +347,7 @@ internal static (nint n, error err) recvfromInet4(nint fd, slice<byte> p, nint f
     var pp = Ꮡrsa.Reinterpret<RawSockaddrAny, RawSockaddrInet4>();
     var port = @unsafe.ArrayPointer<byte>.Of(pp.ᏑPort, 2);
     from.Port = ((nint)port.ElementRef(0) << 8) + (nint)port.ElementRef(1);
-    from.Addr = pp.Addr.Clone();
+    from.Addr.Assign(pp.Addr);
     return (n, err);
 }
 
@@ -365,7 +365,7 @@ internal static (nint n, error err) recvfromInet6(nint fd, slice<byte> p, nint f
     var port = @unsafe.ArrayPointer<byte>.Of(pp.ᏑPort, 2);
     from.Port = ((nint)port.ElementRef(0) << 8) + (nint)port.ElementRef(1);
     from.ZoneId = pp.Scope_id;
-    from.Addr = pp.Addr.Clone();
+    from.Addr.Assign(pp.Addr);
     return (n, err);
 }
 
@@ -383,7 +383,7 @@ internal static (nint n, nint oobn, nint recvflags, error err) recvmsgInet4(nint
     var pp = Ꮡrsa.Reinterpret<RawSockaddrAny, RawSockaddrInet4>();
     var port = @unsafe.ArrayPointer<byte>.Of(pp.ᏑPort, 2);
     from.Port = ((nint)port.ElementRef(0) << 8) + (nint)port.ElementRef(1);
-    from.Addr = pp.Addr.Clone();
+    from.Addr.Assign(pp.Addr);
     return (n, oobn, recvflags, err);
 }
 
@@ -402,7 +402,7 @@ internal static (nint n, nint oobn, nint recvflags, error err) recvmsgInet6(nint
     var port = @unsafe.ArrayPointer<byte>.Of(pp.ᏑPort, 2);
     from.Port = ((nint)port.ElementRef(0) << 8) + (nint)port.ElementRef(1);
     from.ZoneId = pp.Scope_id;
-    from.Addr = pp.Addr.Clone();
+    from.Addr.Assign(pp.Addr);
     return (n, oobn, recvflags, err);
 }
 

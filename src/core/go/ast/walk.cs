@@ -46,14 +46,14 @@ public static void Walk(Visitor v, Node node) {
         break;
     }
     case ж<CommentGroup> n: {
-        walkList(v, widen<ж<Comment>, Node>(n.List, elemᴛ1 => new CommentжNode(elemᴛ1)));
+        walkList(v, builtin.widen<ж<Comment>, Node>(n.List, elemᴛ1 => new CommentжNode(elemᴛ1)));
         break;
     }
     case ж<Field> n: {
         if (n.Doc != nil) {
             Walk(v, new CommentGroupжNode(n.Doc));
         }
-        walkList(v, widen<ж<Ident>, Node>(n.Names, elemᴛ1 => new IdentжNode(elemᴛ1)));
+        walkList(v, builtin.widen<ж<Ident>, Node>(n.Names, elemᴛ1 => new IdentжNode(elemᴛ1)));
         if (n.Type != nil) {
             Walk(v, n.Type);
         }
@@ -66,7 +66,7 @@ public static void Walk(Visitor v, Node node) {
         break;
     }
     case ж<FieldList> n: {
-        walkList(v, widen<ж<Field>, Node>(n.List, elemᴛ1 => new FieldжNode(elemᴛ1)));
+        walkList(v, builtin.widen<ж<Field>, Node>(n.List, elemᴛ1 => new FieldжNode(elemᴛ1)));
         break;
     }
     // Expressions
@@ -339,7 +339,7 @@ public static void Walk(Visitor v, Node node) {
         if (n.Doc != nil) {
             Walk(v, new CommentGroupжNode(n.Doc));
         }
-        walkList(v, widen<ж<Ident>, Node>(n.Names, elemᴛ1 => new IdentжNode(elemᴛ1)));
+        walkList(v, builtin.widen<ж<Ident>, Node>(n.Names, elemᴛ1 => new IdentжNode(elemᴛ1)));
         if (n.Type != nil) {
             Walk(v, n.Type);
         }
@@ -417,7 +417,7 @@ public static void Walk(Visitor v, Node node) {
 
 internal delegate bool inspector(Node _);
 
-internal static Visitor Visit(this inspector f, Node node) {
+internal static Visitor Visit⁔(/*this*/ inspector f, Node node) {
     if (f(node)) {
         return new inspectorᴠVisitor(f);
     }
@@ -434,7 +434,7 @@ internal static Visitor Visit(this inspector f, Node node) {
 // which (like [Inspect]) provides control over descent into subtrees,
 // but additionally reports the stack of enclosing nodes.
 public static void Inspect(Node node, Func<Node, bool> f) {
-    Walk(new inspectorᴠVisitor(NilSafeDelegateConversion<inspector, Func<Node, bool>>(f)), node);
+    Walk(new inspectorᴠVisitor(builtin.NilSafeDelegateConversion<inspector, Func<Node, bool>>(f)), node);
 }
 
 // Preorder returns an iterator over all the nodes of the syntax tree
@@ -444,9 +444,9 @@ public static void Inspect(Node node, Func<Node, bool> f) {
 // For greater control over the traversal of each subtree, use
 // [Inspect] or [PreorderStack].
 public static iter.Seq<Node> Preorder(Node root) {
-    return (Func<Node, bool> yield) => {
+    return [GoFunc("Preorder.func1")] (Func<Node, bool> yield) => {
         var ok = true;
-        Inspect(root, (Node n) => {
+        Inspect(root, [GoFunc("Preorder.func1.1")] (Node n) => {
             if (n != nil) {
                 // yield must not be called once ok is false.
                 ok = ok && yield(n);
@@ -470,7 +470,7 @@ public static iter.Seq<Node> Preorder(Node root) {
 // stack, and it is surprisingly tricky to do this correctly.)
 public static void PreorderStack(Node root, slice<Node> stack, Func<Node, slice<Node>, bool> f) {
     nint before = len(stack);
-    Inspect(root, (Node n) => {
+    Inspect(root, [GoFunc("PreorderStack.func1")] (Node n) => {
         if (n != nil) {
             if (!f(n, stack)) {
                 // Do not push, as there will be no corresponding pop.

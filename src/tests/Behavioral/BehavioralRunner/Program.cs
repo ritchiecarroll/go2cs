@@ -12,10 +12,6 @@
 using System.Diagnostics;
 using System.Runtime.InteropServices;
 using System.Text;
-using BehavioralRunner;
-
-return Runner.Main(args);
-
 namespace BehavioralRunner
 {
     internal enum Phase { Transpile, Compile, Target, Output }
@@ -57,6 +53,11 @@ namespace BehavioralRunner
         // HasBestEffort` at each site: the next status of this kind must reach every such caller by
         // being added here, not by being remembered at four call sites.
         public bool HasUnmeasured => HasTimeout || HasBestEffort;
+
+        // A main program whose Output phase was skipped because its package_info.cs carries no
+        // [GoTestMatchingConsoleOutput]: it transpiled and compiled, and its output was never compared
+        // with Go's. Not a Status: the phase is a skip like any other, and this says which skip it was.
+        public bool NotCompared { get; set; }
     }
 
     internal static class Runner
@@ -175,6 +176,7 @@ namespace BehavioralRunner
             int sliceIndex = 0, sliceCount = 0;   // 0/0 = no slicing
             bool updateTargets = false;
             bool listOnly = false;
+            bool mn = false;
             HashSet<Phase> phases = new() { Phase.Transpile, Phase.Compile, Phase.Target, Phase.Output };
 
             // Held as nullable so "not given on the command line" stays distinguishable from "given a
@@ -223,6 +225,9 @@ namespace BehavioralRunner
                     case "--list":
                         listOnly = true;
                         break;
+                    case "--mn":
+                        mn = true;
+                        break;
                     case "--help" or "-h":
                         PrintUsage();
                         return 0;
@@ -259,7 +264,7 @@ namespace BehavioralRunner
                 .Where(d => Directory.GetFiles(d, "*.csproj").Length > 0)
                 .Where(d => Directory.GetFiles(d, "*.go").Length > 0)
                 .Select(Path.GetFileName)
-                .Where(n => filter is null || n!.Contains(filter, StringComparison.OrdinalIgnoreCase))
+                .Where(n => filter is null || filter.Split('|').Any(part => part.Length > 0 && n!.Contains(part, StringComparison.OrdinalIgnoreCase)))
                 .OrderBy(n => n, StringComparer.OrdinalIgnoreCase)
                 .ToList()!;
 
@@ -321,6 +326,43 @@ namespace BehavioralRunner
                 Console.WriteLine($"SLICE {sliceIndex}/{sliceCount}: {projects.Count} of {measurable} measurable projects");
                 Console.WriteLine();
             }
+
+            // ----- MODE: default, or M:N (--mn) -----
+            // The run's mode is the runner's to set, never inherited (release review TC-3/TC-4). --mn runs every
+            // program on the M:N scheduler (GO2CS_MN=1) and builds every project it selected with generated twins:
+            // GoTwinsFor is the EXACT ';' list MSBuild matches by whole project name (src/Directory.Build.targets),
+            // each project with the sub-library projects in its folder. Without --mn the run is DEFAULT mode, and a
+            // GO2CS_MN or GoTwinsFor inherited from the caller is cleared and named, so a default run is never half M:N.
+            // Every child build and run inherits the runner's environment, so the mode reaches them all.
+            if (mn)
+            {
+                List<string> twinNames = projects
+                    .SelectMany(n => Directory.GetFiles(Path.Combine(s_behavioralDir, n), "*.csproj", SearchOption.AllDirectories))
+                    .Where(path => !path.Split(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar).Any(part => part is "bin" or "obj"))
+                    .Select(path => Path.GetFileNameWithoutExtension(path))
+                    .Distinct(StringComparer.OrdinalIgnoreCase)
+                    .OrderBy(name => name, StringComparer.OrdinalIgnoreCase)
+                    .ToList();
+
+                Environment.SetEnvironmentVariable("GO2CS_MN", "1");
+                Environment.SetEnvironmentVariable("GoTwinsFor", string.Join(';', twinNames));
+                Console.WriteLine($"MODE M:N: GO2CS_MN=1, GoTwinsFor ({twinNames.Count}): {string.Join(';', twinNames)}");
+            }
+            else
+            {
+                foreach (string inherited in new[] { "GO2CS_MN", "GoTwinsFor" })
+                {
+                    if (Environment.GetEnvironmentVariable(inherited) is { Length: > 0 } value)
+                    {
+                        Console.WriteLine($"MODE default: cleared the inherited {inherited}={value} (pass --mn for an M:N run)");
+                        Environment.SetEnvironmentVariable(inherited, null);
+                    }
+                }
+
+                Console.WriteLine("MODE default");
+            }
+
+            Console.WriteLine();
 
             if (listOnly)
             {
@@ -480,9 +522,20 @@ namespace BehavioralRunner
 
                 bool ok = true, hitTimeout = false, hitBestEffort = false;
 
+                // A project's go2cs.options (extra converter arguments; only -warn=<codes> and -stack-append=on) is read here as it is
+                // at the other three converter call sites (TestBehavioralHarnessReadsConverterOptions).
+                (string options, string? optionsError) = BehavioralPackages.ConverterOptions(projPath);
+
+                if (optionsError is not null)
+                {
+                    results[p].Phases[Phase.Transpile] = Status.Fail;
+                    results[p].Messages.Add(optionsError);
+                    continue;
+                }
+
                 foreach (string pkgPath in GoPackageDirs(projPath))
                 {
-                    ProcResult r = Exec(s_go2csExe, $"-go2cspath \"{s_srcRoot}\" \"{pkgPath}\"", pkgPath, s_transpileTimeoutMs);
+                    ProcResult r = Exec(s_go2csExe, $"{options}-go2cspath \"{s_srcRoot}\" \"{pkgPath}\"", pkgPath, s_transpileTimeoutMs);
 
                     if (r.ExitCode == 0)
                     {
@@ -627,6 +680,12 @@ namespace BehavioralRunner
 
         private static bool UpToDate(string projPath)
         {
+            // A project converted only under go2cs.options (an expected-output project) is always re-transpiled: the
+            // options file's REMOVAL leaves no newer file behind, and a skipped transpile would keep the -warn output of
+            // a run that no longer asks for it (the negative control: no options file, the refusal reds Transpile).
+            if (BehavioralPackages.HasExpectedOutput(projPath))
+                return false;
+
             DateTime exe = File.GetLastWriteTimeUtc(s_go2csExe);
 
             // Nested sub-library packages count: if one of them is out of date the project must be
@@ -1016,13 +1075,88 @@ namespace BehavioralRunner
         private static void RunOutputComparison(IReadOnlyList<string> projects, Dictionary<string, ProjectResult> results)
         {
             Console.Write($"[Output]   running C# vs Go, comparing exit code + stdout... ");
-            int failed = 0, compared = 0, timeouts = 0;
+            int failed = 0, compared = 0, timeouts = 0, notCompared = 0;
 
             foreach (string p in projects)
             {
+                // An EXPECTED-OUTPUT project (converted under go2cs.options' -warn) has no Go oracle: Go runs to the
+                // end, while the converted program must panic at its refused site. Its C# run is compared with the
+                // recorded expectation instead: stdout exactly expected-output.txt, exit code 2, and stderr's first
+                // line a "panic: go2cs:" refusal (go2cs-gen's refused forwarder).
+                if (HasExpectedOutput(p))
+                {
+                    if (!results[p].Phases.TryGetValue(Phase.Compile, out Status ec) || ec != Status.Pass)
+                    {
+                        results[p].Phases[Phase.Output] = Status.Skip;
+                        continue;
+                    }
+
+                    string expectedDir = Path.Combine(s_behavioralDir, p);
+                    string expectedExe = Path.Combine(expectedDir, "bin", Config, NetVersion, $"{p}{s_exeSuffix}");
+
+                    if (!File.Exists(expectedExe))
+                    {
+                        results[p].Phases[Phase.Output] = Status.Fail;
+                        results[p].Messages.Add($"nothing to run -- no C# binary at {expectedExe} (its compile passed, so the artifact should exist)");
+                        failed++;
+                        continue;
+                    }
+
+                    ProcResult run = Exec(expectedExe, null, Path.GetDirectoryName(expectedDir)!, s_runTimeoutMs);
+
+                    if (TimedOut(run))
+                    {
+                        results[p].Phases[Phase.Output] = Status.Timeout;
+                        results[p].Messages.Add($"run NOT MEASURED: timed out after {Seconds(s_runTimeoutMs)} (C# side); raise --run-timeout");
+                        timeouts++;
+                        continue;
+                    }
+
+                    compared++;
+
+                    string expected = File.ReadAllText(Path.Combine(expectedDir, BehavioralPackages.ExpectedOutputFile)).Replace("\r\n", "\n");
+                    string actual = run.StdOut.Replace("\r\n", "\n");
+
+                    if (run.ExitCode != 2)
+                    {
+                        results[p].Phases[Phase.Output] = Status.Fail;
+                        results[p].Messages.Add($"expected a refusal panic (exit 2), got exit {run.ExitCode}; stderr: \"{Truncate(StdErrSummary(run.StdErr), MismatchStdErrBudget)}\"");
+                        failed++;
+                    }
+                    else if (!string.Equals(actual, expected, StringComparison.Ordinal))
+                    {
+                        results[p].Phases[Phase.Output] = Status.Fail;
+                        results[p].Messages.Add($"stdout differs from {BehavioralPackages.ExpectedOutputFile}");
+                        failed++;
+                    }
+                    else if (!FirstLine(run.StdErr).StartsWith("panic: go2cs:", StringComparison.Ordinal))
+                    {
+                        results[p].Phases[Phase.Output] = Status.Fail;
+                        results[p].Messages.Add($"stderr's first line is not a go2cs refusal panic: \"{FirstLine(run.StdErr)}\"");
+                        failed++;
+                    }
+                    else
+                    {
+                        results[p].Phases[Phase.Output] = Status.Pass;
+                    }
+
+                    continue;
+                }
+
                 if (!MatchConsoleOutput(p))
                 {
                     results[p].Phases[Phase.Output] = Status.Skip;
+
+                    // A library has no program to run, so its skip says nothing. A main program's does: its
+                    // output was never compared with Go's, and Report names it rather than letting the skip
+                    // count under a PASS (BOARD 2026-11-12, G: a --filter run of such a program read PASS).
+                    if (IsMainProgram(p))
+                    {
+                        results[p].NotCompared = true;
+                        results[p].Messages.Add("NOT COMPARED: a main program without [GoTestMatchingConsoleOutput] in its package_info.cs, so its output was not compared with Go's");
+                        notCompared++;
+                    }
+
                     continue;
                 }
 
@@ -1181,7 +1315,7 @@ namespace BehavioralRunner
                 }
             }
 
-            Console.WriteLine($"{compared} compared, {failed} failed{(timeouts > 0 ? $", {timeouts} NOT MEASURED (timed out)" : "")}");
+            Console.WriteLine($"{compared} compared, {failed} failed{(timeouts > 0 ? $", {timeouts} NOT MEASURED (timed out)" : "")}{(notCompared > 0 ? $", {notCompared} NOT COMPARED" : "")}");
         }
 
         // Copies each project's freshly transpiled .cs over its .cs.target golden. Only projects whose
@@ -1398,12 +1532,26 @@ namespace BehavioralRunner
             return solutionFile;
         }
 
+        // An expected-output project (BehavioralPackages.ExpectedOutputFile): converted under go2cs.options' -warn, it
+        // must panic at its refused site, and its C# run is compared with the recorded expectation, not a Go run.
+        private static bool HasExpectedOutput(string project) => BehavioralPackages.HasExpectedOutput(Path.Combine(s_behavioralDir, project));
+
         private static bool MatchConsoleOutput(string project)
         {
             string packageInfo = Path.Combine(s_behavioralDir, project, "package_info.cs");
 
             return File.Exists(packageInfo) &&
                    File.ReadLines(packageInfo).Any(l => l.Trim() == "[GoTestMatchingConsoleOutput]");
+        }
+
+        // A main program: the converter stamps its package class [GoPackage("main")]; a library's stamp names
+        // the library (and carries ImportPath).
+        private static bool IsMainProgram(string project)
+        {
+            string packageInfo = Path.Combine(s_behavioralDir, project, "package_info.cs");
+
+            return File.Exists(packageInfo) &&
+                   File.ReadLines(packageInfo).Any(l => l.Trim() == "[GoPackage(\"main\")]");
         }
 
         private static bool FilesEqual(string a, string b)
@@ -1536,7 +1684,32 @@ namespace BehavioralRunner
                     Console.WriteLine($"  {m}");
             }
 
+            // Main programs whose output was never compared (ProjectResult.NotCompared). A project that broke
+            // or went unmeasured elsewhere is already in a roster above, where that is the actionable fact.
+            List<ProjectResult> notCompared = all.Where(r => r.NotCompared && !r.HasFail && !r.HasUnmeasured).ToList();
+
+            if (notCompared.Count > 0)
+            {
+                Console.WriteLine();
+                Console.WriteLine($"---- {notCompared.Count} main program(s) NOT COMPARED ----");
+                Console.WriteLine("  Each transpiled and compiled, and its output was not compared with Go's: its package_info.cs");
+                Console.WriteLine("  has no [GoTestMatchingConsoleOutput]. This run proves nothing about its behavior.");
+
+                foreach (ProjectResult r in notCompared.OrderBy(r => r.Name, StringComparer.OrdinalIgnoreCase).Take(20))
+                    Console.WriteLine($"  {r.Name}");
+
+                if (notCompared.Count > 20)
+                    Console.WriteLine($"  ... and {notCompared.Count - 20} more.");
+            }
+
             bool ok = failures.Count == 0 && notMeasured.Count == 0 && s_goBuildFailures.Count == 0;
+
+            // A run whose Output phase compared nothing -- every program it reached was NOT COMPARED -- is not a
+            // green: it is a vacuous one, and reads FAIL for the reason "NOT MEASURED" does. A run that compared
+            // some programs and left others uncompared stays a PASS, with the count in its headline and the names
+            // in the roster above.
+            bool anyOutputMeasured = all.Any(r => r.Phases.TryGetValue(Phase.Output, out Status s) && s != Status.Skip);
+            bool vacuous = ok && notCompared.Count > 0 && !anyOutputMeasured;
 
             // The headline distinguishes the two, because they call for opposite responses: a real
             // failure is investigated, an unmeasured run is re-run with a bigger budget. The arms key
@@ -1544,14 +1717,16 @@ namespace BehavioralRunner
             // s_goBuildFailures to be empty for the "purely unmeasured" arm, which meant a run whose
             // only problem was expired `go build` budgets fell through to the mixed arm and announced
             // the self-contradictory "FAIL (0 failing, N not measured)".
-            string verdict = ok ? "PASS"
+            string verdict = vacuous ? $"FAIL (NOT COMPARED: {notCompared.Count}, no program's output was compared)"
+                : ok && notCompared.Count > 0 ? $"PASS ({notCompared.Count} NOT COMPARED)"
+                : ok ? "PASS"
                 : failures.Count == 0 && notMeasured.Count > 0 ? $"FAIL (NOT MEASURED: {notMeasured.Count})"
                 : notMeasured.Count > 0 ? $"FAIL ({failures.Count} failing, {notMeasured.Count} not measured)"
                 : "FAIL";
 
             Console.WriteLine();
             Console.WriteLine($"{verdict}  ({all.Count} projects, {elapsed.TotalSeconds:N1}s)");
-            return ok ? 0 : 1;
+            return ok && !vacuous ? 0 : 1;
         }
 
         // Returns null on any unrecognized token or an empty result, which the caller turns into a
@@ -1594,12 +1769,18 @@ namespace BehavioralRunner
                 BehavioralRunner -- standalone go2cs behavioral test runner (no testhost).
 
                 Usage:
-                  BehavioralRunner [--filter <substr>] [--phase <list>] [--update-targets] [--list]
+                  BehavioralRunner [--filter <substr>] [--phase <list>] [--update-targets] [--list] [--mn]
                                    [--build-timeout <sec>] [--build-one-timeout <sec>]
                                    [--transpile-timeout <sec>] [--run-timeout <sec>]
 
                 Options:
-                  --filter <substr>     Only projects whose name contains <substr> (case-insensitive).
+                  --filter <substr>     Only projects whose name contains <substr> (case-insensitive);
+                                        a|b|c selects every project matching any of the parts.
+                  --mn                  M:N mode: every program runs on the M:N scheduler (GO2CS_MN=1),
+                                        and every selected project and its sub-libraries are built
+                                        with generated twins (GoTwinsFor, the exact project names).
+                                        Without it the run is default mode, and an inherited
+                                        GO2CS_MN or GoTwinsFor is cleared and named.
                   --slice <i>/<n>       Run only the i-th of n contiguous, disjoint pieces of the
                                         enumeration (1-based), applied after platform-exclusive
                                         skipping. Unlike --filter (a SUBSTRING match, which cannot
@@ -1630,7 +1811,12 @@ namespace BehavioralRunner
                   a budget is reported as NOT MEASURED, never as a compile or behavioral failure, but it
                   still fails the run -- an unmeasured project must not read as a pass.
 
-                Exit code 0 = all matched projects pass; 1 = at least one failure or unmeasured project;
+                A main program without [GoTestMatchingConsoleOutput] is named NOT COMPARED: its output is not
+                compared with Go's. A run that compared some output and left such programs uncompared reads
+                "PASS (N NOT COMPARED)"; a run in which no output was compared at all reads FAIL.
+
+                Exit code 0 = all matched projects pass; 1 = at least one failure or unmeasured project, or a run
+                whose Output phase compared nothing because every program reached was NOT COMPARED;
                 2 = usage error.
                 """);
         }

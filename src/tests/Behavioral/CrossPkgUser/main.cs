@@ -8,18 +8,18 @@ using CrossPkgLib = CrossPkgLib_package;
 
 partial class main_package {
 
-public static Func<CrossPkgLibꓸStatus, nint> CheckFunc = (CrossPkgLibꓸStatus st) => st.Code * 2;
+public static Func<CrossPkgLib.Status, nint> CheckFunc = [GoFunc("init.func1")] (CrossPkgLib.Status st) => st.Code * 2;
 
-internal static (CrossPkgLibꓸStatus, nint) gauge(CrossPkgLibꓸStatus st) {
-    return (new CrossPkgLibꓸStatus(Code: st.Code + 1), st.Code);
+internal static (CrossPkgLib.Status, nint) gauge(CrossPkgLib.Status st) {
+    return (new CrossPkgLib.Status(Code: st.Code + 1), st.Code);
 }
 
 partial struct meterBox {
-    internal CrossPkgLibꓸStatus st;
+    internal CrossPkgLib.Status st;
     internal nint sat;
 }
 
-internal static ж<CrossPkgLibꓸStatus> statusPtr(ж<CrossPkgLibꓸStatus> Ꮡst) {
+internal static ж<CrossPkgLib.Status> statusPtr(ж<CrossPkgLib.Status> Ꮡst) {
     ref var st = ref Ꮡst.DerefOrNull();
 
     st.Code++;
@@ -38,7 +38,7 @@ partial struct sensorBox {
 }
 
 partial struct ledger {
-    internal ж<CrossPkgLibꓸStatus> cur;
+    internal ж<CrossPkgLib.Status> cur;
 }
 
 internal static void note(nint n) { fmt.Println("noted", n); }
@@ -90,7 +90,7 @@ partial interface certificate :
     CrossPkgLib.Rated,
     CrossPkgLib.Sealed
 {
-    @string Label();
+    new @string Label();
     nint Serial();
 }
 
@@ -126,7 +126,7 @@ internal static CrossPkgLib.Emitter leafEmitter = new CrossPkgLib.LeafжEmitter(
 internal static CrossPkgLib.Emitter branchEmitter = new CrossPkgLib.BranchжEmitter(CrossPkgLib.NewBranch("branch", 3));
 
 internal static Func<@string, (@string, slice<byte>, error)> makeScanner(@string @base) {
-    return (@string @file) => {
+    return [GoFunc("makeScanner.func1")] (@string @file) => {
         @string name = default;
         slice<byte> data = default;
         error err = default;
@@ -138,12 +138,9 @@ internal static Func<@string, (@string, slice<byte>, error)> makeScanner(@string
 
 internal static (slice<byte>, error) readWith(@string @base, @string @file) { return (slice<byte>(@base + @file), default); }
 
-internal static void Main() {
+internal static void main() {
     GoFrame ᒐ = default;
     try {
-        var bbufᴷ = new stackAppend<byte>();
-        var rbufᴷ = new stackAppend<rune>();
-
         defer(() => note(CrossPkgLib.Precision), ref ᒐ);
 
         var b = CrossPkgLib.Boiling();
@@ -166,7 +163,8 @@ internal static void Main() {
         var p = new probe(Sensor: Ꮡs2, id: 7);
         fmt.Println(p.Name, (float64)p.Temp, p.id);
         p.Temp = 75D;
-        fmt.Println((float64)s2.Temp, s2.Hot());
+        var evalᴛ1 = s2.Hot();
+        fmt.Println((float64)s2.Temp, evalᴛ1);
 
         p.Sensor.Value.Calibrate(5D);
         fmt.Println((float64)s2.Temp);
@@ -181,7 +179,7 @@ internal static void Main() {
 
         var c = new counter(Meter: CrossPkgLib.NewMeter());
         fmt.Println(c.Meter.Value.Bump());
-        ΔMeter m = c;
+        Meter m = c;
         fmt.Println(m.Bump());
         fmt.Println(c.Meter.Value.Bump());
         fmt.Println(g.Meter());
@@ -217,19 +215,20 @@ internal static void Main() {
 
         fmt.Println("a" + ((@string)(rune)CrossPkgLib.Sep) + "b");
 
-        fmt.Println(CheckFunc(new CrossPkgLibꓸStatus(Code: 21)), new CrossPkgLib.Sensor(Temp: 9D).Status());
-        var (g1, c1) = gauge(new CrossPkgLibꓸStatus(Code: 5));
+        fmt.Println(CheckFunc(new CrossPkgLib.Status(Code: 21)), new CrossPkgLib.Sensor(Temp: 9D).Status());
+        var (g1, c1) = gauge(new CrossPkgLib.Status(Code: 5));
         fmt.Println(g1.Code, c1);
-        var mb = new meterBox(st: new CrossPkgLibꓸStatus(Code: 3), sat: 1);
+        var mb = new meterBox(st: new CrossPkgLib.Status(Code: 3), sat: 1);
         fmt.Println(mb.st.Code + mb.sat);
-        fmt.Println(CrossPkgLib.Latest.At, CrossPkgLib.Peek().At);
+        var evalᴛ2 = CrossPkgLib.Peek();
+        fmt.Println(CrossPkgLib.Latest.At, evalᴛ2.At);
 
-        var sptr = Ꮡ(new CrossPkgLibꓸStatus(Code: 10));
+        var sptr = Ꮡ(new CrossPkgLib.Status(Code: 10));
         var led = new ledger(cur: statusPtr(sptr));
         fmt.Println(led.cur.Code);
 
-        CrossPkgLibꓸGrade gv = (CrossPkgLibꓸGrade)7;
-        CrossPkgLibꓸStatus stv = default;
+        CrossPkgLib.Grade gv = (CrossPkgLib.Grade)7;
+        CrossPkgLib.Status stv = default;
         stv.Code = (nint)gv;
         fmt.Println(stv.Code);
 
@@ -282,7 +281,7 @@ internal static void Main() {
         fmt.Println(h.Value.Cache.Value.Bump(), h.Value.Cache.Value.Bump(), h.name);
 
         var mk = CrossPkgLib.MakeMarker("tag");
-        fmt.Println(mk.ΔΔMarker);
+        fmt.Println(mk.ΔMarker);
 
         CrossPkgLibꓸToken tok = CrossPkgLib.AsToken(42);
         fmt.Println("token:", tok);
@@ -291,10 +290,10 @@ internal static void Main() {
         fmt.Println(len(wrapped), wrapped[0]);
         fmt.Println(CrossPkgLib.Pair<@string, nint>((@string)"k", 8));
 
-        Func<nint, bool> isHot = (nint tΔ1) => tΔ1 > 50;
+        CrossPkgLib.Sift isHot = [GoFunc("main.func1")] (nint tΔ1) => tΔ1 > 50;
         fmt.Println(isHot(60), isHot(40));
 
-        var (nd, nerr) = CrossPkgLib.Resolve(new Func<map<@string, ж<CrossPkgLib.Node>>, @string, (ж<CrossPkgLib.Node>, error)>(simpleResolve), "abcde");
+        var (nd, nerr) = CrossPkgLib.Resolve(new CrossPkgLib.Resolver(simpleResolve), "abcde");
         fmt.Println(nd.ID, nerr == nil);
 
         sensorHolder.item = Ꮡ(new CrossPkgLib.Sensor(Name: "garage", Temp: 30D));
@@ -315,9 +314,9 @@ internal static void Main() {
         fmt.Println(scanName, (@string)scanData, scanErr == nil);
 
         var bbuf = slice<byte>("key"u8);
-        bbuf = append(bbufᴷ, bbuf, (byte)(CrossPkgLib.Sep));
+        bbuf = append(bbuf, (byte)(CrossPkgLib.Sep));
         var rbuf = slice<rune>(['a']);
-        rbuf = append(rbufᴷ, rbuf, (rune)(CrossPkgLib.Precision));
+        rbuf = append(rbuf, (rune)(CrossPkgLib.Precision));
         fmt.Println((@string)bbuf, len(rbuf), rbuf[1]);
 
         var sc = ((CrossPkgLib.Scored)((CrossPkgLib.Verdict)4));
@@ -325,13 +324,13 @@ internal static void Main() {
         sc = new talliesжScored(Ꮡ(new tallies(pts: 7)));
         fmt.Println("tallies score:", sc.Score());
 
-        var cal = ((Action<ж<CrossPkgLib.Sensor>, CrossPkgLib.Celsius>)(CrossPkgLib.Calibrate));
+        var cal = ((Action<ж<CrossPkgLib.Sensor>, CrossPkgLib.Celsius>)(global::go.CrossPkgLibᴛSensor.Calibrate));
         var mx = Ꮡ(new CrossPkgLib.Sensor(Name: "mx", Temp: 10D));
         cal(mx, 4D);
         fmt.Println((float64)mx.Temp);
-        var hot = ((Func<CrossPkgLib.Sensor, bool>)(CrossPkgLib.Hot));
+        var hot = ((Func<CrossPkgLib.Sensor, bool>)(global::go.CrossPkgLibᴛSensor.Hot));
         fmt.Println(hot(mx.Value), hot(new CrossPkgLib.Sensor(Temp: 60D)));
-        var madd = ((Func<CrossPkgLib.Celsius, CrossPkgLib.Celsius, CrossPkgLib.Celsius>)(CrossPkgLib.Add));
+        var madd = ((Func<CrossPkgLib.Celsius, CrossPkgLib.Celsius, CrossPkgLib.Celsius>)(global::go.CrossPkgLibᴛCelsius.Add));
         fmt.Println((float64)madd(2D, 3D));
     }
     catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
@@ -367,11 +366,11 @@ partial struct tagged {
     internal nint n;
 }
 
-partial interface ΔMeter {
+partial interface Meter {
     nint Bump();
 }
 
-internal static @string Meter(this tagged t) { return "tagged-meter"; }
+internal static @string Meter⁔(/*this*/ tagged t) { return "tagged-meter"; }
 
 partial struct counter {
     /*embed*/ public ж<CrossPkgLib_package.Meter> Meter;

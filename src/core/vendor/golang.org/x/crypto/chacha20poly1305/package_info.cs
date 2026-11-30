@@ -14,6 +14,9 @@
 
 using go;
 using static go.vendor.golang.org.x.crypto.chacha20poly1305_package;
+using System.ComponentModel;
+using System.Diagnostics;
+using System.Runtime.CompilerServices;
 
 // For encountered type alias declarations, e.g., `type Table = map[string]int`,
 // go2cs code converter will generate a `global using` statement for the alias in
@@ -27,8 +30,6 @@ using static go.vendor.golang.org.x.crypto.chacha20poly1305_package;
 // when referenced.
 
 // <ExportedTypeAliases>
-[assembly: GoTypeAlias("NonceSize", "const:ΔNonceSize")]
-[assembly: GoTypeAlias("Overhead", "const:ΔOverhead")]
 // </ExportedTypeAliases>
 
 // As types are cast to interfaces in Go source code, the go2cs code converter
@@ -73,6 +74,8 @@ using static go.vendor.golang.org.x.crypto.chacha20poly1305_package;
 
 namespace go.vendor.golang.org.x.crypto;
 
+using static go.vendor.golang.org.x.crypto.chacha20poly1305_package;
+
 [GoPackage("chacha20poly1305", ImportPath = "vendor/golang.org/x/crypto/chacha20poly1305")]
 public static partial class chacha20poly1305_package
 {
@@ -103,3 +106,37 @@ public static partial class chacha20poly1305_package
     [GoInit] internal static void initᴛᴛimportꓸvendorꓸgolang_orgꓸxꓸcryptoꓸinternalꓸpoly1305() => builtin.initPackage(typeof(go.vendor.golang.org.x.crypto.@internal.poly1305_package));
     // </ImportInitializers>
 }
+
+// A Go method is an extension method on its receiver type. The methods of one type are
+// in a class of their own beside the package class, so that a method and a package-level
+// type, constant or variable can share a name as they do in Go. Each class is declared
+// below with the type it holds the methods of; its blocks are in the converted sources,
+// in Go's declaration order.
+
+// <MethodHolders>
+[GoMethodHost(typeof(chacha20poly1305_package.chacha20poly1305)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class chacha20poly1305ᴛchacha20poly1305;
+[GoMethodHost(typeof(chacha20poly1305_package.xchacha20poly1305)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class chacha20poly1305ᴛxchacha20poly1305;
+// </MethodHolders>
+
+// A Go method's body sits in its package class beside its type, named with a trailing U+2054 (`String⁔`),
+// which no Go identifier can spell. The Go-named extension method its holder declares is a one-line
+// forwarder to that body: every call, interface and method set reads the forwarder, and the runtime names
+// the body's frame as the Go method.
+// <MethodForwarders>
+partial class chacha20poly1305ᴛchacha20poly1305 {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static nint NonceSize(this ref chacha20poly1305 c) => chacha20poly1305_package.NonceSize⁔(ref c);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static nint Overhead(this ref chacha20poly1305 c) => chacha20poly1305_package.Overhead⁔(ref c);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static slice<byte> Seal(this ref chacha20poly1305 c, slice<byte> dst, slice<byte> nonce, slice<byte> plaintext, slice<byte> additionalData) => chacha20poly1305_package.Seal⁔(ref c, dst, nonce, plaintext, additionalData);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static (slice<byte>, error) Open(this ref chacha20poly1305 c, slice<byte> dst, slice<byte> nonce, slice<byte> ciphertext, slice<byte> additionalData) => chacha20poly1305_package.Open⁔(ref c, dst, nonce, ciphertext, additionalData);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static slice<byte> sealGeneric(this ref chacha20poly1305 c, slice<byte> dst, slice<byte> nonce, slice<byte> plaintext, slice<byte> additionalData) => chacha20poly1305_package.sealGeneric⁔(ref c, dst, nonce, plaintext, additionalData);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static (slice<byte>, error) openGeneric(this ref chacha20poly1305 c, slice<byte> dst, slice<byte> nonce, slice<byte> ciphertext, slice<byte> additionalData) => chacha20poly1305_package.openGeneric⁔(ref c, dst, nonce, ciphertext, additionalData);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static slice<byte> seal(this ref chacha20poly1305 c, slice<byte> dst, slice<byte> nonce, slice<byte> plaintext, slice<byte> additionalData) => chacha20poly1305_package.seal⁔(ref c, dst, nonce, plaintext, additionalData);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static (slice<byte>, error) open(this ref chacha20poly1305 c, slice<byte> dst, slice<byte> nonce, slice<byte> ciphertext, slice<byte> additionalData) => chacha20poly1305_package.open⁔(ref c, dst, nonce, ciphertext, additionalData);
+}
+partial class chacha20poly1305ᴛxchacha20poly1305 {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static nint NonceSize(this ref xchacha20poly1305 _) => chacha20poly1305_package.NonceSize⁔(ref _);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static nint Overhead(this ref xchacha20poly1305 _) => chacha20poly1305_package.Overhead⁔(ref _);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static slice<byte> Seal(this ref xchacha20poly1305 x, slice<byte> dst, slice<byte> nonce, slice<byte> plaintext, slice<byte> additionalData) => chacha20poly1305_package.Seal⁔(ref x, dst, nonce, plaintext, additionalData);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static (slice<byte>, error) Open(this ref xchacha20poly1305 x, slice<byte> dst, slice<byte> nonce, slice<byte> ciphertext, slice<byte> additionalData) => chacha20poly1305_package.Open⁔(ref x, dst, nonce, ciphertext, additionalData);
+}
+// </MethodForwarders>

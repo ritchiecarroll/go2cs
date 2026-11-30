@@ -50,7 +50,7 @@ public static RoundTripper NewFileTransportFS(fs.FS fsys) {
     return NewFileTransport(FS(fsys));
 }
 
-internal static partial (ж<Response> resp, error err) RoundTrip(this fileTransport t, ж<Request> req) {
+internal static partial (ж<Response> resp, error err) RoundTrip⁔(/*this*/ fileTransport t, ж<Request> req) {
     // We start ServeHTTP in a goroutine, which may take a long
     // time if the file is large. The newPopulateResponseWriter
     // call returns a channel which either ServeHTTP or finish()
@@ -59,7 +59,7 @@ internal static partial (ж<Response> resp, error err) RoundTrip(this fileTransp
     // written to the res.Body, a pipe)
     var (rw, resc) = newPopulateResponseWriter(req);
     var rwʗ1 = rw;
-    goǃ(() => {
+    goǃ([GoFunc("fileTransport.RoundTrip.func1")] () => {
         t.fh.ServeHTTP(new populateResponseжResponseWriter(rwʗ1), req);
         rwʗ1.finish();
     });
@@ -74,7 +74,7 @@ internal static (ж<populateResponse>, /*<-*/channel<ж<Response>>) newPopulateR
         res: Ꮡ(new Response(
             Proto: "HTTP/1.0",
             ProtoMajor: 1,
-            Header: new ΔHeader(0),
+            Header: new Header(0),
             Close: true,
             Body: new io.PipeReaderжReadCloser(pr),
             Request: req
@@ -96,7 +96,7 @@ partial struct populateResponse {
     internal ж<io.PipeWriter> pw;
 }
 
-internal static void finish(this ref populateResponse pr) {
+internal static void finish⁔(/*this*/ ref populateResponse pr) {
     if (!pr.wroteHeader) {
         pr.WriteHeader(500);
     }
@@ -106,7 +106,7 @@ internal static void finish(this ref populateResponse pr) {
     pr.pw.Close();
 }
 
-internal static void sendResponse(this ref populateResponse pr) {
+internal static void sendResponse⁔(/*this*/ ref populateResponse pr) {
     if (pr.sentResponse) {
         return;
     }
@@ -118,21 +118,23 @@ internal static void sendResponse(this ref populateResponse pr) {
     pr.ch.ᐸꟷ(pr.res);
 }
 
-internal static ΔHeader Header(this ref populateResponse pr) {
+internal static Header Header⁔(/*this*/ ref populateResponse pr) {
     return pr.res.Header;
 }
 
-internal static void WriteHeader(this ref populateResponse pr, nint code) {
+internal static void WriteHeader⁔(/*this*/ ref populateResponse pr, nint code) {
     if (pr.wroteHeader) {
         return;
     }
     pr.wroteHeader = true;
 
     pr.res.StatusCode = code;
-    pr.res.Status = fmt.Sprintf("%d %s"u8, code, StatusText(code));
+    var evalᴛ1 = StatusText(code);
+    var evalᴛ2 = fmt.Sprintf("%d %s"u8, code, evalᴛ1);
+    pr.res.Status = evalᴛ2;
 }
 
-internal static (nint n, error err) Write(this ref populateResponse pr, slice<byte> p) {
+internal static (nint n, error err) Write⁔(/*this*/ ref populateResponse pr, slice<byte> p) {
     if (!pr.wroteHeader) {
         pr.WriteHeader(StatusOK);
     }

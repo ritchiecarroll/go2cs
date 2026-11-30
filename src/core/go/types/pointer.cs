@@ -9,16 +9,16 @@ partial class types_package {
 
 // A Pointer represents a pointer type.
 partial struct Pointer {
-    internal ΔType @base; // element type
+    internal Type @base; // element type
 }
 
 // NewPointer returns a new pointer type for the given element (base) type.
-public static ж<Pointer> NewPointer(ΔType elem) { return Ꮡ(new Pointer(@base: elem)); }
+public static ж<Pointer> NewPointer(Type elem) { return Ꮡ(new Pointer(@base: elem)); }
 
 // Elem returns the element type for the given pointer p.
-public static ΔType Elem(this ref Pointer p) { return p.@base; }
+internal static Type Elem⁔(/*this*/ ref Pointer p) { return p.@base; }
 
-public static ΔType Underlying(this ж<Pointer> Ꮡp) { return new PointerжΔType(Ꮡp); }
-public static @string String(this ж<Pointer> Ꮡp) { return TypeString(new PointerжΔType(Ꮡp), default); }
+internal static Type Underlying⁔(/*this*/ ж<Pointer> Ꮡp) { return new PointerжType(Ꮡp); }
+internal static @string String⁔(/*this*/ ж<Pointer> Ꮡp) { return TypeString(new PointerжType(Ꮡp), default); }
 
 } // end types_package

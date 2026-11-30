@@ -19,7 +19,7 @@
     <OutputType>Exe</OutputType>
     <TargetFramework Condition="'$(TargetFramework)'==''">net10.0</TargetFramework>
     <RootNamespace>go.@internal</RootNamespace>
-    <AssemblyName>internal.fuzz.tests</AssemblyName>
+    <AssemblyName>go.internal.fuzz.tests</AssemblyName>
     <Product>go2cs</Product>
     <Description>$(AssemblyName) ($(TargetFramework) - $(Configuration))</Description>
     <AssemblyTitle>$(Description)</AssemblyTitle>
@@ -103,10 +103,13 @@
     <RuntimeIdentifier Condition="'$(RuntimeIdentifier)'==''">$(NETCoreSdkRuntimeIdentifier)</RuntimeIdentifier>
   </PropertyGroup>
 
-  <!-- Explicit compile items only (EnableDefaultCompileItems=false): the production sources are
-       recompiled into the test assembly alongside the converted test sources; nothing else in the
-       shared directory (Generated/**, *.cs.auto review siblings, the production package_info.cs)
-       can leak in because it is never listed. -->
+  <!-- Explicit compile items only (EnableDefaultCompileItems=false): the converted test sources,
+       the test package_info and the test host. The production sources are normally NOT listed:
+       the test assembly references the production project (the reference model, chosen for
+       black-box and internal suites alike). Only the recompile fall-back, taken when converted
+       records would have to change a closed production type, lists them here as well. Nothing
+       else in the shared directory (Generated/**, *.cs.auto review siblings, the production
+       package_info.cs) can leak in because it is never listed. -->
   <ItemGroup>
     <Compile Include="encoding_test.cs" />
     <Compile Include="go2cs_test_host.cs" />
@@ -146,7 +149,6 @@
   <ItemGroup>
     <ProjectReference Include="$(go2csPath)core/bytes/bytes.csproj" />
     <ProjectReference Include="$(go2csPath)core/context/context.csproj" />
-    <ProjectReference Include="$(go2csPath)core/crypto/internal/fips140deps/time/crypto.internal.fips140deps.time.csproj" />
     <ProjectReference Include="$(go2csPath)core/errors/errors.csproj" />
     <ProjectReference Include="$(go2csPath)core/flag/flag.csproj" />
     <ProjectReference Include="$(go2csPath)core/fmt/fmt.csproj" />
@@ -154,7 +156,6 @@
     <ProjectReference Include="$(go2csPath)core/go/token/go.token.csproj" />
     <ProjectReference Include="$(go2csPath)core/golib/golib.csproj" />
     <ProjectReference Include="$(go2csPath)core/internal/race/internal.race.csproj" />
-    <ProjectReference Include="$(go2csPath)core/internal/runtime/math/internal.runtime.math.csproj" />
     <ProjectReference Include="$(go2csPath)core/io/io.csproj" />
     <ProjectReference Include="$(go2csPath)core/math/math.csproj" />
     <ProjectReference Include="$(go2csPath)core/os/exec/os.exec.csproj" />

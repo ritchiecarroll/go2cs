@@ -6,7 +6,7 @@ using time = time_package;
 
 partial class main_package {
 
-internal static partial void Main() {
+internal static partial void main() {
     var (r, w, err) = os.Pipe();
     if (err != nil) {
         fmt.Println("pipe error:", err);
@@ -15,21 +15,22 @@ internal static partial void Main() {
     var done = new channel<@string>(1);
     var doneʗ1 = done;
     var rʗ1 = r;
-    goǃ(() => {
+    goǃ([GoFunc("main.func1")] () => {
         ref var buf = ref heap(new array<byte>(16), out var Ꮡbuf);
         var (_, rerr) = rʗ1.Read(buf[..]);
         if (rerr != nil) {
-            doneʗ1.ᐸꟷ(rerr.Error());
+            var evalᴛ1 = rerr.Error();
+            doneʗ1.ᐸꟷ(evalᴛ1);
         } else {
             doneʗ1.ᐸꟷ("read returned no error");
         }
     });
     time.Sleep(300 * time.Millisecond);
     r.Close();
-    var selᴛ1 = done;
+    var doneᴛ1 = done;
     var selᴛ2 = time.After((time.Duration)(5000000000L));
-    switch (select(ᐸꟷ(selᴛ1, ꓸꓸꓸ), ᐸꟷ(selᴛ2, ꓸꓸꓸ))) {
-    case 0 when selᴛ1.ꟷᐳ(out var msg): {
+    switch (select(ᐸꟷ(doneᴛ1, ꓸꓸꓸ), ᐸꟷ(selᴛ2, ꓸꓸꓸ))) {
+    case 0 when doneᴛ1.ꟷᐳ(out var msg): {
         fmt.Println("read unblocked:", msg);
         break;
     }

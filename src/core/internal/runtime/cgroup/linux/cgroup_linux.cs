@@ -27,7 +27,7 @@ partial struct CPU {
     internal nint periodFD;
 }
 
-public static void Close(this CPU c) {
+internal static void Close⁔(/*this*/ CPU c) {
     switch (c.version) {
     case var ᴛ when ᴛ == V1: {
         linux.Close(c.quotaFD);

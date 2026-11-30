@@ -20,7 +20,7 @@ internal static ref readonly @string ratGobEncodeNumeratorTooˢ => ref ratGobEnc
 private static readonly @string ratGobEncodeNumeratorTooˢᵇ = "Rat.GobEncode: numerator too large"u8;
 
 // GobEncode implements the [encoding/gob.GobEncoder] interface.
-public static (slice<byte>, error) GobEncode(this ж<ΔRat> Ꮡx) {
+internal static (slice<byte>, error) GobEncode⁔(/*this*/ ж<Rat> Ꮡx) {
     ref var x = ref Ꮡx.DerefOrNull();
 
     if (Ꮡx == nil) {
@@ -51,10 +51,10 @@ internal static ref readonly @string ratGobDecodeInvalidˢ => ref ratGobDecodeIn
 private static readonly @string ratGobDecodeInvalidˢᵇ = "Rat.GobDecode: invalid length"u8;
 
 // GobDecode implements the [encoding/gob.GobDecoder] interface.
-public static error GobDecode(this ref ΔRat z, slice<byte> buf) {
+internal static error GobDecode⁔(/*this*/ ref Rat z, slice<byte> buf) {
     if (len(buf) == 0) {
         // Other side sent a nil or default value.
-        z = new ΔRat();
+        z = new Rat();
         return default;
     }
     if (len(buf) < 5) {
@@ -80,7 +80,7 @@ public static error GobDecode(this ref ΔRat z, slice<byte> buf) {
 }
 
 // AppendText implements the [encoding.TextAppender] interface.
-public static (slice<byte>, error) AppendText(this ж<ΔRat> Ꮡx, slice<byte> b) {
+internal static (slice<byte>, error) AppendText⁔(/*this*/ ж<Rat> Ꮡx, slice<byte> b) {
     ref var x = ref Ꮡx.DerefOrNull();
 
     if (x.IsInt()) {
@@ -90,12 +90,12 @@ public static (slice<byte>, error) AppendText(this ж<ΔRat> Ꮡx, slice<byte> b
 }
 
 // MarshalText implements the [encoding.TextMarshaler] interface.
-public static (slice<byte> text, error err) MarshalText(this ж<ΔRat> Ꮡx) {
+internal static (slice<byte> text, error err) MarshalText⁔(/*this*/ ж<Rat> Ꮡx) {
     return Ꮡx.AppendText(default);
 }
 
 // UnmarshalText implements the [encoding.TextUnmarshaler] interface.
-public static error UnmarshalText(this ж<ΔRat> Ꮡz, slice<byte> text) {
+internal static error UnmarshalText⁔(/*this*/ ж<Rat> Ꮡz, slice<byte> text) {
     // TODO(gri): get rid of the []byte/string conversion
     var (_, ok) = Ꮡz.SetString((@string)text); if (!ok) {
         return fmt.Errorf("math/big: cannot unmarshal %q into a *big.Rat"u8, text);

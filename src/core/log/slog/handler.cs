@@ -30,7 +30,7 @@ partial class slog_package {
 // They should use the methods of [Logger] instead.
 //
 // Before implementing your own handler, consult https://go.dev/s/slog-handler-guide.
-partial interface ΔHandler {
+partial interface Handler {
     // Enabled reports whether the handler handles records at the given level.
     // The handler ignores records whose level is lower.
     // It is called early, before any arguments are processed,
@@ -40,7 +40,7 @@ partial interface ΔHandler {
     // or the method does not take a context.
     // The context is passed so Enabled can use its values
     // to make a decision.
-    bool Enabled(context.Context _Δp0, ΔLevel _Δp1);
+    bool Enabled(context.Context _Δp0, Level _Δp1);
     // Handle handles the Record.
     // It will only be called when Enabled returns true.
     // The Context argument is as for Enabled.
@@ -65,7 +65,7 @@ partial interface ΔHandler {
     // WithAttrs returns a new Handler whose attributes consist of
     // both the receiver's attributes and the arguments.
     // The Handler owns the slice: it may retain, modify or discard it.
-    ΔHandler WithAttrs(slice<Attr> attrs);
+    Handler WithAttrs(slice<Attr> attrs);
     // WithGroup returns a new Handler with the given group appended to
     // the receiver's existing groups.
     // The keys of all subsequent attributes, whether added by With or in a
@@ -85,7 +85,7 @@ partial interface ΔHandler {
     //     logger.LogAttrs(ctx, level, msg, slog.Group("s", slog.Int("a", 1), slog.Int("b", 2)))
     //
     // If the name is empty, WithGroup returns the receiver.
-    ΔHandler WithGroup(@string name);
+    Handler WithGroup(@string name);
 }
 
 partial struct defaultHandler {
@@ -101,14 +101,14 @@ internal static ж<defaultHandler> newDefaultHandler(Func<uintptr, slice<byte>, 
     ));
 }
 
-internal static bool Enabled(this ref defaultHandler _Δp0, context.Context _Δp1, ΔLevel l) {
+internal static bool Enabled⁔(/*this*/ ref defaultHandler _Δp0, context.Context _Δp1, Level l) {
     return l >= ᏑlogLoggerLevel.Level();
 }
 
 // Collect the level, attributes and message in a string and
 // write it with the default log.Logger.
 // Let the log.Logger handle time and file/line.
-internal static error Handle(this ж<defaultHandler> Ꮡh, context.Context ctx, Record r) {
+internal static error Handle⁔(/*this*/ ж<defaultHandler> Ꮡh, context.Context ctx, Record r) {
     GoFrame ᒐ = default;
     try {
         r = r.ΔClone();
@@ -127,12 +127,12 @@ internal static error Handle(this ж<defaultHandler> Ꮡh, context.Context ctx, 
     finally { ᒐ.Run(); }
 }
 
-internal static ΔHandler WithAttrs(this ref defaultHandler h, slice<Attr> @as) {
-    return new defaultHandlerжΔHandler(Ꮡ(new defaultHandler(h.ch.withAttrs(@as), h.output)));
+internal static Handler WithAttrs⁔(/*this*/ ref defaultHandler h, slice<Attr> @as) {
+    return new defaultHandlerжHandler(Ꮡ(new defaultHandler(h.ch.withAttrs(@as), h.output)));
 }
 
-internal static ΔHandler WithGroup(this ref defaultHandler h, @string name) {
-    return new defaultHandlerжΔHandler(Ꮡ(new defaultHandler(h.ch.withGroup(name), h.output)));
+internal static Handler WithGroup⁔(/*this*/ ref defaultHandler h, @string name) {
+    return new defaultHandlerжHandler(Ꮡ(new defaultHandler(h.ch.withGroup(name), h.output)));
 }
 
 // HandlerOptions are options for a [TextHandler] or [JSONHandler].
@@ -208,14 +208,16 @@ partial struct commonHandler {
     internal io.Writer w;
 }
 
-internal static ж<commonHandler> clone(this ref commonHandler h) {
+internal static ж<commonHandler> clone⁔(/*this*/ ref commonHandler h) {
     // We can't use assignment because we can't copy the mutex.
+    var evalᴛ1 = slices.Clip<slice<byte>, byte>(h.preformattedAttrs);
+    var evalᴛ2 = slices.Clip<slice<@string>, @string>(h.groups);
     return Ꮡ(new commonHandler(
         json: h.json,
         opts: h.opts,
-        preformattedAttrs: slices.Clip<slice<byte>, byte>(h.preformattedAttrs),
+        preformattedAttrs: evalᴛ1,
         groupPrefix: h.groupPrefix,
-        groups: slices.Clip<slice<@string>, @string>(h.groups),
+        groups: evalᴛ2,
         nOpenGroups: h.nOpenGroups,
         w: h.w,
         mu: h.mu // mutex shared among all clones of this handler
@@ -224,15 +226,15 @@ internal static ж<commonHandler> clone(this ref commonHandler h) {
 
 // enabled reports whether l is greater than or equal to the
 // minimum level.
-internal static bool enabled(this ref commonHandler h, ΔLevel l) {
-    ΔLevel minLevel = LevelInfo;
+internal static bool enabled⁔(/*this*/ ref commonHandler h, Level l) {
+    Level minLevel = LevelInfo;
     if (h.opts.Level != nil) {
         minLevel = h.opts.Level.Level();
     }
     return l >= minLevel;
 }
 
-internal static ж<commonHandler> withAttrs(this ж<commonHandler> Ꮡh, slice<Attr> @as) {
+internal static ж<commonHandler> withAttrs⁔(/*this*/ ж<commonHandler> Ꮡh, slice<Attr> @as) {
     GoFrame ᒐ = default;
     try {
         ref var h = ref Ꮡh.DerefOrNull();
@@ -271,15 +273,15 @@ internal static ж<commonHandler> withAttrs(this ж<commonHandler> Ꮡh, slice<A
     finally { ᒐ.Run(); }
 }
 
-internal static ж<commonHandler> withGroup(this ref commonHandler h, @string name) {
+internal static ж<commonHandler> withGroup⁔(/*this*/ ref commonHandler h, @string name) {
     var h2 = h.clone();
-    h2.groups = builtin.append(h2.groups, name);
+    h2.groups = append(h2.groups, name);
     return h2;
 }
 
 // handle is the internal implementation of Handler.Handle
 // used by TextHandler and JSONHandler.
-internal static error handle(this ж<commonHandler> Ꮡh, Record r) {
+internal static error handle⁔(/*this*/ ж<commonHandler> Ꮡh, Record r) {
     GoFrame ᒐ = default;
     try {
         r = r.ΔClone();
@@ -307,7 +309,7 @@ internal static error handle(this ж<commonHandler> Ꮡh, Record r) {
         }
         // level
         @string key = LevelKey;
-        ΔLevel val = r.Level;
+        Level val = r.Level;
         if (rep == nil) {
             state.appendKey(key);
             state.appendString(val.String());
@@ -318,7 +320,7 @@ internal static error handle(this ж<commonHandler> Ꮡh, Record r) {
         if (h.opts.AddSource) {
             var src = r.Source();
             if (src == nil) {
-                src = Ꮡ(new ΔSource());
+                src = Ꮡ(new Source());
             }
             Ꮡstate.appendAttr(Any(SourceKey, src.OrTypedNil()));
         }
@@ -343,7 +345,7 @@ internal static error handle(this ж<commonHandler> Ꮡh, Record r) {
     finally { ᒐ.Run(); }
 }
 
-internal static void appendNonBuiltIns(this ж<handleState> Ꮡs, Record r) {
+internal static void appendNonBuiltIns⁔(/*this*/ ж<handleState> Ꮡs, Record r) {
     r = r.ΔClone();
     ref var s = ref Ꮡs.DerefOrNull();
 
@@ -351,7 +353,8 @@ internal static void appendNonBuiltIns(this ж<handleState> Ꮡs, Record r) {
     var pfa = s.h.preformattedAttrs; if (len(pfa) > 0) {
         s.buf.WriteString(s.sep);
         s.buf.Write(pfa);
-        s.sep = s.h.attrSep();
+        var evalᴛ1 = s.h.attrSep();
+        s.sep = evalᴛ1;
         if (s.h.json && pfa[len(pfa) - 1] == '{') {
             s.sep = ""u8;
         }
@@ -370,7 +373,7 @@ internal static void appendNonBuiltIns(this ж<handleState> Ꮡs, Record r) {
         s.openGroups();
         nOpenGroups = len(s.h.groups);
         var empty = true;
-        r.Attrs((Attr a) => {
+        r.Attrs([GoFunc("(*handleState).appendNonBuiltIns.func1")] (Attr a) => {
             if (Ꮡs.appendAttr(a)) {
                 empty = false;
             }
@@ -392,7 +395,7 @@ internal static void appendNonBuiltIns(this ж<handleState> Ꮡs, Record r) {
 }
 
 // attrSep returns the separator between attributes.
-internal static @string attrSep(this ref commonHandler h) {
+internal static @string attrSep⁔(/*this*/ ref commonHandler h) {
     if (h.json) {
         return ",";
     }
@@ -411,14 +414,14 @@ partial struct handleState {
     internal ж<slice<@string>> groups; // pool-allocated slice of active groups, for ReplaceAttr
 }
 
-[GoLazy] partial class lazyᴛgroupPool { internal static readonly ж<sync.Pool> ᏑgroupPool = new StaticBox<sync.Pool>(new sync.Pool(New: () => {
+[GoLazy] partial class lazyᴛgroupPool { internal static readonly ж<sync.Pool> ᏑgroupPool = new StaticBox<sync.Pool>(new sync.Pool(New: [GoFunc("init.func1")] () => {
     var s = new slice<@string>(0, 10);
     return Ꮡ(s);
 }
 )); }
 internal static ref sync.Pool groupPool => ref ((StaticBox<sync.Pool>)ᏑgroupPool).ValueSlot;
 
-internal static handleState newHandleState(this ж<commonHandler> Ꮡh, ж<buffer.Buffer> buf, bool freeBuf, @string sep) {
+internal static handleState newHandleState⁔(/*this*/ ж<commonHandler> Ꮡh, ж<buffer.Buffer> buf, bool freeBuf, @string sep) {
     ref var h = ref Ꮡh.DerefOrNull();
 
     var s = new handleState(
@@ -430,12 +433,12 @@ internal static handleState newHandleState(this ж<commonHandler> Ꮡh, ж<buffe
     );
     if (h.opts.ReplaceAttr != nil) {
         s.groups = ᏑgroupPool.Get()._<ж<slice<@string>>>();
-        s.groups.ValueSlot = builtin.appendꓸꓸꓸ(s.groups.ValueSlot, h.groups.slice(0, h.nOpenGroups));
+        s.groups.ValueSlot = appendꓸꓸꓸ(s.groups.ValueSlot, h.groups.slice(0, h.nOpenGroups));
     }
     return s;
 }
 
-internal static void free(this ref handleState s) {
+internal static void free⁔(/*this*/ ref handleState s) {
     if (s.freeBuf) {
         s.buf.Free();
     }
@@ -446,7 +449,7 @@ internal static void free(this ref handleState s) {
     s.prefix.Free();
 }
 
-internal static void openGroups(this ref handleState s) {
+internal static void openGroups⁔(/*this*/ ref handleState s) {
     foreach (var (_, n) in range(s.h.groups.slice(s.h.nOpenGroups))) {
         s.openGroup(n);
     }
@@ -457,7 +460,7 @@ internal static UntypedInt keyComponentSep => /* '.' */ 46;
 
 // openGroup starts a new group of attributes
 // with the given name.
-internal static void openGroup(this ref handleState s, @string name) {
+internal static void openGroup⁔(/*this*/ ref handleState s, @string name) {
     if (s.h.json) {
         s.appendKey(name);
         s.buf.WriteByte((byte)'{');
@@ -468,12 +471,12 @@ internal static void openGroup(this ref handleState s, @string name) {
     }
     // Collect group names for ReplaceAttr.
     if (s.groups != nil) {
-        s.groups.ValueSlot = builtin.append(s.groups.ValueSlot, name);
+        s.groups.ValueSlot = append(s.groups.ValueSlot, name);
     }
 }
 
 // closeGroup ends the group with the given name.
-internal static void closeGroup(this ref handleState s, @string name) {
+internal static void closeGroup⁔(/*this*/ ref handleState s, @string name) {
     if (s.h.json) {
         s.buf.WriteByte((byte)'}');
     } else {
@@ -488,7 +491,7 @@ internal static void closeGroup(this ref handleState s, @string name) {
 
 // appendAttrs appends the slice of Attrs.
 // It reports whether something was appended.
-internal static bool appendAttrs(this ж<handleState> Ꮡs, slice<Attr> @as) {
+internal static bool appendAttrs⁔(/*this*/ ж<handleState> Ꮡs, slice<Attr> @as) {
     var nonEmpty = false;
     foreach (var (_, a) in range(@as)) {
         if (Ꮡs.appendAttr(a)) {
@@ -501,7 +504,7 @@ internal static bool appendAttrs(this ж<handleState> Ꮡs, slice<Attr> @as) {
 // appendAttr appends the Attr's key and value.
 // It handles replacement and checking for an empty key.
 // It reports whether something was appended.
-internal static bool appendAttr(this ж<handleState> Ꮡs, Attr a) {
+internal static bool appendAttr⁔(/*this*/ ж<handleState> Ꮡs, Attr a) {
     ref var s = ref Ꮡs.DerefOrNull();
 
     a.Value = a.Value.Resolve();
@@ -521,7 +524,7 @@ internal static bool appendAttr(this ж<handleState> Ꮡs, Attr a) {
     }
     // Special case: Source.
     var v = a.Value; if (v.Kind() == KindAny) {
-        var (src, ok) = v.Any()._<ж<ΔSource>>(ᐧ); if (ok) {
+        var (src, ok) = v.Any()._<ж<Source>>(ᐧ); if (ok) {
             if (src.isEmpty()) {
                 return false;
             }
@@ -560,11 +563,11 @@ internal static bool appendAttr(this ж<handleState> Ꮡs, Attr a) {
     return true;
 }
 
-internal static void appendError(this ref handleState s, error err) {
+internal static void appendError⁔(/*this*/ ref handleState s, error err) {
     s.appendString(fmt.Sprintf("!ERROR:%v"u8, err));
 }
 
-internal static void appendKey(this ref handleState s, @string key) {
+internal static void appendKey⁔(/*this*/ ref handleState s, @string key) {
     s.buf.WriteString(s.sep);
     if (s.prefix != nil && len(s.prefix.ValueSlot) > 0) {
         s.appendTwoStrings((@string)(slice<byte>)s.prefix.ValueSlot, key);
@@ -580,7 +583,7 @@ internal static void appendKey(this ref handleState s, @string key) {
 }
 
 // appendTwoStrings implements appendString(prefix + key), but faster.
-internal static void appendTwoStrings(this ref handleState s, @string x, @string y) {
+internal static void appendTwoStrings⁔(/*this*/ ref handleState s, @string x, @string y) {
     var buf = s.buf.ValueSlot;
     switch (ᐧ) {
     case {} when s.h.json: {
@@ -602,15 +605,17 @@ internal static void appendTwoStrings(this ref handleState s, @string x, @string
     s.buf.ValueSlot = buf;
 }
 
-internal static void appendString(this ref handleState s, @string str) {
+internal static void appendString⁔(/*this*/ ref handleState s, @string str) {
     if (s.h.json) {
         s.buf.WriteByte((byte)'"');
-        s.buf.ValueSlot = appendEscapedJSONString(s.buf.ValueSlot, str);
+        var evalᴛ1 = appendEscapedJSONString(s.buf.ValueSlot, str);
+        s.buf.ValueSlot = evalᴛ1;
         s.buf.WriteByte((byte)'"');
     } else {
         // text
         if (needsQuoting(str)) {
-            s.buf.ValueSlot = strconv.AppendQuote(s.buf.ValueSlot, str);
+            var evalᴛ2 = strconv.AppendQuote(s.buf.ValueSlot, str);
+            s.buf.ValueSlot = evalᴛ2;
         } else {
             s.buf.WriteString(str);
         }
@@ -621,26 +626,27 @@ internal static void appendString(this ref handleState s, @string str) {
 internal static ref readonly @string nilˢ => ref nilˢᵇ;
 private static readonly @string nilˢᵇ = "<nil>"u8;
 
-internal static void appendValue(this ж<handleState> Ꮡs, Value v) {
+internal static void appendValue⁔(/*this*/ ж<handleState> Ꮡs, Value v) {
     GoFrame ᒐ = default;
     try {
         ref var s = ref Ꮡs.DerefOrNull();
 
         var vʗ1 = v;
-        defer(() => {
+        defer([GoFunc("(*handleState).appendValue.func1")] () => {
             var r = recover(); if (r != nil) {
                 // If it panics with a nil pointer, the most likely cases are
                 // an encoding.TextMarshaler or error fails to guard against nil,
                 // in which case "<nil>" seems to be the feasible choice.
                 //
                 // Adapted from the code in fmt/print.go.
-                ref var vΔ1 = ref heap<reflectꓸValue>(reflect.ValueOf(vʗ1.any), out var ᏑvΔ1); if (vΔ1.Kind() == reflect.ΔPointer && vΔ1.IsNil()) {
+                ref var vΔ1 = ref heap<reflect.Value>(reflect.ValueOf(vʗ1.any), out var ᏑvΔ1); if (vΔ1.Kind() == reflect.Pointer && vΔ1.IsNil()) {
                     Ꮡs.Value.appendString(nilˢ);
                     return;
                 }
 
                 // Otherwise just print the original panic message.
-                Ꮡs.Value.appendString(fmt.Sprintf("!PANIC: %v"u8, r));
+                var evalᴛ1 = fmt.Sprintf("!PANIC: %v"u8, r);
+                Ꮡs.Value.appendString(evalᴛ1);
             }
         }, ref ᒐ);
 
@@ -658,13 +664,14 @@ internal static void appendValue(this ж<handleState> Ꮡs, Value v) {
     finally { ᒐ.Run(); }
 }
 
-internal static void appendTime(this ж<handleState> Ꮡs, time.Time t) {
+internal static void appendTime⁔(/*this*/ ж<handleState> Ꮡs, time.Time t) {
     ref var s = ref Ꮡs.DerefOrNull();
 
     if (s.h.json) {
         appendJSONTime(Ꮡs, t);
     } else {
-        s.buf.ValueSlot = appendRFC3339Millis(s.buf.ValueSlot, t);
+        var evalᴛ1 = appendRFC3339Millis(s.buf.ValueSlot, t);
+        s.buf.ValueSlot = evalᴛ1;
     }
 }
 
@@ -675,22 +682,22 @@ internal static slice<byte> appendRFC3339Millis(slice<byte> b, time.Time t) {
     // to guarantee that there are exactly 4 digits after the period.
     const nint prefixLen = /* len("2006-01-02T15:04:05.000") */ 23;
     nint n = len(b);
-    t = t.Truncate(time_package.Millisecond).Add(time_package.Millisecond / 10);
-    b = t.AppendFormat(b, time_package.RFC3339Nano);
-    b = builtin.appendꓸꓸꓸ(b.slice(0, n + prefixLen), b.slice(n + prefixLen + 1)); // drop the 4th digit
+    t = t.Truncate(time.Millisecond).Add(time.Millisecond / 10);
+    b = t.AppendFormat(b, time.RFC3339Nano);
+    b = appendꓸꓸꓸ(b.slice(0, n + prefixLen), b.slice(n + prefixLen + 1)); // drop the 4th digit
     return b;
 }
 
 // DiscardHandler discards all log output.
 // DiscardHandler.Enabled returns false for all Levels.
-public static ΔHandler DiscardHandler = new discardHandler();
+public static Handler DiscardHandler = new discardHandler();
 
 partial struct discardHandler {
 }
 
-internal static bool Enabled(this discardHandler dh, context.Context _Δp1, ΔLevel _Δp2) { return false; }
-internal static error Handle(this discardHandler dh, context.Context _Δp1, Record _Δp2) { return default; }
-internal static ΔHandler WithAttrs(this discardHandler dh, slice<Attr> attrs) { return dh; }
-internal static ΔHandler WithGroup(this discardHandler dh, @string name) { return dh; }
+internal static bool Enabled⁔(/*this*/ discardHandler dh, context.Context _Δp1, Level _Δp2) { return false; }
+internal static error Handle⁔(/*this*/ discardHandler dh, context.Context _Δp1, Record _Δp2) { return default; }
+internal static Handler WithAttrs⁔(/*this*/ discardHandler dh, slice<Attr> attrs) { return dh; }
+internal static Handler WithGroup⁔(/*this*/ discardHandler dh, @string name) { return dh; }
 
 } // end slog_package

@@ -28,8 +28,8 @@ public class VariadicShellBindingTests
 
         Assert.IsNotNull(shell, "a value binds through the object shell, with no generic shell");
         Assert.IsInstanceOfType(shell, typeof(vshell_package.ΔLogᴛObj));
-        Assert.AreEqual("Rec.Log 3 a,1", vshell_package.Call(() => shell.Log("a", (nint)1)));
-        Assert.AreEqual((nint)3, shell.Count(), "a member the invoker carries is unchanged");
+        Assert.AreEqual("Rec.Log 3 a,1", vshell_package.Call(() => shell!.Log("a", (nint)1)));
+        Assert.AreEqual((nint)3, shell!.Count(), "a member the invoker carries is unchanged");
     }
 
     [TestMethod]
@@ -40,7 +40,7 @@ public class VariadicShellBindingTests
 
         Assert.IsNotNull(shell, "a pointer binds through the object shell when the generic shell cannot be closed");
         box.Value.n = 5;
-        Assert.AreEqual("RecP.Log 5 x", vshell_package.Call(() => shell.Log("x")), "the call reads the pointee written after the bind");
+        Assert.AreEqual("RecP.Log 5 x", vshell_package.Call(() => shell!.Log("x")), "the call reads the pointee written after the bind");
     }
 
     [TestMethod]
@@ -50,8 +50,8 @@ public class VariadicShellBindingTests
         vshell_package.ILog? shell = Shell(box);
 
         Assert.IsNotNull(shell, "a type with no generated method set binds its pointer methods through their ж overload");
-        Assert.AreEqual("Hand.Log 6 ", vshell_package.Call(() => shell.Log()));
-        Assert.AreEqual((nint)6, shell.Count());
+        Assert.AreEqual("Hand.Log 6 ", vshell_package.Call(() => shell!.Log()));
+        Assert.AreEqual((nint)6, shell!.Count());
     }
 
     [TestMethod]
@@ -73,7 +73,7 @@ public static class vshell_package
         VariadicMethods = ["Log"], VariadicDelegates = [typeof(Actionꓸꓸꓸ<object>)])]
     public interface ILog
     {
-        void Log(params Span<object> args);
+        void Log(params variadic<object> args);
 
         nint Count();
     }
@@ -85,7 +85,7 @@ public static class vshell_package
 
         public ΔLog(T value) { }
 
-        public void Log(params Span<object> args) { }
+        public void Log(params variadic<object> args) { }
 
         public nint Count() => 0;
     }
@@ -106,7 +106,7 @@ public static class vshell_package
 
         object? IInterfaceAdapter.Value => m_target;
 
-        public void Log(params Span<object> args) => ((Actionꓸꓸꓸ<object>)m_variadic![0]!)(args);
+        public void Log(params variadic<object> args) => ((Actionꓸꓸꓸ<object>)m_variadic![0]!)(args);
 
         public nint Count() => (nint)m_binding.Invoke(1, m_target)!;
     }
@@ -125,7 +125,7 @@ public static class vshell_package
 
     private static void Record(string text) => s_calls.Add(text);
 
-    private static string Text(Span<object> args)
+    private static string Text(ReadOnlySpan<object> args)
     {
         List<string> parts = [];
 
@@ -156,7 +156,7 @@ public static class vshell_package
         }
     }
 
-    public static void Log(this Rec r, params Span<object> args) => Record($"Rec.Log {r.n} {Text(args)}");
+    public static void Log(this Rec r, params variadic<object> args) => Record($"Rec.Log {r.n} {Text(args)}");
 
     public static nint Count(this Rec r) => r.n;
 
@@ -175,7 +175,7 @@ public static class vshell_package
         }
     }
 
-    public static void Log(this RecP r, params Span<object> args) => Record($"RecP.Log {r.n} {Text(args)}");
+    public static void Log(this RecP r, params variadic<object> args) => Record($"RecP.Log {r.n} {Text(args)}");
 
     public static nint Count(this RecP r) => r.n;
 
@@ -185,9 +185,9 @@ public static class vshell_package
         public nint n;
     }
 
-    [GoRecv] public static void Log(this ref Hand h, params Span<object> args) => Record($"Hand.Log {h.n} {Text(args)}");
+    [GoRecv] public static void Log(this ref Hand h, params variadic<object> args) => Record($"Hand.Log {h.n} {Text(args)}");
 
-    public static void Log(this ж<Hand> h, params Span<object> args) => Log(ref h.Value, args);
+    public static void Log(this ж<Hand> h, params variadic<object> args) => Log(ref h.Value, args);
 
     [GoRecv] public static nint Count(this ref Hand h) => h.n;
 
@@ -198,9 +198,9 @@ public static class vshell_package
         public nint n;
     }
 
-    [GoRecv] public static void Log(this ref HandV h, params Span<object> args) => Record($"HandV.Log {h.n}");
+    [GoRecv] public static void Log(this ref HandV h, params variadic<object> args) => Record($"HandV.Log {h.n}");
 
-    public static void Log(this ж<HandV> h, params Span<object> args) => Log(ref h.Value, args);
+    public static void Log(this ж<HandV> h, params variadic<object> args) => Log(ref h.Value, args);
 
     [GoRecv] public static nint Count(this ref HandV h) => h.n;
 
@@ -215,7 +215,7 @@ public static class vshell_package
             bound && method == "Log" ? new Action<object[]>(_ => { }) : null;
     }
 
-    public static void Log(this Skewed s, params Span<object> args) { }
+    public static void Log(this Skewed s, params variadic<object> args) { }
 
     public static nint Count(this Skewed s) => s.n;
 }

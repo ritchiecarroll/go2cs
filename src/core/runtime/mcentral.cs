@@ -44,35 +44,35 @@ partial struct mcentral {
 }
 
 // Initialize a single central free list.
-internal static void init(this ref mcentral c, spanClass spc) {
+internal static void init⁔(/*this*/ ref mcentral c, spanClass spc) {
     c.spanclass = spc;
-    lockInit(ref nonnil(ref c).partial[0].spineLock, lockRankSpanSetSpine);
-    lockInit(ref nonnil(ref c).partial[1].spineLock, lockRankSpanSetSpine);
-    lockInit(ref nonnil(ref c).full[0].spineLock, lockRankSpanSetSpine);
-    lockInit(ref nonnil(ref c).full[1].spineLock, lockRankSpanSetSpine);
+    lockInit(ref builtin.nonnil(ref c).partial[0].spineLock, lockRankSpanSetSpine);
+    lockInit(ref builtin.nonnil(ref c).partial[1].spineLock, lockRankSpanSetSpine);
+    lockInit(ref builtin.nonnil(ref c).full[0].spineLock, lockRankSpanSetSpine);
+    lockInit(ref builtin.nonnil(ref c).full[1].spineLock, lockRankSpanSetSpine);
 }
 
 // partialUnswept returns the spanSet which holds partially-filled
 // unswept spans for this sweepgen.
-internal static ж<spanSet> partialUnswept(this ref mcentral c, uint32 sweepgen) {
+internal static ж<spanSet> partialUnswept⁔(/*this*/ ref mcentral c, uint32 sweepgen) {
     return Ꮡ(c.partial, 1 - sweepgen / 2 % 2);
 }
 
 // partialSwept returns the spanSet which holds partially-filled
 // swept spans for this sweepgen.
-internal static ж<spanSet> partialSwept(this ref mcentral c, uint32 sweepgen) {
+internal static ж<spanSet> partialSwept⁔(/*this*/ ref mcentral c, uint32 sweepgen) {
     return Ꮡ(c.partial, sweepgen / 2 % 2);
 }
 
 // fullUnswept returns the spanSet which holds unswept spans without any
 // free slots for this sweepgen.
-internal static ж<spanSet> fullUnswept(this ref mcentral c, uint32 sweepgen) {
+internal static ж<spanSet> fullUnswept⁔(/*this*/ ref mcentral c, uint32 sweepgen) {
     return Ꮡ(c.full, 1 - sweepgen / 2 % 2);
 }
 
 // fullSwept returns the spanSet which holds swept spans without any
 // free slots for this sweepgen.
-internal static ж<spanSet> fullSwept(this ref mcentral c, uint32 sweepgen) {
+internal static ж<spanSet> fullSwept⁔(/*this*/ ref mcentral c, uint32 sweepgen) {
     return Ꮡ(c.full, sweepgen / 2 % 2);
 }
 
@@ -81,16 +81,17 @@ internal static ref readonly @string spanHasNoFreeObjectsˢ => ref spanHasNoFree
 private static readonly @string spanHasNoFreeObjectsˢᵇ = "span has no free objects"u8;
 
 // Allocate a span to use in an mcache.
-internal static ж<mspan> cacheSpan(this ref mcentral c) {
+internal static ж<mspan> cacheSpan⁔(/*this*/ ref mcentral c) {
     // Deduct credit for this span allocation and sweep if necessary.
-    var spanBytes = (uintptr)gc.SizeClassToNPages[c.spanclass.sizeclass()] * (uintptr)pageSize;
+    var evalᴛ1 = c.spanclass.sizeclass();
+    var spanBytes = (uintptr)gc.SizeClassToNPages[evalᴛ1] * (uintptr)pageSize;
     deductSweepCredit(spanBytes, 0);
 
     var traceDone = false;
-    var Δtrace = traceAcquire();
-    if (Δtrace.ok()) {
-        Δtrace.GCSweepStart();
-        traceRelease(Δtrace);
+    var trace = traceAcquire();
+    if (trace.ok()) {
+        trace.GCSweepStart();
+        traceRelease(trace);
     }
 
     // If we sweep spanBudget spans without finding any free
@@ -117,7 +118,7 @@ internal static ж<mspan> cacheSpan(this ref mcentral c) {
         goto havespan;
     }
 
-    sl = ᏑΔsweep.Ꮡactive.begin();
+    sl = Ꮡsweep.Ꮡactive.begin();
     if (sl.valid) {
         // Now try partial unswept spans.
         for (; spanBudget >= 0; spanBudget--) {
@@ -128,7 +129,7 @@ internal static ж<mspan> cacheSpan(this ref mcentral c) {
             var (sΔ1, ok) = sl.tryAcquire(s); if (ok) {
                 // We got ownership of the span, so let's sweep it and use it.
                 sΔ1.sweep(true);
-                ᏑΔsweep.Ꮡactive.end(sl);
+                Ꮡsweep.Ꮡactive.end(sl);
                 goto havespan;
             }
             // We failed to get ownership of the span, which means it's being or
@@ -152,7 +153,7 @@ internal static ж<mspan> cacheSpan(this ref mcentral c) {
                 var freeIndex = sΔ2.nextFreeIndex();
                 if (freeIndex != sΔ2.nelems) {
                     sΔ2.freeindex = freeIndex;
-                    ᏑΔsweep.Ꮡactive.end(sl);
+                    Ꮡsweep.Ꮡactive.end(sl);
                     goto havespan;
                 }
                 // Add it to the swept list, because sweeping didn't give us any free space.
@@ -160,13 +161,13 @@ internal static ж<mspan> cacheSpan(this ref mcentral c) {
             }
             // See comment for partial unswept spans.
         }
-        ᏑΔsweep.Ꮡactive.end(sl);
+        Ꮡsweep.Ꮡactive.end(sl);
     }
-    Δtrace = traceAcquire();
-    if (Δtrace.ok()) {
-        Δtrace.GCSweepDone();
+    trace = traceAcquire();
+    if (trace.ok()) {
+        trace.GCSweepDone();
         traceDone = true;
-        traceRelease(Δtrace);
+        traceRelease(trace);
     }
 
     // We failed to get a span from the mcentral so get one from mheap.
@@ -208,7 +209,7 @@ private static readonly @string uncachingSpanButSˢᵇ = "uncaching span but s.a
 //
 // s must have a span class corresponding to this
 // mcentral and it must not be empty.
-internal static void uncacheSpan(this ref mcentral c, ж<mspan> Ꮡs) {
+internal static void uncacheSpan⁔(/*this*/ ref mcentral c, ж<mspan> Ꮡs) {
     ref var s = ref Ꮡs.DerefOrNull();
 
     if (s.allocCount == 0) {
@@ -256,8 +257,9 @@ internal static void uncacheSpan(this ref mcentral c, ж<mspan> Ꮡs) {
 }
 
 // grow allocates a new empty span from the heap and initializes it for c's size class.
-internal static ж<mspan> grow(this ref mcentral c) {
-    var npages = (uintptr)gc.SizeClassToNPages[c.spanclass.sizeclass()];
+internal static ж<mspan> grow⁔(/*this*/ ref mcentral c) {
+    var evalᴛ1 = c.spanclass.sizeclass();
+    var npages = (uintptr)gc.SizeClassToNPages[evalᴛ1];
     var s = Ꮡmheap_.alloc(npages, c.spanclass);
     if (s == nil) {
         return default;

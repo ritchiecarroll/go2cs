@@ -8,11 +8,11 @@ using context = context_package;
 
 partial class net_package {
 
-internal static (ж<TCPConn>, error) dialMPTCP(this ж<sysDialer> Ꮡsd, context.Context ctx, ж<TCPAddr> laddr, ж<TCPAddr> raddr) {
+internal static (ж<TCPConn>, error) dialMPTCP⁔(/*this*/ ж<sysDialer> Ꮡsd, context.Context ctx, ж<TCPAddr> laddr, ж<TCPAddr> raddr) {
     return Ꮡsd.dialTCP(ctx, laddr, raddr);
 }
 
-internal static (ж<TCPListener>, error) listenMPTCP(this ж<sysListener> Ꮡsl, context.Context ctx, ж<TCPAddr> laddr) {
+internal static (ж<TCPListener>, error) listenMPTCP⁔(/*this*/ ж<sysListener> Ꮡsl, context.Context ctx, ж<TCPAddr> laddr) {
     return Ꮡsl.listenTCP(ctx, laddr);
 }
 

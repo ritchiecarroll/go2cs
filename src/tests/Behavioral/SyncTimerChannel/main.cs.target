@@ -6,9 +6,9 @@ using time = time_package;
 partial class main_package {
 
 internal static bool tryRecv(/*<-*/channel<time.Time> c) {
-    var selᴛ1 = c;
-    switch (trySelect(ᐸꟷ(selᴛ1, ꓸꓸꓸ))) {
-    case 0 when selᴛ1.ꟷᐳ(out _): {
+    var cᴛ1 = c;
+    switch (builtin.trySelect(ᐸꟷ(cᴛ1, ꓸꓸꓸ))) {
+    case 0 when cᴛ1.ꟷᐳ(out _): {
         return true;
     }
     default: {
@@ -16,7 +16,7 @@ internal static bool tryRecv(/*<-*/channel<time.Time> c) {
     }}
 }
 
-internal static void Main() {
+internal static void main() {
     var a = time.NewTimer(1 * time.Millisecond);
     time.Sleep(25 * time.Millisecond);
     var aPending = a.Stop();
@@ -24,7 +24,7 @@ internal static void Main() {
 
     var b = time.NewTimer(1 * time.Millisecond);
     time.Sleep(25 * time.Millisecond);
-    var bPending = b.Reset(time.ΔHour);
+    var bPending = b.Reset(time.Hour);
     fmt.Println("B reset-after-fire pending:", bPending, "stale:", tryRecv(b.C));
 
     var c = time.NewTimer(1 * time.Millisecond);
@@ -48,7 +48,7 @@ internal static void Main() {
     var tk = time.NewTicker(period);
     for (nint iΔ2 = 0; iΔ2 < 300; iΔ2++) {
         time.Sleep(((time.Duration)(int64)(iΔ2 % 9)) * period / 4);
-        tk.Reset(time.ΔHour);
+        tk.Reset(time.Hour);
         if (tryRecv(tk.C)) {
             eStale++;
         }
@@ -59,7 +59,7 @@ internal static void Main() {
 
     nint fDelivered = 0;
     for (nint iΔ3 = 0; iΔ3 < 200; iΔ3++) {
-        var t = time.NewTimer(time.ΔHour);
+        var t = time.NewTimer(time.Hour);
         t.Reset(time.Millisecond);
         ᐸꟷ(t.C);
         fDelivered++;
@@ -68,7 +68,7 @@ internal static void Main() {
 
     var done = new channel<bool>(1);
     var doneʗ1 = done;
-    var g = time.AfterFunc(1 * time.Millisecond, () => {
+    var g = time.AfterFunc(1 * time.Millisecond, [GoFunc("main.func1")] () => {
         doneʗ1.ᐸꟷ(true);
     });
     ᐸꟷ(done);
@@ -87,7 +87,7 @@ internal static void Main() {
     const nint batch = 600;
     time.Duration armAt = /* 40 * time.Millisecond */ 40000000;
 
-    (nint, nint) stopRound(bool reset) {
+    [GoFunc("main.func2")] (nint, nint) stopRound(bool reset) {
         var start = time.Now();
         var timers = new slice<ж<time.Timer>>(batch);
         foreach (var n in range(len(timers))) {
@@ -100,7 +100,7 @@ internal static void Main() {
         foreach (var (_, t) in range(timers)) {
             bool was = default;
             if (reset) {
-                was = t.Reset(time.ΔHour);
+                was = t.Reset(time.Hour);
             } else {
                 was = t.Stop();
             }

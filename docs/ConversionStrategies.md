@@ -91,7 +91,7 @@ using fmt = fmt_package;
 
 partial class main_package {
 
-internal static void Main() {
+internal static void main() {
     var m = new map<@string, nint>{["a"] = 1, ["b"] = 2};
 
     var (v, ok) = m["a", ꟷ];
@@ -119,8 +119,8 @@ internal static void Main() {
 What to notice:
 
 - **The package is a class.** `package main` becomes `partial class main_package` in `namespace go`, and
-  each function is a `static` method of it. `func main` becomes `Main`, the C# entry point
-  ([Package Conversion](#package-conversion)).
+  each function is a `static` method of it. `func main` keeps its name; go2cs-gen generates the C# entry point
+  `Main`, which runs it ([Package Conversion](#package-conversion)).
 - **An import is a `using` alias.** `import "fmt"` becomes `using fmt = fmt_package;`, so calls still read
   `fmt.Println(…)`.
 - **Go types map to golib types.** `map[string]int` becomes golib's `map<@string, nint>`. `@string` is
@@ -222,34 +222,34 @@ means a [golib](#the-golib-runtime-library) type or function implements it at ru
   src/core/bufio/bufio.cs:17#3ddbb0 · src/core/bufio/bufio.cs:14#a6e909 ·
   src/tests/Behavioral/PackageVarInitOrder/registry.cs.target:22#385172 + src/core/image/png/reader.cs:1260#c96c26 ·
   (the lazy holder: src/core/unicode/tables.cs:2887 `[GoLazy] partial class lazyᴛ_Lu {`) ·
-  src/core/reflect/all_test.cs:64#626291 + src/core/reflect/go2cs_test_host.cs:1#0abf19 ·
+  src/core/reflect/all_test.cs:65#626291 + src/core/reflect/go2cs_test_host.cs:1#0abf19 ·
   src/tests/Behavioral/MapCommaOk/MapCommaOk.csproj:189#df9083 (ProjectReference; NuGet via -recurse=nuget) ·
   src/core/unicode/utf8/utf8.cs:20#83c559 + src/core/archive/zip/struct.cs:33#d3abd8 ·
   src/tests/Behavioral/PointerToPointer/PointerToPointer.cs.target:17#ee46fb + src/core/internal/strconv/atoi.cs:135#4606f0 ·
   src/core/golib/uintptr.cs:39#d446ed · src/core/bufio/bufio.csproj:170#07f377 (from src/go2cs/csproj-template.xml:155#07f377) ·
-  src/core/encoding/gob/codec_test.cs:1197#1265b9 ·
-  src/core/golib/NilType.cs + src/tests/Behavioral/LambdaFunctions/LambdaFunctions.cs.target:52#dd67ea ·
-  src/tests/Behavioral/SliceAliasing/main.cs.target:12#ee5567 + src/tests/Behavioral/PackageVarInitOrder/registry.cs.target:22#385172 · src/tests/Behavioral/MapCommaOk/MapCommaOk.csproj:143#9a82dc ·
+  src/core/encoding/gob/codec_test.cs:1202#1265b9 ·
+  src/core/golib/NilType.cs + src/tests/Behavioral/LambdaFunctions/LambdaFunctions.cs.target:52#8784f3 ·
+  src/tests/Behavioral/SliceAliasing/main.cs.target:8#ee5567 + src/tests/Behavioral/PackageVarInitOrder/registry.cs.target:22#385172 · src/tests/Behavioral/MapCommaOk/MapCommaOk.csproj:143#9a82dc ·
   src/tests/Behavioral/NamedReturnDefer/main.cs.target:41#f6bf33 · src/tests/Behavioral/ShadowedCompoundAssign/main.cs.target:10#434a84 ·
   src/core/internal/strconv/atoi.cs:265#193b08 · src/tests/Behavioral/MapCommaOk/main.cs.target:10#dea2f1 ·
   src/tests/Behavioral/RangeStatements/RangeStatements.cs.target:8#407329 · src/tests/Behavioral/LocalStringConstHoist/main.cs.target:21#3af542 + src/core/internal/strconv/atoi.cs:261-262#a94661 ·
   src/tests/Behavioral/MapCommaOk/main.cs.target:8#440e42 · src/tests/Behavioral/GenericFuncDecl/GenericFuncDecl.cs.target:7#6d8518 +
   src/tests/Behavioral/GenericInterfaceConstraint/GenericInterfaceConstraint.go:53#b41110 + GenericInterfaceConstraint.cs.target:47#b015bf ·
   src/tests/Behavioral/TypeConversionReturnType/TypeConversionReturnType.cs.target:1#b7a909 ·
-  src/tests/Behavioral/PackageVarInitOrder/registry.cs.target:14#8dd9ca · src/tests/Behavioral/LambdaFunctions/LambdaFunctions.cs.target:49#c88900 +
-  src/tests/Behavioral/LocalFunctionEmission/main.cs.target:15#9ecd18 (local function only from a `name := func…` short declaration
+  src/tests/Behavioral/PackageVarInitOrder/registry.cs.target:14#8dd9ca · src/tests/Behavioral/LambdaFunctions/LambdaFunctions.cs.target:49#afed8b +
+  src/tests/Behavioral/LocalFunctionEmission/main.cs.target:15#a71e1d (local function only from a `name := func…` short declaration
   whose variable is only called; a `var f T = func…` stays a lambda, LambdaFunctions.go:49,52#68e74a) ·
   src/tests/Behavioral/ForVariants/ForVariants.cs.target:55,61#094976 ·
   src/tests/Behavioral/ExprSwitch/ExprSwitch.cs.target:57#5657c6 · src/tests/Behavioral/TypeAssert/TypeAssert.cs.target:24,62#71330e +
   src/tests/Behavioral/TypeSwitch/TypeSwitch.cs.target:42#deabd8 · src/tests/Behavioral/DeferSimple/DeferSimple.cs.target:8-15#6be1c6 +
   src/tests/Behavioral/PanicRecover/PanicRecover.cs.target:17,34#32103d · src/tests/Behavioral/SelectStatement/SelectStatement.cs.target:74#4f87df ·
-  src/tests/Behavioral/SelectStatement/SelectStatement.cs.target:10,31,73,76#5da42c · src/tests/Behavioral/PackageVarInitOrder/registry.cs.target:5#5f67f9 ·
+  src/tests/Behavioral/SelectStatement/SelectStatement.cs.target:10,31,73,76#76c2f0 · src/tests/Behavioral/PackageVarInitOrder/registry.cs.target:5#5f67f9 ·
   src/tests/Behavioral/StructPromotion/StructPromotion.cs.target:30#3e7716 · src/core/io/io.cs:84#df5e5e ·
-  src/tests/Behavioral/ReflectValueSingles/ReflectValueSingles.cs.target:47#64aa80 + src/core/reflect/type.cs:1251#6bb2cb + src/core/golib/GoReflect.cs:19#9c197b ·
-  src/tests/Behavioral/PointerToPointer/PointerToPointer.go:25#c3ddc3 + PointerToPointer.cs.target:24,32#78f549 + src/core/golib/ж.cs:871#3d6147 ·
-  src/tests/Behavioral/ClosureSelfShadowCapture/main.cs.target:22#fb95b4 · src/tests/Behavioral/UnsafeOperations/UnsafeOperations.cs.target:80,97#9f6365 ·
+  src/tests/Behavioral/ReflectValueSingles/ReflectValueSingles.cs.target:49#64aa80 + src/core/reflect/type.cs:1251#61f25e + src/core/golib/GoReflect.cs:19#9c197b ·
+  src/tests/Behavioral/PointerToPointer/PointerToPointer.go:25#c3ddc3 + PointerToPointer.cs.target:24,32#78f549 + src/core/golib/ж.cs:1052#3d6147 ·
+  src/tests/Behavioral/ClosureSelfShadowCapture/main.cs.target:22#fb95b4 · src/tests/Behavioral/UnsafeOperations/UnsafeOperations.cs.target:80,97#be1df4 ·
   src/core/math/dim_asm.cs:11#710d59 · src/core/unicode/utf8/utf8.cs:20#83c559 (the Comments row: placement is best effort, see the Comments section)
-  Glyph-brief facts: `goǃ` ends in U+01C3 (a Latin letter); `~` on ж<T> is src/core/golib/ж.cs:871#3d6147; `ꟷ`/`ᐧ` uses per the glyph table rows (golib const bool ꟷ = false, ᐧ = true).
+  Glyph-brief facts: `goǃ` ends in U+01C3 (a Latin letter); `~` on ж<T> is src/core/golib/ж.cs:1052#3d6147; `ꟷ`/`ᐧ` uses per the glyph table rows (golib const bool ꟷ = false, ᐧ = true).
   `new reg()`: the generator's parameterless constructor builds the zero value, src/gen/go2cs-gen/Templates/StructType/StructTypeTemplate.cs (Struct Types section).
   License header always kept: Comments section ("Apart from the license header, Go's comments appear only with -comments"). -->
 
@@ -307,33 +307,39 @@ The machinery behind these forms has its own sections: [Source Generators](#sour
 
 ## Reading Converted Code: Names and Glyphs
 
-Converted C# keeps Go's names wherever it can: `bindAdd` stays `bindAdd`, and the entry point `main` becomes
-`Main`. The naming rules in this section and the glyphs in the tables are the exceptions. The glyphs mark the
+Converted C# keeps Go's names wherever it can: `bindAdd` stays `bindAdd`, and `main` stays `main`. The naming rules in this section and the glyphs in the tables are the exceptions. The glyphs mark the
 names and helpers the converter adds. Most are Unicode letters that C# accepts in identifiers and ordinary Go
-code does not use, so they never clash with a Go name.
+code does not use. Go accepts them too, so the converter refuses a package that declares a name spelled with
+one, and they never clash with a Go name. `Δ` is the exception, because numeric Go code uses it as a letter
+(`Δt`): a Go name with `Δ` converts unchanged unless it equals a name the converter adds in that package.
+<!-- The refusal: src/go2cs/markerGlyphRefusal.go (GO2CS2015, docs/DiagnosticCodes.md); every marker letter is
+     Lu/Ll/Lm/Lo, which Go's identifier rule accepts, and only ‿ and ⁔ (Pc) are not. The i9 census of 2026-11-21
+     found two silent misbinds through such names (a local `seedˢ` capturing a hoisted literal, a user `ΔClone`
+     losing to the generated member). -->
+
 
 Go types such as `slice<T>`, `@string` (Go's `string`) and `ж<T>` (Go's pointer) come from golib, the
 runtime library every converted project uses: see [The golib Runtime Library](#the-golib-runtime-library).
 
-<!-- sources, in row order (behavioral paths under src/tests/Behavioral/): GoCallVariations/GoCallVariations.cs.target:52#1114ce; UnsafeOperations/UnsafeOperations.cs.target:26#216378; GoCallVariations.cs.target:36#201bcf and UnsafeOperations.cs.target:26#216378; NilPointerValueReceiverCall/main.cs.target:49#0e574a; ReservedNameShadows/main.cs.target:39#2637bd, src/core/time/time.cs:326#a7ea25, src/core/bufio/bufio_test.cs:11#7868e5; ExprSwitch/ExprSwitch.cs.target:106#61b3ba, MultiFileInitOrder/a_first.cs.target:11#c9c2fd; GoCallVariations.cs.target:14#4eac1e; src/core/errors/join.cs:20#a521f0 (heap-moved value parameter: AddressOfParamWrite/main.cs.target:50-51#2aa7b7); GoCallVariations.cs.target:19#4be793, ChannelRendezvous/main.cs.target:22#e0b499, InitOrderTupleSpecs/main.cs.target:9#8f2783; StringLiteralHoisting/main.cs.target:48#b6f816, src/core/internal/strconv/atoi.cs:261-262#a94661; SStringTwinPilot/main.cs.target:31#034d50; src/core/encoding/json/package_info.cs:14#3f709d;
-src/core/errors/join.cs:7#5074eb, ExprSwitch.cs.target:27#81f5dd (also src/core/flag/flag.cs:1118#a8d8ac), ChannelRendezvous/main.cs.target:23#b87223; AnyStringLitChanSend/main.cs.target:51#b6232f, GoCallVariations.cs.target:34#6193c1, ChannelRendezvous/main.cs.target:24#e54771; GoCallVariations.cs.target:9#e0e8ae; ChannelCapLen/main.cs.target:31#2585d6, AnonymousStructs/AnonymousStructs.cs.target:40#af46cf; src/core/io/fs/sub.cs:79#6201ad, ExprSwitch.cs.target:91#7667f8, src/core/strings/iter.cs:48#810daf; ExprSwitch.cs.target:245#743672; AppendOfMake/AppendOfMake.cs.target:66#6ff834; src/core/errors/join.cs:40#46725d, CaptureHoistThroughConversion/main.cs.target:33#2a5223;
-DefinedTypeOverInterface/package_info.cs:75#e1993c; GenericTypeNameCompanion/main.cs.target:17#6071b4; GenericTypeInstantiation/GenericTypeInstantiation.cs.target:45#f1c413 and AnonymousInterfaces/AnonymousInterfaces.cs.target:38#eed889; AdapterNameInterfaceCollision/main.cs.target:25#b09b5a; GoCallVariations.cs.target:43#1baedb; GoCallVariations.cs.target:44#f6bd07; UnsafeOperations.cs.target:4#8d3d6c and 23; src/core/strings/strings.cs:19#4df4b0; src/core/strings/export_test.cs:8#4db4a3 and strings_test.cs:26#ee31f6.
-Box kinds: src/core/golib/ж.ElemRefBox.cs:42#9f1df3, ж.FieldRefBox.cs:80#8f6484, ж.NativeBox.cs:41#eb5250, ж.NativeArrayBox.cs:46#294a9e, ж.SliceHeaderBox.cs:174#4ae53d, ж.HeaderSliceBox.cs:75#126a5e, ж.StringHeaderBox.cs:58#f81a05 all derive from ж<T>.
-appendꓸꓸꓸ: InterfaceCasting/InterfaceCasting.cs.target:284#b7f5f6 (Funcꓸꓸꓸ: BlankIdentifierCollision/main.cs.target:73#c69f13).
-Buffer.Ꮡoff: PointerToPointer/PointerToPointer.cs.target:47 `PrintValPtr(Ꮡb.Ꮡoff);` for Go PointerToPointer.go:49 `PrintValPtr(&b.off)`; the static field-reference members are generated by src/gen/go2cs-gen/Templates/StructType/StructTypeTemplate.cs:2228#94522c (FieldReferences). ᒐdone: NamedReturnDefer/main.cs.target:87#c704c8; [GoRecv]: ReservedNameShadows/main.cs.target:60#61198f.
+<!-- sources, in row order (behavioral paths under src/tests/Behavioral/): GoCallVariations/GoCallVariations.cs.target:52#1114ce; UnsafeOperations/UnsafeOperations.cs.target:26#216378; GoCallVariations.cs.target:36#201bcf and UnsafeOperations.cs.target:26#216378; NilPointerValueReceiverCall/main.cs.target:50#0e574a; ReservedNameShadows/main.cs.target:39#2637bd, src/core/bufio/bufio_test.cs:11#7868e5; ExprSwitch/ExprSwitch.cs.target:106#61b3ba, MultiFileInitOrder/a_first.cs.target:11#c9c2fd; GoCallVariations.cs.target:14#4eac1e; src/core/errors/join.cs:20#a521f0 (heap-moved value parameter: AddressOfParamWrite/main.cs.target:50-51#2aa7b7); GoCallVariations.cs.target:19#4be793, ChannelRendezvous/main.cs.target:22#073f72, InitOrderTupleSpecs/main.cs.target:8#8f2783, src/core/time/linux/package_info.cs:198#16fcf7; StringLiteralHoisting/main.cs.target:48#b6f816, src/core/internal/strconv/atoi.cs:261-262#a94661; SStringTwinPilot/main.cs.target:31#034d50; src/core/database/sql/package_info.cs:13#b75403;
+src/core/errors/join.cs:7#200dca, ExprSwitch.cs.target:27#81f5dd (also src/core/flag/flag.cs:1128#a8d8ac), ChannelRendezvous/main.cs.target:23#210966; AnyStringLitChanSend/main.cs.target:51#b6232f, GoCallVariations.cs.target:34#6193c1, ChannelRendezvous/main.cs.target:24#cd4d47; GoCallVariations.cs.target:9#e0e8ae; ChannelCapLen/main.cs.target:31#2585d6, AnonymousStructs/AnonymousStructs.cs.target:40#af46cf; src/core/io/fs/sub.cs:79#6201ad, ExprSwitch.cs.target:91#7667f8, src/core/strings/iter.cs:48#810daf; ExprSwitch.cs.target:245#743672; AppendOfMake/AppendOfMake.cs.target:66#6ff834; src/core/errors/join.cs:40#46725d, CaptureHoistThroughConversion/main.cs.target:34#81928d;
+DefinedTypeOverInterface/package_info.cs:75#e1993c; GenericTypeNameCompanion/main.cs.target:17#6071b4; GenericTypeInstantiation/GenericTypeInstantiation.cs.target:45#f1c413 and AnonymousInterfaces/AnonymousInterfaces.cs.target:38#eed889; AdapterNameInterfaceCollision/main.cs.target:25#b09b5a; GoCallVariations.cs.target:43#1baedb; GoCallVariations.cs.target:44#f6bd07; UnsafeOperations.cs.target:4#8d3d6c and 23; src/core/strings/strings.cs:19#4df4b0; src/core/strings/export_test.cs:9#4db4a3 and strings_test.cs:26#ee31f6.
+Box kinds: src/core/golib/ж.ElemRefBox.cs:42#135b53, ж.FieldRefBox.cs:114#926016, ж.NativeBox.cs:41#764098, ж.NativeArrayBox.cs:54#d45d21, ж.SliceHeaderBox.cs:248#976c3a, ж.HeaderSliceBox.cs:75#126a5e, ж.StringHeaderBox.cs:61#f700ab all derive from ж<T>.
+appendꓸꓸꓸ: InterfaceCasting/InterfaceCasting.cs.target:282#b7f5f6 (Funcꓸꓸꓸ: BlankIdentifierCollision/main.cs.target:73#c69f13).
+Buffer.Ꮡoff: PointerToPointer/PointerToPointer.cs.target:47 `PrintValPtr(Ꮡb.Ꮡoff);` for Go PointerToPointer.go:49 `PrintValPtr(&b.off)`; the static field-reference members are generated by src/gen/go2cs-gen/Templates/StructType/StructTypeTemplate.cs:2368#94522c (FieldReferences). ᒐdone: NamedReturnDefer/main.cs.target:87#c704c8; [GoRecv]: ReservedNameShadows/main.cs.target:60#635aba.
 /*<-*/: SelectStatement/SelectStatement.cs.target:64#02eb99; _<T>(): TypeAssert/TypeAssert.cs.target:62#73a99c (comma-ok: src/core/io/fs/sub.cs:79#6201ad); ᴋ: src/core/internal/syscall/unix/linux/getrandom.cs:39#63d00a; break_/continue_: ForVariants/ForVariants.cs.target:61#c4196f (goto break_scan;) and :65#108b29 (continue_scan:;); main_point: LiftedLocalTypes/main.cs.target:17#023ae0.
-Glyph constants: src/go2cs/symbols.go, generated from src/core/go2cs/symbols.json (DescriptorCarrierSuffix in src/go2cs/visitTypeSpec.go, DescriptorCompanionSuffix in src/go2cs/descriptorCompanion.go). Values of ᐧ, ᐧᐧ, ꟷ and ꓸꓸꓸ: src/core/golib/builtin.cs:173-209#3c2428. The slice spread s.ꓸꓸꓸ: src/core/golib/slice.cs:655#e07a2f.
-Overload discriminators: the comma-ok overloads take a `bool _` whose value is unused: golib builtin.cs:749#0a8a17 (receive), map.cs:484#629bdd (map index), builtin.cs:3763-3768#ab6e8c (type assertion); the converter passes ꟷ (false) for receive/map and ᐧ (true) for type assertion. The select marker ꓸꓸꓸ is `public static readonly NilType ꓸꓸꓸ = nil;` (builtin.cs:199-210#4ddddc), whose doc comment says the channel operation then returns a SelectOp case descriptor that registers the pending operation with the select.
-ᐧᐧ: builtin.cs:175-187#9f29d1, `public static readonly bool ᐧᐧ = true;` for a leading constant-true case of a tagless switch; a foldable `when true` makes C# reject the later cases. The summary's Expression Switch section does not cover it, so the row links the reference: docs/ConversionStrategies-Reference/expression-switch.md:40#e2a6d2.
+Glyph constants: src/go2cs/symbols.go, generated from src/core/go2cs/symbols.json (DescriptorCarrierSuffix in src/go2cs/visitTypeSpec.go, DescriptorCompanionSuffix in src/go2cs/descriptorCompanion.go). Values of ᐧ, ᐧᐧ, ꟷ and ꓸꓸꓸ: src/core/golib/builtin.cs:173-209#3c2428. The slice spread s.ꓸꓸꓸ: src/core/golib/slice.cs:779#81596c.
+Overload discriminators: the comma-ok overloads take a `bool _` whose value is unused: golib builtin.cs:758#0a8a17 (receive), map.cs:486#629bdd (map index), builtin.cs:3825-3830#ab6e8c (type assertion); the converter passes ꟷ (false) for receive/map and ᐧ (true) for type assertion. The select marker ꓸꓸꓸ is `public static readonly NilType ꓸꓸꓸ = nil;` (builtin.cs:199-210#4ddddc), whose doc comment says the channel operation then returns a SelectOp case descriptor that registers the pending operation with the select.
+ᐧᐧ: builtin.cs:175-187#9f29d1, `public static readonly bool ᐧᐧ = true;` for a leading constant-true case of a tagless switch; a foldable `when true` makes C# reject the later cases. The summary's Expression Switch section does not cover it, so the row links the reference: docs/ConversionStrategies-Reference/expression-switch.md:102#e2a6d2.
 Lookalike code points (python unicodedata): ꓸ U+A4F8 LISU LETTER TONE MYA TI; ᐧ U+1427 CANADIAN SYLLABICS FINAL MIDDLE DOT; ꟷ U+A7F7 LATIN EPIGRAPHIC LETTER SIDEWAYS I; ᴛ U+1D1B LATIN LETTER SMALL CAPITAL T. All are letter categories (Lm/Lo/Ll), so C# reads them as identifier characters.
 ᴷ is StackBufferMarker (src/core/go2cs/symbols.json); its declaration and site: src/tests/Behavioral/StackAppendBackingStore/main.cs.target:8 `var xᴷ = new stackAppend<int64>();` and :12 `x = append(xᴷ, x, (int64)i);`, for Go main.go:16 `x = append(x, int64(i))`.
-ᶠ is FuncValueMarker (symbols.json:200-211#c870aa): only an sstring-twinned function has it, because a twinned function has no single method group; an ordinary function value stays a plain method group (GoCallVariations.cs.target:13#ee6601).
-_ΔpN: src/go2cs/visitFuncDecl.go:1400-1414#03b3c7 and :2961-2969#701c82; :60-68#c625cd and :2045#dbca80 (a lone blank parameter stays `_` unless the body uses a `_ =` discard or a select receive-and-discard, `case <-ch:`, because a parameter named `_` captures C#'s discards); in a function declaration, UnnamedParams/main.cs.target:17 `internal static void discard(nint _) {` (Go UnnamedParams/main.go:14 `func discard(int)`) and UnnamedParams/main.cs.target:22 `internal static void bothUnnamed(nint _Δp0, params ꓸꓸꓸstring ʗp) {`; a body-less signature (a function type, or an interface method) takes its discard test from the function being converted or last converted, src/go2cs/visitFuncDecl.go:2046 `dupBlankParams := hasDuplicateBlankParams(parameters) || bodyUsesBlankDiscard(v.currentFuncDecl)`, set at src/go2cs/visitFuncDecl.go:515 `v.currentFuncDecl = funcDecl` and never cleared; a lone `_`: CaptureHoistThroughConversion/main.cs.target:7 `public delegate void Handler(nint _);` (Go CaptureHoistThroughConversion/main.go:23 `type Handler func(int)`, converted before any function); a lone `_Δp0`: BlankIdentifierCollision/main.cs.target:36 `internal delegate stateFn stateFn(nint _Δp0);` (converted after BlankIdentifierCollision/main.go:40 `_, _, _, _ = a, b, c, d`) and AnonymousInterfaces.cs.target:38 `(nint, error) Read(slice<byte> _Δp0);` (lifted from AnonymousInterfaces.go:28 `func takesReader(r interface{ Read([]byte) (int, error) }) {`, whose body has AnonymousInterfaces.go:30 `n, _ := r.Read(buf)`); several: GenericTypeInstantiation.cs.target:45#f1c413.
-Δio: the import alias `io` collides with the child namespace `go.io` (from io/fs) inside `namespace go`: src/go2cs/conversionDriver.go:535#df2c73, src/go2cs/perUnitAliasRenames_test.go:57#b26865.
-Other renames beyond `main` -> `Main`: a Go function named `Main` becomes `ΔMain` (src/go2cs/identifierNaming.go:373-381#853c51).
-A member golib adds itself: src/core/golib/array.cs:563 `public array<T> ΔClone()`.
-The ʗp box-forwarder: the [GoRecv] generator's ж-forwarder, src/gen/go2cs-gen/Templates/ReceiverMethod/ReceiverMethodTemplate.cs:86-90#b0ed6c and :144#941a6a.
-Set‿ example: NamedMapMethodShadow/main.cs.target:90#7fd7fe (a user package, so plain literals).
+ᶠ is FuncValueMarker (symbols.json:200-213#eff1f3): it marks a func value. Among function values only an sstring-twinned function has it, because a twinned function has no single method group; an ordinary function value stays a plain method group (GoCallVariations.cs.target:13#ee6601). golib's func-type assertion carries it too, `x._ᶠ<F>()` (docs/ConversionStrategies-Reference/empty-interface.md, "An assertion to a func type takes golib's `_ᶠ`").
+_ΔpN: src/go2cs/visitFuncDecl.go:1467-1481#03b3c7 and :3078-3086#701c82; :60-68#c625cd and :2163#dbca80 (a lone blank parameter stays `_` unless the body uses a `_ =` discard or a select receive-and-discard, `case <-ch:`, because a parameter named `_` captures C#'s discards); in a function declaration, UnnamedParams/main.cs.target:17 `internal static void discard(nint _) {` (Go UnnamedParams/main.go:14 `func discard(int)`) and UnnamedParams/main.cs.target:22 `internal static void bothUnnamed(nint _Δp0, params ꓸꓸꓸstring ʗp) {`; a body-less signature (a function type, or an interface method) takes its discard test from the function being converted or last converted, src/go2cs/visitFuncDecl.go:2164 `dupBlankParams := hasDuplicateBlankParams(parameters) || bodyUsesBlankDiscard(v.currentFuncDecl)`, set at src/go2cs/visitFuncDecl.go:517 `v.currentFuncDecl = funcDecl` and never cleared; a lone `_`: CaptureHoistThroughConversion/main.cs.target:7 `public delegate void Handler(nint _);` (Go CaptureHoistThroughConversion/main.go:23 `type Handler func(int)`, converted before any function); a lone `_Δp0`: BlankIdentifierCollision/main.cs.target:36 `internal delegate stateFn stateFn(nint _Δp0);` (converted after BlankIdentifierCollision/main.go:40 `_, _, _, _ = a, b, c, d`) and AnonymousInterfaces.cs.target:38 `(nint, error) Read(slice<byte> _Δp0);` (lifted from AnonymousInterfaces.go:28 `func takesReader(r interface{ Read([]byte) (int, error) }) {`, whose body has AnonymousInterfaces.go:30 `n, _ := r.Read(buf)`); several: GenericTypeInstantiation.cs.target:45#f1c413.
+Δio: the import alias `io` collides with the child namespace `go.io` (from io/fs) inside `namespace go`: src/go2cs/conversionDriver.go:696#df2c73, src/go2cs/perUnitAliasRenames_test.go:57#b26865.
+`main` -> `Main` until C46 (2026-11-11); since then `main` keeps its name and go2cs-gen's MainEntryGenerator writes `Main`. A Go function named `Main` becomes `ΔMain` (src/go2cs/identifierNaming.go:375-383#95eaaa).
+A member golib adds itself: src/core/golib/array.cs:589 `public array<T> ΔClone()`.
+The ʗp box-forwarder: the [GoRecv] generator's ж-forwarder, src/gen/go2cs-gen/Templates/ReceiverMethod/ReceiverMethodTemplate.cs:93-97#b0ed6c and :151#d96a98.
+Set‿ example: NamedMapMethodShadow/main.cs.target:93#7fd7fe (a user package, so plain literals).
 lazyᴛ_Lu (the ᴛ row's holder example): src/core/unicode/tables.cs:2887 `[GoLazy] partial class lazyᴛ_Lu {`. -->
 
 **A first example.** This Go program declares a struct type, a method with a pointer receiver, and a
@@ -359,7 +365,7 @@ partial struct accum {
     internal nint total;
 }
 
-internal static nint add(this ref accum a, nint n) {
+internal static nint add⁔(/*this*/ ref accum a, nint n) {
     a.total += n;
     return a.total;
 }
@@ -377,10 +383,13 @@ Read it piece by piece:
 - `partial struct accum` is the Go struct. A [source generator](#source-generators) completes the
   other half of the `partial` type: constructors, `==` and more ([Struct Types](#struct-types)).
 - `nint` is Go's `int`: both are the size of a pointer ([Integer Types and Arithmetic](#integer-types-and-arithmetic)).
-- The method becomes a static extension method. Its pointer receiver `(a *accum)` is written
-  `this ref accum a`, so the method changes the caller's value ([Functions and Methods](#functions-and-methods)).
-- From the `this ref` receiver, the source generator writes a second overload that takes the box `ж<accum>`
-  and forwards to the `ref` method. That overload is what makes `a.add(p1)` work.
+- The method's body becomes the static method `add⁔`. Its pointer receiver `(a *accum)` is the first
+  parameter, `/*this*/ ref accum a`, so the method changes the caller's value. The package also declares a
+  function `add`, so the Go-named method is a one-line forwarder to the body,
+  `add(this ref accum a, nint n) => main_package.add⁔(ref a, n)`, in the method holder `mainᴛaccum` in
+  `package_info.cs` ([Functions and Methods](#functions-and-methods)).
+- From the forwarder's `this ref` receiver, the source generator writes a second overload that takes the box
+  `ж<accum>` and forwards to the `ref` method. That overload is what makes `a.add(p1)` work.
 - `ж<accum> a` is Go's `a *accum`. `ж<T>` (read "zhe") is golib's heap box for a Go pointer. The parameter
   keeps its Go name because the body never reads through it; a body that does names the box `Ꮡa` and binds `a`
   to the value ([Pointers](#pointers)).
@@ -427,16 +436,17 @@ code, and the section that explains it in full.
 | `ж<T>`, `StandardBox<T>` | Go pointer `*T`: a golib heap box (read "zhe"). `StandardBox<T>` is the class a new box is created as when it holds its own value; other box kinds point into existing storage, such as an array element, a struct field or native memory | `ж<accum> Ꮡa`, `new StandardBox<Outer>(default(Outer))` | [Pointers](#pointers) |
 | `Ꮡ` | Address-of `&x`. As a prefix: a variable that holds a box, or a field's generated address property, Go's `&s.f` | `Ꮡ(new accum())`, `ᏑgOuter`, `Ꮡb.Ꮡoff` for `&b.off` | [Pointers](#pointers) |
 | `~p` | Reads the whole value through a pointer, a copy, and panics on nil like Go's `*p` | `var recvʗ1 = ~p;`, the copy a method value `p.Hello` binds | [Implicit Pointer Dereferencing](#implicit-pointer-dereferencing) |
-| `Δ` prefix | A name renamed to avoid a clash with a golib name, a method, `Main` or a namespace. go2cs and golib also use it for members they add themselves | `ΔGoFrame`, `ΔMonth`, `ΔMain`, `using Δio = io_package;` (`go.io` is also a namespace), golib's `array<T>.ΔClone()` | The naming rules in this section |
+| `Δ` prefix | A name renamed to avoid a clash with a golib name, `Main` or a namespace. go2cs and golib also use it for members they add themselves | `ΔGoFrame`, `ΔMain`, `using Δio = io_package;` (`go.io` is also a namespace), golib's `array<T>.ΔClone()` | The naming rules in this section |
 | `Δ1` suffix | A second declaration of the same name: a variable that shadows an outer one, or a repeated `init` function | `hourΔ1`, `initΔ1` | [Shadowing](#short-variable-redeclaration-shadowing); repeated `init`: [Functions and Methods](#functions-and-methods) |
 | `ʗ1` suffix | A copy of a variable, taken for the lambda that uses it | `var f1ʗ1 = f1;` | [Function Values and Closures](#function-values-and-closures) |
 | `ʗp` suffix | The raw incoming parameter, when the body copies it into a local of the Go name: a variadic pack becomes a slice, or a value whose address is taken moves into a heap box with `heap(…)` | `params ꓸꓸꓸerror errsʗp`; `readOnlyParam(Rect rʗp)` then `ref var r = ref heap(rʗp, out var Ꮡr);` | [Slices and Arrays](#slices-and-arrays) (variadic); [Pointers](#pointers) (address taken, the same `heap(…)` pattern as a local) |
-| `ᴛ` | A name the converter makes up: a temporary, a lambda parameter, an init helper or a lazy var's holder class | `ᴛ1`, `selᴛ2`, `initᴛsingle`, `lazyᴛ_Lu` | [Multi-Assignment](#multi-assignment-and-evaluation-order); init helpers: [Initialization Order](#package-level-variable-initialization-order) |
+| `ᴛ` | A name the converter makes up: a temporary, a lambda parameter, an init helper, a lazy var's holder class, or the class that holds a type's method forwarders | `ᴛ1`, `chᴛ2`, `initᴛsingle`, `lazyᴛ_Lu`, `timeᴛTime` | [Multi-Assignment](#multi-assignment-and-evaluation-order); init helpers: [Initialization Order](#package-level-variable-initialization-order); method holders: [Functions and Methods](#functions-and-methods) |
+| `⁔` suffix | A Go method's body, in its package class beside its type. No Go identifier can spell U+2054, so the body's name never meets a Go name; the Go-named method is a one-line forwarder to it, in `package_info.cs` | `Month⁔(/*this*/ Time t)`, `len⁔(/*this*/ ref box b)` | [Functions and Methods](#functions-and-methods) |
 | `ˢ`, `ᶜ` suffix | A string literal (`ˢ`) or a local constant (`ᶜ`), stored once in a static field whose declaration sits in the same file | `namedStringConversionˢ`, `fnAtoiᶜ` | [Strings](#strings-string-and-sstring) |
-| `ꓸ` | A dot inside one name, such as a package-qualified alias | `reflectꓸValue` | [Type Aliasing](#type-aliasing) |
-| `ꓸꓸꓸ` in a type or name | Go's `...`: `ꓸꓸꓸT` aliases `Span<T>` for a variadic parameter; `s.ꓸꓸꓸ` and `appendꓸꓸꓸ` spread a slice; `Funcꓸꓸꓸ<…>` is a variadic func type | `using ꓸꓸꓸerror = Span<error>;`, `fmt.Sprintf(format, a.ꓸꓸꓸ)`, `appendꓸꓸꓸ(all, batch)` | [Slices and Arrays](#slices-and-arrays) |
-| `ꓸꓸꓸ` as an argument | A channel send or receive that registers with a `select` instead of running at once | `ᐸꟷ(selᴛ2, ꓸꓸꓸ)` | [Channels and `select`](#channels-and-select) |
-| `ᐸꟷ`, `ꟷᐳ` | Channel send, receive, and receive inside `select` | `ch.ᐸꟷ(textˢ)`, `ᐸꟷ(done)`, `selᴛ2.ꟷᐳ(out var v)` | [Channels and `select`](#channels-and-select) |
+| `ꓸ` | A dot inside one name, such as a package-qualified alias | `driverꓸValue` | [Type Aliasing](#type-aliasing) |
+| `ꓸꓸꓸ` in a type or name | Go's `...`: `ꓸꓸꓸT` aliases golib's `variadic<T>` pack for a variadic parameter; `s.ꓸꓸꓸ` and `appendꓸꓸꓸ` spread a slice; `Funcꓸꓸꓸ<…>` is a variadic func type | `using ꓸꓸꓸerror = variadic<error>;`, `fmt.Sprintf(format, a.ꓸꓸꓸ)`, `appendꓸꓸꓸ(all, batch)` | [Slices and Arrays](#slices-and-arrays) |
+| `ꓸꓸꓸ` as an argument | A channel send or receive that registers with a `select` instead of running at once | `ᐸꟷ(chᴛ2, ꓸꓸꓸ)` | [Channels and `select`](#channels-and-select) |
+| `ᐸꟷ`, `ꟷᐳ` | Channel send, receive, and receive inside `select` | `ch.ᐸꟷ(textˢ)`, `ᐸꟷ(done)`, `chᴛ2.ꟷᐳ(out var v)` | [Channels and `select`](#channels-and-select) |
 | `/*<-*/` | A channel's direction, kept as a comment: `/*<-*/channel<T>` is `<-chan T`, `channel/*<-*/<T>` is `chan<- T` | `/*<-*/channel<nint> src` | [Channels and `select`](#channels-and-select) |
 | `goǃ` | The `go` statement; the `ǃ` keeps the method's name apart from `go`, the namespace every converted file lives in | `goǃ(() => fmt.Println("First"))` | [Goroutines](#goroutines) |
 | `ꟷ` | golib's `const bool ꟷ = false`. As an extra argument it picks the overload that returns `(value, ok)`, for a comma-ok receive or map lookup; its value is not used | `var (v, ok) = ᐸꟷ(d, ꟷ);`, `var (_, before) = seen[memo, ꟷ];` | [Comma-Ok Forms](#multi-result-values-and-comma-ok-forms) |
@@ -489,7 +499,7 @@ partial struct Outer {
 For example, `GoFrame` is the golib type of the local that runs a function's deferred calls
 ([Defer / Panic / Recover](#defer--panic--recover)), so a Go struct named `GoFrame` becomes `ΔGoFrame`:
 
-<!-- reserved-name list: src/go2cs/identifierNaming.go:171-181#9e0a65; type-vs-method rename: src/core/time/time.cs:326 `partial struct ΔMonth /*num:nint*/;` (Go type Month and method Time.Month); the same test's deferInShadowedPackage (ReservedNameShadows/main.cs.target:43-54#9ee30e) declares golib's `GoFrame ᒐ` beside the renamed `ΔGoFrame` local type -->
+<!-- reserved-name list: src/go2cs/identifierNaming.go:177-187#79aa67; a type named like a method keeps its name: src/core/time/time.cs:326 `partial struct Month /*num:nint*/;` (Go type Month; the method Time.Month's body is :839 `internal static Month Month⁔(/*this*/ Time t) {`, and its forwarder src/core/time/linux/package_info.cs:223 `public static Month Month(this Time t) => time_package.Month⁔(t);`); the same test's deferInShadowedPackage (ReservedNameShadows/main.cs.target:43-54#68c7e9) declares golib's `GoFrame ᒐ` beside the renamed `ΔGoFrame` local type -->
 <!-- source: src/tests/Behavioral/ReservedNameShadows/main.go:45 -->
 ```go
 type GoFrame struct{ k int }
@@ -501,10 +511,11 @@ partial struct ΔGoFrame {
 }
 ```
 
-A Go type that shares its name with a method is renamed the same way. A method becomes an extension method
-of the package class, which also holds the package's types, so the two names would clash there. For example,
-the time package's type `Month` becomes `ΔMonth`, because `Time` also has a method named `Month`. A Go function named `Main` becomes
-`ΔMain`, since C# reserves `Main` for the entry point.
+A Go type that shares its name with a method keeps its name. A method's body is named `<Name>⁔`, a name no
+Go identifier can spell, and its Go name belongs to a forwarder in its receiver type's method holder
+(`timeᴛTime` holds the forwarders of the time package's `Time`), so the type `Month` and the method
+`Time.Month` never meet. A Go function named `Main` becomes
+`ΔMain`, since `Main` is the entry point go2cs-gen generates for a program.
 
 **A capitalized Go name becomes `public`; any other name becomes `internal`.** This is Go's export rule in C#
 terms. Lowercase `accum`, its field `total` and its method `add` are all `internal`, while the exported
@@ -522,7 +533,7 @@ func GetPrintLn() func(string) {
 <!-- source: src/tests/Behavioral/GoCallVariations/GoCallVariations.cs.target:57-61 -->
 ```csharp
 public static Action<@string> GetPrintLn() {
-    return (@string src) => {
+    return [GoFunc("GetPrintLn.func1")] (@string src) => {
         fmt.Println(src);
     };
 }
@@ -534,9 +545,9 @@ exported type, or an unexported type that an exported signature exposes
 struct such as `accum` shows no modifier, because the [source generator](#source-generators) adds it on the
 generated half of the `partial` type.
 
-<!-- receiver clamp: src/go2cs/visitFuncDecl.go:878-886#d781c1 (receiverAccess from :2045-2062#fc124b; getAccess at src/go2cs/identifierNaming.go:386#c6c426); example src/core/errors/join.cs:47 `internal static @string Error(this ref joinError e) {` -->
-<!-- generator adds the modifier: src/gen/go2cs-gen/Templates/StructType/StructTypeTemplate.cs:134 (`{{Scope}} partial struct`), Templates/InterfaceType/InterfaceTypeTemplate.cs:50 (`{{Scope}} partial interface`). "usually": lifted local types carry `internal` (LiftedLocalTypes/main.cs.target:38#24371b) and an unexported type an exported field exposes carries `public` (PublicizedFieldType/main.cs.target:9#6ba0fc); package-level declarations otherwise emit `partial` bare (src/tests/Behavioral/PackageVarInitOrder/registry.cs.target:5 `partial struct reg {`). A named function type becomes a delegate that carries its own modifier: src/tests/Behavioral/CaptureHoistThroughConversion/main.cs.target:7 `public delegate void Handler(nint _);` (Go main.go:23 `type Handler func(int)`); GenericTypeInstantiation.cs.target:45 `public delegate bool Seq2Like<K, V>(K _Δp0, V _Δp1);` -->
-<!-- new accum(): the generated parameterless constructor, src/gen/go2cs-gen/Templates/StructType/StructTypeTemplate.cs:2320#065f38, whose body is the NilType constructor's (:2306#a988bf); "an empty struct literal reads new T()" is the Struct Types section's rule (parity seat #21). Section length (about 200 lines) exceeds the 120-line guide because the owner's review asks each section to stand alone: the worked example defines every glyph it uses before the tables, and the glyph index is split into common and less-common tables so a first read can stop at the first. -->
+<!-- receiver clamp: src/go2cs/visitFuncDecl.go:921-929#d781c1 (receiverAccess from :2163-2180#b773d4; getAccess at src/go2cs/identifierNaming.go:388#c6c426); example src/core/errors/package_info.cs:129 `internal static @string Error(this ref joinError e)`, the forwarder of the body src/core/errors/join.cs:47 `internal static @string Error⁔(/*this*/ ref joinError e) {` -->
+<!-- generator adds the modifier: src/gen/go2cs-gen/Templates/StructType/StructTypeTemplate.cs:173 (`{{Scope}} partial struct`), Templates/InterfaceType/InterfaceTypeTemplate.cs:50 (`{{Scope}} partial interface`). "usually": lifted local types carry `internal` (LiftedLocalTypes/main.cs.target:38#24371b) and an unexported type an exported field exposes carries `public` (PublicizedFieldType/main.cs.target:9#6ba0fc); package-level declarations otherwise emit `partial` bare (src/tests/Behavioral/PackageVarInitOrder/registry.cs.target:5 `partial struct reg {`). A named function type becomes a delegate that carries its own modifier: src/tests/Behavioral/CaptureHoistThroughConversion/main.cs.target:7 `public delegate void Handler(nint _);` (Go main.go:23 `type Handler func(int)`); GenericTypeInstantiation.cs.target:45 `public delegate bool Seq2Like<K, V>(K _Δp0, V _Δp1);` -->
+<!-- new accum(): the generated parameterless constructor, src/gen/go2cs-gen/Templates/StructType/StructTypeTemplate.cs:2460#065f38, whose body is the NilType constructor's (:2446#a988bf); "an empty struct literal reads new T()" is the Struct Types section's rule (parity seat #21). Section length (about 200 lines) exceeds the 120-line guide because the owner's review asks each section to stand alone: the worked example defines every glyph it uses before the tables, and the glyph index is split into common and less-common tables so a first read can stop at the first. -->
 
 <!-- The glyph tables' intended reference home is a names-and-glyphs reference page (naming.md), which does not exist yet; until it lands, this section links shadowing.md, which is also the Shadowing section's reference page. -->
 **Full detail:** [Reference → Shadowing the names go2cs itself spells](ConversionStrategies-Reference/shadowing.md#shadowing-the-names-go2cs-itself-spells-nil-golib-names-emitter-spelled-type-names-c-keywords) —
@@ -605,7 +616,7 @@ using fmt = fmt_package;
 
 partial class main_package {
 
-internal static void Main() {
+internal static void main() {
     var ch = new channel<nint>(3);
     fmt.Println(len(ch), cap(ch));
     …
@@ -802,12 +813,14 @@ whose import path is just the module name `BlankImportSideEffects`.
 
 The standard library follows the same rule. `unicode/utf8` is `utf8_package` in `namespace go.unicode`.
 `math/rand/v2` declares package `rand`, so it is `rand_package` in `namespace go.math.rand`.
-<!-- sources: src/core/bufio/bufio.cs:14-15#e1753a (using utf8 = unicode.utf8_package; using unicode;); src/core/unicode/utf8/package_info.cs:69,72#27a4c8; src/core/math/rand/v2/package_info.cs:76,79#2714af; src/core/fmt/print.cs:4,18#3c16d1 -->
+<!-- sources: src/core/bufio/bufio.cs:14-15#e1753a (using utf8 = unicode.utf8_package; using unicode;); src/core/unicode/utf8/package_info.cs:69,72#27a4c8; src/core/math/rand/v2/package_info.cs:79,84#2714af; src/core/fmt/print.cs:4,18#3c16d1 -->
 
 **An import becomes a `using` alias named for the package.** Converted code keeps calling
 `registry.Count()`, exactly as in Go. The importer also opens the package's namespace
 (`using BlankImportSideEffects;`), because C# finds extension methods, and so Go methods, only through an
-open namespace. A blank import emits only a comment, since a `using _` alias would take over C#'s discard `_`:
+open namespace. A blank import emits no `using`. It becomes a comment that repeats the Go line and says what
+happens to the package's `init`; here both packages are forced to initialize
+([reference](ConversionStrategies-Reference/package-conversion.md#an-import-forces-the-imported-packages-init-to-run)):
 
 <!-- source: src/tests/Behavioral/BlankImportSideEffects/main.go:10-18 -->
 ```go
@@ -826,8 +839,8 @@ import (
 namespace go;
 
 using fmt = fmt_package;
-// blank import: BlankImportSideEffects.jpeglike_package (side effects only; no using emitted — a `using _` alias hijacks C# discards)
-// blank import: BlankImportSideEffects.pnglike_package (side effects only; no using emitted — a `using _` alias hijacks C# discards)
+// import _ "BlankImportSideEffects/jpeglike" (init forced in ImportInitializers)
+// import _ "BlankImportSideEffects/pnglike" (init forced in ImportInitializers)
 using registry = BlankImportSideEffects.registry_package;
 using BlankImportSideEffects;
 
@@ -837,8 +850,11 @@ partial class main_package {
 `main` sits in `namespace go`, so it can leave the `go.` prefix off `BlankImportSideEffects`. Other
 files may spell it out as `go.BlankImportSideEffects`; both name the same namespace.
 
-**`init` becomes a `[GoInit]` method, and `main` becomes `Main`.** `[GoInit]` is the project's alias for
-C#'s `[ModuleInitializer]`, which .NET runs once, before the first use of anything in its assembly. The
+**`init` becomes a `[GoInit]` method, and `main` keeps its name.** `[GoInit]` is the project's alias for
+C#'s `[ModuleInitializer]`, which .NET runs once, before the first use of anything in its assembly. The C#
+entry point is not in `main.cs`: go2cs-gen generates `static void Main() => MainThread.Run(main);`, which runs
+`main` as the main goroutine on a thread that reserves Go's 1 GB of stack
+([reference](ConversionStrategies-Reference/package-conversion.md#main-keeps-its-name-and-the-entry-point-is-generated)). The
 rest of `main.cs` continues the `main_package` class opened in the previous example:
 
 <!-- source: src/tests/Behavioral/BlankImportSideEffects/main.go:20-42 -->
@@ -875,7 +891,7 @@ internal static nint countAtInit;
     countAtInit = registry.Count();
 }
 
-internal static void Main() {
+internal static void main() {
     fmt.Println("count at init:", countAtInit);
 
     foreach (var (_, name) in range(slice<@string>(["jpeglike", "pnglike", "giflike"]))) {
@@ -967,9 +983,9 @@ first time the package class is used.
 
 The [source generators](#source-generators) add module initializers of their own, for the lookup tables
 golib keeps, such as each package's pointer adapters and zero-value factories. Each one only queues the
-package's registrations; golib runs a table's queue the first time a lookup in it misses, so none of that
-work runs at startup.
-<!-- src/gen/go2cs-gen/DeferredRegistration.cs:22-25#3390c7 (the queueing initializer, ᴛDefer<Name> => GoDeferredRegistrations.<Q>.Defer(ᴛRegister<Name>)); queues: src/core/golib/GoDeferredRegistrations.cs:41-53#f24eed (NativeArrayOpeners, ZeroFactories, Adapters, EscapeRegistry), Defer :65#2fc92d, Run :83#9577db. -->
+package's registrations; when a lookup in a table misses, golib runs the queued registrations that could answer
+it, so none of that work runs at startup.
+<!-- src/gen/go2cs-gen/DeferredRegistration.cs:22-25#3390c7 (the queueing initializer, ᴛDefer<Name> => GoDeferredRegistrations.<Q>.Defer(ᴛRegister<Name>)); queues: src/core/golib/GoDeferredRegistrations.cs:66-78#f24eed (NativeArrayOpeners, ZeroFactories, Adapters, EscapeRegistry), Defer :129#2fc92d, Run :153#9577db. -->
 
 Each hook name reads as "init, import, path". `ᴛ` marks a name the converter makes up, doubled here to
 keep these hooks apart from its other init helpers, and `ꓸ` stands in for the `/` of the import path
@@ -1034,10 +1050,11 @@ which can be a local path:
 
 **Build constraints pick each target's Go files.** The converter selects Go files by their build
 constraints and file-name suffixes, as `go build` does. The standard library is converted for Windows,
-Linux and macOS, each on amd64. Files whose C# differs between them go into `windows/`, `linux/` and
-`darwin/` subfolders. For example, `os` keeps `dir_windows.cs` in `os/windows/` and `dirent_linux.cs` in
+Linux and macOS on amd64, and for Linux on arm64. Files whose C# differs between them go into `windows/`,
+`linux/` and `darwin/` subfolders, and a package whose C# also differs by architecture adds folders such as
+`amd64/`, `linux-amd64/` and `linux-arm64/`. For example, `os` keeps `dir_windows.cs` in `os/windows/` and `dirent_linux.cs` in
 `os/linux/`.
-<!-- the multi-target run: docs/ConversionStrategies-Reference/package-conversion.md:536 (`-platforms windows/amd64,linux/amd64,darwin/amd64,linux/arm64`) -->
+<!-- the multi-target run: docs/ConversionStrategies-Reference/package-conversion.md:602 (`-platforms windows/amd64,linux/amd64,darwin/amd64,linux/arm64`) -->
 
 The project compiles its flat files plus the one folder named by the `GoTargetOS` build property. It
 defaults to `windows`; a build sets another target with, for example, `-p:GoTargetOS=linux`. A package
@@ -1208,7 +1225,7 @@ var computed = func() int { return base * 2 }()
 <!-- source: src/tests/Behavioral/PackageVarInitOrder/entries.cs.target:14-17 -->
 ```csharp
 internal static nint computed;
-internal static void initᴛcomputed() { computed = func(nint () => {
+internal static void initᴛcomputed() { computed = func([GoFunc("init.func1")] nint () => {
     return @base * 2;
 })(); }
 ```
@@ -1343,7 +1360,7 @@ does ([Pointers](#pointers)). Inside each holder is the declaration the var woul
 go2cs's [source generators](#source-generators), gives the package class an accessor under the var's Go
 name, `internal static ref ж<RangeTable> _Lu => ref lazyᴛ_Lu._Lu;`, so code reads and writes `_Lu` as it
 would a field, and neither the package's static constructor nor `package_init.cs` builds it.
-<!-- the holder line: src/go2cs/lazyPackageVarOperations.go:576 `func (v *Visitor) writeLazyPackageVar(access, csTypeName, csIDName, valExpr string, snapshot bool, writeTrailing func()) {`;
+<!-- the holder line: src/go2cs/lazyPackageVarOperations.go:579 `func (v *Visitor) writeLazyPackageVar(access, csTypeName, csIDName, valExpr string, snapshot bool, writeTrailing func()) {`;
      the accessor: src/gen/go2cs-gen/LazyHolderGenerator.cs:134 `source.Append($"{memberIndent}{Accessibility(field)} static ref {type} {fieldName} => ref {holderName}.{fieldName};\r\n");`,
      pinned by src/tests/GenTests/LazyHolderGeneratorTests.cs:165 `"internal static ref Box _Lu => ref lazyᴛ_Lu._Lu;",`;
      left out of the ordered static constructor: src/go2cs/initOrderOperations.go:286 `if len(initializer.Lhs) == 1 && isLazyPackageVar(initializer.Lhs[0]) {`. -->
@@ -1370,8 +1387,8 @@ a rule, the conversion would stop and name it.
      :120 `// A test file's own vars stay eager`; the unboxed address (probe at 3e3f18925a: a 21-field struct var whose
      method value `mv.sum` is taken stays `internal static six mv = new six(…);`, read as `Ꮡ(mv).sum`):
      :164 `candidate.reason = "its address is taken where the converter keeps no box for it"`;
-     the refusal of a listed var: src/go2cs/visitValueSpec.go:753 `panic(fmt.Sprintf("@visitValueSpec - lazyPackageVars entry %s cannot be built on its first read: %s", goIDName, refusal))`.
-     A malloc table's holder: src/core/runtime/malloc_tables_generated.cs:9 `[GoLazy] partial class lazyᴛmallocScanTable { internal static array<Func<uintptr, ж<_type>, bool, @unsafe.Pointer>> mallocScanTable = new Func<uintptr, ж<_type>, bool, @unsafe.Pointer>[]{`.
+     the refusal of a listed var: src/go2cs/visitValueSpec.go:820 `panic(fmt.Sprintf("@visitValueSpec - lazyPackageVars entry %s cannot be built on its first read: %s", goIDName, refusal))`.
+     A malloc table's holder: src/core/runtime/malloc_tables_generated.cs:9 `[GoLazy] partial class lazyᴛmallocScanTable { internal static array<Func<uintptr, ж<_type>, bool, @unsafe.Pointer>> mallocScanTable = array<Func<uintptr, ж<_type>, bool, @unsafe.Pointer>>([`.
      Why those two are listed: their one reader, mallocgc's size-specialized branch, is gated by a const false
      (goexperiment.SizeSpecializedMalloc is off). Guards: TestLazyPackageVarIsBuiltOnFirstRead,
      TestLazyPackageVarPredicateChoosesAndShapes, TestLazyPackageVarLeavesHandOwnedEager,
@@ -1542,11 +1559,12 @@ func StringFind(pattern, text string) int {
 	return makeStringFinder(pattern).next(text)
 }
 ```
-<!-- source: src/core/strings/export_test.cs:4-59 -->
+<!-- source: src/core/strings/export_test.cs:4-66 -->
 ```csharp
 namespace go;
 
 using static go.strings_package;
+using static strings_internal_test_package;
 
 partial class strings_internal_test_package {
 …
@@ -1707,7 +1725,7 @@ partial struct Buffer {
     internal int8 lastRead;
 }
 …
-internal static void Main() {
+internal static void main() {
 …
     ref var b = ref heap<Buffer>(new Buffer(), out var Ꮡb);
     PrintValPtr(Ꮡb.Ꮡoff);
@@ -1767,7 +1785,7 @@ internal static void addTo(ref uint64 @out, uint64 v) {
     @out += v;
 }
 …
-internal static void Main() {
+internal static void main() {
     uint64 total = default;
     addTo(ref total, 5);
     addTo(ref total, 7);
@@ -1802,7 +1820,7 @@ also gets `go.lib`, the [golib runtime](#the-golib-runtime-library), and `go.gen
 [source generators](#source-generators). The program's own packages stay project references. A program
 that imports `fmt` gets these lines in its `.csproj`:
 
-<!-- expected app .csproj lines; emitted by src/go2cs/projectFileWriter.go:408,411,519#a5a0d6 -->
+<!-- expected app .csproj lines; emitted by src/go2cs/projectFileWriter.go:423,426,549#a5a0d6 -->
 <!-- source (not checked): the three lines src/go2cs/moduleConverter_integration_test.go:231-233 (`<PackageReference Include="go.fmt" Version="$(GoStdLibVersion)" />`) asserts, which it holds as Go string literals -->
 ```xml
 <PackageReference Include="go.fmt" Version="$(GoStdLibVersion)" />
@@ -1813,7 +1831,7 @@ that imports `fmt` gets these lines in its `.csproj`:
 **`$(GoStdLibVersion)` follows the Go minor doing the conversion.** go2cs writes a
 `Directory.Build.props` beside the converted projects that sets it to that minor with a float. For
 example, Go 1.N.P gives `1.N.*`, and restore takes the newest published `1.N.x.y` package. Set
-the property yourself, for example with `-p:GoStdLibVersion=…`, to pin one exact version. <!-- default + override: src/go2cs/moduleConverter.go:913-914 (`to the converter's Go minor, floating on the patch and revision (e.g.…1.26.*), so a freshly converted project restores the newest release of that minor`); the float: src/go2cs/toolchainResolution.go:525 (`return strings.TrimPrefix(minor, "go") + ".*"`); version = the converting toolchain's GOVERSION (src/go2cs/readme.go:157-165#813dcf); test: src/go2cs/moduleConverter_integration_test.go:277 (`if want := "<GoStdLibVersion>" + minorFloatOf(base) + "</GoStdLibVersion>"`). Why the minor and not the patch: NuGet resolves a float that matches nothing published to the OLDEST package above it, so a 1.N.P.* default left a consumer on an old patch below every published base pinned to that minor's first release (measured 2026-10-24, linux-x64, .NET SDK 10.0.112; docs/PLAN-version-lines.md §4). -->
+the property yourself, for example with `-p:GoStdLibVersion=…`, to pin one exact version. <!-- default + override: src/go2cs/moduleConverter.go:1004-1005 (`to the converter's Go minor, floating on the patch and revision (e.g.…1.26.*), so a freshly converted project restores the newest release of that minor`); the float: src/go2cs/toolchainResolution.go:525 (`return strings.TrimPrefix(minor, "go") + ".*"`); version = the converting toolchain's GOVERSION (src/go2cs/readme.go:157-165#813dcf); test: src/go2cs/moduleConverter_integration_test.go:277 (`if want := "<GoStdLibVersion>" + minorFloatOf(base) + "</GoStdLibVersion>"`). Why the minor and not the patch: NuGet resolves a float that matches nothing published to the OLDEST package above it, so a 1.N.P.* default left a consumer on an old patch below every published base pinned to that minor's first release (measured 2026-10-24, linux-x64, .NET SDK 10.0.112; docs/PLAN-version-lines.md §4). -->
 
 **`-recurse=nuget` refuses a mismatched Go release.** The published packages match one Go release, by
 major and minor version. When the converting Go toolchain is a different release, the conversion stops
@@ -1844,10 +1862,10 @@ rules further down this section):
   `static ref readonly @string name => ref nameᵇ;`, over the private field `nameᵇ`. The value is a struct, the JIT
   will not inline a function that copies a struct out of a static field, and a read through the accessor is a
   reference it can inline; every use still spells the constant's name. Other packages keep the one field.
-<!-- forms: src/go2cs/visitValueSpec.go:1470 `else if constExpr == "const"`, :1493 `static %s %s =>%s %s;`,
-     :1288 `structStaticReadAccessorDecl(access, strTypeName, csIDName`; the accessor:
-     src/go2cs/hoistedLiteralOperations.go:1737 `func structStaticReadAccessorDecl(`; the GoBigConst field, for an
-     int-kind value that fits neither int64 nor uint64: src/go2cs/visitValueSpec.go:1213-1220 `writeUntypedConst(true)`, e.g.
+<!-- forms: src/go2cs/visitValueSpec.go:1541 `else if constExpr == "const"`, :1564 `static %s %s =>%s %s;`,
+     :1359 `structStaticReadAccessorDecl(access, strTypeName, csIDName`; the accessor:
+     src/go2cs/hoistedLiteralOperations.go:1755 `func structStaticReadAccessorDecl(`; the GoBigConst field, for an
+     int-kind value that fits neither int64 nor uint64: src/go2cs/visitValueSpec.go:1282-1289 `writeUntypedConst(true)`, e.g.
      src/core/math/big/arith.cs:23-24 `internal static ref readonly GoBigConst _B => ref _Bᵇ;` … `private static readonly GoBigConst _Bᵇ`
      (the accessor over its backing field); the alias: src/go2cs/csproj-template.xml:156 `Alias="GoBigConst"`. -->
 
@@ -1901,7 +1919,7 @@ func main() {
 internal static UntypedInt replacementChar => /* '�' */ 65533;
 internal static UntypedFloat scale => 2.5;
 …
-internal static void Main() {
+internal static void main() {
     rune codepoint = replacementChar;
     @string s = (@string)codepoint;
     fmt.Println(len(s), codepoint);
@@ -1938,7 +1956,7 @@ C# would keep the `char` as its own type, as with `var` or a value passed as `an
 	fmt.Println(takesRune('y'), retRune())
 	if r == 'a' && r < 'z' {
 ```
-<!-- source: src/tests/Behavioral/RuneLiteralContexts/main.cs.target:28-59 -->
+<!-- source: src/tests/Behavioral/RuneLiteralContexts/main.cs.target:26-57 -->
 ```csharp
     var r = (rune)'a';
     fmt.Printf("%T %v\n"u8, r, r);
@@ -1967,7 +1985,7 @@ func main() {
 ```csharp
 internal static UntypedInt fsize => 5;
 …
-internal static void Main() {
+internal static void main() {
 …
     fmt.Println(fmt.Sprintf("size=%d"u8, (nint)(fsize + 1)));
 ```
@@ -1991,7 +2009,7 @@ func main() {
 ```csharp
 internal static UntypedInt two32 => /* 1 << 32 */ 4294967296;
 …
-internal static void Main() {
+internal static void main() {
     uint64 a = 100;
     uint64 b = 3;
     fmt.Println(a * (uint64)two32 + b);
@@ -2073,15 +2091,16 @@ public static Order MSB => 1;
 ```
 
 **A constant expression of a named type keeps that type.** Where its value fits 32 bits, the C# keeps the Go
-expression: `a := 2 * time.Second` becomes `var a = 2 * time.ΔSecond;`, and the wrapper's own `*` returns a
-`Duration` (`Δ` marks a renamed name, [Names and Glyphs](#reading-converted-code-names-and-glyphs)). A wider
+expression: `a := 2 * time.Second` becomes `var a = 2 * time.Second;`, and the wrapper's own `*` returns a
+`Duration`. A wider
 value is written folded, with the named type as a cast: `b := 8 * time.Hour` becomes
 `var b = (time.Duration)(28800000000000L);`. Either way the value is a `Duration`, so `fmt` prints `8h0m0s`
 through `Duration`'s `String` method, not a count of nanoseconds
 ([example](#named-numeric-types-and-constant-contexts),
 [detail](ConversionStrategies-Reference/floating-point-formatting.md#a-folded-constant-of-a-named-type-carries-its-type-in-the-fold)).
 <!-- probe, go2cs at 8c091fc3aa and again at 3e3f18925a: `a := 2 * time.Second` -> `var a = 2 * time.ΔSecond;`,
-     `b := 8 * time.Hour` -> `var b = (time.Duration)(28800000000000L);`. Golden for the fold:
+     `b := 8 * time.Hour` -> `var b = (time.Duration)(28800000000000L);`. Since 2026-11-11 the constant keeps its name
+     (methods in holders): src/tests/Behavioral/AliasImport/main.cs.target:28 (`d(2 * time.Second)`). Golden for the fold:
      src/tests/Behavioral/PackageNameShadowing/main.cs.target:26 `var d = (Δtime.Duration)(28800000000000L);`. -->
 
 **A constant declared inside a function takes its type from its uses.** Every use of a local
@@ -2100,7 +2119,7 @@ func localPrecision(x float64) float64 {
 	return c + x*d
 }
 ```
-<!-- source: src/tests/Behavioral/UntypedConstDefine/main.cs.target:95-103 -->
+<!-- source: src/tests/Behavioral/UntypedConstDefine/main.cs.target:93-101 -->
 ```csharp
 internal static float64 localPrecision(float64 x) {
     const float64 c = 5.42857142857142815906e-01;
@@ -2125,7 +2144,7 @@ When a local constant's uses need different types, it keeps its wrapper type as 
 	var f32 float32 = mixed
 	fmt.Println(f64, f32)
 ```
-<!-- source: src/tests/Behavioral/UntypedConstDefine/main.cs.target:37-40 -->
+<!-- source: src/tests/Behavioral/UntypedConstDefine/main.cs.target:35-38 -->
 ```csharp
         UntypedFloat mixed = 0.25;
         float64 f64 = mixed;
@@ -2187,7 +2206,7 @@ func main() {
 ```
 <!-- source: src/tests/Behavioral/NamedStringConsts/main.cs.target:35-46 -->
 ```csharp
-internal static void Main() {
+internal static void main() {
 …
     @string plain = "plain";
     fmt.Println(plain);
@@ -2248,7 +2267,7 @@ uintptr i = 2;
 Its use with `unsafe.Pointer` is covered in [`unsafe.Pointer` and `uintptr`](#unsafepointer-and-uintptr).
 <!-- uintptr: a distinct golib struct, not an alias of nuint, so an alias cannot erase the uint/uintptr
      difference (src/core/golib/uintptr.cs:16-20#ce6348, :39#d446ed). Goldens:
-     src/tests/Behavioral/SwitchPointerSentinelCase/main.cs.target:98#7511f0;
+     src/tests/Behavioral/SwitchPointerSentinelCase/main.cs.target:98#bb1f41;
      src/tests/Behavioral/TypeSwitch/TypeSwitch.cs.target:80 (`case uintptr:` beside `case nuint:`). -->
 
 **Narrow arithmetic is cast back to its type.** Go computes `int8`, `uint8`, `int16` and `uint16` arithmetic at
@@ -2311,7 +2330,7 @@ too, so `%T` reports `int8`, not `int32`. Here `a` is an `int8` holding 100, so 
 ```go
 var x any = a + a
 ```
-<!-- source: src/tests/Behavioral/NarrowArithmeticSinks/main.cs.target:64 -->
+<!-- source: src/tests/Behavioral/NarrowArithmeticSinks/main.cs.target:65 -->
 ```csharp
 any x = (int8)(a + a);
 ```
@@ -2349,7 +2368,7 @@ internal static uint32 lowestSetBit(uint32 x) {
 ```
 
 Here `((uint32)0 - x)` is the negation. Both operands of `&` are `uint32`, so the `&` has no cast.
-<!-- unsigned negation: src/go2cs/convUnaryExpr.go:1307-1313#05e413; golden
+<!-- unsigned negation: src/go2cs/convUnaryExpr.go:1396-1402#05e413; golden
      src/tests/Behavioral/ShiftPrecedenceUnsigned/main.cs.target:19
      `fmt.Println(z & ((uint64)0 - z));` for Go `fmt.Println(z & -z)` (main.go:29#bb0128).
      C# spec: unary minus on uint converts to long, on byte/ushort promotes to int, on ulong/nuint
@@ -2461,7 +2480,7 @@ to golib's `RshAssign`, so the key is still evaluated once:
 ```go
 m[key()] >>= wide
 ```
-<!-- source: src/tests/Behavioral/MapIndexShiftCount/main.cs.target:113 -->
+<!-- source: src/tests/Behavioral/MapIndexShiftCount/main.cs.target:114 -->
 ```csharp
 m.RshAssign(key(), wide);
 ```
@@ -2474,7 +2493,7 @@ the type argument. The count is measured against the narrowest type the constrai
 ```go
 x <<= n
 ```
-<!-- source: src/tests/Behavioral/MapIndexShiftCount/main.cs.target:44 -->
+<!-- source: src/tests/Behavioral/MapIndexShiftCount/main.cs.target:45 -->
 ```csharp
 x = x.Lsh(n);
 ```
@@ -2526,7 +2545,7 @@ operators and from `quo` and `rem` alike. When golib's panic handling catches th
 into Go's `runtime error: integer divide by zero` panic.
 So [`recover`](#defer--panic--recover) catches it as in Go, and an unrecovered one reports Go's message.
 <!-- golden: src/tests/Behavioral/DivideByZeroPanic (safeDiv/safeMod recover, outerGuard crosses a frame);
-     mapping: src/core/golib/runtime/RuntimeErrorPanic.cs:574#b581bf (TryAsPanic adopts DivideByZeroException as
+     mapping: src/core/golib/runtime/RuntimeErrorPanic.cs:683#b581bf (TryAsPanic adopts DivideByZeroException as
      Go's integer-divide-by-zero runtime error). -->
 
 **A slice bound keeps its full value.** C#'s range syntax, `s[lo..hi]`, accepts only an `int`, and Go's `int`
@@ -2585,20 +2604,20 @@ func (d Duration) Seconds() float64 {
 	return float64(sec) + float64(nsec)/1e9
 }
 ```
-<!-- source: src/core/time/time.cs:936-1119 -->
+<!-- source: src/core/time/time.cs:936, 953-958, 1115-1119 -->
 ```csharp
 partial struct Duration /*num:int64*/;
 …
-public static Duration ΔNanosecond => 1;
+public static Duration Nanosecond => 1;
 public static Duration Microsecond => /* 1000 * Nanosecond */ 1000;
 public static Duration Millisecond => /* 1000 * Microsecond */ 1000000;
-public static Duration ΔSecond => /* 1000 * Millisecond */ 1000000000;
-public static Duration ΔMinute => /* 60 * Second */ 60000000000;
-public static Duration ΔHour => /* 60 * Minute */ 3600000000000;
+public static Duration Second => /* 1000 * Millisecond */ 1000000000;
+public static Duration Minute => /* 60 * Second */ 60000000000;
+public static Duration Hour => /* 60 * Minute */ 3600000000000;
 …
-public static float64 Seconds(this Duration d) {
-    var sec = d / ΔSecond;
-    var nsec = d % ΔSecond;
+internal static float64 Seconds⁔(/*this*/ Duration d) {
+    var sec = d / Second;
+    var nsec = d % Second;
     return (float64)sec + (float64)nsec / 1e9D;
 }
 ```
@@ -2609,16 +2628,17 @@ Reading the C#, piece by piece:
   `num:nuint`, C#'s native-sized integers ([Integer Types and Arithmetic](#integer-types-and-arithmetic)).
 - Each constant is a static get-only property typed `Duration`. Its value is computed ahead of time, and the
   Go expression stays beside it as a `/* … */` comment ([Constant Values](#constant-values)).
-- The method is a static extension method, `this Duration d`, so a call still reads `d.Seconds()`
-  ([Functions and Methods](#functions-and-methods)).
-- A `Δ` prefix marks a renamed name ([Names and Glyphs](#reading-converted-code-names-and-glyphs)). All of a
-  package's top-level names, its types, constants, functions and methods, are members of one C# class,
-  `time_package` ([Package Conversion](#package-conversion)). Go's `Time` type has a `Second()` method, so the
-  constant `Second` would clash with it and becomes `ΔSecond`. `Microsecond` has no such twin and keeps its name.
+- The method's body is the static method `Seconds⁔`, its receiver the first parameter, `/*this*/ Duration d`.
+  The Go-named `Seconds(this Duration d)` is a one-line forwarder to it in `package_info.cs`, so a call still
+  reads `d.Seconds()` ([Functions and Methods](#functions-and-methods)).
+- A package's types, constants, variables, functions and method bodies are members of one C# class,
+  `time_package` ([Package Conversion](#package-conversion)). The body of Go's `Time.Second()` method is
+  `Second⁔`, and its Go-named forwarder is in the method holder `timeᴛTime`, so the constant `Second` keeps its
+  Go name beside the other units.
 
 **Operators keep the named type.** The wrapper has Go's arithmetic and comparison operators, `++` and `--`.
 Over an integer it also has the bitwise and shift operators. Each operator that computes a value returns the
-named type, as in Go, so `d / ΔSecond` is still a `Duration`. Shifts follow Go's rules: a shift by the full
+named type, as in Go, so `d / Second` is still a `Duration`. Shifts follow Go's rules: a shift by the full
 bit width or more gives 0, or -1 when a negative value is shifted right, where C# would mask the count
 ([Integer Types and Arithmetic](#integer-types-and-arithmetic)), and a negative signed count panics with Go's
 "negative shift amount". The wrapper's shift operators take an `int`, `uint64` or `int64` count. A count
@@ -2682,8 +2702,8 @@ When the other type already is the underlying type, one cast is enough: `int32(s
 
 **An `iota` group becomes one property per name.** This is Go's usual way to write an enumeration. Inside a
 `const` group, `iota` counts 0, 1, 2 and so on, and a line with no expression repeats the one before it. In C#
-each value is computed ahead of time, and the first keeps its Go expression as a comment. The type is renamed
-`ΔMonth` because `Time` also has a `Month()` method, and both live in `time_package`.
+each value is computed ahead of time, and the first keeps its Go expression as a comment. The type keeps the
+name `Month` although `Time` also has a `Month()` method, because that method is a member of `timeᴛTime`.
 
 <!-- source: GOROOT/src/time/time.go:324-339 -->
 ```go
@@ -2699,13 +2719,13 @@ const (
 ```
 <!-- source: src/core/time/time.cs:326-339 -->
 ```csharp
-partial struct ΔMonth /*num:nint*/;
+partial struct Month /*num:nint*/;
 
-public static ΔMonth January => /* 1 + iota */ 1;
-public static ΔMonth February => 2;
-public static ΔMonth March => 3;
+public static Month January => /* 1 + iota */ 1;
+public static Month February => 2;
+public static Month March => 3;
 …
-public static ΔMonth December => 12;
+public static Month December => 12;
 ```
 
 **A constant takes the type Go gives it in context.** An untyped Go constant, one declared with no type,
@@ -2819,7 +2839,7 @@ a golib type that keeps the constant's exact value.
      for main.go:25 `a := 0x1p-2` and :31 `d := 2.`. Typed const:
      src/core/math/asinh.cs:49 `const float64 Ln2 = 6.93147180559945286227e-01;` and
      src/core/runtime/stubs.cs:157 `0.875f;`, from
-     src/go2cs/visitValueSpec.go:1419-1420 `constValExpr += "f"`. -->
+     src/go2cs/visitValueSpec.go:1490-1491 `constValExpr += "f"`. -->
 
 **A float prints as Go prints it.** go2cs converts `fmt` and `strconv` from Go's own source, so `fmt.Println`
 formats a float with Go's own `strconv` code, never with .NET's `ToString`. Go's default form is the shortest
@@ -2848,7 +2868,7 @@ fmt.Println(e5, e6, million, justUnder);
 
 Both programs print `100000 1e+06 1e+06 999999`. A `float32` value formats at single precision, so
 `float32(1.0/3.0)` prints `0.33333334`, and a complex value prints in Go's `(1+2i)` form.
-<!-- fmt's float path: src/core/fmt/format.cs:515 `strconv.AppendFloat`; the threshold is
+<!-- fmt's float path: src/core/fmt/format.cs:517 `strconv.AppendFloat`; the threshold is
      src/core/internal/strconv/ftoa.cs:282-284 (`if (shortest) { eprec = 6; }`). Output: `go run` of
      FloatFormatExponent (Go 1.26.10, linux/amd64), lines 1 and 11; complex form guarded by ComplexFormat. -->
 
@@ -2875,6 +2895,7 @@ body also reads through it ([glyph table](#reading-converted-code-names-and-glyp
 | `p == nil`, or `nil` passed to a pointer parameter | `p == nil` (`Ꮡp == nil` where the body also reads through `p`), `f(nil)` | golib's `nil` matches both forms of a nil pointer. |
 | `var x any = (*int)(nil)` | `any x = ((ж<nint>)nil);` | The interface keeps the type `*int`. |
 | `var dpi any = dp`, for a pointer `dp` | `any dpi = dp.OrTypedNil();` | The same, for a pointer variable. |
+| `var x any = p`, for `p` of a named pointer type `P` | `any x = (p ?? (P)nil);` | The same, for a named pointer type's wrapper class. |
 | `var a [5]int` | `array<nint> a = new(5);` | The array needs its length. |
 | `var z holder`, a struct holding an array | `holder z = new();` | C#'s `default` skips field initializers. |
 | `var e Embedded`, a struct that embeds a type | `Embedded e = new(nil);` | The constructor builds each embedded field. |
@@ -2903,7 +2924,7 @@ internal static void probe(@string name, bool isNil, nint length, nint capacity)
     fmt.Println(name, isNil, length, capacity);
 }
 
-internal static void Main() {
+internal static void main() {
     slice<byte> zero = default;
     probe("zeroValue", zero == nil, len(zero), cap(zero));
 
@@ -2966,7 +2987,7 @@ internal static @string onlyNilCheck(ж<node> p) {
 internal static bool inner(ж<node> p) { return p == nil; }
 internal static bool passThrough(ж<node> p) { return inner(p); }
 …
-internal static void Main() {
+internal static void main() {
     fmt.Println(onlyNilCheck(nil));
     fmt.Println(onlyNilCheck(Ꮡ(new node())));
     fmt.Println(passThrough(nil));
@@ -3093,7 +3114,7 @@ partial struct point {
     internal nint x, y;
 }
 
-internal static void Main() {
+internal static void main() {
     holder z = new();
     fmt.Println(len(z.name), len(z.tbl), len(z.tail));
 …
@@ -3111,8 +3132,8 @@ a constructor that takes golib's `nil` and builds the zero value. That construct
 value embed by its own `new T(nil)`, and a pointer embed as a nil `ж<T>` box rather than a C# `null`, so a
 promoted access through it panics as Go does. `new(nil)` calls it. Here `Padded` is a struct of plain fields, so
 it stays `default!`, and `Embedded` embeds it:
-<!-- src/go2cs/visitValueSpec.go:445-450 `structHasPromotedEmbeds … a value embed by its own … new(nil);`; the
-     embed is declared as a field: src/go2cs/visitStructType.go:983#87d05a (commit 814ff707c7). -->
+<!-- src/go2cs/visitValueSpec.go:508-513 `structHasPromotedEmbeds … a value embed by its own … new(nil);`; the
+     embed is declared as a field: src/go2cs/visitStructType.go:1101#2c5c9d (commit 814ff707c7). -->
 
 <!-- source: src/tests/Behavioral/UnsafeOperations/UnsafeOperations.go:33-40,44-48,140-141 -->
 ```go
@@ -3207,7 +3228,7 @@ built-in and where it is explained in more depth:
 | `recover()` | `recover()`. A named function that no other package can call writes `recover(calledByDefer)`, and a function literal that is not itself the deferred call writes `recoverChecked()`, so each returns `nil` unless called directly by the deferred function, as in Go | [Defer / Panic / Recover](#defer--panic--recover) |
 <!-- recover forms: src/go2cs/recoverForms.go:48-51 `recoverFormPlain … recoverFormFlagged … recoverFormChecked`;
      src/core/golib/builtin.cs:387 `public static object? recoverChecked()`; golden
-     src/tests/Behavioral/DeferFinallyLowering/main.cs.target:121 `var r = recoverChecked();`. -->
+     src/tests/Behavioral/DeferFinallyLowering/main.cs.target:121 `var r = builtin.recoverChecked();`. -->
 
 **Most calls do not change.** The arguments and their order stay as Go wrote them. Here a Go `[]byte`
 literal becomes a C# array wrapped as a golib `slice<byte>` by `.slice()`
@@ -3284,7 +3305,7 @@ The `for … range` loop becomes a C# `foreach` over index and value
 glyph in a name stands for Go's `...` ([Reading Converted Code](#reading-converted-code-names-and-glyphs)).
 golib has an `appendꓸꓸꓸ` overload for each operand kind, and the one for a `slice<T>` takes `m` as the
 slice it is, never boxed to an interface. This complete function shows `make` and the spread together:
-<!-- src/core/golib/builtin.cs:543 `public static slice<T> appendꓸꓸꓸ<T>(slice<T> slice, in slice<T> elems)` -->
+<!-- src/core/golib/builtin.cs:552 `public static slice<T> appendꓸꓸꓸ<T>(slice<T> slice, in slice<T> elems)` -->
 
 <!-- source: src/tests/Behavioral/AppendOfMake/AppendOfMake.go:32-35 -->
 ```go
@@ -3340,11 +3361,10 @@ b.Name = "a";
 The `"a"` is a plain C# literal, the form go2cs uses for a Go string literal in a `string` slot
 ([Strings](#strings-string-and-sstring)).
 
-**A method named like a built-in makes calls write `builtin.<name>`.** All functions and methods of a
-Go package are members of one static C# class ([Functions and Methods](#functions-and-methods)). C#
-looks in that class before it looks at `using static go.builtin`. So a method named `len` would hide
-the built-in `len` for the whole package, including in functions like `freeLen` that have nothing to
-do with the method's type. The converter therefore writes `builtin.len(…)` for each real built-in call
+**A method named like a built-in does not hide it.** A Go type of `main` with such a method takes the `⁔`
+form ([Functions and Methods](#functions-and-methods)): the method's body is `len⁔`, and only its forwarder, in
+the type's method holder, is named `len`. So the body reads the built-in `len` bare, as `freeLen` in the
+package class does
 ([detail](ConversionStrategies-Reference/shadowing.md#short-variable-redeclaration-shadowing)):
 
 <!-- source: src/tests/Behavioral/ReservedNameShadows/main.go:53-62 -->
@@ -3358,23 +3378,23 @@ func freeLen() int {
 	return len(s)
 }
 ```
-<!-- source: src/tests/Behavioral/ReservedNameShadows/main.cs.target:56-65 -->
+<!-- source: src/tests/Behavioral/ReservedNameShadows/main.cs.target:56-66 -->
 ```csharp
 partial struct box {
     internal slice<nint> items;
 }
 
-internal static nint len(this ref box b) { return builtin.len(b.items) + 1; }
+internal static nint len⁔(/*this*/ ref box b) { return len(b.items) + 1; }
 
 internal static nint freeLen() {
     var s = slice<nint>([1, 2, 3]);
-    return builtin.len(s);
+    return len(s);
 }
 ```
 
-`partial struct box` is a converted Go type ([Struct Types](#struct-types)). In the method,
-`this ref box b` is its receiver: the method gets the `box` by reference, which is how go2cs writes a
-pointer receiver. The method call itself stays `b.len()`.
+`partial struct box` is a converted Go type ([Struct Types](#struct-types)). In the method, `/*this*/ ref box b`
+is its receiver: the method gets the `box` by reference, which is how go2cs writes a pointer receiver. The
+method call itself stays `b.len()`, through the forwarder.
 
 **A local that shadows a built-in needs no prefix.** When Go code declares a local variable or
 function named like a built-in, such as `make := func(…)`, Go calls the local too. So C# emits a
@@ -3771,8 +3791,8 @@ internal static nint bump(this ref counter c) {
 
 internal static (nint, nint) readThenBump() {
     counter c = default;
-    var ᴛ2 = c.bump();
-    return (c.n, ᴛ2);
+    var evalᴛ1 = c.bump();
+    return (c.n, evalᴛ1);
 }
 ```
 
@@ -4216,8 +4236,8 @@ func raise(n *int) int {
 ```csharp
 internal static (nint, nint) addressArgument() {
     nint n = 0;
-    var ᴛ5 = raise(ref n);
-    return (n, ᴛ5);
+    var evalᴛ1 = raise(ref n);
+    return (n, evalᴛ1);
 }
 
 internal static nint raise(ref nint n) {
@@ -4312,7 +4332,7 @@ func main() {
 ```
 <!-- source: src/tests/Behavioral/MapCommaOk/main.cs.target:7-27 -->
 ```csharp
-internal static void Main() {
+internal static void main() {
     var m = new map<@string, nint>{["a"] = 1, ["b"] = 2};
 
     var (v, ok) = m["a", ꟷ];
@@ -4438,7 +4458,7 @@ capacity. An array has a fixed length.
 
 Indexing, `len`, `cap`, `append` and `copy` keep their Go names and read as they do in Go
 ([Built-in Functions](#built-in-functions)). A `range` loop becomes a `foreach` over `(index, value)`
-pairs; an index-only `for i := range s` becomes `foreach (var i in range(s))`, which counts the indexes
+pairs; an index-only `for i := range s` becomes `foreach (var i in range(len(s)))`, which counts the indexes
 and reads no element ([Loops, Range and Labels](#loops-range-and-labels)).
 
 Go's type names stay readable too. Go's `int` appears as C# `nint`, a native-sized integer. Sized names
@@ -4467,7 +4487,7 @@ constant calls `.slice`* below).
 A write through either slice shows through the other, as in Go. In this example `base` is a C#
 keyword, so the variable appears as `@base`
 ([Names and Glyphs](#reading-converted-code-names-and-glyphs)).
-<!-- The rule: src/go2cs/convSliceExpr.go:383 `func (v *Visitor) sliceBoundsNeedMethod(sliceExpr *ast.SliceExpr) bool {` (a bound that is not a constant within int32 takes the method) and :416 `func (v *Visitor) sliceMethodCall(ident string, sliceExpr *ast.SliceExpr) (string, bool) {`; e.g. src/tests/Behavioral/SliceNilVsEmpty/main.cs.target:48 `trim = trim.slice(0, len(trim) - 1);`. -->
+<!-- The rule: src/go2cs/convSliceExpr.go:482 `func (v *Visitor) sliceBoundsNeedMethod(sliceExpr *ast.SliceExpr) bool {` (a bound that is not a constant within int32 takes the method) and :515 `func (v *Visitor) sliceMethodCall(ident string, sliceExpr *ast.SliceExpr) (string, bool) {`; e.g. src/tests/Behavioral/SliceNilVsEmpty/main.cs.target:48 `trim = trim.slice(0, len(trim) - 1);`. -->
 
 <!-- source: src/tests/Behavioral/SliceAliasing/main.go:18-26 -->
 ```go
@@ -4481,7 +4501,7 @@ d[0] = 42
 base[3] = 43
 fmt.Println(base[2], d[1])
 ```
-<!-- source: src/tests/Behavioral/SliceAliasing/main.cs.target:12-19 -->
+<!-- source: src/tests/Behavioral/SliceAliasing/main.cs.target:8-15 -->
 ```csharp
 var @base = new slice<uint32>(6);
 var d = @base[2..5];
@@ -4512,26 +4532,22 @@ y := append(x, 1, 2, 3)
 y[0] = 999
 fmt.Println(base[2], y[0], len(y), cap(y))
 ```
-<!-- source: src/tests/Behavioral/SliceAliasing/main.cs.target:7-50 -->
+<!-- source: src/tests/Behavioral/SliceAliasing/main.cs.target:7-46 -->
 ```csharp
 internal static partial void run() {
-    var wᴷ = new stackAppend<uint32>();
-    var xᴷ = new stackAppend<uint32>();
 …
     var w = @base[2..4];
-    var x = append(wᴷ, w, (uint32)500);
+    var x = append(w, (uint32)500);
     x[0] = 501;
     fmt.Println(@base, len(x), cap(x));
 
-    var y = append(xᴷ, x, (uint32)1, (uint32)2, (uint32)3);
+    var y = append(x, (uint32)1, (uint32)2, (uint32)3);
     y[0] = 999;
     fmt.Println(@base[2], y[0], len(y), cap(y));
 ```
 
 `w` has length 2 and room for two more, so `x` still shares `base`, and `x[0] = 501` changes `base[2]`.
-`y` needs more room than `x` has, so `y[0] = 999` leaves `base[2]` at `501`. `wᴷ` and `xᴷ` are stack
-buffers (see *An append Go keeps on the stack gets a stack buffer* below). Neither is taken here,
-because `w` and `x` are not empty, so both calls are ordinary appends. `run` is `partial` because the Go
+`y` needs more room than `x` has, so `y[0] = 999` leaves `base[2]` at `501`. `run` is `partial` because the Go
 function is marked `//go:noinline`
 ([A `partial` method with a body keeps its own frame](#a-partial-method-with-a-body-keeps-its-own-frame)).
 
@@ -4550,11 +4566,42 @@ a 32-byte backing store in the frame of the function that appends. At the variab
 empty slice that must grow, and whose new length fits in 32 bytes, takes that buffer as its backing array. Which appends
 qualify is the Go compiler's decision, so the converter reads it from the compiler's own escape-analysis
 output. The function then declares one golib `stackAppend<T>` per such variable at its entry, named after
-the variable with the suffix `ᴷ`, and passes it as `append`'s first argument, as `wᴷ` and `xᴷ` above.
+the variable with the suffix `ᴷ`, and passes it as `append`'s first argument:
+
+<!-- source: src/tests/Behavioral/StackAppendBackingStore/main.go:13-20 -->
+```go
+func loopCaps() {
+	var x []int64
+	for i := 0; i < 5; i++ {
+		x = append(x, int64(i))
+		fmt.Print(cap(x), " ")
+	}
+	fmt.Println()
+}
+```
+<!-- source: src/tests/Behavioral/StackAppendBackingStore/main.cs.target:7-16 -->
+```csharp
+internal static partial void loopCaps() {
+    var xᴷ = new stackAppend<int64>();
+
+    slice<int64> x = default;
+    for (nint i = 0; i < 5; i++) {
+        x = append(xᴷ, x, (int64)i);
+        fmt.Print(cap(x), " ");
+    }
+    fmt.Println();
+}
+```
+
+Both print `4 4 4 4 8`, where growth alone gives `1 2 4 4 8`. The converter emits the buffer only when
+`-stack-append` is on, which it is by default for the standard library and `-tests` conversions, whose tests
+compare against Go's own. A plain or `-recurse` conversion emits plain `append(x, v)` unless it passes
+`-stack-append=on`: golib's buffer is a heap array, so the buffer changes what `cap()` reads, never how many
+allocations a program makes ([`-stack-append`](CommandLine.md#option-stack-append)).
 golib's `append` for this form is a small inlined head that only checks whether the append may take the
 buffer; the take itself, `appendBuffered`, is never inlined, so the first buffer does not stay reachable
 after the slice outgrows it. Any other append goes on as an ordinary append.
-<!-- The head and the take: src/core/golib/stackAppend.cs:128 `public static slice<T> append<T>(in stackAppend<T> buffer, slice<T> slice, params ReadOnlySpan<T> elems)` (marked AggressiveInlining on the line before) and :138 `private static slice<T> appendBuffered<T>(in stackAppend<T> buffer, slice<T> slice, ReadOnlySpan<T> elems)` (marked NoInlining on the line before). Harvest: src/go2cs/stackAppendHints.go. -->
+<!-- The head and the take: src/core/golib/stackAppend.cs:141 `public static slice<T> append<T>(in stackAppend<T> buffer, slice<T> slice, params ReadOnlySpan<T> elems)` (marked AggressiveInlining on the line before) and :151 `private static slice<T> appendBuffered<T>(in stackAppend<T> buffer, slice<T> slice, ReadOnlySpan<T> elems)` (marked NoInlining on the line before). Harvest: src/go2cs/stackAppendHints.go. -->
 
 **A buffered slice that escapes in one statement moves to the heap there.** Go 1.26 also gives the buffer
 to a variable whose only escape is one statement outside its loops: a `return` of it, an assignment of
@@ -4587,8 +4634,8 @@ internal static partial (slice<byte>, slice<int16>) movedPair(nint n) {
         a = append(aᴷ, a, (byte)i);
         w = append(wᴷ, w, (int16)i);
     }
-    a = move2heap(aᴷ, a);
-    w = move2heap(wᴷ, w);
+    a = builtin.move2heap(aᴷ, a);
+    w = builtin.move2heap(wᴷ, w);
     return (a, w);
 }
 ```
@@ -4612,13 +4659,13 @@ omitted low bound is written as the `0` it means, so `arr[:n:n]` starts at 0. `.
 (`nint`), so an `int` bound passes as is. Here `n` is a `uintptr`, so it is cast to `nint`:
 `arr.slice(0, (nint)(n), (nint)(n))`.
 <!-- source: src/tests/Behavioral/SliceAliasing/main.go:51 and src/tests/Behavioral/SliceAliasing/main.cs.target:40; src/tests/Behavioral/Slice3IndexWideBound/main.go:19 and src/tests/Behavioral/Slice3IndexWideBound/main.cs.target:13 -->
-<!-- A three-index bound is cast only when it is wide or unsigned (uint, uint32, uint64, uintptr, int64): src/go2cs/convSliceExpr.go:455 `func (v *Visitor) castWideIntegerToNint(expr ast.Expr) string {`. `arr[:n:n]` over a `uintptr` n: Slice3IndexWideBound/main.cs.target:12 `var a = arr.slice(0, (nint)(n), (nint)(n));`; a `nint` bound passes uncast, main.cs.target:20 `var e = arr.slice(0, k, k);`, and so does `len(anys)`, src/tests/Behavioral/AppendUntypedConst/main.cs.target:36 `anys = append(anys.slice(0, len(anys), len(anys)), (any)(data));`. The method: src/core/golib/slice.cs:1871 `public static slice<T> slice<T>(this in slice<T> slice, nint low, nint high, nint max)`. -->
+<!-- A three-index bound is cast only when it is wide or unsigned (uint, uint32, uint64, uintptr, int64): src/go2cs/convSliceExpr.go:554 `func (v *Visitor) castWideIntegerToNint(expr ast.Expr) string {`. `arr[:n:n]` over a `uintptr` n: Slice3IndexWideBound/main.cs.target:12 `var a = arr.slice(0, (nint)(n), (nint)(n));`; a `nint` bound passes uncast, main.cs.target:20 `var e = arr.slice(0, k, k);`, and so does `len(anys)`, src/tests/Behavioral/AppendUntypedConst/main.cs.target:31 `anys = append(anys.slice(0, len(anys), len(anys)), (any)(data));`. The method: src/core/golib/slice.cs:2119 `public static slice<T> slice<T>(this in slice<T> slice, nint low, nint high, nint max)`. -->
 
 **A nil slice is the default value.** `var zero []byte` becomes `slice<byte> zero = default;`, and
 `zero == nil` stays `zero == nil`, which binds `slice<T>`'s `operator ==(slice<T>, NilType)`. `default` is
 C#'s default value for the type. For `slice<T>` that is a slice with no backing array, which is Go's nil.
 <!-- source: src/tests/Behavioral/SliceNilVsEmpty/main.go:15-16 and src/tests/Behavioral/SliceNilVsEmpty/main.cs.target:13-14 -->
-<!-- slice<T> is a struct (src/core/golib/slice.cs:214#09652a); IsNil is `m_array is null` (slice.cs:238#4db499). -->
+<!-- slice<T> is a struct (src/core/golib/slice.cs:247#09652a); IsNil is `m_array is null` (slice.cs:271#4db499). -->
 
 An empty literal such as `[]byte{}` becomes `slice<byte>([])`. It has a backing array, a shared empty one,
 so it is not nil, as in Go, and allocates nothing. See [Nil and Zero Values](#nil-and-zero-values).
@@ -4628,7 +4675,7 @@ so it is not nil, as in Go, and allocates nothing. See [Nil and Zero Values](#ni
 elements. The converter adds `.Clone()` wherever Go copies an array: assignment, parameters, results and
 the other places Go copies a value. So `d := garr` becomes `var d = garr.Clone();`.
 <!-- source: src/tests/Behavioral/ArrayPassByValue/ArrayPassByValue.go:53 and src/tests/Behavioral/ArrayPassByValue/ArrayPassByValue.cs.target:52 -->
-<!-- The array-copy claim is scoped to "Go's array copy sites": a fixed array reached only through an embedded (promoted) struct field is not seen by the value-clone stamping, so a by-value copy of such a struct leaves the array backing shared (src/go2cs/arrayCloneOperations.go:44-52#9c92a3, :80-83#a7773d). -->
+<!-- The array-copy claim covers an array reached only through an embedded (promoted) struct field as well: the value-clone stamping walks embedded value fields like any other (src/go2cs/arrayCloneOperations.go:64-72#f365db, :105-110#05ed8b), guarded by the EmbeddedArrayCopy behavioral test. -->
 
 An array parameter is cloned on entry, so the callee's writes stay local, as in Go:
 
@@ -4642,7 +4689,7 @@ func test(a [2]string) {
 	fmt.Println(a[0], a[1])
 }
 ```
-<!-- source: src/tests/Behavioral/ArrayPassByValue/ArrayPassByValue.cs.target:92-98 -->
+<!-- source: src/tests/Behavioral/ArrayPassByValue/ArrayPassByValue.cs.target:94-100 -->
 ```csharp
 internal static void test(/*[2]*/ array<@string> a) {
     a = a.Clone();
@@ -4716,14 +4763,15 @@ internal static array<byte> valueCopy(slice<byte> src) {
 own storage. `Ꮡ(…)` is go2cs's address-of, Go's `&`, and gives a golib pointer box `ж<array<byte>>`;
 `d.Value` reads through the box ([Pointers](#pointers)). The box holds the window, and the window still
 points at `dst`'s backing array, so the writes in `writeThrough` land in the caller's slice, as in Go.
-<!-- array<T>.Alias windows source.m_array without copying: src/core/golib/array.cs:264-272#64b2a0. -->
+<!-- array<T>.Alias windows source.m_array without copying: src/core/golib/array.cs:267-275#64b2a0. -->
 
-**Variadic parameters are spans.** A Go `...T` parameter becomes `params ꓸꓸꓸT`. The glyph `ꓸꓸꓸ` stands
-for Go's `...`, and `ꓸꓸꓸT` is a file-level alias for C# `Span<T>`. The parameter is renamed with a `ʗp`
-suffix, which marks an incoming parameter the body redeclares, so the body can declare the Go name `xs`
-as a slice ([Names and Glyphs](#reading-converted-code-names-and-glyphs)).
-<!-- A type-parameter element type has no legal alias name and keeps `params Span<T>`. -->
-<!-- The ʗp suffix is also used for a boxed VALUE parameter (src/go2cs/convFuncLit.go:679#b268ee, :726#0e4ad6, :800#075a45), so it is not glossed as "pack"; glyph table: this page's Reading Converted Code section (#reading-converted-code-names-and-glyphs). -->
+**Variadic parameters are packs.** A Go `...T` parameter becomes `params ꓸꓸꓸT`. The glyph `ꓸꓸꓸ` stands
+for Go's `...`, and `ꓸꓸꓸT` is a file-level alias for golib's [`variadic<T>`](../src/core/golib/variadicPack.cs),
+a stack-only pack of the arguments that, for a spread call `f(s...)`, carries the caller's slice `s` itself.
+The parameter is renamed with a `ʗp` suffix, which marks an incoming parameter the body redeclares, so
+the body can declare the Go name `xs` as a slice ([Names and Glyphs](#reading-converted-code-names-and-glyphs)).
+<!-- A type-parameter element type has no legal alias name and keeps `params variadic<T>`. -->
+<!-- The ʗp suffix is also used for a boxed VALUE parameter (src/go2cs/convFuncLit.go:711#b268ee, :758#0e4ad6, :832#075a45), so it is not glossed as "pack"; glyph table: this page's Reading Converted Code section (#reading-converted-code-names-and-glyphs). -->
 
 <!-- source: src/tests/Behavioral/VariadicPackPassThrough/VariadicPackPassThrough.go:10-19 -->
 ```go
@@ -4740,12 +4788,12 @@ func forward(xs ...int) {
 ```
 <!-- source: src/tests/Behavioral/VariadicPackPassThrough/VariadicPackPassThrough.cs.target:5-21 -->
 ```csharp
-using ꓸꓸꓸnint = Span<nint>;
+using ꓸꓸꓸnint = variadic<nint>;
 
 partial class main_package {
 
 internal static void bump(params ꓸꓸꓸnint xsʗp) {
-    var xs = xsʗp.sslice();
+    var xs = xsʗp.slice();
 
     foreach (var i in range(len(xs))) {
         xs[i] += 10;
@@ -4753,19 +4801,26 @@ internal static void bump(params ꓸꓸꓸnint xsʗp) {
 }
 
 internal static void forward(params ꓸꓸꓸnint xsʗp) {
-    var xs = xsʗp.sslice();
+    var xs = xsʗp;
 
     bump(xs.ꓸꓸꓸ);
 }
 ```
 
-`xsʗp.sslice()` gives golib's [`sslice<T>`](../src/core/golib/sslice.cs): a stack-only view of the span
-that allocates nothing. The converter uses it when the function only reads the pack, copies from it, or
-passes it on to another call, as `forward` does. Passing it on keeps it inside the call chain. `bump`'s
-index-only `for i := range xs` becomes `foreach (var i in range(xs))`, which reads no element.
+`xsʗp.slice()` gives the pack as a `slice<T>`. For a spread call it is the caller's slice itself, as Go
+passes it, so `bump`'s writes land in the caller's storage; for loose arguments, `bump(1, 2)`, it is a
+fresh slice of them. `forward` only passes its pack on, so it binds the pack itself, `var xs = xsʗp;`,
+and `bump` receives the same pack. `bump`'s index-only `for i := range xs` becomes
+`foreach (var i in range(len(xs)))`, which reads no element.
+<!-- The element write takes the heap form because C# may hand an all-constant argument list of a number type over as
+     read-only static data: an element write never goes through the view of a pack whose element type is a basic
+     non-string type or a type parameter (src/go2cs, the variadic view proof; golib variadicPack.cs, IsCompilerStorage). -->
 
-**A spread passes the slice itself.** `bump(xs...)` becomes `bump(xs.ꓸꓸꓸ)`. `.ꓸꓸꓸ` is a property on
-both `slice<T>` and `sslice<T>` that returns the slice's own storage as a `Span<T>`. So the writes in
+A function that only reads the pack or copies from it binds `xsʗp.sslice()` instead: golib's
+[`sslice<T>`](../src/core/golib/sslice.cs), a stack-only view of the pack's elements that allocates nothing.
+
+**A spread passes the slice itself.** `bump(xs...)` becomes `bump(xs.ꓸꓸꓸ)`. `.ꓸꓸꓸ` on a `slice<T>`
+returns a `variadic<T>` pack that carries the slice, and on a pack it returns the pack. So the writes in
 `bump` reach the caller's `a`, as in Go:
 
 <!-- source: src/tests/Behavioral/VariadicPackPassThrough/VariadicPackPassThrough.go:61-64 -->
@@ -4775,9 +4830,9 @@ func main() {
 	forward(a...)
 	fmt.Println("forward wrote through:", a)
 ```
-<!-- source: src/tests/Behavioral/VariadicPackPassThrough/VariadicPackPassThrough.cs.target:90-93 -->
+<!-- source: src/tests/Behavioral/VariadicPackPassThrough/VariadicPackPassThrough.cs.target:91-94 -->
 ```csharp
-internal static void Main() {
+internal static void main() {
     var a = slice<nint>([1, 2, 3]);
     forward(a.ꓸꓸꓸ);
     fmt.Println("forward wrote through:", a);
@@ -4788,13 +4843,14 @@ Both languages print `forward wrote through: [11 12 13]`. Spreading into `append
 operand: a `slice<T>` operand is taken by reference (`in`) as the slice it is, never boxed to an interface,
 and an `sslice<T>` pack is read as the span it already is, so the spread itself copies nothing but the
 appended elements.
-<!-- The overloads: src/core/golib/builtin.cs:543 `public static slice<T> appendꓸꓸꓸ<T>(slice<T> slice, in slice<T> elems)` and :556 `public static slice<T> appendꓸꓸꓸ<T>(slice<T> slice, in sslice<T> elems)`; the ISlice<T> form, :530 `public static slice<T> appendꓸꓸꓸ<T>(slice<T> slice, ISlice<T> elems)`, remains for other operands. -->
+<!-- The overloads: src/core/golib/builtin.cs:552 `public static slice<T> appendꓸꓸꓸ<T>(slice<T> slice, in slice<T> elems)` and :565 `public static slice<T> appendꓸꓸꓸ<T>(slice<T> slice, in sslice<T> elems)`; the ISlice<T> form, :539 `public static slice<T> appendꓸꓸꓸ<T>(slice<T> slice, ISlice<T> elems)`, remains for other operands. -->
 <!-- source: src/tests/Behavioral/VariadicPackPassThrough/VariadicPackPassThrough.go:31 and src/tests/Behavioral/VariadicPackPassThrough/VariadicPackPassThrough.cs.target:36 -->
-<!-- .ꓸꓸꓸ: src/core/golib/slice.cs:655#e07a2f and src/core/golib/sslice.cs:52#6c6c7d. -->
+<!-- .ꓸꓸꓸ: src/core/golib/slice.cs:779#81596c, src/core/golib/variadicPack.cs:99#61d117 and src/core/golib/sslice.cs:53#6c6c7d. -->
 
-**Any other use of the pack copies it to the heap.** When the function keeps, returns or captures its
-pack, or grows it with `append` or writes into it with `copy`, the body binds `xsʗp.slice()` instead, a
-heap `slice<T>` copy:
+**Any other use of the pack binds the heap slice.** When the function keeps, returns or captures its
+pack, or grows it with `append` or writes into it with `copy`, the body binds `xsʗp.slice()`. For a
+spread that is the caller's slice, so `keep(a...)` returns `a` itself, as in Go; for loose arguments it is
+a fresh `slice<T>`:
 
 <!-- source: src/tests/Behavioral/VariadicPackPassThrough/VariadicPackPassThrough.go:53 -->
 ```go
@@ -4808,11 +4864,11 @@ internal static slice<nint> keep(params ꓸꓸꓸnint xsʗp) {
     return xs;
 }
 ```
-<!-- The refused shapes (append INTO the pack, copy's destination, return, capture): VariadicPackPassThrough.go:44-55#5e7453 and cs.target:51-74 (`into` and `copyInto` bind `xsʗp.slice()`). -->
+<!-- The refused shapes (append INTO the pack, copy's destination, return, capture): VariadicPackPassThrough.go:44-55#a6331f and cs.target:51-74 (`into` and `copyInto` bind `xsʗp.slice()`). -->
 
 More on variadic parameters:
 [Reference → Multi-Result Values and Comma-Ok Forms](ConversionStrategies-Reference/multi-result-and-comma-ok.md#multi-result-values-and-comma-ok-forms).
-<!-- Known divergence, kept out of the summary body: a callee that binds `.slice()` (for example `keep`) works on a copy, so a spread of a caller's slice into it does not let its element writes or its returned slice reach the caller's storage as Go's would. VariadicPackPassThrough.go:44-48#b4876c records it as a pre-existing divergence that test does not claim to fix. -->
+<!-- A spread into a callee that binds `.slice()` shares the caller's storage: src/tests/Behavioral/VariadicSpreadHeapAlias (pass-on, slicing, return, append within and past capacity, closure, boxing, nil, empty and no arguments, forwarding), output-compared with Go. Before the variadic<T> pack such a callee worked on a copy. -->
 <!-- Length: this section runs past the usual budget because it covers two types, their copy rules and variadic packs; the owner's review asks for complete, self-standing examples over short fragments. -->
 
 **Full detail:** [Reference → Slices and Arrays](ConversionStrategies-Reference/slices-and-arrays.md#slices-and-arrays) — named slice and array wrappers, keyed and sparse literals, declared-length array literals, zero-value element construction, every array clone site and deep copy, and nil-versus-empty identity.
@@ -4941,7 +4997,7 @@ fmt.Println("pre boxed any target")
 ```
 <!-- source: src/tests/Behavioral/StringLiteralHoisting/main.cs.target:51, 70, 101 -->
 ```csharp
-internal static void Main() {
+internal static void main() {
 …
     fmt.Println("pre boxed any target");
 …
@@ -5052,7 +5108,7 @@ func prefix(buf []byte) bool {
 	return string(buf[3:6]) == " /x"
 }
 ```
-<!-- source: src/tests/Behavioral/SStringElision/main.cs.target:212-220 -->
+<!-- source: src/tests/Behavioral/SStringElision/main.cs.target:211-219 -->
 ```csharp
 internal static bool prefix(slice<byte> buf) {
     if (len(buf) < 6) {
@@ -5078,7 +5134,7 @@ func returnedString() string {
 	return r
 }
 ```
-<!-- source: src/tests/Behavioral/SStringElision/main.cs.target:178-182 -->
+<!-- source: src/tests/Behavioral/SStringElision/main.cs.target:177-181 -->
 ```csharp
 internal static @string returnedString() {
     var b = slice<byte>("returned"u8);
@@ -5104,7 +5160,7 @@ fmt.Println(fmt.Sprintf("xxx"u8));
 
 Go's `func Sprintf(format string, a ...any) string` is declared this way in the converted `fmt` package:
 
-<!-- source: src/core/fmt/print.cs:268-269 and :276 -->
+<!-- source: src/core/fmt/print.cs:268-276 -->
 ```csharp
 public static @string Sprintf(sstring format, params ꓸꓸꓸany aʗp) {
     var a = aʗp.slice();
@@ -5113,7 +5169,7 @@ public static @string Sprintf(sstring format, params ꓸꓸꓸany aʗp) {
 ```
 
 The `sstring` parameter is what asks the generators for the twin. `params ꓸꓸꓸany aʗp` is Go's variadic
-`a ...any`: `ꓸꓸꓸany` is the file's alias for `Span<any>`, the `ʗp` suffix marks the raw incoming pack,
+`a ...any`: `ꓸꓸꓸany` is the file's alias for `variadic<any>`, the `ʗp` suffix marks the raw incoming pack,
 and the first line of the body turns it into the slice `a` that the Go code uses.
 [Functions and Methods](#functions-and-methods) covers variadic parameters.
 
@@ -5254,7 +5310,7 @@ func main() {
 ```
 <!-- source: src/tests/Behavioral/MapMutateDuringRange/main.cs.target:17-26, 32 -->
 ```csharp
-internal static void Main() {
+internal static void main() {
     var insert = new map<@string, nint>{["a"] = 1, ["b"] = 2, ["c"] = 3};
     nint visited = 0;
     foreach (var (k, v) in insert) {
@@ -5274,10 +5330,10 @@ when the loop starts, and re-reads each value as it arrives: an entry deleted be
 skipped, an overwritten value is seen at its current value, and an entry added during the walk is not
 visited. Each range starts its walk at a random entry, as Go's does.
 [Loops, Range and Labels](#loops-range-and-labels) covers `range` over other types.
-<!-- The snapshot: src/core/golib/map.cs:1085 `private static IEnumerator<KeyValuePair<TKey, TValue>> enumerateStore(NilKeyDictionary store)`. -->
+<!-- The snapshot: src/core/golib/map.cs:1087 `private static IEnumerator<KeyValuePair<TKey, TValue>> enumerateStore(NilKeyDictionary store)`. -->
 
-Go's package functions become static methods of a class for the package, and `main` becomes `Main`, the C#
-entry point ([Package Conversion](#package-conversion)). `"insert visited:"` stays a plain C# literal: it is passed to
+Go's package functions become static methods of a class for the package, and `main` keeps its name; the C#
+entry point is generated ([Package Conversion](#package-conversion)). `"insert visited:"` stays a plain C# literal: it is passed to
 `fmt.Println` as an `any` value, so [go2cs-gen](#source-generators) intercepts the call and boxes it once as a Go string, not on
 every call ([Strings](#strings-string-and-sstring), [Empty Interface](#empty-interface-any)).
 
@@ -5322,7 +5378,7 @@ func main() {
 ```
 <!-- source: src/tests/Behavioral/NilMapOperations/main.cs.target:24-46, 54 -->
 ```csharp
-internal static void Main() {
+internal static void main() {
     map<@string, nint> m = default;
 
     fmt.Println(m["a"]);
@@ -5458,14 +5514,14 @@ func main() {
 ```
 <!-- source: src/tests/Behavioral/MapStringBytesLookup/main.cs.target:7-41 -->
 ```csharp
-internal static void Main() {
+internal static void main() {
 …
     var w = new map<@string, nint>{};
     var k = slice<byte>("alpha"u8);
     w[((@string)k)] = 42;
     k[0] = (byte)'Z';
     fmt.Println(w["alpha"], len(w));
-    var (_, hit) = w[tmpstring(k), ꟷ];
+    var (_, hit) = w[builtin.tmpstring(k), ꟷ];
     fmt.Println(hit);
 …
 }
@@ -5503,7 +5559,7 @@ Calling the constraint's methods on the type parameter works as in Go. A generic
 only where its body uses the parameter as that interface, as `totalArea` does; otherwise the clause is left
 out, because it would refuse a pointer type argument (see *A pointer type argument goes in through adapters*
 below):
-<!-- clause dropped when unneeded: src/go2cs/methodSetConstraintNeed.go:17-41 `So the clause is emitted only where the body NEEDS it`, read at src/go2cs/constraintOperations.go:1518 `!v.methodSetConstraintNeeded(fn, i)` -->
+<!-- clause dropped when unneeded: src/go2cs/methodSetConstraintNeed.go:17-41 `So the clause is emitted only where the body NEEDS it`, read at src/go2cs/constraintOperations.go:1529 `!v.methodSetConstraintNeeded(fn, i)` -->
 
 <!-- source: src/tests/Behavioral/GenericInterfaceConstraint/GenericInterfaceConstraint.go:12-59 -->
 ```go
@@ -5549,7 +5605,7 @@ interface, `<declaration>_<parameter>`: `func Show[T interface{ Name() string }]
 `interface Show_T` and takes `where T : Show_T`. A constraint that names its own parameter,
 `type Ord[T interface{ Less(T) bool }]`, lifts to a generic interface, `where T : Ord_T<T>`
 ([Reference → Generic Constraints](ConversionStrategies-Reference/generic-constraints.md#method-set-interface-constraints-bind-the-interface-directly-pointer-instantiations-project-through-the-adapter)).
-<!-- src/tests/Behavioral/InlineConstraintLift/main.go:22 `func Show[T interface{ Name() string }](t T) string` -> main.cs.target:21 `public partial interface Show_T /*dyn*/ {` and :30 `where T : Show_T`; ord.go:7 `type Ord[T interface{ Less(T) bool }] struct{ v T }` -> ord.cs.target:10 `where T : Ord_T<T>`. Naming: src/go2cs/visitFuncDecl.go:483 `name = owner + "_" + name`. -->
+<!-- src/tests/Behavioral/InlineConstraintLift/main.go:22 `func Show[T interface{ Name() string }](t T) string` -> main.cs.target:21 `public partial interface Show_T /*dyn*/ {` and :30 `where T : Show_T`; ord.go:7 `type Ord[T interface{ Less(T) bool }] struct{ v T }` -> ord.cs.target:10 `where T : Ord_T<T>`. Naming: src/go2cs/visitFuncDecl.go:485 `name = owner + "_" + name`. -->
 
 **A pointer type argument goes in through adapters.** In Go, `totalArea(circles)` with a `[]*Circle`
 simply infers `S = *Circle`. In C#, a Go pointer is golib's heap box `ж<Circle>` ([Pointers](#pointers)),
@@ -5589,7 +5645,7 @@ public static float64 Area(this ref Circle c) {
 …
     var shapes = slice<Shape>([new CircleжShape(Ꮡ(new Circle(R: 1D))), new SquareжShape(Ꮡ(new Square(S: 2D)))]);
 …
-    fmt.Printf("circles: %.2f\n"u8, totalArea(widen<ж<Circle>, Shape>(circles, elemᴛ0 => new CircleжShape(elemᴛ0))));
+    fmt.Printf("circles: %.2f\n"u8, totalArea(builtin.widen<ж<Circle>, Shape>(circles, elemᴛ0 => new CircleжShape(elemᴛ0))));
 …
     fmt.Printf("shapes: %.2f\n"u8, totalArea(shapes));
 ```
@@ -5598,7 +5654,10 @@ public static float64 Area(this ref Circle c) {
 `Ꮡ(…)` takes an address, as Go's `&` does, and `.slice()` turns a C# array into a golib slice
 ([Slices and Arrays](#slices-and-arrays)). The ᴛ in `elemᴛ0` marks a name the converter makes up, here the
 adapter lambda's parameter ([Reading Converted Code](#reading-converted-code-names-and-glyphs)). Each
-adapter holds the original box, so a method called through it acts on the same `Circle`. A `[]Shape`
+adapter holds the original box, so a method called through it acts on the same `Circle`. The adapters
+sit in a new slice, though, so a callee that writes the slice itself (assigns an element, appends, sorts)
+would write the copy: go2cs refuses such a call by name with
+[`GO2CS2006`](DiagnosticCodes.md) instead of converting it. A `[]Shape`
 argument already satisfies the constraint, so `totalArea(shapes)` stays as Go writes it.
 
 **An operator type set becomes `System.Numerics` operator interfaces**, so `+`, `==` and `<` compile on
@@ -5700,7 +5759,7 @@ public static void Push<T>(this ref Stack<T> s, T element)
 public static (T, bool) Pop<T>(this ref Stack<T> s)
     where T : /* ~int | ~string */ IAdditionOperators<T, T, T>, IEqualityOperators<T, T, bool>, IComparisonOperators<T, T, bool>, new()
 {
-    T zero = GoZero<T>();
+    T zero = builtin.GoZero<T>();
     if (len(s.elements) == 0) {
         return (zero, false);
     }
@@ -5723,7 +5782,7 @@ and builds the zero value of a struct whose `default` is not Go's zero value. Th
 cannot hold a negative one, so Go's out-of-range panic could be lost. A bound that is not a constant within
 `int` goes to golib's `slice` method, which checks it as Go does. The result shares the backing array as Go's `s[:i]` does, and does
 not copy ([Slices and Arrays](#slices-and-arrays)).
-<!-- GoZero<T>() for a type parameter: src/go2cs/visitArrayType.go:347-364 `func (v *Visitor) typeParamZero(t types.Type) string`; golib: src/core/golib/builtin.cs:1625 `public static T GoZero<T>() =>`. Range vs slice method: src/go2cs/convSliceExpr.go:371-389 `func (v *Visitor) sliceBoundsNeedMethod(sliceExpr *ast.SliceExpr) bool` -->
+<!-- GoZero<T>() for a type parameter: src/go2cs/visitArrayType.go:347-364 `func (v *Visitor) typeParamZero(t types.Type) string`; golib: src/core/golib/builtin.cs:1658 `public static T GoZero<T>() =>`. Range vs slice method: src/go2cs/convSliceExpr.go:467-485 `func (v *Visitor) sliceBoundsNeedMethod(sliceExpr *ast.SliceExpr) bool` -->
 
 Using the type reads as in Go. Go's `int` is C# `nint`
 ([Integer Types and Arithmetic](#integer-types-and-arithmetic)). `Stack[int]{}` calls the constructor that
@@ -5839,7 +5898,7 @@ func describe[T any](label string) string {
 <!-- source: src/tests/Behavioral/GenericTypeInstantiation/GenericTypeInstantiation.cs.target:51-78 -->
 ```csharp
 internal static @string describe<T>(@string label) {
-    T zero = GoZero<T>();
+    T zero = builtin.GoZero<T>();
     _ = zero;
     return label;
 }
@@ -5861,15 +5920,15 @@ func halveN[Int ~int32 | ~int64](n Int) Int {
 	return Int(uint64(n) / 2)
 }
 ```
-<!-- source: src/tests/Behavioral/GenericTypeInference/GenericTypeInference.cs.target:241-248 -->
+<!-- source: src/tests/Behavioral/GenericTypeInference/GenericTypeInference.cs.target:259-266 -->
 ```csharp
 internal static Int halveN<Int>(Int n)
     where Int : /* ~int32 | ~int64 */ IAdditionOperators<Int, Int, Int>, ISubtractionOperators<Int, Int, Int>, IMultiplyOperators<Int, Int, Int>, IDivisionOperators<Int, Int, Int>, IIncrementOperators<Int>, IDecrementOperators<Int>, IUnaryNegationOperators<Int, Int>, IModulusOperators<Int, Int, Int>, IBitwiseOperators<Int, Int, Int>, IShiftOperators<Int, int, Int>, IEqualityOperators<Int, Int, bool>, IComparisonOperators<Int, Int, bool>, new()
 {
-    if (n <= ConvertToType<Int>(0)) {
+    if (n <= builtin.ConvertToType<Int>(0)) {
         return n;
     }
-    return ConvertToType<Int>(ConvertToUInt64<Int>(n) / 2);
+    return builtin.ConvertToType<Int>(builtin.ConvertToUInt64<Int>(n) / 2);
 }
 ```
 
@@ -5983,7 +6042,7 @@ partial struct point {
 
 internal static @string String(this point p) { return fmt.Sprintf("(%d,%d)"u8, p.x, p.y); }
 …
-internal static void Main() {
+internal static void main() {
 …
     Named n = new point(3, 4);
     fmt.Println(n.String());
@@ -6104,8 +6163,8 @@ Code in the importer then names the alias as `AliasImportLibꓸIntFn` where Go w
 ```csharp
 using AliasImportLib = AliasImportLib_package;
 …
-    AliasImportLibꓸIntFn f = (nint x) => x + 1;
-    AliasImportLibꓸBoxFn g = (AliasImportLib.Box b) => new AliasImportLib.Box(V: b.V * 2);
+    AliasImportLibꓸIntFn f = [GoFunc("main.func1")] (nint x) => x + 1;
+    AliasImportLibꓸBoxFn g = [GoFunc("main.func2")] (AliasImportLib.Box b) => new AliasImportLib.Box(V: b.V * 2);
 ```
 
 - `using AliasImportLib = AliasImportLib_package;` lets `AliasImportLib.` name the library's package class.
@@ -6186,6 +6245,50 @@ resolves all the way to the real type:
 A Go package becomes a C# `partial class` named `<name>_package` ([Package Conversion](#package-conversion)).
 Each Go function becomes a `static` method of that class. Each Go method becomes a C# extension method:
 the receiver is the first parameter, marked `this`, so a call such as `d.speak()` reads the same in both languages.
+
+**A library method's body stands in the package class, named `<Name>⁔`.** The body is the Go method as
+written: a static method beside its type, its receiver the first parameter (`/*this*/` marks it), and its name
+the Go name with U+2054 appended, a character no Go identifier can spell. So it shares the package class with
+the package's functions, types, constants and variables without colliding with any of them, and reads each of
+them bare, as Go does. A frame of the body is reported as the Go method (`time.Time.Month`), never with the
+suffix. The Go-named method is a one-line forwarder in the receiver type's **method holder**, a static class
+named for the package and the type (`timeᴛTime` holds the forwarders of `time.Time`). `package_info.cs`
+declares each holder and writes its forwarders, marked inlined and hidden from stack walks and the debugger's
+step-into, so every call, interface and method set reads the forwarder while the body is the method's one
+frame:
+
+<!-- source: src/tests/Behavioral/CrossPkgLib/lib.go:30 -->
+```go
+func (c Celsius) Add(d Celsius) Celsius { return c + d }
+```
+<!-- source: src/tests/Behavioral/CrossPkgLib/lib.cs.target:18 -->
+```csharp
+internal static Celsius Add⁔(/*this*/ Celsius c, Celsius d) { return c + d; }
+```
+<!-- source: src/tests/Behavioral/CrossPkgLib/package_info.cs:155-157 -->
+```csharp
+partial class CrossPkgLibᴛCelsius {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static Celsius Add(this Celsius c, Celsius d) => CrossPkgLib_package.Add⁔(c, d);
+}
+```
+
+The forwarder repeats the body's spelling, which `package_info.cs` reads through a `using static` of the package
+class repeated right after its namespace declaration, as each converted file declares it; a type the namespace
+hides is written through its class ([Reference → Shadowing](ConversionStrategies-Reference/shadowing.md)). A
+method expression (`Celsius.Add`) binds the body directly where the delegate's receiver matches it, and the
+forwarder's `ж<T>` twin otherwise. The forwarder and its twin are what go2cs-gen reads a Go method set from; the
+body is an ordinary static method, in no method set.
+
+**Package `main` keeps its methods in the package class.** A program has no consumer of its classes, so a
+type of `main` has its methods beside the package's functions, as the Go file reads. A method expression
+names the method through the package class, as Go names it through its type, under the delegate cast that
+picks its receiver (`((Func<ж<counter>, nint, nint>)(main_package.add))`): a bare name would bind a local of
+its name first. A type of `main` takes a holder, and its methods the `⁔` form, only where one of its methods
+is named like something the package's files read bare, which the method would hide from the whole package: a
+package-level name of `main`, a universe name such as `len`, the name of an import or a name a dot-imported
+package declares, or a member of golib's `builtin` class. The names the package's test files add count too, so
+the program and its tests agree on every holder. In the package class, `func (w words) len() int { return len(w) }`
+would call itself; as `len⁔` its body reads the built-in `len` bare.
 
 The receiver's C# form shows how the method uses it:
 
@@ -6295,7 +6398,7 @@ internal static @string show(this digest d) {
 ```
 
 Go's `int` is C# `nint` ([Integer Types and Arithmetic](#integer-types-and-arithmetic)). The index-only
-`range d.h` becomes `foreach` over golib's `range(d.h)`, which yields each index and reads no element
+`range d.h` becomes `foreach` over `range(len(d.h))`, which yields each index and reads no element
 ([Loops, Range and Labels](#loops-range-and-labels)). The pointer receiver `bump` needs no clone,
 because it works on the caller's own value.
 
@@ -6341,7 +6444,7 @@ public static (nint, nint) ReadOnlyRecv(this Box bʗp) {
     return (p.R.Min, p.Tag);
 }
 ```
-<!-- receiver reversion: commit 468ee62c6; censusFuncLocals origin "recv", src/go2cs/captureModeOperations.go:1779-1794 `A receiver ж-box A2 reverted (every address use feeds a ref-lowered position) has no box reason`; pinned by src/go2cs/recvRefLowering_test.go -->
+<!-- receiver reversion: commit 468ee62c6; censusFuncLocals origin "recv", src/go2cs/captureModeOperations.go:1877-1892 `A receiver ж-box A2 reverted (every address use feeds a ref-lowered position) has no box reason`; pinned by src/go2cs/recvRefLowering_test.go -->
 
 Either way the caller's value is untouched: `rb.BumpedRecv()` returns 16 and `rb.Tag` stays 6.
 
@@ -6389,7 +6492,7 @@ The first line of `initSelf` binds `r` as a C# `ref` to the boxed value, so the 
 `Ꮡr` is the pointer itself. For a nil box, golib's `DerefOrNull()` returns a null `ref`. The first read or
 write through `r` then fails, and golib reports it as Go's nil-pointer panic
 ([Implicit Pointer Dereferencing](#implicit-pointer-dereferencing)).
-<!-- DerefOrNull returns Unsafe.NullRef<T>() for a nil box; the NullReferenceException at first use maps to "invalid memory address or nil pointer dereference": src/core/golib/ж.PointerExtensions.cs:610#cf53a4 -->
+<!-- DerefOrNull returns Unsafe.NullRef<T>() for a nil box; the NullReferenceException at first use maps to "invalid memory address or nil pointer dereference": src/core/golib/ж.PointerExtensions.cs:614#cf53a4 -->
 
 **On a pointer, a call reads as it does in Go.** Besides its use as a name prefix, `Ꮡ` is also a golib
 function: `Ꮡ(value)` puts a value in a new box, like Go's `&`. So `&ring{…}` becomes `Ꮡ(new ring(…))`.
@@ -6405,7 +6508,7 @@ A box method such as `initSelf` takes the box directly. A `this ref` method such
 	c := &ring{data: 3}
 	b.linkTo(c)
 ```
-<!-- source: src/tests/Behavioral/ReceiverPointerValue/main.cs.target:48-57 -->
+<!-- source: src/tests/Behavioral/ReceiverPointerValue/main.cs.target:45-54 -->
 ```csharp
     var a = Ꮡ(new ring(data: 1));
     a.initSelf();
@@ -6414,7 +6517,7 @@ A box method such as `initSelf` takes the box directly. A `this ref` method such
     var c = Ꮡ(new ring(data: 3));
     b.linkTo(c);
 ```
-<!-- builtin Ꮡ: src/core/golib/builtin.cs:2469#d7402b (public static ж<T> Ꮡ<T>(T target)) -->
+<!-- builtin Ꮡ: src/core/golib/builtin.cs:2502#d7402b (public static ж<T> Ꮡ<T>(T target)) -->
 
 **A value method called on a pointer runs on a copy, as in Go, and the call is written as Go writes it.** Here
 `pb` points at `PeopleByAge`, a named slice type whose `Len` method has a value receiver, and `@new<T>()` is Go's
@@ -6477,13 +6580,13 @@ internal static int32 bump(ref int32 p, int32 delta) {
 public static int32 Add(this ж<Counter> Ꮡc, int32 delta) {
     ref var c = ref Ꮡc.DerefOrNull();
 
-    return bump(ref nonnil(ref c).n, delta);
+    return bump(ref builtin.nonnil(ref c).n, delta);
 }
 
 public static void Set(this ж<Counter> Ꮡc, int32 v) { (Ꮡc.Ꮡn).Value = v; }
 public static int32 Get(this ref Counter c) { return c.n; }
 
-internal static void Main() {
+internal static void main() {
     ref var c = ref heap(new Counter(), out var Ꮡc);
     Ꮡc.Set(100);
     fmt.Println("after Set:", c.Get());
@@ -6510,11 +6613,11 @@ Reading the C# piece by piece:
   ([Strings](#strings-string-and-sstring), [Empty Interface](#empty-interface-any)).
 <!-- box allocated once per literal per file: src/gen/go2cs-gen/LiteralInterceptorGenerator.cs:25-36 `the box the interceptor substitutes is allocated once per … literal per file` -->
 
-<!-- nonnil rationale: src/core/golib/builtin.cs:3007-3015#dd25ab (Go panics eagerly at &e.x; an interior reference over a null base faults nowhere at formation) -->
+<!-- nonnil rationale: src/core/golib/builtin.cs:3058-3066#dd25ab (Go panics eagerly at &e.x; an interior reference over a null base faults nowhere at formation) -->
 
 **Go's export rule becomes C# access.** A capitalized name is `public`, and any other name is `internal`
 ([Names and Glyphs](#reading-converted-code-names-and-glyphs)). So `Add` is `public` and `bump` is `internal`.
-The entry point `func main` becomes `internal static void Main()`.
+The entry point `func main` becomes `internal static void main()`.
 
 A method is `public` only when its type is emitted `public` too. That is an exported type, or an unexported
 type that an exported signature exposes. C# forbids a public member from exposing an internal type, so such
@@ -6549,8 +6652,8 @@ internal static nint /*total*/ sum(slice<nint> s) {
 
 `slice<nint>` is golib's Go slice of `int` ([Slices and Arrays](#slices-and-arrays)).
 
-**A variadic parameter is a `params` span.** The name `ꓸꓸꓸ` is made of a Unicode letter that looks like a dot,
-so it is a legal C# name that reads as Go's `...`. `ꓸꓸꓸnint` is a file-level alias for `Span<nint>`. The raw
+**A variadic parameter is a `params` pack.** The name `ꓸꓸꓸ` is made of a Unicode letter that looks like a dot,
+so it is a legal C# name that reads as Go's `...`. `ꓸꓸꓸnint` is a file-level alias for golib's `variadic<nint>`. The raw
 pack arrives with the `ʗp` suffix, as `xsʗp`, and the body binds the Go name `xs`:
 
 <!-- source: src/tests/Behavioral/VariadicPackPassThrough/VariadicPackPassThrough.go:21-27 -->
@@ -6565,7 +6668,7 @@ func sum(xs ...int) int {
 ```
 <!-- source: src/tests/Behavioral/VariadicPackPassThrough/VariadicPackPassThrough.cs.target:5-31 -->
 ```csharp
-using ꓸꓸꓸnint = Span<nint>;
+using ꓸꓸꓸnint = variadic<nint>;
 …
 internal static nint sum(params ꓸꓸꓸnint xsʗp) {
     var xs = xsʗp.sslice();
@@ -6580,11 +6683,12 @@ internal static nint sum(params ꓸꓸꓸnint xsʗp) {
 
 When every use of the pack stays inside the call, as here, `xs` is an `sslice<nint>`. That is a stack-only
 slice view, a C# `ref struct`, that allocates nothing. When the pack escapes the call, the body binds
-`xsʗp.slice()`, a heap `slice<nint>` copy ([Slices and Arrays](#slices-and-arrays)).
+`xsʗp.slice()`, a heap `slice<nint>`: the caller's slice for a spread, a fresh copy of loose arguments
+otherwise ([Slices and Arrays](#slices-and-arrays)).
 
 A call such as `sum(5)` stays `sum(5)`. Spreading a slice, `sum(a...)`, becomes `sum(a.ꓸꓸꓸ)`. The golib
-property `.ꓸꓸꓸ` returns a `Span` over the slice's own storage, so nothing is copied.
-<!-- source: src/tests/Behavioral/VariadicPackPassThrough/VariadicPackPassThrough.go:66 (fmt.Println("sum:", sum(a...), sum(), sum(5))) -> VariadicPackPassThrough.cs.target:95 (fmt.Println("sum:", sum(a.ꓸꓸꓸ), sum(), sum(5));); property: src/core/golib/slice.cs:654 (public Span<T> ꓸꓸꓸ => ToSpan()); sslice is a ref struct: src/core/golib/sslice.cs:19 -->
+property `.ꓸꓸꓸ` returns a `variadic<nint>` pack that carries the slice itself, so nothing is copied.
+<!-- source: src/tests/Behavioral/VariadicPackPassThrough/VariadicPackPassThrough.go:66 (fmt.Println("sum:", sum(a...), sum(), sum(5))) -> VariadicPackPassThrough.cs.target:95 (fmt.Println("sum:", sum(a.ꓸꓸꓸ), sum(), sum(5));); property: src/core/golib/slice.cs:690 (public variadic<T> ꓸꓸꓸ => new(this);); sslice is a ref struct: src/core/golib/sslice.cs:19 -->
 
 **An unnamed parameter gets a made-up name**, because C# requires one. A lone one is `_`, unless the
 body uses `_` as a discard (`_ = …`, or `case <-ch:` in a `select`), which a parameter named `_` would capture.
@@ -6601,7 +6705,7 @@ internal static void variadic(@string _Δp0, params ꓸꓸꓸnint ʗp) { }
 ```
 
 **Each `init` becomes a `[GoInit]` method.** `[GoInit]` is the project's alias for .NET's `[ModuleInitializer]`
-attribute, so .NET runs the method once, when the package's assembly loads. [Package Conversion](#package-conversion)
+attribute, so .NET runs the method once, before the first use of anything in the package's assembly. [Package Conversion](#package-conversion)
 explains how imported packages are made to initialize first. C# cannot declare two methods with the same
 name and signature, so the first `init` keeps its name and the rest take a `Δ` suffix and a number, counted across the whole package:
 
@@ -6631,7 +6735,7 @@ internal static slice<@string> order;
 ```
 
 A `u8` literal converts to `@string` implicitly, so `append` accepts it ([Strings](#strings-string-and-sstring)).
-<!-- source: src/tests/Behavioral/MultiFileInitOrder/b_second.cs.target:5 and :9 (initΔ2, initΔ3); main.cs.target:7 (initΔ4). [GoInit] is ModuleInitializerAttribute, aliased by each project's <Using ... Alias="GoInitAttribute" />: src/core/golib/golib.csproj:105, src/tests/Behavioral/MultiFileInitOrder/MultiFileInitOrder.csproj:131. implicit operator @string(ReadOnlySpan<byte>): src/core/golib/string.cs:541 -->
+<!-- source: src/tests/Behavioral/MultiFileInitOrder/b_second.cs.target:5 and :9 (initΔ2, initΔ3); main.cs.target:7 (initΔ4). [GoInit] is ModuleInitializerAttribute, aliased by each project's <Using ... Alias="GoInitAttribute" />: src/core/golib/golib.csproj:105, src/tests/Behavioral/MultiFileInitOrder/MultiFileInitOrder.csproj:131. implicit operator @string(ReadOnlySpan<byte>): src/core/golib/string.cs:552 -->
 
 Using a method as a value, such as `f := c.String`, is covered in
 [Function Values and Closures](#function-values-and-closures). Methods on generic types are covered in [Generics](#generics).
@@ -6724,9 +6828,11 @@ internal delegate nint reader();
 internal static nint sum(this reader f, nint extra) { return f() + extra; }
 ```
 
-**A named func type without methods usually has no declaration of its own.** Each use is written as the
-underlying `Func<…>` or `Action<…>`, because Go converts freely between a named func type and its
-underlying type. A comment marks where the declaration would be. In this example, `Stringy` as a return type is written `Func<@string>`.
+**A named func type without methods declares a delegate too.** `Stringy` is a Go type of its own, so it is
+a C# delegate of its own, and `%T` prints `main.Stringy`. Go converts freely between a defined func type and
+its unnamed signature; C# converts a value of one delegate type to another through golib's
+`NilSafeDelegateConversion`, which keeps a nil value nil. A func literal converts natively, so
+`returnsAFunction` returns its literal as it is ([Every defined func type declares its own delegate](ConversionStrategies-Reference/struct-types.md#every-defined-func-type-declares-its-own-delegate)).
 
 **A func literal used as a value becomes a lambda.** In the same example, `returnsAFunction` returns a
 literal, so the literal becomes the C# lambda `() => { … }`.
@@ -6744,10 +6850,10 @@ func returnsAFunction() Stringy {
 ```
 <!-- source: src/tests/Behavioral/LambdaFunctions/LambdaFunctions.cs.target:7-22 -->
 ```csharp
-// type Stringy is a methodless func type — rendered inline as its base delegate
+public delegate @string Stringy();
 …
-internal static Func<@string> returnsAFunction() {
-    return () => {
+internal static Stringy returnsAFunction() {
+    return [GoFunc("returnsAFunction.func1")] () => {
         fmt.Printf("Inner stringy function\n"u8);
         return "bar";
     };
@@ -6774,7 +6880,7 @@ func p2() {
 ```csharp
 internal static void p2() {
     nint @base = 10;
-    nint add(nint a, nint b) => a + b + @base;
+    [GoFunc("p2.func1")] nint add(nint a, nint b) => a + b + @base;
     @base = 20;
     fmt.Println("P2:", add(1, 2), add(3, 4));
 }
@@ -6805,7 +6911,7 @@ func p4() {
 ```csharp
 internal static void p4() {
     nint c = 0;
-    var next = () => {
+    var next = [GoFunc("p4.func1")] () => {
         c++;
         return c;
     };
@@ -6856,7 +6962,7 @@ partial struct Tally {
 …
 internal static void probeA1() {
     ref var t = ref heap<Tally>(new Tally(5, "s"), out var Ꮡt);
-    void bump() {
+    [GoFunc("probeA1.func1")] void bump() {
         Ꮡt.Value.total += 100;
     }
     bump();
@@ -6888,7 +6994,7 @@ internal static void probeA3() {
     ref var t = ref heap<Tally>(new Tally(5, "s"), out var Ꮡt);
     t.total += 2;
     var tʗ1 = t;
-    nint get() => tʗ1.total;
+    [GoFunc("probeA3.func1")] nint get() => tʗ1.total;
     fmt.Println("A3:", get());
 }
 ```
@@ -6925,7 +7031,7 @@ internal static void printName(this data d) {
     fmt.Println("Name =", d.name);
 }
 
-internal static void Main() {
+internal static void main() {
     var d = new data(name: "James");
     
     var dʗ1 = d;
@@ -7001,7 +7107,7 @@ first example in this section.
 Go has one loop keyword, `for`. The converter turns each Go loop into a C# `for`, `while` or `foreach`,
 chosen by the loop's shape, so a converted loop reads much like the original. Two things look new to a
 reader: a loop variable is sometimes copied so that each iteration gets its own, and a labeled `break` or
-`continue` becomes a `goto`. The small glyphs in these names (`ᐧ`, `Δ`, `ᴛ`, `ᴷ`, `Ꮡ`) are explained where
+`continue` becomes a `goto`. The small glyphs in these names (`ᐧ`, `Δ`, `ᴛ`, `Ꮡ`) are explained where
 they first appear here, and all of them are listed in [Reading Converted Code](#reading-converted-code-names-and-glyphs).
 
 <!-- Inline forms from src/tests/Behavioral/ForVariants/ForVariants.go:12#bc28dc, :22#cd38ed, :78#c027f4 -> ForVariants.cs.target:11#ca4701, :19#baeefa, :75#810daf -->
@@ -7064,7 +7170,7 @@ also declares, as `off` is here ([Shadowing](#short-variable-redeclaration-shado
 GenericTypeInference/GenericTypeInference.go:28 `for i, v := range s {` -> .cs.target:33 `foreach (var (i, v) in range(s)) {`; ArrayRangeSnapshot/ArrayRangeSnapshot.go:18#369a4d -> .cs.target:18#ad323e;
 StringByteSemantics/main.go:12#090d9f -> main.cs.target:9#6128a5; GenericTypeInference/GenericTypeInference.go:138#39c6b8 -> .cs.target:140#39492d;
 ChannelSendToClosed/ChannelSendToClosed.go:15#5e475c -> .cs.target:18#6aa335 (the source names the received value `i`; the table names it `v` so a reader does not take it for an index); RangeOverIntegerTypes/main.go:98#97be49 -> main.cs.target:77#07ce5b
-ΔRangeSnapshot: src/core/golib/array.cs:753#0365c4 (an allocation-free copy of the array for the loop).
+ΔRangeSnapshot: src/core/golib/array.cs:779#0365c4 (an allocation-free copy of the array for the loop).
 Moved to the reference (range over every integer type): the row `for i := range b` -> `foreach (var i in range<uint8>(b))`,
 RangeOverIntegerTypes/main.go:46#c9c2ff -> main.cs.target:28#ceff36 -->
 **Every `range` becomes a `foreach`.** Two range variables become a C# tuple, `var (i, v)`, and a blank `_` in the
@@ -7095,8 +7201,8 @@ VariadicPackPassThrough/VariadicPackPassThrough.go:11 `for i := range xs {`
 -> .cs.target:12 `foreach (var i in range(len(xs))) {`.
 The string control: src/go2cs/rangeIndexOnly_test.go:281 `expect("overString", "foreach (var (i, _) in str)")`;
 the nil pointer: :261 `expect("overNilPointer", "foreach (var i in range(nilp, 4))")`. -->
-<!-- The count range: src/go2cs/visitRangeStmt.go:832-833 `case isArrayPointee && rangedThroughPointer && derefdValue:`
-then `foreach (%s%s in range(%d))`, and :836 `foreach (%s%s in range(%s, %d))` for a pointer held in a variable.
+<!-- The count range: src/go2cs/visitRangeStmt.go:880-881 `case isArrayPointee && rangedThroughPointer && derefdValue:`
+then `foreach (%s%s in range(%d))`, and :893 `foreach (%s%s in range(%s, %d))` for a pointer held in a variable.
 src/go2cs/rangeIndexOnly_test.go:267 `expect("overPointerParam", "foreach (var i in range(2))")` and :269
 `expect("setAll", "foreach (var i in range(4))")`; src/go2cs/rangeNilPointerArray_test.go:24
 `func TestRangeOverPointerArrayValueIsCountRange(t *testing.T) {`; the behavioral PointerArrayRange ranges a nil
@@ -7105,8 +7211,8 @@ For statements with range clause: with at most one iteration variable and a cons
 is not evaluated. Before H's seat (claude/h-range-nil-ptrarray, 55ffd992e1) a nil pointer parameter or receiver
 faulted at `range(p)`; C2 measured that on linux/amd64 at 3e3f18925a (Go 1.26.10 printed 3 and 4). -->
 **An index-only range reads no element.** When a range over a slice, an array or a pointer to an array
-names only the index (`for i := range s`, `for i, _ := range s`, or `for range s`), golib's `range(s)`
-reads the length once and counts the indexes, as Go does. The same holds for a variadic parameter
+names only the index (`for i := range s`, `for i, _ := range s`, or `for range s`), the loop ranges
+`range(len(s))`, which reads the length once and counts the indexes, as Go does. The same holds for a variadic parameter
 that the converter emits as golib's stack-only `sslice<T>` ([Slices and Arrays](#slices-and-arrays)). A pointer
 to an array held in a variable passes its type's length, `range(p, N)`, so a nil one ranges `N` times without
 being read, as in Go. A pointer parameter or pointer receiver ranges the count itself, `range(N)`. In C# it
@@ -7117,7 +7223,7 @@ where each rune starts.
 
 <!-- Moved to the reference ("Reassigned or ref-bound range variable"): a range variable the body reassigns
 iterates a temporary and the body declares a writable copy, foreach (var (_, rᴛ1) in s) { var r = rᴛ1; … }
-(src/tests/Behavioral/RangeVarReassign/main.cs.target:12#163cf5). -->
+(src/tests/Behavioral/RangeVarReassign/main.cs.target:10#163cf5). -->
 <!-- Temporary names come from src/go2cs/visitRangeStmt.go getTempVarName calls: "i"/"v" for slices, "i"/"r" for strings, the key name for others. -->
 **A range that assigns with `=` copies into your variables.** A C# `foreach` must declare its own
 variables. So when Go ranges into variables that already exist, the `foreach` declares temporaries, and
@@ -7157,9 +7263,9 @@ foreach (var (iᴛ1, vᴛ1) in range(nums)) {
 `slice<nint>([…])` builds a golib [slice](#slices-and-arrays), Go's `int` becomes `nint`, and
 `default!` is Go's zero value ([Nil and Zero Values](#nil-and-zero-values)).
 
-<!-- A defer or go call that references i also selects the per-iteration form (src/go2cs/visitForStmt.go:418#c54fd4);
-the copy-back fires when the body writes i or the variable is heap-boxed (visitForStmt.go:434#8ec6f5; golden
-src/tests/Behavioral/ForLoopPerIterationVars/main.cs.target:56-59#b74efc, where the body only takes &i). -->
+<!-- A defer or go call that references i also selects the per-iteration form (src/go2cs/visitForStmt.go:419#c54fd4);
+the copy-back fires when the body writes i or the variable is heap-boxed (visitForStmt.go:435#8ec6f5; golden
+src/tests/Behavioral/ForLoopPerIterationVars/main.cs.target:49-52#d6f362, where the body only takes &i). -->
 **Loop variables are per-iteration.** Go gives each iteration of `for i := …` its own `i`. A C# `for`
 shares one variable across all iterations, so closures made in the loop would all see its last value.
 When a closure captures `i`, the converted loop counts with a hidden `iᴛ1` and declares a fresh `i`
@@ -7175,15 +7281,13 @@ func g1() {
 	fmt.Println("g1:", fs[0](), fs[1](), fs[2]())
 }
 ```
-<!-- source: src/tests/Behavioral/ForLoopPerIterationVars/main.cs.target:19-28 -->
+<!-- source: src/tests/Behavioral/ForLoopPerIterationVars/main.cs.target:19-26 -->
 ```csharp
 internal static void g1() {
-    var fsᴷ = new stackAppend<Func<nint>>();
-
     slice<Func<nint>> fs = default;
     for (nint iᴛ1 = 0; iᴛ1 < 3; iᴛ1++) {
         var i = iᴛ1;
-        fs = append(fsᴷ, fs, () => i);
+        fs = append(fs, [GoFunc("g1.func1")] () => i);
     }
     fmt.Println("g1:", fs[0](), fs[1](), fs[2]());
 }
@@ -7192,12 +7296,10 @@ internal static void g1() {
 `slice<Func<nint>>` is a golib [slice](#slices-and-arrays) of C# delegates. The Go function literal
 becomes the lambda `() => i` ([Function Values and Closures](#function-values-and-closures)). The literal
 `"g1:"` stays a plain C# literal; [go2cs-gen](#source-generators) boxes it as a Go string for `fmt.Println`
-([Strings](#strings-string-and-sstring)). `fsᴷ` stands for the 32-byte stack buffer Go gives a slice
-whose appends do not escape the function: `append(fsᴷ, fs, …)` lets the slice's first append use that
-buffer, as Go's compiled code does ([Names and Glyphs](#reading-converted-code-names-and-glyphs)).
+([Strings](#strings-string-and-sstring)).
 
 <!-- The copy-back example: src/tests/Behavioral/ForLoopPerIterationVars/main.go:27#749ae0 (g2, a body that writes i and
-continues) -> main.cs.target:30-49#1c0c6c, where `iᴛ1 = i;` appears before the `continue` and at the end of the body.
+continues) -> main.cs.target:28-44#44ac00, where `iᴛ1 = i;` appears before the `continue` and at the end of the body.
 Output: g2: 3, then g2v: 2, 4, 6. -->
 **A body that changes `i` copies it back.** If the body writes `i`, the change must also advance the
 loop. So the C# adds `iᴛ1 = i;` at the end of the body and before each `continue`. This Go prints
@@ -7220,11 +7322,9 @@ func g2() {
 	}
 }
 ```
-<!-- source: src/tests/Behavioral/ForLoopPerIterationVars/main.cs.target:30-49 -->
+<!-- source: src/tests/Behavioral/ForLoopPerIterationVars/main.cs.target:28-44 -->
 ```csharp
 internal static void g2() {
-    var fsᴷ = new stackAppend<Func<nint>>(moves: true);
-
     slice<Func<nint>> fs = default;
     for (nint iᴛ1 = 0; iᴛ1 < 6; iᴛ1++) {
         var i = iᴛ1;
@@ -7233,21 +7333,15 @@ internal static void g2() {
             continue;
         }
         i++;
-        fs = append(fsᴷ, fs, () => i);
+        fs = append(fs, [GoFunc("g2.func1")] () => i);
         iᴛ1 = i;
     }
     fmt.Println("g2:", len(fs));
-    fs = move2heap(fsᴷ, fs);
     foreach (var (_, f) in range(fs)) {
         fmt.Println("g2v:", f());
     }
 }
 ```
-
-`fsᴷ` is the stack buffer described under `g1`. Here `fs` escapes at one
-statement outside its loops, the `range`, so Go still lets its appends use the buffer and copies the slice to
-the heap just before that statement. `fs = move2heap(fsᴷ, fs);` is that copy; `moves: true` declares the buffer for it
-([Names and Glyphs](#reading-converted-code-names-and-glyphs)).
 
 **A body that takes `&i` gets a fresh heap box each iteration.** Go's `&i` needs `i` to live on the heap,
 so each iteration's `i` is stored in a golib heap box. This Go prints `g3: 0 1 2`, and so does the C#:
@@ -7262,16 +7356,14 @@ func g3() {
 	fmt.Println("g3:", *ps[0], *ps[1], *ps[2])
 }
 ```
-<!-- source: src/tests/Behavioral/ForLoopPerIterationVars/main.cs.target:51-62 -->
+<!-- source: src/tests/Behavioral/ForLoopPerIterationVars/main.cs.target:46-55 -->
 ```csharp
 internal static void g3() {
-    var psᴷ = new stackAppend<ж<nint>>();
-
     slice<ж<nint>> ps = default;
     for (nint iᴛ1 = 0; iᴛ1 < 3; iᴛ1++) {
         ref var i = ref heap<nint>(out var Ꮡi);
         i = iᴛ1;
-        ps = append(psᴷ, ps, Ꮡi);
+        ps = append(ps, Ꮡi);
         iᴛ1 = i;
     }
     fmt.Println("g3:", ps[0].Value, ps[1].Value, ps[2].Value);
@@ -7281,13 +7373,13 @@ internal static void g3() {
 `ж<nint>` is golib's heap box, the C# form of Go's `*int`. `heap<nint>(out var Ꮡi)` makes a new box:
 `Ꮡi` is the box itself, Go's `&i`, and `i` is a C# `ref` to the value inside it. `.Value` reads through
 the box like Go's `*p`. A boxed `i` is always copied back, since code holding the pointer can change it
-([Pointers](#pointers)). `psᴷ` is the stack buffer described under `g1`.
+([Pointers](#pointers)).
 
-<!-- Reference gap: range over a function is covered only in generic-constraints.md (the named/generic Seq rule: .Invoke, spelled-out type arguments, yield false on break). No page states the Coro handoff or the panic rethrow into the ranging function (golib runtime/YieldFunctionEnumerator.cs). Move or add the rule in labels-and-loop-variables.md with its guard tests, and extend the Full detail line. -->
-**Range over a function becomes a `foreach` over golib's `range` helper.** In Go, an iterator is a
-function that takes a `yield` callback and calls it once per value. A generic named Go func type such as
-`Seq[V]` becomes a C# delegate. The iterator's function literal becomes a lambda that takes
-`Func<nint, bool> yield`, C#'s type for a function from `nint` to `bool`:
+<!-- Reference rules: labels-and-loop-variables.md, "A range-over-func loop converts to a call of its iterator", "A `return` in a range-over-func body stores the results and returns after the call", "A jump out of a range-over-func body stores a code and is finished after the call" and "A range-over-func loop with a `defer` or a body that can block keeps the `foreach` form". The named/generic Seq rule of the kept form (.Invoke, spelled-out type arguments) stays in generic-constraints.md. -->
+**Range over a function becomes a call of the iterator.** In Go, an iterator is a function that takes a
+`yield` callback and calls it once per value. A generic named Go func type such as `Seq[V]` becomes a C#
+delegate. The iterator's function literal becomes a lambda that takes `Func<nint, bool> yield`, C#'s type
+for a function from `nint` to `bool`:
 
 <!-- source: src/tests/Behavioral/GenericTypeInference/GenericTypeInference.go:110-123 -->
 ```go
@@ -7308,7 +7400,7 @@ func countdown(n int) Seq[int] {
 public delegate void Seq<V>(Func<V, bool> yield);
 …
 internal static Seq<nint> countdown(nint n) {
-    return (Func<nint, bool> yield) => {
+    return [GoFunc("countdown.func1")] (Func<nint, bool> yield) => {
         for (nint i = n; i > 0; i--) {
             if (!yield(i)) {
                 return;
@@ -7318,11 +7410,9 @@ internal static Seq<nint> countdown(nint n) {
 }
 ```
 
-<!-- golib range overloads: src/core/golib/builtin.cs:894#e5724d range<T>(Action<Func<T, bool>>) and :907#fabae5 range<T1, T2>(Action<Func<T1, T2, bool>>). -->
-The loop hands the iterator to golib's `range` helper. The helper takes a plain callback,
-`Action<Func<T, bool>>`, not the named `Seq<nint>` delegate, so the loop passes the delegate's `.Invoke`
-method. C# cannot infer `T` from a method passed this way, so the element type is written out:
-`range<nint>`. This loop sums 5, 4 and 3, then stops:
+Go's compiler makes the loop body a function and passes it to the iterator as `yield`. The converter does
+the same: the loop becomes a call of the iterator, and the body becomes the lambda that the iterator calls.
+The body runs on the goroutine that runs the loop, as it does in Go. This loop sums 5, 4 and 3, then stops:
 
 <!-- source: src/tests/Behavioral/GenericTypeInference/GenericTypeInference.go:169-176 -->
 ```go
@@ -7335,27 +7425,195 @@ for v := range countdown(5) {
 }
 fmt.Println(sum)
 ```
-<!-- source: src/tests/Behavioral/GenericTypeInference/GenericTypeInference.cs.target:172-179 -->
+<!-- source: src/tests/Behavioral/GenericTypeInference/GenericTypeInference.cs.target:172-185 -->
 ```csharp
 nint sum = 0;
-foreach (var v in range<nint>(countdown(5).Invoke)) {
+// for v := range countdown(5)
+var seqᴛ1 = countdown(5);
+var rangeᴛ1 = new golib.RangeFuncState();
+seqᴛ1([GoFunc("main-range1")] (nint v) => {
+    rangeᴛ1.Enter();
     if (v == 2) {
-        break;
+        return rangeᴛ1.Break();
     }
     sum += v;
-}
+    return rangeᴛ1.Continue();
+});
+rangeᴛ1.Exit();
 fmt.Println(sum);
 ```
 
-<!-- src/core/golib/runtime/Coro.cs:18#afacfa (a coro is not a goroutine; control alternates, the two contexts are never runnable at once); YieldFunctionEnumerator.cs:20-24#056d36 (seq on a second stack, a real goroutine) and :31-39#6f2f83 (early exit answers false; panic rethrown on the ranging side). -->
-Go runs the iterator as an ordinary call on the same goroutine. A C# `foreach` pulls each value from an
-enumerator, while the iterator pushes each one by calling `yield`, so the iterator needs a stack of its own to
-pause on. golib runs it on a second goroutine and uses its `Coro` handoff type to pass each value to the loop
-([Goroutines](#goroutines)). The iterator and the loop take turns and never run at the same time. A
-`break` or `return` in the loop makes `yield` return false, so the iterator finishes and runs its defers.
+The comment line keeps the Go `for` clause. `seqᴛ1` holds the iterator, so the range expression is
+evaluated once. `ᴛ` marks a name the converter made
+([Reading Converted Code](#reading-converted-code-names-and-glyphs)). `[GoFunc("main-range1")]` records the
+name Go gives the body function, which is the name a Go stack trace shows for it.
 
-A panic in the iterator is rethrown in the ranging function, where its own defers can recover it
+<!-- src/core/golib/runtime/RangeFuncState.cs: Enter, Continue, Break, Exit are Go's reads and writes of its per-loop #state variable (cmd/compile/internal/rangefunc/rewrite.go). The four panic texts are in src/core/golib/runtime/RuntimeErrorPanic.cs. -->
+`rangeᴛ1` is the loop's state, a golib [`RangeFuncState`](../src/core/golib/runtime/RangeFuncState.cs);
+the `golib.` prefix is explained in [The golib Runtime Library](#the-golib-runtime-library). Go checks at
+run time that an iterator uses `yield` correctly, and the four calls are those checks. `Enter()` runs at the
+top of the body. `Continue()` ends one pass of the body and answers true, so the iterator goes on.
+`Break()` leaves the loop and answers false, so the iterator stops. `Exit()` runs after the iterator
+returns. An iterator that calls `yield` again after it answered false, or after the loop is over, panics
+with Go's own message. So does an iterator that recovers a panic of the body and does not panic again.
+
+**A `return` in the body stores the results, then leaves the loop.** The lambda's own result is `yield`'s
+`bool`, so the function's results go into `retᴛ1` and `retᴛ2`, which are declared at the top of the
+function. `nextᴛ1 = -1` records that the body returned, and `Break()` stops the iterator. After the call,
+the function returns the stored results. Here `pairs(n)` yields an index and a string:
+
+<!-- source: src/tests/Behavioral/RangeFuncLoweredShapes/main.go:65-72 -->
+```go
+func find2(n int, want int) (int, string) {
+	for i, s := range pairs(n) {
+		if i == want {
+			return i, s
+		}
+	}
+	return -1, ""
+}
+```
+<!-- source: src/tests/Behavioral/RangeFuncLoweredShapes/main.cs.target:80-101 -->
+```csharp
+internal static (nint, @string) find2(nint n, nint want) {
+    nint retᴛ1 = default;
+    @string retᴛ2 = default;
+    // for i, s := range pairs(n)
+    var seqᴛ1 = pairs(n);
+    var rangeᴛ1 = new golib.RangeFuncState();
+    nint nextᴛ1 = default;
+    seqᴛ1([GoFunc("find2-range1")] (nint i, @string s) => {
+        rangeᴛ1.Enter();
+        if (i == want) {
+            (retᴛ1, retᴛ2) = (i, s);
+            nextᴛ1 = -1;
+            return rangeᴛ1.Break();
+        }
+        return rangeᴛ1.Continue();
+    });
+    rangeᴛ1.Exit();
+    if (nextᴛ1 == -1) {
+        return (retᴛ1, retᴛ2);
+    }
+    return (-1, "");
+}
+```
+
+A function with named results needs no `retᴛ` variables: the body assigns the named results themselves.
+
+**A labeled `break` or `continue`, or a `goto`, that leaves the body stores a code, then leaves the loop.**
+The lambda cannot jump out of itself, so the body stores a number for the jump in `nextᴛ1` and calls
+`Break()` to stop the iterator. After the call, a test of that number finishes the jump. Here the inner body
+continues the outer loop: code 1 is `continue` of the outermost loop, and code 2 is its `break`. `count(n)`
+yields the numbers below `n`, and `seen` is shared with the lambdas through its box `Ꮟseen`
+([Pointers](#pointers)):
+
+<!-- source: src/tests/Behavioral/RangeFuncLoweredJumps/main.go:45-58 -->
+```go
+func continueOuter(n int) []int {
+	var seen []int
+Outer:
+	for i := range count(n) {
+		for j := range count(n) {
+			if j > i {
+				continue Outer
+			}
+			seen = append(seen, i*10+j)
+		}
+		seen = append(seen, -i)
+	}
+	return seen
+}
+```
+<!-- source: src/tests/Behavioral/RangeFuncLoweredJumps/main.cs.target:50-80 -->
+```csharp
+internal static slice<nint> continueOuter(nint n) {
+    ref var seen = ref heap<slice<nint>>(out var Ꮡseen);
+    // Outer: for i := range count(n)
+    var seqᴛ1 = count(n);
+    var rangeᴛ1 = new golib.RangeFuncState();
+    nint nextᴛ1 = default;
+    seqᴛ1([GoFunc("continueOuter-range1")] (nint i) => {
+        rangeᴛ1.Enter();
+        // for j := range count(n)
+        var seqᴛ2 = count(n);
+        var rangeᴛ2 = new golib.RangeFuncState();
+        seqᴛ2([GoFunc("continueOuter-range2")] (nint j) => {
+            rangeᴛ2.Enter();
+            if (j > i) {
+                nextᴛ1 = 1;
+                return rangeᴛ2.Break();
+            }
+            Ꮡseen.ValueSlot = append(Ꮡseen.ValueSlot, i * 10 + j);
+            return rangeᴛ2.Continue();
+        });
+        rangeᴛ2.Exit();
+        if (nextᴛ1 == 1) {
+            nextᴛ1 = 0;
+            return rangeᴛ1.Continue();
+        }
+        Ꮡseen.ValueSlot = append(Ꮡseen.ValueSlot, -i);
+        return rangeᴛ1.Continue();
+    });
+    rangeᴛ1.Exit();
+    return seen;
+}
+```
+
+The label `Outer` is not written: every `break` and `continue` that named it is now a stored number, so nothing
+in the C# can name it. The comment above the loop keeps the name. A jump to a label elsewhere in the function
+uses a negative number and ends in an ordinary `goto` after the outermost loop it leaves.
+
+**A loop with a `defer` in its body, or a body that can block, stays a `foreach`.** A `defer` in the body
+belongs to the enclosing function and runs when that function returns, so the body must stay in the
+function. A body can block when it sends or receives on a channel, runs a `select` that has no `default`,
+ranges over a channel, or calls `time.Sleep`, `runtime.Gosched` or a wait such as `sync.WaitGroup.Wait`,
+directly or through a function of its own package. A program built with [async twins](AsyncTwins.md)
+compiles blocking code a second time as C# `async` code, and an iterator received as a plain function value
+cannot await an `async` body. A comment above the loop names which of the two reasons applies:
+
+<!-- source: src/tests/Behavioral/RangeFuncLoweredCaptures/main.go:216-221 -->
+```go
+func keptDefer() (out []int) {
+	for v := range count(3) {
+		defer func() { out = append(out, v) }()
+	}
+	return
+}
+```
+<!-- source: src/tests/Behavioral/RangeFuncLoweredCaptures/main.cs.target:360-374 -->
+```csharp
+internal static slice<nint> /*out*/ keptDefer() {
+    slice<nint> @out = default;
+    GoFrame ᒐ = default;
+    try {
+        // range over func on a coroutine: defer in body
+        foreach (var v in range<nint>(count(3).Invoke)) {
+            defer([GoFunc("keptDefer.func1")] () => {
+                @out = append(@out, v);
+            }, ref ᒐ);
+        }
+    }
+    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
+    finally { ᒐ.Run(); }
+    return @out;
+}
+```
+
+<!-- golib range overloads: src/core/golib/builtin.cs:903#e5724d range<T>(Action<Func<T, bool>>) and :916#fabae5 range<T1, T2>(Action<Func<T1, T2, bool>>). -->
+The `foreach` hands the iterator to golib's `range` helper. The helper takes a plain callback,
+`Action<Func<T, bool>>`, not a named delegate such as `Seq<nint>`, so the loop passes the delegate's
+`.Invoke` method. C# cannot infer `T` from a method passed this way, so the element type is written out:
+`range<nint>`. The `GoFrame ᒐ` lines are how a function with a `defer` converts
 ([Defer / Panic / Recover](#defer--panic--recover)).
+
+<!-- src/core/golib/runtime/Coro.cs:18#afacfa (a coro is not a goroutine; control alternates, the two contexts are never runnable at once); YieldFunctionEnumerator.cs:20-24#056d36 (seq on a second stack, a real goroutine) and :31-39#6f2f83 (early exit answers false; panic rethrown on the ranging side). -->
+A C# `foreach` pulls each value from an enumerator, while the iterator pushes each one by calling `yield`,
+so in this form the iterator needs a stack of its own to pause on. golib runs it on a second goroutine and
+uses its `Coro` handoff type to pass each value to the loop ([Goroutines](#goroutines)). The iterator and
+the loop take turns and never run at the same time. A `break` or `return` in the loop makes `yield` return
+false, so the iterator finishes and runs its defers. A panic in the iterator is rethrown in the ranging
+function, where its own defers can recover it.
 
 <!-- Labeled switch placement: src/tests/Behavioral/SwitchBreakInCase/main.go:41#d82a26 (Big: switch … break Big) -> main.cs.target:39-57#9a181e, where `break_Big:;` follows the switch's closing brace. -->
 **Labels become `goto` targets.** C# `break` and `continue` cannot name an outer loop. So the converter
@@ -7438,7 +7696,7 @@ if a := 1; a > 0 {
 
 How the `switch` itself converts is in [Expression Switch Statements](#expression-switch-statements).
 
-**Full detail:** [Reference → Labeled Control Flow and Loop Variables](ConversionStrategies-Reference/labels-and-loop-variables.md#labeled-control-flow-and-loop-variables) — the copy-back rules and heap-boxed loop variables, when a range variable is copied, the `=` range form, range over every integer type, blank range variables, allocation-free enumerators, and labels on empty statements.
+**Full detail:** [Reference → Labeled Control Flow and Loop Variables](ConversionStrategies-Reference/labels-and-loop-variables.md#labeled-control-flow-and-loop-variables) — the copy-back rules and heap-boxed loop variables, when a range variable is copied, the `=` range form, range over a function, range over every integer type, blank range variables, allocation-free enumerators, and labels on empty statements.
 
 ---
 
@@ -7533,9 +7791,13 @@ either, including Go's `true` and `false`, and nor are constants of a named type
 The switch stays a C# `switch` over the tag. Each case binds the tag to `ᴛ` and compares in a `when`
 guard, `case var ᴛ when ᴛ == time.Monday:`, or keeps a constant pattern when every label in it is a C#
 constant (`case 0:`). A label list joins with `||`. C# tries the guards in order and `default` last,
-wherever it is written, which is the order Go evaluates them in. A string tag keeps a temporary under
-`switch (ᐧ)`, `case {} when exprᴛ1 == "get"u8:`, because C# would otherwise switch on a decoded .NET
-`string` ([reference](ConversionStrategies-Reference/expression-switch.md#a-string-tag-keeps-its-temp-under-the-expressionless-governor)):
+wherever it is written, which is the order Go evaluates them in. A string tag switches on `ᐧ` and compares
+in each guard, `switch (ᐧ)`, `case {} when cmd == "get"u8:`, because C# would otherwise switch on a decoded
+.NET `string` ([reference](ConversionStrategies-Reference/expression-switch.md#a-string-tag-compares-under-the-expressionless-governor)).
+A tag that is a local variable no clause can change is read in place, as `cmd` is here. Any other tag is
+first copied into a temporary, named after the tag when it is one plain name (`var sᴛ1 = s;`) and `exprᴛN`
+otherwise
+([reference](ConversionStrategies-Reference/expression-switch.md#a-tag-that-is-one-plain-name-is-read-in-place-or-named-after-it)):
 
 <!-- source: src/tests/Behavioral/ExprSwitch/ExprSwitch.go:72-79 -->
 ```go
@@ -7810,7 +8072,7 @@ whatAmI(nil)
 ```csharp
 private static readonly object heyˢ = (@string)"hey"u8;
 …
-void whatAmI(any i) {
+[GoFunc("main.func1")] void whatAmI(any i) {
     switch (i.type()) {
     case null: {
         fmt.Println("I'm nil");
@@ -7937,7 +8199,7 @@ internal static void scanInto(any v) {
 
 <!-- src/tests/Behavioral/TypeSwitchNilPointer/main.go:31 `case *T:` -> main.cs.target:34 `case ж<T> v: {`, with
 main.cs.target:72 `fmt.Println(classify(new TжNamer(p)));` and :76 `fmt.Println(classifyAny(p.OrTypedNil()));`;
-src/core/golib/builtin.cs:3807 `public static object type(this object target)`. -->
+src/core/golib/builtin.cs:3869 `public static object type(this object target)`. -->
 An interface that holds a nil `*T` is not a nil interface in Go, and it matches `case *T:` with a nil
 `t`. The converted code does the same: such an interface carries golib's shared nil box, not a C# `null`,
 so `type()` returns that box and the `ж<T>` pattern matches it. The `TypeSwitchNilPointer` behavioral test
@@ -8001,10 +8263,12 @@ default: {
 value and captures it as `Δv`. `Δv` is a made-up name: the `Δ` prefix keeps it from clashing with the `v`
 that the same label binds ([Names and Glyphs](#reading-converted-code-names-and-glyphs)). The `when`
 guard calls `_<T>`, golib's type assertion, in a form that returns `false` instead of panicking. On
-success, `v` holds the value as an `error`.
+success, `v` holds the value as an `error`. A case that names a func type takes the same form
+(`case {} Δv when Δv._<Func<nint, nint>>(out var v):`): an interface holds a typed nil func as a carrier
+that is no delegate, and the guard lets it take its own case, as in Go.
 
-<!-- src/core/golib/builtin.cs:3540 `if (AdapterRegistry.TryGetAdapterFactory(subjectType, typeOfT,`
-and :3556 `AdapterBinder.TryCreate(subject, typeOfT, out object? shell)`;
+<!-- src/core/golib/builtin.cs:3598 `if (AdapterRegistry.TryGetAdapterFactory(subjectType, typeOfT,`
+and :3614 `AdapterBinder.TryCreate(subject, typeOfT, out object? shell)`;
 reference: type-switch.md, "Named-interface case labels". -->
 `_<T>` decides at run time, from the methods of the value's Go type: it uses the adapter generated for
 that type and interface when one exists, and otherwise builds one with golib's `AdapterBinder`.
@@ -8041,7 +8305,7 @@ receiver-field call lowered into the finally (golden DeferFinallyLowering/main.c
 function that calls recover() or has named results), runtime.Goexit, the crash report, and
 (manual-conversions.md, runtime.Stack sections) the Go-shaped tracebacks, main-goroutine Goexit and
 the NoInlining pin on runtime.Caller callers. src/core/golib/GoFrame.cs: m_d0..m_d3 are the inline slots; a
-fifth registration allocates the List<Action> overflow. PanicException: src/core/golib/PanicException.cs:20#6fd451.
+fifth registration allocates the List<Action> overflow. PanicException: src/core/golib/PanicException.cs:31#6fd451.
 Run() re-throws a panic no deferred call recovered: GoFrame.cs:120-149#1286a5. Capture parks it for recover():
 GoFrame.cs:712-743#7c8067; builtin.recover reads and clears that slot: builtin.cs:342#9159ef. defer/panic/recover live on
 the partial class builtin (builtin.DeferRegistrations.cs:55#ffe49b, builtin.cs:292#09e845, :342#9159ef); the project-wide
@@ -8059,7 +8323,7 @@ func main() {
 ```
 <!-- source: src/tests/Behavioral/DeferSimple/DeferSimple.cs.target:7-16 -->
 ```csharp
-internal static void Main() {
+internal static void main() {
     GoFrame ᒐ = default;
     try {
         fmt.Println("Open file");
@@ -8074,7 +8338,7 @@ internal static void Main() {
 Each part has one job:
 
 - `GoFrame ᒐ = default;` declares this call's list of deferred calls. golib's
-  [`GoFrame`](../src/core/golib/GoFrame.cs) is a small `ref struct` that lives on the stack. The glyph
+  [`GoFrame`](../src/core/golib/GoFrame.cs) is a small struct that lives on the stack (GO2CS0016 refuses a copy). The glyph
   `ᒐ` marks this frame and every name that belongs to it, such as `ᒐex`, `ᒐp` and the label `ᒐdone`
   ([Reading Converted Code](#reading-converted-code-names-and-glyphs)).
 - `defer(…, ref ᒐ)` adds one call to that list. `ᒐ` is passed by `ref`, so the call lands in this
@@ -8153,7 +8417,7 @@ internal static (nint code, @string msg) guarded(bool boom) {
     @string msg = default;
     GoFrame ᒐ = default;
     try {
-        defer(() => {
+        defer([GoFunc("guarded.func1")] () => {
             var r = recover(); if (r != nil) {
                 code = -1;
                 msg = "recovered";
@@ -8197,7 +8461,7 @@ func deferNamedWithPointer() (err error) {
 	panic("three")
 }
 ```
-<!-- source: src/tests/Behavioral/RecoverInHelper/RecoverInHelper.cs.target:76-97 -->
+<!-- source: src/tests/Behavioral/RecoverInHelper/RecoverInHelper.cs.target:77-98 -->
 ```csharp
 internal static void catchError(ж<error> Ꮡerr) {
     GoFrame ᒐ = default;
@@ -8274,7 +8538,7 @@ internal static (nint @out, @string label) compute(nint x) {
     @string label = default;
     GoFrame ᒐ = default;
     try {
-        defer(() => {
+        defer([GoFunc("compute.func1")] () => {
             @out += 1000;
         }, ref ᒐ);
         if (x < 0) {
@@ -8317,7 +8581,7 @@ func pick(kind int) Shape {
 internal static Shape pick(nint kind) {
     GoFrame ᒐ = default;
     try {
-        defer(() => {
+        defer([GoFunc("pick.func1")] () => {
             _ = recover();
         }, ref ᒐ);
         if (kind == 0) {
@@ -8366,7 +8630,7 @@ internal static bool /*ok*/ outerGuard(nint a, nint b) {
     bool ok = default;
     GoFrame ᒐ = default;
     try {
-        defer(() => {
+        defer([GoFunc("outerGuard.func1")] () => {
             if (recover() != nil) {
                 ok = false;
             }
@@ -8385,13 +8649,13 @@ name in a comment, `bool /*ok*/`. Go's `return true` becomes `ok = true;`, becau
 returned after the `finally`. A function literal that defers gets its own `ᒐ` inside its lambda
 ([Function Values and Closures](#function-values-and-closures)).
 
-<!-- Verified against src/go2cs/refLoweringEmissionOperations.go:532#99259f (the eager `nonnil(ref …)` wrap on a
-pointer's deref alias, golden DirectBoxReceiverPassedWhole/main.cs.target:18#8f4bd9), src/core/golib/builtin.cs
+<!-- Verified against src/go2cs/refLoweringEmissionOperations.go:532#01f1ae (the eager `builtin.nonnil(ref …)` wrap on a
+pointer's deref alias, golden DirectBoxReceiverPassedWhole/main.cs.target:18#1511b7), src/core/golib/builtin.cs
 `nonnil`, src/core/golib/ж.cs `operator ~` and ж.StandardBox.cs `Value`, all throwing
 RuntimeErrorPanic.NilPointerDereference(). No divide check is emitted anywhere in src/go2cs.
 The catch filter maps DivideByZeroException and NullReferenceException:
-src/core/golib/runtime/RuntimeErrorPanic.cs:564#351d17 (TryAsPanic). Bounds checks throw
-RuntimeErrorPanic.IndexOutOfRange directly: src/core/golib/slice.cs:266#ae078f, array.cs:403#ae078f.
+src/core/golib/runtime/RuntimeErrorPanic.cs:673#351d17 (TryAsPanic). Bounds checks throw
+RuntimeErrorPanic.IndexOutOfRange directly: src/core/golib/slice.cs:354#ae078f, array.cs:406#ae078f.
 2026-09-27 accuracy pass: `divide` has no frame, so the mapping happens in outerGuard's catch filter. -->
 **Runtime errors are panics too.** In `divide`, `a / b` with `b` zero raises .NET's `DivideByZeroException`.
 `outerGuard`'s `catch`, the nearest one up the call stack, turns it into Go's panic,
@@ -8412,8 +8676,8 @@ earlier panic still on the stack gets a line of its own, marked `[recovered]` wh
 `[recovered, repanicked]` when it was recovered and then raised again with the same value, which then gets no
 second line. A traceback with Go's function names, files and lines follows;
 [Limitations](Limitations.md#what-converts-but-doesnt-behave-exactly-like-go) lists where it is shorter than Go's.
-<!-- the chain: src/core/golib/runtime/CrashReport.cs:194 `printed once, on the older line`
-and :275 `text.Append(repanicked[i] ? " [recovered, repanicked]" : " [recovered]");`. A panic raised inside a Go
+<!-- the chain: src/core/golib/runtime/CrashReport.cs:205 `printed once, on the older line`
+and :286 `text.Append(repanicked[i] ? " [recovered, repanicked]" : " [recovered]");`. A panic raised inside a Go
 function the JIT inlined keeps that function's frame, restored from the IL:
 src/tests/GolibTests/PanicFramesInlinedPanicTests.cs:18 `from the IL alone: the faulting frame's statement`.
 The Reference states it: manual-conversions.md, "A panic raised inside an INLINED Go function keeps that function's frame" (runtime.Stack section). -->
@@ -8430,8 +8694,9 @@ runtime library every converted program uses ([`goǃ`](../src/core/golib/builtin
 letter U+01C3, which most fonts draw the same way. That letter keeps the method's name apart from `go`, the C#
 namespace every converted file lives in ([glyphs](#reading-converted-code-names-and-glyphs)).
 
-Each goroutine runs on an operating-system thread of its own, from start to finish. That is the main difference
-from Go, and the last part of this section explains what it means for a program.
+By default, each goroutine runs on an operating-system thread of its own, from start to finish. That is the main difference
+from Go, and the last part of this section explains what it means for a program. [Async twins](AsyncTwins.md),
+experimental and opt-in, let a goroutine that waits give its thread back.
 
 **`goǃ` takes the function and its arguments separately.** Most `goǃ` overloads take an `Action`, a C#
 delegate that returns nothing, followed by the argument values. A matching set of twins takes a
@@ -8526,7 +8791,7 @@ internal static void emit(channel<nint> @out) {
     @out.ᐸꟷ(8);
 }
 …
-internal static partial void Main() {
+internal static partial void main() {
     var @out = new channel<nint>(0);
 
     goǃ(ᴛ1 => sum(ᴛ1, 3, 4), @out);
@@ -8566,10 +8831,10 @@ func main() {
 ```
 <!-- source: src/tests/Behavioral/GoCallVariations/GoCallVariations.cs.target:8-41 -->
 ```csharp
-internal static partial void Main() {
+internal static partial void main() {
     …
     nint count = 1;
-    goǃ(() => {
+    goǃ([GoFunc("main.func1")] () => {
         fmt.Println("Go count (closure):", count);
     });
     count = 10;
@@ -8606,12 +8871,12 @@ func main() {
 ```
 <!-- source: src/tests/Behavioral/GoroutinePanicExitCode/main.cs.target:7-17 -->
 ```csharp
-internal static partial void Main() {
+internal static partial void main() {
     fmt.Println("before goroutine panic");
 
     var done = new channel<EmptyStruct>(0);
 
-    goǃ(() => {
+    goǃ([GoFunc("main.func1")] () => {
         throw panic("goroutine boom");
     });
 
@@ -8623,7 +8888,7 @@ internal static partial void Main() {
 the receive `<-done`, which waits until the panic ends the process
 ([Channels](#channels-and-select)).
 
-**A goroutine keeps its own thread from start to finish.** golib's
+**By default, a goroutine keeps its own thread from start to finish.** golib's
 [`Goroutine`](../src/core/golib/runtime/Goroutine.cs) class runs every `goǃ` on a background thread that
 belongs to that goroutine until it ends. A goroutine that blocks on a channel, a lock or a sleep blocks only its
 own thread. When a goroutine ends, its thread waits for the next `goǃ` instead of exiting, so a `go` statement
@@ -8635,7 +8900,7 @@ carries nothing over: golib resets its thread state between goroutines, and each
 even while goroutines are still running. The one exception, also Go's, is a goroutine that is panicking: `main`'s
 return waits for its report and exits 2 with it (golib's `MainExit`; see
 [defer, panic and recover](ConversionStrategies-Reference/defer-panic-recover.md)).
-<!-- src/core/golib/runtime/Goroutine.cs:1285 `GoroutineThreadPool.Run(() => Run(body, goroutine, bubble), stack);`;
+<!-- src/core/golib/runtime/Goroutine.cs:1370 `GoroutineThreadPool.Run(() => Run(body, goroutine, bubble), stack);`;
      src/core/golib/runtime/GoroutineThreadPool.cs:45 `internal const int MaxIdle = 64;`, :48
      `internal static readonly TimeSpan IdleTimeout = TimeSpan.FromSeconds(10);`, and the locked-exit retirement :181
      `// A goroutine that exited locked to its thread takes the thread with it (Go: "If the calling`.
@@ -8657,7 +8922,7 @@ statement reads as any other:
 go produce(i, out)
 ```
 
-<!-- source: src/tests/Behavioral/GoroutineStackReserve/main.cs.target:40 -->
+<!-- source: src/tests/Behavioral/GoroutineStackReserve/main.cs.target:41 -->
 ```csharp
 goǃ(produce, i, @out.AsSendOnly());
 ```
@@ -8670,19 +8935,19 @@ line off, on a neighbouring `goǃ` call, which the position alone cannot tell fr
 
 <!-- source: src/tests/Behavioral/GoroutineStackReserve/package_info.cs:46 -->
 ```csharp
-[assembly: GoBoundedGoroutine("main.cs", 40, 9, 1)]
+[assembly: GoBoundedGoroutine("main.cs", 41, 9, 1)]
 ```
 
 Anything the proof cannot follow keeps the full stack, unrecorded. That includes a call through an interface or a
 func value, a range-over-func loop, and a goroutine that reaches either through the standard library, so a
 goroutine that does I/O, formats with `fmt` or serves a connection keeps the default 256 MiB
 reservation. A mistaken mark would crash where Go grows the stack, so the proof gives up rather than guess.
-<!-- The proof: src/go2cs/goroutineStackAnalysis.go; the mark: src/go2cs/visitGoStmt.go:247
+<!-- The proof: src/go2cs/goroutineStackAnalysis.go; the mark: src/go2cs/visitGoStmt.go:255
      `recorded := bounded && v.boundedGoRecordable()`, recorded by src/go2cs/goroutineStackRecords.go:136
      `func applyBoundedGoRecords(packageInfoLines []string, packageInfoFileName string, mergeExisting bool) []string {`;
      the interception: src/gen/go2cs-gen/BoundedGoroutineInterceptorGenerator.cs:55
      `public sealed class BoundedGoroutineInterceptorGenerator : IIncrementalGenerator`. golib:
-     src/core/golib/runtime/Goroutine.cs:95 `private const int DefaultBoundedStackReserve = 16 * 1024 * 1024;` and one
+     src/core/golib/runtime/Goroutine.cs:106 `private const int DefaultBoundedStackReserve = 16 * 1024 * 1024;` and one
      worker pool per reservation, src/core/golib/runtime/GoroutineThreadPool.cs:53
      `private static readonly Pool s_bounded = new(Goroutine.BoundedStackReserve);`. Sample: the behavioral test
      GoroutineStackReserve. Measured on Windows x64 (R-LAPTOP, 16 hardware threads, ParkStorm, 100,000 goroutines
@@ -8691,20 +8956,22 @@ reservation. A mistaken mark would crash where Go grows the stack, so the proof 
      or a runtime callback. Guards: the converter's goroutineStackAnalysis_test.go, GolibTests GoroutinePoolTests
      (a bounded goroutine's measured stack; a default goroutine never on a bounded worker). -->
 
-**Converted code is ordinary blocking code, not `async` code.** A goroutine pauses by blocking its
-thread, so each goroutine needs a thread of its own. `goǃ` does not use the .NET thread pool, because
-a blocked goroutine would hold a shared pool thread and starve the others. golib cannot run many
-goroutines on fewer threads either, because .NET cannot move a running call to another stack. That is
-a property of .NET 10 rather than of the conversion: goroutines are started in one place in golib,
-so if .NET gains threads its runtime can park cheaply, golib can adopt them and converted code stays as
-it is.
+**Converted code is ordinary blocking code.** By default a goroutine pauses by blocking its thread, so
+each goroutine needs a thread of its own. `goǃ` does not use the .NET thread pool, because a blocked
+goroutine would hold a shared pool thread and starve the others.
+<!-- 2026-11-15 (owner-asked wording that holds in this release and the next, user-facing docs audit amendment 8): two
+     sentences dropped here, because the next release's opt-in scheduler (owner ruling 2026-11-12, Roadmap Performance)
+     runs many goroutines on fewer threads. They read: "golib cannot run many goroutines on fewer threads either, because
+     .NET cannot move a running call to another stack. That is a property of .NET 10 rather than of the conversion:
+     goroutines are started in one place in golib, so if .NET gains threads its runtime can park cheaply, golib can adopt
+     them and converted code stays as it is." -->
 
 **Each goroutine thread reserves a large stack.** Go stacks grow as needed, but a .NET stack overflow
 ends the process. A goroutine thread therefore reserves 256 MiB of address space, or 16 MiB when the converter
 proves the goroutine cannot recurse (above); memory is committed only as it is used. The `GO2CS_GOROUTINE_STACK` environment variable sets a different size.
 
-**Operating-system threads bound live goroutines far below Go's limit.** Go's goroutines reach
-about a million. The limit comes from how many threads the operating system can keep alive at once, not from
+**With the default threads, the operating system bounds live goroutines far below Go's limit.** Go's goroutines are cheap enough
+that a program can keep very many alive at once. The limit here comes from how many threads the operating system can keep alive at once, not from
 the stack reservation. A Go program that starts hundreds of thousands of goroutines at once does not
 run the same way after conversion.
 <!-- figure: the Goroutine.cs type remarks put the bound at "roughly 10⁴ concurrent goroutines rather than Go's 10⁶";
@@ -8713,18 +8980,24 @@ no platform is named there, so the figure is kept here rather than in the text. 
 **`runtime` keeps Go's goroutine contracts on top of threads.** `runtime.Goexit` runs the goroutine's
 deferred calls and ends only that goroutine. Called from `main`, it runs main's deferred calls and ends `main`
 without returning: the other goroutines keep running, and once none can run the program dies with Go's
-`fatal error: no goroutines (main called runtime.Goexit) - deadlock!`, exit status 2. `runtime.LockOSThread` holds because each goroutine already owns its thread, and a goroutine
+`fatal error: no goroutines (main called runtime.Goexit) - deadlock!`, exit status 2. By default, `runtime.LockOSThread` holds because each goroutine already owns its thread; under
+async twins it takes the thread out of the shared pool until `UnlockOSThread`. A goroutine
 that ends while locked retires its thread instead of handing it to the next goroutine.
 These functions are hand-written C#
 ([Manually-Converted Declarations](#manually-converted-declarations)).
 
-<!-- Mutex wait: src/core/internal/sync/runtime_impl.cs:126 `RuntimeSemaphore.Acquire(s, WaitReason.SyncMutexLock);`;
-src/core/golib/runtime/RuntimeSemaphore.cs:53 `internal readonly ManualResetEventSlim Signal = new(false);`;
-src/core/sync/atomic/doc_impl.cs:104 `return Interlocked.Add(ref addr.Value, delta);` -->
-**`sync` and `sync/atomic` run on .NET primitives.** A `sync.Mutex` that must wait blocks its thread in
-golib's runtime semaphore, which waits on a .NET event. Most `sync/atomic` functions are one line: `AddInt32` returns
+<!-- Mutex wait: src/core/sync/mutex.cs:419 `gate.Wait();`;
+src/core/sync/mutex.cs:147 `internal sealed class WaitQueue : SemaphoreSlim {`;
+src/core/sync/atomic/doc_impl.cs:142 `return Interlocked.Add(ref addr.Value, delta);`
+(2026-11-15, sqlite-cs W9a: this sentence cited internal/sync's runtime semaphore, which the hand-owned sync.Mutex never waited on; at 091935257c it waited on a SemaphoreSlim it held by reference, and since W9a on one it names by a handle.) -->
+**`sync` and `sync/atomic` run on .NET primitives.** A `sync.Mutex` is Go's eight bytes, and by default one that must
+wait blocks its thread on a .NET semaphore it names by a number in those bytes
+([Reference](ConversionStrategies-Reference/manual-conversions.md#syncmutex-is-gos-eight-bytes-and-its-wait-queue-is-a-handle-in-the-sema-word)). Most `sync/atomic` functions are one line: `AddInt32` returns
 `Interlocked.Add(ref addr.Value, delta)`. Here `addr` is a `ж<int32>`, golib's box for a Go pointer,
 and `.Value` is the `int32` it points to ([Pointers](#pointers)).
+
+**With async twins a program can run its goroutines on a small pool of threads instead**, experimental and opt-in:
+[Async twins](AsyncTwins.md).
 
 **Full detail:** [Reference → Goroutine callees](ConversionStrategies-Reference/defer-panic-recover.md#a-value-returning-goroutine-callee-is-wrapped-in-a-discarding-lambda) —
 the other `go`-statement forms (named function types, builtins, value receivers, multi-value arguments),
@@ -8875,8 +9148,10 @@ internal static void filter(/*<-*/channel<nint> src, channel/*<-*/<nint> dst, ni
 
 **`select` becomes a C# `switch` over golib's `select(…)` call.** Four steps happen, in this order:
 
-1. Each case's operands are evaluated once, in source order, into a temporary named `selᴛN`. The `ᴛ`
-   marks a name the converter makes up, and `N` counts up through the file
+1. Each case's operands are evaluated once, in source order, into a temporary. The `ᴛ` marks a name
+   the converter makes up. When the channel is written as one plain name, the temporary takes that name:
+   `quitᴛ1` for `<-quit`, and `fᴛ1` for `f <- x`, with `N` counting up within the function. Any other
+   channel, such as a call or a field, gives `selᴛN`, with `N` counting up through the file
    ([Multi-Assignment](#multi-assignment-and-evaluation-order)). For a receive, the temporary holds the
    channel. For a send, it holds the registration itself (step 2), which has already captured the
    channel and the value.
@@ -8914,14 +9189,14 @@ internal static void fibonacci(channel<nint> f, channel<nint> quit) {
     nint x = 0;
     nint y = 1;
     for (;;) {
-        var selᴛ1 = f.ᐸꟷ(x, ꓸꓸꓸ);
-        var selᴛ2 = quit;
-        switch (select(selᴛ1, ᐸꟷ(selᴛ2, ꓸꓸꓸ))) {
+        var fᴛ1 = f.ᐸꟷ(x, ꓸꓸꓸ);
+        var quitᴛ1 = quit;
+        switch (select(fᴛ1, ᐸꟷ(quitᴛ1, ꓸꓸꓸ))) {
         case 0: {
             (x, y) = (y, x + y);
             break;
         }
-        case 1 when selᴛ2.ꟷᐳ(out _): {
+        case 1 when quitᴛ1.ꟷᐳ(out _): {
             fmt.Println("quit");
             return;
         }}
@@ -8930,18 +9205,18 @@ internal static void fibonacci(channel<nint> f, channel<nint> quit) {
 ```
 
 **A receive case that names a variable declares it in the `when` guard.** `case m := <-a:` becomes
-`case 0 when selᴛ12.ꟷᐳ(out var m):`, as in the example that follows.
+`case 0 when aᴛ1.ꟷᐳ(out var m):`, as in the example that follows.
 
-<!-- source: src/tests/Behavioral/SelectStatement/SelectStatement.go:117 (case v1, ok := <-ch3:) -> SelectStatement.cs.target:127 -->
+<!-- source: src/tests/Behavioral/SelectStatement/SelectStatement.go:117 (case v1, ok := <-ch3:) -> SelectStatement.cs.target:126 -->
 A comma-ok case adds a second `out` variable: `case v1, ok := <-ch3:` becomes
-`case 2 when selᴛ5.ꟷᐳ(out var v1, out var okΔ1):`. The `Δ1` suffix renames a variable whose name
+`case 2 when ch3ᴛ1.ꟷᐳ(out var v1, out var okΔ1):`. The `Δ1` suffix renames a variable whose name
 is used again in the same function ([Shadowing](#short-variable-redeclaration-shadowing)).
 
 When every case returns, Go needs no `return` after the `select`. C# cannot prove the `switch` always
 returns, so an unreachable `return default!;` follows it. The `"a:"u8` literal stays inline, because a
 literal in a concatenation is not hoisted ([Strings](#strings-string-and-sstring)):
 
-<!-- source: src/tests/Behavioral/SelectStatement/SelectStatement.go:189-196 -->
+<!-- source: src/tests/Behavioral/SelectStatement/SelectStatement.go:193-200 -->
 ```go
 func firstMsg(a, b chan string) string {
 	select {
@@ -8952,16 +9227,16 @@ func firstMsg(a, b chan string) string {
 	}
 }
 ```
-<!-- source: src/tests/Behavioral/SelectStatement/SelectStatement.cs.target:212-223 -->
+<!-- source: src/tests/Behavioral/SelectStatement/SelectStatement.cs.target:222-233 -->
 ```csharp
 internal static @string firstMsg(channel<@string> a, channel<@string> b) {
-    var selᴛ12 = a;
-    var selᴛ13 = b;
-    switch (select(ᐸꟷ(selᴛ12, ꓸꓸꓸ), ᐸꟷ(selᴛ13, ꓸꓸꓸ))) {
-    case 0 when selᴛ12.ꟷᐳ(out var m): {
+    var aᴛ1 = a;
+    var bᴛ1 = b;
+    switch (select(ᐸꟷ(aᴛ1, ꓸꓸꓸ), ᐸꟷ(bᴛ1, ꓸꓸꓸ))) {
+    case 0 when aᴛ1.ꟷᐳ(out var m): {
         return "a:"u8 + m;
     }
-    case 1 when selᴛ13.ꟷᐳ(out var m): {
+    case 1 when bᴛ1.ꟷᐳ(out var m): {
         return "b:"u8 + m;
     }}
     return default;
@@ -8973,7 +9248,7 @@ without waiting and returns -1 when no case is ready. The C# `default:` label th
 would. Go's `struct{}` is golib's [`EmptyStruct`](../src/core/golib/EmptyStruct.cs), a struct with no
 fields:
 
-<!-- source: src/tests/Behavioral/SelectStatement/SelectStatement.go:200-207 -->
+<!-- source: src/tests/Behavioral/SelectStatement/SelectStatement.go:222-229 -->
 ```go
 func poll(done chan struct{}) string {
 	select {
@@ -8984,12 +9259,12 @@ func poll(done chan struct{}) string {
 	return "pending"
 }
 ```
-<!-- source: src/tests/Behavioral/SelectStatement/SelectStatement.cs.target:225-235 -->
+<!-- source: src/tests/Behavioral/SelectStatement/SelectStatement.cs.target:256-266 -->
 ```csharp
 internal static @string poll(channel<EmptyStruct> done) {
-    var selᴛ14 = done;
-    switch (trySelect(ᐸꟷ(selᴛ14, ꓸꓸꓸ))) {
-    case 0 when selᴛ14.ꟷᐳ(out _): {
+    var doneᴛ1 = done;
+    switch (builtin.trySelect(ᐸꟷ(doneᴛ1, ꓸꓸꓸ))) {
+    case 0 when doneᴛ1.ꟷᐳ(out _): {
         return "done";
     }
     default: {
@@ -9043,7 +9318,7 @@ partial struct mixed {
     internal @string label;
 }
 
-internal static void Main() {
+internal static void main() {
 …
     var m = new mixed(X: 10, y: 20, p: 30, q: 40, label: "tag");
     fmt.Println(m.X, m.y, m.p, m.q, m.label);
@@ -9103,7 +9378,7 @@ partial struct ColorList {
     public ж<ж<ColorList>> NextNext;
 }
 
-internal static void Main() {
+internal static void main() {
     var red = new ColorList(2, "red", nil, nil);
     ref var blue = ref heap<ColorList>(new ColorList(2, "blue", nil, nil), out var Ꮡblue);
 
@@ -9128,7 +9403,7 @@ boxed value, and `Ꮡblue` is the box itself, which is what `&blue` gives ([Poin
 returns a `ref` to the `val` field of a given `Thing`. The field's generated address property applies it
 through the box method `.of(…)`, so `Ꮡx.Ꮡval` is a `ж<nint>` pointing at `val` inside the box that holds
 `x`. `p.Value` is Go's `*p`, so the write reaches `x`:
-<!-- accessor shape: src/gen/go2cs-gen/Templates/StructType/StructTypeTemplate.cs:2266 `static ref {typeName} {accessor}(ref {StructName} instance) => {target};`; of: src/core/golib/ж.cs:217-228#2a847a -->
+<!-- accessor shape: src/gen/go2cs-gen/Templates/StructType/StructTypeTemplate.cs:2406 `static ref {typeName} {accessor}(ref {StructName} instance) => {target};`; of: src/core/golib/ж.cs:253-264#2a847a -->
 
 <!-- source: src/tests/Behavioral/LocalStructFieldAddr/main.go:10-25 -->
 ```go
@@ -9197,7 +9472,7 @@ partial struct point {
     internal nint x, y;
 }
 
-internal static void Main() {
+internal static void main() {
 …
     holder z = new();
 …
@@ -9211,10 +9486,10 @@ of its own package, is built with `new(nil)`. That generated constructor builds 
 embedded type that itself needs construction (one with an array field) is usable, and an embedded pointer
 holds a nil `ж<T>` box rather than a C# `null`.
 <!-- embedded: src/tests/Behavioral/UnsafeOperations/UnsafeOperations.go:44-48,141 `var e Embedded` -> UnsafeOperations.cs.target:38-42,120 `Embedded e = new(nil);` -->
-<!-- the predicate: src/go2cs/visitStructType.go:1112 `func (v *Visitor) structHasPromotedEmbeds(t types.Type) bool {`,
-     which skips :1158 `// A same-package interface embed renders as a plain interface field — no box.` and a
+<!-- the predicate: src/go2cs/visitStructType.go:1290 `func (v *Visitor) structHasPromotedEmbeds(t types.Type) bool {`,
+     which skips :1336 `// A same-package interface embed renders as a plain interface field — no box.` and a
      builtin or unnamed embed; a cross-package embed always counts. The zero-value emission:
-     src/go2cs/visitValueSpec.go:445 `} else if v.structHasPromotedEmbeds(def.Type()) {`. -->
+     src/go2cs/visitValueSpec.go:508 `} else if v.structHasPromotedEmbeds(def.Type()) {`. -->
 
 **A struct is copied by value, as in Go.** A C# struct assignment copies the fields. But golib's
 `array<T>` is a small struct that points at its element storage, so a plain copy would share the
@@ -9278,7 +9553,7 @@ internal static @string show(this digest d) {
 }
 …
 internal static digest newDigest() {
-    return new digest(h: new nint[]{1, 2, 3, 4}.array(), x: new byte[]{5, 6}.array(), nx: 7);
+    return new digest(h: array<nint>([1, 2, 3, 4]), x: array<byte>([5, 6]), nx: 7);
 }
 …
 internal static void identCopy() {
@@ -9291,7 +9566,7 @@ internal static void identCopy() {
 
 `c := d` becomes `d.ΔClone()`. A value receiver or value parameter of such a struct is cloned at the top
 of the function, as `show` does with `d = d.ΔClone();`. Methods become C# extension methods, and
-`this ref` is a pointer receiver ([Functions and Methods](#functions-and-methods)). `range(d.h)` is the
+`this ref` is a pointer receiver ([Functions and Methods](#functions-and-methods)). `range(len(d.h))` is the
 index-only `range d.h`, which reads no element ([Loops](#loops-range-and-labels)).
 <!-- parameter clone: StructArrayFieldValueCopy.go:35#e7823a takeValue(c digest) -> StructArrayFieldValueCopy.cs.target:32-33 `c = c.ΔClone();` -->
 
@@ -9331,7 +9606,7 @@ internal partial struct main_point /*dyn*/ {
     public nint X, Y;
 }
 
-internal static void Main() {
+internal static void main() {
     var a = new main_a(X: 1);
     main_a b = default;
     b = a;
@@ -9382,9 +9657,9 @@ assigned, have its address taken, or receive a method call. Because every field 
 struct whose fields are all plain values is laid out exactly as Go lays it, and a pointer that views raw
 memory as the struct (`(*T)(unsafe.Pointer(p))`) reads Go's bytes.
 <!-- Owner ruling (A), 2026-10-16, uniform over value and pointer embeds: the emission is
-src/go2cs/visitStructType.go:983#87d05a; the generator reads such a field as the embed
+src/go2cs/visitStructType.go:1101#2c5c9d; the generator reads such a field as the embed
 (src/gen/go2cs-gen/StructDeclarationSyntaxExtensions.cs:27#95fa84, IsPromotingEmbedType) and declares no storage or
-accessor for it (src/gen/go2cs-gen/Templates/StructType/StructTypeTemplate.cs:376#0e4b57, :414#0e4b57). Before (A) the
+accessor for it (src/gen/go2cs-gen/Templates/StructType/StructTypeTemplate.cs:469#0e4b57, :507#0e4b57). Before (A) the
 converter emitted `partial ref T T { get; }` and the generator stored the value in a private `ʗT` field in a
 later partial part, which the CLR laid AFTER every converter field: an embed declared first sat at the wrong
 offset (runtime's lfstack node). docs/ConversionStrategies-Reference/struct-embedding.md keeps that history.
@@ -9479,7 +9754,7 @@ public static bool IsDr(this Record p) {
     return strings.HasPrefix(p.name, "Dr") && p.age > 18;
 }
 …
-internal static void Main() {
+internal static void main() {
 …
     var record = new Record();
     record.name = "Dr. Michał";
@@ -9637,7 +9912,7 @@ partial struct top {
     internal @string label;
 }
 
-internal static void Main() {
+internal static void main() {
     var h = new holder(leaf: Ꮡ(new leaf(n: 0)), tag: "h");
     h.bump();
     h.bump();
@@ -9705,7 +9980,7 @@ to that field. The box's `of` method applies it and returns a `ж<inner>` that p
 <!-- Why the converter routes this call itself: docs/ConversionStrategies-Reference/struct-embedding.md,
 "A pointer-receiver method promoted through a VALUE embed is routed at the call site, not by a generator
 forwarder" (a forwarder body over the value field would copy it and lose the write). The of() surface:
-src/core/golib/ж.cs:217-228#2a847a.
+src/core/golib/ж.cs:253-264#2a847a.
 Moved to the reference: inside another pointer-receiver method the receiver is already a C# `ref`, so its
 field is addressable and Go's `c.set(1)` becomes `c.flags.set(1)`, with no box (src/tests/Behavioral/
 EmbeddedValuePointerMethod/main.go:51-56#cd17df; main.cs.target:32-37#f87b03). Pointer-param form: main.go:35#7fdfa7 ->
@@ -9812,7 +10087,7 @@ type rdCloser interface {
 	clsr
 }
 ```
-<!-- source: src/tests/Behavioral/InterfaceCasting/InterfaceCasting.cs.target:236-247 -->
+<!-- source: src/tests/Behavioral/InterfaceCasting/InterfaceCasting.cs.target:234-245 -->
 ```csharp
 partial interface rdr {
     @string read();
@@ -9911,7 +10186,7 @@ partial interface valued {
     nint Value();
 }
 …
-    var mv = ((valued)new meterᴠvalued(new meter(() => 11)));
+    var mv = ((valued)new meterᴠvalued(new meter([GoFunc("main.func1")] () => 11)));
     var gv = ((valued)((gauge)4));
     fmt.Println("func-source:", mv.Value(), "numeric-source:", gv.Value());
 ```
@@ -9976,7 +10251,7 @@ internal static void addTo(ref nint p, nint delta) {
 public static @string Inc(this ж<Counter> Ꮡc) {
     ref var c = ref Ꮡc.DerefOrNull();
 
-    addTo(ref nonnil(ref c).n, 1);
+    addTo(ref builtin.nonnil(ref c).n, 1);
     return "inc";
 }
 
@@ -10016,7 +10291,7 @@ back, ok := inc.(*Counter) // assert back to the pointer
 back.Inc()
 fmt.Println("assert-back:", ok, c.Total(), back == c) // true 11 true
 ```
-<!-- source: src/tests/Behavioral/InterfaceCasting/InterfaceCasting.cs.target:129-140 -->
+<!-- source: src/tests/Behavioral/InterfaceCasting/InterfaceCasting.cs.target:127-138 -->
 ```csharp
 …
 var c = Ꮡ(new Counter());
@@ -10149,7 +10424,7 @@ internal static error release(errno e) {
 and each case compares through `AreEqual` in the same way, `case var ᴛ when AreEqual(ᴛ, errAgain):`
 ([Expression Switch Statements](#expression-switch-statements)).
 
-<!-- adapter unwrap: src/core/golib/builtin.cs:4205-4221#3733f1 (IInterfaceAdapter.Value, IжAdapter.Box); interface-vs-pointer example: src/tests/Behavioral/InterfaceImplementation/InterfaceImplementation.go:29 `zoo[0] == f` -> InterfaceImplementation.cs.target:33 `AreEqual(zoo[0], f)` -->
+<!-- adapter unwrap: src/core/golib/builtin.cs:4325-4341#3733f1 (IInterfaceAdapter.Value, IжAdapter.Box); interface-vs-pointer example: src/tests/Behavioral/InterfaceImplementation/InterfaceImplementation.go:29 `zoo[0] == f` -> InterfaceImplementation.cs.target:33 `AreEqual(zoo[0], f)` -->
 `AreEqual` unwraps adapters first, so an interface holding a pointer equals that pointer: Go's
 `zoo[0] == f`, where `zoo[0]` is an interface holding the pointer `f`, becomes `AreEqual(zoo[0], f)`.
 Comparing two values of a type Go cannot compare, such as a slice or map, panics as it does in Go.
@@ -10211,7 +10486,7 @@ type record struct {
 ```
 <!-- source: src/tests/Behavioral/ReflectStructTagCopy/main.cs.target:9-14 -->
 ```csharp
-partial struct record {
+partial struct Δrecord {
     public nint Version;
     public @string Name; /*`json:"name" asn1:"optional,explicit,tag:0"`*/
     public slice<byte> Data; /*`json:"data,omitempty"`*/
@@ -10243,8 +10518,8 @@ func main() {
 ```
 <!-- source: src/tests/Behavioral/ReflectStructTagCopy/main.cs.target:48-60, 90 -->
 ```csharp
-internal static void Main() {
-    var t = reflect.TypeOf(new record());
+internal static void main() {
+    var t = reflect.TypeOf(new Δrecord());
 
     for (nint i = 0; i < t.NumField(); i++) {
         var fΔ1 = t.Field(i);
@@ -10267,8 +10542,9 @@ A few names in that C# need a word:
   `fmt.Println`, whose arguments are Go `any`, as a Go string ([Strings](#strings-string-and-sstring),
   [Empty Interface](#empty-interface-any)).
 - `"…"u8` is a C# UTF-8 literal, which golib reads as a Go string.
-- `new record()` is Go's empty literal `record{}`. It calls the constructor the generator adds to every
-  struct for the zero value ([Struct Types](#struct-types)).
+- `new Δrecord()` is Go's empty literal `record{}`. It calls the constructor the generator adds to every
+  struct for the zero value ([Struct Types](#struct-types)). The type is `Δrecord` because `record` cannot
+  begin a C# member declaration, so the name takes the `Δ` prefix ([Names and Glyphs](#reading-converted-code-names-and-glyphs)).
 - `fΔ1` is the loop's `f`. It is renamed because the function declares another `f` after the loop, and C#
   does not allow an inner block to reuse a name its enclosing block declares
   ([Shadowing](#short-variable-redeclaration-shadowing)).
@@ -10348,7 +10624,7 @@ partial struct holder {
     public aliasIface A;
 }
 
-internal static void Main() {
+internal static void main() {
     var t = reflect.TypeFor<holder>();
 
     for (nint i = 0; i < t.NumField(); i++) {
@@ -10364,7 +10640,7 @@ The carrier is uninhabited: no value ever has its type.
 The other two fields need no carrier. `realIface` is a real C# interface with its own name.
 `aliasIface` is a true Go alias (`=`), and Go itself reports the target's name, `Stringer`
 ([Type Aliasing](#type-aliasing)).
-<!-- where no accessibility record is written (a hand-owned file, the -tests bridge unit) the carrier stays in the converted file under the comment "Descriptor carrier for `X` — uninhabited; see GoDescriptorTypeAttribute.": src/go2cs/visitTypeSpec.go:243#bb3d7b -->
+<!-- where no accessibility record is written (a hand-owned file, the -tests bridge unit) the carrier stays in the converted file under the comment "Descriptor carrier for `X` — uninhabited; see GoDescriptorTypeAttribute.": src/go2cs/visitTypeSpec.go:258#bb3d7b -->
 
 **A generic function that passes its type parameter to `reflect.TypeFor` gains a companion, marked `ᴺ`.**
 A generic type argument cannot carry an attribute, and `eface` and `any` are both `object` to the CLR. So
@@ -10426,7 +10702,7 @@ func main() {
 ```
 <!-- source: src/tests/Behavioral/GenericTypeNameCompanion/main.cs.target:26-36 -->
 ```csharp
-internal static void Main() {
+internal static void main() {
     nameOf<eface, efaceᴅ>("eface");
     nameOf<namedIface, namedIfaceᴅ>("namedIface");
     nameOf<any, any>("any");
@@ -10455,7 +10731,7 @@ a func value converted to an interface, a func nested in such a value's paramete
 method. Most registrations are queued when the package loads and run on the registry's first miss. Under
 Native AOT a variadic signature over value types that nothing registered is refused by name, as a Go panic
 that `recover` can catch.
-<!-- golib: src/core/golib/GoReflect.VariadicRegistry.cs:17-32#3ea1de (header), :80-93#5475b8 (closeVariadicTrampoline refuses a value-type family without dynamic code), :95-103#5336d5 (refuseVariadic, builtin.panic naming the family and the registry). go2cs-gen: src/gen/go2cs-gen/EscapeRegistryGenerator.cs:417-452#15e775 (VariadicRegistration), src/gen/go2cs-gen/MethodSet.cs:429-446#01c819 (a variadic method's arms). Lazy queue: src/core/golib/GoDeferredRegistrations.cs (EscapeRegistry; "Native AOT is unchanged"), src/gen/go2cs-gen/DeferredRegistration.cs. Guards: src/tests/Behavioral/ReflectVariadicCall; GolibTests GoReflectBridgeClosureTests ARegisteredVariadicSignatureIsServedByItsCompiledTrampolines, AnUnregisteredValueTypeVariadicIsRefusedByNameWithoutDynamicCode; GenTests EveryEscapingVariadicFuncSignatureIsRegistered, AVariadicArmRegistersItsSignatures; GolibTests DeferredRegistrationTests. -->
+<!-- golib: src/core/golib/GoReflect.VariadicRegistry.cs:17-32#3ea1de (header), :80-93#5475b8 (closeVariadicTrampoline refuses a value-type family without dynamic code), :95-103#5336d5 (refuseVariadic, builtin.panic naming the family and the registry). go2cs-gen: src/gen/go2cs-gen/EscapeRegistryGenerator.cs:423-458#d7c54d (VariadicRegistration), src/gen/go2cs-gen/MethodSet.cs:443-460#01c819 (a variadic method's arms). Lazy queue: src/core/golib/GoDeferredRegistrations.cs (EscapeRegistry; "Native AOT is unchanged"), src/gen/go2cs-gen/DeferredRegistration.cs. Guards: src/tests/Behavioral/ReflectVariadicCall; GolibTests GoReflectBridgeClosureTests ARegisteredVariadicSignatureIsServedByItsCompiledTrampolines, AnUnregisteredValueTypeVariadicIsRefusedByNameWithoutDynamicCode; GenTests EveryEscapingVariadicFuncSignatureIsRegistered, AVariadicArmRegistersItsSignatures; GolibTests DeferredRegistrationTests. -->
 
 **Full detail:** [Reference → Manually-Converted Declarations: the reflection bridge](ConversionStrategies-Reference/manual-conversions.md#structfieldtag-is-a-real-read--the-converter-has-always-emitted-the-tag-nothing-had-ever-read-it) — the bridge's rules one by one, from tag reads and type names to assignability, the array-length and channel-direction attributes, and the run-time type constructors.
 
@@ -10484,7 +10760,7 @@ At a glance:
 | `&a[i]` | `Ꮡa.at<T>(i)` | The address of an array element. |
 | `&x.f` | `Ꮡx.Ꮡf` | The address of a struct field, through its generated address property. |
 
-<!-- table sources, in row order (paths under src/tests/Behavioral/): PointerToPointer/PointerToPointer.cs.target:19-20#451253 (ж<ж<nint>>); PointerToPointer.cs.target:24#06ea55 (ptr = Ꮡa); IncDecPointerField/main.cs.target:19#bc1189 (Ꮡ(new counter(n: 5))); PointerToArrayElementAddress/main.cs.target:20#973281 (@new<grid>()); NilPointerValueReceiverCall/main.cs.target:49#0e574a (~p, the copy a method value binds) and PointerToPointer.cs.target:32#c84a6c (ptr.Value for a whole-value *ptr read, Go PointerToPointer.go:35#e45beb); SlicePointerIdentity/main.cs.target:42#04fe83 (p.Value = 42); SlicePointerIdentity/main.cs.target:41#963cd5 (Ꮡ(s, 1)); PointerToArrayElementAddress/main.cs.target:22#e5ae00 and ArrayRangeSnapshot/ArrayRangeSnapshot.cs.target:149 (`Ꮡa.at<nint>(2)`); PointerToPointer.cs.target:47#011070 (Ꮡb.Ꮡoff). `~` is ж<T>'s operator ~, src/core/golib/ж.cs:871#3d6147 (returns ValueSlot, throws the nil-dereference panic); `.Value` performs the same nil check (ж.cs:120-134#3e6cc3, ValueSlot is "identical to Value except it never throws"). box nil compare: src/tests/Behavioral/NilPointerParamMethods/main.cs.target:17#575444; `return nil` -> `return default`: same file :20#25320b -->
+<!-- table sources, in row order (paths under src/tests/Behavioral/): PointerToPointer/PointerToPointer.cs.target:19-20#451253 (ж<ж<nint>>); PointerToPointer.cs.target:24#06ea55 (ptr = Ꮡa); IncDecPointerField/main.cs.target:19#bc1189 (Ꮡ(new counter(n: 5))); PointerToArrayElementAddress/main.cs.target:20#973281 (@new<grid>()); NilPointerValueReceiverCall/main.cs.target:50#0e574a (~p, the copy a method value binds) and PointerToPointer.cs.target:32#c84a6c (ptr.Value for a whole-value *ptr read, Go PointerToPointer.go:35#e45beb); SlicePointerIdentity/main.cs.target:42#04fe83 (p.Value = 42); SlicePointerIdentity/main.cs.target:41#963cd5 (Ꮡ(s, 1)); PointerToArrayElementAddress/main.cs.target:22#e5ae00 and ArrayRangeSnapshot/ArrayRangeSnapshot.cs.target:149 (`Ꮡa.at<nint>(2)`); PointerToPointer.cs.target:47#011070 (Ꮡb.Ꮡoff). `~` is ж<T>'s operator ~, src/core/golib/ж.cs:1052#3d6147 (returns ValueSlot, throws the nil-dereference panic); `.Value` performs the same nil check (ж.cs:126-140#3e6cc3, ValueSlot is "identical to Value except it never throws"). box nil compare: src/tests/Behavioral/NilPointerParamMethods/main.cs.target:17#575444; `return nil` -> `return default`: same file :20#25320b -->
 
 **An address-taken local has two names for one storage.** A converted Go pointer is a `ж<T>`
 box, a heap object, and a heap object cannot point at a C# local. So when Go takes a local's address, golib's
@@ -10533,7 +10809,7 @@ to a pointer is a box that holds a box. Go's `int` is `nint`
 
 A local that a closure, a `go` statement or a `defer` statement shares with the function that declares
 the local can also get this form, so both sides see one variable. [Function Values and Closures](#function-values-and-closures)
-covers captures. <!-- other routes to the box: `&a`, a method that keeps its receiver's address, a pointer-method value: src/go2cs/escapeAnalysisOperations.go:1171, 1178#e568f1. rule: src/go2cs/escapeAnalysisOperations.go:1155-1157 (`escapes = (closureContainsIdent && !isValueType(...)) || takesAddress || usedAsRef`; isValueType is true only for basic types, variableAnalysisOperations.go:2872-2881#4ff829); go/defer arms: escapeAnalysisOperations.go:1010, 1054#49f594; written-after-capture picks box versus snapshot routing: variableAnalysisOperations.go:2127-2132#9ba65b. reference-shaped types: escapeAnalysisOperations.go:2199-2207, 2000-2014#89b684; probeI1 main.go:152#6d5c24 -> main.cs.target:158#25037b. Examples in src/tests/Behavioral/ClosureWriteVisibility: probeA1 boxed and written through the box, main.cs.target:18-21 (`ref var t = ref heap<Tally>(new Tally(5, "s"), out var Ꮡt);` … `Ꮡt.Value.total += 100;`); probeA3 boxed but read-only after all writes, so the closure takes a snapshot, main.cs.target:37-41 (`var tʗ1 = t;`); probeN1 captured int stays plain, main.go:193-197#2efa30 -> main.cs.target:202-207 (`nint n = 0; void inc() { n++; }`). Reference: pointers.md:397#ca6b44. heap overloads: src/core/golib/builtin.cs:2942#f029f1 (zero value) and :2986#1853dd (starting value). -->
+covers captures. <!-- other routes to the box: `&a`, a method that keeps its receiver's address, a pointer-method value: src/go2cs/escapeAnalysisOperations.go:1307, 1314#e568f1. rule: src/go2cs/escapeAnalysisOperations.go:1291-1293 (`escapes = (closureContainsIdent && !isValueType(...)) || takesAddress || usedAsRef`; isValueType is true only for basic types, variableAnalysisOperations.go:2961-2970#4ff829); go/defer arms: escapeAnalysisOperations.go:1146, 1190#49f594; written-after-capture picks box versus snapshot routing: variableAnalysisOperations.go:2216-2221#e559e4. reference-shaped types: escapeAnalysisOperations.go:2335-2343, 2136-2150#89b684; probeI1 src/tests/Behavioral/ClosureWriteVisibility/main.go:152#ddb363 -> main.cs.target:154#25037b. Examples in src/tests/Behavioral/ClosureWriteVisibility: probeA1 boxed and written through the box, main.cs.target:18-21 (`ref var t = ref heap<Tally>(new Tally(5, "s"), out var Ꮡt);` … `Ꮡt.Value.total += 100;`); probeA3 boxed but read-only after all writes, so the closure takes a snapshot, main.cs.target:37-41 (`var tʗ1 = t;`); probeN1 captured int stays plain, main.go:193-197#2efa30 -> main.cs.target:198-203 (`nint n = 0; [GoFunc("probeN1.func1")] void inc() { n++; }`). Reference: pointers.md:397#ca6b44. heap overloads: src/core/golib/builtin.cs:2993#f029f1 (zero value) and :3037#1853dd (starting value). -->
 
 A package-level variable whose address is taken is declared the same way, as a static box `ᏑX` and a `ref`
 property `X => ref ((StaticBox<T>)ᏑX).ValueSlot` that reads and writes through it, so `&X` is `ᏑX`. Every exported
@@ -10591,7 +10867,7 @@ partial struct counter {
 
 internal static partial ж<counter> get(ж<counter> c) { return c; }
 
-internal static void Main() {
+internal static void main() {
     var @base = Ꮡ(new counter(n: 5));
     @base.sub.k = 3;
     var c = get(@base);
@@ -10681,7 +10957,7 @@ partial struct grid /*[3]row*/;
 `populate` takes a `*row` and writes through it, so its writes land in `g`'s rows. `len` of an array is a
 constant, so `len(g)` is written `3` ([Built-in Functions](#built-in-functions)). For an array local `a`
 that lives in a box, the same address is `Ꮡa.at<T>(i)`. A field's address, `&x.f`, is `Ꮡx.Ꮡf`, the field's
-generated address property; the pointer-receiver rule in this section shows that form. <!-- array element: PointerToArrayElementAddress/main.go:29#2e99e7 -> main.cs.target:22#e5ae00; populate: main.go:18-22#b085a9 -> main.cs.target:11-17#efc9a6; boxed array local: ArrayRangeSnapshot/ArrayRangeSnapshot.cs.target:149 `Ꮡa.at<nint>(2)`; field: src/tests/Behavioral/ReceiverFieldAddress/main.go:17#519acf -> main.cs.target:22#576036; field-reference accessors such as Counter.Ꮡn come from the struct template, src/gen/go2cs-gen/Templates/StructType/StructTypeTemplate.cs:140#4d06a7 ({{FieldReferences}}) -->
+generated address property; the pointer-receiver rule in this section shows that form. <!-- array element: PointerToArrayElementAddress/main.go:29#2e99e7 -> main.cs.target:22#e5ae00; populate: main.go:18-22#b085a9 -> main.cs.target:11-17#efc9a6; boxed array local: ArrayRangeSnapshot/ArrayRangeSnapshot.cs.target:149 `Ꮡa.at<nint>(2)`; field: src/tests/Behavioral/ReceiverFieldAddress/main.go:17#519acf -> main.cs.target:22#576036; field-reference accessors such as Counter.Ꮡn come from the struct template, src/gen/go2cs-gen/Templates/StructType/StructTypeTemplate.cs:179#4d06a7 ({{FieldReferences}}) -->
 
 **A pointer parameter keeps the box and binds a `ref` alias.** The box parameter is named with the `Ꮡ`
 prefix. When the body dereferences it, the first line binds the Go name to the value with `DerefOrNull()`,
@@ -10728,7 +11004,7 @@ parameter ([Strings](#strings-string-and-sstring)).
 
 For a nil box, `DerefOrNull()` returns an empty C# `ref` instead of failing. So `readName(nil)` still runs
 its first line, and panics with Go's nil-dereference message at `p.name`, just where Go does.
-[Implicit Pointer Dereferencing](#implicit-pointer-dereferencing) has more on the alias. <!-- DerefOrNull returns Unsafe.NullRef<T>() for a nil box: src/core/golib/ж.PointerExtensions.cs:610#cf53a4; the NullReferenceException at first use maps to "invalid memory address or nil pointer dereference". box-only parameter, no alias, Go name kept: src/tests/Behavioral/IncDecPointerField/main.cs.target:16#939dea -->
+[Implicit Pointer Dereferencing](#implicit-pointer-dereferencing) has more on the alias. <!-- DerefOrNull returns Unsafe.NullRef<T>() for a nil box: src/core/golib/ж.PointerExtensions.cs:614#cf53a4; the NullReferenceException at first use maps to "invalid memory address or nil pointer dereference". box-only parameter, no alias, Go name kept: src/tests/Behavioral/IncDecPointerField/main.cs.target:16#939dea -->
 
 **An unexported package-level function that only dereferences a pointer parameter usually takes `ref T`.** A C#
 `ref` parameter needs no box. Every caller of an unexported function is in the same package, so every call
@@ -10763,7 +11039,7 @@ go2cs-gen boxes as a Go string because `fmt.Println` takes `any` arguments.
 
 A `defer` or `go` call to such a function works too. Its arguments are stored until the call runs, and C# cannot
 store a `ref`, so the statement stores the address as a box when it runs and turns it into a `ref` only when
-the call itself runs ([Defer / Panic / Recover](#defer--panic--recover), [Goroutines](#goroutines)). <!-- signature `internal static void addTo(ref uint64 @out, uint64 v)` at src/tests/Behavioral/RefLoweredParams/main.cs.target:11#2a62e6 (Go: main.go:16#1242af). unexported-only: docs/ConversionStrategies-Reference/pointers.md:237#cd7334, :250#eddd04 (exported functions, func-value uses and others keep the box; boxedBump used as a func value keeps ж<uint64>: RefLoweredParams/main.cs.target:30-34#e4b0fb). nonnil at a lowered call: RefLoweredParams/main.go:23 `addTo(&v.x, k)` -> main.cs.target:16 `addTo(ref nonnil(ref v).x, k);`; golib builtin.cs:3025#56a4ed. Stdlib instance: src/core/crypto/internal/fips140/nistec/fiat/p224.cs:125#08a083. defer keeps the box: RefLoweredParams/main.go:73 `defer printVal(&x)` -> main.cs.target:62 `defer(ᴛ1 => printVal(ref ᴛ1.DerefOrNull()), Ꮡx, ref ᒐ);`; go: main.go:85#b7d682 -> main.cs.target:86#98f632; reference: docs/ConversionStrategies-Reference/pointers.md:265#25611d, :269#fed198 -->
+the call itself runs ([Defer / Panic / Recover](#defer--panic--recover), [Goroutines](#goroutines)). <!-- signature `internal static void addTo(ref uint64 @out, uint64 v)` at src/tests/Behavioral/RefLoweredParams/main.cs.target:11#2a62e6 (Go: main.go:16#1242af). unexported-only: docs/ConversionStrategies-Reference/pointers.md:237#cd7334, :250#eddd04 (exported functions, func-value uses and others keep the box; boxedBump used as a func value keeps ж<uint64>: RefLoweredParams/main.cs.target:30-34#e4b0fb). nonnil at a lowered call: RefLoweredParams/main.go:23 `addTo(&v.x, k)` -> main.cs.target:16 `addTo(ref builtin.nonnil(ref v).x, k);`; golib builtin.cs:3076#56a4ed. Stdlib instance: src/core/crypto/internal/fips140/nistec/fiat/p224.cs:125#06eadb. defer keeps the box: RefLoweredParams/main.go:73 `defer printVal(&x)` -> main.cs.target:62 `defer(ᴛ1 => printVal(ref ᴛ1.DerefOrNull()), Ꮡx, ref ᒐ);`; go: main.go:85#b7d682 -> main.cs.target:86#98f632; reference: docs/ConversionStrategies-Reference/pointers.md:265#25611d, :269#fed198 -->
 
 **A pointer receiver is `this ref T`, or the box `this ж<T>` when the method needs the pointer itself.**
 Methods are C# extension methods, so the receiver is the first parameter
@@ -10800,7 +11076,7 @@ internal static int32 bump(ref int32 p, int32 delta) {
 public static int32 Add(this ж<Counter> Ꮡc, int32 delta) {
     ref var c = ref Ꮡc.DerefOrNull();
 
-    return bump(ref nonnil(ref c).n, delta);
+    return bump(ref builtin.nonnil(ref c).n, delta);
 }
 
 public static void Set(this ж<Counter> Ꮡc, int32 v) { (Ꮡc.Ꮡn).Value = v; }
@@ -10831,7 +11107,7 @@ func main() {
 ```
 <!-- source: src/tests/Behavioral/ReceiverFieldAddress/main.cs.target:25-32 -->
 ```csharp
-internal static void Main() {
+internal static void main() {
     ref var c = ref heap(new Counter(), out var Ꮡc);
     Ꮡc.Set(100);
     fmt.Println("after Set:", c.Get());
@@ -10842,7 +11118,7 @@ internal static void Main() {
 ```
 
 The four labels are plain C# literals, which go2cs-gen boxes as Go strings for `fmt.Println`
-([Strings](#strings-string-and-sstring)). <!-- Counter: src/tests/Behavioral/ReceiverFieldAddress/main.go:7-9#719e62 -> main.cs.target:7-9#5923b6; nonnil: src/core/golib/builtin.cs:3025#56a4ed (throws the same NilPointerDereference panic ж<T>.Value raises) -->
+([Strings](#strings-string-and-sstring)). <!-- Counter: src/tests/Behavioral/ReceiverFieldAddress/main.go:7-9#719e62 -> main.cs.target:7-9#5923b6; nonnil: src/core/golib/builtin.cs:3076#56a4ed (throws the same NilPointerDereference panic ж<T>.Value raises) -->
 
 **A conversion between pointer types with the same underlying type shares the storage.** golib's
 `Reinterpret<T, U>()` returns a view of the same box, not a copy. A write through either pointer shows
@@ -10886,7 +11162,7 @@ its zero value and then assigned, because `bump(&xy)` needs its address. The pro
 
 **Pointers compare by address.** Two pointers are equal when they point to the same storage, even when
 they are taken through different slices: `Ꮡ(t, 0) == Ꮡ(s, 1)` is true when `t` is `s[1:]`. So a pointer works
-as a [map](#maps) key. Raw addresses are covered in [`unsafe.Pointer` and `uintptr`](#unsafepointer-and-uintptr). <!-- equality: src/tests/Behavioral/SlicePointerIdentity/main.go:26-27 `t := s[1:]` / `&t[0] == &s[1]` -> main.cs.target:21-22 `Ꮡelem(t, 0) == Ꮡelem(s, 1)` (both operands element address-ofs, so Ꮡelem); the whole file main.go:20-69#af40fc (element pointers as map keys: main.go:56-59#d4029b -> main.cs.target:45-48 `new map<ж<nint>, @string>{}`). pinning: golib pins the storage only where it is pinnable, src/core/golib/ж.cs:63#34f0c6 (PointerStorage: None = order token, Unpinnable = correct when taken but may move, Pinnable = pinned), ж.cs:704#9fcd40 (EnsureStableAddress), ж.cs:1271#828d85 (uintptr conversion returns an order token for a reference-holding pointee) -->
+as a [map](#maps) key. Raw addresses are covered in [`unsafe.Pointer` and `uintptr`](#unsafepointer-and-uintptr). <!-- equality: src/tests/Behavioral/SlicePointerIdentity/main.go:26-27 `t := s[1:]` / `&t[0] == &s[1]` -> main.cs.target:21-22 `Ꮡelem(t, 0) == Ꮡelem(s, 1)` (both operands element address-ofs, so Ꮡelem); the whole file main.go:20-69#af40fc (element pointers as map keys: main.go:56-59#d4029b -> main.cs.target:45-48 `new map<ж<nint>, @string>{}`). pinning: golib pins the storage only where it is pinnable, src/core/golib/ж.cs:63#309359 (PointerStorage: None = order token, Unpinnable = correct when taken but may move, Pinnable = pinned), ж.cs:782#9fcd40 (EnsureStableAddress), ж.cs:1505#828d85 (uintptr conversion returns an order token for a reference-holding pointee) -->
 
 **Full detail:** [Reference → Pointers](ConversionStrategies-Reference/pointers.md#pointers) — which parameters become `ref` and their call forms, the deferred nil panic, per-iteration loop boxes, closures over boxed locals, equality and pinning, and `unsafe.Pointer` conversions.
 
@@ -10947,7 +11223,7 @@ internal static void populate(ж<row> Ꮡt, uint32 @base) {
 `t[i] = …` writes straight into the caller's array, because `t` is a `ref` to it. For a nil pointer,
 golib's `DerefOrNull()` returns a null `ref` instead of failing at once. The first read or write through
 `t` then raises Go's nil pointer dereference panic, at the same point Go would.
-<!-- DerefOrNull binds Unsafe.NullRef<T>() for a nil box; the first use throws NullReferenceException, which golib maps to Go's "invalid memory address or nil pointer dereference" runtime error: src/core/golib/ж.PointerExtensions.cs:610-616#190dcc and its remarks. -->
+<!-- DerefOrNull binds Unsafe.NullRef<T>() for a nil box; the first use throws NullReferenceException, which golib maps to Go's "invalid memory address or nil pointer dereference" runtime error: src/core/golib/ж.PointerExtensions.cs:614-620#190dcc and its remarks. -->
 
 `row` is Go's array type `[4]uint32`, completed by the [source generators](#source-generators).
 An array's length is fixed, so `len(t)` becomes the constant `4` ([Slices and Arrays](#slices-and-arrays)).
@@ -11041,7 +11317,7 @@ partial struct counter {
 
 internal static partial ж<counter> get(ж<counter> c) { return c; }
 
-internal static void Main() {
+internal static void main() {
     var @base = Ꮡ(new counter(n: 5));
     @base.sub.k = 3;
     var c = get(@base);
@@ -11065,9 +11341,10 @@ call that returns one over a byte array or byte slice, also reaches an array fie
 ([`unsafe.Pointer` and `uintptr`](#unsafepointer-and-uintptr)).
 <!-- the rule: src/go2cs/fieldAccess.go:24 `// FIELD ACCESS THROUGH A REINTERPRETED POINTER`,
      the step across a return :45 `// ONE STEP ACROSS A RETURN`.
-     In-function: src/tests/Behavioral/FieldAccessReinterpret/main.cs.target:49 `Reinterpret<byte, record>();`;
+     In-function: src/tests/Behavioral/FieldAccessReinterpret/main.cs.target:53 `Reinterpret<byte, Δrecord>();`;
      across a return: FieldAccessReinterpret/main.go:90 `got, err := readReparse(0x0201, false)` ->
-     main.cs.target:77 `fmt.Println("returned:", got.Flags, got.of(reparse.ᏑPath).ElementRef(0), err);`.
+     main.cs.target:81 `fmt.Println("returned:", got.Flags, got.Path[0], err);`: since I0 D3 reparse holds Path inline, so the
+     element is read through the inline array's indexer, not a field view; the field-view step across a return is the guard's.
      Guard: TestFieldAccessCrossesOneReturn (src/go2cs/fieldAccessReturn_test.go). -->
 
 A value-receiver method called through a pointer local is written `p.M()`, as in Go, and still works on its
@@ -11114,7 +11391,7 @@ internal static void start(this ref iter it, nint n) {
 internal static bool valid(this ref iter it) { return it.i < it.n; }
 internal static void next(this ref iter it) { it.i++; }
 …
-internal static void Main() {
+internal static void main() {
     iter u = default;
     nint sum = 0;
     for (u.start(3); u.valid(); u.next()) {
@@ -11128,7 +11405,7 @@ internal static void Main() {
 `iter u = default!;` is Go's zero value for `var u iter` ([Nil and Zero Values](#nil-and-zero-values)).
 The `!` only silences C# nullable warnings.
 <!-- source: src/tests/Behavioral/EmbeddedValuePointerMethod/main.go:90-91 and main.cs.target:80-81 (c := chunk{}; c.alloc(5) stays c.alloc(5)); src/tests/Behavioral/EmbeddedValuePointerMethod/main.go:51; main.cs.target:48 (internal static void alloc(this ref chunk c, uint16 n) {) -->
-<!-- Moved to the reference (pointers.md): a method that keeps its receiver as a pointer takes this ж<T>, and a variable used as its receiver lives in a heap box, so b.Grow(n) becomes Ꮡb.Grow(n) (src/core/strings/strings.cs:523-524#aa42c9; src/core/strings/builder.cs:77#4f777e). -->
+<!-- Moved to the reference (pointers.md): a method that keeps its receiver as a pointer takes this ж<T>, and a variable used as its receiver lives in a heap box, so b.Grow(n) becomes Ꮡb.Grow(n) (src/core/strings/strings.cs:523-524#aa42c9; src/core/strings/builder.cs:77#a07fdf). -->
 
 **A pointer method on a pointer local is called the same way.** For a `this ref` method the
 [source generators](#source-generators) add a second overload whose receiver is the box, `this ж<T>`.
@@ -11167,7 +11444,7 @@ func main() {
 …
 }
 ```
-<!-- source: src/tests/Behavioral/ReceiverPointerValue/main.cs.target:7-69 -->
+<!-- source: src/tests/Behavioral/ReceiverPointerValue/main.cs.target:7-66 -->
 ```csharp
 partial struct ring {
     internal nint data;
@@ -11184,7 +11461,7 @@ internal static void linkTo(this ref ring r, ж<ring> other) {
     r.next = other;
 }
 …
-internal static void Main() {
+internal static void main() {
     var a = Ꮡ(new ring(data: 1));
     a.initSelf();
 …
@@ -11198,7 +11475,7 @@ internal static void Main() {
 
 A chain reads as Go spells it too. Go's `b.next.data` passes through two pointers, `b` and `b.next`: `b.next`
 is the property on `b`'s box, which answers the `next` box, and `.data` is the property on that one.
-<!-- generator overload shape: src/gen/go2cs-gen/Templates/ReceiverMethod/ReceiverMethodTemplate.cs:123-128#1c2d4b (ref var r = ref Ꮡr.DerefOrNull(); r.linkTo(...)); chain read also at src/tests/Behavioral/ReceiverPointerValue/main.go:64#fc25d0 -> main.cs.target:52#426b6c (a.next.data). initSelf/advance/chain/pair are direct-ж receivers (this ж<ring> Ꮡr, no [GoRecv]) at main.cs.target:12, 22, 30, 43#20836b. -->
+<!-- generator overload shape: src/gen/go2cs-gen/Templates/ReceiverMethod/ReceiverMethodTemplate.cs:130-135#1c2d4b (ref var r = ref Ꮡr.DerefOrNull(); r.linkTo(...)); chain read also at src/tests/Behavioral/ReceiverPointerValue/main.go:64#fc25d0 -> main.cs.target:49#426b6c (a.next.data). initSelf/advance/chain/pair are direct-ж receivers (this ж<ring> Ꮡr, no [GoRecv]) at main.cs.target:12, 22, 30, 40#20836b. -->
 
 **Full detail:** [Reference → Implicit Pointer Dereferencing](ConversionStrategies-Reference/implicit-dereferencing.md#implicit-pointer-dereferencing) — how the converter decides that a selector base needs a dereference, promoted fields through a pointer local, nested and indexed write targets, and `*p.field` through parameters and receivers.
 
@@ -11247,7 +11524,7 @@ layout rules and writes the number into the C#. The Go expression stays beside i
 ([Struct Types](#struct-types)), and `default!` is its zero value
 ([Nil and Zero Values](#nil-and-zero-values)). The operand is never evaluated, as in Go. The numbers are
 Go's for the target architecture, here amd64.
-<!-- the fold reads go/types' constant (src/go2cs/convCallExpr.go:3953-3974#015084); packages load with the target platform's GOARCH, src/go2cs/conversionDriver.go:142#c8dfe1, and the emitted layout uses the same sizes, src/go2cs/zeroSizeFieldLayout.go:70-83#03aa04 (types.SizesFor("gc", arch), amd64 by default). UnsafeOperations' golden is converted for amd64. -->
+<!-- the fold reads go/types' constant (src/go2cs/convCallExpr.go:4144-4165#015084); packages load with the target platform's GOARCH, src/go2cs/conversionDriver.go:143#c8dfe1, and the emitted layout uses the same sizes, src/go2cs/zeroSizeFieldLayout.go:70-83#03aa04 (types.SizesFor("gc", arch), amd64 by default). UnsafeOperations' golden is converted for amd64. -->
 
 `Alignof` and `Offsetof` fold the same way: `unsafe.Offsetof(x.c)` becomes
 `/* unsafe.Offsetof(x.c) */ (uintptr)16`.
@@ -11257,7 +11534,7 @@ Go's for the target architecture, here amd64.
 These are Go's numbers, not measurements of the C# struct. Adding them to a real address is meant for
 storage laid out like Go's, such as an array of numbers. A struct that holds a managed reference
 cannot be pinned, and the CLR lays it out in its own order, so its pointers get order tokens (the order-token rule in this section).
-<!-- the layout question: the CLR lays out a C# struct of unmanaged fields sequentially (the C# default for structs; go2cs adds no StructLayout), while a reference-bearing struct is CLR auto-layout and gets PointerStorage.None (src/core/golib/ж.StandardBox.cs:218#4b2f08). src/core/golib/runtime/RuntimeErrorPanic.cs:50-60#d0188e (remarks) records that a Go-layout offset into a CLR-auto-laid-out struct is refused loudly rather than answered. -->
+<!-- the layout question: the CLR lays out a C# struct of unmanaged fields sequentially (the C# default for structs; go2cs adds no StructLayout), while a reference-bearing struct is CLR auto-layout and gets PointerStorage.None (src/core/golib/ж.StandardBox.cs:222#4b2f08). src/core/golib/runtime/RuntimeErrorPanic.cs:69-79#d0188e (remarks) records that a Go-layout offset into a CLR-auto-laid-out struct is refused loudly rather than answered. -->
 
 **Converting a pointer to `uintptr` gives a real address**, when the value it points to holds no
 managed reference (for one that does, see the order-token rule in this section). Go's idiom
@@ -11286,11 +11563,12 @@ internal static uintptr addrOf(ж<point> p) {
 
 `point` holds only two `int32`s, so its storage can be pinned. It is a type declared in Go,
 which the [source generators](#source-generators) complete.
-<!-- nil gives 0: UintptrUnsafePointerIdiom/main.go:45-46#75324d -> main.cs.target:27-28 (`ж<point> missing = default;` / `addrOf(missing) == 0`); golib's ж<T> -> uintptr operator returns 0 for a nil box (src/core/golib/ж.cs:1208-1227#95b7af); since 2026-10-16 that is the structural nil question, so a box HOLDING a nil pointer (`&p`, p nil) is not nil and takes the token arm below. point is reference-free (UintptrUnsafePointerIdiom/main.go:23-25#60ec9e), so it is pinnable. A reference-bearing pointee returns value.PointerOrderToken instead: ж.cs:1271#828d85, with PointerStorage.None from ж.StandardBox.cs:217-218#435ab0 and ж.ElemRefBox.cs:376-378#b9ec7b. -->
+<!-- nil gives 0: UintptrUnsafePointerIdiom/main.go:45-46#75324d -> main.cs.target:27-28 (`ж<point> missing = default;` / `addrOf(missing) == 0`); golib's ж<T> -> uintptr operator returns 0 for a nil box (src/core/golib/ж.cs:1436-1455#95b7af); since 2026-10-16 that is the structural nil question, so a box HOLDING a nil pointer (`&p`, p nil) is not nil and takes the token arm below. point is reference-free (UintptrUnsafePointerIdiom/main.go:23-25#60ec9e), so it is pinnable. A reference-bearing pointee returns value.PointerOrderToken instead: ж.cs:1505#828d85, with PointerStorage.None from ж.StandardBox.cs:221-222#435ab0 and ж.ElemRefBox.cs:394-396#b9ec7b. -->
 
-**Address arithmetic works, and converting back aliases the same memory.** Adding an offset to a pinned
-address gives the address of the neighbouring value. Converting that number back to a pointer and
-reading through it reads the real storage, as in Go:
+**Pointer arithmetic moves the pointer, and the moved pointer aliases the same memory.** Go writes it as
+one expression: convert the pointer to a number, add an offset, convert the sum back. The converter emits
+the whole expression as one call, `@unsafe.Add(p, n)`. Reading through the result reads the real storage,
+as in Go:
 
 <!-- source: src/tests/Behavioral/UnsafeOperations/UnsafeOperations.go:78-83 -->
 ```go
@@ -11304,11 +11582,11 @@ reading through it reads the real storage, as in Go:
 <!-- source: src/tests/Behavioral/UnsafeOperations/UnsafeOperations.cs.target:77-81 -->
 ```csharp
 …
-    ref var arr = ref heap<array<nint>>(new nint[]{1, 2, 3, 4}.array(), out var Ꮡarr);
+    ref var arr = ref heap<array<nint>>(array<nint>([1, 2, 3, 4]), out var Ꮡarr);
     var arrptr = Ꮡarr.at<nint>(0);
 
-    @unsafe.Pointer nextPtr = (@unsafe.Pointer)((uintptr)arrptr + /* unsafe.Sizeof(arr[0]) */ (uintptr)8);
-    fmt.Println("Value of the next element:", ~(ж<nint>)(uintptr)(nextPtr));
+    @unsafe.Pointer nextPtr = @unsafe.Add(@unsafe.Pointer.FromPinnedBox(arrptr), /* unsafe.Sizeof(arr[0]) */ (uintptr)8);
+    fmt.Println("Value of the next element:", ~@unsafe.Pointer.To<nint>(nextPtr));
 ```
 
 This prints `2`, the second element, under both Go and C#. In the C#:
@@ -11318,29 +11596,40 @@ This prints `2`, the second element, under both Go and C#. In the C#:
 - `heap<T>(value, out var Ꮡarr)` puts `arr` in a box, `Ꮡarr`, because its address is taken, starting from
   its initial value ([Pointers](#pointers)).
 - `Ꮡarr.at<nint>(0)` is `&arr[0]`, a pointer to one array element.
-- `(ж<nint>)(uintptr)(nextPtr)` is Go's `(*int)(nextPtr)`. The converter goes through the number:
-  `(uintptr)` takes the address out of the `@unsafe.Pointer`, and `(ж<nint>)` makes a pointer from it.
+- `@unsafe.Pointer.FromPinnedBox(arrptr)` is `unsafe.Pointer(arrptr)`: an `@unsafe.Pointer` that holds
+  `arrptr`'s address and its box (see below).
+- `@unsafe.Add(…, 8)` is the sum. It answers the pointer 8 bytes on, which carries what the first pointer
+  carried. `/* unsafe.Sizeof(arr[0]) */ (uintptr)8` is the constant Go computed, with its source kept as a
+  comment.
+  <!-- history: until 2026-11-14 the converter made the pointer from the sum,
+  `(@unsafe.Pointer)((uintptr)arrptr + …)`, and a number carries nothing. -->
+- `@unsafe.Pointer.To<nint>(nextPtr)` is Go's `(*int)(nextPtr)`. golib makes the typed pointer, a
+  `ж<nint>`, from the `@unsafe.Pointer` itself.
+  <!-- history: until 2026-11-14 the converter went through the number, `(ж<nint>)(uintptr)(nextPtr)`:
+  `(uintptr)` took the address out of the `@unsafe.Pointer`, and `(ж<nint>)` made a pointer from it. -->
 - `~` reads through a pointer, like Go's `*p`
   ([Implicit Pointer Dereferencing](#implicit-pointer-dereferencing)).
 - `"Value of the next element:"` stays a plain C# literal. `fmt.Println` takes `any` values, so
   go2cs-gen, go2cs's [source generators](#source-generators), intercepts the call and passes it as a
   boxed Go string ([Strings](#strings-string-and-sstring), [Empty Interface (`any`)](#empty-interface-any)).
 
-`nextPtr` is built from a bare number, so it carries no box. The conversion back finds the element's
-storage from its address. As in Go, a number alone does not keep its object alive: this works while
-`arr` is still in use.
-<!-- expected output: src/tests/Behavioral/UnsafeOperations (Go's `go run` output is the behavioral oracle; the second element of [4]int{1, 2, 3, 4}). The reverse conversion `explicit operator ж<T>(uintptr)` at src/core/golib/ж.cs:970#2e8f0c resolves a pinned address through its provenance record, a weak entry that dies with its box (ж.cs:1161#7dae18 comment "the WEAK-ENTRY bound"): a program that drops every reference and converts back later is one Go itself declares invalid. -->
+`nextPtr` carries the box `arrptr` came from, so the array stays alive, and stays where the address says
+it is, for as long as `nextPtr` is in use. Arithmetic on a number held in a variable is different
+(`u := uintptr(p)`, then `unsafe.Pointer(u + n)`): there the pointer is built from a bare number and
+carries no box. The conversion back finds the storage from its address, and as in Go a number alone does
+not keep its object alive, so that form works only while the object is still in use.
+<!-- expected output: src/tests/Behavioral/UnsafeOperations (Go's `go run` output is the behavioral oracle; the second element of [4]int{1, 2, 3, 4}). The reverse conversion `explicit operator ж<T>(uintptr)` at src/core/golib/ж.cs:1151#1a042b resolves a pinned address through its provenance record, a weak entry that dies with its box (ж.cs:1367#7dae18 comment "the WEAK-ENTRY bound"): a program that drops every reference and converts back later is one Go itself declares invalid. -->
 
 **A pointer to a value that holds a managed reference gets an order token, not an address.**
 The CLR cannot pin such a value, so golib hands out a unique stand-in number instead. A token compares
 and sorts like an address. It converts back to the same pointer while that pointer is still in use, as
 an address does in Go.
-<!-- the three storage kinds: src/core/golib/ж.cs:63-84#303dce (None = order token, Unpinnable, Pinnable); ж.StandardBox.cs:218#4b2f08 and ж.ElemRefBox.cs:377#ec7e60 (None for a reference-bearing T); ж.FieldRefBox.cs:361-394#da3041 (a field reference always names a real interior address, held still only when the enclosing variable can be pinned, except a reinterpret of a first field whose root's CLR layout is not Go's, which answers its root's token; the Unpinnable kind, whose address may move after it is taken, is documented at ж.cs:71-77#48cb0e). Shown by: src/tests/Behavioral/ReflectFieldAddrWrite (a reflect-projected token converted back to a pointer and written through); GolibTests PointerTokenConversionTests, ManagedPointerTokenMintTests. -->
+<!-- the three storage kinds: src/core/golib/ж.cs:63-84#d29f39 (None = order token, Unpinnable, Pinnable); ж.StandardBox.cs:222#4b2f08 and ж.ElemRefBox.cs:395#ec7e60 (None for a reference-bearing T); ж.FieldRefBox.cs:443-476#da3041 (a field reference always names a real interior address, held still only when the enclosing variable can be pinned, except a reinterpret of a first field whose root's CLR layout is not Go's, which answers its root's token; the Unpinnable kind, whose address may move after it is taken, is documented at ж.cs:71-77#48cb0e). Shown by: src/tests/Behavioral/ReflectFieldAddrWrite (a reflect-projected token converted back to a pointer and written through); GolibTests PointerTokenConversionTests, ManagedPointerTokenMintTests. -->
 
 A token has no memory behind it, so it has no neighbours. Adding an offset to a token and converting the
 result back to a pointer raises a Go panic that says so. Like any Go panic, `recover` can catch it
 ([Defer / Panic / Recover](#defer--panic--recover)).
-<!-- the panics: src/core/golib/ж.cs:970-1193#e77df1 (token arithmetic refused; arm 2a panics at dereference of an order token read as another type, unless the number is a live box's own token and the direct reinterpret would alias that pair); src/core/golib/runtime/RuntimeErrorPanic.cs:61#c45947 (UnsafePointerArithmeticWithoutAddress, arithmetic refusal) and :95#d277a9 (UnsafePointerOrderTokenDereferenced, order-token dereference refusal); GolibTests TokenArithmeticRefusalTests, OrderTokenOffsetZeroRefusalTests -->
+<!-- the panics: src/core/golib/ж.cs:1151-1421#9a63bf (token arithmetic refused; arm 2a panics at dereference of an order token read as another type, unless the number is a live box's own token and the direct reinterpret would alias that pair); src/core/golib/runtime/RuntimeErrorPanic.cs:80#c45947 (UnsafePointerArithmeticWithoutAddress, arithmetic refusal) and :114#d277a9 (UnsafePointerOrderTokenDereferenced, order-token dereference refusal); GolibTests TokenArithmeticRefusalTests, OrderTokenOffsetZeroRefusalTests -->
 
 **`unsafe.Pointer(p)` keeps what it points to alive.** A standalone conversion becomes a factory call
 such as `@unsafe.Pointer.FromPinnedBox(e0)`. The `@unsafe.Pointer` it builds stores the source box beside
@@ -11382,7 +11671,7 @@ exactly two `int32`s apart, and the round trip returns the same number. In the C
 - `(uintptr)e0` is the collapsed `uintptr(unsafe.Pointer(e0))`, as in the `addrOf` example.
 - The two labels are plain C# literals, which go2cs-gen boxes as Go strings for `fmt.Println`
   ([Strings](#strings-string-and-sstring)).
-<!-- FromPinnedBox versus FromBox: src/core/unsafe/unsafe.cs:491-565#e2f499 (FromBox carries a pointer value across without pinning; FromPinnedBox takes the address through the box's own uintptr conversion, which pins, and retains the box). The reference lists when each factory is emitted. The program prints the same booleans under go run and the converted C#: UintptrUnsafePointerIdiom/main.go:9-11#95b548. -->
+<!-- FromPinnedBox versus FromBox: src/core/unsafe/unsafe.cs:536-617#a513a1 (FromBox carries a pointer value across without pinning; FromPinnedBox takes the address through the box's own uintptr conversion, which pins, and retains the box). The reference lists when each factory is emitted. The program prints the same booleans under go run and the converted C#: UintptrUnsafePointerIdiom/main.go:9-11#95b548. -->
 
 **Reading a number's bits as another number is a `bitcast`.** A value pun between two number types,
 such as Go's `math.Float64bits`, becomes golib's [`bitcast<TSrc, TDst>`](../src/core/golib/builtin.cs).
@@ -11398,10 +11687,10 @@ func Float64bits(f float64) uint64 {
 <!-- source: src/tests/Behavioral/UnsafeOperations/UnsafeOperations.cs.target:50-52 -->
 ```csharp
 public static uint64 Float64bits(float64 f) {
-    return bitcast<float64, uint64>(f);
+    return builtin.bitcast<float64, uint64>(f);
 }
 ```
-<!-- the reverse pun Float64frombits: UnsafeOperations.go:61-63#2dd660 -> cs.target:54-56 (`bitcast<uint64, float64>(b)`); integer pun UnsafeOperations.go:95#43707c -> cs.target:92 (`uint8 k = bitcast<int8, uint8>(i);`). bitcast: src/core/golib/builtin.cs:4102 (`where TSrc : unmanaged where TDst : unmanaged`). -->
+<!-- the reverse pun Float64frombits: UnsafeOperations.go:61-63#2dd660 -> cs.target:54-56 (`bitcast<uint64, float64>(b)`); integer pun UnsafeOperations.go:95#43707c -> cs.target:92 (`uint8 k = builtin.bitcast<int8, uint8>(i);`). bitcast: src/core/golib/builtin.cs:4203 (`where TSrc : unmanaged where TDst : unmanaged`). -->
 
 **Reading a struct as another struct with the same fields is a `Reinterpret`.** Go's
 `*(*T2)(unsafe.Pointer(&t1))` becomes `~Ꮡt1.Reinterpret<T1, T2>()`: a view of the same box, read as the
@@ -11465,10 +11754,10 @@ src/tests/Behavioral/FieldAccessReinterpret/main.go:90 (`got, err := readReparse
 	rec.Off = 7
 	rec.Off += 1
 ```
-<!-- source: src/tests/Behavioral/FieldAccessReinterpret/main.cs.target:48-54 -->
+<!-- source: src/tests/Behavioral/FieldAccessReinterpret/main.cs.target:52-58 -->
 ```csharp
     var blob = new slice<byte>(24);
-    var rec = Ꮡ(blob, 0).Reinterpret<byte, record>();
+    var rec = Ꮡ(blob, 0).Reinterpret<byte, Δrecord>();
 
     rec.Kind = 0x01020304;
     rec.Length = 0x0506;
@@ -11476,8 +11765,8 @@ src/tests/Behavioral/FieldAccessReinterpret/main.go:90 (`got, err := readReparse
     rec.Off += 1;
 ```
 
-`rec` is a `ж<record>`, and `rec.Kind` writes the four bytes at Go's offset 0 of `blob`. An element of an
-array field reads through the field's view, `rec.of(record.ᏑPath).ElementRef(1)`.
+`rec` is a `ж<Δrecord>`, and `rec.Kind` writes the four bytes at Go's offset 0 of `blob`. An element of an
+array field reads through the field's view, `rec.of(main_package.Δrecord.ᏑPath).ElementRef(1)`.
 
 **A slice or string header stored through its fields commits to the variable it views.** Go code can view
 a slice variable as its header, `hdr := (*sliceHeader)(unsafe.Pointer(&alias))`, where `sliceHeader` is an
@@ -11503,7 +11792,7 @@ internal/unsafeheader's own tests, which build a slice and a string this way, pa
      (docs/phase4/DATA-rebank-prep-c1-2026-10-22.md, section 2). The page said "on linux and windows"; no
      windows reading at go1.26.10 is recorded (the re-bank owes it,
      docs/PLAN-rebank-go126.md:450 (`E3 retires, and the row rejoins`)), so windows is left off until one is. -->
-<!-- emission: a probe at 8c091fc3a (the field-by-field build of internal/unsafeheader's TestWriteThroughHeader over a local `type sliceHeader struct { Data unsafe.Pointer; Len, Cap int }`) converts to `var hdr = Ꮡalias.Reinterpret<slice<byte>, sliceHeader>();` then `hdr.Data = @unsafe.Pointer.FromPinnedBox(Ꮡ(s, 0)); hdr.Cap = cap(s); hdr.Len = len(s);`. Dispatch: src/core/golib/ж.PointerExtensions.cs:288-294#fe0797 (SliceHeaderBox, StringHeaderBox). The setter: src/gen/go2cs-gen/FieldAccessGenerator.cs:53-59#0b034b (remarks), :349 (`{receiver}.OnHeaderStore();`, the setter, receiver being ʗp or the box a named pointer wrapper holds), :656-672#f10245 (IsHeaderShaped). The commit and limits L1-L3: src/core/golib/ж.SliceHeaderBox.cs:62-80#63bcd1 (remarks), :328#9f58e1 (OnHeaderStore); the string half: src/core/golib/ж.StringHeaderBox.cs:32-58#c14bfc. Guards: GolibTests HeaderWriteThroughTests; GenTests AHeaderShapedStructGetsGetSetPropertiesWhoseSetterCommitsTheHeader, ANearMissOfTheHeaderShapeKeepsItsRefProperties. Reference: docs/ConversionStrategies-Reference/pointers.md:2561-2570#cc40fb. Platform: see the note above. -->
+<!-- emission: a probe at 8c091fc3a (the field-by-field build of internal/unsafeheader's TestWriteThroughHeader over a local `type sliceHeader struct { Data unsafe.Pointer; Len, Cap int }`) converts to `var hdr = Ꮡalias.Reinterpret<slice<byte>, sliceHeader>();` then `hdr.Data = @unsafe.Pointer.FromPinnedBox(Ꮡ(s, 0)); hdr.Cap = cap(s); hdr.Len = len(s);`. Dispatch: src/core/golib/ж.PointerExtensions.cs:298-304#fe0797 (SliceHeaderBox, StringHeaderBox). The setter: src/gen/go2cs-gen/FieldAccessGenerator.cs:53-59#0a17f4 (remarks), :364 (`{receiver}.OnHeaderStore();`, the setter, receiver being ʗp or the box a named pointer wrapper holds), :671-688#64a4fe (IsHeaderShaped). The commit and limits L1-L3: src/core/golib/ж.SliceHeaderBox.cs:62-80#63bcd1 (remarks), :435#9f58e1 (OnHeaderStore); the string half: src/core/golib/ж.StringHeaderBox.cs:32-61#39151c. Guards: GolibTests HeaderWriteThroughTests; GenTests AHeaderShapedStructGetsGetSetPropertiesWhoseSetterCommitsTheHeader, ANearMissOfTheHeaderShapeKeepsItsRefProperties. Reference: docs/ConversionStrategies-Reference/pointers.md:2867-2876#cc40fb. Platform: see the note above. -->
 
 **A pointer passed to a system call stays alive until the call returns, as in Go.** Go guarantees this
 for `uintptr(unsafe.Pointer(p))` written directly in a `syscall.Syscall` argument list. The converter
@@ -11538,7 +11827,7 @@ In the C#:
 - `getrandomTrap` is the package's system-call number. The first omitted lines try a faster path, and
   the later ones turn a failure number into a Go error.
 - The tuple result is Go's multiple return ([Multi-Result Values](#multi-result-values-and-comma-ok-forms)).
-<!-- SliceData returns ж<T>: src/core/unsafe/unsafe.cs:1089#fa1cf5. The omitted lines: getrandom.cs:29-38#bb9a32 (the vgetrandom fast path and the getrandomUnsupported check) and 42-47 (errno handling). The indent of line 40 is an emission layout artifact; lines 39-41 sit in the same block of GetRandom's body. The keep-alive temp appears across the converted syscall surface, e.g. src/core/internal/syscall/unix/linux/at.cs, src/core/syscall/darwin/syscall_darwin.cs, src/core/internal/syscall/windows/windows/zsyscall_windows.cs. No behavioral test emits this shape (src/tests/Behavioral has no `GC.KeepAlive(ᴋ` in any .cs.target). -->
+<!-- SliceData returns ж<T>: src/core/unsafe/unsafe.cs:2179#fa1cf5. The omitted lines: getrandom.cs:29-38#bb9a32 (the vgetrandom fast path and the getrandomUnsupported check) and 42-47 (errno handling). The indent of line 40 is an emission layout artifact; lines 39-41 sit in the same block of GetRandom's body. The keep-alive temp appears across the converted syscall surface, e.g. src/core/internal/syscall/unix/linux/at.cs, src/core/syscall/darwin/syscall_darwin.cs, src/core/internal/syscall/windows/windows/zsyscall_windows.cs. No behavioral test emits this shape (src/tests/Behavioral has no `GC.KeepAlive(ᴋ` in any .cs.target). -->
 
 **Full detail:** [Reference → Converting a Go pointer to `unsafe.Pointer`](ConversionStrategies-Reference/pointers.md#converting-a-go-pointer-to-unsafepointer) — every conversion form and when each factory is used, address arithmetic, pinning, order tokens, layout folding, value puns, the cases where `unsafe.Slice` or `unsafe.String` copies instead of aliasing, fields read through a reinterpreted pointer, and the syscall keep-alive rule.
 
@@ -11729,8 +12018,8 @@ puts the frame back into `runtime.Callers` and the crash report, printed `name(.
 It does so only when the statement's IL holds exactly one call and that call reaches exactly one `panic`. A fault
 the CLR raises itself inside an inlined function, such as an integer divide by zero or a nil dereference, keeps
 the frames the CLR reports.
-<!-- src/core/runtime/managed_impl.cs:5041 `private static (System.Reflection.MethodBase method, int ilOffset)[]? inlinedPanicFrames(System.Reflection.MethodBase faulting, int ilOffset)`;
-     the printed form :1959 `trace.Append(name).Append(inlined ? "(...)\n" : "()\n");`. Guards: GolibTests
+<!-- src/core/runtime/managed_impl.cs:5635 `private static (System.Reflection.MethodBase method, int ilOffset)[]? inlinedPanicFrames(System.Reflection.MethodBase faulting, int ilOffset)`;
+     the printed form :2402 `trace.Append(name).Append(inlined ? "(...)\n" : "()\n");`. Guards: GolibTests
      PanicFramesInlinedPanicTests (src/tests/GolibTests/PanicFramesInlinedPanicTests.cs). The limit is recorded as a BOARD row
      (docs/phase4/BOARD-next-validation-candidates.md, the frame-hint seat's stated limit). -->
 
@@ -11786,7 +12075,7 @@ is the delegate's `Invoke`. So when a function's last statement calls a function
 function of the same package that reads its caller's frame, the converter marks the calling function too:
 on linux/amd64, a method marked `NoInlining` was measured to make no implicit tail call. For a marked
 pointer-receiver method, the `ж<T>` overload that `RecvGenerator` writes carries the same two attributes.
-<!-- go2cs-gen: src/gen/go2cs-gen/NoInliningPartialGenerator.cs:37#4a0c19 (AttributeFor), :68#3747bf (CallerFrameAttribute = "global::System.Security.DynamicSecurityMethod"), :242#113df9 (the declaring part takes AttributeFor(callerFrame); callerFrame is true when a public System.Security.DynamicSecurityMethodAttribute is in view, which golib declares: src/core/golib/DynamicSecurityMethodAttribute.cs, whose remarks name RequireSecObject and the VM's canTailCall). The ж<T> forwarder: src/gen/go2cs-gen/RecvGenerator.cs:51#984c99, :124#03de0e; Templates/ReceiverMethod/ReceiverMethodTemplate.cs:56-57#f0facf. The caller-side mark: src/go2cs/callerInliningAnalysis.go:340#4e8118 ("a [MethodImpl(NoInlining)] method makes no implicit tail call (measured on linux/amd64 ...)"), :454#df5783 (markTailCalledObservingValues). Guards: src/go2cs/tailCalledFuncValue_test.go:152#8d30b9 (TestTailCalledFuncValueKeepsTheCallersFrame); GolibTests TailCallFrameGuardTests. -->
+<!-- go2cs-gen: src/gen/go2cs-gen/NoInliningPartialGenerator.cs:37#4a0c19 (AttributeFor), :68#3747bf (CallerFrameAttribute = "global::System.Security.DynamicSecurityMethod"), :242#113df9 (the declaring part takes AttributeFor(callerFrame); callerFrame is true when a public System.Security.DynamicSecurityMethodAttribute is in view, which golib declares: src/core/golib/DynamicSecurityMethodAttribute.cs, whose remarks name RequireSecObject and the VM's canTailCall). The ж<T> forwarder: src/gen/go2cs-gen/RecvGenerator.cs:51#984c99, :126#03de0e; Templates/ReceiverMethod/ReceiverMethodTemplate.cs:60-61#f0facf. The caller-side mark: src/go2cs/callerInliningAnalysis.go:340#4e8118 ("a [MethodImpl(NoInlining)] method makes no implicit tail call (measured on linux/amd64 ...)"), :454#df5783 (markTailCalledObservingValues). Guards: src/go2cs/tailCalledFuncValue_test.go:152#8d30b9 (TestTailCalledFuncValueKeepsTheCallersFrame); GolibTests TailCallFrameGuardTests. -->
 
 A function literal cannot be `partial`, so a marked literal keeps the attribute itself:
 `var lit = [MethodImpl(MethodImplOptions.NoInlining)] @string () => here();`. A marked `init` keeps
@@ -11833,7 +12122,7 @@ func assignDescriber(h *holder, s *Setting) {
 	replacement := Setting{name: "assigned", value: 11}
 	assignDescriber(h, &replacement)
 ```
-<!-- source: src/tests/Behavioral/PointerInterfaceStructField/main.cs.target:7-41 -->
+<!-- source: src/tests/Behavioral/PointerInterfaceStructField/main.cs.target:7-42 -->
 ```csharp
 partial interface Describer {
     @string Describe();
@@ -11893,17 +12182,20 @@ registries that golib's native-memory and reflection support read.
 The generators do not fill these registries while the program starts. For each registry it fills, a
 package gets one generated module initializer, code that .NET runs when the assembly loads, and that
 initializer only queues the package's registration method on golib's `GoDeferredRegistrations`. When a
-lookup in a registry finds nothing, the registry runs every registration queued so far, then looks again.
-A program whose lookups never miss runs none of them, so under the JIT less code is compiled at startup.
+lookup in a registry finds nothing, the registry runs the queued registrations that could answer it (those of
+assemblies that can name every converted type the lookup asks about), then looks again. A program whose lookups
+never miss runs none of them, so under the JIT less code is compiled at startup. Native AOT cannot read which
+assemblies an assembly references, so there a miss runs every queued registration; that code is compiled
+ahead of time, so running it compiles nothing.
 <!-- The queueing initializer:
      src/gen/go2cs-gen/DeferredRegistration.cs:22 (`public static string Initializer(string registry, string name)`).
-     The four queues: src/core/golib/GoDeferredRegistrations.cs:41
-     (`NativeArrayOpeners = new()`), :44 (`ZeroFactories = new()`), :47 (`Adapters = new()`), :53
-     (`EscapeRegistry = new()`). Each consumer runs its queue on a miss, then looks again:
-     src/core/golib/AdapterRegistry.cs:116 (`GoDeferredRegistrations.Adapters.Run()`),
-     src/core/golib/builtin.cs:1633 (`GoDeferredRegistrations.ZeroFactories.Run()`),
-     src/core/golib/GoTypeOps.cs:233 (`GoDeferredRegistrations.EscapeRegistry.Run()`),
-     src/core/golib/NativeArrayOpeners.cs:56 (`GoDeferredRegistrations.NativeArrayOpeners.Run()`). -->
+     The four queues: src/core/golib/GoDeferredRegistrations.cs:66
+     (`NativeArrayOpeners = new()`), :69 (`ZeroFactories = new()`), :72 (`Adapters = new()`), :78
+     (`EscapeRegistry = new()`). Each consumer runs the registrations that can name its key on a miss, then looks
+     again: src/core/golib/AdapterRegistry.cs:116 (`GoDeferredRegistrations.Adapters.RunFor(key.Item1, interfaceType)`),
+     src/core/golib/builtin.cs:1666 (`GoDeferredRegistrations.ZeroFactories.RunFor(typeof(T))`),
+     src/core/golib/GoTypeOps.cs:233 (`GoDeferredRegistrations.EscapeRegistry.RunFor(type)`),
+     src/core/golib/NativeArrayOpeners.cs:57 (`GoDeferredRegistrations.NativeArrayOpeners.RunFor(element)`). -->
 
 **Full detail:** [Reference → Source Generators](ConversionStrategies-Reference/source-generators.md#source-generators) — what each generator emits in depth, which attributes the converter emits and where they land, and each generator's edge cases.
 
@@ -12059,9 +12351,9 @@ targets are themselves assembly. So it forwards only to targets on a list, kept 
 functions known to have one. Any other pull keeps the throwing stub described at the end of this section.
 A target on the list can be converted Go, as here, or hand-written C#: `testing/cryptotest` pulls
 `testing.checkParallel`, which the hand-written `testing` package provides, and its forwarder calls that.
-<!-- linknameForwardTargets: src/go2cs/visitFuncDecl.go:2441 (`"time.registerLoadFromEmbeddedTZData": true`),
-     :2449 (`"testing.checkParallel": true`); the forwarder src/core/testing/cryptotest/rand.cs:27-30
-     (`testing.checkParallel(t);`); the hand-owned target src/core/testing/testing.cs:1003
+<!-- linknameForwardTargets: src/go2cs/visitFuncDecl.go:2559 (`"time.registerLoadFromEmbeddedTZData": true`),
+     :2567 (`"testing.checkParallel": true`); the forwarder src/core/testing/cryptotest/rand.cs:27-30
+     (`testing.checkParallel(t);`); the hand-owned target src/core/testing/testing.cs:1032
      (`public static void checkParallel(ж<T> t)`). -->
 
 The target in `time` is ordinary Go, marked with the one-argument directive. Each converted package is its
@@ -12218,12 +12510,14 @@ func (v *Value) Load() (val any) {
 The hand-written C# keeps the `any` in its one field. It reads the field with .NET's `Volatile.Read`, an
 atomic, ordered load of one object reference:
 
-<!-- source: src/core/sync/atomic/value.cs:6-18, 33-35 -->
+<!-- source: src/core/sync/atomic/value.cs:13-27, 44-46 -->
 <!-- attribute-shown: a hand-written file keeps the attributes -->
 ```csharp
 [module: go.GoManualConversion]
 
 namespace go.sync;
+
+using static atomic_package;
 
 partial class atomic_package {
 
@@ -12231,7 +12525,7 @@ partial class atomic_package {
 // The zero value for a Value returns nil from [Value.Load].
 //
 // A Value must not be copied after first use.
-[GoType] partial struct Value {
+[GoType] public partial struct Value {
     internal any v;
 }
 …
@@ -12260,10 +12554,10 @@ statement, which converted code writes as golib's `goǃ(…)` ([Goroutines](#gor
 that starts a goroutine carries its own record, kept by hand, that maps each `goǃ(` line to the Go `go`
 statement it replaces and no other line. A traceback's `created by` line then names the Go position, as
 Go's does.
-<!-- the converter's record: src/go2cs/positionMapOperations.go:674 (`Go source positions are recorded here, one`)
-     and :679 (`or has none - golib, the BCL and hand-written conversions - and reports its own C# position.`).
-     A hand-kept record: src/core/sync/waitgroup.cs:28 (`[assembly: go.GoPositionMap("sync/waitgroup.go", "waitgroup.cs", "APUB3AMAANsD")]`),
-     for its goǃ( at :246 (`goǃ(() => {`). Guard: src/go2cs/internal/repoguard/handOwnedGoStatementPositions_test.go:283
+<!-- the converter's record: src/go2cs/positionMapOperations.go:673 (`Go source positions are recorded here, one`)
+     and :678 (`or has none - golib, the BCL and hand-written conversions - and reports its own C# position.`).
+     A hand-kept record: src/core/sync/waitgroup.cs:40 (`[assembly: go.GoPositionMap("sync/waitgroup.go", "waitgroup.cs", "AMQC3AMAANsD")]`),
+     for its goǃ( at :325 (`goǃ(() => {`). Guard: src/go2cs/internal/repoguard/handOwnedGoStatementPositions_test.go:283
      (`func TestHandOwnedGoStatementsMapToGo(t *testing.T) {`), which requires one record per
      tracked hand-owned src/core file with a goǃ( and maps every other line to no Go line. -->
 
@@ -12293,7 +12587,7 @@ The converted `proc.cs` keeps only a placeholder where `Gosched` would be:
 The placeholder names the attribute that the `*_impl.cs` file carries. It is the same attribute as
 `go.GoManualConversion`; `go` is its namespace. The hand-owned `managed_impl.cs` supplies the method:
 
-<!-- source: src/core/runtime/managed_impl.cs:493-505 -->
+<!-- source: src/core/runtime/managed_impl.cs:780-792 -->
 ```csharp
 // Gosched yields the processor, allowing other goroutines to run. It does not suspend the
 // current goroutine, so execution resumes automatically.
@@ -12304,9 +12598,9 @@ public static void Gosched()
 }
 ```
 
-The omitted lines are a comment on why a plain thread yield is not enough on Linux. Each go2cs goroutine
+The omitted lines are a comment on why a plain thread yield is not enough on Linux. By default each go2cs goroutine
 keeps one .NET thread while it runs (see [Goroutines](#goroutines)), so yielding the processor means
-yielding the thread.
+yielding the thread. Under [async twins](AsyncTwins.md), `Gosched` parks the goroutine and its thread runs another.
 [golib](#the-golib-runtime-library), go2cs's hand-written runtime library, provides
 `GoschedBackoff.Yield` for this. It yields the current thread, and sleeps briefly when a plain yield
 lets nothing else run.
@@ -12337,7 +12631,7 @@ The hand-owned `syscall_linux_impl.cs` gives `Syscall6` its body. In the ordinar
 arguments to `rawSyscall6`, which calls glibc's `syscall(2)` through one .NET native binding,
 `libc_syscall`:
 
-<!-- source: src/core/internal/runtime/syscall/linux/linux/syscall_linux_impl.cs:103-156 -->
+<!-- source: src/core/internal/runtime/syscall/linux/linux/syscall_linux_impl.cs:106-159 -->
 ```csharp
 [LibraryImport("libc", EntryPoint = "syscall", SetLastError = true)]
 private static partial nint libc_syscall(nint number, nint a1, nint a2, nint a3, nint a4, nint a5, nint a6);
@@ -12353,13 +12647,13 @@ private static (uintptr r1, uintptr r2, uintptr errno) rawSyscall6(uintptr num, 
 
     return result == -1
         ? (r1, default(uintptr), new uintptr((nuint)Marshal.GetLastPInvokeError()))
-        : (r1, a3, default(uintptr));
+        : (r1, s_r2IsA3 ? a3 : a2, default(uintptr));
 }
 ```
 
 `SetLastError = true` makes .NET keep libc's error number, which `Marshal.GetLastPInvokeError()` reads
-back as `errno`. `r2` matches what Go's own assembly reports: zero on failure, and the unchanged third
-argument on success. Converted Linux wrappers such as open, read or stat all run on that one binding.
+back as `errno`. `r2` matches what Go's own assembly reports: zero on failure, and on success the argument register
+the kernel leaves unchanged, the third argument on x64 and x86 and the second on Arm64. Converted Linux wrappers such as open, read or stat all run on that one binding.
 Go's network poller works the same way: its runtime hooks have no Go body, and a hand-owned
 `runtime_netpoll_impl.cs` per operating system implements them.
 
@@ -12371,7 +12665,7 @@ converter's list can likewise name the operating systems it covers.
 **The main hand-owned surfaces implement Go's contract on .NET primitives:**
 - `sync.Pool`, and `sync.Cond`'s copy check, which in Go stores the `Cond`'s own address as an integer.
 - `runtime.SetFinalizer`, `runtime.AddCleanup` and `weak.Pointer`, on .NET object lifetime.
-- `runtime.GOMAXPROCS`, `Gosched`, `LockOSThread` and `Goexit`, on .NET threads; see [Goroutines](#goroutines).
+- `runtime.GOMAXPROCS`, `Gosched`, `LockOSThread` and `Goexit`, on .NET threads by default; see [Goroutines](#goroutines).
 - `runtime.GC` and `runtime.ReadMemStats`, on the .NET garbage collector.
 - `time`'s timers, on golib's `GoTimer` timer service.
 - `internal/sync.HashTrieMap`, the map under `sync.Map` and `unique`, on .NET's `ConcurrentDictionary`.
@@ -12384,19 +12678,19 @@ converter's list can likewise name the operating systems it covers.
   the JIT inlines into their callers, with `Mul` and `Mul64` on .NET's `Math.BigMul`.
 - `reflect` and `internal/reflectlite`; see [Reflection](#reflection-reflect).
 - The network poller's runtime hooks and Linux's `Syscall6`, at the operating-system boundary.
-<!-- src/core/runtime/trace_impl.cs:59 (`public static error StartTrace()`), :106
+<!-- src/core/runtime/trace_impl.cs:71 (`public static error StartTrace()`), :118
      (`//go:linkname traceClockUnitsPerSecond runtime/trace.runtime_traceClockUnitsPerSecond`);
      src/core/runtime/trace/flightrecorder_impl.cs:34 (`runtime_traceAdvance`), :36 (`runtime_traceClockNow`);
      src/core/runtime/trace/flightrecorder.cs:186-189 (`go.runtime_package.traceClockUnitsPerSecond()`);
      the push row src/go2cs/linknameOperations.go:813 (`"runtime/trace.runtime_traceClockUnitsPerSecond"`). -->
-<!-- math/bits: src/core/math/bits/bits_impl.cs:147 `public static (uint64 hi, uint64 lo) Mul64(uint64 x, uint64 y)`, with
-     AggressiveInlining on the line before it, as on Add64, :117 `public static (uint64 sum, uint64 carryOut) Add64(uint64 x, uint64 y, uint64 carry)`,
-     and Sub64, :133 `public static (uint64 diff, uint64 borrowOut) Sub64(uint64 x, uint64 y, uint64 borrow)`; the reason and its linux/amd64
+<!-- math/bits: src/core/math/bits/bits_impl.cs:159 `public static (uint64 hi, uint64 lo) Mul64(uint64 x, uint64 y)`, with
+     AggressiveInlining on the line before it, as on Add64, :129 `public static (uint64 sum, uint64 carryOut) Add64(uint64 x, uint64 y, uint64 carry)`,
+     and Sub64, :145 `public static (uint64 diff, uint64 borrowOut) Sub64(uint64 x, uint64 y, uint64 borrow)`; the reason and its linux/amd64
      measurement are in that file's header comment. The word-size leaves:
-     bits_impl.cs:74 (`public static (nuint hi, nuint lo) Mul(nuint x, nuint y)`),
-     :94 (`public static (nuint sum, nuint carryOut) Add(nuint x, nuint y, nuint carry)`), :105
+     bits_impl.cs:86 (`public static (nuint hi, nuint lo) Mul(nuint x, nuint y)`),
+     :106 (`public static (nuint sum, nuint carryOut) Add(nuint x, nuint y, nuint carry)`), :117
      (`public static (nuint diff, nuint borrowOut) Sub(nuint x, nuint y, nuint borrow)`); the six list entries:
-     src/go2cs/manualTypeOperations.go:2856-2863#46e257. -->
+     src/go2cs/manualTypeOperations.go:2923-2930#46e257. -->
 
 **Full detail:** [Reference → Manually-Converted Declarations](ConversionStrategies-Reference/manual-conversions.md#manually-converted-declarations) — every hand-owned surface and why, `//go:linkname` forwarders in both directions, the poller and system call internals on each OS, native bindings, how hand-owned files and list entries are scoped per platform, and the reflection bridge.
 
@@ -12491,21 +12785,21 @@ names its portable fallback `math_big_pure_go` rather than `purego`, so both tag
 A `go2cs -recurse` conversion of your own module applies `safe,purego,noasm`, for the reasons given at the end
 of this section, unless you pass `-tags` or `-module-safe-tag=false`. Other conversions apply exactly the tags you
 pass and nothing else.
-<!-- src/go2cs/commandLineOptions.go:302 (`var defaultModuleBuildTags = []string{"safe", "purego", "noasm"}`),
-     :318-328 (`if tagsExplicit {` … `if recurse && moduleSafeTag {`). -->
+<!-- src/go2cs/commandLineOptions.go:317 (`var defaultModuleBuildTags = []string{"safe", "purego", "noasm"}`),
+     :325-335 (`if tagsExplicit {` … `if recurse && moduleSafeTag {`). -->
 
 <!-- The math_big_pure_go member: arith_decl.go (`!math_big_pure_go`) declares eight bodyless
      functions whose bodies are arith_$GOARCH.s; arith_decl_pure.go (`math_big_pure_go`) forwards each
      to the `_g` pure-Go implementation in arith.go. With purego alone, every big.Int/Float/Rat
      arithmetic path compiled and threw on first use (surfaced as time.TestTruncateRound -> big.Int.Mul
-     -> mulAddVWW). Default set: ../src/go2cs/commandLineOptions.go:281#3fe3c3 (defaultStdLibBuildTags);
-     resolveBuildTags (commandLineOptions.go:317#0885a6) keys the default on the -stdlib and -tests flags, not on
+     -> mulAddVWW). Default set: ../src/go2cs/commandLineOptions.go:296#3fe3c3 (defaultStdLibBuildTags);
+     resolveBuildTags (commandLineOptions.go:332#0885a6) keys the default on the -stdlib and -tests flags, not on
      the package being standard library, so a -tests run on any package gets it. `-tags=` clears the
      default. A -stdlib run prints the tags it applies, e.g.
      `Applying build tags: purego,math_big_pure_go (default; pass -tags to override)`
      (../src/go2cs/stdLibConverter.go:56 (`fmt.Println(c.options.buildTagsAnnouncement("purego"))`), the line built at
-     ../src/go2cs/commandLineOptions.go:513 (`return "Applying build tags: " + strings.Join(o.buildTags, ",") + suffix`));
-     a -recurse run prints its own the same way (../src/go2cs/moduleConverter.go:84
+     ../src/go2cs/commandLineOptions.go:543 (`return "Applying build tags: " + strings.Join(o.buildTags, ",") + suffix`));
+     a -recurse run prints its own the same way (../src/go2cs/moduleConverter.go:91
      (`fmt.Println(m.options.buildTagsAnnouncement("module"))`)); -tests shares the stdlib default and prints it only
      with -recurse. -->
 
@@ -12569,7 +12863,7 @@ public static (slice<byte>, error) P256OrdInverse(slice<byte> k) {
 `P256OrdInverse` on P-256. It takes the stub's error as "not implemented here" and computes the inverse by
 Fermat's method:
 
-<!-- source: GOROOT/src/crypto/internal/fips140/ecdsa/ecdsa.go:383-399 -->
+<!-- source: GOROOT/src/crypto/internal/fips140/ecdsa/ecdsa.go:385-401 -->
 ```go
 func inverse[P Point[P]](c *Curve[P], kInv, k *bigmod.Nat) {
 	if c.ordInverse != nil {
@@ -12587,7 +12881,7 @@ A Go `panic` becomes `throw panic(...)` ([Defer / Panic / Recover](#defer--panic
 straight to `panic` stays inline as a plain C# string instead of becoming a hoisted `ˢ` field. The tuple
 result is unpacked with `var (p, err) = …`. `crypto/elliptic`'s `ScalarBaseMult` shows both:
 
-<!-- source: src/core/crypto/elliptic/nistec.cs:242-245 -->
+<!-- source: src/core/crypto/elliptic/nistec.cs:262-265 -->
 ```csharp
     var (p, err) = curve.newPoint().ScalarBaseMult(scalar);
     if (err != nil) {
@@ -12601,11 +12895,11 @@ result is unpacked with `var (p, err) = …`. `crypto/elliptic`'s `ScalarBaseMul
      `crypto/elliptic: nistec rejected normalized scalar`. Checked against the Go 1.24.13 tree; go1.25
      removed nistec_p256.go, and at go1.26.9 (re-read at go1.26.10) P256OrdInverse's one caller is
      crypto/internal/fips140/ecdsa/ecdsa.go:384-386, which falls back on the error. The same panic literal
-     stands at ../src/core/crypto/elliptic/nistec.cs:244#98b070. The default (-tags=) build binds the
+     stands at ../src/core/crypto/elliptic/nistec.cs:264#98b070. The default (-tags=) build binds the
      asm ordinv and returns a valid inverse; crypto/ecdsa handles the same error with a fallback, so
      ECDSA is unaffected. Inverse is reached via the deprecated `invertible` interface. The inline panic
      literal is deliberate: the converter exempts `panic`'s argument from literal hoisting
-     (src/go2cs/hoistedLiteralOperations.go:964-966#0b8d4e), since it costs nothing until a panic fires. -->
+     (src/go2cs/hoistedLiteralOperations.go:972-974#0b8d4e), since it costs nothing until a panic fires. -->
 
 **A module converts with `-tags safe,purego,noasm`.** `purego` and `noasm` are the module-side twin of the
 standard library's `purego`: libraries name their pure-Go fallback for hand-written assembly with one or the
@@ -12663,7 +12957,7 @@ namespace go;
 using fmt = fmt_package;
 using rand = math.rand_package;
 using math;
-using ꓸꓸꓸnint = Span<nint>;
+using ꓸꓸꓸnint = variadic<nint>;
 
 partial class main_package {
 
@@ -12673,26 +12967,8 @@ internal static UntypedInt gamesPerSeries => 10;
 
 The header lands above the `namespace` line. The `using` lines for the imports follow it, then `partial class main_package`, the class that holds the package's members ([Package Conversion](#package-conversion)). `ꓸꓸꓸnint` names the type of a variadic `...int` parameter used later in the file ([Slices and Arrays](#slices-and-arrays)). `UntypedInt` is the type golib, the go2cs runtime library, uses for an untyped Go constant ([Constant Values](#constant-values)).
 
-**The converter's own notes always appear.** They are written with or without `-comments`, because they explain the C# rather than repeat the Go. In the same program, a named func type `action` gets no C# declaration of its own, and a converter note takes its place:
-
-<!-- source: src/tests/Behavioral/FirstClassFunctions/FirstClassFunctions.go:23-44 -->
-```go
-// An action transitions stochastically to a resulting score.
-type action func(current score) (result score, turnIsOver bool)
-…
-// A strategy chooses an action for any given score.
-type strategy func(score) action
-```
-<!-- source: src/tests/Behavioral/FirstClassFunctions/FirstClassFunctions.cs.target:21-35 -->
-```csharp
-// type action is a methodless func type — rendered inline as its base delegate
-…
-internal delegate Func<score, (score, bool)> strategy(score _);
-```
-
-The note means that each use of `action` is written as the C# delegate type of the same shape, `Func<score, (score, bool)>`. You can see it as the result type of `strategy`. `strategy` keeps a `delegate` declaration because its signature names another func type ([Function Values and Closures](#function-values-and-closures)). Go's doc comments on both types are dropped, because this program is converted without `-comments`. A methodless func type declared inside a function body gets the same note, on its own line where Go declares the type, and Go's blank lines before and after the declaration are kept as they are between statements.
-
-Another common note, `// Hoisted @string literals (single allocation; Go keeps these in RODATA)`, heads a group of [hoisted string literals](#strings-string-and-sstring). A hoisted literal is a string literal stored once in a `static readonly` field, whose generated name ends in `ˢ`. The standard library hoists every literal used as a value, and `-hoist-literals` does the same for any package. Elsewhere a literal in a `string` slot is a plain C# literal, as in `joinPair`, and so is one in an `any` slot, where go2cs-gen's `LiteralInterceptorGenerator` passes a boxed Go string in its place ([Source Generators](#source-generators)). Only an `any` slot that generator cannot reach keeps a hoisted, pre-boxed field. Here is `joinPair`:
+**The converter's own notes always appear.** They are written with or without `-comments`, because they explain the C# rather than repeat the Go. <!-- Before 2026-11-23 this paragraph's first example was the note a defined func type with no methods left in place of its declaration (`// type action is a methodless func type — rendered inline as its base delegate`, FirstClassFunctions); every defined func type now declares a delegate, so that note is gone. -->
+One such note, `// Hoisted @string literals (single allocation; Go keeps these in RODATA)`, heads a group of [hoisted string literals](#strings-string-and-sstring). A hoisted literal is a string literal stored once in a `static readonly` field, whose generated name ends in `ˢ`. The standard library hoists every literal used as a value, and `-hoist-literals` does the same for any package. Elsewhere a literal in a `string` slot is a plain C# literal, as in `joinPair`, and so is one in an `any` slot, where go2cs-gen's `LiteralInterceptorGenerator` passes a boxed Go string in its place ([Source Generators](#source-generators)). Only an `any` slot that generator cannot reach keeps a hoisted, pre-boxed field. Here is `joinPair`:
 
 <!-- source: src/tests/Behavioral/FirstClassFunctions/FirstClassFunctions.go:189-194 -->
 ```go
@@ -12966,17 +13242,20 @@ func healthy() {
 The converter prints one warning for the package, then converts every function in it. This is the
 line that prints the warning:
 
-<!-- source: src/go2cs/conversionDriver.go:237 -->
+<!-- source: src/go2cs/conversionDriver.go:258 -->
 ```go
-log.Printf("WARNING: %s did not fully type-check; converting best-effort — code depending on the following is emitted untyped: %v", pkg.PkgPath, pkg.Errors)
+log.Print(remapCopiedPaths(fmt.Sprintf("WARNING: %s did not fully type-check; converting best-effort — code depending on the following is emitted untyped: %v", pkg.PkgPath, pkg.Errors)))
 ```
 
 On the console, `%s` becomes the package's import path, such as `example.com/app`. `%v` becomes the
 list of errors Go reported. Each error names a file, a line and the name that did not resolve.
+`remapCopiedPaths` changes the text only for a module-cache release that ships no go.mod, which is
+converted from a temporary copy: it writes each file under the copy as the release's own path in the
+module cache.
 "Emitted untyped" means Go recorded no type for that code, so the converter writes it without one.
 Each error is then printed again on a line of its own, in the error format compilers and IDEs read, with
 the code `GO2CS1003` for a type error ([diagnostic codes](DiagnosticCodes.md)).
-<!-- src/go2cs/conversionDriver.go:239-241 (`reportDiagnostic(loadError.Pos, loadErrorCode(loadError.Kind)`);
+<!-- src/go2cs/conversionDriver.go:259-261 (`reportDiagnostic(loadError.Pos, loadErrorCode(loadError.Kind)`);
      src/go2cs/diagnosticOutput.go:128 (`diagnosticTypeError = "GO2CS1003"`). -->
 
 **Healthy code converts in full.** `healthy` becomes an ordinary static method of the package class,
@@ -13005,9 +13284,11 @@ The project as a whole does not build until those lines are fixed. Everything el
 converted correctly. The fix belongs in the Go source or its build setup, followed by a fresh
 conversion.
 
-**A converter fault stays inside one file.** If the converter itself fails while converting a file, it
-skips that file. It prints a warning such as `WARNING: visit file error: <fault> in "main.go"`. The
-package's other files still convert.
+**A converter fault stays inside one file, and fails the run.** If the converter itself fails while
+converting a file, it skips that file. It prints a warning such as
+`WARNING: visit file error: <fault> in "main.go"` and a `GO2CS2008` error naming the file. The package's
+other files still convert and are written. The run then ends with an error that names every skipped
+file, so a missing file is never mistaken for a finished conversion.
 
 **A failed package stays inside a `-recurse` run.** A package that cannot be loaded at all, or whose
 conversion fails, is recorded as failed. The next package then proceeds. At the end, the run names any
@@ -13139,7 +13420,7 @@ This matters because an importer reads each dependency's converted `package_info
 records package-wide names, such as the aliases for renamed types ([Package Conversion](#package-conversion)).
 So the dependency must be finished first. Packages with no dependency between them go in sorted
 import-path order, so the queue is the same every run.
-<!-- one shared graph orders both the -stdlib and -recurse drivers: src/go2cs/dependencyGraph.go:9-14#2a824f (shared core), :160-218#25adb6 (no-dependency roots sorted first, then a depth-first visit from sorted roots); src/go2cs/moduleConverter.go:9-13#b61ae9, :181#ad5739. -->
+<!-- one shared graph orders both the -stdlib and -recurse drivers: src/go2cs/dependencyGraph.go:9-14#2a824f (shared core), :160-218#25adb6 (no-dependency roots sorted first, then a depth-first visit from sorted roots); src/go2cs/moduleConverter.go:9-13#b61ae9, :230#ad5739. -->
 
 **Names the converter collects in a map are sorted before they are written.** Go's map iteration order
 changes from run to run. Anything the converter gathers in a map is sorted first. Without this, two lines
@@ -13160,21 +13441,23 @@ func (z *Int) And(x, y *Int) *Int {
 …
 ```
 
-In the C#, a Go pointer `*Int` is a `ж<ΔInt>`: a golib heap box holding an `Int` value
-([Pointers](#pointers)). The type is renamed `ΔInt` because `math/big` also has a method named `Int`, on
-`*Float`. C# cannot use one name for both a type and a method in the same package class.
+In the C#, a Go pointer `*Int` is a `ж<Int>`: a golib heap box holding an `Int` value
+([Pointers](#pointers)). `math/big` also has a method named `Int`, on `*Float`. That method's body is
+`Int⁔`, and its Go-named forwarder is a member of `*Float`'s method holder, `bigᴛFloat`, so the type keeps
+its Go name.
 
-A Go method becomes a C# extension method, which is why the receiver `Ꮡz` has `this`
-([Functions and Methods](#functions-and-methods)). A parameter that holds a box takes the `Ꮡ` prefix, as
+A Go method's body is a static method named for the method with `⁔` appended, here `And⁔`, and its receiver
+`Ꮡz` is the first parameter, marked `/*this*/`. The Go-named `And` is a C# extension method that forwards to
+it ([Functions and Methods](#functions-and-methods)). A parameter that holds a box takes the `Ꮡ` prefix, as
 in `Ꮡx`.
 
 The body also declares `x`, a C# `ref` alias to the value inside the box. This lets the body write
 `x.neg` just as the Go does ([Implicit Pointer Dereferencing](#implicit-pointer-dereferencing)).
 `DerefOrNull()` returns that reference. For a nil pointer, it lets the first use panic, as Go does.
 
-<!-- source: src/core/math/big/int.cs:1313-1337 -->
+<!-- source: src/core/math/big/int.cs:1314-1339 -->
 ```csharp
-public static ж<ΔInt> And(this ж<ΔInt> Ꮡz, ж<ΔInt> Ꮡx, ж<ΔInt> Ꮡy) {
+internal static ж<Int> And⁔(/*this*/ ж<Int> Ꮡz, ж<Int> Ꮡx, ж<Int> Ꮡy) {
     ref var z = ref Ꮡz.DerefOrNull();
     ref var x = ref Ꮡx.DerefOrNull();
     ref var y = ref Ꮡy.DerefOrNull();
@@ -13185,7 +13468,7 @@ public static ж<ΔInt> And(this ж<ΔInt> Ꮡz, ж<ΔInt> Ꮡx, ж<ΔInt> Ꮡy)
     }
 …
 ```
-<!-- ΔInt: type at src/core/math/big/int.cs:32#0ecf04 inside partial class big_package (:13#ab4666); the colliding method is (*Float).Int, GOROOT/src/math/big/float.go:1080 -> src/core/math/big/float.cs:1141#ef1756. DerefOrNull on a nil box returns Unsafe.NullRef: src/core/golib/ж.PointerExtensions.cs:610#cf53a4. -->
+<!-- Int: type at src/core/math/big/int.cs:32#96ce65 inside partial class big_package (:13#ab4666); the same-named method is (*Float).Int, GOROOT/src/math/big/float.go:1080 -> its body src/core/math/big/float.cs:1143#68938b `Int⁔`, and its forwarder src/core/math/big/package_info.cs:220#806380, in the holder at :190#92b32a `partial class bigᴛFloat {`. Until 2026-11-11 (methods in the package class) the type was renamed ΔInt, read at master 4efe149858. DerefOrNull on a nil box returns Unsafe.NullRef: src/core/golib/ж.PointerExtensions.cs:614#cf53a4. -->
 
 The swap exchanges the two boxes, so the aliases `x` and `y` must then be pointed at the new boxes. Either
 order of those two statements is correct C#. The converter collects them in a map and writes them in

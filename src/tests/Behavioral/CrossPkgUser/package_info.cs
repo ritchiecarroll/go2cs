@@ -10,8 +10,6 @@
 // importing type aliases at a namespace level.
 
 // <ImportedTypeAliases>
-global using CrossPkgLibꓸGrade = go.CrossPkgLib_package.ΔGrade;
-global using CrossPkgLibꓸStatus = go.CrossPkgLib_package.ΔStatus;
 global using CrossPkgLibꓸTemperature = go.CrossPkgLib_package.Celsius;
 global using CrossPkgLibꓸToken = object;
 using CrossPkgLib = go.CrossPkgLib_package;
@@ -19,6 +17,9 @@ using CrossPkgLib = go.CrossPkgLib_package;
 
 using go;
 using static go.main_package;
+using System.ComponentModel;
+using System.Diagnostics;
+using System.Runtime.CompilerServices;
 
 // For encountered type alias declarations, e.g., `type Table = map[string]int`,
 // go2cs code converter will generate a `global using` statement for the alias in
@@ -32,7 +33,6 @@ using static go.main_package;
 // when referenced.
 
 // <ExportedTypeAliases>
-[assembly: GoTypeAlias("Meter", "ΔMeter")]
 [assembly: GoTypeAlias("Tagged", "go.CrossPkgLib_package.Labeled")]
 // </ExportedTypeAliases>
 
@@ -48,7 +48,7 @@ using static go.main_package;
 [assembly: GoImplement<badge, Labeled>]
 [assembly: GoImplement<cert, Labeled>]
 [assembly: GoImplement<cert, certificate>]
-[assembly: GoImplement<counter, ΔMeter>]
+[assembly: GoImplement<counter, Meter>]
 [assembly: GoImplement<dial, CrossPkgLib_package.Labeled>(Pointer = true)]
 [assembly: GoImplement<emblem, Labeled>]
 [assembly: GoImplement<emblem, namedLabel>]
@@ -69,7 +69,7 @@ using static go.main_package;
 [assembly: GoFieldAccess(typeof(CrossPkgLib_package.Node))]
 [assembly: GoFieldAccess(typeof(CrossPkgLib_package.Probe))]
 [assembly: GoFieldAccess(typeof(CrossPkgLib_package.Sensor))]
-[assembly: GoFieldAccess(typeof(CrossPkgLib_package.ΔStatus))]
+[assembly: GoFieldAccess(typeof(CrossPkgLib_package.Status))]
 [assembly: GoFieldAccess(typeof(Holder<>))]
 [assembly: GoFieldAccess(typeof(holder<>))]
 
@@ -81,10 +81,13 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "AAognIIAByKiggAGGgAKHgAFEgAMKoIADyyCAAUWAA0egoKCAAoilJSAvgABEJyCsoKCuJTSlIKCgpaCgpaCloKCnoKCgoKegpaCgoKcgp6CgoKCgp6CgoKCgpqCgoKIioKalLS0upSCgoKCgpyCgpiCgoIAARSCgoKChoKCgoKCgoKUgpSCgpSCnIKCgpqClIKUgoKCgpqCgpSCnIKcgpyCggABEIIAARCCmoKCgoKalgABFIKYgoIAARCCgoKCAAEUgoKCAAEQgoKCgoKCgqIACiaCgpQAAhSCABBEAA4q", "196-200:1;435-435:1", "", "", "147:21")]
+[assembly: GoPositionMap("main.go", "main.cs", "AAognIIAByKiggAGGgAKHgAFEgAMKoIADyyCAAUWAA0egoKCAAoilJSAvgABEJyCsoKCuJSilIKCgpaCgpaCloKCnoKCgoKugpaCgoKcgp6CgoKCgp6CgoKCgpqCgoKIioKalLS0upSCgoKCgqyCgpiCgoIAARSCgoKChoKCgoKCgoKUgpSCgpSCnIKCgpqClIKUgoKCgpqCgpSCnIKcgpyCggABEIIAARCCmoKCgoKalgABFIKYgoIAARCCgoKCAAEUgoKCAAEQgoKCgoKCgqIACiaCgpQAAhSCABBEAA4q", "196-200:1;435-435:1", "", "", "144:21")]
 // </GoSourcePositionMaps>
 
 namespace go;
+
+using static go.main_package;
+using CrossPkgLib = go.CrossPkgLib_package;
 
 [GoPackage("main")]
 [GoTestMatchingConsoleOutput]
@@ -119,7 +122,7 @@ public static partial class main_package
     internal partial struct tagged {}
     internal partial struct tallies {}
     public partial interface Labeled {}
-    public partial interface ΔMeter {}
+    public partial interface Meter {}
     public partial struct Holder<T> {}
     // </TypeAccessibility>
 
@@ -134,3 +137,23 @@ public static partial class main_package
     [GoInit] internal static void initᴛᴛimportꓸfmt() => builtin.initPackage(typeof(fmt_package));
     // </ImportInitializers>
 }
+
+// A Go method is an extension method on its receiver type. The methods of one type are
+// in a class of their own beside the package class, so that a method and a package-level
+// type, constant or variable can share a name as they do in Go. Each class is declared
+// below with the type it holds the methods of; its blocks are in the converted sources,
+// in Go's declaration order.
+
+// <MethodHolders>
+[GoMethodHost(typeof(main_package.tagged)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class mainᴛtagged;
+// </MethodHolders>
+
+// A Go method's body sits in its package class beside its type, named with a trailing U+2054 (`String⁔`),
+// which no Go identifier can spell. The Go-named extension method its holder declares is a one-line
+// forwarder to that body: every call, interface and method set reads the forwarder, and the runtime names
+// the body's frame as the Go method.
+// <MethodForwarders>
+partial class mainᴛtagged {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static @string Meter(this tagged t) => main_package.Meter⁔(t);
+}
+// </MethodForwarders>

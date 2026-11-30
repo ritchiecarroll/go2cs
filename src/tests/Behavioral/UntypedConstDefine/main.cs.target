@@ -13,7 +13,7 @@ internal static UntypedFloat folded => /* 19.0 / 35.0 */ 0.5428571428571428;
 
 internal static UntypedInt fsize => 5;
 
-internal static void Main() {
+internal static void main() {
     rune codepoint = replacementChar;
     @string s = (@string)codepoint;
     fmt.Println(len(s), codepoint);
@@ -32,8 +32,6 @@ internal static void Main() {
 internal static void tightenGuards() {
     GoFrame ᒐ = default;
     try {
-        var u16ᴷ = new stackAppend<uint16>();
-
         UntypedFloat mixed = 0.25;
         float64 f64 = mixed;
         float32 f32 = mixed;
@@ -63,7 +61,7 @@ internal static void tightenGuards() {
 
         const uint16 localMarker = 0xFFFD;
         slice<uint16> u16 = default;
-        u16 = append(u16ᴷ, u16, localMarker);
+        u16 = append(u16, localMarker);
         fmt.Println(u16[0]);
 
         const byte cb = 200;

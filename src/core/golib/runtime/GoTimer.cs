@@ -63,7 +63,7 @@ namespace go.golib;
 /// reads <see cref="AnyPending"/>, Go's <c>checkdead</c> timer scan.
 /// </para>
 /// </remarks>
-public sealed partial class GoTimer
+[EditorBrowsable(EditorBrowsableState.Never)] public sealed partial class GoTimer
 {
     private readonly Action<object?> m_callback;
     private readonly object? m_state;
@@ -275,7 +275,8 @@ public sealed partial class GoTimer
         if (elapsed.TotalMilliseconds <= SlowCallbackMilliseconds)
             return;
 
-        string name = $"{timer.m_callback.Method.DeclaringType?.FullName}.{timer.m_callback.Method.Name}";
+        System.Reflection.MethodInfo callback = global::go.golib.GoFuncPair.Underlying(timer.m_callback).Method;
+        string name = $"{callback.DeclaringType?.FullName}.{callback.Name}";
         Interlocked.Increment(ref s_slowCallbacks);
         Volatile.Write(ref s_lastSlowCallback, name);
         Debug.WriteLine($"GoTimer: callback {name} ran {elapsed.TotalMilliseconds:F1} ms on the timer service thread; a timer callback must not block");

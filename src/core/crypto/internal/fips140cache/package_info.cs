@@ -10,10 +10,14 @@
 // importing type aliases at a namespace level.
 
 // <ImportedTypeAliases>
+using weak = go.weak_package;
 // </ImportedTypeAliases>
 
 using go;
 using static go.crypto.@internal.fips140cache_package;
+using System.ComponentModel;
+using System.Diagnostics;
+using System.Runtime.CompilerServices;
 
 // For encountered type alias declarations, e.g., `type Table = map[string]int`,
 // go2cs code converter will generate a `global using` statement for the alias in
@@ -64,6 +68,9 @@ using static go.crypto.@internal.fips140cache_package;
 
 namespace go.crypto.@internal;
 
+using static go.crypto.@internal.fips140cache_package;
+using weak = go.weak_package;
+
 [GoPackage("fips140cache")]
 public static partial class fips140cache_package
 {
@@ -89,3 +96,24 @@ public static partial class fips140cache_package
     [GoInit] internal static void initᴛᴛimportꓸweak() => builtin.initPackage(typeof(weak_package));
     // </ImportInitializers>
 }
+
+// A Go method is an extension method on its receiver type. The methods of one type are
+// in a class of their own beside the package class, so that a method and a package-level
+// type, constant or variable can share a name as they do in Go. Each class is declared
+// below with the type it holds the methods of; its blocks are in the converted sources,
+// in Go's declaration order.
+
+// <MethodHolders>
+[GoMethodHost(typeof(fips140cache_package.Cache<,>)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class fips140cacheᴛCache;
+// </MethodHolders>
+
+// A Go method's body sits in its package class beside its type, named with a trailing U+2054 (`String⁔`),
+// which no Go identifier can spell. The Go-named extension method its holder declares is a one-line
+// forwarder to that body: every call, interface and method set reads the forwarder, and the runtime names
+// the body's frame as the Go method.
+// <MethodForwarders>
+partial class fips140cacheᴛCache {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static (ж<V>, error) Get<K, V>(this ж<Cache<K, V>> Ꮡc, ж<K> Ꮡk, Func<(ж<V>, error)> @new, Func<ж<V>, bool> check) => fips140cache_package.Get⁔<K, V>(Ꮡc, Ꮡk, @new, check);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void evict<K, V>(this ж<Cache<K, V>> Ꮡc, weak.Pointer<K> p) => fips140cache_package.evict⁔<K, V>(Ꮡc, p);
+}
+// </MethodForwarders>

@@ -15,7 +15,7 @@ internal static (nint, bool) portOf(Δnet.Listener l) {
     return (addr.Port, true);
 }
 
-internal static void Main() {
+internal static void main() {
     var (first, err) = Δnet.Listen("tcp", "127.0.0.1:0");
     if (err != nil) {
         fmt.Println("listener1: listen failed");
@@ -36,7 +36,7 @@ internal static void Main() {
     fmt.Printf("listener2: portAssigned=%v distinctFromFirst=%v\n"u8,
         ok2 && secondPort > 0, ok1 && ok2 && firstPort != secondPort);
 
-    var armErr = first._<ж<Δnet.TCPListener>>().SetDeadline(time.Now().Add(time.ΔHour));
+    var armErr = first._<ж<Δnet.TCPListener>>().SetDeadline(time.Now().Add(time.Hour));
     var clearErr = first._<ж<Δnet.TCPListener>>().SetDeadline(new time.Time());
     fmt.Printf("listener1: deadlineAccepted=%v deadlineClearAccepted=%v\n"u8, armErr == nil, clearErr == nil);
 

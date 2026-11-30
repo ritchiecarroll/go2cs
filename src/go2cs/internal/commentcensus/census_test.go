@@ -245,6 +245,110 @@ func TestMove2heapLinesAreTheStatementsLowering(t *testing.T) {
 	}
 }
 
+// rangeFuncFindings reads testdata/rangefunc's rendering: the classes a converted range-over-func loop could move.
+func rangeFuncFindings(t *testing.T, rendering string) map[string]int {
+	t.Helper()
+
+	pairs := FindPairs("testdata/rangefunc/"+rendering, "testdata/rangefunc/goroot")
+
+	if len(pairs) != 1 {
+		t.Fatalf("%s: %d pairs found, want 1 (rfl/rfl.cs against rfl/rfl.go)", rendering, len(pairs))
+	}
+
+	r := NewResults()
+
+	if err := r.Analyze(pairs[0]); err != nil {
+		t.Fatalf("%s: %v", rendering, err)
+	}
+
+	// Vacuity: all three functions are read, or no class could move.
+	if n := r.r.body["functions"]; n != 3 {
+		t.Fatalf("%s: %d function bodies read, want 3", rendering, n)
+	}
+
+	got := map[string]int{}
+
+	for k, n := range r.Counts() {
+		if n > 0 && (strings.HasPrefix(k, "body:extra:") || strings.HasPrefix(k, "body:go-blank-") || strings.HasPrefix(k, "misplaced:")) {
+			got[k] = n
+		}
+	}
+
+	return got
+}
+
+// A range-over-func loop converts to a call of its iterator (src/go2cs/rangeFuncLowering.go), and the converter
+// writes the loop's own lines ahead of that call: the range expression evaluated once (`var seqᴛ1 = f(x);`), the
+// loop's state (`var rangeᴛ1 = new golib.RangeFuncState();`) and, where the body returns, `nint nextᴛ1 = default;`.
+// The capture copies of the body follow them. None is a statement of Go's, and the Go loop's identifiers are split
+// between the `seqᴛ` line (the range expression) and the call (the loop's variables). `good` is the converter's
+// emission: a comment above a loop over a name, a blank line above a loop over a call, and a loop that is the first
+// statement under the prelude's separator. `bad` puts the comment above the wrong statement and drops the blank
+// line, which must still read as a misplaced comment and a missing blank.
+func TestRangeFuncLinesAreTheLoopsLowering(t *testing.T) {
+	if got := rangeFuncFindings(t, "good"); len(got) != 0 {
+		t.Errorf("good: %v, want no defect", got)
+	}
+
+	want := map[string]int{"body:go-blank-cs-none": 1, "misplaced:free-stmt/anchor-differs": 1}
+
+	if got := rangeFuncFindings(t, "bad"); !maps.Equal(got, want) {
+		t.Errorf("bad: %v, want %v", got, want)
+	}
+}
+
+// The converter spells a golib intrinsic it calls with its class, `builtin.move2heap(xᴷ, x)`, `= builtin.GoZero<T>()`
+// and `= builtin.nonnil(ref x)`, so that no Go declaration can capture the call; files converted before that carry the
+// bare name. Both spellings are the converter's own lines. The move2heap renderings, re-spelled with the class, must
+// read exactly as the bare ones do, and the prelude pattern takes both spellings of its two intrinsic lines. Red
+// before golibQualifier: the re-spelled `good` read an unexplained blank, a missing blank and a misplaced comment, and
+// the drift regen of master 317b273e58 moved four corpus classes (-8, +10, +2, +3) in 8 files where no comment or
+// blank line had moved (docs/phase4/DATA-master-drift-317b273e58.md).
+func TestIntrinsicLinesReadWithTheBuiltinQualifier(t *testing.T) {
+	for _, rendering := range []string{"good", "bad"} {
+		src, err := os.ReadFile(filepath.Join("testdata", "move2heap", rendering, "m2h", "m2h.cs"))
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		qualified := strings.ReplaceAll(string(src), "= move2heap(", "= builtin.move2heap(")
+
+		if qualified == string(src) {
+			t.Fatalf("%s: the rendering holds no move2heap line to re-spell", rendering)
+		}
+
+		dir := t.TempDir()
+		csFile := filepath.Join(dir, "m2h.cs")
+
+		if err := os.WriteFile(csFile, []byte(qualified), 0o644); err != nil {
+			t.Fatal(err)
+		}
+
+		bare, spelled := NewResults(), NewResults()
+
+		if err := bare.AnalyzeFiles(filepath.Join("testdata", "move2heap", "goroot", "src", "m2h", "m2h.go"), filepath.Join("testdata", "move2heap", rendering, "m2h", "m2h.cs"), "m2h"); err != nil {
+			t.Fatal(err)
+		}
+
+		if err := spelled.AnalyzeFiles(filepath.Join("testdata", "move2heap", "goroot", "src", "m2h", "m2h.go"), csFile, "m2h"); err != nil {
+			t.Fatal(err)
+		}
+
+		if !maps.Equal(bare.Counts(), spelled.Counts()) {
+			t.Errorf("%s: with builtin. the census reads %v, want what the bare spelling reads, %v", rendering, spelled.Counts(), bare.Counts())
+		}
+	}
+
+	for _, line := range []string{
+		"    var x = GoZero<nint>();", "    var x = builtin.GoZero<nint>();",
+		"    var x = nonnil(ref q);", "    var x = builtin.nonnil(ref q);",
+	} {
+		if !preludeRe.MatchString(line) {
+			t.Errorf("preludeRe does not read %q as a prelude line", line)
+		}
+	}
+}
+
 // preludeBlanks reads testdata/prelude's rendering: its body blank-line classes, and the separators read.
 func preludeBlanks(t *testing.T, rendering string) (map[string]int, int) {
 	t.Helper()
@@ -540,5 +644,81 @@ func TestLayoutUniverseIsTheConvertersUniverse(t *testing.T) {
 		t.Error("src/go2cs/platformLattice.go no longer declares platformUniverse on one line; layoutUniverse has nothing to be held to")
 	} else if string(declared[1]) != want {
 		t.Errorf("src/go2cs/platformLattice.go declares platformUniverse {%s} and layoutUniverse is {%s}; they change together", declared[1], want)
+	}
+}
+
+// unsafeDoorBlanks reads one Go file and one C# rendering of it, written to a temporary folder, and returns the
+// body's blank-line classes.
+func unsafeDoorBlanks(t *testing.T, goSrc, csSrc string) map[string]int {
+	t.Helper()
+
+	dir := t.TempDir()
+	goFile, csFile := dir+"/p.go", dir+"/p.cs"
+
+	if err := os.WriteFile(goFile, []byte(goSrc), 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	if err := os.WriteFile(csFile, []byte(csSrc), 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	r := NewResults()
+
+	if err := r.AnalyzeFiles(goFile, csFile, "p/p"); err != nil {
+		t.Fatal(err)
+	}
+
+	// Vacuity: the four functions are read, or no class could move.
+	if n := r.r.body["functions"]; n != 4 {
+		t.Fatalf("%d function bodies read, want 4", n)
+	}
+
+	got := map[string]int{}
+
+	for k, n := range r.Counts() {
+		if strings.HasPrefix(k, "body:") {
+			got[k] = n
+		}
+	}
+
+	return got
+}
+
+// The converter writes Go's pointer arithmetic through the unsafe doors: `unsafe.Pointer(uintptr(p) + n)` is
+// `@unsafe.Add(p, n)`, and `uintptr(unsafe.Pointer(&r))` is `(uintptr)Ꮡr`. Neither C# line spells `Pointer` or
+// `uintptr`, so a Go line holding `unsafe.Pointer(` does not require `Pointer` on its C# line, nor `uintptr` when it
+// also holds `uintptr(`. `door` has a Go blank line before such a return: it maps, and `bad`, which drops it, reports
+// it missing. `gc` opens with such a line after the prelude's heap box: the blank line between them is the prelude's
+// separator. `plain` is the control: its line holds `uintptr(` without `unsafe.Pointer(`, so `uintptr` is still
+// required, and its blank line stays unmapped against a translation that does not spell it (its C# blank line then
+// reads unexplained). `twin` is runtime/sema.go's dequeue: a blank line sits between two `if` lines that differ only
+// in their operator, so without their conversions both hold the same identifiers. The blank belongs to the second,
+// and the first one's translation must not take it: `good` keeps the blank and reads clean, `bad` drops it and
+// reports it there.
+func TestUnsafeDoorLinesAnchorWithoutTheirConversions(t *testing.T) {
+	const goSrc = "package p\n\nimport \"unsafe\"\n\n" +
+		"func door(data unsafe.Pointer, off uintptr) unsafe.Pointer {\n\tn := off * 2\n\n\treturn unsafe.Pointer(uintptr(data) + n)\n}\n\n" +
+		"func gc(r int) uintptr {\n\tptr := uintptr(unsafe.Pointer(&r))\n\treturn ptr\n}\n\n" +
+		"func plain(n int) uintptr {\n\tm := n * 2\n\n\tx := uintptr(m) + 1\n\treturn x\n}\n\n" +
+		"func twin(addr *uint32, s *uint32) int {\n\tfor ; s != nil; s = nil {\n\t\tif uintptr(unsafe.Pointer(addr)) == uintptr(unsafe.Pointer(s)) {\n\t\t\treturn 0\n\t\t}\n\n" +
+		"\t\tif uintptr(unsafe.Pointer(addr)) < uintptr(unsafe.Pointer(s)) {\n\t\t\treturn 1\n\t\t}\n\t}\n\treturn 2\n}\n"
+
+	render := func(doorBlank, twinBlank string) string {
+		return "namespace go;\n\nusing @unsafe = unsafe_package;\n\npartial class p_package {\n\n" +
+			"public static @unsafe.Pointer door(@unsafe.Pointer data, uintptr off) {\n    var n = off * 2;\n" + doorBlank +
+			"    return @unsafe.Add(data, n);\n}\n\n" +
+			"public static uintptr gc(nint rʗp) {\n    ref var r = ref heap(rʗp, out var Ꮡr);\n\n    var ptr = (uintptr)Ꮡr;\n    return ptr;\n}\n\n" +
+			"public static uintptr plain(nint n) {\n    var m = n * 2;\n\n    var x = m + 1;\n    return x;\n}\n\n" +
+			"public static nint twin(ж<uint32> addr, ж<uint32> s) {\n    for (; s != nil; s = nil) {\n        if ((uintptr)addr == (uintptr)s) {\n            return 0;\n        }\n" + twinBlank +
+			"        if ((uintptr)addr < (uintptr)s) {\n            return 1;\n        }\n    }\n    return 2;\n}\n\n} // end p_package\n"
+	}
+
+	if got, want := unsafeDoorBlanks(t, goSrc, render("\n", "\n")), map[string]int{"body:go-blank-unmapped": 1, "body:extra:unexplained": 1}; !maps.Equal(got, want) {
+		t.Errorf("good: %v, want %v", got, want)
+	}
+
+	if got, want := unsafeDoorBlanks(t, goSrc, render("", "")), map[string]int{"body:go-blank-cs-none": 2, "body:go-blank-unmapped": 1, "body:extra:unexplained": 1}; !maps.Equal(got, want) {
+		t.Errorf("bad: %v, want %v", got, want)
 	}
 }

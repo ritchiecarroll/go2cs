@@ -104,7 +104,7 @@ internal static nint pixelBufferLength(nint bytesPerPixel, Rectangle r, @string 
 }
 
 // RGBA is an in-memory image whose At method returns [color.RGBA] values.
-partial struct ΔRGBA {
+partial struct RGBA {
     // Pix holds the image's pixels, in R, G, B, A order. The pixel at
     // (x, y) starts at Pix[(y-Rect.Min.Y)*Stride + (x-Rect.Min.X)*4].
     public slice<uint8> Pix;
@@ -114,15 +114,15 @@ partial struct ΔRGBA {
     public Rectangle Rect;
 }
 
-public static color.Model ColorModel(this ref ΔRGBA p) { return color.RGBAModel; }
+internal static color.Model ColorModel⁔(/*this*/ ref RGBA p) { return color.RGBAModel; }
 
-public static Rectangle Bounds(this ref ΔRGBA p) { return p.Rect; }
+internal static Rectangle Bounds⁔(/*this*/ ref RGBA p) { return p.Rect; }
 
-public static color.Color At(this ref ΔRGBA p, nint x, nint y) {
+internal static color.Color At⁔(/*this*/ ref RGBA p, nint x, nint y) {
     return p.RGBAAt(x, y);
 }
 
-public static color.RGBA64 RGBA64At(this ref ΔRGBA p, nint x, nint y) {
+internal static color.RGBA64 RGBA64At⁔(/*this*/ ref RGBA p, nint x, nint y) {
     if (!(new Point(x, y).In(p.Rect))) {
         return new color.RGBA64();
     }
@@ -140,27 +140,27 @@ public static color.RGBA64 RGBA64At(this ref ΔRGBA p, nint x, nint y) {
     );
 }
 
-public static colorꓸRGBA RGBAAt(this ref ΔRGBA p, nint x, nint y) {
+internal static color.RGBA RGBAAt⁔(/*this*/ ref RGBA p, nint x, nint y) {
     if (!(new Point(x, y).In(p.Rect))) {
-        return new colorꓸRGBA();
+        return new color.RGBA();
     }
     nint i = p.PixOffset(x, y);
     var s = p.Pix.slice(i, i + 4, i + 4); // Small cap improves performance, see https://golang.org/issue/27857
-    return new colorꓸRGBA(s[0], s[1], s[2], s[3]);
+    return new color.RGBA(s[0], s[1], s[2], s[3]);
 }
 
 // PixOffset returns the index of the first element of Pix that corresponds to
 // the pixel at (x, y).
-public static nint PixOffset(this ref ΔRGBA p, nint x, nint y) {
+internal static nint PixOffset⁔(/*this*/ ref RGBA p, nint x, nint y) {
     return (y - p.Rect.Min.Y) * p.Stride + (x - p.Rect.Min.X) * 4;
 }
 
-public static void Set(this ref ΔRGBA p, nint x, nint y, color.Color c) {
+internal static void Set⁔(/*this*/ ref RGBA p, nint x, nint y, color.Color c) {
     if (!(new Point(x, y).In(p.Rect))) {
         return;
     }
     nint i = p.PixOffset(x, y);
-    var c1 = color.RGBAModel.Convert(c)._<color.Color, colorꓸRGBA>();
+    var c1 = color.RGBAModel.Convert(c)._<color.Color, color.RGBA>();
     var s = p.Pix.slice(i, i + 4, i + 4); // Small cap improves performance, see https://golang.org/issue/27857
     s[0] = c1.R;
     s[1] = c1.G;
@@ -168,7 +168,7 @@ public static void Set(this ref ΔRGBA p, nint x, nint y, color.Color c) {
     s[3] = c1.A;
 }
 
-public static void SetRGBA64(this ref ΔRGBA p, nint x, nint y, color.RGBA64 c) {
+internal static void SetRGBA64⁔(/*this*/ ref RGBA p, nint x, nint y, color.RGBA64 c) {
     if (!(new Point(x, y).In(p.Rect))) {
         return;
     }
@@ -180,7 +180,7 @@ public static void SetRGBA64(this ref ΔRGBA p, nint x, nint y, color.RGBA64 c) 
     s[3] = (uint8)(c.A >> 8);
 }
 
-public static void SetRGBA(this ref ΔRGBA p, nint x, nint y, colorꓸRGBA c) {
+internal static void SetRGBA⁔(/*this*/ ref RGBA p, nint x, nint y, color.RGBA c) {
     if (!(new Point(x, y).In(p.Rect))) {
         return;
     }
@@ -194,16 +194,16 @@ public static void SetRGBA(this ref ΔRGBA p, nint x, nint y, colorꓸRGBA c) {
 
 // SubImage returns an image representing the portion of the image p visible
 // through r. The returned value shares pixels with the original image.
-public static Image SubImage(this ref ΔRGBA p, Rectangle r) {
+internal static Image SubImage⁔(/*this*/ ref RGBA p, Rectangle r) {
     r = r.Intersect(p.Rect);
     // If r1 and r2 are Rectangles, r1.Intersect(r2) is not guaranteed to be inside
     // either r1 or r2 if the intersection is empty. Without explicitly checking for
     // this, the Pix[i:] expression below can panic.
     if (r.Empty()) {
-        return new ΔRGBAжImage(Ꮡ(new ΔRGBA()));
+        return new RGBAжImage(Ꮡ(new RGBA()));
     }
     nint i = p.PixOffset(r.Min.X, r.Min.Y);
-    return new ΔRGBAжImage(Ꮡ(new ΔRGBA(
+    return new RGBAжImage(Ꮡ(new RGBA(
         Pix: p.Pix.slice(i),
         Stride: p.Stride,
         Rect: r
@@ -211,7 +211,7 @@ public static Image SubImage(this ref ΔRGBA p, Rectangle r) {
 }
 
 // Opaque scans the entire image and reports whether it is fully opaque.
-public static bool Opaque(this ref ΔRGBA p) {
+internal static bool Opaque⁔(/*this*/ ref RGBA p) {
     if (p.Rect.Empty()) {
         return true;
     }
@@ -234,8 +234,8 @@ internal static ref readonly @string rgbaˢ => ref rgbaˢᵇ;
 private static readonly @string rgbaˢᵇ = "RGBA"u8;
 
 // NewRGBA returns a new [RGBA] image with the given bounds.
-public static ж<ΔRGBA> NewRGBA(Rectangle r) {
-    return Ꮡ(new ΔRGBA(
+public static ж<RGBA> NewRGBA(Rectangle r) {
+    return Ꮡ(new RGBA(
         Pix: new slice<uint8>(pixelBufferLength(4, r, rgbaˢ)),
         Stride: 4 * r.Dx(),
         Rect: r
@@ -253,15 +253,15 @@ partial struct RGBA64 {
     public Rectangle Rect;
 }
 
-public static color.Model ColorModel(this ref RGBA64 p) { return color.RGBA64Model; }
+internal static color.Model ColorModel⁔(/*this*/ ref RGBA64 p) { return color.RGBA64Model; }
 
-public static Rectangle Bounds(this ref RGBA64 p) { return p.Rect; }
+internal static Rectangle Bounds⁔(/*this*/ ref RGBA64 p) { return p.Rect; }
 
-public static color.Color At(this ref RGBA64 p, nint x, nint y) {
+internal static color.Color At⁔(/*this*/ ref RGBA64 p, nint x, nint y) {
     return p.RGBA64At(x, y);
 }
 
-public static color.RGBA64 RGBA64At(this ref RGBA64 p, nint x, nint y) {
+internal static color.RGBA64 RGBA64At⁔(/*this*/ ref RGBA64 p, nint x, nint y) {
     if (!(new Point(x, y).In(p.Rect))) {
         return new color.RGBA64();
     }
@@ -277,11 +277,11 @@ public static color.RGBA64 RGBA64At(this ref RGBA64 p, nint x, nint y) {
 
 // PixOffset returns the index of the first element of Pix that corresponds to
 // the pixel at (x, y).
-public static nint PixOffset(this ref RGBA64 p, nint x, nint y) {
+internal static nint PixOffset⁔(/*this*/ ref RGBA64 p, nint x, nint y) {
     return (y - p.Rect.Min.Y) * p.Stride + (x - p.Rect.Min.X) * 8;
 }
 
-public static void Set(this ref RGBA64 p, nint x, nint y, color.Color c) {
+internal static void Set⁔(/*this*/ ref RGBA64 p, nint x, nint y, color.Color c) {
     if (!(new Point(x, y).In(p.Rect))) {
         return;
     }
@@ -298,7 +298,7 @@ public static void Set(this ref RGBA64 p, nint x, nint y, color.Color c) {
     s[7] = (uint8)c1.A;
 }
 
-public static void SetRGBA64(this ref RGBA64 p, nint x, nint y, color.RGBA64 c) {
+internal static void SetRGBA64⁔(/*this*/ ref RGBA64 p, nint x, nint y, color.RGBA64 c) {
     if (!(new Point(x, y).In(p.Rect))) {
         return;
     }
@@ -316,7 +316,7 @@ public static void SetRGBA64(this ref RGBA64 p, nint x, nint y, color.RGBA64 c) 
 
 // SubImage returns an image representing the portion of the image p visible
 // through r. The returned value shares pixels with the original image.
-public static Image SubImage(this ref RGBA64 p, Rectangle r) {
+internal static Image SubImage⁔(/*this*/ ref RGBA64 p, Rectangle r) {
     r = r.Intersect(p.Rect);
     // If r1 and r2 are Rectangles, r1.Intersect(r2) is not guaranteed to be inside
     // either r1 or r2 if the intersection is empty. Without explicitly checking for
@@ -333,7 +333,7 @@ public static Image SubImage(this ref RGBA64 p, Rectangle r) {
 }
 
 // Opaque scans the entire image and reports whether it is fully opaque.
-public static bool Opaque(this ref RGBA64 p) {
+internal static bool Opaque⁔(/*this*/ ref RGBA64 p) {
     if (p.Rect.Empty()) {
         return true;
     }
@@ -375,20 +375,20 @@ partial struct NRGBA {
     public Rectangle Rect;
 }
 
-public static color.Model ColorModel(this ref NRGBA p) { return color.NRGBAModel; }
+internal static color.Model ColorModel⁔(/*this*/ ref NRGBA p) { return color.NRGBAModel; }
 
-public static Rectangle Bounds(this ref NRGBA p) { return p.Rect; }
+internal static Rectangle Bounds⁔(/*this*/ ref NRGBA p) { return p.Rect; }
 
-public static color.Color At(this ref NRGBA p, nint x, nint y) {
+internal static color.Color At⁔(/*this*/ ref NRGBA p, nint x, nint y) {
     return p.NRGBAAt(x, y);
 }
 
-public static color.RGBA64 RGBA64At(this ref NRGBA p, nint x, nint y) {
+internal static color.RGBA64 RGBA64At⁔(/*this*/ ref NRGBA p, nint x, nint y) {
     var (r, g, b, a) = p.NRGBAAt(x, y).RGBA();
     return new color.RGBA64((uint16)r, (uint16)g, (uint16)b, (uint16)a);
 }
 
-public static color.NRGBA NRGBAAt(this ref NRGBA p, nint x, nint y) {
+internal static color.NRGBA NRGBAAt⁔(/*this*/ ref NRGBA p, nint x, nint y) {
     if (!(new Point(x, y).In(p.Rect))) {
         return new color.NRGBA();
     }
@@ -399,11 +399,11 @@ public static color.NRGBA NRGBAAt(this ref NRGBA p, nint x, nint y) {
 
 // PixOffset returns the index of the first element of Pix that corresponds to
 // the pixel at (x, y).
-public static nint PixOffset(this ref NRGBA p, nint x, nint y) {
+internal static nint PixOffset⁔(/*this*/ ref NRGBA p, nint x, nint y) {
     return (y - p.Rect.Min.Y) * p.Stride + (x - p.Rect.Min.X) * 4;
 }
 
-public static void Set(this ref NRGBA p, nint x, nint y, color.Color c) {
+internal static void Set⁔(/*this*/ ref NRGBA p, nint x, nint y, color.Color c) {
     if (!(new Point(x, y).In(p.Rect))) {
         return;
     }
@@ -416,7 +416,7 @@ public static void Set(this ref NRGBA p, nint x, nint y, color.Color c) {
     s[3] = c1.A;
 }
 
-public static void SetRGBA64(this ref NRGBA p, nint x, nint y, color.RGBA64 c) {
+internal static void SetRGBA64⁔(/*this*/ ref NRGBA p, nint x, nint y, color.RGBA64 c) {
     if (!(new Point(x, y).In(p.Rect))) {
         return;
     }
@@ -434,7 +434,7 @@ public static void SetRGBA64(this ref NRGBA p, nint x, nint y, color.RGBA64 c) {
     s[3] = (uint8)(a >> 8);
 }
 
-public static void SetNRGBA(this ref NRGBA p, nint x, nint y, color.NRGBA c) {
+internal static void SetNRGBA⁔(/*this*/ ref NRGBA p, nint x, nint y, color.NRGBA c) {
     if (!(new Point(x, y).In(p.Rect))) {
         return;
     }
@@ -448,7 +448,7 @@ public static void SetNRGBA(this ref NRGBA p, nint x, nint y, color.NRGBA c) {
 
 // SubImage returns an image representing the portion of the image p visible
 // through r. The returned value shares pixels with the original image.
-public static Image SubImage(this ref NRGBA p, Rectangle r) {
+internal static Image SubImage⁔(/*this*/ ref NRGBA p, Rectangle r) {
     r = r.Intersect(p.Rect);
     // If r1 and r2 are Rectangles, r1.Intersect(r2) is not guaranteed to be inside
     // either r1 or r2 if the intersection is empty. Without explicitly checking for
@@ -465,7 +465,7 @@ public static Image SubImage(this ref NRGBA p, Rectangle r) {
 }
 
 // Opaque scans the entire image and reports whether it is fully opaque.
-public static bool Opaque(this ref NRGBA p) {
+internal static bool Opaque⁔(/*this*/ ref NRGBA p) {
     if (p.Rect.Empty()) {
         return true;
     }
@@ -507,20 +507,20 @@ partial struct NRGBA64 {
     public Rectangle Rect;
 }
 
-public static color.Model ColorModel(this ref NRGBA64 p) { return color.NRGBA64Model; }
+internal static color.Model ColorModel⁔(/*this*/ ref NRGBA64 p) { return color.NRGBA64Model; }
 
-public static Rectangle Bounds(this ref NRGBA64 p) { return p.Rect; }
+internal static Rectangle Bounds⁔(/*this*/ ref NRGBA64 p) { return p.Rect; }
 
-public static color.Color At(this ref NRGBA64 p, nint x, nint y) {
+internal static color.Color At⁔(/*this*/ ref NRGBA64 p, nint x, nint y) {
     return p.NRGBA64At(x, y);
 }
 
-public static color.RGBA64 RGBA64At(this ref NRGBA64 p, nint x, nint y) {
+internal static color.RGBA64 RGBA64At⁔(/*this*/ ref NRGBA64 p, nint x, nint y) {
     var (r, g, b, a) = p.NRGBA64At(x, y).RGBA();
     return new color.RGBA64((uint16)r, (uint16)g, (uint16)b, (uint16)a);
 }
 
-public static color.NRGBA64 NRGBA64At(this ref NRGBA64 p, nint x, nint y) {
+internal static color.NRGBA64 NRGBA64At⁔(/*this*/ ref NRGBA64 p, nint x, nint y) {
     if (!(new Point(x, y).In(p.Rect))) {
         return new color.NRGBA64();
     }
@@ -536,11 +536,11 @@ public static color.NRGBA64 NRGBA64At(this ref NRGBA64 p, nint x, nint y) {
 
 // PixOffset returns the index of the first element of Pix that corresponds to
 // the pixel at (x, y).
-public static nint PixOffset(this ref NRGBA64 p, nint x, nint y) {
+internal static nint PixOffset⁔(/*this*/ ref NRGBA64 p, nint x, nint y) {
     return (y - p.Rect.Min.Y) * p.Stride + (x - p.Rect.Min.X) * 8;
 }
 
-public static void Set(this ref NRGBA64 p, nint x, nint y, color.Color c) {
+internal static void Set⁔(/*this*/ ref NRGBA64 p, nint x, nint y, color.Color c) {
     if (!(new Point(x, y).In(p.Rect))) {
         return;
     }
@@ -557,7 +557,7 @@ public static void Set(this ref NRGBA64 p, nint x, nint y, color.Color c) {
     s[7] = (uint8)c1.A;
 }
 
-public static void SetRGBA64(this ref NRGBA64 p, nint x, nint y, color.RGBA64 c) {
+internal static void SetRGBA64⁔(/*this*/ ref NRGBA64 p, nint x, nint y, color.RGBA64 c) {
     if (!(new Point(x, y).In(p.Rect))) {
         return;
     }
@@ -579,7 +579,7 @@ public static void SetRGBA64(this ref NRGBA64 p, nint x, nint y, color.RGBA64 c)
     s[7] = (uint8)a;
 }
 
-public static void SetNRGBA64(this ref NRGBA64 p, nint x, nint y, color.NRGBA64 c) {
+internal static void SetNRGBA64⁔(/*this*/ ref NRGBA64 p, nint x, nint y, color.NRGBA64 c) {
     if (!(new Point(x, y).In(p.Rect))) {
         return;
     }
@@ -597,7 +597,7 @@ public static void SetNRGBA64(this ref NRGBA64 p, nint x, nint y, color.NRGBA64 
 
 // SubImage returns an image representing the portion of the image p visible
 // through r. The returned value shares pixels with the original image.
-public static Image SubImage(this ref NRGBA64 p, Rectangle r) {
+internal static Image SubImage⁔(/*this*/ ref NRGBA64 p, Rectangle r) {
     r = r.Intersect(p.Rect);
     // If r1 and r2 are Rectangles, r1.Intersect(r2) is not guaranteed to be inside
     // either r1 or r2 if the intersection is empty. Without explicitly checking for
@@ -614,7 +614,7 @@ public static Image SubImage(this ref NRGBA64 p, Rectangle r) {
 }
 
 // Opaque scans the entire image and reports whether it is fully opaque.
-public static bool Opaque(this ref NRGBA64 p) {
+internal static bool Opaque⁔(/*this*/ ref NRGBA64 p) {
     if (p.Rect.Empty()) {
         return true;
     }
@@ -656,21 +656,21 @@ partial struct Alpha {
     public Rectangle Rect;
 }
 
-public static color.Model ColorModel(this ref Alpha p) { return color.AlphaModel; }
+internal static color.Model ColorModel⁔(/*this*/ ref Alpha p) { return color.AlphaModel; }
 
-public static Rectangle Bounds(this ref Alpha p) { return p.Rect; }
+internal static Rectangle Bounds⁔(/*this*/ ref Alpha p) { return p.Rect; }
 
-public static color.Color At(this ref Alpha p, nint x, nint y) {
+internal static color.Color At⁔(/*this*/ ref Alpha p, nint x, nint y) {
     return p.AlphaAt(x, y);
 }
 
-public static color.RGBA64 RGBA64At(this ref Alpha p, nint x, nint y) {
+internal static color.RGBA64 RGBA64At⁔(/*this*/ ref Alpha p, nint x, nint y) {
     var a = (uint16)p.AlphaAt(x, y).A;
     a |= (uint16)((uint16)(a << 8));
     return new color.RGBA64(a, a, a, a);
 }
 
-public static color.Alpha AlphaAt(this ref Alpha p, nint x, nint y) {
+internal static color.Alpha AlphaAt⁔(/*this*/ ref Alpha p, nint x, nint y) {
     if (!(new Point(x, y).In(p.Rect))) {
         return new color.Alpha();
     }
@@ -680,19 +680,20 @@ public static color.Alpha AlphaAt(this ref Alpha p, nint x, nint y) {
 
 // PixOffset returns the index of the first element of Pix that corresponds to
 // the pixel at (x, y).
-public static nint PixOffset(this ref Alpha p, nint x, nint y) {
+internal static nint PixOffset⁔(/*this*/ ref Alpha p, nint x, nint y) {
     return (y - p.Rect.Min.Y) * p.Stride + (x - p.Rect.Min.X) * 1;
 }
 
-public static void Set(this ref Alpha p, nint x, nint y, color.Color c) {
+internal static void Set⁔(/*this*/ ref Alpha p, nint x, nint y, color.Color c) {
     if (!(new Point(x, y).In(p.Rect))) {
         return;
     }
     nint i = p.PixOffset(x, y);
-    p.Pix[i] = color.AlphaModel.Convert(c)._<color.Color, color.Alpha>().A;
+    var evalᴛ1 = color.AlphaModel.Convert(c);
+    p.Pix[i] = evalᴛ1._<color.Color, color.Alpha>().A;
 }
 
-public static void SetRGBA64(this ref Alpha p, nint x, nint y, color.RGBA64 c) {
+internal static void SetRGBA64⁔(/*this*/ ref Alpha p, nint x, nint y, color.RGBA64 c) {
     if (!(new Point(x, y).In(p.Rect))) {
         return;
     }
@@ -700,7 +701,7 @@ public static void SetRGBA64(this ref Alpha p, nint x, nint y, color.RGBA64 c) {
     p.Pix[i] = (uint8)(c.A >> 8);
 }
 
-public static void SetAlpha(this ref Alpha p, nint x, nint y, color.Alpha c) {
+internal static void SetAlpha⁔(/*this*/ ref Alpha p, nint x, nint y, color.Alpha c) {
     if (!(new Point(x, y).In(p.Rect))) {
         return;
     }
@@ -710,7 +711,7 @@ public static void SetAlpha(this ref Alpha p, nint x, nint y, color.Alpha c) {
 
 // SubImage returns an image representing the portion of the image p visible
 // through r. The returned value shares pixels with the original image.
-public static Image SubImage(this ref Alpha p, Rectangle r) {
+internal static Image SubImage⁔(/*this*/ ref Alpha p, Rectangle r) {
     r = r.Intersect(p.Rect);
     // If r1 and r2 are Rectangles, r1.Intersect(r2) is not guaranteed to be inside
     // either r1 or r2 if the intersection is empty. Without explicitly checking for
@@ -727,7 +728,7 @@ public static Image SubImage(this ref Alpha p, Rectangle r) {
 }
 
 // Opaque scans the entire image and reports whether it is fully opaque.
-public static bool Opaque(this ref Alpha p) {
+internal static bool Opaque⁔(/*this*/ ref Alpha p) {
     if (p.Rect.Empty()) {
         return true;
     }
@@ -769,20 +770,20 @@ partial struct Alpha16 {
     public Rectangle Rect;
 }
 
-public static color.Model ColorModel(this ref Alpha16 p) { return color.Alpha16Model; }
+internal static color.Model ColorModel⁔(/*this*/ ref Alpha16 p) { return color.Alpha16Model; }
 
-public static Rectangle Bounds(this ref Alpha16 p) { return p.Rect; }
+internal static Rectangle Bounds⁔(/*this*/ ref Alpha16 p) { return p.Rect; }
 
-public static color.Color At(this ref Alpha16 p, nint x, nint y) {
+internal static color.Color At⁔(/*this*/ ref Alpha16 p, nint x, nint y) {
     return p.Alpha16At(x, y);
 }
 
-public static color.RGBA64 RGBA64At(this ref Alpha16 p, nint x, nint y) {
+internal static color.RGBA64 RGBA64At⁔(/*this*/ ref Alpha16 p, nint x, nint y) {
     var a = p.Alpha16At(x, y).A;
     return new color.RGBA64(a, a, a, a);
 }
 
-public static color.Alpha16 Alpha16At(this ref Alpha16 p, nint x, nint y) {
+internal static color.Alpha16 Alpha16At⁔(/*this*/ ref Alpha16 p, nint x, nint y) {
     if (!(new Point(x, y).In(p.Rect))) {
         return new color.Alpha16();
     }
@@ -792,11 +793,11 @@ public static color.Alpha16 Alpha16At(this ref Alpha16 p, nint x, nint y) {
 
 // PixOffset returns the index of the first element of Pix that corresponds to
 // the pixel at (x, y).
-public static nint PixOffset(this ref Alpha16 p, nint x, nint y) {
+internal static nint PixOffset⁔(/*this*/ ref Alpha16 p, nint x, nint y) {
     return (y - p.Rect.Min.Y) * p.Stride + (x - p.Rect.Min.X) * 2;
 }
 
-public static void Set(this ref Alpha16 p, nint x, nint y, color.Color c) {
+internal static void Set⁔(/*this*/ ref Alpha16 p, nint x, nint y, color.Color c) {
     if (!(new Point(x, y).In(p.Rect))) {
         return;
     }
@@ -806,7 +807,7 @@ public static void Set(this ref Alpha16 p, nint x, nint y, color.Color c) {
     p.Pix[i + 1] = (uint8)c1.A;
 }
 
-public static void SetRGBA64(this ref Alpha16 p, nint x, nint y, color.RGBA64 c) {
+internal static void SetRGBA64⁔(/*this*/ ref Alpha16 p, nint x, nint y, color.RGBA64 c) {
     if (!(new Point(x, y).In(p.Rect))) {
         return;
     }
@@ -815,7 +816,7 @@ public static void SetRGBA64(this ref Alpha16 p, nint x, nint y, color.RGBA64 c)
     p.Pix[i + 1] = (uint8)c.A;
 }
 
-public static void SetAlpha16(this ref Alpha16 p, nint x, nint y, color.Alpha16 c) {
+internal static void SetAlpha16⁔(/*this*/ ref Alpha16 p, nint x, nint y, color.Alpha16 c) {
     if (!(new Point(x, y).In(p.Rect))) {
         return;
     }
@@ -826,7 +827,7 @@ public static void SetAlpha16(this ref Alpha16 p, nint x, nint y, color.Alpha16 
 
 // SubImage returns an image representing the portion of the image p visible
 // through r. The returned value shares pixels with the original image.
-public static Image SubImage(this ref Alpha16 p, Rectangle r) {
+internal static Image SubImage⁔(/*this*/ ref Alpha16 p, Rectangle r) {
     r = r.Intersect(p.Rect);
     // If r1 and r2 are Rectangles, r1.Intersect(r2) is not guaranteed to be inside
     // either r1 or r2 if the intersection is empty. Without explicitly checking for
@@ -843,7 +844,7 @@ public static Image SubImage(this ref Alpha16 p, Rectangle r) {
 }
 
 // Opaque scans the entire image and reports whether it is fully opaque.
-public static bool Opaque(this ref Alpha16 p) {
+internal static bool Opaque⁔(/*this*/ ref Alpha16 p) {
     if (p.Rect.Empty()) {
         return true;
     }
@@ -885,21 +886,21 @@ partial struct Gray {
     public Rectangle Rect;
 }
 
-public static color.Model ColorModel(this ref Gray p) { return color.GrayModel; }
+internal static color.Model ColorModel⁔(/*this*/ ref Gray p) { return color.GrayModel; }
 
-public static Rectangle Bounds(this ref Gray p) { return p.Rect; }
+internal static Rectangle Bounds⁔(/*this*/ ref Gray p) { return p.Rect; }
 
-public static color.Color At(this ref Gray p, nint x, nint y) {
+internal static color.Color At⁔(/*this*/ ref Gray p, nint x, nint y) {
     return p.GrayAt(x, y);
 }
 
-public static color.RGBA64 RGBA64At(this ref Gray p, nint x, nint y) {
+internal static color.RGBA64 RGBA64At⁔(/*this*/ ref Gray p, nint x, nint y) {
     var gray = (uint16)p.GrayAt(x, y).Y;
     gray |= (uint16)((uint16)(gray << 8));
     return new color.RGBA64(gray, gray, gray, 0xffff);
 }
 
-public static color.Gray GrayAt(this ref Gray p, nint x, nint y) {
+internal static color.Gray GrayAt⁔(/*this*/ ref Gray p, nint x, nint y) {
     if (!(new Point(x, y).In(p.Rect))) {
         return new color.Gray();
     }
@@ -909,19 +910,20 @@ public static color.Gray GrayAt(this ref Gray p, nint x, nint y) {
 
 // PixOffset returns the index of the first element of Pix that corresponds to
 // the pixel at (x, y).
-public static nint PixOffset(this ref Gray p, nint x, nint y) {
+internal static nint PixOffset⁔(/*this*/ ref Gray p, nint x, nint y) {
     return (y - p.Rect.Min.Y) * p.Stride + (x - p.Rect.Min.X) * 1;
 }
 
-public static void Set(this ref Gray p, nint x, nint y, color.Color c) {
+internal static void Set⁔(/*this*/ ref Gray p, nint x, nint y, color.Color c) {
     if (!(new Point(x, y).In(p.Rect))) {
         return;
     }
     nint i = p.PixOffset(x, y);
-    p.Pix[i] = color.GrayModel.Convert(c)._<color.Color, color.Gray>().Y;
+    var evalᴛ1 = color.GrayModel.Convert(c);
+    p.Pix[i] = evalᴛ1._<color.Color, color.Gray>().Y;
 }
 
-public static void SetRGBA64(this ref Gray p, nint x, nint y, color.RGBA64 c) {
+internal static void SetRGBA64⁔(/*this*/ ref Gray p, nint x, nint y, color.RGBA64 c) {
     if (!(new Point(x, y).In(p.Rect))) {
         return;
     }
@@ -931,7 +933,7 @@ public static void SetRGBA64(this ref Gray p, nint x, nint y, color.RGBA64 c) {
     p.Pix[i] = (uint8)gray;
 }
 
-public static void SetGray(this ref Gray p, nint x, nint y, color.Gray c) {
+internal static void SetGray⁔(/*this*/ ref Gray p, nint x, nint y, color.Gray c) {
     if (!(new Point(x, y).In(p.Rect))) {
         return;
     }
@@ -941,7 +943,7 @@ public static void SetGray(this ref Gray p, nint x, nint y, color.Gray c) {
 
 // SubImage returns an image representing the portion of the image p visible
 // through r. The returned value shares pixels with the original image.
-public static Image SubImage(this ref Gray p, Rectangle r) {
+internal static Image SubImage⁔(/*this*/ ref Gray p, Rectangle r) {
     r = r.Intersect(p.Rect);
     // If r1 and r2 are Rectangles, r1.Intersect(r2) is not guaranteed to be inside
     // either r1 or r2 if the intersection is empty. Without explicitly checking for
@@ -958,7 +960,7 @@ public static Image SubImage(this ref Gray p, Rectangle r) {
 }
 
 // Opaque scans the entire image and reports whether it is fully opaque.
-public static bool Opaque(this ref Gray p) {
+internal static bool Opaque⁔(/*this*/ ref Gray p) {
     return true;
 }
 
@@ -986,20 +988,20 @@ partial struct Gray16 {
     public Rectangle Rect;
 }
 
-public static color.Model ColorModel(this ref Gray16 p) { return color.Gray16Model; }
+internal static color.Model ColorModel⁔(/*this*/ ref Gray16 p) { return color.Gray16Model; }
 
-public static Rectangle Bounds(this ref Gray16 p) { return p.Rect; }
+internal static Rectangle Bounds⁔(/*this*/ ref Gray16 p) { return p.Rect; }
 
-public static color.Color At(this ref Gray16 p, nint x, nint y) {
+internal static color.Color At⁔(/*this*/ ref Gray16 p, nint x, nint y) {
     return p.Gray16At(x, y);
 }
 
-public static color.RGBA64 RGBA64At(this ref Gray16 p, nint x, nint y) {
+internal static color.RGBA64 RGBA64At⁔(/*this*/ ref Gray16 p, nint x, nint y) {
     var gray = p.Gray16At(x, y).Y;
     return new color.RGBA64(gray, gray, gray, 0xffff);
 }
 
-public static color.Gray16 Gray16At(this ref Gray16 p, nint x, nint y) {
+internal static color.Gray16 Gray16At⁔(/*this*/ ref Gray16 p, nint x, nint y) {
     if (!(new Point(x, y).In(p.Rect))) {
         return new color.Gray16();
     }
@@ -1009,11 +1011,11 @@ public static color.Gray16 Gray16At(this ref Gray16 p, nint x, nint y) {
 
 // PixOffset returns the index of the first element of Pix that corresponds to
 // the pixel at (x, y).
-public static nint PixOffset(this ref Gray16 p, nint x, nint y) {
+internal static nint PixOffset⁔(/*this*/ ref Gray16 p, nint x, nint y) {
     return (y - p.Rect.Min.Y) * p.Stride + (x - p.Rect.Min.X) * 2;
 }
 
-public static void Set(this ref Gray16 p, nint x, nint y, color.Color c) {
+internal static void Set⁔(/*this*/ ref Gray16 p, nint x, nint y, color.Color c) {
     if (!(new Point(x, y).In(p.Rect))) {
         return;
     }
@@ -1023,7 +1025,7 @@ public static void Set(this ref Gray16 p, nint x, nint y, color.Color c) {
     p.Pix[i + 1] = (uint8)c1.Y;
 }
 
-public static void SetRGBA64(this ref Gray16 p, nint x, nint y, color.RGBA64 c) {
+internal static void SetRGBA64⁔(/*this*/ ref Gray16 p, nint x, nint y, color.RGBA64 c) {
     if (!(new Point(x, y).In(p.Rect))) {
         return;
     }
@@ -1034,7 +1036,7 @@ public static void SetRGBA64(this ref Gray16 p, nint x, nint y, color.RGBA64 c) 
     p.Pix[i + 1] = (uint8)gray;
 }
 
-public static void SetGray16(this ref Gray16 p, nint x, nint y, color.Gray16 c) {
+internal static void SetGray16⁔(/*this*/ ref Gray16 p, nint x, nint y, color.Gray16 c) {
     if (!(new Point(x, y).In(p.Rect))) {
         return;
     }
@@ -1045,7 +1047,7 @@ public static void SetGray16(this ref Gray16 p, nint x, nint y, color.Gray16 c) 
 
 // SubImage returns an image representing the portion of the image p visible
 // through r. The returned value shares pixels with the original image.
-public static Image SubImage(this ref Gray16 p, Rectangle r) {
+internal static Image SubImage⁔(/*this*/ ref Gray16 p, Rectangle r) {
     r = r.Intersect(p.Rect);
     // If r1 and r2 are Rectangles, r1.Intersect(r2) is not guaranteed to be inside
     // either r1 or r2 if the intersection is empty. Without explicitly checking for
@@ -1062,7 +1064,7 @@ public static Image SubImage(this ref Gray16 p, Rectangle r) {
 }
 
 // Opaque scans the entire image and reports whether it is fully opaque.
-public static bool Opaque(this ref Gray16 p) {
+internal static bool Opaque⁔(/*this*/ ref Gray16 p) {
     return true;
 }
 
@@ -1090,20 +1092,20 @@ partial struct CMYK {
     public Rectangle Rect;
 }
 
-public static color.Model ColorModel(this ref CMYK p) { return color.CMYKModel; }
+internal static color.Model ColorModel⁔(/*this*/ ref CMYK p) { return color.CMYKModel; }
 
-public static Rectangle Bounds(this ref CMYK p) { return p.Rect; }
+internal static Rectangle Bounds⁔(/*this*/ ref CMYK p) { return p.Rect; }
 
-public static color.Color At(this ref CMYK p, nint x, nint y) {
+internal static color.Color At⁔(/*this*/ ref CMYK p, nint x, nint y) {
     return p.CMYKAt(x, y);
 }
 
-public static color.RGBA64 RGBA64At(this ref CMYK p, nint x, nint y) {
+internal static color.RGBA64 RGBA64At⁔(/*this*/ ref CMYK p, nint x, nint y) {
     var (r, g, b, a) = p.CMYKAt(x, y).RGBA();
     return new color.RGBA64((uint16)r, (uint16)g, (uint16)b, (uint16)a);
 }
 
-public static color.CMYK CMYKAt(this ref CMYK p, nint x, nint y) {
+internal static color.CMYK CMYKAt⁔(/*this*/ ref CMYK p, nint x, nint y) {
     if (!(new Point(x, y).In(p.Rect))) {
         return new color.CMYK();
     }
@@ -1114,11 +1116,11 @@ public static color.CMYK CMYKAt(this ref CMYK p, nint x, nint y) {
 
 // PixOffset returns the index of the first element of Pix that corresponds to
 // the pixel at (x, y).
-public static nint PixOffset(this ref CMYK p, nint x, nint y) {
+internal static nint PixOffset⁔(/*this*/ ref CMYK p, nint x, nint y) {
     return (y - p.Rect.Min.Y) * p.Stride + (x - p.Rect.Min.X) * 4;
 }
 
-public static void Set(this ref CMYK p, nint x, nint y, color.Color c) {
+internal static void Set⁔(/*this*/ ref CMYK p, nint x, nint y, color.Color c) {
     if (!(new Point(x, y).In(p.Rect))) {
         return;
     }
@@ -1131,7 +1133,7 @@ public static void Set(this ref CMYK p, nint x, nint y, color.Color c) {
     s[3] = c1.K;
 }
 
-public static void SetRGBA64(this ref CMYK p, nint x, nint y, color.RGBA64 c) {
+internal static void SetRGBA64⁔(/*this*/ ref CMYK p, nint x, nint y, color.RGBA64 c) {
     if (!(new Point(x, y).In(p.Rect))) {
         return;
     }
@@ -1144,7 +1146,7 @@ public static void SetRGBA64(this ref CMYK p, nint x, nint y, color.RGBA64 c) {
     s[3] = kk;
 }
 
-public static void SetCMYK(this ref CMYK p, nint x, nint y, color.CMYK c) {
+internal static void SetCMYK⁔(/*this*/ ref CMYK p, nint x, nint y, color.CMYK c) {
     if (!(new Point(x, y).In(p.Rect))) {
         return;
     }
@@ -1158,7 +1160,7 @@ public static void SetCMYK(this ref CMYK p, nint x, nint y, color.CMYK c) {
 
 // SubImage returns an image representing the portion of the image p visible
 // through r. The returned value shares pixels with the original image.
-public static Image SubImage(this ref CMYK p, Rectangle r) {
+internal static Image SubImage⁔(/*this*/ ref CMYK p, Rectangle r) {
     r = r.Intersect(p.Rect);
     // If r1 and r2 are Rectangles, r1.Intersect(r2) is not guaranteed to be inside
     // either r1 or r2 if the intersection is empty. Without explicitly checking for
@@ -1175,7 +1177,7 @@ public static Image SubImage(this ref CMYK p, Rectangle r) {
 }
 
 // Opaque scans the entire image and reports whether it is fully opaque.
-public static bool Opaque(this ref CMYK p) {
+internal static bool Opaque⁔(/*this*/ ref CMYK p) {
     return true;
 }
 
@@ -1205,11 +1207,11 @@ partial struct Paletted {
     public color.Palette Palette;
 }
 
-public static color.Model ColorModel(this ref Paletted p) { return p.Palette; }
+internal static color.Model ColorModel⁔(/*this*/ ref Paletted p) { return p.Palette; }
 
-public static Rectangle Bounds(this ref Paletted p) { return p.Rect; }
+internal static Rectangle Bounds⁔(/*this*/ ref Paletted p) { return p.Rect; }
 
-public static color.Color At(this ref Paletted p, nint x, nint y) {
+internal static color.Color At⁔(/*this*/ ref Paletted p, nint x, nint y) {
     if (len(p.Palette) == 0) {
         return default;
     }
@@ -1220,7 +1222,7 @@ public static color.Color At(this ref Paletted p, nint x, nint y) {
     return p.Palette[p.Pix[i]];
 }
 
-public static color.RGBA64 RGBA64At(this ref Paletted p, nint x, nint y) {
+internal static color.RGBA64 RGBA64At⁔(/*this*/ ref Paletted p, nint x, nint y) {
     if (len(p.Palette) == 0) {
         return new color.RGBA64();
     }
@@ -1242,27 +1244,29 @@ public static color.RGBA64 RGBA64At(this ref Paletted p, nint x, nint y) {
 
 // PixOffset returns the index of the first element of Pix that corresponds to
 // the pixel at (x, y).
-public static nint PixOffset(this ref Paletted p, nint x, nint y) {
+internal static nint PixOffset⁔(/*this*/ ref Paletted p, nint x, nint y) {
     return (y - p.Rect.Min.Y) * p.Stride + (x - p.Rect.Min.X) * 1;
 }
 
-public static void Set(this ref Paletted p, nint x, nint y, color.Color c) {
+internal static void Set⁔(/*this*/ ref Paletted p, nint x, nint y, color.Color c) {
     if (!(new Point(x, y).In(p.Rect))) {
         return;
     }
     nint i = p.PixOffset(x, y);
-    p.Pix[i] = (uint8)p.Palette.Index(c);
+    var evalᴛ1 = p.Palette.Index(c);
+    p.Pix[i] = (uint8)evalᴛ1;
 }
 
-public static void SetRGBA64(this ref Paletted p, nint x, nint y, color.RGBA64 c) {
+internal static void SetRGBA64⁔(/*this*/ ref Paletted p, nint x, nint y, color.RGBA64 c) {
     if (!(new Point(x, y).In(p.Rect))) {
         return;
     }
     nint i = p.PixOffset(x, y);
-    p.Pix[i] = (uint8)p.Palette.Index(c);
+    var evalᴛ1 = p.Palette.Index(c);
+    p.Pix[i] = (uint8)evalᴛ1;
 }
 
-public static uint8 ColorIndexAt(this ref Paletted p, nint x, nint y) {
+internal static uint8 ColorIndexAt⁔(/*this*/ ref Paletted p, nint x, nint y) {
     if (!(new Point(x, y).In(p.Rect))) {
         return 0;
     }
@@ -1270,7 +1274,7 @@ public static uint8 ColorIndexAt(this ref Paletted p, nint x, nint y) {
     return p.Pix[i];
 }
 
-public static void SetColorIndex(this ref Paletted p, nint x, nint y, uint8 index) {
+internal static void SetColorIndex⁔(/*this*/ ref Paletted p, nint x, nint y, uint8 index) {
     if (!(new Point(x, y).In(p.Rect))) {
         return;
     }
@@ -1280,7 +1284,7 @@ public static void SetColorIndex(this ref Paletted p, nint x, nint y, uint8 inde
 
 // SubImage returns an image representing the portion of the image p visible
 // through r. The returned value shares pixels with the original image.
-public static Image SubImage(this ref Paletted p, Rectangle r) {
+internal static Image SubImage⁔(/*this*/ ref Paletted p, Rectangle r) {
     r = r.Intersect(p.Rect);
     // If r1 and r2 are Rectangles, r1.Intersect(r2) is not guaranteed to be inside
     // either r1 or r2 if the intersection is empty. Without explicitly checking for
@@ -1291,16 +1295,18 @@ public static Image SubImage(this ref Paletted p, Rectangle r) {
         )));
     }
     nint i = p.PixOffset(r.Min.X, r.Min.Y);
+    var evalᴛ1 = p.Pix.slice(i);
+    var evalᴛ2 = p.Rect.Intersect(r);
     return new PalettedжImage(Ꮡ(new Paletted(
-        Pix: p.Pix.slice(i),
+        Pix: evalᴛ1,
         Stride: p.Stride,
-        Rect: p.Rect.Intersect(r),
+        Rect: evalᴛ2,
         Palette: p.Palette
     )));
 }
 
 // Opaque scans the entire image and reports whether it is fully opaque.
-public static bool Opaque(this ref Paletted p) {
+internal static bool Opaque⁔(/*this*/ ref Paletted p) {
     array<bool> present = new(256);
     nint i0 = 0;
     nint i1 = p.Rect.Dx();

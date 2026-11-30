@@ -32,7 +32,7 @@ partial struct @scoped {
     internal nint b;
 }
 
-partial struct record {
+partial struct Δrecord {
     internal nint a;
 }
 
@@ -44,7 +44,7 @@ internal static nint deferInShadowedPackage() {
     GoFrame ᒐ = default;
     try {
         ref var f = ref heap<ΔGoFrame>(new ΔGoFrame(k: 1), out var Ꮡf);
-        defer(() => {
+        defer([GoFunc("deferInShadowedPackage.func1")] () => {
             Ꮡf.Value.k++;
         }, ref ᒐ);
         return f.k;
@@ -57,11 +57,11 @@ partial struct box {
     internal slice<nint> items;
 }
 
-internal static nint len(this ref box b) { return builtin.len(b.items) + 1; }
+internal static nint len⁔(/*this*/ ref box b) { return len(b.items) + 1; }
 
 internal static nint freeLen() {
     var s = slice<nint>([1, 2, 3]);
-    return builtin.len(s);
+    return len(s);
 }
 
 internal static nint nilShadow() {
@@ -71,11 +71,11 @@ internal static nint nilShadow() {
 
 internal static nint keywordLocals() {
     nint @__arglist = 5;
-    nint record = 1;
+    nint Δrecord = 1;
     nint @scoped = 2;
     nint @required = 3;
     nint nuint = 4;
-    return @__arglist + record + @scoped + @required + nuint;
+    return @__arglist + Δrecord + @scoped + @required + nuint;
 }
 
 internal static (nint, @string) predeclLocals() {
@@ -93,13 +93,13 @@ internal static nint viewLen(slice<byte> b) {
     if (s == "ok"u8) {
         return Δsstring;
     }
-    return builtin.len(s) + Δsstring;
+    return len(s) + Δsstring;
 }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 private static readonly object twoˢ = (@string)"two"u8;
 
-internal static void Main() {
+internal static void main() {
     var a = new Δany(x: 1);
     var vals = slice<any>([(nint)1, twoˢ, 3.5D]);
     var c = (rune)'x';
@@ -110,9 +110,9 @@ internal static void Main() {
     var sv = new Δsstring(n: 7);
     var rq = new @required(c: 3);
     var sc = new @scoped(b: 2);
-    var rc = new record(a: 1);
+    var rc = new Δrecord(a: 1);
     var bx = new box(items: [4, 5]);
-    fmt.Println(a.x, builtin.len(vals), vals[1], (nint)c, r.r, n.d, bi.z, sv.n, rq.c, sc.b, rc.a);
+    fmt.Println(a.x, len(vals), vals[1], (nint)c, r.r, n.d, bi.z, sv.n, rq.c, sc.b, rc.a);
     var (pd, es) = predeclLocals();
     fmt.Println(freeLen(), bx.len(), nilShadow(), keywordLocals(), pd, es, viewLen(slice<byte>("xyz"u8)), deferInShadowedPackage());
 }

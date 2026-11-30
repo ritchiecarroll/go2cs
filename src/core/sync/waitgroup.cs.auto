@@ -81,7 +81,7 @@ internal static UntypedInt waitGroupBubbleFlag => 0x8000_0000;
 // If a WaitGroup is reused to wait for several independent sets of events,
 // new Add calls must happen after all previous Wait calls have returned.
 // See the WaitGroup example.
-public static void Add(this ж<WaitGroup> Ꮡwg, nint delta) {
+internal static void Add⁔(/*this*/ ж<WaitGroup> Ꮡwg, nint delta) {
     GoFrame ᒐ = default;
     try {
         ref var wg = ref Ꮡwg.DerefOrNull();
@@ -171,12 +171,12 @@ public static void Add(this ж<WaitGroup> Ꮡwg, nint delta) {
 // "synchronizes before" the return of any Wait call that it unblocks.
 //
 // [the Go memory model]: https://go.dev/ref/mem
-public static void Done(this ж<WaitGroup> Ꮡwg) {
+internal static void Done⁔(/*this*/ ж<WaitGroup> Ꮡwg) {
     Ꮡwg.Add(-1);
 }
 
 // Wait blocks until the [WaitGroup] task counter is zero.
-public static void Wait(this ж<WaitGroup> Ꮡwg) {
+internal static void Wait⁔(/*this*/ ж<WaitGroup> Ꮡwg) {
     ref var wg = ref Ꮡwg.DerefOrNull();
 
     if (race.Enabled) {
@@ -254,12 +254,12 @@ public static void Wait(this ж<WaitGroup> Ꮡwg) {
 // "synchronizes before" the return of any Wait call that it unblocks.
 //
 // [the Go memory model]: https://go.dev/ref/mem
-public static partial void Go(this ж<WaitGroup> Ꮡwg, Action f) {
+internal static partial void Go⁔(/*this*/ ж<WaitGroup> Ꮡwg, Action f) {
     Ꮡwg.Add(1);
-    goǃ(() => {
+    goǃ([GoFunc("(*WaitGroup).Go.func1")] () => {
         GoFrame ᒐ = default;
         try {
-            defer(() => {
+            defer([GoFunc("(*WaitGroup).Go.func1.1")] () => {
                 var x = recover(); if (x != nil) {
                     // f panicked, which will be fatal because
                     // this is a new goroutine.

@@ -16,7 +16,7 @@ partial class os_package {
 
 // Stat returns the [FileInfo] structure describing file.
 // If there is an error, it will be of type [*PathError].
-public static (FileInfo, error) Stat(this ж<File> Ꮡfile) {
+internal static (FileInfo, error) Stat⁔(/*this*/ ж<File> Ꮡfile) {
     ref var @file = ref Ꮡfile.DerefOrNull();
 
     if (Ꮡfile == nil) {
@@ -114,7 +114,7 @@ internal static (FileInfo, error) stat(@string funcname, @string name, bool foll
     finally { ᒐ.Run(); }
 }
 
-internal static (FileInfo, error) statHandle(@string name, syscallꓸHandle h) {
+internal static (FileInfo, error) statHandle(@string name, syscall.Handle h) {
     ref var ft = ref heap<uint32>(out var Ꮡft);
     (ft, var err) = syscall.GetFileType(h);
     if (err != nil) {

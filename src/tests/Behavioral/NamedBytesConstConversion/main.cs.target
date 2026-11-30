@@ -21,7 +21,7 @@ internal static void show(@string name, slice<byte> b) { fmt.Printf("%s: %q len=
 
 internal static lib.Value ret() { return (lib.Value)slice<byte>((@string)"returned"u8); }
 
-internal static void Main() {
+internal static void main() {
     show("local literal", (Value)slice<byte>((@string)"null"u8));
     show("local const", (Value)slice<byte>(@null));
     show("local concat", (Value)slice<byte>("nu"u8 + "ll"u8));
@@ -55,7 +55,7 @@ internal static nint @double(nint x) { return x * 2; }
     fmt.Println(((lib.Name)(@string)"constant").Len(), ((lib.Name)@null).Len(), ((lib.Name)s).Len());
 
     var f = @double;
-    fmt.Println(NilSafeDelegateConversion<lib.Handler, Func<nint, nint>>(f).Run(3), new lib.Handler(@double).Run(4), new lib.Handler((nint x) => x + 1).Run(5), default(lib.Handler)!.Run(6));
+    fmt.Println(builtin.NilSafeDelegateConversion<lib.Handler, Func<nint, nint>>(f).Run(3), new lib.Handler(@double).Run(4), new lib.Handler([GoFunc("init.0.func1")] (nint x) => x + 1).Run(5), default(lib.Handler)!.Run(6));
 }
 
 } // end main_package

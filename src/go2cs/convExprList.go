@@ -349,6 +349,13 @@ func (v *Visitor) convExprList(exprs []ast.Expr, prevEndPos token.Pos, callConte
 		// Routed through appendValueClone so a `~`-prefixed deref rendering is wrapped
 		// before the suffix binds (C# postfix beats unary); byte-neutral for every other shape.
 		clonedElement := func(rendered string) string {
+			// An inline array boxed into an interface crosses as its deep array<T> copy (inlineArrayBoxCopy).
+			if callContext != nil && callContext.inlineArrayBoxArgs[i] && !spreadArg {
+				if array, isArray := types.Unalias(v.getExprType(expr)).Underlying().(*types.Array); isArray {
+					return inlineArrayBoxCopy(rendered, array)
+				}
+			}
+
 			if !cloneArrayElement {
 				return rendered
 			}
@@ -379,13 +386,6 @@ func (v *Visitor) convExprList(exprs []ast.Expr, prevEndPos token.Pos, callConte
 			}
 
 			resultExpr = v.convertToInterfaceType(interfaceType, v.getType(expr, false), clonedElement(v.convExpr(expr, contexts)))
-
-			// A bare argument whose type declares a same-named method would bind the call to that method's
-			// extension (sameNameMethodCapture); an adapter (`new …`) is already a different type and binds
-			// the function.
-			if cast, ok := callContext.sameNameCaptureCasts[i]; ok && !strings.HasPrefix(resultExpr, "new ") {
-				resultExpr = castOf(cast, resultExpr)
-			}
 		} else {
 			resultExpr = clonedElement(v.convExpr(expr, contexts))
 		}
@@ -407,9 +407,6 @@ func (v *Visitor) convExprList(exprs []ast.Expr, prevEndPos token.Pos, callConte
 		// CONVERSION renders `(Action)(default)`, where a bare trailing accessor would land on the
 		// operand instead of the cast's result.
 		if callContext != nil && callContext.anyBoxedFuncArgs[i] && !spreadArg && !totalReplacement {
-			// An ambiguous method group (a func named like a method of its package) has no
-			// natural type to box: give it its delegate type first (applyMethodGroupClashCast).
-			resultExpr = v.applyMethodGroupClashCast(expr, resultExpr)
 			resultExpr = v.applyTypedNilFuncBox(v.getType(expr, false), v.funcExprNeverRendersNull(expr), resultExpr)
 		}
 
@@ -420,6 +417,12 @@ func (v *Visitor) convExprList(exprs []ast.Expr, prevEndPos token.Pos, callConte
 		// the row's `==` flipped to Go's opposite. reflect's TestIsZero table is the same shape.
 		if callContext != nil && callContext.anyBoxedUnsafePointerArgs[i] && !spreadArg && !totalReplacement {
 			resultExpr = v.applyTypedNilUnsafePointerBox(v.getType(expr, false), v.unsafePointerExprNeverRendersNull(expr), resultExpr)
+		}
+
+		// The NAMED-pointer sibling (`type P *T`): its wrapper class's zero value is a null reference, so a nil one
+		// crosses as the type's canonical typed nil.
+		if callContext != nil && callContext.anyBoxedNamedPointerArgs[i] && !spreadArg && !totalReplacement {
+			resultExpr = v.applyTypedNilNamedPointerBox(v.getType(expr, false), v.namedPointerExprNeverRendersNull(expr), resultExpr)
 		}
 
 		// The TYPE-PARAMETER sibling: `fmt.Sprintf("%T", e)` and `[]any{e}` inside a generic body, where E may be a nil
@@ -492,6 +495,19 @@ func (v *Visitor) convExprList(exprs []ast.Expr, prevEndPos token.Pos, callConte
 			}
 		}
 
+		// A func value of a different delegate type, which may be nil at run time, converts through golib's nil-safe
+		// helper rather than the delegate-copy constructor (delegateArgWrap.go). A KEYED struct-literal element
+		// converts the VALUE only, as the constructor wrap above does.
+		if callContext != nil && callContext.nilSafeDelegateArgs != nil {
+			if typeArgs, ok := callContext.nilSafeDelegateArgs[i]; ok && len(typeArgs) > 0 {
+				if label, value, found := strings.Cut(resultExpr, ": "); found && isSimpleIdentifierName(label) {
+					resultExpr = fmt.Sprintf("%s: builtin.NilSafeDelegateConversion<%s>(%s)", label, typeArgs, value)
+				} else {
+					resultExpr = fmt.Sprintf("builtin.NilSafeDelegateConversion<%s>(%s)", typeArgs, resultExpr)
+				}
+			}
+		}
+
 		// Append a per-argument member call — the suffix twin of castArgToType's prefix cast, for a
 		// wrap that reads left-to-right off the value rather than around it (the channel-direction
 		// narrowing at an argument position: `ch.WithDirection(GoChanDir.Recv)`). A KEYED
@@ -541,6 +557,12 @@ func (v *Visitor) convExprList(exprs []ast.Expr, prevEndPos token.Pos, callConte
 		// THE SLICE IT IS — golib's ISlice<T>-taking append overloads receive the window whole —
 		// so neither the string wraps nor the `.ꓸꓸꓸ` span projection below apply.
 		spreadAsSlice := callContext != nil && callContext.spreadArgAsSlice
+
+		// A spread of untyped nil, `f(nil...)`, passes the parameter's nil slice (spreadNilSlice).
+		if hasSpreadOperator && i == len(exprs)-1 && callContext != nil && callContext.spreadNilSlice != "" {
+			arg.Reset()
+			arg.WriteString(callContext.spreadNilSlice)
+		}
 
 		// If the last expression has a spread operator, use elipsis property as source
 		// this way elements are passed as arguments instead of a slice or array
@@ -694,4 +716,40 @@ func (v *Visitor) convExprList(exprs []ast.Expr, prevEndPos token.Pos, callConte
 	}
 
 	return result.String()
+}
+
+// spreadNilSlice renders the operand of a spread of untyped nil, `f(nil...)`. Go hands the variadic parameter a
+// nil slice of its own type, the value `f()` passes, so the operand is that slice's nil written as `[]T(nil)`
+// converts, `slice<T>(default)`; a bare `default` gives the spread operator no type to bind to. The parameter's
+// type comes from the callee's signature as the call sees it: instantiated for a generic call, and the call's
+// own signature for the append builtin. False for any other call, and for a callee with no signature
+// (a func value typed by a type parameter), which keeps today's rendering.
+func (v *Visitor) spreadNilSlice(callExpr *ast.CallExpr) (string, bool) {
+	if !callExpr.Ellipsis.IsValid() || len(callExpr.Args) == 0 {
+		return "", false
+	}
+
+	if tv, ok := v.info.Types[callExpr.Args[len(callExpr.Args)-1]]; !ok || !tv.IsNil() {
+		return "", false
+	}
+
+	calleeType := v.info.TypeOf(callExpr.Fun)
+
+	if calleeType == nil {
+		return "", false
+	}
+
+	signature, ok := calleeType.Underlying().(*types.Signature)
+
+	if !ok || signature.Params().Len() == 0 {
+		return "", false
+	}
+
+	paramType := signature.Params().At(signature.Params().Len() - 1).Type()
+
+	if _, ok := paramType.Underlying().(*types.Slice); !ok {
+		return "", false
+	}
+
+	return v.getCSharpTypeName(paramType) + "(default)", true
 }

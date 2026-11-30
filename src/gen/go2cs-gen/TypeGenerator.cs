@@ -75,6 +75,7 @@ public class TypeGenerator : ISourceGenerator
 
         // The needy structs of each package class, whose Go zero factories it registers (EmitGoTypeRegistrations).
         Dictionary<(string packageNamespace, string packageName), List<string>> goZeroFactories = new();
+        HashSet<(string packageNamespace, string packageName)> assertHosts = [];
 
         foreach ((BaseTypeDeclarationSyntax targetSyntax, List<AttributeSyntax> attributes, bool byRule) in goTypeFinder.Targets)
         {
@@ -118,7 +119,10 @@ public class TypeGenerator : ISourceGenerator
             // "internal" scope is used so types can be referenced instead of "private".
             // An explicit modifier on the converter's partial declaration wins (e.g. an
             // unexported type publicized because it is an exported field's type — CS0051/CS0052).
-            string scope = GetExplicitAccessModifier(targetSyntax) ?? GetScope(identifier);
+            // A type whose Go name starts with Δ carries it in a [GoName] stamp, and Go exports it: the name rule would
+            // remove the marker as a rename's and read the rest.
+            string scope = GetExplicitAccessModifier(targetSyntax) ??
+                (semanticModel.GetDeclaredSymbol(targetSyntax) is { } declaredType && GetGoNameStamp(declaredType) is { } goTypeName ? GetGoScope(goTypeName) : GetScope(identifier));
 
             string[] usingStatements = GetFullyQualifiedUsingStatements(syntaxTree, semanticModel);
 
@@ -159,7 +163,11 @@ public class TypeGenerator : ISourceGenerator
                             FullyQualifiedStructType = fullyQualifiedIdentifier,
                             StructMembers = structDeclaration.GetStructMembers(context.Compilation, true),
                             ChanDirInitializerMembers = structDeclaration.GetChanDirInitializerMembers(),
+                            HasInstanceFieldInitializer = structDeclaration.HasInstanceFieldInitializer(),
                             ReadOnlyZeroSizeMembers = structDeclaration.GetReadOnlyExplicitLayoutMembers(),
+                            AlignmentCarrierMembers = structDeclaration.GetAlignmentCarrierMembers(),
+                            GoNameMembers = structDeclaration.GetGoNameMembers(),
+                            InlineLayoutFields = structDeclaration.HasGoInlineLayout() ? structDeclaration.GetInstanceFields() : null,
                             HasEqualityOperators = hasEqualityOperators,
                             HandWrittenEquality = DeclaresOwnEquality(semanticModel.GetDeclaredSymbol(structDeclaration) as INamedTypeSymbol),
                             // A generic struct that failed the whole-struct constraint gate still
@@ -175,6 +183,7 @@ public class TypeGenerator : ISourceGenerator
                                 hasEqualityOperators ? null : structDeclaration.GetEqualityFallbackMembers(context.Compilation),
                                 structDeclaration.GetInterfaceValueMembers(context.Compilation)),
                             ValueCloneFields = valueCloneFields,
+                            GoMethodNames = GoMethodNames(semanticModel, targetSyntax),
                             UsingStatements = usingStatements
                         };
 
@@ -307,7 +316,41 @@ public class TypeGenerator : ISourceGenerator
                             TypeName = typeName,
                             TargetTypeName = identifier,
                             TypeClass = "Numeric",
+                            // A Go method named CompareTo takes IComparable<T>'s member explicit (NumericTypeTemplate).
+                            GoMethodNames = GoMethodNames(semanticModel, targetSyntax),
                             UsingStatements = usingStatements
+                        }
+                        .Generate();
+
+                        break;
+
+                    // A defined type over another DEFINED slice type (`type fermat nat`, `type nat []big.Word`;
+                    // github.com/remyoudompheng/bigfft) is a slice in Go: it is made, indexed, sliced and
+                    // len()'d like its base. Its definition names the base, as the Go source does, and the
+                    // base's own wrapper declares no slice surface for it, so follow the chain to the `[]elem`
+                    // at its bottom and generate the slice wrapper, plus the conversions to and from the base
+                    // that Go's `fermat(n)` and `nat(f)` need.
+                    case StructDeclarationSyntax when !string.IsNullOrWhiteSpace(typeDefinition) &&
+                                                      ResolveSliceElementType(context, typeDefinition, []) is { } sliceElement:
+                        typeName = QualifySourceAliasReferences(sliceElement, syntaxTree, semanticModel);
+
+                        generatedSource = new InheritedTypeTemplate
+                        {
+                            PackageNamespace = packageNamespace,
+                            EmitGoTypeAttribute = emitGoTypeAttribute,
+                            GoTypeDefinition = typeDefinition,
+                            PackageName = packageName,
+                            ObjectName = identifier,
+                            Scope = scope,
+                            TypeName = $"slice<{typeName}>",
+                            TargetTypeName = typeName,
+                            TypeClass = "Slice",
+                            GoMethodNames = GoMethodNames(semanticModel, targetSyntax),
+                            NamedBaseTypeName = typeDefinition,
+                            NamedBaseIsPublic = context.GetStructDeclaration(typeDefinition) is (StructDeclarationSyntax baseDeclaration, Compilation baseCompilation) &&
+                                baseCompilation.GetSemanticModel(baseDeclaration.SyntaxTree).GetDeclaredSymbol(baseDeclaration) is ITypeSymbol baseSymbol &&
+                                StructDeclarationSyntaxExtensions.IsMemberTypePublic(baseSymbol),
+                            ReadOnlyValue = false
                         }
                         .Generate();
 
@@ -483,9 +526,15 @@ public class TypeGenerator : ISourceGenerator
                             TargetTypeName = typeName,
                             TypeClass = NamedUnderlyingTypeClass(typeDefinition),
                             ForwardedStructMembers = forwardedMembers,
+                            GoNameMembers = underlyingStruct is not null ? underlyingStruct.GetGoNameMembers() :
+                                foreignUnderlyingSymbol is not null ? StructDeclarationSyntaxExtensions.GetGoNameMembers(foreignUnderlyingSymbol) : [],
+                            StructEquality = forwardedMembers is { Count: > 0 },
                             UnderlyingArrayElementType = underlyingArrayElem,
                             ValueClone = valueCloneFields.Length > 0,
                             WrappedTypeIsPublic = wrappedTypeIsPublic,
+                            // A type defined over a named array (IArrayViewTypeTemplate) reads the Go method set too: until
+                            // R7 this kind passed none, so even its claimed Assign stayed public (NamedSliceArrayClaimedMemberTests).
+                            GoMethodNames = GoMethodNames(semanticModel, targetSyntax),
                             UsingStatements = usingStatements
                         }
                         .Generate();
@@ -551,10 +600,17 @@ public class TypeGenerator : ISourceGenerator
                         }
                         .Generate();
 
+                        // The template reopens <pkg>_package_asserts for each such interface (InterfaceTypeTemplate's
+                        // HasAssertOverload); its one hiding attribute is declared once per package, below.
+                        if (shellEligible && scope is "public" or "internal")
+                            assertHosts.Add((packageNamespace, packageName));
+
                         break;
 
                     case ClassDeclarationSyntax when typeDefinition.StartsWith($"{PointerPrefix}<"): // pointer
-                        typeName = typeDefinition[2..^1];
+                        // The pointee may be spelled through the file's alias of its package (log/slog's
+                        // `ж<time.Location>`), which this generated part has no using for.
+                        typeName = QualifySourceAliasReferences(typeDefinition[2..^1], syntaxTree, semanticModel);
                         
                         generatedSource = new InheritedTypeTemplate
                         {
@@ -611,6 +667,25 @@ public class TypeGenerator : ISourceGenerator
 
         EmitGoTypeRegistrations(context, emittedHintNames, registrations);
         EmitGoZeroFactories(context, emittedHintNames, goZeroFactories);
+        EmitAssertHostAttributes(context, emittedHintNames, assertHosts);
+    }
+
+    // <pkg>_package_asserts is plumbing (docs/PublicSurface.md, tier 2): every interface's template reopens it, and
+    // EditorBrowsable is not AllowMultiple, so the attribute that hides its name is declared here, once per package.
+    private static void EmitAssertHostAttributes(GeneratorExecutionContext context, HashSet<string> emittedHintNames, HashSet<(string packageNamespace, string packageName)> assertHosts)
+    {
+        foreach ((string packageNamespace, string packageName) in assertHosts)
+        {
+            string source =
+                $"{AutoGeneratedHeader}\r\n\r\n" +
+                $"namespace {packageNamespace};\r\n\r\n" +
+                $"[{HiddenAttribute}]\r\n" +
+                $"public static partial class {packageName}{PackageSuffix}_asserts\r\n" +
+                "{\r\n" +
+                "}\r\n";
+
+            context.AddGeneratedSource(GetUniqueHintName(emittedHintNames, GetValidFileName($"{packageNamespace}.{packageName}{PackageSuffix}_asserts.g.cs")), source);
+        }
     }
 
     // The trimming registry (docs/PLAN-golib-full-trim.md, stage 2): ONE empty module initializer per package class,
@@ -1051,6 +1126,29 @@ public class TypeGenerator : ISourceGenerator
         return ResolveArrayElementType(context, definition, seen);
     }
 
+    // The SLICE twin of ResolveArrayElementType: walks a defined-type-over-defined-type chain to its
+    // `[]elem` bottom and returns elem, or null once the chain reaches anything else. Same compilation
+    // only, as the struct walk in the named-definition case is: every hop's definition is a bare name
+    // relative to its own package, and an element spelled in another package's terms would not bind in
+    // this one, so a chain that leaves the compilation keeps the plain named-base wrapper.
+    private static string? ResolveSliceElementType(GeneratorExecutionContext context, string typeName, HashSet<string> seen)
+    {
+        if (!seen.Add(typeName))
+            return null;
+
+        (StructDeclarationSyntax? structDecl, Compilation? structCompilation) = context.GetStructDeclaration(typeName);
+
+        if (structDecl is null || structCompilation != context.Compilation || GetGoTypeDefinition(structDecl) is not { } definition)
+            return null;
+
+        if (definition.StartsWith("[]"))
+            return definition[2..].Trim();
+
+        // Another named hop (`type A B`, `type B C`, `type C []T`); anything else ends the walk.
+        return definition.StartsWith("[") || definition.StartsWith("map[") || definition.StartsWith("chan ") || definition.Contains('(') ?
+            null : ResolveSliceElementType(context, definition, seen);
+    }
+
     // Reads a struct declaration's own [GoType("…")] definition string (first constructor argument,
     // quotes stripped) — used to inspect the UNDERLYING type of a defined-over-defined chain
     // (`type pallocBits pageBits`: pageBits' definition is "[8]uint64"). Null when the struct has no
@@ -1109,7 +1207,7 @@ public class TypeGenerator : ISourceGenerator
 
         names.Add(self.Name);
 
-        foreach (IMethodSymbol method in packageClass.GetMembers().OfType<IMethodSymbol>())
+        foreach (IMethodSymbol method in GoMethodHosts.DeclaredMethods(packageClass, self))
         {
             if (method.IsExtensionMethod && method.Parameters.Length > 0 &&
                 method.Parameters[0].Type is INamedTypeSymbol receiver &&

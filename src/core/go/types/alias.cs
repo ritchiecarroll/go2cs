@@ -46,13 +46,13 @@ partial struct Alias {
     internal ж<Alias> orig;            // original, uninstantiated alias
     internal ж<TypeParamList> tparams; // type parameters, or nil
     internal ж<TypeList> targs;        // type arguments, or nil
-    internal ΔType fromRHS;            // RHS of type alias declaration; may be an alias
-    internal ΔType actual;             // actual (aliased) type; never an alias
+    internal Type fromRHS;             // RHS of type alias declaration; may be an alias
+    internal Type actual;              // actual (aliased) type; never an alias
 }
 
 // NewAlias creates a new Alias type with the given type name and rhs.
 // If rhs is nil, the alias is incomplete.
-public static ж<Alias> NewAlias(ж<TypeName> obj, ΔType rhs) {
+public static ж<Alias> NewAlias(ж<TypeName> obj, Type rhs) {
     var alias = (((ж<Checker>)nil)).newAlias(obj, rhs);
     // Ensure that alias.actual is set (#65455).
     alias.cleanup();
@@ -61,59 +61,59 @@ public static ж<Alias> NewAlias(ж<TypeName> obj, ΔType rhs) {
 
 // Obj returns the type name for the declaration defining the alias type a.
 // For instantiated types, this is same as the type name of the origin type.
-public static ж<TypeName> Obj(this ref Alias a) { return a.orig.obj; }
+internal static ж<TypeName> Obj⁔(/*this*/ ref Alias a) { return a.orig.obj; }
 
-public static @string String(this ж<Alias> Ꮡa) { return TypeString(new AliasжΔType(Ꮡa), default); }
+internal static @string String⁔(/*this*/ ж<Alias> Ꮡa) { return TypeString(new AliasжType(Ꮡa), default); }
 
 // Underlying returns the [underlying type] of the alias type a, which is the
 // underlying type of the aliased type. Underlying types are never Named,
 // TypeParam, or Alias types.
 //
 // [underlying type]: https://go.dev/ref/spec#Underlying_types.
-public static ΔType Underlying(this ж<Alias> Ꮡa) { return unalias(Ꮡa).Underlying(); }
+internal static Type Underlying⁔(/*this*/ ж<Alias> Ꮡa) { return unalias(Ꮡa).Underlying(); }
 
 // Origin returns the generic Alias type of which a is an instance.
 // If a is not an instance of a generic alias, Origin returns a.
-public static ж<Alias> Origin(this ref Alias a) { return a.orig; }
+internal static ж<Alias> Origin⁔(/*this*/ ref Alias a) { return a.orig; }
 
 // TypeParams returns the type parameters of the alias type a, or nil.
 // A generic Alias and its instances have the same type parameters.
-public static ж<TypeParamList> TypeParams(this ref Alias a) { return a.tparams; }
+internal static ж<TypeParamList> TypeParams⁔(/*this*/ ref Alias a) { return a.tparams; }
 
 // SetTypeParams sets the type parameters of the alias type a.
 // The alias a must not have type arguments.
-public static void SetTypeParams(this ref Alias a, slice<ж<TypeParam>> tparams) {
+internal static void SetTypeParams⁔(/*this*/ ref Alias a, slice<ж<TypeParam>> tparams) {
     assert(a.targs == nil);
     a.tparams = bindTParams(tparams);
 }
 
 // TypeArgs returns the type arguments used to instantiate the Alias type.
 // If a is not an instance of a generic alias, the result is nil.
-public static ж<TypeList> TypeArgs(this ref Alias a) { return a.targs; }
+internal static ж<TypeList> TypeArgs⁔(/*this*/ ref Alias a) { return a.targs; }
 
 // Rhs returns the type R on the right-hand side of an alias
 // declaration "type A = R", which may be another alias.
-public static ΔType Rhs(this ref Alias a) { return a.fromRHS; }
+internal static Type Rhs⁔(/*this*/ ref Alias a) { return a.fromRHS; }
 
 // Unalias returns t if it is not an alias type;
 // otherwise it follows t's alias chain until it
 // reaches a non-alias type which is then returned.
 // Consequently, the result is never an alias type.
 // Returns nil if the alias is incomplete.
-public static ΔType Unalias(ΔType t) {
+public static Type Unalias(Type t) {
     var (a0, _) = t._<ж<Alias>>(ᐧ); if (a0 != nil) {
         return unalias(a0);
     }
     return t;
 }
 
-internal static ΔType unalias(ж<Alias> Ꮡa0) {
+internal static Type unalias(ж<Alias> Ꮡa0) {
     ref var a0 = ref Ꮡa0.DerefOrNull();
 
     if (a0.actual != nil) {
         return a0.actual;
     }
-    ΔType t = default;
+    Type t = default;
     for (var a = Ꮡa0; a != nil; (a, _) = t._<ж<Alias>>(ᐧ)) {
         t = a.fromRHS;
     }
@@ -125,14 +125,14 @@ internal static ΔType unalias(ж<Alias> Ꮡa0) {
 
 // asNamed returns t as *Named if that is t's
 // actual type. It returns nil otherwise.
-internal static ж<Named> asNamed(ΔType t) {
+internal static ж<Named> asNamed(Type t) {
     var (n, _) = Unalias(t)._<ж<Named>>(ᐧ);
     return n;
 }
 
 // newAlias creates a new Alias type with the given type name and rhs.
 // If rhs is nil, the alias is incomplete.
-internal static ж<Alias> newAlias(this ж<Checker> Ꮡcheck, ж<TypeName> Ꮡobj, ΔType rhs) {
+internal static ж<Alias> newAlias⁔(/*this*/ ж<Checker> Ꮡcheck, ж<TypeName> Ꮡobj, Type rhs) {
     ref var check = ref Ꮡcheck.DerefOrNull();
     ref var obj = ref Ꮡobj.DerefOrNull();
 
@@ -141,7 +141,7 @@ internal static ж<Alias> newAlias(this ж<Checker> Ꮡcheck, ж<TypeName> Ꮡob
     a.orig = a;
     a.fromRHS = rhs;
     if (obj.typ == nil) {
-        obj.typ = new AliasжΔType(a);
+        obj.typ = new AliasжType(a);
     }
 
     // Ensure that a.actual is set at the end of type checking.
@@ -155,12 +155,15 @@ internal static ж<Alias> newAlias(this ж<Checker> Ꮡcheck, ж<TypeName> Ꮡob
 // newAliasInstance creates a new alias instance for the given origin and type
 // arguments, recording pos as the position of its synthetic object (for error
 // reporting).
-internal static ж<Alias> newAliasInstance(this ж<Checker> Ꮡcheck, tokenꓸPos pos, ж<Alias> Ꮡorig, slice<ΔType> targs, ж<Named> expanding, ж<Context> ctxt) {
+internal static ж<Alias> newAliasInstance⁔(/*this*/ ж<Checker> Ꮡcheck, token.Pos pos, ж<Alias> Ꮡorig, slice<Type> targs, ж<Named> expanding, ж<Context> ctxt) {
     ref var orig = ref Ꮡorig.DerefOrNull();
 
     assert(len(targs) > 0);
     var obj = NewTypeName(pos, orig.obj.pkg, orig.obj.name, default);
-    var rhs = Ꮡcheck.subst(pos, orig.fromRHS, makeSubstMap(orig.TypeParams().list(), targs), expanding, ctxt);
+    var evalᴛ1 = orig.TypeParams();
+    var evalᴛ2 = evalᴛ1.list();
+    var evalᴛ3 = makeSubstMap(evalᴛ2, targs);
+    var rhs = Ꮡcheck.subst(pos, orig.fromRHS, evalᴛ3, expanding, ctxt);
     var res = Ꮡcheck.newAlias(obj, rhs);
     res.orig = Ꮡorig;
     res.tparams = orig.tparams;
@@ -168,7 +171,7 @@ internal static ж<Alias> newAliasInstance(this ж<Checker> Ꮡcheck, tokenꓸPo
     return res;
 }
 
-internal static void cleanup(this ж<Alias> Ꮡa) {
+internal static void cleanup⁔(/*this*/ ж<Alias> Ꮡa) {
     // Ensure a.actual is set before types are published,
     // so unalias is a pure "getter", not a "setter".
     unalias(Ꮡa);

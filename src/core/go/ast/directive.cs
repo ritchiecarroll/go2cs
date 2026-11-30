@@ -35,10 +35,10 @@ partial struct Directive {
     public @string Name;
     public @string Args; // no leading or trailing whitespace
     // Slash is the position of the "//" at the beginning of the directive.
-    public tokenꓸPos Slash;
+    public token.Pos Slash;
     // ArgsPos is the position where Args begins, based on the position passed
     // to ParseDirective.
-    public tokenꓸPos ArgsPos;
+    public token.Pos ArgsPos;
 }
 
 // ParseDirective parses a single comment line for a directive comment.
@@ -52,7 +52,7 @@ partial struct Directive {
 // to track the position of the arguments. This may be [Comment.Slash],
 // synthesized by the caller, or simply 0. If the caller passes 0, then the
 // positions are effectively byte offsets into the string c.
-public static (Directive, bool) ParseDirective(tokenꓸPos pos, @string c) {
+public static (Directive, bool) ParseDirective(token.Pos pos, @string c) {
     // Fast path to eliminate most non-directive comments. Must be a line
     // comment starting with [a-z0-9]
     if (!(len(c) >= 3 && c[0] == '/' && c[1] == '/' && isalnum(c[2]))) {
@@ -84,7 +84,7 @@ public static (Directive, bool) ParseDirective(tokenꓸPos pos, @string c) {
     // Parse name and args.
     @string name = buf.takeNonSpace();
     buf.skipSpace();
-    tokenꓸPos argsPos = buf.pos;
+    token.Pos argsPos = buf.pos;
     @string args = strings.TrimRightFunc(buf.str, unicode.IsSpace);
 
     return (new Directive(tool, name, args, pos, argsPos), true);
@@ -94,8 +94,8 @@ internal static bool isalnum(byte b) {
     return 'a' <= b && b <= 'z' || '0' <= b && b <= '9';
 }
 
-public static tokenꓸPos Pos(this ref Directive d) { return d.Slash; }
-public static tokenꓸPos End(this ref Directive d) { return (tokenꓸPos)((nint)d.ArgsPos + len(d.Args)); }
+internal static token.Pos Pos⁔(/*this*/ ref Directive d) { return d.Slash; }
+internal static token.Pos End⁔(/*this*/ ref Directive d) { return (token.Pos)((nint)d.ArgsPos + len(d.Args)); }
 
 // A DirectiveArg is an argument to a directive comment.
 partial struct DirectiveArg {
@@ -103,7 +103,7 @@ partial struct DirectiveArg {
     // this is its unquoted form.
     public @string Arg;
     // Pos is the position of the first character in this argument.
-    public tokenꓸPos Pos;
+    public token.Pos Pos;
 }
 
 // ParseArgs parses a [Directive]'s arguments using the standard convention,
@@ -112,7 +112,7 @@ partial struct DirectiveArg {
 // separated by one or more Unicode spaces.
 //
 // If the arguments do not conform to this syntax, it returns an error.
-public static (slice<DirectiveArg>, error) ParseArgs(this ref Directive d) {
+internal static (slice<DirectiveArg>, error) ParseArgs⁔(/*this*/ ref Directive d) {
     var listᴷ = new stackAppend<DirectiveArg>(moves: true);
 
     var args = new directiveScanner(d.Args, d.ArgsPos);
@@ -120,7 +120,7 @@ public static (slice<DirectiveArg>, error) ParseArgs(this ref Directive d) {
     var list = slice<DirectiveArg>([]);
     for (args.skipSpace(); args.str != ""u8; args.skipSpace()) {
         @string arg = default;
-        tokenꓸPos argPos = args.pos;
+        token.Pos argPos = args.pos;
 
         switch (args.str[0]) {
         default: {
@@ -147,7 +147,7 @@ public static (slice<DirectiveArg>, error) ParseArgs(this ref Directive d) {
 
         list = append(listᴷ, list, new DirectiveArg(arg, argPos));
     }
-    list = move2heap(listᴷ, list);
+    list = builtin.move2heap(listᴷ, list);
     return (list, default);
 }
 
@@ -155,21 +155,21 @@ public static (slice<DirectiveArg>, error) ParseArgs(this ref Directive d) {
 // position information.
 partial struct directiveScanner {
     internal @string str;
-    internal tokenꓸPos pos;
+    internal token.Pos pos;
 }
 
-internal static void skip(this ref directiveScanner s, nint n) {
-    s.pos += ((tokenꓸPos)n);
+internal static void skip⁔(/*this*/ ref directiveScanner s, nint n) {
+    s.pos += ((token.Pos)n);
     s.str = s.str.slice(n);
 }
 
-internal static @string take(this ref directiveScanner s, nint n) {
+internal static @string take⁔(/*this*/ ref directiveScanner s, nint n) {
     @string res = s.str.slice(0, n);
     s.skip(n);
     return res;
 }
 
-internal static @string takeNonSpace(this ref directiveScanner s) {
+internal static @string takeNonSpace⁔(/*this*/ ref directiveScanner s) {
     nint i = strings.IndexFunc(s.str, unicode.IsSpace);
     if (i == -1) {
         i = len(s.str);
@@ -177,7 +177,7 @@ internal static @string takeNonSpace(this ref directiveScanner s) {
     return s.take(i);
 }
 
-internal static void skipSpace(this ref directiveScanner s) {
+internal static void skipSpace⁔(/*this*/ ref directiveScanner s) {
     @string trim = strings.TrimLeftFunc(s.str, unicode.IsSpace);
     s.skip(len(s.str) - len(trim));
 }

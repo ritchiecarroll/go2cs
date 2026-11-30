@@ -109,7 +109,7 @@ public static (ж<ast.File> f, error err) ParseFile(ж<token.FileSet> fset, @str
 
         ref var p = ref heap(new parser(), out var Ꮡp);
         var fileʗ1 = @file;
-        defer(() => {
+        defer([GoFunc("ParseFile.func1")] () => {
             var e = recover(); if (e != nil) {
                 // resume same panic if it's not a bailout
                 ref var bail = ref heap<bailout>(out var Ꮡbail);
@@ -134,8 +134,10 @@ public static (ж<ast.File> f, error err) ParseFile(ж<token.FileSet> fset, @str
 
             // Ensure the start/end are consistent,
             // whether parsing succeeded or not.
-            f.FileStart = (tokenꓸPos)fileʗ1.Base();
-            f.FileEnd = fileʗ1.End();
+            var evalᴛ1 = fileʗ1.Base();
+            f.FileStart = (token.Pos)evalᴛ1;
+            var evalᴛ2 = fileʗ1.End();
+            f.FileEnd = evalᴛ2;
 
             Ꮡp.Value.errors.Sort();
             Ꮡerr.ValueSlot = Ꮡp.Value.errors.Err();
@@ -238,7 +240,7 @@ public static (ast.Expr expr, error err) ParseExprFrom(ж<token.FileSet> fset, @
         }
 
         ref var p = ref heap(new parser(), out var Ꮡp);
-        defer(() => {
+        defer([GoFunc("ParseExprFrom.func1")] () => {
             var e = recover(); if (e != nil) {
                 // resume same panic if it's not a bailout
                 ref var bail = ref heap<bailout>(out var Ꮡbail);

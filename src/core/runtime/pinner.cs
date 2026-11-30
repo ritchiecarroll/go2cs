@@ -48,20 +48,20 @@ partial struct pinner {
     internal array<@unsafe.Pointer> refStore = new(pinnerRefStoreSize);
 }
 
-internal static void unpin(this ж<pinner> Ꮡp) {
-    ref var Δp = ref Ꮡp.DerefOrNull();
+internal static void unpin⁔(/*this*/ ж<pinner> Ꮡp) {
+    ref var p = ref Ꮡp.DerefOrNull();
 
-    if (Ꮡp == nil || Δp.refs == nil) {
+    if (Ꮡp == nil || p.refs == nil) {
         return;
     }
-    foreach (var i in range(len(Δp.refs))) {
-        setPinned(Δp.refs[i], false);
+    foreach (var i in range(len(p.refs))) {
+        setPinned(p.refs[i], false);
     }
     // The following two lines make all pointers to references
     // in p.refs unreachable, either by deleting them or dropping
     // p.refs' backing store (if it was not backed by refStore).
-    Δp.refStore = new @unsafe.Pointer[]{}.array(5);
-    Δp.refs = Δp.refStore[..0];
+    p.refStore.Assign(new @unsafe.Pointer[]{}.array(5));
+    p.refs = p.refStore[..0];
 }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
@@ -132,7 +132,7 @@ internal static bool setPinned(@unsafe.Pointer ptr, bool pin) {
             // and increase the pin counter
             // TODO(mknyszek): investigate if systemstack is necessary here
             var spanʗ1 = span;
-            systemstack(() => {
+            systemstack([GoFunc("setPinned.func1")] () => {
                 var offset = objIndex * spanʗ1.elemsize;
                 spanʗ1.incPinCounter(offset);
             });
@@ -147,7 +147,7 @@ internal static bool setPinned(@unsafe.Pointer ptr, bool pin) {
                 bool exists = default;
                 // TODO(mknyszek): investigate if systemstack is necessary here
                 var spanʗ2 = span;
-                systemstack(() => {
+                systemstack([GoFunc("setPinned.func2")] () => {
                     var offset = objIndex * spanʗ2.elemsize;
                     exists = spanʗ2.decPinCounter(offset);
                 });
@@ -178,25 +178,25 @@ partial struct pinState {
 // nosplit, because it's called by isPinned, which is nosplit
 //
 //go:nosplit
-internal static bool isPinned(this ref pinState v) {
+internal static bool isPinned⁔(/*this*/ ref pinState v) {
     return ((uint8)(v.byteVal & v.mask)) != 0;
 }
 
-internal static bool isMultiPinned(this ref pinState v) {
+internal static bool isMultiPinned⁔(/*this*/ ref pinState v) {
     return ((uint8)(v.byteVal & ((uint8)(v.mask << 1)))) != 0;
 }
 
-internal static void setPinned(this ref pinState v, bool val) {
+internal static void setPinned⁔(/*this*/ ref pinState v, bool val) {
     v.set(val, false);
 }
 
-internal static void setMultiPinned(this ref pinState v, bool val) {
+internal static void setMultiPinned⁔(/*this*/ ref pinState v, bool val) {
     v.set(val, true);
 }
 
 // set sets the pin bit of the pinState to val. If multipin is true, it
 // sets/unsets the multipin bit instead.
-internal static void set(this ref pinState v, bool val, bool multipin) {
+internal static void set⁔(/*this*/ ref pinState v, bool val, bool multipin) {
     var mask = v.mask;
     if (multipin) {
         mask <<= 1;
@@ -215,42 +215,42 @@ partial struct pinnerBits /*gcBits*/;
 // nosplit, because it's called by isPinned, which is nosplit
 //
 //go:nosplit
-internal static pinState ofObject(this ж<pinnerBits> Ꮡp, uintptr n) {
+internal static pinState ofObject⁔(/*this*/ ж<pinnerBits> Ꮡp, uintptr n) {
     var (bytep, mask) = (Ꮡp.Reinterpret<pinnerBits, gcBits>()).bitp(n * 2);
     var byteVal = atomic.Load8(bytep);
     return new pinState(bytep, byteVal, mask);
 }
 
-internal static uintptr pinnerBitSize(this ref mspan s) {
+internal static uintptr pinnerBitSize⁔(/*this*/ ref mspan s) {
     return divRoundUp((uintptr)s.nelems * 2, 8);
 }
 
 // newPinnerBits returns a pointer to 8 byte aligned bytes to be used for this
 // span's pinner bits. newPinnerBits is used to mark objects that are pinned.
 // They are copied when the span is swept.
-internal static ж<pinnerBits> newPinnerBits(this ref mspan s) {
+internal static ж<pinnerBits> newPinnerBits⁔(/*this*/ ref mspan s) {
     return newMarkBits((uintptr)s.nelems * 2).Reinterpret<gcBits, pinnerBits>();
 }
 
 // nosplit, because it's called by isPinned, which is nosplit
 //
 //go:nosplit
-internal static ж<pinnerBits> getPinnerBits(this ж<mspan> Ꮡs) {
-    return (ж<pinnerBits>)(uintptr)(atomic.Loadp(@unsafe.Pointer.FromBox(Ꮡs.ᏑpinnerBits)));
+internal static ж<pinnerBits> getPinnerBits⁔(/*this*/ ж<mspan> Ꮡs) {
+    return @unsafe.Pointer.To<pinnerBits>(atomic.Loadp(@unsafe.Pointer.FromBox(Ꮡs.ᏑpinnerBits)));
 }
 
-internal static void setPinnerBits(this ж<mspan> Ꮡs, ж<pinnerBits> Δp) {
-    atomicstorep(@unsafe.Pointer.FromBox(Ꮡs.ᏑpinnerBits), @unsafe.Pointer.FromPinnedBox(Δp));
+internal static void setPinnerBits⁔(/*this*/ ж<mspan> Ꮡs, ж<pinnerBits> p) {
+    atomicstorep(@unsafe.Pointer.FromBox(Ꮡs.ᏑpinnerBits), @unsafe.Pointer.FromPinnedBox(p));
 }
 
 // refreshPinnerBits replaces pinnerBits with a fresh copy in the arenas for the
 // next GC cycle. If it does not contain any pinned objects, pinnerBits of the
 // span is set to nil.
-internal static void refreshPinnerBits(this ж<mspan> Ꮡs) {
+internal static void refreshPinnerBits⁔(/*this*/ ж<mspan> Ꮡs) {
     ref var s = ref Ꮡs.DerefOrNull();
 
-    var Δp = Ꮡs.getPinnerBits();
-    if (Δp == nil) {
+    var p = Ꮡs.getPinnerBits();
+    if (p == nil) {
         return;
     }
 
@@ -261,7 +261,7 @@ internal static void refreshPinnerBits(this ж<mspan> Ꮡs) {
     // newPinnerBits guarantees that pinnerBits will be 8-byte aligned, so we
     // don't have to worry about edge cases, irrelevant bits will simply be
     // zero.
-    foreach (var (_, x) in range(@unsafe.Slice(Δp.of(pinnerBits.Ꮡx).Reinterpret<uint8, uint64>(), bytes / 8))) {
+    foreach (var (_, x) in range(@unsafe.Slice(p.of(pinnerBits.Ꮡx).Reinterpret<uint8, uint64>(), bytes / 8))) {
         if (x != 0) {
             hasPins = true;
             break;
@@ -270,7 +270,7 @@ internal static void refreshPinnerBits(this ж<mspan> Ꮡs) {
 
     if (hasPins) {
         var newPinnerBits = s.newPinnerBits();
-        memmove(@unsafe.Pointer.FromPinnedBox(newPinnerBits.of(pinnerBits.Ꮡx)), @unsafe.Pointer.FromPinnedBox(Δp.of(pinnerBits.Ꮡx)), bytes);
+        memmove(@unsafe.Pointer.FromPinnedBox(newPinnerBits.of(pinnerBits.Ꮡx)), @unsafe.Pointer.FromPinnedBox(p.of(pinnerBits.Ꮡx)), bytes);
         Ꮡs.setPinnerBits(newPinnerBits);
     } else {
         Ꮡs.setPinnerBits(nil);
@@ -279,12 +279,12 @@ internal static void refreshPinnerBits(this ж<mspan> Ꮡs) {
 
 // incPinCounter is only called for multiple pins of the same object and records
 // the _additional_ pins.
-internal static void incPinCounter(this ж<mspan> Ꮡspan, uintptr offset) {
+internal static void incPinCounter⁔(/*this*/ ж<mspan> Ꮡspan, uintptr offset) {
     ж<specialPinCounter> rec = default;
     var (@ref, exists) = Ꮡspan.specialFindSplicePoint(offset, _KindSpecialPinCounter);
     if (!exists) {
         @lock(Ꮡmheap_.Ꮡspeciallock);
-        rec = (ж<specialPinCounter>)(uintptr)(Ꮡmheap_.ᏑspecialPinCounterAlloc.alloc());
+        rec = @unsafe.Pointer.To<specialPinCounter>(Ꮡmheap_.ᏑspecialPinCounterAlloc.alloc());
         unlock(Ꮡmheap_.Ꮡspeciallock);
         // splice in record, fill in offset.
         rec.special.offset = offset;
@@ -304,7 +304,7 @@ private static readonly @string runtimePinnerDecreasedˢᵇ = "runtime.Pinner: d
 
 // decPinCounter decreases the counter. If the counter reaches 0, the counter
 // special is deleted and false is returned. Otherwise true is returned.
-internal static bool decPinCounter(this ж<mspan> Ꮡspan, uintptr offset) {
+internal static bool decPinCounter⁔(/*this*/ ж<mspan> Ꮡspan, uintptr offset) {
     ref var span = ref Ꮡspan.DerefOrNull();
 
     var (@ref, exists) = Ꮡspan.specialFindSplicePoint(offset, _KindSpecialPinCounter);
@@ -330,7 +330,7 @@ internal static bool decPinCounter(this ж<mspan> Ꮡspan, uintptr offset) {
 
 // to be able to test that the GC panics when a pinned pointer is leaking, this
 // panic function is a variable, that can be overwritten by a test.
-internal static Action pinnerLeakPanic = () => {
+internal static Action pinnerLeakPanic = [GoFunc("init.func1")] () => {
     throw panic(((errorString)(@string)"runtime.Pinner: found leaking pinned pointer; forgot to call Unpin()?"));
 };
 

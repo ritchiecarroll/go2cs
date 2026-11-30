@@ -19,7 +19,7 @@
     <OutputType>Exe</OutputType>
     <TargetFramework Condition="'$(TargetFramework)'==''">net10.0</TargetFramework>
     <RootNamespace>go.go</RootNamespace>
-    <AssemblyName>go.doc.tests</AssemblyName>
+    <AssemblyName>go.go.doc.tests</AssemblyName>
     <Product>go2cs</Product>
     <Description>$(AssemblyName) ($(TargetFramework) - $(Configuration))</Description>
     <AssemblyTitle>$(Description)</AssemblyTitle>
@@ -103,10 +103,13 @@
     <RuntimeIdentifier Condition="'$(RuntimeIdentifier)'==''">$(NETCoreSdkRuntimeIdentifier)</RuntimeIdentifier>
   </PropertyGroup>
 
-  <!-- Explicit compile items only (EnableDefaultCompileItems=false): the production sources are
-       recompiled into the test assembly alongside the converted test sources; nothing else in the
-       shared directory (Generated/**, *.cs.auto review siblings, the production package_info.cs)
-       can leak in because it is never listed. -->
+  <!-- Explicit compile items only (EnableDefaultCompileItems=false): the converted test sources,
+       the test package_info and the test host. The production sources are normally NOT listed:
+       the test assembly references the production project (the reference model, chosen for
+       black-box and internal suites alike). Only the recompile fall-back, taken when converted
+       records would have to change a closed production type, lists them here as well. Nothing
+       else in the shared directory (Generated/**, *.cs.auto review siblings, the production
+       package_info.cs) can leak in because it is never listed. -->
   <ItemGroup>
     <Compile Include="comment_test.cs" />
     <Compile Include="doc_test.cs" />
@@ -316,7 +319,6 @@
     <ProjectReference Include="$(go2csPath)core/go/token/go.token.csproj" />
     <ProjectReference Include="$(go2csPath)core/golib/golib.csproj" />
     <ProjectReference Include="$(go2csPath)core/internal/diff/internal.diff.csproj" />
-    <ProjectReference Include="$(go2csPath)core/internal/strconv/internal.strconv.csproj" />
     <ProjectReference Include="$(go2csPath)core/internal/txtar/internal.txtar.csproj" />
     <ProjectReference Include="$(go2csPath)core/io/fs/io.fs.csproj" />
     <ProjectReference Include="$(go2csPath)core/io/io.csproj" />

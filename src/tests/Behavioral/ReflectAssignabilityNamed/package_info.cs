@@ -10,8 +10,6 @@
 // importing type aliases at a namespace level.
 
 // <ImportedTypeAliases>
-global using reflectꓸType = go.reflect_package.ΔType;
-global using reflectꓸValue = go.reflect_package.ΔValue;
 // </ImportedTypeAliases>
 
 using go;
@@ -51,7 +49,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "AAoeooKCgpSUoqSEgoKogoKogoKqgoKogoKCgoI=", "16-22:1;29-31:1;35-37:2;41-43:3;48-50:4", "", "", "", "14:21,15:13")]
+[assembly: GoPositionMap("main.go", "main.cs", "AAoeooKCgpSUoqSEgoKogoKogoKqgoKogoKCgoI=", "16-22:1;29-31:1;35-37:2;41-43:3;48-50:4", "", "", "", "14:43,15:13")]
 // </GoSourcePositionMaps>
 
 namespace go;

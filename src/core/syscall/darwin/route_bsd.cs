@@ -223,7 +223,7 @@ partial struct RouteMessage {
     public slice<byte> Data;
 }
 
-internal static (slice<Sockaddr>, error) sockaddr(this ref RouteMessage m) {
+internal static (slice<Sockaddr>, error) sockaddr⁔(/*this*/ ref RouteMessage m) {
     array<Sockaddr> sas = new(8); /* RTAX_MAX */
     var b = m.Data[..];
     var family = (uint8)AF_UNSPEC;
@@ -274,7 +274,7 @@ partial struct InterfaceMessage {
     public slice<byte> Data;
 }
 
-internal static (slice<Sockaddr>, error) sockaddr(this ref InterfaceMessage m) {
+internal static (slice<Sockaddr>, error) sockaddr⁔(/*this*/ ref InterfaceMessage m) {
     array<Sockaddr> sas = new(8); /* RTAX_MAX */
     if ((m.Header.Addrs & (int32)RTA_IFP) == 0) {
         return (default, default);
@@ -296,7 +296,7 @@ partial struct InterfaceAddrMessage {
     public slice<byte> Data;
 }
 
-internal static (slice<Sockaddr>, error) sockaddr(this ref InterfaceAddrMessage m) {
+internal static (slice<Sockaddr>, error) sockaddr⁔(/*this*/ ref InterfaceAddrMessage m) {
     array<Sockaddr> sas = new(8); /* RTAX_MAX */
     var b = m.Data[..];
     var family = (uint8)AF_UNSPEC;
@@ -366,7 +366,7 @@ public static (slice<RoutingMessage> msgs, error err) ParseRoutingMessage(slice<
     if (nmsgs != len(msgs) + nskips) {
         return (default, EINVAL);
     }
-    msgs = move2heap(msgsᴷ, msgs);
+    msgs = builtin.move2heap(msgsᴷ, msgs);
     return (msgs, default);
 }
 

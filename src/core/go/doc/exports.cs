@@ -25,7 +25,7 @@ internal static slice<ж<ast.Ident>> filterIdentList(slice<ж<ast.Ident>> list) 
 
 internal static ж<ast.Ident> underscore = ast.NewIdent("_");
 
-internal static void filterCompositeLit(ref ast.CompositeLit lit, Func<@string, bool> filter, bool export) {
+internal static void filterCompositeLit(ref ast.CompositeLit lit, Filter filter, bool export) {
     nint n = len(lit.Elts);
     lit.Elts = filterExprList(lit.Elts, filter, export);
     if (len(lit.Elts) < n) {
@@ -33,7 +33,7 @@ internal static void filterCompositeLit(ref ast.CompositeLit lit, Func<@string, 
     }
 }
 
-internal static slice<ast.Expr> filterExprList(slice<ast.Expr> list, Func<@string, bool> filter, bool export) {
+internal static slice<ast.Expr> filterExprList(slice<ast.Expr> list, Filter filter, bool export) {
     nint j = 0;
     foreach (var (_, exp) in range(list)) {
         switch (exp.type()) {
@@ -108,7 +108,7 @@ internal static void removeAnonymousField(@string name, ref ast.InterfaceType it
 // in place and reports whether fields were removed. Anonymous fields are
 // recorded with the parent type. filterType is called with the types of
 // all remaining fields.
-internal static bool /*removedFields*/ filterFieldList(this ref reader r, ж<namedType> parent, ж<ast.FieldList> Ꮡfields, ж<ast.InterfaceType> ityp) {
+internal static bool /*removedFields*/ filterFieldList⁔(/*this*/ ref reader r, ж<namedType> parent, ж<ast.FieldList> Ꮡfields, ж<ast.InterfaceType> ityp) {
     bool removedFields = default;
     ref var fields = ref Ꮡfields.DerefOrNull();
 
@@ -163,7 +163,7 @@ internal static bool /*removedFields*/ filterFieldList(this ref reader r, ж<nam
 }
 
 // filterParamList applies filterType to each parameter type in fields.
-internal static void filterParamList(this ref reader r, ж<ast.FieldList> Ꮡfields) {
+internal static void filterParamList⁔(/*this*/ ref reader r, ж<ast.FieldList> Ꮡfields) {
     ref var fields = ref Ꮡfields.DerefOrNull();
 
     if (Ꮡfields != nil) {
@@ -176,7 +176,7 @@ internal static void filterParamList(this ref reader r, ж<ast.FieldList> Ꮡfie
 // filterType strips any unexported struct fields or method types from typ
 // in place. If fields (or methods) have been removed, the corresponding
 // struct or interface type has the Incomplete field set to true.
-internal static void filterType(this ref reader r, ж<namedType> parent, ast.Expr typ) {
+internal static void filterType⁔(/*this*/ ref reader r, ж<namedType> parent, ast.Expr typ) {
     switch (typ.type()) {
     case ж<ast.Ident> t: {
         // nothing to do
@@ -236,14 +236,14 @@ internal static void filterType(this ref reader r, ж<namedType> parent, ast.Exp
     }}
 }
 
-internal static bool filterSpec(this ref reader r, ast.Spec spec) {
+internal static bool filterSpec⁔(/*this*/ ref reader r, ast.Spec spec) {
     switch (spec.type()) {
     case ж<ast.ImportSpec> s: {
         // always keep imports so we can collect them
         return true;
     }
     case ж<ast.ValueSpec> s: {
-        s.Values = filterExprList(s.Values, new Func<@string, bool>(token.IsExported), true);
+        s.Values = filterExprList(s.Values, new Filter(token.IsExported), true);
         if (len(s.Values) > 0 || s.Type == nil && len(s.Values) == 0) {
             // If there are values declared on RHS, just replace the unexported
             // identifiers on the LHS with underscore, so that it matches
@@ -284,7 +284,7 @@ internal static bool filterSpec(this ref reader r, ast.Spec spec) {
 // copyConstType returns a copy of typ with position pos.
 // typ must be a valid constant type.
 // In practice, only (possibly qualified) identifiers are possible.
-internal static ast.Expr copyConstType(ast.Expr typ, tokenꓸPos pos) {
+internal static ast.Expr copyConstType(ast.Expr typ, token.Pos pos) {
     switch (typ.type()) {
     case ж<ast.Ident> typΔ1: {
         return new ast.IdentжExpr(Ꮡ(new ast.Ident(Name: typΔ1.Name, NamePos: pos)));
@@ -302,7 +302,7 @@ internal static ast.Expr copyConstType(ast.Expr typ, tokenꓸPos pos) {
     return default; // shouldn't happen, but be conservative and don't panic
 }
 
-internal static slice<ast.Spec> filterSpecList(this ref reader r, slice<ast.Spec> list, token.Token tok) {
+internal static slice<ast.Spec> filterSpecList⁔(/*this*/ ref reader r, slice<ast.Spec> list, token.Token tok) {
     if (tok == token.CONST) {
         // Propagate any type information that would get lost otherwise
         // when unexported constants are filtered.
@@ -332,7 +332,7 @@ internal static slice<ast.Spec> filterSpecList(this ref reader r, slice<ast.Spec
     return list.slice(0, j);
 }
 
-internal static bool filterDecl(this ref reader r, ast.Decl decl) {
+internal static bool filterDecl⁔(/*this*/ ref reader r, ast.Decl decl) {
     switch (decl.type()) {
     case ж<ast.GenDecl> d: {
         d.Specs = r.filterSpecList(d.Specs, d.Tok);
@@ -349,7 +349,7 @@ internal static bool filterDecl(this ref reader r, ast.Decl decl) {
 }
 
 // fileExports removes unexported declarations from src in place.
-internal static void fileExports(this ref reader r, ж<ast.File> Ꮡsrc) {
+internal static void fileExports⁔(/*this*/ ref reader r, ж<ast.File> Ꮡsrc) {
     ref var src = ref Ꮡsrc.DerefOrNull();
 
     nint j = 0;

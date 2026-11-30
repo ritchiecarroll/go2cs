@@ -34,13 +34,17 @@ func cgoPseudoPackageClass(packageName string) string {
 // the C runtime that library uses, whose errno the two-result form reads (§11.3).
 type cgoBindingTarget struct {
 	goos, library, crt string
+
+	// side is the function's slot in a side-built table when its file's preamble defines it (cgo Phase 4), or nil.
+	side *cgoSideSlot
 }
 
 // cgoErrnoFormSuffix ends the C# name of a two-result binding. cmd/cgo declares C.f's plain form beside its errno form,
 // and C# cannot overload on the result alone, so `r, err := C.exp(x)` reaches C.expꓸerrno.
 const cgoErrnoFormSuffix = TypeAliasDot + "errno"
 
-// cgoBuiltinNames are cmd/cgo's own helpers declared as _Cfunc_ (cmd/cgo/out.go, builtinDefs): Phase 3's.
+// cgoBuiltinNames are cmd/cgo's own helpers declared as _Cfunc_ (cmd/cgo/out.go, builtinDefs). Phase 3's increment
+// 3.1 writes each as a member of the pseudo-package (cgoWrapperSet.helper); the scalar binding alone refuses them.
 var cgoBuiltinNames = map[string]bool{"CString": true, "CBytes": true, "GoString": true, "GoStringN": true, "GoBytes": true}
 
 // cgoScalar is one parameter or result: its Go-side C# type, the extern's primitive, and the Go basic type that
@@ -51,11 +55,23 @@ type cgoScalar struct {
 	basic     string
 	isBool    bool
 	isVoid    bool
+
+	// word is a parameter that can carry an address and so goes through GoCgoArgs.Word: every 64-bit integer (design
+	// 20.10, P3's SHOULD 2: `ioctl(fd, req, unsigned long arg)` takes an address as a plain unsigned long), and the
+	// address-carrying typedefs (cgoWordTypes) whatever their width, read off the OUTERMOST name, since cmd/cgo declares a
+	// typedef as an alias (`type _Ctype_uintptr_t = _Ctype_ulong`).
+	word bool
 }
 
 // cgoScalarOf reads one parameter or result type, or refuses it by name.
 func cgoScalarOf(function, role string, t types.Type) (cgoScalar, error) {
 	goSide := ""
+	word := false
+
+	if alias, ok := t.(*types.Alias); ok {
+		cName, _ := strings.CutPrefix(alias.Obj().Name(), "_Ctype_")
+		word = cgoWordTypes[cName]
+	}
 
 	if named, ok := types.Unalias(t).(*types.Named); ok {
 		cName, found := strings.CutPrefix(named.Obj().Name(), "_Ctype_")
@@ -74,20 +90,22 @@ func cgoScalarOf(function, role string, t types.Type) (cgoScalar, error) {
 	basic, ok := t.Underlying().(*types.Basic)
 
 	if !ok || basic.Kind() == types.UnsafePointer || basic.Kind() == types.String {
-		return cgoScalar{}, fmt.Errorf("cgo wrapper: C.%s's %s is not a scalar (a C struct is increment 3b2; any other pointer is Phase 3)", function, role)
+		return cgoScalar{}, fmt.Errorf("cgo wrapper: C.%s's %s is not a scalar", function, role)
 	}
 
 	primitive, found := cgoMirrorBasic[basic.Kind()]
 
 	if !found || basic.Kind() == types.Uintptr {
-		return cgoScalar{}, fmt.Errorf("cgo wrapper: C.%s's %s is of basic kind %s, which Phase 2 does not bind", function, role, basic.Name())
+		return cgoScalar{}, fmt.Errorf("cgo wrapper: C.%s's %s is of basic kind %s, which go2cs does not bind", function, role, basic.Name())
 	}
 
 	if goSide == "" {
 		goSide = basic.Name()
 	}
 
-	return cgoScalar{goSide: goSide, primitive: primitive, basic: basic.Name(), isBool: basic.Kind() == types.Bool}, nil
+	word = word || cgoWordTypes[goSide] || basic.Kind() == types.Int64 || basic.Kind() == types.Uint64
+
+	return cgoScalar{goSide: goSide, primitive: primitive, basic: basic.Name(), isBool: basic.Kind() == types.Bool, word: word}, nil
 }
 
 // toPrimitive is the expression that hands value to the extern.
@@ -97,6 +115,22 @@ func (scalar cgoScalar) toPrimitive(value string) string {
 	}
 
 	return fmt.Sprintf("(%s)%s", scalar.basic, value)
+}
+
+// cgoWordTypes are the C integer types that carry an address: what Go code hands them is often a uintptr made from a Go
+// pointer (`C.uintptr_t(uintptr(unsafe.Pointer(&x)))`).
+var cgoWordTypes = map[string]bool{"uintptr_t": true, "intptr_t": true}
+
+// argument is the expression that hands parameter value of function to the extern. A word parameter (every 64-bit
+// integer, and uintptr_t/intptr_t) goes through GoCgoArgs.Word (design 20.4 S4 and 20.10): a token go2cs minted for a Go
+// value with no address is refused by name there, since C would receive a number naming no memory where Go hands it an
+// address; any other integer crosses unchanged. Every other parameter is toPrimitive's.
+func (scalar cgoScalar) argument(function, value string) string {
+	if scalar.word {
+		return fmt.Sprintf("(%s)global::go.golib.GoCgoArgs.Word((ulong)(%s)%s, %q)", scalar.basic, scalar.basic, value, function)
+	}
+
+	return scalar.toPrimitive(value)
 }
 
 // fromPrimitive is the expression that hands the extern's result back as the Go-side type.
@@ -121,7 +155,7 @@ func cgoScalarWrapper(declaration cgoDeclaration, target cgoBindingTarget) (stri
 	}
 
 	if cgoBuiltinNames[function] {
-		return "", fmt.Errorf("cgo wrapper: C.%s is one of cmd/cgo's own helpers, which Phase 3 provides", function)
+		return "", fmt.Errorf("cgo wrapper: C.%s is one of cmd/cgo's own helpers, which go2cs does not provide yet", function)
 	}
 
 	signature, ok := declaration.object.Type().(*types.Signature)
@@ -185,7 +219,7 @@ func cgoScalarWrapper(declaration cgoDeclaration, target cgoBindingTarget) (stri
 	for i, param := range params {
 		externParams = append(externParams, fmt.Sprintf("%s p%d", param.primitive, i))
 		wrapperParams = append(wrapperParams, fmt.Sprintf("%s p%d", param.goSide, i))
-		arguments = append(arguments, param.toPrimitive(fmt.Sprintf("p%d", i)))
+		arguments = append(arguments, param.argument(function, fmt.Sprintf("p%d", i)))
 	}
 
 	wrapperResult := result.goSide
@@ -203,10 +237,7 @@ func cgoScalarWrapper(declaration cgoDeclaration, target cgoBindingTarget) (stri
 		setLastError = ", SetLastError = true"
 	}
 
-	fmt.Fprintf(&text, "    // C.%s, bound to %s.\n", function, library)
-	fmt.Fprintf(&text, "    [%sLibraryImport(%q, EntryPoint = %q%s)]\n", interop, library, function, setLastError)
-	fmt.Fprintf(&text, "    [%sUnmanagedCallConv(CallConvs = new[] { typeof(%sCallConvCdecl) })]\n", interop, compiler)
-	fmt.Fprintf(&text, "    private static partial %s %s(%s);\n\n", externResult, native, strings.Join(externParams, ", "))
+	text.WriteString(cgoNativeMember(function, native, externResult, externParams, library, setLastError, target.side))
 	fmt.Fprintf(&text, "    internal static %s %s(%s)\n    {\n", wrapperResult, name, strings.Join(wrapperParams, ", "))
 
 	call := fmt.Sprintf("%s(%s)", native, strings.Join(arguments, ", "))
@@ -224,7 +255,7 @@ func cgoScalarWrapper(declaration cgoDeclaration, target cgoBindingTarget) (stri
 	// native-call seam once (§11.4).
 	fmt.Fprintf(&text, "        %ssyscallEntersyscall();\n\n        try\n        {\n", runtime)
 
-	text.WriteString(cgoErrnoCall(call, errnoForm, target.goos))
+	text.WriteString(cgoErrnoCall(call, errnoForm, target.goos, target.errnoLocation()))
 	fmt.Fprintf(&text, "        }\n        finally\n        {\n            %ssyscallExitsyscall();\n        }\n", runtime)
 
 	returned := "default"
@@ -242,12 +273,42 @@ func cgoScalarWrapper(declaration cgoDeclaration, target cgoBindingTarget) (stri
 	return text.String(), nil
 }
 
+// cgoNativeMember writes the native entry a wrapper calls: the [LibraryImport] extern of a function a library exports,
+// or, for one its file's preamble defines (side, cgo Phase 4), a call through its slot in the side-built table.
+func cgoNativeMember(function, native, externResult string, externParams []string, library, setLastError string, side *cgoSideSlot) string {
+	const interop = "global::System.Runtime.InteropServices."
+	const compiler = "global::System.Runtime.CompilerServices."
+
+	if side != nil {
+		return cgoSideNative(function, native, externResult, externParams, setLastError != "", *side)
+	}
+
+	var text strings.Builder
+
+	fmt.Fprintf(&text, "    // C.%s, bound to %s.\n", function, library)
+	fmt.Fprintf(&text, "    [%sLibraryImport(%q, EntryPoint = %q%s)]\n", interop, library, function, setLastError)
+	fmt.Fprintf(&text, "    [%sUnmanagedCallConv(CallConvs = new[] { typeof(%sCallConvCdecl) })]\n", interop, compiler)
+	fmt.Fprintf(&text, "    private static partial %s %s(%s);\n\n", externResult, native, strings.Join(externParams, ", "))
+
+	return text.String()
+}
+
+// errnoLocation is the C# call that answers the calling thread's errno slot for a windows errno form: the bound C
+// runtime's _errno, or a side-built function's own table slot 0 (cgo Phase 4).
+func (target cgoBindingTarget) errnoLocation() string {
+	if target.side != nil {
+		return target.side.errnoLocation()
+	}
+
+	return cgoErrnoLocation + "()"
+}
+
 // cgoErrnoCall writes the native call's statements inside the transition, with the errno form's read of errno (§11.3).
 // On linux and darwin the binding captures errno itself (SetLastError): its stub clears errno before the call and saves
 // it after, so the read sees this call's errno and nothing the GC transition did since. On windows SetLastError captures
 // GetLastError, not errno, which is the C RUNTIME's own slot, so the wrapper reads that through the library's C runtime
 // instead (cgoErrnoLocationBinding).
-func cgoErrnoCall(call string, errnoForm bool, goos string) string {
+func cgoErrnoCall(call string, errnoForm bool, goos, location string) string {
 	const interop = "global::System.Runtime.InteropServices."
 
 	var text strings.Builder
@@ -258,7 +319,7 @@ func cgoErrnoCall(call string, errnoForm bool, goos string) string {
 		// calling thread's, and one synchronous wrapper does not change threads. What remains: runtime code on this
 		// thread between the stub's return and the read could still touch the C runtime's errno; Phase 4's native shim
 		// closes that.
-		fmt.Fprintf(&text, "            nint errnoAddress = %s();\n", cgoErrnoLocation)
+		fmt.Fprintf(&text, "            nint errnoAddress = %s;\n", location)
 		fmt.Fprintf(&text, "            %sMarshal.WriteInt32(errnoAddress, 0);\n", interop)
 		fmt.Fprintf(&text, "            %s;\n", call)
 		fmt.Fprintf(&text, "            errno = %sMarshal.ReadInt32(errnoAddress);\n", interop)
@@ -292,7 +353,7 @@ func cgoErrnoLocationBinding(crt string) string {
 	var text strings.Builder
 
 	fmt.Fprintf(&text, "    // The calling thread's errno slot in %s, the C runtime the bound library uses: on windows SetLastError\n", crt)
-	text.WriteString("    // captures GetLastError, not errno, so an errno form reads the C runtime's own slot (§11.3).\n")
+	text.WriteString("    // captures GetLastError, not errno, so an errno form reads the C runtime's own slot.\n")
 	fmt.Fprintf(&text, "    [%sLibraryImport(%q, EntryPoint = \"_errno\")]\n", interop, crt)
 	fmt.Fprintf(&text, "    [%sUnmanagedCallConv(CallConvs = new[] { typeof(%sCallConvCdecl) })]\n", interop, compiler)
 	fmt.Fprintf(&text, "    private static partial nint %s();\n", cgoErrnoLocation)
@@ -312,7 +373,7 @@ func cgoPseudoPackageText(packageName string, members map[string]string) string 
 
 	var text strings.Builder
 
-	fmt.Fprintf(&text, "// The C pseudo-package of Go package %s (docs/phase4/DESIGN-cgo-phase2-pinvoke.md §11.17): what cmd/cgo\n", packageName)
+	fmt.Fprintf(&text, "// The C pseudo-package of Go package %s (docs/Limitations.md#cgo): what cmd/cgo\n", packageName)
 	text.WriteString("// declared for its C names, reached from each converted file that imports \"C\" through `using C = <this class>;`.\n")
 	text.WriteString("// The class name cannot collide with a real Go package's: 'ꓸ' is not a Go identifier character, and Go reserves\n")
 	text.WriteString("// `import \"C\"` for cgo. Every member is internal: cgo forbids a C type in an exported Go signature.\n")

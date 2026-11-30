@@ -4,6 +4,17 @@
 // SPDX-License-Identifier: BSD-3-Clause
 // Use of this source code is governed by a BSD-style license
 // that can be found in the LICENSE file.
+//
+// This file is derived from Go, whose notice it carries (license of record: LICENSES/BSD-3-Clause.txt):
+//
+// Copyright 2016 The Go Authors. All rights reserved.
+// Use of this source code is governed by a BSD-style
+// license that can be found in the LICENSE file.
+//
+// PROVENANCE:
+// - readCOFFSymbols, File.COFFSymbolReadSectionDefAux: DERIVED FROM src/debug/pe/symbol.go, Go 1.26.11, func
+//   readCOFFSymbols; method File.COFFSymbolReadSectionDefAux. Go's statements, with the aux record read through the
+//   primary record's layout instead of an unsafe re-view.
 
 // Hand-written implementations of debug/pe's COFF symbol reader pair — the two declarations whose
 // Go bodies re-VIEW one 18-byte symbol record as two struct shapes through unsafe.Pointer:
@@ -55,6 +66,7 @@ using fmt = fmt_package;
 using io = io_package;
 using saferio = @internal.saferio_package;
 using encoding;
+using static pe_package;
 
 partial class pe_package {
 
@@ -109,6 +121,8 @@ internal static (slice<COFFSymbol>, error) readCOFFSymbols(ref FileHeader fh, io
     return (syms, default!);
 }
 
+} partial class peᴛFile {
+
 // COFFSymbolReadSectionDefAux returns a blob of auxiliary information (including COMDAT info) for
 // a section definition symbol — see symbol.cs for the full Go doc comment. Hand-owned: Go
 // re-views 18 bytes of the successor COFFSymbol in place; the managed form transcribes that
@@ -143,5 +157,7 @@ internal static (slice<COFFSymbol>, error) readCOFFSymbols(ref FileHeader fh, io
     rv = Ꮡaux;
     return (rv, default!);
 }
+
+} partial class pe_package {
 
 } // end pe_package

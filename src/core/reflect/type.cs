@@ -27,7 +27,7 @@ global using aTypeOff = go.@internal.abi_package.TypeOff;
 global using aTextOff = go.@internal.abi_package.TextOff;
 
 // arrayType represents a fixed array type.
-global using arrayType = go.@internal.abi_package.ΔArrayType;
+global using arrayType = go.@internal.abi_package.ArrayType;
 
 // chanType represents a channel type.
 global using chanType = go.@internal.abi_package.ChanType;
@@ -43,7 +43,7 @@ global using chanType = go.@internal.abi_package.ChanType;
 //		uncommonType
 //		[2]*rtype    // [0] is in, [1] is out
 //	}
-global using funcType = go.@internal.abi_package.ΔFuncType;
+global using funcType = go.@internal.abi_package.FuncType;
 
 // Struct field
 global using structField = go.@internal.abi_package.StructField;
@@ -61,7 +61,7 @@ using utf8 = go.unicode.utf8_package;
 using @unsafe = unsafe_package;
 using @internal;
 using go.unicode;
-using ꓸꓸꓸbyte = Span<byte>;
+using ꓸꓸꓸbyte = variadic<byte>;
 
 partial class reflect_package {
 
@@ -76,7 +76,7 @@ partial class reflect_package {
 // Type values are comparable, such as with the == operator,
 // so they can be used as map keys.
 // Two Type values are equal if they represent identical types.
-partial interface ΔType {
+partial interface Type {
 // Methods applicable to all types.
 
     // Align returns the alignment in bytes of a value of
@@ -99,10 +99,10 @@ partial interface ΔType {
     //
     // Calling this method will force the linker to retain all exported methods in all packages.
     // This may make the executable binary larger but will not affect execution time.
-    ΔMethod Method(nint _);
+    Method Method(nint _);
     // Methods returns an iterator over each method in the type's method set. The sequence is
     // equivalent to calling Method successively for each index i in the range [0, NumMethod()).
-    iter.Seq<ΔMethod> Methods();
+    iter.Seq<Method> Methods();
     // MethodByName returns the method with that name in the type's
     // method set and a boolean indicating if the method was found.
     //
@@ -115,7 +115,7 @@ partial interface ΔType {
     // Calling this method will cause the linker to retain all methods with this name in all packages.
     // If the linker can't determine the name, it will retain all exported methods.
     // This may make the executable binary larger but will not affect execution time.
-    (ΔMethod, bool) MethodByName(@string _);
+    (Method, bool) MethodByName(@string _);
     // NumMethod returns the number of methods accessible using Method.
     //
     // For a non-interface type, it returns the number of exported methods.
@@ -141,16 +141,16 @@ partial interface ΔType {
     // compare the Types directly.
     @string String();
     // Kind returns the specific kind of this type.
-    ΔKind Kind();
+    Kind Kind();
     // Implements reports whether the type implements the interface type u.
-    bool Implements(ΔType u);
+    bool Implements(Type u);
     // AssignableTo reports whether a value of the type is assignable to type u.
-    bool AssignableTo(ΔType u);
+    bool AssignableTo(Type u);
     // ConvertibleTo reports whether a value of the type is convertible to type u.
     // Even if ConvertibleTo returns true, the conversion may still panic.
     // For example, a slice of type []T is convertible to *[N]T,
     // but the conversion will panic if its length is less than N.
-    bool ConvertibleTo(ΔType u);
+    bool ConvertibleTo(Type u);
     // Comparable reports whether values of this type are comparable.
     // Even if Comparable returns true, the comparison may still panic.
     // For example, values of interface type are comparable,
@@ -174,7 +174,7 @@ partial interface ΔType {
     nint Bits();
     // ChanDir returns a channel type's direction.
     // It panics if the type's Kind is not Chan.
-    ΔChanDir ChanDir();
+    ChanDir ChanDir();
     // IsVariadic reports whether a function type's final input parameter
     // is a "..." parameter. If so, t.In(t.NumIn() - 1) returns the parameter's
     // implicit actual type []T.
@@ -190,7 +190,7 @@ partial interface ΔType {
     bool IsVariadic();
     // Elem returns a type's element type.
     // It panics if the type's Kind is not Array, Chan, Map, Pointer, or Slice.
-    ΔType Elem();
+    Type Elem();
     // Field returns a struct type's i'th field.
     // It panics if the type's Kind is not Struct.
     // It panics if i is not in the range [0, NumField()).
@@ -230,14 +230,14 @@ partial interface ΔType {
     // In returns the type of a function type's i'th input parameter.
     // It panics if the type's Kind is not Func.
     // It panics if i is not in the range [0, NumIn()).
-    ΔType In(nint i);
+    Type In(nint i);
     // Ins returns an iterator over each input parameter of function type t. The sequence
     // is equivalent to calling In successively for each index i in the range [0, NumIn()).
     // It panics if the type's Kind is not Func.
-    iter.Seq<ΔType> Ins();
+    iter.Seq<Type> Ins();
     // Key returns a map type's key type.
     // It panics if the type's Kind is not Map.
-    ΔType Key();
+    Type Key();
     // Len returns an array type's length.
     // It panics if the type's Kind is not Array.
     nint Len();
@@ -253,11 +253,11 @@ partial interface ΔType {
     // Out returns the type of a function type's i'th output parameter.
     // It panics if the type's Kind is not Func.
     // It panics if i is not in the range [0, NumOut()).
-    ΔType Out(nint i);
+    Type Out(nint i);
     // Outs returns an iterator over each output parameter of function type t. The sequence
     // is equivalent to calling Out successively for each index i in the range [0, NumOut()).
     // It panics if the type's Kind is not Func.
-    iter.Seq<ΔType> Outs();
+    iter.Seq<Type> Outs();
     // OverflowComplex reports whether the complex128 x cannot be represented by type t.
     // It panics if t's Kind is not Complex64 or Complex128.
     bool OverflowComplex(complex128 x);
@@ -293,43 +293,43 @@ partial interface ΔType {
 
 // A Kind represents the specific kind of type that a [Type] represents.
 // The zero Kind is not a valid kind.
-partial struct ΔKind /*num:nuint*/;
+partial struct Kind /*num:nuint*/;
 
-public static ΔKind Invalid => /* iota */ 0;
-public static ΔKind ΔBool => 1;
-public static ΔKind ΔInt => 2;
-public static ΔKind Int8 => 3;
-public static ΔKind Int16 => 4;
-public static ΔKind Int32 => 5;
-public static ΔKind Int64 => 6;
-public static ΔKind ΔUint => 7;
-public static ΔKind Uint8 => 8;
-public static ΔKind Uint16 => 9;
-public static ΔKind Uint32 => 10;
-public static ΔKind Uint64 => 11;
-public static ΔKind Uintptr => 12;
-public static ΔKind Float32 => 13;
-public static ΔKind Float64 => 14;
-public static ΔKind Complex64 => 15;
-public static ΔKind Complex128 => 16;
-public static ΔKind Array => 17;
-public static ΔKind Chan => 18;
-public static ΔKind Func => 19;
-public static ΔKind ΔInterface => 20;
-public static ΔKind Map => 21;
-public static ΔKind ΔPointer => 22;
-public static ΔKind ΔSlice => 23;
-public static ΔKind ΔString => 24;
-public static ΔKind Struct => 25;
-public static ΔKind ΔUnsafePointer => 26;
+public static Kind Invalid => /* iota */ 0;
+public static Kind Bool => 1;
+public static Kind Int => 2;
+public static Kind Int8 => 3;
+public static Kind Int16 => 4;
+public static Kind Int32 => 5;
+public static Kind Int64 => 6;
+public static Kind Uint => 7;
+public static Kind Uint8 => 8;
+public static Kind Uint16 => 9;
+public static Kind Uint32 => 10;
+public static Kind Uint64 => 11;
+public static Kind Uintptr => 12;
+public static Kind Float32 => 13;
+public static Kind Float64 => 14;
+public static Kind Complex64 => 15;
+public static Kind Complex128 => 16;
+public static Kind Array => 17;
+public static Kind Chan => 18;
+public static Kind Func => 19;
+public static Kind Interface => 20;
+public static Kind Map => 21;
+public static Kind Pointer => 22;
+public static Kind Slice => 23;
+public static Kind String => 24;
+public static Kind Struct => 25;
+public static Kind UnsafePointer => 26;
 
 // Ptr is the old name for the [Pointer] kind.
 //
 //go:fix inline
-public static ΔKind Ptr => /* Pointer */ 22;
+public static Kind Ptr => /* Pointer */ 22;
 
 // Embed this type to get common/uncommon
-partial struct Δcommon {
+partial struct common {
     /*embed*/ public @internal.abi_package.Type Type;
 }
 
@@ -339,31 +339,31 @@ partial struct rtype {
     internal abi.Type t;
 }
 
-internal static ж<abi.Type> common(this ж<rtype> Ꮡt) {
+internal static ж<abi.Type> common⁔(/*this*/ ж<rtype> Ꮡt) {
     return Ꮡt.Ꮡt;
 }
 
-internal static ж<abi.UncommonType> uncommon(this ж<rtype> Ꮡt) {
+internal static ж<abi.UncommonType> uncommon⁔(/*this*/ ж<rtype> Ꮡt) {
     return Ꮡt.Ꮡt.Uncommon();
 }
 
 // ChanDir represents a channel type's direction.
-partial struct ΔChanDir /*num:nint*/;
+partial struct ChanDir /*num:nint*/;
 
-public static ΔChanDir RecvDir => /* 1 << iota */ 1;         // <-chan
-public static ΔChanDir SendDir => 2;                         // chan<-
-public static ΔChanDir BothDir => /* RecvDir | SendDir */ 3; // chan
+public static ChanDir RecvDir => /* 1 << iota */ 1;         // <-chan
+public static ChanDir SendDir => 2;                         // chan<-
+public static ChanDir BothDir => /* RecvDir | SendDir */ 3; // chan
 
 // interfaceType represents an interface type.
 partial struct interfaceType {
-    /*embed*/ public @internal.abi_package.ΔInterfaceType InterfaceType; // can embed directly because not a public type.
+    /*embed*/ public @internal.abi_package.InterfaceType InterfaceType; // can embed directly because not a public type.
 }
 
-internal static abiꓸName nameOff(this ж<interfaceType> Ꮡt, aNameOff off) {
+internal static abi.Name nameOff⁔(/*this*/ ж<interfaceType> Ꮡt, aNameOff off) {
     return toRType(Ꮡt.of(interfaceType.ᏑType)).nameOff(off);
 }
 
-internal static abiꓸName nameOffFor(ж<abi.Type> t, aNameOff off) {
+internal static abi.Name nameOffFor(ж<abi.Type> t, aNameOff off) {
     return toRType(t).nameOff(off);
 }
 
@@ -371,16 +371,16 @@ internal static ж<abi.Type> typeOffFor(ж<abi.Type> t, aTypeOff off) {
     return toRType(t).typeOff(off);
 }
 
-internal static ж<abi.Type> typeOff(this ж<interfaceType> Ꮡt, aTypeOff off) {
+internal static ж<abi.Type> typeOff⁔(/*this*/ ж<interfaceType> Ꮡt, aTypeOff off) {
     return toRType(Ꮡt.of(interfaceType.ᏑType)).typeOff(off);
 }
 
-internal static ж<abi.Type> common(this ж<interfaceType> Ꮡt) {
+internal static ж<abi.Type> common⁔(/*this*/ ж<interfaceType> Ꮡt) {
     return Ꮡt.of(interfaceType.ᏑType);
 }
 
-internal static ж<abi.UncommonType> uncommon(this ж<interfaceType> Ꮡt) {
-    return Ꮡt.of(interfaceType.ᏑInterfaceType).of(abiꓸInterfaceType.ᏑType).Uncommon();
+internal static ж<abi.UncommonType> uncommon⁔(/*this*/ ж<interfaceType> Ꮡt) {
+    return Ꮡt.of(interfaceType.ᏑType).Uncommon();
 }
 
 // ptrType represents a pointer type.
@@ -395,7 +395,7 @@ partial struct sliceType {
 
 // structType represents a struct type.
 partial struct structType {
-    /*embed*/ public @internal.abi_package.ΔStructType StructType;
+    /*embed*/ public @internal.abi_package.StructType StructType;
 }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
@@ -404,7 +404,7 @@ private static readonly @string nameFlagFieldˢᵇ = "name flag field"u8;
 internal static ref readonly @string nameOffsetFieldˢ => ref nameOffsetFieldˢᵇ;
 private static readonly @string nameOffsetFieldˢᵇ = "name offset field"u8;
 
-internal static @string pkgPath(abiꓸName n) {
+internal static @string pkgPath(abi.Name n) {
     if (n.Bytes == nil || (byte)(n.DataChecked(0, nameFlagFieldˢ).Value & ((byte)(1 << 2))) == 0) {
         return ""u8;
     }
@@ -417,12 +417,12 @@ internal static @string pkgPath(abiꓸName n) {
     ref var nameOff = ref heap(new int32(), out var ᏑnameOff);
     // Note that this field may not be aligned in memory,
     // so we cannot use a direct int32 assignment here.
-    copy(((ж<array<byte>>)(uintptr)(@unsafe.Pointer.FromPinnedBox(ᏑnameOff))).slice(), array<byte>.AliasPointer(n.DataChecked(off, nameOffsetFieldˢ), 4).slice());
-    var pkgPathName = new abiꓸName(Bytes: (ж<byte>)(uintptr)(resolveTypeOff(@unsafe.Pointer.FromPinnedBox(n.Bytes), nameOff)));
+    @unsafe.Pointer.CopyInto<byte>(@unsafe.Pointer.FromPinnedBox(ᏑnameOff), 0, 4, array<byte>.AliasPointer(n.DataChecked(off, nameOffsetFieldˢ), 4).slice());
+    var pkgPathName = new abi.Name(Bytes: @unsafe.Pointer.To<byte>(resolveTypeOff(@unsafe.Pointer.FromPinnedBox(n.Bytes), nameOff)));
     return pkgPathName.Name();
 }
 
-internal static abiꓸName newName(@string n, @string tag, bool exported, bool embedded) {
+internal static abi.Name newName(@string n, @string tag, bool exported, bool embedded) {
     return abi.NewName(n, tag, exported, embedded);
 }
 
@@ -432,7 +432,7 @@ internal static abiꓸName newName(@string n, @string tag, bool exported, bool e
  */
 
 // Method represents a single method.
-partial struct ΔMethod {
+partial struct Method {
     // Name is the method name.
     public @string Name;
     // PkgPath is the package path that qualifies a lower case (unexported)
@@ -441,18 +441,18 @@ partial struct ΔMethod {
     // in a method set.
     // See https://golang.org/ref/spec#Uniqueness_of_identifiers
     public @string PkgPath;
-    public ΔType Type;  // method type
-    public ΔValue Func; // func with receiver as first argument
-    public nint Index;  // index for Type.Method
+    public Type Type;  // method type
+    public Value Func; // func with receiver as first argument
+    public nint Index; // index for Type.Method
 }
 
 // IsExported reports whether the method is exported.
-public static bool IsExported(this ΔMethod m) {
+internal static bool IsExported⁔(/*this*/ Method m) {
     return m.PkgPath == ""u8;
 }
 
 // String returns the name of k.
-public static @string String(this ΔKind k) {
+internal static @string String⁔(/*this*/ Kind k) {
     if ((nuint)k < (nuint)len(kindNames)) {
         return kindNames[(nuint)k];
     }
@@ -461,13 +461,13 @@ public static @string String(this ΔKind k) {
 
 [GoLazy] partial class lazyᴛkindNames { internal static slice<@string> kindNames = new golib.SparseArray<@string>{
     [(int)((nuint)Invalid)] = "invalid",
-    [(int)((nuint)ΔBool)] = "bool",
-    [(int)((nuint)ΔInt)] = "int",
+    [(int)((nuint)Bool)] = "bool",
+    [(int)((nuint)Int)] = "int",
     [(int)((nuint)Int8)] = "int8",
     [(int)((nuint)Int16)] = "int16",
     [(int)((nuint)Int32)] = "int32",
     [(int)((nuint)Int64)] = "int64",
-    [(int)((nuint)ΔUint)] = "uint",
+    [(int)((nuint)Uint)] = "uint",
     [(int)((nuint)Uint8)] = "uint8",
     [(int)((nuint)Uint16)] = "uint16",
     [(int)((nuint)Uint32)] = "uint32",
@@ -480,13 +480,13 @@ public static @string String(this ΔKind k) {
     [(int)((nuint)Array)] = "array",
     [(int)((nuint)Chan)] = "chan",
     [(int)((nuint)Func)] = "func",
-    [(int)((nuint)ΔInterface)] = "interface",
+    [(int)((nuint)Interface)] = "interface",
     [(int)((nuint)Map)] = "map",
-    [(int)((nuint)ΔPointer)] = "ptr",
-    [(int)((nuint)ΔSlice)] = "slice",
-    [(int)((nuint)ΔString)] = "string",
+    [(int)((nuint)Pointer)] = "ptr",
+    [(int)((nuint)Slice)] = "slice",
+    [(int)((nuint)String)] = "string",
     [(int)((nuint)Struct)] = "struct",
-    [(int)((nuint)ΔUnsafePointer)] = "unsafe.Pointer"
+    [(int)((nuint)UnsafePointer)] = "unsafe.Pointer"
 }.slice(); }
 
 // resolveNameOff resolves a name offset from a base pointer.
@@ -536,7 +536,7 @@ public static @string String(this ΔKind k) {
 
 // resolveReflectName adds a name to the reflection lookup map in the runtime.
 // It returns a new nameOff that can be used to refer to the pointer.
-internal static aNameOff resolveReflectName(abiꓸName n) {
+internal static aNameOff resolveReflectName(abi.Name n) {
     return (aNameOff)addReflectOff(@unsafe.Pointer.FromPinnedBox(n.Bytes));
 }
 
@@ -553,52 +553,52 @@ internal static aTextOff resolveReflectText(@unsafe.Pointer ptr) {
     return (aTextOff)addReflectOff(ptr);
 }
 
-internal static abiꓸName nameOff(this ж<rtype> Ꮡt, aNameOff off) {
+internal static abi.Name nameOff⁔(/*this*/ ж<rtype> Ꮡt, aNameOff off) {
     ref var t = ref Ꮡt.DerefOrNull();
 
-    return new abiꓸName(Bytes: (ж<byte>)(uintptr)(resolveNameOff((uintptr)@unsafe.Pointer.FromRef(ref t), (int32)off)));
+    return new abi.Name(Bytes: @unsafe.Pointer.To<byte>(resolveNameOff((uintptr)@unsafe.Pointer.FromRef(ref t), (int32)off)));
 }
 
-internal static ж<abi.Type> typeOff(this ж<rtype> Ꮡt, aTypeOff off) {
+internal static ж<abi.Type> typeOff⁔(/*this*/ ж<rtype> Ꮡt, aTypeOff off) {
     ref var t = ref Ꮡt.DerefOrNull();
 
-    return (ж<abi.Type>)(uintptr)(resolveTypeOff((uintptr)@unsafe.Pointer.FromRef(ref t), (int32)off));
+    return @unsafe.Pointer.To<abi.Type>(resolveTypeOff((uintptr)@unsafe.Pointer.FromRef(ref t), (int32)off));
 }
 
-internal static @unsafe.Pointer textOff(this ж<rtype> Ꮡt, aTextOff off) {
+internal static @unsafe.Pointer textOff⁔(/*this*/ ж<rtype> Ꮡt, aTextOff off) {
     ref var t = ref Ꮡt.DerefOrNull();
 
-    return (uintptr)resolveTextOff((uintptr)@unsafe.Pointer.FromRef(ref t), (int32)off);
+    return resolveTextOff((uintptr)@unsafe.Pointer.FromRef(ref t), (int32)off);
 }
 
 internal static @unsafe.Pointer textOffFor(ж<abi.Type> t, aTextOff off) {
-    return (uintptr)toRType(t).textOff(off);
+    return toRType(t).textOff(off);
 }
 
 // go2cs generated this placeholder — func String is hand-converted with managed semantics in the package's *_impl.cs ([module: GoManualConversion])
 
-internal static uintptr Size(this ref rtype t) { return t.t.Size(); }
+internal static uintptr Size⁔(/*this*/ ref rtype t) { return t.t.Size(); }
 
-internal static nint Bits(this ж<rtype> Ꮡt) {
+internal static nint Bits⁔(/*this*/ ж<rtype> Ꮡt) {
     ref var t = ref Ꮡt.DerefOrNull();
 
     if (Ꮡt == nil) {
         throw panic("reflect: Bits of nil Type");
     }
-    ΔKind k = t.Kind();
-    if (k < ΔInt || k > Complex128) {
+    Kind k = t.Kind();
+    if (k < Int || k > Complex128) {
         throw panic("reflect: Bits of non-arithmetic Type " + Ꮡt.String());
     }
     return (nint)t.t.Size_ * 8;
 }
 
-internal static nint Align(this ref rtype t) { return t.t.Align(); }
+internal static nint Align⁔(/*this*/ ref rtype t) { return t.t.Align(); }
 
-internal static nint FieldAlign(this ref rtype t) { return t.t.FieldAlign(); }
+internal static nint FieldAlign⁔(/*this*/ ref rtype t) { return t.t.FieldAlign(); }
 
-internal static ΔKind Kind(this ref rtype t) { return (ΔKind)(nuint)t.t.Kind(); }
+internal static Kind Kind⁔(/*this*/ ref rtype t) { return (Kind)(nuint)t.t.Kind(); }
 
-internal static slice<abi.Method> exportedMethods(this ж<rtype> Ꮡt) {
+internal static slice<abi.Method> exportedMethods⁔(/*this*/ ж<rtype> Ꮡt) {
     var ut = Ꮡt.uncommon();
     if (ut == nil) {
         return default;
@@ -646,7 +646,7 @@ internal static ж<abi.Type> elem(ж<abi.Type> t) {
 
 // go2cs generated this placeholder — func FieldByName is hand-converted with managed semantics in the package's *_impl.cs ([module: GoManualConversion])
 
-internal static (StructField, bool) FieldByNameFunc(this ж<rtype> Ꮡt, Func<@string, bool> match) {
+internal static (StructField, bool) FieldByNameFunc⁔(/*this*/ ж<rtype> Ꮡt, Func<@string, bool> match) {
     ref var t = ref Ꮡt.DerefOrNull();
 
     if (t.Kind() != Struct) {
@@ -670,10 +670,10 @@ internal static (StructField, bool) FieldByNameFunc(this ж<rtype> Ꮡt, Func<@s
 
 // go2cs generated this placeholder — func IsVariadic is hand-converted with managed semantics in the package's *_impl.cs ([module: GoManualConversion])
 
-internal static bool OverflowComplex(this ж<rtype> Ꮡt, complex128 x) {
+internal static bool OverflowComplex⁔(/*this*/ ж<rtype> Ꮡt, complex128 x) {
     ref var t = ref Ꮡt.DerefOrNull();
 
-    ΔKind k = t.Kind();
+    Kind k = t.Kind();
     switch (k) {
     case var ᴛ when ᴛ == Complex64: {
         return overflowFloat32(real(x)) || overflowFloat32(imag(x));
@@ -684,10 +684,10 @@ internal static bool OverflowComplex(this ж<rtype> Ꮡt, complex128 x) {
     throw panic("reflect: OverflowComplex of non-complex type " + Ꮡt.String());
 }
 
-internal static bool OverflowFloat(this ж<rtype> Ꮡt, float64 x) {
+internal static bool OverflowFloat⁔(/*this*/ ж<rtype> Ꮡt, float64 x) {
     ref var t = ref Ꮡt.DerefOrNull();
 
-    ΔKind k = t.Kind();
+    Kind k = t.Kind();
     switch (k) {
     case var ᴛ when ᴛ == Float32: {
         return overflowFloat32(x);
@@ -698,12 +698,12 @@ internal static bool OverflowFloat(this ж<rtype> Ꮡt, float64 x) {
     throw panic("reflect: OverflowFloat of non-float type " + Ꮡt.String());
 }
 
-internal static bool OverflowInt(this ж<rtype> Ꮡt, int64 x) {
+internal static bool OverflowInt⁔(/*this*/ ж<rtype> Ꮡt, int64 x) {
     ref var t = ref Ꮡt.DerefOrNull();
 
-    ΔKind k = t.Kind();
+    Kind k = t.Kind();
     switch (k) {
-    case var ᴛ when ᴛ == ΔInt || ᴛ == Int8 || ᴛ == Int16 || ᴛ == Int32 || ᴛ == Int64: {
+    case var ᴛ when ᴛ == Int || ᴛ == Int8 || ᴛ == Int16 || ᴛ == Int32 || ᴛ == Int64: {
         var bitSize = t.Size() * 8;
         var trunc = (x.Lsh((uint64)(64 - bitSize))).Rsh((uint64)(64 - bitSize));
         return x != trunc;
@@ -711,12 +711,12 @@ internal static bool OverflowInt(this ж<rtype> Ꮡt, int64 x) {
     throw panic("reflect: OverflowInt of non-int type " + Ꮡt.String());
 }
 
-internal static bool OverflowUint(this ж<rtype> Ꮡt, uint64 x) {
+internal static bool OverflowUint⁔(/*this*/ ж<rtype> Ꮡt, uint64 x) {
     ref var t = ref Ꮡt.DerefOrNull();
 
-    ΔKind k = t.Kind();
+    Kind k = t.Kind();
     switch (k) {
-    case var ᴛ when ᴛ == ΔUint || ᴛ == Uintptr || ᴛ == Uint8 || ᴛ == Uint16 || ᴛ == Uint32 || ᴛ == Uint64: {
+    case var ᴛ when ᴛ == Uint || ᴛ == Uintptr || ᴛ == Uint8 || ᴛ == Uint16 || ᴛ == Uint32 || ᴛ == Uint64: {
         var bitSize = t.Size() * 8;
         var trunc = (x.Lsh((uint64)(64 - bitSize))).Rsh((uint64)(64 - bitSize));
         return x != trunc;
@@ -724,17 +724,17 @@ internal static bool OverflowUint(this ж<rtype> Ꮡt, uint64 x) {
     throw panic("reflect: OverflowUint of non-uint type " + Ꮡt.String());
 }
 
-internal static bool CanSeq(this ж<rtype> Ꮡt) {
+internal static bool CanSeq⁔(/*this*/ ж<rtype> Ꮡt) {
     ref var t = ref Ꮡt.DerefOrNull();
 
     switch (t.Kind()) {
-    case var ᴛ when ᴛ == Int8 || ᴛ == Int16 || ᴛ == Int32 || ᴛ == Int64 || ᴛ == ΔInt || ᴛ == Uint8 || ᴛ == Uint16 || ᴛ == Uint32 || ᴛ == Uint64 || ᴛ == ΔUint || ᴛ == Uintptr || ᴛ == Array || ᴛ == ΔSlice || ᴛ == Chan || ᴛ == ΔString || ᴛ == Map: {
+    case var ᴛ when ᴛ == Int8 || ᴛ == Int16 || ᴛ == Int32 || ᴛ == Int64 || ᴛ == Int || ᴛ == Uint8 || ᴛ == Uint16 || ᴛ == Uint32 || ᴛ == Uint64 || ᴛ == Uint || ᴛ == Uintptr || ᴛ == Array || ᴛ == Slice || ᴛ == Chan || ᴛ == String || ᴛ == Map: {
         return true;
     }
     case var ᴛ when ᴛ == Func: {
         return canRangeFunc(Ꮡt.Ꮡt);
     }
-    case var ᴛ when ᴛ == ΔPointer: {
+    case var ᴛ when ᴛ == Pointer: {
         return Ꮡt.Elem().Kind() == Array;
     }}
     return false;
@@ -758,17 +758,17 @@ internal static bool canRangeFunc(ж<abi.Type> Ꮡt) {
     return yield.InCount == 1 && yield.OutCount == 1 && yield.Out(0).Kind() == abi.Bool;
 }
 
-internal static bool CanSeq2(this ж<rtype> Ꮡt) {
+internal static bool CanSeq2⁔(/*this*/ ж<rtype> Ꮡt) {
     ref var t = ref Ꮡt.DerefOrNull();
 
     switch (t.Kind()) {
-    case var ᴛ when ᴛ == Array || ᴛ == ΔSlice || ᴛ == ΔString || ᴛ == Map: {
+    case var ᴛ when ᴛ == Array || ᴛ == Slice || ᴛ == String || ᴛ == Map: {
         return true;
     }
     case var ᴛ when ᴛ == Func: {
         return canRangeFunc2(Ꮡt.Ꮡt);
     }
-    case var ᴛ when ᴛ == ΔPointer: {
+    case var ᴛ when ᴛ == Pointer: {
         return Ꮡt.Elem().Kind() == Array;
     }}
     return false;
@@ -792,13 +792,13 @@ internal static bool canRangeFunc2(ж<abi.Type> Ꮡt) {
     return yield.InCount == 2 && yield.OutCount == 1 && yield.Out(0).Kind() == abi.Bool;
 }
 
-internal static iter.Seq<StructField> Fields(this ж<rtype> Ꮡt) {
+internal static iter.Seq<StructField> Fields⁔(/*this*/ ж<rtype> Ꮡt) {
     ref var t = ref Ꮡt.DerefOrNull();
 
     if (t.Kind() != Struct) {
         throw panic("reflect: Fields of non-struct type " + Ꮡt.String());
     }
-    return (Func<StructField, bool> yield) => {
+    return [GoFunc("(*rtype).Fields.func1")] (Func<StructField, bool> yield) => {
         foreach (var i in range(Ꮡt.NumField())) {
             if (!yield(Ꮡt.Field(i))) {
                 return;
@@ -807,8 +807,8 @@ internal static iter.Seq<StructField> Fields(this ж<rtype> Ꮡt) {
     };
 }
 
-internal static iter.Seq<ΔMethod> Methods(this ж<rtype> Ꮡt) {
-    return (Func<ΔMethod, bool> yield) => {
+internal static iter.Seq<Method> Methods⁔(/*this*/ ж<rtype> Ꮡt) {
+    return [GoFunc("(*rtype).Methods.func1")] (Func<Method, bool> yield) => {
         foreach (var i in range(Ꮡt.NumMethod())) {
             if (!yield(Ꮡt.Method(i))) {
                 return;
@@ -817,13 +817,13 @@ internal static iter.Seq<ΔMethod> Methods(this ж<rtype> Ꮡt) {
     };
 }
 
-internal static iter.Seq<ΔType> Ins(this ж<rtype> Ꮡt) {
+internal static iter.Seq<Type> Ins⁔(/*this*/ ж<rtype> Ꮡt) {
     ref var t = ref Ꮡt.DerefOrNull();
 
     if (t.Kind() != Func) {
         throw panic("reflect: Ins of non-func type " + Ꮡt.String());
     }
-    return (Func<ΔType, bool> yield) => {
+    return [GoFunc("(*rtype).Ins.func1")] (Func<Type, bool> yield) => {
         foreach (var i in range(Ꮡt.NumIn())) {
             if (!yield(Ꮡt.In(i))) {
                 return;
@@ -832,13 +832,13 @@ internal static iter.Seq<ΔType> Ins(this ж<rtype> Ꮡt) {
     };
 }
 
-internal static iter.Seq<ΔType> Outs(this ж<rtype> Ꮡt) {
+internal static iter.Seq<Type> Outs⁔(/*this*/ ж<rtype> Ꮡt) {
     ref var t = ref Ꮡt.DerefOrNull();
 
     if (t.Kind() != Func) {
         throw panic("reflect: Outs of non-func type " + Ꮡt.String());
     }
-    return (Func<ΔType, bool> yield) => {
+    return [GoFunc("(*rtype).Outs.func1")] (Func<Type, bool> yield) => {
         foreach (var i in range(Ꮡt.NumOut())) {
             if (!yield(Ꮡt.Out(i))) {
                 return;
@@ -866,7 +866,7 @@ internal static iter.Seq<ΔType> Outs(this ж<rtype> Ꮡt) {
 //
 //go:linkname add
 internal static @unsafe.Pointer add(@unsafe.Pointer p, uintptr x, @string whySafe) {
-    return (@unsafe.Pointer)((uintptr)p + x);
+    return @unsafe.Add(p, x);
 }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
@@ -877,7 +877,7 @@ private static readonly @string chanˢ2ᵇ = "<-chan"u8;
 internal static ref readonly @string chanˢ3 => ref chanˢ3ᵇ;
 private static readonly @string chanˢ3ᵇ = "chan"u8;
 
-public static @string String(this ΔChanDir d) {
+internal static @string String⁔(/*this*/ ChanDir d) {
     switch (d) {
     case var ᴛ when ᴛ == SendDir: {
         return chanˢ;
@@ -892,8 +892,8 @@ public static @string String(this ΔChanDir d) {
 }
 
 // Method returns the i'th method in the type's method set.
-internal static ΔMethod /*m*/ Method(this ж<interfaceType> Ꮡt, nint i) {
-    ΔMethod m = new();
+internal static Method /*m*/ Method⁔(/*this*/ ж<interfaceType> Ꮡt, nint i) {
+    Method m = new();
     ref var t = ref Ꮡt.DerefOrNull();
 
     if (i < 0 || i >= len(t.Methods)) {
@@ -914,11 +914,11 @@ internal static ΔMethod /*m*/ Method(this ж<interfaceType> Ꮡt, nint i) {
 }
 
 // NumMethod returns the number of interface methods in the type's method set.
-internal static nint NumMethod(this ref interfaceType t) { return len(t.Methods); }
+internal static nint NumMethod⁔(/*this*/ ref interfaceType t) { return len(t.Methods); }
 
 // MethodByName method with the given name in the type's method set.
-internal static (ΔMethod m, bool ok) MethodByName(this ж<interfaceType> Ꮡt, @string name) {
-    ΔMethod m = new();
+internal static (Method m, bool ok) MethodByName⁔(/*this*/ ж<interfaceType> Ꮡt, @string name) {
+    Method m = new();
     bool ok = default;
     ref var t = ref Ꮡt.DerefOrNull();
 
@@ -943,7 +943,7 @@ partial struct StructField {
     // field name. It is empty for upper case (exported) field names.
     // See https://golang.org/ref/spec#Uniqueness_of_identifiers
     public @string PkgPath;
-    public ΔType Type;        // field type
+    public Type Type;         // field type
     public StructTag Tag;     // field tag string
     public uintptr Offset;    // offset within struct, in bytes
     public slice<nint> Index; // index sequence for Type.FieldByIndex
@@ -951,7 +951,7 @@ partial struct StructField {
 }
 
 // IsExported reports whether the field is exported.
-public static bool IsExported(this StructField f) {
+internal static bool IsExported⁔(/*this*/ StructField f) {
     return f.PkgPath == ""u8;
 }
 
@@ -970,7 +970,7 @@ partial struct StructTag /*@string*/;
 // If the tag does not have the conventional format, the value
 // returned by Get is unspecified. To determine whether a tag is
 // explicitly set to the empty string, use [StructTag.Lookup].
-public static @string Get(this StructTag tag, @string key) {
+internal static @string Get⁔(/*this*/ StructTag tag, @string key) {
     var (v, _) = tag.Lookup(key);
     return v;
 }
@@ -981,7 +981,7 @@ public static @string Get(this StructTag tag, @string key) {
 // The ok return value reports whether the value was explicitly set in
 // the tag string. If the tag does not have the conventional format,
 // the value returned by Lookup is unspecified.
-public static (@string value, bool ok) Lookup(this StructTag tag, @string key) {
+internal static (@string value, bool ok) Lookup⁔(/*this*/ StructTag tag, @string key) {
     // When modifying this code, also update the validateStructTag code
     // in cmd/vet/structtag.go.
 
@@ -1036,7 +1036,7 @@ public static (@string value, bool ok) Lookup(this StructTag tag, @string key) {
 }
 
 // Field returns the i'th struct field.
-internal static StructField /*f*/ Field(this ref structType t, nint i) {
+internal static StructField /*f*/ Field⁔(/*this*/ ref structType t, nint i) {
     StructField f = default;
 
     if (i < 0 || i >= len(t.Fields)) {
@@ -1060,9 +1060,9 @@ internal static StructField /*f*/ Field(this ref structType t, nint i) {
         var staticuint64s = getStaticuint64s();
         @unsafe.Pointer pΔ1 = @unsafe.Pointer.FromPinnedBox(Ꮡ(staticuint64s.Value).at<uint64>(i));
         if (/* unsafe.Sizeof(int(0)) */ (uintptr)8 == 4 && goarch.BigEndian) {
-            pΔ1 = (uintptr)@unsafe.Add(pΔ1, 4);
+            pΔ1 = @unsafe.Add(pΔ1, 4);
         }
-        f.Index = @unsafe.Slice((ж<nint>)(uintptr)(pΔ1), 1);
+        f.Index = @unsafe.Slice(@unsafe.Pointer.To<nint>(pΔ1), 1);
     } else {
         // NOTE(rsc): This is the only allocation in the interface
         // presented by a reflect.Type. It would be nice to avoid,
@@ -1087,14 +1087,14 @@ internal static partial ж<array<uint64>> getStaticuint64s();
 // is wrong for FieldByIndex?
 
 // FieldByIndex returns the nested field corresponding to index.
-internal static StructField /*f*/ FieldByIndex(this ж<structType> Ꮡt, slice<nint> index) {
+internal static StructField /*f*/ FieldByIndex⁔(/*this*/ ж<structType> Ꮡt, slice<nint> index) {
     StructField f = default;
 
     f.Type = toType(Ꮡt.of(structType.ᏑType));
     foreach (var (i, x) in range(index)) {
         if (i > 0) {
             var ft = f.Type;
-            if (ft.Kind() == ΔPointer && ft.Elem().Kind() == Struct) {
+            if (ft.Kind() == Pointer && ft.Elem().Kind() == Struct) {
                 ft = ft.Elem();
             }
             f.Type = ft;
@@ -1112,7 +1112,7 @@ partial struct fieldScan {
 
 // FieldByNameFunc returns the struct field with a name that satisfies the
 // match function and a boolean to indicate if the field was found.
-internal static (StructField result, bool ok) FieldByNameFunc(this ж<structType> Ꮡt, Func<@string, bool> match) {
+internal static (StructField result, bool ok) FieldByNameFunc⁔(/*this*/ ж<structType> Ꮡt, Func<@string, bool> match) {
     StructField result = default;
     bool ok = default;
     var nextᴷ = new stackAppend<fieldScan>();
@@ -1183,8 +1183,8 @@ internal static (StructField result, bool ok) FieldByNameFunc(this ж<structType
                     }
                     result = tΔ1.Field(i);
                     result.Index = default;
-                    result.Index = builtin.appendꓸꓸꓸ(result.Index, scan.index);
-                    result.Index = builtin.append(result.Index, i);
+                    result.Index = appendꓸꓸꓸ(result.Index, scan.index);
+                    result.Index = append(result.Index, i);
                     ok = true;
                     continue;
                 }
@@ -1208,9 +1208,9 @@ internal static (StructField result, bool ok) FieldByNameFunc(this ж<structType
                     nextCount[styp] = 2; // exact multiple doesn't matter
                 }
                 slice<nint> index = default;
-                index = builtin.appendꓸꓸꓸ(index, scan.index);
-                index = builtin.append(index, i);
-                next = builtin.append(nextᴷ, next, new fieldScan(styp, index));
+                index = appendꓸꓸꓸ(index, scan.index);
+                index = append(index, i);
+                next = append(nextᴷ, next, new fieldScan(styp, index));
             }
         }
         if (ok) {
@@ -1222,7 +1222,7 @@ internal static (StructField result, bool ok) FieldByNameFunc(this ж<structType
 
 // FieldByName returns the struct field with the given name
 // and a boolean to indicate if the field was found.
-internal static (StructField f, bool present) FieldByName(this ж<structType> Ꮡt, @string name) {
+internal static (StructField f, bool present) FieldByName⁔(/*this*/ ж<structType> Ꮡt, @string name) {
     StructField f = default;
     bool present = default;
     ref var t = ref Ꮡt.DerefOrNull();
@@ -1243,12 +1243,12 @@ internal static (StructField f, bool present) FieldByName(this ж<structType> �
     if (!hasEmbeds) {
         return (f, present);
     }
-    return Ꮡt.FieldByNameFunc((@string s) => s == name);
+    return Ꮡt.FieldByNameFunc([GoFunc("(*structType).FieldByName.func1")] (@string s) => s == name);
 }
 
 // TypeOf returns the reflection [Type] that represents the dynamic type of i.
 // If i is a nil interface value, TypeOf returns nil.
-public static ΔType TypeOf(any i) {
+public static Type TypeOf(any i) {
     return toType(abi.TypeOf(i));
 }
 
@@ -1272,11 +1272,11 @@ internal static ref Δsync.Map ptrMap => ref ((StaticBox<Δsync.Map>)ᏑptrMap).
 // Deprecated: Superseded by [PointerTo].
 //
 //go:fix inline
-public static ΔType PtrTo(ΔType t) { return PointerTo(t); }
+public static Type PtrTo(Type t) { return PointerTo(t); }
 
 // go2cs generated this placeholder — func PointerTo is hand-converted with managed semantics in the package's *_impl.cs ([module: GoManualConversion])
 
-internal static ж<abi.Type> ptrTo(this ж<rtype> Ꮡt) {
+internal static ж<abi.Type> ptrTo⁔(/*this*/ ж<rtype> Ꮡt) {
     ref var t = ref Ꮡt.DerefOrNull();
 
     var at = Ꮡt.Ꮡt;
@@ -1340,7 +1340,7 @@ internal static uint32 fnv1(uint32 x, params ꓸꓸꓸbyte listʗp) {
 
 // go2cs generated this placeholder — func Implements is hand-converted with managed semantics in the package's *_impl.cs ([module: GoManualConversion])
 
-internal static bool AssignableTo(this ж<rtype> Ꮡt, ΔType u) {
+internal static bool AssignableTo⁔(/*this*/ ж<rtype> Ꮡt, Type u) {
     if (u == nil) {
         throw panic("reflect: nil type passed to Type.AssignableTo");
     }
@@ -1348,14 +1348,14 @@ internal static bool AssignableTo(this ж<rtype> Ꮡt, ΔType u) {
     return directlyAssignable(uu, Ꮡt.common()) || implements(uu, Ꮡt.common());
 }
 
-internal static bool ConvertibleTo(this ж<rtype> Ꮡt, ΔType u) {
+internal static bool ConvertibleTo⁔(/*this*/ ж<rtype> Ꮡt, Type u) {
     if (u == nil) {
         throw panic("reflect: nil type passed to Type.ConvertibleTo");
     }
     return convertOp(u.common(), Ꮡt.common()) != nil;
 }
 
-internal static bool Comparable(this ref rtype t) {
+internal static bool Comparable⁔(/*this*/ ref rtype t) {
     return t.t.Equal != nil;
 }
 
@@ -1434,7 +1434,7 @@ private static readonly @string sizeofRtype0ˢᵇ = "sizeof(rtype) > 0"u8;
 //
 //go:linkname rtypeOff
 internal static ж<abi.Type> rtypeOff(@unsafe.Pointer section, int32 off) {
-    return (ж<abi.Type>)(uintptr)(add(section, (uintptr)off, sizeofRtype0ˢ));
+    return @unsafe.Pointer.To<abi.Type>(add(section, (uintptr)off, sizeofRtype0ˢ));
 }
 
 // typesByString returns the subslice of typelinks() whose elements have
@@ -1484,10 +1484,10 @@ internal static slice<ж<abi.Type>> typesByString(@string s) {
             if (stringFor(typ) != s) {
                 break;
             }
-            ret = builtin.append(retᴷ, ret, typ);
+            ret = append(retᴷ, ret, typ);
         }
     }
-    ret = move2heap(retᴷ, ret);
+    ret = builtin.move2heap(retᴷ, ret);
     return ret;
 }
 
@@ -1499,7 +1499,7 @@ internal static ref Δsync.Map lookupCache => ref ((StaticBox<Δsync.Map>)Ꮡloo
 // Four values describe any of the types we are looking for:
 // type kind, one or two subtypes, and an extra integer.
 partial struct cacheKey {
-    internal ΔKind kind;
+    internal Kind kind;
     internal ж<abi.Type> t1;
     internal ж<abi.Type> t2;
     internal uintptr extra;
@@ -1519,17 +1519,17 @@ internal static ref funcLookupCacheᴛ1 funcLookupCache => ref ((StaticBox<funcL
 
 // go2cs generated this placeholder — func ChanOf is hand-converted with managed semantics in the package's *_impl.cs ([module: GoManualConversion])
 
-internal static slice<ΔType> funcTypes;
+internal static slice<Type> funcTypes;
 internal static readonly ж<Δsync.Mutex> ᏑfuncTypesMutex = new StaticBox<Δsync.Mutex>(default(Δsync.Mutex));
 internal static ref Δsync.Mutex funcTypesMutex => ref ((StaticBox<Δsync.Mutex>)ᏑfuncTypesMutex).ValueSlot;
 
-internal static ΔType initFuncTypes(nint n) {
+internal static Type initFuncTypes(nint n) {
     GoFrame ᒐ = default;
     try {
         ᏑfuncTypesMutex.Lock();
         defer(ᏑfuncTypesMutex.Unlock, ref ᒐ);
         if (n >= len(funcTypes)) {
-            var newFuncTypes = new slice<ΔType>(n + 1);
+            var newFuncTypes = new slice<Type>(n + 1);
             copy(newFuncTypes, funcTypes);
             funcTypes = newFuncTypes;
         }
@@ -1537,16 +1537,22 @@ internal static ΔType initFuncTypes(nint n) {
             return funcTypes[n];
         }
 
-        funcTypes[n] = StructOf(slice<StructField>([
+        var evalᴛ1 = new funcType();
+        var evalᴛ2 = TypeOf(evalᴛ1);
+        var evalᴛ3 = Ꮡ(new rtype());
+        var evalᴛ4 = TypeOf(evalᴛ3);
+        var evalᴛ5 = ArrayOf(n, evalᴛ4);
+        var evalᴛ6 = StructOf(slice<StructField>([
             new(
                 Name: "FuncType",
-                Type: TypeOf(new abiꓸFuncType())
+                Type: evalᴛ2
             ),
             new(
                 Name: "Args",
-                Type: ArrayOf(n, TypeOf(Ꮡ(new rtype())))
+                Type: evalᴛ5
             )
         ]));
+        funcTypes[n] = evalᴛ6;
         return funcTypes[n];
     }
     catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
@@ -1564,33 +1570,33 @@ internal static @string funcStr(ж<funcType> Ꮡft) {
     var reprᴷ = new stackAppend<byte>();
 
     var repr = new slice<byte>(0, 64);
-    repr = builtin.append(repr, ((@string)"func(").ꓸꓸꓸ);
+    repr = append(repr, ((@string)"func(").ꓸꓸꓸ);
     foreach (var (i, t) in range(Ꮡft.InSlice())) {
         if (i > 0) {
-            repr = builtin.append(repr, ((@string)", ").ꓸꓸꓸ);
+            repr = append(repr, ((@string)", ").ꓸꓸꓸ);
         }
         if (ft.IsVariadic() && i == (nint)ft.InCount - 1) {
-            repr = builtin.append(repr, ((@string)"...").ꓸꓸꓸ);
-            repr = builtin.append(repr, stringFor((t.Reinterpret<abi.Type, sliceType>()).Value.Elem).ꓸꓸꓸ);
+            repr = append(repr, ((@string)"...").ꓸꓸꓸ);
+            repr = append(repr, stringFor((t.Reinterpret<abi.Type, sliceType>()).Value.Elem).ꓸꓸꓸ);
         } else {
-            repr = builtin.append(repr, stringFor(t).ꓸꓸꓸ);
+            repr = append(repr, stringFor(t).ꓸꓸꓸ);
         }
     }
-    repr = builtin.append(reprᴷ, repr, (byte)')');
+    repr = append(reprᴷ, repr, (byte)')');
     var @out = Ꮡft.OutSlice();
     if (len(@out) == 1) {
-        repr = builtin.append(repr, (byte)' ');
+        repr = append(repr, (byte)' ');
     } else if (len(@out) > 1) {
-        repr = builtin.append(repr, ((@string)" (").ꓸꓸꓸ);
+        repr = append(repr, ((@string)" (").ꓸꓸꓸ);
     }
     foreach (var (i, t) in range(@out)) {
         if (i > 0) {
-            repr = builtin.append(repr, ((@string)", ").ꓸꓸꓸ);
+            repr = append(repr, ((@string)", ").ꓸꓸꓸ);
         }
-        repr = builtin.append(repr, stringFor(t).ꓸꓸꓸ);
+        repr = append(repr, stringFor(t).ꓸꓸꓸ);
     }
     if (len(@out) > 1) {
-        repr = builtin.append(repr, (byte)')');
+        repr = append(repr, (byte)')');
     }
     return (@string)repr;
 }
@@ -1600,11 +1606,11 @@ internal static @string funcStr(ж<funcType> Ꮡft) {
 internal static bool isReflexive(ж<abi.Type> Ꮡt) {
     ref var t = ref Ꮡt.DerefOrNull();
 
-    switch (((ΔKind)(nuint)t.Kind())) {
-    case var ᴛ when ᴛ == ΔBool || ᴛ == ΔInt || ᴛ == Int8 || ᴛ == Int16 || ᴛ == Int32 || ᴛ == Int64 || ᴛ == ΔUint || ᴛ == Uint8 || ᴛ == Uint16 || ᴛ == Uint32 || ᴛ == Uint64 || ᴛ == Uintptr || ᴛ == Chan || ᴛ == ΔPointer || ᴛ == ΔString || ᴛ == ΔUnsafePointer: {
+    switch (((Kind)(nuint)t.Kind())) {
+    case var ᴛ when ᴛ == Bool || ᴛ == Int || ᴛ == Int8 || ᴛ == Int16 || ᴛ == Int32 || ᴛ == Int64 || ᴛ == Uint || ᴛ == Uint8 || ᴛ == Uint16 || ᴛ == Uint32 || ᴛ == Uint64 || ᴛ == Uintptr || ᴛ == Chan || ᴛ == Pointer || ᴛ == String || ᴛ == UnsafePointer: {
         return true;
     }
-    case var ᴛ when ᴛ == Float32 || ᴛ == Float64 || ᴛ == Complex64 || ᴛ == Complex128 || ᴛ == ΔInterface: {
+    case var ᴛ when ᴛ == Float32 || ᴛ == Float64 || ᴛ == Complex64 || ᴛ == Complex128 || ᴛ == Interface: {
         return false;
     }
     case var ᴛ when ᴛ == Array: {
@@ -1631,11 +1637,11 @@ internal static bool isReflexive(ж<abi.Type> Ꮡt) {
 internal static bool needKeyUpdate(ж<abi.Type> Ꮡt) {
     ref var t = ref Ꮡt.DerefOrNull();
 
-    switch (((ΔKind)(nuint)t.Kind())) {
-    case var ᴛ when ᴛ == ΔBool || ᴛ == ΔInt || ᴛ == Int8 || ᴛ == Int16 || ᴛ == Int32 || ᴛ == Int64 || ᴛ == ΔUint || ᴛ == Uint8 || ᴛ == Uint16 || ᴛ == Uint32 || ᴛ == Uint64 || ᴛ == Uintptr || ᴛ == Chan || ᴛ == ΔPointer || ᴛ == ΔUnsafePointer: {
+    switch (((Kind)(nuint)t.Kind())) {
+    case var ᴛ when ᴛ == Bool || ᴛ == Int || ᴛ == Int8 || ᴛ == Int16 || ᴛ == Int32 || ᴛ == Int64 || ᴛ == Uint || ᴛ == Uint8 || ᴛ == Uint16 || ᴛ == Uint32 || ᴛ == Uint64 || ᴛ == Uintptr || ᴛ == Chan || ᴛ == Pointer || ᴛ == UnsafePointer: {
         return false;
     }
-    case var ᴛ when ᴛ == Float32 || ᴛ == Float64 || ᴛ == Complex64 || ᴛ == Complex128 || ᴛ == ΔInterface || ᴛ == ΔString: {
+    case var ᴛ when ᴛ == Float32 || ᴛ == Float64 || ᴛ == Complex64 || ᴛ == Complex128 || ᴛ == Interface || ᴛ == String: {
         // Float keys can be updated from +0 to -0.
         // String keys can be updated to use a smaller backing store.
         // Interfaces might have floats or strings in them.
@@ -1665,8 +1671,8 @@ internal static bool needKeyUpdate(ж<abi.Type> Ꮡt) {
 internal static bool hashMightPanic(ж<abi.Type> Ꮡt) {
     ref var t = ref Ꮡt.DerefOrNull();
 
-    switch (((ΔKind)(nuint)t.Kind())) {
-    case var ᴛ when ᴛ == ΔInterface: {
+    switch (((Kind)(nuint)t.Kind())) {
+    case var ᴛ when ᴛ == Interface: {
         return true;
     }
     case var ᴛ when ᴛ == Array: {
@@ -1744,7 +1750,7 @@ internal static bool isValidFieldName(@string fieldName) {
 }
 
 // This must match cmd/compile/internal/compare.IsRegularMemory
-internal static bool isRegularMemory(ΔType t) {
+internal static bool isRegularMemory(Type t) {
     switch (t.Kind()) {
     case var ᴛ when ᴛ == Array: {
         var elem = t.Elem();
@@ -1753,7 +1759,7 @@ internal static bool isRegularMemory(ΔType t) {
         }
         return elem.Comparable() && t.Len() == 0;
     }
-    case var ᴛ when ᴛ == Int8 || ᴛ == Int16 || ᴛ == Int32 || ᴛ == Int64 || ᴛ == ΔInt || ᴛ == Uint8 || ᴛ == Uint16 || ᴛ == Uint32 || ᴛ == Uint64 || ᴛ == ΔUint || ᴛ == Uintptr || ᴛ == Chan || ᴛ == ΔPointer || ᴛ == ΔBool || ᴛ == ΔUnsafePointer: {
+    case var ᴛ when ᴛ == Int8 || ᴛ == Int16 || ᴛ == Int32 || ᴛ == Int64 || ᴛ == Int || ᴛ == Uint8 || ᴛ == Uint16 || ᴛ == Uint32 || ᴛ == Uint64 || ᴛ == Uint || ᴛ == Uintptr || ᴛ == Chan || ᴛ == Pointer || ᴛ == Bool || ᴛ == UnsafePointer: {
         return true;
     }
     case var ᴛ when ᴛ == Struct: {
@@ -1785,7 +1791,7 @@ internal static bool isRegularMemory(ΔType t) {
 
 // isPaddedField reports whether the i'th field of struct type t is followed
 // by padding.
-internal static bool isPaddedField(ΔType t, nint i) {
+internal static bool isPaddedField(Type t, nint i) {
     var field = t.Field(i);
     if (i + 1 < t.NumField()) {
         return field.Offset + field.Type.Size() != t.Field(i + 1).Offset;
@@ -1858,9 +1864,9 @@ internal static uintptr typeptrdata(ж<abi.Type> Ꮡt) {
 
 internal static slice<byte> appendVarint(slice<byte> x, uintptr v) {
     for (; v >= 0x80; v >>= 7) {
-        x = builtin.append(x, (byte)((uintptr)(v | 0x80)));
+        x = append(x, (byte)((uintptr)(v | 0x80)));
     }
-    x = builtin.append(x, (byte)v);
+    x = append(x, (byte)v);
     return x;
 }
 
@@ -1906,7 +1912,7 @@ internal static (ж<abi.Type> frametype, ж<Δsync.Pool> framePool, abiDesc abid
     }
 
     // Compute the ABI layout.
-    abid = newAbiDesc(Ꮡt, Ꮡrcvr);
+    abid.AssignFrom(newAbiDesc(Ꮡt, Ꮡrcvr));
 
     // build dummy rtype holding gc program
     var x = Ꮡ(new abi.Type(
@@ -1928,11 +1934,13 @@ internal static (ж<abi.Type> frametype, ж<Δsync.Pool> framePool, abiDesc abid
     } else {
         s = "funcargs("u8 + stringFor(Ꮡt.ᏑType) + ")"u8;
     }
-    x.Str = resolveReflectName(newName(s, ""u8, false, false));
+    var evalᴛ1 = newName(s, ""u8, false, false);
+    var evalᴛ2 = resolveReflectName(evalᴛ1);
+    x.Str = evalᴛ2;
 
     // cache result for future callers
     var xʗ1 = x;
-    framePool = Ꮡ(new Δsync.Pool(New: () => @unsafe.Pointer.OrTypedNil((uintptr)unsafe_New(xʗ1))
+    framePool = Ꮡ(new Δsync.Pool(New: [GoFunc("funcLayout.func1")] () => @unsafe.Pointer.OrTypedNil(unsafe_New(xʗ1))
     ));
     var (lti, _) = ᏑlayoutCache.LoadOrStore(k, new layoutType(
         t: x,
@@ -1950,13 +1958,13 @@ partial struct bitVector {
 }
 
 // append a bit to the bitmap.
-internal static void append(this ref bitVector bv, uint8 bit) {
+internal static void append⁔(/*this*/ ref bitVector bv, uint8 bit) {
     if (bv.n % (uint32)(8 * goarch.PtrSize) == 0) {
         // Runtime needs pointer masks to be a multiple of uintptr in size.
         // Since reflect passes bv.data directly to the runtime as a pointer mask,
         // we append a full uintptr of zeros at a time.
         for (nint i = 0; i < goarch.PtrSize; i++) {
-            bv.data = builtin.append(bv.data, (byte)0);
+            bv.data = append(bv.data, (byte)0);
         }
     }
     bv.data[bv.n / 8] |= (uint8)((uint8)(bit << (int)(bv.n % 8)));

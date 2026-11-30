@@ -4,21 +4,21 @@ using fmt = fmt_package;
 
 partial class main_package {
 
-partial struct Δsliceᴛ {
+partial struct Δslice {
     internal nint lo, hi;
 }
 
-internal static nint span(this Δsliceᴛ s) { return s.hi - s.lo; }
+internal static nint span(this Δslice s) { return s.hi - s.lo; }
 
 partial struct builder {
     internal nint @base;
 }
 
-internal static Δsliceᴛ Δslice(this ref builder b, nint n) {
-    return new Δsliceᴛ(lo: b.@base, hi: b.@base + n);
+internal static Δslice Δslice⁔(/*this*/ ref builder b, nint n) {
+    return new Δslice(lo: b.@base, hi: b.@base + n);
 }
 
-internal static void Main() {
+internal static void main() {
     var b = Ꮡ(new builder(@base: 10));
     var s = b.Δslice(5);
     fmt.Println(s.lo, s.hi);
@@ -26,17 +26,17 @@ internal static void Main() {
     fmt.Println(s);
 
     var sv = new Sieve(vals: [1, 2, 3, 4, 5, 6]);
-    Func<nint, bool> even = (nint n) => n % 2 == 0;
+    Filter even = [GoFunc("main.func1")] (nint n) => n % 2 == 0;
     fmt.Println(sv.Filter(even));
 }
 
-// type ΔFilter is a methodless func type — rendered inline as its base delegate
+public delegate bool Filter(nint _);
 
 partial struct Sieve {
     internal slice<nint> vals;
 }
 
-public static nint Filter(this Sieve sv, Func<nint, bool> f) {
+internal static nint Filter⁔(/*this*/ Sieve sv, Filter f) {
     nint count = 0;
     foreach (var (_, v) in range(sv.vals)) {
         if (f(v)) {

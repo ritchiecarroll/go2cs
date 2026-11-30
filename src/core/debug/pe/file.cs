@@ -34,7 +34,7 @@ partial class pe_package {
 partial struct File {
     /*embed*/ public FileHeader FileHeader;
     public any OptionalHeader; // of type *OptionalHeader32 or *OptionalHeader64
-    public slice<ж<ΔSection>> Sections;
+    public slice<ж<Section>> Sections;
     public slice<ж<Symbol>> Symbols;      // COFF symbols with auxiliary symbol records removed
     public slice<COFFSymbol> COFFSymbols; // all COFF symbols (including auxiliary symbol records)
     public StringTable StringTable;
@@ -59,7 +59,7 @@ public static (ж<File>, error) Open(@string name) {
 // Close closes the [File].
 // If the [File] was created using [NewFile] directly instead of [Open],
 // Close has no effect.
-public static error Close(this ref File f) {
+internal static error Close⁔(/*this*/ ref File f) {
     error err = default;
     if (f.closer != nil) {
         err = f.closer.Close();
@@ -135,7 +135,7 @@ public static (ж<File>, error) NewFile(io.ReaderAt r) {
     }
 
     // Process sections.
-    f.Sections = new slice<ж<ΔSection>>(f.FileHeader.NumberOfSections);
+    f.Sections = new slice<ж<Section>>(f.FileHeader.NumberOfSections);
     for (nint i = 0; i < (nint)f.FileHeader.NumberOfSections; i++) {
         var sh = @new<SectionHeader32>();
         var errΔ3 = binary.Read(new io.SectionReaderжReader(sr), binary.LittleEndian, sh.OrTypedNil()); if (errΔ3 != nil) {
@@ -145,7 +145,7 @@ public static (ж<File>, error) NewFile(io.ReaderAt r) {
         if (errΔ4 != nil) {
             return (default, errΔ4);
         }
-        var s = @new<ΔSection>();
+        var s = @new<Section>();
         s.SectionHeader = new SectionHeader(
             Name: name,
             VirtualSize: sh.VirtualSize,
@@ -184,7 +184,7 @@ partial struct nobitsSectionReader {
 internal static ref readonly @string unexpectedReadFromˢ => ref unexpectedReadFromˢᵇ;
 private static readonly @string unexpectedReadFromˢᵇ = "unexpected read from section with uninitialized data"u8;
 
-internal static (nint n, error err) ReadAt(this ref nobitsSectionReader _, slice<byte> p, int64 off) {
+internal static (nint n, error err) ReadAt⁔(/*this*/ ref nobitsSectionReader _, slice<byte> p, int64 off) {
     return (0, errors.New(unexpectedReadFromˢ));
 }
 
@@ -204,7 +204,7 @@ internal static (@string, bool) getString(slice<byte> section, nint start) {
 
 // Section returns the first section with the given name, or nil if no such
 // section exists.
-public static ж<ΔSection> Section(this ref File f, @string name) {
+internal static ж<Section> Section⁔(/*this*/ ref File f, @string name) {
     foreach (var (_, s) in range(f.Sections)) {
         if (s.Name == name) {
             return s;
@@ -229,8 +229,8 @@ private static readonly @string rangesˢᵇ = "ranges"u8;
 internal static ref readonly @string strˢ => ref strˢᵇ;
 private static readonly @string strˢᵇ = "str"u8;
 
-public static (ж<dwarf.Data>, error) DWARF(this ref File f) {
-    @string dwarfSuffix(ж<ΔSection> s) {
+internal static (ж<dwarf.Data>, error) DWARF⁔(/*this*/ ref File f) {
+    [GoFunc("(*File).DWARF.func1")] @string dwarfSuffix(ж<Section> s) {
         switch (ᐧ) {
         case {} when strings.HasPrefix(s.Name, debugˢ): {
             return s.Name[7..];
@@ -244,7 +244,7 @@ public static (ж<dwarf.Data>, error) DWARF(this ref File f) {
     }
 
     // sectionData gets the data for s and checks its size.
-    (slice<byte>, error) sectionData(ж<ΔSection> s) {
+    [GoFunc("(*File).DWARF.func2")] (slice<byte>, error) sectionData(ж<Section> s) {
         var (b, errΔ1) = s.Data();
         if (errΔ1 != nil && (uint32)len(b) < s.Size) {
             return (default, errΔ1);
@@ -350,7 +350,7 @@ private static readonly @string thunkParsingNeedsAtLeastˢ2ᵇ = "thunk parsing 
 // referred to by the binary f that are expected to be
 // satisfied by other libraries at dynamic load time.
 // It does not return weak symbols.
-public static (slice<@string>, error) ImportedSymbols(this ref File f) {
+internal static (slice<@string>, error) ImportedSymbols⁔(/*this*/ ref File f) {
     if (f.OptionalHeader == nil) {
         return (default, default);
     }
@@ -380,7 +380,7 @@ public static (slice<@string>, error) ImportedSymbols(this ref File f) {
     }
 
     // figure out which section contains the import directory table
-    ж<ΔSection> ds = default;
+    ж<Section> ds = default;
     ds = default;
     foreach (var (_, s) in range(f.Sections)) {
         if (s.Offset == 0) {
@@ -488,7 +488,7 @@ public static (slice<@string>, error) ImportedSymbols(this ref File f) {
 // ImportedLibraries returns the names of all libraries
 // referred to by the binary f that are expected to be
 // linked with the binary at dynamic link time.
-public static (slice<@string>, error) ImportedLibraries(this ref File f) {
+internal static (slice<@string>, error) ImportedLibraries⁔(/*this*/ ref File f) {
     // TODO
     // cgo -dynimport don't use this for windows PE, so just return.
     return (default, default);
@@ -503,7 +503,7 @@ partial struct FormatError {
 internal static ref readonly @string unknownErrorˢ => ref unknownErrorˢᵇ;
 private static readonly @string unknownErrorˢᵇ = "unknown error"u8;
 
-public static @string Error(this ref FormatError e) {
+internal static @string Error⁔(/*this*/ ref FormatError e) {
     return unknownErrorˢ;
 }
 
@@ -530,7 +530,7 @@ internal static (any, error) readOptionalHeader(io.ReadSeeker r, uint16 sz) {
 
     // read reads from io.ReadSeeke, r, into data.
     ref var err = ref heap<error>(out var Ꮡerr);
-    bool read(any data) {
+    [GoFunc("readOptionalHeader.func1")] bool read(any data) {
         Ꮡerr.ValueSlot = binary.Read(r, binary.LittleEndian, data);
         return Ꮡerr.ValueSlot == nil;
     }

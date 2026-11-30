@@ -62,6 +62,7 @@ using System.Threading;
 namespace go.@internal.runtime;
 
 using @unsafe = go.unsafe_package;
+using static atomic_package;
 
 partial class atomic_package
 {
@@ -128,11 +129,15 @@ partial class atomic_package
     public static partial void Store64(ж<uint64> ptr, uint64 val) =>
         Volatile.Write(ref ptr.Value, val);
 
+} partial class atomicᴛUint64 {
+
     // The ADDRESS of a Uint64's word, taken once. Uint64's methods (types.cs) take a fresh
     // field-reference box of the word on every call (`Xadd64(Ꮡu.of(Uint64.Ꮡvalue), delta)`), so a
     // caller that adds on an ALLOCATION-FREE path caches this box and adds through Xadd64 instead:
     // runtime's stop-the-world pause recorder, which ReadMemStats reaches (managed_impl.cs, StwPauses).
     public static ж<uint64> WordAddress(this ж<Uint64> u) => u.of(Uint64.Ꮡvalue);
+
+} partial class atomic_package {
 
     public static partial void StoreRel64(ж<uint64> ptr, uint64 val) =>
         Volatile.Write(ref ptr.Value, val);
@@ -305,10 +310,18 @@ partial class atomic_package
     public static partial bool Casp1(ж<@unsafe.Pointer> ptr, @unsafe.Pointer old, @unsafe.Pointer @new) =>
         casPointerLatched(ptr, old, @new);
 
+    // W3 (docs/phase4/DESIGN-cgo-phase3-marshaling.md 18.3-18.7, cure S-B1): over a native slot the word doors decide.
+    // A word of Go memory publishes the referent's PROJECTED number with an entry that keeps it (golib GoPointerWords);
+    // a word of C memory is a number, and a Go pointer stored there is refused by name.
     internal static partial void storePointer(ж<@unsafe.Pointer> ptr, @unsafe.Pointer @new)
     {
         lock (s_wideLatch)
-            ptr.Value = @new;
+        {
+            if (ptr.IsNative)
+                @unsafe.Pointer.StoreWord(ptr, @new);
+            else
+                ptr.Value = @new;
+        }
     }
 
     internal static partial bool casPointer(ж<@unsafe.Pointer> ptr, @unsafe.Pointer old, @unsafe.Pointer @new) =>
@@ -318,6 +331,9 @@ partial class atomic_package
     {
         lock (s_wideLatch)
         {
+            if (ptr.IsNative)
+                return @unsafe.Pointer.CompareAndSwapWord(ptr, old, @new);
+
             // The STRUCTURAL read and write (`~ptr`, ValueSlot): ptr is a non-nil *unsafe.Pointer
             // whose slot may HOLD nil, which is an ordinary Go read. `.Value` is the value-peeking
             // dereference guard and refuses a heap cell holding null — Casp1 over a never-stored

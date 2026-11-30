@@ -173,7 +173,7 @@ internal static @string refererForURL(ж<url.URL> ᏑlastReq, ref url.URL newReq
 }
 
 // didTimeout is non-nil only if err != nil.
-internal static (ж<Response> resp, Func<bool> didTimeout, error err) send(this ref Client c, ж<Request> Ꮡreq, time.Time deadline) {
+internal static (ж<Response> resp, Func<bool> didTimeout, error err) send⁔(/*this*/ ref Client c, ж<Request> Ꮡreq, time.Time deadline) {
     ж<Response> resp = default;
     Func<bool> didTimeout = default;
     error err = default;
@@ -194,21 +194,21 @@ internal static (ж<Response> resp, Func<bool> didTimeout, error err) send(this 
         return (default, didTimeout, err);
     }
     if (c.Jar != nil) {
-        var rc = resp.Cookies(); if (builtin.len(rc) > 0) {
+        var rc = resp.Cookies(); if (len(rc) > 0) {
             c.Jar.SetCookies(cookieURL, rc);
         }
     }
     return (resp, default, default);
 }
 
-internal static time.Time deadline(this ref Client c) {
+internal static time.Time deadline⁔(/*this*/ ref Client c) {
     if (c.Timeout > 0) {
         return time.Now().Add(c.Timeout);
     }
     return new time.Time();
 }
 
-internal static RoundTripper transport(this ref Client c) {
+internal static RoundTripper transport⁔(/*this*/ ref Client c) {
     if (c.Transport != nil) {
         return c.Transport;
     }
@@ -255,7 +255,7 @@ internal static (ж<Response> resp, Func<bool> didTimeout, error err) send(ж<Re
 
     // forkReq forks req into a shallow clone of ireq the first
     // time it's called.
-    void forkReq() {
+    [GoFunc("send.func1")] void forkReq() {
         if (Ꮡireq == Ꮡreq.ValueSlot) {
             Ꮡreq.ValueSlot = @new<Request>();
             Ꮡreq.ValueSlot.Value = Ꮡireq.Value; // shallow clone
@@ -267,15 +267,17 @@ internal static (ж<Response> resp, Func<bool> didTimeout, error err) send(ж<Re
     // Transport that this has been initialized, though.
     if (req.Header == nil) {
         forkReq();
-        req.Header = new ΔHeader(0);
+        req.Header = new Header(0);
     }
 
     var u = req.URL.User; if (u != nil && req.Header.Get(authorizationˢ) == ""u8) {
         @string username = u.Username();
         var (password, _) = u.Password();
         forkReq();
-        req.Header = cloneOrMakeHeader(ireq.Header);
-        req.Header.Set(authorizationˢ, "Basic "u8 + basicAuth(username, password));
+        var evalᴛ1 = cloneOrMakeHeader(ireq.Header);
+        req.Header = evalᴛ1;
+        var evalᴛ2 = basicAuth(username, password);
+        req.Header.Set(authorizationˢ, "Basic "u8 + evalᴛ2);
     }
 
     if (!deadline.IsZero()) {
@@ -402,24 +404,26 @@ internal static partial (Action stopTimer, Func<bool> didTimeout) setRequestCanc
         }
 
         Action cancelCtxΔ1 = default;
-        (req.ctx, cancelCtxΔ1) = context_package.WithDeadline(oldCtx, deadline);
+        (req.ctx, var cancelCtxᴛ1) = context.WithDeadline(oldCtx, deadline);
+        cancelCtxΔ1 = builtin.NilSafeDelegateConversion<Action, context.CancelFunc>(cancelCtxᴛ1);
         var deadlineʗ1 = deadline;
-        return (cancelCtxΔ1, () => time.Now().After(deadlineʗ1));
+        return (cancelCtxΔ1, [GoFunc("setRequestCancel.func1")] () => time.Now().After(deadlineʗ1));
     }
     var initialReqCancel = req.Cancel; // the user's original Request.Cancel, if any
 
     Action cancelCtx = default;
     if (timeBeforeContextDeadline(deadline, oldCtx)) {
-        (req.ctx, cancelCtx) = context_package.WithDeadline(oldCtx, deadline);
+        (req.ctx, var cancelCtxᴛ2) = context.WithDeadline(oldCtx, deadline);
+        cancelCtx = builtin.NilSafeDelegateConversion<Action, context.CancelFunc>(cancelCtxᴛ2);
     }
 
     var cancel = new channel<EmptyStruct>(0);
     req.Cancel = cancel.AsRecvOnly();
 
     var cancelʗ1 = cancel;
-    void doCancel() {
+    [GoFunc("setRequestCancel.func2")] void doCancel() {
         // The second way in the func comment above:
-        builtin.close(cancelʗ1);
+        close(cancelʗ1);
         var (v, ok) = rt._<setRequestCancel_canceler>(ᐧ); if (ok) {
             v.CancelRequest(Ꮡreq);
         }
@@ -428,8 +432,8 @@ internal static partial (Action stopTimer, Func<bool> didTimeout) setRequestCanc
     var stopTimerCh = new channel<EmptyStruct>(0);
     var cancelCtxʗ1 = cancelCtx;
     var stopTimerChʗ1 = stopTimerCh;
-    stopTimer = sync.OnceFunc(() => {
-        builtin.close(stopTimerChʗ1);
+    stopTimer = sync.OnceFunc([GoFunc("setRequestCancel.func3")] () => {
+        close(stopTimerChʗ1);
         if (cancelCtxʗ1 != nil) {
             cancelCtxʗ1();
         }
@@ -442,12 +446,12 @@ internal static partial (Action stopTimer, Func<bool> didTimeout) setRequestCanc
     var initialReqCancelʗ1 = initialReqCancel;
     var stopTimerChʗ2 = stopTimerCh;
     var timerʗ1 = timer;
-    goǃ(() => {
-        var selᴛ1 = initialReqCancelʗ1;
+    goǃ([GoFunc("setRequestCancel.func4")] () => {
+        var initialReqCancelᴛ1 = initialReqCancelʗ1;
         var selᴛ2 = timerʗ1.C;
-        var selᴛ3 = stopTimerChʗ2;
-        switch (select(ᐸꟷ(selᴛ1, ꓸꓸꓸ), ᐸꟷ(selᴛ2, ꓸꓸꓸ), ᐸꟷ(selᴛ3, ꓸꓸꓸ))) {
-        case 0 when selᴛ1.ꟷᐳ(out _): {
+        var stopTimerChᴛ1 = stopTimerChʗ2;
+        switch (select(ᐸꟷ(initialReqCancelᴛ1, ꓸꓸꓸ), ᐸꟷ(selᴛ2, ꓸꓸꓸ), ᐸꟷ(stopTimerChᴛ1, ꓸꓸꓸ))) {
+        case 0 when initialReqCancelᴛ1.ꟷᐳ(out _): {
             doCancelʗ1();
             timerʗ1.Stop();
             break;
@@ -457,7 +461,7 @@ internal static partial (Action stopTimer, Func<bool> didTimeout) setRequestCanc
             doCancelʗ1();
             break;
         }
-        case 2 when selᴛ3.ꟷᐳ(out _): {
+        case 2 when stopTimerChᴛ1.ꟷᐳ(out _): {
             timerʗ1.Stop();
             break;
         }}
@@ -532,7 +536,7 @@ private static readonly @string getˢᵇ = "GET"u8;
 //
 // To make a request with a specified context.Context, use [NewRequestWithContext]
 // and Client.Do.
-public static (ж<Response> resp, error err) Get(this ж<Client> Ꮡc, @string url) {
+internal static (ж<Response> resp, error err) Get⁔(/*this*/ ж<Client> Ꮡc, @string url) {
     error err = default;
 
     (var req, err) = NewRequest(getˢ, url, default);
@@ -552,7 +556,7 @@ public static error ErrUseLastResponse = errors.New("net/http: use last response
 
 // checkRedirect calls either the user's configured CheckRedirect
 // function, or the default.
-internal static error checkRedirect(this ref Client c, ж<Request> req, slice<ж<Request>> via) {
+internal static error checkRedirect⁔(/*this*/ ref Client c, ж<Request> req, slice<ж<Request>> via) {
     var fn = c.CheckRedirect;
     if (fn == nil) {
         fn = defaultCheckRedirect;
@@ -653,7 +657,7 @@ internal static @string urlErrorOp(@string method) {
 //
 // Any returned error will be of type [*url.Error]. The url.Error
 // value's Timeout method will report true if the request timed out.
-public static (ж<Response>, error) Do(this ж<Client> Ꮡc, ж<Request> req) {
+internal static (ж<Response>, error) Do⁔(/*this*/ ж<Client> Ꮡc, ж<Request> req) {
     return Ꮡc.@do(req);
 }
 
@@ -665,7 +669,7 @@ private static readonly @string locationˢᵇ = "Location"u8;
 internal static ref readonly @string refererˢ => ref refererˢᵇ;
 private static readonly @string refererˢᵇ = "Referer"u8;
 
-internal static (ж<Response> retres, error reterr) @do(this ж<Client> Ꮡc, ж<Request> Ꮡreq) {
+internal static (ж<Response> retres, error reterr) do⁔(/*this*/ ж<Client> Ꮡc, ж<Request> Ꮡreq) {
     ж<Response> retres = default;
     error reterr = default;
     GoFrame ᒐ = default;
@@ -674,13 +678,13 @@ internal static (ж<Response> retres, error reterr) @do(this ж<Client> Ꮡc, ж
         ref var req = ref Ꮡreq.DerefOrNull();
 
         if (testHookClientDoResult != nil) {
-            defer(() => {
+            defer([GoFunc("(*Client).do.func1")] () => {
                 testHookClientDoResult(retres, reterr);
             }, ref ᒐ);
         }
         if (req.URL == nil) {
             req.closeBody();
-            (retres, reterr) = (default, new url.ΔErrorжerror(Ꮡ(new urlꓸError(
+            (retres, reterr) = (default, new url.Errorжerror(Ꮡ(new url.Error(
                 Op: urlErrorOp(req.Method),
                 Err: errors.New(httpNilRequestUrlˢ)
             )))); goto ᒐdone;
@@ -697,7 +701,7 @@ internal static (ж<Response> retres, error reterr) @do(this ж<Client> Ꮡc, ж
         ref var redirectMethod = ref heap(new @string(), out var ᏑredirectMethod);
         bool includeBody = true;
         bool stripSensitiveHeaders = false;
-        error uerr(error err) {
+        [GoFunc("(*Client).do.func2")] error uerr(error err) {
             // the body may have been closed already by c.send()
             if (!reqBodyClosed) {
                 Ꮡreq.Value.closeBody();
@@ -708,7 +712,7 @@ internal static (ж<Response> retres, error reterr) @do(this ж<Client> Ꮡc, ж
             } else {
                 urlStr = stripPassword(Ꮡreq.Value.URL);
             }
-            return new url.ΔErrorжerror(Ꮡ(new urlꓸError(
+            return new url.Errorжerror(Ꮡ(new url.Error(
                 Op: urlErrorOp(Ꮡreqs.ValueSlot[0].Method),
                 URL: urlStr,
                 Err: err
@@ -717,7 +721,7 @@ internal static (ж<Response> retres, error reterr) @do(this ж<Client> Ꮡc, ж
         for (;;) {
             // For all but the first request, create the next
             // request hop and replace req.
-            if (builtin.len(reqs) > 0) {
+            if (len(reqs) > 0) {
                 @string loc = resp.Header.Get(locationˢ);
                 if (loc == ""u8) {
                     // While most 3xx responses include a Location, it is not
@@ -744,7 +748,7 @@ internal static (ж<Response> retres, error reterr) @do(this ж<Client> Ꮡc, ж
                     Method: redirectMethod,
                     Response: resp,
                     URL: u,
-                    Header: new ΔHeader(0),
+                    Header: new Header(0),
                     Host: host,
                     Cancel: ireq.Cancel,
                     ctx: ireq.ctx
@@ -771,7 +775,9 @@ internal static (ж<Response> retres, error reterr) @do(this ж<Client> Ꮡc, ж
                 copyHeaders(Ꮡreq, stripSensitiveHeaders, !includeBody);
                 // Add the Referer header from the most recent
                 // request URL to the new one, if it's not https->http:
-                @string @ref = refererForURL(reqs[builtin.len(reqs) - 1].URL, ref (req.URL).DerefOrNull(), req.Header.Get(refererˢ)); if (@ref != ""u8) {
+                var evalᴛ1 = len(reqs);
+                var evalᴛ2 = req.Header.Get(refererˢ);
+                @string @ref = refererForURL(reqs[evalᴛ1 - 1].URL, ref (req.URL).DerefOrNull(), evalᴛ2); if (@ref != ""u8) {
                     req.Header.Set(refererˢ, @ref);
                 }
                 errΔ1 = c.checkRedirect(Ꮡreq, reqs);
@@ -800,7 +806,7 @@ internal static (ж<Response> retres, error reterr) @do(this ж<Client> Ꮡc, ж
                     // See https://golang.org/issue/3795
                     // The resp.Body has already been closed.
                     var ue = uerr(errΔ1);
-                    ue._<ж<urlꓸError>>().URL = loc;
+                    ue._<ж<url.Error>>().URL = loc;
                     (retres, reterr) = (resp, ue); goto ᒐdone;
                 }
             }
@@ -844,16 +850,16 @@ private static readonly @string cookieˢᵇ = "Cookie"u8;
 // makeHeadersCopier makes a function that copies headers from the
 // initial Request, ireq. For every redirect, this function must be called
 // so that it can copy headers into the upcoming Request.
-internal static Action<ж<Request>, bool, bool> makeHeadersCopier(this ж<Client> Ꮡc, ж<Request> Ꮡireq) {
+internal static Action<ж<Request>, bool, bool> makeHeadersCopier⁔(/*this*/ ж<Client> Ꮡc, ж<Request> Ꮡireq) {
     ref var c = ref Ꮡc.DerefOrNull();
     ref var ireq = ref Ꮡireq.DerefOrNull();
 
     // The headers to copy are from the very initial request.
     // We use a closured callback to keep a reference to these original headers.
-    ΔHeader ireqhdr = cloneOrMakeHeader(ireq.Header);
-    map<@string, slice<ж<ΔCookie>>> icookies = default;
+    Header ireqhdr = cloneOrMakeHeader(ireq.Header);
+    map<@string, slice<ж<Cookie>>> icookies = default;
     if (c.Jar != nil && ireq.Header.Get(cookieˢ) != ""u8) {
-        icookies = new map<@string, slice<ж<ΔCookie>>>();
+        icookies = new map<@string, slice<ж<Cookie>>>();
         foreach (var (_, cΔ1) in range(ireq.Cookies())) {
             icookies[cΔ1.Name] = append(icookies[cΔ1.Name], cΔ1);
         }
@@ -861,7 +867,7 @@ internal static Action<ж<Request>, bool, bool> makeHeadersCopier(this ж<Client
 
     var icookiesʗ1 = icookies;
     var ireqhdrʗ1 = ireqhdr;
-    return (ж<Request> req, bool stripSensitiveHeaders, bool stripBodyHeaders) => {
+    return [GoFunc("(*Client).makeHeadersCopier.func1")] (ж<Request> req, bool stripSensitiveHeaders, bool stripBodyHeaders) => {
         var ssᴷ = new stackAppend<@string>();
         // If Jar is present and there was some initial cookies provided
         // via the request header, then we may need to alter the initial
@@ -892,7 +898,8 @@ internal static Action<ж<Request>, bool, bool> makeHeadersCopier(this ж<Client
                     }
                 }
                 slices.Sort<slice<@string>, @string>(ss); // Ensure deterministic headers
-                ireqhdrʗ1.Set(cookieˢ, strings.Join(ss, "; "));
+                var evalᴛ1 = strings.Join(ss, "; ");
+                ireqhdrʗ1.Set(cookieˢ, evalᴛ1);
             }
         }
 
@@ -926,7 +933,7 @@ internal static ref readonly @string stoppedAfter10Redirectsˢ => ref stoppedAft
 private static readonly @string stoppedAfter10Redirectsˢᵇ = "stopped after 10 redirects"u8;
 
 internal static error defaultCheckRedirect(ж<Request> req, slice<ж<Request>> via) {
-    if (builtin.len(via) >= 10) {
+    if (len(via) >= 10) {
         return errors.New(stoppedAfter10Redirectsˢ);
     }
     return default;
@@ -972,7 +979,7 @@ private static readonly @string contentTypeˢᵇ = "Content-Type"u8;
 //
 // See the [Client.Do] method documentation for details on how redirects
 // are handled.
-public static (ж<Response> resp, error err) Post(this ж<Client> Ꮡc, @string url, @string contentType, io.Reader body) {
+internal static (ж<Response> resp, error err) Post⁔(/*this*/ ж<Client> Ꮡc, @string url, @string contentType, io.Reader body) {
     error err = default;
 
     (var req, err) = NewRequest(postˢ, url, body);
@@ -1021,7 +1028,7 @@ private static readonly @string applicationXWwwFormˢᵇ = "application/x-www-fo
 //
 // To make a request with a specified context.Context, use [NewRequestWithContext]
 // and Client.Do.
-public static (ж<Response> resp, error err) PostForm(this ж<Client> Ꮡc, @string urlΔ1, url.Values data) {
+internal static (ж<Response> resp, error err) PostForm⁔(/*this*/ ж<Client> Ꮡc, @string urlΔ1, url.Values data) {
     return Ꮡc.Post(urlΔ1, applicationXWwwFormˢ, new strings_ReaderжReader(strings.NewReader(data.Encode())));
 }
 
@@ -1059,7 +1066,7 @@ private static readonly @string headˢᵇ = "HEAD"u8;
 //
 // To make a request with a specified [context.Context], use [NewRequestWithContext]
 // and [Client.Do].
-public static (ж<Response> resp, error err) Head(this ж<Client> Ꮡc, @string url) {
+internal static (ж<Response> resp, error err) Head⁔(/*this*/ ж<Client> Ꮡc, @string url) {
     error err = default;
 
     (var req, err) = NewRequest(headˢ, url, default);
@@ -1080,7 +1087,7 @@ internal partial interface CloseIdleConnections_closeIdler /*dyn*/ {
 //
 // If [Client.Transport] does not have a [Client.CloseIdleConnections] method
 // then this method does nothing.
-public static void CloseIdleConnections(this ref Client c) {
+internal static void CloseIdleConnections⁔(/*this*/ ref Client c) {
     var (tr, ok) = c.transport()._<CloseIdleConnections_closeIdler>(ᐧ); if (ok) {
         tr.CloseIdleConnections();
     }
@@ -1096,7 +1103,7 @@ partial struct cancelTimerBody {
     internal Func<bool> reqDidTimeout;
 }
 
-internal static (nint n, error err) Read(this ref cancelTimerBody b, slice<byte> p) {
+internal static (nint n, error err) Read⁔(/*this*/ ref cancelTimerBody b, slice<byte> p) {
     nint n = default;
     error err = default;
 
@@ -1113,7 +1120,7 @@ internal static (nint n, error err) Read(this ref cancelTimerBody b, slice<byte>
     return (n, err);
 }
 
-internal static error Close(this ref cancelTimerBody b) {
+internal static error Close⁔(/*this*/ ref cancelTimerBody b) {
     var err = b.rc.Close();
     b.stop();
     return err;
@@ -1158,7 +1165,7 @@ internal static bool isDomainOrSubdomain(@string sub, @string parent) {
     if (!strings.HasSuffix(sub, parent)) {
         return false;
     }
-    return sub[builtin.len(sub) - builtin.len(parent) - 1] == '.';
+    return sub[len(sub) - len(parent) - 1] == '.';
 }
 
 internal static @string stripPassword(ж<url.URL> Ꮡu) {

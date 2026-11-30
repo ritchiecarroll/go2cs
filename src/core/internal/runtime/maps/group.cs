@@ -44,7 +44,7 @@ partial struct bitset /*num:uint64*/;
 // is in the set.
 //
 // Preconditions: b is not 0 (empty).
-internal static uintptr first(this bitset b) {
+internal static uintptr first⁔(/*this*/ bitset b) {
     return bitsetFirst(b);
 }
 
@@ -58,12 +58,12 @@ internal static uintptr bitsetFirst(bitset b) {
 
 // removeFirst clears the first set bit (that is, resets the least significant
 // set bit to 0).
-internal static bitset removeFirst(this bitset b) {
+internal static bitset removeFirst⁔(/*this*/ bitset b) {
     return (bitset)(b & (b - 1));
 }
 
 // removeBelow clears all set bits below slot i (non-inclusive).
-internal static bitset removeBelow(this bitset b, uintptr i) {
+internal static bitset removeBelow⁔(/*this*/ bitset b, uintptr i) {
     return bitsetRemoveBelow(b, i);
 }
 
@@ -80,7 +80,7 @@ internal static bitset bitsetRemoveBelow(bitset b, uintptr i) {
 //
 // This is intended for use with shiftOutLowest to loop over all entries in the
 // bitset regardless of whether they are set.
-internal static bool lowestSet(this bitset b) {
+internal static bool lowestSet⁔(/*this*/ bitset b) {
     return bitsetLowestSet(b);
 }
 
@@ -93,7 +93,7 @@ internal static bool bitsetLowestSet(bitset b) {
 
 // shiftOutLowest shifts the lowest entry out of the bitset. Afterwards, the
 // lowest entry in the bitset corresponds to the next slot.
-internal static bitset shiftOutLowest(this bitset b) {
+internal static bitset shiftOutLowest⁔(/*this*/ bitset b) {
     return bitsetShiftOutLowest(b);
 }
 
@@ -105,7 +105,7 @@ internal static bitset bitsetShiftOutLowest(bitset b) {
 }
 
 // count returns the number of bits set in b.
-internal static nint count(this bitset b) {
+internal static nint count⁔(/*this*/ bitset b) {
     // Note: works for both bitset representations (AMD64 and generic)
     return sys.OnesCount64((uint64)b);
 }
@@ -125,34 +125,30 @@ partial struct ctrl /*num:uint8*/;
 partial struct ctrlGroup /*num:uint64*/;
 
 // get returns the i-th control byte.
-internal static ctrl get(this ж<ctrlGroup> Ꮡg, uintptr i) {
-    ref var g = ref Ꮡg.DerefOrNull();
-
+internal static ctrl get⁔(/*this*/ ж<ctrlGroup> Ꮡg, uintptr i) {
     if (goarch.BigEndian) {
-        return ~(ж<ctrl>)(uintptr)(@unsafe.Add((uintptr)@unsafe.Pointer.FromRef(ref g), 7 - i));
+        return ~@unsafe.Pointer.To<ctrl>(@unsafe.Add(@unsafe.Pointer.FromPinnedBox(Ꮡg), 7 - i));
     }
-    return ~(ж<ctrl>)(uintptr)(@unsafe.Add((uintptr)@unsafe.Pointer.FromRef(ref g), i));
+    return ~@unsafe.Pointer.To<ctrl>(@unsafe.Add(@unsafe.Pointer.FromPinnedBox(Ꮡg), i));
 }
 
 // set sets the i-th control byte.
-internal static void set(this ж<ctrlGroup> Ꮡg, uintptr i, ctrl c) {
-    ref var g = ref Ꮡg.DerefOrNull();
-
+internal static void set⁔(/*this*/ ж<ctrlGroup> Ꮡg, uintptr i, ctrl c) {
     if (goarch.BigEndian) {
-        ((ж<ctrl>)(uintptr)(@unsafe.Add((uintptr)@unsafe.Pointer.FromRef(ref g), 7 - i))).Value = c;
+        (@unsafe.Pointer.To<ctrl>(@unsafe.Add(@unsafe.Pointer.FromPinnedBox(Ꮡg), 7 - i))).Value = c;
         return;
     }
-    ((ж<ctrl>)(uintptr)(@unsafe.Add((uintptr)@unsafe.Pointer.FromRef(ref g), i))).Value = c;
+    (@unsafe.Pointer.To<ctrl>(@unsafe.Add(@unsafe.Pointer.FromPinnedBox(Ꮡg), i))).Value = c;
 }
 
 // setEmpty sets all the control bytes to empty.
-internal static void setEmpty(this ref ctrlGroup g) {
+internal static void setEmpty⁔(/*this*/ ref ctrlGroup g) {
     g = (ctrlGroup)bitsetEmpty;
 }
 
 // matchH2 returns the set of slots which are full and for which the 7-bit hash
 // matches the given value. May return false positives.
-internal static bitset matchH2(this ctrlGroup g, uintptr h) {
+internal static bitset matchH2⁔(/*this*/ ctrlGroup g, uintptr h) {
     return ctrlGroupMatchH2(g, h);
 }
 
@@ -174,7 +170,7 @@ internal static bitset ctrlGroupMatchH2(ctrlGroup g, uintptr h) {
 }
 
 // matchEmpty returns the set of slots in the group that are empty.
-internal static bitset matchEmpty(this ctrlGroup g) {
+internal static bitset matchEmpty⁔(/*this*/ ctrlGroup g) {
     return ctrlGroupMatchEmpty(g);
 }
 
@@ -195,7 +191,7 @@ internal static bitset ctrlGroupMatchEmpty(ctrlGroup g) {
 
 // matchEmptyOrDeleted returns the set of slots in the group that are empty or
 // deleted.
-internal static bitset matchEmptyOrDeleted(this ctrlGroup g) {
+internal static bitset matchEmptyOrDeleted⁔(/*this*/ ctrlGroup g) {
     return ctrlGroupMatchEmptyOrDeleted(g);
 }
 
@@ -214,12 +210,12 @@ internal static bitset ctrlGroupMatchEmptyOrDeleted(ctrlGroup g) {
 }
 
 // matchFull returns the set of slots in the group that are full.
-internal static bitset matchFull(this ctrlGroup g) {
+internal static bitset matchFull⁔(/*this*/ ctrlGroup g) {
     return ctrlGroupMatchFull(g);
 }
 
 // anyFull reports whether any slots in the group are full.
-internal static bool anyFull(this ctrlGroup g) {
+internal static bool anyFull⁔(/*this*/ ctrlGroup g) {
     // A slot is full iff bit 7 is unset. Test whether any slot has bit 7 unset.
     return (ctrlGroup)((~g) & (uint64)bitsetMSB) != 0;
 }
@@ -282,26 +278,26 @@ internal static (uint64, bool) alignUpPow2(uint64 n) {
 }
 
 // ctrls returns the group control word.
-internal static ж<ctrlGroup> ctrls(this ref groupReference g) {
-    return (ж<ctrlGroup>)(uintptr)(g.data);
+internal static ж<ctrlGroup> ctrls⁔(/*this*/ ref groupReference g) {
+    return @unsafe.Pointer.To<ctrlGroup>(g.data);
 }
 
 // key returns a pointer to the key at index i.
-internal static @unsafe.Pointer key(this ref groupReference g, ж<abiꓸMapType> Ꮡtyp, uintptr i) {
+internal static @unsafe.Pointer key⁔(/*this*/ ref groupReference g, ж<abi.MapType> Ꮡtyp, uintptr i) {
     ref var typ = ref Ꮡtyp.DerefOrNull();
 
     var offset = groupSlotsOffset + i * typ.SlotSize;
 
-    return (@unsafe.Pointer)((uintptr)g.data + offset);
+    return @unsafe.Add(g.data, offset);
 }
 
 // elem returns a pointer to the element at index i.
-internal static @unsafe.Pointer elem(this ref groupReference g, ж<abiꓸMapType> Ꮡtyp, uintptr i) {
+internal static @unsafe.Pointer elem⁔(/*this*/ ref groupReference g, ж<abi.MapType> Ꮡtyp, uintptr i) {
     ref var typ = ref Ꮡtyp.DerefOrNull();
 
     var offset = groupSlotsOffset + i * typ.SlotSize + typ.ElemOff;
 
-    return (@unsafe.Pointer)((uintptr)g.data + offset);
+    return @unsafe.Add(g.data, offset);
 }
 
 // groupsReference is a wrapper type describing an array of groups stored at
@@ -319,16 +315,16 @@ partial struct groupsReference {
 // newGroups allocates a new array of length groups.
 //
 // Length must be a power of two.
-internal static groupsReference newGroups(ref abiꓸMapType typ, uint64 length) {
+internal static groupsReference newGroups(ref abi.MapType typ, uint64 length) {
     return new groupsReference(
         // TODO: make the length type the same throughout.
-        data: (uintptr)newarray(typ.Group, (nint)length),
+        data: newarray(typ.Group, (nint)length),
         lengthMask: length - 1
     );
 }
 
 // group returns the group at index i.
-internal static groupReference group(this ref groupsReference g, ж<abiꓸMapType> Ꮡtyp, uint64 i) {
+internal static groupReference group⁔(/*this*/ ref groupsReference g, ж<abi.MapType> Ꮡtyp, uint64 i) {
     ref var typ = ref Ꮡtyp.DerefOrNull();
 
     // TODO(prattmic): Do something here about truncation on cast to
@@ -336,36 +332,36 @@ internal static groupReference group(this ref groupsReference g, ж<abiꓸMapTyp
     var offset = (uintptr)i * typ.GroupSize;
 
     return new groupReference(
-        data: (@unsafe.Pointer)((uintptr)g.data + offset)
+        data: @unsafe.Add(g.data, offset)
     );
 }
 
-internal static void cloneGroup(ж<abiꓸMapType> Ꮡtyp, groupReference newGroup, groupReference oldGroup) {
+internal static void cloneGroup(ж<abi.MapType> Ꮡtyp, groupReference newGroup, groupReference oldGroup) {
     ref var typ = ref Ꮡtyp.DerefOrNull();
 
     typedmemmove(typ.Group, newGroup.data, oldGroup.data);
     if (typ.IndirectKey()) {
         // Deep copy keys if indirect.
         for (var i = (uintptr)0; i < abi.MapGroupSlots; i++) {
-            @unsafe.Pointer oldKey = ~(ж<@unsafe.Pointer>)(uintptr)((uintptr)oldGroup.key(Ꮡtyp, i));
+            @unsafe.Pointer oldKey = @unsafe.Pointer.LoadWord(@unsafe.Pointer.To<@unsafe.Pointer>(oldGroup.key(Ꮡtyp, i)));
             if (oldKey == nil) {
                 continue;
             }
-            @unsafe.Pointer newKey = (uintptr)newobject(typ.Key);
+            @unsafe.Pointer newKey = newobject(typ.Key);
             typedmemmove(typ.Key, newKey, oldKey);
-            ((ж<@unsafe.Pointer>)(uintptr)((uintptr)newGroup.key(Ꮡtyp, i))).Value = newKey;
+            @unsafe.Pointer.StoreWord(@unsafe.Pointer.To<@unsafe.Pointer>(newGroup.key(Ꮡtyp, i)), newKey);
         }
     }
     if (typ.IndirectElem()) {
         // Deep copy elems if indirect.
         for (var i = (uintptr)0; i < abi.MapGroupSlots; i++) {
-            @unsafe.Pointer oldElem = ~(ж<@unsafe.Pointer>)(uintptr)((uintptr)oldGroup.elem(Ꮡtyp, i));
+            @unsafe.Pointer oldElem = @unsafe.Pointer.LoadWord(@unsafe.Pointer.To<@unsafe.Pointer>(oldGroup.elem(Ꮡtyp, i)));
             if (oldElem == nil) {
                 continue;
             }
-            @unsafe.Pointer newElem = (uintptr)newobject(typ.Elem);
+            @unsafe.Pointer newElem = newobject(typ.Elem);
             typedmemmove(typ.Elem, newElem, oldElem);
-            ((ж<@unsafe.Pointer>)(uintptr)((uintptr)newGroup.elem(Ꮡtyp, i))).Value = newElem;
+            @unsafe.Pointer.StoreWord(@unsafe.Pointer.To<@unsafe.Pointer>(newGroup.elem(Ꮡtyp, i)), newElem);
         }
     }
 }

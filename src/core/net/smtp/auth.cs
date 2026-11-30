@@ -13,7 +13,7 @@ using hash = hash_package;
 partial class smtp_package {
 
 // Auth is implemented by an SMTP authentication mechanism.
-partial interface ΔAuth {
+partial interface Auth {
     // Start begins an authentication with a server.
     // It returns the name of the authentication protocol
     // and optionally data to include in the initial AUTH message
@@ -50,8 +50,8 @@ partial struct plainAuth {
 // PlainAuth will only send the credentials if the connection is using TLS
 // or is connected to localhost. Otherwise authentication will fail with an
 // error, without sending the credentials.
-public static ΔAuth PlainAuth(@string identity, @string username, @string password, @string host) {
-    return new plainAuthжΔAuth(Ꮡ(new plainAuth(identity, username, password, host)));
+public static Auth PlainAuth(@string identity, @string username, @string password, @string host) {
+    return new plainAuthжAuth(Ꮡ(new plainAuth(identity, username, password, host)));
 }
 
 internal static bool isLocalhost(@string name) {
@@ -66,7 +66,7 @@ private static readonly @string wrongHostNameˢᵇ = "wrong host name"u8;
 internal static ref readonly @string plainˢ => ref plainˢᵇ;
 private static readonly @string plainˢᵇ = "PLAIN"u8;
 
-internal static (@string, slice<byte>, error) Start(this ref plainAuth a, ж<ServerInfo> Ꮡserver) {
+internal static (@string, slice<byte>, error) Start⁔(/*this*/ ref plainAuth a, ж<ServerInfo> Ꮡserver) {
     ref var server = ref Ꮡserver.DerefOrNull();
 
     // Must have TLS, or else localhost server.
@@ -88,7 +88,7 @@ internal static (@string, slice<byte>, error) Start(this ref plainAuth a, ж<Ser
 internal static ref readonly @string unexpectedServerˢ => ref unexpectedServerˢᵇ;
 private static readonly @string unexpectedServerˢᵇ = "unexpected server challenge"u8;
 
-internal static (slice<byte>, error) Next(this ref plainAuth a, slice<byte> fromServer, bool more) {
+internal static (slice<byte>, error) Next⁔(/*this*/ ref plainAuth a, slice<byte> fromServer, bool more) {
     if (more) {
         // We've already sent everything.
         return (default, errors.New(unexpectedServerˢ));
@@ -104,24 +104,25 @@ partial struct cramMD5Auth {
 // mechanism as defined in RFC 2195.
 // The returned Auth uses the given username and secret to authenticate
 // to the server using the challenge-response mechanism.
-public static ΔAuth CRAMMD5Auth(@string username, @string secret) {
-    return new cramMD5AuthжΔAuth(Ꮡ(new cramMD5Auth(username, secret)));
+public static Auth CRAMMD5Auth(@string username, @string secret) {
+    return new cramMD5AuthжAuth(Ꮡ(new cramMD5Auth(username, secret)));
 }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string cramMd5ˢ => ref cramMd5ˢᵇ;
 private static readonly @string cramMd5ˢᵇ = "CRAM-MD5"u8;
 
-internal static (@string, slice<byte>, error) Start(this ref cramMD5Auth a, ж<ServerInfo> server) {
+internal static (@string, slice<byte>, error) Start⁔(/*this*/ ref cramMD5Auth a, ж<ServerInfo> server) {
     return (cramMd5ˢ, default, default);
 }
 
-internal static (slice<byte>, error) Next(this ref cramMD5Auth a, slice<byte> fromServer, bool more) {
+internal static (slice<byte>, error) Next⁔(/*this*/ ref cramMD5Auth a, slice<byte> fromServer, bool more) {
     if (more) {
         var d = hmac.New(md5.New, slice<byte>(a.secret));
         d.Write(fromServer);
         var s = new slice<byte>(0, d.Size());
-        return (fmt.Appendf(default, "%s %x"u8, a.username, d.Sum(s)), default);
+        var evalᴛ1 = d.Sum(s);
+        return (fmt.Appendf(default, "%s %x"u8, a.username, evalᴛ1), default);
     }
     return (default, default);
 }

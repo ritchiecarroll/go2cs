@@ -23,7 +23,7 @@ partial struct dirInfo {
     // buf to dirBufPool.
     internal ж<slice<byte>> buf; // buffer for directory I/O
     internal nint bufp;          // location of next record in buf
-    internal syscallꓸHandle h;
+    internal syscall.Handle h;
     internal uint32 vol;
     internal uint32 @class; // type of entries in buf
     internal @string path;  // absolute directory path, empty if the file system supports FILE_ID_BOTH_DIR_INFO
@@ -38,7 +38,7 @@ partial struct dirInfo {
 internal static UntypedInt dirBufSize => /* 64 * 1024 */ 65536; // 64kB
 
 [GoLazy] partial class lazyᴛdirBufPool { internal static readonly ж<Δsync.Pool> ᏑdirBufPool = new StaticBox<Δsync.Pool>(new Δsync.Pool(
-    New: () => {
+    New: [GoFunc("init.func1")] () => {
         // The buffer must be at least a block long.
         var buf = new slice<byte>(dirBufSize);
         return Ꮡ(buf);
@@ -46,7 +46,7 @@ internal static UntypedInt dirBufSize => /* 64 * 1024 */ 65536; // 64kB
 )); }
 internal static ref Δsync.Pool dirBufPool => ref ((StaticBox<Δsync.Pool>)ᏑdirBufPool).ValueSlot;
 
-internal static void close(this ref dirInfo d) {
+internal static void close⁔(/*this*/ ref dirInfo d) {
     d.h = 0;
     if (d.buf != nil) {
         ᏑdirBufPool.Put(d.buf.OrTypedNil());
@@ -60,7 +60,7 @@ internal static void close(this ref dirInfo d) {
 internal static readonly ж<bool> ᏑallowReadDirFileID = new StaticBox<bool>(true);
 internal static ref bool allowReadDirFileID => ref ((StaticBox<bool>)ᏑallowReadDirFileID).ValueSlot;
 
-internal static void init(this ж<dirInfo> Ꮡd, syscallꓸHandle h) {
+internal static void init⁔(/*this*/ ж<dirInfo> Ꮡd, syscall.Handle h) {
     ref var d = ref Ꮡd.DerefOrNull();
 
     d.h = h;
@@ -102,12 +102,12 @@ partial struct dirEntry {
     internal ж<fileStat> fs;
 }
 
-internal static @string Name(this dirEntry de) { return de.fs.Name(); }
-internal static bool IsDir(this dirEntry de) { return de.fs.IsDir(); }
-internal static FileMode Type(this dirEntry de) { return de.fs.Mode().Type(); }
-internal static (FileInfo, error) Info(this dirEntry de) { return (new fileStatжFileInfo(de.fs), default); }
+internal static @string Name⁔(/*this*/ dirEntry de) { return de.fs.Name(); }
+internal static bool IsDir⁔(/*this*/ dirEntry de) { return de.fs.IsDir(); }
+internal static FileMode Type⁔(/*this*/ dirEntry de) { return de.fs.Mode().Type(); }
+internal static (FileInfo, error) Info⁔(/*this*/ dirEntry de) { return (new fileStatжFileInfo(de.fs), default); }
 
-internal static @string String(this dirEntry de) {
+internal static @string String⁔(/*this*/ dirEntry de) {
     return fs.FormatDirEntry(de);
 }
 

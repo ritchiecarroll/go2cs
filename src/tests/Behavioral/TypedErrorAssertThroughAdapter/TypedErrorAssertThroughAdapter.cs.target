@@ -32,11 +32,12 @@ internal partial interface main_type /*dyn*/ {
     @string Error();
 }
 
-internal static void Main() {
+internal static void main() {
     var err = pointerSourced();
     var p = err._<ж<myErr>>();
     p.code = 7;
-    fmt.Println("ptr-assert", p.code, err.Error());
+    var evalᴛ1 = err.Error();
+    fmt.Println("ptr-assert", p.code, evalᴛ1);
 
     var v = valueSourced()._<valErr>();
     fmt.Println("val-assert", v.tag, v.Error());
@@ -52,10 +53,10 @@ internal static void Main() {
         fmt.Println("val-miss-ok");
     }
 
-    func(() => {
+    func([GoFunc("main.func1")] () => {
         GoFrame ᒐ = default;
         try {
-            defer(() => {
+            defer([GoFunc("main.func1.1")] () => {
                 var r = recover(); if (r != nil) {
                     fmt.Println("recovered");
                 }

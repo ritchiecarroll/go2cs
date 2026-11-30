@@ -16,6 +16,7 @@ namespace go.vendor.golang.org.x.text.unicode;
 // - Transformer for reordering?
 // - Transformer (validator, really) for Bidi Rule.
 using bytes = bytes_package;
+using ꓸꓸꓸOption = variadic<bidi_package.Option>;
 
 partial class bidi_package {
 
@@ -25,32 +26,32 @@ partial class bidi_package {
 // embedding hierarchy, though.
 
 // A Direction indicates the overall flow of text.
-partial struct ΔDirection /*num:nint*/;
+partial struct Direction /*num:nint*/;
 
 // LeftToRight indicates the text contains no right-to-left characters and
 // that either there are some left-to-right characters or the option
 // DefaultDirection(LeftToRight) was passed.
-public static ΔDirection LeftToRight => /* iota */ 0;
+public static Direction LeftToRight => /* iota */ 0;
 
 // RightToLeft indicates the text contains no left-to-right characters and
 // that either there are some right-to-left characters or the option
 // DefaultDirection(RightToLeft) was passed.
-public static ΔDirection RightToLeft => 1;
+public static Direction RightToLeft => 1;
 
 // Mixed indicates text contains both left-to-right and right-to-left
 // characters.
-public static ΔDirection Mixed => 2;
+public static Direction Mixed => 2;
 
 // Neutral means that text contains no left-to-right and right-to-left
 // characters and that no default direction has been set.
-public static ΔDirection Neutral => 3;
+public static Direction Neutral => 3;
 
 public partial struct options {
-    internal ΔDirection defaultDirection;
+    internal Direction defaultDirection;
 }
 
 // An Option is an option for Bidi processing.
-// type Option is a methodless func type — rendered inline as its base delegate
+public delegate void Option(ж<options> _);
 
 // ICU allows the user to define embedding levels. This may be used, for example,
 // to use hierarchical structure of markup languages to define embeddings.
@@ -63,8 +64,8 @@ public partial struct options {
 
 // DefaultDirection sets the default direction for a Paragraph. The direction is
 // overridden if the text contains directional characters.
-public static Action<ж<options>> DefaultDirection(ΔDirection d) {
-    return (ж<options> opts) => {
+public static Option DefaultDirection(Direction d) {
+    return [GoFunc("DefaultDirection.func1")] (ж<options> opts) => {
         opts.defaultDirection = d;
     };
 }
@@ -73,8 +74,8 @@ public static Action<ж<options>> DefaultDirection(ΔDirection d) {
 partial struct Paragraph {
     internal slice<byte> p;
     internal Ordering o;
-    internal slice<Action<ж<options>>> opts;
-    internal slice<ΔClass> types;
+    internal slice<Option> opts;
+    internal slice<Class> types;
     internal slice<bracketType> pairTypes;
     internal slice<rune> pairValues;
     internal slice<rune> runes;
@@ -90,7 +91,7 @@ partial struct Paragraph {
 // separator, the whole input needs to be processed anyway and should not be done twice.
 //
 // The function has the same return values as SetBytes() / SetString()
-internal static (nint n, error err) prepareInput(this ref Paragraph p) {
+internal static (nint n, error err) prepareInput⁔(/*this*/ ref Paragraph p) {
     p.runes = bytes.Runes(p.p);
     nint bytecount = 0;
     // clear slices from previous SetString or SetBytes
@@ -101,7 +102,7 @@ internal static (nint n, error err) prepareInput(this ref Paragraph p) {
     foreach (var (_, r) in range(p.runes)) {
         var (props, i) = LookupRune(r);
         bytecount += i;
-        ΔClass cls = props.Class();
+        Class cls = props.Class();
         if (cls == B) {
             return (bytecount, default);
         }
@@ -127,7 +128,7 @@ internal static (nint n, error err) prepareInput(this ref Paragraph p) {
 // it will only process the first paragraph and report the number of bytes
 // consumed from b including this separator. Error may be non-nil if options are
 // given.
-public static (nint n, error err) SetBytes(this ref Paragraph p, slice<byte> b, params Span<Action<ж<options>>> optsʗp) {
+internal static (nint n, error err) SetBytes⁔(/*this*/ ref Paragraph p, slice<byte> b, params ꓸꓸꓸOption optsʗp) {
     var opts = optsʗp.slice();
 
     p.p = b;
@@ -140,7 +141,7 @@ public static (nint n, error err) SetBytes(this ref Paragraph p, slice<byte> b, 
 // it will only process the first paragraph and report the number of bytes
 // consumed from s including this separator. Error may be non-nil if options are
 // given.
-public static (nint n, error err) SetString(this ref Paragraph p, @string s, params Span<Action<ж<options>>> optsʗp) {
+internal static (nint n, error err) SetString⁔(/*this*/ ref Paragraph p, @string s, params ꓸꓸꓸOption optsʗp) {
     var opts = optsʗp.slice();
 
     p.p = slice<byte>(s);
@@ -151,14 +152,14 @@ public static (nint n, error err) SetString(this ref Paragraph p, @string s, par
 // IsLeftToRight reports whether the principle direction of rendering for this
 // paragraphs is left-to-right. If this returns false, the principle direction
 // of rendering is right-to-left.
-public static bool IsLeftToRight(this ref Paragraph p) {
+internal static bool IsLeftToRight⁔(/*this*/ ref Paragraph p) {
     return p.Direction() == LeftToRight;
 }
 
 // Direction returns the direction of the text of this paragraph.
 //
 // The direction may be LeftToRight, RightToLeft, Mixed, or Neutral.
-public static ΔDirection Direction(this ref Paragraph p) {
+internal static Direction Direction⁔(/*this*/ ref Paragraph p) {
     return p.o.Direction();
 }
 
@@ -167,7 +168,7 @@ public static ΔDirection Direction(this ref Paragraph p) {
 // RunAt reports the Run at the given position of the input text.
 //
 // This method can be used for computing line breaks on paragraphs.
-public static ΔRun RunAt(this ref Paragraph p, nint pos) {
+internal static Run RunAt⁔(/*this*/ ref Paragraph p, nint pos) {
     nint c = 0;
     nint runNumber = 0;
     foreach (var (i, r) in range(p.o.runes)) {
@@ -180,9 +181,9 @@ public static ΔRun RunAt(this ref Paragraph p, nint pos) {
 }
 
 internal static Ordering calculateOrdering(slice<level> levels, slice<rune> runes) {
-    ΔDirection curDir = default;
+    Direction curDir = default;
 
-    ΔDirection prevDir = Neutral;
+    Direction prevDir = Neutral;
     nint prevI = 0;
 
     var o = new Ordering();
@@ -211,7 +212,7 @@ internal static Ordering calculateOrdering(slice<level> levels, slice<rune> rune
 }
 
 // Order computes the visual ordering of all the runs in a Paragraph.
-public static (Ordering, error) Order(this ж<Paragraph> Ꮡp) {
+internal static (Ordering, error) Order⁔(/*this*/ ж<Paragraph> Ꮡp) {
     ref var p = ref Ꮡp.DerefOrNull();
 
     if (len(p.types) == 0) {
@@ -238,7 +239,7 @@ public static (Ordering, error) Order(this ж<Paragraph> Ꮡp) {
 
 // Line computes the visual ordering of runs for a single line starting and
 // ending at the given positions in the original text.
-public static (Ordering, error) Line(this ref Paragraph p, nint start, nint end) {
+internal static (Ordering, error) Line⁔(/*this*/ ref Paragraph p, nint start, nint end) {
     var lineTypes = p.types.slice(start, end);
     var (para, err) = newParagraph(lineTypes, p.pairTypes.slice(start, end), p.pairValues.slice(start, end), (level)(-1));
     if (err != nil) {
@@ -254,25 +255,25 @@ public static (Ordering, error) Line(this ref Paragraph p, nint start, nint end)
 // The methods of an Ordering should only be called by one goroutine at a time.
 partial struct Ordering {
     internal slice<slice<rune>> runes;
-    internal slice<ΔDirection> directions;
+    internal slice<Direction> directions;
     internal slice<nint> startpos;
 }
 
 // Direction reports the directionality of the runs.
 //
 // The direction may be LeftToRight, RightToLeft, Mixed, or Neutral.
-public static ΔDirection Direction(this ref Ordering o) {
+internal static Direction Direction⁔(/*this*/ ref Ordering o) {
     return o.directions[0];
 }
 
 // NumRuns returns the number of runs.
-public static nint NumRuns(this ref Ordering o) {
+internal static nint NumRuns⁔(/*this*/ ref Ordering o) {
     return len(o.runes);
 }
 
 // Run returns the ith run within the ordering.
-public static ΔRun Run(this ref Ordering o, nint i) {
-    var r = new ΔRun(
+internal static Run Run⁔(/*this*/ ref Ordering o, nint i) {
+    var r = new Run(
         runes: o.runes[i],
         direction: o.directions[i],
         startpos: o.startpos[i]
@@ -288,19 +289,19 @@ public static ΔRun Run(this ref Ordering o, nint i) {
 // }
 
 // A Run is a continuous sequence of characters of a single direction.
-partial struct ΔRun {
+partial struct Run {
     internal slice<rune> runes;
-    internal ΔDirection direction;
+    internal Direction direction;
     internal nint startpos;
 }
 
 // String returns the text of the run in its original order.
-public static @string String(this ref ΔRun r) {
+internal static @string String⁔(/*this*/ ref Run r) {
     return (@string)r.runes;
 }
 
 // Bytes returns the text of the run in its original order.
-public static slice<byte> Bytes(this ref ΔRun r) {
+internal static slice<byte> Bytes⁔(/*this*/ ref Run r) {
     return slice<byte>(r.String());
 }
 
@@ -310,13 +311,13 @@ public static slice<byte> Bytes(this ref ΔRun r) {
 // - bracket replacement.
 
 // Direction reports the direction of the run.
-public static ΔDirection Direction(this ref ΔRun r) {
+internal static Direction Direction⁔(/*this*/ ref Run r) {
     return r.direction;
 }
 
 // Pos returns the position of the Run within the text passed to SetBytes or SetString of the
 // originating Paragraph value.
-public static (nint start, nint end) Pos(this ref ΔRun r) {
+internal static (nint start, nint end) Pos⁔(/*this*/ ref Run r) {
     return (r.startpos, r.startpos + len(r.runes) - 1);
 }
 

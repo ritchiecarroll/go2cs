@@ -118,39 +118,39 @@ partial struct Conn {
 // export the struct field too.
 
 // LocalAddr returns the local network address.
-public static netꓸAddr LocalAddr(this ref Conn c) {
+internal static net.Addr LocalAddr⁔(/*this*/ ref Conn c) {
     return c.conn.LocalAddr();
 }
 
 // RemoteAddr returns the remote network address.
-public static netꓸAddr RemoteAddr(this ref Conn c) {
+internal static net.Addr RemoteAddr⁔(/*this*/ ref Conn c) {
     return c.conn.RemoteAddr();
 }
 
 // SetDeadline sets the read and write deadlines associated with the connection.
 // A zero value for t means [Conn.Read] and [Conn.Write] will not time out.
 // After a Write has timed out, the TLS state is corrupt and all future writes will return the same error.
-public static error SetDeadline(this ref Conn c, time.Time t) {
+internal static error SetDeadline⁔(/*this*/ ref Conn c, time.Time t) {
     return c.conn.SetDeadline(t);
 }
 
 // SetReadDeadline sets the read deadline on the underlying connection.
 // A zero value for t means [Conn.Read] will not time out.
-public static error SetReadDeadline(this ref Conn c, time.Time t) {
+internal static error SetReadDeadline⁔(/*this*/ ref Conn c, time.Time t) {
     return c.conn.SetReadDeadline(t);
 }
 
 // SetWriteDeadline sets the write deadline on the underlying connection.
 // A zero value for t means [Conn.Write] will not time out.
 // After a [Conn.Write] has timed out, the TLS state is corrupt and all future writes will return the same error.
-public static error SetWriteDeadline(this ref Conn c, time.Time t) {
+internal static error SetWriteDeadline⁔(/*this*/ ref Conn c, time.Time t) {
     return c.conn.SetWriteDeadline(t);
 }
 
 // NetConn returns the underlying connection that is wrapped by c.
 // Note that writing to or reading from this connection directly will corrupt the
 // TLS session.
-public static net.Conn NetConn(this ref Conn c) {
+internal static net.Conn NetConn⁔(/*this*/ ref Conn c) {
     return c.conn;
 }
 
@@ -171,16 +171,16 @@ partial struct halfConn {
 }
 
 partial struct permanentError {
-    internal netꓸError err;
+    internal net.Error err;
 }
 
-internal static @string Error(this ref permanentError e) { return e.err.Error(); }
-internal static error Unwrap(this ref permanentError e) { return new net_ΔErrorᴠerror(e.err); }
-internal static bool Timeout(this ref permanentError e) { return e.err.Timeout(); }
-internal static bool Temporary(this ref permanentError e) { return false; }
+internal static @string Error⁔(/*this*/ ref permanentError e) { return e.err.Error(); }
+internal static error Unwrap⁔(/*this*/ ref permanentError e) { return new net_Errorᴠerror(e.err); }
+internal static bool Timeout⁔(/*this*/ ref permanentError e) { return e.err.Timeout(); }
+internal static bool Temporary⁔(/*this*/ ref permanentError e) { return false; }
 
-internal static error setErrorLocked(this ref halfConn hc, error err) {
-    var (e, ok) = err._<netꓸError>(ᐧ); if (ok) {
+internal static error setErrorLocked⁔(/*this*/ ref halfConn hc, error err) {
+    var (e, ok) = err._<net.Error>(ᐧ); if (ok) {
         hc.err = new permanentErrorжerror(Ꮡ(new permanentError(err: e)));
     } else {
         hc.err = err;
@@ -190,7 +190,7 @@ internal static error setErrorLocked(this ref halfConn hc, error err) {
 
 // prepareCipherSpec sets the encryption and MAC states
 // that a subsequent changeCipherSpec will use.
-internal static void prepareCipherSpec(this ref halfConn hc, uint16 version, any cipher, hash.Hash mac) {
+internal static void prepareCipherSpec⁔(/*this*/ ref halfConn hc, uint16 version, any cipher, hash.Hash mac) {
     hc.version = version;
     hc.nextCipher = cipher;
     hc.nextMac = mac;
@@ -198,7 +198,7 @@ internal static void prepareCipherSpec(this ref halfConn hc, uint16 version, any
 
 // changeCipherSpec changes the encryption and MAC states
 // to the ones previously passed to prepareCipherSpec.
-internal static error changeCipherSpec(this ref halfConn hc) {
+internal static error changeCipherSpec⁔(/*this*/ ref halfConn hc) {
     if (hc.nextCipher == nil || hc.version == VersionTLS13) {
         return alertInternalError;
     }
@@ -213,7 +213,7 @@ internal static error changeCipherSpec(this ref halfConn hc) {
 // setTrafficSecret sets the traffic secret for the given encryption level. setTrafficSecret
 // should not be called directly, but rather through the Conn setWriteTrafficSecret and
 // setReadTrafficSecret wrapper methods.
-internal static void setTrafficSecret(this ref halfConn hc, ж<cipherSuiteTLS13> Ꮡsuite, QUICEncryptionLevel level, slice<byte> secret) {
+internal static void setTrafficSecret⁔(/*this*/ ref halfConn hc, ж<cipherSuiteTLS13> Ꮡsuite, QUICEncryptionLevel level, slice<byte> secret) {
     ref var suite = ref Ꮡsuite.DerefOrNull();
 
     hc.trafficSecret = secret;
@@ -224,7 +224,7 @@ internal static void setTrafficSecret(this ref halfConn hc, ж<cipherSuiteTLS13>
 }
 
 // incSeq increments the sequence number.
-internal static void incSeq(this ref halfConn hc) {
+internal static void incSeq⁔(/*this*/ ref halfConn hc) {
     for (nint i = 7; i >= 0; i--) {
         hc.seq[i]++;
         if (hc.seq[i] != 0) {
@@ -241,7 +241,7 @@ internal static void incSeq(this ref halfConn hc) {
 // explicitNonceLen returns the number of bytes of explicit nonce or IV included
 // in each record. Explicit nonces are present only in CBC modes after TLS 1.0
 // and in certain AEAD modes in TLS 1.2.
-internal static nint explicitNonceLen(this ref halfConn hc) {
+internal static nint explicitNonceLen⁔(/*this*/ ref halfConn hc) {
     if (hc.cipher == nil) {
         return 0;
     }
@@ -333,7 +333,7 @@ partial interface cbcMode :
 
 // decrypt authenticates and decrypts the record if protection is active at
 // this stage. The returned plaintext might overlap with the input.
-internal static (slice<byte>, recordType, error) decrypt(this ref halfConn hc, slice<byte> record) {
+internal static (slice<byte>, recordType, error) decrypt⁔(/*this*/ ref halfConn hc, slice<byte> record) {
     slice<byte> plaintext = default;
     var typ = (recordType)record[0];
     var payload = record[(int)(recordHeaderLen)..];
@@ -484,7 +484,7 @@ internal static (slice<byte> head, slice<byte> tail) sliceForAppend(slice<byte> 
 
 // encrypt encrypts payload, adding the appropriate nonce and/or MAC, and
 // appends it to record, which must already contain the record header.
-internal static (slice<byte>, error) encrypt(this ref halfConn hc, slice<byte> record, slice<byte> payload, io.Reader rand) {
+internal static (slice<byte>, error) encrypt⁔(/*this*/ ref halfConn hc, slice<byte> record, slice<byte> payload, io.Reader rand) {
     if (hc.cipher == nil) {
         return (appendꓸꓸꓸ(record, payload), default);
     }
@@ -591,13 +591,13 @@ partial struct RecordHeaderError {
     public net.Conn Conn;
 }
 
-public static @string Error(this RecordHeaderError e) {
+internal static @string Error⁔(/*this*/ RecordHeaderError e) {
     e = e.ΔClone();
 
     return "tls: "u8 + e.Msg;
 }
 
-internal static RecordHeaderError /*err*/ newRecordHeaderError(this ref Conn c, net.Conn conn, @string msg) {
+internal static RecordHeaderError /*err*/ newRecordHeaderError⁔(/*this*/ ref Conn c, net.Conn conn, @string msg) {
     RecordHeaderError err = new();
 
     err.Msg = msg;
@@ -606,11 +606,11 @@ internal static RecordHeaderError /*err*/ newRecordHeaderError(this ref Conn c, 
     return err.ΔClone();
 }
 
-internal static error readRecord(this ж<Conn> Ꮡc) {
+internal static error readRecord⁔(/*this*/ ж<Conn> Ꮡc) {
     return Ꮡc.readRecordOrCCS(false);
 }
 
-internal static error readChangeCipherSpec(this ж<Conn> Ꮡc) {
+internal static error readChangeCipherSpec⁔(/*this*/ ж<Conn> Ꮡc) {
     return Ꮡc.readRecordOrCCS(true);
 }
 
@@ -638,7 +638,7 @@ private static readonly @string firstRecordDoesNotLookˢᵇ = "first record does
 //   - c.hand grows
 //   - c.input is set
 //   - an error is returned
-internal static error readRecordOrCCS(this ж<Conn> Ꮡc, bool expectChangeCipherSpec) {
+internal static error readRecordOrCCS⁔(/*this*/ ж<Conn> Ꮡc, bool expectChangeCipherSpec) {
     ref var c = ref Ꮡc.DerefOrNull();
 
     if (c.@in.err != nil) {
@@ -664,7 +664,7 @@ internal static error readRecordOrCCS(this ж<Conn> Ꮡc, bool expectChangeCiphe
         if (AreEqual(errΔ1, io.ErrUnexpectedEOF) && c.rawInput.Len() == 0) {
             errΔ1 = io.EOF;
         }
-        var (e, ok) = errΔ1._<netꓸError>(ᐧ); if (!ok || !e.Temporary()) {
+        var (e, ok) = errΔ1._<net.Error>(ᐧ); if (!ok || !e.Temporary()) {
             c.@in.setErrorLocked(errΔ1);
         }
         return errΔ1;
@@ -709,7 +709,7 @@ internal static error readRecordOrCCS(this ж<Conn> Ꮡc, bool expectChangeCiphe
         return c.@in.setErrorLocked(c.newRecordHeaderError(default, msg));
     }
     var errΔ2 = c.readFromUntil(new net_ConnᴠReader(c.conn), (nint)recordHeaderLen + n); if (errΔ2 != nil) {
-        var (e, ok) = errΔ2._<netꓸError>(ᐧ); if (!ok || !e.Temporary()) {
+        var (e, ok) = errΔ2._<net.Error>(ᐧ); if (!ok || !e.Temporary()) {
             c.@in.setErrorLocked(errΔ2);
         }
         return errΔ2;
@@ -835,7 +835,7 @@ private static readonly @string tlsTooManyIgnoredRecordsˢᵇ = "tls: too many i
 
 // retryReadRecord recurs into readRecordOrCCS to drop a non-advancing record, like
 // a warning alert, empty application_data, or a change_cipher_spec in TLS 1.3.
-internal static error retryReadRecord(this ж<Conn> Ꮡc, bool expectChangeCipherSpec) {
+internal static error retryReadRecord⁔(/*this*/ ж<Conn> Ꮡc, bool expectChangeCipherSpec) {
     ref var c = ref Ꮡc.DerefOrNull();
 
     c.retryCount++;
@@ -854,7 +854,7 @@ partial struct atLeastReader {
     public int64 N;
 }
 
-internal static (nint, error) Read(this ref atLeastReader r, slice<byte> p) {
+internal static (nint, error) Read⁔(/*this*/ ref atLeastReader r, slice<byte> p) {
     if (r.N <= 0) {
         return (0, io.EOF);
     }
@@ -871,7 +871,7 @@ internal static (nint, error) Read(this ref atLeastReader r, slice<byte> p) {
 
 // readFromUntil reads from r into c.rawInput until c.rawInput contains
 // at least n bytes or else returns an error.
-internal static error readFromUntil(this ref Conn c, io.Reader r, nint n) {
+internal static error readFromUntil⁔(/*this*/ ref Conn c, io.Reader r, nint n) {
     if (c.rawInput.Len() >= n) {
         return default;
     }
@@ -885,7 +885,7 @@ internal static error readFromUntil(this ref Conn c, io.Reader r, nint n) {
 }
 
 // sendAlertLocked sends a TLS alert message.
-internal static error sendAlertLocked(this ж<Conn> Ꮡc, alert err) {
+internal static error sendAlertLocked⁔(/*this*/ ж<Conn> Ꮡc, alert err) {
     ref var c = ref Ꮡc.DerefOrNull();
 
     if (c.quic != nil) {
@@ -913,7 +913,7 @@ internal static error sendAlertLocked(this ж<Conn> Ꮡc, alert err) {
 }
 
 // sendAlert sends a TLS alert message.
-internal static error sendAlert(this ж<Conn> Ꮡc, alert err) {
+internal static error sendAlert⁔(/*this*/ ж<Conn> Ꮡc, alert err) {
     GoFrame ᒐ = default;
     bool ᒐd1 = false;
     try {
@@ -953,7 +953,7 @@ internal static UntypedInt recordSizeBoostThreshold => /* 128 * 1024 */ 131072;
 //
 // In the interests of simplicity and determinism, this code does not attempt
 // to reset the record size once the connection is idle, however.
-internal static nint maxPayloadSizeForWrite(this ref Conn c, recordType typ) {
+internal static nint maxPayloadSizeForWrite⁔(/*this*/ ref Conn c, recordType typ) {
     if (c.config.DynamicRecordSizingDisabled || typ != recordTypeApplicationData) {
         return maxPlaintext;
     }
@@ -1008,7 +1008,7 @@ internal static nint maxPayloadSizeForWrite(this ref Conn c, recordType typ) {
     return n;
 }
 
-internal static (nint, error) write(this ref Conn c, slice<byte> data) {
+internal static (nint, error) write⁔(/*this*/ ref Conn c, slice<byte> data) {
     if (c.buffering) {
         c.sendBuf = appendꓸꓸꓸ(c.sendBuf, data);
         return (len(data), default);
@@ -1019,7 +1019,7 @@ internal static (nint, error) write(this ref Conn c, slice<byte> data) {
     return (n, err);
 }
 
-internal static (nint, error) flush(this ref Conn c) {
+internal static (nint, error) flush⁔(/*this*/ ref Conn c) {
     if (len(c.sendBuf) == 0) {
         return (0, default);
     }
@@ -1033,7 +1033,7 @@ internal static (nint, error) flush(this ref Conn c) {
 
 // outBufPool pools the record-sized scratch buffers used by writeRecordLocked.
 internal static readonly ж<sync.Pool> ᏑoutBufPool = new StaticBox<sync.Pool>(new sync.Pool(
-    New: () => @new<slice<byte>>()
+    New: [GoFunc("init.func1")] () => @new<slice<byte>>()
 ));
 internal static ref sync.Pool outBufPool => ref ((StaticBox<sync.Pool>)ᏑoutBufPool).ValueSlot;
 
@@ -1043,7 +1043,7 @@ private static readonly @string tlsInternalErrorSendingˢᵇ = "tls: internal er
 
 // writeRecordLocked writes a TLS record with the given type and payload to the
 // connection and updates the record layer state.
-internal static (nint, error) writeRecordLocked(this ж<Conn> Ꮡc, recordType typ, slice<byte> data) {
+internal static (nint, error) writeRecordLocked⁔(/*this*/ ж<Conn> Ꮡc, recordType typ, slice<byte> data) {
     GoFrame ᒐ = default;
     try {
         ref var c = ref Ꮡc.DerefOrNull();
@@ -1064,7 +1064,7 @@ internal static (nint, error) writeRecordLocked(this ж<Conn> Ꮡc, recordType t
         var outBufPtr = ᏑoutBufPool.Get()._<ж<slice<byte>>>();
         ref var outBuf = ref heap<slice<byte>>(outBufPtr.ValueSlot, out var ᏑoutBuf);
         var outBufPtrʗ1 = outBufPtr;
-        defer(() => {
+        defer([GoFunc("(*Conn).writeRecordLocked.func1")] () => {
             // You might be tempted to simplify this by just passing &outBuf to Put,
             // but that would make the local copy of the outBuf slice header escape
             // to the heap, causing an allocation. Instead, we keep around the
@@ -1125,7 +1125,7 @@ internal static (nint, error) writeRecordLocked(this ж<Conn> Ꮡc, recordType t
 // writeHandshakeRecord writes a handshake message to the connection and updates
 // the record layer state. If transcript is non-nil the marshaled message is
 // written to it.
-internal static (nint, error) writeHandshakeRecord(this ж<Conn> Ꮡc, handshakeMessage msg, transcriptHash transcript) {
+internal static (nint, error) writeHandshakeRecord⁔(/*this*/ ж<Conn> Ꮡc, handshakeMessage msg, transcriptHash transcript) {
     GoFrame ᒐ = default;
     bool ᒐd1 = false;
     try {
@@ -1148,7 +1148,7 @@ internal static (nint, error) writeHandshakeRecord(this ж<Conn> Ꮡc, handshake
 
 // writeChangeCipherRecord writes a ChangeCipherSpec message to the connection and
 // updates the record layer state.
-internal static error writeChangeCipherRecord(this ж<Conn> Ꮡc) {
+internal static error writeChangeCipherRecord⁔(/*this*/ ж<Conn> Ꮡc) {
     GoFrame ᒐ = default;
     bool ᒐd1 = false;
     try {
@@ -1162,7 +1162,7 @@ internal static error writeChangeCipherRecord(this ж<Conn> Ꮡc) {
 }
 
 // readHandshakeBytes reads handshake data until c.hand contains at least n bytes.
-internal static error readHandshakeBytes(this ж<Conn> Ꮡc, nint n) {
+internal static error readHandshakeBytes⁔(/*this*/ ж<Conn> Ꮡc, nint n) {
     ref var c = ref Ꮡc.DerefOrNull();
 
     if (c.quic != nil) {
@@ -1179,7 +1179,7 @@ internal static error readHandshakeBytes(this ж<Conn> Ꮡc, nint n) {
 // readHandshake reads the next handshake message from
 // the record layer. If transcript is non-nil, the message
 // is written to the passed transcriptHash.
-internal static (any, error) readHandshake(this ж<Conn> Ꮡc, transcriptHash transcript) {
+internal static (any, error) readHandshake⁔(/*this*/ ж<Conn> Ꮡc, transcriptHash transcript) {
     ref var c = ref Ꮡc.DerefOrNull();
 
     {
@@ -1214,7 +1214,7 @@ internal static (any, error) readHandshake(this ж<Conn> Ꮡc, transcriptHash tr
     return Ꮡc.unmarshalHandshakeMessage(data, transcript);
 }
 
-internal static (handshakeMessage, error) unmarshalHandshakeMessage(this ж<Conn> Ꮡc, slice<byte> data, transcriptHash transcript) {
+internal static (handshakeMessage, error) unmarshalHandshakeMessage⁔(/*this*/ ж<Conn> Ꮡc, slice<byte> data, transcriptHash transcript) {
     ref var c = ref Ꮡc.DerefOrNull();
 
     handshakeMessage m = default;
@@ -1323,7 +1323,7 @@ internal static error errShutdown = errors.New("tls: protocol is shutdown");
 // must be set for both [Conn.Read] and Write before Write is called when the handshake
 // has not yet completed. See [Conn.SetDeadline], [Conn.SetReadDeadline], and
 // [Conn.SetWriteDeadline].
-public static (nint, error) Write(this ж<Conn> Ꮡc, slice<byte> b) {
+internal static (nint, error) Write⁔(/*this*/ ж<Conn> Ꮡc, slice<byte> b) {
     GoFrame ᒐ = default;
     try {
         ref var c = ref Ꮡc.DerefOrNull();
@@ -1393,7 +1393,7 @@ internal static ref readonly @string tlsUnknownRenegotiationˢ => ref tlsUnknown
 private static readonly @string tlsUnknownRenegotiationˢᵇ = "tls: unknown Renegotiation value"u8;
 
 // handleRenegotiation processes a HelloRequest handshake message.
-internal static error handleRenegotiation(this ж<Conn> Ꮡc) {
+internal static error handleRenegotiation⁔(/*this*/ ж<Conn> Ꮡc) {
     GoFrame ᒐ = default;
     bool ᒐd1 = false;
     try {
@@ -1456,7 +1456,7 @@ private static readonly @string tlsTooManyNonAdvancingˢᵇ = "tls: too many non
 
 // handlePostHandshakeMessage processes a handshake message arrived after the
 // handshake is complete. Up to TLS 1.2, it indicates the start of a renegotiation.
-internal static error handlePostHandshakeMessage(this ж<Conn> Ꮡc) {
+internal static error handlePostHandshakeMessage⁔(/*this*/ ж<Conn> Ꮡc) {
     ref var c = ref Ꮡc.DerefOrNull();
 
     if (c.vers != VersionTLS13) {
@@ -1492,7 +1492,7 @@ internal static error handlePostHandshakeMessage(this ж<Conn> Ꮡc) {
 internal static ref readonly @string tlsReceivedUnexpectedKeyˢ => ref tlsReceivedUnexpectedKeyˢᵇ;
 private static readonly @string tlsReceivedUnexpectedKeyˢᵇ = "tls: received unexpected key update message"u8;
 
-internal static error handleKeyUpdate(this ж<Conn> Ꮡc, ж<keyUpdateMsg> ᏑkeyUpdate) {
+internal static error handleKeyUpdate⁔(/*this*/ ж<Conn> Ꮡc, ж<keyUpdateMsg> ᏑkeyUpdate) {
     GoFrame ᒐ = default;
     bool ᒐd1 = false;
     try {
@@ -1548,7 +1548,7 @@ internal static error handleKeyUpdate(this ж<Conn> Ꮡc, ж<keyUpdateMsg> Ꮡke
 // must be set for both Read and [Conn.Write] before Read is called when the handshake
 // has not yet completed. See [Conn.SetDeadline], [Conn.SetReadDeadline], and
 // [Conn.SetWriteDeadline].
-public static (nint, error) Read(this ж<Conn> Ꮡc, slice<byte> b) {
+internal static (nint, error) Read⁔(/*this*/ ж<Conn> Ꮡc, slice<byte> b) {
     GoFrame ᒐ = default;
     bool ᒐd1 = false;
     try {
@@ -1603,7 +1603,7 @@ public static (nint, error) Read(this ж<Conn> Ꮡc, slice<byte> b) {
 }
 
 // Close closes the connection.
-public static error Close(this ж<Conn> Ꮡc) {
+internal static error Close⁔(/*this*/ ж<Conn> Ꮡc) {
     ref var c = ref Ꮡc.DerefOrNull();
 
     // Interlock with Conn.Write above.
@@ -1647,7 +1647,7 @@ internal static error errEarlyCloseWrite = errors.New("tls: CloseWrite called be
 // CloseWrite shuts down the writing side of the connection. It should only be
 // called once the handshake has completed and does not call CloseWrite on the
 // underlying connection. Most callers should just use [Conn.Close].
-public static error CloseWrite(this ж<Conn> Ꮡc) {
+internal static error CloseWrite⁔(/*this*/ ж<Conn> Ꮡc) {
     if (!Ꮡc.ᏑisHandshakeComplete.Load()) {
         return errEarlyCloseWrite;
     }
@@ -1655,7 +1655,7 @@ public static error CloseWrite(this ж<Conn> Ꮡc) {
     return Ꮡc.closeNotify();
 }
 
-internal static error closeNotify(this ж<Conn> Ꮡc) {
+internal static error closeNotify⁔(/*this*/ ж<Conn> Ꮡc) {
     GoFrame ᒐ = default;
     bool ᒐd1 = false;
     try {
@@ -1666,11 +1666,11 @@ internal static error closeNotify(this ж<Conn> Ꮡc) {
 
         if (!c.closeNotifySent) {
             // Set a Write Deadline to prevent possibly blocking forever.
-            c.SetWriteDeadline(time_package.Now().Add((time.Duration)(5000000000L)));
+            c.SetWriteDeadline(time.Now().Add((time.Duration)(5000000000L)));
             c.closeNotifyErr = Ꮡc.sendAlertLocked(alertCloseNotify);
             c.closeNotifySent = true;
             // Any subsequent writes will fail.
-            c.SetWriteDeadline(time_package.Now());
+            c.SetWriteDeadline(time.Now());
         }
         return c.closeNotifyErr;
     }
@@ -1691,7 +1691,7 @@ internal static error closeNotify(this ж<Conn> Ꮡc) {
 // in certificates sent by either the TLS server or client is limited to 8192
 // bits. This limit can be overridden by setting tlsmaxrsasize in the GODEBUG
 // environment variable (e.g. GODEBUG=tlsmaxrsasize=4096).
-public static error Handshake(this ж<Conn> Ꮡc) {
+internal static error Handshake⁔(/*this*/ ж<Conn> Ꮡc) {
     return Ꮡc.HandshakeContext(context.Background());
 }
 
@@ -1705,7 +1705,7 @@ public static error Handshake(this ж<Conn> Ꮡc) {
 //
 // Most uses of this package need not call HandshakeContext explicitly: the
 // first [Conn.Read] or [Conn.Write] will call it automatically.
-public static error HandshakeContext(this ж<Conn> Ꮡc, context.Context ctx) {
+internal static error HandshakeContext⁔(/*this*/ ж<Conn> Ꮡc, context.Context ctx) {
     // Delegate to unexported method for named return
     // without confusing documented signature.
     return Ꮡc.handshakeContext(ctx);
@@ -1715,7 +1715,7 @@ public static error HandshakeContext(this ж<Conn> Ꮡc, context.Context ctx) {
 internal static ref readonly @string tlsInternalErrorˢ4 => ref tlsInternalErrorˢ4ᵇ;
 private static readonly @string tlsInternalErrorˢ4ᵇ = "tls: internal error: handshake should have had a result"u8;
 
-internal static error /*ret*/ handshakeContext(this ж<Conn> Ꮡc, context.Context ctx) {
+internal static error /*ret*/ handshakeContext⁔(/*this*/ ж<Conn> Ꮡc, context.Context ctx) {
     error ret = default;
     GoFrame ᒐ = default;
     try {
@@ -1740,11 +1740,11 @@ internal static error /*ret*/ handshakeContext(this ж<Conn> Ꮡc, context.Conte
             c.quic.cancel = cancel;
         } else if (ctx.Done() != nil) {
             // Close the connection if ctx is canceled before the function returns.
-            var stop = context.AfterFunc(ctx, () => {
+            var stop = context.AfterFunc(ctx, [GoFunc("(*Conn).handshakeContext.func1")] () => {
                 _ = Ꮡc.Value.conn.Close();
             });
             var stopʗ1 = stop;
-            defer(() => {
+            defer([GoFunc("(*Conn).handshakeContext.func2")] () => {
                 if (!stopʗ1()) {
                     // Return context error to user.
                     ret = ctx.Err();
@@ -1767,7 +1767,8 @@ internal static error /*ret*/ handshakeContext(this ж<Conn> Ꮡc, context.Conte
         Ꮡc.Ꮡin.of(halfConn.ᏑMutex).Lock();
         defer(Ꮡc.Ꮡin.of(halfConn.ᏑMutex).Unlock, ref ᒐ);
 
-        c.handshakeErr = c.handshakeFn(handshakeCtx);
+        var evalᴛ1 = c.handshakeFn(handshakeCtx);
+        c.handshakeErr = evalᴛ1;
         if (c.handshakeErr == nil) {
             c.handshakes++;
         } else {
@@ -1777,7 +1778,8 @@ internal static error /*ret*/ handshakeContext(this ж<Conn> Ꮡc, context.Conte
         }
 
         if (c.handshakeErr == nil && !Ꮡc.ᏑisHandshakeComplete.Load()) {
-            c.handshakeErr = errors.New(tlsInternalErrorˢ4);
+            var evalᴛ2 = errors.New(tlsInternalErrorˢ4);
+            c.handshakeErr = evalᴛ2;
         }
         if (c.handshakeErr != nil && Ꮡc.ᏑisHandshakeComplete.Load()) {
             throw panic("tls: internal error: handshake returned an error but is marked successful");
@@ -1803,7 +1805,9 @@ internal static error /*ret*/ handshakeContext(this ж<Conn> Ꮡc, context.Conte
                 // any alert error we may have sent, or alertInternalError
                 // if we didn't send an alert.
                 // Truncate the text of the alert to 0 characters.
-                c.handshakeErr = fmt.Errorf("%w%.0w"u8, c.handshakeErr, (AlertError)(uint8)a);
+                var evalᴛ3 = ((AlertError)(uint8)a);
+                var evalᴛ4 = fmt.Errorf("%w%.0w"u8, c.handshakeErr, evalᴛ3);
+                c.handshakeErr = evalᴛ4;
             }
             close(c.quic.blockedc);
             close(c.quic.signalc);
@@ -1817,7 +1821,7 @@ internal static error /*ret*/ handshakeContext(this ж<Conn> Ꮡc, context.Conte
 }
 
 // ConnectionState returns basic TLS details about the connection.
-public static ΔConnectionState ConnectionState(this ж<Conn> Ꮡc) {
+internal static ConnectionState ConnectionState⁔(/*this*/ ж<Conn> Ꮡc) {
     GoFrame ᒐ = default;
     bool ᒐd1 = false;
     try {
@@ -1833,10 +1837,10 @@ public static ΔConnectionState ConnectionState(this ж<Conn> Ꮡc) {
 
 internal static ж<godebug.Setting> tlsunsafeekm = godebug.New("tlsunsafeekm");
 
-internal static ΔConnectionState connectionStateLocked(this ж<Conn> Ꮡc) {
+internal static ConnectionState connectionStateLocked⁔(/*this*/ ж<Conn> Ꮡc) {
     ref var c = ref Ꮡc.DerefOrNull();
 
-    ΔConnectionState state = default;
+    ConnectionState state = default;
     state.HandshakeComplete = Ꮡc.ᏑisHandshakeComplete.Load();
     state.Version = c.vers;
     state.NegotiatedProtocol = c.clientProtocol;
@@ -1861,7 +1865,7 @@ internal static ΔConnectionState connectionStateLocked(this ж<Conn> Ꮡc) {
     if (c.config.Renegotiation != RenegotiateNever) {
         state.ekm = noEKMBecauseRenegotiation;
     } else if (c.vers != VersionTLS13 && !c.extMasterSecret) {
-        state.ekm = (@string label, slice<byte> context, nint length) => {
+        state.ekm = [GoFunc("(*Conn).connectionStateLocked.func1")] (@string label, slice<byte> context, nint length) => {
             if (tlsunsafeekm.Value() == "1"u8) {
                 tlsunsafeekm.IncNonDefault();
                 return Ꮡc.Value.ekm(label, context, length);
@@ -1877,7 +1881,7 @@ internal static ΔConnectionState connectionStateLocked(this ж<Conn> Ꮡc) {
 
 // OCSPResponse returns the stapled OCSP response from the TLS server, if
 // any. (Only valid for client connections.)
-public static slice<byte> OCSPResponse(this ж<Conn> Ꮡc) {
+internal static slice<byte> OCSPResponse⁔(/*this*/ ж<Conn> Ꮡc) {
     GoFrame ᒐ = default;
     bool ᒐd1 = false;
     try {
@@ -1903,7 +1907,7 @@ private static readonly @string tlsHandshakeDidNotVerifyˢᵇ = "tls: handshake 
 // VerifyHostname checks that the peer certificate chain is valid for
 // connecting to host. If so, it returns nil; if not, it returns an error
 // describing the problem.
-public static error VerifyHostname(this ж<Conn> Ꮡc, @string host) {
+internal static error VerifyHostname⁔(/*this*/ ж<Conn> Ꮡc, @string host) {
     GoFrame ᒐ = default;
     bool ᒐd1 = false;
     try {
@@ -1933,7 +1937,7 @@ private static readonly @string tlsHandshakeBufferNotˢᵇ = "tls: handshake buf
 // setReadTrafficSecret sets the read traffic secret for the given encryption level. If
 // being called at the same time as setWriteTrafficSecret, the caller must ensure the call
 // to setWriteTrafficSecret happens first so any alerts are sent at the write level.
-internal static error setReadTrafficSecret(this ж<Conn> Ꮡc, ж<cipherSuiteTLS13> suite, QUICEncryptionLevel level, slice<byte> secret, bool locked) {
+internal static error setReadTrafficSecret⁔(/*this*/ ж<Conn> Ꮡc, ж<cipherSuiteTLS13> suite, QUICEncryptionLevel level, slice<byte> secret, bool locked) {
     ref var c = ref Ꮡc.DerefOrNull();
 
     // Ensure that there are no buffered handshake messages before changing the
@@ -1954,7 +1958,7 @@ internal static error setReadTrafficSecret(this ж<Conn> Ꮡc, ж<cipherSuiteTLS
 // setWriteTrafficSecret sets the write traffic secret for the given encryption level. If
 // being called at the same time as setReadTrafficSecret, the caller must ensure the call
 // to setWriteTrafficSecret happens first so any alerts are sent at the write level.
-internal static void setWriteTrafficSecret(this ref Conn c, ж<cipherSuiteTLS13> suite, QUICEncryptionLevel level, slice<byte> secret) {
+internal static void setWriteTrafficSecret⁔(/*this*/ ref Conn c, ж<cipherSuiteTLS13> suite, QUICEncryptionLevel level, slice<byte> secret) {
     c.@out.setTrafficSecret(suite, level, secret);
 }
 

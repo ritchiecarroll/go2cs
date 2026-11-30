@@ -17,7 +17,7 @@ using @unsafe = unsafe_package;
 using @internal;
 using @internal.runtime.syscall;
 using go.sync;
-using ꓸꓸꓸuintptr = Span<uintptr>;
+using ꓸꓸꓸuintptr = variadic<uintptr>;
 
 partial class syscall_package {
 
@@ -446,38 +446,38 @@ internal static UntypedInt exited => 0x00;
 internal static UntypedInt stopped => 0x7F;
 internal static UntypedInt shift => 8;
 
-public static bool Exited(this WaitStatus w) { return (WaitStatus)(w & (uint32)mask) == exited; }
+internal static bool Exited⁔(/*this*/ WaitStatus w) { return (WaitStatus)(w & (uint32)mask) == exited; }
 
-public static bool Signaled(this WaitStatus w) { return (WaitStatus)(w & (uint32)mask) != stopped && (WaitStatus)(w & (uint32)mask) != exited; }
+internal static bool Signaled⁔(/*this*/ WaitStatus w) { return (WaitStatus)(w & (uint32)mask) != stopped && (WaitStatus)(w & (uint32)mask) != exited; }
 
-public static bool Stopped(this WaitStatus w) { return (WaitStatus)(w & 0xFF) == stopped; }
+internal static bool Stopped⁔(/*this*/ WaitStatus w) { return (WaitStatus)(w & 0xFF) == stopped; }
 
-public static bool Continued(this WaitStatus w) { return w == 0xFFFF; }
+internal static bool Continued⁔(/*this*/ WaitStatus w) { return w == 0xFFFF; }
 
-public static bool CoreDump(this WaitStatus w) { return w.Signaled() && (WaitStatus)(w & (uint32)core) != 0; }
+internal static bool CoreDump⁔(/*this*/ WaitStatus w) { return w.Signaled() && (WaitStatus)(w & (uint32)core) != 0; }
 
-public static nint ExitStatus(this WaitStatus w) {
+internal static nint ExitStatus⁔(/*this*/ WaitStatus w) {
     if (!w.Exited()) {
         return -1;
     }
     return (nint)(w >> (int)(shift)) & 0xFF;
 }
 
-public static ΔSignal Signal(this WaitStatus w) {
+internal static Signal Signal⁔(/*this*/ WaitStatus w) {
     if (!w.Signaled()) {
         return -1;
     }
-    return (ΔSignal)(nint)((WaitStatus)(w & (uint32)mask));
+    return (Signal)(nint)((WaitStatus)(w & (uint32)mask));
 }
 
-public static ΔSignal StopSignal(this WaitStatus w) {
+internal static Signal StopSignal⁔(/*this*/ WaitStatus w) {
     if (!w.Stopped()) {
         return -1;
     }
-    return (ΔSignal)(((ΔSignal)(nint)((w >> (int)(shift)))) & 0xFF);
+    return (Signal)(((Signal)(nint)((w >> (int)(shift)))) & 0xFF);
 }
 
-public static nint TrapCause(this WaitStatus w) {
+internal static nint TrapCause⁔(/*this*/ WaitStatus w) {
     if (w.StopSignal() != SIGTRAP) {
         return -1;
     }
@@ -506,7 +506,7 @@ public static error /*err*/ Mkfifo(@string path, uint32 mode) {
 
 // go2cs generated this placeholder — func sockaddr is hand-converted with managed semantics in the package's *_impl.cs ([module: GoManualConversion])
 
-internal static (@unsafe.Pointer, _Socklen, error) sockaddr(this ж<SockaddrUnix> Ꮡsa) {
+internal static (@unsafe.Pointer, _Socklen, error) sockaddr⁔(/*this*/ ж<SockaddrUnix> Ꮡsa) {
     ref var sa = ref Ꮡsa.DerefOrNull();
 
     @string name = sa.Name;
@@ -552,7 +552,7 @@ partial struct SockaddrLinklayer {
     internal RawSockaddrLinklayer raw;
 }
 
-internal static (@unsafe.Pointer, _Socklen, error) sockaddr(this ж<SockaddrLinklayer> Ꮡsa) {
+internal static (@unsafe.Pointer, _Socklen, error) sockaddr⁔(/*this*/ ж<SockaddrLinklayer> Ꮡsa) {
     ref var sa = ref Ꮡsa.DerefOrNull();
 
     if (sa.Ifindex < 0 || sa.Ifindex > 0x7fffffff) {
@@ -564,7 +564,7 @@ internal static (@unsafe.Pointer, _Socklen, error) sockaddr(this ж<SockaddrLink
     sa.raw.Hatype = sa.Hatype;
     sa.raw.Pkttype = sa.Pkttype;
     sa.raw.Halen = sa.Halen;
-    sa.raw.Addr = sa.Addr.Clone();
+    sa.raw.Addr.Assign(sa.Addr);
     return (@unsafe.Pointer.FromPinnedBox(Ꮡsa.Ꮡraw), SizeofSockaddrLinklayer, default);
 }
 
@@ -576,7 +576,7 @@ partial struct SockaddrNetlink {
     internal RawSockaddrNetlink raw;
 }
 
-internal static (@unsafe.Pointer, _Socklen, error) sockaddr(this ж<SockaddrNetlink> Ꮡsa) {
+internal static (@unsafe.Pointer, _Socklen, error) sockaddr⁔(/*this*/ ж<SockaddrNetlink> Ꮡsa) {
     ref var sa = ref Ꮡsa.DerefOrNull();
 
     sa.raw.Family = AF_NETLINK;
@@ -636,7 +636,7 @@ internal static (nint n, error err) sendmsgN(nint fd, slice<byte> p, slice<byte>
     error err = default;
 
     ref var msg = ref heap(new Msghdr(), out var Ꮡmsg);
-    msg.Name = (ж<byte>)(uintptr)(ptr);
+    msg.Name = @unsafe.Pointer.To<byte>(ptr);
     msg.Namelen = (uint32)salen;
     ref var iov = ref heap(new Iovec(), out var Ꮡiov);
     if (len(p) > 0) {

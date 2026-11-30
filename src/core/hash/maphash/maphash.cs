@@ -29,7 +29,7 @@ partial class maphash_package {
 //
 // Each Seed value is local to a single process and cannot be serialized
 // or otherwise recreated in a different process.
-partial struct ΔSeed {
+partial struct Seed {
     internal uint64 s;
 }
 
@@ -41,7 +41,7 @@ partial struct ΔSeed {
 //	h.SetSeed(seed)
 //	h.Write(b)
 //	return h.Sum64()
-public static uint64 Bytes(ΔSeed seed, slice<byte> b) {
+public static uint64 Bytes(Seed seed, slice<byte> b) {
     var state = seed.s;
     if (state == 0) {
         throw panic("maphash: use of uninitialized Seed");
@@ -65,7 +65,7 @@ public static uint64 Bytes(ΔSeed seed, slice<byte> b) {
 //	h.SetSeed(seed)
 //	h.WriteString(s)
 //	return h.Sum64()
-public static uint64 String(ΔSeed seed, @string s) {
+public static uint64 String(Seed seed, @string s) {
     var state = seed.s;
     if (state == 0) {
         throw panic("maphash: use of uninitialized Seed");
@@ -102,8 +102,8 @@ public static uint64 String(ΔSeed seed, @string s) {
 // each can declare its own Hash and call SetSeed with a common Seed.
 partial struct Hash {
     internal array<Action> _ = new(0);       // not comparable
-    internal ΔSeed seed;                     // initial seed used for this hash
-    internal ΔSeed state;                    // current hash of all flushed bytes
+    internal Seed seed;                      // initial seed used for this hash
+    internal Seed state;                     // current hash of all flushed bytes
     internal array<byte> buf = new(bufSize); // unflushed byte buffer
     internal nint n;                         // number of unflushed bytes
 }
@@ -119,7 +119,7 @@ internal static UntypedInt bufSize => 128;
 // Note that this does not include Write/WriteByte/WriteString in the case
 // where they only add to h.buf. (If they write too much, they call h.flush,
 // which does call h.initSeed.)
-internal static void initSeed(this ref Hash h) {
+internal static void initSeed⁔(/*this*/ ref Hash h) {
     if (h.seed.s == 0) {
         var seed = MakeSeed();
         h.seed = seed;
@@ -129,7 +129,7 @@ internal static void initSeed(this ref Hash h) {
 
 // WriteByte adds b to the sequence of bytes hashed by h.
 // It never fails; the error result is for implementing [io.ByteWriter].
-public static error WriteByte(this ref Hash h, byte b) {
+internal static error WriteByte⁔(/*this*/ ref Hash h, byte b) {
     if (h.n == len(h.buf)) {
         h.flush();
     }
@@ -140,7 +140,7 @@ public static error WriteByte(this ref Hash h, byte b) {
 
 // Write adds b to the sequence of bytes hashed by h.
 // It always writes all of b and never fails; the count and error result are for implementing [io.Writer].
-public static (nint, error) Write(this ref Hash h, slice<byte> b) {
+internal static (nint, error) Write⁔(/*this*/ ref Hash h, slice<byte> b) {
     nint size = len(b);
     // Deal with bytes left over in h.buf.
     // h.n <= bufSize is always true.
@@ -172,7 +172,7 @@ public static (nint, error) Write(this ref Hash h, slice<byte> b) {
 
 // WriteString adds the bytes of s to the sequence of bytes hashed by h.
 // It always writes all of s and never fails; the count and error result are for implementing [io.StringWriter].
-public static (nint, error) WriteString(this ref Hash h, @string s) {
+internal static (nint, error) WriteString⁔(/*this*/ ref Hash h, @string s) {
     // WriteString mirrors Write. See Write for comments.
     nint size = len(s);
     if (h.n > 0 && h.n <= bufSize) {
@@ -197,7 +197,7 @@ public static (nint, error) WriteString(this ref Hash h, @string s) {
 }
 
 // Seed returns h's seed value.
-public static ΔSeed Seed(this ref Hash h) {
+internal static Seed Seed⁔(/*this*/ ref Hash h) {
     h.initSeed();
     return h.seed;
 }
@@ -207,7 +207,7 @@ public static ΔSeed Seed(this ref Hash h) {
 // Two [Hash] objects with the same seed behave identically.
 // Two [Hash] objects with different seeds will very likely behave differently.
 // Any bytes added to h before this call will be discarded.
-public static void SetSeed(this ref Hash h, ΔSeed seed) {
+internal static void SetSeed⁔(/*this*/ ref Hash h, Seed seed) {
     if (seed.s == 0) {
         throw panic("maphash: use of uninitialized Seed");
     }
@@ -218,14 +218,14 @@ public static void SetSeed(this ref Hash h, ΔSeed seed) {
 
 // Reset discards all bytes added to h.
 // (The seed remains the same.)
-public static void Reset(this ref Hash h) {
+internal static void Reset⁔(/*this*/ ref Hash h) {
     h.initSeed();
     h.state = h.seed;
     h.n = 0;
 }
 
 // precondition: buffer is full.
-internal static void flush(this ref Hash h) {
+internal static void flush⁔(/*this*/ ref Hash h) {
     if (h.n != len(h.buf)) {
         throw panic("maphash: flush of partially full buffer");
     }
@@ -241,13 +241,13 @@ internal static void flush(this ref Hash h) {
 // All bits of the Sum64 result are close to uniformly and
 // independently distributed, so it can be safely reduced
 // by using bit masking, shifting, or modular arithmetic.
-public static uint64 Sum64(this ref Hash h) {
+internal static uint64 Sum64⁔(/*this*/ ref Hash h) {
     h.initSeed();
     return rthash(h.buf.slice(0, h.n), h.state.s);
 }
 
 // MakeSeed returns a new random seed.
-public static ΔSeed MakeSeed() {
+public static Seed MakeSeed() {
     uint64 s = default;
     for (;;) {
         s = randUint64();
@@ -257,13 +257,13 @@ public static ΔSeed MakeSeed() {
             break;
         }
     }
-    return new ΔSeed(s: s);
+    return new Seed(s: s);
 }
 
 // Sum appends the hash's current 64-bit value to b.
 // It exists for implementing [hash.Hash].
 // For direct calls, it is more efficient to use [Hash.Sum64].
-public static slice<byte> Sum(this ref Hash h, slice<byte> b) {
+internal static slice<byte> Sum⁔(/*this*/ ref Hash h, slice<byte> b) {
     var x = h.Sum64();
     return append(b,
         (byte)(x >> 0),
@@ -277,13 +277,13 @@ public static slice<byte> Sum(this ref Hash h, slice<byte> b) {
 }
 
 // Size returns h's hash value size, 8 bytes.
-public static nint Size(this ref Hash h) { return 8; }
+internal static nint Size⁔(/*this*/ ref Hash h) { return 8; }
 
 // BlockSize returns h's block size.
-public static nint BlockSize(this ref Hash h) { return len(h.buf); }
+internal static nint BlockSize⁔(/*this*/ ref Hash h) { return len(h.buf); }
 
 // Clone implements [hash.Cloner].
-public static (hash.Cloner, error) Clone(this ref Hash h) {
+internal static (hash.Cloner, error) Clone⁔(/*this*/ ref Hash h) {
     h.initSeed();
     ref var r = ref heap<Hash>(h.ΔClone(), out var Ꮡr);
     return (new HashжCloner(Ꮡr), default);
@@ -292,7 +292,7 @@ public static (hash.Cloner, error) Clone(this ref Hash h) {
 // Comparable returns the hash of comparable value v with the given seed
 // such that Comparable(s, v1) == Comparable(s, v2) if v1 == v2.
 // If v != v, then the resulting hash is randomly distributed.
-public static uint64 Comparable<T>(ΔSeed seed, T v) {
+public static uint64 Comparable<T>(Seed seed, T v) {
     abi.EscapeNonString(v);
     return comparableHash(v, seed);
 }

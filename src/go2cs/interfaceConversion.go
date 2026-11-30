@@ -302,6 +302,14 @@ func (v *Visitor) convertToInterfaceTypeSlot(interfaceType types.Type, checkType
 
 			packageLock.Unlock()
 
+			// An ANONYMOUS source interface inherits, in C#, every interface it embeds (its lift declares them as
+			// bases, as a named interface's declaration does), so a value of goldmark's `interface{ renderer.Option;
+			// Option }` IS a renderer.Option and takes no adapter. interfaceInheritances is keyed by named
+			// interfaces only, so the embeds are read from the type (board ii).
+			if !targetCoveredByInheritance && anonymousInterfaceEmbeds(targetType, interfaceType) {
+				targetCoveredByInheritance = true
+			}
+
 			recordableInterface = !targetCoveredByInheritance
 		}
 	}
@@ -332,6 +340,19 @@ func (v *Visitor) convertToInterfaceTypeSlot(interfaceType types.Type, checkType
 		!strings.Contains(targetTypeName, "interface{")
 
 	recordable := recordableBase && v.isLocalImplType(targetType)
+
+	// One instantiation of a generic type of this package, converted to a non-generic interface whose method names
+	// the type's own type parameter, is carried by a CLOSED adapter class (closedCarrier.go). Every other pair
+	// answers closedCarrierNone here and keeps the route below unchanged.
+	closedCarrier := closedCarrierNone
+
+	if recordable {
+		closedCarrier = closedCarrierRouteOf(targetType, interfaceType, v.pkg)
+
+		if closedCarrier == closedCarrierRefused {
+			v.warnClosedCarrierPromoted(targetType, interfaceType)
+		}
+	}
 
 	// A VALUE conversion of a FOREIGN type to a LOCAL interface (os.Signal is DOWNSTREAM
 	// of syscall.Signal - neither assembly can partial the other) records too: the
@@ -612,6 +633,16 @@ func (v *Visitor) convertToInterfaceTypeSlot(interfaceType types.Type, checkType
 			adapterClassImplementations.Add(interfaceTypeName + "|" + recordName)
 		}
 
+		// A closed-carrier pair is written with `Closed = true`; its value form is an adapter class the cast site
+		// names as well, so it takes the same prune exemption (the pointer form has it by its ж< prefix).
+		if closedCarrier == closedCarrierClosed {
+			closedCarrierImplementations.Add(closedCarrierPairKey(interfaceTypeName, recordName))
+
+			if !pointerTarget {
+				adapterClassImplementations.Add(interfaceTypeName + "|" + recordName)
+			}
+		}
+
 		packageLock.Unlock()
 	}
 
@@ -749,7 +780,9 @@ func (v *Visitor) convertToInterfaceTypeSlot(interfaceType types.Type, checkType
 			// generator's foreign check is by CONTAINING ASSEMBLY, so it prefixes the class name
 			// there too, and the two sides must agree (see ForeignPackagePrefix).
 			if pkg := named.Obj().Pkg(); pkg != nil && (pkg != v.pkg || whiteboxProductionTarget) {
-				simpleTarget := targetTypeName
+				// The adapter is named from the type's BARE name: a generic's type arguments carry qualifiers of
+				// their own (`Box<boxlib_package.Point>`), which the last-dot cut below would read as the type's.
+				simpleTarget := closedCarrierBareName(targetTypeName)
 
 				if idx := strings.LastIndex(simpleTarget, "."); idx >= 0 {
 					simpleTarget = simpleTarget[idx+1:]
@@ -760,6 +793,18 @@ func (v *Visitor) convertToInterfaceTypeSlot(interfaceType types.Type, checkType
 		}
 
 		return fmt.Sprintf("new %s(%s)", v.testOwnedAdapterRef(valueAdapterTypeRef(qualifiedTarget, interfaceTypeName), targetTypeName, interfaceTypeName), exprResult)
+	}
+
+	// A CLOSED CARRIER pair (closedCarrier.go) wraps at the conversion site in its closed adapter, named from the
+	// generic type's bare name: `new boxᴠvaluer(b)` for the value form, `new boxжvaluer(p)` for the pointer form.
+	if closedCarrier == closedCarrierClosed && exprResult != "" {
+		bareTarget := closedCarrierBareName(targetTypeName)
+
+		if pointerTarget {
+			return fmt.Sprintf("new %s(%s)", adapterTypeRef(v.whiteboxVariantAdapterStructName(bareTarget), interfaceTypeName), exprResult)
+		}
+
+		return fmt.Sprintf("new %s(%s)", v.testOwnedAdapterRef(valueAdapterTypeRef(bareTarget, interfaceTypeName), targetTypeName, interfaceTypeName), exprResult)
 	}
 
 	// A LOCAL NAMED FUNC type with methods (flag's funcValue implementing Value): a C#
@@ -993,13 +1038,25 @@ func (v *Visitor) whiteboxBridgeDeclaredType(name string) bool {
 		return false
 	}
 
-	name = strings.TrimPrefix(name, ShadowVarMarker)
-
-	if whiteboxBridgeTypeNames.Contains(name) {
+	if containsEmittedName(whiteboxBridgeTypeNames, name) {
 		return true
 	}
 
-	return v.options.testInlineTypeAccess && packageLiftedTypeNames.Contains(name)
+	return v.options.testInlineTypeAccess && packageLiftedTypeNames.Contains(strings.TrimPrefix(name, ShadowVarMarker))
+}
+
+// containsEmittedName reports whether a set of GO type names holds the type an EMITTED spelling names. The
+// spelling is the Go name itself, or a Go name the converter renamed with the Δ marker. A Go type name that
+// itself starts with Δ is emitted as written (testDeltaLedTypeNames), so its spelling is never read as a
+// rename: `ΔMatrix` does not answer for a `Matrix` in the set.
+func containsEmittedName(goNames hashset.HashSet[string], emitted string) bool {
+	if goNames.Contains(emitted) {
+		return true
+	}
+
+	trimmed, renamed := strings.CutPrefix(emitted, ShadowVarMarker)
+
+	return renamed && !testDeltaLedTypeNames.Contains(emitted) && goNames.Contains(trimmed)
 }
 
 // whiteboxVariantAdapterStructName qualifies a BARE struct spelling with the white-box variant class
@@ -1027,7 +1084,7 @@ func (v *Visitor) whiteboxVariantAdapterStructName(structTypeName string) string
 		return structTypeName
 	}
 
-	if !testAmbiguousLocalTypeNames.Contains(stripSanitizationMarkers(strings.TrimPrefix(structTypeName, ShadowVarMarker))) {
+	if !containsEmittedName(testAmbiguousLocalTypeNames, stripSanitizationMarkers(structTypeName)) {
 		return structTypeName
 	}
 
@@ -1325,7 +1382,8 @@ func openGenericImplementRecordName(targetType types.Type, targetTypeName string
 		return "", false
 	}
 
-	typeParams := named.Origin().TypeParams().Len()
+	// A shape-witness carrier's C# arity counts its witness parameters too (shapeWitness.go).
+	typeParams := named.Origin().TypeParams().Len() + shapeWitnessArity(named.Origin().Obj())
 	base, _, hasArgs := strings.Cut(targetTypeName, "<")
 
 	if typeParams == 0 || !hasArgs || base == "" {
@@ -1333,4 +1391,36 @@ func openGenericImplementRecordName(targetType types.Type, targetTypeName string
 	}
 
 	return openGenericImplementRecordPrefix + base + "<" + strings.Repeat(",", typeParams-1) + ">)", true
+}
+
+// anonymousInterfaceEmbeds reports whether source is an ANONYMOUS interface that embeds target, directly or through
+// an interface it embeds; the lift of such an interface lists every embedded interface as a C# base.
+func anonymousInterfaceEmbeds(source, target types.Type) bool {
+	iface, ok := types.Unalias(source).(*types.Interface)
+
+	if !ok {
+		return false
+	}
+
+	return interfaceEmbedsType(iface, types.Unalias(target), 0)
+}
+
+func interfaceEmbedsType(iface *types.Interface, target types.Type, depth int) bool {
+	if depth > 16 {
+		return false
+	}
+
+	for i := range iface.NumEmbeddeds() {
+		embedded := types.Unalias(iface.EmbeddedType(i))
+
+		if types.Identical(embedded, target) {
+			return true
+		}
+
+		if inner, ok := embedded.Underlying().(*types.Interface); ok && interfaceEmbedsType(inner, target, depth+1) {
+			return true
+		}
+	}
+
+	return false
 }

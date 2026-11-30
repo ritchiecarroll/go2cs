@@ -14,6 +14,9 @@
 
 using go;
 using static go.@internal.sync_package;
+using System.ComponentModel;
+using System.Diagnostics;
+using System.Runtime.CompilerServices;
 
 // For encountered type alias declarations, e.g., `type Table = map[string]int`,
 // go2cs code converter will generate a `global using` statement for the alias in
@@ -50,8 +53,8 @@ using static go.@internal.sync_package;
 // The struct types whose fields this package reaches through a pointer, as Go spells it, `p.f`:
 // go2cs-gen emits a field property on the pointer for each of their fields.
 [assembly: GoFieldAccess(typeof(Mutex))]
+[assembly: GoFieldAccess(typeof(go.@internal.abi_package.MapType))]
 [assembly: GoFieldAccess(typeof(go.@internal.abi_package.Type))]
-[assembly: GoFieldAccess(typeof(go.@internal.abi_package.ΔMapType))]
 
 // Go source positions are recorded here, one `GoPositionMap` attribute per converted
 // source file in this compilation, so that `runtime.Caller` and the tracebacks built on it
@@ -66,6 +69,8 @@ using static go.@internal.sync_package;
 // </GoSourcePositionMaps>
 
 namespace go.@internal;
+
+using static go.@internal.sync_package;
 
 [GoPackage("sync")]
 public static partial class sync_package
@@ -92,3 +97,28 @@ public static partial class sync_package
     [GoInit] internal static void initᴛᴛimportꓸsyncꓸatomic() => builtin.initPackage(typeof(sync.atomic_package));
     // </ImportInitializers>
 }
+
+// A Go method is an extension method on its receiver type. The methods of one type are
+// in a class of their own beside the package class, so that a method and a package-level
+// type, constant or variable can share a name as they do in Go. Each class is declared
+// below with the type it holds the methods of; its blocks are in the converted sources,
+// in Go's declaration order.
+
+// <MethodHolders>
+[GoMethodHost(typeof(sync_package.HashTrieMap<,>)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class syncᴛHashTrieMap;
+[GoMethodHost(typeof(sync_package.Mutex)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class syncᴛMutex;
+// </MethodHolders>
+
+// A Go method's body sits in its package class beside its type, named with a trailing U+2054 (`String⁔`),
+// which no Go identifier can spell. The Go-named extension method its holder declares is a one-line
+// forwarder to that body: every call, interface and method set reads the forwarder, and the runtime names
+// the body's frame as the Go method.
+// <MethodForwarders>
+partial class syncᴛMutex {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static void Lock(this ж<Mutex> Ꮡm) => sync_package.Lock⁔(Ꮡm);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static bool TryLock(this ж<Mutex> Ꮡm) => sync_package.TryLock⁔(Ꮡm);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void lockSlow(this ж<Mutex> Ꮡm) => sync_package.lockSlow⁔(Ꮡm);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static void Unlock(this ж<Mutex> Ꮡm) => sync_package.Unlock⁔(Ꮡm);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void unlockSlow(this ж<Mutex> Ꮡm, int32 @new) => sync_package.unlockSlow⁔(Ꮡm, @new);
+}
+// </MethodForwarders>

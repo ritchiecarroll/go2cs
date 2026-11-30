@@ -3,6 +3,17 @@
 //
 // Use of this source code is governed by an MIT-style license
 // that can be found in the LICENSE file.
+//
+// Parts of this file are inspired by Go, whose notice they carry (license of record: LICENSES/BSD-3-Clause.txt):
+//
+// Copyright 2014 The Go Authors. All rights reserved.
+// Use of this source code is governed by a BSD-style
+// license that can be found in the LICENSE file.
+//
+// PROVENANCE, part by part:
+// - operator + and the span-operand overloads: INSPIRED BY src/runtime/string.go, Go 1.26.11, func concatstrings. An
+//   only non-empty operand is the result, with no copy.
+// - the rest of @string: original go2cs code.
 
 // ReSharper disable CheckNamespace
 // ReSharper disable SpecifyACultureInStringConversionExplicitly
@@ -76,6 +87,10 @@ public readonly struct @string :
     // print, range) instead of throwing NRE. Mirrors the nil-map / nil-slice null-safe approach.
     internal ReadOnlySpan<byte> Bytes => m_value is null ? default : new ReadOnlySpan<byte>(m_value, m_offset, m_length);
 
+    // The array the string's bytes live in and where they start: the storage the cgo doors ask the unsafe.Pointer word
+    // table about before C.CString copies the bytes into C memory (cgo Phase 3, increment 3.2, seat 1b, B-10).
+    internal (byte[]? array, int offset) Backing => (m_value, m_offset);
+
     // The canonical window constructor — every other constructor funnels here or assigns the three
     // fields directly. Not public: a caller handing in a backing array it can still write through
     // would break the immutability the sharing depends on.
@@ -118,8 +133,8 @@ public readonly struct @string :
     // (runtime/string.go:144-150). Scoped to this conversion only: `string(byte)` and `string(rune)`
     // are Go's intstring, which allocates when its result escapes, so they do not come here. Sharing
     // one backing per byte value is sound because no @string hands out a writable view of its bytes
-    // (ToSpan, Slice and the spread are read-only; unsafe.StringData's pointer carries Go's own
-    // must-not-modify contract, the same one staticuint64s relies on).
+    // (ToSpan, Slice and the spread are read-only, and unsafe.StringData over this table points into
+    // a private copy, ReadOnlyStringBacking, so a write through it reaches no other string).
     public @string(in slice<byte> value)
     {
         if (value.Length == 1)
@@ -139,6 +154,13 @@ public readonly struct @string :
     // The 256 one-byte backings, built once. Plain allocations, not charged to AllocationCounter: they
     // are process-wide static data, as staticuint64s is in Go, not an allocation of any conversion.
     private static readonly byte[][] s_oneByteStrings = BuildOneByteStrings();
+
+    // Whether a backing array is one of the 256 above: static data, which unsafe.StringData copies before it hands out a
+    // pointer (ReadOnlyStringBacking).
+    internal static bool IsOneByteTableBacking(byte[] backing)
+    {
+        return backing.Length == 1 && ReferenceEquals(s_oneByteStrings[backing[0]], backing);
+    }
 
     private static byte[][] BuildOneByteStrings()
     {
@@ -1010,7 +1032,7 @@ public readonly struct @string :
 /// <c>ReadOnlySpan&lt;byte&gt;</c> to <see cref="@string"/> conversion.
 /// </para>
 /// </remarks>
-public static class RawStringLiteral
+[EditorBrowsable(EditorBrowsableState.Never)] public static class RawStringLiteral
 {
     /// <summary>
     /// Returns the Go string a multi-line raw literal denotes: its UTF-8 bytes with every CR removed.

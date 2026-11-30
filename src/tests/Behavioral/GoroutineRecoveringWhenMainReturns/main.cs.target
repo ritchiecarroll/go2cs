@@ -7,7 +7,7 @@ using time = time_package;
 
 partial class main_package {
 
-internal static partial void Main() {
+internal static partial void main() {
     runtime.GOMAXPROCS(1);
 
     fmt.Println("before goroutine panic");
@@ -18,11 +18,11 @@ internal static partial void Main() {
     var release = new channel<EmptyStruct>(0);
 
     var releaseʗ1 = release;
-    goǃ(() => {
+    goǃ([GoFunc("main.func1")] () => {
         GoFrame ᒐ = default;
         try {
             var releaseʗ2 = releaseʗ1;
-            defer(() => {
+            defer([GoFunc("main.func1.1")] () => {
                 recover();
                 ᐸꟷ(releaseʗ2);
                 fmt.Println("recovered");
@@ -37,7 +37,7 @@ internal static partial void Main() {
     Ꮡwg.Wait();
 
     var releaseʗ3 = release;
-    time.AfterFunc(500 * time.Millisecond, () => {
+    time.AfterFunc(500 * time.Millisecond, [GoFunc("main.func2")] () => {
         close(releaseʗ3);
     });
 }

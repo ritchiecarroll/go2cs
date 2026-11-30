@@ -24,7 +24,7 @@ partial struct wrap {
 }
 
 internal static uint64 closureLocal() {
-    uint64 record(slice<nint> samples) {
+    [GoFunc("closureLocal.func1")] uint64 record(slice<nint> samples) {
         ref var h = ref heap(new hist(), out var Ꮡh);
         foreach (var (_, s) in range(samples)) {
             Ꮡh.at(hist.Ꮡcounts, s % 4).Add(1);
@@ -91,7 +91,7 @@ internal static nint sliceFieldAddress() {
     return h.sl[1];
 }
 
-internal static void Main() {
+internal static void main() {
     fmt.Println("closureLocal:", closureLocal());
     fmt.Println("fieldArrayMethod:", fieldArrayMethod());
     fmt.Println("nestedFieldArrayMethod:", nestedFieldArrayMethod());

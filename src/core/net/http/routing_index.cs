@@ -29,7 +29,7 @@ partial struct routingIndexKey {
     internal @string s; // literal, or empty for wildcard
 }
 
-internal static void addPattern(this ref routingIndex idx, ж<pattern> Ꮡpat) {
+internal static void addPattern⁔(/*this*/ ref routingIndex idx, ж<pattern> Ꮡpat) {
     ref var pat = ref Ꮡpat.DerefOrNull();
 
     if (pat.lastSegment().multi) {
@@ -57,7 +57,7 @@ internal static void addPattern(this ref routingIndex idx, ж<pattern> Ꮡpat) {
 // For instance, an implementation that returns all registered patterns is correct.
 // We use this fact throughout, simplifying the implementation by returning more
 // patterns that we might need to.
-internal static error /*err*/ possiblyConflictingPatterns(this ref routingIndex idx, ж<pattern> Ꮡpat, Func<ж<pattern>, error> f) {
+internal static error /*err*/ possiblyConflictingPatterns⁔(/*this*/ ref routingIndex idx, ж<pattern> Ꮡpat, Func<ж<pattern>, error> f) {
     error err = default;
     ref var pat = ref Ꮡpat.DerefOrNull();
 
@@ -67,7 +67,7 @@ internal static error /*err*/ possiblyConflictingPatterns(this ref routingIndex 
     //   ordinary pattern: neither of the above
 
     // apply f to all the pats, stopping on error.
-    error apply(slice<ж<pattern>> pats) {
+    [GoFunc("(*routingIndex).possiblyConflictingPatterns.func1")] error apply(slice<ж<pattern>> pats) {
         if (err != nil) {
             return err;
         }
@@ -90,7 +90,7 @@ internal static error /*err*/ possiblyConflictingPatterns(this ref routingIndex 
         // an ordinary pattern matches do. So only other dollar or multi
         // patterns can conflict with a dollar pattern. Furthermore, conflicting
         // dollar patterns must have the {$} in the same position.
-        return apply(idx.segments[new routingIndexKey(s: "/", pos: builtin.len(pat.segments) - 1)]);
+        return apply(idx.segments[new routingIndexKey(s: "/", pos: len(pat.segments) - 1)]);
     }
     // For ordinary and multi patterns, the only conflicts can be with a multi,
     // or a pattern that has the same literal or a wildcard at some literal
@@ -109,7 +109,7 @@ internal static error /*err*/ possiblyConflictingPatterns(this ref routingIndex 
             hasLit = true;
             var lpats = idx.segments[new routingIndexKey(s: seg.s, pos: i)];
             var wpats = idx.segments[new routingIndexKey(s: "", pos: i)];
-            nint sum = builtin.len(lpats) + builtin.len(wpats); if (sum < min) {
+            nint sum = len(lpats) + len(wpats); if (sum < min) {
                 lmin = lpats;
                 wmin = wpats;
                 min = sum;

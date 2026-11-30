@@ -30,7 +30,7 @@ using go.net.http.@internal;
 using go.sync;
 using iter = iter_package;
 using vendor.golang.org.x.net.http;
-using ꓸꓸꓸany = Span<any>;
+using ꓸꓸꓸany = variadic<any>;
 
 partial class httputil_package {
 
@@ -60,7 +60,7 @@ partial struct ProxyRequest {
 //		r.SetURL(url)
 //		r.Out.Host = r.In.Host
 //	}
-public static void SetURL(this ref ProxyRequest r, ж<url.URL> target) {
+internal static void SetURL⁔(/*this*/ ref ProxyRequest r, ж<url.URL> target) {
     rewriteRequestURL(ref (r.Out).DerefOrNull(), target);
     r.Out.Host = ""u8;
 }
@@ -94,7 +94,7 @@ private static readonly @string httpsˢ2ᵇ = "https"u8;
 //		r.Out.Header["X-Forwarded-For"] = r.In.Header["X-Forwarded-For"]
 //		r.SetXForwarded()
 //	}
-public static void SetXForwarded(this ref ProxyRequest r) {
+internal static void SetXForwarded⁔(/*this*/ ref ProxyRequest r) {
     var (clientIP, _, err) = net.SplitHostPort(r.In.RemoteAddr);
     if (err == nil) {
         var prior = r.Out.Header[xForwardedForˢ];
@@ -344,7 +344,7 @@ internal static (@string path, @string rawpath) joinURLPath(ж<url.URL> Ꮡa, ж
 //		},
 //	}
 public static ж<ReverseProxy> NewSingleHostReverseProxy(ж<url.URL> target) {
-    var director = (ж<http.Request> req) => {
+    var director = [GoFunc("NewSingleHostReverseProxy.func1")] (ж<http.Request> req) => {
         rewriteRequestURL(ref (req).DerefOrNull(), target);
     };
     return Ꮡ(new ReverseProxy(Director: director));
@@ -364,7 +364,7 @@ internal static void rewriteRequestURL(ref http.Request req, ж<url.URL> Ꮡtarg
     }
 }
 
-internal static void copyHeader(httpꓸHeader dst, httpꓸHeader src) {
+internal static void copyHeader(http.Header dst, http.Header src) {
     foreach (var (k, vv) in src) {
         foreach (var (_, v) in range(vv)) {
             dst.Add(k, v);
@@ -389,12 +389,12 @@ internal static slice<@string> hopHeaders = [
     "Upgrade"
 ];
 
-internal static void defaultErrorHandler(this ref ReverseProxy p, http.ResponseWriter rw, ж<http.Request> req, error err) {
+internal static void defaultErrorHandler⁔(/*this*/ ref ReverseProxy p, http.ResponseWriter rw, ж<http.Request> req, error err) {
     p.logf("http: proxy error: %v", err);
     rw.WriteHeader(http.StatusBadGateway);
 }
 
-internal static Action<http.ResponseWriter, ж<http.Request>, error> getErrorHandler(this ж<ReverseProxy> Ꮡp) {
+internal static Action<http.ResponseWriter, ж<http.Request>, error> getErrorHandler⁔(/*this*/ ж<ReverseProxy> Ꮡp) {
     ref var p = ref Ꮡp.DerefOrNull();
 
     if (p.ErrorHandler != nil) {
@@ -405,7 +405,7 @@ internal static Action<http.ResponseWriter, ж<http.Request>, error> getErrorHan
 
 // modifyResponse conditionally runs the optional ModifyResponse hook
 // and reports whether the request should proceed.
-internal static bool modifyResponse(this ж<ReverseProxy> Ꮡp, http.ResponseWriter rw, ж<http.Response> Ꮡres, ж<http.Request> req) {
+internal static bool modifyResponse⁔(/*this*/ ж<ReverseProxy> Ꮡp, http.ResponseWriter rw, ж<http.Response> Ꮡres, ж<http.Request> req) {
     ref var p = ref Ꮡp.DerefOrNull();
     ref var res = ref Ꮡres.DerefOrNull();
 
@@ -438,7 +438,7 @@ private static readonly @string userAgentˢᵇ = "User-Agent"u8;
 internal static ref readonly @string trailerˢ => ref trailerˢᵇ;
 private static readonly @string trailerˢᵇ = "Trailer"u8;
 
-public static partial void ServeHTTP(this ж<ReverseProxy> Ꮡp, http.ResponseWriter rw, ж<http.Request> Ꮡreq) {
+internal static partial void ServeHTTP⁔(/*this*/ ж<ReverseProxy> Ꮡp, http.ResponseWriter rw, ж<http.Request> Ꮡreq) {
     GoFrame ᒐ = default;
     try {
         ref var p = ref Ꮡp.DerefOrNull();
@@ -463,7 +463,7 @@ public static partial void ServeHTTP(this ж<ReverseProxy> Ꮡp, http.ResponseWr
             // Context implementation with no cancellation signal),
             // then consult the CloseNotifier if available.
         } else if (rw._<http.CloseNotifier>(out var cn)) {
-            Action cancel = default;
+            context.CancelFunc cancel = default;
             (ctx, cancel) = context.WithCancel(ctx);
             var cancelʗ1 = cancel;
             defer(() => cancelʗ1(), ref ᒐ);
@@ -471,11 +471,11 @@ public static partial void ServeHTTP(this ж<ReverseProxy> Ꮡp, http.ResponseWr
             var cancelʗ2 = cancel;
             var ctxʗ1 = ctx;
             var notifyChanʗ1 = notifyChan;
-            goǃ(() => {
-                var selᴛ3 = notifyChanʗ1;
+            goǃ([GoFunc("(*ReverseProxy).ServeHTTP.func1")] () => {
+                var notifyChanᴛ1 = notifyChanʗ1;
                 var selᴛ4 = ctxʗ1.Done();
-                switch (select(ᐸꟷ(selᴛ3, ꓸꓸꓸ), ᐸꟷ(selᴛ4, ꓸꓸꓸ))) {
-                case 0 when selᴛ3.ꟷᐳ(out _): {
+                switch (select(ᐸꟷ(notifyChanᴛ1, ꓸꓸꓸ), ᐸꟷ(selᴛ4, ꓸꓸꓸ))) {
+                case 0 when notifyChanᴛ1.ꟷᐳ(out _): {
                     cancelʗ2();
                     break;
                 }
@@ -512,25 +512,30 @@ public static partial void ServeHTTP(this ж<ReverseProxy> Ꮡp, http.ResponseWr
             defer(ᴛ0 => ᴛ0.Close(), outreqʗ1.Body, ref ᒐ);
         }
         if (outreq.Header == nil) {
-            outreq.Header = new httpꓸHeader(0); // Issue 33142: historical behavior was to always allocate
+            outreq.Header = new http.Header(0); // Issue 33142: historical behavior was to always allocate
         }
 
         if ((p.Director != nil) == (p.Rewrite != nil)) {
-            Ꮡp.getErrorHandler()(rw, Ꮡreq, errors.New(reverseProxyMustHaveˢ));
+            var evalᴛ1 = Ꮡp.getErrorHandler();
+            var evalᴛ2 = errors.New(reverseProxyMustHaveˢ);
+            evalᴛ1(rw, Ꮡreq, evalᴛ2);
             return;
         }
 
         if (p.Director != nil) {
             p.Director(outreq);
             if (outreq.Form != nil) {
-                outreq.URL.RawQuery = cleanQueryParams(outreq.URL.RawQuery);
+                var evalᴛ3 = cleanQueryParams(outreq.URL.RawQuery);
+                outreq.URL.RawQuery = evalᴛ3;
             }
         }
         outreq.Close = false;
 
         @string reqUpType = upgradeType(outreq.Header);
         if (!ascii.IsPrint(reqUpType)) {
-            Ꮡp.getErrorHandler()(rw, Ꮡreq, fmt.Errorf("client tried to switch to invalid protocol %q"u8, reqUpType));
+            var evalᴛ4 = Ꮡp.getErrorHandler();
+            var evalᴛ5 = fmt.Errorf("client tried to switch to invalid protocol %q"u8, reqUpType);
+            evalᴛ4(rw, Ꮡreq, evalᴛ5);
             return;
         }
         removeHopByHopHeaders(outreq.Header);
@@ -561,7 +566,8 @@ public static partial void ServeHTTP(this ж<ReverseProxy> Ꮡp, http.ResponseWr
             outreq.Header.Del(xForwardedProtoˢ);
 
             // Remove unparsable query parameters from the outbound request.
-            outreq.URL.RawQuery = cleanQueryParams(outreq.URL.RawQuery);
+            var evalᴛ6 = cleanQueryParams(outreq.URL.RawQuery);
+            outreq.URL.RawQuery = evalᴛ6;
 
             var pr = Ꮡ(new ProxyRequest(
                 In: Ꮡreq,
@@ -609,7 +615,7 @@ public static partial void ServeHTTP(this ж<ReverseProxy> Ꮡp, http.ResponseWr
         ref var roundTripMutex = ref heap(new sync.Mutex(), out var ᏑroundTripMutex);
         bool roundTripDone = default;
         var trace = Ꮡ(new httptrace.ClientTrace(
-            Got1xxResponse: (nint code, textproto.MIMEHeader header) => {
+            Got1xxResponse: [GoFunc("(*ReverseProxy).ServeHTTP.func2")] (nint code, textproto.MIMEHeader header) => {
                 GoFrame ᒐ = default;
                 try {
                     ᏑroundTripMutex.Lock();
@@ -620,7 +626,7 @@ public static partial void ServeHTTP(this ж<ReverseProxy> Ꮡp, http.ResponseWr
                         return default;
                     }
                     var h = rw.Header();
-                    copyHeader(h, (httpꓸHeader)(map<@string, slice<@string>>)header);
+                    copyHeader(h, (http.Header)(map<@string, slice<@string>>)header);
                     rw.WriteHeader(code);
 
                     // Clear headers, it's not automatically done by ResponseWriter.WriteHeader() for 1xx responses
@@ -672,7 +678,8 @@ public static partial void ServeHTTP(this ж<ReverseProxy> Ꮡp, http.ResponseWr
 
         rw.WriteHeader(res.StatusCode);
 
-        err = Ꮡp.copyResponse(rw, res.Body, p.flushInterval(res));
+        var evalᴛ7 = p.flushInterval(res);
+        err = Ꮡp.copyResponse(rw, res.Body, evalᴛ7);
         if (err != nil) {
             var resʗ1 = res;
             defer(ᴛ0 => ᴛ0.Close(), resʗ1.Body, ref ᒐ);
@@ -737,15 +744,21 @@ internal static bool shouldPanicOnCopyError(ж<http.Request> Ꮡreq) {
 }
 
 // removeHopByHopHeaders removes hop-by-hop headers.
-internal static void removeHopByHopHeaders(httpꓸHeader h) {
+internal static void removeHopByHopHeaders(http.Header h) {
     // RFC 7230, section 6.1: Remove headers listed in the "Connection" header.
     foreach (var (_, f) in range(h[connectionˢ])) {
-        foreach (var iᴛ1 in range<@string>(strings.SplitSeq(f, ",").Invoke)) {
-            var sf = iᴛ1;
+        // for sf := range strings.SplitSeq(f, ",")
+        var seqᴛ1 = strings.SplitSeq(f, ",");
+        var rangeᴛ1 = new golib.RangeFuncState();
+        var hʗ1 = h;
+        seqᴛ1([GoFunc("removeHopByHopHeaders-range1")] (@string sf) => {
+            rangeᴛ1.Enter();
             sf = textproto.TrimString(sf); if (sf != ""u8) {
-                h.Del(sf);
+                hʗ1.Del(sf);
             }
-        }
+            return rangeᴛ1.Continue();
+        });
+        rangeᴛ1.Exit();
     }
     // RFC 2616, section 13.5.1: Remove a set of known hop-by-hop headers.
     // This behavior is superseded by the RFC 7230 Connection header, but
@@ -761,7 +774,7 @@ private static readonly @string contentTypeˢᵇ = "Content-Type"u8;
 
 // flushInterval returns the p.FlushInterval value, conditionally
 // overriding its value for a specific request/response.
-internal static time.Duration flushInterval(this ref ReverseProxy p, ж<http.Response> Ꮡres) {
+internal static time.Duration flushInterval⁔(/*this*/ ref ReverseProxy p, ж<http.Response> Ꮡres) {
     ref var res = ref Ꮡres.DerefOrNull();
 
     @string resCT = res.Header.Get(contentTypeˢ);
@@ -780,7 +793,7 @@ internal static time.Duration flushInterval(this ref ReverseProxy p, ж<http.Res
     return p.FlushInterval;
 }
 
-internal static error copyResponse(this ж<ReverseProxy> Ꮡp, http.ResponseWriter dst, io.Reader src, time.Duration flushInterval) {
+internal static error copyResponse⁔(/*this*/ ж<ReverseProxy> Ꮡp, http.ResponseWriter dst, io.Reader src, time.Duration flushInterval) {
     GoFrame ᒐ = default;
     try {
         ref var p = ref Ꮡp.DerefOrNull();
@@ -817,7 +830,7 @@ internal static error copyResponse(this ж<ReverseProxy> Ꮡp, http.ResponseWrit
 
 // copyBuffer returns any write errors or non-EOF read errors, and the amount
 // of bytes written.
-internal static (int64, error) copyBuffer(this ref ReverseProxy p, io.Writer dst, io.Reader src, slice<byte> buf) {
+internal static (int64, error) copyBuffer⁔(/*this*/ ref ReverseProxy p, io.Writer dst, io.Reader src, slice<byte> buf) {
     if (len(buf) == 0) {
         buf = new slice<byte>(32 * 1024);
     }
@@ -848,8 +861,8 @@ internal static (int64, error) copyBuffer(this ref ReverseProxy p, io.Writer dst
     }
 }
 
-internal static void logf(this ref ReverseProxy p, @string format, params ꓸꓸꓸany argsʗp) {
-    var args = argsʗp.sslice();
+internal static void logf⁔(/*this*/ ref ReverseProxy p, @string format, params ꓸꓸꓸany argsʗp) {
+    var args = argsʗp.slice();
 
     if (p.ErrorLog != nil) {
         p.ErrorLog.Printf(format, args.ꓸꓸꓸ);
@@ -867,7 +880,7 @@ partial struct maxLatencyWriter {
     internal bool flushPending;
 }
 
-internal static (nint n, error err) Write(this ж<maxLatencyWriter> Ꮡm, slice<byte> p) {
+internal static (nint n, error err) Write⁔(/*this*/ ж<maxLatencyWriter> Ꮡm, slice<byte> p) {
     nint n = default;
     error err = default;
     GoFrame ᒐ = default;
@@ -896,7 +909,7 @@ internal static (nint n, error err) Write(this ж<maxLatencyWriter> Ꮡm, slice<
     ᒐdone: return (n, err);
 }
 
-internal static void delayedFlush(this ж<maxLatencyWriter> Ꮡm) {
+internal static void delayedFlush⁔(/*this*/ ж<maxLatencyWriter> Ꮡm) {
     GoFrame ᒐ = default;
     bool ᒐd1 = false;
     try {
@@ -914,7 +927,7 @@ internal static void delayedFlush(this ж<maxLatencyWriter> Ꮡm) {
     finally { if (ᒐd1) Ꮡm.DerefOrNull().mu.Unlock(); ᒐ.Run(); }
 }
 
-internal static void stop(this ж<maxLatencyWriter> Ꮡm) {
+internal static void stop⁔(/*this*/ ж<maxLatencyWriter> Ꮡm) {
     GoFrame ᒐ = default;
     bool ᒐd1 = false;
     try {
@@ -931,14 +944,14 @@ internal static void stop(this ж<maxLatencyWriter> Ꮡm) {
     finally { if (ᒐd1) Ꮡm.DerefOrNull().mu.Unlock(); ᒐ.Run(); }
 }
 
-internal static @string upgradeType(httpꓸHeader h) {
+internal static @string upgradeType(http.Header h) {
     if (!httpguts.HeaderValuesContainsToken(h[connectionˢ], upgradeˢ)) {
         return ""u8;
     }
     return h.Get(upgradeˢ);
 }
 
-internal static partial void handleUpgradeResponse(this ж<ReverseProxy> Ꮡp, http.ResponseWriter rw, ж<http.Request> Ꮡreq, ж<http.Response> Ꮡres) {
+internal static partial void handleUpgradeResponse⁔(/*this*/ ж<ReverseProxy> Ꮡp, http.ResponseWriter rw, ж<http.Request> Ꮡreq, ж<http.Response> Ꮡres) {
     GoFrame ᒐ = default;
     try {
         ref var req = ref Ꮡreq.DerefOrNull();
@@ -947,40 +960,48 @@ internal static partial void handleUpgradeResponse(this ж<ReverseProxy> Ꮡp, h
         @string reqUpType = upgradeType(req.Header);
         @string resUpType = upgradeType(res.Header);
         if (!ascii.IsPrint(resUpType)) { // We know reqUpType is ASCII, it's checked by the caller.
-            Ꮡp.getErrorHandler()(rw, Ꮡreq, fmt.Errorf("backend tried to switch to invalid protocol %q"u8, resUpType));
+            var evalᴛ1 = Ꮡp.getErrorHandler();
+            var evalᴛ2 = fmt.Errorf("backend tried to switch to invalid protocol %q"u8, resUpType);
+            evalᴛ1(rw, Ꮡreq, evalᴛ2);
             return;
         }
         if (!ascii.EqualFold(reqUpType, resUpType)) {
-            Ꮡp.getErrorHandler()(rw, Ꮡreq, fmt.Errorf("backend tried to switch protocol %q when %q was requested"u8, resUpType, reqUpType));
+            var evalᴛ3 = Ꮡp.getErrorHandler();
+            var evalᴛ4 = fmt.Errorf("backend tried to switch protocol %q when %q was requested"u8, resUpType, reqUpType);
+            evalᴛ3(rw, Ꮡreq, evalᴛ4);
             return;
         }
 
         var (backConn, ok) = res.Body._<io.ReadWriteCloser>(ᐧ);
         if (!ok) {
-            Ꮡp.getErrorHandler()(rw, Ꮡreq, fmt.Errorf("internal error: 101 switching protocols response with non-writable body"u8));
+            var evalᴛ5 = Ꮡp.getErrorHandler();
+            var evalᴛ6 = fmt.Errorf("internal error: 101 switching protocols response with non-writable body"u8);
+            evalᴛ5(rw, Ꮡreq, evalᴛ6);
             return;
         }
 
         var rc = http.NewResponseController(rw);
         var (conn, brw, hijackErr) = rc.Hijack();
         if (errors.Is(hijackErr, new http.ProtocolErrorжerror(http.ErrNotSupported))) {
-            Ꮡp.getErrorHandler()(rw, Ꮡreq, fmt.Errorf("can't switch protocols using non-Hijacker ResponseWriter type %T"u8, rw));
+            var evalᴛ7 = Ꮡp.getErrorHandler();
+            var evalᴛ8 = fmt.Errorf("can't switch protocols using non-Hijacker ResponseWriter type %T"u8, rw);
+            evalᴛ7(rw, Ꮡreq, evalᴛ8);
             return;
         }
 
         var backConnCloseCh = new channel<bool>(0);
         var backConnʗ1 = backConn;
         var backConnCloseChʗ1 = backConnCloseCh;
-        goǃ(() => {
+        goǃ([GoFunc("(*ReverseProxy).handleUpgradeResponse.func1")] () => {
             // Ensure that the cancellation of a request closes the backend.
             // See issue https://golang.org/issue/35559.
             var selᴛ5 = Ꮡreq.Value.Context().Done();
-            var selᴛ6 = backConnCloseChʗ1;
-            switch (select(ᐸꟷ(selᴛ5, ꓸꓸꓸ), ᐸꟷ(selᴛ6, ꓸꓸꓸ))) {
+            var backConnCloseChᴛ1 = backConnCloseChʗ1;
+            switch (select(ᐸꟷ(selᴛ5, ꓸꓸꓸ), ᐸꟷ(backConnCloseChᴛ1, ꓸꓸꓸ))) {
             case 0 when selᴛ5.ꟷᐳ(out _): {
                 break;
             }
-            case 1 when selᴛ6.ꟷᐳ(out _): {
+            case 1 when backConnCloseChᴛ1.ꟷᐳ(out _): {
                 break;
             }}
             backConnʗ1.Close();
@@ -988,7 +1009,9 @@ internal static partial void handleUpgradeResponse(this ж<ReverseProxy> Ꮡp, h
         defer(ᴛ1 => close(ᴛ1), backConnCloseCh, ref ᒐ);
 
         if (hijackErr != nil) {
-            Ꮡp.getErrorHandler()(rw, Ꮡreq, fmt.Errorf("Hijack failed on protocol switch: %v"u8, hijackErr));
+            var evalᴛ9 = Ꮡp.getErrorHandler();
+            var evalᴛ10 = fmt.Errorf("Hijack failed on protocol switch: %v"u8, hijackErr);
+            evalᴛ9(rw, Ꮡreq, evalᴛ10);
             return;
         }
         var connʗ1 = conn;
@@ -999,11 +1022,15 @@ internal static partial void handleUpgradeResponse(this ж<ReverseProxy> Ꮡp, h
         res.Header = rw.Header();
         res.Body = default; // so res.Write only writes the headers; we have res.Body in backConn above
         var errΔ1 = res.Write(new bufio_ReadWriterжWriter(brw)); if (errΔ1 != nil) {
-            Ꮡp.getErrorHandler()(rw, Ꮡreq, fmt.Errorf("response write: %v"u8, errΔ1));
+            var evalᴛ11 = Ꮡp.getErrorHandler();
+            var evalᴛ12 = fmt.Errorf("response write: %v"u8, errΔ1);
+            evalᴛ11(rw, Ꮡreq, evalᴛ12);
             return;
         }
         var errΔ2 = brw.Value.Writer.Value.Flush(); if (errΔ2 != nil) {
-            Ꮡp.getErrorHandler()(rw, Ꮡreq, fmt.Errorf("response flush: %v"u8, errΔ2));
+            var evalᴛ13 = Ꮡp.getErrorHandler();
+            var evalᴛ14 = fmt.Errorf("response flush: %v"u8, errΔ2);
+            evalᴛ13(rw, Ꮡreq, evalᴛ14);
             return;
         }
         var errc = new channel<error>(1);
@@ -1036,7 +1063,7 @@ internal partial interface copyFromBackend_type /*dyn*/ {
     error CloseWrite();
 }
 
-internal static void copyFromBackend(this switchProtocolCopier c, channel/*<-*/<error> errc) {
+internal static void copyFromBackend⁔(/*this*/ switchProtocolCopier c, channel/*<-*/<error> errc) {
     var (_, err) = io.Copy(c.user, c.backend); if (err != nil) {
         errc.ᐸꟷ(err);
         return;
@@ -1051,7 +1078,7 @@ internal static void copyFromBackend(this switchProtocolCopier c, channel/*<-*/<
     errc.ᐸꟷ(errCopyDone);
 }
 
-internal static void copyToBackend(this switchProtocolCopier c, channel/*<-*/<error> errc) {
+internal static void copyToBackend⁔(/*this*/ switchProtocolCopier c, channel/*<-*/<error> errc) {
     var (_, err) = io.Copy(c.backend, c.user); if (err != nil) {
         errc.ᐸꟷ(err);
         return;
@@ -1072,7 +1099,7 @@ internal static ж<godebug.Setting> urlmaxqueryparams = godebug.New("urlmaxquery
 internal static UntypedInt defaultMaxParams => 10000;
 
 internal static @string cleanQueryParams(@string s) {
-    @string reencode(@string sΔ1) {
+    [GoFunc("cleanQueryParams.func1")] @string reencode(@string sΔ1) {
         var (v, _) = url.ParseQuery(sΔ1);
         return v.Encode();
     }
@@ -1123,7 +1150,7 @@ partial struct noopCloseReader {
     internal atomic.Bool closed;
 }
 
-internal static error Close(this ж<noopCloseReader> Ꮡncr) {
+internal static error Close⁔(/*this*/ ж<noopCloseReader> Ꮡncr) {
     Ꮡncr.Ꮡclosed.Store(true);
     return default;
 }
@@ -1132,7 +1159,7 @@ internal static error Close(this ж<noopCloseReader> Ꮡncr) {
 internal static ref readonly @string reverseProxyDoesAnˢ => ref reverseProxyDoesAnˢᵇ;
 private static readonly @string reverseProxyDoesAnˢᵇ = "ReverseProxy does an invalid Read on closed Body"u8;
 
-internal static (nint, error) Read(this ж<noopCloseReader> Ꮡncr, slice<byte> p) {
+internal static (nint, error) Read⁔(/*this*/ ж<noopCloseReader> Ꮡncr, slice<byte> p) {
     ref var ncr = ref Ꮡncr.DerefOrNull();
 
     if (Ꮡncr.Ꮡclosed.Load()) {

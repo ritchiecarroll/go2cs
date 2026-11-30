@@ -44,7 +44,7 @@ partial struct Data {
     internal map<uint64, abbrevTable> abbrevCache;
     internal bool bigEndian;
     internal binary.ByteOrder order;
-    internal map<Offset, ΔType> typeCache;
+    internal map<Offset, Type> typeCache;
     internal map<uint64, ж<typeUnit>> typeSigs;
     internal slice<unit> unit;
 }
@@ -70,7 +70,7 @@ public static (ж<Data>, error) New(slice<byte> abbrev, slice<byte> aranges, sli
         ranges: ranges,
         str: str,
         abbrevCache: new map<uint64, abbrevTable>(),
-        typeCache: new map<Offset, ΔType>(),
+        typeCache: new map<Offset, Type>(),
         typeSigs: new map<uint64, ж<typeUnit>>()
     ));
 
@@ -119,7 +119,7 @@ public static (ж<Data>, error) New(slice<byte> abbrev, slice<byte> aranges, sli
 // typical object with DWARF version 4 debug info will have multiple
 // .debug_types sections. The name is used for error reporting only,
 // and serves to distinguish one .debug_types section from another.
-public static error AddTypes(this ж<Data> Ꮡd, @string name, slice<byte> types) {
+internal static error AddTypes⁔(/*this*/ ж<Data> Ꮡd, @string name, slice<byte> types) {
     return Ꮡd.parseTypes(name, types);
 }
 
@@ -127,23 +127,22 @@ public static error AddTypes(this ж<Data> Ꮡd, @string name, slice<byte> types
 // DWARF section name such as ".debug_addr", ".debug_str_offsets", and
 // so forth. This approach is used for new DWARF sections added in
 // DWARF 5 and later.
-public static error AddSection(this ref Data d, @string name, slice<byte> contents) {
+internal static error AddSection⁔(/*this*/ ref Data d, @string name, slice<byte> contents) {
     error err = default;
-    var exprᴛ1 = name;
     switch (ᐧ) {
-    case {} when exprᴛ1 == ".debug_addr"u8: {
+    case {} when name == ".debug_addr"u8: {
         d.addr = contents;
         break;
     }
-    case {} when exprᴛ1 == ".debug_line_str"u8: {
+    case {} when name == ".debug_line_str"u8: {
         d.lineStr = contents;
         break;
     }
-    case {} when exprᴛ1 == ".debug_str_offsets"u8: {
+    case {} when name == ".debug_str_offsets"u8: {
         d.strOffsets = contents;
         break;
     }
-    case {} when exprᴛ1 == ".debug_rnglists"u8: {
+    case {} when name == ".debug_rnglists"u8: {
         d.rngLists = contents;
         break;
     }}

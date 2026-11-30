@@ -74,8 +74,6 @@ internal static void deferIndexedReceiverInLoop() {
 }
 
 internal static partial void goIndexedReceiverInLoop() {
-    var gotᴷ = new stackAppend<@string>();
-
     fmt.Println("-- red 2: go c[i].Close() --");
     var @out = new channel<@string>(3);
     ref var c = ref heap(new array<closer>(3), out var Ꮡc);
@@ -87,11 +85,11 @@ internal static partial void goIndexedReceiverInLoop() {
     }
     var got = new slice<@string>(0, 3);
     for (nint j = 0; j < 3; j++) {
-        var selᴛ1 = @out;
+        var outᴛ1 = @out;
         var selᴛ2 = time.After((time.Duration)(5000000000L));
-        switch (select(ᐸꟷ(selᴛ1, ꓸꓸꓸ), ᐸꟷ(selᴛ2, ꓸꓸꓸ))) {
-        case 0 when selᴛ1.ꟷᐳ(out var s): {
-            got = append(gotᴷ, got, s);
+        switch (select(ᐸꟷ(outᴛ1, ꓸꓸꓸ), ᐸꟷ(selᴛ2, ꓸꓸꓸ))) {
+        case 0 when outᴛ1.ꟷᐳ(out var s): {
+            got = append(got, s);
             break;
         }
         case 1 when selᴛ2.ꟷᐳ(out _): {
@@ -139,8 +137,6 @@ internal static void deferElementAddressReceiver() {
 }
 
 internal static partial void goElementReassigned() {
-    var gotᴷ = new stackAppend<@string>();
-
     fmt.Println("-- red 5: go c[0].Close(), then c[0] = other --");
     var @out = new channel<@string>(2);
     ref var c = ref heap(new array<closer>(1), out var Ꮡc);
@@ -155,11 +151,11 @@ internal static partial void goElementReassigned() {
     v[0] = new valueConn(name: "second value", @out: @out);
     var got = new slice<@string>(0, 2);
     for (nint j = 0; j < 2; j++) {
-        var selᴛ3 = @out;
+        var outᴛ1 = @out;
         var selᴛ4 = time.After((time.Duration)(5000000000L));
-        switch (select(ᐸꟷ(selᴛ3, ꓸꓸꓸ), ᐸꟷ(selᴛ4, ꓸꓸꓸ))) {
-        case 0 when selᴛ3.ꟷᐳ(out var s): {
-            got = append(gotᴷ, got, s);
+        switch (select(ᐸꟷ(outᴛ1, ꓸꓸꓸ), ᐸꟷ(selᴛ4, ꓸꓸꓸ))) {
+        case 0 when outᴛ1.ꟷᐳ(out var s): {
+            got = append(got, s);
             break;
         }
         case 1 when selᴛ4.ꟷᐳ(out _): {
@@ -179,7 +175,7 @@ internal static void closureCapture3Clause() {
         fmt.Println("-- control: closure capture (3-clause) --");
         for (nint iᴛ1 = 0; iᴛ1 < 3; iᴛ1++) {
             var i = iᴛ1;
-            defer(() => {
+            defer([GoFunc("closureCapture3Clause.func1")] () => {
                 fmt.Println("closure", i);
             }, ref ᒐ);
         }
@@ -193,7 +189,7 @@ internal static void closureCaptureRange() {
     try {
         fmt.Println("-- control: closure capture (range) --");
         foreach (var (_, v) in range(slice<@string>(["x", "y", "z"]))) {
-            defer(() => {
+            defer([GoFunc("closureCaptureRange.func1")] () => {
                 fmt.Println("range", v);
             }, ref ᒐ);
         }
@@ -214,7 +210,7 @@ internal static void plainArgs() {
     finally { ᒐ.Run(); }
 }
 
-internal static void Main() {
+internal static void main() {
     receiverReassignedNoLoop();
     goIndexedReceiverInLoop();
     deferIndexedReceiverInLoop();

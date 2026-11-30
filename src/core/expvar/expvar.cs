@@ -60,23 +60,23 @@ partial struct Int {
     internal atomic.Int64 i;
 }
 
-public static int64 Value(this ж<Int> Ꮡv) {
+internal static int64 Value⁔(/*this*/ ж<Int> Ꮡv) {
     return Ꮡv.Ꮡi.Load();
 }
 
-public static @string String(this ж<Int> Ꮡv) {
+internal static @string String⁔(/*this*/ ж<Int> Ꮡv) {
     return (@string)Ꮡv.appendJSON(default);
 }
 
-internal static slice<byte> appendJSON(this ж<Int> Ꮡv, slice<byte> b) {
+internal static slice<byte> appendJSON⁔(/*this*/ ж<Int> Ꮡv, slice<byte> b) {
     return strconv.AppendInt(b, Ꮡv.Ꮡi.Load(), 10);
 }
 
-public static void Add(this ж<Int> Ꮡv, int64 delta) {
+internal static void Add⁔(/*this*/ ж<Int> Ꮡv, int64 delta) {
     Ꮡv.Ꮡi.Add(delta);
 }
 
-public static void Set(this ж<Int> Ꮡv, int64 value) {
+internal static void Set⁔(/*this*/ ж<Int> Ꮡv, int64 value) {
     Ꮡv.Ꮡi.Store(value);
 }
 
@@ -85,20 +85,20 @@ partial struct Float {
     internal atomic.Uint64 f;
 }
 
-public static float64 Value(this ж<Float> Ꮡv) {
+internal static float64 Value⁔(/*this*/ ж<Float> Ꮡv) {
     return Δmath.Float64frombits(Ꮡv.Ꮡf.Load());
 }
 
-public static @string String(this ж<Float> Ꮡv) {
+internal static @string String⁔(/*this*/ ж<Float> Ꮡv) {
     return (@string)Ꮡv.appendJSON(default);
 }
 
-internal static slice<byte> appendJSON(this ж<Float> Ꮡv, slice<byte> b) {
+internal static slice<byte> appendJSON⁔(/*this*/ ж<Float> Ꮡv, slice<byte> b) {
     return strconv.AppendFloat(b, Δmath.Float64frombits(Ꮡv.Ꮡf.Load()), (byte)'g', -1, 64);
 }
 
 // Add adds delta to v.
-public static void Add(this ж<Float> Ꮡv, float64 delta) {
+internal static void Add⁔(/*this*/ ж<Float> Ꮡv, float64 delta) {
     for (;;) {
         var cur = Ꮡv.Ꮡf.Load();
         var curVal = Δmath.Float64frombits(cur);
@@ -111,7 +111,7 @@ public static void Add(this ж<Float> Ꮡv, float64 delta) {
 }
 
 // Set sets v to value.
-public static void Set(this ж<Float> Ꮡv, float64 value) {
+internal static void Set⁔(/*this*/ ж<Float> Ꮡv, float64 value) {
     Ꮡv.Ꮡf.Store(Δmath.Float64bits(value));
 }
 
@@ -128,26 +128,26 @@ partial struct KeyValue {
     public Var Value;
 }
 
-public static @string String(this ж<Map> Ꮡv) {
+internal static @string String⁔(/*this*/ ж<Map> Ꮡv) {
     return (@string)Ꮡv.appendJSON(default);
 }
 
-internal static slice<byte> appendJSON(this ж<Map> Ꮡv, slice<byte> b) {
+internal static slice<byte> appendJSON⁔(/*this*/ ж<Map> Ꮡv, slice<byte> b) {
     return Ꮡv.appendJSONMayExpand(b, false);
 }
 
-internal static slice<byte> appendJSONMayExpand(this ж<Map> Ꮡv, slice<byte> b, bool expand) {
+internal static slice<byte> appendJSONMayExpand⁔(/*this*/ ж<Map> Ꮡv, slice<byte> b, bool expand) {
     var afterCommaDelim = (byte)' ';
-    var mayAppendNewline = (slice<byte> bΔ1) => bΔ1;
+    var mayAppendNewline = [GoFunc("(*Map).appendJSONMayExpand.func1")] (slice<byte> bΔ1) => bΔ1;
     if (expand) {
         afterCommaDelim = (byte)'\n';
-        mayAppendNewline = (slice<byte> bΔ2) => append(bΔ2, (byte)'\n');
+        mayAppendNewline = [GoFunc("(*Map).appendJSONMayExpand.func2")] (slice<byte> bΔ2) => append(bΔ2, (byte)'\n');
     }
 
     b = append(b, (byte)'{');
     b = mayAppendNewline(b);
     var first = true;
-    Ꮡv.Do((KeyValue kv) => {
+    Ꮡv.Do([GoFunc("(*Map).appendJSONMayExpand.func3")] (KeyValue kv) => {
         if (!first) {
             b = append(b, (byte)',', afterCommaDelim);
         }
@@ -165,7 +165,8 @@ internal static slice<byte> appendJSONMayExpand(this ж<Map> Ꮡv, slice<byte> b
         }
         default: {
             var vΔ1 = kv.Value;
-            b = append(b, vΔ1.String().ꓸꓸꓸ);
+            var evalᴛ1 = vΔ1.String();
+            b = append(b, evalᴛ1.ꓸꓸꓸ);
             break;
         }}
     });
@@ -176,7 +177,7 @@ internal static slice<byte> appendJSONMayExpand(this ж<Map> Ꮡv, slice<byte> b
 }
 
 // Init removes all keys from the map.
-public static ж<Map> Init(this ж<Map> Ꮡv) {
+internal static ж<Map> Init⁔(/*this*/ ж<Map> Ꮡv) {
     GoFrame ᒐ = default;
     bool ᒐd1 = false;
     try {
@@ -193,7 +194,7 @@ public static ж<Map> Init(this ж<Map> Ꮡv) {
 }
 
 // addKey updates the sorted list of keys in v.keys.
-internal static void addKey(this ж<Map> Ꮡv, @string key) {
+internal static void addKey⁔(/*this*/ ж<Map> Ꮡv, @string key) {
     GoFrame ᒐ = default;
     bool ᒐd1 = false;
     try {
@@ -212,13 +213,13 @@ internal static void addKey(this ж<Map> Ꮡv, @string key) {
     finally { if (ᒐd1) Ꮡv.ᏑkeysMu.Unlock(); ᒐ.Run(); }
 }
 
-public static Var Get(this ж<Map> Ꮡv, @string key) {
+internal static Var Get⁔(/*this*/ ж<Map> Ꮡv, @string key) {
     var (i, _) = Ꮡv.Ꮡm.Load(key);
     var (av, _) = i._<Var>(ᐧ);
     return av;
 }
 
-public static void Set(this ж<Map> Ꮡv, @string key, Var av) {
+internal static void Set⁔(/*this*/ ж<Map> Ꮡv, @string key, Var av) {
     // Before we store the value, check to see whether the key is new. Try a Load
     // before LoadOrStore: LoadOrStore causes the key interface to escape even on
     // the Load path.
@@ -233,7 +234,7 @@ public static void Set(this ж<Map> Ꮡv, @string key, Var av) {
 }
 
 // Add adds delta to the *[Int] value stored under the given map key.
-public static void Add(this ж<Map> Ꮡv, @string key, int64 delta) {
+internal static void Add⁔(/*this*/ ж<Map> Ꮡv, @string key, int64 delta) {
     var (i, ok) = Ꮡv.Ꮡm.Load(key);
     if (!ok) {
         bool dup = default;
@@ -250,7 +251,7 @@ public static void Add(this ж<Map> Ꮡv, @string key, int64 delta) {
 }
 
 // AddFloat adds delta to the *[Float] value stored under the given map key.
-public static void AddFloat(this ж<Map> Ꮡv, @string key, float64 delta) {
+internal static void AddFloat⁔(/*this*/ ж<Map> Ꮡv, @string key, float64 delta) {
     var (i, ok) = Ꮡv.Ꮡm.Load(key);
     if (!ok) {
         bool dup = default;
@@ -267,7 +268,7 @@ public static void AddFloat(this ж<Map> Ꮡv, @string key, float64 delta) {
 }
 
 // Delete deletes the given key from the map.
-public static void Delete(this ж<Map> Ꮡv, @string key) {
+internal static void Delete⁔(/*this*/ ж<Map> Ꮡv, @string key) {
     GoFrame ᒐ = default;
     bool ᒐd1 = false;
     try {
@@ -288,7 +289,7 @@ public static void Delete(this ж<Map> Ꮡv, @string key) {
 // Do calls f for each entry in the map.
 // The map is locked during the iteration,
 // but existing entries may be concurrently updated.
-public static void Do(this ж<Map> Ꮡv, Action<KeyValue> f) {
+internal static void Do⁔(/*this*/ ж<Map> Ꮡv, Action<KeyValue> f) {
     GoFrame ᒐ = default;
     bool ᒐd1 = false;
     try {
@@ -307,26 +308,26 @@ public static void Do(this ж<Map> Ꮡv, Action<KeyValue> f) {
 }
 
 // String is a string variable, and satisfies the [Var] interface.
-partial struct ΔString {
+partial struct String {
     internal atomic.Value s; // string
 }
 
-public static @string Value(this ж<ΔString> Ꮡv) {
+internal static @string Value⁔(/*this*/ ж<String> Ꮡv) {
     var (p, _) = Ꮡv.Ꮡs.Load()._<@string>(ᐧ);
     return p;
 }
 
 // String implements the [Var] interface. To get the unquoted string
 // use [String.Value].
-public static @string String(this ж<ΔString> Ꮡv) {
+internal static @string String⁔(/*this*/ ж<String> Ꮡv) {
     return (@string)Ꮡv.appendJSON(default);
 }
 
-internal static slice<byte> appendJSON(this ж<ΔString> Ꮡv, slice<byte> b) {
+internal static slice<byte> appendJSON⁔(/*this*/ ж<String> Ꮡv, slice<byte> b) {
     return appendJSONQuote(b, Ꮡv.Value());
 }
 
-public static void Set(this ж<ΔString> Ꮡv, @string value) {
+internal static void Set⁔(/*this*/ ж<String> Ꮡv, @string value) {
     Ꮡv.Ꮡs.Store(value);
 }
 
@@ -334,11 +335,11 @@ public static void Set(this ж<ΔString> Ꮡv, @string value) {
 // and formatting the returned value using JSON.
 public delegate any Func();
 
-public static any Value(this Func f) {
+internal static any Value⁔(/*this*/ Func f) {
     return f();
 }
 
-public static @string String(this Func f) {
+internal static @string String⁔(/*this*/ Func f) {
     var (v, _) = json.Marshal(f());
     return (@string)v;
 }
@@ -393,9 +394,9 @@ public static ж<Map> NewMap(@string name) {
     return v;
 }
 
-public static ж<ΔString> NewString(@string name) {
-    var v = @new<ΔString>();
-    Publish(name, new ΔStringжVar(v));
+public static ж<String> NewString(@string name) {
+    var v = @new<String>();
+    Publish(name, new StringжVar(v));
     return v;
 }
 
@@ -420,8 +421,8 @@ internal static void expvarHandler(http.ResponseWriter w, ж<http.Request> r) {
 // Handler returns the expvar HTTP Handler.
 //
 // This is only needed to install the handler in a non-standard location.
-public static httpꓸHandler Handler() {
-    return new http_HandlerFuncᴠΔHandler(new http.HandlerFunc(expvarHandler));
+public static http.Handler Handler() {
+    return new http_HandlerFuncᴠHandler(new http.HandlerFunc(expvarHandler));
 }
 
 internal static any cmdline() {

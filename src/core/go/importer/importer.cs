@@ -27,7 +27,7 @@ partial class importer_package {
 
 // A Lookup function returns a reader to access package data for
 // a given import path, or an error if no matching package is found.
-// type Lookup is a methodless func type — rendered inline as its base delegate
+public delegate (io.ReadCloser, error) Lookup(@string path);
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string gccgoˢ => ref gccgoˢᵇ;
@@ -50,17 +50,16 @@ private static readonly @string gccgoˢᵇ = "gccgo"u8;
 // A lookup function must be provided for correct module-aware operation.
 // Deprecated: If lookup is nil, for backwards-compatibility, the importer
 // will attempt to resolve imports in the $GOPATH workspace.
-public static types.Importer ForCompiler(ж<token.FileSet> fset, @string compiler, Func<@string, (io.ReadCloser, error)> lookup) {
-    var exprᴛ1 = compiler;
+public static types.Importer ForCompiler(ж<token.FileSet> fset, @string compiler, Lookup lookup) {
     switch (ᐧ) {
-    case {} when exprᴛ1 == "gc"u8: {
+    case {} when compiler == "gc"u8: {
         return new gcimportsжImporter(Ꮡ(new gcimports(
             fset: fset,
             packages: new map<@string, ж<types.Package>>(),
             lookup: lookup
         )));
     }
-    case {} when exprᴛ1 == "gccgo"u8: {
+    case {} when compiler == "gccgo"u8: {
         gccgoimporter.GccgoInstallation inst = default;
         var err = inst.InitFromDriver(gccgoˢ); if (err != nil) {
             return default;
@@ -71,7 +70,7 @@ public static types.Importer ForCompiler(ж<token.FileSet> fset, @string compile
             lookup: lookup
         )));
     }
-    case {} when exprᴛ1 == "source"u8: {
+    case {} when compiler == "source"u8: {
         if (lookup != nil) {
             throw panic("source importer for custom import path lookup not supported (issue #13847).");
         }
@@ -89,7 +88,7 @@ public static types.Importer ForCompiler(ж<token.FileSet> fset, @string compile
 // with the positions of objects created by the importer.
 //
 //go:fix inline
-public static types.Importer For(@string compiler, Func<@string, (io.ReadCloser, error)> lookup) {
+public static types.Importer For(@string compiler, Lookup lookup) {
     return ForCompiler(token.NewFileSet(), compiler, lookup);
 }
 
@@ -109,36 +108,36 @@ public static types.Importer Default() {
 partial struct gcimports {
     internal ж<token.FileSet> fset;
     internal map<@string, ж<types.Package>> packages;
-    internal Func<@string, (io.ReadCloser, error)> lookup;
+    internal Lookup lookup;
 }
 
-internal static (ж<types.Package>, error) Import(this ref gcimports m, @string path) {
+internal static (ж<types.Package>, error) Import⁔(/*this*/ ref gcimports m, @string path) {
     return m.ImportFrom(path, ""u8, /* no vendoring */ 0);
 }
 
-internal static (ж<types.Package>, error) ImportFrom(this ref gcimports m, @string path, @string srcDir, types.ImportMode mode) {
+internal static (ж<types.Package>, error) ImportFrom⁔(/*this*/ ref gcimports m, @string path, @string srcDir, types.ImportMode mode) {
     if (mode != 0) {
         throw panic("mode must be 0");
     }
-    return gcimporter.Import(m.fset, m.packages, path, srcDir, m.lookup);
+    return gcimporter.Import(m.fset, m.packages, path, srcDir, builtin.NilSafeDelegateConversion<Func<@string, (io.ReadCloser, error)>, Lookup>(m.lookup));
 }
 
 // gccgo importer
 partial struct gccgoimports {
     internal map<@string, ж<types.Package>> packages;
-    internal Func<map<@string, ж<types.Package>>, @string, @string, Func<@string, (io.ReadCloser, error)>, (ж<types.Package>, error)> importer;
-    internal Func<@string, (io.ReadCloser, error)> lookup;
+    internal gccgoimporter.Importer importer;
+    internal Lookup lookup;
 }
 
-internal static (ж<types.Package>, error) Import(this ref gccgoimports m, @string path) {
+internal static (ж<types.Package>, error) Import⁔(/*this*/ ref gccgoimports m, @string path) {
     return m.ImportFrom(path, ""u8, /* no vendoring */ 0);
 }
 
-internal static (ж<types.Package>, error) ImportFrom(this ref gccgoimports m, @string path, @string srcDir, types.ImportMode mode) {
+internal static (ж<types.Package>, error) ImportFrom⁔(/*this*/ ref gccgoimports m, @string path, @string srcDir, types.ImportMode mode) {
     if (mode != 0) {
         throw panic("mode must be 0");
     }
-    return m.importer(m.packages, path, srcDir, m.lookup);
+    return m.importer(m.packages, path, srcDir, builtin.NilSafeDelegateConversion<Func<@string, (io.ReadCloser, error)>, Lookup>(m.lookup));
 }
 
 } // end importer_package

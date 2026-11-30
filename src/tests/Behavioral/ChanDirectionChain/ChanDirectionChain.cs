@@ -9,7 +9,7 @@ internal partial struct main_i /*dyn*/ {
     internal channel/*<-*/</*<-*/channel<nint>> x = channel/*<-*/</*<-*/channel<nint>>.Nil(ChanCargo.Of(new GoChanDir[] { GoChanDir.Send, GoChanDir.Recv }, null));
 }
 
-internal static void Main() {
+internal static void main() {
     var intT = reflect.TypeOf((nint)0);
 
     var both = reflect.ChanOf(reflect.BothDir, intT);
@@ -60,6 +60,23 @@ internal static void Main() {
     fmt.Println("assignable chan [3]int -> chan [4]int:", c3.AssignableTo(reflect.ChanOf(reflect.BothDir, reflect.ArrayOf(4, intT))));
     fmt.Println("assignable chan [3]int -> chan [3]int:", c3.AssignableTo(reflect.ChanOf(reflect.BothDir, reflect.ArrayOf(3, intT))));
     fmt.Println("convertible chan [3]int -> chan [4]int:", c3.ConvertibleTo(reflect.ChanOf(reflect.BothDir, reflect.ArrayOf(4, intT))));
+
+    fmt.Printf("zero new(cargoHolder).x          : %T\n"u8, @new<cargoHolder>().x);
+    fmt.Printf("zero generic new(T).x            : %T\n"u8, newOf<cargoHolder>().x);
+    fmt.Printf("zero generic var z T, z.x        : %T\n"u8, zeroOf<cargoHolder>().x);
+    fmt.Printf("literal cargoHolder{}.x          : %T\n"u8, new cargoHolder().x);
+    fmt.Printf("literal cargoHolder{x: nil}.x    : %T\n"u8, new cargoHolder(x: default).x);
+}
+
+partial struct cargoHolder {
+    internal channel/*<-*/</*<-*/channel<@string>> x = channel/*<-*/</*<-*/channel<@string>>.Nil(ChanCargo.Of(new GoChanDir[] { GoChanDir.Send, GoChanDir.Recv }, null));
+}
+
+internal static ж<T> newOf<T>() { return @new<T>(); }
+
+internal static T zeroOf<T>() {
+    T z = builtin.GoZero<T>();
+    return z;
 }
 
 } // end main_package

@@ -14,8 +14,9 @@ public static void Add(this ж<Tally> Ꮡt, nint n) {
     try {
         ref var t = ref Ꮡt.DerefOrNull();
 
-        defer(() => {
-            Ꮡt.Value.log = fmt.Sprintf("%s+%d"u8, Ꮡt.Value.log, n);
+        defer([GoFunc("(*Tally).Add.func1")] () => {
+            var evalᴛ1 = fmt.Sprintf("%s+%d"u8, Ꮡt.Value.log, n);
+            Ꮡt.Value.log = evalᴛ1;
         }, ref ᒐ);
         t.total += n;
     }
@@ -37,7 +38,7 @@ internal static (nint, @string) bump(Tally tʗp, nint n) {
     return (t.total, t.log);
 }
 
-internal static void Main() {
+internal static void main() {
     var t = new Tally(total: 5, log: "start");
     var (total, log) = bump(t, 3);
     fmt.Println("bumped:", total, log);

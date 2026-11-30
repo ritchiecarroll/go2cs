@@ -6,7 +6,7 @@ namespace go.crypto.@internal;
 using fsha3 = go.crypto.@internal.fips140.sha3_package;
 using sha3 = go.crypto.sha3_package;
 using hash = hash_package;
-// blank import: unsafe_package (side effects only; no using emitted — a `using _` alias hijacks C# discards)
+// import _ "unsafe" (nothing to initialize)
 using go.crypto;
 
 partial class fips140hash_package {
@@ -34,7 +34,7 @@ public static hash.Hash Unwrap(hash.Hash h) {
 public static Func<hash.Hash> UnwrapNew<Hash>(Func<Hash> newHash)
     where Hash : hash.Hash
 {
-    return () => Unwrap(newHash());
+    return [GoFunc("UnwrapNew[...].func1")] () => Unwrap(newHash());
 }
 
 } // end fips140hash_package

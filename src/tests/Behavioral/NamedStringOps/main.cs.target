@@ -11,7 +11,7 @@ partial struct Path /*@string*/;
 
 partial struct Tag /*@string*/;
 
-internal static T maxOf<T>(params Span<T> xsʗp)
+internal static T maxOf<T>(params variadic<T> xsʗp)
     where T : /* cmp.Ordered */ IAdditionOperators<T, T, T>, IEqualityOperators<T, T, bool>, IComparisonOperators<T, T, bool>, new()
 {
     var xs = xsʗp.slice();
@@ -26,12 +26,11 @@ internal static T maxOf<T>(params Span<T> xsʗp)
 }
 
 internal static @string describe(Tag t) {
-    var exprᴛ1 = t;
     switch (ᐧ) {
-    case {} when exprᴛ1 == (Tag)("alpha"u8): {
+    case {} when t == (Tag)("alpha"u8): {
         return "first";
     }
-    case {} when exprᴛ1 == (Tag)("omega"u8): {
+    case {} when t == (Tag)("omega"u8): {
         return "last";
     }}
 
@@ -46,7 +45,7 @@ private static readonly @string omegaˢ = "omega"u8;
 private static readonly @string betaˢ = "beta"u8;
 private static readonly @string mixedˢ = "mixed"u8;
 
-internal static void Main() {
+internal static void main() {
     var ps = slice<Path>([(@string)"b/c", (@string)"a/z", (@string)"c", (@string)"a/b"]);
     slices.Sort<slice<Path>, Path>(ps);
     fmt.Println(ps);

@@ -121,14 +121,14 @@ partial struct decoder {
 // A FormatError reports that the input is not a valid PNG.
 partial struct FormatError /*@string*/;
 
-public static @string Error(this FormatError e) { return "png: invalid format: "u8 + ((@string)e); }
+internal static @string Error⁔(/*this*/ FormatError e) { return "png: invalid format: "u8 + ((@string)e); }
 
 internal static FormatError chunkOrderError = ((FormatError)(@string)"chunk out of order");
 
 // An UnsupportedError reports that the input uses a valid but unimplemented PNG feature.
 partial struct UnsupportedError /*@string*/;
 
-public static @string Error(this UnsupportedError e) { return "png: unsupported feature: "u8 + ((@string)e); }
+internal static @string Error⁔(/*this*/ UnsupportedError e) { return "png: unsupported feature: "u8 + ((@string)e); }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string badIhdrLengthˢ => ref badIhdrLengthˢᵇ;
@@ -144,7 +144,7 @@ private static readonly @string nonPositiveDimensionˢᵇ = "non-positive dimens
 internal static ref readonly @string dimensionOverflowˢ => ref dimensionOverflowˢᵇ;
 private static readonly @string dimensionOverflowˢᵇ = "dimension overflow"u8;
 
-internal static error parseIHDR(this ref decoder d, uint32 length) {
+internal static error parseIHDR⁔(/*this*/ ref decoder d, uint32 length) {
     if (length != 13) {
         return ((FormatError)(@string)badIhdrLengthˢ);
     }
@@ -274,7 +274,7 @@ private static readonly @string badPlteLengthˢᵇ = "bad PLTE length"u8;
 internal static ref readonly @string plteColorTypeMismatchˢ => ref plteColorTypeMismatchˢᵇ;
 private static readonly @string plteColorTypeMismatchˢᵇ = "PLTE, color type mismatch"u8;
 
-internal static error parsePLTE(this ref decoder d, uint32 length) {
+internal static error parsePLTE⁔(/*this*/ ref decoder d, uint32 length) {
     nint np = (nint)(length / 3); // The number of palette entries.
     if (length % 3 != 0 || np <= 0 || np > 256 || np > ((nint)1).Lsh((nuint)d.depth)) {
         return ((FormatError)(@string)badPlteLengthˢ);
@@ -288,7 +288,7 @@ internal static error parsePLTE(this ref decoder d, uint32 length) {
     case var ᴛ when ᴛ == cbP1 || ᴛ == cbP2 || ᴛ == cbP4 || ᴛ == cbP8: {
         d.palette = new color.Palette(256);
         for (nint i = 0; i < np; i++) {
-            d.palette[i] = new colorꓸRGBA(d.tmp[3 * i + 0], d.tmp[3 * i + 1], d.tmp[3 * i + 2], 0xff);
+            d.palette[i] = new color.RGBA(d.tmp[3 * i + 0], d.tmp[3 * i + 1], d.tmp[3 * i + 2], 0xff);
         }
         for (nint i = np; i < 256; i++) {
             // Initialize the rest of the palette to opaque black. The spec (section
@@ -296,7 +296,7 @@ internal static error parsePLTE(this ref decoder d, uint32 length) {
             // is an error", but some real-world PNG files have out-of-range pixel
             // values. We fall back to opaque black, the same as libpng 1.5.13;
             // ImageMagick 6.5.7 returns an error.
-            d.palette[i] = new colorꓸRGBA(0x00, 0x00, 0x00, 0xff);
+            d.palette[i] = new color.RGBA(0x00, 0x00, 0x00, 0xff);
         }
         d.palette = d.palette.slice(0, np);
         break;
@@ -318,7 +318,7 @@ private static readonly @string badTRNSLengthˢᵇ = "bad tRNS length"u8;
 internal static ref readonly @string tRNSColorTypeMismatchˢ => ref tRNSColorTypeMismatchˢᵇ;
 private static readonly @string tRNSColorTypeMismatchˢᵇ = "tRNS, color type mismatch"u8;
 
-internal static error parsetRNS(this ref decoder d, uint32 length) {
+internal static error parsetRNS⁔(/*this*/ ref decoder d, uint32 length) {
     switch (d.cb) {
     case var ᴛ when ᴛ == cbG1 || ᴛ == cbG2 || ᴛ == cbG4 || ᴛ == cbG8 || ᴛ == cbG16: {
         if (length != 2) {
@@ -375,7 +375,7 @@ internal static error parsetRNS(this ref decoder d, uint32 length) {
             d.palette = d.palette.slice(0, n);
         }
         for (nint i = 0; i < n; i++) {
-            var rgba = d.palette[i]._<colorꓸRGBA>();
+            var rgba = d.palette[i]._<color.RGBA>();
             d.palette[i] = new color.NRGBA(rgba.R, rgba.G, rgba.B, d.tmp[i]);
         }
         break;
@@ -401,7 +401,7 @@ private static readonly @string idatChunkLengthOverflowˢᵇ = "IDAT chunk lengt
 // immediately before the first Read call is that d.r is positioned between the
 // first IDAT and xxx, and the decoder state immediately after the last Read
 // call is that d.r is positioned between yy and crc1.
-internal static (nint, error) Read(this ref decoder d, slice<byte> p) {
+internal static (nint, error) Read⁔(/*this*/ ref decoder d, slice<byte> p) {
     if (len(p) == 0) {
         return (0, default);
     }
@@ -436,7 +436,7 @@ internal static ref readonly @string tooMuchPixelDataˢ => ref tooMuchPixelData�
 private static readonly @string tooMuchPixelDataˢᵇ = "too much pixel data"u8;
 
 // decode decodes the IDAT data into an image.
-internal static (image.Image, error) decode(this ж<decoder> Ꮡd) {
+internal static (image.Image, error) decode⁔(/*this*/ ж<decoder> Ꮡd) {
     GoFrame ᒐ = default;
     try {
         ref var d = ref Ꮡd.DerefOrNull();
@@ -496,11 +496,11 @@ internal static ref readonly @string badFilterTypeˢ => ref badFilterTypeˢᵇ;
 private static readonly @string badFilterTypeˢᵇ = "bad filter type"u8;
 
 // readImagePass reads a single image pass, sized according to the pass number.
-internal static (image.Image, error) readImagePass(this ref decoder d, io.Reader r, nint pass, bool allocateOnly) {
+internal static (image.Image, error) readImagePass⁔(/*this*/ ref decoder d, io.Reader r, nint pass, bool allocateOnly) {
     nint bitsPerPixel = 0;
     nint pixOffset = 0;
     ж<image.Gray> gray = default;
-    ж<imageꓸRGBA> rgba = default;
+    ж<image.RGBA> rgba = default;
     ж<image.Paletted> paletted = default;
     ж<image.NRGBA> nrgba = default;
     ж<image.Gray16> gray16 = default;
@@ -546,7 +546,7 @@ internal static (image.Image, error) readImagePass(this ref decoder d, io.Reader
             img = new image.NRGBAжImage(nrgba);
         } else {
             rgba = image.NewRGBA(image.Rect(0, 0, width, height));
-            img = new image.ΔRGBAжImage(rgba);
+            img = new image.RGBAжImage(rgba);
         }
         break;
     }
@@ -932,7 +932,7 @@ internal static (image.Image, error) readImagePass(this ref decoder d, io.Reader
 }
 
 // mergePassInto merges a single pass into a full sized image.
-internal static void mergePassInto(this ref decoder d, image.Image dst, image.Image src, nint pass) {
+internal static void mergePassInto⁔(/*this*/ ref decoder d, image.Image dst, image.Image src, nint pass) {
     var p = interlacing[pass];
     slice<uint8> srcPix = default;
     slice<uint8> dstPix = default;
@@ -990,8 +990,8 @@ internal static void mergePassInto(this ref decoder d, image.Image dst, image.Im
         }
         break;
     }
-    case ж<imageꓸRGBA> target: {
-        srcPix = src._<ж<imageꓸRGBA>>().Pix;
+    case ж<image.RGBA> target: {
+        srcPix = src._<ж<image.RGBA>>().Pix;
         (dstPix, stride, rect) = (target.Pix, target.Stride, target.Rect);
         bytesPerPixel = 4;
         break;
@@ -1014,7 +1014,7 @@ internal static void mergePassInto(this ref decoder d, image.Image dst, image.Im
     }
 }
 
-internal static error /*err*/ parseIDAT(this ж<decoder> Ꮡd, uint32 length) {
+internal static error /*err*/ parseIDAT⁔(/*this*/ ж<decoder> Ꮡd, uint32 length) {
     error err = default;
     ref var d = ref Ꮡd.DerefOrNull();
 
@@ -1030,14 +1030,14 @@ internal static error /*err*/ parseIDAT(this ж<decoder> Ꮡd, uint32 length) {
 internal static ref readonly @string badIendLengthˢ => ref badIendLengthˢᵇ;
 private static readonly @string badIendLengthˢᵇ = "bad IEND length"u8;
 
-internal static error parseIEND(this ref decoder d, uint32 length) {
+internal static error parseIEND⁔(/*this*/ ref decoder d, uint32 length) {
     if (length != 0) {
         return ((FormatError)(@string)badIendLengthˢ);
     }
     return d.verifyChecksum();
 }
 
-internal static error parseChunk(this ж<decoder> Ꮡd, bool configOnly) {
+internal static error parseChunk⁔(/*this*/ ж<decoder> Ꮡd, bool configOnly) {
     ref var d = ref Ꮡd.DerefOrNull();
 
     // Read the length and chunk type.
@@ -1126,7 +1126,7 @@ internal static error parseChunk(this ж<decoder> Ꮡd, bool configOnly) {
 internal static ref readonly @string invalidChecksumˢ => ref invalidChecksumˢᵇ;
 private static readonly @string invalidChecksumˢᵇ = "invalid checksum"u8;
 
-internal static error verifyChecksum(this ref decoder d) {
+internal static error verifyChecksum⁔(/*this*/ ref decoder d) {
     var (_, err) = io.ReadFull(d.r, d.tmp[..4]); if (err != nil) {
         return err;
     }
@@ -1140,7 +1140,7 @@ internal static error verifyChecksum(this ref decoder d) {
 internal static ref readonly @string notAPngFileˢ => ref notAPngFileˢᵇ;
 private static readonly @string notAPngFileˢᵇ = "not a PNG file"u8;
 
-internal static error checkHeader(this ref decoder d) {
+internal static error checkHeader⁔(/*this*/ ref decoder d) {
     var (_, err) = io.ReadFull(d.r, d.tmp[..(int)(len(pngHeader))]);
     if (err != nil) {
         return err;

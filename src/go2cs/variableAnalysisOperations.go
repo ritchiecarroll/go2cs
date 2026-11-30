@@ -70,28 +70,12 @@ func performGlobalVariableAnalysis(decls []ast.Decl, info *types.Info, globalIde
 						globalIdentNames[ident] = getSanitizedIdentifier(varName)
 						globalScope[varName] = varObj
 
-						// THE rename site for a package-level var — so it is also where a
-						// `-tests` conversion records the rename for the OTHER variant to read.
-						// `export_test.go`'s `var Lock = lock` collides with RWMutex's own `Lock`
-						// METHOD, and getSanitizedIdentifier above Δ-renames the var to `ΔLock`
-						// exactly as getCollisionAvoidanceIdentifier's doc comment describes for a
-						// type-vs-method collision. The EXTERNAL test variant referencing
-						// `runtime.Lock` renders through whiteboxBridgeMember, whose own
-						// nameCollisions is the fresh per-variant map whiteboxBridgeNamedType's doc
-						// comment already explains for types — it has no entry for a name the
-						// external variant's files never declare, so the bridge spelled the bare
-						// `Lock` against a declaration emitted as `ΔLock` (CS1503, metrics_test).
-						// testTypeRenames is object-keyed and session-scoped for precisely this.
-						//
-						// It must be registered HERE and not in visitValueSpec: by the time that
-						// visitor runs, getIdentName returns this map's POST-rename `ΔLock`, for
-						// which nameCollisions answers false — a registration there cannot fire for
-						// any package-level var. Nil outside a `-tests` conversion (and during the
-						// production pass that precedes one), which is the whole gate this needs:
-						// only a `-tests` run has a second variant to inform, and only an object
-						// declared in the run's own package-under-test can reach the lookup
-						// (whiteboxBridgeObject). Nothing here is type-specific, so a renamed var
-						// registers into the identical map visitTypeSpec uses.
+						// THE rename site for a package-level var, so it is also where a `-tests`
+						// conversion records the rename for the OTHER variant to read (see
+						// testTypeRenames). It must be registered HERE and not in visitValueSpec: by
+						// the time that visitor runs, getIdentName returns this map's POST-rename
+						// name, for which nameCollisions answers false. Nil outside a `-tests`
+						// conversion (and during the production pass that precedes one).
 						if testTypeRenames != nil && nameCollisions[varName] {
 							testTypeRenames[varObj] = true
 						}
@@ -823,6 +807,18 @@ func (v *Visitor) performVariableAnalysis(funcDecl *ast.FuncDecl, signature *typ
 
 	reassignVar := func(varName string, ident *ast.Ident) {
 		varObj := lookupVar(varName)
+
+		// A reference the range-over-func lowering wrote names its variable through the type record. The name
+		// lookup answers the innermost variable of that name, which is another one where the loop body shadows a
+		// named result that its `return` assigns.
+		if isRangeFuncUse(ident) {
+			if written, ok := v.info.Uses[ident].(*types.Var); ok {
+				if _, named := v.varNames[written]; named {
+					varObj = written
+				}
+			}
+		}
+
 		if varObj == nil {
 			return
 		}
@@ -957,6 +953,113 @@ func (v *Visitor) performVariableAnalysis(funcDecl *ast.FuncDecl, signature *typ
 	}
 
 	var visitNode func(n ast.Node)
+
+	// visitAssignTarget gives an assignment TARGET its shadow renames: the root ident (when reassignRoot) and every
+	// ident the target's chain evaluates on the way down to it -- index and key expressions, slice bounds, a call's
+	// receiver and arguments. It is the ONE walk for every statement that assigns through a target: a regular `=`
+	// or `op=`, a range statement with `=` (`for _, s[i] = range x`) and a select receive with `=` (`case s[2] =
+	// <-c:`). The range and select paths renamed a plain-name root only, so a target with an index kept the outer
+	// variable for every ident in it (P3 203322Z finding 1a/1b). reassignRoot is false where the caller has already
+	// processed the root through its own varProcessor.
+	visitAssignTarget := func(lhs ast.Expr, reassignRoot bool) {
+		// Reassign the ROOT ident (`batch`/`m`/`p`). getIdentifier returns nil for a
+		// PAREN-rooted target — `(*p)[i]`, `(arr)[i]` (Go parenthesizes because `*p[i]` parses
+		// as `*(p[i])`). There is no simple root to reassign there, but the index
+		// sub-expressions below STILL need their shadow-renamed idents rewritten, so do NOT bail
+		// on a nil root — only skip the reassign.
+		if reassignRoot {
+			if ident := getIdentifier(lhs); ident != nil && !isDiscardedVar(ident.Name) {
+				reassignVar(ident.Name, ident)
+			}
+		}
+
+		// Rename shadowed identifiers used inside the target's INDEX/KEY sub-expressions —
+		// `batch[i] = …`, `m[ns] = …`, `p.f[k] = …`. getIdentifier/reassignVar only handle the
+		// ROOT ident (batch/m/p); an inner index/key var was never visited, so a shadow-renamed
+		// one kept its raw name and resolved to the wrong (enclosing) variable — a silent wrong
+		// value, or CS0136/CS0165 once the index var itself is renamed (e.g. a renamed sibling
+		// loop var `iΔ1` whose `batch[i]` LHS index stayed `i`). Descend the base chain to the
+		// root, visiting every index expression so its idents get the rename.
+		//
+		// Both callers rename the root BY NAME only where getIdentifier finds it: reassignVar above, or
+		// the range statement's own processIdent. getIdentifier has no ParenExpr or IndexListExpr case,
+		// so the root of `(s)[i] = 1`, `(*p)[i] = 2` or `(*r).n = 4` reaches the walk's Ident arm
+		// unrenamed; the arm renames it there by object identity (P3 225328Z finding 1).
+		rootByName := getIdentifier(lhs) != nil
+
+		for cur := lhs; ; {
+			switch e := cur.(type) {
+			case *ast.IndexExpr:
+				visitNode(e.Index)
+				cur = e.X
+				continue
+			case *ast.IndexListExpr:
+				for _, idx := range e.Indices {
+					visitNode(idx)
+				}
+				cur = e.X
+				continue
+			case *ast.SelectorExpr:
+				cur = e.X
+				continue
+			case *ast.StarExpr:
+				cur = e.X
+				continue
+			case *ast.ParenExpr:
+				cur = e.X
+				continue
+			case *ast.CallExpr:
+				// A method-call receiver buried in the LHS chain — `x.ptr().Value.next = …`
+				// (runtime stackpoolalloc's `x := gclinkptr(…)` loop, where `x` is shadow-renamed
+				// `xΔ1`). The `x` inside `x.ptr()` is past the selector/index descent above; visit
+				// the whole call so its receiver and argument idents get the rename — else the use
+				// keeps the raw name and, being declared later, is CS0841 (or a silent wrong bind).
+				// The call's RESULT is the navigated base, so the descent stops here.
+				visitNode(cur)
+			case *ast.TypeAssertExpr:
+				// A TYPE ASSERTION in the LHS chain — `n.Values[0].(*ast.CompositeLit).Type.
+				// (*ast.ArrayType).Len = nil` (go/types generate_test.go's fixGlobalTypVarDecl).
+				// The assertion is a navigation step like the selector and index cases above, but
+				// it was in NO arm, so the descent stopped dead at it: everything below — the
+				// index sub-expressions AND the chain's root ident — went unvisited and kept its
+				// raw name. `getIdentifier` does not see through an assertion either, so the root
+				// gets no reassignVar mapping to fall back on, which is what makes this shape
+				// distinct from the paren-rooted target noted above. Visit the OPERAND subtree
+				// whole (the CallExpr treatment): it carries every ident that needs the rename,
+				// while the asserted TYPE carries none. Without it, a shadow-renamed root emits
+				// the ENCLOSING variable's name — `(~n).Values[0]…` against the outer `ast.Node`
+				// parameter rather than the case variable `nΔ1` (CS0023, and a silent wrong bind
+				// wherever the outer name happens to type-check).
+				visitNode(e.X)
+			case *ast.SliceExpr:
+				// A SLICE in the LHS chain -- `s[:4][3].n = 7`, a re-used buffer written past its length
+				// (the cgo p3 program's slicecolscap). It is a navigation step like the index case, and it
+				// was in no arm either, so the root below it kept its raw name and bound the ENCLOSING
+				// variable once shadow-renamed (CS0103 out of its scope, a silent wrong bind in it). Visit
+				// the slice whole, as the call and assertion cases do: its operand carries the root and
+				// its bounds carry idents of their own.
+				visitNode(e)
+			case *ast.Ident:
+				// The chain's root, and nothing below it. Renamed by name above when getIdentifier
+				// found it; a root behind a parenthesization is renamed here instead, or it kept its
+				// raw name and the target bound the ENCLOSING variable.
+				if !rootByName {
+					visitNode(cur)
+				}
+			default:
+				// Any other node kind in the chain -- `(&s[0]).n = 1` (an address-of), `(<-ch).n = 2` (a
+				// receive), `[]*rec{p}[0].n = 3` (a composite literal) -- carries the idents that need the
+				// rename and ends the navigation, so visit it whole, as the call, assertion and slice cases
+				// above do. Without this arm the walk fell out on any kind it had no case for and the root
+				// kept its raw name: a silent wrong bind wherever the outer name is in scope (P3 203322Z
+				// finding 1c).
+				visitNode(cur)
+			}
+
+			break
+		}
+	}
+
 	initialBlock := true
 
 	visitNode = func(n ast.Node) {
@@ -1033,70 +1136,7 @@ func (v *Visitor) performVariableAnalysis(funcDecl *ast.FuncDecl, signature *typ
 			} else {
 				// Regular assignment '='
 				for _, lhs := range node.Lhs {
-					// Reassign the ROOT ident (`batch`/`m`/`p`). getIdentifier returns nil for a
-					// PAREN-rooted target — `(*p)[i]`, `(arr)[i]` (Go parenthesizes because `*p[i]` parses
-					// as `*(p[i])`). There is no simple root to reassign there, but the index
-					// sub-expressions below STILL need their shadow-renamed idents rewritten, so do NOT bail
-					// on a nil root — only skip the reassign.
-					if ident := getIdentifier(lhs); ident != nil && !isDiscardedVar(ident.Name) {
-						reassignVar(ident.Name, ident)
-					}
-
-					// Rename shadowed identifiers used inside the target's INDEX/KEY sub-expressions —
-					// `batch[i] = …`, `m[ns] = …`, `p.f[k] = …`. getIdentifier/reassignVar only handle the
-					// ROOT ident (batch/m/p); an inner index/key var was never visited, so a shadow-renamed
-					// one kept its raw name and resolved to the wrong (enclosing) variable — a silent wrong
-					// value, or CS0136/CS0165 once the index var itself is renamed (e.g. a renamed sibling
-					// loop var `iΔ1` whose `batch[i]` LHS index stayed `i`). Descend the base chain to the
-					// root, visiting every index expression so its idents get the rename.
-					for cur := lhs; ; {
-						switch e := cur.(type) {
-						case *ast.IndexExpr:
-							visitNode(e.Index)
-							cur = e.X
-							continue
-						case *ast.IndexListExpr:
-							for _, idx := range e.Indices {
-								visitNode(idx)
-							}
-							cur = e.X
-							continue
-						case *ast.SelectorExpr:
-							cur = e.X
-							continue
-						case *ast.StarExpr:
-							cur = e.X
-							continue
-						case *ast.ParenExpr:
-							cur = e.X
-							continue
-						case *ast.CallExpr:
-							// A method-call receiver buried in the LHS chain — `x.ptr().Value.next = …`
-							// (runtime stackpoolalloc's `x := gclinkptr(…)` loop, where `x` is shadow-renamed
-							// `xΔ1`). The `x` inside `x.ptr()` is past the selector/index descent above; visit
-							// the whole call so its receiver and argument idents get the rename — else the use
-							// keeps the raw name and, being declared later, is CS0841 (or a silent wrong bind).
-							// The call's RESULT is the navigated base, so the descent stops here.
-							visitNode(cur)
-						case *ast.TypeAssertExpr:
-							// A TYPE ASSERTION in the LHS chain — `n.Values[0].(*ast.CompositeLit).Type.
-							// (*ast.ArrayType).Len = nil` (go/types generate_test.go's fixGlobalTypVarDecl).
-							// The assertion is a navigation step like the selector and index cases above, but
-							// it was in NO arm, so the descent stopped dead at it: everything below — the
-							// index sub-expressions AND the chain's root ident — went unvisited and kept its
-							// raw name. `getIdentifier` does not see through an assertion either, so the root
-							// gets no reassignVar mapping to fall back on, which is what makes this shape
-							// distinct from the paren-rooted target noted above. Visit the OPERAND subtree
-							// whole (the CallExpr treatment): it carries every ident that needs the rename,
-							// while the asserted TYPE carries none. Without it, a shadow-renamed root emits
-							// the ENCLOSING variable's name — `(~n).Values[0]…` against the outer `ast.Node`
-							// parameter rather than the case variable `nΔ1` (CS0023, and a silent wrong bind
-							// wherever the outer name happens to type-check).
-							visitNode(e.X)
-						}
-
-						break
-					}
+					visitAssignTarget(lhs, true)
 				}
 			}
 
@@ -1159,7 +1199,19 @@ func (v *Visitor) performVariableAnalysis(funcDecl *ast.FuncDecl, signature *typ
 			// beside later reuses (CS0841/CS0128 x5, os CopyFS's WalkDir literal). Push ONE
 			// scope holding params + body declarations, and visit the body's statements
 			// directly so no second block scope intervenes.
-			pushScope(collectBlockLevelDecls(node.Body.List))
+			//
+			// The body of a lowered range-over-func loop (rangeFuncLowering.go) is the exception. Its
+			// parameters are the loop's variables, and Go declares those in the loop statement's scope,
+			// one scope outside the body: a body-level `line, rest, ok := ...` declares a NEW `line`
+			// there, of any type. So the parameters of that literal take a scope of their own.
+			loopBody := isRangeFuncLit(node)
+
+			if loopBody {
+				pushScope(nil)
+			} else {
+				pushScope(collectBlockLevelDecls(node.Body.List))
+			}
+
 			tracker := registry.get(FuncTracker)
 			tracker.enter()
 			tracker.processing = true
@@ -1176,6 +1228,10 @@ func (v *Visitor) performVariableAnalysis(funcDecl *ast.FuncDecl, signature *typ
 
 			// Add function parameters (including receiver and results) to the current scope
 			addFunctionParams(funcDecl, signature)
+
+			if loopBody {
+				pushScope(collectBlockLevelDecls(node.Body.List))
+			}
 
 			// First pass: analyze the function body for captured variables
 			ast.Inspect(node.Body, func(n ast.Node) bool {
@@ -1206,6 +1262,11 @@ func (v *Visitor) performVariableAnalysis(funcDecl *ast.FuncDecl, signature *typ
 
 			// Exit the function literal scope
 			tracker.exit()
+
+			if loopBody {
+				popScope()
+			}
+
 			popScope()
 
 		case *ast.GoStmt:
@@ -1705,6 +1766,18 @@ func (v *Visitor) performVariableAnalysis(funcDecl *ast.FuncDecl, signature *typ
 
 			tracker.processing = false
 
+			// A range statement that ASSIGNS through a target -- `for _, s[i] = range x`, `for _, s[:4][3] = range x`
+			// -- renamed only the root getIdentifier finds above, so every other ident in the target (the index
+			// `i`, or a root behind a slice getIdentifier cannot see through) kept its raw name and bound the
+			// outer variable. Walk each target's chain as a regular assignment's is walked.
+			if node.Tok == token.ASSIGN {
+				for _, target := range []ast.Expr{node.Key, node.Value} {
+					if target != nil {
+						visitAssignTarget(target, false)
+					}
+				}
+			}
+
 			visitNode(node.X)
 
 			// Process identifiers in the loop body to use shadowed names (object identity, see above)
@@ -1815,6 +1888,18 @@ func (v *Visitor) performVariableAnalysis(funcDecl *ast.FuncDecl, signature *typ
 						)
 						processor.processAssignStmt(comm)
 						tracker.processing = false
+
+						// A receive that ASSIGNS into a target other than a plain name -- `case s[2] = <-c:`,
+						// `case s[i] = <-c:` -- was not renamed at all: processAssignStmt takes identifiers only,
+						// so the target wrote the OUTER variable wherever one is in scope. Walk it as a regular
+						// assignment's target is walked (the root included).
+						if comm.Tok == token.ASSIGN {
+							for _, lhs := range comm.Lhs {
+								if _, isIdent := lhs.(*ast.Ident); !isIdent {
+									visitAssignTarget(lhs, true)
+								}
+							}
+						}
 					} else if commClause.Comm != nil {
 						// A SEND comm (`case ch <- dialResult{…, primary: primary}:`) or a bare
 						// RECEIVE (`case <-done:`) was never visited, so idents inside its
@@ -2124,7 +2209,11 @@ func (v *Visitor) processPotentialCapture(ident *ast.Ident) {
 	// time name filter drops them (convFuncLit); routing one box-ref would render a box that is
 	// never declared.
 	if lit := v.closureBodyCaptureLit(); lit != nil && (varObj.Pos() < lit.Pos() || varObj.Pos() > lit.End()) {
-		if facts := v.varShareFacts(varObj); facts.writtenAfterCapture && !facts.loopStmtDefined {
+		// The body of a lowered range-over-func loop (rangeFuncLowering.go) is not a closure in Go: it runs only
+		// while its loop statement does, and golib's RangeFuncState refuses a call of it after that. So it shares
+		// the variable of an enclosing loop statement as well, as the loop body it is: there is one iteration's
+		// variable for it to see, and a snapshot would lose the body's writes to it.
+		if facts := v.varShareFacts(varObj); facts.writtenAfterCapture && (!facts.loopStmtDefined || isRangeFuncLit(lit)) {
 			if escapesToHeap {
 				v.lambdaCapture.boxRefVars[varObj] = true
 			}

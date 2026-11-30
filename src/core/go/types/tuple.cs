@@ -5,7 +5,7 @@
 // license that can be found in the LICENSE file.
 namespace go.go;
 
-using ꓸꓸꓸжVar = Span<ж<types_package.Var>>;
+using ꓸꓸꓸжVar = variadic<ж<types_package.Var>>;
 
 partial class types_package {
 
@@ -27,7 +27,7 @@ public static ж<Tuple> NewTuple(params ꓸꓸꓸжVar xʗp) {
 }
 
 // Len returns the number variables of tuple t.
-public static nint Len(this ж<Tuple> Ꮡt) {
+internal static nint Len⁔(/*this*/ ж<Tuple> Ꮡt) {
     ref var t = ref Ꮡt.DerefOrNull();
 
     if (Ꮡt != nil) {
@@ -37,9 +37,9 @@ public static nint Len(this ж<Tuple> Ꮡt) {
 }
 
 // At returns the i'th variable of tuple t.
-public static ж<Var> At(this ref Tuple t, nint i) { return t.vars[i]; }
+internal static ж<Var> At⁔(/*this*/ ref Tuple t, nint i) { return t.vars[i]; }
 
-public static ΔType Underlying(this ж<Tuple> Ꮡt) { return new TupleжΔType(Ꮡt); }
-public static @string String(this ж<Tuple> Ꮡt) { return TypeString(new TupleжΔType(Ꮡt), default); }
+internal static Type Underlying⁔(/*this*/ ж<Tuple> Ꮡt) { return new TupleжType(Ꮡt); }
+internal static @string String⁔(/*this*/ ж<Tuple> Ꮡt) { return TypeString(new TupleжType(Ꮡt), default); }
 
 } // end types_package

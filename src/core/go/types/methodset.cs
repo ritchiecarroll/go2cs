@@ -23,7 +23,7 @@ internal static ref readonly @string methodSetˢ => ref methodSetˢᵇ;
 private static readonly @string methodSetˢᵇ = "MethodSet {}"u8;
 internal static readonly object methodSetˢ2 = (@string)"MethodSet {"u8;
 
-public static @string String(this ref MethodSet s) {
+internal static @string String⁔(/*this*/ ref MethodSet s) {
     if (s.Len() == 0) {
         return methodSetˢ;
     }
@@ -38,13 +38,13 @@ public static @string String(this ref MethodSet s) {
 }
 
 // Len returns the number of methods in s.
-public static nint Len(this ref MethodSet s) { return len(s.list); }
+internal static nint Len⁔(/*this*/ ref MethodSet s) { return len(s.list); }
 
 // At returns the i'th method in s for 0 <= i < s.Len().
-public static ж<Selection> At(this ref MethodSet s, nint i) { return s.list[i]; }
+internal static ж<Selection> At⁔(/*this*/ ref MethodSet s, nint i) { return s.list[i]; }
 
 // Lookup returns the method with matching package and name, or nil if not found.
-public static ж<Selection> Lookup(this ж<MethodSet> Ꮡs, ж<Package> pkg, @string name) {
+internal static ж<Selection> Lookup⁔(/*this*/ ж<MethodSet> Ꮡs, ж<Package> pkg, @string name) {
     ref var s = ref Ꮡs.DerefOrNull();
 
     if (s.Len() == 0) {
@@ -52,7 +52,7 @@ public static ж<Selection> Lookup(this ж<MethodSet> Ꮡs, ж<Package> pkg, @st
     }
 
     @string key = Id(pkg, name);
-    nint i = sort.Search(len(s.list), (nint iΔ1) => {
+    nint i = sort.Search(len(s.list), [GoFunc("(*MethodSet).Lookup.func1")] (nint iΔ1) => {
         var m = Ꮡs.Value.list[iΔ1];
         return m.obj.Id() >= key;
     });
@@ -76,7 +76,7 @@ internal static ref MethodSet emptyMethodSet => ref ((StaticBox<MethodSet>)Ꮡem
 
 // NewMethodSet returns the method set for the given type T.
 // It always returns a non-nil method set, even if it is empty.
-public static ж<MethodSet> NewMethodSet(ΔType T) {
+public static ж<MethodSet> NewMethodSet(Type T) {
     // WARNING: The code in this function is extremely subtle - do not modify casually!
     //          This function and lookupFieldOrMethod should be kept in sync.
 
@@ -88,7 +88,7 @@ public static ж<MethodSet> NewMethodSet(ΔType T) {
     // it must not be a pointer or interface type and it must be declared
     // in the same package as the method.").
     {
-        var t = asNamed(T); if (t != nil && isPointer(new NamedжΔType(t))) {
+        var t = asNamed(T); if (t != nil && isPointer(new NamedжType(t))) {
             return ᏑemptyMethodSet;
         }
     }
@@ -215,7 +215,7 @@ public static ж<MethodSet> NewMethodSet(ΔType T) {
     }
     // sort by unique name
     var listʗ1 = list;
-    sort.Slice(list, (nint i, nint j) => listʗ1[i].obj.Id() < listʗ1[j].obj.Id());
+    sort.Slice(list, [GoFunc("NewMethodSet.func1")] (nint i, nint j) => listʗ1[i].obj.Id() < listʗ1[j].obj.Id());
     return Ꮡ(new MethodSet(list));
 }
 
@@ -227,7 +227,7 @@ partial struct methodSet /*map[@string, ж<Selection>]*/; // a nil entry indicat
 // Add adds all functions in list to the method set s.
 // If multiples is set, every function in list appears multiple times
 // and is treated as a collision.
-internal static methodSet add(this methodSet s, slice<ж<Func>> list, slice<nint> index, bool indirect, bool multiples) {
+internal static methodSet add⁔(/*this*/ methodSet s, slice<ж<Func>> list, slice<nint> index, bool indirect, bool multiples) {
     if (len(list) == 0) {
         return s;
     }
@@ -237,7 +237,7 @@ internal static methodSet add(this methodSet s, slice<ж<Func>> list, slice<nint
     return s;
 }
 
-internal static methodSet addOne(this methodSet s, ж<Func> Ꮡf, slice<nint> index, bool indirect, bool multiples) {
+internal static methodSet addOne⁔(/*this*/ methodSet s, ж<Func> Ꮡf, slice<nint> index, bool indirect, bool multiples) {
     ref var f = ref Ꮡf.DerefOrNull();
 
     if (s == nil) {

@@ -13,7 +13,7 @@ using static global::go.@internal.types.errors_package;
 using errors = global::go.@internal.types.errors_package;
 using global::go.go;
 using iter = iter_package;
-using ꓸꓸꓸType = Span<types_package.ΔType>;
+using ꓸꓸꓸType = variadic<types_package.Type>;
 
 partial class types_package {
 
@@ -43,13 +43,13 @@ private static readonly @string vTraceWithoutArgumentsˢᵇ = "%v: trace() witho
 // reports whether the call is valid, with *x holding the result;
 // but x.expr is not set. If the call is invalid, the result is
 // false, and *x is undefined.
-internal static bool /*_*/ Δbuiltin(this ж<Checker> Ꮡcheck, ж<operand> Ꮡx, ж<ast.CallExpr> Ꮡcall, builtinId id) {
+internal static bool /*_*/ Δbuiltin⁔(/*this*/ ж<Checker> Ꮡcheck, ж<operand> Ꮡx, ж<ast.CallExpr> Ꮡcall, builtinId id) {
     GoFrame ᒐ = default;
     try {
         ref var check = ref Ꮡcheck.DerefOrNull();
         ref var x = ref Ꮡx.DerefOrNull();
         ref var call = ref Ꮡcall.DerefOrNull();
-        var typesᴷ = new stackAppend<ΔType>();
+        var typesᴷ = new stackAppend<Type>();
         var sizesᴷ = new stackAppend<int64>();
 
         var argList = call.Args;
@@ -57,7 +57,8 @@ internal static bool /*_*/ Δbuiltin(this ж<Checker> Ꮡcheck, ж<operand> Ꮡx
         // append is the only built-in that permits the use of ... for the last argument
         var bin = predeclaredFuncs[id];
         if (hasDots(ref (Ꮡcall).DerefOrNull()) && id != _Append) {
-            Ꮡcheck.errorf(dddErrPos(ref (Ꮡcall).DerefOrNull()),
+            var evalᴛ1 = dddErrPos(ref (Ꮡcall).DerefOrNull());
+            Ꮡcheck.errorf(evalᴛ1,
                 InvalidDotDotDot,
                 invalidOp + "invalid use of ... with built-in %s", bin.name);
             Ꮡcheck.use(argList.ꓸꓸꓸ);
@@ -70,7 +71,7 @@ internal static bool /*_*/ Δbuiltin(this ж<Checker> Ꮡcheck, ж<operand> Ꮡx
         // Note: We must do this _before_ calling exprList because exprList evaluates
         //       all arguments.
         if (id == _Len || id == _Cap) {
-            defer((bool b) => {
+            defer([GoFunc("(*Checker).builtin.func1")] (bool b) => {
                 Ꮡcheck.Value.hasCallOrRecv = b;
             }, Ꮡcheck.Value.hasCallOrRecv, ref ᒐ);
             check.hasCallOrRecv = false;
@@ -112,7 +113,8 @@ internal static bool /*_*/ Δbuiltin(this ж<Checker> Ꮡcheck, ж<operand> Ꮡx
                 msg = tooManyˢ;
             }
             if (msg != ""u8) {
-                Ꮡcheck.errorf(argErrPos(Ꮡcall), WrongArgCount, invalidOp + "%s arguments for %v (expected %d, found %d)", msg, Ꮡcall.OrTypedNil(), bin.nargs, nargs);
+                var evalᴛ2 = argErrPos(Ꮡcall);
+                Ꮡcheck.errorf(evalᴛ2, WrongArgCount, invalidOp + "%s arguments for %v (expected %d, found %d)", msg, Ꮡcall.OrTypedNil(), bin.nargs, nargs);
                 return default;
             }
         }
@@ -135,29 +137,36 @@ internal static bool /*_*/ Δbuiltin(this ж<Checker> Ꮡcheck, ж<operand> Ꮡx
             // must have the same underlying slice type []E."
             var (E, err) = sliceElem(Ꮡx);
             if (err != nil) {
-                Ꮡcheck.errorf(new operandжpositioner(Ꮡx), InvalidAppend, "invalid append: %s", err.format(Ꮡcheck));
+                var evalᴛ3 = err.format(Ꮡcheck);
+                Ꮡcheck.errorf(new operandжpositioner(Ꮡx), InvalidAppend, "invalid append: %s", evalᴛ3);
                 return default;
             }
 
             // Handle append(bytes, y...) special case, where
             // the type set of y is {string} or {string, []byte}.
-            ж<ΔSignature> sig = default;
+            ж<Signature> sig = default;
             if (nargs == 2 && hasDots(ref (Ꮡcall).DerefOrNull())) {
                 {
-                    var (ok, _) = Ꮡx.assignableTo(Ꮡcheck, new SliceжΔType(NewSlice(universeByte)), nil); if (ok) {
-                        var y = args[1];
+                    var (ok, _) = Ꮡx.assignableTo(Ꮡcheck, new SliceжType(NewSlice(universeByte)), nil); if (ok) {
+                        ref var y = ref heap<ж<operand>>(args[1], out var Ꮡy);
                         var hasString = false;
-                        foreach (var (_, u) in range<ΔType, ΔType>(typeset(y.typ).Invoke)) {
+                        // for _, u := range typeset(y.typ)
+                        var seqᴛ1 = typeset(y.typ);
+                        var rangeᴛ1 = new golib.RangeFuncState();
+                        seqᴛ1([GoFunc("(*Checker).builtin-range1")] (Type _Δp0, Type u) => {
+                            rangeᴛ1.Enter();
                             var (s, _) = u._<ж<Slice>>(ᐧ); if (s != nil && Identical(s.elem, universeByte)) {
                                 // typeset ⊇ {[]byte}
                             } else if (u != nil && isString(u)) {
                                 // typeset ⊇ {string}
                                 hasString = true;
                             } else {
-                                y = default;
-                                break;
+                                Ꮡy.ValueSlot = default;
+                                return rangeᴛ1.Break();
                             }
-                        }
+                            return rangeᴛ1.Continue();
+                        });
+                        rangeᴛ1.Exit();
                         if (y != nil && hasString) {
                             // setting the signature also signals that we're done
                             sig = makeSig(x.typ, x.typ, y.typ);
@@ -170,7 +179,8 @@ internal static bool /*_*/ Δbuiltin(this ж<Checker> Ꮡcheck, ж<operand> Ꮡx
             // general case
             if (sig == nil) {
                 // check arguments by creating custom signature
-                sig = makeSig(x.typ, x.typ, new SliceжΔType(NewSlice(E))); // []E required for variadic signature
+                var evalᴛ4 = NewSlice(E);
+                sig = makeSig(x.typ, x.typ, new SliceжType(evalᴛ4)); // []E required for variadic signature
                 sig.variadic = true;
                 Ꮡcheck.arguments(Ꮡcall, sig, default, default, args, default); // discard result (we know the result type)
                 // ok to continue even if check.arguments reported errors
@@ -191,7 +201,7 @@ internal static bool /*_*/ Δbuiltin(this ж<Checker> Ꮡcheck, ж<operand> Ꮡx
             var switchᴛ1 = arrayPtrDeref(x.typ.Underlying());
             switch (switchᴛ1.type()) {
             case ж<Basic> t: {
-                if (isString(new BasicжΔType(t)) && id == _Len) {
+                if (isString(new BasicжType(t)) && id == _Len) {
                     if (x.mode == constant_) {
                         mode = constant_;
                         val = constant.MakeInt64((int64)len(constant.StringVal(x.val)));
@@ -233,11 +243,11 @@ internal static bool /*_*/ Δbuiltin(this ж<Checker> Ꮡcheck, ж<operand> Ꮡx
                 if (!isTypeParam(x.typ)) {
                     break;
                 }
-                if (underIs(x.typ, (ΔType u) => {
+                if (underIs(x.typ, [GoFunc("(*Checker).builtin.func2")] (Type u) => {
                     var switchᴛ2 = arrayPtrDeref(u);
                     switch (switchᴛ2.type()) {
                     case ж<Basic> tΔ1: {
-                        if (isString(new BasicжΔType(tΔ1)) && id == _Len) {
+                        if (isString(new BasicжType(tΔ1)) && id == _Len) {
                             return true;
                         }
                         break;
@@ -275,11 +285,12 @@ internal static bool /*_*/ Δbuiltin(this ж<Checker> Ꮡcheck, ж<operand> Ꮡx
 
             // record the signature before changing x.typ
             if (check.recordTypes() && mode != constant_) {
-                check.recordBuiltinType(call.Fun, makeSig(new BasicжΔType(Typ[Int]), x.typ));
+                var evalᴛ5 = makeSig(new BasicжType(Typ[Int]), x.typ);
+                check.recordBuiltinType(call.Fun, evalᴛ5);
             }
 
             x.mode = mode;
-            x.typ = new BasicжΔType(Typ[Int]);
+            x.typ = new BasicжType(Typ[Int]);
             x.val = val;
             break;
         }
@@ -287,7 +298,7 @@ internal static bool /*_*/ Δbuiltin(this ж<Checker> Ꮡcheck, ж<operand> Ꮡx
             // clear(m)
             Ꮡcheck.verifyVersionf(new ast_Exprᴠpositioner(call.Fun), go1_21, "clear");
 
-            if (!underIs(x.typ, (ΔType u) => {
+            if (!underIs(x.typ, [GoFunc("(*Checker).builtin.func3")] (Type u) => {
                 switch (u.type()) {
                 case ж<Map> _:
                 case ж<Slice> _: {
@@ -301,13 +312,14 @@ internal static bool /*_*/ Δbuiltin(this ж<Checker> Ꮡcheck, ж<operand> Ꮡx
 
             x.mode = novalue;
             if (check.recordTypes()) {
-                check.recordBuiltinType(call.Fun, makeSig(default, x.typ));
+                var evalᴛ6 = makeSig(default, x.typ);
+                check.recordBuiltinType(call.Fun, evalᴛ6);
             }
             break;
         }
         case var ᴛ when ᴛ == _Close: {
             // close(c)
-            if (!underIs(x.typ, (ΔType u) => {
+            if (!underIs(x.typ, [GoFunc("(*Checker).builtin.func4")] (Type u) => {
                 var (uch, _) = u._<ж<Chan>>(ᐧ);
                 if (uch == nil) {
                     Ꮡcheck.errorf(new operandжpositioner(Ꮡx), InvalidClose, invalidOp + "cannot close non-channel %s", Ꮡx.OrTypedNil());
@@ -323,7 +335,8 @@ internal static bool /*_*/ Δbuiltin(this ж<Checker> Ꮡcheck, ж<operand> Ꮡx
             }
             x.mode = novalue;
             if (check.recordTypes()) {
-                check.recordBuiltinType(call.Fun, makeSig(default, x.typ));
+                var evalᴛ7 = makeSig(default, x.typ);
+                check.recordBuiltinType(call.Fun, evalᴛ7);
             }
             break;
         }
@@ -364,16 +377,16 @@ internal static bool /*_*/ Δbuiltin(this ж<Checker> Ꮡcheck, ж<operand> Ꮡx
                 //    same type to succeed (this will result in an error
                 //    because shifts of floats are not permitted)
                 if (x.mode == constant_ && y.mode == constant_) {
-                    void toFloat(ж<operand> xΔ4) {
+                    [GoFunc("(*Checker).builtin.func5")] void toFloat(ж<operand> xΔ4) {
                         if (isNumeric(xΔ4.typ) && constant.Sign(constant.Imag(xΔ4.val)) == 0) {
-                            xΔ4.typ = new BasicжΔType(Typ[ΔUntypedFloat]);
+                            xΔ4.typ = new BasicжType(Typ[ΔUntypedFloat]);
                         }
                     }
                     toFloat(Ꮡx);
                     toFloat(y);
                 } else {
-                    Ꮡcheck.convertUntyped(Ꮡx, new BasicжΔType(Typ[Float64]));
-                    Ꮡcheck.convertUntyped(y, new BasicжΔType(Typ[Float64]));
+                    Ꮡcheck.convertUntyped(Ꮡx, new BasicжType(Typ[Float64]));
+                    Ꮡcheck.convertUntyped(y, new BasicжType(Typ[Float64]));
                     // x and y should be invalid now, but be conservative
                     // and check below
                 }
@@ -391,18 +404,18 @@ internal static bool /*_*/ Δbuiltin(this ж<Checker> Ꮡcheck, ж<operand> Ꮡx
 
             // the argument types must be of floating-point type
             // (applyTypeFunc never calls f with a type parameter)
-            var f = ΔType (ΔType typ) => {
+            var f = [GoFunc("(*Checker).builtin.func6")] Type (Type typ) => {
                 assert(!isTypeParam(typ));
                 var (t, _) = typ.Underlying()._<ж<Basic>>(ᐧ); if (t != nil) {
                     switch (t.kind) {
                     case var ᴛ2 when ᴛ2 == Float32: {
-                        return new BasicжΔType(Typ[Complex64]);
+                        return new BasicжType(Typ[Complex64]);
                     }
                     case var ᴛ2 when ᴛ2 == Float64: {
-                        return new BasicжΔType(Typ[Complex128]);
+                        return new BasicжType(Typ[Complex128]);
                     }
                     case var ᴛ2 when ᴛ2 == ΔUntypedFloat: {
-                        return new BasicжΔType(Typ[ΔUntypedComplex]);
+                        return new BasicжType(Typ[ΔUntypedComplex]);
                     }}
                 }
                 return default;
@@ -415,13 +428,18 @@ internal static bool /*_*/ Δbuiltin(this ж<Checker> Ꮡcheck, ж<operand> Ꮡx
 
             // if both arguments are constants, the result is a constant
             if (x.mode == constant_ && y.mode == constant_) {
-                x.val = constant.BinaryOp(constant.ToFloat(x.val), token.ADD, constant.MakeImag(constant.ToFloat(y.val)));
+                var evalᴛ8 = constant.ToFloat(x.val);
+                var evalᴛ9 = constant.ToFloat(y.val);
+                var evalᴛ10 = constant.MakeImag(evalᴛ9);
+                var evalᴛ11 = constant.BinaryOp(evalᴛ8, token.ADD, evalᴛ10);
+                x.val = evalᴛ11;
             } else {
                 x.mode = value;
             }
 
             if (check.recordTypes() && x.mode != constant_) {
-                check.recordBuiltinType(call.Fun, makeSig(resTyp, x.typ, x.typ));
+                var evalᴛ12 = makeSig(resTyp, x.typ, x.typ);
+                check.recordBuiltinType(call.Fun, evalᴛ12);
             }
 
             x.typ = resTyp;
@@ -441,18 +459,24 @@ internal static bool /*_*/ Δbuiltin(this ж<Checker> Ꮡcheck, ж<operand> Ꮡx
             var y = args[1];
             bool special = default;
             {
-                var (ok, _) = Ꮡx.assignableTo(Ꮡcheck, new SliceжΔType(NewSlice(universeByte)), nil); if (ok) {
+                var (ok, _) = Ꮡx.assignableTo(Ꮡcheck, new SliceжType(NewSlice(universeByte)), nil); if (ok) {
                     special = true;
-                    foreach (var (_, u) in range<ΔType, ΔType>(typeset(y.typ).Invoke)) {
+                    // for _, u := range typeset(y.typ)
+                    var seqᴛ2 = typeset(y.typ);
+                    var rangeᴛ2 = new golib.RangeFuncState();
+                    seqᴛ2([GoFunc("(*Checker).builtin-range2")] (Type _Δp0, Type u) => {
+                        rangeᴛ2.Enter();
                         var (s, _) = u._<ж<Slice>>(ᐧ); if (s != nil && Identical(s.elem, universeByte)) {
                             // typeset ⊇ {[]byte}
                         } else if (u != nil && isString(u)) {
                             // typeset ⊇ {string}
                         } else {
                             special = false;
-                            break;
+                            return rangeᴛ2.Break();
                         }
-                    }
+                        return rangeᴛ2.Continue();
+                    });
+                    rangeᴛ2.Exit();
                 }
             }
 
@@ -462,14 +486,16 @@ internal static bool /*_*/ Δbuiltin(this ж<Checker> Ꮡcheck, ж<operand> Ꮡx
                 // in their respective type sets must have the same underlying slice type []E."
                 var (dstE, err) = sliceElem(Ꮡx);
                 if (err != nil) {
-                    Ꮡcheck.errorf(new operandжpositioner(Ꮡx), InvalidCopy, "invalid copy: %s", err.format(Ꮡcheck));
+                    var evalᴛ13 = err.format(Ꮡcheck);
+                    Ꮡcheck.errorf(new operandжpositioner(Ꮡx), InvalidCopy, "invalid copy: %s", evalᴛ13);
                     return default;
                 }
                 (var srcE, err) = sliceElem(y);
                 if (err != nil) {
                     // If we have a string, for a better error message proceed with byte element type.
                     if (!allString(y.typ)) {
-                        Ꮡcheck.errorf(new operandжpositioner(y), InvalidCopy, "invalid copy: %s", err.format(Ꮡcheck));
+                        var evalᴛ14 = err.format(Ꮡcheck);
+                        Ꮡcheck.errorf(new operandжpositioner(y), InvalidCopy, "invalid copy: %s", evalᴛ14);
                         return default;
                     }
                     srcE = universeByte;
@@ -481,10 +507,11 @@ internal static bool /*_*/ Δbuiltin(this ж<Checker> Ꮡcheck, ж<operand> Ꮡx
             }
 
             if (check.recordTypes()) {
-                check.recordBuiltinType(call.Fun, makeSig(new BasicжΔType(Typ[Int]), x.typ, y.typ));
+                var evalᴛ15 = makeSig(new BasicжType(Typ[Int]), x.typ, y.typ);
+                check.recordBuiltinType(call.Fun, evalᴛ15);
             }
             x.mode = value;
-            x.typ = new BasicжΔType(Typ[Int]);
+            x.typ = new BasicжType(Typ[Int]);
             break;
         }
         case var ᴛ when ᴛ == _Delete: {
@@ -492,8 +519,8 @@ internal static bool /*_*/ Δbuiltin(this ж<Checker> Ꮡcheck, ж<operand> Ꮡx
             // map_ must be a map type or a type parameter describing map types.
             // The key cannot be a type parameter for now.
             var map_ = x.typ;
-            ref var key = ref heap<ΔType>(out var Ꮡkey);
-            if (!underIs(map_, (ΔType u) => {
+            ref var key = ref heap<Type>(out var Ꮡkey);
+            if (!underIs(map_, [GoFunc("(*Checker).builtin.func7")] (Type u) => {
                 var (map_Δ1, _) = u._<ж<Map>>(ᐧ);
                 if (map_Δ1 == nil) {
                     Ꮡcheck.errorf(new operandжpositioner(Ꮡx), InvalidDelete, invalidArg + "%s is not a map", Ꮡx.OrTypedNil());
@@ -517,7 +544,8 @@ internal static bool /*_*/ Δbuiltin(this ж<Checker> Ꮡcheck, ж<operand> Ꮡx
 
             x.mode = novalue;
             if (check.recordTypes()) {
-                check.recordBuiltinType(call.Fun, makeSig(default, map_, key));
+                var evalᴛ16 = makeSig(default, map_, key);
+                check.recordBuiltinType(call.Fun, evalᴛ16);
             }
             break;
         }
@@ -531,14 +559,14 @@ internal static bool /*_*/ Δbuiltin(this ж<Checker> Ꮡcheck, ж<operand> Ꮡx
                     // an untyped constant number can always be considered
                     // as a complex constant
                     if (isNumeric(x.typ)) {
-                        x.typ = new BasicжΔType(Typ[ΔUntypedComplex]);
+                        x.typ = new BasicжType(Typ[ΔUntypedComplex]);
                     }
                 } else {
                     // an untyped non-constant argument may appear if
                     // it contains a (yet untyped non-constant) shift
                     // expression: convert it to complex128 which will
                     // result in an error (shift of complex value)
-                    Ꮡcheck.convertUntyped(Ꮡx, new BasicжΔType(Typ[Complex128]));
+                    Ꮡcheck.convertUntyped(Ꮡx, new BasicжType(Typ[Complex128]));
                     // x should be invalid now, but be conservative and check
                     if (x.mode == invalid) {
                         return default;
@@ -548,18 +576,18 @@ internal static bool /*_*/ Δbuiltin(this ж<Checker> Ꮡcheck, ж<operand> Ꮡx
 
             // the argument must be of complex type
             // (applyTypeFunc never calls f with a type parameter)
-            var f = ΔType (ΔType typ) => {
+            var f = [GoFunc("(*Checker).builtin.func8")] Type (Type typ) => {
                 assert(!isTypeParam(typ));
                 var (t, _) = typ.Underlying()._<ж<Basic>>(ᐧ); if (t != nil) {
                     switch (t.kind) {
                     case var ᴛ2 when ᴛ2 == Complex64: {
-                        return new BasicжΔType(Typ[Float32]);
+                        return new BasicжType(Typ[Float32]);
                     }
                     case var ᴛ2 when ᴛ2 == Complex128: {
-                        return new BasicжΔType(Typ[Float64]);
+                        return new BasicжType(Typ[Float64]);
                     }
                     case var ᴛ2 when ᴛ2 == ΔUntypedComplex: {
-                        return new BasicжΔType(Typ[ΔUntypedFloat]);
+                        return new BasicжType(Typ[ΔUntypedFloat]);
                     }}
                 }
                 return default;
@@ -577,16 +605,19 @@ internal static bool /*_*/ Δbuiltin(this ж<Checker> Ꮡcheck, ж<operand> Ꮡx
             // if the argument is a constant, the result is a constant
             if (x.mode == constant_) {
                 if (id == _Real) {
-                    x.val = constant.Real(x.val);
+                    var evalᴛ17 = constant.Real(x.val);
+                    x.val = evalᴛ17;
                 } else {
-                    x.val = constant.Imag(x.val);
+                    var evalᴛ18 = constant.Imag(x.val);
+                    x.val = evalᴛ18;
                 }
             } else {
                 x.mode = value;
             }
 
             if (check.recordTypes() && x.mode != constant_) {
-                check.recordBuiltinType(call.Fun, makeSig(resTyp, x.typ));
+                var evalᴛ19 = makeSig(resTyp, x.typ);
+                check.recordBuiltinType(call.Fun, evalᴛ19);
             }
 
             x.typ = resTyp;
@@ -602,7 +633,7 @@ internal static bool /*_*/ Δbuiltin(this ж<Checker> Ꮡcheck, ж<operand> Ꮡx
                 return default;
             }
 
-            var (u, err) = commonUnder(T, (ΔType _Δp0, ΔType uΔ1) => {
+            var (u, err) = commonUnder(T, [GoFunc("(*Checker).builtin.func9")] (Type _Δp0, Type uΔ1) => {
                 switch (uΔ1.type()) {
                 case ж<Slice> _:
                 case ж<Map> _:
@@ -617,7 +648,8 @@ internal static bool /*_*/ Δbuiltin(this ж<Checker> Ꮡcheck, ж<operand> Ꮡx
                 }}
             });
             if (err != nil) {
-                Ꮡcheck.errorf(new ast_Exprᴠpositioner(arg0), InvalidMake, invalidArg + "cannot make %s: %s", arg0, err.format(Ꮡcheck));
+                var evalᴛ20 = err.format(Ꮡcheck);
+                Ꮡcheck.errorf(new ast_Exprᴠpositioner(arg0), InvalidMake, invalidArg + "cannot make %s: %s", arg0, evalᴛ20);
                 return default;
             }
 
@@ -642,7 +674,7 @@ internal static bool /*_*/ Δbuiltin(this ж<Checker> Ꮡcheck, ж<operand> Ꮡx
                 return default;
             }
 
-            var types = slice<ΔType>([T]);
+            var types = slice<Type>([T]);
             slice<int64> sizes = default; // constant integer arguments, if any
             foreach (var (_, arg) in range(argList[1..])) {
                 var (typ, size) = Ꮡcheck.index(arg, -1); // ok to continue with typ == Typ[Invalid]
@@ -658,7 +690,8 @@ internal static bool /*_*/ Δbuiltin(this ж<Checker> Ꮡcheck, ж<operand> Ꮡx
             x.mode = value;
             x.typ = T;
             if (check.recordTypes()) {
-                check.recordBuiltinType(call.Fun, makeSig(x.typ, types.ꓸꓸꓸ));
+                var evalᴛ21 = makeSig(x.typ, types.ꓸꓸꓸ);
+                check.recordBuiltinType(call.Fun, evalᴛ21);
             }
             break;
         }
@@ -708,7 +741,7 @@ internal static bool /*_*/ Δbuiltin(this ж<Checker> Ꮡcheck, ж<operand> Ꮡx
             if (x.mode != constant_) {
                 x.mode = value;
                 // A value must not be untyped.
-                Ꮡcheck.assignment(Ꮡx, new InterfaceжΔType(ᏑemptyInterface), "argument to built-in "u8 + bin.name);
+                Ꮡcheck.assignment(Ꮡx, new InterfaceжType(ᏑemptyInterface), "argument to built-in "u8 + bin.name);
                 if (x.mode == invalid) {
                     return default;
                 }
@@ -720,11 +753,12 @@ internal static bool /*_*/ Δbuiltin(this ж<Checker> Ꮡcheck, ж<operand> Ꮡx
             }
 
             if (check.recordTypes() && x.mode != constant_) {
-                var types = new slice<ΔType>(nargs);
+                var types = new slice<Type>(nargs);
                 foreach (var i in range(len(types))) {
                     types[i] = x.typ;
                 }
-                check.recordBuiltinType(call.Fun, makeSig(x.typ, types.ꓸꓸꓸ));
+                var evalᴛ22 = makeSig(x.typ, types.ꓸꓸꓸ);
+                check.recordBuiltinType(call.Fun, evalᴛ22);
             }
             break;
         }
@@ -733,7 +767,7 @@ internal static bool /*_*/ Δbuiltin(this ж<Checker> Ꮡcheck, ж<operand> Ꮡx
             // (no argument evaluated yet)
             var arg = argList[0];
             Ꮡcheck.exprOrType(Ꮡx, arg, false);
-            Ꮡcheck.exclude(Ꮡx, (nuint)((nuint)(1 << (int)(novalue)) | (nuint)(1 << (int)(Δbuiltinᴛ))));
+            Ꮡcheck.exclude(Ꮡx, (nuint)((nuint)(1 << (int)(novalue)) | (nuint)(1 << (int)(Δbuiltin))));
             switch (x.mode) {
             case var ᴛ2 when ᴛ2 == invalid: {
                 return default;
@@ -760,9 +794,11 @@ internal static bool /*_*/ Δbuiltin(this ж<Checker> Ꮡcheck, ж<operand> Ꮡx
 
             var T = x.typ;
             x.mode = value;
-            x.typ = new PointerжΔType(NewPointer(T));
+            var evalᴛ23 = NewPointer(T);
+            x.typ = new PointerжType(evalᴛ23);
             if (check.recordTypes()) {
-                check.recordBuiltinType(call.Fun, makeSig(x.typ, T));
+                var evalᴛ24 = makeSig(x.typ, T);
+                check.recordBuiltinType(call.Fun, evalᴛ24);
             }
             break;
         }
@@ -781,23 +817,24 @@ internal static bool /*_*/ Δbuiltin(this ж<Checker> Ꮡcheck, ж<operand> Ꮡx
                 p[Ꮡcall] = true;
             }
 
-            Ꮡcheck.assignment(Ꮡx, new InterfaceжΔType(ᏑemptyInterface), argumentToPanicˢ);
+            Ꮡcheck.assignment(Ꮡx, new InterfaceжType(ᏑemptyInterface), argumentToPanicˢ);
             if (x.mode == invalid) {
                 return default;
             }
 
             x.mode = novalue;
             if (check.recordTypes()) {
-                check.recordBuiltinType(call.Fun, makeSig(default, new InterfaceжΔType(ᏑemptyInterface)));
+                var evalᴛ25 = makeSig(default, new InterfaceжType(ᏑemptyInterface));
+                check.recordBuiltinType(call.Fun, evalᴛ25);
             }
             break;
         }
         case var ᴛ when ᴛ == _Print || ᴛ == _Println: {
             // print(x, y, ...)
             // println(x, y, ...)
-            slice<ΔType> @params = default;
+            slice<Type> @params = default;
             if (nargs > 0) {
-                @params = new slice<ΔType>(nargs);
+                @params = new slice<Type>(nargs);
                 foreach (var (i, a) in range(args)) {
                     Ꮡcheck.assignment(a, default, "argument to built-in "u8 + predeclaredFuncs[id].name);
                     if (a.mode == invalid) {
@@ -809,16 +846,18 @@ internal static bool /*_*/ Δbuiltin(this ж<Checker> Ꮡcheck, ж<operand> Ꮡx
 
             x.mode = novalue;
             if (check.recordTypes()) {
-                check.recordBuiltinType(call.Fun, makeSig(default, @params.ꓸꓸꓸ));
+                var evalᴛ26 = makeSig(default, @params.ꓸꓸꓸ);
+                check.recordBuiltinType(call.Fun, evalᴛ26);
             }
             break;
         }
         case var ᴛ when ᴛ == _Recover: {
             // recover() interface{}
             x.mode = value;
-            x.typ = new InterfaceжΔType(ᏑemptyInterface);
+            x.typ = new InterfaceжType(ᏑemptyInterface);
             if (check.recordTypes()) {
-                check.recordBuiltinType(call.Fun, makeSig(x.typ));
+                var evalᴛ27 = makeSig(x.typ);
+                check.recordBuiltinType(call.Fun, evalᴛ27);
             }
             break;
         }
@@ -826,7 +865,7 @@ internal static bool /*_*/ Δbuiltin(this ж<Checker> Ꮡcheck, ж<operand> Ꮡx
             // unsafe.Add(ptr unsafe.Pointer, len IntegerType) unsafe.Pointer
             Ꮡcheck.verifyVersionf(new ast_Exprᴠpositioner(call.Fun), go1_17, "unsafe.Add");
 
-            Ꮡcheck.assignment(Ꮡx, new BasicжΔType(Typ[UnsafePointer]), argumentToUnsafeAddˢ);
+            Ꮡcheck.assignment(Ꮡx, new BasicжType(Typ[UnsafePointer]), argumentToUnsafeAddˢ);
             if (x.mode == invalid) {
                 return default;
             }
@@ -837,9 +876,10 @@ internal static bool /*_*/ Δbuiltin(this ж<Checker> Ꮡcheck, ж<operand> Ꮡx
             }
 
             x.mode = value;
-            x.typ = new BasicжΔType(Typ[UnsafePointer]);
+            x.typ = new BasicжType(Typ[UnsafePointer]);
             if (check.recordTypes()) {
-                check.recordBuiltinType(call.Fun, makeSig(x.typ, x.typ, y.typ));
+                var evalᴛ28 = makeSig(x.typ, x.typ, y.typ);
+                check.recordBuiltinType(call.Fun, evalᴛ28);
             }
             break;
         }
@@ -853,14 +893,17 @@ internal static bool /*_*/ Δbuiltin(this ж<Checker> Ꮡcheck, ж<operand> Ꮡx
             if (hasVarSize(x.typ, default)) {
                 x.mode = value;
                 if (check.recordTypes()) {
-                    check.recordBuiltinType(call.Fun, makeSig(new BasicжΔType(Typ[Uintptr]), x.typ));
+                    var evalᴛ29 = makeSig(new BasicжType(Typ[Uintptr]), x.typ);
+                    check.recordBuiltinType(call.Fun, evalᴛ29);
                 }
             } else {
                 x.mode = constant_;
-                x.val = constant.MakeInt64(check.conf.alignof(x.typ));
+                var evalᴛ30 = check.conf.alignof(x.typ);
+                var evalᴛ31 = constant.MakeInt64(evalᴛ30);
+                x.val = evalᴛ31;
                 // result is constant - no need to record signature
             }
-            x.typ = new BasicжΔType(Typ[Uintptr]);
+            x.typ = new BasicжType(Typ[Uintptr]);
             break;
         }
         case var ᴛ when ᴛ == _Offsetof: {
@@ -909,7 +952,8 @@ internal static bool /*_*/ Δbuiltin(this ж<Checker> Ꮡcheck, ж<operand> Ꮡx
                 if (x.mode == variable || indirect) {
                     mode = variable;
                 }
-                check.record(Ꮡ(new operand(mode, new ast.SelectorExprжExpr(selx), obj.Type(), default, 0)));
+                var evalᴛ32 = obj.Type();
+                check.record(Ꮡ(new operand(mode, new ast.SelectorExprжExpr(selx), evalᴛ32, default, 0)));
             }
 
             // The field offset is considered a variable even if the field is declared before
@@ -919,7 +963,9 @@ internal static bool /*_*/ Δbuiltin(this ж<Checker> Ꮡcheck, ж<operand> Ꮡx
             if (hasVarSize(@base, default)) {
                 x.mode = value;
                 if (check.recordTypes()) {
-                    check.recordBuiltinType(call.Fun, makeSig(new BasicжΔType(Typ[Uintptr]), obj.Type()));
+                    var evalᴛ33 = obj.Type();
+                    var evalᴛ34 = makeSig(new BasicжType(Typ[Uintptr]), evalᴛ33);
+                    check.recordBuiltinType(call.Fun, evalᴛ34);
                 }
             } else {
                 var offs = check.conf.offsetof(@base, index);
@@ -928,10 +974,11 @@ internal static bool /*_*/ Δbuiltin(this ж<Checker> Ꮡcheck, ж<operand> Ꮡx
                     return default;
                 }
                 x.mode = constant_;
-                x.val = constant.MakeInt64(offs);
+                var evalᴛ35 = constant.MakeInt64(offs);
+                x.val = evalᴛ35;
                 // result is constant - no need to record signature
             }
-            x.typ = new BasicжΔType(Typ[Uintptr]);
+            x.typ = new BasicжType(Typ[Uintptr]);
             break;
         }
         case var ᴛ when ᴛ == _Sizeof: {
@@ -944,7 +991,8 @@ internal static bool /*_*/ Δbuiltin(this ж<Checker> Ꮡcheck, ж<operand> Ꮡx
             if (hasVarSize(x.typ, default)) {
                 x.mode = value;
                 if (check.recordTypes()) {
-                    check.recordBuiltinType(call.Fun, makeSig(new BasicжΔType(Typ[Uintptr]), x.typ));
+                    var evalᴛ36 = makeSig(new BasicжType(Typ[Uintptr]), x.typ);
+                    check.recordBuiltinType(call.Fun, evalᴛ36);
                 }
             } else {
                 var size = check.conf.@sizeof(x.typ);
@@ -953,10 +1001,11 @@ internal static bool /*_*/ Δbuiltin(this ж<Checker> Ꮡcheck, ж<operand> Ꮡx
                     return default;
                 }
                 x.mode = constant_;
-                x.val = constant.MakeInt64(size);
+                var evalᴛ37 = constant.MakeInt64(size);
+                x.val = evalᴛ37;
                 // result is constant - no need to record signature
             }
-            x.typ = new BasicжΔType(Typ[Uintptr]);
+            x.typ = new BasicжType(Typ[Uintptr]);
             break;
         }
         case var ᴛ when ᴛ == _Slice: {
@@ -976,9 +1025,11 @@ internal static bool /*_*/ Δbuiltin(this ж<Checker> Ꮡcheck, ж<operand> Ꮡx
             }
 
             x.mode = value;
-            x.typ = new SliceжΔType(NewSlice(ptr.@base));
+            var evalᴛ38 = NewSlice(ptr.@base);
+            x.typ = new SliceжType(evalᴛ38);
             if (check.recordTypes()) {
-                check.recordBuiltinType(call.Fun, makeSig(x.typ, new PointerжΔType(ptr), y.typ));
+                var evalᴛ39 = makeSig(x.typ, new PointerжType(ptr), y.typ);
+                check.recordBuiltinType(call.Fun, evalᴛ39);
             }
             break;
         }
@@ -994,9 +1045,11 @@ internal static bool /*_*/ Δbuiltin(this ж<Checker> Ꮡcheck, ж<operand> Ꮡx
             }
 
             x.mode = value;
-            x.typ = new PointerжΔType(NewPointer(Δslice.elem));
+            var evalᴛ40 = NewPointer(Δslice.elem);
+            x.typ = new PointerжType(evalᴛ40);
             if (check.recordTypes()) {
-                check.recordBuiltinType(call.Fun, makeSig(x.typ, new SliceжΔType(Δslice)));
+                var evalᴛ41 = makeSig(x.typ, new SliceжType(Δslice));
+                check.recordBuiltinType(call.Fun, evalᴛ41);
             }
             break;
         }
@@ -1004,7 +1057,8 @@ internal static bool /*_*/ Δbuiltin(this ж<Checker> Ꮡcheck, ж<operand> Ꮡx
             // unsafe.String(ptr *byte, len IntegerType) string
             Ꮡcheck.verifyVersionf(new ast_Exprᴠpositioner(call.Fun), go1_20, "unsafe.String");
 
-            Ꮡcheck.assignment(Ꮡx, new PointerжΔType(NewPointer(universeByte)), argumentToUnsafeStringˢ);
+            var evalᴛ42 = NewPointer(universeByte);
+            Ꮡcheck.assignment(Ꮡx, new PointerжType(evalᴛ42), argumentToUnsafeStringˢ);
             if (x.mode == invalid) {
                 return default;
             }
@@ -1015,9 +1069,11 @@ internal static bool /*_*/ Δbuiltin(this ж<Checker> Ꮡcheck, ж<operand> Ꮡx
             }
 
             x.mode = value;
-            x.typ = new BasicжΔType(Typ[ΔString]);
+            x.typ = new BasicжType(Typ[String]);
             if (check.recordTypes()) {
-                check.recordBuiltinType(call.Fun, makeSig(x.typ, new PointerжΔType(NewPointer(universeByte)), y.typ));
+                var evalᴛ43 = NewPointer(universeByte);
+                var evalᴛ44 = makeSig(x.typ, new PointerжType(evalᴛ43), y.typ);
+                check.recordBuiltinType(call.Fun, evalᴛ44);
             }
             break;
         }
@@ -1025,15 +1081,17 @@ internal static bool /*_*/ Δbuiltin(this ж<Checker> Ꮡcheck, ж<operand> Ꮡx
             // unsafe.StringData(str string) *byte
             Ꮡcheck.verifyVersionf(new ast_Exprᴠpositioner(call.Fun), go1_20, "unsafe.StringData");
 
-            Ꮡcheck.assignment(Ꮡx, new BasicжΔType(Typ[ΔString]), argumentToUnsafeˢ);
+            Ꮡcheck.assignment(Ꮡx, new BasicжType(Typ[String]), argumentToUnsafeˢ);
             if (x.mode == invalid) {
                 return default;
             }
 
             x.mode = value;
-            x.typ = new PointerжΔType(NewPointer(universeByte));
+            var evalᴛ45 = NewPointer(universeByte);
+            x.typ = new PointerжType(evalᴛ45);
             if (check.recordTypes()) {
-                check.recordBuiltinType(call.Fun, makeSig(x.typ, new BasicжΔType(Typ[ΔString])));
+                var evalᴛ46 = makeSig(x.typ, new BasicжType(Typ[String]));
+                check.recordBuiltinType(call.Fun, evalᴛ46);
             }
             break;
         }
@@ -1063,7 +1121,8 @@ internal static bool /*_*/ Δbuiltin(this ж<Checker> Ꮡcheck, ж<operand> Ꮡx
             // Note: trace is only available in self-test mode.
             // (no argument evaluated yet)
             if (nargs == 0) {
-                Ꮡcheck.dump(vTraceWithoutArgumentsˢ, call.Pos());
+                var evalᴛ47 = call.Pos();
+                Ꮡcheck.dump(vTraceWithoutArgumentsˢ, evalᴛ47);
                 x.mode = novalue;
                 break;
             }
@@ -1071,7 +1130,8 @@ internal static bool /*_*/ Δbuiltin(this ж<Checker> Ꮡcheck, ж<operand> Ꮡx
             var x1 = Ꮡx;
             foreach (var (_, arg) in range(argList)) {
                 Ꮡcheck.rawExpr(nil, x1, arg, default, false); // permit trace for types, e.g.: new(trace(T))
-                Ꮡcheck.dump("%v: %s", x1.Pos(), x1.OrTypedNil());
+                var evalᴛ48 = x1.Pos();
+                Ꮡcheck.dump("%v: %s", evalᴛ48, x1.OrTypedNil());
                 x1 = Ꮡt; // use incoming x only for first argument
             }
             if (x.mode == invalid) {
@@ -1094,26 +1154,44 @@ internal static bool /*_*/ Δbuiltin(this ж<Checker> Ꮡcheck, ж<operand> Ꮡx
 
 // sliceElem returns the slice element type for a slice operand x
 // or a type error if x is not a slice (or a type set of slices).
-internal static (ΔType, ж<typeError>) sliceElem(ж<operand> Ꮡx) {
+internal static (Type, ж<typeError>) sliceElem(ж<operand> Ꮡx) {
     ref var x = ref Ꮡx.DerefOrNull();
 
-    ΔType E = default;
-    foreach (var (_, u) in range<ΔType, ΔType>(typeset(x.typ).Invoke)) {
+    ref var retᴛ1 = ref heap<Type>(out var Ꮡretᴛ1);
+    ref var retᴛ2 = ref heap<ж<typeError>>(out var Ꮡretᴛ2);
+    ref var E = ref heap<Type>(out var ᏑE);
+    // for _, u := range typeset(x.typ)
+    var seqᴛ1 = typeset(x.typ);
+    var rangeᴛ1 = new golib.RangeFuncState();
+    nint nextᴛ1 = default;
+    seqᴛ1([GoFunc("sliceElem-range1")] (Type _Δp0, Type u) => {
+        rangeᴛ1.Enter();
         var (s, _) = u._<ж<Slice>>(ᐧ);
         if (s == nil) {
-            if (x.isNil()) {
+            if (Ꮡx.Value.isNil()) {
                 // Printing x in this case would just print "nil".
                 // Special case this so we can emphasize "untyped".
-                return (default, typeErrorf("argument must be a slice; have untyped nil"));
+                (Ꮡretᴛ1.ValueSlot, Ꮡretᴛ2.ValueSlot) = (default, typeErrorf("argument must be a slice; have untyped nil"));
+                nextᴛ1 = -1;
+                return rangeᴛ1.Break();
             } else {
-                return (default, typeErrorf("argument must be a slice; have %s", Ꮡx.OrTypedNil()));
+                (Ꮡretᴛ1.ValueSlot, Ꮡretᴛ2.ValueSlot) = (default, typeErrorf("argument must be a slice; have %s", Ꮡx.OrTypedNil()));
+                nextᴛ1 = -1;
+                return rangeᴛ1.Break();
             }
         }
-        if (E == nil) {
-            E = s.elem;
-        } else if (!Identical(E, s.elem)) {
-            return (default, typeErrorf("mismatched slice element types %s and %s in %s", E, s.elem, Ꮡx.OrTypedNil()));
+        if (ᏑE.ValueSlot == nil) {
+            ᏑE.ValueSlot = s.elem;
+        } else if (!Identical(ᏑE.ValueSlot, s.elem)) {
+            (Ꮡretᴛ1.ValueSlot, Ꮡretᴛ2.ValueSlot) = (default, typeErrorf("mismatched slice element types %s and %s in %s", ᏑE.ValueSlot, s.elem, Ꮡx.OrTypedNil()));
+            nextᴛ1 = -1;
+            return rangeᴛ1.Break();
         }
+        return rangeᴛ1.Continue();
+    });
+    rangeᴛ1.Exit();
+    if (nextᴛ1 == -1) {
+        return (retᴛ1, retᴛ2);
     }
     return (E, default);
 }
@@ -1121,7 +1199,7 @@ internal static (ΔType, ж<typeError>) sliceElem(ж<operand> Ꮡx) {
 // hasVarSize reports if the size of type t is variable due to type parameters
 // or if the type is infinitely-sized due to a cycle for which the type has not
 // yet been checked.
-internal static bool /*varSized*/ hasVarSize(ΔType t, map<ж<Named>, bool> seen) {
+internal static bool /*varSized*/ hasVarSize(Type t, map<ж<Named>, bool> seen) {
     bool varSized = default;
     GoFrame ᒐ = default;
     try {
@@ -1139,7 +1217,7 @@ internal static bool /*varSized*/ hasVarSize(ΔType t, map<ж<Named>, bool> seen
                 seen[named] = true; // possibly cyclic until proven otherwise
                 var namedʗ1 = named;
                 var seenʗ1 = seen;
-                defer(() => {
+                defer([GoFunc("hasVarSize.func1")] () => {
                     seenʗ1[namedʗ1] = varSized; // record final determination for named
                 }, ref ᒐ);
             }
@@ -1181,7 +1259,7 @@ internal static bool /*varSized*/ hasVarSize(ΔType t, map<ж<Named>, bool> seen
 // of x. If any of these applications of f return nil,
 // applyTypeFunc returns nil.
 // If x is not a type parameter, the result is f(x).
-internal static ΔType applyTypeFunc(this ж<Checker> Ꮡcheck, Func<ΔType, ΔType> f, ж<operand> Ꮡx, builtinId id) {
+internal static Type applyTypeFunc⁔(/*this*/ ж<Checker> Ꮡcheck, Func<Type, Type> f, ж<operand> Ꮡx, builtinId id) {
     ref var check = ref Ꮡcheck.DerefOrNull();
     ref var x = ref Ꮡx.DerefOrNull();
 
@@ -1189,13 +1267,14 @@ internal static ΔType applyTypeFunc(this ж<Checker> Ꮡcheck, Func<ΔType, ΔT
         var (tp, _) = Unalias(x.typ)._<ж<TypeParam>>(ᐧ); if (tp != nil) {
             // Test if t satisfies the requirements for the argument
             // type and collect possible result types at the same time.
-            ref var terms = ref heap<slice<ж<ΔTerm>>>(out var Ꮡterms);
-            if (!tp.@is((ж<Δterm> t) => {
+            ref var terms = ref heap<slice<ж<Term>>>(out var Ꮡterms);
+            if (!tp.@is([GoFunc("(*Checker).applyTypeFunc.func1")] (ж<term> t) => {
                 if (t == nil) {
                     return false;
                 }
                 var r = f(t.typ); if (r != nil) {
-                    Ꮡterms.ValueSlot = append(Ꮡterms.ValueSlot, NewTerm(t.tilde, r));
+                    var evalᴛ1 = NewTerm(t.tilde, r);
+                    Ꮡterms.ValueSlot = append(Ꮡterms.ValueSlot, evalᴛ1);
                     return true;
                 }
                 return false;
@@ -1231,10 +1310,10 @@ internal static ΔType applyTypeFunc(this ж<Checker> Ꮡcheck, Func<ΔType, ΔT
             // The type parameter is placed in the current package so export/import
             // works as expected.
             var tpar = NewTypeName(nopos, check.pkg, tp.obj.name, default);
-            var ptyp = Ꮡcheck.newTypeParam(tpar, new InterfaceжΔType(NewInterfaceType(default, slice<ΔType>([new UnionжΔType(NewUnion(terms))])))); // assigns type to tpar as a side-effect
+            var ptyp = Ꮡcheck.newTypeParam(tpar, new InterfaceжType(NewInterfaceType(default, slice<Type>([new UnionжType(NewUnion(terms))])))); // assigns type to tpar as a side-effect
             ptyp.index = tp.index;
 
-            return new TypeParamжΔType(ptyp);
+            return new TypeParamжType(ptyp);
         }
     }
 
@@ -1243,12 +1322,13 @@ internal static ΔType applyTypeFunc(this ж<Checker> Ꮡcheck, Func<ΔType, ΔT
 
 // makeSig makes a signature for the given argument and result types.
 // Default types are used for untyped arguments, and res may be nil.
-internal static ж<ΔSignature> makeSig(ΔType res, params ꓸꓸꓸType argsʗp) {
+internal static ж<Signature> makeSig(Type res, params ꓸꓸꓸType argsʗp) {
     var args = argsʗp.sslice();
 
     var list = new slice<ж<Var>>(len(args));
     foreach (var (i, param) in range(args)) {
-        list[i] = NewParam(nopos, nil, ""u8, Default(param));
+        var evalᴛ1 = Default(param);
+        list[i] = NewParam(nopos, nil, ""u8, evalᴛ1);
     }
     var @params = NewTuple(list.ꓸꓸꓸ);
     ж<Tuple> result = default;
@@ -1256,15 +1336,15 @@ internal static ж<ΔSignature> makeSig(ΔType res, params ꓸꓸꓸType argsʗp
         assert(!isUntyped(res));
         result = NewTuple(newVar(ResultVar, nopos, nil, ""u8, res));
     }
-    return Ꮡ(new ΔSignature(@params: @params, results: result));
+    return Ꮡ(new Signature(@params: @params, results: result));
 }
 
 // arrayPtrDeref returns A if typ is of the form *A and A is an array;
 // otherwise it returns typ.
-internal static ΔType arrayPtrDeref(ΔType typ) {
+internal static Type arrayPtrDeref(Type typ) {
     var (p, ok) = Unalias(typ)._<ж<Pointer>>(ᐧ); if (ok) {
         var (a, _) = p.@base.Underlying()._<ж<Array>>(ᐧ); if (a != nil) {
-            return new ArrayжΔType(a);
+            return new ArrayжType(a);
         }
     }
     return typ;

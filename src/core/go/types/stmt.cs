@@ -19,7 +19,7 @@ internal static ref readonly @string missingReturnˢ => ref missingReturnˢᵇ;
 private static readonly @string missingReturnˢᵇ = "missing return"u8;
 
 // decl may be nil
-internal static void funcBody(this ж<Checker> Ꮡcheck, ж<declInfo> decl, @string name, ж<ΔSignature> Ꮡsig, ж<ast.BlockStmt> Ꮡbody, constant.Value iota) {
+internal static void funcBody⁔(/*this*/ ж<Checker> Ꮡcheck, ж<declInfo> decl, @string name, ж<Signature> Ꮡsig, ж<ast.BlockStmt> Ꮡbody, constant.Value iota) {
     GoFrame ᒐ = default;
     try {
         ref var check = ref Ꮡcheck.DerefOrNull();
@@ -31,12 +31,13 @@ internal static void funcBody(this ж<Checker> Ꮡcheck, ж<declInfo> decl, @str
         }
 
         if (check.conf._Trace) {
-            Ꮡcheck.trace(body.Pos(), "-- %s: %s", name, Ꮡsig.OrTypedNil());
+            var evalᴛ1 = body.Pos();
+            Ꮡcheck.trace(evalᴛ1, "-- %s: %s", name, Ꮡsig.OrTypedNil());
         }
 
         // save/restore current environment and set up function environment
         // (and use 0 indentation at function start)
-        defer((environment env, nint indent) => {
+        defer([GoFunc("(*Checker).funcBody.func1")] (environment env, nint indent) => {
             Ꮡcheck.Value.environment = env;
             Ꮡcheck.Value.indent = indent;
         }, Ꮡcheck.Value.environment, Ꮡcheck.Value.indent, ref ᒐ);
@@ -67,12 +68,12 @@ internal static void funcBody(this ж<Checker> Ꮡcheck, ж<declInfo> decl, @str
     finally { ᒐ.Run(); }
 }
 
-internal static void usage(this ж<Checker> Ꮡcheck, ж<ΔScope> Ꮡscope) {
+internal static void usage⁔(/*this*/ ж<Checker> Ꮡcheck, ж<Scope> Ꮡscope) {
     ref var check = ref Ꮡcheck.DerefOrNull();
     ref var scope = ref Ꮡscope.DerefOrNull();
     var unusedᴷ = new stackAppend<ж<Var>>();
 
-    bool needUse(VarKind kind) => !(kind == RecvVar || kind == ParamVar || kind == ResultVar);
+    [GoFunc("(*Checker).usage.func1")] bool needUse(VarKind kind) => !(kind == RecvVar || kind == ParamVar || kind == ResultVar);
     slice<ж<Var>> unused = default;
     foreach (var (name, vᴛ1) in scope.elems) {
         var elem = vᴛ1;
@@ -82,7 +83,7 @@ internal static void usage(this ж<Checker> Ꮡcheck, ж<ΔScope> Ꮡscope) {
             unused = append(unusedᴷ, unused, v);
         }
     }
-    slices.SortFunc(unused, (ж<Var> a, ж<Var> b) => cmpPos(a.pos, b.pos));
+    slices.SortFunc(unused, [GoFunc("(*Checker).usage.func2")] (ж<Var> a, ж<Var> b) => cmpPos(a.pos, b.pos));
     foreach (var (_, v) in range(unused)) {
         Ꮡcheck.softErrorf(new Varжpositioner(v), UnusedVar, "declared and not used: %s", v.name);
     }
@@ -111,7 +112,7 @@ internal static stmtContext fallthroughOk => 4;
 internal static stmtContext finalSwitchCase => 8;
 internal static stmtContext inTypeSwitch => 16;
 
-internal static void simpleStmt(this ж<Checker> Ꮡcheck, ast.Stmt s) {
+internal static void simpleStmt⁔(/*this*/ ж<Checker> Ꮡcheck, ast.Stmt s) {
     if (s != nil) {
         Ꮡcheck.stmt(0, s);
     }
@@ -126,7 +127,7 @@ internal static slice<ast.Stmt> trimTrailingEmptyStmts(slice<ast.Stmt> list) {
     return default;
 }
 
-internal static void stmtList(this ж<Checker> Ꮡcheck, stmtContext ctxt, slice<ast.Stmt> list) {
+internal static void stmtList⁔(/*this*/ ж<Checker> Ꮡcheck, stmtContext ctxt, slice<ast.Stmt> list) {
     var ok = (stmtContext)(ctxt & fallthroughOk) != 0;
     stmtContext inner = (stmtContext)(ctxt & ~fallthroughOk);
     list = trimTrailingEmptyStmts(list); // trailing empty statements are "invisible" to fallthrough analysis
@@ -143,7 +144,7 @@ internal static void stmtList(this ж<Checker> Ꮡcheck, stmtContext ctxt, slice
 internal static ref readonly @string caseCommunicationClauseˢ => ref caseCommunicationClauseˢᵇ;
 private static readonly @string caseCommunicationClauseˢᵇ = "case/communication clause expected"u8;
 
-internal static void multipleDefaults(this ж<Checker> Ꮡcheck, slice<ast.Stmt> list) {
+internal static void multipleDefaults⁔(/*this*/ ж<Checker> Ꮡcheck, slice<ast.Stmt> list) {
     ref var check = ref Ꮡcheck.DerefOrNull();
 
     ast.Stmt first = default;
@@ -169,7 +170,8 @@ internal static void multipleDefaults(this ж<Checker> Ꮡcheck, slice<ast.Stmt>
         }}
         if (d != nil) {
             if (first != nil) {
-                Ꮡcheck.errorf(new ast_Stmtᴠpositioner(d), DuplicateDefault, "multiple defaults (first at %s)", check.fset.Position(first.Pos()));
+                var evalᴛ1 = first.Pos();
+                Ꮡcheck.errorf(new ast_Stmtᴠpositioner(d), DuplicateDefault, "multiple defaults (first at %s)", check.fset.Position(evalᴛ1));
             } else {
                 first = d;
             }
@@ -177,13 +179,15 @@ internal static void multipleDefaults(this ж<Checker> Ꮡcheck, slice<ast.Stmt>
     }
 }
 
-internal static void openScope(this ref Checker check, ast.Node node, @string comment) {
-    var scope = NewScope(check.scope, node.Pos(), node.End(), comment);
+internal static void openScope⁔(/*this*/ ref Checker check, ast.Node node, @string comment) {
+    var evalᴛ1 = node.Pos();
+    var evalᴛ2 = node.End();
+    var scope = NewScope(check.scope, evalᴛ1, evalᴛ2, comment);
     check.recordScope(node, scope);
     check.scope = scope;
 }
 
-internal static void closeScope(this ref Checker check) {
+internal static void closeScope⁔(/*this*/ ref Checker check) {
     check.scope = check.scope.Parent();
 }
 
@@ -201,12 +205,12 @@ private static readonly @string requiresFunctionCallNotˢᵇ = "requires functio
 internal static ref readonly @string discardsResultOfˢ => ref discardsResultOfˢᵇ;
 private static readonly @string discardsResultOfˢᵇ = "discards result of"u8;
 
-internal static void suspendedCall(this ж<Checker> Ꮡcheck, @string keyword, ж<ast.CallExpr> call) {
+internal static void suspendedCall⁔(/*this*/ ж<Checker> Ꮡcheck, @string keyword, ж<ast.CallExpr> call) {
     ref var x = ref heap(new operand(), out var Ꮡx);
     @string msg = default;
     errors.Code code = default;
     switch (Ꮡcheck.rawExpr(nil, Ꮡx, new ast.CallExprжExpr(call), default, false)) {
-    case var ᴛ when ᴛ == Δconversion: {
+    case var ᴛ when ᴛ == conversion: {
         msg = requiresFunctionCallNotˢ;
         code = InvalidDefer;
         if (keyword == "go"u8) {
@@ -261,7 +265,7 @@ internal static any goVal(constant.Value val) {
         }
         break;
     }
-    case var ᴛ when ᴛ == constant.ΔString: {
+    case var ᴛ when ᴛ == constant.String: {
         return constant.StringVal(val);
     }}
     return default;
@@ -276,11 +280,11 @@ internal static any goVal(constant.Value val) {
 partial struct valueMap /*map[any, slice<valueType>]*/; // underlying Go value -> valueType
 
 partial struct valueType {
-    internal tokenꓸPos pos;
-    internal ΔType typ;
+    internal token.Pos pos;
+    internal Type typ;
 }
 
-internal static void caseValues(this ж<Checker> Ꮡcheck, ж<operand> Ꮡx, slice<ast.Expr> values, valueMap seen) {
+internal static void caseValues⁔(/*this*/ ж<Checker> Ꮡcheck, ж<operand> Ꮡx, slice<ast.Expr> values, valueMap seen) {
     ref var x = ref Ꮡx.DerefOrNull();
 
 L:
@@ -316,7 +320,8 @@ L:
                     goto continue_L;
                 }
             }
-            seen[val] = append(seen[val], new valueType(v.Pos(), v.typ));
+            var evalᴛ1 = v.Pos();
+            seen[val] = append(seen[val], new valueType(evalᴛ1, v.typ));
         }
 continue_L:;
     }
@@ -324,7 +329,7 @@ break_L:;
 }
 
 // isNil reports whether the expression e denotes the predeclared value nil.
-internal static bool isNil(this ref Checker check, ast.Expr e) {
+internal static bool isNil⁔(/*this*/ ref Checker check, ast.Expr e) {
     // The only way to express the nil value is by literally writing nil (possibly in parentheses).
     var (name, _) = ast.Unparen(e)._<ж<ast.Ident>>(ᐧ); if (name != nil) {
         var (_, ok) = check.environment.lookup(name.Name)._<ж<Nil>>(ᐧ);
@@ -354,11 +359,11 @@ internal static bool isNil(this ref Checker check, ast.Expr e) {
 // If there is exactly one type expression, T is the type of that expression. If there
 // are multiple type expressions, or if predeclared nil is among the types, the result
 // is the type of x. If x is invalid (nil), the result is the invalid type.
-internal static ΔType caseTypes(this ж<Checker> Ꮡcheck, ж<operand> Ꮡx, slice<ast.Expr> types, map<ΔType, ast.Expr> seen) {
+internal static Type caseTypes⁔(/*this*/ ж<Checker> Ꮡcheck, ж<operand> Ꮡx, slice<ast.Expr> types, map<Type, ast.Expr> seen) {
     ref var check = ref Ꮡcheck.DerefOrNull();
     ref var x = ref Ꮡx.DerefOrNull();
 
-    ΔType T = default;
+    Type T = default;
     ref var dummy = ref heap(new operand(), out var Ꮡdummy);
 L:
     foreach (var (_, e) in range(types)) {
@@ -379,7 +384,7 @@ L:
                 // talk about "case" rather than "type" because of nil case
                 @string Ts = nilˢ2;
                 if (T != nil) {
-                    Ts = TypeString(T, new Func<ж<Package>, @string>(Ꮡcheck.qualifier));
+                    Ts = TypeString(T, new Qualifier(Ꮡcheck.qualifier));
                 }
                 var err = Ꮡcheck.newError(DuplicateCase);
                 err.addf(new ast_Exprᴠpositioner(e), "duplicate case %s in type switch", Ts);
@@ -399,7 +404,7 @@ break_L:;
     // spec: "In clauses with a case listing exactly one type, the variable has that type;
     // otherwise, the variable has the type of the expression in the TypeSwitchGuard.
     if (len(types) != 1 || T == nil) {
-        T = new BasicжΔType(Typ[Invalid]);
+        T = new BasicжType(Typ[Invalid]);
         if (Ꮡx != nil) {
             T = x.typ;
         }
@@ -411,11 +416,11 @@ break_L:;
 
 // TODO(gri) Once we are certain that typeHash is correct in all situations, use this version of caseTypes instead.
 // (Currently it may be possible that different types have identical names and import paths due to ImporterFrom.)
-internal static ΔType caseTypes_currently_unused(this ж<Checker> Ꮡcheck, ж<operand> Ꮡx, ж<Interface> xtyp, slice<ast.Expr> types, map<@string, ast.Expr> seen) {
+internal static Type caseTypes_currently_unused⁔(/*this*/ ж<Checker> Ꮡcheck, ж<operand> Ꮡx, ж<Interface> xtyp, slice<ast.Expr> types, map<@string, ast.Expr> seen) {
     ref var check = ref Ꮡcheck.DerefOrNull();
     ref var x = ref Ꮡx.DerefOrNull();
 
-    ΔType T = default;
+    Type T = default;
     ref var dummy = ref heap(new operand(), out var Ꮡdummy);
 L:
     foreach (var (_, e) in range(types)) {
@@ -439,7 +444,7 @@ L:
                 // talk about "case" rather than "type" because of nil case
                 @string Ts = nilˢ2;
                 if (T != nil) {
-                    Ts = TypeString(T, new Func<ж<Package>, @string>(Ꮡcheck.qualifier));
+                    Ts = TypeString(T, new Qualifier(Ꮡcheck.qualifier));
                 }
                 var err = Ꮡcheck.newError(DuplicateCase);
                 err.addf(new ast_Exprᴠpositioner(e), "duplicate case %s in type switch", Ts);
@@ -459,7 +464,7 @@ break_L:;
     // spec: "In clauses with a case listing exactly one type, the variable has that type;
     // otherwise, the variable has the type of the expression in the TypeSwitchGuard.
     if (len(types) != 1 || T == nil) {
-        T = new BasicжΔType(Typ[Invalid]);
+        T = new BasicжType(Typ[Invalid]);
         if (Ꮡx != nil) {
             T = x.typ;
         }
@@ -522,7 +527,7 @@ internal static ref readonly @string invalidStatementˢ => ref invalidStatement�
 private static readonly @string invalidStatementˢᵇ = "invalid statement"u8;
 
 // stmt typechecks statement s.
-internal static void stmt(this ж<Checker> Ꮡcheck, stmtContext ctxt, ast.Stmt s) {
+internal static void stmt⁔(/*this*/ ж<Checker> Ꮡcheck, stmtContext ctxt, ast.Stmt s) {
     GoFrame ᒐ = default;
     try {
         ref var check = ref Ꮡcheck.DerefOrNull();
@@ -530,7 +535,7 @@ internal static void stmt(this ж<Checker> Ꮡcheck, stmtContext ctxt, ast.Stmt 
 
         // statements must end with the same top scope as they started with
         if (debug) {
-            defer((ж<ΔScope> scope) => {
+            defer([GoFunc("(*Checker).stmt.func1")] (ж<Scope> scope) => {
                 // don't check if code is panicking
                 var p = recover(); if (p != nil) {
                     throw panic(p);
@@ -578,7 +583,7 @@ internal static void stmt(this ж<Checker> Ꮡcheck, stmtContext ctxt, ast.Stmt 
                 code = UnusedExpr;
                 break;
             }
-            case var ᴛ when ᴛ == Δbuiltinᴛ: {
+            case var ᴛ when ᴛ == Δbuiltin: {
                 msg = mustBeCalledˢ;
                 code = UncalledBuiltin;
                 break;
@@ -599,7 +604,8 @@ internal static void stmt(this ж<Checker> Ꮡcheck, stmtContext ctxt, ast.Stmt 
             if (ch.mode == invalid || val.mode == invalid) {
                 return;
             }
-            var elem = Ꮡcheck.chanElem(inNode(new ast.SendStmtжNode(sΔ1), sΔ1.Arrow), Ꮡch, false); if (elem != nil) {
+            var evalᴛ1 = inNode(new ast.SendStmtжNode(sΔ1), sΔ1.Arrow);
+            var elem = Ꮡcheck.chanElem(evalᴛ1, Ꮡch, false); if (elem != nil) {
                 Ꮡcheck.assignment(Ꮡval, elem, sendˢ);
             }
             break;
@@ -616,7 +622,8 @@ internal static void stmt(this ж<Checker> Ꮡcheck, stmtContext ctxt, ast.Stmt 
                 break;
             }
             default: {
-                Ꮡcheck.errorf(inNode(new ast.IncDecStmtжNode(sΔ1), sΔ1.TokPos), InvalidSyntaxTree, "unknown inc/dec operation %s", sΔ1.Tok);
+                var evalᴛ2 = inNode(new ast.IncDecStmtжNode(sΔ1), sΔ1.TokPos);
+                Ꮡcheck.errorf(evalᴛ2, InvalidSyntaxTree, "unknown inc/dec operation %s", sΔ1.Tok);
                 return;
             }}
 
@@ -646,7 +653,8 @@ internal static void stmt(this ж<Checker> Ꮡcheck, stmtContext ctxt, ast.Stmt 
                     return;
                 }
                 if (sΔ1.Tok == token.DEFINE) {
-                    Ꮡcheck.shortVarDecl(inNode(new ast.AssignStmtжNode(sΔ1), sΔ1.TokPos), sΔ1.Lhs, sΔ1.Rhs);
+                    var evalᴛ3 = inNode(new ast.AssignStmtжNode(sΔ1), sΔ1.TokPos);
+                    Ꮡcheck.shortVarDecl(evalᴛ3, sΔ1.Lhs, sΔ1.Rhs);
                 } else {
                     // regular assignment
                     Ꮡcheck.assignVars(sΔ1.Lhs, sΔ1.Rhs);
@@ -656,7 +664,8 @@ internal static void stmt(this ж<Checker> Ꮡcheck, stmtContext ctxt, ast.Stmt 
             default: {
                 // assignment operations
                 if (len(sΔ1.Lhs) != 1 || len(sΔ1.Rhs) != 1) {
-                    Ꮡcheck.errorf(inNode(new ast.AssignStmtжNode(sΔ1), sΔ1.TokPos), MultiValAssignOp, "assignment operation %s requires single-valued expressions", sΔ1.Tok);
+                    var evalᴛ4 = inNode(new ast.AssignStmtжNode(sΔ1), sΔ1.TokPos);
+                    Ꮡcheck.errorf(evalᴛ4, MultiValAssignOp, "assignment operation %s requires single-valued expressions", sΔ1.Tok);
                     return;
                 }
                 token.Token op = assignOp(sΔ1.Tok);
@@ -809,7 +818,7 @@ internal static void stmt(this ж<Checker> Ꮡcheck, stmtContext ctxt, ast.Stmt 
                 // spec: "A missing switch expression is
                 // equivalent to the boolean value true."
                 x.mode = constant_;
-                x.typ = new BasicжΔType(Typ[Bool]);
+                x.typ = new BasicжType(Typ[Bool]);
                 x.val = constant.MakeBool(true);
                 x.expr = new ast.IdentжExpr(Ꮡ(new ast.Ident(NamePos: sΔ1.Body.Lbrace, Name: "true")));
             }
@@ -911,8 +920,8 @@ internal static void stmt(this ж<Checker> Ꮡcheck, stmtContext ctxt, ast.Stmt 
 
             Ꮡcheck.multipleDefaults(sΔ1.Body.List);
 
-            slice<ж<Var>> lhsVars = default;       // list of implicitly declared lhs variables
-            var seen = new map<ΔType, ast.Expr>(); // map of seen types to positions
+            slice<ж<Var>> lhsVars = default;      // list of implicitly declared lhs variables
+            var seen = new map<Type, ast.Expr>(); // map of seen types to positions
             foreach (var (_, sΔ2) in range(sΔ1.Body.List)) {
                 var (clause, _) = sΔ2._<ж<ast.CaseClause>>(ᐧ);
                 if (clause == nil) {
@@ -942,7 +951,7 @@ internal static void stmt(this ж<Checker> Ꮡcheck, stmtContext ctxt, ast.Stmt 
             // variable type underfoot.)
             if (lhs != nil) {
                 bool used = default;
-                lhsVars = move2heap(lhsVarsᴷ, lhsVars);
+                lhsVars = builtin.move2heap(lhsVarsᴷ, lhsVars);
                 foreach (var (_, v) in range(lhsVars)) {
                     if (check.usedVars[v]) {
                         used = true;
@@ -1036,7 +1045,8 @@ internal static void stmt(this ж<Checker> Ꮡcheck, stmtContext ctxt, ast.Stmt 
         }
         case ж<ast.RangeStmt> sΔ1: {
             inner |= (stmtContext)((stmtContext)(breakOk | continueOk));
-            Ꮡcheck.rangeStmt(inner, sΔ1, inNode(new ast.RangeStmtжNode(sΔ1), sΔ1.TokPos), sΔ1.Key, (~sΔ1).Value, default, sΔ1.X, sΔ1.Tok == token.DEFINE);
+            var evalᴛ5 = inNode(new ast.RangeStmtжNode(sΔ1), sΔ1.TokPos);
+            Ꮡcheck.rangeStmt(inner, sΔ1, evalᴛ5, sΔ1.Key, (~sΔ1).Value, default, sΔ1.X, sΔ1.Tok == token.DEFINE);
             break;
         }
         default: {

@@ -17,7 +17,7 @@ using unix = @internal.syscall.unix_package;
 using runtime = runtime_package;
 using Δsync = sync_package;
 using syscall = syscall_package;
-/* blank import: unsafe_package (side effects only; no using emitted — a `using _` alias hijacks C# discards) */ // for linkname
+/* import _ "unsafe" (nothing to initialize) */ // for linkname
 using @internal.syscall;
 
 partial class os_package {
@@ -85,7 +85,7 @@ private static readonly @string waitidˢᵇ = "waitid"u8;
 
 // pidfdWait waits for the process to complete,
 // and updates the process status to done.
-internal static (ж<ProcessState>, error) pidfdWait(this ж<Process> Ꮡp) {
+internal static (ж<ProcessState>, error) pidfdWait⁔(/*this*/ ж<Process> Ꮡp) {
     GoFrame ᒐ = default;
     bool ᒐd1 = false;
     try {
@@ -111,7 +111,7 @@ internal static (ж<ProcessState>, error) pidfdWait(this ж<Process> Ꮡp) {
 
         ref var info = ref heap(new unix.SiginfoChild(), out var Ꮡinfo);
         ref var rusage = ref heap(new syscall.Rusage(), out var Ꮡrusage);
-        var err = ignoringEINTR(() => unix.Waitid(unix.P_PIDFD, (nint)handle, Ꮡinfo, syscall.WEXITED, Ꮡrusage));
+        var err = ignoringEINTR([GoFunc("(*Process).pidfdWait.func1")] () => unix.Waitid(unix.P_PIDFD, (nint)handle, Ꮡinfo, syscall.WEXITED, Ꮡrusage));
         if (err != nil) {
             return (default, NewSyscallError(waitidˢ, err));
         }
@@ -120,9 +120,10 @@ internal static (ж<ProcessState>, error) pidfdWait(this ж<Process> Ꮡp) {
         // This also releases a reference to the handle.
         Ꮡp.doRelease(statusDone);
 
+        var evalᴛ1 = info.WaitStatus();
         return (Ꮡ(new ProcessState(
             pid: (nint)info.Pid,
-            status: info.WaitStatus(),
+            status: evalᴛ1,
             rusage: Ꮡrusage
         )), default);
     }
@@ -131,7 +132,7 @@ internal static (ж<ProcessState>, error) pidfdWait(this ж<Process> Ꮡp) {
 }
 
 // pidfdSendSignal sends a signal to the process.
-internal static error pidfdSendSignal(this ж<Process> Ꮡp, syscallꓸSignal s) {
+internal static error pidfdSendSignal⁔(/*this*/ ж<Process> Ꮡp, syscall.Signal s) {
     GoFrame ᒐ = default;
     bool ᒐd1 = false;
     try {
@@ -194,7 +195,7 @@ internal static error checkPidfd() {
         defer(syscall.Close, (nint)fd, ref ᒐ);
 
         // Check waitid(P_PIDFD) works.
-        err = ignoringEINTR(() => {
+        err = ignoringEINTR([GoFunc("checkPidfd.func1")] () => {
             ref var info = ref heap(new unix.SiginfoChild(), out var Ꮡinfo);
             // We don't actually care about the info, but passing a nil pointer
             // makes valgrind complain because 0x0 is unaddressable.

@@ -13,7 +13,7 @@ partial interface RW :
 partial struct Impl {
 }
 
-public static (nint, error) Read(this ref Impl _, slice<byte> p) { return (0, io.EOF); }
-public static (nint, error) Write(this ref Impl _, slice<byte> p) { return (len(p), default); }
+internal static (nint, error) Read⁔(/*this*/ ref Impl _, slice<byte> p) { return (0, io.EOF); }
+internal static (nint, error) Write⁔(/*this*/ ref Impl _, slice<byte> p) { return (len(p), default); }
 
 } // end lib_package

@@ -14,6 +14,9 @@
 
 using go;
 using static go.collidea.dup_package;
+using System.ComponentModel;
+using System.Diagnostics;
+using System.Runtime.CompilerServices;
 
 // For encountered type alias declarations, e.g., `type Table = map[string]int`,
 // go2cs code converter will generate a `global using` statement for the alias in
@@ -27,7 +30,6 @@ using static go.collidea.dup_package;
 // when referenced.
 
 // <ExportedTypeAliases>
-[assembly: GoTypeAlias("Marker", "ΔMarker")]
 // </ExportedTypeAliases>
 
 // As types are cast to interfaces in Go source code, the go2cs code converter
@@ -55,6 +57,8 @@ using static go.collidea.dup_package;
 
 namespace go.collidea;
 
+using static go.collidea.dup_package;
+
 [GoPackage("dup")]
 public static partial class dup_package
 {
@@ -66,8 +70,8 @@ public static partial class dup_package
 
     // <TypeAccessibility>
     public partial struct Box<T> {}
+    public partial struct Marker {}
     public partial struct Widget {}
-    public partial struct ΔMarker {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import
@@ -79,3 +83,27 @@ public static partial class dup_package
     // <ImportInitializers>
     // </ImportInitializers>
 }
+
+// A Go method is an extension method on its receiver type. The methods of one type are
+// in a class of their own beside the package class, so that a method and a package-level
+// type, constant or variable can share a name as they do in Go. Each class is declared
+// below with the type it holds the methods of; its blocks are in the converted sources,
+// in Go's declaration order.
+
+// <MethodHolders>
+[GoMethodHost(typeof(dup_package.Box<>)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class dupᴛBox;
+[GoMethodHost(typeof(dup_package.Widget)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class dupᴛWidget;
+// </MethodHolders>
+
+// A Go method's body sits in its package class beside its type, named with a trailing U+2054 (`String⁔`),
+// which no Go identifier can spell. The Go-named extension method its holder declares is a one-line
+// forwarder to that body: every call, interface and method set reads the forwarder, and the runtime names
+// the body's frame as the Go method.
+// <MethodForwarders>
+partial class dupᴛBox {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static T Get<T>(this Box<T> b) => dup_package.Get⁔<T>(b);
+}
+partial class dupᴛWidget {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static @string Marker(this Widget _) => dup_package.Marker⁔(_);
+}
+// </MethodForwarders>

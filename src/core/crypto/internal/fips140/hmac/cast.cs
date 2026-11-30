@@ -14,7 +14,7 @@ using hash = hash_package;
 partial class hmac_package {
 
 [GoInit] internal static void init() {
-    fips140.CAST("HMAC-SHA2-256", error () => {
+    fips140.CAST("HMAC-SHA2-256", [GoFunc("init.0.func1")] error () => {
         var input = slice<byte>([
             0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07, 0x08,
             0x09, 0x0a, 0x0b, 0x0c, 0x0d, 0x0e, 0x0f, 0x10
@@ -25,7 +25,7 @@ partial class hmac_package {
             0x4f, 0x12, 0x73, 0x23, 0x73, 0x77, 0x66, 0x05,
             0x10, 0xee, 0x57, 0x6b, 0x3a, 0xc7, 0x14, 0x41
         ]);
-        var h = New<hash.Hash>(widen<ж<sha256.Digest>, hash.Hash>(sha256.New, elemᴛ0 => new sha256_DigestжHash(elemᴛ0)), input);
+        var h = New<hash.Hash>(builtin.widen<ж<sha256.Digest>, hash.Hash>(sha256.New, elemᴛ0 => new sha256_DigestжHash(elemᴛ0)), input);
         h.Write(input);
         h.Write(input);
         var got = h.Sum(default); if (!bytes.Equal(got, want)) {

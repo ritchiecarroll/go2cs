@@ -73,7 +73,7 @@ internal static slice<byte> softSuffix = slice<byte>("="u8);
 internal static @string lwspChar = " \t";
 
 // Read reads and decodes quoted-printable data from the underlying reader.
-public static (nint n, error err) Read(this ref Reader r, slice<byte> p) {
+internal static (nint n, error err) Read⁔(/*this*/ ref Reader r, slice<byte> p) {
     nint n = default;
     error err = default;
 

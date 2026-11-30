@@ -48,11 +48,11 @@ partial struct Arrays {
 }
 
 public static uint64 Float64bits(float64 f) {
-    return bitcast<float64, uint64>(f);
+    return builtin.bitcast<float64, uint64>(f);
 }
 
 public static float64 Float64frombits(uint64 b) {
-    return bitcast<uint64, float64>(b);
+    return builtin.bitcast<uint64, float64>(b);
 }
 
 internal partial struct main_x /*dyn*/ {
@@ -61,7 +61,7 @@ internal partial struct main_x /*dyn*/ {
     internal @string c;
 }
 
-internal static void Main() {
+internal static void main() {
     var b = slice<byte>([]);
 
     for (nint ch = 32; ch < 80; ch++) {
@@ -74,11 +74,11 @@ internal static void Main() {
     var strptr = @unsafe.StringData(str);
     fmt.Println(@unsafe.String(strptr, len(str)));
 
-    ref var arr = ref heap<array<nint>>(new nint[]{1, 2, 3, 4}.array(), out var Ꮡarr);
+    ref var arr = ref heap<array<nint>>(array<nint>([1, 2, 3, 4]), out var Ꮡarr);
     var arrptr = Ꮡarr.at<nint>(0);
 
-    @unsafe.Pointer nextPtr = (@unsafe.Pointer)((uintptr)arrptr + /* unsafe.Sizeof(arr[0]) */ (uintptr)8);
-    fmt.Println("Value of the next element:", ~(ж<nint>)(uintptr)(nextPtr));
+    @unsafe.Pointer nextPtr = @unsafe.Add(@unsafe.Pointer.FromPinnedBox(arrptr), /* unsafe.Sizeof(arr[0]) */ (uintptr)8);
+    fmt.Println("Value of the next element:", ~@unsafe.Pointer.To<nint>(nextPtr));
 
     ref var t1 = ref heap(new T1(), out var Ꮡt1);
     t1.a = 42;
@@ -89,7 +89,7 @@ internal static void Main() {
     int8 i = -1;
     int16 j = (int16)i;
     fmt.Println(i, j);
-    uint8 k = bitcast<int8, uint8>(i);
+    uint8 k = builtin.bitcast<int8, uint8>(i);
     fmt.Println(k);
 
     main_x x = default;

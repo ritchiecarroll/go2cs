@@ -1,8 +1,8 @@
 namespace go;
 
 using fmt = fmt_package;
-using ꓸꓸꓸShape = Span<main_package.Shape>;
-using ꓸꓸꓸany = Span<any>;
+using ꓸꓸꓸShape = variadic<main_package.Shape>;
+using ꓸꓸꓸany = variadic<any>;
 
 partial class main_package {
 
@@ -75,7 +75,7 @@ internal static @string nest(params ꓸꓸꓸany argsʗp) {
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 private static readonly object twoˢ = (@string)"two"u8;
 
-internal static void Main() {
+internal static void main() {
     fmt.Println(totalArea(2, new RectжShape(newRect(3, 4)), new CircleжShape(Ꮡ(new Circle(r: 2))), new RectжShape(newRect(1, 5))));
 
     var r = Ꮡ(new Rect(w: 4, h: 2));
@@ -125,7 +125,7 @@ internal static void Main() {
     fmt.Println(ᴛ21, ᴛ22);
     fmt.Println(nest((nint)1, anys));
 
-    var arr = new any[]{(nint)7, (nint)8}.array();
+    var arr = array<any>([(nint)7, (nint)8]);
     var (ᴛ23, ᴛ24) = countArgs((any)(arr));
     fmt.Println(ᴛ23, ᴛ24);
     fmt.Println(nest((any)(arr)));

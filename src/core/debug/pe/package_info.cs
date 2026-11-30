@@ -10,10 +10,15 @@
 // importing type aliases at a namespace level.
 
 // <ImportedTypeAliases>
+using dwarf = go.debug.dwarf_package;
+using io = go.io_package;
 // </ImportedTypeAliases>
 
 using go;
 using static go.debug.pe_package;
+using System.ComponentModel;
+using System.Diagnostics;
+using System.Runtime.CompilerServices;
 
 // For encountered type alias declarations, e.g., `type Table = map[string]int`,
 // go2cs code converter will generate a `global using` statement for the alias in
@@ -27,7 +32,6 @@ using static go.debug.pe_package;
 // when referenced.
 
 // <ExportedTypeAliases>
-[assembly: GoTypeAlias("Section", "ΔSection")]
 // </ExportedTypeAliases>
 
 // As types are cast to interfaces in Go source code, the go2cs code converter
@@ -37,11 +41,11 @@ using static go.debug.pe_package;
 // this way is what keeps startup free of reflection.
 
 // <InterfaceImplementations>
+[assembly: GoImplement<Section, io_package.ReaderAt>(Promoted = true)]
 [assembly: GoImplement<bytes_package.Buffer, io_package.Reader>(Pointer = true)]
 [assembly: GoImplement<nobitsSectionReader, io_package.ReaderAt>(Pointer = true)]
 [assembly: GoImplement<os_package.File, io_package.Closer>(Pointer = true)]
 [assembly: GoImplement<os_package.File, io_package.ReaderAt>(Pointer = true)]
-[assembly: GoImplement<ΔSection, io_package.ReaderAt>(Promoted = true)]
 // </InterfaceImplementations>
 
 // <ImplicitConversions>
@@ -58,8 +62,8 @@ using static go.debug.pe_package;
 [assembly: GoFieldAccess(typeof(File))]
 [assembly: GoFieldAccess(typeof(OptionalHeader32))]
 [assembly: GoFieldAccess(typeof(OptionalHeader64))]
+[assembly: GoFieldAccess(typeof(Section))]
 [assembly: GoFieldAccess(typeof(SectionHeader32))]
-[assembly: GoFieldAccess(typeof(ΔSection))]
 
 // Go source positions are recorded here, one `GoPositionMap` attribute per converted
 // source file in this compilation, so that `runtime.Caller` and the tracebacks built on it
@@ -76,6 +80,10 @@ using static go.debug.pe_package;
 // </GoSourcePositionMaps>
 
 namespace go.debug;
+
+using static go.debug.pe_package;
+using dwarf = go.debug.dwarf_package;
+using io = go.io_package;
 
 [GoPackage("pe")]
 public static partial class pe_package
@@ -98,11 +106,11 @@ public static partial class pe_package
     [GoValueClone("DataDirectory")] public partial struct OptionalHeader32 {}
     [GoValueClone("DataDirectory")] public partial struct OptionalHeader64 {}
     public partial struct Reloc {}
+    public partial struct Section {}
     public partial struct SectionHeader {}
     [GoValueClone("Name")] public partial struct SectionHeader32 {}
     public partial struct StringTable {}
     public partial struct Symbol {}
-    public partial struct ΔSection {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import
@@ -125,3 +133,52 @@ public static partial class pe_package
     [GoInit] internal static void initᴛᴛimportꓸstrings() => builtin.initPackage(typeof(strings_package));
     // </ImportInitializers>
 }
+
+// A Go method is an extension method on its receiver type. The methods of one type are
+// in a class of their own beside the package class, so that a method and a package-level
+// type, constant or variable can share a name as they do in Go. Each class is declared
+// below with the type it holds the methods of; its blocks are in the converted sources,
+// in Go's declaration order.
+
+// <MethodHolders>
+[GoMethodHost(typeof(pe_package.COFFSymbol)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class peᴛCOFFSymbol;
+[GoMethodHost(typeof(pe_package.File)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class peᴛFile;
+[GoMethodHost(typeof(pe_package.FormatError)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class peᴛFormatError;
+[GoMethodHost(typeof(pe_package.Section)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class peᴛSection;
+[GoMethodHost(typeof(pe_package.SectionHeader32)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class peᴛSectionHeader32;
+[GoMethodHost(typeof(pe_package.StringTable)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class peᴛStringTable;
+[GoMethodHost(typeof(pe_package.nobitsSectionReader)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class peᴛnobitsSectionReader;
+// </MethodHolders>
+
+// A Go method's body sits in its package class beside its type, named with a trailing U+2054 (`String⁔`),
+// which no Go identifier can spell. The Go-named extension method its holder declares is a one-line
+// forwarder to that body: every call, interface and method set reads the forwarder, and the runtime names
+// the body's frame as the Go method.
+// <MethodForwarders>
+partial class peᴛCOFFSymbol {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static (@string, error) FullName(this ref COFFSymbol sym, StringTable st) => pe_package.FullName⁔(ref sym, st);
+}
+partial class peᴛFile {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static error Close(this ref File f) => pe_package.Close⁔(ref f);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static ж<Section> Section(this ref File f, @string name) => pe_package.Section⁔(ref f, name);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static (ж<dwarf.Data>, error) DWARF(this ref File f) => pe_package.DWARF⁔(ref f);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static (slice<@string>, error) ImportedSymbols(this ref File f) => pe_package.ImportedSymbols⁔(ref f);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static (slice<@string>, error) ImportedLibraries(this ref File f) => pe_package.ImportedLibraries⁔(ref f);
+}
+partial class peᴛFormatError {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static @string Error(this ref FormatError e) => pe_package.Error⁔(ref e);
+}
+partial class peᴛSection {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static (slice<byte>, error) Data(this ref Section s) => pe_package.Data⁔(ref s);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static io.ReadSeeker Open(this ref Section s) => pe_package.Open⁔(ref s);
+}
+partial class peᴛSectionHeader32 {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static (@string, error) fullName(this ref SectionHeader32 sh, StringTable st) => pe_package.fullName⁔(ref sh, st);
+}
+partial class peᴛStringTable {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static (@string, error) String(this StringTable st, uint32 start) => pe_package.String⁔(st, start);
+}
+partial class peᴛnobitsSectionReader {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static (nint n, error err) ReadAt(this ref nobitsSectionReader _, slice<byte> p, int64 off) => pe_package.ReadAt⁔(ref _, p, off);
+}
+// </MethodForwarders>

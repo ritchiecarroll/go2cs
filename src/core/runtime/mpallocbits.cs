@@ -13,22 +13,22 @@ partial class runtime_package {
 partial struct pageBits /*[8]uint64*/;
 
 // get returns the value of the i'th bit in the bitmap.
-internal static nuint get(this ref pageBits b, nuint i) {
+internal static nuint get⁔(/*this*/ ref pageBits b, nuint i) {
     return (nuint)((b.Value[i / 64] >> (int)(i % 64)) & 1);
 }
 
 // block64 returns the 64-bit aligned block of bits containing the i'th bit.
-internal static uint64 block64(this ref pageBits b, nuint i) {
+internal static uint64 block64⁔(/*this*/ ref pageBits b, nuint i) {
     return b.Value[i / 64];
 }
 
 // set sets bit i of pageBits.
-internal static void set(this ref pageBits b, nuint i) {
+internal static void set⁔(/*this*/ ref pageBits b, nuint i) {
     b.Value[i / 64] |= (uint64)(((uint64)1 << (int)(i % 64)));
 }
 
 // setRange sets bits in the range [i, i+n).
-internal static void setRange(this ref pageBits b, nuint i, nuint n) {
+internal static void setRange⁔(/*this*/ ref pageBits b, nuint i, nuint n) {
     _ = b.Value[i / 64];
     if (n == 1) {
         // Fast path for the n == 1 case.
@@ -52,7 +52,7 @@ internal static void setRange(this ref pageBits b, nuint i, nuint n) {
 }
 
 // setAll sets all the bits of b.
-internal static void setAll(this ref pageBits b) {
+internal static void setAll⁔(/*this*/ ref pageBits b) {
     foreach (var i in range(8)) {
         b.Value[i] = ~(uint64)0;
     }
@@ -60,17 +60,17 @@ internal static void setAll(this ref pageBits b) {
 
 // setBlock64 sets the 64-bit aligned block of bits containing the i'th bit that
 // are set in v.
-internal static void setBlock64(this ref pageBits b, nuint i, uint64 v) {
+internal static void setBlock64⁔(/*this*/ ref pageBits b, nuint i, uint64 v) {
     b.Value[i / 64] |= (uint64)(v);
 }
 
 // clear clears bit i of pageBits.
-internal static void clear(this ref pageBits b, nuint i) {
+internal static void clear⁔(/*this*/ ref pageBits b, nuint i) {
     b.Value[i / 64] &= unchecked((uint64)~(uint64)(((uint64)1 << (int)(i % 64))));
 }
 
 // clearRange clears bits in the range [i, i+n).
-internal static void clearRange(this ref pageBits b, nuint i, nuint n) {
+internal static void clearRange⁔(/*this*/ ref pageBits b, nuint i, nuint n) {
     _ = b.Value[i / 64];
     if (n == 1) {
         // Fast path for the n == 1 case.
@@ -86,25 +86,25 @@ internal static void clearRange(this ref pageBits b, nuint i, nuint n) {
     _ = b.Value[j / 64];
     // Clear leading bits.
     b.Value[i / 64] &= unchecked((uint64)~(uint64)((~(uint64)0 << (int)(i % 64))));
-    builtin.clear(b.Value.slice((nint)(i / 64 + 1), (nint)(j / 64)));
+    clear(b.Value.slice((nint)(i / 64 + 1), (nint)(j / 64)));
     // Clear trailing bits.
     b.Value[j / 64] &= unchecked((uint64)~(uint64)((((uint64)1).Lsh((j % 64 + 1))) - 1));
 }
 
 // clearAll frees all the bits of b.
-internal static void clearAll(this ref pageBits b) {
-    builtin.clear(b.Value[..]);
+internal static void clearAll⁔(/*this*/ ref pageBits b) {
+    clear(b.Value[..]);
 }
 
 // clearBlock64 clears the 64-bit aligned block of bits containing the i'th bit that
 // are set in v.
-internal static void clearBlock64(this ref pageBits b, nuint i, uint64 v) {
+internal static void clearBlock64⁔(/*this*/ ref pageBits b, nuint i, uint64 v) {
     b.Value[i / 64] &= unchecked((uint64)~(uint64)(v));
 }
 
 // popcntRange counts the number of set bits in the
 // range [i, i+n).
-internal static nuint /*s*/ popcntRange(this ref pageBits b, nuint i, nuint n) {
+internal static nuint /*s*/ popcntRange⁔(/*this*/ ref pageBits b, nuint i, nuint n) {
     nuint s = default;
 
     if (n == 1) {
@@ -132,7 +132,7 @@ internal static nuint /*s*/ popcntRange(this ref pageBits b, nuint i, nuint n) {
 partial struct pallocBits /*pageBits*/;
 
 // summarize returns a packed summary of the bitmap in pallocBits.
-internal static pallocSum summarize(this ж<pallocBits> Ꮡb) {
+internal static pallocSum summarize⁔(/*this*/ ж<pallocBits> Ꮡb) {
     ref var b = ref Ꮡb.DerefOrNull();
 
     nuint start = default;
@@ -154,7 +154,7 @@ internal static pallocSum summarize(this ж<pallocBits> Ꮡb) {
         if (start == notSetYet) {
             start = cur;
         }
-        most = builtin.max(most, cur);
+        most = max(most, cur);
         // Final region that might span to next uint64
         cur = l;
     }
@@ -163,7 +163,7 @@ internal static pallocSum summarize(this ж<pallocBits> Ꮡb) {
         const nuint n = /* uint(64 * len(b)) */ 512;
         return packPallocSum(n, n, n);
     }
-    most = builtin.max(most, cur);
+    most = max(most, cur);
 
     if (most >= 64 - 2) {
         // There is no way an internal run of zeros could beat max.
@@ -188,14 +188,14 @@ outer:
 
         // Strategy: shrink all runs of zeros by max. If any runs of zero
         // remain, then we've identified a larger maximum zero run.
-        nuint Δp = most;    // number of zeros we still need to shrink by.
+        nuint p = most;     // number of zeros we still need to shrink by.
         nuint k = (nuint)1; // current minimum length of runs of ones in x.
         for (;;) {
             // Shrink all runs of zeros by p places (except the top zeros).
-            while (Δp > 0) {
-                if (Δp <= k) {
+            while (p > 0) {
+                if (p <= k) {
                     // Shift p ones down into the top of each run of zeros.
-                    x |= (uint64)((x >> (int)(Δp & 63)));
+                    x |= (uint64)((x >> (int)(p & 63)));
                     if ((x & (x + 1)) == 0) { // no more zeros (except at the top).
                         goto continue_outer;
                     }
@@ -206,7 +206,7 @@ outer:
                 if ((x & (x + 1)) == 0) { // no more zeros (except at the top).
                     goto continue_outer;
                 }
-                Δp -= k;
+                p -= k;
                 // We've just doubled the minimum length of 1-runs.
                 // This allows us to shift farther in the next iteration.
                 k *= 2;
@@ -221,7 +221,7 @@ outer:
             if ((x & (x + 1)) == 0) {                 // no more zeros (except at the top).
                 goto continue_outer;
             }
-            Δp = j; // remove j more zeros from each zero run.
+            p = j; // remove j more zeros from each zero run.
         }
 continue_outer:;
     }
@@ -238,7 +238,7 @@ break_outer:;
 // the new searchIdx should be ignored.
 //
 // Note that if npages == 1, the two returned values will always be identical.
-internal static (nuint, nuint) find(this ж<pallocBits> Ꮡb, uintptr npages, nuint searchIdx) {
+internal static (nuint, nuint) find⁔(/*this*/ ж<pallocBits> Ꮡb, uintptr npages, nuint searchIdx) {
     if (npages == 1) {
         nuint addr = Ꮡb.find1(searchIdx);
         return (addr, addr);
@@ -252,7 +252,7 @@ internal static (nuint, nuint) find(this ж<pallocBits> Ꮡb, uintptr npages, nu
 // in the pallocBits and returns the index.
 //
 // See find for an explanation of the searchIdx parameter.
-internal static nuint find1(this ж<pallocBits> Ꮡb, nuint searchIdx) {
+internal static nuint find1⁔(/*this*/ ж<pallocBits> Ꮡb, nuint searchIdx) {
     ref var b = ref Ꮡb.DerefOrNull();
 
     _ = b.Value[0]; // lift nil check out of loop
@@ -276,7 +276,7 @@ internal static nuint find1(this ж<pallocBits> Ꮡb, nuint searchIdx) {
 //
 // findSmallN assumes npages <= 64, where any such contiguous run of pages
 // crosses at most one aligned 64-bit boundary in the bits.
-internal static (nuint, nuint) findSmallN(this ж<pallocBits> Ꮡb, uintptr npages, nuint searchIdx) {
+internal static (nuint, nuint) findSmallN⁔(/*this*/ ж<pallocBits> Ꮡb, uintptr npages, nuint searchIdx) {
     ref var b = ref Ꮡb.DerefOrNull();
 
     nuint end = (nuint)0;
@@ -318,7 +318,7 @@ internal static (nuint, nuint) findSmallN(this ж<pallocBits> Ꮡb, uintptr npag
 //
 // findLargeN assumes npages > 64, where any such run of free pages
 // crosses at least one aligned 64-bit boundary in the bits.
-internal static (nuint, nuint) findLargeN(this ж<pallocBits> Ꮡb, uintptr npages, nuint searchIdx) {
+internal static (nuint, nuint) findLargeN⁔(/*this*/ ж<pallocBits> Ꮡb, uintptr npages, nuint searchIdx) {
     ref var b = ref Ꮡb.DerefOrNull();
 
     nuint start = ~(nuint)0;
@@ -358,40 +358,40 @@ internal static (nuint, nuint) findLargeN(this ж<pallocBits> Ꮡb, uintptr npag
 }
 
 // allocRange allocates the range [i, i+n).
-internal static void allocRange(this ж<pallocBits> Ꮡb, nuint i, nuint n) {
+internal static void allocRange⁔(/*this*/ ж<pallocBits> Ꮡb, nuint i, nuint n) {
     (Ꮡb.Reinterpret<pallocBits, pageBits>()).setRange(i, n);
 }
 
 // allocAll allocates all the bits of b.
-internal static void allocAll(this ж<pallocBits> Ꮡb) {
+internal static void allocAll⁔(/*this*/ ж<pallocBits> Ꮡb) {
     (Ꮡb.Reinterpret<pallocBits, pageBits>()).setAll();
 }
 
 // free1 frees a single page in the pallocBits at i.
-internal static void free1(this ж<pallocBits> Ꮡb, nuint i) {
+internal static void free1⁔(/*this*/ ж<pallocBits> Ꮡb, nuint i) {
     (Ꮡb.Reinterpret<pallocBits, pageBits>()).clear(i);
 }
 
 // free frees the range [i, i+n) of pages in the pallocBits.
-internal static void free(this ж<pallocBits> Ꮡb, nuint i, nuint n) {
+internal static void free⁔(/*this*/ ж<pallocBits> Ꮡb, nuint i, nuint n) {
     (Ꮡb.Reinterpret<pallocBits, pageBits>()).clearRange(i, n);
 }
 
 // freeAll frees all the bits of b.
-internal static void freeAll(this ж<pallocBits> Ꮡb) {
+internal static void freeAll⁔(/*this*/ ж<pallocBits> Ꮡb) {
     (Ꮡb.Reinterpret<pallocBits, pageBits>()).clearAll();
 }
 
 // pages64 returns a 64-bit bitmap representing a block of 64 pages aligned
 // to 64 pages. The returned block of pages is the one containing the i'th
 // page in this pallocBits. Each bit represents whether the page is in-use.
-internal static uint64 pages64(this ж<pallocBits> Ꮡb, nuint i) {
+internal static uint64 pages64⁔(/*this*/ ж<pallocBits> Ꮡb, nuint i) {
     return (Ꮡb.Reinterpret<pallocBits, pageBits>()).block64(i);
 }
 
 // allocPages64 allocates a 64-bit block of 64 pages aligned to 64 pages according
 // to the bits set in alloc. The block set is the one containing the i'th page.
-internal static void allocPages64(this ж<pallocBits> Ꮡb, nuint i, uint64 alloc) {
+internal static void allocPages64⁔(/*this*/ ж<pallocBits> Ꮡb, nuint i, uint64 alloc) {
     (Ꮡb.Reinterpret<pallocBits, pageBits>()).setBlock64(i, alloc);
 }
 
@@ -403,12 +403,12 @@ internal static nuint findBitRange64(uint64 c, nuint n) {
     // This implementation is based on shrinking the length of
     // runs of contiguous 1 bits. We remove the top n-1 1 bits
     // from each run of 1s, then look for the first remaining 1 bit.
-    nuint Δp = n - 1;   // number of 1s we want to remove.
+    nuint p = n - 1;    // number of 1s we want to remove.
     nuint k = (nuint)1; // current minimum width of runs of 0 in c.
-    while (Δp > 0) {
-        if (Δp <= k) {
+    while (p > 0) {
+        if (p <= k) {
             // Shift p 0s down into the top of each run of 1s.
-            c &= (uint64)((c >> (int)(Δp & 63)));
+            c &= (uint64)((c >> (int)(p & 63)));
             break;
         }
         // Shift k 0s down into the top of each run of 1s.
@@ -416,7 +416,7 @@ internal static nuint findBitRange64(uint64 c, nuint n) {
         if (c == 0) {
             return 64;
         }
-        Δp -= k;
+        p -= k;
         // We've just doubled the minimum length of 0-runs.
         // This allows us to shift farther in the next iteration.
         k *= 2;
@@ -441,7 +441,7 @@ partial struct pallocData {
 
 // allocRange sets bits [i, i+n) in the bitmap to 1 and
 // updates the scavenged bits appropriately.
-internal static void allocRange(this ж<pallocData> Ꮡm, nuint i, nuint n) {
+internal static void allocRange⁔(/*this*/ ж<pallocData> Ꮡm, nuint i, nuint n) {
     ref var m = ref Ꮡm.DerefOrNull();
 
     // Clear the scavenged bits when we alloc the range.
@@ -451,7 +451,7 @@ internal static void allocRange(this ж<pallocData> Ꮡm, nuint i, nuint n) {
 
 // allocAll sets every bit in the bitmap to 1 and updates
 // the scavenged bits appropriately.
-internal static void allocAll(this ж<pallocData> Ꮡm) {
+internal static void allocAll⁔(/*this*/ ж<pallocData> Ꮡm) {
     ref var m = ref Ꮡm.DerefOrNull();
 
     // Clear the scavenged bits when we alloc the range.

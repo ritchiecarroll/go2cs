@@ -3,11 +3,11 @@
 // license that can be found in the LICENSE file.
 namespace go.crypto.@internal.fips140;
 
-// blank import: go.crypto.@internal.fips140.check_package (side effects only; no using emitted — a `using _` alias hijacks C# discards)
+// import _ "crypto/internal/fips140/check" (init forced in ImportInitializers)
 using field = go.crypto.@internal.fips140.edwards25519.field_package;
 using errors = errors_package;
 using go.crypto.@internal.fips140.edwards25519;
-using ꓸꓸꓸжPoint = Span<ж<edwards25519_package.Point>>;
+using ꓸꓸꓸжPoint = variadic<ж<edwards25519_package.Point>>;
 
 partial class edwards25519_package {
 
@@ -56,7 +56,7 @@ partial struct affineCached {
 }
 
 // Constructors.
-internal static ж<projP2> Zero(this ж<projP2> Ꮡv) {
+internal static ж<projP2> Zero⁔(/*this*/ ж<projP2> Ꮡv) {
     Ꮡv.ᏑX.Zero();
     Ꮡv.ᏑY.One();
     Ꮡv.ᏑZ.One();
@@ -65,7 +65,6 @@ internal static ж<projP2> Zero(this ж<projP2> Ꮡv) {
 
 // identity is the point at infinity.
 internal static ж<Point> identity;
-internal static error _ᴛ1ʗ;
 internal static void initᴛidentity() { identity = @new<Point>().SetBytes([
     1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
     0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]).Item1; }
@@ -78,7 +77,6 @@ public static ж<Point> NewIdentityPoint() {
 // generator is the canonical curve basepoint. See TestGenerator for the
 // correspondence of this encoding with the values in RFC 8032.
 internal static ж<Point> generator;
-internal static error _ᴛ2ʗ;
 internal static void initᴛgenerator() { generator = @new<Point>().SetBytes([
     0x58, 0x66, 0x66, 0x66, 0x66, 0x66, 0x66, 0x66,
     0x66, 0x66, 0x66, 0x66, 0x66, 0x66, 0x66, 0x66,
@@ -90,7 +88,7 @@ public static ж<Point> NewGeneratorPoint() {
     return @new<Point>().Set(generator);
 }
 
-internal static ж<projCached> Zero(this ж<projCached> Ꮡv) {
+internal static ж<projCached> Zero⁔(/*this*/ ж<projCached> Ꮡv) {
     Ꮡv.ᏑYplusX.One();
     Ꮡv.ᏑYminusX.One();
     Ꮡv.ᏑZ.One();
@@ -98,7 +96,7 @@ internal static ж<projCached> Zero(this ж<projCached> Ꮡv) {
     return Ꮡv;
 }
 
-internal static ж<affineCached> Zero(this ж<affineCached> Ꮡv) {
+internal static ж<affineCached> Zero⁔(/*this*/ ж<affineCached> Ꮡv) {
     Ꮡv.ᏑYplusX.One();
     Ꮡv.ᏑYminusX.One();
     Ꮡv.ᏑT2d.Zero();
@@ -108,7 +106,7 @@ internal static ж<affineCached> Zero(this ж<affineCached> Ꮡv) {
 // Assignments.
 
 // Set sets v = u, and returns v.
-public static ж<Point> Set(this ж<Point> Ꮡv, ж<Point> Ꮡu) {
+internal static ж<Point> Set⁔(/*this*/ ж<Point> Ꮡv, ж<Point> Ꮡu) {
     ref var v = ref Ꮡv.DerefOrNull();
     ref var u = ref Ꮡu.DerefOrNull();
 
@@ -120,14 +118,14 @@ public static ж<Point> Set(this ж<Point> Ꮡv, ж<Point> Ꮡu) {
 
 // Bytes returns the canonical 32-byte encoding of v, according to RFC 8032,
 // Section 5.1.2.
-public static slice<byte> Bytes(this ж<Point> Ꮡv) {
+internal static slice<byte> Bytes⁔(/*this*/ ж<Point> Ꮡv) {
     // This function is outlined to make the allocations inline in the caller
     // rather than happen on the heap.
     ref var buf = ref heap(new array<byte>(32), out var Ꮡbuf);
     return Ꮡv.bytes(Ꮡbuf);
 }
 
-internal static slice<byte> bytes(this ж<Point> Ꮡv, /*[32]*/ ж<array<byte>> buf) {
+internal static slice<byte> bytes⁔(/*this*/ ж<Point> Ꮡv, /*[32]*/ ж<array<byte>> buf) {
     checkInitialized(Ꮡv);
 
     ref var zInv = ref heap(new field.Element(), out var ᏑzInv);
@@ -138,7 +136,8 @@ internal static slice<byte> bytes(this ж<Point> Ꮡv, /*[32]*/ ж<array<byte>> 
     Ꮡy.Multiply(Ꮡv.Ꮡy, ᏑzInv); // y = Y / Z
 
     var @out = copyFieldElement(buf, Ꮡy);
-    @out[31] |= (byte)((byte)(x.IsNegative() << 7));
+    var evalᴛ1 = x.IsNegative();
+    @out[31] |= (byte)((byte)(evalᴛ1 << 7));
     return @out;
 }
 
@@ -157,7 +156,7 @@ private static readonly @string edwards25519InvalidPointˢ2ᵇ = "edwards25519: 
 // Note that SetBytes accepts all non-canonical encodings of valid points.
 // That is, it follows decoding rules that match most implementations in
 // the ecosystem rather than RFC 8032.
-public static (ж<Point>, error) SetBytes(this ж<Point> Ꮡv, slice<byte> x) {
+internal static (ж<Point>, error) SetBytes⁔(/*this*/ ж<Point> Ꮡv, slice<byte> x) {
     // Specifically, the non-canonical encodings that are accepted are
     //   1) the ones where the field element is not reduced (see the
     //      (*field.Element).SetBytes docs) and
@@ -210,21 +209,21 @@ internal static slice<byte> copyFieldElement(/*[32]*/ ж<array<byte>> Ꮡbuf, ж
 }
 
 // Conversions.
-internal static ж<projP2> FromP1xP1(this ж<projP2> Ꮡv, ж<projP1xP1> p) {
+internal static ж<projP2> FromP1xP1⁔(/*this*/ ж<projP2> Ꮡv, ж<projP1xP1> p) {
     Ꮡv.ᏑX.Multiply(p.ᏑX, p.ᏑT);
     Ꮡv.ᏑY.Multiply(p.ᏑY, p.ᏑZ);
     Ꮡv.ᏑZ.Multiply(p.ᏑZ, p.ᏑT);
     return Ꮡv;
 }
 
-internal static ж<projP2> FromP3(this ж<projP2> Ꮡv, ж<Point> p) {
+internal static ж<projP2> FromP3⁔(/*this*/ ж<projP2> Ꮡv, ж<Point> p) {
     Ꮡv.ᏑX.Set(p.Ꮡx);
     Ꮡv.ᏑY.Set(p.Ꮡy);
     Ꮡv.ᏑZ.Set(p.Ꮡz);
     return Ꮡv;
 }
 
-internal static ж<Point> fromP1xP1(this ж<Point> Ꮡv, ж<projP1xP1> p) {
+internal static ж<Point> fromP1xP1⁔(/*this*/ ж<Point> Ꮡv, ж<projP1xP1> p) {
     Ꮡv.Ꮡx.Multiply(p.ᏑX, p.ᏑT);
     Ꮡv.Ꮡy.Multiply(p.ᏑY, p.ᏑZ);
     Ꮡv.Ꮡz.Multiply(p.ᏑZ, p.ᏑT);
@@ -232,7 +231,7 @@ internal static ж<Point> fromP1xP1(this ж<Point> Ꮡv, ж<projP1xP1> p) {
     return Ꮡv;
 }
 
-internal static ж<Point> fromP2(this ж<Point> Ꮡv, ж<projP2> p) {
+internal static ж<Point> fromP2⁔(/*this*/ ж<Point> Ꮡv, ж<projP2> p) {
     Ꮡv.Ꮡx.Multiply(p.ᏑX, p.ᏑZ);
     Ꮡv.Ꮡy.Multiply(p.ᏑY, p.ᏑZ);
     Ꮡv.Ꮡz.Square(p.ᏑZ);
@@ -246,10 +245,9 @@ internal static ж<field.Element> d = @new<field.Element>().SetBytes([
     0xab, 0xd8, 0x41, 0x41, 0x4d, 0x0a, 0x70, 0x00,
     0x98, 0xe8, 0x79, 0x77, 0x79, 0x40, 0xc7, 0x8c,
     0x73, 0xfe, 0x6f, 0x2b, 0xee, 0x6c, 0x03, 0x52]).Item1;
-internal static error _ᴛ3ʗ;
 internal static ж<field.Element> d2 = @new<field.Element>().Add(d, d);
 
-internal static ж<projCached> FromP3(this ж<projCached> Ꮡv, ж<Point> p) {
+internal static ж<projCached> FromP3⁔(/*this*/ ж<projCached> Ꮡv, ж<Point> p) {
     Ꮡv.ᏑYplusX.Add(p.Ꮡy, p.Ꮡx);
     Ꮡv.ᏑYminusX.Subtract(p.Ꮡy, p.Ꮡx);
     Ꮡv.ᏑZ.Set(p.Ꮡz);
@@ -257,7 +255,7 @@ internal static ж<projCached> FromP3(this ж<projCached> Ꮡv, ж<Point> p) {
     return Ꮡv;
 }
 
-internal static ж<affineCached> FromP3(this ж<affineCached> Ꮡv, ж<Point> p) {
+internal static ж<affineCached> FromP3⁔(/*this*/ ж<affineCached> Ꮡv, ж<Point> p) {
     Ꮡv.ᏑYplusX.Add(p.Ꮡy, p.Ꮡx);
     Ꮡv.ᏑYminusX.Subtract(p.Ꮡy, p.Ꮡx);
     Ꮡv.ᏑT2d.Multiply(p.Ꮡt, d2);
@@ -273,7 +271,7 @@ internal static ж<affineCached> FromP3(this ж<affineCached> Ꮡv, ж<Point> p)
 // (Re)addition and subtraction.
 
 // Add sets v = p + q, and returns v.
-public static ж<Point> Add(this ж<Point> Ꮡv, ж<Point> p, ж<Point> q) {
+internal static ж<Point> Add⁔(/*this*/ ж<Point> Ꮡv, ж<Point> p, ж<Point> q) {
     checkInitialized(p, q);
     var qCached = @new<projCached>().FromP3(q);
     var result = @new<projP1xP1>().Add(p, qCached);
@@ -281,14 +279,14 @@ public static ж<Point> Add(this ж<Point> Ꮡv, ж<Point> p, ж<Point> q) {
 }
 
 // Subtract sets v = p - q, and returns v.
-public static ж<Point> Subtract(this ж<Point> Ꮡv, ж<Point> p, ж<Point> q) {
+internal static ж<Point> Subtract⁔(/*this*/ ж<Point> Ꮡv, ж<Point> p, ж<Point> q) {
     checkInitialized(p, q);
     var qCached = @new<projCached>().FromP3(q);
     var result = @new<projP1xP1>().Sub(p, qCached);
     return Ꮡv.fromP1xP1(result);
 }
 
-internal static ж<projP1xP1> Add(this ж<projP1xP1> Ꮡv, ж<Point> p, ж<projCached> q) {
+internal static ж<projP1xP1> Add⁔(/*this*/ ж<projP1xP1> Ꮡv, ж<Point> p, ж<projCached> q) {
     ref var YplusX = ref heap(new field.Element(), out var ᏑYplusX);
     ref var YminusX = ref heap(new field.Element(), out var ᏑYminusX);
     ref var PP = ref heap(new field.Element(), out var ᏑPP);
@@ -313,7 +311,7 @@ internal static ж<projP1xP1> Add(this ж<projP1xP1> Ꮡv, ж<Point> p, ж<projC
     return Ꮡv;
 }
 
-internal static ж<projP1xP1> Sub(this ж<projP1xP1> Ꮡv, ж<Point> p, ж<projCached> q) {
+internal static ж<projP1xP1> Sub⁔(/*this*/ ж<projP1xP1> Ꮡv, ж<Point> p, ж<projCached> q) {
     ref var YplusX = ref heap(new field.Element(), out var ᏑYplusX);
     ref var YminusX = ref heap(new field.Element(), out var ᏑYminusX);
     ref var PP = ref heap(new field.Element(), out var ᏑPP);
@@ -338,7 +336,7 @@ internal static ж<projP1xP1> Sub(this ж<projP1xP1> Ꮡv, ж<Point> p, ж<projC
     return Ꮡv;
 }
 
-internal static ж<projP1xP1> AddAffine(this ж<projP1xP1> Ꮡv, ж<Point> p, ж<affineCached> q) {
+internal static ж<projP1xP1> AddAffine⁔(/*this*/ ж<projP1xP1> Ꮡv, ж<Point> p, ж<affineCached> q) {
     ref var YplusX = ref heap(new field.Element(), out var ᏑYplusX);
     ref var YminusX = ref heap(new field.Element(), out var ᏑYminusX);
     ref var PP = ref heap(new field.Element(), out var ᏑPP);
@@ -362,7 +360,7 @@ internal static ж<projP1xP1> AddAffine(this ж<projP1xP1> Ꮡv, ж<Point> p, ж
     return Ꮡv;
 }
 
-internal static ж<projP1xP1> SubAffine(this ж<projP1xP1> Ꮡv, ж<Point> p, ж<affineCached> q) {
+internal static ж<projP1xP1> SubAffine⁔(/*this*/ ж<projP1xP1> Ꮡv, ж<Point> p, ж<affineCached> q) {
     ref var YplusX = ref heap(new field.Element(), out var ᏑYplusX);
     ref var YminusX = ref heap(new field.Element(), out var ᏑYminusX);
     ref var PP = ref heap(new field.Element(), out var ᏑPP);
@@ -387,7 +385,7 @@ internal static ж<projP1xP1> SubAffine(this ж<projP1xP1> Ꮡv, ж<Point> p, ж
 }
 
 // Doubling.
-internal static ж<projP1xP1> Double(this ж<projP1xP1> Ꮡv, ж<projP2> p) {
+internal static ж<projP1xP1> Double⁔(/*this*/ ж<projP1xP1> Ꮡv, ж<projP2> p) {
     ref var XX = ref heap(new field.Element(), out var ᏑXX);
     ref var YY = ref heap(new field.Element(), out var ᏑYY);
     ref var ZZ2 = ref heap(new field.Element(), out var ᏑZZ2);
@@ -411,7 +409,7 @@ internal static ж<projP1xP1> Double(this ж<projP1xP1> Ꮡv, ж<projP2> p) {
 // Negation.
 
 // Negate sets v = -p, and returns v.
-public static ж<Point> Negate(this ж<Point> Ꮡv, ж<Point> p) {
+internal static ж<Point> Negate⁔(/*this*/ ж<Point> Ꮡv, ж<Point> p) {
     checkInitialized(p);
     Ꮡv.Ꮡx.Negate(p.Ꮡx);
     Ꮡv.Ꮡy.Set(p.Ꮡy);
@@ -421,7 +419,7 @@ public static ж<Point> Negate(this ж<Point> Ꮡv, ж<Point> p) {
 }
 
 // Equal returns 1 if v is equivalent to u, and 0 otherwise.
-public static nint Equal(this ж<Point> Ꮡv, ж<Point> u) {
+internal static nint Equal⁔(/*this*/ ж<Point> Ꮡv, ж<Point> u) {
     checkInitialized(Ꮡv, u);
 
     ref var t1 = ref heap(new field.Element(), out var Ꮡt1);
@@ -439,7 +437,7 @@ public static nint Equal(this ж<Point> Ꮡv, ж<Point> u) {
 // Constant-time operations
 
 // Select sets v to a if cond == 1 and to b if cond == 0.
-internal static ж<projCached> Select(this ж<projCached> Ꮡv, ж<projCached> a, ж<projCached> b, nint cond) {
+internal static ж<projCached> Select⁔(/*this*/ ж<projCached> Ꮡv, ж<projCached> a, ж<projCached> b, nint cond) {
     Ꮡv.ᏑYplusX.Select(a.ᏑYplusX, b.ᏑYplusX, cond);
     Ꮡv.ᏑYminusX.Select(a.ᏑYminusX, b.ᏑYminusX, cond);
     Ꮡv.ᏑZ.Select(a.ᏑZ, b.ᏑZ, cond);
@@ -448,7 +446,7 @@ internal static ж<projCached> Select(this ж<projCached> Ꮡv, ж<projCached> a
 }
 
 // Select sets v to a if cond == 1 and to b if cond == 0.
-internal static ж<affineCached> Select(this ж<affineCached> Ꮡv, ж<affineCached> a, ж<affineCached> b, nint cond) {
+internal static ж<affineCached> Select⁔(/*this*/ ж<affineCached> Ꮡv, ж<affineCached> a, ж<affineCached> b, nint cond) {
     Ꮡv.ᏑYplusX.Select(a.ᏑYplusX, b.ᏑYplusX, cond);
     Ꮡv.ᏑYminusX.Select(a.ᏑYminusX, b.ᏑYminusX, cond);
     Ꮡv.ᏑT2d.Select(a.ᏑT2d, b.ᏑT2d, cond);
@@ -456,7 +454,7 @@ internal static ж<affineCached> Select(this ж<affineCached> Ꮡv, ж<affineCac
 }
 
 // CondNeg negates v if cond == 1 and leaves it unchanged if cond == 0.
-internal static ж<projCached> CondNeg(this ж<projCached> Ꮡv, nint cond) {
+internal static ж<projCached> CondNeg⁔(/*this*/ ж<projCached> Ꮡv, nint cond) {
     ref var v = ref Ꮡv.DerefOrNull();
 
     v.YplusX.Swap(Ꮡv.ᏑYminusX, cond);
@@ -465,7 +463,7 @@ internal static ж<projCached> CondNeg(this ж<projCached> Ꮡv, nint cond) {
 }
 
 // CondNeg negates v if cond == 1 and leaves it unchanged if cond == 0.
-internal static ж<affineCached> CondNeg(this ж<affineCached> Ꮡv, nint cond) {
+internal static ж<affineCached> CondNeg⁔(/*this*/ ж<affineCached> Ꮡv, nint cond) {
     ref var v = ref Ꮡv.DerefOrNull();
 
     v.YplusX.Swap(Ꮡv.ᏑYminusX, cond);

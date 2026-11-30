@@ -415,7 +415,7 @@ internal static void readmemstats_m(ref MemStats stats) {
         // Prevent sysmon and the tracer from skewing the stats since they can
         // act without synchronizing with a STW. See #64401.
         @lock(Ꮡsched.of(schedt.Ꮡsysmonlock));
-        @lock(ᏑΔtrace.of(Δtraceᴛ1.Ꮡlock));
+        @lock(Ꮡtrace.of(traceᴛ1.Ꮡlock));
         if (ᏑgcController.ᏑheapInUse.load() != (uint64)consStats.inHeap) {
             print((@string)"runtime: heapInUse=", ᏑgcController.ᏑheapInUse.load(), (@string)"\n");
             print((@string)"runtime: consistent value=", consStats.inHeap, (@string)"\n");
@@ -453,7 +453,7 @@ internal static void readmemstats_m(ref MemStats stats) {
             print((@string)"runtime: totalMapped-released=", totalMapped - (uint64)consStats.released, (@string)"\n");
             @throw(mappedReadyAndOtherˢ);
         }
-        unlock(ᏑΔtrace.of(Δtraceᴛ1.Ꮡlock));
+        unlock(Ꮡtrace.of(traceᴛ1.Ꮡlock));
         unlock(Ꮡsched.of(schedt.Ꮡsysmonlock));
     }
 
@@ -503,8 +503,8 @@ internal static void readmemstats_m(ref MemStats stats) {
     stats.NextGC = heapGoal;
     stats.LastGC = memstats.last_gc_unix;
     stats.PauseTotalNs = memstats.pause_total_ns;
-    stats.PauseNs = memstats.pause_ns.Clone();
-    stats.PauseEnd = memstats.pause_end.Clone();
+    stats.PauseNs.Assign(memstats.pause_ns);
+    stats.PauseEnd.Assign(memstats.pause_end);
     stats.NumGC = memstats.numgc;
     stats.NumForcedGC = memstats.numforcedgc;
     stats.GCCPUFraction = memstats.gc_cpu_fraction;
@@ -519,7 +519,7 @@ internal static void readmemstats_m(ref MemStats stats) {
 
 //go:linkname readGCStats runtime/debug.readGCStats
 internal static void readGCStats(ж<slice<uint64>> pauses) {
-    systemstack(() => {
+    systemstack([GoFunc("readGCStats.func1")] () => {
         readGCStats_m(ref (pauses).DerefOrNull());
     });
 }
@@ -533,9 +533,9 @@ private static readonly @string shortSlicePassedToˢᵇ = "short slice passed to
 //
 //go:systemstack
 internal static void readGCStats_m(ref slice<uint64> pauses) {
-    var Δp = pauses;
+    var p = pauses;
     // Calling code in runtime/debug should make the slice large enough.
-    if (cap(Δp) < len(memstats.pause_ns) + 3) {
+    if (cap(p) < len(memstats.pause_ns) + 3) {
         @throw(shortSlicePassedToˢ);
     }
 
@@ -551,18 +551,18 @@ internal static void readGCStats_m(ref slice<uint64> pauses) {
     // pause_ns[(numgc-1)%len(pause_ns)], and then backward
     // from there to go back farther in time. We deliver the times
     // most recent first (in p[0]).
-    Δp = Δp.slice(0, cap(Δp));
+    p = p.slice(0, cap(p));
     for (var i = (uint32)0; i < n; i++) {
         var j = (memstats.numgc - 1 - i) % (uint32)len(memstats.pause_ns);
-        Δp[i] = memstats.pause_ns[j];
-        Δp[n + i] = memstats.pause_end[j];
+        p[i] = memstats.pause_ns[j];
+        p[n + i] = memstats.pause_end[j];
     }
 
-    Δp[n + n] = memstats.last_gc_unix;
-    Δp[n + n + 1] = (uint64)memstats.numgc;
-    Δp[n + n + 2] = memstats.pause_total_ns;
+    p[n + n] = memstats.last_gc_unix;
+    p[n + n + 1] = (uint64)memstats.numgc;
+    p[n + n + 2] = memstats.pause_total_ns;
     unlock(Ꮡmheap_.Ꮡlock);
-    pauses = Δp.slice(0, (nint)(n + n + 3));
+    pauses = p.slice(0, (nint)(n + n + 3));
 }
 
 // flushmcache flushes the mcache of allp[i].
@@ -573,8 +573,8 @@ internal static void readGCStats_m(ref slice<uint64> pauses) {
 internal static void flushmcache(nint i) {
     assertWorldStopped();
 
-    var Δp = allp[i];
-    var c = Δp.Value.mcache;
+    var p = allp[i];
+    var c = p.Value.mcache;
     if (c == nil) {
         return;
     }
@@ -594,7 +594,7 @@ partial struct sysMemStat /*num:uint64*/;
 // Must be nosplit as it is called in runtime initialization, e.g. newosproc0.
 //
 //go:nosplit
-internal static uint64 load(this ж<sysMemStat> Ꮡs) {
+internal static uint64 load⁔(/*this*/ ж<sysMemStat> Ꮡs) {
     return atomic.Load64(Ꮡs.Reinterpret<sysMemStat, uint64>());
 }
 
@@ -607,7 +607,7 @@ private static readonly @string sysMemStatOverflowˢᵇ = "sysMemStat overflow"u
 // Must be nosplit as it is called in runtime initialization, e.g. newosproc0.
 //
 //go:nosplit
-internal static void add(this ж<sysMemStat> Ꮡs, int64 n) {
+internal static void add⁔(/*this*/ ж<sysMemStat> Ꮡs, int64 n) {
     var val = atomic.Xadd64(Ꮡs.Reinterpret<sysMemStat, uint64>(), n);
     if ((n > 0 && (int64)val < n) || (n < 0 && (int64)val + n < n)) {
         print((@string)"runtime: val=", val, (@string)" n=", n, (@string)"\n");
@@ -643,7 +643,7 @@ partial struct heapStatsDelta {
 // fields may be unaligned and fail on 32-bit platforms.
 
 // merge adds in the deltas from b into a.
-internal static void merge(this ref heapStatsDelta a, ж<heapStatsDelta> Ꮡb) {
+internal static void merge⁔(/*this*/ ref heapStatsDelta a, ж<heapStatsDelta> Ꮡb) {
     ref var b = ref Ꮡb.DerefOrNull();
 
     a.committed += b.committed;
@@ -727,11 +727,11 @@ private static readonly @string badSequenceNumberˢᵇ = "bad sequence number"u8
 // function.
 //
 //go:nosplit
-internal static ж<heapStatsDelta> acquire(this ж<consistentHeapStats> Ꮡm) {
+internal static ж<heapStatsDelta> acquire⁔(/*this*/ ж<consistentHeapStats> Ꮡm) {
     ref var m = ref Ꮡm.DerefOrNull();
 
     var pp = (~(~getg()).m).p.ptr(); if (pp != nil) {
-        var seq = pp.of(runtime_package.Δp.ᏑstatsSeq).Add(1);
+        var seq = pp.of(p.ᏑstatsSeq).Add(1);
         if (seq % 2 == 0) {
             // Should have been incremented to odd.
             print((@string)"runtime: seq=", seq, (@string)"\n");
@@ -758,11 +758,11 @@ internal static ж<heapStatsDelta> acquire(this ж<consistentHeapStats> Ꮡm) {
 // before this operation has completed.
 //
 //go:nosplit
-internal static void release(this ж<consistentHeapStats> Ꮡm) {
+internal static void release⁔(/*this*/ ж<consistentHeapStats> Ꮡm) {
     ref var m = ref Ꮡm.DerefOrNull();
 
     var pp = (~(~getg()).m).p.ptr(); if (pp != nil) {
-        var seq = pp.of(runtime_package.Δp.ᏑstatsSeq).Add(1);
+        var seq = pp.of(p.ᏑstatsSeq).Add(1);
         if (seq % 2 != 0) {
             // Should have been incremented to even.
             print((@string)"runtime: seq=", seq, (@string)"\n");
@@ -777,7 +777,7 @@ internal static void release(this ж<consistentHeapStats> Ꮡm) {
 //
 // Unsafe because it does so without any synchronization. The
 // world must be stopped.
-internal static void unsafeRead(this ref consistentHeapStats m, ж<heapStatsDelta> Ꮡout) {
+internal static void unsafeRead⁔(/*this*/ ref consistentHeapStats m, ж<heapStatsDelta> Ꮡout) {
     ref var @out = ref Ꮡout.DerefOrNull();
 
     assertWorldStopped();
@@ -791,10 +791,10 @@ internal static void unsafeRead(this ref consistentHeapStats m, ж<heapStatsDelt
 //
 // Unsafe because the world must be stopped and values should
 // be donated elsewhere before clearing.
-internal static void unsafeClear(this ref consistentHeapStats m) {
+internal static void unsafeClear⁔(/*this*/ ref consistentHeapStats m) {
     assertWorldStopped();
 
-    builtin.clear(m.stats[..]);
+    clear(m.stats[..]);
 }
 
 // go2cs generated this placeholder — func read is hand-converted with managed semantics in the package's *_impl.cs ([module: GoManualConversion])
@@ -821,7 +821,7 @@ partial struct cpuStats {
 // the actual time spent paused, for orthogonality. maxProcs should be GOMAXPROCS,
 // not work.stwprocs, since this number must be comparable to a total time computed
 // from GOMAXPROCS.
-internal static void accumulateGCPauseTime(this ref cpuStats s, int64 dt, int32 maxProcs) {
+internal static void accumulateGCPauseTime⁔(/*this*/ ref cpuStats s, int64 dt, int32 maxProcs) {
     var cpu = dt * (int64)maxProcs;
     s.GCPauseTime += cpu;
     s.GCTotalTime += cpu;
@@ -832,7 +832,7 @@ internal static void accumulateGCPauseTime(this ref cpuStats s, int64 dt, int32 
 //
 // gcMarkPhase indicates that we're in the mark phase and that certain counter
 // values should be used.
-internal static void accumulate(this ref cpuStats s, int64 now, bool gcMarkPhase) {
+internal static void accumulate⁔(/*this*/ ref cpuStats s, int64 now, bool gcMarkPhase) {
     // N.B. Mark termination and sweep termination pauses are
     // accumulated in work.cpuStats at the end of their respective pauses.
     int64 markAssistCpu = default;
@@ -851,8 +851,8 @@ internal static void accumulate(this ref cpuStats s, int64 now, bool gcMarkPhase
     // The rest of the stats below are either derived from the above or
     // are reset on each mark termination.
 
-    var scavAssistCpu = ᏑΔscavenge.of(runtime_package.Δscavengeᴛ1.ᏑassistTime).Load();
-    var scavBgCpu = ᏑΔscavenge.of(runtime_package.Δscavengeᴛ1.ᏑbackgroundTime).Load();
+    var scavAssistCpu = Ꮡscavenge.of(scavengeᴛ1.ᏑassistTime).Load();
+    var scavBgCpu = Ꮡscavenge.of(scavengeᴛ1.ᏑbackgroundTime).Load();
 
     // Update cumulative GC CPU stats.
     s.GCAssistTime += markAssistCpu;
@@ -867,7 +867,8 @@ internal static void accumulate(this ref cpuStats s, int64 now, bool gcMarkPhase
 
     // Update total CPU.
     s.TotalTime = sched.totaltime + (now - sched.procresizetime) * (int64)gomaxprocs;
-    s.IdleTime += Ꮡsched.of(schedt.ᏑidleTime).Load();
+    var evalᴛ1 = Ꮡsched.of(schedt.ᏑidleTime).Load();
+    s.IdleTime += evalᴛ1;
 
     // Compute userTime. We compute this indirectly as everything that's not the above.
     //

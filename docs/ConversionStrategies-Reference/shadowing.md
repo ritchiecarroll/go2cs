@@ -274,27 +274,23 @@ The closure case: each pass of the backward `goto` loop captures its own `x` bec
 scope each time it is entered. Siblings declaring the same name keep their blocks too, rather than
 renaming one of them.
 
-<!-- source: src/tests/Behavioral/InitStatementScope/main.cs.target:113-147 -->
+<!-- source: src/tests/Behavioral/InitStatementScope/main.cs.target:113-143 -->
 ```csharp
 internal static slice<nint> captures() {
-    var fnsᴷ = new stackAppend<Func<nint>>();
-    var outᴷ = new stackAppend<nint>(moves: true);
-
     slice<Func<nint>> fns = default;
     nint i = 0;
 loop:
     {
         nint x = i; if (x < 3) {
-            fns = append(fnsᴷ, fns, () => x);
+            fns = append(fns, [GoFunc("captures.func1")] () => x);
             i++;
             goto loop;
         }
     }
     slice<nint> @out = default;
     foreach (var (_, f) in range(fns)) {
-        @out = append(outᴷ, @out, f());
+        @out = append(@out, f());
     }
-    @out = move2heap(outᴷ, @out);
     return @out;
 }
 
@@ -324,70 +320,220 @@ output matches Go for every shape and for the rebinding and closure cases.
 
 ## Type-vs-Method Name Collisions
 
-Go keeps types and methods in separate namespaces, so a package may legally declare both a type `foo` and a method `foo` on some receiver. In C# both land in the same package class — the nested type and the `this ref` extension method — where a type and a method cannot share a name (CS0102). The converter resolves this by `Δ`-prefixing the **type** (`Δfoo`) while the method keeps its core-sanitized name (`foo`), so they do not collide.
+Go keeps types and methods in separate namespaces, so a package may legally declare both a type `foo` and a method `foo` on some receiver. In C# the type is a member of the package class. A method of a type with a **method holder** (a library type, and a type of `main` with a method named like something the package reads bare) has its body in the package class too, named `foo⁔`, and its Go name belongs to a one-line forwarder in the holder, one static class per receiver type declared in `package_info.cs` (`mainᴛbuilder` holds the forwarders of `builder`; see [Functions and Methods](../ConversionStrategies.md#functions-and-methods)). No Go identifier can spell the body's suffix, and the forwarder never shares a class with the type, so neither is renamed. A golib reserved word (`slice`, `array`, `channel`, `map`, …) takes its one reserved spelling, `Δslice`, on the type and on the method alike:
 
-This needs an extra step when the colliding name is also a **golib reserved word** (`slice`, `array`, `channel`, `map`, …). Such a name is `Δ`-prefixed *anyway* — to avoid the golib runtime type (`slice<T>` etc.) — so the method too becomes `Δslice`, and the plain `Δ` does not separate type from method. In that case the converter appends the type marker `ᴛ` to the **type** only, giving it a name distinct from the method:
-
-<!-- illustration: not converter output -->
+<!-- source: src/tests/Behavioral/ReservedTypeMethodCollision/main.cs.target:7-9, 13-19 -->
 ```csharp
-partial struct Δsliceᴛ { … }                          // Go `type slice struct{…}`
-internal static Δsliceᴛ Δslice(this ref builder b, …) // Go `func (*builder) slice(…)`
+partial struct Δslice {
+    internal nint lo, hi;
+}
+…
+partial struct builder {
+    internal nint @base;
+}
+
+internal static Δslice Δslice⁔(/*this*/ ref builder b, nint n) {
+    return new Δslice(lo: b.@base, hi: b.@base + n);
+}
+```
+<!-- source: src/tests/Behavioral/ReservedTypeMethodCollision/package_info.cs:108-110 -->
+```csharp
+partial class mainᴛbuilder {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static Δslice Δslice(this ref builder b, nint n) => main_package.Δslice⁔(ref b, n);
+}
 ```
 
-Only the type side is renamed; the method (and every call site and go2cs-gen-generated pointer-receiver overload) stays `Δslice`. This is deliberate: the go2cs-gen generators compute method names independently, so renaming the *method* would desync them — renaming the *type* keeps the converter and generators in agreement (the generators read the type name from the emitted C# syntax/attributes). This mirrors the Go runtime's `type slice struct{…}` (the GC slice header) versus `func (*userArena) slice(…)`.
+The body `Δslice⁔` stands beside the type `Δslice`, under a different name, so every spelling of `Δslice` in the package class binds the type with no qualifier. Only the forwarder is named `Δslice`, and in its holder C# reads only types in a type position (the return type), so that spelling binds the type too. A body reads every name of its package bare, as Go does: a call of a Go built-in, a reference through an import, a package function or value, and a box accessor's owner type (below) each keep their plain spelling, whatever the type's methods are named. The bodies of `words`'s methods `cap`, `bits` and `Sort`, and a method of `gauge`, which has no holder and stays a plain extension method in the package class:
 
-A **struct field** named like a colliding package-level identifier is *not* renamed: a field is struct-scoped (`g.trace` does not collide with a package type/method `trace` in C#), so the field declaration keeps its core-sanitized name (`trace`). The box-field accessor static the `TypeGenerator` emits for it is therefore `g.Ꮡtrace` (the `Ꮡ`-prefixed declared member name). The converter's `&g.field` address form (`Ꮡg.of(g.Ꮡtrace)`) must use that **declared** field name — it derives the accessor member from `getCoreSanitizedIdentifier` plus the type-colliding rename, *not* from the general identifier path that applies the package-level collision `Δ`-rename. Using the latter would emit `g.ᏑΔtrace`, which has no matching generated static (CS0117). Reserved-word fields keep their `Δ` (the field really is declared `Δarray` for a field named `array`), so the accessor is `Ꮡ`+the declared name in every case. (Guarded by the `CollisionFieldBoxAccessor` behavioral test; runtime has the shape on `g`/`m`/`p`'s `trace`/`stack`/`p` fields.) The generated accessor's **accessibility** matches the *field's* (its exportedness), not the field type's name — an exported field `Fun [1]uintptr` (C# `array<nuint> Fun`) yields a **public** `ᏑFun`, so another package's `other.of(ITab.ᏑFun)` can reach it; deriving the scope from the type's simple name (`array` → lowercase → `internal`) would make the cross-package accessor unreachable (CS0117 in runtime's `iface.go` walking `abi.ITab.Fun`).
+<!-- source: src/tests/Behavioral/MethodHolderNames/others.cs.target:16-19, 27 -->
+```csharp
+internal static nint cap⁔(/*this*/ words w) { return cap(w) + 1; }
+internal static nint bits⁔(/*this*/ words w) { return bits.Len64(w[0]); }
 
-One case *does* rename the field: when its name equals its **enclosing type's** name *and* that type is itself `Δ`-renamed for a type-vs-method collision. internal/trace's `type Label struct{ Label string }` sits alongside `func (e Event) Label() Label`, so the type becomes `ΔLabel`; the field, whose name equals the type, is renamed to differ (CS0542 — a member cannot share its type's name). A single `Δ` would yield `ΔLabel` — *equal* to the renamed type — so `typeCollidingFieldName` **doubles** the marker (`ΔΔLabel`) when the name is a package-level collision, exactly as it does for the keyword-family case (a reserved-word type is `Δ`-renamed too). Deterministic from the name, so the field declaration, the keyed composite-literal key, and every access site all agree:
+internal static void Sort⁔(/*this*/ words w) { Sort(w); }
+…
+internal static nint size(this gauge g, words w) { return cap(w) + bits.Len64((uint64)g.n); }
+```
+<!-- Before the ⁔ form (2026-11-11 to the regen of 2026-11-21) a holder held the method bodies, and in an expression position the holder's method group bound first, so inside the holder that declared a method of the name the converter qualified a package member: a Go built-in as `builtin.<name>(…)`, an import named like the method through the import's package class (`math.bits_package.Len64`), a package function or value through the package's own alias (`main.Sort(w)`) or `<pkg>_package`, and a box accessor's owner type through the package class. MethodHolderNames/others.cs.target read `internal static nint cap(this words w) { return builtin.cap(w) + 1; }` in `} partial class mainᴛwords {` at 14a291591f~1. -->
 
-Go's `type Label struct{ Label string }` keeps its field under a doubled name, which the composite
+(Guarded by the `MethodHolderNames` behavioral test, output-compared against `go run`, and by the `GO2CS0013` analyzer, which reports a name in a holder that binds another member than the package's ([Diagnostic Codes](../DiagnosticCodes.md)).)
+
+The package-level rename that remains (`nameCollisions`) covers a type named as the emitter spells one of its own (`any`, `rune`, `nint`, `nuint`) and a type named after a C# 15 reserved type-position keyword (`closed`, `union`) or after `record`, which C# reads as a record declaration at the start of a member, with every package-level declaration that shares such a name. The rules below that speak of a "colliding" or "collision-renamed" name are about those renames.
+<!-- Until 2026-11-11 (OQ2, the method holders) every method was a member of the package class, beside the package's types, constants and variables. A type and a same-named method could not share that class (CS0102), so the converter Δ-prefixed the TYPE (`Δfoo`) and kept the method's name; the generators read the type name from the emitted syntax, so renaming the type kept them in agreement. For a golib reserved word, already Δ-prefixed on both sides, the converter appended the type marker to the type only: Go `type slice struct{…}` became `partial struct Δsliceᴛ` beside `internal static Δsliceᴛ Δslice(this ref builder b, …)`, the Go runtime's GC slice header beside `func (*userArena) slice(…)`. The rename is gone: src/go2cs/nameCollisionAnalysisOperations.go no longer records a name for a method, and getCollisionAvoidanceIdentifier's marker branch is reached only by a remaining rename. -->
+
+A **struct field** named like a renamed package-level identifier is *not* renamed: a field is struct-scoped (a field `any` does not collide with a package type `any` in C#), so the field declaration keeps its core-sanitized name (`trace`). The box-field accessor static the `TypeGenerator` emits for it is therefore `g.Ꮡtrace` (the `Ꮡ`-prefixed declared member name). The converter's `&g.field` address form (`Ꮡg.of(g.Ꮡtrace)`) must use that **declared** field name — it derives the accessor member from `getCoreSanitizedIdentifier` plus the type-colliding rename, *not* from the general identifier path that applies the package-level collision `Δ`-rename. Using the latter would emit `g.ᏑΔtrace`, which has no matching generated static (CS0117). Reserved-word fields keep their `Δ` (the field really is declared `Δarray` for a field named `array`), so the accessor is `Ꮡ`+the declared name in every case. (Guarded by the `CollisionFieldBoxAccessor` behavioral test. Its field `mark` shared its name with a renamed type until 2026-11-11, when the type-vs-method rename ended; the test now pins the plain `mark` accessor beside a type `mark` and a method `mark`. Runtime's `g`/`m`/`p` fields `trace`/`stack`/`p` had the shape for the same reason.) The generated accessor's **accessibility** matches the *field's* (its exportedness), not the field type's name — an exported field `Fun [1]uintptr` (C# `array<nuint> Fun`) yields a **public** `ᏑFun`, so another package's `other.of(ITab.ᏑFun)` can reach it; deriving the scope from the type's simple name (`array` → lowercase → `internal`) would make the cross-package accessor unreachable (CS0117 in runtime's `iface.go` walking `abi.ITab.Fun`).
+
+One case *does* rename the field: when its name equals its **enclosing type's** name. C# forbids a member that shares its type's name (CS0542), so the field takes one `Δ`. internal/trace's `type Label struct{ Label string }` sits alongside `func (e Event) Label() Label`; the method's body is `Label⁔` and its forwarder stands in `Event`'s holder, the type keeps its name `Label`, and the field becomes `ΔLabel`. When the enclosing type is itself `Δ`-renamed (a remaining package-level rename, `type union struct{ union int }`, or the keyword family, whose type is `Δ`-renamed too), a single `Δ` would make the field *equal* to the type, so `typeCollidingFieldName` **doubles** the marker (`ΔΔunion`). Deterministic from the name, so the field declaration, the keyed composite-literal key, and every access site all agree:
+
+Go's `type Label struct{ Label string }` keeps its field under one marker, which the composite
 literal's key and each access then use:
 
-<!-- source: src/tests/Behavioral/FieldNameTypeMethodCollision/FieldNameTypeMethodCollision.cs.target:13, 16-17, 19, 22 -->
+<!-- source: src/tests/Behavioral/FieldNameTypeMethodCollision/FieldNameTypeMethodCollision.cs.target:12-13, 16-17, 19, 22 -->
 ```csharp
-    return new ΔLabel(ΔΔLabel: e.label, Resource: e.kind);
+internal static Label Label⁔(/*this*/ @event e) {
+    return new Label(ΔLabel: e.label, Resource: e.kind);
 …
-partial struct ΔLabel {
-    public @string ΔΔLabel;
+partial struct Label {
+    public @string ΔLabel;
 …
 }
 …
-    return fmt.Sprintf("%s@%d"u8, l.ΔΔLabel, l.Resource);
+    return fmt.Sprintf("%s@%d"u8, l.ΔLabel, l.Resource);
 ```
-(Guarded by `FieldNameTypeMethodCollision` — a `Label` field in a `Label` struct with a colliding `Label()` method, read/written through a value, the method result, and a composite literal.)
+(Guarded by `FieldNameTypeMethodCollision` — a `Label` field in a `Label` struct beside a `Label()` method, read/written through a value, the method result, and a composite literal.)
+<!-- Until 2026-11-11 the type-vs-method rename made the type `ΔLabel`, so this field doubled to `ΔΔLabel`; read at master 4efe149858. -->
 
-The double must also apply **across packages**. `typeCollidingFieldName` keys the double on the current package's `nameCollisions` map, which is populated only for the package being converted — so a **cross-package** access of such a field (internal/trace/testtrace reading a `Label`'s field) would emit the SINGLE-marker `l.ΔLabel` against the declaration's double `ΔΔLabel` — CS1061. The access site therefore consults the FIELD'S OWN package: `fieldTypeIsRenamed` derives the enclosing named type from the selector and asks `packageHasMethodNamed(type.pkg, type.name)` (a cached per-package scan of every func/method name — a type-vs-method collision Δ-renames the type), threading the result through the `fieldTypeIsRenamed` ident context so `convIdent` upgrades the single marker to the double for the foreign case (the in-package case doubles via `nameCollisions`).<!-- at the fix: CNR byte-identical; the pattern is absent from the single-package corpus except the guard. --> This is the FIELD-access counterpart to the cross-package renamed **type-reference** substitution (getCSharpTypeName / getScopeCheckedTypeName, further below) — that one covers naming the renamed *type*, this covers accessing its *field*; internal/trace/testtrace needs both. (The type-reference half — `trace.Time`/`Event`/`Stack` in a func signature, or `*time.Location` as a box element — renders `traceꓸTime`/`ж<timeꓸLocation>` through the `convertToCSFullTypeName`→`getAliasedTypeName` path, which records each foreign renamed type's imported-type alias.)<!-- history: once mis-diagnosed as a still-open root off a stale overlay whose importedTypeAliases were not populated. --> (Guarded by the `CrossPkgUser`/`CrossPkgLib` extension — `CrossPkgLib.Marker`, a `Marker` field in a `Marker` struct alongside a `Sensor.Marker()` method, its field read across the assembly boundary through an inferred-type value; vs Go.)
+A field whose name equals its type's is spelled the same way **across packages**: a consumer reads the single-marker field (`mk.ΔMarker`) that the producer declares. Both sides derive it from the name and the field's own struct, and since the type is no longer renamed for a method there is no second marker for a consumer to learn from the producer's package. (Guarded by the `CrossPkgUser`/`CrossPkgLib` extension — `CrossPkgLib.Marker`, a `Marker` field in a `Marker` struct alongside a `Sensor.Marker()` method, its field read across the assembly boundary through an inferred-type value; vs Go.)
+<!-- Until 2026-11-11 the type was Δ-renamed (`ΔMarker`) and the field doubled (`ΔΔMarker`). typeCollidingFieldName keyed the double on the current package's nameCollisions map, so a cross-package access would have emitted the single marker (CS1061); the access site asked the field's own package (fieldTypeIsRenamed, packageHasMethodNamed: a cached per-package scan of every func/method name) and convIdent upgraded the marker. Both helpers are gone with the rename. The type-reference half (getCSharpTypeName / getScopeCheckedTypeName, the imported-type alias for a foreign renamed type) still serves Go type aliases and the remaining renames: golib-namespace.md. Original paragraph read at master 4efe149858. At that fix: CNR byte-identical; the pattern is absent from the single-package corpus except the guard. History: once mis-diagnosed as a still-open root off a stale overlay whose importedTypeAliases were not populated. -->
 
-The same struct-scoped rule applies to a **keyed composite-literal field name**. `Frame{funcInfo: f}`, where the field `funcInfo` is named like a colliding package type/method (declared unrenamed as `funcInfo`), must emit the C# initializer key `funcInfo:` — the package-level `Δ`-rename that `convExpr` would apply yields `ΔfuncInfo:`, which is not a parameter name of the generated constructor (CS1739). `convKeyValueExpr` therefore emits a struct-field key whose name collides at package level via `getCoreSanitizedIdentifier` (the declared name), not the general identifier path. (Same `CollisionFieldBoxAccessor` test; runtime hit this on `Frame{funcInfo: …}` in `symtab`.)
+The same struct-scoped rule applies to a **keyed composite-literal field name**. A field named like a renamed package-level type is declared unrenamed, so `T{any: v}` must emit the C# initializer key `any:` — the package-level `Δ`-rename that `convExpr` would apply yields `Δany:`, which is not a parameter name of the generated constructor (CS1739). `convKeyValueExpr` therefore emits a struct-field key whose name collides at package level via `getCoreSanitizedIdentifier` (the declared name), not the general identifier path. (Runtime hit this on `Frame{funcInfo: …}` in `symtab` while the type `funcInfo` was renamed for the method `(*Func).funcInfo`, before 2026-11-11; `CollisionFieldBoxAccessor` pinned it then and no behavioral test reaches the rename now.)
 
 The *type* half of the same accessor (`receiver.of(Type.Ꮡfield)`) needs care too. Go code routinely names a local after its own type — `m := getg().m`, where `m` is a `*m` — so taking the address of one of its fields (`&m.park`) emits `m.of(m.Ꮡpark)`, in which the bare type reference `m` binds to the **variable** `m` (a `ж<m>`, which has no `Ꮡpark`) instead of the type (CS1061). Because a converted struct is nested in its package's static class, the converter qualifies the type with that class — `m.of(runtime_package.m.Ꮡpark)` — which a same-named local cannot shadow. A bare `m` (binds the variable) and a `go.m` (the struct is not a direct member of the `go` namespace) both fail; the package-class qualifier is the correct form. This is applied **only on a collision** (the `.of()` receiver variable's name equals the type's simple name), so every other box accessor keeps its un-namespaced, Go-like form — no golden churn. (Guarded by the `VarNamedAsType` behavioral test; runtime has the shape on `m`/`Δp` locals taking field addresses.)
 
 The same collision fires when the receiver is that variable's **lambda capture**. Inside a closure the captured variable renames to its capture copy (`mʗ1`), so the receiver-equality check alone misses it — but the *enclosing* local `m` is still visible to the C# lambda, so the accessor's bare owning-type reference binds to it all the same: runtime `rwmutex.lockSlow`'s `systemstack(func() { …; notesleep(&m.park) })` would emit `mʗ1.of(m.Ꮡpark)` → CS1061. `boxAccessorType` therefore also qualifies when the receiver is the type name plus the capture marker (`typeName + ʗ…`), yielding `mʗ1.of(runtime_package.m.Ꮡpark)`. (Guarded by a further extension to `CollisionFieldBoxAccessor` — `capturedLocalNamedAfterType`, a type-named local field-addressed inside a capturing closure, write-through verified vs Go.)
 
-The type half also needs the **type-vs-method collision rename** (above). When the accessor's owning type is itself a colliding name — `type funcInfo` versus a method `func (f *Func) funcInfo()`, so the type is declared `ΔfuncInfo` — taking the address of one of its fields must use the renamed type (`Ꮡ(f).of(ΔfuncInfo.Ꮡnfuncdata)`); a bare `funcInfo.Ꮡnfuncdata` binds to the package's static `funcInfo` method group (CS0119). The `boxAccessorType` helper applies the `Δ`-rename to a bare same-package collision name before its receiver-shadow check (the renamed name does not match a raw-named local, so the two disambiguations compose). (Guarded by an extension to `CollisionFieldBoxAccessor` — a global whose type is the collision type; runtime hit this in `symtab`'s `pcdatastart`/`funcdata`.)
+A **method named like the accessor's owning type** needs no qualifier. With `type Tag` beside `func (c *Chest) Tag() Tag`, the method's body is `Tag⁔`, so in the package class `Tag` names only the type. The accessor in a body of `Chest`'s methods names the type bare in expression position, as every other spelling of `Tag` there does:
 
-A **collision-renamed owning type is qualified unconditionally**, not just when it equals the `.of()` receiver — because a Go local named after its type is renamed to the *same* `Δ`-name, so such a local **anywhere in the function** shadows a bare `Δp.Ꮡfield` (C# locals are function-scoped). Runtime's malloc `persistentalloc1` does `persistent = &mp.p.ptr().palloc` and then declares a local `p` further down (renamed `Δp`); a bare accessor `(~mp).p.ptr().of(Δp.Ꮡpalloc)` would bind its `Δp` to that later local — CS0841 (use-before-declaration), and CS1061 regardless (the local's type has no `Ꮡpalloc`). The receiver (`(~mp).p.ptr()`) is not the colliding local, so the receiver-name check cannot catch it, and `boxAccessorType` qualifies whenever the type name is `Δ`-prefixed (a type is never shadow-renamed — types are package-level — so a `Δ`-prefixed accessor type is always a collision rename), emitting `(~mp).p.ptr().of(runtime_package.Δp.Ꮡpalloc)`. Qualifying is value-identical to the bare form when nothing shadows, so it is safe to apply to every collision-type accessor. (Guarded by a further extension to `CollisionFieldBoxAccessor` — `localShadowsCollisionType`, a local named after the collision type declared after the accessor; runtime's malloc and mheap (`Δp.Ꮡgcw`) have the shape.)
+<!-- source: src/tests/Behavioral/MethodHolderNames/forms.cs.target:22, 26, 29-30, 41 -->
+```csharp
+internal static Tag Tag⁔(/*this*/ ref Chest c) { return c.tag; }
+…
+internal static @string Forms⁔(/*this*/ ж<Chest> Ꮡc, any v) {
+…
+    var lit = new Tag(id: 1, Value: 2);
+    var ptr = Ꮡ(new Tag(id: 3));
+…
+    var valueAddr = ptr.of(Tag.ᏑValue);
+```
+(Guarded by the `MethodHolderNames` behavioral test, whose `Chest.Forms` writes `Tag` in each position Go allows.)
+<!-- Before the ⁔ form (2026-11-11 to the regen of 2026-11-21) the bodies stood in the holder, where the holder's `Tag` method group bound first in expression position (CS0119), so boxAccessorType qualified the owner type with its package class there (holderDeclaresTypeName): forms.cs.target read `var valueAddr = ptr.of(main_package.Tag.ᏑValue);` at 14a291591f~1. -->
+<!-- Until 2026-11-11 the type itself was renamed (`type funcInfo` versus `func (f *Func) funcInfo()`, declared `ΔfuncInfo`), and boxAccessorType applied the Δ-rename to a bare same-package collision name before its receiver-shadow check, emitting `Ꮡ(f).of(ΔfuncInfo.Ꮡnfuncdata)`; a bare `funcInfo.Ꮡnfuncdata` bound the package's static `funcInfo` method group (CS0119). Guarded then by an extension to CollisionFieldBoxAccessor (a global whose type is the collision type); runtime hit it in symtab's pcdatastart/funcdata. Read at master 4efe149858. -->
+
+A **collision-renamed owning type is qualified unconditionally**, not just when it equals the `.of()` receiver — because a Go local named after its type is renamed to the *same* `Δ`-name, so such a local **anywhere in the function** shadows a bare `Δp.Ꮡfield` (C# locals are function-scoped). Runtime's malloc `persistentalloc1` does `persistent = &mp.p.ptr().palloc` and then declares a local `p` further down (renamed `Δp`); a bare accessor `(~mp).p.ptr().of(Δp.Ꮡpalloc)` would bind its `Δp` to that later local — CS0841 (use-before-declaration), and CS1061 regardless (the local's type has no `Ꮡpalloc`). The receiver (`(~mp).p.ptr()`) is not the colliding local, so the receiver-name check cannot catch it, and `boxAccessorType` qualifies whenever the type name is `Δ`-prefixed (a type is never shadow-renamed — types are package-level — so a `Δ`-prefixed accessor type is always a collision rename), emitting `(~mp).p.ptr().of(runtime_package.Δp.Ꮡpalloc)`. Qualifying is value-identical to the bare form when nothing shadows, so it is safe to apply to every collision-type accessor. (Guarded by a further extension to `CollisionFieldBoxAccessor` — `localShadowsCollisionType`, a local named after the collision type declared after the accessor; runtime's malloc and mheap (`Δp.Ꮡgcw`) had the shape.) Since 2026-11-11 the type-vs-method rename is gone, so runtime's `p` keeps its name and those sites are qualified by the general rule below, a variable of the type's name declared in the function (`p.of(runtime_package.p.Ꮡgcw)` in `mgc.cs`); `localShadowsCollisionType` no longer emits an accessor, and the Δ-prefix arm is reached only by the remaining renames.
 
 The three receiver-shadow arms above (`.of()` receiver equals the type, its capture, its box) and the collision-rename arm are all **special cases of one general rule**: a box accessor's bare owning-type spelling `Type.Ꮡfield` binds to **any** same-named variable that C# has in scope, and C# scopes a local to its whole enclosing block regardless of where it is declared or whether it participates in this accessor at all. So `boxAccessorType` also qualifies whenever a variable of the type's name is declared **anywhere in the current function** — receiver, parameters, results, or a local at any nesting depth (func literals included), collected into `funcScopeVarNames` during variable analysis. The general case, unrelated to any type-vs-method collision, is vendored poly1305 under `-tags purego`: `mac_noasm.go` declares `type mac struct{ macGeneric }`, and `func (h *MAC) Sum(b []byte)` declares `var mac [TagSize]byte`, so reaching the promoted-embed method `h.mac.Sum(&mac)` bare would spell `Ꮡ(h.mac).of(mac.ᏑmacGeneric)`, in which `mac` binds to the `array<byte>` local (CS1061) — in `Sum`/`Verify`, which declare that local, and **not** in `Write`, which does not. Qualifying is always value-correct: Go guarantees the reference is unambiguous, and inside a scope that shadows the type the type is simply unreachable by that bare name, so every bare occurrence the emitter produces is meant as the type. Emitted forms (from the `LocalShadowsEmbedHopType` guard; a method whose receiver is a `ref` reaches the promoted method through the plain field path, `h.acc.inner.Store(Ꮡacc)`, and needs no accessor, so the accessor appears where the receiver is a pointer):
 
-<!-- source: src/tests/Behavioral/LocalShadowsEmbedHopType/LocalShadowsEmbedHopType.cs.target:70, 83 -->
+<!-- source: src/tests/Behavioral/LocalShadowsEmbedHopType/LocalShadowsEmbedHopType.cs.target:85, 105 -->
 ```csharp
-    p.Ꮡdeep.of(deep.Ꮡacc).of(main_package.acc.Ꮡinner).Store(Ꮡacc);
+    t.of(TwinHash.Ꮡacc).of(main_package.acc.Ꮡinner).Store(Ꮡacc);
     …
-    d.Ꮡdeep.of(deep.Ꮡacc).of(acc.Ꮡinner).Store(Ꮡout);
+    t.of(TwinHash.Ꮡacc).of(acc.Ꮡinner).Add(slice<byte>("go"u8));
 ```
 
-The first is `resetVia`, whose `var acc [4]byte` shadows the type `acc`, so only that hop is qualified; the second is `main`, which declares no local named `acc` or `deep`, so every hop stays bare.
+The first is `twinVia`, whose `var acc [4]byte` shadows the type `acc`, so the second hop's owner is qualified; the second is `main`, which declares no local named `acc`, so the hop stays bare. Both keep two hops because `TwinHash` embeds `acc` and `side`, and `side` declares a field named `inner`: Go selects neither as `TwinHash`'s `inner`, so the call cannot take the single view a promoted call otherwise takes through the outer type's accessor for the field holding the method's receiver — `resetVia`'s `p.Ꮡdeep.of(deep.Ꮡinner).Store(Ꮡacc)`, with no second hop left to qualify (TS perf item 1b).
 
-The standard-library conversion's `-tags purego` is what reaches the poly1305 code with this shape, and poly1305's dependents (`chacha20poly1305` → `crypto/tls` → `net/http`, `net/rpc`, `net/smtp`, `expvar`) build on it. (Guarded by `LocalShadowsEmbedHopType`, whose `resetVia` and `main` discriminate qualified-vs-bare by whether the function declares the shadowing local; `CollisionFieldBoxAccessor`'s `boxRefCapturedValueNamedAfterType` qualifies uniformly like every other shadowed accessor; a bare `Ꮡw.of(w.Ꮡpark)` would compile there only because C#'s identical-simple-name rule happens to bind the type.)
+The standard-library conversion's `-tags purego` is what reaches the poly1305 code with this shape, and poly1305's dependents (`chacha20poly1305` → `crypto/tls` → `net/http`, `net/rpc`, `net/smtp`, `expvar`) build on it. (Guarded by `LocalShadowsEmbedHopType`, whose `twinVia` and `main` discriminate qualified-vs-bare by whether the function declares the shadowing local; `CollisionFieldBoxAccessor`'s `boxRefCapturedValueNamedAfterType` qualifies uniformly like every other shadowed accessor; a bare `Ꮡw.of(w.Ꮡpark)` would compile there only because C#'s identical-simple-name rule happens to bind the type.)
 
-A related case is the **box name of a shadow-renamed receiver/parameter**. A deref-aliased pointer (a receiver or a `*T` parameter) is emitted as `ref var <name> = ref Ꮡ<raw>.DerefOrNull()` — the `Ꮡ` companion always keeps the **raw** Go name, even when the value alias is shadow-renamed for a collision (`func (p *cpuProfile) add()` where `p` collides with the type `p` → `ref var Δp = ref Ꮡp.DerefOrNull()`). When a pointer-receiver (capture-mode) method is then called on that receiver/parameter, the call routes through the box, and that box reference must use the raw name `Ꮡp` — the value alias `Δp` would yield `ᏑΔp`, which is not in scope (CS0103). The converter builds the box from the raw identifier name (not the shadow-renamed value form), but only when they differ — so non-renamed receivers are unaffected (no churn).
+A related case is the **box name of a shadow-renamed receiver/parameter**. A deref-aliased pointer (a receiver or a `*T` parameter) is emitted as `ref var <name> = ref Ꮡ<raw>.DerefOrNull()` — the `Ꮡ` companion always keeps the **raw** Go name, even when the value alias is shadow-renamed for a collision (`func (p *cpuProfile) add()` where `p` collides with the type `p` → `ref var Δp = ref Ꮡp.DerefOrNull()`). When a pointer-receiver (capture-mode) method is then called on that receiver/parameter, the call routes through the box, and that box reference must use the raw name `Ꮡp` — the value alias `Δp` would yield `ᏑΔp`, which is not in scope (CS0103). The converter builds the box from the raw identifier name (not the shadow-renamed value form), but only when they differ — so non-renamed receivers are unaffected (no churn). Since 2026-11-11 a receiver or local is collision-renamed only when it is named like a type of a remaining package-level rename (`any`, `rune`, `nint`, `nuint`, `closed`, `union`); the `p` examples here and below date from the type-vs-method rename, and their guards now emit `p` unrenamed.
 
 The same raw-box-name rule applies when such a shadow-renamed pointer is **captured by a closure** (where the value alias is referenced through its box, since the `ref`-local can't be captured — see the *box-ref* section below). A value use inside the closure becomes `Ꮡp.Value.n` and a field-address use `Ꮡp.of(T.Ꮡn)` — both rooted at the raw box name `Ꮡp`, never the renamed `ᏑΔp`. The field-address form (`&p.field`) routes through the box-ref address path rather than the generic pointer-variable path: that generic path would prepend `Ꮡ` onto the closure's box-deref read (`Ꮡp.Value`), yielding a double-boxed `ᏑᏑp.Value` (CS0103). Because the captured pointer's box `Ꮡp` *is* the `ж<T>`, the field address is simply `Ꮡp.of(T.Ꮡfield)` — the same form as a captured value struct. (Guarded by the `RenamedReceiverBox` behavioral test, which exercises a shadow-renamed receiver calling a capture-mode method, plus a shadow-renamed pointer parameter both read through and field-addressed inside a closure; runtime has the shape on `p`/`Δp` receivers calling methods like `p.addExtra()` and on closures capturing such pointers.)
 
 A closure that captures an outer variable is emitted with a snapshot copy declared before the lambda — `var sʗ1 = s;` — and uses of the captured variable inside the lambda are rewritten to that capture name `sʗ1`. The capture-name mapping is keyed by **name**, which breaks on a **self-shadowing initializer inside the closure**: runtime `mgcsweep`'s `systemstack(func() { s := spanOf(uintptr(unsafe.Pointer(s.largeType))); … })` declares an inner `s` whose initializer reads the *outer* captured `s`. Mapping both the captured use (the RHS `s.largeType`) and the distinct inner binding to the same `sʗ3` would emit `var sʗ3 = …(~sʗ3)…` — its RHS binding to the not-yet-initialized inner variable (CS0841). The capture map therefore records the captured **object** alongside the name, and applies the capture name only when an ident resolves to that exact outer object; the inner binding falls through to its own (shadow-renamed) name. The emission is `var sΔ1 = spanOf(…(~sʗ3)…)` — the inner `s` shadow-renamed to `sΔ1` (distinct from the capture `sʗ3`), its RHS correctly reading the captured `sʗ3`, and later uses of the inner `s` using `sΔ1`. Because the object check passes for every non-shadowing capture (the ident *is* the captured variable), it changes nothing outside this self-shadow case. (Guarded by the `ClosureSelfShadowCapture` behavioral test — a captured pointer with an inner `s := f(s)` in a `systemstack`-shaped call-argument closure, output verified vs Go.)
 
-The same rule applies to an **escaping local** whose address is taken — `var p _panic; … preprintpanics(&p)` in runtime's `gopanic`, where `p` collides with the type `p`. The heap allocation is `ref var Δp = ref heap(new _panic(), out var Ꮡp)`, so the box is `Ꮡp` (raw) and `&p` must emit `Ꮡp`, not `ᏑΔp`. **Crucially, the box-name rule is keyed to the rename *kind*, because the two kinds name their boxes differently:** a type-**collision** rename prepends the marker (`p` → `Δp`) but keeps the raw box (`Ꮡp`), whereas a nested-scope **shadow** rename appends the marker plus a counter (`i` → `iΔ1`, `iΔ2`) and keeps the *shadow* box (`ref var iΔ1 = ref heap<nint>(out var ᏑiΔ1)`, so `&i` correctly emits `ᏑiΔ1`). The converter therefore rewrites to the raw name *only* when the alias is exactly `Δ`+rawname (the collision form); a shadow-renamed or non-renamed var keeps its existing box name. (Guarded by the `CollisionRenamedLocalBox` behavioral test, with `ForVariants`/`NestedVarShadow` covering the shadow-rename form left unchanged.)
+The same rule applies to an **escaping local** whose address is taken — `var p _panic; … preprintpanics(&p)` in runtime's `gopanic`, where `p` collides with the type `p`. The heap allocation is `ref var Δp = ref heap(new _panic(), out var Ꮡp)`, so the box is `Ꮡp` (raw) and `&p` must emit `Ꮡp`, not `ᏑΔp`. **Crucially, the box-name rule is keyed to the rename *kind*, because the two kinds name their boxes differently:** a type-**collision** rename prepends the marker (`p` → `Δp`) but keeps the raw box (`Ꮡp`), whereas a nested-scope **shadow** rename appends the marker plus a counter (`i` → `iΔ1`, `iΔ2`) and keeps the *shadow* box (`ref var iΔ1 = ref heap<nint>(out var ᏑiΔ1)`, so `&i` correctly emits `ᏑiΔ1`). The converter therefore rewrites to the raw name *only* when the alias is exactly `Δ`+rawname (the collision form); a shadow-renamed or non-renamed var keeps its existing box name. (Guarded by the `CollisionRenamedLocalBox` behavioral test, with `ForVariants`/`NestedVarShadow` covering the shadow-rename form left unchanged. Since 2026-11-11 `CollisionRenamedLocalBox` declares the type `p` and its locals unrenamed, `ref var p = ref heap<box>(new box(n: 0), out var Ꮡp)`, so it pins the plain form and no behavioral test reaches the collision form.)
+
+### A generic type's holder is named by the type alone
+
+A method holder's name is the package's class name, the marker and the receiver type's identifier, and for a
+generic type that identifier carries no type parameters and no constraints. In a library package `iterators`,
+`Iterator[T text.Text]` and `Window[K comparable, T text.Text]`, both constrained by a type of a package whose
+import path has a slash, take the holders `iteratorsᴛIterator` and `iteratorsᴛWindow`, each declared once with
+its open generic type (`[GoMethodHost(typeof(iterators_package.Iterator<>))]`,
+`typeof(iterators_package.Window<,>)`):
+
+<!-- source: src/tests/Behavioral/GenericHolderForeignConstraint/iterators/package_info.cs:93-94, 102-103, 107-108 -->
+```csharp
+[GoMethodHost(typeof(iterators_package.Iterator<>)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class iteratorsᴛIterator;
+[GoMethodHost(typeof(iterators_package.Window<,>)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class iteratorsᴛWindow;
+…
+partial class iteratorsᴛIterator {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static void SetText<T>(this ref Iterator<T> it, T data) where T : /* text.Text */ IByteSeq<T, byte>, new() => iterators_package.SetText⁔<T>(ref it, data);
+…
+partial class iteratorsᴛWindow {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static nint Len<K, T>(this Window<K, T> w) where T : /* text.Text */ IByteSeq<T, byte>, new() => iterators_package.Len⁔<K, T>(w);
+```
+The methods' bodies, `SetText⁔<T>` and `Len⁔<K, T>`, stand in `iterators_package` beside their types.
+Package `main` writes a holder only when a method name clashes (see
+[Functions and Methods](../ConversionStrategies.md#functions-and-methods)); otherwise its generic types' methods
+stay in `main_package` and no holder is named at all.
+(Guarded by the `GenericHolderForeignConstraint` behavioral test, whose `iterators` sub-package holds these types,
+output-compared against `go run`, and by the converter test `TestGenericHolderIsNamedByTheTypeWhateverItsConstraint`.)
+<!-- Until 2026-11-19 the holder's name was cut from the type's generic ORIGIN as rendered through
+     getCSharpTypeName, whose string form carries each type parameter with its constraint. For a constraint
+     from a slash-path package the string path's last-slash strip ate the type's own name, so
+     `Iterator[T stringish.Interface]` gave `partial class iteratorsᴛInterface>` and
+     `typeof(iterators_package.Interface><>)` (CS1022/CS1513/CS1525), and every such type of a package
+     shared that one broken holder. Found in github.com/clipperhouse/uax29/v2 internal/iterators, a dependency
+     of gojq's cli through go-runewidth, by the 1.26.11.1 nugetgo dry run (P2, COORD 100212Z). The same-package
+     instantiated-generic arm of getAliasQualifiedTypeName already spelled the name getSanitizedIdentifier(name);
+     src/go2cs/methodHolder.go holderTypeName now takes that spelling for every generic type. -->
+
+### `package_info.cs` names its System attributes through usings, unless the package declares one of their names
+
+A method holder's declaration carries `EditorBrowsable(EditorBrowsableState.Never)`, and each forwarder in the
+`<MethodForwarders>` section carries `MethodImpl(MethodImplOptions.AggressiveInlining)`, `StackTraceHidden` and
+`DebuggerStepThrough`. `package_info.cs` spells them short and reads them through `using` directives it adds to its
+own compilation-unit directives, after `using go;` and `using static <ns>.<pkg>_package;`: `using System.ComponentModel;`
+when the file declares a holder, `using System.Diagnostics;` and `using System.Runtime.CompilerServices;` when it
+writes a forwarder.
+
+<!-- illustration: the short spelling of a package with no clashing name; no committed package_info.cs carries it until the corpus is regenerated -->
+```csharp
+using go;
+using static go.example.com.app_package;
+using System.ComponentModel;
+using System.Diagnostics;
+using System.Runtime.CompilerServices;
+…
+[GoMethodHost(typeof(app_package.Box)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class appᴛBox;
+…
+partial class appᴛBox {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static nint Get(this Box b) => app_package.Get⁔(b);
+}
+```
+
+A forwarder repeats its body's spelling (`this Box b`), which in the package class finds the package's nested type
+first. At the compilation unit's level of `package_info.cs` the project's `using System;` would make a package's
+`Buffer` or `Type` ambiguous with System's (CS0104), so the file repeats its `using static <pkg>_package;` right after
+its namespace declaration, as each converted file declares it, where a declaration's own usings are searched before
+the enclosing levels'; the aliases the forwarders name follow it (a variadic parameter's `ꓸꓸꓸT`). The interface
+records above the namespace declaration still read the package's types through the compilation unit's
+`using static`: `[assembly: GoImplement<StackTrace, …>]`. `using static <pkg>_package;` and a namespace `using` are searched at
+the same stage, so a package-scope type named like a type of one of those three namespaces would be ambiguous there,
+and a type named like an attribute's short name counts too, since `[MethodImpl]` looks up `MethodImpl` as well as
+`MethodImplAttribute`. A package that declares such a type keeps
+the `global::` spelling for the whole file and adds none of the usings, and the converter names the clashing names on
+stderr. The two enums the attribute arguments read count even when the package declares them as something other than
+a type, and so does a method of either name, because its forwarder is a member of the holder whose attributes read
+the enum. The names are those of .NET 10's reference assemblies (`src/go2cs/glyphSystemNames.go`, each attribute
+under both of its names); an external test package's file also counts the names of the package it tests, whose
+class it reads through `using static` as well. A merging write (`-tests`) respells every holder and forwarder line in
+whichever direction the decision takes, so a file is never left with both spellings.
+
+<!-- source: src/tests/Behavioral/PackageInfoUsingsClash/clashlib/package_info.cs:94-97 -->
+```csharp
+// <MethodHolders>
+[GoMethodHost(typeof(clashlib_package.MethodImpl)), global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)] public static partial class clashlibᴛMethodImpl;
+[GoMethodHost(typeof(clashlib_package.StackTrace)), global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)] public static partial class clashlibᴛStackTrace;
+// </MethodHolders>
+```
+
+<!-- source: src/tests/Behavioral/PackageInfoUsingsClash/clashlib/package_info.cs:103-107 -->
+```csharp
+// <MethodForwarders>
+partial class clashlibᴛMethodImpl {
+    [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining), global::System.Diagnostics.StackTraceHidden, global::System.Diagnostics.DebuggerStepThrough] public static nint Get(this MethodImpl m) => clashlib_package.Get⁔(m);
+    [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining), global::System.Diagnostics.StackTraceHidden, global::System.Diagnostics.DebuggerStepThrough] public static void Bump(this ref MethodImpl m, nint by) => clashlib_package.Bump⁔(ref m, by);
+}
+```
+
+The library above declares `MethodImpl` and `StackTrace`, so its file keeps `global::`; a package with no such name
+takes the usings. (Guarded by the `PackageInfoUsingsClash` behavioral test, whose `clashlib` sub-package declares
+both types with value and pointer methods, converts `StackTrace` to `fmt.Stringer` (an interface record naming it
+bare), and is called from `main`, output-compared against `go run`, and by the
+converter tests `TestAPackageDeclaringASystemTypeNameKeepsTheGlobalSpelling`,
+`TestSystemUsingClashesCountTheAttributeArgumentsEnumsAsAnyMember` and
+`TestMergingWriteRespellsSystemAttributesInBothDirections`.)
 
 ### A nested closure must not clobber the enclosing closure's capture state
 The per-lambda conversion state — `conversionInLambda` (are we inside a closure body?) plus the capture-name maps (`currentLambdaVars`/`currentLambdaVarObjs`) — is what makes closure-body emission rewrite captured references to their box/copy forms: a captured local `s` reads as `sʗ1`, and the current method's **direct-ж receiver** (`func (s *Stmt) …` emitted `this ж<Stmt> Ꮡs`, whose body alias `ref var s = ref Ꮡs.DerefOrNull()` is a `ref`-local that **cannot** be captured by a C# closure) reads through its box as `Ꮡs.Value`. `enterLambdaConversion`/`exitLambdaConversion` are a **LIFO save/restore stack** (`conversionStack`): entering pushes the current state and installs fresh state; exiting **restores the enclosing closure's** state rather than resetting it. Reset on exit, a closure containing an **inner** closure would lose its state the moment the inner one finished, and every reference in the *outer* body **after** it would fall back to the bare, un-rewritten name: `database/sql (*Stmt).QueryContext`'s `s.db.retry(func(){ …; rows.releaseConn = func(err){…}; if s.cg != nil { … } })`, where `s.cg` sits after the inner `releaseConn` closure, would emit `s.cg` (CS8175, "cannot use ref local `s` inside an anonymous method/lambda"), and a captured local would silently split between its bare form and its `ʗ1` copy. A closure at top level restores to `false`/empty, so the stack matters only where a closure body continues after a nested closure — there the receiver box-read (`Ꮡs.Value.cg`, `Ꮡs.Value.cg.txCtx()`) and the captured-local copy name apply consistently across the whole body. (Guarded by the `NestedLambdaReceiverField` behavioral test — a direct-ж receiver method whose closure holds a nested closure followed by a non-call receiver field read, a field-method call, and another field read, all verified to render `Ꮡs.Value.<field>` and output-compared vs Go; `DeferValueFieldPtrReceiver`'s defer-then-body sequence exercises the same restore.)
@@ -428,72 +574,53 @@ interface-element send, plain call, return and assignment positions, wrapped and
 output-compared against `go run`; seven of the shapes reproduce the CS1003/CS1026/CS1002
 cluster with the rule reverted.)
 
-## Test-variant name coherence: production names are pinned, test-side method declarators Δ-rename
+## Test-variant names: a test file's method needs no rename
 
-The `-tests` pipeline re-analyzes the package over the **whole variant universe** (production files + `_test.go` files) but only **emits** the test files — the production `.cs` on disk were converted from the production-only universe and recompile into the test assembly as-is. Production symbol names are therefore **immutable** in a test-variant analysis: any collision a test file introduces must resolve by `Δ`-renaming the **test-side declarator**, never the production element. Two shapes, both resolved in `performNameCollisionAnalysis`:
+The `-tests` pipeline re-analyzes the package over the **whole variant universe** (production files + `_test.go` files) but only **emits** the test files — the production `.cs` on disk were converted from the production-only universe and recompile into the test assembly as-is. Production symbol names are therefore **immutable** in a test-variant analysis. A method a `_test.go` file declares on a production type stands in that type's second, test holder (`pinnedᴛReplacerᴛtest`), and a method on a test-declared type stands in that type's holder, so a test method shares no class with a production element and no name on either side changes:
 
-- **A test-file METHOD over a production element's name.** strings' export_test.go declares `func (r *Replacer) Replacer() any` — the ordinary type-vs-method resolution (above) would Δ-rename the *type*, but the production `replace.cs` on disk keeps `Replacer`, so renaming the type would split the assembly into two disagreeing halves (CS0102 `strings_package` already contains `Replacer` + CS0246 `ΔReplacer`). When the colliding method declarators are **all** test-declared and the element is production-declared, the element keeps its bare name (and no exported alias is registered) and the **method** Δ-renames instead; a FuncDecl colliding with a same-package element is necessarily a method (Go keeps method names in a separate namespace — any other same-scope reuse is a Go compile error). When a *production* method also carries the name, the production universe had the same collision and already renamed the element on disk, so the normal path stays consistent.
-- **A test-file METHOD shadowing a dot-imported function the variant calls unqualified.** Go keeps method names and dot-imported function names in separate namespaces, but both land in the C# package class's member-lookup scope, and an enclosing class's method group always wins over `using static` imports — sort_test.go's dot-imported `Sort(data)` would bind example_keys_test.go's `By.Sort` extension (CS1501, with method-group CS1503s downstream). A test-declared method whose name matches a foreign function the variant references **unqualified** (only unqualified sites conflict — SelectorExpr Sels are excluded, so a qualified `sort.Sort(ps)` never triggers; an unqualified foreign-function reference can only come from a dot-import) Δ-renames, and the dot-imported call keeps its bare emission, binding through `using static`.
+- **A test-file METHOD named like a production element.** strings' export_test.go declares `func (r *Replacer) Replacer() any`. The method is a member of the test holder for `Replacer`, the type stays a member of `strings_package`, and both keep the name `Replacer`; internal- and EXTERNAL-variant call sites are ordinary method calls (`r.Replacer()`).
+- **A test-file METHOD named like a dot-imported function the variant calls unqualified.** sort_test's example_keys_test.go declares `By.Sort` beside a dot-imported `Sort(data)`. The holder's method group reaches only the holder's own bodies: inside `By`'s holder the dot-imported call is written through the production package class (`example.value_package.Sort(by)` in the guard), and everywhere else it stays bare, bound through `using static`.
+- **A test-file FREE FUNCTION whose emitted signature matches a production METHOD's.** A method emits as a C# extension method whose receiver is the leading `this` parameter, and `this` does not count in C# signature identity, so math/big's `func (z nat) norm() nat` (nat.go) and `func norm(x nat) nat` (int_test.go) emit the same `norm(nat)` signature. The method stands in `nat`'s holder and the function in the package class, so the two signatures never meet in one class.
 
-- **A test-file FREE FUNCTION whose emitted signature matches a production METHOD's receiver.** A method emits as a C# extension method, so its receiver becomes the leading `this` parameter — and `this` does **not** participate in C# signature identity. math/big's `func (z nat) norm() nat` (nat.go) and `func norm(x nat) nat` (int_test.go) are legal Go in separate namespaces, but both emit as `norm(nat)` in `big_package`: CS0111. `resolveReceiverParameterCollisions` compares each same-named pair's *emitted* parameter list — the method's receiver type followed by its parameters, against the free function's parameters — and Δ-renames the test-side declarator. Discrimination is exact: an extra parameter (`func trim(x nat, n int)`) or a different first parameter (`func keep(n int)`) emits distinctly and keeps its plain name, as do generic declarations (type parameters keep the C# signatures distinct) and a variadic/non-variadic mismatch. Two methods can never collide this way (Go forbids redeclaring one method on one type) and two free functions cannot share a package scope, so a method/free-function pair is the only shape. When *both* sides are test-declared the FREE FUNCTION is the one renamed, so the outcome does not depend on declaration order and two colliding declarators never both become `Δ`-prefixed. A collision between two **production** declarators breaks the production-only conversion too, and takes its own rule ([below](#a-production-free-function-and-a-same-named-method-the-function-δ-renames)). <!-- at landing: the 302-package converted corpus compiled clean, so no production instance existed; tsc's internal/checker (C40) is the first. -->
+Production conversions have no `_test.go` files in their universe, so none of this reaches them. (Guarded by `TestTestVariantPinsProductionTypeAgainstTestMethodCollision`, `TestTestVariantRenamesTestMethodShadowingDotImportedFunction` and `TestTestVariantRenamesTestFuncCollidingWithProductionMethodReceiver`, which keep the names the records cite and state that nothing is renamed.)
+<!-- Until 2026-11-11 (OQ2, the method holders) every method was a member of the package class, and this section's title was "Test-variant name coherence: production names are pinned, test-side method declarators Δ-rename". performNameCollisionAnalysis pinned the production element and Δ-renamed the TEST-side declarator in each of the three shapes above (strings' `ΔReplacer`, CS0102 + CS0246 otherwise; sort's `ΔSort`, CS1501 with method-group CS1503s otherwise; math/big's free `Δnorm`, CS0111 otherwise, resolveReceiverParameterCollisions comparing emitted parameter lists, the FREE function renamed when both sides were test-declared). The rename registry was object-keyed (testMethodRenames map[types.Object]bool) and session-scoped across both variant passes. At landing the behavioral regression check was byte-identical (×402). The full text is at master 4efe149858. -->
 
-The rename registry is **object-keyed** (`testMethodRenames map[types.Object]bool`) — the same-named production type/function keeps its plain emission at every other site — and **session-scoped**, initialized once per `-tests` conversion rather than per variant: both variants come from one `go/packages` load, so the external variant's references to an internal-variant method (the export_test pattern) resolve by object identity to entries registered during the internal pass. The declaration renames in `visitFuncDecl`, and every reference follows through `convIdent` — a METHOD name through its isMethod arm (all selector emissions funnel there), and a package-level **free function** referenced as a call target or function value through the trailing identifier path, which the receiver/first-parameter case above reaches (without it the declarator would rename while its call sites emit the bare name: CS0103). The go2cs-gen `RecvGenerator` reads the emitted name, so generated `ж`-receiver overloads follow automatically. Real emissions from the probes:
+## A production free function and a same-named method keep their names
 
-<!-- illustration: not converter output -->
-```csharp
-internal static any ΔReplacer(this ж<global::go.strings_package.Replacer> Ꮡr) { … } // strings export_test.go `func (r *Replacer) Replacer() any` — type keeps its name
-@string got = fmt.Sprintf("%T"u8, tc.r.ΔReplacer());     // EXTERNAL-variant call site (replace_test.cs) follows the internal rename
-
-public static void ΔSort(this By by, slice<Planet> planets) { … } // sort example_keys_test.go `func (by By) Sort(planets []Planet)`
-NilSafeDelegateConversion<By, Func<ж<Planet>, ж<Planet>, bool>>(mass).ΔSort(planets); // test-method call sites follow
-Sort((sort.Interface)((sort.IntSlice)data));                       // dot-imported production call keeps its bare name
-```
-
-Production conversions have no `_test.go` files in their universe, so the analysis is inert there (the behavioral regression check is byte-identical<!-- [CNR](../Glossary.md#cnr) -->). <!-- at landing: ×402. --> (Guarded by `TestTestVariantPinsProductionTypeAgainstTestMethodCollision` — declaration, internal call site, external call site, and the pinned type — and `TestTestVariantRenamesTestMethodShadowingDotImportedFunction` — rename + bare dot-imported call, with never-referenced and qualified-only same-named methods as discrimination controls.)
-
-## A production free function and a same-named method: the function Δ-renames
-
-The same receiver-as-`this` collision between two **production** declarators: tsc's internal/checker declares
-`func (t *Type) IsTupleType() bool` and `func IsTupleType(t *Type) bool`, both `IsTupleType(ж<Type>)` in the
-package class (CS0111). The free function takes the `Δ`, the side the test-variant rule above picks when both
-are test-declared, and the method keeps its name:
+A package that declares `func (t *Type) IsTupleType() bool` and `func IsTupleType(t *Type) bool`.
+The method's Go-named forwarder and the function both have the signature `IsTupleType(ж<Type>)`, because a
+method's receiver is the extension method's leading `this` parameter, which does not count in C# signature
+identity. The method's body is `IsTupleType⁔`, beside the function in
+the package class, and its Go-named forwarder stands in `Type`'s holder in `package_info.cs`. The body's
+suffix keeps it apart from the function, and the forwarder never meets the function in one class, so both
+keep the Go name:
 
 <!-- source: src/tests/Behavioral/FuncMethodSameNameCollision/shapes/shapes.cs:11-13 -->
 ```csharp
-public static bool IsTupleType(this ж<Type> Ꮡt) { return isTupleType(ref (Ꮡt).DerefOrNull()); }
+internal static bool IsTupleType⁔(/*this*/ ж<Type> Ꮡt) { return isTupleType(ref (Ꮡt).DerefOrNull()); }
 
-public static bool ΔIsTupleType(ж<Type> t) { return isTupleType(ref (t).DerefOrNull()); }
+public static bool IsTupleType(ж<Type> t) { return isTupleType(ref (t).DerefOrNull()); }
 ```
-
-`funcRenamedForMethodCollision` decides from go/types alone: a production free function whose signature
-collides (`emittedSignaturesCollide`, the test above) with a production method of a type its own package
-declares. A package that calls the function asks the same `*types.Func` and reaches the same answer, so its
-call sites and function values follow with no metadata between the packages:
-
-<!-- source: src/tests/Behavioral/FuncMethodSameNameCollision/main.cs.target:29 -->
+<!-- source: src/tests/Behavioral/FuncMethodSameNameCollision/shapes/package_info.cs:100-101 -->
 ```csharp
-    fmt.Println("foreign", t.IsTupleType(), shapes.ΔIsTupleType(t), shapes.ΔIsTupleType(Ꮡ(new shapes.Type())));
+partial class shapesᴛType {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static bool IsTupleType(this ж<Type> Ꮡt) => shapes_package.IsTupleType⁔(Ꮡt);
 ```
 
-Two properties of the rule are deliberate:
+A package that calls either reaches it the way Go does: a method call binds the extension, and a qualified
+call or a function value names the package class's function:
 
-- **It is decided at the Go level, so it can over-approximate.** A pointer-receiver method emits as `this ж<T>`
-  or as `this ref T` depending on how its body uses the receiver, and only the `ж<T>` form collides in C#. A
-  rule that followed the body would change an exported function's C# name whenever an unrelated body edit
-  moved the receiver form, breaking every other package's callers; the Go-level rule names it the same way for
-  as long as the signatures are what they are. A pair whose method emits `this ref T` is renamed without
-  needing it (the guard's `Deep` and `Combine`).
-- **Only production declarations count.** A method or function declared in a `_test.go` file never renames a
-  production function: the production `.cs` keeps the bare name, and the test-variant rule above renames the
-  test side instead. The decision reads each declaration's file from the load's file set.
+<!-- source: src/tests/Behavioral/FuncMethodSameNameCollision/main.cs.target:29, 33 -->
+```csharp
+    fmt.Println("foreign", t.IsTupleType(), shapes.IsTupleType(t), shapes.IsTupleType(Ꮡ(new shapes.Type())));
+…
+    var isTuple = shapes.IsTupleType;
+```
 
-A function a whole-file hand-own declares keeps the hand-own's spelling: std's one production pair,
-`testing.checkParallel`, lives in `testing.cs`, which `-stdlib` does not emit, and its only external caller,
-testing/cryptotest's `//go:linkname` push, composes the target from the directive's text. (Guarded by the
-`FuncMethodSameNameCollision` behavioral test — a local pair, a function value, a cross-package pair called and
-taken as a value, a pair with a further parameter, and a non-colliding control, output-compared against `go run`
-— and by `TestProductionFuncMethodCollisionRename`, which pins the colliding shapes, the control, a generic free
-function, and a method declared in a `_test.go` file.)
+(Guarded by the `FuncMethodSameNameCollision` behavioral test — a local pair, a function value, a cross-package
+pair called and taken as a value, a pair with a further parameter, and a non-colliding control,
+output-compared against `go run`.)
+<!-- Until 2026-11-11 this section was "A production free function and a same-named method: the function Δ-renames". Both declarations were members of the package class (CS0111), so funcRenamedForMethodCollision Δ-prefixed the free function (`ΔIsTupleType`), deciding from go/types alone (emittedSignaturesCollide) so every importer reached the same answer with no metadata between packages. It was decided at the Go level and over-approximated: a pointer-receiver method emitted as `this ref T` was renamed without needing it (the guard's Deep and Combine). Only production declarations counted; a whole-file hand-own kept its spelling (std's one production pair, testing.checkParallel, lives in testing.cs, which -stdlib does not emit; its only external caller, testing/cryptotest's go:linkname push, composes the target from the directive's text). Guarded then also by TestProductionFuncMethodCollisionRename. The full text is at master 4efe149858. -->
 
 ## A NESTED package's production `GoImplement` record anchors to the production metadata file
 
@@ -557,7 +684,7 @@ A converted `TestMain` that calls `flag.Parse()` (internal/fuzz's `worker_test.g
 attribution of the identical symptom on go/internal/srcimporter (the process IS the host; it lacked the flag
 registration). -->
 
-**The host registers its own flags first (`src/core/testing/TestFlagBridge.cs`).** The host declares its OWN command line on the converted `flag.CommandLine` immediately before it invokes a converted `TestMain`, which is exactly what `testing.Init()` does for `-test.*` in Go: nothing is consumed or hidden from the parse, the names are simply *defined*, so `flag.Parse()` recognizes them. The full `-test.*` set is registered — with this run's real values for `test.run`/`test.parallel`/`test.v`/`test.short`/`test.count`/`test.timeout`/`test.shuffle` — rather than only the spellings the host was handed, because converted tests READ those flags back (`os/exec` gates on `flag.Lookup("test.run").Value.String()`, `runtime` on `flag.Lookup("test.parallel").Value.(flag.Getter).Get().(int)`); registering less would trade a parse error for a nil dereference, and it is why the typed registrars are used and not `flag.Func`, whose `funcValue` has an empty `String()` and is no `Getter`. The `flag` package is bound **late, by name**, not by project reference: Go's `testing` imports `flag`, but the generated test csproj sets `DisableTransitiveProjectReferences=true` (load-bearing against CS0576), so a `testing` → `flag` reference does not deploy `flag.dll` beside the many test hosts whose package does not import `flag` — measured, along with a build cost on every test project — and it is not needed, because the converted `flag` package is present in a test compilation **iff** that package imports it, which is precisely when `flag.CommandLine` is observable at all. A name the test package already defined is skipped, since the converted `FlagSet.Var` panics on redefinition. Go's `M.Run` also parses when `flag.Parsed()` is false; that is deliberately NOT mirrored, because no member of the class needs it and an unconditional parse would reach `ExitOnError` for packages that merely reference `flag`.
+**The host registers its own flags first (`src/core/testing/TestFlagBridge.cs`).** The host declares its OWN command line on the converted `flag.CommandLine` immediately before it invokes a converted `TestMain`, which is exactly what `testing.Init()` does for `-test.*` in Go: nothing is consumed or hidden from the parse, the names are simply *defined*, so `flag.Parse()` recognizes them. The full `-test.*` set is registered — with this run's real values for `test.run`/`test.parallel`/`test.v`/`test.short`/`test.count`/`test.timeout`/`test.shuffle` — rather than only the spellings the host was handed, because converted tests READ those flags back (`os/exec` gates on `flag.Lookup("test.run").Value.String()`, `runtime` on `flag.Lookup("test.parallel").Value.(flag.Getter).Get().(int)`); registering less would trade a parse error for a nil dereference, and it is why the typed registrars are used and not `flag.Func`, whose `funcValue` has an empty `String()` and is no `Getter`. The `flag` package is bound **late, by name**, not by project reference: Go's `testing` imports `flag`, but the generated test csproj sets `DisableTransitiveProjectReferences=true` (load-bearing against CS0576), so a `testing` → `flag` reference does not deploy `go.flag.dll` beside the many test hosts whose package does not import `flag` — measured, along with a build cost on every test project — and it is not needed, because the converted `flag` package is present in a test compilation **iff** that package imports it, which is precisely when `flag.CommandLine` is observable at all. A name the test package already defined is skipped, since the converted `FlagSet.Var` panics on redefinition. Go's `M.Run` also parses when `flag.Parsed()` is false; that is deliberately NOT mirrored, because no member of the class needs it and an unconditional parse would reach `ExitOnError` for packages that merely reference `flag`.
 <!-- measured at landing (2026-08-14, platform not recorded): 124 of 141 test hosts did not import `flag`; a `testing` -> `flag` reference cost +33% build time on every test project. -->
 
 **The host STOPS parsing at the first non-flag argument, which is Go's rule (`src/core/testing/TestOptions.cs`).** The bridge above made a converted `flag.Parse()` *recognize* the host's arguments; this makes the host recognize the PROGRAM's. `flag.(*FlagSet).parseOne` stops at the first token that is not at least two characters long and starting with `-`, leaving it and everything after it for the program — and a Go test binary is a program: its `TestMain` may take arguments, and `os/exec` drives its entire helper protocol that way, re-executing the test binary as `exec.Command(exePath(t), "cat")` and dispatching on `flag.Args()[0]`. Without a stopping rule an unknown token such as `cat` would be rejected, every helper child would die at startup with exit 2 before `TestMain` was entered, and the PARENT would report the downstream symptom (`echo: want "foo bar baz\n", got ""`, `ExitCode got 2, want 42`) — one host defect reading as many unrelated failures. Nothing else is needed: the converted `os` package fills `os.Args` from the real command line independently of this parser (on Windows through `syscall.GetCommandLine` + `commandLineToArgv`, on unix through `runtime.argslice`/`goargs_impl.cs`), so the host's whole obligation is to stop, and to leave the trailing tokens untouched on the way past. **Stopping is not ignoring**, and the difference is load-bearing in both directions: `exe cat -n` must leave `-n` to the child rather than parse it as a host flag, while an unrecognized `-flag` appearing BEFORE any non-flag is the host's own command line being wrong — Go errors there too, so it still exits 2 (with Go's own wording, `flag provided but not defined: -x`, since this host stands in for a Go test binary and its stderr is read beside one). The rest of `parseOne` is mirrored for the same reason: a lone `-` is a non-flag by the length test, `--` terminates the flags and is itself consumed, `---x`/`-=x` are `bad flag syntax`, a non-boolean flag takes the NEXT token as its value even when that token looks like a flag (`-run -v` filters on `-v`), and one or two leading dashes name the same flag — the `--json` ≡ `-json` equivalence `TestFlagBridge` already assumed when it republishes these options under their undashed names. (Guarded by `TestingRuntimeTests.FlagParsingStopsAtTheFirstNonFlagAndLeavesTheRestToTheProgram`, which pins all of it through the host's public surface: recognized flags in both dash spellings, the stop, a trailing `-v` that must neither be consumed nor rejected, `-`/`--`, and the unknown-flag and bad-syntax errors before a stop.) <!-- history (2026-08-14, lane claude/host-argv-stop): os/exec's root A closed by this, 23 of 26 rows joining the agreeing set; the package did not bank (27 rows on the relocatable single-file host limit, 3 TestWaitInterrupt rows behind os/signal stubs). -->
@@ -652,7 +779,7 @@ to `_test.go` files for the member-access edge's reason. `math/rand/v2`'s `*p = 
 `var l Logger` are one rule.
 
 *`go/scanner` — the recorded interface base.* A converted **concrete** type names no interface in its own
-emitted declaration — `partial struct ErrorList /*[]ж<ΔError>*/;` names none at all. Its bases arrive
+emitted declaration — `partial struct ErrorList /*[]ж<Error>*/;` names none at all. Its bases arrive
 as the **VALUE-form `[assembly: GoImplement<T, I>]` records** its package emits, which the go2cs-gen
 `ImplementGenerator` realizes as `partial struct ErrorList : global::go.sort_package.Interface` **inside the
 declaring assembly**. The metadata type therefore *declares* that base, and binding **any** member on it makes
@@ -866,17 +993,95 @@ Every non-function predeclared Go identifier, the golib public top-level type su
 - **A local named `nil`** (`nil := 5`, legal Go) must not take the nil-literal rendering — `nint default! = 5;`, a syntax error — so the ident conversion checks the resolved object, not the *name* (mirroring the `true`/`false` handling): only a use resolving to the universe `*types.Nil` renders as the literal (`default!`, or golib `nil` in pointer contexts); a shadowing object falls through to normal rendering (`nint nil = 5;` — `nil` is not a C# keyword, and Go's own scoping guarantees no nil-literal use while shadowed).
 - **User types named `builtin` or `sstring`** would shadow golib names the emitter references even when the Go source never spells them — the qualified `builtin.len(…)` calls (emitted when a package method shadows a built-in) would bind the nested user struct (CS1501), and the string([]byte) elision's `sstring` views would bind the user type (CS0030). Both names are in the `reserved` set: the user types decline to `Δbuiltin`/`Δsstring`.
 - **User types named `any`, `rune`, `nint`, or `nuint`** shadow spellings the *emitter itself* produces: `interface{}` renders `any` (`slice<any>` bound the user struct, CS0029), an untyped rune-constant default spells `rune` (`c := 'x'` emits `rune c = 'x';`, CS0030), and Go `int`/`uint` map to the C# native-int contextual keywords (`partial struct nint { internal nint d; }` is a CS0523 layout cycle, and `@` cannot fix a name-identity problem). These names must **never** enter the string-based `reserved` set — legitimate emissions re-enter the same sanitizers, so corpus-wide `slice<rune>(…)` would corrupt to `slice<Δrune>` and re-fed delegate compositions corrupt `Func<…, nint, nint>` to `Δnint`. Instead `performNameCollisionAnalysis` registers a package-level TYPE bearing one of these names (`emitterSpelledTypeNames`) in the package-scoped `nameCollisions` map: every ident with that name *in that package* is `Δ`-renamed — exactly mirroring Go's package-scoped shadowing — with zero effect on any other package (the behavioral regression check is byte-identical<!-- [CNR](../Glossary.md#cnr) -->).
-- **`required` and `scoped`** are C# 11 contextual keywords banned as *type* names (CS9029/CS9062, surfacing in both the converted declaration and the TypeGenerator's output). Both are in the `keywords` `@`-escape set like `file` (`partial struct @required` — the `@` escape is valid in every position and the generator carries it through). `record`, `partial`, and the other contextual keywords compile clean as type names on C# 13/net9 (verified empirically) and stay unescaped.
+- **`required` and `scoped`** are C# 11 contextual keywords banned as *type* names (CS9029/CS9062, surfacing in both the converted declaration and the TypeGenerator's output). Both are in the `keywords` `@`-escape set like `file` (`partial struct @required` — the `@` escape is valid in every position and the generator carries it through). `partial` and the other contextual keywords compile clean as type names on C# 13/net9 (verified empirically) and stay unescaped. `record` does not: it is legal as a name, but at the START of a member declaration C# reads it as a record declaration, so a return type `static record M()` or `static record.Entry M()` fails CS1519/CS1001. It sits in `csReservedTypeNames` beside `closed`, `union` and `extension`: a declared type named `record` is renamed package-wide to `Δrecord` (net/http/fcgi's `type record struct`), an import alias or package qualifier named `record` is written `@record`, and a local named `record` stays bare unless its own package declares the type (there every identifier of that name takes `Δrecord`, the package-wide rule above: `ReservedNameShadows`' local `record := 1` becomes `nint Δrecord = 1;`). The type takes `Δ` rather than `@` although, for `record`, the `@` does survive go2cs-gen: one list and one marker serve every member-start keyword, where `@` would need a second, type-position-only escape path. Guarded by the `ReservedNameShadows` and `AliasKeywordPackage` behavioral tests.<!-- 2026-11-25, owner ruling via COORD ("Δrecord (as ruled)"). Until then this line said `record` compiled clean as a type name and stayed unescaped: true as a NAME, false at member start, which no corpus use had reached (P3's alias-escape review row, measured on claude/i9-alias-keyword-escape). Why Δ and not @ -- the @record probe (i9, 2026-11-24, outside the repo): the seat's converter with `record` moved into `keywords`, so a declared type emits `@record`; one Go package declaring `type record struct{ n int; name string }` with a pointer method, value methods (one of them `Clone() record`), interfaces implemented through the value and the pointer adapter (one with a member returning `record`), fmt.Stringer, and `type holder struct{ rec record; n int }`; Debug, windows. Build rc 0, stdout byte-equal to `go run .`. Every member-start spelling go2cs-gen wrote (TypeGenerator's declaration, RecvGenerator's pointer overloads, ImplementGenerator's adapters, the holder constructor) was the qualified `global::go.main_package.@record`; the bare `record` it also wrote sits only in legal positions. So for `record` the `@` survives the generator, unlike S2's finding for `closed`/`union`. The probe did not settle locals: `keywords` would also put `@record` on std locals (crypto/tls, archive/tar and others), and keeping them bare needed a new type-position-only path. The owner chose the existing list. -->
+- **`extension`** is a C# 14 contextual keyword banned as a type or alias name (CS9306), and is escaped only in those two positions. A Go package named `extension` reaches C# as an import alias, which is written `using @extension = …;` (the `@` is carried on the alias's type-position uses too, `@extension.Kind e = 1;`). A package that declares a type named `extension` renames that name package-wide to `Δextension`, the same rule as `closed` and `union`. A local or field named `extension` stays bare (`nint extension = 7;`): the name is legal there, and escaping it in every position would put `@` on ordinary std locals. The C# 15 names `closed`, `union` and `safe` get the same `@` at an import alias. Guarded by `TestCSBannedTypeAndAliasNamesAreEscaped` and the `KeywordPackageAliases` behavioral test.<!-- 2026-11-20, board (qq): goldmark's `using extension = …` failed CS9306. The first cut put `extension` in the keywords set and its footprint moved 6 std files on windows/amd64 (`@extension` on locals in crypto/tls, crypto/x509, image/gif and mime), so the escape was narrowed to the alias and type positions. -->
+- **A user type whose name is a spelling the converter maps to a builtin** (`type float struct{…}` in modernc.org/mathutil) is named by its go/types object, never by its spelling: a type-position identifier that resolves to a package-level or function-local `TypeName` (not the Universe) skips the basic-type spellings (`float` to `float64`, `int` to `nint`) and renders as declared, `new @float(n: n, fracBits: fracBits)`. Before this the composite literal emitted `new float64(n: n, …)` (CS1739). Guarded by the `DeclaredTypeNamedFloat` behavioral test.
 - **`__arglist`** is a real (undocumented) Roslyn keyword, so a Go local of that name is escaped: `nint @__arglist = 5;` (unescaped it fails to parse, CS1002).<!-- history: the keyword set once carried the typo __argslist, which covered nothing. -->
 
 Census rows verified fine with **no action needed** (each proven by a transpile-run-compare repro): locals named any predeclared identifier (`nil`, `iota`, `error`, `any`, `comparable`, `rune`, the numeric type names — Go-consistent shadowing carries over); user types named `error` or a predeclared type name in the common self-consistent cases; embedded predeclared fields (`struct{ float64; rune; any; int; string }` — the color-color form `internal rune rune;` compiles, with keyword-mapped embeds escaping only the field NAME: `internal nint @int;`); the golib `Defer`/`Recover` delegates (never spelled in emitted code — the defer machinery's lambda parameters are inferred); and a local named `heap` alongside heap-boxing machinery (`heap<nint>(out var Ꮡx)` is a *generic* invocation, which a non-generic local simple name cannot shadow) — but only the generic form is immune: the ARGUMENT-CARRYING form `heap(new T(), out var Ꮡx)` carries no type argument and does collide (see [A declaration named `heap` qualifies the boxing intrinsic](#a-declaration-named-heap-qualifies-the-boxing-intrinsic)).<!-- history: corrected 2026-08-28; the census row's repro never reached the argument-carrying form. --> Known residuals, documented rather than fixed (unreachable under default flags in any constructed repro, or pathological): a user TYPE named a numeric alias name (`float64`, `int32`, `uintptr`, `complex64`, …) in a package where an emission would be *forced* to spell that predeclared name through inference; and `type string struct{}` (the golib `@string` spelling is escape-identical to the keyword-escaped user name).
+
+## A Go name spelled with a go2cs marker letter refuses its package
+
+go2cs and go2cs-gen name what they generate with marker letters: `Ꮡx` (the address of `x`), `ᴛ1` (a temporary),
+`seedˢ` (the hoisted literal `"seed"`), `SжI` (an adapter), `Lockꞏtwin` (an M:N twin), and the rest of the glyph table.
+Every one is a Unicode letter (Lu, Ll, Lm or Lo), and Go's identifier rule accepts any letter, so a Go name can contain
+one and equal a generated name. A package that declares such a name is refused before any file is written, and the
+diagnostic names each identifier and the letter:
+
+```go
+package main
+
+import "fmt"
+
+func main() {
+	seedˢ := "x"
+	var v any = "seed" // go2cs hoists the literal "seed" into a field named seedˢ
+	fmt.Println(v, seedˢ)
+}
+```
+
+```
+main.go(6,2): error GO2CS2015: hoist.seedˢ contains ˢ (U+02E2), a letter go2cs writes into the names it generates (HoistedLiteralMarker); rename it
+```
+
+Without the refusal, that body converts to `@string seedˢ = "x"; any v = seedˢ;`, with the local bound where the
+hoisted literal was meant: Go prints `seed x`, and the C# would print `x x`, with no compile error. A user method `func (S) ΔClone() S` would lose the same way to the
+generated instance member of that name.
+
+`Δ` is the exception, because numeric Go code uses it as a letter. A `Δ` name is refused only where go2cs or golib would
+read it as theirs:
+- **A struct field, method (interface methods included) or named type whose name starts with `Δ`.** golib drops one
+  leading `Δ` when it projects a converted member's Go name, so `type P struct{ Δt float64 }` would reflect and
+  json-encode its field as `t` (unexported, so `{}`) where Go writes `{"Δt":1}`, and `reflect.TypeOf(ΔMatrix{}).Name()`
+  would read `Matrix`. Locals, parameters, package variables, constants and functions are never projected and convert.
+- **A name equal to one go2cs generates in that package:**
+  - the `Δ` rename of any name the package declares, in any scope: a local `slice` is renamed `Δslice`, and C# lets a
+    local shadow a static member silently, so it would capture a package-level `Δslice`;
+  - `ΔMain` beside a func `Main`;
+  - a fixed generated member, such as `ΔCopy` or `ΔAssign`;
+  - the shape witness of one of its types, `TΔshape`;
+  - a generated local or parameter shape: `xΔ1` (a shadowed or repeated `x`, read against the base's sanitized spelling
+    too, so a renamed local `array` gives `ΔarrayΔ1`), the temporary `Δt` a type switch binds `t` through, `ΔpN`, `xΔp`
+    and `ΔeN`;
+  - the `Δ` rename of an import's alias or of the package's own name (`using Δstrings = …`);
+  - a shape-witnessed type parameter, `SΔScript` for a type parameter `S` constrained by `Script`.
+
+A bare `Δ` is refused as a field or a type, whose projections strip it to an empty name, and converts as a method, whose
+projections leave it alone.
+
+`Δt` beside a plain local `t`, `Δx`, a bare `Δ`, a parameter `Δv`, and `Δ`-led package variables, constants and functions
+convert unchanged.
+
+A `-tests` conversion refuses a marker letter declared only in a test file before the production half is written (it
+reads the test files' identifier tokens; a marker needs no types). A `Δ` rule a test-file name breaks needs type
+information, which the test variants get only after the production half is written; the test output is restored on that
+refusal.
+
+The marker set is the union of the converter's markers and the generator's and golib's. Only `‿` and `⁔` (Pc,
+connector punctuation) are names Go cannot spell.
+
+Guarded by: `TestMarkerGlyphIdentifiersAreRefused` (one site per refused letter class and each `Δ` kind, plus the
+must-convert `Δ` names), `TestMarkerGlyphInATestFileRefusesTheTestVariant` (a marker only in a test file: both test
+variants refused, the production package not, and the pre-check naming each name once),
+`TestMarkerGlyphsAreTheUnionOfEverySideThatWritesThem` (a non-ASCII letter in a converter literal or embedded template, a
+go2cs-gen source or a golib identifier that is not listed fails, and a listed letter none of them writes fails),
+`TestDeltaMintedMemberNamesAreEveryFixedDeltaLiteral` (a fixed `Δ` name the converter writes must be listed),
+`TestRangeFuncTemporariesAreNotRefusedAsMarkers` (the temporaries the range-over-func lowering defines carry `ᴛ` and
+are not refused, while the package's own `seqᴛ1` beside a lowered loop is, counted once), and the
+behavioral `DeltaNameEdgeCases`, whose output is compared with Go's: every `Δ` shape the rule lets through runs, each
+beside the generated name one spelling away (`xΔ1`, `Δw`, `Δunicode`, `TΔTexter`, `Δslice`, `Δarray`). A
+`Δ`-led field, method or type converts: go2cs stamps it `[GoName]`, and golib and go2cs-gen read the stamp before
+they drop a leading `Δ` (behavioral `DeltaNameProjection`).
+<!-- src/go2cs/markerGlyphRefusal.go. The i9 name-collision census of 2026-11-21 (inbox/COORD/20261121T160231Z-i9.md)
+     found these classes latent: names containing a marker in its corpora were one, a ts local spelled `Δ` alone. Its
+     probes showed the silent ones: a local beats a same-named field (the seedˢ shape), and an instance member beats an
+     extension (the ΔClone shape). Ruled R1 by COORD 174705Z, with P3's marker-union and Δ changes. -->
 
 ## A Go type named `Value` yields its wrapper's `Value` property to the door `Value‿`
 
 Every named non-struct wrapper (slice, map, chan, array, numeric) exposes its underlying value through a generated
 property named `Value`, and C# forbids a member that shares its enclosing type's name (CS0542). So a Go type NAMED
-`Value` did not build. The shape is common: `type Value []byte` is go-json-experiment/json's `jsontext.Value`, which
-TypeScript's compiler depends on.
+`Value` did not build. The shape is common: `type Value []byte` is go-json-experiment/json's `jsontext.Value`.
 
 Such a wrapper declares the property as `Value‿` (`NamedWrapperValue` in `symbols.json`, projected to Go and C#).
 This is the precedent `MapWrapperSet` set for a named map named `Set`, whose generated `Set` yields to `Set‿`.
@@ -888,13 +1093,14 @@ Four places read the property by name, and all four apply the one rule:
 - the wrapper templates (InheritedTypeTemplate, IArrayTypeTemplate and the array-view template), through
   `Common.WrapperValueMember`;
 - the implicit-conversion records, whose operator reads `src.Value‿` on a source named `Value`;
-- golib's private TypeParamCaster probe, which tries `Value‿` when a type has no `Value` property;
 - the converter's unwrap sites, through `wrapperValueMember`. A named array's pointer receiver (or deref-aliased
   pointer parameter) that is indexed, ranged or sliced emits `v.Value‿[i]`, `range(v.Value‿)` and `v.Value‿[..2]`.
 
-A `Value` type the converter collision-renames to `ΔValue` (a same-package method or function named `Value`) no
-longer clashes, so it keeps the plain property; the converter's rule reads `nameCollisions` for that, as the
-generator reads the declared C# name.
+A `Value` type whose package also declares a method named `Value` keeps its name too: the method stands in its
+receiver's holder, so the type is declared `Value` and takes `Value‿` like any other. The generator reads the
+declared C# name, and the converter's rule (`wrapperValueMember`) asks `nameCollisions` for a renamed `Value`, which
+no remaining rename produces.
+<!-- Until 2026-11-11 such a type was collision-renamed to `ΔValue`, no longer clashed, and kept the plain property. -->
 
 Out of scope, and measured: a named POINTER type named `Value` (its `Value` is the ref accessor every dereference
 emits), and the interface-member names the wrappers also declare. `type Wrap []int` (ISliceWrap's static `Wrap`) and
@@ -954,10 +1160,10 @@ paths shared the hole and were closed the same way: `isTerminatingStmt` treated 
 `panic(…)` as terminating (mis-deciding a switch case's `break`), and the capture-mode scan treated
 a shadowed `recover(…)` as forcing the function's defer frame.
 
-Note this is the **opposite** direction from `packageBuiltinShadows` (see *Type-vs-Method Name
-Collisions*): there the call genuinely *is* the built-in and a same-named package method shadows the
-C# `using static go.builtin`, so the call is emitted **qualified** as `builtin.<name>(…)`. Here the
-call is not a built-in at all. (Guarded by the `BuiltinShadowLocal` behavioral test.)
+Note this is the **opposite** direction from a method named like a built-in (see
+[Type-vs-Method Name Collisions](#type-vs-method-name-collisions)): there the call genuinely *is* the
+built-in and the method shadows the C# `using static go.builtin` inside its own holder, so a call there
+is emitted **qualified** as `builtin.<name>(…)`. Here the call is not a built-in at all. (Guarded by the `BuiltinShadowLocal` behavioral test.)
 
 ## A declaration named `heap` qualifies the boxing intrinsic
 
@@ -982,10 +1188,17 @@ ref var sb = ref heap(new strings.Builder(), out var Ꮡsb);   // CS0149: Method
 The remedy is the **opposite** of the shadow-renames elsewhere in this section: `heap` is the name the
 Go program chose and nothing about it is ambiguous in Go, so the identifier is preserved and the
 INTRINSIC is qualified instead — `builtin.heap(…)` — and only where a `heap` declaration is actually in
-scope, so the corpus stays byte-identical everywhere else. `heapIntrinsicName` supplies the spelling at
-every emission site; `declaresHeapIntrinsicIdent` answers per function declaration (walking
-nested function literals, and OR-ed with a literal's own declarations in `convFuncLit`), and
-`packageDeclaresHeapIntrinsicIdent` covers the one package-level shape that can also collide.
+scope, so the corpus stays byte-identical everywhere else. `heap` is one case of a general rule now
+(`golibCall.go`): the Go builtins golib supplies (`len`, `append`, `make`, `copy`, `panic`, `recover`)
+and `heap`, `quo` and `rem` keep the bare spelling and are qualified by one predicate,
+`golibNameShadowed`, wherever a Go declaration of the name would bind first; it answers per function
+declaration (every object the declaration defines, nested function literals and type-switch
+bindings included) or per package-level function literal, plus the package scope and any name a
+dot-import or the internal test class brings in through a second `using static`. The plumbing
+intrinsics no Go program writes (`tmpstring`, `nonnil`, `trySelect`, `ConvertToType`, …) are spelled
+`builtin.<name>` at every emission site instead, so no declaration can capture them; a package func
+named `tmpstring` used to run in place of golib's (guarded by `GolibIntrinsicShadow`, and by a scan in
+`golibCall_test.go` that fails on any of those names written bare in the converter or in `go2cs-gen`).
 
 **What does and does not shadow is decided by C#'s invocable-member rule, and every boundary below was
 measured rather than reasoned into place.** A simple name used as the target of an invocation ignores
@@ -1000,12 +1213,13 @@ space — can displace the `using static` import:
   simple name followed by a type-argument list considers only generic methods — a local is never a
   candidate. This is why the reserved-name census clears the case, and why a guard built on a *scalar*
   local (which takes exactly this form) proves nothing.
-* **A package-level TYPE or VAR named `heap` does NOT shadow**, because neither emits an invocable
-  member. A broader "any non-`PkgName` object" check would only over-qualify: `GlobalCapturedInClosure`
-  declares `type heap` at package level and compiles without the qualifier.
-  The check is narrowed to `*types.Func`, the one package-level shape that is a real method group.
-  Nothing in the corpus declares that, so the positive case is reasoned from the lookup rule rather
-  than reproduced; the negative side is guarded.
+* **A package-level TYPE named `heap` does NOT shadow**, because it emits no invocable member:
+  `GlobalCapturedInClosure` declares `type heap` at package level and compiles without the qualifier.
+  The package-scope check therefore takes a func, a variable or a constant and never a type. A variable
+  is kept because a func-typed one is an invocable delegate field and because `quo` and `rem` are also
+  written in value forms (`MinIntDivideShadow` declares a variable `rem`); for a variable of another
+  type the qualifier is redundant but harmless. The package-func case is reproduced in
+  `golibCall_test.go`'s integration table.
 * **An import ALIAS named `heap` does NOT shadow.** `import "container/heap"` renders as
   `using heap = go.container.heap_package;`, and a using-alias does not displace a `using static`
   method group in an invocation — proven by `container/heap`'s own validated `example_pq_test.cs`, which
@@ -1028,7 +1242,10 @@ QUALIFIED-NAME resolver, would be wrong. That function reads its argument as `<p
 half — a collision-renamed foreign member (`time.Second` → `time.ΔSecond`), a Δ-shadowed import
 qualifier (`color.RGBA` → `Δcolor.RGBA`), or a type alias (`color.RGBA` → `colorꓸRGBA`). Applied to a
 rendered *expression*, it fires on any base that merely **shares a name** with an imported package, so
-one function would produce three different wrong answers depending only on which rewrite matched the member:
+one function would produce three different wrong answers depending only on which rewrite matched the member.
+The example is time's test code from before 2026-11-11, when `Month` and `Hour` were renamed because `Time`
+methods shared their names; today only the import-alias and type-alias rewrites can fire there, and the gate is
+the same:
 
 ```go
 func checkTime(time Time, test *ParseTest, t *testing.T) {
@@ -1053,6 +1270,12 @@ time's converted test suite alone. --> (Guarded by the `PackageNameShadowing` be
 `describe(time time.Time)` calls all three member kinds on the shadowing parameter.)
 
 ## A collision-renamed member keeps the file's RENAMED qualifier
+
+Since 2026-11-11 no constant or variable is renamed because a method shares its name: methods stand in their
+receiver's holder. `time` now declares `Second`, `Nanosecond`, `UTC` and `Local` under their Go names, and the
+examples in this section and the next show the shapes from before that date. The rules still hold for a member that
+a remaining package-level rename reaches (one that shares a name with a type named `any`, `rune`, `nint`, `nuint`,
+`closed`, `union` or `record`).
 
 A package that collision-renames an exported const or var publishes it with the `const:` marker, which
 tells a consumer to keep the reference **qualified through the package** (`time.ΔSecond`) rather than
@@ -1084,8 +1307,8 @@ already `_package`- or `global::`-qualified spelling is untouched.
 `import . "time"` makes every exported member a bare identifier, which is what `time`'s external test
 files use. A foreign **type** still resolves correctly in that form, because `foreignAliasedTypeName`
 works from `go/types` rather than from the source spelling. A **const or var** needs the same: `Second`,
-`Minute`, `Hour`, `Nanosecond`, `UTC` and `Local` — every one Δ-renamed in `time` because a `Time` method
-shares its name — would otherwise emit raw and bind nothing (CS0103).<!-- at the fix: CS0103 x176 across five files. -->
+`Minute`, `Hour`, `Nanosecond`, `UTC` and `Local` — every one Δ-renamed in `time` until 2026-11-11 because a
+`Time` method shared its name — would otherwise have emitted raw and bound nothing (CS0103).<!-- at the fix: CS0103 x176 across five files. -->
 `convIdent` resolves such a reference through the same recorded `GoTypeAlias` entries the qualified
 path uses (`dotImportedRenamedMember`), and emits the renamed member **bare**: a dot import renders as
 `using static <pkg>_package`, which exposes it under exactly that name. Only `const:`-marked entries are
@@ -1201,31 +1424,36 @@ does not move), and `cmd/compile/internal/types2`. Guarded by the behavioral pro
 argument and a generic type.
 <!-- census figures: 6497 files, 292 with a dot-import, 12 whose name another import also binds, 10 of those importing the same path both ways. -->
 
-## A function called with a value whose type has a same-named method is cast to its parameter type
+## A method calls a package function of its own name bare
 
 Go resolves `Sort(x)` to the package function `Sort(data Interface)` even when `x`'s type has a method
-named `Sort`. In C# that method is the extension `Sort(this StringSlice x)`, an ordinary static member of
-the same package class as the function. A bare `StringSlice` argument makes the extension the better
-overload, because an exact match beats the boxing conversion to `Interface`, so the call binds the method.
-sort's own convenience methods are exactly this shape, and they called themselves:
+named `Sort`. In C# that method's body is `Sort⁔`, a member of the package class beside the function, and the
+Go-named method is the extension `Sort(this StringSlice x)`, a one-line forwarder in `StringSlice`'s method
+holder in `package_info.cs`. In the body a bare `Sort` names only the package function, so the call binds it as
+Go does. sort's own convenience methods are exactly this shape:
 
 ```go
 func (x StringSlice) Sort() { Sort(x) }
 ```
 <!-- source: src/core/sort/sort.cs:159 -->
 ```csharp
-public static void Sort(this StringSlice x) { Sort((Interface)(x)); }
+internal static void Sort⁔(/*this*/ StringSlice x) { Sort(x); }
+```
+<!-- source: src/core/sort/package_info.cs:147, 152 -->
+```csharp
+partial class sortᴛStringSlice {
+…
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static void Sort(this StringSlice x) => sort_package.Sort⁔(x);
 ```
 
-The converter casts the first argument to the function's interface parameter type wherever the argument's
-type, or a named type in the function's package whose underlying type it is, declares a method of the same
-name taking one fewer parameter. An argument emitted through an interface adapter (`new …ᴠInterface(x)`)
-already binds the function and is left alone. So is a simple-name call reached through `using static`,
-because C# does not import extension methods as simple names. Before the change, every `.Sort()` on
-`IntSlice`, `Float64Slice` or `StringSlice` overflowed the stack, which is how pflag's flag sorting, and
-cobra through it, failed. A bare `sort.Sort(sort.StringSlice(v))` in user code did too. (Guarded by the
-`SortMethodSelfCapture` behavioral project: the three methods, the bare qualified call, and a user package's
-own `Sort` function beside a `words.Sort()` method. It overflowed on the first arm before the change.)
+The body writes the call as Go does (`Sort(x)`; `Sort(w)` in the guard), with no qualifier and no cast. A call
+from another package, `sort.Sort(sort.StringSlice(v))`, names the package class as Go names the package. Before
+methods moved to their holders, every `.Sort()` on `IntSlice`, `Float64Slice` or `StringSlice` overflowed the
+stack, which is how pflag's flag sorting, and cobra through it, failed. (Guarded by the `SortMethodSelfCapture`
+behavioral project: the three methods, the bare qualified call, and a user package's own `Sort` function beside a
+`words.Sort()` method. It overflowed on the first arm before the first fix.)
+<!-- This section was "A function called inside a holder with a method of its name is written through the package alias" until the regen of 2026-11-21 (the ⁔ form). From 2026-11-11 the method's body stood in the holder, where a bare `Sort` named the holder's method group first and the call would have bound the method and called itself, so the converter wrote the function through the package's own alias: src/core/sort/sort.cs read `public static void Sort(this StringSlice x) { sort.Sort(x); }` at 0bf1e9dabf~1, and the guard read `main.Sort(w)` at 14a291591f~1. -->
+<!-- Until 2026-11-11 the method and the function were members of the same package class, and a bare `StringSlice` argument made the extension the better overload (an exact match beats the boxing conversion to `Interface`). The converter then cast the first argument to the function's interface parameter type wherever the argument's type, or a named type in the function's package whose underlying type it is, declared a method of the same name taking one fewer parameter (`Sort((Interface)(x))`); an argument emitted through an interface adapter, and a simple-name call reached through `using static`, were left alone. The cast is no longer written (kind j of the method-holder scout record, three sites, all in sort). Read at master 4efe149858. -->
 
 ---
 

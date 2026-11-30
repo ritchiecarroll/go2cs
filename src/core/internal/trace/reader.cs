@@ -25,7 +25,7 @@ partial class trace_package {
 partial struct Reader {
     internal version.Version version;
     internal ж<bufio.Reader> r;
-    internal ΔTime lastTs;
+    internal Time lastTs;
     internal ж<generation> gen;
     internal slice<ж<batchCursor>> frontier;
     internal slice<cpuSample> cpuSamples;
@@ -87,8 +87,8 @@ public static (ж<Reader>, error) NewReader(io.Reader r) {
 // ReadEvent reads a single event from the stream.
 //
 // If the stream has been exhausted, it returns an invalid event and io.EOF.
-public static (ΔEvent e, error err) ReadEvent(this ж<Reader> Ꮡr) {
-    ΔEvent e = new();
+internal static (Event e, error err) ReadEvent⁔(/*this*/ ж<Reader> Ꮡr) {
+    Event e = new();
     error err = default;
     GoFrame ᒐ = default;
     try {
@@ -96,7 +96,7 @@ public static (ΔEvent e, error err) ReadEvent(this ж<Reader> Ꮡr) {
 
         // Return only io.EOF if we're done.
         if (r.done) {
-            (e, err) = (new ΔEvent(), io.EOF); goto ᒐdone;
+            (var eᴛ1, err) = (new Event(), io.EOF); e.AssignFrom(eᴛ1); goto ᒐdone;
         }
 
         // Handle v1 execution traces.
@@ -106,7 +106,7 @@ public static (ΔEvent e, error err) ReadEvent(this ж<Reader> Ꮡr) {
                 var (evΔ1, okΔ1) = r.v1Events.Ꮡevents.Peek();
                 if (okΔ1) {
                     r.syncs++;
-                    (e, err) = (syncEvent(r.v1Events.evt, (ΔTime)(int64)(evΔ1.Ts - 1), r.syncs), default); goto ᒐdone;
+                    (var eᴛ2, err) = (syncEvent(r.v1Events.evt, (Time)(int64)(evΔ1.Ts - 1), r.syncs), default); e.AssignFrom(eᴛ2); goto ᒐdone;
                 }
             }
             var (evΔ2, errΔ1) = r.v1Events.next();
@@ -114,11 +114,11 @@ public static (ΔEvent e, error err) ReadEvent(this ж<Reader> Ꮡr) {
                 // Always emit a sync event at the end.
                 r.done = true;
                 r.syncs++;
-                (e, err) = (syncEvent(nil, r.v1Events.lastTs + 1, r.syncs), default); goto ᒐdone;
+                (var eᴛ3, err) = (syncEvent(nil, r.v1Events.lastTs + 1, r.syncs), default); e.AssignFrom(eᴛ3); goto ᒐdone;
             } else if (errΔ1 != nil) {
-                (e, err) = (new ΔEvent(), errΔ1); goto ᒐdone;
+                (var eᴛ4, err) = (new Event(), errΔ1); e.AssignFrom(eᴛ4); goto ᒐdone;
             }
-            (e, err) = (evΔ2.ΔClone(), default); goto ᒐdone;
+            (var eᴛ5, err) = (evΔ2.ΔClone(), default); e.AssignFrom(eᴛ5); goto ᒐdone;
         }
 
         // Trace v2 parsing algorithm.
@@ -138,7 +138,7 @@ public static (ΔEvent e, error err) ReadEvent(this ж<Reader> Ꮡr) {
 
         // Set us up to track the last timestamp and fix up
         // the timestamp of any event that comes through.
-        defer(() => {
+        defer([GoFunc("(*Reader).ReadEvent.func1")] () => {
             if (err != nil) {
                 return;
             }
@@ -153,16 +153,16 @@ public static (ΔEvent e, error err) ReadEvent(this ж<Reader> Ꮡr) {
 
         // Consume any events in the ordering first.
         var (evΔ3, okΔ2) = r.order.Next(); if (okΔ2) {
-            (e, err) = (evΔ3.ΔClone(), default); goto ᒐdone;
+            (var eᴛ6, err) = (evΔ3.ΔClone(), default); e.AssignFrom(eᴛ6); goto ᒐdone;
         }
 
         // Check if we need to refresh the generation.
         if (len(r.frontier) == 0 && len(r.cpuSamples) == 0) {
             if (r.version < version.Go126) {
-                (e, err) = r.nextGenWithSpill(); goto ᒐdone;
+                (var eᴛ7, err) = r.nextGenWithSpill(); e.AssignFrom(eᴛ7); goto ᒐdone;
             }
             if (r.readGenErr != nil) {
-                (e, err) = (new ΔEvent(), r.readGenErr); goto ᒐdone;
+                (var eᴛ8, err) = (new Event(), r.readGenErr); e.AssignFrom(eᴛ8); goto ᒐdone;
             }
             var (gen, errΔ2) = readGeneration(r.r, r.version);
             if (errΔ2 != nil) {
@@ -172,11 +172,11 @@ public static (ΔEvent e, error err) ReadEvent(this ж<Reader> Ꮡr) {
                 r.readGenErr = errΔ2;
                 r.gen = default;
                 r.syncs++;
-                (e, err) = (syncEvent(nil, r.lastTs, r.syncs), default); goto ᒐdone;
+                (var eᴛ9, err) = (syncEvent(nil, r.lastTs, r.syncs), default); e.AssignFrom(eᴛ9); goto ᒐdone;
             }
-            (e, err) = r.installGen(gen); goto ᒐdone;
+            (var eᴛ10, err) = r.installGen(gen); e.AssignFrom(eᴛ10); goto ᒐdone;
         }
-        (bool, error) tryAdvance(nint i) {
+        [GoFunc("(*Reader).ReadEvent.func2")] (bool, error) tryAdvance(nint i) {
             var bc = Ꮡr.Value.frontier[i];
 
             var (okΔ3, errΔ3) = Ꮡr.Ꮡorder.Advance(bc.Ꮡev, Ꮡr.Value.gen.evTable, bc.m, Ꮡr.Value.gen.gen); if (!okΔ3 || errΔ3 != nil) {
@@ -193,7 +193,8 @@ public static (ΔEvent e, error err) ReadEvent(this ж<Reader> Ꮡr) {
                 heapUpdate(Ꮡr.Value.frontier, i);
             } else {
                 // There's nothing else to read. Delete this cursor from the frontier.
-                Ꮡr.Value.frontier = heapRemove(Ꮡr.Value.frontier, i);
+                var evalᴛ1 = heapRemove(Ꮡr.Value.frontier, i);
+                Ꮡr.Value.frontier = evalᴛ1;
             }
             return (true, default);
         }
@@ -202,35 +203,39 @@ public static (ΔEvent e, error err) ReadEvent(this ж<Reader> Ꮡr) {
             if (len(r.frontier) == 0 || r.cpuSamples[0].time < r.frontier[0].ev.time) {
                 var eΔ1 = r.cpuSamples[0].asEvent(r.gen.evTable);
                 r.cpuSamples = r.cpuSamples[1..];
-                (e, err) = (eΔ1.ΔClone(), default); goto ᒐdone;
+                (var eᴛ11, err) = (eΔ1.ΔClone(), default); e.AssignFrom(eᴛ11); goto ᒐdone;
             }
         }
         // Try to advance the head of the frontier, which should have the minimum timestamp.
         // This should be by far the most common case
         if (len(r.frontier) == 0) {
-            (e, err) = (new ΔEvent(), fmt.Errorf("broken trace: frontier is empty:\n[gen=%d]\n\n%s\n%s\n"u8, r.gen.gen, dumpFrontier(r.frontier), dumpOrdering(ref nonnil(ref r).order))); goto ᒐdone;
+            var evalᴛ2 = dumpFrontier(r.frontier);
+            var evalᴛ3 = dumpOrdering(ref builtin.nonnil(ref r).order);
+            (var eᴛ12, err) = (new Event(), fmt.Errorf("broken trace: frontier is empty:\n[gen=%d]\n\n%s\n%s\n"u8, r.gen.gen, evalᴛ2, evalᴛ3)); e.AssignFrom(eᴛ12); goto ᒐdone;
         }
         {
             var (okΔ5, errΔ5) = tryAdvance(0); if (errΔ5 != nil) {
-                (e, err) = (new ΔEvent(), errΔ5); goto ᒐdone;
+                (var eᴛ13, err) = (new Event(), errΔ5); e.AssignFrom(eᴛ13); goto ᒐdone;
             } else if (!okΔ5) {
                 // Try to advance the rest of the frontier, in timestamp order.
                 //
                 // To do this, sort the min-heap. A sorted min-heap is still a
                 // min-heap, but now we can iterate over the rest and try to
                 // advance in order. This path should be rare.
-                slices.SortFunc<slice<ж<batchCursor>>, ж<batchCursor>>(r.frontier, ((Func<ж<batchCursor>, ж<batchCursor>, nint>)(compare)));
+                slices.SortFunc<slice<ж<batchCursor>>, ж<batchCursor>>(r.frontier, ((Func<ж<batchCursor>, ж<batchCursor>, nint>)(traceᴛbatchCursor.compare)));
                 var success = false;
                 for (nint i = 1; i < len(r.frontier); i++) {
                     (okΔ5, errΔ5) = tryAdvance(i); if (errΔ5 != nil) {
-                        (e, err) = (new ΔEvent(), errΔ5); goto ᒐdone;
+                        (var eᴛ14, err) = (new Event(), errΔ5); e.AssignFrom(eᴛ14); goto ᒐdone;
                     } else if (okΔ5) {
                         success = true;
                         break;
                     }
                 }
                 if (!success) {
-                    (e, err) = (new ΔEvent(), fmt.Errorf("broken trace: failed to advance: frontier:\n[gen=%d]\n\n%s\n%s\n"u8, r.gen.gen, dumpFrontier(r.frontier), dumpOrdering(ref nonnil(ref r).order))); goto ᒐdone;
+                    var evalᴛ4 = dumpFrontier(r.frontier);
+                    var evalᴛ5 = dumpOrdering(ref builtin.nonnil(ref r).order);
+                    (var eᴛ15, err) = (new Event(), fmt.Errorf("broken trace: failed to advance: frontier:\n[gen=%d]\n\n%s\n%s\n"u8, r.gen.gen, evalᴛ4, evalᴛ5)); e.AssignFrom(eᴛ15); goto ᒐdone;
                 }
             }
         }
@@ -240,7 +245,7 @@ public static (ΔEvent e, error err) ReadEvent(this ж<Reader> Ꮡr) {
         if (!ok) {
             throw panic("invariant violation: advance successful, but queue is empty");
         }
-        (e, err) = (ev.ΔClone(), default);
+        (var eᴛ16, err) = (ev.ΔClone(), default); e.AssignFrom(eᴛ16);
     }
     catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
     finally { ᒐ.Run(); }
@@ -253,13 +258,13 @@ private static readonly @string internalErrorˢ4ᵇ = "internal error: nextGenWi
 
 // nextGenWithSpill reads the generation and calls nextGen while
 // also handling any spilled batches.
-internal static (ΔEvent, error) nextGenWithSpill(this ref Reader r) {
+internal static (Event, error) nextGenWithSpill⁔(/*this*/ ref Reader r) {
     if (r.version >= version.Go126) {
-        return (new ΔEvent(), errors.New(internalErrorˢ4));
+        return (new Event(), errors.New(internalErrorˢ4));
     }
     if (r.spillErr != nil) {
         if (r.spillErrSync) {
-            return (new ΔEvent(), r.spillErr);
+            return (new Event(), r.spillErr);
         }
         r.spillErrSync = true;
         r.syncs++;
@@ -290,7 +295,7 @@ internal static (ΔEvent, error) nextGenWithSpill(this ref Reader r) {
 
 // installGen installs the new generation into the Reader and returns
 // a Sync event for the new generation.
-internal static (ΔEvent, error) installGen(this ref Reader r, ж<generation> Ꮡgen) {
+internal static (Event, error) installGen⁔(/*this*/ ref Reader r, ж<generation> Ꮡgen) {
     ref var gen = ref Ꮡgen.DerefOrNull();
 
     if (Ꮡgen == nil) {
@@ -314,7 +319,7 @@ internal static (ΔEvent, error) installGen(this ref Reader r, ж<generation> �
         var bc = Ꮡ(new batchCursor(m: m));
         var (ok, err) = bc.nextEvent(batches, r.gen.freq);
         if (err != nil) {
-            return (new ΔEvent(), err);
+            return (new Event(), err);
         }
         if (!ok) {
             // Turns out there aren't actually any events in these batches.
@@ -325,7 +330,8 @@ internal static (ΔEvent, error) installGen(this ref Reader r, ж<generation> �
     r.syncs++;
 
     // Always emit a sync event at the beginning of the generation.
-    return (syncEvent(r.gen.evTable, r.gen.freq.mul(r.gen.minTs), r.syncs), default);
+    var evalᴛ1 = r.gen.freq.mul(r.gen.minTs);
+    return (syncEvent(r.gen.evTable, evalᴛ1, r.syncs), default);
 }
 
 internal static @string dumpFrontier(slice<ж<batchCursor>> frontier) {

@@ -7,7 +7,7 @@ partial class main_package {
 
 partial struct Env /*map[@string, @string]*/;
 
-public static void Set(this Env e, @string k, @string v) { e[strings.ToLower(k)] = v; }
+internal static void Set⁔(/*this*/ Env e, @string k, @string v) { e[strings.ToLower(k)] = v; }
 
 partial struct Bag /*map[@string, nint]*/;
 
@@ -34,7 +34,10 @@ public static bool ContainsKey(this Cache c, @string k) { return k == "always"u8
 
 partial struct PEnv /*map[@string, @string]*/;
 
-public static void Set(this ref PEnv p, @string k, @string v) { (p)[strings.ToUpper(k)] = v; }
+internal static void Set⁔(/*this*/ ref PEnv p, @string k, @string v) {
+    var evalᴛ1 = strings.ToUpper(k);
+    (p)[evalᴛ1] = v;
+}
 
 partial struct Uniq<T> /*map[T, EmptyStruct]*/;
 
@@ -53,17 +56,17 @@ public static void Send(this Pipe p, nint v) {
     p.ᐸꟷ(v * 10);
 }
 
-partial struct ΔSet /*map[@string, nint]*/;
+partial struct Set /*map[@string, nint]*/;
 
 partial struct Hdr /*map[@string, slice<@string>]*/;
 
-public static void Set(this Hdr h, @string k, @string v) { h[strings.ToUpper(k)] = [v]; }
+internal static void Set⁔(/*this*/ Hdr h, @string k, @string v) { h[strings.ToUpper(k)] = [v]; }
 
 internal partial struct main_named /*dyn*/ {
     internal map<@string, Env> m;
 }
 
-internal static void Main() {
+internal static void main() {
     var e = new Env(new map<@string, @string>{});
     e.Set("Key", "v");
     var (_, lower) = e["key", ꟷ];
@@ -106,9 +109,10 @@ internal static void Main() {
 
     var p = new Pipe(1);
     p.Send(4);
-    fmt.Println("exact Send:", sends, ᐸꟷ<nint>(p));
+    var evalᴛ1 = ᐸꟷ<nint>(p);
+    fmt.Println("exact Send:", sends, evalᴛ1);
 
-    var sets = new map<@string, ΔSet>{["a"] = new map<@string, nint>{}};
+    var sets = new map<@string, Set>{["a"] = new map<@string, nint>{}};
     sets["a"].Set‿("k", 7);
     fmt.Println("named Set nested:", sets["a"]["k"], len(sets["a"]));
 }

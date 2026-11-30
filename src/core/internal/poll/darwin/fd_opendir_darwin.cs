@@ -4,7 +4,7 @@
 namespace go.@internal;
 
 using Δsyscall = syscall_package;
-/* blank import: unsafe_package (side effects only; no using emitted — a `using _` alias hijacks C# discards) */ // for go:linkname
+/* import _ "unsafe" (nothing to initialize) */ // for go:linkname
 
 partial class poll_package {
 
@@ -15,7 +15,7 @@ private static readonly @string fdopendirˢᵇ = "fdopendir"u8;
 // OpenDir returns a pointer to a DIR structure suitable for
 // ReadDir. In case of an error, the name of the failed
 // syscall is returned along with a syscall.Errno.
-public static (uintptr, @string, error) OpenDir(this ж<FD> Ꮡfd) {
+internal static (uintptr, @string, error) OpenDir⁔(/*this*/ ж<FD> Ꮡfd) {
     // fdopendir(3) takes control of the file descriptor,
     // so use a dup.
     var (fd2, call, err) = Ꮡfd.Dup();

@@ -13,7 +13,7 @@ partial struct Nested {
     public @string Label;
 }
 
-public static void Fill(this ref State s) {
+internal static void Fill⁔(/*this*/ ref State s) {
     foreach (var i in range(len(s.Buf))) {
         s.Buf[i] = (uint64)i + 1;
     }

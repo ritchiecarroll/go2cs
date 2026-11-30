@@ -39,18 +39,18 @@ partial struct pairNameValue {
     internal @string name, value;
 }
 
-internal static void init(this ref headerFieldTable t) {
+internal static void init⁔(/*this*/ ref headerFieldTable t) {
     t.byName = new map<@string, uint64>();
     t.byNameValue = new map<pairNameValue, uint64>();
 }
 
 // len reports the number of entries in the table.
-internal static nint len(this ref headerFieldTable t) {
-    return builtin.len(t.ents);
+internal static nint len⁔(/*this*/ ref headerFieldTable t) {
+    return len(t.ents);
 }
 
 // addEntry adds a new entry.
-internal static void addEntry(this ref headerFieldTable t, HeaderField f) {
+internal static void addEntry⁔(/*this*/ ref headerFieldTable t, HeaderField f) {
     var id = (uint64)t.len() + t.evictCount + 1;
     t.byName[f.Name] = id;
     t.byNameValue[new pairNameValue(f.Name, f.Value)] = id;
@@ -58,7 +58,7 @@ internal static void addEntry(this ref headerFieldTable t, HeaderField f) {
 }
 
 // evictOldest evicts the n oldest entries in the table.
-internal static void evictOldest(this ref headerFieldTable t, nint n) {
+internal static void evictOldest⁔(/*this*/ ref headerFieldTable t, nint n) {
     if (n > t.len()) {
         throw panic(fmt.Sprintf("evictOldest(%v) on table with %v entries"u8, n, t.len()));
     }
@@ -76,7 +76,8 @@ internal static void evictOldest(this ref headerFieldTable t, nint n) {
     for (nint k = t.len() - n; k < t.len(); k++) {
         t.ents[k] = new HeaderField(); // so strings can be garbage collected
     }
-    t.ents = t.ents.slice(0, t.len() - n);
+    var evalᴛ1 = t.len();
+    t.ents = t.ents.slice(0, evalᴛ1 - n);
     if (t.evictCount + (uint64)n < t.evictCount) {
         throw panic("evictCount overflow");
     }
@@ -96,7 +97,7 @@ internal static void evictOldest(this ref headerFieldTable t, nint n) {
 // All tables are assumed to be a dynamic tables except for the global staticTable.
 //
 // See Section 2.3.3.
-internal static (uint64 i, bool nameValueMatch) search(this ж<headerFieldTable> Ꮡt, HeaderField f) {
+internal static (uint64 i, bool nameValueMatch) search⁔(/*this*/ ж<headerFieldTable> Ꮡt, HeaderField f) {
     ref var t = ref Ꮡt.DerefOrNull();
 
     if (!f.Sensitive) {
@@ -114,7 +115,7 @@ internal static (uint64 i, bool nameValueMatch) search(this ж<headerFieldTable>
 
 // idToIndex converts a unique id to an HPACK index.
 // See Section 2.3.3.
-internal static uint64 idToIndex(this ж<headerFieldTable> Ꮡt, uint64 id) {
+internal static uint64 idToIndex⁔(/*this*/ ж<headerFieldTable> Ꮡt, uint64 id) {
     ref var t = ref Ꮡt.DerefOrNull();
 
     if (id <= t.evictCount) {
@@ -127,7 +128,7 @@ internal static uint64 idToIndex(this ж<headerFieldTable> Ꮡt, uint64 id) {
     return k + 1;
 }
 
-[GoLazy] partial class lazyᴛhuffmanCodes { internal static array<uint32> huffmanCodes = new uint32[]{
+[GoLazy] partial class lazyᴛhuffmanCodes { internal static array<uint32> huffmanCodes = array<uint32>([
     0x1ff8,
     0x7fffd8,
     0xfffffe2,
@@ -384,9 +385,9 @@ internal static uint64 idToIndex(this ж<headerFieldTable> Ꮡt, uint64 id) {
     0x7ffffef,
     0x7fffff0,
     0x3ffffee
-}.array(); }
+]); }
 
-[GoLazy] partial class lazyᴛhuffmanCodeLen { internal static array<uint8> huffmanCodeLen = new uint8[]{
+[GoLazy] partial class lazyᴛhuffmanCodeLen { internal static array<uint8> huffmanCodeLen = array<uint8>([
     13, 23, 28, 28, 28, 28, 28, 28, 28, 24, 30, 28, 28, 30, 28, 28,
     28, 28, 28, 28, 28, 28, 30, 28, 28, 28, 28, 28, 28, 28, 28, 28,
     6, 10, 10, 12, 13, 6, 8, 11, 10, 10, 8, 11, 8, 6, 6, 6,
@@ -403,6 +404,6 @@ internal static uint64 idToIndex(this ж<headerFieldTable> Ꮡt, uint64 id) {
     19, 21, 26, 27, 27, 26, 27, 24, 21, 21, 26, 26, 28, 27, 27, 27,
     20, 24, 20, 21, 22, 21, 21, 23, 22, 22, 25, 25, 24, 24, 26, 23,
     26, 27, 26, 26, 27, 27, 27, 27, 27, 28, 27, 27, 27, 27, 27, 26
-}.array(); }
+]); }
 
 } // end hpack_package

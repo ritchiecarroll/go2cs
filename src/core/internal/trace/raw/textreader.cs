@@ -64,12 +64,12 @@ public static (ж<TextReader>, error) NewTextReader(io.Reader r) {
 }
 
 // Version returns the version of the trace that we're reading.
-public static version.Version Version(this ref TextReader r) {
+internal static version.Version Version⁔(/*this*/ ref TextReader r) {
     return r.v;
 }
 
 // ReadEvent reads and returns the next trace event in the text stream.
-public static (Event, error) ReadEvent(this ref TextReader r) {
+internal static (Event, error) ReadEvent⁔(/*this*/ ref TextReader r) {
     var (line, err) = r.nextLine();
     if (err != nil) {
         return (new Event(), err);
@@ -123,7 +123,7 @@ public static (Event, error) ReadEvent(this ref TextReader r) {
     ), default);
 }
 
-internal static (@string, error) nextLine(this ref TextReader r) {
+internal static (@string, error) nextLine⁔(/*this*/ ref TextReader r) {
     for (;;) {
         if (!r.s.Scan()) {
             var err = r.s.Err(); if (err != nil) {
@@ -162,7 +162,7 @@ internal static (slice<uint64>, error) readArgs(@string s, slice<@string> names)
             return (default, fmt.Errorf("encountered unexpected non-space at the end of an event: %q"u8, s));
         }
     }
-    args = move2heap(argsᴷ, args);
+    args = builtin.move2heap(argsᴷ, args);
     return (args, default);
 }
 

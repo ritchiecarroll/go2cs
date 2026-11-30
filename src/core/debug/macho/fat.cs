@@ -144,7 +144,7 @@ public static (ж<FatFile>, error) OpenFat(@string name) {
     return (ff, default);
 }
 
-public static error Close(this ref FatFile ff) {
+internal static error Close⁔(/*this*/ ref FatFile ff) {
     error err = default;
     if (ff.closer != nil) {
         err = ff.closer.Close();

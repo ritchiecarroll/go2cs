@@ -8,7 +8,7 @@ using goexperiment = @internal.goexperiment_package;
 using atomic = @internal.runtime.atomic_package;
 using Δmath = @internal.runtime.math_package;
 using strconv = @internal.strconv_package;
-// blank import: unsafe_package (side effects only; no using emitted — a `using _` alias hijacks C# discards)
+// import _ "unsafe" (nothing to initialize)
 using @internal;
 using @internal.runtime;
 using @unsafe = unsafe_package;
@@ -338,7 +338,7 @@ partial struct gcControllerState {
     internal cpu.CacheLinePad _;
 }
 
-internal static void init(this ж<gcControllerState> Ꮡc, int32 gcPercent, int64 memoryLimit) {
+internal static void init⁔(/*this*/ ж<gcControllerState> Ꮡc, int32 gcPercent, int64 memoryLimit) {
     ref var c = ref Ꮡc.DerefOrNull();
 
     c.heapMinimum = defaultHeapMinimum;
@@ -355,7 +355,7 @@ internal static void init(this ж<gcControllerState> Ꮡc, int32 gcPercent, int6
 // startCycle resets the GC controller's state and computes estimates
 // for a new GC cycle. The caller must hold worldsema and the world
 // must be stopped.
-internal static void startCycle(this ж<gcControllerState> Ꮡc, int64 markStartTime, nint procs, gcTrigger trigger) {
+internal static void startCycle⁔(/*this*/ ж<gcControllerState> Ꮡc, int64 markStartTime, nint procs, gcTrigger trigger) {
     ref var c = ref Ꮡc.DerefOrNull();
 
     Ꮡc.ᏑheapScanWork.Store(0);
@@ -399,9 +399,9 @@ internal static void startCycle(this ж<gcControllerState> Ꮡc, int64 markStart
     }
 
     // Clear per-P state
-    foreach (var (_, Δp) in range(allp)) {
-        Δp.Value.gcAssistTime = 0;
-        Δp.of(runtime_package.Δp.ᏑgcFractionalMarkTime).Store(0);
+    foreach (var (_, p) in range(allp)) {
+        p.Value.gcAssistTime = 0;
+        p.of(runtime_package.p.ᏑgcFractionalMarkTime).Store(0);
     }
 
     if (trigger.kind == gcTriggerTime) {
@@ -463,7 +463,7 @@ internal static void startCycle(this ж<gcControllerState> Ꮡc, int64 markStart
 // It should only be called when gcBlackenEnabled != 0 (because this
 // is when assists are enabled and the necessary statistics are
 // available).
-internal static void revise(this ж<gcControllerState> Ꮡc) {
+internal static void revise⁔(/*this*/ ж<gcControllerState> Ꮡc) {
     ref var c = ref Ꮡc.DerefOrNull();
 
     var gcPercent = Ꮡc.ᏑgcPercent.Load();
@@ -482,7 +482,9 @@ internal static void revise(this ж<gcControllerState> Ꮡc) {
 
     // The expected scan work is computed as the amount of bytes scanned last
     // GC cycle (both heap and stack), plus our estimate of globals work for this cycle.
-    var scanWorkExpected = (int64)(c.lastHeapScan + Ꮡc.ᏑlastStackScan.Load() + Ꮡc.ᏑglobalsScan.Load());
+    var evalᴛ1 = Ꮡc.ᏑlastStackScan.Load();
+    var evalᴛ2 = Ꮡc.ᏑglobalsScan.Load();
+    var scanWorkExpected = (int64)(c.lastHeapScan + evalᴛ1 + evalᴛ2);
 
     // maxScanWork is a worst-case estimate of the amount of scan work that
     // needs to be performed in this GC cycle. Specifically, it represents
@@ -573,7 +575,7 @@ internal static void revise(this ж<gcControllerState> Ꮡc) {
 // endCycle computes the consMark estimate for the next cycle.
 // userForced indicates whether the current GC cycle was forced
 // by the application.
-internal static void endCycle(this ж<gcControllerState> Ꮡc, int64 now, nint procs, bool userForced) {
+internal static void endCycle⁔(/*this*/ ж<gcControllerState> Ꮡc, int64 now, nint procs, bool userForced) {
     ref var c = ref Ꮡc.DerefOrNull();
 
     // Record last heap goal for the scavenger.
@@ -654,7 +656,12 @@ internal static void endCycle(this ж<gcControllerState> Ꮡc, int64 now, nint p
         printlock();
         var goal = gcGoalUtilization * 100D;
         print((@string)"pacer: ", (nint)(utilization * 100D), (@string)"% CPU (", (nint)goal, (@string)" exp.) for ");
-        print(Ꮡc.ᏑheapScanWork.Load(), (@string)"+", Ꮡc.ᏑstackScanWork.Load(), (@string)"+", Ꮡc.ᏑglobalsScanWork.Load(), (@string)" B work (", c.lastHeapScan + Ꮡc.ᏑlastStackScan.Load() + Ꮡc.ᏑglobalsScan.Load(), (@string)" B exp.) ");
+        var evalᴛ1 = Ꮡc.ᏑheapScanWork.Load();
+        var evalᴛ2 = Ꮡc.ᏑstackScanWork.Load();
+        var evalᴛ3 = Ꮡc.ᏑglobalsScanWork.Load();
+        var evalᴛ4 = Ꮡc.ᏑlastStackScan.Load();
+        var evalᴛ5 = Ꮡc.ᏑglobalsScan.Load();
+        print(evalᴛ1, (@string)"+", evalᴛ2, (@string)"+", evalᴛ3, (@string)" B work (", c.lastHeapScan + evalᴛ4 + evalᴛ5, (@string)" B exp.) ");
         var live = Ꮡc.ᏑheapLive.Load();
         print((@string)"in ", c.triggered, (@string)" B -> ", live, (@string)" B (∆goal ", (int64)live - (int64)c.lastHeapGoal, (@string)", cons/mark ", oldConsMark, (@string)")");
         println();
@@ -671,7 +678,7 @@ internal static void endCycle(this ж<gcControllerState> Ꮡc, int64 now, nint p
 // the static lock ranking.
 //
 //go:nowritebarrier
-internal static void enlistWorker(this ж<gcControllerState> Ꮡc) {
+internal static void enlistWorker⁔(/*this*/ ж<gcControllerState> Ꮡc) {
     var needDedicated = Ꮡc.ᏑdedicatedMarkWorkersNeeded.Load() > 0;
 
     // Create new workers from idle Ps with goexperiment.GreenTeaGC.
@@ -716,11 +723,11 @@ internal static void enlistWorker(this ж<gcControllerState> Ꮡc) {
         if (id >= myID) {
             id++;
         }
-        var Δp = allp[id];
-        if ((~Δp).status != _Prunning) {
+        var p = allp[id];
+        if ((~p).status != _Prunning) {
             continue;
         }
-        if (preemptone(ref (Δp).DerefOrNull())) {
+        if (preemptone(ref (p).DerefOrNull())) {
             return;
         }
     }
@@ -742,7 +749,7 @@ private static readonly @string gcControllerStateˢᵇ = "gcControllerState.find
 // - Or, call c.releaseNextGCMarkWorker.
 //
 // This must only be called when gcBlackenEnabled != 0.
-internal static (bool, int64) assignWaitingGCWorker(this ж<gcControllerState> Ꮡc, ж<Δp> Ꮡpp, int64 now) {
+internal static (bool, int64) assignWaitingGCWorker⁔(/*this*/ ж<gcControllerState> Ꮡc, ж<p> Ꮡpp, int64 now) {
     ref var c = ref Ꮡc.DerefOrNull();
     ref var pp = ref Ꮡpp.DerefOrNull();
 
@@ -774,7 +781,7 @@ internal static (bool, int64) assignWaitingGCWorker(this ж<gcControllerState> �
     }
 
     // Grab a worker before we commit to running below.
-    var node = (ж<gcBgMarkWorkerNode>)(uintptr)(ᏑgcBgMarkWorkerPool.pop());
+    var node = @unsafe.Pointer.To<gcBgMarkWorkerNode>(ᏑgcBgMarkWorkerPool.pop());
     if (node == nil) {
         // There is at least one worker per P, so normally there are
         // enough workers to run on all Ps, if necessary. However, once
@@ -790,7 +797,7 @@ internal static (bool, int64) assignWaitingGCWorker(this ж<gcControllerState> �
         return (false, now);
     }
 
-    bool decIfPositive(ж<atomic.Int64> val) {
+    [GoFunc("(*gcControllerState).assignWaitingGCWorker.func1")] bool decIfPositive(ж<atomic.Int64> val) {
         for (;;) {
             var v = val.Load();
             if (v <= 0) {
@@ -817,7 +824,7 @@ internal static (bool, int64) assignWaitingGCWorker(this ж<gcControllerState> �
         //
         // This should be kept in sync with pollFractionalWorkerExit.
         var delta = now - c.markStartTime;
-        if (delta > 0 && (float64)Ꮡpp.of(runtime_package.Δp.ᏑgcFractionalMarkTime).Load() / (float64)delta > c.fractionalUtilizationGoal) {
+        if (delta > 0 && (float64)Ꮡpp.of(p.ᏑgcFractionalMarkTime).Load() / (float64)delta > c.fractionalUtilizationGoal) {
             // Nope. No need to run a fractional worker.
             ᏑgcBgMarkWorkerPool.push(node.Ꮡnode);
             return (false, now);
@@ -842,7 +849,7 @@ internal static (bool, int64) assignWaitingGCWorker(this ж<gcControllerState> �
 // the portion of findRunnable that always has a P.
 //
 //go:yeswritebarrierrec
-internal static (ж<g>, int64) findRunnableGCWorker(this ж<gcControllerState> Ꮡc, ж<Δp> Ꮡpp, int64 now) {
+internal static (ж<g>, int64) findRunnableGCWorker⁔(/*this*/ ж<gcControllerState> Ꮡc, ж<p> Ꮡpp, int64 now) {
     ref var pp = ref Ꮡpp.DerefOrNull();
 
     // Since we have the current time, check if the GC CPU limiter
@@ -869,11 +876,11 @@ internal static (ж<g>, int64) findRunnableGCWorker(this ж<gcControllerState> �
 
     // Run the background mark worker.
     var gp = node.gp.ptr();
-    var Δtrace = traceAcquire();
+    var trace = traceAcquire();
     casgstatus(gp, _Gwaiting, _Grunnable);
-    if (Δtrace.ok()) {
-        Δtrace.GoUnpark(gp, 0);
-        traceRelease(Δtrace);
+    if (trace.ok()) {
+        trace.GoUnpark(gp, 0);
+        traceRelease(trace);
     }
     return (gp, now);
 }
@@ -884,7 +891,7 @@ internal static (ж<g>, int64) findRunnableGCWorker(this ж<gcControllerState> �
 // the portion of schedule.
 //
 //go:yeswritebarrierrec
-internal static void releaseNextGCMarkWorker(this ж<gcControllerState> Ꮡc, ж<Δp> Ꮡpp) {
+internal static void releaseNextGCMarkWorker⁔(/*this*/ ж<gcControllerState> Ꮡc, ж<p> Ꮡpp) {
     ref var pp = ref Ꮡpp.DerefOrNull();
 
     var node = pp.nextGCMarkWorker;
@@ -902,7 +909,7 @@ internal static void releaseNextGCMarkWorker(this ж<gcControllerState> Ꮡc, ж
 // the world is started.
 //
 // The world must be stopped.
-internal static void resetLive(this ж<gcControllerState> Ꮡc, uint64 bytesMarked) {
+internal static void resetLive⁔(/*this*/ ж<gcControllerState> Ꮡc, uint64 bytesMarked) {
     ref var c = ref Ꮡc.DerefOrNull();
 
     c.heapMarked = bytesMarked;
@@ -913,10 +920,10 @@ internal static void resetLive(this ж<gcControllerState> Ꮡc, uint64 bytesMark
     c.triggered = ~(uint64)0; // Reset triggered.
 
     // heapLive was updated, so emit a trace event.
-    var Δtrace = traceAcquire();
-    if (Δtrace.ok()) {
-        Δtrace.HeapAlloc(bytesMarked);
-        traceRelease(Δtrace);
+    var trace = traceAcquire();
+    if (trace.ok()) {
+        trace.HeapAlloc(bytesMarked);
+        traceRelease(trace);
     }
 }
 
@@ -930,7 +937,7 @@ private static readonly @string markWorkerStopUnknownˢᵇ = "markWorkerStop: un
 // work in nanoseconds and other bookkeeping.
 //
 // Safe to execute at any time.
-internal static void markWorkerStop(this ж<gcControllerState> Ꮡc, gcMarkWorkerMode mode, int64 duration) {
+internal static void markWorkerStop⁔(/*this*/ ж<gcControllerState> Ꮡc, gcMarkWorkerMode mode, int64 duration) {
     switch (mode) {
     case var ᴛ when ᴛ == gcMarkWorkerDedicatedMode: {
         Ꮡc.ᏑdedicatedMarkTime.Add(duration);
@@ -952,14 +959,14 @@ internal static void markWorkerStop(this ж<gcControllerState> Ꮡc, gcMarkWorke
     }}
 }
 
-internal static void update(this ж<gcControllerState> Ꮡc, int64 dHeapLive, int64 dHeapScan) {
+internal static void update⁔(/*this*/ ж<gcControllerState> Ꮡc, int64 dHeapLive, int64 dHeapScan) {
     if (dHeapLive != 0) {
-        var Δtrace = traceAcquire();
+        var trace = traceAcquire();
         var live = ᏑgcController.ᏑheapLive.Add(dHeapLive);
-        if (Δtrace.ok()) {
+        if (trace.ok()) {
             // gcController.heapLive changed.
-            Δtrace.HeapAlloc(live);
-            traceRelease(Δtrace);
+            trace.HeapAlloc(live);
+            traceRelease(trace);
         }
     }
     if (gcBlackenEnabled == 0) {
@@ -974,7 +981,7 @@ internal static void update(this ж<gcControllerState> Ꮡc, int64 dHeapLive, in
     }
 }
 
-internal static void addScannableStack(this ж<gcControllerState> Ꮡc, ж<Δp> Ꮡpp, int64 amount) {
+internal static void addScannableStack⁔(/*this*/ ж<gcControllerState> Ꮡc, ж<p> Ꮡpp, int64 amount) {
     ref var pp = ref Ꮡpp.DerefOrNull();
 
     if (Ꮡpp == nil) {
@@ -988,12 +995,12 @@ internal static void addScannableStack(this ж<gcControllerState> Ꮡc, ж<Δp> 
     }
 }
 
-internal static void addGlobals(this ж<gcControllerState> Ꮡc, int64 amount) {
+internal static void addGlobals⁔(/*this*/ ж<gcControllerState> Ꮡc, int64 amount) {
     Ꮡc.ᏑglobalsScan.Add(amount);
 }
 
 // heapGoal returns the current heap goal.
-internal static uint64 heapGoal(this ж<gcControllerState> Ꮡc) {
+internal static uint64 heapGoal⁔(/*this*/ ж<gcControllerState> Ꮡc) {
     var (goal, _) = Ꮡc.heapGoalInternal();
     return goal;
 }
@@ -1002,7 +1009,7 @@ internal static uint64 heapGoal(this ж<gcControllerState> Ꮡc) {
 // information that is necessary for computing the trigger.
 //
 // The returned minTrigger is always <= goal.
-internal static (uint64 goal, uint64 minTrigger) heapGoalInternal(this ж<gcControllerState> Ꮡc) {
+internal static (uint64 goal, uint64 minTrigger) heapGoalInternal⁔(/*this*/ ж<gcControllerState> Ꮡc) {
     uint64 goal = default;
     uint64 minTrigger = default;
     ref var c = ref Ꮡc.DerefOrNull();
@@ -1052,7 +1059,7 @@ internal static (uint64 goal, uint64 minTrigger) heapGoalInternal(this ж<gcCont
 }
 
 // memoryLimitHeapGoal returns a heap goal derived from memoryLimit.
-internal static uint64 memoryLimitHeapGoal(this ж<gcControllerState> Ꮡc) {
+internal static uint64 memoryLimitHeapGoal⁔(/*this*/ ж<gcControllerState> Ꮡc) {
     ref var c = ref Ꮡc.DerefOrNull();
 
     // Start by pulling out some values we'll need. Be careful about overflow.
@@ -1200,7 +1207,7 @@ private static readonly @string producedATriggerGreaterˢᵇ = "produced a trigg
 // the GC should trigger. Thus, the GC trigger condition should be (but may
 // not be, in the case of small movements for efficiency) checked whenever
 // the heap goal may change.
-internal static (uint64, uint64) trigger(this ж<gcControllerState> Ꮡc) {
+internal static (uint64, uint64) trigger⁔(/*this*/ ж<gcControllerState> Ꮡc) {
     ref var c = ref Ꮡc.DerefOrNull();
 
     var (goal, minTrigger) = Ꮡc.heapGoalInternal();
@@ -1251,7 +1258,7 @@ internal static (uint64, uint64) trigger(this ж<gcControllerState> Ꮡc) {
     if (goal > defaultHeapMinimum && goal - (uint64)defaultHeapMinimum > maxTrigger) {
         maxTrigger = goal - (uint64)defaultHeapMinimum;
     }
-    maxTrigger = builtin.max(maxTrigger, minTrigger);
+    maxTrigger = max(maxTrigger, minTrigger);
 
     // Compute the trigger from our bounds and the runway stored by commit.
     uint64 trigger = default;
@@ -1261,7 +1268,7 @@ internal static (uint64, uint64) trigger(this ж<gcControllerState> Ꮡc) {
     } else {
         trigger = goal - runway;
     }
-    trigger = builtin.max(trigger, minTrigger);
+    trigger = max(trigger, minTrigger);
     trigger = min(trigger, maxTrigger);
     if (trigger > goal) {
         print((@string)"trigger=", trigger, (@string)" heapGoal=", goal, (@string)"\n");
@@ -1288,7 +1295,7 @@ internal static (uint64, uint64) trigger(this ж<gcControllerState> Ꮡc) {
 // function if the GC is enabled.
 //
 // mheap_.lock must be held or the world must be stopped.
-internal static void commit(this ж<gcControllerState> Ꮡc, bool isSweepDone) {
+internal static void commit⁔(/*this*/ ж<gcControllerState> Ꮡc, bool isSweepDone) {
     ref var c = ref Ꮡc.DerefOrNull();
 
     if (!c.test) {
@@ -1311,7 +1318,9 @@ internal static void commit(this ж<gcControllerState> Ꮡc, bool isSweepDone) {
     // plus additional runway for non-heap sources of GC work.
     var gcPercentHeapGoal = ~(uint64)0;
     var gcPercent = Ꮡc.ᏑgcPercent.Load(); if (gcPercent >= 0) {
-        gcPercentHeapGoal = c.heapMarked + (c.heapMarked + Ꮡc.ᏑlastStackScan.Load() + Ꮡc.ᏑglobalsScan.Load()) * (uint64)gcPercent / 100;
+        var evalᴛ1 = Ꮡc.ᏑlastStackScan.Load();
+        var evalᴛ2 = Ꮡc.ᏑglobalsScan.Load();
+        gcPercentHeapGoal = c.heapMarked + (c.heapMarked + evalᴛ1 + evalᴛ2) * (uint64)gcPercent / 100;
     }
     // Apply the minimum heap size here. It's defined in terms of gcPercent
     // and is only updated by functions that call commit.
@@ -1343,14 +1352,16 @@ internal static void commit(this ж<gcControllerState> Ꮡc, bool isSweepDone) {
     // Furthermore, by setting the runway so that CPU resources are divided
     // this way, assuming that the cons/mark ratio is correct, we make that
     // division a reality.
-    Ꮡc.Ꮡrunway.Store((uint64)((c.consMark * /* (1 - gcGoalUtilization) */ 0.75D / /* (gcGoalUtilization) */ 0.25D) * (float64)(c.lastHeapScan + Ꮡc.ᏑlastStackScan.Load() + Ꮡc.ᏑglobalsScan.Load())));
+    var evalᴛ3 = Ꮡc.ᏑlastStackScan.Load();
+    var evalᴛ4 = Ꮡc.ᏑglobalsScan.Load();
+    Ꮡc.Ꮡrunway.Store((uint64)((c.consMark * /* (1 - gcGoalUtilization) */ 0.75D / /* (gcGoalUtilization) */ 0.25D) * (float64)(c.lastHeapScan + evalᴛ3 + evalᴛ4)));
 }
 
 // setGCPercent updates gcPercent. commit must be called after.
 // Returns the old value of gcPercent.
 //
 // The world must be stopped, or mheap_.lock must be held.
-internal static int32 setGCPercent(this ж<gcControllerState> Ꮡc, int32 @in) {
+internal static int32 setGCPercent⁔(/*this*/ ж<gcControllerState> Ꮡc, int32 @in) {
     ref var c = ref Ꮡc.DerefOrNull();
 
     if (!c.test) {
@@ -1372,7 +1383,7 @@ internal static int32 /*out*/ setGCPercent(int32 @in) {
     int32 @out = default;
 
     // Run on the system stack since we grab the heap lock.
-    systemstack(() => {
+    systemstack([GoFunc("setGCPercent.func1")] () => {
         @lock(Ꮡmheap_.Ꮡlock);
         @out = ᏑgcController.setGCPercent(@in);
         gcControllerCommit();
@@ -1393,11 +1404,11 @@ internal static ref readonly @string gogcˢ => ref gogcˢᵇ;
 private static readonly @string gogcˢᵇ = "GOGC"u8;
 
 internal static int32 readGOGC() {
-    @string Δp = gogetenv(gogcˢ);
-    if (Δp == "off"u8) {
+    @string p = gogetenv(gogcˢ);
+    if (p == "off"u8) {
         return -1;
     }
-    var (n, err) = strconv.ParseInt(Δp, 10, 32); if (err == nil) {
+    var (n, err) = strconv.ParseInt(p, 10, 32); if (err == nil) {
         return (int32)n;
     }
     return 100;
@@ -1407,7 +1418,7 @@ internal static int32 readGOGC() {
 // Returns the old value of memoryLimit.
 //
 // The world must be stopped, or mheap_.lock must be held.
-internal static int64 setMemoryLimit(this ж<gcControllerState> Ꮡc, int64 @in) {
+internal static int64 setMemoryLimit⁔(/*this*/ ж<gcControllerState> Ꮡc, int64 @in) {
     ref var c = ref Ꮡc.DerefOrNull();
 
     if (!c.test) {
@@ -1427,7 +1438,7 @@ internal static int64 /*out*/ setMemoryLimit(int64 @in) {
     int64 @out = default;
 
     // Run on the system stack since we grab the heap lock.
-    systemstack(() => {
+    systemstack([GoFunc("setMemoryLimit.func1")] () => {
         @lock(Ꮡmheap_.Ꮡlock);
         @out = ᏑgcController.setMemoryLimit(@in);
         if (@in < 0 || @out == @in) {
@@ -1449,13 +1460,13 @@ internal static ref readonly @string malformedGomemlimitSeeGoˢ => ref malformed
 private static readonly @string malformedGomemlimitSeeGoˢᵇ = "malformed GOMEMLIMIT; see `go doc runtime/debug.SetMemoryLimit`"u8;
 
 internal static int64 readGOMEMLIMIT() {
-    @string Δp = gogetenv(gomemlimitˢ);
-    if (Δp == ""u8 || Δp == "off"u8) {
+    @string p = gogetenv(gomemlimitˢ);
+    if (p == ""u8 || p == "off"u8) {
         return Δmath.MaxInt64;
     }
-    var (n, ok) = parseByteCount(Δp);
+    var (n, ok) = parseByteCount(p);
     if (!ok) {
-        print((@string)"GOMEMLIMIT=", Δp, (@string)"\n");
+        print((@string)"GOMEMLIMIT=", p, (@string)"\n");
         @throw(malformedGomemlimitSeeGoˢ);
     }
     return n;
@@ -1475,7 +1486,7 @@ private static readonly @string negativeIdleMarkWorkersˢᵇ = "negative idle ma
 // nosplit because it may be called without a P.
 //
 //go:nosplit
-internal static bool addIdleMarkWorker(this ж<gcControllerState> Ꮡc) {
+internal static bool addIdleMarkWorker⁔(/*this*/ ж<gcControllerState> Ꮡc) {
     for (;;) {
         var old = Ꮡc.ᏑidleMarkWorkers.Load();
         var (n, max) = ((int32)(old & (uint64)(~(uint32)0)), (int32)(old >> 32));
@@ -1503,14 +1514,14 @@ internal static bool addIdleMarkWorker(this ж<gcControllerState> Ꮡc) {
 // nosplit because it may be called without a P.
 //
 //go:nosplit
-internal static bool needIdleMarkWorker(this ж<gcControllerState> Ꮡc) {
-    var Δp = Ꮡc.ᏑidleMarkWorkers.Load();
-    var (n, max) = ((int32)(Δp & (uint64)(~(uint32)0)), (int32)(Δp >> 32));
+internal static bool needIdleMarkWorker⁔(/*this*/ ж<gcControllerState> Ꮡc) {
+    var p = Ꮡc.ᏑidleMarkWorkers.Load();
+    var (n, max) = ((int32)(p & (uint64)(~(uint32)0)), (int32)(p >> 32));
     return n < max;
 }
 
 // removeIdleMarkWorker must be called when a new idle mark worker stops executing.
-internal static void removeIdleMarkWorker(this ж<gcControllerState> Ꮡc) {
+internal static void removeIdleMarkWorker⁔(/*this*/ ж<gcControllerState> Ꮡc) {
     for (;;) {
         var old = Ꮡc.ᏑidleMarkWorkers.Load();
         var (n, max) = ((int32)(old & (uint64)(~(uint32)0)), (int32)(old >> 32));
@@ -1530,7 +1541,7 @@ internal static void removeIdleMarkWorker(this ж<gcControllerState> Ꮡc) {
 // This method is optimistic in that it does not wait for the number of
 // idle mark workers to reduce to max before returning; it assumes the workers
 // will deschedule themselves.
-internal static void setMaxIdleMarkWorkers(this ж<gcControllerState> Ꮡc, int32 max) {
+internal static void setMaxIdleMarkWorkers⁔(/*this*/ ж<gcControllerState> Ꮡc, int32 max) {
     for (;;) {
         var old = Ꮡc.ᏑidleMarkWorkers.Load();
         var n = (int32)(old & (uint64)(~(uint32)0));
@@ -1566,10 +1577,10 @@ internal static void gcControllerCommit() {
 
     // TODO(mknyszek): This isn't really accurate any longer because the heap
     // goal is computed dynamically. Still useful to snapshot, but not as useful.
-    var Δtrace = traceAcquire();
-    if (Δtrace.ok()) {
-        Δtrace.HeapGoal();
-        traceRelease(Δtrace);
+    var trace = traceAcquire();
+    if (trace.ok()) {
+        trace.HeapGoal();
+        traceRelease(trace);
     }
 
     var (trigger, heapGoal) = ᏑgcController.trigger();

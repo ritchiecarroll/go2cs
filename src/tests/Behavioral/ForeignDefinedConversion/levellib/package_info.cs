@@ -14,6 +14,9 @@
 
 using go;
 using static go.ForeignDefinedConversion.levellib_package;
+using System.ComponentModel;
+using System.Diagnostics;
+using System.Runtime.CompilerServices;
 
 // For encountered type alias declarations, e.g., `type Table = map[string]int`,
 // go2cs code converter will generate a `global using` statement for the alias in
@@ -54,6 +57,8 @@ using static go.ForeignDefinedConversion.levellib_package;
 
 namespace go.ForeignDefinedConversion;
 
+using static go.ForeignDefinedConversion.levellib_package;
+
 [GoPackage("levellib")]
 public static partial class levellib_package
 {
@@ -76,3 +81,23 @@ public static partial class levellib_package
     // <ImportInitializers>
     // </ImportInitializers>
 }
+
+// A Go method is an extension method on its receiver type. The methods of one type are
+// in a class of their own beside the package class, so that a method and a package-level
+// type, constant or variable can share a name as they do in Go. Each class is declared
+// below with the type it holds the methods of; its blocks are in the converted sources,
+// in Go's declaration order.
+
+// <MethodHolders>
+[GoMethodHost(typeof(levellib_package.Level)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class levellibᴛLevel;
+// </MethodHolders>
+
+// A Go method's body sits in its package class beside its type, named with a trailing U+2054 (`String⁔`),
+// which no Go identifier can spell. The Go-named extension method its holder declares is a one-line
+// forwarder to that body: every call, interface and method set reads the forwarder, and the runtime names
+// the body's frame as the Go method.
+// <MethodForwarders>
+partial class levellibᴛLevel {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static uint32 Double(this Level l) => levellib_package.Double⁔(l);
+}
+// </MethodForwarders>

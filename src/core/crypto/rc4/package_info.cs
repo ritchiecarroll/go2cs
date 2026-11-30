@@ -14,6 +14,9 @@
 
 using go;
 using static go.crypto.rc4_package;
+using System.ComponentModel;
+using System.Diagnostics;
+using System.Runtime.CompilerServices;
 
 // For encountered type alias declarations, e.g., `type Table = map[string]int`,
 // go2cs code converter will generate a `global using` statement for the alias in
@@ -61,6 +64,8 @@ using static go.crypto.rc4_package;
 
 namespace go.crypto;
 
+using static go.crypto.rc4_package;
+
 [GoPackage("rc4")]
 public static partial class rc4_package
 {
@@ -87,3 +92,28 @@ public static partial class rc4_package
     [GoInit] internal static void initᴛᴛimportꓸstrconv() => builtin.initPackage(typeof(strconv_package));
     // </ImportInitializers>
 }
+
+// A Go method is an extension method on its receiver type. The methods of one type are
+// in a class of their own beside the package class, so that a method and a package-level
+// type, constant or variable can share a name as they do in Go. Each class is declared
+// below with the type it holds the methods of; its blocks are in the converted sources,
+// in Go's declaration order.
+
+// <MethodHolders>
+[GoMethodHost(typeof(rc4_package.Cipher)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class rc4ᴛCipher;
+[GoMethodHost(typeof(rc4_package.KeySizeError)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class rc4ᴛKeySizeError;
+// </MethodHolders>
+
+// A Go method's body sits in its package class beside its type, named with a trailing U+2054 (`String⁔`),
+// which no Go identifier can spell. The Go-named extension method its holder declares is a one-line
+// forwarder to that body: every call, interface and method set reads the forwarder, and the runtime names
+// the body's frame as the Go method.
+// <MethodForwarders>
+partial class rc4ᴛCipher {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static void Reset(this ref Cipher c) => rc4_package.Reset⁔(ref c);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static void XORKeyStream(this ref Cipher c, slice<byte> dst, slice<byte> src) => rc4_package.XORKeyStream⁔(ref c, dst, src);
+}
+partial class rc4ᴛKeySizeError {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static @string Error(this KeySizeError k) => rc4_package.Error⁔(k);
+}
+// </MethodForwarders>

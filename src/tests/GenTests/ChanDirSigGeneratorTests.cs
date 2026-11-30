@@ -78,7 +78,7 @@ public class ChanDirSigGeneratorTests
     }
 
     private static string Entry(string method, string[] parameterTypes, string[] parameterDirs, string[] resultDirs) =>
-        $"[global::go.GoSigChanDir(\"{method}\", new global::System.Type[] {{ {string.Join(", ", parameterTypes)} }}, " +
+        $"[global::go.GoSigChanDir(\"{method}\", new global::System.Type?[] {{ {string.Join(", ", parameterTypes)} }}, " +
         $"new global::go.GoChanDir[] {{ {string.Join(", ", parameterDirs)} }}, " +
         $"new global::go.GoChanDir[] {{ {string.Join(", ", resultDirs)} }})]";
 
@@ -126,6 +126,8 @@ public class ChanDirSigGeneratorTests
     [TestMethod]
     public void AnExtensionMethodIsKeyedWithItsReceiver()
     {
+        // A method's entries are written on the class that declares the method: here package main's package class,
+        // where a program's methods stand beside its functions.
         string part = PackageClassPart();
         StringAssert.Contains(part, Entry("Equal", ["typeof(global::go.main_package.R)", "typeof(global::go.channel<bool>)"], [Unstamped, Recv], [Unstamped]));
         StringAssert.Contains(part, Entry("Equal", ["typeof(global::go.main_package.AssignD)", "typeof(global::go.channel<bool>)"], [Unstamped, Recv], [Unstamped]));

@@ -3,6 +3,17 @@
 //
 // Use of this source code is governed by an MIT-style license
 // that can be found in the LICENSE file.
+//
+// Parts of this file are inspired by Go, whose notice they carry (license of record: LICENSES/BSD-3-Clause.txt):
+//
+// Copyright 2014 The Go Authors. All rights reserved.
+// Use of this source code is governed by a BSD-style
+// license that can be found in the LICENSE file.
+//
+// PROVENANCE, part by part:
+// - ParkCore, Ready, Count, UserCount: INSPIRED BY src/runtime/proc.go, Go 1.26.11, funcs gopark, goready, gcount.
+//   The same park and ready accounting and goroutine count.
+// - the goroutine record, scopes, profile labels and the rest: original go2cs code.
 
 using System;
 using System.Collections.Concurrent;
@@ -58,7 +69,7 @@ namespace go.golib;
 /// smaller than the one it replaces.
 /// </para>
 /// </remarks>
-public sealed class Goroutine
+[EditorBrowsable(EditorBrowsableState.Never)] public sealed partial class Goroutine
 {
     /// <summary>
     /// Environment variable overriding <see cref="StackReserve"/>.
@@ -115,9 +126,9 @@ public sealed class Goroutine
     // once per process.
     private static Goroutine? s_main;
 
-    // The identity of the goroutine running on this thread — getg(), in Go's terms — or null on a
-    // thread that is not running Go code at all (BCL callbacks, the timer service thread, the
-    // finalizer). Goroutine state is thread-affine everywhere in golib, so this is the natural root.
+    // The identity of the goroutine running on this thread (getg(), in Go's terms), or null on a thread running no Go code
+    // (BCL callbacks, the timer service thread, the finalizer). A thread-bound goroutine is thread-affine, so this is the
+    // natural root; a multiplexed one (M:N) sets it at Mount and takes it, with its other state, at Unmount (SwapLogicalState).
     [ThreadStatic]
     private static Goroutine? t_current;
 
@@ -186,6 +197,36 @@ public sealed class Goroutine
     /// <summary>The managed id of the thread running this goroutine, or 0 while no thread is.</summary>
     internal int ThreadId => Volatile.Read(ref m_threadId);
 
+    // Go's m.lockedExt as golib can see it: runtime.LockOSThread minus runtime.UnlockOSThread on this goroutine. The
+    // count itself lives on the converted runtime's m, which golib cannot read; runtime's hand-owned pair mirrors each
+    // change here (NoteLockOSThread). Written only by this goroutine's own thread. MainThread reads the main
+    // goroutine's count before main starts: Go runs main on the startup thread when an init function locked it there.
+    private int m_lockedExternal;
+
+    /// <summary>Whether this goroutine has called runtime.LockOSThread more often than runtime.UnlockOSThread.</summary>
+    internal bool LockedToThread => Volatile.Read(ref m_lockedExternal) > 0;
+
+    /// <summary>runtime.LockOSThread on the calling goroutine (runtime's hand-owned body calls this beside Go's own).</summary>
+    internal static void NoteLockOSThread()
+    {
+        if (t_current is { } current)
+        {
+            Volatile.Write(ref current.m_lockedExternal, current.m_lockedExternal + 1);
+
+            // DESIGN-mn-pin.md 11.4: a multiplexed goroutine locking on a thread that is no carrier (it resumed off
+            // its carrier after a foreign await) cannot be pinned. A reading, expected 0.
+            if (current.m_multiplexed && !GoScheduler.OnCarrier)
+                GoScheduler.NoteOffCarrierLock();
+        }
+    }
+
+    /// <summary>runtime.UnlockOSThread on the calling goroutine; a call with no lock outstanding does nothing, as in Go.</summary>
+    internal static void NoteUnlockOSThread()
+    {
+        if (t_current is { m_lockedExternal: > 0 } current)
+            Volatile.Write(ref current.m_lockedExternal, current.m_lockedExternal - 1);
+    }
+
     // THE MAIN-RETURN MARKS (MainExit). A returning main asks a goroutine that is running a panic's deferred calls
     // the question runtime.main's yield loop asks (proc.go:310): can it run? Parked (m_waitReason, not readied)
     // answers most of it. The rest is a goroutine blocked OUTSIDE the park accounting, m_blockedDepth:
@@ -211,6 +252,13 @@ public sealed class Goroutine
     // on this goroutine's own thread. It lives HERE rather than in a thread-static so that it follows the goroutine and
     // not its carrier (§12.1), and a goroutine adopted by a thread another one left starts at 0.
     internal int m_nativeDepth;
+
+    // cgo Phase 5 (DESIGN-native-call-seam §14, the owner's OQ-1 ruling): a panic an //export callback raised, caught at
+    // its thunk and recorded for the C call that called back, whose transition depth is m_callbackPanicDepth.
+    // GoNativeCall.Exit rethrows it when that call returns. One slot covers nesting: an inner call's record drains before
+    // the panic reaches the outer thunk. Like m_nativeDepth it follows the goroutine, never its carrier.
+    internal System.Runtime.ExceptionServices.ExceptionDispatchInfo? m_callbackPanic;
+    internal int m_callbackPanicDepth;
 
     /// <summary>MainExit counts this goroutine in runningPanicDefers, or stops counting it; the marks follow.</summary>
     internal void SetPanicDefersCounted(bool counted) => Volatile.Write(ref m_panicDefersCounted, counted ? 1 : 0);
@@ -372,6 +420,28 @@ public sealed class Goroutine
     // user work, which in Go is the finalizer goroutine running a finalizer body and nothing else.
     internal bool CountsAsUser => !IsSystem || Volatile.Read(ref m_userWork) != 0;
 
+    // The frames this goroutine captured on its OWN thread as it entered a forever wait (channel.Wait),
+    // which are the frames a deadlock report prints for it. The CLR walks only the calling thread, so a
+    // parked goroutine's stack cannot be read from the reporter's; but every goroutine a deadlock report
+    // names is in a forever wait, so each captured its own before it counted as parked. A forever wait
+    // never ends, so the capture never goes stale. Null for a goroutine that never entered one.
+    internal System.Diagnostics.StackTrace? ForeverWaitStack { get; private set; }
+
+    // The wait reason of that forever wait, which the report's header prints. The goroutine that reports
+    // has left its park by then, and its live Reason no longer says what it waited on.
+    internal WaitReason ForeverWaitReason { get; private set; }
+
+    // Captures the calling goroutine's frames and wait reason for a deadlock report, from the frame above
+    // the caller. Only a forever wait calls it, so no ordinary wait pays for a stack walk.
+    internal static void CaptureForeverWaitStack(WaitReason reason)
+    {
+        if (t_current is { } current)
+        {
+            current.ForeverWaitStack = new System.Diagnostics.StackTrace(1, fNeedFileInfo: false);
+            current.ForeverWaitReason = reason;
+        }
+    }
+
     // Go's isSystemGoroutine (runtime/traceback.go): a goroutine whose start function lives in the
     // runtime package -- less runtime.main, which has no creator here and is never system. Decided
     // from the START FUNCTION (Entry), as Go decides from gp.startpc, and from the creator only where
@@ -416,10 +486,11 @@ public sealed class Goroutine
             return true;
 
         // The forwarders of a runtime struct's same-package promoted methods are on `go.runtimeᴛ<Struct>ᴛpkg` from
-        // 1.26.10.4, and Go names such a wrapper `runtime.*` too. The forwarder is the start function of `go s.M()`
+        // 1.26.11.1, and Go names such a wrapper `runtime.*` too. The forwarder is the start function of `go s.M()`
         // for a promoted M, and the creator the walk finds when the JIT inlines a promoted method that holds a `go`
-        // into it. Read by the name's form, as the line above is.
-        return RuntimePanicCheck.IsPromotedMethodClassOf(name, "go.runtime");
+        // into it. A method of a runtime type is on the type's holder `go.runtimeᴛ<Type>`, and `go t.M()` starts
+        // there. Both are read by the name's form, as the line above is.
+        return RuntimePanicCheck.IsMethodClassOf(name, "go.runtime");
     }
 
     // Running until a park-accounting scope says otherwise — DERIVED, never stored, so it cannot
@@ -612,9 +683,9 @@ public sealed class Goroutine
     /// <remarks>
     /// <para>
     /// The main goroutine is minted exactly once per process, by <see cref="RegisterMainGoroutine"/>
-    /// on the thread that first touched golib. A host whose "main" runs on some OTHER thread -- the
-    /// converted-test host hands the whole run to a pool thread and parks its own main thread on the
-    /// package deadline -- would otherwise run Go's <c>TestMain</c> on a thread with no identity at
+    /// on the thread that first touched golib. A host whose "main" runs on some OTHER thread -- every converted
+    /// program (its generated entry point uses <see cref="MainThread"/>) and the converted-test host, which
+    /// waits on the package deadline -- would otherwise run Go's <c>TestMain</c> on a thread with no identity at
     /// all (a traceback headed <c>goroutine 0</c>, an id Go never mints) while the registered main
     /// goroutine sat in the registry as a goroutine that runs no Go code: a frameless block in every
     /// <c>runtime.Stack(all)</c> dump that no program's filter can drop, which is exactly how
@@ -695,7 +766,7 @@ public sealed class Goroutine
     /// having woken.
     /// </para>
     /// </remarks>
-    public static ParkScope Park(WaitReason reason)
+    private static ParkScope ParkCore(WaitReason reason, bool handoff) // M:N: Park is in Goroutine.Multiplexed.cs
     {
         if (t_current is not { } goroutine)
             return default;
@@ -737,7 +808,7 @@ public sealed class Goroutine
             bubble.Idled();
         }
 
-        return new ParkScope(goroutine, previous);
+        return new ParkScope(goroutine, previous, handoff && HandOffBeforeBlocking(goroutine, previous)); // M:N
     }
 
     /// <summary>
@@ -1075,18 +1146,32 @@ public sealed class Goroutine
         List<(WaitReason Reason, bool Readied, bool IsMain)> users = new(live.Length);
         bool mainExited = s_mainExited;
 
-        foreach (Goroutine goroutine in live)
-        {
-            bool isMain = ReferenceEquals(goroutine, s_main);
-
-            // A main ended by Goexit is not running, whatever its entry last recorded: it is left out here and counted
-            // as blocked for good below, as Go's checkdead finds no main among the goroutines it counts.
-            if (goroutine.CountsAsUser && !(isMain && mainExited))
-                users.Add((goroutine.Reason, goroutine.IsReadied, isMain));
-        }
+        foreach (Goroutine goroutine in UserGoroutines(live))
+            users.Add((goroutine.Reason, goroutine.IsReadied, ReferenceEquals(goroutine, s_main)));
 
         return IsProvableDeadlock(users, mainExited);
     }
+
+    // The user goroutines of a snapshot: the ones the deadlock decision counts, and the ones a deadlock
+    // report prints, in the snapshot's order. A main ended by Goexit is not running, whatever its entry
+    // last recorded: it is left out (counted as blocked for good by IsProvableDeadlock), as Go's checkdead
+    // finds no main among the goroutines it counts and Go's report prints no block for it.
+    private static IEnumerable<Goroutine> UserGoroutines(Goroutine[] live)
+    {
+        bool mainExited = s_mainExited;
+
+        foreach (Goroutine goroutine in live)
+        {
+            if (goroutine.CountsAsUser && !(ReferenceEquals(goroutine, s_main) && mainExited))
+                yield return goroutine;
+        }
+    }
+
+    /// <summary>
+    /// The goroutines a deadlock report prints, in goid order: every user goroutine, main among them
+    /// unless it ended by <c>runtime.Goexit</c>. Read by the hand-owned <c>runtime</c> package's renderer.
+    /// </summary>
+    internal static List<Goroutine> DeadlockReportGoroutines() => [.. UserGoroutines(Snapshot())];
 
     /// <summary>
     /// The deadlock decision itself, over each user goroutine's (wait reason, readied, is main): every one
@@ -1170,8 +1255,8 @@ public sealed class Goroutine
         // Captured HERE, on the thread executing the `go` statement -- the new thread's first frame
         // is Run, which knows nothing about who asked for it. `body` IS the goroutine's start
         // function on this overload: nothing wrapped it, so its Method names the Go function.
-        (System.Reflection.MethodBase? creator, int ilOffset) = CreatorOfSite(callerFile, callerLine, body.Method);
-        StartWithCreator(body, creator, ilOffset, body.Method, stack: stack);
+        (System.Reflection.MethodBase? creator, int ilOffset) = CreatorOfSite(callerFile, callerLine, GoFuncPair.Underlying(body).Method);
+        StartWithCreator(body, creator, ilOffset, GoFuncPair.Underlying(body).Method, stack: stack);
     }
 
     /// <summary>
@@ -1200,8 +1285,8 @@ public sealed class Goroutine
     /// </summary>
     public static void Start(Action body, Delegate entry, GoStack stack, string callerFile, int callerLine)
     {
-        (System.Reflection.MethodBase? creator, int ilOffset) = CreatorOfSite(callerFile, callerLine, entry.Method);
-        StartWithCreator(body, creator, ilOffset, entry.Method, stack: stack);
+        (System.Reflection.MethodBase? creator, int ilOffset) = CreatorOfSite(callerFile, callerLine, GoFuncPair.Underlying(entry).Method);
+        StartWithCreator(body, creator, ilOffset, GoFuncPair.Underlying(entry).Method, stack: stack);
     }
 
     // The creator of a `go` statement, ONCE per site. CreatorFrame resolves a frame for every frame on the stack, so
@@ -1248,7 +1333,7 @@ public sealed class Goroutine
     /// a runtime function -- so classifying by it would make every guard a user goroutine.
     /// </remarks>
     internal static void StartForGuard(Action body, System.Reflection.MethodBase? creator) =>
-        StartWithCreator(body, creator, System.Diagnostics.StackFrame.OFFSET_UNKNOWN, body.Method, systemBasis: creator);
+        StartWithCreator(body, creator, System.Diagnostics.StackFrame.OFFSET_UNKNOWN, GoFuncPair.Underlying(body).Method, systemBasis: creator);
 
     private static void StartWithCreator(Action body, System.Reflection.MethodBase? creator, int creatorILOffset, System.Reflection.MethodBase? entry,
         System.Reflection.MethodBase? systemBasis = null, GoStack stack = GoStack.Default)
@@ -1433,6 +1518,14 @@ public sealed class Goroutine
         return goroutine;
     }
 
+    // TEST-ONLY: a multiplexed goroutine that is in no registry, for GolibTests rows that Mount it on one thread and then
+    // another (MountedThreadStateTests). It counts toward nothing and no scheduler runs it.
+    internal static Goroutine NewMultiplexedForTest() =>
+        new(Interlocked.Increment(ref s_nextId), isMain: false, creator: null, System.Diagnostics.StackFrame.OFFSET_UNKNOWN, parentId: 0, entry: null, systemBasis: null)
+        {
+            m_multiplexed = true
+        };
+
     private static void Unregister(Goroutine goroutine)
     {
         if (s_live.TryRemove(goroutine.Id, out _))
@@ -1520,10 +1613,10 @@ public sealed class Goroutine
     // The goroutine ROOT itself, on the CALLING thread. Start queues it; GolibTests calls it directly,
     // because the root's policy can only be observed from a thread whose exception the caller can
     // still catch — the real path ends in an unhandled exception and a dead process by design.
-    internal static void Run(Action body) => Run(body, creator: null, parentId: 0, entry: body.Method);
+    internal static void Run(Action body) => Run(body, creator: null, parentId: 0, entry: GoFuncPair.Underlying(body).Method);
 
     // A goroutine whose creator was in a synctest bubble (and already counted it there) joins it here.
-    internal static void Run(Action body, SyncTestBubble? bubble) => Run(body, creator: null, parentId: 0, entry: body.Method, bubble);
+    internal static void Run(Action body, SyncTestBubble? bubble) => Run(body, creator: null, parentId: 0, entry: GoFuncPair.Underlying(body).Method, bubble);
 
     internal static void Run(Action body, System.Reflection.MethodBase? creator, long parentId, System.Reflection.MethodBase? entry) =>
         Run(body, creator, parentId, entry, bubble: null);
@@ -1640,11 +1733,13 @@ public sealed class Goroutine
     {
         private readonly Goroutine? m_goroutine;
         private readonly int m_previous;
+        private readonly bool m_handoff;
 
-        internal ParkScope(Goroutine goroutine, int previous)
+        internal ParkScope(Goroutine goroutine, int previous, bool handoff = false)
         {
             m_goroutine = goroutine;
             m_previous = previous;
+            m_handoff = handoff;
         }
 
         public void Dispose()
@@ -1652,6 +1747,10 @@ public sealed class Goroutine
             // Inert when Park found no identity: a thread that is not a goroutine parks nothing.
             if (m_goroutine is null)
                 return;
+
+            // M:N: a thread that blocked under a hand-off takes a P back before it runs on.
+            if (m_handoff)
+                GoScheduler.ExitBlocked();
 
             int current = Volatile.Read(ref m_goroutine.m_waitReason);
 
@@ -1820,7 +1919,7 @@ internal enum GoroutineState
 /// rather than inventing a frame for. <see cref="Labels"/> is Go's <c>gp.labels</c> and is opaque
 /// here by design; the caller that set it is the caller that understands it.
 /// </remarks>
-public readonly struct GoroutineProfileEntry
+[EditorBrowsable(EditorBrowsableState.Never)] public readonly struct GoroutineProfileEntry
 {
     internal GoroutineProfileEntry(System.Reflection.MethodBase? function, object? labels)
     {

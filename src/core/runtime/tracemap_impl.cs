@@ -4,6 +4,16 @@
 // SPDX-License-Identifier: BSD-3-Clause
 // Use of this source code is governed by a BSD-style license
 // that can be found in the LICENSE file.
+//
+// This file is inspired by Go, whose notice it carries (license of record: LICENSES/BSD-3-Clause.txt):
+//
+// Copyright 2023 The Go Authors. All rights reserved.
+// Use of this source code is governed by a BSD-style
+// license that can be found in the LICENSE file.
+//
+// PROVENANCE:
+// - traceMap.newTraceMapNode: INSPIRED BY src/runtime/tracemap.go, Go 1.26.11, method traceMap.newTraceMapNode. The
+//   same node, allocated as a managed object in place of Go-layout region memory.
 
 // go2cs code converter hand-conversion of tracemap.go's newTraceMapNode.
 //
@@ -33,8 +43,13 @@ using @unsafe = go.unsafe_package;
 
 namespace go;
 
+using static runtime_package;
+
 partial class runtime_package
 {
+
+} partial class runtimeᴛtraceMap {
+
     internal static ж<traceMapNode> newTraceMapNode(this ж<traceMap> Ꮡtab, @unsafe.Pointer data, uintptr size, uintptr hash, uint64 id)
     {
         // Create data array.
@@ -48,4 +63,7 @@ partial class runtime_package
         meta.Value.hash = hash;
         return meta;
     }
+
+} partial class runtime_package {
+
 }

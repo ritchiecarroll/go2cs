@@ -33,13 +33,13 @@ using go.os;
 using go.path;
 using url = go.net.url_package;
 using vendor.golang.org.x.net.http;
-using ꓸꓸꓸany = Span<any>;
+using ꓸꓸꓸany = variadic<any>;
 
 partial class cgi_package {
 
 internal static ж<regexp.Regexp> trailingPort = regexp.MustCompile(@":([0-9]+)$");
 
-internal static slice<@string> osDefaultInheritEnv = func(slice<@string> () => {
+internal static slice<@string> osDefaultInheritEnv = func([GoFunc("init.func1")] slice<@string> () => {
     var exprᴛ1 = runtime.GOOS;
     switch (ᐧ) {
     case {} when exprᴛ1 == "darwin"u8 || exprᴛ1 == "ios"u8: {
@@ -85,10 +85,10 @@ partial struct Handler {
     //
     // If nil, a CGI response with a local URI path is instead sent
     // back to the client and not redirected internally.
-    public httpꓸHandler PathLocationHandler;
+    public http.Handler PathLocationHandler;
 }
 
-internal static io.Writer stderr(this ref Handler h) {
+internal static io.Writer stderr⁔(/*this*/ ref Handler h) {
     if (h.Stderr != nil) {
         return h.Stderr;
     }
@@ -121,7 +121,7 @@ internal static slice<@string> /*ret*/ removeLeadingDuplicates(slice<@string> en
             ret = append(retᴷ, ret, e);
         }
     }
-    ret = move2heap(retᴷ, ret);
+    ret = builtin.move2heap(retᴷ, ret);
     return ret;
 }
 
@@ -133,7 +133,7 @@ private static readonly @string binUsrBinUsrUcbUsrBsdUsrˢᵇ = "/bin:/usr/bin:/
 internal static ref readonly @string locationˢ => ref locationˢᵇ;
 private static readonly @string locationˢᵇ = "Location"u8;
 
-public static void ServeHTTP(this ж<Handler> Ꮡh, http.ResponseWriter rw, ж<http.Request> Ꮡreq) {
+internal static void ServeHTTP⁔(/*this*/ ж<Handler> Ꮡh, http.ResponseWriter rw, ж<http.Request> Ꮡreq) {
     GoFrame ᒐ = default;
     try {
         ref var h = ref Ꮡh.DerefOrNull();
@@ -156,6 +156,7 @@ public static void ServeHTTP(this ж<Handler> Ꮡh, http.ResponseWriter rw, ж<h
             port = matches[1];
         }
 
+        var evalᴛ1 = req.URL.RequestURI();
         var env = slice<@string>([
             "SERVER_SOFTWARE=go",
             "SERVER_PROTOCOL=HTTP/1.1",
@@ -163,7 +164,7 @@ public static void ServeHTTP(this ж<Handler> Ꮡh, http.ResponseWriter rw, ж<h
             "GATEWAY_INTERFACE=CGI/1.1",
             "REQUEST_METHOD="u8 + req.Method,
             "QUERY_STRING="u8 + req.URL.RawQuery,
-            "REQUEST_URI="u8 + req.URL.RequestURI(),
+            "REQUEST_URI="u8 + evalᴛ1,
             "PATH_INFO="u8 + pathInfo,
             "SCRIPT_NAME="u8 + root,
             "SCRIPT_FILENAME="u8 + h.Path,
@@ -245,7 +246,7 @@ public static void ServeHTTP(this ж<Handler> Ꮡh, http.ResponseWriter rw, ж<h
             cwd = ".";
         }
 
-        void internalError(error errΔ3) {
+        [GoFunc("(*Handler).ServeHTTP.func1")] void internalError(error errΔ3) {
             rw.WriteHeader(http.StatusInternalServerError);
             Ꮡh.Value.printf("CGI error: %v", errΔ3);
         }
@@ -280,7 +281,7 @@ public static void ServeHTTP(this ж<Handler> Ꮡh, http.ResponseWriter rw, ж<h
         defer(() => stdoutReadʗ1.Close(), ref ᒐ);
 
         var linebody = bufio.NewReaderSize(stdoutRead, 1024);
-        var headers = new httpꓸHeader(0);
+        var headers = new http.Header(0);
         nint statusCode = 0;
         nint headerLines = 0;
         var sawBlankLine = false;
@@ -387,8 +388,8 @@ public static void ServeHTTP(this ж<Handler> Ꮡh, http.ResponseWriter rw, ж<h
     finally { ᒐ.Run(); }
 }
 
-internal static void printf(this ref Handler h, @string format, params ꓸꓸꓸany vʗp) {
-    var v = vʗp.sslice();
+internal static void printf⁔(/*this*/ ref Handler h, @string format, params ꓸꓸꓸany vʗp) {
+    var v = vʗp.slice();
 
     if (h.Logger != nil) {
         h.Logger.Printf(format, v.ꓸꓸꓸ);
@@ -397,7 +398,7 @@ internal static void printf(this ref Handler h, @string format, params ꓸꓸꓸ
     }
 }
 
-internal static void handleInternalRedirect(this ref Handler h, http.ResponseWriter rw, ж<http.Request> Ꮡreq, @string path) {
+internal static void handleInternalRedirect⁔(/*this*/ ref Handler h, http.ResponseWriter rw, ж<http.Request> Ꮡreq, @string path) {
     ref var req = ref Ꮡreq.DerefOrNull();
 
     var (url, err) = req.URL.Parse(path);
@@ -421,7 +422,7 @@ internal static void handleInternalRedirect(this ref Handler h, http.ResponseWri
         Proto: "HTTP/1.1",
         ProtoMajor: 1,
         ProtoMinor: 1,
-        Header: new httpꓸHeader(0),
+        Header: new http.Header(0),
         Host: url.Host,
         RemoteAddr: req.RemoteAddr,
         TLS: req.TLS

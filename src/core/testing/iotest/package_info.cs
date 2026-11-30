@@ -14,6 +14,9 @@
 
 using go;
 using static go.testing.iotest_package;
+using System.ComponentModel;
+using System.Diagnostics;
+using System.Runtime.CompilerServices;
 
 // For encountered type alias declarations, e.g., `type Table = map[string]int`,
 // go2cs code converter will generate a `global using` statement for the alias in
@@ -71,6 +74,8 @@ using static go.testing.iotest_package;
 
 namespace go.testing;
 
+using static go.testing.iotest_package;
+
 [GoPackage("iotest")]
 public static partial class iotest_package
 {
@@ -106,3 +111,55 @@ public static partial class iotest_package
     [GoInit] internal static void initᴛᴛimportꓸlog() => builtin.initPackage(typeof(log_package));
     // </ImportInitializers>
 }
+
+// A Go method is an extension method on its receiver type. The methods of one type are
+// in a class of their own beside the package class, so that a method and a package-level
+// type, constant or variable can share a name as they do in Go. Each class is declared
+// below with the type it holds the methods of; its blocks are in the converted sources,
+// in Go's declaration order.
+
+// <MethodHolders>
+[GoMethodHost(typeof(iotest_package.dataErrReader)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class iotestᴛdataErrReader;
+[GoMethodHost(typeof(iotest_package.errReader)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class iotestᴛerrReader;
+[GoMethodHost(typeof(iotest_package.halfReader)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class iotestᴛhalfReader;
+[GoMethodHost(typeof(iotest_package.oneByteReader)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class iotestᴛoneByteReader;
+[GoMethodHost(typeof(iotest_package.readLogger)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class iotestᴛreadLogger;
+[GoMethodHost(typeof(iotest_package.smallByteReader)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class iotestᴛsmallByteReader;
+[GoMethodHost(typeof(iotest_package.timeoutReader)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class iotestᴛtimeoutReader;
+[GoMethodHost(typeof(iotest_package.truncateWriter)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class iotestᴛtruncateWriter;
+[GoMethodHost(typeof(iotest_package.writeLogger)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class iotestᴛwriteLogger;
+// </MethodHolders>
+
+// A Go method's body sits in its package class beside its type, named with a trailing U+2054 (`String⁔`),
+// which no Go identifier can spell. The Go-named extension method its holder declares is a one-line
+// forwarder to that body: every call, interface and method set reads the forwarder, and the runtime names
+// the body's frame as the Go method.
+// <MethodForwarders>
+partial class iotestᴛdataErrReader {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static (nint n, error err) Read(this ref dataErrReader r, slice<byte> p) => iotest_package.Read⁔(ref r, p);
+}
+partial class iotestᴛerrReader {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static (nint, error) Read(this ref errReader r, slice<byte> p) => iotest_package.Read⁔(ref r, p);
+}
+partial class iotestᴛhalfReader {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static (nint, error) Read(this ref halfReader r, slice<byte> p) => iotest_package.Read⁔(ref r, p);
+}
+partial class iotestᴛoneByteReader {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static (nint, error) Read(this ref oneByteReader r, slice<byte> p) => iotest_package.Read⁔(ref r, p);
+}
+partial class iotestᴛreadLogger {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static (nint n, error err) Read(this ref readLogger l, slice<byte> p) => iotest_package.Read⁔(ref l, p);
+}
+partial class iotestᴛsmallByteReader {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static (nint, error) Read(this ref smallByteReader r, slice<byte> p) => iotest_package.Read⁔(ref r, p);
+}
+partial class iotestᴛtimeoutReader {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static (nint, error) Read(this ref timeoutReader r, slice<byte> p) => iotest_package.Read⁔(ref r, p);
+}
+partial class iotestᴛtruncateWriter {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static (nint n, error err) Write(this ref truncateWriter t, slice<byte> p) => iotest_package.Write⁔(ref t, p);
+}
+partial class iotestᴛwriteLogger {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static (nint n, error err) Write(this ref writeLogger l, slice<byte> p) => iotest_package.Write⁔(ref l, p);
+}
+// </MethodForwarders>

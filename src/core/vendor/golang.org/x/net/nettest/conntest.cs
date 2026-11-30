@@ -21,7 +21,7 @@ partial class nettest_package {
 // as c1 and c2, such that anything written to c1 is read by c2 and vice-versa.
 // The stop function closes all resources, including c1, c2, and the underlying
 // net.Listener (if there is one), and should not be nil.
-// type MakePipe is a methodless func type — rendered inline as its base delegate
+public delegate (net.Conn c1, net.Conn c2, Action stop, error err) MakePipe();
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 private static ref readonly @string basicIOˢ => ref basicIOˢᵇ;
@@ -52,48 +52,48 @@ private static readonly @string concurrentMethodsˢᵇ = "ConcurrentMethods"u8;
 // false negatives. Thus, some issues may only be detected when the test is
 // run multiple times. For maximal effectiveness, run the tests under the
 // race detector.
-public static void TestConn(ж<testing.T> t, Func<(net.Conn, net.Conn, Action, error)> mp) {
-    t.Run(basicIOˢ, (ж<testing.T> tΔ1) => {
-        timeoutWrapper(tΔ1, mp, new Action<ж<testing.T>, net.Conn, net.Conn>(testBasicIO));
+public static void TestConn(ж<testing.T> t, MakePipe mp) {
+    t.Run(basicIOˢ, [GoFunc("TestConn.func1")] (ж<testing.T> tΔ1) => {
+        timeoutWrapper(tΔ1, mp, new connTester(testBasicIO));
     });
-    t.Run(pingPongˢ, (ж<testing.T> tΔ2) => {
-        timeoutWrapper(tΔ2, mp, new Action<ж<testing.T>, net.Conn, net.Conn>(testPingPong));
+    t.Run(pingPongˢ, [GoFunc("TestConn.func2")] (ж<testing.T> tΔ2) => {
+        timeoutWrapper(tΔ2, mp, new connTester(testPingPong));
     });
-    t.Run(racyReadˢ, (ж<testing.T> tΔ3) => {
-        timeoutWrapper(tΔ3, mp, new Action<ж<testing.T>, net.Conn, net.Conn>(testRacyRead));
+    t.Run(racyReadˢ, [GoFunc("TestConn.func3")] (ж<testing.T> tΔ3) => {
+        timeoutWrapper(tΔ3, mp, new connTester(testRacyRead));
     });
-    t.Run(racyWriteˢ, (ж<testing.T> tΔ4) => {
-        timeoutWrapper(tΔ4, mp, new Action<ж<testing.T>, net.Conn, net.Conn>(testRacyWrite));
+    t.Run(racyWriteˢ, [GoFunc("TestConn.func4")] (ж<testing.T> tΔ4) => {
+        timeoutWrapper(tΔ4, mp, new connTester(testRacyWrite));
     });
-    t.Run(readTimeoutˢ, (ж<testing.T> tΔ5) => {
-        timeoutWrapper(tΔ5, mp, new Action<ж<testing.T>, net.Conn, net.Conn>(testReadTimeout));
+    t.Run(readTimeoutˢ, [GoFunc("TestConn.func5")] (ж<testing.T> tΔ5) => {
+        timeoutWrapper(tΔ5, mp, new connTester(testReadTimeout));
     });
-    t.Run(writeTimeoutˢ, (ж<testing.T> tΔ6) => {
-        timeoutWrapper(tΔ6, mp, new Action<ж<testing.T>, net.Conn, net.Conn>(testWriteTimeout));
+    t.Run(writeTimeoutˢ, [GoFunc("TestConn.func6")] (ж<testing.T> tΔ6) => {
+        timeoutWrapper(tΔ6, mp, new connTester(testWriteTimeout));
     });
-    t.Run(pastTimeoutˢ, (ж<testing.T> tΔ7) => {
-        timeoutWrapper(tΔ7, mp, new Action<ж<testing.T>, net.Conn, net.Conn>(testPastTimeout));
+    t.Run(pastTimeoutˢ, [GoFunc("TestConn.func7")] (ж<testing.T> tΔ7) => {
+        timeoutWrapper(tΔ7, mp, new connTester(testPastTimeout));
     });
-    t.Run(presentTimeoutˢ, (ж<testing.T> tΔ8) => {
-        timeoutWrapper(tΔ8, mp, new Action<ж<testing.T>, net.Conn, net.Conn>(testPresentTimeout));
+    t.Run(presentTimeoutˢ, [GoFunc("TestConn.func8")] (ж<testing.T> tΔ8) => {
+        timeoutWrapper(tΔ8, mp, new connTester(testPresentTimeout));
     });
-    t.Run(futureTimeoutˢ, (ж<testing.T> tΔ9) => {
-        timeoutWrapper(tΔ9, mp, new Action<ж<testing.T>, net.Conn, net.Conn>(testFutureTimeout));
+    t.Run(futureTimeoutˢ, [GoFunc("TestConn.func9")] (ж<testing.T> tΔ9) => {
+        timeoutWrapper(tΔ9, mp, new connTester(testFutureTimeout));
     });
-    t.Run(closeTimeoutˢ, (ж<testing.T> tΔ10) => {
-        timeoutWrapper(tΔ10, mp, new Action<ж<testing.T>, net.Conn, net.Conn>(testCloseTimeout));
+    t.Run(closeTimeoutˢ, [GoFunc("TestConn.func10")] (ж<testing.T> tΔ10) => {
+        timeoutWrapper(tΔ10, mp, new connTester(testCloseTimeout));
     });
-    t.Run(concurrentMethodsˢ, (ж<testing.T> tΔ11) => {
-        timeoutWrapper(tΔ11, mp, new Action<ж<testing.T>, net.Conn, net.Conn>(testConcurrentMethods));
+    t.Run(concurrentMethodsˢ, [GoFunc("TestConn.func11")] (ж<testing.T> tΔ11) => {
+        timeoutWrapper(tΔ11, mp, new connTester(testConcurrentMethods));
     });
 }
 
-// type connTester is a methodless func type — rendered inline as its base delegate
+internal delegate void connTester(ж<testing.T> t, net.Conn c1, net.Conn c2);
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 private static readonly object testTimedOutTerminatingˢ = (@string)"test timed out; terminating pipe"u8;
 
-internal static void timeoutWrapper(ж<testing.T> t, Func<(net.Conn, net.Conn, Action, error)> mp, Action<ж<testing.T>, net.Conn, net.Conn> f) {
+internal static void timeoutWrapper(ж<testing.T> t, MakePipe mp, connTester f) {
     GoFrame ᒐ = default;
     try {
         t.Helper();
@@ -103,13 +103,13 @@ internal static void timeoutWrapper(ж<testing.T> t, Func<(net.Conn, net.Conn, A
         }
         ref var once = ref heap(new sync.Once(), out var Ꮡonce);
         var stopʗ1 = stop;
-        defer(Ꮡonce.Do, () => {
+        defer(Ꮡonce.Do, [GoFunc("timeoutWrapper.func1")] () => {
             stopʗ1();
         }, ref ᒐ);
         var stopʗ2 = stop;
-        var timer = time.AfterFunc(time.ΔMinute, () => {
+        var timer = time.AfterFunc(time.Minute, [GoFunc("timeoutWrapper.func2")] () => {
             var stopʗ3 = stopʗ2;
-            Ꮡonce.Do(() => {
+            Ꮡonce.Do([GoFunc("timeoutWrapper.func2.1")] () => {
                 t.Error(testTimedOutTerminatingˢ);
                 stopʗ3();
             });
@@ -132,7 +132,7 @@ internal static partial void testBasicIO(ж<testing.T> t, net.Conn c1, net.Conn 
 
     var dataCh = new channel<slice<byte>>(0);
     var wantʗ1 = want;
-    goǃ(() => {
+    goǃ([GoFunc("testBasicIO.func1")] () => {
         var rd = bytes.NewReader(wantʗ1);
         {
             var err = chunkedCopy(new net_ConnᴠWriter(c1), new bytes_ReaderжReader(rd)); if (err != nil) {
@@ -147,7 +147,7 @@ internal static partial void testBasicIO(ж<testing.T> t, net.Conn c1, net.Conn 
     });
 
     var dataChʗ1 = dataCh;
-    goǃ(() => {
+    goǃ([GoFunc("testBasicIO.func2")] () => {
         var wr = @new<bytes.Buffer>();
         {
             var err = chunkedCopy(new bytes_BufferжWriter(wr), new net_ConnᴠReader(c2)); if (err != nil) {
@@ -159,7 +159,8 @@ internal static partial void testBasicIO(ж<testing.T> t, net.Conn c1, net.Conn 
                 t.Errorf("unexpected c2.Close error: %v", err);
             }
         }
-        dataChʗ1.ᐸꟷ(wr.Bytes());
+        var evalᴛ1 = wr.Bytes();
+        dataChʗ1.ᐸꟷ(evalᴛ1);
     });
 
     var got = ᐸꟷ(dataCh); if (!bytes.Equal(got, want)) {
@@ -175,7 +176,7 @@ internal static partial void testPingPong(ж<testing.T> t, net.Conn c1, net.Conn
         ref var wg = ref heap(new sync.WaitGroup(), out var Ꮡwg);
         defer(Ꮡwg.Wait, ref ᒐ);
 
-        void pingPonger(net.Conn c) {
+        [GoFunc("testPingPong.func1")] void pingPonger(net.Conn c) {
             GoFrame ᒐ = default;
             try {
                 defer(Ꮡwg.Done, ref ᒐ);
@@ -245,10 +246,12 @@ internal static partial void testRacyRead(ж<testing.T> t, net.Conn c1, net.Conn
         ref var wg = ref heap(new sync.WaitGroup(), out var Ꮡwg);
         defer(Ꮡwg.Wait, ref ᒐ);
 
-        c1.SetReadDeadline(time.Now().Add(time.Millisecond));
+        var evalᴛ1 = time.Now();
+        var evalᴛ2 = evalᴛ1.Add(time.Millisecond);
+        c1.SetReadDeadline(evalᴛ2);
         for (nint i = 0; i < 10; i++) {
             Ꮡwg.Add(1);
-            goǃ(() => {
+            goǃ([GoFunc("testRacyRead.func1")] () => {
                 GoFrame ᒐ = default;
                 try {
                     defer(Ꮡwg.Done, ref ᒐ);
@@ -260,7 +263,9 @@ internal static partial void testRacyRead(ж<testing.T> t, net.Conn c1, net.Conn
                         copy(b1, b2); // Mutate b1 to trigger potential race
                         if (err != nil) {
                             checkForTimeoutError(t, err);
-                            c1.SetReadDeadline(time.Now().Add(time.Millisecond));
+                            var evalᴛ3 = time.Now();
+                            var evalᴛ4 = evalᴛ3.Add(time.Millisecond);
+                            c1.SetReadDeadline(evalᴛ4);
                         }
                     }
                 }
@@ -283,10 +288,12 @@ internal static partial void testRacyWrite(ж<testing.T> t, net.Conn c1, net.Con
         ref var wg = ref heap(new sync.WaitGroup(), out var Ꮡwg);
         defer(Ꮡwg.Wait, ref ᒐ);
 
-        c1.SetWriteDeadline(time.Now().Add(time.Millisecond));
+        var evalᴛ1 = time.Now();
+        var evalᴛ2 = evalᴛ1.Add(time.Millisecond);
+        c1.SetWriteDeadline(evalᴛ2);
         for (nint i = 0; i < 10; i++) {
             Ꮡwg.Add(1);
-            goǃ(() => {
+            goǃ([GoFunc("testRacyWrite.func1")] () => {
                 GoFrame ᒐ = default;
                 try {
                     defer(Ꮡwg.Done, ref ᒐ);
@@ -298,7 +305,9 @@ internal static partial void testRacyWrite(ж<testing.T> t, net.Conn c1, net.Con
                         copy(b1, b2); // Mutate b1 to trigger potential race
                         if (err != nil) {
                             checkForTimeoutError(t, err);
-                            c1.SetWriteDeadline(time.Now().Add(time.Millisecond));
+                            var evalᴛ3 = time.Now();
+                            var evalᴛ4 = evalᴛ3.Add(time.Millisecond);
+                            c1.SetWriteDeadline(evalᴛ4);
                         }
                     }
                 }
@@ -372,7 +381,7 @@ internal static partial void testPresentTimeout(ж<testing.T> t, net.Conn c1, ne
 
         var deadlineSet = new channel<bool>(1);
         var deadlineSetʗ1 = deadlineSet;
-        goǃ(() => {
+        goǃ([GoFunc("testPresentTimeout.func1")] () => {
             GoFrame ᒐ = default;
             try {
                 defer(Ꮡwg.Done, ref ᒐ);
@@ -385,7 +394,7 @@ internal static partial void testPresentTimeout(ж<testing.T> t, net.Conn c1, ne
             finally { ᒐ.Run(); }
         });
         var deadlineSetʗ2 = deadlineSet;
-        goǃ(() => {
+        goǃ([GoFunc("testPresentTimeout.func2")] () => {
             GoFrame ᒐ = default;
             try {
                 defer(Ꮡwg.Done, ref ᒐ);
@@ -402,7 +411,7 @@ internal static partial void testPresentTimeout(ж<testing.T> t, net.Conn c1, ne
             finally { ᒐ.Run(); }
         });
         var deadlineSetʗ3 = deadlineSet;
-        goǃ(() => {
+        goǃ([GoFunc("testPresentTimeout.func3")] () => {
             GoFrame ᒐ = default;
             try {
                 defer(Ꮡwg.Done, ref ᒐ);
@@ -429,8 +438,10 @@ internal static partial void testFutureTimeout(ж<testing.T> t, net.Conn c1, net
     ref var wg = ref heap(new sync.WaitGroup(), out var Ꮡwg);
     Ꮡwg.Add(2);
 
-    c1.SetDeadline(time.Now().Add(100 * time.Millisecond));
-    goǃ(() => {
+    var evalᴛ1 = time.Now();
+    var evalᴛ2 = evalᴛ1.Add(100 * time.Millisecond);
+    c1.SetDeadline(evalᴛ2);
+    goǃ([GoFunc("testFutureTimeout.func1")] () => {
         GoFrame ᒐ = default;
         try {
             defer(Ꮡwg.Done, ref ᒐ);
@@ -440,7 +451,7 @@ internal static partial void testFutureTimeout(ж<testing.T> t, net.Conn c1, net
         catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
         finally { ᒐ.Run(); }
     });
-    goǃ(() => {
+    goǃ([GoFunc("testFutureTimeout.func2")] () => {
         GoFrame ᒐ = default;
         try {
             defer(Ꮡwg.Done, ref ᒐ);
@@ -473,7 +484,7 @@ internal static partial void testCloseTimeout(ж<testing.T> t, net.Conn c1, net.
 
         // Test for cancellation upon connection closure.
         c1.SetDeadline(neverTimeout);
-        goǃ(() => {
+        goǃ([GoFunc("testCloseTimeout.func1")] () => {
             GoFrame ᒐ = default;
             try {
                 defer(Ꮡwg.Done, ref ᒐ);
@@ -483,7 +494,7 @@ internal static partial void testCloseTimeout(ж<testing.T> t, net.Conn c1, net.
             catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
             finally { ᒐ.Run(); }
         });
-        goǃ(() => {
+        goǃ([GoFunc("testCloseTimeout.func2")] () => {
             GoFrame ᒐ = default;
             try {
                 defer(Ꮡwg.Done, ref ᒐ);
@@ -496,7 +507,7 @@ internal static partial void testCloseTimeout(ж<testing.T> t, net.Conn c1, net.
             catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
             finally { ᒐ.Run(); }
         });
-        goǃ(() => {
+        goǃ([GoFunc("testCloseTimeout.func3")] () => {
             GoFrame ᒐ = default;
             try {
                 defer(Ꮡwg.Done, ref ᒐ);
@@ -530,7 +541,7 @@ internal static partial void testConcurrentMethods(ж<testing.T> t, net.Conn c1,
     ref var wg = ref heap(new sync.WaitGroup(), out var Ꮡwg);
     for (nint i = 0; i < 100; i++) {
         Ꮡwg.Add(7);
-        goǃ(() => {
+        goǃ([GoFunc("testConcurrentMethods.func1")] () => {
             GoFrame ᒐ = default;
             try {
                 defer(Ꮡwg.Done, ref ᒐ);
@@ -539,7 +550,7 @@ internal static partial void testConcurrentMethods(ж<testing.T> t, net.Conn c1,
             catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
             finally { ᒐ.Run(); }
         });
-        goǃ(() => {
+        goǃ([GoFunc("testConcurrentMethods.func2")] () => {
             GoFrame ᒐ = default;
             try {
                 defer(Ꮡwg.Done, ref ᒐ);
@@ -548,16 +559,18 @@ internal static partial void testConcurrentMethods(ж<testing.T> t, net.Conn c1,
             catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
             finally { ᒐ.Run(); }
         });
-        goǃ(() => {
+        goǃ([GoFunc("testConcurrentMethods.func3")] () => {
             GoFrame ᒐ = default;
             try {
                 defer(Ꮡwg.Done, ref ᒐ);
-                c1.SetDeadline(time.Now().Add(10 * time.Millisecond));
+                var evalᴛ1 = time.Now();
+                var evalᴛ2 = evalᴛ1.Add(10 * time.Millisecond);
+                c1.SetDeadline(evalᴛ2);
             }
             catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
             finally { ᒐ.Run(); }
         });
-        goǃ(() => {
+        goǃ([GoFunc("testConcurrentMethods.func4")] () => {
             GoFrame ᒐ = default;
             try {
                 defer(Ꮡwg.Done, ref ᒐ);
@@ -566,7 +579,7 @@ internal static partial void testConcurrentMethods(ж<testing.T> t, net.Conn c1,
             catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
             finally { ᒐ.Run(); }
         });
-        goǃ(() => {
+        goǃ([GoFunc("testConcurrentMethods.func5")] () => {
             GoFrame ᒐ = default;
             try {
                 defer(Ꮡwg.Done, ref ᒐ);
@@ -575,7 +588,7 @@ internal static partial void testConcurrentMethods(ж<testing.T> t, net.Conn c1,
             catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
             finally { ᒐ.Run(); }
         });
-        goǃ(() => {
+        goǃ([GoFunc("testConcurrentMethods.func6")] () => {
             GoFrame ᒐ = default;
             try {
                 defer(Ꮡwg.Done, ref ᒐ);
@@ -584,7 +597,7 @@ internal static partial void testConcurrentMethods(ж<testing.T> t, net.Conn c1,
             catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
             finally { ᒐ.Run(); }
         });
-        goǃ(() => {
+        goǃ([GoFunc("testConcurrentMethods.func7")] () => {
             GoFrame ᒐ = default;
             try {
                 defer(Ꮡwg.Done, ref ᒐ);
@@ -604,7 +617,7 @@ internal static partial void testConcurrentMethods(ж<testing.T> t, net.Conn c1,
 // and that Timeout returns true.
 internal static void checkForTimeoutError(ж<testing.T> t, error err) {
     t.Helper();
-    var (nerr, ok) = err._<netꓸError>(ᐧ); if (ok) {
+    var (nerr, ok) = err._<net.Error>(ᐧ); if (ok) {
         if (!nerr.Timeout()) {
             if (runtime.GOOS == "windows"u8 && runtime.GOARCH == "arm64"u8 && t.Name() == "TestTestConn/TCP/RacyRead"u8) {
                 t.Logf("ignoring known failure mode on windows/arm64; see https://go.dev/issue/52893");
@@ -656,7 +669,7 @@ internal static partial void resyncConn(ж<testing.T> t, net.Conn c) {
     c.SetDeadline(neverTimeout);
     var errCh = new channel<error>(0);
     var errChʗ1 = errCh;
-    goǃ(() => {
+    goǃ([GoFunc("resyncConn.func1")] () => {
         var (_, err) = c.Write([0xff]);
         errChʗ1.ᐸꟷ(err);
     });

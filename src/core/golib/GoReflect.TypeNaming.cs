@@ -3,6 +3,17 @@
 //
 // Use of this source code is governed by an MIT-style license
 // that can be found in the LICENSE file.
+//
+// Parts of this file are inspired by Go, whose notice they carry (license of record: LICENSES/BSD-3-Clause.txt):
+//
+// Copyright 2013 The Go Authors. All rights reserved.
+// Use of this source code is governed by a BSD-style
+// license that can be found in the LICENSE file.
+//
+// PROVENANCE, part by part:
+// - GoTypeName and its type-string helpers: INSPIRED BY src/go/types/typestring.go, Go 1.26.11, method
+//   typeWriter.typ. The same spelling rules for Go type strings, read from CLR types.
+// - package paths, qualified names and the CLR lookups: original go2cs code.
 
 // ReSharper disable InconsistentNaming
 
@@ -165,6 +176,16 @@ public static partial class GoReflect
         {
             nint[]? innerDims = arrayDims.Length > 1 ? arrayDims[1..] : null;
             return "[" + arrayDims[0] + "]" + GoTypeName(t.GetGenericArguments()[0], innerDims);
+        }
+
+        // A member of the inline-array family (go.arrays arrayN<T>) IS the Go array [N]T: its dims are those handed down,
+        // or its own when none are. Without this arm a [0][N]T carrier's element, array<arrayN<T>>, printed as
+        // [0]arrayN[T] where Go prints [0][N]T (W15, P3's review, 2026-11-15).
+        if (InlineArrayLength(t) is > 0 and int inlineLength)
+        {
+            nint[] dims = arrayDims is { Length: > 0 } ? arrayDims : inlineArrayDims(t, inlineLength);
+            nint[]? innerDims = dims.Length > 1 ? dims[1..] : null;
+            return "[" + dims[0] + "]" + GoTypeName(t.GetGenericArguments()[0], innerDims);
         }
 
         if (t == typeof(bool)) return "bool";
@@ -483,9 +504,11 @@ public static partial class GoReflect
     {
         List<System.Reflection.MethodInfo> methods = [];
 
+        // An M:N twin member (the opt-in GoTwinsIface=default shape writes `Mꞏtwin` onto the interface) is never a Go
+        // method, so `%T` never prints it (golib.TypeExtensions.IsTwinMember).
         foreach (System.Reflection.MethodInfo method in t.GetMethods())
         {
-            if (!method.IsSpecialName)
+            if (!method.IsSpecialName && !golib.TypeExtensions.IsTwinMember(method))
                 methods.Add(method);
         }
 
@@ -493,7 +516,7 @@ public static partial class GoReflect
         {
             foreach (System.Reflection.MethodInfo method in embedded.GetMethods())
             {
-                if (!method.IsSpecialName)
+                if (!method.IsSpecialName && !golib.TypeExtensions.IsTwinMember(method))
                     methods.Add(method);
             }
         }
@@ -700,11 +723,21 @@ public static partial class GoReflect
     {
         string name = t.Name;
 
+        // A lifted function-local type's [GoLocalName] IS its Go name, so no marker is removed from it.
+        // Any other type takes its [GoName] stamp when the Go name starts with Δ, or loses the
+        // converter's leading rename marker. The stamp carries no CLR arity suffix: keep the emitted one
+        // so an instantiated generic still renders its type arguments below.
         if (goLocalNameOf(t) is { } localName)
+        {
             name = localName.Name;
+        }
+        else if (name.StartsWith(ShadowVarMarker, StringComparison.Ordinal))
+        {
+            int arity = name.IndexOf('`');
+            string suffix = arity >= 0 ? name[arity..] : "";
 
-        if (name.StartsWith(ShadowVarMarker, StringComparison.Ordinal))
-            name = name[ShadowVarMarker.Length..];
+            name = GoNameAttribute.GoNameOf(t, arity >= 0 ? name[..arity] : name) + suffix;
+        }
 
         if (t.IsGenericType && !t.IsGenericTypeDefinition)
         {

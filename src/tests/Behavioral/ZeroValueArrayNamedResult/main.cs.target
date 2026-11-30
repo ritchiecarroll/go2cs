@@ -53,18 +53,18 @@ internal static partial (array<byte> a4, error err) withDefer() {
     error err = default;
     GoFrame ᒐ = default;
     try {
-        defer(() => {
+        defer([GoFunc("withDefer.func1")] () => {
             a4[0]++;
         }, ref ᒐ);
         a4[1] = 2;
-        (a4, err) = (a4.Clone(), default);
+        (var a4ᴛ1, err) = (a4.Clone(), default); a4.Assign(a4ᴛ1);
     }
     catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
     finally { ᒐ.Run(); }
     return (a4, err);
 }
 
-internal static Func<array<byte>> literalAs3 = () => {
+internal static Func<array<byte>> literalAs3 = [GoFunc("init.func1")] () => {
     array<byte> a3 = new(3);
     a3[2] = 5;
     return a3.Clone();
@@ -78,7 +78,7 @@ internal static partial (nint n, @string s) scalars() {
     return (n, s);
 }
 
-internal static void Main() {
+internal static void main() {
     var a = as16(0x0102030405060708UL, 0x090a0b0c0d0e0f10UL);
     fmt.Println(len(a), a[0], a[7], a[8], a[15]);
 

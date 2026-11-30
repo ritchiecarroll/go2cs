@@ -14,20 +14,20 @@ internal static @string registered() {
     var done = new channel<EmptyStruct>(0);
 
     var doneʗ1 = done;
-    func(() => {
+    func([GoFunc("registered.func1")] () => {
         var p = Ꮡ(new payload(n: 1));
         var doneʗ2 = doneʗ1;
-        runtime.SetFinalizer(p.OrTypedNil(), (ж<payload> _Δp0) => {
+        runtime.SetFinalizer(p.OrTypedNil(), [GoFunc("registered.func1.1")] (ж<payload> _Δp0) => {
             close(doneʗ2);
         });
         _ = p.n;
     })();
 
     for (nint i = 0; i < 400; i++) {
-        var selᴛ1 = done;
+        var doneᴛ1 = done;
         var selᴛ2 = time.After(5 * time.Millisecond);
-        switch (select(ᐸꟷ(selᴛ1, ꓸꓸꓸ), ᐸꟷ(selᴛ2, ꓸꓸꓸ))) {
-        case 0 when selᴛ1.ꟷᐳ(out _): {
+        switch (select(ᐸꟷ(doneᴛ1, ꓸꓸꓸ), ᐸꟷ(selᴛ2, ꓸꓸꓸ))) {
+        case 0 when doneᴛ1.ꟷᐳ(out _): {
             return "RAN";
         }
         case 1 when selᴛ2.ꟷᐳ(out _): {
@@ -42,10 +42,10 @@ internal static @string cleared() {
     var done = new channel<EmptyStruct>(0);
 
     var doneʗ1 = done;
-    func(() => {
+    func([GoFunc("cleared.func1")] () => {
         var p = Ꮡ(new payload(n: 2));
         var doneʗ2 = doneʗ1;
-        runtime.SetFinalizer(p.OrTypedNil(), (ж<payload> _Δp0) => {
+        runtime.SetFinalizer(p.OrTypedNil(), [GoFunc("cleared.func1.1")] (ж<payload> _Δp0) => {
             close(doneʗ2);
         });
         runtime.SetFinalizer(p.OrTypedNil(), default);
@@ -53,10 +53,10 @@ internal static @string cleared() {
     })();
 
     for (nint i = 0; i < 40; i++) {
-        var selᴛ3 = done;
+        var doneᴛ1 = done;
         var selᴛ4 = time.After(5 * time.Millisecond);
-        switch (select(ᐸꟷ(selᴛ3, ꓸꓸꓸ), ᐸꟷ(selᴛ4, ꓸꓸꓸ))) {
-        case 0 when selᴛ3.ꟷᐳ(out _): {
+        switch (select(ᐸꟷ(doneᴛ1, ꓸꓸꓸ), ᐸꟷ(selᴛ4, ꓸꓸꓸ))) {
+        case 0 when doneᴛ1.ꟷᐳ(out _): {
             return "RAN";
         }
         case 1 when selᴛ4.ꟷᐳ(out _): {
@@ -67,7 +67,7 @@ internal static @string cleared() {
     return "DID NOT RUN";
 }
 
-internal static void Main() {
+internal static void main() {
     fmt.Println("registered finalizer:", registered());
     fmt.Println("cleared finalizer:", cleared());
 }

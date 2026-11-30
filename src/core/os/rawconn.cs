@@ -18,7 +18,7 @@ partial struct rawConn {
 internal static ref readonly @string syscallConnControlˢ => ref syscallConnControlˢᵇ;
 private static readonly @string syscallConnControlˢᵇ = "SyscallConn.Control"u8;
 
-internal static error Control(this ref rawConn c, Action<uintptr> f) {
+internal static error Control⁔(/*this*/ ref rawConn c, Action<uintptr> f) {
     var errΔ1 = c.@file.checkValid(syscallConnControlˢ); if (errΔ1 != nil) {
         return errΔ1;
     }
@@ -31,7 +31,7 @@ internal static error Control(this ref rawConn c, Action<uintptr> f) {
 internal static ref readonly @string syscallConnReadˢ => ref syscallConnReadˢᵇ;
 private static readonly @string syscallConnReadˢᵇ = "SyscallConn.Read"u8;
 
-internal static error Read(this ref rawConn c, Func<uintptr, bool> f) {
+internal static error Read⁔(/*this*/ ref rawConn c, Func<uintptr, bool> f) {
     var errΔ1 = c.@file.checkValid(syscallConnReadˢ); if (errΔ1 != nil) {
         return errΔ1;
     }
@@ -44,7 +44,7 @@ internal static error Read(this ref rawConn c, Func<uintptr, bool> f) {
 internal static ref readonly @string syscallConnWriteˢ => ref syscallConnWriteˢᵇ;
 private static readonly @string syscallConnWriteˢᵇ = "SyscallConn.Write"u8;
 
-internal static error Write(this ref rawConn c, Func<uintptr, bool> f) {
+internal static error Write⁔(/*this*/ ref rawConn c, Func<uintptr, bool> f) {
     var errΔ1 = c.@file.checkValid(syscallConnWriteˢ); if (errΔ1 != nil) {
         return errΔ1;
     }

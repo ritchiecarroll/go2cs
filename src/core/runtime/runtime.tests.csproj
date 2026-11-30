@@ -19,7 +19,7 @@
     <OutputType>Exe</OutputType>
     <TargetFramework Condition="'$(TargetFramework)'==''">net10.0</TargetFramework>
     <RootNamespace>go</RootNamespace>
-    <AssemblyName>runtime.tests</AssemblyName>
+    <AssemblyName>go.runtime.tests</AssemblyName>
     <Product>go2cs</Product>
     <Description>$(AssemblyName) ($(TargetFramework) - $(Configuration))</Description>
     <AssemblyTitle>$(Description)</AssemblyTitle>
@@ -103,10 +103,13 @@
     <RuntimeIdentifier Condition="'$(RuntimeIdentifier)'==''">$(NETCoreSdkRuntimeIdentifier)</RuntimeIdentifier>
   </PropertyGroup>
 
-  <!-- Explicit compile items only (EnableDefaultCompileItems=false): the production sources are
-       recompiled into the test assembly alongside the converted test sources; nothing else in the
-       shared directory (Generated/**, *.cs.auto review siblings, the production package_info.cs)
-       can leak in because it is never listed. -->
+  <!-- Explicit compile items only (EnableDefaultCompileItems=false): the converted test sources,
+       the test package_info and the test host. The production sources are normally NOT listed:
+       the test assembly references the production project (the reference model, chosen for
+       black-box and internal suites alike). Only the recompile fall-back, taken when converted
+       records would have to change a closed production type, lists them here as well. Nothing
+       else in the shared directory (Generated/**, *.cs.auto review siblings, the production
+       package_info.cs) can leak in because it is never listed. -->
   <ItemGroup>
     <Compile Include="abi_test.cs" />
     <Compile Include="align_runtime_test.cs" />
@@ -827,7 +830,6 @@
     <ProjectReference Include="$(go2csPath)core/bufio/bufio.csproj" />
     <ProjectReference Include="$(go2csPath)core/bytes/bytes.csproj" />
     <ProjectReference Include="$(go2csPath)core/context/context.csproj" />
-    <ProjectReference Include="$(go2csPath)core/crypto/internal/fips140deps/time/crypto.internal.fips140deps.time.csproj" />
     <ProjectReference Include="$(go2csPath)core/crypto/rand/crypto.rand.csproj" />
     <ProjectReference Include="$(go2csPath)core/encoding/binary/encoding.binary.csproj" />
     <ProjectReference Include="$(go2csPath)core/errors/errors.csproj" />
@@ -855,13 +857,10 @@
     <ProjectReference Include="$(go2csPath)core/internal/runtime/atomic/internal.runtime.atomic.csproj" />
     <ProjectReference Include="$(go2csPath)core/internal/runtime/gc/internal.runtime.gc.csproj" />
     <ProjectReference Include="$(go2csPath)core/internal/runtime/maps/internal.runtime.maps.csproj" />
-    <ProjectReference Include="$(go2csPath)core/internal/runtime/math/internal.runtime.math.csproj" />
     <ProjectReference Include="$(go2csPath)core/internal/runtime/startlinetest/internal.runtime.startlinetest.csproj" />
     <ProjectReference Include="$(go2csPath)core/internal/runtime/sys/internal.runtime.sys.csproj" />
     <ProjectReference Include="$(go2csPath)core/internal/runtime/syscall/windows/internal.runtime.syscall.windows.csproj" />
-    <ProjectReference Include="$(go2csPath)core/internal/strconv/internal.strconv.csproj" />
     <ProjectReference Include="$(go2csPath)core/internal/stringslite/internal.stringslite.csproj" />
-    <ProjectReference Include="$(go2csPath)core/internal/sync/internal.sync.csproj" />
     <ProjectReference Include="$(go2csPath)core/internal/synctest/internal.synctest.csproj" />
     <ProjectReference Include="$(go2csPath)core/internal/syscall/windows/internal.syscall.windows.csproj" />
     <ProjectReference Include="$(go2csPath)core/internal/syscall/windows/sysdll/internal.syscall.windows.sysdll.csproj" />
@@ -869,7 +868,6 @@
     <ProjectReference Include="$(go2csPath)core/internal/trace/internal.trace.csproj" />
     <ProjectReference Include="$(go2csPath)core/internal/trace/testtrace/internal.trace.testtrace.csproj" />
     <ProjectReference Include="$(go2csPath)core/internal/trace/tracev2/internal.trace.tracev2.csproj" />
-    <ProjectReference Include="$(go2csPath)core/internal/types/errors/internal.types.errors.csproj" />
     <ProjectReference Include="$(go2csPath)core/io/fs/io.fs.csproj" />
     <ProjectReference Include="$(go2csPath)core/io/io.csproj" />
     <ProjectReference Include="$(go2csPath)core/iter/iter.csproj" />

@@ -10,13 +10,13 @@
 // importing type aliases at a namespace level.
 
 // <ImportedTypeAliases>
-global using reflectꓸType = go.reflect_package.ΔType;
-global using reflectꓸValue = go.reflect_package.ΔValue;
-global using tlsꓸConnectionState = go.crypto.tls_package.ΔConnectionState;
 // </ImportedTypeAliases>
 
 using go;
 using static go.net.http.httptrace_package;
+using System.ComponentModel;
+using System.Diagnostics;
+using System.Runtime.CompilerServices;
 
 // For encountered type alias declarations, e.g., `type Table = map[string]int`,
 // go2cs code converter will generate a `global using` statement for the alias in
@@ -67,6 +67,8 @@ using static go.net.http.httptrace_package;
 
 namespace go.net.http;
 
+using static go.net.http.httptrace_package;
+
 [GoPackage("httptrace")]
 public static partial class httptrace_package
 {
@@ -100,3 +102,24 @@ public static partial class httptrace_package
     [GoInit] internal static void initᴛᴛimportꓸtime() => builtin.initPackage(typeof(time_package));
     // </ImportInitializers>
 }
+
+// A Go method is an extension method on its receiver type. The methods of one type are
+// in a class of their own beside the package class, so that a method and a package-level
+// type, constant or variable can share a name as they do in Go. Each class is declared
+// below with the type it holds the methods of; its blocks are in the converted sources,
+// in Go's declaration order.
+
+// <MethodHolders>
+[GoMethodHost(typeof(httptrace_package.ClientTrace)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class httptraceᴛClientTrace;
+// </MethodHolders>
+
+// A Go method's body sits in its package class beside its type, named with a trailing U+2054 (`String⁔`),
+// which no Go identifier can spell. The Go-named extension method its holder declares is a one-line
+// forwarder to that body: every call, interface and method set reads the forwarder, and the runtime names
+// the body's frame as the Go method.
+// <MethodForwarders>
+partial class httptraceᴛClientTrace {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void compose(this ж<ClientTrace> Ꮡt, ж<ClientTrace> Ꮡold) => httptrace_package.compose⁔(Ꮡt, Ꮡold);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static bool hasNetHooks(this ж<ClientTrace> Ꮡt) => httptrace_package.hasNetHooks⁔(Ꮡt);
+}
+// </MethodForwarders>

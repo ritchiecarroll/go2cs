@@ -5,27 +5,25 @@ using @unsafe = unsafe_package;
 partial class main_package {
 
 internal static partial @unsafe.Pointer indirectKey(@unsafe.Pointer k) {
-    return ((ж<@unsafe.Pointer>)(uintptr)(k)).Value;
+    return @unsafe.Pointer.LoadWord((@unsafe.Pointer.To<@unsafe.Pointer>(k)));
 }
 
-internal static partial void store(ж<@unsafe.Pointer> Ꮡdst, @unsafe.Pointer val) {
-    ref var dst = ref Ꮡdst.DerefOrNull();
-
-    dst = val;
+internal static partial void store(ж<@unsafe.Pointer> dst, @unsafe.Pointer val) {
+    @unsafe.Pointer.StoreWord(dst, val);
 }
 
 internal static partial void writeBarrier(@unsafe.Pointer ptr, @unsafe.Pointer val) {
-    store((ж<@unsafe.Pointer>)(uintptr)(ptr), val);
+    store(@unsafe.Pointer.To<@unsafe.Pointer>(ptr), val);
 }
 
 internal static partial (Action, bool) funcAt(@unsafe.Pointer p) {
-    return (((ж<Action>)(uintptr)(p)).ValueSlot, true);
+    return ((@unsafe.Pointer.To<Action>(p)).ValueSlot, true);
 }
 
 internal static partial uint64 zeroPair(@unsafe.Pointer x) {
-    ((ж<array<uint64>>)(uintptr)(x)).Value[0] = 0;
-    ((ж<array<uint64>>)(uintptr)(x)).Value[1] = 0;
-    return ((ж<array<uint64>>)(uintptr)(x)).Value[0];
+    @unsafe.Pointer.ElementRef<uint64>(x, 0, 2) = 0;
+    @unsafe.Pointer.ElementRef<uint64>(x, 1, 2) = 0;
+    return @unsafe.Pointer.ElementRef<uint64>(x, 0, 2);
 }
 
 partial struct linkaddr /*num:uintptr*/;
@@ -34,11 +32,11 @@ internal static partial uintptr throughPointer(linkaddr v) {
     return (uintptr)((@unsafe.Pointer)(uintptr)v);
 }
 
-internal static void Main() {
+internal static void main() {
     ref var backing = ref heap(new uintptr(), out var Ꮡbacking);
     @unsafe.Pointer p = @unsafe.Pointer.FromBox(Ꮡbacking);
     writeBarrier(p, p);
-    _ = (uintptr)indirectKey(p);
+    _ = indirectKey(p);
     ref var fslot = ref heap<Action>(out var Ꮡfslot);
     var (_, ok) = funcAt(@unsafe.Pointer.FromPinnedBox(Ꮡfslot));
     _ = ok;

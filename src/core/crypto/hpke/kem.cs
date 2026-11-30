@@ -17,7 +17,7 @@ partial class hpke_package {
 
 // A KEM is a Key Encapsulation Mechanism, one of the three components of an
 // HPKE ciphersuite.
-partial interface ΔKEM {
+partial interface KEM {
     // ID returns the HPKE KEM identifier.
     uint16 ID();
     // GenerateKey generates a new key pair.
@@ -25,7 +25,7 @@ partial interface ΔKEM {
     // NewPublicKey deserializes a public key from bytes.
     //
     // It implements DeserializePublicKey, as defined in RFC 9180.
-    (ΔPublicKey, error) NewPublicKey(slice<byte> _);
+    (PublicKey, error) NewPublicKey(slice<byte> _);
     // NewPrivateKey deserializes a private key from bytes.
     //
     // It implements DeserializePrivateKey, as defined in RFC 9180.
@@ -45,7 +45,7 @@ private static readonly @string unsupportedKemˢᵇ = "unsupported KEM"u8;
 //
 // Applications are encouraged to use specific implementations like [DHKEM] or
 // [MLKEM768X25519] instead, unless runtime agility is required.
-public static (ΔKEM, error) NewKEM(uint16 id) {
+public static (KEM, error) NewKEM(uint16 id) {
     switch (id) {
     case 0x0010: { // DHKEM(P-256, HKDF-SHA256)
         return (DHKEM(ecdh.P256()), default);
@@ -84,9 +84,9 @@ public static (ΔKEM, error) NewKEM(uint16 id) {
 //
 // A PublicKey is usually obtained from a method of the corresponding [KEM] or
 // [PrivateKey], such as [KEM.NewPublicKey] or [PrivateKey.PublicKey].
-partial interface ΔPublicKey {
+partial interface PublicKey {
     // KEM returns the instantiated KEM.
-    ΔKEM KEM();
+    KEM KEM();
     // Bytes returns the public key as the output of SerializePublicKey.
     slice<byte> Bytes();
     (slice<byte> sharedSecret, slice<byte> enc, error err) encap();
@@ -99,7 +99,7 @@ partial interface ΔPublicKey {
 // such as [KEM.GenerateKey] or [KEM.NewPrivateKey].
 partial interface PrivateKey {
     // KEM returns the instantiated KEM.
-    ΔKEM KEM();
+    KEM KEM();
     // Bytes returns the private key as the output of SerializePrivateKey, as
     // defined in RFC 9180.
     //
@@ -107,14 +107,14 @@ partial interface PrivateKey {
     // This is a requirement of RFC 9180, Section 7.1.2.
     (slice<byte>, error) Bytes();
     // PublicKey returns the corresponding PublicKey.
-    ΔPublicKey PublicKey();
+    PublicKey PublicKey();
     (slice<byte> sharedSecret, error err) decap(slice<byte> enc);
 }
 
 partial struct dhKEM {
     internal KDF kdf;
     internal uint16 id;
-    internal ecdhꓸCurve curve;
+    internal ecdh.Curve curve;
     public uint16 Nsecret;
     public uint16 Nsk;
     public nint Nenc;
@@ -126,7 +126,7 @@ private static readonly @string eaePrkˢᵇ = "eae_prk"u8;
 internal static ref readonly @string sharedSecretˢ => ref sharedSecretˢᵇ;
 private static readonly @string sharedSecretˢᵇ = "shared_secret"u8;
 
-internal static (slice<byte>, error) extractAndExpand(this ref dhKEM kem, slice<byte> dhKey, slice<byte> kemContext) {
+internal static (slice<byte>, error) extractAndExpand⁔(/*this*/ ref dhKEM kem, slice<byte> dhKey, slice<byte> kemContext) {
     var suiteID = byteorder.BEAppendUint16(slice<byte>("KEM"u8), kem.id);
     var (eaePRK, err) = kem.kdf.labeledExtract(suiteID, default, eaePrkˢ, dhKey);
     if (err != nil) {
@@ -135,11 +135,11 @@ internal static (slice<byte>, error) extractAndExpand(this ref dhKEM kem, slice<
     return kem.kdf.labeledExpand(suiteID, eaePRK, sharedSecretˢ, kemContext, kem.Nsecret);
 }
 
-internal static uint16 ID(this ref dhKEM kem) {
+internal static uint16 ID⁔(/*this*/ ref dhKEM kem) {
     return kem.id;
 }
 
-internal static nint encSize(this ref dhKEM kem) {
+internal static nint encSize⁔(/*this*/ ref dhKEM kem) {
     return kem.Nenc;
 }
 
@@ -160,19 +160,19 @@ internal static void initᴛdhKEMX25519() { dhKEMX25519 = Ꮡ(new dhKEM(HKDFSHA2
 //   - DHKEM(X25519, HKDF-SHA256)
 //
 // depending on curve.
-public static ΔKEM DHKEM(ecdhꓸCurve curve) {
+public static KEM DHKEM(ecdh.Curve curve) {
     switch (curve) {
     case var ᴛ when AreEqual(ᴛ, ecdh.P256()): {
-        return new dhKEMжΔKEM(dhKEMP256);
+        return new dhKEMжKEM(dhKEMP256);
     }
     case var ᴛ when AreEqual(ᴛ, ecdh.P384()): {
-        return new dhKEMжΔKEM(dhKEMP384);
+        return new dhKEMжKEM(dhKEMP384);
     }
     case var ᴛ when AreEqual(ᴛ, ecdh.P521()): {
-        return new dhKEMжΔKEM(dhKEMP521);
+        return new dhKEMжKEM(dhKEMP521);
     }
     case var ᴛ when AreEqual(ᴛ, ecdh.X25519()): {
-        return new dhKEMжΔKEM(dhKEMX25519);
+        return new dhKEMжKEM(dhKEMX25519);
     }
     default: {
         // The set of ecdh.Curve implementations is closed, because the
@@ -185,32 +185,32 @@ public static ΔKEM DHKEM(ecdhꓸCurve curve) {
 partial struct unsupportedCurveKEM {
 }
 
-internal static uint16 ID(this unsupportedCurveKEM _) {
+internal static uint16 ID⁔(/*this*/ unsupportedCurveKEM _) {
     return 0;
 }
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string unsupportedCurveˢ => ref unsupportedCurveˢᵇ;
 private static readonly @string unsupportedCurveˢᵇ = "unsupported curve"u8;
 
-internal static (PrivateKey, error) GenerateKey(this unsupportedCurveKEM _) {
+internal static (PrivateKey, error) GenerateKey⁔(/*this*/ unsupportedCurveKEM _) {
     return (default, errors.New(unsupportedCurveˢ));
 }
-internal static (ΔPublicKey, error) NewPublicKey(this unsupportedCurveKEM _Δp0, slice<byte> _Δp1) {
+internal static (PublicKey, error) NewPublicKey⁔(/*this*/ unsupportedCurveKEM _Δp0, slice<byte> _Δp1) {
     return (default, errors.New(unsupportedCurveˢ));
 }
-internal static (PrivateKey, error) NewPrivateKey(this unsupportedCurveKEM _Δp0, slice<byte> _Δp1) {
+internal static (PrivateKey, error) NewPrivateKey⁔(/*this*/ unsupportedCurveKEM _Δp0, slice<byte> _Δp1) {
     return (default, errors.New(unsupportedCurveˢ));
 }
-internal static (PrivateKey, error) DeriveKeyPair(this unsupportedCurveKEM _Δp0, slice<byte> _Δp1) {
+internal static (PrivateKey, error) DeriveKeyPair⁔(/*this*/ unsupportedCurveKEM _Δp0, slice<byte> _Δp1) {
     return (default, errors.New(unsupportedCurveˢ));
 }
-internal static nint encSize(this unsupportedCurveKEM _) {
+internal static nint encSize⁔(/*this*/ unsupportedCurveKEM _) {
     return 0;
 }
 
 partial struct dhKEMPublicKey {
     internal ж<dhKEM> kem;
-    internal ж<ecdhꓸPublicKey> pub;
+    internal ж<ecdh.PublicKey> pub;
 }
 
 // NewDHKEMPublicKey returns a PublicKey implementing
@@ -226,20 +226,20 @@ partial struct dhKEMPublicKey {
 // This function is meant for applications that already have an instantiated
 // crypto/ecdh public key. Otherwise, applications should use the
 // [KEM.NewPublicKey] method of [DHKEM].
-public static (ΔPublicKey, error) NewDHKEMPublicKey(ж<ecdhꓸPublicKey> Ꮡpub) {
+public static (PublicKey, error) NewDHKEMPublicKey(ж<ecdh.PublicKey> Ꮡpub) {
     ref var pub = ref Ꮡpub.DerefOrNull();
 
     var (kem, ok) = DHKEM(pub.Curve())._<ж<dhKEM>>(ᐧ);
     if (!ok) {
         return (default, errors.New(unsupportedCurveˢ));
     }
-    return (new dhKEMPublicKeyжΔPublicKey(Ꮡ(new dhKEMPublicKey(
+    return (new dhKEMPublicKeyжPublicKey(Ꮡ(new dhKEMPublicKey(
         kem: kem,
         pub: Ꮡpub
     ))), default);
 }
 
-internal static (ΔPublicKey, error) NewPublicKey(this ref dhKEM kem, slice<byte> data) {
+internal static (PublicKey, error) NewPublicKey⁔(/*this*/ ref dhKEM kem, slice<byte> data) {
     var (pub, err) = kem.curve.NewPublicKey(data);
     if (err != nil) {
         return (default, err);
@@ -247,11 +247,11 @@ internal static (ΔPublicKey, error) NewPublicKey(this ref dhKEM kem, slice<byte
     return NewDHKEMPublicKey(pub);
 }
 
-internal static ΔKEM KEM(this ref dhKEMPublicKey pk) {
-    return new dhKEMжΔKEM(pk.kem);
+internal static KEM KEM⁔(/*this*/ ref dhKEMPublicKey pk) {
+    return new dhKEMжKEM(pk.kem);
 }
 
-internal static slice<byte> Bytes(this ref dhKEMPublicKey pk) {
+internal static slice<byte> Bytes⁔(/*this*/ ref dhKEMPublicKey pk) {
     return pk.pub.Bytes();
 }
 
@@ -259,7 +259,7 @@ internal static slice<byte> Bytes(this ref dhKEMPublicKey pk) {
 // a fixed test key to use when checking the RFC 9180 vectors.
 internal static Func<ж<ecdh.PrivateKey>> testingOnlyGenerateKey;
 
-internal static (slice<byte> sharedSecret, slice<byte> encapPub, error err) encap(this ref dhKEMPublicKey pk) {
+internal static (slice<byte> sharedSecret, slice<byte> encapPub, error err) encap⁔(/*this*/ ref dhKEMPublicKey pk) {
     slice<byte> sharedSecret = default;
     error err = default;
 
@@ -315,7 +315,7 @@ public static (PrivateKey, error) NewDHKEMPrivateKey(ecdh.KeyExchanger priv) {
     ))), default);
 }
 
-internal static (PrivateKey, error) GenerateKey(this ref dhKEM kem) {
+internal static (PrivateKey, error) GenerateKey⁔(/*this*/ ref dhKEM kem) {
     var (priv, err) = kem.curve.GenerateKey(rand.Reader);
     if (err != nil) {
         return (default, err);
@@ -323,7 +323,7 @@ internal static (PrivateKey, error) GenerateKey(this ref dhKEM kem) {
     return NewDHKEMPrivateKey(new ecdh.PrivateKeyжKeyExchanger(priv));
 }
 
-internal static (PrivateKey, error) NewPrivateKey(this ref dhKEM kem, slice<byte> ikm) {
+internal static (PrivateKey, error) NewPrivateKey⁔(/*this*/ ref dhKEM kem, slice<byte> ikm) {
     var (priv, err) = kem.curve.NewPrivateKey(ikm);
     if (err != nil) {
         return (default, err);
@@ -337,7 +337,7 @@ private static readonly @string dkpPrkˢᵇ = "dkp_prk"u8;
 internal static ref readonly @string candidateˢ => ref candidateˢᵇ;
 private static readonly @string candidateˢᵇ = "candidate"u8;
 
-internal static (PrivateKey, error) DeriveKeyPair(this ж<dhKEM> Ꮡkem, slice<byte> ikm) {
+internal static (PrivateKey, error) DeriveKeyPair⁔(/*this*/ ж<dhKEM> Ꮡkem, slice<byte> ikm) {
     ref var kem = ref Ꮡkem.DerefOrNull();
 
     // DeriveKeyPair from RFC 9180 Section 7.1.3.
@@ -372,15 +372,15 @@ internal static (PrivateKey, error) DeriveKeyPair(this ж<dhKEM> Ꮡkem, slice<b
     throw panic("chance of four rejections is < 2^-128");
 }
 
-internal static ΔKEM KEM(this ref dhKEMPrivateKey k) {
-    return new dhKEMжΔKEM(k.kem);
+internal static KEM KEM⁔(/*this*/ ref dhKEMPrivateKey k) {
+    return new dhKEMжKEM(k.kem);
 }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string ecdhPrivateKeyDoesNotˢ => ref ecdhPrivateKeyDoesNotˢᵇ;
 private static readonly @string ecdhPrivateKeyDoesNotˢᵇ = "ecdh: private key does not support Bytes"u8;
 
-internal static (slice<byte>, error) Bytes(this ref dhKEMPrivateKey k) {
+internal static (slice<byte>, error) Bytes⁔(/*this*/ ref dhKEMPrivateKey k) {
     // Bizarrely, RFC 9180, Section 7.1.2 says SerializePrivateKey MUST clamp
     // the output, which I thought we all agreed to instead do as part of the DH
     // function, letting private keys be random bytes.
@@ -404,14 +404,15 @@ internal static (slice<byte>, error) Bytes(this ref dhKEMPrivateKey k) {
     return (priv.Bytes(), default);
 }
 
-internal static ΔPublicKey PublicKey(this ref dhKEMPrivateKey k) {
-    return new dhKEMPublicKeyжΔPublicKey(Ꮡ(new dhKEMPublicKey(
+internal static PublicKey PublicKey⁔(/*this*/ ref dhKEMPrivateKey k) {
+    var evalᴛ1 = k.priv.PublicKey();
+    return new dhKEMPublicKeyжPublicKey(Ꮡ(new dhKEMPublicKey(
         kem: k.kem,
-        pub: k.priv.PublicKey()
+        pub: evalᴛ1
     )));
 }
 
-internal static (slice<byte>, error) decap(this ref dhKEMPrivateKey k, slice<byte> encPubEph) {
+internal static (slice<byte>, error) decap⁔(/*this*/ ref dhKEMPrivateKey k, slice<byte> encPubEph) {
     var (pubEph, err) = k.priv.Curve().NewPublicKey(encPubEph);
     if (err != nil) {
         return (default, err);

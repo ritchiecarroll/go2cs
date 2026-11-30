@@ -4,6 +4,16 @@
 // SPDX-License-Identifier: BSD-3-Clause
 // Use of this source code is governed by a BSD-style license
 // that can be found in the LICENSE file.
+//
+// This file is inspired by Go, whose notice it carries (license of record: LICENSES/BSD-3-Clause.txt):
+//
+// Copyright 2011 The Go Authors. All rights reserved.
+// Use of this source code is governed by a BSD-style
+// license that can be found in the LICENSE file.
+//
+// PROVENANCE:
+// - copyChecker.check: INSPIRED BY src/sync/cond.go, Go 1.26.11, method copyChecker.check. The same copy detection
+//   over a managed identity in place of the struct's own address.
 
 // Hand-written implementation of sync's copyChecker.check — the "a Cond must not be copied after
 // first use" guard. Go implements it by having the checker store its OWN ADDRESS in itself:
@@ -51,16 +61,20 @@ using System.Runtime.CompilerServices;
 
 namespace go;
 
+using static sync_package;
+
 partial class sync_package
 {
     // The token identifying the allocation this checker lives in. Never 0 — 0 is Go's
     // "uninitialized" sentinel, and the top bit is what guarantees a real allocation can never
     // produce it.
-    private static nuint copyCheckerToken(ж<copyChecker> Ꮡc)
+    internal static nuint copyCheckerToken(ж<copyChecker> Ꮡc)
     {
         object root = ((INilPointer)Ꮡc).ReferentObject;
         return unchecked((nuint)(uint)RuntimeHelpers.GetHashCode(root) | ((nuint)1 << (System.IntPtr.Size * 8 - 1)));
     }
+
+} partial class syncᴛcopyChecker {
 
     internal static void check(this ж<copyChecker> Ꮡc)
     {
@@ -82,4 +96,7 @@ partial class sync_package
         // Initialized somewhere else: this Cond's bytes came from another allocation.
         throw panic("sync.Cond is copied");
     }
+
+} partial class sync_package {
+
 }

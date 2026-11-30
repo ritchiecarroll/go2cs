@@ -48,7 +48,7 @@ internal static @string readAll(Δio.Reader r) {
     return (@string)b;
 }
 
-internal static void Main() {
+internal static void main() {
     var t = Ꮡ(new Text(s: "abc"));
     fmt.Println("reader:", readAll(new strings_ReaderжReader(t.Reader())));
     fmt.Println("upper:", readAll(new strings_ReaderжReader(t.Upper())));
@@ -58,7 +58,8 @@ internal static void Main() {
     fmt.Println("copy:", readAll(new strings_ReaderжReader(t.CopyTo(Ꮡdst))), dst.s);
 
     var (p, r) = t.Addr();
-    fmt.Println("addr:", p.s, readAll(new strings_ReaderжReader(r)), t.s);
+    var evalᴛ1 = readAll(new strings_ReaderжReader(r));
+    fmt.Println("addr:", p.s, evalᴛ1, t.s);
     fmt.Println("len:", t.Len());
 }
 

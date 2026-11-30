@@ -11,6 +11,9 @@
 
 namespace go2cs;
 
+// Tier 2 of docs/PublicSurface.md: golib ships this class, and converted code and go2cs-gen read it; a C#
+// consumer does not.
+[global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)]
 public static class Symbols
 {
     public const string PackageSuffix = "_package";
@@ -53,10 +56,11 @@ public static class Symbols
     // `static readonly` @string a Go RODATA literal is materialized into (see Tier C of
     // docs/phase4/DESIGN-string-literal-allocation.md).
     public const string HoistedLiteralMarker = "ˢ";
-    // Suffixes the name of an sstring twin's canonical value delegate (`Sprintfᶠ`) - the one
-    // `static readonly` delegate every func-value site names, because a twinned function has no single
+    // Marks a func value. It suffixes the name of an sstring twin's canonical value delegate (`Sprintfᶠ`) - the
+    // one `static readonly` delegate every func-value site names, because a twinned function has no single
     // method group (see docs/phase4/DESIGN-sstring-twin-pilot.md). The converter names it; the
-    // StrGenerator declares it.
+    // StrGenerator declares it. It also names golib's func-type assertion, `x._ᶠ<F>()`, whose delegate
+    // type argument carries no trim annotation.
     public const string FuncValueMarker = "ᶠ";
     // Composes VALUE-form foreign interface adapter class names ({Struct}ᴠ{Iface}) - the
     // value sibling of the ж-composed pointer adapters (wraps a COPY, Go value semantics).
@@ -79,9 +83,9 @@ public static class Symbols
     // NamedWrapperValue is the name of the underlying-value property a named non-struct wrapper (slice,
     // map, chan, array, numeric) declares when the Go type is itself NAMED `Value`: a member may not share
     // its type's name (CS0542), so `type Value []byte` (go-json-experiment/json's jsontext.Value) keeps this
-    // door in place of `Value`. Every other wrapper keeps the plain `Value`. The converter, the generator
-    // and golib's by-name probes all spell it from here. It follows MapWrapperSet's door: U+203F keeps it
-    // out of reach of every Go identifier.
+    // door in place of `Value`. Every other wrapper keeps the plain `Value`. The converter and the generator
+    // spell it from here. It follows MapWrapperSet's door: U+203F keeps it out of reach of every Go
+    // identifier.
     public const string NamedWrapperValue = "Value‿";
     // FieldAccessTokenSuffix ends the name of a struct field's ONE accessor token, `T.Field‿Tokens.Ꮡf‿`:
     // the `static readonly FieldRefFunc<T, F>` the TypeGenerator emits for the field's `Ꮡf` accessor, which

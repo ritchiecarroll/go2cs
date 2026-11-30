@@ -5,7 +5,7 @@ namespace go.crypto.@internal.fips140;
 
 using bytes = bytes_package;
 using fips140 = go.crypto.@internal.fips140_package;
-// blank import: go.crypto.@internal.fips140.check_package (side effects only; no using emitted — a `using _` alias hijacks C# discards)
+// import _ "crypto/internal/fips140/check" (init forced in ImportInitializers)
 using errors = errors_package;
 using sync = sync_package;
 using go.crypto.@internal;
@@ -14,9 +14,9 @@ using Δnistec = go.crypto.@internal.fips140.nistec_package;
 partial class ecdh_package {
 
 internal static Action fipsSelfTest;
-internal static void initᴛfipsSelfTest() { fipsSelfTest = sync.OnceFunc(() => {
+internal static void initᴛfipsSelfTest() { fipsSelfTest = sync.OnceFunc([GoFunc("init.func1")] () => {
     // Per IG D.F, Scenario 2, path (1).
-    fips140.CAST("KAS-ECC-SSC P-256", error () => {
+    fips140.CAST("KAS-ECC-SSC P-256", [GoFunc("init.func1.1")] error () => {
         var privateKey = slice<byte>([
             0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07, 0x08,
             0x09, 0x0a, 0x0b, 0x0c, 0x0d, 0x0e, 0x0f, 0x10,
@@ -40,8 +40,8 @@ internal static void initᴛfipsSelfTest() { fipsSelfTest = sync.OnceFunc(() => 
             0x83, 0x48, 0x40, 0x56, 0x69, 0xa1, 0x95, 0xfa,
             0xc5, 0x35, 0x04, 0x06, 0xba, 0x76, 0xbc, 0xce
         ]);
-        var k = Ꮡ(new PrivateKey(d: privateKey, pub: new ΔPublicKey(curve: p256)));
-        var peer = Ꮡ(new ΔPublicKey(curve: p256, q: publicKey));
+        var k = Ꮡ(new PrivateKey(d: privateKey, pub: new PublicKey(curve: p256)));
+        var peer = Ꮡ(new PublicKey(curve: p256, q: publicKey));
         var (got, err) = ecdh<P256PointжPoint>(ref (P256()).DerefOrNull(), ref (k).DerefOrNull(), ref (peer).DerefOrNull());
         if (err != nil) {
             return err;

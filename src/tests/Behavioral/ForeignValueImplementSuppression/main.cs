@@ -7,15 +7,15 @@ using ForeignValueImplementSuppression;
 partial class main_package {
 
 partial struct Img {
-    internal hueꓸShade px;
+    internal hue.Shade px;
 }
 
 public static hue.Tint At(this ref Img p) { return p.px; }
 
-internal static void Main() {
-    var p = Ꮡ(new Img(new hueꓸShade(L: 0x99, A: 0xff)));
+internal static void main() {
+    var p = Ꮡ(new Img(new hue.Shade(L: 0x99, A: 0xff)));
     var got = p.At();
-    var want = new hueꓸShade(L: 0x99, A: 0xff);
+    var want = new hue.Shade(L: 0x99, A: 0xff);
 
     fmt.Printf("shade: %v %T\n"u8, got, got);
 
@@ -23,9 +23,9 @@ internal static void Main() {
 
     hue.Tint w = want;
     fmt.Println("iface-eq:", AreEqual(got, w));
-    fmt.Println("ne:", AreEqual(got, new hueꓸShade(L: 1, A: 2)));
+    fmt.Println("ne:", AreEqual(got, new hue.Shade(L: 1, A: 2)));
 
-    var (v, ok) = got._<hueꓸShade>(ᐧ);
+    var (v, ok) = got._<hue.Shade>(ᐧ);
     fmt.Println("assert:", ok, v.L, v.A);
     var (_, badOK) = got._<hue.Gray>(ᐧ);
     fmt.Println("assert-miss:", badOK);
@@ -35,7 +35,7 @@ internal static void Main() {
         fmt.Println("switch:", "Gray", t.Y);
         break;
     }
-    case hueꓸShade t: {
+    case hue.Shade t: {
         fmt.Println("switch:", "Shade", t.L);
         break;
     }
@@ -52,7 +52,7 @@ internal static void Main() {
     var (l, a) = got.Shade();
     fmt.Println("call:", l, a);
 
-    fmt.Printf("lib: %v %T %v\n"u8, hue.Default, hue.Default, AreEqual(hue.Default, new hueꓸShade(L: 1, A: 2)));
+    fmt.Printf("lib: %v %T %v\n"u8, hue.Default, hue.Default, AreEqual(hue.Default, new hue.Shade(L: 1, A: 2)));
     fmt.Printf("lib-gray: %v %T\n"u8, hue.DefaultGray, hue.DefaultGray);
 
     hue.Tint g = new hue.Gray(Y: 5);
@@ -60,7 +60,7 @@ internal static void Main() {
 
     fmt.Println("describe:", AreEqual(hue.Describe(want), got));
 
-    hue.Tint f = new hue_TinterᴠTint(new hue.Tinter(() => ((uint32)(11), (uint32)(22))));
+    hue.Tint f = new hue_TinterᴠTint(new hue.Tinter([GoFunc("main.func1")] () => ((uint32)(11), (uint32)(22))));
     var (fl, fa) = f.Shade();
     fmt.Println("func:", fl, fa);
 

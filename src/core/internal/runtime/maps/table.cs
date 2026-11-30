@@ -66,7 +66,7 @@ public partial struct table {
     internal groupsReference groups;
 }
 
-internal static ж<table> newTable(ж<abiꓸMapType> typ, uint64 capacity, nint index, uint8 localDepth) {
+internal static ж<table> newTable(ж<abi.MapType> typ, uint64 capacity, nint index, uint8 localDepth) {
     if (capacity < abi.MapGroupSlots) {
         capacity = abi.MapGroupSlots;
     }
@@ -94,7 +94,7 @@ internal static ж<table> newTable(ж<abiꓸMapType> typ, uint64 capacity, nint 
 
 // reset resets the table with new, empty groups with the specified new total
 // capacity.
-internal static void reset(this ref table t, ж<abiꓸMapType> typ, uint16 capacity) {
+internal static void reset⁔(/*this*/ ref table t, ж<abi.MapType> typ, uint16 capacity) {
     var groupCount = (uint64)capacity / (uint64)abi.MapGroupSlots;
     t.groups = newGroups(ref (typ).DerefOrNull(), groupCount);
     t.capacity = capacity;
@@ -108,7 +108,7 @@ internal static void reset(this ref table t, ж<abiꓸMapType> typ, uint16 capac
 
 // maxGrowthLeft is the number of inserts we can do before
 // resizing, starting from an empty table.
-internal static uint16 maxGrowthLeft(this ref table t) {
+internal static uint16 maxGrowthLeft⁔(/*this*/ ref table t) {
     if (t.capacity == 0) {
         // No real reason to support zero capacity table, since an
         // empty Map simply won't have a table.
@@ -129,13 +129,13 @@ internal static uint16 maxGrowthLeft(this ref table t) {
     }
 }
 
-public static uint64 Used(this ref table t) {
+internal static uint64 Used⁔(/*this*/ ref table t) {
     return (uint64)t.used;
 }
 
 // Get performs a lookup of the key that key points to. It returns a pointer to
 // the element, or false if the key doesn't exist.
-public static (@unsafe.Pointer, bool) Get(this ref table t, ж<abiꓸMapType> Ꮡtyp, ж<ΔMap> Ꮡm, @unsafe.Pointer key) {
+internal static (@unsafe.Pointer, bool) Get⁔(/*this*/ ref table t, ж<abi.MapType> Ꮡtyp, ж<Map> Ꮡm, @unsafe.Pointer key) {
     ref var typ = ref Ꮡtyp.DerefOrNull();
     ref var m = ref Ꮡm.DerefOrNull();
 
@@ -159,7 +159,7 @@ public static (@unsafe.Pointer, bool) Get(this ref table t, ж<abiꓸMapType> �
 // expose updated elements. For NeedsKeyUpdate keys, iteration also must return
 // the new key value, not the old key value.
 // hash must be the hash of the key.
-internal static (@unsafe.Pointer, @unsafe.Pointer, bool) getWithKey(this ref table t, ж<abiꓸMapType> Ꮡtyp, uintptr hash, @unsafe.Pointer key) {
+internal static (@unsafe.Pointer, @unsafe.Pointer, bool) getWithKey⁔(/*this*/ ref table t, ж<abi.MapType> Ꮡtyp, uintptr hash, @unsafe.Pointer key) {
     ref var typ = ref Ꮡtyp.DerefOrNull();
 
     // To find the location of a key in the table, we compute hash(key). From
@@ -199,14 +199,14 @@ internal static (@unsafe.Pointer, @unsafe.Pointer, bool) getWithKey(this ref tab
         while (match != 0) {
             var i = match.first();
 
-            @unsafe.Pointer slotKey = (uintptr)g.key(Ꮡtyp, i);
+            @unsafe.Pointer slotKey = g.key(Ꮡtyp, i);
             if (typ.IndirectKey()) {
-                slotKey = ((ж<@unsafe.Pointer>)(uintptr)(slotKey)).Value;
+                slotKey = @unsafe.Pointer.LoadWord((@unsafe.Pointer.To<@unsafe.Pointer>(slotKey)));
             }
             if (typ.Key.Equal(key, slotKey)) {
-                @unsafe.Pointer slotElem = (uintptr)g.elem(Ꮡtyp, i);
+                @unsafe.Pointer slotElem = g.elem(Ꮡtyp, i);
                 if (typ.IndirectElem()) {
-                    slotElem = ((ж<@unsafe.Pointer>)(uintptr)(slotElem)).Value;
+                    slotElem = @unsafe.Pointer.LoadWord((@unsafe.Pointer.To<@unsafe.Pointer>(slotElem)));
                 }
                 return (slotKey, slotElem, true);
             }
@@ -222,7 +222,7 @@ internal static (@unsafe.Pointer, @unsafe.Pointer, bool) getWithKey(this ref tab
     }
 }
 
-internal static (@unsafe.Pointer, bool) getWithoutKey(this ref table t, ж<abiꓸMapType> Ꮡtyp, uintptr hash, @unsafe.Pointer key) {
+internal static (@unsafe.Pointer, bool) getWithoutKey⁔(/*this*/ ref table t, ж<abi.MapType> Ꮡtyp, uintptr hash, @unsafe.Pointer key) {
     ref var typ = ref Ꮡtyp.DerefOrNull();
 
     var seq = makeProbeSeq(h1(hash), t.groups.lengthMask);
@@ -235,14 +235,14 @@ internal static (@unsafe.Pointer, bool) getWithoutKey(this ref table t, ж<abi�
         while (match != 0) {
             var i = match.first();
 
-            @unsafe.Pointer slotKey = (uintptr)g.key(Ꮡtyp, i);
+            @unsafe.Pointer slotKey = g.key(Ꮡtyp, i);
             if (typ.IndirectKey()) {
-                slotKey = ((ж<@unsafe.Pointer>)(uintptr)(slotKey)).Value;
+                slotKey = @unsafe.Pointer.LoadWord((@unsafe.Pointer.To<@unsafe.Pointer>(slotKey)));
             }
             if (typ.Key.Equal(key, slotKey)) {
-                @unsafe.Pointer slotElem = (uintptr)g.elem(Ꮡtyp, i);
+                @unsafe.Pointer slotElem = g.elem(Ꮡtyp, i);
                 if (typ.IndirectElem()) {
-                    slotElem = ((ж<@unsafe.Pointer>)(uintptr)(slotElem)).Value;
+                    slotElem = @unsafe.Pointer.LoadWord((@unsafe.Pointer.To<@unsafe.Pointer>(slotElem)));
                 }
                 return (slotElem, true);
             }
@@ -265,7 +265,7 @@ internal static (@unsafe.Pointer, bool) getWithoutKey(this ref table t, ж<abi�
 // the new table.
 //
 // hash must be the hash of key.
-public static (@unsafe.Pointer, bool) PutSlot(this ж<table> Ꮡt, ж<abiꓸMapType> Ꮡtyp, ж<ΔMap> Ꮡm, uintptr hash, @unsafe.Pointer key) {
+internal static (@unsafe.Pointer, bool) PutSlot⁔(/*this*/ ж<table> Ꮡt, ж<abi.MapType> Ꮡtyp, ж<Map> Ꮡm, uintptr hash, @unsafe.Pointer key) {
     ref var t = ref Ꮡt.DerefOrNull();
     ref var typ = ref Ꮡtyp.DerefOrNull();
     ref var m = ref Ꮡm.DerefOrNull();
@@ -286,18 +286,18 @@ public static (@unsafe.Pointer, bool) PutSlot(this ж<table> Ꮡt, ж<abiꓸMapT
         while (match != 0) {
             var iΔ1 = match.first();
 
-            @unsafe.Pointer slotKey = (uintptr)g.key(Ꮡtyp, iΔ1);
+            @unsafe.Pointer slotKey = g.key(Ꮡtyp, iΔ1);
             if (typ.IndirectKey()) {
-                slotKey = ((ж<@unsafe.Pointer>)(uintptr)(slotKey)).Value;
+                slotKey = @unsafe.Pointer.LoadWord((@unsafe.Pointer.To<@unsafe.Pointer>(slotKey)));
             }
             if (typ.Key.Equal(key, slotKey)) {
                 if (typ.NeedKeyUpdate()) {
                     typedmemmove(typ.Key, slotKey, key);
                 }
 
-                @unsafe.Pointer slotElem = (uintptr)g.elem(Ꮡtyp, iΔ1);
+                @unsafe.Pointer slotElem = g.elem(Ꮡtyp, iΔ1);
                 if (typ.IndirectElem()) {
-                    slotElem = ((ж<@unsafe.Pointer>)(uintptr)(slotElem)).Value;
+                    slotElem = @unsafe.Pointer.LoadWord((@unsafe.Pointer.To<@unsafe.Pointer>(slotElem)));
                 }
 
                 t.checkInvariants(Ꮡtyp, Ꮡm);
@@ -340,18 +340,18 @@ public static (@unsafe.Pointer, bool) PutSlot(this ж<table> Ꮡt, ж<abiꓸMapT
 
         // If there is room left to grow, just insert the new entry.
         if (t.growthLeft > 0) {
-            @unsafe.Pointer slotKey = (uintptr)g.key(Ꮡtyp, i);
+            @unsafe.Pointer slotKey = g.key(Ꮡtyp, i);
             if (typ.IndirectKey()) {
-                @unsafe.Pointer kmem = (uintptr)newobject(typ.Key);
-                ((ж<@unsafe.Pointer>)(uintptr)(slotKey)).Value = kmem;
+                @unsafe.Pointer kmem = newobject(typ.Key);
+                @unsafe.Pointer.StoreWord(@unsafe.Pointer.To<@unsafe.Pointer>(slotKey), kmem);
                 slotKey = kmem;
             }
             typedmemmove(typ.Key, slotKey, key);
 
-            @unsafe.Pointer slotElem = (uintptr)g.elem(Ꮡtyp, i);
+            @unsafe.Pointer slotElem = g.elem(Ꮡtyp, i);
             if (typ.IndirectElem()) {
-                @unsafe.Pointer emem = (uintptr)newobject(typ.Elem);
-                ((ж<@unsafe.Pointer>)(uintptr)(slotElem)).Value = emem;
+                @unsafe.Pointer emem = newobject(typ.Elem);
+                @unsafe.Pointer.StoreWord(@unsafe.Pointer.To<@unsafe.Pointer>(slotElem), emem);
                 slotElem = emem;
             }
 
@@ -385,7 +385,7 @@ public static (@unsafe.Pointer, bool) PutSlot(this ж<table> Ꮡt, ж<abiꓸMapT
 // requires the caller to ensure that the referenced memory never
 // changes (by sourcing those pointers from another indirect key/elem
 // map).
-internal static void uncheckedPutSlot(this ref table t, ж<abiꓸMapType> Ꮡtyp, uintptr hash, @unsafe.Pointer key, @unsafe.Pointer elem) {
+internal static void uncheckedPutSlot⁔(/*this*/ ref table t, ж<abi.MapType> Ꮡtyp, uintptr hash, @unsafe.Pointer key, @unsafe.Pointer elem) {
     ref var typ = ref Ꮡtyp.DerefOrNull();
 
     if (t.growthLeft == 0) {
@@ -404,16 +404,16 @@ internal static void uncheckedPutSlot(this ref table t, ж<abiꓸMapType> Ꮡtyp
         if (match != 0) {
             var i = match.first();
 
-            @unsafe.Pointer slotKey = (uintptr)g.key(Ꮡtyp, i);
+            @unsafe.Pointer slotKey = g.key(Ꮡtyp, i);
             if (typ.IndirectKey()) {
-                ((ж<@unsafe.Pointer>)(uintptr)(slotKey)).Value = key;
+                @unsafe.Pointer.StoreWord(@unsafe.Pointer.To<@unsafe.Pointer>(slotKey), key);
             } else {
                 typedmemmove(typ.Key, slotKey, key);
             }
 
-            @unsafe.Pointer slotElem = (uintptr)g.elem(Ꮡtyp, i);
+            @unsafe.Pointer slotElem = g.elem(Ꮡtyp, i);
             if (typ.IndirectElem()) {
-                ((ж<@unsafe.Pointer>)(uintptr)(slotElem)).Value = elem;
+                @unsafe.Pointer.StoreWord(@unsafe.Pointer.To<@unsafe.Pointer>(slotElem), elem);
             } else {
                 typedmemmove(typ.Elem, slotElem, elem);
             }
@@ -427,7 +427,7 @@ internal static void uncheckedPutSlot(this ref table t, ж<abiꓸMapType> Ꮡtyp
 }
 
 // Delete returns true if it put a tombstone in t.
-public static bool Delete(this ref table t, ж<abiꓸMapType> Ꮡtyp, ж<ΔMap> Ꮡm, uintptr hash, @unsafe.Pointer key) {
+internal static bool Delete⁔(/*this*/ ref table t, ж<abi.MapType> Ꮡtyp, ж<Map> Ꮡm, uintptr hash, @unsafe.Pointer key) {
     ref var typ = ref Ꮡtyp.DerefOrNull();
     ref var m = ref Ꮡm.DerefOrNull();
 
@@ -440,10 +440,10 @@ public static bool Delete(this ref table t, ж<abiꓸMapType> Ꮡtyp, ж<ΔMap> 
         while (match != 0) {
             var i = match.first();
 
-            @unsafe.Pointer slotKey = (uintptr)g.key(Ꮡtyp, i);
+            @unsafe.Pointer slotKey = g.key(Ꮡtyp, i);
             @unsafe.Pointer origSlotKey = slotKey;
             if (typ.IndirectKey()) {
-                slotKey = ((ж<@unsafe.Pointer>)(uintptr)(slotKey)).Value;
+                slotKey = @unsafe.Pointer.LoadWord((@unsafe.Pointer.To<@unsafe.Pointer>(slotKey)));
             }
 
             if (typ.Key.Equal(key, slotKey)) {
@@ -452,17 +452,17 @@ public static bool Delete(this ref table t, ж<abiꓸMapType> Ꮡtyp, ж<ΔMap> 
 
                 if (typ.IndirectKey()) {
                     // Clearing the pointer is sufficient.
-                    ((ж<@unsafe.Pointer>)(uintptr)(origSlotKey)).Value = default;
+                    @unsafe.Pointer.StoreWord(@unsafe.Pointer.To<@unsafe.Pointer>(origSlotKey), default);
                 } else if (typ.Key.Pointers()) {
                     // Only bothing clear the key if there
                     // are pointers in it.
                     typedmemclr(typ.Key, slotKey);
                 }
 
-                @unsafe.Pointer slotElem = (uintptr)g.elem(Ꮡtyp, i);
+                @unsafe.Pointer slotElem = g.elem(Ꮡtyp, i);
                 if (typ.IndirectElem()) {
                     // Clearing the pointer is sufficient.
-                    ((ж<@unsafe.Pointer>)(uintptr)(slotElem)).Value = default;
+                    @unsafe.Pointer.StoreWord(@unsafe.Pointer.To<@unsafe.Pointer>(slotElem), default);
                 } else {
                     // Unlike keys, always clear the elem (even if
                     // it contains no pointers), as compound
@@ -518,7 +518,7 @@ public static bool Delete(this ref table t, ж<abiꓸMapType> Ꮡtyp, ж<ΔMap> 
 // We really need to remove O(n) tombstones so we can pay for the cost
 // of finding them. If we can't, then we need to grow (which is also O(n),
 // but guarantees O(n) subsequent inserts can happen in constant time).
-internal static void pruneTombstones(this ref table t, ж<abiꓸMapType> Ꮡtyp, ж<ΔMap> Ꮡm) {
+internal static void pruneTombstones⁔(/*this*/ ref table t, ж<abi.MapType> Ꮡtyp, ж<Map> Ꮡm) {
     ref var typ = ref Ꮡtyp.DerefOrNull();
     ref var m = ref Ꮡm.DerefOrNull();
 
@@ -537,9 +537,9 @@ internal static void pruneTombstones(this ref table t, ж<abiꓸMapType> Ꮡtyp,
         while (match != 0) {
             var j = match.first();
             match = match.removeFirst();
-            @unsafe.Pointer key = (uintptr)g.key(Ꮡtyp, j);
+            @unsafe.Pointer key = g.key(Ꮡtyp, j);
             if (typ.IndirectKey()) {
-                key = ((ж<@unsafe.Pointer>)(uintptr)(key)).Value;
+                key = @unsafe.Pointer.LoadWord((@unsafe.Pointer.To<@unsafe.Pointer>(key)));
             }
             if (!typ.Key.Equal(key, key)) {
                 // Key not equal to itself. We never have to find these
@@ -606,12 +606,12 @@ internal static void pruneTombstones(this ref table t, ж<abiꓸMapType> Ꮡtyp,
 // tombstones returns the number of deleted (tombstone) entries in the table. A
 // tombstone is a slot that has been deleted but is still considered occupied
 // so as not to violate the probing invariant.
-internal static uint16 tombstones(this ref table t) {
+internal static uint16 tombstones⁔(/*this*/ ref table t) {
     return (uint16)((uint16)(t.capacity * (uint16)maxAvgGroupLoad) / (uint16)abi.MapGroupSlots - t.used - t.growthLeft);
 }
 
 // Clear deletes all entries from the table resulting in an empty table.
-public static void Clear(this ref table t, ж<abiꓸMapType> Ꮡtyp) {
+internal static void Clear⁔(/*this*/ ref table t, ж<abi.MapType> Ꮡtyp) {
     ref var typ = ref Ꮡtyp.DerefOrNull();
 
     var mgl = t.maxGrowthLeft();
@@ -657,8 +657,8 @@ public static void Clear(this ref table t, ж<abiꓸMapType> Ꮡtyp) {
 partial struct Iter {
     internal @unsafe.Pointer key;  // Must be in first position.  Write nil to indicate iteration end (see cmd/compile/internal/walk/range.go).
     internal @unsafe.Pointer elem; // Must be in second position (see cmd/compile/internal/walk/range.go).
-    internal ж<abiꓸMapType> typ;
-    internal ж<ΔMap> m;
+    internal ж<abi.MapType> typ;
+    internal ж<Map> m;
     // Randomize iteration order by starting iteration at a random slot
     // offset. The offset into the directory uses a separate offset, as it
     // must adjust when the directory grows.
@@ -684,7 +684,7 @@ partial struct Iter {
 }
 
 // Init initializes Iter for iteration.
-public static void Init(this ref Iter it, ж<abiꓸMapType> Ꮡtyp, ж<ΔMap> Ꮡm) {
+internal static void Init⁔(/*this*/ ref Iter it, ж<abi.MapType> Ꮡtyp, ж<Map> Ꮡm) {
     ref var typ = ref Ꮡtyp.DerefOrNull();
     ref var m = ref Ꮡm.DerefOrNull();
 
@@ -711,19 +711,19 @@ public static void Init(this ref Iter it, ж<abiꓸMapType> Ꮡtyp, ж<ΔMap> �
     it.clearSeq = m.clearSeq;
 }
 
-public static bool Initialized(this ref Iter it) {
+internal static bool Initialized⁔(/*this*/ ref Iter it) {
     return it.typ != nil;
 }
 
 // Map returns the map this iterator is iterating over.
-public static ж<ΔMap> Map(this ref Iter it) {
+internal static ж<Map> Map⁔(/*this*/ ref Iter it) {
     return it.m;
 }
 
 // Key returns a pointer to the current key. nil indicates end of iteration.
 //
 // Must not be called prior to Next.
-public static @unsafe.Pointer Key(this ref Iter it) {
+internal static @unsafe.Pointer Key⁔(/*this*/ ref Iter it) {
     return it.key;
 }
 
@@ -731,11 +731,11 @@ public static @unsafe.Pointer Key(this ref Iter it) {
 // iteration.
 //
 // Must not be called prior to Next.
-public static @unsafe.Pointer Elem(this ref Iter it) {
+internal static @unsafe.Pointer Elem⁔(/*this*/ ref Iter it) {
     return it.elem;
 }
 
-internal static void nextDirIdx(this ref Iter it) {
+internal static void nextDirIdx⁔(/*this*/ ref Iter it) {
     // Skip other entries in the directory that refer to the same
     // logical table. There are two cases of this:
     //
@@ -771,7 +771,7 @@ internal static void nextDirIdx(this ref Iter it) {
 
 // Return the appropriate key/elem for key at slotIdx index within it.group, if
 // any.
-internal static (@unsafe.Pointer, @unsafe.Pointer, bool) grownKeyElem(this ref Iter it, @unsafe.Pointer key, uintptr slotIdx) {
+internal static (@unsafe.Pointer, @unsafe.Pointer, bool) grownKeyElem⁔(/*this*/ ref Iter it, @unsafe.Pointer key, uintptr slotIdx) {
     var (newKey, newElem, ok) = it.m.getWithKey(it.typ, key);
     if (!ok) {
         // Key has likely been deleted, and
@@ -798,9 +798,9 @@ internal static (@unsafe.Pointer, @unsafe.Pointer, bool) grownKeyElem(this ref I
         // need to return anything added after
         // clear.
         if (it.clearSeq == it.m.clearSeq && !(~it.typ).Key.Equal(key, key)) {
-            @unsafe.Pointer elem = (uintptr)it.group.elem(it.typ, slotIdx);
+            @unsafe.Pointer elem = it.group.elem(it.typ, slotIdx);
             if (it.typ.IndirectElem()) {
-                elem = ((ж<@unsafe.Pointer>)(uintptr)(elem)).Value;
+                elem = @unsafe.Pointer.LoadWord((@unsafe.Pointer.To<@unsafe.Pointer>(elem)));
             }
             return (key, elem, true);
         }
@@ -823,7 +823,7 @@ private static readonly @string concurrentMapIterationˢᵇ = "concurrent map it
 // the mutations will be visible to the iteration.
 //
 // Init must be called prior to Next.
-public static void Next(this ref Iter it) {
+internal static void Next⁔(/*this*/ ref Iter it) {
     if (it.m == nil) {
         // Map was empty at Iter.Init.
         it.key = default;
@@ -846,9 +846,9 @@ public static void Next(this ref Iter it) {
                 continue;
             }
 
-            @unsafe.Pointer key = (uintptr)it.group.key(it.typ, k);
+            @unsafe.Pointer key = it.group.key(it.typ, k);
             if (it.typ.IndirectKey()) {
-                key = ((ж<@unsafe.Pointer>)(uintptr)(key)).Value;
+                key = @unsafe.Pointer.LoadWord((@unsafe.Pointer.To<@unsafe.Pointer>(key)));
             }
 
             // As below, if we have grown to a full map since Init,
@@ -863,9 +863,9 @@ public static void Next(this ref Iter it) {
                 if (!ok) {
                     // See comment below.
                     if (it.clearSeq == it.m.clearSeq && !(~it.typ).Key.Equal(key, key)) {
-                        elem = (uintptr)it.group.elem(it.typ, k);
+                        elem = it.group.elem(it.typ, k);
                         if (it.typ.IndirectElem()) {
-                            elem = ((ж<@unsafe.Pointer>)(uintptr)(elem)).Value;
+                            elem = @unsafe.Pointer.LoadWord((@unsafe.Pointer.To<@unsafe.Pointer>(elem)));
                         }
                     } else {
                         continue;
@@ -875,9 +875,9 @@ public static void Next(this ref Iter it) {
                     elem = newElem;
                 }
             } else {
-                elem = (uintptr)it.group.elem(it.typ, k);
+                elem = it.group.elem(it.typ, k);
                 if (it.typ.IndirectElem()) {
-                    elem = ((ж<@unsafe.Pointer>)(uintptr)(elem)).Value;
+                    elem = @unsafe.Pointer.LoadWord((@unsafe.Pointer.To<@unsafe.Pointer>(elem)));
                 }
             }
 
@@ -989,9 +989,9 @@ public static void Next(this ref Iter it) {
         if (((ctrl)(it.group.ctrls().get(slotIdx) & ctrlEmpty)) == 0) {
             // Slot full.
 
-            @unsafe.Pointer key = (uintptr)it.group.key(it.typ, slotIdx);
+            @unsafe.Pointer key = it.group.key(it.typ, slotIdx);
             if (it.typ.IndirectKey()) {
-                key = ((ж<@unsafe.Pointer>)(uintptr)(key)).Value;
+                key = @unsafe.Pointer.LoadWord((@unsafe.Pointer.To<@unsafe.Pointer>(key)));
             }
 
             var grown = it.tab.index == -1;
@@ -1008,9 +1008,9 @@ public static void Next(this ref Iter it) {
                     elem = newElem;
                 }
             } else {
-                elem = (uintptr)it.group.elem(it.typ, slotIdx);
+                elem = it.group.elem(it.typ, slotIdx);
                 if (it.typ.IndirectElem()) {
-                    elem = ((ж<@unsafe.Pointer>)(uintptr)(elem)).Value;
+                    elem = @unsafe.Pointer.LoadWord((@unsafe.Pointer.To<@unsafe.Pointer>(elem)));
                 }
             }
 
@@ -1082,9 +1082,9 @@ next:
                 slotIdxΔ1 = i;
             }
 
-            @unsafe.Pointer key = (uintptr)it.group.key(it.typ, slotIdxΔ1);
+            @unsafe.Pointer key = it.group.key(it.typ, slotIdxΔ1);
             if (it.typ.IndirectKey()) {
-                key = ((ж<@unsafe.Pointer>)(uintptr)(key)).Value;
+                key = @unsafe.Pointer.LoadWord((@unsafe.Pointer.To<@unsafe.Pointer>(key)));
             }
 
             // If the table has changed since the last
@@ -1123,9 +1123,9 @@ next:
                     elem = newElem;
                 }
             } else {
-                elem = (uintptr)it.group.elem(it.typ, slotIdxΔ1);
+                elem = it.group.elem(it.typ, slotIdxΔ1);
                 if (it.typ.IndirectElem()) {
-                    elem = ((ж<@unsafe.Pointer>)(uintptr)(elem)).Value;
+                    elem = @unsafe.Pointer.LoadWord((@unsafe.Pointer.To<@unsafe.Pointer>(elem)));
                 }
             }
 
@@ -1158,7 +1158,7 @@ next:
 // Replaces the table with one larger table or two split tables to fit more
 // entries. Since the table is replaced, t is now stale and should not be
 // modified.
-internal static void rehash(this ж<table> Ꮡt, ж<abiꓸMapType> typ, ж<ΔMap> m) {
+internal static void rehash⁔(/*this*/ ж<table> Ꮡt, ж<abi.MapType> typ, ж<Map> m) {
     ref var t = ref Ꮡt.DerefOrNull();
 
     // TODO(prattmic): SwissTables typically perform a "rehash in place"
@@ -1194,7 +1194,7 @@ internal static uintptr localDepthMask(uint8 localDepth) {
 }
 
 // split the table into two, installing the new tables in the map directory.
-internal static void split(this ж<table> Ꮡt, ж<abiꓸMapType> Ꮡtyp, ж<ΔMap> Ꮡm) {
+internal static void split⁔(/*this*/ ж<table> Ꮡt, ж<abi.MapType> Ꮡtyp, ж<Map> Ꮡm) {
     ref var t = ref Ꮡt.DerefOrNull();
     ref var typ = ref Ꮡtyp.DerefOrNull();
     ref var m = ref Ꮡm.DerefOrNull();
@@ -1217,14 +1217,14 @@ internal static void split(this ж<table> Ꮡt, ж<abiꓸMapType> Ꮡtyp, ж<ΔM
                 continue;
             }
 
-            @unsafe.Pointer key = (uintptr)g.key(Ꮡtyp, j);
+            @unsafe.Pointer key = g.key(Ꮡtyp, j);
             if (typ.IndirectKey()) {
-                key = ((ж<@unsafe.Pointer>)(uintptr)(key)).Value;
+                key = @unsafe.Pointer.LoadWord((@unsafe.Pointer.To<@unsafe.Pointer>(key)));
             }
 
-            @unsafe.Pointer elem = (uintptr)g.elem(Ꮡtyp, j);
+            @unsafe.Pointer elem = g.elem(Ꮡtyp, j);
             if (typ.IndirectElem()) {
-                elem = ((ж<@unsafe.Pointer>)(uintptr)(elem)).Value;
+                elem = @unsafe.Pointer.LoadWord((@unsafe.Pointer.To<@unsafe.Pointer>(elem)));
             }
 
             var hash = typ.Hasher(key, m.seed);
@@ -1246,7 +1246,7 @@ internal static void split(this ж<table> Ꮡt, ж<abiꓸMapType> Ꮡtyp, ж<ΔM
 // and uncheckedPutting each element of the table into the new table (we know
 // that no insertion here will Put an already-present value), and discard the
 // old table.
-internal static void grow(this ref table t, ж<abiꓸMapType> Ꮡtyp, ж<ΔMap> Ꮡm, uint16 newCapacity) {
+internal static void grow⁔(/*this*/ ref table t, ж<abi.MapType> Ꮡtyp, ж<Map> Ꮡm, uint16 newCapacity) {
     ref var typ = ref Ꮡtyp.DerefOrNull();
     ref var m = ref Ꮡm.DerefOrNull();
 
@@ -1261,14 +1261,14 @@ internal static void grow(this ref table t, ж<abiꓸMapType> Ꮡtyp, ж<ΔMap> 
                     continue;
                 }
 
-                @unsafe.Pointer key = (uintptr)g.key(Ꮡtyp, j);
+                @unsafe.Pointer key = g.key(Ꮡtyp, j);
                 if (typ.IndirectKey()) {
-                    key = ((ж<@unsafe.Pointer>)(uintptr)(key)).Value;
+                    key = @unsafe.Pointer.LoadWord((@unsafe.Pointer.To<@unsafe.Pointer>(key)));
                 }
 
-                @unsafe.Pointer elem = (uintptr)g.elem(Ꮡtyp, j);
+                @unsafe.Pointer elem = g.elem(Ꮡtyp, j);
                 if (typ.IndirectElem()) {
-                    elem = ((ж<@unsafe.Pointer>)(uintptr)(elem)).Value;
+                    elem = @unsafe.Pointer.LoadWord((@unsafe.Pointer.To<@unsafe.Pointer>(elem)));
                 }
 
                 var hash = typ.Hasher(key, m.seed);
@@ -1310,13 +1310,13 @@ internal static probeSeq makeProbeSeq(uintptr hash, uint64 mask) {
     );
 }
 
-internal static probeSeq next(this probeSeq s) {
+internal static probeSeq next⁔(/*this*/ probeSeq s) {
     s.index++;
     s.offset = (s.offset + s.index) & s.mask;
     return s;
 }
 
-internal static ж<table> clone(this ж<table> Ꮡt, ж<abiꓸMapType> typ) {
+internal static ж<table> clone⁔(/*this*/ ж<table> Ꮡt, ж<abi.MapType> typ) {
     ref var t = ref Ꮡt.DerefOrNull();
 
     // Shallow copy the table structure.

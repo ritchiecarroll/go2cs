@@ -7,10 +7,13 @@
     <LangVersion Condition="'$(LangVersion)'==''">14</LangVersion>
     <Nullable>enable</Nullable>
     <RootNamespace>go2cs.Tests</RootNamespace>
+    <!-- CS1685: go2cs-gen's internal netstandard2.0 RuntimeHelpers shim (GetSubArray) is visible here through its
+         InternalsVisibleTo grant beside the BCL type; the compiler binds the shim, which behaves identically. -->
+    <NoWarn>$(NoWarn);CS1685</NoWarn>
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="16.5.0" />
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.12.0" />
     <PackageReference Include="MSTest.TestAdapter" Version="2.1.0" />
     <PackageReference Include="MSTest.TestFramework" Version="2.1.0" />
     <PackageReference Include="Microsoft.CodeAnalysis.CSharp" Version="4.14.0" />
@@ -20,6 +23,8 @@
     <!-- Referenced as a plain library, NOT as an analyzer: these tests exercise the
          generator's identifier helpers directly. -->
     <ProjectReference Include="..\..\gen\go2cs-gen\go2cs-gen.csproj" />
+    <!-- ArrayFamilyGeneratorTests: the inline-array family generator, run directly. -->
+    <ProjectReference Include="..\..\gen\go2cs-arrays-gen\go2cs-arrays-gen.csproj" />
     <!-- The real golib: GoTypeDefinitionCommentTests compiles converted declarations plus the
          generator's output against it, so "a deleted definition comment fails the build" is read
          from the compiler's own verdict, not inferred from the generated text. Aliased: golib and

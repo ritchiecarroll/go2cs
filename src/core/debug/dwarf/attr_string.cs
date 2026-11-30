@@ -259,7 +259,7 @@ private static readonly @string _Attr_nameᵇ = "SiblingLocationNameOrderingByte
     [140] = _Attr_name[1171..1183]
 }; }
 
-public static @string String(this Attr i) {
+internal static @string String⁔(/*this*/ Attr i) {
     var (str, ok) = _Attr_map[i, ꟷ]; if (ok) {
         return str;
     }

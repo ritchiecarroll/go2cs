@@ -9,7 +9,7 @@ partial struct node {
 }
 
 internal static slice<ж<node>> collect(this ж<node> Ꮡc, slice<ж<node>> chain) {
-    @string describe() => Ꮡc.Value.name;
+    [GoFunc("(*node).collect.func1")] @string describe() => Ꮡc.Value.name;
 
     slice<ж<node>> toCheck = default;
     toCheck = append(toCheck, Ꮡc);
@@ -30,7 +30,7 @@ internal static ж<node> firstOr(this ж<node> Ꮡc, slice<ж<node>> chain) {
     return Ꮡc;
 }
 
-internal static void Main() {
+internal static void main() {
     var root = Ꮡ(new node(name: "root"));
     var a = Ꮡ(new node(name: "a"));
     var b = Ꮡ(new node(name: "b"));

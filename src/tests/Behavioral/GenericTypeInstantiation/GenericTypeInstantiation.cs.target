@@ -19,7 +19,7 @@ public static void Push<T>(this ref Stack<T> s, T element)
 public static (T, bool) Pop<T>(this ref Stack<T> s)
     where T : /* ~int | ~string */ IAdditionOperators<T, T, T>, IEqualityOperators<T, T, bool>, IComparisonOperators<T, T, bool>, new()
 {
-    T zero = GoZero<T>();
+    T zero = builtin.GoZero<T>();
     if (len(s.elements) == 0) {
         return (zero, false);
     }
@@ -49,7 +49,7 @@ internal static bool consume<K, V>(Seq2Like<K, V> s, K k, V v) {
 }
 
 internal static @string describe<T>(@string label) {
-    T zero = GoZero<T>();
+    T zero = builtin.GoZero<T>();
     _ = zero;
     return label;
 }
@@ -59,7 +59,7 @@ private static readonly @string helloˢ = "hello"u8;
 private static readonly @string worldˢ = "world"u8;
 private static readonly @string fourˢ = "four"u8;
 
-internal static void Main() {
+internal static void main() {
     var intStack = new Stack<nint>();
     intStack.Push(10);
     intStack.Push(20);
@@ -72,7 +72,7 @@ internal static void Main() {
     var (text, _) = stringStack.Pop();
     fmt.Printf("Popped from string stack: %s\n"u8, text);
 
-    var pair = new Seq2Like<@string, nint>((@string k, nint v) => len(k) == v);
+    var pair = new Seq2Like<@string, nint>([GoFunc("main.func1")] (@string k, nint v) => len(k) == v);
     fmt.Println(consume(pair, fourˢ, 4), pair("nope", 3));
 
     fmt.Println(describe<fmt.Stringer>("stringer"));

@@ -12,7 +12,7 @@ partial struct Ord2<T>
     public T V;
 }
 
-public static bool Below<T>(this Ord2<T> o, T t)
+internal static bool Below⁔<T>(/*this*/ Ord2<T> o, T t)
     where T : Lesser<T>
 { return o.V.Less(t); }
 
@@ -26,7 +26,7 @@ partial struct Ord<T>
     public T V;
 }
 
-public static bool Below<T>(this Ord<T> o, T t)
+internal static bool Below⁔<T>(/*this*/ Ord<T> o, T t)
     where T : Ord_T<T>
 { return o.V.Less(t); }
 

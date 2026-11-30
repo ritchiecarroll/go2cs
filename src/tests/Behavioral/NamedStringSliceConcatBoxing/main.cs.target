@@ -42,9 +42,7 @@ internal static void show(@string label, any v) {
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 private static readonly @string abcdefˢ = "abcdef"u8;
 
-internal static void Main() {
-    var itemsᴷ = new stackAppend<any>();
-
+internal static void main() {
     foreach (var (_, v) in range(slice<any>([(json.Number)(@string)"1", (json.Number)(@string)"-2.5"]))) {
         show("negate", negate(v));
     }
@@ -62,7 +60,7 @@ internal static void Main() {
     show("var", boxed);
 
     var items = slice<any>([t[3..], "x"u8 + t]);
-    items = append(itemsᴷ, items, (any)(t[..1] + "y"u8));
+    items = append(items, (any)(t[..1] + "y"u8));
     foreach (var (i, item) in range(items)) {
         show(fmt.Sprint("item ", i), item);
     }

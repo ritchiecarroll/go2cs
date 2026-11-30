@@ -10,7 +10,7 @@ partial struct Pair<T> {
     public nint B;
 }
 
-public static T First<T>(this Pair<T> p) { return p.A; }
+internal static T First⁔<T>(/*this*/ Pair<T> p) { return p.A; }
 
 partial struct Q /*Pair<nint>*/;
 

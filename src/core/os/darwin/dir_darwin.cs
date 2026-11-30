@@ -16,7 +16,7 @@ partial struct dirInfo {
     internal uintptr dir; // Pointer to DIR structure from dirent.h
 }
 
-internal static void close(this ref dirInfo d) {
+internal static void close⁔(/*this*/ ref dirInfo d) {
     if (d.dir == 0) {
         return;
     }

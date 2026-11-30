@@ -21,11 +21,11 @@ partial struct queue {
     internal nint head, len;
 }
 
-internal static nint cap(this ref queue q) {
+internal static nint cap⁔(/*this*/ ref queue q) {
     return len(q.elems);
 }
 
-internal static void grow(this ref queue q) {
+internal static void grow⁔(/*this*/ ref queue q) {
     nint oldCap = q.cap();
     nint newCap = oldCap * 2;
     if (newCap == 0) {
@@ -40,34 +40,37 @@ internal static void grow(this ref queue q) {
     q.head = 0;
 }
 
-internal static void enqueue(this ref queue q, any e) {
-    if (q.len + 1 > q.cap()) {
+internal static void enqueue⁔(/*this*/ ref queue q, any e) {
+    var evalᴛ1 = q.cap();
+    if (q.len + 1 > evalᴛ1) {
         q.grow();
     }
-    nint i = rem((q.head + q.len), q.cap());
+    var evalᴛ2 = q.cap();
+    nint i = rem((q.head + q.len), evalᴛ2);
     q.elems[i] = e;
     q.len++;
 }
 
-internal static (any, bool) dequeue(this ref queue q) {
+internal static (any, bool) dequeue⁔(/*this*/ ref queue q) {
     if (q.len == 0) {
         return (default, false);
     }
     var e = q.elems[q.head];
     q.elems[q.head] = default;
-    q.head = rem((q.head + 1), q.cap());
+    var evalᴛ1 = q.cap();
+    q.head = rem((q.head + 1), evalᴛ1);
     q.len--;
     return (e, true);
 }
 
-internal static (any, bool) peek(this ref queue q) {
+internal static (any, bool) peek⁔(/*this*/ ref queue q) {
     if (q.len == 0) {
         return (default, false);
     }
     return (q.elems[q.head], true);
 }
 
-internal static void clear(this ref queue q) {
+internal static void clear⁔(/*this*/ ref queue q) {
     q = new queue();
 }
 

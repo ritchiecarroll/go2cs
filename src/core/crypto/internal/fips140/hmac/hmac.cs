@@ -44,10 +44,10 @@ partial struct HMAC {
     internal nint keyLen;
 }
 
-public static slice<byte> Sum(this ref HMAC h, slice<byte> @in) {
+internal static slice<byte> Sum⁔(/*this*/ ref HMAC h, slice<byte> @in) {
     // Per FIPS 140-3 IG C.M, key lengths below 112 bits are only allowed for
     // legacy use (i.e. verification only) and we don't support that. However,
-    // HKDF uses the HMAC key for the salt, which is allowed to be shorter.
+    // HKDF-Extract uses the HMAC key for the salt, which is allowed to be shorter.
     if (h.keyLen < 112 / 8 && !h.forHKDF) {
         fips140.RecordNonApproved();
     }
@@ -77,14 +77,14 @@ public static slice<byte> Sum(this ref HMAC h, slice<byte> @in) {
     return h.outer.Sum(@in.slice(0, origLen));
 }
 
-public static (nint n, error err) Write(this ref HMAC h, slice<byte> p) {
+internal static (nint n, error err) Write⁔(/*this*/ ref HMAC h, slice<byte> p) {
     return h.inner.Write(p);
 }
 
-public static nint Size(this ref HMAC h) { return h.outer.Size(); }
-public static nint BlockSize(this ref HMAC h) { return h.inner.BlockSize(); }
+internal static nint Size⁔(/*this*/ ref HMAC h) { return h.outer.Size(); }
+internal static nint BlockSize⁔(/*this*/ ref HMAC h) { return h.inner.BlockSize(); }
 
-public static void Reset(this ref HMAC h) {
+internal static void Reset⁔(/*this*/ ref HMAC h) {
     if (h.marshaled) {
         var errΔ1 = h.inner._<marshalable>().UnmarshalBinary(h.ipad); if (errΔ1 != nil) {
             throw panic(errΔ1);
@@ -142,17 +142,17 @@ partial struct errCloneUnsupported {
 private static ref readonly @string cryptoHmacHashDoesNotˢ => ref cryptoHmacHashDoesNotˢᵇ;
 private static readonly @string cryptoHmacHashDoesNotˢᵇ = "crypto/hmac: hash does not support hash.Cloner"u8;
 
-internal static @string Error(this errCloneUnsupported e) {
+internal static @string Error⁔(/*this*/ errCloneUnsupported e) {
     return cryptoHmacHashDoesNotˢ;
 }
 
-internal static error Unwrap(this errCloneUnsupported e) {
+internal static error Unwrap⁔(/*this*/ errCloneUnsupported e) {
     return errors.ErrUnsupported;
 }
 
 // Clone implements [hash.Cloner] if the underlying hash does.
 // Otherwise, it returns an error wrapping [errors.ErrUnsupported].
-public static (hash.Cloner, error) Clone(this ref HMAC h) {
+internal static (hash.Cloner, error) Clone⁔(/*this*/ ref HMAC h) {
     ref var r = ref heap<HMAC>(h, out var Ꮡr);
     var (ic, ok) = h.inner._<hash.Cloner>(ᐧ);
     if (!ok) {
@@ -179,14 +179,16 @@ public static ж<HMAC> New<H>(Func<H> h, slice<byte> key)
     where H : hash.Hash
 {
     var hm = Ꮡ(new HMAC(keyLen: len(key)));
-    hm.outer = h();
-    hm.inner = h();
+    var evalᴛ1 = h();
+    hm.outer = evalᴛ1;
+    var evalᴛ2 = h();
+    hm.inner = evalᴛ2;
     var unique = true;
     var hmʗ1 = hm;
-    func(() => {
+    func([GoFunc("New[...].func1")] () => {
         GoFrame ᒐ = default;
         try {
-            defer(() => {
+            defer([GoFunc("New[...].func1.1")] () => {
                 // The comparison might panic if the underlying types are not comparable.
                 _ = recover();
             }, ref ᒐ);

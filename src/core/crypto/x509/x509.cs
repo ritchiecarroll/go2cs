@@ -42,9 +42,9 @@ using url = go.net.url_package;
 using strconv = strconv_package;
 using time = time_package;
 using unicode = unicode_package;
-// blank import: go.crypto.sha1_package (side effects only; no using emitted — a `using _` alias hijacks C# discards)
-// blank import: go.crypto.sha256_package (side effects only; no using emitted — a `using _` alias hijacks C# discards)
-// blank import: go.crypto.sha512_package (side effects only; no using emitted — a `using _` alias hijacks C# discards)
+// import _ "crypto/sha1" (init forced in ImportInitializers)
+// import _ "crypto/sha256" (init forced in ImportInitializers)
+// import _ "crypto/sha512" (init forced in ImportInitializers)
 using cryptobyte = vendor.golang.org.x.crypto.cryptobyte_package;
 using cryptobyte_asn1 = vendor.golang.org.x.crypto.cryptobyte.asn1_package;
 using encoding;
@@ -87,7 +87,7 @@ public static (any pub, error err) ParsePKIXPublicKey(slice<byte> derBytes) {
             return (default, errors.New(x509FailedToParsePublicˢ2));
         }
         return (default, errΔ1);
-    } else if (builtin.len(rest) != 0) {
+    } else if (len(rest) != 0) {
         return (default, errors.New(x509TrailingDataAfterAsnˢ));
     }
     return parsePublicKey(ref pki);
@@ -136,7 +136,7 @@ internal static (slice<byte> publicKeyBytes, pkix.AlgorithmIdentifier publicKeyA
         publicKeyAlgorithm.Algorithm = oidPublicKeyEd25519;
         break;
     }
-    case ж<ecdhꓸPublicKey> pubΔ1: {
+    case ж<ecdh.PublicKey> pubΔ1: {
         publicKeyBytes = pubΔ1.Bytes();
         if (AreEqual(pubΔ1.Curve(), ecdh.X25519())) {
             publicKeyAlgorithm.Algorithm = oidPublicKeyX25519;
@@ -185,7 +185,7 @@ public static (slice<byte>, error) MarshalPKIXPublicKey(any pub) {
         Algo: publicKeyAlgorithm,
         BitString: new asn1.BitString(
             Bytes: publicKeyBytes,
-            BitLength: 8 * builtin.len(publicKeyBytes)
+            BitLength: 8 * len(publicKeyBytes)
         )
     );
 
@@ -203,7 +203,7 @@ partial struct certificate {
 public partial struct tbsCertificate {
     public asn1.RawContent Raw;
     public nint Version; /*`asn1:"optional,explicit,default:0,tag:0"`*/
-    public ж<bigꓸInt> SerialNumber;
+    public ж<big.Int> SerialNumber;
     public pkix.AlgorithmIdentifier SignatureAlgorithm;
     public asn1.RawValue Issuer;
     public validity Validity;
@@ -215,7 +215,7 @@ public partial struct tbsCertificate {
 }
 
 partial struct dsaAlgorithmParameters {
-    public ж<bigꓸInt> P, Q, G;
+    public ж<big.Int> P, Q, G;
 }
 
 public partial struct validity {
@@ -254,7 +254,7 @@ public static SignatureAlgorithm SHA384WithRSAPSS => 14;
 public static SignatureAlgorithm SHA512WithRSAPSS => 15;
 public static SignatureAlgorithm PureEd25519 => 16;
 
-internal static bool isRSAPSS(this SignatureAlgorithm algo) {
+internal static bool isRSAPSS⁔(/*this*/ SignatureAlgorithm algo) {
     foreach (var (_, details) in range(signatureAlgorithmDetails)) {
         if (details.algo == algo) {
             return details.isRSAPSS;
@@ -263,7 +263,7 @@ internal static bool isRSAPSS(this SignatureAlgorithm algo) {
     return false;
 }
 
-internal static crypto.Hash hashFunc(this SignatureAlgorithm algo) {
+internal static crypto.Hash hashFunc⁔(/*this*/ SignatureAlgorithm algo) {
     foreach (var (_, details) in range(signatureAlgorithmDetails)) {
         if (details.algo == algo) {
             return details.hash;
@@ -272,7 +272,7 @@ internal static crypto.Hash hashFunc(this SignatureAlgorithm algo) {
     return (crypto.Hash)0;
 }
 
-public static @string String(this SignatureAlgorithm algo) {
+internal static @string String⁔(/*this*/ SignatureAlgorithm algo) {
     foreach (var (_, details) in range(signatureAlgorithmDetails)) {
         if (details.algo == algo) {
             return details.name;
@@ -296,8 +296,8 @@ internal static array<@string> publicKeyAlgoName = new golib.SparseArray<@string
     [(int)Ed25519] = "Ed25519"
 }.array(5);
 
-public static @string String(this PublicKeyAlgorithm algo) {
-    if (0 < algo && (nint)algo < builtin.len(publicKeyAlgoName)) {
+internal static @string String⁔(/*this*/ PublicKeyAlgorithm algo) {
+    if (0 < algo && (nint)algo < len(publicKeyAlgoName)) {
         return publicKeyAlgoName[algo];
     }
     return strconv.Itoa((nint)algo);
@@ -434,7 +434,7 @@ internal static SignatureAlgorithm getSignatureAlgorithmFromAI(pkix.AlgorithmIde
     if (ai.Algorithm.Equal(oidSignatureEd25519)) {
         // RFC 8410, Section 3
         // > For all of the OIDs, the parameters MUST be absent.
-        if (builtin.len(ai.Parameters.FullBytes) != 0) {
+        if (len(ai.Parameters.FullBytes) != 0) {
             return UnknownSignatureAlgorithm;
         }
     }
@@ -470,7 +470,7 @@ internal static SignatureAlgorithm getSignatureAlgorithmFromAI(pkix.AlgorithmIde
     // message hash function (as recommended in RFC 3447, Section 8.1), that the
     // salt length matches the hash length, and that the trailer field has the
     // default value.
-    if ((builtin.len(@params.Hash.Parameters.FullBytes) != 0 && !bytes.Equal(@params.Hash.Parameters.FullBytes, asn1.NullBytes)) || !@params.MGF.Algorithm.Equal(oidMGF1) || !mgf1HashFunc.Algorithm.Equal(@params.Hash.Algorithm) || (builtin.len(mgf1HashFunc.Parameters.FullBytes) != 0 && !bytes.Equal(mgf1HashFunc.Parameters.FullBytes, asn1.NullBytes)) || @params.TrailerField != 1) {
+    if ((len(@params.Hash.Parameters.FullBytes) != 0 && !bytes.Equal(@params.Hash.Parameters.FullBytes, asn1.NullBytes)) || !@params.MGF.Algorithm.Equal(oidMGF1) || !mgf1HashFunc.Algorithm.Equal(@params.Hash.Algorithm) || (len(mgf1HashFunc.Parameters.FullBytes) != 0 && !bytes.Equal(mgf1HashFunc.Parameters.FullBytes, asn1.NullBytes)) || @params.TrailerField != 1) {
         return UnknownSignatureAlgorithm;
     }
 
@@ -587,7 +587,7 @@ internal static (asn1.ObjectIdentifier, bool) oidFromNamedCurve(elliptic.Curve c
     return (default, false);
 }
 
-internal static (asn1.ObjectIdentifier, bool) oidFromECDHCurve(ecdhꓸCurve curve) {
+internal static (asn1.ObjectIdentifier, bool) oidFromECDHCurve(ecdh.Curve curve) {
     switch (curve) {
     case var ᴛ when AreEqual(ᴛ, ecdh.X25519()): {
         return (oidPublicKeyX25519, true);
@@ -715,7 +715,7 @@ internal static (asn1.ObjectIdentifier oid, bool ok) oidFromExtKeyUsage(ExtKeyUs
 }
 
 // OID returns the ASN.1 object identifier of the EKU.
-public static ΔOID OID(this ExtKeyUsage eku) {
+internal static OID OID⁔(/*this*/ ExtKeyUsage eku) {
     var (asn1OID, ok) = oidFromExtKeyUsage(eku);
     if (!ok) {
         throw panic("x509: internal error: known ExtKeyUsage has no OID");
@@ -739,7 +739,7 @@ partial struct Certificate {
     public PublicKeyAlgorithm PublicKeyAlgorithm;
     public any PublicKey;
     public nint Version;
-    public ж<bigꓸInt> SerialNumber;
+    public ж<big.Int> SerialNumber;
     public pkix.Name Issuer;
     public pkix.Name Subject;
     public time.Time NotBefore, NotAfter; // Validity bounds.
@@ -823,7 +823,7 @@ partial struct Certificate {
     // See CreateCertificate for context about how this field and the PolicyIdentifiers field
     // interact.
     // In Go 1.22, encoding/gob cannot handle and ignores this field.
-    public slice<ΔOID> Policies;
+    public slice<OID> Policies;
     // InhibitAnyPolicy and InhibitAnyPolicyZero indicate the presence and value
     // of the inhibitAnyPolicy extension.
     //
@@ -890,10 +890,10 @@ partial struct Certificate {
 partial struct PolicyMapping {
     // IssuerDomainPolicy contains a policy OID the issuing certificate considers
     // equivalent to SubjectDomainPolicy in the subject certificate.
-    public ΔOID IssuerDomainPolicy;
+    public OID IssuerDomainPolicy;
     // SubjectDomainPolicy contains a OID the issuing certificate considers
     // equivalent to IssuerDomainPolicy in the subject certificate.
-    public ΔOID SubjectDomainPolicy;
+    public OID SubjectDomainPolicy;
 }
 
 // ErrUnsupportedAlgorithm results from attempting to perform an operation that
@@ -904,7 +904,7 @@ public static error ErrUnsupportedAlgorithm = errors.New("x509: cannot verify si
 // generate the signature is not secure, and the signature has been rejected.
 partial struct InsecureAlgorithmError /*num:nint*/;
 
-public static @string Error(this InsecureAlgorithmError e) {
+internal static @string Error⁔(/*this*/ InsecureAlgorithmError e) {
     return fmt.Sprintf("x509: cannot verify signature: insecure algorithm %v"u8, (SignatureAlgorithm)(nint)e);
 }
 
@@ -918,11 +918,11 @@ partial struct ConstraintViolationError {
 internal static ref readonly @string x509InvalidSignatureˢ => ref x509InvalidSignatureˢᵇ;
 private static readonly @string x509InvalidSignatureˢᵇ = "x509: invalid signature: parent certificate cannot sign this kind of certificate"u8;
 
-public static @string Error(this ConstraintViolationError _) {
+internal static @string Error⁔(/*this*/ ConstraintViolationError _) {
     return x509InvalidSignatureˢ;
 }
 
-public static bool Equal(this ж<Certificate> Ꮡc, ж<Certificate> Ꮡother) {
+internal static bool Equal⁔(/*this*/ ж<Certificate> Ꮡc, ж<Certificate> Ꮡother) {
     ref var c = ref Ꮡc.DerefOrNull();
     ref var other = ref Ꮡother.DerefOrNull();
 
@@ -932,7 +932,7 @@ public static bool Equal(this ж<Certificate> Ꮡc, ж<Certificate> Ꮡother) {
     return bytes.Equal(c.Raw, other.Raw);
 }
 
-internal static bool hasSANExtension(this ref Certificate c) {
+internal static bool hasSANExtension⁔(/*this*/ ref Certificate c) {
     return oidInExtensions(oidExtensionSubjectAltName, c.Extensions);
 }
 
@@ -940,7 +940,7 @@ internal static bool hasSANExtension(this ref Certificate c) {
 //
 // This is a low-level API that performs very limited checks, and not a full
 // path verifier. Most users should use [Certificate.Verify] instead.
-public static error CheckSignatureFrom(this ref Certificate c, ж<Certificate> Ꮡparent) {
+internal static error CheckSignatureFrom⁔(/*this*/ ref Certificate c, ж<Certificate> Ꮡparent) {
     ref var parent = ref Ꮡparent.DerefOrNull();
 
     // RFC 5280, 4.2.1.9:
@@ -970,15 +970,15 @@ public static error CheckSignatureFrom(this ref Certificate c, ж<Certificate> �
 //
 // [MD5WithRSA] signatures are rejected, while [SHA1WithRSA] and [ECDSAWithSHA1]
 // signatures are currently accepted.
-public static error CheckSignature(this ref Certificate c, SignatureAlgorithm algo, slice<byte> signed, slice<byte> signature) {
+internal static error CheckSignature⁔(/*this*/ ref Certificate c, SignatureAlgorithm algo, slice<byte> signed, slice<byte> signature) {
     return checkSignature(algo, signed, signature, c.PublicKey, true);
 }
 
-internal static bool hasNameConstraints(this ref Certificate c) {
+internal static bool hasNameConstraints⁔(/*this*/ ref Certificate c) {
     return oidInExtensions(oidExtensionNameConstraints, c.Extensions);
 }
 
-internal static slice<byte> getSANExtension(this ref Certificate c) {
+internal static slice<byte> getSANExtension⁔(/*this*/ ref Certificate c) {
     foreach (var (_, e) in range(c.Extensions)) {
         if (e.Id.Equal(oidExtensionSubjectAltName)) {
             return e.Value;
@@ -1013,17 +1013,16 @@ internal static error /*err*/ checkSignature(SignatureAlgorithm algo, slice<byte
         }
     }
 
-    var exprᴛ1 = hashType;
     var matchᴛ1 = false;
-    if (exprᴛ1 == ((crypto.Hash)0)) { matchᴛ1 = true;
+    if (hashType == ((crypto.Hash)0)) { matchᴛ1 = true;
         if (pubKeyAlgo != Ed25519) {
             return ErrUnsupportedAlgorithm;
         }
     }
-    else if (exprᴛ1 == crypto.MD5) { matchᴛ1 = true;
+    else if (hashType == crypto.MD5) { matchᴛ1 = true;
         return ((InsecureAlgorithmError)(nint)algo);
     }
-    else if (exprᴛ1 == crypto.SHA1) { matchᴛ1 = true;
+    else if (hashType == crypto.SHA1) { matchᴛ1 = true;
         // SHA-1 signatures are only allowed for CRLs and CSRs.
         if (!allowSHA1) {
             return ((InsecureAlgorithmError)(nint)algo);
@@ -1075,11 +1074,12 @@ internal static error /*err*/ checkSignature(SignatureAlgorithm algo, slice<byte
 // CheckCRLSignature checks that the signature in crl is from c.
 //
 // Deprecated: Use [RevocationList.CheckSignatureFrom] instead.
-public static error CheckCRLSignature(this ref Certificate c, ж<pkix.CertificateList> Ꮡcrl) {
+internal static error CheckCRLSignature⁔(/*this*/ ref Certificate c, ж<pkix.CertificateList> Ꮡcrl) {
     ref var crl = ref Ꮡcrl.DerefOrNull();
 
     SignatureAlgorithm algo = getSignatureAlgorithmFromAI(crl.SignatureAlgorithm);
-    return c.CheckSignature(algo, crl.TBSCertList.Raw, crl.SignatureValue.RightAlign());
+    var evalᴛ1 = crl.SignatureValue.RightAlign();
+    return c.CheckSignature(algo, crl.TBSCertList.Raw, evalᴛ1);
 }
 
 partial struct UnhandledCriticalExtension {
@@ -1089,7 +1089,7 @@ partial struct UnhandledCriticalExtension {
 internal static ref readonly @string x509UnhandledCriticalˢ => ref x509UnhandledCriticalˢᵇ;
 private static readonly @string x509UnhandledCriticalˢᵇ = "x509: unhandled critical extension"u8;
 
-public static @string Error(this UnhandledCriticalExtension h) {
+internal static @string Error⁔(/*this*/ UnhandledCriticalExtension h) {
     return x509UnhandledCriticalˢ;
 }
 
@@ -1138,10 +1138,10 @@ internal static byte reverseBitsInAByte(byte @in) {
 // most-significant bit in a byte to be the "first" bit. This convention
 // matches ASN.1, but differs from almost everything else.
 internal static nint asn1BitLength(slice<byte> bitString) {
-    nint bitLen = builtin.len(bitString) * 8;
+    nint bitLen = len(bitString) * 8;
 
-    foreach (var i in range(builtin.len(bitString))) {
-        var b = bitString[builtin.len(bitString) - i - 1];
+    foreach (var i in range(len(bitString))) {
+        var b = bitString[len(bitString) - i - 1];
 
         for (nuint bit = (nuint)0; bit < 8; bit++) {
             if ((byte)((b.Rsh(bit)) & 1) == 1) {
@@ -1244,7 +1244,7 @@ internal static (slice<pkix.Extension> ret, error err) buildCertExtensions(ref C
         n++;
     }
 
-    if ((builtin.len(template.ExtKeyUsage) > 0 || builtin.len(template.UnknownExtKeyUsage) > 0) && !oidInExtensions(oidExtensionExtendedKeyUsage, template.ExtraExtensions)) {
+    if ((len(template.ExtKeyUsage) > 0 || len(template.UnknownExtKeyUsage) > 0) && !oidInExtensions(oidExtensionExtendedKeyUsage, template.ExtraExtensions)) {
         (ret[n], err) = marshalExtKeyUsage(template.ExtKeyUsage, template.UnknownExtKeyUsage);
         if (err != nil) {
             return (default, err);
@@ -1260,7 +1260,7 @@ internal static (slice<pkix.Extension> ret, error err) buildCertExtensions(ref C
         n++;
     }
 
-    if (builtin.len(subjectKeyId) > 0 && !oidInExtensions(oidExtensionSubjectKeyId, template.ExtraExtensions)) {
+    if (len(subjectKeyId) > 0 && !oidInExtensions(oidExtensionSubjectKeyId, template.ExtraExtensions)) {
         ret[n].Id = oidExtensionSubjectKeyId;
         (ret[n].Value, err) = asn1.Marshal(subjectKeyId);
         if (err != nil) {
@@ -1269,7 +1269,7 @@ internal static (slice<pkix.Extension> ret, error err) buildCertExtensions(ref C
         n++;
     }
 
-    if (builtin.len(authorityKeyId) > 0 && !oidInExtensions(oidExtensionAuthorityKeyId, template.ExtraExtensions)) {
+    if (len(authorityKeyId) > 0 && !oidInExtensions(oidExtensionAuthorityKeyId, template.ExtraExtensions)) {
         ret[n].Id = oidExtensionAuthorityKeyId;
         (ret[n].Value, err) = asn1.Marshal(new authKeyId(authorityKeyId));
         if (err != nil) {
@@ -1278,7 +1278,7 @@ internal static (slice<pkix.Extension> ret, error err) buildCertExtensions(ref C
         n++;
     }
 
-    if ((builtin.len(template.OCSPServer) > 0 || builtin.len(template.IssuingCertificateURL) > 0) && !oidInExtensions(oidExtensionAuthorityInfoAccess, template.ExtraExtensions)) {
+    if ((len(template.OCSPServer) > 0 || len(template.IssuingCertificateURL) > 0) && !oidInExtensions(oidExtensionAuthorityInfoAccess, template.ExtraExtensions)) {
         ret[n].Id = oidExtensionAuthorityInfoAccess;
         slice<authorityInfoAccess> aiaValues = default;
         foreach (var (_, name) in range(template.OCSPServer)) {
@@ -1300,7 +1300,7 @@ internal static (slice<pkix.Extension> ret, error err) buildCertExtensions(ref C
         n++;
     }
 
-    if ((builtin.len(template.DNSNames) > 0 || builtin.len(template.EmailAddresses) > 0 || builtin.len(template.IPAddresses) > 0 || builtin.len(template.URIs) > 0) && !oidInExtensions(oidExtensionSubjectAltName, template.ExtraExtensions)) {
+    if ((len(template.DNSNames) > 0 || len(template.EmailAddresses) > 0 || len(template.IPAddresses) > 0 || len(template.URIs) > 0) && !oidInExtensions(oidExtensionSubjectAltName, template.ExtraExtensions)) {
         ret[n].Id = oidExtensionSubjectAltName;
         // From RFC 5280, Section 4.2.1.6:
         // “If the subject field contains an empty sequence ... then
@@ -1314,7 +1314,7 @@ internal static (slice<pkix.Extension> ret, error err) buildCertExtensions(ref C
     }
 
     var usePolicies = x509usepolicies.Value() != "0"u8;
-    if (((!usePolicies && builtin.len(template.PolicyIdentifiers) > 0) || (usePolicies && builtin.len(template.Policies) > 0)) && !oidInExtensions(oidExtensionCertificatePolicies, template.ExtraExtensions)) {
+    if (((!usePolicies && len(template.PolicyIdentifiers) > 0) || (usePolicies && len(template.Policies) > 0)) && !oidInExtensions(oidExtensionCertificatePolicies, template.ExtraExtensions)) {
         (ret[n], err) = marshalCertificatePolicies(template.Policies, template.PolicyIdentifiers);
         if (err != nil) {
             return (default, err);
@@ -1322,20 +1322,20 @@ internal static (slice<pkix.Extension> ret, error err) buildCertExtensions(ref C
         n++;
     }
 
-    if ((builtin.len(template.PermittedDNSDomains) > 0 || builtin.len(template.ExcludedDNSDomains) > 0 || builtin.len(template.PermittedIPRanges) > 0 || builtin.len(template.ExcludedIPRanges) > 0 || builtin.len(template.PermittedEmailAddresses) > 0 || builtin.len(template.ExcludedEmailAddresses) > 0 || builtin.len(template.PermittedURIDomains) > 0 || builtin.len(template.ExcludedURIDomains) > 0) && !oidInExtensions(oidExtensionNameConstraints, template.ExtraExtensions)) {
+    if ((len(template.PermittedDNSDomains) > 0 || len(template.ExcludedDNSDomains) > 0 || len(template.PermittedIPRanges) > 0 || len(template.ExcludedIPRanges) > 0 || len(template.PermittedEmailAddresses) > 0 || len(template.ExcludedEmailAddresses) > 0 || len(template.PermittedURIDomains) > 0 || len(template.ExcludedURIDomains) > 0) && !oidInExtensions(oidExtensionNameConstraints, template.ExtraExtensions)) {
         ret[n].Id = oidExtensionNameConstraints;
         ret[n].Critical = template.PermittedDNSDomainsCritical;
 
-        slice<byte> ipAndMask(ж<net.IPNet> ipNet) {
+        [GoFunc("buildCertExtensions.func1")] slice<byte> ipAndMask(ж<net.IPNet> ipNet) {
             var maskedIP = ipNet.IP.Mask(ipNet.Mask);
-            var ipAndMaskΔ1 = new slice<byte>(0, builtin.len(maskedIP) + builtin.len(ipNet.Mask));
+            var ipAndMaskΔ1 = new slice<byte>(0, len(maskedIP) + len(ipNet.Mask));
             ipAndMaskΔ1 = appendꓸꓸꓸ(ipAndMaskΔ1, maskedIP);
             ipAndMaskΔ1 = appendꓸꓸꓸ(ipAndMaskΔ1, ipNet.Mask);
             return ipAndMaskΔ1;
         }
 
         var ipAndMaskʗ1 = ipAndMask;
-        (slice<byte> der, error err) serialiseConstraints(slice<@string> dns, slice<ж<net.IPNet>> ips, slice<@string> emails, slice<@string> uriDomains) {
+        [GoFunc("buildCertExtensions.func2")] (slice<byte> der, error err) serialiseConstraints(slice<@string> dns, slice<ж<net.IPNet>> ips, slice<@string> emails, slice<@string> uriDomains) {
             error errΔ1 = default;
             ref var bΔ1 = ref heap(new cryptobyte.Builder(), out var ᏑbΔ1);
 
@@ -1344,8 +1344,8 @@ internal static (slice<pkix.Extension> ret, error err) buildCertExtensions(ref C
                     return (default, errΔ1);
                 }
 
-                ᏑbΔ1.AddASN1(cryptobyte_asn1.SEQUENCE, (ж<cryptobyte.Builder> bΔ2) => {
-                    bΔ2.AddASN1(((cryptobyte_asn1.Tag)2).ContextSpecific(), (ж<cryptobyte.Builder> bΔ3) => {
+                ᏑbΔ1.AddASN1(cryptobyte_asn1.SEQUENCE, [GoFunc("buildCertExtensions.func2.1")] (ж<cryptobyte.Builder> bΔ2) => {
+                    bΔ2.AddASN1(((cryptobyte_asn1.Tag)2).ContextSpecific(), [GoFunc("buildCertExtensions.func2.1.1")] (ж<cryptobyte.Builder> bΔ3) => {
                         bΔ3.AddBytes(slice<byte>(name));
                     });
                 });
@@ -1354,10 +1354,10 @@ internal static (slice<pkix.Extension> ret, error err) buildCertExtensions(ref C
             foreach (var (_, ipNet) in range(ips)) {
                 var ipAndMaskʗ2 = ipAndMaskʗ1;
                 var ipNetʗ1 = ipNet;
-                ᏑbΔ1.AddASN1(cryptobyte_asn1.SEQUENCE, (ж<cryptobyte.Builder> bΔ4) => {
+                ᏑbΔ1.AddASN1(cryptobyte_asn1.SEQUENCE, [GoFunc("buildCertExtensions.func2.2")] (ж<cryptobyte.Builder> bΔ4) => {
                     var ipAndMaskʗ3 = ipAndMaskʗ2;
                     var ipNetʗ2 = ipNetʗ1;
-                    bΔ4.AddASN1(((cryptobyte_asn1.Tag)7).ContextSpecific(), (ж<cryptobyte.Builder> bΔ5) => {
+                    bΔ4.AddASN1(((cryptobyte_asn1.Tag)7).ContextSpecific(), [GoFunc("buildCertExtensions.func2.2.1")] (ж<cryptobyte.Builder> bΔ5) => {
                         bΔ5.AddBytes(ipAndMaskʗ3(ipNetʗ2));
                     });
                 });
@@ -1368,8 +1368,8 @@ internal static (slice<pkix.Extension> ret, error err) buildCertExtensions(ref C
                     return (default, errΔ1);
                 }
 
-                ᏑbΔ1.AddASN1(cryptobyte_asn1.SEQUENCE, (ж<cryptobyte.Builder> bΔ6) => {
-                    bΔ6.AddASN1(((cryptobyte_asn1.Tag)1).ContextSpecific(), (ж<cryptobyte.Builder> bΔ7) => {
+                ᏑbΔ1.AddASN1(cryptobyte_asn1.SEQUENCE, [GoFunc("buildCertExtensions.func2.3")] (ж<cryptobyte.Builder> bΔ6) => {
+                    bΔ6.AddASN1(((cryptobyte_asn1.Tag)1).ContextSpecific(), [GoFunc("buildCertExtensions.func2.3.1")] (ж<cryptobyte.Builder> bΔ7) => {
                         bΔ7.AddBytes(slice<byte>(email));
                     });
                 });
@@ -1380,8 +1380,8 @@ internal static (slice<pkix.Extension> ret, error err) buildCertExtensions(ref C
                     return (default, errΔ1);
                 }
 
-                ᏑbΔ1.AddASN1(cryptobyte_asn1.SEQUENCE, (ж<cryptobyte.Builder> bΔ8) => {
-                    bΔ8.AddASN1(((cryptobyte_asn1.Tag)6).ContextSpecific(), (ж<cryptobyte.Builder> bΔ9) => {
+                ᏑbΔ1.AddASN1(cryptobyte_asn1.SEQUENCE, [GoFunc("buildCertExtensions.func2.4")] (ж<cryptobyte.Builder> bΔ8) => {
+                    bΔ8.AddASN1(((cryptobyte_asn1.Tag)6).ContextSpecific(), [GoFunc("buildCertExtensions.func2.4.1")] (ж<cryptobyte.Builder> bΔ9) => {
                         bΔ9.AddBytes(slice<byte>(uriDomain));
                     });
                 });
@@ -1403,17 +1403,17 @@ internal static (slice<pkix.Extension> ret, error err) buildCertExtensions(ref C
         ref var b = ref heap(new cryptobyte.Builder(), out var Ꮡb);
         var excludedʗ1 = excluded;
         var permittedʗ1 = permitted;
-        Ꮡb.AddASN1(cryptobyte_asn1.SEQUENCE, (ж<cryptobyte.Builder> bΔ1) => {
-            if (builtin.len(permittedʗ1) > 0) {
+        Ꮡb.AddASN1(cryptobyte_asn1.SEQUENCE, [GoFunc("buildCertExtensions.func3")] (ж<cryptobyte.Builder> bΔ1) => {
+            if (len(permittedʗ1) > 0) {
                 var permittedʗ2 = permittedʗ1;
-                bΔ1.AddASN1(((cryptobyte_asn1.Tag)0).ContextSpecific().Constructed(), (ж<cryptobyte.Builder> bΔ2) => {
+                bΔ1.AddASN1(((cryptobyte_asn1.Tag)0).ContextSpecific().Constructed(), [GoFunc("buildCertExtensions.func3.1")] (ж<cryptobyte.Builder> bΔ2) => {
                     bΔ2.AddBytes(permittedʗ2);
                 });
             }
 
-            if (builtin.len(excludedʗ1) > 0) {
+            if (len(excludedʗ1) > 0) {
                 var excludedʗ2 = excludedʗ1;
-                bΔ1.AddASN1(((cryptobyte_asn1.Tag)1).ContextSpecific().Constructed(), (ж<cryptobyte.Builder> bΔ3) => {
+                bΔ1.AddASN1(((cryptobyte_asn1.Tag)1).ContextSpecific().Constructed(), [GoFunc("buildCertExtensions.func3.2")] (ж<cryptobyte.Builder> bΔ3) => {
                     bΔ3.AddBytes(excludedʗ2);
                 });
             }
@@ -1426,7 +1426,7 @@ internal static (slice<pkix.Extension> ret, error err) buildCertExtensions(ref C
         n++;
     }
 
-    if (builtin.len(template.CRLDistributionPoints) > 0 && !oidInExtensions(oidExtensionCRLDistributionPoints, template.ExtraExtensions)) {
+    if (len(template.CRLDistributionPoints) > 0 && !oidInExtensions(oidExtensionCRLDistributionPoints, template.ExtraExtensions)) {
         ret[n].Id = oidExtensionCRLDistributionPoints;
 
         slice<distributionPoint> crlDp = default;
@@ -1480,7 +1480,7 @@ private static readonly @string x509UnknownExtendedKeyˢᵇ = "x509: unknown ext
 internal static (pkix.Extension, error) marshalExtKeyUsage(slice<ExtKeyUsage> extUsages, slice<asn1.ObjectIdentifier> unknownUsages) {
     var ext = new pkix.Extension(Id: oidExtensionExtendedKeyUsage);
 
-    var oids = new slice<asn1.ObjectIdentifier>(builtin.len(extUsages) + builtin.len(unknownUsages));
+    var oids = new slice<asn1.ObjectIdentifier>(len(extUsages) + len(unknownUsages));
     foreach (var (i, u) in range(extUsages)) {
         var (oid, ok) = oidFromExtKeyUsage(u); if (ok) {
             oids[i] = oid;
@@ -1489,7 +1489,7 @@ internal static (pkix.Extension, error) marshalExtKeyUsage(slice<ExtKeyUsage> ex
         }
     }
 
-    copy(oids.slice(builtin.len(extUsages)), unknownUsages);
+    copy(oids.slice(len(extUsages)), unknownUsages);
 
     error err = default;
     (ext.Value, err) = asn1.Marshal(oids);
@@ -1513,24 +1513,24 @@ internal static (pkix.Extension, error) marshalBasicConstraints(bool isCA, nint 
 internal static ref readonly @string invalidPolicyObjectˢ => ref invalidPolicyObjectˢᵇ;
 private static readonly @string invalidPolicyObjectˢᵇ = "invalid policy object identifier"u8;
 
-internal static (pkix.Extension, error) marshalCertificatePolicies(slice<ΔOID> policies, slice<asn1.ObjectIdentifier> policyIdentifiers) {
+internal static (pkix.Extension, error) marshalCertificatePolicies(slice<OID> policies, slice<asn1.ObjectIdentifier> policyIdentifiers) {
     var ext = new pkix.Extension(Id: oidExtensionCertificatePolicies);
 
     var b = cryptobyte.NewBuilder(new slice<byte>(0, 128));
     var policiesʗ1 = policies;
     var policyIdentifiersʗ1 = policyIdentifiers;
-    b.AddASN1(cryptobyte_asn1.SEQUENCE, (ж<cryptobyte.Builder> child) => {
+    b.AddASN1(cryptobyte_asn1.SEQUENCE, [GoFunc("marshalCertificatePolicies.func1")] (ж<cryptobyte.Builder> child) => {
         if (x509usepolicies.Value() != "0"u8) {
             x509usepolicies.IncNonDefault();
             foreach (var (_, vᴛ1) in range(policiesʗ1)) {
-                ref var v = ref heap(new ΔOID(), out var Ꮡv);
+                ref var v = ref heap(new OID(), out var Ꮡv);
                 v = vᴛ1;
 
                 var vʗ1 = v;
-                child.AddASN1(cryptobyte_asn1.SEQUENCE, (ж<cryptobyte.Builder> childΔ1) => {
+                child.AddASN1(cryptobyte_asn1.SEQUENCE, [GoFunc("marshalCertificatePolicies.func1.1")] (ж<cryptobyte.Builder> childΔ1) => {
                     var vʗ2 = vʗ1;
-                    childΔ1.AddASN1(cryptobyte_asn1.OBJECT_IDENTIFIER, (ж<cryptobyte.Builder> childΔ2) => {
-                        if (builtin.len(vʗ2.der) == 0) {
+                    childΔ1.AddASN1(cryptobyte_asn1.OBJECT_IDENTIFIER, [GoFunc("marshalCertificatePolicies.func1.1.1")] (ж<cryptobyte.Builder> childΔ2) => {
+                        if (len(vʗ2.der) == 0) {
                             childΔ2.SetError(errors.New(invalidPolicyObjectˢ));
                             return;
                         }
@@ -1541,7 +1541,7 @@ internal static (pkix.Extension, error) marshalCertificatePolicies(slice<ΔOID> 
         } else {
             foreach (var (_, v) in range(policyIdentifiersʗ1)) {
                 var vʗ3 = v;
-                child.AddASN1(cryptobyte_asn1.SEQUENCE, (ж<cryptobyte.Builder> childΔ3) => {
+                child.AddASN1(cryptobyte_asn1.SEQUENCE, [GoFunc("marshalCertificatePolicies.func1.2")] (ж<cryptobyte.Builder> childΔ3) => {
                     childΔ3.AddASN1ObjectIdentifier(vʗ3);
                 });
             }
@@ -1556,7 +1556,7 @@ internal static (pkix.Extension, error) marshalCertificatePolicies(slice<ΔOID> 
 internal static (slice<pkix.Extension>, error) buildCSRExtensions(ref CertificateRequest template) {
     slice<pkix.Extension> ret = default;
 
-    if ((builtin.len(template.DNSNames) > 0 || builtin.len(template.EmailAddresses) > 0 || builtin.len(template.IPAddresses) > 0 || builtin.len(template.URIs) > 0) && !oidInExtensions(oidExtensionSubjectAltName, template.ExtraExtensions)) {
+    if ((len(template.DNSNames) > 0 || len(template.EmailAddresses) > 0 || len(template.IPAddresses) > 0 || len(template.URIs) > 0) && !oidInExtensions(oidExtensionSubjectAltName, template.ExtraExtensions)) {
         var (sanBytes, err) = marshalSANs(template.DNSNames, template.EmailAddresses, template.IPAddresses, template.URIs);
         if (err != nil) {
             return (default, err);
@@ -1572,7 +1572,7 @@ internal static (slice<pkix.Extension>, error) buildCSRExtensions(ref Certificat
 }
 
 internal static (slice<byte>, error) subjectBytes(ref Certificate cert) {
-    if (builtin.len(cert.RawSubject) > 0) {
+    if (len(cert.RawSubject) > 0) {
         return (cert.RawSubject, default);
     }
 
@@ -1785,7 +1785,7 @@ public static (slice<byte>, error) CreateCertificate(io.Reader rand, ж<Certific
         // integer. This padding would make the serial 21 octets so we clear the
         // top bit to ensure the correct length in all cases.
         serialBytes[0] &= (byte)(0b0111_1111);
-        serialNumber = @new<bigꓸInt>().SetBytes(serialBytes);
+        serialNumber = @new<big.Int>().SetBytes(serialBytes);
     }
 
     // RFC 5280 Section 4.1.2.2: serial number must be positive
@@ -1829,12 +1829,12 @@ public static (slice<byte>, error) CreateCertificate(io.Reader rand, ж<Certific
     }
 
     var authorityKeyId = template.AuthorityKeyId;
-    if (!bytes.Equal(asn1Issuer, asn1Subject) && builtin.len(parent.SubjectKeyId) > 0) {
+    if (!bytes.Equal(asn1Issuer, asn1Subject) && len(parent.SubjectKeyId) > 0) {
         authorityKeyId = parent.SubjectKeyId;
     }
 
     var subjectKeyId = template.SubjectKeyId;
-    if (builtin.len(subjectKeyId) == 0 && template.IsCA) {
+    if (len(subjectKeyId) == 0 && template.IsCA) {
         if (x509sha256skid.Value() == "0"u8) {
             x509sha256skid.IncNonDefault();
             // SubjectKeyId generated using method 1 in RFC 5280, Section 4.2.1.2:
@@ -1863,7 +1863,7 @@ public static (slice<byte>, error) CreateCertificate(io.Reader rand, ж<Certific
         return (default, err);
     }
 
-    var encodedPublicKey = new asn1.BitString(BitLength: builtin.len(publicKeyBytes) * 8, Bytes: publicKeyBytes);
+    var encodedPublicKey = new asn1.BitString(BitLength: len(publicKeyBytes) * 8, Bytes: publicKeyBytes);
     var c = new tbsCertificate(
         Version: 2,
         SerialNumber: serialNumber,
@@ -1889,7 +1889,7 @@ public static (slice<byte>, error) CreateCertificate(io.Reader rand, ж<Certific
     return asn1.Marshal(new certificate(
         TBSCertificate: c,
         SignatureAlgorithm: algorithmIdentifier,
-        SignatureValue: new asn1.BitString(Bytes: signature, BitLength: builtin.len(signature) * 8)
+        SignatureValue: new asn1.BitString(Bytes: signature, BitLength: len(signature) * 8)
     ));
 }
 
@@ -1929,7 +1929,7 @@ public static (ж<pkix.CertificateList>, error) ParseDERCRL(slice<byte> derBytes
     var certList = @new<pkix.CertificateList>();
     var (rest, err) = asn1.Unmarshal(derBytes, certList.OrTypedNil()); if (err != nil) {
         return (default, err);
-    } else if (builtin.len(rest) != 0) {
+    } else if (len(rest) != 0) {
         return (default, errors.New(x509TrailingDataAfterCrlˢ));
     }
     return (certList, default);
@@ -1940,7 +1940,7 @@ public static (ж<pkix.CertificateList>, error) ParseDERCRL(slice<byte> derBytes
 //
 // Deprecated: this method does not generate an RFC 5280 conformant X.509 v2 CRL.
 // To generate a standards compliant CRL, use [CreateRevocationList] instead.
-public static (slice<byte> crlBytes, error err) CreateCRL(this ref Certificate c, io.Reader rand, any priv, slice<pkix.RevokedCertificate> revokedCerts, time.Time now, time.Time expiry) {
+internal static (slice<byte> crlBytes, error err) CreateCRL⁔(/*this*/ ref Certificate c, io.Reader rand, any priv, slice<pkix.RevokedCertificate> revokedCerts, time.Time now, time.Time expiry) {
     error err = default;
 
     var (key, ok) = priv._<crypto.Signer>(ᐧ);
@@ -1954,7 +1954,7 @@ public static (slice<byte> crlBytes, error err) CreateCRL(this ref Certificate c
     }
 
     // Force revocation times to UTC per RFC 5280.
-    var revokedCertsUTC = new slice<pkix.RevokedCertificate>(builtin.len(revokedCerts));
+    var revokedCertsUTC = new slice<pkix.RevokedCertificate>(len(revokedCerts));
     foreach (var (i, vᴛ1) in range(revokedCerts)) {
         var rc = vᴛ1;
 
@@ -1972,7 +1972,7 @@ public static (slice<byte> crlBytes, error err) CreateCRL(this ref Certificate c
     );
 
     // Authority Key Id
-    if (builtin.len(c.SubjectKeyId) > 0) {
+    if (len(c.SubjectKeyId) > 0) {
         pkix.Extension aki = default;
         aki.Id = oidExtensionAuthorityKeyId;
         (aki.Value, err) = asn1.Marshal(new authKeyId(Id: c.SubjectKeyId));
@@ -1996,7 +1996,7 @@ public static (slice<byte> crlBytes, error err) CreateCRL(this ref Certificate c
     return asn1.Marshal(new pkix.CertificateList(
         TBSCertList: tbsCertList,
         SignatureAlgorithm: algorithmIdentifier,
-        SignatureValue: new asn1.BitString(Bytes: signature, BitLength: builtin.len(signature) * 8)
+        SignatureValue: new asn1.BitString(Bytes: signature, BitLength: len(signature) * 8)
     ));
 }
 
@@ -2074,7 +2074,7 @@ internal static (slice<asn1.RawValue>, error) newRawAttributes(slice<pkix.Attrib
     if (err != nil) {
         return (default, err);
     }
-    if (builtin.len(rest) != 0) {
+    if (len(rest) != 0) {
         return (default, errors.New(x509FailedToUnmarshalRawˢ));
     }
     return (rawAttributes, default);
@@ -2088,7 +2088,7 @@ internal static slice<pkix.AttributeTypeAndValueSET> parseRawAttributes(slice<as
         var (rest, err) = asn1.Unmarshal(rawAttr.FullBytes, Ꮡattr);
         // Ignore attributes that don't parse into pkix.AttributeTypeAndValueSET
         // (i.e.: challengePassword or unstructuredName).
-        if (err == nil && builtin.len(rest) == 0) {
+        if (err == nil && len(rest) == 0) {
             attributes = append(attributes, attr);
         }
     }
@@ -2113,7 +2113,7 @@ internal static (slice<pkix.Extension>, error) parseCSRExtensions(slice<asn1.Raw
     foreach (var (_, rawAttr) in range(rawAttributes)) {
         ref var attr = ref heap(new parseCSRExtensions_pkcs10Attribute(), out var Ꮡattr);
         {
-            var (rest, err) = asn1.Unmarshal(rawAttr.FullBytes, Ꮡattr); if (err != nil || builtin.len(rest) != 0 || builtin.len(attr.Values) == 0) {
+            var (rest, err) = asn1.Unmarshal(rawAttr.FullBytes, Ꮡattr); if (err != nil || len(rest) != 0 || len(attr.Values) == 0) {
                 // Ignore attributes that don't parse.
                 continue;
             }
@@ -2193,9 +2193,9 @@ public static (slice<byte> csr, error err) CreateCertificateRequest(io.Reader ra
     }
 
     // Make a copy of template.Attributes because we may alter it below.
-    var attributes = new slice<pkix.AttributeTypeAndValueSET>(0, builtin.len(template.Attributes));
+    var attributes = new slice<pkix.AttributeTypeAndValueSET>(0, len(template.Attributes));
     foreach (var (_, attr) in range(template.Attributes)) {
-        var values = new slice<slice<pkix.AttributeTypeAndValue>>(builtin.len(attr.Value));
+        var values = new slice<slice<pkix.AttributeTypeAndValue>>(len(attr.Value));
         copy(values, attr.Value);
         attributes = append(attributes, new pkix.AttributeTypeAndValueSET(
             Type: attr.Type,
@@ -2204,10 +2204,10 @@ public static (slice<byte> csr, error err) CreateCertificateRequest(io.Reader ra
     }
 
     var extensionsAppended = false;
-    if (builtin.len(extensions) > 0) {
+    if (len(extensions) > 0) {
         // Append the extensions to an existing attribute if possible.
         foreach (var (_, atvSet) in range(attributes)) {
-            if (!atvSet.Type.Equal(oidExtensionRequest) || builtin.len(atvSet.Value) == 0) {
+            if (!atvSet.Type.Equal(oidExtensionRequest) || len(atvSet.Value) == 0) {
                 continue;
             }
 
@@ -2221,7 +2221,7 @@ public static (slice<byte> csr, error err) CreateCertificateRequest(io.Reader ra
                 }
             }
 
-            var newValue = new slice<pkix.AttributeTypeAndValue>(0, builtin.len(atvSet.Value[0]) + builtin.len(extensions));
+            var newValue = new slice<pkix.AttributeTypeAndValue>(0, len(atvSet.Value[0]) + len(extensions));
             newValue = appendꓸꓸꓸ(newValue, atvSet.Value[0]);
 
             foreach (var (_, e) in range(extensions)) {
@@ -2252,7 +2252,7 @@ public static (slice<byte> csr, error err) CreateCertificateRequest(io.Reader ra
 
     // If not included in attributes, add a new attribute for the
     // extensions.
-    if (builtin.len(extensions) > 0 && !extensionsAppended) {
+    if (len(extensions) > 0 && !extensionsAppended) {
         var attr = new CreateCertificateRequest_attr(
             Type: oidExtensionRequest,
             Value: [extensions]
@@ -2272,7 +2272,7 @@ public static (slice<byte> csr, error err) CreateCertificateRequest(io.Reader ra
     }
 
     var asn1Subject = template.RawSubject;
-    if (builtin.len(asn1Subject) == 0) {
+    if (len(asn1Subject) == 0) {
         (asn1Subject, err) = asn1.Marshal(template.Subject.ToRDNSequence());
         if (err != nil) {
             return (default, err);
@@ -2286,7 +2286,7 @@ public static (slice<byte> csr, error err) CreateCertificateRequest(io.Reader ra
             Algorithm: publicKeyAlgorithm,
             PublicKey: new asn1.BitString(
                 Bytes: publicKeyBytes,
-                BitLength: builtin.len(publicKeyBytes) * 8
+                BitLength: len(publicKeyBytes) * 8
             )
         ),
         RawAttributes: rawAttributes
@@ -2306,7 +2306,7 @@ public static (slice<byte> csr, error err) CreateCertificateRequest(io.Reader ra
     return asn1.Marshal(new certificateRequest(
         TBSCSR: tbsCSR,
         SignatureAlgorithm: algorithmIdentifier,
-        SignatureValue: new asn1.BitString(Bytes: signature, BitLength: builtin.len(signature) * 8)
+        SignatureValue: new asn1.BitString(Bytes: signature, BitLength: len(signature) * 8)
     ));
 }
 
@@ -2318,7 +2318,7 @@ public static (ж<CertificateRequest>, error) ParseCertificateRequest(slice<byte
     var (rest, err) = asn1.Unmarshal(asn1Data, Ꮡcsr);
     if (err != nil) {
         return (default, err);
-    } else if (builtin.len(rest) != 0) {
+    } else if (len(rest) != 0) {
         return (default, new asn1.SyntaxError(Msg: "trailing data"));
     }
 
@@ -2330,24 +2330,28 @@ internal static ref readonly @string x509TrailingDataAfterXˢ => ref x509Trailin
 private static readonly @string x509TrailingDataAfterXˢᵇ = "x509: trailing data after X.509 Subject"u8;
 
 internal static (ж<CertificateRequest>, error) parseCertificateRequest(ref certificateRequest @in) {
+    var evalᴛ1 = @in.SignatureValue.RightAlign();
+    var evalᴛ2 = getSignatureAlgorithmFromAI(@in.SignatureAlgorithm);
+    var evalᴛ3 = getPublicKeyAlgorithmFromOID(@in.TBSCSR.PublicKey.Algorithm.Algorithm);
+    var evalᴛ4 = parseRawAttributes(@in.TBSCSR.RawAttributes);
     var @out = Ꮡ(new CertificateRequest(
         Raw: @in.Raw,
         RawTBSCertificateRequest: @in.TBSCSR.Raw,
         RawSubjectPublicKeyInfo: @in.TBSCSR.PublicKey.Raw,
         RawSubject: @in.TBSCSR.Subject.FullBytes,
 
-        Signature: @in.SignatureValue.RightAlign(),
-        SignatureAlgorithm: getSignatureAlgorithmFromAI(@in.SignatureAlgorithm),
+        Signature: evalᴛ1,
+        SignatureAlgorithm: evalᴛ2,
 
-        PublicKeyAlgorithm: getPublicKeyAlgorithmFromOID(@in.TBSCSR.PublicKey.Algorithm.Algorithm),
+        PublicKeyAlgorithm: evalᴛ3,
 
         Version: @in.TBSCSR.Version,
-        Attributes: parseRawAttributes(@in.TBSCSR.RawAttributes)
+        Attributes: evalᴛ4
     ));
 
     error err = default;
     if (@out.PublicKeyAlgorithm != UnknownPublicKeyAlgorithm) {
-        (@out.PublicKey, err) = parsePublicKey(ref nonnil(ref @in).TBSCSR.PublicKey);
+        (@out.PublicKey, err) = parsePublicKey(ref builtin.nonnil(ref @in).TBSCSR.PublicKey);
         if (err != nil) {
             return (default, err);
         }
@@ -2356,7 +2360,7 @@ internal static (ж<CertificateRequest>, error) parseCertificateRequest(ref cert
     ref var subject = ref heap<pkix.RDNSequence>(out var Ꮡsubject);
     var (rest, errΔ1) = asn1.Unmarshal(@in.TBSCSR.Subject.FullBytes, Ꮡsubject); if (errΔ1 != nil) {
         return (default, errΔ1);
-    } else if (builtin.len(rest) != 0) {
+    } else if (len(rest) != 0) {
         return (default, errors.New(x509TrailingDataAfterXˢ));
     }
 
@@ -2381,7 +2385,7 @@ internal static (ж<CertificateRequest>, error) parseCertificateRequest(ref cert
 }
 
 // CheckSignature reports whether the signature on c is valid.
-public static error CheckSignature(this ref CertificateRequest c) {
+internal static error CheckSignature⁔(/*this*/ ref CertificateRequest c) {
     return checkSignature(c.SignatureAlgorithm, c.RawTBSCertificateRequest, c.Signature, c.PublicKey, true);
 }
 
@@ -2394,7 +2398,7 @@ partial struct RevocationListEntry {
     // SerialNumber represents the serial number of a revoked certificate. It is
     // both used when creating a CRL and populated when parsing a CRL. It must not
     // be nil.
-    public ж<bigꓸInt> SerialNumber;
+    public ж<big.Int> SerialNumber;
     // RevocationTime represents the time at which the certificate was revoked. It
     // is both used when creating a CRL and populated when parsing a CRL. It must
     // not be the zero time.
@@ -2458,7 +2462,7 @@ partial struct RevocationList {
     // which should be a monotonically increasing sequence number for a given
     // CRL scope and CRL issuer. It is also populated from the cRLNumber
     // extension when parsing a CRL.
-    public ж<bigꓸInt> Number;
+    public ж<big.Int> Number;
     // ThisUpdate is used to populate the thisUpdate field in the CRL, which
     // indicates the issuance date of the CRL.
     public time.Time ThisUpdate;
@@ -2545,7 +2549,7 @@ public static (slice<byte>, error) CreateRevocationList(io.Reader rand, ж<Revoc
     if (((KeyUsage)(issuer.KeyUsage & KeyUsageCRLSign)) == 0) {
         return (default, errors.New(x509IssuerMustHaveTheˢ));
     }
-    if (builtin.len(issuer.SubjectKeyId) == 0) {
+    if (len(issuer.SubjectKeyId) == 0) {
         return (default, errors.New(x509IssuerCertificateˢ));
     }
     if (template.NextUpdate.Before(template.ThisUpdate)) {
@@ -2563,9 +2567,9 @@ public static (slice<byte>, error) CreateRevocationList(io.Reader rand, ж<Revoc
     slice<pkix.RevokedCertificate> revokedCerts = default;
     // Only process the deprecated RevokedCertificates field if it is populated
     // and the new RevokedCertificateEntries field is not populated.
-    if (builtin.len(template.RevokedCertificates) > 0 && builtin.len(template.RevokedCertificateEntries) == 0) {
+    if (len(template.RevokedCertificates) > 0 && len(template.RevokedCertificateEntries) == 0) {
         // Force revocation times to UTC per RFC 5280.
-        revokedCerts = new slice<pkix.RevokedCertificate>(builtin.len(template.RevokedCertificates));
+        revokedCerts = new slice<pkix.RevokedCertificate>(len(template.RevokedCertificates));
         foreach (var (i, vᴛ1) in range(template.RevokedCertificates)) {
             var rc = vᴛ1;
 
@@ -2575,7 +2579,7 @@ public static (slice<byte>, error) CreateRevocationList(io.Reader rand, ж<Revoc
     } else {
         // Convert the ReasonCode field to a proper extension, and force revocation
         // times to UTC per RFC 5280.
-        revokedCerts = new slice<pkix.RevokedCertificate>(builtin.len(template.RevokedCertificateEntries));
+        revokedCerts = new slice<pkix.RevokedCertificate>(len(template.RevokedCertificateEntries));
         foreach (var (i, rce) in range(template.RevokedCertificateEntries)) {
             if (rce.SerialNumber == nil) {
                 return (default, errors.New(x509TemplateContainsˢ));
@@ -2591,7 +2595,7 @@ public static (slice<byte>, error) CreateRevocationList(io.Reader rand, ж<Revoc
 
             // Copy over any extra extensions, except for a Reason Code extension,
             // because we'll synthesize that ourselves to ensure it is correct.
-            var exts = new slice<pkix.Extension>(0, builtin.len(rce.ExtraExtensions));
+            var exts = new slice<pkix.Extension>(0, len(rce.ExtraExtensions));
             foreach (var (_, ext) in range(rce.ExtraExtensions)) {
                 if (ext.Id.Equal(oidExtensionReasonCode)) {
                     return (default, errors.New(x509TemplateContainsˢ3));
@@ -2613,7 +2617,7 @@ public static (slice<byte>, error) CreateRevocationList(io.Reader rand, ж<Revoc
                 ));
             }
 
-            if (builtin.len(exts) > 0) {
+            if (len(exts) > 0) {
                 rc.Extensions = exts;
             }
             revokedCerts[i] = rc;
@@ -2625,7 +2629,7 @@ public static (slice<byte>, error) CreateRevocationList(io.Reader rand, ж<Revoc
         return (default, err);
     }
 
-    var numBytes = template.Number.Bytes(); if (builtin.len(numBytes) > 20 || (builtin.len(numBytes) == 20 && (byte)(numBytes[0] & 0x80) != 0)) {
+    var numBytes = template.Number.Bytes(); if (len(numBytes) > 20 || (len(numBytes) == 20 && (byte)(numBytes[0] & 0x80) != 0)) {
         return (default, errors.New(x509CrlNumberExceeds20ˢ));
     }
     (var crlNum, err) = asn1.Marshal(template.Number.OrTypedNil());
@@ -2656,11 +2660,11 @@ public static (slice<byte>, error) CreateRevocationList(io.Reader rand, ж<Revoc
             )
         ]
     );
-    if (builtin.len(revokedCerts) > 0) {
+    if (len(revokedCerts) > 0) {
         tbsCertList.RevokedCertificates = revokedCerts;
     }
 
-    if (builtin.len(template.ExtraExtensions) > 0) {
+    if (len(template.ExtraExtensions) > 0) {
         tbsCertList.Extensions = appendꓸꓸꓸ(tbsCertList.Extensions, template.ExtraExtensions);
     }
 
@@ -2681,13 +2685,13 @@ public static (slice<byte>, error) CreateRevocationList(io.Reader rand, ж<Revoc
     return asn1.Marshal(new certificateList(
         TBSCertList: tbsCertList,
         SignatureAlgorithm: algorithmIdentifier,
-        SignatureValue: new asn1.BitString(Bytes: signature, BitLength: builtin.len(signature) * 8)
+        SignatureValue: new asn1.BitString(Bytes: signature, BitLength: len(signature) * 8)
     ));
 }
 
 // CheckSignatureFrom verifies that the signature on rl is a valid signature
 // from issuer.
-public static error CheckSignatureFrom(this ref RevocationList rl, ж<Certificate> Ꮡparent) {
+internal static error CheckSignatureFrom⁔(/*this*/ ref RevocationList rl, ж<Certificate> Ꮡparent) {
     ref var parent = ref Ꮡparent.DerefOrNull();
 
     if (parent.Version == 3 && !parent.BasicConstraintsValid || parent.BasicConstraintsValid && !parent.IsCA) {

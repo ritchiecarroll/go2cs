@@ -23,13 +23,79 @@ behavioral test.)
 
 Go projects that contain a `main` function are converted into a standard C# executable project, i.e., `<OutputType>Exe</OutputType>`. The conversion process can reference and convert needed external projects as library projects, i.e., `<OutputType>Library</OutputType>`, per any encountered `import` statements. In this manner an executable with packages compiled as project-referenced assemblies can be created. To create a single executable, like the original Go counterpart, a [self-contained executable](https://docs.microsoft.com/en-us/dotnet/core/deploying/#publish-self-contained) can be produced.
 
-An executable's **`<AssemblyName>` is the last element of its import path**, mirroring `go build`, which names a binary after the module/directory's final segment — so `module example.com/colordemo` produces `colordemo.exe`, not `example.com.colordemo.exe` (the full dotted project name). Only the `Exe` assembly name is shortened; the `.csproj` filename keeps the full dotted path (its identity in the solution and in `ProjectReference`s), and **library** assemblies keep the full dotted `<AssemblyName>` — their DLL and NuGet `PackageId` (`go.$(AssemblyName)`) must stay unique across the package graph (e.g. `github.com.fatih.color`).
+An executable's **`<AssemblyName>` is the last element of its import path**, mirroring `go build`, which names a binary after the module/directory's final segment — so `module example.com/colordemo` produces `colordemo.exe`, not `example.com.colordemo.exe` (the full dotted project name). Only the `Exe` assembly name is shortened; the `.csproj` filename keeps the full dotted path (its identity in the solution and in `ProjectReference`s), and **library** assemblies keep the full dotted path, which must stay unique across the package graph: a converted module's library is named by it (`github.com.fatih.color`), and a standard-library library by its NuGet package ID, `go.` plus it (package `go.fmt` ships `go.fmt.dll`), so no converted assembly takes a simple name like `net.dll` into a consumer's bin folder (`assemblyIdentity.go`).
+
+## `main` keeps its name, and the entry point is generated
+
+Go's `func main` is emitted as `main`, under its own name, like every other Go function. The C# entry point is
+not in the converted source: go2cs-gen's `MainEntryGenerator` adds it to the program's `main_package` class.
+
+<!-- source: src/tests/Behavioral/NamedArrayAnonElement/main.cs.target:22-24 -->
+```csharp
+internal static void main() {
+    fmt.Println("named-array anon element compiles");
+}
+```
+
+The generator's file, `go2cs.main-entry.g.cs`:
+
+<!-- illustration: generator output, held as a string in src/gen/go2cs-gen/MainEntryGenerator.cs (Source) -->
+```csharp
+partial class main_package
+{
+    private static void Main() => global::go.golib.MainThread.Run(main);
+}
+```
+
+**Why it is generated.** Go runs `main` as the main goroutine, whose stack grows to 1 GB, so deep recursion in
+`main` is ordinary Go. A .NET thread's stack is fixed when the thread starts, and the process's startup thread
+gets the operating system's default: 1 MiB on Windows, `ulimit -s` (usually 8 MiB) on linux, 8 MiB on macOS.
+golib's `MainThread.Run` starts one thread that reserves 1 GiB, gives it goroutine 1's identity, runs `main`
+there and waits. A reservation is address space, not memory. Running `main` on another thread cannot be done
+from golib alone: a module initializer that called the entry point from a new thread would block on the entry
+module's own initialization, and `runtimeconfig` `DefaultStackSize` does not size the startup thread. So the
+entry point itself had to change. Generating it keeps that plumbing out of the converted code, which reads as
+the Go does.
+
+**Edge cases.**
+- An `init` that called `runtime.LockOSThread` keeps `main` on the startup thread. Go's documented rule is that
+  "all init functions are run on the startup thread. Calling LockOSThread from an init function will cause the
+  main function to be invoked on that thread". `MainThread.Run` reads the main goroutine's lock count, which
+  runtime's hand-owned `LockOSThread` and `UnlockOSThread` mirror into golib, and calls `main` inline when it
+  is locked. That `main` has the startup thread's stack.
+- The main package's own `init` functions run before `Main`, on the startup thread, as module initializers of
+  the entry assembly. They keep the startup thread's stack (a disclosed limitation).
+- The generator writes nothing when the compilation already declares an entry-point-shaped `Main`: the
+  converted-test host's `Go2CsTestHost.Main(string[])`, or a program converted before this rule, which declares
+  `main_package.Main` itself. A Go *method* named `Main` is a static extension method, which is not an
+  entry-point candidate, so it does not suppress the entry point. A Go *function* named `Main` is still renamed
+  `ΔMain` so it cannot collide with the generated one.
+- The converted-test host runs `TestMain` and `M.Run` through `MainThread.Start`, on the same kind of thread,
+  because Go runs them on the main goroutine. Each test body still gets its own 1 GiB thread.
+- Past the reservation, .NET ends the process with `Stack overflow.` where Go prints
+  `goroutine stack exceeds 1000000000-byte limit` and `fatal error: stack overflow` and exits 2.
+
+**Cost.** The thread hop, measured on hosted linux-x64, win-x64 and macOS runners: 0.07 to 0.45 ms on linux-x64
+and win-x64, inside the process's start-up spread. On macOS runners thread creation is slower and highly
+variable, a median of up to about 3 ms. A 1 GiB reservation costs the same as a default-stack thread on every
+RID.
+
+**Guards:** Behavioral `MainDeepRecursion` (recursion 2,000,000 deep in `main`; before this rule it aborted
+after 174,430 frames on linux; `main` parks first, so under `GO2CS_MN=1` it recurses on a carrier, which reserves the
+same 1 GiB), GolibTests `MainThreadTests` and `CarrierStackFallbackTests`, GenTests `MainEntryGeneratorTests`.
+<!-- C46, COORD ruling 2026-11-11 (option A). Converter: src/go2cs/visitFuncDecl.go (the `main` -> `Main` rename removed).
+     Generator: src/gen/go2cs-gen/MainEntryGenerator.cs. golib: src/core/golib/runtime/MainThread.cs, Goroutine.cs
+     NoteLockOSThread/NoteUnlockOSThread; runtime: src/core/runtime/managed_impl.cs LockOSThread/UnlockOSThread.
+     Test host: src/core/testing/TestHost.cs `MainThread.Start(() => RunTests(registry, runner))`.
+     Go's rule: runtime.LockOSThread's doc comment (go1.26.10 src/runtime/proc.go). Start-up measurement: probe branch
+     claude/c1-c46-startup-probe a2c4508d52, runs 42987722709 (linux), 42987726907 (darwin), 42987730438 (windows). -->
 
 ## A project name is the package's FULL import path — a go-file-free container directory does not truncate it
 
 The dotted project name above is the package's **import path**, every segment of it, joined with `.`
 (`getProjectName`, `importOperations.go`). That is not a formatting preference: the name is the `.csproj`
-filename, the library `<AssemblyName>`, the NuGet `PackageId`, and — minus its last segment — the C#
+filename, the library `<AssemblyName>` and NuGet `PackageId` (prefixed `go.` for the standard library, where the two
+are the same string), and — minus its last segment — the C#
 **namespace**. All four have to be unique across the package graph, and the import path is the only thing
 about a package that is unique by construction.
 
@@ -906,7 +972,7 @@ Resolving *where* an imported package lives is **module-aware**: the standard li
 
 **Exported type aliases cross packages.** A package-level Go type alias that is exported — `type Temperature = Celsius` — is recorded in that package's `package_info.cs` as an assembly attribute in its `<ExportedTypeAliases>` block:
 
-<!-- source: src/tests/Behavioral/CrossPkgLib/package_info.cs:29, 33, 36 -->
+<!-- source: src/tests/Behavioral/CrossPkgLib/package_info.cs:32-35 -->
 ```csharp
 // <ExportedTypeAliases>
 …
@@ -917,7 +983,7 @@ Resolving *where* an imported package lives is **module-aware**: the standard li
 
 A consumer that imports the package and names `CrossPkgLib.Temperature` cannot use a C# member-access for it (C# has no namespace-level type alias). Instead, the converter parses the imported package's `package_info.cs`, reads its `[GoTypeAlias]` attributes, and, for each alias an emitted reference resolves through, emits a corresponding `global using` into the consumer's own `<ImportedTypeAliases>` block — keyed by a package-qualified name whose `.` separator is the extended-Unicode dot `ꓸ` (`ꓸ`, a valid C# identifier character), since `CrossPkgLib.Temperature` is not a legal C# identifier:
 
-<!-- source: src/tests/Behavioral/CrossPkgUser/package_info.cs:12, 15, 18 -->
+<!-- source: src/tests/Behavioral/CrossPkgUser/package_info.cs:12, 13, 16 -->
 ```csharp
 // <ImportedTypeAliases>
 …
@@ -928,21 +994,34 @@ global using CrossPkgLibꓸTemperature = go.CrossPkgLib_package.Celsius;
 
 The consumer's converted code then refers to the alias as `CrossPkgLibꓸTemperature`. (This round-trip depends on the module-aware resolution above to locate the imported package's `package_info.cs`; a stdlib dependency is found under the `core` output tree, a local module via its `go/packages` directory.) Guarded by the `CrossPkgLib`/`CrossPkgUser` cross-package behavioral test pair.
 
-**A collision-renamed alias chain resolves to its concrete target.** When an exported type's name *collides* with a method name it is `Δ`-renamed (see [Type-vs-Method Name Collisions](shadowing.md#type-vs-method-name-collisions)); and when that type is *also* an empty interface — `type Token any` colliding with a `Token()` method, encoding/json's shape — the producer's `package_info.cs` carries a **two-hop chain**. The collision analysis records `Token → ΔToken`, and `visitTypeSpec` (which renders an empty-interface target as `object`) records the renamed declaration `ΔToken → object`:
+**An empty-interface type's alias resolves to `object`.** encoding/json's `type Token any` is exported as an
+alias of `object`, the C# spelling of an empty interface, and a consumer imports that target bare:
 
-<!-- source: src/core/encoding/json/package_info.cs:32-33 -->
+<!-- source: src/core/encoding/json/package_info.cs:35 -->
 ```csharp
-[assembly: GoTypeAlias("Token", "ΔToken")]
-[assembly: GoTypeAlias("ΔToken", "object")]
+[assembly: GoTypeAlias("Token", "object")]
 ```
 
-A consumer that resolves only the FIRST hop and then qualifies the intermediate `Δ`-name as a package member emits `global using jsonꓸToken = go.encoding.json_package.ΔToken;` — but `ΔToken` is an assembly-scoped `global using`, **not** a namespace member of `json_package`, so it is CS0426 (encoding/json's `Token` consumed by html/template, internal/coverage/cfile, expvar, log/slog, internal/fuzz, …). The imported-alias loader (`loadImportedTypeAliases`) therefore follows the chain within the producer's OWN exported aliases to its **concrete** target, emitting `global using jsonꓸToken = object;`. A chain whose final target is a real `Δ`-renamed member (a delegate/struct such as `ΔFilter`, which is *not* itself an exported alias) stops there and stays package-qualified, unchanged. Guarded by the `CrossPkgLib`/`CrossPkgUser` pair — an empty-interface `Token` colliding with a `Sensor.Token()` method, named as a `var` type in the consumer and its boxed value read back, output-compared vs Go.
+<!-- source: src/tests/Behavioral/CrossPkgUser/package_info.cs:14 -->
+```csharp
+global using CrossPkgLibꓸToken = object;
+```
+
+json also has a `Token()` method on `*Decoder`; the method stands in `Decoder`'s holder, so the type keeps its name
+and the record is one hop. The imported-alias loader (`loadImportedTypeAliases`) still follows a chain within the
+producer's OWN exported aliases to its **concrete** target, for a type a remaining package-level rename reaches; a
+chain whose final target is a real `Δ`-renamed member (a delegate or struct that is *not* itself an exported alias)
+stops there and stays package-qualified. Guarded by the `CrossPkgLib`/`CrossPkgUser` pair — an empty-interface
+`Token` beside a `Sensor.Token()` method, named as a `var` type in the consumer and its boxed value read back,
+output-compared vs Go.
+<!-- Until 2026-11-11 (OQ2, the method holders) a type sharing a method's name was Δ-renamed, and `type Token any` beside `Token()` gave a TWO-HOP chain in the producer's package_info.cs: the collision analysis recorded `Token → ΔToken` and visitTypeSpec recorded `ΔToken → object`. A consumer that resolved only the first hop emitted `global using jsonꓸToken = go.encoding.json_package.ΔToken;`, CS0426 because `ΔToken` is an assembly-scoped global using, not a member of json_package (encoding/json's Token consumed by html/template, internal/coverage/cfile, expvar, log/slog, internal/fuzz, …); the loader followed the chain to emit `global using jsonꓸToken = object;`. The paragraph was titled "A collision-renamed alias chain resolves to its concrete target"; full text at master 4efe149858. -->
 
 **Imported stdlib alias metadata loads from the tree the assembly is COMPILED from.** The alias round-trip reads the
 imported package's `package_info.cs` at `$(go2csPath)core/<pkg>`, which is also where every stdlib `<ProjectReference>`
 compiles from, so the alias-load path and the compile path are one path by construction. Read from anywhere else, a
-cross-package reference to a collision-renamed stdlib type would render the raw, undefined qualified name:
-`err.(runtime.Error)` as `runtime.Error` (CS0426) instead of `runtimeꓸError` → `runtime_package.ΔError`. *Metadata must
+cross-package reference to a renamed or aliased stdlib type would render the raw, undefined qualified name (while
+`runtime.Error` was renamed for a method, until 2026-11-11: `err.(runtime.Error)` as `runtime.Error`, CS0426, instead
+of `runtimeꓸError` → `runtime_package.ΔError`). *Metadata must
 be read from the tree the code is compiled from, never from a parallel one that merely looks like it.* <!-- history:
 while the converted standard library lived in a second tree (go-src-converted, until 2026-08-01), a -tests build
 compiled stdlib dependencies from it while loadImportedTypeAliases read package_info.cs from the baseline core stub,
@@ -995,7 +1074,7 @@ public static error overflowError = ((error)((errorString)(@string)"integer over
 ```
 <!-- source: src/core/math/bits/bits_errors.cs:12 -->
 ```csharp
-internal static error overflowError { [global::System.Diagnostics.CodeAnalysis.DynamicDependency(global::System.Diagnostics.CodeAnalysis.DynamicallyAccessedMemberTypes.PublicFields, "go.runtime_package", "runtime")] get => global::go.LinknameVar<error>.Get("go.runtime_package, runtime", "overflowError"); set => global::go.LinknameVar<error>.Set("go.runtime_package, runtime", "overflowError", value); }
+internal static error overflowError { [global::System.Diagnostics.CodeAnalysis.DynamicDependency(global::System.Diagnostics.CodeAnalysis.DynamicallyAccessedMemberTypes.PublicFields, "go.runtime_package", "go.runtime")] get => global::go.LinknameVar<error>.Get("go.runtime_package, go.runtime", "overflowError"); set => global::go.LinknameVar<error>.Set("go.runtime_package, go.runtime", "overflowError", value); }
 ```
 
 Three safety gates keep the emission compilable, each narrowing direct forwarding to what C# can express: (1) a handle var is publicized only when its **type is itself publicly accessible** — runtime's `sched` (`schedt`), `writeBarrier` (anon struct), `lastmoduledatap` (`*moduledata`) have unexported types and stay `internal`, since a public member cannot expose a less-accessible type (CS0052/CS0053) and such a var could not be pulled cross-assembly anyway; (2) a pull whose forwarding reference would form a **project-reference cycle** — math/bits pulling `runtime.overflowError` at Go 1.26, where runtime imports math/bits — is reached late-bound through `LinknameVar<T>` as above (Go's link-time linkname has no package cycle; a C# project reference cannot be circular), and a pull of the package's own symbol keeps its plain field; (3) an **address-taken** pull — reflect's `//go:linkname zeroVal runtime.zeroVal` with `&zeroVal[0]` — keeps its addressed-global heap box, because a property has no address (`ᏑzeroVal` would be CS0103). The definition-side handle collection (`collectLinknameHandles`, a package-wide pre-pass like `collectPublicizedTypes`) and the pull recognition live in `linknameOperations.go`. (Guarded by the `LinknameVarPull`/`LinknameVarPullLib` behavioral test pair — a consumer package pulling an unexported handle var from a separate provider assembly, its value printed and output-compared vs `go run`; the late-bound arm by `TestUpwardLinknamePullIsReachedLateBound` (`linknameLateBound_test.go`), which converts a real cyclic pull and reads the emitted source and project file, and golib's `LinknameVarTests`. This is what keeps math/bits' `Div` panic tests from panicking with `null`.)
@@ -1071,7 +1150,7 @@ import (
 )
 type fsOnly struct{ fs.FS }
 ```
-<!-- source: src/core/testing/fstest/mapfs.cs:7, 217 -->
+<!-- source: src/core/testing/fstest/mapfs.cs:7, 229 -->
 ```csharp
 using fs = go.io.fs_package;
 …
@@ -1219,8 +1298,9 @@ partial class mainꓸC_package
 **Accessibility.** Every member is `internal`, whatever the case of its C name: cgo keeps C types out of a package's
 exported surface. For the same reason a typedef publishes no `GoTypeAlias` record to importers.
 
-**Limits.** A package that imports `"C"` is still refused: converting cmd/cgo's own files, and the bindings of C
-functions, are not done yet. C functions, variables and macros are not members of the class yet. A declaration that
+**Limits.** Under `-cgo`, a package that imports `"C"` converts when every C use it makes is one cgo support binds
+(calls of C functions a shared library defines; see [Limitations](../Limitations.md#cgo)), and any other use is
+refused by name; without `-cgo`, it is refused with `GO2CS2001`. C variables and macros are not members of the class. A declaration that
 groups a C name with a Go name is refused by name, since cmd/cgo writes each C declaration alone. The rule applies by
 name, through the prefixes cmd/cgo reserves, so a package that declares none converts exactly as before.
 
@@ -1338,8 +1418,8 @@ hooks it carries in turn, so the runtime walks the graph one link at a time.
 
 Computing it in process is possible because `go/packages` is loaded with `LoadAllSyntax`, which
 carries **syntax and type information for every dependency**, not only for the package being
-converted (measured on `log/slog`: 66 transitive dependencies, 66 with `TypesInfo`, 65 with `Syntax`
-— the one without is `unsafe`, which the pseudo-package fence already answers). Three shapes make
+converted (on `log/slog`, every transitive dependency carries `TypesInfo` and every one but `unsafe` carries
+`Syntax`; `unsafe` is answered by the pseudo-package fence).<!-- Re-measured 2026-11-16 at go1.26.11 (docs audit seat 5), packages.LoadAllSyntax with -tags=purego,math_big_pure_go: windows/amd64 74 transitive dependencies (74 TypesInfo, 73 Syntax), linux/amd64 72 (72/71), darwin/amd64 70 (70/69), linux/arm64 72 (72/71); the one without Syntax is unsafe on every target. Earlier reading: 66/66/65, release and target not recorded. --> Three shapes make
 that materially better than publishing the fact as a `package_info.cs` record: the
 **hand-owned-by-consequence** packages (`internal/godebug`)
 never re-emit a `package_info.cs` at all, so a published record could never appear for them — and
@@ -1361,9 +1441,22 @@ symbols the importer's own `init` references" — MISSES this exact case: slog's
 `log/internal.DefaultOutput`, but the package whose `init` WRITES it is `log`. The dependency that
 must be forced is not the one the init statement names.
 
-A blank import still emits **no `using`** — `using _ = <ns>;` would hijack C#'s `_` discard for the
-whole file (CS0118 + CS0029 on any deconstruction discard) — so it stays a comment in the importing
-file, and every import form, blank included, gets the same generated module-initializer hook, written
+A blank import still emits **no `using`**. `using _ = <ns>;` would take over C#'s `_` discard for the
+whole file (CS0118 + CS0029 on any deconstruction discard, for example `(w, _) = w.ensure(…)` in the
+runtime's `tracetime.go`). The import converts to a comment instead: the Go import line, then a tail in
+parentheses that says what happens to the package's `init`. The tail follows the same conditions that
+decide whether a hook is written, so it reads `init forced in ImportInitializers` exactly when one is:
+
+| Tail | When |
+|---|---|
+| `init forced in ImportInitializers` | the package, or something it imports, has initialization to run |
+| `nothing to initialize` | a pseudo-package (`unsafe`, `builtin`, `C`) or a package with no initialization anywhere in its imports; `import _ "unsafe"` for `//go:linkname` is the common case |
+| `compiled into this assembly; no hook` | a test file's blank import of the package under test, which is compiled into the test assembly |
+
+A Go trailing comment on the import (`_ "unsafe" // for linkname`) stays its own `//` comment on the same
+line, so the note is then written as a `/* … */` block comment.
+
+Every import form, blank included, gets the same generated module-initializer hook, written
 once per package into the `<ImportInitializers>` section of its `package_info.cs` class body:
 
 ```go
@@ -1375,8 +1468,8 @@ import (
 ```
 <!-- source: src/tests/Behavioral/BlankImportSideEffects/main.cs.target:4-6 -->
 ```csharp
-// blank import: BlankImportSideEffects.jpeglike_package (side effects only; no using emitted — a `using _` alias hijacks C# discards)
-// blank import: BlankImportSideEffects.pnglike_package (side effects only; no using emitted — a `using _` alias hijacks C# discards)
+// import _ "BlankImportSideEffects/jpeglike" (init forced in ImportInitializers)
+// import _ "BlankImportSideEffects/pnglike" (init forced in ImportInitializers)
 using registry = BlankImportSideEffects.registry_package;
 ```
 <!-- source: src/tests/Behavioral/BlankImportSideEffects/package_info.cs:76-81 -->
@@ -1560,7 +1653,7 @@ The remedy is one hook, seeded into `package_test_info.cs`'s anchor class by
 `referenceModelTestPackageInfoSeed`, using the same `RunModuleConstructor` mechanism as the import
 hooks:
 
-<!-- source: src/core/net/http/pprof/package_test_info.cs:63-106 -->
+<!-- source: src/core/net/http/pprof/package_test_info.cs:62-105 -->
 ```csharp
 [GoPackage("pprof")]
 public static partial class pprof_internal_test_package
@@ -1623,7 +1716,8 @@ dependency's own Go declarations and **no implement records at all**. Two things
 the CONSUMING package:
 
 * its `<ImportedTypeAliases>` block would lose the dependency's exported aliases
-  (`global using syscallꓸHandle = go.syscall_package.ΔHandle`, `netꓸAddr`, `timeꓸLocation`, …); and
+  (`global using syscallꓸHandle = go.syscall_package.ΔHandle`, `netꓸAddr`, `timeꓸLocation`, … while those types were
+  renamed for a method, until 2026-11-11; a Go type alias is exported the same way today); and
 * not knowing that `syscall`'s assembly already implements `error` on `syscall.Errno`, it would
   **re-declare the pair locally** — `[assembly: GoImplement<syscall_package.Errno, error>]` — and wrap the
   value at the cast site in a locally-generated adapter (`new syscall_Errnoᴠerror(e)`) instead of
@@ -1688,16 +1782,17 @@ takes the conversion's target GOOS, reads the flavor section when one is recorde
 unqualified one. The flavors matter because a NuGet consumer compiles against the flavor go.lib's
 RID-selected compile asset (`buildTransitive/go.lib.targets`) selects: a linux conversion that read the
 windows record would import `syscallꓸHandle = go.syscall_package.ΔHandle` (a windows-only type, CS0426) and
-the windows flavor's Δ-renamed `Sockaddr` (CS0305 against the linux flavor's own).
+the windows flavor's Δ-renamed `Sockaddr` (CS0305 against the linux flavor's own). Those two records date from the
+type-vs-method rename, which ended 2026-11-11; any per-flavor record has the same exposure.
 
 The two halves must name the SAME platform, so `-recurse=nuget` writes that platform into the output
 root's `Directory.Build.props` as a conditioned `GoCompileRuntimeIdentifier` default (windows → `win-x64`,
-linux → `linux-x64`, darwin → `osx-x64` or `osx-arm64` by the target's arch, otherwise unset;
+linux → `linux-x64` or `linux-arm64` and darwin → `osx-x64` or `osx-arm64` by the target's arch, otherwise unset;
 `compileRuntimeIdentifierForTarget`), which `go.lib.targets` honors before `$(RuntimeIdentifier)` or the
 build host. The compile flavor therefore follows the platform the tree was CONVERTED for, not the machine
 doing the build, so a linux conversion built on windows, or a windows conversion built under WSL, pairs each
-flavor's metadata with its own assembly. Background: `docs/phase4/DESIGN-multiplatform-corpus.md` §12.
-<!-- the 2026-09-24 amendment of that section -->
+flavor's metadata with its own assembly.
+<!-- Background: docs/phase4/DESIGN-multiplatform-corpus.md §12, the 2026-09-24 amendment of that section. -->
 Guards: `TestStdLibExportedMetadataSelectsTheTargetFlavor`, `TestStdLibExportedMetadataReadsAFlavorOnlyRecord`,
 `TestStdLibMetadataCollectFlatWins`, `TestRecurseNuGetImportsTheTargetFlavorsAliases` (an emission arm) and
 `TestRecurseNuGetPinsTheCompileRidToTheTarget` (the props emission).
@@ -1714,6 +1809,11 @@ The record scraped above answers one question at a cast site: *does the dependen
 already implement this pair?* If it does, the bare value converts implicitly and a local
 `<pkg>_<T>ᴠ<Iface>` value adapter is dead machinery. Getting the answer wrong in either direction is
 expensive, so both halves — the KEY and the TRUST — are stated precisely here.
+
+The `Δ` type spellings in this section and the next two (`ΔRGBA`, `ΔSignal`, `ΔHandler`, `ΔType`, `ΔError`,
+`ΔSockaddr`) are type-vs-method renames measured before 2026-11-11. Those types now keep their Go names, because
+methods stand in their receiver's holder; the rules key on the EMITTED name, so they hold unchanged, and the counts
+are the measurements of their dates.
 
 **The key.** `implementRecordKey` composes `<declaring package>|<C# simple type>|<pkg>_package.<Iface>`
 and is called by BOTH sides of BOTH record sets: `loadPackageImplementLines`, over records parsed from a
@@ -1847,7 +1947,7 @@ and every consumer would mint its own `binary_bigEndianᴠByteOrder` adapter. Th
 the file visits and before `writePackageInfoFile`) walks the package scope and records the VALUE-form
 pairs the package satisfies. `encoding/binary`'s metadata carries:
 
-<!-- source: src/core/encoding/binary/package_info.cs:40-47 -->
+<!-- source: src/core/encoding/binary/package_info.cs:42-49 -->
 ```csharp
 // <InterfaceImplementations>
 [assembly: GoImplement<bigEndian, AppendByteOrder>]

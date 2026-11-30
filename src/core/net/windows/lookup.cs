@@ -70,7 +70,7 @@ internal static (nint, error) lookupProtocolMap(@string name) {
     array<byte> lowerProtocol = new(25); /* maxProtoLength */
     nint n = copy(lowerProtocol[..], name);
     lowerASCIIBytes(lowerProtocol.slice(0, n));
-    var (proto, found) = protocols[tmpstring(lowerProtocol.slice(0, n)), ꟷ];
+    var (proto, found) = protocols[builtin.tmpstring(lowerProtocol.slice(0, n)), ꟷ];
     if (!found || n != len(name)) {
         return (0, new AddrErrorжerror(Ꮡ(new AddrError(Err: "unknown IP protocol specified", Addr: name))));
     }
@@ -89,18 +89,17 @@ internal static ref readonly @string tcpˢ => ref tcpˢᵇ;
 private static readonly @string tcpˢᵇ = "tcp"u8;
 
 internal static (nint port, error error) lookupPortMap(@string network, @string service) {
-    var exprᴛ1 = network;
     switch (ᐧ) {
-    case {} when exprᴛ1 == "ip"u8: { // no hints
+    case {} when network == "ip"u8: { // no hints
         var (p, err) = lookupPortMapWithNetwork(tcpˢ, "ip", service); if (err == nil) {
             return (p, default);
         }
         return lookupPortMapWithNetwork(udpˢ, "ip", service);
     }
-    case {} when exprᴛ1 == "tcp"u8 || exprᴛ1 == "tcp4"u8 || exprᴛ1 == "tcp6"u8: {
+    case {} when network == "tcp"u8 || network == "tcp4"u8 || network == "tcp6"u8: {
         return lookupPortMapWithNetwork(tcpˢ, tcpˢ, service);
     }
-    case {} when exprᴛ1 == "udp"u8 || exprᴛ1 == "udp4"u8 || exprᴛ1 == "udp6"u8: {
+    case {} when network == "udp"u8 || network == "udp4"u8 || network == "udp6"u8: {
         return lookupPortMapWithNetwork(udpˢ, udpˢ, service);
     }}
     return (0, new DNSErrorжerror(Ꮡ(new DNSError(Err: "unknown network", Name: network + "/"u8 + service))));
@@ -111,7 +110,7 @@ internal static (nint port, error error) lookupPortMapWithNetwork(@string networ
         array<byte> lowerService = new(25); /* maxPortBufSize */
         nint n = copy(lowerService[..], service);
         lowerASCIIBytes(lowerService.slice(0, n));
-        var (portΔ1, okΔ1) = m[tmpstring(lowerService.slice(0, n)), ꟷ]; if (okΔ1 && n == len(service)) {
+        var (portΔ1, okΔ1) = m[builtin.tmpstring(lowerService.slice(0, n)), ꟷ]; if (okΔ1 && n == len(service)) {
             return (portΔ1, default);
         }
         return (0, new DNSErrorжerror(newDNSError(new notFoundErrorжerror(errUnknownPort), errNetwork + "/"u8 + service, ""u8)));
@@ -174,19 +173,19 @@ partial struct Resolver {
 
 // TODO(bradfitz): optional interface impl override hook
 // TODO(bradfitz): Timeout time.Duration?
-internal static bool preferGo(this ж<Resolver> Ꮡr) {
+internal static bool preferGo⁔(/*this*/ ж<Resolver> Ꮡr) {
     ref var r = ref Ꮡr.DerefOrNull();
 
     return Ꮡr != nil && r.PreferGo;
 }
 
-internal static bool strictErrors(this ж<Resolver> Ꮡr) {
+internal static bool strictErrors⁔(/*this*/ ж<Resolver> Ꮡr) {
     ref var r = ref Ꮡr.DerefOrNull();
 
     return Ꮡr != nil && r.StrictErrors;
 }
 
-internal static ж<singleflight.Group> getLookupGroup(this ж<Resolver> Ꮡr) {
+internal static ж<singleflight.Group> getLookupGroup⁔(/*this*/ ж<Resolver> Ꮡr) {
     if (Ꮡr == nil) {
         return DefaultResolver.ᏑlookupGroup;
     }
@@ -199,12 +198,13 @@ internal static ж<singleflight.Group> getLookupGroup(this ж<Resolver> Ꮡr) {
 // LookupHost uses [context.Background] internally; to specify the context, use
 // [Resolver.LookupHost].
 public static (slice<@string> addrs, error err) LookupHost(@string host) {
-    return DefaultResolver.LookupHost(context.Background(), host);
+    var evalᴛ1 = context.Background();
+    return DefaultResolver.LookupHost(evalᴛ1, host);
 }
 
 // LookupHost looks up the given host using the local resolver.
 // It returns a slice of that host's addresses.
-public static (slice<@string> addrs, error err) LookupHost(this ж<Resolver> Ꮡr, context.Context ctx, @string host) {
+internal static (slice<@string> addrs, error err) LookupHost⁔(/*this*/ ж<Resolver> Ꮡr, context.Context ctx, @string host) {
     // Make sure that no matter what we do later, host=="" is rejected.
     if (host == ""u8) {
         return (default, new DNSErrorжerror(newDNSError(new notFoundErrorжerror(errNoSuchHost), host, ""u8)));
@@ -231,7 +231,7 @@ public static (slice<IP>, error) LookupIP(@string host) {
 
 // LookupIPAddr looks up host using the local resolver.
 // It returns a slice of that host's IPv4 and IPv6 addresses.
-public static (slice<IPAddr>, error) LookupIPAddr(this ж<Resolver> Ꮡr, context.Context ctx, @string host) {
+internal static (slice<IPAddr>, error) LookupIPAddr⁔(/*this*/ ж<Resolver> Ꮡr, context.Context ctx, @string host) {
     return Ꮡr.lookupIPAddr(ctx, "ip", host);
 }
 
@@ -239,14 +239,13 @@ public static (slice<IPAddr>, error) LookupIPAddr(this ж<Resolver> Ꮡr, contex
 // It returns a slice of that host's IP addresses of the type specified by
 // network.
 // network must be one of "ip", "ip4" or "ip6".
-public static (slice<IP>, error) LookupIP(this ж<Resolver> Ꮡr, context.Context ctx, @string network, @string host) {
+internal static (slice<IP>, error) LookupIP⁔(/*this*/ ж<Resolver> Ꮡr, context.Context ctx, @string network, @string host) {
     var (afnet, _, err) = parseNetwork(ctx, network, false);
     if (err != nil) {
         return (default, err);
     }
-    var exprᴛ1 = afnet;
     switch (ᐧ) {
-    case {} when exprᴛ1 == "ip"u8 || exprᴛ1 == "ip4"u8 || exprᴛ1 == "ip6"u8: {
+    case {} when afnet == "ip"u8 || afnet == "ip4"u8 || afnet == "ip6"u8: {
         break;
     }
     default: {
@@ -262,7 +261,7 @@ public static (slice<IP>, error) LookupIP(this ж<Resolver> Ꮡr, context.Contex
     }
 
     var ips = new slice<IP>(0, len(addrs));
-    foreach (var (_, addr) in range<ΔAddr>(addrs)) {
+    foreach (var (_, addr) in range<Addr>(addrs)) {
         ips = append(ips, addr._<ж<IPAddr>>().IP);
     }
     return (ips, default);
@@ -272,7 +271,7 @@ public static (slice<IP>, error) LookupIP(this ж<Resolver> Ꮡr, context.Contex
 // It returns a slice of that host's IP addresses of the type specified by
 // network.
 // The network must be one of "ip", "ip4" or "ip6".
-public static (slice<netipꓸAddr>, error) LookupNetIP(this ж<Resolver> Ꮡr, context.Context ctx, @string network, @string host) {
+internal static (slice<netip.Addr>, error) LookupNetIP⁔(/*this*/ ж<Resolver> Ꮡr, context.Context ctx, @string network, @string host) {
     // TODO(bradfitz): make this efficient, making the internal net package
     // type throughout be netip.Addr and only converting to the net.IP slice
     // version at the edge. But for now (2021-10-20), this is a wrapper around
@@ -281,7 +280,7 @@ public static (slice<netipꓸAddr>, error) LookupNetIP(this ж<Resolver> Ꮡr, c
     if (err != nil) {
         return (default, err);
     }
-    var ret = new slice<netipꓸAddr>(0, len(ips));
+    var ret = new slice<netip.Addr>(0, len(ips));
     foreach (var (_, ip) in range(ips)) {
         var (a, ok) = netip.AddrFromSlice(ip); if (ok) {
             ret = append(ret, a);
@@ -299,22 +298,22 @@ partial struct onlyValuesCtx {
 
 // Go method set entry for the promoted 'Context.Deadline()' - provided ONLY by the embedded
 // interface field in *onlyValuesCtx's method set; see the pointer-only satisfaction record.
-internal static (time.Time, bool) Deadline(this onlyValuesCtx recvᴛ) => recvᴛ.Context.Deadline();
+internal static (time.Time, bool) Deadline⁔(/*this*/ onlyValuesCtx recvᴛ) => recvᴛ.Context.Deadline();
 
 // Go method set entry for the promoted 'Context.Done()' - provided ONLY by the embedded
 // interface field in *onlyValuesCtx's method set; see the pointer-only satisfaction record.
-internal static /*<-*/channel<EmptyStruct> Done(this onlyValuesCtx recvᴛ) => recvᴛ.Context.Done();
+internal static /*<-*/channel<EmptyStruct> Done⁔(/*this*/ onlyValuesCtx recvᴛ) => recvᴛ.Context.Done();
 
 // Go method set entry for the promoted 'Context.Err()' - provided ONLY by the embedded
 // interface field in *onlyValuesCtx's method set; see the pointer-only satisfaction record.
-internal static error Err(this onlyValuesCtx recvᴛ) => recvᴛ.Context.Err();
+internal static error Err⁔(/*this*/ onlyValuesCtx recvᴛ) => recvᴛ.Context.Err();
 
 internal static context.Context _ᴛ1ʗ = new onlyValuesCtxжContext(((ж<onlyValuesCtx>)nil));
 
 // Value performs a lookup if the original context hasn't expired.
-internal static any Value(this ref onlyValuesCtx ovc, any key) {
+internal static any Value⁔(/*this*/ ref onlyValuesCtx ovc, any key) {
     var selᴛ10 = ovc.lookupValues.Done();
-    switch (trySelect(ᐸꟷ(selᴛ10, ꓸꓸꓸ))) {
+    switch (builtin.trySelect(ᐸꟷ(selᴛ10, ꓸꓸꓸ))) {
     case 0 when selᴛ10.ꟷᐳ(out _): {
         return default;
     }
@@ -333,7 +332,7 @@ internal static context.Context withUnexpiredValuesPreserved(context.Context loo
 
 // lookupIPAddr looks up host using the local resolver and particular network.
 // It returns a slice of that host's IPv4 and IPv6 addresses.
-internal static partial (slice<IPAddr>, error) lookupIPAddr(this ж<Resolver> Ꮡr, context.Context ctx, @string network, @string host) {
+internal static partial (slice<IPAddr>, error) lookupIPAddr⁔(/*this*/ ж<Resolver> Ꮡr, context.Context ctx, @string network, @string host) {
     // Make sure that no matter what we do later, host=="" is rejected.
     if (host == ""u8) {
         return (default, new DNSErrorжerror(newDNSError(new notFoundErrorжerror(errNoSuchHost), host, ""u8)));
@@ -351,7 +350,7 @@ internal static partial (slice<IPAddr>, error) lookupIPAddr(this ж<Resolver> �
     // can be overridden by tests. This is needed by net/http, so it
     // uses a context key instead of unexported variables.
     var resolverFunc = (context.Context p1, @string p2, @string p3) => Ꮡr.lookupIP(p1, p2, p3);
-    var (alt, _) = ctx.Value(new nettrace.LookupIPAltResolverKey())._<Func<context.Context, @string, @string, (slice<IPAddr>, error)>>(ᐧ); if (alt != nil) {
+    var (alt, _) = ctx.Value(new nettrace.LookupIPAltResolverKey())._ᶠ<Func<context.Context, @string, @string, (slice<IPAddr>, error)>>(ᐧ); if (alt != nil) {
         resolverFunc = alt;
     }
 
@@ -366,19 +365,19 @@ internal static partial (slice<IPAddr>, error) lookupIPAddr(this ж<Resolver> �
     ᏑdnsWaitGroup.Add(1);
     var lookupGroupCtxʗ1 = lookupGroupCtx;
     var resolverFuncʗ1 = resolverFunc;
-    var ch = Ꮡr.getLookupGroup().DoChan(lookupKey, () => {
+    var ch = Ꮡr.getLookupGroup().DoChan(lookupKey, [GoFunc("(*Resolver).lookupIPAddr.func1")] () => {
         var (ᴛ1, ᴛ2) = testHookLookupIP(lookupGroupCtxʗ1, resolverFuncʗ1, network, host);
         return (ᴛ1, ᴛ2);
     });
 
-    void dnsWaitGroupDone(/*<-*/channel<singleflight.Result> chΔ1, Action cancelFn) {
+    [GoFunc("(*Resolver).lookupIPAddr.func2")] void dnsWaitGroupDone(/*<-*/channel<singleflight.Result> chΔ1, context.CancelFunc cancelFn) {
         ᐸꟷ(chΔ1);
         ᏑdnsWaitGroup.Done();
         cancelFn();
     }
     var selᴛ11 = ctx.Done();
-    var selᴛ12 = ch;
-    switch (select(ᐸꟷ(selᴛ11, ꓸꓸꓸ), ᐸꟷ(selᴛ12, ꓸꓸꓸ))) {
+    var chᴛ1 = ch;
+    switch (select(ᐸꟷ(selᴛ11, ꓸꓸꓸ), ᐸꟷ(chᴛ1, ꓸꓸꓸ))) {
     case 0 when selᴛ11.ꟷᐳ(out _): {
         // Our context was canceled. If we are the only
         // goroutine looking up this key, then drop the key
@@ -390,7 +389,7 @@ internal static partial (slice<IPAddr>, error) lookupIPAddr(this ж<Resolver> �
         if (Ꮡr.getLookupGroup().ForgetUnshared(lookupKey)) {
             lookupGroupCancel();
             var dnsWaitGroupDoneʗ1 = dnsWaitGroupDone;
-            goǃ(dnsWaitGroupDoneʗ1, ch, () => {
+            goǃ(dnsWaitGroupDoneʗ1, ch, [GoFunc("(*Resolver).lookupIPAddr.func3")] () => {
             });
         } else {
             var dnsWaitGroupDoneʗ2 = dnsWaitGroupDone;
@@ -402,7 +401,7 @@ internal static partial (slice<IPAddr>, error) lookupIPAddr(this ж<Resolver> �
         }
         return (default, new DNSErrorжerror(err));
     }
-    case 1 when selᴛ12.ꟷᐳ(out var rΔ1): {
+    case 1 when chᴛ1.ꟷᐳ(out var rΔ1): {
         ᏑdnsWaitGroup.Done();
         lookupGroupCancel();
         var err = rΔ1.Err;
@@ -449,24 +448,24 @@ internal static slice<any> ipAddrsEface(slice<IPAddr> addrs) {
 // LookupPort uses [context.Background] internally; to specify the context, use
 // [Resolver.LookupPort].
 public static (nint port, error err) LookupPort(@string network, @string service) {
-    return DefaultResolver.LookupPort(context.Background(), network, service);
+    var evalᴛ1 = context.Background();
+    return DefaultResolver.LookupPort(evalᴛ1, network, service);
 }
 
 // LookupPort looks up the port for the given network and service.
 //
 // The network must be one of "tcp", "tcp4", "tcp6", "udp", "udp4", "udp6" or "ip".
-public static (nint port, error err) LookupPort(this ж<Resolver> Ꮡr, context.Context ctx, @string network, @string service) {
+internal static (nint port, error err) LookupPort⁔(/*this*/ ж<Resolver> Ꮡr, context.Context ctx, @string network, @string service) {
     nint port = default;
     error err = default;
 
     (port, var needsLookup) = parsePort(service);
     if (needsLookup) {
-        var exprᴛ1 = network;
         switch (ᐧ) {
-        case {} when exprᴛ1 == "tcp"u8 || exprᴛ1 == "tcp4"u8 || exprᴛ1 == "tcp6"u8 || exprᴛ1 == "udp"u8 || exprᴛ1 == "udp4"u8 || exprᴛ1 == "udp6"u8 || exprᴛ1 == "ip"u8: {
+        case {} when network == "tcp"u8 || network == "tcp4"u8 || network == "tcp6"u8 || network == "udp"u8 || network == "udp4"u8 || network == "udp6"u8 || network == "ip"u8: {
             break;
         }
-        case {} when exprᴛ1 == ""u8: { // a hint wildcard for Go 1.0 undocumented behavior
+        case {} when network == ""u8: { // a hint wildcard for Go 1.0 undocumented behavior
             network = "ip";
             break;
         }
@@ -501,7 +500,8 @@ public static (nint port, error err) LookupPort(this ж<Resolver> Ꮡr, context.
 // LookupCNAME uses [context.Background] internally; to specify the context, use
 // [Resolver.LookupCNAME].
 public static (@string cname, error err) LookupCNAME(@string host) {
-    return DefaultResolver.LookupCNAME(context.Background(), host);
+    var evalᴛ1 = context.Background();
+    return DefaultResolver.LookupCNAME(evalᴛ1, host);
 }
 
 // LookupCNAME returns the canonical name for the given host.
@@ -517,7 +517,7 @@ public static (@string cname, error err) LookupCNAME(@string host) {
 //
 // The returned canonical name is validated to be a properly
 // formatted presentation-format domain name.
-public static (@string, error) LookupCNAME(this ж<Resolver> Ꮡr, context.Context ctx, @string host) {
+internal static (@string, error) LookupCNAME⁔(/*this*/ ж<Resolver> Ꮡr, context.Context ctx, @string host) {
     var (cname, err) = Ꮡr.lookupCNAME(ctx, host);
     if (err != nil) {
         return ("", err);
@@ -543,7 +543,8 @@ public static (@string, error) LookupCNAME(this ж<Resolver> Ꮡr, context.Conte
 // invalid names, those records are filtered out and an error
 // will be returned alongside the remaining results, if any.
 public static (@string cname, slice<ж<SRV>> addrs, error err) LookupSRV(@string service, @string proto, @string name) {
-    return DefaultResolver.LookupSRV(context.Background(), service, proto, name);
+    var evalᴛ1 = context.Background();
+    return DefaultResolver.LookupSRV(evalᴛ1, service, proto, name);
 }
 
 // LookupSRV tries to resolve an [SRV] query of the given service,
@@ -560,7 +561,7 @@ public static (@string cname, slice<ж<SRV>> addrs, error err) LookupSRV(@string
 // formatted presentation-format domain names. If the response contains
 // invalid names, those records are filtered out and an error
 // will be returned alongside the remaining results, if any.
-public static (@string, slice<ж<SRV>>, error) LookupSRV(this ж<Resolver> Ꮡr, context.Context ctx, @string service, @string proto, @string name) {
+internal static (@string, slice<ж<SRV>>, error) LookupSRV⁔(/*this*/ ж<Resolver> Ꮡr, context.Context ctx, @string service, @string proto, @string name) {
     var (cname, addrs, err) = Ꮡr.lookupSRV(ctx, service, proto, name);
     if (err != nil) {
         return ("", default, err);
@@ -594,7 +595,8 @@ public static (@string, slice<ж<SRV>>, error) LookupSRV(this ж<Resolver> Ꮡr,
 // LookupMX uses [context.Background] internally; to specify the context, use
 // [Resolver.LookupMX].
 public static (slice<ж<MX>>, error) LookupMX(@string name) {
-    return DefaultResolver.LookupMX(context.Background(), name);
+    var evalᴛ1 = context.Background();
+    return DefaultResolver.LookupMX(evalᴛ1, name);
 }
 
 // LookupMX returns the DNS MX records for the given domain name sorted by preference.
@@ -603,7 +605,7 @@ public static (slice<ж<MX>>, error) LookupMX(@string name) {
 // formatted presentation-format domain names, or numeric IP addresses.
 // If the response contains invalid names, those records are filtered out
 // and an error will be returned alongside the remaining results, if any.
-public static (slice<ж<MX>>, error) LookupMX(this ж<Resolver> Ꮡr, context.Context ctx, @string name) {
+internal static (slice<ж<MX>>, error) LookupMX⁔(/*this*/ ж<Resolver> Ꮡr, context.Context ctx, @string name) {
     var (records, err) = Ꮡr.lookupMX(ctx, name);
     if (err != nil) {
         return (default, err);
@@ -639,7 +641,8 @@ public static (slice<ж<MX>>, error) LookupMX(this ж<Resolver> Ꮡr, context.Co
 // LookupNS uses [context.Background] internally; to specify the context, use
 // [Resolver.LookupNS].
 public static (slice<ж<NS>>, error) LookupNS(@string name) {
-    return DefaultResolver.LookupNS(context.Background(), name);
+    var evalᴛ1 = context.Background();
+    return DefaultResolver.LookupNS(evalᴛ1, name);
 }
 
 // LookupNS returns the DNS NS records for the given domain name.
@@ -648,7 +651,7 @@ public static (slice<ж<NS>>, error) LookupNS(@string name) {
 // formatted presentation-format domain names. If the response contains
 // invalid names, those records are filtered out and an error
 // will be returned alongside the remaining results, if any.
-public static (slice<ж<NS>>, error) LookupNS(this ж<Resolver> Ꮡr, context.Context ctx, @string name) {
+internal static (slice<ж<NS>>, error) LookupNS⁔(/*this*/ ж<Resolver> Ꮡr, context.Context ctx, @string name) {
     var (records, err) = Ꮡr.lookupNS(ctx, name);
     if (err != nil) {
         return (default, err);
@@ -677,14 +680,15 @@ public static (slice<ж<NS>>, error) LookupNS(this ж<Resolver> Ꮡr, context.Co
 // LookupTXT uses [context.Background] internally; to specify the context, use
 // [Resolver.LookupTXT].
 public static (slice<@string>, error) LookupTXT(@string name) {
-    return DefaultResolver.lookupTXT(context.Background(), name);
+    var evalᴛ1 = context.Background();
+    return DefaultResolver.lookupTXT(evalᴛ1, name);
 }
 
 // LookupTXT returns the DNS TXT records for the given domain name.
 //
 // If a DNS TXT record holds multiple strings, they are concatenated as a
 // single string.
-public static (slice<@string>, error) LookupTXT(this ж<Resolver> Ꮡr, context.Context ctx, @string name) {
+internal static (slice<@string>, error) LookupTXT⁔(/*this*/ ж<Resolver> Ꮡr, context.Context ctx, @string name) {
     return Ꮡr.lookupTXT(ctx, name);
 }
 
@@ -701,7 +705,8 @@ public static (slice<@string>, error) LookupTXT(this ж<Resolver> Ꮡr, context.
 // LookupAddr uses [context.Background] internally; to specify the context, use
 // [Resolver.LookupAddr].
 public static (slice<@string> names, error err) LookupAddr(@string addr) {
-    return DefaultResolver.LookupAddr(context.Background(), addr);
+    var evalᴛ1 = context.Background();
+    return DefaultResolver.LookupAddr(evalᴛ1, addr);
 }
 
 // LookupAddr performs a reverse lookup for the given address, returning a list
@@ -710,7 +715,7 @@ public static (slice<@string> names, error err) LookupAddr(@string addr) {
 // The returned names are validated to be properly formatted presentation-format
 // domain names. If the response contains invalid names, those records are filtered
 // out and an error will be returned alongside the remaining results, if any.
-public static (slice<@string>, error) LookupAddr(this ж<Resolver> Ꮡr, context.Context ctx, @string addr) {
+internal static (slice<@string>, error) LookupAddr⁔(/*this*/ ж<Resolver> Ꮡr, context.Context ctx, @string addr) {
     var (names, err) = Ꮡr.lookupAddr(ctx, addr);
     if (err != nil) {
         return (default, err);
@@ -735,7 +740,7 @@ internal static @string errMalformedDNSRecordsDetail = "DNS response contained r
 // dial makes a new connection to the provided server (which must be
 // an IP address) with the provided network type, using either r.Dial
 // (if both r and r.Dial are non-nil) or else Dialer.DialContext.
-internal static (Conn, error) dial(this ж<Resolver> Ꮡr, context.Context ctx, @string network, @string server) {
+internal static (Conn, error) dial⁔(/*this*/ ж<Resolver> Ꮡr, context.Context ctx, @string network, @string server) {
     ref var r = ref Ꮡr.DerefOrNull();
 
     // Calling Dial here is scary -- we have to be sure not to
@@ -766,7 +771,7 @@ internal static (Conn, error) dial(this ж<Resolver> Ꮡr, context.Context ctx, 
 // is also returned on success.
 //
 // The records are sorted by weight.
-internal static (@string target, slice<ж<SRV>> srvs, error err) goLookupSRV(this ж<Resolver> Ꮡr, context.Context ctx, @string service, @string proto, @string name) {
+internal static (@string target, slice<ж<SRV>> srvs, error err) goLookupSRV⁔(/*this*/ ж<Resolver> Ꮡr, context.Context ctx, @string service, @string proto, @string name) {
     @string target = default;
     slice<ж<SRV>> srvs = default;
     error err = default;
@@ -805,7 +810,7 @@ internal static (@string target, slice<ж<SRV>> srvs, error err) goLookupSRV(thi
             continue;
         }
         if (cname.Length == 0 && h.Name.Length != 0) {
-            cname = h.Name.ΔClone();
+            cname.AssignFrom(h.Name);
         }
         (var srv, errΔ1) = p.SRVResource();
         if (errΔ1 != nil) {
@@ -822,7 +827,7 @@ internal static (@string target, slice<ж<SRV>> srvs, error err) goLookupSRV(thi
 }
 
 // goLookupMX returns the MX records for name.
-internal static (slice<ж<MX>>, error) goLookupMX(this ж<Resolver> Ꮡr, context.Context ctx, @string name) {
+internal static (slice<ж<MX>>, error) goLookupMX⁔(/*this*/ ж<Resolver> Ꮡr, context.Context ctx, @string name) {
     ref var server = ref heap<@string>(out var Ꮡserver);
     (var p, server, var err) = Ꮡr.lookup(ctx, name, dnsmessage.TypeMX, nil);
     if (err != nil) {
@@ -866,7 +871,7 @@ internal static (slice<ж<MX>>, error) goLookupMX(this ж<Resolver> Ꮡr, contex
 }
 
 // goLookupNS returns the NS records for name.
-internal static (slice<ж<NS>>, error) goLookupNS(this ж<Resolver> Ꮡr, context.Context ctx, @string name) {
+internal static (slice<ж<NS>>, error) goLookupNS⁔(/*this*/ ж<Resolver> Ꮡr, context.Context ctx, @string name) {
     var nssᴷ = new stackAppend<ж<NS>>(moves: true);
 
     ref var server = ref heap<@string>(out var Ꮡserver);
@@ -907,12 +912,12 @@ internal static (slice<ж<NS>>, error) goLookupNS(this ж<Resolver> Ꮡr, contex
         }
         nss = append(nssᴷ, nss, Ꮡ(new NS(Host: ns.NS.String())));
     }
-    nss = move2heap(nssᴷ, nss);
+    nss = builtin.move2heap(nssᴷ, nss);
     return (nss, default);
 }
 
 // goLookupTXT returns the TXT records from name.
-internal static (slice<@string>, error) goLookupTXT(this ж<Resolver> Ꮡr, context.Context ctx, @string name) {
+internal static (slice<@string>, error) goLookupTXT⁔(/*this*/ ж<Resolver> Ꮡr, context.Context ctx, @string name) {
     ref var server = ref heap<@string>(out var Ꮡserver);
     (var p, server, var err) = Ꮡr.lookup(ctx, name, dnsmessage.TypeTXT, nil);
     if (err != nil) {
@@ -978,7 +983,7 @@ internal static (@string, error) parseCNAMEFromResources(slice<dnsmessage.Resour
     if (len(resources) == 0) {
         return ("", errors.New(noCnameRecordReceivedˢ));
     }
-    var (c, ok) = resources[0].Body._<ж<dnsmessageꓸCNAMEResource>>(ᐧ);
+    var (c, ok) = resources[0].Body._<ж<dnsmessage.CNAMEResource>>(ᐧ);
     if (!ok) {
         return ("", errors.New(couldNotParseCnameRecordˢ));
     }

@@ -50,7 +50,7 @@ internal static partial (ж<GCM>, error) newGCM(ж<GCM> Ꮡg, ж<aes.Block> Ꮡc
     if (cipher.BlockSize() != gcmBlockSize) {
         return (default, errors.New(cipherNewGCMRequires128ˢ));
     }
-    g.cipher = cipher;
+    g.cipher.AssignFrom(cipher);
     g.nonceSize = nonceSize;
     g.tagSize = tagSize;
     initGCM(ref (Ꮡg).DerefOrNull());
@@ -62,20 +62,20 @@ internal static UntypedInt gcmTagSize => 16;
 internal static UntypedInt gcmMinimumTagSize => 12; // NIST SP 800-38D recommends tags with 12 or more bytes.
 internal static UntypedInt gcmStandardNonceSize => 12;
 
-public static nint NonceSize(this ref GCM g) {
+internal static nint NonceSize⁔(/*this*/ ref GCM g) {
     return g.nonceSize;
 }
 
-public static nint Overhead(this ref GCM g) {
+internal static nint Overhead⁔(/*this*/ ref GCM g) {
     return g.tagSize;
 }
 
-public static slice<byte> Seal(this ж<GCM> Ꮡg, slice<byte> dst, slice<byte> nonce, slice<byte> plaintext, slice<byte> data) {
+internal static slice<byte> Seal⁔(/*this*/ ж<GCM> Ꮡg, slice<byte> dst, slice<byte> nonce, slice<byte> plaintext, slice<byte> data) {
     fips140.RecordNonApproved();
     return Ꮡg.sealAfterIndicator(dst, nonce, plaintext, data);
 }
 
-internal static slice<byte> sealAfterIndicator(this ж<GCM> Ꮡg, slice<byte> dst, slice<byte> nonce, slice<byte> plaintext, slice<byte> data) {
+internal static slice<byte> sealAfterIndicator⁔(/*this*/ ж<GCM> Ꮡg, slice<byte> dst, slice<byte> nonce, slice<byte> plaintext, slice<byte> data) {
     ref var g = ref Ꮡg.DerefOrNull();
 
     if (len(nonce) != g.nonceSize) {
@@ -102,7 +102,7 @@ internal static slice<byte> sealAfterIndicator(this ж<GCM> Ꮡg, slice<byte> ds
 
 internal static error errOpen = errors.New("cipher: message authentication failed");
 
-public static (slice<byte>, error) Open(this ж<GCM> Ꮡg, slice<byte> dst, slice<byte> nonce, slice<byte> ciphertext, slice<byte> data) {
+internal static (slice<byte>, error) Open⁔(/*this*/ ж<GCM> Ꮡg, slice<byte> dst, slice<byte> nonce, slice<byte> ciphertext, slice<byte> data) {
     ref var g = ref Ꮡg.DerefOrNull();
 
     if (len(nonce) != g.nonceSize) {

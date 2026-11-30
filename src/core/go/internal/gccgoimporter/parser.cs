@@ -16,7 +16,7 @@ using utf8 = unicode.utf8_package;
 using global::go.go;
 using text;
 using unicode;
-using ꓸꓸꓸany = Span<any>;
+using ꓸꓸꓸany = variadic<any>;
 
 partial class gccgoimporter_package {
 
@@ -29,7 +29,7 @@ partial struct parser {
     internal @string pkgname;                        // name of imported package
     internal ж<types.Package> pkg;                   // reference to imported package
     internal map<@string, ж<types.Package>> imports; // package path -> package object
-    internal slice<typesꓸType> typeList;             // type number -> type
+    internal slice<types.Type> typeList;             // type number -> type
     internal slice<@string> typeData;                // unparsed type data (v3 and later)
     internal slice<fixupRecord> fixups;              // fixups to apply at end of parsing
     internal InitData initdata;                      // package init priority data
@@ -52,24 +52,24 @@ partial struct parser {
 // which point fixups are applied.
 partial struct fixupRecord {
     internal ж<types.Named> toUpdate; // type to modify when fixup is processed
-    internal typesꓸType target;       // type that was incomplete when fixup was created
+    internal types.Type target;       // type that was incomplete when fixup was created
 }
 
-internal static void init(this ж<parser> Ꮡp, @string filename, io.Reader src, map<@string, ж<types.Package>> imports) {
+internal static void init⁔(/*this*/ ж<parser> Ꮡp, @string filename, io.Reader src, map<@string, ж<types.Package>> imports) {
     ref var p = ref Ꮡp.DerefOrNull();
 
     p.scanner = @new<scanner.Scanner>();
     Ꮡp.initScanner(filename, src);
     p.imports = imports;
     p.aliases = new map<nint, @string>();
-    p.typeList = new slice<typesꓸType>(1, 16);
+    p.typeList = new slice<types.Type>(1, 16);
 }
 
-internal static void initScanner(this ж<parser> Ꮡp, @string filename, io.Reader src) {
+internal static void initScanner⁔(/*this*/ ж<parser> Ꮡp, @string filename, io.Reader src) {
     ref var p = ref Ꮡp.DerefOrNull();
 
     p.scanner.Init(src);
-    p.scanner.Error = (ж<scanner.Scanner> _, @string msg) => {
+    p.scanner.Error = [GoFunc("(*parser).initScanner.func1")] (ж<scanner.Scanner> _, @string msg) => {
         Ꮡp.Value.error(msg);
     };
     p.scanner.Mode = (nuint)((nuint)(UntypedInt)((UntypedInt)(scanner.ScanIdents | scanner.ScanInts) | scanner.ScanFloats) | (nuint)scanner.ScanStrings);
@@ -83,11 +83,11 @@ partial struct importError {
     internal error err;
 }
 
-internal static @string Error(this importError e) {
+internal static @string Error⁔(/*this*/ importError e) {
     return fmt.Sprintf("import error %s (byte offset = %d): %s"u8, e.pos, e.pos.Offset, e.err);
 }
 
-internal static void error(this ref parser p, any err) {
+internal static void error⁔(/*this*/ ref parser p, any err) {
     var (s, ok) = err._<@string>(ᐧ); if (ok) {
         err = errors.New(s);
     }
@@ -95,13 +95,13 @@ internal static void error(this ref parser p, any err) {
     throw panic(new importError(p.scanner.Pos(), err._<error>()));
 }
 
-internal static void errorf(this ref parser p, @string format, params ꓸꓸꓸany argsʗp) {
-    var args = argsʗp.sslice();
+internal static void errorf⁔(/*this*/ ref parser p, @string format, params ꓸꓸꓸany argsʗp) {
+    var args = argsʗp;
 
     p.error(fmt.Errorf(format, args.ꓸꓸꓸ));
 }
 
-internal static @string expect(this ref parser p, rune tok) {
+internal static @string expect⁔(/*this*/ ref parser p, rune tok) {
     @string lit = p.lit;
     if (p.tok != tok) {
         p.errorf("expected %s, got %s (%s)", scanner.TokenString(tok), scanner.TokenString(p.tok), lit);
@@ -110,22 +110,22 @@ internal static @string expect(this ref parser p, rune tok) {
     return lit;
 }
 
-internal static void expectEOL(this ref parser p) {
+internal static void expectEOL⁔(/*this*/ ref parser p) {
     if (p.version == "v1"u8 || p.version == "v2"u8) {
         p.expect(';');
     }
     p.expect('\n');
 }
 
-internal static void expectKeyword(this ref parser p, @string keyword) {
+internal static void expectKeyword⁔(/*this*/ ref parser p, @string keyword) {
     @string lit = p.expect(scanner.Ident);
     if (lit != keyword) {
         p.errorf("expected keyword %s, got %q", keyword, lit);
     }
 }
 
-internal static @string parseString(this ref parser p) {
-    var (str, err) = strconv.Unquote(p.expect(scanner.ΔString));
+internal static @string parseString⁔(/*this*/ ref parser p) {
+    var (str, err) = strconv.Unquote(p.expect(scanner.String));
     if (err != nil) {
         p.error(err);
     }
@@ -137,7 +137,7 @@ internal static readonly object unexpectedEofˢ = (@string)"unexpected EOF"u8;
 
 // unquotedString     = { unquotedStringChar } .
 // unquotedStringChar = <neither a whitespace nor a ';' char> .
-internal static @string parseUnquotedString(this ref parser p) {
+internal static @string parseUnquotedString⁔(/*this*/ ref parser p) {
     if (p.tok == scanner.EOF) {
         p.error(unexpectedEofˢ);
     }
@@ -153,10 +153,10 @@ internal static @string parseUnquotedString(this ref parser p) {
     return b.String();
 }
 
-internal static void next(this ref parser p) {
+internal static void next⁔(/*this*/ ref parser p) {
     p.tok = p.scanner.Scan();
     switch (p.tok) {
-    case var ᴛ when ᴛ == scanner.Ident || ᴛ == scanner.Int || ᴛ == scanner.Float || ᴛ == scanner.ΔString || ᴛ == '·': {
+    case var ᴛ when ᴛ == scanner.Ident || ᴛ == scanner.Int || ᴛ == scanner.Float || ᴛ == scanner.String || ᴛ == '·': {
         p.lit = p.scanner.TokenText();
         break;
     }
@@ -166,18 +166,18 @@ internal static void next(this ref parser p) {
     }}
 }
 
-internal static (@string path, @string name) parseQualifiedName(this ref parser p) {
+internal static (@string path, @string name) parseQualifiedName⁔(/*this*/ ref parser p) {
     return p.parseQualifiedNameStr(p.parseString());
 }
 
-internal static (@string path, @string name) parseUnquotedQualifiedName(this ref parser p) {
+internal static (@string path, @string name) parseUnquotedQualifiedName⁔(/*this*/ ref parser p) {
     return p.parseQualifiedNameStr(p.parseUnquotedString());
 }
 
 // qualifiedName = [ ["."] unquotedString "." ] unquotedString .
 //
 // The above production uses greedy matching.
-internal static (@string pkgpath, @string name) parseQualifiedNameStr(this ref parser p, @string unquotedName) {
+internal static (@string pkgpath, @string name) parseQualifiedNameStr⁔(/*this*/ ref parser p, @string unquotedName) {
     @string pkgpath = default;
     @string name = default;
 
@@ -210,7 +210,7 @@ internal static (@string pkgpath, @string name) parseQualifiedNameStr(this ref p
 // getPkg returns the package for a given path. If the package is
 // not found but we have a package name, create the package and
 // add it to the p.imports map.
-internal static ж<types.Package> getPkg(this ref parser p, @string pkgpath, @string name) {
+internal static ж<types.Package> getPkg⁔(/*this*/ ref parser p, @string pkgpath, @string name) {
     // package unsafe is not in the imports map - handle explicitly
     if (pkgpath == "unsafe"u8) {
         return types.Unsafe;
@@ -227,13 +227,13 @@ internal static ж<types.Package> getPkg(this ref parser p, @string pkgpath, @st
 // the package path is resolved to an imported *types.Package.
 //
 // ExportedName = string [string] .
-internal static (ж<types.Package> pkg, @string name) parseExportedName(this ref parser p) {
+internal static (ж<types.Package> pkg, @string name) parseExportedName⁔(/*this*/ ref parser p) {
     ж<types.Package> pkg = default;
     @string name = default;
 
     (var path, name) = p.parseQualifiedName();
     @string pkgname = default;
-    if (p.tok == scanner.ΔString) {
+    if (p.tok == scanner.String) {
         pkgname = p.parseString();
     }
     pkg = p.getPkg(path, pkgname);
@@ -244,7 +244,7 @@ internal static (ж<types.Package> pkg, @string name) parseExportedName(this ref
 }
 
 // Name = QualifiedName | "?" .
-internal static @string parseName(this ref parser p) {
+internal static @string parseName⁔(/*this*/ ref parser p) {
     if (p.tok == '?') {
         // Anonymous.
         p.next();
@@ -255,7 +255,7 @@ internal static @string parseName(this ref parser p) {
     return name;
 }
 
-internal static typesꓸType deref(typesꓸType typ) {
+internal static types.Type deref(types.Type typ) {
     var (p, _) = typ._<ж<types.Pointer>>(ᐧ); if (p != nil) {
         typ = p.Elem();
     }
@@ -266,7 +266,7 @@ internal static typesꓸType deref(typesꓸType typ) {
 internal static readonly object embeddedFieldExpectedˢ = (@string)"embedded field expected"u8;
 
 // Field = Name Type [string] .
-internal static (ж<types.Var> field, @string tag) parseField(this ж<parser> Ꮡp, ж<types.Package> pkg) {
+internal static (ж<types.Var> field, @string tag) parseField⁔(/*this*/ ж<parser> Ꮡp, ж<types.Package> pkg) {
     ж<types.Var> field = default;
     @string tag = default;
     ref var p = ref Ꮡp.DerefOrNull();
@@ -298,7 +298,7 @@ internal static (ж<types.Var> field, @string tag) parseField(this ж<parser> �
         }
     }
     field = types.NewField(token.NoPos, pkg, name, typ, anon);
-    if (p.tok == scanner.ΔString) {
+    if (p.tok == scanner.String) {
         tag = p.parseString();
     }
     return (field, tag);
@@ -311,7 +311,7 @@ internal static ref readonly @string escˢ => ref escˢᵇ;
 private static readonly @string escˢᵇ = "esc"u8;
 
 // Param = Name ["..."] Type .
-internal static (ж<types.Var> param, bool isVariadic) parseParam(this ж<parser> Ꮡp, types.VarKind kind, ж<types.Package> pkg) {
+internal static (ж<types.Var> param, bool isVariadic) parseParam⁔(/*this*/ ж<parser> Ꮡp, types.VarKind kind, ж<types.Package> pkg) {
     ж<types.Var> param = default;
     bool isVariadic = default;
     ref var p = ref Ꮡp.DerefOrNull();
@@ -337,7 +337,7 @@ internal static (ж<types.Var> param, bool isVariadic) parseParam(this ж<parser
     }
     var typ = Ꮡp.parseType(pkg);
     if (isVariadic) {
-        typ = new types.SliceжΔType(types.NewSlice(typ));
+        typ = new types.SliceжType(types.NewSlice(typ));
     }
     param = types.NewParam(token.NoPos, pkg, name, typ);
     param.SetKind(kind);
@@ -345,7 +345,7 @@ internal static (ж<types.Var> param, bool isVariadic) parseParam(this ж<parser
 }
 
 // Var = Name Type .
-internal static ж<types.Var> parseVar(this ж<parser> Ꮡp, ж<types.Package> pkg) {
+internal static ж<types.Var> parseVar⁔(/*this*/ ж<parser> Ꮡp, ж<types.Package> pkg) {
     ref var p = ref Ꮡp.DerefOrNull();
 
     @string name = p.parseName();
@@ -364,9 +364,9 @@ internal static ref readonly @string convertˢ => ref convertˢᵇ;
 private static readonly @string convertˢᵇ = "convert"u8;
 
 // Conversion = "convert" "(" Type "," ConstValue ")" .
-internal static (constant.Value val, typesꓸType typ) parseConversion(this ж<parser> Ꮡp, ж<types.Package> pkg) {
+internal static (constant.Value val, types.Type typ) parseConversion⁔(/*this*/ ж<parser> Ꮡp, ж<types.Package> pkg) {
     constant.Value val = default;
-    typesꓸType typ = default;
+    types.Type typ = default;
     ref var p = ref Ꮡp.DerefOrNull();
 
     p.expectKeyword(convertˢ);
@@ -386,9 +386,9 @@ internal static readonly object couldNotParseImagˢ = (@string)"could not parse 
 
 // ConstValue     = string | "false" | "true" | ["-"] (int ["'"] | FloatOrComplex) | Conversion .
 // FloatOrComplex = float ["i" | ("+"|"-") float "i"] .
-internal static (constant.Value val, typesꓸType typ) parseConstValue(this ж<parser> Ꮡp, ж<types.Package> pkg) {
+internal static (constant.Value val, types.Type typ) parseConstValue⁔(/*this*/ ж<parser> Ꮡp, ж<types.Package> pkg) {
     constant.Value val = default;
-    typesꓸType typ = default;
+    types.Type typ = default;
     ref var p = ref Ꮡp.DerefOrNull();
 
     // v3 changed to $false, $true, $convert, to avoid confusion
@@ -401,10 +401,10 @@ internal static (constant.Value val, typesꓸType typ) parseConstValue(this ж<p
     }
 
     switch (p.tok) {
-    case var ᴛ when ᴛ == scanner.ΔString: {
+    case var ᴛ when ᴛ == scanner.String: {
         @string str = p.parseString();
         val = constant.MakeString(str);
-        typ = new types.BasicжΔType(types.Typ[types.UntypedString]);
+        typ = new types.BasicжType(types.Typ[types.UntypedString]);
         return (val, typ);
     }
     case var ᴛ when ᴛ == scanner.Ident: {
@@ -428,7 +428,7 @@ internal static (constant.Value val, typesꓸType typ) parseConstValue(this ж<p
 
         p.next();
         val = constant.MakeBool(b);
-        typ = new types.BasicжΔType(types.Typ[types.UntypedBool]);
+        typ = new types.BasicжType(types.Typ[types.UntypedBool]);
         return (val, typ);
     }}
 
@@ -448,9 +448,9 @@ internal static (constant.Value val, typesꓸType typ) parseConstValue(this ж<p
         p.next();
         if (p.tok == '\'') {
             p.next();
-            typ = new types.BasicжΔType(types.Typ[types.UntypedRune]);
+            typ = new types.BasicжType(types.Typ[types.UntypedRune]);
         } else {
-            typ = new types.BasicжΔType(types.Typ[types.ΔUntypedInt]);
+            typ = new types.BasicжType(types.Typ[types.ΔUntypedInt]);
         }
         break;
     }
@@ -481,7 +481,7 @@ internal static (constant.Value val, typesꓸType typ) parseConstValue(this ж<p
             if (val == nil) {
                 p.error(couldNotParseFloatˢ);
             }
-            typ = new types.BasicжΔType(types.Typ[types.ΔUntypedFloat]);
+            typ = new types.BasicжType(types.Typ[types.ΔUntypedFloat]);
             return (val, typ);
         }}
 
@@ -495,7 +495,7 @@ internal static (constant.Value val, typesꓸType typ) parseConstValue(this ж<p
             p.error(couldNotParseImagˢ);
         }
         val = constant.BinaryOp(reval, token.ADD, imval);
-        typ = new types.BasicжΔType(types.Typ[types.ΔUntypedComplex]);
+        typ = new types.BasicжType(types.Typ[types.ΔUntypedComplex]);
         break;
     }
     default: {
@@ -507,11 +507,11 @@ internal static (constant.Value val, typesꓸType typ) parseConstValue(this ж<p
 }
 
 // Const = Name [Type] "=" ConstValue .
-internal static ж<types.Const> parseConst(this ж<parser> Ꮡp, ж<types.Package> pkg) {
+internal static ж<types.Const> parseConst⁔(/*this*/ ж<parser> Ꮡp, ж<types.Package> pkg) {
     ref var p = ref Ꮡp.DerefOrNull();
 
     @string name = p.parseName();
-    typesꓸType typ = default;
+    types.Type typ = default;
     if (p.tok == '<') {
         typ = Ꮡp.parseType(pkg);
     }
@@ -529,12 +529,12 @@ internal static ж<types.Const> parseConst(this ж<parser> Ꮡp, ж<types.Packag
 // the actual type must replace a reserved entry (or we have an internal
 // error). Used for self-verification only - not required for correctness.
 partial struct reservedᴛ1 /*dyn*/ {
-    /*embed*/ public global::go.go.types_package.ΔType Type;
+    /*embed*/ public global::go.go.types_package.Type Type;
 }
 internal static ж<reservedᴛ1> reserved = @new<reservedᴛ1>();
 
 // reserve reserves the type map entry n for future use.
-internal static void reserve(this ref parser p, nint n) {
+internal static void reserve⁔(/*this*/ ref parser p, nint n) {
     // Notes:
     // - for pre-V3 export data, the type numbers we see are
     //   guaranteed to be in increasing order, so we append a
@@ -546,12 +546,12 @@ internal static void reserve(this ref parser p, nint n) {
         if (n != len(p.typeList)) {
             p.errorf("invalid type number %d (out of sync)", n);
         }
-        p.typeList = append(p.typeList, (typesꓸType)(new reservedᴛ1жΔType(reserved)));
+        p.typeList = append(p.typeList, (types.Type)(new reservedᴛ1жType(reserved)));
     } else {
         if (p.typeList[n] != nil) {
             p.errorf("previously visited type number %d", n);
         }
-        p.typeList[n] = new reservedᴛ1жΔType(reserved);
+        p.typeList[n] = new reservedᴛ1жType(reserved);
     }
 }
 
@@ -560,7 +560,7 @@ internal static void reserve(this ref parser p, nint n) {
 // used to resolve named types, or it can be a *types.Pointer,
 // used to resolve pointers to named types in case they are referenced
 // by embedded fields.
-internal static void update(this ref parser p, typesꓸType t, slice<any> nlist) {
+internal static void update⁔(/*this*/ ref parser p, types.Type t, slice<any> nlist) {
     if (AreEqual(t, reserved)) {
         p.errorf("internal error: update(%v) invoked on reserved", (any)(nlist));
     }
@@ -606,7 +606,7 @@ private static readonly @string funcˢᵇ = "func"u8;
 // NamedType = TypeName [ "=" ] Type { Method } .
 // TypeName  = ExportedName .
 // Method    = "func" "(" Param ")" Name ParamList ResultList [InlineBody] ";" .
-internal static typesꓸType parseNamedType(this ж<parser> Ꮡp, slice<any> nlist) {
+internal static types.Type parseNamedType⁔(/*this*/ ж<parser> Ꮡp, slice<any> nlist) {
     ref var p = ref Ꮡp.DerefOrNull();
 
     var (pkg, name) = p.parseExportedName();
@@ -703,10 +703,10 @@ internal static typesꓸType parseNamedType(this ж<parser> Ꮡp, slice<any> nli
         }
     }
 
-    return new types.NamedжΔType(nt);
+    return new types.NamedжType(nt);
 }
 
-internal static int64 parseInt64(this ref parser p) {
+internal static int64 parseInt64⁔(/*this*/ ref parser p) {
     @string lit = p.expect(scanner.Int);
     var (n, err) = strconv.ParseInt(lit, 10, 64);
     if (err != nil) {
@@ -715,7 +715,7 @@ internal static int64 parseInt64(this ref parser p) {
     return n;
 }
 
-internal static nint parseInt(this ref parser p) {
+internal static nint parseInt⁔(/*this*/ ref parser p) {
     @string lit = p.expect(scanner.Int);
     var (n, err) = strconv.ParseInt(lit, 10, 0 /* int */);
     if (err != nil) {
@@ -725,7 +725,7 @@ internal static nint parseInt(this ref parser p) {
 }
 
 // ArrayOrSliceType = "[" [ int ] "]" Type .
-internal static typesꓸType parseArrayOrSliceType(this ж<parser> Ꮡp, ж<types.Package> pkg, slice<any> nlist) {
+internal static types.Type parseArrayOrSliceType⁔(/*this*/ ж<parser> Ꮡp, ж<types.Package> pkg, slice<any> nlist) {
     ref var p = ref Ꮡp.DerefOrNull();
 
     p.expect('[');
@@ -733,20 +733,20 @@ internal static typesꓸType parseArrayOrSliceType(this ж<parser> Ꮡp, ж<type
         p.next();
 
         var tΔ1 = @new<types.Slice>();
-        p.update(new types.SliceжΔType(tΔ1), nlist);
+        p.update(new types.SliceжType(tΔ1), nlist);
 
         tΔ1.Value = types.NewSlice(Ꮡp.parseType(pkg)).Value;
-        return new types.SliceжΔType(tΔ1);
+        return new types.SliceжType(tΔ1);
     }
 
     var t = @new<types.Array>();
-    p.update(new types.ArrayжΔType(t), nlist);
+    p.update(new types.ArrayжType(t), nlist);
 
     var len = p.parseInt64();
     p.expect(']');
 
     t.Value = types.NewArray(Ꮡp.parseType(pkg), len).Value;
-    return new types.ArrayжΔType(t);
+    return new types.ArrayжType(t);
 }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
@@ -754,13 +754,13 @@ internal static ref readonly @string mapˢ => ref mapˢᵇ;
 private static readonly @string mapˢᵇ = "map"u8;
 
 // MapType = "map" "[" Type "]" Type .
-internal static typesꓸType parseMapType(this ж<parser> Ꮡp, ж<types.Package> pkg, slice<any> nlist) {
+internal static types.Type parseMapType⁔(/*this*/ ж<parser> Ꮡp, ж<types.Package> pkg, slice<any> nlist) {
     ref var p = ref Ꮡp.DerefOrNull();
 
     p.expectKeyword(mapˢ);
 
     var t = @new<types.Map>();
-    p.update(new types.MapжΔType(t), nlist);
+    p.update(new types.MapжType(t), nlist);
 
     p.expect('[');
     var key = Ꮡp.parseType(pkg);
@@ -768,7 +768,7 @@ internal static typesꓸType parseMapType(this ж<parser> Ꮡp, ж<types.Package
     var elem = Ꮡp.parseType(pkg);
 
     t.Value = types.NewMap(key, elem).Value;
-    return new types.MapжΔType(t);
+    return new types.MapжType(t);
 }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
@@ -776,13 +776,13 @@ internal static ref readonly @string chanˢ => ref chanˢᵇ;
 private static readonly @string chanˢᵇ = "chan"u8;
 
 // ChanType = "chan" ["<-" | "-<"] Type .
-internal static typesꓸType parseChanType(this ж<parser> Ꮡp, ж<types.Package> pkg, slice<any> nlist) {
+internal static types.Type parseChanType⁔(/*this*/ ж<parser> Ꮡp, ж<types.Package> pkg, slice<any> nlist) {
     ref var p = ref Ꮡp.DerefOrNull();
 
     p.expectKeyword(chanˢ);
 
     var t = @new<types.Chan>();
-    p.update(new types.ChanжΔType(t), nlist);
+    p.update(new types.ChanжType(t), nlist);
 
     types.ChanDir dir = types.SendRecv;
     switch (p.tok) {
@@ -803,7 +803,7 @@ internal static typesꓸType parseChanType(this ж<parser> Ꮡp, ж<types.Packag
     }}
 
     t.Value = types.NewChan(dir, Ꮡp.parseType(pkg)).Value;
-    return new types.ChanжΔType(t);
+    return new types.ChanжType(t);
 }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
@@ -811,13 +811,13 @@ internal static ref readonly @string structˢ => ref structˢᵇ;
 private static readonly @string structˢᵇ = "struct"u8;
 
 // StructType = "struct" "{" { Field } "}" .
-internal static typesꓸType parseStructType(this ж<parser> Ꮡp, ж<types.Package> pkg, slice<any> nlist) {
+internal static types.Type parseStructType⁔(/*this*/ ж<parser> Ꮡp, ж<types.Package> pkg, slice<any> nlist) {
     ref var p = ref Ꮡp.DerefOrNull();
 
     p.expectKeyword(structˢ);
 
     var t = @new<types.Struct>();
-    p.update(new types.StructжΔType(t), nlist);
+    p.update(new types.StructжType(t), nlist);
 
     slice<ж<types.Var>> fields = default;
     slice<@string> tags = default;
@@ -832,14 +832,14 @@ internal static typesꓸType parseStructType(this ж<parser> Ꮡp, ж<types.Pack
     p.expect('}');
 
     t.Value = types.NewStruct(fields, tags).Value;
-    return new types.StructжΔType(t);
+    return new types.StructжType(t);
 }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static readonly object notOnFinalArgumentˢ = (@string)"... not on final argument"u8;
 
 // ParamList = "(" [ { Parameter "," } Parameter ] ")" .
-internal static (ж<types.Tuple>, bool) parseParamList(this ж<parser> Ꮡp, types.VarKind kind, ж<types.Package> pkg) {
+internal static (ж<types.Tuple>, bool) parseParamList⁔(/*this*/ ж<parser> Ꮡp, types.VarKind kind, ж<types.Package> pkg) {
     ref var p = ref Ꮡp.DerefOrNull();
 
     slice<ж<types.Var>> list = default;
@@ -865,7 +865,7 @@ internal static (ж<types.Tuple>, bool) parseParamList(this ж<parser> Ꮡp, typ
 }
 
 // ResultList = Type | ParamList .
-internal static ж<types.Tuple> parseResultList(this ж<parser> Ꮡp, ж<types.Package> pkg) {
+internal static ж<types.Tuple> parseResultList⁔(/*this*/ ж<parser> Ꮡp, ж<types.Package> pkg) {
     ref var p = ref Ꮡp.DerefOrNull();
 
     switch (p.tok) {
@@ -889,11 +889,11 @@ internal static ж<types.Tuple> parseResultList(this ж<parser> Ꮡp, ж<types.P
 }
 
 // FunctionType = ParamList ResultList .
-internal static ж<typesꓸSignature> parseFunctionType(this ж<parser> Ꮡp, ж<types.Package> pkg, slice<any> nlist) {
+internal static ж<types.Signature> parseFunctionType⁔(/*this*/ ж<parser> Ꮡp, ж<types.Package> pkg, slice<any> nlist) {
     ref var p = ref Ꮡp.DerefOrNull();
 
-    var t = @new<typesꓸSignature>();
-    p.update(new types.ΔSignatureжΔType(t), nlist);
+    var t = @new<types.Signature>();
+    p.update(new types.SignatureжType(t), nlist);
 
     var (@params, isVariadic) = Ꮡp.parseParamList(types.ParamVar, pkg);
     var results = Ꮡp.parseResultList(pkg);
@@ -903,7 +903,7 @@ internal static ж<typesꓸSignature> parseFunctionType(this ж<parser> Ꮡp, ж
 }
 
 // Func = Name FunctionType [InlineBody] .
-internal static ж<types.Func> parseFunc(this ж<parser> Ꮡp, ж<types.Package> pkg) {
+internal static ж<types.Func> parseFunc⁔(/*this*/ ж<parser> Ꮡp, ж<types.Package> pkg) {
     ref var p = ref Ꮡp.DerefOrNull();
 
     if (p.tok == '/') {
@@ -937,16 +937,16 @@ internal static ref readonly @string interfaceˢ => ref interfaceˢᵇ;
 private static readonly @string interfaceˢᵇ = "interface"u8;
 
 // InterfaceType = "interface" "{" { ("?" Type | Func) ";" } "}" .
-internal static typesꓸType parseInterfaceType(this ж<parser> Ꮡp, ж<types.Package> pkg, slice<any> nlist) {
+internal static types.Type parseInterfaceType⁔(/*this*/ ж<parser> Ꮡp, ж<types.Package> pkg, slice<any> nlist) {
     ref var p = ref Ꮡp.DerefOrNull();
 
     p.expectKeyword(interfaceˢ);
 
     var t = @new<types.Interface>();
-    p.update(new types.InterfaceжΔType(t), nlist);
+    p.update(new types.InterfaceжType(t), nlist);
 
     slice<ж<types.Func>> methods = default;
-    slice<typesꓸType> embeddeds = default;
+    slice<types.Type> embeddeds = default;
 
     p.expect('{');
     while (p.tok != '}' && p.tok != scanner.EOF) {
@@ -964,7 +964,7 @@ internal static typesꓸType parseInterfaceType(this ж<parser> Ꮡp, ж<types.P
     p.expect('}');
 
     t.Value = types.NewInterfaceType(methods, embeddeds).Value;
-    return new types.InterfaceжΔType(t);
+    return new types.InterfaceжType(t);
 }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
@@ -972,31 +972,31 @@ internal static ref readonly @string anyˢ => ref anyˢᵇ;
 private static readonly @string anyˢᵇ = "any"u8;
 
 // PointerType = "*" ("any" | Type) .
-internal static typesꓸType parsePointerType(this ж<parser> Ꮡp, ж<types.Package> pkg, slice<any> nlist) {
+internal static types.Type parsePointerType⁔(/*this*/ ж<parser> Ꮡp, ж<types.Package> pkg, slice<any> nlist) {
     ref var p = ref Ꮡp.DerefOrNull();
 
     p.expect('*');
     if (p.tok == scanner.Ident) {
         p.expectKeyword(anyˢ);
         var tΔ1 = types.Typ[types.UnsafePointer];
-        p.update(new types.BasicжΔType(tΔ1), nlist);
-        return new types.BasicжΔType(tΔ1);
+        p.update(new types.BasicжType(tΔ1), nlist);
+        return new types.BasicжType(tΔ1);
     }
 
     var t = @new<types.Pointer>();
-    p.update(new types.PointerжΔType(t), nlist);
+    p.update(new types.PointerжType(t), nlist);
 
     t.Value = types.NewPointer(Ꮡp.parseType(pkg, t.OrTypedNil())).Value;
 
-    return new types.PointerжΔType(t);
+    return new types.PointerжType(t);
 }
 
 // TypeSpec = NamedType | MapType | ChanType | StructType | InterfaceType | PointerType | ArrayOrSliceType | FunctionType .
-internal static typesꓸType parseTypeSpec(this ж<parser> Ꮡp, ж<types.Package> pkg, slice<any> nlist) {
+internal static types.Type parseTypeSpec⁔(/*this*/ ж<parser> Ꮡp, ж<types.Package> pkg, slice<any> nlist) {
     ref var p = ref Ꮡp.DerefOrNull();
 
     switch (p.tok) {
-    case var ᴛ when ᴛ == scanner.ΔString: {
+    case var ᴛ when ᴛ == scanner.String: {
         return Ꮡp.parseNamedType(nlist);
     }
     case var ᴛ when ᴛ == scanner.Ident: {
@@ -1023,7 +1023,7 @@ internal static typesꓸType parseTypeSpec(this ж<parser> Ꮡp, ж<types.Packag
         return Ꮡp.parseArrayOrSliceType(pkg, nlist);
     }
     case '(': {
-        return new types.ΔSignatureжΔType(Ꮡp.parseFunctionType(pkg, nlist));
+        return new types.SignatureжType(Ꮡp.parseFunctionType(pkg, nlist));
     }}
 
     p.errorf("expected type name or literal, got %s", scanner.TokenString(p.tok));
@@ -1063,16 +1063,24 @@ private static readonly @string byteˢᵇ = "byte"u8;
 internal static ref readonly @string runeˢ => ref runeˢᵇ;
 private static readonly @string runeˢᵇ = "rune"u8;
 
-internal static typesꓸType lookupBuiltinType(nint typ) {
-    return new golib.SparseArray<typesꓸType>{[gccgoBuiltinINT8] = new types.BasicжΔType(types.Typ[types.Int8]), [gccgoBuiltinINT16] = new types.BasicжΔType(types.Typ[types.Int16]), [gccgoBuiltinINT32] = new types.BasicжΔType(types.Typ[types.Int32]), [gccgoBuiltinINT64] = new types.BasicжΔType(types.Typ[types.Int64]), [gccgoBuiltinUINT8] = new types.BasicжΔType(types.Typ[types.Uint8]), [gccgoBuiltinUINT16] = new types.BasicжΔType(types.Typ[types.Uint16]), [gccgoBuiltinUINT32] = new types.BasicжΔType(types.Typ[types.Uint32]), [gccgoBuiltinUINT64] = new types.BasicжΔType(types.Typ[types.Uint64]), [gccgoBuiltinFLOAT32] = new types.BasicжΔType(types.Typ[types.Float32]), [gccgoBuiltinFLOAT64] = new types.BasicжΔType(types.Typ[types.Float64]), [gccgoBuiltinINT] = new types.BasicжΔType(types.Typ[types.Int]), [gccgoBuiltinUINT] = new types.BasicжΔType(types.Typ[types.Uint]), [gccgoBuiltinUINTPTR] = new types.BasicжΔType(types.Typ[types.Uintptr]), [gccgoBuiltinBOOL] = new types.BasicжΔType(types.Typ[types.Bool]), [gccgoBuiltinSTRING] = new types.BasicжΔType(types.Typ[types.ΔString]), [gccgoBuiltinCOMPLEX64] = new types.BasicжΔType(types.Typ[types.Complex64]), [gccgoBuiltinCOMPLEX128] = new types.BasicжΔType(types.Typ[types.Complex128]), [gccgoBuiltinERROR] = types.Universe.Lookup(errorˢ).Type(), [gccgoBuiltinBYTE] = types.Universe.Lookup(byteˢ).Type(), [gccgoBuiltinRUNE] = types.Universe.Lookup(runeˢ).Type(), [gccgoBuiltinANY] = types.Universe.Lookup(anyˢ).Type()
+internal static types.Type lookupBuiltinType(nint typ) {
+    var evalᴛ1 = types.Universe.Lookup(errorˢ);
+    var evalᴛ2 = evalᴛ1.Type();
+    var evalᴛ3 = types.Universe.Lookup(byteˢ);
+    var evalᴛ4 = evalᴛ3.Type();
+    var evalᴛ5 = types.Universe.Lookup(runeˢ);
+    var evalᴛ6 = evalᴛ5.Type();
+    var evalᴛ7 = types.Universe.Lookup(anyˢ);
+    var evalᴛ8 = evalᴛ7.Type();
+    return new golib.SparseArray<types.Type>{[gccgoBuiltinINT8] = new types.BasicжType(types.Typ[types.Int8]), [gccgoBuiltinINT16] = new types.BasicжType(types.Typ[types.Int16]), [gccgoBuiltinINT32] = new types.BasicжType(types.Typ[types.Int32]), [gccgoBuiltinINT64] = new types.BasicжType(types.Typ[types.Int64]), [gccgoBuiltinUINT8] = new types.BasicжType(types.Typ[types.Uint8]), [gccgoBuiltinUINT16] = new types.BasicжType(types.Typ[types.Uint16]), [gccgoBuiltinUINT32] = new types.BasicжType(types.Typ[types.Uint32]), [gccgoBuiltinUINT64] = new types.BasicжType(types.Typ[types.Uint64]), [gccgoBuiltinFLOAT32] = new types.BasicжType(types.Typ[types.Float32]), [gccgoBuiltinFLOAT64] = new types.BasicжType(types.Typ[types.Float64]), [gccgoBuiltinINT] = new types.BasicжType(types.Typ[types.Int]), [gccgoBuiltinUINT] = new types.BasicжType(types.Typ[types.Uint]), [gccgoBuiltinUINTPTR] = new types.BasicжType(types.Typ[types.Uintptr]), [gccgoBuiltinBOOL] = new types.BasicжType(types.Typ[types.Bool]), [gccgoBuiltinSTRING] = new types.BasicжType(types.Typ[types.String]), [gccgoBuiltinCOMPLEX64] = new types.BasicжType(types.Typ[types.Complex64]), [gccgoBuiltinCOMPLEX128] = new types.BasicжType(types.Typ[types.Complex128]), [gccgoBuiltinERROR] = evalᴛ2, [gccgoBuiltinBYTE] = evalᴛ4, [gccgoBuiltinRUNE] = evalᴛ6, [gccgoBuiltinANY] = evalᴛ8
     }.array(23)[typ];
 }
 
 // Type = "<" "type" ( "-" int | int [ TypeSpec ] ) ">" .
 //
 // parseType updates the type map to t for all type numbers n.
-internal static typesꓸType parseType(this ж<parser> Ꮡp, ж<types.Package> pkg, params ꓸꓸꓸany nʗp) {
-    var n = nʗp.sslice();
+internal static types.Type parseType⁔(/*this*/ ж<parser> Ꮡp, ж<types.Package> pkg, params ꓸꓸꓸany nʗp) {
+    var n = nʗp;
     ref var p = ref Ꮡp.DerefOrNull();
 
     p.expect('<');
@@ -1085,8 +1093,8 @@ internal static ref readonly @string typeˢ => ref typeˢᵇ;
 private static readonly @string typeˢᵇ = "type"u8;
 
 // (*parser).Type after reading the "<".
-internal static (typesꓸType t, nint n1) parseTypeAfterAngle(this ж<parser> Ꮡp, ж<types.Package> pkg, params ꓸꓸꓸany nʗp) {
-    typesꓸType t = default;
+internal static (types.Type t, nint n1) parseTypeAfterAngle⁔(/*this*/ ж<parser> Ꮡp, ж<types.Package> pkg, params ꓸꓸꓸany nʗp) {
+    types.Type t = default;
     nint n1 = default;
     var n = nʗp.slice();
     ref var p = ref Ꮡp.DerefOrNull();
@@ -1135,10 +1143,10 @@ internal static (typesꓸType t, nint n1) parseTypeAfterAngle(this ж<parser> �
 // parseTypeExtended is identical to parseType, but if the type in
 // question is a saved type, returns the index as well as the type
 // pointer (index returned is zero if we parsed a builtin).
-internal static (typesꓸType t, nint n1) parseTypeExtended(this ж<parser> Ꮡp, ж<types.Package> pkg, params ꓸꓸꓸany nʗp) {
-    typesꓸType t = default;
+internal static (types.Type t, nint n1) parseTypeExtended⁔(/*this*/ ж<parser> Ꮡp, ж<types.Package> pkg, params ꓸꓸꓸany nʗp) {
+    types.Type t = default;
     nint n1 = default;
-    var n = nʗp.sslice();
+    var n = nʗp;
     ref var p = ref Ꮡp.DerefOrNull();
 
     p.expect('<');
@@ -1152,7 +1160,7 @@ private static readonly @string inlˢᵇ = "inl"u8;
 
 // InlineBody = "<inl:NN>" .{NN}
 // Reports whether a body was skipped.
-internal static void skipInlineBody(this ж<parser> Ꮡp) {
+internal static void skipInlineBody⁔(/*this*/ ж<parser> Ꮡp) {
     GoFrame ᒐ = default;
     try {
         ref var p = ref Ꮡp.DerefOrNull();
@@ -1172,7 +1180,7 @@ internal static void skipInlineBody(this ж<parser> Ꮡp) {
         nint want = p.parseInt();
         p.expect('>');
 
-        defer((uint64 w) => {
+        defer([GoFunc("(*parser).skipInlineBody.func1")] (uint64 w) => {
             Ꮡp.Value.scanner.Whitespace = w;
         }, Ꮡp.Value.scanner.Whitespace, ref ᒐ);
         p.scanner.Whitespace = 0;
@@ -1196,7 +1204,7 @@ internal partial struct parseTypes_typeOffset /*dyn*/ {
 }
 
 // Types = "types" maxp1 exportedp1 (offset length)* .
-internal static void parseTypes(this ж<parser> Ꮡp, ж<types.Package> pkg) {
+internal static void parseTypes⁔(/*this*/ ж<parser> Ꮡp, ж<types.Package> pkg) {
     GoFrame ᒐ = default;
     try {
         ref var p = ref Ꮡp.DerefOrNull();
@@ -1204,7 +1212,7 @@ internal static void parseTypes(this ж<parser> Ꮡp, ж<types.Package> pkg) {
 
         nint maxp1 = p.parseInt();
         nint exportedp1 = p.parseInt();
-        p.typeList = new slice<typesꓸType>(maxp1, maxp1);
+        p.typeList = new slice<types.Type>(maxp1, maxp1);
         slice<parseTypes_typeOffset> typeOffsets = default;
 
         nint total = 0;
@@ -1214,7 +1222,7 @@ internal static void parseTypes(this ж<parser> Ꮡp, ж<types.Package> pkg) {
             total += len;
         }
 
-        defer((uint64 w) => {
+        defer([GoFunc("(*parser).parseTypes.func1")] (uint64 w) => {
             Ꮡp.Value.scanner.Whitespace = w;
         }, Ꮡp.Value.scanner.Whitespace, ref ᒐ);
         p.scanner.Whitespace = 0;
@@ -1233,7 +1241,7 @@ internal static void parseTypes(this ж<parser> Ꮡp, ж<types.Package> pkg) {
         @string allTypeData = sb.String();
 
         p.typeData = [""]; // type 0, unused
-        typeOffsets = move2heap(typeOffsetsᴷ, typeOffsets);
+        typeOffsets = builtin.move2heap(typeOffsetsᴷ, typeOffsets);
         foreach (var (_, to) in range(typeOffsets)) {
             p.typeData = append(p.typeData, allTypeData.slice(to.offset, to.offset + to.length));
         }
@@ -1247,19 +1255,20 @@ internal static void parseTypes(this ж<parser> Ꮡp, ж<types.Package> pkg) {
 }
 
 // parseSavedType parses one saved type definition.
-internal static void parseSavedType(this ж<parser> Ꮡp, ж<types.Package> pkg, nint i, slice<any> nlist) {
+internal static void parseSavedType⁔(/*this*/ ж<parser> Ꮡp, ж<types.Package> pkg, nint i, slice<any> nlist) {
     GoFrame ᒐ = default;
     try {
         ref var p = ref Ꮡp.DerefOrNull();
 
-        defer((ж<scanner.Scanner> s, rune tok, @string lit) => {
+        defer([GoFunc("(*parser).parseSavedType.func1")] (ж<scanner.Scanner> s, rune tok, @string lit) => {
             Ꮡp.Value.scanner = s;
             Ꮡp.Value.tok = tok;
             Ꮡp.Value.lit = lit;
         }, Ꮡp.Value.scanner, Ꮡp.Value.tok, Ꮡp.Value.lit, ref ᒐ);
 
         p.scanner = @new<scanner.Scanner>();
-        Ꮡp.initScanner(p.scanner.Filename, new strings_ReaderжReader(strings.NewReader(p.typeData[i])));
+        var evalᴛ1 = strings.NewReader(p.typeData[i]);
+        Ꮡp.initScanner(p.scanner.Filename, new strings_ReaderжReader(evalᴛ1));
         p.expectKeyword(typeˢ);
         nint id = p.parseInt();
         if (id != i) {
@@ -1281,7 +1290,7 @@ internal static void parseSavedType(this ж<parser> Ꮡp, ж<types.Package> pkg,
 }
 
 // PackageInit = unquotedString unquotedString int .
-internal static PackageInit parsePackageInit(this ref parser p) {
+internal static PackageInit parsePackageInit⁔(/*this*/ ref parser p) {
     @string name = p.parseUnquotedString();
     @string initfunc = p.parseUnquotedString();
     nint priority = -1;
@@ -1292,7 +1301,7 @@ internal static PackageInit parsePackageInit(this ref parser p) {
 }
 
 // Create the package if we have parsed both the package path and package name.
-internal static void maybeCreatePackage(this ref parser p) {
+internal static void maybeCreatePackage⁔(/*this*/ ref parser p) {
     if (p.pkgname != ""u8 && p.pkgpath != ""u8) {
         p.pkg = p.getPkg(p.pkgpath, p.pkgname);
     }
@@ -1303,7 +1312,7 @@ internal static void maybeCreatePackage(this ref parser p) {
 //	"priority" int ";" |
 //	"init" { PackageInit } ";" |
 //	"checksum" unquotedString ";" .
-internal static void parseInitDataDirective(this ж<parser> Ꮡp) {
+internal static void parseInitDataDirective⁔(/*this*/ ж<parser> Ꮡp) {
     GoFrame ᒐ = default;
     try {
         ref var p = ref Ꮡp.DerefOrNull();
@@ -1324,14 +1333,16 @@ internal static void parseInitDataDirective(this ж<parser> Ꮡp) {
         }
         case {} when exprᴛ1 == "priority"u8: {
             p.next();
-            p.initdata.Priority = p.parseInt();
+            var evalᴛ1 = p.parseInt();
+            p.initdata.Priority = evalᴛ1;
             p.expectEOL();
             break;
         }
         case {} when exprᴛ1 == "init"u8: {
             p.next();
             while (p.tok != '\n' && p.tok != ';' && p.tok != scanner.EOF) {
-                p.initdata.Inits = append(p.initdata.Inits, p.parsePackageInit());
+                var evalᴛ2 = p.parsePackageInit();
+                p.initdata.Inits = append(p.initdata.Inits, evalᴛ2);
             }
             p.expectEOL();
             break;
@@ -1348,7 +1359,7 @@ internal static void parseInitDataDirective(this ж<parser> Ꮡp) {
         }
         case {} when exprᴛ1 == "checksum"u8: {
             // Don't let the scanner try to parse the checksum as a number.
-            defer((nuint mode) => {
+            defer([GoFunc("(*parser).parseInitDataDirective.func1")] (nuint mode) => {
                 Ꮡp.Value.scanner.Mode = mode;
             }, Ꮡp.Value.scanner.Mode, ref ᒐ);
             p.scanner.Mode &= unchecked((nuint)~(nuint)((nuint)((nuint)scanner.ScanInts | (nuint)scanner.ScanFloats)));
@@ -1377,7 +1388,7 @@ internal static void parseInitDataDirective(this ж<parser> Ꮡp) {
 //	"type" Type ";" |
 //	"var" Var ";" |
 //	"const" Const ";" .
-internal static void parseDirective(this ж<parser> Ꮡp) {
+internal static void parseDirective⁔(/*this*/ ж<parser> Ꮡp) {
     ref var p = ref Ꮡp.DerefOrNull();
 
     if (p.tok != scanner.Ident) {
@@ -1476,7 +1487,7 @@ internal static void parseDirective(this ж<parser> Ꮡp) {
 }
 
 // Package = { Directive } .
-internal static ж<types.Package> parsePackage(this ж<parser> Ꮡp) {
+internal static ж<types.Package> parsePackage⁔(/*this*/ ж<parser> Ꮡp) {
     ref var p = ref Ꮡp.DerefOrNull();
 
     while (p.tok != scanner.EOF) {

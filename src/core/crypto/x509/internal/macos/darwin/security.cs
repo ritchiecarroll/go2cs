@@ -30,7 +30,7 @@ partial struct OSStatus {
     internal int32 status;
 }
 
-public static @string Error(this OSStatus s) {
+internal static @string Error⁔(/*this*/ OSStatus s) {
     return s.call + " error: "u8 + strconv.Itoa((nint)s.status);
 }
 

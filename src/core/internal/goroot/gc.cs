@@ -24,9 +24,8 @@ private static readonly @string srcˢᵇ = "src"u8;
 // IsStandardPackage reports whether path is a standard package,
 // given goroot and compiler. readDir accepts OS filesystem paths.
 public static bool IsStandardPackage(Func<@string, (slice<fs.DirEntry>, error)> readDir, @string goroot, @string compiler, @string path) {
-    var exprᴛ1 = compiler;
     switch (ᐧ) {
-    case {} when exprᴛ1 == "gc"u8: {
+    case {} when compiler == "gc"u8: {
         @string dir = filepath.Join(goroot, srcˢ, path);
         var (dirents, err) = readDir(dir);
         if (err != nil) {
@@ -39,7 +38,7 @@ public static bool IsStandardPackage(Func<@string, (slice<fs.DirEntry>, error)> 
         }
         return false;
     }
-    case {} when exprᴛ1 == "gccgo"u8: {
+    case {} when compiler == "gccgo"u8: {
         return ᏑgccgoSearch.isStandard(path);
     }
     default: {
@@ -76,7 +75,7 @@ private static ref readonly @string prefixᶜ => ref prefixᶜᵇ;
 private static readonly @string prefixᶜᵇ = "libraries: ="u8;
 
 // init finds the gccgo search directories. If this fails it leaves dirs == nil.
-internal static void init(this ref gccgoDirs gd) {
+internal static void init⁔(/*this*/ ref gccgoDirs gd) {
     var lastDirsᴷ = new stackAppend<@string>();
 
     @string gccgo = os.Getenv(gccgoˢ);
@@ -138,7 +137,7 @@ internal static void init(this ref gccgoDirs gd) {
 }
 
 // isStandard reports whether path is a standard library for gccgo.
-internal static bool isStandard(this ж<gccgoDirs> Ꮡgd, @string path) {
+internal static bool isStandard⁔(/*this*/ ж<gccgoDirs> Ꮡgd, @string path) {
     ref var gd = ref Ꮡgd.DerefOrNull();
 
     // Quick check: if the first path component has a '.', it's not

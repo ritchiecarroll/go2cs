@@ -25,7 +25,7 @@ partial struct LinkAddr {
 }
 
 // Family implements the Family method of Addr interface.
-public static nint Family(this ref LinkAddr a) { return syscall.AF_LINK; }
+internal static nint Family⁔(/*this*/ ref LinkAddr a) { return syscall.AF_LINK; }
 
 internal static (Addr, error) parseLinkAddr(slice<byte> b) {
     if (len(b) < 8) {
@@ -89,10 +89,10 @@ internal static (nint, Addr, error) parseKernelLinkAddr(nint _, slice<byte> b) {
 
 // An InetAddr represent an internet address using IPv4 or IPv6.
 partial struct InetAddr {
-    public netipꓸAddr IP;
+    public netip.Addr IP;
 }
 
-public static nint Family(this ref InetAddr a) {
+internal static nint Family⁔(/*this*/ ref InetAddr a) {
     if (a.IP.Is4()) {
         return syscall.AF_INET;
     } else {

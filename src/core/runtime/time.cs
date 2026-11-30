@@ -118,10 +118,10 @@ partial struct timer {
 // Any code that allocates a timer must call t.init before using it.
 // The arg and f can be set during init, or they can be nil in init
 // and set by a future call to t.modify.
-internal static void init(this ж<timer> Ꮡt, Action<any, uintptr, int64> f, any arg) {
+internal static void init⁔(/*this*/ ж<timer> Ꮡt, Action<any, uintptr, int64> f, any arg) {
     ref var t = ref Ꮡt.DerefOrNull();
 
-    lockInit(ref nonnil(ref t).mu, lockRankTimer);
+    lockInit(ref builtin.nonnil(ref t).mu, lockRankTimer);
     t.f = f;
     t.arg = arg;
 }
@@ -158,7 +158,7 @@ partial struct timerWhen {
 }
 
 // less reports whether tw is less than other.
-internal static bool less(this timerWhen tw, timerWhen other) {
+internal static bool less⁔(/*this*/ timerWhen tw, timerWhen other) {
     switch (ᐧ) {
     case {} when tw.when < other.when: {
         return true;
@@ -174,11 +174,11 @@ internal static bool less(this timerWhen tw, timerWhen other) {
     }}
 }
 
-internal static void @lock(this ж<timers> Ꮡts) {
+internal static void lock⁔(/*this*/ ж<timers> Ꮡts) {
     @lock(Ꮡts.Ꮡmu);
 }
 
-internal static void unlock(this ж<timers> Ꮡts) {
+internal static void unlock⁔(/*this*/ ж<timers> Ꮡts) {
     ref var ts = ref Ꮡts.DerefOrNull();
 
     // Update atomic copy of len(ts.heap).
@@ -217,19 +217,19 @@ internal const uint8 timerZombie = 4;
 // timerDebug enables printing a textual debug trace of all timer operations to stderr.
 internal const bool timerDebug = false;
 
-internal static void trace(this ж<timer> Ꮡt, @string op) {
+internal static void trace⁔(/*this*/ ж<timer> Ꮡt, @string op) {
     if (timerDebug) {
         Ꮡt.trace1(op);
     }
 }
 
-internal static void trace1(this ж<timer> Ꮡt, @string op) {
+internal static void trace1⁔(/*this*/ ж<timer> Ꮡt, @string op) {
     ref var t = ref Ꮡt.DerefOrNull();
 
     if (!timerDebug) {
         return;
     }
-    var bits = new @string[]{"h", "m", "z", "c"}.array();
+    var bits = array<@string>(["h", "m", "z", "c"]);
     foreach (var i in range(3)) {
         if ((uint8)(t.state & (((uint8)1).Lsh((int64)(i)))) == 0) {
             bits[i] = "-";
@@ -241,7 +241,7 @@ internal static void trace1(this ж<timer> Ꮡt, @string op) {
     print((@string)"T ", Ꮡt.OrTypedNil(), (@string)" ", bits[0], bits[1], bits[2], bits[3], (@string)" b=", t.blocked, (@string)" ", op, (@string)"\n");
 }
 
-internal static void trace(this ж<timers> Ꮡts, @string op) {
+internal static void trace⁔(/*this*/ ж<timers> Ꮡts, @string op) {
     if (timerDebug) {
         println((@string)"TS", Ꮡts.OrTypedNil(), op);
     }
@@ -252,7 +252,7 @@ internal static ref readonly @string lockˢ => ref lockˢᵇ;
 private static readonly @string lockˢᵇ = "lock"u8;
 
 // lock locks the timer, allowing reading or writing any of the timer fields.
-internal static void @lock(this ж<timer> Ꮡt) {
+internal static void lock⁔(/*this*/ ж<timer> Ꮡt) {
     @lock(Ꮡt.Ꮡmu);
     Ꮡt.trace(lockˢ);
 }
@@ -262,7 +262,7 @@ internal static ref readonly @string unlockˢ => ref unlockˢᵇ;
 private static readonly @string unlockˢᵇ = "unlock"u8;
 
 // unlock updates t.astate and unlocks the timer.
-internal static void unlock(this ж<timer> Ꮡt) {
+internal static void unlock⁔(/*this*/ ж<timer> Ꮡt) {
     ref var t = ref Ꮡt.DerefOrNull();
 
     Ꮡt.trace(unlockˢ);
@@ -274,7 +274,7 @@ internal static void unlock(this ж<timer> Ꮡt) {
 
 // hchan returns the channel in t.arg.
 // t must be a timer with a channel.
-internal static ж<Δhchan> hchan(this ж<timer> Ꮡt) {
+internal static ж<hchan> hchan⁔(/*this*/ ж<timer> Ꮡt) {
     ref var t = ref Ꮡt.DerefOrNull();
 
     if (!t.isChan) {
@@ -283,7 +283,7 @@ internal static ж<Δhchan> hchan(this ж<timer> Ꮡt) {
     // Note: t.arg is a chan time.Time,
     // and runtime cannot refer to that type,
     // so we cannot use a type assertion.
-    return (ж<Δhchan>)(uintptr)((~efaceOf(Ꮡt.Ꮡarg)).data);
+    return @unsafe.Pointer.To<hchan>((~efaceOf(Ꮡt.Ꮡarg)).data);
 }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
@@ -297,10 +297,10 @@ private static readonly @string updateHeapˢᵇ = "updateHeap"u8;
 // takes care of moving t within the timers heap to preserve the heap invariants.
 // If ts == nil, then t must not be in a heap (or is in a heap that is
 // temporarily not maintaining its invariant, such as during timers.adjust).
-internal static bool /*updated*/ updateHeap(this ж<timer> Ꮡt) {
+internal static bool /*updated*/ updateHeap⁔(/*this*/ ж<timer> Ꮡt) {
     ref var t = ref Ꮡt.DerefOrNull();
 
-    assertWorldStoppedOrLockHeld(ref nonnil(ref t).mu);
+    assertWorldStoppedOrLockHeld(ref builtin.nonnil(ref t).mu);
     Ꮡt.trace(updateHeapˢ);
     var ts = t.ts;
     if (ts == nil || Ꮡt != ts.heap[0].timer) {
@@ -408,7 +408,7 @@ private static readonly @string invalidTimerChannelNoˢᵇ = "invalid timer chan
 // with the given parameters.
 //
 //go:linkname newTimer time.newTimer
-internal static ж<timeTimer> newTimer(int64 when, int64 period, Action<any, uintptr, int64> f, any arg, ж<Δhchan> Ꮡc) {
+internal static ж<timeTimer> newTimer(int64 when, int64 period, Action<any, uintptr, int64> f, any arg, ж<hchan> Ꮡc) {
     ref var c = ref Ꮡc.DerefOrNull();
 
     var t = @new<timeTimer>();
@@ -487,11 +487,11 @@ private static readonly @string tsSetInTimerˢᵇ = "ts set in timer"u8;
 // The caller must also have checked that t belongs in the heap.
 // Callers that are not sure can call t.maybeAdd instead,
 // but note that maybeAdd has different locking requirements.
-internal static void addHeap(this ж<timers> Ꮡts, ж<timer> Ꮡt) {
+internal static void addHeap⁔(/*this*/ ж<timers> Ꮡts, ж<timer> Ꮡt) {
     ref var ts = ref Ꮡts.DerefOrNull();
     ref var t = ref Ꮡt.DerefOrNull();
 
-    assertWorldStoppedOrLockHeld(ref nonnil(ref ts).mu);
+    assertWorldStoppedOrLockHeld(ref builtin.nonnil(ref ts).mu);
     // Timers rely on the network poller, so make sure the poller
     // has started.
     if (ᏑnetpollInited.Load() == 0) {
@@ -514,7 +514,7 @@ internal static void addHeap(this ж<timers> Ꮡts, ж<timer> Ꮡt) {
 // are running timers in async mode. If the timer needs to be run,
 // maybeRunAsync will unlock and re-lock it.
 // The timer is always locked on return.
-internal static void maybeRunAsync(this ж<timer> Ꮡt) {
+internal static void maybeRunAsync⁔(/*this*/ ж<timer> Ꮡt) {
     ref var t = ref Ꮡt.DerefOrNull();
 
     assertLockHeld(Ꮡt.Ꮡmu);
@@ -528,7 +528,7 @@ internal static void maybeRunAsync(this ж<timer> Ꮡt) {
         // timer ourselves now is fine.)
         {
             var now = nanotime(); if (t.when <= now) {
-                systemstack(() => {
+                systemstack([GoFunc("(*timer).maybeRunAsync.func1")] () => {
                     Ꮡt.unlockAndRun(now, nil); // resets t.when
                 });
                 Ꮡt.@lock();
@@ -545,7 +545,7 @@ private static readonly @string stopˢᵇ = "stop"u8;
 // actually remove it from the timers heap. We can only mark it as stopped.
 // It will be removed in due course by the P whose heap it is on.
 // Reports whether the timer was stopped before it was run.
-internal static bool stop(this ж<timer> Ꮡt) {
+internal static bool stop⁔(/*this*/ ж<timer> Ꮡt) {
     ref var t = ref Ꮡt.DerefOrNull();
 
     var async = Ꮡdebug.of(debugᴛ1.Ꮡasynctimerchan).Load() != 0;
@@ -599,7 +599,7 @@ private static readonly @string wrongTimersˢᵇ = "wrong timers"u8;
 
 // deleteMin removes timer 0 from ts.
 // ts must be locked.
-internal static void deleteMin(this ж<timers> Ꮡts) {
+internal static void deleteMin⁔(/*this*/ ж<timers> Ꮡts) {
     ref var ts = ref Ꮡts.DerefOrNull();
 
     assertLockHeld(Ꮡts.Ꮡmu);
@@ -638,7 +638,7 @@ private static readonly @string fakeTimerExecutingWithNoˢᵇ = "fake timer exec
 // This is called by the netpoll code or time.Ticker.Reset or time.Timer.Reset.
 // Reports whether the timer was modified before it was run.
 // If f == nil, then t.f, t.arg, and t.seq are not modified.
-internal static bool modify(this ж<timer> Ꮡt, int64 when, int64 period, Action<any, uintptr, int64> f, any arg, uintptr seq) {
+internal static bool modify⁔(/*this*/ ж<timer> Ꮡt, int64 when, int64 period, Action<any, uintptr, int64> f, any arg, uintptr seq) {
     ref var t = ref Ꮡt.DerefOrNull();
 
     if (when <= 0) {
@@ -707,7 +707,7 @@ internal static bool modify(this ж<timer> Ꮡt, int64 when, int64 period, Actio
         }
         if ((uint8)(t.state & timerHeaped) == 0 && when <= bubble.now) {
             var bubbleʗ1 = bubble;
-            systemstack(() => {
+            systemstack([GoFunc("(*timer).modify.func1")] () => {
                 if (!async && Ꮡt.Value.isChan) {
                     unlock(Ꮡt.ᏑsendLock);
                 }
@@ -757,7 +757,7 @@ private static readonly @string needsAddˢ2ᵇ = "needsAdd-"u8;
 
 // needsAdd reports whether t needs to be added to a timers heap.
 // t must be locked.
-internal static bool needsAdd(this ж<timer> Ꮡt) {
+internal static bool needsAdd⁔(/*this*/ ж<timer> Ꮡt) {
     ref var t = ref Ꮡt.DerefOrNull();
 
     assertLockHeld(Ꮡt.Ꮡmu);
@@ -794,7 +794,7 @@ private static readonly @string maybeAddˢᵇ = "maybeAdd"u8;
 // Concurrent calls to time.Timer.Reset or blockTimerChan
 // may result in concurrent calls to t.maybeAdd,
 // so we cannot assume that t is not in a heap on entry to t.maybeAdd.
-internal static void maybeAdd(this ж<timer> Ꮡt) {
+internal static void maybeAdd⁔(/*this*/ ж<timer> Ꮡt) {
     ref var t = ref Ꮡt.DerefOrNull();
 
     // Note: Not holding any locks on entry to t.maybeAdd,
@@ -815,7 +815,7 @@ internal static void maybeAdd(this ж<timer> Ꮡt) {
         }
         ts = bubble.Ꮡtimers;
     } else {
-        ts = (~mp).p.ptr().of(runtime_package.Δp.Ꮡtimers);
+        ts = (~mp).p.ptr().of(p.Ꮡtimers);
     }
     ts.@lock();
     ts.cleanHead();
@@ -847,7 +847,7 @@ internal static void maybeAdd(this ж<timer> Ꮡt) {
 // reset resets the time when a timer should fire.
 // If used for an inactive timer, the timer will become active.
 // Reports whether the timer was active and was stopped.
-internal static bool reset(this ж<timer> Ꮡt, int64 when, int64 period) {
+internal static bool reset⁔(/*this*/ ж<timer> Ꮡt, int64 when, int64 period) {
     return Ꮡt.modify(when, period, default, default, 0);
 }
 
@@ -861,7 +861,7 @@ private static readonly @string badTsˢᵇ = "bad ts"u8;
 // programs that create and delete timers; leaving them in the heap
 // slows down heap operations.
 // The caller must have locked ts.
-internal static void cleanHead(this ж<timers> Ꮡts) {
+internal static void cleanHead⁔(/*this*/ ж<timers> Ꮡts) {
     ref var ts = ref Ꮡts.DerefOrNull();
 
     Ꮡts.trace(cleanHeadˢ);
@@ -927,7 +927,7 @@ private static readonly @string takeˢᵇ = "take"u8;
 // because src is being destroyed.
 // The caller must not have locked either timers.
 // For now this is only called when the world is stopped.
-internal static void take(this ж<timers> Ꮡts, ж<timers> Ꮡsrc) {
+internal static void take⁔(/*this*/ ж<timers> Ꮡts, ж<timers> Ꮡsrc) {
     ref var ts = ref Ꮡts.DerefOrNull();
     ref var src = ref Ꮡsrc.DerefOrNull();
 
@@ -965,7 +965,7 @@ private static readonly @string adjustˢᵇ = "adjust"u8;
 // the correct place in the heap. While looking for those timers,
 // it also moves timers that have been modified to run later,
 // and removes deleted timers. The caller must have locked ts.
-internal static void adjust(this ж<timers> Ꮡts, int64 now, bool force) {
+internal static void adjust⁔(/*this*/ ж<timers> Ꮡts, int64 now, bool force) {
     ref var ts = ref Ꮡts.DerefOrNull();
 
     Ꮡts.trace(adjustˢ);
@@ -1094,7 +1094,7 @@ internal static void adjust(this ж<timers> Ꮡts, int64 now, bool force) {
 // any write barriers.
 //
 //go:nowritebarrierrec
-internal static int64 wakeTime(this ж<timers> Ꮡts) {
+internal static int64 wakeTime⁔(/*this*/ ж<timers> Ꮡts) {
     // Note that the order of these two loads matters:
     // adjust updates minWhen to make it safe to clear minNextWhen.
     // We read minWhen after reading minNextWhen so that
@@ -1122,7 +1122,7 @@ private static readonly @string checkˢᵇ = "check"u8;
 // We pass now in and out to avoid extra calls of nanotime.
 //
 //go:yeswritebarrierrec
-internal static (int64 rnow, int64 pollUntil, bool ran) check(this ж<timers> Ꮡts, int64 now, ж<synctestBubble> bubble) {
+internal static (int64 rnow, int64 pollUntil, bool ran) check⁔(/*this*/ ж<timers> Ꮡts, int64 now, ж<synctestBubble> bubble) {
     int64 pollUntil = default;
     bool ran = default;
     ref var ts = ref Ꮡts.DerefOrNull();
@@ -1147,7 +1147,7 @@ internal static (int64 rnow, int64 pollUntil, bool ran) check(this ж<timers> �
     if (zombies < 0) {
         badTimer();
     }
-    var force = Ꮡts == (~(~getg()).m).p.ptr().of(runtime_package.Δp.Ꮡtimers) && (nint)zombies > (nint)Ꮡts.Ꮡlen.Load() / 4;
+    var force = Ꮡts == (~(~getg()).m).p.ptr().of(p.Ꮡtimers) && (nint)zombies > (nint)Ꮡts.Ꮡlen.Load() / 4;
 
     if (now < next && !force) {
         // Next timer is not ready to run, and we don't need to clear deleted timers.
@@ -1173,7 +1173,7 @@ internal static (int64 rnow, int64 pollUntil, bool ran) check(this ж<timers> �
         // is significantly faster under contention, such as in
         // package time's BenchmarkTimerAdjust10000,
         // though we do not fully understand why.
-        force = Ꮡts == (~(~getg()).m).p.ptr().of(runtime_package.Δp.Ꮡtimers) && (nint)Ꮡts.Ꮡzombies.Load() > (nint)Ꮡts.Ꮡlen.Load() / 4;
+        force = Ꮡts == (~(~getg()).m).p.ptr().of(p.Ꮡtimers) && (nint)Ꮡts.Ꮡzombies.Load() > (nint)Ꮡts.Ꮡlen.Load() / 4;
         if (force) {
             Ꮡts.adjust(now, true);
         }
@@ -1195,7 +1195,7 @@ private static readonly @string runˢᵇ = "run"u8;
 // If a timer is run, this will temporarily unlock ts.
 //
 //go:systemstack
-internal static int64 run(this ж<timers> Ꮡts, int64 now, ж<synctestBubble> bubble) {
+internal static int64 run⁔(/*this*/ ж<timers> Ꮡts, int64 now, ж<synctestBubble> bubble) {
     ref var ts = ref Ꮡts.DerefOrNull();
 
     Ꮡts.trace(runˢ);
@@ -1254,7 +1254,7 @@ private static readonly @string mismatchedIsSendingˢᵇ = "mismatched isSending
 // unlockAndRun returns with t unlocked and t.ts (re-)locked.
 //
 //go:systemstack
-internal static void unlockAndRun(this ж<timer> Ꮡt, int64 now, ж<synctestBubble> Ꮡbubble) {
+internal static void unlockAndRun⁔(/*this*/ ж<timer> Ꮡt, int64 now, ж<synctestBubble> Ꮡbubble) {
     ref var t = ref Ꮡt.DerefOrNull();
     ref var bubble = ref Ꮡbubble.DerefOrNull();
 
@@ -1270,12 +1270,12 @@ internal static void unlockAndRun(this ж<timer> Ꮡt, int64 now, ж<synctestBub
         var gp = getg();
         ж<timers> tsLocal = default;
         if (Ꮡbubble == nil) {
-            tsLocal = (~(~gp).m).p.ptr().of(runtime_package.Δp.Ꮡtimers);
+            tsLocal = (~(~gp).m).p.ptr().of(p.Ꮡtimers);
         } else {
             tsLocal = Ꮡbubble.Ꮡtimers;
         }
         if (tsLocal.raceCtx == 0) {
-            tsLocal.raceCtx = racegostart(abi.FuncPCABIInternal(((Func<ж<timers>, int64, ж<synctestBubble>, int64>)(run))) + (uintptr)sys.PCQuantum);
+            tsLocal.raceCtx = racegostart(abi.FuncPCABIInternal(((Func<ж<timers>, int64, ж<synctestBubble>, int64>)(runtime_package.run⁔))) + (uintptr)sys.PCQuantum);
         }
         raceacquirectx(tsLocal.raceCtx, (uintptr)@unsafe.Pointer.FromRef(ref t));
     }
@@ -1377,7 +1377,7 @@ internal static void unlockAndRun(this ж<timer> Ꮡt, int64 now, ж<synctestBub
         }
 
         if (t.seq != seq) {
-            f = (any _Δp0, uintptr _Δp1, int64 _Δp2) => {
+            f = [GoFunc("(*timer).unlockAndRun.func1")] (any _Δp0, uintptr _Δp1, int64 _Δp2) => {
             };
         }
     }
@@ -1394,7 +1394,7 @@ internal static void unlockAndRun(this ж<timer> Ꮡt, int64 now, ж<synctestBub
         if (raceenabled) {
             // Establish a happens-before between this timer event and
             // the next synctest.Wait call.
-            racereleasemergeg(ref (gp).DerefOrNull(), (uintptr)Ꮡbubble.raceaddr());
+            racereleasemergeg(ref (gp).DerefOrNull(), Ꮡbubble.raceaddr());
         }
         gp.Value.bubble = default;
     }
@@ -1418,7 +1418,7 @@ private static readonly @string badTimerHeapLenˢᵇ = "bad timer heap len"u8;
 // verifyTimerHeap verifies that the timers is in a valid state.
 // This is only for debugging, and is only called if verifyTimers is true.
 // The caller must have locked ts.
-internal static void verify(this ж<timers> Ꮡts) {
+internal static void verify⁔(/*this*/ ж<timers> Ꮡts) {
     ref var ts = ref Ꮡts.DerefOrNull();
 
     assertLockHeld(Ꮡts.Ꮡmu);
@@ -1429,9 +1429,9 @@ internal static void verify(this ж<timers> Ꮡts) {
         }
 
         // The heap is timerHeapN-ary. See siftupTimer and siftdownTimer.
-        nint Δp = (nint)((nuint)(i - 1) / (nuint)timerHeapN);
-        if (tw.less(ts.heap[Δp])) {
-            print((@string)"bad timer heap at ", i, (@string)": ", Δp, (@string)": ", ts.heap[Δp].when, (@string)", ", i, (@string)": ", tw.when, (@string)"\n");
+        nint p = (nint)((nuint)(i - 1) / (nuint)timerHeapN);
+        if (tw.less(ts.heap[p])) {
+            print((@string)"bad timer heap at ", i, (@string)": ", p, (@string)": ", ts.heap[p].when, (@string)", ", i, (@string)": ", tw.when, (@string)"\n");
             @throw(badTimerHeapˢ);
         }
     }
@@ -1443,10 +1443,10 @@ internal static void verify(this ж<timers> Ꮡts) {
 
 // updateMinWhenHeap sets ts.minWhenHeap to ts.heap[0].when.
 // The caller must have locked ts or the world must be stopped.
-internal static void updateMinWhenHeap(this ж<timers> Ꮡts) {
+internal static void updateMinWhenHeap⁔(/*this*/ ж<timers> Ꮡts) {
     ref var ts = ref Ꮡts.DerefOrNull();
 
-    assertWorldStoppedOrLockHeld(ref nonnil(ref ts).mu);
+    assertWorldStoppedOrLockHeld(ref builtin.nonnil(ref ts).mu);
     if (len(ts.heap) == 0) {
         Ꮡts.ᏑminWhenHeap.Store(0);
     } else {
@@ -1456,7 +1456,7 @@ internal static void updateMinWhenHeap(this ж<timers> Ꮡts) {
 
 // updateMinWhenModified updates ts.minWhenModified to be <= when.
 // ts need not be (and usually is not) locked.
-internal static void updateMinWhenModified(this ж<timers> Ꮡts, int64 when) {
+internal static void updateMinWhenModified⁔(/*this*/ ж<timers> Ꮡts, int64 when) {
     for (;;) {
         var old = Ꮡts.ᏑminWhenModified.Load();
         if (old != 0 && old < when) {
@@ -1483,7 +1483,7 @@ internal static int64 timeSleepUntil() {
             continue;
         }
 
-        var w = pp.of(runtime_package.Δp.Ꮡtimers).wakeTime(); if (w != 0) {
+        var w = pp.of(p.Ꮡtimers).wakeTime(); if (w != 0) {
             next = min(next, w);
         }
     }
@@ -1504,7 +1504,7 @@ internal static UntypedInt timerHeapN => 4;
 
 // siftUp puts the timer at position i in the right place
 // in the heap by moving it up toward the top of the heap.
-internal static void siftUp(this ref timers ts, nint i) {
+internal static void siftUp⁔(/*this*/ ref timers ts, nint i) {
     var heap = ts.heap;
     if (i >= len(heap)) {
         badTimer();
@@ -1514,12 +1514,12 @@ internal static void siftUp(this ref timers ts, nint i) {
         badTimer();
     }
     while (i > 0) {
-        nint Δp = (nint)((nuint)(i - 1) / (nuint)timerHeapN); // parent
-        if (!tw.less(heap[Δp])) {
+        nint p = (nint)((nuint)(i - 1) / (nuint)timerHeapN); // parent
+        if (!tw.less(heap[p])) {
             break;
         }
-        heap[i] = heap[Δp];
-        i = Δp;
+        heap[i] = heap[p];
+        i = p;
     }
     if (heap[i].timer != tw.timer) {
         heap[i] = tw;
@@ -1528,7 +1528,7 @@ internal static void siftUp(this ref timers ts, nint i) {
 
 // siftDown puts the timer at position i in the right place
 // in the heap by moving it down toward the bottom of the heap.
-internal static void siftDown(this ref timers ts, nint i) {
+internal static void siftDown⁔(/*this*/ ref timers ts, nint i) {
     var heap = ts.heap;
     nint n = len(heap);
     if (i >= n) {
@@ -1567,7 +1567,7 @@ internal static void siftDown(this ref timers ts, nint i) {
 
 // initHeap reestablishes the heap order in the slice ts.heap.
 // It takes O(n) time for n=len(ts.heap), not the O(n log n) of n repeated add operations.
-internal static void initHeap(this ref timers ts) {
+internal static void initHeap⁔(/*this*/ ref timers ts) {
     // Last possible element that needs sifting down is parent of last element;
     // last element is len(t)-1; parent of last element is (len(t)-1-1)/timerHeapN.
     if (len(ts.heap) <= 1) {
@@ -1603,7 +1603,7 @@ private static readonly @string maybeRunChanˢ2ᵇ = "maybeRunChan+"u8;
 // maybeRunChan checks whether the timer needs to run
 // to send a value to its associated channel. If so, it does.
 // The timer must not be locked.
-internal static void maybeRunChan(this ж<timer> Ꮡt, ж<Δhchan> Ꮡc) {
+internal static void maybeRunChan⁔(/*this*/ ж<timer> Ꮡt, ж<hchan> Ꮡc) {
     ref var t = ref Ꮡt.DerefOrNull();
     ref var c = ref Ꮡc.DerefOrNull();
 
@@ -1629,7 +1629,7 @@ internal static void maybeRunChan(this ж<timer> Ꮡt, ж<Δhchan> Ꮡc) {
         return;
     }
     Ꮡt.trace(maybeRunChanˢ2);
-    systemstack(() => {
+    systemstack([GoFunc("(*timer).maybeRunChan.func1")] () => {
         Ꮡt.unlockAndRun(now, Ꮡc.Value.bubble);
     });
 }
@@ -1642,7 +1642,7 @@ private static readonly @string blockTimerChanˢᵇ = "blockTimerChan"u8;
 // The caller holds the channel lock for c and possibly other channels.
 // blockTimerChan makes sure that c is in a timer heap,
 // adding it if needed.
-internal static void blockTimerChan(ref Δhchan c) {
+internal static void blockTimerChan(ref hchan c) {
     var t = c.timer;
     if (t.isFake && c.bubble != (~getg()).bubble) {
         // This should have been checked by the caller, but check just in case.
@@ -1688,7 +1688,7 @@ private static readonly @string unblockTimerChanˢᵇ = "unblockTimerChan"u8;
 // The caller holds the channel lock for c and possibly other channels.
 // unblockTimerChan removes c from the timer heap when nothing is
 // blocked on it anymore.
-internal static void unblockTimerChan(ref Δhchan c) {
+internal static void unblockTimerChan(ref hchan c) {
     var t = c.timer;
     t.@lock();
     t.trace(unblockTimerChanˢ);

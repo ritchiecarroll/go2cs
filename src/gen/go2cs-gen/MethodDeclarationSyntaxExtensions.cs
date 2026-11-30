@@ -21,6 +21,13 @@ public record MethodInfo
 {
     public required string Name { get; init; }
 
+    // The method's [GoName] stamp (Common.GetGoNameStamp): its Go name where that starts with the Δ rename marker,
+    // else null. A forwarder minted for the method carries the same stamp, and Go-name comparisons read it.
+    public string? GoName { get; init; }
+
+    // The method's Go name as golib projects it: the stamp, else the emitted name with one leading Δ removed.
+    public string ProjectedGoName => GoName ?? (Name.StartsWith(ShadowVarMarker, System.StringComparison.Ordinal) && Name.Length > ShadowVarMarker.Length ? Name[ShadowVarMarker.Length..] : Name);
+
     public required string ReturnType { get; init; }
 
     public required (string type, string name)[] Parameters { get; init; }
@@ -30,6 +37,11 @@ public record MethodInfo
     public required Dictionary<string, string[]> TypeConstraints { get; init; }
 
     public bool IsRefRecv { get; init; }
+
+    // Each parameter's by-ref modifier as source spells it ("ref ", "out ", "in " or ""), parallel to Parameters, so a
+    // forwarder that passes the parameters on keeps them by reference (RecvGenerator's box overload of a `this ref`
+    // method with another `ref` parameter was CS1620). Filled by the syntax harvest; empty where a builder leaves it.
+    public string[] ParameterRefKinds { get; init; } = [];
 
     // True when the return type is a PUBLIC C# type transitively (see IsEffectivelyPublicType). The
     // name-based GetScope heuristic reads every Go-lowercase-named type as unexported, but golib
@@ -75,6 +87,14 @@ public record MethodInfo
     // exported promoted method by the plain `t.M(…)` call.
     public bool IsValueEmbedBoxRecv { get; init; }
 
+    // With IsValueEmbedBoxRecv: the embedded FIELD that holds the type declaring the method, and the depth of
+    // that type below the enclosing struct (1 = the direct embed). A shim deeper than one level names the
+    // enclosing struct's promoted accessor reference for that field (`Ꮡt.of(T.Ꮡ<field>).M()`): one view of the
+    // receiver, where descending through each level's own shim mints one view per level.
+    public string? ViaField { get; init; }
+
+    public int PromotedDepth { get; init; }
+
     // Set on a PROMOTED method when the embed path from the enclosing struct down to the type that
     // declares it crosses a POINTER embed at any depth. It is Go's method-set rule in one bit: a
     // pointer-receiver method reached through a pointer hop belongs to the enclosing type's VALUE
@@ -94,17 +114,25 @@ public record MethodInfo
     // (public) interface member with a STUB body instead of forwarding to the inaccessible impl.
     public bool IsInaccessibleMarker { get; init; }
 
+    // With IsInaccessibleMarker: whether this assembly can reach the type that provides the member, the depth-1 embed
+    // the forward goes through (or the wrapped type itself for a foreign struct or interface). True where that type is
+    // in this assembly or in one that grants it internals access (an internal test assembly's InternalsVisibleTo),
+    // false where it is not, null where no single type is known. A stub stands in for the member only where the
+    // answer is false: a stub that compiles where a forward exists answers a silent zero value.
+    public bool? ForwardTargetReachable { get; init; }
+
     // True when this method can be forwarded through a REFLECTIVE invoker — every parameter and the
     // return type round-trip through `object`. False for a ref-struct (a Go variadic tail lowers to
-    // `params Span<T>`, which cannot be boxed), a by-ref parameter or return, a pointer type, or a
+    // `params variadic<T>`, a ref struct that cannot be boxed), a by-ref parameter or return, a pointer type, or a
     // generic method. The non-generic object shell is emitted only when every interface method
     // qualifies; the delegate-bound shell, which forwards through a typed delegate, is unaffected.
     // Defaults true so a MethodInfo built without semantic type info keeps the prior behavior.
     public bool IsInvokerForwardable { get; init; } = true;
 
     // For an interface member that is not invoker-forwardable ONLY because its last parameter is a Go variadic tail
-    // (`params Span<T>`): the delegate type golib's reflect builds for its signature, which is the type a generated
-    // method-set arm's bound delegate has (MethodSet.DelegateType). The object shell forwards such a member through that
+    // (`params variadic<T>`, or a hand-written `params Span<T>`): the delegate type golib's reflect builds for its
+    // signature, which is the type a generated method-set arm's bound delegate has (MethodSet.DelegateType). The
+    // object shell forwards such a member through that
     // delegate, bound per dynamic value by golib's AdapterBinder, so an interface with a variadic method still gets the
     // shell that needs no MakeGenericType, the one Native AOT can always build. Null otherwise, and when no delegate
     // family declares the signature.
@@ -340,7 +368,7 @@ public static class MethodSyntaxExtensions
     }
 
     // True when a type survives the object round-trip a reflective invoker performs. A ref-struct
-    // cannot be boxed at all (the Go variadic tail `params ꓸꓸꓸT` resolves to `System.Span<T>`), and
+    // cannot be boxed at all (the Go variadic tail `params ꓸꓸꓸT` resolves to `go.variadic<T>`), and
     // a pointer type has no boxed form the invoker can carry back.
     internal static bool IsInvokerForwardableType(ITypeSymbol? type)
     {
@@ -353,8 +381,9 @@ public static class MethodSyntaxExtensions
         };
     }
 
-    // MethodInfo.VariadicDelegate's rule: every parameter but a last `Span<T>` and the return survive the invoker's object
-    // round-trip, nothing is by-ref or generic, and golib declares a delegate family for the signature.
+    // MethodInfo.VariadicDelegate's rule: every parameter but a last variadic tail (`variadic<T>` or `Span<T>`) and the
+    // return survive the invoker's object round-trip, nothing is by-ref or generic, and golib declares a delegate family
+    // for the signature.
     internal static string? VariadicDelegateType(IMethodSymbol method, Compilation compilation)
     {
         if (method.IsGenericMethod || method.ReturnsByRef || method.ReturnsByRefReadonly || method.Parameters.Length == 0 ||
@@ -436,6 +465,7 @@ public static class MethodSyntaxExtensions
         return new MethodInfo()
         {
             Name = methodDeclaration.Identifier.Text,
+            GoName = GetGoNameStamp(methodDeclaration.AttributeLists),
             VariadicDelegate = variadicDelegate,
             ReturnType = methodDeclaration.GetReturnType(semanticModel),
             ReturnTypeIsPublic = IsEffectivelyPublicType(semanticModel.GetTypeInfo(methodDeclaration.ReturnType).Type),
@@ -504,6 +534,11 @@ public static class MethodSyntaxExtensions
 
                 return (type: fullyQualifiedTypeName, name: parameterName);
             }).ToArray(),
+
+            ParameterRefKinds = methodDeclaration.ParameterList.Parameters.Select(param =>
+                param.Modifiers.Any(SyntaxKind.RefKeyword) ? "ref " :
+                param.Modifiers.Any(SyntaxKind.OutKeyword) ? "out " :
+                param.Modifiers.Any(SyntaxKind.InKeyword) ? "in " : "").ToArray(),
 
             IsRefRecv = methodDeclaration.ParameterList.Parameters.Any(param =>
                 param.Modifiers.Any(SyntaxKind.ThisKeyword) &&
@@ -596,6 +631,7 @@ public static class MethodSyntaxExtensions
         return new MethodInfo
         {
             Name = methodSymbol.Name,
+            GoName = GetGoNameStamp(methodSymbol),
             VariadicDelegate = compilation is not null && !invokerForwardable && !methodSymbol.IsExtensionMethod ? VariadicDelegateType(methodSymbol, compilation) : null,
             ReturnType = GlobalQualify(methodSymbol.ReturnType.ToDisplayString()),
             ReturnTypeIsPublic = IsEffectivelyPublicType(methodSymbol.ReturnType),

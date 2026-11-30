@@ -18,12 +18,13 @@ partial struct noCopy {
 
 internal static partial void launch(channel<@string> done) {
     var doneʗ1 = done;
-    goǃ(() => {
-        doneʗ1.ᐸꟷ(Marshal(Unsafe));
+    goǃ([GoFunc("launch.func1")] () => {
+        var evalᴛ1 = Marshal(Unsafe);
+        doneʗ1.ᐸꟷ(evalᴛ1);
     });
 }
 
-internal static void Main() {
+internal static void main() {
     var done = new channel<@string>(0);
     launch(done);
     fmt.Println(ᐸꟷ(done));

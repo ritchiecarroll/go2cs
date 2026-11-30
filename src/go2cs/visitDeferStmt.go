@@ -54,6 +54,14 @@ func (v *Visitor) visitDeferStmt(deferStmt *ast.DeferStmt) {
 	// LambdaContext) — not only when the deferred CALLEE is itself a func literal.
 	lambdaContext.deferredDecls = &strings.Builder{}
 
+	// Go evaluates the function value and the arguments at the statement, reading their operands after the calls
+	// in them (operandOrder.go); the prelude joins the statement's other hoisted declarations.
+	savedOperandHoist := v.hoistedDecls
+	v.hoistedDecls = lambdaContext.deferredDecls
+	endOperandOrder := v.beginOperandOrder(nil, false, append([]ast.Expr{deferStmt.Call.Fun}, deferStmt.Call.Args...)...)
+	v.hoistedDecls = savedOperandHoist
+	defer endOperandOrder()
+
 	paramCount := len(deferStmt.Call.Args)
 
 	var renderLambdaParams bool
@@ -392,6 +400,17 @@ func (v *Visitor) visitDeferStmt(deferStmt *ast.DeferStmt) {
 			// nullary form (see above) — bind the BOX overload here too.
 			if boxGroup := v.pointerReceiverBoxMethodGroup(deferStmt.Call.Fun); boxGroup != "" {
 				callExpr = boxGroup
+			}
+
+			// The callee VALUE itself is handed to golib's `defer`, whose overloads take the structural
+			// Action/Func delegates; a defined func type is a delegate of its own (database/sql's
+			// `defer release(err)` through a releaseConn), so it converts to its underlying signature's.
+			if funType := v.getType(deferStmt.Call.Fun, false); funType != nil {
+				if named, ok := types.Unalias(funType).(*types.Named); ok && named.TypeParams() == nil {
+					if sig, isSig := named.Underlying().(*types.Signature); isSig && !signatureMentionsTypeParams(sig) {
+						callExpr = fmt.Sprintf("builtin.NilSafeDelegateConversion<%s, %s>(%s)", v.getCSharpTypeName(sig), v.getCSharpTypeName(funType), callExpr)
+					}
+				}
 			}
 		}
 

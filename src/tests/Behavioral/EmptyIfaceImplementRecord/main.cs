@@ -3,7 +3,7 @@ global using EmptyInterface = object;
 namespace go;
 
 using fmt = fmt_package;
-using ꓸꓸꓸany = Span<any>;
+using ꓸꓸꓸany = variadic<any>;
 
 partial class main_package {
 
@@ -23,7 +23,7 @@ internal partial struct main_xs /*dyn*/ {
     /*embed*/ public EmptyInterface EmptyInterface;
 }
 
-internal static void Main() {
+internal static void main() {
     fmt.Stringer s = new name("ok");
     fmt.Println(args(new main_xs()), s.String());
 }

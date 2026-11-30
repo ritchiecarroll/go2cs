@@ -62,7 +62,7 @@ partial struct linknameIter {
     // Fields from hiter.
     internal @unsafe.Pointer key;
     internal @unsafe.Pointer elem;
-    internal ж<abiꓸMapType> typ;
+    internal ж<abi.MapType> typ;
     // The real iterator.
     internal ж<maps.Iter> it;
 }
@@ -85,7 +85,7 @@ partial struct linknameIter {
 // See go.dev/issue/67401.
 //
 //go:linkname mapiterinit
-internal static void mapiterinit(ж<abiꓸMapType> t, ж<mapsꓸMap> m, ж<linknameIter> Ꮡit) {
+internal static void mapiterinit(ж<abi.MapType> t, ж<maps.Map> m, ж<linknameIter> Ꮡit) {
     ref var it = ref Ꮡit.DerefOrNull();
 
     if (raceenabled && m != nil) {
@@ -99,8 +99,8 @@ internal static void mapiterinit(ж<abiꓸMapType> t, ж<mapsꓸMap> m, ж<linkn
     it.it.Init(t, m);
     it.it.Next();
 
-    it.key = (uintptr)it.it.Key();
-    it.elem = (uintptr)it.it.Elem();
+    it.key = it.it.Key();
+    it.elem = it.it.Elem();
 }
 
 // reflect_mapiterinit is a compatibility wrapper for map iterator for users of
@@ -119,7 +119,7 @@ internal static void mapiterinit(ж<abiꓸMapType> t, ж<mapsꓸMap> m, ж<linkn
 // See go.dev/issue/67401.
 //
 //go:linkname reflect_mapiterinit reflect.mapiterinit
-internal static void reflect_mapiterinit(ж<abiꓸMapType> t, ж<mapsꓸMap> m, ж<linknameIter> it) {
+internal static void reflect_mapiterinit(ж<abi.MapType> t, ж<maps.Map> m, ж<linknameIter> it) {
     mapiterinit(t, m, it);
 }
 
@@ -150,8 +150,8 @@ internal static void mapiternext(ж<linknameIter> Ꮡit) {
 
     it.it.Next();
 
-    it.key = (uintptr)it.it.Key();
-    it.elem = (uintptr)it.it.Elem();
+    it.key = it.it.Key();
+    it.elem = it.it.Elem();
 }
 
 // reflect_mapiternext is a compatibility wrapper for map iterator for users of
@@ -190,7 +190,7 @@ internal static void reflect_mapiternext(ж<linknameIter> it) {
 //
 //go:linkname reflect_mapiterkey reflect.mapiterkey
 internal static @unsafe.Pointer reflect_mapiterkey(ref linknameIter it) {
-    return (uintptr)it.it.Key();
+    return it.it.Key();
 }
 
 // reflect_mapiterelem is a compatibility wrapper for map iterator for users of
@@ -208,7 +208,7 @@ internal static @unsafe.Pointer reflect_mapiterkey(ref linknameIter it) {
 //
 //go:linkname reflect_mapiterelem reflect.mapiterelem
 internal static @unsafe.Pointer reflect_mapiterelem(ref linknameIter it) {
-    return (uintptr)it.it.Elem();
+    return it.it.Elem();
 }
 
 } // end runtime_package

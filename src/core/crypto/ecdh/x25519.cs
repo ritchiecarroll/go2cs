@@ -23,7 +23,7 @@ internal static nint x25519SharedSecretSize = 32;
 //
 // Multiple invocations of this function will return the same value, so it can
 // be used for equality checks and switch statements.
-public static ΔCurve X25519() { return new x25519CurveжΔCurve(x25519); }
+public static Curve X25519() { return new x25519CurveжCurve(x25519); }
 
 internal static ж<x25519Curve> x25519 = Ꮡ(new x25519Curve());
 
@@ -34,7 +34,7 @@ partial struct x25519Curve {
 private static ref readonly @string x25519ˢ => ref x25519ˢᵇ;
 private static readonly @string x25519ˢᵇ = "X25519"u8;
 
-internal static @string String(this ref x25519Curve c) {
+internal static @string String⁔(/*this*/ ref x25519Curve c) {
     return x25519ˢ;
 }
 
@@ -42,7 +42,7 @@ internal static @string String(this ref x25519Curve c) {
 private static ref readonly @string cryptoEcdhUseOfX25519Isˢ => ref cryptoEcdhUseOfX25519Isˢᵇ;
 private static readonly @string cryptoEcdhUseOfX25519Isˢᵇ = "crypto/ecdh: use of X25519 is not allowed in FIPS 140-only mode"u8;
 
-internal static (ж<PrivateKey>, error) GenerateKey(this ж<x25519Curve> Ꮡc, io.Reader r) {
+internal static (ж<PrivateKey>, error) GenerateKey⁔(/*this*/ ж<x25519Curve> Ꮡc, io.Reader r) {
     if (fips140only.Enforced()) {
         return (default, errors.New(cryptoEcdhUseOfX25519Isˢ));
     }
@@ -58,7 +58,7 @@ internal static (ж<PrivateKey>, error) GenerateKey(this ж<x25519Curve> Ꮡc, i
 private static ref readonly @string cryptoEcdhInvalidPrivateˢ2 => ref cryptoEcdhInvalidPrivateˢ2ᵇ;
 private static readonly @string cryptoEcdhInvalidPrivateˢ2ᵇ = "crypto/ecdh: invalid private key size"u8;
 
-internal static (ж<PrivateKey>, error) NewPrivateKey(this ж<x25519Curve> Ꮡc, slice<byte> key) {
+internal static (ж<PrivateKey>, error) NewPrivateKey⁔(/*this*/ ж<x25519Curve> Ꮡc, slice<byte> key) {
     if (fips140only.Enforced()) {
         return (default, errors.New(cryptoEcdhUseOfX25519Isˢ));
     }
@@ -66,27 +66,27 @@ internal static (ж<PrivateKey>, error) NewPrivateKey(this ж<x25519Curve> Ꮡc,
         return (default, errors.New(cryptoEcdhInvalidPrivateˢ2));
     }
     var publicKey = new slice<byte>(x25519PublicKeySize);
-    var x25519Basepoint = new byte[]{9}.array(32);
+    var x25519Basepoint = array<byte>(32, [9]);
     x25519ScalarMult(publicKey, key, x25519Basepoint[..]);
     // We don't check for the all-zero public key here because the scalar is
     // never zero because of clamping, and the basepoint is not the identity in
     // the prime-order subgroup(s).
     return (Ꮡ(new PrivateKey(
-        curve: new x25519CurveжΔCurve(Ꮡc),
+        curve: new x25519CurveжCurve(Ꮡc),
         privateKey: bytes.Clone(key),
-        publicKey: Ꮡ(new ΔPublicKey(curve: new x25519CurveжΔCurve(Ꮡc), publicKey: publicKey))
+        publicKey: Ꮡ(new PublicKey(curve: new x25519CurveжCurve(Ꮡc), publicKey: publicKey))
     )), default);
 }
 
-internal static (ж<ΔPublicKey>, error) NewPublicKey(this ж<x25519Curve> Ꮡc, slice<byte> key) {
+internal static (ж<PublicKey>, error) NewPublicKey⁔(/*this*/ ж<x25519Curve> Ꮡc, slice<byte> key) {
     if (fips140only.Enforced()) {
         return (default, errors.New(cryptoEcdhUseOfX25519Isˢ));
     }
     if (len(key) != x25519PublicKeySize) {
         return (default, errors.New(cryptoEcdhInvalidPublicˢ));
     }
-    return (Ꮡ(new ΔPublicKey(
-        curve: new x25519CurveжΔCurve(Ꮡc),
+    return (Ꮡ(new PublicKey(
+        curve: new x25519CurveжCurve(Ꮡc),
         publicKey: bytes.Clone(key)
     )), default);
 }
@@ -95,7 +95,7 @@ internal static (ж<ΔPublicKey>, error) NewPublicKey(this ж<x25519Curve> Ꮡc,
 private static ref readonly @string cryptoEcdhBadX25519ˢ => ref cryptoEcdhBadX25519ˢᵇ;
 private static readonly @string cryptoEcdhBadX25519ˢᵇ = "crypto/ecdh: bad X25519 remote ECDH input: low order point"u8;
 
-internal static (slice<byte>, error) ecdh(this ref x25519Curve c, ж<PrivateKey> Ꮡlocal, ж<ΔPublicKey> Ꮡremote) {
+internal static (slice<byte>, error) ecdh⁔(/*this*/ ref x25519Curve c, ж<PrivateKey> Ꮡlocal, ж<PublicKey> Ꮡremote) {
     ref var local = ref Ꮡlocal.DerefOrNull();
     ref var remote = ref Ꮡremote.DerefOrNull();
 

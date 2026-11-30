@@ -1,8 +1,8 @@
 namespace go;
 
 using fmt = fmt_package;
-using ꓸꓸꓸany = Span<any>;
-using ꓸꓸꓸnint = Span<nint>;
+using ꓸꓸꓸany = variadic<any>;
+using ꓸꓸꓸnint = variadic<nint>;
 
 partial class main_package {
 
@@ -36,13 +36,13 @@ partial struct logger {
 }
 
 internal static void errorf(this ref logger l, @string format, params ꓸꓸꓸany argsʗp) {
-    var args = argsʗp.sslice();
+    var args = argsʗp;
 
     fmt.Printf(l.tag + "!"u8 + format + "\n"u8, args.ꓸꓸꓸ);
 }
 
 internal static void logf(this ref logger l, @string format, params ꓸꓸꓸany argsʗp) {
-    var args = argsʗp.sslice();
+    var args = argsʗp;
 
     fmt.Printf(l.tag + "~"u8 + format + "\n"u8, args.ꓸꓸꓸ);
 }
@@ -62,10 +62,10 @@ internal static void swapEmitter(ж<logger> l, bool swap) {
     emit("spread %d %d"u8, rest.ꓸꓸꓸ);
 }
 
-internal static void Main() {
+internal static void main() {
     apply(gather);
 
-    apply((@string prefix, params ꓸꓸꓸnint valsʗp) => {
+    apply([GoFunc("main.func1")] (@string prefix, params ꓸꓸꓸnint valsʗp) => {
         var vals = valsʗp.sslice();
         return fmt.Sprintf("%s|%d"u8, prefix, len(vals));
     });
@@ -79,8 +79,8 @@ internal static void Main() {
     f = gather;
     fmt.Println(f("var", 10));
 
-    report((@string format, params ꓸꓸꓸany argsʗp) => {
-        var args = argsʗp.sslice();
+    report([GoFunc("main.func2")] (@string format, params ꓸꓸꓸany argsʗp) => {
+        var args = argsʗp;
         fmt.Printf(format + "\n"u8, args.ꓸꓸꓸ);
     });
 

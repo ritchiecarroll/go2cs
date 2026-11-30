@@ -14,15 +14,15 @@ partial struct TypeParamList {
 
 // Len returns the number of type parameters in the list.
 // It is safe to call on a nil receiver.
-public static nint Len(this ж<TypeParamList> Ꮡl) { return len(Ꮡl.list()); }
+internal static nint Len⁔(/*this*/ ж<TypeParamList> Ꮡl) { return len(Ꮡl.list()); }
 
 // At returns the i'th type parameter in the list.
-public static ж<TypeParam> At(this ref TypeParamList l, nint i) { return l.tparams[i]; }
+internal static ж<TypeParam> At⁔(/*this*/ ref TypeParamList l, nint i) { return l.tparams[i]; }
 
 // list is for internal use where we expect a []*TypeParam.
 // TODO(rfindley): list should probably be eliminated: we can pass around a
 // TypeParamList instead.
-internal static slice<ж<TypeParam>> list(this ж<TypeParamList> Ꮡl) {
+internal static slice<ж<TypeParam>> list⁔(/*this*/ ж<TypeParamList> Ꮡl) {
     ref var l = ref Ꮡl.DerefOrNull();
 
     if (Ꮡl == nil) {
@@ -33,11 +33,11 @@ internal static slice<ж<TypeParam>> list(this ж<TypeParamList> Ꮡl) {
 
 // TypeList holds a list of types.
 partial struct TypeList {
-    internal slice<ΔType> types;
+    internal slice<Type> types;
 }
 
 // newTypeList returns a new TypeList with the types in list.
-internal static ж<TypeList> newTypeList(slice<ΔType> list) {
+internal static ж<TypeList> newTypeList(slice<Type> list) {
     if (len(list) == 0) {
         return default;
     }
@@ -46,15 +46,15 @@ internal static ж<TypeList> newTypeList(slice<ΔType> list) {
 
 // Len returns the number of types in the list.
 // It is safe to call on a nil receiver.
-public static nint Len(this ж<TypeList> Ꮡl) { return len(Ꮡl.list()); }
+internal static nint Len⁔(/*this*/ ж<TypeList> Ꮡl) { return len(Ꮡl.list()); }
 
 // At returns the i'th type in the list.
-public static ΔType At(this ref TypeList l, nint i) { return l.types[i]; }
+internal static Type At⁔(/*this*/ ref TypeList l, nint i) { return l.types[i]; }
 
 // list is for internal use where we expect a []Type.
 // TODO(rfindley): list should probably be eliminated: we can pass around a
 // TypeList instead.
-internal static slice<ΔType> list(this ж<TypeList> Ꮡl) {
+internal static slice<Type> list⁔(/*this*/ ж<TypeList> Ꮡl) {
     ref var l = ref Ꮡl.DerefOrNull();
 
     if (Ꮡl == nil) {

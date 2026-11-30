@@ -10,7 +10,7 @@ internal static @string show<E>(E e) { return fmt.Sprintf("%T %v"u8, (e).OrTyped
 
 internal static @string pair<E>(E a, E b) { return fmt.Sprintf("%T"u8, (b).OrTypedNilOf()); }
 
-internal static @string many<E>(params Span<E> esʗp) {
+internal static @string many<E>(params variadic<E> esʗp) {
     var es = esʗp.slice();
 
     return fmt.Sprintf("%T %d"u8, es, len(es));
@@ -18,7 +18,7 @@ internal static @string many<E>(params Span<E> esʗp) {
 
 internal static @string keyed<K, V>(K k, V v) { return fmt.Sprintf("%T %T"u8, (k).OrTypedNilOf(), (v).OrTypedNilOf()); }
 
-internal static void Main() {
+internal static void main() {
     fmt.Println(show<nint>(3));
     fmt.Println(show(2.5D));
     fmt.Println(show((rune)'a'));

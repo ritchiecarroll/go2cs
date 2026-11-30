@@ -14,6 +14,9 @@
 
 using go;
 using static go.DotImportRenamedType.renamedlib_package;
+using System.ComponentModel;
+using System.Diagnostics;
+using System.Runtime.CompilerServices;
 
 // For encountered type alias declarations, e.g., `type Table = map[string]int`,
 // go2cs code converter will generate a `global using` statement for the alias in
@@ -27,8 +30,6 @@ using static go.DotImportRenamedType.renamedlib_package;
 // when referenced.
 
 // <ExportedTypeAliases>
-[assembly: GoTypeAlias("Detail", "ΔDetail")]
-[assembly: GoTypeAlias("Marker", "ΔMarker")]
 // </ExportedTypeAliases>
 
 // As types are cast to interfaces in Go source code, the go2cs code converter
@@ -56,6 +57,8 @@ using static go.DotImportRenamedType.renamedlib_package;
 
 namespace go.DotImportRenamedType;
 
+using static go.DotImportRenamedType.renamedlib_package;
+
 [GoPackage("renamedlib")]
 public static partial class renamedlib_package
 {
@@ -66,9 +69,9 @@ public static partial class renamedlib_package
     // via declarations below.
 
     // <TypeAccessibility>
+    public partial struct Detail {}
+    public partial struct Marker {}
     public partial struct Plain {}
-    public partial struct ΔDetail {}
-    public partial struct ΔMarker {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import
@@ -81,3 +84,28 @@ public static partial class renamedlib_package
     [GoInit] internal static void initᴛᴛimportꓸfmt() => builtin.initPackage(typeof(fmt_package));
     // </ImportInitializers>
 }
+
+// A Go method is an extension method on its receiver type. The methods of one type are
+// in a class of their own beside the package class, so that a method and a package-level
+// type, constant or variable can share a name as they do in Go. Each class is declared
+// below with the type it holds the methods of; its blocks are in the converted sources,
+// in Go's declaration order.
+
+// <MethodHolders>
+[GoMethodHost(typeof(renamedlib_package.Detail)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class renamedlibᴛDetail;
+[GoMethodHost(typeof(renamedlib_package.Marker)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class renamedlibᴛMarker;
+// </MethodHolders>
+
+// A Go method's body sits in its package class beside its type, named with a trailing U+2054 (`String⁔`),
+// which no Go identifier can spell. The Go-named extension method its holder declares is a one-line
+// forwarder to that body: every call, interface and method set reads the forwarder, and the runtime names
+// the body's frame as the Go method.
+// <MethodForwarders>
+partial class renamedlibᴛDetail {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static @string Show(this Detail d) => renamedlib_package.Show⁔(d);
+}
+partial class renamedlibᴛMarker {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static @string Marker(this Marker m) => renamedlib_package.Marker⁔(m);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static Detail Detail(this Marker m) => renamedlib_package.Detail⁔(m);
+}
+// </MethodForwarders>

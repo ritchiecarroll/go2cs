@@ -4,8 +4,8 @@
 namespace go.log;
 
 using time = time_package;
-using ꓸꓸꓸAttr = Span<slog_package.Attr>;
-using ꓸꓸꓸany = Span<any>;
+using ꓸꓸꓸAttr = variadic<slog_package.Attr>;
+using ꓸꓸꓸany = variadic<any>;
 
 partial class slog_package {
 
@@ -76,7 +76,7 @@ public static Attr Group(@string key, params ꓸꓸꓸany argsʗp) {
 // GroupAttrs is a more efficient version of [Group]
 // that accepts only [Attr] values.
 public static Attr GroupAttrs(@string key, params ꓸꓸꓸAttr attrsʗp) {
-    var attrs = attrsʗp.sslice();
+    var attrs = attrsʗp;
 
     return new Attr(key, GroupValue(attrs.ꓸꓸꓸ));
 }
@@ -86,7 +86,7 @@ internal static slice<Attr> argsToAttrSlice(slice<any> args) {
     slice<Attr> attrs = default;
     while (len(args) > 0) {
         (attr, args) = argsToAttr(args);
-        attrs = builtin.append(attrs, attr);
+        attrs = append(attrs, attr);
     }
     return attrs;
 }
@@ -98,17 +98,17 @@ public static Attr Any(@string key, any value) {
 }
 
 // Equal reports whether a and b have equal keys and values.
-public static bool Equal(this Attr a, Attr b) {
+internal static bool Equal⁔(/*this*/ Attr a, Attr b) {
     return a.Key == b.Key && a.Value.Equal(b.Value);
 }
 
-public static @string String(this Attr a) {
+internal static @string String⁔(/*this*/ Attr a) {
     return a.Key + "="u8 + a.Value.String();
 }
 
 // isEmpty reports whether a has an empty key and a nil value.
 // That can be written as Attr{} or Any("", nil).
-internal static bool isEmpty(this Attr a) {
+internal static bool isEmpty⁔(/*this*/ Attr a) {
     return a.Key == ""u8 && a.Value.num == 0 && a.Value.any == nil;
 }
 

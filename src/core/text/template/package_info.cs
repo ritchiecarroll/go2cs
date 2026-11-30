@@ -10,14 +10,17 @@
 // importing type aliases at a namespace level.
 
 // <ImportedTypeAliases>
-global using reflectꓸKind = go.reflect_package.ΔKind;
-global using reflectꓸType = go.reflect_package.ΔType;
-global using reflectꓸValue = go.reflect_package.ΔValue;
-global using runtimeꓸError = go.runtime_package.ΔError;
+using fs = go.io.fs_package;
+using io = go.io_package;
+using parse = go.text.template.parse_package;
+using reflect = go.reflect_package;
 // </ImportedTypeAliases>
 
 using go;
 using static go.text.template_package;
+using System.ComponentModel;
+using System.Diagnostics;
+using System.Runtime.CompilerServices;
 
 // For encountered type alias declarations, e.g., `type Table = map[string]int`,
 // go2cs code converter will generate a `global using` statement for the alias in
@@ -76,14 +79,22 @@ using static go.text.template_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("text/template/exec.go", "exec.cs", "ABgslIKClAATKpKokqiSqqKCgoKmqJKokoKCpoL+lJSCqJKqogAOHoKmgqiygoKUgpQADRyCzuKCgpS0tMTWAAISAAkCgoKUAAIaAAoCpuKCgoKUyoKUggAJDgAJAoKUgoKCgoKUgpSUlOqCmsKCuIKCxua0tILGtLSCxsTM4oKCgoKUgoKUlIK0qrKmspSUlLS0tLS0tLS0lKbSgoKCpoKUgqKCpoKUyqaCgrimgpSCpqKStoKClIKClJSClMSClIKUxIKUgoKUxIKUgoKUgoKCgpSUgpTExIKCgpSCgqaUgpSUgoKCgoLKpoKUlLSUgrSkooKCgpSCpoKCgpSCAAIWAAsCgpSCgoKUgqaCgpSmpoKCuKKClKS2toKklIKClKSktKSUgu4ACQiClKqmgoKUpqSmgqaCpqKCpqKCgpSCpoKmtIKCgoKUrLKCgqamooKCgoKUrLKCgpSUgoKmgsqCgpSClJSUgoKCgpSCpoKU2IKCgpSCgti0tsaCgqamgraCqIKCnLKClIKCgpSCgoKClIKUgqaCgpS4goKCgoKmpu6UuJSCgqaCgoK4goKCprimyoKClJSUgqamgoKUqJKUpJSokoKUlJSUlIKUgoKCggAHEJSCgsa0tqaCgpSkgpS0pKSkpJSUpKSkpILGgsaklIKmgoKCgoKUgqaCgoKCgpSCpoKCgoKClIKmgoKCgoKUgqaCgoKCgpSCpoKCgoKUgqaCgpSkpKS2tKSkpJSCrLKCgqauwoKUgpSqooKCgpSCguyigpSCpoKClJS4", "354-358:1;363-396:2;389-394:2.1;794-799:1", "", "149=Name/1/1/1,Errorf/1/1/2", "240:21", "451:21,452:13,488:29,490:21")]
-[assembly: GoPositionMap("text/template/funcs.go", "funcs.cs", "ACVOwgAaNIKCgoKokoKClIKClIKUvKKCuqSkpKSkupKClILGpKaoAAgCgoKCgqaAgqTqooKClJSClIKClKaClKSUqJKClLS0pJSClAACEPKCgpSigoKClJSCgpS0goKUgIKU6LSmAAISAAgCgoKUgoKUgpSClIKUtLSmgoKCgpSmgpSCpoKUrLKCgpSUlKqyqsKCgpSCgqaAgqSCgoKClJSCpoKilIKCpoKCpqrigoKClLiCgpTqkoKqwqrCqJIABBCCAAsegpSkpKSkpJSokoKUlJSqooKCgqaosoKClIKigoKClJS0tILIlLS0tLS0tIKUgpSClMiCpqikgqiSgoKClIKCgpSClJS0tKaUpLS0tLS2qKSCgpSopIKClKikgoKUvIKCgoKCmJKCgoKUtLS0tLS0pIKClKikgpSCgqrCvIKUgoKCgoKCmJKCgpSUlJSmlLS0tLS0tLSCgoLIgoKUlJSUqKSClIKCpoKUlKrCqsIAAhTygpSClIKCgoKmlA==", "357-365:1", "", "", "", "416:21,417:13")]
+[assembly: GoPositionMap("text/template/exec.go", "exec.cs", "ABgslIKClAATKpKokqiSqqKCgoKmqJKokoKCpoL+lJSCqJKqogAOHoKmgqiygoKUgpQADRyCzuKCgpS0tMTWAAISAAkCgoKUAAIaAAoCpuKCgoKUyoKUggAJDgAJAoKUgoKCgoKUgpSUlOqCmsKCuIKCxua0tILGtLSCxsTM4oKCgoKUgoKUlIK0qrKmspSUlLS0tLS0tLS0lKbSgoKCpoKUgqKCpoKUyqaCgrimgpSCpqKStoKClIKAgICQgpSCkIKClMSClIKUxIKUgoKUxIKUgoKUgoKCgpSUgpTExIKCgpSCgICAkIKmgpCCgpSUgoKAgICQgoKCypSQgoKUlLSUgrSkooKCgpSCpoKCgpSCAAIWAAsCgpSCgoKUgqaCgpSmpoKCuKKClKS2toKklIKClKSktKSUgu4ACQiClKqmgoKUpqSmgqaCpqKCpqKCgpSCpoKmtIKCgoKUrLKCgqamooKCgoKUrLKCgpSUgoKmgsqCgpSClJSUgoKCgpSCpoKU2IKCgpSCgti0tsaCgqamgraCqIKCnLKClIKCgpSCgoKClIKUgqaCgpS4goKCgoKmpu6UuJSCgqaCgoK4goKCprimyoKClJSUgqamgoKUqJKUpJSokoKUlJSUlIKUgoKCggAHEJSCgsa0tqaCgpSkgpS0pKSkpJSUpKSkpILGgsaklIKmgoKCgoKUgqaCgoKCgpSCpoKCgoKClIKmgoKCgoKUgqaCgoKCgpSCpoKCgoKUgqaCgpSkpKS2tKSkpJSCrLKCgqauwoKUgpSqooKCgpSCguyigpSCpoKClJS4", "354-358:1;363-396:2;389-394:2.1;405-409:3;460-465:4;473-483:5;794-799:1", "", "149=Name/1/1/1,Errorf/1/1/2", "240:21", "451:58,452:13,488:68,490:21")]
+[assembly: GoPositionMap("text/template/funcs.go", "funcs.cs", "ACVOwgAaNIKCgoKokoKClIKClIKUvKKCuqSkpKSkupKClILGpKaoAAgCgoKCgqaAgqTqooKClJSClIKClKaClKSUqJKClLS0pJSClAACEPKCgpSigoKClJSCgpS0goKUgIKU6LSmAAISAAgCgoKUgoKUgpSClIKUtLSmgoKCgpSmgpSCpoKUrLKCgpSUlKqyqsKCgpSCgqaAgqSCgoKClJSCpoKilIKCpoKCpqrigoKClLiCgqTqkoKqwqrCqJIABBCCAAsegpSkpKSkpJSokoKUlJSqooKCgqaosoKClIKigoKClJS0tILIlLS0tLS0tIKUgpSClMiCpqikgqiSgoKClIKCgpSClJS0tKaUpLS0tLS2qKSCgpSopIKClKikgoKUvIKCgoKCmJKCgoKUtLS0tLS0pIKClKikgpSCgqrCvIKUgoKCgoKCmJKCgpSUlJSmlLS0tLS0tLSCgoLIgoKUlJSUqKSClIKCpoKUlKrCqsIAAhTygpSClIKCgoKmlA==", "357-365:1", "", "", "", "416:48,417:13")]
 [assembly: GoPositionMap("text/template/helper.go", "helper.cs", "ABEw8oKUAAIYAAsCAAIcAA4CgqrSlJSCgoKUjuKClIKUlIKCpgACGAAJAgACFgAKAoKokoKClIKUruKu8oKmgoKCgoKUgpSUpsKCgqaCsoKC", "173-177:1")]
-[assembly: GoPositionMap("text/template/option.go", "option.cs", "ABZUABUCgoKUpoKCpoKkpIKkgqSCyA==")]
+[assembly: GoPositionMap("text/template/option.go", "option.cs", "ABZUABUCgoKUpoKCpoKUlIKkgqSCyA==")]
 [assembly: GoPositionMap("text/template/template.go", "template.cs", "ACVOkqaCqJIAAhTygtyokoKCgoKCAAMUAAwCgoKClIKCgoKCgqaClIKCgoLYkgAIGgAJAoKCgoKCpoKU2OKCpoKCgoKUAAUQ8oKCggACEgALAoKCgoKC2vKClIKCAAUaAAwCgoKCgoKmgoKmrOKClKaUgg==")]
 // </GoSourcePositionMaps>
 
 namespace go.text;
+
+using static go.text.template_package;
+using fs = go.io.fs_package;
+using io = go.io_package;
+using parse = go.text.template.parse_package;
+using reflect = go.reflect_package;
+using ꓸꓸꓸany = variadic<any>;
+using ꓸꓸꓸstring = variadic<@string>;
 
 [GoPackage("template")]
 public static partial class template_package
@@ -102,7 +113,7 @@ public static partial class template_package
     internal partial struct option {}
     internal partial struct state {}
     internal partial struct variable {}
-    internal partial struct ΔwriteError {}
+    internal partial struct writeError {}
     public partial struct ExecError {}
     public partial struct FuncMap {}
     public partial struct Template {}
@@ -134,3 +145,85 @@ public static partial class template_package
     [GoInit] internal static void initᴛᴛimportꓸunicodeꓸutf8() => builtin.initPackage(typeof(go.unicode.utf8_package));
     // </ImportInitializers>
 }
+
+// A Go method is an extension method on its receiver type. The methods of one type are
+// in a class of their own beside the package class, so that a method and a package-level
+// type, constant or variable can share a name as they do in Go. Each class is declared
+// below with the type it holds the methods of; its blocks are in the converted sources,
+// in Go's declaration order.
+
+// <MethodHolders>
+[GoMethodHost(typeof(template_package.ExecError)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class templateᴛExecError;
+[GoMethodHost(typeof(template_package.Template)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class templateᴛTemplate;
+[GoMethodHost(typeof(template_package.state)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class templateᴛstate;
+// </MethodHolders>
+
+// A Go method's body sits in its package class beside its type, named with a trailing U+2054 (`String⁔`),
+// which no Go identifier can spell. The Go-named extension method its holder declares is a one-line
+// forwarder to that body: every call, interface and method set reads the forwarder, and the runtime names
+// the body's frame as the Go method.
+// <MethodForwarders>
+partial class templateᴛExecError {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static @string Error(this ExecError e) => template_package.Error⁔(e);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static error Unwrap(this ExecError e) => template_package.Unwrap⁔(e);
+}
+partial class templateᴛTemplate {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static error ExecuteTemplate(this ж<Template> Ꮡt, io.Writer wr, @string name, any data) => template_package.ExecuteTemplate⁔(Ꮡt, wr, name, data);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static error Execute(this ж<Template> Ꮡt, io.Writer wr, any data) => template_package.Execute⁔(Ꮡt, wr, data);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static error /*err*/ execute(this ж<Template> Ꮡt, io.Writer wr, any data) => template_package.execute⁔(Ꮡt, wr, data);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static @string DefinedTemplates(this ж<Template> Ꮡt) => template_package.DefinedTemplates⁔(Ꮡt);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static (ж<Template>, error) ParseFiles(this ж<Template> Ꮡt, params ꓸꓸꓸstring filenamesʗp) => template_package.ParseFiles⁔(Ꮡt, filenamesʗp);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static (ж<Template>, error) ParseGlob(this ж<Template> Ꮡt, @string pattern) => template_package.ParseGlob⁔(Ꮡt, pattern);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static (ж<Template>, error) ParseFS(this ж<Template> Ꮡt, fs.FS fsys, params ꓸꓸꓸstring patternsʗp) => template_package.ParseFS⁔(Ꮡt, fsys, patternsʗp);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static ж<Template> Option(this ж<Template> Ꮡt, params ꓸꓸꓸstring optʗp) => template_package.Option⁔(Ꮡt, optʗp);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void setOption(this ref Template t, @string opt) => template_package.setOption⁔(ref t, opt);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static @string Name(this ref Template t) => template_package.Name⁔(ref t);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static ж<Template> New(this ref Template t, @string name) => template_package.New⁔(ref t, name);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void init(this ref Template t) => template_package.init⁔(ref t);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static (ж<Template>, error) Clone(this ж<Template> Ꮡt) => template_package.Clone⁔(Ꮡt);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static ж<Template> copy(this ref Template t, ж<common> Ꮡc) => template_package.copy⁔(ref t, Ꮡc);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static (ж<Template>, error) AddParseTree(this ж<Template> Ꮡt, @string name, ж<parse.Tree> Ꮡtree) => template_package.AddParseTree⁔(Ꮡt, name, Ꮡtree);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static slice<ж<Template>> Templates(this ж<Template> Ꮡt) => template_package.Templates⁔(Ꮡt);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static ж<Template> Delims(this ж<Template> Ꮡt, @string left, @string right) => template_package.Delims⁔(Ꮡt, left, right);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static ж<Template> Funcs(this ж<Template> Ꮡt, FuncMap funcMap) => template_package.Funcs⁔(Ꮡt, funcMap);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static ж<Template> Lookup(this ж<Template> Ꮡt, @string name) => template_package.Lookup⁔(Ꮡt, name);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static (ж<Template>, error) Parse(this ж<Template> Ꮡt, @string text) => template_package.Parse⁔(Ꮡt, text);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static bool associate(this ref Template t, ж<Template> Ꮡnew, ж<parse.Tree> Ꮡtree) => template_package.associate⁔(ref t, Ꮡnew, Ꮡtree);
+}
+partial class templateᴛstate {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void push(this ref state s, @string name, reflect.Value value) => template_package.push⁔(ref s, name, value);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static nint mark(this ref state s) => template_package.mark⁔(ref s);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void pop(this ref state s, nint mark) => template_package.pop⁔(ref s, mark);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void setVar(this ref state s, @string name, reflect.Value value) => template_package.setVar⁔(ref s, name, value);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void setTopVar(this ref state s, nint n, reflect.Value value) => template_package.setTopVar⁔(ref s, n, value);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static reflect.Value varValue(this ref state s, @string name) => template_package.varValue⁔(ref s, name);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void at(this ref state s, parse.Node node) => template_package.at⁔(ref s, node);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void errorf(this ref state s, @string format, params ꓸꓸꓸany argsʗp) => template_package.errorf⁔(ref s, format, argsʗp);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void writeError(this ref state s, error err) => template_package.writeError⁔(ref s, err);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void walk(this ж<state> Ꮡs, reflect.Value dot, parse.Node node) => template_package.walk⁔(Ꮡs, dot, node);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void walkIfOrWith(this ж<state> Ꮡs, parse.NodeType typ, reflect.Value dot, ж<parse.PipeNode> Ꮡpipe, ж<parse.ListNode> Ꮡlist, ж<parse.ListNode> ᏑelseList) => template_package.walkIfOrWith⁔(Ꮡs, typ, dot, Ꮡpipe, Ꮡlist, ᏑelseList);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void walkRange(this ж<state> Ꮡs, reflect.Value dot, ж<parse.RangeNode> Ꮡr) => template_package.walkRange⁔(Ꮡs, dot, Ꮡr);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void walkTemplate(this ref state s, reflect.Value dot, ж<parse.TemplateNode> Ꮡt) => template_package.walkTemplate⁔(ref s, dot, Ꮡt);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static reflect.Value /*value*/ evalPipeline(this ref state s, reflect.Value dot, ж<parse.PipeNode> Ꮡpipe) => template_package.evalPipeline⁔(ref s, dot, Ꮡpipe);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void notAFunction(this ref state s, slice<parse.Node> args, reflect.Value final) => template_package.notAFunction⁔(ref s, args, final);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static reflect.Value evalCommand(this ref state s, reflect.Value dot, ж<parse.CommandNode> Ꮡcmd, reflect.Value final) => template_package.evalCommand⁔(ref s, dot, Ꮡcmd, final);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static reflect.Value idealConstant(this ref state s, ж<parse.NumberNode> Ꮡconstant) => template_package.idealConstant⁔(ref s, Ꮡconstant);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static reflect.Value evalFieldNode(this ref state s, reflect.Value dot, ж<parse.FieldNode> Ꮡfield, slice<parse.Node> args, reflect.Value final) => template_package.evalFieldNode⁔(ref s, dot, Ꮡfield, args, final);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static reflect.Value evalChainNode(this ref state s, reflect.Value dot, ж<parse.ChainNode> Ꮡchain, slice<parse.Node> args, reflect.Value final) => template_package.evalChainNode⁔(ref s, dot, Ꮡchain, args, final);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static reflect.Value evalVariableNode(this ref state s, reflect.Value dot, ж<parse.VariableNode> Ꮡvariable, slice<parse.Node> args, reflect.Value final) => template_package.evalVariableNode⁔(ref s, dot, Ꮡvariable, args, final);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static reflect.Value evalFieldChain(this ref state s, reflect.Value dot, reflect.Value receiver, parse.Node node, slice<@string> ident, slice<parse.Node> args, reflect.Value final) => template_package.evalFieldChain⁔(ref s, dot, receiver, node, ident, args, final);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static reflect.Value evalFunction(this ref state s, reflect.Value dot, ж<parse.IdentifierNode> Ꮡnode, parse.Node cmd, slice<parse.Node> args, reflect.Value final) => template_package.evalFunction⁔(ref s, dot, Ꮡnode, cmd, args, final);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static reflect.Value evalField(this ref state s, reflect.Value dot, @string fieldName, parse.Node node, slice<parse.Node> args, reflect.Value final, reflect.Value receiver) => template_package.evalField⁔(ref s, dot, fieldName, node, args, final, receiver);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static reflect.Value evalCall(this ref state s, reflect.Value dot, reflect.Value fun, bool isBuiltin, parse.Node node, @string name, slice<parse.Node> args, reflect.Value final) => template_package.evalCall⁔(ref s, dot, fun, isBuiltin, node, name, args, final);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static reflect.Value validateType(this ref state s, reflect.Value value, reflect.Type typ) => template_package.validateType⁔(ref s, value, typ);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static reflect.Value evalArg(this ref state s, reflect.Value dot, reflect.Type typ, parse.Node n) => template_package.evalArg⁔(ref s, dot, typ, n);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static reflect.Value evalBool(this ref state s, reflect.Type typ, parse.Node n) => template_package.evalBool⁔(ref s, typ, n);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static reflect.Value evalString(this ref state s, reflect.Type typ, parse.Node n) => template_package.evalString⁔(ref s, typ, n);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static reflect.Value evalInteger(this ref state s, reflect.Type typ, parse.Node n) => template_package.evalInteger⁔(ref s, typ, n);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static reflect.Value evalUnsignedInteger(this ref state s, reflect.Type typ, parse.Node n) => template_package.evalUnsignedInteger⁔(ref s, typ, n);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static reflect.Value evalFloat(this ref state s, reflect.Type typ, parse.Node n) => template_package.evalFloat⁔(ref s, typ, n);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static reflect.Value evalComplex(this ref state s, reflect.Type typ, parse.Node n) => template_package.evalComplex⁔(ref s, typ, n);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static reflect.Value evalEmptyInterface(this ref state s, reflect.Value dot, parse.Node n) => template_package.evalEmptyInterface⁔(ref s, dot, n);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void printValue(this ref state s, parse.Node n, reflect.Value v) => template_package.printValue⁔(ref s, n, v);
+}
+// </MethodForwarders>

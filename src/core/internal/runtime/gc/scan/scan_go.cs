@@ -40,7 +40,7 @@ public static int32 /*count*/ ScanSpanPackedGo(@unsafe.Pointer mem, ж<uintptr> 
             // over that.
 
             for (var wordI = objStartInSpan; wordI < objEndInSpan; wordI++) {
-                var val = ~(ж<uintptr>)(uintptr)((uintptr)@unsafe.Add(mem, wordI * (uintptr)goarch.PtrSize));
+                var val = ~@unsafe.Pointer.To<uintptr>(@unsafe.Add(mem, wordI * (uintptr)goarch.PtrSize));
                 // Check if we should enqueue this word.
                 //
                 // We load the word before the check because, even though this
@@ -83,9 +83,11 @@ internal static unsafeBuf<T> newUnsafeBuf<T>(ж<T> @base) {
 // addIf speculatively writes to the next index of the buffer, so the caller
 // must be certain that such a write will still be in-bounds with respect
 // to the buffer's true capacity.
-internal static void addIf<T>(this ref unsafeBuf<T> b, T val, bool pred) {
-    ((ж<T>)(uintptr)(@unsafe.Add(@unsafe.Pointer.FromPinnedBox(b.@base), b.n * (nint)@unsafe.Sizeof(val)))).ValueSlot = val;
-    b.n += bool2int(pred);
+internal static void addIf⁔<T>(/*this*/ ref unsafeBuf<T> b, T val, bool pred) {
+    var evalᴛ1 = @unsafe.Sizeof(val);
+    (@unsafe.Pointer.To<T>(@unsafe.Add(@unsafe.Pointer.FromPinnedBox(b.@base), b.n * (nint)evalᴛ1))).ValueSlot = val;
+    var evalᴛ2 = bool2int(pred);
+    b.n += evalᴛ2;
 }
 
 // check performs a bounds check on speculative writes into the buffer.
@@ -93,7 +95,7 @@ internal static void addIf<T>(this ref unsafeBuf<T> b, T val, bool pred) {
 // catch any misuse as fast as possible. Separating the bounds check from
 // the append is more efficient, but one check to cover several appends is
 // still efficient and much more memory safe.
-internal static void check<T>(this unsafeBuf<T> b, nint cap) {
+internal static void check⁔<T>(/*this*/ unsafeBuf<T> b, nint cap) {
     // We fail even if b.n == cap because addIf speculatively writes one past b.n.
     if (b.n >= cap) {
         throw panic("unsafeBuf overflow");

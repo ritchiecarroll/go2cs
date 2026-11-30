@@ -5,7 +5,7 @@ namespace go.crypto;
 
 using godebug = go.@internal.godebug_package;
 using slices = slices_package;
-/* blank import: unsafe_package (side effects only; no using emitted — a `using _` alias hijacks C# discards) */ // for linkname
+/* import _ "unsafe" (nothing to initialize) */ // for linkname
 using go.@internal;
 
 partial class tls_package {
@@ -68,8 +68,8 @@ internal static slice<uint16> supportedCipherSuites(bool aesGCMPreferred) {
 }
 
 internal static slice<uint16> defaultCipherSuites(bool aesGCMPreferred) {
-    var ΔcipherSuites = supportedCipherSuites(aesGCMPreferred);
-    return slices.DeleteFunc(ΔcipherSuites, (uint16 c) => disabledCipherSuites[c] || tlsrsakex.Value() != "1"u8 && rsaKexCiphers[c] || tls3des.Value() != "1"u8 && tdesCiphers[c]);
+    var cipherSuites = supportedCipherSuites(aesGCMPreferred);
+    return slices.DeleteFunc(cipherSuites, [GoFunc("defaultCipherSuites.func1")] (uint16 c) => disabledCipherSuites[c] || tlsrsakex.Value() != "1"u8 && rsaKexCiphers[c] || tls3des.Value() != "1"u8 && tdesCiphers[c]);
 }
 
 // defaultCipherSuitesTLS13 is also the preference order, since there are no

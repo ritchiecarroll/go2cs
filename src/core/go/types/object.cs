@@ -30,13 +30,13 @@ partial class types_package {
 partial interface Object :
     fmt.Stringer
 {
-    ж<ΔScope> Parent(); // scope in which this object is declared; nil for methods and struct fields
-    tokenꓸPos Pos();    // position of object identifier in declaration
-    ж<Package> Pkg();   // package to which this object belongs; nil for labels and objects in the Universe scope
-    @string Name();     // package local object name
-    ΔType Type();       // object type
-    bool Exported();    // reports whether the name starts with a capital letter
-    @string Id();       // object name if exported, qualified name if not exported (see func Id)
+    ж<Scope> Parent(); // scope in which this object is declared; nil for methods and struct fields
+    token.Pos Pos();   // position of object identifier in declaration
+    ж<Package> Pkg();  // package to which this object belongs; nil for labels and objects in the Universe scope
+    @string Name();    // package local object name
+    Type Type();       // object type
+    bool Exported();   // reports whether the name starts with a capital letter
+    @string Id();      // object name if exported, qualified name if not exported (see func Id)
     // String returns a human-readable string of the object.
     // Use [ObjectString] to control how package names are formatted in the string.
     // String() string is provided by fmt.Stringer
@@ -46,19 +46,19 @@ partial interface Object :
     // 0 for all other objects (including objects in file scopes).
     uint32 order();
     // setType sets the type of the object.
-    void setType(ΔType _);
+    void setType(Type _);
     // setOrder sets the order number of the object. It must be > 0.
     void setOrder(uint32 _);
     // setParent sets the parent scope of the object.
-    void setParent(ж<ΔScope> _);
+    void setParent(ж<Scope> _);
     // sameId reports whether obj.Id() and Id(pkg, name) are the same.
     // If foldCase is true, names are considered equal if they are equal with case folding
     // and their packages are ignored (e.g., pkg1.m, pkg1.M, pkg2.m, and pkg2.M are all equal).
     bool sameId(ж<Package> pkg, @string name, bool foldCase);
     // scopePos returns the start position of the scope of this Object
-    tokenꓸPos scopePos();
+    token.Pos scopePos();
     // setScopePos sets the start position of the scope for this Object.
-    void setScopePos(tokenꓸPos pos);
+    void setScopePos(token.Pos pos);
 }
 
 internal static bool isExported(@string name) {
@@ -90,60 +90,60 @@ public static @string Id(ж<Package> Ꮡpkg, @string name) {
 
 // An object implements the common parts of an Object.
 partial struct @object {
-    internal ж<ΔScope> parent;
-    internal tokenꓸPos pos;
+    internal ж<Scope> parent;
+    internal token.Pos pos;
     internal ж<Package> pkg;
     internal @string name;
-    internal ΔType typ;
+    internal Type typ;
     internal uint32 order_;
-    internal tokenꓸPos scopePos_;
+    internal token.Pos scopePos_;
 }
 
 // Parent returns the scope in which the object is declared.
 // The result is nil for methods and struct fields.
-internal static ж<ΔScope> Parent(this ref @object obj) { return obj.parent; }
+internal static ж<Scope> Parent⁔(/*this*/ ref @object obj) { return obj.parent; }
 
 // Pos returns the declaration position of the object's identifier.
-internal static tokenꓸPos Pos(this ref @object obj) { return obj.pos; }
+internal static token.Pos Pos⁔(/*this*/ ref @object obj) { return obj.pos; }
 
 // Pkg returns the package to which the object belongs.
 // The result is nil for labels and objects in the Universe scope.
-internal static ж<Package> Pkg(this ref @object obj) { return obj.pkg; }
+internal static ж<Package> Pkg⁔(/*this*/ ref @object obj) { return obj.pkg; }
 
 // Name returns the object's (package-local, unqualified) name.
-internal static @string Name(this ref @object obj) { return obj.name; }
+internal static @string Name⁔(/*this*/ ref @object obj) { return obj.name; }
 
 // Type returns the object's type.
-internal static ΔType Type(this ref @object obj) { return obj.typ; }
+internal static Type Type⁔(/*this*/ ref @object obj) { return obj.typ; }
 
 // Exported reports whether the object is exported (starts with a capital letter).
 // It doesn't take into account whether the object is in a local (function) scope
 // or not.
-internal static bool Exported(this ref @object obj) { return isExported(obj.name); }
+internal static bool Exported⁔(/*this*/ ref @object obj) { return isExported(obj.name); }
 
 // Id is a wrapper for Id(obj.Pkg(), obj.Name()).
-internal static @string Id(this ref @object obj) { return Id(obj.pkg, obj.name); }
+internal static @string Id⁔(/*this*/ ref @object obj) { return Id(obj.pkg, obj.name); }
 
-internal static @string String(this ref @object obj) { throw panic("abstract"); }
-internal static uint32 order(this ref @object obj) { return obj.order_; }
-internal static tokenꓸPos scopePos(this ref @object obj) { return obj.scopePos_; }
+internal static @string String⁔(/*this*/ ref @object obj) { throw panic("abstract"); }
+internal static uint32 order⁔(/*this*/ ref @object obj) { return obj.order_; }
+internal static token.Pos scopePos⁔(/*this*/ ref @object obj) { return obj.scopePos_; }
 
-internal static void setParent(this ref @object obj, ж<ΔScope> Ꮡparent) {
+internal static void setParent⁔(/*this*/ ref @object obj, ж<Scope> Ꮡparent) {
     ref var parent = ref Ꮡparent.DerefOrNull();
 
     obj.parent = Ꮡparent;
 }
 
-internal static void setType(this ref @object obj, ΔType typ) { obj.typ = typ; }
+internal static void setType⁔(/*this*/ ref @object obj, Type typ) { obj.typ = typ; }
 
-internal static void setOrder(this ref @object obj, uint32 order) {
+internal static void setOrder⁔(/*this*/ ref @object obj, uint32 order) {
     assert(order > 0);
     obj.order_ = order;
 }
 
-internal static void setScopePos(this ref @object obj, tokenꓸPos pos) { obj.scopePos_ = pos; }
+internal static void setScopePos⁔(/*this*/ ref @object obj, token.Pos pos) { obj.scopePos_ = pos; }
 
-internal static bool sameId(this ref @object obj, ж<Package> Ꮡpkg, @string name, bool foldCase) {
+internal static bool sameId⁔(/*this*/ ref @object obj, ж<Package> Ꮡpkg, @string name, bool foldCase) {
     ref var pkg = ref Ꮡpkg.DerefOrNull();
 
     // If we don't care about capitalization, we also ignore packages.
@@ -175,7 +175,7 @@ internal static bool sameId(this ref @object obj, ж<Package> Ꮡpkg, @string na
 // Objects are ordered nil before non-nil, exported before
 // non-exported, then by name, and finally (for non-exported
 // functions) by package path.
-internal static nint cmp(this ж<@object> Ꮡa, ж<@object> Ꮡb) {
+internal static nint cmp⁔(/*this*/ ж<@object> Ꮡa, ж<@object> Ꮡb) {
     ref var a = ref Ꮡa.DerefOrNull();
     ref var b = ref Ꮡb.DerefOrNull();
 
@@ -221,13 +221,13 @@ partial struct PkgName {
 
 // NewPkgName returns a new PkgName object representing an imported package.
 // The remaining arguments set the attributes found with all Objects.
-public static ж<PkgName> NewPkgName(tokenꓸPos pos, ж<Package> pkg, @string name, ж<Package> imported) {
-    return Ꮡ(new PkgName(new @object(nil, pos, pkg, name, new BasicжΔType(Typ[Invalid]), 0, nopos), imported));
+public static ж<PkgName> NewPkgName(token.Pos pos, ж<Package> pkg, @string name, ж<Package> imported) {
+    return Ꮡ(new PkgName(new @object(nil, pos, pkg, name, new BasicжType(Typ[Invalid]), 0, nopos), imported));
 }
 
 // Imported returns the package that was imported.
 // It is distinct from Pkg(), which is the package containing the import statement.
-public static ж<Package> Imported(this ref PkgName obj) { return obj.imported; }
+internal static ж<Package> Imported⁔(/*this*/ ref PkgName obj) { return obj.imported; }
 
 // A Const represents a declared constant.
 partial struct Const {
@@ -237,14 +237,14 @@ partial struct Const {
 
 // NewConst returns a new constant with value val.
 // The remaining arguments set the attributes found with all Objects.
-public static ж<Const> NewConst(tokenꓸPos pos, ж<Package> pkg, @string name, ΔType typ, constant.Value val) {
+public static ж<Const> NewConst(token.Pos pos, ж<Package> pkg, @string name, Type typ, constant.Value val) {
     return Ꮡ(new Const(new @object(nil, pos, pkg, name, typ, 0, nopos), val));
 }
 
 // Val returns the constant's value.
-public static constant.Value Val(this ref Const obj) { return obj.val; }
+internal static constant.Value Val⁔(/*this*/ ref Const obj) { return obj.val; }
 
-internal static void isDependency(this ref Const _) { }
+internal static void isDependency⁔(/*this*/ ref Const _) { }
 
 // a constant may be a dependency of an initialization expression
 
@@ -264,13 +264,13 @@ partial struct TypeName {
 // It may also be nil such that the returned TypeName can be used as
 // argument for NewNamed, which will set the TypeName's type as a side-
 // effect.
-public static ж<TypeName> NewTypeName(tokenꓸPos pos, ж<Package> pkg, @string name, ΔType typ) {
+public static ж<TypeName> NewTypeName(token.Pos pos, ж<Package> pkg, @string name, Type typ) {
     return Ꮡ(new TypeName(new @object(nil, pos, pkg, name, typ, 0, nopos)));
 }
 
 // NewTypeNameLazy returns a new defined type like NewTypeName, but it
 // lazily calls unpack to finish constructing the Named object.
-internal static ж<TypeName> _NewTypeNameLazy(tokenꓸPos pos, ж<Package> pkg, @string name, Func<ж<Named>, (slice<ж<TypeParam>>, ΔType, slice<ж<Func>>, slice<Action>)> load) {
+internal static ж<TypeName> _NewTypeNameLazy(token.Pos pos, ж<Package> pkg, @string name, Func<ж<Named>, (slice<ж<TypeParam>>, Type, slice<ж<Func>>, slice<Action>)> load) {
     var obj = NewTypeName(pos, pkg, name, default);
     var n = (((ж<Checker>)nil)).newNamed(obj, default, default);
     n.loader = load;
@@ -278,7 +278,7 @@ internal static ж<TypeName> _NewTypeNameLazy(tokenꓸPos pos, ж<Package> pkg, 
 }
 
 // IsAlias reports whether obj is an alias name for a type.
-public static bool IsAlias(this ж<TypeName> Ꮡobj) {
+internal static bool IsAlias⁔(/*this*/ ж<TypeName> Ꮡobj) {
     ref var obj = ref Ꮡobj.DerefOrNull();
 
     switch (obj.typ.type()) {
@@ -341,7 +341,7 @@ public static VarKind FieldVar => 6;          // a struct field
     [FieldVar] = "FieldVar"
 }.array(); }
 
-public static @string String(this VarKind kind) {
+internal static @string String⁔(/*this*/ VarKind kind) {
     if (0 <= kind && (nint)kind < len(varKindNames)) {
         return varKindNames[kind];
     }
@@ -349,18 +349,18 @@ public static @string String(this VarKind kind) {
 }
 
 // Kind reports what kind of variable v is.
-public static VarKind Kind(this ref Var v) { return v.kind; }
+internal static VarKind Kind⁔(/*this*/ ref Var v) { return v.kind; }
 
 // SetKind sets the kind of the variable.
 // It should be used only immediately after [NewVar] or [NewParam].
-public static void SetKind(this ref Var v, VarKind kind) { v.kind = kind; }
+internal static void SetKind⁔(/*this*/ ref Var v, VarKind kind) { v.kind = kind; }
 
 // NewVar returns a new variable.
 // The arguments set the attributes found with all Objects.
 //
 // The caller must subsequently call [Var.SetKind]
 // if the desired Var is not of kind [PackageVar].
-public static ж<Var> NewVar(tokenꓸPos pos, ж<Package> pkg, @string name, ΔType typ) {
+public static ж<Var> NewVar(token.Pos pos, ж<Package> pkg, @string name, Type typ) {
     return newVar(PackageVar, pos, pkg, name, typ);
 }
 
@@ -368,14 +368,14 @@ public static ж<Var> NewVar(tokenꓸPos pos, ж<Package> pkg, @string name, ΔT
 //
 // The caller must subsequently call [Var.SetKind] if the desired Var
 // is not of kind [ParamVar]: for example, [RecvVar] or [ResultVar].
-public static ж<Var> NewParam(tokenꓸPos pos, ж<Package> pkg, @string name, ΔType typ) {
+public static ж<Var> NewParam(token.Pos pos, ж<Package> pkg, @string name, Type typ) {
     return newVar(ParamVar, pos, pkg, name, typ);
 }
 
 // NewField returns a new variable representing a struct field.
 // For embedded fields, the name is the unqualified type name
 // under which the field is accessible.
-public static ж<Var> NewField(tokenꓸPos pos, ж<Package> pkg, @string name, ΔType typ, bool embedded) {
+public static ж<Var> NewField(token.Pos pos, ж<Package> pkg, @string name, Type typ, bool embedded) {
     var v = newVar(FieldVar, pos, pkg, name, typ);
     v.embedded = embedded;
     return v;
@@ -383,19 +383,19 @@ public static ж<Var> NewField(tokenꓸPos pos, ж<Package> pkg, @string name, �
 
 // newVar returns a new variable.
 // The arguments set the attributes found with all Objects.
-internal static ж<Var> newVar(VarKind kind, tokenꓸPos pos, ж<Package> pkg, @string name, ΔType typ) {
+internal static ж<Var> newVar(VarKind kind, token.Pos pos, ж<Package> pkg, @string name, Type typ) {
     return Ꮡ(new Var(@object: new @object(nil, pos, pkg, name, typ, 0, nopos), kind: kind));
 }
 
 // Anonymous reports whether the variable is an embedded field.
 // Same as Embedded; only present for backward-compatibility.
-public static bool Anonymous(this ref Var obj) { return obj.embedded; }
+internal static bool Anonymous⁔(/*this*/ ref Var obj) { return obj.embedded; }
 
 // Embedded reports whether the variable is an embedded field.
-public static bool Embedded(this ref Var obj) { return obj.embedded; }
+internal static bool Embedded⁔(/*this*/ ref Var obj) { return obj.embedded; }
 
 // IsField reports whether the variable is a struct field.
-public static bool IsField(this ref Var obj) { return obj.kind == FieldVar; }
+internal static bool IsField⁔(/*this*/ ref Var obj) { return obj.kind == FieldVar; }
 
 // Origin returns the canonical Var for its receiver, i.e. the Var object
 // recorded in Info.Defs.
@@ -404,7 +404,7 @@ public static bool IsField(this ref Var obj) { return obj.kind == FieldVar; }
 // function parameters that depend on type arguments), this will be the
 // corresponding Var on the generic (uninstantiated) type. For all other Vars
 // Origin returns the receiver.
-public static ж<Var> Origin(this ж<Var> Ꮡobj) {
+internal static ж<Var> Origin⁔(/*this*/ ж<Var> Ꮡobj) {
     ref var obj = ref Ꮡobj.DerefOrNull();
 
     if (obj.origin != nil) {
@@ -413,7 +413,7 @@ public static ж<Var> Origin(this ж<Var> Ꮡobj) {
     return Ꮡobj;
 }
 
-internal static void isDependency(this ref Var _) { }
+internal static void isDependency⁔(/*this*/ ref Var _) { }
 
 // a variable may be a dependency of an initialization expression
 
@@ -428,10 +428,10 @@ partial struct Func {
 
 // NewFunc returns a new function with the given signature, representing
 // the function's type.
-public static ж<Func> NewFunc(tokenꓸPos pos, ж<Package> pkg, @string name, ж<ΔSignature> sig) {
-    ΔType typ = default;
+public static ж<Func> NewFunc(token.Pos pos, ж<Package> pkg, @string name, ж<Signature> sig) {
+    Type typ = default;
     if (sig != nil) {
-        typ = new ΔSignatureжΔType(sig);
+        typ = new SignatureжType(sig);
     } else {
         // Don't store a (typed) nil *Signature.
         // We can't simply replace it with new(Signature) either,
@@ -442,9 +442,9 @@ public static ж<Func> NewFunc(tokenꓸPos pos, ж<Package> pkg, @string name, �
 }
 
 // Signature returns the signature (type) of the function or method.
-public static ж<ΔSignature> Signature(this ref Func obj) {
+internal static ж<Signature> Signature⁔(/*this*/ ref Func obj) {
     if (obj.typ != nil) {
-        return obj.typ._<ж<ΔSignature>>(); // normal case
+        return obj.typ._<ж<Signature>>(); // normal case
     }
     // No signature: Signature was called either:
     // - within go/types, before a FuncDecl's initially
@@ -454,12 +454,12 @@ public static ж<ΔSignature> Signature(this ref Func obj) {
     //   which is arguably a client bug, but we need a
     //   proposal to tighten NewFunc's precondition.
     // For now, return a trivial signature.
-    return @new<ΔSignature>();
+    return @new<Signature>();
 }
 
 // FullName returns the package- or receiver-type-qualified name of
 // function or method obj.
-public static @string FullName(this ж<Func> Ꮡobj) {
+internal static @string FullName⁔(/*this*/ ж<Func> Ꮡobj) {
     ref var buf = ref heap(new bytes.Buffer(), out var Ꮡbuf);
     writeFuncName(Ꮡbuf, ref (Ꮡobj).DerefOrNull(), default);
     return Ꮡbuf.String();
@@ -468,7 +468,7 @@ public static @string FullName(this ж<Func> Ꮡobj) {
 // Scope returns the scope of the function's body block.
 // The result is nil for imported or instantiated functions and methods
 // (but there is also no mechanism to get to an instantiated function).
-public static ж<ΔScope> Scope(this ref Func obj) { return obj.typ._<ж<ΔSignature>>().scope; }
+internal static ж<Scope> Scope⁔(/*this*/ ref Func obj) { return obj.typ._<ж<Signature>>().scope; }
 
 // Origin returns the canonical Func for its receiver, i.e. the Func object
 // recorded in Info.Defs.
@@ -477,7 +477,7 @@ public static ж<ΔScope> Scope(this ref Func obj) { return obj.typ._<ж<ΔSigna
 // instantiated Named type or interface methods that depend on type arguments),
 // this will be the corresponding Func on the generic (uninstantiated) type.
 // For all other Funcs Origin returns the receiver.
-public static ж<Func> Origin(this ж<Func> Ꮡobj) {
+internal static ж<Func> Origin⁔(/*this*/ ж<Func> Ꮡobj) {
     ref var obj = ref Ꮡobj.DerefOrNull();
 
     if (obj.origin != nil) {
@@ -490,15 +490,15 @@ public static ж<Func> Origin(this ж<Func> Ꮡobj) {
 //
 // The result is nil for methods of types in the Universe scope,
 // like method Error of the error built-in interface type.
-public static ж<Package> Pkg(this ref Func obj) { return obj.@object.Pkg(); }
+internal static ж<Package> Pkg⁔(/*this*/ ref Func obj) { return obj.@object.Pkg(); }
 
 // hasPtrRecv reports whether the receiver is of the form *T for the given method obj.
-internal static bool hasPtrRecv(this ref Func obj) {
+internal static bool hasPtrRecv⁔(/*this*/ ref Func obj) {
     // If a method's receiver type is set, use that as the source of truth for the receiver.
     // Caution: Checker.funcDecl (decl.go) marks a function by setting its type to an empty
     // signature. We may reach here before the signature is fully set up: we must explicitly
     // check if the receiver is set (we cannot just look for non-nil obj.typ).
-    var (sig, _) = obj.typ._<ж<ΔSignature>>(ᐧ); if (sig != nil && sig.recv != nil) {
+    var (sig, _) = obj.typ._<ж<Signature>>(ᐧ); if (sig != nil && sig.recv != nil) {
         var (_, isPtr) = deref(sig.recv.typ);
         return isPtr;
     }
@@ -511,7 +511,7 @@ internal static bool hasPtrRecv(this ref Func obj) {
     return obj.hasPtrRecv_;
 }
 
-internal static void isDependency(this ref Func _) { }
+internal static void isDependency⁔(/*this*/ ref Func _) { }
 
 // a function may be a dependency of an initialization expression
 
@@ -523,8 +523,8 @@ partial struct Label {
 }
 
 // NewLabel returns a new label.
-public static ж<Label> NewLabel(tokenꓸPos pos, ж<Package> pkg, @string name) {
-    return Ꮡ(new Label(new @object(pos: pos, pkg: pkg, name: name, typ: new BasicжΔType(Typ[Invalid])), false));
+public static ж<Label> NewLabel(token.Pos pos, ж<Package> pkg, @string name) {
+    return Ꮡ(new Label(new @object(pos: pos, pkg: pkg, name: name, typ: new BasicжType(Typ[Invalid])), false));
 }
 
 // A Builtin represents a built-in function.
@@ -535,7 +535,7 @@ partial struct Builtin {
 }
 
 internal static ж<Builtin> newBuiltin(builtinId id) {
-    return Ꮡ(new Builtin(new @object(name: predeclaredFuncs[id].name, typ: new BasicжΔType(Typ[Invalid])), id));
+    return Ꮡ(new Builtin(new @object(name: predeclaredFuncs[id].name, typ: new BasicжType(Typ[Invalid])), id));
 }
 
 // Nil represents the predeclared value nil.
@@ -557,7 +557,7 @@ private static readonly @string builtinˢᵇ = "builtin"u8;
 internal static ref readonly @string nilˢ2 => ref nilˢ2ᵇ;
 private static readonly @string nilˢ2ᵇ = "nil"u8;
 
-internal static void writeObject(ж<bytes.Buffer> Ꮡbuf, Object obj, Func<ж<Package>, @string> qf) {
+internal static void writeObject(ж<bytes.Buffer> Ꮡbuf, Object obj, Qualifier qf) {
     ref var buf = ref Ꮡbuf.DerefOrNull();
 
     ж<TypeName> tname = default;
@@ -595,7 +595,7 @@ internal static void writeObject(ж<bytes.Buffer> Ꮡbuf, Object obj, Func<ж<Pa
         buf.WriteString(funcˢ2);
         writeFuncName(Ꮡbuf, ref (objΔ1).DerefOrNull(), qf);
         if (typ != nil) {
-            WriteSignature(Ꮡbuf, typ._<ж<ΔSignature>>(), qf);
+            WriteSignature(Ꮡbuf, typ._<ж<Signature>>(), qf);
         }
         return;
     }
@@ -638,7 +638,7 @@ internal static void writeObject(ж<bytes.Buffer> Ꮡbuf, Object obj, Func<ж<Pa
             // no more information.
             return;
         }
-        case {} Δt when Δt._<ΔgenericType>(out var t): {
+        case {} Δt when Δt._<genericType>(out var t): {
             if (t.TypeParams().Len() > 0) {
                 newTypeWriter(Ꮡbuf, qf).tParamList(t.TypeParams().list());
             }
@@ -662,15 +662,15 @@ internal static void writeObject(ж<bytes.Buffer> Ꮡbuf, Object obj, Func<ж<Pa
     // resulting in the object string `type any = any` rather than `type any =
     // interface{}`. To avoid this, swap in a different empty interface.
     if (obj.Name() == "any"u8 && obj.Parent() == Universe) {
-        assert(Identical(typ, new InterfaceжΔType(ᏑemptyInterface)));
-        typ = new InterfaceжΔType(ᏑemptyInterface);
+        assert(Identical(typ, new InterfaceжType(ᏑemptyInterface)));
+        typ = new InterfaceжType(ᏑemptyInterface);
     }
 
     buf.WriteByte((byte)' ');
     WriteType(Ꮡbuf, typ, qf);
 }
 
-internal static @string packagePrefix(ж<Package> Ꮡpkg, Func<ж<Package>, @string> qf) {
+internal static @string packagePrefix(ж<Package> Ꮡpkg, Qualifier qf) {
     ref var pkg = ref Ꮡpkg.DerefOrNull();
 
     if (Ꮡpkg == nil) {
@@ -691,30 +691,30 @@ internal static @string packagePrefix(ж<Package> Ꮡpkg, Func<ж<Package>, @str
 // ObjectString returns the string form of obj.
 // The Qualifier controls the printing of
 // package-level objects, and may be nil.
-public static @string ObjectString(Object obj, Func<ж<Package>, @string> qf) {
+public static @string ObjectString(Object obj, Qualifier qf) {
     ref var buf = ref heap(new bytes.Buffer(), out var Ꮡbuf);
     writeObject(Ꮡbuf, obj, qf);
     return Ꮡbuf.String();
 }
 
-public static @string String(this ж<PkgName> Ꮡobj) { return ObjectString(new PkgNameжObject(Ꮡobj), default); }
-public static @string String(this ж<Const> Ꮡobj) { return ObjectString(new ConstжObject(Ꮡobj), default); }
-public static @string String(this ж<TypeName> Ꮡobj) { return ObjectString(new TypeNameжObject(Ꮡobj), default); }
-public static @string String(this ж<Var> Ꮡobj) { return ObjectString(new VarжObject(Ꮡobj), default); }
-public static @string String(this ж<Func> Ꮡobj) { return ObjectString(new FuncжObject(Ꮡobj), default); }
-public static @string String(this ж<Label> Ꮡobj) { return ObjectString(new LabelжObject(Ꮡobj), default); }
-public static @string String(this ж<Builtin> Ꮡobj) { return ObjectString(new BuiltinжObject(Ꮡobj), default); }
-public static @string String(this ж<Nil> Ꮡobj) { return ObjectString(new NilжObject(Ꮡobj), default); }
+internal static @string String⁔(/*this*/ ж<PkgName> Ꮡobj) { return ObjectString(new PkgNameжObject(Ꮡobj), default); }
+internal static @string String⁔(/*this*/ ж<Const> Ꮡobj) { return ObjectString(new ConstжObject(Ꮡobj), default); }
+internal static @string String⁔(/*this*/ ж<TypeName> Ꮡobj) { return ObjectString(new TypeNameжObject(Ꮡobj), default); }
+internal static @string String⁔(/*this*/ ж<Var> Ꮡobj) { return ObjectString(new VarжObject(Ꮡobj), default); }
+internal static @string String⁔(/*this*/ ж<Func> Ꮡobj) { return ObjectString(new FuncжObject(Ꮡobj), default); }
+internal static @string String⁔(/*this*/ ж<Label> Ꮡobj) { return ObjectString(new LabelжObject(Ꮡobj), default); }
+internal static @string String⁔(/*this*/ ж<Builtin> Ꮡobj) { return ObjectString(new BuiltinжObject(Ꮡobj), default); }
+internal static @string String⁔(/*this*/ ж<Nil> Ꮡobj) { return ObjectString(new NilжObject(Ꮡobj), default); }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string interfaceˢ2 => ref interfaceˢ2ᵇ;
 private static readonly @string interfaceˢ2ᵇ = "interface"u8;
 
-internal static void writeFuncName(ж<bytes.Buffer> Ꮡbuf, ref Func f, Func<ж<Package>, @string> qf) {
+internal static void writeFuncName(ж<bytes.Buffer> Ꮡbuf, ref Func f, Qualifier qf) {
     ref var buf = ref Ꮡbuf.DerefOrNull();
 
     if (f.typ != nil) {
-        var sig = f.typ._<ж<ΔSignature>>();
+        var sig = f.typ._<ж<Signature>>();
         var recv = sig.Recv(); if (recv != nil) {
             buf.WriteByte((byte)'(');
             var (_, ok) = recv.of(Var.Ꮡobject).Type()._<ж<Interface>>(ᐧ); if (ok) {

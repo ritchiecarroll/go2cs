@@ -2,7 +2,7 @@ namespace go;
 
 using fmt = fmt_package;
 using runtime = runtime_package;
-using ꓸꓸꓸany = Span<any>;
+using ꓸꓸꓸany = variadic<any>;
 
 partial class main_package {
 
@@ -55,7 +55,7 @@ internal static void report(@string name, nint have, nint want) {
 private static readonly object looksDeliciousˢ = (@string)"looks delicious"u8;
 private static readonly object litˢ = (@string)"lit"u8;
 
-internal static void Main() {
+internal static void main() {
     var e = Ꮡ(new E());
     nint l = default;
 
@@ -69,7 +69,8 @@ internal static void Main() {
 
     e.Bare();
     e.n++;
-    report("S3 method, no args, then a non-call:", got, line() - 2);
+    var evalᴛ1 = line();
+    report("S3 method, no args, then a non-call:", got, evalᴛ1 - 2);
 
     nint r = e.Value((@string)"y");
     report("S4 method, result used:", r, line() - 1);

@@ -30,7 +30,7 @@ using io = io_package;
 using fs = go.io.fs_package;
 using os = os_package;
 using debug = runtime.debug_package;
-/* blank import: unsafe_package (side effects only; no using emitted — a `using _` alias hijacks C# discards) */ // for linkname
+/* import _ "unsafe" (nothing to initialize) */ // for linkname
 using @internal;
 using encoding;
 using go.debug;
@@ -76,7 +76,7 @@ public static (ж<BuildInfo> info, error err) ReadFile(@string name) {
     try {
         ref var err = ref Ꮡerr.ValueSlot;
 
-        defer(() => {
+        defer([GoFunc("ReadFile.func1")] () => {
             var (_, ok) = errors.AsType<ж<fs.PathError>>(Ꮡerr.ValueSlot); if (ok) {
                 Ꮡerr.ValueSlot = fmt.Errorf("could not read Go build info: %w"u8, Ꮡerr.ValueSlot);
             } else if (Ꮡerr.ValueSlot != nil) {
@@ -276,7 +276,7 @@ internal static (@string vers, @string mod, error err) readRawBuildInfo(io.Reade
         Func<slice<byte>, uint64> readPtr = default;
         if (ptrSize == 4) {
             var boʗ1 = bo;
-            readPtr = (slice<byte> b) => (uint64)boʗ1.Uint32(b);
+            readPtr = [GoFunc("readRawBuildInfo.func1")] (slice<byte> b) => (uint64)boʗ1.Uint32(b);
         } else if (ptrSize == 8) {
             var boʗ2 = bo;
                         readPtr = boʗ2.Uint64;
@@ -472,7 +472,7 @@ partial struct elfExe {
     internal ж<elf.File> f;
 }
 
-internal static (io.ReaderAt, error) DataReader(this ref elfExe x, uint64 addr) {
+internal static (io.ReaderAt, error) DataReader⁔(/*this*/ ref elfExe x, uint64 addr) {
     foreach (var (_, prog) in range(x.f.Progs)) {
         if (prog.Vaddr <= addr && addr <= prog.Vaddr + prog.Filesz - 1) {
             var remaining = prog.Vaddr + prog.Filesz - addr;
@@ -482,7 +482,7 @@ internal static (io.ReaderAt, error) DataReader(this ref elfExe x, uint64 addr) 
     return (default, errUnrecognizedFormat);
 }
 
-internal static (uint64, uint64) DataStart(this ref elfExe x) {
+internal static (uint64, uint64) DataStart⁔(/*this*/ ref elfExe x) {
     foreach (var (_, s) in range(x.f.Sections)) {
         if (s.Name == ".go.buildinfo"u8) {
             return (s.Addr, s.Size);
@@ -501,7 +501,7 @@ partial struct peExe {
     internal ж<pe.File> f;
 }
 
-internal static uint64 imageBase(this ref peExe x) {
+internal static uint64 imageBase⁔(/*this*/ ref peExe x) {
     switch (x.f.OptionalHeader.type()) {
     case ж<pe.OptionalHeader32> oh: {
         return (uint64)oh.ImageBase;
@@ -512,18 +512,18 @@ internal static uint64 imageBase(this ref peExe x) {
     return 0;
 }
 
-internal static (io.ReaderAt, error) DataReader(this ref peExe x, uint64 addr) {
+internal static (io.ReaderAt, error) DataReader⁔(/*this*/ ref peExe x, uint64 addr) {
     addr -= x.imageBase();
     foreach (var (_, sect) in range(x.f.Sections)) {
         if ((uint64)sect.VirtualAddress <= addr && addr <= (uint64)(sect.VirtualAddress + sect.Size - 1)) {
             var remaining = (uint64)(sect.VirtualAddress + sect.Size) - addr;
-            return (new io.SectionReaderжReaderAt(io.NewSectionReader(new pe_ΔSectionжReaderAt(sect), (int64)(addr - (uint64)sect.VirtualAddress), (int64)remaining)), default);
+            return (new io.SectionReaderжReaderAt(io.NewSectionReader(new pe_SectionжReaderAt(sect), (int64)(addr - (uint64)sect.VirtualAddress), (int64)remaining)), default);
         }
     }
     return (default, errUnrecognizedFormat);
 }
 
-internal static (uint64, uint64) DataStart(this ref peExe x) {
+internal static (uint64, uint64) DataStart⁔(/*this*/ ref peExe x) {
     // Assume data is first writable section.
     UntypedInt IMAGE_SCN_CNT_CODE = 0x00000020;
     UntypedInt IMAGE_SCN_CNT_INITIALIZED_DATA = 0x00000040;
@@ -536,7 +536,8 @@ internal static (uint64, uint64) DataStart(this ref peExe x) {
     const uint32 IMAGE_SCN_ALIGN_32BYTES = 0x600000;
     foreach (var (_, sect) in range(x.f.Sections)) {
         if (sect.VirtualAddress != 0 && sect.Size != 0 && (uint32)(sect.Characteristics & ~IMAGE_SCN_ALIGN_32BYTES) == (uint32)((UntypedInt)(IMAGE_SCN_CNT_INITIALIZED_DATA | IMAGE_SCN_MEM_READ) | (uint32)IMAGE_SCN_MEM_WRITE)) {
-            return ((uint64)sect.VirtualAddress + x.imageBase(), (uint64)sect.VirtualSize);
+            var evalᴛ1 = x.imageBase();
+            return ((uint64)sect.VirtualAddress + evalᴛ1, (uint64)sect.VirtualSize);
         }
     }
     return (0, 0);
@@ -547,9 +548,9 @@ partial struct machoExe {
     internal ж<macho.File> f;
 }
 
-internal static (io.ReaderAt, error) DataReader(this ref machoExe x, uint64 addr) {
+internal static (io.ReaderAt, error) DataReader⁔(/*this*/ ref machoExe x, uint64 addr) {
     foreach (var (_, load) in range(x.f.Loads)) {
-        var (seg, ok) = load._<ж<machoꓸSegment>>(ᐧ);
+        var (seg, ok) = load._<ж<macho.Segment>>(ᐧ);
         if (!ok) {
             continue;
         }
@@ -558,13 +559,13 @@ internal static (io.ReaderAt, error) DataReader(this ref machoExe x, uint64 addr
                 continue;
             }
             var remaining = seg.Addr + seg.Filesz - addr;
-            return (new io.SectionReaderжReaderAt(io.NewSectionReader(new macho_ΔSegmentжReaderAt(seg), (int64)(addr - seg.Addr), (int64)remaining)), default);
+            return (new io.SectionReaderжReaderAt(io.NewSectionReader(new macho_SegmentжReaderAt(seg), (int64)(addr - seg.Addr), (int64)remaining)), default);
         }
     }
     return (default, errUnrecognizedFormat);
 }
 
-internal static (uint64, uint64) DataStart(this ref machoExe x) {
+internal static (uint64, uint64) DataStart⁔(/*this*/ ref machoExe x) {
     // Look for section named "__go_buildinfo".
     foreach (var (_, sec) in range(x.f.Sections)) {
         if (sec.Name == "__go_buildinfo"u8) {
@@ -574,7 +575,7 @@ internal static (uint64, uint64) DataStart(this ref machoExe x) {
     // Try the first non-empty writable segment.
     const uint32 RW = 3;
     foreach (var (_, load) in range(x.f.Loads)) {
-        var (seg, ok) = load._<ж<machoꓸSegment>>(ᐧ);
+        var (seg, ok) = load._<ж<macho.Segment>>(ᐧ);
         if (ok && seg.Addr != 0 && seg.Filesz != 0 && seg.Prot == RW && seg.Maxprot == RW) {
             return (seg.Addr, seg.Memsz);
         }
@@ -591,17 +592,17 @@ partial struct xcoffExe {
 internal static ref readonly @string addressNotMappedˢ => ref addressNotMappedˢᵇ;
 private static readonly @string addressNotMappedˢᵇ = "address not mapped"u8;
 
-internal static (io.ReaderAt, error) DataReader(this ref xcoffExe x, uint64 addr) {
+internal static (io.ReaderAt, error) DataReader⁔(/*this*/ ref xcoffExe x, uint64 addr) {
     foreach (var (_, sect) in range(x.f.Sections)) {
         if (sect.VirtualAddress <= addr && addr <= sect.VirtualAddress + sect.Size - 1) {
             var remaining = sect.VirtualAddress + sect.Size - addr;
-            return (new io.SectionReaderжReaderAt(io.NewSectionReader(new xcoff_ΔSectionжReaderAt(sect), (int64)(addr - sect.VirtualAddress), (int64)remaining)), default);
+            return (new io.SectionReaderжReaderAt(io.NewSectionReader(new xcoff_SectionжReaderAt(sect), (int64)(addr - sect.VirtualAddress), (int64)remaining)), default);
         }
     }
     return (default, errors.New(addressNotMappedˢ));
 }
 
-internal static (uint64, uint64) DataStart(this ref xcoffExe x) {
+internal static (uint64, uint64) DataStart⁔(/*this*/ ref xcoffExe x) {
     var s = x.f.SectionByType(xcoff.STYP_DATA); if (s != nil) {
         return (s.VirtualAddress, s.Size);
     }
@@ -617,18 +618,18 @@ partial struct plan9objExe {
 internal static ref readonly @string dataˢ => ref dataˢᵇ;
 private static readonly @string dataˢᵇ = "data"u8;
 
-internal static (uint64, uint64) DataStart(this ref plan9objExe x) {
+internal static (uint64, uint64) DataStart⁔(/*this*/ ref plan9objExe x) {
     var s = x.f.Section(dataˢ); if (s != nil) {
         return ((uint64)s.Offset, (uint64)s.Size);
     }
     return (0, 0);
 }
 
-internal static (io.ReaderAt, error) DataReader(this ref plan9objExe x, uint64 addr) {
+internal static (io.ReaderAt, error) DataReader⁔(/*this*/ ref plan9objExe x, uint64 addr) {
     foreach (var (_, sect) in range(x.f.Sections)) {
         if ((uint64)sect.Offset <= addr && addr <= (uint64)(sect.Offset + sect.Size - 1)) {
             var remaining = (uint64)(sect.Offset + sect.Size) - addr;
-            return (new io.SectionReaderжReaderAt(io.NewSectionReader(new plan9obj_ΔSectionжReaderAt(sect), (int64)(addr - (uint64)sect.Offset), (int64)remaining)), default);
+            return (new io.SectionReaderжReaderAt(io.NewSectionReader(new plan9obj_SectionжReaderAt(sect), (int64)(addr - (uint64)sect.Offset), (int64)remaining)), default);
         }
     }
     return (default, errors.New(addressNotMappedˢ));

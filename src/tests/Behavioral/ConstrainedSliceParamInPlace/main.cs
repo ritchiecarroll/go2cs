@@ -39,7 +39,7 @@ internal static void sortSeq<S, E>(S x, Func<E, E, bool> less)
 partial struct numbers /*[]nint*/;
 partial struct sortedMap /*[]nint*/;
 
-internal static void Main() {
+internal static void main() {
     var a = slice<nint>([1, 2, 3, 4, 5]);
     reverseSeq<slice<nint>, nint>(a);
     fmt.Println(a);
@@ -62,7 +62,7 @@ internal static void Main() {
 
     var m = new sortedMap(0, 4);
     m = append(m, (nint)3, (nint)1, (nint)4, (nint)1);
-    sortSeq(m, (nint x, nint y) => x < y);
+    sortSeq(m, [GoFunc("main.func1")] (nint x, nint y) => x < y);
     fmt.Println(m);
 }
 

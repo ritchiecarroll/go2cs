@@ -173,7 +173,7 @@ public static Cleanup AddCleanup<T, S>(ж<T> Ꮡptr, Action<S> cleanupʗp, S arg
             (tp, addr) = tp.next(cBase + cSpan.elemsize); if (addr == 0) {
                 break;
             }
-            var ptrΔ1 = ~(ж<uintptr>)(uintptr)((@unsafe.Pointer)addr);
+            var ptrΔ1 = ~@unsafe.Pointer.To<uintptr>((@unsafe.Pointer)addr);
             if (ptrΔ1 >= @base && ptrΔ1 < @base + span.elemsize) {
                 throw panic("runtime.AddCleanup: cleanup function closes over ptr, cleanup will never run");
             }
@@ -214,7 +214,7 @@ internal static partial void callCleanup<T>(ж<funcval> Ꮡfn, @unsafe.Pointer a
     ref var fn = ref Ꮡfn.DerefOrNull();
 
     var cleanup = (Ꮡ(fn).Reinterpret<ж<funcval>, Action<T>>()).ValueSlot;
-    cleanup(~(ж<T>)(uintptr)(arg));
+    cleanup(~@unsafe.Pointer.To<T>(arg));
 }
 
 // Cleanup is a handle to a cleanup call for a specific object.
@@ -229,7 +229,7 @@ partial struct Cleanup {
 // has already been queued for execution (because ptr became unreachable).
 // To guarantee that Stop removes the cleanup function, the caller must ensure
 // that the pointer that was passed to AddCleanup is reachable across the call to Stop.
-public static void Stop(this Cleanup c) {
+internal static void Stop⁔(/*this*/ Cleanup c) {
     if (c.id == 0) {
         // id is set to zero when the cleanup is a noop.
         return;
@@ -304,7 +304,7 @@ internal static UntypedInt cleanupBlockSize => 512;
     internal array<cleanupFn> cleanups = new((uintptr)((uintptr)cleanupBlockSize - /* unsafe.Sizeof(cleanupBlockHeader{}) */ (uintptr)32) / /* unsafe.Sizeof(cleanupFn{}) */ (uintptr)24);
 }
 
-internal static readonly ж<array<uint8>> ᏑcleanupFnPtrMask = new StaticBox<array<uint8>>(new uint8[]{0b111}.array());
+internal static readonly ж<array<uint8>> ᏑcleanupFnPtrMask = new StaticBox<array<uint8>>(array<uint8>([0b111]));
 internal static ref array<uint8> cleanupFnPtrMask => ref ((StaticBox<array<uint8>>)ᏑcleanupFnPtrMask).ValueSlot;
 
 // cleanupFn represents a cleanup function with it's argument, yet to be called.
@@ -341,24 +341,24 @@ partial struct cleanupBlockHeader {
 //
 // Must only be called if the GC is in the sweep phase (gcphase == _GCoff),
 // because it does not synchronize with the garbage collector.
-internal static bool enqueue(this ref cleanupBlock b, cleanupFn c) {
+internal static bool enqueue⁔(/*this*/ ref cleanupBlock b, cleanupFn c) {
     b.cleanups[b.n] = c;
     b.n++;
     return b.full();
 }
 
 // full returns true if the cleanup block is full.
-internal static bool full(this ref cleanupBlock b) {
+internal static bool full⁔(/*this*/ ref cleanupBlock b) {
     return b.n == (uint32)len(b.cleanups);
 }
 
 // empty returns true if the cleanup block is empty.
-internal static bool empty(this ref cleanupBlock b) {
+internal static bool empty⁔(/*this*/ ref cleanupBlock b) {
     return b.n == 0;
 }
 
 // take moves as many cleanups as possible from b into a.
-internal static void take(this ref cleanupBlock a, ж<cleanupBlock> Ꮡb) {
+internal static void take⁔(/*this*/ ref cleanupBlock a, ж<cleanupBlock> Ꮡb) {
     ref var b = ref Ꮡb.DerefOrNull();
 
     var dst = a.cleanups.slice((nint)(a.n));
@@ -439,13 +439,13 @@ partial struct cleanupQueue {
 }
 
 // addWork indicates that n units of parallelizable work have been added to the queue.
-internal static void addWork(this ж<cleanupQueue> Ꮡq, nint n) {
+internal static void addWork⁔(/*this*/ ж<cleanupQueue> Ꮡq, nint n) {
     Ꮡq.of(cleanupQueue.ᏑworkUnits).Add((int64)n);
 }
 
 // tryTakeWork is an attempt to dequeue some work by a cleanup goroutine.
 // This might fail if there's no work to do.
-internal static bool tryTakeWork(this ж<cleanupQueue> Ꮡq) {
+internal static bool tryTakeWork⁔(/*this*/ ж<cleanupQueue> Ꮡq) {
     for (;;) {
         var wu = Ꮡq.of(cleanupQueue.ᏑworkUnits).Load();
         if (wu == 0) {
@@ -461,7 +461,7 @@ internal static bool tryTakeWork(this ж<cleanupQueue> Ꮡq) {
 // enqueue queues a single cleanup for execution.
 //
 // Called by the sweeper, and only the sweeper.
-internal static void enqueue(this ж<cleanupQueue> Ꮡq, cleanupFn c) {
+internal static void enqueue⁔(/*this*/ ж<cleanupQueue> Ꮡq, cleanupFn c) {
     var mp = acquirem();
     var pp = (~mp).p.ptr();
     var b = pp.Value.cleanups;
@@ -469,11 +469,11 @@ internal static void enqueue(this ж<cleanupQueue> Ꮡq, cleanupFn c) {
         if (Ꮡq.of(cleanupQueue.Ꮡflushed).Load()) {
             Ꮡq.of(cleanupQueue.Ꮡflushed).Store(false);
         }
-        b = (ж<cleanupBlock>)(uintptr)(Ꮡq.of(cleanupQueue.Ꮡfree).pop());
+        b = @unsafe.Pointer.To<cleanupBlock>(Ꮡq.of(cleanupQueue.Ꮡfree).pop());
         if (b == nil) {
-            b = (ж<cleanupBlock>)(uintptr)(persistentalloc(cleanupBlockSize, tagAlign, Ꮡmemstats.ᏑgcMiscSys));
+            b = @unsafe.Pointer.To<cleanupBlock>(persistentalloc(cleanupBlockSize, tagAlign, Ꮡmemstats.ᏑgcMiscSys));
             for (;;) {
-                var next = (ж<cleanupBlock>)(uintptr)(Ꮡq.of(cleanupQueue.Ꮡall).Load());
+                var next = @unsafe.Pointer.To<cleanupBlock>(Ꮡq.of(cleanupQueue.Ꮡall).Load());
                 b.Value.alllink = next;
                 if (Ꮡq.of(cleanupQueue.Ꮡall).CompareAndSwap(@unsafe.Pointer.FromPinnedBox(next), @unsafe.Pointer.FromPinnedBox(b))) {
                     break;
@@ -493,13 +493,13 @@ internal static void enqueue(this ж<cleanupQueue> Ꮡq, cleanupFn c) {
 
 // dequeue pops a block of cleanups from the queue. Blocks until one is available
 // and never returns nil.
-internal static ж<cleanupBlock> dequeue(this ж<cleanupQueue> Ꮡq) {
+internal static ж<cleanupBlock> dequeue⁔(/*this*/ ж<cleanupQueue> Ꮡq) {
     ref var q = ref Ꮡq.DerefOrNull();
 
     for (;;) {
         if (Ꮡq.tryTakeWork()) {
             // Guaranteed to be non-nil.
-            return (ж<cleanupBlock>)(uintptr)(Ꮡq.of(cleanupQueue.Ꮡfull).pop());
+            return @unsafe.Pointer.To<cleanupBlock>(Ꮡq.of(cleanupQueue.Ꮡfull).pop());
         }
         @lock(Ꮡq.of(cleanupQueue.Ꮡlock));
         // Increment asleep first. We may have to undo this if we abort the sleep.
@@ -534,7 +534,7 @@ internal static ж<cleanupBlock> dequeue(this ж<cleanupQueue> Ꮡq) {
 // Must only be called at a point when we can guarantee that no more cleanups
 // are being queued, such as after the final sweeper for the cycle is done
 // but before the next mark phase.
-internal static void flush(this ж<cleanupQueue> Ꮡq) {
+internal static void flush⁔(/*this*/ ж<cleanupQueue> Ꮡq) {
     var mp = acquirem();
     nint flushed = 0;
     nint emptied = 0;
@@ -590,14 +590,14 @@ internal static void flush(this ж<cleanupQueue> Ꮡq) {
 }
 
 // needsWake returns true if cleanup goroutines may need to be awoken or created to handle cleanup load.
-internal static bool needsWake(this ж<cleanupQueue> Ꮡq) {
+internal static bool needsWake⁔(/*this*/ ж<cleanupQueue> Ꮡq) {
     return Ꮡq.of(cleanupQueue.ᏑworkUnits).Load() > 0 && (Ꮡq.of(cleanupQueue.Ꮡasleep).Load() > 0 || Ꮡq.of(cleanupQueue.Ꮡng).Load() < maxCleanupGs());
 }
 
 // wake wakes up one or more goroutines to process the cleanup queue. If there aren't
 // enough sleeping goroutines to handle the demand, wake will arrange for new goroutines
 // to be created.
-internal static void wake(this ж<cleanupQueue> Ꮡq) {
+internal static void wake⁔(/*this*/ ж<cleanupQueue> Ꮡq) {
     ref var q = ref Ꮡq.DerefOrNull();
 
     @lock(Ꮡq.of(cleanupQueue.Ꮡlock));
@@ -651,7 +651,7 @@ internal static void wake(this ж<cleanupQueue> Ꮡq) {
     return;
 }
 
-internal static bool needG(this ж<cleanupQueue> Ꮡq) {
+internal static bool needG⁔(/*this*/ ж<cleanupQueue> Ꮡq) {
     var have = Ꮡq.of(cleanupQueue.Ꮡng).Load();
     if (have >= maxCleanupGs()) {
         return false;
@@ -663,7 +663,7 @@ internal static bool needG(this ж<cleanupQueue> Ꮡq) {
     return Ꮡq.of(cleanupQueue.Ꮡneedg).Load() > 0;
 }
 
-internal static partial void createGs(this ж<cleanupQueue> Ꮡq) {
+internal static partial void createGs⁔(/*this*/ ж<cleanupQueue> Ꮡq) {
     @lock(Ꮡq.of(cleanupQueue.Ꮡlock));
     var have = Ꮡq.of(cleanupQueue.Ꮡng).Load();
     var need = min(Ꮡq.of(cleanupQueue.Ꮡneedg).Swap(0), maxCleanupGs() - have);
@@ -681,7 +681,7 @@ internal static partial void createGs(this ж<cleanupQueue> Ꮡq) {
     }
 }
 
-internal static void beginRunningCleanups(this ж<cleanupQueue> Ꮡq) {
+internal static void beginRunningCleanups⁔(/*this*/ ж<cleanupQueue> Ꮡq) {
     // Update runningCleanups and running atomically with respect
     // to goroutine profiles by disabling preemption.
     var mp = acquirem();
@@ -690,7 +690,7 @@ internal static void beginRunningCleanups(this ж<cleanupQueue> Ꮡq) {
     releasem(ref (mp).DerefOrNull());
 }
 
-internal static void endRunningCleanups(this ж<cleanupQueue> Ꮡq) {
+internal static void endRunningCleanups⁔(/*this*/ ж<cleanupQueue> Ꮡq) {
     // Update runningCleanups and running atomically with respect
     // to goroutine profiles by disabling preemption.
     var mp = acquirem();
@@ -699,7 +699,7 @@ internal static void endRunningCleanups(this ж<cleanupQueue> Ꮡq) {
     releasem(ref (mp).DerefOrNull());
 }
 
-internal static (uint64 queued, uint64 executed) readQueueStats(this ж<cleanupQueue> Ꮡq) {
+internal static (uint64 queued, uint64 executed) readQueueStats⁔(/*this*/ ж<cleanupQueue> Ꮡq) {
     uint64 queued = default;
     uint64 executed = default;
     ref var q = ref Ꮡq.DerefOrNull();
@@ -718,7 +718,7 @@ internal static (uint64 queued, uint64 executed) readQueueStats(this ж<cleanupQ
 
 internal static uint32 maxCleanupGs() {
     // N.B. Left as a function to make changing the policy easier.
-    return (uint32)builtin.max(gomaxprocs / 4, 1);
+    return (uint32)max(gomaxprocs / 4, 1);
 }
 
 // gcCleanups is the global cleanup queue.
@@ -774,7 +774,7 @@ internal static void runCleanups() {
 // and the cleanups have been executed, or the timeout is reached.
 // Returns true if the cleanup queue was emptied.
 // This is used by the sync and unique tests.
-internal static bool blockUntilEmpty(this ж<cleanupQueue> Ꮡq, int64 timeout) {
+internal static bool blockUntilEmpty⁔(/*this*/ ж<cleanupQueue> Ꮡq, int64 timeout) {
     ref var q = ref Ꮡq.DerefOrNull();
 
     var start = nanotime();

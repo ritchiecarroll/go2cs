@@ -10,10 +10,14 @@
 // importing type aliases at a namespace level.
 
 // <ImportedTypeAliases>
+using dwarf = go.debug.dwarf_package;
 // </ImportedTypeAliases>
 
 using go;
 using static go.@internal.xcoff_package;
+using System.ComponentModel;
+using System.Diagnostics;
+using System.Runtime.CompilerServices;
 
 // For encountered type alias declarations, e.g., `type Table = map[string]int`,
 // go2cs code converter will generate a `global using` statement for the alias in
@@ -27,7 +31,6 @@ using static go.@internal.xcoff_package;
 // when referenced.
 
 // <ExportedTypeAliases>
-[assembly: GoTypeAlias("Section", "ΔSection")]
 // </ExportedTypeAliases>
 
 // As types are cast to interfaces in Go source code, the go2cs code converter
@@ -37,10 +40,10 @@ using static go.@internal.xcoff_package;
 // this way is what keeps startup free of reflection.
 
 // <InterfaceImplementations>
+[assembly: GoImplement<Section, io_package.ReaderAt>(Promoted = true)]
 [assembly: GoImplement<nobitsSectionReader, io_package.ReaderAt>(Pointer = true)]
 [assembly: GoImplement<os_package.File, io_package.Closer>(Pointer = true)]
 [assembly: GoImplement<os_package.File, io_package.ReaderAt>(Pointer = true)]
-[assembly: GoImplement<ΔSection, io_package.ReaderAt>(Promoted = true)]
 // </InterfaceImplementations>
 
 // <ImplicitConversions>
@@ -69,12 +72,12 @@ using static go.@internal.xcoff_package;
 [assembly: GoFieldAccess(typeof(Member))]
 [assembly: GoFieldAccess(typeof(Reloc32))]
 [assembly: GoFieldAccess(typeof(Reloc64))]
+[assembly: GoFieldAccess(typeof(Section))]
 [assembly: GoFieldAccess(typeof(SectionHeader32))]
 [assembly: GoFieldAccess(typeof(SectionHeader64))]
 [assembly: GoFieldAccess(typeof(SymEnt32))]
 [assembly: GoFieldAccess(typeof(SymEnt64))]
 [assembly: GoFieldAccess(typeof(Symbol))]
-[assembly: GoFieldAccess(typeof(ΔSection))]
 
 // Go source positions are recorded here, one `GoPositionMap` attribute per converted
 // source file in this compilation, so that `runtime.Caller` and the tracebacks built on it
@@ -89,6 +92,9 @@ using static go.@internal.xcoff_package;
 // </GoSourcePositionMaps>
 
 namespace go.@internal;
+
+using static go.@internal.xcoff_package;
+using dwarf = go.debug.dwarf_package;
 
 [GoPackage("xcoff")]
 public static partial class xcoff_package
@@ -127,13 +133,13 @@ public static partial class xcoff_package
     public partial struct Reloc {}
     public partial struct Reloc32 {}
     public partial struct Reloc64 {}
+    public partial struct Section {}
     public partial struct SectionHeader {}
     [GoValueClone("Sname")] public partial struct SectionHeader32 {}
     [GoValueClone("Sname")] public partial struct SectionHeader64 {}
     [GoValueClone("Nname")] public partial struct SymEnt32 {}
     public partial struct SymEnt64 {}
     public partial struct Symbol {}
-    public partial struct ΔSection {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import
@@ -154,3 +160,43 @@ public static partial class xcoff_package
     [GoInit] internal static void initᴛᴛimportꓸstrings() => builtin.initPackage(typeof(strings_package));
     // </ImportInitializers>
 }
+
+// A Go method is an extension method on its receiver type. The methods of one type are
+// in a class of their own beside the package class, so that a method and a package-level
+// type, constant or variable can share a name as they do in Go. Each class is declared
+// below with the type it holds the methods of; its blocks are in the converted sources,
+// in Go's declaration order.
+
+// <MethodHolders>
+[GoMethodHost(typeof(xcoff_package.Archive)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class xcoffᴛArchive;
+[GoMethodHost(typeof(xcoff_package.File)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class xcoffᴛFile;
+[GoMethodHost(typeof(xcoff_package.Section)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class xcoffᴛSection;
+[GoMethodHost(typeof(xcoff_package.nobitsSectionReader)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class xcoffᴛnobitsSectionReader;
+// </MethodHolders>
+
+// A Go method's body sits in its package class beside its type, named with a trailing U+2054 (`String⁔`),
+// which no Go identifier can spell. The Go-named extension method its holder declares is a one-line
+// forwarder to that body: every call, interface and method set reads the forwarder, and the runtime names
+// the body's frame as the Go method.
+// <MethodForwarders>
+partial class xcoffᴛArchive {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static error Close(this ref Archive a) => xcoff_package.Close⁔(ref a);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static (ж<File>, error) GetFile(this ref Archive arch, @string name) => xcoff_package.GetFile⁔(ref arch, name);
+}
+partial class xcoffᴛFile {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static error Close(this ref File f) => xcoff_package.Close⁔(ref f);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static ж<Section> Section(this ref File f, @string name) => xcoff_package.Section⁔(ref f, name);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static ж<Section> SectionByType(this ref File f, uint32 typ) => xcoff_package.SectionByType⁔(ref f, typ);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static slice<byte> CSect(this ref File f, @string name) => xcoff_package.CSect⁔(ref f, name);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static (ж<dwarf.Data>, error) DWARF(this ref File f) => xcoff_package.DWARF⁔(ref f);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static (slice<@string>, error) readImportIDs(this ref File f, ж<Section> Ꮡs) => xcoff_package.readImportIDs⁔(ref f, Ꮡs);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static (slice<ImportedSymbol>, error) ImportedSymbols(this ref File f) => xcoff_package.ImportedSymbols⁔(ref f);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static (slice<@string>, error) ImportedLibraries(this ref File f) => xcoff_package.ImportedLibraries⁔(ref f);
+}
+partial class xcoffᴛSection {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static (slice<byte>, error) Data(this ref Section s) => xcoff_package.Data⁔(ref s);
+}
+partial class xcoffᴛnobitsSectionReader {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static (nint n, error err) ReadAt(this ref nobitsSectionReader _, slice<byte> p, int64 off) => xcoff_package.ReadAt⁔(ref _, p, off);
+}
+// </MethodForwarders>

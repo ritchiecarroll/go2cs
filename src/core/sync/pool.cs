@@ -1,6 +1,17 @@
 // Copyright 2013 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
+//
+// Parts of this file are derived from or inspired by Go, whose notice they carry above (license of record:
+// LICENSES/BSD-3-Clause.txt):
+//
+// PROVENANCE, part by part:
+// - Pool.Put, Pool.Get, Pool.getSlow, poolCleanup, init: DERIVED FROM src/sync/pool.go, Go 1.26.11, funcs
+//   poolCleanup, init; methods Pool.Put, Pool.Get, Pool.getSlow. Go's algorithm, with the per-P index, the race hooks
+//   and the cleanup registration replaced.
+// - Pool.pin, Pool.pinSlow: INSPIRED BY src/sync/pool.go, Go 1.26.11, methods Pool.pin, Pool.pinSlow. The same per-P
+//   shard lookup, keyed by thread in place of P.
+// - stateOf: original go2cs code.
 
 // go2cs NATIVE IMPLEMENTATION (hand-owned; replaces the converted pool.go output — a member of the
 // native sync family alongside Mutex/RWMutex/WaitGroup, the runtime hooks in runtime_impl.cs, and the
@@ -24,13 +35,13 @@
 //     closes that gap where it matters: the private slot is taken and filled with a single interlocked
 //     step, and the shard's shared-chain HEAD — single-producer by poolqueue.go's contract — is
 //     serialized by a per-shard producer gate. Stealing (popTail) stays lock-free, as designed.
-//   - poolCleanup is registered with the runtime exactly as Go registers it, and runs when a garbage
-//     collection is REQUESTED (runtime.GC() → the pool hook; see runtime's managed_impl.cs) rather
-//     than at the start of every cycle including automatic ones. Two honest consequences: a program
-//     that never calls runtime.GC() holds its cached items longer than Go's would (a retention
-//     divergence, not a correctness one — Pool only promises that items MAY vanish), and the cleanup
-//     runs on the caller's thread instead of with the world stopped, so a Put racing it can land in a
-//     shard that just became a victim and age one cycle early. Pool's contract permits exactly that.
+//   - poolCleanup is registered with the runtime exactly as Go registers it, and runs once per
+//     collection as Go's clearpools does, automatic collections included: runtime.GC() and the
+//     periodic tick run it at the head of their cycle, and every other CLR collection runs it from
+//     the finalizer thread (PoolCleanupCadence in runtime's managed_impl.cs, which also honors
+//     GOGC=off and never ages twice for one runtime.GC()). The one honest consequence: the cleanup
+//     runs without the world stopped, so a Put racing it can land in a shard that just became a
+//     victim and age one cycle early. Pool's contract permits exactly that.
 using System.Collections.Generic;
 using System.Threading;
 
@@ -40,6 +51,8 @@ using System.Threading;
 [module: go.GoManualConversion]
 
 namespace go;
+
+using static sync_package;
 
 partial class sync_package {
 
@@ -53,7 +66,7 @@ partial class sync_package {
 // A Pool is safe for use by multiple goroutines simultaneously.
 //
 // A Pool must not be copied after first use.
-[GoType] partial struct Pool {
+[GoType] public partial struct Pool {
     // state materializes through the Pool's heap box on first Put/Get, so every access through the
     // same boxed Pool shares it (never through a copy — Go forbids copying a Pool after first use).
     // Go keeps this state in the Pool struct itself, as an unsafe.Pointer to the shard block plus its
@@ -94,6 +107,8 @@ internal sealed class poolLocal
 private static readonly object allPoolsMu = new();
 private static List<poolState> allPools = [];
 private static List<poolState> oldPools = [];
+
+} partial class syncᴛPool {
 
 // Put adds x to the pool.
 [GoRecv] public static void Put(this ref Pool p, any x) {
@@ -194,8 +209,10 @@ private static List<poolState> oldPools = [];
     return default!;
 }
 
+} partial class sync_package {
+
 // stateOf returns the Pool's state, creating it once on first use (race-safe).
-private static poolState stateOf(ref Pool p) {
+internal static poolState stateOf(ref Pool p) {
     poolState? s = Volatile.Read(ref p.state);
 
     if (s is not null) {
@@ -206,6 +223,8 @@ private static poolState stateOf(ref Pool p) {
 
     return Interlocked.CompareExchange(ref p.state, created, null) ?? created;
 }
+
+} partial class syncᴛPool {
 
 // pin returns the poolLocal shard for the calling goroutine and the shard's index. Go pins the
 // goroutine to its P for the duration and the caller must runtime_procUnpin(); the index here is
@@ -225,9 +244,11 @@ private static poolState stateOf(ref Pool p) {
     return pinSlow(state);
 }
 
+} partial class sync_package {
+
 // pinSlow allocates this cycle's shard array — Go's [P]poolLocal block — and enrolls the pool for
 // cleanup. allPoolsMu serializes it against both other pins and poolCleanup.
-private static (poolLocal, nint) pinSlow(poolState state) {
+internal static (poolLocal, nint) pinSlow(poolState state) {
     lock (allPoolsMu) {
         // Retry under the lock: another thread may have built the array, or poolCleanup may have
         // taken it away, since pin looked.
@@ -263,8 +284,8 @@ private static (poolLocal, nint) pinSlow(poolState state) {
 
 // poolCleanup drops every pool's victim cache and moves its primary cache into the victim slot. This
 // is the aging step that lets a Pool release what it cached; Go's runtime runs it at the start of each
-// GC cycle with the world stopped, and here it runs when a collection is requested (see the file
-// header for both divergences).
+// GC cycle with the world stopped, and here it runs once per collection without stopping the world
+// (see the file header), so allPoolsMu serializes it against pinSlow.
 internal static void poolCleanup() {
     lock (allPoolsMu) {
         // Drop victim caches from all pools.

@@ -7,7 +7,7 @@
 
 // A Token is an interface holding one of the token types:
 // [StartElement], [EndElement], [CharData], [Comment], [ProcInst], or [Directive].
-global using ΔToken = object;
+global using Token = object;
 
 namespace go.encoding;
 
@@ -33,7 +33,7 @@ partial struct SyntaxError {
     public nint Line;
 }
 
-public static @string Error(this ref SyntaxError e) {
+internal static @string Error⁔(/*this*/ ref SyntaxError e) {
     return "XML syntax error on line "u8 + strconv.Itoa(e.Line) + ": "u8 + e.Msg;
 }
 
@@ -59,7 +59,7 @@ partial struct StartElement {
 }
 
 // Copy creates a new copy of StartElement.
-public static StartElement Copy(this StartElement e) {
+internal static StartElement Copy⁔(/*this*/ StartElement e) {
     var attrs = new slice<Attr>(len(e.Attr));
     copy(attrs, e.Attr);
     e.Attr = attrs;
@@ -67,7 +67,7 @@ public static StartElement Copy(this StartElement e) {
 }
 
 // End returns the corresponding XML end element.
-public static EndElement End(this StartElement e) {
+internal static EndElement End⁔(/*this*/ StartElement e) {
     return new EndElement(e.Name);
 }
 
@@ -82,14 +82,14 @@ partial struct EndElement {
 partial struct CharData /*[]byte*/;
 
 // Copy creates a new copy of CharData.
-public static CharData Copy(this CharData c) { return (CharData)bytes.Clone(c); }
+internal static CharData Copy⁔(/*this*/ CharData c) { return (CharData)bytes.Clone(c); }
 
 // A Comment represents an XML comment of the form <!--comment-->.
 // The bytes do not include the <!-- and --> comment markers.
 partial struct Comment /*[]byte*/;
 
 // Copy creates a new copy of Comment.
-public static Comment Copy(this Comment c) { return (Comment)bytes.Clone(c); }
+internal static Comment Copy⁔(/*this*/ Comment c) { return (Comment)bytes.Clone(c); }
 
 // A ProcInst represents an XML processing instruction of the form <?target inst?>
 partial struct ProcInst {
@@ -98,7 +98,7 @@ partial struct ProcInst {
 }
 
 // Copy creates a new copy of ProcInst.
-public static ProcInst Copy(this ProcInst p) {
+internal static ProcInst Copy⁔(/*this*/ ProcInst p) {
     p.Inst = bytes.Clone(p.Inst);
     return p;
 }
@@ -108,10 +108,10 @@ public static ProcInst Copy(this ProcInst p) {
 partial struct Directive /*[]byte*/;
 
 // Copy creates a new copy of Directive.
-public static Directive Copy(this Directive d) { return (Directive)bytes.Clone(d); }
+internal static Directive Copy⁔(/*this*/ Directive d) { return (Directive)bytes.Clone(d); }
 
 // CopyToken returns a copy of a Token.
-public static ΔToken CopyToken(ΔToken t) {
+public static Token CopyToken(Token t) {
     switch (t.type()) {
     case CharData v: {
         return v.Copy();
@@ -145,7 +145,7 @@ public static ΔToken CopyToken(ΔToken t) {
 // nil error. Callers should treat a return of nil, nil as indicating that
 // nothing happened; in particular it does not indicate EOF.
 partial interface TokenReader {
-    (ΔToken, error) Token();
+    (Token, error) Token();
 }
 
 // A Decoder represents an XML parser reading a particular input stream.
@@ -206,7 +206,7 @@ partial struct Decoder {
     internal ж<stack> free;
     internal bool needClose;
     internal Name toClose;
-    internal ΔToken nextToken;
+    internal Token nextToken;
     internal nint nextByte;
     internal map<@string, @string> ns;
     internal error err;
@@ -276,8 +276,8 @@ private static readonly @string unexpectedEofˢᵇ = "unexpected EOF"u8;
 // set to the URL identifying its name space when known.
 // If Token encounters an unrecognized name space prefix,
 // it uses the prefix as the Space rather than report an error.
-public static (ΔToken, error) Token(this ref Decoder d) {
-    ΔToken t = default;
+internal static (Token, error) Token⁔(/*this*/ ref Decoder d) {
+    Token t = default;
     error err = default;
     if (d.stk != nil && d.stk.kind == stkEOF) {
         return (default, io.EOF);
@@ -352,7 +352,7 @@ private static readonly @string xmlPrefixᵇ = "xml"u8;
 // Apply name space translation to name n.
 // The default name space (for Space=="")
 // applies only to element names, not to attribute names.
-internal static void translate(this ref Decoder d, ж<Name> Ꮡn, bool isElementName) {
+internal static void translate⁔(/*this*/ ref Decoder d, ж<Name> Ꮡn, bool isElementName) {
     ref var n = ref Ꮡn.DerefOrNull();
 
     switch (ᐧ) {
@@ -376,7 +376,7 @@ internal static void translate(this ref Decoder d, ж<Name> Ꮡn, bool isElement
     }
 }
 
-internal static void switchToReader(this ref Decoder d, io.Reader r) {
+internal static void switchToReader⁔(/*this*/ ref Decoder d, io.Reader r) {
     // Get efficient byte at a time reader.
     // Assume that if reader has its own
     // ReadByte, it's efficient enough.
@@ -403,7 +403,7 @@ internal static UntypedInt stkStart => iota;
 internal static UntypedInt stkNs => 1;
 internal static UntypedInt stkEOF => 2;
 
-internal static ж<stack> push(this ref Decoder d, nint kind) {
+internal static ж<stack> push⁔(/*this*/ ref Decoder d, nint kind) {
     var s = d.free;
     if (s != nil) {
         d.free = s.next;
@@ -419,7 +419,7 @@ internal static ж<stack> push(this ref Decoder d, nint kind) {
     return s;
 }
 
-internal static ж<stack> pop(this ref Decoder d) {
+internal static ж<stack> pop⁔(/*this*/ ref Decoder d) {
     var s = d.stk;
     if (s != nil) {
         if (s.kind == stkStart) {
@@ -435,7 +435,7 @@ internal static ж<stack> pop(this ref Decoder d) {
 // Record that after the current element is finished
 // (that element is already pushed on the stack)
 // Token should return EOF until popEOF is called.
-internal static void pushEOF(this ref Decoder d) {
+internal static void pushEOF⁔(/*this*/ ref Decoder d) {
     // Walk down stack to find Start.
     // It might not be the top, because there might be stkNs
     // entries above it.
@@ -461,7 +461,7 @@ internal static void pushEOF(this ref Decoder d) {
 
 // Undo a pushEOF.
 // The element must have been finished, so the EOF should be at the top of the stack.
-internal static bool popEOF(this ref Decoder d) {
+internal static bool popEOF⁔(/*this*/ ref Decoder d) {
     if (d.stk == nil || d.stk.kind != stkEOF) {
         return false;
     }
@@ -470,14 +470,14 @@ internal static bool popEOF(this ref Decoder d) {
 }
 
 // Record that we are starting an element with the given name.
-internal static void pushElement(this ref Decoder d, Name name) {
+internal static void pushElement⁔(/*this*/ ref Decoder d, Name name) {
     var s = d.push(stkStart);
     s.name = name;
 }
 
 // Record that we are changing the value of ns[local].
 // The old value is url, ok.
-internal static void pushNs(this ref Decoder d, @string local, @string url, bool ok) {
+internal static void pushNs⁔(/*this*/ ref Decoder d, @string local, @string url, bool ok) {
     var s = d.push(stkNs);
     s.name.Local = local;
     s.name.Space = url;
@@ -485,7 +485,7 @@ internal static void pushNs(this ref Decoder d, @string local, @string url, bool
 }
 
 // Creates a SyntaxError with the current line number.
-internal static error syntaxError(this ref Decoder d, @string msg) {
+internal static error syntaxError⁔(/*this*/ ref Decoder d, @string msg) {
     return new SyntaxErrorжerror(Ꮡ(new SyntaxError(Msg: msg, Line: d.line)));
 }
 
@@ -495,7 +495,7 @@ internal static error syntaxError(this ref Decoder d, @string msg) {
 // After popping the element, apply any undo records from
 // the stack to restore the name translations that existed
 // before we saw this element.
-internal static bool popElement(this ref Decoder d, ж<EndElement> Ꮡt) {
+internal static bool popElement⁔(/*this*/ ref Decoder d, ж<EndElement> Ꮡt) {
     ref var t = ref Ꮡt.DerefOrNull();
 
     var s = d.pop();
@@ -542,7 +542,7 @@ internal static bool popElement(this ref Decoder d, ж<EndElement> Ꮡt) {
 
 // If the top element on the stack is autoclosing and
 // t is not the end tag, invent the end tag.
-internal static (ΔToken, bool) autoClose(this ref Decoder d, ΔToken t) {
+internal static (Token, bool) autoClose⁔(/*this*/ ref Decoder d, Token t) {
     if (d.stk == nil || d.stk.kind != stkStart) {
         return (default, false);
     }
@@ -564,7 +564,7 @@ internal static error errRawToken = errors.New("xml: cannot use RawToken from Un
 // RawToken is like [Decoder.Token] but does not verify that
 // start and end elements match and does not translate
 // name space prefixes to their corresponding URLs.
-public static (ΔToken, error) RawToken(this ref Decoder d) {
+internal static (Token, error) RawToken⁔(/*this*/ ref Decoder d) {
     if (d.inUnmarshalXML) {
         return (default, errRawToken);
     }
@@ -597,7 +597,7 @@ private static readonly @string expectedAttributeNameInˢᵇ = "expected attribu
 internal static ref readonly @string attributeNameWithoutInˢ => ref attributeNameWithoutInˢᵇ;
 private static readonly @string attributeNameWithoutInˢᵇ = "attribute name without = in element"u8;
 
-internal static (ΔToken, error) rawToken(this ref Decoder d) {
+internal static (Token, error) rawToken⁔(/*this*/ ref Decoder d) {
     if (d.t != nil) {
         return d.t.Token();
     }
@@ -745,7 +745,7 @@ internal static (ΔToken, error) rawToken(this ref Decoder d) {
                 (b, ok) = d.mustgetc(); if (!ok) {
                     return (default, d.err);
                 }
-                if (b != LiteralByteAt("CDATA["u8, i)) {
+                if (b != builtin.LiteralByteAt("CDATA["u8, i)) {
                     d.err = d.syntaxError(invalidSequenceˢ);
                     return (default, d.err);
                 }
@@ -908,7 +908,7 @@ HandleB:
 internal static ref readonly @string unquotedOrMissingˢ => ref unquotedOrMissingˢᵇ;
 private static readonly @string unquotedOrMissingˢᵇ = "unquoted or missing attribute value in element"u8;
 
-internal static slice<byte> attrval(this ref Decoder d) {
+internal static slice<byte> attrval⁔(/*this*/ ref Decoder d) {
     var (b, ok) = d.mustgetc();
     if (!ok) {
         return default;
@@ -942,7 +942,7 @@ internal static slice<byte> attrval(this ref Decoder d) {
 }
 
 // Skip spaces if any
-internal static void space(this ref Decoder d) {
+internal static void space⁔(/*this*/ ref Decoder d) {
     for (;;) {
         var (b, ok) = d.getc();
         if (!ok) {
@@ -963,7 +963,7 @@ internal static void space(this ref Decoder d) {
 // If there is no byte to read, return ok==false
 // and leave the error in d.err.
 // Maintain line number.
-internal static (byte b, bool ok) getc(this ref Decoder d) {
+internal static (byte b, bool ok) getc⁔(/*this*/ ref Decoder d) {
     byte b = default;
 
     if (d.err != nil) {
@@ -992,20 +992,20 @@ internal static (byte b, bool ok) getc(this ref Decoder d) {
 // InputOffset returns the input stream byte offset of the current decoder position.
 // The offset gives the location of the end of the most recently returned token
 // and the beginning of the next token.
-public static int64 InputOffset(this ref Decoder d) {
+internal static int64 InputOffset⁔(/*this*/ ref Decoder d) {
     return d.offset;
 }
 
 // InputPos returns the line of the current decoder position and the 1 based
 // input position of the line. The position gives the location of the end of the
 // most recently returned token.
-public static (nint line, nint column) InputPos(this ref Decoder d) {
+internal static (nint line, nint column) InputPos⁔(/*this*/ ref Decoder d) {
     return (d.line, (nint)(d.offset - d.linestart) + 1);
 }
 
 // Return saved offset.
 // If we did ungetc (nextByte >= 0), have to back up one.
-internal static nint savedOffset(this ref Decoder d) {
+internal static nint savedOffset⁔(/*this*/ ref Decoder d) {
     nint n = d.saved.Len();
     if (d.nextByte >= 0) {
         n--;
@@ -1017,7 +1017,7 @@ internal static nint savedOffset(this ref Decoder d) {
 // If there is no byte to read,
 // set d.err to SyntaxError("unexpected EOF")
 // and return ok==false
-internal static (byte b, bool ok) mustgetc(this ref Decoder d) {
+internal static (byte b, bool ok) mustgetc⁔(/*this*/ ref Decoder d) {
     byte b = default;
     bool ok = default;
 
@@ -1030,7 +1030,7 @@ internal static (byte b, bool ok) mustgetc(this ref Decoder d) {
 }
 
 // Unread a single byte.
-internal static void ungetc(this ref Decoder d, byte b) {
+internal static void ungetc⁔(/*this*/ ref Decoder d, byte b) {
     if (b == '\n') {
         d.line--;
     }
@@ -1060,7 +1060,7 @@ private static readonly @string invalidUtf8ˢᵇ = "invalid UTF-8"u8;
 // If quote >= 0, we are in a quoted string and need to find the matching quote.
 // If cdata == true, we are in a <![CDATA[ section and need to find ]]>.
 // On failure return nil and leave the error in d.err.
-internal static slice<byte> text(this ref Decoder d, nint quote, bool cdata) {
+internal static slice<byte> text⁔(/*this*/ ref Decoder d, nint quote, bool cdata) {
     byte b0 = default;
     byte b1 = default;
     nint trunc = default;
@@ -1235,7 +1235,7 @@ internal static bool /*inrange*/ isInCharacterRange(rune r) {
 
 // Get name space name: name with a : stuck in the middle.
 // The part before the : is the name space identifier.
-internal static (Name name, bool ok) nsname(this ref Decoder d) {
+internal static (Name name, bool ok) nsname⁔(/*this*/ ref Decoder d) {
     Name name = default;
     bool ok = default;
 
@@ -1257,7 +1257,7 @@ internal static (Name name, bool ok) nsname(this ref Decoder d) {
 // Get name: /first(first|second)*/
 // Do not set d.err if the name is missing (unless unexpected EOF is received):
 // let the caller provide better context.
-internal static (@string s, bool ok) name(this ref Decoder d) {
+internal static (@string s, bool ok) name⁔(/*this*/ ref Decoder d) {
     d.buf.Reset();
     if (!d.readName()) {
         return ("", false);
@@ -1275,7 +1275,7 @@ internal static (@string s, bool ok) name(this ref Decoder d) {
 // Read a name and append its bytes to d.buf.
 // The name is delimited by any single-byte character not valid in names.
 // All multi-byte characters are accepted; the caller must check their validity.
-internal static bool /*ok*/ readName(this ref Decoder d) {
+internal static bool /*ok*/ readName⁔(/*this*/ ref Decoder d) {
     bool ok = default;
 
     byte b = default;
@@ -2050,7 +2050,7 @@ internal static error escapeText(io.Writer w, slice<byte> s, bool escapeNewline)
 
 // EscapeString writes to p the properly escaped XML equivalent
 // of the plain text data s.
-internal static void EscapeString(this ref printer p, @string s) {
+internal static void EscapeString⁔(/*this*/ ref printer p, @string s) {
     slice<byte> esc = default;
     nint last = 0;
     for (nint i = 0; i < len(s); ) {

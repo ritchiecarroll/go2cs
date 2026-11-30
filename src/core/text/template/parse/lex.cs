@@ -8,7 +8,7 @@ using strings = strings_package;
 using unicode = unicode_package;
 using utf8 = go.unicode.utf8_package;
 using go.unicode;
-using ꓸꓸꓸany = Span<any>;
+using ꓸꓸꓸany = variadic<any>;
 
 partial class parse_package {
 
@@ -24,7 +24,7 @@ partial struct item {
 internal static ref readonly @string eofˢ => ref eofˢᵇ;
 private static readonly @string eofˢᵇ = "EOF"u8;
 
-internal static @string String(this item i) {
+internal static @string String⁔(/*this*/ item i) {
     switch (ᐧ) {
     case {} when i.typ == itemEOF: {
         return eofˢ;
@@ -139,7 +139,7 @@ partial struct lexOptions {
 }
 
 // next returns the next rune in the input.
-internal static rune next(this ref lexer l) {
+internal static rune next⁔(/*this*/ ref lexer l) {
     if ((nint)l.pos >= len(l.input)) {
         l.atEOF = true;
         return eof;
@@ -153,14 +153,14 @@ internal static rune next(this ref lexer l) {
 }
 
 // peek returns but does not consume the next rune in the input.
-internal static rune peek(this ref lexer l) {
+internal static rune peek⁔(/*this*/ ref lexer l) {
     var r = l.next();
     l.backup();
     return r;
 }
 
 // backup steps back one rune.
-internal static void backup(this ref lexer l) {
+internal static void backup⁔(/*this*/ ref lexer l) {
     if (!l.atEOF && l.pos > 0) {
         var (r, w) = utf8.DecodeLastRuneInString(l.input.slice(0, l.pos));
         l.pos -= ((Pos)w);
@@ -173,7 +173,7 @@ internal static void backup(this ref lexer l) {
 
 // thisItem returns the item at the current input point with the specified type
 // and advances the input.
-internal static item thisItem(this ref lexer l, itemType t) {
+internal static item thisItem⁔(/*this*/ ref lexer l, itemType t) {
     var i = new item(t, l.start, l.input.slice(l.start, l.pos), l.startLine);
     l.start = l.pos;
     l.startLine = l.line;
@@ -181,12 +181,12 @@ internal static item thisItem(this ref lexer l, itemType t) {
 }
 
 // emit passes the trailing text as an item back to the parser.
-internal static stateFn emit(this ref lexer l, itemType t) {
+internal static stateFn emit⁔(/*this*/ ref lexer l, itemType t) {
     return l.emitItem(l.thisItem(t));
 }
 
 // emitItem passes the specified item to the parser.
-internal static stateFn emitItem(this ref lexer l, item i) {
+internal static stateFn emitItem⁔(/*this*/ ref lexer l, item i) {
     l.item = i;
     return default;
 }
@@ -194,14 +194,16 @@ internal static stateFn emitItem(this ref lexer l, item i) {
 // ignore skips over the pending input before this point.
 // It tracks newlines in the ignored text, so use it only
 // for text that is skipped without calling l.next.
-internal static void ignore(this ref lexer l) {
-    l.line += strings.Count(l.input.slice(l.start, l.pos), "\n");
+internal static void ignore⁔(/*this*/ ref lexer l) {
+    var evalᴛ1 = l.input.slice(l.start, l.pos);
+    var evalᴛ2 = strings.Count(evalᴛ1, "\n");
+    l.line += evalᴛ2;
     l.start = l.pos;
     l.startLine = l.line;
 }
 
 // accept consumes the next rune if it's from the valid set.
-internal static bool accept(this ref lexer l, @string valid) {
+internal static bool accept⁔(/*this*/ ref lexer l, @string valid) {
     if (strings.ContainsRune(valid, l.next())) {
         return true;
     }
@@ -210,7 +212,7 @@ internal static bool accept(this ref lexer l, @string valid) {
 }
 
 // acceptRun consumes a run of runes from the valid set.
-internal static void acceptRun(this ref lexer l, @string valid) {
+internal static void acceptRun⁔(/*this*/ ref lexer l, @string valid) {
     while (strings.ContainsRune(valid, l.next())) {
     }
     l.backup();
@@ -218,10 +220,11 @@ internal static void acceptRun(this ref lexer l, @string valid) {
 
 // errorf returns an error token and terminates the scan by passing
 // back a nil pointer that will be the next state, terminating l.nextItem.
-internal static stateFn errorf(this ref lexer l, @string format, params ꓸꓸꓸany argsʗp) {
-    var args = argsʗp.sslice();
+internal static stateFn errorf⁔(/*this*/ ref lexer l, @string format, params ꓸꓸꓸany argsʗp) {
+    var args = argsʗp;
 
-    l.item = new item(itemError, l.start, fmt.Sprintf(format, args.ꓸꓸꓸ), l.startLine);
+    var evalᴛ1 = fmt.Sprintf(format, args.ꓸꓸꓸ);
+    l.item = new item(itemError, l.start, evalᴛ1, l.startLine);
     l.start = 0;
     l.pos = 0;
     l.input = l.input[..0];
@@ -230,7 +233,7 @@ internal static stateFn errorf(this ref lexer l, @string format, params ꓸꓸ�
 
 // nextItem returns the next item from the input.
 // Called by the parser, not in the lexing goroutine.
-internal static item nextItem(this ж<lexer> Ꮡl) {
+internal static item nextItem⁔(/*this*/ ж<lexer> Ꮡl) {
     ref var l = ref Ꮡl.DerefOrNull();
 
     l.item = new item(itemEOF, l.pos, "EOF", l.startLine);
@@ -290,7 +293,9 @@ internal static stateFn lexText(ж<lexer> Ꮡl) {
                 trimLength = rightTrimLength(l.input.slice(l.start, l.pos));
             }
             l.pos -= trimLength;
-            l.line += strings.Count(l.input.slice(l.start, l.pos), "\n");
+            var evalᴛ1 = l.input.slice(l.start, l.pos);
+            var evalᴛ2 = strings.Count(evalᴛ1, "\n");
+            l.line += evalᴛ2;
             var i = l.thisItem(itemText);
             l.pos += trimLength;
             l.ignore();
@@ -303,7 +308,9 @@ internal static stateFn lexText(ж<lexer> Ꮡl) {
     l.pos = (Pos)len(l.input);
     // Correctly reached EOF.
     if (l.pos > l.start) {
-        l.line += strings.Count(l.input.slice(l.start, l.pos), "\n");
+        var evalᴛ3 = l.input.slice(l.start, l.pos);
+        var evalᴛ4 = strings.Count(evalᴛ3, "\n");
+        l.line += evalᴛ4;
         return l.emit(itemText);
     }
     return l.emit(itemEOF);
@@ -315,7 +322,7 @@ internal static Pos rightTrimLength(@string s) {
 }
 
 // atRightDelim reports whether the lexer is at a right delimiter, possibly preceded by a trim marker.
-internal static (bool delim, bool trimSpaces) atRightDelim(this ref lexer l) {
+internal static (bool delim, bool trimSpaces) atRightDelim⁔(/*this*/ ref lexer l) {
     if (hasRightTrimMarker(l.input.slice(l.pos)) && strings.HasPrefix(l.input.slice(l.pos + trimMarkerLen), l.rightDelim)) { // With trim marker.
         return (true, true);
     }
@@ -368,14 +375,18 @@ internal static stateFn lexComment(ж<lexer> Ꮡl) {
     if (!delim) {
         return l.errorf("comment ends before closing delimiter");
     }
-    l.line += strings.Count(l.input.slice(l.start, l.pos), "\n");
+    var evalᴛ1 = l.input.slice(l.start, l.pos);
+    var evalᴛ2 = strings.Count(evalᴛ1, "\n");
+    l.line += evalᴛ2;
     var i = l.thisItem(itemComment);
     if (trimSpace) {
         l.pos += trimMarkerLen;
     }
     l.pos += ((Pos)len(l.rightDelim));
     if (trimSpace) {
-        l.pos += leftTrimLength(l.input.slice(l.pos));
+        var evalᴛ3 = l.input.slice(l.pos);
+        var evalᴛ4 = leftTrimLength(evalᴛ3);
+        l.pos += evalᴛ4;
     }
     l.ignore();
     if (l.options.emitComment) {
@@ -396,7 +407,9 @@ internal static stateFn lexRightDelim(ж<lexer> Ꮡl) {
     l.pos += ((Pos)len(l.rightDelim));
     var i = l.thisItem(itemRightDelim);
     if (trimSpace) {
-        l.pos += leftTrimLength(l.input.slice(l.pos));
+        var evalᴛ1 = l.input.slice(l.pos);
+        var evalᴛ2 = leftTrimLength(evalᴛ1);
+        l.pos += evalᴛ2;
         l.ignore();
     }
     l.insideAction = false;
@@ -600,7 +613,7 @@ internal static stateFn lexFieldOrVariable(ж<lexer> Ꮡl, itemType typ) {
 // appear after an identifier. Breaks .X.Y into two pieces. Also catches cases
 // like "$x+2" not being acceptable without a space, in case we decide one
 // day to implement arithmetic.
-internal static bool atTerminator(this ref lexer l) {
+internal static bool atTerminator⁔(/*this*/ ref lexer l) {
     var r = l.peek();
     if (isSpace(r)) {
         return true;
@@ -661,7 +674,7 @@ internal static stateFn lexNumber(ж<lexer> Ꮡl) {
     return l.emit(itemNumber);
 }
 
-internal static bool scanNumber(this ref lexer l) {
+internal static bool scanNumber⁔(/*this*/ ref lexer l) {
     // Optional leading sign.
     l.accept("+-");
     // Is it hex?

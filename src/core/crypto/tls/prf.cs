@@ -18,7 +18,7 @@ using go.crypto.@internal.fips140;
 
 partial class tls_package {
 
-// type prfFunc is a methodless func type — rendered inline as its base delegate
+internal delegate slice<byte> prfFunc(slice<byte> secret, @string label, slice<byte> seed, nint keyLen);
 
 // Split a premaster secret in two as specified in RFC 4346, Section 5.
 internal static (slice<byte> s1, slice<byte> s2) splitPreMasterSecret(slice<byte> secret) {
@@ -74,8 +74,8 @@ internal static slice<byte> prf10(slice<byte> secret, @string label, slice<byte>
 }
 
 // prf12 implements the TLS 1.2 pseudo-random function, as defined in RFC 5246, Section 5.
-internal static Func<slice<byte>, @string, slice<byte>, nint, slice<byte>> prf12(Func<hash.Hash> hashFunc) {
-    return (slice<byte> secret, @string label, slice<byte> seed, nint keyLen) => tls12.PRF(hashFunc, secret, label, seed, keyLen);
+internal static prfFunc prf12(Func<hash.Hash> hashFunc) {
+    return [GoFunc("prf12.func1")] (slice<byte> secret, @string label, slice<byte> seed, nint keyLen) => tls12.PRF(hashFunc, secret, label, seed, keyLen);
 }
 
 internal static UntypedInt masterSecretLength => 48;   // Length of a master secret in TLS 1.1.
@@ -92,7 +92,7 @@ private static readonly @string clientFinishedLabelᵇ = "client finished"u8;
 internal static ref readonly @string serverFinishedLabel => ref serverFinishedLabelᵇ;
 private static readonly @string serverFinishedLabelᵇ = "server finished"u8;
 
-internal static (Func<slice<byte>, @string, slice<byte>, nint, slice<byte>>, crypto.Hash) prfAndHashForVersion(uint16 version, ref cipherSuite suite) {
+internal static (prfFunc, crypto.Hash) prfAndHashForVersion(uint16 version, ref cipherSuite suite) {
     switch (version) {
     case var ᴛ when ᴛ == VersionTLS10 || ᴛ == VersionTLS11: {
         return (prf10, (crypto.Hash)0);
@@ -109,7 +109,7 @@ internal static (Func<slice<byte>, @string, slice<byte>, nint, slice<byte>>, cry
     }}
 }
 
-internal static Func<slice<byte>, @string, slice<byte>, nint, slice<byte>> prfForVersion(uint16 version, ref cipherSuite suite) {
+internal static prfFunc prfForVersion(uint16 version, ref cipherSuite suite) {
     var (prf, _) = prfAndHashForVersion(version, ref suite);
     return prf;
 }
@@ -168,7 +168,7 @@ internal static (slice<byte> clientMAC, slice<byte> serverMAC, slice<byte> clien
     return (clientMAC, serverMAC, clientKey, serverKey, clientIV, serverIV);
 }
 
-internal static ΔfinishedHash newFinishedHash(uint16 version, ref cipherSuite cipherSuite) {
+internal static finishedHash newFinishedHash(uint16 version, ref cipherSuite cipherSuite) {
     slice<byte> buffer = default;
     if (version >= VersionTLS12) {
         buffer = [];
@@ -176,15 +176,15 @@ internal static ΔfinishedHash newFinishedHash(uint16 version, ref cipherSuite c
 
     var (prf, hash) = prfAndHashForVersion(version, ref cipherSuite);
     if (hash != 0) {
-        return new ΔfinishedHash(hash.New(), hash.New(), default, default, buffer, version, prf);
+        return new finishedHash(hash.New(), hash.New(), default, default, buffer, version, prf);
     }
 
-    return new ΔfinishedHash(sha1.New(), sha1.New(), md5.New(), md5.New(), buffer, version, prf);
+    return new finishedHash(sha1.New(), sha1.New(), md5.New(), md5.New(), buffer, version, prf);
 }
 
 // A finishedHash calculates the hash of a set of handshake messages suitable
 // for including in a Finished message.
-partial struct ΔfinishedHash {
+partial struct finishedHash {
     internal hash.Hash client;
     internal hash.Hash server;
     // Prior to TLS 1.2, an additional MD5 hash is required.
@@ -193,10 +193,10 @@ partial struct ΔfinishedHash {
     // In TLS 1.2, a full buffer is sadly required.
     internal slice<byte> buffer;
     internal uint16 version;
-    internal Func<slice<byte>, @string, slice<byte>, nint, slice<byte>> prf;
+    internal prfFunc prf;
 }
 
-internal static (nint n, error err) Write(this ref ΔfinishedHash h, slice<byte> msg) {
+internal static (nint n, error err) Write⁔(/*this*/ ref finishedHash h, slice<byte> msg) {
     h.client.Write(msg);
     h.server.Write(msg);
 
@@ -212,31 +212,31 @@ internal static (nint n, error err) Write(this ref ΔfinishedHash h, slice<byte>
     return (len(msg), default);
 }
 
-internal static slice<byte> Sum(this ΔfinishedHash h) {
+internal static slice<byte> Sum⁔(/*this*/ finishedHash h) {
     if (h.version >= VersionTLS12) {
         return h.client.Sum(default);
     }
 
-    var @out = new slice<byte>(0, md5.ΔSize + sha1.ΔSize);
+    var @out = new slice<byte>(0, md5.Size + sha1.Size);
     @out = h.clientMD5.Sum(@out);
     return h.client.Sum(@out);
 }
 
 // clientSum returns the contents of the verify_data member of a client's
 // Finished message.
-internal static slice<byte> clientSum(this ΔfinishedHash h, slice<byte> masterSecret) {
+internal static slice<byte> clientSum⁔(/*this*/ finishedHash h, slice<byte> masterSecret) {
     return h.prf(masterSecret, clientFinishedLabel, h.Sum(), finishedVerifyLength);
 }
 
 // serverSum returns the contents of the verify_data member of a server's
 // Finished message.
-internal static slice<byte> serverSum(this ΔfinishedHash h, slice<byte> masterSecret) {
+internal static slice<byte> serverSum⁔(/*this*/ finishedHash h, slice<byte> masterSecret) {
     return h.prf(masterSecret, serverFinishedLabel, h.Sum(), finishedVerifyLength);
 }
 
 // hashForClientCertificate returns the handshake messages so far, pre-hashed,
 // suitable for signing by a TLS 1.0 and 1.1 client certificate.
-internal static slice<byte> hashForClientCertificate(this ΔfinishedHash h, uint8 sigType) {
+internal static slice<byte> hashForClientCertificate⁔(/*this*/ finishedHash h, uint8 sigType) {
     if (sigType == signatureECDSA) {
         return h.server.Sum(default);
     }
@@ -246,7 +246,7 @@ internal static slice<byte> hashForClientCertificate(this ΔfinishedHash h, uint
 
 // discardHandshakeBuffer is called when there is no more need to
 // buffer the entirety of the handshake messages.
-internal static void discardHandshakeBuffer(this ref ΔfinishedHash h) {
+internal static void discardHandshakeBuffer⁔(/*this*/ ref finishedHash h) {
     h.buffer = default;
 }
 
@@ -277,10 +277,9 @@ internal static Func<@string, slice<byte>, nint, (slice<byte>, error)> ekmFromMa
     var clientRandomʗ1 = clientRandom;
     var masterSecretʗ1 = masterSecret;
     var serverRandomʗ1 = serverRandom;
-    return (@string label, slice<byte> context, nint length) => {
-        var exprᴛ1 = label;
+    return [GoFunc("ekmFromMasterSecret.func1")] (@string label, slice<byte> context, nint length) => {
         switch (ᐧ) {
-        case {} when exprᴛ1 == "client finished"u8 || exprᴛ1 == "server finished"u8 || exprᴛ1 == "master secret"u8 || exprᴛ1 == "key expansion"u8: {
+        case {} when label == "client finished"u8 || label == "server finished"u8 || label == "master secret"u8 || label == "key expansion"u8: {
             // These values are reserved and may not be used.
             return (default, fmt.Errorf("crypto/tls: reserved ExportKeyingMaterial label: %s"u8, label));
         }}

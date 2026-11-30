@@ -14,6 +14,9 @@
 
 using go;
 using static go.vendor.golang.org.x.crypto.@internal.poly1305_package;
+using System.ComponentModel;
+using System.Diagnostics;
+using System.Runtime.CompilerServices;
 
 // For encountered type alias declarations, e.g., `type Table = map[string]int`,
 // go2cs code converter will generate a `global using` statement for the alias in
@@ -65,6 +68,8 @@ using static go.vendor.golang.org.x.crypto.@internal.poly1305_package;
 
 namespace go.vendor.golang.org.x.crypto.@internal;
 
+using static go.vendor.golang.org.x.crypto.@internal.poly1305_package;
+
 [GoPackage("poly1305", ImportPath = "vendor/golang.org/x/crypto/internal/poly1305")]
 public static partial class poly1305_package
 {
@@ -75,11 +80,11 @@ public static partial class poly1305_package
     // via declarations below.
 
     // <TypeAccessibility>
-    internal partial struct mac {}
-    [GoValueClone("buffer")] internal partial struct macGeneric {}
+    [GoValueClone("macGeneric")] internal partial struct mac {}
+    [GoValueClone("macState", "buffer")] internal partial struct macGeneric {}
     [GoValueClone("h", "r", "s")] internal partial struct macState {}
     internal partial struct uint128 {}
-    public partial struct MAC {}
+    [GoValueClone("mac")] public partial struct MAC {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import
@@ -94,3 +99,31 @@ public static partial class poly1305_package
     [GoInit] internal static void initᴛᴛimportꓸmathꓸbits() => builtin.initPackage(typeof(math.bits_package));
     // </ImportInitializers>
 }
+
+// A Go method is an extension method on its receiver type. The methods of one type are
+// in a class of their own beside the package class, so that a method and a package-level
+// type, constant or variable can share a name as they do in Go. Each class is declared
+// below with the type it holds the methods of; its blocks are in the converted sources,
+// in Go's declaration order.
+
+// <MethodHolders>
+[GoMethodHost(typeof(poly1305_package.MAC)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class poly1305ᴛMAC;
+[GoMethodHost(typeof(poly1305_package.macGeneric)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class poly1305ᴛmacGeneric;
+// </MethodHolders>
+
+// A Go method's body sits in its package class beside its type, named with a trailing U+2054 (`String⁔`),
+// which no Go identifier can spell. The Go-named extension method its holder declares is a one-line
+// forwarder to that body: every call, interface and method set reads the forwarder, and the runtime names
+// the body's frame as the Go method.
+// <MethodForwarders>
+partial class poly1305ᴛMAC {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static nint Size(this ref MAC h) => poly1305_package.Size⁔(ref h);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static (nint n, error err) Write(this ж<MAC> Ꮡh, slice<byte> p) => poly1305_package.Write⁔(Ꮡh, p);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static slice<byte> Sum(this ref MAC h, slice<byte> b) => poly1305_package.Sum⁔(ref h, b);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static bool Verify(this ref MAC h, slice<byte> expected) => poly1305_package.Verify⁔(ref h, expected);
+}
+partial class poly1305ᴛmacGeneric {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static (nint, error) Write(this ж<macGeneric> Ꮡh, slice<byte> p) => poly1305_package.Write⁔(Ꮡh, p);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void Sum(this ref macGeneric h, /*[16]*/ ж<array<byte>> Ꮡout) => poly1305_package.Sum⁔(ref h, Ꮡout);
+}
+// </MethodForwarders>

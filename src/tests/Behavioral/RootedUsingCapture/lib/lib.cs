@@ -13,7 +13,7 @@ partial struct Guarded {
 
 public static ж<Guarded> New(nint n) { return Ꮡ(new Guarded(n: n)); }
 
-public static nint Add(this ж<Guarded> Ꮡg, nint d) {
+internal static nint Add⁔(/*this*/ ж<Guarded> Ꮡg, nint d) {
     GoFrame ᒐ = default;
     bool ᒐd1 = false;
     try {

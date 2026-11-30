@@ -64,7 +64,7 @@ using atomic = go.sync.atomic_package;
 
 using @unsafe = unsafe_package;
 
-/* blank import: unsafe_package (side effects only; no using emitted — a `using _` alias hijacks C# discards) */ // go:linkname
+/* import _ "unsafe" (nothing to initialize) */ // go:linkname
 using go;
 using go.@internal;
 using go.sync;
@@ -109,7 +109,7 @@ public static ж<Setting> New(@string name) {
 }
 
 // Name returns the name of the setting.
-public static @string Name(this ref Setting s) {
+internal static @string Name⁔(/*this*/ ref Setting s) {
     if (s.name != ""u8 && s.name[0] == '#') {
         return s.name[1..];
     }
@@ -117,12 +117,12 @@ public static @string Name(this ref Setting s) {
 }
 
 // Undocumented reports whether this is an undocumented setting.
-public static bool Undocumented(this ref Setting s) {
+internal static bool Undocumented⁔(/*this*/ ref Setting s) {
     return s.name != ""u8 && s.name[0] == '#';
 }
 
 // String returns a printable form for the setting: name=value.
-public static @string String(this ж<Setting> Ꮡs) {
+internal static @string String⁔(/*this*/ ж<Setting> Ꮡs) {
     ref var s = ref Ꮡs.DerefOrNull();
 
     return s.Name() + "="u8 + Ꮡs.Value();
@@ -134,12 +134,12 @@ public static @string String(this ж<Setting> Ꮡs) {
 // /godebug/non-default-behavior/<name>:events.
 //
 // Note that Value must be called at least once before IncNonDefault.
-public static void IncNonDefault(this ж<Setting> Ꮡs) {
+internal static void IncNonDefault⁔(/*this*/ ж<Setting> Ꮡs) {
     Ꮡs.of(Setting.ᏑnonDefaultOnce).Do(Ꮡs.register);
     Ꮡs.of(Setting.ᏑnonDefault).Add(1);
 }
 
-internal static void register(this ж<Setting> Ꮡs) {
+internal static void register⁔(/*this*/ ж<Setting> Ꮡs) {
     ref var s = ref Ꮡs.DerefOrNull();
 
     if (s.info == nil || s.info.Opaque) {
@@ -174,15 +174,17 @@ internal static ref value empty => ref ((StaticBox<value>)Ꮡempty).ValueSlot;
 // making Value efficient to call as frequently as needed.
 // Clients should therefore typically not attempt their own
 // caching of Value's result.
-public static @string Value(this ж<Setting> Ꮡs) {
-    Ꮡs.of(Setting.Ꮡonce).Do(() => {
-        Ꮡs.Value.setting = lookup(Ꮡs.Value.Name());
+internal static @string Value⁔(/*this*/ ж<Setting> Ꮡs) {
+    Ꮡs.of(Setting.Ꮡonce).Do([GoFunc("(*Setting).Value.func1")] () => {
+        var evalᴛ1 = Ꮡs.Value.Name();
+        var evalᴛ2 = lookup(evalᴛ1);
+        Ꮡs.Value.setting = evalᴛ2;
         if (Ꮡs.Value.info == nil && !Ꮡs.Value.Undocumented()) {
             throw panic("godebug: Value of name not listed in godebugs.All: " + Ꮡs.Value.name);
         }
     });
     var v = Ꮡs.of(Setting.Ꮡvalue).Load().Value;
-    if (v.bisect != nil && !v.bisect.Stack(new «ADAPTER:72756e74696d655374646572727c40696e7465726e616c2e6269736563745f7061636b6167652e577269746572:ADAPTER»(Ꮡstderr))) {
+    if (v.bisect != nil && !v.bisect.Stack(new runtimeStderrжWriter(Ꮡstderr))) {
         return ""u8;
     }
     return v.text;
@@ -267,7 +269,7 @@ internal static void update(@string def, @string env) {
         // the defaults. Existing immutable settings are always locked.
         var did = new map<@string, bool>();
         var didʗ1 = did;
-        Ꮡcache.Range((any name, any s) => {
+        Ꮡcache.Range([GoFunc("update.func1")] (any name, any s) => {
             var info = s._<ж<setting>>().Value.info; if (info != nil && info.Immutable) {
                 didʗ1[name._<@string>()] = true;
             }
@@ -278,7 +280,7 @@ internal static void update(@string def, @string env) {
 
         // Clear any cached values that are no longer present.
         var didʗ2 = did;
-        Ꮡcache.Range((any name, any s) => {
+        Ꮡcache.Range([GoFunc("update.func2")] (any name, any s) => {
             if (!didʗ2[name._<@string>()]) {
                 s._<ж<setting>>().of(setting.Ꮡvalue).Store(Ꮡempty);
             }
@@ -338,7 +340,7 @@ partial struct runtimeStderr {
 internal static readonly ж<runtimeStderr> Ꮡstderr = new StaticBox<runtimeStderr>(default(runtimeStderr));
 internal static ref runtimeStderr stderr => ref ((StaticBox<runtimeStderr>)Ꮡstderr).ValueSlot;
 
-internal static (nint, error) Write(this ref runtimeStderr _, slice<byte> b) {
+internal static (nint, error) Write⁔(/*this*/ ref runtimeStderr _, slice<byte> b) {
     if (len(b) > 0) {
         write(2, @unsafe.Pointer.FromPinnedBox(Ꮡ(b, 0)), (int32)len(b));
     }

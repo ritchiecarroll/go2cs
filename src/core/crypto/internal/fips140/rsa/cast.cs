@@ -6,7 +6,7 @@ namespace go.crypto.@internal.fips140;
 using bytes = bytes_package;
 using fips140 = go.crypto.@internal.fips140_package;
 using bigmod = go.crypto.@internal.fips140.bigmod_package;
-// blank import: go.crypto.@internal.fips140.check_package (side effects only; no using emitted — a `using _` alias hijacks C# discards)
+// import _ "crypto/internal/fips140/check" (init forced in ImportInitializers)
 using errors = errors_package;
 using sync = sync_package;
 using go.crypto.@internal;
@@ -168,7 +168,7 @@ internal static ж<PrivateKey> testPrivateKey() {
         0x72, 0x8B, 0x9E, 0x64, 0x42, 0x6B, 0x3F, 0xC3,
         0xA7, 0x50, 0x6D, 0xEB, 0x52, 0x39, 0xA8, 0xA7]);
     return Ꮡ(new PrivateKey(
-        pub: new ΔPublicKey(
+        pub: new PublicKey(
             N: N, E: 65537
         ),
         d: d, p: p, q: q, qInv: qInv, dP: dP, dQ: dQ,
@@ -177,8 +177,8 @@ internal static ж<PrivateKey> testPrivateKey() {
 }
 
 internal static Action fipsSelfTest;
-internal static void initᴛfipsSelfTest() { fipsSelfTest = sync.OnceFunc(() => {
-    fips140.CAST("RSASSA-PKCS-v1.5 2048-bit sign and verify", error () => {
+internal static void initᴛfipsSelfTest() { fipsSelfTest = sync.OnceFunc([GoFunc("init.func1")] () => {
+    fips140.CAST("RSASSA-PKCS-v1.5 2048-bit sign and verify", [GoFunc("init.func1.1")] error () => {
         var k = testPrivateKey();
         var hash = slice<byte>([
             0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07, 0x08,

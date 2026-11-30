@@ -12,7 +12,7 @@ Several Go semantics cannot be written directly in C#, so the converter emits co
   trimmed publish keeps the methods golib's method-set scan reads. See
   [Interfaces](interfaces.md#every-eligible-interface-carries-runtime-duck-typing-shells--the-sole-resolver-of-a-structural-assert).
 * **`ImplementGenerator`** — wires up Go's duck-typed [interfaces](interfaces.md#interfaces): finds the concrete types that satisfy each `partial interface` and emits the implementation glue and implicit conversions.
-* **`RecvGenerator`** — emits pointer-receiver overloads for methods whose receiver is `this ref T`, so each is also callable through the pointer/box form. A **variadic** method keeps its `params` in the generated overload: cryptobyte's `func (b *Builder) add(bytes ...byte)` emits the value form `add(this ref Builder b, params Span<byte> bytesʗp)`, and a `ж<Builder>` overload with a bare `Span<byte>` could not bind a call passing individual elements through a box (`c.add(0xff)`, `c` a `ж<Builder>` closure parameter), which would fall back to the ref-receiver value method — CS1929. `GetMethodInfo` preserves the `params` modifier (the Go variadic is always the last, non-receiver parameter, so it never lands on the `this ж<T>` receiver). Guarded by `VariadicBoxReceiver` (a `*sink` with `add(bytes ...byte)` called on a box — via a closure and directly — with zero, one, several, and spread arguments, values vs Go). It also gives each Go **value** method `M(this T v, …)` of a converted package a box twin, `M(this ж<T> Ꮡv, …)`, that copies the pointee and calls `M` on the copy, so a call through a pointer reads `p.M()` as Go writes it; a hand-owned package, a receiver type another assembly declares, and a method whose twin is already declared get none ([the call](implicit-dereferencing.md#implicit-pointer-dereferencing); guarded by GenTests' `ValueReceiverBoxTwinTests`).
+* **`RecvGenerator`** — emits pointer-receiver overloads for methods whose receiver is `this ref T`, so each is also callable through the pointer/box form. A **variadic** method keeps its `params` in the generated overload: cryptobyte's `func (b *Builder) add(bytes ...byte)` emits the value form `add(this ref Builder b, params variadic<byte> bytesʗp)` (`params Span<byte>` before the `variadic<T>` pack), and a `ж<Builder>` overload with a bare `variadic<byte>` could not bind a call passing individual elements through a box (`c.add(0xff)`, `c` a `ж<Builder>` closure parameter), which would fall back to the ref-receiver value method — CS1929. `GetMethodInfo` preserves the `params` modifier (the Go variadic is always the last, non-receiver parameter, so it never lands on the `this ж<T>` receiver). Guarded by `VariadicBoxReceiver` (a `*sink` with `add(bytes ...byte)` called on a box — via a closure and directly — with zero, one, several, and spread arguments, values vs Go). It also gives each Go **value** method `M(this T v, …)` of a converted package a box twin, `M(this ж<T> Ꮡv, …)`, that copies the pointee and calls `M` on the copy, so a call through a pointer reads `p.M()` as Go writes it; a hand-owned package, a receiver type another assembly declares, and a method whose twin is already declared get none ([the call](implicit-dereferencing.md#implicit-pointer-dereferencing); guarded by GenTests' `ValueReceiverBoxTwinTests`).
 * **`ImplicitConvGenerator`** — emits the implicit conversion operators that let a [named type](type-aliasing.md#type-definitions) and its underlying types be used interchangeably.
 * **`StrGenerator`** — driven by an `sstring` parameter. For an [sstring twin](strings.md#an-sstring-twin-a-registered-function-gains-an-sstring-overload-that-calls-bind), emits the `@string` overload that forwards to the `sstring` member under `[OverloadResolutionPriority(-1)]`, and for a package-level function the canonical value delegate `<Name>ᶠ`. Types are rendered fully qualified from the symbols, because the converted file's `using` aliases are not in scope in a generated file.
 * **`PartialStubGenerator`** — emits a throwing `partial` implementation for any bodyless `partial` method that has no other implementing part (e.g. assembly/cgo functions with no convertible body), while leaving real hand-written companion implementations untouched. A *classic* partial (no accessibility keyword, a `void` return, no `out` parameter) is left to the compiler, which erases an unimplemented one together with its calls: that is the shape a hand-written hook uses when only some targets implement it, and the converter never emits it.
@@ -58,15 +58,24 @@ Several Go semantics cannot be written directly in C#, so the converter emits co
   finds no traceback renderer runs it to initialize `runtime`, so a program that imports nothing still prints
   Go's `goroutine 1 [running]:` traceback, and a program that never crashes never loads `runtime` for it
   under the JIT.
+* **`MainEntryGenerator`** — for a converted EXECUTABLE whose `main_package` declares Go's `main`, writes the C#
+  entry point `Main() => MainThread.Run(main)`, which runs `main` as the main goroutine on a thread reserving Go's
+  1 GB of stack. Nothing is written when the program already declares an entry point, as the converted-test host
+  does; see [`main` keeps its name, and the entry point is generated](package-conversion.md#main-keeps-its-name-and-the-entry-point-is-generated).
 
 `TypeGenerator`, `ImplementGenerator`, `EscapeRegistryGenerator` and `NativeArrayOpenerGenerator` also fill golib
 registries that code finds at run time, and none of them fills its registry at startup; see
 [Run-time registrations wait for the first lookup that misses](#run-time-registrations-wait-for-the-first-lookup-that-misses).
-The same assembly ships two analyzers, which report and generate nothing: `StringLiteralBindingAnalyzer`
-([`GO2CS0004`](../DiagnosticCodes.md)) and `StackAppendBufferAnalyzer` ([`GO2CS0007`](../DiagnosticCodes.md)).
-<!-- The list is every class under src/gen/go2cs-gen declared `[Generator]`: sixteen at 3e3f18925a (fourteen
-     at b335356d6; grep for `^\[Generator`); the two analyzers are declared
-     `[DiagnosticAnalyzer(LanguageNames.CSharp)]`. -->
+The same assembly ships five analyzers, which report and generate nothing: `StringLiteralBindingAnalyzer`
+([`GO2CS0004`](../DiagnosticCodes.md)), `StackAppendBufferAnalyzer` ([`GO2CS0007`](../DiagnosticCodes.md)),
+`RefusalDowngradedAnalyzer` ([`GO2CS0011`](../DiagnosticCodes.md)), `MethodLimitAnalyzer`
+([`GO2CS0012`](../DiagnosticCodes.md)) and `MethodHolderNameAnalyzer` ([`GO2CS0013`](../DiagnosticCodes.md)).
+<!-- The list is every class under src/gen/go2cs-gen declared `[Generator]`: nineteen at C46 (2026-11-11), whose MainEntryGenerator is one;
+     BoundedGoroutineInterceptorGenerator and ExtensionHostListGenerator are not yet listed above. Sixteen at 3e3f18925a (fourteen
+     at b335356d6; grep for `^\[Generator`); the analyzers are the classes declared
+     `[DiagnosticAnalyzer(LanguageNames.CSharp)]`: five at the merge of batch 286 into the method-holder cut
+     (2026-11-12), MethodHolderNameAnalyzer the newest; the page said two while MethodLimitAnalyzer and
+     RefusalDowngradedAnalyzer already stood beside them. -->
 
 What the generators read is, for the most part, the code itself: where a type is declared, a receiver's `ref`, a parameter's type, and a few short comments written in Go's own spelling. [Marker comments: what converted code carries instead of an attribute](#marker-comments-what-converted-code-carries-instead-of-an-attribute) lists each of them and the attributes that remain. The records a package keeps out of view are classified in [Extended attributes: what stays on the declaration and what moves](#extended-attributes-what-stays-on-the-declaration-and-what-moves).
 
@@ -92,7 +101,7 @@ The deeper remedy — the converter stating the access modifier in source itself
 
 The blind spot above is closed at the root without touching a converted `.cs`:<!-- 2026-07-25 --> `package_info.cs` carries a **`TypeAccessibility`** section, emitted **inside the package class body** (its entries are type declarations, and the types they name are nested in that class), carrying one condensed single-line partial declaration per converter-emitted converted type:
 
-<!-- source: src/core/io/package_info.cs:103-105, 112-113, 117, 125, 132, 144, 149, 161 (an excerpt of the section) -->
+<!-- source: src/core/io/package_info.cs:108-166 (an excerpt of the section) -->
 ```csharp
 [GoPackage("io")]
 public static partial class io_package
@@ -195,15 +204,22 @@ stays the code a person reads; the attributes live where nobody has to.
 ### What each one carries, and why a Go reader does not need it
 
 **A pointer receiver is `this ref T`.** Go's `func (b *Reader)` becomes an extension method whose receiver is
-passed by reference, and a value receiver `func (d Duration)` becomes `this Duration d`. The `ref` is the whole
-fact: it is what lets the method change the caller's value, as Go's pointer receiver does. From it the
-generator writes the overload that takes a pointer (`ж<Reader>`), and the runtime decides which methods belong
-to `Reader` and which to `*Reader`. A Go reader sees a receiver and whether it is a pointer, which is what the
-Go line showed.
+passed by reference, and a value receiver `func (d Duration)` becomes `this Duration d`. In a library the
+method's body is `Read⁔`, in the package class, with the receiver as its first parameter (`/*this*/ ref Reader b`),
+and the extension method is its one-line forwarder in `package_info.cs`
+([Functions and Methods](../ConversionStrategies.md#functions-and-methods)). The `ref` is the whole
+fact: it is what lets the method change the caller's value, as Go's pointer receiver does. From the forwarder's
+`this ref` the generator writes the overload that takes a pointer (`ж<Reader>`), and the runtime decides which
+methods belong to `Reader` and which to `*Reader`. A Go reader sees a receiver and whether it is a pointer, which
+is what the Go line showed.
 
 <!-- source: src/core/bufio/bufio.cs:218 -->
 ```csharp
-public static (nint n, error err) Read(this ref Reader b, slice<byte> p) {
+internal static (nint n, error err) Read⁔(/*this*/ ref Reader b, slice<byte> p) {
+```
+<!-- source: src/core/bufio/package_info.cs:132 -->
+```csharp
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static (nint n, error err) Read(this ref Reader b, slice<byte> p) => bufio_package.Read⁔(ref b, p);
 ```
 
 **A Go type needs no mark.** Every struct and interface the converter declares inside a package class is a Go
@@ -239,7 +255,7 @@ that contains a backquote, a `*/`, or any character Go does not count as printab
 is not valid UTF-8. Inside the quoted spelling a `*/` is written `*\x2f`, so the tag cannot end the comment
 early. A grouped declaration carries the tag once, as Go does.
 
-<!-- source: src/go2cs/testdata/markercomments/main.cs:46-47, 50 -->
+<!-- source: src/go2cs/testdata/markercomments/main.cs:46-50 -->
 ```csharp
     public @string Plain; /*`json:"plain"`*/
     public nint Grouped, Pair; /*`json:"g"`*/
@@ -252,7 +268,7 @@ becomes `array<byte>` and the length would be lost. The comment `/*[32]*/` keeps
 prefix, on a parameter, on a field, on a map's key type argument, and on a defined type whose inner lengths
 its definition does not spell. Nested arrays list each length in order.
 
-<!-- source: src/go2cs/testdata/markercomments/main.cs:68, 77, 83 -->
+<!-- source: src/go2cs/testdata/markercomments/main.cs:68-83 -->
 ```csharp
     internal /*[3]*/ ж<array<nint>> p;
 …
@@ -346,9 +362,9 @@ In a package written entirely by hand (`testing` and `unsafe`), marked `[assembl
 nothing is inferred from a signature or from where a type is declared: `[GoRecv]`, `[GoType]` and `[GoStr]`
 are the only way to say those things there.
 
-<!-- source: src/core/internal/poll/fd_mutex_impl.cs:150 -->
+<!-- source: src/core/internal/poll/fd_mutex_impl.cs:162 -->
 <!-- attribute-shown: a hand-written file keeps the attribute -->
-<!-- source: src/core/internal/poll/fd_mutex_impl.cs:150 -->
+<!-- source: src/core/internal/poll/fd_mutex_impl.cs:166 -->
 ```csharp
 [GoRecv] internal static bool rwlock(this ref fdMutex mu, bool read) {
 ```
@@ -454,12 +470,20 @@ internal static void ᴛDeferAdapters() =>
     global::go.GoDeferredRegistrations.Adapters.Defer(ᴛRegisterAdapters);
 ```
 
-When a lookup in a registry finds nothing, the registry runs every registration queued so far, each once, and
-looks again. A program whose lookups never miss runs none of them, so under the JIT less code is compiled at
-startup. An assembly loaded after a run queues its own
-registrations, and the next miss runs them. A caller that finds another thread running the queue waits for it.
+When a lookup in a registry finds nothing, the registry runs the registrations queued so far that could answer
+it, each once, and looks again. A registration names the types it registers in C#, so its assembly declares each
+of them or references the assembly that does; a miss runs only the queued registrations of assemblies that can
+name every converted type in its key (the value and the interface of an adapter lookup, the type of a zero value).
+No other queued registration could answer it. golib's own registrations, and any whose assembly the runtime
+cannot read, run on every miss. A program whose lookups never miss runs none of them, so under the JIT less code
+is compiled at startup, and a program that misses compiles only what could answer its misses: typescript-go-cs's
+checkdemo ran 32 registration methods at start-up where it once ran 675. An assembly loaded after a run queues
+its own registrations, and the next miss they could answer runs them. A caller that finds another thread running
+the queue waits for it.
 Under Native AOT nothing is lost: the queued method is a delegate the module initializer creates, so it, and
-every generic instantiation it names, is compiled ahead of time.
+every generic instantiation it names, is compiled ahead of time. Native AOT cannot read an assembly's references,
+so there a miss runs every queued registration, as before the key rule; that code is already compiled, and the
+cost the key rule removes is the JIT's.
 
 The queues live on `GoDeferredRegistrations` rather than on their registries, so queueing does not run a
 registry's static constructor (`GoTypeOps` registers the builtin types in its own). These module initializers
@@ -470,24 +494,30 @@ changes nothing.
 
 Guarded by GolibTests' `DeferredRegistrationTests`: the first miss of each registry (a native array, a constructed
 zero, an adapter, a container's operations, a variadic family) runs its queued registration, and a registration
-queued after a run is run by the next miss.
+queued after a run is run by the next miss. `DeferredRegistrationKeyTests` guards the key rule: a queued
+registration that cannot name a miss's key stays queued, a two-assembly adapter key runs the assembly that names
+both, a foreign value's adapter registered by a third assembly runs, and a registration that can name the key is
+run.
 <!-- The queueing initializer: src/gen/go2cs-gen/DeferredRegistration.cs:22
      (`public static string Initializer(string registry, string name)`). Its callers:
-     src/gen/go2cs-gen/ImplementGenerator.cs:1562 (`DeferredRegistration.Initializer("Adapters", "Adapters")`),
-     src/gen/go2cs-gen/TypeGenerator.cs:665 (`DeferredRegistration.Initializer("ZeroFactories", "GoZeroFactories")`),
-     src/gen/go2cs-gen/EscapeRegistryGenerator.cs:402 (`DeferredRegistration.Initializer("EscapeRegistry", "EscapingContainers")`),
-     src/gen/go2cs-gen/NativeArrayOpenerGenerator.cs:220
+     src/gen/go2cs-gen/ImplementGenerator.cs:1731 (`DeferredRegistration.Initializer("Adapters", "Adapters")`),
+     src/gen/go2cs-gen/TypeGenerator.cs:740 (`DeferredRegistration.Initializer("ZeroFactories", "GoZeroFactories")`),
+     src/gen/go2cs-gen/EscapeRegistryGenerator.cs:408 (`DeferredRegistration.Initializer("EscapeRegistry", "EscapingContainers")`),
+     src/gen/go2cs-gen/NativeArrayOpenerGenerator.cs:221
      (`DeferredRegistration.Initializer("NativeArrayOpeners", "NativeArrayOpeners")`).
-     The four queues: src/core/golib/GoDeferredRegistrations.cs:41 (`NativeArrayOpeners = new()`), :44
-     (`ZeroFactories = new()`), :47 (`Adapters = new()`), :53 (`EscapeRegistry = new()`); Defer :65
-     (`public void Defer(Action register)`); Run :83 (`internal bool Run()`); Native AOT :28
-     (`Native AOT is unchanged`). Each consumer runs its queue on a miss, then looks again:
-     src/core/golib/AdapterRegistry.cs:116 (`GoDeferredRegistrations.Adapters.Run()`),
-     src/core/golib/builtin.cs:1633 (`GoDeferredRegistrations.ZeroFactories.Run()`),
-     src/core/golib/GoTypeOps.cs:233 (`GoDeferredRegistrations.EscapeRegistry.Run()`),
-     src/core/golib/GoReflect.VariadicRegistry.cs:51 (`GoDeferredRegistrations.EscapeRegistry.Run()`),
-     src/core/golib/NativeArrayOpeners.cs:56 (`GoDeferredRegistrations.NativeArrayOpeners.Run()`), :63
-     (`GoDeferredRegistrations.NativeArrayOpeners.Run()`). Guard: src/tests/GolibTests/DeferredRegistrationTests.cs:212
+     The four queues: src/core/golib/GoDeferredRegistrations.cs:66 (`NativeArrayOpeners = new()`), :69
+     (`ZeroFactories = new()`), :72 (`Adapters = new()`), :78 (`EscapeRegistry = new()`); Defer :129
+     (`public void Defer(Action register)`); Run :153 (`internal bool Run()`); the keyed run :203
+     (`internal bool RunFor(Type first, Type? second = null)`); Native AOT :52 (`Native AOT is unchanged`). Each
+     consumer runs the registrations that can name its key on a miss, then looks again:
+     src/core/golib/AdapterRegistry.cs:116 (`GoDeferredRegistrations.Adapters.RunFor(key.Item1, interfaceType)`),
+     src/core/golib/builtin.cs:1666 (`GoDeferredRegistrations.ZeroFactories.RunFor(typeof(T))`),
+     src/core/golib/GoTypeOps.cs:233 (`GoDeferredRegistrations.EscapeRegistry.RunFor(type)`),
+     src/core/golib/GoReflect.VariadicRegistry.cs:51 (`GoDeferredRegistrations.EscapeRegistry.RunFor(familyType)`),
+     src/core/golib/NativeArrayOpeners.cs:57 (`GoDeferredRegistrations.NativeArrayOpeners.RunFor(element)`), :67
+     (`GoDeferredRegistrations.NativeArrayOpeners.RunFor(element)`). The key rule (G, 2026-11-29, instrument 2 of
+     docs/phase4/DESIGN-type-registry-reach.md: checkdemo-min 3,712 -> 3,580 ms, A/A -0.5%, 20 rotated rounds) is
+     in the comment of GoDeferredRegistrations.cs. Guard: src/tests/GolibTests/DeferredRegistrationTests.cs:212
      (`public void ARegistrationQueuedAfterARunIsRunByTheNextMiss()`). The startup measurement is in the comment of
      GoDeferredRegistrations.cs (PerfStartup, 2026-10-22, win-x64 JIT, median of 9 interleaved runs: 4,402 -> 3,188
      methods compiled at startup, 706 -> 627 ms wall); not re-measured by any guard. -->

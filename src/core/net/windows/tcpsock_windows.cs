@@ -11,7 +11,7 @@ using time = time_package;
 partial class net_package {
 
 // SetKeepAliveConfig configures keep-alive messages sent by the operating system.
-public static error SetKeepAliveConfig(this ж<TCPConn> Ꮡc, KeepAliveConfig config) {
+internal static error SetKeepAliveConfig⁔(/*this*/ ж<TCPConn> Ꮡc, KeepAliveConfig config) {
     ref var c = ref Ꮡc.DerefOrNull();
 
     if (!Ꮡc.of(TCPConn.Ꮡconn).ok()) {

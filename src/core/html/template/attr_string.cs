@@ -21,9 +21,9 @@ internal static void _ᴛ1() {
 internal static ref readonly @string _attr_name => ref _attr_nameᵇ;
 private static readonly @string _attr_nameᵇ = "attrNoneattrScriptattrScriptTypeattrStyleattrURLattrSrcsetattrMetaContent"u8;
 
-internal static array<uint8> _attr_index = new uint8[]{0, 8, 18, 32, 41, 48, 58, 73}.array();
+internal static array<uint8> _attr_index = array<uint8>([0, 8, 18, 32, 41, 48, 58, 73]);
 
-internal static @string String(this attr i) {
+internal static @string String⁔(/*this*/ attr i) {
     if (i >= ((attr)(uint8)(len(_attr_index) - 1))) {
         return "attr("u8 + strconv.FormatInt((int64)i, 10) + ")"u8;
     }

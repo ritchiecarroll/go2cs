@@ -69,11 +69,11 @@ partial struct aesCtrWrapper {
     internal ж<aes.CTR> c;
 }
 
-internal static void XORKeyStream(this aesCtrWrapper x, slice<byte> dst, slice<byte> src) {
+internal static void XORKeyStream⁔(/*this*/ aesCtrWrapper x, slice<byte> dst, slice<byte> src) {
     x.c.XORKeyStream(dst, src);
 }
 
-internal static void refill(this ref ctr x) {
+internal static void refill⁔(/*this*/ ref ctr x) {
     nint remain = len(x.@out) - x.outUsed;
     copy(x.@out, x.@out.slice(x.outUsed));
     x.@out = x.@out.slice(0, cap(x.@out));
@@ -94,7 +94,7 @@ internal static void refill(this ref ctr x) {
     x.outUsed = 0;
 }
 
-internal static void XORKeyStream(this ref ctr x, slice<byte> dst, slice<byte> src) {
+internal static void XORKeyStream⁔(/*this*/ ref ctr x, slice<byte> dst, slice<byte> src) {
     if (len(dst) < len(src)) {
         throw panic("crypto/cipher: output smaller than input");
     }
@@ -105,7 +105,9 @@ internal static void XORKeyStream(this ref ctr x, slice<byte> dst, slice<byte> s
         throw panic("crypto/cipher: internal error: generic CTR used with AES");
     }
     while (len(src) > 0) {
-        if (x.outUsed >= len(x.@out) - x.b.BlockSize()) {
+        var evalᴛ1 = len(x.@out);
+        var evalᴛ2 = x.b.BlockSize();
+        if (x.outUsed >= evalᴛ1 - evalᴛ2) {
             x.refill();
         }
         nint n = subtle.XORBytes(dst, src, x.@out.slice(x.outUsed));

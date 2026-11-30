@@ -31,12 +31,12 @@ internal const bool cgoAvailable = true;
 // by convention.
 partial struct addrinfoErrno /*num:nint*/;
 
-internal static @string Error(this addrinfoErrno eai) { return _C_gai_strerror((_C_int)eai); }
-internal static bool Temporary(this addrinfoErrno eai) { return eai == _C_EAI_AGAIN; }
-internal static bool Timeout(this addrinfoErrno eai) { return false; }
+internal static @string Error⁔(/*this*/ addrinfoErrno eai) { return _C_gai_strerror((_C_int)eai); }
+internal static bool Temporary⁔(/*this*/ addrinfoErrno eai) { return eai == _C_EAI_AGAIN; }
+internal static bool Timeout⁔(/*this*/ addrinfoErrno eai) { return false; }
 
 // isAddrinfoErrno is just for testing purposes.
-internal static void isAddrinfoErrno(this addrinfoErrno eai) { }
+internal static void isAddrinfoErrno⁔(/*this*/ addrinfoErrno eai) { }
 
 internal partial struct doBlockingWithCtx_result<T> /*dyn*/ {
     internal T res;
@@ -52,7 +52,7 @@ internal static partial (T, error) doBlockingWithCtx<T>(context.Context ctx, @st
     GoFrame ᒐ = default;
     try {
         var err = acquireThread(ctx); if (err != nil) {
-            T zero = GoZero<T>();
+            T zero = builtin.GoZero<T>();
             return (zero, new DNSErrorжerror(newDNSError(mapErr(err), lookupName, ""u8)));
         }
 
@@ -63,7 +63,7 @@ internal static partial (T, error) doBlockingWithCtx<T>(context.Context ctx, @st
 
         var res = new channel<doBlockingWithCtx_result<T>>(1);
         var resʗ1 = res;
-        goǃ(() => {
+        goǃ([GoFunc("doBlockingWithCtx[...].func1")] () => {
             GoFrame ᒐ = default;
             try {
                 defer(releaseThread, ref ᒐ);
@@ -75,14 +75,14 @@ internal static partial (T, error) doBlockingWithCtx<T>(context.Context ctx, @st
             finally { ᒐ.Run(); }
         });
 
-        var selᴛ1 = res;
+        var resᴛ1 = res;
         var selᴛ2 = ctx.Done();
-        switch (select(ᐸꟷ(selᴛ1, ꓸꓸꓸ), ᐸꟷ(selᴛ2, ꓸꓸꓸ))) {
-        case 0 when selᴛ1.ꟷᐳ(out var r): {
+        switch (select(ᐸꟷ(resᴛ1, ꓸꓸꓸ), ᐸꟷ(selᴛ2, ꓸꓸꓸ))) {
+        case 0 when resᴛ1.ꟷᐳ(out var r): {
             return (r.res, r.err);
         }
         case 1 when selᴛ2.ꟷᐳ(out _): {
-            T zero = GoZero<T>();
+            T zero = builtin.GoZero<T>();
             return (zero, new DNSErrorжerror(newDNSError(mapErr(ctx.Err()), lookupName, ""u8)));
         }}
         return default;
@@ -106,23 +106,23 @@ internal static (slice<@string> hosts, error err) cgoLookupHost(context.Context 
 
         hosts = append(hostsᴷ, hosts, Ꮡaddr.String());
     }
-    hosts = move2heap(hostsᴷ, hosts);
+    hosts = builtin.move2heap(hostsᴷ, hosts);
     return (hosts, default);
 }
 
 internal static (nint port, error err) cgoLookupPort(context.Context ctx, @string network, @string service) {
     ref var hints = ref heap(new _C_struct_addrinfo(), out var Ꮡhints);
-    var exprᴛ1 = network;
+    var networkᴛ1 = network;
     switch (ᐧ) {
-    case {} when exprᴛ1 == "ip"u8: { // no hints
+    case {} when networkᴛ1 == "ip"u8: { // no hints
         break;
     }
-    case {} when exprᴛ1 == "tcp"u8 || exprᴛ1 == "tcp4"u8 || exprᴛ1 == "tcp6"u8: {
+    case {} when networkᴛ1 == "tcp"u8 || networkᴛ1 == "tcp4"u8 || networkᴛ1 == "tcp6"u8: {
         _C_ai_socktype(Ꮡhints).Value = _C_SOCK_STREAM;
         _C_ai_protocol(Ꮡhints).Value = _C_IPPROTO_TCP;
         break;
     }
-    case {} when exprᴛ1 == "udp"u8 || exprᴛ1 == "udp4"u8 || exprᴛ1 == "udp6"u8: {
+    case {} when networkᴛ1 == "udp"u8 || networkᴛ1 == "udp4"u8 || networkᴛ1 == "udp6"u8: {
         _C_ai_socktype(Ꮡhints).Value = _C_SOCK_DGRAM;
         _C_ai_protocol(Ꮡhints).Value = _C_IPPROTO_UDP;
         break;
@@ -140,7 +140,7 @@ internal static (nint port, error err) cgoLookupPort(context.Context ctx, @strin
         break;
     }}
 
-    return doBlockingWithCtx(ctx, network + "/"u8 + service, (nint, error) () => cgoLookupServicePort(Ꮡhints, network, service));
+    return doBlockingWithCtx(ctx, network + "/"u8 + service, [GoFunc("cgoLookupPort.func1")] (nint, error) () => cgoLookupServicePort(Ꮡhints, network, service));
 }
 
 internal static (nint port, error err) cgoLookupServicePort(ж<_C_struct_addrinfo> hints, @string network, @string service) {
@@ -221,9 +221,8 @@ internal static (slice<IPAddr> addrs, error err) cgoLookupHostIP(@string network
         ref var res = ref heap<ж<_C_struct_addrinfo>>(out var Ꮡres);
         (var gerrno, err) = _C_getaddrinfo(h, nil, Ꮡhints, Ꮡres);
         if (gerrno != 0) {
-            var exprᴛ1 = gerrno;
             var matchᴛ1 = false;
-            if (exprᴛ1 == _C_EAI_SYSTEM) { matchᴛ1 = true;
+            if (gerrno == _C_EAI_SYSTEM) { matchᴛ1 = true;
                 if (err == nil) {
                     // err should not be nil, but sometimes getaddrinfo returns
                     // gerrno == _C_EAI_SYSTEM with err == nil on Linux.
@@ -236,10 +235,10 @@ internal static (slice<IPAddr> addrs, error err) cgoLookupHostIP(@string network
                 }
                 (addrs, err) = (default, new DNSErrorжerror(newDNSError(err, name, ""u8))); goto ᒐdone;
             }
-            if (exprᴛ1 == _C_EAI_NONAME || exprᴛ1 == _C_EAI_NODATA) { matchᴛ1 = true;
+            if (gerrno == _C_EAI_NONAME || gerrno == _C_EAI_NODATA) { matchᴛ1 = true;
                 (addrs, err) = (default, new DNSErrorжerror(newDNSError(new notFoundErrorжerror(errNoSuchHost), name, ""u8))); goto ᒐdone;
             }
-            if (exprᴛ1 == _C_EAI_ADDRFAMILY) { matchᴛ1 = true;
+            if (gerrno == _C_EAI_ADDRFAMILY) { matchᴛ1 = true;
                 if (runtime.GOOS == "freebsd"u8) {
                     // FreeBSD began returning EAI_ADDRFAMILY for valid hosts without
                     // an A record in 13.2. We previously returned "no such host" for
@@ -283,7 +282,7 @@ internal static (slice<IPAddr> addrs, error err) cgoLookupHostIP(@string network
 }
 
 internal static (slice<IPAddr> addrs, error err) cgoLookupIP(context.Context ctx, @string network, @string name) {
-    return doBlockingWithCtx(ctx, name, (slice<IPAddr>, error) () => cgoLookupHostIP(network, name));
+    return doBlockingWithCtx(ctx, name, [GoFunc("cgoLookupIP.func1")] (slice<IPAddr>, error) () => cgoLookupHostIP(network, name));
 }
 
 // These are roughly enough for the following:
@@ -310,7 +309,7 @@ internal static (slice<@string> names, error err) cgoLookupPTR(context.Context c
     }
 
     var saʗ1 = sa;
-    return doBlockingWithCtx(ctx, addr, (slice<@string>, error) () => cgoLookupAddrPTR(addr, saʗ1, salen));
+    return doBlockingWithCtx(ctx, addr, [GoFunc("cgoLookupPTR.func1")] (slice<@string>, error) () => cgoLookupAddrPTR(addr, saʗ1, salen));
 }
 
 internal static (slice<@string> names, error err) cgoLookupAddrPTR(@string addr, ж<_C_struct_sockaddr> sa, _C_socklen_t salen) {
@@ -374,7 +373,7 @@ internal static (@string cname, error err) cgoLookupCNAME(context.Context ctx, @
 // resSearch will make a call to the 'res_nsearch' routine in the C library
 // and parse the output as a slice of DNS resources.
 internal static (slice<dnsmessage.Resource>, error) resSearch(context.Context ctx, @string hostname, nint rtype, nint @class) {
-    return doBlockingWithCtx(ctx, hostname, (slice<dnsmessage.Resource>, error) () => cgoResSearch(hostname, rtype, @class));
+    return doBlockingWithCtx(ctx, hostname, [GoFunc("resSearch.func1")] (slice<dnsmessage.Resource>, error) () => cgoResSearch(hostname, rtype, @class));
 }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
@@ -387,9 +386,9 @@ internal static (slice<dnsmessage.Resource>, error) cgoResSearch(@string hostnam
         var resStateSize = /* unsafe.Sizeof(_C_struct___res_state{}) */ (uintptr)552;
         ж<_C_struct___res_state> state = default;
         if (resStateSize > 0) {
-            @unsafe.Pointer mem = (uintptr)_C_malloc(resStateSize);
+            @unsafe.Pointer mem = _C_malloc(resStateSize);
             defer(_C_free, mem, ref ᒐ);
-            var memSlice = @unsafe.Slice((ж<byte>)(uintptr)(mem), resStateSize);
+            var memSlice = @unsafe.Slice(@unsafe.Pointer.To<byte>(mem), resStateSize);
             clear(memSlice);
             state = Ꮡ(memSlice, 0).Reinterpret<byte, _C_struct___res_state>();
         }
@@ -407,8 +406,8 @@ internal static (slice<dnsmessage.Resource>, error) cgoResSearch(@string hostnam
         // For now, we are willing to take res_search's word that there's nothing
         // useful in the response, even though there *is* a response.
         nint bufSize = maxDNSPacketSize;
-        ref var buf = ref heap<ж<_C_uchar>>((ж<_C_uchar>)(uintptr)(_C_malloc((uintptr)bufSize)), out var Ꮡbuf);
-        defer(() => {
+        ref var buf = ref heap<ж<_C_uchar>>(@unsafe.Pointer.To<_C_uchar>(_C_malloc((uintptr)bufSize)), out var Ꮡbuf);
+        defer([GoFunc("cgoResSearch.func1")] () => {
             // Free in a closure which captures buf to pick up a reallocated buffer from below.
             _C_free(@unsafe.Pointer.FromPinnedBox(Ꮡbuf.ValueSlot));
         }, ref ᒐ);
@@ -431,7 +430,7 @@ internal static (slice<dnsmessage.Resource>, error) cgoResSearch(@string hostnam
             // Allocate a bigger buffer to fit the entire msg.
             _C_free(@unsafe.Pointer.FromPinnedBox(buf));
             bufSize = size;
-            buf = (ж<_C_uchar>)(uintptr)(_C_malloc((uintptr)bufSize));
+            buf = @unsafe.Pointer.To<_C_uchar>(_C_malloc((uintptr)bufSize));
         }
 
         dnsmessage.Parser p = default;

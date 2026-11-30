@@ -29,7 +29,7 @@ partial struct SectionHeader {
     public uint32 Nreloc;
 }
 
-partial struct ΔSection {
+partial struct Section {
     /*embed*/ public SectionHeader SectionHeader;
     public slice<Reloc> Relocs;
     /*embed*/ public io_package.ReaderAt ReaderAt;
@@ -80,7 +80,7 @@ partial struct FileHeader {
 // A File represents an open XCOFF file.
 partial struct File {
     /*embed*/ public FileHeader FileHeader;
-    public slice<ж<ΔSection>> Sections;
+    public slice<ж<Section>> Sections;
     public slice<ж<Symbol>> Symbols;
     public slice<byte> StringTable;
     public slice<@string> LibraryPaths;
@@ -105,7 +105,7 @@ public static (ж<File>, error) Open(@string name) {
 // Close closes the File.
 // If the File was created using NewFile directly instead of Open,
 // Close has no effect.
-public static error Close(this ref File f) {
+internal static error Close⁔(/*this*/ ref File f) {
     error err = default;
     if (f.closer != nil) {
         err = f.closer.Close();
@@ -118,7 +118,7 @@ public static error Close(this ref File f) {
 // section exists.
 // Xcoff have section's name limited to 8 bytes. Some sections like .gosymtab
 // can be trunked but this method will still find them.
-public static ж<ΔSection> Section(this ref File f, @string name) {
+internal static ж<Section> Section⁔(/*this*/ ref File f, @string name) {
     foreach (var (_, s) in range(f.Sections)) {
         if (s.Name == name || (len(name) > 8 && s.Name == name[..8])) {
             return s;
@@ -129,7 +129,7 @@ public static ж<ΔSection> Section(this ref File f, @string name) {
 
 // SectionByType returns the first section in f with the
 // given type, or nil if there is no such section.
-public static ж<ΔSection> SectionByType(this ref File f, uint32 typ) {
+internal static ж<Section> SectionByType⁔(/*this*/ ref File f, uint32 typ) {
     foreach (var (_, s) in range(f.Sections)) {
         if (s.Type == typ) {
             return s;
@@ -245,14 +245,14 @@ public static (ж<File>, error) NewFile(io.ReaderAt r) {
             return (default, err);
         }
     }
-    nint c = saferio.SliceCap<ж<ΔSection>>((uint64)nscns);
+    nint c = saferio.SliceCap<ж<Section>>((uint64)nscns);
     if (c < 0) {
         return (default, fmt.Errorf("too many XCOFF sections (%d)"u8, nscns));
     }
-    f.Sections = new slice<ж<ΔSection>>(0, c);
+    f.Sections = new slice<ж<Section>>(0, c);
     for (nint i = 0; i < (nint)nscns; i++) {
         uint64 scnptr = default;
-        var s = @new<ΔSection>();
+        var s = @new<Section>();
         switch (f.TargetMachine) {
         case var ᴛ when ᴛ == U802TOCMAGIC: {
             var shdr = @new<SectionHeader32>();
@@ -519,12 +519,12 @@ partial struct nobitsSectionReader {
 internal static ref readonly @string unexpectedReadFromˢ => ref unexpectedReadFromˢᵇ;
 private static readonly @string unexpectedReadFromˢᵇ = "unexpected read from section with uninitialized data"u8;
 
-internal static (nint n, error err) ReadAt(this ref nobitsSectionReader _, slice<byte> p, int64 off) {
+internal static (nint n, error err) ReadAt⁔(/*this*/ ref nobitsSectionReader _, slice<byte> p, int64 off) {
     return (0, errors.New(unexpectedReadFromˢ));
 }
 
 // Data reads and returns the contents of the XCOFF section s.
-public static (slice<byte>, error) Data(this ref ΔSection s) {
+internal static (slice<byte>, error) Data⁔(/*this*/ ref Section s) {
     var dat = new slice<byte>((nint)(s.sr.Size()));
     var (n, err) = s.sr.ReadAt(dat, 0);
     if (n == len(dat)) {
@@ -534,7 +534,7 @@ public static (slice<byte>, error) Data(this ref ΔSection s) {
 }
 
 // CSect reads and returns the contents of a csect.
-public static slice<byte> CSect(this ref File f, @string name) {
+internal static slice<byte> CSect⁔(/*this*/ ref File f, @string name) {
     foreach (var (_, sym) in range(f.Symbols)) {
         if (sym.Name == name && sym.AuxCSect.SymbolType == XTY_SD) {
             nint i = sym.SectionNumber - 1; if (0 <= i && i < len(f.Sections)) {
@@ -554,11 +554,11 @@ public static slice<byte> CSect(this ref File f, @string name) {
     return default;
 }
 
-public static (ж<dwarf.Data>, error) DWARF(this ref File f) {
+internal static (ж<dwarf.Data>, error) DWARF⁔(/*this*/ ref File f) {
     // There are many other DWARF sections, but these
     // are the ones the debug/dwarf package uses.
     // Don't bother loading others.
-    array<uint32> subtypes = new uint32[]{SSUBTYP_DWABREV, SSUBTYP_DWINFO, SSUBTYP_DWLINE, SSUBTYP_DWRNGES, SSUBTYP_DWSTR}.array();
+    array<uint32> subtypes = array<uint32>([SSUBTYP_DWABREV, SSUBTYP_DWINFO, SSUBTYP_DWLINE, SSUBTYP_DWRNGES, SSUBTYP_DWSTR]);
     array<slice<byte>> dat = new(5); /* len(subtypes) */
     foreach (var (i, subtype) in range(subtypes.ΔRangeSnapshot())) {
         var s = f.SectionByType((uint32)STYP_DWARF | subtype);
@@ -577,7 +577,7 @@ public static (ж<dwarf.Data>, error) DWARF(this ref File f) {
 
 // readImportID returns the import file IDs stored inside the .loader section.
 // Library name pattern is either path/base/member or base/member
-internal static (slice<@string>, error) readImportIDs(this ref File f, ж<ΔSection> Ꮡs) {
+internal static (slice<@string>, error) readImportIDs⁔(/*this*/ ref File f, ж<Section> Ꮡs) {
     ref var s = ref Ꮡs.DerefOrNull();
 
     // Read loader header
@@ -657,7 +657,7 @@ internal static (slice<@string>, error) readImportIDs(this ref File f, ж<ΔSect
 // referred to by the binary f that are expected to be
 // satisfied by other libraries at dynamic load time.
 // It does not return weak symbols.
-public static (slice<ImportedSymbol>, error) ImportedSymbols(this ref File f) {
+internal static (slice<ImportedSymbol>, error) ImportedSymbols⁔(/*this*/ ref File f) {
     var s = f.SectionByType(STYP_LOADER);
     if (s == nil) {
         return (default, default);
@@ -769,7 +769,7 @@ public static (slice<ImportedSymbol>, error) ImportedSymbols(this ref File f) {
 // ImportedLibraries returns the names of all libraries
 // referred to by the binary f that are expected to be
 // linked with the binary at dynamic link time.
-public static (slice<@string>, error) ImportedLibraries(this ref File f) {
+internal static (slice<@string>, error) ImportedLibraries⁔(/*this*/ ref File f) {
     var s = f.SectionByType(STYP_LOADER);
     if (s == nil) {
         return (default, default);

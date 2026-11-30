@@ -53,7 +53,7 @@ public static Stream NewOFB(Block b, slice<byte> iv) {
     return new ofbжStream(x);
 }
 
-internal static void refill(this ref ofb x) {
+internal static void refill⁔(/*this*/ ref ofb x) {
     nint bs = x.b.BlockSize();
     nint remain = len(x.@out) - x.outUsed;
     if (remain > x.outUsed) {
@@ -70,7 +70,7 @@ internal static void refill(this ref ofb x) {
     x.outUsed = 0;
 }
 
-internal static void XORKeyStream(this ref ofb x, slice<byte> dst, slice<byte> src) {
+internal static void XORKeyStream⁔(/*this*/ ref ofb x, slice<byte> dst, slice<byte> src) {
     if (len(dst) < len(src)) {
         throw panic("crypto/cipher: output smaller than input");
     }
@@ -78,7 +78,9 @@ internal static void XORKeyStream(this ref ofb x, slice<byte> dst, slice<byte> s
         throw panic("crypto/cipher: invalid buffer overlap");
     }
     while (len(src) > 0) {
-        if (x.outUsed >= len(x.@out) - x.b.BlockSize()) {
+        var evalᴛ1 = len(x.@out);
+        var evalᴛ2 = x.b.BlockSize();
+        if (x.outUsed >= evalᴛ1 - evalᴛ2) {
             x.refill();
         }
         nint n = subtle.XORBytes(dst, src, x.@out.slice(x.outUsed));

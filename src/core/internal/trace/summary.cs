@@ -21,11 +21,11 @@ partial struct Summary {
 // (For v2 traces.)
 partial struct GoroutineSummary {
     public GoID ID;
-    public @string Name;       // A non-unique human-friendly identifier for the goroutine.
-    public uint64 PC;          // The first PC we saw for the entry function of the goroutine
-    public ΔTime CreationTime; // Timestamp of the first appearance in the trace.
-    public ΔTime StartTime;    // Timestamp of the first time it started running. 0 if the goroutine never ran.
-    public ΔTime EndTime;      // Timestamp of when the goroutine exited. 0 if the goroutine never exited.
+    public @string Name;      // A non-unique human-friendly identifier for the goroutine.
+    public uint64 PC;         // The first PC we saw for the entry function of the goroutine
+    public Time CreationTime; // Timestamp of the first appearance in the trace.
+    public Time StartTime;    // Timestamp of the first time it started running. 0 if the goroutine never ran.
+    public Time EndTime;      // Timestamp of when the goroutine exited. 0 if the goroutine never exited.
     // List of regions in the goroutine, sorted based on the start time.
     public slice<ж<UserRegionSummary>> Regions;
     // Statistics of execution time during the goroutine execution.
@@ -45,11 +45,11 @@ partial struct UserTaskSummary {
     public ж<UserTaskSummary> Parent; // nil if the parent is unknown.
     public slice<ж<UserTaskSummary>> Children;
     // Task begin event. An EventTaskBegin event or nil.
-    public ж<ΔEvent> Start;
+    public ж<Event> Start;
     // End end event. Normally EventTaskEnd event or nil.
-    public ж<ΔEvent> End;
+    public ж<Event> End;
     // Logs is a list of EventLog events associated with the task.
-    public slice<ж<ΔEvent>> Logs;
+    public slice<ж<Event>> Logs;
     // List of regions in the task, sorted based on the start time.
     public slice<ж<UserRegionSummary>> Regions;
     // Goroutines is the set of goroutines associated with this task.
@@ -58,18 +58,18 @@ partial struct UserTaskSummary {
 
 // Complete returns true if we have complete information about the task
 // from the trace: both a start and an end.
-public static bool Complete(this ref UserTaskSummary s) {
+internal static bool Complete⁔(/*this*/ ref UserTaskSummary s) {
     return s.Start != nil && s.End != nil;
 }
 
 // Descendents returns a slice consisting of itself (always the first task returned),
 // and the transitive closure of all of its children.
-public static slice<ж<UserTaskSummary>> Descendents(this ж<UserTaskSummary> Ꮡs) {
+internal static slice<ж<UserTaskSummary>> Descendents⁔(/*this*/ ж<UserTaskSummary> Ꮡs) {
     ref var s = ref Ꮡs.DerefOrNull();
 
     var descendents = slice<ж<UserTaskSummary>>([Ꮡs]);
     foreach (var (_, child) in range(s.Children)) {
-        descendents = builtin.appendꓸꓸꓸ(descendents, child.Descendents());
+        descendents = appendꓸꓸꓸ(descendents, child.Descendents());
     }
     return descendents;
 }
@@ -83,11 +83,11 @@ partial struct UserRegionSummary {
     // but can be a state transition event from NotExist or Undetermined
     // if the region is a synthetic region representing task inheritance
     // from the parent goroutine.
-    public ж<ΔEvent> Start;
+    public ж<Event> Start;
     // Region end event. Normally EventRegionEnd event or nil,
     // but can be a state transition event to NotExist if the goroutine
     // terminated without explicitly ending the region.
-    public ж<ΔEvent> End;
+    public ж<Event> End;
     /*embed*/ public GoroutineExecStats GoroutineExecStats;
 }
 
@@ -108,7 +108,7 @@ partial struct GoroutineExecStats {
     public map<@string, time.Duration> RangeTime;
 }
 
-public static map<@string, time.Duration> NonOverlappingStats(this GoroutineExecStats s) {
+internal static map<@string, time.Duration> NonOverlappingStats⁔(/*this*/ GoroutineExecStats s) {
     var stats = new map<@string, time.Duration>{
         ["Execution time"] = s.ExecTime,
         ["Sched wait time"] = s.SchedWaitTime,
@@ -125,7 +125,7 @@ public static map<@string, time.Duration> NonOverlappingStats(this GoroutineExec
 }
 
 // UnknownTime returns whatever isn't accounted for in TotalTime.
-public static time.Duration UnknownTime(this GoroutineExecStats s) {
+internal static time.Duration UnknownTime⁔(/*this*/ GoroutineExecStats s) {
     var sum = s.ExecTime + s.SchedWaitTime + s.SyscallTime + s.SyscallBlockTime;
     foreach (var (_, dt) in s.BlockTimeByReason) {
         sum += dt;
@@ -139,7 +139,7 @@ public static time.Duration UnknownTime(this GoroutineExecStats s) {
 }
 
 // sub returns the stats v-s.
-internal static GoroutineExecStats /*r*/ sub(this GoroutineExecStats s, GoroutineExecStats v) {
+internal static GoroutineExecStats /*r*/ sub⁔(/*this*/ GoroutineExecStats s, GoroutineExecStats v) {
     GoroutineExecStats r = default;
 
     r = s.clone();
@@ -157,7 +157,7 @@ internal static GoroutineExecStats /*r*/ sub(this GoroutineExecStats s, Goroutin
     return r;
 }
 
-internal static GoroutineExecStats /*r*/ clone(this GoroutineExecStats s) {
+internal static GoroutineExecStats /*r*/ clone⁔(/*this*/ GoroutineExecStats s) {
     GoroutineExecStats r = default;
 
     r = s;
@@ -175,7 +175,7 @@ internal static GoroutineExecStats /*r*/ clone(this GoroutineExecStats s) {
 // snapshotStat returns the snapshot of the goroutine execution statistics.
 // This is called as we process the ordered trace event stream. lastTs is used
 // to process pending statistics if this is called before any goroutine end event.
-internal static GoroutineExecStats /*ret*/ snapshotStat(this ref GoroutineSummary g, ΔTime lastTs) {
+internal static GoroutineExecStats /*ret*/ snapshotStat⁔(/*this*/ ref GoroutineSummary g, Time lastTs) {
     GoroutineExecStats ret = default;
 
     ret = g.GoroutineExecStats.clone();
@@ -197,7 +197,8 @@ internal static GoroutineExecStats /*ret*/ snapshotStat(this ref GoroutineSummar
         ret.SchedWaitTime += lastTs.Sub(g.lastRunnableTime);
     }
     if (g.lastBlockTime != 0) {
-        ret.BlockTimeByReason[g.lastBlockReason] += lastTs.Sub(g.lastBlockTime);
+        var evalᴛ1 = lastTs.Sub(g.lastBlockTime);
+        ret.BlockTimeByReason[g.lastBlockReason] += evalᴛ1;
     }
     if (g.lastSyscallTime != 0) {
         ret.SyscallTime += lastTs.Sub(g.lastSyscallTime);
@@ -206,7 +207,8 @@ internal static GoroutineExecStats /*ret*/ snapshotStat(this ref GoroutineSummar
         ret.SchedWaitTime += lastTs.Sub(g.lastSyscallBlockTime);
     }
     foreach (var (name, ts) in g.lastRangeTime) {
-        ret.RangeTime[name] += lastTs.Sub(ts);
+        var evalᴛ2 = lastTs.Sub(ts);
+        ret.RangeTime[name] += evalᴛ2;
     }
     return ret;
 }
@@ -214,7 +216,7 @@ internal static GoroutineExecStats /*ret*/ snapshotStat(this ref GoroutineSummar
 // finalize is called when processing a goroutine end event or at
 // the end of trace processing. This finalizes the execution stat
 // and any active regions in the goroutine, in which case trigger is nil.
-internal static void finalize(this ref GoroutineSummary g, ΔTime lastTs, ж<ΔEvent> trigger) {
+internal static void finalize⁔(/*this*/ ref GoroutineSummary g, Time lastTs, ж<Event> trigger) {
     if (trigger != nil) {
         g.EndTime = trigger.Time();
     }
@@ -230,7 +232,7 @@ internal static void finalize(this ref GoroutineSummary g, ΔTime lastTs, ж<ΔE
         foreach (var (_, s) in range(g.activeRegions)) {
             s.End = trigger;
             s.GoroutineExecStats = finalStat.sub(s.GoroutineExecStats);
-            g.Regions = builtin.append(g.Regions, s);
+            g.Regions = append(g.Regions, s);
         }
     }
     (g.goroutineSummary).Value = new goroutineSummary();
@@ -238,13 +240,13 @@ internal static void finalize(this ref GoroutineSummary g, ΔTime lastTs, ж<ΔE
 
 // goroutineSummary is a private part of GoroutineSummary that is required only during analysis.
 partial struct goroutineSummary {
-    internal ΔTime lastStartTime;
-    internal ΔTime lastRunnableTime;
-    internal ΔTime lastBlockTime;
+    internal Time lastStartTime;
+    internal Time lastRunnableTime;
+    internal Time lastBlockTime;
     internal @string lastBlockReason;
-    internal ΔTime lastSyscallTime;
-    internal ΔTime lastSyscallBlockTime;
-    internal map<@string, ΔTime> lastRangeTime;
+    internal Time lastSyscallTime;
+    internal Time lastSyscallBlockTime;
+    internal map<@string, Time> lastRangeTime;
     internal slice<ж<UserRegionSummary>> activeRegions; // stack of active regions
 }
 
@@ -263,8 +265,8 @@ partial struct Summarizer {
     // It's a best-effort mapping of an active range on a P to the goroutine we think
     // is associated with it.
     internal map<rangeP, GoID> rangesP;
-    internal ΔTime lastTs; // timestamp of the last event processed.
-    internal ΔTime syncTs; // timestamp of the last sync event processed (or the first timestamp in the trace).
+    internal Time lastTs; // timestamp of the last event processed.
+    internal Time syncTs; // timestamp of the last sync event processed (or the first timestamp in the trace).
 }
 
 // NewSummarizer creates a new struct to build goroutine stats from a trace.
@@ -284,7 +286,7 @@ partial struct rangeP {
 }
 
 // Event feeds a single event into the stats summarizer.
-public static void Event(this ref Summarizer s, ж<ΔEvent> ev) {
+internal static void Event⁔(/*this*/ ref Summarizer s, ж<Event> ev) {
     if (s.syncTs == 0) {
         s.syncTs = ev.Time();
     }
@@ -319,7 +321,7 @@ public static void Event(this ref Summarizer s, ж<ΔEvent> ev) {
                 // If we're coming out of GoUndetermined, then the creation time is the
                 // time of the last sync.
                 g.CreationTime = s.syncTs;
-                g.lastRangeTime = new map<@string, ΔTime>();
+                g.lastRangeTime = new map<@string, Time>();
                 g.BlockTimeByReason = new map<@string, time.Duration>();
                 g.RangeTime = new map<@string, time.Duration>();
 
@@ -361,8 +363,9 @@ public static void Event(this ref Summarizer s, ж<ΔEvent> ev) {
                 g = Ꮡ(new GoroutineSummary(ID: id, goroutineSummary: Ꮡ(new goroutineSummary())));
 
                 // The goroutine is being created.
-                g.CreationTime = ev.Time();
-                g.lastRangeTime = new map<@string, ΔTime>();
+                var evalᴛ1 = ev.Time();
+                g.CreationTime = evalᴛ1;
+                g.lastRangeTime = new map<@string, Time>();
                 g.BlockTimeByReason = new map<@string, time.Duration>();
                 g.RangeTime = new map<@string, time.Duration>();
 
@@ -376,7 +379,8 @@ public static void Event(this ref Summarizer s, ж<ΔEvent> ev) {
                 //
                 // N.B. ev.Goroutine() will always be NoGoroutine for the
                 // Undetermined case, so this is will simply not fire.
-                var creatorG = s.gs[ev.Goroutine()]; if (creatorG != nil && len(creatorG.activeRegions) > 0) {
+                var evalᴛ2 = ev.Goroutine();
+                var creatorG = s.gs[evalᴛ2]; if (creatorG != nil && len(creatorG.activeRegions) > 0) {
                     var regions = creatorG.activeRegions;
                     var sΔ8 = regions[len(regions) - 1];
                     g.activeRegions = [Ꮡ(new UserRegionSummary(TaskID: sΔ8.TaskID, Start: ev))];
@@ -386,14 +390,18 @@ public static void Event(this ref Summarizer s, ж<ΔEvent> ev) {
             }
             case var ᴛ3 when ᴛ3 == GoRunning: {
                 // Record execution time as we transition out of running
-                g.ExecTime += ev.Time().Sub(g.lastStartTime);
+                var evalᴛ3 = ev.Time();
+                var evalᴛ4 = evalᴛ3.Sub(g.lastStartTime);
+                g.ExecTime += evalᴛ4;
                 g.lastStartTime = 0;
                 break;
             }
             case var ᴛ3 when ᴛ3 == GoWaiting: {
                 // Record block time as we transition out of waiting.
                 if (g.lastBlockTime != 0) {
-                    g.BlockTimeByReason[g.lastBlockReason] += ev.Time().Sub(g.lastBlockTime);
+                    var evalᴛ5 = ev.Time();
+                    var evalᴛ6 = evalᴛ5.Sub(g.lastBlockTime);
+                    g.BlockTimeByReason[g.lastBlockReason] += evalᴛ6;
                     g.lastBlockTime = 0;
                 }
                 break;
@@ -401,7 +409,9 @@ public static void Event(this ref Summarizer s, ж<ΔEvent> ev) {
             case var ᴛ3 when ᴛ3 == GoRunnable: {
                 // Record sched latency time as we transition out of runnable.
                 if (g.lastRunnableTime != 0) {
-                    g.SchedWaitTime += ev.Time().Sub(g.lastRunnableTime);
+                    var evalᴛ7 = ev.Time();
+                    var evalᴛ8 = evalᴛ7.Sub(g.lastRunnableTime);
+                    g.SchedWaitTime += evalᴛ8;
                     g.lastRunnableTime = 0;
                 }
                 break;
@@ -410,10 +420,15 @@ public static void Event(this ref Summarizer s, ж<ΔEvent> ev) {
                 // Record syscall execution time and syscall block time as we transition out of syscall.
                 if (g.lastSyscallTime != 0) {
                     if (g.lastSyscallBlockTime != 0) {
-                        g.SyscallBlockTime += ev.Time().Sub(g.lastSyscallBlockTime);
-                        g.SyscallTime += g.lastSyscallBlockTime.Sub(g.lastSyscallTime);
+                        var evalᴛ9 = ev.Time();
+                        var evalᴛ10 = evalᴛ9.Sub(g.lastSyscallBlockTime);
+                        g.SyscallBlockTime += evalᴛ10;
+                        var evalᴛ11 = g.lastSyscallBlockTime.Sub(g.lastSyscallTime);
+                        g.SyscallTime += evalᴛ11;
                     } else {
-                        g.SyscallTime += ev.Time().Sub(g.lastSyscallTime);
+                        var evalᴛ12 = ev.Time();
+                        var evalᴛ13 = evalᴛ12.Sub(g.lastSyscallTime);
+                        g.SyscallTime += evalᴛ13;
                     }
                     g.lastSyscallTime = 0;
                     g.lastSyscallBlockTime = 0;
@@ -430,34 +445,44 @@ public static void Event(this ref Summarizer s, ж<ΔEvent> ev) {
             // This root frame will be identical for all transitions on this
             // goroutine, because it represents its immutable start point.
             if (g.Name == ""u8) {
-                foreach (var frame in range<StackFrame>(st.Stack.Frames().Invoke)) {
+                // for frame := range st.Stack.Frames()
+                var seqᴛ1 = st.Stack.Frames();
+                var rangeᴛ1 = new golib.RangeFuncState();
+                var gʗ1 = g;
+                seqᴛ1([GoFunc("(*Summarizer).Event-range1")] (StackFrame frame) => {
+                    rangeᴛ1.Enter();
                     // NB: this PC won't actually be consistent for
                     // goroutines which existed at the start of the
                     // trace. The UI doesn't use it directly; this
                     // mainly serves as an indication that we
                     // actually saw a call stack for the goroutine
-                    g.PC = frame.PC;
-                    g.Name = frame.Func;
-                }
+                    gʗ1.PC = frame.PC;
+                    gʗ1.Name = frame.Func;
+                    return rangeᴛ1.Continue();
+                });
+                rangeᴛ1.Exit();
             }
 
             // Handle transition in.
-            var exprᴛ5 = @new;
             var matchᴛ1 = false;
-            if (exprᴛ5 == GoRunning) { matchᴛ1 = true;
+            if (@new == GoRunning) { matchᴛ1 = true;
                 // We started running. Record it.
-                g.lastStartTime = ev.Time();
+                var evalᴛ14 = ev.Time();
+                g.lastStartTime = evalᴛ14;
                 if (g.StartTime == 0) {
-                    g.StartTime = ev.Time();
+                    var evalᴛ15 = ev.Time();
+                    g.StartTime = evalᴛ15;
                 }
             }
-            else if (exprᴛ5 == GoRunnable) { matchᴛ1 = true;
-                g.lastRunnableTime = ev.Time();
+            else if (@new == GoRunnable) { matchᴛ1 = true;
+                var evalᴛ16 = ev.Time();
+                g.lastRunnableTime = evalᴛ16;
             }
-            else if (exprᴛ5 == GoWaiting) { matchᴛ1 = true;
+            else if (@new == GoWaiting) { matchᴛ1 = true;
                 do {
                     if (st.Reason != "forever"u8) {
-                        g.lastBlockTime = ev.Time();
+                        var evalᴛ17 = ev.Time();
+                        g.lastBlockTime = evalᴛ17;
                         g.lastBlockReason = st.Reason;
                         break;
                     }
@@ -465,13 +490,17 @@ public static void Event(this ref Summarizer s, ж<ΔEvent> ev) {
                     fallthrough = true;
                 } while (false);
             }
-            if (fallthrough || !matchᴛ1 && exprᴛ5 == GoNotExist) {
-                g.finalize(ev.Time(), ev);
+            if (fallthrough || !matchᴛ1 && @new == GoNotExist) {
+                var evalᴛ18 = ev.Time();
+                g.finalize(evalᴛ18, ev);
             }
-            else if (exprᴛ5 == GoSyscall) { matchᴛ1 = true;
-                s.syscallingP[ev.Proc()] = id;
-                s.syscallingG[id] = ev.Proc();
-                g.lastSyscallTime = ev.Time();
+            else if (@new == GoSyscall) { matchᴛ1 = true;
+                var evalᴛ19 = ev.Proc();
+                s.syscallingP[evalᴛ19] = id;
+                var evalᴛ20 = ev.Proc();
+                s.syscallingG[id] = evalᴛ20;
+                var evalᴛ21 = ev.Time();
+                g.lastSyscallTime = evalᴛ21;
             }
             break;
         }
@@ -502,16 +531,20 @@ public static void Event(this ref Summarizer s, ж<ΔEvent> ev) {
             // goroutine blocked often in mark assist will have both high mark assist
             // and high block times. Those interested in a deeper view can look at the
             // trace viewer.
-            g = s.gs[r.Scope.Goroutine()];
+            var evalᴛ22 = r.Scope.Goroutine();
+            g = s.gs[evalᴛ22];
             break;
         }
         case var ᴛ2 when ᴛ2 == ResourceProc: {
             // N.B. These ranges are not actually bound to the goroutine, they're
             // bound to the P. But if we happen to be on the P the whole time, let's
             // try to attribute it to the goroutine. (e.g. GC sweeps are here.)
-            g = s.gs[ev.Goroutine()];
+            var evalᴛ23 = ev.Goroutine();
+            g = s.gs[evalᴛ23];
             if (g != nil) {
-                s.rangesP[new rangeP(id: r.Scope.Proc(), name: r.Name)] = ev.Goroutine();
+                var evalᴛ24 = r.Scope.Proc();
+                var evalᴛ25 = ev.Goroutine();
+                s.rangesP[new rangeP(id: evalᴛ24, name: r.Name)] = evalᴛ25;
             }
             break;
         }}
@@ -520,11 +553,13 @@ public static void Event(this ref Summarizer s, ж<ΔEvent> ev) {
         }
         if (ev.Kind() == EventRangeActive) {
             var ts = g.lastRangeTime[r.Name]; if (ts != 0) {
-                g.RangeTime[r.Name] += s.syncTs.Sub(ts);
+                var evalᴛ26 = s.syncTs.Sub(ts);
+                g.RangeTime[r.Name] += evalᴛ26;
             }
             g.lastRangeTime[r.Name] = s.syncTs;
         } else {
-            g.lastRangeTime[r.Name] = ev.Time();
+            var evalᴛ27 = ev.Time();
+            g.lastRangeTime[r.Name] = evalᴛ27;
         }
         break;
     }
@@ -533,7 +568,8 @@ public static void Event(this ref Summarizer s, ж<ΔEvent> ev) {
         ж<GoroutineSummary> g = default;
         switch (r.Scope.Kind) {
         case var ᴛ2 when ᴛ2 == ResourceGoroutine: {
-            g = s.gs[r.Scope.Goroutine()];
+            var evalᴛ28 = r.Scope.Goroutine();
+            g = s.gs[evalᴛ28];
             break;
         }
         case var ᴛ2 when ᴛ2 == ResourceProc: {
@@ -555,13 +591,16 @@ public static void Event(this ref Summarizer s, ж<ΔEvent> ev) {
         if (ts == 0) {
             break;
         }
-        g.RangeTime[r.Name] += ev.Time().Sub(ts);
+        var evalᴛ29 = ev.Time();
+        var evalᴛ30 = evalᴛ29.Sub(ts);
+        g.RangeTime[r.Name] += evalᴛ30;
         delete(g.lastRangeTime, r.Name);
         break;
     }
     // Handle user-defined regions.
     case var ᴛ when ᴛ == EventRegionBegin: {
-        var g = s.gs[ev.Goroutine()];
+        var evalᴛ31 = ev.Goroutine();
+        var g = s.gs[evalᴛ31];
         var r = ev.Region();
         var region = Ꮡ(new UserRegionSummary(
             Name: r.Type,
@@ -569,15 +608,16 @@ public static void Event(this ref Summarizer s, ж<ΔEvent> ev) {
             Start: ev,
             GoroutineExecStats: g.snapshotStat(ev.Time())
         ));
-        g.activeRegions = builtin.append(g.activeRegions, region);
+        g.activeRegions = append(g.activeRegions, region);
         // Associate the region and current goroutine to the task.
         var task = s.getOrAddTask(r.Task);
-        task.Regions = builtin.append(task.Regions, region);
+        task.Regions = append(task.Regions, region);
         task.Goroutines[g.ID] = g;
         break;
     }
     case var ᴛ when ᴛ == EventRegionEnd: {
-        var g = s.gs[ev.Goroutine()];
+        var evalᴛ32 = ev.Goroutine();
+        var g = s.gs[evalᴛ32];
         var r = ev.Region();
         ж<UserRegionSummary> sd = default;
         var regionStk = g.activeRegions; if (len(regionStk) > 0) {
@@ -593,11 +633,11 @@ public static void Event(this ref Summarizer s, ж<ΔEvent> ev) {
             // Associate the region and current goroutine to the task.
             var task = s.getOrAddTask(r.Task);
             task.Goroutines[g.ID] = g;
-            task.Regions = builtin.append(task.Regions, sd);
+            task.Regions = append(task.Regions, sd);
         }
         sd.GoroutineExecStats = g.snapshotStat(ev.Time()).sub(sd.GoroutineExecStats);
         sd.End = ev;
-        g.Regions = builtin.append(g.Regions, sd);
+        g.Regions = append(g.Regions, sd);
         break;
     }
     // Handle tasks and logs.
@@ -606,7 +646,9 @@ public static void Event(this ref Summarizer s, ж<ΔEvent> ev) {
         var t = ev.Task();
         var task = s.getOrAddTask(t.ID);
         task.Name = t.Type;
-        task.Goroutines[ev.Goroutine()] = s.gs[ev.Goroutine()];
+        var evalᴛ33 = ev.Goroutine();
+        var evalᴛ34 = ev.Goroutine();
+        task.Goroutines[evalᴛ33] = s.gs[evalᴛ34];
         if (ev.Kind() == EventTaskBegin) {
             task.Start = ev;
         } else {
@@ -618,7 +660,7 @@ public static void Event(this ref Summarizer s, ж<ΔEvent> ev) {
         if (t.Parent != NoTask && task.Parent == nil) {
             var parent = s.getOrAddTask(t.Parent);
             task.Parent = parent;
-            parent.Children = builtin.append(parent.Children, task);
+            parent.Children = append(parent.Children, task);
         }
         break;
     }
@@ -627,13 +669,15 @@ public static void Event(this ref Summarizer s, ж<ΔEvent> ev) {
         // Just add the log to the task. We'll create the task if it
         // doesn't exist (it's just been mentioned now).
         var task = s.getOrAddTask(log.Task);
-        task.Goroutines[ev.Goroutine()] = s.gs[ev.Goroutine()];
-        task.Logs = builtin.append(task.Logs, ev);
+        var evalᴛ35 = ev.Goroutine();
+        var evalᴛ36 = ev.Goroutine();
+        task.Goroutines[evalᴛ35] = s.gs[evalᴛ36];
+        task.Logs = append(task.Logs, ev);
         break;
     }}
 }
 
-internal static ж<UserTaskSummary> getOrAddTask(this ref Summarizer s, TaskID id) {
+internal static ж<UserTaskSummary> getOrAddTask⁔(/*this*/ ref Summarizer s, TaskID id) {
     var task = s.tasks[id];
     if (task == nil) {
         task = Ꮡ(new UserTaskSummary(ID: id, Goroutines: new map<GoID, ж<GoroutineSummary>>()));
@@ -644,12 +688,12 @@ internal static ж<UserTaskSummary> getOrAddTask(this ref Summarizer s, TaskID i
 
 // Finalize indicates to the summarizer that we're done processing the trace.
 // It cleans up any remaining state and returns the full summary.
-public static ж<Summary> ΔFinalize(this ref Summarizer s) {
+internal static ж<Summary> ΔFinalize⁔(/*this*/ ref Summarizer s) {
     foreach (var (_, g) in s.gs) {
         g.finalize(s.lastTs, nil);
 
         // Sort based on region start time.
-        slices.SortFunc(g.Regions, (ж<UserRegionSummary> a, ж<UserRegionSummary> b) => {
+        slices.SortFunc(g.Regions, [GoFunc("(*Summarizer).Finalize.func1")] (ж<UserRegionSummary> a, ж<UserRegionSummary> b) => {
             var x = a.Start;
             var y = b.Start;
             if (x == nil) {
@@ -683,7 +727,7 @@ internal partial struct RelatedGoroutinesV2_unblockEdge /*dyn*/ {
 // RelatedGoroutinesV2 finds a set of goroutines related to goroutine goid for v2 traces.
 // The association is based on whether they have synchronized with each other in the Go
 // scheduler (one has unblocked another).
-public static map<GoID, EmptyStruct> RelatedGoroutinesV2(slice<ΔEvent> events, GoID goid) {
+public static map<GoID, EmptyStruct> RelatedGoroutinesV2(slice<Event> events, GoID goid) {
     var unblockEdgesᴷ = new stackAppend<RelatedGoroutinesV2_unblockEdge>();
 
     slice<RelatedGoroutinesV2_unblockEdge> unblockEdges = default;
@@ -705,7 +749,7 @@ public static map<GoID, EmptyStruct> RelatedGoroutinesV2(slice<ΔEvent> events, 
         if (old == @new || old != GoWaiting) {
             continue;
         }
-        unblockEdges = builtin.append(unblockEdgesᴷ, unblockEdges, new RelatedGoroutinesV2_unblockEdge(
+        unblockEdges = append(unblockEdgesᴷ, unblockEdges, new RelatedGoroutinesV2_unblockEdge(
             @operator: ev.Goroutine(),
             operand: id
         ));

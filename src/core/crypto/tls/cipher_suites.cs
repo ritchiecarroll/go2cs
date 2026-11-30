@@ -18,7 +18,7 @@ using fmt = fmt_package;
 using hash = hash_package;
 using cpu = go.@internal.cpu_package;
 using runtime = runtime_package;
-/* blank import: unsafe_package (side effects only; no using emitted — a `using _` alias hijacks C# discards) */ // for linkname
+/* import _ "unsafe" (nothing to initialize) */ // for linkname
 using chacha20poly1305 = vendor.golang.org.x.crypto.chacha20poly1305_package;
 using go.@internal;
 using go.crypto;
@@ -146,7 +146,7 @@ partial struct cipherSuite {
     internal Func<slice<byte>, slice<byte>, aead> aead;
 }
 
-[GoLazy] partial class lazyᴛΔcipherSuites { internal static slice<ж<cipherSuite>> ΔcipherSuites = [ // TODO: replace with a map, since the order doesn't matter.
+[GoLazy] partial class lazyᴛcipherSuites { internal static slice<ж<cipherSuite>> cipherSuites = [ // TODO: replace with a map, since the order doesn't matter.
     Ꮡ(new cipherSuite(TLS_ECDHE_RSA_WITH_CHACHA20_POLY1305_SHA256, 32, 0, 12, ecdheRSAKA, (nint)((nint)suiteECDHE | (nint)suiteTLS12), default, default, aeadChaCha20Poly1305)),
     Ꮡ(new cipherSuite(TLS_ECDHE_ECDSA_WITH_CHACHA20_POLY1305_SHA256, 32, 0, 12, ecdheECDSAKA, (nint)((nint)(UntypedInt)(suiteECDHE | suiteECSign) | (nint)suiteTLS12), default, default, aeadChaCha20Poly1305)),
     Ꮡ(new cipherSuite(TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256, 16, 0, 4, ecdheRSAKA, (nint)((nint)suiteECDHE | (nint)suiteTLS12), default, default, aeadAESGCM)),
@@ -463,16 +463,16 @@ partial struct prefixNonceAEAD {
     internal cipher.AEAD aead;
 }
 
-internal static nint NonceSize(this ref prefixNonceAEAD f) { return aeadNonceLength - noncePrefixLength; }
-internal static nint Overhead(this ref prefixNonceAEAD f) { return f.aead.Overhead(); }
-internal static nint explicitNonceLen(this ref prefixNonceAEAD f) { return f.NonceSize(); }
+internal static nint NonceSize⁔(/*this*/ ref prefixNonceAEAD f) { return aeadNonceLength - noncePrefixLength; }
+internal static nint Overhead⁔(/*this*/ ref prefixNonceAEAD f) { return f.aead.Overhead(); }
+internal static nint explicitNonceLen⁔(/*this*/ ref prefixNonceAEAD f) { return f.NonceSize(); }
 
-internal static slice<byte> Seal(this ref prefixNonceAEAD f, slice<byte> @out, slice<byte> nonce, slice<byte> plaintext, slice<byte> additionalData) {
+internal static slice<byte> Seal⁔(/*this*/ ref prefixNonceAEAD f, slice<byte> @out, slice<byte> nonce, slice<byte> plaintext, slice<byte> additionalData) {
     copy(f.nonce[4..], nonce);
     return f.aead.Seal(@out, f.nonce[..], plaintext, additionalData);
 }
 
-internal static (slice<byte>, error) Open(this ref prefixNonceAEAD f, slice<byte> @out, slice<byte> nonce, slice<byte> ciphertext, slice<byte> additionalData) {
+internal static (slice<byte>, error) Open⁔(/*this*/ ref prefixNonceAEAD f, slice<byte> @out, slice<byte> nonce, slice<byte> ciphertext, slice<byte> additionalData) {
     copy(f.nonce[4..], nonce);
     return f.aead.Open(@out, f.nonce[..], ciphertext, additionalData);
 }
@@ -484,11 +484,11 @@ partial struct xorNonceAEAD {
     internal cipher.AEAD aead;
 }
 
-internal static nint NonceSize(this ref xorNonceAEAD f) { return 8; } // 64-bit sequence number
-internal static nint Overhead(this ref xorNonceAEAD f) { return f.aead.Overhead(); }
-internal static nint explicitNonceLen(this ref xorNonceAEAD f) { return 0; }
+internal static nint NonceSize⁔(/*this*/ ref xorNonceAEAD f) { return 8; } // 64-bit sequence number
+internal static nint Overhead⁔(/*this*/ ref xorNonceAEAD f) { return f.aead.Overhead(); }
+internal static nint explicitNonceLen⁔(/*this*/ ref xorNonceAEAD f) { return 0; }
 
-internal static slice<byte> Seal(this ref xorNonceAEAD f, slice<byte> @out, slice<byte> nonce, slice<byte> plaintext, slice<byte> additionalData) {
+internal static slice<byte> Seal⁔(/*this*/ ref xorNonceAEAD f, slice<byte> @out, slice<byte> nonce, slice<byte> plaintext, slice<byte> additionalData) {
     foreach (var (i, b) in range(nonce)) {
         f.nonceMask[4 + i] ^= (byte)(b);
     }
@@ -500,7 +500,7 @@ internal static slice<byte> Seal(this ref xorNonceAEAD f, slice<byte> @out, slic
     return result;
 }
 
-internal static (slice<byte>, error) Open(this ref xorNonceAEAD f, slice<byte> @out, slice<byte> nonce, slice<byte> ciphertext, slice<byte> additionalData) {
+internal static (slice<byte>, error) Open⁔(/*this*/ ref xorNonceAEAD f, slice<byte> @out, slice<byte> nonce, slice<byte> ciphertext, slice<byte> additionalData) {
     foreach (var (i, b) in range(nonce)) {
         f.nonceMask[4 + i] ^= (byte)(b);
     }
@@ -598,15 +598,15 @@ partial struct cthWrapper {
     internal constantTimeHash h;
 }
 
-internal static nint Size(this ref cthWrapper c) { return c.h.Size(); }
-internal static nint BlockSize(this ref cthWrapper c) { return c.h.BlockSize(); }
-internal static void Reset(this ref cthWrapper c) { c.h.Reset(); }
-internal static (nint, error) Write(this ref cthWrapper c, slice<byte> p) { return c.h.Write(p); }
-internal static slice<byte> Sum(this ref cthWrapper c, slice<byte> b) { return c.h.ConstantTimeSum(b); }
+internal static nint Size⁔(/*this*/ ref cthWrapper c) { return c.h.Size(); }
+internal static nint BlockSize⁔(/*this*/ ref cthWrapper c) { return c.h.BlockSize(); }
+internal static void Reset⁔(/*this*/ ref cthWrapper c) { c.h.Reset(); }
+internal static (nint, error) Write⁔(/*this*/ ref cthWrapper c, slice<byte> p) { return c.h.Write(p); }
+internal static slice<byte> Sum⁔(/*this*/ ref cthWrapper c, slice<byte> b) { return c.h.ConstantTimeSum(b); }
 
 internal static Func<hash.Hash> newConstantTimeHash(Func<hash.Hash> h) {
     boring.Unreachable();
-    return () => new cthWrapperжHash(Ꮡ(new cthWrapper(h()._<constantTimeHash>())));
+    return [GoFunc("newConstantTimeHash.func1")] () => new cthWrapperжHash(Ꮡ(new cthWrapper(h()._<constantTimeHash>())));
 }
 
 // tls10MAC implements the TLS 1.0 MAC function. RFC 2246, Section 6.2.3.
@@ -652,7 +652,7 @@ internal static ж<cipherSuite> mutualCipherSuite(slice<uint16> have, uint16 wan
 }
 
 internal static ж<cipherSuite> cipherSuiteByID(uint16 id) {
-    foreach (var (_, cipherSuite) in range(ΔcipherSuites)) {
+    foreach (var (_, cipherSuite) in range(cipherSuites)) {
         if (cipherSuite.id == id) {
             return cipherSuite;
         }

@@ -71,14 +71,14 @@ call-argument path under builtin `new`'s UNNAMED parameter — an EMPTY lift nam
 (mirroring the composite-literal and hpke map-value lifts), so the declaration, the `@new<…>` type
 argument, the `GoImplement` recordings, and the pointer-adapter names all resolve through
 `liftedTypeMap`:
-<!-- source: src/core/go/internal/gccgoimporter/parser.cs:531-534, 554 -->
+<!-- source: src/core/go/internal/gccgoimporter/parser.cs:531-554 -->
 ```csharp
 partial struct reservedᴛ1 /*dyn*/ {
-    /*embed*/ public global::go.go.types_package.ΔType Type;
+    /*embed*/ public global::go.go.types_package.Type Type;
 }
 internal static ж<reservedᴛ1> reserved = @new<reservedᴛ1>();
 …
-        p.typeList[n] = new reservedᴛ1жΔType(reserved);
+        p.typeList[n] = new reservedᴛ1жType(reserved);
 ```
 and `visitStructType` itself falls back to the generic `"type"` when a lift arrives with an empty
 name (the FUNCTION-LOCAL `x := new(struct{…})` form still reaches it through the unnamed-parameter
@@ -518,7 +518,7 @@ records an interface pair from a type's *use*, and that use can be entirely impl
 os/signal's test does `cmd.Stdout = &buf`, whose os/exec field type is `io.Writer`, so
 `package_test_info.cs` carries
 
-<!-- source: src/core/flag/package_test_info.cs:27 -->
+<!-- source: src/core/flag/package_test_info.cs:25 -->
 ```csharp
 [assembly: GoImplement<strings_package.Builder, io_package.Writer>(Pointer = true)]
 ```
@@ -535,8 +535,8 @@ alias TARGET has, so the *same* three token-match arms above decide both, with n
 keep in sync. Only the record's generic argument list is scanned (first `<` to last `>`, so a nested
 `ж<…>` argument is covered whole) — an attribute's `(Pointer = true)` / `(ValueType = "…")` payload is
 metadata, and the `ValueType` is a string, not a reference. Additive as before, and the manifest's
-dependency list stays import-derived. This is what lets **os/signal** validate (its `TestCtrlBreak`,
-1/1 vs `go test`). Guarded by `TestAliasReferenceImportsMatchesConversionRecordPackages`,
+dependency list stays import-derived. This is what lets **os/signal** validate (its `TestCtrlBreak`
+agrees with `go test`). Guarded by `TestAliasReferenceImportsMatchesConversionRecordPackages`,
 `TestAliasReferenceImportsMatchesConversionRecordQualifierShapes` and
 `TestAliasReferenceImportsIgnoresConversionRecordAttributePayload`.
 
@@ -738,8 +738,8 @@ method would forward to `recvᴛ.<Func>_<name>.F()` (CS0120/CS1061, met in Burnt
 `TestEncodeAnonymousNoStructField`). The interface lift therefore records its stamp exactly as the struct lift does:
 
 <!-- illustration: the two strings the guard asserts, the declaration and its record:
-     src/go2cs/internalTestLocalInterfaceStamp_test.go:88 `internal partial interface TestLocalEmbeddedInterface_Inner`
-     and :102 `[GoLocalName("Inner")] partial interface TestLocalEmbeddedInterface_Inner {}` -->
+     src/go2cs/internalTestLocalInterfaceStamp_test.go:84 `internal partial interface TestLocalEmbeddedInterface_Inner`
+     and :98 `[GoLocalName("Inner")] partial interface TestLocalEmbeddedInterface_Inner {}` -->
 ```csharp
 internal partial interface TestLocalEmbeddedInterface_Inner /*dyn*/ {
 …
@@ -806,6 +806,367 @@ Seeding from the declaration is what keeps the name unique per var, as `readers�
 `main.go` places a function declaration before the var — the dropped-declaration form — and
 `varfirst.go` declares the var first — the panic form.)
 
+## A struct value moves between a named type, an unnamed type and a second lift of the unnamed type
+Go lets a struct value move between two struct types with identical fields: an explicit conversion is always
+legal, the value is ASSIGNABLE with nothing written when at least one side is unnamed, and the two compare with
+`==` and `!=`. C# has two unrelated types wherever Go has two declarations: a named struct is its own
+`partial struct`, and an unnamed struct type is LIFTED to a generated one (see *Lifted function-local types*
+above). Every such move binds a conversion operator that go2cs-gen writes from a
+`[assembly: GoImplicitConv<Source, Target>]` record in `package_info.cs`; the converter's part is to record the
+pair at every place Go assigns the value, and to write a cast at the two places C# will not apply the operator
+by itself.
+
+<!-- source: src/tests/Behavioral/ForeignAndUnnamedStructConversion/main.go:57, 98, 188 -->
+```go
+func made() hertz { return hertz(lib.Middle()) }
+…
+func convLocal(h hertz) int       { x := struct{ Hz int }(h); x.Hz++; return x.Hz + h.Hz }
+…
+func sameLocal(a struct{ Hz int }, h hertz) (bool, bool)       { return a == h, h != a }
+```
+
+<!-- source: src/tests/Behavioral/ForeignAndUnnamedStructConversion/main.cs.target:34-85 -->
+```csharp
+internal static hertz made() { return (hertz)lib.Middle(); }
+…
+internal static nint convLocal(hertz h) {
+    var x = (convLocal_x)h;
+    x.Hz++;
+    return x.Hz + h.Hz;
+}
+```
+
+- **A conversion to an unnamed struct type is a cast to its lift.** `struct{ Hz int }(h)` is written as a call
+  and its target has no declared name, so it was emitted as a call of the lifted type's name (CS1955: a type is
+  not invocable). It reads `(convLocal_x)h`, parenthesised when a member is read off it, and the pair is recorded
+  (`structTypeLiteralConversion` in `namedUnnamedStructConversion.go`).
+- **Every place Go assigns a value records its pair.** The existing recorder covered arguments, returns and
+  `append`. A pass over the file after its declarations (`recordNamedUnnamedStructMoves`) records the rest: a
+  declaration with a type, an assignment (to a variable, a field, an element, a map entry or through a pointer),
+  a composite literal's field, element, key and value, a map index and `delete`, a channel send and receive,
+  the comma-ok forms, a call's several results, a `range` clause that assigns, and a package variable's
+  initializer. The pass runs after the declarations because a lift's name is not final until the file's
+  declarations have all been visited. A pair is recorded in the direction of the move, and once per pair.
+- **A comparison casts the unnamed operand to the named type.** With a record in each direction C# finds two
+  user-defined `==` candidates for `a == h` (CS9342), so the unnamed side is cast: `(hertz)a == h`. A `switch`
+  whose tag and case value are one of each does the same in its `when` clause.
+
+<!-- source: src/tests/Behavioral/ForeignAndUnnamedStructConversion/main.cs.target:249-596 -->
+```csharp
+internal static (bool, bool) sameLocal(anonBox_V a, hertz h) { return ((hertz)a == h, h != (hertz)a); }
+…
+internal static nint caseLocal(anonBox_V a, hertz h) {
+    switch (h) {
+    case var ᴛ when ᴛ == (hertz)a: {
+        return 1;
+    }}
+
+    return 0;
+}
+```
+
+- **A FOREIGN named source converts to a LOCAL struct through an operator the local type hosts.** `hertz(p)`
+  where `p` is another package's `lib.Pitch`: an operator must be declared in one of its two operand types and
+  a referenced assembly's type cannot be reopened, so `ImplicitConvGenerator` declares it in the local target and
+  names the source by its QUALIFIED name. Two packages that each declare a `Pitch` are two records and get an
+  operator each (they were one by simple name: CS0030 at the second). The source named bare was CS0246.
+
+<!-- source: src/tests/Behavioral/ForeignAndUnnamedStructConversion/package_info.cs:46, 49-50, 66, 72 -->
+```csharp
+[assembly: GoImplicitConv<anonBox_V, hertz>]
+…
+[assembly: GoImplicitConv<hertz, anonBox_V>]
+[assembly: GoImplicitConv<hertz, convLocal_x>]
+…
+[assembly: GoImplicitConv<lib.Pitch, hertz>]
+…
+[assembly: GoImplicitConv<other.Pitch, hertz>]
+```
+
+### Two lifts of one unnamed type
+The same unnamed struct type written in two places is ONE Go type. The lifter gives both places one C# type when
+they are in one function, or when the second is written below a signature or package-level declaration that
+already registered its lift. It makes TWO when a function's own slot takes its value from a declaration BELOW
+it (a later function's result or parameter, a later type's field, a later alias). The value then moves between
+two C# types with nothing written in Go, exactly as a named and an unnamed value do, so the same pass records
+the pair (`recordStructLiftMove`), and a comparison or `switch` casts one operand to the other's lift
+(`structLiftComparisonCast`). Where the lifter already made one type there is no move between two types and
+nothing is recorded; the converter's unit matrix holds six such one-lift forms to no record.
+
+<!-- source: src/tests/Behavioral/ForeignAndUnnamedStructConversion/main.go:542-546, 618-622, 642-645 -->
+```go
+func liftVar() int {
+	var x struct{ Bpm int } = laterTempo()
+	x.Bpm++
+	return x.Bpm + laterTempo().Bpm
+}
+…
+func liftCompare(bpm int) (bool, bool) {
+	var x struct{ Bpm int }
+	x.Bpm = bpm
+	return x == laterTempo(), laterTempo() != x
+}
+…
+func laterTempo() (r struct{ Bpm int }) {
+	r.Bpm = 60
+	return
+}
+```
+
+<!-- source: src/tests/Behavioral/ForeignAndUnnamedStructConversion/main.cs.target:688-842 -->
+```csharp
+internal static nint liftVar() {
+    liftVar_x x = laterTempo();
+    x.Bpm++;
+    return x.Bpm + laterTempo().Bpm;
+}
+…
+internal static (bool, bool) liftCompare(nint bpm) {
+    liftCompare_x x = default;
+    x.Bpm = bpm;
+    return (x == (liftCompare_x)laterTempo(), (liftCompare_x)laterTempo() != x);
+}
+…
+internal static laterTempo_r /*r*/ laterTempo() {
+    laterTempo_r r = default;
+
+    r.Bpm = 60;
+    return r;
+}
+```
+
+<!-- source: src/tests/Behavioral/ForeignAndUnnamedStructConversion/package_info.cs:54, 60 -->
+```csharp
+[assembly: GoImplicitConv<laterTempo_r, liftCompare_x>]
+…
+[assembly: GoImplicitConv<laterTempo_r, liftVar_x>]
+```
+
+(Guarded by the `ForeignAndUnnamedStructConversion` behavioral test, three packages whose output is compared with
+Go's, by `TestEachNamedUnnamedStructMoveRecordsItsConversion` in the converter, one package per site, and by the
+`ForeignStructSourceConversionTests` generator tests.)
+
+**Limits, each loud (a C# compile error, never a wrong value):**
+<!-- 2026-11-23 .5 docs pass (P1), UX-7: process term moved out of visible text: the repros are in docs/phase4/probes/p2-struct-lift-neighbours, with the findings ledger row of
+     2026-11-15 (docs/phase4/BOARD-next-validation-candidates.md). -->
+
+- two lifts in two FILES of one package record nothing (CS0029): a lift's name is known per file;
+- the unnamed type behind a pointer, slice, map or channel, `*struct{…}` against a second lift's pointer: no
+  operator converts `ж<A>` to `ж<B>`, and the cure is one lift, in the lifter;
+- an exported package-level declaration that reuses an unexported declaration's lift in one file
+  (CS0050/CS0052/CS0053: the reused lift is less accessible than the member that names it).
+
+<!-- one lift per anonymous type across a package's files: recorded declared accessibility, 2026-11-20 -->
+A site that needs a public type reuses a registered lift when that lift was
+declared public, read from the access modifier recorded at its declaration (`liftDeclaredPublic`),
+so an exported function's anonymous result and the exported fields that repeat its type share one
+lift, across the package's files. Guarded by `AnonLiftOnePerType`:
+
+<!-- source: src/tests/Behavioral/AnonLiftOnePerType/lib/a.cs:37-39, 44-46 -->
+```csharp
+public partial struct Pair_R0 /*dyn*/ {
+    public nint X, Y;
+}
+…
+partial struct Box {
+    public Pair_R0 P;
+}
+```
+
+The later file `lib/b.cs` declares `Box2` with `public Pair_R0 Q;`, the same lift.
+
+The residual: when the first lift of a type is internal and a later exported site needs it public,
+the later site still mints its own public lift: two C# types for one Go type, which fails to
+compile only where a value crosses from one to the other.
+
+An unnamed struct inside a FUNC type (a variable, field, parameter or result of func type, or a named func type)
+gets no lift at all and the conversion stops with `Unresolved dynamic struct type`; a declared function taken as
+a value and a called func literal convert.
+
+## A struct conversion between two types of OTHER packages calls a generated function
+Go converts `lib.Pitch(o)`, with `o` an `other.Pitch`, because the two struct types have identical fields. In C#
+each is a `partial struct` of its own assembly, a conversion operator must be declared by one of its two types, and
+this package can reopen neither, so the cast the converter writes for a named target binds nothing (CS0030). The
+pair is recorded as `[assembly: GoImplicitConv<other.Pitch, lib.Pitch>]` like any other, and go2cs-gen, seeing
+both sides in referenced assemblies, writes one static function in this package's class instead of an operator.
+It is named as Go names the target, the package's class name without its suffix, the alias dot, then the type,
+and the site calls it:
+
+<!-- source: src/tests/Behavioral/ForeignPairStructConversion/main.go:79 -->
+```go
+fmt.Println("overloads:", lib.Pitch(o).Hz, lib.Pitch(twin).Hz, lib.Pitch(other.Tagged{Hz: 55}).Hz)
+```
+
+<!-- source: src/tests/Behavioral/ForeignPairStructConversion/main.cs:59 -->
+```csharp
+fmt.Println("overloads:", libꓸPitch(o).Hz, libꓸPitch(twin).Hz, libꓸPitch(new other.Tagged(Hz: 55)).Hz);
+```
+
+<!-- illustration: go2cs-gen output, written into Generated/ at build time and not committed -->
+```csharp
+internal static lib.Pitch libꓸPitch(other.Pitch src) => new lib.Pitch(src.Hz);
+```
+
+A second source type for the same target overloads the name (`libꓸPitch(lib.Twin src)`), and two types of ONE
+foreign package are as closed as two of two. The function's name is derived on both sides from the type itself,
+not from the file's import alias, so a file that imports `lib` as `l` still calls `libꓸPitch`. The operand is
+evaluated once, and, as for every conversion, a result that carries an array is cloned where it is transferred
+(*A conversion copies its operand* below).
+
+The route is taken only where the function can be written and nothing else converts. Each limit keeps today's
+cast and its compile error, so none is silent:
+
+- a type written over another named type, `type Tag other.Pitch`, converts from that base through its own
+  operator and keeps the cast;
+- a generic type on either side;
+- an unexported field on either side (CS0030): it is `internal` to its own assembly, out of this package's reach
+  in C# as it is by name in Go;
+- a field whose type holds an unnamed struct type: each package lifts its own C# type for it, and the function
+  would need a second conversion per field;
+- two target types of one name in two packages of one name (`a/lib.Pitch` and `b/lib.Pitch`), each converted
+  from the same source type in one package: both functions are `libꓸPitch` with one parameter type (CS0111).
+
+(Guarded by the `ForeignPairStructConversion` behavioral test, three packages whose output is compared with Go's,
+by `TestAStructConversionBetweenTwoForeignTypesCallsItsFunction` in the converter, one package per site, and by
+the `ForeignPairStructConversionTests` generator tests.)
+
+## A conversion copies its operand
+Go converts a COPY: after `c := chord(lc)` a write to `c.Notes`, or to an array inside a nested struct field,
+does not reach `lc`. A fixed array is a golib `array<T>` over a shared backing store, and every operator a
+struct conversion binds (go2cs-gen's field-wise operator, or its function for two foreign types) builds the result
+from the operand's fields, so the backing would be shared. Where the operand is existing storage (an identifier,
+selector, index or dereference) whose type carries an array, the conversion reads that storage, and the copy is
+taken ONCE, where the converted value is transferred: an assignment, a return, a send or a composite-literal
+element clones the result, as it clones any value (`exprReadsValueNeedingClone`). A conversion consumed by a read
+(a value-receiver call, an index) is not transferred and copies nothing; passed as an argument, it is copied by
+the parameter, as any argument is. A call result or a composite literal is reachable by no other name and is
+converted as it is.
+
+<!-- source: src/tests/Behavioral/StructConversionCopy/main.go:44-45, 96 -->
+```go
+c := chord(lc)
+c.Notes[0], c.In.V[1] = 9, 8
+…
+n := notes(raw)
+```
+
+<!-- source: src/tests/Behavioral/StructConversionCopy/main.cs:42, 84 -->
+```csharp
+var c = ((chord)lc).ΔClone();
+…
+var n = ((notes)raw).Clone();
+```
+
+A defined type written over another named struct, `type Counts counts`, converts through go2cs-gen's inherited
+wrapper, whose two operators with that base already copy (`[GoValueClone("Value")]`, the `ConversionCopy` of
+go2cs-gen's `InheritedTypeTemplate`); that pair takes no clone at the transfer, so the value is copied once. A
+named ARRAY wrapper's operators hand the array over, so its conversions keep the clone at the transfer.
+
+(Guarded by the `StructConversionCopy` behavioral test, twelve routes in three packages whose output is compared
+with Go's, and by `TestAStructConversionOfExistingStorageCopiesItsArrays` in the converter, one package per site.)
+
+An array reached only through an EMBEDDED struct is cloned the same way. The embed is an inline field, so a C# struct
+copy copies the embed, but the array inside it still shares its backing store. `typeNeedsValueClone` walks embedded
+value fields, so the struct is stamped with the embed's member and every copy site clones it:
+
+<!-- source: src/tests/Behavioral/EmbeddedArrayCopy/main.go:57, 62 -->
+```go
+c := le
+…
+e := emb(le)
+```
+
+<!-- source: src/tests/Behavioral/EmbeddedArrayCopy/main.cs:51, 55 -->
+```csharp
+var c = le.ΔClone();
+…
+var e = ((emb)le).ΔClone();
+```
+
+The stamp is `[GoValueClone("Inner")] internal partial struct emb {}`. An embedded POINTER is shared in Go too and
+takes nothing. (Guarded by the `EmbeddedArrayCopy` behavioral test, ten routes in three packages, and by
+`TestAStructCarryingAnArrayThroughAnEmbedCopiesIt` in the converter.)
+
+A ZERO-LENGTH array holds no element, so a copy that shares its empty backing store cannot be told from one that does
+not. A field of type `[0]T` is therefore no reason to clone a struct and no member of its stamp: syscall's
+`InotifyEvent` (`Name [0]uint8`, the flexible-array member) takes no `[GoValueClone]`, and `Sysinfo_t`'s list names
+`Loads`, `Pad_cgo_0` and `Pad_cgo_1` but not `X_f`. An embedded `[0]func()`, the marker that makes a struct
+uncomparable, is skipped the same way. A bare `[0]T` value still takes its own `.Clone()` where Go copies it.
+(Guarded by `TestAZeroLengthArrayFieldTakesNoClone` in the converter.)
+
+<a id="a-methodless-named-func-type-renders-as-its-base-delegate"></a>
+## Every defined func type declares its own delegate
+
+A defined func type, `type F func(string) error`, is a Go type of its own: `%T` prints `main.F`, reflect's
+`Name()` is `"F"`, and an interface holding an `F` does not hold a `func(string) error`, so
+`i.(func(string) error)` fails and a type switch with both cases takes the `F` case. Every defined func type
+therefore declares a C# delegate of its own, whether or not it has methods, and every reference names it:
+
+<!-- illustration: not converter output -->
+```csharp
+public delegate error F(@string _);
+
+F f = (@string _Δp0) => default;
+var (_, isF) = i._<F>(ᐧ);                       // true
+var (_, isPlain) = i._<Func<@string, error>>(ᐧ); // false, as in Go
+```
+
+Go assigns a defined func type and its unnamed signature to each other implicitly. C# has no conversion
+between two delegate types, so the value is converted through golib's `NilSafeDelegateConversion<TTarget,
+TSource>`, which returns null for a nil value as Go's assignment does. Every assignment site takes it: an
+assignment (`a = plain`), a declaration with a type (`var a F = plain`), a result (`return plain`), a call
+argument, a struct-literal field, a slice or array literal element (`[]F{plain}`), a keyed map, array or slice
+element (`map[string]F{"a": plain}`), an `append` element, a channel send (`ch <- plain`), and a conversion either
+way (`F(plain)`, `(func(string) error)(f)`). A func literal and a method group convert to the delegate natively and
+are left as they are; a method expression, `(*node).add`, is a cast of its method group to the unnamed delegate, so
+it reaches a defined func type through that type's constructor, `new handler((Func<ж<node>, nint, nint>)(…))`.
+
+Two sites need more than a wrap. A multi-value call deconstructed into existing variables, `ctx, cancel =
+context.WithTimeout(ctx, d)` with `var cancel func()`, cannot convert inside a C# tuple deconstruction, so that
+element deconstructs into a temporary and is assigned, converted, after the statement. A deferred call through a
+defined-func-type value, `defer release(err)`, hands the value to golib's `defer`, whose overloads take `Action<…>`
+and `Func<…>`, so the value converts to its underlying signature's delegate:
+
+<!-- illustration: not converter output -->
+```csharp
+F a = NilSafeDelegateConversion<F, Func<@string, error>>(plain);
+Func<@string, error> b = NilSafeDelegateConversion<Func<@string, error>, F>(f);
+ch.ᐸꟷ(NilSafeDelegateConversion<F, Func<@string, error>>(plain));
+
+(n, var cancelᴛ1) = pairF();
+cancel = NilSafeDelegateConversion<Func<@string, error>, F>(cancelᴛ1);
+defer(NilSafeDelegateConversion<Func<@string, error>, F>(f), (@string)"deferred", ref ᒐ);
+```
+
+At a generic callee's func parameter (`count[T any](p func(T) bool, v T)`) the value converts to the parameter
+as the call instantiates it, `Func<nint, bool>`, from which C# also infers `T`. A `:=` local declared from a
+method group keeps the unnamed delegate Go gives it (`var expR = expandRef;`); the self-referential
+`type stateFn func(*machine) stateFn` is the exception, since its signature has no finite structural form, and
+its local is declared `stateFn` ([the bare-function-value rule](value-receiver-delegates.md#a-bare-function-value-in--takes-its-named-delegate-type-not-var)).
+An assignment to such a local compares what the local renders as, so `state = state(m)` needs no conversion.
+
+A func type declared inside a function body is lifted to member level, as every other local type kind is: C#
+declares no delegate in a method body. It is named `<func>_<name>` and carries its Go name in `[GoLocalName]`,
+so reflection prints `main.aFunc`:
+
+<!-- illustration: not converter output -->
+```csharp
+[GoLocalName("aFunc")] internal delegate nint grouped_aFunc(nint x);
+```
+
+(Guarded by the `DefinedFuncTypeIdentity` behavioral test: `%T`, `Name()`, `String()` and `Kind()` of a
+defined func type, a typed nil, another package's defined func type, a type with methods, an alias and the
+unnamed signature; the assertion and the type switch; and every assignment site above, both ways, against a
+second package's type too, including the tuple, the deferred call and the keyed method expressions the converted
+standard library first showed (database/sql, net/http, internal/fuzz, internal/trace), output-compared with Go. The converter tests `TestTypeSwitchNamedFuncCase`,
+`TestLocalFuncTypeLiftedUnderComments` and `TestMethodlessFuncTypeNameNeverTypesALocal` pin the case labels, the
+lift and the method-group local.)
+
+<!-- HISTORY, before 2026-11-23: a defined func type with no methods was rendered as its base delegate and never
+declared (methodlessNamedFuncSignature), so Go's free conversion between it and its signature was identity in
+C#. That lost the type's identity: %T, Name() and String() read the unnamed signature, the type assertion to the
+unnamed signature held, and a type switch with both cases did not compile (CS8120). The rule as it stood:
+
 ## A methodless named func type renders as its base delegate
 
 Go treats a named func type as freely interconvertible with its underlying `func(...)` when the
@@ -821,12 +1182,12 @@ A **non-generic** named func type with **no methods** is therefore rendered AS i
 delegate (`Action`/`Func<…>`) everywhere it is referenced (`getAliasQualifiedTypeName`/`getFullyQualifiedTypeName` return
 the underlying signature), and its declaration is skipped (`visitFuncType` emits only a marker
 comment). Every named↔underlying conversion becomes identity, exactly as Go models it:
-<!-- illustration: not converter output -->
-```csharp
+(note: illustration: not converter output )
+(csharp)
 // type releaseConn is a methodless func type — rendered inline as its base delegate
 internal static (ж<driverConn>, Action<error>, error) grabConn(this ж<ΔConn> Ꮡc, context.Context _) { … }
 internal static error queryDC(this ref DB db, …, Action<error> release, …) { … }
-```
+(end)
 Three exclusions keep the collapse sound — a type is left as a named delegate if any holds:
 - it **has methods** (its method set is meaningful — the `FirstClassFunctions`/`hashFunc` wrap case
   below still applies);
@@ -844,12 +1205,21 @@ Because the collapse applies at both the declaration and every reference, and to
 consistency holds across packages. One position needed a companion fix: a variadic `...Option`
 element is package-class-qualified (`main_package.Option`) for a package-local named type, which
 would mangle a collapsed delegate to `main_package.Action` (CS0426) — `variadicElementType` now
-skips the qualifier when the element collapsed. <!-- cleared 13 of database/sql's 17 errors (the whole
-named-func family + the CS1929 it masked). --> Guarded by `MethodlessFuncType` (a function returning
+skips the qualifier when the element collapsed. (note: cleared 13 of database/sql's 17 errors (the whole
+named-func family + the CS1929 it masked). ) Guarded by `MethodlessFuncType` (a function returning
 the named type, one taking the anonymous underlying, a struct field, and a tuple-deconstruction
 seam across the two); regression-checked against the self-referential (`NamedFuncTypeStateMachine`,
 unchanged), nested-reference (`FirstClassFunctions`), and variadic-param (`PublicizedFuncTypeParam`)
 cases.
+
+-->
+
+**A defined func type exports its `[GoTypeAlias]` like any other type.** A collision-renamed
+`type Filter func(...)` beside a method `Filter` (go/ast's `Filter` and `(CommentMap).Filter`; the
+`ReservedTypeMethodCollision` shape) records `[assembly: GoTypeAlias("Filter", "ΔFilter")]`, and the consumer's
+`global using astꓸFilter = go.go.ast_package.ΔFilter;` names the declared delegate. (Guarded by the `CrossPkgUser`
+extension, a cross-package `CrossPkgLib.Sift` func type colliding with a `Sift` method, output vs Go.)
+<!-- HISTORY, before 2026-11-23, when a methodless func type declared nothing:
 
 **A collapsed methodless func type must NOT export a `[GoTypeAlias]`.** When such a type is *also*
 collision-renamed — `type Filter func(...)` alongside a method `Filter` (go/ast's `Filter` vs
@@ -866,9 +1236,11 @@ collapse. (Guarded by the `CrossPkgUser` extension — a cross-package `CrossPkg
 func type colliding with a `Sift` method, named as a var type and rendered inline, output vs Go; and
 by `ReservedTypeMethodCollision` whose `[GoTypeAlias]` is now correctly absent.)
 
-When such a collapsed delegate's signature carries a parameter whose type lives in a **sub-package**
+-->
+
+When a structural delegate's signature carries a parameter whose type lives in a **sub-package**
 (an import path with a slash), the `Func<…>`/`Action<…>` rendering must qualify that type as the
-package **class**, not the namespace. The collapsed signature is produced from the Go signature's
+package **class**, not the namespace. The signature was produced from the Go signature's
 `t.String()`, which keeps the canonical import PATH inline — `func(*sync/atomic.Int32) int32`,
 `func(string, io/fs.DirEntry, error) error` (path/filepath's `WalkDirFunc`) — losing the file's import
 alias. `convertToCSFullTypeName` converted the whole slash-bearing string as one import path, dotting
@@ -885,7 +1257,7 @@ set) is byte-identical — only the func-type-subpackage-param shape moves. (Gua
 collapsed delegate carries the `sync/atomic` sub-package parameter, output-compared vs Go; the same
 shape drives path/filepath's `WalkDir`/`Walk` referencing `io/fs.DirEntry`/`FileInfo`.)
 
-A collapsed func type's **parameter list must not be double-converted**. `convertToCSFullTypeName`'s
+A func signature's **parameter list must not be double-converted**. `convertToCSFullTypeName`'s
 `func(` handler split the parameter string with `extractTypes`, then re-ran `convertToCSTypeName` over each
 result — but `extractTypes` already renders a NAMED parameter in C# form (it strips the Go name and converts
 the type). Re-feeding an already-C# `map<@string, ж<Object>>` through the `map<` arm's `splitMapKeyValue`
@@ -898,6 +1270,13 @@ converted once and stay so, just at the `extractTypes` site rather than the call
 `NamedFuncTypeMapParam` behavioral test — `type Importer func(imports map[string]*Node, path string) (pkg
 *Node, err error)` used as a function parameter, output-compared vs Go; every behavioral test re-converts unchanged,
 and an A/B reconvert of go/ast shows only that one collapsed-delegate parameter shape moving.)
+
+**An unnamed signature's delegate type renders through `iifeDelegateType`, never the string path.** Each element
+is named through `aliasedElementTypeName`, so a cross-package element keeps its file alias: `new Func<map<@string,
+ж<ast.Object>>, @string, (ж<ast.Object>, error)>(simpleImporter)`, never `go.ast.Object` (CS0234), and a
+multi-result signature's tuple carries no Go result names. A defined func type renders by its name.
+<!-- HISTORY: the paragraph below described the route for a COLLAPSED methodless named func type, which since
+2026-11-23 renders by its own name:
 
 **A collapsed methodless named func type's DELEGATE TYPE renders through `iifeDelegateType`, not the string
 path.** The double-conversion fix above kept the collapsed delegate on `convertToCSFullTypeName`'s `func(`
@@ -927,6 +1306,8 @@ extension — a package-level `simpleResolve` passed as a METHOD GROUP to `Cross
 renders `ж<CrossPkgLib.Node>` via the alias, output-compared vs Go. The single-segment producer compiles
 either way, so the byte-golden — unnamed vs Go-named result tuple — is what guards the routing; the exact
 slash-bearing CS0234/CS0123 needs a multi-segment producer like go/ast, verified by the go/doc source A/B.)
+
+-->
 
 A companion root cleared path/filepath fully: a **cross-package type ALIAS whose target lives in yet
 another package** — `os.FileInfo = fs.FileInfo` (os/types.go, target in `io/fs`) — is emitted as an
@@ -996,8 +1377,15 @@ exactly. That fixed the variadic func type as a type-ASSERTION target as a rider
 `.(func(string, ...any))` (net/http transport.go's `tLogKey` logger) previously emitted the
 unparseable `._<Action<@string, .any>>(ᐧ)` and now renders `._<Actionꓸꓸꓸ<@string, any>>(ᐧ)`.
 (Guarded by the `FuncFieldNestedTupleParam` behavioral test — builtin-typed struct fields with
-nested-func-returning-tuple params in both the anonymous and named-collapse forms plus a
+nested-func-returning-tuple params in both the anonymous and the defined forms plus a
 named-tuple-result sibling, all invoked at runtime vs Go.)
+
+A **type ASSERTION** to a defined func type asserts its own delegate: `ci.(Compressor)` with
+`type Compressor func(io.Writer) (io.WriteCloser, error)` (archive/zip's registries) renders `ci._<Compressor>()`,
+and holds only for a `Compressor`, as in Go. An unnamed func-type target renders through `getCSharpTypeName`
+(the variadic note in the next paragraph). (Guarded by the `MethodlessFuncTypeAssert` behavioral test,
+`i.(Compressor)` on a matching and a non-matching dynamic type, output-compared vs Go.)
+<!-- HISTORY, before 2026-11-23:
 
 A **type ASSERTION** whose target is a methodless func type must assert against the **collapsed
 delegate**, not the (never-emitted) name. `ci.(Compressor)` where
@@ -1010,6 +1398,14 @@ emitted (a collapsed delegate). Other assertion targets are unchanged. (Guarded 
 `MethodlessFuncTypeAssert` behavioral test — `i.(Compressor)` on a matching and a non-matching dynamic
 type, output-compared vs Go; every behavioral test re-converts unchanged, and re-converting archive/zip before and after shows only the two intended
 `_<Compressor>`/`_<Decompressor>` → `_<Func<…>>` lines.)
+
+-->
+
+An **UNINITIALIZED local `var` of an unnamed func type** renders its declared type through
+`getCSharpTypeName` → `iifeDelegateType`, whose `aliasedElementTypeName` keeps each element's `pkg.Type` alias;
+the string path mangled a slash-bearing cross-package element (go/parser's `var f func(*ast.CommentGroup,
+token.Token, int) ast.Spec` shape, CS0234). A local of a defined func type is declared with the type's name.
+<!-- HISTORY, before 2026-11-23, when go/parser's parseSpecFunction was a collapsed methodless func type:
 
 An **UNINITIALIZED local `var` of a methodless named func type** renders its declared type through the
 same structural path. `visitValueSpec`'s no-initializer branch computed the type from
@@ -1036,14 +1432,17 @@ Go. As with the delegate-routing sibling above, a single-segment/same-package pr
 so the unnamed-vs-Go-named result tuple is what guards the routing; the exact slash-bearing CS0234 needs a
 multi-segment producer like go/ast, verified by the go/parser source A/B.)
 
+-->
+
 ## Named delegate types wrap mismatched initializers
 A NAMED func-type field initialized with a value of a DIFFERENT delegate type has no implicit
 C# conversion: Go 1.23's internal/concurrent `keyHash: mapType.Hasher` fed a `hashFunc` field from a
 `Func<…>` field. The composite-literal walk resolves each element's field BY NAME (keyed-aware)
-and wraps mismatched delegate values in the target delegate's constructor —
-`keyHash: new hashFunc((~mapType).Hasher)` (the wrap splits a C# named-argument label first).
-FuncLit and nil initializers stay bare. Guarded by `FirstClassFunctions`
-(`handler`/`provider`/`registry`).
+and wraps a mismatched delegate value for the target delegate — the delegate constructor for a method
+group, `keyHash: new hashFunc((~mapType).Hasher)`, and the nil-safe conversion for any other value (see
+[A wrapped func value is nil-safe](#a-wrapped-func-value-is-nil-safe-and-a-same-delegate-value-is-not-wrapped));
+the wrap splits a C# named-argument label first. FuncLit and nil initializers stay bare. Guarded by
+`FirstClassFunctions` (`handler`/`provider`/`registry`).
 
 ## A named delegate value passed to a structural func parameter re-wraps
 The MIRROR of the argument-position named-delegate wrap: a **structural** (written-anonymous) func
@@ -1060,19 +1459,17 @@ invoke(h, 1, "a")
 ```
 <!-- illustration: not converter output -->
 ```csharp
-invoke(new Func<nint, @string, @string>(h), 1, "a");
+invoke(NilSafeDelegateConversion<Func<nint, @string, @string>, Handler>(h), 1, "a");
 ```
 
 Two argument shapes render named and take the wrap: a value whose **Go type** is a named func type
-(with methods), and a `:=` local **declared from a method group**, which the declaration emission
-types with the matching package named delegate (`HandlerFunc handler = Ꮡsc.Value.handler.ServeHTTP;`
+(with or without methods), and a `:=` local **declared from a method group**, which the declaration
+emission types with the matching package named delegate (`HandlerFunc handler = Ꮡsc.Value.handler.ServeHTTP;`
 — the bare-function-value `:=` rule above) even though go/types keeps it structural — the exact
-h2_bundle shape. A **methodless** named func type already *renders* as the structural delegate
-(`methodlessNamedFuncSignature` collapses it — same C# type), so it stays bare; method groups and
-func literals themselves convert natively. A generic structural parameter (unsubstituted type
+h2_bundle shape. Method groups and func literals themselves convert natively. A generic structural parameter (unsubstituted type
 params) also stays native. (Guarded by the `NamedDelegateStructuralParam` behavioral test —
-named-with-method and method-group-declared locals wrapped, methodless/method-group/func-literal
-controls bare, values vs Go.)
+named and method-group-declared locals wrapped, method-group and func-literal controls bare, values vs
+Go.)
 
 The same mirror applies to a **composite-literal FIELD** (met in sort's test-suite
 conversion): the composite walk previously wrapped only the named-field ← different-delegate
@@ -1080,10 +1477,37 @@ direction, so GOROOT sort example_keys_test's `planetSorter{planets: planets, by
 value (named, with a `Sort` method) initializing the written structural field `by func(p1, p2
 *Planet) bool` — emitted the bare `by: by` against the `Func<ж<Planet>, ж<Planet>, bool>`
 constructor parameter (CS1503). <!-- 2026-07-17; the Phase-4 blocker-map row B10b. --> The structural-field arm
-applies the identical named-rendering test and wrap: `by: new Func<ж<Planet>, ж<Planet>,
-bool>(by)`. Method groups, func literals, and nil stay bare, and generic fields stay native, as
+applies the identical named-rendering test and wrap: `by: NilSafeDelegateConversion<Func<ж<Planet>,
+ж<Planet>, bool>, By>(by)`. Method groups, func literals, and nil stay bare, and generic fields stay native, as
 at call sites. (Guarded by the `NamedFuncTypeStructuralField` behavioral test — the By-with-method
 sorter pattern wrapped, a method-group field initializer control bare, values vs Go.)
+
+## A wrapped func value is nil-safe, and a same-delegate value is not wrapped
+The three wraps above (a named func-type argument, its structural mirror, and a composite-literal field)
+share one classifier (`delegateWrap`, delegateArgWrap.go). Go's assignment of a func value never panics,
+and a nil func value arrives nil; the .NET delegate-copy constructor `new D(x)` throws "Delegate to an
+instance method cannot have null 'this'" when `x` is null. So the classifier distinguishes three cases:
+
+- **A method group or func literal** keeps `new D(x)`. It is never null, and it has no delegate type of
+  its own to compare.
+- **A value that already renders as the target delegate** passes unwrapped: two unnamed signatures that
+  are identical render as one structural delegate. A defined func type is a delegate of its own
+  ([Every defined func type declares its own delegate](#every-defined-func-type-declares-its-own-delegate)), so
+  it never shares the target's C# type unless it IS the target type.
+- **Any other value** converts through golib's `NilSafeDelegateConversion<TTarget, TSource>`, the
+  helper the explicit `T(x)` conversion already uses
+  ([value-receiver-delegates.md](value-receiver-delegates.md)): null in, null out.
+
+<!-- illustration: not converter output -->
+```csharp
+check(IfElse<Actionꓸꓸꓸ<ж<Message>, any>>(false, r.reportError, (Actionꓸꓸꓸ<ж<Message>, any>)(default)));  // no wrapper
+check(new Actionꓸꓸꓸ<ж<Message>, any>(r.reportError));                    // a method group keeps the constructor
+serve(NilSafeDelegateConversion<Handler, Func<nint, @string>>(g));          // g may be nil
+```
+
+(Guarded by the `NilFuncNamedDelegateArg` behavioral test — the nil and non-nil `IfElse` results, a
+method value, a literal, nil locals of the unnamed and the named type, a nil value passed to a named
+type with methods, the structural mirror and the composite-literal fields, values vs Go.)<!-- TS C47 -->
 
 ## Func-typed fields with a cross-package (slash-path) type render structurally
 A func-typed struct field whose signature names a type from a **multi-segment** import path —
@@ -1102,7 +1526,7 @@ type Config struct {
 ```
 <!-- source: src/core/testing/quick/quick.cs:247 -->
 ```csharp
-public Action<slice<reflectꓸValue>, ж<rand.Rand>> Values;
+public Action<slice<reflect.Value>, ж<rand.Rand>> Values;
 ```
 
 The re-routing is gated on the signature string containing `/` **or the signature being variadic**:
@@ -1119,30 +1543,32 @@ assigned from a named func and func literals, called loose/empty/spread — for 
 
 ## A variadic func type lowers to the golib `Actionꓸꓸꓸ`/`Funcꓸꓸꓸ` delegates
 
-A **variadic function TYPE used as a value** — a parameter, variable, struct field, or collapsed
-methodless named type such as go/types' `reportf func(format string, args ...interface{})` — used
+A **variadic function TYPE used as a value** — a parameter, variable or struct field such as go/types'
+`reportf func(format string, args ...interface{})` — used
 to have three mutually incompatible lowerings: the delegate type rendered `Action<@string,
 slice<any>>` (no `params` — the BCL `Action` cannot express one), a variadic func LITERAL emitted
 the named-function convention `(@string format, params ꓸꓸꓸany argsʗp) => …` (CS1661/CS1678
 against that `Action`), and calls through the value passed loose Go-style args as if `params`
 existed (`reportf("…"u8, (~f).typ)` — CS1503; `reportf("empty type set"u8)` — CS7036).
 
-The lowering targets a golib delegate family carrying a real C# 13 `params Span<T>` tail
+The lowering targets a golib delegate family carrying a real C# 13 `params variadic<T>` tail (golib's
+pack type; earlier releases used `params Span<T>`: see
+[Multi-Result Values](multi-result-and-comma-ok.md#multi-result-values-and-comma-ok-forms))
 (`src/core/golib/variadic.cs`; fixed-arity prefixes up to eight mirror the BCL Action/Func family,
 and the `ꓸꓸꓸ` suffix reads as Go's `...`):
 
 <!-- source: src/core/golib/variadic.cs:26, 53 -->
 ```csharp
-public delegate void Actionꓸꓸꓸ<T1, TArg>(T1 arg1, params Span<TArg> args);
+[EditorBrowsable(EditorBrowsableState.Never)] public delegate void Actionꓸꓸꓸ<T1, TArg>(T1 arg1, params variadic<TArg> args);
 …
-public delegate TResult Funcꓸꓸꓸ<T1, TArg, out TResult>(T1 arg1, params Span<TArg> args);
+[EditorBrowsable(EditorBrowsableState.Never)] public delegate TResult Funcꓸꓸꓸ<T1, TArg, out TResult>(T1 arg1, params variadic<TArg> args);
 ```
 
-`iifeDelegateType` — the single structural lowering every `getCSharpTypeName(*types.Signature)` and
-collapsed methodless named func type routes through — names the family when `sig.Variadic()` and
+`iifeDelegateType` — the single structural lowering every `getCSharpTypeName(*types.Signature)` routes
+through — names the family when `sig.Variadic()` and
 passes the variadic **element** type as the last type argument. Everything else then agrees with
 **zero changes** to the other emissions, because the parameter types match by identity
-(`ꓸꓸꓸT` *is* `Span<T>`):
+(`ꓸꓸꓸT` *is* `variadic<T>`):
 
 - the named-function convention (`internal static @string gather(@string prefix, params ꓸꓸꓸnint
   valsʗp)`) converts as a method group — `apply(gather)` stays bare;
@@ -1174,8 +1600,7 @@ the asserted type by converting the TYPE EXPRESSION through the string-based typ
 skips the variadic lowering above — net/http transport.go's
 `cw.(func(string, ...any))` emitted `._<Action<@string, .any>>(ᐧ)` with a literal `.any` (CS1001, the
 `...` mangled instead of lowered). An anonymous-signature assert target renders through
-`getCSharpTypeName` → `iifeDelegateType`, exactly like the collapsed methodless NAMED func target already
-did: `._<Actionꓸꓸꓸ<@string, any>>(ᐧ)`. Non-variadic signatures render identically on both paths, so the
+`getCSharpTypeName` → `iifeDelegateType`: `._<Actionꓸꓸꓸ<@string, any>>(ᐧ)`. Non-variadic signatures render identically on both paths, so the
 only full-stdlib delta is the transport.cs site. (Guarded by `VariadicFuncTypeAssert` — a positive
 variadic assert invoked through the asserted value, a negative assert on a non-func value, and a
 non-variadic anonymous func assert, output-compared vs Go.)
@@ -1215,7 +1640,7 @@ value was then an arity error — `errorf("…", n)` CS1503 on a bare `n` agains
 `errorf("…", a, b)` CS1593 "does not take 3 arguments", `errorf("…")` CS7036 — which is the same
 family the lambda's explicit parameters were introduced to fix, one level in. The tail renders
 through `variadicParamType`, the same routine the named-function convention uses (a file-local
-`using ꓸꓸꓸT = Span<…>;` alias where one is mintable, inline `Span<T>` otherwise), so the forwarded
+`using ꓸꓸꓸT = variadic<…>;` alias where one is mintable, inline `variadic<T>` otherwise), so the forwarded
 argument binds the receiving `params ꓸꓸꓸany` parameter directly and the call inside the lambda is
 unchanged.
 
@@ -1243,9 +1668,9 @@ never reaches it.
 
 ## `reflect.Value.Call` over a variadic func value is TYPED dispatch — no reflective invoke can carry the tail
 
-The `params Span<T>` tail above is what makes a converted variadic callable and readable from Go
+The `params variadic<T>` tail above is what makes a converted variadic callable and readable from Go
 AND from C#. It also puts the value permanently out of reach of every reflective invoke path:
-`Span<T>` is a **ref struct**, and `Delegate.DynamicInvoke` and `MethodInfo.Invoke` both marshal
+`variadic<T>`, like the `Span<T>` it replaced, is a **ref struct**, and `Delegate.DynamicInvoke` and `MethodInfo.Invoke` both marshal
 their arguments through an `object?[]` a ref struct cannot enter. `System.Linq.Expressions`
 refuses one outright as well, so the method-value binder's `Expression.Lambda` approach
 (GoReflect.MethodSets.cs) does not generalize either. `reflect.Value.Call` therefore threw
@@ -1255,16 +1680,21 @@ user functions exactly that way. <!-- 13 of text/template's 52 verdicts. -->
 The call is made in **typed code** instead (`GoReflect.InvokeVariadic`, GoReflect.TypeLayout.cs).
 One small generic trampoline per family arity — eighteen, the closed set golib's variadic.cs
 declares — is closed over the delegate's own parameter types by `MakeGenericMethod` and cached as
-an ordinary delegate, the `elementBoxViaAt` idiom GoReflect.FieldAccess.cs already uses:
+an ordinary delegate, the `MakeGenericMethod` + `CreateDelegate` idiom GoReflect.FieldAccess.cs already uses:
 
-<!-- source: src/core/golib/GoReflect.TypeLayout.cs:1901-1902 -->
+<!-- source: src/core/golib/GoReflect.TypeLayout.cs:1955-1956 -->
 ```csharp
-private static object? callVariadicFunc1<T1, TArg, TResult>(Delegate d, object?[] a, Array t)
-{ return ((Funcꓸꓸꓸ<T1, TArg, TResult>)d)((T1)a[0]!, new Span<TArg>((TArg[])t)); }
+private static object? callVariadicFunc1<T1, TArg, TResult>(Delegate d, object?[] a, object? t)
+{ return ((Funcꓸꓸꓸ<T1, TArg, TResult>)d)((T1)a[0]!, variadicTail<TArg>(t)); }
 ```
 
-Inside the trampoline the tail is a `TArg[]` and its conversion to `Span<TArg>` is ordinary, so
-nothing is boxed and the tail ALIASES the array rather than copying it. Two consequences worth
+Inside the trampoline the tail is a slice and `variadicTail` hands it over as a SPREAD pack, so
+nothing is boxed and the callee receives the slice itself rather than a copy, as a Go `f(s...)`
+does. `Value.Call` packs its loose arguments into a fresh array first (Go builds a new slice for them
+too); `Value.CallSlice` passes the caller's own slice through `GoReflect.InvokeVariadicSlice`, so a
+callee's element writes reach the caller's backing array, as Go's `CallSlice` does.
+<!-- variadicTail: src/core/golib/GoReflect.TypeLayout.cs:1915-1923#1a17bc (a slice<TArg>, a named ISlice<TArg>, a TArg[] or null);
+     InvokeVariadicSlice: GoReflect.TypeLayout.cs:1823#e355fe. Wall E, COORD 2026-11-20T12:12:30Z. --> Two consequences worth
 stating: a panic inside the callee propagates natively (a direct call wraps nothing in a
 `TargetInvocationException`, unlike the fixed-arity `DynamicInvoke` path beside it), and a fixed
 prefix beyond the family's eight throws a named `NotImplementedException` rather than mis-indexing.
@@ -1321,11 +1751,11 @@ a typed Go func (`t.DNSStart(info)`), through `Value.Call`, and through composit
 
 The returned Value rides `typ`'s **own** descriptor box rather than a fresh `synthType`, so the
 dims cargo survives and `Type()` interns back to the caller's wrapper: `MakeFunc(t, fn).Type() == t`
-by identity. A VARIADIC func type's tail is `params Span<T>`, a byref-like type no expression tree can
+by identity. A VARIADIC func type's tail is `params variadic<T>`, a byref-like type no expression tree can
 carry, so `MakeGoFuncDelegate` builds it through a typed family (`makeVariadicFunc{N}`/`makeVariadicAction{N}`,
 golib's `GoReflect.MakeVariadicDelegate.cs`), the reverse of `InvokeVariadic`'s call trampolines above; the
 invoker receives the variadic parameter as its packed slice.
-<!-- src/core/reflect/makefunc_impl.cs:67 `A VARIADIC func (isVariadic) is no longer refused here`. history: MakeFunc
+<!-- src/core/reflect/makefunc_impl.cs:75 `A VARIADIC func (isVariadic) is no longer refused here`. history: MakeFunc
      threw NotImplementedException for a variadic func type before that family existed. --> `makeMethodValue`'s identical
 `funcLayout` read deliberately stays auto: it is reachable only through `flagMethod`, which the
 bridge never sets (`Value.Method` binds the receiver into an ordinary delegate instead). With
@@ -1503,7 +1933,7 @@ test reading only the field cannot tell a correct render from a mangled one — 
 writes the fully-qualified string verbatim into both `main.cs` and the `[GoTypeAlias]` record.
 
 Neuter-proven three ways: both reverted reproduces the reported `fatal error: stack overflow`; the
-bound alone reverted fails the child test in 0.02 s; the rewrite alone reverted (bound in place)
+bound alone reverted fails the child test at once;<!-- in 0.02 s --> the rewrite alone reverted (bound in place)
 makes the converter print the warning, exit 0, and still write every `.cs` — the crash-proofing
 demonstrated independently of the rendering — while the integration test fails on the emitted
 `global using TopoChan = go.<_chan example.com.mongo_driver.…;`.
@@ -1595,6 +2025,41 @@ is the correct value. `archive/tar`'s `testClose{nil}` is the reported shape; `d
 `stubDriverStmt{nil}` is the same root. <!-- ×9 in archive/tar, the last wall in front of that package's 97 verdicts. -->
 
 **An imported type ALIAS through an aliased import renders as its `global using` name.** A `global using` alias is not a member of the package class, so `import al "AliasImportLib"` with `al.B2{V: 7}`, where `B2` is an exported alias, cannot render `new al.B2(…)` (CS0426). The alias table is keyed by the package's declared name, and `aliasResolvedSelector` looks a published, non-const type alias up under that name, rendering `new AliasImportLibꓸB2(V: 7)` as the canonical import does. Every other member keeps the file's alias (`new al.Box(V: 8)`). (Guarded by the `AliasImport` behavioral test's `aliased.go`.)
+
+**A member its package collision-renames keeps the file's alias and takes the renamed name.** Before methods moved to their own holder classes, time declared `ΔLocation`, `ΔMonth`, `ΔUTC`, `ΔLocal` and `ΔSecond`, because each Go name collided with a `Time` method. modernc.org/libc imports time as `gotime "time"`, and the alias table is keyed by the declared name `time`, so the type arm (`getAliasQualifiedTypeName`) and the value arm (`aliasResolvedSelector`) both missed the renamed member (CS0426, CS1503, CS0019). Both arms look the member up under the declared name and keep the file's own qualifier. With the methods in `timeᴛTime`, time renames none of these members, so the arms find nothing to swap and the Go names stand:
+
+<!-- source: src/tests/Behavioral/AliasedImportRenamedMember/main.go:15-26 -->
+```go
+type tzLocation struct {
+	tz  string
+	loc *gotime.Location
+}
+
+func fixed(name string, offset int) *gotime.Location {
+	return gotime.FixedZone(name, offset)
+}
+
+func timeout(n int) gotime.Duration {
+	return gotime.Duration(n)*gotime.Second + 250*gotime.Millisecond
+}
+```
+<!-- source: src/tests/Behavioral/AliasedImportRenamedMember/main.cs.target:9-20 -->
+```csharp
+partial struct tzLocation {
+    internal @string tz;
+    internal ж<gotime.Location> loc;
+}
+
+internal static ж<gotime.Location> @fixed(@string name, nint offset) {
+    return gotime.FixedZone(name, offset);
+}
+
+internal static gotime.Duration timeout(nint n) {
+    return ((gotime.Duration)(int64)n) * gotime.Second + 250 * gotime.Millisecond;
+}
+```
+
+A member a package does not rename keeps its spelling, and neither arm is reached by a plain import, whose qualifier already is the declared name. (Guarded by the `AliasedImportRenamedMember` behavioral test, Output compared with Go.) <!-- P2 W4, 2026-11-14: census over std found 0 such sites on windows/amd64, linux/amd64, darwin/amd64 and linux/arm64, test files included; libc v1.80.1 has 10 on windows and darwin, 0 on linux. -->
 
 ---
 

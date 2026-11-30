@@ -14,13 +14,13 @@ partial class trace_package {
 
 partial struct batchCursor {
     internal ThreadID m;
-    internal ΔTime lastTs;
+    internal Time lastTs;
     internal nint idx;     // next index into []batch
     internal nint dataOff; // next index into batch.data
     internal baseEvent ev; // last read event
 }
 
-internal static (bool ok, error err) nextEvent(this ж<batchCursor> Ꮡb, slice<batch> batches, frequency freq) {
+internal static (bool ok, error err) nextEvent⁔(/*this*/ ж<batchCursor> Ꮡb, slice<batch> batches, frequency freq) {
     error err = default;
     ref var b = ref Ꮡb.DerefOrNull();
 
@@ -40,7 +40,7 @@ internal static (bool ok, error err) nextEvent(this ж<batchCursor> Ꮡb, slice<
         b.lastTs = freq.mul(batches[b.idx].time);
     }
     // Read an event out.
-    (var n, var tsdiff, err) = readTimedBaseEvent(batches[b.idx].data.slice(b.dataOff), ref nonnil(ref b).ev);
+    (var n, var tsdiff, err) = readTimedBaseEvent(batches[b.idx].data.slice(b.dataOff), ref builtin.nonnil(ref b).ev);
     if (err != nil) {
         return (false, err);
     }
@@ -55,7 +55,7 @@ internal static (bool ok, error err) nextEvent(this ж<batchCursor> Ꮡb, slice<
     return (true, default);
 }
 
-internal static nint compare(this ref batchCursor b, ж<batchCursor> Ꮡa) {
+internal static nint compare⁔(/*this*/ ref batchCursor b, ж<batchCursor> Ꮡa) {
     ref var a = ref Ꮡa.DerefOrNull();
 
     return cmp.Compare(b.ev.time, a.ev.time);
@@ -105,7 +105,7 @@ internal static (nint, timestamp, error) readTimedBaseEvent(slice<byte> b, ref b
 
 internal static slice<ж<batchCursor>> heapInsert(slice<ж<batchCursor>> heap, ж<batchCursor> bc) {
     // Add the cursor to the end of the heap.
-    heap = builtin.append(heap, bc);
+    heap = append(heap, bc);
 
     // Sift the new entry up to the right place.
     heapSiftUp(heap, len(heap) - 1);

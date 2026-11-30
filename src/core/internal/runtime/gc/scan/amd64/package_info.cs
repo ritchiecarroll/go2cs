@@ -14,6 +14,9 @@
 
 using go;
 using static go.@internal.runtime.gc.scan_package;
+using System.ComponentModel;
+using System.Diagnostics;
+using System.Runtime.CompilerServices;
 
 // For encountered type alias declarations, e.g., `type Table = map[string]int`,
 // go2cs code converter will generate a `global using` statement for the alias in
@@ -60,11 +63,13 @@ using static go.@internal.runtime.gc.scan_package;
 [assembly: GoPositionMap("internal/runtime/gc/scan/filter.go", "filter.cs", "AAkYsoKCgoKClIKUgpSClIKU")]
 [assembly: GoPositionMap("internal/runtime/gc/scan/filter_amd64.go", "filter_amd64.cs", "AAcS")]
 [assembly: GoPositionMap("internal/runtime/gc/scan/scan_amd64.go", "scan_amd64.cs", "AA0agoKUpoKqkqaCqKQ=")]
-[assembly: GoPositionMap("internal/runtime/gc/scan/scan_go.go", "scan_go.cs", "AA4ewoKUooKClMqC3IIADRyCgoLuggAIEoIAAhDSggACEOSCuISSgpQ=")]
+[assembly: GoPositionMap("internal/runtime/gc/scan/scan_go.go", "scan_go.cs", "AA4ewoKUooKClMqC3IIADRyCgoLuggAIEoIAAhDSkgADEOSCuISSgpQ=")]
 [assembly: GoPositionMap("internal/runtime/gc/scan/scan_reference.go", "scan_reference.cs", "AA0qAAwCgoKCgoKUgpSCgpSClA==")]
 // </GoSourcePositionMaps>
 
 namespace go.@internal.runtime.gc;
+
+using static go.@internal.runtime.gc.scan_package;
 
 [GoPackage("scan")]
 public static partial class scan_package
@@ -90,3 +95,24 @@ public static partial class scan_package
     [GoInit] internal static void initᴛᴛimportꓸinternalꓸruntimeꓸsys() => builtin.initPackage(typeof(go.@internal.runtime.sys_package));
     // </ImportInitializers>
 }
+
+// A Go method is an extension method on its receiver type. The methods of one type are
+// in a class of their own beside the package class, so that a method and a package-level
+// type, constant or variable can share a name as they do in Go. Each class is declared
+// below with the type it holds the methods of; its blocks are in the converted sources,
+// in Go's declaration order.
+
+// <MethodHolders>
+[GoMethodHost(typeof(scan_package.unsafeBuf<>)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class scanᴛunsafeBuf;
+// </MethodHolders>
+
+// A Go method's body sits in its package class beside its type, named with a trailing U+2054 (`String⁔`),
+// which no Go identifier can spell. The Go-named extension method its holder declares is a one-line
+// forwarder to that body: every call, interface and method set reads the forwarder, and the runtime names
+// the body's frame as the Go method.
+// <MethodForwarders>
+partial class scanᴛunsafeBuf {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void addIf<T>(this ref unsafeBuf<T> b, T val, bool pred) => scan_package.addIf⁔<T>(ref b, val, pred);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void check<T>(this unsafeBuf<T> b, nint cap) => scan_package.check⁔<T>(b, cap);
+}
+// </MethodForwarders>

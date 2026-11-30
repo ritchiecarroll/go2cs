@@ -29,19 +29,23 @@ public static ж<CTR> NewCTR(ж<Block> b, slice<byte> iv) {
     return Ꮡc;
 }
 internal static CTR newCTR(ref Block b, slice<byte> iv) {
-    if (len(iv) != ΔBlockSize) {
+    if (len(iv) != BlockSize) {
         throw panic("bad IV length");
     }
 
+    var evalᴛ1 = iv[8..16];
+    var evalᴛ2 = byteorder.BEUint64(evalᴛ1);
+    var evalᴛ3 = iv[0..8];
+    var evalᴛ4 = byteorder.BEUint64(evalᴛ3);
     return new CTR(
-        b: b,
-        ivlo: byteorder.BEUint64(iv[8..16]),
-        ivhi: byteorder.BEUint64(iv[0..8]),
+        b: b.ΔClone(),
+        ivlo: evalᴛ2,
+        ivhi: evalᴛ4,
         offset: 0
     );
 }
 
-public static void XORKeyStream(this ж<CTR> Ꮡc, slice<byte> dst, slice<byte> src) {
+internal static void XORKeyStream⁔(/*this*/ ж<CTR> Ꮡc, slice<byte> dst, slice<byte> src) {
     ref var c = ref Ꮡc.DerefOrNull();
 
     Ꮡc.XORKeyStreamAt(dst, src, c.offset);
@@ -58,9 +62,9 @@ public static void XORKeyStream(this ж<CTR> Ꮡc, slice<byte> dst, slice<byte> 
 public static void RoundToBlock(ж<CTR> Ꮡc) {
     ref var c = ref Ꮡc.DerefOrNull();
 
-    var remainder = c.offset % (uint64)ΔBlockSize; if (remainder != 0) {
+    var remainder = c.offset % (uint64)BlockSize; if (remainder != 0) {
         uint64 carry = default;
-        (c.offset, carry) = bits.Add64(c.offset, (uint64)ΔBlockSize - remainder, 0);
+        (c.offset, carry) = bits.Add64(c.offset, (uint64)BlockSize - remainder, 0);
         if (carry != 0) {
             throw panic("crypto/aes: counter overflow");
         }
@@ -71,7 +75,7 @@ public static void RoundToBlock(ж<CTR> Ꮡc) {
 // seeks into the keystream by the given bytes offset from the start (ignoring
 // any XORKetStream calls). This allows for random access into the keystream, up
 // to 16 EiB from the start.
-public static void XORKeyStreamAt(this ж<CTR> Ꮡc, slice<byte> dst, slice<byte> src, uint64 offset) {
+internal static void XORKeyStreamAt⁔(/*this*/ ж<CTR> Ꮡc, slice<byte> dst, slice<byte> src, uint64 offset) {
     ref var c = ref Ꮡc.DerefOrNull();
 
     if (len(dst) < len(src)) {
@@ -83,44 +87,44 @@ public static void XORKeyStreamAt(this ж<CTR> Ꮡc, slice<byte> dst, slice<byte
     }
     fips140.RecordApproved();
 
-    var (ivlo, ivhi) = add128(c.ivlo, c.ivhi, offset / (uint64)ΔBlockSize);
+    var (ivlo, ivhi) = add128(c.ivlo, c.ivhi, offset / (uint64)BlockSize);
 
-    var blockOffset = offset % (uint64)ΔBlockSize; if (blockOffset != 0) {
+    var blockOffset = offset % (uint64)BlockSize; if (blockOffset != 0) {
         // We have a partial block at the beginning.
         ref var @in = ref heap(new array<byte>(16), out var Ꮡin);
         ref var @out = ref heap(new array<byte>(16), out var Ꮡout);
         copy(@in.slice((nint)(blockOffset)), src);
-        ctrBlocks1(ref nonnil(ref c).b, Ꮡout, Ꮡin, ivlo, ivhi);
+        ctrBlocks1(ref builtin.nonnil(ref c).b, Ꮡout, Ꮡin, ivlo, ivhi);
         nint n = copy(dst, @out.slice((nint)(blockOffset)));
         src = src.slice(n);
         dst = dst.slice(n);
         (ivlo, ivhi) = add128(ivlo, ivhi, 1);
     }
 
-    while (len(src) >= (nint)(8 * ΔBlockSize)) {
-        ctrBlocks8(ref nonnil(ref c).b, Ꮡ(array<byte>.Alias(dst, 128)), Ꮡ(array<byte>.Alias(src, 128)), ivlo, ivhi);
-        src = src[(int)(8 * ΔBlockSize)..];
-        dst = dst[(int)(8 * ΔBlockSize)..];
+    while (len(src) >= (nint)(8 * BlockSize)) {
+        ctrBlocks8(ref builtin.nonnil(ref c).b, Ꮡ(array<byte>.Alias(dst, 128)), Ꮡ(array<byte>.Alias(src, 128)), ivlo, ivhi);
+        src = src[(int)(8 * BlockSize)..];
+        dst = dst[(int)(8 * BlockSize)..];
         (ivlo, ivhi) = add128(ivlo, ivhi, 8);
     }
 
     // The tail can have at most 7 = 4 + 2 + 1 blocks.
-    if (len(src) >= (nint)(4 * ΔBlockSize)) {
-        ctrBlocks4(ref nonnil(ref c).b, Ꮡ(array<byte>.Alias(dst, 64)), Ꮡ(array<byte>.Alias(src, 64)), ivlo, ivhi);
-        src = src[(int)(4 * ΔBlockSize)..];
-        dst = dst[(int)(4 * ΔBlockSize)..];
+    if (len(src) >= (nint)(4 * BlockSize)) {
+        ctrBlocks4(ref builtin.nonnil(ref c).b, Ꮡ(array<byte>.Alias(dst, 64)), Ꮡ(array<byte>.Alias(src, 64)), ivlo, ivhi);
+        src = src[(int)(4 * BlockSize)..];
+        dst = dst[(int)(4 * BlockSize)..];
         (ivlo, ivhi) = add128(ivlo, ivhi, 4);
     }
-    if (len(src) >= (nint)(2 * ΔBlockSize)) {
-        ctrBlocks2(ref nonnil(ref c).b, Ꮡ(array<byte>.Alias(dst, 32)), Ꮡ(array<byte>.Alias(src, 32)), ivlo, ivhi);
-        src = src[(int)(2 * ΔBlockSize)..];
-        dst = dst[(int)(2 * ΔBlockSize)..];
+    if (len(src) >= (nint)(2 * BlockSize)) {
+        ctrBlocks2(ref builtin.nonnil(ref c).b, Ꮡ(array<byte>.Alias(dst, 32)), Ꮡ(array<byte>.Alias(src, 32)), ivlo, ivhi);
+        src = src[(int)(2 * BlockSize)..];
+        dst = dst[(int)(2 * BlockSize)..];
         (ivlo, ivhi) = add128(ivlo, ivhi, 2);
     }
-    if (len(src) >= (nint)(1 * ΔBlockSize)) {
-        ctrBlocks1(ref nonnil(ref c).b, Ꮡ(array<byte>.Alias(dst, 16)), Ꮡ(array<byte>.Alias(src, 16)), ivlo, ivhi);
-        src = src[(int)(1 * ΔBlockSize)..];
-        dst = dst[(int)(1 * ΔBlockSize)..];
+    if (len(src) >= (nint)(1 * BlockSize)) {
+        ctrBlocks1(ref builtin.nonnil(ref c).b, Ꮡ(array<byte>.Alias(dst, 16)), Ꮡ(array<byte>.Alias(src, 16)), ivlo, ivhi);
+        src = src[(int)(1 * BlockSize)..];
+        dst = dst[(int)(1 * BlockSize)..];
         (ivlo, ivhi) = add128(ivlo, ivhi, 1);
     }
 
@@ -129,7 +133,7 @@ public static void XORKeyStreamAt(this ж<CTR> Ꮡc, slice<byte> dst, slice<byte
         ref var @in = ref heap(new array<byte>(16), out var Ꮡin);
         ref var @out = ref heap(new array<byte>(16), out var Ꮡout);
         copy(@in[..], src);
-        ctrBlocks1(ref nonnil(ref c).b, Ꮡout, Ꮡin, ivlo, ivhi);
+        ctrBlocks1(ref builtin.nonnil(ref c).b, Ꮡout, Ꮡin, ivlo, ivhi);
         copy(dst, @out[..]);
     }
 }
@@ -139,8 +143,8 @@ public static void XORKeyStreamAt(this ж<CTR> Ꮡc, slice<byte> dst, slice<byte
 // overlap even inexactly. The starting counter value is passed in as a pair of
 // little-endian 64-bit integers.
 internal static void ctrBlocks(ref Block b, slice<byte> dst, slice<byte> src, uint64 ivlo, uint64 ivhi) {
-    var buf = new slice<byte>(len(src), 8 * ΔBlockSize);
-    for (nint i = 0; i < len(buf); i += ΔBlockSize) {
+    var buf = new slice<byte>(len(src), 8 * BlockSize);
+    for (nint i = 0; i < len(buf); i += BlockSize) {
         byteorder.BEPutUint64(buf.slice(i), ivhi);
         byteorder.BEPutUint64(buf.slice(i + 8), ivlo);
         (ivlo, ivhi) = add128(ivlo, ivhi, 1);

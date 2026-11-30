@@ -49,13 +49,24 @@ internal class ValueAdapterImplTemplate : TemplateBase
     /// </remarks>
     public Dictionary<string, string>? PromotedFieldForwards;
 
+    /// <summary>
+    /// The class that holds each method the wrapped type does not keep in the class it nests in, by the method's
+    /// simple name: the type's method holder, or its promoted-method class (GoMethodHosts.HostOf).
+    /// </summary>
+    /// <remarks>
+    /// The converter declares a type's methods in the type's holder, beside the package class, so the
+    /// container-qualified call names that class: the package class holds no such method (CS0117), or holds a
+    /// function of the name with other parameters (CS1501).
+    /// </remarks>
+    public Dictionary<string, string>? MethodClasses;
+
     public override string TemplateBody =>
         $$"""
              /// <summary>
              /// Value-sourced '{{GetSimpleName(InterfaceName)}}' implementation adapter for the foreign
              /// '{{StructName}}' — wraps a COPY, exactly as Go's interface holds a value.
              /// </summary>
-             [{{NonUserCodeAttribute}}]
+             [{{NonUserCodeAttribute}}, {{HiddenAttribute}}]
              {{AdapterScope}} sealed class {{AdapterName}} : {{InterfaceName}}, IValueAdapter
              {
                  private readonly {{StructName}} m_value;
@@ -131,29 +142,33 @@ internal class ValueAdapterImplTemplate : TemplateBase
                 if (result.Length > 0)
                     result.Append("\r\n\r\n        ");
 
-                // A cross-assembly unexported interface marker (Go's package-sealing exprNode()/tree()
-                // etc.) has no accessible implementation to forward to (CS1061) and is never callable
-                // from outside its package — satisfy the required member with a no-op / default stub.
-                if (method.IsInaccessibleMarker)
-                {
-                    result.Append($"{method.ReturnType} {method.GetSignature()}{(method.ReturnType == "void" ? " { }" : " => default!;")}");
-                    continue;
-                }
-
                 // Promoted through an embedded interface FIELD — the member is on the field's
-                // interface value, not on the struct, so no extension form can reach it.
+                // interface value, not on the struct, so no extension form can reach it. Ahead of the
+                // inaccessible-marker stub below: the field's member is public in C# and dispatches to the
+                // dynamic value's own method, the one Go calls, even when the interface's member is internal.
                 if (PromotedFieldForwards is not null && PromotedFieldForwards.TryGetValue(simpleMethodName, out string? promotedField))
                 {
                     result.Append($"{method.ReturnType} {method.GetSignature()} => m_value.{promotedField}.{forwardName}{method.GetGenericSignature()}({method.CallParameters});");
                     continue;
                 }
 
-                if (container.Length > 0)
+                // A cross-assembly unexported interface marker (Go's package-sealing exprNode()/tree()
+                // etc.) has no accessible implementation to forward to (CS1061) and is never callable
+                // from outside its package — satisfy the required member with a no-op / default stub.
+                if (method.IsInaccessibleMarker && method.ForwardTargetReachable != true)
+                {
+                    result.Append($"{method.ReturnType} {method.GetSignature()}{(method.ReturnType == "void" ? " { }" : " => default!;")}");
+                    continue;
+                }
+
+                string methodContainer = MethodClasses is not null && MethodClasses.TryGetValue(simpleMethodName, out string? methodClass) ? methodClass : container;
+
+                if (methodContainer.Length > 0)
                 {
                     string callParameters = method.CallParameters;
                     string forwardedParameters = callParameters.Length > 0 ? $"m_value, {callParameters}" : "m_value";
 
-                    result.Append($"{method.ReturnType} {method.GetSignature()} => {container}.{forwardName}{method.GetGenericSignature()}({forwardedParameters});");
+                    result.Append($"{method.ReturnType} {method.GetSignature()} => {methodContainer}.{forwardName}{method.GetGenericSignature()}({forwardedParameters});");
                 }
                 else
                 {

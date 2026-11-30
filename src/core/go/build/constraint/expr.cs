@@ -42,13 +42,13 @@ partial struct TagExpr {
     public @string Tag; // for example, “linux” or “cgo”
 }
 
-internal static void isExpr(this ref TagExpr x) { }
+internal static void isExpr⁔(/*this*/ ref TagExpr x) { }
 
-public static bool Eval(this ref TagExpr x, Func<@string, bool> ok) {
+internal static bool Eval⁔(/*this*/ ref TagExpr x, Func<@string, bool> ok) {
     return ok(x.Tag);
 }
 
-public static @string String(this ref TagExpr x) {
+internal static @string String⁔(/*this*/ ref TagExpr x) {
     return x.Tag;
 }
 
@@ -59,13 +59,13 @@ partial struct NotExpr {
     public Expr X;
 }
 
-internal static void isExpr(this ref NotExpr x) { }
+internal static void isExpr⁔(/*this*/ ref NotExpr x) { }
 
-public static bool Eval(this ref NotExpr x, Func<@string, bool> ok) {
+internal static bool Eval⁔(/*this*/ ref NotExpr x, Func<@string, bool> ok) {
     return !x.X.Eval(ok);
 }
 
-public static @string String(this ref NotExpr x) {
+internal static @string String⁔(/*this*/ ref NotExpr x) {
     @string s = x.X.String();
     switch (x.X.type()) {
     case ж<AndExpr> _:
@@ -83,16 +83,16 @@ partial struct AndExpr {
     public Expr X, Y;
 }
 
-internal static void isExpr(this ref AndExpr x) { }
+internal static void isExpr⁔(/*this*/ ref AndExpr x) { }
 
-public static bool Eval(this ref AndExpr x, Func<@string, bool> ok) {
+internal static bool Eval⁔(/*this*/ ref AndExpr x, Func<@string, bool> ok) {
     // Note: Eval both, to make sure ok func observes all tags.
     var xok = x.X.Eval(ok);
     var yok = x.Y.Eval(ok);
     return xok && yok;
 }
 
-public static @string String(this ref AndExpr x) {
+internal static @string String⁔(/*this*/ ref AndExpr x) {
     return andArg(x.X) + " && "u8 + andArg(x.Y);
 }
 
@@ -113,16 +113,16 @@ partial struct OrExpr {
     public Expr X, Y;
 }
 
-internal static void isExpr(this ref OrExpr x) { }
+internal static void isExpr⁔(/*this*/ ref OrExpr x) { }
 
-public static bool Eval(this ref OrExpr x, Func<@string, bool> ok) {
+internal static bool Eval⁔(/*this*/ ref OrExpr x, Func<@string, bool> ok) {
     // Note: Eval both, to make sure ok func observes all tags.
     var xok = x.X.Eval(ok);
     var yok = x.Y.Eval(ok);
     return xok || yok;
 }
 
-public static @string String(this ref OrExpr x) {
+internal static @string String⁔(/*this*/ ref OrExpr x) {
     return orArg(x.X) + " || "u8 + orArg(x.Y);
 }
 
@@ -144,7 +144,7 @@ partial struct SyntaxError {
     public @string Err; // description of error
 }
 
-public static @string Error(this ref SyntaxError e) {
+internal static @string Error⁔(/*this*/ ref SyntaxError e) {
     return e.Err;
 }
 
@@ -223,7 +223,7 @@ internal static (Expr x, error err) parseExpr(@string text) {
     error err = default;
     GoFrame ᒐ = default;
     try {
-        defer(() => {
+        defer([GoFunc("parseExpr.func1")] () => {
             var e = recover(); if (e != nil) {
                 var (eΔ1, ok) = e._<ж<SyntaxError>>(ᐧ); if (ok) {
                     err = new SyntaxErrorжerror(eΔ1);
@@ -248,7 +248,7 @@ internal static (Expr x, error err) parseExpr(@string text) {
 // or parses a sequence of || expressions.
 // On entry, the next input token has not yet been lexed.
 // On exit, the next input token has been lexed and is in p.tok.
-internal static Expr or(this ж<exprParser> Ꮡp) {
+internal static Expr or⁔(/*this*/ ж<exprParser> Ꮡp) {
     ref var p = ref Ꮡp.DerefOrNull();
 
     var x = Ꮡp.and();
@@ -261,7 +261,7 @@ internal static Expr or(this ж<exprParser> Ꮡp) {
 // and parses a sequence of && expressions.
 // On entry, the next input token has not yet been lexed.
 // On exit, the next input token has been lexed and is in p.tok.
-internal static Expr and(this ж<exprParser> Ꮡp) {
+internal static Expr and⁔(/*this*/ ж<exprParser> Ꮡp) {
     ref var p = ref Ꮡp.DerefOrNull();
 
     var x = Ꮡp.not();
@@ -274,7 +274,7 @@ internal static Expr and(this ж<exprParser> Ꮡp) {
 // not parses a ! expression.
 // On entry, the next input token has not yet been lexed.
 // On exit, the next input token has been lexed and is in p.tok.
-internal static Expr not(this ж<exprParser> Ꮡp) {
+internal static Expr not⁔(/*this*/ ж<exprParser> Ꮡp) {
     ref var p = ref Ꮡp.DerefOrNull();
 
     p.size++;
@@ -299,7 +299,7 @@ private static readonly @string missingCloseParenˢᵇ = "missing close paren"u8
 // atom parses a tag or a parenthesized expression.
 // On entry, the next input token HAS been lexed.
 // On exit, the next input token has been lexed and is in p.tok.
-internal static Expr atom(this ж<exprParser> Ꮡp) {
+internal static Expr atom⁔(/*this*/ ж<exprParser> Ꮡp) {
     GoFrame ᒐ = default;
     try {
         ref var p = ref Ꮡp.DerefOrNull();
@@ -307,7 +307,7 @@ internal static Expr atom(this ж<exprParser> Ꮡp) {
         // first token already in p.tok
         if (p.tok == "("u8) {
             ref var pos = ref heap<nint>(p.pos, out var Ꮡpos);
-            defer(() => {
+            defer([GoFunc("(*exprParser).atom.func1")] () => {
                 var e = recover(); if (e != nil) {
                     var (eΔ1, ok) = e._<ж<SyntaxError>>(ᐧ); if (ok && eΔ1.Err == "unexpected end of expression"u8) {
                         eΔ1.Err = missingCloseParenˢ;
@@ -343,7 +343,7 @@ internal static Expr atom(this ж<exprParser> Ꮡp) {
 // and p.pos records the byte offset of the start of the token in the input stream.
 // If lex reaches the end of the input, p.tok is set to the empty string.
 // For any other syntax error, lex panics with a SyntaxError.
-internal static void lex(this ref exprParser p) {
+internal static void lex⁔(/*this*/ ref exprParser p) {
     p.isTag = false;
     while (p.i < len(p.s) && (p.s[p.i] == ' ' || p.s[p.i] == '\t')) {
         p.i++;
@@ -440,17 +440,27 @@ private static readonly @string ignoreˢᵇ = "ignore"u8;
 
 // parsePlusBuildExpr parses a legacy build tag expression (as used with “// +build”).
 internal static (Expr, error) parsePlusBuildExpr(@string text) {
+    ref var retᴛ1 = ref heap<Expr>(out var Ꮡretᴛ1);
+    ref var retᴛ2 = ref heap<error>(out var Ꮡretᴛ2);
     // Only allow up to 100 AND/OR operators for "old" syntax.
     // This is much less than the limit for "new" syntax,
     // but uses of old syntax were always very simple.
     const nint maxOldSize = 100;
     nint size = 0;
 
-    Expr x = default;
-    foreach (var clause in range<@string>(strings.FieldsSeq(text).Invoke)) {
-        Expr y = default;
-        foreach (var iᴛ1 in range<@string>(strings.SplitSeq(clause, ",").Invoke)) {
-            var lit = iᴛ1;
+    ref var x = ref heap<Expr>(out var Ꮡx);
+    // for clause := range strings.FieldsSeq(text)
+    var seqᴛ1 = strings.FieldsSeq(text);
+    var rangeᴛ1 = new golib.RangeFuncState();
+    nint nextᴛ1 = default;
+    seqᴛ1([GoFunc("parsePlusBuildExpr-range1")] (@string clause) => {
+        rangeᴛ1.Enter();
+        ref var y = ref heap<Expr>(out var Ꮡy);
+        // for lit := range strings.SplitSeq(clause, ",")
+        var seqᴛ2 = strings.SplitSeq(clause, ",");
+        var rangeᴛ2 = new golib.RangeFuncState();
+        seqᴛ2([GoFunc("parsePlusBuildExpr-range2")] (@string lit) => {
+            rangeᴛ2.Enter();
             Expr z = default;
             bool neg = default;
             if (strings.HasPrefix(lit, "!!") || lit == "!"u8) {
@@ -469,23 +479,37 @@ internal static (Expr, error) parsePlusBuildExpr(@string text) {
                     z = not(z);
                 }
             }
-            if (y == nil) {
-                y = z;
+            if (Ꮡy.ValueSlot == nil) {
+                Ꮡy.ValueSlot = z;
             } else {
                 size++; if (size > maxOldSize) {
-                    return (default, errComplex);
+                    (Ꮡretᴛ1.ValueSlot, Ꮡretᴛ2.ValueSlot) = (default, errComplex);
+                    nextᴛ1 = -1;
+                    return rangeᴛ2.Break();
                 }
-                y = and(y, z);
+                Ꮡy.ValueSlot = and(Ꮡy.ValueSlot, z);
             }
+            return rangeᴛ2.Continue();
+        });
+        rangeᴛ2.Exit();
+        if (nextᴛ1 == -1) {
+            return rangeᴛ1.Break();
         }
-        if (x == nil) {
-            x = y;
+        if (Ꮡx.ValueSlot == nil) {
+            Ꮡx.ValueSlot = Ꮡy.ValueSlot;
         } else {
             size++; if (size > maxOldSize) {
-                return (default, errComplex);
+                (Ꮡretᴛ1.ValueSlot, Ꮡretᴛ2.ValueSlot) = (default, errComplex);
+                nextᴛ1 = -1;
+                return rangeᴛ1.Break();
             }
-            x = or(x, y);
+            Ꮡx.ValueSlot = or(Ꮡx.ValueSlot, Ꮡy.ValueSlot);
         }
+        return rangeᴛ1.Continue();
+    });
+    rangeᴛ1.Exit();
+    if (nextᴛ1 == -1) {
+        return (retᴛ1, retᴛ2);
     }
     if (x == nil) {
         x = tag(ignoreˢ);
@@ -581,7 +605,7 @@ public static (slice<@string>, error) PlusBuildLines(Expr x) {
         lines = append(linesᴷ, lines, line.String());
     }
 
-    lines = move2heap(linesᴷ, lines);
+    lines = builtin.move2heap(linesᴷ, lines);
     return (lines, default);
 }
 

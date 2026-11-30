@@ -13,7 +13,7 @@ partial class types_package {
 
 // directCycles searches for direct cycles among package level type declarations.
 // See directCycle for details.
-internal static void directCycles(this ж<Checker> Ꮡcheck) {
+internal static void directCycles⁔(/*this*/ ж<Checker> Ꮡcheck) {
     ref var check = ref Ꮡcheck.DerefOrNull();
 
     var pathIdx = new map<ж<TypeName>, nint>();
@@ -47,7 +47,7 @@ private static readonly @string checkDirectCycleForSˢᵇ = "-- check direct cyc
 // When directCycle returns, the pathIdx entries for all type names on the path
 // that starts at tname are marked black, regardless of whether there was a cycle.
 // This ensures that a type name is traversed only once.
-internal static void directCycle(this ж<Checker> Ꮡcheck, ж<TypeName> Ꮡtname, map<ж<TypeName>, nint> pathIdx) {
+internal static void directCycle⁔(/*this*/ ж<Checker> Ꮡcheck, ж<TypeName> Ꮡtname, map<ж<TypeName>, nint> pathIdx) {
     ref var check = ref Ꮡcheck.DerefOrNull();
     ref var tname = ref Ꮡtname.DerefOrNull();
     var cycleᴷ = new stackAppend<Object>();
@@ -69,7 +69,7 @@ internal static void directCycle(this ж<Checker> Ꮡcheck, ж<TypeName> Ꮡtnam
         if (found) {
             // tname is marked grey - we have a cycle on the path beginning at start.
             // Mark tname as invalid.
-            Ꮡtname.of(TypeName.Ꮡobject).setType(new BasicжΔType(Typ[Invalid]));
+            Ꮡtname.of(TypeName.Ꮡobject).setType(new BasicжType(Typ[Invalid]));
 
             // collect type names on cycle
             slice<Object> cycle = default;
@@ -122,7 +122,7 @@ internal static void directCycle(this ж<Checker> Ꮡcheck, ж<TypeName> Ꮡtnam
 // TODO(markfreeman): Can the value cached on Named be used in validType / hasVarSize?
 
 // finiteSize returns whether a type has finite size.
-internal static bool finiteSize(this ж<Checker> Ꮡcheck, ΔType t) {
+internal static bool finiteSize⁔(/*this*/ ж<Checker> Ꮡcheck, Type t) {
     GoFrame ᒐ = default;
     try {
         ref var check = ref Ꮡcheck.DerefOrNull();

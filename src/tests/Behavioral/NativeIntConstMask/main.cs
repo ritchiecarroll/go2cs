@@ -10,7 +10,7 @@ internal static uintptr blockSize => 16;
 internal static uintptr low(uintptr i) { return (uintptr)(i & (uintptr)((1 << (int)(shift)) - 1)); }
 internal static uintptr align(uintptr i) { return (uintptr)(i & ~(uintptr)(blockSize - 1)); }
 
-internal static uintptr maskAddr(uintptr i) { return (uintptr)(i & (uintptr)(nuint)0x00ffffffffffUL); }
+internal static uintptr maskAddr(uintptr i) { return (uintptr)(i & (uintptr)unchecked((nuint)0x00ffffffffffUL)); }
 
 internal static uintptr alignSmall(uintptr i) { return (uintptr)(i & ~(uintptr)15); }
 
@@ -18,7 +18,7 @@ internal static UntypedInt ptrWords => 8;
 
 internal static uintptr fieldAddr(uintptr @base) { return @base + (uintptr)(4 * ptrWords); }
 
-internal static void Main() {
+internal static void main() {
     fmt.Println((uint64)low(0b1011));
     fmt.Println((uint64)align(0b1011));
     fmt.Println((uint64)align(0b11011));

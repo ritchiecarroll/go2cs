@@ -16,7 +16,7 @@ partial class runtime_package {
 partial struct stkframe {
     // fn is the function being run in this frame. If there is
     // inlining, this is the outermost function.
-    internal ΔfuncInfo fn;
+    internal funcInfo fn;
     // pc is the program counter within fn.
     //
     // The meaning of this is subtle:
@@ -67,7 +67,7 @@ partial struct reflectMethodValue {
 }
 
 // argBytes returns the argument frame size for a call to frame.fn.
-internal static uintptr argBytes(this ref stkframe frame) {
+internal static uintptr argBytes⁔(/*this*/ ref stkframe frame) {
     if (frame.fn.args != abi.ArgsSizeUnknown) {
         return (uintptr)frame.fn.args;
     }
@@ -93,7 +93,7 @@ private static readonly @string reflectMismatchˢᵇ = "reflect mismatch"u8;
 //
 // hasReflectStackObj indicates that this frame also has a reflect
 // function stack object, which the caller must synthesize.
-internal static (bitvector argMap, bool hasReflectStackObj) argMapInternal(this ref stkframe frame) {
+internal static (bitvector argMap, bool hasReflectStackObj) argMapInternal⁔(/*this*/ ref stkframe frame) {
     bitvector argMap = default;
     bool hasReflectStackObj = default;
 
@@ -129,19 +129,23 @@ internal static (bitvector argMap, bool hasReflectStackObj) argMapInternal(this 
             // doesn't have locals yet, but we
             // also know its argument map is
             // empty.
-            if (frame.pc != f.entry()) {
-                print((@string)"runtime: confused by ", funcname(f), (@string)": no frame (sp=", (Δhex)(uint64)frame.sp, (@string)" fp=", (Δhex)(uint64)frame.fp, (@string)") at entry+", (Δhex)(uint64)(frame.pc - f.entry()), (@string)"\n");
+            var evalᴛ1 = f.entry();
+            if (frame.pc != evalᴛ1) {
+                var evalᴛ2 = funcname(f);
+                var evalᴛ3 = f.entry();
+                print((@string)"runtime: confused by ", evalᴛ2, (@string)": no frame (sp=", (hex)(uint64)frame.sp, (@string)" fp=", (hex)(uint64)frame.fp, (@string)") at entry+", (hex)(uint64)(frame.pc - evalᴛ3), (@string)"\n");
                 @throw(reflectMismatchˢ);
             }
             return (new bitvector(), false); // No locals, so also no stack objects
         }
         hasReflectStackObj = true;
-        var mv = ~(ж<ж<reflectMethodValue>>)(uintptr)((@unsafe.Pointer)arg0);
+        var mv = ~@unsafe.Pointer.To<ж<reflectMethodValue>>((@unsafe.Pointer)arg0);
         // Figure out whether the return values are valid.
         // Reflect will update this value after it copies
         // in the return values.
-        var retValid = ~(ж<bool>)(uintptr)((@unsafe.Pointer)(arg0 + (uintptr)(4 * goarch.PtrSize)));
-        if (mv.fn != f.entry()) {
+        var retValid = ~@unsafe.Pointer.To<bool>((@unsafe.Pointer)(arg0 + (uintptr)(4 * goarch.PtrSize)));
+        var evalᴛ4 = f.entry();
+        if (mv.fn != evalᴛ4) {
             print((@string)"runtime: confused by ", funcname(f), (@string)"\n");
             @throw(reflectMismatchˢ);
         }
@@ -167,7 +171,7 @@ private static readonly @string badSymbolTableˢᵇ = "bad symbol table"u8;
 
 // getStackMap returns the locals and arguments live pointer maps, and
 // stack object list for frame.
-internal static (bitvector locals, bitvector args, slice<stackObjectRecord> objs) getStackMap(this ref stkframe frame, bool debug) {
+internal static (bitvector locals, bitvector args, slice<stackObjectRecord> objs) getStackMap⁔(/*this*/ ref stkframe frame, bool debug) {
     bitvector locals = default;
     bitvector args = default;
     slice<stackObjectRecord> objs = default;
@@ -209,16 +213,17 @@ internal static (bitvector locals, bitvector args, slice<stackObjectRecord> objs
     }}
     if (size > minsize) {
         var stackid = pcdata;
-        var stkmap = (ж<stackmap>)(uintptr)(funcdata(f, abi.FUNCDATA_LocalsPointerMaps));
+        var stkmap = @unsafe.Pointer.To<stackmap>(funcdata(f, abi.FUNCDATA_LocalsPointerMaps));
         if (stkmap == nil || stkmap.n <= 0) {
-            print((@string)"runtime: frame ", funcname(f), (@string)" untyped locals ", (Δhex)(uint64)(frame.varp - size), (@string)"+", (Δhex)(uint64)size, (@string)"\n");
+            print((@string)"runtime: frame ", funcname(f), (@string)" untyped locals ", (hex)(uint64)(frame.varp - size), (@string)"+", (hex)(uint64)size, (@string)"\n");
             @throw(missingStackmapˢ);
         }
         // If nbit == 0, there's no work to do.
         if (stkmap.nbit > 0) {
             if (stackid < 0 || stackid >= stkmap.n) {
                 // don't know where we are
-                print((@string)"runtime: pcdata is ", stackid, (@string)" and ", stkmap.n, (@string)" locals stack map entries for ", funcname(f), (@string)" (targetpc=", (Δhex)(uint64)targetpc, (@string)")\n");
+                var evalᴛ1 = funcname(f);
+                print((@string)"runtime: pcdata is ", stackid, (@string)" and ", stkmap.n, (@string)" locals stack map entries for ", evalᴛ1, (@string)" (targetpc=", (hex)(uint64)targetpc, (@string)")\n");
                 @throw(badSymbolTableˢ);
             }
             locals = stackmapdata(stkmap, stackid);
@@ -236,14 +241,15 @@ internal static (bitvector locals, bitvector args, slice<stackObjectRecord> objs
     if (args.n > 0 && args.bytedata == nil) {
         // Non-empty argument frame, but not a special map.
         // Fetch the argument map at pcdata.
-        var stackmap = (ж<stackmap>)(uintptr)(funcdata(f, abi.FUNCDATA_ArgsPointerMaps));
+        var stackmap = @unsafe.Pointer.To<stackmap>(funcdata(f, abi.FUNCDATA_ArgsPointerMaps));
         if (stackmap == nil || stackmap.n <= 0) {
-            print((@string)"runtime: frame ", funcname(f), (@string)" untyped args ", (Δhex)(uint64)frame.argp, (@string)"+", (Δhex)(uint64)(args.n * (int32)goarch.PtrSize), (@string)"\n");
+            print((@string)"runtime: frame ", funcname(f), (@string)" untyped args ", (hex)(uint64)frame.argp, (@string)"+", (hex)(uint64)(args.n * (int32)goarch.PtrSize), (@string)"\n");
             @throw(missingStackmapˢ);
         }
         if (pcdata < 0 || pcdata >= stackmap.n) {
             // don't know where we are
-            print((@string)"runtime: pcdata is ", pcdata, (@string)" and ", stackmap.n, (@string)" args stack map entries for ", funcname(f), (@string)" (targetpc=", (Δhex)(uint64)targetpc, (@string)")\n");
+            var evalᴛ2 = funcname(f);
+            print((@string)"runtime: pcdata is ", pcdata, (@string)" and ", stackmap.n, (@string)" args stack map entries for ", evalᴛ2, (@string)" (targetpc=", (hex)(uint64)targetpc, (@string)")\n");
             @throw(badSymbolTableˢ);
         }
         if (stackmap.nbit == 0) {
@@ -261,11 +267,11 @@ internal static (bitvector locals, bitvector args, slice<stackObjectRecord> objs
         // This offset matches the assembly code on amd64 and arm64.
         objs = methodValueCallFrameObjs[..];
     } else {
-        @unsafe.Pointer Δp = (uintptr)funcdata(f, abi.FUNCDATA_StackObjects);
-        if (Δp != nil) {
-            var n = ~(ж<uintptr>)(uintptr)(Δp);
-            Δp = (uintptr)add(Δp, goarch.PtrSize);
-            var r0 = (ж<stackObjectRecord>)(uintptr)(noescape(Δp));
+        @unsafe.Pointer p = funcdata(f, abi.FUNCDATA_StackObjects);
+        if (p != nil) {
+            var n = ~@unsafe.Pointer.To<uintptr>(p);
+            p = add(p, goarch.PtrSize);
+            var r0 = @unsafe.Pointer.To<stackObjectRecord>(noescape(p));
             objs = @unsafe.Slice(r0, (nint)n);
             // Note: the noescape above is needed to keep
             // getStackMap from "leaking param content:
@@ -303,11 +309,13 @@ internal static void stkobjinit() {
     if (mod == nil) {
         @throw(methodValueCallFrameObjsˢ);
     }
+    var evalᴛ1 = alignUp(abiRegArgsType.Size_, 8);
+    var evalᴛ2 = getGCMask(abiRegArgsType);
     methodValueCallFrameObjs[0] = new stackObjectRecord(
-        off: -(int32)alignUp(abiRegArgsType.Size_, 8), // It's always the highest address local.
+        off: -(int32)evalᴛ1, // It's always the highest address local.
         size: (int32)abiRegArgsType.Size_,
         ptrBytes: (int32)abiRegArgsType.PtrBytes,
-        gcdataoff: (uint32)((uintptr)getGCMask(abiRegArgsType) - mod.rodata)
+        gcdataoff: (uint32)((uintptr)evalᴛ2 - mod.rodata)
     );
 }
 

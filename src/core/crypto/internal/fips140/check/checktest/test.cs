@@ -6,9 +6,9 @@
 // the crypto/internal/fips140/check test.
 namespace go.crypto.@internal.fips140.check;
 
-// blank import: go.crypto.@internal.fips140.check_package (side effects only; no using emitted — a `using _` alias hijacks C# discards)
+// import _ "crypto/internal/fips140/check" (init forced in ImportInitializers)
 using runtime = runtime_package;
-/* blank import: unsafe_package (side effects only; no using emitted — a `using _` alias hijacks C# discards) */ // go:linkname
+/* import _ "unsafe" (nothing to initialize) */ // go:linkname
 
 partial class checktest_package {
 
@@ -42,8 +42,8 @@ internal static array<byte> globl12 = new(12);
 internal static array<byte> globl8 = new(8);
 
 [GoInit] internal static void init() {
-    globl8 = new byte[]{1, 2, 3, 4, 5, 6, 7, 8}.array();
-    globl12 = new byte[]{1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12}.array();
+    globl8.Assign(array<byte>([1, 2, 3, 4, 5, 6, 7, 8]));
+    globl12.Assign(array<byte>([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]));
     runtime.Gosched();
 
     var sum = (byte)0;

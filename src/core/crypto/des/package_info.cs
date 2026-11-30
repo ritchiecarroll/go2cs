@@ -14,6 +14,9 @@
 
 using go;
 using static go.crypto.des_package;
+using System.ComponentModel;
+using System.Diagnostics;
+using System.Runtime.CompilerServices;
 
 // For encountered type alias declarations, e.g., `type Table = map[string]int`,
 // go2cs code converter will generate a `global using` statement for the alias in
@@ -27,7 +30,6 @@ using static go.crypto.des_package;
 // when referenced.
 
 // <ExportedTypeAliases>
-[assembly: GoTypeAlias("BlockSize", "const:ΔBlockSize")]
 // </ExportedTypeAliases>
 
 // As types are cast to interfaces in Go source code, the go2cs code converter
@@ -70,6 +72,8 @@ using static go.crypto.des_package;
 
 namespace go.crypto;
 
+using static go.crypto.des_package;
+
 [GoPackage("des")]
 public static partial class des_package
 {
@@ -99,3 +103,36 @@ public static partial class des_package
     [GoInit] internal static void initᴛᴛimportꓸsync() => builtin.initPackage(typeof(sync_package));
     // </ImportInitializers>
 }
+
+// A Go method is an extension method on its receiver type. The methods of one type are
+// in a class of their own beside the package class, so that a method and a package-level
+// type, constant or variable can share a name as they do in Go. Each class is declared
+// below with the type it holds the methods of; its blocks are in the converted sources,
+// in Go's declaration order.
+
+// <MethodHolders>
+[GoMethodHost(typeof(des_package.KeySizeError)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class desᴛKeySizeError;
+[GoMethodHost(typeof(des_package.desCipher)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class desᴛdesCipher;
+[GoMethodHost(typeof(des_package.tripleDESCipher)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class desᴛtripleDESCipher;
+// </MethodHolders>
+
+// A Go method's body sits in its package class beside its type, named with a trailing U+2054 (`String⁔`),
+// which no Go identifier can spell. The Go-named extension method its holder declares is a one-line
+// forwarder to that body: every call, interface and method set reads the forwarder, and the runtime names
+// the body's frame as the Go method.
+// <MethodForwarders>
+partial class desᴛKeySizeError {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static @string Error(this KeySizeError k) => des_package.Error⁔(k);
+}
+partial class desᴛdesCipher {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void generateSubkeys(this ref desCipher c, slice<byte> keyBytes) => des_package.generateSubkeys⁔(ref c, keyBytes);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static nint BlockSize(this ref desCipher c) => des_package.BlockSize⁔(ref c);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void Encrypt(this ref desCipher c, slice<byte> dst, slice<byte> src) => des_package.Encrypt⁔(ref c, dst, src);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void Decrypt(this ref desCipher c, slice<byte> dst, slice<byte> src) => des_package.Decrypt⁔(ref c, dst, src);
+}
+partial class desᴛtripleDESCipher {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static nint BlockSize(this ref tripleDESCipher c) => des_package.BlockSize⁔(ref c);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void Encrypt(this ref tripleDESCipher c, slice<byte> dst, slice<byte> src) => des_package.Encrypt⁔(ref c, dst, src);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void Decrypt(this ref tripleDESCipher c, slice<byte> dst, slice<byte> src) => des_package.Decrypt⁔(ref c, dst, src);
+}
+// </MethodForwarders>

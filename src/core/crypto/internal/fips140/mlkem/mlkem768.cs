@@ -79,7 +79,7 @@ partial struct DecapsulationKey768 {
 // Bytes returns the decapsulation key as a 64-byte seed in the "d || z" form.
 //
 // The decapsulation key must be kept secret.
-public static slice<byte> Bytes(this ref DecapsulationKey768 dk) {
+internal static slice<byte> Bytes⁔(/*this*/ ref DecapsulationKey768 dk) {
     array<byte> b = new(64); /* SeedSize */
     copy(b[..], dk.d[..]);
     copy(b[32..], dk.z[..]);
@@ -116,7 +116,7 @@ public static slice<byte> TestingOnlyExpandedBytes768(ж<DecapsulationKey768> �
 
 // EncapsulationKey returns the public encapsulation key necessary to produce
 // ciphertexts.
-public static ж<EncapsulationKey768> EncapsulationKey(this ref DecapsulationKey768 dk) {
+internal static ж<EncapsulationKey768> EncapsulationKey⁔(/*this*/ ref DecapsulationKey768 dk) {
     return Ꮡ(new EncapsulationKey768(
         ρ: dk.ρ.Clone(),
         h: dk.h.Clone(),
@@ -133,13 +133,13 @@ partial struct EncapsulationKey768 {
 }
 
 // Bytes returns the encapsulation key as a byte slice.
-public static slice<byte> Bytes(this ref EncapsulationKey768 ek) {
+internal static slice<byte> Bytes⁔(/*this*/ ref EncapsulationKey768 ek) {
     // The actual logic is in a separate function to outline this allocation.
     var b = new slice<byte>(0, EncapsulationKeySize768);
     return ek.bytes(b);
 }
 
-internal static slice<byte> bytes(this ref EncapsulationKey768 ek, slice<byte> b) {
+internal static slice<byte> bytes⁔(/*this*/ ref EncapsulationKey768 ek, slice<byte> b) {
     foreach (var i in range(len(ek.t))) {
         b = polyByteEncode(b, ek.t[i]);
     }
@@ -173,7 +173,7 @@ internal static (ж<DecapsulationKey768>, error) generateKey(ж<DecapsulationKey
     ref var z = ref heap(new array<byte>(32), out var Ꮡz);
     drbg.Read(z[..]);
     kemKeyGen(dk, Ꮡd, ref z);
-    fips140.PCT(mlKemPctˢ, () => kemPCT(dk));
+    fips140.PCT(mlKemPctˢ, [GoFunc("generateKey.func1")] () => kemPCT(dk));
     fips140.RecordApproved();
     return (dk, default);
 }
@@ -196,6 +196,7 @@ public static (ж<DecapsulationKey768>, error) NewDecapsulationKey768(slice<byte
 }
 
 internal static (ж<DecapsulationKey768>, error) newKeyFromSeed(ж<DecapsulationKey768> dk, slice<byte> seed) {
+    fipsSelfTest();
     if (len(seed) != SeedSize) {
         return (default, errors.New(mlkemInvalidSeedLengthˢ));
     }
@@ -221,7 +222,9 @@ public static (ж<DecapsulationKey768>, error) TestingOnlyNewDecapsulationKey768
     var dk = Ꮡ(new DecapsulationKey768());
     foreach (var i in range(len(dk.s))) {
         error errΔ1 = default;
-        (dk.s[i], errΔ1) = polyByteDecode<nttElement>(b[..(int)(encodingSize12)]);
+        ref var dkᴛ1 = ref dk.s[i];
+        (var dkᴛ2, errΔ1) = polyByteDecode<nttElement>(b[..(int)(encodingSize12)]);
+        dkᴛ1.Assign(dkᴛ2);
         if (errΔ1 != nil) {
             return (default, errors.New(mlkemInvalidSecretKeyˢ));
         }
@@ -232,12 +235,12 @@ public static (ж<DecapsulationKey768>, error) TestingOnlyNewDecapsulationKey768
     if (err != nil) {
         return (default, err);
     }
-    dk.ρ = ek.ρ.Clone();
-    dk.h = ek.h.Clone();
-    dk.encryptionKey = ek.encryptionKey.ΔClone();
+    dk.ρ.Assign(ek.ρ);
+    dk.h.Assign(ek.h);
+    dk.encryptionKey.AssignFrom(ek.encryptionKey);
     b = b[(int)(EncapsulationKeySize768)..];
 
-    if (!bytes_package.Equal(dk.h[..], b[..32])) {
+    if (!bytes.Equal(dk.h[..], b[..32])) {
         return (default, errors.New(mlkemInconsistentHEkInˢ));
     }
     b = b[32..];
@@ -262,40 +265,41 @@ internal static void kemKeyGen(ж<DecapsulationKey768> Ꮡdk, /*[32]*/ ж<array<
     ref var dk = ref Ꮡdk.DerefOrNull();
     ref var d = ref Ꮡd.DerefOrNull();
 
-    dk.d = d.Clone();
-    dk.z = z.Clone();
+    dk.d.Assign(d);
+    dk.z.Assign(z);
 
     var g = sha3.New512();
     g.Write(d[..]);
     g.Write([k]); // Module dimension as a domain separator.
     var G = g.Sum(new slice<byte>(0, 64));
     var (ρ, σ) = (G[..32], G[32..]);
-    dk.ρ = new array<byte>(ρ, 32);
+    dk.ρ.Assign(new array<byte>(ρ, 32));
 
     var A = Ꮡdk.of(DecapsulationKey768.Ꮡa);
     for (var i = (byte)0; i < k; i++) {
         for (var j = (byte)0; j < k; j++) {
-            A.Value[(byte)(i * (byte)k + j)] = sampleNTT(ρ, j, i);
+            A.Value[(byte)(i * (byte)k + j)].Assign(sampleNTT(ρ, j, i));
         }
     }
 
     byte N = default;
     var s = Ꮡdk.of(DecapsulationKey768.Ꮡs);
     foreach (var i in range(s, 3)) {
-        s.Value[i] = ntt(samplePolyCBD(σ, N));
+        s.Value[i].Assign(ntt(samplePolyCBD(σ, N)));
         N++;
     }
     var e = GoReflect.WithElemDims(new slice<nttElement>(k), 256);
     foreach (var i in range(len(e))) {
-        e[i] = ntt(samplePolyCBD(σ, N));
+        e[i].Assign(ntt(samplePolyCBD(σ, N)));
         N++;
     }
 
     var t = Ꮡdk.of(DecapsulationKey768.Ꮡt);
     foreach (var i in range(t, 3)) { // t = A ◦ s + e
-        t.Value[i] = e[i].Clone();
+        t.Value[i].Assign(e[i]);
         foreach (var j in range(s, 3)) {
-            t.Value[i] = polyAdd<nttElement>(t.Value[i], nttMul(A.Value[i * (nint)k + j], s.Value[j]));
+            var evalᴛ1 = nttMul(A.Value[i * (nint)k + j], s.Value[j]);
+            t.Value[i].Assign(polyAdd<nttElement>(t.Value[i], evalᴛ1));
         }
     }
 
@@ -332,13 +336,13 @@ internal static error kemPCT(ж<DecapsulationKey768> Ꮡdk) {
 // encapsulation key, drawing random bytes from a DRBG.
 //
 // The shared key must be kept secret.
-public static (slice<byte> sharedKey, slice<byte> ciphertext) Encapsulate(this ж<EncapsulationKey768> Ꮡek) {
+internal static (slice<byte> sharedKey, slice<byte> ciphertext) Encapsulate⁔(/*this*/ ж<EncapsulationKey768> Ꮡek) {
     // The actual logic is in a separate function to outline this allocation.
     ref var cc = ref heap(new array<byte>(1088), out var Ꮡcc);
     return Ꮡek.encapsulate(Ꮡcc);
 }
 
-internal static (slice<byte> sharedKey, slice<byte> ciphertext) encapsulate(this ж<EncapsulationKey768> Ꮡek, /*[1088]*/ ж<array<byte>> cc) {
+internal static (slice<byte> sharedKey, slice<byte> ciphertext) encapsulate⁔(/*this*/ ж<EncapsulationKey768> Ꮡek, /*[1088]*/ ж<array<byte>> cc) {
     fipsSelfTest();
     ref var m = ref heap(new array<byte>(32), out var Ꮡm);
     drbg.Read(m[..]);
@@ -350,7 +354,7 @@ internal static (slice<byte> sharedKey, slice<byte> ciphertext) encapsulate(this
 
 // EncapsulateInternal is a derandomized version of Encapsulate, exclusively for
 // use in tests.
-public static (slice<byte> sharedKey, slice<byte> ciphertext) EncapsulateInternal(this ж<EncapsulationKey768> Ꮡek, /*[32]*/ ж<array<byte>> m) {
+internal static (slice<byte> sharedKey, slice<byte> ciphertext) EncapsulateInternal⁔(/*this*/ ж<EncapsulationKey768> Ꮡek, /*[32]*/ ж<array<byte>> m) {
     fipsSelfTest();
     var cc = Ꮡ(new byte[]{}.array(1088));
     return kemEncaps(cc, ref (Ꮡek).DerefOrNull(), m);
@@ -370,7 +374,7 @@ internal static (slice<byte> K, slice<byte> c) kemEncaps(/*[1088]*/ ж<array<byt
     var G = g.Sum(default);
     K = G[..(int)(SharedKeySize)];
     var r = G[(int)(SharedKeySize)..];
-    c = pkeEncrypt(cc, ref nonnil(ref ek).encryptionKey, Ꮡm, r);
+    c = pkeEncrypt(cc, ref builtin.nonnil(ref ek).encryptionKey, Ꮡm, r);
     return (K, c);
 }
 
@@ -399,7 +403,9 @@ internal static (ж<EncapsulationKey768>, error) parseEK(ж<EncapsulationKey768>
 
     foreach (var i in range(len(ek.t))) {
         error err = default;
-        (ek.t[i], err) = polyByteDecode<nttElement>(ekPKE[..(int)(encodingSize12)]);
+        ref var ekᴛ1 = ref ek.t[i];
+        (var ekᴛ2, err) = polyByteDecode<nttElement>(ekPKE[..(int)(encodingSize12)]);
+        ekᴛ1.Assign(ekᴛ2);
         if (err != nil) {
             return (default, err);
         }
@@ -409,7 +415,7 @@ internal static (ж<EncapsulationKey768>, error) parseEK(ж<EncapsulationKey768>
 
     for (var i = (byte)0; i < k; i++) {
         for (var j = (byte)0; j < k; j++) {
-            ek.a[(byte)(i * (byte)k + j)] = sampleNTT(ek.ρ[..], j, i);
+            ek.a[(byte)(i * (byte)k + j)].Assign(sampleNTT(ek.ρ[..], j, i));
         }
     }
 
@@ -426,11 +432,11 @@ internal static slice<byte> pkeEncrypt(/*[1088]*/ ж<array<byte>> Ꮡcc, ref enc
     byte N = default;
     var (r, e1) = (GoReflect.WithElemDims(new slice<nttElement>(k), 256), GoReflect.WithElemDims(new slice<ringElement>(k), 256));
     foreach (var i in range(len(r))) {
-        r[i] = ntt(samplePolyCBD(rnd, N));
+        r[i].Assign(ntt(samplePolyCBD(rnd, N)));
         N++;
     }
     foreach (var i in range(len(e1))) {
-        e1[i] = samplePolyCBD(rnd, N);
+        e1[i].Assign(samplePolyCBD(rnd, N));
         N++;
     }
     var e2 = samplePolyCBD(rnd, N);
@@ -440,16 +446,17 @@ internal static slice<byte> pkeEncrypt(/*[1088]*/ ж<array<byte>> Ꮡcc, ref enc
         nttElement uHat = default;
         foreach (var j in range(len(r))) {
             // Note that i and j are inverted, as we need the transposed of A.
-            uHat = polyAdd<nttElement>(uHat, nttMul(ex.a[j * (nint)k + i], r[j]));
+            uHat.Assign(polyAdd<nttElement>(uHat, nttMul(ex.a[j * (nint)k + i], r[j])));
         }
-        u[i] = polyAdd(e1[i], inverseNTT(uHat));
+        var evalᴛ1 = inverseNTT(uHat);
+        u[i].Assign(polyAdd(e1[i], evalᴛ1));
     }
 
     var μ = ringDecodeAndDecompress1(ref (m).DerefOrNull());
 
     nttElement vNTT = default; // t⊺ ◦ r
     foreach (var i in range(len(ex.t))) {
-        vNTT = polyAdd(vNTT, nttMul(ex.t[i], r[i]));
+        vNTT.Assign(polyAdd(vNTT, nttMul(ex.t[i], r[i])));
     }
     var v = polyAdd(polyAdd(inverseNTT(vNTT), e2), μ);
 
@@ -468,7 +475,7 @@ internal static slice<byte> pkeEncrypt(/*[1088]*/ ж<array<byte>> Ꮡcc, ref enc
 // If the ciphertext is not valid, Decapsulate returns an error.
 //
 // The shared key must be kept secret.
-public static (slice<byte> sharedKey, error err) Decapsulate(this ж<DecapsulationKey768> Ꮡdk, slice<byte> ciphertext) {
+internal static (slice<byte> sharedKey, error err) Decapsulate⁔(/*this*/ ж<DecapsulationKey768> Ꮡdk, slice<byte> ciphertext) {
     fipsSelfTest();
     if (len(ciphertext) != CiphertextSize768) {
         return (default, errors.New(mlkemInvalidCiphertextˢ));
@@ -489,7 +496,7 @@ internal static slice<byte> /*K*/ kemDecaps(ref DecapsulationKey768 dk, /*[1088]
     ref var c = ref Ꮡc.DerefOrNull();
 
     fips140.RecordApproved();
-    var m = pkeDecrypt(ref nonnil(ref dk).decryptionKey, Ꮡc);
+    var m = pkeDecrypt(ref builtin.nonnil(ref dk).decryptionKey, Ꮡc);
     var g = sha3.New512();
     g.Write(m[..]);
     g.Write(dk.h[..]);
@@ -501,7 +508,7 @@ internal static slice<byte> /*K*/ kemDecaps(ref DecapsulationKey768 dk, /*[1088]
     var Kout = new slice<byte>(SharedKeySize);
     J.Read(Kout);
     ref var cc = ref heap(new array<byte>(1088), out var Ꮡcc);
-    var c1 = pkeEncrypt(Ꮡcc, ref nonnil(ref dk).encryptionKey, Ꮡ(array<byte>.Alias(m, 32)), r);
+    var c1 = pkeEncrypt(Ꮡcc, ref builtin.nonnil(ref dk).encryptionKey, Ꮡ(array<byte>.Alias(m, 32)), r);
 
     if (testingOnlyRejectionOutcome != nil) {
         testingOnlyRejectionOutcome(subtle.ConstantTimeCompare(c[..], c1));
@@ -521,7 +528,7 @@ internal static slice<byte> pkeDecrypt(ref decryptionKey dx, /*[1088]*/ ж<array
     var u = GoReflect.WithElemDims(new slice<ringElement>(k), 256);
     foreach (var i in range(len(u))) {
         var bΔ1 = Ꮡ(array<byte>.Alias(c.slice((nint)encodingSize10 * i, (nint)encodingSize10 * (i + 1)), 320));
-        u[i] = ringDecodeAndDecompress10(bΔ1);
+        u[i].Assign(ringDecodeAndDecompress10(bΔ1));
     }
 
     var b = Ꮡ(array<byte>.Alias(c[(int)(encodingSize10 * k)..], 128));
@@ -529,7 +536,8 @@ internal static slice<byte> pkeDecrypt(ref decryptionKey dx, /*[1088]*/ ж<array
 
     nttElement mask = default; // s⊺ ◦ NTT(u)
     foreach (var i in range(len(dx.s))) {
-        mask = polyAdd(mask, nttMul(dx.s[i], ntt(u[i])));
+        var evalᴛ1 = ntt(u[i]);
+        mask.Assign(polyAdd(mask, nttMul(dx.s[i], evalᴛ1)));
     }
     var w = polySub(v, inverseNTT(mask));
 

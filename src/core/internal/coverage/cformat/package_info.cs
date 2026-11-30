@@ -10,10 +10,15 @@
 // importing type aliases at a namespace level.
 
 // <ImportedTypeAliases>
+using coverage = go.@internal.coverage_package;
+using io = go.io_package;
 // </ImportedTypeAliases>
 
 using go;
 using static go.@internal.coverage.cformat_package;
+using System.ComponentModel;
+using System.Diagnostics;
+using System.Runtime.CompilerServices;
 
 // For encountered type alias declarations, e.g., `type Table = map[string]int`,
 // go2cs code converter will generate a `global using` statement for the alias in
@@ -65,6 +70,10 @@ using static go.@internal.coverage.cformat_package;
 
 namespace go.@internal.coverage;
 
+using static go.@internal.coverage.cformat_package;
+using coverage = go.@internal.coverage_package;
+using io = go.io_package;
+
 [GoPackage("cformat")]
 public static partial class cformat_package
 {
@@ -99,3 +108,31 @@ public static partial class cformat_package
     [GoInit] internal static void initᴛᴛimportꓸtextꓸtabwriter() => builtin.initPackage(typeof(text.tabwriter_package));
     // </ImportInitializers>
 }
+
+// A Go method is an extension method on its receiver type. The methods of one type are
+// in a class of their own beside the package class, so that a method and a package-level
+// type, constant or variable can share a name as they do in Go. Each class is declared
+// below with the type it holds the methods of; its blocks are in the converted sources,
+// in Go's declaration order.
+
+// <MethodHolders>
+[GoMethodHost(typeof(cformat_package.Formatter)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class cformatᴛFormatter;
+[GoMethodHost(typeof(cformat_package.pstate)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class cformatᴛpstate;
+// </MethodHolders>
+
+// A Go method's body sits in its package class beside its type, named with a trailing U+2054 (`String⁔`),
+// which no Go identifier can spell. The Go-named extension method its holder declares is a one-line
+// forwarder to that body: every call, interface and method set reads the forwarder, and the runtime names
+// the body's frame as the Go method.
+// <MethodForwarders>
+partial class cformatᴛFormatter {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static void SetPackage(this ref Formatter fm, @string importpath) => cformat_package.SetPackage⁔(ref fm, importpath);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static void AddUnit(this ref Formatter fm, @string @file, @string fname, bool isfnlit, coverage.CoverableUnit unit, uint32 count) => cformat_package.AddUnit⁔(ref fm, @file, fname, isfnlit, unit, count);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static error EmitTextual(this ref Formatter fm, slice<@string> pkgs, io.Writer w) => cformat_package.EmitTextual⁔(ref fm, pkgs, w);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static error EmitPercent(this ref Formatter fm, io.Writer w, slice<@string> pkgs, @string inpkgs, bool noteEmpty, bool aggregate) => cformat_package.EmitPercent⁔(ref fm, w, pkgs, inpkgs, noteEmpty, aggregate);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static error EmitFuncs(this ж<Formatter> Ꮡfm, io.Writer w) => cformat_package.EmitFuncs⁔(Ꮡfm, w);
+}
+partial class cformatᴛpstate {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void sortUnits(this ж<pstate> Ꮡp, slice<extcu> units) => cformat_package.sortUnits⁔(Ꮡp, units);
+}
+// </MethodForwarders>

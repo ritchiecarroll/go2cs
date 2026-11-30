@@ -22,12 +22,12 @@ partial interface Both :
     nint Get();
 }
 
-internal static void Main() {
+internal static void main() {
     Fn fn = default;
 
     fmt.Printf("%v\n"u8, (fn).OrTypedNilFunc());
     fmt.Println((fn).OrTypedNilFunc());
-    fmt.Printf("%v\n"u8, new Fn[]{fn}.array());
+    fmt.Printf("%v\n"u8, array<Fn>([fn]));
     fmt.Printf("%s|%T\n"u8, (fn).OrTypedNilFunc(), (fn).OrTypedNilFunc());
 
     any x = (fn).OrTypedNilFunc();
@@ -39,7 +39,7 @@ internal static void Main() {
         fmt.Println("string  ", s.String());
     }
 
-    (var f2, ok) = x._<Fn>(ᐧ);
+    (var f2, ok) = x._ᶠ<Fn>(ᐧ);
     fmt.Println("concrete", ok, f2 == nil);
 
     switch (x.type()) {

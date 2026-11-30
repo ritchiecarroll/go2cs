@@ -16,13 +16,11 @@ partial struct holder {
 
 partial struct sink /*chan @string*/;
 
-internal static void describe(@string label, reflectꓸType t) {
+internal static void describe(@string label, reflect.Type t) {
     fmt.Printf("%s: %v | dir=%v | kind=%v\n"u8, label, t, t.ChanDir(), t.Kind());
 }
 
-internal static @string walkRangeShape(reflectꓸValue v) {
-    var outᴷ = new stackAppend<@string>();
-
+internal static @string walkRangeShape(reflect.Value v) {
     if (v.Kind() != reflect.Chan) {
         return "not a channel";
     }
@@ -38,7 +36,7 @@ internal static @string walkRangeShape(reflectꓸValue v) {
         if (!ok) {
             break;
         }
-        @out = append(outᴷ, @out, fmt.Sprint(elem));
+        @out = append(@out, fmt.Sprint(elem));
     }
 
     return "["u8 + strings.Join(@out, " ") + "]"u8;
@@ -47,9 +45,10 @@ internal static @string walkRangeShape(reflectꓸValue v) {
 internal static partial channel<@string> count(nint n) {
     var ch = new channel<@string>(0);
     var chʗ1 = ch;
-    goǃ(() => {
+    goǃ([GoFunc("count.func1")] () => {
         for (nint i = 0; i < n; i++) {
-            chʗ1.ᐸꟷ(fmt.Sprint(i));
+            var evalᴛ1 = fmt.Sprint(i);
+            chʗ1.ᐸꟷ(evalᴛ1);
         }
         close(chʗ1);
     });
@@ -60,7 +59,7 @@ internal static @string /*msg*/ recovered(Action fn) {
     @string msg = default;
     GoFrame ᒐ = default;
     try {
-        defer(() => {
+        defer([GoFunc("recovered.func1")] () => {
             var r = recover(); if (r != nil) {
                 msg = fmt.Sprint(r);
             }
@@ -73,7 +72,7 @@ internal static @string /*msg*/ recovered(Action fn) {
     return msg;
 }
 
-internal static partial void Main() {
+internal static partial void main() {
     var send = new channel/*<-*/<nint>(0, GoChanDir.Send);
     var recv = new /*<-*/channel<nint>(2, GoChanDir.Recv);
     var both = new channel<nint>(0);
@@ -113,13 +112,16 @@ internal static partial void Main() {
 
     var done = new channel<@string>(1);
     var doneʗ1 = done;
-    goǃ(() => {
-        doneʗ1.ᐸꟷ(walkRangeShape(reflect.ValueOf(new channel/*<-*/<nint>(0, GoChanDir.Send))));
+    goǃ([GoFunc("main.func1")] () => {
+        var evalᴛ1 = new channel/*<-*/<nint>(0, GoChanDir.Send);
+        var evalᴛ2 = reflect.ValueOf(evalᴛ1);
+        var evalᴛ3 = walkRangeShape(evalᴛ2);
+        doneʗ1.ᐸꟷ(evalᴛ3);
     });
-    var selᴛ1 = done;
+    var doneᴛ1 = done;
     var selᴛ2 = time.After((time.Duration)(5000000000L));
-    switch (select(ᐸꟷ(selᴛ1, ꓸꓸꓸ), ᐸꟷ(selᴛ2, ꓸꓸꓸ))) {
-    case 0 when selᴛ1.ꟷᐳ(out var got): {
+    switch (select(ᐸꟷ(doneᴛ1, ꓸꓸꓸ), ᐸꟷ(selᴛ2, ꓸꓸꓸ))) {
+    case 0 when doneᴛ1.ꟷᐳ(out var got): {
         fmt.Println("range send-only:", got);
         break;
     }
@@ -149,11 +151,11 @@ internal static partial void Main() {
     fmt.Printf("closed: %q %v then %q %v\n"u8, drainedVal.String(), okDrain, zeroVal.String(), okZero);
 
     var sendʗ1 = send;
-    fmt.Println("recv on send-only:", recovered(() => {
+    fmt.Println("recv on send-only:", recovered([GoFunc("main.func2")] () => {
         reflect.ValueOf(sendʗ1).Recv();
     }));
     var recvʗ1 = recv;
-    fmt.Println("send on recv-only:", recovered(() => {
+    fmt.Println("send on recv-only:", recovered([GoFunc("main.func3")] () => {
         reflect.ValueOf(recvʗ1).Send(reflect.ValueOf((nint)1));
     }));
 }

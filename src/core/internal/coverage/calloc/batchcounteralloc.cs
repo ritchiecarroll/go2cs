@@ -14,7 +14,7 @@ partial struct BatchCounterAlloc {
     internal slice<uint32> pool;
 }
 
-public static slice<uint32> AllocateCounters(this ref BatchCounterAlloc ca, nint n) {
+internal static slice<uint32> AllocateCounters⁔(/*this*/ ref BatchCounterAlloc ca, nint n) {
     const nint chunk = 8192;
     if (n > cap(ca.pool)) {
         nint siz = chunk;

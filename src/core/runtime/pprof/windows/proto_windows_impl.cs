@@ -4,6 +4,17 @@
 // SPDX-License-Identifier: BSD-3-Clause
 // Use of this source code is governed by a BSD-style license
 // that can be found in the LICENSE file.
+//
+// This file is derived from Go, whose notice it carries (license of record: LICENSES/BSD-3-Clause.txt):
+//
+// Copyright 2022 The Go Authors. All rights reserved.
+// Use of this source code is governed by a BSD-style
+// license that can be found in the LICENSE file.
+//
+// PROVENANCE:
+// - readMapping, readMainModuleMapping: DERIVED FROM src/runtime/pprof/proto_windows.go, Go 1.26.11, func
+//   readMainModuleMapping; method profileBuilder.readMapping. Go's bodies, with a mapping added for the runtime's
+//   synthetic Go text.
 
 // readMapping and readMainModuleMapping, hand-owned (manualConversionFuncs["runtime/pprof"]) so that a
 // profile carries a mapping for this runtime's Go TEXT.
@@ -26,8 +37,11 @@ using windows = @internal.syscall.windows_package;
 using os = os_package;
 using syscall = syscall_package;
 using @internal.syscall;
+using static pprof_package;
 
 partial class pprof_package {
+
+} partial class pprofᴛprofileBuilder {
 
 // readMapping adds memory mapping information to the profile.
 internal static void readMapping(this ж<profileBuilder> Ꮡb) {
@@ -73,6 +87,8 @@ internal static void readMapping(this ж<profileBuilder> Ꮡb) {
     catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
     finally { ᒐ.Run(); }
 }
+
+} partial class pprof_package {
 
 internal static (uint64 start, uint64 end, @string exe, @string buildID, error err) readMainModuleMapping() {
     uint64 start = default!;

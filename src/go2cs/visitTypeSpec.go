@@ -23,6 +23,13 @@ func (v *Visitor) visitTypeSpec(typeSpec *ast.TypeSpec, doc *ast.CommentGroup) {
 	name := v.getIdentName(typeSpec.Name)
 	identType := v.getIdentType(typeSpec.Name)
 
+	// A generic type's own witness parameters are in scope while its declaration emits (shapeWitness.go).
+	if named, ok := identType.(*types.Named); ok && named.TypeParams() != nil && shapeWitnessDeclFor(named.Obj()) != nil {
+		savedOwner := v.shapeWitnessTypeOwner
+		v.shapeWitnessTypeOwner = named
+		defer func() { v.shapeWitnessTypeOwner = savedOwner }()
+	}
+
 	// A defined type whose name COLLIDES with a method name (go/ast's `type Filter func(string)
 	// bool` vs `(CommentMap).Filter`) is Δ-prefixed at every USE (convIdent →
 	// getSanitizedIdentifier), but getIdentName returns the raw name — so the DECLARATION
@@ -180,7 +187,15 @@ func (v *Visitor) visitTypeSpec(typeSpec *ast.TypeSpec, doc *ast.CommentGroup) {
 		// reader_test.go's TestFileReader, with `fileMaker` alongside it — 3 diagnostics, all 97 of
 		// the package's verdicts behind them). Take the same lift, and register it so every
 		// reference in the function resolves to the lifted name.
+		// The declaration takes the escaped name its uses are spelled with (convIdent's getSanitizedIdentifier): a
+		// Go alias named like a C# keyword (`type long = int32`, modernc.org/libc) or a golib reserved name
+		// (`slice`) is otherwise declared bare, a parse error or a name no use binds. A name already rewritten
+		// above (a collision's Δ, a cgo typedef's Cꓸ spelling) is the use spelling and stays as it is.
 		aliasName := name
+
+		if name == typeSpec.Name.Name {
+			aliasName = getCoreSanitizedIdentifier(name)
+		}
 
 		if v.inFunction {
 			aliasName = v.liftLocalTypeDeclName(name)
@@ -233,7 +248,7 @@ func (v *Visitor) visitTypeSpec(typeSpec *ast.TypeSpec, doc *ast.CommentGroup) {
 		// whole type (docs/PLAN-marker-comment-parity.md, section 11). Where no record is written (a
 		// hand-owned file, the -tests bridge unit) it stays in the converted file.
 		if definedOverInterface && !v.inFunction {
-			carrierAccess := getAccess(name)
+			carrierAccess := getGoAccess(typeSpec.Name.Name)
 			carrierName := aliasName + DescriptorCarrierSuffix
 			localNameAttr := fmt.Sprintf("[GoLocalName(\"%s\")] ", typeSpec.Name.Name)
 
@@ -252,7 +267,7 @@ func (v *Visitor) visitTypeSpec(typeSpec *ast.TypeSpec, doc *ast.CommentGroup) {
 		// A C typedef is not: cgo keeps C types out of a package's exported surface, whatever the case of the C name.
 		_, isCgo := cgoPseudoPackageNames[typeSpec.Name.Name]
 
-		if !v.inFunction && !isCgo && getAccess(name) == "public" {
+		if !v.inFunction && !isCgo && getGoAccess(typeSpec.Name.Name) == "public" {
 			packageLock.Lock()
 			exportedTypeAliases[name] = typeName
 			packageLock.Unlock()
@@ -308,6 +323,18 @@ func (v *Visitor) visitTypeSpec(typeSpec *ast.TypeSpec, doc *ast.CommentGroup) {
 	// Publicization therefore outranks the default, and the inline arm supplies that default.
 	if v.isPublicizedType(typeSpec.Name) {
 		v.pendingTypeAccess = "public "
+	} else if strings.HasPrefix(typeSpec.Name.Name, ShadowVarMarker) && v.localTypeAccess() == "" {
+		// Go exports a package-level type whose name starts with Δ (an upper-case letter), and every rule that
+		// reads the EMITTED name removes the Δ rename marker first, so the modifier is set from the Go name.
+		v.pendingTypeAccess = "public "
+	} else if _, isCgo := cgoPseudoPackageNames[typeSpec.Name.Name]; isCgo && generatedTypeScope(getSanitizedIdentifier(name)) == "public" {
+		// A C name carries no Go export meaning: Go's own name for a C type is cmd/cgo's unexported _Ctype_ one, so
+		// the type is internal unless an exported declaration names it (the arm above; recordTypeAccessibility
+		// holds the record to that). go2cs-gen reads a BARE declaration's scope from its name, though, and a C name
+		// may begin with an upper-case letter (windows.h's LPSYSTEMTIME, DWORD). So for such a name the modifier is
+		// written inline, as a function-local type's is, and the generator follows it. A C name that already reads
+		// internal keeps its bare declaration.
+		v.pendingTypeAccess = "internal "
 	} else if localAccess := v.localTypeAccess(); localAccess != "" {
 		// A FUNCTION-LOCAL declaration takes the local-type rule, in EVERY conversion: its Go name
 		// carries no export meaning, and the hoisted `<Func>_<name>` identifier the name-based rules
@@ -434,6 +461,20 @@ func (v *Visitor) visitTypeSpec(typeSpec *ast.TypeSpec, doc *ast.CommentGroup) {
 			// visitMapType); the GoType string names the instantiation in those parameters' terms.
 			typeParams, constraints := v.getGenericDefinition(identType)
 			inlineAttrs := v.recordTypeAccessibility("struct", getSanitizedIdentifier(name), typeParams, access, localNameRecord+wrapperValueCloneAttr(rhsType))
+
+			// cmd/cgo writes a C struct no preamble defines as a type over runtime/cgo's Incomplete (cmd/cgo gcc.go,
+			// `incomplete`), a zero-size type Go only ever holds by pointer. A converted package does not reference
+			// runtime/cgo, so wrapping it named a package the build cannot see (CS0234 in each struct's generated part,
+			// go-sqlite3's sqlite3, sqlite3_stmt and the rest). The opaque struct is emitted as Go's struct{} is, a plain
+			// empty struct of the package's own (COORD's ruling of 2026-11-29T05:01:51Z, cut (b)).
+			if cgoRouteActive && cgoIsIncomplete(rhsType) {
+				v.writeString(target, "%s%s%spartial struct %s {%s}", localName, inlineAttrs, access, getSanitizedIdentifier(name), v.newline)
+				v.writePendingTypeComment(target, identType)
+				target.WriteString(v.newline)
+				finish()
+
+				return
+			}
 
 			goTypeAttr, goTypeComment := goTypeMarker(rootGoTypeDescriptor(csName))
 			v.writeString(target, "%s%s%s%spartial struct %s%s%s%s;", localName, goTypeAttr, inlineAttrs, access, getSanitizedIdentifier(name), typeParams, goTypeComment, constraints)
@@ -609,7 +650,13 @@ func (v *Visitor) localNameAttrFor(identType types.Type) string {
 		}
 	}
 
+	// A package-level type whose Go name starts with Δ keeps that name for reflection in a [GoName] stamp:
+	// golib removes one leading Δ from an unstamped name, the converter's rename marker.
 	if !v.inFunction {
+		if named, ok := identType.(*types.Named); ok {
+			return goNameAttr(named.Obj().Name(), getSanitizedIdentifier(named.Obj().Name()))
+		}
+
 		return ""
 	}
 
@@ -692,7 +739,6 @@ func samePackageTypeQualifier() string {
 	return nsSegments + "." + classQualifier + "/"
 }
 
-
 // DescriptorCarrierSuffix marks a converter-minted DESCRIPTOR CARRIER - the uninhabited interface
 // that holds the Go name of a defined-over-interface type the emission erased to a `using` alias.
 // U+1D05 LATIN LETTER SMALL CAPITAL D, chosen to sit in the same small-capital family as the
@@ -769,18 +815,10 @@ func (v *Visitor) descriptorCarrierFor(t types.Type) string {
 		return ""
 	}
 
-	// The carrier's C# name must be the one the DECLARATION used, collision rename included: a
-	// defined type whose name is also a method name in its own package is Δ-prefixed at the
-	// declaration (encoding/xml declares `type Token any` alongside `(*Decoder).Token()`, so the
-	// alias and its carrier are ΔToken/ΔTokenᴅ). Naming the unrenamed form here emits
-	// `typeof(Tokenᴅ)` against a declared `ΔTokenᴅ` — CS0246, and caught by the first smoke run.
-	// packageHasMethodNamed is the types-level form of the same test performNameCollisionAnalysis
-	// applies, and is what the foreign-collision derivation already uses for this exact question.
+	// The carrier's C# name is the one the DECLARATION used. A defined type whose name is also a
+	// method name in its own package keeps its Go name (encoding/xml declares `type Token any`
+	// beside `(*Decoder).Token()`; the alias and its carrier are Token/Tokenᴅ).
 	aliasName := getCoreSanitizedIdentifier(obj.Name())
-
-	if packageHasMethodNamed(obj.Pkg(), obj.Name()) {
-		aliasName = getCollisionAvoidanceIdentifier(obj.Name())
-	}
 
 	if obj.Pkg() == v.pkg {
 		return aliasName + DescriptorCarrierSuffix

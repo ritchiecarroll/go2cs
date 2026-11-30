@@ -17,7 +17,7 @@ using global::go.@internal;
 using global::go.go;
 using global::go.unicode;
 using iter = iter_package;
-using ꓸꓸꓸжastꓸFile = Span<ж<global::go.go.ast_package.File>>;
+using ꓸꓸꓸжastꓸFile = variadic<ж<global::go.go.ast_package.File>>;
 
 partial class doc_package {
 
@@ -103,11 +103,13 @@ public static slice<ж<Example>> Examples(params ꓸꓸꓸжastꓸFile testFiles
             ref var output = ref heap<@string>(out var Ꮡoutput);
             ref var unordered = ref heap<bool>(out var Ꮡunordered);
             (output, unordered, var hasOutput) = exampleOutput(f.Body, @file.Comments);
+            var evalᴛ1 = name[(int)(len("Example"))..];
+            var evalᴛ2 = playExample(ref (@file).DerefOrNull(), ref (f).DerefOrNull());
             flist = append(flistᴷ, flist, Ꮡ(new Example(
-                Name: name[(int)(len("Example"))..],
+                Name: evalᴛ1,
                 Doc: doc,
                 Code: new ast.BlockStmtжNode(f.Body),
-                Play: playExample(ref (@file).DerefOrNull(), ref (f).DerefOrNull()),
+                Play: evalᴛ2,
                 Comments: @file.Comments,
                 Output: output,
                 Unordered: unordered,
@@ -120,12 +122,13 @@ public static slice<ж<Example>> Examples(params ꓸꓸꓸжastꓸFile testFiles
             // other top-level declarations, and no tests or
             // benchmarks, use the whole file as the example.
             flist[0].Code = new ast.FileжNode(@file);
-            flist[0].Play = playExampleFile(ref (@file).DerefOrNull());
+            var evalᴛ3 = playExampleFile(ref (@file).DerefOrNull());
+            flist[0].Play = evalᴛ3;
         }
         list = appendꓸꓸꓸ(list, flist);
     }
     // sort by name
-    slices.SortFunc(list, (ж<Example> a, ж<Example> b) => cmp.Compare(a.Name, b.Name));
+    slices.SortFunc(list, [GoFunc("Examples.func1")] (ж<Example> a, ж<Example> b) => cmp.Compare(a.Name, b.Name));
     return list;
 }
 
@@ -237,7 +240,7 @@ internal static ж<ast.File> playExample(ref ast.File @file, ref ast.FuncDecl f)
     // imports from that group.
     var groupStarts = findImportGroupStarts(@file.Imports);
     var groupStartsʗ1 = groupStarts;
-    tokenꓸPos groupStart(ж<ast.ImportSpec> s) {
+    [GoFunc("playExample.func1")] token.Pos groupStart(ж<ast.ImportSpec> s) {
         foreach (var (i, start) in range(groupStartsʗ1)) {
             if (s.Path.ValuePos < start) {
                 return groupStartsʗ1[i - 1];
@@ -259,14 +262,13 @@ internal static ж<ast.File> playExample(ref ast.File @file, ref ast.FuncDecl f)
         @string n = assumedPackageName(p);
         if (s.Name != nil) {
             n = s.Name.Name;
-            var exprᴛ1 = n;
             switch (ᐧ) {
-            case {} when exprᴛ1 == "_"u8: {
+            case {} when n == "_"u8: {
                 blankImports = append(blankImportsᴷ, blankImports, (ast.Spec)(new ast.ImportSpecжSpec(s)));
                 continue;
                 break;
             }
-            case {} when exprᴛ1 == "."u8: {
+            case {} when n == "."u8: {
                 // We can't resolve dot imports (yet).
                 return default;
             }}
@@ -276,7 +278,8 @@ internal static ж<ast.File> playExample(ref ast.File @file, ref ast.FuncDecl f)
             ref var spec = ref heap<ast.ImportSpec>(s.Value, out var Ꮡspec);
             ref var path = ref heap<ast.BasicLit>(s.Path.Value, out var Ꮡpath);
             spec.Path = Ꮡpath;
-            updateBasicLitPos(spec.Path, groupStart(Ꮡspec));
+            var evalᴛ1 = groupStart(Ꮡspec);
+            updateBasicLitPos(spec.Path, evalᴛ1);
             namedImports = append(namedImports, (ast.Spec)(new ast.ImportSpecжSpec(Ꮡspec)));
             delete(unresolved, n);
         }
@@ -351,8 +354,8 @@ internal static ж<ast.File> playExample(ref ast.File @file, ref ast.FuncDecl f)
     decls = appendꓸꓸꓸ(decls, depDecls);
     decls = append(decls, (ast.Decl)(new ast.FuncDeclжDecl(funcDecl)));
 
-    slices.SortFunc(decls, (ast.Decl a, ast.Decl b) => cmp.Compare(a.Pos(), b.Pos()));
-    slices.SortFunc(comments, (ж<ast.CommentGroup> a, ж<ast.CommentGroup> b) => cmp.Compare(a.Pos(), b.Pos()));
+    slices.SortFunc(decls, [GoFunc("playExample.func2")] (ast.Decl a, ast.Decl b) => cmp.Compare(a.Pos(), b.Pos()));
+    slices.SortFunc(comments, [GoFunc("playExample.func3")] (ж<ast.CommentGroup> a, ж<ast.CommentGroup> b) => cmp.Compare(a.Pos(), b.Pos()));
 
     // Synthesize file.
     return Ꮡ(new ast.File(
@@ -385,7 +388,7 @@ internal static (slice<ast.Decl>, map<@string, bool>) findDeclsAndUnresolved(ast
     var unresolvedʗ1 = unresolved;
     var usedDeclsʗ1 = usedDecls;
     var usedObjsʗ1 = usedObjs;
-    inspectFunc = (ast.Node n) => {
+    inspectFunc = [GoFunc("findDeclsAndUnresolved.func1")] (ast.Node n) => {
         switch (n.type()) {
         case ж<ast.Ident> e: {
             if (e.Obj == nil && e.Name != "_"u8) {
@@ -416,7 +419,7 @@ internal static (slice<ast.Decl>, map<@string, bool>) findDeclsAndUnresolved(ast
         return true;
     };
 
-    void inspectFieldList(ж<ast.FieldList> fl) {
+    [GoFunc("findDeclsAndUnresolved.func2")] void inspectFieldList(ж<ast.FieldList> fl) {
         if (fl != nil) {
             foreach (var (_, f) in range(fl.List)) {
                 ast.Inspect(f.Type, ᏑinspectFunc.ValueSlot);
@@ -545,21 +548,34 @@ internal static (slice<ast.Decl>, map<@string, bool>) findDeclsAndUnresolved(ast
 }
 
 internal static bool hasIota(ast.Spec s) {
-    foreach (var n in range<ast.Node>(ast.Preorder(s).Invoke)) {
+    bool retᴛ1 = default;
+    // for n := range ast.Preorder(s)
+    var seqᴛ1 = ast.Preorder(s);
+    var rangeᴛ1 = new golib.RangeFuncState();
+    nint nextᴛ1 = default;
+    seqᴛ1([GoFunc("hasIota-range1")] (ast.Node n) => {
+        rangeᴛ1.Enter();
         // Check that this is the special built-in "iota" identifier, not
         // a user-defined shadow.
         var (id, ok) = n._<ж<ast.Ident>>(ᐧ); if (ok && id.Name == "iota"u8 && id.Obj == nil) {
-            return true;
+            retᴛ1 = true;
+            nextᴛ1 = -1;
+            return rangeᴛ1.Break();
         }
+        return rangeᴛ1.Continue();
+    });
+    rangeᴛ1.Exit();
+    if (nextᴛ1 == -1) {
+        return retᴛ1;
     }
     return false;
 }
 
 // findImportGroupStarts finds the start positions of each sequence of import
 // specs that are not separated by a blank line.
-internal static slice<tokenꓸPos> findImportGroupStarts(slice<ж<ast.ImportSpec>> imps) {
+internal static slice<token.Pos> findImportGroupStarts(slice<ж<ast.ImportSpec>> imps) {
     var startImps = findImportGroupStarts1(imps);
-    var groupStarts = new slice<tokenꓸPos>(len(startImps));
+    var groupStarts = new slice<token.Pos>(len(startImps));
     foreach (var (i, imp) in range(startImps)) {
         groupStarts[i] = imp.Pos();
     }
@@ -574,11 +590,11 @@ internal static slice<ж<ast.ImportSpec>> findImportGroupStarts1(slice<ж<ast.Im
     var imps = new slice<ж<ast.ImportSpec>>(len(origImps));
     copy(imps, origImps);
     // Assume the imports are sorted by position.
-    slices.SortFunc(imps, (ж<ast.ImportSpec> a, ж<ast.ImportSpec> b) => cmp.Compare(a.Pos(), b.Pos()));
+    slices.SortFunc(imps, [GoFunc("findImportGroupStarts1.func1")] (ж<ast.ImportSpec> a, ж<ast.ImportSpec> b) => cmp.Compare(a.Pos(), b.Pos()));
     // Assume gofmt has been applied, so there is a blank line between adjacent imps
     // if and only if they are more than 2 positions apart (newline, tab).
     slice<ж<ast.ImportSpec>> groupStarts = default;
-    tokenꓸPos prevEnd = (tokenꓸPos)(-2);
+    token.Pos prevEnd = (token.Pos)(-2);
     foreach (var (_, imp) in range(imps)) {
         if (imp.Pos() - prevEnd > 2) {
             groupStarts = append(groupStartsᴷ, groupStarts, imp);
@@ -589,7 +605,7 @@ internal static slice<ж<ast.ImportSpec>> findImportGroupStarts1(slice<ж<ast.Im
             prevEnd = imp.Comment.End();
         }
     }
-    groupStarts = move2heap(groupStartsᴷ, groupStarts);
+    groupStarts = builtin.move2heap(groupStartsᴷ, groupStarts);
     return groupStarts;
 }
 
@@ -626,7 +642,7 @@ internal static ж<ast.File> playExampleFile(ref ast.File @file) {
     // Copy the File, as it may be used elsewhere.
     ref var f = ref heap<ast.File>(@file, out var Ꮡf);
     f.Name = ast.NewIdent(mainˢ);
-    decls = move2heap(declsᴷ, decls);
+    decls = builtin.move2heap(declsᴷ, decls);
     f.Decls = decls;
     f.Comments = comments;
     return Ꮡf;
@@ -644,10 +660,11 @@ internal static (ж<ast.BlockStmt>, slice<ж<ast.CommentGroup>>) stripOutputComm
     }
 
     // Copy body and comments, as the originals may be used elsewhere.
+    var evalᴛ1 = last.Pos();
     var newBody = Ꮡ(new ast.BlockStmt(
         Lbrace: body.Lbrace,
         List: body.List,
-        Rbrace: last.Pos()
+        Rbrace: evalᴛ1
     ));
     var newComments = new slice<ж<ast.CommentGroup>>(len(comments) - 1);
     copy(newComments, comments.slice(0, i));
@@ -664,8 +681,8 @@ internal static (nint i, ж<ast.CommentGroup> last) lastComment(ж<ast.BlockStmt
     if (Ꮡb == nil) {
         return (i, last);
     }
-    tokenꓸPos pos = b.Pos();
-    tokenꓸPos end = b.End();
+    token.Pos pos = b.Pos();
+    token.Pos end = b.End();
     foreach (var (j, cg) in range(c)) {
         if (cg.Pos() < pos) {
             continue;
@@ -748,7 +765,7 @@ internal static void classifyExamples(ж<Package> Ꮡp, slice<ж<Example>> examp
 
     // Sort list of example according to the user-specified suffix name.
     foreach (var (_, exs) in ids) {
-        slices.SortFunc(exs.ValueSlot, (ж<Example> a, ж<Example> b) => cmp.Compare(a.Suffix, b.Suffix));
+        slices.SortFunc(exs.ValueSlot, [GoFunc("classifyExamples.func1")] (ж<Example> a, ж<Example> b) => cmp.Compare(a.Suffix, b.Suffix));
     }
 }
 
@@ -798,10 +815,10 @@ internal static bool isExampleSuffix(@string s) {
 // updateBasicLitPos updates lit.Pos,
 // ensuring that lit.End is displaced by the same amount.
 // (See https://go.dev/issue/76395.)
-internal static void updateBasicLitPos(ж<ast.BasicLit> Ꮡlit, tokenꓸPos pos) {
+internal static void updateBasicLitPos(ж<ast.BasicLit> Ꮡlit, token.Pos pos) {
     ref var lit = ref Ꮡlit.DerefOrNull();
 
-    tokenꓸPos len = lit.End() - lit.Pos();
+    token.Pos len = lit.End() - lit.Pos();
     lit.ValuePos = pos;
     if (lit.ValueEnd.IsValid()) {
         lit.ValueEnd = pos + len;

@@ -61,6 +61,10 @@ public class ImplementGenerator : ISourceGenerator
         // ALL interface implementations for the package).
         HashSet<string> emittedHintNames = new(StringComparer.OrdinalIgnoreCase);
 
+        // Under the M:N twins a pointer adapter is partial: the twin generator adds its forwarders in a second part.
+        string adapterPartialKeyword = context.AnalyzerConfigOptions.GlobalOptions.TryGetValue("build_property.GoTwins", out string? twins) &&
+                                       string.Equals(twins, "true", StringComparison.OrdinalIgnoreCase) ? "partial " : "";
+
         // The pointer adapters of each package class that register with golib's AdapterRegistry (EmitAdapterRegistrations).
         Dictionary<(string packageNamespace, string packageName), List<string>> adapterRegistrations = new();
 
@@ -283,6 +287,25 @@ public class ImplementGenerator : ISourceGenerator
             bool constraintProxy = bool.Parse(arguments.FirstOrDefault(arg => arg.name.Equals("ConstraintProxy")).value?.Trim() ?? "false");
             bool production = bool.Parse(arguments.FirstOrDefault(arg => arg.name.Equals("Production")).value?.Trim() ?? "false");
 
+            // A generic struct's promotion is recorded once, at its DEFINITION (the converter's open typeof record), and
+            // every closed value record of the type folds into the one partial its definition gets. Whichever record of
+            // the pair arrives first therefore reads the definition's key: the member names below are chosen from it,
+            // so a closed record read as unpromoted wrote explicit `iface.Name()` members under `public` (CS0106).
+            if (!promoted && !pointer && structType is INamedTypeSymbol { IsGenericType: true } promotedGeneric &&
+                promotedPairs.Contains($"{promotedGeneric.OriginalDefinition.ToDisplayString()}|{interfaceType.ToDisplayString()}"))
+            {
+                promoted = true;
+            }
+
+            // A CLOSED CARRIER record (the converter's closedCarrier.go): ONE instantiation of a generic type
+            // satisfies a NON-generic interface because a member the interface requires names the type's own
+            // type parameter (`box<point>` against `valuer { point val(); }`, where `val<T>` returns T). The
+            // open-definition forms below (`partial struct box<T> : valuer`, the generic `boxжvaluer<T>`)
+            // would forward a T where the interface wants `point` (CS0029), so the pair takes an adapter
+            // class written for the one instantiation, named from the type's bare name.
+            bool closed = bool.Parse(arguments.FirstOrDefault(arg => arg.name.Equals("Closed")).value?.Trim() ?? "false") &&
+                structType is INamedTypeSymbol { IsGenericType: true };
+
             // A VALUE record for a CONSTRUCTED generic target (`wrap<@string>` implementing
             // `Lesser<wrap<@string>>`) extends the OPEN definition, since a partial declaration can only
             // extend that (see emittedGenericValueImpls), and left the interface CLOSED:
@@ -295,11 +318,20 @@ public class ImplementGenerator : ISourceGenerator
             // cannot be open). Validated member by member against the target's own Go methods, so a closed
             // argument that only COINCIDES with a target argument (`namer[E]` whose Get returns string,
             // implementing Getter[string]) keeps today's closed form.
-            if (!pointer && !constraintProxy &&
+            //
+            // A POINTER record takes the same re-open (`sliceSource[T]` with pointer receivers implementing
+            // `Source[T]`, recorded at `*Node` and at `int`). The local generic pointer adapter below is ONE class
+            // over the target's open parameters, `sliceSourceжSource<T>`, and the cast sites instantiate it at the
+            // record's own arguments; left closed, its interface was `Source<ж<Node>>` while its forwards return
+            // `(T, bool)` (CS0029), and each further instantiation minted the same class again under its own
+            // closed key (CS0102). Re-opened, every instantiation collapses to `sliceSourceжSource<T> : Source<T>`.
+            // A pointer method set holds the pointer-receiver methods too (`this ref sliceSource<T>`). A CLOSED
+            // CARRIER keeps its own per-instantiation adapter, and a foreign target keeps today's routes.
+            if ((!pointer || !closed) && !constraintProxy &&
                 structType is INamedTypeSymbol { IsGenericType: true } constructedTarget &&
                 interfaceType is INamedTypeSymbol { IsGenericType: true } closedInterface &&
                 SymbolEqualityComparer.Default.Equals(structType.ContainingAssembly, context.Compilation.Assembly) &&
-                ReopenInterfaceOverTarget(constructedTarget, closedInterface, context.Compilation) is { } openInterface)
+                ReopenInterfaceOverTarget(constructedTarget, closedInterface, context.Compilation, pointerReceivers: pointer) is { } openInterface)
             {
                 interfaceType = openInterface;
                 interfaceName = interfaceType.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
@@ -312,7 +344,7 @@ public class ImplementGenerator : ISourceGenerator
                     .SelectMany(iface => iface.GetMembers()
                         .OfType<IMethodSymbol>()
                         .Where(method => method.MethodKind == MethodKind.Ordinary)
-                        .Where(method => !method.IsStatic)
+                        .Where(method => !method.IsStatic && !IsTwinMember(method))
                         .Select(method => (name: iface.ToDisplayString(), method)))
                     .Select(info => new MethodInfo
                     {
@@ -321,8 +353,10 @@ public class ImplementGenerator : ISourceGenerator
                         Parameters = info.method.Parameters.ToParameterInfos(withRefKind: true),
                         GenericTypes = string.Join(", ", info.method.TypeParameters.Select(type => type.ToDisplayString())),
                         TypeConstraints = info.method.TypeParameters.ToDictionary(type => type.Name, type => type.ConstraintTypes.Select(constraint => constraint.ToDisplayString()).ToArray()),
-                        IsInaccessibleMarker = GetScope(info.method.Name) == "internal" &&
-                            !SymbolEqualityComparer.Default.Equals(info.method.ContainingAssembly, context.Compilation.Assembly)
+                        IsInaccessibleMarker = GetStampedScope(info.method) == "internal" &&
+                            !SymbolEqualityComparer.Default.Equals(info.method.ContainingAssembly, context.Compilation.Assembly),
+                        // The forward goes to the wrapped interface's own member.
+                        ForwardTargetReachable = AssemblyReachable(structType.ContainingAssembly, syntaxContext.SemanticModel.Compilation.Assembly)
                     })
                     .Distinct()
                     .ToList();
@@ -444,7 +478,7 @@ public class ImplementGenerator : ISourceGenerator
                 .SelectMany(iface => iface.GetMembers()
                     .OfType<IMethodSymbol>()
                     .Where(method => method.MethodKind == MethodKind.Ordinary)
-                    .Where(method => !method.IsStatic)
+                    .Where(method => !method.IsStatic && !IsTwinMember(method))
                     .Select(method => (name: iface.ToDisplayString(), method)))
                 .Select(info => new MethodInfo
                 {
@@ -455,6 +489,8 @@ public class ImplementGenerator : ISourceGenerator
                     // The DECLARED name to forward to, when the collision pass renamed it away from
                     // the interface member's own name — see the note above.
                     ForwardName = ResolveForwardMemberName(GetSimpleName(EscapeCsKeyword(info.method.Name)), localImplNames),
+                    // The interface method's [GoName] stamp, which the promoted extension below repeats (a Go name starting with Δ).
+                    GoName = GetGoNameStamp(info.method),
                     ReturnType = GlobalQualify(info.method.ReturnType.ToDisplayString()),
                     // Carry the parameter REF KIND: an interface member declared with an `in`
                     // param (the hand-finished io stub's Reader.Read(in slice<byte>)) is a
@@ -480,7 +516,7 @@ public class ImplementGenerator : ISourceGenerator
                     // marshal(source) returned an empty buffer with no diagnostic anywhere. Require the
                     // absence of a local implementation as well, which leaves the genuine markers (a
                     // FOREIGN struct never declares the sealing method) stubbed exactly as before.
-                    IsInaccessibleMarker = GetScope(info.method.Name) == "internal" &&
+                    IsInaccessibleMarker = GetStampedScope(info.method) == "internal" &&
                         !SymbolEqualityComparer.Default.Equals(info.method.ContainingAssembly, context.Compilation.Assembly) &&
                         !localImplNames.Contains(GetSimpleName(EscapeCsKeyword(info.method.Name)))
                 })
@@ -517,6 +553,60 @@ public class ImplementGenerator : ISourceGenerator
             Dictionary<string, string> multiEmbedHopPaths = embedHops.Count > 1
                 ? GetMultiEmbedHopPaths(context, syntaxContext.SemanticModel.Compilation, structType, embedHops)
                 : [];
+
+            // Each member internal to another assembly's interface (IsInaccessibleMarker) is promoted to the struct along
+            // one embed path. Record whether this assembly can reach the end of that path (ForwardTargetReachable): a stub
+            // stands in only where it cannot. The path is followed through this assembly's own structs, one embed per
+            // level, and ends at an embedded INTERFACE field (whose member is public in C# and dispatches to the value Go
+            // calls), or at a type from another assembly, reachable only when that assembly grants this one internals access
+            // (an internal, white-box test assembly through InternalsVisibleTo). A FOREIGN struct is itself the end of the
+            // path. Where a level has several embeds and none is known to provide the member, the answer is null (unknown).
+            {
+                IAssemblySymbol currentAssembly = syntaxContext.SemanticModel.Compilation.Assembly;
+                bool foreignWrapped = structDecl is null && !SymbolEqualityComparer.Default.Equals(structType.ContainingAssembly, currentAssembly);
+
+                bool? pathReachable(ITypeSymbol type, StructDeclarationSyntax? decl, Compilation? declCompilation, string member, int depth)
+                {
+                    if (GetEmbeddedInterfaceFieldMembers(type).Any(field => field.Members.Contains(member)))
+                        return true;
+
+                    List<(string Name, INamedTypeSymbol Type)> pointerEmbeds = StructDeclarationSyntaxExtensions.GetPointerEmbeds(type);
+                    List<INamedTypeSymbol> embeds = [.. pointerEmbeds.Select(embed => embed.Type)];
+
+                    if (decl is not null)
+                    {
+                        embeds.AddRange(decl.GetEmbeddedValueHopNames(declCompilation!)
+                            .Select(hop => ResolveValueEmbedType(type, hop.Name))
+                            .OfType<INamedTypeSymbol>());
+                    }
+
+                    INamedTypeSymbol? embed = null;
+
+                    if (depth == 0 && multiEmbedHopPaths.TryGetValue(member, out string? hopPath))
+                        embed = pointerEmbeds.FirstOrDefault(pointerEmbed => pointerEmbed.Name == hopPath.Split('.')[0]).Type;
+                    else if (embeds.Count == 1)
+                        embed = embeds[0];
+
+                    if (embed is null)
+                        return null;
+
+                    // Another assembly's struct: its own embedded interface field (lib's `T2 struct{ I }`) is public and
+                    // dispatches to the dynamic value, so it stays a forward (loud if it does not bind, never a stub).
+                    if (!SymbolEqualityComparer.Default.Equals(embed.ContainingAssembly, currentAssembly) || depth >= 4)
+                        return AssemblyReachable(embed.ContainingAssembly, currentAssembly) || GetEmbeddedInterfaceFieldMembers(embed).Any(field => field.Members.Contains(member));
+
+                    (StructDeclarationSyntax? embedDecl, Compilation? embedCompilation) = context.GetStructDeclaration(embed.ToDisplayString());
+
+                    return pathReachable(embed, embedDecl, embedCompilation, member, depth + 1);
+                }
+
+                methods = methods.Select(method => !method.IsInaccessibleMarker ? method : method with
+                {
+                    ForwardTargetReachable = foreignWrapped
+                        ? AssemblyReachable(structType.ContainingAssembly, currentAssembly)
+                        : pathReachable(structType, structDecl, compilation, GetSimpleName(method.Name), 0)
+                }).ToList();
+            }
 
             // Hop-target methods that are direct-ж primaries bind on the box FIELD itself
             // (`this.File.Read(p)`) — deref'ing first strands the extension receiver (CS1929).
@@ -620,6 +710,10 @@ public class ImplementGenerator : ISourceGenerator
                 // bind direct-ж receiver methods from a struct's `this` at all (CS1929).
                 Dictionary<string, string> forwardReceivers = new(StringComparer.Ordinal);
                 Dictionary<string, string> forwardStaticCalls = new(StringComparer.Ordinal);
+                // Members bound through an embedded INTERFACE field. An unexported member of another
+                // assembly's interface is callable on that field (a C# interface member is public), so
+                // the template forwards it there instead of writing the inaccessible-marker stub.
+                HashSet<string> interfaceFieldForwards = new(StringComparer.Ordinal);
 
                 foreach (MethodInfo structMethod in structMethods ?? [])
                 {
@@ -823,8 +917,7 @@ public class ImplementGenerator : ISourceGenerator
                             (string pointerEmbedName, INamedTypeSymbol pointerEmbedType, _) = declaringEmbeds[0];
                             string pointerEmbedNamespace = pointerEmbedType.ContainingType?.ContainingNamespace?.ToDisplayString() ?? "";
 
-                            if (pointerEmbedNamespace != packageNamespace && pointerEmbedNamespace != Namespace &&
-                                !packageNamespace.StartsWith($"{pointerEmbedNamespace}.", StringComparison.Ordinal))
+                            if (!HostNamespaceVisible(pointerEmbedNamespace, packageNamespace))
                             {
                                 forwardStaticCalls[simpleName] = $"{GoMethodHosts.StaticClass(pointerEmbedType, simpleName)}.{simpleName}";
                             }
@@ -920,7 +1013,10 @@ public class ImplementGenerator : ISourceGenerator
                             .ToList();
 
                         if (declaringFields.Count == 1)
+                        {
                             forwardReceivers[simpleName] = $"m_box.Value.{declaringFields[0].FieldName}";
+                            interfaceFieldForwards.Add(simpleName);
+                        }
                     }
                 }
 
@@ -1006,6 +1102,19 @@ public class ImplementGenerator : ISourceGenerator
                             if (embedTypeSymbol is not null &&
                                 StructDeclarationSyntaxExtensions.GetForeignBoxReceiverMethodNames(embedTypeSymbol).Contains(methodName))
                             {
+                                // The embed's host classes live in ITS package's namespace, which the
+                                // generated file does not import when that namespace is neither this
+                                // one nor an ancestor of it (a user type embedding a struct from a
+                                // sibling module package: `go` cannot see `go.<module>`'s extensions,
+                                // CS1929). Forward through the host's STATIC call there, exactly as the
+                                // pointer-embed arm above does.
+                                string embedNamespace = embedTypeSymbol.ContainingType?.ContainingNamespace?.ToDisplayString() ?? "";
+
+                                if (!HostNamespaceVisible(embedNamespace, packageNamespace))
+                                {
+                                    forwardStaticCalls[methodName] = $"{GoMethodHosts.StaticClass(embedTypeSymbol, methodName)}.{methodName}";
+                                }
+
                                 forwardReceivers[methodName] = receiver;
                                 break;
                             }
@@ -1038,6 +1147,7 @@ public class ImplementGenerator : ISourceGenerator
                                 if (hopIfaceFields.Count == 1)
                                 {
                                     forwardReceivers[methodName] = $"{receiver}.Value.{hopIfaceFields[0].FieldName}";
+                                    interfaceFieldForwards.Add(methodName);
                                     break;
                                 }
                             }
@@ -1053,14 +1163,19 @@ public class ImplementGenerator : ISourceGenerator
                 // was collision-renamed (`m_box.Value.ΔHandler` binds nothing, CS1061 — slogtest).
                 if (promoted || promotedPairs.Contains($"{structType.ToDisplayString()}|{interfaceType.ToDisplayString()}"))
                 {
-                    string interfaceFieldName = GetSimpleName(interfaceName, dropCollisionPrefix: true);
+                    string interfaceFieldName = GetDeltaLedGoName(interfaceType) ?? GetSimpleName(interfaceName, dropCollisionPrefix: true);
 
                     foreach (MethodInfo method in methods)
                     {
                         string simpleName = GetSimpleName(method.Name);
 
                         if (!forwardReceivers.ContainsKey(simpleName))
+                        {
                             forwardReceivers[simpleName] = $"m_box.Value.{interfaceFieldName}";
+                            // Bound through an interface field: the field's member is public in C#, so the
+                            // inaccessible-marker stub must not pre-empt this forward (see the arms above).
+                            interfaceFieldForwards.Add(simpleName);
+                        }
                     }
                 }
 
@@ -1124,6 +1239,7 @@ public class ImplementGenerator : ISourceGenerator
                 string adapterTypeParameters = "";
                 string adapterConstraintClause = "";
                 string? foreignClosedStructName = null;
+                string? localClosedStructName = null;
 
                 if (structType is INamedTypeSymbol { IsGenericType: true } genericStructType)
                 {
@@ -1164,6 +1280,18 @@ public class ImplementGenerator : ISourceGenerator
                         // resolved to nothing (CS0246). Qualified HERE rather than in the shared
                         // helper so every existing caller of GetFullTypeName stays byte-identical.
                         foreignClosedStructName = GlobalQualify(genericStructType.ToDisplayString());
+                    }
+                    else if (closed)
+                    {
+                        // A LOCAL generic's CLOSED CARRIER: a non-generic adapter over the one
+                        // instantiation, `boxжvaluer` wrapping `ж<box<point>>`. The identifier is the
+                        // symbol's bare name, as on the foreign closed route above, and the wrapped type is
+                        // spelled in full so the argument list resolves from anywhere in the assembly.
+                        if (!emittedGenericPointerAdapters.Add($"closed|{genericStructType.ToDisplayString()}|{interfaceName}"))
+                            continue;
+
+                        adapterBaseName = genericStructType.Name;
+                        localClosedStructName = genericStructType.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
                     }
                     else
                     {
@@ -1295,7 +1423,7 @@ public class ImplementGenerator : ISourceGenerator
                     // A LOCAL name is a bare SYMBOL name — UNescaped, unlike display strings — so a
                     // keyword-named struct must be "@"-escaped here or `ж<fixed>` breaks the parse
                     // (the CS0708 'main_package.' cascade). No-op for every other name.
-                    StructName = foreignStruct ? foreignClosedStructName ?? GlobalQualify(structType.GetFullTypeName(true)) : $"{EscapeCsKeyword(adapterBaseName)}{adapterTypeParameters}",
+                    StructName = foreignStruct ? foreignClosedStructName ?? GlobalQualify(structType.GetFullTypeName(true)) : localClosedStructName ?? $"{EscapeCsKeyword(adapterBaseName)}{adapterTypeParameters}",
                     InterfaceName = interfaceName,
                     // Adapter class name composes with the shared pointer glyph (CatжAnimal) - always
                     // via Symbols.PointerPrefix so a future symbol change follows automatically.
@@ -1339,9 +1467,11 @@ public class ImplementGenerator : ISourceGenerator
                     TypeParameters = adapterTypeParameters,
                     ConstraintClause = adapterConstraintClause,
                     AdapterScope = adapterScope,
+                    PartialKeyword = adapterPartialKeyword,
                     Methods = methods,
                     ForwardReceivers = forwardReceivers,
                     ForwardStaticCalls = forwardStaticCalls,
+                    InterfaceFieldForwards = interfaceFieldForwards,
                     ForwardResultWraps = forwardResultWraps,
                     ImplementsFormattable = implementsFormattable,
                     UsingStatements = usingStatements
@@ -1368,10 +1498,18 @@ public class ImplementGenerator : ISourceGenerator
             // neither assembly can partial the other, exec_posix CS1503). A local NAMED FUNC
             // type (a DELEGATE - flag's funcValue) takes the same route: a delegate cannot
             // be a partial struct, and its Go methods are package extension methods that
-            // bind on the wrapped copy.
-            if (structType.TypeKind == TypeKind.Delegate ||
+            // bind on the wrapped copy. A CLOSED CARRIER pair (see `closed` above) takes it too:
+            // its partial could only extend the OPEN definition, which is the defect the carrier
+            // exists for, so it never reaches the open-definition fold below.
+            if (structType.TypeKind == TypeKind.Delegate || closed ||
                 (structDecl is null && !SymbolEqualityComparer.Default.Equals(structType.ContainingAssembly, syntaxContext.SemanticModel.Compilation.Assembly)))
             {
+                // A GENERIC wrapped type is named and spelled from the SYMBOL, never from structName:
+                // GetFullTypeName's generic arm renders `Name<args>` with no containing class, which
+                // resolves nowhere outside the declaring package class and would land the argument
+                // list inside the adapter's identifier.
+                INamedTypeSymbol? genericValueTarget = structType is INamedTypeSymbol { IsGenericType: true } genericValueSymbol ? genericValueSymbol : null;
+
                 // Symbol-OR-name on BOTH sides (mirrors the pointer arm): a public adapter
                 // whose ctor takes an INTERNAL wrapped type is CS0051 (flag's internal
                 // funcValue delegate under the public Value interface).
@@ -1411,15 +1549,27 @@ public class ImplementGenerator : ISourceGenerator
                     }
                 }
 
+                // A method the wrapped type's holder (or its promoted-method class) declares is called on that class.
+                Dictionary<string, string> valueMethodClasses = new(StringComparer.Ordinal);
+
+                foreach (MethodInfo valueMethod in methods)
+                {
+                    string valueSimpleName = GetSimpleName(valueMethod.Name);
+
+                    if (GoMethodHosts.HostOf(structType, valueMethod.ForwardMemberName(valueSimpleName)) is INamedTypeSymbol valueMethodHost)
+                        valueMethodClasses[valueSimpleName] = valueMethodHost.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
+                }
+
                 string valueAdapterSource = new ValueAdapterImplTemplate
                 {
                     PromotedFieldForwards = valuePromotedFieldForwards,
+                    MethodClasses = valueMethodClasses,
                     PackageNamespace = packageNamespace,
                     PackageName = packageName,
                     // FULLY-qualified: the bare name resolves to the LOCAL same-named type
                     // inside this package class (os's ΔSignal interface shadowed syscall's
                     // ΔSignal struct - the adapter field/ctor typed the wrong side).
-                    StructName = GlobalQualify(structType.GetFullTypeName(true)),
+                    StructName = genericValueTarget?.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat) ?? GlobalQualify(structType.GetFullTypeName(true)),
                     InterfaceName = interfaceName,
                     // Composes with Symbols.ValueAdapterInfix - the value sibling of the
                     // PointerPrefix-composed pointer adapters. A FOREIGN struct's name is
@@ -1427,7 +1577,7 @@ public class ImplementGenerator : ISourceGenerator
                     // same-simple-name collision guard; a LOCAL delegate stays bare. Both simple
                     // names compose UNESCAPED (an interior "@" marker lexes as two tokens); keep
                     // in sync with the converter's valueAdapterTypeRef composition.
-                    AdapterName = $"{(structDecl is null && !SymbolEqualityComparer.Default.Equals(structType.ContainingAssembly, syntaxContext.SemanticModel.Compilation.Assembly) ? ForeignPackagePrefix(structType) : "")}{GetUnsanitizedIdentifier(GetSimpleName(structName))}{ValueAdapterInfix}{GetUnsanitizedIdentifier(GetSimpleName(interfaceName))}",
+                    AdapterName = $"{(structDecl is null && !SymbolEqualityComparer.Default.Equals(structType.ContainingAssembly, syntaxContext.SemanticModel.Compilation.Assembly) ? ForeignPackagePrefix(structType) : "")}{GetUnsanitizedIdentifier(genericValueTarget?.Name ?? GetSimpleName(structName))}{ValueAdapterInfix}{GetUnsanitizedIdentifier(GetSimpleName(interfaceName))}",
                     AdapterScope = valueAdapterScope,
                     ImplementsFormattable = implementsFormattable,
                     Methods = methods,
@@ -1447,6 +1597,8 @@ public class ImplementGenerator : ISourceGenerator
             string implStructName = EscapeCsKeyword(structName);
             string implHintName = structName;
             string implTypeKey = structType.ToDisplayString();
+            string implTypeParameters = "";
+            string implConstraintClause = "";
 
             if (structType is INamedTypeSymbol { IsGenericType: true } genericValueStruct)
             {
@@ -1454,6 +1606,8 @@ public class ImplementGenerator : ISourceGenerator
                 implStructName = $"{EscapeCsKeyword(genericValueStruct.Name)}{openTypeParameters}";
                 implHintName = $"{genericValueStruct.Name}{openTypeParameters}";
                 implTypeKey = genericValueStruct.OriginalDefinition.ToDisplayString();
+                implTypeParameters = string.Join(", ", genericValueStruct.TypeParameters.Select(typeParameter => typeParameter.Name));
+                implConstraintClause = GetGenericConstraintClause(genericValueStruct.OriginalDefinition.TypeParameters);
 
                 if (!emittedGenericValueImpls.Add($"{implTypeKey}|{interfaceName}"))
                     continue;
@@ -1501,6 +1655,8 @@ public class ImplementGenerator : ISourceGenerator
                 // the type out from under it.
                 EmbedFieldName = ResolveEmbedFieldName(structType, interfaceType),
                 Promoted = promoted || promotedPairs.Contains($"{structType.ToDisplayString()}|{interfaceType.ToDisplayString()}"),
+                StructTypeParameters = implTypeParameters,
+                StructConstraintClause = implConstraintClause,
                 Overrides = overrides,
                 Methods = partialMethods,
                 EmbedHop = embedHop,
@@ -1529,6 +1685,10 @@ public class ImplementGenerator : ISourceGenerator
                     : null,
                 ValueEmbedHopPromotedClass = valueEmbedPromotedHost?.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat),
                 ValueEmbedHopPromotedMethods = valueEmbedPromotedHost is null ? null : new(valueEmbedPromotedHost.MemberNames, StringComparer.Ordinal),
+                ValueEmbedHopHolderClasses = embedHop is null && (structDecl?.GetEmbeddedValueHopNames(compilation!) is [var holderHop]) && holderHop.TypeName.Contains('.') &&
+                                             ResolveValueEmbedType(structType, holderHop.Name) is INamedTypeSymbol holderHopType
+                    ? ValueEmbedHolderClasses(holderHopType)
+                    : null,
                 UsingStatements = usingStatements
             }
             .Generate();
@@ -1545,6 +1705,15 @@ public class ImplementGenerator : ISourceGenerator
     // The registrations of a package class's pointer adapters (each adapter's own ᴛRegisterAdapter), called from ONE
     // method its module initializer defers to golib's first adapter lookup that misses (DeferredRegistration), where a
     // module initializer per adapter compiled each one at startup.
+    /// <summary>
+    /// Whether code emitted in <paramref name="emittingNamespace"/> sees the extension methods of a host class
+    /// in <paramref name="hostNamespace"/> without a using: the same namespace, the root <c>go</c> namespace, or
+    /// an ancestor of the emitting one. A forwarder to a host it cannot see takes the host's static call instead.
+    /// </summary>
+    private static bool HostNamespaceVisible(string hostNamespace, string emittingNamespace) =>
+        hostNamespace == emittingNamespace || hostNamespace == Namespace ||
+        emittingNamespace.StartsWith($"{hostNamespace}.", StringComparison.Ordinal);
+
     private static void EmitAdapterRegistrations(GeneratorExecutionContext context, HashSet<string> emittedHintNames, Dictionary<(string packageNamespace, string packageName), List<string>> adapterRegistrations)
     {
         foreach (KeyValuePair<(string packageNamespace, string packageName), List<string>> package in adapterRegistrations)
@@ -1859,7 +2028,7 @@ public class ImplementGenerator : ISourceGenerator
 
         foreach ((string declaringRef, INamedTypeSymbol methodSet) in methodSets)
         {
-            foreach (IMethodSymbol method in methodSet.GetMembers().OfType<IMethodSymbol>().Where(member => member.MethodKind == MethodKind.Ordinary && !member.IsStatic))
+            foreach (IMethodSymbol method in methodSet.GetMembers().OfType<IMethodSymbol>().Where(member => member.MethodKind == MethodKind.Ordinary && !member.IsStatic && !IsTwinMember(member)))
             {
                 string methodName = EscapeCsKeyword(method.Name);
                 string returnType = RenderWithProxy(method.ReturnType, selfParameter, proxyName);
@@ -1963,6 +2132,12 @@ public class ImplementGenerator : ISourceGenerator
     // The method set a constraint proxy forwards, each method paired with the interface that DECLARES it closed over
     // the proxy: the constraint's own members first, in declaration order, then every embedded interface's, ordered
     // by its rendered reference (see EmitConstraintProxy, whose order this repeats).
+    // M:N (experimental), stage (c) (2026-11-15): a hidden twin member a package built with interface twins (shape `default`)
+    // adds beside a marked member (`Readꞏtwin`). It has a default body, the sync fallback, so an adapter never forwards
+    // it: the implementer's own twin may not exist (refused, a by-ref receiver), and `m_box.Readꞏtwin(p)` then binds
+    // nothing (CS1929). The twin generator adds a twin forwarder where the implementer has one (its forwarders pass).
+    private static bool IsTwinMember(IMethodSymbol method) => method.Name.EndsWith(TwinGenerator.Suffix, StringComparison.Ordinal);
+
     private static List<(string DeclaringRef, IMethodSymbol Method)> ConstraintMethodSet(INamedTypeSymbol interfaceDef, string interfaceRef, string proxyRef)
     {
         ITypeParameterSymbol selfParameter = interfaceDef.TypeParameters[0];
@@ -1974,7 +2149,7 @@ public class ImplementGenerator : ISourceGenerator
 
         return methodSets
             .SelectMany(entry => entry.Interface.GetMembers().OfType<IMethodSymbol>()
-                .Where(member => member.MethodKind == MethodKind.Ordinary && !member.IsStatic)
+                .Where(member => member.MethodKind == MethodKind.Ordinary && !member.IsStatic && !IsTwinMember(member))
                 .Select(method => (entry.DeclaringRef, method)))
             .ToList();
     }
@@ -2189,7 +2364,7 @@ public class ImplementGenerator : ISourceGenerator
             .OfType<IFieldSymbol>()
             .Where(field => !field.IsStatic && field.Type.TypeKind == TypeKind.Interface &&
                             field.Type is INamedTypeSymbol &&
-                            (field.Name == field.Type.Name || ShadowVarMarker + field.Name == field.Type.Name ||
+                            (field.Name == field.Type.Name || ShadowVarMarker + field.Name == field.Type.Name && GetGoNameStamp(field.Type) is null ||
                              GetGoLocalName(field.Type) == field.Name))
             .Select(field => (field.Name, new HashSet<string>(((INamedTypeSymbol)field.Type).AllInterfaces
                 .Concat([(INamedTypeSymbol)field.Type])
@@ -2211,7 +2386,9 @@ public class ImplementGenerator : ISourceGenerator
     /// </remarks>
     private static string? ResolveEmbedFieldName(ITypeSymbol structType, ITypeSymbol interfaceType)
     {
-        string? localName = GetGoLocalName(interfaceType);
+        // An interface whose Go name starts with Δ is embedded under that name, which its [GoName] stamp carries:
+        // dropping the marker as a rename's would address a field the struct does not declare.
+        string? localName = GetGoLocalName(interfaceType) ?? GetDeltaLedGoName(interfaceType);
 
         if (string.IsNullOrEmpty(localName))
             return null;
@@ -2233,6 +2410,35 @@ public class ImplementGenerator : ISourceGenerator
         ResolveValueEmbedType(structType, embedName)?.ContainingType is INamedTypeSymbol packageClass
             ? packageClass.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat)
             : null;
+
+    // The class of each method the embed's type declares in a method holder, by the method's name. A type declares
+    // a method once, so its holders (two where a test file adds methods) share no name.
+    private static Dictionary<string, string>? ValueEmbedHolderClasses(INamedTypeSymbol embedType)
+    {
+        IReadOnlyList<INamedTypeSymbol> holders = GoMethodHosts.MethodHolders(embedType);
+
+        if (holders.Count == 0)
+            return null;
+
+        Dictionary<string, string> classes = new(StringComparer.Ordinal);
+
+        foreach (INamedTypeSymbol holder in holders)
+        {
+            string holderName = holder.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
+
+            foreach (string member in holder.MemberNames)
+            {
+                if (!classes.ContainsKey(member))
+                    classes[member] = holderName;
+            }
+        }
+
+        return classes;
+    }
+
+    // Whether code compiled into current can reach an internal member of assembly: its own, or one granting it access.
+    private static bool AssemblyReachable(IAssemblySymbol? assembly, IAssemblySymbol current) =>
+        assembly is not null && (SymbolEqualityComparer.Default.Equals(assembly, current) || assembly.GivesAccessTo(current));
 
     private static INamedTypeSymbol? ResolveValueEmbedType(ITypeSymbol structType, string embedName) =>
         structType.GetMembers(embedName)
@@ -2428,9 +2634,10 @@ public class ImplementGenerator : ISourceGenerator
     /// <paramref name="constructedTarget"/>: every occurrence of the target itself and of each of its type
     /// arguments becomes the open target and its type parameters. Returns null when nothing re-opens, or
     /// when any member of the candidate is not satisfied by a Go method the open target declares (a
-    /// package-class extension method over its receiver), in which case the closed form is kept.
+    /// package-class extension method over its receiver), in which case the closed form is kept. An argument
+    /// equal to several of the target's arguments is tried at each of their parameters.
     /// </summary>
-    private static INamedTypeSymbol? ReopenInterfaceOverTarget(INamedTypeSymbol constructedTarget, INamedTypeSymbol closedInterface, Compilation compilation)
+    private static INamedTypeSymbol? ReopenInterfaceOverTarget(INamedTypeSymbol constructedTarget, INamedTypeSymbol closedInterface, Compilation compilation, bool pointerReceivers = false)
     {
         INamedTypeSymbol openTarget = constructedTarget.OriginalDefinition;
 
@@ -2440,10 +2647,36 @@ public class ImplementGenerator : ISourceGenerator
         var closedArguments = constructedTarget.TypeArguments;
         var openParameters = openTarget.TypeParameters;
 
+        // An argument can equal SEVERAL of the target's arguments (`pair<long, long>`, whose Next returns V): which
+        // parameter it stands for is not decided by the type, so each mapping is tried, first-equal first, and the one
+        // the target's own methods validate is taken. Mapped to the first alone, `Source<long>` re-opened to the
+        // `Source<K>` no method satisfies and stayed closed, while `pair<long, string>` re-opened to `Source<V>`: one
+        // adapter class over both (CS0695), minted twice (CS0102).
+        List<(ITypeSymbol Type, int[] Positions)> shared = [];
+
+        for (int i = 0; i < closedArguments.Length; i++)
+        {
+            if (shared.Any(entry => SymbolEqualityComparer.Default.Equals(entry.Type, closedArguments[i])))
+                continue;
+
+            int[] positions = Enumerable.Range(i, closedArguments.Length - i)
+                .Where(j => SymbolEqualityComparer.Default.Equals(closedArguments[j], closedArguments[i]))
+                .ToArray();
+
+            if (positions.Length > 1)
+                shared.Add((closedArguments[i], positions));
+        }
+
+        int mappings = shared.Aggregate(1, (count, entry) => count * entry.Positions.Length);
+        Dictionary<ITypeSymbol, int> chosen = new(SymbolEqualityComparer.Default);
+
         ITypeSymbol Reopen(ITypeSymbol type)
         {
             if (SymbolEqualityComparer.Default.Equals(type, constructedTarget))
                 return openTarget;
+
+            if (chosen.TryGetValue(type, out int position))
+                return openParameters[position];
 
             for (int i = 0; i < closedArguments.Length; i++)
             {
@@ -2456,47 +2689,63 @@ public class ImplementGenerator : ISourceGenerator
                 : type;
         }
 
-        INamedTypeSymbol candidate = closedInterface.OriginalDefinition.Construct(closedInterface.TypeArguments.Select(Reopen).ToArray());
-
-        if (SymbolEqualityComparer.Default.Equals(candidate, closedInterface))
-            return null;
-
-        IEnumerable<IMethodSymbol> members = candidate.GetAllBaseInterfaces(compilation)
-            .Concat([candidate])
-            .SelectMany(iface => iface.GetMembers().OfType<IMethodSymbol>())
-            .Where(method => method.MethodKind == MethodKind.Ordinary && !method.IsStatic);
-
-        foreach (IMethodSymbol member in members)
+        for (int mapping = 0; mapping < mappings; mapping++)
         {
-            if (!DeclaresGoMethod(packageClass, openTarget, member))
-                return null;
+            chosen.Clear();
+
+            for (int index = mapping, s = 0; s < shared.Count; s++)
+            {
+                chosen[shared[s].Type] = shared[s].Positions[index % shared[s].Positions.Length];
+                index /= shared[s].Positions.Length;
+            }
+
+            INamedTypeSymbol candidate = closedInterface.OriginalDefinition.Construct(closedInterface.TypeArguments.Select(Reopen).ToArray());
+
+            if (SymbolEqualityComparer.Default.Equals(candidate, closedInterface))
+                continue;
+
+            IEnumerable<IMethodSymbol> members = candidate.GetAllBaseInterfaces(compilation)
+                .Concat([candidate])
+                .SelectMany(iface => iface.GetMembers().OfType<IMethodSymbol>())
+                .Where(method => method.MethodKind == MethodKind.Ordinary && !method.IsStatic && !IsTwinMember(method));
+
+            if (members.All(member => DeclaresGoMethod(packageClass, openTarget, member, pointerReceivers)))
+                return candidate;
         }
 
-        return candidate;
+        return null;
     }
 
     /// <summary>
     /// Reports whether the open target declares a Go VALUE method satisfying <paramref name="member"/>: an
     /// extension method of its package class named alike, over the target by value, generic over the
     /// target's own parameters in order, whose remaining signature equals the member's once those
-    /// parameters are the target's.
+    /// parameters are the target's. With <paramref name="pointerReceivers"/> the POINTER method set is asked:
+    /// a pointer-receiver method (over the target by <c>ref</c>, or over its pointer box) qualifies too.
     /// </summary>
-    private static bool DeclaresGoMethod(INamedTypeSymbol packageClass, INamedTypeSymbol openTarget, IMethodSymbol member)
+    private static bool DeclaresGoMethod(INamedTypeSymbol packageClass, INamedTypeSymbol openTarget, IMethodSymbol member, bool pointerReceivers = false)
     {
         foreach (IMethodSymbol method in GoMethodHosts.PackageMethods(packageClass, openTarget, member.Name))
         {
             if (!method.IsExtensionMethod || method.Parameters.Length != member.Parameters.Length + 1 ||
                 method.TypeParameters.Length != openTarget.TypeParameters.Length ||
-                method.Parameters[0].RefKind != RefKind.None ||
-                method.Parameters[0].Type is not INamedTypeSymbol receiver ||
-                !SymbolEqualityComparer.Default.Equals(receiver.OriginalDefinition, openTarget))
+                method.Parameters[0].Type is not INamedTypeSymbol receiver)
             {
                 continue;
             }
 
-            IMethodSymbol bound = method.Construct(openTarget.TypeParameters.Cast<ITypeSymbol>().ToArray());
+            bool overTarget = SymbolEqualityComparer.Default.Equals(receiver.OriginalDefinition, openTarget);
+            bool byValue = method.Parameters[0].RefKind == RefKind.None && overTarget;
+            bool byRef = pointerReceivers && method.Parameters[0].RefKind == RefKind.Ref && overTarget;
+            bool byBox = pointerReceivers && method.Parameters[0].RefKind == RefKind.None && IsPointerBoxOf(receiver, openTarget);
 
-            if (!SymbolEqualityComparer.Default.Equals(bound.Parameters[0].Type, openTarget) ||
+            if (!byValue && !byRef && !byBox)
+                continue;
+
+            IMethodSymbol bound = method.Construct(openTarget.TypeParameters.Cast<ITypeSymbol>().ToArray());
+            ITypeSymbol boundReceiver = byBox && bound.Parameters[0].Type is INamedTypeSymbol { TypeArguments.Length: 1 } box ? box.TypeArguments[0] : bound.Parameters[0].Type;
+
+            if (!SymbolEqualityComparer.Default.Equals(boundReceiver, openTarget) ||
                 !SymbolEqualityComparer.Default.Equals(bound.ReturnType, member.ReturnType))
             {
                 continue;
@@ -2516,4 +2765,9 @@ public class ImplementGenerator : ISourceGenerator
 
         return false;
     }
+
+    // The golib pointer box over the open target, ж<target<T…>>, matched by the box's own (glyph) name.
+    private static bool IsPointerBoxOf(INamedTypeSymbol receiver, INamedTypeSymbol openTarget) =>
+        receiver is { Name: "\u0436", TypeArguments.Length: 1 } && receiver.TypeArguments[0] is INamedTypeSymbol pointee &&
+        SymbolEqualityComparer.Default.Equals(pointee.OriginalDefinition, openTarget);
 }

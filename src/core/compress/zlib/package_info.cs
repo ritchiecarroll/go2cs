@@ -10,10 +10,14 @@
 // importing type aliases at a namespace level.
 
 // <ImportedTypeAliases>
+using io = go.io_package;
 // </ImportedTypeAliases>
 
 using go;
 using static go.compress.zlib_package;
+using System.ComponentModel;
+using System.Diagnostics;
+using System.Runtime.CompilerServices;
 
 // For encountered type alias declarations, e.g., `type Table = map[string]int`,
 // go2cs code converter will generate a `global using` statement for the alias in
@@ -59,10 +63,13 @@ using static go.compress.zlib_package;
 
 // <GoSourcePositionMaps>
 [assembly: GoPositionMap("compress/zlib/reader.go", "reader.cs", "ACpWlJQAEjbyAAIQ0oKCgpSmgoKmgoKClLiCgpSCpoKCgpSssoKUgqaCgoKUuIKCgpSUgoKClIKCgoKClJSCgoK4goKUppSC")]
-[assembly: GoPositionMap("compress/zlib/writer.go", "writer.cs", "ACZY0oIAAhLiAAIQ0oKUAAYUspSClIKUgoKosrjKlLS0tLSkgpSCgpSUgoKmpoKClJSs4oKUgpSClIKCgpSCqJKClIKUgqqigpSClIKClJSCgg==")]
+[assembly: GoPositionMap("compress/zlib/writer.go", "writer.cs", "ACZY0oIAAhLiAAIQ0oKUAAYUspSClIKUgoKosrjKlLS0tLSkgpSigpSUooKmpoKClJSs4oKUgpSClIKCgpSCqJKClIKUgqqigpSClIKClJSCgg==")]
 // </GoSourcePositionMaps>
 
 namespace go.compress;
+
+using static go.compress.zlib_package;
+using io = go.io_package;
 
 [GoPackage("zlib")]
 public static partial class zlib_package
@@ -96,3 +103,33 @@ public static partial class zlib_package
     [GoInit] internal static void initᴛᴛimportꓸio() => builtin.initPackage(typeof(io_package));
     // </ImportInitializers>
 }
+
+// A Go method is an extension method on its receiver type. The methods of one type are
+// in a class of their own beside the package class, so that a method and a package-level
+// type, constant or variable can share a name as they do in Go. Each class is declared
+// below with the type it holds the methods of; its blocks are in the converted sources,
+// in Go's declaration order.
+
+// <MethodHolders>
+[GoMethodHost(typeof(zlib_package.Writer)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class zlibᴛWriter;
+[GoMethodHost(typeof(zlib_package.reader)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class zlibᴛreader;
+// </MethodHolders>
+
+// A Go method's body sits in its package class beside its type, named with a trailing U+2054 (`String⁔`),
+// which no Go identifier can spell. The Go-named extension method its holder declares is a one-line
+// forwarder to that body: every call, interface and method set reads the forwarder, and the runtime names
+// the body's frame as the Go method.
+// <MethodForwarders>
+partial class zlibᴛWriter {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static void Reset(this ref Writer z, io.Writer w) => zlib_package.Reset⁔(ref z, w);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static error /*err*/ writeHeader(this ref Writer z) => zlib_package.writeHeader⁔(ref z);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static (nint n, error err) Write(this ref Writer z, slice<byte> p) => zlib_package.Write⁔(ref z, p);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static error Flush(this ref Writer z) => zlib_package.Flush⁔(ref z);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static error Close(this ref Writer z) => zlib_package.Close⁔(ref z);
+}
+partial class zlibᴛreader {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static (nint, error) Read(this ref reader z, slice<byte> p) => zlib_package.Read⁔(ref z, p);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static error Close(this ref reader z) => zlib_package.Close⁔(ref z);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static error Reset(this ref reader z, io.Reader r, slice<byte> dict) => zlib_package.Reset⁔(ref z, r, dict);
+}
+// </MethodForwarders>

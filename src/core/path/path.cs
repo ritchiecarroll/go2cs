@@ -13,7 +13,7 @@ namespace go;
 
 using bytealg = @internal.bytealg_package;
 using @internal;
-using ꓸꓸꓸstring = Span<@string>;
+using ꓸꓸꓸstring = variadic<@string>;
 
 partial class path_package {
 
@@ -27,14 +27,14 @@ partial struct lazybuf {
     internal nint w;
 }
 
-internal static byte index(this ref lazybuf b, nint i) {
+internal static byte index⁔(/*this*/ ref lazybuf b, nint i) {
     if (b.buf != nil) {
         return b.buf[i];
     }
     return b.s[i];
 }
 
-internal static void append(this ref lazybuf b, byte c) {
+internal static void append⁔(/*this*/ ref lazybuf b, byte c) {
     if (b.buf == nil) {
         if (b.w < len(b.s) && b.s[b.w] == c) {
             b.w++;
@@ -47,7 +47,7 @@ internal static void append(this ref lazybuf b, byte c) {
     b.w++;
 }
 
-internal static @string @string(this ref lazybuf b) {
+internal static @string string⁔(/*this*/ ref lazybuf b) {
     if (b.buf == nil) {
         return b.s.slice(0, b.w);
     }
@@ -182,9 +182,9 @@ public static @string Join(params ꓸꓸꓸstring elemʗp) {
     foreach (var (_, e) in range(elem)) {
         if (len(buf) > 0 || e != ""u8) {
             if (len(buf) > 0) {
-                buf = builtin.append(bufᴷ, buf, (byte)'/');
+                buf = append(bufᴷ, buf, (byte)'/');
             }
-            buf = builtin.append(buf, e.ꓸꓸꓸ);
+            buf = append(buf, e.ꓸꓸꓸ);
         }
     }
     return Clean((@string)buf);

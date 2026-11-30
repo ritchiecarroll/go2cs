@@ -17,7 +17,8 @@ partial struct compilerOptionsParser {
 }
 
 internal static bool ParseOption(this ref compilerOptionsParser p, @string key, any value) {
-    p.seen = append(p.seen, fmt.Sprintf("%s=%v"u8, key, value));
+    var evalᴛ1 = fmt.Sprintf("%s=%v"u8, key, value);
+    p.seen = append(p.seen, evalᴛ1);
     return key != "bad"u8;
 }
 
@@ -35,7 +36,7 @@ internal static O convertMapToOptions<O>(map<@string, any> m, slice<@string> key
 }
 
 internal static O zeroOr<O>(bool ok, O parser) {
-    O zero = GoZero<O>();
+    O zero = builtin.GoZero<O>();
     if (ok) {
         return parser;
     }
@@ -111,7 +112,7 @@ internal static T dup<T>(T x)
     where T : Cloner<T>
 { return x.Clone(); }
 
-internal static void Main() {
+internal static void main() {
     var original = Ꮡ(new compilerOptionsParser());
     var p = ((ж<compilerOptionsParser>)(convertMapToOptions<compilerOptionsParserжoptionParserᴾ>(new map<@string, any>{["strict"] = true, ["bad"] = (nint)1}, slice<@string>(["strict", "bad"]), original)));
     fmt.Println("result fields:", p.seen, len(p.seen));
@@ -128,7 +129,7 @@ internal static void Main() {
     convertMapToOptions<compilerOptionsParserжoptionParserᴾ>(default, slice<@string>(["discarded"]), original);
     fmt.Println("discarded:", original.seen[len(original.seen) - 1]);
 
-    each(original, slice<@string>(["x", "y"]), (ж<compilerOptionsParser> o, @string k) => {
+    each(original, slice<@string>(["x", "y"]), [GoFunc("main.func1")] (ж<compilerOptionsParser> o, @string k) => {
         o.seen = append(o.seen, "cb-"u8 + k);
     });
     fmt.Println("callback:", original.seen.slice(len(original.seen) - 2));
@@ -147,7 +148,9 @@ internal static void Main() {
     }}
 
     var l = Ꮡ(new label(name: "a"));
-    fmt.Println("foreign:", ((ж<label>)(show<labelжStringerᴾ>(l))).name, ((ж<label>)(show<labelжStringerᴾ>(l))) == l);
+    var evalᴛ1 = ((ж<label>)(show<labelжStringerᴾ>(l)));
+    var evalᴛ2 = ((ж<label>)(show<labelжStringerᴾ>(l)));
+    fmt.Println("foreign:", evalᴛ1.name, evalᴛ2 == l);
     fmt.Println("embedded:", ((ж<label>)(describe<labelжnamedᴾ>(l))).name);
 
     var t = Ꮡ(new temp(c: 21));

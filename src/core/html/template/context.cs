@@ -30,25 +30,25 @@ partial struct context {
     internal attr attr;
     internal element element;
     internal parse.Node n; // for range break/continue
-    internal ж<ΔError> err;
+    internal ж<Error> err;
 }
 
-internal static @string String(this context c) {
+internal static @string String⁔(/*this*/ context c) {
     error err = default;
     if (c.err != nil) {
-        err = new ΔErrorжerror(c.err);
+        err = new Errorжerror(c.err);
     }
     return fmt.Sprintf("{%v %v %v %v %v %v %v %v}"u8, c.state, c.delim, c.urlPart, c.jsCtx, c.jsBraceDepth, c.attr, c.element, err);
 }
 
 // eq reports whether two contexts are equal.
-internal static bool eq(this context c, context d) {
+internal static bool eq⁔(/*this*/ context c, context d) {
     return c.state == d.state && c.delim == d.delim && c.urlPart == d.urlPart && c.jsCtx == d.jsCtx && slices.Equal<slice<nint>, nint>(c.jsBraceDepth, d.jsBraceDepth) && c.attr == d.attr && c.element == d.element && c.err == d.err;
 }
 
 // mangle produces an identifier that includes a suffix that distinguishes it
 // from template names mangled with different contexts.
-internal static @string mangle(this context c, @string templateName) {
+internal static @string mangle⁔(/*this*/ context c, @string templateName) {
     // The mangled name for the default context is the input templateName.
     if (c.state == stateText) {
         return templateName;
@@ -76,7 +76,7 @@ internal static @string mangle(this context c, @string templateName) {
 }
 
 // clone returns a copy of c with the same field values.
-internal static context clone(this context c) {
+internal static context clone⁔(/*this*/ context c) {
     var clone = c;
     clone.jsBraceDepth = slices.Clone<slice<nint>, nint>(c.jsBraceDepth);
     return clone;

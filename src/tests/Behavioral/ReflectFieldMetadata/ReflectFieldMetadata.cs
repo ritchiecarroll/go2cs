@@ -64,7 +64,7 @@ internal partial struct main_i /*dyn*/ {
     internal nint u;
 }
 
-internal static void Main() {
+internal static void main() {
     fmt.Println("CanSet via embedded  :", reflect.ValueOf(new embeds(new sElem(new sElemᴛ1[]{new()}.slice()))).Field(0).Index(0).Field(0).CanSet());
     fmt.Println("CanSet via unexported:", reflect.ValueOf(new holds(new sElem(new sElemᴛ1[]{new()}.slice()))).Field(0).Index(0).Field(0).CanSet());
     fmt.Println("CanSet via Slice     :", reflect.ValueOf(new embeds(new sElem(new sElemᴛ1[]{new()}.slice()))).Field(0).Slice(0, 1).Index(0).Field(0).CanSet());
@@ -95,7 +95,7 @@ internal static void Main() {
     fmt.Println("local.Field(1) PkgPath is foreign (not this package, not empty):", lt.Field(1).PkgPath != mine, lt.Field(1).PkgPath != ""u8);
     fmt.Println("anon unexported PkgPath is this package:", mine == "main"u8);
 
-    void anon(@string label, reflectꓸType t) {
+    [GoFunc("main.func1")] void anon(@string label, reflect.Type t) {
         var f = t.Field(0);
         fmt.Printf("%-14s name=%-5s anonymous=%-5v type=%-6v pkgPath=%q\n"u8, label, f.Name, f.Anonymous, f.Type, f.PkgPath);
     }

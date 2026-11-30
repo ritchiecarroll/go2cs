@@ -12,6 +12,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"fmt"
+	"go/token"
 	"os"
 	"path"
 	"path/filepath"
@@ -31,10 +32,11 @@ import (
 //
 // The digest covers the package's production Go sources and //go:embed payloads (named relative to the package, so it
 // is the same on any host), its hand-owned files and *_impl.cs companions, the target platform, the output-affecting
-// conversion options other than comments, the Go toolchain and the converter revision. Comments are left out: they move
-// only the emitted C#'s line layout, and a -tests proof could otherwise never match a -recurse=nuget root converted
-// without -comments. -provenance is left out for the same reason: it writes only comment lines, and nugetgo-pack.ps1
-// converts with it for an Apache-2.0 module whose proof was made without it.
+// conversion options other than comments (with the -stack-append mode as it resolves), the Go toolchain and the
+// converter revision. Comments are left out: they move only the emitted C#'s line layout, and a -tests proof could
+// otherwise never match a -recurse=nuget root converted without -comments. -provenance is left out for the same
+// reason: it writes only comment lines, and nugetgo-pack.ps1 converts with it for an Apache-2.0 module whose proof was
+// made without it.
 
 const inputDigestProperty = "GoInputDigest"
 
@@ -48,7 +50,16 @@ func recordsInputDigest(projectFileName string, options Options) bool {
 
 // moduleInputDigest is the GoInputDigest a package's project records, or "" when it records none. A failure to read an
 // input is a warning, never a stop: the project then records no digest, and nugetgo-pack.ps1 refuses to pack it.
-func moduleInputDigest(projectFileName string, files []FileEntry, outputPath string, options Options) string {
+//
+// A tree cmd/cgo rewrote is read as its import "C" source (entrySourcePath), never as the build-cache intermediate the
+// parser was handed: that file's //line directives name the source by ABSOLUTE path, and its name is a hash of the
+// build, so the digest differed per directory, and per run for a go.mod-less release converted from a fresh copy
+// (cgo-nuget-e2e's first J2, run 44995089337: the pack's own linux flavor did not reproduce -RecurseRoot). cmd/cgo's
+// types file is not read either; in its place the digest takes the bindings file's header (cgoBindingsHeader): the
+// target, the C toolchain's version line and target triple, and the sha256 of the import "C" sources and the C
+// declarations cmd/cgo gave them -- no path. So a new zig pin or a changed C layout moves the digest (the INC 4
+// review, fold 3), where leaving the types file out with nothing in its place would not.
+func moduleInputDigest(projectFileName string, fset *token.FileSet, files []FileEntry, outputPath, cgoHeader string, options Options) string {
 	if !recordsInputDigest(projectFileName, options) {
 		return ""
 	}
@@ -56,10 +67,14 @@ func moduleInputDigest(projectFileName string, files []FileEntry, outputPath str
 	sources := make([]string, 0, len(files))
 
 	for _, entry := range files {
-		sources = append(sources, entry.filePath)
+		if entry.cgoBindings {
+			continue
+		}
+
+		sources = append(sources, entrySourcePath(fset, entry))
 	}
 
-	digest, err := packageInputDigest(sources, outputPath, options, converterRevision())
+	digest, err := packageInputDigest(sources, outputPath, cgoHeader, options, converterRevision())
 
 	if err != nil {
 		showWarning("%s records no %s: %v", projectFileName, inputDigestProperty, err)
@@ -71,7 +86,7 @@ func moduleInputDigest(projectFileName string, files []FileEntry, outputPath str
 
 // packageInputDigest is the digest of the production inputs, as sha256-<64 hex>. sourceFiles are the package's parsed
 // production Go files; outputPath is the package's output directory, where its hand-owned companions live.
-func packageInputDigest(sourceFiles []string, outputPath string, options Options, revision string) (string, error) {
+func packageInputDigest(sourceFiles []string, outputPath, cgoHeader string, options Options, revision string) (string, error) {
 	if len(sourceFiles) == 0 {
 		return "", nil
 	}
@@ -135,9 +150,18 @@ func packageInputDigest(sourceFiles []string, outputPath string, options Options
 		hash.Write(data)
 	}
 
-	fmt.Fprintf(hash, "\x00%s\x00uco=%t;var=%t;indent=%d;cgo=%t\x00%s\x00%s", options.targetPlatform,
+	// A cgo package's bindings header (moduleInputDigest), after every file and only when there is one, so every other
+	// package's digest is unchanged.
+	if cgoHeader != "" {
+		fmt.Fprintf(hash, "cgo-bindings\x00%d\x00%s", len(cgoHeader), cgoHeader)
+	}
+
+	// stack-append is the RESOLVED mode (stackAppendEnabled), not the flag as typed: a module's -recurse -tests proof
+	// resolves auto to on and its -recurse=nuget pack resolves auto to off, and the two emissions differ, so a proof
+	// must not bind a pack converted under the other mode.
+	fmt.Fprintf(hash, "\x00%s\x00uco=%t;var=%t;indent=%d;cgo=%t;stack-append=%t\x00%s\x00%s", options.targetPlatform,
 		options.useChannelOperators, options.preferVarDecl, options.indentSpaces, options.parseCgoTargets,
-		runtime.Version(), revision)
+		stackAppendEnabled(options), runtime.Version(), revision)
 
 	return "sha256-" + hex.EncodeToString(hash.Sum(nil)), nil
 }

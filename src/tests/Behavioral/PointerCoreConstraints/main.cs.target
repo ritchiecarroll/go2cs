@@ -77,7 +77,7 @@ internal static T orZero<T>(ж<T> Ꮡp)
     ref var p = ref Ꮡp.DerefOrNull();
 
     if (Ꮡp == nil) {
-        T z = GoZero<T>();
+        T z = builtin.GoZero<T>();
         return z;
     }
     return p;
@@ -106,7 +106,7 @@ internal static ж<T> cloneEmbedded<T>(ж<T> Ꮡp)
     return Ꮡc;
 }
 
-internal static void Main() {
+internal static void main() {
     ref var t1 = ref heap<thing>(new thing(n: 1, s: "one"), out var Ꮡt1);
     var p1 = clone<thing>(Ꮡt1);
     t1.n = 42;

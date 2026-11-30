@@ -8,11 +8,11 @@ partial struct Inner {
     public nint N;
 }
 
-partial struct ΔKind /*num:nint*/;
+partial struct Kind /*num:nint*/;
 
 partial struct S {
 }
 
-public static ΔKind Kind(this S _) { return 1; }
+internal static Kind Kind⁔(/*this*/ S _) { return 1; }
 
 } // end foo_package

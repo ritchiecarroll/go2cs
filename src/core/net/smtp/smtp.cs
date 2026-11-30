@@ -29,7 +29,7 @@ using crypto;
 using encoding;
 using go.net;
 using time = time_package;
-using ꓸꓸꓸany = Span<any>;
+using ꓸꓸꓸany = variadic<any>;
 
 partial class smtp_package {
 
@@ -83,12 +83,12 @@ public static (ж<Client>, error) NewClient(net.Conn conn, @string host) {
 }
 
 // Close closes the connection.
-public static error Close(this ref Client c) {
+internal static error Close⁔(/*this*/ ref Client c) {
     return c.Text.Close();
 }
 
 // hello runs a hello exchange if needed.
-internal static error hello(this ж<Client> Ꮡc) {
+internal static error hello⁔(/*this*/ ж<Client> Ꮡc) {
     ref var c = ref Ꮡc.DerefOrNull();
 
     if (!c.didHello) {
@@ -110,7 +110,7 @@ private static readonly @string smtpHelloCalledAfterˢᵇ = "smtp: Hello called 
 // over the host name used. The client will introduce itself as "localhost"
 // automatically otherwise. If Hello is called, it must be called before
 // any of the other methods.
-public static error Hello(this ж<Client> Ꮡc, @string localName) {
+internal static error Hello⁔(/*this*/ ж<Client> Ꮡc, @string localName) {
     ref var c = ref Ꮡc.DerefOrNull();
 
     var err = validateLine(localName); if (err != nil) {
@@ -124,10 +124,10 @@ public static error Hello(this ж<Client> Ꮡc, @string localName) {
 }
 
 // cmd is a convenience function that sends a command and returns the response
-internal static (nint, @string, error) cmd(this ж<Client> Ꮡc, nint expectCode, @string format, params ꓸꓸꓸany argsʗp) {
+internal static (nint, @string, error) cmd⁔(/*this*/ ж<Client> Ꮡc, nint expectCode, @string format, params ꓸꓸꓸany argsʗp) {
     GoFrame ᒐ = default;
     try {
-        var args = argsʗp.sslice();
+        var args = argsʗp;
         ref var c = ref Ꮡc.DerefOrNull();
 
         var (id, err) = c.Text.Cmd(format, args.ꓸꓸꓸ);
@@ -149,7 +149,7 @@ private static readonly @string heloSˢᵇ = "HELO %s"u8;
 
 // helo sends the HELO greeting to the server. It should be used only when the
 // server does not support ehlo.
-internal static error helo(this ж<Client> Ꮡc) {
+internal static error helo⁔(/*this*/ ж<Client> Ꮡc) {
     ref var c = ref Ꮡc.DerefOrNull();
 
     c.ext = default;
@@ -165,7 +165,7 @@ private static readonly @string authˢᵇ = "AUTH"u8;
 
 // ehlo sends the EHLO (extended hello) greeting to the server. It
 // should be the preferred greeting for servers that support it.
-internal static error ehlo(this ж<Client> Ꮡc) {
+internal static error ehlo⁔(/*this*/ ж<Client> Ꮡc) {
     ref var c = ref Ꮡc.DerefOrNull();
 
     var (_, msg, err) = Ꮡc.cmd(250, ehloSˢ, c.localName);
@@ -194,7 +194,7 @@ private static readonly @string starttlsˢᵇ = "STARTTLS"u8;
 
 // StartTLS sends the STARTTLS command and encrypts all further communication.
 // Only servers that advertise the STARTTLS extension support this function.
-public static error StartTLS(this ж<Client> Ꮡc, ж<tls.Config> config) {
+internal static error StartTLS⁔(/*this*/ ж<Client> Ꮡc, ж<tls.Config> config) {
     ref var c = ref Ꮡc.DerefOrNull();
 
     var errΔ1 = Ꮡc.hello(); if (errΔ1 != nil) {
@@ -213,8 +213,8 @@ public static error StartTLS(this ж<Client> Ꮡc, ж<tls.Config> config) {
 // TLSConnectionState returns the client's TLS connection state.
 // The return values are their zero values if [Client.StartTLS] did
 // not succeed.
-public static (tlsꓸConnectionState state, bool ok) TLSConnectionState(this ref Client c) {
-    tlsꓸConnectionState state = default;
+internal static (tls.ConnectionState state, bool ok) TLSConnectionState⁔(/*this*/ ref Client c) {
+    tls.ConnectionState state = default;
     bool ok = default;
 
     (var tc, ok) = c.conn._<ж<tls.Conn>>(ᐧ);
@@ -232,7 +232,7 @@ private static readonly @string vrfySˢᵇ = "VRFY %s"u8;
 // If Verify returns nil, the address is valid. A non-nil return
 // does not necessarily indicate an invalid address. Many servers
 // will not verify addresses for security reasons.
-public static error Verify(this ж<Client> Ꮡc, @string addr) {
+internal static error Verify⁔(/*this*/ ж<Client> Ꮡc, @string addr) {
     var errΔ1 = validateLine(addr); if (errΔ1 != nil) {
         return errΔ1;
     }
@@ -246,7 +246,7 @@ public static error Verify(this ж<Client> Ꮡc, @string addr) {
 // Auth authenticates a client using the provided authentication mechanism.
 // A failed authentication closes the connection.
 // Only servers that advertise the AUTH extension support this function.
-public static error Auth(this ж<Client> Ꮡc, ΔAuth a) {
+internal static error Auth⁔(/*this*/ ж<Client> Ꮡc, Auth a) {
     ref var c = ref Ꮡc.DerefOrNull();
 
     var errΔ1 = Ꮡc.hello(); if (errΔ1 != nil) {
@@ -276,7 +276,7 @@ public static error Auth(this ж<Client> Ꮡc, ΔAuth a) {
             break;
         }
         default: {
-            err = new textproto.ΔErrorжerror(Ꮡ(new textprotoꓸError(Code: code, Msg: msg64)));
+            err = new textproto.Errorжerror(Ꮡ(new textproto.Error(Code: code, Msg: msg64)));
             break;
         }}
         if (err == nil) {
@@ -309,7 +309,7 @@ private static readonly @string smtputf8ˢᵇ = "SMTPUTF8"u8;
 // parameter. If the server supports the SMTPUTF8 extension, Mail adds the
 // SMTPUTF8 parameter.
 // This initiates a mail transaction and is followed by one or more [Client.Rcpt] calls.
-public static error Mail(this ж<Client> Ꮡc, @string from) {
+internal static error Mail⁔(/*this*/ ж<Client> Ꮡc, @string from) {
     ref var c = ref Ꮡc.DerefOrNull();
 
     var errΔ1 = validateLine(from); if (errΔ1 != nil) {
@@ -338,7 +338,7 @@ private static readonly @string rcptToSˢᵇ = "RCPT TO:<%s>"u8;
 // Rcpt issues a RCPT command to the server using the provided email address.
 // A call to Rcpt must be preceded by a call to [Client.Mail] and may be followed by
 // a [Client.Data] call or another Rcpt call.
-public static error Rcpt(this ж<Client> Ꮡc, @string to) {
+internal static error Rcpt⁔(/*this*/ ж<Client> Ꮡc, @string to) {
     var errΔ1 = validateLine(to); if (errΔ1 != nil) {
         return errΔ1;
     }
@@ -353,9 +353,9 @@ partial struct dataCloser {
 
 // Go method set entry for the promoted 'WriteCloser.Write()' - provided ONLY by the embedded
 // interface field in *dataCloser's method set; see the pointer-only satisfaction record.
-internal static (nint, error) Write(this dataCloser recvᴛ, slice<byte> p) => recvᴛ.WriteCloser.Write(p);
+internal static (nint, error) Write⁔(/*this*/ dataCloser recvᴛ, slice<byte> p) => recvᴛ.WriteCloser.Write(p);
 
-internal static error Close(this ref dataCloser d) {
+internal static error Close⁔(/*this*/ ref dataCloser d) {
     d.WriteCloser.Close();
     var (_, _, err) = d.c.Text.of(textproto.Conn.ᏑReader).ReadResponse(250);
     return err;
@@ -369,7 +369,7 @@ private static readonly @string dataˢᵇ = "DATA"u8;
 // can be used to write the mail headers and body. The caller should
 // close the writer before calling any more methods on c. A call to
 // Data must be preceded by one or more calls to [Client.Rcpt].
-public static (io.WriteCloser, error) Data(this ж<Client> Ꮡc) {
+internal static (io.WriteCloser, error) Data⁔(/*this*/ ж<Client> Ꮡc) {
     ref var c = ref Ꮡc.DerefOrNull();
 
     var (_, _, err) = Ꮡc.cmd(354, dataˢ);
@@ -405,7 +405,7 @@ private static readonly @string smtpServerDoesnTSupportˢᵇ = "smtp: server doe
 // attachments (see the mime/multipart package), or other mail
 // functionality. Higher-level packages exist outside of the standard
 // library.
-public static error SendMail(@string addr, ΔAuth a, @string from, slice<@string> to, slice<byte> msg) {
+public static error SendMail(@string addr, Auth a, @string from, slice<@string> to, slice<byte> msg) {
     GoFrame ᒐ = default;
     try {
         var errΔ1 = validateLine(from); if (errΔ1 != nil) {
@@ -474,7 +474,7 @@ public static error SendMail(@string addr, ΔAuth a, @string from, slice<@string
 // The extension name is case-insensitive. If the extension is supported,
 // Extension also returns a string that contains any parameters the
 // server specifies for the extension.
-public static (bool, @string) Extension(this ж<Client> Ꮡc, @string ext) {
+internal static (bool, @string) Extension⁔(/*this*/ ж<Client> Ꮡc, @string ext) {
     ref var c = ref Ꮡc.DerefOrNull();
 
     var err = Ꮡc.hello(); if (err != nil) {
@@ -494,7 +494,7 @@ private static readonly @string rsetˢᵇ = "RSET"u8;
 
 // Reset sends the RSET command to the server, aborting the current mail
 // transaction.
-public static error Reset(this ж<Client> Ꮡc) {
+internal static error Reset⁔(/*this*/ ж<Client> Ꮡc) {
     var errΔ1 = Ꮡc.hello(); if (errΔ1 != nil) {
         return errΔ1;
     }
@@ -508,7 +508,7 @@ private static readonly @string noopˢᵇ = "NOOP"u8;
 
 // Noop sends the NOOP command to the server. It does nothing but check
 // that the connection to the server is okay.
-public static error Noop(this ж<Client> Ꮡc) {
+internal static error Noop⁔(/*this*/ ж<Client> Ꮡc) {
     var errΔ1 = Ꮡc.hello(); if (errΔ1 != nil) {
         return errΔ1;
     }
@@ -521,7 +521,7 @@ internal static ref readonly @string quitˢ => ref quitˢᵇ;
 private static readonly @string quitˢᵇ = "QUIT"u8;
 
 // Quit sends the QUIT command and closes the connection to the server.
-public static error Quit(this ж<Client> Ꮡc) {
+internal static error Quit⁔(/*this*/ ж<Client> Ꮡc) {
     ref var c = ref Ꮡc.DerefOrNull();
 
     Ꮡc.hello(); // ignore error; we're quitting anyhow

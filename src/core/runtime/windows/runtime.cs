@@ -29,7 +29,7 @@ partial struct ticksType {
 // init initializes ticks to maximize the chance that we have a good ticksPerSecond reference.
 //
 // Must not run concurrently with ticksPerSecond.
-internal static void init(this ref ticksType t) {
+internal static void init⁔(/*this*/ ref ticksType t) {
     @lock(Ꮡticks.Ꮡlock);
     t.startTime = nanotime();
     t.startTicks = cputicks();
@@ -144,17 +144,17 @@ internal static ref atomic.Pointer<Func<@string, Action>> godebugNewIncNonDefaul
 
 //go:linkname godebug_setUpdate internal/godebug.setUpdate
 internal static void godebug_setUpdate(Action<@string, @string> update) {
-    var Δp = @new<Action<@string, @string>>();
-    Δp.ValueSlot = update;
-    ᏑgodebugUpdate.Store(Δp);
+    var p = @new<Action<@string, @string>>();
+    p.ValueSlot = update;
+    ᏑgodebugUpdate.Store(p);
     godebugNotify(false);
 }
 
 //go:linkname godebug_setNewIncNonDefault internal/godebug.setNewIncNonDefault
 internal static void godebug_setNewIncNonDefault(Func<@string, Action> newIncNonDefault) {
-    var Δp = @new<Func<@string, Action>>();
-    Δp.ValueSlot = newIncNonDefault;
-    ᏑgodebugNewIncNonDefault.Store(Δp);
+    var p = @new<Func<@string, Action>>();
+    p.ValueSlot = newIncNonDefault;
+    ᏑgodebugNewIncNonDefault.Store(p);
     defaultGOMAXPROCSUpdateGODEBUG();
 }
 
@@ -166,7 +166,7 @@ partial struct godebugInc {
     internal atomic.Pointer<Action> inc;
 }
 
-internal static void IncNonDefault(this ж<godebugInc> Ꮡg) {
+internal static void IncNonDefault⁔(/*this*/ ж<godebugInc> Ꮡg) {
     ref var g = ref Ꮡg.DerefOrNull();
 
     var inc = Ꮡg.Ꮡinc.Load();
@@ -193,8 +193,8 @@ internal static void IncNonDefault(this ж<godebugInc> Ꮡg) {
 internal static void godebugNotify(bool envChanged) {
     var update = ᏑgodebugUpdate.Load();
     @string env = default;
-    var Δp = ᏑgodebugEnv.Load(); if (Δp != nil) {
-        env = Δp.Value;
+    var p = ᏑgodebugEnv.Load(); if (p != nil) {
+        env = p.Value;
     }
     if (envChanged) {
         reparsedebugvars(env);
@@ -208,9 +208,9 @@ internal static void godebugNotify(bool envChanged) {
 internal static void syscall_runtimeSetenv(@string key, @string value) {
     setenv_c(key, value);
     if (key == "GODEBUG"u8) {
-        var Δp = @new<@string>();
-        Δp.Value = value;
-        ᏑgodebugEnv.Store(Δp);
+        var p = @new<@string>();
+        p.Value = value;
+        ᏑgodebugEnv.Store(p);
         godebugNotify(true);
     }
 }

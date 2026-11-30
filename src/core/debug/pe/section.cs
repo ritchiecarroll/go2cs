@@ -30,7 +30,7 @@ partial struct SectionHeader32 {
 // fullName finds real name of section sh. Normally name is stored
 // in sh.Name, but if it is longer then 8 characters, it is stored
 // in COFF string table st instead.
-internal static (@string, error) fullName(this ref SectionHeader32 sh, StringTable st) {
+internal static (@string, error) fullName⁔(/*this*/ ref SectionHeader32 sh, StringTable st) {
     if (sh.Name[0] != '/') {
         return (cstring(sh.Name[..]), default);
     }
@@ -85,7 +85,7 @@ partial struct SectionHeader {
 }
 
 // Section provides access to PE COFF section.
-partial struct ΔSection {
+partial struct Section {
     /*embed*/ public SectionHeader SectionHeader;
     public slice<Reloc> Relocs;
     // Embed ReaderAt for ReadAt method.
@@ -102,7 +102,7 @@ partial struct ΔSection {
 //
 // If s.Offset is 0, the section has no contents,
 // and Data will always return a non-nil error.
-public static (slice<byte>, error) Data(this ref ΔSection s) {
+internal static (slice<byte>, error) Data⁔(/*this*/ ref Section s) {
     return saferio.ReadDataAt(new io.SectionReaderжReaderAt(s.sr), (uint64)s.Size, 0);
 }
 
@@ -110,7 +110,7 @@ public static (slice<byte>, error) Data(this ref ΔSection s) {
 //
 // If s.Offset is 0, the section has no contents, and all calls
 // to the returned reader will return a non-nil error.
-public static io.ReadSeeker Open(this ref ΔSection s) {
+internal static io.ReadSeeker Open⁔(/*this*/ ref Section s) {
     return new io.SectionReaderжReadSeeker(io.NewSectionReader(new io.SectionReaderжReaderAt(s.sr), 0, 9223372036854775807L));
 }
 

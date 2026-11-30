@@ -16,7 +16,7 @@ internal static UntypedInt matchType => /* 1 << 30 */ 1073741824;
 
 // The length code for length X (MIN_MATCH_LENGTH <= X <= MAX_MATCH_LENGTH)
 // is lengthCodes[length - MIN_MATCH_LENGTH]
-[GoLazy] partial class lazyᴛlengthCodes { internal static array<uint32> lengthCodes = new uint32[]{
+[GoLazy] partial class lazyᴛlengthCodes { internal static array<uint32> lengthCodes = array<uint32>([
     0, 1, 2, 3, 4, 5, 6, 7, 8, 8,
     9, 9, 10, 10, 11, 11, 12, 12, 12, 12,
     13, 13, 13, 13, 14, 14, 14, 14, 15, 15,
@@ -43,9 +43,9 @@ internal static UntypedInt matchType => /* 1 << 30 */ 1073741824;
     27, 27, 27, 27, 27, 27, 27, 27, 27, 27,
     27, 27, 27, 27, 27, 27, 27, 27, 27, 27,
     27, 27, 27, 27, 27, 28
-}.array(); }
+]); }
 
-[GoLazy] partial class lazyᴛoffsetCodes { internal static array<uint32> offsetCodes = new uint32[]{
+[GoLazy] partial class lazyᴛoffsetCodes { internal static array<uint32> offsetCodes = array<uint32>([
     0, 1, 2, 3, 4, 4, 5, 5, 6, 6, 6, 6, 7, 7, 7, 7,
     8, 8, 8, 8, 8, 8, 8, 8, 9, 9, 9, 9, 9, 9, 9, 9,
     10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10,
@@ -62,7 +62,7 @@ internal static UntypedInt matchType => /* 1 << 30 */ 1073741824;
     15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15,
     15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15,
     15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15
-}.array(); }
+]); }
 
 partial struct token /*num:uint32*/;
 
@@ -75,12 +75,12 @@ internal static token matchToken(uint32 xlength, uint32 xoffset) {
 }
 
 // Returns the literal of a literal token.
-internal static uint32 literal(this token t) { return (uint32)(t - (uint32)literalType); }
+internal static uint32 literal⁔(/*this*/ token t) { return (uint32)(t - (uint32)literalType); }
 
 // Returns the extra offset of a match token.
-internal static uint32 offset(this token t) { return (uint32)t & (uint32)offsetMask; }
+internal static uint32 offset⁔(/*this*/ token t) { return (uint32)t & (uint32)offsetMask; }
 
-internal static uint32 length(this token t) { return (uint32)((t - (uint32)matchType) >> (int)(lengthShift)); }
+internal static uint32 length⁔(/*this*/ token t) { return (uint32)((t - (uint32)matchType) >> (int)(lengthShift)); }
 
 internal static uint32 lengthCode(uint32 len) { return lengthCodes[len]; }
 

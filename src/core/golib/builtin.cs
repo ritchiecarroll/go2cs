@@ -77,8 +77,8 @@ public static partial class builtin
         // unless golib asks for it here. See builtin.WindowsLongPaths.cs.
         InitializeWindowsLongPaths();
 
-        // The thread that first touches golib is the one running `main`. Registering it makes the
-        // main goroutine visible to the live-goroutine registry, as Go's own accounting sees it —
+        // The first thread to touch golib is the startup thread; MainThread lends this identity to main's (C46).
+        // Registering it makes the main goroutine visible to the live-goroutine registry, as Go's accounting sees it —
         // without marking the thread as being "on a goroutine", which is a different question that
         // only runtime.Goexit asks (golib/runtime/Goroutine.cs).
         //
@@ -495,6 +495,15 @@ public static partial class builtin
     }
 
     /// <summary>
+    /// A spread operand's pack (<c>append(s, v.ꓸꓸꓸ)</c>, golib's <see cref="variadic{T}"/>): append only reads
+    /// it, so its elements are appended as they stand.
+    /// </summary>
+    public static slice<T> append<T>(slice<T> slice, variadic<T> elems)
+    {
+        return go.slice<T>.Append(slice, elems.Elements);
+    }
+
+    /// <summary>
     /// The read-only twin of the span form above: Go's <c>append(b, s...)</c> with a STRING operand,
     /// whose spread is a <see cref="ReadOnlySpan{T}"/> because no view of a string's bytes may be
     /// writable (see <see cref="@string.ToSpan"/>).
@@ -555,7 +564,7 @@ public static partial class builtin
     /// </summary>
     public static slice<T> appendꓸꓸꓸ<T>(slice<T> slice, in sslice<T> elems)
     {
-        return go.slice<T>.Append(slice, elems.ToSpan());
+        return go.slice<T>.AppendSpread(slice, elems.ToSpan());
     }
 
     /// <summary>
@@ -1020,7 +1029,7 @@ public static partial class builtin
             // (Go permits overlap in copy) transfers correctly.
             if (src is ISlice<T1> same)
             {
-                same.ToSpan()[..(int)min].CopyTo(dst.ToSpan());
+                GoElementCopy.CopyInto<T1>(same.ToSpan()[..(int)min], dst.ToSpan()[..(int)min]);
             }
             else
             {
@@ -1043,7 +1052,7 @@ public static partial class builtin
         nint min = Min(dst.Length, src.Length);
 
         if (min > 0 && !ZeroSizeCopy<T, T>())
-            src.ToSpan()[..(int)min].CopyTo(dst.ToSpan());
+            GoElementCopy.CopyInto<T>(src.ToSpan()[..(int)min], dst.ToSpan()[..(int)min]);
 
         return min;
     }
@@ -1056,7 +1065,7 @@ public static partial class builtin
         nint min = Min(dst.Length, src.Length);
 
         if (min > 0 && !ZeroSizeCopy<T, T>())
-            src.ToSpan()[..(int)min].CopyTo(dst.ToSpan());
+            GoElementCopy.CopyInto<T>(src.ToSpan()[..(int)min], dst.ToSpan()[..(int)min]);
 
         return min;
     }
@@ -1093,9 +1102,20 @@ public static partial class builtin
                 // the data: the two are the same runtime type here, which is exactly what the
                 // guard establishes and what MemoryMarshal.Cast cannot express on unconstrained
                 // type parameters.
-                Span<T2> source = src.ToSpan();
+                //
+                // An element that owns array storage is copied element by element instead
+                // (GoElementCopy.CopyInto), so the two slices never share an inner array; that test
+                // folds at JIT time too.
+                //
+                // A slice of C memory of a C struct that holds a pointer word (slice<T>.IsNativeStructWindow) has no
+                // span: copy out of one decodes its elements, and copy into one is refused by name, since a whole
+                // element store would write managed references where C keeps words.
+                if (dst.IsNativeStructWindow)
+                    throw go.slice<T1>.StructWindowRefusal("copy into");
 
-                Unsafe.As<Span<T2>, Span<T1>>(ref source)[..(int)min].CopyTo(dst.ToSpan());
+                Span<T2> source = src.IsNativeStructWindow ? src.NativeStructValues() : src.ToSpan();
+
+                GoElementCopy.CopyInto<T1>(Unsafe.As<Span<T2>, Span<T1>>(ref source)[..(int)min], dst.ToSpan()[..(int)min]);
             }
             else if (typeof(T1).IsAssignableFrom(typeof(T2)))
             {
@@ -1234,7 +1254,7 @@ public static partial class builtin
         {
             if (src is ISlice<T1> same)
             {
-                same.ToSpan()[..(int)min].CopyTo(dst.ToSpan());
+                GoElementCopy.CopyInto<T1>(same.ToSpan()[..(int)min], dst.ToSpan()[..(int)min]);
             }
             else
             {
@@ -1436,6 +1456,15 @@ public static partial class builtin
     }
 
     /// <summary>
+    /// The constrained form for a spread operand's pack (golib's <see cref="variadic{T}"/>), whose element type the
+    /// span form above could not infer through the pack's conversion.
+    /// </summary>
+    public static S append<S, T>(S s, variadic<T> items) where S : ISlice<T>, ISliceWrap<S, T>
+    {
+        return S.Wrap(go.slice<T>.Append(new slice<T>(s), items.Elements));
+    }
+
+    /// <summary>
     /// Slice-shaped twin of the constrained append: a spread whose operand is itself
     /// slice-shaped (<c>append(s, v...)</c> in a generic body over <c>S ~[]E</c>) passes the
     /// operand AS A SLICE instead of projecting it through the interface's spread property to a
@@ -1454,7 +1483,7 @@ public static partial class builtin
     /// </summary>
     public static S appendꓸꓸꓸ<S, T>(S s, in sslice<T> items) where S : ISlice<T>, ISliceWrap<S, T>
     {
-        return S.Wrap(go.slice<T>.Append(new slice<T>(s), items.ToSpan()));
+        return S.Wrap(go.slice<T>.AppendSpread(new slice<T>(s), items.ToSpan()));
     }
 
     /// <summary>
@@ -1464,7 +1493,7 @@ public static partial class builtin
     /// Only <see cref="makeꓸꓸꓸ{T}(nint)"/> constructs one, and only the appendꓸꓸꓸ overloads below
     /// consume it, so converted code never names the type.
     /// </summary>
-    public readonly struct ZeroElements<T>
+    [EditorBrowsable(EditorBrowsableState.Never)] public readonly struct ZeroElements<T>
     {
         internal readonly nint Length;
 
@@ -1531,6 +1560,10 @@ public static partial class builtin
         // See the ISlice overload: zero-size elements are already their own zero value.
         if (GoZeroSizeFacts<T>.IsZeroSize)
             return;
+
+        // A slice of C memory of a C struct that holds a pointer word has no span to clear (slice<T>.IsNativeStructWindow).
+        if (slice.IsNativeStructWindow)
+            throw go.slice<T>.StructWindowRefusal("clear");
 
         clear(slice.ToSpan());
     }
@@ -1630,7 +1663,7 @@ public static partial class builtin
     // A constructed zero with no factory yet: the package's factories are registered on the first such ask
     // (GoDeferredRegistrations.ZeroFactories), and a generic struct, which has none, is built through its hook.
     private static T ConstructedZero<T>() =>
-        GoDeferredRegistrations.ZeroFactories.Run() && GoZeroFactory<T>.Create is { } create ? create() :
+        GoDeferredRegistrations.ZeroFactories.RunFor(typeof(T)) && GoZeroFactory<T>.Create is { } create ? create() :
         (T)((IGoZeroConstructed)(object)default(T)!).GoZeroNew();
 
     /// <summary>
@@ -2513,7 +2546,7 @@ public static partial class builtin
         {
             unsafe
             {
-                return new NativeBox<T>(view.NativeElementAddress(index));
+                return new NativeBox<T>(view.NativeElementAddress(index), retainedSource: NativeSliceAnchors<T>.Of(view));
             }
         }
 
@@ -2542,7 +2575,7 @@ public static partial class builtin
         {
             unsafe
             {
-                return new NativeBox<T>(view.NativeElementAddress(index));
+                return new NativeBox<T>(view.NativeElementAddress(index), retainedSource: NativeSliceAnchors<T>.Of(view));
             }
         }
 
@@ -2630,7 +2663,7 @@ public static partial class builtin
             {
                 // Unchecked here too: the length-checked NativeElementAddress refused SliceData over an
                 // empty native window.
-                return new NativeBox<T>(target.NativeElementAddressUnchecked(index));
+                return new NativeBox<T>(target.NativeElementAddressUnchecked(index), retainedSource: NativeSliceAnchors<T>.Of(target));
             }
         }
 
@@ -2660,7 +2693,7 @@ public static partial class builtin
         {
             unsafe
             {
-                return new NativeBox<T>(target.NativeElementAddress(index));
+                return new NativeBox<T>(target.NativeElementAddress(index), retainedSource: NativeSliceAnchors<T>.Of(target));
             }
         }
 
@@ -2845,15 +2878,26 @@ public static partial class builtin
     /// <para>
     /// It is a door on <c>builtin</c> rather than a call to the box's own internal creator so the
     /// emission compiles in ANY converted assembly. The alternative -- naming the golib type
-    /// directly -- happens to compile today because golib grants <c>InternalsVisibleTo("runtime")</c>
+    /// directly -- happens to compile today because golib grants <c>InternalsVisibleTo("go.runtime")</c>
     /// and the shape's only site in the pinned GOROOT is in runtime; an emission rule that is correct
     /// only in one assembly is a trap for whichever package meets the shape next.
     /// </para>
     /// </remarks>
-    public static ж<array<T>> NativeArrayPointer<T>(nuint address, nint length)
+    public static ж<array<T>> NativeArrayPointer<T>(nuint address, nint length) => NativeArrayPointer<T>(address, length, null);
+
+    // The same door for a window that keeps a root: an array field of a struct viewed over Go memory
+    // (FieldRefBox.NativeArrayWindow). Only the bare-element kind keeps it; the shadow and pointer-word kinds are
+    // unchanged, and keep nothing as before.
+    internal static ж<array<T>> NativeArrayPointer<T>(nuint address, nint length, object? retainedSource)
     {
         if (ShadowArrayBox<T>.Needed)
         {
+            // A C struct the converter marked (GoCgoStructAttribute), over memory the Go runtime did not allocate, is a
+            // native struct window at Go's stride (docs/phase4/DESIGN-array-pointer-doors.md 23.8): NativeArrayBox's
+            // view is slice<T>.OverNativeStructMemory, and its elements are reached through their boxes.
+            if (address != 0 && !GoOsMemory.Owns(address) && CgoStructWindow<T>.Admitted)
+                return NativeArrayBox<T>.Over(address, length, retainedSource);
+
             // A POINTER element over memory the Go runtime did not allocate is a foreign address, read from its
             // word (G's ruling, 2026-10-19; see NativePointerArrayBox and GoOsMemory). Ownership is asked FIRST, so
             // the runtime's own arena never reaches the door, which is E's registered opener (NativeArrayOpeners).
@@ -2866,7 +2910,13 @@ public static partial class builtin
             return ShadowArrayBox<T>.Over(address, length);
         }
 
-        return NativeArrayBox<T>.Over(address, length);
+        return NativeArrayBox<T>.Over(address, length, retainedSource);
+    }
+
+    // Whether T is a marked C struct that a native struct window can carry: decided once per T.
+    private static class CgoStructWindow<T>
+    {
+        internal static readonly bool Admitted = NativeStructMarshal.IsCgoStruct(typeof(T)) && NativeStructMarshal.CgoValueDecodeRefusal(typeof(T)) is null;
     }
 
     // E for a pointer element T = ж<E>, else null: a pure type query, decided once per T.
@@ -2923,7 +2973,8 @@ public static partial class builtin
             _ => 0
         };
 
-        return address == 0 ? null : NativeArrayPointer<T>(address, length);
+        // A field of a view over Go memory keeps that view, as the field door's own window does (NativeArrayWindow).
+        return address == 0 ? null : NativeArrayPointer<T>(address, length, NativeDerivation.Kept(field));
     }
 
     /// <summary>
@@ -3034,14 +3085,28 @@ public static partial class builtin
     /// Creates a heap allocated pointer reference to a new zero value instance of type.
     /// </summary>
     /// <returns>Pointer to heap allocated zero value of provided type.</returns>
-    public static ж<T> @new<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicConstructors)] T>()
+    /// <remarks>
+    /// <para>
+    /// Go's <c>new(T)</c> is a pointer to the ZERO value of <typeparamref name="T"/>, so the box holds exactly what
+    /// <see cref="GoZero{T}()"/> answers: a converted struct whose constructor builds something (a fixed-size array
+    /// field, a directional channel's stamp) from its registered factory or its generated hook, and
+    /// <c>default</c> for every other type. That is the nil container for a slice, a map and a channel
+    /// (<c>p := new([]int); *p == nil</c> in Go), nil for a reference or delegate type, and a zero-initialized
+    /// struct otherwise. There is no <c>where T : new()</c> bound, so a delegate type argument like
+    /// <c>atomic.Pointer[func()]</c> stays legal, and no reflection, so no trimming annotation on
+    /// <typeparamref name="T"/>.
+    /// </para>
+    /// <para>
+    /// golib's own <see cref="array{T}"/> and <see cref="@string"/> declare parameterless constructors that allocate
+    /// an EMPTY backing array, which Activator ran before; <c>default</c> leaves that backing null. Both read as length
+    /// 0 and compare equal to their default, and the zero a fixed-size <c>[N]E</c> needs is built by
+    /// <see cref="GoArrayZero.New{T, TDims}"/>, whose companion carries the length; this answer is the bare residual
+    /// <see cref="GoZero{T}()"/> already states.
+    /// </para>
+    /// </remarks>
+    public static ж<T> @new<T>()
     {
-        // No `where T : new()` bound: an unconstrained Go type parameter does not carry one, so that a
-        // delegate/func type argument like `atomic.Pointer[func()]` stays legal. Construct the zero value the
-        // way Go's `new(T)` does: a value type is zero-initialized via its parameterless ctor (running
-        // any field initializers, e.g. fixed-size array fields); a reference/delegate type is null — with
-        // the one kind-family where running that ctor is NOT Go's zero carved out by GoNewZero.
-        T value = GoNewZero<T>.UseDefault ? default! : Activator.CreateInstance<T>();
+        T value = GoZero<T>();
 
         // the same type gate as Ꮡ<T>(): a consumer type's box carries the field-view slot
         ж<T> box = BoxShape<T>.Slotted ? new SlottedStandardBox<T>(value) : new StandardBox<T>(value);
@@ -3051,31 +3116,12 @@ public static partial class builtin
         return box;
     }
 
-    // Whether `new(T)` must take `default(T)` rather than run T's parameterless constructor.
-    //
-    // Go's `new(T)` yields a pointer to the ZERO value of T, and for the three REFERENCE kinds that zero
-    // is the NIL one — `p := new([]int); *p == nil` and `p := new(map[K]V); *p == nil` are both true in
-    // Go. golib's container structs each declare a parameterless constructor that ALLOCATES (map<K,V>
-    // makes its backing Dictionary, slice<T> takes the empty array), and Activator.CreateInstance<T>
-    // honors a declared parameterless constructor — so `new(map[string]any)` and `new([]any)` handed back
-    // a pointer to a non-nil EMPTY container where Go hands back nil.
-    //
-    // Silently, which is why it lasted: the two differ only under `== nil`, len() agrees at 0, a range
-    // over either yields nothing, and encoding/json marshals them by the same branch. It surfaced through
-    // reflection, where the two zero-FABRICATION paths finally met — reflect.Zero/New build a zero through
-    // GoReflect.ZeroValueOf, which has always answered the NIL container for these kinds — so
-    // `reflect.DeepEqual(new([]any), reflect.New(typ).Interface())` compared a nil slice against an empty
-    // one and was false. That comparison is the precondition encoding/json's whole TestUnmarshal table
-    // checks before every subtest, and it blocked forty-odd of them. The two rules now agree by
-    // construction: this IS ZeroValueOf's classification, asked of the same KindOf.
-    //
-    // Every other kind must still RUN the constructor — that is what materializes a struct's fixed-size
-    // ARRAY fields from the initializers the converter emits into it (`= new(4)`).
-    private static class GoNewZero<T>
-    {
-        internal static readonly bool UseDefault =
-            !typeof(T).IsValueType || GoReflect.KindOf(typeof(T)) is GoReflect.Slice or GoReflect.Map or GoReflect.Chan;
-    }
+    // Until 2026-11-28 `new(T)` built its zero with Activator.CreateInstance<T>(), carving the slice, map and chan
+    // kinds and reference types out to `default` (GoNewZero<T>, which asked GoReflect.KindOf: an allocating
+    // container constructor made `new([]any)` a non-nil EMPTY slice, which reflect.DeepEqual against reflect.New's
+    // zero exposed in encoding/json's TestUnmarshal table). GoZero<T> answers the same nil containers and builds a
+    // needy struct the same way, without the DynamicallyAccessedMembers annotation Activator needed (IL2091 at every
+    // generic caller, P2's numeric-caster census, COORD 2026-11-28 option A).
 
     /// <summary>
     /// Creates a new reference for <typeparamref name="T"/>.
@@ -3339,16 +3385,20 @@ public static partial class builtin
         if (TryTypeAssert(target, out T value))
             return value;
 
+        // A shell over a null func keeps its carrier: the panic names the func type, not a nil interface.
         while (target is IInterfaceAdapter interfaceAdapter)
-            target = interfaceAdapter.Value!;
+            target = (interfaceAdapter.Value ?? GoReflect.NilFuncOf(interfaceAdapter))!;
 
         throw RuntimeErrorPanic.TypeAssertion(typeof(object), target, typeof(T));
     }
 
     // The head of every `x.(T)`: a HIT it can prove cheaply, or false to send the assertion to TryTypeAssert's
-    // body. Inlined, it is specialized for the call site's T. TryTypeAssert<T> runs as ONE shared body for every
-    // reference T (every pointer and every interface), where each `is T`, typeof(T) and per-T static is a runtime
-    // lookup, so a pointer assert cost ~14 ns where Go's is one compare (~1 ns). Here T is exact.
+    // body. It inlines into the four _<T> entry points, which do NOT inline into their callers: for a reference T
+    // (every pointer and every interface) an entry point runs as ONE shared body, where `is T`, typeof(T) and each
+    // per-T static is a runtime lookup, so the hit still pays that lookup. Inlining the entry points made T exact at the
+    // call site (11.84 to 3.91 ns a hit, tiering off, a micro-benchmark) but pasted their bodies into every asserting
+    // caller, and the whole program lost: TypeScript's checkdemo +12 s, +17% (a split measurement, 2026-11-21; the
+    // attributes were ruled out, 29a075a00e). Keeping the micro gain needs a whole-program arm (TS items 4 and 6).
     //
     // It answers only what the body would answer, and only where that is cheap to prove:
     //  - a concrete T other than object: `target is T`. No adapter is ever a concrete Go type, so this is the body's
@@ -3413,9 +3463,12 @@ public static partial class builtin
         // adapter yields need not be one itself.
         bool isAdapter = target is IGoAdapter;
 
+        // A shell over a null func is no nil interface: it stands for the typed nil func it was built
+        // from (GoReflect.NilFuncOf), which the carrier arm below answers by its type. Only a null
+        // Value asks, so an unwrap that finds a value costs nothing more.
         while (isAdapter && target is IInterfaceAdapter interfaceAdapter)
         {
-            target = interfaceAdapter.Value;
+            target = interfaceAdapter.Value ?? GoReflect.NilFuncOf(interfaceAdapter);
             isAdapter = target is IGoAdapter;
         }
 
@@ -3426,16 +3479,30 @@ public static partial class builtin
             return false;
         }
 
-        Type typeOfT = typeof(T);
-
-        switch (target)
+        // The per-T facts are fields (AssertFacts<T>), so no Type is materialised here: typeof(T) in a shared generic
+        // body is a run-time handle lookup and conversion, paid by every assert that reaches this body (AssertHit misses).
+        if (AssertFacts<T>.IsGoString && target is string str)
         {
-            case string str when typeOfT == typeof(@string):
-                value = (T)(object)new @string(str);
-                return true;
-            case T typedTarget:
-                value = typedTarget;
-                return true;
+            value = (T)(object)new @string(str);
+            return true;
+        }
+
+        if (target is T typedTarget)
+        {
+            value = typedTarget;
+            return true;
+        }
+
+        Type typeOfT = AssertFacts<T>.Type;
+
+        // A value adapter over a null func that is not itself a T stands for its typed nil func too
+        // (GoReflect.NilFuncOf): asserted to its own func type or to ANOTHER interface, the carried
+        // type answers, exactly as it does for the carrier. Behind the adapter probe, so a value
+        // that is no adapter pays nothing.
+        if (isAdapter && target is IValueAdapter { Value: null } && GoReflect.NilFuncOf(target) is { } behind)
+        {
+            target = behind;
+            isAdapter = false;
         }
 
         // The CANONICAL NIL FUNC (GoReflect.CanonicalNilFunc — a nil func packed into interface
@@ -3485,18 +3552,9 @@ public static partial class builtin
             return true;
         }
 
-        // The wrapped value is a NULL delegate (a named func type crossing an interface boundary
-        // as a nil value) — Go's assert still succeeds, with a nil result (`f, ok :=
-        // handler.(HandlerFunc)` is ok=true, f=nil for a typed-nil-in-interface). The pattern
-        // above can never see this: a C# type pattern excludes null by design, so `Value: T
-        // wrapped` fails for exactly the case it most needs to match. Recover the wrapped field's
-        // DECLARED type from the adapter's own class metadata, the only channel a null value still
-        // answers through (GoReflect.GoDynamicTypeOf's identical fallback).
-        if (isAdapter && target is IValueAdapter { Value: null } && GoReflect.ValueAdapterWrappedType(target.GetType()) == typeOfT)
-        {
-            value = default!;
-            return true;
-        }
+        // A wrapped NULL delegate never reaches here: the pattern above cannot see it (a C# type
+        // pattern excludes null by design), so it resolved above, as the typed nil func it stands
+        // for (`f, ok := handler.(HandlerFunc)` is ok=true, f=nil for a typed-nil-in-interface).
 
         if (AssertFacts<T>.IsInterface)
         {
@@ -3596,7 +3654,9 @@ public static partial class builtin
                     // Create a new instance of the asserted type — held BOXED for the copy:
                     // FieldInfo.SetValue on an unboxed struct mutates a fresh transient box per
                     // call and the writes vanish (the copy came back all zeros).
-                    object newInstance = Activator.CreateInstance(typeOfT)!;
+                    // typeof(T), not typeOfT: the trim analyzer follows T's member annotations from typeof(T), and not
+                    // through AssertFacts<T>.Type, a field.
+                    object newInstance = Activator.CreateInstance(typeof(T))!;
 
                     // Copy the values of the fields from the target to the new instance. The
                     // lookup must span NONPUBLIC fields: an unexported Go field emits `internal`,
@@ -3608,7 +3668,7 @@ public static partial class builtin
                     const BindingFlags CopyFlags = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
 
                     foreach (string field in typeOfTFieldNames)
-                        typeOfT.GetField(field, CopyFlags)!.SetValue(newInstance, targetType.GetField(field, CopyFlags)!.GetValue(target));
+                        typeof(T).GetField(field, CopyFlags)!.SetValue(newInstance, targetType.GetField(field, CopyFlags)!.GetValue(target));
                 #pragma warning restore IL2075
 
                     value = (T)newInstance;
@@ -3653,6 +3713,8 @@ public static partial class builtin
     // reasoning) as Cache<TInterface> below.
     private static class AssertFacts<T>
     {
+        internal static readonly Type Type = typeof(T);
+        internal static readonly bool IsGoString = typeof(T) == typeof(@string);
         internal static readonly bool IsInterface = typeof(T).IsInterface;
         internal static readonly bool IsValueType = typeof(T).IsValueType;
         internal static readonly bool IsDynamic = typeof(T).IsDynamicType();
@@ -3902,6 +3964,45 @@ public static partial class builtin
     public static slice<T> slice<T>(ReadOnlySpan<T> source)
     {
         return new slice<T>(source);
+    }
+
+    /// <summary>
+    /// Converts C# <paramref name="source"/> array to a Go <see cref="go.array{T}"/> over it.
+    /// </summary>
+    /// <typeparam name="T">Element type.</typeparam>
+    /// <param name="source">C# source array, which the result keeps as its backing.</param>
+    /// <returns>Go <see cref="go.array{T}"/> over <paramref name="source"/>.</returns>
+    /// <remarks>
+    /// This is the overload a Go array literal binds: the converter writes <c>[3]int{1, 2, 3}</c> as
+    /// <c>array&lt;nint&gt;([1, 2, 3])</c>, the array form of <c>slice&lt;nint&gt;([1, 2, 3])</c>. The collection
+    /// expression becomes the fresh <c>T[]</c> this wraps, so no two evaluations share elements, and the target is an
+    /// array rather than a span for the reason the <c>slice</c> overload gives: a call inside an element keeps its own
+    /// Go line. It builds the same value as the earlier <c>new T[]{…}.array()</c> form, which stays for the shapes
+    /// the converter does not write this way (a named array type's constructor, a keyed or sparse literal, an array
+    /// of arrays, an element whose zero value must be constructed).
+    /// </remarks>
+    public static array<T> array<T>(T[] source)
+    {
+        return new array<T>(source);
+    }
+
+    /// <summary>
+    /// Converts C# <paramref name="source"/> array to a Go <see cref="go.array{T}"/> of
+    /// <paramref name="length"/> elements, zero-filled past the elements <paramref name="source"/> holds.
+    /// </summary>
+    /// <typeparam name="T">Element type.</typeparam>
+    /// <param name="length">The Go array type's declared length.</param>
+    /// <param name="source">The elements the literal writes, fewer than <paramref name="length"/>.</param>
+    /// <returns>Go <see cref="go.array{T}"/> of <paramref name="length"/> elements.</returns>
+    /// <remarks>
+    /// This is the overload a SHORT Go array literal binds: <c>[8]byte{1, 2}</c> is
+    /// <c>array&lt;byte&gt;(8, [1, 2])</c>, 1, 2 and six zeros, as Go zero-fills the rest. It pads as the
+    /// <c>.array(length)</c> projection does, and only for an element whose <c>default(T)</c> is the Go zero value;
+    /// an element whose zero value must be constructed keeps the projection that takes an element factory.
+    /// </remarks>
+    public static array<T> array<T>(nint length, T[] source)
+    {
+        return source.array((int)length);
     }
 
     /// <summary>
@@ -4197,6 +4298,25 @@ public static partial class builtin
         if (typeof(T) == typeof(complex64))
             return (complex64)(object)left! == (complex64)(object)right!;
 
+        // A Go pointer type argument: the nil literal's NilBox and a zero's null are ONE nil (PointerNilIdentity),
+        // as ж's own `==` has them. The object overload below must keep them apart, since there they are interface
+        // values: a typed nil in an interface is not the nil interface.
+        if (PointerNilIdentity<T>.IsPointerType)
+        {
+            bool leftNil = PointerNilIdentity<T>.IsNil(left), rightNil = PointerNilIdentity<T>.IsNil(right);
+
+            if (leftNil || rightNil)
+                return leftNil && rightNil;
+
+            // Two non-nil pointers: the pointer type's own identity rule answers, the one its `==` uses -- ж<T>'s
+            // per-kind Equals, or a named pointer's Equals over its box. The object overload below answered the same
+            // for a same-kind pair after six adapter probes, two GetType calls and a dictionary read, about 90 ns a
+            // compare on the hit path of slices.Contains over []*T (TypeScript's AppendIfUnique). It also matched
+            // the two operands by box CLASS, so two kinds naming one address (a native element box and a NativeBox,
+            // or two zerobase pointers) were unequal through generic == while equal through ж's ==; Go has one ==.
+            return EqualityComparer<T>.Default.Equals(left!, right!);
+        }
+
         return default(T) is null ?
             AreEqual(left, (object?)right) :
             EqualityComparer<T>.Default.Equals(left!, right!);
@@ -4376,13 +4496,10 @@ public static partial class builtin
     // over the delegate type: what asserting a typed nil func to an interface literal builds) holds a null delegate, and
     // unwrapping it to null would turn Go's typed nil func into the nil interface; it answers the canonical NilFuncValue
     // for its delegate type instead, the encoding a nil func has everywhere else in interface space.
+    // The rule itself is GoReflect.NilFuncOf's, shared with the type assertion and reflect.
     private static object? interfaceAdapterValue(IInterfaceAdapter adapter)
     {
-        if (adapter.Value is { } value)
-            return value;
-
-        return adapter.GetType() is { IsGenericType: true } shellType && shellType.GetGenericArguments() is [var target] &&
-            typeof(Delegate).IsAssignableFrom(target) ? GoReflect.CanonicalNilFunc(target) : null;
+        return adapter.Value ?? GoReflect.NilFuncOf(adapter);
     }
 
     // Go names the offending type in the message exactly as `%T` spells it, and for an ARRAY that
@@ -4476,6 +4593,9 @@ public static partial class builtin
     {
         return value switch
         {
+            // A typed nil func in interface space (the carrier, or a shell or adapter over a null
+            // func) names the func type it carries, never the carrier class or "nil".
+            _ when GoReflect.NilFuncOf(value) is { } nilFunc => GetGoTypeName(nilFunc.Type),
             // A generated pointer-sourced interface adapter stands in for the *T it wraps —
             // Go's dynamic type is the pointer, never the adapter class.
             IжAdapter adapter => GetGoTypeName(adapter.Box),

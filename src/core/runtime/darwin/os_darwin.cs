@@ -23,7 +23,7 @@ partial struct mOS {
 
 internal static void unimplemented(@string name) {
     println(name, (@string)"not implemented");
-    ((ж<nint>)(uintptr)((@unsafe.Pointer)(uintptr)1231)).Value = 1231;
+    (@unsafe.Pointer.To<nint>((@unsafe.Pointer)(uintptr)1231)).Value = 1231;
 }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
@@ -212,7 +212,7 @@ internal static UntypedInt _HW_PAGESIZE => 7;
 
 internal static int32 getCPUCount() {
     // Use sysctl to fetch hw.ncpu.
-    ref var mib = ref heap<array<uint32>>(new uint32[]{_CTL_HW, _HW_NCPU}.array(), out var Ꮡmib);
+    ref var mib = ref heap<array<uint32>>(array<uint32>([_CTL_HW, _HW_NCPU]), out var Ꮡmib);
     ref var @out = ref heap<uint32>((uint32)0, out var Ꮡout);
     ref var nout = ref heap<uintptr>(/* unsafe.Sizeof(out) */ (uintptr)4, out var Ꮡnout);
     var ret = sysctl(Ꮡmib.at<uint32>(0), 2, Ꮡout.Reinterpret<uint32, byte>(), Ꮡnout, nil, 0);
@@ -224,7 +224,7 @@ internal static int32 getCPUCount() {
 
 internal static uintptr getPageSize() {
     // Use sysctl to fetch hw.pagesize.
-    ref var mib = ref heap<array<uint32>>(new uint32[]{_CTL_HW, _HW_PAGESIZE}.array(), out var Ꮡmib);
+    ref var mib = ref heap<array<uint32>>(array<uint32>([_CTL_HW, _HW_PAGESIZE]), out var Ꮡmib);
     ref var @out = ref heap<uint32>((uint32)0, out var Ꮡout);
     ref var nout = ref heap<uintptr>(/* unsafe.Sizeof(out) */ (uintptr)4, out var Ꮡnout);
     var ret = sysctl(Ꮡmib.at<uint32>(0), 2, Ꮡout.Reinterpret<uint32, byte>(), Ꮡnout, nil, 0);
@@ -282,7 +282,7 @@ internal static void newosproc(ж<m> Ꮡmp) {
     // setup and then calls mstart.
     ref var oset = ref heap(new sigset(), out var Ꮡoset);
     sigprocmask(_SIG_SETMASK, Ꮡsigset_all, Ꮡoset);
-    err = retryOnEAGAIN(() => pthread_create(Ꮡattr, abi.FuncPCABI0(mstart_stub), @unsafe.Pointer.FromPinnedBox(Ꮡmp)));
+    err = retryOnEAGAIN([GoFunc("newosproc.func1")] () => pthread_create(Ꮡattr, abi.FuncPCABI0(mstart_stub), @unsafe.Pointer.FromPinnedBox(Ꮡmp)));
     sigprocmask(_SIG_SETMASK, Ꮡoset, nil);
     if (err != 0) {
         writeErrStr(failthreadcreate);
@@ -375,7 +375,9 @@ internal static void minit() {
         minitSignalStack();
     }
     minitSignalMask();
-    getg().Value.m.Value.procid = (uint64)pthread_self();
+    var evalᴛ1 = getg();
+    var evalᴛ2 = pthread_self();
+    evalᴛ1.Value.m.Value.procid = (uint64)evalᴛ2;
     libc_error_addr((~getg()).m.of(m.ᏑerrnoAddr));
 }
 

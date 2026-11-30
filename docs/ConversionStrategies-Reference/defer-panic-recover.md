@@ -11,7 +11,7 @@ holds this call's defer list and nothing else:
 
 <!-- source: src/tests/Behavioral/DeferSimple/DeferSimple.cs:7-16 -->
 ```csharp
-internal static void Main() {
+internal static void main() {
     GoFrame ᒐ = default;
     try {
         fmt.Println("Open file");
@@ -33,7 +33,7 @@ Each part does one of the three things Go's runtime does for free:
   path — normal return, panic, `runtime.Goexit`, or a mapped runtime fault. They run **after** the
   panic has been parked, which is exactly what lets a deferred call recover the panic raised by the
   body it was registered in;
-- the **frame** is the defer list. It is a `ref struct`, so it lives in the method's own stack frame,
+- the **frame** is the defer list. It is a struct local (GO2CS0016 refuses a copy), so it lives in the method's own stack frame,
   the JIT can enregister its four inline slots, and the machinery allocates **nothing**.
 
 `GoFrame.Run()` is the whole of the ordering contract: LIFO drain, the `HandledPanic` save/restore
@@ -61,11 +61,12 @@ machinery:
   through the wrapper, because a lambda cannot capture one. An inline body has no parameters to
   thread, so it simply uses the one it has (`GenericVariadicFunc`, `VariadicPointerParam`).
 
-Measured with `GC.GetAllocatedBytesForCurrentThread` over 5,000 Release calls, the frame allocates
+Counted with `GC.GetAllocatedBytesForCurrentThread` in a Release build, the frame allocates
 **nothing** with no defers and **nothing** with one or two whose targets are cached static method groups;
 for the two-capturing-defer shape of `internal/poll.FD.Write` the only allocation is the
 display class and delegate of each defer that genuinely closes over something. The body-owning
-alternative allocates in all three shapes.
+alternative allocates in all three shapes. These are allocations the emitted C# makes, so they do not
+depend on the operating system.
 <!-- The full as-built record of the frame's design lives in
      [`phase4/DESIGN-closure-emission.md`](../phase4/DESIGN-closure-emission.md) (internal record, unlinked 2026-10-26, OQ-1). -->
 <!-- measured at the design (platform not recorded): frame 0 B / 0 B / 192 B; body-owning alternative 160 B / 248 B / 440 B. -->
@@ -85,7 +86,7 @@ internal static (nint @out, @string label) compute(nint x) {
     @string label = default;
     GoFrame ᒐ = default;
     try {
-        defer(() => {
+        defer([GoFunc("compute.func1")] () => {
             @out += 1000;
         }, ref ᒐ);
         if (x < 0) {
@@ -178,7 +179,7 @@ or `defer` beside the thunk, numbered `ᴛ1`, `ᴛ2`, … in order:
 	f := report
 	go f("via func value")
 ```
-<!-- source: src/tests/Behavioral/GoDeferConstArgs/main.cs.target:110-122 -->
+<!-- source: src/tests/Behavioral/GoDeferConstArgs/main.cs.target:119-131 -->
 ```csharp
     nint n = 3;
     goǃ(ᴛ1 => pair("square:", ᴛ1), n * n);
@@ -220,7 +221,7 @@ effects included:
 	x = 2
 	seq = 100
 ```
-<!-- source: src/tests/Behavioral/GoDeferConstArgs/main.cs.target:129-136 -->
+<!-- source: src/tests/Behavioral/GoDeferConstArgs/main.cs.target:138-145 -->
 ```csharp
         nint x = 1;
         defer(ᴛ1 => showPair("x was", ᴛ1), x, ref ᒐ);
@@ -359,7 +360,7 @@ cannot even be invoked where it stands (**CS0149**). C# 13 does give it a natura
 compiler-synthesized `<>f__AnonymousDelegate<N>`, unrelated to anything golib declares.
 
 golib already has the right type — the `Actionꓸꓸꓸ`/`Funcꓸꓸꓸ` family whose tail is a
-`params Span<TArg>` — and `iifeDelegateType` already renders it from a signature, because the
+`params variadic<TArg>` — and `iifeDelegateType` already renders it from a signature, because the
 immediately-invoked-literal path needs the same thing. So a variadic literal callee is CAST to its
 family delegate and then invoked, exactly the `((<delegate>)(<lambda>))(<args>)` shape a non-variadic
 IIFE already uses, and the registration takes the temp-parameter form so there is something to invoke. For
@@ -385,7 +386,7 @@ kept and wrapped — `defer(() => ((Actionꓸꓸꓸ<nint>)(<literal>))(), ref �
 arms for the same reasons.
 
 **Reach.** The shape is `html/template`'s `examplefiles_test.go:90`, which was that package's last
-build wall. The same cast
+build failure. The same cast
 also closes the immediately-invoked variadic literal (`func(parts ...int) int { … }(1, 2, 3)`), which
 `convCallExpr`'s IIFE interception had explicitly excluded on the stale reasoning that "delegate type
 would need a params array" — `iifeDelegateType` has rendered the family form for a variadic signature
@@ -401,16 +402,18 @@ temp-parameter force alone gives CS0411 ×4, the delegate cast alone gives CS014
 **An adjacent wall this deliberately does NOT close, measured here and not caused by it:**
 
 **A SPREAD argument to any deferred variadic call.** `defer f(nums...)` emits `nums.ꓸꓸꓸ`, a
-`Span<T>`, as the type argument of `defer<T>` — and C# forbids a ref struct there (**CS9244**).
+`variadic<T>` pack (a ref struct, as the `Span<T>` before it was), as the type argument of `defer<T>` —
+and C# forbids a ref struct there (**CS9244**).
 Proven independent: a NAMED variadic callee with no func literal anywhere emits the identical
 `defer(ᴛ1 => f(ᴛ1), nums.ꓸꓸꓸ, ref ᒐ)` and fails the same way. Closing it means passing the SLICE
 and spreading inside the thunk, at every variadic deferred call in the corpus.
 
 An empty variadic call is NOT such a wall: `f()` on `func f(parts ...int)` answers `parts == nil` as `true`, as in
-Go, because the variadic pack's `Span<T>.slice()` keeps a null span nil.
-<!-- src/core/golib/slice.cs:1939 `if (IsNilSpan(source))`. history: this was listed here as a second wall (an
+Go, because the empty pack's `.slice()` copies no elements and keeps Go's nil for a zero-argument call.
+<!-- src/core/golib/variadicPack.cs:118-119#b93221: a literal pack's .slice() is `pack.Elements.slice()`, the Span copy below. -->
+<!-- src/core/golib/slice.cs:2187 `if (IsNilSpan(source))`. history: this was listed here as a second wall (an
      empty slice where Go passes nil); golib's Span-to-slice copy has since kept nil-ness,
-     slice.cs:1909 `NIL-NESS CROSSES THIS BOUNDARY`. -->
+     slice.cs:2157 `NIL-NESS CROSSES THIS BOUNDARY`. -->
 
 ## A ZERO-ARG deferred/spawned call of a NAMED variadic callee keeps the lambda — the group carries `params`
 
@@ -620,7 +623,7 @@ function depends on how it was called, not where it was written: `defer catchErr
 `defer func() { catchError(&err) }()` reads nil in `catchError` and the panic continues. So the decision is made at
 run time, and the converter marks its two ends:
 
-<!-- source: src/tests/Behavioral/RecoverInHelper/RecoverInHelper.cs.target:76-82 -->
+<!-- source: src/tests/Behavioral/RecoverInHelper/RecoverInHelper.cs.target:77-83 -->
 ```csharp
 internal static void catchError(ж<error> Ꮡerr) {
     GoFrame ᒐ = default;
@@ -631,7 +634,7 @@ internal static void catchError(ж<error> Ꮡerr) {
         var e = recover(calledByDefer); if (e != nil) {
 ```
 
-<!-- source: src/tests/Behavioral/RecoverInHelper/RecoverInHelper.cs.target:96 -->
+<!-- source: src/tests/Behavioral/RecoverInHelper/RecoverInHelper.cs.target:97 -->
 ```csharp
         defer(catchError, Ꮡerr, ref ᒐ, recovers: true);
 ```
@@ -702,9 +705,9 @@ with **exit code 2**. The report is the one Go prints (golib's `CrashReport`):
   ([how](../ConversionStrategies.md#a-partial-method-with-a-body-keeps-its-own-frame)). In a few shapes the
   traceback is shorter than Go's
   ([Limitations](../Limitations.md#what-converts-but-doesnt-behave-exactly-like-go)).
-<!-- src/core/golib/runtime/CrashReport.cs:192 `oldest first, each after the first on a TAB, with <c> [recovered]</c>`;
-     :275 `text.Append(repanicked[i] ? " [recovered, repanicked]" : " [recovered]");`. The traceback renderer is the
-     converted runtime's (src/core/runtime/managed_impl.cs:171 `CrashReport.TracebackRenderer = crashTraceback;`).
+<!-- src/core/golib/runtime/CrashReport.cs:203 `oldest first, each after the first on a TAB, with <c> [recovered]</c>`;
+     :286 `text.Append(repanicked[i] ? " [recovered, repanicked]" : " [recovered]");`. The traceback renderer is the
+     converted runtime's (src/core/runtime/managed_impl.cs:235 `CrashReport.TracebackRenderer = crashTraceback;`).
      Guards: GolibTests CrashReportTests and CrashReportChainTests. Design record: docs/phase4/DESIGN-crash-report.md.
      history: the backstop once printed to stdout and called Environment.Exit(0), which polluted compared output and
      signaled false success to every caller; later it printed the first line alone, without the traceback. -->
@@ -816,7 +819,7 @@ is **inverted**: golib exposes `RuntimeErrorPanic.IntegerDivideByZeroValue` and 
 registers its own canonical value through a `[ModuleInitializer]` in the hand-owned
 `runtime/panicvalues_impl.cs` bridge. An implicit (trapped) divide-by-zero then carries the *same*
 value an explicit `panicdivide()` would — which is precisely Go's own invariant — and
-`err.(runtime.Error)` resolves through the generated `errorString`→`ΔError` adapter. A converted
+`err.(runtime.Error)` resolves through the generated `errorString`→`Error` adapter. A converted
 program that never links `runtime` keeps the plain-message fallback, which reads and prints
 identically and loses only the assertion.
 
@@ -959,10 +962,10 @@ not only for the func-literal-callee case, so `convFuncLit` (reached via convCal
 the argument's `LambdaContext`) routes any argument literal's captures to it, and they are emitted before
 the call — the guard's `defer run(func(){ pf.x = 77 })` shape:
 
-<!-- source: src/tests/Behavioral/FuncLitArgCapture/main.cs:69-72 -->
+<!-- source: src/tests/Behavioral/FuncLitArgCapture/main.cs:70-73 -->
 ```csharp
 var pfʗ1 = pf;
-defer(run, () => {
+defer(run, [GoFunc("deferArgCapture.func1")] () => {
     pfʗ1.x = 77;
 }, ref ᒐ);
 ```
@@ -987,11 +990,11 @@ the copy is a statement before the call and the deferred literal reads its varia
 <!-- source: src/tests/Behavioral/ParenFuncLitGoDefer/ParenFuncLitGoDefer.cs.target:15-27 -->
 ```csharp
     var doneʗ1 = done;
-    goǃ(() => {
+    goǃ([GoFunc("(*runner).fork.func1")] () => {
         GoFrame ᒐ = default;
         try {
             var doneʗ2 = doneʗ1;
-            defer(() => {
+            defer([GoFunc("(*runner).fork.func1.1")] () => {
                 doneʗ2.ᐸꟷ(true);
             }, ref ᒐ);
             dispatch(c);
@@ -1018,13 +1021,13 @@ every other read in that body uses. `visitDeferStmt`/`visitGoStmt` enter through
 variant (`enterDeferGoLambdaConversion`) that copies the enclosing lambda's renames into the fresh
 state, so the arguments render exactly like any other expression in the enclosing body:
 
-<!-- source: src/tests/Behavioral/DeferArgEnclosingCapture/main.cs:37-47 -->
+<!-- source: src/tests/Behavioral/DeferArgEnclosingCapture/main.cs:38-48 -->
 ```csharp
 var baseʗ1 = @base;
-func(() => {
+func([GoFunc("main.func1")] () => {
     GoFrame ᒐ = default;
     try {
-        defer((Tally t) => {
+        defer([GoFunc("main.func1.1")] (Tally t) => {
             report("deferred:", t, 4);
         }, baseʗ1, ref ᒐ);
     }
@@ -1057,7 +1060,7 @@ the `if`/`for`, mirroring `visitExprStmt`:
 <!-- source: src/tests/Behavioral/FuncLitCaptureInCondition/main.cs.target:20-23 -->
 ```csharp
     var lookupʗ1 = lookup;
-    if (anyMatch(vals, (nint u) => lookupʗ1[u])) {
+    if (anyMatch(vals, [GoFunc("main.func1")] (nint u) => lookupʗ1[u])) {
         fmt.Println("if:", true);
     }
 ```
@@ -1092,7 +1095,7 @@ a 4-error cascade in traceviewer). `visitReturnStmt` provides the same hoist buf
 <!-- source: src/tests/Behavioral/ReturnTupleFuncLitArg/main.cs.target:15-18 -->
 ```csharp
     var allowedʗ1 = allowed;
-    return (new handler((@string msg) => {
+    return (new handler([GoFunc("makeHandlers.func1")] (@string msg) => {
         fmt.Println(allowedʗ1[0] + ":" + msg, len(allowedʗ1));
     }), "label", default);
 ```
@@ -1127,7 +1130,7 @@ decls in at the statement's own start — it records that offset before conversi
 afterwards (`spliceOutput`, the positional twin of `replaceMarker`), because the `foreach` header is
 emitted much further down through a dozen different arms:
 
-<!-- source: src/core/context/x_test.cs:386-387, 391, 394, 421-430, 441 -->
+<!-- source: src/core/context/x_test.cs:391-392, 396, 399, 426-435, 446 -->
 ```csharp
     var bg = Background();
             var bgʗ1 = bg;
@@ -1211,7 +1214,7 @@ internal static (ж<Regexp>, error err) parse(@string s, Flags flags) {
     error err = default!;
     GoFrame ᒐ = default;
     try {
-        defer(() => { … err = new ΔErrorжerror(…); … }, ref ᒐ);   // recover assigns the named result
+        defer(() => { … err = new Errorжerror(…); … }, ref ᒐ);   // recover assigns the named result
         …
         (_ᴛ1, err) = (literalRegexp(s, flags), default!); goto ᒐdone;   // `return literalRegexp(s, flags), nil`
     }
@@ -1222,6 +1225,15 @@ internal static (ж<Regexp>, error err) parse(@string s, Flags flags) {
 ```
 
 A result list that is entirely **unnamed** (`func f() (int, error)`) or entirely blank keeps the plain form: there is nothing deferred code could mutate, and Go likewise returns the zero results after a recover. Go forbids mixing named and unnamed results, so seeing one truly unnamed result settles the whole signature. (Guarded by the `NamedReturnDefer` extension — a `(_ *box, err error)` function whose recover sets `err`; the pre-fix converter compiles it and returns `(nil, nil)`.)
+
+A named result that **owns array storage** — an array, or a struct holding one (`valueAssignMethod`) — is assigned **in place** by an explicit `return`, as an `=` to it is: in Go the result IS its storage, so a slice, an element pointer or a window taken from it before the `return` still names it when a deferred call writes through it afterwards. The swap `a = v` left every one of those on the old storage and the deferred write missed the result (Go `7 2`, converted `1 2`). A single result emits `a.Assign(v)` / `h.AssignFrom(v)` with no clone; in a tuple each such operand becomes a temporary in the deconstruction and its copy follows the statement, as in `internal/trace`'s `Reader.ReadEvent` (Go `return Event{}, io.EOF`):
+
+<!-- source: src/core/internal/trace/reader.cs:99 -->
+```csharp
+            (var eᴛ1, err) = (new Event(), io.EOF); e.AssignFrom(eᴛ1); goto ᒐdone;
+```
+
+A function literal's escaping named array result takes `heap(new array<T>(N), out var Ꮡa)`, never `heap<array<T>>(out …)`, which boxes `default(array<T>)` with no storage. (Guarded by `ArrayViewWholeAssign`'s 14 `ret` lines, output-compared vs Go; DESIGN-array-pointer-doors.md §22.)
 
 ## Function-literal named results
 
@@ -1245,7 +1257,7 @@ defer(Ꮡs.release, ref ᒐ);                 // DeferCallOrder's acquireAndWork
 ```
 (net's own `defer conf.releaseSema()` sites take the receiver-call lowering into the `finally`, described above, when its gates pass.) The `ж<T>` overload is class-typed and delegate-legal, and the method-group conversion captures the receiver when the delegate is created — exactly Go's binding time. Mirrored in the go-statement arm. Gated to methods declared DIRECTLY on the pointee — a PROMOTED method (net interface.go's `defer zc.Unlock()`, declared on the embedded `sync.RWMutex`) has no extension on the outer box (CS1061) and keeps the lambda emission — and to void results (a `Func<>` group binds neither `defer(Action)` nor `go(Action)`). (Guarded by `DeferCallOrder`'s `acquireAndWork`, output-compared.)
 
-The same box-method-group emission also covers a **value receiver** whose type is exactly the pointer-receiver's pointee — `defer b.deck.reset()` (runtime/pprof; also database/sql, log/slog), where `deck pcDeck` is a value FIELD reached through a nested selector and `reset` has a `*pcDeck` receiver, so Go auto-takes `&b.deck`. The original arm required the receiver be an already-pointer *ident*; the value case renders `&receiver` through the shared address machinery (the same `&ast.UnaryExpr{AND}` → `convUnaryExpr` synthesis used elsewhere) — a boxed base gives the aliasing field-ref `Ꮡb.of(profileBuilder.Ꮡdeck)`, an escaping value local gives its box `Ꮡx`, a plain value gives the `Ꮡ(value)` copy — then binds the method: `defer(Ꮡb.of(builder.Ꮡc).reset, ref ᒐ)` for `defer b.c.reset()`, the `ж<T>` overload captured at defer time and mutating the real field. (pprof's own `defer b.deck.reset()` passes the gates of the [receiver-call lowering](#a-deferred-receiver-field-call-with-no-arguments-is-lowered-into-the-frames-finally) and is emitted into the frame's `finally` instead.) <!-- src/tests/Behavioral/DeferValueFieldPtrReceiver/main.cs.target:23 `defer(Ꮡb.Ꮡc.reset, ref ᒐ);`; src/core/runtime/pprof/proto.cs:684 `finally { if (ᒐd1) Ꮡb.DerefOrNull().deck.reset(); ᒐ.Run(); }` --> Gated the same way (void result, a NAMED value type whose RecvGenerator box overload exists, matching the pointee exactly so a promoted/embedded method is excluded). (Guarded by the `DeferValueFieldPtrReceiver` behavioral test — a pointer receiver deferring `b.c.reset()` on a value field, and a pointer local deferring the same in a closure, with the reset observed through the same box after return, output-compared vs Go.)
+The same box-method-group emission also covers a **value receiver** whose type is exactly the pointer-receiver's pointee — `defer b.deck.reset()` (runtime/pprof; also database/sql, log/slog), where `deck pcDeck` is a value FIELD reached through a nested selector and `reset` has a `*pcDeck` receiver, so Go auto-takes `&b.deck`. The original arm required the receiver be an already-pointer *ident*; the value case renders `&receiver` through the shared address machinery (the same `&ast.UnaryExpr{AND}` → `convUnaryExpr` synthesis used elsewhere) — a boxed base gives the aliasing field-ref `Ꮡb.of(profileBuilder.Ꮡdeck)`, an escaping value local gives its box `Ꮡx`, a plain value gives the `Ꮡ(value)` copy — then binds the method: `defer(Ꮡb.of(builder.Ꮡc).reset, ref ᒐ)` for `defer b.c.reset()`, the `ж<T>` overload captured at defer time and mutating the real field. (pprof's own `defer b.deck.reset()` passes the gates of the [receiver-call lowering](#a-deferred-receiver-field-call-with-no-arguments-is-lowered-into-the-frames-finally) and is emitted into the frame's `finally` instead.) <!-- src/tests/Behavioral/DeferValueFieldPtrReceiver/main.cs.target:23 `defer(Ꮡb.Ꮡc.reset, ref ᒐ);`; src/core/runtime/pprof/proto.cs:689 `finally { if (ᒐd1) Ꮡb.DerefOrNull().deck.reset(); ᒐ.Run(); }` --> Gated the same way (void result, a NAMED value type whose RecvGenerator box overload exists, matching the pointee exactly so a promoted/embedded method is excluded). (Guarded by the `DeferValueFieldPtrReceiver` behavioral test — a pointer receiver deferring `b.c.reset()` on a value field, and a pointer local deferring the same in a closure, with the reset observed through the same box after return, output-compared vs Go.)
 
 ## A deferred VALUE-receiver method passes its receiver as the thunk's first eager argument
 
@@ -1311,9 +1323,9 @@ A pointer method PROMOTED to a value through an embedded field, and another pack
 binds a copy, a documented limitation), keep their earlier emission.
 
 Not covered: a nil interface receiver panics in Go at the statement, and the snapshot passes it to the thunk, which
-panics when it runs. An IDENTIFIER receiver keeps the capture copy above. (Guarded by the `DeferLoopCapture` behavioral test's red 3, 4 and 5: an
+panics when it runs. An IDENTIFIER receiver keeps the capture copy above. (Guarded by the `DeferLoopCapture` behavioral test's arms 3, 4 and 5, each of which fails without this rule: an
 interface, pointer and value element reassigned after a `defer` or `go` on it, and a pointer method on a value
-element, output-compared vs Go; before the change red 3 and red 5 printed the new element and red 4 did not compile.)
+element, output-compared with Go.)<!-- Before the change arms 3 and 5 printed the new element and arm 4 did not compile. -->
 
 ## A deferred pointer-receiver method on an escaping value local captures by-box, not by-copy
 The emission above binds the box (`Ꮡstate.free`) for a `defer state.free()` on a value local — but the CAPTURE analysis must cooperate. `defer`/`go`/closure bodies are lambda-conversion scopes: a variable used inside them that escapes to the heap is normally snapshot-copied into a `var stateʗ1 = state;` declaration so the C# closure captures a value, not an uncapturable ref-local. For an escaping value local used **only** as the receiver of a pointer-receiver method call (`state` a `handleState` value, `free` a `*handleState` method — log/slog handler.go's `defer state.free()`), that snapshot is doubly wrong: the address-taking is *implicit* (Go auto-takes `&state`), so the emission still binds the box — but of the *snapshot name* `Ꮡstateʗ1`, which is a plain value with no `Ꮡ` companion:
@@ -1332,9 +1344,9 @@ defer(Ꮡstate.free, ref ᒐ);          // binds the live variable's box
 This is not merely a compile fix — a value snapshot is taken at defer time, so it would miss any mutation the body makes to `state` before the deferred call runs; binding `Ꮡstate` matches Go's semantics of deferring against the *live* variable. Gated to an escaping local (a non-escaping one has no `Ꮡ` box and keeps the compiling `Ꮡ(copy)` form) used as a value receiver whose type is exactly the method's pointer-receiver pointee (an already-pointer receiver's box group is the pointer variable itself, whose snapshot name IS declared, so it is excluded). The same generalization silently corrects the closure form (`func(){ x.mutate() }` on an escaping value local previously mutated a lost copy — go/types conversions.go/typeset.go) and removes now-dead `var xʗ1 = x;` snapshots wherever the box was already used. (Guarded by the `DeferHeapLocalPtrMethod` behavioral test — a value local deferring a pointer-receiver method, mutated after the defer, with the deferred method observing the final value, output-compared vs Go.)
 
 The same box-ref treatment covers a **promoted** pointer-receiver method reached through **value embeds** — `lazyCert.Do(…)` on `var lazyCert struct { sync.Once; v *Certificate }` (crypto/x509 `AppendCertsFromPEM`): Go takes `&lazyCert.Once`, an address into the variable's own storage, so the closure must share the original variable. The detection resolves the call through `info.Selections` and walks the selection's embedded-field index path — only **value** embeds along the path root the address at the variable (a **pointer** embed re-roots it at that pointer's target, where the snapshot, which copies the pointer, stays sound). Emission then renders the promoted call through the box's field projection and field uses through the box read; the snapshot form had referenced a never-declared snapshot box (`ᏑlazyCertʗ1`, CS0103) *and* divorced the closure's writes from the original:
-<!-- source: src/core/crypto/x509/cert_pool.cs:262-267 -->
+<!-- source: src/core/crypto/x509/cert_pool.cs:263-268 -->
 ```csharp
-ᏑlazyCert.of(AppendCertsFromPEM_lazyCert.ᏑOnce).Do(() => {
+ᏑlazyCert.of(AppendCertsFromPEM_lazyCert.ᏑOnce).Do([GoFunc("(*CertPool).AppendCertsFromPEM.func1.1")] () => {
     // This can't fail, as the same bytes already parsed above.
     (ᏑlazyCert.Value.v, _) = ParseCertificate(ᏑcertBytes.ValueSlot);
     ᏑcertBytes.ValueSlot = default;
@@ -1350,7 +1362,7 @@ var prʗ1 = pr;                                 // snapshot copy — WRONG
 defer(Ꮡprʗ1.of(pkgReader.Ꮡfake).setLines, ref ᒐ);    // Ꮡprʗ1 never declared → CS0103
 ```
 The capture analysis matches the single field-projection receiver (a FIELD selected on the var's own value-struct storage — the same `&m.field` form `lambdaBoxRefAddressForm` emits — whose type is exactly the method's pointer-receiver pointee and NAMED) as the same implicit address-of, marks the local box-ref, and the defer binds the live box's field view:
-<!-- source: src/core/go/internal/gcimporter/ureader.cs:65 -->
+<!-- source: src/core/go/internal/gcimporter/ureader.cs:71 -->
 ```csharp
 defer(Ꮡpr.Ꮡfake.setLines, ref ᒐ);
 ```

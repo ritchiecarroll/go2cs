@@ -241,3 +241,74 @@ the proxy is a CLASS in exactly these places, beyond what the self route already
 Not class-dependent, so unchanged by the scout: the name `EжIᴾ`, the result cast back to the box (an implicit operator
 either way), the tuple rebuild, the gate (function, direct position, emitted clause), and the refusals for named
 types, union-plus-methods, siblings and onward generics.
+
+## 11. Class B: a []T argument beside a callback (2026-11-16)
+
+The TS session's class B (repro `t1-genericfunc-slice-ptr-nonself`, on `claude/ts-repros-1116`): tsc's
+`tsbaseline.GetErrorBaseline[T diagnosticwriter.Diagnostic](t, inputFiles, diagnostics []T, compareDiagnostics
+func(a, b T) int, pretty bool)`, called with a `[]*T`. The emission was `join<ж<item>>(widen<ж<item>, Named>(items,
+...), compareItems)`, CS1503: the element-wise widening renders the slice as `slice<Named>` while the call renders T
+as the box. COORD approved the plan (11:00Z) as this route's function-route twin, .4-eligible, target 312.
+
+**The route.** `typeParamTakesProxyRoute` admits a type parameter reached in `[]T` parameters beside a func-typed
+parameter whose signature mentions it, as well as the direct position of section 3.2. That call renders T as the
+proxy, the `[]T` argument projects to `slice<EжIᴾ>` (`widen<ж<E>, EжIᴾ>(xs, e => new EжIᴾ(e))`), and the callback is
+re-wrapped as a lambda, or a literal declares its parameters at the proxy, as the self route's are
+(`callTypeArgProxy`).
+
+**Section 5, amended.** A `[]O` PARAMETER is no longer refused by this route. The widening projects it, and the
+GO2CS2006 gate refuses it by name wherever the callee may write it, exactly as for go/ast's `walkList`. `map`,
+`chan`, `*O`, a `[]O` result and deeper nesting stay refused. This was in the approved plan, and it is what section
+10.3 expected the struct scout to remove altogether.
+
+**One function decides the widening.** `sliceWideningRoute` is asked by both the emission and the GO2CS2006 gate, so
+the gate examines exactly the arguments that are copied:
+- T reached only in `[]T` parameters: widen to the constraint, unchanged (walkList).
+- The proxy applies: widen to the proxy.
+- The clause is elided (the box binds): no widening. The caller's slice is passed as it is, shared as in Go, and
+  there is nothing for GO2CS2006 to refuse.
+- A kept clause the proxy does not carry: unchanged.
+
+**Ruling 3c is unchanged.** The callee hands T on only under identical constraints in tsc's shape
+(`iterateErrorBaseline`, `ToDiagnostics`). The flat repro, which calls `slices.Clone` under `any` in the proxied
+callee itself, is refused by name under 3c. Relaxing 3c for an inner `any` is left for its own ruling: inside such a
+callee, `any(e)`, a type switch or reflect would see the proxy rather than `*T`.
+
+**Census** (the widening's predicate restated over go/types; R's 10:58Z sizing): std on four targets, 4 sites, all
+walkList, 0 mixed; the behavioral corpus, 3 sites, all `[]T`-only, 0 mixed; the tsc closure at `ba29a56299`, 9 sites:
+1 `[]T`-only, 5 class B (GetErrorBaseline, one callee), 2 refused under ruling 1, 1 refused by GO2CS2006.
+
+## 12. The narrow shape witness, stage 1 (2026-11-18)
+
+Ruling 1 (a generic NAMED type) and section 5 (T in a result, map, channel, pointer or nested slice) are no longer
+refused for a declaration the narrow shape witness selects (DESIGN-shape-witness-scout, P3 CLEAR 05e789558d). There T
+is the box itself, so a result, a slice and a named type keep Go's own element type and aliasing, and every method
+call through T goes through a witness type parameter, `TΔScript.Text(s)`. The proxy routes and the GO2CS2005/2006
+passes decline a witnessed position (`shapeWitnessed`); every other shape this document refuses still is.
+
+Stage 1 is the same-package route: the constraint must be an interface declared in the type parameter's own package,
+and a site whose witness needs another package is refused by name (GO2CS2013): a foreign pointer or type argument, an
+instantiation of another package's witness declaration, a method value through T, T converted to a non-empty
+interface, and T handed to a generic that keeps its C# clause. An inline or foreign constraint keeps today's routes.
+
+**A discovery stage 1 made, beyond the reviewed closure.** The closure selects a CALLER that forwards its T into a
+selected declaration (P3 MUST 1). Its mirror is needed too: a selected body that hands its T to a same-package generic
+function whose clause would be kept (`nameOf[U Named](x U)` calling `x.Name()`) must select that callee, or the box
+meets `where U : Named`, which it cannot satisfy (CS0311). And a TYPE whose methods forward its T into a carrier
+carries the witness itself. Both run in the same fixed point, and P3's predicate keeps the callee exactly as long as a
+kept caller forwards into it. ShapeWitnessSamePackage holds the shape (`Index.Find` calling `nameOf`).
+
+**P3's review and COORD's stage-1 rulings (2026-11-19).** The governing rule: stage 1 must not turn Go that converts
+today, or is refused by name today, into a C# error or a NEW refusal. So:
+- A declaration is kept only where its own package instantiates a selected position with a POINTER, or a kept
+  declaration forwards into it. Exported declarations take the same predicate until stage 2 (finding 3). A pointer is
+  exactly what GO2CS2005 refuses for these shapes, so GO2CS2013 only ever stands where master already refuses by name.
+- The refusal scope covers every selected position, carrier or not (1). There is one closure scope per spec of a
+  `type ( ... )` group (2). The body pass descends into function literals with their own results (5), and reads
+  composite-literal elements and channel sends (8). A comparison `x == iface` cannot occur: T under a method-set
+  constraint is not comparable.
+- The witness declarations in package_info.cs use that file's spelling, so a foreign type is named by its package class,
+  never by a converted file's import alias (4). ShapeWitnessSamePackage holds an aliased `io` in a constraint.
+- A -tests variant refuses a production declaration whose selection its _test.go files change (6). A value of another
+  package's carrier that reaches a package without an instantiating identifier is refused by name (7).
+- Witness parameters are spelled `TΔScript`, with the reserved marker, so they cannot meet a name the Go source declares.

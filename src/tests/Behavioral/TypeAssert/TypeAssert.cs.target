@@ -8,7 +8,7 @@ partial struct box {
     internal nint n;
 }
 
-internal static void Main() {
+internal static void main() {
     safeAssertions();
 
     assertionsWithPanic();
@@ -51,7 +51,7 @@ internal static void safeAssertions() {
 internal static void assertionsWithPanic() {
     GoFrame ᒐ = default;
     try {
-        defer(() => {
+        defer([GoFunc("assertionsWithPanic.func1")] () => {
             var r = recover(); if (r != nil) {
                 fmt.Println("Recovered from panic:", r);
             }

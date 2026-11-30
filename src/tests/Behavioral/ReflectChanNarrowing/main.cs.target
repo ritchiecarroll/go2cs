@@ -5,15 +5,15 @@ using reflect = reflect_package;
 
 partial class main_package {
 
-internal static reflectꓸChanDir dirOf(any v) {
+internal static reflect.ChanDir dirOf(any v) {
     return reflect.TypeOf(v).ChanDir();
 }
 
-internal static reflectꓸChanDir takesRecv(/*<-*/channel<nint> c) {
+internal static reflect.ChanDir takesRecv(/*<-*/channel<nint> c) {
     return dirOf(c);
 }
 
-internal static reflectꓸChanDir takesSend(channel/*<-*/<nint> c) {
+internal static reflect.ChanDir takesSend(channel/*<-*/<nint> c) {
     return dirOf(c);
 }
 
@@ -29,7 +29,7 @@ internal static channel<nint> returnsBoth() {
     return new channel<nint>(0);
 }
 
-internal static void Main() {
+internal static void main() {
     /*<-*/channel<nint> vr = new channel<nint>(0).AsRecvOnly();
     channel/*<-*/<nint> vs = new channel<nint>(0).AsSendOnly();
     fmt.Println("var-init recv:", dirOf(vr), "| send:", dirOf(vs));

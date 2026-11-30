@@ -65,15 +65,15 @@ partial struct blockWriter {
     internal ж<encoder> e;
 }
 
-internal static void setup(this blockWriter b) {
+internal static void setup⁔(/*this*/ blockWriter b) {
     b.e.buf[0] = 0;
 }
 
-internal static error Flush(this blockWriter b) {
+internal static error Flush⁔(/*this*/ blockWriter b) {
     return b.e.err;
 }
 
-internal static error WriteByte(this blockWriter b, byte c) {
+internal static error WriteByte⁔(/*this*/ blockWriter b, byte c) {
     if (b.e.err != nil) {
         return b.e.err;
     }
@@ -93,7 +93,7 @@ internal static error WriteByte(this blockWriter b, byte c) {
 
 // blockWriter must be an io.Writer for lzw.NewWriter, but this is never
 // actually called.
-internal static (nint, error) Write(this blockWriter b, slice<byte> data) {
+internal static (nint, error) Write⁔(/*this*/ blockWriter b, slice<byte> data) {
     foreach (var (i, c) in range(data)) {
         var err = b.WriteByte(c); if (err != nil) {
             return (i, err);
@@ -102,7 +102,7 @@ internal static (nint, error) Write(this blockWriter b, slice<byte> data) {
     return (len(data), default);
 }
 
-internal static void close(this blockWriter b) {
+internal static void close⁔(/*this*/ blockWriter b) {
     // Write the block terminator (0x00), either by itself, or along with a
     // pending sub-block.
     if (b.e.buf[0] == 0) {
@@ -115,21 +115,21 @@ internal static void close(this blockWriter b) {
     b.e.flush();
 }
 
-internal static void flush(this ref encoder e) {
+internal static void flush⁔(/*this*/ ref encoder e) {
     if (e.err != nil) {
         return;
     }
     e.err = e.w.Flush();
 }
 
-internal static void write(this ref encoder e, slice<byte> p) {
+internal static void write⁔(/*this*/ ref encoder e, slice<byte> p) {
     if (e.err != nil) {
         return;
     }
     (_, e.err) = e.w.Write(p);
 }
 
-internal static void writeByte(this ref encoder e, byte b) {
+internal static void writeByte⁔(/*this*/ ref encoder e, byte b) {
     if (e.err != nil) {
         return;
     }
@@ -142,7 +142,7 @@ private static readonly @string gif89aˢᵇ = "GIF89a"u8;
 internal static ref readonly @string netscape20ˢ => ref netscape20ˢᵇ;
 private static readonly @string netscape20ˢᵇ = "NETSCAPE2.0"u8;
 
-internal static void writeHeader(this ref encoder e) {
+internal static void writeHeader⁔(/*this*/ ref encoder e) {
     if (e.err != nil) {
         return;
     }
@@ -216,7 +216,7 @@ internal static (nint, error) encodeColorTable(slice<byte> dst, Δcolor.Palette 
         uint8 b = default;
         // It is most likely that the palette is full of color.RGBAs, so they
         // get a fast path.
-        var (rgba, ok) = c._<colorꓸRGBA>(ᐧ); if (ok) {
+        var (rgba, ok) = c._<Δcolor.RGBA>(ᐧ); if (ok) {
             (r, g, b) = (rgba.R, rgba.G, rgba.B);
         } else {
             var (rr, gg, bb, _) = c.RGBA();
@@ -234,7 +234,7 @@ internal static (nint, error) encodeColorTable(slice<byte> dst, Δcolor.Palette 
     return (3 * n, default);
 }
 
-internal static bool colorTablesMatch(this ref encoder e, nint localLen, nint transparentIndex) {
+internal static bool colorTablesMatch⁔(/*this*/ ref encoder e, nint localLen, nint transparentIndex) {
     nint localSize = 3 * localLen;
     if (transparentIndex >= 0) {
         nint trOff = 3 * transparentIndex;
@@ -251,7 +251,7 @@ private static readonly @string gifImageBlockIsTooLargeˢᵇ = "gif: image block
 internal static ref readonly @string gifImageBlockIsOutOfˢ => ref gifImageBlockIsOutOfˢᵇ;
 private static readonly @string gifImageBlockIsOutOfˢᵇ = "gif: image block is out of bounds"u8;
 
-internal static void writeImageBlock(this ж<encoder> Ꮡe, ж<image.Paletted> Ꮡpm, nint delay, byte disposal) {
+internal static void writeImageBlock⁔(/*this*/ ж<encoder> Ꮡe, ж<image.Paletted> Ꮡpm, nint delay, byte disposal) {
     ref var e = ref Ꮡe.DerefOrNull();
     ref var pm = ref Ꮡpm.DerefOrNull();
 
@@ -497,13 +497,15 @@ public static error Encode(io.Writer w, image.Image m, ж<Options> Ꮡo) {
         pm = Ꮡdup;
     }
 
+    var evalᴛ1 = b.Dx();
+    var evalᴛ2 = b.Dy();
     return EncodeAll(w, Ꮡ(new GIF(
         Image: [pm],
         Delay: [0],
         Config: new image.Config(
             ColorModel: pm.Palette,
-            Width: b.Dx(),
-            Height: b.Dy()
+            Width: evalᴛ1,
+            Height: evalᴛ2
         )
     )));
 }

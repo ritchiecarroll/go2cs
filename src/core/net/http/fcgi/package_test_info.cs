@@ -7,11 +7,14 @@
 global using static global::go.net.http.fcgi_package;
 
 // <ImportedTypeAliases>
-global using httpꓸHandler = go.net.http_package.ΔHandler;
+using io = go.io_package;
 // </ImportedTypeAliases>
 
 using go;
 using static global::go.net.http.fcgi_internal_test_package;
+using System.ComponentModel;
+using System.Diagnostics;
+using System.Runtime.CompilerServices;
 
 // <ExportedTypeAliases>
 [assembly: GoDynamicTypeLift("7374727563747b6465736320737472696e673b2072656354797065206e65742f687474702f666367692e726563547970653b2072657149642075696e7431363b20636f6e74656e74205b5d627974653b20726177205b5d627974657d", "streamTestsᴛ1")]
@@ -24,7 +27,7 @@ using static global::go.net.http.fcgi_internal_test_package;
 [assembly: GoImplement<bytes_package.Buffer, io_package.ReadWriter>(Pointer = true)]
 [assembly: GoImplement<bytes_package.Buffer, io_package.Reader>(Pointer = true)]
 [assembly: GoImplement<bytes_package.Reader, io_package.Reader>(Pointer = true)]
-[assembly: GoImplement<go.net.http_package.HandlerFunc, go.net.http_package.ΔHandler>]
+[assembly: GoImplement<go.net.http_package.HandlerFunc, go.net.http_package.Handler>]
 [assembly: GoImplement<go.net.http_package.ResponseWriter, io_package.Writer>]
 [assembly: GoImplement<io_package.ReadCloser, io_package.Reader>]
 [assembly: GoImplement<nilCloser, io_package.ReadWriteCloser>(Pointer = true)]
@@ -66,10 +69,13 @@ using static global::go.net.http.fcgi_internal_test_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("net/http/fcgi/fcgi_test.go", "fcgi_test.cs", "ABUiAAcWgoKCgoKUgoKUggALCgAXPJSCgoKCgoKCgoKUlIKClIKClIKClIKCgoCCgqSAgoKkggAKEoKC5oKmguaCgpSCgoKCpoaCuIIACBSKgpSCgoIACRQAERoAGDiCpoKssrKCgoKCuoKCppSUAAgSgqiSAAcQgoK4ABckAA4usrKCgoKCqIKClIKUlIIADQiCABQyspKCgoKCgqiCgpSCgoIADhaCpoKC2sKUgqK4gpSUooKmgpSYgpSUgoKi", "245-256:1;335-347:1;380-399:1;386-393:1.1;423-432:1;433-436:2;441-447:3", "", "54=Join/1/1/12;197=makeRecord/1/5/2,nameValuePair11/1/2/5,makeRecord/2/5/5,nameValuePair11/2/2/6,makeRecord/3/5/6,makeRecord/4/5/7,makeRecord/5/5/9;215=makeRecord/1/1/8,Join/1/2/6,Join/2/2/15;302=makeRecord/1/8/2,nameValuePair11/1/4/5,makeRecord/2/8/5,nameValuePair11/2/4/6,makeRecord/3/8/6,nameValuePair11/3/4/8,makeRecord/4/8/8,nameValuePair11/4/4/9,makeRecord/5/8/9,makeRecord/6/8/10,makeRecord/7/8/12,makeRecord/8/8/14;381=Repeat/1/2/16,Repeat/2/2/21", "", "472:21,473:13")]
+[assembly: GoPositionMap("net/http/fcgi/fcgi_test.go", "fcgi_test.cs", "ABUiAAcWgoKCgoKUgoKUggALCgAXPJSCgoKCgoKCgoKUlIKClIKClIKClIKCgoCCgqSAgoKkggAKEoKC5oKmguaCgpSCgoKCpoaCuIIACBSKgpSCgoIACRQAERoAGDiCpoKssrKCgoKCuoKCppSUAAgSgqiSAAcQgoK4ABckAA4usrKCgoKCqIKClIKUlIIADQiCABQyspKCgoKCgqiCgpSCgoIADhaCpoKC2sKUgqK4gpSUooKmgpSYgpSUgoKi", "245-256:1;335-347:1;380-399:1;386-393:1.1;423-432:1;433-436:2;441-447:3", "", "54=Join/1/1/12;197=makeRecord/1/5/2,nameValuePair11/1/2/5,makeRecord/2/5/5,nameValuePair11/2/2/6,makeRecord/3/5/6,makeRecord/4/5/7,makeRecord/5/5/9;215=makeRecord/1/1/8,Join/1/2/6,Join/2/2/15;302=makeRecord/1/8/2,nameValuePair11/1/4/5,makeRecord/2/8/5,nameValuePair11/2/4/6,makeRecord/3/8/6,nameValuePair11/3/4/8,makeRecord/4/8/8,nameValuePair11/4/4/9,makeRecord/5/8/9,makeRecord/6/8/10,makeRecord/7/8/12,makeRecord/8/8/14;381=Repeat/1/2/16,Repeat/2/2/21", "", "472:55,473:13")]
 // </GoSourcePositionMaps>
 
 namespace go.net.http;
+
+using static global::go.net.http.fcgi_internal_test_package;
+using io = go.io_package;
 
 [GoPackage("fcgi")]
 public static partial class fcgi_internal_test_package
@@ -106,3 +112,44 @@ public static partial class fcgi_internal_test_package
         builtin.initPackage(typeof(global::go.net.http.fcgi_package));
     }
 }
+
+// A Go method is an extension method on its receiver type. The methods of one type are
+// in a class of their own beside the package class, so that a method and a package-level
+// type, constant or variable can share a name as they do in Go. Each class is declared
+// below with the type it holds the methods of; its blocks are in the converted sources,
+// in Go's declaration order.
+
+// <MethodHolders>
+[GoMethodHost(typeof(fcgi_internal_test_package.nilCloser)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class fcgi_internal_testᴛnilCloser;
+[GoMethodHost(typeof(fcgi_internal_test_package.nopWriteCloser)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class fcgi_internal_testᴛnopWriteCloser;
+[GoMethodHost(typeof(fcgi_internal_test_package.rwNopCloser)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class fcgi_internal_testᴛrwNopCloser;
+[GoMethodHost(typeof(fcgi_internal_test_package.signalingNopWriteCloser)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class fcgi_internal_testᴛsignalingNopWriteCloser;
+[GoMethodHost(typeof(fcgi_internal_test_package.writeOnlyConn)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class fcgi_internal_testᴛwriteOnlyConn;
+// </MethodHolders>
+
+// A Go method's body sits in its package class beside its type, named with a trailing U+2054 (`String⁔`),
+// which no Go identifier can spell. The Go-named extension method its holder declares is a one-line
+// forwarder to that body: every call, interface and method set reads the forwarder, and the runtime names
+// the body's frame as the Go method.
+// <MethodForwarders>
+partial class fcgi_internal_testᴛnilCloser {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static error Close(this ref nilCloser c) => fcgi_internal_test_package.Close⁔(ref c);
+}
+partial class fcgi_internal_testᴛnopWriteCloser {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static (nint, error) Write(this nopWriteCloser _, slice<byte> buf) => fcgi_internal_test_package.Write⁔(_, buf);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static error Close(this nopWriteCloser _) => fcgi_internal_test_package.Close⁔(_);
+}
+partial class fcgi_internal_testᴛrwNopCloser {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static error Close(this rwNopCloser _) => fcgi_internal_test_package.Close⁔(_);
+}
+partial class fcgi_internal_testᴛsignalingNopWriteCloser {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static (nint, error) Read(this signalingNopWriteCloser recvᴛ, slice<byte> p) => fcgi_internal_test_package.Read⁔(recvᴛ, p);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static (nint, error) Write(this ref signalingNopWriteCloser _, slice<byte> buf) => fcgi_internal_test_package.Write⁔(ref _, buf);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static error Close(this ref signalingNopWriteCloser rc) => fcgi_internal_test_package.Close⁔(ref rc);
+}
+partial class fcgi_internal_testᴛwriteOnlyConn {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static (nint, error) Write(this ref writeOnlyConn c, slice<byte> p) => fcgi_internal_test_package.Write⁔(ref c, p);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static (nint, error) Read(this ref writeOnlyConn c, slice<byte> p) => fcgi_internal_test_package.Read⁔(ref c, p);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static error Close(this ref writeOnlyConn c) => fcgi_internal_test_package.Close⁔(ref c);
+}
+// </MethodForwarders>

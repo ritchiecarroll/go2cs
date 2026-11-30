@@ -14,6 +14,9 @@
 
 using go;
 using static go.encoding.pem_package;
+using System.ComponentModel;
+using System.Diagnostics;
+using System.Runtime.CompilerServices;
 
 // For encountered type alias declarations, e.g., `type Table = map[string]int`,
 // go2cs code converter will generate a `global using` statement for the alias in
@@ -66,6 +69,8 @@ using static go.encoding.pem_package;
 
 namespace go.encoding;
 
+using static go.encoding.pem_package;
+
 [GoPackage("pem")]
 public static partial class pem_package
 {
@@ -95,3 +100,24 @@ public static partial class pem_package
     [GoInit] internal static void initᴛᴛimportꓸstrings() => builtin.initPackage(typeof(strings_package));
     // </ImportInitializers>
 }
+
+// A Go method is an extension method on its receiver type. The methods of one type are
+// in a class of their own beside the package class, so that a method and a package-level
+// type, constant or variable can share a name as they do in Go. Each class is declared
+// below with the type it holds the methods of; its blocks are in the converted sources,
+// in Go's declaration order.
+
+// <MethodHolders>
+[GoMethodHost(typeof(pem_package.lineBreaker)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class pemᴛlineBreaker;
+// </MethodHolders>
+
+// A Go method's body sits in its package class beside its type, named with a trailing U+2054 (`String⁔`),
+// which no Go identifier can spell. The Go-named extension method its holder declares is a one-line
+// forwarder to that body: every call, interface and method set reads the forwarder, and the runtime names
+// the body's frame as the Go method.
+// <MethodForwarders>
+partial class pemᴛlineBreaker {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static (nint n, error err) Write(this ref lineBreaker l, slice<byte> b) => pem_package.Write⁔(ref l, b);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static error /*err*/ Close(this ref lineBreaker l) => pem_package.Close⁔(ref l);
+}
+// </MethodForwarders>

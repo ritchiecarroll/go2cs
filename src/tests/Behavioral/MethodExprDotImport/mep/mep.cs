@@ -6,11 +6,11 @@ partial struct Reader {
     public @string Name;
 }
 
-public static (@string, error) Read(this ref Reader r, byte delim) {
+internal static (@string, error) Read⁔(/*this*/ ref Reader r, byte delim) {
     return (r.Name, default);
 }
 
-public static (@string, error) Peek(this ref Reader r, byte delim) {
+internal static (@string, error) Peek⁔(/*this*/ ref Reader r, byte delim) {
     return ("peek:" + r.Name, default);
 }
 

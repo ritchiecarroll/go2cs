@@ -7,7 +7,7 @@ using syscall = syscall_package;
 
 partial class os_package {
 
-internal static void closeHandle(this ref processHandle ph) {
+internal static void closeHandle⁔(/*this*/ ref processHandle ph) {
     syscall.Close((nint)ph.handle);
 }
 

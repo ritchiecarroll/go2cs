@@ -48,7 +48,7 @@ partial struct State {
 // with per-m data without holding the per-m lock.
 //
 //go:nosplit
-public static (uint64, bool) Next(this ref State s) {
+internal static (uint64, bool) Next⁔(/*this*/ ref State s) {
     var i = s.i;
     if (i >= s.n) {
         return (0, false);
@@ -58,23 +58,23 @@ public static (uint64, bool) Next(this ref State s) {
 }
 
 // Init seeds the State with the given seed value.
-public static void Init(this ж<State> Ꮡs, /*[32]*/ array<byte> seed) {
+internal static void Init⁔(/*this*/ ж<State> Ꮡs, /*[32]*/ array<byte> seed) {
     seed = seed.Clone();
 
-    Ꮡs.Init64(new uint64[]{
+    Ꮡs.Init64(array<uint64>([
         byteorder.LEUint64(seed[(int)(0 * 8)..]),
         byteorder.LEUint64(seed[(int)(1 * 8)..]),
         byteorder.LEUint64(seed[(int)(2 * 8)..]),
         byteorder.LEUint64(seed[(int)(3 * 8)..])
-    }.array());
+    ]));
 }
 
 // Init64 seeds the state with the given seed value.
-public static void Init64(this ж<State> Ꮡs, /*[4]*/ array<uint64> seed) {
+internal static void Init64⁔(/*this*/ ж<State> Ꮡs, /*[4]*/ array<uint64> seed) {
     seed = seed.Clone();
     ref var s = ref Ꮡs.DerefOrNull();
 
-    s.seed = seed.Clone();
+    s.seed.Assign(seed);
     block(Ꮡs.Ꮡseed, Ꮡs.Ꮡbuf, 0);
     s.c = 0;
     s.i = 0;
@@ -84,7 +84,7 @@ public static void Init64(this ж<State> Ꮡs, /*[4]*/ array<uint64> seed) {
 // Refill refills the state with more random values.
 // After a call to Refill, an immediate call to Next will succeed
 // (unless multiple goroutines are incorrectly sharing a state).
-public static void Refill(this ж<State> Ꮡs) {
+internal static void Refill⁔(/*this*/ ж<State> Ꮡs) {
     ref var s = ref Ꮡs.DerefOrNull();
 
     s.c += ctrInc;
@@ -114,7 +114,7 @@ public static void Refill(this ж<State> Ꮡs) {
 // After a call to Reseed, any previously returned random values
 // have been erased from the memory of the state and cannot be
 // recovered.
-public static void Reseed(this ж<State> Ꮡs) {
+internal static void Reseed⁔(/*this*/ ж<State> Ꮡs) {
     ref var s = ref Ꮡs.DerefOrNull();
 
     array<uint64> seed = new(4);
@@ -156,7 +156,7 @@ partial struct errUnmarshalChaCha8 {
 internal static ref readonly @string invalidChaCha8Encodingˢ => ref invalidChaCha8Encodingˢᵇ;
 private static readonly @string invalidChaCha8Encodingˢᵇ = "invalid ChaCha8 encoding"u8;
 
-internal static @string Error(this ref errUnmarshalChaCha8 _) {
+internal static @string Error⁔(/*this*/ ref errUnmarshalChaCha8 _) {
     return invalidChaCha8Encodingˢ;
 }
 

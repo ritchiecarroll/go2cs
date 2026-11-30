@@ -75,7 +75,7 @@ A subtler case: a newly-declared tuple element can be flagged *escaping* by anal
 
 **A tuple deconstruction into INTERFACE variables hoists the call when a component needs converting.** Reassigning a multi-value call into pre-declared interface locals (`c, err = sd.dialTCP(…)` with `var c Conn`) can require a per-component interface conversion C#'s tuple assignment cannot perform implicitly — a `ж<TCPConn>` component satisfies `Conn` only through its generated pointer adapter, an *explicit* conversion (CS0266 ×11 in net's dial.go). Mirroring the return-statement tuple arm, the call is hoisted into temp markers and each component converts in a tuple literal:
 
-<!-- source: src/core/net/darwin/dial.cs:906-907 -->
+<!-- source: src/core/net/darwin/dial.cs:929-930 -->
 ```csharp
 var (ᴛ1, ᴛ2) = Ꮡsd.dialTCP(ctx, laΔ1, raΔ1);
 (c, err) = (new TCPConnжConn(ᴛ1), ᴛ2);
@@ -98,8 +98,8 @@ d, t := double, triple
 
 <!-- source: src/tests/Behavioral/MultiValueFuncLiteralDefine/MultiValueFuncLiteralDefine.cs:25-26, 29-30 -->
 ```csharp
-var small = (nint v) => v < n;
-var even = (nint v) => v % 2 == 0;
+var small = [GoFunc("main.func1")] (nint v) => v < n;
+var even = [GoFunc("main.func2")] (nint v) => v % 2 == 0;
 …
 var d = @double;
 var t = triple;
@@ -127,14 +127,14 @@ func ParseOID(oid string) (OID, error) {
 ```
 <!-- source: src/core/crypto/x509/oid.cs:27-31 -->
 ```csharp
-public static (ΔOID, error) ParseOID(@string oid) {
-    ΔOID o = default;
-    var ᴛ1 = o.unmarshalOIDText(oid);
-    return (o, ᴛ1);
+public static (OID, error) ParseOID(@string oid) {
+    OID o = default;
+    var evalᴛ1 = o.unmarshalOIDText(oid);
+    return (o, evalᴛ1);
 }
 ```
 
-(`ᴛ1 = o.unmarshalOIDText(oid)` is gc's own rewrite, emitted; the type renders as `ΔOID`, the converter's `Δ` collision rename of Go's `OID`.)
+(`evalᴛ1 = o.unmarshalOIDText(oid)` is gc's own rewrite, emitted; the type renders as `ΔOID`, the converter's `Δ` collision rename of Go's `OID`.)
 
 Without the spill this emits `return (o, o.unmarshalOIDText(oid));`, which copies the **empty** `o` and only then fills the original — so `crypto/x509`'s `ParseOID` returned a zero-length OID beside a nil error, and every parse "succeeded" with no bytes. Nothing about it is visible at compile time: both sides compile, both return two values, and only the *content* of the first differs.
 
@@ -148,15 +148,101 @@ The spill fires only where the ordering is **observable** — where a later oper
 
 Whether the read and the write actually *meet* is decided by comparing **access paths** — a root variable (`types.Object`, exactly as in `lhsReusedInLaterRhs`, so a same-named but distinct variable is never a false positive) plus the hops from it to the storage in question, where a field or element hop stays *inside* the previous location and a deref *leaves* it. Two locations conflict when they share a root, agree on every hop they both have, and the longer path's extra hops contain no deref.
 
-A root plus a single "indirect" flag is not enough, and the corpus says so. `net/http`'s `return n.handler, n.pattern.String(), n.pattern, matches` reads storage inside `*n` while the call writes `*(n.pattern)`; the flag model reads both as one location — "something behind `n`" — and spills a call that provably cannot touch what the first operand reads. The paths diverge at `.handler` versus `.pattern`, so they do not conflict and nothing spills. The model holds the case one hop over just as firmly: `return nd.pat.n, nd.pat.bump()` reads *through* the very pointer the call writes through, the write path is a prefix of the read path with no deref between them, and it spills. Where a hop cannot be spelled exactly — a field promoted through embedding — the path is **truncated** rather than abandoned, naming the larger enclosing location, so imprecision can only ever over-report a conflict and never miss one.
+A root plus a single "indirect" flag is not enough, and the corpus says so. `net/http`'s `return n.handler, n.pattern.String(), n.pattern, matches` reads storage inside `*n` while the call writes `*(n.pattern)`; the flag model reads both as one location — "something behind `n`" — and spills a call that provably cannot touch what the first operand reads. The paths diverge at `.handler` versus `.pattern`, so they do not conflict and this return-only rule spills nothing. The statement-wide rule in the next section runs first and spills that call anyway (net/http now emits `return (n.handler, evalᴛ1, n.pattern, matches);`): it orders every call after a read through a pointer without asking whether the paths meet, which is gc's order either way and changes no value here. The model holds the case one hop over just as firmly: `return nd.pat.n, nd.pat.bump()` reads *through* the very pointer the call writes through, the write path is a prefix of the read path with no deref between them, and it spills. Where a hop cannot be spelled exactly — a field promoted through embedding — the path is **truncated** rather than abandoned, naming the larger enclosing location, so imprecision can only ever over-report a conflict and never miss one.
 
-Every call-bearing operand at or **below** the hazardous index spills, not merely the hazardous one: the spec *does* fix the calls' order among themselves, so spilling `b.bump()` out of `return b.n, side(), b.bump()` while leaving `side()` in the tuple would run bump first. A channel **receive** spills with them, since the spec's sentence orders receives alongside calls. A type conversion and a pure builtin (`len(o.der)`) do not: both are calls syntactically and reads semantically, gc spills neither, and leaving them in the tuple is what puts their reads after the spilled calls — which is exactly where gc puts them. The temporaries are numbered from the file-monotonic `tupleTempIndex` the converter's other multi-value expansions already share, so two spills in one scope cannot collide.
+Every call-bearing operand at or **below** the hazardous index spills, not merely the hazardous one: the spec *does* fix the calls' order among themselves, so spilling `b.bump()` out of `return b.n, side(), b.bump()` while leaving `side()` in the tuple would run bump first. A channel **receive** spills with them, since the spec's sentence orders receives alongside calls. A type conversion and a pure builtin (`len(o.der)`) do not: both are calls syntactically and reads semantically, gc spills neither, and leaving them in the tuple is what puts their reads after the spilled calls — which is exactly where gc puts them. The temporaries are named `evalᴛ` and a number unique in the function, the names the statement-wide rule below gives its own spills, so two spills in one scope cannot collide.<!-- Before the statement-wide rule: numbered from the file-monotonic `tupleTempIndex` the converter's other multi-value expansions share. -->
 
-The scope is as much of the rule as the spill is: a rule that spilled every call-bearing operand would also be correct, and would rewrite most of the corpus for no correctness gain. Four controls therefore keep the call *in* the tuple — an operand that **is** the pointer (`return c, c.bump()`; both orders yield the same pointer, and the emitted pointer is the box rather than a copy), a call on unrelated storage (`return a.n, b.bump()`), a **value**-receiver method (`return c.n, c.peek()`; the receiver is a copy, so the caller can observe nothing), and the net/http pointer-field shape above. Deliberately *not* covered, each because deciding it needs more than the statement itself: an operand that contains a call of its own (`return o.f + g(), o.mutate()` — gc spills `g()` too and reads `o.f` last, so spilling the whole operand would re-create the problem rather than fix it; no corpus site), a pointer whose **pointee no path can name** (`f(getPtr())` — the interprocedural question one step removed), aliasing through a slice or map's **backing store** (`return s[0], fill(s)`, where no address is taken at the call site at all), and a call that reaches the operand through a package-level or captured variable, which is interprocedural outright.
+The scope is as much of the rule as the spill is: a rule that spilled every call-bearing operand would also be correct, and would rewrite most of the corpus for no correctness gain. Three controls therefore keep the call *in* the tuple — an operand that **is** the pointer (`return c, c.bump()`; both orders yield the same pointer, and the emitted pointer is the box rather than a copy), a call on unrelated storage (`return a.n, b.bump()`), and a **value**-receiver method (`return c.n, c.peek()`; the receiver is a copy, so the caller can observe nothing). The net/http pointer-field shape above is not a control: the statement-wide rule spills it.<!-- It was the fourth control of this rule before the statement-wide operand-order rule (2026-11-24). --> Deliberately *not* covered, each because deciding it needs more than the statement itself: an operand that contains a call of its own (`return o.f + g(), o.mutate()` — gc spills `g()` too and reads `o.f` last, so spilling the whole operand would re-create the problem rather than fix it; no corpus site), a pointer whose **pointee no path can name** (`f(getPtr())` — the interprocedural question one step removed), aliasing through a slice or map's **backing store** (`return s[0], fill(s)`, where no address is taken at the call site at all), and a call that reaches the operand through a package-level or captured variable, which is interprocedural outright.
 
-**Corpus footprint** (measured when the spill was added, by an A/B of two seeded whole-stdlib reconverts)<!-- 2 production files; 10,260 files emitted per side --> — `crypto/x509/oid.cs`, where the spill is the bug fix, and `runtime/symtabinl.cs`'s `return u, u.resolveInternal(pc)`, where it is emission-only (the method reads its receiver and writes nothing, so gc's order and C#'s agree on the value; the spill simply stops relying on that). Their two `package_info.cs` position maps move with them, and nothing else in the corpus does.
+**Corpus footprint** (measured when the spill was added, by an A/B of two seeded whole-stdlib reconverts)<!-- 2 production files; 10,260 files emitted per side --> — `crypto/x509/oid.cs`, where the spill is the bug fix, and `runtime/symtabinl.cs`'s `return u, u.resolveInternal(pc)`, where it is emission-only (the method reads its receiver and writes nothing, so gc's order and C#'s agree on the value; the spill simply stops relying on that). Their two `package_info.cs` position maps move with them, and nothing else in the corpus did. The statement-wide rule in the next section spills far more widely.
 
-(Guarded by the `MultiValueReturnOrder` behavioral test — all five hazard shapes, a three-operand call-order case, and the four controls, output-compared vs `go run`; before the fix every hazard reports the pre-mutation value. `returnOperandOrder.go` owns the analysis and `returnOperandOrder_test.go` pins the emission against three neuters: the rule forced off, the rule forced on everywhere, and `pathsConflict` reduced to the root-plus-indirect model — the last reporting exactly the two controls the access path exists to separate.)
+(Guarded by the `MultiValueReturnOrder` behavioral test — all five hazard shapes, a three-operand call-order case, and the controls, output-compared vs `go run`; before the fix every hazard reports the pre-mutation value. `returnOperandOrder.go` owns the analysis and `returnOperandOrder_test.go` pins the emission against three neuters: the rule forced off, the rule forced on everywhere, and `pathsConflict` reduced to the root-plus-indirect model — the last reporting exactly the two controls the access path exists to separate. The test carries `pointerFieldUnrelated` as a hazard, because the statement-wide rule spills it.)<!-- The three neuters were read when the controls were four (2026-11-24). -->
+
+## A call runs before the plain operands of its statement
+
+Go's specification orders a statement's calls and receives, left to right, and leaves the statement's other operands unordered against them. gc settles that the same way every time: it runs every call first and reads the plain operands (a variable, a field, a dereference, an element) after them. C# reads every operand left to right, so where a call writes something an operand to its left reads, C# reads the old value. The converter moves each call, up to the last one that follows such a read, into a prelude of `var evalᴛN` temps ahead of the statement, in the calls' own order, and leaves the reads where they are:
+
+<!-- source: src/tests/Behavioral/OperandOrderCallArgs/main.go:22-24 -->
+```go
+g = 1
+setG := func() int { g = 10; return 2 }
+fmt.Println("global:", pair(g, setG()))
+```
+<!-- source: src/tests/Behavioral/OperandOrderCallArgs/main.cs.target:30-31 -->
+```csharp
+var evalᴛ2 = setG();
+fmt.Println("global:", pair(g, evalᴛ2));
+```
+
+Go prints `global: 10 2`: `setG` runs, then `g` is read. (The temps are numbered per function; an earlier statement in the same function took `evalᴛ1`.)
+
+**Only a read a call can write counts.** That is a package variable; a local that a func literal captures or whose address is taken (`&x`, a pointer-method call or method value on it, or slicing it when it is an array); a dereference; a field through a pointer; an element of a slice or map; and a field, element or slice of an operand that is itself one of these. A plain local is never such a read: only the statement's own assignments can change it, and they run after its operands, so the two orders agree. `x := f(a, g(b))` over plain locals emits as it always has. A read inside an earlier call is evaluated when that call runs, so it does not count either: `two(f(g), mut())` is left alone. Under `&`, a composite literal's elements count like any other operands, and any other `&x` evaluates only what locates `x` (an index, a pointer), as an assignment's left side does. A statement holding a call in a form the converter does not track keeps C#'s order, so no call is ever moved ahead of an earlier one.
+
+**gc also runs some forms at their place among the calls.** These EARLY forms read their own operands when they run: the builtins `len`, `cap`, `append`, `min`, `max`, `make`, `real`, `imag`, `complex` and `copy`; a conversion from a string to `[]byte` or `[]rune` and from a slice to an array; a type assertion; a slice expression; a map index keyed by `string(b)`; an `&&` or `||` that holds a call; a map literal that holds a call or reads such an operand, whose elements gc evaluates in place, so the literal moves whole; and a value boxed to an interface that is not addressable and is a `bool`, a one-byte integer, a struct, an array or `&T{...}`. An early form never makes a call move, but when a call moves past it, it moves too, as its own temp:
+
+<!-- source: src/tests/Behavioral/OperandOrderEarly/main.go:54 -->
+```go
+fmt.Println("len:", ints(g, len(s), mut()))
+```
+<!-- source: src/tests/Behavioral/OperandOrderEarly/main.cs.target:53-55 -->
+```csharp
+var evalᴛ1 = len(s);
+var evalᴛ2 = mut();
+fmt.Println("len:", ints(g, evalᴛ1, evalᴛ2));
+```
+
+Go prints `len: 2 1 0`: `len(s)` runs before `mut`, and `g` is read after both.
+
+A comparison passed to a `...any` parameter is boxed early, so the common formatting shape keeps C#'s order and moves nothing:
+
+<!-- source: src/tests/Behavioral/OperandOrderEarly/main.go:98 -->
+```go
+fmt.Println("printf comparison:", fmt.Sprintf("%v %d", h.got == 1, mut()))
+```
+<!-- source: src/tests/Behavioral/OperandOrderEarly/main.cs.target:140 -->
+```csharp
+fmt.Println("printf comparison:", fmt.Sprintf("%v %d"u8, h.got == 1, mut()));
+```
+
+An `&&` or `||` that holds a call moves whole or not at all, so its short circuit stands. A constant never moves.
+
+**Where the prelude goes.** Before an expression statement, a send, a `return`, an assignment and a local `var` declaration; before an `if`, in the block form an init statement uses; for an `else if`, inside a braced `else`; for a loop condition or post, into the body, where the converter already spills them, so it runs on every pass; before a `range` loop and a `switch` tag; and for `go` and `defer`, into the capture block that holds the arguments until the call runs (only the calls among the function value and the arguments move, never the deferred call). A label stays first, so it lands on the first prelude line and a `goto` runs the prelude again:
+
+<!-- source: src/tests/Behavioral/OperandOrderLabels/main.go:19-28 -->
+```go
+func gotoCase() {
+	n := 0
+again:
+	fmt.Println("goto target:", g, bump())
+	n++
+
+	if n < 2 {
+		goto again
+	}
+}
+```
+<!-- source: src/tests/Behavioral/OperandOrderLabels/main.cs.target:21-31 -->
+```csharp
+internal static void gotoCase() {
+    nint n = 0;
+again:
+    var evalᴛ1 = bump();
+    fmt.Println("goto target:", g, evalᴛ1);
+    n++;
+
+    if (n < 2) {
+        goto again;
+    }
+}
+```
+
+The temps are numbered per function, never from the file's tuple counter, so a hoist renumbers no other temp; a func literal shares its enclosing function's counter. The multi-value return spill above is the narrower case of this rule and composes with it: a call this rule moved renders as its temp, so the return spill sees an operand with no call in it.
+
+<!-- Corpus footprint, an A/B of two seeded whole-stdlib reconverts per target, measured 2026-11-24, master converter against the cut: windows/amd64 1,515 hoist lines, 131 packages, 330 .cs; linux/amd64 1,500, 130, 328; darwin/amd64 1,495, 129, 326; linux/arm64 1,496, 129, 327. Predicted 700-1,800 hoists in 90-150 packages. Outside the predicted kinds: a lambda or expression-bodied method that gains a prelude becomes a block body. -->
+
+**Limits**, which keep C#'s left-to-right order: a `case` expression (Go evaluates cases lazily, so none can move ahead of the switch; the tag is covered); a package-level initializer, which has no statement to put a prelude before; a statement with a multi-value call or a comma-ok form among its moves (`x := g + sum(two())`); and an operation that can panic, such as `x/y`, which C# runs at its place where gc runs the statement's calls first. [Known issues](../KnownIssues.md#operand-order-limits) lists them for users; `docs/DESIGN-operand-order.md` has the design.
+
+(Guarded by the behavioral tests `OperandOrderCallArgs`, `OperandOrderAssign`, `OperandOrderReturn`, `OperandOrderIf`, `OperandOrderSend`, `OperandOrderCompositeLit`, `OperandOrderMultiAssign`, `OperandOrderBinary`, `OperandOrderStmtForms`, `OperandOrderEarly` and `OperandOrderLabels`, each output-compared against `go run`, and the control `OperandOrderInPlace`, which must keep matching. `operandOrder.go` owns the rule.)
 
 ## A SELECTOR left-hand side counts as a reassignment — a field swap must stay simultaneous
 
@@ -226,6 +312,23 @@ not correctness.)
 `Event`/`Events`, exercised by disjoint swaps, a full reversal, and a selection sort driven entirely by the
 call-deref swap, output-compared vs `go run`; the pre-fix converter leaves all three visibly uncorrected.)
 
+## A dereferenced pointer CONVERSION as a tuple target writes through `.Value`
+A single assignment to `*(*T)(p)` writes through the converted box, `(@unsafe.Pointer.To<T>(p)).Value = v`. The tuple
+target was rendered as a read instead, with the prefix `~` dereference, which is a value and not a variable,
+so a parallel assignment through two such targets did not compile (CS0131). modernc.org/libc's `qsort.go`
+swaps elements this way:<!-- sqlite-cs row S14 -->
+
+```go
+*(*uint64)(unsafe.Pointer(p)), *(*uint64)(unsafe.Pointer(q)) = *(*uint64)(unsafe.Pointer(q)), *(*uint64)(unsafe.Pointer(p))
+```
+
+Each tuple target now takes the single assignment's `.Value` spelling, and the right-hand reads keep `~`, so the
+statement stays one simultaneous deconstruction, like the Go line: `((@unsafe.Pointer.To<uint64>((@unsafe.Pointer)p)).Value,
+(@unsafe.Pointer.To<uint64>((@unsafe.Pointer)q)).Value) = (~@unsafe.Pointer.To<uint64>((@unsafe.Pointer)q), ~@unsafe.Pointer.To<uint64>((@unsafe.Pointer)p));`.
+Every such target was a compile error before, so no compiled corpus file changes. (Guarded by
+`ParallelDerefCastAssign`: a swap through `uintptr` addresses, a three-way rotate through `unsafe.Pointer`, and a
+swap of an address with itself, output-compared vs Go.)
+
 ## An address-taken reference-typed local heap-boxes too — `Ꮡ(value)` copies are only for reads
 An INHERENTLY heap-allocated local (interface/pointer/slice/map/chan/func) is already a
 reference, so escape analysis blanket-marks it, and without a box `&local` would take the
@@ -241,7 +344,7 @@ capturing closure (the pre-existing box-ref-var case) or anywhere in the current
 var swapped Animal = Dog{}
 replaceAnimal(&swapped)      // callee: *a = &Cat{}
 ```
-<!-- source: src/tests/Behavioral/InterfaceCasting/InterfaceCasting.cs.target:165-168 -->
+<!-- source: src/tests/Behavioral/InterfaceCasting/InterfaceCasting.cs.target:163-166 -->
 ```csharp
 ref var swapped = ref heap<Animal>(out var Ꮡswapped);
 
@@ -306,6 +409,34 @@ take the same treatment. (Guarded by `NamedResultAddressEscape` — an error res
 `&err` by a deferred handler and a value `int` result mutated through `&n`, output-compared vs Go;
 `PointerToInterfaceParamDeref` re-baselined to the box form, its output unchanged since its handler
 only *reads* `*err`.)
+
+Go also takes `&r` **implicitly** for a named result, in the same two forms the value parameter and
+value receiver arms below already handle: a call of a capture-mode (direct-ж) pointer method on the
+result or on a value-field chain rooted at it, and a pointer-method value of it. A direct-ж method's
+only emitted receiver is the box `ж<T>`, so before the named-result arm took the call form an unboxed
+result failed to compile (CS1929), and the chain form `Ꮡ(h).Ꮡinner.Add(…)` compiled through a **copy**
+box and dropped the method's writes. The shape is modernc.org/mathutil's `NewInt128FromFloat32`
+calling `r.SetBigInt(bi)` on its named result, where `SetBigInt` uses its receiver pointer as a value
+(`fmt.Errorf("%T…", x)`):
+```go
+func fromInt(v int64) (r Int128) {
+	r.SetBig(v)
+	return r
+}
+```
+<!-- source: src/tests/Behavioral/NamedResultCaptureModeReceiver/main.cs:22-27 -->
+```csharp
+internal static Int128 /*r*/ fromInt(int64 v) {
+    ref var r = ref heap(new Int128(), out var Ꮡr);
+
+    Ꮡr.SetBig(v);
+    return r;
+}
+```
+A named slice, map or chan result is a reference already and boxes only for this recorded reason, as
+the parameter arm does. (Guarded by `NamedResultCaptureModeReceiver` — struct results with a body write
+before the call and a bare return, the value-field chain form, and a named slice result whose method
+appends through its receiver, output-compared vs Go.)
 
 ## An address-taken VALUE PARAMETER heap-boxes too
 A value parameter, like a named result, is declared in the **signature** — not by any body statement —
@@ -469,8 +600,8 @@ receiver the capture analysis routed to box-ref storage must never take the `ʗp
 neither `bodyCallsCaptureModeMethodOn` nor `isLambdaBoxRefVar` joins the receiver gate.
 
 The receiver reuses `paramAddressTakenNeedsBox`, so an inherently-heap receiver still boxes only for
-the bare `&r`. **Measured, that restriction rejected no corpus site at the landing** — unlike the parameter
-arm's — and the reason is worth recording: the parameter over-boxings came from the first
+the bare `&r`. **That restriction rejects no site in the converted standard library**, unlike the parameter
+arm's, and the reason is worth recording: the parameter over-boxings came from the first
 cut *also* recording `packageCaptureModeBoxIdents`, which forces `identHasHeapBox` to grant a box. The
 receiver arm never records it, so for a `&r[i]`-only slice receiver `identHasHeapBox`'s own gate
 refuses the box independently and the emission is byte-identical either way. The restriction is kept
@@ -478,14 +609,14 @@ because it keeps the analysis verdict and that gate in **agreement**: marking a 
 refuses leaves `identEscapesHeap` set with no box, and that map is read raw by the capture analysis and
 several emitters.
 
-Corpus footprint of the fix, from a two-seeded-root A/B (master converter vs fixed, both reconverting
-every project into their own temp root)<!-- 305 projects; 3 receiver sites across 2 files -->: the receiver sites
+<!-- Corpus footprint of the fix, from a two-seeded-root A/B (master converter vs fixed, both reconverting
+every project into their own temp root)(305 projects; 3 receiver sites across 2 files): the receiver sites
 `encoding/base64`'s
 `WithPadding` and `Strict` and `encoding/base32`'s `WithPadding`, each `func (enc Encoding) … *Encoding`
 returning `&enc`. All three are *correct-by-luck* under the old emission: `&enc` is the last operation,
 after every mutation, so the `Ꮡ(enc)` copy carried the mutated value out. They are now one storage
 identity rather than two, at the same single allocation. That there is no live victim is the point —
-this path was closed at its root rather than after a sixth package was found broken by it.
+this path was closed at its root rather than after a sixth package was found broken by it. -->
 
 **The receiver decision is MODE-STABLE, structurally** — `-stdlib` and `-tests` cannot disagree about
 it, and that is worth stating because the sibling category *can*. A package-level var's address may be
@@ -667,7 +798,7 @@ carried exactly one per op. --><!-- The seg-3 sizing censused 965 receiver-base 
 parameter-base call sites in 52 stdlib packages paying that box after the ref-primary machinery had freed 1,023 of the
 2,036 shape sites. -->
 
-With the field-view cache (`golib/ж.Views.cs`, design `docs/phase4/DESIGN-field-view-cache.md`),
+With the field-view cache (`golib/ж.Views.cs`)<!-- design: docs/phase4/DESIGN-field-view-cache.md (internal record) -->,
 `of()` returns the SAME `FieldRefBox` for the same (box, accessor token) for the box's life — minted
 on the first call, reused afterwards. Nothing in the emission changes; what changes is the identity
 contract at run time, and it changes in the STRONGER direction: `FieldRefBox.Equals` was already
@@ -686,7 +817,7 @@ across a process's early life. Guarded by `GolibTests/FieldViewCacheTests.cs` (i
 by type, the chain hop, the fallback, the nil box, the negative arm, and concurrent first calls).
 <!-- The concurrent-first-calls arm caught a publish race before the cut was announced. -->
 
-Since parity seat #32 the emitted spelling is the field's address property, `Ꮡrecv.Ꮡfield.Method()` (`&x.f` is
+The emitted spelling is the field's address property,<!-- since parity seat #32 --> `Ꮡrecv.Ꮡfield.Method()` (`&x.f` is
 `Ꮡx.Ꮡf`; [the rule](pointers.md)), and the property hands `of()` the struct's ONE accessor token for the field,
 `T.Ꮡf‿`, a `static readonly FieldRefFunc<T, F>` on `T` in `T`'s own assembly. Before it, each `&x.f` site
 converted the accessor method group to its own delegate, so one field reached a box as several delegate objects and
@@ -702,8 +833,7 @@ there (go/types: *"symbolic variables t in t := x.(type) … the corresponding o
 the real binding is one implicit `*types.Var` PER CASE CLAUSE, in `info.Implicits`). So no
 address form on a type-switch binding was ever seen: `d.translate(&t1.Name, true)` handed a
 ж<Name> **method** parameter (a method's pointer parameter is never
-[ref-lowered](pointers.md#a-pointer-parameter-whose-every-use-is-a-dereference-is-a-ref-parameter--the-ж-box-ref-lowering);
-see §10.1 of `phase4/DESIGN-zh-box-reduction.md`) the `Ꮡ(t1).of(StartElement.ᏑName)` copy-box, and
+[ref-lowered](pointers.md#a-pointer-parameter-whose-every-use-is-a-dereference-is-a-ref-parameter--the-ж-box-ref-lowering))<!-- see §10.1 of phase4/DESIGN-zh-box-reduction.md (internal record) --> the `Ꮡ(t1).of(StartElement.ᏑName)` copy-box, and
 encoding/xml's Token() namespace translation wrote into a heap copy that `t = t1` then discarded
 — a shipped lost write, invisible to every compile gate because the copy READS correctly.
 
@@ -726,7 +856,7 @@ case StartElement:
     d.translate(&t1.Name, true)    // write must land in t1
     t = t1                          // …because Go reads it back out
 ```
-<!-- source: src/core/encoding/xml/xml.cs:306-307, 327, 331 -->
+<!-- source: src/core/encoding/xml/xml.cs:306-331 -->
 ```csharp
 case StartElement t1ᴛ1: {
     ref var t1 = ref heap(t1ᴛ1, out var Ꮡt1);

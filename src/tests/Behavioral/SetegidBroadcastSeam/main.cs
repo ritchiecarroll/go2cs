@@ -21,7 +21,7 @@ internal static @string gidLine(nint tid) {
     return "no Gid line";
 }
 
-internal static partial void Main() {
+internal static partial void main() {
     if (runtime.GOOS != "linux"u8) {
         fmt.Println("not linux; nothing to observe");
         return;
@@ -39,7 +39,7 @@ internal static partial void Main() {
     var doneʗ1 = done;
     var releaseʗ1 = release;
     var tidChʗ1 = tidCh;
-    goǃ(() => {
+    goǃ([GoFunc("main.func1")] () => {
         GoFrame ᒐ = default;
         try {
             runtime.LockOSThread();
@@ -47,7 +47,8 @@ internal static partial void Main() {
             nint tid = syscall.Gettid();
             tidChʗ1.ᐸꟷ(tid);
             ᐸꟷ(releaseʗ1);
-            doneʗ1.ᐸꟷ(gidLine(tid));
+            var evalᴛ1 = gidLine(tid);
+            doneʗ1.ᐸꟷ(evalᴛ1);
         }
         catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
         finally { ᒐ.Run(); }

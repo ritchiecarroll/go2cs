@@ -101,7 +101,7 @@ partial struct Regexp {
 }
 
 // String returns the source text used to compile the regular expression.
-public static @string String(this ref Regexp re) {
+internal static @string String⁔(/*this*/ ref Regexp re) {
     return re.expr;
 }
 
@@ -113,7 +113,7 @@ public static @string String(this ref Regexp re) {
 // As of Go 1.12, using Copy is no longer necessary to avoid lock contention.
 // Copy may still be appropriate if the reason for its use is to make
 // two copies with different [Regexp.Longest] settings.
-public static ж<Regexp> Copy(this ref Regexp re) {
+internal static ж<Regexp> Copy⁔(/*this*/ ref Regexp re) {
     ref var re2 = ref heap<Regexp>(re, out var Ꮡre2);
     return Ꮡre2;
 }
@@ -161,7 +161,7 @@ public static (ж<Regexp>, error) CompilePOSIX(@string expr) {
 // it chooses a match that is as long as possible.
 // This method modifies the [Regexp] and may not be called concurrently
 // with any other methods.
-public static void Longest(this ref Regexp re) {
+internal static void Longest⁔(/*this*/ ref Regexp re) {
     re.longest = true;
 }
 
@@ -222,14 +222,14 @@ internal static (ж<Regexp>, error) compile(@string expr, syntax.Flags mode, boo
 // On a 64-bit system each queue entry is 16 bytes,
 // so matchPool[0] has 16*2*128 = 4kB queues, etc.
 // The final matchPool is a catch-all for very large queues.
-internal static array<nint> matchSize = new nint[]{128, 512, 2048, 16384, 0}.array();
+internal static array<nint> matchSize = array<nint>([128, 512, 2048, 16384, 0]);
 internal static readonly ж<array<Δsync.Pool>> ᏑmatchPool = new StaticBox<array<Δsync.Pool>>(new array<Δsync.Pool>(5));
 internal static ref array<Δsync.Pool> matchPool => ref ((StaticBox<array<Δsync.Pool>>)ᏑmatchPool).ValueSlot;
 
 // get returns a machine to use for matching re.
 // It uses the re's machine cache if possible, to avoid
 // unnecessary allocation.
-internal static ж<machine> get(this ж<Regexp> Ꮡre) {
+internal static ж<machine> get⁔(/*this*/ ж<Regexp> Ꮡre) {
     ref var re = ref Ꮡre.DerefOrNull();
 
     var (m, ok) = ᏑmatchPool.at<Δsync.Pool>(re.mpool).Get()._<ж<machine>>(ᐧ);
@@ -259,7 +259,7 @@ internal static ж<machine> get(this ж<Regexp> Ꮡre) {
 }
 
 // put returns a machine to the correct machine pool.
-internal static void put(this ref Regexp re, ж<machine> Ꮡm) {
+internal static void put⁔(/*this*/ ref Regexp re, ж<machine> Ꮡm) {
     ref var m = ref Ꮡm.DerefOrNull();
 
     m.re = default;
@@ -292,7 +292,8 @@ internal static nint minInputLen(ref syntax.Regexp re) {
         return minInputLen(ref (re.Sub[0]).DerefOrNull());
     }
     case var ᴛ when ᴛ == syntax.OpRepeat: {
-        return re.Min * minInputLen(ref (re.Sub[0]).DerefOrNull());
+        var evalᴛ1 = minInputLen(ref (re.Sub[0]).DerefOrNull());
+        return re.Min * evalᴛ1;
     }
     case var ᴛ when ᴛ == syntax.OpConcat: {
         nint l = 0;
@@ -344,7 +345,7 @@ internal static @string quote(@string s) {
 }
 
 // NumSubexp returns the number of parenthesized subexpressions in this [Regexp].
-public static nint NumSubexp(this ref Regexp re) {
+internal static nint NumSubexp⁔(/*this*/ ref Regexp re) {
     return re.numSubexp;
 }
 
@@ -353,7 +354,7 @@ public static nint NumSubexp(this ref Regexp re) {
 // so that if m is a match slice, the name for m[i] is SubexpNames()[i].
 // Since the Regexp as a whole cannot be named, names[0] is always
 // the empty string. The slice should not be modified.
-public static slice<@string> SubexpNames(this ref Regexp re) {
+internal static slice<@string> SubexpNames⁔(/*this*/ ref Regexp re) {
     return re.subexpNames;
 }
 
@@ -364,7 +365,7 @@ public static slice<@string> SubexpNames(this ref Regexp re) {
 // (?P<bob>a+)(?P<bob>b+), which declares two subexpressions named "bob".
 // In this case, SubexpIndex returns the index of the leftmost such subexpression
 // in the regular expression.
-public static nint SubexpIndex(this ref Regexp re, @string name) {
+internal static nint SubexpIndex⁔(/*this*/ ref Regexp re, @string name) {
     if (name != ""u8) {
         foreach (var (i, s) in range(re.subexpNames)) {
             if (name == s) {
@@ -392,30 +393,30 @@ partial struct inputString {
     internal @string str;
 }
 
-internal static (rune, nint) step(this ref inputString i, nint pos) {
+internal static (rune, nint) step⁔(/*this*/ ref inputString i, nint pos) {
     if (pos < len(i.str)) {
         return utf8.DecodeRuneInString(i.str.slice(pos));
     }
     return (endOfText, 0);
 }
 
-internal static bool canCheckPrefix(this ref inputString i) {
+internal static bool canCheckPrefix⁔(/*this*/ ref inputString i) {
     return true;
 }
 
-internal static bool hasPrefix(this ref inputString i, ж<Regexp> Ꮡre) {
+internal static bool hasPrefix⁔(/*this*/ ref inputString i, ж<Regexp> Ꮡre) {
     ref var re = ref Ꮡre.DerefOrNull();
 
     return strings.HasPrefix(i.str, re.prefix);
 }
 
-internal static nint index(this ref inputString i, ж<Regexp> Ꮡre, nint pos) {
+internal static nint index⁔(/*this*/ ref inputString i, ж<Regexp> Ꮡre, nint pos) {
     ref var re = ref Ꮡre.DerefOrNull();
 
     return strings.Index(i.str.slice(pos), re.prefix);
 }
 
-internal static lazyFlag context(this ref inputString i, nint pos) {
+internal static lazyFlag context⁔(/*this*/ ref inputString i, nint pos) {
     var (r1, r2) = (endOfText, endOfText);
     // 0 < pos && pos <= len(i.str)
     if ((nuint)(pos - 1) < (nuint)len(i.str)) {
@@ -433,30 +434,30 @@ partial struct inputBytes {
     internal slice<byte> str;
 }
 
-internal static (rune, nint) step(this ref inputBytes i, nint pos) {
+internal static (rune, nint) step⁔(/*this*/ ref inputBytes i, nint pos) {
     if (pos < len(i.str)) {
         return utf8.DecodeRune(i.str.slice(pos));
     }
     return (endOfText, 0);
 }
 
-internal static bool canCheckPrefix(this ref inputBytes i) {
+internal static bool canCheckPrefix⁔(/*this*/ ref inputBytes i) {
     return true;
 }
 
-internal static bool hasPrefix(this ref inputBytes i, ж<Regexp> Ꮡre) {
+internal static bool hasPrefix⁔(/*this*/ ref inputBytes i, ж<Regexp> Ꮡre) {
     ref var re = ref Ꮡre.DerefOrNull();
 
     return bytes.HasPrefix(i.str, re.prefixBytes);
 }
 
-internal static nint index(this ref inputBytes i, ж<Regexp> Ꮡre, nint pos) {
+internal static nint index⁔(/*this*/ ref inputBytes i, ж<Regexp> Ꮡre, nint pos) {
     ref var re = ref Ꮡre.DerefOrNull();
 
     return bytes.Index(i.str.slice(pos), re.prefixBytes);
 }
 
-internal static lazyFlag context(this ref inputBytes i, nint pos) {
+internal static lazyFlag context⁔(/*this*/ ref inputBytes i, nint pos) {
     var (r1, r2) = (endOfText, endOfText);
     // 0 < pos && pos <= len(i.str)
     if ((nuint)(pos - 1) < (nuint)len(i.str)) {
@@ -476,7 +477,7 @@ partial struct inputReader {
     internal nint pos;
 }
 
-internal static (rune, nint) step(this ref inputReader i, nint pos) {
+internal static (rune, nint) step⁔(/*this*/ ref inputReader i, nint pos) {
     if (!i.atEOT && pos != i.pos) {
         return (endOfText, 0);
     }
@@ -489,44 +490,44 @@ internal static (rune, nint) step(this ref inputReader i, nint pos) {
     return (r, w);
 }
 
-internal static bool canCheckPrefix(this ref inputReader i) {
+internal static bool canCheckPrefix⁔(/*this*/ ref inputReader i) {
     return false;
 }
 
-internal static bool hasPrefix(this ref inputReader i, ж<Regexp> re) {
+internal static bool hasPrefix⁔(/*this*/ ref inputReader i, ж<Regexp> re) {
     return false;
 }
 
-internal static nint index(this ref inputReader i, ж<Regexp> re, nint pos) {
+internal static nint index⁔(/*this*/ ref inputReader i, ж<Regexp> re, nint pos) {
     return -1;
 }
 
-internal static lazyFlag context(this ref inputReader i, nint pos) {
+internal static lazyFlag context⁔(/*this*/ ref inputReader i, nint pos) {
     return 0; // not used
 }
 
 // LiteralPrefix returns a literal string that must begin any match
 // of the regular expression re. It returns the boolean true if the
 // literal string comprises the entire regular expression.
-public static (@string prefix, bool complete) LiteralPrefix(this ref Regexp re) {
+internal static (@string prefix, bool complete) LiteralPrefix⁔(/*this*/ ref Regexp re) {
     return (re.prefix, re.prefixComplete);
 }
 
 // MatchReader reports whether the text returned by the [io.RuneReader]
 // contains any match of the regular expression re.
-public static bool MatchReader(this ж<Regexp> Ꮡre, io.RuneReader r) {
+internal static bool MatchReader⁔(/*this*/ ж<Regexp> Ꮡre, io.RuneReader r) {
     return Ꮡre.doMatch(r, default, ""u8);
 }
 
 // MatchString reports whether the string s
 // contains any match of the regular expression re.
-public static bool MatchString(this ж<Regexp> Ꮡre, @string s) {
+internal static bool MatchString⁔(/*this*/ ж<Regexp> Ꮡre, @string s) {
     return Ꮡre.doMatch(default, default, s);
 }
 
 // Match reports whether the byte slice b
 // contains any match of the regular expression re.
-public static bool Match(this ж<Regexp> Ꮡre, slice<byte> b) {
+internal static bool Match⁔(/*this*/ ж<Regexp> Ꮡre, slice<byte> b) {
     return Ꮡre.doMatch(default, b, ""u8);
 }
 
@@ -572,34 +573,34 @@ public static (bool matched, error err) Match(@string pattern, slice<byte> b) {
 // ReplaceAllString returns a copy of src, replacing matches of the [Regexp]
 // with the replacement string repl.
 // Inside repl, $ signs are interpreted as in [Regexp.Expand].
-public static @string ReplaceAllString(this ж<Regexp> Ꮡre, @string src, @string repl) {
+internal static @string ReplaceAllString⁔(/*this*/ ж<Regexp> Ꮡre, @string src, @string repl) {
     ref var re = ref Ꮡre.DerefOrNull();
 
     nint n = 2;
     if (strings.Contains(repl, "$")) {
         n = 2 * (re.numSubexp + 1);
     }
-    var b = Ꮡre.replaceAll(default, src, n, (slice<byte> dst, slice<nint> match) => Ꮡre.Value.expand(dst, repl, default, src, match));
+    var b = Ꮡre.replaceAll(default, src, n, [GoFunc("(*Regexp).ReplaceAllString.func1")] (slice<byte> dst, slice<nint> match) => Ꮡre.Value.expand(dst, repl, default, src, match));
     return (@string)b;
 }
 
 // ReplaceAllLiteralString returns a copy of src, replacing matches of the [Regexp]
 // with the replacement string repl. The replacement repl is substituted directly,
 // without using [Regexp.Expand].
-public static @string ReplaceAllLiteralString(this ж<Regexp> Ꮡre, @string src, @string repl) {
-    return (@string)Ꮡre.replaceAll(default, src, 2, (slice<byte> dst, slice<nint> match) => append(dst, repl.ꓸꓸꓸ));
+internal static @string ReplaceAllLiteralString⁔(/*this*/ ж<Regexp> Ꮡre, @string src, @string repl) {
+    return (@string)Ꮡre.replaceAll(default, src, 2, [GoFunc("(*Regexp).ReplaceAllLiteralString.func1")] (slice<byte> dst, slice<nint> match) => append(dst, repl.ꓸꓸꓸ));
 }
 
 // ReplaceAllStringFunc returns a copy of src in which all matches of the
 // [Regexp] have been replaced by the return value of function repl applied
 // to the matched substring. The replacement returned by repl is substituted
 // directly, without using [Regexp.Expand].
-public static @string ReplaceAllStringFunc(this ж<Regexp> Ꮡre, @string src, Func<@string, @string> repl) {
-    var b = Ꮡre.replaceAll(default, src, 2, (slice<byte> dst, slice<nint> match) => append(dst, repl(src.slice(match[0], match[1])).ꓸꓸꓸ));
+internal static @string ReplaceAllStringFunc⁔(/*this*/ ж<Regexp> Ꮡre, @string src, Func<@string, @string> repl) {
+    var b = Ꮡre.replaceAll(default, src, 2, [GoFunc("(*Regexp).ReplaceAllStringFunc.func1")] (slice<byte> dst, slice<nint> match) => append(dst, repl(src.slice(match[0], match[1])).ꓸꓸꓸ));
     return (@string)b;
 }
 
-internal static slice<byte> replaceAll(this ж<Regexp> Ꮡre, slice<byte> bsrc, @string src, nint nmatch, Func<slice<byte>, slice<nint>, slice<byte>> repl) {
+internal static slice<byte> replaceAll⁔(/*this*/ ж<Regexp> Ꮡre, slice<byte> bsrc, @string src, nint nmatch, Func<slice<byte>, slice<nint>, slice<byte>> repl) {
     ref var re = ref Ꮡre.DerefOrNull();
 
     nint lastMatchEnd = 0; // end position of the most recent match
@@ -669,7 +670,7 @@ internal static slice<byte> replaceAll(this ж<Regexp> Ꮡre, slice<byte> bsrc, 
 // ReplaceAll returns a copy of src, replacing matches of the [Regexp]
 // with the replacement text repl.
 // Inside repl, $ signs are interpreted as in [Regexp.Expand].
-public static slice<byte> ReplaceAll(this ж<Regexp> Ꮡre, slice<byte> src, slice<byte> repl) {
+internal static slice<byte> ReplaceAll⁔(/*this*/ ж<Regexp> Ꮡre, slice<byte> src, slice<byte> repl) {
     ref var re = ref Ꮡre.DerefOrNull();
 
     nint n = 2;
@@ -679,7 +680,7 @@ public static slice<byte> ReplaceAll(this ж<Regexp> Ꮡre, slice<byte> src, sli
     @string srepl = ""u8;
     var replʗ1 = repl;
     var srcʗ1 = src;
-    var b = Ꮡre.replaceAll(src, ""u8, n, (slice<byte> dst, slice<nint> match) => {
+    var b = Ꮡre.replaceAll(src, ""u8, n, [GoFunc("(*Regexp).ReplaceAll.func1")] (slice<byte> dst, slice<nint> match) => {
         if (len(srepl) != len(replʗ1)) {
             srepl = (@string)replʗ1;
         }
@@ -691,18 +692,18 @@ public static slice<byte> ReplaceAll(this ж<Regexp> Ꮡre, slice<byte> src, sli
 // ReplaceAllLiteral returns a copy of src, replacing matches of the [Regexp]
 // with the replacement bytes repl. The replacement repl is substituted directly,
 // without using [Regexp.Expand].
-public static slice<byte> ReplaceAllLiteral(this ж<Regexp> Ꮡre, slice<byte> src, slice<byte> repl) {
+internal static slice<byte> ReplaceAllLiteral⁔(/*this*/ ж<Regexp> Ꮡre, slice<byte> src, slice<byte> repl) {
     var replʗ1 = repl;
-    return Ꮡre.replaceAll(src, ""u8, 2, (slice<byte> dst, slice<nint> match) => appendꓸꓸꓸ(dst, replʗ1));
+    return Ꮡre.replaceAll(src, ""u8, 2, [GoFunc("(*Regexp).ReplaceAllLiteral.func1")] (slice<byte> dst, slice<nint> match) => appendꓸꓸꓸ(dst, replʗ1));
 }
 
 // ReplaceAllFunc returns a copy of src in which all matches of the
 // [Regexp] have been replaced by the return value of function repl applied
 // to the matched byte slice. The replacement returned by repl is substituted
 // directly, without using [Regexp.Expand].
-public static slice<byte> ReplaceAllFunc(this ж<Regexp> Ꮡre, slice<byte> src, Func<slice<byte>, slice<byte>> repl) {
+internal static slice<byte> ReplaceAllFunc⁔(/*this*/ ж<Regexp> Ꮡre, slice<byte> src, Func<slice<byte>, slice<byte>> repl) {
     var srcʗ1 = src;
-    return Ꮡre.replaceAll(src, ""u8, 2, (slice<byte> dst, slice<nint> match) => appendꓸꓸꓸ(dst, repl(srcʗ1.slice(match[0], match[1]))));
+    return Ꮡre.replaceAll(src, ""u8, 2, [GoFunc("(*Regexp).ReplaceAllFunc.func1")] (slice<byte> dst, slice<nint> match) => appendꓸꓸꓸ(dst, repl(srcʗ1.slice(match[0], match[1]))));
 }
 
 // Bitmap used by func special to check whether a character needs to be escaped.
@@ -754,7 +755,7 @@ public static @string QuoteMeta(@string s) {
 // For example, "(a){0}" turns into an empty program, so the
 // maximum capture in the program is 0 but we need to return
 // an expression for \1.  Pad appends -1s to the slice a as needed.
-internal static slice<nint> pad(this ref Regexp re, slice<nint> a) {
+internal static slice<nint> pad⁔(/*this*/ ref Regexp re, slice<nint> a) {
     if (a == nil) {
         // No match.
         return default;
@@ -769,7 +770,7 @@ internal static slice<nint> pad(this ref Regexp re, slice<nint> a) {
 // allMatches calls deliver at most n times
 // with the location of successive matches in the input text.
 // The input text is b if non-nil, otherwise s.
-internal static void allMatches(this ж<Regexp> Ꮡre, @string s, slice<byte> b, nint n, Action<slice<nint>> deliver) {
+internal static void allMatches⁔(/*this*/ ж<Regexp> Ꮡre, @string s, slice<byte> b, nint n, Action<slice<nint>> deliver) {
     ref var re = ref Ꮡre.DerefOrNull();
 
     nint end = default;
@@ -820,7 +821,7 @@ internal static void allMatches(this ж<Regexp> Ꮡre, @string s, slice<byte> b,
 
 // Find returns a slice holding the text of the leftmost match in b of the regular expression.
 // A return value of nil indicates no match.
-public static slice<byte> Find(this ж<Regexp> Ꮡre, slice<byte> b) {
+internal static slice<byte> Find⁔(/*this*/ ж<Regexp> Ꮡre, slice<byte> b) {
     array<nint> dstCap = new(2);
     var a = Ꮡre.doExecute(default, b, ""u8, 0, 2, dstCap[..0]);
     if (a == nil) {
@@ -833,7 +834,7 @@ public static slice<byte> Find(this ж<Regexp> Ꮡre, slice<byte> b) {
 // the leftmost match in b of the regular expression. The match itself is at
 // b[loc[0]:loc[1]].
 // A return value of nil indicates no match.
-public static slice<nint> /*loc*/ FindIndex(this ж<Regexp> Ꮡre, slice<byte> b) {
+internal static slice<nint> /*loc*/ FindIndex⁔(/*this*/ ж<Regexp> Ꮡre, slice<byte> b) {
     var a = Ꮡre.doExecute(default, b, ""u8, 0, 2, default);
     if (a == nil) {
         return default;
@@ -846,7 +847,7 @@ public static slice<nint> /*loc*/ FindIndex(this ж<Regexp> Ꮡre, slice<byte> b
 // but it will also be empty if the regular expression successfully matches
 // an empty string. Use [Regexp.FindStringIndex] or [Regexp.FindStringSubmatch] if it is
 // necessary to distinguish these cases.
-public static @string FindString(this ж<Regexp> Ꮡre, @string s) {
+internal static @string FindString⁔(/*this*/ ж<Regexp> Ꮡre, @string s) {
     array<nint> dstCap = new(2);
     var a = Ꮡre.doExecute(default, default, s, 0, 2, dstCap[..0]);
     if (a == nil) {
@@ -859,7 +860,7 @@ public static @string FindString(this ж<Regexp> Ꮡre, @string s) {
 // location of the leftmost match in s of the regular expression. The match
 // itself is at s[loc[0]:loc[1]].
 // A return value of nil indicates no match.
-public static slice<nint> /*loc*/ FindStringIndex(this ж<Regexp> Ꮡre, @string s) {
+internal static slice<nint> /*loc*/ FindStringIndex⁔(/*this*/ ж<Regexp> Ꮡre, @string s) {
     var a = Ꮡre.doExecute(default, default, s, 0, 2, default);
     if (a == nil) {
         return default;
@@ -872,7 +873,7 @@ public static slice<nint> /*loc*/ FindStringIndex(this ж<Regexp> Ꮡre, @string
 // the [io.RuneReader]. The match text was found in the input stream at
 // byte offset loc[0] through loc[1]-1.
 // A return value of nil indicates no match.
-public static slice<nint> /*loc*/ FindReaderIndex(this ж<Regexp> Ꮡre, io.RuneReader r) {
+internal static slice<nint> /*loc*/ FindReaderIndex⁔(/*this*/ ж<Regexp> Ꮡre, io.RuneReader r) {
     var a = Ꮡre.doExecute(r, default, ""u8, 0, 2, default);
     if (a == nil) {
         return default;
@@ -885,7 +886,7 @@ public static slice<nint> /*loc*/ FindReaderIndex(this ж<Regexp> Ꮡre, io.Rune
 // subexpressions, as defined by the 'Submatch' descriptions in the package
 // comment.
 // A return value of nil indicates no match.
-public static slice<slice<byte>> FindSubmatch(this ж<Regexp> Ꮡre, slice<byte> b) {
+internal static slice<slice<byte>> FindSubmatch⁔(/*this*/ ж<Regexp> Ꮡre, slice<byte> b) {
     ref var re = ref Ꮡre.DerefOrNull();
 
     array<nint> dstCap = new(4);
@@ -919,18 +920,18 @@ public static slice<slice<byte>> FindSubmatch(this ж<Regexp> Ꮡre, slice<byte>
 // equivalent to ${1x}, not ${1}x, and, $10 is equivalent to ${10}, not ${1}0.
 //
 // To insert a literal $ in the output, use $$ in the template.
-public static slice<byte> Expand(this ref Regexp re, slice<byte> dst, slice<byte> template, slice<byte> src, slice<nint> match) {
+internal static slice<byte> Expand⁔(/*this*/ ref Regexp re, slice<byte> dst, slice<byte> template, slice<byte> src, slice<nint> match) {
     return re.expand(dst, (@string)template, src, ""u8, match);
 }
 
 // ExpandString is like [Regexp.Expand] but the template and source are strings.
 // It appends to and returns a byte slice in order to give the calling
 // code control over allocation.
-public static slice<byte> ExpandString(this ref Regexp re, slice<byte> dst, @string template, @string src, slice<nint> match) {
+internal static slice<byte> ExpandString⁔(/*this*/ ref Regexp re, slice<byte> dst, @string template, @string src, slice<nint> match) {
     return re.expand(dst, template, default, src, match);
 }
 
-internal static slice<byte> expand(this ref Regexp re, slice<byte> dst, @string template, slice<byte> bsrc, @string src, slice<nint> match) {
+internal static slice<byte> expand⁔(/*this*/ ref Regexp re, slice<byte> dst, @string template, slice<byte> bsrc, @string src, slice<nint> match) {
     while (len(template) > 0) {
         var (before, after, ok) = strings.Cut(template, "$");
         if (!ok) {
@@ -1038,7 +1039,7 @@ internal static (@string name, nint num, @string rest, bool ok) extract(@string 
 // its subexpressions, as defined by the 'Submatch' and 'Index' descriptions
 // in the package comment.
 // A return value of nil indicates no match.
-public static slice<nint> FindSubmatchIndex(this ж<Regexp> Ꮡre, slice<byte> b) {
+internal static slice<nint> FindSubmatchIndex⁔(/*this*/ ж<Regexp> Ꮡre, slice<byte> b) {
     ref var re = ref Ꮡre.DerefOrNull();
 
     return re.pad(Ꮡre.doExecute(default, b, ""u8, 0, re.prog.NumCap, default));
@@ -1049,7 +1050,7 @@ public static slice<nint> FindSubmatchIndex(this ж<Regexp> Ꮡre, slice<byte> b
 // its subexpressions, as defined by the 'Submatch' description in the
 // package comment.
 // A return value of nil indicates no match.
-public static slice<@string> FindStringSubmatch(this ж<Regexp> Ꮡre, @string s) {
+internal static slice<@string> FindStringSubmatch⁔(/*this*/ ж<Regexp> Ꮡre, @string s) {
     ref var re = ref Ꮡre.DerefOrNull();
 
     array<nint> dstCap = new(4);
@@ -1071,7 +1072,7 @@ public static slice<@string> FindStringSubmatch(this ж<Regexp> Ꮡre, @string s
 // matches, if any, of its subexpressions, as defined by the 'Submatch' and
 // 'Index' descriptions in the package comment.
 // A return value of nil indicates no match.
-public static slice<nint> FindStringSubmatchIndex(this ж<Regexp> Ꮡre, @string s) {
+internal static slice<nint> FindStringSubmatchIndex⁔(/*this*/ ж<Regexp> Ꮡre, @string s) {
     ref var re = ref Ꮡre.DerefOrNull();
 
     return re.pad(Ꮡre.doExecute(default, default, s, 0, re.prog.NumCap, default));
@@ -1082,7 +1083,7 @@ public static slice<nint> FindStringSubmatchIndex(this ж<Regexp> Ꮡre, @string
 // the [io.RuneReader], and the matches, if any, of its subexpressions, as defined
 // by the 'Submatch' and 'Index' descriptions in the package comment. A
 // return value of nil indicates no match.
-public static slice<nint> FindReaderSubmatchIndex(this ж<Regexp> Ꮡre, io.RuneReader r) {
+internal static slice<nint> FindReaderSubmatchIndex⁔(/*this*/ ж<Regexp> Ꮡre, io.RuneReader r) {
     ref var re = ref Ꮡre.DerefOrNull();
 
     return re.pad(Ꮡre.doExecute(r, default, ""u8, 0, re.prog.NumCap, default));
@@ -1094,13 +1095,13 @@ internal static UntypedInt startSize => 10; // The size at which to start a slic
 // matches of the expression, as defined by the 'All' description in the
 // package comment.
 // A return value of nil indicates no match.
-public static slice<slice<byte>> FindAll(this ж<Regexp> Ꮡre, slice<byte> b, nint n) {
+internal static slice<slice<byte>> FindAll⁔(/*this*/ ж<Regexp> Ꮡre, slice<byte> b, nint n) {
     if (n < 0) {
         n = len(b) + 1;
     }
     ref var result = ref heap<slice<slice<byte>>>(out var Ꮡresult);
     var bʗ1 = b;
-    Ꮡre.allMatches(""u8, b, n, (slice<nint> match) => {
+    Ꮡre.allMatches(""u8, b, n, [GoFunc("(*Regexp).FindAll.func1")] (slice<nint> match) => {
         if (Ꮡresult.ValueSlot == nil) {
             Ꮡresult.ValueSlot = new slice<slice<byte>>(0, startSize);
         }
@@ -1113,12 +1114,12 @@ public static slice<slice<byte>> FindAll(this ж<Regexp> Ꮡre, slice<byte> b, n
 // successive matches of the expression, as defined by the 'All' description
 // in the package comment.
 // A return value of nil indicates no match.
-public static slice<slice<nint>> FindAllIndex(this ж<Regexp> Ꮡre, slice<byte> b, nint n) {
+internal static slice<slice<nint>> FindAllIndex⁔(/*this*/ ж<Regexp> Ꮡre, slice<byte> b, nint n) {
     if (n < 0) {
         n = len(b) + 1;
     }
     ref var result = ref heap<slice<slice<nint>>>(out var Ꮡresult);
-    Ꮡre.allMatches(""u8, b, n, (slice<nint> match) => {
+    Ꮡre.allMatches(""u8, b, n, [GoFunc("(*Regexp).FindAllIndex.func1")] (slice<nint> match) => {
         if (Ꮡresult.ValueSlot == nil) {
             Ꮡresult.ValueSlot = new slice<slice<nint>>(0, startSize);
         }
@@ -1131,12 +1132,12 @@ public static slice<slice<nint>> FindAllIndex(this ж<Regexp> Ꮡre, slice<byte>
 // successive matches of the expression, as defined by the 'All' description
 // in the package comment.
 // A return value of nil indicates no match.
-public static slice<@string> FindAllString(this ж<Regexp> Ꮡre, @string s, nint n) {
+internal static slice<@string> FindAllString⁔(/*this*/ ж<Regexp> Ꮡre, @string s, nint n) {
     if (n < 0) {
         n = len(s) + 1;
     }
     ref var result = ref heap<slice<@string>>(out var Ꮡresult);
-    Ꮡre.allMatches(s, default, n, (slice<nint> match) => {
+    Ꮡre.allMatches(s, default, n, [GoFunc("(*Regexp).FindAllString.func1")] (slice<nint> match) => {
         if (Ꮡresult.ValueSlot == nil) {
             Ꮡresult.ValueSlot = new slice<@string>(0, startSize);
         }
@@ -1149,12 +1150,12 @@ public static slice<@string> FindAllString(this ж<Regexp> Ꮡre, @string s, nin
 // slice of all successive matches of the expression, as defined by the 'All'
 // description in the package comment.
 // A return value of nil indicates no match.
-public static slice<slice<nint>> FindAllStringIndex(this ж<Regexp> Ꮡre, @string s, nint n) {
+internal static slice<slice<nint>> FindAllStringIndex⁔(/*this*/ ж<Regexp> Ꮡre, @string s, nint n) {
     if (n < 0) {
         n = len(s) + 1;
     }
     ref var result = ref heap<slice<slice<nint>>>(out var Ꮡresult);
-    Ꮡre.allMatches(s, default, n, (slice<nint> match) => {
+    Ꮡre.allMatches(s, default, n, [GoFunc("(*Regexp).FindAllStringIndex.func1")] (slice<nint> match) => {
         if (Ꮡresult.ValueSlot == nil) {
             Ꮡresult.ValueSlot = new slice<slice<nint>>(0, startSize);
         }
@@ -1167,13 +1168,13 @@ public static slice<slice<nint>> FindAllStringIndex(this ж<Regexp> Ꮡre, @stri
 // of all successive matches of the expression, as defined by the 'All'
 // description in the package comment.
 // A return value of nil indicates no match.
-public static slice<slice<slice<byte>>> FindAllSubmatch(this ж<Regexp> Ꮡre, slice<byte> b, nint n) {
+internal static slice<slice<slice<byte>>> FindAllSubmatch⁔(/*this*/ ж<Regexp> Ꮡre, slice<byte> b, nint n) {
     if (n < 0) {
         n = len(b) + 1;
     }
     ref var result = ref heap<slice<slice<slice<byte>>>>(out var Ꮡresult);
     var bʗ1 = b;
-    Ꮡre.allMatches(""u8, b, n, (slice<nint> match) => {
+    Ꮡre.allMatches(""u8, b, n, [GoFunc("(*Regexp).FindAllSubmatch.func1")] (slice<nint> match) => {
         if (Ꮡresult.ValueSlot == nil) {
             Ꮡresult.ValueSlot = new slice<slice<slice<byte>>>(0, startSize);
         }
@@ -1192,12 +1193,12 @@ public static slice<slice<slice<byte>>> FindAllSubmatch(this ж<Regexp> Ꮡre, s
 // a slice of all successive matches of the expression, as defined by the
 // 'All' description in the package comment.
 // A return value of nil indicates no match.
-public static slice<slice<nint>> FindAllSubmatchIndex(this ж<Regexp> Ꮡre, slice<byte> b, nint n) {
+internal static slice<slice<nint>> FindAllSubmatchIndex⁔(/*this*/ ж<Regexp> Ꮡre, slice<byte> b, nint n) {
     if (n < 0) {
         n = len(b) + 1;
     }
     ref var result = ref heap<slice<slice<nint>>>(out var Ꮡresult);
-    Ꮡre.allMatches(""u8, b, n, (slice<nint> match) => {
+    Ꮡre.allMatches(""u8, b, n, [GoFunc("(*Regexp).FindAllSubmatchIndex.func1")] (slice<nint> match) => {
         if (Ꮡresult.ValueSlot == nil) {
             Ꮡresult.ValueSlot = new slice<slice<nint>>(0, startSize);
         }
@@ -1210,12 +1211,12 @@ public static slice<slice<nint>> FindAllSubmatchIndex(this ж<Regexp> Ꮡre, sli
 // returns a slice of all successive matches of the expression, as defined by
 // the 'All' description in the package comment.
 // A return value of nil indicates no match.
-public static slice<slice<@string>> FindAllStringSubmatch(this ж<Regexp> Ꮡre, @string s, nint n) {
+internal static slice<slice<@string>> FindAllStringSubmatch⁔(/*this*/ ж<Regexp> Ꮡre, @string s, nint n) {
     if (n < 0) {
         n = len(s) + 1;
     }
     ref var result = ref heap<slice<slice<@string>>>(out var Ꮡresult);
-    Ꮡre.allMatches(s, default, n, (slice<nint> match) => {
+    Ꮡre.allMatches(s, default, n, [GoFunc("(*Regexp).FindAllStringSubmatch.func1")] (slice<nint> match) => {
         if (Ꮡresult.ValueSlot == nil) {
             Ꮡresult.ValueSlot = new slice<slice<@string>>(0, startSize);
         }
@@ -1235,12 +1236,12 @@ public static slice<slice<@string>> FindAllStringSubmatch(this ж<Regexp> Ꮡre,
 // the expression, as defined by the 'All' description in the package
 // comment.
 // A return value of nil indicates no match.
-public static slice<slice<nint>> FindAllStringSubmatchIndex(this ж<Regexp> Ꮡre, @string s, nint n) {
+internal static slice<slice<nint>> FindAllStringSubmatchIndex⁔(/*this*/ ж<Regexp> Ꮡre, @string s, nint n) {
     if (n < 0) {
         n = len(s) + 1;
     }
     ref var result = ref heap<slice<slice<nint>>>(out var Ꮡresult);
-    Ꮡre.allMatches(s, default, n, (slice<nint> match) => {
+    Ꮡre.allMatches(s, default, n, [GoFunc("(*Regexp).FindAllStringSubmatchIndex.func1")] (slice<nint> match) => {
         if (Ꮡresult.ValueSlot == nil) {
             Ꮡresult.ValueSlot = new slice<slice<nint>>(0, startSize);
         }
@@ -1265,7 +1266,7 @@ public static slice<slice<nint>> FindAllStringSubmatchIndex(this ж<Regexp> Ꮡr
 //   - n > 0: at most n substrings; the last substring will be the unsplit remainder;
 //   - n == 0: the result is nil (zero substrings);
 //   - n < 0: all substrings.
-public static slice<@string> Split(this ж<Regexp> Ꮡre, @string s, nint n) {
+internal static slice<@string> Split⁔(/*this*/ ж<Regexp> Ꮡre, @string s, nint n) {
     ref var re = ref Ꮡre.DerefOrNull();
 
     if (n == 0) {
@@ -1306,7 +1307,7 @@ public static slice<@string> Split(this ж<Regexp> Ꮡre, @string s, nint n) {
 // Note that the output is lossy in some cases: This method does not indicate
 // POSIX regular expressions (i.e. those compiled by calling [CompilePOSIX]), or
 // those for which the [Regexp.Longest] method has been called.
-public static (slice<byte>, error) AppendText(this ref Regexp re, slice<byte> b) {
+internal static (slice<byte>, error) AppendText⁔(/*this*/ ref Regexp re, slice<byte> b) {
     return (append(b, re.String().ꓸꓸꓸ), default);
 }
 
@@ -1314,13 +1315,13 @@ public static (slice<byte>, error) AppendText(this ref Regexp re, slice<byte> b)
 // matches that of calling the [Regexp.AppendText] method.
 //
 // See [Regexp.AppendText] for more information.
-public static (slice<byte>, error) MarshalText(this ref Regexp re) {
+internal static (slice<byte>, error) MarshalText⁔(/*this*/ ref Regexp re) {
     return re.AppendText(default);
 }
 
 // UnmarshalText implements [encoding.TextUnmarshaler] by calling
 // [Compile] on the encoded value.
-public static error UnmarshalText(this ref Regexp re, slice<byte> text) {
+internal static error UnmarshalText⁔(/*this*/ ref Regexp re, slice<byte> text) {
     var (newRE, err) = Compile((@string)text);
     if (err != nil) {
         return err;

@@ -14,6 +14,9 @@
 
 using go;
 using static go.vendor.golang.org.x.crypto.chacha20_package;
+using System.ComponentModel;
+using System.Diagnostics;
+using System.Runtime.CompilerServices;
 
 // For encountered type alias declarations, e.g., `type Table = map[string]int`,
 // go2cs code converter will generate a `global using` statement for the alias in
@@ -63,6 +66,8 @@ using static go.vendor.golang.org.x.crypto.chacha20_package;
 
 namespace go.vendor.golang.org.x.crypto;
 
+using static go.vendor.golang.org.x.crypto.chacha20_package;
+
 [GoPackage("chacha20", ImportPath = "vendor/golang.org/x/crypto/chacha20")]
 public static partial class chacha20_package
 {
@@ -91,3 +96,26 @@ public static partial class chacha20_package
     [GoInit] internal static void initᴛᴛimportꓸvendorꓸgolang_orgꓸxꓸcryptoꓸinternalꓸalias() => builtin.initPackage(typeof(go.vendor.golang.org.x.crypto.@internal.alias_package));
     // </ImportInitializers>
 }
+
+// A Go method is an extension method on its receiver type. The methods of one type are
+// in a class of their own beside the package class, so that a method and a package-level
+// type, constant or variable can share a name as they do in Go. Each class is declared
+// below with the type it holds the methods of; its blocks are in the converted sources,
+// in Go's declaration order.
+
+// <MethodHolders>
+[GoMethodHost(typeof(chacha20_package.Cipher)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class chacha20ᴛCipher;
+// </MethodHolders>
+
+// A Go method's body sits in its package class beside its type, named with a trailing U+2054 (`String⁔`),
+// which no Go identifier can spell. The Go-named extension method its holder declares is a one-line
+// forwarder to that body: every call, interface and method set reads the forwarder, and the runtime names
+// the body's frame as the Go method.
+// <MethodForwarders>
+partial class chacha20ᴛCipher {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static void SetCounter(this ref Cipher s, uint32 counter) => chacha20_package.SetCounter⁔(ref s, counter);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static void XORKeyStream(this ref Cipher s, slice<byte> dst, slice<byte> src) => chacha20_package.XORKeyStream⁔(ref s, dst, src);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void xorKeyStreamBlocksGeneric(this ref Cipher s, slice<byte> dst, slice<byte> src) => chacha20_package.xorKeyStreamBlocksGeneric⁔(ref s, dst, src);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void xorKeyStreamBlocks(this ref Cipher s, slice<byte> dst, slice<byte> src) => chacha20_package.xorKeyStreamBlocks⁔(ref s, dst, src);
+}
+// </MethodForwarders>

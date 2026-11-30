@@ -3,11 +3,24 @@
 //
 // Use of this source code is governed by an MIT-style license
 // that can be found in the LICENSE file.
+//
+// Parts of this file are inspired by Go, whose notice they carry (license of record: LICENSES/BSD-3-Clause.txt):
+//
+// Copyright 2015 The Go Authors. All rights reserved.
+// Use of this source code is governed by a BSD-style
+// license that can be found in the LICENSE file.
+//
+// PROVENANCE, part by part:
+// - stackAppend<T> and builtin.append over it: INSPIRED BY src/cmd/compile/internal/ssagen/ssa.go, Go 1.26.11,
+//   methods state.getBackingStoreInfoForAppend, state.append. The 32-byte stack backing store for a non-escaping
+//   append.
+// - move2heap and the capacity helpers: original go2cs code.
 
 // ReSharper disable InconsistentNaming
 
 using System;
 using System.Runtime.CompilerServices;
+using go.golib;
 
 namespace go;
 
@@ -43,7 +56,7 @@ namespace go;
 /// appends grow inside the buffer a size class at a time.
 /// </para>
 /// </remarks>
-public struct stackAppend<T>
+[EditorBrowsable(EditorBrowsableState.Never)] public struct stackAppend<T>
 {
     // The bytes Go reserves: the default of base.Debug.VariableMakeThreshold (cmd/compile/internal/base/flag.go).
     private const nuint StoreBytes = 32;
@@ -192,9 +205,11 @@ public static partial class builtin
         T[] store = buffer.store ??= new T[bufferLength];
         nint oldLength = slice.Length;
 
-        // Go: oldPtr != bufPtr && oldLen != 0. Span copies handle the overlap of a window into the buffer itself.
+        // Go: oldPtr != bufPtr && oldLen != 0. The copy handles the overlap of a window into the buffer itself, and copies
+        // an element that owns array storage into its slot (GoElementCopy.CopyInto), so the buffer and the old backing
+        // share no inner array.
         if (oldLength != 0 && !(ReferenceEquals(slice.m_array, store) && slice.Low == 0))
-            slice.ToSpan().CopyTo(store);
+            GoElementCopy.CopyInto<T>(slice.ToSpan(), store.AsSpan(0, (int)oldLength));
 
         nint newCapacity = GoGrowthFacts<T>.RoundUpCapacity(newLength, newLength, stackAppend<T>.Dims(elems));
 
@@ -247,7 +262,9 @@ public static partial class builtin
         T[] moved = AllocationCounter.NewArray<T>(capacity);
         GoMemProfile.Charge<T>(moved, capacity, buffer.capacityUsed ? GoAllocEntry.MoveSlice : GoAllocEntry.MoveSliceNoCap);
 
-        // moveSlice copies all of s[:cap(s)]; moveSliceNoCap copies s[:len(s)] and leaves the rest zero.
+        // moveSlice copies all of s[:cap(s)]; moveSliceNoCap copies s[:len(s)] and leaves the rest zero. A plain move even
+        // for an element that owns array storage: the store was let go above and the slice was its only reference, so
+        // nothing is left to share an inner array with.
         store.AsSpan((int)slice.Low, (int)(buffer.capacityUsed ? capacity : length)).CopyTo(moved);
 
         return new slice<T>(moved, 0, length, capacity);

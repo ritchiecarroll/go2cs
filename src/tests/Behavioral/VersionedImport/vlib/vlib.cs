@@ -14,7 +14,7 @@ public static ж<PCG> NewPCG(uint64 seed) {
     return Ꮡ(new PCG(state: seed));
 }
 
-public static uint64 Uint64(this ref PCG p) {
+internal static uint64 Uint64⁔(/*this*/ ref PCG p) {
     p.state ^= (uint64)((p.state << 13));
     p.state ^= (uint64)((p.state >> 7));
     p.state ^= (uint64)((p.state << 17));
@@ -29,7 +29,7 @@ public static ж<Rand> New(Source src) {
     return Ꮡ(new Rand(src: src));
 }
 
-public static nint IntN(this ref Rand r, nint n) {
+internal static nint IntN⁔(/*this*/ ref Rand r, nint n) {
     return (nint)(r.src.Uint64() % (uint64)n);
 }
 

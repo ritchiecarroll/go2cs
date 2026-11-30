@@ -29,7 +29,7 @@ internal static slice<byte> byteSliceInsertRandomBytes(ж<mutator> Ꮡm, slice<b
 
     nint pos = m.rand(len(b) + 1);
     nint n = m.chooseLen(1024);
-    if (len(b) + n >= builtin.cap(b)) {
+    if (len(b) + n >= cap(b)) {
         return default;
     }
     b = b.slice(0, len(b) + n);
@@ -57,7 +57,7 @@ internal static slice<byte> byteSliceDuplicateBytes(ж<mutator> Ꮡm, slice<byte
     // Use the end of the slice as scratch space to avoid doing an
     // allocation. If the slice is too small abort and try something
     // else.
-    if (len(b) + (n * 2) >= builtin.cap(b)) {
+    if (len(b) + (n * 2) >= cap(b)) {
         return default;
     }
     nint end = len(b);
@@ -101,7 +101,8 @@ internal static slice<byte> byteSliceBitFlip(ж<mutator> Ꮡm, slice<byte> b) {
         return default;
     }
     nint pos = m.rand(len(b));
-    b[pos] ^= (byte)(((byte)1).Lsh((nuint)m.rand(8)));
+    var evalᴛ1 = m.rand(8);
+    b[pos] ^= (byte)(((byte)1).Lsh((nuint)evalᴛ1));
     return b;
 }
 
@@ -116,7 +117,8 @@ internal static slice<byte> byteSliceXORByte(ж<mutator> Ꮡm, slice<byte> b) {
     // In order to avoid a no-op (where the random value matches
     // the existing value), use XOR instead of just setting to
     // the random value.
-    b[pos] ^= (byte)((byte)(1 + m.rand(255)));
+    var evalᴛ1 = m.rand(255);
+    b[pos] ^= (byte)((byte)(1 + evalᴛ1));
     return b;
 }
 
@@ -213,7 +215,9 @@ internal static slice<byte> byteSliceOverwriteInterestingUint8(ж<mutator> Ꮡm,
         return default;
     }
     nint pos = m.rand(len(b));
-    b[pos] = (byte)interesting8[m.rand(len(interesting8))];
+    var evalᴛ1 = len(interesting8);
+    var evalᴛ2 = m.rand(evalᴛ1);
+    b[pos] = (byte)interesting8[evalᴛ2];
     return b;
 }
 
@@ -226,7 +230,9 @@ internal static slice<byte> byteSliceOverwriteInterestingUint16(ж<mutator> Ꮡm
         return default;
     }
     nint pos = m.rand(len(b) - 1);
-    var v = (uint16)interesting16[m.rand(len(interesting16))];
+    var evalᴛ1 = len(interesting16);
+    var evalᴛ2 = m.rand(evalᴛ1);
+    var v = (uint16)interesting16[evalᴛ2];
     m.randByteOrder().PutUint16(b.slice(pos), v);
     return b;
 }
@@ -240,7 +246,9 @@ internal static slice<byte> byteSliceOverwriteInterestingUint32(ж<mutator> Ꮡm
         return default;
     }
     nint pos = m.rand(len(b) - 3);
-    var v = (uint32)interesting32[m.rand(len(interesting32))];
+    var evalᴛ1 = len(interesting32);
+    var evalᴛ2 = m.rand(evalᴛ1);
+    var v = (uint32)interesting32[evalᴛ2];
     m.randByteOrder().PutUint32(b.slice(pos), v);
     return b;
 }
@@ -262,7 +270,7 @@ internal static slice<byte> byteSliceInsertConstantBytes(ж<mutator> Ꮡm, slice
     // entries in the corpus and then picks uniformly from
     // that range).
     nint n = m.chooseLen(4096);
-    if (len(b) + n >= builtin.cap(b)) {
+    if (len(b) + n >= cap(b)) {
         return default;
     }
     b = b.slice(0, len(b) + n);
@@ -340,7 +348,7 @@ internal static slice<byte> byteSliceSwapBytes(ж<mutator> Ꮡm, slice<byte> b) 
     // Use the end of the slice as scratch space to avoid doing an
     // allocation. If the slice is too small abort and try something
     // else.
-    if (len(b) + n >= builtin.cap(b)) {
+    if (len(b) + n >= cap(b)) {
         return default;
     }
     nint end = len(b);

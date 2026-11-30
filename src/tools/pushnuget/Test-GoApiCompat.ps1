@@ -168,6 +168,74 @@ try {
     Check 'a suppression for an analyzer-only package names an asset it does not carry, and reads red' (
         $null -eq $threw -and @($r.Failures | Where-Object { $_.Contains('does not carry') }).Count -eq 1) $(if ($threw) { $threw } else { "$($r.Failures -join '; ')" })
 
+    # OQ4 (docs/phase4/DESIGN-assembly-identity.md section 4; COORD's OQ-D ruling): 1.26.11.1 (planned as 1.26.10.4) names every standard-library
+    # assembly after its package ID, so go.fmt's lib/net10.0/fmt.dll became lib/net10.0/go.fmt.dll. The guard compares
+    # each renamed assembly's API with its baseline under ONE declaration, for that release only, and reds everything
+    # else. Measured with the pinned tool: ApiCompat pairs assemblies by identity name, so Widget against go.Widget
+    # compares no member (CP0004 and a CP0001 per type, the same with a member removed); the declared rename must still
+    # read a removed member red. go.Widget is the fixture's package ID and the renamed assembly's identity.
+    Write-Host 'OQ4: an assembly renamed to its package ID is compared with its baseline, under the declaration only'
+    $takesRelease = (Get-Command Test-GoApiCompatPackage).Parameters.ContainsKey('ReleaseVersion')
+    function Compare-Release([string]$Id, [string]$Baseline, [string]$Current, [string]$Release, [string]$Suppressions) {
+        $p = @{ Id = $Id; Baseline = $Baseline; Current = $Current; SuppressionFile = $Suppressions; RepoRoot = $repoRoot; WorkDir = $work }
+        if ($takesRelease -and $Release) { $p.ReleaseVersion = $Release }
+        Test-GoApiCompatPackage @p
+    }
+    # How many renames a result reports; -1 when it reports none at all (no Renamed).
+    function RenamedCount($r) { if ($r.PSObject.Properties['Renamed']) { @($r.Renamed).Count } else { -1 } }
+    $goLib = 'lib/net10.0/go.Widget.dll'
+    $goLinux = 'runtimes/linux-x64/lib/net10.0/go.Widget.dll'
+    $renamed = New-Package 'renamed' @{ $goLib = 'gowidget-base.dll'; $goLinux = 'gowidget-base.dll' }
+    $renamedInternal = New-Package 'renamed-internal' @{ $goLib = 'gowidget-internal.dll'; $goLinux = 'gowidget-base.dll' }
+    $renamedNoLinux = New-Package 'renamed-nolinux' @{ $goLib = 'gowidget-base.dll' }
+    $renamedFileOnly = New-Package 'renamed-file-only' @{ $goLib = 'widget-base.dll'; $goLinux = 'gowidget-base.dll' }
+
+    $r = Compare-Release 'go.Widget' $base $renamed '1.26.11.1'
+    Check '(1) Widget.dll against go.Widget.dll, the same API, under the declaration: green, both assets compared' (
+        $r.Failures.Count -eq 0 -and $r.Compared -eq 2 -and (RenamedCount $r) -eq 2) "compared $($r.Compared); renamed $(RenamedCount $r); $($r.Failures -join '; ')"
+    $r = Compare-Release 'go.Widget' $base $renamed '1.26.11.1-ci.7'
+    Check '(1) a rehearsal of the declared release takes its numeric version' ($r.Failures.Count -eq 0 -and $r.Compared -eq 2) "compared $($r.Compared); $($r.Failures -join '; ')"
+    $r = Compare-Release 'go.Widget' $base $renamedInternal '1.26.11.1'
+    Check '(2) the renamed assembly missing a public member reads red and names it, its rule and its baseline asset' (
+        $r.Failures.Count -eq 1 -and $r.Failures[0].Contains('Fixture.Widget.Instance') -and $r.Failures[0].Contains('CP0002') -and
+        $r.Failures[0].Contains($lib) -and $r.Failures[0].Contains($goLib) -and $r.Compared -eq 2) "compared $($r.Compared); $($r.Failures -join '; ')"
+    # 1.26.11.1 also announces the promoted-forwarder move: its entries name the BASELINE asset on both sides
+    # (lib/net10.0/bufio.dll), and must still cover the break once the current asset is go.bufio.dll.
+    $r = Compare-Release 'go.Widget' $base $renamedInternal '1.26.11.1' $suppressed
+    Check '(2) a suppression naming the baseline asset covers the renamed asset''s announced break' ($r.Failures.Count -eq 0 -and $r.Compared -eq 2) "compared $($r.Compared); $($r.Failures -join '; ')"
+    $r = Compare-Release 'go.Widget' $base $renamed '1.26.11.2'
+    Check '(3) the rename for a release the guard does not declare reads red, each asset named with the declared release' (
+        $r.Failures.Count -eq 2 -and @($r.Failures | Where-Object { $_.Contains('missing') -and $_.Contains('1.26.11.1') }).Count -eq 2 -and (RenamedCount $r) -eq 0) "renamed $(RenamedCount $r); $($r.Failures -join '; ')"
+    $r = Compare-Release 'go.Widget' $base $renamed '1.26.10.4'
+    Check '(3) 1.26.10.4, the release the rename was planned for, never ships (the owner: ".4 ships as 1.26.11.1"), so it is not declared: red' (
+        $r.Failures.Count -eq 2 -and @($r.Failures | Where-Object { $_.Contains('missing') -and $_.Contains('1.26.11.1') }).Count -eq 2 -and (RenamedCount $r) -eq 0) "renamed $(RenamedCount $r); $($r.Failures -join '; ')"
+    $r = Compare-Release 'go.Widget' $base $renamed ''
+    Check '(3) and with no release named at all (nugetgo-pack.ps1''s call)' (
+        $r.Failures.Count -eq 2 -and @($r.Failures | Where-Object { $_.Contains('missing') -and $_.Contains('1.26.11.1') }).Count -eq 2 -and (RenamedCount $r) -eq 0) "$($r.Failures -join '; ')"
+    $r = Compare-Release 'go.Widget' $renamed $renamed '1.26.11.2'
+    Check '(3) a later release, whose baseline already ships go.Widget.dll, compares path to path: the map is inert' (
+        $r.Failures.Count -eq 0 -and $r.Compared -eq 2 -and (RenamedCount $r) -eq 0) "compared $($r.Compared); $($r.Failures -join '; ')"
+    $r = Compare-Release 'go.Widget' $base $renamedNoLinux '1.26.11.1'
+    Check '(4) a baseline asset with neither its own path nor the renamed one reads red, naming both; the other is compared' (
+        $r.Failures.Count -eq 1 -and $r.Failures[0].Contains($linux) -and $r.Failures[0].Contains($goLinux) -and $r.Failures[0].Contains('missing') -and $r.Compared -eq 1) "compared $($r.Compared); $($r.Failures -join '; ')"
+    $r = Compare-Release 'go.Widget' $base $renamedFileOnly '1.26.11.1'
+    Check '(4) a file at the renamed path whose assembly identity is not the package ID reads red, naming the identity' (
+        $r.Failures.Count -eq 1 -and $r.Failures[0].Contains($goLib) -and $r.Failures[0].Contains('identity') -and $r.Failures[0].Contains("'Widget'") -and $r.Compared -eq 1) "compared $($r.Compared); $($r.Failures -join '; ')"
+    # go.testing shipped testing_package.dll: its rename is to the package ID, not to go.<old name>.
+    $testingShape = New-Package 'renamed-testing-shape' @{ 'lib/net10.0/Widget_package.dll' = 'widget-base.dll' }
+    $r = Compare-Release 'go.Widget' $testingShape (New-Package 'renamed-lib-only' @{ $goLib = 'gowidget-base.dll' }) '1.26.11.1'
+    Check '(4) the target is the package ID (go.testing shipped testing_package.dll): green' ($r.Failures.Count -eq 0 -and $r.Compared -eq 1) "compared $($r.Compared); $($r.Failures -join '; ')"
+    foreach ($otherId in 'fixture.widget', 'nugetgo.widget', 'go.lib', 'go.gen') {
+        # The current package carries <dir>/<id>.dll, the shape the map looks for, so only the id can keep it out.
+        $other = New-Package "renamed-$otherId" @{ "lib/net10.0/$otherId.dll" = 'gowidget-base.dll'; "runtimes/linux-x64/lib/net10.0/$otherId.dll" = 'gowidget-base.dll' }
+        $r = Compare-Release $otherId $base $other '1.26.11.1'
+        Check "(5) the map does not apply to $otherId under the declaration: each asset missing, nothing renamed" (
+            $r.Failures.Count -eq 2 -and @($r.Failures | Where-Object { $_.Contains('missing') -and -not $_.Contains('identity') }).Count -eq 2 -and
+            (RenamedCount $r) -eq 0) "renamed $(RenamedCount $r); $($r.Failures -join '; ')"
+    }
+    $module = [System.IO.File]::ReadAllText((Join-Path $PSScriptRoot 'GoApiCompat.psm1'))
+    Check 'the guard passes the release it stands for to each package''s comparison' ($module -match 'Test-GoApiCompatPackage [^\r\n]*-ReleaseVersion') 'Invoke-GoApiCompatGuard does not pass -ReleaseVersion'
+
     Write-Host 'the suppression file format'
     $pkgMode = New-Suppressions 'pkgmode' @(Entry 'CP0002' 'F:Fixture.Widget.Instance' $lib '<IsBaselineSuppression>true</IsBaselineSuppression>')
     $threw = $false; try { Read-GoApiCompatSuppressions $pkgMode | Out-Null } catch { $threw = $_.Exception.Message.Contains('package-mode') }
@@ -216,20 +284,67 @@ try {
     Check 'a new package has no baseline' ($null -eq (Get-GoApiCompatBaselineVersion @() '1.26.10.3')) 'a baseline from nothing'
     Check 'a module revision takes its own module version''s previous revision' ((Get-GoApiCompatBaselineVersion @('1.0.300', '1.0.300.1', '1.0.300.2', '1.0.301') '1.0.300.3') -ceq '1.0.300.2') "$(Get-GoApiCompatBaselineVersion @('1.0.300', '1.0.300.1', '1.0.300.2', '1.0.301') '1.0.300.3')"
 
+    # THE PATCH HOP (COORD 20261113T061237Z, approving R's 01:10Z finding). 1.26.11.1 is the first release ever to cross a
+    # Go PATCH release, and under the first-three rule no 1.26.11.x is published, so every go.* package had no baseline:
+    # the guard compared nothing and read CLEAN, and the OQ4 rename and the promoted-forwarder move would have shipped
+    # unchecked against 1.26.10.3. A standard-library package's line is the Go MINOR (the break floor's line,
+    # Test-GoBreakFloor); a nugetgo module revision keeps the first three numbers, since a module version may break.
+    Write-Host 'a standard-library package''s baseline is the last published revision on its Go minor; a module''s keeps its version'
+    $minorTakes = (Get-Command Get-GoApiCompatBaselineVersion).Parameters.ContainsKey('Line')
+    function MinorBaseline([string[]]$Published, [string]$Current) {
+        if (-not $minorTakes) { return '<no -Line>' }
+        Get-GoApiCompatBaselineVersion -Published $Published -Current $Current -Line Minor
+    }
+    Check 'a patch hop''s first release compares with the previous patch line''s last revision' ((MinorBaseline $published '1.26.11.1') -ceq '1.26.10.3') "$(MinorBaseline $published '1.26.11.1')"
+    Check 'and so does its rehearsal' ((MinorBaseline $published '1.26.11.1-ci.7') -ceq '1.26.10.3') "$(MinorBaseline $published '1.26.11.1-ci.7')"
+    Check 'a later revision on the new patch line compares with the one before it' ((MinorBaseline ($published + '1.26.11.1') '1.26.11.2') -ceq '1.26.11.1') "$(MinorBaseline ($published + '1.26.11.1') '1.26.11.2')"
+    Check 'the first release of a new Go minor still has no baseline' ($null -eq (MinorBaseline $published '1.27.0.0')) "$(MinorBaseline $published '1.27.0.0')"
+    Check 'the default stays the first three numbers (a module revision): no baseline across a patch' ($null -eq (Get-GoApiCompatBaselineVersion $published '1.26.11.1')) "$(Get-GoApiCompatBaselineVersion $published '1.26.11.1')"
+    $guardTakesLine = (Get-Command Invoke-GoApiCompatGuard).Parameters.ContainsKey('BaselineLine')
+    Check 'the guard takes the line rule from its caller' $guardTakesLine 'Invoke-GoApiCompatGuard has no -BaselineLine'
+    Check 'the guard passes the line rule to the baseline picker' ($module -match 'Get-GoApiCompatBaselineVersion [^\r\n]*-Line \$BaselineLine') 'Invoke-GoApiCompatGuard does not pass -Line $BaselineLine'
+    $pushText = [System.IO.File]::ReadAllText((Join-Path $repoRoot 'src/push-nuget.ps1'))
+    $packText = [System.IO.File]::ReadAllText((Join-Path $repoRoot 'src/tools/nugetgo/nugetgo-pack.ps1'))
+    $moveText = [System.IO.File]::ReadAllText((Join-Path $repoRoot 'src/tools/pushnuget/New-GoApiCompatMoveSuppressions.ps1'))
+    Check 'push-nuget.ps1 (the standard library) takes the Go-minor line' ($pushText.Contains('-BaselineLine Minor')) 'push-nuget.ps1 does not pass -BaselineLine Minor'
+    Check 'New-GoApiCompatMoveSuppressions.ps1 (the standard library) takes the Go-minor line' ($moveText.Contains('-Line Minor')) 'it does not pass -Line Minor'
+    Check 'nugetgo-pack.ps1 (a module revision) keeps the default' (-not $packText.Contains('-BaselineLine Minor')) 'nugetgo-pack.ps1 passes -BaselineLine Minor'
+    # The arm that would have caught it: no go.* package compared, while some go.* package has a published revision on
+    # the release's Go minor below the release. That is a picker on the wrong line, never a first release.
+    $coverage = Get-Command Test-GoApiCompatBaselineCoverage -ErrorAction SilentlyContinue
+    function Coverage([int]$n, [string[]]$minor) {
+        if (-not $coverage) { return @('<no Test-GoApiCompatBaselineCoverage>') }
+        @(Test-GoApiCompatBaselineCoverage -PackagesCompared $n -MinorReleased $minor)
+    }
+    $f = @(Coverage 0 @('go.lib', 'go.fmt'))
+    Check 'no go.* package compared while the minor has a published release reads red, naming them' ($f.Count -eq 1 -and $f[0].Contains('go.lib') -and $f[0].Contains('go.fmt')) ($f -join '; ')
+    Check 'a guard that compared packages is not red here' ((Coverage 3 @('go.lib')).Count -eq 0) ((Coverage 3 @('go.lib')) -join '; ')
+    Check 'a first release of a minor (nothing published on it) is not red here' ((Coverage 0 @()).Count -eq 0) ((Coverage 0 @()) -join '; ')
+    Check 'a module (not go.*) is not read by this arm' ((Coverage 0 @('nugetgo.widget')).Count -eq 0) ((Coverage 0 @('nugetgo.widget')) -join '; ')
+    Check 'the guard runs the coverage arm' ($module.Contains('Test-GoApiCompatBaselineCoverage -PackagesCompared')) 'Invoke-GoApiCompatGuard does not call it'
+
     # Any release after 1.26.10.3 compares with 1.26.10.3, which already carries B3's break, so its entries match
     # nothing there and the guard refuses them (REVIEW-go-break-floor.md, item 4). They were deleted when 1.26.10.3 was
     # published (C2, 2026-11-10: every pre-publish pack on master refused on them, release-smoke 42720953059), with the
     # file, as its header said; the record copy stays at docs/phase4/data/binary-compat/. A later announced break adds
-    # the file back, so the bound stays: at most B3's 12, citing B3 while it holds any.
-    Write-Host 'golib carries at most B3''s announced break, and nothing unannounced'
+    # the file back, so the bound stays.
+    # Wall E (COORD 2026-11-20T13:50:29Z and 14:03:02Z) is that later break: the .5 release makes every Go variadic
+    # parameter go.variadic<T>, and golib's file carries its 38 generated entries (the 36 Invoke and BeginInvoke of the
+    # variadic Action and Func families, slice<T>'s spread property by its getter, and ISlice<T>'s added spread
+    # property). The bound is B3's 12 or wall E's
+    # 38, whichever break the file announces, and the file cites it while it holds any entry.
+    Write-Host 'golib carries at most its announced break (B3, or wall E), and nothing unannounced'
     $golib = Join-Path $repoRoot 'src/core/golib/CompatibilitySuppressions.xml'
     $entries = @()
     if (Test-Path -LiteralPath $golib) { $entries = @(Read-GoApiCompatSuppressions $golib) }
-    Check 'golib''s suppression file carries at most the 12 B3 entries' ($entries.Count -le 12) "$($entries.Count) entries"
-    Check 'every entry names golib''s lib/ asset' (@($entries | Where-Object { $_.Asset -cne 'lib/net10.0/golib.dll' }).Count -eq 0) 'an entry names another asset'
     $text = ''
     if (Test-Path -LiteralPath $golib) { $text = [System.IO.File]::ReadAllText($golib) }
-    Check 'the file cites B3 and batch 231 while it carries any entry' ($entries.Count -eq 0 -or ($text.Contains('B3') -and $text.Contains('batch 231'))) 'no citation'
+    $b3 = $text.Contains('B3') -and $text.Contains('batch 231')
+    $wallE = $text.Contains('variadic retype') -and $text.Contains('2026-11-20T13:50:29Z')
+    Check 'golib''s suppression file carries at most the 12 B3 entries or the 38 wall E entries, by the break it cites' (
+        $entries.Count -eq 0 -or ($b3 -and $entries.Count -le 12) -or ($wallE -and $entries.Count -le 38)) "$($entries.Count) entries; cites B3 $b3, wall E $wallE"
+    Check 'every entry names golib''s lib/ asset' (@($entries | Where-Object { $_.Asset -cne 'lib/net10.0/golib.dll' }).Count -eq 0) 'an entry names another asset'
+    Check 'the file cites B3 and batch 231, or wall E and its ruling, while it carries any entry' ($entries.Count -eq 0 -or $b3 -or $wallE) 'no citation'
 
     # A package id cannot be turned back into its directory: go.vendor.golang.org.x.crypto.cryptobyte lives in
     # vendor/golang.org/x/crypto/cryptobyte, and the reverse mapping looked in vendor/golang/org/... (the whole-surface
@@ -249,41 +364,139 @@ try {
     $real = Get-GoApiCompatSuppressionMap (Join-Path $repoRoot 'src/core')
     $onDisk = @(Get-ChildItem -LiteralPath (Join-Path $repoRoot 'src/core') -Recurse -File -Filter 'CompatibilitySuppressions.xml')
     Check 'every suppression file in the tree is mapped by its package id' ($real.Count -eq $onDisk.Count) "$($real.Count) mapped of $($onDisk.Count) on disk; keys: $(@($real.Keys | Sort-Object) -join ', ')"
-    # Deleted with golib's when 1.26.10.3 was published; a later break re-adds it under the same bound.
-    $cb = @()
-    if ($real.ContainsKey('go.vendor.golang.org.x.crypto.cryptobyte')) { $cb = @(Read-GoApiCompatSuppressions $real['go.vendor.golang.org.x.crypto.cryptobyte']) }
-    Check 'vendored cryptobyte carries at most batch 235''s 5 entries, and cites the batch while it carries any' (
-        $cb.Count -le 5 -and ($cb.Count -eq 0 -or [System.IO.File]::ReadAllText($real['go.vendor.golang.org.x.crypto.cryptobyte']).Contains('batch 235'))) "$($cb.Count) entries"
 
-    # 1.26.10.4 announces one break: every struct's promoted-method forwarders left the package class for a class of
-    # the struct's own (docs/phase4/DESIGN-promoted-forwarder-placement.md; the owner's ruling, 2026-11-10). Its entries
-    # are GENERATED from the packed assemblies and their 1.26.10.3 baselines (New-GoApiCompatMoveSuppressions.ps1 over
-    # the pack rehearsal of 2026-11-10: master ae69e4ce74 and the seat), one CP0002 per moved public forwarder per
-    # asset: 900 in these 20 files. The bound is those counts and no other file. Each header says when its file goes:
-    # once 1.26.10.4 is published, the release after it compares with 1.26.10.4 and the entries match nothing.
-    Write-Host 'the tree carries at most the promoted-forwarder move''s generated entries'
-    $moveCaps = [ordered]@{
-        'go.archive.zip' = 14; 'go.bufio' = 4; 'go.crypto.internal.fips140.aes' = 2; 'go.debug.dwarf' = 20;
-        'go.debug.macho' = 4; 'go.encoding.binary' = 18; 'go.encoding.gob' = 10; 'go.go.types' = 232; 'go.image' = 4;
-        'go.internal.abi' = 119; 'go.internal.poll' = 6; 'go.internal.reflectlite' = 6;
-        'go.internal.runtime.gc.internal.gen' = 74; 'go.internal.trace' = 16; 'go.net' = 240; 'go.net.textproto' = 9;
-        'go.reflect' = 14; 'go.runtime' = 10; 'go.text.template.parse' = 96;
-        'go.vendor.golang.org.x.net.dns.dnsmessage' = 2
+    # 1.26.11.1 announced three breaks (docs/NEWS.md, 1.26.11.1, Upgrading): the moves into [GoPromotedHost] and
+    # [GoMethodHost] classes, the Delta renames (OQ2) and the dropped value clones. Their entries, generated by
+    # New-GoApiCompatMoveSuppressions.ps1 (13,236 in 230 files, each bounded here by a per-package cap), were deleted
+    # once 1.26.11.1 was published (COORD 2026-11-20T14:03:17Z), as each file's header said: every later release
+    # compares with 1.26.11.1, where those members are already gone, and the guard refuses an entry that matches
+    # nothing. The files and their caps are in the history at 429b8fccb4. A later announced break adds its files back
+    # with its own bound here.
+    # Wall E is that break (the .5 release; COORD 2026-11-20T13:50:29Z, 14:03:02Z): a Go variadic parameter is
+    # go.variadic<T>, not System.Span<T>. Its entries are GENERATED (New-GoApiCompatMoveSuppressions.ps1, the variadic
+    # tail kind, over the wall E cut's release-smoke pack, run 44762759389): a CP0002 per changed method per asset (a
+    # delegate's Invoke and BeginInvoke among them, a spread property by its getter), and a CP0006 per interface member:
+    # 393 in 57 files, golib's 38 bounded above and these 355 in 56. Each header says when its file goes: once the .5
+    # release is published, the release after it compares with .5 and the entries match nothing.
+    Write-Host 'the tree carries at most the wall E break''s generated entries outside golib'
+    $variadicCaps = [ordered]@{
+        'go.cmp' = 1; 'go.crypto.ed25519' = 2; 'go.crypto.internal.boring' = 1; 'go.crypto.internal.cryptotest' = 1;
+        'go.crypto.internal.fips140.aes.gcm' = 1; 'go.crypto.x509.pkix' = 2; 'go.database.sql' = 24;
+        'go.debug.macho' = 1; 'go.debug.pe' = 1; 'go.encoding.asn1' = 2; 'go.encoding.json' = 1; 'go.encoding.xml' = 3;
+        'go.errors' = 1; 'go.fmt' = 29; 'go.go.doc' = 2; 'go.go.internal.gccgoimporter' = 2; 'go.go.scanner' = 1;
+        'go.go.token' = 1; 'go.go.types' = 1; 'go.html.template' = 8; 'go.image.color' = 1; 'go.internal.bisect' = 1;
+        'go.internal.fmtsort' = 1; 'go.internal.profile' = 2; 'go.internal.runtime.gc.internal.gen' = 1;
+        'go.internal.testenv' = 18; 'go.internal.trace.internal.testgen' = 6; 'go.io' = 2; 'go.log' = 18;
+        'go.log.slog' = 40; 'go.log.slog.internal.buffer' = 1; 'go.math.big.internal.asmgen' = 8; 'go.net' = 24;
+        'go.net.textproto' = 5; 'go.net.url' = 3; 'go.os.exec' = 12; 'go.os.signal' = 4; 'go.path' = 1;
+        'go.path.filepath' = 6; 'go.reflect' = 1; 'go.runtime.pprof' = 6; 'go.runtime.trace' = 1; 'go.slices' = 3;
+        'go.sort' = 3; 'go.strings' = 1; 'go.syscall' = 12; 'go.testing' = 66; 'go.testing.fstest' = 1;
+        'go.text.template' = 8; 'go.text.template.parse' = 3; 'go.unicode' = 2;
+        'go.vendor.golang.org.x.crypto.cryptobyte' = 1; 'go.vendor.golang.org.x.net.idna' = 1;
+        'go.vendor.golang.org.x.text.transform' = 1; 'go.vendor.golang.org.x.text.unicode.bidi' = 4;
+        'go.vendor.golang.org.x.text.unicode.norm' = 2
     }
     $capTotal = 0
-    foreach ($cap in $moveCaps.Values) { $capTotal += $cap }
-    Check 'the caps are the generator''s 900 entries in 20 files' ($capTotal -eq 900 -and $moveCaps.Count -eq 20) "$capTotal in $($moveCaps.Count)"
-    $known = @('go.lib', 'go.vendor.golang.org.x.crypto.cryptobyte') + @($moveCaps.Keys)
+    foreach ($cap in $variadicCaps.Values) { $capTotal += $cap }
+    Check 'the caps are the generator''s 355 entries in 56 files' ($capTotal -eq 355 -and $variadicCaps.Count -eq 56) "$capTotal in $($variadicCaps.Count)"
+    # D (docs/ConversionStrategies-Reference/struct-types.md, "Every defined func type declares its own delegate")
+    # announces the next break: every defined func type is a delegate of its own, where it was its underlying Action or
+    # Func, so each exported member whose signature names one changes its signature. Release-smoke's pack of the D seat
+    # (54af90e94e, run 45137204259) read 94 failures in 21 packages against 1.26.11.1, all CP0002 but one CP0006; the
+    # entries were generated asset by asset by apicompat's generate-suppression-file option over that feed, one per failure.
+    # The bound is those counts and no other file. Each header says when its file goes: once the release that ships D
+    # is published, the release after it compares with that release and the entries match nothing.
+    Write-Host 'the tree carries at most D''s generated entries outside golib'
+    $retypeCaps = [ordered]@{
+        'go.archive.zip' = 10; 'go.bufio' = 2; 'go.context' = 6; 'go.crypto.internal.cryptotest' = 5; 'go.go.ast' = 5;
+        'go.go.doc' = 2; 'go.go.importer' = 2; 'go.go.internal.gccgoimporter' = 3; 'go.go.scanner' = 2;
+        'go.go.types' = 6; 'go.internal.coverage.encodecounter' = 2; 'go.internal.profile' = 4;
+        'go.internal.testhash' = 2; 'go.internal.trace.traceviewer' = 2; 'go.io.fs' = 1; 'go.os.signal' = 1;
+        'go.path.filepath' = 12; 'go.vendor.golang.org.x.crypto.cryptobyte' = 5;
+        'go.vendor.golang.org.x.net.idna' = 11; 'go.vendor.golang.org.x.net.nettest' = 6;
+        'go.vendor.golang.org.x.text.unicode.bidi' = 5
+    }
+    $capTotal = 0
+    foreach ($cap in $retypeCaps.Values) { $capTotal += $cap }
+    Check 'the caps are D''s 94 entries in 21 files' ($capTotal -eq 94 -and $retypeCaps.Count -eq 21) "$capTotal in $($retypeCaps.Count)"
+    # Both breaks ship in .5 against 1.26.11.1, so a package both reach carries one file holding both generators'
+    # entries, de-duplicated (a member both change is removed from the baseline once, and both name it alike): its
+    # cap is the two counts added, and it cites both rulings.
+    $known = @('go.lib') + @($variadicCaps.Keys) + @($retypeCaps.Keys | Where-Object { -not $variadicCaps.Contains($_) })
+    # The record rename (docs/ConversionStrategies-Reference/shadowing.md): a Go type named record is spelled Delta-record
+    # (record begins a C# member as a record declaration), so net/http/fcgi's method holder lost its old name. One CP0001,
+    # the one failure release-smoke read on the train 12 union (417fd87146, run 45583774592) against 1.26.11.1; it goes
+    # once .5 is published, as the other .5 files do. The ASCII spelling of the target: tee is [char]0x1D1B.
+    $known += 'go.net.http.fcgi'
+    if ($real.Contains('go.net.http.fcgi')) {
+        $fcgiRead = @(Read-GoApiCompatSuppressions $real['go.net.http.fcgi'])
+        $fcgiTarget = 'T:go.net.http.fcgi' + [char]0x1D1B + 'record'
+        $fcgiText = [System.IO.File]::ReadAllText($real['go.net.http.fcgi'])
+        Check 'fcgi carries only the record rename''s CP0001 and cites its section' (
+            $fcgiRead.Count -eq 1 -and $fcgiRead[0].DiagnosticId -ceq 'CP0001' -and $fcgiRead[0].Target -ceq $fcgiTarget -and
+            $fcgiText.Contains('shadowing.md')) "$($fcgiRead.Count) entries: $(@($fcgiRead | ForEach-Object { "$($_.DiagnosticId) $($_.Target)" }) -join '; ')"
+    }
+    # Range over a function as a call (docs/ConversionStrategies-Reference/labels-and-loop-variables.md): a pointer
+    # receiver that a lowered loop's body uses takes the box form, so net/http/httptest's (*ResponseRecorder).Result lost
+    # its ref form. One CP0002, the one failure the pinned tool read for the assembly against 1.26.11.1 (COORD
+    # 2026-11-29T07:19:52Z); it goes once .5 is published, as the other .5 files do. Tee is [char]0x1D1B.
+    $known += 'go.net.http.httptest'
+    if ($real.Contains('go.net.http.httptest')) {
+        $recorderRead = @(Read-GoApiCompatSuppressions $real['go.net.http.httptest'])
+        $recorderTarget = 'M:go.net.http.httptest' + [char]0x1D1B + 'ResponseRecorder.Result(go.net.http.httptest_package.ResponseRecorder@)'
+        $recorderText = [System.IO.File]::ReadAllText($real['go.net.http.httptest'])
+        Check 'httptest carries only the box-form receiver''s CP0002 and cites its section' (
+            $recorderRead.Count -eq 1 -and $recorderRead[0].DiagnosticId -ceq 'CP0002' -and $recorderRead[0].Target -ceq $recorderTarget -and
+            $recorderText.Contains('labels-and-loop-variables.md')) "$($recorderRead.Count) entries: $(@($recorderRead | ForEach-Object { "$($_.DiagnosticId) $($_.Target)" }) -join '; ')"
+    }
+    # D6 (docs/phase4/DESIGN-darwin-arm64-flavour.md section 3): osx-arm64 ships the darwin/arm64 flavour, where it
+    # shipped the darwin/amd64 flavour's bytes, so every public member darwin/amd64 declares and darwin/arm64 does not
+    # leaves the osx-arm64 asset. The D6 census (P5, 2026-11-27, at 4a56f17a3a: the 20 packages with an arch folder built
+    # at both arches and compared, a negative control of os, net and time at zero) read 33 such breaks in 5 packages; P2,
+    # the floor's owner, ruled them suppressed one per break, CP0001 for the two whole-type removals (P2 inbox reply
+    # 2026-11-27T20:49:08Z). Each entry names the osx-arm64 asset and no other, and each file says it goes once the
+    # release that ships D6 is published. go.syscall also carries wall E's entries, so its cap is the two counts added.
+    Write-Host 'the tree carries at most the D6 census''s osx-arm64 entries'
+    $darwinArmCaps = [ordered]@{
+        'go.internal.cpu' = 3; 'go.internal.runtime.gc.scan' = 4; 'go.internal.runtime.startlinetest' = 1;
+        'go.runtime.race.internal.amd64v1' = 1; 'go.syscall' = 24
+    }
+    $capTotal = 0
+    foreach ($cap in $darwinArmCaps.Values) { $capTotal += $cap }
+    Check 'the caps are the D6 census''s 33 entries in 5 files' ($capTotal -eq 33 -and $darwinArmCaps.Count -eq 5) "$capTotal in $($darwinArmCaps.Count)"
+    $known += @($darwinArmCaps.Keys | Where-Object { $known -cnotcontains $_ })
+    $darwinArmAsset = { param($id) "runtimes/osx-arm64/lib/net10.0/$id.dll" }
+    $darwinArmOver = New-Object System.Collections.Generic.List[string]
+    foreach ($id in @($darwinArmCaps.Keys)) {
+        if (-not $real.Contains($id)) { $darwinArmOver.Add("$id carries no suppression file"); continue }
+        $read = @(Read-GoApiCompatSuppressions $real[$id])
+        $mine = @($read | Where-Object { $_.Asset -ceq (& $darwinArmAsset $id) -and $_.Target -notmatch 'System\.Span\{' })
+        if ($mine.Count -ne $darwinArmCaps[$id]) { $darwinArmOver.Add("$id has $($mine.Count) osx-arm64 entries outside wall E, not its $($darwinArmCaps[$id])") }
+        $kinds = @($mine | ForEach-Object { $_.DiagnosticId } | Sort-Object -Unique)
+        if (@($kinds | Where-Object { $_ -cnotin @('CP0001', 'CP0002') }).Count) { $darwinArmOver.Add("$id has an osx-arm64 entry of kind $($kinds -join ', ')") }
+        if (-not $variadicCaps.Contains($id) -and $read.Count -ne $mine.Count) { $darwinArmOver.Add("$id has $($read.Count - $mine.Count) entries that are not D6's") }
+        $text = [System.IO.File]::ReadAllText($real[$id])
+        if (-not ($text.Contains('DESIGN-darwin-arm64-flavour.md') -and $text.Contains('2026-11-27T20:49:08Z'))) { $darwinArmOver.Add("$id does not cite D6's section and P2's ruling") }
+    }
+    Check 'each D6 file holds exactly its census count of osx-arm64 entries, CP0001 or CP0002 only, and cites D6 and its ruling' ($darwinArmOver.Count -eq 0) ($darwinArmOver -join '; ')
     $other = @($real.Keys | Where-Object { $known -cnotcontains $_ } | Sort-Object)
     Check 'no other package carries a suppression file' ($other.Count -eq 0) ($other -join ', ')
+    $kinds = @('CP0002', 'CP0006')
     $over = New-Object System.Collections.Generic.List[string]
-    foreach ($id in @($real.Keys | Where-Object { $moveCaps.Contains($_) } | Sort-Object)) {
+    foreach ($id in @($real.Keys | Where-Object { $variadicCaps.Contains($_) -or $retypeCaps.Contains($_) } | Sort-Object)) {
+        $cap = 0
+        if ($variadicCaps.Contains($id)) { $cap += $variadicCaps[$id] }
+        if ($retypeCaps.Contains($id)) { $cap += $retypeCaps[$id] }
+        if ($darwinArmCaps.Contains($id)) { $cap += $darwinArmCaps[$id] }
         $read = @(Read-GoApiCompatSuppressions $real[$id])
-        if ($read.Count -gt $moveCaps[$id]) { $over.Add("$id has $($read.Count) entries, over its $($moveCaps[$id])") }
-        if (@($read | Where-Object { $_.DiagnosticId -cne 'CP0002' }).Count) { $over.Add("$id has an entry that is not CP0002") }
-        if (-not [System.IO.File]::ReadAllText($real[$id]).Contains('DESIGN-promoted-forwarder-placement.md')) { $over.Add("$id does not cite the design note") }
+        if ($read.Count -gt $cap) { $over.Add("$id has $($read.Count) entries, over its $cap") }
+        $foreign = @($read | Where-Object { $kinds -cnotcontains $_.DiagnosticId } | ForEach-Object { $_.DiagnosticId } | Sort-Object -Unique)
+        if ($foreign.Count) { $over.Add("$id has an entry neither generator writes: $($foreign -join ', ')") }
+        $text = [System.IO.File]::ReadAllText($real[$id])
+        if ($variadicCaps.Contains($id) -and -not ($text.Contains('2026-11-20T13:50:29Z') -and $text.Contains('New-GoApiCompatMoveSuppressions.ps1'))) { $over.Add("$id does not cite the wall E ruling and its generator") }
+        if ($retypeCaps.Contains($id) -and -not ($text.Contains('struct-types.md') -and $text.Contains('generate-suppression-file option'))) { $over.Add("$id does not cite D's section and how it was generated") }
     }
-    Check 'each file holds at most its generated count, CP0002 only, and cites the design note' ($over.Count -eq 0) ($over -join '; ')
+    Check 'each file holds at most its generated count (both counts where both breaks reach it), only CP0002 and CP0006, and cites each break that reaches it' ($over.Count -eq 0) ($over -join '; ')
 
     # The break floor (DESIGN-go-break-floor.md section 4): go.lib's targets fail a consumer's build for a package built
     # below $(GoBreakFloor), and push-nuget refuses a release whose floor disagrees with its suppression files. Once the
@@ -375,6 +588,90 @@ try {
         Check 'a version that does not parse counts as below' ((PackFloorFailures (Pack 'unknown' @('go.lib')) '1.26.10.4').Count -eq 1) 'it passed'
         Check 'a floor that does not parse reads red' ((PackFloorFailures $rehearsal '').Count -eq 1 -and (PackFloorFailures $rehearsal 'x').Count -eq 1) 'it passed'
     }
+
+    # A MODULE'S BASELINE BELOW THE BREAK FLOOR (W-ng-apicompat, COORD 20261119T230653Z, option A). The 1.26.11.1 wave
+    # rebuilds every module on go.* 1.26.11.1, and the guard compared each with its previous revision, built on
+    # 1.26.10.3: hashset rev 6 refused on 56 CP0002 (every method moved to its type's holder class) and uuid rev 4 on
+    # 65 CP0002 and 4 CP0001. go.lib 1.26.11.1's floor refuses that baseline to every consumer (GO2CS3002), so its
+    # surface binds nobody: a baseline whose go.lib range starts below the CURRENT floor is reported and not compared.
+    # A baseline at the floor is compared and refuses as before, and a go.lib range that cannot be read refuses.
+    Write-Host 'a module baseline built below the break floor is reported, not compared; at the floor it is compared'
+    $baselineFloor = Get-Command Test-GoApiCompatBaselineFloor -ErrorAction SilentlyContinue
+    Check 'the module exports Test-GoApiCompatBaselineFloor' ([bool]$baselineFloor) 'not exported'
+    function Nuspec([string[]]$Dependencies) {
+        $deps = ($Dependencies | ForEach-Object { "<dependency $_ exclude=`"Build,Analyzers`" />" }) -join ''
+        # The comma keeps the byte[] whole: a function's output is enumerated, and New-Package reads only a byte[] as bytes.
+        ,[System.Text.Encoding]::UTF8.GetBytes("<?xml version=`"1.0`" encoding=`"utf-8`"?><package xmlns=`"http://schemas.microsoft.com/packaging/2013/05/nuspec.xsd`"><metadata><id>fixture.widget</id><version>1.0.300.2</version><dependencies><group targetFramework=`"net10.0`">$deps</group></dependencies></metadata></package>")
+    }
+    function FloorPackage([string]$Name, [string[]]$Dependencies) {
+        New-Package $Name @{ $lib = 'widget-base.dll'; 'fixture.widget.nuspec' = (Nuspec $Dependencies) }
+    }
+    function BaselineFloor([string]$Package, [string]$Floor) {
+        if (-not $baselineFloor) { return [pscustomobject]@{ Skip = $false; Line = $null; Failure = '<no Test-GoApiCompatBaselineFloor>' } }
+        Test-GoApiCompatBaselineFloor -Baseline $Package -BaselineVersion '1.0.300.2' -Floor $Floor
+    }
+    function Compared($r) { -not $r.Skip -and -not $r.Failure }
+    function Refused($r, [string]$fragment) { -not $r.Skip -and $r.Failure -and $r.Failure.Contains($fragment) }
+    $below = FloorPackage 'floor-below' @('id="go.fmt" version="[1.26.11.1, 1.27.0)"', 'id="go.lib" version="[1.26.10.3, 1.27.0)"')
+    $atFloor = FloorPackage 'floor-at' @('id="go.lib" version="[1.26.11.1, 1.27.0)"')
+
+    $r = BaselineFloor $below '1.26.11.1'
+    Check 'a baseline built on go.* 1.26.10.3 is skipped under the floor 1.26.11.1' ($r.Skip -and -not $r.Failure) "skip $($r.Skip); $($r.Failure)"
+    Check 'the skip line names the baseline, the floor and the go.lib range, and says it was not compared' (
+        $r.Line -ceq 'baseline 1.0.300.2 built below the break floor 1.26.11.1 (go.lib [1.26.10.3, 1.27.0)): not compared (reported, not gated)') "$($r.Line)"
+    Check 'the floor reads go.lib, not the first go.* dependency' ($r.Line -and $r.Line.Contains('[1.26.10.3,')) "$($r.Line)"
+    $r = BaselineFloor $atFloor '1.26.11.1'
+    Check 'a baseline built at the floor is compared' (Compared $r) "skip $($r.Skip); $($r.Failure)"
+    $r = BaselineFloor (FloorPackage 'floor-above' @('id="go.lib" version="[1.26.11.2, 1.27.0)"')) '1.26.11.1'
+    Check 'a baseline built above the floor is compared' (Compared $r) "skip $($r.Skip); $($r.Failure)"
+    $r = BaselineFloor (FloorPackage 'floor-pre' @('id="go.lib" version="[1.26.11.1-ci.4, 1.27.0)"')) '1.26.11.1'
+    Check 'a prerelease lower bound reads as its release, as go.lib.targets reads it: at the floor, compared' (Compared $r) "skip $($r.Skip); $($r.Failure)"
+    $r = BaselineFloor (FloorPackage 'floor-bare' @('id="go.lib" version="1.26.10.3"')) '1.26.11.1'
+    Check 'a bare minimum version is an inclusive lower bound: below the floor, skipped' ($r.Skip -and -not $r.Failure) "skip $($r.Skip); $($r.Failure)"
+    $r = BaselineFloor (FloorPackage 'floor-case' @('id="Go.Lib" version="[1.26.10.3, 1.27.0)"')) '1.26.11.1'
+    Check 'the go.lib id is matched ignoring case, as NuGet matches ids' ($r.Skip -and -not $r.Failure) "skip $($r.Skip); $($r.Failure)"
+
+    Write-Host 'THE NEGATIVE CONTROL: an at-floor baseline is compared, and a planted removal still refuses'
+    $plantedRemoval = New-Package 'floor-internal' @{ $lib = 'widget-internal.dll' }
+    $r = Compare-Fixture $atFloor $plantedRemoval $null
+    Check 'the at-floor baseline against a member made internal reads red, naming it' (
+        $r.Failures.Count -eq 1 -and $r.Failures[0].Contains('Fixture.Widget.Instance') -and $r.Failures[0].Contains('CP0002') -and $r.Compared -eq 1) "compared $($r.Compared); $($r.Failures -join '; ')"
+    $r = Compare-Fixture $atFloor $atFloor $null
+    Check 'restored, it reads green' ($r.Failures.Count -eq 0 -and $r.Compared -eq 1) "compared $($r.Compared); $($r.Failures -join '; ')"
+
+    Write-Host 'a baseline the floor cannot read refuses, never skips'
+    $r = BaselineFloor (FloorPackage 'floor-nolib' @('id="go.fmt" version="[1.26.10.3, 1.27.0)"')) '1.26.11.1'
+    Check 'a nuspec with no go.lib dependency refuses' (Refused $r 'no go.lib dependency') "skip $($r.Skip); $($r.Failure)"
+    $r = BaselineFloor (FloorPackage 'floor-excl' @('id="go.lib" version="(1.26.10.3, 1.27.0)"')) '1.26.11.1'
+    Check 'an exclusive lower bound refuses' (Refused $r '(1.26.10.3, 1.27.0)') "skip $($r.Skip); $($r.Failure)"
+    $r = BaselineFloor (FloorPackage 'floor-garbled' @('id="go.lib" version="latest"')) '1.26.11.1'
+    Check 'a range that does not parse refuses' (Refused $r "'latest'") "skip $($r.Skip); $($r.Failure)"
+    $r = BaselineFloor (FloorPackage 'floor-noversion' @('id="go.lib"')) '1.26.11.1'
+    Check 'a go.lib dependency with no version refuses' (Refused $r "''") "skip $($r.Skip); $($r.Failure)"
+    $r = BaselineFloor (FloorPackage 'floor-two' @('id="go.lib" version="[1.26.11.1, 1.27.0)"', 'id="go.lib" version="junk"')) '1.26.11.1'
+    Check 'one unreadable go.lib range among several refuses' (Refused $r "'junk'") "skip $($r.Skip); $($r.Failure)"
+    $r = BaselineFloor (New-Package 'floor-nonuspec' @{ $lib = 'widget-base.dll' }) '1.26.11.1'
+    Check 'a baseline with no nuspec refuses' (Refused $r 'nuspec') "skip $($r.Skip); $($r.Failure)"
+    foreach ($bad in @('', '1.26.11', 'x')) {
+        $r = BaselineFloor $below $bad
+        Check "a floor of '$bad' refuses, never skips" (Refused $r 'break floor') "skip $($r.Skip); $($r.Failure)"
+    }
+
+    Write-Host 'the guard and the module pack run it'
+    $guardTakesFloor = (Get-Command Invoke-GoApiCompatGuard).Parameters.ContainsKey('BreakFloor')
+    Check 'the guard takes the break floor from its caller' $guardTakesFloor 'Invoke-GoApiCompatGuard has no -BreakFloor'
+    $floorAt = $module.IndexOf('Test-GoApiCompatBaselineFloor -Baseline')
+    $compareAt = $module.IndexOf('$result = Test-GoApiCompatPackage')
+    Check 'the guard judges the baseline against the floor before it compares' ($floorAt -ge 0 -and $compareAt -gt $floorAt) "floor at $floorAt, compare at $compareAt"
+    Check 'the guard returns the baselines it did not compare' ($module.Contains('BelowFloor = @($belowFloor)')) 'no BelowFloor in the result'
+    $packText = [System.IO.File]::ReadAllText((Join-Path $repoRoot 'src/tools/nugetgo/nugetgo-pack.ps1'))
+    Check 'nugetgo-pack.ps1 reads the floor from the go.lib it restored' ($packText -match '\$breakFloor = Get-GoBreakFloor ') 'no floor read'
+    Check 'nugetgo-pack.ps1 passes the floor to the guard' ($packText -match 'Invoke-GoApiCompatGuard [^\r\n]*-BreakFloor \$breakFloor') 'no -BreakFloor'
+    Check 'nugetgo-pack.ps1 reports a baseline below the floor' ($packText.Contains('$apiCompat.BelowFloor')) 'no report'
+    $pushText = [System.IO.File]::ReadAllText((Join-Path $repoRoot 'src/push-nuget.ps1'))
+    Check 'push-nuget.ps1 (the standard library) does not pass -BreakFloor: a go.* break is held by its suppressions' (-not $pushText.Contains('-BreakFloor')) 'push-nuget.ps1 passes -BreakFloor'
+    $repackText = [System.IO.File]::ReadAllText((Join-Path $repoRoot 'src/tools/nugetgo/Invoke-NugetgoRepack.ps1'))
+    Check 'Invoke-NugetgoRepack.ps1 passes -ApiCompatSuppressions to the pack' ($repackText -match "packArgs \+= @\('-ApiCompatSuppressions', \`$ApiCompatSuppressions\)") 'no pass-through'
 
     Write-Host 'the release path runs it'
     $push = [System.IO.File]::ReadAllText((Join-Path $repoRoot 'src/push-nuget.ps1'))

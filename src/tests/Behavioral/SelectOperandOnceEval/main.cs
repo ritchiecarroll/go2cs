@@ -19,7 +19,7 @@ internal static partial channel<nint> after() {
     afterCalls++;
     var ch = new channel<nint>(0);
     var chʗ1 = ch;
-    goǃ(() => {
+    goǃ([GoFunc("after.func1")] () => {
         chʗ1.ᐸꟷ(99);
     });
     return ch;
@@ -32,7 +32,7 @@ internal static nint swap(ref channel<nint> ch, channel<nint> repl) {
     return 0;
 }
 
-internal static void Main() {
+internal static void main() {
     var selᴛ1 = fresh();
     switch (select(ᐸꟷ(selᴛ1, ꓸꓸꓸ))) {
     case 0 when selᴛ1.ꟷᐳ(out var v): {
@@ -51,15 +51,15 @@ internal static void Main() {
     ch.ᐸꟷ(7);
     var repl = new channel<nint>(1);
     repl.ᐸꟷ(8);
-    var selᴛ3 = ch;
-    switch (select(ᐸꟷ(selᴛ3, ꓸꓸꓸ))) {
-    case 0 when selᴛ3.ꟷᐳ(out sink[swap(ref ch, repl)]): {
+    var chᴛ1 = ch;
+    switch (select(ᐸꟷ(chᴛ1, ꓸꓸꓸ))) {
+    case 0 when chᴛ1.ꟷᐳ(out sink[swap(ref ch, repl)]): {
         fmt.Println("S3 sink[0] =", sink[0], "len(ch) =", len(ch), "len(repl) =", len(repl));
         break;
     }}
 
     var selᴛ4 = fresh();
-    switch (trySelect(ᐸꟷ(selᴛ4, ꓸꓸꓸ))) {
+    switch (builtin.trySelect(ᐸꟷ(selᴛ4, ꓸꓸꓸ))) {
     case 0 when selᴛ4.ꟷᐳ(out var v): {
         fmt.Println("S4 got:", v, "made =", made);
         break;

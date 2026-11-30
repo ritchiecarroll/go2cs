@@ -51,7 +51,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "AAkYgoKCgsyCgpQACBC6goKClMyCgoKUgoKUgpSChKKUgoKCgoKUgpSClIKCgg==", "", "65=main.V.Clone")]
+[assembly: GoPositionMap("main.go", "main.cs", "AAkYgoKCgsyCgpQACBC6goKClMyCgoKUgoKUgpSChKKUgoKCgoKUgpSCtIKCgpSCgs6CgoI=", "", "65=main.V.Clone")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -68,6 +68,7 @@ public static partial class main_package
 
     // <TypeAccessibility>
     public partial interface Cloner {}
+    public partial struct Arr {}
     public partial struct GS<T> {}
     public partial struct M {}
     public partial struct U {}
@@ -86,3 +87,12 @@ public static partial class main_package
     [GoInit] internal static void initᴛᴛimportꓸslices() => builtin.initPackage(typeof(slices_package));
     // </ImportInitializers>
 }
+
+// A Go method is an extension method on its receiver type. The methods of one type are
+// in a class of their own beside the package class, so that a method and a package-level
+// type, constant or variable can share a name as they do in Go. Each class is declared
+// below with the type it holds the methods of; its blocks are in the converted sources,
+// in Go's declaration order.
+
+// <MethodHolders>
+// </MethodHolders>

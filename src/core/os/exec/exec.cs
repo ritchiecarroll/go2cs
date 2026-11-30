@@ -109,24 +109,24 @@ using @internal.syscall;
 using fs = go.io.fs_package;
 using path;
 using sync;
-using ꓸꓸꓸstring = Span<@string>;
+using ꓸꓸꓸstring = variadic<@string>;
 
 partial class exec_package {
 
 // Error is returned by [LookPath] when it fails to classify a file as an
 // executable.
-partial struct ΔError {
+partial struct Error {
     // Name is the file name for which the error occurred.
     public @string Name;
     // Err is the underlying error.
     public error Err;
 }
 
-public static @string Error(this ref ΔError e) {
+internal static @string Error⁔(/*this*/ ref Error e) {
     return "exec: "u8 + strconv.Quote(e.Name) + ": "u8 + e.Err.Error();
 }
 
-public static error Unwrap(this ref ΔError e) { return e.Err; }
+internal static error Unwrap⁔(/*this*/ ref Error e) { return e.Err; }
 
 // ErrWaitDelay is returned by [Cmd.Wait] if the process exits with a
 // successful status code but its output pipes are not closed before the
@@ -139,11 +139,11 @@ partial struct wrappedError {
     internal error err;
 }
 
-internal static @string Error(this wrappedError w) {
+internal static @string Error⁔(/*this*/ wrappedError w) {
     return w.prefix + ": "u8 + w.err.Error();
 }
 
-internal static error Unwrap(this wrappedError w) {
+internal static error Unwrap⁔(/*this*/ wrappedError w) {
     return w.err;
 }
 
@@ -423,7 +423,7 @@ public static partial ж<Cmd> Command(@string name, params ꓸꓸꓸstring argʗ
                 cmd.createdByStack = stack;
             }
 
-            runtime.SetFinalizer(cmd.OrTypedNil(), (ж<Cmd> c) => {
+            runtime.SetFinalizer(cmd.OrTypedNil(), [GoFunc("Command.func1")] (ж<Cmd> c) => {
                 if (c.Process != nil && c.ProcessState == nil) {
                     @string debugHint = ""u8;
                     if (c.createdByStack == nil) {
@@ -479,7 +479,7 @@ public static partial ж<Cmd> Command(@string name, params ꓸꓸꓸstring argʗ
 // on its Process, and leaves its WaitDelay unset. The caller may change the
 // cancellation behavior by modifying those fields before starting the command.
 public static ж<Cmd> CommandContext(context.Context ctx, @string name, params ꓸꓸꓸstring argʗp) {
-    var arg = argʗp.sslice();
+    var arg = argʗp;
 
     if (ctx == nil) {
         throw panic("nil Context");
@@ -487,7 +487,7 @@ public static ж<Cmd> CommandContext(context.Context ctx, @string name, params �
     var cmd = Command(name, arg.ꓸꓸꓸ);
     cmd.ctx = ctx;
     var cmdʗ1 = cmd;
-    cmd.Cancel = () => cmdʗ1.Process.Kill();
+    cmd.Cancel = [GoFunc("CommandContext.func1")] () => cmdʗ1.Process.Kill();
     return cmd;
 }
 
@@ -495,7 +495,7 @@ public static ж<Cmd> CommandContext(context.Context ctx, @string name, params �
 // It is intended only for debugging.
 // In particular, it is not suitable for use as input to a shell.
 // The output of String may vary across Go releases.
-public static @string String(this ref Cmd c) {
+internal static @string String⁔(/*this*/ ref Cmd c) {
     if (c.Err != nil || c.lookPathErr != nil) {
         // failed to resolve path; report the original requested path (plus args)
         return strings.Join(c.Args, " ");
@@ -515,7 +515,7 @@ public static @string String(this ref Cmd c) {
 internal static bool interfaceEqual(any a, any b) {
     GoFrame ᒐ = default;
     try {
-        defer(() => {
+        defer([GoFunc("interfaceEqual.func1")] () => {
             recover();
         }, ref ᒐ);
         return AreEqual(a, b);
@@ -524,14 +524,14 @@ internal static bool interfaceEqual(any a, any b) {
     finally { ᒐ.Run(); }
 }
 
-internal static slice<@string> argv(this ref Cmd c) {
+internal static slice<@string> argv⁔(/*this*/ ref Cmd c) {
     if (len(c.Args) > 0) {
         return c.Args;
     }
     return [c.Path];
 }
 
-internal static (ж<os.File>, error) childStdin(this ж<Cmd> Ꮡc) {
+internal static (ж<os.File>, error) childStdin⁔(/*this*/ ж<Cmd> Ꮡc) {
     ref var c = ref Ꮡc.DerefOrNull();
 
     if (c.Stdin == nil) {
@@ -557,7 +557,7 @@ internal static (ж<os.File>, error) childStdin(this ж<Cmd> Ꮡc) {
     c.childIOFiles = append(c.childIOFiles, (io.Closer)(new os_FileжCloser(pr)));
     c.parentIOPipes = append(c.parentIOPipes, (io.Closer)(new os_FileжCloser(pw)));
     var pwʗ1 = pw;
-    c.goroutine = append(c.goroutine, () => {
+    c.goroutine = append(c.goroutine, [GoFunc("(*Cmd).childStdin.func1")] () => {
         var (_, errΔ2) = io.Copy(new os.FileжWriter(pwʗ1), Ꮡc.Value.Stdin);
         if (skipStdinCopyError(errΔ2)) {
             errΔ2 = default;
@@ -570,11 +570,11 @@ internal static (ж<os.File>, error) childStdin(this ж<Cmd> Ꮡc) {
     return (pr, default);
 }
 
-internal static (ж<os.File>, error) childStdout(this ref Cmd c) {
+internal static (ж<os.File>, error) childStdout⁔(/*this*/ ref Cmd c) {
     return c.writerDescriptor(c.Stdout);
 }
 
-internal static (ж<os.File>, error) childStderr(this ref Cmd c, ж<os.File> childStdout) {
+internal static (ж<os.File>, error) childStderr⁔(/*this*/ ref Cmd c, ж<os.File> childStdout) {
     if (c.Stderr != nil && interfaceEqual(c.Stderr, c.Stdout)) {
         return (childStdout, default);
     }
@@ -585,7 +585,7 @@ internal static (ж<os.File>, error) childStderr(this ref Cmd c, ж<os.File> chi
 // can write to send data to w.
 //
 // If w is nil, writerDescriptor returns a File that writes to os.DevNull.
-internal static (ж<os.File>, error) writerDescriptor(this ref Cmd c, io.Writer w) {
+internal static (ж<os.File>, error) writerDescriptor⁔(/*this*/ ref Cmd c, io.Writer w) {
     if (w == nil) {
         var (f, errΔ1) = os.OpenFile(os.DevNull, os.O_WRONLY, 0);
         if (errΔ1 != nil) {
@@ -609,7 +609,7 @@ internal static (ж<os.File>, error) writerDescriptor(this ref Cmd c, io.Writer 
     c.childIOFiles = append(c.childIOFiles, (io.Closer)(new os_FileжCloser(pw)));
     c.parentIOPipes = append(c.parentIOPipes, (io.Closer)(new os_FileжCloser(pr)));
     var prʗ1 = pr;
-    c.goroutine = append(c.goroutine, () => {
+    c.goroutine = append(c.goroutine, [GoFunc("(*Cmd).writerDescriptor.func1")] () => {
         var (_, errΔ2) = io.Copy(w, new os_FileжReader(prʗ1));
         prʗ1.Close(); // in case io.Copy stopped due to write error
         return errΔ2;
@@ -636,7 +636,7 @@ internal static void closeDescriptors(slice<io.Closer> closers) {
 // with [runtime.LockOSThread] and modified any inheritable OS-level
 // thread state (for example, Linux or Plan 9 name spaces), the new
 // process will inherit the caller's thread state.
-public static error Run(this ж<Cmd> Ꮡc) {
+internal static error Run⁔(/*this*/ ж<Cmd> Ꮡc) {
     var err = Ꮡc.Start(); if (err != nil) {
         return err;
     }
@@ -662,7 +662,7 @@ internal partial struct Start_goroutineStatus /*dyn*/ {
 //
 // After a successful call to Start the [Cmd.Wait] method must be called in
 // order to release associated system resources.
-public static partial error Start(this ж<Cmd> Ꮡc) {
+internal static partial error Start⁔(/*this*/ ж<Cmd> Ꮡc) {
     GoFrame ᒐ = default;
     try {
         ref var c = ref Ꮡc.DerefOrNull();
@@ -675,7 +675,7 @@ public static partial error Start(this ж<Cmd> Ꮡc) {
         }
 
         var started = false;
-        defer(() => {
+        defer([GoFunc("(*Cmd).Start.func1")] () => {
             closeDescriptors(Ꮡc.Value.childIOFiles);
             Ꮡc.Value.childIOFiles = default;
 
@@ -687,7 +687,8 @@ public static partial error Start(this ж<Cmd> Ꮡc) {
         }, ref ᒐ);
 
         if (c.Path == ""u8 && c.Err == nil && c.lookPathErr == nil) {
-            c.Err = errors.New(execNoCommandˢ);
+            var evalᴛ1 = errors.New(execNoCommandˢ);
+            c.Err = evalᴛ1;
         }
         if (c.Err != nil || c.lookPathErr != nil) {
             if (c.lookPathErr != nil) {
@@ -729,7 +730,7 @@ public static partial error Start(this ж<Cmd> Ꮡc) {
         }
         if (c.ctx != nil) {
             var selᴛ1 = c.ctx.Done();
-            switch (trySelect(ᐸꟷ(selᴛ1, ꓸꓸꓸ))) {
+            switch (builtin.trySelect(ᐸꟷ(selᴛ1, ꓸꓸꓸ))) {
             case 0 when selᴛ1.ꟷᐳ(out _): {
                 return c.ctx.Err();
             }
@@ -781,7 +782,7 @@ public static partial error Start(this ж<Cmd> Ꮡc) {
             foreach (var (_, fn) in range(c.goroutine)) {
                 var goroutineErrʗ1 = goroutineErr;
                 var statuscʗ1 = statusc;
-                goǃ((Func<error> fnΔ1) => {
+                goǃ([GoFunc("(*Cmd).Start.func2")] (Func<error> fnΔ1) => {
                     var errΔ2 = fnΔ1();
 
                     ref var status = ref heap<Start_goroutineStatus>(ᐸꟷ(statuscʗ1), out var Ꮡstatus);
@@ -824,10 +825,10 @@ public static partial error Start(this ж<Cmd> Ꮡc) {
 //
 // watchCtx manipulates c.goroutineErr, so its result must be received before
 // c.awaitGoroutines is called.
-internal static void watchCtx(this ref Cmd c, channel/*<-*/<ctxResult> resultc) {
-    var selᴛ2 = resultc.ᐸꟷ(new ctxResult(), ꓸꓸꓸ);
+internal static void watchCtx⁔(/*this*/ ref Cmd c, channel/*<-*/<ctxResult> resultc) {
+    var resultcᴛ1 = resultc.ᐸꟷ(new ctxResult(), ꓸꓸꓸ);
     var selᴛ3 = c.ctx.Done();
-    switch (select(selᴛ2, ᐸꟷ(selᴛ3, ꓸꓸꓸ))) {
+    switch (select(resultcᴛ1, ᐸꟷ(selᴛ3, ꓸꓸꓸ))) {
     case 0: {
         return;
     }
@@ -859,9 +860,9 @@ internal static void watchCtx(this ref Cmd c, channel/*<-*/<ctxResult> resultc) 
     }
 
     var timer = time.NewTimer(c.WaitDelay);
-    var selᴛ4 = resultc.ᐸꟷ(new ctxResult(err: err, timer: timer), ꓸꓸꓸ);
+    var resultcᴛ2 = resultc.ᐸꟷ(new ctxResult(err: err, timer: timer), ꓸꓸꓸ);
     var selᴛ5 = timer.C;
-    switch (select(selᴛ4, ᐸꟷ(selᴛ5, ꓸꓸꓸ))) {
+    switch (select(resultcᴛ2, ᐸꟷ(selᴛ5, ꓸꓸꓸ))) {
     case 0: {
         // c.Process.Wait returned and we've handed the timer off to c.Wait.
         // It will take care of goroutine shutdown from here.
@@ -887,7 +888,7 @@ internal static void watchCtx(this ref Cmd c, channel/*<-*/<ctxResult> resultc) 
 
     if (c.goroutineErr != nil) {
         var selᴛ6 = c.goroutineErr;
-        switch (trySelect(ᐸꟷ(selᴛ6, ꓸꓸꓸ))) {
+        switch (builtin.trySelect(ᐸꟷ(selᴛ6, ꓸꓸꓸ))) {
         case 0 when selᴛ6.ꟷᐳ(out var goroutineErr): {
             // Forward goroutineErr only if we don't have reason to believe it was
             // caused by a call to Cancel or Kill above.
@@ -940,7 +941,7 @@ partial struct ExitError {
     public slice<byte> Stderr;
 }
 
-public static @string Error(this ref ExitError e) {
+internal static @string Error⁔(/*this*/ ref ExitError e) {
     return e.ProcessState.String();
 }
 
@@ -967,7 +968,7 @@ private static readonly @string execWaitWasAlreadyCalledˢᵇ = "exec: Wait was 
 // for the respective I/O loop copying to or from the process to complete.
 //
 // Wait releases any resources associated with the [Cmd].
-public static error Wait(this ж<Cmd> Ꮡc) {
+internal static error Wait⁔(/*this*/ ж<Cmd> Ꮡc) {
     ref var c = ref Ꮡc.DerefOrNull();
 
     if (c.Process == nil) {
@@ -1014,13 +1015,13 @@ public static error Wait(this ж<Cmd> Ꮡc) {
 // forcibly closes their pipes and returns ErrWaitDelay.
 //
 // If timer is non-nil, it must send to timer.C at the end of c.WaitDelay.
-internal static error awaitGoroutines(this ж<Cmd> Ꮡc, ж<time.Timer> Ꮡtimer) {
+internal static error awaitGoroutines⁔(/*this*/ ж<Cmd> Ꮡc, ж<time.Timer> Ꮡtimer) {
     GoFrame ᒐ = default;
     try {
         ref var c = ref Ꮡc.DerefOrNull();
         ref var timer = ref Ꮡtimer.DerefOrNull();
 
-        defer(() => {
+        defer([GoFunc("(*Cmd).awaitGoroutines.func1")] () => {
             if (Ꮡtimer != nil) {
                 Ꮡtimer.Stop();
             }
@@ -1037,7 +1038,7 @@ internal static error awaitGoroutines(this ж<Cmd> Ꮡc, ж<time.Timer> Ꮡtimer
             }
 
             var selᴛ7 = c.goroutineErr;
-            switch (trySelect(ᐸꟷ(selᴛ7, ꓸꓸꓸ))) {
+            switch (builtin.trySelect(ᐸꟷ(selᴛ7, ꓸꓸꓸ))) {
             case 0 when selᴛ7.ꟷᐳ(out var err): {
                 // Avoid the overhead of starting a timer.
                 return err;
@@ -1079,7 +1080,7 @@ private static readonly @string execStdoutAlreadySetˢᵇ = "exec: Stdout alread
 // If c.Stderr was nil and the returned error is of type
 // [*ExitError], Output populates the Stderr field of the
 // returned error.
-public static (slice<byte>, error) Output(this ж<Cmd> Ꮡc) {
+internal static (slice<byte>, error) Output⁔(/*this*/ ж<Cmd> Ꮡc) {
     ref var c = ref Ꮡc.DerefOrNull();
 
     if (c.Stdout != nil) {
@@ -1108,7 +1109,7 @@ private static readonly @string execStderrAlreadySetˢᵇ = "exec: Stderr alread
 
 // CombinedOutput runs the command and returns its combined standard
 // output and standard error.
-public static (slice<byte>, error) CombinedOutput(this ж<Cmd> Ꮡc) {
+internal static (slice<byte>, error) CombinedOutput⁔(/*this*/ ж<Cmd> Ꮡc) {
     ref var c = ref Ꮡc.DerefOrNull();
 
     if (c.Stdout != nil) {
@@ -1136,7 +1137,7 @@ private static readonly @string execStdinPipeAfterˢᵇ = "exec: StdinPipe after
 // A caller need only call Close to force the pipe to close sooner.
 // For example, if the command being run will not exit until standard input
 // is closed, the caller must close the pipe.
-public static (io.WriteCloser, error) StdinPipe(this ref Cmd c) {
+internal static (io.WriteCloser, error) StdinPipe⁔(/*this*/ ref Cmd c) {
     if (c.Stdin != nil) {
         return (default, errors.New(execStdinAlreadySetˢ));
     }
@@ -1165,7 +1166,7 @@ private static readonly @string execStdoutPipeAfterˢᵇ = "exec: StdoutPipe aft
 // before all reads from the pipe have completed.
 // For the same reason, it is incorrect to call [Cmd.Run] when using StdoutPipe.
 // See the example for idiomatic usage.
-public static (io.ReadCloser, error) StdoutPipe(this ref Cmd c) {
+internal static (io.ReadCloser, error) StdoutPipe⁔(/*this*/ ref Cmd c) {
     if (c.Stdout != nil) {
         return (default, errors.New(execStdoutAlreadySetˢ));
     }
@@ -1194,7 +1195,7 @@ private static readonly @string execStderrPipeAfterˢᵇ = "exec: StderrPipe aft
 // before all reads from the pipe have completed.
 // For the same reason, it is incorrect to use [Cmd.Run] when using StderrPipe.
 // See the StdoutPipe example for idiomatic usage.
-public static (io.ReadCloser, error) StderrPipe(this ref Cmd c) {
+internal static (io.ReadCloser, error) StderrPipe⁔(/*this*/ ref Cmd c) {
     if (c.Stderr != nil) {
         return (default, errors.New(execStderrAlreadySetˢ));
     }
@@ -1227,7 +1228,7 @@ partial struct prefixSuffixSaver {
 // then the ring buffer suffix, and just rearrange the ring buffer
 // suffix when Bytes() is called, but it doesn't seem worth it for
 // now just for error messages. It's only ~64KB anyway.
-internal static (nint n, error err) Write(this ж<prefixSuffixSaver> Ꮡw, slice<byte> p) {
+internal static (nint n, error err) Write⁔(/*this*/ ж<prefixSuffixSaver> Ꮡw, slice<byte> p) {
     ref var w = ref Ꮡw.DerefOrNull();
 
     nint lenp = len(p);
@@ -1255,7 +1256,7 @@ internal static (nint n, error err) Write(this ж<prefixSuffixSaver> Ꮡw, slice
 
 // fill appends up to len(p) bytes of p to *dst, such that *dst does not
 // grow larger than w.N. It returns the un-appended suffix of p.
-internal static slice<byte> /*pRemain*/ fill(this ref prefixSuffixSaver w, ж<slice<byte>> Ꮡdst, slice<byte> p) {
+internal static slice<byte> /*pRemain*/ fill⁔(/*this*/ ref prefixSuffixSaver w, ж<slice<byte>> Ꮡdst, slice<byte> p) {
     ref var dst = ref Ꮡdst.DerefOrNull();
 
     nint remain = w.N - len(dst); if (remain > 0) {
@@ -1272,7 +1273,7 @@ private static readonly @string omittingˢᵇ = "\n... omitting "u8;
 internal static ref readonly @string bytesˢ => ref bytesˢᵇ;
 private static readonly @string bytesˢᵇ = " bytes ...\n"u8;
 
-internal static slice<byte> Bytes(this ref prefixSuffixSaver w) {
+internal static slice<byte> Bytes⁔(/*this*/ ref prefixSuffixSaver w) {
     if (w.suffix == nil) {
         return w.prefix;
     }
@@ -1293,7 +1294,7 @@ internal static slice<byte> Bytes(this ref prefixSuffixSaver w) {
 // environ returns a best-effort copy of the environment in which the command
 // would be run as it is currently configured. If an error occurs in computing
 // the environment, it is returned alongside the best-effort copy.
-internal static (slice<@string>, error) environ(this ref Cmd c) {
+internal static (slice<@string>, error) environ⁔(/*this*/ ref Cmd c) {
     error err = default;
 
     var env = c.Env;
@@ -1340,7 +1341,7 @@ internal static (slice<@string>, error) environ(this ref Cmd c) {
 
 // Environ returns a copy of the environment in which the command would be run
 // as it is currently configured.
-public static slice<@string> Environ(this ref Cmd c) {
+internal static slice<@string> Environ⁔(/*this*/ ref Cmd c) {
     //  Intentionally ignore errors: environ returns a best-effort environment no matter what.
     var (env, _) = c.environ();
     return env;
@@ -1451,9 +1452,8 @@ public static error ErrDot = errors.New("cannot run executable found relative to
 // validateLookPath excludes paths that can't be valid
 // executable names. See issue #74466 and CVE-2025-47906.
 internal static error validateLookPath(@string s) {
-    var exprᴛ1 = s;
     switch (ᐧ) {
-    case {} when exprᴛ1 == ""u8 || exprᴛ1 == "."u8 || exprᴛ1 == ".."u8: {
+    case {} when s == ""u8 || s == "."u8 || s == ".."u8: {
         return ErrNotFound;
     }}
     return default;

@@ -33,7 +33,7 @@ internal static uintptr onTimeFormatPanics(uintptr timeFormatString, uintptr lpa
     throw panic(callbackPanicText);
 }
 
-internal static void Main() {
+internal static void main() {
     var kernel32 = syscall.NewLazyDLL("kernel32.dll");
     var enumSystemLocalesW = kernel32.NewProc("EnumSystemLocalesW");
 
@@ -61,7 +61,7 @@ internal static @string /*out*/ panicUnwindText(ж<syscall.LazyProc> enumTimeFor
     @string @out = default;
     GoFrame ᒐ = default;
     try {
-        defer(() => {
+        defer([GoFunc("panicUnwindText.func1")] () => {
             var switchᴛ1 = recover();
             switch (switchᴛ1.type()) {
             case null: {
@@ -91,7 +91,7 @@ internal static @string /*out*/ refusalText() {
     @string @out = default;
     GoFrame ᒐ = default;
     try {
-        defer(() => {
+        defer([GoFunc("refusalText.func1")] () => {
             var switchᴛ2 = recover();
             switch (switchᴛ2.type()) {
             case null: {

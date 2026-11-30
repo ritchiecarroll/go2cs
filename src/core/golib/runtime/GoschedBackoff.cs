@@ -81,10 +81,23 @@ internal static class GoschedBackoff
     /// <summary>Clears this thread's yield streak before a pooled thread runs its next goroutine.</summary>
     internal static void ResetThread() => t_consecutiveInertYields = 0;
 
+    /// <summary>
+    /// Exchanges this thread's yield streak with a multiplexed goroutine's saved one at its mount and unmount, so the
+    /// streak is the goroutine's, not the carrier's (M:N row 11, N10).
+    /// </summary>
+    internal static void SwapMounted(ref int saved) => (saved, t_consecutiveInertYields) = (t_consecutiveInertYields, saved);
+
     // Total escalations across all threads — a test-visible observation point, not a control input.
     private static long s_escalations;
 
     internal static long Escalations => Interlocked.Read(ref s_escalations);
+
+    // Effective yields by the calling thread — a test-visible observation point, not a control input. It is
+    // counted only where the yield already paid a context switch, so the inert fast path reads no extra state.
+    [ThreadStatic]
+    private static long t_effectiveYields;
+
+    internal static long EffectiveYieldsOnThisThread => t_effectiveYields;
 
     /// <summary>
     /// Yields the processor, escalating to a 1 ms sleep after <see cref="EscalationThreshold"/>
@@ -99,6 +112,7 @@ internal static class GoschedBackoff
         {
             // An effective yield: another thread really ran. The ring is rotating on its own.
             t_consecutiveInertYields = 0;
+            t_effectiveYields++;
             return;
         }
 

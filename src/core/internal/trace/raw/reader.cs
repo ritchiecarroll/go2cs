@@ -34,12 +34,12 @@ public static (ж<Reader>, error) NewReader(io.Reader r) {
 }
 
 // Version returns the version of the trace that we're reading.
-public static version.Version Version(this ref Reader r) {
+internal static version.Version Version⁔(/*this*/ ref Reader r) {
     return r.v;
 }
 
 // ReadEvent reads and returns the next trace event in the byte stream.
-public static (Event, error) ReadEvent(this ref Reader r) {
+internal static (Event, error) ReadEvent⁔(/*this*/ ref Reader r) {
     var (evb, err) = r.r.ReadByte();
     if (AreEqual(err, io.EOF)) {
         return (new Event(), io.EOF);
@@ -82,7 +82,7 @@ public static (Event, error) ReadEvent(this ref Reader r) {
     ), default);
 }
 
-internal static (slice<uint64>, error) readArgs(this ref Reader r, nint n) {
+internal static (slice<uint64>, error) readArgs⁔(/*this*/ ref Reader r, nint n) {
     var argsᴷ = new stackAppend<uint64>(moves: true);
 
     slice<uint64> args = default;
@@ -93,11 +93,11 @@ internal static (slice<uint64>, error) readArgs(this ref Reader r, nint n) {
         }
         args = append(argsᴷ, args, val);
     }
-    args = move2heap(argsᴷ, args);
+    args = builtin.move2heap(argsᴷ, args);
     return (args, default);
 }
 
-internal static (slice<byte>, error) readData(this ref Reader r) {
+internal static (slice<byte>, error) readData⁔(/*this*/ ref Reader r) {
     var dataᴷ = new stackAppend<byte>(moves: true);
 
     var (len, err) = binary.ReadUvarint(new bufio_ReaderжByteReader(r.r));
@@ -112,7 +112,7 @@ internal static (slice<byte>, error) readData(this ref Reader r) {
         }
         data = append(dataᴷ, data, b);
     }
-    data = move2heap(dataᴷ, data);
+    data = builtin.move2heap(dataᴷ, data);
     return (data, default);
 }
 

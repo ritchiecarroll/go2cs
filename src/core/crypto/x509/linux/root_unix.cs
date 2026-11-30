@@ -25,7 +25,7 @@ private static readonly @string certFileEnvᵇ = "SSL_CERT_FILE"u8;
 internal static ref readonly @string certDirEnv => ref certDirEnvᵇ;
 private static readonly @string certDirEnvᵇ = "SSL_CERT_DIR"u8;
 
-internal static (slice<slice<ж<Certificate>>> chains, error err) systemVerify(this ref Certificate c, ж<VerifyOptions> opts) {
+internal static (slice<slice<ж<Certificate>>> chains, error err) systemVerify⁔(/*this*/ ref Certificate c, ж<VerifyOptions> opts) {
     return (default, default);
 }
 

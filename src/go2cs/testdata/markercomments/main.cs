@@ -96,21 +96,32 @@ internal static nint noted(/*[4]*/ array<byte> a, nint b) {
     return len(a) + b;
 }
 
-internal static void put(this ref holder h, /*[3]*/ array<nint> v) { v = v.Clone(); }
+// put, a package-level name, keeps holder's method put in its method holder in package main.
+internal static UntypedInt put => 3;
 
-internal static void Main() {
-    var lambda = ([GoArrayDims(32)] array<byte> x) => {
+internal static void put⁔(/*this*/ ref holder h, /*[3]*/ array<nint> v) { v = v.Clone(); }
+
+internal static void main() {
+    var lambda = [GoFunc("main.func1")] ([GoArrayDims(32)] array<byte> x) => {
         x = x.Clone();
         return len(x);
     };
-    nint local([GoArrayDims(3)] array<nint> x) {
+    [GoFunc("main.func2")] nint local([GoArrayDims(3)] array<nint> x) {
         x = x.Clone();
         return len(x);
     }
     any sink = (lambda).OrTypedNilFunc();
     holder h = default;
     h.put(new nint[]{}.array(3));
-    fmt.Println(new inline(), new marked(), new tagged(), new nn(new array<array<nint>>(2, () => new(3))), (P)nil, h, hash(new byte[]{}.array(32)), first(new nint[]{}.array(2)), noted(new byte[]{}.array(4), 1), local(new nint[]{}.array(3)), sink != nil);
+    var evalᴛ1 = new inline();
+    var evalᴛ2 = new marked();
+    var evalᴛ3 = new tagged();
+    var evalᴛ4 = new nn(new array<array<nint>>(2, () => new(3)));
+    var evalᴛ5 = hash(new byte[]{}.array(32));
+    var evalᴛ6 = first(new nint[]{}.array(2));
+    var evalᴛ7 = noted(new byte[]{}.array(4), 1);
+    var evalᴛ8 = local(new nint[]{}.array(3));
+    fmt.Println(evalᴛ1, evalᴛ2, evalᴛ3, evalᴛ4, (P)nil, h, evalᴛ5, evalᴛ6, evalᴛ7, evalᴛ8, sink != nil);
     fill(0, ref ((ж<array<int32>>)default).DerefOrNull(), new array<byte>[]{}.array(4, () => new(8)));
 }
 

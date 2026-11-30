@@ -29,8 +29,8 @@ import (
 // nil-map panics. This extraction makes that failure mode structurally impossible.)
 
 // resetPackageState reinitializes every package-scoped global not self-reset by its own analysis
-// pass (packageBuiltinShadows, packageFuncMethodNames, packageTypeSpecRHS, captureModeCandidates,
-// and packageMethodNames reinitialize themselves at the top of their passes — this function alone
+// pass (packageTypeSpecRHS and captureModeCandidates
+// reinitialize themselves at the top of their passes — this function alone
 // does NOT establish a clean slate), then captures the per-package inputs derived directly from the loaded
 // package: the package Go doc (NuGet README) and the module-aware source dir + package name of
 // every REACHABLE imported package (the transitive closure, not just direct imports), so
@@ -41,6 +41,7 @@ import (
 // direct-imports-only map could not resolve it. Entries are deduped by path; the same path
 // resolves to the same Dir/Name from any route, so the walk order is immaterial.
 func resetPackageState(pkg *packages.Package) {
+	resetShapeWitnessState()
 	packageName = ""
 	packageNamespace = ""
 	projectImports = hashset.NewHashSet([]string{})
@@ -48,7 +49,16 @@ func resetPackageState(pkg *packages.Package) {
 	linknamePullDirectives = nil
 	cgoDynamicImports = nil
 	cgoDynamicImportPragmas = nil
+	cgoRouteActive = false
+	cgoRouteSideLibrary = ""
+	cgoBindingsWritten = false
+	cgoRouteFunctions = nil
+	cgoRouteVariables = nil
+	cgoRouteFuncValues = nil
+	cgoRouteExportFuncs = nil
+	cgoCheckClosures = nil
 	currentPackagePath = pkg.PkgPath
+	packageInfoSystemClashes = systemUsingClashes(pkg.Types)
 	currentPackageGorootVendored = false
 	currentPackageOutsideGoroot = pkg.Dir != "" && !isPathUnder(pkg.Dir, filepath.Join(build.Default.GOROOT, "src"))
 	packageHoistsLiterals = false
@@ -66,7 +76,6 @@ func resetPackageState(pkg *packages.Package) {
 	importedTypeAliasPublisherNamespaces = make(map[string][]string)
 	importedTypeAliasNamespacedKeys = make(map[string]bool)
 	ambiguousImportedTypeAliases = hashset.NewHashSet([]string{})
-	packageInlineFuncTypeNames = make(map[string]bool)
 	importedPointerImplements = hashset.HashSet[string]{}
 	importedValueImplements = hashset.HashSet[string]{}
 	importedRefPrimaries = hashset.HashSet[string]{}
@@ -81,10 +90,13 @@ func resetPackageState(pkg *packages.Package) {
 	fieldAccessRecords = hashset.NewHashSet([]string{})
 	promotedInterfaceImplementations = make(map[string]hashset.HashSet[string])
 	constraintProxies = make(map[string][3]string)
+	downgradedRefusals = nil
 	importedConstraintProxies = make(map[string]map[string][]string)
 	nominalProductionConstraints = hashset.HashSet[string]{}
 	interfaceInheritances = make(map[string]hashset.HashSet[string])
 	adapterClassImplementations = hashset.HashSet[string]{}
+	closedCarrierImplementations = hashset.HashSet[string]{}
+	closedCarrierWarnings = hashset.HashSet[string]{}
 	implicitConversions = make(map[string]hashset.HashSet[string])
 	invertedImplicitConversions = make(map[string]hashset.HashSet[string])
 	indirectImplicitConversions = make(map[string]hashset.HashSet[string])
@@ -96,14 +108,25 @@ func resetPackageState(pkg *packages.Package) {
 	cgoPseudoPackageTypeAccess = hashset.HashSet[string]{}
 	globalTempVarCount = make(map[string]int)
 	packageDynamicTypeNames = make(map[string]string)
+	packagePublicLiftNames = make(map[string]bool)
 	importedDynamicTypeNames = make(map[string]map[string]string)
+	importedPublicLiftNames = make(map[string]map[string]bool)
+	importedValueCloneLiftNames = make(map[string]map[string]bool)
+	importedStructLiftTargets = make(map[string]string)
+	importedLiftAdmissionStamps = make(map[string]*inlineArrayStamp)
+	liftRecordsRead = make(map[string]bool)
 	packageConstraintLiftNames = make(map[string]string)
 	resetInlineConstraintState()
+	resetArrayDimsRecords()
 	packageLiftedTypeNames = hashset.HashSet[string]{}
 	productionLiftedTypeNames = nil
 	productionAliasLiftedTypes = nil
 	productionDynamicTypeNames = nil
 	packageHoistedConstOrdinals = nil
+	packageInlineAdmission = nil
+	packageInlineArrayRecords = nil
+	packageValueDecodeSites = nil
+	packageCgoStructIndexSites = nil
 	productionHoistedConstOrdinals = nil
 	metadataAnchorClassPrefix = ""
 	metadataAnchorLocalTypes = false
@@ -133,12 +156,17 @@ func resetPackageState(pkg *packages.Package) {
 	packageDirectBoxReceiverMethods = make(map[*types.Func]bool)
 	packageRefReturnPrimaryMethods = make(map[*types.Func]bool)
 	initFuncCounter = 0
+	packageFuncLitGoNames = map[*ast.FuncLit]string{}
 	usesUnsafeCode = false
 	packageImportForces = hashset.HashSet[string]{}
 	packageImportInits = map[string]string{}
+	packageMethodHolders = map[string]string{}
+	packageMethodForwarders = nil
 	packageRefLoweringResult = nil
 	packageHandOwnedTypes = map[*types.TypeName]bool{}
 	packageHandOwnedVars = map[*types.Var]bool{}
+	packageHandOwnedMethods = map[*types.Func]bool{}
+	packageHandOwnedFuncs = map[*types.Func]bool{}
 
 	// Capture the package's own source directory for the README's validation badge, which has to
 	// look at the Go sources the conversion never compiles (the `_test.go` files) to tell a package
@@ -201,9 +229,25 @@ func newFileEntry(file *ast.File, filePath string, manualConversion bool) FileEn
 		identEscapesHeap: map[types.Object]bool{},
 		sstringEligible:  map[types.Object]bool{},
 		ssliceEligible:   map[types.Object]bool{},
+		packForwardOnly:  map[types.Object]bool{},
 		sstringConvExprs: map[*ast.CallExpr]bool{},
 		manualConversion: manualConversion,
 	}
+}
+
+// entrySourcePath is the Go source a file entry's positions belong to, which its position map names (goSourceIdentity). A
+// tree cmd/cgo rewrote (outputBase, the cgo route) was parsed from its build-cache intermediate, whose //line directive
+// names the import "C" source: the file Go itself reports for that tree's frames, as cgoSourceFiles reads it. Recording
+// the intermediate instead put a hashed build-cache path on every packed cgo assembly (cgo against go.* INC 4, 1c).
+// Every other entry is its own source.
+func entrySourcePath(fset *token.FileSet, entry FileEntry) string {
+	if entry.outputBase != "" && entry.file != nil {
+		if named := fset.PositionFor(entry.file.Package, true).Filename; named != "" {
+			return filepath.Clean(named)
+		}
+	}
+
+	return entry.filePath
 }
 
 // newFileVisitor constructs the per-file Visitor with every eagerly-required field initialized.
@@ -239,10 +283,13 @@ func newFileVisitor(fset *token.FileSet, packageTypes *types.Package, info *type
 		globalScope:               globalScope,
 		blocks:                    Stack[*strings.Builder]{},
 		manualConversion:          fileEntry.manualConversion,
-		sourceFilePath:            fileEntry.filePath,
+		handOwnedTypeNames:        fileEntry.handOwnedTypeNames,
+		sourceFilePath:            entrySourcePath(fset, fileEntry),
+		cgoBindings:               fileEntry.cgoBindings,
 		identEscapesHeap:          fileEntry.identEscapesHeap,
 		sstringEligible:           fileEntry.sstringEligible,
 		ssliceEligible:            fileEntry.ssliceEligible,
+		packForwardOnly:           fileEntry.packForwardOnly,
 		sstringConvExprs:          fileEntry.sstringConvExprs,
 	}
 }

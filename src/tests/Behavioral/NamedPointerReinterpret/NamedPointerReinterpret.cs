@@ -48,7 +48,7 @@ internal static @string classify(any v) {
     return "other";
 }
 
-internal static void Main() {
+internal static void main() {
     var pb = makeBase();
     var pv = pb.Reinterpret<@base, view>();
     var bb = (@base)(pv.Value);
@@ -58,7 +58,8 @@ internal static void Main() {
     fmt.Println(classify(boxed));
     ref var n = ref heap<int64>((int64)5, out var Ꮡn);
     intRef r = Ꮡn;
-    fmt.Println(r.Value, classify(r));
+    var evalᴛ1 = classify((r ?? (intRef)nil));
+    fmt.Println(r.Value, evalᴛ1);
 
     fmt.Println(consume("abcd"));
 

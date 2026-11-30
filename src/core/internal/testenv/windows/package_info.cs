@@ -10,7 +10,6 @@
 // importing type aliases at a namespace level.
 
 // <ImportedTypeAliases>
-global using osꓸSignal = go.os_package.ΔSignal;
 // </ImportedTypeAliases>
 
 using go;
@@ -63,9 +62,9 @@ using static go.@internal.testenv_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("internal/testenv/exec.go", "exec.cs", "ABlCAAwCgoKClILIgugACxi4yoKClIKCrsKUgoKCgpSUpgAEErKUgoKClIKCAAkUAAgCgpSmgqaClJQADBYACgKClKqIpoKCgoKUyoKCAAsYlLjKgqLc3JSUlKKClIK4qsKC", "206-222:1;225-232:2")]
+[assembly: GoPositionMap("internal/testenv/exec.go", "exec.cs", "ABlCAAwCgoKClILIgugACxi4yoKClIKCrsKUgoKCgpSUpgAEErKUgoKClIKCAAkUAAgCgpSmgqaClJQADBYACgKClKqIpoKCgoKUyoKCAAsYlLjKgqLc3KSUlKKClIK4qsKC", "206-222:1;225-232:2")]
 [assembly: GoPositionMap("internal/testenv/opt.go", "opt.cs", "AAgUkg==")]
-[assembly: GoPositionMap("internal/testenv/testenv.go", "testenv.cs", "ACpGAAUWAAkC6qLKprbcgoKUgoKCgpSCgpSCpgAIEoKCgoKClIKClIKmrLKCgpSCgrqkqqKCgr6ypJSqooKCAAMQwoKCgsqClKaS3AAOHoKCpoKCgpSmgoKmgoKCgpSUlIKCgoKUAAUa8oKCgpSClOiSgpSmnKKkgsyirLKCgpSCgrqSpoKCgpSCgoKClIKClKiSgoK8ogAOIrKClIKCgpS+soKCvrKCgrqSgqqigoKCusiqooKCuJSCgoIACAiCgoK6kqSUrsKCguqSgoIADxQACAKUgoKCppSCgoKCgqaCgpSCgpSCyoCCzKKssoKU")]
+[assembly: GoPositionMap("internal/testenv/testenv.go", "testenv.cs", "ACpGAAUWAAkC6qLKprbcgoKUgoKCgpSCgpSCpgAIEoKCgoKClIKClIKmrLKCgpSCgrqkqqKCgr6ypJSqooKCAAMQwoKCgsqClKaS3AAOHoKCpoKCgpSmgoKmgoKCgpSUlIKCgoKUAAUa8oKCgpSClOiSgpSmnKKkgsyirLKCgpSCgrqSpoKCgpSCgoKClIKClKiSgoK8ogAOIrKClIKCgpS+soKCvrKCgrqSgqqigoKCusiqooKCuJSCgoIACAiCgoK6kqSUrsKCguqSgoIADxQACAKUgoKCppSSgoKCgqaAgICwgoKUgoKUgpSQpoCCzKKssoKU", "492-503:1")]
 [assembly: GoPositionMap("internal/testenv/testenv_notunix.go", "testenv_notunix.cs", "AA8ilII=")]
 [assembly: GoPositionMap("internal/testenv/testenv_windows.go", "testenv_windows.cs", "AA8eooKClJSClKSklA==")]
 // </GoSourcePositionMaps>

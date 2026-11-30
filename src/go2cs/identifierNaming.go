@@ -25,6 +25,7 @@
 package main
 
 import (
+	"fmt"
 	"go/ast"
 	"go/token"
 	"strings"
@@ -59,12 +60,13 @@ var keywords = hashset.NewHashSet([]string{
 	// text/template/parse), so the raw `bool true` is a C# syntax error (CS1001/CS1003). Escape.
 	"true", "false",
 
-	// `required` and `scoped` are C# 11 contextual keywords banned as TYPE names: a type
-	// declared `partial struct required` is CS9029 and `partial struct scoped` is CS9062
-	// ("Types and aliases cannot be named '...'"). Like `file`, the '@' escape is valid in
-	// every position, so they are escaped like full keywords. (`record` and `partial` type
-	// names compile clean on C# 13/net9 and need no escape; `nint`/`nuint` need a RENAME,
-	// not an escape — see the reserved set below. All verified empirically.)
+	// `required` and `scoped` are C# 11 contextual keywords banned as TYPE and ALIAS names (CS9029, CS9062: "Types
+	// and aliases cannot be named '...'"). Like `file`, the '@' escape is valid in every position, so they are escaped
+	// like full keywords. `extension` (C# 14, CS9306) is banned at the same two positions but is NOT here: escaped
+	// everywhere it put '@' on std locals that never change meaning, so it sits in csReservedTypeNames below, which
+	// Δ-renames a declared type and '@'-escapes an import alias, and a local stays bare. (`partial` names only warn;
+	// `record` only warns as a NAME but breaks at member start, so it sits in csReservedTypeNames too; `nint`/`nuint`
+	// need a RENAME, see `reserved`. csBannedTypeAndAliasNames_test.go holds every case.)
 	"required", "scoped",
 
 	// The remaining C# keywords overlap with Go keywords (true keywords in Go too), so they
@@ -86,14 +88,18 @@ var keywords = hashset.NewHashSet([]string{
 //     named `union` itself only warns (CS8981), but its every member-start use breaks.
 //   - safe (PREVIEW only, unsafe evolution -- not LangVersion 15): a member modifier. Included
 //     pre-emptively, as ruled; the corpus declares no such type, so it costs nothing today.
+//   - record (C# 9): a type or alias named `record` only warns (CS8860), but at member start `record` begins a
+//     record declaration, so `static record Get()` and a package qualifier's `static record.Entry Get()` both fail
+//     (CS1519/CS1001). A package named record reached it through method forwarders (the alias-keyword seat,
+//     COORD ruling 2026-11-24); net/http/fcgi's `type record` takes the Δ rename.
 //
-// RESIDUAL, not covered: a Go PACKAGE so named used as a qualifier at member start (`closed.T f;`) --
-// no std or behavioral package is. And as with emitterSpelledTypeNames, a type declared only in a
+// An import alias and a package qualifier so named take '@' for all five ON PURPOSE (getSanitizedImport, convIdent):
+// `extension` is CS9306, closed/union/safe/record break at member start. As with emitterSpelledTypeNames, a type declared only in a
 // `_test.go` file renames the test side's uses of a same-named production field (the B2 coherence class);
 // the corpus declares none. C# 15's `with(` collection-element rule is position-scoped, not a rename: since
 // parity seat #30 a slice literal is a collection expression (`slice<nint>([…])`), and an element beginning
 // with a call to a Go `with` is written `@with(…)` (escapeCollectionWithElement); every other use stays bare.
-var csReservedTypeNames = hashset.NewHashSet([]string{"closed", "union", "safe"})
+var csReservedTypeNames = hashset.NewHashSet([]string{"closed", "union", "safe", "extension", "record"})
 
 // collectCSReservedTypeNameDecls records every name in file that a C# 15 reserved TYPE-position keyword
 // (csReservedTypeNames) would break: a type declaration at any level, an alias, and a type parameter of a
@@ -159,7 +165,7 @@ func collectCSReservedTypeNameDecls(file *ast.File, found map[string]bool) {
 // a valid method name in Go, so it is not included in the reserved list.
 // `builtin` and `sstring` are golib names the emitted C# references unqualified even when the
 // Go source never spells them: `builtin` is the target of qualified `builtin.<name>(...)` calls
-// (packageBuiltinShadows) and `sstring` is the zero-copy view type emitted by the string([]byte)
+// and `sstring` is the zero-copy view type emitted by the string([]byte)
 // elision pass. A same-named user identifier (a nested type especially) would shadow the golib
 // name inside the package class, so it is renamed. Names the EMITTER itself spells — UNIVERSE
 // names (`any`, `rune`, the numeric alias names, ...) and the MAPPED C# spellings (`nint`,
@@ -172,7 +178,7 @@ var reserved = hashset.NewHashSet([]string{
 	"AreEqual", "array", "builtin", "channel", "EmptyStruct", "Equals", "Finalize", "GetGoTypeName",
 	"GetHashCode", "GetType", "GoFrame", "GoFuncRoot", "GoImplement", "GoImplementAttribute", "GoImplicitConv",
 	"GoImplicitConvAttribute", "GoPackage", "GoPackageAttribute", "GoRecv", "GoRecvAttribute",
-	"GoTestMatchingConsoleOutput", "GoTestMatchingConsoleOutputAttribute", "GoTag", "GoTagAttribute",
+	"GoName", "GoNameAttribute", "GoTestMatchingConsoleOutput", "GoTestMatchingConsoleOutputAttribute", "GoTag", "GoTagAttribute",
 	"GoTypeAlias", "GoTypeAliasAttribute", "GoType", "GoTypeAttribute", "GoBigConst", "go\u01C3",
 	"IArray", "IChannel", "IMap", "ISlice", "ISupportMake", "make\u01C3", "ManagedPointerTokens", "MemberwiseClone", "NilType",
 	"PanicException", "PrintPointer", "slice", "sstring", "ToString", "ToUTF8Bytes", "TryCastAsInteger", "type",
@@ -232,7 +238,7 @@ func getSanitizedImport(identifier string) string {
 
 	identifier = replaceInvalidIdentifierChars(identifier)
 
-	if keywords.Contains(identifier) {
+	if keywords.Contains(identifier) || csReservedTypeNames.Contains(identifier) { // an alias so named is banned too
 		return "@" + identifier
 	}
 
@@ -286,17 +292,13 @@ func getSanitizedIdentifier(identifier string) string {
 }
 
 func getCollisionAvoidanceIdentifier(identifier string) string {
-	// A type-vs-method name collision (a package-level type and a method sharing a name) is normally
-	// avoided by Δ-prefixing the TYPE here, while the METHOD keeps its core-sanitized name — so the
-	// nested type `Δfoo` and the extension method `foo` no longer collide. But when the colliding name
-	// is also a golib reserved word, the METHOD's core-sanitized name is ALSO Δ-prefixed
-	// (getCoreSanitizedIdentifier's reserved branch), so the plain Δ-prefix stops separating them: the
-	// nested type and the extension method would BOTH be `Δ<name>` and collide in C# (CS0102). Append a
-	// type marker so the TYPE gets a name distinct from the method. Example: runtime's `type slice` vs
-	// `func (*userArena) slice` — both reserved-renamed: TYPE → `Δsliceᴛ`, METHOD → `Δslice`. Only the
-	// type side is renamed; the method (and every method call site / go2cs-gen generated overload) is
-	// left as `Δslice`, which keeps the converter and the go2cs-gen generators — they compute method
-	// names independently — in sync. (Renaming the method instead desyncs them and cascades.)
+	// A renamed declaration (nameCollisions) takes the Δ prefix. When its name is also a golib reserved
+	// word, the core-sanitized spelling of that name is ALREADY Δ-prefixed (getCoreSanitizedIdentifier's
+	// reserved branch), so the plain prefix would not separate the renamed declaration from another
+	// member spelled through that branch: append a type marker (`Δ<name>ᴛ`). The rule was written for a
+	// type sharing a METHOD's name (runtime's `type slice` beside `func (*userArena) slice`: TYPE
+	// `Δsliceᴛ`, METHOD `Δslice`). Since 2026-11-11 a method stands in its receiver's holder and such a
+	// type is not in nameCollisions, so it takes the reserved spelling alone.
 	if reserved.Contains(identifier) {
 		return ShadowVarMarker + identifier + TempVarMarker
 	}
@@ -375,8 +377,8 @@ func getSanitizedFunctionName(funcName string) string {
 
 	// Handle special exceptions
 	if funcName == "Main" {
-		// C# "Main" method name is reserved, so we need to
-		// shadow it if Go code has a function named "Main"
+		// C# "Main" is the entry point go2cs-gen generates for a program (MainEntryGenerator), so a Go
+		// function named "Main" is shadowed rather than allowed to collide with it.
 		return ShadowVarMarker + "Main"
 	}
 
@@ -413,6 +415,39 @@ func getAccess(name string) string {
 
 	// Otherwise, scope is "public"
 	return "public"
+}
+
+// getGoAccess is getAccess for a name read from a Go OBJECT. getAccess judges an emitted C# spelling and
+// removes the Δ rename marker first, which is right for a renamed name and wrong for a Go name that itself
+// starts with Δ: Go exports `Δt` (Δ is an upper-case letter, token.IsExported), so a site holding the
+// object asks this function instead. Every other name is judged exactly as getAccess judges it.
+func getGoAccess(goName string) string {
+	if strings.HasPrefix(goName, ShadowVarMarker) {
+		return "public"
+	}
+
+	return getAccess(goName)
+}
+
+// goNameAttr renders the `[GoName("<name>")] ` stamp for a declaration golib would otherwise misname, or ""
+// for any other. Golib projects an emitted name to its Go name by removing one leading Δ (the converter's rename
+// marker), and every projection reads the stamp first (golib GoNameAttribute). The stamp carries the Go name
+// where that removal does not give it: a Go name that itself starts with Δ, or a rename that adds more than the
+// one marker (typeCollidingFieldName's ΔΔfile beside its type, getCollisionAvoidanceIdentifier's Δsliceᴛ).
+func goNameAttr(goName, emitted string) string {
+	if !strings.HasPrefix(goName, ShadowVarMarker) && !goNameMisprojected(goName, emitted) {
+		return ""
+	}
+
+	return fmt.Sprintf("[GoName(\"%s\")] ", goName)
+}
+
+// goNameMisprojected reports whether removing one leading Δ from an emitted name (its C# metadata name, without
+// a keyword escape) fails to give the Go name. A name the converter did not rename is not projected at all.
+func goNameMisprojected(goName, emitted string) bool {
+	trimmed, renamed := strings.CutPrefix(strings.TrimPrefix(emitted, "@"), ShadowVarMarker)
+
+	return renamed && trimmed != goName
 }
 
 // isDiscardedVar reports whether a name is Go's blank identifier, i.e. a value the source

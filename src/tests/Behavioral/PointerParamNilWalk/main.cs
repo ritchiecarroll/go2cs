@@ -1,7 +1,7 @@
 namespace go;
 
 using fmt = fmt_package;
-using ꓸꓸꓸnint = Span<nint>;
+using ꓸꓸꓸnint = variadic<nint>;
 
 partial class main_package {
 
@@ -84,7 +84,7 @@ internal static partial ж<node> dropIfShort(ж<node> Ꮡp, nint min) {
     return Ꮡp;
 }
 
-internal static void Main() {
+internal static void main() {
     var list = build(1, 2, 3, 4);
     fmt.Println(sumList(list));
     doubleList(list);

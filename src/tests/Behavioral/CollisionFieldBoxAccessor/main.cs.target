@@ -1,17 +1,18 @@
 namespace go;
 
 using fmt = fmt_package;
+using @unsafe = unsafe_package;
 
 partial class main_package {
 
-partial struct Δmark {
+partial struct mark {
     internal nint id;
 }
 
 partial struct tagger {
 }
 
-internal static void mark(this tagger _) { }
+internal static void mark⁔(/*this*/ tagger _) { }
 
 partial struct holder {
     internal nint mark;
@@ -21,15 +22,15 @@ partial struct holder {
 internal static readonly ж<holder> Ꮡh = new StaticBox<holder>(default(holder));
 internal static ref holder h => ref ((StaticBox<holder>)Ꮡh).ValueSlot;
 
-internal static readonly ж<Δmark> Ꮡgm = new StaticBox<Δmark>(default(Δmark));
-internal static ref Δmark gm => ref ((StaticBox<Δmark>)Ꮡgm).ValueSlot;
+internal static readonly ж<mark> Ꮡgm = new StaticBox<mark>(default(mark));
+internal static ref mark gm => ref ((StaticBox<mark>)Ꮡgm).ValueSlot;
 
 internal static partial nint localShadowsCollisionType() {
-    var m = Ꮡ(new Δmark(id: 10));
+    var m = Ꮡ(new mark(id: 10));
     var pid = m.Ꮡid;
     pid.Value = 55;
-    nint Δmark = 7;
-    return pid.Value + Δmark;
+    nint mark = 7;
+    return pid.Value + mark;
 }
 
 partial struct w {
@@ -43,7 +44,7 @@ internal static partial nint capturedLocalNamedAfterType() {
     var w = Ꮡ(new w(park: 30, other: 4));
     nint got = 0;
     var wʗ1 = w;
-    run(() => {
+    run([GoFunc("capturedLocalNamedAfterType.func1")] () => {
         var p = wʗ1.Ꮡpark;
         p.Value = p.Value + 3;
         got = p.Value;
@@ -54,7 +55,7 @@ internal static partial nint capturedLocalNamedAfterType() {
 internal static partial nint boxRefCapturedValueNamedAfterType() {
     ref var w = ref heap<w>(new w(park: 100, other: 9), out var Ꮡw);
     nint got = 0;
-    run(() => {
+    run([GoFunc("boxRefCapturedValueNamedAfterType.func1")] () => {
         var p = Ꮡw.Ꮡpark;
         p.Value = p.Value + 5;
         got = p.Value;
@@ -63,7 +64,7 @@ internal static partial nint boxRefCapturedValueNamedAfterType() {
     return got + w.park + w.other;
 }
 
-internal static void Main() {
+internal static void main() {
     var p = Ꮡh.Ꮡmark;
     p.Value = 42;
 
@@ -72,7 +73,7 @@ internal static void Main() {
 
     fmt.Println(h.mark, h.extra);
 
-    Δmark m = default;
+    mark m = default;
     m.id = 3;
     tagger t = default;
     t.mark();
@@ -90,6 +91,23 @@ internal static void Main() {
     fmt.Println(capturedLocalNamedAfterType());
 
     fmt.Println(boxRefCapturedValueNamedAfterType());
+
+    ref var bm = ref heap<boxMembers>(new boxMembers(ReinterpretUnaliased: 4, IsOrderTokenAt: 5), out var Ꮡbm);
+    nint got = bumpBoxMembers(Ꮡbm);
+    fmt.Println(got, bm.ReinterpretUnaliased, bm.IsOrderTokenAt);
+}
+
+partial struct boxMembers {
+    public nint ReinterpretUnaliased;
+    public nint IsOrderTokenAt;
+    internal @string label;
+}
+
+internal static partial nint bumpBoxMembers(ж<boxMembers> p) {
+    var q = p;
+    q.of(boxMembers.ᏑReinterpretUnaliased).Value += 10;
+    q.of(boxMembers.ᏑIsOrderTokenAt).Value *= 3;
+    return q.of(boxMembers.ᏑReinterpretUnaliased).Value * 100 + q.of(boxMembers.ᏑIsOrderTokenAt).Value;
 }
 
 } // end main_package

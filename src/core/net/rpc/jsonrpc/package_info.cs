@@ -10,10 +10,14 @@
 // importing type aliases at a namespace level.
 
 // <ImportedTypeAliases>
+using rpc = go.net.rpc_package;
 // </ImportedTypeAliases>
 
 using go;
 using static go.net.rpc.jsonrpc_package;
+using System.ComponentModel;
+using System.Diagnostics;
+using System.Runtime.CompilerServices;
 
 // For encountered type alias declarations, e.g., `type Table = map[string]int`,
 // go2cs code converter will generate a `global using` statement for the alias in
@@ -72,6 +76,9 @@ using static go.net.rpc.jsonrpc_package;
 
 namespace go.net.rpc;
 
+using static global::go.net.rpc.jsonrpc_package;
+using rpc = global::go.net.rpc_package;
+
 [GoPackage("jsonrpc")]
 public static partial class jsonrpc_package
 {
@@ -106,3 +113,41 @@ public static partial class jsonrpc_package
     [GoInit] internal static void initᴛᴛimportꓸsync() => builtin.initPackage(typeof(sync_package));
     // </ImportInitializers>
 }
+
+// A Go method is an extension method on its receiver type. The methods of one type are
+// in a class of their own beside the package class, so that a method and a package-level
+// type, constant or variable can share a name as they do in Go. Each class is declared
+// below with the type it holds the methods of; its blocks are in the converted sources,
+// in Go's declaration order.
+
+// <MethodHolders>
+[GoMethodHost(typeof(jsonrpc_package.clientCodec)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class jsonrpcᴛclientCodec;
+[GoMethodHost(typeof(jsonrpc_package.clientResponse)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class jsonrpcᴛclientResponse;
+[GoMethodHost(typeof(jsonrpc_package.serverCodec)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class jsonrpcᴛserverCodec;
+[GoMethodHost(typeof(jsonrpc_package.serverRequest)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class jsonrpcᴛserverRequest;
+// </MethodHolders>
+
+// A Go method's body sits in its package class beside its type, named with a trailing U+2054 (`String⁔`),
+// which no Go identifier can spell. The Go-named extension method its holder declares is a one-line
+// forwarder to that body: every call, interface and method set reads the forwarder, and the runtime names
+// the body's frame as the Go method.
+// <MethodForwarders>
+partial class jsonrpcᴛclientCodec {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static error WriteRequest(this ж<clientCodec> Ꮡc, ж<rpc.Request> Ꮡr, any param) => jsonrpc_package.WriteRequest⁔(Ꮡc, Ꮡr, param);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static error ReadResponseHeader(this ж<clientCodec> Ꮡc, ж<rpc.Response> Ꮡr) => jsonrpc_package.ReadResponseHeader⁔(Ꮡc, Ꮡr);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static error ReadResponseBody(this ref clientCodec c, any x) => jsonrpc_package.ReadResponseBody⁔(ref c, x);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static error Close(this ref clientCodec c) => jsonrpc_package.Close⁔(ref c);
+}
+partial class jsonrpcᴛclientResponse {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void reset(this ref clientResponse r) => jsonrpc_package.reset⁔(ref r);
+}
+partial class jsonrpcᴛserverCodec {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static error ReadRequestHeader(this ж<serverCodec> Ꮡc, ж<rpc.Request> Ꮡr) => jsonrpc_package.ReadRequestHeader⁔(Ꮡc, Ꮡr);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static error ReadRequestBody(this ref serverCodec c, any x) => jsonrpc_package.ReadRequestBody⁔(ref c, x);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static error WriteResponse(this ж<serverCodec> Ꮡc, ж<rpc.Response> Ꮡr, any x) => jsonrpc_package.WriteResponse⁔(Ꮡc, Ꮡr, x);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static error Close(this ref serverCodec c) => jsonrpc_package.Close⁔(ref c);
+}
+partial class jsonrpcᴛserverRequest {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void reset(this ref serverRequest r) => jsonrpc_package.reset⁔(ref r);
+}
+// </MethodForwarders>

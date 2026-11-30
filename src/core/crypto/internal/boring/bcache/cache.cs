@@ -1,6 +1,15 @@
 // Copyright 2022 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
+//
+// This file is derived from or inspired by Go, whose notice it carries above (license of record:
+// LICENSES/BSD-3-Clause.txt):
+//
+// PROVENANCE, part by part:
+// - The package, its types, Cache.table, Clear, Get and Put: DERIVED FROM src/crypto/internal/boring/bcache/cache.go,
+//   Go 1.26.11, methods Cache.table, Cache.Clear, Cache.Get, Cache.Put. The converted output with Go's comments.
+// - Cache.Register: INSPIRED BY src/crypto/internal/boring/bcache/cache.go, Go 1.26.11, method Cache.Register. The
+//   same registration with the runtime's pool clearing, without handing it a raw address.
 
 // Package bcache implements a GC-friendly cache (see [Cache]) for BoringCrypto.
 
@@ -42,6 +51,7 @@ namespace go.crypto.@internal.boring;
 using atomic = sync.atomic_package;
 using @unsafe = unsafe_package;
 using sync;
+using static bcache_package;
 
 partial class bcache_package {
 
@@ -58,7 +68,7 @@ partial class bcache_package {
 // This means that clients need to be able to cope with cache entries
 // disappearing, but it also means that clients don't need to worry about
 // cache entries keeping the keys from being collected.
-[GoType] partial struct Cache<K, V> {
+[GoType] public partial struct Cache<K, V> {
     // The runtime atomically stores nil to ptable at the start of each GC.
     internal atomic.Pointer<cacheTable<K, V>> ptable;
 }
@@ -72,6 +82,8 @@ partial struct cacheTable<K, V>;
     internal atomic.Pointer<V> v; // read and written atomically to allow updates
     internal ж<cacheEntry<K, V>> next; // immutable once linked into table
 }
+
+} partial class bcacheᴛCache {
 
 // provided by runtime
 //
@@ -91,10 +103,14 @@ public static void Register<K, V>(this ж<Cache<K, V>> Ꮡc) {
     golib.BoringCaches.Register(() => Ꮡc.Clear());
 }
 
+} partial class bcache_package {
+
 // cacheSize is the number of entries in the hash table.
 // The hash is the pointer value mod cacheSize, a prime.
 // Collisions are resolved by maintaining a linked list in each hash slot.
 internal static UntypedInt cacheSize => 1021;
+
+} partial class bcacheᴛCache {
 
 // table returns a pointer to the current cache hash table,
 // coping with the possibility of the GC clearing it out from under us.
@@ -189,5 +205,7 @@ public static void Put<K, V>(this ж<Cache<K, V>> Ꮡc, ж<K> Ꮡk, ж<V> Ꮡv) 
         noK = start;
     }
 }
+
+} partial class bcache_package {
 
 } // end bcache_package

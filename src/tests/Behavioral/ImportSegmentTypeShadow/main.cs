@@ -15,7 +15,7 @@ internal static void bump(this ref sync s, ж<atomic.Int32> c) {
     s.hits = c.Add(1);
 }
 
-internal static void Main() {
+internal static void main() {
     ref var c = ref heap(new atomic.Int32(), out var Ꮡc);
     var s = new sync(label: "shadowed");
 
@@ -23,7 +23,8 @@ internal static void Main() {
     s.bump(Ꮡc);
     s.bump(Ꮡc);
 
-    fmt.Println(s.label, s.hits, Ꮡc.Load());
+    var evalᴛ1 = Ꮡc.Load();
+    fmt.Println(s.label, s.hits, evalᴛ1);
 }
 
 } // end main_package

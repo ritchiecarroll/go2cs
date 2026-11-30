@@ -61,8 +61,8 @@ using go.sync;
 using vendor.golang.org.x.net;
 using vendor.golang.org.x.net.http;
 using vendor.golang.org.x.net.http2;
-using ꓸꓸꓸany = Span<any>;
-using ꓸꓸꓸhttp2Setting = Span<http_package.http2Setting>;
+using ꓸꓸꓸany = variadic<any>;
+using ꓸꓸꓸhttp2Setting = variadic<http_package.http2Setting>;
 
 partial class http_package {
 
@@ -73,10 +73,10 @@ partial class http_package {
 // asciiEqualFold is strings.EqualFold, ASCII only. It reports whether s and t
 // are equal, ASCII-case-insensitively.
 internal static bool http2asciiEqualFold(@string s, @string t) {
-    if (builtin.len(s) != builtin.len(t)) {
+    if (len(s) != len(t)) {
         return false;
     }
-    for (nint i = 0; i < builtin.len(s); i++) {
+    for (nint i = 0; i < len(s); i++) {
         if (http2lower(s[i]) != http2lower(t[i])) {
             return false;
         }
@@ -95,7 +95,7 @@ internal static byte http2lower(byte b) {
 // isASCIIPrint returns whether s is ASCII and printable according to
 // https://tools.ietf.org/html/rfc20#section-4.2.
 internal static bool http2isASCIIPrint(@string s) {
-    for (nint i = 0; i < builtin.len(s); i++) {
+    for (nint i = 0; i < len(s); i++) {
         if (s[i] < ' ' || s[i] > '~') {
             return false;
         }
@@ -506,14 +506,14 @@ partial struct http2clientConnPool {
     internal map<@string, ж<http2addConnCall>> addConnCalls; // in-flight addConnIfNeeded calls
 }
 
-internal static (ж<http2ClientConn>, error) GetClientConn(this ж<http2clientConnPool> Ꮡp, ж<Request> req, @string addr) {
+internal static (ж<http2ClientConn>, error) GetClientConn⁔(/*this*/ ж<http2clientConnPool> Ꮡp, ж<Request> req, @string addr) {
     return Ꮡp.getClientConn(req, addr, http2dialOnMiss);
 }
 
 internal const bool http2dialOnMiss = true;
 internal const bool http2noDialOnMiss = false;
 
-internal static (ж<http2ClientConn>, error) getClientConn(this ж<http2clientConnPool> Ꮡp, ж<Request> Ꮡreq, @string addr, bool dialOnMiss) {
+internal static (ж<http2ClientConn>, error) getClientConn⁔(/*this*/ ж<http2clientConnPool> Ꮡp, ж<Request> Ꮡreq, @string addr, bool dialOnMiss) {
     ref var p = ref Ꮡp.DerefOrNull();
     ref var req = ref Ꮡreq.DerefOrNull();
 
@@ -577,7 +577,7 @@ partial struct http2dialCall {
 }
 
 // requires p.mu is held.
-internal static partial ж<http2dialCall> getStartDialLocked(this ж<http2clientConnPool> Ꮡp, context.Context ctx, @string addr) {
+internal static partial ж<http2dialCall> getStartDialLocked⁔(/*this*/ ж<http2clientConnPool> Ꮡp, context.Context ctx, @string addr) {
     ref var p = ref Ꮡp.DerefOrNull();
 
     var (callΔ1, ok) = p.dialing[addr, ꟷ]; if (ok) {
@@ -595,7 +595,7 @@ internal static partial ж<http2dialCall> getStartDialLocked(this ж<http2client
 }
 
 // run in its own goroutine.
-internal static void dial(this ref http2dialCall c, context.Context ctx, @string addr) {
+internal static void dial⁔(/*this*/ ref http2dialCall c, context.Context ctx, @string addr) {
     const bool singleUse = false; // shared conn
     (c.res, c.err) = c.p.t.dialClientConn(ctx, addr, singleUse);
 
@@ -606,7 +606,7 @@ internal static void dial(this ref http2dialCall c, context.Context ctx, @string
     }
     c.p.Ꮡmu.Unlock();
 
-    builtin.close(c.done);
+    close(c.done);
 }
 
 // addConnIfNeeded makes a NewClientConn out of c if a connection for key doesn't
@@ -617,7 +617,7 @@ internal static void dial(this ref http2dialCall c, context.Context ctx, @string
 // This code decides which ones live or die.
 // The return value used is whether c was used.
 // c is never closed.
-internal static partial (bool used, error err) addConnIfNeeded(this ж<http2clientConnPool> Ꮡp, @string key, ж<http2Transport> t, net.Conn c) {
+internal static partial (bool used, error err) addConnIfNeeded⁔(/*this*/ ж<http2clientConnPool> Ꮡp, @string key, ж<http2Transport> t, net.Conn c) {
     ref var p = ref Ꮡp.DerefOrNull();
 
     p.mu.Lock();
@@ -656,7 +656,7 @@ partial struct http2addConnCall {
     internal error err;
 }
 
-internal static void run(this ref http2addConnCall c, ж<http2Transport> t, @string key, net.Conn nc) {
+internal static void run⁔(/*this*/ ref http2addConnCall c, ж<http2Transport> t, @string key, net.Conn nc) {
     var (cc, err) = t.NewClientConn(nc);
 
     var p = c.p;
@@ -669,11 +669,11 @@ internal static void run(this ref http2addConnCall c, ж<http2Transport> t, @str
     }
     delete(p.addConnCalls, key);
     p.Ꮡmu.Unlock();
-    builtin.close(c.done);
+    close(c.done);
 }
 
 // p.mu must be held
-internal static void addConnLocked(this ref http2clientConnPool p, @string key, ж<http2ClientConn> cc) {
+internal static void addConnLocked⁔(/*this*/ ref http2clientConnPool p, @string key, ж<http2ClientConn> cc) {
     foreach (var (_, v) in range(p.conns[key])) {
         if (v == cc) {
             return;
@@ -689,7 +689,7 @@ internal static void addConnLocked(this ref http2clientConnPool p, @string key, 
     p.keys[cc] = append(p.keys[cc], key);
 }
 
-internal static void MarkDead(this ж<http2clientConnPool> Ꮡp, ж<http2ClientConn> cc) {
+internal static void MarkDead⁔(/*this*/ ж<http2clientConnPool> Ꮡp, ж<http2ClientConn> cc) {
     GoFrame ᒐ = default;
     bool ᒐd1 = false;
     try {
@@ -703,7 +703,7 @@ internal static void MarkDead(this ж<http2clientConnPool> Ꮡp, ж<http2ClientC
                 continue;
             }
             var newList = http2filterOutClientConn(vv, cc);
-            if (builtin.len(newList) > 0) {
+            if (len(newList) > 0) {
                 p.conns[key] = newList;
             } else {
                 delete(p.conns, key);
@@ -715,7 +715,7 @@ internal static void MarkDead(this ж<http2clientConnPool> Ꮡp, ж<http2ClientC
     finally { if (ᒐd1) Ꮡp.DerefOrNull().mu.Unlock(); ᒐ.Run(); }
 }
 
-internal static void closeIdleConnections(this ж<http2clientConnPool> Ꮡp) {
+internal static void closeIdleConnections⁔(/*this*/ ж<http2clientConnPool> Ꮡp) {
     GoFrame ᒐ = default;
     bool ᒐd1 = false;
     try {
@@ -748,8 +748,8 @@ internal static slice<ж<http2ClientConn>> http2filterOutClientConn(slice<ж<htt
     }
     // If we filtered it out, zero out the last item to prevent
     // the GC from seeing it.
-    if (builtin.len(@in) != builtin.len(@out)) {
-        @in[builtin.len(@in) - 1] = default;
+    if (len(@in) != len(@out)) {
+        @in[len(@in) - 1] = default;
     }
     return @out;
 }
@@ -761,7 +761,7 @@ partial struct http2noDialClientConnPool {
     /*embed*/ internal ж<http2clientConnPool> http2clientConnPool;
 }
 
-internal static (ж<http2ClientConn>, error) GetClientConn(this http2noDialClientConnPool p, ж<Request> req, @string addr) {
+internal static (ж<http2ClientConn>, error) GetClientConn⁔(/*this*/ http2noDialClientConnPool p, ж<Request> req, @string addr) {
     return p.getClientConn(req, addr, http2noDialOnMiss);
 }
 
@@ -776,13 +776,14 @@ internal static bool http2shouldRetryDial(ref http2dialCall call, ж<Request> �
         // No error, no need to retry
         return false;
     }
-    if (AreEqual(call.ctx, req.Context())) {
+    var evalᴛ1 = req.Context();
+    if (AreEqual(call.ctx, evalᴛ1)) {
         // If the call has the same context as the request, the dial
         // should not be retried, since any cancellation will have come
         // from this request.
         return false;
     }
-    if (!errors.Is(call.err, context_package.Canceled) && !errors.Is(call.err, context_package.DeadlineExceeded)) {
+    if (!errors.Is(call.err, context.Canceled) && !errors.Is(call.err, context.DeadlineExceeded)) {
         // If the call error is not because of a context cancellation or a deadline expiry,
         // the dial should not be retried.
         return false;
@@ -880,21 +881,21 @@ internal static void http2setDefault<T>(ref T v, T minval, T maxval, T defval)
 }
 
 internal static void http2setConfigDefaults(ref http2http2Config conf, bool server) {
-    http2setDefault<uint32>(ref nonnil(ref conf).MaxConcurrentStreams, (uint32)1, (uint32)(math.MaxUint32), (uint32)(http2defaultMaxStreams));
-    http2setDefault<uint32>(ref nonnil(ref conf).MaxEncoderHeaderTableSize, (uint32)1, (uint32)(math.MaxUint32), (uint32)(http2initialHeaderTableSize));
-    http2setDefault<uint32>(ref nonnil(ref conf).MaxDecoderHeaderTableSize, (uint32)1, (uint32)(math.MaxUint32), (uint32)(http2initialHeaderTableSize));
+    http2setDefault<uint32>(ref builtin.nonnil(ref conf).MaxConcurrentStreams, (uint32)1, (uint32)(math.MaxUint32), (uint32)(http2defaultMaxStreams));
+    http2setDefault<uint32>(ref builtin.nonnil(ref conf).MaxEncoderHeaderTableSize, (uint32)1, (uint32)(math.MaxUint32), (uint32)(http2initialHeaderTableSize));
+    http2setDefault<uint32>(ref builtin.nonnil(ref conf).MaxDecoderHeaderTableSize, (uint32)1, (uint32)(math.MaxUint32), (uint32)(http2initialHeaderTableSize));
     if (server) {
-        http2setDefault<int32>(ref nonnil(ref conf).MaxUploadBufferPerConnection, (int32)(http2initialWindowSize), (int32)(math.MaxInt32), (int32)(1 << 20));
+        http2setDefault<int32>(ref builtin.nonnil(ref conf).MaxUploadBufferPerConnection, (int32)(http2initialWindowSize), (int32)(math.MaxInt32), (int32)(1 << 20));
     } else {
-        http2setDefault<int32>(ref nonnil(ref conf).MaxUploadBufferPerConnection, (int32)(http2initialWindowSize), (int32)(math.MaxInt32), (int32)(http2transportDefaultConnFlow));
+        http2setDefault<int32>(ref builtin.nonnil(ref conf).MaxUploadBufferPerConnection, (int32)(http2initialWindowSize), (int32)(math.MaxInt32), (int32)(http2transportDefaultConnFlow));
     }
     if (server) {
-        http2setDefault<int32>(ref nonnil(ref conf).MaxUploadBufferPerStream, (int32)1, (int32)(math.MaxInt32), (int32)(1 << 20));
+        http2setDefault<int32>(ref builtin.nonnil(ref conf).MaxUploadBufferPerStream, (int32)1, (int32)(math.MaxInt32), (int32)(1 << 20));
     } else {
-        http2setDefault<int32>(ref nonnil(ref conf).MaxUploadBufferPerStream, (int32)1, (int32)(math.MaxInt32), (int32)(http2transportDefaultStreamFlow));
+        http2setDefault<int32>(ref builtin.nonnil(ref conf).MaxUploadBufferPerStream, (int32)1, (int32)(math.MaxInt32), (int32)(http2transportDefaultStreamFlow));
     }
-    http2setDefault<uint32>(ref nonnil(ref conf).MaxReadFrameSize, (uint32)(http2minMaxFrameSize), (uint32)(http2maxFrameSize), (uint32)(http2defaultMaxReadFrameSize));
-    http2setDefault<time.Duration>(ref nonnil(ref conf).PingTimeout, (time.Duration)1, (time.Duration)(math.MaxInt64), (time.Duration)(15000000000L));
+    http2setDefault<uint32>(ref builtin.nonnil(ref conf).MaxReadFrameSize, (uint32)(http2minMaxFrameSize), (uint32)(http2maxFrameSize), (uint32)(http2defaultMaxReadFrameSize));
+    http2setDefault<time.Duration>(ref builtin.nonnil(ref conf).PingTimeout, (time.Duration)1, (time.Duration)(math.MaxInt64), (time.Duration)(15000000000L));
 }
 
 // adjustHTTP1MaxHeaderSize converts a limit in bytes on the size of an HTTP/1 header
@@ -969,11 +970,11 @@ internal static bool http2http2ConfigStrictMaxConcurrentRequests(ref HTTP2Config
 // improved enough that we can instead allocate chunks like this:
 // make([]byte, max(16<<10, expectedBytesRemaining))
 [GoLazy] partial class lazyᴛhttp2dataChunkPools { internal static readonly ж<array<sync.Pool>> Ꮡhttp2dataChunkPools = new StaticBox<array<sync.Pool>>(new sync.Pool[]{
-    new(New: () => Ꮡ(new array<byte>(1024))),
-    new(New: () => Ꮡ(new array<byte>(2048))),
-    new(New: () => Ꮡ(new array<byte>(4096))),
-    new(New: () => Ꮡ(new array<byte>(8192))),
-    new(New: () => Ꮡ(new array<byte>(16384)))
+    new(New: [GoFunc("init.func1")] () => Ꮡ(new array<byte>(1024))),
+    new(New: [GoFunc("init.func2")] () => Ꮡ(new array<byte>(2048))),
+    new(New: [GoFunc("init.func3")] () => Ꮡ(new array<byte>(4096))),
+    new(New: [GoFunc("init.func4")] () => Ꮡ(new array<byte>(8192))),
+    new(New: [GoFunc("init.func5")] () => Ꮡ(new array<byte>(16384)))
 }.array()); }
 internal static ref array<sync.Pool> http2dataChunkPools => ref ((StaticBox<array<sync.Pool>>)Ꮡhttp2dataChunkPools).ValueSlot;
 
@@ -997,7 +998,7 @@ internal static slice<byte> http2getDataBufferChunk(int64 size) {
 }
 
 internal static void http2putDataBufferChunk(slice<byte> p) {
-    switch (builtin.len(p)) {
+    switch (len(p)) {
     case var ᴛ when ᴛ == (1 << 10): {
         Ꮡhttp2dataChunkPools.at<sync.Pool>(0).Put(Ꮡ(array<byte>.Alias(p, 1024)).OrTypedNil());
         break;
@@ -1019,7 +1020,7 @@ internal static void http2putDataBufferChunk(slice<byte> p) {
         break;
     }
     default: {
-        throw panic(fmt.Sprintf("unexpected buffer len=%v"u8, builtin.len(p)));
+        throw panic(fmt.Sprintf("unexpected buffer len=%v"u8, len(p)));
         break;
     }}
 }
@@ -1041,12 +1042,12 @@ internal static error http2errReadEmpty = errors.New("read from empty dataBuffer
 
 // Read copies bytes from the buffer into p.
 // It is an error to read when no data is available.
-internal static (nint, error) Read(this ref http2dataBuffer b, slice<byte> p) {
+internal static (nint, error) Read⁔(/*this*/ ref http2dataBuffer b, slice<byte> p) {
     if (b.size == 0) {
         return (0, http2errReadEmpty);
     }
     nint ntotal = default;
-    while (builtin.len(p) > 0 && b.size > 0) {
+    while (len(p) > 0 && b.size > 0) {
         var readFrom = b.bytesFromFirstChunk();
         nint n = copy(p, readFrom);
         p = p.slice(n);
@@ -1054,9 +1055,9 @@ internal static (nint, error) Read(this ref http2dataBuffer b, slice<byte> p) {
         b.r += n;
         b.size -= n;
         // If the first chunk has been consumed, advance to the next chunk.
-        if (b.r == builtin.len(b.chunks[0])) {
+        if (b.r == len(b.chunks[0])) {
             http2putDataBufferChunk(b.chunks[0]);
-            nint end = builtin.len(b.chunks) - 1;
+            nint end = len(b.chunks) - 1;
             copy(b.chunks.slice(0, end), b.chunks[1..]);
             b.chunks[end] = default;
             b.chunks = b.chunks.slice(0, end);
@@ -1066,26 +1067,26 @@ internal static (nint, error) Read(this ref http2dataBuffer b, slice<byte> p) {
     return (ntotal, default);
 }
 
-internal static slice<byte> bytesFromFirstChunk(this ref http2dataBuffer b) {
-    if (builtin.len(b.chunks) == 1) {
+internal static slice<byte> bytesFromFirstChunk⁔(/*this*/ ref http2dataBuffer b) {
+    if (len(b.chunks) == 1) {
         return b.chunks[0].slice(b.r, b.w);
     }
     return b.chunks[0].slice(b.r);
 }
 
 // Len returns the number of bytes of the unread portion of the buffer.
-internal static nint Len(this ref http2dataBuffer b) {
+internal static nint Len⁔(/*this*/ ref http2dataBuffer b) {
     return b.size;
 }
 
 // Write appends p to the buffer.
-internal static (nint, error) Write(this ref http2dataBuffer b, slice<byte> p) {
-    nint ntotal = builtin.len(p);
-    while (builtin.len(p) > 0) {
+internal static (nint, error) Write⁔(/*this*/ ref http2dataBuffer b, slice<byte> p) {
+    nint ntotal = len(p);
+    while (len(p) > 0) {
         // If the last chunk is empty, allocate a new chunk. Try to allocate
         // enough to fully copy p plus any additional bytes we expect to
         // receive. However, this may allocate less than len(p).
-        var want = (int64)builtin.len(p);
+        var want = (int64)len(p);
         if (b.expected > want) {
             want = b.expected;
         }
@@ -1099,10 +1100,10 @@ internal static (nint, error) Write(this ref http2dataBuffer b, slice<byte> p) {
     return (ntotal, default);
 }
 
-internal static slice<byte> lastChunkOrAlloc(this ref http2dataBuffer b, int64 want) {
-    if (builtin.len(b.chunks) != 0) {
-        var last = b.chunks[builtin.len(b.chunks) - 1];
-        if (b.w < builtin.len(last)) {
+internal static slice<byte> lastChunkOrAlloc⁔(/*this*/ ref http2dataBuffer b, int64 want) {
+    if (len(b.chunks) != 0) {
+        var last = b.chunks[len(b.chunks) - 1];
+        if (b.w < len(last)) {
             return last;
         }
     }
@@ -1147,14 +1148,14 @@ internal static http2ErrCode http2ErrCodeHTTP11Required => 0xd;
     [http2ErrCodeHTTP11Required] = "HTTP_1_1_REQUIRED"
 }; }
 
-public static @string String(this http2ErrCode e) {
+internal static @string String⁔(/*this*/ http2ErrCode e) {
     var (s, ok) = http2errCodeName[e, ꟷ]; if (ok) {
         return s;
     }
     return fmt.Sprintf("unknown error code 0x%x"u8, (uint32)e);
 }
 
-internal static @string stringToken(this http2ErrCode e) {
+internal static @string stringToken⁔(/*this*/ http2ErrCode e) {
     var (s, ok) = http2errCodeName[e, ꟷ]; if (ok) {
         return s;
     }
@@ -1165,7 +1166,7 @@ internal static @string stringToken(this http2ErrCode e) {
 // entire connection.
 partial struct http2ConnectionError /*num:uint32*/;
 
-internal static @string Error(this http2ConnectionError e) {
+internal static @string Error⁔(/*this*/ http2ConnectionError e) {
     return fmt.Sprintf("connection error: %s"u8, (http2ErrCode)(uint32)e);
 }
 
@@ -1186,7 +1187,7 @@ internal static http2StreamError http2streamError(uint32 id, http2ErrCode code) 
     return new http2StreamError(StreamID: id, Code: code);
 }
 
-internal static @string Error(this http2StreamError e) {
+internal static @string Error⁔(/*this*/ http2StreamError e) {
     if (e.Cause != nil) {
         return fmt.Sprintf("stream error: stream ID %d; %v; %v"u8, e.StreamID, e.Code, e.Cause);
     }
@@ -1205,7 +1206,7 @@ partial struct http2goAwayFlowError {
 internal static ref readonly @string connectionExceededFlowˢ => ref connectionExceededFlowˢᵇ;
 private static readonly @string connectionExceededFlowˢᵇ = "connection exceeded flow control window size"u8;
 
-internal static @string Error(this http2goAwayFlowError _) { return connectionExceededFlowˢ; }
+internal static @string Error⁔(/*this*/ http2goAwayFlowError _) { return connectionExceededFlowˢ; }
 
 // connError represents an HTTP/2 ConnectionError error code, along
 // with a string (for debugging) explaining why.
@@ -1219,31 +1220,31 @@ partial struct http2connError {
     public @string Reason;    // additional reason
 }
 
-internal static @string Error(this http2connError e) {
+internal static @string Error⁔(/*this*/ http2connError e) {
     return fmt.Sprintf("http2: connection error: %v: %v"u8, e.Code, e.Reason);
 }
 
 partial struct http2pseudoHeaderError /*@string*/;
 
-internal static @string Error(this http2pseudoHeaderError e) {
+internal static @string Error⁔(/*this*/ http2pseudoHeaderError e) {
     return fmt.Sprintf("invalid pseudo-header %q"u8, (@string)e);
 }
 
 partial struct http2duplicatePseudoHeaderError /*@string*/;
 
-internal static @string Error(this http2duplicatePseudoHeaderError e) {
+internal static @string Error⁔(/*this*/ http2duplicatePseudoHeaderError e) {
     return fmt.Sprintf("duplicate pseudo-header %q"u8, (@string)e);
 }
 
 partial struct http2headerFieldNameError /*@string*/;
 
-internal static @string Error(this http2headerFieldNameError e) {
+internal static @string Error⁔(/*this*/ http2headerFieldNameError e) {
     return fmt.Sprintf("invalid header field name %q"u8, (@string)e);
 }
 
 partial struct http2headerFieldValueError /*@string*/;
 
-internal static @string Error(this http2headerFieldValueError e) {
+internal static @string Error⁔(/*this*/ http2headerFieldValueError e) {
     return fmt.Sprintf("invalid header field value for %q"u8, (@string)e);
 }
 
@@ -1266,7 +1267,7 @@ partial struct http2inflow {
 }
 
 // init sets the initial window.
-internal static void init(this ref http2inflow f, int32 n) {
+internal static void init⁔(/*this*/ ref http2inflow f, int32 n) {
     f.avail = n;
 }
 
@@ -1277,7 +1278,7 @@ internal static void init(this ref http2inflow f, int32 n) {
 // It returns the number of bytes to send in a WINDOW_UPDATE frame to the peer.
 // Window updates are accumulated and sent when the unsent capacity
 // is at least inflowMinRefresh or will at least double the peer's available window.
-internal static int32 /*connAdd*/ add(this ref http2inflow f, nint n) {
+internal static int32 /*connAdd*/ add⁔(/*this*/ ref http2inflow f, nint n) {
     if (n < 0) {
         throw panic("negative update");
     }
@@ -1301,7 +1302,7 @@ internal static int32 /*connAdd*/ add(this ref http2inflow f, nint n) {
 
 // take attempts to take n bytes from the peer's flow control window.
 // It reports whether the window has available capacity.
-internal static bool take(this ref http2inflow f, uint32 n) {
+internal static bool take⁔(/*this*/ ref http2inflow f, uint32 n) {
     if (n > (uint32)f.avail) {
         return false;
     }
@@ -1328,12 +1329,12 @@ partial struct http2connOutflow {
     internal bool flowErr;  // set when a flow control error is encountered
 }
 
-internal static void init(this ref http2connOutflow f) {
+internal static void init⁔(/*this*/ ref http2connOutflow f) {
     f.initial = http2initialWindowSize; // initial stream window size
     f.n = http2initialWindowSize;       // current connection window size
 }
 
-internal static bool changeInitialWindowSize(this ref http2connOutflow f, int64 size) {
+internal static bool changeInitialWindowSize⁔(/*this*/ ref http2connOutflow f, int64 size) {
     if (size > http2maxFlowWindow) {
         f.flowErr = true;
         return false;
@@ -1342,7 +1343,7 @@ internal static bool changeInitialWindowSize(this ref http2connOutflow f, int64 
     return true;
 }
 
-internal static bool add(this ref http2connOutflow f, int32 n) {
+internal static bool add⁔(/*this*/ ref http2connOutflow f, int32 n) {
     var sum = (int64)f.n + (int64)n;
     if (sum > http2maxFlowWindow) {
         f.flowErr = true;
@@ -1366,7 +1367,7 @@ partial struct http2outflow {
     internal ж<http2connOutflow> conn;
 }
 
-internal static (int32, bool) available(this ref http2outflow f) {
+internal static (int32, bool) available⁔(/*this*/ ref http2outflow f) {
     if (f.conn == nil) {
         return (http2maxFlowWindow, true); // only happens in tests
     }
@@ -1382,7 +1383,7 @@ internal static (int32, bool) available(this ref http2outflow f) {
     return (min((int32)n, f.conn.n), true);
 }
 
-internal static void take(this ref http2outflow f, int32 n) {
+internal static void take⁔(/*this*/ ref http2outflow f, int32 n) {
     if (f.conn == nil) {
         return; // only happens in tests
     }
@@ -1396,7 +1397,7 @@ internal static void take(this ref http2outflow f, int32 n) {
 
 // add adds n bytes (positive or negative) to the flow control window.
 // It returns false if the sum would exceed 2^31-1.
-internal static bool add(this ref http2outflow f, int32 n) {
+internal static bool add⁔(/*this*/ ref http2outflow f, int32 n) {
     if (f.conn == nil) {
         return true; // only happens in tests
     }
@@ -1448,8 +1449,8 @@ internal static http2FrameType http2FrameContinuation => 0x9;
     [http2FrameContinuation] = "CONTINUATION"
 }.array(); }
 
-public static @string String(this http2FrameType t) {
-    if ((nint)t < builtin.len(http2frameNames)) {
+internal static @string String⁔(/*this*/ http2FrameType t) {
+    if ((nint)t < len(http2frameNames)) {
         return http2frameNames[t];
     }
     return fmt.Sprintf("UNKNOWN_FRAME_TYPE_%d"u8, t);
@@ -1460,7 +1461,7 @@ public static @string String(this http2FrameType t) {
 public partial struct http2Flags /*num:uint8*/;
 
 // Has reports whether f contains all (0 or more) flags in v.
-public static bool Has(this http2Flags f, http2Flags v) {
+internal static bool Has⁔(/*this*/ http2Flags f, http2Flags v) {
     return ((http2Flags)(f & v)) == v;
 }
 
@@ -1510,9 +1511,9 @@ internal static http2Flags http2FlagPushPromisePadded => 0x8;
 // a frameParser parses a frame given its FrameHeader and payload
 // bytes. The length of payload will always equal fh.Length (which
 // might be 0).
-// type http2frameParser is a methodless func type — rendered inline as its base delegate
+internal delegate (http2Frame, error) http2frameParser(ж<http2frameCache> fc, http2FrameHeader fh, Action<@string> countError, slice<byte> payload);
 
-[GoLazy] partial class lazyᴛhttp2frameParsers { internal static array<Func<ж<http2frameCache>, http2FrameHeader, Action<@string>, slice<byte>, (http2Frame, error)>> http2frameParsers = new golib.SparseArray<Func<ж<http2frameCache>, http2FrameHeader, Action<@string>, slice<byte>, (http2Frame, error)>>{
+[GoLazy] partial class lazyᴛhttp2frameParsers { internal static array<http2frameParser> http2frameParsers = new golib.SparseArray<http2frameParser>{
     [http2FrameData] = http2parseDataFrame,
     [http2FrameHeaders] = http2parseHeadersFrame,
     [http2FramePriority] = http2parsePriorityFrame,
@@ -1525,8 +1526,8 @@ internal static http2Flags http2FlagPushPromisePadded => 0x8;
     [http2FrameContinuation] = http2parseContinuationFrame
 }.array(); }
 
-internal static Func<ж<http2frameCache>, http2FrameHeader, Action<@string>, slice<byte>, (http2Frame, error)> http2typeFrameParser(http2FrameType t) {
-    if ((nint)t < builtin.len(http2frameParsers)) {
+internal static http2frameParser http2typeFrameParser(http2FrameType t) {
+    if ((nint)t < len(http2frameParsers)) {
         return http2frameParsers[t];
     }
     return http2parseUnknownFrame;
@@ -1555,13 +1556,13 @@ partial struct http2FrameHeader {
 
 // Header returns h. It exists so FrameHeaders can be embedded in other
 // specific frame types and implement the Frame interface.
-internal static http2FrameHeader Header(this http2FrameHeader h) { return h; }
+internal static http2FrameHeader Header⁔(/*this*/ http2FrameHeader h) { return h; }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string frameHeaderˢ => ref frameHeaderˢᵇ;
 private static readonly @string frameHeaderˢᵇ = "[FrameHeader "u8;
 
-internal static @string String(this http2FrameHeader h) {
+internal static @string String⁔(/*this*/ http2FrameHeader h) {
     ref var buf = ref heap(new bytes.Buffer(), out var Ꮡbuf);
     buf.WriteString(frameHeaderˢ);
     h.writeDebug(Ꮡbuf);
@@ -1573,7 +1574,7 @@ internal static @string String(this http2FrameHeader h) {
 internal static ref readonly @string flagsˢ => ref flagsˢᵇ;
 private static readonly @string flagsˢᵇ = " flags="u8;
 
-internal static void writeDebug(this http2FrameHeader h, ж<bytes.Buffer> Ꮡbuf) {
+internal static void writeDebug⁔(/*this*/ http2FrameHeader h, ж<bytes.Buffer> Ꮡbuf) {
     ref var buf = ref Ꮡbuf.DerefOrNull();
 
     buf.WriteString(h.Type.String());
@@ -1602,18 +1603,18 @@ internal static void writeDebug(this http2FrameHeader h, ж<bytes.Buffer> Ꮡbuf
     fmt.Fprintf(new bytes_BufferжWriter(Ꮡbuf), " len=%d"u8, h.Length);
 }
 
-internal static void checkValid(this ref http2FrameHeader h) {
+internal static void checkValid⁔(/*this*/ ref http2FrameHeader h) {
     if (!h.valid) {
         throw panic("Frame accessor called on non-owned Frame");
     }
 }
 
-internal static void invalidate(this ref http2FrameHeader h) { h.valid = false; }
+internal static void invalidate⁔(/*this*/ ref http2FrameHeader h) { h.valid = false; }
 
 // frame header bytes.
 // Used only by ReadFrameHeader.
 [GoLazy] partial class lazyᴛhttp2fhBytes { internal static readonly ж<sync.Pool> Ꮡhttp2fhBytes = new StaticBox<sync.Pool>(new sync.Pool(
-    New: () => {
+    New: [GoFunc("init.func6")] () => {
         var buf = new slice<byte>(http2frameHeaderLen);
         return Ꮡ(buf);
     }
@@ -1647,11 +1648,13 @@ internal static (http2FrameHeader, error) http2readFrameHeader(slice<byte> buf, 
     if (err != nil) {
         return (new http2FrameHeader(), err);
     }
+    var evalᴛ1 = buf[5..];
+    var evalᴛ2 = binary.BigEndian.Uint32(evalᴛ1);
     return (new http2FrameHeader(
         Length: ((uint32)buf[0] << 16 | (uint32)buf[1] << 8 | (uint32)buf[2]),
         Type: ((http2FrameType)buf[3]),
         Flags: ((http2Flags)buf[4]),
-        StreamID: (uint32)(binary.BigEndian.Uint32(buf[5..]) & ((uint32)(2147483648L - 1))),
+        StreamID: (uint32)(evalᴛ2 & ((uint32)(2147483648L - 1))),
         valid: true
     ), default);
 }
@@ -1728,14 +1731,14 @@ partial struct http2Framer {
     internal ж<http2frameCache> frameCache; // nil if frames aren't reused (default)
 }
 
-internal static uint32 maxHeaderListSize(this ref http2Framer fr) {
+internal static uint32 maxHeaderListSize⁔(/*this*/ ref http2Framer fr) {
     if (fr.MaxHeaderListSize == 0) {
         return (uint32)16 << 20; // sane default, per docs
     }
     return fr.MaxHeaderListSize;
 }
 
-internal static void startWrite(this ref http2Framer f, http2FrameType ftype, http2Flags flags, uint32 streamID) {
+internal static void startWrite⁔(/*this*/ ref http2Framer f, http2FrameType ftype, http2Flags flags, uint32 streamID) {
     // Write the FrameHeader.
     f.wbuf = append(f.wbuf[..0],
         (byte)0, // 3 bytes of length, filled in endWrite
@@ -1749,12 +1752,12 @@ internal static void startWrite(this ref http2Framer f, http2FrameType ftype, ht
         (byte)streamID);
 }
 
-internal static error endWrite(this ж<http2Framer> Ꮡf) {
+internal static error endWrite⁔(/*this*/ ж<http2Framer> Ꮡf) {
     ref var f = ref Ꮡf.DerefOrNull();
 
     // Now that we know the final size, fill in the FrameHeader in
     // the space previously reserved for it. Abuse append.
-    nint length = builtin.len(f.wbuf) - (nint)http2frameHeaderLen;
+    nint length = len(f.wbuf) - (nint)http2frameHeaderLen;
     if (length >= (1 << 24)) {
         return http2ErrFrameTooLarge;
     }
@@ -1767,13 +1770,13 @@ internal static error endWrite(this ж<http2Framer> Ꮡf) {
     }
 
     var (n, err) = f.w.Write(f.wbuf);
-    if (err == nil && n != builtin.len(f.wbuf)) {
+    if (err == nil && n != len(f.wbuf)) {
         err = io.ErrShortWrite;
     }
     return err;
 }
 
-internal static void logWrite(this ж<http2Framer> Ꮡf) {
+internal static void logWrite⁔(/*this*/ ж<http2Framer> Ꮡf) {
     ref var f = ref Ꮡf.DerefOrNull();
 
     if (f.debugFramer == nil) {
@@ -1793,13 +1796,13 @@ internal static void logWrite(this ж<http2Framer> Ꮡf) {
     f.debugWriteLoggerf("http2: Framer %p: wrote %v", Ꮡf.OrTypedNil(), http2summarizeFrame(fr));
 }
 
-internal static void writeByte(this ref http2Framer f, byte v) { f.wbuf = append(f.wbuf, v); }
+internal static void writeByte⁔(/*this*/ ref http2Framer f, byte v) { f.wbuf = append(f.wbuf, v); }
 
-internal static void writeBytes(this ref http2Framer f, slice<byte> v) { f.wbuf = appendꓸꓸꓸ(f.wbuf, v); }
+internal static void writeBytes⁔(/*this*/ ref http2Framer f, slice<byte> v) { f.wbuf = appendꓸꓸꓸ(f.wbuf, v); }
 
-internal static void writeUint16(this ref http2Framer f, uint16 v) { f.wbuf = append(f.wbuf, (byte)(v >> 8), (byte)v); }
+internal static void writeUint16⁔(/*this*/ ref http2Framer f, uint16 v) { f.wbuf = append(f.wbuf, (byte)(v >> 8), (byte)v); }
 
-internal static void writeUint32(this ref http2Framer f, uint32 v) {
+internal static void writeUint32⁔(/*this*/ ref http2Framer f, uint32 v) {
     f.wbuf = append(f.wbuf, (byte)(v >> 24), (byte)(v >> 16), (byte)(v >> 8), (byte)v);
 }
 
@@ -1809,7 +1812,7 @@ internal static UntypedInt http2maxFrameSize => /* 1<<24 - 1 */ 16777215;
 // SetReuseFrames allows the Framer to reuse Frames.
 // If called on a Framer, Frames returned by calls to ReadFrame are only
 // valid until the next call to ReadFrame.
-internal static void SetReuseFrames(this ref http2Framer fr) {
+internal static void SetReuseFrames⁔(/*this*/ ref http2Framer fr) {
     if (fr.frameCache != nil) {
         return;
     }
@@ -1820,7 +1823,7 @@ partial struct http2frameCache {
     internal http2DataFrame dataFrame;
 }
 
-internal static ж<http2DataFrame> getDataFrame(this ж<http2frameCache> Ꮡfc) {
+internal static ж<http2DataFrame> getDataFrame⁔(/*this*/ ж<http2frameCache> Ꮡfc) {
     if (Ꮡfc == nil) {
         return Ꮡ(new http2DataFrame());
     }
@@ -1832,7 +1835,7 @@ internal static ж<http2Framer> http2NewFramer(io.Writer w, io.Reader r) {
     var fr = Ꮡ(new http2Framer(
         w: w,
         r: r,
-        countError: (@string _) => {
+        countError: [GoFunc("http2NewFramer.func1")] (@string _) => {
         },
         logReads: http2logFrameReads,
         logWrites: http2logFrameWrites,
@@ -1840,7 +1843,7 @@ internal static ж<http2Framer> http2NewFramer(io.Writer w, io.Reader r) {
         debugWriteLoggerf: log.Printf
     ));
     var frʗ1 = fr;
-    fr.getReadBuf = (uint32 size) => {
+    fr.getReadBuf = [GoFunc("http2NewFramer.func2")] (uint32 size) => {
         if (cap(frʗ1.readBuf) >= (nint)size) {
             return frʗ1.readBuf.slice(0, (nint)(size));
         }
@@ -1855,7 +1858,7 @@ internal static ж<http2Framer> http2NewFramer(io.Writer w, io.Reader r) {
 // that will be read by a subsequent call to ReadFrame.
 // It is the caller's responsibility to advertise this
 // limit with a SETTINGS frame.
-internal static void SetMaxReadFrameSize(this ref http2Framer fr, uint32 v) {
+internal static void SetMaxReadFrameSize⁔(/*this*/ ref http2Framer fr, uint32 v) {
     if (v > http2maxFrameSize) {
         v = http2maxFrameSize;
     }
@@ -1869,7 +1872,7 @@ internal static void SetMaxReadFrameSize(this ref http2Framer fr, uint32 v) {
 // to return a non-nil value and like the rest of the http2 package,
 // its return value is not protected by an API compatibility promise.
 // ErrorDetail is reset after the next call to ReadFrame.
-internal static error ErrorDetail(this ref http2Framer fr) {
+internal static error ErrorDetail⁔(/*this*/ ref http2Framer fr) {
     return fr.errDetail;
 }
 
@@ -1896,7 +1899,7 @@ internal static bool http2terminalReadFrameError(error err) {
 //
 // If the returned FrameHeader.StreamID is non-zero, it indicates the stream
 // responsible for the error.
-internal static (http2FrameHeader, error) ReadFrameHeader(this ref http2Framer fr) {
+internal static (http2FrameHeader, error) ReadFrameHeader⁔(/*this*/ ref http2Framer fr) {
     fr.errDetail = default;
     var (fh, err) = http2readFrameHeader(fr.headerBuf[..], fr.r);
     if (err != nil) {
@@ -1918,7 +1921,7 @@ internal static (http2FrameHeader, error) ReadFrameHeader(this ref http2Framer f
 //
 // It behaves identically to ReadFrame, other than not checking the maximum
 // frame size.
-internal static (http2Frame, error) ReadFrameForHeader(this ж<http2Framer> Ꮡfr, http2FrameHeader fh) {
+internal static (http2Frame, error) ReadFrameForHeader⁔(/*this*/ ж<http2Framer> Ꮡfr, http2FrameHeader fh) {
     ref var fr = ref Ꮡfr.DerefOrNull();
 
     if (fr.lastFrame != nil) {
@@ -1958,7 +1961,7 @@ internal static (http2Frame, error) ReadFrameForHeader(this ж<http2Framer> Ꮡf
 //
 // If ReadFrame returns an error and a non-nil Frame, the Frame's StreamID
 // indicates the stream responsible for the error.
-internal static (http2Frame, error) ReadFrame(this ж<http2Framer> Ꮡfr) {
+internal static (http2Frame, error) ReadFrame⁔(/*this*/ ж<http2Framer> Ꮡfr) {
     ref var fr = ref Ꮡfr.DerefOrNull();
 
     var (fh, err) = fr.ReadFrameHeader();
@@ -1972,7 +1975,7 @@ internal static (http2Frame, error) ReadFrame(this ж<http2Framer> Ꮡfr) {
 // stashes away a public reason to the caller can optionally relay it
 // to the peer before hanging up on them. This might help others debug
 // their implementations.
-internal static error connError(this ref http2Framer fr, http2ErrCode code, @string reason) {
+internal static error connError⁔(/*this*/ ref http2Framer fr, http2ErrCode code, @string reason) {
     fr.errDetail = errors.New(reason);
     return ((http2ConnectionError)(uint32)code);
 }
@@ -1980,7 +1983,7 @@ internal static error connError(this ref http2Framer fr, http2ErrCode code, @str
 // checkFrameOrder reports an error if f is an invalid frame to return
 // next from ReadFrame. Mostly it checks whether HEADERS and
 // CONTINUATION frames are contiguous.
-internal static error checkFrameOrder(this ref http2Framer fr, http2FrameHeader fh) {
+internal static error checkFrameOrder⁔(/*this*/ ref http2Framer fr, http2FrameHeader fh) {
     var lastType = fr.lastFrameType;
     fr.lastFrameType = fh.Type;
     if (fr.AllowIllegalReads) {
@@ -2024,7 +2027,7 @@ partial struct http2DataFrame {
     internal slice<byte> data;
 }
 
-internal static bool StreamEnded(this ref http2DataFrame f) {
+internal static bool StreamEnded⁔(/*this*/ ref http2DataFrame f) {
     return f.http2FrameHeader.Flags.Has(http2FlagDataEndStream);
 }
 
@@ -2032,7 +2035,7 @@ internal static bool StreamEnded(this ref http2DataFrame f) {
 // size byte or padding suffix bytes.
 // The caller must not retain the returned memory past the next
 // call to ReadFrame.
-internal static slice<byte> Data(this ref http2DataFrame f) {
+internal static slice<byte> Data⁔(/*this*/ ref http2DataFrame f) {
     f.http2FrameHeader.checkValid();
     return f.data;
 }
@@ -2067,7 +2070,7 @@ internal static (http2Frame, error) http2parseDataFrame(ж<http2frameCache> fc, 
             return (default, err);
         }
     }
-    if ((nint)padSize > builtin.len(payload)) {
+    if ((nint)padSize > len(payload)) {
         // If the length of the padding is greater than the
         // length of the frame payload, the recipient MUST
         // treat this as a connection error.
@@ -2075,7 +2078,7 @@ internal static (http2Frame, error) http2parseDataFrame(ж<http2frameCache> fc, 
         countError(frameDataPadTooBigˢ);
         return (default, new http2connError(http2ErrCodeProtocol, "pad size larger than data payload"));
     }
-    f.data = payload.slice(0, builtin.len(payload) - (nint)padSize);
+    f.data = payload.slice(0, len(payload) - (nint)padSize);
     return (new http2DataFrameжhttp2Frame(f), default);
 }
 
@@ -2097,7 +2100,7 @@ internal static bool http2validStreamID(uint32 streamID) {
 // It will perform exactly one Write to the underlying Writer.
 // It is the caller's responsibility not to violate the maximum frame size
 // and to not call other Write methods concurrently.
-internal static error WriteData(this ж<http2Framer> Ꮡf, uint32 streamID, bool endStream, slice<byte> data) {
+internal static error WriteData⁔(/*this*/ ж<http2Framer> Ꮡf, uint32 streamID, bool endStream, slice<byte> data) {
     return Ꮡf.WriteDataPadded(streamID, endStream, data, default);
 }
 
@@ -2110,7 +2113,7 @@ internal static error WriteData(this ж<http2Framer> Ꮡf, uint32 streamID, bool
 // It will perform exactly one Write to the underlying Writer.
 // It is the caller's responsibility not to violate the maximum frame size
 // and to not call other Write methods concurrently.
-internal static error WriteDataPadded(this ж<http2Framer> Ꮡf, uint32 streamID, bool endStream, slice<byte> data, slice<byte> pad) {
+internal static error WriteDataPadded⁔(/*this*/ ж<http2Framer> Ꮡf, uint32 streamID, bool endStream, slice<byte> data, slice<byte> pad) {
     ref var f = ref Ꮡf.DerefOrNull();
 
     var err = f.startWriteDataPadded(streamID, endStream, data, pad); if (err != nil) {
@@ -2121,12 +2124,12 @@ internal static error WriteDataPadded(this ж<http2Framer> Ꮡf, uint32 streamID
 
 // startWriteDataPadded is WriteDataPadded, but only writes the frame to the Framer's internal buffer.
 // The caller should call endWrite to flush the frame to the underlying writer.
-internal static error startWriteDataPadded(this ref http2Framer f, uint32 streamID, bool endStream, slice<byte> data, slice<byte> pad) {
+internal static error startWriteDataPadded⁔(/*this*/ ref http2Framer f, uint32 streamID, bool endStream, slice<byte> data, slice<byte> pad) {
     if (!http2validStreamID(streamID) && !f.AllowIllegalWrites) {
         return http2errStreamID;
     }
-    if (builtin.len(pad) > 0) {
-        if (builtin.len(pad) > 255) {
+    if (len(pad) > 0) {
+        if (len(pad) > 255) {
             return http2errPadLength;
         }
         if (!f.AllowIllegalWrites) {
@@ -2147,7 +2150,7 @@ internal static error startWriteDataPadded(this ref http2Framer f, uint32 stream
     }
     f.startWrite(http2FrameData, flags, streamID);
     if (pad != nil) {
-        f.wbuf = append(f.wbuf, (byte)builtin.len(pad));
+        f.wbuf = append(f.wbuf, (byte)len(pad));
     }
     f.wbuf = appendꓸꓸꓸ(f.wbuf, data);
     f.wbuf = appendꓸꓸꓸ(f.wbuf, pad);
@@ -2196,7 +2199,7 @@ internal static (http2Frame, error) http2parseSettingsFrame(ж<http2frameCache> 
         countError(frameSettingsHasStreamˢ);
         return (default, ((http2ConnectionError)(uint32)http2ErrCodeProtocol));
     }
-    if (builtin.len(p) % 6 != 0) {
+    if (len(p) % 6 != 0) {
         countError(frameSettingsMod6ˢ);
         // Expecting even number of 6 byte settings.
         return (default, ((http2ConnectionError)(uint32)http2ErrCodeFrameSize));
@@ -2212,11 +2215,11 @@ internal static (http2Frame, error) http2parseSettingsFrame(ж<http2frameCache> 
     return (new http2SettingsFrameжhttp2Frame(f), default);
 }
 
-internal static bool IsAck(this ref http2SettingsFrame f) {
+internal static bool IsAck⁔(/*this*/ ref http2SettingsFrame f) {
     return f.http2FrameHeader.Flags.Has(http2FlagSettingsAck);
 }
 
-internal static (uint32 v, bool ok) Value(this ref http2SettingsFrame f, http2SettingID id) {
+internal static (uint32 v, bool ok) Value⁔(/*this*/ ref http2SettingsFrame f, http2SettingID id) {
     f.http2FrameHeader.checkValid();
     for (nint i = 0; i < f.NumSettings(); i++) {
         var s = f.Setting(i); if (s.ID == id) {
@@ -2228,7 +2231,7 @@ internal static (uint32 v, bool ok) Value(this ref http2SettingsFrame f, http2Se
 
 // Setting returns the setting from the frame at the given 0-based index.
 // The index must be >= 0 and less than f.NumSettings().
-internal static http2Setting Setting(this ref http2SettingsFrame f, nint i) {
+internal static http2Setting Setting⁔(/*this*/ ref http2SettingsFrame f, nint i) {
     var buf = f.p;
     return new http2Setting(
         ID: ((http2SettingID)binary.BigEndian.Uint16(buf.slice(i * 6, i * 6 + 2))),
@@ -2236,10 +2239,10 @@ internal static http2Setting Setting(this ref http2SettingsFrame f, nint i) {
     );
 }
 
-internal static nint NumSettings(this ref http2SettingsFrame f) { return builtin.len(f.p) / 6; }
+internal static nint NumSettings⁔(/*this*/ ref http2SettingsFrame f) { return len(f.p) / 6; }
 
 // HasDuplicates reports whether f contains any duplicate setting IDs.
-internal static bool HasDuplicates(this ref http2SettingsFrame f) {
+internal static bool HasDuplicates⁔(/*this*/ ref http2SettingsFrame f) {
     nint num = f.NumSettings();
     if (num == 0) {
         return false;
@@ -2271,7 +2274,7 @@ internal static bool HasDuplicates(this ref http2SettingsFrame f) {
 
 // ForeachSetting runs fn for each setting.
 // It stops and returns the first error.
-internal static error ForeachSetting(this ref http2SettingsFrame f, Func<http2Setting, error> fn) {
+internal static error ForeachSetting⁔(/*this*/ ref http2SettingsFrame f, Func<http2Setting, error> fn) {
     f.http2FrameHeader.checkValid();
     for (nint i = 0; i < f.NumSettings(); i++) {
         var err = fn(f.Setting(i)); if (err != nil) {
@@ -2286,7 +2289,7 @@ internal static error ForeachSetting(this ref http2SettingsFrame f, Func<http2Se
 //
 // It will perform exactly one Write to the underlying Writer.
 // It is the caller's responsibility to not call other Write methods concurrently.
-internal static error WriteSettings(this ж<http2Framer> Ꮡf, params ꓸꓸꓸhttp2Setting settingsʗp) {
+internal static error WriteSettings⁔(/*this*/ ж<http2Framer> Ꮡf, params ꓸꓸꓸhttp2Setting settingsʗp) {
     var settings = settingsʗp.sslice();
     ref var f = ref Ꮡf.DerefOrNull();
 
@@ -2302,7 +2305,7 @@ internal static error WriteSettings(this ж<http2Framer> Ꮡf, params ꓸꓸꓸh
 //
 // It will perform exactly one Write to the underlying Writer.
 // It is the caller's responsibility to not call other Write methods concurrently.
-internal static error WriteSettingsAck(this ж<http2Framer> Ꮡf) {
+internal static error WriteSettingsAck⁔(/*this*/ ж<http2Framer> Ꮡf) {
     ref var f = ref Ꮡf.DerefOrNull();
 
     f.startWrite(http2FrameSettings, http2FlagSettingsAck, 0);
@@ -2318,7 +2321,7 @@ partial struct http2PingFrame {
     public array<byte> Data = new(8);
 }
 
-internal static bool IsAck(this ref http2PingFrame f) { return f.Flags.Has(http2FlagPingAck); }
+internal static bool IsAck⁔(/*this*/ ref http2PingFrame f) { return f.Flags.Has(http2FlagPingAck); }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string framePingLengthˢ => ref framePingLengthˢᵇ;
@@ -2327,7 +2330,7 @@ internal static ref readonly @string framePingHasStreamˢ => ref framePingHasStr
 private static readonly @string framePingHasStreamˢᵇ = "frame_ping_has_stream"u8;
 
 internal static (http2Frame, error) http2parsePingFrame(ж<http2frameCache> _, http2FrameHeader fh, Action<@string> countError, slice<byte> payload) {
-    if (builtin.len(payload) != 8) {
+    if (len(payload) != 8) {
         countError(framePingLengthˢ);
         return (default, ((http2ConnectionError)(uint32)http2ErrCodeFrameSize));
     }
@@ -2340,7 +2343,7 @@ internal static (http2Frame, error) http2parsePingFrame(ж<http2frameCache> _, h
     return (new http2PingFrameжhttp2Frame(f), default);
 }
 
-internal static error WritePing(this ж<http2Framer> Ꮡf, bool ack, /*[8]*/ array<byte> data) {
+internal static error WritePing⁔(/*this*/ ж<http2Framer> Ꮡf, bool ack, /*[8]*/ array<byte> data) {
     data = data.Clone();
     ref var f = ref Ꮡf.DerefOrNull();
 
@@ -2366,7 +2369,7 @@ partial struct http2GoAwayFrame {
 // are not defined.
 // The caller must not retain the returned memory past the next
 // call to ReadFrame.
-internal static slice<byte> DebugData(this ref http2GoAwayFrame f) {
+internal static slice<byte> DebugData⁔(/*this*/ ref http2GoAwayFrame f) {
     f.http2FrameHeader.checkValid();
     return f.debugData;
 }
@@ -2382,7 +2385,7 @@ internal static (http2Frame, error) http2parseGoAwayFrame(ж<http2frameCache> _,
         countError(frameGoawayHasStreamˢ);
         return (default, ((http2ConnectionError)(uint32)http2ErrCodeProtocol));
     }
-    if (builtin.len(p) < 8) {
+    if (len(p) < 8) {
         countError(frameGoawayShortˢ);
         return (default, ((http2ConnectionError)(uint32)http2ErrCodeFrameSize));
     }
@@ -2394,7 +2397,7 @@ internal static (http2Frame, error) http2parseGoAwayFrame(ж<http2frameCache> _,
     ))), default);
 }
 
-internal static error WriteGoAway(this ж<http2Framer> Ꮡf, uint32 maxStreamID, http2ErrCode code, slice<byte> debugData) {
+internal static error WriteGoAway⁔(/*this*/ ж<http2Framer> Ꮡf, uint32 maxStreamID, http2ErrCode code, slice<byte> debugData) {
     ref var f = ref Ꮡf.DerefOrNull();
 
     f.startWrite(http2FrameGoAway, 0, 0);
@@ -2416,7 +2419,7 @@ partial struct http2UnknownFrame {
 // Framer.ReadFrame, nor is it valid to retain the returned slice.
 // The memory is owned by the Framer and is invalidated when the next
 // frame is read.
-internal static slice<byte> Payload(this ref http2UnknownFrame f) {
+internal static slice<byte> Payload⁔(/*this*/ ref http2UnknownFrame f) {
     f.http2FrameHeader.checkValid();
     return f.p;
 }
@@ -2441,7 +2444,7 @@ internal static ref readonly @string frameWindowupdateZeroIncˢ2 => ref frameWin
 private static readonly @string frameWindowupdateZeroIncˢ2ᵇ = "frame_windowupdate_zero_inc_stream"u8;
 
 internal static (http2Frame, error) http2parseWindowUpdateFrame(ж<http2frameCache> _, http2FrameHeader fh, Action<@string> countError, slice<byte> p) {
-    if (builtin.len(p) != 4) {
+    if (len(p) != 4) {
         countError(frameWindowupdateBadLenˢ);
         return (default, ((http2ConnectionError)(uint32)http2ErrCodeFrameSize));
     }
@@ -2474,7 +2477,7 @@ private static readonly @string illegalWindowIncrementˢᵇ = "illegal window in
 // The increment value must be between 1 and 2,147,483,647, inclusive.
 // If the Stream ID is zero, the window update applies to the
 // connection as a whole.
-internal static error WriteWindowUpdate(this ж<http2Framer> Ꮡf, uint32 streamID, uint32 incr) {
+internal static error WriteWindowUpdate⁔(/*this*/ ж<http2Framer> Ꮡf, uint32 streamID, uint32 incr) {
     ref var f = ref Ꮡf.DerefOrNull();
 
     // "The legal range for the increment to the flow control window is 1 to 2^31-1 (2,147,483,647) octets."
@@ -2495,20 +2498,20 @@ partial struct http2HeadersFrame {
     internal slice<byte> headerFragBuf; // not owned
 }
 
-internal static slice<byte> HeaderBlockFragment(this ref http2HeadersFrame f) {
+internal static slice<byte> HeaderBlockFragment⁔(/*this*/ ref http2HeadersFrame f) {
     f.http2FrameHeader.checkValid();
     return f.headerFragBuf;
 }
 
-internal static bool HeadersEnded(this ref http2HeadersFrame f) {
+internal static bool HeadersEnded⁔(/*this*/ ref http2HeadersFrame f) {
     return f.http2FrameHeader.Flags.Has(http2FlagHeadersEndHeaders);
 }
 
-internal static bool StreamEnded(this ref http2HeadersFrame f) {
+internal static bool StreamEnded⁔(/*this*/ ref http2HeadersFrame f) {
     return f.http2FrameHeader.Flags.Has(http2FlagHeadersEndStream);
 }
 
-internal static bool HasPriority(this ref http2HeadersFrame f) {
+internal static bool HasPriority⁔(/*this*/ ref http2HeadersFrame f) {
     return f.http2FrameHeader.Flags.Has(http2FlagHeadersPriority);
 }
 
@@ -2560,11 +2563,11 @@ internal static (http2Frame, error err) http2parseHeadersFrame(ж<http2frameCach
             return (default, err);
         }
     }
-    if (builtin.len(p) - (nint)padLength < 0) {
+    if (len(p) - (nint)padLength < 0) {
         countError(frameHeadersPadTooBigˢ);
         return (default, http2streamError(fh.StreamID, http2ErrCodeProtocol));
     }
-    hf.headerFragBuf = p.slice(0, builtin.len(p) - (nint)padLength);
+    hf.headerFragBuf = p.slice(0, len(p) - (nint)padLength);
     return (new http2HeadersFrameжhttp2Frame(hf), default);
 }
 
@@ -2599,7 +2602,7 @@ partial struct http2HeadersFrameParam {
 //
 // It will perform exactly one Write to the underlying Writer.
 // It is the caller's responsibility to not call other Write methods concurrently.
-internal static error WriteHeaders(this ж<http2Framer> Ꮡf, http2HeadersFrameParam p) {
+internal static error WriteHeaders⁔(/*this*/ ж<http2Framer> Ꮡf, http2HeadersFrameParam p) {
     ref var f = ref Ꮡf.DerefOrNull();
 
     if (!http2validStreamID(p.StreamID) && !f.AllowIllegalWrites) {
@@ -2681,7 +2684,7 @@ public partial struct http2PriorityParam {
     internal uint8 incremental;
 }
 
-public static bool IsZero(this http2PriorityParam p) {
+internal static bool IsZero⁔(/*this*/ http2PriorityParam p) {
     return p == new http2PriorityParam();
 }
 
@@ -2696,9 +2699,9 @@ internal static (http2Frame, error) http2parsePriorityFrame(ж<http2frameCache> 
         countError(framePriorityZeroStreamˢ);
         return (default, new http2connError(http2ErrCodeProtocol, "PRIORITY frame with stream ID 0"));
     }
-    if (builtin.len(payload) != 5) {
+    if (len(payload) != 5) {
         countError(framePriorityBadLengthˢ);
-        return (default, new http2connError(http2ErrCodeFrameSize, fmt.Sprintf("PRIORITY frame payload size was %d; want 5"u8, builtin.len(payload))));
+        return (default, new http2connError(http2ErrCodeFrameSize, fmt.Sprintf("PRIORITY frame payload size was %d; want 5"u8, len(payload))));
     }
     var v = binary.BigEndian.Uint32(payload[..4]);
     var streamID = v & 0x7fffffff; // mask off high bit
@@ -2716,7 +2719,7 @@ internal static (http2Frame, error) http2parsePriorityFrame(ж<http2frameCache> 
 //
 // It will perform exactly one Write to the underlying Writer.
 // It is the caller's responsibility to not call other Write methods concurrently.
-internal static error WritePriority(this ж<http2Framer> Ꮡf, uint32 streamID, http2PriorityParam p) {
+internal static error WritePriority⁔(/*this*/ ж<http2Framer> Ꮡf, uint32 streamID, http2PriorityParam p) {
     ref var f = ref Ꮡf.DerefOrNull();
 
     if (!http2validStreamID(streamID) && !f.AllowIllegalWrites) {
@@ -2749,7 +2752,7 @@ internal static ref readonly @string frameRststreamZeroStreamˢ => ref frameRsts
 private static readonly @string frameRststreamZeroStreamˢᵇ = "frame_rststream_zero_stream"u8;
 
 internal static (http2Frame, error) http2parseRSTStreamFrame(ж<http2frameCache> _, http2FrameHeader fh, Action<@string> countError, slice<byte> p) {
-    if (builtin.len(p) != 4) {
+    if (len(p) != 4) {
         countError(frameRststreamBadLenˢ);
         return (default, ((http2ConnectionError)(uint32)http2ErrCodeFrameSize));
     }
@@ -2764,7 +2767,7 @@ internal static (http2Frame, error) http2parseRSTStreamFrame(ж<http2frameCache>
 //
 // It will perform exactly one Write to the underlying Writer.
 // It is the caller's responsibility to not call other Write methods concurrently.
-internal static error WriteRSTStream(this ж<http2Framer> Ꮡf, uint32 streamID, http2ErrCode code) {
+internal static error WriteRSTStream⁔(/*this*/ ж<http2Framer> Ꮡf, uint32 streamID, http2ErrCode code) {
     ref var f = ref Ꮡf.DerefOrNull();
 
     if (!http2validStreamID(streamID) && !f.AllowIllegalWrites) {
@@ -2794,12 +2797,12 @@ internal static (http2Frame, error) http2parseContinuationFrame(ж<http2frameCac
     return (new http2ContinuationFrameжhttp2Frame(Ꮡ(new http2ContinuationFrame(fh, p))), default);
 }
 
-internal static slice<byte> HeaderBlockFragment(this ref http2ContinuationFrame f) {
+internal static slice<byte> HeaderBlockFragment⁔(/*this*/ ref http2ContinuationFrame f) {
     f.http2FrameHeader.checkValid();
     return f.headerFragBuf;
 }
 
-internal static bool HeadersEnded(this ref http2ContinuationFrame f) {
+internal static bool HeadersEnded⁔(/*this*/ ref http2ContinuationFrame f) {
     return f.http2FrameHeader.Flags.Has(http2FlagContinuationEndHeaders);
 }
 
@@ -2807,7 +2810,7 @@ internal static bool HeadersEnded(this ref http2ContinuationFrame f) {
 //
 // It will perform exactly one Write to the underlying Writer.
 // It is the caller's responsibility to not call other Write methods concurrently.
-internal static error WriteContinuation(this ж<http2Framer> Ꮡf, uint32 streamID, bool endHeaders, slice<byte> headerBlockFragment) {
+internal static error WriteContinuation⁔(/*this*/ ж<http2Framer> Ꮡf, uint32 streamID, bool endHeaders, slice<byte> headerBlockFragment) {
     ref var f = ref Ꮡf.DerefOrNull();
 
     if (!http2validStreamID(streamID) && !f.AllowIllegalWrites) {
@@ -2830,12 +2833,12 @@ partial struct http2PushPromiseFrame {
     internal slice<byte> headerFragBuf; // not owned
 }
 
-internal static slice<byte> HeaderBlockFragment(this ref http2PushPromiseFrame f) {
+internal static slice<byte> HeaderBlockFragment⁔(/*this*/ ref http2PushPromiseFrame f) {
     f.http2FrameHeader.checkValid();
     return f.headerFragBuf;
 }
 
-internal static bool HeadersEnded(this ref http2PushPromiseFrame f) {
+internal static bool HeadersEnded⁔(/*this*/ ref http2PushPromiseFrame f) {
     return f.http2FrameHeader.Flags.Has(http2FlagPushPromiseEndHeaders);
 }
 
@@ -2882,12 +2885,12 @@ internal static (http2Frame, error err) http2parsePushPromise(ж<http2frameCache
     }
     pp.PromiseID = (uint32)(pp.PromiseID & ((uint32)(2147483648L - 1)));
 
-    if ((nint)padLength > builtin.len(p)) {
+    if ((nint)padLength > len(p)) {
         // like the DATA frame, error out if padding is longer than the body.
         countError(framePushpromisePadTooˢ);
         return (default, ((http2ConnectionError)(uint32)http2ErrCodeProtocol));
     }
-    pp.headerFragBuf = p.slice(0, builtin.len(p) - (nint)padLength);
+    pp.headerFragBuf = p.slice(0, len(p) - (nint)padLength);
     return (new http2PushPromiseFrameжhttp2Frame(pp), default);
 }
 
@@ -2916,7 +2919,7 @@ partial struct http2PushPromiseParam {
 //
 // It will perform exactly one Write to the underlying Writer.
 // It is the caller's responsibility to not call other Write methods concurrently.
-internal static error WritePushPromise(this ж<http2Framer> Ꮡf, http2PushPromiseParam p) {
+internal static error WritePushPromise⁔(/*this*/ ж<http2Framer> Ꮡf, http2PushPromiseParam p) {
     ref var f = ref Ꮡf.DerefOrNull();
 
     if (!http2validStreamID(p.StreamID) && !f.AllowIllegalWrites) {
@@ -2944,7 +2947,7 @@ internal static error WritePushPromise(this ж<http2Framer> Ꮡf, http2PushPromi
 
 // WriteRawFrame writes a raw frame. This can be used to write
 // extension frames unknown to this package.
-internal static error WriteRawFrame(this ж<http2Framer> Ꮡf, http2FrameType t, http2Flags flags, uint32 streamID, slice<byte> payload) {
+internal static error WriteRawFrame⁔(/*this*/ ж<http2Framer> Ꮡf, http2FrameType t, http2Flags flags, uint32 streamID, slice<byte> payload) {
     ref var f = ref Ꮡf.DerefOrNull();
 
     f.startWrite(t, flags, streamID);
@@ -2953,14 +2956,14 @@ internal static error WriteRawFrame(this ж<http2Framer> Ꮡf, http2FrameType t,
 }
 
 internal static (slice<byte> remain, byte b, error err) http2readByte(slice<byte> p) {
-    if (builtin.len(p) == 0) {
+    if (len(p) == 0) {
         return (default, 0, io.ErrUnexpectedEOF);
     }
     return (p[1..], p[0], default);
 }
 
 internal static (slice<byte> remain, uint32 v, error err) http2readUint32(slice<byte> p) {
-    if (builtin.len(p) < 4) {
+    if (len(p) < 4) {
         return (default, 0, io.ErrUnexpectedEOF);
     }
     return (p[4..], binary.BigEndian.Uint32(p[..4]), default);
@@ -3007,7 +3010,7 @@ partial struct http2MetaHeadersFrame {
 
 // PseudoValue returns the given pseudo header field's value.
 // The provided pseudo field should not contain the leading colon.
-internal static @string PseudoValue(this ref http2MetaHeadersFrame mh, @string pseudo) {
+internal static @string PseudoValue⁔(/*this*/ ref http2MetaHeadersFrame mh, @string pseudo) {
     foreach (var (_, hf) in range(mh.Fields)) {
         if (!hf.IsPseudo()) {
             return ""u8;
@@ -3021,7 +3024,7 @@ internal static @string PseudoValue(this ref http2MetaHeadersFrame mh, @string p
 
 // RegularFields returns the regular (non-pseudo) header fields of mh.
 // The caller does not own the returned slice.
-internal static slice<hpack.HeaderField> RegularFields(this ref http2MetaHeadersFrame mh) {
+internal static slice<hpack.HeaderField> RegularFields⁔(/*this*/ ref http2MetaHeadersFrame mh) {
     foreach (var (i, hf) in range(mh.Fields)) {
         if (!hf.IsPseudo()) {
             return mh.Fields.slice(i);
@@ -3032,7 +3035,7 @@ internal static slice<hpack.HeaderField> RegularFields(this ref http2MetaHeaders
 
 // PseudoFields returns the pseudo header fields of mh.
 // The caller does not own the returned slice.
-internal static slice<hpack.HeaderField> PseudoFields(this ref http2MetaHeadersFrame mh) {
+internal static slice<hpack.HeaderField> PseudoFields⁔(/*this*/ ref http2MetaHeadersFrame mh) {
     foreach (var (i, hf) in range(mh.Fields)) {
         if (!hf.IsPseudo()) {
             return mh.Fields.slice(0, i);
@@ -3041,7 +3044,7 @@ internal static slice<hpack.HeaderField> PseudoFields(this ref http2MetaHeadersF
     return mh.Fields;
 }
 
-internal static error checkPseudos(this ref http2MetaHeadersFrame mh) {
+internal static error checkPseudos⁔(/*this*/ ref http2MetaHeadersFrame mh) {
     bool isRequest = default;
     bool isResponse = default;
     var pf = mh.PseudoFields();
@@ -3074,7 +3077,7 @@ internal static error checkPseudos(this ref http2MetaHeadersFrame mh) {
     return default;
 }
 
-internal static nint maxHeaderStringLen(this ref http2Framer fr) {
+internal static nint maxHeaderStringLen⁔(/*this*/ ref http2Framer fr) {
     nint v = (nint)fr.maxHeaderListSize();
     if (v < 0) {
         // If maxHeaderListSize overflows an int, use no limit (0).
@@ -3090,7 +3093,7 @@ private static readonly @string illegalUseOfˢᵇ = "illegal use of AllowIllegal
 // readMetaFrame returns 0 or more CONTINUATION frames from fr and
 // merge them into the provided hf and returns a MetaHeadersFrame
 // with the decoded hpack values.
-internal static (http2Frame, error) readMetaFrame(this ж<http2Framer> Ꮡfr, ж<http2HeadersFrame> hf) {
+internal static (http2Frame, error) readMetaFrame⁔(/*this*/ ж<http2Framer> Ꮡfr, ж<http2HeadersFrame> hf) {
     GoFrame ᒐ = default;
     try {
         ref var fr = ref Ꮡfr.DerefOrNull();
@@ -3112,10 +3115,11 @@ internal static (http2Frame, error) readMetaFrame(this ж<http2Framer> Ꮡfr, ж
         ref var invalid = ref heap<error>(out var Ꮡinvalid); // pseudo header field errors
         var hdec = fr.ReadMetaHeaders;
         hdec.SetEmitEnabled(true);
-        hdec.SetMaxStringLength(fr.maxHeaderStringLen());
+        var evalᴛ1 = fr.maxHeaderStringLen();
+        hdec.SetMaxStringLength(evalᴛ1);
         var hdecʗ1 = hdec;
         var mhʗ1 = mh;
-        hdec.SetEmitFunc((hpack.HeaderField hfΔ1) => {
+        hdec.SetEmitFunc([GoFunc("(*http2Framer).readMetaFrame.func1")] (hpack.HeaderField hfΔ1) => {
             if (http2VerboseLogs && Ꮡfr.Value.logReads) {
                 Ꮡfr.Value.debugReadLoggerf("http2: decoded hpack field %+v", hfΔ1);
             }
@@ -3150,7 +3154,7 @@ internal static (http2Frame, error) readMetaFrame(this ж<http2Framer> Ꮡfr, ж
                 // manually to avoid unnecessary work. This does make it so
                 // whitespaces after comma are counted against the budget, but that
                 // should be innocuous.
-                size = (uint32)(builtin.len(hfΔ1.Value) - fieldCount + 1) + (uint32)fieldCount * new hpack.HeaderField().Size();
+                size = (uint32)(len(hfΔ1.Value) - fieldCount + 1) + (uint32)fieldCount * new hpack.HeaderField().Size();
             } else {
                 remainSize = ᏑheadersRemainSize;
                 size = hfΔ1.Size();
@@ -3168,7 +3172,7 @@ internal static (http2Frame, error) readMetaFrame(this ж<http2Framer> Ꮡfr, ж
         });
         // Lose reference to MetaHeadersFrame:
         var hdecʗ2 = hdec;
-        defer(hdecʗ2.SetEmitFunc, (hpack.HeaderField hfΔ2) => {
+        defer(hdecʗ2.SetEmitFunc, [GoFunc("(*http2Framer).readMetaFrame.func2")] (hpack.HeaderField hfΔ2) => {
         }, ref ᒐ);
 
         http2headersOrContinuation hc = new http2HeadersFrameжhttp2headersOrContinuation(hf);
@@ -3183,7 +3187,7 @@ internal static (http2Frame, error) readMetaFrame(this ж<http2Framer> Ꮡfr, ж
             // exceeded the max header list size (if so, both budgets are 0), or a
             // frame whose encoded size is more than twice the remaining header
             // list bytes we're willing to accept.
-            if ((int64)builtin.len(frag) > 2 * (int64)(headersRemainSize + trailersRemainSize)) {
+            if ((int64)len(frag) > 2 * (int64)(headersRemainSize + trailersRemainSize)) {
                 if (http2VerboseLogs) {
                     log.Printf("http2: header list too large");
                 }
@@ -3264,7 +3268,7 @@ internal static @string http2summarizeFrame(http2Frame f) {
     switch (f.type()) {
     case ж<http2SettingsFrame> fΔ1: {
         nint n = 0;
-        fΔ1.ForeachSetting((http2Setting s) => {
+        fΔ1.ForeachSetting([GoFunc("http2summarizeFrame.func1")] (http2Setting s) => {
             n++;
             if (n == 1) {
                 Ꮡbuf.Value.WriteString(settingsˢ);
@@ -3280,12 +3284,12 @@ internal static @string http2summarizeFrame(http2Frame f) {
     case ж<http2DataFrame> fΔ1: {
         var data = fΔ1.Data();
         const nint max = 256;
-        if (builtin.len(data) > max) {
+        if (len(data) > max) {
             data = data[..(int)(max)];
         }
         fmt.Fprintf(new bytes_BufferжWriter(Ꮡbuf), " data=%q"u8, data);
-        if (builtin.len(fΔ1.Data()) > max) {
-            fmt.Fprintf(new bytes_BufferжWriter(Ꮡbuf), " (%d bytes omitted)"u8, builtin.len(fΔ1.Data()) - max);
+        if (len(fΔ1.Data()) > max) {
+            fmt.Fprintf(new bytes_BufferжWriter(Ꮡbuf), " (%d bytes omitted)"u8, len(fΔ1.Data()) - max);
         }
         break;
     }
@@ -3334,7 +3338,7 @@ internal static http2goroutineLock http2newGoroutineLock() {
     return (http2goroutineLock)http2curGoroutineID();
 }
 
-internal static void check(this http2goroutineLock g) {
+internal static void check⁔(/*this*/ http2goroutineLock g) {
     if (!http2DebugGoroutines || Ꮡhttp2disableDebugGoroutines.Load()) {
         return;
     }
@@ -3343,7 +3347,7 @@ internal static void check(this http2goroutineLock g) {
     }
 }
 
-internal static void checkNotOn(this http2goroutineLock g) {
+internal static void checkNotOn⁔(/*this*/ http2goroutineLock g) {
     if (!http2DebugGoroutines || Ꮡhttp2disableDebugGoroutines.Load()) {
         return;
     }
@@ -3379,7 +3383,7 @@ internal static partial uint64 http2curGoroutineID() {
 }
 
 [GoLazy] partial class lazyᴛhttp2littleBuf { internal static readonly ж<sync.Pool> Ꮡhttp2littleBuf = new StaticBox<sync.Pool>(new sync.Pool(
-    New: () => {
+    New: [GoFunc("init.func7")] () => {
         var buf = new slice<byte>(64);
         return Ꮡ(buf);
     }
@@ -3400,7 +3404,7 @@ internal static (uint64 n, error err) http2parseUintBytes(slice<byte> s, nint @b
 
     var s0 = s;
     switch (ᐧ) {
-    case {} when builtin.len(s) is < 1: {
+    case {} when len(s) is < 1: {
         err = strconv.ErrSyntax;
         goto Error;
         break;
@@ -3412,10 +3416,10 @@ internal static (uint64 n, error err) http2parseUintBytes(slice<byte> s, nint @b
     case {} when @base is 0: {
         // Look for octal, hex prefix.
         switch (ᐧ) {
-        case {} when s[0] == (byte)'0' && builtin.len(s) > 1 && (s[1] == (byte)'x' || s[1] == (byte)'X'): {
+        case {} when s[0] == (byte)'0' && len(s) > 1 && (s[1] == (byte)'x' || s[1] == (byte)'X'): {
             @base = 16;
             s = s[2..];
-            if (builtin.len(s) < 1) {
+            if (len(s) < 1) {
                 err = strconv.ErrSyntax;
                 goto Error;
             }
@@ -3441,7 +3445,7 @@ internal static (uint64 n, error err) http2parseUintBytes(slice<byte> s, nint @b
     cutoff = http2cutoff64(@base);
     maxVal = ((uint64)1).Lsh((nuint)bitSize) - 1;
 
-    for (nint i = 0; i < builtin.len(s); i++) {
+    for (nint i = 0; i < len(s); i++) {
         byte v = default;
         var d = s[i];
         switch (ᐧ) {
@@ -3580,7 +3584,7 @@ internal static array<@string> http2stateName = new golib.SparseArray<@string>{
     [(int)http2stateClosed] = "Closed"
 }.array();
 
-internal static @string String(this http2streamState st) {
+internal static @string String⁔(/*this*/ http2streamState st) {
     return http2stateName[st];
 }
 
@@ -3593,12 +3597,12 @@ partial struct http2Setting {
     public uint32 Val;
 }
 
-internal static @string String(this http2Setting s) {
+internal static @string String⁔(/*this*/ http2Setting s) {
     return fmt.Sprintf("[%v = %d]"u8, s.ID, s.Val);
 }
 
 // Valid reports whether the setting is valid.
-internal static error Valid(this http2Setting s) {
+internal static error Valid⁔(/*this*/ http2Setting s) {
     // Limits and error codes from 6.5.2 Defined SETTINGS Parameters
     switch (s.ID) {
     case var ᴛ when ᴛ == http2SettingEnablePush: {
@@ -3650,7 +3654,7 @@ internal static http2SettingID http2SettingEnableConnectProtocol => 0x8;
     [http2SettingEnableConnectProtocol] = "ENABLE_CONNECT_PROTOCOL"
 }; }
 
-public static @string String(this http2SettingID s) {
+internal static @string String⁔(/*this*/ http2SettingID s) {
     var (v, ok) = http2settingName[s, ꟷ]; if (ok) {
         return v;
     }
@@ -3667,7 +3671,7 @@ public static @string String(this http2SettingID s) {
 //	fashion. However, header field names MUST be converted to
 //	lowercase prior to their encoding in HTTP/2. "
 internal static bool http2validWireHeaderFieldName(@string v) {
-    if (builtin.len(v) == 0) {
+    if (len(v) == 0) {
         return false;
     }
     foreach (var (_, r) in v) {
@@ -3704,17 +3708,17 @@ partial struct http2closeWaiter /*chan EmptyStruct*/;
 // It exists because so a closeWaiter value can be placed inside a
 // larger struct and have the Mutex and Cond's memory in the same
 // allocation.
-internal static void Init(this ref http2closeWaiter cw) {
+internal static void Init⁔(/*this*/ ref http2closeWaiter cw) {
     cw = new channel<EmptyStruct>(0);
 }
 
 // Close marks the closeWaiter as closed and unblocks any waiters.
-internal static void Close(this http2closeWaiter cw) {
-    builtin.close<EmptyStruct>(cw);
+internal static void Close⁔(/*this*/ http2closeWaiter cw) {
+    close<EmptyStruct>(cw);
 }
 
 // Wait waits for the closeWaiter to become closed.
-internal static void Wait(this http2closeWaiter cw) {
+internal static void Wait⁔(/*this*/ http2closeWaiter cw) {
     ᐸꟷ<EmptyStruct>(cw);
 }
 
@@ -3744,18 +3748,18 @@ internal static ж<http2bufferedWriter> http2newBufferedWriter(net.Conn conn, ti
 internal static UntypedInt http2bufWriterPoolBufferSize => /* 4 << 10 */ 4096;
 
 [GoLazy] partial class lazyᴛhttp2bufWriterPool { internal static readonly ж<sync.Pool> Ꮡhttp2bufWriterPool = new StaticBox<sync.Pool>(new sync.Pool(
-    New: () => bufio.NewWriterSize(default, http2bufWriterPoolBufferSize).OrTypedNil()
+    New: [GoFunc("init.func8")] () => bufio.NewWriterSize(default, http2bufWriterPoolBufferSize).OrTypedNil()
 )); }
 internal static ref sync.Pool http2bufWriterPool => ref ((StaticBox<sync.Pool>)Ꮡhttp2bufWriterPool).ValueSlot;
 
-internal static nint Available(this ref http2bufferedWriter w) {
+internal static nint Available⁔(/*this*/ ref http2bufferedWriter w) {
     if (w.bw == nil) {
         return http2bufWriterPoolBufferSize;
     }
     return w.bw.Available();
 }
 
-internal static (nint n, error err) Write(this ж<http2bufferedWriter> Ꮡw, slice<byte> p) {
+internal static (nint n, error err) Write⁔(/*this*/ ж<http2bufferedWriter> Ꮡw, slice<byte> p) {
     ref var w = ref Ꮡw.DerefOrNull();
 
     if (w.bw == nil) {
@@ -3766,7 +3770,7 @@ internal static (nint n, error err) Write(this ж<http2bufferedWriter> Ꮡw, sli
     return w.bw.Write(p);
 }
 
-internal static error Flush(this ref http2bufferedWriter w) {
+internal static error Flush⁔(/*this*/ ref http2bufferedWriter w) {
     var bw = w.bw;
     if (bw == nil) {
         return default;
@@ -3780,7 +3784,7 @@ internal static error Flush(this ref http2bufferedWriter w) {
 
 partial struct http2bufferedWriterTimeoutWriter /*http2bufferedWriter*/;
 
-internal static (nint n, error err) Write(this ref http2bufferedWriterTimeoutWriter w, slice<byte> p) {
+internal static (nint n, error err) Write⁔(/*this*/ ref http2bufferedWriterTimeoutWriter w, slice<byte> p) {
     return http2writeWithByteTimeout(w.conn, w.byteTimeout, p);
 }
 
@@ -3797,7 +3801,7 @@ internal static (nint n, error err) http2writeWithByteTimeout(net.Conn conn, tim
         conn.SetWriteDeadline(time.Now().Add(timeout));
         var (nn, errΔ1) = conn.Write(p.slice(n));
         n += nn;
-        if (n == builtin.len(p) || nn == 0 || !errors.Is(errΔ1, os.ErrDeadlineExceeded)) {
+        if (n == len(p) || nn == 0 || !errors.Is(errΔ1, os.ErrDeadlineExceeded)) {
             // Either we finished the write, made no progress, or hit the deadline.
             // Whichever it is, we're done now.
             conn.SetWriteDeadline(new time.Time());
@@ -3835,36 +3839,36 @@ partial struct http2httpError {
     internal bool timeout;
 }
 
-internal static @string Error(this ref http2httpError e) { return e.msg; }
+internal static @string Error⁔(/*this*/ ref http2httpError e) { return e.msg; }
 
-internal static bool Timeout(this ref http2httpError e) { return e.timeout; }
+internal static bool Timeout⁔(/*this*/ ref http2httpError e) { return e.timeout; }
 
-internal static bool Temporary(this ref http2httpError e) { return true; }
+internal static bool Temporary⁔(/*this*/ ref http2httpError e) { return true; }
 
 internal static error http2errTimeout = new http2httpErrorжerror(Ꮡ(new http2httpError(msg: "http2: timeout awaiting response headers", timeout: true)));
 
 partial interface http2connectionStater {
-    tlsꓸConnectionState ConnectionState();
+    tls.ConnectionState ConnectionState();
 }
 
-internal static readonly ж<sync.Pool> Ꮡhttp2sorterPool = new StaticBox<sync.Pool>(new sync.Pool(New: () => @new<http2sorter>()));
+internal static readonly ж<sync.Pool> Ꮡhttp2sorterPool = new StaticBox<sync.Pool>(new sync.Pool(New: [GoFunc("init.func9")] () => @new<http2sorter>()));
 internal static ref sync.Pool http2sorterPool => ref ((StaticBox<sync.Pool>)Ꮡhttp2sorterPool).ValueSlot;
 
 partial struct http2sorter {
     internal slice<@string> v; // owned by sorter
 }
 
-internal static nint Len(this ref http2sorter s) { return builtin.len(s.v); }
+internal static nint Len⁔(/*this*/ ref http2sorter s) { return len(s.v); }
 
-internal static void Swap(this ref http2sorter s, nint i, nint j) { (s.v[i], s.v[j]) = (s.v[j], s.v[i]); }
+internal static void Swap⁔(/*this*/ ref http2sorter s, nint i, nint j) { (s.v[i], s.v[j]) = (s.v[j], s.v[i]); }
 
-internal static bool Less(this ref http2sorter s, nint i, nint j) { return s.v[i] < s.v[j]; }
+internal static bool Less⁔(/*this*/ ref http2sorter s, nint i, nint j) { return s.v[i] < s.v[j]; }
 
 // Keys returns the sorted keys of h.
 //
 // The returned slice is only valid until s used again or returned to
 // its pool.
-internal static slice<@string> Keys(this ж<http2sorter> Ꮡs, ΔHeader h) {
+internal static slice<@string> Keys⁔(/*this*/ ж<http2sorter> Ꮡs, Header h) {
     ref var s = ref Ꮡs.DerefOrNull();
 
     var keys = s.v[..0];
@@ -3876,7 +3880,7 @@ internal static slice<@string> Keys(this ж<http2sorter> Ꮡs, ΔHeader h) {
     return keys;
 }
 
-internal static void SortStrings(this ж<http2sorter> Ꮡs, slice<@string> ss) {
+internal static void SortStrings⁔(/*this*/ ж<http2sorter> Ꮡs, slice<@string> ss) {
     ref var s = ref Ꮡs.DerefOrNull();
 
     // Our sorter works on s.v, which sorter owns, so
@@ -3916,7 +3920,7 @@ partial interface http2pipeBuffer :
 
 // setBuffer initializes the pipe buffer.
 // It has no effect if the pipe is already closed.
-internal static void setBuffer(this ж<http2pipe> Ꮡp, http2pipeBuffer b) {
+internal static void setBuffer⁔(/*this*/ ж<http2pipe> Ꮡp, http2pipeBuffer b) {
     GoFrame ᒐ = default;
     bool ᒐd1 = false;
     try {
@@ -3933,7 +3937,7 @@ internal static void setBuffer(this ж<http2pipe> Ꮡp, http2pipeBuffer b) {
     finally { if (ᒐd1) Ꮡp.DerefOrNull().mu.Unlock(); ᒐ.Run(); }
 }
 
-internal static nint Len(this ж<http2pipe> Ꮡp) {
+internal static nint Len⁔(/*this*/ ж<http2pipe> Ꮡp) {
     GoFrame ᒐ = default;
     bool ᒐd1 = false;
     try {
@@ -3952,7 +3956,7 @@ internal static nint Len(this ж<http2pipe> Ꮡp) {
 
 // Read waits until data is available and copies bytes
 // from the buffer into p.
-internal static (nint n, error err) Read(this ж<http2pipe> Ꮡp, slice<byte> d) {
+internal static (nint n, error err) Read⁔(/*this*/ ж<http2pipe> Ꮡp, slice<byte> d) {
     nint n = default;
     error err = default;
     GoFrame ᒐ = default;
@@ -3992,7 +3996,7 @@ internal static error http2errUninitializedPipeWrite = errors.New("write on unin
 
 // Write copies bytes from p into the buffer and wakes a reader.
 // It is an error to write more data than the buffer can hold.
-internal static (nint n, error err) Write(this ж<http2pipe> Ꮡp, slice<byte> d) {
+internal static (nint n, error err) Write⁔(/*this*/ ж<http2pipe> Ꮡp, slice<byte> d) {
     nint n = default;
     error err = default;
     GoFrame ᒐ = default;
@@ -4026,18 +4030,18 @@ internal static (nint n, error err) Write(this ж<http2pipe> Ꮡp, slice<byte> d
 // read.
 //
 // The error must be non-nil.
-internal static void CloseWithError(this ж<http2pipe> Ꮡp, error err) { Ꮡp.closeWithError(Ꮡp.Ꮡerr, err, default); }
+internal static void CloseWithError⁔(/*this*/ ж<http2pipe> Ꮡp, error err) { Ꮡp.closeWithError(Ꮡp.Ꮡerr, err, default); }
 
 // BreakWithError causes the next Read (waking up a current blocked
 // Read if needed) to return the provided err immediately, without
 // waiting for unread data.
-internal static void BreakWithError(this ж<http2pipe> Ꮡp, error err) { Ꮡp.closeWithError(Ꮡp.ᏑbreakErr, err, default); }
+internal static void BreakWithError⁔(/*this*/ ж<http2pipe> Ꮡp, error err) { Ꮡp.closeWithError(Ꮡp.ᏑbreakErr, err, default); }
 
 // closeWithErrorAndCode is like CloseWithError but also sets some code to run
 // in the caller's goroutine before returning the error.
-internal static void closeWithErrorAndCode(this ж<http2pipe> Ꮡp, error err, Action fn) { Ꮡp.closeWithError(Ꮡp.Ꮡerr, err, fn); }
+internal static void closeWithErrorAndCode⁔(/*this*/ ж<http2pipe> Ꮡp, error err, Action fn) { Ꮡp.closeWithError(Ꮡp.Ꮡerr, err, fn); }
 
-internal static void closeWithError(this ж<http2pipe> Ꮡp, ж<error> Ꮡdst, error err, Action fn) {
+internal static void closeWithError⁔(/*this*/ ж<http2pipe> Ꮡp, ж<error> Ꮡdst, error err, Action fn) {
     GoFrame ᒐ = default;
     bool ᒐd1 = false;
     bool ᒐd2 = false;
@@ -4061,7 +4065,8 @@ internal static void closeWithError(this ж<http2pipe> Ꮡp, ж<error> Ꮡdst, e
         p.readFn = fn;
         if (Ꮡdst == Ꮡp.ᏑbreakErr) {
             if (p.b != nil) {
-                p.unread += p.b.Len();
+                var evalᴛ1 = p.b.Len();
+                p.unread += evalᴛ1;
             }
             p.b = default;
         }
@@ -4073,25 +4078,25 @@ internal static void closeWithError(this ж<http2pipe> Ꮡp, ж<error> Ꮡdst, e
 }
 
 // requires p.mu be held.
-internal static void closeDoneLocked(this ref http2pipe p) {
+internal static void closeDoneLocked⁔(/*this*/ ref http2pipe p) {
     if (p.donec == nil) {
         return;
     }
     // Close if unclosed. This isn't racy since we always
     // hold p.mu while closing.
     var selᴛ7 = p.donec;
-    switch (trySelect(ᐸꟷ(selᴛ7, ꓸꓸꓸ))) {
+    switch (builtin.trySelect(ᐸꟷ(selᴛ7, ꓸꓸꓸ))) {
     case 0 when selᴛ7.ꟷᐳ(out _): {
         break;
     }
     default: {
-        builtin.close(p.donec);
+        close(p.donec);
         break;
     }}
 }
 
 // Err returns the error (if any) first set by BreakWithError or CloseWithError.
-internal static error Err(this ж<http2pipe> Ꮡp) {
+internal static error Err⁔(/*this*/ ж<http2pipe> Ꮡp) {
     GoFrame ᒐ = default;
     bool ᒐd1 = false;
     try {
@@ -4110,7 +4115,7 @@ internal static error Err(this ж<http2pipe> Ꮡp) {
 
 // Done returns a channel which is closed if and when this pipe is closed
 // with CloseWithError.
-internal static /*<-*/channel<EmptyStruct> Done(this ж<http2pipe> Ꮡp) {
+internal static /*<-*/channel<EmptyStruct> Done⁔(/*this*/ ж<http2pipe> Ꮡp) {
     GoFrame ᒐ = default;
     bool ᒐd1 = false;
     try {
@@ -4147,7 +4152,7 @@ internal static error http2errHandlerComplete = errors.New("http2: request body 
 internal static error http2errStreamClosed = errors.New("http2: stream closed");
 
 [GoLazy] partial class lazyᴛhttp2responseWriterStatePool { internal static readonly ж<sync.Pool> Ꮡhttp2responseWriterStatePool = new StaticBox<sync.Pool>(new sync.Pool(
-    New: () => {
+    New: [GoFunc("init.func10")] () => {
         var rws = Ꮡ(new http2responseWriterState());
         rws.bw = bufio.NewWriterSize(new http2chunkWriter(rws), http2handlerChunkWriteSize);
         return rws.OrTypedNil();
@@ -4245,7 +4250,7 @@ partial struct http2serverInternalState {
     internal sync.Pool errChanPool;
 }
 
-internal static void registerConn(this ж<http2serverInternalState> Ꮡs, ж<http2serverConn> sc) {
+internal static void registerConn⁔(/*this*/ ж<http2serverInternalState> Ꮡs, ж<http2serverConn> sc) {
     ref var s = ref Ꮡs.DerefOrNull();
 
     if (Ꮡs == nil) {
@@ -4256,7 +4261,7 @@ internal static void registerConn(this ж<http2serverInternalState> Ꮡs, ж<htt
     s.mu.Unlock();
 }
 
-internal static void unregisterConn(this ж<http2serverInternalState> Ꮡs, ж<http2serverConn> sc) {
+internal static void unregisterConn⁔(/*this*/ ж<http2serverInternalState> Ꮡs, ж<http2serverConn> sc) {
     ref var s = ref Ꮡs.DerefOrNull();
 
     if (Ꮡs == nil) {
@@ -4267,7 +4272,7 @@ internal static void unregisterConn(this ж<http2serverInternalState> Ꮡs, ж<h
     s.mu.Unlock();
 }
 
-internal static void startGracefulShutdown(this ж<http2serverInternalState> Ꮡs) {
+internal static void startGracefulShutdown⁔(/*this*/ ж<http2serverInternalState> Ꮡs) {
     ref var s = ref Ꮡs.DerefOrNull();
 
     if (Ꮡs == nil) {
@@ -4283,18 +4288,18 @@ internal static void startGracefulShutdown(this ж<http2serverInternalState> Ꮡ
 // Global error channel pool used for uninitialized Servers.
 // We use a per-Server pool when possible to avoid using channels across synctest bubbles.
 internal static readonly ж<sync.Pool> Ꮡhttp2errChanPool = new StaticBox<sync.Pool>(new sync.Pool(
-    New: () => new channel<error>(1)
+    New: [GoFunc("init.func11")] () => new channel<error>(1)
 ));
 internal static ref sync.Pool http2errChanPool => ref ((StaticBox<sync.Pool>)Ꮡhttp2errChanPool).ValueSlot;
 
-internal static channel<error> getErrChan(this ж<http2serverInternalState> Ꮡs) {
+internal static channel<error> getErrChan⁔(/*this*/ ж<http2serverInternalState> Ꮡs) {
     if (Ꮡs == nil) {
         return Ꮡhttp2errChanPool.Get()._<channel<error>>(); // Server used without calling ConfigureServer
     }
     return Ꮡs.ᏑerrChanPool.Get()._<channel<error>>();
 }
 
-internal static void putErrChan(this ж<http2serverInternalState> Ꮡs, channel<error> ch) {
+internal static void putErrChan⁔(/*this*/ ж<http2serverInternalState> Ꮡs, channel<error> ch) {
     if (Ꮡs == nil) {
         Ꮡhttp2errChanPool.Put(ch); // Server used without calling ConfigureServer
         return;
@@ -4327,7 +4332,7 @@ internal static error http2ConfigureServer(ж<Server> Ꮡs, ж<http2Server> Ꮡc
     }
     conf.state = Ꮡ(new http2serverInternalState(
         activeConns: new map<ж<http2serverConn>, EmptyStruct>(),
-        errChanPool: new sync.Pool(New: () => new channel<error>(1))
+        errChanPool: new sync.Pool(New: [GoFunc("http2ConfigureServer.func1")] () => new channel<error>(1))
     ));
     var (h1, h2) = (Ꮡs, Ꮡconf); if (h2.IdleTimeout == 0) {
         if (h1.IdleTimeout != 0) {
@@ -4376,9 +4381,9 @@ internal static error http2ConfigureServer(ж<Server> Ꮡs, ж<http2Server> Ꮡc
     }
 
     if (s.TLSNextProto == nil) {
-        s.TLSNextProto = new map<@string, Action<ж<Server>, ж<tls.Conn>, ΔHandler>>{};
+        s.TLSNextProto = new map<@string, Action<ж<Server>, ж<tls.Conn>, Handler>>{};
     }
-    void protoHandler(ж<Server> hs, net.Conn c, ΔHandler h, bool sawClientPreface) {
+    [GoFunc("http2ConfigureServer.func2")] void protoHandler(ж<Server> hs, net.Conn c, Handler h, bool sawClientPreface) {
         if (http2testHookOnConn != nil) {
             http2testHookOnConn();
         }
@@ -4399,14 +4404,14 @@ internal static error http2ConfigureServer(ж<Server> Ꮡs, ж<http2Server> Ꮡc
         )));
     }
     var protoHandlerʗ1 = protoHandler;
-    s.TLSNextProto[http2NextProtoTLS] = (ж<Server> hs, ж<tls.Conn> c, ΔHandler h) => {
+    s.TLSNextProto[http2NextProtoTLS] = [GoFunc("http2ConfigureServer.func3")] (ж<Server> hs, ж<tls.Conn> c, Handler h) => {
         protoHandlerʗ1(hs, new tls.ConnжConn(c), h, false);
     };
     // The "unencrypted_http2" TLSNextProto key is used to pass off non-TLS HTTP/2 conns.
     //
     // A connection passed in this method has already had the HTTP/2 preface read from it.
     var protoHandlerʗ2 = protoHandler;
-    s.TLSNextProto[http2nextProtoUnencryptedHTTP2] = [MethodImpl(MethodImplOptions.NoInlining)] (ж<Server> hs, ж<tls.Conn> c, ΔHandler h) => {
+    s.TLSNextProto[http2nextProtoUnencryptedHTTP2] = [MethodImpl(MethodImplOptions.NoInlining), GoFunc("http2ConfigureServer.func4")] (ж<Server> hs, ж<tls.Conn> c, Handler h) => {
         var (nc, err) = http2unencryptedNetConnFromTLSConn(c);
         if (err != nil) {
             var lg = hs.ErrorLog; if (lg != nil) {
@@ -4433,7 +4438,7 @@ partial struct http2ServeConnOpts {
     // Handler specifies which handler to use for processing
     // requests. If nil, BaseConfig.Handler is used. If BaseConfig
     // or BaseConfig.Handler is nil, http.DefaultServeMux is used.
-    public ΔHandler Handler;
+    public Handler Handler;
     // UpgradeRequest is an initial request received on a connection
     // undergoing an h2c upgrade. The request body must have been
     // completely read from the connection before calling ServeConn,
@@ -4447,16 +4452,16 @@ partial struct http2ServeConnOpts {
     public bool SawClientPreface;
 }
 
-internal static context.Context context(this ж<http2ServeConnOpts> Ꮡo) {
+internal static context.Context context⁔(/*this*/ ж<http2ServeConnOpts> Ꮡo) {
     ref var o = ref Ꮡo.DerefOrNull();
 
     if (Ꮡo != nil && o.Context != nil) {
         return o.Context;
     }
-    return context_package.Background();
+    return context.Background();
 }
 
-internal static ж<Server> baseConfig(this ж<http2ServeConnOpts> Ꮡo) {
+internal static ж<Server> baseConfig⁔(/*this*/ ж<http2ServeConnOpts> Ꮡo) {
     ref var o = ref Ꮡo.DerefOrNull();
 
     if (Ꮡo != nil && o.BaseConfig != nil) {
@@ -4465,7 +4470,7 @@ internal static ж<Server> baseConfig(this ж<http2ServeConnOpts> Ꮡo) {
     return @new<Server>();
 }
 
-internal static ΔHandler handler(this ж<http2ServeConnOpts> Ꮡo) {
+internal static Handler handler⁔(/*this*/ ж<http2ServeConnOpts> Ꮡo) {
     ref var o = ref Ꮡo.DerefOrNull();
 
     if (Ꮡo != nil) {
@@ -4476,7 +4481,7 @@ internal static ΔHandler handler(this ж<http2ServeConnOpts> Ꮡo) {
             return o.BaseConfig.Handler;
         }
     }
-    return new ServeMuxжΔHandler(DefaultServeMux);
+    return new ServeMuxжHandler(DefaultServeMux);
 }
 
 // ServeConn serves HTTP/2 requests on the provided connection and
@@ -4493,7 +4498,7 @@ internal static ΔHandler handler(this ж<http2ServeConnOpts> Ꮡo) {
 // implemented in terms of providing a suitably-behaving net.Conn.
 //
 // The opts parameter is optional. If nil, default values are used.
-internal static void ServeConn(this ж<http2Server> Ꮡs, net.Conn c, ж<http2ServeConnOpts> Ꮡopts) {
+internal static void ServeConn⁔(/*this*/ ж<http2Server> Ꮡs, net.Conn c, ж<http2ServeConnOpts> Ꮡopts) {
     ref var opts = ref Ꮡopts.DerefOrNull();
 
     if (Ꮡopts == nil) {
@@ -4508,7 +4513,7 @@ private static readonly @string tlsVersionTooLowˢᵇ = "TLS version too low"u8;
 internal static ref readonly @string invalidSettingsˢ => ref invalidSettingsˢᵇ;
 private static readonly @string invalidSettingsˢᵇ = "invalid settings"u8;
 
-internal static void serveConn(this ж<http2Server> Ꮡs, net.Conn c, ж<http2ServeConnOpts> Ꮡopts, Action<ж<http2serverConn>> newf) {
+internal static void serveConn⁔(/*this*/ ж<http2Server> Ꮡs, net.Conn c, ж<http2ServeConnOpts> Ꮡopts, Action<ж<http2serverConn>> newf) {
     GoFrame ᒐ = default;
     try {
         ref var s = ref Ꮡs.DerefOrNull();
@@ -4585,8 +4590,9 @@ internal static void serveConn(this ж<http2Server> Ꮡs, net.Conn c, ж<http2Se
         sc.framer = fr;
 
         var (tc, ok) = c._<http2connectionStater>(ᐧ); if (ok) {
-            sc.tlsState = @new<tlsꓸConnectionState>();
-            sc.tlsState.Value = tc.ConnectionState();
+            sc.tlsState = @new<tls.ConnectionState>();
+            var evalᴛ1 = tc.ConnectionState();
+            sc.tlsState.Value = evalᴛ1;
             // 9.2 Use of TLS Features
             // An implementation of HTTP/2 over TLS MUST use TLS
             // 1.2 or higher with the restrictions on feature set
@@ -4663,15 +4669,17 @@ internal static (context.Context ctx, Action cancel) http2serverConnBaseContext(
     context.Context ctx = default;
     Action cancel = default;
 
-    (ctx, cancel) = context_package.WithCancel(opts.context());
-    ctx = context_package.WithValue(ctx, LocalAddrContextKey.OrTypedNil(), c.LocalAddr());
+    (ctx, var cancelᴛ1) = context.WithCancel(opts.context());
+    cancel = builtin.NilSafeDelegateConversion<Action, context.CancelFunc>(cancelᴛ1);
+    var evalᴛ1 = c.LocalAddr();
+    ctx = context.WithValue(ctx, LocalAddrContextKey.OrTypedNil(), evalᴛ1);
     var hs = opts.baseConfig(); if (hs != nil) {
-        ctx = context_package.WithValue(ctx, ServerContextKey.OrTypedNil(), hs.OrTypedNil());
+        ctx = context.WithValue(ctx, ServerContextKey.OrTypedNil(), hs.OrTypedNil());
     }
     return (ctx, cancel);
 }
 
-internal static void rejectConn(this ref http2serverConn sc, http2ErrCode err, @string debug) {
+internal static void rejectConn⁔(/*this*/ ref http2serverConn sc, http2ErrCode err, @string debug) {
     sc.vlogf("http2: server rejecting conn: %v, %s", err, debug);
     // ignoring errors. hanging up anyway.
     sc.framer.WriteGoAway(0, err, slice<byte>(debug));
@@ -4685,7 +4693,7 @@ partial struct http2serverConn {
     internal ж<Server> hs;
     internal net.Conn conn;
     internal ж<http2bufferedWriter> bw; // writing to conn
-    internal ΔHandler handler;
+    internal Handler handler;
     internal context.Context baseCtx;
     internal ж<http2Framer> framer;
     internal channel<EmptyStruct> doneServing;                 // closed when serverConn.serve ends
@@ -4696,7 +4704,7 @@ partial struct http2serverConn {
     internal channel<any> serveMsgCh;                          // misc messages & code to send to / run on the serve loop
     internal http2connOutflow flow;                            // conn-wide (not stream-specific) outbound flow control
     internal http2inflow inflow;                               // conn-wide inbound flow control
-    internal ж<tlsꓸConnectionState> tlsState;                  // shared by all handlers, like net/http
+    internal ж<tls.ConnectionState> tlsState;                  // shared by all handlers, like net/http
     internal @string remoteAddrStr;
     internal http2WriteScheduler writeSched;
     internal Action<@string> countErrorFunc;
@@ -4746,7 +4754,7 @@ partial struct http2serverConn {
     internal sync.Once shutdownOnce;
 }
 
-internal static uint32 maxHeaderListSize(this ref http2serverConn sc) {
+internal static uint32 maxHeaderListSize⁔(/*this*/ ref http2serverConn sc) {
     nint n = sc.hs.MaxHeaderBytes;
     if (n <= 0) {
         n = DefaultMaxHeaderBytes;
@@ -4754,7 +4762,7 @@ internal static uint32 maxHeaderListSize(this ref http2serverConn sc) {
     return (uint32)http2adjustHTTP1MaxHeaderSize((int64)n);
 }
 
-internal static uint32 curOpenStreams(this ref http2serverConn sc) {
+internal static uint32 curOpenStreams⁔(/*this*/ ref http2serverConn sc) {
     sc.serveG.check();
     return sc.curClientStreams + sc.curPushedStreams;
 }
@@ -4787,23 +4795,23 @@ partial struct http2stream {
     internal ж<time.Timer> readDeadline;  // nil if unused
     internal ж<time.Timer> writeDeadline; // nil if unused
     internal error closeErr;              // set before cw is closed
-    internal ΔHeader trailer;    // accumulated trailers
-    internal ΔHeader reqTrailer; // handler's Request.Trailer
+    internal Header trailer;    // accumulated trailers
+    internal Header reqTrailer; // handler's Request.Trailer
 }
 
-internal static ж<http2Framer> Framer(this ref http2serverConn sc) { return sc.framer; }
+internal static ж<http2Framer> Framer⁔(/*this*/ ref http2serverConn sc) { return sc.framer; }
 
-internal static error CloseConn(this ref http2serverConn sc) { return sc.conn.Close(); }
+internal static error CloseConn⁔(/*this*/ ref http2serverConn sc) { return sc.conn.Close(); }
 
-internal static error Flush(this ref http2serverConn sc) { return sc.bw.Flush(); }
+internal static error Flush⁔(/*this*/ ref http2serverConn sc) { return sc.bw.Flush(); }
 
-internal static (ж<hpack.Encoder>, ж<bytes.Buffer>) HeaderEncoder(this ж<http2serverConn> Ꮡsc) {
+internal static (ж<hpack.Encoder>, ж<bytes.Buffer>) HeaderEncoder⁔(/*this*/ ж<http2serverConn> Ꮡsc) {
     ref var sc = ref Ꮡsc.DerefOrNull();
 
     return (sc.hpackEncoder, Ꮡsc.ᏑheaderWriteBuf);
 }
 
-internal static (http2streamState, ж<http2stream>) state(this ref http2serverConn sc, uint32 streamID) {
+internal static (http2streamState, ж<http2stream>) state⁔(/*this*/ ref http2serverConn sc, uint32 streamID) {
     sc.serveG.check();
     // http://tools.ietf.org/html/rfc7540#section-5.1
     var (st, ok) = sc.streams[streamID, ꟷ]; if (ok) {
@@ -4830,22 +4838,22 @@ internal static (http2streamState, ж<http2stream>) state(this ref http2serverCo
 // setConnState calls the net/http ConnState hook for this connection, if configured.
 // Note that the net/http package does StateNew and StateClosed for us.
 // There is currently no plan for StateHijacked or hijacking HTTP/2 connections.
-internal static void setConnState(this ref http2serverConn sc, ConnState state) {
+internal static void setConnState⁔(/*this*/ ref http2serverConn sc, ConnState state) {
     if (sc.hs.ConnState != nil) {
         sc.hs.ConnState(sc.conn, state);
     }
 }
 
-internal static void vlogf(this ref http2serverConn sc, @string format, params ꓸꓸꓸany argsʗp) {
-    var args = argsʗp.sslice();
+internal static void vlogf⁔(/*this*/ ref http2serverConn sc, @string format, params ꓸꓸꓸany argsʗp) {
+    var args = argsʗp;
 
     if (http2VerboseLogs) {
         sc.logf(format, args.ꓸꓸꓸ);
     }
 }
 
-internal static void logf(this ref http2serverConn sc, @string format, params ꓸꓸꓸany argsʗp) {
-    var args = argsʗp.sslice();
+internal static void logf⁔(/*this*/ ref http2serverConn sc, @string format, params ꓸꓸꓸany argsʗp) {
+    var args = argsʗp.slice();
 
     var lg = sc.hs.ErrorLog; if (lg != nil) {
         lg.Printf(format, args.ꓸꓸꓸ);
@@ -4894,8 +4902,8 @@ internal static bool http2isClosedConnError(error err) {
     return false;
 }
 
-internal static void condlogf(this ref http2serverConn sc, error err, @string format, params ꓸꓸꓸany argsʗp) {
-    var args = argsʗp.sslice();
+internal static void condlogf⁔(/*this*/ ref http2serverConn sc, error err, @string format, params ꓸꓸꓸany argsʗp) {
+    var args = argsʗp.slice();
 
     if (err == nil) {
         return;
@@ -4915,7 +4923,7 @@ internal static void condlogf(this ref http2serverConn sc, error err, @string fo
 // if the peer sends an unbounded number of unique header keys.
 internal static UntypedInt http2maxCachedCanonicalHeadersKeysSize => 2048;
 
-internal static @string canonicalHeader(this ref http2serverConn sc, @string v) {
+internal static @string canonicalHeader⁔(/*this*/ ref http2serverConn sc, @string v) {
     sc.serveG.check();
     var (cv, ok) = httpcommon.CachedCanonicalHeader(v);
     if (ok) {
@@ -4929,7 +4937,7 @@ internal static @string canonicalHeader(this ref http2serverConn sc, @string v) 
         sc.canonHeader = new map<@string, @string>();
     }
     cv = CanonicalHeaderKey(v);
-    nint size = 100 + builtin.len(v) * 2; // 100 bytes of map overhead + key + value
+    nint size = 100 + len(v) * 2; // 100 bytes of map overhead + key + value
     if (sc.canonHeaderKeysSize + size <= http2maxCachedCanonicalHeadersKeysSize) {
         sc.canonHeader[v] = cv;
         sc.canonHeaderKeysSize += size;
@@ -4950,10 +4958,10 @@ partial struct http2readFrameResult {
 // It takes care to only read one frame at a time, blocking until the
 // consumer is done with the frame.
 // It's run on its own goroutine.
-internal static void readFrames(this ref http2serverConn sc) {
+internal static void readFrames⁔(/*this*/ ref http2serverConn sc) {
     var gate = new channel<EmptyStruct>(0);
     var gateʗ1 = gate;
-    var gateDone = () => {
+    var gateDone = [GoFunc("(*http2serverConn).readFrames.func1")] () => {
         gateʗ1.ᐸꟷ(new EmptyStruct());
     };
     for (;;) {
@@ -4967,10 +4975,10 @@ internal static void readFrames(this ref http2serverConn sc) {
         case 1 when selᴛ9.ꟷᐳ(out _): {
             return;
         }}
-        var selᴛ10 = gate;
+        var gateᴛ1 = gate;
         var selᴛ11 = sc.doneServing;
-        switch (select(ᐸꟷ(selᴛ10, ꓸꓸꓸ), ᐸꟷ(selᴛ11, ꓸꓸꓸ))) {
-        case 0 when selᴛ10.ꟷᐳ(out _): {
+        switch (select(ᐸꟷ(gateᴛ1, ꓸꓸꓸ), ᐸꟷ(selᴛ11, ꓸꓸꓸ))) {
+        case 0 when gateᴛ1.ꟷᐳ(out _): {
             break;
         }
         case 1 when selᴛ11.ꟷᐳ(out _): {
@@ -4993,7 +5001,7 @@ partial struct http2frameWriteResult {
 // and then reports when it's done.
 // At most one goroutine can be running writeFrameAsync at a time per
 // serverConn.
-internal static void writeFrameAsync(this ж<http2serverConn> Ꮡsc, http2FrameWriteRequest wr, ж<http2writeData> wd) {
+internal static void writeFrameAsync⁔(/*this*/ ж<http2serverConn> Ꮡsc, http2FrameWriteRequest wr, ж<http2writeData> wd) {
     ref var sc = ref Ꮡsc.DerefOrNull();
 
     error err = default;
@@ -5005,7 +5013,7 @@ internal static void writeFrameAsync(this ж<http2serverConn> Ꮡsc, http2FrameW
     sc.wroteFrameCh.ᐸꟷ(new http2frameWriteResult(wr: wr, err: err));
 }
 
-internal static void closeAllStreamsOnConnClose(this ж<http2serverConn> Ꮡsc) {
+internal static void closeAllStreamsOnConnClose⁔(/*this*/ ж<http2serverConn> Ꮡsc) {
     ref var sc = ref Ꮡsc.DerefOrNull();
 
     sc.serveG.check();
@@ -5014,14 +5022,14 @@ internal static void closeAllStreamsOnConnClose(this ж<http2serverConn> Ꮡsc) 
     }
 }
 
-internal static void stopShutdownTimer(this ref http2serverConn sc) {
+internal static void stopShutdownTimer⁔(/*this*/ ref http2serverConn sc) {
     sc.serveG.check();
     var t = sc.shutdownTimer; if (t != nil) {
         t.Stop();
     }
 }
 
-internal static void notePanic(this ж<http2serverConn> Ꮡsc) {
+internal static void notePanic⁔(/*this*/ ж<http2serverConn> Ꮡsc) {
     GoFrame ᒐ = default;
     try {
         var calledByDefer = GoFrame.TakeDeferredCall(); // Go: is this call the deferred one?
@@ -5043,7 +5051,7 @@ internal static void notePanic(this ж<http2serverConn> Ꮡsc) {
     finally { ᒐ.Run(); }
 }
 
-internal static partial void serve(this ж<http2serverConn> Ꮡsc, http2http2Config conf) {
+internal static partial void serve⁔(/*this*/ ж<http2serverConn> Ꮡsc, http2http2Config conf) {
     GoFrame ᒐ = default;
     try {
         ref var sc = ref Ꮡsc.DerefOrNull();
@@ -5053,16 +5061,17 @@ internal static partial void serve(this ж<http2serverConn> Ꮡsc, http2http2Con
         defer(ᴛ0 => ᴛ0.Close(), Ꮡsc.Value.conn, ref ᒐ);
         defer(Ꮡsc.closeAllStreamsOnConnClose, ref ᒐ);
         defer(Ꮡsc.stopShutdownTimer, ref ᒐ);
-        defer(ᴛ1 => builtin.close(ᴛ1), Ꮡsc.Value.doneServing, ref ᒐ); // unblocks handlers trying to send
+        defer(ᴛ1 => close(ᴛ1), Ꮡsc.Value.doneServing, ref ᒐ); // unblocks handlers trying to send
 
         if (http2VerboseLogs) {
             sc.vlogf("http2: server connection from %v on %p", sc.conn.RemoteAddr(), sc.hs.OrTypedNil());
         }
 
+        var evalᴛ1 = sc.maxHeaderListSize();
         var settings = new http2writeSettings(new http2Setting[]{
             new(http2SettingMaxFrameSize, conf.MaxReadFrameSize),
             new(http2SettingMaxConcurrentStreams, sc.advMaxStreams),
-            new(http2SettingMaxHeaderListSize, sc.maxHeaderListSize()),
+            new(http2SettingMaxHeaderListSize, evalᴛ1),
             new(http2SettingHeaderTableSize, conf.MaxDecoderHeaderTableSize),
             new(http2SettingInitialWindowSize, (uint32)sc.initialStreamRecvWindowSize)
         }.slice());
@@ -5136,7 +5145,7 @@ internal static partial void serve(this ж<http2serverConn> Ꮡsc, http2http2Con
                 // written frame could have triggered a new stream to be started.
                 if (sc.writingFrameAsync) {
                     var selᴛ17 = sc.wroteFrameCh;
-                    switch (trySelect(ᐸꟷ(selᴛ17, ꓸꓸꓸ))) {
+                    switch (builtin.trySelect(ᐸꟷ(selᴛ17, ꓸꓸꓸ))) {
                     case 0 when selᴛ17.ꟷᐳ(out var wroteRes): {
                         Ꮡsc.wroteFrame(wroteRes);
                         break;
@@ -5161,7 +5170,7 @@ internal static partial void serve(this ж<http2serverConn> Ꮡsc, http2http2Con
             }
             case 4 when selᴛ16.ꟷᐳ(out var msg): {
                 switch (msg.type()) {
-                case Action<nint> v: {
+                case {} Δv when Δv._ᶠ<Action<nint>>(out var v): {
                     v(loopNum); // for testing
                     break;
                 }
@@ -5202,7 +5211,7 @@ internal static partial void serve(this ж<http2serverConn> Ꮡsc, http2http2Con
                     Ꮡsc.startPush(v);
                     break;
                 }
-                case Action<ж<http2serverConn>> v: {
+                case {} Δv when Δv._ᶠ<Action<ж<http2serverConn>>>(out var v): {
                     v(Ꮡsc);
                     break;
                 }
@@ -5240,7 +5249,7 @@ internal static partial void serve(this ж<http2serverConn> Ꮡsc, http2http2Con
 internal static ref readonly @string connCloseLostPingˢ => ref connCloseLostPingˢᵇ;
 private static readonly @string connCloseLostPingˢᵇ = "conn_close_lost_ping"u8;
 
-internal static void handlePingTimer(this ж<http2serverConn> Ꮡsc, time.Time lastFrameReadTime) {
+internal static void handlePingTimer⁔(/*this*/ ж<http2serverConn> Ꮡsc, time.Time lastFrameReadTime) {
     ref var sc = ref Ꮡsc.DerefOrNull();
 
     if (sc.pingSent) {
@@ -5257,7 +5266,8 @@ internal static void handlePingTimer(this ж<http2serverConn> Ꮡsc, time.Time l
     if (pingAt.After(now)) {
         // We received frames since arming the ping timer.
         // Reset it for the next possible timeout.
-        sc.readIdleTimer.Reset(pingAt.Sub(now));
+        var evalᴛ1 = pingAt.Sub(now);
+        sc.readIdleTimer.Reset(evalᴛ1);
         return;
     }
 
@@ -5281,15 +5291,15 @@ internal static ж<http2serverMessage> http2shutdownTimerMsg = @new<http2serverM
 internal static ж<http2serverMessage> http2gracefulShutdownMsg = @new<http2serverMessage>();
 internal static ж<http2serverMessage> http2handlerDoneMsg = @new<http2serverMessage>();
 
-internal static void onSettingsTimer(this ref http2serverConn sc) { sc.sendServeMsg(http2settingsTimerMsg.OrTypedNil()); }
+internal static void onSettingsTimer⁔(/*this*/ ref http2serverConn sc) { sc.sendServeMsg(http2settingsTimerMsg.OrTypedNil()); }
 
-internal static void onIdleTimer(this ref http2serverConn sc) { sc.sendServeMsg(http2idleTimerMsg.OrTypedNil()); }
+internal static void onIdleTimer⁔(/*this*/ ref http2serverConn sc) { sc.sendServeMsg(http2idleTimerMsg.OrTypedNil()); }
 
-internal static void onReadIdleTimer(this ref http2serverConn sc) { sc.sendServeMsg(http2readIdleTimerMsg.OrTypedNil()); }
+internal static void onReadIdleTimer⁔(/*this*/ ref http2serverConn sc) { sc.sendServeMsg(http2readIdleTimerMsg.OrTypedNil()); }
 
-internal static void onShutdownTimer(this ref http2serverConn sc) { sc.sendServeMsg(http2shutdownTimerMsg.OrTypedNil()); }
+internal static void onShutdownTimer⁔(/*this*/ ref http2serverConn sc) { sc.sendServeMsg(http2shutdownTimerMsg.OrTypedNil()); }
 
-internal static void sendServeMsg(this ref http2serverConn sc, any msg) {
+internal static void sendServeMsg⁔(/*this*/ ref http2serverConn sc, any msg) {
     sc.serveG.checkNotOn(); // NOT
     var selᴛ18 = sc.serveMsgCh.ᐸꟷ(msg, ꓸꓸꓸ);
     var selᴛ19 = sc.doneServing;
@@ -5307,7 +5317,7 @@ internal static error http2errPrefaceTimeout = errors.New("timeout waiting for c
 // readPreface reads the ClientPreface greeting from the peer or
 // returns errPrefaceTimeout on timeout, or an error if the greeting
 // is invalid.
-internal static partial error readPreface(this ж<http2serverConn> Ꮡsc) {
+internal static partial error readPreface⁔(/*this*/ ж<http2serverConn> Ꮡsc) {
     GoFrame ᒐ = default;
     try {
         ref var sc = ref Ꮡsc.DerefOrNull();
@@ -5317,13 +5327,14 @@ internal static partial error readPreface(this ж<http2serverConn> Ꮡsc) {
         }
         var errc = new channel<error>(1);
         var errcʗ1 = errc;
-        goǃ(() => {
+        goǃ([GoFunc("(*http2serverConn).readPreface.func1")] () => {
             // Read the client preface
-            var buf = new slice<byte>(builtin.len(http2ClientPreface));
+            var buf = new slice<byte>(len(http2ClientPreface));
             var (_, err) = io.ReadFull(new net_ConnᴠReader(Ꮡsc.Value.conn), buf); if (err != nil) {
                 errcʗ1.ᐸꟷ(err);
             } else if (!bytes.Equal(buf, http2clientPreface)) {
-                errcʗ1.ᐸꟷ(fmt.Errorf("bogus greeting %q"u8, buf));
+                var evalᴛ1 = fmt.Errorf("bogus greeting %q"u8, buf);
+                errcʗ1.ᐸꟷ(evalᴛ1);
             } else {
                 errcʗ1.ᐸꟷ(default);
             }
@@ -5332,15 +5343,16 @@ internal static partial error readPreface(this ж<http2serverConn> Ꮡsc) {
         var timerʗ1 = timer;
         defer(() => timerʗ1.Stop(), ref ᒐ);
         var selᴛ20 = timer.C;
-        var selᴛ21 = errc;
-        switch (select(ᐸꟷ(selᴛ20, ꓸꓸꓸ), ᐸꟷ(selᴛ21, ꓸꓸꓸ))) {
+        var errcᴛ1 = errc;
+        switch (select(ᐸꟷ(selᴛ20, ꓸꓸꓸ), ᐸꟷ(errcᴛ1, ꓸꓸꓸ))) {
         case 0 when selᴛ20.ꟷᐳ(out _): {
             return http2errPrefaceTimeout;
         }
-        case 1 when selᴛ21.ꟷᐳ(out var err): {
+        case 1 when errcᴛ1.ꟷᐳ(out var err): {
             if (err == nil) {
                 if (http2VerboseLogs) {
-                    sc.vlogf("http2: server: client %v said hello", sc.conn.RemoteAddr());
+                    var evalᴛ2 = sc.conn.RemoteAddr();
+                    sc.vlogf("http2: server: client %v said hello", evalᴛ2);
                 }
             }
             return err;
@@ -5352,13 +5364,13 @@ internal static partial error readPreface(this ж<http2serverConn> Ꮡsc) {
 }
 
 internal static readonly ж<sync.Pool> Ꮡhttp2writeDataPool = new StaticBox<sync.Pool>(new sync.Pool(
-    New: () => @new<http2writeData>()
+    New: [GoFunc("init.func12")] () => @new<http2writeData>()
 ));
 internal static ref sync.Pool http2writeDataPool => ref ((StaticBox<sync.Pool>)Ꮡhttp2writeDataPool).ValueSlot;
 
 // writeDataFromHandler writes DATA response frames from a handler on
 // the given stream.
-internal static error writeDataFromHandler(this ref http2serverConn sc, ж<http2stream> Ꮡstream, slice<byte> data, bool endStream) {
+internal static error writeDataFromHandler⁔(/*this*/ ref http2serverConn sc, ж<http2stream> Ꮡstream, slice<byte> data, bool endStream) {
     ref var stream = ref Ꮡstream.DerefOrNull();
 
     var ch = sc.srv.state.getErrChan();
@@ -5373,11 +5385,11 @@ internal static error writeDataFromHandler(this ref http2serverConn sc, ж<http2
         return err;
     }
     bool frameWriteDone = default; // the frame write is done (successfully or not)
-    var selᴛ22 = ch;
+    var chᴛ1 = ch;
     var selᴛ23 = sc.doneServing;
     var selᴛ24 = stream.cw;
-    switch (select(ᐸꟷ(selᴛ22, ꓸꓸꓸ), ᐸꟷ(selᴛ23, ꓸꓸꓸ), ᐸꟷ<EmptyStruct>(selᴛ24, ꓸꓸꓸ))) {
-    case 0 when selᴛ22.ꟷᐳ(out err): {
+    switch (select(ᐸꟷ(chᴛ1, ꓸꓸꓸ), ᐸꟷ(selᴛ23, ꓸꓸꓸ), ᐸꟷ<EmptyStruct>(selᴛ24, ꓸꓸꓸ))) {
+    case 0 when chᴛ1.ꟷᐳ(out err): {
         frameWriteDone = true;
         break;
     }
@@ -5392,9 +5404,9 @@ internal static error writeDataFromHandler(this ref http2serverConn sc, ж<http2
         // The writeFrameAsync and serve goroutines guarantee
         // that the ch send will happen before the stream.cw
         // close.
-        var selᴛ25 = ch;
-        switch (trySelect(ᐸꟷ(selᴛ25, ꓸꓸꓸ))) {
-        case 0 when selᴛ25.ꟷᐳ(out err): {
+        var chᴛ2 = ch;
+        switch (builtin.trySelect(ᐸꟷ(chᴛ2, ꓸꓸꓸ))) {
+        case 0 when chᴛ2.ꟷᐳ(out err): {
             frameWriteDone = true;
             break;
         }
@@ -5417,7 +5429,7 @@ internal static error writeDataFromHandler(this ref http2serverConn sc, ж<http2
 // deadlock writing to sc.wantWriteFrameCh (which is only mildly
 // buffered and is read by serve itself). If you're on the serve
 // goroutine, call writeFrame instead.
-internal static error writeFrameFromHandler(this ref http2serverConn sc, http2FrameWriteRequest wr) {
+internal static error writeFrameFromHandler⁔(/*this*/ ref http2serverConn sc, http2FrameWriteRequest wr) {
     sc.serveG.checkNotOn(); // NOT
     var selᴛ26 = sc.wantWriteFrameCh.ᐸꟷ(wr, ꓸꓸꓸ);
     var selᴛ27 = sc.doneServing;
@@ -5441,7 +5453,7 @@ internal static error writeFrameFromHandler(this ref http2serverConn sc, http2Fr
 // make it onto the wire
 //
 // If you're not on the serve goroutine, use writeFrameFromHandler instead.
-internal static void writeFrame(this ж<http2serverConn> Ꮡsc, http2FrameWriteRequest wr) {
+internal static void writeFrame⁔(/*this*/ ж<http2serverConn> Ꮡsc, http2FrameWriteRequest wr) {
     ref var sc = ref Ꮡsc.DerefOrNull();
 
     sc.serveG.check();
@@ -5510,7 +5522,7 @@ internal static void writeFrame(this ж<http2serverConn> Ꮡsc, http2FrameWriteR
 // startFrameWrite starts a goroutine to write wr (in a separate
 // goroutine since that might block on the network), and updates the
 // serve goroutine's state about the world, updated from info in wr.
-internal static partial void startFrameWrite(this ж<http2serverConn> Ꮡsc, http2FrameWriteRequest wr) {
+internal static partial void startFrameWrite⁔(/*this*/ ж<http2serverConn> Ꮡsc, http2FrameWriteRequest wr) {
     ref var sc = ref Ꮡsc.DerefOrNull();
 
     sc.serveG.check();
@@ -5563,7 +5575,8 @@ internal static partial void startFrameWrite(this ж<http2serverConn> Ꮡsc, htt
         sc.hpackEncoder.SetMaxDynamicTableSize(sc.encoderTableSizeMin);
         sc.hpackEncoder.SetMaxDynamicTableSize(sc.encoderTableSize);
     }
-    if (wr.write.staysWithinBuffer(sc.bw.Available())) {
+    var evalᴛ1 = sc.bw.Available();
+    if (wr.write.staysWithinBuffer(evalᴛ1)) {
         sc.writingFrameAsync = false;
         var err = wr.write.writeFrame(new http2serverConnжhttp2writeContext(Ꮡsc));
         Ꮡsc.wroteFrame(new http2frameWriteResult(wr: wr, err: err));
@@ -5587,7 +5600,7 @@ internal static error http2errHandlerPanicked = errors.New("http2: handler panic
 
 // wroteFrame is called on the serve goroutine with the result of
 // whatever happened on writeFrameAsync.
-internal static void wroteFrame(this ж<http2serverConn> Ꮡsc, http2frameWriteResult res) {
+internal static void wroteFrame⁔(/*this*/ ж<http2serverConn> Ꮡsc, http2frameWriteResult res) {
     ref var sc = ref Ꮡsc.DerefOrNull();
 
     sc.serveG.check();
@@ -5663,7 +5676,7 @@ internal static void wroteFrame(this ж<http2serverConn> Ꮡsc, http2frameWriteR
 //
 // If a frame isn't being written and there's nothing else to send, we
 // flush the write buffer.
-internal static void scheduleFrameWrite(this ж<http2serverConn> Ꮡsc) {
+internal static void scheduleFrameWrite⁔(/*this*/ ж<http2serverConn> Ꮡsc) {
     ref var sc = ref Ꮡsc.DerefOrNull();
 
     sc.serveG.check();
@@ -5721,11 +5734,11 @@ internal static void scheduleFrameWrite(this ж<http2serverConn> Ꮡsc) {
 //
 // startGracefulShutdown returns immediately; it does not wait until
 // the connection has shut down.
-internal static void startGracefulShutdown(this ж<http2serverConn> Ꮡsc) {
+internal static void startGracefulShutdown⁔(/*this*/ ж<http2serverConn> Ꮡsc) {
     ref var sc = ref Ꮡsc.DerefOrNull();
 
     sc.serveG.checkNotOn(); // NOT
-    Ꮡsc.ᏑshutdownOnce.Do(() => {
+    Ꮡsc.ᏑshutdownOnce.Do([GoFunc("(*http2serverConn).startGracefulShutdown.func1")] () => {
         Ꮡsc.Value.sendServeMsg(http2gracefulShutdownMsg.OrTypedNil());
     });
 }
@@ -5746,13 +5759,13 @@ internal static void startGracefulShutdown(this ж<http2serverConn> Ꮡsc) {
 // loopback interface making the expected RTT very small.
 //
 // TODO: configurable?
-internal static time.Duration http2goAwayTimeout = 1 * time.ΔSecond;
+internal static time.Duration http2goAwayTimeout = 1 * time.Second;
 
-internal static void startGracefulShutdownInternal(this ж<http2serverConn> Ꮡsc) {
+internal static void startGracefulShutdownInternal⁔(/*this*/ ж<http2serverConn> Ꮡsc) {
     Ꮡsc.goAway(http2ErrCodeNo);
 }
 
-internal static void goAway(this ж<http2serverConn> Ꮡsc, http2ErrCode code) {
+internal static void goAway⁔(/*this*/ ж<http2serverConn> Ꮡsc, http2ErrCode code) {
     ref var sc = ref Ꮡsc.DerefOrNull();
 
     sc.serveG.check();
@@ -5768,14 +5781,14 @@ internal static void goAway(this ж<http2serverConn> Ꮡsc, http2ErrCode code) {
     Ꮡsc.scheduleFrameWrite();
 }
 
-internal static void shutDownIn(this ж<http2serverConn> Ꮡsc, time.Duration d) {
+internal static void shutDownIn⁔(/*this*/ ж<http2serverConn> Ꮡsc, time.Duration d) {
     ref var sc = ref Ꮡsc.DerefOrNull();
 
     sc.serveG.check();
     sc.shutdownTimer = time.AfterFunc(d, Ꮡsc.onShutdownTimer);
 }
 
-internal static void resetStream(this ж<http2serverConn> Ꮡsc, http2StreamError se) {
+internal static void resetStream⁔(/*this*/ ж<http2serverConn> Ꮡsc, http2StreamError se) {
     ref var sc = ref Ꮡsc.DerefOrNull();
 
     sc.serveG.check();
@@ -5788,7 +5801,7 @@ internal static void resetStream(this ж<http2serverConn> Ꮡsc, http2StreamErro
 // processFrameFromReader processes the serve loop's read from readFrameCh from the
 // frame-reading goroutine.
 // processFrameFromReader returns whether the connection should be kept open.
-internal static bool processFrameFromReader(this ж<http2serverConn> Ꮡsc, http2readFrameResult res) {
+internal static bool processFrameFromReader⁔(/*this*/ ж<http2serverConn> Ꮡsc, http2readFrameResult res) {
     ref var sc = ref Ꮡsc.DerefOrNull();
 
     sc.serveG.check();
@@ -5859,7 +5872,7 @@ private static readonly @string dataFlowˢᵇ = "data_flow"u8;
 internal static ref readonly @string pushPromiseˢ => ref pushPromiseˢᵇ;
 private static readonly @string pushPromiseˢᵇ = "push_promise"u8;
 
-internal static error processFrame(this ж<http2serverConn> Ꮡsc, http2Frame f) {
+internal static error processFrame⁔(/*this*/ ж<http2serverConn> Ꮡsc, http2Frame f) {
     ref var sc = ref Ꮡsc.DerefOrNull();
 
     sc.serveG.check();
@@ -5927,7 +5940,7 @@ internal static error processFrame(this ж<http2serverConn> Ꮡsc, http2Frame f)
 internal static ref readonly @string pingOnStreamˢ => ref pingOnStreamˢᵇ;
 private static readonly @string pingOnStreamˢᵇ = "ping_on_stream"u8;
 
-internal static error processPing(this ж<http2serverConn> Ꮡsc, ж<http2PingFrame> Ꮡf) {
+internal static error processPing⁔(/*this*/ ж<http2serverConn> Ꮡsc, ж<http2PingFrame> Ꮡf) {
     ref var sc = ref Ꮡsc.DerefOrNull();
     ref var f = ref Ꮡf.DerefOrNull();
 
@@ -5960,7 +5973,7 @@ private static readonly @string streamIdleˢᵇ = "stream_idle"u8;
 internal static ref readonly @string badFlowˢ => ref badFlowˢᵇ;
 private static readonly @string badFlowˢᵇ = "bad_flow"u8;
 
-internal static error processWindowUpdate(this ж<http2serverConn> Ꮡsc, ж<http2WindowUpdateFrame> Ꮡf) {
+internal static error processWindowUpdate⁔(/*this*/ ж<http2serverConn> Ꮡsc, ж<http2WindowUpdateFrame> Ꮡf) {
     ref var sc = ref Ꮡsc.DerefOrNull();
     ref var f = ref Ꮡf.DerefOrNull();
 
@@ -6006,7 +6019,7 @@ internal static error processWindowUpdate(this ж<http2serverConn> Ꮡsc, ж<htt
 internal static ref readonly @string resetIdleStreamˢ => ref resetIdleStreamˢᵇ;
 private static readonly @string resetIdleStreamˢᵇ = "reset_idle_stream"u8;
 
-internal static error processResetStream(this ж<http2serverConn> Ꮡsc, ж<http2RSTStreamFrame> Ꮡf) {
+internal static error processResetStream⁔(/*this*/ ж<http2serverConn> Ꮡsc, ж<http2RSTStreamFrame> Ꮡf) {
     ref var sc = ref Ꮡsc.DerefOrNull();
     ref var f = ref Ꮡf.DerefOrNull();
 
@@ -6028,7 +6041,7 @@ internal static error processResetStream(this ж<http2serverConn> Ꮡsc, ж<http
     return default;
 }
 
-internal static void closeStream(this ж<http2serverConn> Ꮡsc, ж<http2stream> Ꮡst, error err) {
+internal static void closeStream⁔(/*this*/ ж<http2serverConn> Ꮡsc, ж<http2stream> Ꮡst, error err) {
     ref var sc = ref Ꮡsc.DerefOrNull();
     ref var st = ref Ꮡst.DerefOrNull();
 
@@ -6049,7 +6062,7 @@ internal static void closeStream(this ж<http2serverConn> Ꮡsc, ж<http2stream>
         sc.curClientStreams--;
     }
     delete(sc.streams, st.id);
-    if (builtin.len(sc.streams) == 0) {
+    if (len(sc.streams) == 0) {
         sc.setConnState(StateIdle);
         if (sc.srv.IdleTimeout > 0 && sc.idleTimer != nil) {
             sc.idleTimer.Reset(sc.srv.IdleTimeout);
@@ -6080,7 +6093,7 @@ private static readonly @string ackMysteryˢᵇ = "ack_mystery"u8;
 internal static ref readonly @string settingsBigOrDupsˢ => ref settingsBigOrDupsˢᵇ;
 private static readonly @string settingsBigOrDupsˢᵇ = "settings_big_or_dups"u8;
 
-internal static error processSettings(this ж<http2serverConn> Ꮡsc, ж<http2SettingsFrame> Ꮡf) {
+internal static error processSettings⁔(/*this*/ ж<http2serverConn> Ꮡsc, ж<http2SettingsFrame> Ꮡf) {
     ref var sc = ref Ꮡsc.DerefOrNull();
     ref var f = ref Ꮡf.DerefOrNull();
 
@@ -6113,7 +6126,7 @@ internal static error processSettings(this ж<http2serverConn> Ꮡsc, ж<http2Se
     return default;
 }
 
-internal static error processSetting(this ж<http2serverConn> Ꮡsc, http2Setting s) {
+internal static error processSetting⁔(/*this*/ ж<http2serverConn> Ꮡsc, http2Setting s) {
     ref var sc = ref Ꮡsc.DerefOrNull();
 
     sc.serveG.check();
@@ -6173,7 +6186,7 @@ internal static error processSetting(this ж<http2serverConn> Ꮡsc, http2Settin
 internal static ref readonly @string settingWinSizeˢ => ref settingWinSizeˢᵇ;
 private static readonly @string settingWinSizeˢᵇ = "setting_win_size"u8;
 
-internal static error processSettingInitialWindowSize(this ж<http2serverConn> Ꮡsc, uint32 val) {
+internal static error processSettingInitialWindowSize⁔(/*this*/ ж<http2serverConn> Ꮡsc, uint32 val) {
     ref var sc = ref Ꮡsc.DerefOrNull();
 
     sc.serveG.check();
@@ -6199,7 +6212,7 @@ private static readonly @string sendTooMuchˢᵇ = "send_too_much"u8;
 internal static ref readonly @string flowOnDataLengthˢ => ref flowOnDataLengthˢᵇ;
 private static readonly @string flowOnDataLengthˢᵇ = "flow_on_data_length"u8;
 
-internal static error processData(this ж<http2serverConn> Ꮡsc, ж<http2DataFrame> Ꮡf) {
+internal static error processData⁔(/*this*/ ж<http2serverConn> Ꮡsc, ж<http2DataFrame> Ꮡf) {
     ref var sc = ref Ꮡsc.DerefOrNull();
     ref var f = ref Ꮡf.DerefOrNull();
 
@@ -6251,13 +6264,14 @@ internal static error processData(this ж<http2serverConn> Ꮡsc, ж<http2DataFr
     }
 
     // Sender sending more than they'd declared?
-    if (st.declBodyBytes != -1 && st.bodyBytes + (int64)builtin.len(data) > st.declBodyBytes) {
+    if (st.declBodyBytes != -1 && st.bodyBytes + (int64)len(data) > st.declBodyBytes) {
         if (!sc.inflow.take(f.Length)) {
             return Ꮡsc.countError(dataFlowˢ, http2streamError(id, http2ErrCodeFlowControl));
         }
         Ꮡsc.sendWindowUpdate(nil, (nint)f.Length); // conn-level
 
-        st.body.CloseWithError(fmt.Errorf("sender tried to send more than declared Content-Length of %d bytes"u8, st.declBodyBytes));
+        var evalᴛ1 = fmt.Errorf("sender tried to send more than declared Content-Length of %d bytes"u8, st.declBodyBytes);
+        st.body.CloseWithError(evalᴛ1);
         // RFC 7540, sec 8.1.2.6: A request or response is also malformed if the
         // value of a content-length header field does not equal the sum of the
         // DATA frame payload lengths that form the body.
@@ -6265,12 +6279,12 @@ internal static error processData(this ж<http2serverConn> Ꮡsc, ж<http2DataFr
     }
     if (f.Length > 0) {
         // Check whether the client has flow control quota.
-        if (!http2takeInflows(ref nonnil(ref sc).inflow, ref (st.Ꮡinflow).DerefOrNull(), f.Length)) {
+        if (!http2takeInflows(ref builtin.nonnil(ref sc).inflow, ref (st.Ꮡinflow).DerefOrNull(), f.Length)) {
             return Ꮡsc.countError(flowOnDataLengthˢ, http2streamError(id, http2ErrCodeFlowControl));
         }
 
-        if (builtin.len(data) > 0) {
-            st.bodyBytes += (int64)builtin.len(data);
+        if (len(data) > 0) {
+            st.bodyBytes += (int64)len(data);
             var (wrote, err) = st.body.Write(data);
             if (err != nil) {
                 // The handler has closed the request body.
@@ -6279,7 +6293,7 @@ internal static error processData(this ж<http2serverConn> Ꮡsc, ж<http2DataFr
                 Ꮡsc.sendWindowUpdate(nil, (nint)f.Length - wrote);
                 return default;
             }
-            if (wrote != builtin.len(data)) {
+            if (wrote != len(data)) {
                 throw panic("internal error: bad Writer");
             }
         }
@@ -6289,7 +6303,7 @@ internal static error processData(this ж<http2serverConn> Ꮡsc, ж<http2DataFr
         // Call sendWindowUpdate even if there is no padding,
         // to return buffered flow control credit if the sent
         // window has shrunk.
-        var pad = (int32)f.Length - (int32)builtin.len(data);
+        var pad = (int32)f.Length - (int32)len(data);
         Ꮡsc.sendWindowUpdate32(nil, pad);
         Ꮡsc.sendWindowUpdate32(st, pad);
     }
@@ -6299,7 +6313,7 @@ internal static error processData(this ж<http2serverConn> Ꮡsc, ж<http2DataFr
     return default;
 }
 
-internal static error processGoAway(this ж<http2serverConn> Ꮡsc, ж<http2GoAwayFrame> Ꮡf) {
+internal static error processGoAway⁔(/*this*/ ж<http2serverConn> Ꮡsc, ж<http2GoAwayFrame> Ꮡf) {
     ref var sc = ref Ꮡsc.DerefOrNull();
     ref var f = ref Ꮡf.DerefOrNull();
 
@@ -6317,21 +6331,22 @@ internal static error processGoAway(this ж<http2serverConn> Ꮡsc, ж<http2GoAw
 }
 
 // isPushed reports whether the stream is server-initiated.
-internal static bool isPushed(this ref http2stream st) {
+internal static bool isPushed⁔(/*this*/ ref http2stream st) {
     return st.id % 2 == 0;
 }
 
 // endStream closes a Request.Body's pipe. It is called when a DATA
 // frame says a request body is over (or after trailers).
-internal static void endStream(this ж<http2stream> Ꮡst) {
+internal static void endStream⁔(/*this*/ ж<http2stream> Ꮡst) {
     ref var st = ref Ꮡst.DerefOrNull();
 
     var sc = st.sc;
     sc.serveG.check();
 
     if (st.declBodyBytes != -1 && st.declBodyBytes != st.bodyBytes) {
-        st.body.CloseWithError(fmt.Errorf("request declared a Content-Length of %d but only wrote %d bytes"u8,
-            st.declBodyBytes, st.bodyBytes));
+        var evalᴛ1 = fmt.Errorf("request declared a Content-Length of %d but only wrote %d bytes"u8,
+            st.declBodyBytes, st.bodyBytes);
+        st.body.CloseWithError(evalᴛ1);
     } else {
         st.body.closeWithErrorAndCode(io.EOF, Ꮡst.copyTrailersToHandlerRequest);
         st.body.CloseWithError(io.EOF);
@@ -6341,7 +6356,7 @@ internal static void endStream(this ж<http2stream> Ꮡst) {
 
 // copyTrailersToHandlerRequest is run in the Handler's goroutine in
 // its Request.Body.Read just before it gets io.EOF.
-internal static void copyTrailersToHandlerRequest(this ref http2stream st) {
+internal static void copyTrailersToHandlerRequest⁔(/*this*/ ref http2stream st) {
     foreach (var (k, vv) in st.trailer) {
         var (_, ok) = st.reqTrailer[k, ꟷ]; if (ok) {
             // Only copy it over it was pre-declared.
@@ -6352,17 +6367,18 @@ internal static void copyTrailersToHandlerRequest(this ref http2stream st) {
 
 // onReadTimeout is run on its own goroutine (from time.AfterFunc)
 // when the stream's ReadTimeout has fired.
-internal static void onReadTimeout(this ref http2stream st) {
+internal static void onReadTimeout⁔(/*this*/ ref http2stream st) {
     if (st.body != nil) {
         // Wrap the ErrDeadlineExceeded to avoid callers depending on us
         // returning the bare error.
-        st.body.CloseWithError(fmt.Errorf("%w"u8, os.ErrDeadlineExceeded));
+        var evalᴛ1 = fmt.Errorf("%w"u8, os.ErrDeadlineExceeded);
+        st.body.CloseWithError(evalᴛ1);
     }
 }
 
 // onWriteTimeout is run on its own goroutine (from time.AfterFunc)
 // when the stream's WriteTimeout has fired.
-internal static void onWriteTimeout(this ref http2stream st) {
+internal static void onWriteTimeout⁔(/*this*/ ref http2stream st) {
     st.sc.writeFrameFromHandler(new http2FrameWriteRequest(write: new http2StreamError(
         StreamID: st.id,
         Code: http2ErrCodeInternal,
@@ -6383,7 +6399,7 @@ private static readonly @string overMaxStreamsˢᵇ = "over_max_streams"u8;
 internal static ref readonly @string overMaxStreamsRaceˢ => ref overMaxStreamsRaceˢᵇ;
 private static readonly @string overMaxStreamsRaceˢᵇ = "over_max_streams_race"u8;
 
-internal static error processHeaders(this ж<http2serverConn> Ꮡsc, ж<http2MetaHeadersFrame> Ꮡf) {
+internal static error processHeaders⁔(/*this*/ ж<http2serverConn> Ꮡsc, ж<http2MetaHeadersFrame> Ꮡf) {
     ref var sc = ref Ꮡsc.DerefOrNull();
     ref var f = ref Ꮡf.DerefOrNull();
 
@@ -6469,7 +6485,7 @@ internal static error processHeaders(this ж<http2serverConn> Ꮡsc, ж<http2Met
     }
     st.reqTrailer = req.Trailer;
     if (st.reqTrailer != nil) {
-        st.trailer = new ΔHeader(0);
+        st.trailer = new Header(0);
     }
     st.body = st.reqBody.pipe; // may be nil
     st.declBodyBytes = req.ContentLength;
@@ -6494,10 +6510,10 @@ internal static error processHeaders(this ж<http2serverConn> Ꮡsc, ж<http2Met
         st.readDeadline = time.AfterFunc(sc.hs.ReadTimeout, st.onReadTimeout);
     }
 
-    return Ꮡsc.scheduleHandler(st, rw, req, new Action<ResponseWriter, ж<Request>>(handler));
+    return Ꮡsc.scheduleHandler(st, rw, req, builtin.NilSafeDelegateConversion<Action<ResponseWriter, ж<Request>>, HandlerFunc>(handler));
 }
 
-internal static partial void upgradeRequest(this ж<http2serverConn> Ꮡsc, ж<Request> Ꮡreq) {
+internal static partial void upgradeRequest⁔(/*this*/ ж<http2serverConn> Ꮡsc, ж<Request> Ꮡreq) {
     ref var sc = ref Ꮡsc.DerefOrNull();
     ref var req = ref Ꮡreq.DerefOrNull();
 
@@ -6507,7 +6523,7 @@ internal static partial void upgradeRequest(this ж<http2serverConn> Ꮡsc, ж<R
     var st = Ꮡsc.newStream(id, 0, http2stateHalfClosedRemote);
     st.reqTrailer = req.Trailer;
     if (st.reqTrailer != nil) {
-        st.trailer = new ΔHeader(0);
+        st.trailer = new Header(0);
     }
     var rw = Ꮡsc.newResponseWriter(st, Ꮡreq);
 
@@ -6534,7 +6550,7 @@ private static readonly @string trailersPseudoˢᵇ = "trailers_pseudo"u8;
 internal static ref readonly @string trailersBogusˢ => ref trailersBogusˢᵇ;
 private static readonly @string trailersBogusˢᵇ = "trailers_bogus"u8;
 
-internal static error processTrailerHeaders(this ж<http2stream> Ꮡst, ж<http2MetaHeadersFrame> Ꮡf) {
+internal static error processTrailerHeaders⁔(/*this*/ ж<http2stream> Ꮡst, ж<http2MetaHeadersFrame> Ꮡf) {
     ref var st = ref Ꮡst.DerefOrNull();
     ref var f = ref Ꮡf.DerefOrNull();
 
@@ -6548,7 +6564,7 @@ internal static error processTrailerHeaders(this ж<http2stream> Ꮡst, ж<http2
         return sc.countError(trailersNotEndedˢ, http2streamError(st.id, http2ErrCodeProtocol));
     }
 
-    if (builtin.len(f.PseudoFields()) > 0) {
+    if (len(f.PseudoFields()) > 0) {
         return sc.countError(trailersPseudoˢ, http2streamError(st.id, http2ErrCodeProtocol));
     }
     if (st.trailer != nil) {
@@ -6571,7 +6587,7 @@ internal static error processTrailerHeaders(this ж<http2stream> Ꮡst, ж<http2
 internal static ref readonly @string priorityˢ => ref priorityˢᵇ;
 private static readonly @string priorityˢᵇ = "priority"u8;
 
-internal static error checkPriority(this ж<http2serverConn> Ꮡsc, uint32 streamID, http2PriorityParam p) {
+internal static error checkPriority⁔(/*this*/ ж<http2serverConn> Ꮡsc, uint32 streamID, http2PriorityParam p) {
     if (streamID == p.StreamDep) {
         // Section 5.3.1: "A stream cannot depend on itself. An endpoint MUST treat
         // this as a stream error (Section 5.4.2) of type PROTOCOL_ERROR."
@@ -6582,7 +6598,7 @@ internal static error checkPriority(this ж<http2serverConn> Ꮡsc, uint32 strea
     return default;
 }
 
-internal static error processPriority(this ж<http2serverConn> Ꮡsc, ж<http2PriorityFrame> Ꮡf) {
+internal static error processPriority⁔(/*this*/ ж<http2serverConn> Ꮡsc, ж<http2PriorityFrame> Ꮡf) {
     ref var sc = ref Ꮡsc.DerefOrNull();
     ref var f = ref Ꮡf.DerefOrNull();
 
@@ -6593,7 +6609,7 @@ internal static error processPriority(this ж<http2serverConn> Ꮡsc, ж<http2Pr
     return default;
 }
 
-internal static ж<http2stream> newStream(this ж<http2serverConn> Ꮡsc, uint32 id, uint32 pusherID, http2streamState state) {
+internal static ж<http2stream> newStream⁔(/*this*/ ж<http2serverConn> Ꮡsc, uint32 id, uint32 pusherID, http2streamState state) {
     ref var sc = ref Ꮡsc.DerefOrNull();
 
     sc.serveG.check();
@@ -6601,13 +6617,13 @@ internal static ж<http2stream> newStream(this ж<http2serverConn> Ꮡsc, uint32
         throw panic("internal error: cannot create stream with id 0");
     }
 
-    var (ctx, cancelCtx) = context_package.WithCancel(sc.baseCtx);
+    var (ctx, cancelCtx) = context.WithCancel(sc.baseCtx);
     var st = Ꮡ(new http2stream(
         sc: Ꮡsc,
         id: id,
         state: state,
         ctx: ctx,
-        cancelCtx: cancelCtx
+        cancelCtx: builtin.NilSafeDelegateConversion<Action, context.CancelFunc>(cancelCtx)
     ));
     st.Ꮡcw.Init();
     st.flow.conn = Ꮡsc.Ꮡflow; // link to conn-level counter
@@ -6650,7 +6666,7 @@ private static readonly @string hostˢᵇ = "Host"u8;
 internal static ref readonly @string protocolˢ2 => ref protocolˢ2ᵇ;
 private static readonly @string protocolˢ2ᵇ = ":protocol"u8;
 
-internal static (ж<http2responseWriter>, ж<Request>, error) newWriterAndRequest(this ж<http2serverConn> Ꮡsc, ж<http2stream> Ꮡst, ж<http2MetaHeadersFrame> Ꮡf) {
+internal static (ж<http2responseWriter>, ж<Request>, error) newWriterAndRequest⁔(/*this*/ ж<http2serverConn> Ꮡsc, ж<http2stream> Ꮡst, ж<http2MetaHeadersFrame> Ꮡf) {
     ref var sc = ref Ꮡsc.DerefOrNull();
     ref var st = ref Ꮡst.DerefOrNull();
     ref var f = ref Ꮡf.DerefOrNull();
@@ -6689,7 +6705,7 @@ internal static (ж<http2responseWriter>, ж<Request>, error) newWriterAndReques
         return (default, default, Ꮡsc.countError(badPathMethodˢ, http2streamError(f.StreamID, http2ErrCodeProtocol)));
     }
 
-    var header = new ΔHeader(0);
+    var header = new Header(0);
     rp.Header = header;
     foreach (var (_, hf) in range(f.RegularFields())) {
         header.Add(sc.canonicalHeader(hf.Name), hf.Value);
@@ -6723,13 +6739,13 @@ internal static (ж<http2responseWriter>, ж<Request>, error) newWriterAndReques
     return (rw, req, default);
 }
 
-internal static (ж<http2responseWriter>, ж<Request>, error) newWriterAndRequestNoBody(this ж<http2serverConn> Ꮡsc, ж<http2stream> Ꮡst, httpcommon.ServerRequestParam rp) {
+internal static (ж<http2responseWriter>, ж<Request>, error) newWriterAndRequestNoBody⁔(/*this*/ ж<http2serverConn> Ꮡsc, ж<http2stream> Ꮡst, httpcommon.ServerRequestParam rp) {
     ref var sc = ref Ꮡsc.DerefOrNull();
     ref var st = ref Ꮡst.DerefOrNull();
 
     sc.serveG.check();
 
-    ж<tlsꓸConnectionState> tlsState = default; // nil if not scheme https
+    ж<tls.ConnectionState> tlsState = default; // nil if not scheme https
     if (rp.Scheme == "https"u8) {
         tlsState = sc.tlsState;
     }
@@ -6762,7 +6778,7 @@ internal static (ж<http2responseWriter>, ж<Request>, error) newWriterAndReques
     return (rw, req, default);
 }
 
-internal static ж<http2responseWriter> newResponseWriter(this ж<http2serverConn> Ꮡsc, ж<http2stream> st, ж<Request> Ꮡreq) {
+internal static ж<http2responseWriter> newResponseWriter⁔(/*this*/ ж<http2serverConn> Ꮡsc, ж<http2stream> st, ж<Request> Ꮡreq) {
     ref var req = ref Ꮡreq.DerefOrNull();
 
     var rws = Ꮡhttp2responseWriterStatePool.Get()._<ж<http2responseWriterState>>();
@@ -6790,7 +6806,7 @@ private static readonly @string tooManyEarlyResetsˢᵇ = "too_many_early_resets
 
 // scheduleHandler starts a handler goroutine,
 // or schedules one to start as soon as an existing handler finishes.
-internal static partial error scheduleHandler(this ж<http2serverConn> Ꮡsc, ж<http2stream> Ꮡst, ж<http2responseWriter> rw, ж<Request> req, Action<ResponseWriter, ж<Request>> handler) {
+internal static partial error scheduleHandler⁔(/*this*/ ж<http2serverConn> Ꮡsc, ж<http2stream> Ꮡst, ж<http2responseWriter> rw, ж<Request> req, Action<ResponseWriter, ж<Request>> handler) {
     ref var sc = ref Ꮡsc.DerefOrNull();
     ref var st = ref Ꮡst.DerefOrNull();
 
@@ -6801,7 +6817,7 @@ internal static partial error scheduleHandler(this ж<http2serverConn> Ꮡsc, ж
         goǃ(Ꮡsc.runHandler, rw, req, handler);
         return default;
     }
-    if (builtin.len(sc.unstartedHandlers) > (nint)(4 * sc.advMaxStreams)) {
+    if (len(sc.unstartedHandlers) > (nint)(4 * sc.advMaxStreams)) {
         return Ꮡsc.countError(tooManyEarlyResetsˢ, (http2ConnectionError)(uint32)http2ErrCodeEnhanceYourCalm);
     }
     sc.unstartedHandlers = append(sc.unstartedHandlers, new http2unstartedHandler(
@@ -6814,14 +6830,14 @@ internal static partial error scheduleHandler(this ж<http2serverConn> Ꮡsc, ж
     return default;
 }
 
-internal static partial void handlerDone(this ж<http2serverConn> Ꮡsc) {
+internal static partial void handlerDone⁔(/*this*/ ж<http2serverConn> Ꮡsc) {
     ref var sc = ref Ꮡsc.DerefOrNull();
 
     sc.serveG.check();
     sc.curHandlers--;
     nint i = 0;
     var maxHandlers = sc.advMaxStreams;
-    for (; i < builtin.len(sc.unstartedHandlers); i++) {
+    for (; i < len(sc.unstartedHandlers); i++) {
         ref var u = ref heap<http2unstartedHandler>(sc.unstartedHandlers[i], out var Ꮡu);
         if (sc.streams[u.streamID] == nil) {
             // This stream was reset before its goroutine had a chance to start.
@@ -6839,18 +6855,18 @@ internal static partial void handlerDone(this ж<http2serverConn> Ꮡsc) {
         sc.unstartedHandlers[i] = new http2unstartedHandler(); // don't retain references
     }
     sc.unstartedHandlers = sc.unstartedHandlers.slice(i);
-    if (builtin.len(sc.unstartedHandlers) == 0) {
+    if (len(sc.unstartedHandlers) == 0) {
         sc.unstartedHandlers = default;
     }
 }
 
 // Run on its own goroutine.
-internal static void runHandler(this ж<http2serverConn> Ꮡsc, ж<http2responseWriter> rw, ж<Request> req, Action<ResponseWriter, ж<Request>> handler) {
+internal static void runHandler⁔(/*this*/ ж<http2serverConn> Ꮡsc, ж<http2responseWriter> rw, ж<Request> req, Action<ResponseWriter, ж<Request>> handler) {
     GoFrame ᒐ = default;
     try {
         defer(Ꮡsc.sendServeMsg, http2handlerDoneMsg.OrTypedNil(), ref ᒐ);
         var didPanic = true;
-        defer([MethodImpl(MethodImplOptions.NoInlining)] () => {
+        defer([MethodImpl(MethodImplOptions.NoInlining), GoFunc("(*http2serverConn).runHandler.func1")] () => {
             rw.Value.rws.stream.cancelCtx();
             var b = rw.Value.rws.stream.reqBody; if (b != nil) {
                 // Closing the body refunds flow control credit for any unconsumed data.
@@ -6872,7 +6888,8 @@ internal static void runHandler(this ж<http2serverConn> Ꮡsc, ж<http2response
                     const nint size = /* 64 << 10 */ 65536;
                     var buf = new slice<byte>(size);
                     buf = buf.slice(0, runtime.Stack(buf, false));
-                    Ꮡsc.Value.logf("http2: panic serving %v: %v\n%s", Ꮡsc.Value.conn.RemoteAddr(), e, buf);
+                    var evalᴛ1 = Ꮡsc.Value.conn.RemoteAddr();
+                    Ꮡsc.Value.logf("http2: panic serving %v: %v\n%s", evalᴛ1, e, buf);
                 }
                 return;
             }
@@ -6901,7 +6918,7 @@ internal static void http2handleHeaderListTooLong(ResponseWriter w, ж<Request> 
 
 // called from handler goroutines.
 // h may be nil.
-internal static error writeHeaders(this ref http2serverConn sc, ж<http2stream> Ꮡst, ж<http2writeResHeaders> ᏑheaderData) {
+internal static error writeHeaders⁔(/*this*/ ref http2serverConn sc, ж<http2stream> Ꮡst, ж<http2writeResHeaders> ᏑheaderData) {
     ref var st = ref Ꮡst.DerefOrNull();
     ref var headerData = ref ᏑheaderData.DerefOrNull();
 
@@ -6924,11 +6941,11 @@ internal static error writeHeaders(this ref http2serverConn sc, ж<http2stream> 
         }
     }
     if (errc != nil) {
-        var selᴛ28 = errc;
+        var errcᴛ1 = errc;
         var selᴛ29 = sc.doneServing;
         var selᴛ30 = st.cw;
-        switch (select(ᐸꟷ(selᴛ28, ꓸꓸꓸ), ᐸꟷ(selᴛ29, ꓸꓸꓸ), ᐸꟷ<EmptyStruct>(selᴛ30, ꓸꓸꓸ))) {
-        case 0 when selᴛ28.ꟷᐳ(out var err): {
+        switch (select(ᐸꟷ(errcᴛ1, ꓸꓸꓸ), ᐸꟷ(selᴛ29, ꓸꓸꓸ), ᐸꟷ<EmptyStruct>(selᴛ30, ꓸꓸꓸ))) {
+        case 0 when errcᴛ1.ꟷᐳ(out var err): {
             sc.srv.state.putErrChan(errc);
             return err;
         }
@@ -6944,7 +6961,7 @@ internal static error writeHeaders(this ref http2serverConn sc, ж<http2stream> 
 }
 
 // called from handler goroutines.
-internal static void write100ContinueHeaders(this ref http2serverConn sc, ж<http2stream> Ꮡst) {
+internal static void write100ContinueHeaders⁔(/*this*/ ref http2serverConn sc, ж<http2stream> Ꮡst) {
     ref var st = ref Ꮡst.DerefOrNull();
 
     sc.writeFrameFromHandler(new http2FrameWriteRequest(
@@ -6963,7 +6980,7 @@ partial struct http2bodyReadMsg {
 // called from handler goroutines.
 // Notes that the handler for the given stream ID read n bytes of its body
 // and schedules flow control tokens to be sent.
-internal static void noteBodyReadFromHandler(this ref http2serverConn sc, ж<http2stream> st, nint n, error err) {
+internal static void noteBodyReadFromHandler⁔(/*this*/ ref http2serverConn sc, ж<http2stream> st, nint n, error err) {
     sc.serveG.checkNotOn(); // NOT on
     if (n > 0) {
         var selᴛ31 = sc.bodyReadCh.ᐸꟷ(new http2bodyReadMsg(st, n), ꓸꓸꓸ);
@@ -6978,7 +6995,7 @@ internal static void noteBodyReadFromHandler(this ref http2serverConn sc, ж<htt
     }
 }
 
-internal static void noteBodyRead(this ж<http2serverConn> Ꮡsc, ж<http2stream> Ꮡst, nint n) {
+internal static void noteBodyRead⁔(/*this*/ ж<http2serverConn> Ꮡsc, ж<http2stream> Ꮡst, nint n) {
     ref var sc = ref Ꮡsc.DerefOrNull();
     ref var st = ref Ꮡst.DerefOrNull();
 
@@ -6992,12 +7009,12 @@ internal static void noteBodyRead(this ж<http2serverConn> Ꮡsc, ж<http2stream
 }
 
 // st may be nil for conn-level
-internal static void sendWindowUpdate32(this ж<http2serverConn> Ꮡsc, ж<http2stream> st, int32 n) {
+internal static void sendWindowUpdate32⁔(/*this*/ ж<http2serverConn> Ꮡsc, ж<http2stream> st, int32 n) {
     Ꮡsc.sendWindowUpdate(st, (nint)n);
 }
 
 // st may be nil for conn-level
-internal static void sendWindowUpdate(this ж<http2serverConn> Ꮡsc, ж<http2stream> Ꮡst, nint n) {
+internal static void sendWindowUpdate⁔(/*this*/ ж<http2serverConn> Ꮡsc, ж<http2stream> Ꮡst, nint n) {
     ref var sc = ref Ꮡsc.DerefOrNull();
     ref var st = ref Ꮡst.DerefOrNull();
 
@@ -7031,8 +7048,8 @@ partial struct http2requestBody {
     internal bool needsContinue;  // need to send a 100-continue
 }
 
-internal static error Close(this ж<http2requestBody> Ꮡb) {
-    Ꮡb.ᏑcloseOnce.Do(() => {
+internal static error Close⁔(/*this*/ ж<http2requestBody> Ꮡb) {
+    Ꮡb.ᏑcloseOnce.Do([GoFunc("(*http2requestBody).Close.func1")] () => {
         if (Ꮡb.Value.pipe != nil) {
             Ꮡb.Value.pipe.BreakWithError(http2errClosedBody);
             nint unread = Ꮡb.Value.pipe.Len(); if (unread > 0) {
@@ -7043,7 +7060,7 @@ internal static error Close(this ж<http2requestBody> Ꮡb) {
     return default;
 }
 
-internal static (nint n, error err) Read(this ref http2requestBody b, slice<byte> p) {
+internal static (nint n, error err) Read⁔(/*this*/ ref http2requestBody b, slice<byte> p) {
     nint n = default;
     error err = default;
 
@@ -7085,8 +7102,8 @@ partial struct http2responseWriterState {
     // TODO: adjust buffer writing sizes based on server config, frame size updates from peer, etc
     internal ж<bufio.Writer> bw; // writing to a chunkWriter{this *responseWriterState}
     // mutated by http.Handler goroutine:
-    internal ΔHeader handlerHeader;   // nil until called
-    internal ΔHeader snapHeader;      // snapshot of handlerHeader at WriteHeader time
+    internal Header handlerHeader;    // nil until called
+    internal Header snapHeader;       // snapshot of handlerHeader at WriteHeader time
     internal slice<@string> trailers; // set in writeChunk
     internal nint status;             // status code passed to WriteHeader
     internal bool wroteHeader;        // WriteHeader called (explicitly or implicitly). Not necessarily sent to user yet.
@@ -7102,7 +7119,7 @@ partial struct http2chunkWriter {
     internal ж<http2responseWriterState> rws;
 }
 
-internal static (nint n, error err) Write(this http2chunkWriter cw, slice<byte> p) {
+internal static (nint n, error err) Write⁔(/*this*/ http2chunkWriter cw, slice<byte> p) {
     nint n = default;
     error err = default;
 
@@ -7115,9 +7132,9 @@ internal static (nint n, error err) Write(this http2chunkWriter cw, slice<byte> 
     return (n, err);
 }
 
-internal static bool hasTrailers(this ref http2responseWriterState rws) { return builtin.len(rws.trailers) > 0; }
+internal static bool hasTrailers⁔(/*this*/ ref http2responseWriterState rws) { return len(rws.trailers) > 0; }
 
-internal static bool hasNonemptyTrailers(this ref http2responseWriterState rws) {
+internal static bool hasNonemptyTrailers⁔(/*this*/ ref http2responseWriterState rws) {
     foreach (var (_, trailer) in range(rws.trailers)) {
         var (_, ok) = rws.handlerHeader[trailer, ꟷ]; if (ok) {
             return true;
@@ -7129,7 +7146,7 @@ internal static bool hasNonemptyTrailers(this ref http2responseWriterState rws) 
 // declareTrailer is called for each Trailer header when the
 // response header is written. It notes that a header will need to be
 // written in the trailers at the end of the response.
-internal static void declareTrailer(this ref http2responseWriterState rws, @string k) {
+internal static void declareTrailer⁔(/*this*/ ref http2responseWriterState rws, @string k) {
     k = CanonicalHeaderKey(k);
     if (!httpguts.ValidTrailerHeader(k)) {
         // Forbidden by RFC 7230, section 4.1.2.
@@ -7155,7 +7172,7 @@ private static readonly @string connectionˢᵇ = "Connection"u8;
 //
 // writeChunk is also responsible (on the first chunk) for sending the
 // HEADER response.
-internal static (nint n, error err) writeChunk(this ж<http2responseWriterState> Ꮡrws, slice<byte> p) {
+internal static (nint n, error err) writeChunk⁔(/*this*/ ж<http2responseWriterState> Ꮡrws, slice<byte> p) {
     error err = default;
     ref var rws = ref Ꮡrws.DerefOrNull();
 
@@ -7181,15 +7198,15 @@ internal static (nint n, error err) writeChunk(this ж<http2responseWriterState>
             }
         }
         var (_, hasContentLength) = rws.snapHeader[contentLengthˢ, ꟷ];
-        if (!hasContentLength && clen == ""u8 && rws.handlerDone && http2bodyAllowedForStatus(rws.status) && (builtin.len(p) > 0 || !isHeadResp)) {
-            clen = strconv.Itoa(builtin.len(p));
+        if (!hasContentLength && clen == ""u8 && rws.handlerDone && http2bodyAllowedForStatus(rws.status) && (len(p) > 0 || !isHeadResp)) {
+            clen = strconv.Itoa(len(p));
         }
         var (_, hasContentType) = rws.snapHeader[contentTypeˢ, ꟷ];
         // If the Content-Encoding is non-blank, we shouldn't
         // sniff the body. See Issue golang.org/issue/31753.
         @string ce = rws.snapHeader.Get(contentEncodingˢ);
-        var hasCE = builtin.len(ce) > 0;
-        if (!hasCE && !hasContentType && http2bodyAllowedForStatus(rws.status) && builtin.len(p) > 0) {
+        var hasCE = len(ce) > 0;
+        if (!hasCE && !hasContentType && http2bodyAllowedForStatus(rws.status) && len(p) > 0) {
             ctype = DetectContentType(p);
         }
         ref var date = ref heap(new @string(), out var Ꮡdate);
@@ -7215,7 +7232,7 @@ internal static (nint n, error err) writeChunk(this ж<http2responseWriterState>
             }
         }
 
-        ref var endStreamΔ1 = ref heap<bool>((rws.handlerDone && !rws.hasTrailers() && builtin.len(p) == 0) || isHeadResp, out var ᏑendStreamΔ1);
+        ref var endStreamΔ1 = ref heap<bool>((rws.handlerDone && !rws.hasTrailers() && len(p) == 0) || isHeadResp, out var ᏑendStreamΔ1);
         err = rws.conn.writeHeaders(rws.stream, Ꮡ(new http2writeResHeaders(
             streamID: rws.stream.id,
             httpResCode: rws.status,
@@ -7233,9 +7250,9 @@ internal static (nint n, error err) writeChunk(this ж<http2responseWriterState>
         }
     }
     if (isHeadResp) {
-        return (builtin.len(p), default);
+        return (len(p), default);
     }
-    if (builtin.len(p) == 0 && !rws.handlerDone) {
+    if (len(p) == 0 && !rws.handlerDone) {
         return (0, default);
     }
 
@@ -7243,7 +7260,7 @@ internal static (nint n, error err) writeChunk(this ж<http2responseWriterState>
     // server handler.
     var hasNonemptyTrailers = rws.hasNonemptyTrailers();
     var endStream = rws.handlerDone && !hasNonemptyTrailers;
-    if (builtin.len(p) > 0 || endStream) {
+    if (len(p) > 0 || endStream) {
         // only send a 0 byte DATA frame if we're ending the stream.
         var errΔ2 = rws.conn.writeDataFromHandler(rws.stream, p, endStream); if (errΔ2 != nil) {
             return (0, errΔ2);
@@ -7257,9 +7274,9 @@ internal static (nint n, error err) writeChunk(this ж<http2responseWriterState>
             trailers: rws.trailers,
             endStream: true
         )));
-        return (builtin.len(p), err);
+        return (len(p), err);
     }
-    return (builtin.len(p), default);
+    return (len(p), default);
 }
 
 // TrailerPrefix is a magic prefix for ResponseWriter.Header map keys
@@ -7299,24 +7316,25 @@ private static readonly @string http2TrailerPrefixᵇ = "Trailer:"u8;
 //
 // This method runs after the Handler is done and promotes any Header
 // fields to be trailers.
-internal static void promoteUndeclaredTrailers(this ref http2responseWriterState rws) {
+internal static void promoteUndeclaredTrailers⁔(/*this*/ ref http2responseWriterState rws) {
     foreach (var (k, vv) in rws.handlerHeader) {
         if (!strings.HasPrefix(k, http2TrailerPrefix)) {
             continue;
         }
         @string trailerKey = strings.TrimPrefix(k, http2TrailerPrefix);
         rws.declareTrailer(trailerKey);
-        rws.handlerHeader[CanonicalHeaderKey(trailerKey)] = vv;
+        var evalᴛ1 = CanonicalHeaderKey(trailerKey);
+        rws.handlerHeader[evalᴛ1] = vv;
     }
 
-    if (builtin.len(rws.trailers) > 1) {
+    if (len(rws.trailers) > 1) {
         var sorter = Ꮡhttp2sorterPool.Get()._<ж<http2sorter>>();
         sorter.SortStrings(rws.trailers);
         Ꮡhttp2sorterPool.Put(sorter.OrTypedNil());
     }
 }
 
-internal static error SetReadDeadline(this ref http2responseWriter w, time.Time deadline) {
+internal static error SetReadDeadline⁔(/*this*/ ref http2responseWriter w, time.Time deadline) {
     var st = w.rws.stream;
     if (!deadline.IsZero() && deadline.Before(time.Now())) {
         // If we're setting a deadline in the past, reset the stream immediately
@@ -7326,7 +7344,7 @@ internal static error SetReadDeadline(this ref http2responseWriter w, time.Time 
     }
     var deadlineʗ1 = deadline;
     var stʗ1 = st;
-    w.rws.conn.sendServeMsg((ж<http2serverConn> sc) => {
+    w.rws.conn.sendServeMsg([GoFunc("(*http2responseWriter).SetReadDeadline.func1")] (ж<http2serverConn> sc) => {
         if (stʗ1.readDeadline != nil) {
             if (!stʗ1.readDeadline.Stop()) {
                 // Deadline already exceeded, or stream has been closed.
@@ -7336,15 +7354,20 @@ internal static error SetReadDeadline(this ref http2responseWriter w, time.Time 
         if (deadlineʗ1.IsZero()) {
             stʗ1.readDeadline = default;
         } else if (stʗ1.readDeadline == nil) {
-            stʗ1.readDeadline = time.AfterFunc(deadlineʗ1.Sub(time.Now()), stʗ1.onReadTimeout);
+            var evalᴛ1 = time.Now();
+            var evalᴛ2 = deadlineʗ1.Sub(evalᴛ1);
+            var evalᴛ3 = time.AfterFunc(evalᴛ2, stʗ1.onReadTimeout);
+            stʗ1.readDeadline = evalᴛ3;
         } else {
-            stʗ1.readDeadline.Reset(deadlineʗ1.Sub(time.Now()));
+            var evalᴛ4 = time.Now();
+            var evalᴛ5 = deadlineʗ1.Sub(evalᴛ4);
+            stʗ1.readDeadline.Reset(evalᴛ5);
         }
     });
     return default;
 }
 
-internal static error SetWriteDeadline(this ref http2responseWriter w, time.Time deadline) {
+internal static error SetWriteDeadline⁔(/*this*/ ref http2responseWriter w, time.Time deadline) {
     var st = w.rws.stream;
     if (!deadline.IsZero() && deadline.Before(time.Now())) {
         // If we're setting a deadline in the past, reset the stream immediately
@@ -7354,7 +7377,7 @@ internal static error SetWriteDeadline(this ref http2responseWriter w, time.Time
     }
     var deadlineʗ1 = deadline;
     var stʗ1 = st;
-    w.rws.conn.sendServeMsg((ж<http2serverConn> sc) => {
+    w.rws.conn.sendServeMsg([GoFunc("(*http2responseWriter).SetWriteDeadline.func1")] (ж<http2serverConn> sc) => {
         if (stʗ1.writeDeadline != nil) {
             if (!stʗ1.writeDeadline.Stop()) {
                 // Deadline already exceeded, or stream has been closed.
@@ -7364,24 +7387,29 @@ internal static error SetWriteDeadline(this ref http2responseWriter w, time.Time
         if (deadlineʗ1.IsZero()) {
             stʗ1.writeDeadline = default;
         } else if (stʗ1.writeDeadline == nil) {
-            stʗ1.writeDeadline = time.AfterFunc(deadlineʗ1.Sub(time.Now()), stʗ1.onWriteTimeout);
+            var evalᴛ1 = time.Now();
+            var evalᴛ2 = deadlineʗ1.Sub(evalᴛ1);
+            var evalᴛ3 = time.AfterFunc(evalᴛ2, stʗ1.onWriteTimeout);
+            stʗ1.writeDeadline = evalᴛ3;
         } else {
-            stʗ1.writeDeadline.Reset(deadlineʗ1.Sub(time.Now()));
+            var evalᴛ4 = time.Now();
+            var evalᴛ5 = deadlineʗ1.Sub(evalᴛ4);
+            stʗ1.writeDeadline.Reset(evalᴛ5);
         }
     });
     return default;
 }
 
-internal static error EnableFullDuplex(this ref http2responseWriter w) {
+internal static error EnableFullDuplex⁔(/*this*/ ref http2responseWriter w) {
     // We always support full duplex responses, so this is a no-op.
     return default;
 }
 
-internal static void Flush(this ref http2responseWriter w) {
+internal static void Flush⁔(/*this*/ ref http2responseWriter w) {
     w.FlushError();
 }
 
-internal static error FlushError(this ref http2responseWriter w) {
+internal static error FlushError⁔(/*this*/ ref http2responseWriter w) {
     var rws = w.rws;
     if (rws == nil) {
         throw panic("Header called after Handler finished");
@@ -7397,7 +7425,7 @@ internal static error FlushError(this ref http2responseWriter w) {
         (_, err) = new http2chunkWriter(rws).Write(default);
         if (err == nil) {
             var selᴛ33 = rws.stream.cw;
-            switch (trySelect(ᐸꟷ<EmptyStruct>(selᴛ33, ꓸꓸꓸ))) {
+            switch (builtin.trySelect(ᐸꟷ<EmptyStruct>(selᴛ33, ꓸꓸꓸ))) {
             case 0 when selᴛ33.ꟷᐳ(out _): {
                 err = rws.stream.closeErr;
                 break;
@@ -7410,7 +7438,7 @@ internal static error FlushError(this ref http2responseWriter w) {
     return err;
 }
 
-internal static partial /*<-*/channel<bool> CloseNotify(this ref http2responseWriter w) {
+internal static partial /*<-*/channel<bool> CloseNotify⁔(/*this*/ ref http2responseWriter w) {
     var rws = w.rws;
     if (rws == nil) {
         throw panic("CloseNotify called after Handler finished");
@@ -7423,7 +7451,7 @@ internal static partial /*<-*/channel<bool> CloseNotify(this ref http2responseWr
         var cw = rws.stream.cw;
         var chʗ1 = ch;
         var cwʗ1 = cw;
-        goǃ(() => {
+        goǃ([GoFunc("(*http2responseWriter).CloseNotify.func1")] () => {
             cwʗ1.Wait(); // wait for close
             chʗ1.ᐸꟷ(true);
         });
@@ -7432,13 +7460,13 @@ internal static partial /*<-*/channel<bool> CloseNotify(this ref http2responseWr
     return ch.AsRecvOnly();
 }
 
-internal static ΔHeader Header(this ref http2responseWriter w) {
+internal static Header Header⁔(/*this*/ ref http2responseWriter w) {
     var rws = w.rws;
     if (rws == nil) {
         throw panic("Header called after Handler finished");
     }
     if (rws.handlerHeader == nil) {
-        rws.handlerHeader = new ΔHeader(0);
+        rws.handlerHeader = new Header(0);
     }
     return rws.handlerHeader;
 }
@@ -7460,7 +7488,7 @@ internal static void http2checkWriteHeaderCode(nint code) {
     }
 }
 
-internal static void WriteHeader(this ref http2responseWriter w, nint code) {
+internal static void WriteHeader⁔(/*this*/ ref http2responseWriter w, nint code) {
     var rws = w.rws;
     if (rws == nil) {
         throw panic("WriteHeader called after Handler finished");
@@ -7472,7 +7500,7 @@ internal static void WriteHeader(this ref http2responseWriter w, nint code) {
 internal static ref readonly @string transferEncodingˢ => ref transferEncodingˢᵇ;
 private static readonly @string transferEncodingˢᵇ = "Transfer-Encoding"u8;
 
-internal static void writeHeader(this ref http2responseWriterState rws, nint code) {
+internal static void writeHeader⁔(/*this*/ ref http2responseWriterState rws, nint code) {
     if (rws.wroteHeader) {
         return;
     }
@@ -7492,11 +7520,12 @@ internal static void writeHeader(this ref http2responseWriterState rws, nint cod
             h.Del(transferEncodingˢ);
         }
 
+        var evalᴛ1 = rws.handlerDone && !rws.hasTrailers();
         rws.conn.writeHeaders(rws.stream, Ꮡ(new http2writeResHeaders(
             streamID: rws.stream.id,
             httpResCode: code,
             h: h,
-            endStream: rws.handlerDone && !rws.hasTrailers()
+            endStream: evalᴛ1
         )));
 
         return;
@@ -7504,15 +7533,15 @@ internal static void writeHeader(this ref http2responseWriterState rws, nint cod
 
     rws.wroteHeader = true;
     rws.status = code;
-    if (builtin.len(rws.handlerHeader) > 0) {
+    if (len(rws.handlerHeader) > 0) {
         rws.snapHeader = http2cloneHeader(rws.handlerHeader);
     }
 }
 
-internal static ΔHeader http2cloneHeader(ΔHeader h) {
-    var h2 = new ΔHeader(builtin.len(h));
+internal static Header http2cloneHeader(Header h) {
+    var h2 = new Header(len(h));
     foreach (var (k, vv) in h) {
-        var vv2 = new slice<@string>(builtin.len(vv));
+        var vv2 = new slice<@string>(len(vv));
         copy(vv2, vv);
         h2[k] = vv2;
     }
@@ -7527,12 +7556,12 @@ internal static ΔHeader http2cloneHeader(ΔHeader h) {
 // * -> chunkWriter{rws}
 // * -> responseWriterState.writeChunk(p []byte)
 // * -> responseWriterState.writeChunk (most of the magic; see comment there)
-internal static (nint n, error err) Write(this ref http2responseWriter w, slice<byte> p) {
-    return w.write(builtin.len(p), p, ""u8);
+internal static (nint n, error err) Write⁔(/*this*/ ref http2responseWriter w, slice<byte> p) {
+    return w.write(len(p), p, ""u8);
 }
 
-internal static (nint n, error err) WriteString(this ref http2responseWriter w, @string s) {
-    return w.write(builtin.len(s), default, s);
+internal static (nint n, error err) WriteString⁔(/*this*/ ref http2responseWriter w, @string s) {
+    return w.write(len(s), default, s);
 }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
@@ -7540,7 +7569,7 @@ internal static ref readonly @string http2HandlerWroteMoreˢ => ref http2Handler
 private static readonly @string http2HandlerWroteMoreˢᵇ = "http2: handler wrote more than declared Content-Length"u8;
 
 // either dataB or dataS is non-zero.
-internal static (nint n, error err) write(this ref http2responseWriter w, nint lenData, slice<byte> dataB, @string dataS) {
+internal static (nint n, error err) write⁔(/*this*/ ref http2responseWriter w, nint lenData, slice<byte> dataB, @string dataS) {
     var rws = w.rws;
     if (rws == nil) {
         throw panic("Write called after Handler finished");
@@ -7551,7 +7580,7 @@ internal static (nint n, error err) write(this ref http2responseWriter w, nint l
     if (!http2bodyAllowedForStatus(rws.status)) {
         return (0, ErrBodyNotAllowed);
     }
-    rws.wroteBytes += (int64)builtin.len(dataB) + (int64)builtin.len(dataS); // only one can be set
+    rws.wroteBytes += (int64)len(dataB) + (int64)len(dataS); // only one can be set
     if (rws.sentContentLen != 0 && rws.wroteBytes > rws.sentContentLen) {
         // TODO: send a RST_STREAM
         return (0, errors.New(http2HandlerWroteMoreˢ));
@@ -7564,7 +7593,7 @@ internal static (nint n, error err) write(this ref http2responseWriter w, nint l
     }
 }
 
-internal static void handlerDone(this ref http2responseWriter w) {
+internal static void handlerDone⁔(/*this*/ ref http2responseWriter w) {
     var rws = w.rws;
     rws.handlerDone = true;
     w.Flush();
@@ -7596,7 +7625,7 @@ private static readonly @string expectˢᵇ = "expect"u8;
 internal static ref readonly @string hostˢ2 => ref hostˢ2ᵇ;
 private static readonly @string hostˢ2ᵇ = "host"u8;
 
-internal static error Push(this ref http2responseWriter w, @string target, ж<PushOptions> Ꮡopts) {
+internal static error Push⁔(/*this*/ ref http2responseWriter w, @string target, ж<PushOptions> Ꮡopts) {
     ref var opts = ref Ꮡopts.DerefOrNull();
 
     var st = w.rws.stream;
@@ -7618,7 +7647,7 @@ internal static error Push(this ref http2responseWriter w, @string target, ж<Pu
         opts.Method = getˢ;
     }
     if (opts.Header == nil) {
-        opts.Header = new ΔHeader(new map<@string, slice<@string>>{});
+        opts.Header = new Header(new map<@string, slice<@string>>{});
     }
     @string wantScheme = httpˢ;
     if (w.rws.req.TLS != nil) {
@@ -7667,12 +7696,14 @@ internal static error Push(this ref http2responseWriter w, @string target, ж<Pu
         return fmt.Errorf("method %q must be GET or HEAD"u8, opts.Method);
     }
 
+    var evalᴛ1 = http2cloneHeader(opts.Header);
+    var evalᴛ2 = sc.srv.state.getErrChan();
     var msg = Ꮡ(new http2startPushRequest(
         parent: st,
         method: opts.Method,
         url: u,
-        header: http2cloneHeader(opts.Header),
-        done: sc.srv.state.getErrChan()
+        header: evalᴛ1,
+        done: evalᴛ2
     ));
 
     var selᴛ34 = sc.doneServing;
@@ -7710,11 +7741,11 @@ partial struct http2startPushRequest {
     internal ж<http2stream> parent;
     internal @string method;
     internal ж<url.URL> url;
-    internal ΔHeader header;
+    internal Header header;
     internal channel<error> done;
 }
 
-internal static void startPush(this ж<http2serverConn> Ꮡsc, ж<http2startPushRequest> Ꮡmsg) {
+internal static void startPush⁔(/*this*/ ж<http2serverConn> Ꮡsc, ж<http2startPushRequest> Ꮡmsg) {
     ref var sc = ref Ꮡsc.DerefOrNull();
     ref var msg = ref Ꮡmsg.DerefOrNull();
 
@@ -7738,7 +7769,7 @@ internal static void startPush(this ж<http2serverConn> Ꮡsc, ж<http2startPush
     // PUSH_PROMISE frames must be sent in increasing order by stream ID, so
     // we allocate an ID for the promised stream lazily, when the PUSH_PROMISE
     // is written. Once the ID is allocated, we start the request handler.
-    var allocatePromisedID = [MethodImpl(MethodImplOptions.NoInlining)] (uint32, error) () => {
+    var allocatePromisedID = [MethodImpl(MethodImplOptions.NoInlining), GoFunc("(*http2serverConn).startPush.func1")] (uint32, error) () => {
         Ꮡsc.Value.serveG.check();
 
         // Check this again, just in case. Technically, we might have received
@@ -7834,21 +7865,21 @@ private static readonly @string requestHeaderTeMayOnlyBeˢᵇ = @"request header
 // checkValidHTTP2RequestHeaders checks whether h is a valid HTTP/2 request,
 // per RFC 7540 Section 8.1.2.2.
 // The returned error is reported to users.
-internal static error http2checkValidHTTP2RequestHeaders(ΔHeader h) {
+internal static error http2checkValidHTTP2RequestHeaders(Header h) {
     foreach (var (_, k) in range(http2connHeaders)) {
         var (_, ok) = h[k, ꟷ]; if (ok) {
             return fmt.Errorf("request header %q is not valid in HTTP/2"u8, k);
         }
     }
     var te = h["Te"];
-    if (builtin.len(te) > 0 && (builtin.len(te) > 1 || (te[0] != "trailers" && te[0] != ""))) {
+    if (len(te) > 0 && (len(te) > 1 || (te[0] != "trailers" && te[0] != ""))) {
         return errors.New(requestHeaderTeMayOnlyBeˢ);
     }
     return default;
 }
 
 internal static HandlerFunc http2new400Handler(error err) {
-    return (ResponseWriter w, ж<Request> r) => {
+    return [GoFunc("http2new400Handler.func1")] (ResponseWriter w, ж<Request> r) => {
         Error(w, err.Error(), StatusBadRequest);
     };
 }
@@ -7874,7 +7905,7 @@ private static readonly @string connˢ2ᵇ = "conn"u8;
 internal static ref readonly @string streamˢ => ref streamˢᵇ;
 private static readonly @string streamˢᵇ = "stream"u8;
 
-internal static error countError(this ж<http2serverConn> Ꮡsc, @string name, error err) {
+internal static error countError⁔(/*this*/ ж<http2serverConn> Ꮡsc, @string name, error err) {
     ref var sc = ref Ꮡsc.DerefOrNull();
 
     if (Ꮡsc == nil || sc.srv == nil) {
@@ -8047,7 +8078,7 @@ partial struct http2transportTestHooks {
     internal Action<ж<http2ClientConn>> newclientconn;
 }
 
-internal static uint32 maxHeaderListSize(this ref http2Transport t) {
+internal static uint32 maxHeaderListSize⁔(/*this*/ ref http2Transport t) {
     var n = (int64)t.MaxHeaderListSize;
     if (t.t1 != nil && t.t1.MaxResponseHeaderBytes != 0) {
         n = t.t1.MaxResponseHeaderBytes;
@@ -8064,7 +8095,7 @@ internal static uint32 maxHeaderListSize(this ref http2Transport t) {
     return (uint32)n;
 }
 
-internal static bool disableCompression(this ref http2Transport t) {
+internal static bool disableCompression⁔(/*this*/ ref http2Transport t) {
     return t.DisableCompression || (t.t1 != nil && t.t1.DisableCompression);
 }
 
@@ -8109,7 +8140,7 @@ internal static (ж<http2Transport>, error) http2configureTransports(ж<Transpor
     }
     var connPoolʗ1 = connPool;
     var t2ʗ1 = t2;
-    [MethodImpl(MethodImplOptions.NoInlining)] RoundTripper upgradeFn(@string scheme, @string authority, net.Conn c) {
+    [MethodImpl(MethodImplOptions.NoInlining), GoFunc("http2configureTransports.func1")] RoundTripper upgradeFn(@string scheme, @string authority, net.Conn c) {
         @string addr = http2authorityAddr(scheme, authority);
         {
             var (used, err) = connPoolʗ1.addConnIfNeeded(addr, t2ʗ1, c); if (err != nil) {
@@ -8132,10 +8163,10 @@ internal static (ж<http2Transport>, error) http2configureTransports(ж<Transpor
         t1.TLSNextProto = new map<@string, Func<@string, ж<tls.Conn>, RoundTripper>>();
     }
     var upgradeFnʗ1 = upgradeFn;
-    t1.TLSNextProto[http2NextProtoTLS] = (@string authority, ж<tls.Conn> c) => upgradeFnʗ1(httpsˢ, authority, new tls.ConnжConn(c));
+    t1.TLSNextProto[http2NextProtoTLS] = [GoFunc("http2configureTransports.func2")] (@string authority, ж<tls.Conn> c) => upgradeFnʗ1(httpsˢ, authority, new tls.ConnжConn(c));
     // The "unencrypted_http2" TLSNextProto key is used to pass off non-TLS HTTP/2 conns.
     var upgradeFnʗ2 = upgradeFn;
-    t1.TLSNextProto[http2nextProtoUnencryptedHTTP2] = [MethodImpl(MethodImplOptions.NoInlining)] RoundTripper (@string authority, ж<tls.Conn> c) => {
+    t1.TLSNextProto[http2nextProtoUnencryptedHTTP2] = [MethodImpl(MethodImplOptions.NoInlining), GoFunc("http2configureTransports.func3")] RoundTripper (@string authority, ж<tls.Conn> c) => {
         var (nc, err) = http2unencryptedNetConnFromTLSConn(c);
         if (err != nil) {
             goǃ(() => c.Close());
@@ -8150,18 +8181,18 @@ internal static (ж<http2Transport>, error) http2configureTransports(ж<Transpor
 // always permits http:// URLs.
 partial struct http2unencryptedTransport /*http2Transport*/;
 
-internal static (ж<Response>, error) RoundTrip(this ж<http2unencryptedTransport> Ꮡt, ж<Request> req) {
+internal static (ж<Response>, error) RoundTrip⁔(/*this*/ ж<http2unencryptedTransport> Ꮡt, ж<Request> req) {
     return (Ꮡt.Reinterpret<http2unencryptedTransport, http2Transport>()).RoundTripOpt(req, new http2RoundTripOpt(allowHTTP: true));
 }
 
-internal static http2ClientConnPool connPool(this ж<http2Transport> Ꮡt) {
+internal static http2ClientConnPool connPool⁔(/*this*/ ж<http2Transport> Ꮡt) {
     ref var t = ref Ꮡt.DerefOrNull();
 
     Ꮡt.ᏑconnPoolOnce.Do(Ꮡt.initConnPool);
     return t.connPoolOrDef;
 }
 
-internal static void initConnPool(this ж<http2Transport> Ꮡt) {
+internal static void initConnPool⁔(/*this*/ ж<http2Transport> Ꮡt) {
     ref var t = ref Ꮡt.DerefOrNull();
 
     if (t.ConnPool != nil) {
@@ -8176,7 +8207,7 @@ internal static void initConnPool(this ж<http2Transport> Ꮡt) {
 public partial struct http2ClientConn {
     internal ж<http2Transport> t;
     internal net.Conn tconn;                  // usually *tls.Conn, except specialized impls
-    internal ж<tlsꓸConnectionState> tlsState; // nil only for specialized impls
+    internal ж<tls.ConnectionState> tlsState; // nil only for specialized impls
     internal uint32 atomicReused;             // whether conn is being reused; atomic
     internal bool singleUse;                  // whether being used for a single http.Request
     internal bool getConnCalled;              // used by clientConnPool
@@ -8295,22 +8326,22 @@ partial struct http2clientStream {
     internal bool readClosed;       // peer sent an END_STREAM flag
     internal bool readAborted;      // read loop reset the stream
     internal int64 totalHeaderSize; // total size of 1xx headers seen
-    internal ΔHeader trailer;       // accumulated trailers
-    internal ж<ΔHeader> resTrailer; // client's Response.Trailer
+    internal Header trailer;       // accumulated trailers
+    internal ж<Header> resTrailer; // client's Response.Trailer
 }
 
 internal static Func<nint, textproto.MIMEHeader, error> http2got1xxFuncForTests;
 
 // get1xxTraceFunc returns the value of request's httptrace.ClientTrace.Got1xxResponse func,
 // if any. It returns nil if not set or if the Go version is too old.
-internal static Func<nint, textproto.MIMEHeader, error> get1xxTraceFunc(this ref http2clientStream cs) {
+internal static Func<nint, textproto.MIMEHeader, error> get1xxTraceFunc⁔(/*this*/ ref http2clientStream cs) {
     var fn = http2got1xxFuncForTests; if (fn != nil) {
         return fn;
     }
     return http2traceGot1xxResponseFunc(cs.trace);
 }
 
-internal static void abortStream(this ж<http2clientStream> Ꮡcs, error err) {
+internal static void abortStream⁔(/*this*/ ж<http2clientStream> Ꮡcs, error err) {
     GoFrame ᒐ = default;
     try {
         ref var cs = ref Ꮡcs.DerefOrNull();
@@ -8323,12 +8354,12 @@ internal static void abortStream(this ж<http2clientStream> Ꮡcs, error err) {
     finally { ᒐ.Run(); }
 }
 
-internal static void abortStreamLocked(this ж<http2clientStream> Ꮡcs, error err) {
+internal static void abortStreamLocked⁔(/*this*/ ж<http2clientStream> Ꮡcs, error err) {
     ref var cs = ref Ꮡcs.DerefOrNull();
 
-    Ꮡcs.ᏑabortOnce.Do(() => {
+    Ꮡcs.ᏑabortOnce.Do([GoFunc("(*http2clientStream).abortStreamLocked.func1")] () => {
         Ꮡcs.Value.abortErr = err;
-        builtin.close(Ꮡcs.Value.abort);
+        close(Ꮡcs.Value.abort);
     });
     if (cs.reqBody != nil) {
         Ꮡcs.closeReqBodyLocked();
@@ -8340,7 +8371,7 @@ internal static void abortStreamLocked(this ж<http2clientStream> Ꮡcs, error e
     }
 }
 
-internal static void abortRequestBodyWrite(this ж<http2clientStream> Ꮡcs) {
+internal static void abortRequestBodyWrite⁔(/*this*/ ж<http2clientStream> Ꮡcs) {
     GoFrame ᒐ = default;
     try {
         ref var cs = ref Ꮡcs.DerefOrNull();
@@ -8358,7 +8389,7 @@ internal static void abortRequestBodyWrite(this ж<http2clientStream> Ꮡcs) {
     finally { ᒐ.Run(); }
 }
 
-internal static partial void closeReqBodyLocked(this ж<http2clientStream> Ꮡcs) {
+internal static partial void closeReqBodyLocked⁔(/*this*/ ж<http2clientStream> Ꮡcs) {
     ref var cs = ref Ꮡcs.DerefOrNull();
 
     if (cs.reqBodyClosed != nil) {
@@ -8367,9 +8398,9 @@ internal static partial void closeReqBodyLocked(this ж<http2clientStream> Ꮡcs
     cs.reqBodyClosed = new channel<EmptyStruct>(0);
     var reqBodyClosed = cs.reqBodyClosed;
     var reqBodyClosedʗ1 = reqBodyClosed;
-    goǃ(() => {
+    goǃ([GoFunc("(*http2clientStream).closeReqBodyLocked.func1")] () => {
         Ꮡcs.Value.reqBody.Close();
-        builtin.close(reqBodyClosedʗ1);
+        close(reqBodyClosedʗ1);
     });
 }
 
@@ -8379,7 +8410,7 @@ partial struct http2stickyErrWriter {
     internal ж<error> err;
 }
 
-internal static (nint n, error err) Write(this http2stickyErrWriter sew, slice<byte> p) {
+internal static (nint n, error err) Write⁔(/*this*/ http2stickyErrWriter sew, slice<byte> p) {
     nint n = default;
     error err = default;
 
@@ -8400,13 +8431,13 @@ internal static (nint n, error err) Write(this http2stickyErrWriter sew, slice<b
 partial struct http2noCachedConnError {
 }
 
-internal static void IsHTTP2NoCachedConnError(this http2noCachedConnError _) { }
+internal static void IsHTTP2NoCachedConnError⁔(/*this*/ http2noCachedConnError _) { }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string http2NoCachedConnectionˢ => ref http2NoCachedConnectionˢᵇ;
 private static readonly @string http2NoCachedConnectionˢᵇ = "http2: no cached connection was available"u8;
 
-internal static @string Error(this http2noCachedConnError _) { return http2NoCachedConnectionˢ; }
+internal static @string Error⁔(/*this*/ http2noCachedConnError _) { return http2NoCachedConnectionˢ; }
 
 internal partial interface http2isNoCachedConnError_type /*dyn*/ {
     void IsHTTP2NoCachedConnError();
@@ -8432,7 +8463,7 @@ partial struct http2RoundTripOpt {
     internal bool allowHTTP; // allow http:// URLs
 }
 
-internal static (ж<Response>, error) RoundTrip(this ж<http2Transport> Ꮡt, ж<Request> req) {
+internal static (ж<Response>, error) RoundTrip⁔(/*this*/ ж<http2Transport> Ꮡt, ж<Request> req) {
     return Ꮡt.RoundTripOpt(req, new http2RoundTripOpt());
 }
 
@@ -8467,7 +8498,7 @@ internal static ref readonly @string http2UnsupportedSchemeˢ => ref http2Unsupp
 private static readonly @string http2UnsupportedSchemeˢᵇ = "http2: unsupported scheme"u8;
 
 // RoundTripOpt is like RoundTrip, but takes options.
-internal static (ж<Response>, error) RoundTripOpt(this ж<http2Transport> Ꮡt, ж<Request> Ꮡreq, http2RoundTripOpt opt) {
+internal static (ж<Response>, error) RoundTripOpt⁔(/*this*/ ж<http2Transport> Ꮡt, ж<Request> Ꮡreq, http2RoundTripOpt opt) {
     ref var t = ref Ꮡt.DerefOrNull();
     ref var req = ref Ꮡreq.DerefOrNull();
 
@@ -8508,7 +8539,7 @@ internal static (ж<Response>, error) RoundTripOpt(this ж<http2Transport> Ꮡt,
                     }
                     var backoff = (float64)(((nuint)1).Lsh(((nuint)retry - 1)));
                     backoff += backoff * (0.1D * mathrand.Float64());
-                    var d = time.ΔSecond * ((time.Duration)(int64)backoff);
+                    var d = time.Second * ((time.Duration)(int64)backoff);
                     var tm = time.NewTimer(d);
                     var selᴛ40 = tm.C;
                     var selᴛ41 = req.Context().Done();
@@ -8553,7 +8584,7 @@ internal static (ж<Response>, error) RoundTripOpt(this ж<http2Transport> Ꮡt,
 // CloseIdleConnections closes any connections which were previously
 // connected from previous requests but are now sitting idle.
 // It does not interrupt any connections currently in use.
-internal static void CloseIdleConnections(this ж<http2Transport> Ꮡt) {
+internal static void CloseIdleConnections⁔(/*this*/ ж<http2Transport> Ꮡt) {
     var (cp, ok) = Ꮡt.connPool()._<http2clientConnPoolIdleCloser>(ᐧ); if (ok) {
         cp.closeIdleConnections();
     }
@@ -8621,7 +8652,7 @@ internal static bool http2canRetryError(error err) {
 internal static ref readonly @string tcpˢ => ref tcpˢᵇ;
 private static readonly @string tcpˢᵇ = "tcp"u8;
 
-internal static (ж<http2ClientConn>, error) dialClientConn(this ж<http2Transport> Ꮡt, context.Context ctx, @string addr, bool singleUse) {
+internal static (ж<http2ClientConn>, error) dialClientConn⁔(/*this*/ ж<http2Transport> Ꮡt, context.Context ctx, @string addr, bool singleUse) {
     ref var t = ref Ꮡt.DerefOrNull();
 
     if (t.http2transportTestHooks != nil) {
@@ -8638,10 +8669,10 @@ internal static (ж<http2ClientConn>, error) dialClientConn(this ж<http2Transpo
     return Ꮡt.newClientConn(tconn, singleUse, default);
 }
 
-internal static ж<tls.Config> newTLSConfig(this ref http2Transport t, @string host) {
+internal static ж<tls.Config> newTLSConfig⁔(/*this*/ ref http2Transport t, @string host) {
     var cfg = @new<tls.Config>();
     if (t.TLSClientConfig != nil) {
-        cfg.Value = t.TLSClientConfig.Clone().Value.ΔClone();
+        cfg.Value.AssignFrom(t.TLSClientConfig.Clone().Value);
     }
     if (!http2strSliceContains(cfg.NextProtos, http2NextProtoTLS)) {
         cfg.NextProtos = appendꓸꓸꓸ(slice<@string>([http2NextProtoTLS]), cfg.NextProtos);
@@ -8656,7 +8687,7 @@ internal static ж<tls.Config> newTLSConfig(this ref http2Transport t, @string h
 internal static ref readonly @string http2CouldNotNegotiateˢ => ref http2CouldNotNegotiateˢᵇ;
 private static readonly @string http2CouldNotNegotiateˢᵇ = "http2: could not negotiate protocol mutually"u8;
 
-internal static (net.Conn, error) dialTLS(this ref http2Transport t, context.Context ctx, @string network, @string addr, ж<tls.Config> tlsCfg) {
+internal static (net.Conn, error) dialTLS⁔(/*this*/ ref http2Transport t, context.Context ctx, @string network, @string addr, ж<tls.Config> tlsCfg) {
     if (t.DialTLSContext != nil) {
         return t.DialTLSContext(ctx, network, addr, tlsCfg);
     } else if (t.DialTLS != nil) {
@@ -8679,24 +8710,24 @@ internal static (net.Conn, error) dialTLS(this ref http2Transport t, context.Con
 
 // disableKeepAlives reports whether connections should be closed as
 // soon as possible after handling the first request.
-internal static bool disableKeepAlives(this ref http2Transport t) {
+internal static bool disableKeepAlives⁔(/*this*/ ref http2Transport t) {
     return t.t1 != nil && t.t1.DisableKeepAlives;
 }
 
-internal static time.Duration expectContinueTimeout(this ref http2Transport t) {
+internal static time.Duration expectContinueTimeout⁔(/*this*/ ref http2Transport t) {
     if (t.t1 == nil) {
         return 0;
     }
     return t.t1.ExpectContinueTimeout;
 }
 
-internal static (ж<http2ClientConn>, error) NewClientConn(this ж<http2Transport> Ꮡt, net.Conn c) {
+internal static (ж<http2ClientConn>, error) NewClientConn⁔(/*this*/ ж<http2Transport> Ꮡt, net.Conn c) {
     ref var t = ref Ꮡt.DerefOrNull();
 
     return Ꮡt.newClientConn(c, t.disableKeepAlives(), default);
 }
 
-internal static partial (ж<http2ClientConn>, error) newClientConn(this ж<http2Transport> Ꮡt, net.Conn c, bool singleUse, Action internalStateHook) {
+internal static partial (ж<http2ClientConn>, error) newClientConn⁔(/*this*/ ж<http2Transport> Ꮡt, net.Conn c, bool singleUse, Action internalStateHook) {
     ref var t = ref Ꮡt.DerefOrNull();
     var initialSettingsᴷ = new stackAppend<http2Setting>();
 
@@ -8747,15 +8778,17 @@ internal static partial (ж<http2ClientConn>, error) newClientConn(this ж<http2
         cc.fr.countError = t.CountError;
     }
     var maxHeaderTableSize = conf.MaxDecoderHeaderTableSize;
-    cc.fr.ReadMetaHeaders = hpack.NewDecoder(maxHeaderTableSize, default);
-    cc.fr.MaxHeaderListSize = t.maxHeaderListSize();
+    var evalᴛ1 = hpack.NewDecoder(maxHeaderTableSize, default);
+    cc.fr.ReadMetaHeaders = evalᴛ1;
+    var evalᴛ2 = t.maxHeaderListSize();
+    cc.fr.MaxHeaderListSize = evalᴛ2;
 
     cc.henc = hpack.NewEncoder(new bytes_BufferжWriter(cc.Ꮡhbuf));
     cc.henc.SetMaxDynamicTableSizeLimit(conf.MaxEncoderHeaderTableSize);
     cc.peerMaxHeaderTableSize = http2initialHeaderTableSize;
 
     var (cs, ok) = c._<http2connectionStater>(ᐧ); if (ok) {
-        ref var state = ref heap<tlsꓸConnectionState>(cs.ConnectionState(), out var Ꮡstate);
+        ref var state = ref heap<tls.ConnectionState>(cs.ConnectionState(), out var Ꮡstate);
         cc.tlsState = Ꮡstate;
     }
 
@@ -8794,7 +8827,7 @@ internal static partial (ж<http2ClientConn>, error) newClientConn(this ж<http2
     return (cc, default);
 }
 
-internal static void healthCheck(this ж<http2ClientConn> Ꮡcc) {
+internal static void healthCheck⁔(/*this*/ ж<http2ClientConn> Ꮡcc) {
     GoFrame ᒐ = default;
     try {
         ref var cc = ref Ꮡcc.DerefOrNull();
@@ -8802,7 +8835,7 @@ internal static void healthCheck(this ж<http2ClientConn> Ꮡcc) {
         var pingTimeout = cc.pingTimeout;
         // We don't need to periodically ping in the health check, because the readLoop of ClientConn will
         // trigger the healthCheck again if there is no frame received.
-        var (ctx, cancel) = context_package.WithTimeout(context_package.Background(), pingTimeout);
+        var (ctx, cancel) = context.WithTimeout(context.Background(), pingTimeout);
         var cancelʗ1 = cancel;
         defer(() => cancelʗ1(), ref ᒐ, recovers: true);
         cc.vlogf("http2: Transport sending health check");
@@ -8819,7 +8852,7 @@ internal static void healthCheck(this ж<http2ClientConn> Ꮡcc) {
 }
 
 // SetDoNotReuse marks cc as not reusable for future HTTP requests.
-public static void SetDoNotReuse(this ж<http2ClientConn> Ꮡcc) {
+internal static void SetDoNotReuse⁔(/*this*/ ж<http2ClientConn> Ꮡcc) {
     GoFrame ᒐ = default;
     bool ᒐd1 = false;
     try {
@@ -8833,7 +8866,7 @@ public static void SetDoNotReuse(this ж<http2ClientConn> Ꮡcc) {
     finally { if (ᒐd1) Ꮡcc.DerefOrNull().mu.Unlock(); ᒐ.Run(); }
 }
 
-internal static void setGoAway(this ж<http2ClientConn> Ꮡcc, ж<http2GoAwayFrame> Ꮡf) {
+internal static void setGoAway⁔(/*this*/ ж<http2ClientConn> Ꮡcc, ж<http2GoAwayFrame> Ꮡf) {
     GoFrame ᒐ = default;
     bool ᒐd1 = false;
     try {
@@ -8882,7 +8915,7 @@ internal static void setGoAway(this ж<http2ClientConn> Ꮡcc, ж<http2GoAwayFra
 //
 // If the caller is going to immediately make a new request on this
 // connection, use ReserveNewRequest instead.
-public static bool CanTakeNewRequest(this ж<http2ClientConn> Ꮡcc) {
+internal static bool CanTakeNewRequest⁔(/*this*/ ж<http2ClientConn> Ꮡcc) {
     GoFrame ᒐ = default;
     bool ᒐd1 = false;
     try {
@@ -8899,7 +8932,7 @@ public static bool CanTakeNewRequest(this ж<http2ClientConn> Ꮡcc) {
 // ReserveNewRequest is like CanTakeNewRequest but also reserves a
 // concurrent stream in cc. The reservation is decremented on the
 // next call to RoundTrip.
-public static bool ReserveNewRequest(this ж<http2ClientConn> Ꮡcc) {
+internal static bool ReserveNewRequest⁔(/*this*/ ж<http2ClientConn> Ꮡcc) {
     GoFrame ᒐ = default;
     bool ᒐd1 = false;
     try {
@@ -8945,7 +8978,7 @@ public partial struct http2ClientConnState {
 }
 
 // State returns a snapshot of cc's state.
-public static http2ClientConnState State(this ж<http2ClientConn> Ꮡcc) {
+internal static http2ClientConnState State⁔(/*this*/ ж<http2ClientConn> Ꮡcc) {
     GoFrame ᒐ = default;
     bool ᒐd1 = false;
     try {
@@ -8963,7 +8996,7 @@ public static http2ClientConnState State(this ж<http2ClientConn> Ꮡcc) {
         return new http2ClientConnState(
             Closed: cc.closed,
             Closing: cc.closing || cc.singleUse || cc.doNotReuse || cc.goAway != nil,
-            StreamsActive: builtin.len(cc.streams) + cc.pendingResets,
+            StreamsActive: len(cc.streams) + cc.pendingResets,
             StreamsReserved: cc.streamsReserved,
             StreamsPending: cc.pendingRequests,
             LastIdle: cc.lastIdle,
@@ -8980,7 +9013,7 @@ partial struct http2clientConnIdleState {
     internal bool canTakeNewRequest;
 }
 
-internal static http2clientConnIdleState idleState(this ж<http2ClientConn> Ꮡcc) {
+internal static http2clientConnIdleState idleState⁔(/*this*/ ж<http2ClientConn> Ꮡcc) {
     GoFrame ᒐ = default;
     bool ᒐd1 = false;
     try {
@@ -8994,7 +9027,7 @@ internal static http2clientConnIdleState idleState(this ж<http2ClientConn> Ꮡc
     finally { if (ᒐd1) Ꮡcc.DerefOrNull().mu.Unlock(); ᒐ.Run(); }
 }
 
-internal static http2clientConnIdleState /*st*/ idleStateLocked(this ref http2ClientConn cc) {
+internal static http2clientConnIdleState /*st*/ idleStateLocked⁔(/*this*/ ref http2ClientConn cc) {
     http2clientConnIdleState st = default;
 
     if (cc.singleUse && cc.nextStreamID > 1) {
@@ -9033,7 +9066,7 @@ internal static http2clientConnIdleState /*st*/ idleStateLocked(this ref http2Cl
     return st;
 }
 
-internal static bool isUsableLocked(this ref http2ClientConn cc) {
+internal static bool isUsableLocked⁔(/*this*/ ref http2ClientConn cc) {
     return cc.goAway == nil && !cc.closed && !cc.closing && !cc.doNotReuse && (int64)cc.nextStreamID + 2 * (int64)cc.pendingRequests < math.MaxInt32 && !cc.tooIdleLocked();
 }
 
@@ -9043,7 +9076,7 @@ internal static bool isUsableLocked(this ref http2ClientConn cc) {
 // We only permit reservations up to the conn's concurrency limit.
 // This differs from ClientConn.ReserveNewRequest, which permits reservations
 // past the limit when StrictMaxConcurrentStreams is set.
-internal static bool canReserveLocked(this ref http2ClientConn cc) {
+internal static bool canReserveLocked⁔(/*this*/ ref http2ClientConn cc) {
     if (cc.currentRequestCountLocked() >= (nint)cc.maxConcurrentStreams) {
         return false;
     }
@@ -9055,26 +9088,27 @@ internal static bool canReserveLocked(this ref http2ClientConn cc) {
 
 // currentRequestCountLocked reports the number of concurrency slots currently in use,
 // including active streams, reserved slots, and reset streams waiting for acknowledgement.
-internal static nint currentRequestCountLocked(this ref http2ClientConn cc) {
-    return builtin.len(cc.streams) + cc.streamsReserved + cc.pendingResets;
+internal static nint currentRequestCountLocked⁔(/*this*/ ref http2ClientConn cc) {
+    return len(cc.streams) + cc.streamsReserved + cc.pendingResets;
 }
 
-internal static bool canTakeNewRequestLocked(this ref http2ClientConn cc) {
+internal static bool canTakeNewRequestLocked⁔(/*this*/ ref http2ClientConn cc) {
     var st = cc.idleStateLocked();
     return st.canTakeNewRequest;
 }
 
 // availableLocked reports the number of concurrency slots available.
-internal static nint availableLocked(this ref http2ClientConn cc) {
+internal static nint availableLocked⁔(/*this*/ ref http2ClientConn cc) {
     if (!cc.canTakeNewRequestLocked()) {
         return 0;
     }
-    return max(0, (nint)cc.maxConcurrentStreams - cc.currentRequestCountLocked());
+    var evalᴛ1 = cc.currentRequestCountLocked();
+    return max(0, (nint)cc.maxConcurrentStreams - evalᴛ1);
 }
 
 // tooIdleLocked reports whether this connection has been been sitting idle
 // for too much wall time.
-internal static bool tooIdleLocked(this ref http2ClientConn cc) {
+internal static bool tooIdleLocked⁔(/*this*/ ref http2ClientConn cc) {
     // The Round(0) strips the monontonic clock reading so the
     // times are compared based on their wall time. We don't want
     // to reuse a connection that's been sitting idle during
@@ -9088,11 +9122,11 @@ internal static bool tooIdleLocked(this ref http2ClientConn cc) {
 // so this simply calls the synchronized closeIfIdle to shut down this
 // connection. The timer could just call closeIfIdle, but this is more
 // clear.
-internal static void onIdleTimeout(this ж<http2ClientConn> Ꮡcc) {
+internal static void onIdleTimeout⁔(/*this*/ ж<http2ClientConn> Ꮡcc) {
     Ꮡcc.closeIfIdle();
 }
 
-internal static void closeConn(this ж<http2ClientConn> Ꮡcc) {
+internal static void closeConn⁔(/*this*/ ж<http2ClientConn> Ꮡcc) {
     GoFrame ᒐ = default;
     try {
         ref var cc = ref Ꮡcc.DerefOrNull();
@@ -9109,7 +9143,7 @@ internal static void closeConn(this ж<http2ClientConn> Ꮡcc) {
 
 // A tls.Conn.Close can hang for a long time if the peer is unresponsive.
 // Try to shut it down more aggressively.
-internal static void forceCloseConn(this ref http2ClientConn cc) {
+internal static void forceCloseConn⁔(/*this*/ ref http2ClientConn cc) {
     var (tc, ok) = cc.tconn._<ж<tls.Conn>>(ᐧ);
     if (!ok) {
         return;
@@ -9119,11 +9153,11 @@ internal static void forceCloseConn(this ref http2ClientConn cc) {
     }
 }
 
-internal static void closeIfIdle(this ж<http2ClientConn> Ꮡcc) {
+internal static void closeIfIdle⁔(/*this*/ ж<http2ClientConn> Ꮡcc) {
     ref var cc = ref Ꮡcc.DerefOrNull();
 
     cc.mu.Lock();
-    if (builtin.len(cc.streams) > 0 || cc.streamsReserved > 0) {
+    if (len(cc.streams) > 0 || cc.streamsReserved > 0) {
         cc.mu.Unlock();
         return;
     }
@@ -9139,7 +9173,7 @@ internal static void closeIfIdle(this ж<http2ClientConn> Ꮡcc) {
     Ꮡcc.closeConn();
 }
 
-internal static bool isDoNotReuseAndIdle(this ж<http2ClientConn> Ꮡcc) {
+internal static bool isDoNotReuseAndIdle⁔(/*this*/ ж<http2ClientConn> Ꮡcc) {
     GoFrame ᒐ = default;
     bool ᒐd1 = false;
     try {
@@ -9147,17 +9181,17 @@ internal static bool isDoNotReuseAndIdle(this ж<http2ClientConn> Ꮡcc) {
 
         cc.mu.Lock();
         ᒐd1 = true;
-        return cc.doNotReuse && builtin.len(cc.streams) == 0;
+        return cc.doNotReuse && len(cc.streams) == 0;
     }
     catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
     finally { if (ᒐd1) Ꮡcc.DerefOrNull().mu.Unlock(); ᒐ.Run(); }
 }
 
-internal static Action http2shutdownEnterWaitStateHook = () => {
+internal static Action http2shutdownEnterWaitStateHook = [GoFunc("init.func13")] () => {
 };
 
 // Shutdown gracefully closes the client connection, waiting for running streams to complete.
-public static partial error Shutdown(this ж<http2ClientConn> Ꮡcc, context.Context ctx) {
+internal static partial error Shutdown⁔(/*this*/ ж<http2ClientConn> Ꮡcc, context.Context ctx) {
     ref var cc = ref Ꮡcc.DerefOrNull();
 
     var err = Ꮡcc.sendGoAway(); if (err != nil) {
@@ -9167,15 +9201,15 @@ public static partial error Shutdown(this ж<http2ClientConn> Ꮡcc, context.Con
     var done = new channel<EmptyStruct>(0);
     var cancelled = false; // guarded by cc.mu
     var doneʗ1 = done;
-    goǃ(() => {
+    goǃ([GoFunc("(*http2ClientConn).Shutdown.func1")] () => {
         GoFrame ᒐ = default;
         try {
             Ꮡcc.Value.mu.Lock();
             defer(Ꮡcc.Ꮡmu.Unlock, ref ᒐ);
             for (;;) {
-                if (builtin.len(Ꮡcc.Value.streams) == 0 || Ꮡcc.Value.closed) {
+                if (len(Ꮡcc.Value.streams) == 0 || Ꮡcc.Value.closed) {
                     Ꮡcc.Value.closed = true;
-                    builtin.close(doneʗ1);
+                    close(doneʗ1);
                     break;
                 }
                 if (cancelled) {
@@ -9188,10 +9222,10 @@ public static partial error Shutdown(this ж<http2ClientConn> Ꮡcc, context.Con
         finally { ᒐ.Run(); }
     });
     http2shutdownEnterWaitStateHook();
-    var selᴛ42 = done;
+    var doneᴛ1 = done;
     var selᴛ43 = ctx.Done();
-    switch (select(ᐸꟷ(selᴛ42, ꓸꓸꓸ), ᐸꟷ(selᴛ43, ꓸꓸꓸ))) {
-    case 0 when selᴛ42.ꟷᐳ(out _): {
+    switch (select(ᐸꟷ(doneᴛ1, ꓸꓸꓸ), ᐸꟷ(selᴛ43, ꓸꓸꓸ))) {
+    case 0 when doneᴛ1.ꟷᐳ(out _): {
         Ꮡcc.closeConn();
         return default;
     }
@@ -9206,7 +9240,7 @@ public static partial error Shutdown(this ж<http2ClientConn> Ꮡcc, context.Con
     return default;
 }
 
-internal static error sendGoAway(this ж<http2ClientConn> Ꮡcc) {
+internal static error sendGoAway⁔(/*this*/ ж<http2ClientConn> Ꮡcc) {
     GoFrame ᒐ = default;
     bool ᒐd1 = false;
     try {
@@ -9242,7 +9276,7 @@ internal static error sendGoAway(this ж<http2ClientConn> Ꮡcc) {
     finally { if (ᒐd1) Ꮡcc.DerefOrNull().wmu.Unlock(); ᒐ.Run(); }
 }
 
-internal static partial void goAwayAndClose(this ж<http2ClientConn> Ꮡcc, http2ErrCode code) {
+internal static partial void goAwayAndClose⁔(/*this*/ ж<http2ClientConn> Ꮡcc, http2ErrCode code) {
     ref var cc = ref Ꮡcc.DerefOrNull();
 
     cc.mu.Lock();
@@ -9258,10 +9292,10 @@ internal static partial void goAwayAndClose(this ж<http2ClientConn> Ꮡcc, http
     }
     var done = new channel<EmptyStruct>(0);
     var doneʗ1 = done;
-    goǃ(() => {
+    goǃ([GoFunc("(*http2ClientConn).goAwayAndClose.func1")] () => {
         GoFrame ᒐ = default;
         try {
-            defer(ᴛ1 => builtin.close(ᴛ1), doneʗ1, ref ᒐ);
+            defer(ᴛ1 => close(ᴛ1), doneʗ1, ref ᒐ);
             Ꮡcc.Value.wmu.Lock();
             Ꮡcc.Value.fr.WriteGoAway(0, code, default);
             Ꮡcc.Value.bw.Flush();
@@ -9270,21 +9304,22 @@ internal static partial void goAwayAndClose(this ж<http2ClientConn> Ꮡcc, http
         catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
         finally { ᒐ.Run(); }
     });
-    var selᴛ44 = done;
+    var doneᴛ1 = done;
     var selᴛ45 = time.After(250 * time.Millisecond);
-    switch (select(ᐸꟷ(selᴛ44, ꓸꓸꓸ), ᐸꟷ(selᴛ45, ꓸꓸꓸ))) {
-    case 0 when selᴛ44.ꟷᐳ(out _): {
+    switch (select(ᐸꟷ(doneᴛ1, ꓸꓸꓸ), ᐸꟷ(selᴛ45, ꓸꓸꓸ))) {
+    case 0 when doneᴛ1.ꟷᐳ(out _): {
         break;
     }
     case 1 when selᴛ45.ꟷᐳ(out _): {
         break;
     }}
-    Ꮡcc.closeForError(fmt.Errorf("http2: closing connection with %v"u8, code));
+    var evalᴛ1 = fmt.Errorf("http2: closing connection with %v"u8, code);
+    Ꮡcc.closeForError(evalᴛ1);
 }
 
 // closes the client connection immediately. In-flight requests are interrupted.
 // err is sent to streams.
-internal static void closeForError(this ж<http2ClientConn> Ꮡcc, error err) {
+internal static void closeForError⁔(/*this*/ ж<http2ClientConn> Ꮡcc, error err) {
     ref var cc = ref Ꮡcc.DerefOrNull();
 
     cc.mu.Lock();
@@ -9300,7 +9335,7 @@ internal static void closeForError(this ж<http2ClientConn> Ꮡcc, error err) {
 // Close closes the client connection immediately.
 //
 // In-flight requests are interrupted. For a graceful shutdown, use Shutdown instead.
-public static error Close(this ж<http2ClientConn> Ꮡcc) {
+internal static error Close⁔(/*this*/ ж<http2ClientConn> Ꮡcc) {
     Ꮡcc.closeForError(http2errClientConnForceClosed);
     return default;
 }
@@ -9310,7 +9345,7 @@ internal static ref readonly @string http2ClientConnectionˢ => ref http2ClientC
 private static readonly @string http2ClientConnectionˢᵇ = "http2: client connection lost"u8;
 
 // closes the client connection immediately. In-flight requests are interrupted.
-internal static void closeForLostPing(this ж<http2ClientConn> Ꮡcc) {
+internal static void closeForLostPing⁔(/*this*/ ж<http2ClientConn> Ꮡcc) {
     ref var cc = ref Ꮡcc.DerefOrNull();
 
     var err = errors.New(http2ClientConnectionˢ);
@@ -9324,7 +9359,7 @@ internal static void closeForLostPing(this ж<http2ClientConn> Ꮡcc) {
 // exported. At least they'll be DeepEqual for h1-vs-h2 comparisons tests.
 internal static error http2errRequestCanceled = errors.New("net/http: request canceled");
 
-internal static time.Duration responseHeaderTimeout(this ref http2ClientConn cc) {
+internal static time.Duration responseHeaderTimeout⁔(/*this*/ ref http2ClientConn cc) {
     if (cc.t.t1 != nil) {
         return cc.t.t1.ResponseHeaderTimeout;
     }
@@ -9348,7 +9383,7 @@ internal static int64 http2actualContentLength(ref Request req) {
     return -1;
 }
 
-internal static void decrStreamReservations(this ж<http2ClientConn> Ꮡcc) {
+internal static void decrStreamReservations⁔(/*this*/ ж<http2ClientConn> Ꮡcc) {
     GoFrame ᒐ = default;
     bool ᒐd1 = false;
     try {
@@ -9362,43 +9397,47 @@ internal static void decrStreamReservations(this ж<http2ClientConn> Ꮡcc) {
     finally { if (ᒐd1) Ꮡcc.DerefOrNull().mu.Unlock(); ᒐ.Run(); }
 }
 
-internal static void decrStreamReservationsLocked(this ref http2ClientConn cc) {
+internal static void decrStreamReservationsLocked⁔(/*this*/ ref http2ClientConn cc) {
     if (cc.streamsReserved > 0) {
         cc.streamsReserved--;
     }
 }
 
-public static (ж<Response>, error) RoundTrip(this ж<http2ClientConn> Ꮡcc, ж<Request> req) {
+internal static (ж<Response>, error) RoundTrip⁔(/*this*/ ж<http2ClientConn> Ꮡcc, ж<Request> req) {
     return Ꮡcc.roundTrip(req, default);
 }
 
-internal static partial (ж<Response>, error) roundTrip(this ж<http2ClientConn> Ꮡcc, ж<Request> Ꮡreq, Action<ж<http2clientStream>> streamf) {
+internal static partial (ж<Response>, error) roundTrip⁔(/*this*/ ж<http2ClientConn> Ꮡcc, ж<Request> Ꮡreq, Action<ж<http2clientStream>> streamf) {
     ref var cc = ref Ꮡcc.DerefOrNull();
     ref var req = ref Ꮡreq.DerefOrNull();
 
     var ctx = req.Context();
+    var evalᴛ1 = http2actualContentLength(ref (Ꮡreq).DerefOrNull());
+    var evalᴛ2 = httptrace.ContextClientTrace(ctx);
     var cs = Ꮡ(new http2clientStream(
         cc: Ꮡcc,
         ctx: ctx,
         reqCancel: req.Cancel,
         isHead: req.Method == "HEAD"u8,
         reqBody: req.Body,
-        reqBodyContentLength: http2actualContentLength(ref (Ꮡreq).DerefOrNull()),
-        trace: httptrace.ContextClientTrace(ctx),
+        reqBodyContentLength: evalᴛ1,
+        trace: evalᴛ2,
         peerClosed: new channel<EmptyStruct>(0),
         abort: new channel<EmptyStruct>(0),
         respHeaderRecv: new channel<EmptyStruct>(0),
         donec: new channel<EmptyStruct>(0)
     ));
 
-    cs.requestedGzip = httpcommon.IsRequestGzip(req.Method, req.Header, cc.t.disableCompression());
+    var evalᴛ3 = cc.t.disableCompression();
+    var evalᴛ4 = httpcommon.IsRequestGzip(req.Method, req.Header, evalᴛ3);
+    cs.requestedGzip = evalᴛ4;
 
     var csʗ1 = cs;
     goǃ(csʗ1.doRequest, Ꮡreq, streamf);
 
     var csʗ2 = cs;
     var ctxʗ1 = ctx;
-    error waitDone() {
+    [GoFunc("(*http2ClientConn).roundTrip.func1")] error waitDone() {
         var selᴛ46 = csʗ2.donec;
         var selᴛ47 = ctxʗ1.Done();
         var selᴛ48 = csʗ2.reqCancel;
@@ -9417,7 +9456,7 @@ internal static partial (ж<Response>, error) roundTrip(this ж<http2ClientConn>
 
     var csʗ3 = cs;
     var waitDoneʗ1 = waitDone;
-    (ж<Response>, error) handleResponseHeaders() {
+    [GoFunc("(*http2ClientConn).roundTrip.func2")] (ж<Response>, error) handleResponseHeaders() {
         var res = csʗ3.res;
         if (res.StatusCode > 299) {
             // On error or status code 3xx, 4xx, 5xx, etc abort any
@@ -9444,7 +9483,7 @@ internal static partial (ж<Response>, error) roundTrip(this ж<http2ClientConn>
         return (res, default);
     }
 
-    error cancelRequest(ж<http2clientStream> csΔ1, error err) {
+    [GoFunc("(*http2ClientConn).roundTrip.func3")] error cancelRequest(ж<http2clientStream> csΔ1, error err) {
         csΔ1.cc.Ꮡmu.Lock();
         var bodyClosed = csΔ1.reqBodyClosed;
         csΔ1.cc.Ꮡmu.Unlock();
@@ -9478,7 +9517,7 @@ internal static partial (ж<Response>, error) roundTrip(this ж<http2ClientConn>
         }
         case 1 when selᴛ50.ꟷᐳ(out _): {
             var selᴛ53 = cs.respHeaderRecv;
-            switch (trySelect(ᐸꟷ(selᴛ53, ꓸꓸꓸ))) {
+            switch (builtin.trySelect(ᐸꟷ(selᴛ53, ꓸꓸꓸ))) {
             case 0 when selᴛ53.ꟷᐳ(out _): {
                 // If both cs.respHeaderRecv and cs.abort are signaling,
                 // pick respHeaderRecv. The server probably wrote the
@@ -9501,13 +9540,14 @@ internal static partial (ж<Response>, error) roundTrip(this ж<http2ClientConn>
             cs.abortStream(http2errRequestCanceled);
             return (default, cancelRequest(cs, http2errRequestCanceled));
         }}
+        return default;
     }
 }
 
 // doRequest runs for the duration of the request lifetime.
 //
 // It sends the request and performs post-request cleanup (closing Request.Body, etc.).
-internal static void doRequest(this ж<http2clientStream> Ꮡcs, ж<Request> req, Action<ж<http2clientStream>> streamf) {
+internal static void doRequest⁔(/*this*/ ж<http2clientStream> Ꮡcs, ж<Request> req, Action<ж<http2clientStream>> streamf) {
     var err = Ꮡcs.writeRequest(req, streamf);
     Ꮡcs.cleanupWriteRequest(err);
 }
@@ -9527,7 +9567,7 @@ private static readonly @string continueˢᵇ = "100-continue"u8;
 //
 // It returns non-nil if the request ends otherwise.
 // If the returned error is StreamError, the error Code may be used in resetting the stream.
-internal static error /*err*/ writeRequest(this ж<http2clientStream> Ꮡcs, ж<Request> Ꮡreq, Action<ж<http2clientStream>> streamf) {
+internal static error /*err*/ writeRequest⁔(/*this*/ ж<http2clientStream> Ꮡcs, ж<Request> Ꮡreq, Action<ж<http2clientStream>> streamf) {
     error err = default;
     GoFrame ᒐ = default;
     try {
@@ -9689,19 +9729,19 @@ internal static error /*err*/ writeRequest(this ж<http2clientStream> Ꮡcs, ж<
         // whichever comes first.
         for (;;) {
             var selᴛ65 = cs.peerClosed;
-            var selᴛ66 = respHeaderTimer;
-            var selᴛ67 = respHeaderRecv;
+            var respHeaderTimerᴛ1 = respHeaderTimer;
+            var respHeaderRecvᴛ1 = respHeaderRecv;
             var selᴛ68 = cs.abort;
             var selᴛ69 = ctx.Done();
             var selᴛ70 = cs.reqCancel;
-            switch (select(ᐸꟷ(selᴛ65, ꓸꓸꓸ), ᐸꟷ(selᴛ66, ꓸꓸꓸ), ᐸꟷ(selᴛ67, ꓸꓸꓸ), ᐸꟷ(selᴛ68, ꓸꓸꓸ), ᐸꟷ(selᴛ69, ꓸꓸꓸ), ᐸꟷ(selᴛ70, ꓸꓸꓸ))) {
+            switch (select(ᐸꟷ(selᴛ65, ꓸꓸꓸ), ᐸꟷ(respHeaderTimerᴛ1, ꓸꓸꓸ), ᐸꟷ(respHeaderRecvᴛ1, ꓸꓸꓸ), ᐸꟷ(selᴛ68, ꓸꓸꓸ), ᐸꟷ(selᴛ69, ꓸꓸꓸ), ᐸꟷ(selᴛ70, ꓸꓸꓸ))) {
             case 0 when selᴛ65.ꟷᐳ(out _): {
                 err = default; goto ᒐdone;
             }
-            case 1 when selᴛ66.ꟷᐳ(out _): {
+            case 1 when respHeaderTimerᴛ1.ꟷᐳ(out _): {
                 err = http2errTimeout; goto ᒐdone;
             }
-            case 2 when selᴛ67.ꟷᐳ(out _): {
+            case 2 when respHeaderRecvᴛ1.ꟷᐳ(out _): {
                 respHeaderRecv = default;
                 respHeaderTimer = default; // keep waiting for END_STREAM
                 break;
@@ -9722,7 +9762,7 @@ internal static error /*err*/ writeRequest(this ж<http2clientStream> Ꮡcs, ж<
     ᒐdone: return err;
 }
 
-internal static error encodeAndWriteHeaders(this ж<http2clientStream> Ꮡcs, ж<Request> req) {
+internal static error encodeAndWriteHeaders⁔(/*this*/ ж<http2clientStream> Ꮡcs, ж<Request> req) {
     GoFrame ᒐ = default;
     try {
         ref var cs = ref Ꮡcs.DerefOrNull();
@@ -9738,7 +9778,7 @@ internal static error encodeAndWriteHeaders(this ж<http2clientStream> Ꮡcs, ж
         var selᴛ71 = cs.abort;
         var selᴛ72 = ctx.Done();
         var selᴛ73 = cs.reqCancel;
-        switch (trySelect(ᐸꟷ(selᴛ71, ꓸꓸꓸ), ᐸꟷ(selᴛ72, ꓸꓸꓸ), ᐸꟷ(selᴛ73, ꓸꓸꓸ))) {
+        switch (builtin.trySelect(ᐸꟷ(selᴛ71, ꓸꓸꓸ), ᐸꟷ(selᴛ72, ꓸꓸꓸ), ᐸꟷ(selᴛ73, ꓸꓸꓸ))) {
         case 0 when selᴛ71.ꟷᐳ(out _): {
             return cs.abortErr;
         }
@@ -9759,7 +9799,7 @@ internal static error encodeAndWriteHeaders(this ж<http2clientStream> Ꮡcs, ж
         // again in form HEADERS{1}, CONTINUATION{0,})
         cc.Ꮡhbuf.Reset();
         var ccʗ2 = cc;
-        var (res, err) = http2encodeRequestHeaders(req, cs.requestedGzip, cc.peerMaxHeaderListSize, (@string name, @string value) => {
+        var (res, err) = http2encodeRequestHeaders(req, cs.requestedGzip, cc.peerMaxHeaderListSize, [GoFunc("(*http2clientStream).encodeAndWriteHeaders.func1")] (@string name, @string value) => {
             ccʗ2.writeHeader(name, value);
         });
         if (err != nil) {
@@ -9781,14 +9821,16 @@ internal static error encodeAndWriteHeaders(this ж<http2clientStream> Ꮡcs, ж
 internal static (httpcommon.EncodeHeadersResult, error) http2encodeRequestHeaders(ж<Request> Ꮡreq, bool addGzipHeader, uint64 peerMaxHeaderListSize, Action<@string, @string> headerf) {
     ref var req = ref Ꮡreq.DerefOrNull();
 
-    return httpcommon.EncodeHeaders(req.Context(), new httpcommon.EncodeHeadersParam(
+    var evalᴛ1 = req.Context();
+    var evalᴛ2 = http2actualContentLength(ref (Ꮡreq).DerefOrNull());
+    return httpcommon.EncodeHeaders(evalᴛ1, new httpcommon.EncodeHeadersParam(
         Request: new httpcommon.Request(
             Header: req.Header,
             Trailer: req.Trailer,
             URL: req.URL,
             Host: req.Host,
             Method: req.Method,
-            ActualContentLength: http2actualContentLength(ref (Ꮡreq).DerefOrNull())
+            ActualContentLength: evalᴛ2
         ),
         AddGzipHeader: addGzipHeader,
         PeerMaxHeaderListSize: peerMaxHeaderListSize,
@@ -9800,7 +9842,7 @@ internal static (httpcommon.EncodeHeadersResult, error) http2encodeRequestHeader
 //
 // If err (the result of writeRequest) is non-nil and the stream is not closed,
 // cleanupWriteRequest will send a reset to the peer.
-internal static void cleanupWriteRequest(this ж<http2clientStream> Ꮡcs, error err) {
+internal static void cleanupWriteRequest⁔(/*this*/ ж<http2clientStream> Ꮡcs, error err) {
     ref var cs = ref Ꮡcs.DerefOrNull();
 
     var cc = cs.cc;
@@ -9827,7 +9869,7 @@ internal static void cleanupWriteRequest(this ж<http2clientStream> Ꮡcs, error
     cc.Ꮡmu.Unlock();
     if (mustCloseBody) {
         cs.reqBody.Close();
-        builtin.close(bodyClosed);
+        close(bodyClosed);
     }
     if (bodyClosed != nil) {
         ᐸꟷ(bodyClosed);
@@ -9838,7 +9880,7 @@ internal static void cleanupWriteRequest(this ж<http2clientStream> Ꮡcs, error
         // we may be aborted before finishing up here. If the stream was closed
         // cleanly on both sides, there is no error.
         var selᴛ74 = cs.peerClosed;
-        switch (trySelect(ᐸꟷ(selᴛ74, ꓸꓸꓸ))) {
+        switch (builtin.trySelect(ᐸꟷ(selᴛ74, ꓸꓸꓸ))) {
         case 0 when selᴛ74.ꟷᐳ(out _): {
             err = default;
             break;
@@ -9908,13 +9950,13 @@ internal static void cleanupWriteRequest(this ж<http2clientStream> Ꮡcs, error
         cc.Close();
     }
 
-    builtin.close(cs.donec);
+    close(cs.donec);
     cc.maybeCallStateHook();
 }
 
 // awaitOpenSlotForStreamLocked waits until len(streams) < maxConcurrentStreams.
 // Must hold cc.mu.
-internal static error awaitOpenSlotForStreamLocked(this ref http2ClientConn cc, ж<http2clientStream> Ꮡcs) {
+internal static error awaitOpenSlotForStreamLocked⁔(/*this*/ ref http2ClientConn cc, ж<http2clientStream> Ꮡcs) {
     ref var cs = ref Ꮡcs.DerefOrNull();
 
     for (;;) {
@@ -9935,7 +9977,7 @@ internal static error awaitOpenSlotForStreamLocked(this ref http2ClientConn cc, 
         cc.cond.Wait();
         cc.pendingRequests--;
         var selᴛ75 = cs.abort;
-        switch (trySelect(ᐸꟷ(selᴛ75, ꓸꓸꓸ))) {
+        switch (builtin.trySelect(ᐸꟷ(selᴛ75, ꓸꓸꓸ))) {
         case 0 when selᴛ75.ꟷᐳ(out _): {
             return cs.abortErr;
         }
@@ -9946,15 +9988,15 @@ internal static error awaitOpenSlotForStreamLocked(this ref http2ClientConn cc, 
 }
 
 // requires cc.wmu be held
-internal static error writeHeaders(this ref http2ClientConn cc, uint32 streamID, bool endStream, nint maxFrameSize, slice<byte> hdrs) {
+internal static error writeHeaders⁔(/*this*/ ref http2ClientConn cc, uint32 streamID, bool endStream, nint maxFrameSize, slice<byte> hdrs) {
     var first = true; // first frame written (HEADERS is first, then CONTINUATION)
-    while (builtin.len(hdrs) > 0 && cc.werr == nil) {
+    while (len(hdrs) > 0 && cc.werr == nil) {
         var chunk = hdrs;
-        if (builtin.len(chunk) > maxFrameSize) {
+        if (len(chunk) > maxFrameSize) {
             chunk = chunk.slice(0, maxFrameSize);
         }
-        hdrs = hdrs.slice(builtin.len(chunk));
-        var endHeaders = builtin.len(hdrs) == 0;
+        hdrs = hdrs.slice(len(chunk));
+        var endHeaders = len(hdrs) == 0;
         if (first) {
             cc.fr.WriteHeaders(new http2HeadersFrameParam(
                 StreamID: streamID,
@@ -9985,7 +10027,7 @@ internal static error http2errReqBodyTooLong = errors.New("http2: request body l
 //
 // It returns max(1, min(peer's advertised max frame size,
 // Request.ContentLength+1, 512KB)).
-internal static nint frameScratchBufferLen(this ref http2clientStream cs, nint maxFrameSize) {
+internal static nint frameScratchBufferLen⁔(/*this*/ ref http2clientStream cs, nint maxFrameSize) {
     const int64 max = /* 512 << 10 */ 524288;
     var n = (int64)maxFrameSize;
     if (n > max) {
@@ -10022,13 +10064,13 @@ internal static nint http2bufPoolIndex(nint size) {
     size -= 1;
     nint bitsΔ1 = bits.Len((nuint)size);
     nint index = bitsΔ1 - 14;
-    if (index >= builtin.len(http2bufPools)) {
-        return builtin.len(http2bufPools) - 1;
+    if (index >= len(http2bufPools)) {
+        return len(http2bufPools) - 1;
     }
     return index;
 }
 
-internal static error /*err*/ writeRequestBody(this ж<http2clientStream> Ꮡcs, ж<Request> Ꮡreq) {
+internal static error /*err*/ writeRequestBody⁔(/*this*/ ж<http2clientStream> Ꮡcs, ж<Request> Ꮡreq) {
     error err = default;
     GoFrame ᒐ = default;
     try {
@@ -10052,7 +10094,7 @@ internal static error /*err*/ writeRequestBody(this ж<http2clientStream> Ꮡcs,
         ref var buf = ref heap<slice<byte>>(out var Ꮡbuf);
         nint index = http2bufPoolIndex(scratchLen);
         {
-            var (bp, ok) = Ꮡhttp2bufPools.at<sync.Pool>(index).Get()._<ж<slice<byte>>>(ᐧ); if (ok && builtin.len(bp.ValueSlot) >= scratchLen) {
+            var (bp, ok) = Ꮡhttp2bufPools.at<sync.Pool>(index).Get()._<ж<slice<byte>>>(ᐧ); if (ok && len(bp.ValueSlot) >= scratchLen) {
                 defer(Ꮡhttp2bufPools.at<sync.Pool>(index).Put, bp.OrTypedNil(), ref ᒐ);
                 buf = bp.ValueSlot;
             } else {
@@ -10103,16 +10145,16 @@ internal static error /*err*/ writeRequestBody(this ж<http2clientStream> Ꮡcs,
             }
 
             var remain = buf.slice(0, n);
-            while (builtin.len(remain) > 0 && errΔ1 == nil) {
+            while (len(remain) > 0 && errΔ1 == nil) {
                 int32 allowed = default;
-                (allowed, errΔ1) = Ꮡcs.awaitFlowControl(builtin.len(remain));
+                (allowed, errΔ1) = Ꮡcs.awaitFlowControl(len(remain));
                 if (errΔ1 != nil) {
                     err = errΔ1; goto ᒐdone;
                 }
                 cc.Ꮡwmu.Lock();
                 var data = remain.slice(0, allowed);
                 remain = remain.slice(allowed);
-                sentEnd = sawEOF && builtin.len(remain) == 0 && !hasTrailers;
+                sentEnd = sawEOF && len(remain) == 0 && !hasTrailers;
                 errΔ1 = cc.fr.WriteData(cs.ID, sentEnd, data);
                 if (errΔ1 == nil) {
                     // TODO(bradfitz): this flush is for latency, not bandwidth.
@@ -10152,7 +10194,7 @@ internal static error /*err*/ writeRequestBody(this ж<http2clientStream> Ꮡcs,
         var ccʗ1 = cc;
         defer(ccʗ1.Ꮡwmu.Unlock, ref ᒐ);
         slice<byte> trls = default;
-        if (builtin.len(trailer) > 0) {
+        if (len(trailer) > 0) {
             (trls, err) = cc.encodeTrailers(trailer);
             if (err != nil) {
                 goto ᒐdone;
@@ -10161,7 +10203,7 @@ internal static error /*err*/ writeRequestBody(this ж<http2clientStream> Ꮡcs,
 
         // Two ways to send END_STREAM: either with trailers, or
         // with an empty DATA frame.
-        if (builtin.len(trls) > 0) {
+        if (len(trls) > 0) {
             err = cc.writeHeaders(cs.ID, true, maxFrameSize, trls);
         } else {
             err = cc.fr.WriteData(cs.ID, true, default);
@@ -10179,7 +10221,7 @@ internal static error /*err*/ writeRequestBody(this ж<http2clientStream> Ꮡcs,
 // control tokens from the server.
 // It returns either the non-zero number of tokens taken or an error
 // if the stream is dead.
-internal static (int32 taken, error err) awaitFlowControl(this ж<http2clientStream> Ꮡcs, nint maxBytes) {
+internal static (int32 taken, error err) awaitFlowControl⁔(/*this*/ ж<http2clientStream> Ꮡcs, nint maxBytes) {
     int32 taken = default;
     error err = default;
     GoFrame ᒐ = default;
@@ -10201,7 +10243,7 @@ internal static (int32 taken, error err) awaitFlowControl(this ж<http2clientStr
             var selᴛ76 = cs.abort;
             var selᴛ77 = ctx.Done();
             var selᴛ78 = cs.reqCancel;
-            switch (trySelect(ᐸꟷ(selᴛ76, ꓸꓸꓸ), ᐸꟷ(selᴛ77, ꓸꓸꓸ), ᐸꟷ(selᴛ78, ꓸꓸꓸ))) {
+            switch (builtin.trySelect(ᐸꟷ(selᴛ76, ꓸꓸꓸ), ᐸꟷ(selᴛ77, ꓸꓸꓸ), ᐸꟷ(selᴛ78, ꓸꓸꓸ))) {
             case 0 when selᴛ76.ꟷᐳ(out _): {
                 (taken, err) = (0, cs.abortErr); goto ᒐdone;
             }
@@ -10238,7 +10280,7 @@ internal static (int32 taken, error err) awaitFlowControl(this ж<http2clientStr
 }
 
 // requires cc.wmu be held.
-internal static (slice<byte>, error) encodeTrailers(this ref http2ClientConn cc, ΔHeader trailer) {
+internal static (slice<byte>, error) encodeTrailers⁔(/*this*/ ref http2ClientConn cc, Header trailer) {
     cc.hbuf.Reset();
 
     var hlSize = (uint64)0;
@@ -10268,7 +10310,7 @@ internal static (slice<byte>, error) encodeTrailers(this ref http2ClientConn cc,
     return (cc.hbuf.Bytes(), default);
 }
 
-internal static void writeHeader(this ref http2ClientConn cc, @string name, @string value) {
+internal static void writeHeader⁔(/*this*/ ref http2ClientConn cc, @string name, @string value) {
     if (http2VerboseLogs) {
         log.Printf("http2: Transport encoding header %q = %q", name, value);
     }
@@ -10282,7 +10324,7 @@ partial struct http2resAndError {
 }
 
 // requires cc.mu be held.
-internal static void addStreamLocked(this ж<http2ClientConn> Ꮡcc, ж<http2clientStream> Ꮡcs) {
+internal static void addStreamLocked⁔(/*this*/ ж<http2ClientConn> Ꮡcc, ж<http2clientStream> Ꮡcs) {
     ref var cc = ref Ꮡcc.DerefOrNull();
     ref var cs = ref Ꮡcs.DerefOrNull();
 
@@ -10296,20 +10338,20 @@ internal static void addStreamLocked(this ж<http2ClientConn> Ꮡcc, ж<http2cli
     }
 }
 
-internal static void forgetStreamID(this ж<http2ClientConn> Ꮡcc, uint32 id) {
+internal static void forgetStreamID⁔(/*this*/ ж<http2ClientConn> Ꮡcc, uint32 id) {
     GoFrame ᒐ = default;
     bool ᒐd1 = false;
     try {
         ref var cc = ref Ꮡcc.DerefOrNull();
 
         cc.mu.Lock();
-        nint slen = builtin.len(cc.streams);
+        nint slen = len(cc.streams);
         delete(cc.streams, id);
-        if (builtin.len(cc.streams) != slen - 1) {
+        if (len(cc.streams) != slen - 1) {
             throw panic("forgetting unknown stream id");
         }
         cc.lastActive = time.Now();
-        if (builtin.len(cc.streams) == 0 && cc.idleTimer != nil) {
+        if (len(cc.streams) == 0 && cc.idleTimer != nil) {
             cc.idleTimer.Reset(cc.idleTimeout);
             cc.lastIdle = time.Now();
         }
@@ -10318,7 +10360,7 @@ internal static void forgetStreamID(this ж<http2ClientConn> Ꮡcc, uint32 id) {
         cc.cond.Broadcast();
 
         var closeOnIdle = cc.singleUse || cc.doNotReuse || cc.t.disableKeepAlives() || cc.goAway != nil;
-        if (closeOnIdle && cc.streamsReserved == 0 && builtin.len(cc.streams) == 0) {
+        if (closeOnIdle && cc.streamsReserved == 0 && len(cc.streams) == 0) {
             if (http2VerboseLogs) {
                 cc.vlogf("http2: Transport closing idle conn %p (forSingleUse=%v, maxStream=%v)", Ꮡcc.OrTypedNil(), cc.singleUse, cc.nextStreamID - 2);
             }
@@ -10339,7 +10381,7 @@ partial struct http2clientConnReadLoop {
 }
 
 // readLoop runs in its own goroutine and reads and dispatches frames.
-internal static void readLoop(this ж<http2ClientConn> Ꮡcc) {
+internal static void readLoop⁔(/*this*/ ж<http2ClientConn> Ꮡcc) {
     GoFrame ᒐ = default;
     try {
         ref var cc = ref Ꮡcc.DerefOrNull();
@@ -10366,7 +10408,7 @@ partial struct http2GoAwayError {
     public @string DebugData;
 }
 
-internal static @string Error(this http2GoAwayError e) {
+internal static @string Error⁔(/*this*/ http2GoAwayError e) {
     return fmt.Sprintf("http2: server sent GOAWAY and closed the connection; LastStreamID=%v, ErrCode=%v, debug=%q"u8,
         e.LastStreamID, e.ErrCode, e.DebugData);
 }
@@ -10379,7 +10421,7 @@ internal static bool http2isEOFOrNetReadError(error err) {
     return ok && ne.Op == "read"u8;
 }
 
-internal static void cleanup(this ж<http2clientConnReadLoop> Ꮡrl) {
+internal static void cleanup⁔(/*this*/ ж<http2clientConnReadLoop> Ꮡrl) {
     GoFrame ᒐ = default;
     try {
         ref var rl = ref Ꮡrl.DerefOrNull();
@@ -10387,7 +10429,7 @@ internal static void cleanup(this ж<http2clientConnReadLoop> Ꮡrl) {
         var cc = rl.cc;
         var ccʗ1 = cc;
         defer(ccʗ1.closeConn, ref ᒐ);
-        defer(ᴛ1 => builtin.close(ᴛ1), cc.readerDone, ref ᒐ);
+        defer(ᴛ1 => close(ᴛ1), cc.readerDone, ref ᒐ);
 
         if (cc.idleTimer != nil) {
             cc.idleTimer.Stop();
@@ -10422,9 +10464,10 @@ internal static void cleanup(this ж<http2clientConnReadLoop> Ꮡrl) {
         var idleTime = time.Now().Sub(cc.lastActive);
         if (atomic.LoadUint32(cc.ᏑatomicReused) == 0 && idleTime < unusedWaitTime && !cc.closedOnIdle) {
             var ccʗ2 = cc;
-            cc.idleTimer = time.AfterFunc(unusedWaitTime - idleTime, () => {
+            var evalᴛ1 = time.AfterFunc(unusedWaitTime - idleTime, [GoFunc("(*http2clientConnReadLoop).cleanup.func1")] () => {
                 ccʗ2.t.connPool().MarkDead(ccʗ2);
             });
+            cc.idleTimer = evalᴛ1;
         } else {
             cc.Ꮡmu.Unlock(); // avoid any deadlocks in MarkDead
             cc.t.connPool().MarkDead(cc);
@@ -10433,7 +10476,7 @@ internal static void cleanup(this ж<http2clientConnReadLoop> Ꮡrl) {
 
         foreach (var (_, cs) in cc.streams) {
             var selᴛ79 = cs.peerClosed;
-            switch (trySelect(ᐸꟷ(selᴛ79, ꓸꓸꓸ))) {
+            switch (builtin.trySelect(ᐸꟷ(selᴛ79, ꓸꓸꓸ))) {
             case 0 when selᴛ79.ꟷᐳ(out _): {
                 break;
             }
@@ -10451,7 +10494,7 @@ internal static void cleanup(this ж<http2clientConnReadLoop> Ꮡrl) {
             // If we have a pending request that wants extended CONNECT,
             // let it continue and fail with the connection error.
             cc.extendedConnectAllowed = true;
-            builtin.close(cc.seenSettingsChan);
+            close(cc.seenSettingsChan);
         }
     }
     catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
@@ -10470,7 +10513,7 @@ private static readonly @string readFrameOtherˢᵇ = "read_frame_other"u8;
 
 // countReadFrameError calls Transport.CountError with a string
 // representing err.
-internal static void countReadFrameError(this ref http2ClientConn cc, error err) {
+internal static void countReadFrameError⁔(/*this*/ ref http2ClientConn cc, error err) {
     var f = cc.t.CountError;
     if (f == nil || err == nil) {
         return;
@@ -10495,7 +10538,7 @@ internal static void countReadFrameError(this ref http2ClientConn cc, error err)
     f(readFrameOtherˢ);
 }
 
-internal static error run(this ж<http2clientConnReadLoop> Ꮡrl) {
+internal static error run⁔(/*this*/ ж<http2clientConnReadLoop> Ꮡrl) {
     ref var rl = ref Ꮡrl.DerefOrNull();
 
     var cc = rl.cc;
@@ -10587,7 +10630,7 @@ internal static error run(this ж<http2clientConnReadLoop> Ꮡrl) {
 internal static ref readonly @string protocolErrorHeadersˢ => ref protocolErrorHeadersˢᵇ;
 private static readonly @string protocolErrorHeadersˢᵇ = "protocol error: headers after END_STREAM"u8;
 
-internal static error processHeaders(this ж<http2clientConnReadLoop> Ꮡrl, ж<http2MetaHeadersFrame> Ꮡf) {
+internal static error processHeaders⁔(/*this*/ ж<http2clientConnReadLoop> Ꮡrl, ж<http2MetaHeadersFrame> Ꮡf) {
     ref var rl = ref Ꮡrl.DerefOrNull();
     ref var f = ref Ꮡf.DerefOrNull();
 
@@ -10599,10 +10642,11 @@ internal static error processHeaders(this ж<http2clientConnReadLoop> Ꮡrl, ж<
         return default;
     }
     if (cs.readClosed) {
+        var evalᴛ1 = errors.New(protocolErrorHeadersˢ);
         rl.endStreamError(cs, new http2StreamError(
             StreamID: f.StreamID,
             Code: http2ErrCodeProtocol,
-            Cause: errors.New(protocolErrorHeadersˢ)
+            Cause: evalᴛ1
         ));
         return default;
     }
@@ -10641,7 +10685,7 @@ internal static error processHeaders(this ж<http2clientConnReadLoop> Ꮡrl, ж<
     }
     cs.resTrailer = res.ᏑTrailer;
     cs.res = res;
-    builtin.close(cs.respHeaderRecv);
+    close(cs.respHeaderRecv);
     if (f.StreamEnded()) {
         Ꮡrl.endStream(cs);
     }
@@ -10668,7 +10712,7 @@ private static readonly @string gzipˢᵇ = "gzip"u8;
 //
 // As a special case, handleResponse may return (nil, nil) to skip the
 // frame (currently only used for 1xx responses).
-internal static (ж<Response>, error) handleResponse(this ref http2clientConnReadLoop rl, ж<http2clientStream> Ꮡcs, ж<http2MetaHeadersFrame> Ꮡf) {
+internal static (ж<Response>, error) handleResponse⁔(/*this*/ ref http2clientConnReadLoop rl, ж<http2clientStream> Ꮡcs, ж<http2MetaHeadersFrame> Ꮡf) {
     ref var cs = ref Ꮡcs.DerefOrNull();
     ref var f = ref Ꮡf.DerefOrNull();
 
@@ -10687,8 +10731,8 @@ internal static (ж<Response>, error) handleResponse(this ref http2clientConnRea
     }
 
     var regularFields = f.RegularFields();
-    var strs = new slice<@string>(builtin.len(regularFields));
-    var header = new ΔHeader(builtin.len(regularFields));
+    var strs = new slice<@string>(len(regularFields));
+    var header = new Header(len(regularFields));
     var res = Ꮡ(new Response(
         Proto: "HTTP/2.0",
         ProtoMajor: 2,
@@ -10699,17 +10743,18 @@ internal static (ж<Response>, error) handleResponse(this ref http2clientConnRea
     foreach (var (_, hf) in range(regularFields)) {
         @string key = httpcommon.CanonicalHeader(hf.Name);
         if (key == "Trailer"u8) {
-            ref var t = ref heap<ΔHeader>(res.Trailer, out var Ꮡt);
+            ref var t = ref heap<Header>(res.Trailer, out var Ꮡt);
             if (t == nil) {
-                t = new ΔHeader(0);
+                t = new Header(0);
                 res.Trailer = t;
             }
-            http2foreachHeaderElement(hf.Value, (@string v) => {
-                Ꮡt.ValueSlot[httpcommon.CanonicalHeader(v)] = default;
+            http2foreachHeaderElement(hf.Value, [GoFunc("(*http2clientConnReadLoop).handleResponse.func1")] (@string v) => {
+                var evalᴛ1 = httpcommon.CanonicalHeader(v);
+                Ꮡt.ValueSlot[evalᴛ1] = default;
             });
         } else {
             var vv = header[key];
-            if (vv == nil && builtin.len(strs) > 0) {
+            if (vv == nil && len(strs) > 0) {
                 // More than likely this will be a single-element key.
                 // Most headers aren't multi-valued.
                 // Set the capacity on strs[0] to 1, so any future append
@@ -10747,7 +10792,8 @@ internal static (ж<Response>, error) handleResponse(this ref http2clientConnRea
                 limit = t1.MaxResponseHeaderBytes;
             }
             foreach (var (_, h) in range(f.Fields)) {
-                cs.totalHeaderSize += (int64)h.Size();
+                var evalᴛ2 = h.Size();
+                cs.totalHeaderSize += (int64)evalᴛ2;
             }
             if (cs.totalHeaderSize > limit) {
                 if (http2VerboseLogs) {
@@ -10759,7 +10805,7 @@ internal static (ж<Response>, error) handleResponse(this ref http2clientConnRea
         if (statusCode == 100) {
             http2traceGot100Continue(cs.trace);
             var selᴛ80 = cs.on100.ᐸꟷ(new EmptyStruct(), ꓸꓸꓸ);
-            switch (trySelect(selᴛ80)) {
+            switch (builtin.trySelect(selᴛ80)) {
             case 0: {
                 break;
             }
@@ -10796,7 +10842,7 @@ internal static (ж<Response>, error) handleResponse(this ref http2clientConnRea
             // Non-canonical headers are already rejected by our framer at this
             // point.
             var clensʗ1 = clens;
-            var conflicting = slices.ContainsFunc(clens[1..], (@string clen) => clen != clensʗ1[0]);
+            var conflicting = slices.ContainsFunc(clens[1..], [GoFunc("(*http2clientConnReadLoop).handleResponse.func2")] (@string clen) => clen != clensʗ1[0]);
             var (cl, errΔ2) = strconv.ParseUint(clens[0], 10, 63);
             if (conflicting || errΔ2 != nil) {
                 delete(res.Header, "Content-Length"u8);
@@ -10839,7 +10885,7 @@ internal static (ж<Response>, error) handleResponse(this ref http2clientConnRea
     return (res, default);
 }
 
-internal static error processTrailers(this ж<http2clientConnReadLoop> Ꮡrl, ж<http2clientStream> Ꮡcs, ж<http2MetaHeadersFrame> Ꮡf) {
+internal static error processTrailers⁔(/*this*/ ж<http2clientConnReadLoop> Ꮡrl, ж<http2clientStream> Ꮡcs, ж<http2MetaHeadersFrame> Ꮡf) {
     ref var cs = ref Ꮡcs.DerefOrNull();
     ref var f = ref Ꮡf.DerefOrNull();
 
@@ -10853,13 +10899,13 @@ internal static error processTrailers(this ж<http2clientConnReadLoop> Ꮡrl, ж
         // has END_STREAM.
         return ((http2ConnectionError)(uint32)http2ErrCodeProtocol);
     }
-    if (builtin.len(f.PseudoFields()) > 0) {
+    if (len(f.PseudoFields()) > 0) {
         // No pseudo header fields are defined for trailers.
         // TODO: ConnectionError might be overly harsh? Check.
         return ((http2ConnectionError)(uint32)http2ErrCodeProtocol);
     }
 
-    var trailer = new ΔHeader(0);
+    var trailer = new Header(0);
     foreach (var (_, hf) in range(f.RegularFields())) {
         @string key = httpcommon.CanonicalHeader(hf.Name);
         trailer[key] = append(trailer[key], hf.Value);
@@ -10880,7 +10926,7 @@ partial struct http2transportResponseBody {
 internal static ref readonly @string netHttpServerRepliedWithˢ => ref netHttpServerRepliedWithˢᵇ;
 private static readonly @string netHttpServerRepliedWithˢᵇ = "net/http: server replied with more than declared Content-Length; truncated"u8;
 
-internal static (nint n, error err) Read(this http2transportResponseBody b, slice<byte> p) {
+internal static (nint n, error err) Read⁔(/*this*/ http2transportResponseBody b, slice<byte> p) {
     nint n = default;
     error err = default;
     GoFrame ᒐ = default;
@@ -10927,10 +10973,12 @@ internal static (nint n, error err) Read(this http2transportResponseBody b, slic
             var ccʗ1 = cc;
             defer(ccʗ1.Ꮡwmu.Unlock, ref ᒐ);
             if (connAdd != 0) {
-                cc.fr.WriteWindowUpdate(0, http2mustUint31(connAdd));
+                var evalᴛ1 = http2mustUint31(connAdd);
+                cc.fr.WriteWindowUpdate(0, evalᴛ1);
             }
             if (streamAdd != 0) {
-                cc.fr.WriteWindowUpdate(cs.ID, http2mustUint31(streamAdd));
+                var evalᴛ2 = http2mustUint31(streamAdd);
+                cc.fr.WriteWindowUpdate(cs.ID, evalᴛ2);
             }
             cc.bw.Flush();
         }
@@ -10942,7 +10990,7 @@ internal static (nint n, error err) Read(this http2transportResponseBody b, slic
 
 internal static error http2errClosedResponseBody = errors.New("http2: response body closed");
 
-internal static error Close(this http2transportResponseBody b) {
+internal static error Close⁔(/*this*/ http2transportResponseBody b) {
     var cs = b.cs;
     var cc = cs.cc;
 
@@ -10986,7 +11034,7 @@ internal static error Close(this http2transportResponseBody b) {
     return default;
 }
 
-internal static error processData(this ж<http2clientConnReadLoop> Ꮡrl, ж<http2DataFrame> Ꮡf) {
+internal static error processData⁔(/*this*/ ж<http2clientConnReadLoop> Ꮡrl, ж<http2DataFrame> Ꮡf) {
     ref var rl = ref Ꮡrl.DerefOrNull();
     ref var f = ref Ꮡf.DerefOrNull();
 
@@ -11042,7 +11090,7 @@ internal static error processData(this ж<http2clientConnReadLoop> Ꮡrl, ж<htt
         return default;
     }
     if (f.Length > 0) {
-        if (cs.isHead && builtin.len(data) > 0) {
+        if (cs.isHead && len(data) > 0) {
             cc.logf("protocol error: received DATA on a HEAD request");
             rl.endStreamError(cs, new http2StreamError(
                 StreamID: f.StreamID,
@@ -11059,18 +11107,18 @@ internal static error processData(this ж<http2clientConnReadLoop> Ꮡrl, ж<htt
         // Return any padded flow control now, since we won't
         // refund it later on body reads.
         nint refund = default;
-        nint pad = (nint)f.Length - builtin.len(data); if (pad > 0) {
+        nint pad = (nint)f.Length - len(data); if (pad > 0) {
             refund += pad;
         }
 
         var didReset = false;
         error err = default;
-        if (builtin.len(data) > 0) {
+        if (len(data) > 0) {
             (_, err) = cs.ᏑbufPipe.Write(data); if (err != nil) {
                 // Return len(data) now if the stream is already closed,
                 // since data will never be read.
                 didReset = true;
-                refund += builtin.len(data);
+                refund += len(data);
             }
         }
 
@@ -11105,7 +11153,7 @@ internal static error processData(this ж<http2clientConnReadLoop> Ꮡrl, ж<htt
     return default;
 }
 
-internal static void endStream(this ж<http2clientConnReadLoop> Ꮡrl, ж<http2clientStream> Ꮡcs) {
+internal static void endStream⁔(/*this*/ ж<http2clientConnReadLoop> Ꮡrl, ж<http2clientStream> Ꮡcs) {
     GoFrame ᒐ = default;
     try {
         ref var rl = ref Ꮡrl.DerefOrNull();
@@ -11122,21 +11170,21 @@ internal static void endStream(this ж<http2clientConnReadLoop> Ꮡrl, ж<http2c
             rl.cc.Ꮡmu.Lock();
             defer(Ꮡrl.Value.cc.Ꮡmu.Unlock, ref ᒐ);
             Ꮡcs.ᏑbufPipe.closeWithErrorAndCode(io.EOF, Ꮡcs.copyTrailers);
-            builtin.close(cs.peerClosed);
+            close(cs.peerClosed);
         }
     }
     catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
     finally { ᒐ.Run(); }
 }
 
-internal static void endStreamError(this ref http2clientConnReadLoop rl, ж<http2clientStream> Ꮡcs, error err) {
+internal static void endStreamError⁔(/*this*/ ref http2clientConnReadLoop rl, ж<http2clientStream> Ꮡcs, error err) {
     ref var cs = ref Ꮡcs.DerefOrNull();
 
     cs.readAborted = true;
     Ꮡcs.abortStream(err);
 }
 
-internal static void endStreamErrorLocked(this ref http2clientConnReadLoop rl, ж<http2clientStream> Ꮡcs, error err) {
+internal static void endStreamErrorLocked⁔(/*this*/ ref http2clientConnReadLoop rl, ж<http2clientStream> Ꮡcs, error err) {
     ref var cs = ref Ꮡcs.DerefOrNull();
 
     cs.readAborted = true;
@@ -11149,7 +11197,7 @@ internal const bool http2notHeaderOrDataFrame = false;
 
 // streamByID returns the stream with the given id, or nil if no stream has that id.
 // If headerOrData is true, it clears rst.StreamPingsBlocked.
-internal static ж<http2clientStream> streamByID(this ж<http2clientConnReadLoop> Ꮡrl, uint32 id, bool headerOrData) {
+internal static ж<http2clientStream> streamByID⁔(/*this*/ ж<http2clientConnReadLoop> Ꮡrl, uint32 id, bool headerOrData) {
     GoFrame ᒐ = default;
     try {
         ref var rl = ref Ꮡrl.DerefOrNull();
@@ -11162,7 +11210,7 @@ internal static ж<http2clientStream> streamByID(this ж<http2clientConnReadLoop
     finally { ᒐ.Run(); }
 }
 
-internal static ж<http2clientStream> streamByIDLocked(this ref http2clientConnReadLoop rl, uint32 id, bool headerOrData) {
+internal static ж<http2clientStream> streamByIDLocked⁔(/*this*/ ref http2clientConnReadLoop rl, uint32 id, bool headerOrData) {
     if (headerOrData) {
         // Work around an unfortunate gRPC behavior.
         // See comment on ClientConn.rstStreamPingsBlocked for details.
@@ -11176,17 +11224,17 @@ internal static ж<http2clientStream> streamByIDLocked(this ref http2clientConnR
     return default;
 }
 
-internal static void copyTrailers(this ref http2clientStream cs) {
+internal static void copyTrailers⁔(/*this*/ ref http2clientStream cs) {
     foreach (var (k, vv) in cs.trailer) {
         var t = cs.resTrailer;
         if (t.ValueSlot == nil) {
-            t.ValueSlot = new ΔHeader(0);
+            t.ValueSlot = new Header(0);
         }
         (t.ValueSlot)[k] = vv;
     }
 }
 
-internal static error processGoAway(this ref http2clientConnReadLoop rl, ж<http2GoAwayFrame> Ꮡf) {
+internal static error processGoAway⁔(/*this*/ ref http2clientConnReadLoop rl, ж<http2GoAwayFrame> Ꮡf) {
     ref var f = ref Ꮡf.DerefOrNull();
 
     var cc = rl.cc;
@@ -11202,7 +11250,7 @@ internal static error processGoAway(this ref http2clientConnReadLoop rl, ж<http
     return default;
 }
 
-internal static error processSettings(this ж<http2clientConnReadLoop> Ꮡrl, ж<http2SettingsFrame> Ꮡf) {
+internal static error processSettings⁔(/*this*/ ж<http2clientConnReadLoop> Ꮡrl, ж<http2SettingsFrame> Ꮡf) {
     GoFrame ᒐ = default;
     try {
         ref var rl = ref Ꮡrl.DerefOrNull();
@@ -11228,7 +11276,7 @@ internal static error processSettings(this ж<http2clientConnReadLoop> Ꮡrl, ж
     finally { ᒐ.Run(); }
 }
 
-internal static error processSettingsNoWrite(this ж<http2clientConnReadLoop> Ꮡrl, ж<http2SettingsFrame> Ꮡf) {
+internal static error processSettingsNoWrite⁔(/*this*/ ж<http2clientConnReadLoop> Ꮡrl, ж<http2SettingsFrame> Ꮡf) {
     GoFrame ᒐ = default;
     try {
         ref var rl = ref Ꮡrl.DerefOrNull();
@@ -11251,7 +11299,7 @@ internal static error processSettingsNoWrite(this ж<http2clientConnReadLoop> �
 
         bool seenMaxConcurrentStreams = default;
         var ccʗ3 = cc;
-        var err = f.ForeachSetting(error (http2Setting s) => {
+        var err = f.ForeachSetting([GoFunc("(*http2clientConnReadLoop).processSettingsNoWrite.func1")] error (http2Setting s) => {
             var errΔ1 = s.Valid(); if (errΔ1 != nil) {
                 return errΔ1;
             }
@@ -11313,7 +11361,7 @@ internal static error processSettingsNoWrite(this ж<http2clientConnReadLoop> �
                 // connection can establish to our default.
                 cc.maxConcurrentStreams = http2defaultMaxConcurrentStreams;
             }
-            builtin.close(cc.seenSettingsChan);
+            close(cc.seenSettingsChan);
             cc.seenSettings = true;
         }
 
@@ -11323,7 +11371,7 @@ internal static error processSettingsNoWrite(this ж<http2clientConnReadLoop> �
     finally { ᒐ.Run(); }
 }
 
-internal static error processWindowUpdate(this ж<http2clientConnReadLoop> Ꮡrl, ж<http2WindowUpdateFrame> Ꮡf) {
+internal static error processWindowUpdate⁔(/*this*/ ж<http2clientConnReadLoop> Ꮡrl, ж<http2WindowUpdateFrame> Ꮡf) {
     GoFrame ᒐ = default;
     try {
         ref var rl = ref Ꮡrl.DerefOrNull();
@@ -11363,7 +11411,7 @@ internal static error processWindowUpdate(this ж<http2clientConnReadLoop> Ꮡrl
     finally { ᒐ.Run(); }
 }
 
-internal static error processResetStream(this ж<http2clientConnReadLoop> Ꮡrl, ж<http2RSTStreamFrame> Ꮡf) {
+internal static error processResetStream⁔(/*this*/ ж<http2clientConnReadLoop> Ꮡrl, ж<http2RSTStreamFrame> Ꮡf) {
     ref var rl = ref Ꮡrl.DerefOrNull();
     ref var f = ref Ꮡf.DerefOrNull();
 
@@ -11387,7 +11435,7 @@ internal static error processResetStream(this ж<http2clientConnReadLoop> Ꮡrl,
 }
 
 // Ping sends a PING frame to the server and waits for the ack.
-public static partial error Ping(this ж<http2ClientConn> Ꮡcc, context.Context ctx) {
+internal static partial error Ping⁔(/*this*/ ж<http2ClientConn> Ꮡcc, context.Context ctx) {
     ref var cc = ref Ꮡcc.DerefOrNull();
 
     var c = new channel<EmptyStruct>(0);
@@ -11410,32 +11458,32 @@ public static partial error Ping(this ж<http2ClientConn> Ꮡcc, context.Context
     var errc = new channel<EmptyStruct>(0);
     var errcʗ1 = errc;
     var pʗ1 = p;
-    goǃ(() => {
+    goǃ([GoFunc("(*http2ClientConn).Ping.func1")] () => {
         GoFrame ᒐ = default;
         try {
             Ꮡcc.Value.wmu.Lock();
             defer(Ꮡcc.Ꮡwmu.Unlock, ref ᒐ);
             ᏑpingError.ValueSlot = Ꮡcc.Value.fr.WritePing(false, pʗ1); if (ᏑpingError.ValueSlot != nil) {
-                builtin.close(errcʗ1);
+                close(errcʗ1);
                 return;
             }
             ᏑpingError.ValueSlot = Ꮡcc.Value.bw.Flush(); if (ᏑpingError.ValueSlot != nil) {
-                builtin.close(errcʗ1);
+                close(errcʗ1);
                 return;
             }
         }
         catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
         finally { ᒐ.Run(); }
     });
-    var selᴛ84 = c;
-    var selᴛ85 = errc;
+    var cᴛ1 = c;
+    var errcᴛ1 = errc;
     var selᴛ86 = ctx.Done();
     var selᴛ87 = cc.readerDone;
-    switch (select(ᐸꟷ(selᴛ84, ꓸꓸꓸ), ᐸꟷ(selᴛ85, ꓸꓸꓸ), ᐸꟷ(selᴛ86, ꓸꓸꓸ), ᐸꟷ(selᴛ87, ꓸꓸꓸ))) {
-    case 0 when selᴛ84.ꟷᐳ(out _): {
+    switch (select(ᐸꟷ(cᴛ1, ꓸꓸꓸ), ᐸꟷ(errcᴛ1, ꓸꓸꓸ), ᐸꟷ(selᴛ86, ꓸꓸꓸ), ᐸꟷ(selᴛ87, ꓸꓸꓸ))) {
+    case 0 when cᴛ1.ꟷᐳ(out _): {
         return default;
     }
-    case 1 when selᴛ85.ꟷᐳ(out _): {
+    case 1 when errcᴛ1.ꟷᐳ(out _): {
         return pingError;
     }
     case 2 when selᴛ86.ꟷᐳ(out _): {
@@ -11448,7 +11496,7 @@ public static partial error Ping(this ж<http2ClientConn> Ꮡcc, context.Context
     return default;
 }
 
-internal static error processPing(this ж<http2clientConnReadLoop> Ꮡrl, ж<http2PingFrame> Ꮡf) {
+internal static error processPing⁔(/*this*/ ж<http2clientConnReadLoop> Ꮡrl, ж<http2PingFrame> Ꮡf) {
     GoFrame ᒐ = default;
     try {
         ref var rl = ref Ꮡrl.DerefOrNull();
@@ -11463,7 +11511,7 @@ internal static error processPing(this ж<http2clientConnReadLoop> Ꮡrl, ж<htt
             defer(ccʗ2.Ꮡmu.Unlock, ref ᒐ);
             // If ack, notify listener if any
             var (c, ok) = ccΔ1.pings[f.Data, ꟷ]; if (ok) {
-                builtin.close(c);
+                close(c);
                 delete(ccΔ1.pings, f.Data);
             }
             if (ccΔ1.pendingResets > 0) {
@@ -11487,7 +11535,7 @@ internal static error processPing(this ж<http2clientConnReadLoop> Ꮡrl, ж<htt
     finally { ᒐ.Run(); }
 }
 
-internal static error processPushPromise(this ref http2clientConnReadLoop rl, ж<http2PushPromiseFrame> f) {
+internal static error processPushPromise⁔(/*this*/ ref http2clientConnReadLoop rl, ж<http2PushPromiseFrame> f) {
     // We told the peer we don't want them.
     // Spec says:
     // "PUSH_PROMISE MUST NOT be sent if the SETTINGS_ENABLE_PUSH
@@ -11500,7 +11548,7 @@ internal static error processPushPromise(this ref http2clientConnReadLoop rl, ж
 
 // writeStreamReset sends a RST_STREAM frame.
 // When ping is true, it also sends a PING frame with a random payload.
-internal static void writeStreamReset(this ж<http2ClientConn> Ꮡcc, uint32 streamID, http2ErrCode code, bool ping, error err) {
+internal static void writeStreamReset⁔(/*this*/ ж<http2ClientConn> Ꮡcc, uint32 streamID, http2ErrCode code, bool ping, error err) {
     ref var cc = ref Ꮡcc.DerefOrNull();
 
     // TODO: map err to more interesting error codes, once the
@@ -11521,28 +11569,28 @@ internal static void writeStreamReset(this ж<http2ClientConn> Ꮡcc, uint32 str
 internal static error http2errResponseHeaderListSize = errors.New("http2: response header list larger than advertised limit");
 internal static error http2errRequestHeaderListSize = httpcommon.ErrRequestHeaderListSize;
 
-internal static void logf(this ref http2ClientConn cc, @string format, params ꓸꓸꓸany argsʗp) {
-    var args = argsʗp.sslice();
+internal static void logf⁔(/*this*/ ref http2ClientConn cc, @string format, params ꓸꓸꓸany argsʗp) {
+    var args = argsʗp;
 
     cc.t.logf(format, args.ꓸꓸꓸ);
 }
 
-internal static void vlogf(this ref http2ClientConn cc, @string format, params ꓸꓸꓸany argsʗp) {
-    var args = argsʗp.sslice();
+internal static void vlogf⁔(/*this*/ ref http2ClientConn cc, @string format, params ꓸꓸꓸany argsʗp) {
+    var args = argsʗp;
 
     cc.t.vlogf(format, args.ꓸꓸꓸ);
 }
 
-internal static void vlogf(this ref http2Transport t, @string format, params ꓸꓸꓸany argsʗp) {
-    var args = argsʗp.sslice();
+internal static void vlogf⁔(/*this*/ ref http2Transport t, @string format, params ꓸꓸꓸany argsʗp) {
+    var args = argsʗp;
 
     if (http2VerboseLogs) {
         t.logf(format, args.ꓸꓸꓸ);
     }
 }
 
-internal static void logf(this ref http2Transport t, @string format, params ꓸꓸꓸany argsʗp) {
-    var args = argsʗp.sslice();
+internal static void logf⁔(/*this*/ ref http2Transport t, @string format, params ꓸꓸꓸany argsʗp) {
+    var args = argsʗp;
 
     log.Printf(format, args.ꓸꓸꓸ);
 }
@@ -11552,16 +11600,16 @@ internal static io.ReadCloser http2noBody = new http2noBodyReader();
 partial struct http2noBodyReader {
 }
 
-internal static error Close(this http2noBodyReader _) { return default; }
+internal static error Close⁔(/*this*/ http2noBodyReader _) { return default; }
 
-internal static (nint, error) Read(this http2noBodyReader _Δp0, slice<byte> _Δp1) { return (0, io.EOF); }
+internal static (nint, error) Read⁔(/*this*/ http2noBodyReader _Δp0, slice<byte> _Δp1) { return (0, io.EOF); }
 
 partial struct http2missingBody {
 }
 
-internal static error Close(this http2missingBody _) { return default; }
+internal static error Close⁔(/*this*/ http2missingBody _) { return default; }
 
-internal static (nint, error) Read(this http2missingBody _Δp0, slice<byte> _Δp1) { return (0, io.ErrUnexpectedEOF); }
+internal static (nint, error) Read⁔(/*this*/ http2missingBody _Δp0, slice<byte> _Δp1) { return (0, io.ErrUnexpectedEOF); }
 
 internal static bool http2strSliceContains(slice<@string> ss, @string s) {
     foreach (var (_, v) in range(ss)) {
@@ -11576,9 +11624,9 @@ partial struct http2erringRoundTripper {
     internal error err;
 }
 
-internal static error RoundTripErr(this http2erringRoundTripper rt) { return rt.err; }
+internal static error RoundTripErr⁔(/*this*/ http2erringRoundTripper rt) { return rt.err; }
 
-internal static (ж<Response>, error) RoundTrip(this http2erringRoundTripper rt, ж<Request> _) { return (default, rt.err); }
+internal static (ж<Response>, error) RoundTrip⁔(/*this*/ http2erringRoundTripper rt, ж<Request> _) { return (default, rt.err); }
 
 internal static error http2errConcurrentReadOnResBody = errors.New("http2: concurrent read on response body");
 
@@ -11597,11 +11645,11 @@ partial struct http2gzipReader {
 partial struct http2eofReader {
 }
 
-internal static (nint, error) Read(this http2eofReader _Δp0, slice<byte> _Δp1) { return (0, io.EOF); }
+internal static (nint, error) Read⁔(/*this*/ http2eofReader _Δp0, slice<byte> _Δp1) { return (0, io.EOF); }
 
-internal static (byte, error) ReadByte(this http2eofReader _) { return (0, io.EOF); }
+internal static (byte, error) ReadByte⁔(/*this*/ http2eofReader _) { return (0, io.EOF); }
 
-internal static readonly ж<sync.Pool> Ꮡhttp2gzipPool = new StaticBox<sync.Pool>(new sync.Pool(New: () => @new<gzip.Reader>()));
+internal static readonly ж<sync.Pool> Ꮡhttp2gzipPool = new StaticBox<sync.Pool>(new sync.Pool(New: [GoFunc("init.func14")] () => @new<gzip.Reader>()));
 internal static ref sync.Pool http2gzipPool => ref ((StaticBox<sync.Pool>)Ꮡhttp2gzipPool).ValueSlot;
 
 // gzipPoolGet gets a gzip.Reader from the pool and resets it to read from r.
@@ -11627,7 +11675,7 @@ internal static void http2gzipPoolPut(ж<gzip.Reader> Ꮡzr) {
 
 // acquire returns a gzip.Reader for reading response body.
 // The reader must be released after use.
-internal static (ж<gzip.Reader>, error) acquire(this ж<http2gzipReader> Ꮡgz) {
+internal static (ж<gzip.Reader>, error) acquire⁔(/*this*/ ж<http2gzipReader> Ꮡgz) {
     GoFrame ᒐ = default;
     bool ᒐd1 = false;
     try {
@@ -11653,7 +11701,7 @@ internal static (ж<gzip.Reader>, error) acquire(this ж<http2gzipReader> Ꮡgz)
 }
 
 // release returns the gzip.Reader to the pool if Close was called during Read.
-internal static void release(this ж<http2gzipReader> Ꮡgz, ж<gzip.Reader> Ꮡzr) {
+internal static void release⁔(/*this*/ ж<http2gzipReader> Ꮡgz, ж<gzip.Reader> Ꮡzr) {
     GoFrame ᒐ = default;
     bool ᒐd1 = false;
     try {
@@ -11674,7 +11722,7 @@ internal static void release(this ж<http2gzipReader> Ꮡgz, ж<gzip.Reader> Ꮡ
 
 // close returns the gzip.Reader to the pool immediately or
 // signals release to do so after Read completes.
-internal static void close(this ж<http2gzipReader> Ꮡgz) {
+internal static void close⁔(/*this*/ ж<http2gzipReader> Ꮡgz) {
     GoFrame ᒐ = default;
     bool ᒐd1 = false;
     try {
@@ -11692,7 +11740,7 @@ internal static void close(this ж<http2gzipReader> Ꮡgz) {
     finally { if (ᒐd1) Ꮡgz.DerefOrNull().mu.Unlock(); ᒐ.Run(); }
 }
 
-internal static (nint n, error err) Read(this ж<http2gzipReader> Ꮡgz, slice<byte> p) {
+internal static (nint n, error err) Read⁔(/*this*/ ж<http2gzipReader> Ꮡgz, slice<byte> p) {
     nint n = default;
     error err = default;
     GoFrame ᒐ = default;
@@ -11710,7 +11758,7 @@ internal static (nint n, error err) Read(this ж<http2gzipReader> Ꮡgz, slice<b
     ᒐdone: return (n, err);
 }
 
-internal static error Close(this ж<http2gzipReader> Ꮡgz) {
+internal static error Close⁔(/*this*/ ж<http2gzipReader> Ꮡgz) {
     ref var gz = ref Ꮡgz.DerefOrNull();
 
     Ꮡgz.close();
@@ -11722,7 +11770,7 @@ partial struct http2errorReader {
     internal error err;
 }
 
-internal static (nint, error) Read(this http2errorReader r, slice<byte> p) { return (0, r.err); }
+internal static (nint, error) Read⁔(/*this*/ http2errorReader r, slice<byte> p) { return (0, r.err); }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string closeˢ => ref closeˢᵇ;
@@ -11740,7 +11788,7 @@ internal static error /*err*/ http2registerHTTPSProtocol(ж<Transport> t, http2n
     error err = default;
     GoFrame ᒐ = default;
     try {
-        defer(() => {
+        defer([GoFunc("http2registerHTTPSProtocol.func1")] () => {
             var e = recover(); if (e != nil) {
                 err = fmt.Errorf("%v"u8, e);
             }
@@ -11765,7 +11813,7 @@ partial struct http2noDialH2RoundTripper {
     /*embed*/ internal ж<http2Transport> http2Transport;
 }
 
-internal static (ж<Response>, error) RoundTrip(this http2noDialH2RoundTripper rt, ж<Request> req) {
+internal static (ж<Response>, error) RoundTrip⁔(/*this*/ http2noDialH2RoundTripper rt, ж<Request> req) {
     var (res, err) = rt.http2Transport.RoundTrip(req);
     if (http2isNoCachedConnError(err)) {
         return (default, ErrSkipAltProtocol);
@@ -11773,7 +11821,7 @@ internal static (ж<Response>, error) RoundTrip(this http2noDialH2RoundTripper r
     return (res, err);
 }
 
-internal static (RoundTripper, error) NewClientConn(this http2noDialH2RoundTripper rt, net.Conn conn, Action internalStateHook) {
+internal static (RoundTripper, error) NewClientConn⁔(/*this*/ http2noDialH2RoundTripper rt, net.Conn conn, Action internalStateHook) {
     var tr = rt.http2Transport;
     var (cc, err) = tr.newClientConn(conn, tr.disableKeepAlives(), internalStateHook);
     if (err != nil) {
@@ -11793,11 +11841,11 @@ partial struct http2netHTTPClientConn {
     internal ж<http2ClientConn> cc;
 }
 
-internal static (ж<Response>, error) RoundTrip(this http2netHTTPClientConn cc, ж<Request> req) {
+internal static (ж<Response>, error) RoundTrip⁔(/*this*/ http2netHTTPClientConn cc, ж<Request> req) {
     return cc.cc.RoundTrip(req);
 }
 
-internal static error Close(this http2netHTTPClientConn cc) {
+internal static error Close⁔(/*this*/ http2netHTTPClientConn cc) {
     return cc.cc.Close();
 }
 
@@ -11805,7 +11853,7 @@ internal static error Close(this http2netHTTPClientConn cc) {
 internal static ref readonly @string connectionClosedˢ => ref connectionClosedˢᵇ;
 private static readonly @string connectionClosedˢᵇ = "connection closed"u8;
 
-internal static error Err(this http2netHTTPClientConn cc) {
+internal static error Err⁔(/*this*/ http2netHTTPClientConn cc) {
     GoFrame ᒐ = default;
     try {
         cc.cc.Ꮡmu.Lock();
@@ -11820,7 +11868,7 @@ internal static error Err(this http2netHTTPClientConn cc) {
     finally { ᒐ.Run(); }
 }
 
-internal static error Reserve(this http2netHTTPClientConn cc) {
+internal static error Reserve⁔(/*this*/ http2netHTTPClientConn cc) {
     GoFrame ᒐ = default;
     try {
         var ccʗ1 = cc;
@@ -11838,7 +11886,7 @@ internal static error Reserve(this http2netHTTPClientConn cc) {
     finally { ᒐ.Run(); }
 }
 
-internal static void Release(this http2netHTTPClientConn cc) {
+internal static void Release⁔(/*this*/ http2netHTTPClientConn cc) {
     GoFrame ᒐ = default;
     try {
         var ccʗ1 = cc;
@@ -11858,7 +11906,7 @@ internal static void Release(this http2netHTTPClientConn cc) {
     finally { ᒐ.Run(); }
 }
 
-internal static nint Available(this http2netHTTPClientConn cc) {
+internal static nint Available⁔(/*this*/ http2netHTTPClientConn cc) {
     GoFrame ᒐ = default;
     try {
         cc.cc.Ꮡmu.Lock();
@@ -11870,7 +11918,7 @@ internal static nint Available(this http2netHTTPClientConn cc) {
     finally { ᒐ.Run(); }
 }
 
-internal static nint InFlight(this http2netHTTPClientConn cc) {
+internal static nint InFlight⁔(/*this*/ http2netHTTPClientConn cc) {
     GoFrame ᒐ = default;
     try {
         cc.cc.Ꮡmu.Lock();
@@ -11882,13 +11930,13 @@ internal static nint InFlight(this http2netHTTPClientConn cc) {
     finally { ᒐ.Run(); }
 }
 
-internal static void maybeCallStateHook(this ref http2ClientConn cc) {
+internal static void maybeCallStateHook⁔(/*this*/ ref http2ClientConn cc) {
     if (cc.internalStateHook != nil) {
         cc.internalStateHook();
     }
 }
 
-internal static time.Duration idleConnTimeout(this ref http2Transport t) {
+internal static time.Duration idleConnTimeout⁔(/*this*/ ref http2Transport t) {
     // to keep things backwards compatible, we use non-zero values of
     // IdleConnTimeout, followed by using the IdleConnTimeout on the underlying
     // http1 transport, followed by 0
@@ -11924,7 +11972,7 @@ internal static void http2traceGotConn(ж<Request> Ꮡreq, ж<http2ClientConn> �
     var ci = new httptrace.GotConnInfo(Conn: cc.tconn);
     ci.Reused = reused;
     cc.mu.Lock();
-    ci.WasIdle = builtin.len(cc.streams) == 0 && reused;
+    ci.WasIdle = len(cc.streams) == 0 && reused;
     if (ci.WasIdle && !cc.lastActive.IsZero()) {
         ci.IdleTime = time.Since(cc.lastActive);
     }
@@ -11984,7 +12032,7 @@ internal static Func<nint, textproto.MIMEHeader, error> http2traceGot1xxResponse
 
 // dialTLSWithContext uses tls.Dialer, added in Go 1.15, to open a TLS
 // connection.
-internal static (ж<tls.Conn>, error) dialTLSWithContext(this ref http2Transport t, context.Context ctx, @string network, @string addr, ж<tls.Config> cfg) {
+internal static (ж<tls.Conn>, error) dialTLSWithContext⁔(/*this*/ ref http2Transport t, context.Context ctx, @string network, @string addr, ж<tls.Config> cfg) {
     var dialer = Ꮡ(new tls.Dialer(
         Config: cfg
     ));
@@ -12078,20 +12126,20 @@ internal static bool http2writeEndsStream(http2writeFramer w) {
 partial struct http2flushFrameWriter {
 }
 
-internal static error writeFrame(this http2flushFrameWriter _, http2writeContext ctx) {
+internal static error writeFrame⁔(/*this*/ http2flushFrameWriter _, http2writeContext ctx) {
     return ctx.Flush();
 }
 
-internal static bool staysWithinBuffer(this http2flushFrameWriter _, nint max) { return false; }
+internal static bool staysWithinBuffer⁔(/*this*/ http2flushFrameWriter _, nint max) { return false; }
 
 partial struct http2writeSettings /*[]http2Setting*/;
 
-internal static bool staysWithinBuffer(this http2writeSettings s, nint max) {
+internal static bool staysWithinBuffer⁔(/*this*/ http2writeSettings s, nint max) {
     const nint settingSize = 6; // uint16 + uint32
-    return (nint)http2frameHeaderLen + settingSize * builtin.len(s) <= max;
+    return (nint)http2frameHeaderLen + settingSize * len(s) <= max;
 }
 
-internal static error writeFrame(this http2writeSettings s, http2writeContext ctx) {
+internal static error writeFrame⁔(/*this*/ http2writeSettings s, http2writeContext ctx) {
     return ctx.Framer().WriteSettings(((slice<http2Setting>)s).ꓸꓸꓸ);
 }
 
@@ -12100,13 +12148,13 @@ partial struct http2writeGoAway {
     internal http2ErrCode code;
 }
 
-internal static error writeFrame(this ref http2writeGoAway p, http2writeContext ctx) {
+internal static error writeFrame⁔(/*this*/ ref http2writeGoAway p, http2writeContext ctx) {
     var err = ctx.Framer().WriteGoAway(p.maxStreamID, p.code, default);
     ctx.Flush(); // ignore error: we're hanging up on them anyway
     return err;
 }
 
-internal static bool staysWithinBuffer(this ref http2writeGoAway _, nint max) { return false; } // flushes
+internal static bool staysWithinBuffer⁔(/*this*/ ref http2writeGoAway _, nint max) { return false; } // flushes
 
 partial struct http2writeData {
     internal uint32 streamID;
@@ -12114,16 +12162,16 @@ partial struct http2writeData {
     internal bool endStream;
 }
 
-internal static @string String(this ref http2writeData w) {
-    return fmt.Sprintf("writeData(stream=%d, p=%d, endStream=%v)"u8, w.streamID, builtin.len(w.p), w.endStream);
+internal static @string String⁔(/*this*/ ref http2writeData w) {
+    return fmt.Sprintf("writeData(stream=%d, p=%d, endStream=%v)"u8, w.streamID, len(w.p), w.endStream);
 }
 
-internal static error writeFrame(this ref http2writeData w, http2writeContext ctx) {
+internal static error writeFrame⁔(/*this*/ ref http2writeData w, http2writeContext ctx) {
     return ctx.Framer().WriteData(w.streamID, w.endStream, w.p);
 }
 
-internal static bool staysWithinBuffer(this ref http2writeData w, nint max) {
-    return (nint)http2frameHeaderLen + builtin.len(w.p) <= max;
+internal static bool staysWithinBuffer⁔(/*this*/ ref http2writeData w, nint max) {
+    return (nint)http2frameHeaderLen + len(w.p) <= max;
 }
 
 // handlerPanicRST is the message sent from handler goroutines when
@@ -12132,54 +12180,54 @@ partial struct http2handlerPanicRST {
     public uint32 StreamID;
 }
 
-internal static error writeFrame(this http2handlerPanicRST hp, http2writeContext ctx) {
+internal static error writeFrame⁔(/*this*/ http2handlerPanicRST hp, http2writeContext ctx) {
     return ctx.Framer().WriteRSTStream(hp.StreamID, http2ErrCodeInternal);
 }
 
-internal static bool staysWithinBuffer(this http2handlerPanicRST hp, nint max) { return (nint)(http2frameHeaderLen + 4) <= max; }
+internal static bool staysWithinBuffer⁔(/*this*/ http2handlerPanicRST hp, nint max) { return (nint)(http2frameHeaderLen + 4) <= max; }
 
-internal static error writeFrame(this http2StreamError se, http2writeContext ctx) {
+internal static error writeFrame⁔(/*this*/ http2StreamError se, http2writeContext ctx) {
     return ctx.Framer().WriteRSTStream(se.StreamID, se.Code);
 }
 
-internal static bool staysWithinBuffer(this http2StreamError se, nint max) { return (nint)(http2frameHeaderLen + 4) <= max; }
+internal static bool staysWithinBuffer⁔(/*this*/ http2StreamError se, nint max) { return (nint)(http2frameHeaderLen + 4) <= max; }
 
 partial struct http2writePing {
     internal array<byte> data = new(8);
 }
 
-internal static error writeFrame(this http2writePing w, http2writeContext ctx) {
+internal static error writeFrame⁔(/*this*/ http2writePing w, http2writeContext ctx) {
     w = w.ΔClone();
 
     return ctx.Framer().WritePing(false, w.data);
 }
 
-internal static bool staysWithinBuffer(this http2writePing w, nint max) {
+internal static bool staysWithinBuffer⁔(/*this*/ http2writePing w, nint max) {
     w = w.ΔClone();
 
-    return (nint)((nint)http2frameHeaderLen + builtin.len(w.data)) <= max;
+    return (nint)((nint)http2frameHeaderLen + len(w.data)) <= max;
 }
 
 partial struct http2writePingAck {
     internal ж<http2PingFrame> pf;
 }
 
-internal static error writeFrame(this http2writePingAck w, http2writeContext ctx) {
+internal static error writeFrame⁔(/*this*/ http2writePingAck w, http2writeContext ctx) {
     return ctx.Framer().WritePing(true, w.pf.Data);
 }
 
-internal static bool staysWithinBuffer(this http2writePingAck w, nint max) {
-    return (nint)((nint)http2frameHeaderLen + builtin.len(w.pf.Data)) <= max;
+internal static bool staysWithinBuffer⁔(/*this*/ http2writePingAck w, nint max) {
+    return (nint)((nint)http2frameHeaderLen + len(w.pf.Data)) <= max;
 }
 
 partial struct http2writeSettingsAck {
 }
 
-internal static error writeFrame(this http2writeSettingsAck _, http2writeContext ctx) {
+internal static error writeFrame⁔(/*this*/ http2writeSettingsAck _, http2writeContext ctx) {
     return ctx.Framer().WriteSettingsAck();
 }
 
-internal static bool staysWithinBuffer(this http2writeSettingsAck _, nint max) { return http2frameHeaderLen <= max; }
+internal static bool staysWithinBuffer⁔(/*this*/ http2writeSettingsAck _, nint max) { return http2frameHeaderLen <= max; }
 
 // splitHeaderBlock splits headerBlock into fragments so that each fragment fits
 // in a single frame, then calls fn for each fragment. firstFrag/lastFrag are true
@@ -12194,13 +12242,13 @@ internal static error http2splitHeaderBlock(http2writeContext ctx, slice<byte> h
     const nint maxFrameSize = 16384;
 
     var first = true;
-    while (builtin.len(headerBlock) > 0) {
+    while (len(headerBlock) > 0) {
         var frag = headerBlock;
-        if (builtin.len(frag) > maxFrameSize) {
+        if (len(frag) > maxFrameSize) {
             frag = frag[..(int)(maxFrameSize)];
         }
-        headerBlock = headerBlock.slice(builtin.len(frag));
-        var err = fn(ctx, frag, first, builtin.len(headerBlock) == 0); if (err != nil) {
+        headerBlock = headerBlock.slice(len(frag));
+        var err = fn(ctx, frag, first, len(headerBlock) == 0); if (err != nil) {
             return err;
         }
         first = false;
@@ -12213,7 +12261,7 @@ internal static error http2splitHeaderBlock(http2writeContext ctx, slice<byte> h
 partial struct http2writeResHeaders {
     internal uint32 streamID;
     internal nint httpResCode;        // 0 means no ":status" line
-    internal ΔHeader h;               // may be nil
+    internal Header h;                // may be nil
     internal slice<@string> trailers; // if non-nil, which keys of h to write. nil means all.
     internal bool endStream;
     internal @string date;
@@ -12228,7 +12276,7 @@ internal static void http2encKV(ж<hpack.Encoder> enc, @string k, @string v) {
     enc.WriteField(new hpack.HeaderField(Name: k, Value: v));
 }
 
-internal static bool staysWithinBuffer(this ref http2writeResHeaders w, nint max) {
+internal static bool staysWithinBuffer⁔(/*this*/ ref http2writeResHeaders w, nint max) {
     // TODO: this is a common one. It'd be nice to return true
     // here and get into the fast path if we could be clever and
     // calculate the size fast enough, or at least a conservative
@@ -12247,7 +12295,7 @@ private static readonly @string contentTypeˢ2ᵇ = "content-type"u8;
 internal static ref readonly @string dateˢ2 => ref dateˢ2ᵇ;
 private static readonly @string dateˢ2ᵇ = "date"u8;
 
-internal static error writeFrame(this ж<http2writeResHeaders> Ꮡw, http2writeContext ctx) {
+internal static error writeFrame⁔(/*this*/ ж<http2writeResHeaders> Ꮡw, http2writeContext ctx) {
     ref var w = ref Ꮡw.DerefOrNull();
 
     var (enc, buf) = ctx.HeaderEncoder();
@@ -12270,14 +12318,14 @@ internal static error writeFrame(this ж<http2writeResHeaders> Ꮡw, http2writeC
     }
 
     var headerBlock = buf.Bytes();
-    if (builtin.len(headerBlock) == 0 && w.trailers == nil) {
+    if (len(headerBlock) == 0 && w.trailers == nil) {
         throw panic("unexpected empty hpack");
     }
 
     return http2splitHeaderBlock(ctx, headerBlock, Ꮡw.writeHeaderBlock);
 }
 
-internal static error writeHeaderBlock(this ref http2writeResHeaders w, http2writeContext ctx, slice<byte> frag, bool firstFrag, bool lastFrag) {
+internal static error writeHeaderBlock⁔(/*this*/ ref http2writeResHeaders w, http2writeContext ctx, slice<byte> frag, bool firstFrag, bool lastFrag) {
     if (firstFrag) {
         return ctx.Framer().WriteHeaders(new http2HeadersFrameParam(
             StreamID: w.streamID,
@@ -12295,14 +12343,14 @@ partial struct http2writePushPromise {
     internal uint32 streamID; // pusher stream
     internal @string method;  // for :method
     internal ж<url.URL> url;  // for :scheme, :authority, :path
-    internal ΔHeader h;
+    internal Header h;
     // Creates an ID for a pushed stream. This runs on serveG just before
     // the frame is written. The returned ID is copied to promisedID.
     internal Func<(uint32, error)> allocatePromisedID;
     internal uint32 promisedID;
 }
 
-internal static bool staysWithinBuffer(this ref http2writePushPromise w, nint max) {
+internal static bool staysWithinBuffer⁔(/*this*/ ref http2writePushPromise w, nint max) {
     // TODO: see writeResHeaders.staysWithinBuffer
     return false;
 }
@@ -12317,7 +12365,7 @@ private static readonly @string authorityˢ2ᵇ = ":authority"u8;
 internal static ref readonly @string pathˢ3 => ref pathˢ3ᵇ;
 private static readonly @string pathˢ3ᵇ = ":path"u8;
 
-internal static error writeFrame(this ж<http2writePushPromise> Ꮡw, http2writeContext ctx) {
+internal static error writeFrame⁔(/*this*/ ж<http2writePushPromise> Ꮡw, http2writeContext ctx) {
     ref var w = ref Ꮡw.DerefOrNull();
 
     var (enc, buf) = ctx.HeaderEncoder();
@@ -12330,14 +12378,14 @@ internal static error writeFrame(this ж<http2writePushPromise> Ꮡw, http2write
     http2encodeHeaders(enc, w.h, default);
 
     var headerBlock = buf.Bytes();
-    if (builtin.len(headerBlock) == 0) {
+    if (len(headerBlock) == 0) {
         throw panic("unexpected empty hpack");
     }
 
     return http2splitHeaderBlock(ctx, headerBlock, Ꮡw.writeHeaderBlock);
 }
 
-internal static error writeHeaderBlock(this ref http2writePushPromise w, http2writeContext ctx, slice<byte> frag, bool firstFrag, bool lastFrag) {
+internal static error writeHeaderBlock⁔(/*this*/ ref http2writePushPromise w, http2writeContext ctx, slice<byte> frag, bool firstFrag, bool lastFrag) {
     if (firstFrag) {
         return ctx.Framer().WritePushPromise(new http2PushPromiseParam(
             StreamID: w.streamID,
@@ -12354,7 +12402,7 @@ partial struct http2write100ContinueHeadersFrame {
     internal uint32 streamID;
 }
 
-internal static error writeFrame(this http2write100ContinueHeadersFrame w, http2writeContext ctx) {
+internal static error writeFrame⁔(/*this*/ http2write100ContinueHeadersFrame w, http2writeContext ctx) {
     var (enc, buf) = ctx.HeaderEncoder();
     buf.Reset();
     http2encKV(enc, statusˢ2, "100");
@@ -12366,9 +12414,9 @@ internal static error writeFrame(this http2write100ContinueHeadersFrame w, http2
     ));
 }
 
-internal static bool staysWithinBuffer(this http2write100ContinueHeadersFrame w, nint max) {
+internal static bool staysWithinBuffer⁔(/*this*/ http2write100ContinueHeadersFrame w, nint max) {
     // Sloppy but conservative:
-    return 9 + 2 * (builtin.len(":status") + builtin.len("100")) <= max;
+    return 9 + 2 * (len(":status") + len("100")) <= max;
 }
 
 partial struct http2writeWindowUpdate {
@@ -12376,15 +12424,15 @@ partial struct http2writeWindowUpdate {
     internal uint32 n;
 }
 
-internal static bool staysWithinBuffer(this http2writeWindowUpdate wu, nint max) { return (nint)(http2frameHeaderLen + 4) <= max; }
+internal static bool staysWithinBuffer⁔(/*this*/ http2writeWindowUpdate wu, nint max) { return (nint)(http2frameHeaderLen + 4) <= max; }
 
-internal static error writeFrame(this http2writeWindowUpdate wu, http2writeContext ctx) {
+internal static error writeFrame⁔(/*this*/ http2writeWindowUpdate wu, http2writeContext ctx) {
     return ctx.Framer().WriteWindowUpdate(wu.streamID, wu.n);
 }
 
 // encodeHeaders encodes an http.Header. If keys is not nil, then (k, h[k])
 // is encoded only if k is in keys.
-internal static void http2encodeHeaders(ж<hpack.Encoder> enc, ΔHeader h, slice<@string> keys) {
+internal static void http2encodeHeaders(ж<hpack.Encoder> enc, Header h, slice<@string> keys) {
     GoFrame ᒐ = default;
     try {
         if (keys == nil) {
@@ -12482,7 +12530,7 @@ public partial struct http2FrameWriteRequest {
 
 // StreamID returns the id of the stream this frame will be written to.
 // 0 is used for non-stream frames such as PING and SETTINGS.
-public static uint32 StreamID(this http2FrameWriteRequest wr) {
+internal static uint32 StreamID⁔(/*this*/ http2FrameWriteRequest wr) {
     if (wr.stream == nil) {
         var (se, ok) = wr.write._<http2StreamError>(ᐧ); if (ok) {
             // (*serverConn).resetStream doesn't set
@@ -12498,15 +12546,15 @@ public static uint32 StreamID(this http2FrameWriteRequest wr) {
 
 // isControl reports whether wr is a control frame for MaxQueuedControlFrames
 // purposes. That includes non-stream frames and RST_STREAM frames.
-internal static bool isControl(this http2FrameWriteRequest wr) {
+internal static bool isControl⁔(/*this*/ http2FrameWriteRequest wr) {
     return wr.stream == nil;
 }
 
 // DataSize returns the number of flow control bytes that must be consumed
 // to write this entire frame. This is 0 for non-DATA frames.
-public static nint DataSize(this http2FrameWriteRequest wr) {
+internal static nint DataSize⁔(/*this*/ http2FrameWriteRequest wr) {
     var (wd, ok) = wr.write._<ж<http2writeData>>(ᐧ); if (ok) {
-        return builtin.len(wd.p);
+        return len(wd.p);
     }
     return 0;
 }
@@ -12521,12 +12569,12 @@ public static nint DataSize(this http2FrameWriteRequest wr) {
 // returns (consumed, rest, 2), where 'consumed' contains the consumed bytes and
 // 'rest' contains the remaining bytes. The consumed bytes are deducted from the
 // underlying stream's flow control budget.
-public static (http2FrameWriteRequest, http2FrameWriteRequest, nint) Consume(this http2FrameWriteRequest wr, int32 n) {
+internal static (http2FrameWriteRequest, http2FrameWriteRequest, nint) Consume⁔(/*this*/ http2FrameWriteRequest wr, int32 n) {
     http2FrameWriteRequest empty = default;
 
     // Non-DATA frames are always consumed whole.
     var (wd, ok) = wr.write._<ж<http2writeData>>(ᐧ);
-    if (!ok || builtin.len(wd.p) == 0) {
+    if (!ok || len(wd.p) == 0) {
         return (wr, empty, 1);
     }
 
@@ -12542,7 +12590,7 @@ public static (http2FrameWriteRequest, http2FrameWriteRequest, nint) Consume(thi
     if (allowed <= 0) {
         return (empty, empty, 0);
     }
-    if (builtin.len(wd.p) > (nint)allowed) {
+    if (len(wd.p) > (nint)allowed) {
         wr.stream.Ꮡflow.take(allowed);
         var consumed = new http2FrameWriteRequest(
             stream: wr.stream,
@@ -12572,12 +12620,12 @@ public static (http2FrameWriteRequest, http2FrameWriteRequest, nint) Consume(thi
 
     // The frame is consumed whole.
     // NB: This cast cannot overflow because allowed is <= math.MaxInt32.
-    wr.stream.Ꮡflow.take((int32)builtin.len(wd.p));
+    wr.stream.Ꮡflow.take((int32)len(wd.p));
     return (wr, empty, 1);
 }
 
 // String is for debugging only.
-public static @string String(this http2FrameWriteRequest wr) {
+internal static @string String⁔(/*this*/ http2FrameWriteRequest wr) {
     @string des = default;
     var (s, ok) = wr.write._<fmt.Stringer>(ᐧ); if (ok) {
         des = s.String();
@@ -12589,12 +12637,12 @@ public static @string String(this http2FrameWriteRequest wr) {
 
 // replyToWriter sends err to wr.done and panics if the send must block
 // This does nothing if wr.done is nil.
-internal static void replyToWriter(this ref http2FrameWriteRequest wr, error err) {
+internal static void replyToWriter⁔(/*this*/ ref http2FrameWriteRequest wr, error err) {
     if (wr.done == nil) {
         return;
     }
     var selᴛ88 = wr.done.ᐸꟷ(err, ꓸꓸꓸ);
-    switch (trySelect(selᴛ88)) {
+    switch (builtin.trySelect(selᴛ88)) {
     case 0: {
         break;
     }
@@ -12627,19 +12675,19 @@ partial struct http2writeQueue {
     internal ж<http2writeQueue> prev, next;
 }
 
-internal static bool empty(this ref http2writeQueue q) {
-    return (builtin.len(q.currQueue) - q.currPos + builtin.len(q.nextQueue)) == 0;
+internal static bool empty⁔(/*this*/ ref http2writeQueue q) {
+    return (len(q.currQueue) - q.currPos + len(q.nextQueue)) == 0;
 }
 
-internal static void push(this ref http2writeQueue q, http2FrameWriteRequest wr) {
+internal static void push⁔(/*this*/ ref http2writeQueue q, http2FrameWriteRequest wr) {
     q.nextQueue = append(q.nextQueue, wr);
 }
 
-internal static http2FrameWriteRequest shift(this ref http2writeQueue q) {
+internal static http2FrameWriteRequest shift⁔(/*this*/ ref http2writeQueue q) {
     if (q.empty()) {
         throw panic("invalid use of queue");
     }
-    if (q.currPos >= builtin.len(q.currQueue)) {
+    if (q.currPos >= len(q.currQueue)) {
         (q.currQueue, q.currPos, q.nextQueue) = (q.nextQueue, 0, q.currQueue[..0]);
     }
     var wr = q.currQueue[q.currPos];
@@ -12648,11 +12696,11 @@ internal static http2FrameWriteRequest shift(this ref http2writeQueue q) {
     return wr;
 }
 
-internal static ж<http2FrameWriteRequest> peek(this ref http2writeQueue q) {
-    if (q.currPos < builtin.len(q.currQueue)) {
+internal static ж<http2FrameWriteRequest> peek⁔(/*this*/ ref http2writeQueue q) {
+    if (q.currPos < len(q.currQueue)) {
         return Ꮡ(q.currQueue, q.currPos);
     }
-    if (builtin.len(q.nextQueue) > 0) {
+    if (len(q.nextQueue) > 0) {
         return Ꮡ(q.nextQueue, 0);
     }
     return default;
@@ -12662,7 +12710,7 @@ internal static ж<http2FrameWriteRequest> peek(this ref http2writeQueue q) {
 // entirely consumed, it is removed from the queue. If the frame
 // is partially consumed, the frame is kept with the consumed
 // bytes removed. Returns true iff any bytes were consumed.
-internal static (http2FrameWriteRequest, bool) consume(this ref http2writeQueue q, int32 n) {
+internal static (http2FrameWriteRequest, bool) consume⁔(/*this*/ ref http2writeQueue q, int32 n) {
     if (q.empty()) {
         return (new http2FrameWriteRequest(), false);
     }
@@ -12687,13 +12735,13 @@ partial struct http2writeQueuePool /*[]ж<http2writeQueue>*/;
 // put inserts an unused writeQueue into the pool.
 
 // put inserts an unused writeQueue into the pool.
-internal static void put(this ref http2writeQueuePool p, ж<http2writeQueue> Ꮡq) {
+internal static void put⁔(/*this*/ ref http2writeQueuePool p, ж<http2writeQueue> Ꮡq) {
     ref var q = ref Ꮡq.DerefOrNull();
 
-    foreach (var i in range(builtin.len(q.currQueue))) {
+    foreach (var i in range(len(q.currQueue))) {
         q.currQueue[i] = new http2FrameWriteRequest();
     }
-    foreach (var i in range(builtin.len(q.nextQueue))) {
+    foreach (var i in range(len(q.nextQueue))) {
         q.nextQueue[i] = new http2FrameWriteRequest();
     }
     q.currQueue = q.currQueue[..0];
@@ -12703,8 +12751,8 @@ internal static void put(this ref http2writeQueuePool p, ж<http2writeQueue> Ꮡ
 }
 
 // get returns an empty writeQueue.
-internal static ж<http2writeQueue> get(this ref http2writeQueuePool p) {
-    nint ln = builtin.len(p);
+internal static ж<http2writeQueue> get⁔(/*this*/ ref http2writeQueuePool p) {
+    nint ln = len(p);
     if (ln == 0) {
         return @new<http2writeQueue>();
     }
@@ -12808,7 +12856,7 @@ partial struct http2priorityNodeRFC7540 {
     internal ж<http2priorityNodeRFC7540> prev, next; // doubly-linked list of siblings
 }
 
-internal static void setParent(this ж<http2priorityNodeRFC7540> Ꮡn, ж<http2priorityNodeRFC7540> Ꮡparent) {
+internal static void setParent⁔(/*this*/ ж<http2priorityNodeRFC7540> Ꮡn, ж<http2priorityNodeRFC7540> Ꮡparent) {
     ref var n = ref Ꮡn.DerefOrNull();
     ref var parent = ref Ꮡparent.DerefOrNull();
 
@@ -12846,7 +12894,7 @@ internal static void setParent(this ж<http2priorityNodeRFC7540> Ꮡn, ж<http2p
     }
 }
 
-internal static void addBytes(this ж<http2priorityNodeRFC7540> Ꮡn, int64 b) {
+internal static void addBytes⁔(/*this*/ ж<http2priorityNodeRFC7540> Ꮡn, int64 b) {
     ref var n = ref Ꮡn.DerefOrNull();
 
     n.bytes += b;
@@ -12861,7 +12909,7 @@ internal static void addBytes(this ж<http2priorityNodeRFC7540> Ꮡn, int64 b) {
 //
 // f(n, openParent) takes two arguments: the node to visit, n, and a bool that is true
 // if any ancestor p of n is still open (ignoring the root node).
-internal static bool walkReadyInOrder(this ж<http2priorityNodeRFC7540> Ꮡn, bool openParent, ж<slice<ж<http2priorityNodeRFC7540>>> Ꮡtmp, Func<ж<http2priorityNodeRFC7540>, bool, bool> f) {
+internal static bool walkReadyInOrder⁔(/*this*/ ж<http2priorityNodeRFC7540> Ꮡn, bool openParent, ж<slice<ж<http2priorityNodeRFC7540>>> Ꮡtmp, Func<ж<http2priorityNodeRFC7540>, bool, bool> f) {
     ref var n = ref Ꮡn.DerefOrNull();
     ref var tmp = ref Ꮡtmp.DerefOrNull();
 
@@ -12906,7 +12954,7 @@ internal static bool walkReadyInOrder(this ж<http2priorityNodeRFC7540> Ꮡn, bo
         n.kids.setParent(nil);
     }
     sort.Sort((http2sortPriorityNodeSiblingsRFC7540)(tmp));
-    for (nint i = builtin.len(tmp) - 1; i >= 0; i--) {
+    for (nint i = len(tmp) - 1; i >= 0; i--) {
         (tmp)[i].setParent(Ꮡn); // setParent inserts at the head of n.kids
     }
     for (var k = n.kids; k != nil; k = k.next) {
@@ -12919,11 +12967,11 @@ internal static bool walkReadyInOrder(this ж<http2priorityNodeRFC7540> Ꮡn, bo
 
 partial struct http2sortPriorityNodeSiblingsRFC7540 /*[]ж<http2priorityNodeRFC7540>*/;
 
-internal static nint Len(this http2sortPriorityNodeSiblingsRFC7540 z) { return builtin.len(z); }
+internal static nint Len⁔(/*this*/ http2sortPriorityNodeSiblingsRFC7540 z) { return len(z); }
 
-internal static void Swap(this http2sortPriorityNodeSiblingsRFC7540 z, nint i, nint k) { (z[i], z[k]) = (z[k], z[i]); }
+internal static void Swap⁔(/*this*/ http2sortPriorityNodeSiblingsRFC7540 z, nint i, nint k) { (z[i], z[k]) = (z[k], z[i]); }
 
-internal static bool Less(this http2sortPriorityNodeSiblingsRFC7540 z, nint i, nint k) {
+internal static bool Less⁔(/*this*/ http2sortPriorityNodeSiblingsRFC7540 z, nint i, nint k) {
     // Prefer the subtree that has sent fewer bytes relative to its weight.
     // See sections 5.3.2 and 5.3.4.
     var (wi, bi) = ((float64)z[i].weight + 1D, (float64)z[i].subtreeBytes);
@@ -12960,7 +13008,7 @@ partial struct http2priorityWriteSchedulerRFC7540 {
     internal http2writeQueuePool queuePool;
 }
 
-internal static void OpenStream(this ж<http2priorityWriteSchedulerRFC7540> Ꮡws, uint32 streamID, http2OpenStreamOptions options) {
+internal static void OpenStream⁔(/*this*/ ж<http2priorityWriteSchedulerRFC7540> Ꮡws, uint32 streamID, http2OpenStreamOptions options) {
     ref var ws = ref Ꮡws.DerefOrNull();
 
     // The stream may be currently idle but cannot be opened or closed.
@@ -12993,7 +13041,7 @@ internal static void OpenStream(this ж<http2priorityWriteSchedulerRFC7540> Ꮡw
     }
 }
 
-internal static void CloseStream(this ж<http2priorityWriteSchedulerRFC7540> Ꮡws, uint32 streamID) {
+internal static void CloseStream⁔(/*this*/ ж<http2priorityWriteSchedulerRFC7540> Ꮡws, uint32 streamID) {
     ref var ws = ref Ꮡws.DerefOrNull();
 
     if (streamID == 0) {
@@ -13019,7 +13067,7 @@ internal static void CloseStream(this ж<http2priorityWriteSchedulerRFC7540> Ꮡ
     }
 }
 
-internal static void AdjustStream(this ж<http2priorityWriteSchedulerRFC7540> Ꮡws, uint32 streamID, http2PriorityParam priority) {
+internal static void AdjustStream⁔(/*this*/ ж<http2priorityWriteSchedulerRFC7540> Ꮡws, uint32 streamID, http2PriorityParam priority) {
     ref var ws = ref Ꮡws.DerefOrNull();
 
     if (streamID == 0) {
@@ -13092,7 +13140,7 @@ internal static void AdjustStream(this ж<http2priorityWriteSchedulerRFC7540> �
     n.weight = priority.Weight;
 }
 
-internal static void Push(this ж<http2priorityWriteSchedulerRFC7540> Ꮡws, http2FrameWriteRequest wr) {
+internal static void Push⁔(/*this*/ ж<http2priorityWriteSchedulerRFC7540> Ꮡws, http2FrameWriteRequest wr) {
     ref var ws = ref Ꮡws.DerefOrNull();
 
     ж<http2priorityNodeRFC7540> n = default;
@@ -13114,11 +13162,11 @@ internal static void Push(this ж<http2priorityWriteSchedulerRFC7540> Ꮡws, htt
     n.Ꮡq.push(wr);
 }
 
-internal static (http2FrameWriteRequest wr, bool ok) Pop(this ж<http2priorityWriteSchedulerRFC7540> Ꮡws) {
+internal static (http2FrameWriteRequest wr, bool ok) Pop⁔(/*this*/ ж<http2priorityWriteSchedulerRFC7540> Ꮡws) {
     http2FrameWriteRequest wr = default;
     bool ok = default;
 
-    Ꮡws.Ꮡroot.walkReadyInOrder(false, Ꮡws.Ꮡtmp, (ж<http2priorityNodeRFC7540> n, bool openParent) => {
+    Ꮡws.Ꮡroot.walkReadyInOrder(false, Ꮡws.Ꮡtmp, [GoFunc("(*http2priorityWriteSchedulerRFC7540).Pop.func1")] (ж<http2priorityNodeRFC7540> n, bool openParent) => {
         var limit = (int32)math.MaxInt32;
         if (openParent) {
             limit = Ꮡws.Value.writeThrottleLimit;
@@ -13144,23 +13192,23 @@ internal static (http2FrameWriteRequest wr, bool ok) Pop(this ж<http2priorityWr
     return (wr, ok);
 }
 
-internal static void addClosedOrIdleNode(this ref http2priorityWriteSchedulerRFC7540 ws, ж<slice<ж<http2priorityNodeRFC7540>>> Ꮡlist, nint maxSize, ж<http2priorityNodeRFC7540> n) {
+internal static void addClosedOrIdleNode⁔(/*this*/ ref http2priorityWriteSchedulerRFC7540 ws, ж<slice<ж<http2priorityNodeRFC7540>>> Ꮡlist, nint maxSize, ж<http2priorityNodeRFC7540> n) {
     ref var list = ref Ꮡlist.DerefOrNull();
 
     if (maxSize == 0) {
         return;
     }
-    if (builtin.len(list) == maxSize) {
+    if (len(list) == maxSize) {
         // Remove the oldest node, then shift left.
         ws.removeNode((list)[0]);
         var x = (list)[1..];
         copy(list, x);
-        list = (list).slice(0, builtin.len(x));
+        list = (list).slice(0, len(x));
     }
     list = append(list, n);
 }
 
-internal static void removeNode(this ref http2priorityWriteSchedulerRFC7540 ws, ж<http2priorityNodeRFC7540> Ꮡn) {
+internal static void removeNode⁔(/*this*/ ref http2priorityWriteSchedulerRFC7540 ws, ж<http2priorityNodeRFC7540> Ꮡn) {
     ref var n = ref Ꮡn.DerefOrNull();
 
     while (n.kids != nil) {
@@ -13203,7 +13251,7 @@ internal static http2WriteScheduler http2newPriorityWriteSchedulerRFC9218() {
     return new http2priorityWriteSchedulerRFC9218жhttp2WriteScheduler(ws);
 }
 
-internal static void OpenStream(this ref http2priorityWriteSchedulerRFC9218 ws, uint32 streamID, http2OpenStreamOptions opt) {
+internal static void OpenStream⁔(/*this*/ ref http2priorityWriteSchedulerRFC9218 ws, uint32 streamID, http2OpenStreamOptions opt) {
     if (ws.streams[streamID].location != nil) {
         throw panic(fmt.Errorf("stream %d already opened"u8, streamID));
     }
@@ -13228,7 +13276,7 @@ internal static void OpenStream(this ref http2priorityWriteSchedulerRFC9218 ws, 
     }
 }
 
-internal static void CloseStream(this ref http2priorityWriteSchedulerRFC9218 ws, uint32 streamID) {
+internal static void CloseStream⁔(/*this*/ ref http2priorityWriteSchedulerRFC9218 ws, uint32 streamID) {
     var metadata = ws.streams[streamID];
     var (q, u, i) = (metadata.location, metadata.priority.urgency, metadata.priority.incremental);
     if (q == nil) {
@@ -13248,7 +13296,7 @@ internal static void CloseStream(this ref http2priorityWriteSchedulerRFC9218 ws,
     ws.queuePool.put(q);
 }
 
-internal static void AdjustStream(this ref http2priorityWriteSchedulerRFC9218 ws, uint32 streamID, http2PriorityParam priority) {
+internal static void AdjustStream⁔(/*this*/ ref http2priorityWriteSchedulerRFC9218 ws, uint32 streamID, http2PriorityParam priority) {
     var metadata = ws.streams[streamID];
     var (q, u, i) = (metadata.location, metadata.priority.urgency, metadata.priority.incremental);
     if (q == nil) {
@@ -13289,12 +13337,13 @@ internal static void AdjustStream(this ref http2priorityWriteSchedulerRFC9218 ws
     );
 }
 
-internal static void Push(this ref http2priorityWriteSchedulerRFC9218 ws, http2FrameWriteRequest wr) {
+internal static void Push⁔(/*this*/ ref http2priorityWriteSchedulerRFC9218 ws, http2FrameWriteRequest wr) {
     if (wr.isControl()) {
         ws.control.push(wr);
         return;
     }
-    var q = ws.streams[wr.StreamID()].location;
+    var evalᴛ1 = wr.StreamID();
+    var q = ws.streams[evalᴛ1].location;
     if (q == nil) {
         // This is a closed stream.
         // wr should not be a HEADERS or DATA frame.
@@ -13308,7 +13357,7 @@ internal static void Push(this ref http2priorityWriteSchedulerRFC9218 ws, http2F
     q.push(wr);
 }
 
-internal static (http2FrameWriteRequest, bool) Pop(this ref http2priorityWriteSchedulerRFC9218 ws) {
+internal static (http2FrameWriteRequest, bool) Pop⁔(/*this*/ ref http2priorityWriteSchedulerRFC9218 ws) {
     // Control and RST_STREAM frames first.
     if (!ws.control.empty()) {
         return (ws.control.shift(), true);
@@ -13323,8 +13372,8 @@ internal static (http2FrameWriteRequest, bool) Pop(this ref http2priorityWriteSc
     ws.prioritizeIncremental = !ws.prioritizeIncremental;
 
     // Always prioritize lowest u (i.e. highest urgency level).
-    foreach (var u in range(builtin.len(ws.heads))) {
-        foreach (var iᴛ1 in range(builtin.len(ws.heads[u]))) {
+    foreach (var u in range(len(ws.heads))) {
+        foreach (var iᴛ1 in range(len(ws.heads[u]))) {
             var i = iᴛ1;
             // When we want to prioritize incremental, we try to pop i=true
             // first before i=false when u is the same.
@@ -13384,11 +13433,11 @@ partial struct http2randomWriteScheduler {
     internal http2writeQueuePool queuePool;
 }
 
-internal static void OpenStream(this ref http2randomWriteScheduler ws, uint32 streamID, http2OpenStreamOptions options) {
+internal static void OpenStream⁔(/*this*/ ref http2randomWriteScheduler ws, uint32 streamID, http2OpenStreamOptions options) {
     // no-op: idle streams are not tracked
 }
 
-internal static void CloseStream(this ref http2randomWriteScheduler ws, uint32 streamID) {
+internal static void CloseStream⁔(/*this*/ ref http2randomWriteScheduler ws, uint32 streamID) {
     var (q, ok) = ws.sq[streamID, ꟷ];
     if (!ok) {
         return;
@@ -13397,11 +13446,11 @@ internal static void CloseStream(this ref http2randomWriteScheduler ws, uint32 s
     ws.queuePool.put(q);
 }
 
-internal static void AdjustStream(this ref http2randomWriteScheduler ws, uint32 streamID, http2PriorityParam priority) {
+internal static void AdjustStream⁔(/*this*/ ref http2randomWriteScheduler ws, uint32 streamID, http2PriorityParam priority) {
     // no-op: priorities are ignored
 }
 
-internal static void Push(this ref http2randomWriteScheduler ws, http2FrameWriteRequest wr) {
+internal static void Push⁔(/*this*/ ref http2randomWriteScheduler ws, http2FrameWriteRequest wr) {
     if (wr.isControl()) {
         ws.zero.push(wr);
         return;
@@ -13415,7 +13464,7 @@ internal static void Push(this ref http2randomWriteScheduler ws, http2FrameWrite
     q.push(wr);
 }
 
-internal static (http2FrameWriteRequest, bool) Pop(this ref http2randomWriteScheduler ws) {
+internal static (http2FrameWriteRequest, bool) Pop⁔(/*this*/ ref http2randomWriteScheduler ws) {
     // Control and RST_STREAM frames first.
     if (!ws.zero.empty()) {
         return (ws.zero.shift(), true);
@@ -13457,7 +13506,7 @@ internal static http2WriteScheduler http2newRoundRobinWriteScheduler() {
     return new http2roundRobinWriteSchedulerжhttp2WriteScheduler(ws);
 }
 
-internal static void OpenStream(this ref http2roundRobinWriteScheduler ws, uint32 streamID, http2OpenStreamOptions options) {
+internal static void OpenStream⁔(/*this*/ ref http2roundRobinWriteScheduler ws, uint32 streamID, http2OpenStreamOptions options) {
     if (ws.streams[streamID] != nil) {
         throw panic(fmt.Errorf("stream %d already opened"u8, streamID));
     }
@@ -13477,7 +13526,7 @@ internal static void OpenStream(this ref http2roundRobinWriteScheduler ws, uint3
     }
 }
 
-internal static void CloseStream(this ref http2roundRobinWriteScheduler ws, uint32 streamID) {
+internal static void CloseStream⁔(/*this*/ ref http2roundRobinWriteScheduler ws, uint32 streamID) {
     var q = ws.streams[streamID];
     if (q == nil) {
         return;
@@ -13496,14 +13545,15 @@ internal static void CloseStream(this ref http2roundRobinWriteScheduler ws, uint
     ws.queuePool.put(q);
 }
 
-internal static void AdjustStream(this ref http2roundRobinWriteScheduler ws, uint32 streamID, http2PriorityParam priority) { }
+internal static void AdjustStream⁔(/*this*/ ref http2roundRobinWriteScheduler ws, uint32 streamID, http2PriorityParam priority) { }
 
-internal static void Push(this ref http2roundRobinWriteScheduler ws, http2FrameWriteRequest wr) {
+internal static void Push⁔(/*this*/ ref http2roundRobinWriteScheduler ws, http2FrameWriteRequest wr) {
     if (wr.isControl()) {
         ws.control.push(wr);
         return;
     }
-    var q = ws.streams[wr.StreamID()];
+    var evalᴛ1 = wr.StreamID();
+    var q = ws.streams[evalᴛ1];
     if (q == nil) {
         // This is a closed stream.
         // wr should not be a HEADERS or DATA frame.
@@ -13517,7 +13567,7 @@ internal static void Push(this ref http2roundRobinWriteScheduler ws, http2FrameW
     q.push(wr);
 }
 
-internal static (http2FrameWriteRequest, bool) Pop(this ref http2roundRobinWriteScheduler ws) {
+internal static (http2FrameWriteRequest, bool) Pop⁔(/*this*/ ref http2roundRobinWriteScheduler ws) {
     // Control and RST_STREAM frames first.
     if (!ws.control.empty()) {
         return (ws.control.shift(), true);

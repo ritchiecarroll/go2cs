@@ -18,13 +18,12 @@ internal static (nint, @string) pair() {
 }
 
 internal static ж<box> defaultBox = makeBox(7).Item1;
-internal static error _ᴛ1ʗ;
 
 internal static (nint, @string) tupleᴛ1ʗ = pair();
 internal static nint n = tupleᴛ1ʗ.Item1;
 internal static @string s = tupleᴛ1ʗ.Item2;
 
-internal static void Main() {
+internal static void main() {
     fmt.Println(defaultBox.v);
     fmt.Println(n, s);
     fmt.Println(calls);
@@ -47,7 +46,7 @@ partial struct sval {
 internal static @string String(this sval v) { return v.s; }
 
 internal static (stringer, Func<nint>) ifaceAndFunc() {
-    return (new sval(s: "iface"), () => 9);
+    return (new sval(s: "iface"), [GoFunc("ifaceAndFunc.func1")] () => 9);
 }
 
 } // end main_package

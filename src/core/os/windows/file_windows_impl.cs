@@ -1,6 +1,15 @@
 // Copyright 2009 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
+//
+// Parts of this file are derived from Go, whose notice they carry above (license of record:
+// LICENSES/BSD-3-Clause.txt):
+//
+// PROVENANCE, part by part:
+// - readReparseLink, readReparseLinkHandle: DERIVED FROM src/os/file_windows.go, Go 1.26.11, funcs readReparseLink,
+//   readReparseLinkHandle. Go's statements and comments, with the reparse buffer decoded from its bytes in place of
+//   struct re-views.
+// - readReparseUint16, readReparseUint32, reparseSubstituteName: original go2cs code. That decoding.
 using go;
 
 // Hand-finished conversion (Phase 4 — os operational on Windows).
@@ -131,7 +140,7 @@ partial class os_package
     // The handle is NOT closed here. readReparseLink closes what readReparseLink opened; the
     // root_windows callers close what they opened. Go's ownership, kept exactly -- and the reason
     // the eager finally stays up there rather than moving down with the body.
-    internal static (@string, error) readReparseLinkHandle(syscallꓸHandle h) {
+    internal static (@string, error) readReparseLinkHandle(syscall.Handle h) {
         var rdbbuf = new slice<byte>(syscall.MAXIMUM_REPARSE_DATA_BUFFER_SIZE);
         ref var bytesReturned = ref heap(new uint32(), out var ᏑbytesReturned);
         var err = syscall.DeviceIoControl(h, syscall.FSCTL_GET_REPARSE_POINT, nil, 0, Ꮡ(rdbbuf, 0), (uint32)len(rdbbuf), ᏑbytesReturned, nil);

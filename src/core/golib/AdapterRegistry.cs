@@ -32,7 +32,7 @@ namespace go;
 /// are behaviorally identical, forwarding to the same receiver methods.
 /// </para>
 /// </remarks>
-public static class AdapterRegistry
+[EditorBrowsable(EditorBrowsableState.Never)] public static class AdapterRegistry
 {
     private static readonly ConcurrentDictionary<(Type, Type), Func<object, object>> s_factories = new();
 
@@ -113,7 +113,7 @@ public static class AdapterRegistry
 
         // A miss runs the adapters loaded assemblies deferred (GoDeferredRegistrations.Adapters), then looks again.
         return s_factories.TryGetValue(key, out factory) ||
-               GoDeferredRegistrations.Adapters.Run() && s_factories.TryGetValue(key, out factory);
+               GoDeferredRegistrations.Adapters.RunFor(key.Item1, interfaceType) && s_factories.TryGetValue(key, out factory);
     }
 
     // The registration key of a Go dynamic value's runtime type. A generated pointer adapter registers

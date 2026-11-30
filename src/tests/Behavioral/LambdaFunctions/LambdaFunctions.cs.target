@@ -4,18 +4,18 @@ using fmt = fmt_package;
 
 partial class main_package {
 
-// type Stringy is a methodless func type — rendered inline as its base delegate
+public delegate @string Stringy();
 
 internal static @string foo() {
     return "Stringy function";
 }
 
-internal static void takesAFunction(Func<@string> foo) {
+internal static void takesAFunction(Stringy foo) {
     fmt.Printf("takesAFunction \u0049: %v\n"u8, foo());
 }
 
-internal static Func<@string> returnsAFunction() {
-    return () => {
+internal static Stringy returnsAFunction() {
+    return [GoFunc("returnsAFunction.func1")] () => {
         fmt.Printf("Inner stringy function\n"u8);
         return "bar";
     };
@@ -28,8 +28,8 @@ internal static (nint, error) half(nint n) {
     return (n / 2, default);
 }
 
-internal static void Main() {
-    error probe(nint n, error errΔ1) {
+internal static void main() {
+    [GoFunc("main.func1")] error probe(nint n, error errΔ1) {
         if (errΔ1 != nil) {
             return errΔ1;
         }
@@ -43,20 +43,20 @@ internal static void Main() {
     }
     fmt.Println(probe(8, default), probe(3, default));
 
-    takesAFunction(new Func<@string>(foo));
-    Func<@string> f = returnsAFunction();
+    takesAFunction(new Stringy(foo));
+    Stringy f = returnsAFunction();
     f();
-    Func<@string> baz = () => "anonymous stringy\n";
+    Stringy baz = [GoFunc("main.func2")] () => "anonymous stringy\n";
     fmt.Print(baz());
     fmt.Println(cached(), cached());
-    loader = (slice<byte>, error) (@string name) => (slice<byte>(name), default);
+    loader = [GoFunc("main.func3")] (slice<byte>, error) (@string name) => (slice<byte>(name), default);
     var (b, err) = loader("zone");
     fmt.Println(len(b), err == nil);
 }
 
 internal static Func<@string, (slice<byte>, error)> loader;
 
-internal static Func<nint> cached = memo(() => {
+internal static Func<nint> cached = memo([GoFunc("init.func1")] () => {
     nint n = default;
     for (nint i = 1; i <= 4; i++) {
         n += i;
@@ -67,7 +67,7 @@ internal static Func<nint> cached = memo(() => {
 internal static Func<nint> memo(Func<nint> f) {
     var done = false;
     nint v = 0;
-    return () => {
+    return [GoFunc("memo.func1")] () => {
         if (!done) {
             v = f();
             done = true;

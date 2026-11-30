@@ -1,11 +1,20 @@
 // Copyright 2014 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
+//
+// This file is inspired by Go, whose notice it carries above (license of record: LICENSES/BSD-3-Clause.txt):
+//
+// PROVENANCE:
+// - Value.Load, Value.Store, Value.Swap, Value.CompareAndSwap: INSPIRED BY src/sync/atomic/value.go, Go 1.26.11,
+//   methods Value.Load, Value.Store, Value.Swap, Value.CompareAndSwap. Go's doc comments and panics kept; the stored
+//   interface is one managed reference in place of the type and data words.
 using System.Threading;
 
 [module: go.GoManualConversion]
 
 namespace go.sync;
+
+using static atomic_package;
 
 partial class atomic_package {
 
@@ -13,9 +22,11 @@ partial class atomic_package {
 // The zero value for a Value returns nil from [Value.Load].
 //
 // A Value must not be copied after first use.
-[GoType] partial struct Value {
+[GoType] public partial struct Value {
     internal any v;
 }
+
+} partial class atomicᴛValue {
 
 // NATIVE reimplementation (hand-owned — this file carries [module: GoManualConversion], so a
 // -stdlib reconvert will not regenerate the Go version over it). Go's atomic.Value manipulates an
@@ -109,5 +120,7 @@ partial class atomic_package {
         }
     }
 }
+
+} partial class atomic_package {
 
 } // end atomic_package

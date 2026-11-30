@@ -24,10 +24,10 @@ partial class md5_package {
 }
 
 // The size of an MD5 checksum in bytes.
-public static UntypedInt ΔSize => 16;
+public static UntypedInt Size => 16;
 
 // The blocksize of MD5 in bytes.
-public static UntypedInt ΔBlockSize => 64;
+public static UntypedInt BlockSize => 64;
 
 // The maximum number of bytes that can be passed to block(). The limit exists
 // because implementations that rely on assembly routines are not preemptible.
@@ -42,12 +42,12 @@ internal static UntypedInt init3 => 0x10325476;
 // digest represents the partial evaluation of a checksum.
 partial struct digest {
     internal array<uint32> s = new(4);
-    internal array<byte> x = new(ΔBlockSize);
+    internal array<byte> x = new(BlockSize);
     internal nint nx;
     internal uint64 len;
 }
 
-internal static void Reset(this ref digest d) {
+internal static void Reset⁔(/*this*/ ref digest d) {
     d.s[0] = init0;
     d.s[1] = init1;
     d.s[2] = init2;
@@ -60,11 +60,11 @@ internal static ref readonly @string magic => ref magicᵇ;
 private static readonly @string magicᵇ = "md5\x01"u8;
 internal const nint marshaledSize = /* len(magic) + 4*4 + BlockSize + 8 */ 92;
 
-internal static (slice<byte>, error) MarshalBinary(this ref digest d) {
+internal static (slice<byte>, error) MarshalBinary⁔(/*this*/ ref digest d) {
     return d.AppendBinary(new slice<byte>(0, marshaledSize));
 }
 
-internal static (slice<byte>, error) AppendBinary(this ref digest d, slice<byte> b) {
+internal static (slice<byte>, error) AppendBinary⁔(/*this*/ ref digest d, slice<byte> b) {
     b = append(b, magic.ꓸꓸꓸ);
     b = byteorder.BEAppendUint32(b, d.s[0]);
     b = byteorder.BEAppendUint32(b, d.s[1]);
@@ -82,7 +82,7 @@ private static readonly @string cryptoMd5InvalidHashˢᵇ = "crypto/md5: invalid
 internal static ref readonly @string cryptoMd5InvalidHashˢ2 => ref cryptoMd5InvalidHashˢ2ᵇ;
 private static readonly @string cryptoMd5InvalidHashˢ2ᵇ = "crypto/md5: invalid hash state size"u8;
 
-internal static error UnmarshalBinary(this ref digest d, slice<byte> b) {
+internal static error UnmarshalBinary⁔(/*this*/ ref digest d, slice<byte> b) {
     if (len(b) < len(magic) || ((sstring)(b[..(int)(len(magic))])) != magic) {
         return errors.New(cryptoMd5InvalidHashˢ);
     }
@@ -96,7 +96,7 @@ internal static error UnmarshalBinary(this ref digest d, slice<byte> b) {
     (b, d.s[3]) = consumeUint32(b);
     b = b.slice(copy(d.x[..], b));
     (b, d.len) = consumeUint64(b);
-    d.nx = (nint)(d.len % (uint64)ΔBlockSize);
+    d.nx = (nint)(d.len % (uint64)BlockSize);
     return default;
 }
 
@@ -108,7 +108,7 @@ internal static (slice<byte>, uint32) consumeUint32(slice<byte> b) {
     return (b[4..], byteorder.BEUint32(b[0..4]));
 }
 
-internal static (hash.Cloner, error) Clone(this ref digest d) {
+internal static (hash.Cloner, error) Clone⁔(/*this*/ ref digest d) {
     ref var r = ref heap<digest>(d.ΔClone(), out var Ꮡr);
     return (new digestжCloner(Ꮡr), default);
 }
@@ -123,15 +123,15 @@ public static hash.Hash New() {
     return new digestжHash(d);
 }
 
-internal static nint Size(this ref digest d) { return ΔSize; }
+internal static nint Size⁔(/*this*/ ref digest d) { return Size; }
 
-internal static nint BlockSize(this ref digest d) { return ΔBlockSize; }
+internal static nint BlockSize⁔(/*this*/ ref digest d) { return BlockSize; }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string cryptoMd5UseOfMd5IsNotˢ => ref cryptoMd5UseOfMd5IsNotˢᵇ;
 private static readonly @string cryptoMd5UseOfMd5IsNotˢᵇ = "crypto/md5: use of MD5 is not allowed in FIPS 140-only mode"u8;
 
-internal static (nint nn, error err) Write(this ж<digest> Ꮡd, slice<byte> p) {
+internal static (nint nn, error err) Write⁔(/*this*/ ж<digest> Ꮡd, slice<byte> p) {
     nint nn = default;
     error err = default;
     ref var d = ref Ꮡd.DerefOrNull();
@@ -147,7 +147,7 @@ internal static (nint nn, error err) Write(this ж<digest> Ꮡd, slice<byte> p) 
     if (d.nx > 0) {
         nint n = copy(d.x.slice(d.nx), p);
         d.nx += n;
-        if (d.nx == ΔBlockSize) {
+        if (d.nx == BlockSize) {
             if (haveAsm) {
                 block(ref (Ꮡd).DerefOrNull(), d.x[..]);
             } else {
@@ -157,8 +157,8 @@ internal static (nint nn, error err) Write(this ж<digest> Ꮡd, slice<byte> p) 
         }
         p = p.slice(n);
     }
-    if (len(p) >= ΔBlockSize) {
-        nint n = len(p) & ~(nint)(ΔBlockSize - 1);
+    if (len(p) >= BlockSize) {
+        nint n = len(p) & ~(nint)(BlockSize - 1);
         if (haveAsm) {
             while (n > maxAsmSize) {
                 block(ref (Ꮡd).DerefOrNull(), p[..(int)(maxAsmSize)]);
@@ -177,14 +177,14 @@ internal static (nint nn, error err) Write(this ж<digest> Ꮡd, slice<byte> p) 
     return (nn, err);
 }
 
-internal static slice<byte> Sum(this ref digest d, slice<byte> @in) {
+internal static slice<byte> Sum⁔(/*this*/ ref digest d, slice<byte> @in) {
     // Make a copy of d so that caller can keep writing and summing.
     ref var d0 = ref heap<digest>(d.ΔClone(), out var Ꮡd0);
     var hash = Ꮡd0.checkSum();
     return appendꓸꓸꓸ(@in, hash[..]);
 }
 
-internal static array<byte> checkSum(this ж<digest> Ꮡd) {
+internal static array<byte> checkSum⁔(/*this*/ ж<digest> Ꮡd) {
     ref var d = ref Ꮡd.DerefOrNull();
 
     if (fips140only.Enforced()) {
@@ -196,7 +196,7 @@ internal static array<byte> checkSum(this ж<digest> Ꮡd) {
     // 8 bytes representing the message length in bits.
     //
     // 1 byte end marker :: 0-63 padding bytes :: 8 byte length
-    var tmp = new byte[]{0x80}.array(72);
+    var tmp = array<byte>(72, [0x80]);
     var pad = (55 - d.len) % 64;                                   // calculate number of padding bytes
     byteorder.LEPutUint64(tmp.slice((nint)(1 + pad)), d.len << 3); // append length in bits
     Ꮡd.Write(tmp.slice(0, (nint)(1 + pad + 8)));
@@ -207,7 +207,7 @@ internal static array<byte> checkSum(this ж<digest> Ꮡd) {
         throw panic("d.nx != 0");
     }
 
-    array<byte> digest = new(16); /* ΔSize */
+    array<byte> digest = new(16); /* Size */
     byteorder.LEPutUint32(digest[0..], d.s[0]);
     byteorder.LEPutUint32(digest[4..], d.s[1]);
     byteorder.LEPutUint32(digest[8..], d.s[2]);

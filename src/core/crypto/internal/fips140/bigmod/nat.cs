@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 namespace go.crypto.@internal.fips140;
 
-// blank import: go.crypto.@internal.fips140.check_package (side effects only; no using emitted — a `using _` alias hijacks C# discards)
+// import _ "crypto/internal/fips140/check" (init forced in ImportInitializers)
 using byteorder = go.crypto.@internal.fips140deps.byteorder_package;
 using errors = errors_package;
 using bits = math.bits_package;
@@ -53,7 +53,7 @@ internal static choice ctEq(nuint x, nuint y) {
 // Each Nat has an announced length, which is the number of limbs it has stored.
 // Operations on this number are allowed to leak this length, but will not leak
 // any information about the values contained in those limbs.
-partial struct ΔNat {
+partial struct Nat {
     // limbs is little-endian in base 2^W with W = bits.UintSize.
     internal slice<nuint> limbs;
 }
@@ -67,13 +67,13 @@ internal static UntypedInt preallocLimbs => /* (preallocTarget + _W - 1) / _W */
 // NewNat returns a new nat with a size of zero, just like new(Nat), but with
 // the preallocated capacity to hold a number of up to preallocTarget bits.
 // NewNat inlines, so the allocation can live on the stack.
-public static ж<ΔNat> NewNat() {
+public static ж<Nat> NewNat() {
     var limbs = new slice<nuint>(0, preallocLimbs);
-    return Ꮡ(new ΔNat(limbs));
+    return Ꮡ(new Nat(limbs));
 }
 
 // expand expands x to n limbs, leaving its value unchanged.
-internal static ж<ΔNat> expand(this ж<ΔNat> Ꮡx, nint n) {
+internal static ж<Nat> expand⁔(/*this*/ ж<Nat> Ꮡx, nint n) {
     ref var x = ref Ꮡx.DerefOrNull();
 
     if (len(x.limbs) > n) {
@@ -92,7 +92,7 @@ internal static ж<ΔNat> expand(this ж<ΔNat> Ꮡx, nint n) {
 }
 
 // reset returns a zero nat of n limbs, reusing x's storage if n <= cap(x.limbs).
-internal static ж<ΔNat> reset(this ж<ΔNat> Ꮡx, nint n) {
+internal static ж<Nat> reset⁔(/*this*/ ж<Nat> Ꮡx, nint n) {
     ref var x = ref Ꮡx.DerefOrNull();
 
     if (cap(x.limbs) < n) {
@@ -110,7 +110,7 @@ internal static ж<ΔNat> reset(this ж<ΔNat> Ꮡx, nint n) {
 //
 // The announced length of x is set based on the actual bit size of the input,
 // ignoring leading zeroes.
-internal static ж<ΔNat> resetToBytes(this ж<ΔNat> Ꮡx, slice<byte> b) {
+internal static ж<Nat> resetToBytes⁔(/*this*/ ж<Nat> Ꮡx, slice<byte> b) {
     ref var x = ref Ꮡx.DerefOrNull();
 
     Ꮡx.reset((len(b) + (nint)_S - 1) / (nint)_S);
@@ -121,7 +121,7 @@ internal static ж<ΔNat> resetToBytes(this ж<ΔNat> Ꮡx, slice<byte> b) {
 }
 
 // trim reduces the size of x to match its value.
-internal static ж<ΔNat> trim(this ж<ΔNat> Ꮡx) {
+internal static ж<Nat> trim⁔(/*this*/ ж<Nat> Ꮡx) {
     ref var x = ref Ꮡx.DerefOrNull();
 
     // Trim most significant (trailing in little-endian) zero limbs.
@@ -136,7 +136,7 @@ internal static ж<ΔNat> trim(this ж<ΔNat> Ꮡx) {
 }
 
 // set assigns x = y, optionally resizing x to the appropriate size.
-internal static ж<ΔNat> set(this ж<ΔNat> Ꮡx, ж<ΔNat> Ꮡy) {
+internal static ж<Nat> set⁔(/*this*/ ж<Nat> Ꮡx, ж<Nat> Ꮡy) {
     ref var x = ref Ꮡx.DerefOrNull();
     ref var y = ref Ꮡy.DerefOrNull();
 
@@ -148,7 +148,7 @@ internal static ж<ΔNat> set(this ж<ΔNat> Ꮡx, ж<ΔNat> Ꮡy) {
 // Bits returns x as a little-endian slice of uint. The length of the slice
 // matches the announced length of x. The result and x share the same underlying
 // array.
-public static slice<nuint> Bits(this ref ΔNat x) {
+internal static slice<nuint> Bits⁔(/*this*/ ref Nat x) {
     return x.limbs;
 }
 
@@ -156,7 +156,7 @@ public static slice<nuint> Bits(this ref ΔNat x) {
 // slice will match the size of m.
 //
 // x must have the same size as m and it must be less than or equal to m.
-public static slice<byte> Bytes(this ref ΔNat x, ж<Modulus> Ꮡm) {
+internal static slice<byte> Bytes⁔(/*this*/ ref Nat x, ж<Modulus> Ꮡm) {
     ref var m = ref Ꮡm.DerefOrNull();
 
     nint i = m.Size();
@@ -189,7 +189,7 @@ private static readonly @string inputOverflowsTheModulusˢᵇ = "input overflows
 // The output will be resized to the size of m and overwritten.
 //
 //go:norace
-public static (ж<ΔNat>, error) SetBytes(this ж<ΔNat> Ꮡx, slice<byte> b, ж<Modulus> Ꮡm) {
+internal static (ж<Nat>, error) SetBytes⁔(/*this*/ ж<Nat> Ꮡx, slice<byte> b, ж<Modulus> Ꮡm) {
     ref var x = ref Ꮡx.DerefOrNull();
     ref var m = ref Ꮡm.DerefOrNull();
 
@@ -212,7 +212,7 @@ private static readonly @string inputOverflowsTheModulusˢ2ᵇ = "input overflow
 // reduces overflowing values up to 2^⌈log2(m)⌉ - 1.
 //
 // The output will be resized to the size of m and overwritten.
-public static (ж<ΔNat>, error) SetOverflowingBytes(this ж<ΔNat> Ꮡx, slice<byte> b, ж<Modulus> Ꮡm) {
+internal static (ж<Nat>, error) SetOverflowingBytes⁔(/*this*/ ж<Nat> Ꮡx, slice<byte> b, ж<Modulus> Ꮡm) {
     ref var x = ref Ꮡx.DerefOrNull();
     ref var m = ref Ꮡm.DerefOrNull();
 
@@ -239,11 +239,13 @@ internal static nuint bigEndianUint(slice<byte> buf) {
     return (nuint)byteorder.BEUint32(buf);
 }
 
-internal static error setBytes(this ref ΔNat x, slice<byte> b) {
+internal static error setBytes⁔(/*this*/ ref Nat x, slice<byte> b) {
     nint i = len(b);
     nint k = 0;
     while (k < len(x.limbs) && i >= _S) {
-        x.limbs[k] = bigEndianUint(b.slice(i - (nint)_S, i));
+        var evalᴛ1 = b.slice(i - (nint)_S, i);
+        var evalᴛ2 = bigEndianUint(evalᴛ1);
+        x.limbs[k] = evalᴛ2;
         i -= _S;
         k++;
     }
@@ -260,7 +262,7 @@ internal static error setBytes(this ref ΔNat x, slice<byte> b) {
 // SetUint assigns x = y.
 //
 // The output will be resized to a single limb and overwritten.
-public static ж<ΔNat> SetUint(this ж<ΔNat> Ꮡx, nuint y) {
+internal static ж<Nat> SetUint⁔(/*this*/ ж<Nat> Ꮡx, nuint y) {
     ref var x = ref Ꮡx.DerefOrNull();
 
     Ꮡx.reset(1);
@@ -273,7 +275,7 @@ public static ж<ΔNat> SetUint(this ж<ΔNat> Ꮡx, nuint y) {
 // Both operands must have the same announced length.
 //
 //go:norace
-public static choice Equal(this ref ΔNat x, ж<ΔNat> Ꮡy) {
+internal static choice Equal⁔(/*this*/ ref Nat x, ж<Nat> Ꮡy) {
     ref var y = ref Ꮡy.DerefOrNull();
 
     // Eliminate bounds checks in the loop.
@@ -291,7 +293,7 @@ public static choice Equal(this ref ΔNat x, ж<ΔNat> Ꮡy) {
 // IsZero returns 1 if x == 0, and 0 otherwise.
 //
 //go:norace
-public static choice IsZero(this ref ΔNat x) {
+internal static choice IsZero⁔(/*this*/ ref Nat x) {
     // Eliminate bounds checks in the loop.
     nint size = len(x.limbs);
     var xLimbs = x.limbs.slice(0, size);
@@ -306,7 +308,7 @@ public static choice IsZero(this ref ΔNat x) {
 // IsOne returns 1 if x == 1, and 0 otherwise.
 //
 //go:norace
-public static choice IsOne(this ref ΔNat x) {
+internal static choice IsOne⁔(/*this*/ ref Nat x) {
     // Eliminate bounds checks in the loop.
     nint size = len(x.limbs);
     var xLimbs = x.limbs.slice(0, size);
@@ -328,7 +330,7 @@ public static choice IsOne(this ref ΔNat x) {
 // modulo m.
 //
 //go:norace
-public static choice IsMinusOne(this ref ΔNat x, ж<Modulus> Ꮡm) {
+internal static choice IsMinusOne⁔(/*this*/ ref Nat x, ж<Modulus> Ꮡm) {
     ref var m = ref Ꮡm.DerefOrNull();
 
     var minusOne = m.Nat();
@@ -337,7 +339,7 @@ public static choice IsMinusOne(this ref ΔNat x, ж<Modulus> Ꮡm) {
 }
 
 // IsOdd returns 1 if x is odd, and 0 otherwise.
-public static choice IsOdd(this ref ΔNat x) {
+internal static choice IsOdd⁔(/*this*/ ref Nat x) {
     if (len(x.limbs) == 0) {
         return no;
     }
@@ -345,7 +347,7 @@ public static choice IsOdd(this ref ΔNat x) {
 }
 
 // TrailingZeroBitsVarTime returns the number of trailing zero bits in x.
-public static nuint TrailingZeroBitsVarTime(this ref ΔNat x) {
+internal static nuint TrailingZeroBitsVarTime⁔(/*this*/ ref Nat x) {
     nuint t = default;
     var limbs = x.limbs;
     foreach (var (_, l) in range(limbs)) {
@@ -364,7 +366,7 @@ public static nuint TrailingZeroBitsVarTime(this ref ΔNat x) {
 // Both operands must have the same announced length.
 //
 //go:norace
-internal static choice cmpGeq(this ref ΔNat x, ж<ΔNat> Ꮡy) {
+internal static choice cmpGeq⁔(/*this*/ ref Nat x, ж<Nat> Ꮡy) {
     ref var y = ref Ꮡy.DerefOrNull();
 
     // Eliminate bounds checks in the loop.
@@ -386,7 +388,7 @@ internal static choice cmpGeq(this ref ΔNat x, ж<ΔNat> Ꮡy) {
 // Both operands must have the same announced length.
 //
 //go:norace
-internal static ж<ΔNat> assign(this ж<ΔNat> Ꮡx, choice on, ж<ΔNat> Ꮡy) {
+internal static ж<Nat> assign⁔(/*this*/ ж<Nat> Ꮡx, choice on, ж<Nat> Ꮡy) {
     ref var x = ref Ꮡx.DerefOrNull();
     ref var y = ref Ꮡy.DerefOrNull();
 
@@ -407,7 +409,7 @@ internal static ж<ΔNat> assign(this ж<ΔNat> Ꮡx, choice on, ж<ΔNat> Ꮡy)
 // Both operands must have the same announced length.
 //
 //go:norace
-internal static nuint /*c*/ add(this ref ΔNat x, ж<ΔNat> Ꮡy) {
+internal static nuint /*c*/ add⁔(/*this*/ ref Nat x, ж<Nat> Ꮡy) {
     nuint c = default;
     ref var y = ref Ꮡy.DerefOrNull();
 
@@ -427,7 +429,7 @@ internal static nuint /*c*/ add(this ref ΔNat x, ж<ΔNat> Ꮡy) {
 // Both operands must have the same announced length.
 //
 //go:norace
-internal static nuint /*c*/ sub(this ref ΔNat x, ж<ΔNat> Ꮡy) {
+internal static nuint /*c*/ sub⁔(/*this*/ ref Nat x, ж<Nat> Ꮡy) {
     nuint c = default;
     ref var y = ref Ꮡy.DerefOrNull();
 
@@ -447,7 +449,7 @@ internal static nuint /*c*/ sub(this ref ΔNat x, ж<ΔNat> Ꮡy) {
 // The announced length of x is unchanged.
 //
 //go:norace
-public static ж<ΔNat> ShiftRightVarTime(this ж<ΔNat> Ꮡx, nuint n) {
+internal static ж<Nat> ShiftRightVarTime⁔(/*this*/ ж<Nat> Ꮡx, nuint n) {
     ref var x = ref Ꮡx.DerefOrNull();
 
     // Eliminate bounds checks in the loop.
@@ -481,7 +483,7 @@ public static ж<ΔNat> ShiftRightVarTime(this ж<ΔNat> Ꮡx, nuint n) {
 //
 // The actual size of x (but nothing more) leaks through timing side-channels.
 // Note that this is ordinarily secret, as opposed to the announced size of x.
-public static nint BitLenVarTime(this ref ΔNat x) {
+internal static nint BitLenVarTime⁔(/*this*/ ref Nat x) {
     // Eliminate bounds checks in the loop.
     nint size = len(x.limbs);
     var xLimbs = x.limbs.slice(0, size);
@@ -517,15 +519,15 @@ partial struct Modulus {
     //
     // This will be stored without any padding, and shouldn't alias with any
     // other natural number being used.
-    internal ж<ΔNat> nat;
+    internal ж<Nat> nat;
     // If m is even, the following fields are not set.
     internal bool odd;
     internal nuint m0inv; // -nat.limbs[0]⁻¹ mod _W
-    internal ж<ΔNat> rr;  // R*R for montgomeryRepresentation
+    internal ж<Nat> rr;   // R*R for montgomeryRepresentation
 }
 
 // rr returns R*R with R = 2^(_W * n) and n = len(m.nat.limbs).
-internal static ж<ΔNat> rr(ж<Modulus> Ꮡm) {
+internal static ж<Nat> rr(ж<Modulus> Ꮡm) {
     ref var m = ref Ꮡm.DerefOrNull();
 
     var rr = NewNat().ExpandFor(Ꮡm);
@@ -611,7 +613,11 @@ public static (ж<Modulus>, error) NewModulusProduct(slice<byte> a, slice<byte> 
     var y = NewNat().resetToBytes(b);
     var n = NewNat().reset(len(x.limbs) + len(y.limbs));
     foreach (var i in range(len(y.limbs))) {
-        n.limbs[i + len(x.limbs)] = addMulVVW(n.limbs.slice(i, i + len(x.limbs)), x.limbs, y.limbs[i]);
+        var evalᴛ1 = len(x.limbs);
+        var evalᴛ2 = len(x.limbs);
+        var evalᴛ3 = n.limbs.slice(i, i + evalᴛ2);
+        var evalᴛ4 = addMulVVW(evalᴛ3, x.limbs, y.limbs[i]);
+        n.limbs[i + evalᴛ1] = evalᴛ4;
     }
     return newModulus(n.trim());
 }
@@ -620,7 +626,7 @@ public static (ж<Modulus>, error) NewModulusProduct(slice<byte> a, slice<byte> 
 internal static ref readonly @string modulusMustBe1ˢ => ref modulusMustBe1ˢᵇ;
 private static readonly @string modulusMustBe1ˢᵇ = "modulus must be > 1"u8;
 
-internal static (ж<Modulus>, error) newModulus(ж<ΔNat> n) {
+internal static (ж<Modulus>, error) newModulus(ж<Nat> n) {
     var m = Ꮡ(new Modulus(nat: n));
     if (m.nat.IsZero() == yes || m.nat.IsOne() == yes) {
         return (default, errors.New(modulusMustBe1ˢ));
@@ -634,17 +640,17 @@ internal static (ж<Modulus>, error) newModulus(ж<ΔNat> n) {
 }
 
 // Size returns the size of m in bytes.
-public static nint Size(this ref Modulus m) {
+internal static nint Size⁔(/*this*/ ref Modulus m) {
     return (m.BitLen() + 7) / 8;
 }
 
 // BitLen returns the size of m in bits.
-public static nint BitLen(this ref Modulus m) {
+internal static nint BitLen⁔(/*this*/ ref Modulus m) {
     return m.nat.BitLenVarTime();
 }
 
 // Nat returns m as a Nat.
-public static ж<ΔNat> Nat(this ref Modulus m) {
+internal static ж<Nat> Nat⁔(/*this*/ ref Modulus m) {
     // Make a copy so that the caller can't modify m.nat or alias it with
     // another Nat in a modulus operation.
     var n = NewNat();
@@ -657,7 +663,7 @@ public static ж<ΔNat> Nat(this ref Modulus m) {
 // This assumes that x is already reduced mod m.
 //
 //go:norace
-internal static ж<ΔNat> shiftIn(this ж<ΔNat> Ꮡx, nuint y, ж<Modulus> Ꮡm) {
+internal static ж<Nat> shiftIn⁔(/*this*/ ж<Nat> Ꮡx, nuint y, ж<Modulus> Ꮡm) {
     ref var x = ref Ꮡx.DerefOrNull();
     ref var m = ref Ꮡm.DerefOrNull();
 
@@ -701,7 +707,7 @@ internal static ж<ΔNat> shiftIn(this ж<ΔNat> Ꮡx, nuint y, ж<Modulus> Ꮡm
 // The output will be resized to the size of m and overwritten.
 //
 //go:norace
-public static ж<ΔNat> Mod(this ж<ΔNat> Ꮡout, ж<ΔNat> Ꮡx, ж<Modulus> Ꮡm) {
+internal static ж<Nat> Mod⁔(/*this*/ ж<Nat> Ꮡout, ж<Nat> Ꮡx, ж<Modulus> Ꮡm) {
     ref var @out = ref Ꮡout.DerefOrNull();
     ref var x = ref Ꮡx.DerefOrNull();
     ref var m = ref Ꮡm.DerefOrNull();
@@ -734,7 +740,7 @@ public static ж<ΔNat> Mod(this ж<ΔNat> Ꮡout, ж<ΔNat> Ꮡx, ж<Modulus> �
 // ExpandFor ensures x has the right size to work with operations modulo m.
 //
 // The announced size of x must be smaller than or equal to that of m.
-public static ж<ΔNat> ExpandFor(this ж<ΔNat> Ꮡx, ж<Modulus> Ꮡm) {
+internal static ж<Nat> ExpandFor⁔(/*this*/ ж<Nat> Ꮡx, ж<Modulus> Ꮡm) {
     ref var m = ref Ꮡm.DerefOrNull();
 
     return Ꮡx.expand(len(m.nat.limbs));
@@ -743,7 +749,7 @@ public static ж<ΔNat> ExpandFor(this ж<ΔNat> Ꮡx, ж<Modulus> Ꮡm) {
 // resetFor ensures out has the right size to work with operations modulo m.
 //
 // out is zeroed and may start at any size.
-internal static ж<ΔNat> resetFor(this ж<ΔNat> Ꮡout, ж<Modulus> Ꮡm) {
+internal static ж<Nat> resetFor⁔(/*this*/ ж<Nat> Ꮡout, ж<Modulus> Ꮡm) {
     ref var m = ref Ꮡm.DerefOrNull();
 
     return Ꮡout.reset(len(m.nat.limbs));
@@ -760,7 +766,7 @@ internal static ж<ΔNat> resetFor(this ж<ΔNat> Ꮡout, ж<Modulus> Ꮡm) {
 // x and m operands must have the same announced length.
 //
 //go:norace
-internal static void maybeSubtractModulus(this ж<ΔNat> Ꮡx, choice always, ж<Modulus> Ꮡm) {
+internal static void maybeSubtractModulus⁔(/*this*/ ж<Nat> Ꮡx, choice always, ж<Modulus> Ꮡm) {
     ref var m = ref Ꮡm.DerefOrNull();
 
     var t = NewNat().set(Ꮡx);
@@ -777,7 +783,7 @@ internal static void maybeSubtractModulus(this ж<ΔNat> Ꮡx, choice always, ж
 // must already be reduced modulo m.
 //
 //go:norace
-public static ж<ΔNat> Sub(this ж<ΔNat> Ꮡx, ж<ΔNat> y, ж<Modulus> Ꮡm) {
+internal static ж<Nat> Sub⁔(/*this*/ ж<Nat> Ꮡx, ж<Nat> y, ж<Modulus> Ꮡm) {
     ref var x = ref Ꮡx.DerefOrNull();
     ref var m = ref Ꮡm.DerefOrNull();
 
@@ -792,7 +798,7 @@ public static ж<ΔNat> Sub(this ж<ΔNat> Ꮡx, ж<ΔNat> y, ж<Modulus> Ꮡm) 
 // SubOne computes x = x - 1 mod m.
 //
 // The length of x must be the same as the modulus.
-public static ж<ΔNat> SubOne(this ж<ΔNat> Ꮡx, ж<Modulus> m) {
+internal static ж<Nat> SubOne⁔(/*this*/ ж<Nat> Ꮡx, ж<Modulus> m) {
     var one = NewNat().ExpandFor(m);
     one.limbs[0] = 1;
     // Sub asks for x to be reduced modulo m, while SubOne doesn't, but when
@@ -806,7 +812,7 @@ public static ж<ΔNat> SubOne(this ж<ΔNat> Ꮡx, ж<Modulus> m) {
 // must already be reduced modulo m.
 //
 //go:norace
-public static ж<ΔNat> Add(this ж<ΔNat> Ꮡx, ж<ΔNat> y, ж<Modulus> m) {
+internal static ж<Nat> Add⁔(/*this*/ ж<Nat> Ꮡx, ж<Nat> y, ж<Modulus> m) {
     ref var x = ref Ꮡx.DerefOrNull();
 
     nuint overflow = x.add(y);
@@ -821,7 +827,7 @@ public static ж<ΔNat> Add(this ж<ΔNat> Ꮡx, ж<ΔNat> y, ж<Modulus> m) {
 // numbers in this representation.
 //
 // This assumes that x is already reduced mod m.
-internal static ж<ΔNat> montgomeryRepresentation(this ж<ΔNat> Ꮡx, ж<Modulus> Ꮡm) {
+internal static ж<Nat> montgomeryRepresentation⁔(/*this*/ ж<Nat> Ꮡx, ж<Modulus> Ꮡm) {
     ref var m = ref Ꮡm.DerefOrNull();
 
     // A Montgomery multiplication (which computes a * b / R) by R * R works out
@@ -833,7 +839,7 @@ internal static ж<ΔNat> montgomeryRepresentation(this ж<ΔNat> Ꮡx, ж<Modul
 // n = len(m.nat.limbs).
 //
 // This assumes that x is already reduced mod m.
-internal static ж<ΔNat> montgomeryReduction(this ж<ΔNat> Ꮡx, ж<Modulus> m) {
+internal static ж<Nat> montgomeryReduction⁔(/*this*/ ж<Nat> Ꮡx, ж<Modulus> m) {
     // By Montgomery multiplying with 1 not in Montgomery representation, we
     // convert out back from Montgomery representation, because it works out to
     // dividing by R.
@@ -849,7 +855,7 @@ internal static ж<ΔNat> montgomeryReduction(this ж<ΔNat> Ꮡx, ж<Modulus> m
 // x will be resized to the size of m and overwritten.
 //
 //go:norace
-internal static ж<ΔNat> montgomeryMul(this ж<ΔNat> Ꮡx, ж<ΔNat> Ꮡa, ж<ΔNat> Ꮡb, ж<Modulus> Ꮡm) {
+internal static ж<Nat> montgomeryMul⁔(/*this*/ ж<Nat> Ꮡx, ж<Nat> Ꮡa, ж<Nat> Ꮡb, ж<Modulus> Ꮡm) {
     ref var a = ref Ꮡa.DerefOrNull();
     ref var b = ref Ꮡb.DerefOrNull();
     ref var m = ref Ꮡm.DerefOrNull();
@@ -1004,7 +1010,7 @@ internal static nuint /*carry*/ addMulVVW(slice<nuint> z, slice<nuint> x, nuint 
 // must already be reduced modulo m.
 //
 //go:norace
-public static ж<ΔNat> Mul(this ж<ΔNat> Ꮡx, ж<ΔNat> Ꮡy, ж<Modulus> Ꮡm) {
+internal static ж<Nat> Mul⁔(/*this*/ ж<Nat> Ꮡx, ж<Nat> Ꮡy, ж<Modulus> Ꮡm) {
     ref var x = ref Ꮡx.DerefOrNull();
     ref var y = ref Ꮡy.DerefOrNull();
     ref var m = ref Ꮡm.DerefOrNull();
@@ -1035,7 +1041,7 @@ public static ж<ΔNat> Mul(this ж<ΔNat> Ꮡx, ж<ΔNat> Ꮡy, ж<Modulus> Ꮡ
         }
 
         // x = T mod m
-        return Ꮡx.Mod(Ꮡ(new ΔNat(limbs: T)), Ꮡm);
+        return Ꮡx.Mod(Ꮡ(new Nat(limbs: T)), Ꮡm);
     }
     // The following specialized cases follow the exact same algorithm, but
     // optimized for the sizes most used in RSA. See montgomeryMul for details.
@@ -1045,7 +1051,7 @@ public static ж<ΔNat> Mul(this ж<ΔNat> Ꮡx, ж<ΔNat> Ꮡy, ж<Modulus> Ꮡ
         for (nint i = 0; i < nΔ4; i++) {
             T[(nint)nΔ4 + i] = addMulVVW1024(Ꮡ(T, i), Ꮡ(xLimbs, 0), yLimbs[i]);
         }
-        return Ꮡx.Mod(Ꮡ(new ΔNat(limbs: T)), Ꮡm);
+        return Ꮡx.Mod(Ꮡ(new Nat(limbs: T)), Ꮡm);
     }
     case var ᴛ when ᴛ == 1536 / _W: {
         UntypedInt nΔ5 = /* 1536 / _W */ 24; // compiler hint
@@ -1053,7 +1059,7 @@ public static ж<ΔNat> Mul(this ж<ΔNat> Ꮡx, ж<ΔNat> Ꮡy, ж<Modulus> Ꮡ
         for (nint i = 0; i < nΔ5; i++) {
             T[(nint)nΔ5 + i] = addMulVVW1536(Ꮡ(T, i), Ꮡ(xLimbs, 0), yLimbs[i]);
         }
-        return Ꮡx.Mod(Ꮡ(new ΔNat(limbs: T)), Ꮡm);
+        return Ꮡx.Mod(Ꮡ(new Nat(limbs: T)), Ꮡm);
     }
     case var ᴛ when ᴛ == 2048 / _W: {
         UntypedInt nΔ6 = /* 2048 / _W */ 32; // compiler hint
@@ -1061,7 +1067,7 @@ public static ж<ΔNat> Mul(this ж<ΔNat> Ꮡx, ж<ΔNat> Ꮡy, ж<Modulus> Ꮡ
         for (nint i = 0; i < nΔ6; i++) {
             T[(nint)nΔ6 + i] = addMulVVW2048(Ꮡ(T, i), Ꮡ(xLimbs, 0), yLimbs[i]);
         }
-        return Ꮡx.Mod(Ꮡ(new ΔNat(limbs: T)), Ꮡm);
+        return Ꮡx.Mod(Ꮡ(new Nat(limbs: T)), Ꮡm);
     }}
 }
 
@@ -1073,7 +1079,7 @@ public static ж<ΔNat> Mul(this ж<ΔNat> Ꮡx, ж<ΔNat> Ꮡy, ж<Modulus> Ꮡ
 // m must be odd, or Exp will panic.
 //
 //go:norace
-public static ж<ΔNat> Exp(this ж<ΔNat> Ꮡout, ж<ΔNat> x, slice<byte> e, ж<Modulus> Ꮡm) {
+internal static ж<Nat> Exp⁔(/*this*/ ж<Nat> Ꮡout, ж<Nat> x, slice<byte> e, ж<Modulus> Ꮡm) {
     ref var @out = ref Ꮡout.DerefOrNull();
     ref var m = ref Ꮡm.DerefOrNull();
 
@@ -1086,12 +1092,12 @@ public static ж<ΔNat> Exp(this ж<ΔNat> Ꮡout, ж<ΔNat> x, slice<byte> e, �
     // Using bit sizes that don't divide 8 are more complex to implement, but
     // are likely to be more efficient if necessary.
 
-    var table = new ж<ΔNat>[]{ // table[i] = x ^ (i+1)
+    var table = array<ж<Nat>>([ // table[i] = x ^ (i+1)
         // newNat calls are unrolled so they are allocated on the stack.
         NewNat(), NewNat(), NewNat(), NewNat(), NewNat(),
         NewNat(), NewNat(), NewNat(), NewNat(), NewNat(),
         NewNat(), NewNat(), NewNat(), NewNat(), NewNat()
-    }.array();
+    ]);
     table[0].set(x).montgomeryRepresentation(Ꮡm);
     for (nint i = 1; i < len(table); i++) {
         table[i].montgomeryMul(table[i - 1], table[0], Ꮡm);
@@ -1131,7 +1137,7 @@ public static ж<ΔNat> Exp(this ж<ΔNat> Ꮡout, ж<ΔNat> x, slice<byte> e, �
 // be reduced modulo m. This leaks the exponent through timing side-channels.
 //
 // m must be odd, or ExpShortVarTime will panic.
-public static ж<ΔNat> ExpShortVarTime(this ж<ΔNat> Ꮡout, ж<ΔNat> x, nuint e, ж<Modulus> Ꮡm) {
+internal static ж<Nat> ExpShortVarTime⁔(/*this*/ ж<Nat> Ꮡout, ж<Nat> x, nuint e, ж<Modulus> Ꮡm) {
     ref var m = ref Ꮡm.DerefOrNull();
 
     if (!m.odd) {
@@ -1159,7 +1165,7 @@ public static ж<ΔNat> ExpShortVarTime(this ж<ΔNat> Ꮡout, ж<ΔNat> x, nuin
 // output will be resized to the size of m and overwritten.
 //
 //go:norace
-public static (ж<ΔNat>, bool) InverseVarTime(this ж<ΔNat> Ꮡx, ж<ΔNat> a, ж<Modulus> Ꮡm) {
+internal static (ж<Nat>, bool) InverseVarTime⁔(/*this*/ ж<Nat> Ꮡx, ж<Nat> a, ж<Modulus> Ꮡm) {
     ref var m = ref Ꮡm.DerefOrNull();
 
     var (u, A, err) = extendedGCD(a, m.nat);
@@ -1176,7 +1182,7 @@ public static (ж<ΔNat>, bool) InverseVarTime(this ж<ΔNat> Ꮡx, ж<ΔNat> a,
 // both are non-zero. If GCDVarTime returns an error, x is not modified.
 //
 // The output will be resized to the size of the larger of a and b.
-public static (ж<ΔNat>, error) GCDVarTime(this ж<ΔNat> Ꮡx, ж<ΔNat> a, ж<ΔNat> b) {
+internal static (ж<Nat>, error) GCDVarTime⁔(/*this*/ ж<Nat> Ꮡx, ж<Nat> a, ж<Nat> b) {
     var (u, _, err) = extendedGCD(a, b);
     if (err != nil) {
         return (default, err);
@@ -1195,9 +1201,9 @@ private static readonly @string extendedGCDBothAAndMAreˢᵇ = "extendedGCD: bot
 // u will have the size of the larger of a and m, and A will have the size of m.
 //
 // It is an error if either a or m is zero, or if they are both even.
-internal static (ж<ΔNat> u, ж<ΔNat> A, error err) extendedGCD(ж<ΔNat> Ꮡa, ж<ΔNat> Ꮡm) {
-    ж<ΔNat> u = default;
-    ж<ΔNat> A = default;
+internal static (ж<Nat> u, ж<Nat> A, error err) extendedGCD(ж<Nat> Ꮡa, ж<Nat> Ꮡm) {
+    ж<Nat> u = default;
+    ж<Nat> A = default;
     ref var a = ref Ꮡa.DerefOrNull();
     ref var m = ref Ꮡm.DerefOrNull();
 
@@ -1304,7 +1310,7 @@ internal static (ж<ΔNat> u, ж<ΔNat> A, error err) extendedGCD(ж<ΔNat> Ꮡa
 }
 
 //go:norace
-internal static void rshift1(ref ΔNat a, nuint carry) {
+internal static void rshift1(ref Nat a, nuint carry) {
     nint size = len(a.limbs);
     var aLimbs = a.limbs.slice(0, size);
 
@@ -1323,7 +1329,7 @@ internal static void rshift1(ref ΔNat a, nuint carry) {
 // It panics if y is zero.
 //
 //go:norace
-public static nuint DivShortVarTime(this ref ΔNat x, nuint y) {
+internal static nuint DivShortVarTime⁔(/*this*/ ref Nat x, nuint y) {
     if (y == 0) {
         throw panic("bigmod: division by zero");
     }

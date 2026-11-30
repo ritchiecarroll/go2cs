@@ -38,7 +38,7 @@ partial struct Snapshot {
     internal ж<Expected<@string>> named;
 }
 
-internal static void Main() {
+internal static void main() {
     ref var f = ref heap<Fields>(new Fields(), out var Ꮡf);
     f.Name = new Expected<@string>(Value: "pkg", Valid: true);
     f.Imports = new Expected<map<@string, @string>>(Value: new map<@string, @string>{["a"] = "b"}, Valid: true);
@@ -50,15 +50,17 @@ internal static void Main() {
         fmt.Println(i, x.IsPresent(), x.Describe());
     }
 
-    Func<ж<Expected<map<@string, @string>>>, nint> count = (ж<Expected<map<@string, @string>>> e) => len((~e).Value);
-    Func<Expected<map<@string, @string>>> make1 = () => new Expected<map<@string, @string>>(Value: new map<@string, @string>{["x"] = "y", ["z"] = "w"}, Valid: true);
+    Func<ж<Expected<map<@string, @string>>>, nint> count = [GoFunc("main.func1")] (ж<Expected<map<@string, @string>>> e) => len((~e).Value);
+    Func<Expected<map<@string, @string>>> make1 = [GoFunc("main.func2")] () => new Expected<map<@string, @string>>(Value: new map<@string, @string>{["x"] = "y", ["z"] = "w"}, Valid: true);
 
     fmt.Println(count(Ꮡf.ᏑImports), len(make1().Value));
 
     var s = new Snapshot(watched: Ꮡf.ᏑImports, named: Ꮡf.ᏑName);
     ж<Expected<map<@string, @string>>> local = s.watched;
     local.Value.Value["c"] = "d";
-    fmt.Println(len(f.Imports.Value), (~s.named).Value, local.IsPresent());
+    var evalᴛ1 = len(f.Imports.Value);
+    var evalᴛ2 = local.IsPresent();
+    fmt.Println(evalᴛ1, (~s.named).Value, evalᴛ2);
 }
 
 } // end main_package

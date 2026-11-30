@@ -10,12 +10,13 @@
 // importing type aliases at a namespace level.
 
 // <ImportedTypeAliases>
-global using reflectꓸKind = go.reflect_package.ΔKind;
-global using reflectꓸType = go.reflect_package.ΔType;
 // </ImportedTypeAliases>
 
 using go;
 using static go.database.sql.driver_package;
+using System.ComponentModel;
+using System.Diagnostics;
+using System.Runtime.CompilerServices;
 
 // For encountered type alias declarations, e.g., `type Table = map[string]int`,
 // go2cs code converter will generate a `global using` statement for the alias in
@@ -29,8 +30,6 @@ using static go.database.sql.driver_package;
 // when referenced.
 
 // <ExportedTypeAliases>
-[assembly: GoTypeAlias("RowsAffected", "ΔRowsAffected")]
-[assembly: GoTypeAlias("String", "const:ΔString")]
 [assembly: GoTypeAlias("Value", "object")]
 // </ExportedTypeAliases>
 
@@ -45,13 +44,13 @@ using static go.database.sql.driver_package;
 [assembly: GoImplement<NotNull, ValueConverter>]
 [assembly: GoImplement<Null, ValueConverter>(Pointer = true)]
 [assembly: GoImplement<Null, ValueConverter>]
+[assembly: GoImplement<RowsAffected, Result>(Pointer = true)]
+[assembly: GoImplement<RowsAffected, Result>]
 [assembly: GoImplement<boolType, ValueConverter>]
 [assembly: GoImplement<defaultConverter, ValueConverter>]
 [assembly: GoImplement<int32Type, ValueConverter>]
 [assembly: GoImplement<noRows, Result>]
 [assembly: GoImplement<stringType, ValueConverter>]
-[assembly: GoImplement<ΔRowsAffected, Result>(Pointer = true)]
-[assembly: GoImplement<ΔRowsAffected, Result>]
 // </InterfaceImplementations>
 
 // <ImplicitConversions>
@@ -76,6 +75,8 @@ using static go.database.sql.driver_package;
 // </GoSourcePositionMaps>
 
 namespace go.database.sql;
+
+using static go.database.sql.driver_package;
 
 [GoPackage("driver")]
 public static partial class driver_package
@@ -122,13 +123,13 @@ public static partial class driver_package
     [GoMemberRecord("Value", GoMemberFact.Descriptor, typeof(Valueᴅ))] public partial struct NamedValue {}
     public partial struct NotNull {}
     public partial struct Null {}
+    public partial struct RowsAffected {}
     public partial struct TxOptions {}
     public partial struct boolType {}
     public partial struct defaultConverter {}
     public partial struct int32Type {}
     public partial struct noRows {}
     public partial struct stringType {}
-    public partial struct ΔRowsAffected {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import
@@ -146,3 +147,54 @@ public static partial class driver_package
     [GoInit] internal static void initᴛᴛimportꓸtime() => builtin.initPackage(typeof(time_package));
     // </ImportInitializers>
 }
+
+// A Go method is an extension method on its receiver type. The methods of one type are
+// in a class of their own beside the package class, so that a method and a package-level
+// type, constant or variable can share a name as they do in Go. Each class is declared
+// below with the type it holds the methods of; its blocks are in the converted sources,
+// in Go's declaration order.
+
+// <MethodHolders>
+[GoMethodHost(typeof(driver_package.NotNull)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class driverᴛNotNull;
+[GoMethodHost(typeof(driver_package.Null)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class driverᴛNull;
+[GoMethodHost(typeof(driver_package.RowsAffected)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class driverᴛRowsAffected;
+[GoMethodHost(typeof(driver_package.boolType)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class driverᴛboolType;
+[GoMethodHost(typeof(driver_package.defaultConverter)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class driverᴛdefaultConverter;
+[GoMethodHost(typeof(driver_package.int32Type)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class driverᴛint32Type;
+[GoMethodHost(typeof(driver_package.noRows)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class driverᴛnoRows;
+[GoMethodHost(typeof(driver_package.stringType)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class driverᴛstringType;
+// </MethodHolders>
+
+// A Go method's body sits in its package class beside its type, named with a trailing U+2054 (`String⁔`),
+// which no Go identifier can spell. The Go-named extension method its holder declares is a one-line
+// forwarder to that body: every call, interface and method set reads the forwarder, and the runtime names
+// the body's frame as the Go method.
+// <MethodForwarders>
+partial class driverᴛNotNull {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static (Value, error) ConvertValue(this NotNull n, any v) => driver_package.ConvertValue⁔(n, v);
+}
+partial class driverᴛNull {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static (Value, error) ConvertValue(this Null n, any v) => driver_package.ConvertValue⁔(n, v);
+}
+partial class driverᴛRowsAffected {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static (int64, error) LastInsertId(this RowsAffected _) => driver_package.LastInsertId⁔(_);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static (int64, error) RowsAffected(this RowsAffected v) => driver_package.RowsAffected⁔(v);
+}
+partial class driverᴛboolType {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static @string String(this boolType _) => driver_package.String⁔(_);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static (Value, error) ConvertValue(this boolType _, any src) => driver_package.ConvertValue⁔(_, src);
+}
+partial class driverᴛdefaultConverter {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static (Value, error) ConvertValue(this defaultConverter _, any v) => driver_package.ConvertValue⁔(_, v);
+}
+partial class driverᴛint32Type {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static (Value, error) ConvertValue(this int32Type _, any v) => driver_package.ConvertValue⁔(_, v);
+}
+partial class driverᴛnoRows {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static (int64, error) LastInsertId(this noRows _) => driver_package.LastInsertId⁔(_);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static (int64, error) RowsAffected(this noRows _) => driver_package.RowsAffected⁔(_);
+}
+partial class driverᴛstringType {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static (Value, error) ConvertValue(this stringType _, any v) => driver_package.ConvertValue⁔(_, v);
+}
+// </MethodForwarders>

@@ -14,6 +14,6 @@ partial struct Open {
 
 public static Hidden NewHidden(nint n, @string s) { return new Hidden(N: n, s: s); }
 
-public static @string S(this Hidden h) { return h.s; }
+internal static @string S⁔(/*this*/ Hidden h) { return h.s; }
 
 } // end rec_package

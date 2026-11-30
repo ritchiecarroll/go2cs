@@ -4,6 +4,16 @@
 // SPDX-License-Identifier: BSD-3-Clause
 // Use of this source code is governed by a BSD-style license
 // that can be found in the LICENSE file.
+//
+// This file is derived from Go, whose notice it carries (license of record: LICENSES/BSD-3-Clause.txt):
+//
+// Copyright 2023 The Go Authors. All rights reserved.
+// Use of this source code is governed by a BSD-style
+// license that can be found in the LICENSE file.
+//
+// PROVENANCE:
+// - The package and SiginfoChild.WaitStatus: DERIVED FROM src/internal/syscall/unix/siginfo_linux.go, Go 1.26.11,
+//   method SiginfoChild.WaitStatus. Go's code and comments, with the kernel's 128-byte record laid out explicitly.
 
 // go2cs NATIVE IMPLEMENTATION (hand-owned; replaces the converted siginfo_linux.go output).
 //
@@ -38,6 +48,8 @@ using System.Runtime.InteropServices;
 
 namespace go.@internal.syscall;
 
+using static unix_package;
+
 public static partial class unix_package
 {
     [StructLayout(LayoutKind.Sequential, Size = 128)]
@@ -67,9 +79,11 @@ public static partial class unix_package
     internal const int _CLD_STOPPED = 5;
     internal const int _CLD_CONTINUED = 6;
 
-    private const uint core = 0x80;
-    private const uint stopped = 0x7f;
-    private const uint continued = 0xffff;
+    internal const uint core = 0x80;
+    internal const uint stopped = 0x7f;
+    internal const uint continued = 0xffff;
+
+} partial class unixᴛSiginfoChild {
 
     // WaitStatus converts SiginfoChild, as filled in by the waitid syscall, to syscall.WaitStatus
     // — the converted body verbatim over the mirror's fields.
@@ -99,4 +113,7 @@ public static partial class unix_package
 
         return (syscall_package.WaitStatus)ws;
     }
+
+} partial class unix_package {
+
 }

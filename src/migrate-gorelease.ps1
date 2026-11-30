@@ -407,7 +407,26 @@ $editableSites = @(
         Find = '\*\*\[Go {OLD}\]\(https://go\.dev/dl/\)\*\*(?=, exactly that release)'
         Replace = '**[Go {NEW}](https://go.dev/dl/)**'
         Expect = 1
+        Retired = '62fe33bde0'
+        RetiredNote = 'the home page states the Go requirement measured: the Requirements bullet now names the release twice, in the two sites below, and links "Go 1.26" (the minor) for a source build'
         Note = 'the Requirements line -- the exact release go2cs is built with (src/go2cs/go.mod)'
+    }
+    # Re-anchored 2026-11-13 (the 1.26.10 -> 1.26.11 patch hop's H2): 62fe33bde0 rewrote the Requirements bullet,
+    # which names the release in two sentences. The source-build link names the MINOR ("Go 1.26") and moves only at
+    # a minor hop, so it is not anchored here.
+    @{
+        File = 'docs/README.md'; Class = 'DOC-STATEMENT'
+        Find = 'downloads the Go release it converts with, Go {OLD}, on first use'
+        Replace = 'downloads the Go release it converts with, Go {NEW}, on first use'
+        Expect = 1
+        Note = 'the Requirements line -- the release the dotnet tool downloads (toolchainPins.go, generated from src/go2cs/go.mod)'
+    }
+    @{
+        File = 'docs/README.md'; Class = 'DOC-STATEMENT'
+        Find = 'converted from, and validated on, Go {OLD}, and the'
+        Replace = 'converted from, and validated on, Go {NEW}, and the'
+        Expect = 1
+        Note = 'the Requirements line -- the release the standard library is converted from (<GoStdLibVersion>)'
     }
     @{
         File = 'docs/ValidatedTestPackages.md'; Class = 'DOC-STATEMENT'
@@ -555,7 +574,7 @@ $pathClasses = @(
     @{ Match = '^src/set-version\.ps1$';                  Class = 'MUST-NOT-CHANGE'; Note = 'stamps the CONVERTER TOOL version; its comment merely contrasts itself with version.props' }
     @{ Match = '^src/handown-census\.ps1$';               Class = 'MUST-NOT-CHANGE'; Note = "a -GoRoot worked example in the parameter help, plus a comment naming the release a GOROOT change landed in" }
     @{ Match = '^src/reconvert-deletions\.(ps1|bat)$';    Class = 'MUST-NOT-CHANGE'; Note = 'this pass NAMES the hop (-SourceGoRoot <old> -ExpectGo <new>); substituting either release would destroy the worked example and the seeded-vs-absent case it explains' }
-    @{ Match = '^src/utilities/UpdateTestTargets/';       Class = 'MUST-NOT-CHANGE'; Note = 'comments recording a measured ambient-toolchain skew against the corpus pin -- the finding IS the two releases disagreeing' }
+    @{ Match = '^src/tools/UpdateTestTargets/';           Class = 'MUST-NOT-CHANGE'; Note = 'comments recording a measured ambient-toolchain skew against the corpus pin -- the finding IS the two releases disagreeing' }
     @{ Match = '^src/tools/.+/go\.mod$';                  Class = 'MUST-NOT-CHANGE'; Note = "helper-tool module floor; H1.2 rules the CONVERTER module's directive only, and raising a tool's floor is a per-module decision, never a substitution" }
     @{ Match = '^src/_roster\.ps1$';                      Class = 'MUST-NOT-CHANGE'; Note = 'explanatory comment naming the era the roster columns were banked in' }
     @{ Match = '^src/release-nuget\.bat$';                Class = 'MUST-NOT-CHANGE'; Note = 'a worked example in a comment' }
@@ -993,8 +1012,8 @@ foreach ($entry in $rawCounts) {
     if ($docFiles -contains $relPath) { continue }
     if ($relPath -eq 'src/version.props' -or $relPath -eq 'src/go2cs/go.mod') { continue }
 
-    # This instrument and its launcher name the release only in their own worked examples.
-    if ($relPath -eq 'src/migrate-gorelease.ps1' -or $relPath -eq 'src/migrate-gorelease.bat') { continue }
+    # This instrument names the release only in its own worked examples.
+    if ($relPath -eq 'src/migrate-gorelease.ps1') { continue }
 
     $class = ''
     $note = ''

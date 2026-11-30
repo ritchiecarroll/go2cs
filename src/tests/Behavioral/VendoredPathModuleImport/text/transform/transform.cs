@@ -20,13 +20,13 @@ partial interface SpanningTransformer :
 partial struct NopResetter {
 }
 
-public static void Reset(this NopResetter _) { }
+internal static void Reset⁔(/*this*/ NopResetter _) { }
 
 partial struct nop {
     /*embed*/ public NopResetter NopResetter;
 }
 
-internal static (nint nDst, nint nSrc, error err) Transform(this nop _, slice<byte> dst, slice<byte> src, bool atEOF) {
+internal static (nint nDst, nint nSrc, error err) Transform⁔(/*this*/ nop _, slice<byte> dst, slice<byte> src, bool atEOF) {
     error err = default;
 
     nint n = copy(dst, src);
@@ -38,7 +38,7 @@ internal static (nint nDst, nint nSrc, error err) Transform(this nop _, slice<by
     return (n, n, err);
 }
 
-internal static (nint n, error err) Span(this nop _, slice<byte> src, bool atEOF) {
+internal static (nint n, error err) Span⁔(/*this*/ nop _, slice<byte> src, bool atEOF) {
     return (len(src), default);
 }
 

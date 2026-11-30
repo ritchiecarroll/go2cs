@@ -16,7 +16,7 @@ partial class dwarf_package {
 // order of increasing PC and each [LineEntry] gives metadata for the
 // instructions from that [LineEntry]'s PC to just before the next
 // [LineEntry]'s PC. The last entry will have the [LineEntry.EndSequence] field set.
-partial struct ΔLineReader {
+partial struct LineReader {
     internal buf buf;
     // Original .debug_line section data. Used by Seek.
     internal slice<byte> section;
@@ -128,7 +128,7 @@ private static readonly @string lineˢᵇ = "line"u8;
 // unit cu, which must be an [Entry] with tag [TagCompileUnit].
 //
 // If this compilation unit has no line table, it returns nil, nil.
-public static (ж<ΔLineReader>, error) LineReader(this ж<Data> Ꮡd, ж<Entry> Ꮡcu) {
+internal static (ж<LineReader>, error) LineReader⁔(/*this*/ ж<Data> Ꮡd, ж<Entry> Ꮡcu) {
     ref var d = ref Ꮡd.DerefOrNull();
     ref var cu = ref Ꮡcu.DerefOrNull();
 
@@ -151,10 +151,11 @@ public static (ж<ΔLineReader>, error) LineReader(this ж<Data> Ꮡd, ж<Entry>
     var (compDir, _) = cu.Val(AttrCompDir)._<@string>(ᐧ);
 
     // Create the LineReader.
-    var u = Ꮡ(d.unit, Ꮡd.offsetToUnit(cu.Offset));
+    var evalᴛ1 = Ꮡd.offsetToUnit(cu.Offset);
+    var u = Ꮡ(d.unit, evalᴛ1);
     var buf = makeBuf(Ꮡd, new unitжdataFormat(u), lineˢ, (Offset)(uint32)off, d.line.slice((nint)(off)));
     // The compilation directory is implicitly directories[0].
-    ref var r = ref heap<ΔLineReader>(new ΔLineReader(
+    ref var r = ref heap<LineReader>(new LineReader(
         buf: buf,
         section: d.line,
         str: d.str,
@@ -174,7 +175,7 @@ public static (ж<ΔLineReader>, error) LineReader(this ж<Data> Ꮡd, ж<Entry>
 
 // readHeader reads the line number program header from r.buf and sets
 // all of the header fields in r.
-internal static error readHeader(this ж<ΔLineReader> Ꮡr, @string compDir) {
+internal static error readHeader⁔(/*this*/ ж<LineReader> Ꮡr, @string compDir) {
     ref var r = ref Ꮡr.DerefOrNull();
 
     var buf = Ꮡr.Ꮡbuf;
@@ -239,7 +240,8 @@ internal static error readHeader(this ж<ΔLineReader> Ꮡr, @string compDir) {
     r.opcodeBase = (nint)buf.uint8();
     r.opcodeLengths = new slice<nint>(r.opcodeBase);
     for (nint i = 1; i < r.opcodeBase; i++) {
-        r.opcodeLengths[i] = (nint)buf.uint8();
+        var evalᴛ1 = buf.uint8();
+        r.opcodeLengths[i] = (nint)evalᴛ1;
     }
 
     // Validate opcode lengths.
@@ -320,7 +322,7 @@ partial struct lnctForm {
 }
 
 // readLNCTFormat reads an LNCT format description.
-internal static slice<lnctForm> readLNCTFormat(this ref ΔLineReader r) {
+internal static slice<lnctForm> readLNCTFormat⁔(/*this*/ ref LineReader r) {
     var c = r.buf.uint8();
     var ret = new slice<lnctForm>(c);
     foreach (var i in range(len(ret))) {
@@ -331,7 +333,7 @@ internal static slice<lnctForm> readLNCTFormat(this ref ΔLineReader r) {
 }
 
 // readLNCT reads a sequence of LNCT entries and returns path information.
-internal static (@string path, uint64 mtime, uint64 size, error err) readLNCT(this ref ΔLineReader r, slice<lnctForm> s, bool dwarf64) {
+internal static (@string path, uint64 mtime, uint64 size, error err) readLNCT⁔(/*this*/ ref LineReader r, slice<lnctForm> s, bool dwarf64) {
     @string path = default;
     uint64 mtime = default;
     uint64 size = default;
@@ -364,7 +366,8 @@ internal static (@string path, uint64 mtime, uint64 size, error err) readLNCT(th
             b1.skip((nint)off);
             str = b1.@string();
             if (b1.err != nil) {
-                return ("", 0, 0, new DecodeError("line", r.buf.off, b1.err.Error()));
+                var evalᴛ1 = b1.err.Error();
+                return ("", 0, 0, new DecodeError("line", r.buf.off, evalᴛ1));
             }
             break;
         }
@@ -463,7 +466,7 @@ internal static (@string path, uint64 mtime, uint64 size, error err) readLNCT(th
 // readFileEntry reads a file entry from either the header or a
 // DW_LNE_define_file extended opcode and adds it to r.fileEntries. A
 // true return value indicates that there are no more entries to read.
-internal static (bool, error) readFileEntry(this ref ΔLineReader r) {
+internal static (bool, error) readFileEntry⁔(/*this*/ ref LineReader r) {
     ref var name = ref heap<@string>(r.buf.@string(), out var Ꮡname);
     if (r.buf.err != nil) {
         return (false, r.buf.err);
@@ -501,7 +504,7 @@ internal static (bool, error) readFileEntry(this ref ΔLineReader r) {
 
 // updateFile updates r.state.File after r.fileIndex has
 // changed or r.fileEntries has changed.
-internal static void updateFile(this ref ΔLineReader r) {
+internal static void updateFile⁔(/*this*/ ref LineReader r) {
     if (r.fileIndex < len(r.fileEntries)) {
         r.state.File = r.fileEntries[r.fileIndex];
     } else {
@@ -515,7 +518,7 @@ internal static void updateFile(this ref ΔLineReader r) {
 //
 // Rows are always in order of increasing entry.Address, but
 // entry.Line may go forward or backward.
-public static error Next(this ref ΔLineReader r, ж<LineEntry> entry) {
+internal static error Next⁔(/*this*/ ref LineReader r, ж<LineEntry> entry) {
     if (r.buf.err != nil) {
         return r.buf.err;
     }
@@ -557,7 +560,7 @@ public static error Next(this ref ΔLineReader r, ж<LineEntry> entry) {
 // step processes the next opcode and updates r.state. If the opcode
 // emits a row in the line table, this updates *entry and returns
 // true.
-internal static bool step(this ref ΔLineReader r, ж<LineEntry> Ꮡentry) {
+internal static bool step⁔(/*this*/ ref LineReader r, ж<LineEntry> Ꮡentry) {
     ref var entry = ref Ꮡentry.DerefOrNull();
 
     nint opcode = (nint)r.buf.uint8();
@@ -643,7 +646,8 @@ internal static bool step(this ref ΔLineReader r, ж<LineEntry> Ꮡentry) {
         break;
     }
     case var ᴛ when ᴛ == lnsAdvanceLine: {
-        r.state.Line += (nint)r.buf.@int();
+        var evalᴛ1 = r.buf.@int();
+        r.state.Line += (nint)evalᴛ1;
         break;
     }
     case var ᴛ when ᴛ == lnsSetFile: {
@@ -668,7 +672,8 @@ internal static bool step(this ref ΔLineReader r, ж<LineEntry> Ꮡentry) {
         break;
     }
     case var ᴛ when ᴛ == lnsFixedAdvancePC: {
-        r.state.Address += (uint64)r.buf.uint16();
+        var evalᴛ2 = r.buf.uint16();
+        r.state.Address += (uint64)evalᴛ2;
         break;
     }
     // DWARF3 standard opcodes [DWARF3 6.2.5.2]
@@ -705,7 +710,7 @@ emit:
 
 // advancePC advances "operation pointer" (the combination of Address
 // and OpIndex) in r.state by opAdvance steps.
-internal static void advancePC(this ref ΔLineReader r, nint opAdvance) {
+internal static void advancePC⁔(/*this*/ ref LineReader r, nint opAdvance) {
     nint opIndex = r.state.OpIndex + opAdvance;
     r.state.Address += (uint64)(r.minInstructionLength * (quo(opIndex, r.maxOpsPerInstruction)));
     r.state.OpIndex = rem(opIndex, r.maxOpsPerInstruction);
@@ -724,7 +729,7 @@ partial struct LineReaderPos {
 }
 
 // Tell returns the current position in the line table.
-public static LineReaderPos Tell(this ref ΔLineReader r) {
+internal static LineReaderPos Tell⁔(/*this*/ ref LineReader r) {
     return new LineReaderPos(r.buf.off, len(r.fileEntries), r.state, r.fileIndex);
 }
 
@@ -732,7 +737,7 @@ public static LineReaderPos Tell(this ref ΔLineReader r) {
 //
 // The argument pos must have been returned by a call to [LineReader.Tell] on this
 // line table.
-public static void Seek(this ref ΔLineReader r, LineReaderPos pos) {
+internal static void Seek⁔(/*this*/ ref LineReader r, LineReaderPos pos) {
     r.buf.off = pos.off;
     r.buf.data = r.section.slice((nint)(r.buf.off), (nint)(r.endOffset));
     r.fileEntries = r.fileEntries.slice(0, pos.numFileEntries);
@@ -742,7 +747,7 @@ public static void Seek(this ref ΔLineReader r, LineReaderPos pos) {
 
 // Reset repositions the line table reader at the beginning of the
 // line table.
-public static void Reset(this ref ΔLineReader r) {
+internal static void Reset⁔(/*this*/ ref LineReader r) {
     // Reset buffer to the line number program offset.
     r.buf.off = r.programOffset;
     r.buf.data = r.section.slice((nint)(r.buf.off), (nint)(r.endOffset));
@@ -755,7 +760,7 @@ public static void Reset(this ref ΔLineReader r) {
 }
 
 // resetState resets r.state to its default values
-internal static void resetState(this ref ΔLineReader r) {
+internal static void resetState⁔(/*this*/ ref LineReader r) {
     // Reset the state machine registers to the defaults given in
     // [DWARF4 6.2.2].
     r.state = new LineEntry(
@@ -787,7 +792,7 @@ internal static void resetState(this ref ΔLineReader r) {
 // table. This may contain more entries than the file table at an
 // earlier position in the line table, though existing entries never
 // change.
-public static slice<ж<LineFile>> Files(this ref ΔLineReader r) {
+internal static slice<ж<LineFile>> Files⁔(/*this*/ ref LineReader r) {
     return r.fileEntries;
 }
 
@@ -807,7 +812,7 @@ public static error ErrUnknownPC = errors.New("ErrUnknownPC");
 // Hence, in the worst case, this takes time linear in the size of the
 // line table. If the caller wishes to do repeated fast PC lookups, it
 // should build an appropriate index of the line table.
-public static error SeekPC(this ref ΔLineReader r, uint64 pc, ж<LineEntry> Ꮡentry) {
+internal static error SeekPC⁔(/*this*/ ref LineReader r, uint64 pc, ж<LineEntry> Ꮡentry) {
     ref var entry = ref Ꮡentry.DerefOrNull();
 
     {

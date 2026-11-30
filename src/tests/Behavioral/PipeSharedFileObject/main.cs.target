@@ -27,13 +27,13 @@ internal static readonly ж<atomic.Int64> Ꮡwritten = new StaticBox<atomic.Int6
 internal static ref atomic.Int64 written => ref ((StaticBox<atomic.Int64>)Ꮡwritten).ValueSlot;
 internal static slice<ж<os.File>> keep;
 
-internal static (ж<os.File>, syscallꓸHandle) pipe() {
+internal static (ж<os.File>, syscall.Handle) pipe() {
     @string name = @"\\.\pipe\go2cs-pipeshared-"u8 + strconv.Itoa(os.Getpid()) + "-"u8 + strconv.FormatUint(Ꮡcounter.Add(1), 10);
     var (wname, _) = syscall.UTF16PtrFromString(name);
 
     var (h, _, e) = procCreateNamedPipe.Call((uintptr)wname, (uintptr)((uintptr)pipeAccessDuplex | (uintptr)fileFlagOverlapped),
         (uintptr)((uintptr)pipeTypeByte | (uintptr)pipeReadModeByte), 1, 4096, 4096, 0, 0);
-    if (((syscallꓸHandle)h) == syscall.InvalidHandle) {
+    if (((syscall.Handle)h) == syscall.InvalidHandle) {
         throw panic(fmt.Sprintf("CreateNamedPipe: %v"u8, e));
     }
 
@@ -65,14 +65,15 @@ internal static partial void step(@string name, Func<@string> body) {
     Ꮡwritten.Store(0);
     var done = new channel<@string>(1);
     var doneʗ1 = done;
-    goǃ(() => {
-        doneʗ1.ᐸꟷ(body());
+    goǃ([GoFunc("step.func1")] () => {
+        var evalᴛ1 = body();
+        doneʗ1.ᐸꟷ(evalᴛ1);
     });
 
-    var selᴛ1 = done;
+    var doneᴛ1 = done;
     var selᴛ2 = time.After((time.Duration)(10000000000L));
-    switch (select(ᐸꟷ(selᴛ1, ꓸꓸꓸ), ᐸꟷ(selᴛ2, ꓸꓸꓸ))) {
-    case 0 when selᴛ1.ꟷᐳ(out var got): {
+    switch (select(ᐸꟷ(doneᴛ1, ꓸꓸꓸ), ᐸꟷ(selᴛ2, ꓸꓸꓸ))) {
+    case 0 when doneᴛ1.ꟷᐳ(out var got): {
         fmt.Printf("%s: %s\n"u8, name, got);
         break;
     }
@@ -87,10 +88,10 @@ internal partial struct main_type /*dyn*/ {
     internal @string text;
 }
 
-internal static void Main() {
+internal static void main() {
     var (server, client) = pipe();
 
-    ref var dup = ref heap(new syscallꓸHandle(), out var Ꮡdup);
+    ref var dup = ref heap(new syscall.Handle(), out var Ꮡdup);
     var (self, _) = syscall.GetCurrentProcess();
     {
         var err = syscall.DuplicateHandle(self, client, self, Ꮡdup, 0, false, syscall.DUPLICATE_SAME_ACCESS); if (err != nil) {
@@ -104,7 +105,7 @@ internal static void Main() {
     var serverʗ1 = server;
     var stderrʗ1 = stderr;
     var stdoutʗ1 = stdout;
-    step("1 stdout, stderr, stdout", () => {
+    step("1 stdout, stderr, stdout", [GoFunc("main.func1")] () => {
         foreach (var (_, w) in range(slice<main_type>([new(stdoutʗ1, "stdout line\n"), new(stderrʗ1, "stderr line\n"), new(stdoutʗ1, "stdout again\n")]))) {
             var (_, err) = w.f.Write(slice<byte>(w.text)); if (err != nil) {
                 return w.f.Name() + " write: "u8 + err.Error();
@@ -115,23 +116,27 @@ internal static void Main() {
 
     var stderrʗ2 = stderr;
     var stdoutʗ2 = stdout;
-    step("2 deadlines", () => {
-        var refused = stderrʗ2.SetDeadline(time.Now().Add(time.ΔHour));
-        var bound = stdoutʗ2.SetDeadline(time.Now().Add(time.ΔHour));
+    step("2 deadlines", [GoFunc("main.func2")] () => {
+        var evalᴛ1 = time.Now();
+        var evalᴛ2 = evalᴛ1.Add(time.Hour);
+        var refused = stderrʗ2.SetDeadline(evalᴛ2);
+        var evalᴛ3 = time.Now();
+        var evalᴛ4 = evalᴛ3.Add(time.Hour);
+        var bound = stdoutʗ2.SetDeadline(evalᴛ4);
         stdoutʗ2.SetDeadline(new time.Time());
         return fmt.Sprintf("stderr ErrNoDeadline=%v stdout err=%v"u8, errors.Is(refused, os.ErrNoDeadline), bound);
     });
 
     var serverʗ2 = server;
     var stderrʗ3 = stderr;
-    step("3 read through stderr", () => {
+    step("3 read through stderr", [GoFunc("main.func3")] () => {
         var (_, err) = serverʗ2.Write(slice<byte>("reply\n"u8)); if (err != nil) {
             return "server write: "u8 + err.Error();
         }
         return strconv.Quote(readLines(stderrʗ3, 1));
     });
 
-    step("4 one handle, two files", () => {
+    step("4 one handle, two files", [GoFunc("main.func4")] () => {
         var (server2, client2) = pipe();
         var first = os.NewFile((uintptr)client2, "first");
         var second = os.NewFile((uintptr)client2, "second");
@@ -142,7 +147,7 @@ internal static void Main() {
                 return "second write: "u8 + err.Error();
             }
         }
-        var deadline = first.SetWriteDeadline(time.Now().Add(time.ΔHour));
+        var deadline = first.SetWriteDeadline(time.Now().Add(time.Hour));
         {
             var (_, err) = first.Write(slice<byte>("first line\n"u8)); if (err != nil) {
                 return "first write: "u8 + err.Error();
@@ -155,10 +160,10 @@ internal static void Main() {
 
         return fmt.Sprintf("%q first deadline err=%v first read timed out=%v second ErrNoDeadline=%v"u8,
             arrived, deadline, errors.Is(timeout, os.ErrDeadlineExceeded),
-            errors.Is(second.SetDeadline(time.Now().Add(time.ΔHour)), os.ErrNoDeadline));
+            errors.Is(second.SetDeadline(time.Now().Add(time.Hour)), os.ErrNoDeadline));
     });
 
-    step("5 Fd disassociates", () => {
+    step("5 Fd disassociates", [GoFunc("main.func5")] () => {
         var (server3, client3) = pipe();
         var f = os.NewFile((uintptr)client3, "f");
 
@@ -169,7 +174,7 @@ internal static void Main() {
         }
         var before = f.SetDeadline(new time.Time());
         f.Fd();
-        var after = f.SetDeadline(time.Now().Add(time.ΔHour));
+        var after = f.SetDeadline(time.Now().Add(time.Hour));
         {
             var (_, err) = f.Write(slice<byte>("after Fd\n"u8)); if (err != nil) {
                 return "write after Fd: "u8 + err.Error();
@@ -180,11 +185,11 @@ internal static void Main() {
             readLines(server3, 2), before, errors.Is(after, os.ErrNoDeadline));
     });
 
-    step("6 a handle opened after a close", () => {
+    step("6 a handle opened after a close", [GoFunc("main.func6")] () => {
         var (server5, other) = pipe();
 
         @string before = default;
-        ref var h = ref heap(new syscallꓸHandle(), out var Ꮡh);
+        ref var h = ref heap(new syscall.Handle(), out var Ꮡh);
         for (nint round = 0; round < 8; round++) {
             var (server4, client4) = pipe();
             var first = os.NewFile((uintptr)client4, "first");
@@ -222,8 +227,8 @@ internal static void Main() {
         return fmt.Sprintf("%q %q"u8, before, readLines(server5, 1));
     });
 
-    step("7 consecutive writes on one bound FD", [MethodImpl(MethodImplOptions.NoInlining)] () => consecutiveWrites(false));
-    step("7 the same, with skip-on-success set", [MethodImpl(MethodImplOptions.NoInlining)] () => consecutiveWrites(true));
+    step("7 consecutive writes on one bound FD", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func7")] () => consecutiveWrites(false));
+    step("7 the same, with skip-on-success set", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func8")] () => consecutiveWrites(true));
 }
 
 internal static partial @string consecutiveWrites(bool skipOnSuccess) {
@@ -248,18 +253,20 @@ internal static partial @string consecutiveWrites(bool skipOnSuccess) {
     var drained = new channel<@string>(1);
     var drainedʗ1 = drained;
     var server7ʗ1 = server7;
-    goǃ(() => {
+    goǃ([GoFunc("consecutiveWrites.func1")] () => {
         nint total = 0;
         var buf = new slice<byte>(4096);
         while (total < (nint)(large * chunk)) {
             var (k, err) = server7ʗ1.Read(buf);
             total += k;
             if (err != nil) {
-                drainedʗ1.ᐸꟷ(fmt.Sprintf("%d bytes <%v>"u8, total, err));
+                var evalᴛ1 = fmt.Sprintf("%d bytes <%v>"u8, total, err);
+                drainedʗ1.ᐸꟷ(evalᴛ1);
                 return;
             }
         }
-        drainedʗ1.ᐸꟷ(fmt.Sprintf("%d bytes"u8, total));
+        var evalᴛ2 = fmt.Sprintf("%d bytes"u8, total);
+        drainedʗ1.ᐸꟷ(evalᴛ2);
     });
 
     for (nint i = 1; i <= large; i++) {

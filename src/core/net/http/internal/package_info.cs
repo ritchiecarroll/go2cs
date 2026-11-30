@@ -14,6 +14,9 @@
 
 using go;
 using static go.net.http.internal_package;
+using System.ComponentModel;
+using System.Diagnostics;
+using System.Runtime.CompilerServices;
 
 // For encountered type alias declarations, e.g., `type Table = map[string]int`,
 // go2cs code converter will generate a `global using` statement for the alias in
@@ -63,6 +66,8 @@ using static go.net.http.internal_package;
 
 namespace go.net.http;
 
+using static go.net.http.internal_package;
+
 [GoPackage("internal")]
 public static partial class internal_package
 {
@@ -92,3 +97,30 @@ public static partial class internal_package
     [GoInit] internal static void initᴛᴛimportꓸio() => builtin.initPackage(typeof(io_package));
     // </ImportInitializers>
 }
+
+// A Go method is an extension method on its receiver type. The methods of one type are
+// in a class of their own beside the package class, so that a method and a package-level
+// type, constant or variable can share a name as they do in Go. Each class is declared
+// below with the type it holds the methods of; its blocks are in the converted sources,
+// in Go's declaration order.
+
+// <MethodHolders>
+[GoMethodHost(typeof(internal_package.chunkedReader)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class internalᴛchunkedReader;
+[GoMethodHost(typeof(internal_package.chunkedWriter)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class internalᴛchunkedWriter;
+// </MethodHolders>
+
+// A Go method's body sits in its package class beside its type, named with a trailing U+2054 (`String⁔`),
+// which no Go identifier can spell. The Go-named extension method its holder declares is a one-line
+// forwarder to that body: every call, interface and method set reads the forwarder, and the runtime names
+// the body's frame as the Go method.
+// <MethodForwarders>
+partial class internalᴛchunkedReader {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void beginChunk(this ref chunkedReader cr) => internal_package.beginChunk⁔(ref cr);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static bool chunkHeaderAvailable(this ref chunkedReader cr) => internal_package.chunkHeaderAvailable⁔(ref cr);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static (nint n, error err) Read(this ref chunkedReader cr, slice<uint8> b) => internal_package.Read⁔(ref cr, b);
+}
+partial class internalᴛchunkedWriter {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static (nint n, error err) Write(this ref chunkedWriter cw, slice<byte> data) => internal_package.Write⁔(ref cw, data);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static error Close(this ref chunkedWriter cw) => internal_package.Close⁔(ref cw);
+}
+// </MethodForwarders>

@@ -35,7 +35,7 @@ internal static (@unsafe.Pointer, nint) mmap(@unsafe.Pointer addr, uintptr n, in
         // that mmap uses the same value both as a pointer and
         // an errno value.
         uintptr ret = default;
-        systemstack(() => {
+        systemstack([GoFunc("mmap.func1")] () => {
             ret = callCgoMmap(addr, n, prot, flags, fd, off);
         });
         if (ret < 4096) {
@@ -48,7 +48,7 @@ internal static (@unsafe.Pointer, nint) mmap(@unsafe.Pointer addr, uintptr n, in
 
 internal static void munmap(@unsafe.Pointer addr, uintptr n) {
     if (_cgo_munmap != nil) {
-        systemstack(() => {
+        systemstack([GoFunc("munmap.func1")] () => {
             callCgoMunmap(addr, n);
         });
         return;
@@ -57,7 +57,7 @@ internal static void munmap(@unsafe.Pointer addr, uintptr n) {
 }
 
 // sysMmap calls the mmap system call. It is implemented in assembly.
-internal static partial (@unsafe.Pointer Δp, nint err) sysMmap(@unsafe.Pointer addr, uintptr n, int32 prot, int32 flags, int32 fd, uint32 off);
+internal static partial (@unsafe.Pointer p, nint err) sysMmap(@unsafe.Pointer addr, uintptr n, int32 prot, int32 flags, int32 fd, uint32 off);
 
 // callCgoMmap calls the mmap function in the runtime/cgo package
 // using the GCC calling convention. It is implemented in assembly.

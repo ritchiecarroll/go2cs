@@ -47,18 +47,18 @@ public static ж<JSONHandler> NewJSONHandler(io.Writer w, ж<HandlerOptions> Ꮡ
 
 // Enabled reports whether the handler handles records at the given level.
 // The handler ignores records whose level is lower.
-public static bool Enabled(this ref JSONHandler h, context.Context _, ΔLevel level) {
+internal static bool Enabled⁔(/*this*/ ref JSONHandler h, context.Context _, Level level) {
     return h.commonHandler.enabled(level);
 }
 
 // WithAttrs returns a new [JSONHandler] whose attributes consists
 // of h's attributes followed by attrs.
-public static ΔHandler WithAttrs(this ref JSONHandler h, slice<Attr> attrs) {
-    return new JSONHandlerжΔHandler(Ꮡ(new JSONHandler(commonHandler: h.commonHandler.withAttrs(attrs))));
+internal static Handler WithAttrs⁔(/*this*/ ref JSONHandler h, slice<Attr> attrs) {
+    return new JSONHandlerжHandler(Ꮡ(new JSONHandler(commonHandler: h.commonHandler.withAttrs(attrs))));
 }
 
-public static ΔHandler WithGroup(this ref JSONHandler h, @string name) {
-    return new JSONHandlerжΔHandler(Ꮡ(new JSONHandler(commonHandler: h.commonHandler.withGroup(name))));
+internal static Handler WithGroup⁔(/*this*/ ref JSONHandler h, @string name) {
+    return new JSONHandlerжHandler(Ꮡ(new JSONHandler(commonHandler: h.commonHandler.withGroup(name))));
 }
 
 // Handle formats its argument [Record] as a JSON object on a single line.
@@ -89,7 +89,7 @@ public static ΔHandler WithGroup(this ref JSONHandler h, @string name) {
 // Instead, the error message is formatted as a string.
 //
 // Each call to Handle results in a single serialized call to io.Writer.Write.
-public static error Handle(this ref JSONHandler h, context.Context _, Record r) {
+internal static error Handle⁔(/*this*/ ref JSONHandler h, context.Context _, Record r) {
     r = r.ΔClone();
 
     return h.commonHandler.handle(r);
@@ -109,7 +109,8 @@ internal static void appendJSONTime(ж<handleState> Ꮡs, time.Time t) {
         s.appendError(errors.New(timeTimeYearOutsideOfˢ));
     }
     s.buf.WriteByte((byte)'"');
-    s.buf.ValueSlot = t.AppendFormat(s.buf.ValueSlot, time_package.RFC3339Nano);
+    var evalᴛ1 = t.AppendFormat(s.buf.ValueSlot, time.RFC3339Nano);
+    s.buf.ValueSlot = evalᴛ1;
     s.buf.WriteByte((byte)'"');
 }
 
@@ -122,11 +123,15 @@ internal static error appendJSONValue(ж<handleState> Ꮡs, Value v) {
         break;
     }
     case var ᴛ when ᴛ == KindInt64: {
-        s.buf.ValueSlot = strconv.AppendInt(s.buf.ValueSlot, v.Int64(), 10);
+        var evalᴛ1 = v.Int64();
+        var evalᴛ2 = strconv.AppendInt(s.buf.ValueSlot, evalᴛ1, 10);
+        s.buf.ValueSlot = evalᴛ2;
         break;
     }
     case var ᴛ when ᴛ == KindUint64: {
-        s.buf.ValueSlot = strconv.AppendUint(s.buf.ValueSlot, v.Uint64(), 10);
+        var evalᴛ3 = v.Uint64();
+        var evalᴛ4 = strconv.AppendUint(s.buf.ValueSlot, evalᴛ3, 10);
+        s.buf.ValueSlot = evalᴛ4;
         break;
     }
     case var ᴛ when ᴛ == KindFloat64: {
@@ -134,19 +139,24 @@ internal static error appendJSONValue(ж<handleState> Ꮡs, Value v) {
         // always match strconv.AppendFloat. So just call it.
         // That's expensive, but floats are rare.
         {
-            var err = appendJSONMarshal(s.buf, v.Float64()); if (err != nil) {
+            var evalᴛ5 = v.Float64();
+            var err = appendJSONMarshal(s.buf, evalᴛ5); if (err != nil) {
                 return err;
             }
         }
         break;
     }
     case var ᴛ when ᴛ == KindBool: {
-        s.buf.ValueSlot = strconv.AppendBool(s.buf.ValueSlot, v.Bool());
+        var evalᴛ6 = v.Bool();
+        var evalᴛ7 = strconv.AppendBool(s.buf.ValueSlot, evalᴛ6);
+        s.buf.ValueSlot = evalᴛ7;
         break;
     }
     case var ᴛ when ᴛ == KindDuration: {
         // Do what json.Marshal does.
-        s.buf.ValueSlot = strconv.AppendInt(s.buf.ValueSlot, (int64)v.Duration(), 10);
+        var evalᴛ8 = v.Duration();
+        var evalᴛ9 = strconv.AppendInt(s.buf.ValueSlot, (int64)evalᴛ8, 10);
+        s.buf.ValueSlot = evalᴛ9;
         break;
     }
     case var ᴛ when ᴛ == KindTime: {
@@ -179,7 +189,7 @@ partial struct jsonEncoder {
 }
 
 [GoLazy] partial class lazyᴛjsonEncoderPool { internal static ж<sync.Pool> jsonEncoderPool = Ꮡ(new sync.Pool(
-    New: () => {
+    New: [GoFunc("init.func2")] () => {
         var enc = Ꮡ(new jsonEncoder(
             buf: @new<bytes.Buffer>()
         ));
@@ -196,7 +206,7 @@ internal static error appendJSONMarshal(ж<buffer.Buffer> Ꮡbuf, any v) {
 
         var j = jsonEncoderPool.Get()._<ж<jsonEncoder>>();
         var jʗ1 = j;
-        defer(() => {
+        defer([GoFunc("appendJSONMarshal.func1")] () => {
             // To reduce peak allocation, return only smaller buffers to the pool.
             const nint maxBufferSize = /* 16 << 10 */ 16384;
             if (jʗ1.buf.Cap() > maxBufferSize) {
@@ -232,11 +242,11 @@ private static readonly @string u202ˢᵇ = @"\u202"u8;
 // Modified from encoding/json/encode.go:encodeState.string,
 // with escapeHTML set to false.
 internal static slice<byte> appendEscapedJSONString(slice<byte> buf, @string s) {
-    void @char(byte b) {
-        buf = builtin.append(buf, b);
+    [GoFunc("appendEscapedJSONString.func1")] void @char(byte b) {
+        buf = append(buf, b);
     }
-    void str(@string sΔ1) {
-        buf = builtin.append(buf, sΔ1.ꓸꓸꓸ);
+    [GoFunc("appendEscapedJSONString.func2")] void str(@string sΔ1) {
+        buf = append(buf, sΔ1.ꓸꓸꓸ);
     }
 
     nint start = 0;

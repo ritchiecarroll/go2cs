@@ -14,6 +14,9 @@
 
 using go;
 using static go.EmbeddedTypeNameCollision.inner_package;
+using System.ComponentModel;
+using System.Diagnostics;
+using System.Runtime.CompilerServices;
 
 // For encountered type alias declarations, e.g., `type Table = map[string]int`,
 // go2cs code converter will generate a `global using` statement for the alias in
@@ -54,6 +57,8 @@ using static go.EmbeddedTypeNameCollision.inner_package;
 
 namespace go.EmbeddedTypeNameCollision;
 
+using static go.EmbeddedTypeNameCollision.inner_package;
+
 [GoPackage("inner")]
 public static partial class inner_package
 {
@@ -77,3 +82,25 @@ public static partial class inner_package
     [GoInit] internal static void initᴛᴛimportꓸfmt() => builtin.initPackage(typeof(fmt_package));
     // </ImportInitializers>
 }
+
+// A Go method is an extension method on its receiver type. The methods of one type are
+// in a class of their own beside the package class, so that a method and a package-level
+// type, constant or variable can share a name as they do in Go. Each class is declared
+// below with the type it holds the methods of; its blocks are in the converted sources,
+// in Go's declaration order.
+
+// <MethodHolders>
+[GoMethodHost(typeof(inner_package.Buffer)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class innerᴛBuffer;
+// </MethodHolders>
+
+// A Go method's body sits in its package class beside its type, named with a trailing U+2054 (`String⁔`),
+// which no Go identifier can spell. The Go-named extension method its holder declares is a one-line
+// forwarder to that body: every call, interface and method set reads the forwarder, and the runtime names
+// the body's frame as the Go method.
+// <MethodForwarders>
+partial class innerᴛBuffer {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static @string Describe(this Buffer b) => inner_package.Describe⁔(b);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static void Bump(this ref Buffer b) => inner_package.Bump⁔(ref b);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static void Append(this ref Buffer b, @string s) => inner_package.Append⁔(ref b, s);
+}
+// </MethodForwarders>

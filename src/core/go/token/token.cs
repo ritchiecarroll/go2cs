@@ -237,7 +237,7 @@ internal static Token additional_end => 89;
 // token character sequence (e.g., for the token [ADD], the string is
 // "+"). For all other tokens the string corresponds to the token
 // constant name (e.g. for the token [IDENT], the string is "IDENT").
-public static @string String(this Token tok) {
+internal static @string String⁔(/*this*/ Token tok) {
     @string s = ""u8;
     if (0 <= tok && tok < ((Token)len(tokens))) {
         s = tokens[tok];
@@ -260,7 +260,7 @@ public static UntypedInt HighestPrec => 7;
 // Precedence returns the operator precedence of the binary
 // operator op. If op is not a binary operator, the result
 // is LowestPrecedence.
-public static nint Precedence(this Token op) {
+internal static nint Precedence⁔(/*this*/ Token op) {
     switch (op) {
     case var ᴛ when ᴛ == LOR: {
         return 1;
@@ -301,17 +301,17 @@ public static Token Lookup(@string ident) {
 
 // IsLiteral returns true for tokens corresponding to identifiers
 // and basic type literals; it returns false otherwise.
-public static bool IsLiteral(this Token tok) { return literal_beg < tok && tok < literal_end; }
+internal static bool IsLiteral⁔(/*this*/ Token tok) { return literal_beg < tok && tok < literal_end; }
 
 // IsOperator returns true for tokens corresponding to operators and
 // delimiters; it returns false otherwise.
-public static bool IsOperator(this Token tok) {
+internal static bool IsOperator⁔(/*this*/ Token tok) {
     return (operator_beg < tok && tok < operator_end) || tok == TILDE;
 }
 
 // IsKeyword returns true for tokens corresponding to keywords;
 // it returns false otherwise.
-public static bool IsKeyword(this Token tok) { return keyword_beg < tok && tok < keyword_end; }
+internal static bool IsKeyword⁔(/*this*/ Token tok) { return keyword_beg < tok && tok < keyword_end; }
 
 // IsExported reports whether name starts with an upper-case letter.
 public static bool IsExported(@string name) {

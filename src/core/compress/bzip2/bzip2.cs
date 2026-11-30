@@ -18,7 +18,7 @@ partial class bzip2_package {
 // syntactically invalid.
 partial struct StructuralError /*@string*/;
 
-public static @string Error(this StructuralError s) {
+internal static @string Error⁔(/*this*/ StructuralError s) {
     return "bzip2 data invalid: "u8 + ((@string)s);
 }
 
@@ -63,7 +63,7 @@ internal static ref readonly @string invalidCompressionLevelˢ => ref invalidCom
 private static readonly @string invalidCompressionLevelˢᵇ = "invalid compression level"u8;
 
 // setup parses the bzip2 header.
-internal static error setup(this ж<reader> Ꮡbz2, bool needMagic) {
+internal static error setup⁔(/*this*/ ж<reader> Ꮡbz2, bool needMagic) {
     ref var bz2 = ref Ꮡbz2.DerefOrNull();
 
     var br = Ꮡbz2.Ꮡbr;
@@ -93,7 +93,7 @@ internal static error setup(this ж<reader> Ꮡbz2, bool needMagic) {
     return default;
 }
 
-internal static (nint n, error err) Read(this ж<reader> Ꮡbz2, slice<byte> buf) {
+internal static (nint n, error err) Read⁔(/*this*/ ж<reader> Ꮡbz2, slice<byte> buf) {
     nint n = default;
     error err = default;
     ref var bz2 = ref Ꮡbz2.DerefOrNull();
@@ -122,7 +122,7 @@ internal static (nint n, error err) Read(this ж<reader> Ꮡbz2, slice<byte> buf
     return (n, err);
 }
 
-internal static nint readFromBlock(this ref reader bz2, slice<byte> buf) {
+internal static nint readFromBlock⁔(/*this*/ ref reader bz2, slice<byte> buf) {
     // bzip2 is a block based compressor, except that it has a run-length
     // preprocessing step. The block based nature means that we can
     // preallocate fixed-size buffers and reuse them. However, the RLE
@@ -185,7 +185,7 @@ private static readonly @string fileChecksumMismatchˢᵇ = "file checksum misma
 internal static ref readonly @string badMagicValueInˢ => ref badMagicValueInˢᵇ;
 private static readonly @string badMagicValueInˢᵇ = "bad magic value in continuation file"u8;
 
-internal static (nint, error) read(this ж<reader> Ꮡbz2, slice<byte> buf) {
+internal static (nint, error) read⁔(/*this*/ ж<reader> Ꮡbz2, slice<byte> buf) {
     ref var bz2 = ref Ꮡbz2.DerefOrNull();
 
     for (;;) {
@@ -288,7 +288,7 @@ internal static ref readonly @string origPtrOutOfBoundsˢ => ref origPtrOutOfBou
 private static readonly @string origPtrOutOfBoundsˢᵇ = "origPtr out of bounds"u8;
 
 // readBlock reads a bzip2 block. The magic number should already have been consumed.
-internal static error /*err*/ readBlock(this ж<reader> Ꮡbz2) {
+internal static error /*err*/ readBlock⁔(/*this*/ ж<reader> Ꮡbz2) {
     error err = default;
     ref var bz2 = ref Ꮡbz2.DerefOrNull();
 

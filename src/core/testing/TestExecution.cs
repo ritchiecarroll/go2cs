@@ -4,6 +4,23 @@
 // SPDX-License-Identifier: BSD-3-Clause
 // Use of this source code is governed by a BSD-style license
 // that can be found in the LICENSE file.
+//
+// Parts of this file are inspired by Go, whose notices they carry (license of record: LICENSES/BSD-3-Clause.txt):
+//
+// Copyright 2015 The Go Authors. All rights reserved.
+// Use of this source code is governed by a BSD-style
+// license that can be found in the LICENSE file.
+//
+// Copyright 2009 The Go Authors. All rights reserved.
+// Use of this source code is governed by a BSD-style
+// license that can be found in the LICENSE file.
+//
+// PROVENANCE, part by part:
+// - SanitizeName, IsGoSpace, NextSubtestName: INSPIRED BY src/testing/match.go, Go 1.26.11, funcs rewrite, isSpace;
+//   method matcher.unique. The same subtest name rewrite and de-duplication.
+// - AppendGoEscape: INSPIRED BY src/strconv/quote.go, Go 1.26.11, func appendEscapedRune. The escape forms for a
+//   non-printable rune.
+// - the rest of the test host's execution model: original go2cs code.
 
 using System;
 using System.Collections.Generic;
@@ -60,7 +77,7 @@ namespace go.testing_runtime;
 /// than to whatever happened to be running.
 /// </para>
 /// </remarks>
-public sealed class TestExecution
+public sealed partial class TestExecution
 {
     // Go goroutine stacks GROW (to ~1GB on 64-bit), so deeply recursive test code is legal Go —
     // io/fs's TestCVE202230630 legitimately recurses 10,001 frames through globWithLimit before
@@ -119,6 +136,13 @@ public sealed class TestExecution
     private int m_logsDropped;
     private int m_ownerThread;
     private Goroutine? m_ownerGoroutine;
+    // Set when Execute OFFERS the test's twin to Goroutine.RunTwin (DESIGN-mn-test-twin.md). RunTwin may still run the
+    // plain body on this thread (a goroutine locked to its thread), so this does not say the twin ran. It need not: a twin
+    // moves between carrier threads, so the owner check compares goroutines (OnOwnersGoroutine), and on the fallback the
+    // body runs on this thread as the owner goroutine, where the goroutine compare answers as the thread compare would
+    // (with no owner goroutine OnOwnersGoroutine is the thread compare). A test whose twin is not offered keeps the
+    // thread check.
+    private bool m_twinPath;
     private int m_tempDirSequence;
 
     // Go's common.tempDir (makeTempDir, testing.go:1431): the test's PARENT temp directory, made on the
@@ -143,7 +167,8 @@ public sealed class TestExecution
     // difference laziness could introduce: a Context() asked for DURING the cleanup phase must come
     // back already canceled, exactly as Go's would, rather than freshly live.
     private go.context_package.Context? m_ctx;
-    private Action? m_cancelCtx;
+    // context.CancelFunc is a delegate of its own (every defined func type is), not Action.
+    private go.context_package.CancelFunc? m_cancelCtx;
     private bool m_ctxCanceled;
     private bool m_parallel;
     private bool m_denyParallel;
@@ -214,6 +239,41 @@ public sealed class TestExecution
     /// a parallel test parked at its serial-phase gate, or waiting for a <c>-parallel</c> slot, is not running.
     /// </summary>
     internal long RunningSince => Interlocked.Read(ref m_runningSince);
+
+    // The clock the watchdog reads for this test: its top-level test's, or, under a testing.RunTests list, the
+    // CALLER's. A list's own top-level tests are never watched; the test that called RunTests is.
+    private TestExecution WatchedClock => NestedRoot?.Caller?.WatchedClock ?? m_clockRoot;
+
+    /// <summary>
+    /// The instant the per-test watchdog abandons this test's tree if its clock runs on from now, or null when there
+    /// is no per-test deadline. testing.T.Deadline reports it when it is earlier than the package deadline.
+    /// </summary>
+    /// <remarks>
+    /// The deadline less what the watched clock has charged so far. A clock that pauses later (a parallel test whose
+    /// subtests only queue) or restarts (a test that calls t.Parallel after reading it) moves the abandonment LATER,
+    /// never earlier, so a wait sized from this instant always ends before the watchdog does.
+    /// </remarks>
+    internal DateTime? PerTestDeadlineUtc
+    {
+        get
+        {
+            TimeSpan deadline = m_runner.TestDeadline;
+
+            if (deadline <= TimeSpan.Zero)
+                return null;
+
+            TestExecution clock = WatchedClock;
+            long charged;
+
+            lock (clock.m_clockLock)
+            {
+                long since = Interlocked.Read(ref clock.m_runningSince);
+                charged = since != 0 ? Stopwatch.GetTimestamp() - since : clock.m_chargedTicks;
+            }
+
+            return DateTime.UtcNow + (deadline - Stopwatch.GetElapsedTime(0, charged));
+        }
+    }
 
     /// <summary>
     /// The per-test watchdog's verdict: this test, and every subtest of it still in flight, did not finish
@@ -783,7 +843,7 @@ public sealed class TestExecution
     /// </remarks>
     private bool InOwnersBubble() =>
         m_ownerGoroutine is not null &&
-        Environment.CurrentManagedThreadId != m_ownerThread &&
+        !OnOwnersGoroutine() &&
         (SyncTestBubble.Current?.Root == m_ownerGoroutine ||
          // A synctest.Test child (Go 1.25) runs on a bubble MEMBER, not the bubble's root, so its waiver
          // is the same rule keyed on its own bubble: any other goroutine of that bubble may end it.
@@ -2059,7 +2119,7 @@ public sealed class TestExecution
     /// </summary>
     private void CancelContext()
     {
-        Action? cancel;
+        go.context_package.CancelFunc? cancel;
 
         lock (m_syncRoot)
         {
@@ -2307,7 +2367,22 @@ public sealed class TestExecution
         testing_package.T t = new() { Execution = this };
         try
         {
-            action(new StandardBox<testing_package.T>(t));
+            ж<testing_package.T> box = new StandardBox<testing_package.T>(t);
+
+            // Under the M:N scheduler a top-level test with a twin runs as its twin, multiplexed (DESIGN-mn-test-twin.md).
+            // With the scheduler off nothing below is read: the plain call is today's path, byte for byte.
+            // Q54 holds on this path too: a runtime lock the twin takes on a carrier is on the GOROUTINE's held list
+            // (runtime/lock_managed_impl.cs, RegisterMounted), which RunTwin's return mounts back on this thread, so
+            // the catches below abandon it here as on the plain path (GoroutineRunTwinTests, host-twin-abandons).
+            if (GoScheduler.Enabled && m_parent is null && !m_isSynctest && TwinOf(action) is { } twin)
+            {
+                m_twinPath = true;
+                Goroutine.RunTwin(() => action(box), () => twin(box));
+            }
+            else
+            {
+                action(box);
+            }
         }
         catch (TestAbortException)
         {
@@ -2566,7 +2641,7 @@ public sealed class TestExecution
     /// </remarks>
     private bool TryEnsureOwner(string operation)
     {
-        if (Environment.CurrentManagedThreadId == m_ownerThread)
+        if (OnOwnersGoroutine())
             return true;
 
         string message = $"testing: {operation} called from a goroutine other than the test goroutine for {Name}";
@@ -2596,6 +2671,38 @@ public sealed class TestExecution
 
         return false;
     }
+
+    /// <summary>Whether the caller is this test's own goroutine: the goroutine itself on the twin path, its thread otherwise.</summary>
+    private bool OnOwnersGoroutine() =>
+        m_twinPath && m_ownerGoroutine is not null
+            ? ReferenceEquals(Goroutine.Current, m_ownerGoroutine)
+            : Environment.CurrentManagedThreadId == m_ownerThread;
+
+    // Each test method's twin, found once (null: it has none).
+    private static readonly System.Collections.Concurrent.ConcurrentDictionary<System.Reflection.MethodInfo, Func<ж<testing_package.T>, GoTask>?> s_twins = new();
+
+    /// <summary>
+    /// The twin go2cs-gen generated for a top-level test function: <c>&lt;Name&gt;ꞏtwin</c> in the same type, with the
+    /// same parameters, returning <see cref="GoTask"/>, and stamped <see cref="GoTwinOfAttribute"/> with that type and
+    /// name. A closure (a subtest literal) is out of this cut and has none here. Read only under the scheduler.
+    /// </summary>
+    private static Func<ж<testing_package.T>, GoTask>? TwinOf(Action<ж<testing_package.T>> action) =>
+        action.Target is not null ? null : s_twins.GetOrAdd(action.Method, static method =>
+        {
+            if (!method.IsStatic || method.DeclaringType is not { } host)
+                return null;
+
+            System.Reflection.MethodInfo? twin = host.GetMethod(method.Name + "ꞏtwin",
+                System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.DeclaredOnly,
+                binder: null, method.GetParameters().Select(parameter => parameter.ParameterType).ToArray(), modifiers: null);
+
+            if (twin is null || twin.ReturnType != typeof(GoTask) ||
+                System.Reflection.CustomAttributeExtensions.GetCustomAttribute<GoTwinOfAttribute>(twin) is not { } stamp ||
+                stamp.Host != host || stamp.Name != method.Name)
+                return null;
+
+            return twin.CreateDelegate<Func<ж<testing_package.T>, GoTask>>();
+        });
 
     /// <summary>
     /// Rewrites a subtest name the way Go's <c>testing.rewrite</c> does: whitespace folds to

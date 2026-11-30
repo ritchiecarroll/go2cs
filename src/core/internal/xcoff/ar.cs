@@ -92,7 +92,7 @@ public static (ж<Archive>, error) OpenArchive(@string name) {
 // Close closes the Archive.
 // If the Archive was created using NewArchive directly instead of OpenArchive,
 // Close has no effect.
-public static error Close(this ref Archive a) {
+internal static error Close⁔(/*this*/ ref Archive a) {
     error err = default;
     if (a.closer != nil) {
         err = a.closer.Close();
@@ -103,7 +103,7 @@ public static error Close(this ref Archive a) {
 
 // NewArchive creates a new Archive for accessing an AIX big archive in an underlying reader.
 public static (ж<Archive>, error) NewArchive(io.ReaderAt r) {
-    (int64, error) parseDecimalBytes(slice<byte> b) => strconv.ParseInt(strings.TrimSpace((@string)b), 10, 64);
+    [GoFunc("NewArchive.func1")] (int64, error) parseDecimalBytes(slice<byte> b) => strconv.ParseInt(strings.TrimSpace((@string)b), 10, 64);
     var sr = io.NewSectionReader(r, 0, 9223372036854775807L);
 
     // Read File Header
@@ -219,7 +219,7 @@ public static (ж<Archive>, error) NewArchive(io.ReaderAt r) {
 // GetFile returns the XCOFF file defined by member name.
 // FIXME: This doesn't work if an archive has two members with the same
 // name which can occur if an archive has both 32-bits and 64-bits files.
-public static (ж<File>, error) GetFile(this ref Archive arch, @string name) {
+internal static (ж<File>, error) GetFile⁔(/*this*/ ref Archive arch, @string name) {
     foreach (var (_, mem) in range(arch.Members)) {
         if (mem.Name == name) {
             return NewFile(new io.SectionReaderжReaderAt(mem.sr));

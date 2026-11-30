@@ -17,14 +17,14 @@ public static Option<T> NewOption<T>(T value) {
 }
 
 public static Option<T> NewEmptyOption<T>() {
-    T zero = GoZero<T>();
+    T zero = builtin.GoZero<T>();
     return new Option<T>(
         value: zero,
         valid: false
     );
 }
 
-internal static void Main() {
+internal static void main() {
     var optionPtr = Ꮡ(new Option<@string>(
         value: "hello",
         valid: true

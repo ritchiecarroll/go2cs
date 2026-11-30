@@ -68,7 +68,7 @@ public static E SumHalves<S, E>(S s)
         return s[0];
     }
     nint mid = len(s) / 2;
-    return SumHalves<S, E>(subslice<S, E>(s, 0, mid)) + SumHalves<S, E>(subslice<S, E>(s, mid));
+    return SumHalves<S, E>(builtin.subslice<S, E>(s, 0, mid)) + SumHalves<S, E>(builtin.subslice<S, E>(s, mid));
 }
 
 public static S AppendKeep<S, E>(S s, E v)
@@ -115,7 +115,7 @@ public delegate void Seq<V>(Func<V, bool> yield);
 public delegate void KVSeq<K, V>(Func<K, V, bool> yield);
 
 internal static Seq<nint> countdown(nint n) {
-    return (Func<nint, bool> yield) => {
+    return [GoFunc("countdown.func1")] (Func<nint, bool> yield) => {
         for (nint i = n; i > 0; i--) {
             if (!yield(i)) {
                 return;
@@ -125,7 +125,7 @@ internal static Seq<nint> countdown(nint n) {
 }
 
 internal static KVSeq<@string, nint> letters() {
-    return (Func<@string, nint, bool> yield) => {
+    return [GoFunc("letters.func1")] (Func<@string, nint, bool> yield) => {
         _ = yield("a", 1) && yield("b", 2);
     };
 }
@@ -149,7 +149,7 @@ public static void DropKey<M, K, V>(M m, K key)
     delete(m, key);
 }
 
-internal static void Main() {
+internal static void main() {
     Point p = default;
     p = slice<int32>([1, 2, 3]);
     ScaleAndPrint(p);
@@ -170,16 +170,28 @@ internal static void Main() {
     var g3 = new Grades(new map<@string, nint>{["a"] = 9});
     fmt.Println(EqualMaps<Grades, @string, nint>(g1, g2), EqualMaps<Grades, @string, nint>(g1, g3));
     nint sum = 0;
-    foreach (var v in range<nint>(countdown(5).Invoke)) {
+    // for v := range countdown(5)
+    var seqᴛ1 = countdown(5);
+    var rangeᴛ1 = new golib.RangeFuncState();
+    seqᴛ1([GoFunc("main-range1")] (nint v) => {
+        rangeᴛ1.Enter();
         if (v == 2) {
-            break;
+            return rangeᴛ1.Break();
         }
         sum += v;
-    }
+        return rangeᴛ1.Continue();
+    });
+    rangeᴛ1.Exit();
     fmt.Println(sum);
-    foreach (var (k, v) in range<@string, nint>(letters().Invoke)) {
+    // for k, v := range letters()
+    var seqᴛ2 = letters();
+    var rangeᴛ2 = new golib.RangeFuncState();
+    seqᴛ2([GoFunc("main-range2")] (@string k, nint v) => {
+        rangeᴛ2.Enter();
         fmt.Println(k, v);
-    }
+        return rangeᴛ2.Continue();
+    });
+    rangeᴛ2.Exit();
     Grades nilG = default;
     fmt.Println(CloneOrNil<Grades, @string, nint>(nilG) == nil);
     var cl = CloneOrNil<Grades, @string, nint>(g1);
@@ -191,9 +203,15 @@ internal static void Main() {
     fmt.Println(i16, ok16, i32, ok32, halve((uint16)6), halve((uint32)100));
     fmt.Println(halveN((int32)10), halveN((int64)(-3)));
     var ssum = (int64)0;
-    foreach (var v in range<int64>(seqOf<int64, int32>((int32)4).Invoke)) {
+    // for v := range seqOf[int64](int32(4))
+    var seqᴛ3 = seqOf<int64, int32>((int32)4);
+    var rangeᴛ3 = new golib.RangeFuncState();
+    seqᴛ3([GoFunc("main-range3")] (int64 v) => {
+        rangeᴛ3.Enter();
         ssum += v;
-    }
+        return rangeᴛ3.Continue();
+    });
+    rangeᴛ3.Exit();
     fmt.Println(ssum);
     fmt.Println(growShrink((uintptr)1, (uintptr)20), growShrink((uint32)2, (uint32)9));
 }
@@ -202,7 +220,7 @@ internal static U growShrink<U>(U v, U lim)
     where U : /* ~uint32 | ~uintptr */ IAdditionOperators<U, U, U>, ISubtractionOperators<U, U, U>, IMultiplyOperators<U, U, U>, IDivisionOperators<U, U, U>, IIncrementOperators<U>, IDecrementOperators<U>, IUnaryNegationOperators<U, U>, IModulusOperators<U, U, U>, IBitwiseOperators<U, U, U>, IShiftOperators<U, int, U>, IEqualityOperators<U, U, bool>, IComparisonOperators<U, U, bool>, new()
 {
     while (v < lim) {
-        v = v * ConvertToType<U>(2) + ConvertToType<U>(1);
+        v = v * builtin.ConvertToType<U>(2) + builtin.ConvertToType<U>(1);
     }
     return (v % lim) >> 1;
 }
@@ -211,8 +229,8 @@ internal static Seq<T> seqOf<T, N>(N n)
     where T : /* ~int64 */ IAdditionOperators<T, T, T>, ISubtractionOperators<T, T, T>, IMultiplyOperators<T, T, T>, IDivisionOperators<T, T, T>, IIncrementOperators<T>, IDecrementOperators<T>, IUnaryNegationOperators<T, T>, IModulusOperators<T, T, T>, IBitwiseOperators<T, T, T>, IShiftOperators<T, int, T>, IEqualityOperators<T, T, bool>, IComparisonOperators<T, T, bool>, new()
     where N : /* ~int32 | ~int64 */ IAdditionOperators<N, N, N>, ISubtractionOperators<N, N, N>, IMultiplyOperators<N, N, N>, IDivisionOperators<N, N, N>, IIncrementOperators<N>, IDecrementOperators<N>, IUnaryNegationOperators<N, N>, IModulusOperators<N, N, N>, IBitwiseOperators<N, N, N>, IShiftOperators<N, int, N>, IEqualityOperators<N, N, bool>, IComparisonOperators<N, N, bool>, new()
 {
-    return (Func<T, bool> yield) => {
-        for (var i = ConvertToType<T>(0); i < ConvertToType<T>(ConvertToUInt64<N>(n)); i++) {
+    return [GoFunc("seqOf[...].func1")] (Func<T, bool> yield) => {
+        for (var i = builtin.ConvertToType<T>(0); i < builtin.ConvertToType<T>(builtin.ConvertToUInt64<N>(n)); i++) {
             if (!yield(i)) {
                 return;
             }
@@ -241,10 +259,10 @@ internal static (nint, bool) bsearchLike<S, E>(S s, E v)
 internal static Int halveN<Int>(Int n)
     where Int : /* ~int32 | ~int64 */ IAdditionOperators<Int, Int, Int>, ISubtractionOperators<Int, Int, Int>, IMultiplyOperators<Int, Int, Int>, IDivisionOperators<Int, Int, Int>, IIncrementOperators<Int>, IDecrementOperators<Int>, IUnaryNegationOperators<Int, Int>, IModulusOperators<Int, Int, Int>, IBitwiseOperators<Int, Int, Int>, IShiftOperators<Int, int, Int>, IEqualityOperators<Int, Int, bool>, IComparisonOperators<Int, Int, bool>, new()
 {
-    if (n <= ConvertToType<Int>(0)) {
+    if (n <= builtin.ConvertToType<Int>(0)) {
         return n;
     }
-    return ConvertToType<Int>(ConvertToUInt64<Int>(n) / 2);
+    return builtin.ConvertToType<Int>(builtin.ConvertToUInt64<Int>(n) / 2);
 }
 
 internal static E halve<E>(E v)

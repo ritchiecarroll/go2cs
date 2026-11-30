@@ -30,8 +30,8 @@ using global::go.@internal;
 using global::go.io;
 using global::go.math;
 using path;
-using ꓸꓸꓸCorpusEntry = Span<CorpusEntry>;
-using ꓸꓸꓸany = Span<any>;
+using ꓸꓸꓸCorpusEntry = variadic<CorpusEntry>;
+using ꓸꓸꓸany = variadic<any>;
 
 partial class fuzz_package {
 
@@ -66,7 +66,7 @@ partial struct CoordinateFuzzingOpts {
     public slice<CorpusEntry> Seed;
     // Types is the list of types which make up a corpus entry.
     // Types must be set and must match values in Seed.
-    public slice<reflectꓸType> Types;
+    public slice<reflect.Type> Types;
     // CorpusDir is a directory where files containing values that crash the
     // code being tested may be written. CorpusDir must be set.
     public @string CorpusDir;
@@ -111,7 +111,8 @@ public static partial error /*err*/ CoordinateFuzzing(context.Context ctx, Coord
 
         if (opts.Timeout > 0) {
             Action cancel = default;
-            (ctx, cancel) = context.WithTimeout(ctx, opts.Timeout);
+            (ctx, var cancelᴛ1) = context.WithTimeout(ctx, opts.Timeout);
+            cancel = builtin.NilSafeDelegateConversion<Action, context.CancelFunc>(cancelᴛ1);
             var cancelʗ1 = cancel;
             defer(cancelʗ1, ref ᒐ);
         }
@@ -128,7 +129,7 @@ public static partial error /*err*/ CoordinateFuzzing(context.Context ctx, Coord
         var cʗ1 = c;
         var cancelWorkersʗ2 = cancelWorkers;
         var fuzzCtxʗ1 = fuzzCtx;
-        [MethodImpl(MethodImplOptions.NoInlining)] void stop(error errΔ2) {
+        [MethodImpl(MethodImplOptions.NoInlining), GoFunc("CoordinateFuzzing.func1")] void stop(error errΔ2) {
             if (shouldPrintDebugInfo()) {
                 var (_, @file, line, ok) = Δruntime.Caller(1);
                 if (ok) {
@@ -160,7 +161,7 @@ public static partial error /*err*/ CoordinateFuzzing(context.Context ctx, Coord
         var crashWritten = false;
         var cʗ2 = c;
         var optsʗ1 = opts;
-        defer(() => {
+        defer([GoFunc("CoordinateFuzzing.func2")] () => {
             if (cʗ2.crashMinimizing == nil || crashWritten) {
                 return;
             }
@@ -170,9 +171,10 @@ public static partial error /*err*/ CoordinateFuzzing(context.Context ctx, Coord
                 return;
             }
             if (Ꮡerr.ValueSlot == nil) {
+                var evalᴛ1 = errors.New(cʗ2.crashMinimizing.crasherMsg);
                 Ꮡerr.ValueSlot = new crashErrorжerror(Ꮡ(new crashError(
                     path: cʗ2.crashMinimizing.entry.Path,
-                    err: errors.New(cʗ2.crashMinimizing.crasherMsg)
+                    err: evalᴛ1
                 )));
             }
         }, ref ᒐ);
@@ -198,7 +200,7 @@ public static partial error /*err*/ CoordinateFuzzing(context.Context ctx, Coord
             var errCʗ1 = errC;
             var fuzzCtxʗ2 = fuzzCtx;
             var wʗ1 = w;
-            goǃ(() => {
+            goǃ([GoFunc("CoordinateFuzzing.func3")] () => {
                 var errΔ4 = wʗ1.coordinate(fuzzCtxʗ2);
                 if (fuzzCtxʗ2.Err() != nil || isInterruptError(errΔ4)) {
                     errΔ4 = default;
@@ -240,20 +242,20 @@ public static partial error /*err*/ CoordinateFuzzing(context.Context ctx, Coord
                 minimizeC = c.minimizeC;
             }
 
-            var selᴛ1 = doneC;
-            var selᴛ2 = errC;
+            var doneCᴛ1 = doneC;
+            var errCᴛ1 = errC;
             var selᴛ3 = c.resultC;
-            var selᴛ4 = inputC.ᐸꟷ(input, ꓸꓸꓸ);
-            var selᴛ5 = minimizeC.ᐸꟷ(minimizeInput, ꓸꓸꓸ);
+            var inputCᴛ1 = inputC.ᐸꟷ(input, ꓸꓸꓸ);
+            var minimizeCᴛ1 = minimizeC.ᐸꟷ(minimizeInput, ꓸꓸꓸ);
             var selᴛ6 = statTicker.C;
-            switch (select(ᐸꟷ(selᴛ1, ꓸꓸꓸ), ᐸꟷ(selᴛ2, ꓸꓸꓸ), ᐸꟷ(selᴛ3, ꓸꓸꓸ), selᴛ4, selᴛ5, ᐸꟷ(selᴛ6, ꓸꓸꓸ))) {
-            case 0 when selᴛ1.ꟷᐳ(out _): {
+            switch (select(ᐸꟷ(doneCᴛ1, ꓸꓸꓸ), ᐸꟷ(errCᴛ1, ꓸꓸꓸ), ᐸꟷ(selᴛ3, ꓸꓸꓸ), inputCᴛ1, minimizeCᴛ1, ᐸꟷ(selᴛ6, ꓸꓸꓸ))) {
+            case 0 when doneCᴛ1.ꟷᐳ(out _): {
                 // Interrupted, canceled, or timed out.
                 // stop sets doneC to nil, so we don't busy wait here.
                 stop(ctx.Err());
                 break;
             }
-            case 1 when selᴛ2.ꟷᐳ(out var errΔ5): {
+            case 1 when errCᴛ1.ꟷᐳ(out var errΔ5): {
                 // A worker terminated, possibly after encountering a fatal error.
                 stop(errΔ5);
                 activeWorkers--;
@@ -273,7 +275,8 @@ public static partial error /*err*/ CoordinateFuzzing(context.Context ctx, Coord
                 if (result.crasherMsg != ""u8) {
                     if (c.warmupRun() && result.entry.IsSeed) {
                         @string target = filepath.Base(c.opts.CorpusDir);
-                        fmt.Fprintf(c.opts.Log, "failure while testing seed corpus entry: %s/%s\n"u8, target, testName(result.entry.Parent));
+                        var evalᴛ2 = testName(result.entry.Parent);
+                        fmt.Fprintf(c.opts.Log, "failure while testing seed corpus entry: %s/%s\n"u8, target, evalᴛ2);
                         stop(errors.New(result.crasherMsg));
                         break;
                     }
@@ -298,9 +301,10 @@ public static partial error /*err*/ CoordinateFuzzing(context.Context ctx, Coord
                         var errΔ6 = writeToCorpus(Ꮡresult.Ꮡentry, opts.CorpusDir);
                         if (errΔ6 == nil) {
                             crashWritten = true;
+                            var evalᴛ3 = errors.New(result.crasherMsg);
                             errΔ6 = new crashErrorжerror(Ꮡ(new crashError(
                                 path: result.entry.Path,
-                                err: errors.New(result.crasherMsg)
+                                err: evalᴛ3
                             )));
                         }
                         if (shouldPrintDebugInfo()) {
@@ -317,22 +321,27 @@ public static partial error /*err*/ CoordinateFuzzing(context.Context ctx, Coord
                 } else if (result.coverageData != nil) {
                     if (c.warmupRun()) {
                         if (shouldPrintDebugInfo()) {
+                            var evalᴛ4 = diffCoverage(c.coverageMask, result.coverageData);
+                            var evalᴛ5 = countBits(evalᴛ4);
                             c.debugLogf(
                                 "processed an initial input, id: %s, new bits: %d, size: %d, exec time: %s",
                                 result.entry.Parent,
-                                countBits(diffCoverage(c.coverageMask, result.coverageData)),
+                                evalᴛ5,
                                 len(result.entry.Data),
                                 result.entryDuration);
                         }
                         c.updateCoverage(result.coverageData);
                         c.warmupInputLeft--;
                         if (c.warmupInputLeft == 0) {
-                            fmt.Fprintf(c.opts.Log, "fuzz: elapsed: %s, gathering baseline coverage: %d/%d completed, now fuzzing with %d workers\n"u8, c.elapsed(), c.warmupInputCount, c.warmupInputCount, c.opts.Parallel);
+                            var evalᴛ6 = c.elapsed();
+                            fmt.Fprintf(c.opts.Log, "fuzz: elapsed: %s, gathering baseline coverage: %d/%d completed, now fuzzing with %d workers\n"u8, evalᴛ6, c.warmupInputCount, c.warmupInputCount, c.opts.Parallel);
                             if (shouldPrintDebugInfo()) {
+                                var evalᴛ7 = len(c.corpus.entries);
+                                var evalᴛ8 = countBits(c.coverageMask);
                                 c.debugLogf(
                                     "finished processing input corpus, entries: %d, initial coverage bits: %d",
-                                    len(c.corpus.entries),
-                                    countBits(c.coverageMask));
+                                    evalᴛ7,
+                                    evalᴛ8);
                             }
                         }
                     } else if (diffCoverage(c.coverageMask, result.coverageData) is var keepCoverage && keepCoverage != nil) {
@@ -368,13 +377,15 @@ public static partial error /*err*/ CoordinateFuzzing(context.Context ctx, Coord
                             c.ᏑinputQueue.enqueue(result.entry);
                             c.interestingCount++;
                             if (shouldPrintDebugInfo()) {
+                                var evalᴛ9 = countBits(keepCoverage);
+                                var evalᴛ10 = countBits(c.coverageMask);
                                 c.debugLogf(
                                     "new interesting input, id: %s, parent: %s, gen: %d, new bits: %d, total bits: %d, size: %d, exec time: %s",
                                     result.entry.Path,
                                     result.entry.Parent,
                                     result.entry.Generation,
-                                    countBits(keepCoverage),
-                                    countBits(c.coverageMask),
+                                    evalᴛ9,
+                                    evalᴛ10,
                                     inputSize,
                                     result.entryDuration);
                             }
@@ -393,7 +404,8 @@ public static partial error /*err*/ CoordinateFuzzing(context.Context ctx, Coord
                     // warmup, so continue processing results.
                     c.warmupInputLeft--;
                     if (c.warmupInputLeft == 0) {
-                        fmt.Fprintf(c.opts.Log, "fuzz: elapsed: %s, testing seed corpus: %d/%d completed, now fuzzing with %d workers\n"u8, c.elapsed(), c.warmupInputCount, c.warmupInputCount, c.opts.Parallel);
+                        var evalᴛ11 = c.elapsed();
+                        fmt.Fprintf(c.opts.Log, "fuzz: elapsed: %s, testing seed corpus: %d/%d completed, now fuzzing with %d workers\n"u8, evalᴛ11, c.warmupInputCount, c.warmupInputCount, c.opts.Parallel);
                         if (shouldPrintDebugInfo()) {
                             c.debugLogf(
                                 "finished testing-only phase, entries: %d",
@@ -435,15 +447,15 @@ partial struct crashError {
     internal error err;
 }
 
-internal static @string Error(this ref crashError e) {
+internal static @string Error⁔(/*this*/ ref crashError e) {
     return e.err.Error();
 }
 
-internal static error Unwrap(this ref crashError e) {
+internal static error Unwrap⁔(/*this*/ ref crashError e) {
     return e.err;
 }
 
-internal static @string CrashPath(this ref crashError e) {
+internal static @string CrashPath⁔(/*this*/ ref crashError e) {
     return e.path;
 }
 
@@ -456,7 +468,7 @@ partial struct corpus {
 // to the cache directory. If an entry is already in the corpus it is skipped. If
 // all of the entries are unique, addCorpusEntries returns true and a nil error,
 // if at least one of the entries was a duplicate, it returns false and a nil error.
-internal static (bool, error) addCorpusEntries(this ref coordinator c, bool addToCache, params ꓸꓸꓸCorpusEntry entriesʗp) {
+internal static (bool, error) addCorpusEntries⁔(/*this*/ ref coordinator c, bool addToCache, params ꓸꓸꓸCorpusEntry entriesʗp) {
     var entries = entriesʗp.sslice();
 
     var noDupes = true;
@@ -713,30 +725,37 @@ internal static (ж<coordinator>, error) newCoordinator(CoordinateFuzzingOpts op
     return (c, default);
 }
 
-internal static void updateStats(this ref coordinator c, fuzzResult result) {
+internal static void updateStats⁔(/*this*/ ref coordinator c, fuzzResult result) {
     c.count += result.count;
     c.countWaiting -= result.limit;
     c.duration += result.totalDuration;
 }
 
-internal static void logStats(this ref coordinator c) {
+internal static void logStats⁔(/*this*/ ref coordinator c) {
     var now = time.Now();
     if (c.warmupRun()) {
         nint runSoFar = c.warmupInputCount - c.warmupInputLeft;
         if (coverageEnabled) {
-            fmt.Fprintf(c.opts.Log, "fuzz: elapsed: %s, gathering baseline coverage: %d/%d completed\n"u8, c.elapsed(), runSoFar, c.warmupInputCount);
+            var evalᴛ1 = c.elapsed();
+            fmt.Fprintf(c.opts.Log, "fuzz: elapsed: %s, gathering baseline coverage: %d/%d completed\n"u8, evalᴛ1, runSoFar, c.warmupInputCount);
         } else {
-            fmt.Fprintf(c.opts.Log, "fuzz: elapsed: %s, testing seed corpus: %d/%d completed\n"u8, c.elapsed(), runSoFar, c.warmupInputCount);
+            var evalᴛ2 = c.elapsed();
+            fmt.Fprintf(c.opts.Log, "fuzz: elapsed: %s, testing seed corpus: %d/%d completed\n"u8, evalᴛ2, runSoFar, c.warmupInputCount);
         }
     } else if (c.crashMinimizing != nil) {
-        fmt.Fprintf(c.opts.Log, "fuzz: elapsed: %s, minimizing\n"u8, c.elapsed());
+        var evalᴛ3 = c.elapsed();
+        fmt.Fprintf(c.opts.Log, "fuzz: elapsed: %s, minimizing\n"u8, evalᴛ3);
     } else {
-        var rate = (float64)(c.count - c.countLastLog) / now.Sub(c.timeLastLog).Seconds();
+        var evalᴛ4 = now.Sub(c.timeLastLog);
+        var evalᴛ5 = evalᴛ4.Seconds();
+        var rate = (float64)(c.count - c.countLastLog) / evalᴛ5;
         if (coverageEnabled) {
             nint total = c.warmupInputCount + c.interestingCount;
-            fmt.Fprintf(c.opts.Log, "fuzz: elapsed: %s, execs: %d (%.0f/sec), new interesting: %d (total: %d)\n"u8, c.elapsed(), c.count, rate, c.interestingCount, total);
+            var evalᴛ6 = c.elapsed();
+            fmt.Fprintf(c.opts.Log, "fuzz: elapsed: %s, execs: %d (%.0f/sec), new interesting: %d (total: %d)\n"u8, evalᴛ6, c.count, rate, c.interestingCount, total);
         } else {
-            fmt.Fprintf(c.opts.Log, "fuzz: elapsed: %s, execs: %d (%.0f/sec)\n"u8, c.elapsed(), c.count, rate);
+            var evalᴛ7 = c.elapsed();
+            fmt.Fprintf(c.opts.Log, "fuzz: elapsed: %s, execs: %d (%.0f/sec)\n"u8, evalᴛ7, c.count, rate);
         }
     }
     c.countLastLog = c.count;
@@ -753,7 +772,7 @@ internal static void logStats(this ref coordinator c) {
 //
 // If the input queue is empty and the coverage/testing-only run has completed,
 // queue refills it from the corpus.
-internal static (fuzzInput, bool) peekInput(this ref coordinator c) {
+internal static (fuzzInput, bool) peekInput⁔(/*this*/ ref coordinator c) {
     if (c.opts.Limit > 0 && c.count + c.countWaiting >= c.opts.Limit) {
         // Already making the maximum number of calls to the fuzz function.
         // Don't send more inputs right now.
@@ -801,14 +820,14 @@ internal static (fuzzInput, bool) peekInput(this ref coordinator c) {
 }
 
 // sentInput updates internal counters after an input is sent to c.inputC.
-internal static void sentInput(this ref coordinator c, fuzzInput input) {
+internal static void sentInput⁔(/*this*/ ref coordinator c, fuzzInput input) {
     c.inputQueue.dequeue();
     c.countWaiting += input.limit;
 }
 
 // refillInputQueue refills the input queue from the corpus after it becomes
 // empty.
-internal static void refillInputQueue(this ref coordinator c) {
+internal static void refillInputQueue⁔(/*this*/ ref coordinator c) {
     foreach (var (_, e) in range(c.corpus.entries)) {
         c.inputQueue.enqueue(e);
     }
@@ -816,7 +835,7 @@ internal static void refillInputQueue(this ref coordinator c) {
 
 // queueForMinimization creates a fuzzMinimizeInput from result and adds it
 // to the minimization queue to be sent to workers.
-internal static void queueForMinimization(this ref coordinator c, fuzzResult result, slice<byte> keepCoverage) {
+internal static void queueForMinimization⁔(/*this*/ ref coordinator c, fuzzResult result, slice<byte> keepCoverage) {
     if (shouldPrintDebugInfo()) {
         c.debugLogf(
             "queueing input for minimization, id: %s, parent: %s, keepCoverage: %t, crasher: %t",
@@ -839,7 +858,7 @@ internal static void queueForMinimization(this ref coordinator c, fuzzResult res
 
 // peekMinimizeInput returns the next input that should be sent to workers for
 // minimization.
-internal static (fuzzMinimizeInput, bool) peekMinimizeInput(this ref coordinator c) {
+internal static (fuzzMinimizeInput, bool) peekMinimizeInput⁔(/*this*/ ref coordinator c) {
     if (!c.canMinimize()) {
         // Already making the maximum number of calls to the fuzz function.
         // Don't send more inputs right now.
@@ -877,7 +896,7 @@ internal static (fuzzMinimizeInput, bool) peekMinimizeInput(this ref coordinator
 
 // sentMinimizeInput removes an input from the minimization queue after it's
 // sent to minimizeC.
-internal static void sentMinimizeInput(this ref coordinator c, fuzzMinimizeInput input) {
+internal static void sentMinimizeInput⁔(/*this*/ ref coordinator c, fuzzMinimizeInput input) {
     c.minimizeQueue.dequeue();
     c.countWaiting += input.limit;
 }
@@ -895,14 +914,14 @@ internal static void sentMinimizeInput(this ref coordinator c, fuzzMinimizeInput
 // gather coverage for that entry only, without fuzzing or minimizing. This
 // phase ends when all workers have finished, and the coordinator has a combined
 // coverage map.
-internal static bool warmupRun(this ref coordinator c) {
+internal static bool warmupRun⁔(/*this*/ ref coordinator c) {
     return c.warmupInputLeft > 0;
 }
 
 // updateCoverage sets bits in c.coverageMask that are set in newCoverage.
 // updateCoverage returns the number of newly set bits. See the comment on
 // coverageMask for the format.
-internal static nint updateCoverage(this ref coordinator c, slice<byte> newCoverage) {
+internal static nint updateCoverage⁔(/*this*/ ref coordinator c, slice<byte> newCoverage) {
     if (len(newCoverage) != len(c.coverageMask)) {
         throw panic(fmt.Sprintf("number of coverage counters changed at runtime: %d, expected %d"u8, len(newCoverage), len(c.coverageMask)));
     }
@@ -917,12 +936,12 @@ internal static nint updateCoverage(this ref coordinator c, slice<byte> newCover
 
 // canMinimize returns whether the coordinator should attempt to find smaller
 // inputs that reproduce a crash or new coverage.
-internal static bool canMinimize(this ref coordinator c) {
+internal static bool canMinimize⁔(/*this*/ ref coordinator c) {
     return c.minimizationAllowed && (c.opts.Limit == 0 || c.count + c.countWaiting < c.opts.Limit);
 }
 
-internal static time.Duration elapsed(this ref coordinator c) {
-    return time.Since(c.startTime).Round(1 * time.ΔSecond);
+internal static time.Duration elapsed⁔(/*this*/ ref coordinator c) {
+    return time.Since(c.startTime).Round(1 * time.Second);
 }
 
 // readCache creates a combined corpus from seed values and values in the cache
@@ -930,7 +949,7 @@ internal static time.Duration elapsed(this ref coordinator c) {
 //
 // TODO(fuzzing): need a mechanism that can remove values that
 // aren't useful anymore, for example, because they have the wrong type.
-internal static error readCache(this ref coordinator c) {
+internal static error readCache⁔(/*this*/ ref coordinator c) {
     var (_, errΔ1) = c.addCorpusEntries(false, c.opts.Seed.ꓸꓸꓸ); if (errΔ1 != nil) {
         return errΔ1;
     }
@@ -958,7 +977,7 @@ partial struct MalformedCorpusError {
     internal slice<error> errs;
 }
 
-public static @string Error(this ref MalformedCorpusError e) {
+internal static @string Error⁔(/*this*/ ref MalformedCorpusError e) {
     var msgsᴷ = new stackAppend<@string>();
 
     slice<@string> msgs = default;
@@ -972,7 +991,7 @@ public static @string Error(this ref MalformedCorpusError e) {
 // entries are guaranteed to match the given types. Any malformed files will
 // be saved in a MalformedCorpusError and returned, along with the most recent
 // error.
-public static (slice<CorpusEntry>, error) ReadCorpus(@string dir, slice<reflectꓸType> types) {
+public static (slice<CorpusEntry>, error) ReadCorpus(@string dir, slice<reflect.Type> types) {
     var (files, err) = os.ReadDir(dir);
     if (os.IsNotExist(err)) {
         return (default, default); // No corpus to read
@@ -1009,7 +1028,7 @@ public static (slice<CorpusEntry>, error) ReadCorpus(@string dir, slice<reflect�
     return (corpus, default);
 }
 
-internal static (slice<any>, error) readCorpusData(slice<byte> data, slice<reflectꓸType> types) {
+internal static (slice<any>, error) readCorpusData(slice<byte> data, slice<reflect.Type> types) {
     var (vals, err) = unmarshalCorpusFile(data);
     if (err != nil) {
         return (default, fmt.Errorf("unmarshal: %v"u8, err));
@@ -1022,11 +1041,11 @@ internal static (slice<any>, error) readCorpusData(slice<byte> data, slice<refle
 
 // CheckCorpus verifies that the types in vals match the expected types
 // provided.
-public static error CheckCorpus(slice<any> vals, slice<reflectꓸType> types) {
+public static error CheckCorpus(slice<any> vals, slice<reflect.Type> types) {
     if (len(vals) != len(types)) {
         return fmt.Errorf("wrong number of values in corpus entry: %d, want %d"u8, len(vals), len(types));
     }
-    var valsT = new slice<reflectꓸType>(len(vals));
+    var valsT = new slice<reflect.Type>(len(vals));
     foreach (var (valsI, v) in range(vals)) {
         valsT[valsI] = reflect.TypeOf(v);
     }
@@ -1061,7 +1080,7 @@ internal static @string testName(@string path) {
     return filepath.Base(path);
 }
 
-internal static any zeroValue(reflectꓸType t) {
+internal static any zeroValue(reflect.Type t) {
     foreach (var (_, v) in range(zeroVals)) {
         if (AreEqual(reflect.TypeOf(v), t)) {
             return v;
@@ -1096,8 +1115,8 @@ internal static bool shouldPrintDebugInfo() {
     return debugInfo;
 }
 
-internal static void debugLogf(this ref coordinator c, @string format, params ꓸꓸꓸany argsʗp) {
-    var args = argsʗp.sslice();
+internal static void debugLogf⁔(/*this*/ ref coordinator c, @string format, params ꓸꓸꓸany argsʗp) {
+    var args = argsʗp;
 
     @string t = time.Now().Format("2006-01-02 15:04:05.999999999");
     fmt.Fprintf(c.opts.Log, t + " DEBUG "u8 + format + "\n"u8, args.ꓸꓸꓸ);

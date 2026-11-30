@@ -1,6 +1,12 @@
 // Copyright 2016 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
+//
+// This file is derived from Go, whose notice it carries above (license of record: LICENSES/BSD-3-Clause.txt):
+//
+// PROVENANCE:
+// - Process.blockUntilWaitable: DERIVED FROM src/os/wait_waitid.go, Go 1.23.12, method Process.blockUntilWaitable. Go
+//   1.23.12's raw waitid loop, with the siginfo buffer in native memory; Go 1.26.11 calls unix.Waitid instead.
 // We used to use this code for Darwin, but according to issue #19314
 // waitid returns if the process is stopped, even when using WEXITED.
 //go:build linux
@@ -29,10 +35,13 @@ namespace go;
 using System.Runtime.InteropServices;
 using Δruntime = runtime_package;
 using syscall = syscall_package;
+using static os_package;
 
 partial class os_package {
 
 internal static UntypedInt _P_PID => 1;
+
+} partial class osᴛProcess {
 
 // blockUntilWaitable attempts to block until a call to p.Wait will
 // succeed immediately, and reports whether it has done so.
@@ -69,5 +78,7 @@ internal static (bool, error) blockUntilWaitable(this ж<Process> Ꮡp) {
     }
     return (true, default!);
 }
+
+} partial class os_package {
 
 } // end os_package

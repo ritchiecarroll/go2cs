@@ -74,7 +74,7 @@ partial struct LineTable {
 // fixing.
 internal static UntypedInt oldQuantum => 1;
 
-internal static (slice<byte> b, uint64 pc, nint line) parse(this ref LineTable t, uint64 targetPC, nint targetLine) {
+internal static (slice<byte> b, uint64 pc, nint line) parse⁔(/*this*/ ref LineTable t, uint64 targetPC, nint targetLine) {
     slice<byte> b = default;
     uint64 pc = default;
     nint line = default;
@@ -120,7 +120,7 @@ internal static (slice<byte> b, uint64 pc, nint line) parse(this ref LineTable t
     return (b, pc, line);
 }
 
-internal static ж<LineTable> Δslice(this ref LineTable t, uint64 pc) {
+internal static ж<LineTable> Δslice⁔(/*this*/ ref LineTable t, uint64 pc) {
     ref var line = ref heap<nint>(out var Ꮡline);
     (var data, pc, line) = t.parse(pc, -1);
     return Ꮡ(new LineTable(Data: data, PC: pc, Line: line));
@@ -129,7 +129,7 @@ internal static ж<LineTable> Δslice(this ref LineTable t, uint64 pc) {
 // PCToLine returns the line number for the given program counter.
 //
 // Deprecated: Use Table's PCToLine method instead.
-public static nint PCToLine(this ж<LineTable> Ꮡt, uint64 pc) {
+internal static nint PCToLine⁔(/*this*/ ж<LineTable> Ꮡt, uint64 pc) {
     ref var t = ref Ꮡt.DerefOrNull();
 
     if (Ꮡt.isGo12()) {
@@ -143,7 +143,7 @@ public static nint PCToLine(this ж<LineTable> Ꮡt, uint64 pc) {
 // considering only program counters before maxpc.
 //
 // Deprecated: Use Table's LineToPC method instead.
-public static uint64 LineToPC(this ж<LineTable> Ꮡt, nint line, uint64 maxpc) {
+internal static uint64 LineToPC⁔(/*this*/ ж<LineTable> Ꮡt, nint line, uint64 maxpc) {
     ref var t = ref Ꮡt.DerefOrNull();
 
     if (Ꮡt.isGo12()) {
@@ -181,7 +181,7 @@ public static ж<LineTable> NewLineTable(slice<byte> data, uint64 text) {
 // are expected to have that recovery logic.
 
 // isGo12 reports whether this is a Go 1.2 (or later) symbol table.
-internal static bool isGo12(this ж<LineTable> Ꮡt) {
+internal static bool isGo12⁔(/*this*/ ж<LineTable> Ꮡt) {
     ref var t = ref Ꮡt.DerefOrNull();
 
     Ꮡt.parsePclnTab();
@@ -190,7 +190,7 @@ internal static bool isGo12(this ж<LineTable> Ꮡt) {
 
 // uintptr returns the pointer-sized value encoded at b.
 // The pointer size is dictated by the table being read.
-internal static uint64 uintptr(this ref LineTable t, slice<byte> b) {
+internal static uint64 uintptr⁔(/*this*/ ref LineTable t, slice<byte> b) {
     if (t.ptrsize == 4) {
         return (uint64)t.binary.Uint32(b);
     }
@@ -198,7 +198,7 @@ internal static uint64 uintptr(this ref LineTable t, slice<byte> b) {
 }
 
 // parsePclnTab parses the pclntab, setting the version.
-internal static void parsePclnTab(this ж<LineTable> Ꮡt) {
+internal static void parsePclnTab⁔(/*this*/ ж<LineTable> Ꮡt) {
     GoFrame ᒐ = default;
     try {
         ref var t = ref Ꮡt.DerefOrNull();
@@ -217,7 +217,7 @@ internal static void parsePclnTab(this ж<LineTable> Ꮡt) {
         t.version = ver11;
 
         if (!disableRecover) {
-            defer(() => {
+            defer([GoFunc("(*LineTable).parsePclnTab.func1")] () => {
                 // If we panic parsing, assume it's a Go 1.1 pclntab.
                 recover();
             }, ref ᒐ);
@@ -279,49 +279,74 @@ internal static void parsePclnTab(this ж<LineTable> Ꮡt) {
         t.quantum = (uint32)t.Data[6];
         t.ptrsize = (uint32)t.Data[7];
 
-        uint64 offset(uint32 word) => Ꮡt.Value.uintptr(Ꮡt.Value.Data.slice((nint)(8 + word * Ꮡt.Value.ptrsize)));
+        [GoFunc("(*LineTable).parsePclnTab.func2")] uint64 offset(uint32 word) => Ꮡt.Value.uintptr(Ꮡt.Value.Data.slice((nint)(8 + word * Ꮡt.Value.ptrsize)));
         var offsetʗ1 = offset;
-        slice<byte> data(uint32 word) => Ꮡt.Value.Data.slice((nint)(offsetʗ1(word)));
+        [GoFunc("(*LineTable).parsePclnTab.func3")] slice<byte> data(uint32 word) {
+            var evalᴛ1 = offsetʗ1(word);
+            return Ꮡt.Value.Data.slice((nint)(evalᴛ1));
+        }
 
         switch (possibleVersion) {
         case var ᴛ when ᴛ == ver118 || ᴛ == ver120: {
-            t.nfunctab = (uint32)offset(0);
-            t.nfiletab = (uint32)offset(1);
+            var evalᴛ2 = offset(0);
+            t.nfunctab = (uint32)evalᴛ2;
+            var evalᴛ3 = offset(1);
+            t.nfiletab = (uint32)evalᴛ3;
             t.textStart = t.PC; // use the start PC instead of reading from the table, which may be unrelocated
-            t.funcnametab = data(3);
-            t.cutab = data(4);
-            t.filetab = data(5);
-            t.pctab = data(6);
-            t.funcdata = data(7);
-            t.functab = data(7);
-            nint functabsize = ((nint)t.nfunctab * 2 + 1) * t.functabFieldSize();
+            var evalᴛ4 = data(3);
+            t.funcnametab = evalᴛ4;
+            var evalᴛ5 = data(4);
+            t.cutab = evalᴛ5;
+            var evalᴛ6 = data(5);
+            t.filetab = evalᴛ6;
+            var evalᴛ7 = data(6);
+            t.pctab = evalᴛ7;
+            var evalᴛ8 = data(7);
+            t.funcdata = evalᴛ8;
+            var evalᴛ9 = data(7);
+            t.functab = evalᴛ9;
+            var evalᴛ10 = t.functabFieldSize();
+            nint functabsize = ((nint)t.nfunctab * 2 + 1) * evalᴛ10;
             t.functab = t.functab.slice(0, functabsize);
             break;
         }
         case var ᴛ when ᴛ == ver116: {
-            t.nfunctab = (uint32)offset(0);
-            t.nfiletab = (uint32)offset(1);
-            t.funcnametab = data(2);
-            t.cutab = data(3);
-            t.filetab = data(4);
-            t.pctab = data(5);
-            t.funcdata = data(6);
-            t.functab = data(6);
-            nint functabsize = ((nint)t.nfunctab * 2 + 1) * t.functabFieldSize();
+            var evalᴛ11 = offset(0);
+            t.nfunctab = (uint32)evalᴛ11;
+            var evalᴛ12 = offset(1);
+            t.nfiletab = (uint32)evalᴛ12;
+            var evalᴛ13 = data(2);
+            t.funcnametab = evalᴛ13;
+            var evalᴛ14 = data(3);
+            t.cutab = evalᴛ14;
+            var evalᴛ15 = data(4);
+            t.filetab = evalᴛ15;
+            var evalᴛ16 = data(5);
+            t.pctab = evalᴛ16;
+            var evalᴛ17 = data(6);
+            t.funcdata = evalᴛ17;
+            var evalᴛ18 = data(6);
+            t.functab = evalᴛ18;
+            var evalᴛ19 = t.functabFieldSize();
+            nint functabsize = ((nint)t.nfunctab * 2 + 1) * evalᴛ19;
             t.functab = t.functab.slice(0, functabsize);
             break;
         }
         case var ᴛ when ᴛ == ver12: {
-            t.nfunctab = (uint32)t.uintptr(t.Data[8..]);
+            var evalᴛ20 = t.Data[8..];
+            var evalᴛ21 = t.uintptr(evalᴛ20);
+            t.nfunctab = (uint32)evalᴛ21;
             t.funcdata = t.Data;
             t.funcnametab = t.Data;
             t.functab = t.Data.slice((nint)(8 + t.ptrsize));
             t.pctab = t.Data;
-            nint functabsize = ((nint)t.nfunctab * 2 + 1) * t.functabFieldSize();
+            var evalᴛ22 = t.functabFieldSize();
+            nint functabsize = ((nint)t.nfunctab * 2 + 1) * evalᴛ22;
             var fileoff = t.binary.Uint32(t.functab.slice(functabsize));
             t.functab = t.functab.slice(0, functabsize);
             t.filetab = t.Data.slice((nint)(fileoff));
-            t.nfiletab = t.binary.Uint32(t.filetab);
+            var evalᴛ23 = t.binary.Uint32(t.filetab);
+            t.nfiletab = evalᴛ23;
             t.filetab = t.filetab.slice(0, (nint)(t.nfiletab * 4));
             break;
         }
@@ -335,14 +360,14 @@ internal static void parsePclnTab(this ж<LineTable> Ꮡt) {
 }
 
 // go12Funcs returns a slice of Funcs derived from the Go 1.2+ pcln table.
-internal static slice<Func> go12Funcs(this ж<LineTable> Ꮡt) {
+internal static slice<Func> go12Funcs⁔(/*this*/ ж<LineTable> Ꮡt) {
     GoFrame ᒐ = default;
     try {
         ref var t = ref Ꮡt.DerefOrNull();
 
         // Assume it is malformed and return nil on error.
         if (!disableRecover) {
-            defer(() => {
+            defer([GoFunc("(*LineTable).go12Funcs.func1")] () => {
                 recover();
             }, ref ᒐ);
         }
@@ -357,10 +382,12 @@ internal static slice<Func> go12Funcs(this ж<LineTable> Ꮡt) {
             var info = Ꮡt.funcData((uint32)i);
             f.LineTable = Ꮡt;
             f.FrameSize = (nint)info.deferreturn();
+            var evalᴛ1 = info.nameOff();
+            var evalᴛ2 = t.funcName(evalᴛ1);
             syms[i] = new Sym(
                 Value: f.Entry,
                 Type: (byte)'T',
-                Name: t.funcName(info.nameOff()),
+                Name: evalᴛ2,
                 ΔGoType: 0,
                 Func: f,
                 goVersion: t.version
@@ -374,21 +401,21 @@ internal static slice<Func> go12Funcs(this ж<LineTable> Ꮡt) {
 }
 
 // findFunc returns the funcData corresponding to the given program counter.
-internal static ΔfuncData findFunc(this ж<LineTable> Ꮡt, uint64 pc) {
+internal static funcData findFunc⁔(/*this*/ ж<LineTable> Ꮡt, uint64 pc) {
     ref var t = ref Ꮡt.DerefOrNull();
 
-    ref var ft = ref heap<ΔfuncTab>(Ꮡt.funcTab(), out var Ꮡft);
+    ref var ft = ref heap<funcTab>(Ꮡt.funcTab(), out var Ꮡft);
     if (pc < ft.pc(0) || pc >= ft.pc(ft.Count())) {
-        return new ΔfuncData();
+        return new funcData();
     }
     var ftʗ1 = ft;
-    nint idx = sort.Search((nint)t.nfunctab, (nint i) => ftʗ1.pc(i) > pc);
+    nint idx = sort.Search((nint)t.nfunctab, [GoFunc("(*LineTable).findFunc.func1")] (nint i) => ftʗ1.pc(i) > pc);
     idx--;
     return Ꮡt.funcData((uint32)idx);
 }
 
 // readvarint reads, removes, and returns a varint from *pp.
-internal static uint32 readvarint(this ref LineTable t, ж<slice<byte>> Ꮡpp) {
+internal static uint32 readvarint⁔(/*this*/ ref LineTable t, ж<slice<byte>> Ꮡpp) {
     ref var pp = ref Ꮡpp.DerefOrNull();
 
     uint32 v = default;
@@ -407,7 +434,7 @@ internal static uint32 readvarint(this ref LineTable t, ж<slice<byte>> Ꮡpp) {
 }
 
 // funcName returns the name of the function found at off.
-internal static @string funcName(this ref LineTable t, uint32 off) {
+internal static @string funcName⁔(/*this*/ ref LineTable t, uint32 off) {
     var (sΔ1, ok) = t.funcNames[off, ꟷ]; if (ok) {
         return sΔ1;
     }
@@ -418,7 +445,7 @@ internal static @string funcName(this ref LineTable t, uint32 off) {
 }
 
 // stringFrom returns a Go string found at off from a position.
-internal static @string stringFrom(this ref LineTable t, slice<byte> arr, uint32 off) {
+internal static @string stringFrom⁔(/*this*/ ref LineTable t, slice<byte> arr, uint32 off) {
     var (sΔ1, ok) = t.strings[off, ꟷ]; if (ok) {
         return sΔ1;
     }
@@ -429,12 +456,12 @@ internal static @string stringFrom(this ref LineTable t, slice<byte> arr, uint32
 }
 
 // string returns a Go string found at off.
-internal static @string @string(this ref LineTable t, uint32 off) {
+internal static @string string⁔(/*this*/ ref LineTable t, uint32 off) {
     return t.stringFrom(t.funcdata, off);
 }
 
 // functabFieldSize returns the size in bytes of a single functab field.
-internal static nint functabFieldSize(this ref LineTable t) {
+internal static nint functabFieldSize⁔(/*this*/ ref LineTable t) {
     if (t.version >= ver118) {
         return 4;
     }
@@ -442,26 +469,26 @@ internal static nint functabFieldSize(this ref LineTable t) {
 }
 
 // funcTab returns t's funcTab.
-internal static ΔfuncTab funcTab(this ж<LineTable> Ꮡt) {
+internal static funcTab funcTab⁔(/*this*/ ж<LineTable> Ꮡt) {
     ref var t = ref Ꮡt.DerefOrNull();
 
-    return new ΔfuncTab(LineTable: Ꮡt, sz: t.functabFieldSize());
+    return new funcTab(LineTable: Ꮡt, sz: t.functabFieldSize());
 }
 
 // funcTab is memory corresponding to a slice of functab structs, followed by an invalid PC.
 // A functab struct is a PC and a func offset.
-partial struct ΔfuncTab {
+partial struct funcTab {
     /*embed*/ public ж<LineTable> LineTable;
     internal nint sz; // cached result of t.functabFieldSize
 }
 
 // Count returns the number of func entries in f.
-internal static nint Count(this ΔfuncTab f) {
+internal static nint Count⁔(/*this*/ funcTab f) {
     return (nint)f.nfunctab;
 }
 
 // pc returns the PC of the i'th func in f.
-internal static uint64 pc(this ΔfuncTab f, nint i) {
+internal static uint64 pc⁔(/*this*/ funcTab f, nint i) {
     var u = f.@uint(f.functab.slice(2 * i * f.sz));
     if (f.version >= ver118) {
         u += f.textStart;
@@ -470,12 +497,12 @@ internal static uint64 pc(this ΔfuncTab f, nint i) {
 }
 
 // funcOff returns the funcdata offset of the i'th func in f.
-internal static uint64 funcOff(this ΔfuncTab f, nint i) {
+internal static uint64 funcOff⁔(/*this*/ funcTab f, nint i) {
     return f.@uint(f.functab.slice((2 * i + 1) * f.sz));
 }
 
 // uint returns the uint stored at b.
-internal static uint64 @uint(this ΔfuncTab f, slice<byte> b) {
+internal static uint64 uint⁔(/*this*/ funcTab f, slice<byte> b) {
     if (f.sz == 4) {
         return (uint64)f.binary.Uint32(b);
     }
@@ -483,26 +510,28 @@ internal static uint64 @uint(this ΔfuncTab f, slice<byte> b) {
 }
 
 // funcData is memory corresponding to an _func struct.
-partial struct ΔfuncData {
+partial struct funcData {
     internal ж<LineTable> t;   // LineTable this data is a part of
     internal slice<byte> data; // raw memory for the function
 }
 
 // funcData returns the ith funcData in t.functab.
-internal static ΔfuncData funcData(this ж<LineTable> Ꮡt, uint32 i) {
+internal static funcData funcData⁔(/*this*/ ж<LineTable> Ꮡt, uint32 i) {
     ref var t = ref Ꮡt.DerefOrNull();
 
-    var data = t.funcdata.slice((nint)(Ꮡt.funcTab().funcOff((nint)i)));
-    return new ΔfuncData(t: Ꮡt, data: data);
+    var evalᴛ1 = Ꮡt.funcTab();
+    var evalᴛ2 = evalᴛ1.funcOff((nint)i);
+    var data = t.funcdata.slice((nint)(evalᴛ2));
+    return new funcData(t: Ꮡt, data: data);
 }
 
 // IsZero reports whether f is the zero value.
-internal static bool IsZero(this ΔfuncData f) {
+internal static bool IsZero⁔(/*this*/ funcData f) {
     return f.t == nil && f.data == nil;
 }
 
 // entryPC returns the func's entry PC.
-internal static uint64 entryPC(this ref ΔfuncData f) {
+internal static uint64 entryPC⁔(/*this*/ ref funcData f) {
     // In Go 1.18, the first field of _func changed
     // from a uintptr entry PC to a uint32 entry offset.
     if (f.t.version >= ver118) {
@@ -513,16 +542,16 @@ internal static uint64 entryPC(this ref ΔfuncData f) {
     return f.t.uintptr(f.data);
 }
 
-internal static uint32 nameOff(this ΔfuncData f) { return f.field(1); }
-internal static uint32 deferreturn(this ΔfuncData f) { return f.field(3); }
-internal static uint32 pcfile(this ΔfuncData f) { return f.field(5); }
-internal static uint32 pcln(this ΔfuncData f) { return f.field(6); }
-internal static uint32 cuOffset(this ΔfuncData f) { return f.field(8); }
+internal static uint32 nameOff⁔(/*this*/ funcData f) { return f.field(1); }
+internal static uint32 deferreturn⁔(/*this*/ funcData f) { return f.field(3); }
+internal static uint32 pcfile⁔(/*this*/ funcData f) { return f.field(5); }
+internal static uint32 pcln⁔(/*this*/ funcData f) { return f.field(6); }
+internal static uint32 cuOffset⁔(/*this*/ funcData f) { return f.field(8); }
 
 // field returns the nth field of the _func struct.
 // It panics if n == 0 or n > 9; for n == 0, call f.entryPC.
 // Most callers should use a named field accessor (just above).
-internal static uint32 field(this ΔfuncData f, uint32 n) {
+internal static uint32 field⁔(/*this*/ funcData f, uint32 n) {
     if (n == 0 || n > 9) {
         throw panic("bad funcdata field");
     }
@@ -538,7 +567,7 @@ internal static uint32 field(this ΔfuncData f, uint32 n) {
 }
 
 // step advances to the next pc, value pair in the encoded table.
-internal static bool step(this ref LineTable t, ж<slice<byte>> p, ж<uint64> Ꮡpc, ж<int32> Ꮡval, bool first) {
+internal static bool step⁔(/*this*/ ref LineTable t, ж<slice<byte>> p, ж<uint64> Ꮡpc, ж<int32> Ꮡval, bool first) {
     ref var pc = ref Ꮡpc.DerefOrNull();
     ref var val = ref Ꮡval.DerefOrNull();
 
@@ -561,7 +590,7 @@ internal static bool step(this ref LineTable t, ж<slice<byte>> p, ж<uint64> �
 // pcvalue reports the value associated with the target pc.
 // off is the offset to the beginning of the pc-value table,
 // and entry is the start PC for the corresponding function.
-internal static int32 pcvalue(this ref LineTable t, uint32 off, uint64 entry, uint64 targetpc) {
+internal static int32 pcvalue⁔(/*this*/ ref LineTable t, uint32 off, uint64 entry, uint64 targetpc) {
     ref var p = ref heap<slice<byte>>(t.pctab.slice((nint)(off)), out var Ꮡp);
 
     ref var val = ref heap<int32>((int32)(-1), out var Ꮡval);
@@ -580,7 +609,7 @@ internal static int32 pcvalue(this ref LineTable t, uint32 off, uint64 entry, ui
 // to file number. Since most functions come from a single file, these
 // are usually short and quick to scan. If a file match is found, then the
 // code goes to the expense of looking for a simultaneous line number match.
-internal static uint64 findFileLine(this ref LineTable t, uint64 entry, uint32 filetab, uint32 linetab, int32 filenum, int32 line, slice<byte> cutab) {
+internal static uint64 findFileLine⁔(/*this*/ ref LineTable t, uint64 entry, uint32 filetab, uint32 linetab, int32 filenum, int32 line, slice<byte> cutab) {
     if (filetab == 0 || linetab == 0) {
         return 0;
     }
@@ -622,13 +651,13 @@ internal static uint64 findFileLine(this ref LineTable t, uint64 entry, uint32 f
 }
 
 // go12PCToLine maps program counter to line number for the Go 1.2+ pcln table.
-internal static nint /*line*/ go12PCToLine(this ж<LineTable> Ꮡt, uint64 pc) {
+internal static nint /*line*/ go12PCToLine⁔(/*this*/ ж<LineTable> Ꮡt, uint64 pc) {
     nint line = default;
     GoFrame ᒐ = default;
     try {
         ref var t = ref Ꮡt.DerefOrNull();
 
-        defer(() => {
+        defer([GoFunc("(*LineTable).go12PCToLine.func1")] () => {
             if (!disableRecover && recover() != nil) {
                 line = -1;
             }
@@ -648,13 +677,13 @@ internal static nint /*line*/ go12PCToLine(this ж<LineTable> Ꮡt, uint64 pc) {
 }
 
 // go12PCToFile maps program counter to file name for the Go 1.2+ pcln table.
-internal static @string /*file*/ go12PCToFile(this ж<LineTable> Ꮡt, uint64 pc) {
+internal static @string /*file*/ go12PCToFile⁔(/*this*/ ж<LineTable> Ꮡt, uint64 pc) {
     @string @file = default;
     GoFrame ᒐ = default;
     try {
         ref var t = ref Ꮡt.DerefOrNull();
 
-        defer(() => {
+        defer([GoFunc("(*LineTable).go12PCToFile.func1")] () => {
             if (!disableRecover && recover() != nil) {
                 @file = ""u8;
             }
@@ -689,13 +718,13 @@ internal static @string /*file*/ go12PCToFile(this ж<LineTable> Ꮡt, uint64 pc
 }
 
 // go12LineToPC maps a (file, line) pair to a program counter for the Go 1.2+ pcln table.
-internal static uint64 /*pc*/ go12LineToPC(this ж<LineTable> Ꮡt, @string @file, nint line) {
+internal static uint64 /*pc*/ go12LineToPC⁔(/*this*/ ж<LineTable> Ꮡt, @string @file, nint line) {
     uint64 pc = default;
     GoFrame ᒐ = default;
     try {
         ref var t = ref Ꮡt.DerefOrNull();
 
-        defer(() => {
+        defer([GoFunc("(*LineTable).go12LineToPC.func1")] () => {
             if (!disableRecover && recover() != nil) {
                 pc = 0;
             }
@@ -721,7 +750,8 @@ internal static uint64 /*pc*/ go12LineToPC(this ж<LineTable> Ꮡt, @string @fil
                     // skip functions without compilation unit (not real function, or linker generated)
                     continue;
                 }
-                cutab = t.cutab.slice((nint)(f.cuOffset() * 4));
+                var evalᴛ1 = f.cuOffset();
+                cutab = t.cutab.slice((nint)(evalᴛ1 * 4));
             }
             var pcΔ1 = t.findFileLine(entry, filetab, linetab, (int32)filenum, (int32)line, cutab);
             if (pcΔ1 != 0) {
@@ -736,7 +766,7 @@ internal static uint64 /*pc*/ go12LineToPC(this ж<LineTable> Ꮡt, @string @fil
 }
 
 // initFileMap initializes the map from file name to file number.
-internal static void initFileMap(this ж<LineTable> Ꮡt) {
+internal static void initFileMap⁔(/*this*/ ж<LineTable> Ꮡt) {
     GoFrame ᒐ = default;
     bool ᒐd1 = false;
     try {
@@ -772,13 +802,13 @@ internal static void initFileMap(this ж<LineTable> Ꮡt) {
 // go12MapFiles adds to m a key for every file in the Go 1.2 LineTable.
 // Every key maps to obj. That's not a very interesting map, but it provides
 // a way for callers to obtain the list of files in the program.
-internal static void go12MapFiles(this ж<LineTable> Ꮡt, map<@string, ж<Obj>> m, ж<Obj> obj) {
+internal static void go12MapFiles⁔(/*this*/ ж<LineTable> Ꮡt, map<@string, ж<Obj>> m, ж<Obj> obj) {
     GoFrame ᒐ = default;
     try {
         ref var t = ref Ꮡt.DerefOrNull();
 
         if (!disableRecover) {
-            defer(() => {
+            defer([GoFunc("(*LineTable).go12MapFiles.func1")] () => {
                 recover();
             }, ref ᒐ);
         }

@@ -105,7 +105,7 @@ internal static bool strSliceContainsPrefix(slice<@string> v, @string pre) {
 
 // NewServer starts and returns a new [Server].
 // The caller should call Close when finished, to shut it down.
-public static ж<Server> NewServer(httpꓸHandler handler) {
+public static ж<Server> NewServer(http.Handler handler) {
     var ts = NewUnstartedServer(handler);
     ts.Start();
     return ts;
@@ -117,7 +117,7 @@ public static ж<Server> NewServer(httpꓸHandler handler) {
 // StartTLS.
 //
 // The caller should call Close when finished, to shut it down.
-public static ж<Server> NewUnstartedServer(httpꓸHandler handler) {
+public static ж<Server> NewUnstartedServer(http.Handler handler) {
     return Ꮡ(new Server(
         Listener: newLocalListener(),
         Config: Ꮡ(new http.Server(Handler: handler))
@@ -130,7 +130,7 @@ private static readonly @string exampleCom80ˢᵇ = ".example.com:80"u8;
 internal static readonly object httptestServingOnˢ = (@string)"httptest: serving on"u8;
 
 // Start starts a server from NewUnstartedServer.
-public static void Start(this ж<Server> Ꮡs) {
+internal static void Start⁔(/*this*/ ж<Server> Ꮡs) {
     ref var s = ref Ꮡs.DerefOrNull();
 
     if (s.URL != ""u8) {
@@ -144,7 +144,7 @@ public static void Start(this ж<Server> Ꮡs) {
         // We set DialContext here to preserve any context values that are passed in,
         // but fall back to Dial if the user has set it.
         var trʗ1 = tr;
-        tr.DialContext = (context.Context ctx, @string network, @string addr) => {
+        tr.DialContext = [GoFunc("(*Server).Start.func1")] (context.Context ctx, @string network, @string addr) => {
             if (trʗ1.Dial != nil) {
                 return trʗ1.Dial(network, addr);
             }
@@ -155,7 +155,9 @@ public static void Start(this ж<Server> Ꮡs) {
         };
         s.client = Ꮡ(new http.Client(Transport: new http.TransportжRoundTripper(tr)));
     }
-    s.URL = "http://"u8 + s.Listener.Addr().String();
+    var evalᴛ1 = s.Listener.Addr();
+    var evalᴛ2 = evalᴛ1.String();
+    s.URL = "http://"u8 + evalᴛ2;
     Ꮡs.wrap();
     Ꮡs.goServe();
     if (serveFlag != ""u8) {
@@ -169,7 +171,7 @@ internal static ref readonly @string exampleCom443ˢ => ref exampleCom443ˢᵇ;
 private static readonly @string exampleCom443ˢᵇ = ".example.com:443"u8;
 
 // StartTLS starts TLS on a server from NewUnstartedServer.
-public static void StartTLS(this ж<Server> Ꮡs) {
+internal static void StartTLS⁔(/*this*/ ж<Server> Ꮡs) {
     ref var s = ref Ꮡs.DerefOrNull();
 
     if (s.URL != ""u8) {
@@ -185,7 +187,8 @@ public static void StartTLS(this ж<Server> Ꮡs) {
 
     var existingConfig = s.TLS;
     if (existingConfig != nil) {
-        s.TLS = existingConfig.Clone();
+        var evalᴛ1 = existingConfig.Clone();
+        s.TLS = evalᴛ1;
     } else {
         s.TLS = @new<tls.Config>();
     }
@@ -213,7 +216,7 @@ public static void StartTLS(this ж<Server> Ꮡs) {
     ));
     ref var dialer = ref heap<net.Dialer>(new net.Dialer(), out var Ꮡdialer);
     var trʗ1 = tr;
-    tr.DialContext = (context.Context ctx, @string network, @string addr) => {
+    tr.DialContext = [GoFunc("(*Server).StartTLS.func1")] (context.Context ctx, @string network, @string addr) => {
         if (trʗ1.Dial != nil) {
             return trʗ1.Dial(network, addr);
         }
@@ -223,15 +226,18 @@ public static void StartTLS(this ж<Server> Ꮡs) {
         return Ꮡdialer.DialContext(ctx, network, addr);
     };
     s.client.Transport = new http.TransportжRoundTripper(tr);
-    s.Listener = tls.NewListener(s.Listener, s.TLS);
-    s.URL = "https://"u8 + s.Listener.Addr().String();
+    var evalᴛ2 = tls.NewListener(s.Listener, s.TLS);
+    s.Listener = evalᴛ2;
+    var evalᴛ3 = s.Listener.Addr();
+    var evalᴛ4 = evalᴛ3.String();
+    s.URL = "https://"u8 + evalᴛ4;
     Ꮡs.wrap();
     Ꮡs.goServe();
 }
 
 // NewTLSServer starts and returns a new [Server] using TLS.
 // The caller should call Close when finished, to shut it down.
-public static ж<Server> NewTLSServer(httpꓸHandler handler) {
+public static ж<Server> NewTLSServer(http.Handler handler) {
     var ts = NewUnstartedServer(handler);
     ts.StartTLS();
     return ts;
@@ -243,7 +249,7 @@ partial interface closeIdleTransport {
 
 // Close shuts down the server and blocks until all outstanding
 // requests on this server have completed.
-public static void Close(this ж<Server> Ꮡs) {
+internal static void Close⁔(/*this*/ ж<Server> Ꮡs) {
     GoFrame ᒐ = default;
     try {
         ref var s = ref Ꮡs.DerefOrNull();
@@ -309,7 +315,7 @@ public static void Close(this ж<Server> Ꮡs) {
 internal static ref readonly @string httptestServerBlockedInˢ => ref httptestServerBlockedInˢᵇ;
 private static readonly @string httptestServerBlockedInˢᵇ = "httptest.Server blocked in Close after 5 seconds, waiting for connections:\n"u8;
 
-internal static void logCloseHangDebugInfo(this ж<Server> Ꮡs) {
+internal static void logCloseHangDebugInfo⁔(/*this*/ ж<Server> Ꮡs) {
     GoFrame ᒐ = default;
     bool ᒐd1 = false;
     try {
@@ -329,7 +335,7 @@ internal static void logCloseHangDebugInfo(this ж<Server> Ꮡs) {
 }
 
 // CloseClientConnections closes any open HTTP connections to the test Server.
-public static partial void CloseClientConnections(this ж<Server> Ꮡs) {
+internal static partial void CloseClientConnections⁔(/*this*/ ж<Server> Ꮡs) {
     GoFrame ᒐ = default;
     try {
         ref var s = ref Ꮡs.DerefOrNull();
@@ -352,10 +358,10 @@ public static partial void CloseClientConnections(this ж<Server> Ꮡs) {
         var timerʗ1 = timer;
         defer(() => timerʗ1.Stop(), ref ᒐ);
         for (nint i = 0; i < nconn; i++) {
-            var selᴛ1 = ch;
+            var chᴛ1 = ch;
             var selᴛ2 = timer.C;
-            switch (select(ᐸꟷ(selᴛ1, ꓸꓸꓸ), ᐸꟷ(selᴛ2, ꓸꓸꓸ))) {
-            case 0 when selᴛ1.ꟷᐳ(out _): {
+            switch (select(ᐸꟷ(chᴛ1, ꓸꓸꓸ), ᐸꟷ(selᴛ2, ꓸꓸꓸ))) {
+            case 0 when chᴛ1.ꟷᐳ(out _): {
                 break;
             }
             case 1 when selᴛ2.ꟷᐳ(out _): {
@@ -370,7 +376,7 @@ public static partial void CloseClientConnections(this ж<Server> Ꮡs) {
 
 // Certificate returns the certificate used by the server, or nil if
 // the server doesn't use TLS.
-public static ж<x509.Certificate> Certificate(this ref Server s) {
+internal static ж<x509.Certificate> Certificate⁔(/*this*/ ref Server s) {
     return s.certificate;
 }
 
@@ -380,13 +386,13 @@ public static ж<x509.Certificate> Certificate(this ref Server s) {
 // Use Server.URL as the base URL to send requests to the server.
 // The returned client will also redirect any requests to "example.com"
 // or its subdomains to the server.
-public static ж<http.Client> Client(this ref Server s) {
+internal static ж<http.Client> Client⁔(/*this*/ ref Server s) {
     return s.client;
 }
 
-internal static partial void goServe(this ж<Server> Ꮡs) {
+internal static partial void goServe⁔(/*this*/ ж<Server> Ꮡs) {
     Ꮡs.Ꮡwg.Add(1);
-    goǃ(() => {
+    goǃ([GoFunc("(*Server).goServe.func1")] () => {
         GoFrame ᒐ = default;
         try {
             defer(Ꮡs.Ꮡwg.Done, ref ᒐ);
@@ -399,12 +405,12 @@ internal static partial void goServe(this ж<Server> Ꮡs) {
 
 // wrap installs the connection state-tracking hook to know which
 // connections are idle.
-internal static void wrap(this ж<Server> Ꮡs) {
+internal static void wrap⁔(/*this*/ ж<Server> Ꮡs) {
     ref var s = ref Ꮡs.DerefOrNull();
 
     var oldHook = s.Config.ConnState;
     var oldHookʗ1 = oldHook;
-    s.Config.ConnState = (net.Conn c, http.ConnState cs) => {
+    s.Config.ConnState = [GoFunc("(*Server).wrap.func1")] (net.Conn c, http.ConnState cs) => {
         GoFrame ᒐ = default;
         try {
             Ꮡs.Value.mu.Lock();
@@ -480,11 +486,11 @@ internal static void wrap(this ж<Server> Ꮡs) {
 
 // closeConn closes c.
 // s.mu must be held.
-internal static void closeConn(this ref Server s, net.Conn c) { s.closeConnChan(c, default); }
+internal static void closeConn⁔(/*this*/ ref Server s, net.Conn c) { s.closeConnChan(c, default); }
 
 // closeConnChan is like closeConn, but takes an optional channel to receive a value
 // when the goroutine closing c is done.
-internal static void closeConnChan(this ref Server s, net.Conn c, channel/*<-*/<EmptyStruct> done) {
+internal static void closeConnChan⁔(/*this*/ ref Server s, net.Conn c, channel/*<-*/<EmptyStruct> done) {
     c.Close();
     if (done != nil) {
         done.ᐸꟷ(new EmptyStruct());

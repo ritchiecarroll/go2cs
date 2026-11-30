@@ -9,8 +9,8 @@ internal static void fullBuffered() {
     var ch = new channel<nint>(1);
     ch.ᐸꟷ(1);
 
-    var selᴛ1 = ch.ᐸꟷ(2, ꓸꓸꓸ);
-    switch (trySelect(selᴛ1)) {
+    var chᴛ1 = ch.ᐸꟷ(2, ꓸꓸꓸ);
+    switch (builtin.trySelect(chᴛ1)) {
     case 0: {
         fmt.Println("full buffered: sent");
         break;
@@ -22,8 +22,8 @@ internal static void fullBuffered() {
 
     fmt.Println("full buffered: held =", ᐸꟷ(ch));
 
-    var selᴛ2 = ch.ᐸꟷ(2, ꓸꓸꓸ);
-    switch (trySelect(selᴛ2)) {
+    var chᴛ2 = ch.ᐸꟷ(2, ꓸꓸꓸ);
+    switch (builtin.trySelect(chᴛ2)) {
     case 0: {
         fmt.Println("drained buffered: sent");
         break;
@@ -39,8 +39,8 @@ internal static void fullBuffered() {
 internal static void freeBuffered() {
     var ch = new channel<nint>(2);
     ch.ᐸꟷ(1);
-    var selᴛ3 = ch.ᐸꟷ(2, ꓸꓸꓸ);
-    switch (trySelect(selᴛ3)) {
+    var chᴛ1 = ch.ᐸꟷ(2, ꓸꓸꓸ);
+    switch (builtin.trySelect(chᴛ1)) {
     case 0: {
         fmt.Println("free buffered: sent");
         break;
@@ -59,15 +59,16 @@ internal static partial void unbufferedWithReceiver() {
 
     var chʗ1 = ch;
     var gotʗ1 = got;
-    goǃ(() => {
-        gotʗ1.ᐸꟷ(ᐸꟷ(chʗ1));
+    goǃ([GoFunc("unbufferedWithReceiver.func1")] () => {
+        var evalᴛ1 = ᐸꟷ(chʗ1);
+        gotʗ1.ᐸꟷ(evalᴛ1);
     });
 
     var sent = false;
 
     for (nint i = 0; i < 1000 && !sent; i++) {
-        var selᴛ4 = ch.ᐸꟷ(7, ꓸꓸꓸ);
-        switch (trySelect(selᴛ4)) {
+        var chᴛ1 = ch.ᐸꟷ(7, ꓸꓸꓸ);
+        switch (builtin.trySelect(chᴛ1)) {
         case 0: {
             sent = true;
             break;
@@ -83,8 +84,8 @@ internal static partial void unbufferedWithReceiver() {
 
 internal static void nilChannel() {
     channel<nint> ch = default;
-    var selᴛ5 = ch.ᐸꟷ(1, ꓸꓸꓸ);
-    switch (trySelect(selᴛ5)) {
+    var chᴛ1 = ch.ᐸꟷ(1, ꓸꓸꓸ);
+    switch (builtin.trySelect(chᴛ1)) {
     case 0: {
         fmt.Println("nil channel: sent");
         break;
@@ -98,7 +99,7 @@ internal static void nilChannel() {
 internal static void closedChannel() {
     GoFrame ᒐ = default;
     try {
-        defer(() => {
+        defer([GoFunc("closedChannel.func1")] () => {
             var r = recover(); if (r != nil) {
                 fmt.Println("closed channel: recovered:", r);
             }
@@ -107,8 +108,8 @@ internal static void closedChannel() {
         var ch = new channel<nint>(1);
         close(ch);
 
-        var selᴛ6 = ch.ᐸꟷ(1, ꓸꓸꓸ);
-        switch (trySelect(selᴛ6)) {
+        var chᴛ1 = ch.ᐸꟷ(1, ꓸꓸꓸ);
+        switch (builtin.trySelect(chᴛ1)) {
         case 0: {
             fmt.Println("closed channel: sent");
             break;
@@ -129,9 +130,9 @@ internal static void oneOfManyReady() {
     full.ᐸꟷ(1);
     var open = new channel<nint>(1);
 
-    var selᴛ7 = full.ᐸꟷ(2, ꓸꓸꓸ);
-    var selᴛ8 = open.ᐸꟷ(3, ꓸꓸꓸ);
-    switch (trySelect(selᴛ7, selᴛ8)) {
+    var fullᴛ1 = full.ᐸꟷ(2, ꓸꓸꓸ);
+    var openᴛ1 = open.ᐸꟷ(3, ꓸꓸꓸ);
+    switch (builtin.trySelect(fullᴛ1, openᴛ1)) {
     case 0: {
         fmt.Println("one of many: chose full");
         break;
@@ -153,14 +154,14 @@ internal static void neitherReady() {
     full.ᐸꟷ(1);
     var empty = new channel<nint>(1);
 
-    var selᴛ9 = full.ᐸꟷ(2, ꓸꓸꓸ);
-    var selᴛ10 = empty;
-    switch (trySelect(selᴛ9, ᐸꟷ(selᴛ10, ꓸꓸꓸ))) {
+    var fullᴛ1 = full.ᐸꟷ(2, ꓸꓸꓸ);
+    var emptyᴛ1 = empty;
+    switch (builtin.trySelect(fullᴛ1, ᐸꟷ(emptyᴛ1, ꓸꓸꓸ))) {
     case 0: {
         fmt.Println("neither ready: sent");
         break;
     }
-    case 1 when selᴛ10.ꟷᐳ(out var v): {
+    case 1 when emptyᴛ1.ꟷᐳ(out var v): {
         fmt.Println("neither ready: received", v);
         break;
     }
@@ -174,9 +175,9 @@ internal static void exactlyOneSend() {
     var a = new channel<nint>(2);
     var b = new channel<nint>(2);
 
-    var selᴛ11 = a.ᐸꟷ(1, ꓸꓸꓸ);
-    var selᴛ12 = b.ᐸꟷ(2, ꓸꓸꓸ);
-    switch (trySelect(selᴛ11, selᴛ12)) {
+    var aᴛ1 = a.ᐸꟷ(1, ꓸꓸꓸ);
+    var bᴛ1 = b.ᐸꟷ(2, ꓸꓸꓸ);
+    switch (builtin.trySelect(aᴛ1, bᴛ1)) {
     case 0: {
         break;
     }
@@ -197,13 +198,14 @@ internal static partial void blockingSendStillBlocks() {
 
     var chʗ1 = ch;
     var gotʗ1 = got;
-    goǃ(() => {
+    goǃ([GoFunc("blockingSendStillBlocks.func1")] () => {
         time.Sleep(20 * time.Millisecond);
-        gotʗ1.ᐸꟷ(ᐸꟷ(chʗ1));
+        var evalᴛ1 = ᐸꟷ(chʗ1);
+        gotʗ1.ᐸꟷ(evalᴛ1);
     });
 
-    var selᴛ13 = ch.ᐸꟷ(42, ꓸꓸꓸ);
-    switch (select(selᴛ13)) {
+    var chᴛ1 = ch.ᐸꟷ(42, ꓸꓸꓸ);
+    switch (select(chᴛ1)) {
     case 0: {
         fmt.Println("blocking send: sent");
         break;
@@ -217,8 +219,8 @@ partial struct queue /*chan nint*/;
 internal static void namedChannelType() {
     var q = new queue(1);
 
-    var selᴛ14 = q.ᐸꟷ(1, ꓸꓸꓸ);
-    switch (trySelect(selᴛ14)) {
+    var qᴛ1 = q.ᐸꟷ(1, ꓸꓸꓸ);
+    switch (builtin.trySelect(qᴛ1)) {
     case 0: {
         fmt.Println("named channel: sent");
         break;
@@ -228,8 +230,8 @@ internal static void namedChannelType() {
         break;
     }}
 
-    var selᴛ15 = q.ᐸꟷ(2, ꓸꓸꓸ);
-    switch (trySelect(selᴛ15)) {
+    var qᴛ2 = q.ᐸꟷ(2, ꓸꓸꓸ);
+    switch (builtin.trySelect(qᴛ2)) {
     case 0: {
         fmt.Println("named channel full: sent");
         break;
@@ -242,7 +244,7 @@ internal static void namedChannelType() {
     fmt.Println("named channel: held =", ᐸꟷ<nint>(q));
 }
 
-internal static void Main() {
+internal static void main() {
     fullBuffered();
     freeBuffered();
     unbufferedWithReceiver();

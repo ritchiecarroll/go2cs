@@ -115,10 +115,10 @@ internal static void withLit(this ж<box> Ꮡx) {
         x.a.touch();
         ᒐd1 = true;
 
-        void f() {
+        [GoFunc("(*box).withLit.func1")] void f() {
             GoFrame ᒐ = default;
             try {
-                var r = recoverChecked(); if (r != nil) {
+                var r = builtin.recoverChecked(); if (r != nil) {
                     fmt.Println("inner recovered", r);
                 }
             }
@@ -207,16 +207,16 @@ internal static void rebound(this ж<box> Ꮡx, ж<box> other) {
     finally { ᒐ.Run(); }
 }
 
-internal static void Main() {
+internal static void main() {
     var x = Ꮡ(new box(a: new tracer(id: "a"), b: new tracer(id: "b")));
 
     x.two();
 
     var xʗ1 = x;
-    func(() => {
+    func([GoFunc("main.func1")] () => {
         GoFrame ᒐ = default;
         try {
-            defer(() => {
+            defer([GoFunc("main.func1.1")] () => {
                 var r = recover(); if (r != nil) {
                     fmt.Println("recovered", r);
                 }

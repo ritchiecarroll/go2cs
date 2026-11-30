@@ -26,30 +26,30 @@ partial interface binaryByteOrder {
 partial struct binaryLittleEndian {
 }
 
-internal static uint16 Uint16(this binaryLittleEndian _, slice<byte> b) {
+internal static uint16 Uint16⁔(/*this*/ binaryLittleEndian _, slice<byte> b) {
     return byteorder.LEUint16(b);
 }
 
-internal static uint32 Uint32(this binaryLittleEndian _, slice<byte> b) {
+internal static uint32 Uint32⁔(/*this*/ binaryLittleEndian _, slice<byte> b) {
     return byteorder.LEUint32(b);
 }
 
-internal static uint64 Uint64(this binaryLittleEndian _, slice<byte> b) {
+internal static uint64 Uint64⁔(/*this*/ binaryLittleEndian _, slice<byte> b) {
     return byteorder.LEUint64(b);
 }
 
 partial struct binaryBigEndian {
 }
 
-internal static uint16 Uint16(this binaryBigEndian _, slice<byte> b) {
+internal static uint16 Uint16⁔(/*this*/ binaryBigEndian _, slice<byte> b) {
     return byteorder.BEUint16(b);
 }
 
-internal static uint32 Uint32(this binaryBigEndian _, slice<byte> b) {
+internal static uint32 Uint32⁔(/*this*/ binaryBigEndian _, slice<byte> b) {
     return byteorder.BEUint32(b);
 }
 
-internal static uint64 Uint64(this binaryBigEndian _, slice<byte> b) {
+internal static uint64 Uint64⁔(/*this*/ binaryBigEndian _, slice<byte> b) {
     return byteorder.BEUint64(b);
 }
 

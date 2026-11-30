@@ -4,7 +4,7 @@
 namespace go;
 
 using abi = @internal.abi_package;
-/* blank import: unsafe_package (side effects only; no using emitted — a `using _` alias hijacks C# discards) */ // for linkname
+/* import _ "unsafe" (nothing to initialize) */ // for linkname
 using @internal;
 using @unsafe = unsafe_package;
 
@@ -33,7 +33,7 @@ partial struct inlinedCall {
 // struct mostly to keep both structs SSA-able, which generates much better
 // code.
 partial struct inlineUnwinder {
-    internal ΔfuncInfo f;
+    internal funcInfo f;
     internal /*[1048576]*/ ж<array<inlinedCall>> inlTree;
 }
 
@@ -64,18 +64,18 @@ partial struct inlineFrame {
 // See go.dev/issue/67401.
 //
 //go:linkname newInlineUnwinder
-internal static (inlineUnwinder, inlineFrame) newInlineUnwinder(ΔfuncInfo f, uintptr pc) {
-    @unsafe.Pointer inldata = (uintptr)funcdata(f, abi.FUNCDATA_InlTree);
+internal static (inlineUnwinder, inlineFrame) newInlineUnwinder(funcInfo f, uintptr pc) {
+    @unsafe.Pointer inldata = funcdata(f, abi.FUNCDATA_InlTree);
     if (inldata == nil) {
         return (new inlineUnwinder(f: f), new inlineFrame(pc: pc, index: -1));
     }
-    var inlTree = (ж<array<inlinedCall>>)(uintptr)(inldata);
+    var inlTree = @unsafe.Pointer.To<array<inlinedCall>>(inldata);
     var u = new inlineUnwinder(f: f, inlTree: inlTree);
-    var ᴛ1 = u.resolveInternal(pc);
-    return (u, ᴛ1);
+    var evalᴛ1 = u.resolveInternal(pc);
+    return (u, evalᴛ1);
 }
 
-internal static inlineFrame resolveInternal(this ref inlineUnwinder u, uintptr pc) {
+internal static inlineFrame resolveInternal⁔(/*this*/ ref inlineUnwinder u, uintptr pc) {
     return new inlineFrame(
         pc: pc,
         // Conveniently, this returns -1 if there's an error, which is the same
@@ -84,12 +84,12 @@ internal static inlineFrame resolveInternal(this ref inlineUnwinder u, uintptr p
     );
 }
 
-internal static bool valid(this inlineFrame uf) {
+internal static bool valid⁔(/*this*/ inlineFrame uf) {
     return uf.pc != 0;
 }
 
 // next returns the frame representing uf's logical caller.
-internal static inlineFrame next(this ref inlineUnwinder u, inlineFrame uf) {
+internal static inlineFrame next⁔(/*this*/ ref inlineUnwinder u, inlineFrame uf) {
     if (uf.index < 0) {
         uf.pc = 0;
         return uf;
@@ -99,7 +99,7 @@ internal static inlineFrame next(this ref inlineUnwinder u, inlineFrame uf) {
 }
 
 // isInlined returns whether uf is an inlined frame.
-internal static bool isInlined(this ref inlineUnwinder u, inlineFrame uf) {
+internal static bool isInlined⁔(/*this*/ ref inlineUnwinder u, inlineFrame uf) {
     return uf.index >= 0;
 }
 
@@ -114,12 +114,12 @@ internal static bool isInlined(this ref inlineUnwinder u, inlineFrame uf) {
 // See go.dev/issue/67401.
 //
 // The go:linkname is below.
-internal static ΔsrcFunc srcFunc(this ref inlineUnwinder u, inlineFrame uf) {
+internal static srcFunc srcFunc⁔(/*this*/ ref inlineUnwinder u, inlineFrame uf) {
     if (uf.index < 0) {
         return u.f.srcFunc();
     }
     var t = u.inlTree.at<inlinedCall>((nint)(uf.index));
-    return new ΔsrcFunc(
+    return new srcFunc(
         u.f.datap,
         t.nameOff,
         t.startLine,
@@ -128,7 +128,7 @@ internal static ΔsrcFunc srcFunc(this ref inlineUnwinder u, inlineFrame uf) {
 }
 
 //go:linkname badSrcFunc runtime.(*inlineUnwinder).srcFunc
-internal static partial ΔsrcFunc badSrcFunc(ж<inlineUnwinder> _Δp0, inlineFrame _Δp1);
+internal static partial srcFunc badSrcFunc(ж<inlineUnwinder> _Δp0, inlineFrame _Δp1);
 
 // fileLine returns the file name and line number of the call within the given
 // frame. As a convenience, for the innermost frame, it returns the file and
@@ -136,7 +136,7 @@ internal static partial ΔsrcFunc badSrcFunc(ж<inlineUnwinder> _Δp0, inlineFra
 // physical function).
 //
 // It returns "?", 0 if something goes wrong.
-internal static (@string @file, nint line) fileLine(this ref inlineUnwinder u, inlineFrame uf) {
+internal static (@string @file, nint line) fileLine⁔(/*this*/ ref inlineUnwinder u, inlineFrame uf) {
     @string @file = default;
 
     (@file, var line32) = funcline1(u.f, uf.pc, false);

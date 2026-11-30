@@ -47,7 +47,7 @@ public static (ж<CoverageMetaDataDecoder>, error) NewCoverageMetaDataDecoder(sl
     return (x, default);
 }
 
-internal static error readHeader(this ж<CoverageMetaDataDecoder> Ꮡd) {
+internal static error readHeader⁔(/*this*/ ж<CoverageMetaDataDecoder> Ꮡd) {
     ref var d = ref Ꮡd.DerefOrNull();
 
     var err = binary.Read(new slicereader_ReaderжReader(d.r), binary.LittleEndian, Ꮡd.Ꮡhdr); if (err != nil) {
@@ -59,7 +59,7 @@ internal static error readHeader(this ж<CoverageMetaDataDecoder> Ꮡd) {
     return default;
 }
 
-internal static error readStringTable(this ref CoverageMetaDataDecoder d) {
+internal static error readStringTable⁔(/*this*/ ref CoverageMetaDataDecoder d) {
     // Seek to the correct location to read the string table.
     var stringTableLocation = (int64)((uint32)coverage.CovMetaHeaderSize + 4 * d.hdr.NumFuncs);
     var (_, err) = d.r.Seek(stringTableLocation, io.SeekStart); if (err != nil) {
@@ -72,25 +72,25 @@ internal static error readStringTable(this ref CoverageMetaDataDecoder d) {
     return default;
 }
 
-public static @string PackagePath(this ref CoverageMetaDataDecoder d) {
+internal static @string PackagePath⁔(/*this*/ ref CoverageMetaDataDecoder d) {
     return d.strtab.Get(d.hdr.PkgPath);
 }
 
-public static @string PackageName(this ref CoverageMetaDataDecoder d) {
+internal static @string PackageName⁔(/*this*/ ref CoverageMetaDataDecoder d) {
     return d.strtab.Get(d.hdr.PkgName);
 }
 
-public static @string ModulePath(this ref CoverageMetaDataDecoder d) {
+internal static @string ModulePath⁔(/*this*/ ref CoverageMetaDataDecoder d) {
     return d.strtab.Get(d.hdr.ModulePath);
 }
 
-public static uint32 NumFuncs(this ref CoverageMetaDataDecoder d) {
+internal static uint32 NumFuncs⁔(/*this*/ ref CoverageMetaDataDecoder d) {
     return d.hdr.NumFuncs;
 }
 
 // ReadFunc reads the coverage meta-data for the function with index
 // 'findex', filling it into the FuncDesc pointed to by 'f'.
-public static error ReadFunc(this ref CoverageMetaDataDecoder d, uint32 fidx, ж<coverage.FuncDesc> Ꮡf) {
+internal static error ReadFunc⁔(/*this*/ ref CoverageMetaDataDecoder d, uint32 fidx, ж<coverage.FuncDesc> Ꮡf) {
     ref var f = ref Ꮡf.DerefOrNull();
 
     if (fidx >= d.hdr.NumFuncs) {
@@ -133,13 +133,18 @@ public static error ReadFunc(this ref CoverageMetaDataDecoder d, uint32 fidx, ж
         f.Units = new slice<coverage.CoverableUnit>(0, (nint)(numUnits));
     }
     for (var k = (uint32)0; k < numUnits; k++) {
+        var evalᴛ1 = d.r.ReadULEB128();
+        var evalᴛ2 = d.r.ReadULEB128();
+        var evalᴛ3 = d.r.ReadULEB128();
+        var evalᴛ4 = d.r.ReadULEB128();
+        var evalᴛ5 = d.r.ReadULEB128();
         f.Units = append(f.Units,
             new coverage.CoverableUnit(
-                StLine: (uint32)d.r.ReadULEB128(),
-                StCol: (uint32)d.r.ReadULEB128(),
-                EnLine: (uint32)d.r.ReadULEB128(),
-                EnCol: (uint32)d.r.ReadULEB128(),
-                NxStmts: (uint32)d.r.ReadULEB128()
+                StLine: (uint32)evalᴛ1,
+                StCol: (uint32)evalᴛ2,
+                EnLine: (uint32)evalᴛ3,
+                EnCol: (uint32)evalᴛ4,
+                NxStmts: (uint32)evalᴛ5
             ));
     }
     var lit = d.r.ReadULEB128();

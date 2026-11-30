@@ -49,7 +49,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("NamedNumericOperatorConstraint.go", "NamedNumericOperatorConstraint.cs", "AAkiooKCgoKCpoKCgpSCgpY=")]
+[assembly: GoPositionMap("NamedNumericOperatorConstraint.go", "NamedNumericOperatorConstraint.cs", "AA4+ooKCgoKCppCUkJSQlJCUkJSQmpCUkJSQlJCUooKmkJaQlJCYkJSQlJCWkJSQlJCYkJSQlJCYkJSCgoKUgoKWloKWloKWgoKCloKCgg==")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -65,8 +65,12 @@ public static partial class main_package
     // via declarations below.
 
     // <TypeAccessibility>
+    internal partial struct celsius {}
+    internal partial struct handle {}
     internal partial struct offset {}
+    internal partial struct small {}
     internal partial struct stringID {}
+    internal partial struct ticks {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import
@@ -77,5 +81,6 @@ public static partial class main_package
 
     // <ImportInitializers>
     [GoInit] internal static void initᴛᴛimportꓸfmt() => builtin.initPackage(typeof(fmt_package));
+    [GoInit] internal static void initᴛᴛimportꓸmath() => builtin.initPackage(typeof(math_package));
     // </ImportInitializers>
 }

@@ -14,23 +14,23 @@ partial class types_package {
 // A termlist is in normal form if all terms are disjoint.
 // termlist operations don't require the operands to be in
 // normal form.
-partial struct termlist /*[]ж<Δterm>*/;
+partial struct termlist /*[]ж<term>*/;
 
 // allTermlist represents the set of all types.
 // It is in normal form.
-internal static termlist allTermlist = new termlist(new ж<Δterm>[]{@new<Δterm>()}.slice());
+internal static termlist allTermlist = new termlist(new ж<term>[]{@new<term>()}.slice());
 
 // termSep is the separator used between individual terms.
 internal static ref readonly @string termSep => ref termSepᵇ;
 private static readonly @string termSepᵇ = " | "u8;
 
 // String prints the termlist exactly (without normalization).
-internal static @string String(this termlist xl) {
+internal static @string String⁔(/*this*/ termlist xl) {
     if (len(xl) == 0) {
         return "∅";
     }
     ref var buf = ref heap(new strings.Builder(), out var Ꮡbuf);
-    foreach (var (i, x) in range<ж<Δterm>>(xl)) {
+    foreach (var (i, x) in range<ж<term>>(xl)) {
         if (i > 0) {
             Ꮡbuf.WriteString(termSep);
         }
@@ -40,11 +40,11 @@ internal static @string String(this termlist xl) {
 }
 
 // isEmpty reports whether the termlist xl represents the empty set of types.
-internal static bool isEmpty(this termlist xl) {
+internal static bool isEmpty⁔(/*this*/ termlist xl) {
     // If there's a non-nil term, the entire list is not empty.
     // If the termlist is in normal form, this requires at most
     // one iteration.
-    foreach (var (_, x) in range<ж<Δterm>>(xl)) {
+    foreach (var (_, x) in range<ж<term>>(xl)) {
         if (x != nil) {
             return false;
         }
@@ -53,11 +53,11 @@ internal static bool isEmpty(this termlist xl) {
 }
 
 // isAll reports whether the termlist xl represents the set of all types.
-internal static bool isAll(this termlist xl) {
+internal static bool isAll⁔(/*this*/ termlist xl) {
     // If there's a 𝓤 term, the entire list is 𝓤.
     // If the termlist is in normal form, this requires at most
     // one iteration.
-    foreach (var (_, x) in range<ж<Δterm>>(xl)) {
+    foreach (var (_, x) in range<ж<term>>(xl)) {
         if (x != nil && x.typ == nil) {
             return true;
         }
@@ -66,14 +66,14 @@ internal static bool isAll(this termlist xl) {
 }
 
 // norm returns the normal form of xl.
-internal static termlist norm(this termlist xl) {
-    var rlᴷ = new stackAppend<ж<Δterm>>(moves: true);
+internal static termlist norm⁔(/*this*/ termlist xl) {
+    var rlᴷ = new stackAppend<ж<term>>(moves: true);
 
     // Quadratic algorithm, but good enough for now.
     // TODO(gri) fix asymptotic performance
     var used = new slice<bool>(len(xl));
     termlist rl = default;
-    foreach (var (i, vᴛ1) in range<ж<Δterm>>(xl)) {
+    foreach (var (i, vᴛ1) in range<ж<term>>(xl)) {
         var xi = vᴛ1;
 
         if (xi == nil || used[i]) {
@@ -100,18 +100,18 @@ internal static termlist norm(this termlist xl) {
         }
         rl = append(rlᴷ, rl, xi);
     }
-    rl = move2heap(rlᴷ, rl);
+    rl = builtin.move2heap(rlᴷ, rl);
     return rl;
 }
 
 // union returns the union xl ∪ yl.
-internal static termlist union(this termlist xl, termlist yl) {
+internal static termlist union⁔(/*this*/ termlist xl, termlist yl) {
     return appendꓸꓸꓸ(xl, yl).norm();
 }
 
 // intersect returns the intersection xl ∩ yl.
-internal static termlist intersect(this termlist xl, termlist yl) {
-    var rlᴷ = new stackAppend<ж<Δterm>>();
+internal static termlist intersect⁔(/*this*/ termlist xl, termlist yl) {
+    var rlᴷ = new stackAppend<ж<term>>();
 
     if (xl.isEmpty() || yl.isEmpty()) {
         return default;
@@ -120,8 +120,8 @@ internal static termlist intersect(this termlist xl, termlist yl) {
     // Quadratic algorithm, but good enough for now.
     // TODO(gri) fix asymptotic performance
     termlist rl = default;
-    foreach (var (_, x) in range<ж<Δterm>>(xl)) {
-        foreach (var (_, y) in range<ж<Δterm>>(yl)) {
+    foreach (var (_, x) in range<ж<term>>(xl)) {
+        foreach (var (_, y) in range<ж<term>>(yl)) {
             var r = x.intersect(y); if (r != nil) {
                 rl = append(rlᴷ, rl, r);
             }
@@ -131,14 +131,14 @@ internal static termlist intersect(this termlist xl, termlist yl) {
 }
 
 // equal reports whether xl and yl represent the same type set.
-internal static bool equal(this termlist xl, termlist yl) {
+internal static bool equal⁔(/*this*/ termlist xl, termlist yl) {
     // TODO(gri) this should be more efficient
     return xl.subsetOf(yl) && yl.subsetOf(xl);
 }
 
 // includes reports whether t ∈ xl.
-internal static bool includes(this termlist xl, ΔType t) {
-    foreach (var (_, x) in range<ж<Δterm>>(xl)) {
+internal static bool includes⁔(/*this*/ termlist xl, Type t) {
+    foreach (var (_, x) in range<ж<term>>(xl)) {
         if (x.includes(t)) {
             return true;
         }
@@ -147,8 +147,8 @@ internal static bool includes(this termlist xl, ΔType t) {
 }
 
 // supersetOf reports whether y ⊆ xl.
-internal static bool supersetOf(this termlist xl, ж<Δterm> y) {
-    foreach (var (_, x) in range<ж<Δterm>>(xl)) {
+internal static bool supersetOf⁔(/*this*/ termlist xl, ж<term> y) {
+    foreach (var (_, x) in range<ж<term>>(xl)) {
         if (y.subsetOf(x)) {
             return true;
         }
@@ -157,13 +157,13 @@ internal static bool supersetOf(this termlist xl, ж<Δterm> y) {
 }
 
 // subsetOf reports whether xl ⊆ yl.
-internal static bool subsetOf(this termlist xl, termlist yl) {
+internal static bool subsetOf⁔(/*this*/ termlist xl, termlist yl) {
     if (yl.isEmpty()) {
         return xl.isEmpty();
     }
 
     // each term x of xl must be a subset of yl
-    foreach (var (_, x) in range<ж<Δterm>>(xl)) {
+    foreach (var (_, x) in range<ж<term>>(xl)) {
         if (!yl.supersetOf(x)) {
             return false; // x is not a subset yl
         }

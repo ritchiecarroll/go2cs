@@ -31,17 +31,17 @@ using bufio = bufio_package;
 using fmt = fmt_package;
 using io = io_package;
 using net = net_package;
-using ꓸꓸꓸany = Span<any>;
+using ꓸꓸꓸany = variadic<any>;
 
 partial class textproto_package {
 
 // An Error represents a numeric error response from a server.
-partial struct ΔError {
+partial struct Error {
     public nint Code;
     public @string Msg;
 }
 
-public static @string Error(this ref ΔError e) {
+internal static @string Error⁔(/*this*/ ref Error e) {
     return fmt.Sprintf("%03d %q"u8, e.Code, e.Msg);
 }
 
@@ -49,7 +49,7 @@ public static @string Error(this ref ΔError e) {
 // as an invalid response or a hung-up connection.
 partial struct ProtocolError /*@string*/;
 
-public static @string Error(this ProtocolError p) {
+internal static @string Error⁔(/*this*/ ProtocolError p) {
     return (@string)p;
 }
 
@@ -75,7 +75,7 @@ public static ж<Conn> NewConn(io.ReadWriteCloser conn) {
 }
 
 // Close closes the connection.
-public static error Close(this ref Conn c) {
+internal static error Close⁔(/*this*/ ref Conn c) {
     return c.conn.Close();
 }
 
@@ -113,10 +113,10 @@ public static (ж<Conn>, error) Dial(@string network, @string addr) {
 //		return nil, err
 //	}
 //	return c.ReadCodeLine(250)
-public static (nuint id, error err) Cmd(this ж<Conn> Ꮡc, @string format, params ꓸꓸꓸany argsʗp) {
+internal static (nuint id, error err) Cmd⁔(/*this*/ ж<Conn> Ꮡc, @string format, params ꓸꓸꓸany argsʗp) {
     nuint id = default;
     error err = default;
-    var args = argsʗp.sslice();
+    var args = argsʗp;
 
     id = Ꮡc.of(Conn.ᏑPipeline).Next();
     Ꮡc.of(Conn.ᏑPipeline).StartRequest(id);

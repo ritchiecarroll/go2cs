@@ -93,7 +93,7 @@ public static EventType EvEndOfGeneration => 52;
 
 public static EventType NumEvents => 53;
 
-public static bool Experimental(this EventType ev) {
+internal static bool Experimental⁔(/*this*/ EventType ev) {
     return ev > MaxEvent && ev < MaxExperimentalEvent;
 }
 
@@ -516,7 +516,7 @@ private static readonly @string waitingˢᵇ = "Waiting"u8;
 private static ref readonly @string badˢ => ref badˢᵇ;
 private static readonly @string badˢᵇ = "Bad"u8;
 
-public static @string String(this GoStatus s) {
+internal static @string String⁔(/*this*/ GoStatus s) {
     switch (s) {
     case var ᴛ when ᴛ == GoRunnable: {
         return runnableˢ;
@@ -558,7 +558,7 @@ public static ProcStatus ProcSyscallAbandoned => 4;
 private static ref readonly @string idleˢ => ref idleˢᵇ;
 private static readonly @string idleˢᵇ = "Idle"u8;
 
-public static @string String(this ProcStatus s) {
+internal static @string String⁔(/*this*/ ProcStatus s) {
     switch (s) {
     case var ᴛ when ᴛ == ProcRunning: {
         return runningˢ;

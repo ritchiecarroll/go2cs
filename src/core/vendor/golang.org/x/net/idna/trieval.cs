@@ -58,19 +58,19 @@ internal static UntypedInt rtl => 0x0800;
 internal static UntypedInt mayNeedNorm => 0x2000;
 
 // A category corresponds to a category defined in the IDNA mapping table.
-partial struct Δcategory /*num:uint16*/;
+partial struct category /*num:uint16*/;
 
-internal static Δcategory unknown => 0; // not currently defined in unicode.
-internal static Δcategory mapped => 1;
-internal static Δcategory disallowedSTD3Mapped => 2;
-internal static Δcategory deviation => 3;
+internal static category unknown => 0; // not currently defined in unicode.
+internal static category mapped => 1;
+internal static category disallowedSTD3Mapped => 2;
+internal static category deviation => 3;
 
-internal static Δcategory valid => 0x08;
-internal static Δcategory validNV8 => 0x18;
-internal static Δcategory validXV8 => 0x28;
-internal static Δcategory disallowed => 0x40;
-internal static Δcategory disallowedSTD3Valid => 0x80;
-internal static Δcategory ignored => 0xC0;
+internal static category valid => 0x08;
+internal static category validNV8 => 0x18;
+internal static category validXV8 => 0x28;
+internal static category disallowed => 0x40;
+internal static category disallowedSTD3Valid => 0x80;
+internal static category ignored => 0xC0;
 
 // join types and additional rune information
 internal static UntypedInt joiningL => /* (iota + 1) */ 1;
@@ -84,30 +84,30 @@ internal static UntypedInt joinZWNJ => 6;
 internal static UntypedInt joinVirama => 7;
 internal static UntypedInt numJoinTypes => 8;
 
-internal static bool isMapped(this info c) {
+internal static bool isMapped⁔(/*this*/ info c) {
     return (info)(c & 0x3) != 0;
 }
 
-internal static Δcategory category(this info c) {
+internal static category category⁔(/*this*/ info c) {
     var small = (info)(c & (uint16)catSmallMask);
     if (small != 0) {
-        return (Δcategory)(uint16)small;
+        return (category)(uint16)small;
     }
-    return (Δcategory)(uint16)((info)(c & (uint16)catBigMask));
+    return (category)(uint16)((info)(c & (uint16)catBigMask));
 }
 
-internal static info joinType(this info c) {
+internal static info joinType⁔(/*this*/ info c) {
     if (c.isMapped()) {
         return 0;
     }
     return (info)((c >> (int)(joinShift)) & (uint16)joinMask);
 }
 
-internal static bool isModifier(this info c) {
+internal static bool isModifier⁔(/*this*/ info c) {
     return (info)(c & ((info)((uint16)modifier | (uint16)catSmallMask))) == modifier;
 }
 
-internal static bool isViramaModifier(this info c) {
+internal static bool isViramaModifier⁔(/*this*/ info c) {
     return (info)(c & ((info)((uint16)attributesMask | (uint16)catSmallMask))) == viramaModifier;
 }
 

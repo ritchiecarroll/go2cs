@@ -49,7 +49,7 @@ partial struct PublicKey /*[]byte*/;
 // PrivateKey, as the latter embeds the former and will expose its methods.
 
 // Equal reports whether pub and x have the same value.
-public static bool Equal(this PublicKey pub, cryptoꓸPublicKey x) {
+internal static bool Equal⁔(/*this*/ PublicKey pub, cryptoꓸPublicKey x) {
     var (xx, ok) = x._<PublicKey>(ᐧ);
     if (!ok) {
         return false;
@@ -61,14 +61,14 @@ public static bool Equal(this PublicKey pub, cryptoꓸPublicKey x) {
 partial struct PrivateKey /*[]byte*/;
 
 // Public returns the [PublicKey] corresponding to priv.
-public static cryptoꓸPublicKey Public(this PrivateKey priv) {
+internal static cryptoꓸPublicKey Public⁔(/*this*/ PrivateKey priv) {
     var publicKey = new slice<byte>(PublicKeySize);
     copy(publicKey, priv[32..]);
     return (PublicKey)publicKey;
 }
 
 // Equal reports whether priv and x have the same value.
-public static bool Equal(this PrivateKey priv, cryptoꓸPrivateKey x) {
+internal static bool Equal⁔(/*this*/ PrivateKey priv, cryptoꓸPrivateKey x) {
     var (xx, ok) = x._<PrivateKey>(ᐧ);
     if (!ok) {
         return false;
@@ -79,7 +79,7 @@ public static bool Equal(this PrivateKey priv, cryptoꓸPrivateKey x) {
 // Seed returns the private key seed corresponding to priv. It is provided for
 // interoperability with RFC 8032. RFC 8032's private keys correspond to seeds
 // in this package.
-public static slice<byte> Seed(this PrivateKey priv) {
+internal static slice<byte> Seed⁔(/*this*/ PrivateKey priv) {
     return appendꓸꓸꓸ(new slice<byte>(0, SeedSize), priv[..(int)(SeedSize)]);
 }
 
@@ -103,13 +103,16 @@ private static readonly @string ed25519ExpectedOptsˢᵇ = "ed25519: expected op
 //
 // A value of type [Options] can be used as opts, or crypto.Hash(0) or
 // crypto.SHA512 directly to select plain Ed25519 or Ed25519ph, respectively.
-public static (slice<byte> signature, error err) Sign(this PrivateKey priv, io.Reader rand, slice<byte> message, crypto.SignerOpts opts) {
+internal static (slice<byte> signature, error err) Sign⁔(/*this*/ PrivateKey priv, io.Reader rand, slice<byte> message, crypto.SignerOpts opts) {
     error err = default;
 
     var privʗ1 = priv;
 
     var privʗ2 = priv;
-    (var k, err) = ᏑprivateKeyCache.Get(Ꮡ(priv, 0), () => ed25519.NewPrivateKey(privʗ1), (ж<ed25519.PrivateKey> kΔ1) => subtle.ConstantTimeCompare(privʗ2, kΔ1.Bytes()) == 1);
+    (var k, err) = ᏑprivateKeyCache.Get(Ꮡ(priv, 0), [GoFunc("PrivateKey.Sign.func1")] () => ed25519.NewPrivateKey(privʗ1), [GoFunc("PrivateKey.Sign.func2")] (ж<ed25519.PrivateKey> kΔ1) => {
+        var evalᴛ1 = kΔ1.Bytes();
+        return subtle.ConstantTimeCompare(privʗ2, evalᴛ1) == 1;
+    });
     if (err != nil) {
         return (default, err);
     }
@@ -147,7 +150,7 @@ partial struct Options {
 }
 
 // HashFunc returns o.Hash.
-public static crypto.Hash HashFunc(this ref Options o) { return o.Hash; }
+internal static crypto.Hash HashFunc⁔(/*this*/ ref Options o) { return o.Hash; }
 
 internal static ж<godebug.Setting> cryptocustomrand = godebug.New("cryptocustomrand");
 
@@ -216,7 +219,10 @@ internal static void sign(slice<byte> signature, PrivateKey privateKey, slice<by
     var privateKeyʗ1 = privateKey;
 
     var privateKeyʗ2 = privateKey;
-    var (k, err) = ᏑprivateKeyCache.Get(Ꮡ(privateKey, 0), () => ed25519.NewPrivateKey(privateKeyʗ1), (ж<ed25519.PrivateKey> kΔ1) => subtle.ConstantTimeCompare(privateKeyʗ2, kΔ1.Bytes()) == 1);
+    var (k, err) = ᏑprivateKeyCache.Get(Ꮡ(privateKey, 0), [GoFunc("sign.func1")] () => ed25519.NewPrivateKey(privateKeyʗ1), [GoFunc("sign.func2")] (ж<ed25519.PrivateKey> kΔ1) => {
+        var evalᴛ1 = kΔ1.Bytes();
+        return subtle.ConstantTimeCompare(privateKeyʗ2, evalᴛ1) == 1;
+    });
     if (err != nil) {
         throw panic("ed25519: bad private key: " + err.Error());
     }

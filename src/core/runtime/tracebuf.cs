@@ -9,7 +9,7 @@ using tracev2 = @internal.trace.tracev2_package;
 using @unsafe = unsafe_package;
 using @internal.runtime;
 using @internal.trace;
-using ꓸꓸꓸtraceArg = Span<runtime_package.traceArg>;
+using ꓸꓸꓸtraceArg = variadic<runtime_package.traceArg>;
 
 partial class runtime_package {
 
@@ -41,7 +41,7 @@ partial struct traceWriter {
 // nosplit to allow for safe reentrant tracing from stack growth paths.
 //
 //go:nosplit
-internal static traceWriter writer(this traceLocker tl) {
+internal static traceWriter writer⁔(/*this*/ traceLocker tl) {
     if (debugTraceReentrancy) {
         // Checks that the invariants of this function are being upheld.
         var gp = getg();
@@ -72,7 +72,7 @@ internal static traceWriter unsafeTraceWriter(uintptr gen, ж<traceBuf> buf) {
 // have any stack growth.
 //
 //go:nosplit
-internal static traceWriter @event(this traceWriter w, tracev2.EventType ev, params ꓸꓸꓸtraceArg argsʗp) {
+internal static traceWriter event⁔(/*this*/ traceWriter w, tracev2.EventType ev, params ꓸꓸꓸtraceArg argsʗp) {
     var args = argsʗp.sslice();
 
     // N.B. Everything in this call must be nosplit to maintain
@@ -104,7 +104,7 @@ internal static traceWriter @event(this traceWriter w, tracev2.EventType ev, par
 // have any stack growth.
 //
 //go:nosplit
-internal static void end(this traceWriter w) {
+internal static void end⁔(/*this*/ traceWriter w) {
     if (w.mp == nil) {
         // Tolerate a nil mp. It makes code that creates traceWriters directly
         // less error-prone.
@@ -129,7 +129,7 @@ internal static void end(this traceWriter w) {
 // have any stack growth.
 //
 //go:nosplit
-internal static (traceWriter, bool) ensure(this traceWriter w, nint maxSize) {
+internal static (traceWriter, bool) ensure⁔(/*this*/ traceWriter w, nint maxSize) {
     var refill = w.traceBuf == nil || !w.available(maxSize);
     if (refill) {
         w = w.refill();
@@ -143,13 +143,13 @@ internal static (traceWriter, bool) ensure(this traceWriter w, nint maxSize) {
 // have any stack growth.
 //
 //go:nosplit
-internal static traceWriter flush(this traceWriter w) {
-    systemstack(() => {
-        @lock(ᏑΔtrace.of(runtime_package.Δtraceᴛ1.Ꮡlock));
+internal static traceWriter flush⁔(/*this*/ traceWriter w) {
+    systemstack([GoFunc("traceWriter.flush.func1")] () => {
+        @lock(Ꮡtrace.of(traceᴛ1.Ꮡlock));
         if (w.traceBuf != nil) {
             traceBufFlush(w.traceBuf, w.gen);
         }
-        unlock(ᏑΔtrace.of(runtime_package.Δtraceᴛ1.Ꮡlock));
+        unlock(Ꮡtrace.of(traceᴛ1.Ꮡlock));
     });
     w.traceBuf = default;
     return w;
@@ -162,19 +162,19 @@ internal static ref readonly @string traceOutOfMemoryˢ => ref traceOutOfMemory�
 private static readonly @string traceOutOfMemoryˢᵇ = "trace: out of memory"u8;
 
 // refill puts w.traceBuf on the queue of full buffers and refresh's w's buffer.
-internal static traceWriter refill(this traceWriter w) {
-    systemstack(() => {
-        @lock(ᏑΔtrace.of(runtime_package.Δtraceᴛ1.Ꮡlock));
+internal static traceWriter refill⁔(/*this*/ traceWriter w) {
+    systemstack([GoFunc("traceWriter.refill.func1")] () => {
+        @lock(Ꮡtrace.of(traceᴛ1.Ꮡlock));
         if (w.traceBuf != nil) {
             traceBufFlush(w.traceBuf, w.gen);
         }
-        if (Δtrace.empty != nil) {
-            w.traceBuf = Δtrace.empty;
-            Δtrace.empty = w.traceBuf.link;
-            unlock(ᏑΔtrace.of(runtime_package.Δtraceᴛ1.Ꮡlock));
+        if (trace.empty != nil) {
+            w.traceBuf = trace.empty;
+            trace.empty = w.traceBuf.link;
+            unlock(Ꮡtrace.of(traceᴛ1.Ꮡlock));
         } else {
-            unlock(ᏑΔtrace.of(runtime_package.Δtraceᴛ1.Ꮡlock));
-            w.traceBuf = (ж<traceBuf>)(uintptr)(sysAlloc(/* unsafe.Sizeof(traceBuf{}) */ (uintptr)65536, Ꮡmemstats.Ꮡother_sys, traceBufferˢ));
+            unlock(Ꮡtrace.of(traceᴛ1.Ꮡlock));
+            w.traceBuf = @unsafe.Pointer.To<traceBuf>(sysAlloc(/* unsafe.Sizeof(traceBuf{}) */ (uintptr)65536, Ꮡmemstats.Ꮡother_sys, traceBufferˢ));
             if (w.traceBuf == nil) {
                 @throw(traceOutOfMemoryˢ);
             }
@@ -205,13 +205,14 @@ internal static traceWriter refill(this traceWriter w) {
     w.varint((uint64)w.gen);
     w.varint(mID);
     w.varint((uint64)ts);
-    w.traceBuf.lenPos = w.varintReserve();
+    var evalᴛ1 = w.varintReserve();
+    w.traceBuf.lenPos = evalᴛ1;
     return w;
 }
 
 // expWriter returns a traceWriter that writes into the current M's stream for
 // the given experiment.
-internal static traceWriter expWriter(this traceLocker tl, tracev2.Experiment exp) {
+internal static traceWriter expWriter⁔(/*this*/ traceLocker tl, tracev2.Experiment exp) {
     return new traceWriter(traceLocker: tl, traceBuf: (~tl.mp).trace.buf[tl.gen % 2][exp], exp: exp);
 }
 
@@ -236,7 +237,7 @@ partial struct traceBufQueue {
 }
 
 // push queues buf into queue of buffers.
-internal static void push(this ref traceBufQueue q, ж<traceBuf> Ꮡbuf) {
+internal static void push⁔(/*this*/ ref traceBufQueue q, ж<traceBuf> Ꮡbuf) {
     ref var buf = ref Ꮡbuf.DerefOrNull();
 
     buf.link = default;
@@ -249,7 +250,7 @@ internal static void push(this ref traceBufQueue q, ж<traceBuf> Ꮡbuf) {
 }
 
 // pop dequeues from the queue of buffers.
-internal static ж<traceBuf> pop(this ref traceBufQueue q) {
+internal static ж<traceBuf> pop⁔(/*this*/ ref traceBufQueue q) {
     var buf = q.head;
     if (buf == nil) {
         return default;
@@ -262,7 +263,7 @@ internal static ж<traceBuf> pop(this ref traceBufQueue q) {
     return buf;
 }
 
-internal static bool empty(this ref traceBufQueue q) {
+internal static bool empty⁔(/*this*/ ref traceBufQueue q) {
     return q.head == nil;
 }
 
@@ -289,7 +290,7 @@ partial struct traceBuf {
 // have any stack growth.
 //
 //go:nosplit
-internal static void @byte(this ref traceBuf buf, byte v) {
+internal static void byte⁔(/*this*/ ref traceBuf buf, byte v) {
     buf.arr[buf.pos] = v;
     buf.pos++;
 }
@@ -300,7 +301,7 @@ internal static void @byte(this ref traceBuf buf, byte v) {
 // have any stack growth.
 //
 //go:nosplit
-internal static void varint(this ref traceBuf buf, uint64 v) {
+internal static void varint⁔(/*this*/ ref traceBuf buf, uint64 v) {
     nint pos = buf.pos;
     var arr = buf.arr.slice(pos, pos + (nint)traceBytesPerNumber);
     foreach (var i in range(len(arr))) {
@@ -323,10 +324,10 @@ internal static void varint(this ref traceBuf buf, uint64 v) {
 // have any stack growth.
 //
 //go:nosplit
-internal static nint varintReserve(this ref traceBuf buf) {
-    nint Δp = buf.pos;
+internal static nint varintReserve⁔(/*this*/ ref traceBuf buf) {
+    nint p = buf.pos;
     buf.pos += traceBytesPerNumber;
-    return Δp;
+    return p;
 }
 
 // stringData appends s's data directly to buf.
@@ -335,7 +336,7 @@ internal static nint varintReserve(this ref traceBuf buf) {
 // have any stack growth.
 //
 //go:nosplit
-internal static void stringData(this ref traceBuf buf, @string s) {
+internal static void stringData⁔(/*this*/ ref traceBuf buf, @string s) {
     buf.pos += copy(buf.arr.slice(buf.pos), s);
 }
 
@@ -343,7 +344,7 @@ internal static void stringData(this ref traceBuf buf, @string s) {
 // have any stack growth.
 //
 //go:nosplit
-internal static bool available(this ref traceBuf buf, nint size) {
+internal static bool available⁔(/*this*/ ref traceBuf buf, nint size) {
     return len(buf.arr) - buf.pos >= size;
 }
 
@@ -360,7 +361,7 @@ private static readonly @string vCouldNotFitInˢᵇ = "v could not fit in traceB
 // have any stack growth.
 //
 //go:nosplit
-internal static void varintAt(this ref traceBuf buf, nint pos, uint64 v) {
+internal static void varintAt⁔(/*this*/ ref traceBuf buf, nint pos, uint64 v) {
     for (nint i = 0; i < traceBytesPerNumber; i++) {
         if (i < (nint)(traceBytesPerNumber - 1)) {
             buf.arr[pos] = (byte)(0x80 | (byte)v);
@@ -383,7 +384,7 @@ internal static void varintAt(this ref traceBuf buf, nint pos, uint64 v) {
 internal static void traceBufFlush(ж<traceBuf> Ꮡbuf, uintptr gen) {
     ref var buf = ref Ꮡbuf.DerefOrNull();
 
-    assertLockHeld(ᏑΔtrace.of(runtime_package.Δtraceᴛ1.Ꮡlock));
+    assertLockHeld(Ꮡtrace.of(traceᴛ1.Ꮡlock));
 
     // Write out the non-header length of the batch in the header.
     //
@@ -394,12 +395,12 @@ internal static void traceBufFlush(ж<traceBuf> Ꮡbuf, uintptr gen) {
     // force serializers to do more work. Nothing else actually needs
     // padding.
     buf.varintAt(buf.lenPos, (uint64)(buf.pos - (buf.lenPos + (nint)traceBytesPerNumber)));
-    Δtrace.full[gen % 2].push(Ꮡbuf);
+    trace.full[gen % 2].push(Ꮡbuf);
 
     // Notify the scheduler that there's work available and that the trace
     // reader should be scheduled.
-    if (!ᏑΔtrace.of(runtime_package.Δtraceᴛ1.ᏑworkAvailable).Load()) {
-        ᏑΔtrace.of(runtime_package.Δtraceᴛ1.ᏑworkAvailable).Store(true);
+    if (!Ꮡtrace.of(traceᴛ1.ᏑworkAvailable).Load()) {
+        Ꮡtrace.of(traceᴛ1.ᏑworkAvailable).Store(true);
     }
 }
 

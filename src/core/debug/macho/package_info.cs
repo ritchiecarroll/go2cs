@@ -10,10 +10,15 @@
 // importing type aliases at a namespace level.
 
 // <ImportedTypeAliases>
+using dwarf = go.debug.dwarf_package;
+using io = go.io_package;
 // </ImportedTypeAliases>
 
 using go;
 using static go.debug.macho_package;
+using System.ComponentModel;
+using System.Diagnostics;
+using System.Runtime.CompilerServices;
 
 // For encountered type alias declarations, e.g., `type Table = map[string]int`,
 // go2cs code converter will generate a `global using` statement for the alias in
@@ -27,8 +32,6 @@ using static go.debug.macho_package;
 // when referenced.
 
 // <ExportedTypeAliases>
-[assembly: GoTypeAlias("Section", "ΔSection")]
-[assembly: GoTypeAlias("Segment", "ΔSegment")]
 // </ExportedTypeAliases>
 
 // As types are cast to interfaces in Go source code, the go2cs code converter
@@ -47,16 +50,16 @@ using static go.debug.macho_package;
 [assembly: GoImplement<LoadBytes, Load>]
 [assembly: GoImplement<Rpath, Load>(Pointer = true)]
 [assembly: GoImplement<Rpath, Load>]
+[assembly: GoImplement<Section, io_package.ReaderAt>(Promoted = true)]
+[assembly: GoImplement<Segment, Load>(Pointer = true)]
+[assembly: GoImplement<Segment, Load>]
+[assembly: GoImplement<Segment, io_package.ReaderAt>(Promoted = true)]
 [assembly: GoImplement<Symtab, Load>(Pointer = true)]
 [assembly: GoImplement<Symtab, Load>]
 [assembly: GoImplement<bytes_package.Buffer, io_package.Reader>(Pointer = true)]
 [assembly: GoImplement<bytes_package.Reader, io_package.Reader>(Pointer = true)]
 [assembly: GoImplement<os_package.File, io_package.Closer>(Pointer = true)]
 [assembly: GoImplement<os_package.File, io_package.ReaderAt>(Pointer = true)]
-[assembly: GoImplement<ΔSection, io_package.ReaderAt>(Promoted = true)]
-[assembly: GoImplement<ΔSegment, Load>(Pointer = true)]
-[assembly: GoImplement<ΔSegment, Load>]
-[assembly: GoImplement<ΔSegment, io_package.ReaderAt>(Promoted = true)]
 // </InterfaceImplementations>
 
 // <ImplicitConversions>
@@ -77,9 +80,9 @@ using static go.debug.macho_package;
 [assembly: GoFieldAccess(typeof(File))]
 [assembly: GoFieldAccess(typeof(Reloc))]
 [assembly: GoFieldAccess(typeof(Rpath))]
+[assembly: GoFieldAccess(typeof(Section))]
+[assembly: GoFieldAccess(typeof(Segment))]
 [assembly: GoFieldAccess(typeof(Symtab))]
-[assembly: GoFieldAccess(typeof(ΔSection))]
-[assembly: GoFieldAccess(typeof(ΔSegment))]
 
 // Go source positions are recorded here, one `GoPositionMap` attribute per converted
 // source file in this compilation, so that `runtime.Caller` and the tracebacks built on it
@@ -97,6 +100,10 @@ using static go.debug.macho_package;
 // </GoSourcePositionMaps>
 
 namespace go.debug;
+
+using static go.debug.macho_package;
+using dwarf = go.debug.dwarf_package;
+using io = go.io_package;
 
 [GoPackage("macho")]
 public static partial class macho_package
@@ -135,9 +142,11 @@ public static partial class macho_package
     public partial struct RelocTypeX86_64 {}
     public partial struct Rpath {}
     public partial struct RpathCmd {}
+    public partial struct Section {}
     [GoValueClone("Name", "Seg")] public partial struct Section32 {}
     [GoValueClone("Name", "Seg")] public partial struct Section64 {}
     public partial struct SectionHeader {}
+    public partial struct Segment {}
     [GoValueClone("Name")] public partial struct Segment32 {}
     [GoValueClone("Name")] public partial struct Segment64 {}
     public partial struct SegmentHeader {}
@@ -146,8 +155,6 @@ public static partial class macho_package
     public partial struct SymtabCmd {}
     public partial struct Thread {}
     public partial struct Type {}
-    public partial struct ΔSection {}
-    public partial struct ΔSegment {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import
@@ -169,3 +176,87 @@ public static partial class macho_package
     [GoInit] internal static void initᴛᴛimportꓸstrings() => builtin.initPackage(typeof(strings_package));
     // </ImportInitializers>
 }
+
+// A Go method is an extension method on its receiver type. The methods of one type are
+// in a class of their own beside the package class, so that a method and a package-level
+// type, constant or variable can share a name as they do in Go. Each class is declared
+// below with the type it holds the methods of; its blocks are in the converted sources,
+// in Go's declaration order.
+
+// <MethodHolders>
+[GoMethodHost(typeof(macho_package.Cpu)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class machoᴛCpu;
+[GoMethodHost(typeof(macho_package.FatFile)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class machoᴛFatFile;
+[GoMethodHost(typeof(macho_package.File)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class machoᴛFile;
+[GoMethodHost(typeof(macho_package.FormatError)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class machoᴛFormatError;
+[GoMethodHost(typeof(macho_package.LoadBytes)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class machoᴛLoadBytes;
+[GoMethodHost(typeof(macho_package.LoadCmd)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class machoᴛLoadCmd;
+[GoMethodHost(typeof(macho_package.RelocTypeARM)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class machoᴛRelocTypeARM;
+[GoMethodHost(typeof(macho_package.RelocTypeARM64)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class machoᴛRelocTypeARM64;
+[GoMethodHost(typeof(macho_package.RelocTypeGeneric)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class machoᴛRelocTypeGeneric;
+[GoMethodHost(typeof(macho_package.RelocTypeX86_64)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class machoᴛRelocTypeX86_64;
+[GoMethodHost(typeof(macho_package.Section)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class machoᴛSection;
+[GoMethodHost(typeof(macho_package.Segment)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class machoᴛSegment;
+[GoMethodHost(typeof(macho_package.Type)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class machoᴛType;
+// </MethodHolders>
+
+// A Go method's body sits in its package class beside its type, named with a trailing U+2054 (`String⁔`),
+// which no Go identifier can spell. The Go-named extension method its holder declares is a one-line
+// forwarder to that body: every call, interface and method set reads the forwarder, and the runtime names
+// the body's frame as the Go method.
+// <MethodForwarders>
+partial class machoᴛCpu {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static @string String(this Cpu i) => macho_package.String⁔(i);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static @string GoString(this Cpu i) => macho_package.GoString⁔(i);
+}
+partial class machoᴛFatFile {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static error Close(this ref FatFile ff) => macho_package.Close⁔(ref ff);
+}
+partial class machoᴛFile {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static error Close(this ref File f) => macho_package.Close⁔(ref f);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static (ж<Symtab>, error) parseSymtab(this ref File f, slice<byte> symdat, slice<byte> strtab, slice<byte> cmddat, ж<SymtabCmd> Ꮡhdr, int64 offset) => macho_package.parseSymtab⁔(ref f, symdat, strtab, cmddat, Ꮡhdr, offset);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static error pushSection(this ref File f, ж<Section> Ꮡsh, io.ReaderAt r) => macho_package.pushSection⁔(ref f, Ꮡsh, r);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static ж<Segment> Segment(this ref File f, @string name) => macho_package.Segment⁔(ref f, name);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static ж<Section> Section(this ref File f, @string name) => macho_package.Section⁔(ref f, name);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static (ж<dwarf.Data>, error) DWARF(this ref File f) => macho_package.DWARF⁔(ref f);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static (slice<@string>, error) ImportedSymbols(this ref File f) => macho_package.ImportedSymbols⁔(ref f);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static (slice<@string>, error) ImportedLibraries(this ref File f) => macho_package.ImportedLibraries⁔(ref f);
+}
+partial class machoᴛFormatError {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static @string Error(this ref FormatError e) => macho_package.Error⁔(ref e);
+}
+partial class machoᴛLoadBytes {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static slice<byte> Raw(this LoadBytes b) => macho_package.Raw⁔(b);
+}
+partial class machoᴛLoadCmd {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static @string String(this LoadCmd i) => macho_package.String⁔(i);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static @string GoString(this LoadCmd i) => macho_package.GoString⁔(i);
+}
+partial class machoᴛRelocTypeARM {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static @string GoString(this RelocTypeARM r) => macho_package.GoString⁔(r);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static @string String(this RelocTypeARM i) => macho_package.String⁔(i);
+}
+partial class machoᴛRelocTypeARM64 {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static @string GoString(this RelocTypeARM64 r) => macho_package.GoString⁔(r);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static @string String(this RelocTypeARM64 i) => macho_package.String⁔(i);
+}
+partial class machoᴛRelocTypeGeneric {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static @string GoString(this RelocTypeGeneric r) => macho_package.GoString⁔(r);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static @string String(this RelocTypeGeneric i) => macho_package.String⁔(i);
+}
+partial class machoᴛRelocTypeX86_64 {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static @string GoString(this RelocTypeX86_64 r) => macho_package.GoString⁔(r);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static @string String(this RelocTypeX86_64 i) => macho_package.String⁔(i);
+}
+partial class machoᴛSection {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static (slice<byte>, error) Data(this ref Section s) => macho_package.Data⁔(ref s);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static io.ReadSeeker Open(this ref Section s) => macho_package.Open⁔(ref s);
+}
+partial class machoᴛSegment {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static (slice<byte>, error) Data(this ref Segment s) => macho_package.Data⁔(ref s);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static io.ReadSeeker Open(this ref Segment s) => macho_package.Open⁔(ref s);
+}
+partial class machoᴛType {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static @string String(this Type t) => macho_package.String⁔(t);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static @string GoString(this Type t) => macho_package.GoString⁔(t);
+}
+// </MethodForwarders>

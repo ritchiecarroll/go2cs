@@ -185,7 +185,7 @@ public interface IGoMethodSet
 }
 
 /// <summary>Finds the <see cref="IGoTypeOps"/> of a type known only at run time (trim stage 3c-2b).</summary>
-public static class GoTypeOps
+[EditorBrowsable(EditorBrowsableState.Never)] public static class GoTypeOps
 {
     private static readonly ConcurrentDictionary<Type, IGoTypeOps> s_ops = new();
 
@@ -230,7 +230,7 @@ public static class GoTypeOps
     /// so the fallback never caches over a registered container.
     /// </remarks>
     public static IGoTypeOps Of(Type type) =>
-        s_ops.TryGetValue(type, out IGoTypeOps? ops) || GoDeferredRegistrations.EscapeRegistry.Run() && s_ops.TryGetValue(type, out ops)
+        s_ops.TryGetValue(type, out IGoTypeOps? ops) || GoDeferredRegistrations.EscapeRegistry.RunFor(type) && s_ops.TryGetValue(type, out ops)
             ? ops
             : s_ops.GetOrAdd(type, static t => FromSource(t) ?? dynamicOps(t));
 

@@ -27,8 +27,8 @@ using @internal.runtime;
 
 partial class runtime_package {
 
-internal static readonly ж<sweepdata> ᏑΔsweep = new StaticBox<sweepdata>(new sweepdata());
-internal static ref sweepdata Δsweep => ref ((StaticBox<sweepdata>)ᏑΔsweep).ValueSlot;
+internal static readonly ж<sweepdata> Ꮡsweep = new StaticBox<sweepdata>(new sweepdata());
+internal static ref sweepdata sweep => ref ((StaticBox<sweepdata>)Ꮡsweep).ValueSlot;
 
 // State of background sweep.
 partial struct sweepdata {
@@ -55,11 +55,11 @@ partial struct sweepClass /*num:uint32*/;
 internal static UntypedInt numSweepClasses => /* numSpanClasses * 2 */ 272;
 internal static sweepClass sweepClassDone => /* sweepClass(^uint32(0)) */ 4294967295;
 
-internal static sweepClass load(this ж<sweepClass> Ꮡs) {
+internal static sweepClass load⁔(/*this*/ ж<sweepClass> Ꮡs) {
     return (sweepClass)atomic.Load(Ꮡs.Reinterpret<sweepClass, uint32>());
 }
 
-internal static void update(this ж<sweepClass> Ꮡs, sweepClass sNew) {
+internal static void update⁔(/*this*/ ж<sweepClass> Ꮡs, sweepClass sNew) {
     // Only update *s if its current value is less than sNew,
     // since *s increases monotonically.
     var sOld = Ꮡs.load();
@@ -73,7 +73,7 @@ internal static void update(this ж<sweepClass> Ꮡs, sweepClass sNew) {
     // like RISC-V however have native support for an atomic max.
 }
 
-internal static void clear(this ж<sweepClass> Ꮡs) {
+internal static void clear⁔(/*this*/ ж<sweepClass> Ꮡs) {
     atomic.Store(Ꮡs.Reinterpret<sweepClass, uint32>(), 0);
 }
 
@@ -81,16 +81,16 @@ internal static void clear(this ж<sweepClass> Ꮡs) {
 // whether we're interested in the full or partial
 // unswept lists for that class, indicated as a boolean
 // (true means "full").
-internal static (spanClass spc, bool full) split(this sweepClass s) {
+internal static (spanClass spc, bool full) split⁔(/*this*/ sweepClass s) {
     return ((spanClass)(uint8)((s >> 1)), (sweepClass)(s & 1) == 0);
 }
 
 // nextSpanForSweep finds and pops the next span for sweeping from the
 // central sweep buffers. It returns ownership of the span to the caller.
 // Returns nil if no such span exists.
-internal static ж<mspan> nextSpanForSweep(this ref mheap h) {
+internal static ж<mspan> nextSpanForSweep⁔(/*this*/ ref mheap h) {
     var sg = h.sweepgen;
-    for (var sc = ᏑΔsweep.ᏑcentralIndex.load(); sc < numSweepClasses; sc++) {
+    for (var sc = Ꮡsweep.ᏑcentralIndex.load(); sc < numSweepClasses; sc++) {
         var (spc, full) = sc.split();
         var c = Ꮡ(h.central, spc).of(mheap_central.Ꮡmcentral);
         ж<mspan> s = default;
@@ -102,12 +102,12 @@ internal static ж<mspan> nextSpanForSweep(this ref mheap h) {
         if (s != nil) {
             // Write down that we found something so future sweepers
             // can start from here.
-            ᏑΔsweep.ᏑcentralIndex.update(sc);
+            Ꮡsweep.ᏑcentralIndex.update(sc);
             return s;
         }
     }
     // Write down that we found nothing.
-    ᏑΔsweep.ᏑcentralIndex.update(sweepClassDone);
+    Ꮡsweep.ᏑcentralIndex.update(sweepClassDone);
     return default;
 }
 
@@ -140,7 +140,7 @@ partial struct activeSweep {
 // this does not indicate that all sweeping has completed.
 //
 // Even if the sweepLocker is invalid, its sweepGen is always valid.
-internal static sweepLocker begin(this ж<activeSweep> Ꮡa) {
+internal static sweepLocker begin⁔(/*this*/ ж<activeSweep> Ꮡa) {
     for (;;) {
         var state = Ꮡa.Ꮡstate.Load();
         if ((state & (uint32)sweepDrainedMask) != 0) {
@@ -160,7 +160,7 @@ private static readonly @string mismatchedBeginEndOfˢᵇ = "mismatched begin/en
 
 // end deregisters a sweeper. Must be called once for each time
 // begin is called if the sweepLocker is valid.
-internal static void end(this ж<activeSweep> Ꮡa, sweepLocker sl) {
+internal static void end⁔(/*this*/ ж<activeSweep> Ꮡa, sweepLocker sl) {
     if (sl.sweepGen != mheap_.sweepgen) {
         @throw(sweeperLeftOutstandingˢ);
     }
@@ -176,7 +176,8 @@ internal static void end(this ж<activeSweep> Ꮡa, sweepLocker sl) {
             // We're the last sweeper, and there's nothing left to sweep.
             if (debug.gcpacertrace > 0) {
                 var live = ᏑgcController.ᏑheapLive.Load();
-                print((@string)"pacer: sweep done at heap size ", live >> 20, (@string)"MB; allocated ", (live - mheap_.sweepHeapLiveBasis) >> 20, (@string)"MB during sweep; swept ", Ꮡmheap_.ᏑpagesSwept.Load(), (@string)" pages at ", mheap_.sweepPagesPerByte, (@string)" pages/byte\n");
+                var evalᴛ1 = Ꮡmheap_.ᏑpagesSwept.Load();
+                print((@string)"pacer: sweep done at heap size ", live >> 20, (@string)"MB; allocated ", (live - mheap_.sweepHeapLiveBasis) >> 20, (@string)"MB during sweep; swept ", evalᴛ1, (@string)" pages at ", mheap_.sweepPagesPerByte, (@string)" pages/byte\n");
             }
             // Now that sweeping is completely done, flush remaining cleanups.
             ᏑgcCleanups.flush();
@@ -191,7 +192,7 @@ internal static void end(this ж<activeSweep> Ꮡa, sweepLocker sl) {
 //
 // Returns true if this call was the one that actually performed
 // the mark.
-internal static bool markDrained(this ж<activeSweep> Ꮡa) {
+internal static bool markDrained⁔(/*this*/ ж<activeSweep> Ꮡa) {
     for (;;) {
         var state = Ꮡa.Ꮡstate.Load();
         if ((state & (uint32)sweepDrainedMask) != 0) {
@@ -204,21 +205,21 @@ internal static bool markDrained(this ж<activeSweep> Ꮡa) {
 }
 
 // sweepers returns the current number of active sweepers.
-internal static uint32 sweepers(this ж<activeSweep> Ꮡa) {
+internal static uint32 sweepers⁔(/*this*/ ж<activeSweep> Ꮡa) {
     return Ꮡa.Ꮡstate.Load() & ~(uint32)sweepDrainedMask;
 }
 
 // isDone returns true if all sweep work has been drained and no more
 // outstanding sweepers exist. That is, when the sweep phase is
 // completely done.
-internal static bool isDone(this ж<activeSweep> Ꮡa) {
+internal static bool isDone⁔(/*this*/ ж<activeSweep> Ꮡa) {
     return Ꮡa.Ꮡstate.Load() == sweepDrainedMask;
 }
 
 // reset sets up the activeSweep for the next sweep cycle.
 //
 // The world must be stopped.
-internal static void reset(this ж<activeSweep> Ꮡa) {
+internal static void reset⁔(/*this*/ ж<activeSweep> Ꮡa) {
     assertWorldStopped();
     Ꮡa.Ꮡstate.Store(0);
 }
@@ -249,7 +250,7 @@ internal static void finishsweep_m() {
     // things. Either we were able to preempt a sweeper, or that
     // a sweeper didn't call sweep.active.end when it should have.
     // Both cases indicate a bug, so throw.
-    if (ᏑΔsweep.Ꮡactive.sweepers() != 0) {
+    if (Ꮡsweep.Ꮡactive.sweepers() != 0) {
         @throw(activeSweepersFoundAtˢ);
     }
 
@@ -275,13 +276,13 @@ internal static void finishsweep_m() {
 }
 
 internal static void bgsweep(channel<nint> c) {
-    Δsweep.g = getg();
+    sweep.g = getg();
 
-    lockInit(ref Δsweep.@lock, lockRankSweep);
-    @lock(ᏑΔsweep.Ꮡlock);
-    Δsweep.parked = true;
+    lockInit(ref sweep.@lock, lockRankSweep);
+    @lock(Ꮡsweep.Ꮡlock);
+    sweep.parked = true;
     c.ᐸꟷ(1);
-    goparkunlock(ᏑΔsweep.Ꮡlock, waitReasonGCSweepWait, traceBlockGCSweep, 1);
+    goparkunlock(Ꮡsweep.Ꮡlock, waitReasonGCSweepWait, traceBlockGCSweep, 1);
 
     for (;;) {
         // bgsweep attempts to be a "low priority" goroutine by intentionally
@@ -313,20 +314,20 @@ internal static void bgsweep(channel<nint> c) {
             goschedIfBusy();
         }
         freeDeadSpanSPMCs();
-        @lock(ᏑΔsweep.Ꮡlock);
+        @lock(Ꮡsweep.Ꮡlock);
         if (!isSweepDone()) {
             // This can happen if a GC runs between
             // gosweepone returning ^0 above
             // and the lock being acquired.
-            unlock(ᏑΔsweep.Ꮡlock);
+            unlock(Ꮡsweep.Ꮡlock);
             // This goroutine must preempt when we have no work to do
             // but isSweepDone returns false because of another existing sweeper.
             // See issue #73499.
             goschedIfBusy();
             continue;
         }
-        Δsweep.parked = true;
-        goparkunlock(ᏑΔsweep.Ꮡlock, waitReasonGCSweepWait, traceBlockGCSweep, 1);
+        sweep.parked = true;
+        goparkunlock(Ꮡsweep.Ꮡlock, waitReasonGCSweepWait, traceBlockGCSweep, 1);
     }
 }
 
@@ -348,7 +349,7 @@ private static readonly @string useOfInvalidSweepLockerˢᵇ = "use of invalid s
 
 // tryAcquire attempts to acquire sweep ownership of span s. If it
 // successfully acquires ownership, it blocks sweep completion.
-internal static (sweepLocked, bool) tryAcquire(this ref sweepLocker l, ж<mspan> s) {
+internal static (sweepLocked, bool) tryAcquire⁔(/*this*/ ref sweepLocker l, ж<mspan> s) {
     if (!l.valid) {
         @throw(useOfInvalidSweepLockerˢ);
     }
@@ -378,7 +379,7 @@ internal static uintptr sweepone() {
 
     // TODO(austin): sweepone is almost always called in a loop;
     // lift the sweepLocker into its callers.
-    var sl = ᏑΔsweep.Ꮡactive.begin();
+    var sl = Ꮡsweep.Ꮡactive.begin();
     if (!sl.valid) {
         gp.Value.m.Value.locks--;
         return ~(uintptr)0;
@@ -390,7 +391,7 @@ internal static uintptr sweepone() {
     for (;;) {
         var s = mheap_.nextSpanForSweep();
         if (s == nil) {
-            noMoreWork = ᏑΔsweep.Ꮡactive.markDrained();
+            noMoreWork = Ꮡsweep.Ꮡactive.markDrained();
             break;
         }
         var state = s.Ꮡstate.get(); if (state != mSpanInUse) {
@@ -420,7 +421,7 @@ internal static uintptr sweepone() {
             break;
         }
     }
-    ᏑΔsweep.Ꮡactive.end(sl);
+    Ꮡsweep.Ꮡactive.end(sl);
 
     if (noMoreWork) {
         // The sweep list is empty. There may still be
@@ -439,7 +440,7 @@ internal static uintptr sweepone() {
         // allocations to trigger a GC) which would be nice to fill in
         // with scavenging work.
         if (debug.scavtrace > 0) {
-            systemstack(() => {
+            systemstack([GoFunc("sweepone.func1")] () => {
                 @lock(Ꮡmheap_.Ꮡlock);
 
                 // Get released stats.
@@ -469,7 +470,7 @@ internal static uintptr sweepone() {
 // GC runs; to prevent that the caller must be non-preemptible or must
 // somehow block GC progress.
 internal static bool isSweepDone() {
-    return ᏑΔsweep.Ꮡactive.isDone();
+    return Ꮡsweep.Ꮡactive.isDone();
 }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
@@ -479,7 +480,7 @@ private static readonly @string mspanEnsureSweptMIsNotˢᵇ = "mspan.ensureSwept
 // Returns only when span s has been swept.
 //
 //go:nowritebarrier
-internal static void ensureSwept(this ж<mspan> Ꮡs) {
+internal static void ensureSwept⁔(/*this*/ ж<mspan> Ꮡs) {
     // Caller must disable preemption.
     // Otherwise when this function returns the span can become unswept again
     // (if GC is triggered on another goroutine).
@@ -491,15 +492,15 @@ internal static void ensureSwept(this ж<mspan> Ꮡs) {
     // If this operation fails, then that means that there are
     // no more spans to be swept. In this case, either s has already
     // been swept, or is about to be acquired for sweeping and swept.
-    var sl = ᏑΔsweep.Ꮡactive.begin();
+    var sl = Ꮡsweep.Ꮡactive.begin();
     if (sl.valid) {
         // The caller must be sure that the span is a mSpanInUse span.
         var (sΔ1, ok) = sl.tryAcquire(Ꮡs); if (ok) {
             sΔ1.sweep(false);
-            ᏑΔsweep.Ꮡactive.end(sl);
+            Ꮡsweep.Ꮡactive.end(sl);
             return;
         }
-        ᏑΔsweep.Ꮡactive.end(sl);
+        Ꮡsweep.Ꮡactive.end(sl);
     }
 
     // Unfortunately we can't sweep the span ourselves. Somebody else
@@ -535,7 +536,7 @@ private static readonly @string userArenaSpanIsOnTheˢᵇ = "user arena span is 
 // Returns true if the span was returned to heap.
 // If preserve=true, don't return it to heap nor relink in mcentral lists;
 // caller takes care of it.
-internal static bool sweep(this ref sweepLocked sl, bool preserve) {
+internal static bool sweep⁔(/*this*/ ref sweepLocked sl, bool preserve) {
     // It's critical that we enter this function with preemption disabled,
     // GC must not start while we are in the middle of this function.
     var gp = getg();
@@ -558,10 +559,10 @@ internal static bool sweep(this ref sweepLocked sl, bool preserve) {
         }
     }
 
-    var Δtrace = traceAcquire();
-    if (Δtrace.ok()) {
-        Δtrace.GCSweepSpan(s.npages * (uintptr)pageSize);
-        traceRelease(Δtrace);
+    var trace = traceAcquire();
+    if (trace.ok()) {
+        trace.GCSweepSpan(s.npages * (uintptr)pageSize);
+        traceRelease(trace);
     }
 
     Ꮡmheap_.ᏑpagesSwept.Add((int64)s.npages);
@@ -590,13 +591,13 @@ internal static bool sweep(this ref sweepLocked sl, bool preserve) {
     while (siter.valid()) {
         // A finalizer can be set for an inner byte of an object, find object beginning.
         var objIndex = siter.s.offset / size;
-        var Δp = s.@base() + objIndex * size;
+        var p = s.@base() + objIndex * size;
         var mbits = s.markBitsForIndex(objIndex);
         if (!mbits.isMarked()) {
             // This object is not marked and has at least one special record.
             // Pass 1: see if it has a finalizer.
             var hasFinAndRevived = false;
-            var endOffset = Δp - s.@base() + size;
+            var endOffset = p - s.@base() + size;
             for (var tmp = siter.s; tmp != nil && tmp.offset < endOffset; tmp = tmp.next) {
                 if (tmp.kind == _KindSpecialFinalizer) {
                     // Stop freeing of object if it has a finalizer.
@@ -639,7 +640,7 @@ internal static bool sweep(this ref sweepLocked sl, bool preserve) {
             if (siter.s.kind == _KindSpecialReachable) {
                 var special = siter.unlinkAndNext();
                 (special.Reinterpret<special, specialReachable>()).Value.reachable = true;
-                freeSpecial(special, (@unsafe.Pointer)Δp, size);
+                freeSpecial(special, (@unsafe.Pointer)p, size);
             } else {
                 // keep special record
                 siter.next();
@@ -699,12 +700,16 @@ internal static bool sweep(this ref sweepLocked sl, bool preserve) {
         // Check the first bitmap byte, where we have to be
         // careful with freeindex.
         var obj = (uintptr)s.freeindex;
-        if ((uint8)((((uint8)(s.gcmarkBits.bytep(obj / 8).Value & ~s.allocBits.bytep(obj / 8).Value)) >> (int)(obj % 8))) != 0) {
+        var evalᴛ1 = s.gcmarkBits.bytep(obj / 8);
+        var evalᴛ2 = s.allocBits.bytep(obj / 8);
+        if ((uint8)((((uint8)(evalᴛ1.Value & ~evalᴛ2.Value)) >> (int)(obj % 8))) != 0) {
             s.reportZombies();
         }
         // Check remaining bytes.
         for (var i = obj / 8 + 1; i < divRoundUp((uintptr)s.nelems, 8); i++) {
-            if ((uint8)(s.gcmarkBits.bytep(i).Value & ~s.allocBits.bytep(i).Value) != 0) {
+            var evalᴛ3 = s.gcmarkBits.bytep(i);
+            var evalᴛ4 = s.allocBits.bytep(i);
+            if ((uint8)(evalᴛ3.Value & ~evalᴛ4.Value) != 0) {
                 s.reportZombies();
             }
         }
@@ -730,7 +735,8 @@ internal static bool sweep(this ref sweepLocked sl, bool preserve) {
     // gcmarkBits becomes the allocBits.
     // get a fresh cleared gcmarkBits in preparation for next GC
     s.allocBits = s.gcmarkBits;
-    s.gcmarkBits = newMarkBits((uintptr)s.nelems);
+    var evalᴛ5 = newMarkBits((uintptr)s.nelems);
+    s.gcmarkBits = evalᴛ5;
 
     // refresh pinnerBits if they exists
     if (s.pinnerBits != nil) {
@@ -786,7 +792,7 @@ internal static bool sweep(this ref sweepLocked sl, bool preserve) {
         // The arena is ready to be recycled. Remove it from the quarantine list
         // and place it on the ready list. Don't add it back to any sweep lists.
         var sʗ1 = s;
-        systemstack(() => {
+        systemstack([GoFunc("(*sweepLocked).sweep.func1")] () => {
             // It's the arena code's responsibility to get the chunk on the quarantine
             // list by the time all references to the chunk are gone.
             if (sʗ1.list != Ꮡmheap_.ᏑuserArena.of(mheap_userArena.ᏑquarantineList)) {
@@ -898,7 +904,7 @@ private static readonly @string foundPointerToFreeObjectˢᵇ = "found pointer t
 // 3. The GC two cycles ago missed a pointer and freed a live object,
 // but it was still live in the last cycle, so this GC cycle found a
 // pointer to that object and marked it.
-internal static void reportZombies(this ж<mspan> Ꮡs) {
+internal static void reportZombies⁔(/*this*/ ж<mspan> Ꮡs) {
     ref var s = ref Ꮡs.DerefOrNull();
 
     printlock();
@@ -907,7 +913,7 @@ internal static void reportZombies(this ж<mspan> Ꮡs) {
     var abits = s.allocBitsForIndex(0);
     for (var i = (uintptr)0; i < (uintptr)s.nelems; i++) {
         var addr = s.@base() + i * s.elemsize;
-        print((Δhex)(uint64)addr);
+        print((hex)(uint64)addr);
         var alloc = i < (uintptr)s.freeindex || abits.isMarked();
         if (alloc) {
             print((@string)" alloc");
@@ -960,10 +966,10 @@ internal static void deductSweepCredit(uintptr spanBytes, uintptr callerSweepPag
         return;
     }
 
-    var Δtrace = traceAcquire();
-    if (Δtrace.ok()) {
-        Δtrace.GCSweepStart();
-        traceRelease(Δtrace);
+    var trace = traceAcquire();
+    if (trace.ok()) {
+        trace.GCSweepStart();
+        traceRelease(trace);
     }
 
     // Fix debt if necessary.
@@ -1002,10 +1008,10 @@ retry:
         }
     }
 
-    Δtrace = traceAcquire();
-    if (Δtrace.ok()) {
-        Δtrace.GCSweepDone();
-        traceRelease(Δtrace);
+    trace = traceAcquire();
+    if (trace.ok()) {
+        trace.GCSweepDone();
+        traceRelease(trace);
     }
 }
 
@@ -1014,7 +1020,7 @@ retry:
 internal static void clobberfree(@unsafe.Pointer x, uintptr size) {
     // size (span.elemsize) is always a multiple of 4.
     for (var i = (uintptr)0; i < size; i += 4) {
-        ((ж<uint32>)(uintptr)(add(x, i))).Value = 0xdeadbeefU;
+        (@unsafe.Pointer.To<uint32>(add(x, i))).Value = 0xdeadbeefU;
     }
 }
 

@@ -20,7 +20,7 @@ partial class types_package {
 
 // A declInfo describes a package-level const, type, var, or func declaration.
 partial struct declInfo {
-    internal ж<ΔScope> @file;       // scope of file containing this declaration
+    internal ж<Scope> @file;        // scope of file containing this declaration
     internal goVersion version;     // Go version of file containing this declaration
     internal slice<ж<Var>> lhs;     // lhs of n:1 variable declarations, or nil
     internal ast.Expr vtyp;         // type, or nil (for const and var declarations only)
@@ -34,12 +34,12 @@ partial struct declInfo {
 
 // hasInitializer reports whether the declared object has an initialization
 // expression or function body.
-internal static bool hasInitializer(this ref declInfo d) {
+internal static bool hasInitializer⁔(/*this*/ ref declInfo d) {
     return d.init != nil || d.fdecl != nil && d.fdecl.Body != nil;
 }
 
 // addDep adds obj to the set of objects d's init expression depends on.
-internal static void addDep(this ref declInfo d, Object obj) {
+internal static void addDep⁔(/*this*/ ref declInfo d, Object obj) {
     var m = d.deps;
     if (m == nil) {
         m = new map<Object, bool>();
@@ -56,7 +56,7 @@ private static readonly @string missingTypeOrInitExprˢᵇ = "missing type or in
 // have the appropriate number of names and init exprs. For const
 // decls, init is the value spec providing the init exprs; for
 // var decls, init is nil (the init exprs are in s in this case).
-internal static void arityMatch(this ж<Checker> Ꮡcheck, ж<ast.ValueSpec> Ꮡs, ж<ast.ValueSpec> Ꮡinit) {
+internal static void arityMatch⁔(/*this*/ ж<Checker> Ꮡcheck, ж<ast.ValueSpec> Ꮡs, ж<ast.ValueSpec> Ꮡinit) {
     ref var check = ref Ꮡcheck.DerefOrNull();
     ref var s = ref Ꮡs.DerefOrNull();
     ref var init = ref Ꮡinit.DerefOrNull();
@@ -84,7 +84,8 @@ internal static void arityMatch(this ж<Checker> Ꮡcheck, ж<ast.ValueSpec> Ꮡ
             // TODO(gri) avoid declared and not used error here
         } else {
             // init exprs "inherited"
-            Ꮡcheck.errorf(new ast_ValueSpecжpositioner(Ꮡs), code, "extra init expr at %s", check.fset.Position(init.Pos()));
+            var evalᴛ1 = init.Pos();
+            Ꮡcheck.errorf(new ast_ValueSpecжpositioner(Ꮡs), code, "extra init expr at %s", check.fset.Position(evalᴛ1));
             // TODO(gri) avoid declared and not used error here
         }
         break;
@@ -125,11 +126,12 @@ private static readonly @string cannotDeclareMainMustBeˢᵇ = "cannot declare m
 
 // declarePkgObj declares obj in the package scope, records its ident -> obj mapping,
 // and updates check.objMap. The object must not be a function or method.
-internal static void declarePkgObj(this ж<Checker> Ꮡcheck, ж<ast.Ident> Ꮡident, Object obj, ж<declInfo> d) {
+internal static void declarePkgObj⁔(/*this*/ ж<Checker> Ꮡcheck, ж<ast.Ident> Ꮡident, Object obj, ж<declInfo> d) {
     ref var check = ref Ꮡcheck.DerefOrNull();
     ref var ident = ref Ꮡident.DerefOrNull();
 
-    assert(ident.Name == obj.Name());
+    var evalᴛ1 = obj.Name();
+    assert(ident.Name == evalᴛ1);
 
     // spec: "A package-scope or file-scope identifier with name init
     // may only be declared to be a function with this (func()) signature."
@@ -151,9 +153,9 @@ internal static void declarePkgObj(this ж<Checker> Ꮡcheck, ж<ast.Ident> Ꮡi
 }
 
 // filename returns a filename suitable for debugging output.
-internal static @string filename(this ref Checker check, nint fileNo) {
+internal static @string filename⁔(/*this*/ ref Checker check, nint fileNo) {
     var @file = check.files[fileNo];
-    tokenꓸPos pos = @file.Pos(); if (pos.IsValid()) {
+    token.Pos pos = @file.Pos(); if (pos.IsValid()) {
         return check.fset.File(pos).Name();
     }
     return fmt.Sprintf("file[%d]"u8, fileNo);
@@ -163,7 +165,7 @@ internal static @string filename(this ref Checker check, nint fileNo) {
 internal static ref readonly @string cannotUseFakeImportCAndˢ => ref cannotUseFakeImportCAndˢᵇ;
 private static readonly @string cannotUseFakeImportCAndˢᵇ = "cannot use FakeImportC and go115UsesCgo together"u8;
 
-internal static ж<Package> importPackage(this ж<Checker> Ꮡcheck, positioner at, @string path, @string dir) {
+internal static ж<Package> importPackage⁔(/*this*/ ж<Checker> Ꮡcheck, positioner at, @string path, @string dir) {
     ref var check = ref Ꮡcheck.DerefOrNull();
 
     // If we already have a package for the given (path, dir)
@@ -263,7 +265,7 @@ internal partial struct collectObjects_methodInfo /*dyn*/ {
 // collectObjects collects all file and package objects and inserts them
 // into their respective scopes. It also performs imports and associates
 // methods with receiver base type names.
-internal static void collectObjects(this ж<Checker> Ꮡcheck) {
+internal static void collectObjects⁔(/*this*/ ж<Checker> Ꮡcheck) {
     ref var check = ref Ꮡcheck.DerefOrNull();
 
     var pkg = check.pkg;
@@ -280,9 +282,10 @@ internal static void collectObjects(this ж<Checker> Ꮡcheck) {
     }
     ref var methods = ref heap<slice<collectObjects_methodInfo>>(out var Ꮡmethods); // collected methods with valid receivers and non-blank _ names
 
-    var fileScopes = new slice<ж<ΔScope>>(len(check.files)); // fileScopes[i] corresponds to check.files[i]
+    var fileScopes = new slice<ж<Scope>>(len(check.files)); // fileScopes[i] corresponds to check.files[i]
     foreach (var (fileNo, @file) in range(check.files)) {
-        check.version = asGoVersion(check.versions[@file]);
+        var evalᴛ1 = asGoVersion(check.versions[@file]);
+        check.version = evalᴛ1;
 
         // The package identifier denotes the current package,
         // but there is no corresponding package object.
@@ -291,24 +294,27 @@ internal static void collectObjects(this ж<Checker> Ꮡcheck) {
         // Use the actual source file extent rather than *ast.File extent since the
         // latter doesn't include comments which appear at the start or end of the file.
         // Be conservative and use the *ast.File extent if we don't have a *token.File.
-        tokenꓸPos pos = @file.Pos();
-        tokenꓸPos end = @file.End();
-        var f = check.fset.File(@file.Pos()); if (f != nil) {
-            (pos, end) = ((tokenꓸPos)f.Base(), f.End());
+        token.Pos pos = @file.Pos();
+        token.Pos end = @file.End();
+        var evalᴛ2 = @file.Pos();
+        var f = check.fset.File(evalᴛ2); if (f != nil) {
+            (pos, end) = ((token.Pos)f.Base(), f.End());
         }
-        var fileScope = NewScope(pkg.scope, pos, end, check.filename(fileNo));
+        var evalᴛ3 = check.filename(fileNo);
+        var fileScope = NewScope(pkg.scope, pos, end, evalᴛ3);
         fileScopes[fileNo] = fileScope;
         check.recordScope(new ast.FileжNode(@file), fileScope);
 
         // determine file directory, necessary to resolve imports
         // FileName may be "" (typically for tests) in which case
         // we get "." as the directory which is what we would want.
-        @string fileDir = dir(check.fset.Position(@file.Name.Pos()).Filename);
+        var evalᴛ4 = @file.Name.Pos();
+        @string fileDir = dir(check.fset.Position(evalᴛ4).Filename);
 
         var fileScopeʗ1 = fileScope;
         var pkgʗ1 = pkg;
         var pkgImportsʗ1 = pkgImports;
-        Ꮡcheck.walkDecls(@file.Decls, (decl d) => {
+        Ꮡcheck.walkDecls(@file.Decls, [GoFunc("(*Checker).collectObjects.func1")] (decl d) => {
             switch (d.type()) {
             case importDecl dΔ1: {
                 // import package
@@ -385,7 +391,8 @@ internal static void collectObjects(this ж<Checker> Ꮡcheck) {
                             // concurrently. See go.dev/issue/32154.)
                             var alt = fileScopeʗ1.Lookup(nameΔ1); if (alt != nil) {
                                 var errΔ1 = Ꮡcheck.newError(DuplicateDecl);
-                                errΔ1.addf(new ast_Identжpositioner(dΔ1.spec.Name), "%s redeclared in this block", alt.Name());
+                                var evalᴛ5 = alt.Name();
+                                errΔ1.addf(new ast_Identжpositioner(dΔ1.spec.Name), "%s redeclared in this block", evalᴛ5);
                                 errΔ1.addAltDecl(alt);
                                 errΔ1.report();
                             } else {
@@ -401,10 +408,12 @@ internal static void collectObjects(this ж<Checker> Ꮡcheck) {
                 }
                 break;
             }
-            case ΔconstDecl dΔ1: {
+            case constDecl dΔ1: {
                 // declare all constants
                 foreach (var (i, name) in range(dΔ1.spec.Names)) {
-                    var obj = NewConst(name.Pos(), pkgʗ1, name.Name, default, constant.MakeInt64((int64)dΔ1.iota));
+                    var evalᴛ6 = name.Pos();
+                    var evalᴛ7 = constant.MakeInt64((int64)dΔ1.iota);
+                    var obj = NewConst(evalᴛ6, pkgʗ1, name.Name, default, evalᴛ7);
 
                     ast.Expr init = default;
                     if (i < len(dΔ1.init)) {
@@ -416,7 +425,7 @@ internal static void collectObjects(this ж<Checker> Ꮡcheck) {
                 }
                 break;
             }
-            case ΔvarDecl dΔ1: {
+            case varDecl dΔ1: {
                 var lhs = new slice<ж<Var>>(len(dΔ1.spec.Names));
                 // If there's exactly one rhs initializer, use
                 // the same declInfo d1 for all lhs variables
@@ -449,12 +458,12 @@ internal static void collectObjects(this ж<Checker> Ꮡcheck) {
                 }
                 break;
             }
-            case ΔtypeDecl dΔ1: {
+            case typeDecl dΔ1: {
                 var obj = NewTypeName(dΔ1.spec.Name.Pos(), pkgʗ1, dΔ1.spec.Name.Name, default);
                 Ꮡcheck.declarePkgObj(dΔ1.spec.Name, new TypeNameжObject(obj), Ꮡ(new declInfo(@file: fileScopeʗ1, version: Ꮡcheck.Value.version, tdecl: dΔ1.spec)));
                 break;
             }
-            case ΔfuncDecl dΔ1: {
+            case funcDecl dΔ1: {
                 @string name = dΔ1.decl.Name.Name;
                 var obj = NewFunc(dΔ1.decl.Name.Pos(), pkgʗ1, name, nil); // signature set later
                 var hasTParamError = false;                               // avoid duplicate type parameter errors
@@ -560,14 +569,14 @@ internal static void collectObjects(this ж<Checker> Ꮡcheck) {
 }
 
 // sortObjects sorts package-level objects by source-order for reproducible processing
-internal static void sortObjects(this ref Checker check) {
+internal static void sortObjects⁔(/*this*/ ref Checker check) {
     check.objList = new slice<Object>(len(check.objMap));
     nint i = 0;
     foreach (var (obj, _) in check.objMap) {
         check.objList[i] = obj;
         i++;
     }
-    slices.SortFunc(check.objList, (Object a, Object b) => cmp_package.Compare(a.order(), b.order()));
+    slices.SortFunc(check.objList, [GoFunc("(*Checker).sortObjects.func1")] (Object a, Object b) => cmp.Compare(a.order(), b.order()));
 }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
@@ -583,7 +592,7 @@ private static readonly @string parameterizedReceiverˢᵇ = "parameterized rece
 //
 // ptr is true, base is T, and tparams is [A, _] (assuming unpackParams is set).
 // Note that base may not be a *ast.Ident for erroneous programs.
-internal static (bool ptr, ast.Expr @base, slice<ж<ast.Ident>> tparams) unpackRecv(this ж<Checker> Ꮡcheck, ast.Expr rtyp, bool unpackParams) {
+internal static (bool ptr, ast.Expr @base, slice<ж<ast.Ident>> tparams) unpackRecv⁔(/*this*/ ж<Checker> Ꮡcheck, ast.Expr rtyp, bool unpackParams) {
     bool ptr = default;
     ast.Expr @base = default;
     slice<ж<ast.Ident>> tparams = default;
@@ -632,7 +641,7 @@ internal static (bool ptr, ast.Expr @base, slice<ж<ast.Ident>> tparams) unpackR
         break;
     }}
 
-    tparams = move2heap(tparamsᴷ, tparams);
+    tparams = builtin.move2heap(tparamsᴷ, tparams);
     return (ptr, @base, tparams);
 }
 
@@ -641,7 +650,7 @@ internal static (bool ptr, ast.Expr @base, slice<ж<ast.Ident>> tparams) unpackR
 // in package scope, and there can be at most one pointer indirection. Traversals
 // through generic alias types are not permitted. If no such type name exists, the
 // returned base is nil.
-internal static (bool ptr_, ж<TypeName> @base) resolveBaseTypeName(this ref Checker check, bool ptr, ж<ast.Ident> Ꮡname) {
+internal static (bool ptr_, ж<TypeName> @base) resolveBaseTypeName⁔(/*this*/ ref Checker check, bool ptr, ж<ast.Ident> Ꮡname) {
     ref var name = ref Ꮡname.DerefOrNull();
 
     // Algorithm: Starting from name, which is expected to denote a type,
@@ -713,7 +722,7 @@ internal static (bool ptr_, ж<TypeName> @base) resolveBaseTypeName(this ref Che
 }
 
 // packageObjects typechecks all package objects, but not function bodies.
-internal static void packageObjects(this ж<Checker> Ꮡcheck) {
+internal static void packageObjects⁔(/*this*/ ж<Checker> Ꮡcheck) {
     ref var check = ref Ꮡcheck.DerefOrNull();
     var aliasListᴷ = new stackAppend<ж<TypeName>>(moves: true);
     var othersListᴷ = new stackAppend<Object>(moves: true);
@@ -766,12 +775,12 @@ internal static void packageObjects(this ж<Checker> Ꮡcheck) {
             }
         }
         // phase 2: alias type declarations
-        aliasList = move2heap(aliasListᴷ, aliasList);
+        aliasList = builtin.move2heap(aliasListᴷ, aliasList);
         foreach (var (_, obj) in range(aliasList)) {
             Ꮡcheck.objDecl(new TypeNameжObject(obj));
         }
         // phase 3: all other declarations
-        othersList = move2heap(othersListᴷ, othersList);
+        othersList = builtin.move2heap(othersListᴷ, othersList);
         foreach (var (_, obj) in range(othersList)) {
             Ꮡcheck.objDecl(obj);
         }
@@ -785,7 +794,7 @@ internal static void packageObjects(this ж<Checker> Ꮡcheck) {
 }
 
 // unusedImports checks for unused imports.
-internal static void unusedImports(this ж<Checker> Ꮡcheck) {
+internal static void unusedImports⁔(/*this*/ ж<Checker> Ꮡcheck) {
     ref var check = ref Ꮡcheck.DerefOrNull();
 
     // If function bodies are not checked, packages' uses are likely missing - don't check.
@@ -804,7 +813,7 @@ internal static void unusedImports(this ж<Checker> Ꮡcheck) {
     }
 }
 
-internal static void errorUnusedPkg(this ж<Checker> Ꮡcheck, ж<PkgName> Ꮡobj) {
+internal static void errorUnusedPkg⁔(/*this*/ ж<Checker> Ꮡcheck, ж<PkgName> Ꮡobj) {
     ref var obj = ref Ꮡobj.DerefOrNull();
 
     // If the package was imported with a name other than the final

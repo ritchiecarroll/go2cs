@@ -29,7 +29,7 @@ partial struct UDPAddr {
 // If a.Port does not fit in a uint16, it's silently truncated.
 //
 // If a is nil, a zero value is returned.
-public static netip.AddrPort AddrPort(this ж<UDPAddr> Ꮡa) {
+internal static netip.AddrPort AddrPort⁔(/*this*/ ж<UDPAddr> Ꮡa) {
     ref var a = ref Ꮡa.DerefOrNull();
 
     if (Ꮡa == nil) {
@@ -41,9 +41,9 @@ public static netip.AddrPort AddrPort(this ж<UDPAddr> Ꮡa) {
 }
 
 // Network returns the address's network name, "udp".
-public static @string Network(this ref UDPAddr a) { return udpˢ; }
+internal static @string Network⁔(/*this*/ ref UDPAddr a) { return udpˢ; }
 
-public static @string String(this ж<UDPAddr> Ꮡa) {
+internal static @string String⁔(/*this*/ ж<UDPAddr> Ꮡa) {
     ref var a = ref Ꮡa.DerefOrNull();
 
     if (Ꮡa == nil) {
@@ -51,12 +51,13 @@ public static @string String(this ж<UDPAddr> Ꮡa) {
     }
     @string ip = ipEmptyString(a.IP);
     if (a.Zone != ""u8) {
-        return JoinHostPort(ip + "%"u8 + a.Zone, strconv.Itoa(a.Port));
+        var evalᴛ1 = strconv.Itoa(a.Port);
+        return JoinHostPort(ip + "%"u8 + a.Zone, evalᴛ1);
     }
     return JoinHostPort(ip, strconv.Itoa(a.Port));
 }
 
-internal static bool isWildcard(this ж<UDPAddr> Ꮡa) {
+internal static bool isWildcard⁔(/*this*/ ж<UDPAddr> Ꮡa) {
     ref var a = ref Ꮡa.DerefOrNull();
 
     if (Ꮡa == nil || a.IP == nil) {
@@ -65,11 +66,11 @@ internal static bool isWildcard(this ж<UDPAddr> Ꮡa) {
     return a.IP.IsUnspecified();
 }
 
-internal static ΔAddr opAddr(this ж<UDPAddr> Ꮡa) {
+internal static Addr opAddr⁔(/*this*/ ж<UDPAddr> Ꮡa) {
     if (Ꮡa == nil) {
         return default;
     }
-    return new UDPAddrжΔAddr(Ꮡa);
+    return new UDPAddrжAddr(Ꮡa);
 }
 
 // ResolveUDPAddr returns an address of UDP end point.
@@ -88,12 +89,11 @@ internal static ΔAddr opAddr(this ж<UDPAddr> Ꮡa) {
 // See func [Dial] for a description of the network and address
 // parameters.
 public static (ж<UDPAddr>, error) ResolveUDPAddr(@string network, @string address) {
-    var exprᴛ1 = network;
     switch (ᐧ) {
-    case {} when exprᴛ1 == "udp"u8 || exprᴛ1 == "udp4"u8 || exprᴛ1 == "udp6"u8: {
+    case {} when network == "udp"u8 || network == "udp4"u8 || network == "udp6"u8: {
         break;
     }
-    case {} when exprᴛ1 == ""u8: { // a hint wildcard for Go 1.0 undocumented behavior
+    case {} when network == ""u8: { // a hint wildcard for Go 1.0 undocumented behavior
         network = udpˢ;
         break;
     }
@@ -123,7 +123,7 @@ partial struct addrPortUDPAddr {
     /*embed*/ public net.netip_package.AddrPort AddrPort;
 }
 
-internal static @string Network(this addrPortUDPAddr _) { return udpˢ; }
+internal static @string Network⁔(/*this*/ addrPortUDPAddr _) { return udpˢ; }
 
 // UDPConn is the implementation of the [Conn] and [PacketConn] interfaces
 // for UDP network connections.
@@ -133,7 +133,7 @@ partial struct UDPConn {
 
 // SyscallConn returns a raw network connection.
 // This implements the [syscall.Conn] interface.
-public static (syscall.RawConn, error) SyscallConn(this ж<UDPConn> Ꮡc) {
+internal static (syscall.RawConn, error) SyscallConn⁔(/*this*/ ж<UDPConn> Ꮡc) {
     ref var c = ref Ꮡc.DerefOrNull();
 
     if (!Ꮡc.of(UDPConn.Ꮡconn).ok()) {
@@ -143,7 +143,7 @@ public static (syscall.RawConn, error) SyscallConn(this ж<UDPConn> Ꮡc) {
 }
 
 // ReadFromUDP acts like [UDPConn.ReadFrom] but returns a UDPAddr.
-public static (nint n, ж<UDPAddr> addr, error err) ReadFromUDP(this ж<UDPConn> Ꮡc, slice<byte> b) {
+internal static (nint n, ж<UDPAddr> addr, error err) ReadFromUDP⁔(/*this*/ ж<UDPConn> Ꮡc, slice<byte> b) {
     // This function is designed to allow the caller to control the lifetime
     // of the returned *UDPAddr and thereby prevent an allocation.
     // See https://blog.filippo.io/efficient-go-apis-with-the-inliner/.
@@ -152,7 +152,7 @@ public static (nint n, ж<UDPAddr> addr, error err) ReadFromUDP(this ж<UDPConn>
 }
 
 // readFromUDP implements ReadFromUDP.
-internal static (nint, ж<UDPAddr>, error) readFromUDP(this ж<UDPConn> Ꮡc, slice<byte> b, ж<UDPAddr> Ꮡaddr) {
+internal static (nint, ж<UDPAddr>, error) readFromUDP⁔(/*this*/ ж<UDPConn> Ꮡc, slice<byte> b, ж<UDPAddr> Ꮡaddr) {
     ref var c = ref Ꮡc.DerefOrNull();
     ref var addr = ref Ꮡaddr.DerefOrNull();
 
@@ -167,13 +167,13 @@ internal static (nint, ж<UDPAddr>, error) readFromUDP(this ж<UDPConn> Ꮡc, sl
 }
 
 // ReadFrom implements the [PacketConn] ReadFrom method.
-public static (nint, ΔAddr, error) ReadFrom(this ж<UDPConn> Ꮡc, slice<byte> b) {
+internal static (nint, Addr, error) ReadFrom⁔(/*this*/ ж<UDPConn> Ꮡc, slice<byte> b) {
     var (n, addr, err) = Ꮡc.readFromUDP(b, Ꮡ(new UDPAddr()));
     if (addr == nil) {
         // Return Addr(nil), not Addr(*UDPConn(nil)).
         return (n, default, err);
     }
-    return (n, new UDPAddrжΔAddr(addr), err);
+    return (n, new UDPAddrжAddr(addr), err);
 }
 
 // ReadFromUDPAddrPort acts like ReadFrom but returns a [netip.AddrPort].
@@ -181,7 +181,7 @@ public static (nint, ΔAddr, error) ReadFrom(this ж<UDPConn> Ꮡc, slice<byte> 
 // If c is bound to an unspecified address, the returned
 // netip.AddrPort's address might be an IPv4-mapped IPv6 address.
 // Use [netip.Addr.Unmap] to get the address without the IPv6 prefix.
-public static (nint n, netip.AddrPort addr, error err) ReadFromUDPAddrPort(this ж<UDPConn> Ꮡc, slice<byte> b) {
+internal static (nint n, netip.AddrPort addr, error err) ReadFromUDPAddrPort⁔(/*this*/ ж<UDPConn> Ꮡc, slice<byte> b) {
     nint n = default;
     netip.AddrPort addr = default;
     error err = default;
@@ -204,7 +204,7 @@ public static (nint n, netip.AddrPort addr, error err) ReadFromUDPAddrPort(this 
 //
 // The packages [golang.org/x/net/ipv4] and [golang.org/x/net/ipv6] can be
 // used to manipulate IP-level socket options in oob.
-public static (nint n, nint oobn, nint flags, ж<UDPAddr> addr, error err) ReadMsgUDP(this ж<UDPConn> Ꮡc, slice<byte> b, slice<byte> oob) {
+internal static (nint n, nint oobn, nint flags, ж<UDPAddr> addr, error err) ReadMsgUDP⁔(/*this*/ ж<UDPConn> Ꮡc, slice<byte> b, slice<byte> oob) {
     nint n = default;
     nint oobn = default;
     nint flags = default;
@@ -220,7 +220,7 @@ public static (nint n, nint oobn, nint flags, ж<UDPAddr> addr, error err) ReadM
 }
 
 // ReadMsgUDPAddrPort is like [UDPConn.ReadMsgUDP] but returns an [netip.AddrPort] instead of a [UDPAddr].
-public static (nint n, nint oobn, nint flags, netip.AddrPort addr, error err) ReadMsgUDPAddrPort(this ж<UDPConn> Ꮡc, slice<byte> b, slice<byte> oob) {
+internal static (nint n, nint oobn, nint flags, netip.AddrPort addr, error err) ReadMsgUDPAddrPort⁔(/*this*/ ж<UDPConn> Ꮡc, slice<byte> b, slice<byte> oob) {
     nint n = default;
     nint oobn = default;
     nint flags = default;
@@ -239,7 +239,7 @@ public static (nint n, nint oobn, nint flags, netip.AddrPort addr, error err) Re
 }
 
 // WriteToUDP acts like [UDPConn.WriteTo] but takes a [UDPAddr].
-public static (nint, error) WriteToUDP(this ж<UDPConn> Ꮡc, slice<byte> b, ж<UDPAddr> addr) {
+internal static (nint, error) WriteToUDP⁔(/*this*/ ж<UDPConn> Ꮡc, slice<byte> b, ж<UDPAddr> addr) {
     ref var c = ref Ꮡc.DerefOrNull();
 
     if (!Ꮡc.of(UDPConn.Ꮡconn).ok()) {
@@ -247,13 +247,14 @@ public static (nint, error) WriteToUDP(this ж<UDPConn> Ꮡc, slice<byte> b, ж<
     }
     var (n, err) = c.writeTo(b, addr);
     if (err != nil) {
-        err = new OpErrorжerror(Ꮡ(new OpError(Op: "write", Net: c.fd.net, Source: c.fd.laddr, Addr: addr.opAddr(), Err: err)));
+        var evalᴛ1 = addr.opAddr();
+        err = new OpErrorжerror(Ꮡ(new OpError(Op: "write", Net: c.fd.net, Source: c.fd.laddr, Addr: evalᴛ1, Err: err)));
     }
     return (n, err);
 }
 
 // WriteToUDPAddrPort acts like [UDPConn.WriteTo] but takes a [netip.AddrPort].
-public static (nint, error) WriteToUDPAddrPort(this ж<UDPConn> Ꮡc, slice<byte> b, netip.AddrPort addr) {
+internal static (nint, error) WriteToUDPAddrPort⁔(/*this*/ ж<UDPConn> Ꮡc, slice<byte> b, netip.AddrPort addr) {
     ref var c = ref Ꮡc.DerefOrNull();
 
     if (!Ꮡc.of(UDPConn.Ꮡconn).ok()) {
@@ -267,7 +268,7 @@ public static (nint, error) WriteToUDPAddrPort(this ж<UDPConn> Ꮡc, slice<byte
 }
 
 // WriteTo implements the [PacketConn] WriteTo method.
-public static (nint, error) WriteTo(this ж<UDPConn> Ꮡc, slice<byte> b, ΔAddr addr) {
+internal static (nint, error) WriteTo⁔(/*this*/ ж<UDPConn> Ꮡc, slice<byte> b, Addr addr) {
     ref var c = ref Ꮡc.DerefOrNull();
 
     if (!Ꮡc.of(UDPConn.Ꮡconn).ok()) {
@@ -279,7 +280,8 @@ public static (nint, error) WriteTo(this ж<UDPConn> Ꮡc, slice<byte> b, ΔAddr
     }
     var (n, err) = c.writeTo(b, a);
     if (err != nil) {
-        err = new OpErrorжerror(Ꮡ(new OpError(Op: "write", Net: c.fd.net, Source: c.fd.laddr, Addr: a.opAddr(), Err: err)));
+        var evalᴛ1 = a.opAddr();
+        err = new OpErrorжerror(Ꮡ(new OpError(Op: "write", Net: c.fd.net, Source: c.fd.laddr, Addr: evalᴛ1, Err: err)));
     }
     return (n, err);
 }
@@ -292,7 +294,7 @@ public static (nint, error) WriteTo(this ж<UDPConn> Ꮡc, slice<byte> b, ΔAddr
 //
 // The packages [golang.org/x/net/ipv4] and [golang.org/x/net/ipv6] can be
 // used to manipulate IP-level socket options in oob.
-public static (nint n, nint oobn, error err) WriteMsgUDP(this ж<UDPConn> Ꮡc, slice<byte> b, slice<byte> oob, ж<UDPAddr> addr) {
+internal static (nint n, nint oobn, error err) WriteMsgUDP⁔(/*this*/ ж<UDPConn> Ꮡc, slice<byte> b, slice<byte> oob, ж<UDPAddr> addr) {
     nint n = default;
     nint oobn = default;
     error err = default;
@@ -303,13 +305,14 @@ public static (nint n, nint oobn, error err) WriteMsgUDP(this ж<UDPConn> Ꮡc, 
     }
     (n, oobn, err) = c.writeMsg(b, oob, addr);
     if (err != nil) {
-        err = new OpErrorжerror(Ꮡ(new OpError(Op: "write", Net: c.fd.net, Source: c.fd.laddr, Addr: addr.opAddr(), Err: err)));
+        var evalᴛ1 = addr.opAddr();
+        err = new OpErrorжerror(Ꮡ(new OpError(Op: "write", Net: c.fd.net, Source: c.fd.laddr, Addr: evalᴛ1, Err: err)));
     }
     return (n, oobn, err);
 }
 
 // WriteMsgUDPAddrPort is like [UDPConn.WriteMsgUDP] but takes a [netip.AddrPort] instead of a [UDPAddr].
-public static (nint n, nint oobn, error err) WriteMsgUDPAddrPort(this ж<UDPConn> Ꮡc, slice<byte> b, slice<byte> oob, netip.AddrPort addr) {
+internal static (nint n, nint oobn, error err) WriteMsgUDPAddrPort⁔(/*this*/ ж<UDPConn> Ꮡc, slice<byte> b, slice<byte> oob, netip.AddrPort addr) {
     nint n = default;
     nint oobn = default;
     error err = default;
@@ -341,9 +344,8 @@ public static (ж<UDPConn>, error) DialUDP(@string network, ж<UDPAddr> laddr, �
 internal static (ж<UDPConn>, error) dialUDP(context.Context ctx, ж<Dialer> Ꮡdialer, @string network, ж<UDPAddr> laddr, ж<UDPAddr> raddr) {
     ref var dialer = ref Ꮡdialer.DerefOrNull();
 
-    var exprᴛ1 = network;
     switch (ᐧ) {
-    case {} when exprᴛ1 == "udp"u8 || exprᴛ1 == "udp4"u8 || exprᴛ1 == "udp6"u8: {
+    case {} when network == "udp"u8 || network == "udp4"u8 || network == "udp6"u8: {
         break;
     }
     default: {
@@ -375,9 +377,8 @@ internal static (ж<UDPConn>, error) dialUDP(context.Context ctx, ж<Dialer> Ꮡ
 public static (ж<UDPConn>, error) ListenUDP(@string network, ж<UDPAddr> Ꮡladdr) {
     ref var laddr = ref Ꮡladdr.DerefOrNull();
 
-    var exprᴛ1 = network;
     switch (ᐧ) {
-    case {} when exprᴛ1 == "udp"u8 || exprᴛ1 == "udp4"u8 || exprᴛ1 == "udp6"u8: {
+    case {} when network == "udp"u8 || network == "udp4"u8 || network == "udp6"u8: {
         break;
     }
     default: {
@@ -417,9 +418,8 @@ public static (ж<UDPConn>, error) ListenUDP(@string network, ж<UDPAddr> Ꮡlad
 public static (ж<UDPConn>, error) ListenMulticastUDP(@string network, ж<Interface> ifi, ж<UDPAddr> Ꮡgaddr) {
     ref var gaddr = ref Ꮡgaddr.DerefOrNull();
 
-    var exprᴛ1 = network;
     switch (ᐧ) {
-    case {} when exprᴛ1 == "udp"u8 || exprᴛ1 == "udp4"u8 || exprᴛ1 == "udp6"u8: {
+    case {} when network == "udp"u8 || network == "udp4"u8 || network == "udp6"u8: {
         break;
     }
     default: {

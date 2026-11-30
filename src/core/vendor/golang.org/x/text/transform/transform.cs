@@ -14,7 +14,7 @@ using errors = errors_package;
 using io = io_package;
 using utf8 = unicode.utf8_package;
 using unicode;
-using ꓸꓸꓸTransformer = Span<transform_package.Transformer>;
+using ꓸꓸꓸTransformer = variadic<transform_package.Transformer>;
 
 partial class transform_package {
 
@@ -105,7 +105,7 @@ partial struct NopResetter {
 }
 
 // Reset implements the Reset method of the Transformer interface.
-public static void Reset(this NopResetter _) { }
+internal static void Reset⁔(/*this*/ NopResetter _) { }
 
 // Reader wraps another io.Reader by transforming the bytes read.
 partial struct Reader {
@@ -140,7 +140,7 @@ public static ж<Reader> NewReader(io.Reader r, Transformer t) {
 }
 
 // Read implements the io.Reader interface.
-public static (nint, error) Read(this ref Reader r, slice<byte> p) {
+internal static (nint, error) Read⁔(/*this*/ ref Reader r, slice<byte> p) {
     nint n = 0;
     var err = ((error)default);
     for (;;) {
@@ -236,7 +236,7 @@ public static ж<Writer> NewWriter(io.Writer w, Transformer t) {
 // Write implements the io.Writer interface. If there are not enough
 // bytes available to complete a Transform, the bytes will be buffered
 // for the next write. Call Close to convert the remaining bytes.
-public static (nint n, error err) Write(this ref Writer w, slice<byte> data) {
+internal static (nint n, error err) Write⁔(/*this*/ ref Writer w, slice<byte> data) {
     nint n = default;
 
     var src = data;
@@ -305,7 +305,7 @@ public static (nint n, error err) Write(this ref Writer w, slice<byte> data) {
 }
 
 // Close implements the io.Closer interface.
-public static error Close(this ref Writer w) {
+internal static error Close⁔(/*this*/ ref Writer w) {
     var src = w.src.slice(0, w.n);
     for (;;) {
         var (nDst, nSrc, err) = w.t.Transform(w.dst, src, true);
@@ -323,7 +323,7 @@ partial struct nop {
     /*embed*/ public NopResetter NopResetter;
 }
 
-internal static (nint nDst, nint nSrc, error err) Transform(this nop _, slice<byte> dst, slice<byte> src, bool atEOF) {
+internal static (nint nDst, nint nSrc, error err) Transform⁔(/*this*/ nop _, slice<byte> dst, slice<byte> src, bool atEOF) {
     error err = default;
 
     nint n = copy(dst, src);
@@ -333,7 +333,7 @@ internal static (nint nDst, nint nSrc, error err) Transform(this nop _, slice<by
     return (n, n, err);
 }
 
-internal static (nint n, error err) Span(this nop _, slice<byte> src, bool atEOF) {
+internal static (nint n, error err) Span⁔(/*this*/ nop _, slice<byte> src, bool atEOF) {
     return (len(src), default);
 }
 
@@ -341,7 +341,7 @@ partial struct discard {
     /*embed*/ public NopResetter NopResetter;
 }
 
-internal static (nint nDst, nint nSrc, error err) Transform(this discard _, slice<byte> dst, slice<byte> src, bool atEOF) {
+internal static (nint nDst, nint nSrc, error err) Transform⁔(/*this*/ discard _, slice<byte> dst, slice<byte> src, bool atEOF) {
     return (0, len(src), default);
 }
 
@@ -367,7 +367,7 @@ partial struct chain {
     internal nint errStart;
 }
 
-internal static void fatalError(this ref chain c, nint errIndex, error err) {
+internal static void fatalError⁔(/*this*/ ref chain c, nint errIndex, error err) {
     nint i = errIndex + 1; if (i > c.errStart) {
         c.errStart = i;
         c.err = err;
@@ -382,11 +382,11 @@ partial struct link {
     internal nint n;
 }
 
-internal static slice<byte> src(this ref link l) {
+internal static slice<byte> src⁔(/*this*/ ref link l) {
     return l.b.slice(l.p, l.n);
 }
 
-internal static slice<byte> dst(this ref link l) {
+internal static slice<byte> dst⁔(/*this*/ ref link l) {
     return l.b.slice(l.n);
 }
 
@@ -410,7 +410,7 @@ public static Transformer Chain(params ꓸꓸꓸTransformer tʗp) {
 }
 
 // Reset resets the state of Chain. It calls Reset on all the Transformers.
-internal static void Reset(this ref chain c) {
+internal static void Reset⁔(/*this*/ ref chain c) {
     foreach (var (i, l) in range(c.link)) {
         if (l.t != nil) {
             l.t.Reset();
@@ -422,7 +422,7 @@ internal static void Reset(this ref chain c) {
 // TODO: make chain use Span (is going to be fun to implement!)
 
 // Transform applies the transformers of c in sequence.
-internal static (nint nDst, nint nSrc, error err) Transform(this ref chain c, slice<byte> dst, slice<byte> src, bool atEOF) {
+internal static (nint nDst, nint nSrc, error err) Transform⁔(/*this*/ ref chain c, slice<byte> dst, slice<byte> src, bool atEOF) {
     error err = default;
 
     // Set up src and dst in the chain.
@@ -447,9 +447,8 @@ internal static (nint nDst, nint nSrc, error err) Transform(this ref chain c, sl
             (@in.p, @in.n) = (0, 0);
         }
         (needProgress, lastFull) = (lastFull, false);
-        var exprᴛ1 = err0;
         var matchᴛ1 = false;
-        if (AreEqual(exprᴛ1, ErrShortDst)) { matchᴛ1 = true;
+        if (AreEqual(err0, ErrShortDst)) { matchᴛ1 = true;
             // Process the destination buffer next. Return if we are already
             // at the high index.
             if (i == high) {
@@ -468,7 +467,7 @@ internal static (nint nDst, nint nSrc, error err) Transform(this ref chain c, sl
             // Return a fatal error as this transformation can never complete.
             c.fatalError(i, errShortInternal);
         }
-        else if (AreEqual(exprᴛ1, ErrShortSrc)) { matchᴛ1 = true;
+        else if (AreEqual(err0, ErrShortSrc)) { matchᴛ1 = true;
             do {
                 if (i == 0) {
                     // Save ErrShortSrc in err. All other errors take precedence.
@@ -486,11 +485,12 @@ internal static (nint nDst, nint nSrc, error err) Transform(this ref chain c, sl
                     break;
                 }
                 // in.b is an internal buffer and we can make progress.
-                (@in.p, @in.n) = (0, copy(@in.b, @in.src()));
+                var evalᴛ1 = @in.src();
+                (@in.p, @in.n) = (0, copy(@in.b, evalᴛ1));
                 fallthrough = true;
             } while (false);
         }
-        if (fallthrough || !matchᴛ1 && AreEqual(exprᴛ1, default)) {
+        if (fallthrough || !matchᴛ1 && AreEqual(err0, default)) {
             // if i == low, we have depleted the bytes at index i or any lower levels.
             // In that case we increase low and i. In all other cases we decrease i to
             // fetch more bytes before proceeding to the next index.
@@ -522,15 +522,15 @@ internal static (nint nDst, nint nSrc, error err) Transform(this ref chain c, sl
 
 // Deprecated: Use runes.Remove instead.
 public static Transformer RemoveFunc(Func<rune, bool> f) {
-    return new removeFᴠTransformer(NilSafeDelegateConversion<removeF, Func<rune, bool>>(f));
+    return new removeFᴠTransformer(builtin.NilSafeDelegateConversion<removeF, Func<rune, bool>>(f));
 }
 
 internal delegate bool removeF(rune r);
 
-internal static void Reset(this removeF _) { }
+internal static void Reset⁔(/*this*/ removeF _) { }
 
 // Transform implements the Transformer interface.
-internal static (nint nDst, nint nSrc, error err) Transform(this removeF t, slice<byte> dst, slice<byte> src, bool atEOF) {
+internal static (nint nDst, nint nSrc, error err) Transform⁔(/*this*/ removeF t, slice<byte> dst, slice<byte> src, bool atEOF) {
     nint nDst = default;
     nint nSrc = default;
     error err = default;

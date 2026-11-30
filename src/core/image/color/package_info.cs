@@ -14,6 +14,9 @@
 
 using go;
 using static go.image.color_package;
+using System.ComponentModel;
+using System.Diagnostics;
+using System.Runtime.CompilerServices;
 
 // For encountered type alias declarations, e.g., `type Table = map[string]int`,
 // go2cs code converter will generate a `global using` statement for the alias in
@@ -27,7 +30,6 @@ using static go.image.color_package;
 // when referenced.
 
 // <ExportedTypeAliases>
-[assembly: GoTypeAlias("RGBA", "ΔRGBA")]
 // </ExportedTypeAliases>
 
 // As types are cast to interfaces in Go source code, the go2cs code converter
@@ -55,13 +57,13 @@ using static go.image.color_package;
 [assembly: GoImplement<NYCbCrA, Color>]
 [assembly: GoImplement<Palette, Model>(Pointer = true)]
 [assembly: GoImplement<Palette, Model>]
+[assembly: GoImplement<RGBA, Color>(Pointer = true)]
+[assembly: GoImplement<RGBA, Color>]
 [assembly: GoImplement<RGBA64, Color>(Pointer = true)]
 [assembly: GoImplement<RGBA64, Color>]
 [assembly: GoImplement<YCbCr, Color>(Pointer = true)]
 [assembly: GoImplement<YCbCr, Color>]
 [assembly: GoImplement<modelFunc, Model>(Pointer = true)]
-[assembly: GoImplement<ΔRGBA, Color>(Pointer = true)]
-[assembly: GoImplement<ΔRGBA, Color>]
 // </InterfaceImplementations>
 
 // <ImplicitConversions>
@@ -87,6 +89,8 @@ using static go.image.color_package;
 
 namespace go.image;
 
+using static go.image.color_package;
+
 [GoPackage("color")]
 public static partial class color_package
 {
@@ -109,9 +113,9 @@ public static partial class color_package
     public partial struct NRGBA64 {}
     public partial struct NYCbCrA {}
     public partial struct Palette {}
+    public partial struct RGBA {}
     public partial struct RGBA64 {}
     public partial struct YCbCr {}
-    public partial struct ΔRGBA {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import
@@ -123,3 +127,72 @@ public static partial class color_package
     // <ImportInitializers>
     // </ImportInitializers>
 }
+
+// A Go method is an extension method on its receiver type. The methods of one type are
+// in a class of their own beside the package class, so that a method and a package-level
+// type, constant or variable can share a name as they do in Go. Each class is declared
+// below with the type it holds the methods of; its blocks are in the converted sources,
+// in Go's declaration order.
+
+// <MethodHolders>
+[GoMethodHost(typeof(color_package.Alpha)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class colorᴛAlpha;
+[GoMethodHost(typeof(color_package.Alpha16)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class colorᴛAlpha16;
+[GoMethodHost(typeof(color_package.CMYK)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class colorᴛCMYK;
+[GoMethodHost(typeof(color_package.Gray)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class colorᴛGray;
+[GoMethodHost(typeof(color_package.Gray16)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class colorᴛGray16;
+[GoMethodHost(typeof(color_package.NRGBA)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class colorᴛNRGBA;
+[GoMethodHost(typeof(color_package.NRGBA64)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class colorᴛNRGBA64;
+[GoMethodHost(typeof(color_package.NYCbCrA)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class colorᴛNYCbCrA;
+[GoMethodHost(typeof(color_package.Palette)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class colorᴛPalette;
+[GoMethodHost(typeof(color_package.RGBA)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class colorᴛRGBA;
+[GoMethodHost(typeof(color_package.RGBA64)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class colorᴛRGBA64;
+[GoMethodHost(typeof(color_package.YCbCr)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class colorᴛYCbCr;
+[GoMethodHost(typeof(color_package.modelFunc)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class colorᴛmodelFunc;
+// </MethodHolders>
+
+// A Go method's body sits in its package class beside its type, named with a trailing U+2054 (`String⁔`),
+// which no Go identifier can spell. The Go-named extension method its holder declares is a one-line
+// forwarder to that body: every call, interface and method set reads the forwarder, and the runtime names
+// the body's frame as the Go method.
+// <MethodForwarders>
+partial class colorᴛAlpha {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static (uint32 r, uint32 g, uint32 b, uint32 a) RGBA(this Alpha c) => color_package.RGBA⁔(c);
+}
+partial class colorᴛAlpha16 {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static (uint32 r, uint32 g, uint32 b, uint32 a) RGBA(this Alpha16 c) => color_package.RGBA⁔(c);
+}
+partial class colorᴛCMYK {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static (uint32, uint32, uint32, uint32) RGBA(this CMYK c) => color_package.RGBA⁔(c);
+}
+partial class colorᴛGray {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static (uint32 r, uint32 g, uint32 b, uint32 a) RGBA(this Gray c) => color_package.RGBA⁔(c);
+}
+partial class colorᴛGray16 {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static (uint32 r, uint32 g, uint32 b, uint32 a) RGBA(this Gray16 c) => color_package.RGBA⁔(c);
+}
+partial class colorᴛNRGBA {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static (uint32 r, uint32 g, uint32 b, uint32 a) RGBA(this NRGBA c) => color_package.RGBA⁔(c);
+}
+partial class colorᴛNRGBA64 {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static (uint32 r, uint32 g, uint32 b, uint32 a) RGBA(this NRGBA64 c) => color_package.RGBA⁔(c);
+}
+partial class colorᴛNYCbCrA {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static (uint32, uint32, uint32, uint32) RGBA(this NYCbCrA c) => color_package.RGBA⁔(c);
+}
+partial class colorᴛPalette {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static Color Convert(this Palette p, Color c) => color_package.Convert⁔(p, c);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static nint Index(this Palette p, Color c) => color_package.Index⁔(p, c);
+}
+partial class colorᴛRGBA {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static (uint32 r, uint32 g, uint32 b, uint32 a) RGBA(this RGBA c) => color_package.RGBA⁔(c);
+}
+partial class colorᴛRGBA64 {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static (uint32 r, uint32 g, uint32 b, uint32 a) RGBA(this RGBA64 c) => color_package.RGBA⁔(c);
+}
+partial class colorᴛYCbCr {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static (uint32, uint32, uint32, uint32) RGBA(this YCbCr c) => color_package.RGBA⁔(c);
+}
+partial class colorᴛmodelFunc {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static Color Convert(this ref modelFunc m, Color c) => color_package.Convert⁔(ref m, c);
+}
+// </MethodForwarders>

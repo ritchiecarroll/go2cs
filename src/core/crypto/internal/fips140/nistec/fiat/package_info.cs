@@ -14,6 +14,9 @@
 
 using go;
 using static go.crypto.@internal.fips140.nistec.fiat_package;
+using System.ComponentModel;
+using System.Diagnostics;
+using System.Runtime.CompilerServices;
 
 // For encountered type alias declarations, e.g., `type Table = map[string]int`,
 // go2cs code converter will generate a `global using` statement for the alias in
@@ -71,6 +74,8 @@ using static go.crypto.@internal.fips140.nistec.fiat_package;
 
 namespace go.crypto.@internal.fips140.nistec;
 
+using static go.crypto.@internal.fips140.nistec.fiat_package;
+
 [GoPackage("fiat")]
 public static partial class fiat_package
 {
@@ -116,3 +121,83 @@ public static partial class fiat_package
     [GoInit] internal static void initᴛᴛimportꓸmathꓸbits() => builtin.initPackage(typeof(math.bits_package));
     // </ImportInitializers>
 }
+
+// A Go method is an extension method on its receiver type. The methods of one type are
+// in a class of their own beside the package class, so that a method and a package-level
+// type, constant or variable can share a name as they do in Go. Each class is declared
+// below with the type it holds the methods of; its blocks are in the converted sources,
+// in Go's declaration order.
+
+// <MethodHolders>
+[GoMethodHost(typeof(fiat_package.P224Element)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class fiatᴛP224Element;
+[GoMethodHost(typeof(fiat_package.P256Element)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class fiatᴛP256Element;
+[GoMethodHost(typeof(fiat_package.P384Element)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class fiatᴛP384Element;
+[GoMethodHost(typeof(fiat_package.P521Element)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class fiatᴛP521Element;
+// </MethodHolders>
+
+// A Go method's body sits in its package class beside its type, named with a trailing U+2054 (`String⁔`),
+// which no Go identifier can spell. The Go-named extension method its holder declares is a one-line
+// forwarder to that body: every call, interface and method set reads the forwarder, and the runtime names
+// the body's frame as the Go method.
+// <MethodForwarders>
+partial class fiatᴛP224Element {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static ж<P224Element> One(this ж<P224Element> Ꮡe) => fiat_package.One⁔(Ꮡe);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static nint Equal(this ж<P224Element> Ꮡe, ж<P224Element> Ꮡt) => fiat_package.Equal⁔(Ꮡe, Ꮡt);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static nint IsZero(this ж<P224Element> Ꮡe) => fiat_package.IsZero⁔(Ꮡe);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static ж<P224Element> Set(this ж<P224Element> Ꮡe, ж<P224Element> Ꮡt) => fiat_package.Set⁔(Ꮡe, Ꮡt);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static slice<byte> Bytes(this ж<P224Element> Ꮡe) => fiat_package.Bytes⁔(Ꮡe);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static slice<byte> bytes(this ж<P224Element> Ꮡe, /*[28]*/ ж<array<byte>> Ꮡout) => fiat_package.bytes⁔(Ꮡe, Ꮡout);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static (ж<P224Element>, error) SetBytes(this ж<P224Element> Ꮡe, slice<byte> v) => fiat_package.SetBytes⁔(Ꮡe, v);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static ж<P224Element> Add(this ж<P224Element> Ꮡe, ж<P224Element> Ꮡt1, ж<P224Element> Ꮡt2) => fiat_package.Add⁔(Ꮡe, Ꮡt1, Ꮡt2);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static ж<P224Element> Sub(this ж<P224Element> Ꮡe, ж<P224Element> Ꮡt1, ж<P224Element> Ꮡt2) => fiat_package.Sub⁔(Ꮡe, Ꮡt1, Ꮡt2);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static ж<P224Element> Mul(this ж<P224Element> Ꮡe, ж<P224Element> Ꮡt1, ж<P224Element> Ꮡt2) => fiat_package.Mul⁔(Ꮡe, Ꮡt1, Ꮡt2);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static ж<P224Element> Square(this ж<P224Element> Ꮡe, ж<P224Element> Ꮡt) => fiat_package.Square⁔(Ꮡe, Ꮡt);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static ж<P224Element> Select(this ж<P224Element> Ꮡv, ж<P224Element> Ꮡa, ж<P224Element> Ꮡb, nint cond) => fiat_package.Select⁔(Ꮡv, Ꮡa, Ꮡb, cond);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static ж<P224Element> Invert(this ж<P224Element> Ꮡe, ж<P224Element> Ꮡx) => fiat_package.Invert⁔(Ꮡe, Ꮡx);
+}
+partial class fiatᴛP256Element {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static ж<P256Element> One(this ж<P256Element> Ꮡe) => fiat_package.One⁔(Ꮡe);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static nint Equal(this ж<P256Element> Ꮡe, ж<P256Element> Ꮡt) => fiat_package.Equal⁔(Ꮡe, Ꮡt);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static nint IsZero(this ж<P256Element> Ꮡe) => fiat_package.IsZero⁔(Ꮡe);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static ж<P256Element> Set(this ж<P256Element> Ꮡe, ж<P256Element> Ꮡt) => fiat_package.Set⁔(Ꮡe, Ꮡt);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static slice<byte> Bytes(this ж<P256Element> Ꮡe) => fiat_package.Bytes⁔(Ꮡe);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static slice<byte> bytes(this ж<P256Element> Ꮡe, /*[32]*/ ж<array<byte>> Ꮡout) => fiat_package.bytes⁔(Ꮡe, Ꮡout);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static (ж<P256Element>, error) SetBytes(this ж<P256Element> Ꮡe, slice<byte> v) => fiat_package.SetBytes⁔(Ꮡe, v);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static ж<P256Element> Add(this ж<P256Element> Ꮡe, ж<P256Element> Ꮡt1, ж<P256Element> Ꮡt2) => fiat_package.Add⁔(Ꮡe, Ꮡt1, Ꮡt2);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static ж<P256Element> Sub(this ж<P256Element> Ꮡe, ж<P256Element> Ꮡt1, ж<P256Element> Ꮡt2) => fiat_package.Sub⁔(Ꮡe, Ꮡt1, Ꮡt2);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static ж<P256Element> Mul(this ж<P256Element> Ꮡe, ж<P256Element> Ꮡt1, ж<P256Element> Ꮡt2) => fiat_package.Mul⁔(Ꮡe, Ꮡt1, Ꮡt2);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static ж<P256Element> Square(this ж<P256Element> Ꮡe, ж<P256Element> Ꮡt) => fiat_package.Square⁔(Ꮡe, Ꮡt);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static ж<P256Element> Select(this ж<P256Element> Ꮡv, ж<P256Element> Ꮡa, ж<P256Element> Ꮡb, nint cond) => fiat_package.Select⁔(Ꮡv, Ꮡa, Ꮡb, cond);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static ж<P256Element> Invert(this ж<P256Element> Ꮡe, ж<P256Element> Ꮡx) => fiat_package.Invert⁔(Ꮡe, Ꮡx);
+}
+partial class fiatᴛP384Element {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static ж<P384Element> One(this ж<P384Element> Ꮡe) => fiat_package.One⁔(Ꮡe);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static nint Equal(this ж<P384Element> Ꮡe, ж<P384Element> Ꮡt) => fiat_package.Equal⁔(Ꮡe, Ꮡt);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static nint IsZero(this ж<P384Element> Ꮡe) => fiat_package.IsZero⁔(Ꮡe);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static ж<P384Element> Set(this ж<P384Element> Ꮡe, ж<P384Element> Ꮡt) => fiat_package.Set⁔(Ꮡe, Ꮡt);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static slice<byte> Bytes(this ж<P384Element> Ꮡe) => fiat_package.Bytes⁔(Ꮡe);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static slice<byte> bytes(this ж<P384Element> Ꮡe, /*[48]*/ ж<array<byte>> Ꮡout) => fiat_package.bytes⁔(Ꮡe, Ꮡout);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static (ж<P384Element>, error) SetBytes(this ж<P384Element> Ꮡe, slice<byte> v) => fiat_package.SetBytes⁔(Ꮡe, v);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static ж<P384Element> Add(this ж<P384Element> Ꮡe, ж<P384Element> Ꮡt1, ж<P384Element> Ꮡt2) => fiat_package.Add⁔(Ꮡe, Ꮡt1, Ꮡt2);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static ж<P384Element> Sub(this ж<P384Element> Ꮡe, ж<P384Element> Ꮡt1, ж<P384Element> Ꮡt2) => fiat_package.Sub⁔(Ꮡe, Ꮡt1, Ꮡt2);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static ж<P384Element> Mul(this ж<P384Element> Ꮡe, ж<P384Element> Ꮡt1, ж<P384Element> Ꮡt2) => fiat_package.Mul⁔(Ꮡe, Ꮡt1, Ꮡt2);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static ж<P384Element> Square(this ж<P384Element> Ꮡe, ж<P384Element> Ꮡt) => fiat_package.Square⁔(Ꮡe, Ꮡt);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static ж<P384Element> Select(this ж<P384Element> Ꮡv, ж<P384Element> Ꮡa, ж<P384Element> Ꮡb, nint cond) => fiat_package.Select⁔(Ꮡv, Ꮡa, Ꮡb, cond);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static ж<P384Element> Invert(this ж<P384Element> Ꮡe, ж<P384Element> Ꮡx) => fiat_package.Invert⁔(Ꮡe, Ꮡx);
+}
+partial class fiatᴛP521Element {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static ж<P521Element> One(this ж<P521Element> Ꮡe) => fiat_package.One⁔(Ꮡe);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static nint Equal(this ж<P521Element> Ꮡe, ж<P521Element> Ꮡt) => fiat_package.Equal⁔(Ꮡe, Ꮡt);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static nint IsZero(this ж<P521Element> Ꮡe) => fiat_package.IsZero⁔(Ꮡe);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static ж<P521Element> Set(this ж<P521Element> Ꮡe, ж<P521Element> Ꮡt) => fiat_package.Set⁔(Ꮡe, Ꮡt);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static slice<byte> Bytes(this ж<P521Element> Ꮡe) => fiat_package.Bytes⁔(Ꮡe);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static slice<byte> bytes(this ж<P521Element> Ꮡe, /*[66]*/ ж<array<byte>> Ꮡout) => fiat_package.bytes⁔(Ꮡe, Ꮡout);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static (ж<P521Element>, error) SetBytes(this ж<P521Element> Ꮡe, slice<byte> v) => fiat_package.SetBytes⁔(Ꮡe, v);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static ж<P521Element> Add(this ж<P521Element> Ꮡe, ж<P521Element> Ꮡt1, ж<P521Element> Ꮡt2) => fiat_package.Add⁔(Ꮡe, Ꮡt1, Ꮡt2);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static ж<P521Element> Sub(this ж<P521Element> Ꮡe, ж<P521Element> Ꮡt1, ж<P521Element> Ꮡt2) => fiat_package.Sub⁔(Ꮡe, Ꮡt1, Ꮡt2);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static ж<P521Element> Mul(this ж<P521Element> Ꮡe, ж<P521Element> Ꮡt1, ж<P521Element> Ꮡt2) => fiat_package.Mul⁔(Ꮡe, Ꮡt1, Ꮡt2);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static ж<P521Element> Square(this ж<P521Element> Ꮡe, ж<P521Element> Ꮡt) => fiat_package.Square⁔(Ꮡe, Ꮡt);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static ж<P521Element> Select(this ж<P521Element> Ꮡv, ж<P521Element> Ꮡa, ж<P521Element> Ꮡb, nint cond) => fiat_package.Select⁔(Ꮡv, Ꮡa, Ꮡb, cond);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static ж<P521Element> Invert(this ж<P521Element> Ꮡe, ж<P521Element> Ꮡx) => fiat_package.Invert⁔(Ꮡe, Ꮡx);
+}
+// </MethodForwarders>

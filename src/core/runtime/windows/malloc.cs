@@ -623,11 +623,11 @@ internal static void mallocinit() {
         }
 
         for (nint i = 0x7f; i >= 0; i--) {
-            uintptr Δp = default;
+            uintptr p = default;
             switch (ᐧ) {
             case {} when raceenabled && GOARCH == "riscv64"u8 && vmaSize == 39: {
-                Δp = (uintptr)((uintptr)i << 28 | (uintptr)(uintptr)((uintptr)uintptrMask & (uintptr)(5100273664L)));
-                if (Δp >= (uintptr)((uintptr)uintptrMask & (uintptr)unchecked((nint)0x000f00000000L))) {
+                p = (uintptr)((uintptr)i << 28 | (uintptr)(uintptr)((uintptr)uintptrMask & (uintptr)(5100273664L)));
+                if (p >= (uintptr)((uintptr)uintptrMask & (uintptr)unchecked((nint)0x000f00000000L))) {
                     continue;
                 }
                 break;
@@ -636,27 +636,27 @@ internal static void mallocinit() {
                 // The TSAN runtime requires the heap
                 // to be in the range [0x00c000000000,
                 // 0x00e000000000).
-                Δp = (uintptr)((uintptr)i << 32 | (uintptr)(uintptr)((uintptr)uintptrMask & (uintptr)(824633720832L)));
-                if (Δp >= (uintptr)((uintptr)uintptrMask & (uintptr)unchecked((nint)0x00e000000000L))) {
+                p = (uintptr)((uintptr)i << 32 | (uintptr)(uintptr)((uintptr)uintptrMask & (uintptr)(824633720832L)));
+                if (p >= (uintptr)((uintptr)uintptrMask & (uintptr)unchecked((nint)0x00e000000000L))) {
                     continue;
                 }
                 break;
             }
             case {} when ᐧᐧ: {
                 var prefix = ((uintptr)((byte)(randHeapBasePrefix + (byte)i))).Lsh((int64)(randHeapAddrBits - 8));
-                Δp = (uintptr)(prefix | ((uintptr)(randHeapBase & randHeapBasePrefixMask)));
+                p = (uintptr)(prefix | ((uintptr)(randHeapBase & randHeapBasePrefixMask)));
                 break;
             }
             case {} when GOARCH == "arm64"u8 && GOOS == "ios"u8: {
-                Δp = (uintptr)((uintptr)i << 40 | (uintptr)(uintptr)((uintptr)uintptrMask & (uintptr)(5100273664L)));
+                p = (uintptr)((uintptr)i << 40 | (uintptr)(uintptr)((uintptr)uintptrMask & (uintptr)(5100273664L)));
                 break;
             }
             case {} when GOARCH == "arm64"u8: {
-                Δp = (uintptr)((uintptr)i << 40 | (uintptr)(uintptr)((uintptr)uintptrMask & (uintptr)(274877906944L)));
+                p = (uintptr)((uintptr)i << 40 | (uintptr)(uintptr)((uintptr)uintptrMask & (uintptr)(274877906944L)));
                 break;
             }
             case {} when GOARCH == "riscv64"u8 && vmaSize == 39: {
-                Δp = (uintptr)((uintptr)i << 32 | (uintptr)(uintptr)((uintptr)uintptrMask & (uintptr)(5100273664L)));
+                p = (uintptr)((uintptr)i << 32 | (uintptr)(uintptr)((uintptr)uintptrMask & (uintptr)(5100273664L)));
                 break;
             }
             case {} when GOOS == "aix"u8: {
@@ -665,11 +665,11 @@ internal static void mallocinit() {
                     // to avoid collisions with others mmaps done by non-go programs.
                     continue;
                 }
-                Δp = (uintptr)((uintptr)i << 40 | (uintptr)(uintptr)((uintptr)uintptrMask & (uintptr)(720575940379279360L)));
+                p = (uintptr)((uintptr)i << 40 | (uintptr)(uintptr)((uintptr)uintptrMask & (uintptr)(720575940379279360L)));
                 break;
             }
             default: {
-                Δp = (uintptr)((uintptr)i << 40 | (uintptr)(uintptr)((uintptr)uintptrMask & (uintptr)(824633720832L)));
+                p = (uintptr)((uintptr)i << 40 | (uintptr)(uintptr)((uintptr)uintptrMask & (uintptr)(824633720832L)));
                 break;
             }}
             // Switch to generating hints for user arenas if we've gone
@@ -679,8 +679,8 @@ internal static void mallocinit() {
             if ((!raceenabled && i > 0x3f) || (raceenabled && i > 0x5f)) {
                 hintList = Ꮡmheap_.ᏑuserArena.of(mheap_userArena.ᏑarenaHints);
             }
-            var hint = (ж<arenaHint>)(uintptr)(Ꮡmheap_.ᏑarenaHintAlloc.alloc());
-            hint.addr = Δp;
+            var hint = @unsafe.Pointer.To<arenaHint>(Ꮡmheap_.ᏑarenaHintAlloc.alloc());
+            hint.addr = p;
             (hint.next, hintList.ValueSlot) = (hintList.ValueSlot, hint);
         }
     } else {
@@ -702,7 +702,7 @@ internal static void mallocinit() {
         // heap reservation.
 
         uintptr arenaMetaSize = /* (1 << arenaBits) * unsafe.Sizeof(heapArena{}) */ unchecked((uintptr)293131517952);
-        var meta = (uintptr)(uintptr)sysReserve(nil, arenaMetaSize, heapReservationˢ);
+        var meta = (uintptr)sysReserve(nil, arenaMetaSize, heapReservationˢ);
         if (meta != 0) {
             Ꮡmheap_.ᏑheapArenaAlloc.init(meta, arenaMetaSize, true);
         }
@@ -723,14 +723,14 @@ internal static void mallocinit() {
         // buggy, as usual: it won't adjust the pointer
         // upward. So adjust it upward a little bit ourselves:
         // 1/4 MB to get away from the running binary image.
-        var Δp = firstmoduledata.end;
-        if (Δp < procBrk) {
-            Δp = procBrk;
+        var p = firstmoduledata.end;
+        if (p < procBrk) {
+            p = procBrk;
         }
-        if (mheap_.heapArenaAlloc.next <= Δp && Δp < mheap_.heapArenaAlloc.end) {
-            Δp = mheap_.heapArenaAlloc.end;
+        if (mheap_.heapArenaAlloc.next <= p && p < mheap_.heapArenaAlloc.end) {
+            p = mheap_.heapArenaAlloc.end;
         }
-        Δp = alignUp(Δp + ((uintptr)256 << 10), heapArenaBytes);
+        p = alignUp(p + ((uintptr)256 << 10), heapArenaBytes);
         // Because we're worried about fragmentation on
         // 32-bit, we try to make a large initial reservation.
         var arenaSizes = slice<uintptr>([
@@ -739,23 +739,23 @@ internal static void mallocinit() {
             (uintptr)128 << 20
         ]);
         foreach (var (_, arenaSize) in range(arenaSizes)) {
-            var (a, size) = sysReserveAligned((@unsafe.Pointer)Δp, arenaSize, heapArenaBytes, heapReservationˢ);
+            var (a, size) = sysReserveAligned((@unsafe.Pointer)p, arenaSize, heapArenaBytes, heapReservationˢ);
             if (a != nil) {
                 Ꮡmheap_.Ꮡarena.init((uintptr)a, size, false);
-                Δp = mheap_.arena.end; // For hint below
+                p = mheap_.arena.end; // For hint below
                 break;
             }
         }
-        var hint = (ж<arenaHint>)(uintptr)(Ꮡmheap_.ᏑarenaHintAlloc.alloc());
-        hint.addr = Δp;
+        var hint = @unsafe.Pointer.To<arenaHint>(Ꮡmheap_.ᏑarenaHintAlloc.alloc());
+        hint.addr = p;
         (hint.next, mheap_.arenaHints) = (mheap_.arenaHints, hint);
 
         // Place the hint for user arenas just after the large reservation.
         //
         // While this potentially competes with the hint above, in practice we probably
         // aren't going to be getting this far anyway on 32-bit platforms.
-        var userArenaHint = (ж<arenaHint>)(uintptr)(Ꮡmheap_.ᏑarenaHintAlloc.alloc());
-        userArenaHint.addr = Δp;
+        var userArenaHint = @unsafe.Pointer.To<arenaHint>(Ꮡmheap_.ᏑarenaHintAlloc.alloc());
+        userArenaHint.addr = p;
         (userArenaHint.next, mheap_.userArena.arenaHints) = (mheap_.userArena.arenaHints, userArenaHint);
     }
     // Initialize the memory limit here because the allocator is going to look at it
@@ -806,7 +806,7 @@ private static readonly @string outOfMemoryAllocatingˢ3ᵇ = "out of memory all
 // arenaList is the list the arena should be added to.
 //
 // h must be locked.
-internal static (@unsafe.Pointer v, uintptr size) sysAlloc(this ж<mheap> Ꮡh, uintptr n, ж<ж<arenaHint>> ᏑhintList, ж<slice<arenaIdx>> ᏑarenaList) {
+internal static (@unsafe.Pointer v, uintptr size) sysAlloc⁔(/*this*/ ж<mheap> Ꮡh, uintptr n, ж<ж<arenaHint>> ᏑhintList, ж<slice<arenaIdx>> ᏑarenaList) {
     @unsafe.Pointer v = default;
     uintptr size = default;
     ref var h = ref Ꮡh.DerefOrNull();
@@ -823,7 +823,7 @@ internal static (@unsafe.Pointer v, uintptr size) sysAlloc(this ж<mheap> Ꮡh, 
         //
         // Only do this if we're using the regular heap arena hints.
         // This behavior is only for the heap.
-        v = (uintptr)h.arena.alloc(n, heapArenaBytes, ᏑgcController.ᏑheapReleased, heapˢ);
+        v = h.arena.alloc(n, heapArenaBytes, ᏑgcController.ᏑheapReleased, heapˢ);
         if (v != nil) {
             size = n;
             goto mapped;
@@ -833,25 +833,25 @@ internal static (@unsafe.Pointer v, uintptr size) sysAlloc(this ж<mheap> Ꮡh, 
     // Try to grow the heap at a hint address.
     while (hintList != nil) {
         var hint = hintList;
-        var Δp = hint.addr;
+        var p = hint.addr;
         if (hint.down) {
-            Δp -= n;
+            p -= n;
         }
-        if (Δp + n < Δp) {
+        if (p + n < p) {
             // We can't use this, so don't ask.
             v = default;
-        } else if (arenaIndex(Δp + n - 1) >= (nuint)((arenaIdx)((nuint)1 << (int)(arenaBits)))) {
+        } else if (arenaIndex(p + n - 1) >= (nuint)((arenaIdx)((nuint)1 << (int)(arenaBits)))) {
             // Outside addressable heap. Can't use.
             v = default;
         } else {
-            v = (uintptr)sysReserve((@unsafe.Pointer)Δp, n, heapReservationˢ);
+            v = sysReserve((@unsafe.Pointer)p, n, heapReservationˢ);
         }
-        if (Δp == (uintptr)v) {
+        if (p == (uintptr)v) {
             // Success. Update the hint.
             if (!hint.down) {
-                Δp += n;
+                p += n;
             }
-            hint.addr = Δp;
+            hint.addr = p;
             size = n;
             break;
         }
@@ -886,10 +886,10 @@ internal static (@unsafe.Pointer v, uintptr size) sysAlloc(this ж<mheap> Ꮡh, 
         }
 
         // Create new hints for extending this region.
-        var hint = (ж<arenaHint>)(uintptr)(h.arenaHintAlloc.alloc());
+        var hint = @unsafe.Pointer.To<arenaHint>(h.arenaHintAlloc.alloc());
         (hint.addr, hint.down) = ((uintptr)v, true);
         (hint.next, mheap_.arenaHints) = (mheap_.arenaHints, hint);
-        hint = (ж<arenaHint>)(uintptr)(h.arenaHintAlloc.alloc());
+        hint = @unsafe.Pointer.To<arenaHint>(h.arenaHintAlloc.alloc());
         hint.addr = (uintptr)v + size;
         (hint.next, mheap_.arenaHints) = (mheap_.arenaHints, hint);
     }
@@ -897,18 +897,18 @@ internal static (@unsafe.Pointer v, uintptr size) sysAlloc(this ж<mheap> Ꮡh, 
     // Check for bad pointers or pointers we can't use.
     {
         @string bad = default;
-        var Δp = (uintptr)v;
-        if (Δp + size < Δp) {
+        var p = (uintptr)v;
+        if (p + size < p) {
             bad = regionExceedsUintptrˢ;
-        } else if (arenaIndex(Δp) >= (nuint)((arenaIdx)((nuint)1 << (int)(arenaBits)))) {
+        } else if (arenaIndex(p) >= (nuint)((arenaIdx)((nuint)1 << (int)(arenaBits)))) {
             bad = baseOutsideUsableAddressˢ;
-        } else if (arenaIndex(Δp + size - 1) >= (nuint)((arenaIdx)((nuint)1 << (int)(arenaBits)))) {
+        } else if (arenaIndex(p + size - 1) >= (nuint)((arenaIdx)((nuint)1 << (int)(arenaBits)))) {
             bad = endOutsideUsableAddressˢ;
         }
         if (bad != ""u8) {
             // This should be impossible on most architectures,
             // but it would be really confusing to debug.
-            print((@string)"runtime: memory allocated by OS [", (Δhex)(uint64)Δp, (@string)", ", (Δhex)(uint64)(Δp + size), (@string)") not in usable address space: ", bad, (@string)"\n");
+            print((@string)"runtime: memory allocated by OS [", (hex)(uint64)p, (@string)", ", (hex)(uint64)(p + size), (@string)") not in usable address space: ", bad, (@string)"\n");
             @throw(memoryReservationExceedsˢ);
         }
     }
@@ -925,7 +925,8 @@ mapped:
 
     // Create arena metadata.
     for (arenaIdx ri = arenaIndex((uintptr)v); ri <= arenaIndex((uintptr)v + size - 1); ri++) {
-        var l2 = h.arenas[ri.l1()];
+        var evalᴛ1 = ri.l1();
+        var l2 = h.arenas[evalᴛ1];
         if (l2 == nil) {
             // Allocate an L2 arena map.
             //
@@ -935,7 +936,7 @@ mapped:
             // is paged in is too expensive. Trying to account for the whole region means
             // that it will appear like an enormous memory overhead in statistics, even though
             // it is not.
-            l2 = (ж<array<ж<heapArena>>>)(uintptr)(sysAllocOS(/* unsafe.Sizeof(*l2) */ (uintptr)8388608, heapIndexˢ));
+            l2 = @unsafe.Pointer.To<array<ж<heapArena>>>(sysAllocOS(/* unsafe.Sizeof(*l2) */ (uintptr)8388608, heapIndexˢ));
             if (l2 == nil) {
                 @throw(outOfMemoryAllocatingˢ);
             }
@@ -951,9 +952,9 @@ mapped:
             @throw(arenaAlreadyInitializedˢ);
         }
         ж<heapArena> r = default;
-        r = (ж<heapArena>)(uintptr)(h.heapArenaAlloc.alloc(/* unsafe.Sizeof(*r) */ (uintptr)4368, goarch.PtrSize, Ꮡmemstats.ᏑgcMiscSys, heapMetadataˢ));
+        r = @unsafe.Pointer.To<heapArena>(h.heapArenaAlloc.alloc(/* unsafe.Sizeof(*r) */ (uintptr)4368, goarch.PtrSize, Ꮡmemstats.ᏑgcMiscSys, heapMetadataˢ));
         if (r == nil) {
-            r = (ж<heapArena>)(uintptr)(persistentalloc(/* unsafe.Sizeof(*r) */ (uintptr)4368, goarch.PtrSize, Ꮡmemstats.ᏑgcMiscSys));
+            r = @unsafe.Pointer.To<heapArena>(persistentalloc(/* unsafe.Sizeof(*r) */ (uintptr)4368, goarch.PtrSize, Ꮡmemstats.ᏑgcMiscSys));
             if (r == nil) {
                 @throw(outOfMemoryAllocatingˢ2);
             }
@@ -965,12 +966,12 @@ mapped:
             if (sizeΔ1 == 0) {
                 sizeΔ1 = physPageSize;
             }
-            var newArray = (ж<notInHeap>)(uintptr)(persistentalloc(sizeΔ1, goarch.PtrSize, Ꮡmemstats.ᏑgcMiscSys));
+            var newArray = @unsafe.Pointer.To<notInHeap>(persistentalloc(sizeΔ1, goarch.PtrSize, Ꮡmemstats.ᏑgcMiscSys));
             if (newArray == nil) {
                 @throw(outOfMemoryAllocatingˢ3);
             }
             var oldSlice = (arenaList);
-            (Ꮡ((arenaList)).Reinterpret<slice<arenaIdx>, notInHeapSlice>()).Value = new notInHeapSlice(newArray, len((arenaList)), (nint)(sizeΔ1 / (uintptr)goarch.PtrSize));
+            (ᏑarenaList.nilcheck().Reinterpret<slice<arenaIdx>, notInHeapSlice>()).Value = new notInHeapSlice(newArray, len((arenaList)), (nint)(sizeΔ1 / (uintptr)goarch.PtrSize));
             copy((arenaList), oldSlice);
             // Do not free the old backing array because
             // there may be concurrent readers. Since we
@@ -1008,7 +1009,7 @@ mapped:
 // Must be called on the system stack because it acquires the heap lock.
 //
 //go:systemstack
-internal static void enableMetadataHugePages(this ж<mheap> Ꮡh) {
+internal static void enableMetadataHugePages⁔(/*this*/ ж<mheap> Ꮡh) {
     ref var h = ref Ꮡh.DerefOrNull();
 
     // Enable huge pages for page structure.
@@ -1029,7 +1030,7 @@ internal static void enableMetadataHugePages(this ж<mheap> Ꮡh) {
     // N.B. The arenas L1 map is quite small on all platforms, so it's fine to
     // just iterate over the whole thing.
     foreach (var i in range(len(h.arenas))) {
-        var l2 = (ж<array<ж<heapArena>>>)(uintptr)(atomic.Loadp(@unsafe.Pointer.FromBox(Ꮡ(h.arenas, i))));
+        var l2 = @unsafe.Pointer.To<array<ж<heapArena>>>(atomic.Loadp(@unsafe.Pointer.FromBox(Ꮡ(h.arenas, i))));
         if (l2 == nil) {
             continue;
         }
@@ -1056,7 +1057,8 @@ internal static gclinkptr nextFreeFast(ж<mspan> Ꮡs) {
             s.allocCache.RshAssign((nuint)(theBit + 1));
             s.freeindex = freeidx;
             s.allocCount++;
-            return (gclinkptr)((uintptr)result * s.elemsize + s.@base());
+            var evalᴛ1 = s.@base();
+            return (gclinkptr)((uintptr)result * s.elemsize + evalᴛ1);
         }
     }
     return 0;
@@ -1079,7 +1081,7 @@ private static readonly @string sAllocCountSNelemsˢ2ᵇ = "s.allocCount > s.nel
 //
 // Must run in a non-preemptible context since otherwise the owner of
 // c could change.
-internal static (gclinkptr v, ж<mspan> s, bool checkGCTrigger) nextFree(this ref mcache c, spanClass spc) {
+internal static (gclinkptr v, ж<mspan> s, bool checkGCTrigger) nextFree⁔(/*this*/ ref mcache c, spanClass spc) {
     gclinkptr v = default;
     ж<mspan> s = default;
     bool checkGCTrigger = default;
@@ -1104,7 +1106,8 @@ internal static (gclinkptr v, ж<mspan> s, bool checkGCTrigger) nextFree(this re
         @throw(freeIndexIsNotValidˢ);
     }
 
-    v = (gclinkptr)((uintptr)freeIndex * s.elemsize + s.@base());
+    var evalᴛ1 = s.@base();
+    v = (gclinkptr)((uintptr)freeIndex * s.elemsize + evalᴛ1);
     s.allocCount++;
     if (s.allocCount > s.nelems) {
         println((@string)"s.allocCount=", s.allocCount, (@string)"s.nelems=", s.nelems);
@@ -1176,12 +1179,12 @@ internal static @unsafe.Pointer mallocgc(uintptr size, ж<_type> Ꮡtyp, bool ne
 
     if (sizeSpecializedMallocEnabled && heapBitsInSpan(size)) {
         if (Ꮡtyp == nil || !typ.Pointers()) {
-            return (uintptr)mallocNoScanTable[size](size, Ꮡtyp, needzero);
+            return mallocNoScanTable[size](size, Ꮡtyp, needzero);
         } else {
             if (!needzero) {
                 @throw(objectsWithPointersMustˢ);
             }
-            return (uintptr)mallocScanTable[size](size, Ꮡtyp, needzero);
+            return mallocScanTable[size](size, Ꮡtyp, needzero);
         }
     }
 
@@ -1192,7 +1195,7 @@ internal static @unsafe.Pointer mallocgc(uintptr size, ж<_type> Ꮡtyp, bool ne
 
     // Pre-malloc debug hooks.
     if (debug.malloc) {
-        @unsafe.Pointer xΔ1 = (uintptr)preMallocgcDebug(size, Ꮡtyp); if (xΔ1 != nil) {
+        @unsafe.Pointer xΔ1 = preMallocgcDebug(size, Ꮡtyp); if (xΔ1 != nil) {
             return xΔ1;
         }
     }
@@ -1276,7 +1279,7 @@ internal static @unsafe.Pointer mallocgc(uintptr size, ж<_type> Ꮡtyp, bool ne
         if (Ꮡtyp != nil && typ.Pointers() && !heapBitsInSpan(elemsize) && size <= (uintptr)(maxSmallSize - gc.MallocHeaderSize)) {
             frag -= gc.MallocHeaderSize;
         }
-        asanpoison((uintptr)@unsafe.Add(x, size - asanRZ), asanRZ);
+        asanpoison(@unsafe.Add(x, size - asanRZ), asanRZ);
         asanunpoison(x, size - asanRZ);
     }
     if (valgrindenabled) {
@@ -1310,7 +1313,8 @@ internal static (@unsafe.Pointer, uintptr) mallocgcTiny(uintptr size, ж<_type> 
         if ((~mp).mallocing != 0) {
             @throw(mallocDeadlockˢ);
         }
-        if ((~mp).gsignal == getg()) {
+        var evalᴛ1 = getg();
+        if ((~mp).gsignal == evalᴛ1) {
             @throw(mallocDuringSignalˢ);
         }
         if (Ꮡtyp != nil && typ.Pointers()) {
@@ -1383,8 +1387,8 @@ internal static (@unsafe.Pointer, uintptr) mallocgcTiny(uintptr size, ж<_type> 
         (v, span, checkGCTrigger) = c.nextFree(tinySpanClass);
     }
     @unsafe.Pointer x = (@unsafe.Pointer)(uintptr)v;
-    ((ж<array<uint64>>)(uintptr)(x)).Value[0] = 0; // Always zero
-    ((ж<array<uint64>>)(uintptr)(x)).Value[1] = 0;
+    @unsafe.Pointer.ElementRef<uint64>(x, 0, 2) = 0; // Always zero
+    @unsafe.Pointer.ElementRef<uint64>(x, 1, 2) = 0;
     // See if we need to replace the existing tiny block with the new one
     // based on amount of remaining free space.
     if (!raceenabled && (size < c.tinyoffset || c.tiny == 0)) {
@@ -1454,7 +1458,7 @@ internal static (@unsafe.Pointer, uintptr) mallocgcTiny(uintptr size, ж<_type> 
         // TODO: enable this padding for all allocations, not just
         // tinyalloc ones. It's tricky because of pointer maps.
         // Maybe just all noscan objects?
-        x = (uintptr)add(x, span.elemsize - size);
+        x = add(x, span.elemsize - size);
     }
     return (x, span.elemsize);
 }
@@ -1472,7 +1476,8 @@ internal static (@unsafe.Pointer, uintptr) mallocgcSmallNoscan(uintptr size, ж<
         if ((~mp).mallocing != 0) {
             @throw(mallocDeadlockˢ);
         }
-        if ((~mp).gsignal == getg()) {
+        var evalᴛ1 = getg();
+        if ((~mp).gsignal == evalᴛ1) {
             @throw(mallocDuringSignalˢ);
         }
         if (Ꮡtyp != nil && typ.Pointers()) {
@@ -1485,9 +1490,11 @@ internal static (@unsafe.Pointer, uintptr) mallocgcSmallNoscan(uintptr size, ж<
     var c = getMCache(ref (mp).DerefOrNull());
     uint8 sizeclass = default;
     if (size <= (uintptr)(gc.SmallSizeMax - 8)) {
-        sizeclass = gc.SizeToSizeClass8[divRoundUp(size, gc.SmallSizeDiv)];
+        var evalᴛ2 = divRoundUp(size, gc.SmallSizeDiv);
+        sizeclass = gc.SizeToSizeClass8[evalᴛ2];
     } else {
-        sizeclass = gc.SizeToSizeClass128[divRoundUp(size - (uintptr)gc.SmallSizeMax, gc.LargeSizeDiv)];
+        var evalᴛ3 = divRoundUp(size - (uintptr)gc.SmallSizeMax, gc.LargeSizeDiv);
+        sizeclass = gc.SizeToSizeClass128[evalᴛ3];
     }
     size = (uintptr)gc.SizeClassToSize[sizeclass];
     var spc = makeSpanClass(sizeclass, true);
@@ -1496,7 +1503,7 @@ internal static (@unsafe.Pointer, uintptr) mallocgcSmallNoscan(uintptr size, ж<
     // First, check for a reusable object.
     if (runtimeFreegcEnabled && c.hasReusableNoscan(spc)) {
         // We have a reusable object, use it.
-        @unsafe.Pointer xΔ1 = (uintptr)mallocgcSmallNoscanReuse(c, span, spc, size, needzero);
+        @unsafe.Pointer xΔ1 = mallocgcSmallNoscanReuse(c, span, spc, size, needzero);
         mp.Value.mallocing = 0;
         releasem(ref (mp).DerefOrNull());
         return (xΔ1, size);
@@ -1628,7 +1635,8 @@ internal static (@unsafe.Pointer, uintptr) mallocgcSmallScanNoHeader(uintptr siz
         if ((~mp).mallocing != 0) {
             @throw(mallocDeadlockˢ);
         }
-        if ((~mp).gsignal == getg()) {
+        var evalᴛ1 = getg();
+        if ((~mp).gsignal == evalᴛ1) {
             @throw(mallocDuringSignalˢ);
         }
         if (Ꮡtyp == nil || !typ.Pointers()) {
@@ -1642,7 +1650,8 @@ internal static (@unsafe.Pointer, uintptr) mallocgcSmallScanNoHeader(uintptr siz
 
     var checkGCTrigger = false;
     var c = getMCache(ref (mp).DerefOrNull());
-    var sizeclass = gc.SizeToSizeClass8[divRoundUp(size, gc.SmallSizeDiv)];
+    var evalᴛ2 = divRoundUp(size, gc.SmallSizeDiv);
+    var sizeclass = gc.SizeToSizeClass8[evalᴛ2];
     var spc = makeSpanClass(sizeclass, false);
     var span = c.alloc[spc];
     var v = nextFreeFast(span);
@@ -1658,7 +1667,8 @@ internal static (@unsafe.Pointer, uintptr) mallocgcSmallScanNoHeader(uintptr siz
         // on 64-bit platforms.
         c.scanAlloc += 8;
     } else {
-        c.scanAlloc += heapSetTypeNoHeader((uintptr)x, size, Ꮡtyp, span);
+        var evalᴛ3 = heapSetTypeNoHeader((uintptr)x, size, Ꮡtyp, span);
+        c.scanAlloc += evalᴛ3;
     }
     size = (uintptr)gc.SizeClassToSize[sizeclass];
 
@@ -1725,7 +1735,8 @@ internal static (@unsafe.Pointer, uintptr) mallocgcSmallScanHeader(uintptr size,
         if ((~mp).mallocing != 0) {
             @throw(mallocDeadlockˢ);
         }
-        if ((~mp).gsignal == getg()) {
+        var evalᴛ1 = getg();
+        if ((~mp).gsignal == evalᴛ1) {
             @throw(mallocDuringSignalˢ);
         }
         if (Ꮡtyp == nil || !typ.Pointers()) {
@@ -1742,9 +1753,11 @@ internal static (@unsafe.Pointer, uintptr) mallocgcSmallScanHeader(uintptr size,
     size += gc.MallocHeaderSize;
     uint8 sizeclass = default;
     if (size <= (uintptr)(gc.SmallSizeMax - 8)) {
-        sizeclass = gc.SizeToSizeClass8[divRoundUp(size, gc.SmallSizeDiv)];
+        var evalᴛ2 = divRoundUp(size, gc.SmallSizeDiv);
+        sizeclass = gc.SizeToSizeClass8[evalᴛ2];
     } else {
-        sizeclass = gc.SizeToSizeClass128[divRoundUp(size - (uintptr)gc.SmallSizeMax, gc.LargeSizeDiv)];
+        var evalᴛ3 = divRoundUp(size - (uintptr)gc.SmallSizeMax, gc.LargeSizeDiv);
+        sizeclass = gc.SizeToSizeClass128[evalᴛ3];
     }
     size = (uintptr)gc.SizeClassToSize[sizeclass];
     var spc = makeSpanClass(sizeclass, false);
@@ -1757,9 +1770,10 @@ internal static (@unsafe.Pointer, uintptr) mallocgcSmallScanHeader(uintptr size,
     if (span.needzero != 0) {
         memclrNoHeapPointers(x, size);
     }
-    var header = (ж<ж<_type>>)(uintptr)(x);
-    x = (uintptr)add(x, gc.MallocHeaderSize);
-    c.scanAlloc += heapSetTypeSmallHeader((uintptr)x, size - (uintptr)gc.MallocHeaderSize, Ꮡtyp, header, span);
+    var header = @unsafe.Pointer.To<ж<_type>>(x);
+    x = add(x, gc.MallocHeaderSize);
+    var evalᴛ4 = heapSetTypeSmallHeader((uintptr)x, size - (uintptr)gc.MallocHeaderSize, Ꮡtyp, header, span);
+    c.scanAlloc += evalᴛ4;
 
     // Ensure that the stores above that initialize x to
     // type-safe memory and set the heap bits occur before
@@ -1820,7 +1834,8 @@ internal static (@unsafe.Pointer, uintptr) mallocgcLarge(uintptr size, ж<_type>
         if ((~mp).mallocing != 0) {
             @throw(mallocDeadlockˢ);
         }
-        if ((~mp).gsignal == getg()) {
+        var evalᴛ1 = getg();
+        if ((~mp).gsignal == evalᴛ1) {
             @throw(mallocDuringSignalˢ);
         }
     }
@@ -1903,7 +1918,9 @@ internal static (@unsafe.Pointer, uintptr) mallocgcLarge(uintptr size, ж<_type>
     mp = acquirem();
     if (Ꮡtyp != nil && typ.Pointers()) {
         // Finish storing the type information, now that we're certain the memory is zeroed.
-        getMCache(ref (mp).DerefOrNull()).scanAlloc += heapSetTypeLarge((uintptr)x, size, Ꮡtyp, span);
+        var evalᴛ2 = getMCache(ref (mp).DerefOrNull());
+        var evalᴛ3 = heapSetTypeLarge((uintptr)x, size, Ꮡtyp, span);
+        evalᴛ2.scanAlloc += evalᴛ3;
     }
     // Publish the object again, now with zeroed memory and initialized type information.
     //
@@ -1936,7 +1953,7 @@ internal static @unsafe.Pointer preMallocgcDebug(uintptr size, ж<_type> typ) {
                 align = 1;
             }
         }
-        return (uintptr)persistentalloc(size, align, Ꮡmemstats.Ꮡother_sys);
+        return persistentalloc(size, align, Ꮡmemstats.Ꮡother_sys);
     }
     if (inittrace.active && inittrace.id == (~getg()).goid) {
         // Init functions are executed sequentially in a single goroutine.
@@ -1952,10 +1969,10 @@ internal static void postMallocgcDebug(@unsafe.Pointer x, uintptr elemsize, ж<_
     }
 
     if (traceAllocFreeEnabled()) {
-        var Δtrace = traceAcquire();
-        if (Δtrace.ok()) {
-            Δtrace.HeapObjectAlloc((uintptr)x, typ);
-            traceRelease(Δtrace);
+        var trace = traceAcquire();
+        if (trace.ok()) {
+            trace.HeapObjectAlloc((uintptr)x, typ);
+            traceRelease(trace);
         }
     }
 
@@ -2089,7 +2106,8 @@ internal static bool freegc(@unsafe.Pointer ptr, uintptr size, bool noscan) {
     if ((~mp).mallocing != 0) {
         @throw(freegcDeadlockˢ);
     }
-    if ((~mp).gsignal == getg()) {
+    var evalᴛ1 = getg();
+    if ((~mp).gsignal == evalᴛ1) {
         @throw(freegcDuringSignalˢ);
     }
     mp.Value.mallocing = 1;
@@ -2150,9 +2168,11 @@ internal static bool freegc(@unsafe.Pointer ptr, uintptr size, bool noscan) {
     // sizeclass here matches what's in span found via spanOf(ptr) or findObject(ptr).
     uint8 sizeclass = default;
     if (size <= (uintptr)(gc.SmallSizeMax - 8)) {
-        sizeclass = gc.SizeToSizeClass8[divRoundUp(size, gc.SmallSizeDiv)];
+        var evalᴛ2 = divRoundUp(size, gc.SmallSizeDiv);
+        sizeclass = gc.SizeToSizeClass8[evalᴛ2];
     } else {
-        sizeclass = gc.SizeToSizeClass128[divRoundUp(size - (uintptr)gc.SmallSizeMax, gc.LargeSizeDiv)];
+        var evalᴛ3 = divRoundUp(size - (uintptr)gc.SmallSizeMax, gc.LargeSizeDiv);
+        sizeclass = gc.SizeToSizeClass128[evalᴛ3];
     }
 
     var spc = makeSpanClass(sizeclass, noscan);
@@ -2160,9 +2180,9 @@ internal static bool freegc(@unsafe.Pointer ptr, uintptr size, bool noscan) {
 
     if (debugReusableLog) {
         if (s.@base() <= (uintptr)v && (uintptr)v < s.limit) {
-            println((@string)"freegc [in mcache]:", (Δhex)(uint64)(uintptr)v, (@string)"sweepgen:", mheap_.sweepgen, (@string)"writeBarrier.enabled:", writeBarrier.enabled);
+            println((@string)"freegc [in mcache]:", (hex)(uint64)(uintptr)v, (@string)"sweepgen:", mheap_.sweepgen, (@string)"writeBarrier.enabled:", writeBarrier.enabled);
         } else {
-            println((@string)"freegc [NOT in mcache]:", (Δhex)(uint64)(uintptr)v, (@string)"sweepgen:", mheap_.sweepgen, (@string)"writeBarrier.enabled:", writeBarrier.enabled);
+            println((@string)"freegc [NOT in mcache]:", (hex)(uint64)(uintptr)v, (@string)"sweepgen:", mheap_.sweepgen, (@string)"writeBarrier.enabled:", writeBarrier.enabled);
         }
     }
 
@@ -2188,7 +2208,7 @@ private static readonly @string nextReusableNoScanNilˢᵇ = "nextReusableNoScan
 
 // nextReusableNoScan returns the next reusable object for a noscan span,
 // or 0 if no reusable object is found.
-internal static (gclinkptr, ж<mspan>) nextReusableNoScan(this ref mcache c, ж<mspan> Ꮡs, spanClass spc) {
+internal static (gclinkptr, ж<mspan>) nextReusableNoScan⁔(/*this*/ ref mcache c, ж<mspan> Ꮡs, spanClass spc) {
     ref var s = ref Ꮡs.DerefOrNull();
 
     if (!runtimeFreegcEnabled) {
@@ -2203,7 +2223,7 @@ internal static (gclinkptr, ж<mspan>) nextReusableNoScan(this ref mcache c, ж<
     c.reusableNoscan[spc] = v.ptr().next;
 
     if (debugReusableLog) {
-        println((@string)"reusing from ptr free list:", (Δhex)(uint64)v, (@string)"sweepgen:", mheap_.sweepgen, (@string)"writeBarrier.enabled:", writeBarrier.enabled);
+        println((@string)"reusing from ptr free list:", (hex)(uint64)v, (@string)"sweepgen:", mheap_.sweepgen, (@string)"writeBarrier.enabled:", writeBarrier.enabled);
     }
     if (doubleCheckReusable) {
         doubleCheckNextReusable(v); // debug only sanity check
@@ -2256,7 +2276,7 @@ internal static void doubleCheckNextReusable(gclinkptr v) {
         @throw(nextReusableSpanIsNotInˢ2);
     }
     if (span.objBase((uintptr)v) != (uintptr)v) {
-        print((@string)"nextReusable: v=", (Δhex)(uint64)v, (@string)" base=", (Δhex)(uint64)span.objBase((uintptr)v), (@string)"\n");
+        print((@string)"nextReusable: v=", (hex)(uint64)v, (@string)" base=", (hex)(uint64)span.objBase((uintptr)v), (@string)"\n");
         @throw(nextReusableVIsNonBaseˢ);
     }
     if (span.isFree(objIndex)) {
@@ -2315,12 +2335,12 @@ internal static void memclrNoHeapPointersChunked(uintptr size, @unsafe.Pointer x
 internal static @unsafe.Pointer newobject(ж<_type> Ꮡtyp) {
     ref var typ = ref Ꮡtyp.DerefOrNull();
 
-    return (uintptr)mallocgc(typ.Size_, Ꮡtyp, true);
+    return mallocgc(typ.Size_, Ꮡtyp, true);
 }
 
 //go:linkname maps_newobject internal/runtime/maps.newobject
 internal static @unsafe.Pointer maps_newobject(ж<_type> typ) {
-    return (uintptr)newobject(typ);
+    return newobject(typ);
 }
 
 // reflect_unsafe_New is meant for package reflect,
@@ -2338,14 +2358,14 @@ internal static @unsafe.Pointer maps_newobject(ж<_type> typ) {
 internal static @unsafe.Pointer reflect_unsafe_New(ж<_type> Ꮡtyp) {
     ref var typ = ref Ꮡtyp.DerefOrNull();
 
-    return (uintptr)mallocgc(typ.Size_, Ꮡtyp, true);
+    return mallocgc(typ.Size_, Ꮡtyp, true);
 }
 
 //go:linkname reflectlite_unsafe_New internal/reflectlite.unsafe_New
 internal static @unsafe.Pointer reflectlite_unsafe_New(ж<_type> Ꮡtyp) {
     ref var typ = ref Ꮡtyp.DerefOrNull();
 
-    return (uintptr)mallocgc(typ.Size_, Ꮡtyp, true);
+    return mallocgc(typ.Size_, Ꮡtyp, true);
 }
 
 // newarray allocates an array of n elements of type typ.
@@ -2365,13 +2385,13 @@ internal static @unsafe.Pointer newarray(ж<_type> Ꮡtyp, nint n) {
     ref var typ = ref Ꮡtyp.DerefOrNull();
 
     if (n == 1) {
-        return (uintptr)mallocgc(typ.Size_, Ꮡtyp, true);
+        return mallocgc(typ.Size_, Ꮡtyp, true);
     }
     var (mem, overflow) = Δmath.MulUintptr(typ.Size_, (uintptr)n);
     if (overflow || mem > maxAlloc || n < 0) {
         throw panic(((plainError)(@string)runtimeAllocationSizeOutˢ));
     }
-    return (uintptr)mallocgc(mem, Ꮡtyp, true);
+    return mallocgc(mem, Ꮡtyp, true);
 }
 
 // reflect_unsafe_NewArray is meant for package reflect,
@@ -2390,12 +2410,12 @@ internal static @unsafe.Pointer newarray(ж<_type> Ꮡtyp, nint n) {
 //
 //go:linkname reflect_unsafe_NewArray reflect.unsafe_NewArray
 internal static @unsafe.Pointer reflect_unsafe_NewArray(ж<_type> typ, nint n) {
-    return (uintptr)newarray(typ, n);
+    return newarray(typ, n);
 }
 
 //go:linkname maps_newarray internal/runtime/maps.newarray
 internal static @unsafe.Pointer maps_newarray(ж<_type> typ, nint n) {
-    return (uintptr)newarray(typ, n);
+    return newarray(typ, n);
 }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
@@ -2503,11 +2523,11 @@ internal static ref ж<notInHeap> persistentChunks => ref ((StaticBox<ж<notInHe
 //
 //go:nosplit
 internal static @unsafe.Pointer persistentalloc(uintptr size, uintptr align, ж<sysMemStat> sysStat) {
-    ref var Δp = ref heap<ж<notInHeap>>(out var Ꮡp);
-    systemstack(() => {
+    ref var p = ref heap<ж<notInHeap>>(out var Ꮡp);
+    systemstack([GoFunc("persistentalloc.func1")] () => {
         Ꮡp.ValueSlot = persistentalloc1(size, align, sysStat);
     });
-    return @unsafe.Pointer.FromPinnedBox(Δp);
+    return @unsafe.Pointer.FromPinnedBox(p);
 }
 
 // go2cs generated this placeholder — func persistentalloc1 is hand-converted with managed semantics in the package's *_impl.cs ([module: GoManualConversion])
@@ -2526,7 +2546,7 @@ partial struct linearAlloc {
     internal bool mapMemory; // transition memory from Reserved to Ready if true
 }
 
-internal static void init(this ref linearAlloc l, uintptr @base, uintptr size, bool mapMemory) {
+internal static void init⁔(/*this*/ ref linearAlloc l, uintptr @base, uintptr size, bool mapMemory) {
     if (@base + size < @base) {
         // Chop off the last byte. The runtime isn't prepared
         // to deal with situations where the bounds could overflow.
@@ -2539,12 +2559,12 @@ internal static void init(this ref linearAlloc l, uintptr @base, uintptr size, b
     l.mapMemory = mapMemory;
 }
 
-internal static @unsafe.Pointer alloc(this ref linearAlloc l, uintptr size, uintptr align, ж<sysMemStat> sysStat, @string vmaName) {
-    var Δp = alignUp(l.next, align);
-    if (Δp + size > l.end) {
+internal static @unsafe.Pointer alloc⁔(/*this*/ ref linearAlloc l, uintptr size, uintptr align, ж<sysMemStat> sysStat, @string vmaName) {
+    var p = alignUp(l.next, align);
+    if (p + size > l.end) {
         return default;
     }
-    l.next = Δp + size;
+    l.next = p + size;
     var pEnd = alignUp(l.next - 1, physPageSize); if (pEnd > l.mapped) {
         if (l.mapMemory) {
             // Transition from Reserved to Prepared to Ready.
@@ -2554,7 +2574,7 @@ internal static @unsafe.Pointer alloc(this ref linearAlloc l, uintptr size, uint
         }
         l.mapped = pEnd;
     }
-    return (@unsafe.Pointer)Δp;
+    return (@unsafe.Pointer)p;
 }
 
 // notInHeap is off-heap memory allocated by a lower-level allocator
@@ -2569,10 +2589,8 @@ partial struct notInHeap {
     internal sys.NotInHeap _;
 }
 
-internal static ж<notInHeap> add(this ж<notInHeap> Ꮡp, uintptr bytes) {
-    ref var Δp = ref Ꮡp.DerefOrNull();
-
-    return (ж<notInHeap>)(uintptr)((@unsafe.Pointer)((uintptr)(uintptr)@unsafe.Pointer.FromRef(ref Δp) + bytes));
+internal static ж<notInHeap> add⁔(/*this*/ ж<notInHeap> Ꮡp, uintptr bytes) {
+    return @unsafe.Pointer.To<notInHeap>(@unsafe.Add(@unsafe.Pointer.FromPinnedBox(Ꮡp), bytes));
 }
 
 // redZoneSize computes the size of the redzone for a given allocation.

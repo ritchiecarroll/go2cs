@@ -26,9 +26,9 @@ partial struct dirsᴛ1 /*dyn*/ {
     internal time.Time stamp;
 }
 internal static slice<dirsᴛ1> dirs = slice<dirsᴛ1>([
-    new("", time.Date(2021, time.February, 3, 4, 5, 6, 0, time.ΔUTC)),
-    new("LongDirectoryNameWellBeyondEightDotThree", time.Date(2021, time.February, 3, 5, 6, 7, 0, time.ΔUTC)),
-    new("ÜnicödeDir", time.Date(2021, time.February, 3, 6, 7, 8, 0, time.ΔUTC))
+    new("", time.Date(2021, time.February, 3, 4, 5, 6, 0, time.UTC)),
+    new("LongDirectoryNameWellBeyondEightDotThree", time.Date(2021, time.February, 3, 5, 6, 7, 0, time.UTC)),
+    new("ÜnicödeDir", time.Date(2021, time.February, 3, 6, 7, 8, 0, time.UTC))
 ]);
 
 partial struct filesᴛ1 /*dyn*/ {
@@ -37,12 +37,12 @@ partial struct filesᴛ1 /*dyn*/ {
     internal time.Time stamp;
 }
 internal static slice<filesᴛ1> files = slice<filesᴛ1>([
-    new("ReadMe.txt", 7, time.Date(2022, time.March, 4, 5, 6, 7, 0, time.ΔUTC)),
-    new("LongDirectoryNameWellBeyondEightDotThree\\Payload.bin", 300, time.Date(2023, time.April, 5, 6, 7, 8, 0, time.ΔUTC)),
-    new("ÜnicödeDir\\Inner.dat", 65, time.Date(2024, time.May, 6, 7, 8, 9, 0, time.ΔUTC))
+    new("ReadMe.txt", 7, time.Date(2022, time.March, 4, 5, 6, 7, 0, time.UTC)),
+    new("LongDirectoryNameWellBeyondEightDotThree\\Payload.bin", 300, time.Date(2023, time.April, 5, 6, 7, 8, 0, time.UTC)),
+    new("ÜnicödeDir\\Inner.dat", 65, time.Date(2024, time.May, 6, 7, 8, 9, 0, time.UTC))
 ]);
 
-internal static void Main() {
+internal static void main() {
     @string root = filepath.Join(os.TempDir(), fmt.Sprintf("go2cs_findfirstfile_%d"u8, os.Getpid()));
     os.RemoveAll(root);
 
@@ -142,7 +142,7 @@ internal static slice<entry> enumerate(@string dir) {
         }
 
         var outʗ1 = @out;
-        sort.Slice(@out, (nint i, nint j) => outʗ1[i].name < outʗ1[j].name);
+        sort.Slice(@out, [GoFunc("enumerate.func1")] (nint i, nint j) => outʗ1[i].name < outʗ1[j].name);
         return @out;
     }
     catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
@@ -182,12 +182,14 @@ internal static (entry, bool) toEntry(ж<syscall.Win32finddata> Ꮡdata) {
     if (name == "."u8 || name == ".."u8) {
         return (new entry(), false);
     }
+    var evalᴛ1 = altName(ref (Ꮡdata).DerefOrNull());
+    var evalᴛ2 = data.LastWriteTime.Nanoseconds();
     return (new entry(
         name: name,
-        alt: altName(ref (Ꮡdata).DerefOrNull()),
+        alt: evalᴛ1,
         isDir: (data.FileAttributes & (uint32)syscall.FILE_ATTRIBUTE_DIRECTORY) != 0,
         size: data.FileSizeLow,
-        mtime: data.LastWriteTime.Nanoseconds()
+        mtime: evalᴛ2
     ), true);
 }
 

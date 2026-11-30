@@ -4,17 +4,16 @@ using fmt = fmt_package;
 
 partial class main_package {
 
-internal static array<@string> words = new @string[]{"alpha", "beta", "gamma"}.array();
+internal static array<@string> words = array<@string>(["alpha", "beta", "gamma"]);
 
 internal static UntypedInt one => 1;
 
 internal static @string classify(@string s) {
-    var exprᴛ1 = s;
     switch (ᐧ) {
-    case {} when exprᴛ1 == words[0] || exprᴛ1 == words[2]: {
+    case {} when s == words[0] || s == words[2]: {
         return "ends";
     }
-    case {} when exprᴛ1 == words[one]: {
+    case {} when s == words[one]: {
         return "middle";
     }
     default: {
@@ -23,7 +22,7 @@ internal static @string classify(@string s) {
 
 }
 
-internal static void Main() {
+internal static void main() {
     fmt.Println(classify("alpha"));
     fmt.Println(classify("beta"));
     fmt.Println(classify("gamma"));

@@ -22,7 +22,7 @@ partial class types_package {
 // type. context describes the context in which the assignment takes place.
 // Use T == nil to indicate assignment to an untyped blank identifier.
 // If the assignment check fails, x.mode is set to invalid.
-internal static void assignment(this ж<Checker> Ꮡcheck, ж<operand> Ꮡx, ΔType T, @string context) {
+internal static void assignment⁔(/*this*/ ж<Checker> Ꮡcheck, ж<operand> Ꮡx, Type T, @string context) {
     ref var check = ref Ꮡcheck.DerefOrNull();
     ref var x = ref Ꮡx.DerefOrNull();
 
@@ -108,7 +108,7 @@ internal static void assignment(this ж<Checker> Ꮡcheck, ж<operand> Ꮡx, ΔT
     // x.typ is typed
 
     // A generic (non-instantiated) function value cannot be assigned to a variable.
-    var (sig, _) = x.typ.Underlying()._<ж<ΔSignature>>(ᐧ); if (sig != nil && sig.TypeParams().Len() > 0) {
+    var (sig, _) = x.typ.Underlying()._<ж<Signature>>(ᐧ); if (sig != nil && sig.TypeParams().Len() > 0) {
         Ꮡcheck.errorf(new operandжpositioner(Ꮡx), WrongTypeArgCount, "cannot use generic function %s without instantiation in %s", Ꮡx.OrTypedNil(), context);
         x.mode = invalid;
         return;
@@ -138,13 +138,13 @@ internal static void assignment(this ж<Checker> Ꮡcheck, ж<operand> Ꮡx, ΔT
 internal static ref readonly @string constantDeclarationˢ => ref constantDeclarationˢᵇ;
 private static readonly @string constantDeclarationˢᵇ = "constant declaration"u8;
 
-internal static void initConst(this ж<Checker> Ꮡcheck, ж<Const> Ꮡlhs, ж<operand> Ꮡx) {
+internal static void initConst⁔(/*this*/ ж<Checker> Ꮡcheck, ж<Const> Ꮡlhs, ж<operand> Ꮡx) {
     ref var lhs = ref Ꮡlhs.DerefOrNull();
     ref var x = ref Ꮡx.DerefOrNull();
 
     if (x.mode == invalid || !isValid(x.typ) || !isValid(lhs.typ)) {
         if (lhs.typ == nil) {
-            lhs.typ = new BasicжΔType(Typ[Invalid]);
+            lhs.typ = new BasicжType(Typ[Invalid]);
         }
         return;
     }
@@ -153,7 +153,7 @@ internal static void initConst(this ж<Checker> Ꮡcheck, ж<Const> Ꮡlhs, ж<o
     if (x.mode != constant_) {
         Ꮡcheck.errorf(new operandжpositioner(Ꮡx), InvalidConstInit, "%s is not constant", Ꮡx.OrTypedNil());
         if (lhs.typ == nil) {
-            lhs.typ = new BasicжΔType(Typ[Invalid]);
+            lhs.typ = new BasicжType(Typ[Invalid]);
         }
         return;
     }
@@ -176,13 +176,13 @@ internal static void initConst(this ж<Checker> Ꮡcheck, ж<Const> Ꮡlhs, ж<o
 // If lhs doesn't have a type yet, it is given the type of x,
 // or Typ[Invalid] in case of an error.
 // If the initialization check fails, x.mode is set to invalid.
-internal static void initVar(this ж<Checker> Ꮡcheck, ж<Var> Ꮡlhs, ж<operand> Ꮡx, @string context) {
+internal static void initVar⁔(/*this*/ ж<Checker> Ꮡcheck, ж<Var> Ꮡlhs, ж<operand> Ꮡx, @string context) {
     ref var lhs = ref Ꮡlhs.DerefOrNull();
     ref var x = ref Ꮡx.DerefOrNull();
 
     if (x.mode == invalid || !isValid(x.typ) || !isValid(lhs.typ)) {
         if (lhs.typ == nil) {
-            lhs.typ = new BasicжΔType(Typ[Invalid]);
+            lhs.typ = new BasicжType(Typ[Invalid]);
         }
         x.mode = invalid;
         return;
@@ -195,7 +195,7 @@ internal static void initVar(this ж<Checker> Ꮡcheck, ж<Var> Ꮡlhs, ж<opera
             // convert untyped types to default types
             if (AreEqual(typ, Typ[UntypedNil])) {
                 Ꮡcheck.errorf(new operandжpositioner(Ꮡx), UntypedNilUse, "use of untyped nil in %s", context);
-                lhs.typ = new BasicжΔType(Typ[Invalid]);
+                lhs.typ = new BasicжType(Typ[Invalid]);
                 x.mode = invalid;
                 return;
             }
@@ -211,7 +211,7 @@ internal static void initVar(this ж<Checker> Ꮡcheck, ж<Var> Ꮡlhs, ж<opera
 // lhsVar takes care of not counting a lhs identifier as a "use" of
 // that identifier. The result is nil if it is the blank identifier,
 // and Typ[Invalid] if it is an invalid lhs expression.
-internal static ΔType lhsVar(this ж<Checker> Ꮡcheck, ast.Expr lhs) {
+internal static Type lhsVar⁔(/*this*/ ж<Checker> Ꮡcheck, ast.Expr lhs) {
     ref var check = ref Ꮡcheck.DerefOrNull();
 
     // Determine if the lhs is a (possibly parenthesized) identifier.
@@ -248,14 +248,14 @@ internal static ΔType lhsVar(this ж<Checker> Ꮡcheck, ast.Expr lhs) {
     }
 
     if (x.mode == invalid || !isValid(x.typ)) {
-        return new BasicжΔType(Typ[Invalid]);
+        return new BasicжType(Typ[Invalid]);
     }
 
     // spec: "Each left-hand side operand must be addressable, a map index
     // expression, or the blank identifier. Operands may be parenthesized."
     switch (x.mode) {
     case var ᴛ when ᴛ == invalid: {
-        return new BasicжΔType(Typ[Invalid]);
+        return new BasicжType(Typ[Invalid]);
     }
     case var ᴛ when ᴛ == variable || ᴛ == mapindex: {
         // ok
@@ -267,11 +267,11 @@ internal static ΔType lhsVar(this ж<Checker> Ꮡcheck, ast.Expr lhs) {
             Ꮡcheck.expr(nil, Ꮡop, sel.X);
             if (op.mode == mapindex) {
                 Ꮡcheck.errorf(new operandжpositioner(Ꮡx), UnaddressableFieldAssign, "cannot assign to struct field %s in map", ExprString(x.expr));
-                return new BasicжΔType(Typ[Invalid]);
+                return new BasicжType(Typ[Invalid]);
             }
         }
         Ꮡcheck.errorf(new operandжpositioner(Ꮡx), UnassignableOperand, "cannot assign to %s (neither addressable nor a map index expression)", x.expr);
-        return new BasicжΔType(Typ[Invalid]);
+        return new BasicжType(Typ[Invalid]);
     }}
 
     return x.typ;
@@ -284,7 +284,7 @@ private static readonly @string assignmentToIdentifierˢᵇ = "assignment to _ i
 // assignVar checks the assignment lhs = rhs (if x == nil), or lhs = x (if x != nil).
 // If x != nil, it must be the evaluation of rhs (and rhs will be ignored).
 // If the assignment check fails and x != nil, x.mode is set to invalid.
-internal static void assignVar(this ж<Checker> Ꮡcheck, ast.Expr lhs, ast.Expr rhs, ж<operand> Ꮡx, @string context) {
+internal static void assignVar⁔(/*this*/ ж<Checker> Ꮡcheck, ast.Expr lhs, ast.Expr rhs, ж<operand> Ꮡx, @string context) {
     ref var x = ref Ꮡx.DerefOrNull();
 
     var T = Ꮡcheck.lhsVar(lhs); // nil if lhs is _
@@ -301,7 +301,7 @@ internal static void assignVar(this ж<Checker> Ꮡcheck, ast.Expr lhs, ast.Expr
         ж<target> target = default;
         // avoid calling ExprString if not needed
         if (T != nil) {
-            var (_, ok) = T.Underlying()._<ж<ΔSignature>>(ᐧ); if (ok) {
+            var (_, ok) = T.Underlying()._<ж<Signature>>(ᐧ); if (ok) {
                 target = newTarget(T, ExprString(lhs));
             }
         }
@@ -316,26 +316,26 @@ internal static void assignVar(this ж<Checker> Ꮡcheck, ast.Expr lhs, ast.Expr
 }
 
 // operandTypes returns the list of types for the given operands.
-internal static slice<ΔType> /*res*/ operandTypes(slice<ж<operand>> list) {
-    slice<ΔType> res = default;
-    var resᴷ = new stackAppend<ΔType>(moves: true);
+internal static slice<Type> /*res*/ operandTypes(slice<ж<operand>> list) {
+    slice<Type> res = default;
+    var resᴷ = new stackAppend<Type>(moves: true);
 
     foreach (var (_, x) in range(list)) {
         res = append(resᴷ, res, x.typ);
     }
-    res = move2heap(resᴷ, res);
+    res = builtin.move2heap(resᴷ, res);
     return res;
 }
 
 // varTypes returns the list of types for the given variables.
-internal static slice<ΔType> /*res*/ varTypes(slice<ж<Var>> list) {
-    slice<ΔType> res = default;
-    var resᴷ = new stackAppend<ΔType>(moves: true);
+internal static slice<Type> /*res*/ varTypes(slice<ж<Var>> list) {
+    slice<Type> res = default;
+    var resᴷ = new stackAppend<Type>(moves: true);
 
     foreach (var (_, x) in range(list)) {
         res = append(resᴷ, res, x.typ);
     }
-    res = move2heap(resᴷ, res);
+    res = builtin.move2heap(resᴷ, res);
     return res;
 }
 
@@ -354,7 +354,7 @@ private static readonly @string untypedˢᵇ = "untyped "u8;
 // If hasDots is set, the last argument string is of the form "T..."
 // where T is the last type.
 // Only one of variadic and hasDots may be set.
-internal static @string typesSummary(this ж<Checker> Ꮡcheck, slice<ΔType> list, bool variadic, bool hasDots) {
+internal static @string typesSummary⁔(/*this*/ ж<Checker> Ꮡcheck, slice<Type> list, bool variadic, bool hasDots) {
     var resᴷ = new stackAppend<@string>();
 
     assert(!(variadic && hasDots));
@@ -418,7 +418,7 @@ private static readonly @string variableˢᵇ = "variable"u8;
 internal static ref readonly @string valueˢ => ref valueˢᵇ;
 private static readonly @string valueˢᵇ = "value"u8;
 
-internal static void assignError(this ж<Checker> Ꮡcheck, slice<ast.Expr> rhs, nint l, nint r) {
+internal static void assignError⁔(/*this*/ ж<Checker> Ꮡcheck, slice<ast.Expr> rhs, nint l, nint r) {
     @string vars = measure(l, variableˢ);
     @string vals = measure(r, valueˢ);
     var rhs0 = rhs[0];
@@ -438,7 +438,7 @@ private static readonly @string notEnoughˢᵇ = "not enough"u8;
 internal static ref readonly @string tooManyˢ => ref tooManyˢᵇ;
 private static readonly @string tooManyˢᵇ = "too many"u8;
 
-internal static void returnError(this ж<Checker> Ꮡcheck, positioner at, slice<ж<Var>> lhs, slice<ж<operand>> rhs) {
+internal static void returnError⁔(/*this*/ ж<Checker> Ꮡcheck, positioner at, slice<ж<Var>> lhs, slice<ж<operand>> rhs) {
     nint l = len(lhs);
     nint r = len(rhs);
     @string qualifier = notEnoughˢ;
@@ -450,8 +450,12 @@ internal static void returnError(this ж<Checker> Ꮡcheck, positioner at, slice
     }
     var err = Ꮡcheck.newError(WrongResultCount);
     err.addf(at, "%s return values", qualifier);
-    err.addf(noposn, "have %s", Ꮡcheck.typesSummary(operandTypes(rhs), false, false));
-    err.addf(noposn, "want %s", Ꮡcheck.typesSummary(varTypes(lhs), false, false));
+    var evalᴛ1 = operandTypes(rhs);
+    var evalᴛ2 = Ꮡcheck.typesSummary(evalᴛ1, false, false);
+    err.addf(noposn, "have %s", evalᴛ2);
+    var evalᴛ3 = varTypes(lhs);
+    var evalᴛ4 = Ꮡcheck.typesSummary(evalᴛ3, false, false);
+    err.addf(noposn, "want %s", evalᴛ4);
     err.report();
 }
 
@@ -467,7 +471,7 @@ private static readonly @string resultVariableˢᵇ = "result variable"u8;
 // to variables lhs.
 // If returnStmt is non-nil, initVars type-checks the implicit assignment
 // of result expressions orig_rhs to function result parameters lhs.
-internal static void initVars(this ж<Checker> Ꮡcheck, slice<ж<Var>> lhs, slice<ast.Expr> orig_rhs, ast.Stmt returnStmt) {
+internal static void initVars⁔(/*this*/ ж<Checker> Ꮡcheck, slice<ж<Var>> lhs, slice<ast.Expr> orig_rhs, ast.Stmt returnStmt) {
     ref var check = ref Ꮡcheck.DerefOrNull();
 
     @string context = assignmentˢ;
@@ -515,7 +519,7 @@ internal static void initVars(this ж<Checker> Ꮡcheck, slice<ж<Var>> lhs, sli
         // ensure that LHS variables have a type
         foreach (var (_, v) in range(lhs)) {
             if (v.typ == nil) {
-                v.typ = new BasicжΔType(Typ[Invalid]);
+                v.typ = new BasicжType(Typ[Invalid]);
             }
         }
         return;
@@ -547,14 +551,14 @@ internal static void initVars(this ж<Checker> Ꮡcheck, slice<ж<Var>> lhs, sli
     // ensure that LHS variables have a type
     foreach (var (_, v) in range(lhs)) {
         if (v.typ == nil) {
-            v.typ = new BasicжΔType(Typ[Invalid]);
+            v.typ = new BasicжType(Typ[Invalid]);
         }
     }
     // orig_rhs[0] was already evaluated
 }
 
 // assignVars type-checks assignments of expressions orig_rhs to variables lhs.
-internal static void assignVars(this ж<Checker> Ꮡcheck, slice<ast.Expr> lhs, slice<ast.Expr> orig_rhs) {
+internal static void assignVars⁔(/*this*/ ж<Checker> Ꮡcheck, slice<ast.Expr> lhs, slice<ast.Expr> orig_rhs) {
     ref var check = ref Ꮡcheck.DerefOrNull();
 
     nint l = len(lhs);
@@ -611,7 +615,7 @@ internal static void assignVars(this ж<Checker> Ꮡcheck, slice<ast.Expr> lhs, 
     // orig_rhs[0] was already evaluated
 }
 
-internal static void shortVarDecl(this ж<Checker> Ꮡcheck, positioner pos, slice<ast.Expr> lhs, slice<ast.Expr> rhs) {
+internal static void shortVarDecl⁔(/*this*/ ж<Checker> Ꮡcheck, positioner pos, slice<ast.Expr> lhs, slice<ast.Expr> rhs) {
     ref var check = ref Ꮡcheck.DerefOrNull();
     var newVarsᴷ = new stackAppend<ж<Var>>();
 
@@ -690,7 +694,7 @@ internal static void shortVarDecl(this ж<Checker> Ꮡcheck, positioner pos, sli
     // a function begins at the end of the ConstSpec or VarSpec (ShortVarDecl
     // for short variable declarations) and ends at the end of the innermost
     // containing block."
-    tokenꓸPos scopePos = endPos(rhs[len(rhs) - 1]);
+    token.Pos scopePos = endPos(rhs[len(rhs) - 1]);
     foreach (var (_, obj) in range(newVars)) {
         Ꮡcheck.declare(scope, nil, new VarжObject(obj), scopePos); // id = nil: recordDef already called
     }

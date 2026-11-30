@@ -36,16 +36,15 @@ private static readonly @string writeMsgSyscallNameᵇ = "wsasendmsg"u8;
 // canUseConnectEx reports whether we can use the ConnectEx Windows API call
 // for the given network type.
 internal static bool canUseConnectEx(@string net) {
-    var exprᴛ1 = net;
     switch (ᐧ) {
-    case {} when exprᴛ1 == "tcp"u8 || exprᴛ1 == "tcp4"u8 || exprᴛ1 == "tcp6"u8: {
+    case {} when net == "tcp"u8 || net == "tcp4"u8 || net == "tcp6"u8: {
         return true;
     }}
     // ConnectEx windows API does not support connectionless sockets.
     return false;
 }
 
-internal static (ж<netFD>, error) newFD(syscallꓸHandle sysfd, nint family, nint sotype, @string net) {
+internal static (ж<netFD>, error) newFD(syscall.Handle sysfd, nint family, nint sotype, @string net) {
     var ret = Ꮡ(new netFD(
         pfd: new poll.FD(
             Sysfd: sysfd,
@@ -63,7 +62,7 @@ internal static (ж<netFD>, error) newFD(syscallꓸHandle sysfd, nint family, ni
 internal static ref readonly @string wsaioctlˢ => ref wsaioctlˢᵇ;
 private static readonly @string wsaioctlˢᵇ = "wsaioctl"u8;
 
-internal static error init(this ж<netFD> Ꮡfd) {
+internal static error init⁔(/*this*/ ж<netFD> Ꮡfd) {
     ref var fd = ref Ꮡfd.DerefOrNull();
 
     {
@@ -108,7 +107,7 @@ internal static ref readonly @string setsockoptˢ => ref setsockoptˢᵇ;
 private static readonly @string setsockoptˢᵇ = "setsockopt"u8;
 
 // Always returns nil for connected peer address result.
-internal static (syscallꓸSockaddr, error) connect(this ж<netFD> Ꮡfd, context.Context ctx, syscallꓸSockaddr la, syscallꓸSockaddr ra) {
+internal static (syscall.Sockaddr, error) connect⁔(/*this*/ ж<netFD> Ꮡfd, context.Context ctx, syscall.Sockaddr la, syscall.Sockaddr ra) {
     GoFrame ᒐ = default;
     try {
         ref var fd = ref Ꮡfd.DerefOrNull();
@@ -138,15 +137,15 @@ internal static (syscallꓸSockaddr, error) connect(this ж<netFD> Ꮡfd, contex
 
                 var done = new channel<EmptyStruct>(0);
                 var doneʗ1 = done;
-                var stop = context.AfterFunc(ctx, () => {
+                var stop = context.AfterFunc(ctx, [GoFunc("(*netFD).connect.func1")] () => {
                     // Force the runtime's poller to immediately give
                     // up waiting for writability.
                     Ꮡfd.Ꮡpfd.SetWriteDeadline(aLongTimeAgo);
-                    builtin.close(doneʗ1);
+                    close(doneʗ1);
                 });
                 var doneʗ2 = done;
                 var stopʗ1 = stop;
-                defer(() => {
+                defer([GoFunc("(*netFD).connect.func2")] () => {
                     if (!stopʗ1()) {
                         // Wait for the call to SetWriteDeadline to complete so that we can
                         // reset the deadline if everything else succeeded.
@@ -164,11 +163,11 @@ internal static (syscallꓸSockaddr, error) connect(this ж<netFD> Ꮡfd, contex
         if (la == nil) {
             switch (ra.type()) {
             case ж<syscall.SockaddrInet4>: {
-                la = new syscall.SockaddrInet4жΔSockaddr(Ꮡ(new syscall.SockaddrInet4()));
+                la = new syscall.SockaddrInet4жSockaddr(Ꮡ(new syscall.SockaddrInet4()));
                 break;
             }
             case ж<syscall.SockaddrInet6>: {
-                la = new syscall.SockaddrInet6жΔSockaddr(Ꮡ(new syscall.SockaddrInet6()));
+                la = new syscall.SockaddrInet6жSockaddr(Ꮡ(new syscall.SockaddrInet6()));
                 break;
             }
             default: {
@@ -216,7 +215,7 @@ internal static (syscallꓸSockaddr, error) connect(this ж<netFD> Ꮡfd, contex
         {
             var err = Ꮡfd.Ꮡpfd.ConnectEx(ra); if (err != nil) {
                 var selᴛ9 = ctx.Done();
-                switch (trySelect(ᐸꟷ(selᴛ9, ꓸꓸꓸ))) {
+                switch (builtin.trySelect(ᐸꟷ(selᴛ9, ꓸꓸꓸ))) {
                 case 0 when selᴛ9.ꟷᐳ(out _): {
                     return (default, mapErr(ctx.Err()));
                 }
@@ -229,13 +228,13 @@ internal static (syscallꓸSockaddr, error) connect(this ж<netFD> Ꮡfd, contex
             }
         }
         // Refresh socket properties.
-        return (default, os.NewSyscallError(setsockoptˢ, syscall.Setsockopt(fd.pfd.Sysfd, syscall.SOL_SOCKET, syscall.SO_UPDATE_CONNECT_CONTEXT, Ꮡfd.Ꮡpfd.ᏑSysfd.Reinterpret<syscallꓸHandle, byte>(), (int32)/* unsafe.Sizeof(fd.pfd.Sysfd) */ (uintptr)8)));
+        return (default, os.NewSyscallError(setsockoptˢ, syscall.Setsockopt(fd.pfd.Sysfd, syscall.SOL_SOCKET, syscall.SO_UPDATE_CONNECT_CONTEXT, Ꮡfd.Ꮡpfd.ᏑSysfd.Reinterpret<syscall.Handle, byte>(), (int32)/* unsafe.Sizeof(fd.pfd.Sysfd) */ (uintptr)8)));
     }
     catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
     finally { ᒐ.Run(); }
 }
 
-internal static (int64, error) writeBuffers(this ж<conn> Ꮡc, ж<Buffers> v) {
+internal static (int64, error) writeBuffers⁔(/*this*/ ж<conn> Ꮡc, ж<Buffers> v) {
     ref var c = ref Ꮡc.DerefOrNull();
 
     if (!Ꮡc.ok()) {
@@ -252,16 +251,16 @@ internal static (int64, error) writeBuffers(this ж<conn> Ꮡc, ж<Buffers> v) {
 internal static ref readonly @string wsasendˢ => ref wsasendˢᵇ;
 private static readonly @string wsasendˢᵇ = "wsasend"u8;
 
-internal static (int64, error) writeBuffers(this ж<netFD> Ꮡfd, ж<Buffers> buf) {
+internal static (int64, error) writeBuffers⁔(/*this*/ ж<netFD> Ꮡfd, ж<Buffers> buf) {
     var (n, err) = Ꮡfd.Ꮡpfd.Writev(buf.of(Buffers.Ꮡm_value));
     runtime.KeepAlive(Ꮡfd.OrTypedNil());
     return (n, wrapSyscallError(wsasendˢ, err));
 }
 
-internal static (ж<netFD>, error) accept(this ж<netFD> Ꮡfd) {
+internal static (ж<netFD>, error) accept⁔(/*this*/ ж<netFD> Ꮡfd) {
     ref var fd = ref Ꮡfd.DerefOrNull();
 
-    var (s, rawsa, rsan, errcall, err) = Ꮡfd.Ꮡpfd.Accept(() => sysSocket(Ꮡfd.Value.family, Ꮡfd.Value.sotype, 0));
+    var (s, rawsa, rsan, errcall, err) = Ꮡfd.Ꮡpfd.Accept([GoFunc("(*netFD).accept.func1")] () => sysSocket(Ꮡfd.Value.family, Ꮡfd.Value.sotype, 0));
 
     if (err != nil) {
         if (errcall != ""u8) {
@@ -296,11 +295,11 @@ internal static (ж<netFD>, error) accept(this ж<netFD> Ꮡfd) {
 }
 
 // Defined in os package.
-/*linkname*/ internal static partial ж<os.File> newWindowsFile(syscallꓸHandle h, @string name) {
+/*linkname*/ internal static partial ж<os.File> newWindowsFile(syscall.Handle h, @string name) {
     return os.net_newWindowsFile((uintptr)h, name);
 }
 
-internal static (ж<os.File>, error) dup(this ж<netFD> Ꮡfd) {
+internal static (ж<os.File>, error) dup⁔(/*this*/ ж<netFD> Ꮡfd) {
     ref var fd = ref Ꮡfd.DerefOrNull();
 
     // Disassociate the IOCP from the socket,
@@ -309,10 +308,10 @@ internal static (ж<os.File>, error) dup(this ж<netFD> Ꮡfd) {
     var errΔ1 = Ꮡfd.Ꮡpfd.DisassociateIOCP(); if (errΔ1 != nil) {
         return (default, errΔ1);
     }
-    syscallꓸHandle h = default;
+    syscall.Handle h = default;
     ref var syserr = ref heap<error>(out var Ꮡsyserr);
-    var err = Ꮡfd.Ꮡpfd.RawControl((uintptr fdΔ1) => {
-        (h, Ꮡsyserr.ValueSlot) = dupSocket((syscallꓸHandle)fdΔ1);
+    var err = Ꮡfd.Ꮡpfd.RawControl([GoFunc("(*netFD).dup.func1")] (uintptr fdΔ1) => {
+        (h, Ꮡsyserr.ValueSlot) = dupSocket((syscall.Handle)fdΔ1);
     });
     if (err == nil) {
         err = syserr;
@@ -323,7 +322,8 @@ internal static (ж<os.File>, error) dup(this ж<netFD> Ꮡfd) {
     // All WSASocket calls must be match with a syscall.Closesocket call,
     // but os.NewFile calls syscall.CloseHandle instead. We need to use
     // a hidden function so that the returned file is aware of this fact.
-    return (newWindowsFile(h, fd.name()), default);
+    var evalᴛ1 = fd.name();
+    return (newWindowsFile(h, evalᴛ1), default);
 }
 
 } // end net_package

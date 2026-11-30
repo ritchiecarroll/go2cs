@@ -53,6 +53,12 @@ func performEscapeAnalysis(files []FileEntry, fset *token.FileSet, pkg *types.Pa
 	// the read renders as a bitcast of x's value, so that address-of boxes nothing. See valuePunOperations.go.
 	collectValuePunReads(files, info)
 
+	// And the func words: a func value carried as a number, read or stored (funcWordOperations.go).
+	collectFuncWords(files, info)
+
+	// And where each dereference stands: one read for its value may be an array load door (arrayPointerElementDoor.go).
+	collectArrayPointerLoads(files, info)
+
 	var concurrentTasks sync.WaitGroup
 
 	// A panic raised on THIS side of the `go` statement below cannot be recovered by the caller:
@@ -96,6 +102,7 @@ func performEscapeAnalysis(files []FileEntry, fset *token.FileSet, pkg *types.Pa
 				identEscapesHeap: fileEntry.identEscapesHeap,
 				sstringEligible:  fileEntry.sstringEligible,
 				ssliceEligible:   fileEntry.ssliceEligible,
+				packForwardOnly:  fileEntry.packForwardOnly,
 				sstringConvExprs: fileEntry.sstringConvExprs,
 			}
 
@@ -320,11 +327,21 @@ func (v *Visitor) markVariadicSSliceEligible(params *ast.FieldList, body *ast.Bl
 
 		obj := v.info.ObjectOf(ident)
 
-		if obj == nil || v.identEscapesHeap[obj] || !v.ssliceUsesAreSafe(obj, body) {
+		if obj == nil || v.identEscapesHeap[obj] {
+			continue
+		}
+
+		safe, forwardOnly := v.ssliceUsesAreSafe(obj, body)
+
+		if !safe {
 			continue
 		}
 
 		v.ssliceEligible[obj] = true
+
+		if forwardOnly && v.packForwardOnly != nil {
+			v.packForwardOnly[obj] = true
+		}
 
 		if os.Getenv("GO2CS_DEBUG_SSLICE") != "" {
 			pos := v.fset.Position(ident.Pos())
@@ -334,7 +351,8 @@ func (v *Visitor) markVariadicSSliceEligible(params *ast.FieldList, body *ast.Bl
 }
 
 // ssliceUsesAreSafe reports whether every occurrence of obj is a non-escaping operation supported
-// directly by sslice<T>: len/cap, the base of an element index, or the expression ranged over.
+// directly by sslice<T>: len/cap, the base of an element READ, or the expression ranged over. An element
+// write refuses the view (ssliceElementIsWritten).
 // A use inside a nested function literal rejects the candidate because it would capture a ref struct.
 // Taking an indexed element's address is also rejected: the converter's element-address helpers are
 // heap-slice based, and the resulting pointer may outlive the stack view.
@@ -344,20 +362,25 @@ func (v *Visitor) markVariadicSSliceEligible(params *ast.FieldList, body *ast.Bl
 //
 //   - COPY SOURCE, `copy(dst, v)`: golib's `copy(…, in sslice<T>)` reads the view's storage. Only the
 //     source position; `copy(v, src)` writes through the pack and stays refused.
-//   - PASS-THROUGH, `f(x, v...)` (builtin `append(s, v...)` included): the callee receives a params
-//     Span<T> (or, for append, golib's `appendꓸꓸꓸ(…, in sslice<T>)`), which C# cannot let it retain, and
-//     a callee that keeps the pack copies it in its own prologue exactly as it does today. Go passes
-//     the pack's header here, so the callee now sees the caller's storage as it does in Go, where the
-//     copy the prologue made used to hide it. Refused when the call is a `defer` or `go` statement's:
-//     the arguments of those are captured, and a span cannot be. Only the spread position:
-//     `append(v, …)` grows the pack and stays refused.
+//   - PASS-THROUGH, `f(x, v...)` (builtin `append(s, v...)` included). Refused when the call is a
+//     `defer` or `go` statement's: the arguments of those are captured, and a span cannot be. Only the
+//     spread position: `append(v, …)` grows the pack and stays refused. The builtin append only reads
+//     the pack (golib's `appendꓸꓸꓸ(…, in sslice<T>)`). A NON-builtin callee receives Go's pack header
+//     itself, and may keep it and write it later, so the forward must hand on the caller's own pack
+//     (golib variadic<T>, which carries a spread caller's slice) and nothing in this frame may read the
+//     pack after the callee could have written it: a non-builtin pass-through is admitted only as the
+//     pack's SOLE use and outside any loop, and is then reported forwardOnly (the prologue binds the
+//     pack itself, `var v = vʗp;`). Any other use beside it keeps the heap prologue, whose slice is
+//     shared with the callee exactly as in Go.
 //
 // Measured by the two-seeded -stdlib emission at fa18863b94, the two admit 161 prologues on windows and
 // 158 on linux and darwin (every changed line a `.slice()` -> `.sslice()` swap). log's Printf, whose
 // pack a closure captures (log.go's `l.output(…, func(b []byte) … fmt.Appendf(b, format, v...))`), is
 // still refused by the nested-function rule above.
-func (v *Visitor) ssliceUsesAreSafe(obj types.Object, body *ast.BlockStmt) bool {
+func (v *Visitor) ssliceUsesAreSafe(obj types.Object, body *ast.BlockStmt) (safe, forwardOnly bool) {
 	safeIdents := map[*ast.Ident]bool{}
+	forwards := 0
+	forwardInLoop := false
 	var stack []ast.Node
 
 	ast.Inspect(body, func(n ast.Node) bool {
@@ -396,6 +419,11 @@ func (v *Visitor) ssliceUsesAreSafe(obj types.Object, body *ast.BlockStmt) bool 
 				if e.Ellipsis.IsValid() && len(e.Args) > 0 && !ssliceCallIsDeferredOrGo(e, stack) {
 					if id, ok := e.Args[len(e.Args)-1].(*ast.Ident); ok && v.info.ObjectOf(id) == obj {
 						safeIdents[id] = true
+
+						if !v.isBuiltinCall(e) {
+							forwards++
+							forwardInLoop = forwardInLoop || ssliceStackHasLoop(stack)
+						}
 					}
 				}
 			}
@@ -411,7 +439,7 @@ func (v *Visitor) ssliceUsesAreSafe(obj types.Object, body *ast.BlockStmt) bool 
 						}
 					}
 
-					if !addressTaken {
+					if !addressTaken && !ssliceElementIsWritten(e, stack) {
 						safeIdents[id] = true
 					}
 				}
@@ -430,20 +458,95 @@ func (v *Visitor) ssliceUsesAreSafe(obj types.Object, body *ast.BlockStmt) bool 
 	})
 
 	allSafe := true
+	uses := 0
 
 	ast.Inspect(body, func(n ast.Node) bool {
 		if !allSafe {
 			return false
 		}
 
-		if id, ok := n.(*ast.Ident); ok && v.info.ObjectOf(id) == obj && !safeIdents[id] {
-			allSafe = false
+		if id, ok := n.(*ast.Ident); ok && v.info.ObjectOf(id) == obj {
+			uses++
+
+			if !safeIdents[id] {
+				allSafe = false
+			}
 		}
 
 		return true
 	})
 
-	return allSafe
+	if !allSafe {
+		return false, false
+	}
+
+	// A non-builtin forward is admitted only as the pack's sole use, outside any loop.
+	if forwards > 0 {
+		if forwards != 1 || uses != 1 || forwardInLoop {
+			return false, false
+		}
+
+		return true, true
+	}
+
+	return true, false
+}
+
+// ssliceStackHasLoop reports whether the node being visited sits inside a for or range statement of
+// the body: a forward there runs again after the callee could have written the pack.
+func ssliceStackHasLoop(stack []ast.Node) bool {
+	for _, node := range stack {
+		switch node.(type) {
+		case *ast.ForStmt, *ast.RangeStmt:
+			return true
+		}
+	}
+
+	return false
+}
+
+// ssliceElementIsWritten reports whether index is a WRITE of one element of the pack: an assignment
+// target, an ++/-- operand or a range clause's key or value, each possibly parenthesised. Any such
+// write refuses the stack view, whatever the element type. A literal pack's elements are storage the
+// compiler chose: for an all-constant primitive list it is the module's read-only data (a write is an
+// access violation), and nothing in the language keeps it from reusing storage for other constant
+// lists either. The heap prologue copies a literal pack (and shares a spread's slice), so a pack its
+// callee writes always takes it. A write to a FIELD of an element (`xs[i].f = v`) is not one of these and
+// keeps the view: a struct element is never a constant, so its storage is per call, and a spread's is the
+// caller's, as in Go.
+func ssliceElementIsWritten(index *ast.IndexExpr, stack []ast.Node) bool {
+	var target ast.Expr = index
+	k := len(stack) - 1
+
+	for k >= 0 {
+		paren, ok := stack[k].(*ast.ParenExpr)
+
+		if !ok || paren.X != target {
+			break
+		}
+
+		target = paren
+		k--
+	}
+
+	if k < 0 {
+		return false
+	}
+
+	switch parent := stack[k].(type) {
+	case *ast.AssignStmt:
+		for _, lhs := range parent.Lhs {
+			if lhs == target {
+				return true
+			}
+		}
+	case *ast.IncDecStmt:
+		return parent.X == target
+	case *ast.RangeStmt:
+		return parent.Key == target || parent.Value == target
+	}
+
+	return false
 }
 
 // ssliceCallIsDeferredOrGo reports whether call is the call of a `defer` or `go` statement, the two
@@ -565,7 +668,9 @@ func (v *Visitor) markCaptureModeBoxedParams(params *ast.FieldList, body *ast.Bl
 //
 // The trigger is ADDRESS-TAKEN specifically — the one condition that hands other code a pointer
 // into the result's own storage, requiring the box `Ꮡerr`, the pointee write, and `return err` to
-// share one slot (mirrors identHasHeapBox's box gate for an inherently-heap ident). A result that
+// share one slot (mirrors identHasHeapBox's box gate for an inherently-heap ident). Go's two
+// IMPLICIT address-of forms count too: a call of a capture-mode pointer method on the result and a
+// pointer-method value of it (see the parameter arm, markCaptureModeBoxedParams). A result that
 // is merely referenced or WRITTEN inside a closure does NOT qualify: a C# closure already captures
 // the outer local by reference, so the full escape analysis (which blanket-marks any inherently-
 // heap ident referenced in a closure) would needlessly flip such a result to box-ref emission. The
@@ -599,8 +704,21 @@ func (v *Visitor) analyzeNamedResults(results *ast.FieldList, body *ast.BlockStm
 				continue
 			}
 
-			if v.objectAddressTaken(obj, body, false) || v.pointerMethodValueAddressTaken(obj, body) {
+			// Go also takes `&r` implicitly for a call of a capture-mode (direct-ж) pointer method on
+			// the result or on a value chain rooted at it (`r.SetBigInt(bi)`, modernc.org/mathutil's
+			// NewInt128FromFloat32, sqlite-cs S8c), and for a pointer-method VALUE of it. The method's
+			// only emitted receiver is the box, so an unboxed result failed with CS1929. Same two
+			// reasons, same record, as the parameter and receiver arms.
+			captureMode := v.bodyCallsCaptureModeMethodOnObject(obj, body) || v.pointerMethodValueAddressTaken(obj, body)
+
+			if captureMode || v.objectAddressTaken(obj, body, false) {
 				v.identEscapesHeap[obj] = true
+
+				// An inherently-heap result (named slice/map/chan) boxes only for a recorded
+				// capture-mode reason, as in the parameter arm (see identHasHeapBox).
+				if captureMode && packageCaptureModeBoxIdents != nil && isInherentlyHeapAllocatedType(obj.Type()) {
+					packageCaptureModeBoxIdents[obj] = true
+				}
 			}
 		}
 	}
@@ -728,9 +846,17 @@ func (v *Visitor) objectAddressTaken(obj types.Object, body ast.Node, directOnly
 	}
 
 	found := false
+	pinFree := pinFreeInlineCopySlices(body, v.info)
 
 	ast.Inspect(body, func(n ast.Node) bool {
 		if found {
+			return false
+		}
+
+		// A slice of an array held inline in obj's storage is an address of it (inlineArraySliceBase), unless a copy
+		// reads or writes it without one (inlineArrayCopyOperand).
+		if slice, ok := n.(*ast.SliceExpr); ok && !directOnly && !pinFree[slice] && v.inlineArraySliceRootsAt(slice, obj) {
+			found = true
 			return false
 		}
 
@@ -859,6 +985,7 @@ func (v *Visitor) performEscapeAnalysisForObject(identObj types.Object, parentBl
 	}
 
 	escapes := false
+	pinFree := pinFreeInlineCopySlices(parentBlock, v.info)
 
 	// Visitor function to traverse the AST
 	inspectFunc := func(node ast.Node) bool {
@@ -946,6 +1073,15 @@ func (v *Visitor) performEscapeAnalysisForObject(identObj types.Object, parentBl
 					// for field values, not directly stored in the composite literal
 					return true
 				}
+			}
+
+		case *ast.SliceExpr:
+			// A slice of an array held inline in the ident's own storage, `x.f[lo:hi]`, is Go's (&x.f)[lo:hi]: it is
+			// emitted over the field's address (inlineArraySliceBase), so the ident lives in a box, as for `&x.f`. A
+			// copy that reads or writes the slice over a reference instead (inlineArrayCopyOperand) takes no address.
+			if !pinFree[n] && v.inlineArraySliceRootsAt(n, identObj) {
+				escapes = true
+				return false
 			}
 
 		case *ast.CallExpr:
@@ -2204,4 +2340,17 @@ func isInherentlyHeapAllocatedType(typ types.Type) bool {
 	default:
 		return false
 	}
+}
+
+// isBuiltinCall reports whether call calls a Go builtin (append, copy, …), which golib implements
+// without keeping its arguments.
+func (v *Visitor) isBuiltinCall(call *ast.CallExpr) bool {
+	fun := ast.Unparen(call.Fun)
+
+	if ident, ok := fun.(*ast.Ident); ok {
+		_, isBuiltin := v.info.ObjectOf(ident).(*types.Builtin)
+		return isBuiltin
+	}
+
+	return false
 }

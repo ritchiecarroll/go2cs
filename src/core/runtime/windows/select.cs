@@ -18,7 +18,7 @@ internal const bool debugSelect = false;
 // Known to compiler.
 // Changes here must also be made in src/cmd/compile/internal/walk/select.go's scasetype.
 partial struct scase {
-    internal ж<Δhchan> c;          // chan
+    internal ж<hchan> c;           // chan
     internal @unsafe.Pointer elem; // data element
 }
 
@@ -32,7 +32,7 @@ internal static void selectsetpc(ref uintptr pc) {
 }
 
 internal static void sellock(slice<scase> scases, slice<uint16> lockorder) {
-    ж<Δhchan> c = default;
+    ж<hchan> c = default;
     foreach (var (_, o) in range(lockorder)) {
         var c0 = scases[o].c;
         if (c0 != c) {
@@ -83,7 +83,7 @@ internal static bool selparkcommit(ж<g> Ꮡgp, @unsafe.Pointer _) {
     // particular, it must not access the *hselect. That's okay,
     // because by the time this is called, gp.waiting has all
     // channels in lock order.
-    ж<Δhchan> lastc = default;
+    ж<hchan> lastc = default;
     for (var sg = gp.waiting; sg != nil; sg = sg.Value.waitlink) {
         if (sg.of(sudog.Ꮡc).get() != lastc && lastc != nil) {
             // As soon as we unlock the channel, fields in
@@ -157,7 +157,7 @@ internal static (nint, bool) selectgo(ж<scase> cas0, ж<uint16> order0, ж<uint
         pcs = pc1.slice(0, ncases, ncases);
     }
     var pcsʗ1 = pcs;
-    uintptr casePC(nint casiΔ1) {
+    [GoFunc("selectgo.func1")] uintptr casePC(nint casiΔ1) {
         if (pcsʗ1 == nil) {
             return (uintptr)(0);
         }
@@ -265,7 +265,7 @@ internal static (nint, bool) selectgo(ж<scase> cas0, ж<uint16> order0, ж<uint
     sellock(scases, lockorder);
 
     ж<sudog> sg = default;
-    ж<Δhchan> c = default;
+    ж<hchan> c = default;
     ж<scase> k = default;
     ж<sudog> sglist = default;
     ж<sudog> sgnext = default;
@@ -296,7 +296,7 @@ internal static (nint, bool) selectgo(ж<scase> cas0, ж<uint16> order0, ж<uint
             }
         } else {
             if (raceenabled) {
-                racereadpc((uintptr)c.raceaddr(), casePC(casi), chansendpc);
+                racereadpc(c.raceaddr(), casePC(casi), chansendpc);
             }
             if (c.closed != 0) {
                 goto sclose;
@@ -365,7 +365,7 @@ internal static (nint, bool) selectgo(ж<scase> cas0, ж<uint16> order0, ж<uint
     sellock(scases, lockorder);
 
     gp.of(g.ᏑselectDone).Store(0);
-    sg = (ж<sudog>)(uintptr)((~gp).param);
+    sg = @unsafe.Pointer.To<sudog>((~gp).param);
     gp.Value.param = default;
 
     // pass 3 - dequeue from unsuccessful chans
@@ -431,9 +431,11 @@ internal static (nint, bool) selectgo(ж<scase> cas0, ж<uint16> order0, ж<uint
 
     if (raceenabled) {
         if (casi < nsends) {
-            raceReadObjectPC(ref (c.elemtype).DerefOrNull(), cas.elem, casePC(casi), chansendpc);
+            var evalᴛ1 = casePC(casi);
+            raceReadObjectPC(ref (c.elemtype).DerefOrNull(), cas.elem, evalᴛ1, chansendpc);
         } else if (cas.elem != nil) {
-            raceWriteObjectPC(ref (c.elemtype).DerefOrNull(), cas.elem, casePC(casi), chanrecvpc);
+            var evalᴛ2 = casePC(casi);
+            raceWriteObjectPC(ref (c.elemtype).DerefOrNull(), cas.elem, evalᴛ2, chanrecvpc);
         }
     }
     if (msanenabled) {
@@ -458,7 +460,8 @@ bufrecv:
     if (raceenabled) {
         // can receive from buffer
         if (cas.elem != nil) {
-            raceWriteObjectPC(ref (c.elemtype).DerefOrNull(), cas.elem, casePC(casi), chanrecvpc);
+            var evalᴛ3 = casePC(casi);
+            raceWriteObjectPC(ref (c.elemtype).DerefOrNull(), cas.elem, evalᴛ3, chanrecvpc);
         }
         racenotify(c, c.recvx, nil);
     }
@@ -469,7 +472,7 @@ bufrecv:
         asanwrite(cas.elem, c.elemtype.Size_);
     }
     recvOK = true;
-    qp = (uintptr)chanbuf(c, c.recvx);
+    qp = chanbuf(c, c.recvx);
     if (cas.elem != nil) {
         typedmemmove(c.elemtype, cas.elem, qp);
     }
@@ -486,7 +489,8 @@ bufsend:
     if (raceenabled) {
         // can send to buffer
         racenotify(c, c.sendx, nil);
-        raceReadObjectPC(ref (c.elemtype).DerefOrNull(), cas.elem, casePC(casi), chansendpc);
+        var evalᴛ4 = casePC(casi);
+        raceReadObjectPC(ref (c.elemtype).DerefOrNull(), cas.elem, evalᴛ4, chansendpc);
     }
     if (msanenabled) {
         msanread(cas.elem, c.elemtype.Size_);
@@ -494,7 +498,8 @@ bufsend:
     if (asanenabled) {
         asanread(cas.elem, c.elemtype.Size_);
     }
-    typedmemmove(c.elemtype, (uintptr)chanbuf(c, c.sendx), cas.elem);
+    var evalᴛ5 = chanbuf(c, c.sendx);
+    typedmemmove(c.elemtype, evalᴛ5, cas.elem);
     c.sendx++;
     if (c.sendx == c.dataqsiz) {
         c.sendx = 0;
@@ -506,7 +511,7 @@ bufsend:
 recv:
     var lockorderʗ1 = lockorder;
     var scasesʗ1 = scases;
-    recv(c, sg, cas.elem, () => {
+    recv(c, sg, cas.elem, [GoFunc("selectgo.func2")] () => {
         // can receive from sleeping sender (sg)
         selunlock(scasesʗ1, lockorderʗ1);
     }, 2);
@@ -524,14 +529,15 @@ rclose:
         typedmemclr(c.elemtype, cas.elem);
     }
     if (raceenabled) {
-        raceacquire((uintptr)c.raceaddr());
+        raceacquire(c.raceaddr());
     }
     goto retc;
 
 send:
     if (raceenabled) {
         // can send to a sleeping receiver (sg)
-        raceReadObjectPC(ref (c.elemtype).DerefOrNull(), cas.elem, casePC(casi), chansendpc);
+        var evalᴛ6 = casePC(casi);
+        raceReadObjectPC(ref (c.elemtype).DerefOrNull(), cas.elem, evalᴛ6, chansendpc);
     }
     if (msanenabled) {
         msanread(cas.elem, c.elemtype.Size_);
@@ -541,7 +547,7 @@ send:
     }
     var lockorderʗ2 = lockorder;
     var scasesʗ2 = scases;
-    send(c, sg, cas.elem, () => {
+    send(c, sg, cas.elem, [GoFunc("selectgo.func3")] () => {
         selunlock(scasesʗ2, lockorderʗ2);
     }, 2);
     if (debugSelect) {
@@ -561,10 +567,8 @@ sclose:
     throw panic(((plainError)(@string)sendOnClosedChannelˢ));
 }
 
-internal static uintptr sortkey(this ж<Δhchan> Ꮡc) {
-    ref var c = ref Ꮡc.DerefOrNull();
-
-    return (uintptr)(uintptr)@unsafe.Pointer.FromRef(ref c);
+internal static uintptr sortkey⁔(/*this*/ ж<hchan> Ꮡc) {
+    return (uintptr)Ꮡc;
 }
 
 // A runtimeSelect is a single case passed to rselect.
@@ -572,7 +576,7 @@ internal static uintptr sortkey(this ж<Δhchan> Ꮡc) {
 partial struct runtimeSelect {
     internal selectDir dir;
     internal @unsafe.Pointer typ; // channel type (not used here)
-    internal ж<Δhchan> ch;        // channel
+    internal ж<hchan> ch;         // channel
     internal @unsafe.Pointer val; // ptr to data (SendDir) or ptr to receive buffer (RecvDir)
 }
 
@@ -649,7 +653,7 @@ internal static (nint, bool) reflect_rselect(slice<runtimeSelect> cases) {
     return (chosen, recvOK);
 }
 
-internal static void dequeueSudoG(this ref waitq q, ж<sudog> Ꮡsgp) {
+internal static void dequeueSudoG⁔(/*this*/ ref waitq q, ж<sudog> Ꮡsgp) {
     ref var sgp = ref Ꮡsgp.DerefOrNull();
 
     var x = sgp.prev;

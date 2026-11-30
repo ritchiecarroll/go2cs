@@ -8,7 +8,7 @@ using strings = strings_package;
 using unicode = unicode_package;
 using utf8 = go.unicode.utf8_package;
 using go.unicode;
-using ꓸꓸꓸstring = Span<@string>;
+using ꓸꓸꓸstring = variadic<@string>;
 
 partial class syntax_package {
 
@@ -51,7 +51,7 @@ internal static slice<@string> instOpNames = [
     "InstRuneAnyNotNL"
 ];
 
-public static @string String(this InstOp i) {
+internal static @string String⁔(/*this*/ InstOp i) {
     if ((nuint)i >= (nuint)len(instOpNames)) {
         return ""u8;
     }
@@ -126,14 +126,14 @@ partial struct Inst {
     public slice<rune> Rune;
 }
 
-public static @string String(this ж<Prog> Ꮡp) {
+internal static @string String⁔(/*this*/ ж<Prog> Ꮡp) {
     ref var b = ref heap(new strings.Builder(), out var Ꮡb);
     dumpProg(Ꮡb, Ꮡp);
     return b.String();
 }
 
 // skipNop follows any no-op or capturing instructions.
-internal static ж<Inst> skipNop(this ref Prog p, uint32 pc) {
+internal static ж<Inst> skipNop⁔(/*this*/ ref Prog p, uint32 pc) {
     var i = Ꮡ(p.Inst, pc);
     while (i.Op == InstNop || i.Op == InstCapture) {
         i = Ꮡ(p.Inst, i.Out);
@@ -142,7 +142,7 @@ internal static ж<Inst> skipNop(this ref Prog p, uint32 pc) {
 }
 
 // op returns i.Op but merges all the Rune special cases into InstRune
-internal static InstOp op(this ref Inst i) {
+internal static InstOp op⁔(/*this*/ ref Inst i) {
     var op = i.Op;
     switch (op) {
     case var ᴛ when ᴛ == InstRune1 || ᴛ == InstRuneAny || ᴛ == InstRuneAnyNotNL: {
@@ -155,7 +155,7 @@ internal static InstOp op(this ref Inst i) {
 // Prefix returns a literal string that all matches for the
 // regexp must start with. Complete is true if the prefix
 // is the entire match.
-public static (@string prefix, bool complete) Prefix(this ref Prog p) {
+internal static (@string prefix, bool complete) Prefix⁔(/*this*/ ref Prog p) {
     var i = p.skipNop((uint32)p.Start);
 
     // Avoid allocation of buffer if prefix is empty.
@@ -174,7 +174,7 @@ public static (@string prefix, bool complete) Prefix(this ref Prog p) {
 
 // StartCond returns the leading empty-width conditions that must
 // be true in any match. It returns ^EmptyOp(0) if no matches are possible.
-public static EmptyOp StartCond(this ref Prog p) {
+internal static EmptyOp StartCond⁔(/*this*/ ref Prog p) {
     EmptyOp flag = default;
     var pc = (uint32)p.Start;
     var i = Ꮡ(p.Inst, pc);
@@ -208,7 +208,7 @@ internal static UntypedInt noMatch => -1;
 
 // MatchRune reports whether the instruction matches (and consumes) r.
 // It should only be called when i.Op == [InstRune].
-public static bool MatchRune(this ref Inst i, rune r) {
+internal static bool MatchRune⁔(/*this*/ ref Inst i, rune r) {
     return i.MatchRunePos(r) != noMatch;
 }
 
@@ -217,7 +217,7 @@ public static bool MatchRune(this ref Inst i, rune r) {
 // (or, when len(i.Rune) == 1, rune singleton).
 // If not, MatchRunePos returns -1.
 // MatchRunePos should only be called when i.Op == [InstRune].
-public static nint MatchRunePos(this ref Inst i, rune r) {
+internal static nint MatchRunePos⁔(/*this*/ ref Inst i, rune r) {
     var rune = i.Rune;
 
     switch (len(rune)) {
@@ -279,7 +279,7 @@ public static nint MatchRunePos(this ref Inst i, rune r) {
 // MatchEmptyWidth reports whether the instruction matches
 // an empty string between the runes before and after.
 // It should only be called when i.Op == [InstEmptyWidth].
-public static bool MatchEmptyWidth(this ref Inst i, rune before, rune after) {
+internal static bool MatchEmptyWidth⁔(/*this*/ ref Inst i, rune before, rune after) {
     switch (((EmptyOp)(uint8)i.Arg)) {
     case var ᴛ when ᴛ == EmptyBeginLine: {
         return before == '\n' || before == -1;
@@ -302,7 +302,7 @@ public static bool MatchEmptyWidth(this ref Inst i, rune before, rune after) {
     throw panic("unknown empty width arg");
 }
 
-public static @string String(this ж<Inst> Ꮡi) {
+internal static @string String⁔(/*this*/ ж<Inst> Ꮡi) {
     ref var b = ref heap(new strings.Builder(), out var Ꮡb);
     dumpInst(Ꮡb, ref (Ꮡi).DerefOrNull());
     return b.String();

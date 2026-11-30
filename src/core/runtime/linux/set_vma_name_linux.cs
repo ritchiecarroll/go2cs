@@ -1,6 +1,16 @@
 // Copyright 2025 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
+//
+// Parts of this file are derived from or inspired by Go, whose notice they carry above (license of record:
+// LICENSES/BSD-3-Clause.txt):
+//
+// PROVENANCE, part by part:
+// - The converted output and setVMAName: DERIVED FROM src/runtime/set_vma_name_linux.go, Go 1.26.11, func setVMAName.
+//   Go's code and comments.
+// - setVMANameSupported: INSPIRED BY src/runtime/set_vma_name_linux.go, Go 1.26.11, func setVMANameSupported. The
+//   same answer, from a one-time probe in place of mallocinit's first call.
+// - probeVMAName: original go2cs code. That probe.
 
 // go2cs HAND-OWNED (Go's probe added; the auto conversion is kept beside it as set_vma_name_linux.cs.auto).
 // RULED by COORD 2026-11-09 (runtime TestDecorateMappings, linux).
@@ -64,13 +74,13 @@ private static void probeVMAName() {
         }
 
         uintptr n = (uintptr)4096;
-        var (Δp, err) = mmap(nil, n, (int32)((int32)_PROT_READ | (int32)_PROT_WRITE), (int32)((int32)_MAP_ANON | (int32)_MAP_PRIVATE), -1, 0);
+        var (p, err) = mmap(nil, n, (int32)((int32)_PROT_READ | (int32)_PROT_WRITE), (int32)((int32)_MAP_ANON | (int32)_MAP_PRIVATE), -1, 0);
         if (err != 0) {
             return;
         }
 
-        var (_, _, errno) = linux.Syscall6(linux.SYS_PRCTL, linux.PR_SET_VMA, linux.PR_SET_VMA_ANON_NAME, (uintptr)Δp, n, 0, 0);
-        munmap(Δp, n);
+        var (_, _, errno) = linux.Syscall6(linux.SYS_PRCTL, linux.PR_SET_VMA, linux.PR_SET_VMA_ANON_NAME, (uintptr)p, n, 0, 0);
+        munmap(p, n);
         if (errno == _EINVAL) {
             ᏑprSetVMAUnsupported.Store(true);
         }

@@ -31,7 +31,7 @@ partial struct Managed {
     internal @string s;
 }
 
-internal static void Main() {
+internal static void main() {
     fmt.Println("Counter size:", /* unsafe.Sizeof(Counter{}) */ (uintptr)4, "v offset:", /* unsafe.Offsetof(Counter{}.v) */ (uintptr)0);
     fmt.Println("Wide size:", /* unsafe.Sizeof(Wide{}) */ (uintptr)8, "v offset:", /* unsafe.Offsetof(Wide{}.v) */ (uintptr)0);
     fmt.Println("Plain size:", /* unsafe.Sizeof(Plain{}) */ (uintptr)16, "b offset:", /* unsafe.Offsetof(Plain{}.b) */ (uintptr)8);
@@ -87,11 +87,11 @@ internal static void namedZeroSizeWrites() {
     rp.Value = new nocopy();
     fmt.Printf("after write through reflect's pointer: %#x\n"u8, x.V);
 
-    fmt.Println("reflect Addr == &x.Z:", (uintptr)rx.Field(0).Addr().UnsafePointer() == @unsafe.Pointer.FromPinnedBox(Ꮡx.ᏑZ));
+    fmt.Println("reflect Addr == &x.Z:", rx.Field(0).Addr().UnsafePointer() == @unsafe.Pointer.FromPinnedBox(Ꮡx.ᏑZ));
 
     x.V = pattern;
     var p = Ꮡx;
-    var arr = new Carrier[]{new(V: pattern), new(V: pattern)}.array();
+    var arr = array<Carrier>([new(V: pattern), new(V: pattern)]);
     var o = new Outer(C: new Carrier(V: pattern));
     var s = slice<Carrier>([new(V: pattern), new(V: pattern)]);
 

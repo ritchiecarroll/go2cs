@@ -14,6 +14,9 @@
 
 using go;
 using static go.encoding.ascii85_package;
+using System.ComponentModel;
+using System.Diagnostics;
+using System.Runtime.CompilerServices;
 
 // For encountered type alias declarations, e.g., `type Table = map[string]int`,
 // go2cs code converter will generate a `global using` statement for the alias in
@@ -63,6 +66,8 @@ using static go.encoding.ascii85_package;
 
 namespace go.encoding;
 
+using static go.encoding.ascii85_package;
+
 [GoPackage("ascii85")]
 public static partial class ascii85_package
 {
@@ -89,3 +94,32 @@ public static partial class ascii85_package
     [GoInit] internal static void initᴛᴛimportꓸstrconv() => builtin.initPackage(typeof(strconv_package));
     // </ImportInitializers>
 }
+
+// A Go method is an extension method on its receiver type. The methods of one type are
+// in a class of their own beside the package class, so that a method and a package-level
+// type, constant or variable can share a name as they do in Go. Each class is declared
+// below with the type it holds the methods of; its blocks are in the converted sources,
+// in Go's declaration order.
+
+// <MethodHolders>
+[GoMethodHost(typeof(ascii85_package.CorruptInputError)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class ascii85ᴛCorruptInputError;
+[GoMethodHost(typeof(ascii85_package.decoder)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class ascii85ᴛdecoder;
+[GoMethodHost(typeof(ascii85_package.encoder)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class ascii85ᴛencoder;
+// </MethodHolders>
+
+// A Go method's body sits in its package class beside its type, named with a trailing U+2054 (`String⁔`),
+// which no Go identifier can spell. The Go-named extension method its holder declares is a one-line
+// forwarder to that body: every call, interface and method set reads the forwarder, and the runtime names
+// the body's frame as the Go method.
+// <MethodForwarders>
+partial class ascii85ᴛCorruptInputError {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static @string Error(this CorruptInputError e) => ascii85_package.Error⁔(e);
+}
+partial class ascii85ᴛdecoder {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static (nint n, error err) Read(this ref decoder d, slice<byte> p) => ascii85_package.Read⁔(ref d, p);
+}
+partial class ascii85ᴛencoder {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static (nint n, error err) Write(this ref encoder e, slice<byte> p) => ascii85_package.Write⁔(ref e, p);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static error Close(this ref encoder e) => ascii85_package.Close⁔(ref e);
+}
+// </MethodForwarders>

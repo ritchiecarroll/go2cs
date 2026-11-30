@@ -6,7 +6,7 @@ namespace go.@internal;
 using fmt = fmt_package;
 using Δruntime = runtime_package;
 using strings = strings_package;
-using ꓸꓸꓸuintptr = Span<uintptr>;
+using ꓸꓸꓸuintptr = variadic<uintptr>;
 
 partial class pkgbits_package {
 
@@ -19,21 +19,22 @@ internal static slice<@string> fmtFrames(params ꓸꓸꓸuintptr pcsʗp) {
     var pcs = pcsʗp.slice();
 
     ref var res = ref heap<slice<@string>>(new slice<@string>(0, len(pcs)), out var Ꮡres);
-    walkFrames(pcs, (@string @file, nint line, @string name, uintptr offset) => {
+    walkFrames(pcs, [GoFunc("fmtFrames.func1")] (@string @file, nint line, @string name, uintptr offset) => {
         // Trim package from function name. It's just redundant noise.
         name = strings.TrimPrefix(name, cmdCompileInternalNoderˢ);
 
-        Ꮡres.ValueSlot = append(Ꮡres.ValueSlot, fmt.Sprintf("%s:%v: %s +0x%v"u8, @file, line, name, offset));
+        var evalᴛ1 = fmt.Sprintf("%s:%v: %s +0x%v"u8, @file, line, name, offset);
+        Ꮡres.ValueSlot = append(Ꮡres.ValueSlot, evalᴛ1);
     });
     return res;
 }
 
-// type frameVisitor is a methodless func type — rendered inline as its base delegate
+internal delegate void frameVisitor(@string @file, nint line, @string name, uintptr offset);
 
 // walkFrames calls visit for each call frame represented by pcs.
 //
 // pcs should be a slice of PCs, as returned by runtime.Callers.
-internal static void walkFrames(slice<uintptr> pcs, Action<@string, nint, @string, uintptr> visit) {
+internal static void walkFrames(slice<uintptr> pcs, frameVisitor visit) {
     if (len(pcs) == 0) {
         return;
     }

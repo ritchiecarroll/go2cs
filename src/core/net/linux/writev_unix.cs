@@ -10,7 +10,7 @@ using @internal;
 
 partial class net_package {
 
-internal static (int64, error) writeBuffers(this ж<conn> Ꮡc, ж<Buffers> v) {
+internal static (int64, error) writeBuffers⁔(/*this*/ ж<conn> Ꮡc, ж<Buffers> v) {
     ref var c = ref Ꮡc.DerefOrNull();
 
     if (!Ꮡc.ok()) {
@@ -27,7 +27,7 @@ internal static (int64, error) writeBuffers(this ж<conn> Ꮡc, ж<Buffers> v) {
 internal static ref readonly @string writevˢ => ref writevˢᵇ;
 private static readonly @string writevˢᵇ = "writev"u8;
 
-internal static (int64 n, error err) writeBuffers(this ж<netFD> Ꮡfd, ж<Buffers> v) {
+internal static (int64 n, error err) writeBuffers⁔(/*this*/ ж<netFD> Ꮡfd, ж<Buffers> v) {
     int64 n = default;
     error err = default;
 

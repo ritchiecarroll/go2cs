@@ -39,7 +39,7 @@ namespace go;
 /// canonicalization that halved the token/hash workloads in the design's §2.2 measurement.
 /// </para>
 /// </remarks>
-public sealed class ElemRefBox<T> : ж<T>, IInteriorPointer, IElementRun
+[EditorBrowsable(EditorBrowsableState.Never)] public sealed class ElemRefBox<T> : ж<T>, IInteriorPointer, IElementRun, INativeRooted, INativeViewAnchor, ICgoWordElement
 {
     // The FAST arm: canonical backing + ABSOLUTE index, deref-equivalent by the indexer
     // definitions of the three arms that populate it. Null when the foreign arm is in effect.
@@ -53,11 +53,13 @@ public sealed class ElemRefBox<T> : ж<T>, IInteriorPointer, IElementRun
 
     // The field-view list (ж.Views.cs): `&a[i].f` asks of() of an element box, often a fresh one per
     // expression, so the weak-table fallback paid an insert under its lock on every such box.
-    internal ViewEntry? m_views;
+    internal object? m_views;
 
-    // The native marshals' run source (NativeStructMarshal.CallDeep and the shared darwin/linux marshal): the
-    // fast arm's backing and absolute index. The foreign arm has no contiguous backing, so it answers none.
-    Array? IElementRun.RunBacking => m_backing;
+    internal override ref object? ElementViews => ref m_views;
+
+    // The native marshals' and header boxes' run source: the fast arm's backing and absolute index. The foreign arm has
+    // no contiguous backing and answers none, except a ReadOnlyStringBacking, whose shadow is its canonical storage.
+    Array? IElementRun.RunBacking => (Array?)m_backing ?? (m_foreign as ReadOnlyStringBacking)?.Source;
 
     nint IElementRun.RunIndex => m_index;
 
@@ -157,8 +159,6 @@ public sealed class ElemRefBox<T> : ж<T>, IInteriorPointer, IElementRun
     // element: a [4096] array costs 64 chunk references and one 64-slot chunk on its first `&a[i]`.
     private const int ElementBoxChunk = 64;
 
-    private static readonly ConditionalWeakTable<T[], ElemRefBox<T>?[]?[]> s_arrayElementBoxes = new();
-
     /// <summary>
     /// Go's <c>&amp;a[i]</c> for an array element, index already checked: the persistent box of
     /// (backing, absolute index) when <typeparamref name="T"/> is <see cref="BoxShape{T}.Slotted"/>,
@@ -178,7 +178,11 @@ public sealed class ElemRefBox<T> : ж<T>, IInteriorPointer, IElementRun
 
     private static ж<T> persistentArrayElement(array<T> array, T[] backing, int index)
     {
-        ElemRefBox<T>?[]?[] chunks = s_arrayElementBoxes.GetValue(backing, static b => new ElemRefBox<T>?[(b.Length + ElementBoxChunk - 1) / ElementBoxChunk][]);
+        // One table for every element type (GoBoxTables). A backing array reached under a second element
+        // type (array covariance) would find the first type's chunks; it keeps a fresh box.
+        if (GoBoxTables.ArrayElementBoxes.GetValue(backing, static b => new ElemRefBox<T>?[(b.Length + ElementBoxChunk - 1) / ElementBoxChunk][]) is not ElemRefBox<T>?[]?[] chunks)
+            return new ElemRefBox<T>(array, index);
+
         int slot = (int)array.Low + index;
         int chunkIndex = slot / ElementBoxChunk;
 
@@ -258,6 +262,20 @@ public sealed class ElemRefBox<T> : ж<T>, IInteriorPointer, IElementRun
 
     /// <inheritdoc/>
     internal override nuint NativeIdentity => nativeElementIdentity();
+
+    // An element of a native-backed slice that keeps no root is an element of C memory alone, and the cgo doors hand C
+    // its address (cgo Phase 3 increment 3.1's second review, C2). The ANCHOR is what tells it from an element of a
+    // window over Go memory, which keeps its root and stays refused (G1). An element of foreign pointer words is not
+    // claimed here. IsNativeRooted stays false: FieldRefBox's native-rooted fact reads it, and an element is a field
+    // view's source.
+    bool INativeRooted.IsNativeRooted => false;
+
+    bool INativeRooted.IsGenuinelyNativeRoot =>
+        m_foreign is slice<T> native && native.IsNativeBacked && NativeSliceAnchors<T>.Of(native) is null;
+
+    // What the native-backed slice this is an element of was cut over (the view doors, design 13.2).
+    object? INativeViewAnchor.AnchoredRoot =>
+        m_foreign is slice<T> native && native.IsNativeBacked ? NativeSliceAnchors<T>.Of(native) : null;
 
     /// <inheritdoc/>
     // Canonical backing identity in the high bits with the element's Go BYTE offset below (absolute
@@ -401,6 +419,23 @@ public sealed class ElemRefBox<T> : ж<T>, IInteriorPointer, IElementRun
     internal override (IArray, int)? ArrayRef =>
         m_foreign is not null ? (m_foreign, (int)m_index) :
         m_backing is not null ? (new array<T>(m_backing), (int)m_index) : null;
+
+    // cgo .5 item 2, the void door (GoCgoArgs.PinVoidPointer): an element of managed storage of pointer boxes crosses as
+    // a word mirror of the whole backing array. An element of a native window has a native address and crosses by it.
+    bool ICgoWordElement.TryCgoWordMirror([NotNullWhen(true)] out GoCgoWordMirror? mirror, out nint index)
+    {
+        mirror = null;
+        index = 0;
+
+        if (!typeof(T).IsGenericType || typeof(T).GetGenericTypeDefinition() != typeof(ж<>) || NativeElementAddress != 0)
+            return false;
+
+        if (!TryGetElementStorage(out T[]? backing, out index) || index >= backing.Length)
+            return false;
+
+        mirror = new GoCgoWordMirror((object?[])(object)backing, mint: null);
+        return true;
+    }
 
     /// <inheritdoc/>
     internal override bool TryGetElementStorage([NotNullWhen(true)] out T[]? backing, out nint index)

@@ -76,8 +76,8 @@ partial struct gclinkptr /*num:uintptr*/;
 // ptr returns the *gclink form of p.
 // The result should be used for accessing fields, not stored
 // in other data structures.
-internal static ж<gclink> ptr(this gclinkptr Δp) {
-    return (ж<gclink>)(uintptr)((@unsafe.Pointer)(uintptr)Δp);
+internal static ж<gclink> ptr⁔(/*this*/ gclinkptr p) {
+    return @unsafe.Pointer.To<gclink>((@unsafe.Pointer)(uintptr)p);
 }
 
 partial struct stackfreelist {
@@ -91,16 +91,17 @@ internal static ref mspan emptymspan => ref ((StaticBox<mspan>)Ꮡemptymspan).Va
 
 internal static ж<mcache> allocmcache() {
     ref var c = ref heap<ж<mcache>>(out var Ꮡc);
-    systemstack(() => {
+    systemstack([GoFunc("allocmcache.func1")] () => {
         @lock(Ꮡmheap_.Ꮡlock);
-        Ꮡc.ValueSlot = (ж<mcache>)(uintptr)(Ꮡmheap_.Ꮡcachealloc.alloc());
+        Ꮡc.ValueSlot = @unsafe.Pointer.To<mcache>(Ꮡmheap_.Ꮡcachealloc.alloc());
         Ꮡc.ValueSlot.ᏑflushGen.Store(mheap_.sweepgen);
         unlock(Ꮡmheap_.Ꮡlock);
     });
     foreach (var i in range(len(c.alloc))) {
         c.of(mcache.Ꮡalloc).ElementRef(i) = Ꮡemptymspan;
     }
-    c.nextSample = nextSample();
+    var evalᴛ1 = nextSample();
+    c.nextSample = evalᴛ1;
 
     return c;
 }
@@ -112,7 +113,7 @@ internal static ж<mcache> allocmcache() {
 // resources, such as statistics, so donate them to
 // a different mcache (the recipient).
 internal static void freemcache(ж<mcache> c) {
-    systemstack(() => {
+    systemstack([GoFunc("freemcache.func1")] () => {
         c.Value.releaseAll();
         stackcache_clear(ref (c).DerefOrNull());
 
@@ -162,7 +163,7 @@ private static readonly @string spanHasNoFreeSpaceˢᵇ = "span has no free spac
 //
 // Must run in a non-preemptible context since otherwise the owner of
 // c could change.
-internal static void refill(this ref mcache c, spanClass spc) {
+internal static void refill⁔(/*this*/ ref mcache c, spanClass spc) {
     // Return the current cached span to the central lists.
     var s = c.alloc[spc];
 
@@ -244,7 +245,7 @@ internal static void refill(this ref mcache c, spanClass spc) {
 }
 
 // allocLarge allocates a span for a large object.
-internal static ж<mspan> allocLarge(this ref mcache c, uintptr size, bool noscan) {
+internal static ж<mspan> allocLarge⁔(/*this*/ ref mcache c, uintptr size, bool noscan) {
     if (size + (uintptr)pageSize < size) {
         @throw(outOfMemoryˢ);
     }
@@ -292,7 +293,7 @@ internal static ж<mspan> allocLarge(this ref mcache c, uintptr size, bool nosca
     return s;
 }
 
-internal static void releaseAll(this ref mcache c) {
+internal static void releaseAll⁔(/*this*/ ref mcache c) {
     // Take this opportunity to flush scanAlloc.
     var scanAlloc = (int64)c.scanAlloc;
     c.scanAlloc = 0;
@@ -343,7 +344,7 @@ internal static void releaseAll(this ref mcache c) {
     // so we can simply clear the linked list head pointers.
     // TODO(thepudds): consider having debug logging of a non-empty reusable lists getting cleared,
     // maybe based on the existing debugReusableLog.
-    builtin.clear(c.reusableNoscan[..]);
+    clear(c.reusableNoscan[..]);
 
     // Update heapLive and heapScan.
     ᏑgcController.update(dHeapLive, scanAlloc);
@@ -356,7 +357,7 @@ private static readonly @string badFlushGenˢᵇ = "bad flushGen"u8;
 // prepareForSweep flushes c if the system has entered a new sweep phase
 // since c was populated. This must happen between the sweep phase
 // starting and the first allocation from c.
-internal static void prepareForSweep(this ж<mcache> Ꮡc) {
+internal static void prepareForSweep⁔(/*this*/ ж<mcache> Ꮡc) {
     ref var c = ref Ꮡc.DerefOrNull();
 
     // Alternatively, instead of making sure we do this on every P
@@ -381,7 +382,7 @@ internal static void prepareForSweep(this ж<mcache> Ꮡc) {
 
 // addReusableNoscan adds a noscan object pointer to the reusable pointer free list
 // for a span class.
-internal static void addReusableNoscan(this ref mcache c, spanClass spc, uintptr ptr) {
+internal static void addReusableNoscan⁔(/*this*/ ref mcache c, spanClass spc, uintptr ptr) {
     if (!runtimeFreegcEnabled) {
         return;
     }
@@ -394,7 +395,7 @@ internal static void addReusableNoscan(this ref mcache c, spanClass spc, uintptr
 
 // hasReusableNoscan reports whether there is a reusable object available for
 // a noscan spc.
-internal static bool hasReusableNoscan(this ref mcache c, spanClass spc) {
+internal static bool hasReusableNoscan⁔(/*this*/ ref mcache c, spanClass spc) {
     if (!runtimeFreegcEnabled) {
         return false;
     }

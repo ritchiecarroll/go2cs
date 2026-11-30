@@ -82,8 +82,9 @@ public static void SetCPUProfileRate(nint hz) {
 
         cpuprof.on = true;
         cpuprof.log = newProfBuf(1, profBufWordCount, profBufTagCount);
-        var hdr = new uint64[]{(uint64)hz}.array();
-        cpuprof.log.write(nil, nanotime(), hdr[..], default);
+        var hdr = array<uint64>([(uint64)hz]);
+        var evalᴛ1 = nanotime();
+        cpuprof.log.write(nil, evalᴛ1, hdr[..], default);
         setcpuprofilerate((int32)hz);
     } else if (cpuprof.on) {
         setcpuprofilerate(0);
@@ -101,7 +102,7 @@ public static void SetCPUProfileRate(nint hz) {
 // of stack.
 //
 //go:nowritebarrierrec
-internal static void add(this ref cpuProfile Δp, ж<@unsafe.Pointer> tagPtr, slice<uintptr> stk) {
+internal static void add⁔(/*this*/ ref cpuProfile p, ж<@unsafe.Pointer> tagPtr, slice<uintptr> stk) {
     // Simple cas-lock to coordinate with setcpuprofilerate.
     while (!Ꮡprof.of(profᴛ1.ᏑsignalLock).CompareAndSwap(0, 1)) {
         // TODO: Is it safe to osyield here? https://go.dev/issue/52672
@@ -109,15 +110,16 @@ internal static void add(this ref cpuProfile Δp, ж<@unsafe.Pointer> tagPtr, sl
     }
 
     if (Ꮡprof.of(profᴛ1.Ꮡhz).Load() != 0) { // implies cpuprof.log != nil
-        if (Δp.numExtra > 0 || Δp.lostExtra > 0 || Δp.lostAtomic > 0) {
-            Δp.addExtra();
+        if (p.numExtra > 0 || p.lostExtra > 0 || p.lostAtomic > 0) {
+            p.addExtra();
         }
-        var hdr = new uint64[]{1}.array();
+        var hdr = array<uint64>([1]);
         // Note: write "knows" that the argument is &gp.labels,
         // because otherwise its write barrier behavior may not
         // be correct. See the long comment there before
         // changing the argument here.
-        cpuprof.log.write(tagPtr, nanotime(), hdr[..], stk);
+        var evalᴛ1 = nanotime();
+        cpuprof.log.write(tagPtr, evalᴛ1, hdr[..], stk);
     }
 
     Ꮡprof.of(profᴛ1.ᏑsignalLock).Store(0);
@@ -133,7 +135,7 @@ internal static void add(this ref cpuProfile Δp, ж<@unsafe.Pointer> tagPtr, sl
 //
 //go:nosplit
 //go:nowritebarrierrec
-internal static void addNonGo(this ref cpuProfile Δp, slice<uintptr> stk) {
+internal static void addNonGo⁔(/*this*/ ref cpuProfile p, slice<uintptr> stk) {
     // Simple cas-lock to coordinate with SetCPUProfileRate.
     // (Other calls to add or addNonGo should be blocked out
     // by the fact that only one SIGPROF can be handled by the
@@ -162,34 +164,34 @@ internal static void addNonGo(this ref cpuProfile Δp, slice<uintptr> stk) {
 // addExtra is called either from a signal handler on a Go thread
 // or from an ordinary goroutine; either way it can use stack
 // and has a g. The world may be stopped, though.
-internal static void addExtra(this ref cpuProfile Δp) {
+internal static void addExtra⁔(/*this*/ ref cpuProfile p) {
     // Copy accumulated non-Go profile events.
-    var hdr = new uint64[]{1}.array();
-    for (nint i = 0; i < Δp.numExtra; ) {
-        Δp.log.write(nil, 0, hdr[..], Δp.extra.slice(i + 1, i + (nint)Δp.extra[i]));
-        i += (nint)Δp.extra[i];
+    var hdr = array<uint64>([1]);
+    for (nint i = 0; i < p.numExtra; ) {
+        p.log.write(nil, 0, hdr[..], p.extra.slice(i + 1, i + (nint)p.extra[i]));
+        i += (nint)p.extra[i];
     }
-    Δp.numExtra = 0;
+    p.numExtra = 0;
 
     // Report any lost events.
-    if (Δp.lostExtra > 0) {
-        var hdrΔ1 = new uint64[]{Δp.lostExtra}.array();
-        var lostStk = new uintptr[]{
+    if (p.lostExtra > 0) {
+        var hdrΔ1 = array<uint64>([p.lostExtra]);
+        var lostStk = array<uintptr>([
             abi.FuncPCABIInternal(_LostExternalCode) + (uintptr)sys.PCQuantum,
             abi.FuncPCABIInternal(_ExternalCode) + (uintptr)sys.PCQuantum
-        }.array();
-        Δp.log.write(nil, 0, hdrΔ1[..], lostStk[..]);
-        Δp.lostExtra = 0;
+        ]);
+        p.log.write(nil, 0, hdrΔ1[..], lostStk[..]);
+        p.lostExtra = 0;
     }
 
-    if (Δp.lostAtomic > 0) {
-        var hdrΔ2 = new uint64[]{Δp.lostAtomic}.array();
-        var lostStk = new uintptr[]{
+    if (p.lostAtomic > 0) {
+        var hdrΔ2 = array<uint64>([p.lostAtomic]);
+        var lostStk = array<uintptr>([
             abi.FuncPCABIInternal(_LostSIGPROFDuringAtomic64) + (uintptr)sys.PCQuantum,
             abi.FuncPCABIInternal(_System) + (uintptr)sys.PCQuantum
-        }.array();
-        Δp.log.write(nil, 0, hdrΔ2[..], lostStk[..]);
-        Δp.lostAtomic = 0;
+        ]);
+        p.log.write(nil, 0, hdrΔ2[..], lostStk[..]);
+        p.lostAtomic = 0;
     }
 }
 

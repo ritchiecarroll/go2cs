@@ -10,10 +10,14 @@
 // importing type aliases at a namespace level.
 
 // <ImportedTypeAliases>
+using weak = go.weak_package;
 // </ImportedTypeAliases>
 
 using go;
 using static go.unique_package;
+using System.ComponentModel;
+using System.Diagnostics;
+using System.Runtime.CompilerServices;
 
 // For encountered type alias declarations, e.g., `type Table = map[string]int`,
 // go2cs code converter will generate a `global using` statement for the alias in
@@ -27,6 +31,7 @@ using static go.unique_package;
 // when referenced.
 
 // <ExportedTypeAliases>
+[assembly: GoArrayDimsCompanion("Make", 0)]
 // </ExportedTypeAliases>
 
 // As types are cast to interfaces in Go source code, the go2cs code converter
@@ -50,13 +55,13 @@ using static go.unique_package;
 // The struct types whose fields this package reaches through a pointer, as Go spells it, `p.f`:
 // go2cs-gen emits a field property on the pointer for each of their fields.
 [assembly: GoFieldAccess(typeof(canonMap<>))]
+[assembly: GoFieldAccess(typeof(entry<>))]
+[assembly: GoFieldAccess(typeof(go.@internal.abi_package.MapType))]
 [assembly: GoFieldAccess(typeof(go.@internal.abi_package.StructField))]
-[assembly: GoFieldAccess(typeof(go.@internal.abi_package.ΔMapType))]
-[assembly: GoFieldAccess(typeof(go.@internal.abi_package.ΔStructType))]
+[assembly: GoFieldAccess(typeof(go.@internal.abi_package.StructType))]
+[assembly: GoFieldAccess(typeof(indirect<>))]
 [assembly: GoFieldAccess(typeof(node<>))]
 [assembly: GoFieldAccess(typeof(uniqueMap<>))]
-[assembly: GoFieldAccess(typeof(Δentry<>))]
-[assembly: GoFieldAccess(typeof(Δindirect<>))]
 
 // Go source positions are recorded here, one `GoPositionMap` attribute per converted
 // source file in this compilation, so that `runtime.Caller` and the tracebacks built on it
@@ -66,11 +71,14 @@ using static go.unique_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("unique/canonmap.go", "canonmap.cs", "ABo0goKUgoKCgqaypIKCgpSCgpSCgpSUptKkgoKCgpSCgoKClIKClIKUuIKUgpSUgriCgpSm7qSCgoKUpsiClNyUkpTc5IKmgqaCgoKClIKCgoKCgpSCgpSuwoKCgoKUgoKCgpSCgpSUgpSUgpSUgriCgsqCgpQABxCCgpSmgoKCgoKUgqYACRSigpSmooKUABMsgqaCgoKmAAoWgoKCggAGFNKCgoKUlKiygoKUlKzkgoKUlIK4goKCgoKUlJSu", "136-138:1")]
-[assembly: GoPositionMap("unique/handle.go", "handle.cs", "ABk0oqzEgoKUgoKClKaClJQ=")]
+[assembly: GoPositionMap("unique/canonmap.go", "canonmap.cs", "ABo0goKUgoKCgqaypIKCgpSCgpSCgpSUptK0goKCgpSCgoKClIKClIKUuIKUgpSUgriCgpSm7qSCgoKUpsiClNyUkpTc5IKmgqaCgoKClIKCgoKCgpSCgpSuwoKCgoKUgoKCgpSCgpSUgpSUgpSUgriCgsqCgpQABxCCgpSmgoKCgoKUgqYACRSigpSmooKUABMsgqaCgoKmAAoWgoKCggAGFNKCgoKUlKiygoKUlKzkgoKUlIK4goKCgoKUlJSu", "136-138:1")]
+[assembly: GoPositionMap("unique/handle.go", "handle.cs", "ABk0oqz0goKUgoKClKaClJQ=")]
 // </GoSourcePositionMaps>
 
 namespace go;
+
+using static go.unique_package;
+using weak = go.weak_package;
 
 [GoPackage("unique")]
 public static partial class unique_package
@@ -83,10 +91,10 @@ public static partial class unique_package
 
     // <TypeAccessibility>
     internal partial struct canonMap<T> {}
+    internal partial struct entry<T> {}
+    [GoValueClone("children")] internal partial struct indirect<T> {}
     internal partial struct node<T> {}
     internal partial struct uniqueMap<T> {}
-    internal partial struct Δentry<T> {}
-    [GoValueClone("children")] internal partial struct Δindirect<T> {}
     public partial struct Handle<T> {}
     // </TypeAccessibility>
 
@@ -106,3 +114,45 @@ public static partial class unique_package
     [GoInit] internal static void initᴛᴛimportꓸweak() => builtin.initPackage(typeof(weak_package));
     // </ImportInitializers>
 }
+
+// A Go method is an extension method on its receiver type. The methods of one type are
+// in a class of their own beside the package class, so that a method and a package-level
+// type, constant or variable can share a name as they do in Go. Each class is declared
+// below with the type it holds the methods of; its blocks are in the converted sources,
+// in Go's declaration order.
+
+// <MethodHolders>
+[GoMethodHost(typeof(unique_package.Handle<>)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class uniqueᴛHandle;
+[GoMethodHost(typeof(unique_package.canonMap<>)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class uniqueᴛcanonMap;
+[GoMethodHost(typeof(unique_package.entry<>)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class uniqueᴛentry;
+[GoMethodHost(typeof(unique_package.indirect<>)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class uniqueᴛindirect;
+[GoMethodHost(typeof(unique_package.node<>)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class uniqueᴛnode;
+// </MethodHolders>
+
+// A Go method's body sits in its package class beside its type, named with a trailing U+2054 (`String⁔`),
+// which no Go identifier can spell. The Go-named extension method its holder declares is a one-line
+// forwarder to that body: every call, interface and method set reads the forwarder, and the runtime names
+// the body's frame as the Go method.
+// <MethodForwarders>
+partial class uniqueᴛHandle {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static T Value<T>(this Handle<T> h) => unique_package.Value⁔<T>(h);
+}
+partial class uniqueᴛcanonMap {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static ж<T> Load<T>(this ж<canonMap<T>> Ꮡm, T keyʗp) => unique_package.Load⁔<T>(Ꮡm, keyʗp);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static ж<T> LoadOrStore<T>(this ж<canonMap<T>> Ꮡm, T keyʗp) => unique_package.LoadOrStore⁔<T>(Ꮡm, keyʗp);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static ж<node<T>> expand<T>(this ref canonMap<T> m, ж<entry<T>> ᏑoldEntry, ж<entry<T>> ᏑnewEntry, uintptr newHash, nuint hashShift, ж<indirect<T>> Ꮡparent) => unique_package.expand⁔<T>(ref m, ᏑoldEntry, ᏑnewEntry, newHash, hashShift, Ꮡparent);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void cleanup<T>(this ж<canonMap<T>> Ꮡm, uintptr hash, weak.Pointer<T> wp) => unique_package.cleanup⁔<T>(Ꮡm, hash, wp);
+}
+partial class uniqueᴛentry {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static (ж<T>, weak.Pointer<T>) lookup<T>(this ж<entry<T>> Ꮡe, T key) => unique_package.lookup⁔<T>(Ꮡe, key);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static bool hasWeakPointer<T>(this ж<entry<T>> Ꮡe, weak.Pointer<T> wp) => unique_package.hasWeakPointer⁔<T>(Ꮡe, wp);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static ж<entry<T>> prune<T>(this ж<entry<T>> Ꮡe) => unique_package.prune⁔<T>(Ꮡe);
+}
+partial class uniqueᴛindirect {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static bool empty<T>(this ref indirect<T> i) => unique_package.empty⁔<T>(ref i);
+}
+partial class uniqueᴛnode {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static ж<entry<T>> entry<T>(this ж<node<T>> Ꮡn) => unique_package.entry⁔<T>(Ꮡn);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static ж<indirect<T>> indirect<T>(this ж<node<T>> Ꮡn) => unique_package.indirect⁔<T>(Ꮡn);
+}
+// </MethodForwarders>

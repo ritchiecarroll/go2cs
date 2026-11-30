@@ -34,7 +34,7 @@ internal static slice<nint> named(slice<nint> s, nint n) {
 
 internal static slice<array<nint>> arrays(slice<array<nint>> s, nint n) { return appendꓸꓸꓸ(s, GoReflect.WithElemDims(new slice<array<nint>>(n, () => new(2)), 2)); }
 
-internal static void Main() {
+internal static void main() {
     var s = new slice<nint>(2, 4);
     (s[0], s[1]) = (1, 2);
     var stale = s[..4];
@@ -62,10 +62,10 @@ internal static void Main() {
     fmt.Println("refused:", withCap([1], 2), named([1], 1), arrays(default, 2));
 
     var sʗ1 = s;
-    func(() => {
+    func([GoFunc("main.func1")] () => {
         GoFrame ᒐ = default;
         try {
-            defer(() => {
+            defer([GoFunc("main.func1.1")] () => {
                 fmt.Println("negative:", recover() != nil);
             }, ref ᒐ);
             nint k = -1;

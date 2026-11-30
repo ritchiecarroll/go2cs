@@ -145,13 +145,13 @@ func TestFlavourOnlyStubCensus(t *testing.T) {
 	}
 
 	// ⚠ ANTI-VACUITY, arm 3: one positive and two negative controls, by name.
-	//   + runtime.load_g is declared in runtime/linux-arm64 alone ("called from assembly only") and
-	//     has no body anywhere: stubbed at linux/arm64 and at no other target.
+	//   + runtime.load_g is declared in runtime/arm64 alone ("called from assembly only") and has no
+	//     body anywhere: stubbed at the two arm64 targets and at no other.
 	//   - math.archExp2 and hash/crc32.castagnoliUpdate are declared in linux-arm64 and BODIED there by
 	//     hand-owned companions (site 9 and i9's triage): declared, and a stub at no target. They are
 	//     the two members whose arm64 stubs reached a sweep before anything per-flavour stood.
-	if entry := measured["runtime.load_g"]; entry == nil || strings.Join(entry.targets, ",") != atLinuxArm64 {
-		t.Errorf("POSITIVE CONTROL: runtime.load_g must read as stubbed at %s alone; read %v", atLinuxArm64, entry)
+	if entry := measured["runtime.load_g"]; entry == nil || strings.Join(entry.targets, ",") != atArm64 {
+		t.Errorf("POSITIVE CONTROL: runtime.load_g must read as stubbed at %s alone; read %v", atArm64, entry)
 	}
 
 	for _, member := range []string{"math.archExp2", "hash/crc32.castagnoliUpdate"} {
@@ -332,12 +332,13 @@ func sortedMembers[V any](set map[string]V) []string {
 // The target sets a row can name, spelled in platformUniverse order because that is the order the
 // measurement joins them in.
 const (
-	atLinuxArm64        = "linux/arm64"
+	atArm64             = "linux/arm64,darwin/arm64"
 	atLinux             = "linux/amd64,linux/arm64"
 	atAmd64             = "windows/amd64,linux/amd64,darwin/amd64"
 	atWindows           = "windows/amd64"
-	atDarwin            = "darwin/amd64"
-	atUnix              = "linux/amd64,darwin/amd64,linux/arm64"
+	atDarwin            = "darwin/amd64,darwin/arm64"
+	atDarwinArm64       = "darwin/arm64"
+	atUnix              = "linux/amd64,darwin/amd64,linux/arm64,darwin/arm64"
 	atWindowsLinuxAmd64 = "windows/amd64,linux/amd64"
 )
 
@@ -345,11 +346,22 @@ const (
 const (
 	// i9's class (b): Go itself declares the function for go vet and calls it from assembly only.
 	// There is no Go caller, and no assembly is converted.
+	// The floor-set triage's class (b) (docs/phase4/DATA-la64-s7-bank-plan.md §11.3) is the same class,
+	// and it counts one more case in: Go names the member only to take its address. An address take
+	// does not run the stub.
 	flavourGoSide = "Go-side: called from assembly only"
 
 	// i9's class (c): read, and deliberately left a throwing stub because linux/arm64 never reaches it
 	// (DATA-la64-s3-census.md, triage rows 9 to 15, each with its reach).
+	// The floor-set triage's class (c) (the same §11.3, each row with its reach): Go calls the member,
+	// and this emission does not reach the call at the row's targets. The reach was read, not run, and
+	// the guard does not see it: a change that gives one of those callers a root makes the label wrong
+	// with nothing red.
 	flavourRefused = "refused: read and left; this target does not reach it"
+
+	// Read one by one and not settled: the reading does not exclude a reach at the row's targets
+	// (DATA-la64-s7-bank-plan.md §11.2). The member is owed a body or a proof that nothing reaches it.
+	flavourOpen = "open: read; a reach at these targets is not excluded"
 
 	// A body exists in a key folder the row's targets do not compile. The pooled census cannot see
 	// the member at all. Measured, never asserted: the gate refuses the label on a member that has no
@@ -372,109 +384,128 @@ type flavourRow struct {
 // windows/amd64 213, linux/amd64 231, darwin/amd64 427, linux/arm64 208. Each target reads one fewer
 // (212, 230, 426, 207) since the two masked members stopped being stubs.
 //
-// No row is MASKED today. The two this guard found on its first day (internal/cpu.osInitArm64 and
+// 2026-11-11: runtime.sched_getaffinity, runtime.exit and runtime.osyield were bodied at linux
+// (runtime/linux/stubs2_impl.cs) and their three rows left. Measured after, with master 742a3dbb24
+// merged in: pooled 492; windows/amd64 212, linux/amd64 227, darwin/amd64 426, linux/arm64 204.
+//
+// 2026-11-11: the rows in the nine floor-set packages took the dispositions their triage settled
+// (docs/phase4/DATA-la64-s7-bank-plan.md §11.3, where each row has its reach): 38 Go-side and 26
+// refused. runtime.time_now and runtime.getlasterror were read and are open (§11.2). The 7 rows still
+// "not triaged" are the ones outside the floor set, the post-hop reading list. A disposition is a
+// reading: the guard measures the member and its targets, and checks no label but MASKED.
+//
+// 2026-11-25, the darwin/arm64 flip: arm64/ now serves linux/arm64 and darwin/arm64, and darwin/ serves both
+// darwin targets, so every row stubbed at linux/arm64 alone or darwin/amd64 alone gained the other target of its
+// folder; each was read at darwin/arm64 against the Go sources (go1.26.11) and none is reached there, so the
+// dispositions stand. Measured after: pooled 618; windows/amd64 212, linux/amd64 227, darwin/amd64 426,
+// linux/arm64 204, darwin/arm64 407.
+//
+// One row is MASKED: internal/cpu.getMIDR, declared in arm64/ and bodied in linux-arm64/ alone, at darwin/arm64.
+// The two this guard found on its first day (internal/cpu.osInitArm64 and
 // internal/poll.prepayPlatformDeadlinePath) were classic partials, stubbed only because
 // PartialStubGenerator excluded one classic partial by name where the rule is the shape. They are
 // rows of declaredErasedByDesign now.
 var declaredFlavourOnlyStubs = map[string]flavourRow{
-	// Stubbed at linux/arm64 alone: i9's triage rows 7 to 15.
-	"internal/cpu.getisar0":                {atLinuxArm64, flavourRefused},
-	"internal/cpu.getpfr0":                 {atLinuxArm64, flavourRefused},
-	"runtime.emptyfunc":                    {atLinuxArm64, flavourRefused},
-	"runtime.load_g":                       {atLinuxArm64, flavourGoSide},
-	"runtime.save_g":                       {atLinuxArm64, flavourGoSide},
-	"vendor/golang.org/x/sys/cpu.getisar0": {atLinuxArm64, flavourRefused},
-	"vendor/golang.org/x/sys/cpu.getisar1": {atLinuxArm64, flavourRefused},
-	"vendor/golang.org/x/sys/cpu.getpfr0":  {atLinuxArm64, flavourRefused},
-	"vendor/golang.org/x/sys/cpu.getzfr0":  {atLinuxArm64, flavourRefused},
+	// Stubbed at both arm64 targets: i9's triage rows 7 to 15, read at linux/arm64. At darwin/arm64 none is
+	// reached: internal/cpu's register readers are called only by cpu_arm64_freebsd.go, x/sys/cpu's archInit
+	// takes setMinimalFeatures on darwin (cpu_arm64.go:46-55), and load_g, save_g and emptyfunc are called
+	// from assembly only.
+	"internal/cpu.getisar0":                {atArm64, flavourRefused},
+	"internal/cpu.getpfr0":                 {atArm64, flavourRefused},
+	"runtime.emptyfunc":                    {atArm64, flavourRefused},
+	"runtime.load_g":                       {atArm64, flavourGoSide},
+	"runtime.save_g":                       {atArm64, flavourGoSide},
+	"vendor/golang.org/x/sys/cpu.getisar0": {atArm64, flavourRefused},
+	"vendor/golang.org/x/sys/cpu.getisar1": {atArm64, flavourRefused},
+	"vendor/golang.org/x/sys/cpu.getpfr0":  {atArm64, flavourRefused},
+	"vendor/golang.org/x/sys/cpu.getzfr0":  {atArm64, flavourRefused},
+
+	// Stubbed at darwin/arm64 alone, and MASKED: the body is linux-arm64/cpu_arm64_hwcap_impl.cs. Its one Go
+	// caller is cpu_arm64_hwcap.go (linux), and darwin/arm64's osInit (cpu_arm64_darwin.go) reads sysctl.
+	"internal/cpu.getMIDR": {atDarwinArm64, flavourMasked},
 
 	// Stubbed at both linux targets.
-	"runtime.access":               {atLinux, flavourUntriaged},
-	"runtime.callCgoMmap":          {atLinux, flavourUntriaged},
-	"runtime.callCgoMunmap":        {atLinux, flavourUntriaged},
-	"runtime.callCgoSigaction":     {atLinux, flavourUntriaged},
-	"runtime.connect":              {atLinux, flavourUntriaged},
-	"runtime.exit":                 {atLinux, flavourUntriaged},
-	"runtime.exitThread":           {atLinux, flavourUntriaged},
-	"runtime.futex":                {atLinux, flavourUntriaged},
-	"runtime.gettid":               {atLinux, flavourUntriaged},
-	"runtime.osyield":              {atLinux, flavourUntriaged},
-	"runtime.raise":                {atLinux, flavourUntriaged},
-	"runtime.raiseproc":            {atLinux, flavourUntriaged},
-	"runtime.rt_sigaction":         {atLinux, flavourUntriaged},
-	"runtime.sbrk0":                {atLinux, flavourUntriaged},
-	"runtime.sched_getaffinity":    {atLinux, flavourUntriaged},
-	"runtime.setitimer":            {atLinux, flavourUntriaged},
-	"runtime.sigaltstack":          {atLinux, flavourUntriaged},
-	"runtime.sigreturn__sigaction": {atLinux, flavourUntriaged},
-	"runtime.socket":               {atLinux, flavourUntriaged},
-	"runtime.timer_create":         {atLinux, flavourUntriaged},
-	"runtime.timer_delete":         {atLinux, flavourUntriaged},
-	"runtime.timer_settime":        {atLinux, flavourUntriaged},
-	"runtime.vgetrandom1":          {atLinux, flavourUntriaged},
-	"syscall.rawVforkSyscall":      {atLinux, flavourUntriaged},
+	"runtime.access":               {atLinux, flavourRefused},
+	"runtime.callCgoMmap":          {atLinux, flavourRefused},
+	"runtime.callCgoMunmap":        {atLinux, flavourRefused},
+	"runtime.callCgoSigaction":     {atLinux, flavourRefused},
+	"runtime.connect":              {atLinux, flavourRefused},
+	"runtime.exitThread":           {atLinux, flavourRefused},
+	"runtime.futex":                {atLinux, flavourRefused},
+	"runtime.gettid":               {atLinux, flavourRefused},
+	"runtime.raise":                {atLinux, flavourRefused},
+	"runtime.raiseproc":            {atLinux, flavourRefused},
+	"runtime.rt_sigaction":         {atLinux, flavourRefused},
+	"runtime.sbrk0":                {atLinux, flavourRefused},
+	"runtime.setitimer":            {atLinux, flavourRefused},
+	"runtime.sigaltstack":          {atLinux, flavourRefused},
+	"runtime.sigreturn__sigaction": {atLinux, flavourGoSide},
+	"runtime.socket":               {atLinux, flavourRefused},
+	"runtime.timer_create":         {atLinux, flavourRefused},
+	"runtime.timer_delete":         {atLinux, flavourRefused},
+	"runtime.timer_settime":        {atLinux, flavourRefused},
+	"runtime.vgetrandom1":          {atLinux, flavourRefused},
+	"syscall.rawVforkSyscall":      {atLinux, flavourRefused},
 
 	// Stubbed at every amd64 target and not at linux/arm64.
-	"internal/cpu.xgetbv":                           {atAmd64, flavourUntriaged},
-	"internal/runtime/gc/scan.ExpandAVX512":         {atAmd64, flavourUntriaged},
-	"internal/runtime/gc/scan.FilterNilAVX512":      {atAmd64, flavourUntriaged},
-	"internal/runtime/gc/scan.scanSpanPackedAVX512": {atAmd64, flavourUntriaged},
-	"runtime.asmcgocall_landingpad":                 {atAmd64, flavourUntriaged},
-	"runtime.gcWriteBarrierBP":                      {atAmd64, flavourUntriaged},
-	"runtime.gcWriteBarrierBX":                      {atAmd64, flavourUntriaged},
-	"runtime.gcWriteBarrierCX":                      {atAmd64, flavourUntriaged},
-	"runtime.gcWriteBarrierDX":                      {atAmd64, flavourUntriaged},
-	"runtime.gcWriteBarrierR8":                      {atAmd64, flavourUntriaged},
-	"runtime.gcWriteBarrierR9":                      {atAmd64, flavourUntriaged},
-	"runtime.gcWriteBarrierSI":                      {atAmd64, flavourUntriaged},
-	"runtime.retpolineAX":                           {atAmd64, flavourUntriaged},
-	"runtime.retpolineBP":                           {atAmd64, flavourUntriaged},
-	"runtime.retpolineBX":                           {atAmd64, flavourUntriaged},
-	"runtime.retpolineCX":                           {atAmd64, flavourUntriaged},
-	"runtime.retpolineDI":                           {atAmd64, flavourUntriaged},
-	"runtime.retpolineDX":                           {atAmd64, flavourUntriaged},
-	"runtime.retpolineR10":                          {atAmd64, flavourUntriaged},
-	"runtime.retpolineR11":                          {atAmd64, flavourUntriaged},
-	"runtime.retpolineR12":                          {atAmd64, flavourUntriaged},
-	"runtime.retpolineR13":                          {atAmd64, flavourUntriaged},
-	"runtime.retpolineR14":                          {atAmd64, flavourUntriaged},
-	"runtime.retpolineR15":                          {atAmd64, flavourUntriaged},
-	"runtime.retpolineR8":                           {atAmd64, flavourUntriaged},
-	"runtime.retpolineR9":                           {atAmd64, flavourUntriaged},
-	"runtime.retpolineSI":                           {atAmd64, flavourUntriaged},
-	"runtime.settls":                                {atAmd64, flavourUntriaged},
-	"runtime.stackcheck":                            {atAmd64, flavourUntriaged},
-	"vendor/golang.org/x/sys/cpu.cpuid":             {atAmd64, flavourUntriaged},
-	"vendor/golang.org/x/sys/cpu.xgetbv":            {atAmd64, flavourUntriaged},
+	"internal/cpu.xgetbv":                {atAmd64, flavourRefused},
+	"runtime.asmcgocall_landingpad":      {atAmd64, flavourGoSide},
+	"runtime.gcWriteBarrierBP":           {atAmd64, flavourGoSide},
+	"runtime.gcWriteBarrierBX":           {atAmd64, flavourGoSide},
+	"runtime.gcWriteBarrierCX":           {atAmd64, flavourGoSide},
+	"runtime.gcWriteBarrierDX":           {atAmd64, flavourGoSide},
+	"runtime.gcWriteBarrierR8":           {atAmd64, flavourGoSide},
+	"runtime.gcWriteBarrierR9":           {atAmd64, flavourGoSide},
+	"runtime.gcWriteBarrierSI":           {atAmd64, flavourGoSide},
+	"runtime.retpolineAX":                {atAmd64, flavourGoSide},
+	"runtime.retpolineBP":                {atAmd64, flavourGoSide},
+	"runtime.retpolineBX":                {atAmd64, flavourGoSide},
+	"runtime.retpolineCX":                {atAmd64, flavourGoSide},
+	"runtime.retpolineDI":                {atAmd64, flavourGoSide},
+	"runtime.retpolineDX":                {atAmd64, flavourGoSide},
+	"runtime.retpolineR10":               {atAmd64, flavourGoSide},
+	"runtime.retpolineR11":               {atAmd64, flavourGoSide},
+	"runtime.retpolineR12":               {atAmd64, flavourGoSide},
+	"runtime.retpolineR13":               {atAmd64, flavourGoSide},
+	"runtime.retpolineR14":               {atAmd64, flavourGoSide},
+	"runtime.retpolineR15":               {atAmd64, flavourGoSide},
+	"runtime.retpolineR8":                {atAmd64, flavourGoSide},
+	"runtime.retpolineR9":                {atAmd64, flavourGoSide},
+	"runtime.retpolineSI":                {atAmd64, flavourGoSide},
+	"runtime.settls":                     {atAmd64, flavourGoSide},
+	"runtime.stackcheck":                 {atAmd64, flavourRefused},
+	"vendor/golang.org/x/sys/cpu.cpuid":  {atAmd64, flavourUntriaged},
+	"vendor/golang.org/x/sys/cpu.xgetbv": {atAmd64, flavourUntriaged},
 
 	// Stubbed at windows/amd64 alone.
 	"internal/runtime/syscall/windows.StdCall":    {atWindows, flavourUntriaged},
 	"internal/runtime/syscall/windows.asmstdcall": {atWindows, flavourUntriaged},
-	"runtime.callbackasm":                         {atWindows, flavourUntriaged},
-	"runtime.callbackasm1":                        {atWindows, flavourUntriaged},
-	"runtime.exceptiontramp":                      {atWindows, flavourUntriaged},
-	"runtime.firstcontinuetramp":                  {atWindows, flavourUntriaged},
-	"runtime.getlasterror":                        {atWindows, flavourUntriaged},
-	"runtime.lastcontinuetramp":                   {atWindows, flavourUntriaged},
-	"runtime.osSetupTLS":                          {atWindows, flavourUntriaged},
-	"runtime.sehtramp":                            {atWindows, flavourUntriaged},
-	"runtime.sigFetchGSafe":                       {atWindows, flavourUntriaged},
-	"runtime.sigresume":                           {atWindows, flavourUntriaged},
-	"runtime.tstart_stdcall":                      {atWindows, flavourUntriaged},
-	"runtime.wintls":                              {atWindows, flavourUntriaged},
+	"runtime.callbackasm":                         {atWindows, flavourGoSide},
+	"runtime.callbackasm1":                        {atWindows, flavourGoSide},
+	"runtime.exceptiontramp":                      {atWindows, flavourGoSide},
+	"runtime.firstcontinuetramp":                  {atWindows, flavourGoSide},
+	"runtime.getlasterror":                        {atWindows, flavourOpen},
+	"runtime.lastcontinuetramp":                   {atWindows, flavourGoSide},
+	"runtime.osSetupTLS":                          {atWindows, flavourRefused},
+	"runtime.sehtramp":                            {atWindows, flavourGoSide},
+	"runtime.sigFetchGSafe":                       {atWindows, flavourRefused},
+	"runtime.sigresume":                           {atWindows, flavourGoSide},
+	"runtime.tstart_stdcall":                      {atWindows, flavourGoSide},
+	"runtime.wintls":                              {atWindows, flavourGoSide},
 
-	// Stubbed at darwin/amd64 alone (the trampolines are exempt by rule).
-	"os.readdir_r":         {atDarwin, flavourUntriaged},
-	"runtime.mstart_stub":  {atDarwin, flavourUntriaged},
-	"runtime.syscall_x509": {atDarwin, flavourUntriaged},
+	// Stubbed at both darwin targets, from darwin/ (the trampolines are exempt by rule). The same Go sources
+	// serve darwin/arm64, so the darwin/amd64 readings carry.
+	"os.readdir_r":         {atDarwin, flavourRefused},
+	"runtime.mstart_stub":  {atDarwin, flavourGoSide},
+	"runtime.syscall_x509": {atDarwin, flavourGoSide},
 
 	// Stubbed at every target but windows/amd64.
-	"runtime.cgoSigtramp": {atUnix, flavourUntriaged},
-	"runtime.sigfwd":      {atUnix, flavourUntriaged},
-	"runtime.sigtramp":    {atUnix, flavourUntriaged},
+	"runtime.cgoSigtramp": {atUnix, flavourGoSide},
+	"runtime.sigfwd":      {atUnix, flavourRefused},
+	"runtime.sigtramp":    {atUnix, flavourGoSide},
 
 	// Stubbed at windows/amd64 and linux/amd64.
-	"runtime.time_now": {atWindowsLinuxAmd64, flavourUntriaged},
+	"runtime.time_now": {atWindowsLinuxAmd64, flavourOpen},
 }
 
 // TestErasedByDesignCensus is the ledger of calls that compile to NOTHING (COORD's ruling A1,
@@ -623,7 +654,8 @@ type erasedRow struct {
 // declaredFlavourOnlyStubs.
 var declaredErasedByDesign = map[string]erasedRow{
 	// Declared and called in amd64/cpu_arm64_process_impl.cs, from a module initializer and only
-	// when the process is arm64; bodied under darwin/ and linux-amd64/.
+	// when the process is arm64; bodied under darwin-amd64/ and linux-amd64/. darwin/arm64 does not compile
+	// amd64/ and runs osInit (darwin-arm64/cpu_arm64_darwin_impl.cs) instead.
 	"internal/cpu.osInitArm64": {atWindows, "an arm64 windows process skips OS feature detection " +
 		"silently and runs the generic paths: correct behaviour, only slower, and latent (no shipped " +
 		"RID runs an arm64 windows process)"},

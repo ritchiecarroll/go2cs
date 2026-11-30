@@ -889,7 +889,7 @@ public static @string Title(@string s) {
     // the closure once per rune.
     var prev = (rune)' ';
     return Map(
-        (rune r) => {
+        [GoFunc("Title.func1")] (rune r) => {
             if (isSeparator(prev)) {
                 prev = r;
                 return Δunicode.ToTitle(r);
@@ -993,7 +993,7 @@ internal static (asciiSet @as, bool ok) makeASCIISet(@string chars) {
 }
 
 // contains reports whether c is inside the set.
-internal static bool contains(this ref asciiSet @as, byte c) {
+internal static bool contains⁔(/*this*/ ref asciiSet @as, byte c) {
     return (@as.Value[c / 32] & ((uint32)1 << (int)(c % 32))) != 0;
 }
 

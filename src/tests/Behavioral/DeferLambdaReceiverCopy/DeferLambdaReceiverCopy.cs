@@ -1,7 +1,7 @@
 namespace go;
 
 using fmt = fmt_package;
-using ꓸꓸꓸany = Span<any>;
+using ꓸꓸꓸany = variadic<any>;
 
 partial class main_package {
 
@@ -61,7 +61,7 @@ internal static void local() {
     finally { ᒐ.Run(); }
 }
 
-internal static void Main() {
+internal static void main() {
     var s = Ꮡ(new state(cur: new path("orig")));
     s.run(1);
     viaPointer(Ꮡ(new path("pointee")));

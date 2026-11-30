@@ -6,7 +6,7 @@ namespace go.runtime;
 using fmt = fmt_package;
 using slices = slices_package;
 using time = time_package;
-/* blank import: unsafe_package (side effects only; no using emitted — a `using _` alias hijacks C# discards) */ // added for go linkname usage
+/* import _ "unsafe" (nothing to initialize) */ // added for go linkname usage
 
 partial class trace_package {
 
@@ -16,7 +16,7 @@ partial struct recorder {
     internal bool headerReceived;
 }
 
-internal static (nint n, error err) Write(this ж<recorder> Ꮡw, slice<byte> b) {
+internal static (nint n, error err) Write⁔(/*this*/ ж<recorder> Ꮡw, slice<byte> b) {
     nint n = default;
     heap<error>(out var Ꮡerr);
     GoFrame ᒐ = default;
@@ -27,7 +27,7 @@ internal static (nint n, error err) Write(this ж<recorder> Ꮡw, slice<byte> b)
         var r = w.r;
 
         var rʗ1 = r;
-        defer(() => {
+        defer([GoFunc("(*recorder).Write.func1")] () => {
             if (Ꮡerr.ValueSlot != nil) {
                 // Propagate errors to the flightrecorder.
                 if (rʗ1.err == nil) {
@@ -40,7 +40,7 @@ internal static (nint n, error err) Write(this ж<recorder> Ꮡw, slice<byte> b)
             if (len(b) < len(r.header)) {
                 (n, err) = (0, fmt.Errorf("expected at least %d bytes in the first write"u8, len(r.header))); goto ᒐdone;
             }
-            r.header = new array<byte>(b[..16], 16);
+            r.header.Assign(new array<byte>(b[..16], 16));
             n += 16;
             w.headerReceived = true;
         }
@@ -58,7 +58,8 @@ internal static (nint n, error err) Write(this ж<recorder> Ꮡw, slice<byte> b)
             r.active.gen = ba.gen;
         }
         if (ba.time != 0 && (r.active.minTime == 0 || r.active.minTime > r.freq.mul(ba.time))) {
-            r.active.minTime = r.freq.mul(ba.time);
+            var evalᴛ1 = r.freq.mul(ba.time);
+            r.active.minTime = evalᴛ1;
         }
         r.active.size += len(ba.data);
         r.active.batches = append(r.active.batches, ba.data);
@@ -70,7 +71,7 @@ internal static (nint n, error err) Write(this ж<recorder> Ꮡw, slice<byte> b)
     ᒐdone: return (n, Ꮡerr.ValueSlot);
 }
 
-internal static void endGeneration(this ref recorder w) {
+internal static void endGeneration⁔(/*this*/ ref recorder w) {
     var r = w.r;
 
     // Check if we're entering a new generation.
@@ -123,7 +124,7 @@ internal static partial uint64 runtime_traceClockNow();
 partial struct frequency /*num:float64*/;
 
 // mul multiplies an unprocessed timestamp to produce a time in nanoseconds.
-internal static eventTime mul(this frequency f, timestamp t) {
+internal static eventTime mul⁔(/*this*/ frequency f, timestamp t) {
     return (eventTime)(int64)((float64)t * (float64)f);
 }
 
@@ -149,7 +150,7 @@ internal static eventTime mul(this frequency f, timestamp t) {
 partial struct eventTime /*num:int64*/;
 
 // Sub subtracts t0 from t, returning the duration in nanoseconds.
-internal static time.Duration Sub(this eventTime t, eventTime t0) {
+internal static time.Duration Sub⁔(/*this*/ eventTime t, eventTime t0) {
     return (time.Duration)((int64)t - (int64)t0);
 }
 

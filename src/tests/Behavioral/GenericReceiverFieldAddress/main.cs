@@ -14,19 +14,19 @@ internal static T getT<T>(ref T p) { return p; }
 public static void Set<T>(this ж<Box<T>> Ꮡb, T val) {
     ref var b = ref Ꮡb.DerefOrNull();
 
-    setT(ref nonnil(ref b).v, val);
+    setT(ref builtin.nonnil(ref b).v, val);
 }
 
 public static T Get<T>(this ж<Box<T>> Ꮡb) {
     ref var b = ref Ꮡb.DerefOrNull();
 
-    return getT(ref nonnil(ref b).v);
+    return getT(ref builtin.nonnil(ref b).v);
 }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 private static readonly @string helloˢ = "hello"u8;
 
-internal static void Main() {
+internal static void main() {
     ref var bi = ref heap(new Box<nint>(), out var Ꮡbi);
     Ꮡbi.Set(42);
     Ꮡbi.Set(Ꮡbi.Get() + 1);

@@ -7,7 +7,7 @@ using cmp = cmp_package;
 using bytealg = @internal.bytealg_package;
 using strconv = @internal.strconv_package;
 using slices = slices_package;
-/* blank import: unsafe_package (side effects only; no using emitted — a `using _` alias hijacks C# discards) */ // for go:linkname
+/* import _ "unsafe" (nothing to initialize) */ // for go:linkname
 using dnsmessage = vendor.golang.org.x.net.dns.dnsmessage_package;
 using @internal;
 using vendor.golang.org.x.net.dns;
@@ -186,7 +186,7 @@ partial struct byPriorityWeight /*[]ж<SRV>*/;
 
 // shuffleByWeight shuffles SRV records by weight using the algorithm
 // described in RFC 2782.
-internal static void shuffleByWeight(this byPriorityWeight addrs) {
+internal static void shuffleByWeight⁔(/*this*/ byPriorityWeight addrs) {
     nint sum = 0;
     foreach (var (_, addr) in range<ж<SRV>>(addrs)) {
         sum += (nint)addr.Weight;
@@ -209,8 +209,8 @@ internal static void shuffleByWeight(this byPriorityWeight addrs) {
 }
 
 // sort reorders SRV records as specified in RFC 2782.
-internal static void sort(this byPriorityWeight addrs) {
-    slices.SortFunc(addrs, (ж<SRV> a, ж<SRV> b) => {
+internal static void sort⁔(/*this*/ byPriorityWeight addrs) {
+    slices.SortFunc(addrs, [GoFunc("byPriorityWeight.sort.func1")] (ж<SRV> a, ж<SRV> b) => {
         nint r = cmp.Compare(a.Priority, b.Priority); if (r != 0) {
             return r;
         }
@@ -236,12 +236,12 @@ partial struct MX {
 partial struct byPref /*[]ж<MX>*/;
 
 // sort reorders MX records as specified in RFC 5321.
-internal static void sort(this byPref s) {
+internal static void sort⁔(/*this*/ byPref s) {
     foreach (var i in range(len(s))) {
         nint j = randIntn(i + 1);
         (s[i], s[j]) = (s[j], s[i]);
     }
-    slices.SortFunc(s, (ж<MX> a, ж<MX> b) => cmp.Compare(a.Pref, b.Pref));
+    slices.SortFunc(s, [GoFunc("byPref.sort.func1")] (ж<MX> a, ж<MX> b) => cmp.Compare(a.Pref, b.Pref));
 }
 
 // An NS represents a single DNS NS record.

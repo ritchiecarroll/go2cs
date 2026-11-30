@@ -26,7 +26,7 @@ internal static partial void setU32(ref uint32 p, uint32 v) { p = v; }
 
 internal static partial void setInt(ref nint p, nint v) { p = v; }
 
-internal static void Main() {
+internal static void main() {
     var cells = new slice<cell>(3);
     var p = Ꮡ(cells, 1).Ꮡn;
     p.Value = 7;
@@ -41,7 +41,8 @@ internal static void Main() {
 
     var pr = Ꮡ(new prog(Inst: new slice<inst>(4, () => new(nil))));
     foreach (var i in range(len(pr.Inst))) {
-        pr.Inst[i].Name = fmt.Sprintf("i%d"u8, i);
+        var evalᴛ1 = fmt.Sprintf("i%d"u8, i);
+        pr.Inst[i].Name = evalᴛ1;
     }
     var a = Ꮡ(pr.Inst, 0).of(inst.ᏑOut);
     var b = Ꮡ(pr.Inst, 0).of(inst.ᏑArg);

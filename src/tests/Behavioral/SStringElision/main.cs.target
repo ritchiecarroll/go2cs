@@ -4,7 +4,7 @@ using fmt = fmt_package;
 
 partial class main_package {
 
-internal static void Main() {
+internal static void main() {
     var name = slice<byte>("go2cs"u8);
     sstring s = (sstring)name;
     if (s == "go2cs"u8) {
@@ -50,7 +50,7 @@ internal static void Main() {
 
     fmt.Println("twoConv:", matchTwoConversions(slice<byte>("abc"u8), slice<byte>("abc"u8)));
 
-    fmt.Println("callOperand:", staysHeapCallOperand(slice<byte>("y"u8), () => "y"));
+    fmt.Println("callOperand:", staysHeapCallOperand(slice<byte>("y"u8), [GoFunc("main.func1")] () => "y"));
 
     fmt.Println("switchTag:", switchTag(slice<byte>("put"u8)));
 
@@ -68,7 +68,7 @@ internal static void Main() {
 
     fmt.Println("concatTwo:", concatTwo(slice<byte>("x"u8), slice<byte>("y"u8)));
 
-    fmt.Println("concatCall:", concatCall(slice<byte>("q"u8), () => "z"));
+    fmt.Println("concatCall:", concatCall(slice<byte>("q"u8), [GoFunc("main.func2")] () => "z"));
 
     fmt.Println("concatObj:", concatObj(slice<byte>("x"u8)));
 }
@@ -113,12 +113,11 @@ internal static nint switchTag(slice<byte> b) {
 
 internal static nint switchLocal(slice<byte> b) {
     sstring s = (sstring)b;
-    var exprᴛ1 = s;
     switch (ᐧ) {
-    case {} when exprᴛ1 == "on"u8: {
+    case {} when s == "on"u8: {
         return 1;
     }
-    case {} when exprᴛ1 == "off"u8: {
+    case {} when s == "off"u8: {
         return 2;
     }}
 

@@ -1,7 +1,7 @@
 namespace go;
 
 using fmt = fmt_package;
-using ꓸꓸꓸnint = Span<nint>;
+using ꓸꓸꓸnint = variadic<nint>;
 
 partial class main_package {
 
@@ -77,7 +77,7 @@ internal static void blankFuncValues() {
     
     var cʗ1 = c;
     _ = (Func<nint, nint>)((nint p1) => cʗ1.bump(p1));
-    _ = (Func<@string, nint>)((@string sΔ1) => len(sΔ1));
+    _ = (Func<@string, nint>)([GoFunc("blankFuncValues.func1")] (@string sΔ1) => len(sΔ1));
 
     var f = pair;
     _ = f;
@@ -90,7 +90,7 @@ internal static void blankFuncValues() {
     fmt.Println(s, count(), total(1, 2, 3), c.bump(5));
 }
 
-internal static void Main() {
+internal static void main() {
     fmt.Println(A, B, C);
     multiBlank();
     blankFuncValues();

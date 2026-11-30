@@ -10,7 +10,7 @@ using pkgbits = global::go.@internal.pkgbits_package;
 using sync = sync_package;
 using global::go.@internal;
 using global::go.go;
-using ꓸꓸꓸany = Span<any>;
+using ꓸꓸꓸany = variadic<any>;
 
 partial class gcimporter_package {
 
@@ -21,7 +21,7 @@ internal static void assert(bool b) {
 }
 
 internal static void errorf(@string format, params ꓸꓸꓸany argsʗp) {
-    var args = argsʗp.sslice();
+    var args = argsʗp;
 
     throw panic(fmt.Sprintf(format, args.ꓸꓸꓸ));
 }
@@ -33,13 +33,13 @@ partial struct fakeFileSet {
 }
 
 partial struct fileInfo {
-    internal ж<tokenꓸFile> @file;
+    internal ж<token.File> @file;
     internal nint lastline;
 }
 
 internal static UntypedInt maxlines => /* 64 * 1024 */ 65536;
 
-internal static tokenꓸPos pos(this ref fakeFileSet s, @string @file, nint line, nint column) {
+internal static token.Pos pos⁔(/*this*/ ref fakeFileSet s, @string @file, nint line, nint column) {
     // TODO(mdempsky): Make use of column.
 
     // Since we don't know the set of needed file positions, we reserve
@@ -60,11 +60,11 @@ internal static tokenꓸPos pos(this ref fakeFileSet s, @string @file, nint line
     }
 
     // Return a fake position assuming that f.file consists only of newlines.
-    return (tokenꓸPos)(f.@file.Base() + line - 1);
+    return (token.Pos)(f.@file.Base() + line - 1);
 }
 
-internal static void setLines(this ref fakeFileSet s) {
-    ᏑfakeLinesOnce.Do(() => {
+internal static void setLines⁔(/*this*/ ref fakeFileSet s) {
+    ᏑfakeLinesOnce.Do([GoFunc("(*fakeFileSet).setLines.func1")] () => {
         fakeLines = new slice<nint>(maxlines);
         foreach (var i in range(len(fakeLines))) {
             fakeLines[i] = i;

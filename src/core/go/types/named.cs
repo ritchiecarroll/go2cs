@@ -112,12 +112,12 @@ partial struct Named {
     // flags indicating temporary violations of the invariants for fromRHS and underlying
     internal bool allowNilRHS;        // same as below, as well as briefly during checking of a type declaration
     internal bool allowNilUnderlying; // may be true from creation via [NewNamed] until [Named.SetUnderlying]
-    internal ж<Δinstance> inst; // information for instantiated types; nil otherwise
+    internal ж<instance> inst; // information for instantiated types; nil otherwise
     internal sync.Mutex mu;            // guards all fields below
     internal uint32 state_;            // the current state of this type; must only be accessed atomically or when mu is held
-    internal ΔType fromRHS;            // the declaration RHS this type is derived from
+    internal Type fromRHS;             // the declaration RHS this type is derived from
     internal ж<TypeParamList> tparams; // type parameters, or nil
-    internal ΔType underlying;         // underlying type, or nil
+    internal Type underlying;          // underlying type, or nil
     internal bool finite;              // whether the type has finite size
     // methods declared for this type (not the method set of this type)
     // Signatures are type-checked lazily.
@@ -126,12 +126,12 @@ partial struct Named {
     // accessed.
     internal slice<ж<Func>> methods;
     // loader may be provided to lazily load type parameters, underlying type, methods, and delayed functions
-    internal Func<ж<Named>, (slice<ж<TypeParam>>, ΔType, slice<ж<Func>>, slice<Action>)> loader;
+    internal Func<ж<Named>, (slice<ж<TypeParam>>, Type, slice<ж<Func>>, slice<Action>)> loader;
 }
 
 // instance holds information that is only necessary for instantiated named
 // types.
-partial struct Δinstance {
+partial struct instance {
     internal ж<Named> orig;        // original, uninstantiated type
     internal ж<TypeList> targs;    // type arguments
     internal nint expandedMethods; // number of expanded methods; expandedMethods <= len(orig.methods)
@@ -182,7 +182,7 @@ internal static stateMask hasFinite => 16;                 // size finiteness is
 // NewNamed returns a new named type for the given type name, underlying type, and associated methods.
 // If the given type name obj doesn't have a type yet, its type is set to the returned named type.
 // The underlying type must not be a *Named.
-public static ж<Named> NewNamed(ж<TypeName> obj, ΔType underlying, slice<ж<Func>> methods) {
+public static ж<Named> NewNamed(ж<TypeName> obj, Type underlying, slice<ж<Func>> methods) {
     if (asNamed(underlying) != nil) {
         throw panic("underlying type must not be *Named");
     }
@@ -215,7 +215,7 @@ public static ж<Named> NewNamed(ж<TypeName> obj, ΔType underlying, slice<ж<F
 //
 // All others:
 // Effectively, nothing happens.
-internal static ж<Named> unpack(this ж<Named> Ꮡn) {
+internal static ж<Named> unpack⁔(/*this*/ ж<Named> Ꮡn) {
     GoFrame ᒐ = default;
     try {
         ref var n = ref Ꮡn.DerefOrNull();
@@ -235,7 +235,7 @@ internal static ж<Named> unpack(this ж<Named> Ꮡn) {
         }
 
         // underlying comes after unpacking, do not set it
-        defer([MethodImpl(MethodImplOptions.NoInlining)] () => {
+        defer([MethodImpl(MethodImplOptions.NoInlining), GoFunc("(*Named).unpack.func1")] () => {
             assert(!Ꮡn.stateHas(hasUnder));
         }, ref ᒐ);
 
@@ -246,7 +246,8 @@ internal static ж<Named> unpack(this ж<Named> Ꮡn) {
             var orig = n.inst.orig;
             orig.unpack();
 
-            n.fromRHS = Ꮡn.expandRHS();
+            var evalᴛ1 = Ꮡn.expandRHS();
+            n.fromRHS = evalᴛ1;
             n.tparams = orig.tparams;
 
             if (len(orig.methods) == 0) {
@@ -272,7 +273,8 @@ internal static ж<Named> unpack(this ж<Named> Ꮡn) {
             var (tparams, underlying, methods, delayed) = n.loader(Ꮡn);
             n.loader = default;
 
-            n.tparams = bindTParams(tparams);
+            var evalᴛ2 = bindTParams(tparams);
+            n.tparams = evalᴛ2;
             n.fromRHS = underlying; // for cycle detection
             n.methods = methods;
 
@@ -290,13 +292,13 @@ internal static ж<Named> unpack(this ж<Named> Ꮡn) {
 }
 
 // stateHas atomically determines whether the current state includes any active bit in sm.
-internal static bool stateHas(this ж<Named> Ꮡn, stateMask m) {
+internal static bool stateHas⁔(/*this*/ ж<Named> Ꮡn, stateMask m) {
     return (stateMask)(((stateMask)atomic.LoadUint32(Ꮡn.Ꮡstate_)) & m) != 0;
 }
 
 // setState atomically sets the current state to include each active bit in sm.
 // Must only be called while holding n.mu.
-internal static void setState(this ж<Named> Ꮡn, stateMask m) {
+internal static void setState⁔(/*this*/ ж<Named> Ꮡn, stateMask m) {
     atomic.OrUint32(Ꮡn.Ꮡstate_, (uint32)m);
     // verify state transitions
     if (debug) {
@@ -322,13 +324,13 @@ internal static void setState(this ж<Named> Ꮡn, stateMask m) {
 }
 
 // newNamed is like NewNamed but with a *Checker receiver.
-internal static ж<Named> newNamed(this ж<Checker> Ꮡcheck, ж<TypeName> Ꮡobj, ΔType fromRHS, slice<ж<Func>> methods) {
+internal static ж<Named> newNamed⁔(/*this*/ ж<Checker> Ꮡcheck, ж<TypeName> Ꮡobj, Type fromRHS, slice<ж<Func>> methods) {
     ref var check = ref Ꮡcheck.DerefOrNull();
     ref var obj = ref Ꮡobj.DerefOrNull();
 
     var typ = Ꮡ(new Named(check: Ꮡcheck, obj: Ꮡobj, fromRHS: fromRHS, methods: methods));
     if (obj.typ == nil) {
-        obj.typ = new NamedжΔType(typ);
+        obj.typ = new NamedжType(typ);
     }
     // Ensure that typ is always sanity-checked.
     if (Ꮡcheck != nil) {
@@ -343,7 +345,7 @@ internal static ж<Named> newNamed(this ж<Checker> Ꮡcheck, ж<TypeName> Ꮡob
 //
 // If set, expanding is the named type instance currently being expanded, that
 // led to the creation of this instance.
-internal static ж<Named> newNamedInstance(this ж<Checker> Ꮡcheck, tokenꓸPos pos, ж<Named> Ꮡorig, slice<ΔType> targs, ж<Named> Ꮡexpanding) {
+internal static ж<Named> newNamedInstance⁔(/*this*/ ж<Checker> Ꮡcheck, token.Pos pos, ж<Named> Ꮡorig, slice<Type> targs, ж<Named> Ꮡexpanding) {
     ref var check = ref Ꮡcheck.DerefOrNull();
     ref var orig = ref Ꮡorig.DerefOrNull();
     ref var expanding = ref Ꮡexpanding.DerefOrNull();
@@ -351,7 +353,7 @@ internal static ж<Named> newNamedInstance(this ж<Checker> Ꮡcheck, tokenꓸPo
     assert(len(targs) > 0);
 
     var obj = NewTypeName(pos, orig.obj.pkg, orig.obj.name, default);
-    var inst = Ꮡ(new Δinstance(orig: Ꮡorig, targs: newTypeList(targs)));
+    var inst = Ꮡ(new instance(orig: Ꮡorig, targs: newTypeList(targs)));
 
     // Only pass the expanding context to the new instance if their packages
     // match. Since type reference cycles are only possible within a single
@@ -362,7 +364,7 @@ internal static ж<Named> newNamedInstance(this ж<Checker> Ꮡcheck, tokenꓸPo
         inst.ctxt = expanding.inst.ctxt;
     }
     var typ = Ꮡ(new Named(check: Ꮡcheck, obj: obj, inst: inst));
-    obj.typ = new NamedжΔType(typ);
+    obj.typ = new NamedжType(typ);
     // Ensure that typ is always sanity-checked.
     if (Ꮡcheck != nil) {
         check.needsCleanup(new Namedжcleaner(typ));
@@ -370,7 +372,7 @@ internal static ж<Named> newNamedInstance(this ж<Checker> Ꮡcheck, tokenꓸPo
     return typ;
 }
 
-internal static void cleanup(this ж<Named> Ꮡn) {
+internal static void cleanup⁔(/*this*/ ж<Named> Ꮡn) {
     ref var n = ref Ꮡn.DerefOrNull();
 
     // Instances can have a nil underlying at the end of type checking — they
@@ -383,7 +385,7 @@ internal static void cleanup(this ж<Named> Ꮡn) {
 
 // Obj returns the type name for the declaration defining the named type t. For
 // instantiated types, this is same as the type name of the origin type.
-public static ж<TypeName> Obj(this ref Named t) {
+internal static ж<TypeName> Obj⁔(/*this*/ ref Named t) {
     if (t.inst == nil) {
         return t.obj;
     }
@@ -392,7 +394,7 @@ public static ж<TypeName> Obj(this ref Named t) {
 
 // Origin returns the generic type from which the named type t is
 // instantiated. If t is not an instantiated type, the result is t.
-public static ж<Named> Origin(this ж<Named> Ꮡt) {
+internal static ж<Named> Origin⁔(/*this*/ ж<Named> Ꮡt) {
     ref var t = ref Ꮡt.DerefOrNull();
 
     if (t.inst == nil) {
@@ -403,11 +405,11 @@ public static ж<Named> Origin(this ж<Named> Ꮡt) {
 
 // TypeParams returns the type parameters of the named type t, or nil.
 // The result is non-nil for an (originally) generic type even if it is instantiated.
-public static ж<TypeParamList> TypeParams(this ж<Named> Ꮡt) { return Ꮡt.unpack().tparams; }
+internal static ж<TypeParamList> TypeParams⁔(/*this*/ ж<Named> Ꮡt) { return Ꮡt.unpack().tparams; }
 
 // SetTypeParams sets the type parameters of the named type t.
 // t must not have type arguments.
-public static void SetTypeParams(this ж<Named> Ꮡt, slice<ж<TypeParam>> tparams) {
+internal static void SetTypeParams⁔(/*this*/ ж<Named> Ꮡt, slice<ж<TypeParam>> tparams) {
     ref var t = ref Ꮡt.DerefOrNull();
 
     assert(t.inst == nil);
@@ -415,7 +417,7 @@ public static void SetTypeParams(this ж<Named> Ꮡt, slice<ж<TypeParam>> tpara
 }
 
 // TypeArgs returns the type arguments used to instantiate the named type t.
-public static ж<TypeList> TypeArgs(this ref Named t) {
+internal static ж<TypeList> TypeArgs⁔(/*this*/ ref Named t) {
     if (t.inst == nil) {
         return default;
     }
@@ -423,7 +425,7 @@ public static ж<TypeList> TypeArgs(this ref Named t) {
 }
 
 // NumMethods returns the number of explicit methods defined for t.
-public static nint NumMethods(this ж<Named> Ꮡt) {
+internal static nint NumMethods⁔(/*this*/ ж<Named> Ꮡt) {
     return len(Ꮡt.Origin().unpack().methods);
 }
 
@@ -438,7 +440,7 @@ public static nint NumMethods(this ж<Named> Ꮡt) {
 // calls, the mapping from method index to corresponding method remains the same.
 // But the specific ordering is not specified and must not be relied on as it may
 // change in the future.
-public static ж<Func> Method(this ж<Named> Ꮡt, nint i) {
+internal static ж<Func> Method⁔(/*this*/ ж<Named> Ꮡt, nint i) {
     GoFrame ᒐ = default;
     bool ᒐd1 = false;
     try {
@@ -463,7 +465,8 @@ public static ж<Func> Method(this ж<Named> Ꮡt, nint i) {
 
         if (t.methods[i] == nil) {
             assert(t.inst.ctxt != nil); // we should still have a context remaining from the resolution phase
-            t.methods[i] = Ꮡt.expandMethod(i);
+            var evalᴛ1 = Ꮡt.expandMethod(i);
+            t.methods[i] = evalᴛ1;
             t.inst.expandedMethods++;
 
             // Check if we've created all methods at this point. If we have, mark the
@@ -482,7 +485,7 @@ public static ж<Func> Method(this ж<Named> Ꮡt, nint i) {
 
 // expandMethod substitutes type arguments in the i'th method for an
 // instantiated receiver.
-internal static ж<Func> expandMethod(this ж<Named> Ꮡt, nint i) {
+internal static ж<Func> expandMethod⁔(/*this*/ ж<Named> Ꮡt, nint i) {
     ref var t = ref Ꮡt.DerefOrNull();
 
     // t.orig.methods is not lazy. origm is the method instantiated with its
@@ -496,7 +499,7 @@ internal static ж<Func> expandMethod(this ж<Named> Ꮡt, nint i) {
         check.objDecl(new FuncжObject(origm));
     }
 
-    var origSig = origm.typ._<ж<ΔSignature>>();
+    var origSig = origm.typ._<ж<Signature>>();
     var (rbase, _) = deref(origSig.Recv().of(Var.Ꮡobject).Type());
 
     // If rbase is t, then origm is already the instantiated method we're looking
@@ -520,30 +523,30 @@ internal static ж<Func> expandMethod(this ж<Named> Ꮡt, nint i) {
         if (check != nil) {
             ctxt = check.context();
         }
-        sig = check.subst(origm.pos, new ΔSignatureжΔType(origSig), smap, Ꮡt, ctxt)._<ж<ΔSignature>>();
+        sig = check.subst(origm.pos, new SignatureжType(origSig), smap, Ꮡt, ctxt)._<ж<Signature>>();
     }
 
     if (sig == origSig) {
         // No substitution occurred, but we still need to create a new signature to
         // hold the instantiated receiver.
-        ref var copy = ref heap<ΔSignature>(origSig.Value, out var Ꮡcopy);
+        ref var copy = ref heap<Signature>(origSig.Value, out var Ꮡcopy);
         sig = Ꮡcopy;
     }
 
-    ΔType rtyp = default;
+    Type rtyp = default;
     if (origm.hasPtrRecv()) {
-        rtyp = new PointerжΔType(NewPointer(new NamedжΔType(Ꮡt)));
+        rtyp = new PointerжType(NewPointer(new NamedжType(Ꮡt)));
     } else {
-        rtyp = new NamedжΔType(Ꮡt);
+        rtyp = new NamedжType(Ꮡt);
     }
 
     sig.recv = cloneVar(origSig.recv, rtyp);
-    return cloneFunc(origm, new ΔSignatureжΔType(sig));
+    return cloneFunc(origm, new SignatureжType(sig));
 }
 
 // SetUnderlying sets the underlying type and marks t as complete.
 // t must not have type arguments.
-public static void SetUnderlying(this ж<Named> Ꮡt, ΔType u) {
+internal static void SetUnderlying⁔(/*this*/ ж<Named> Ꮡt, Type u) {
     GoFrame ᒐ = default;
     bool ᒐd1 = false;
     try {
@@ -575,7 +578,7 @@ public static void SetUnderlying(this ж<Named> Ꮡt, ΔType u) {
 // AddMethod adds method m unless it is already in the method list.
 // The method must be in the same package as t, and t must not have
 // type arguments.
-public static void AddMethod(this ж<Named> Ꮡt, ж<Func> Ꮡm) {
+internal static void AddMethod⁔(/*this*/ ж<Named> Ꮡt, ж<Func> Ꮡm) {
     ref var t = ref Ꮡt.DerefOrNull();
     ref var m = ref Ꮡm.DerefOrNull();
 
@@ -590,7 +593,7 @@ public static void AddMethod(this ж<Named> Ꮡt, ж<Func> Ꮡm) {
 // methodIndex returns the index of the method with the given name.
 // If foldCase is set, capitalization in the name is ignored.
 // The result is negative if no such method exists.
-internal static nint methodIndex(this ref Named t, @string name, bool foldCase) {
+internal static nint methodIndex⁔(/*this*/ ref Named t, @string name, bool foldCase) {
     if (name == "_"u8) {
         return -1;
     }
@@ -613,7 +616,7 @@ internal static nint methodIndex(this ref Named t, @string name, bool foldCase) 
 // rhs returns [Named.fromRHS].
 //
 // In debug mode, it also asserts that n is in an appropriate state.
-internal static ΔType rhs(this ж<Named> Ꮡn) {
+internal static Type rhs⁔(/*this*/ ж<Named> Ꮡn) {
     ref var n = ref Ꮡn.DerefOrNull();
 
     if (debug) {
@@ -627,7 +630,7 @@ internal static ΔType rhs(this ж<Named> Ꮡn) {
 // Alias types.
 //
 // [underlying type]: https://go.dev/ref/spec#Underlying_types.
-public static ΔType Underlying(this ж<Named> Ꮡn) {
+internal static Type Underlying⁔(/*this*/ ж<Named> Ꮡn) {
     ref var n = ref Ꮡn.DerefOrNull();
 
     Ꮡn.unpack();
@@ -649,7 +652,7 @@ public static ΔType Underlying(this ж<Named> Ꮡn) {
     return n.underlying;
 }
 
-public static @string String(this ж<Named> Ꮡt) { return TypeString(new NamedжΔType(Ꮡt), default); }
+internal static @string String⁔(/*this*/ ж<Named> Ꮡt) { return TypeString(new NamedжType(Ꮡt), default); }
 
 // ----------------------------------------------------------------------------
 // Implementation
@@ -668,7 +671,7 @@ public static @string String(this ж<Named> Ꮡt) { return TypeString(new Named�
 // resolveUnderlying assumes that there are no direct cycles; if there were
 // any, they were broken (by setting the respective types to invalid) during
 // the directCycles check phase.
-internal static void resolveUnderlying(this ж<Named> Ꮡn) {
+internal static void resolveUnderlying⁔(/*this*/ ж<Named> Ꮡn) {
     var pathᴷ = new stackAppend<ж<Named>>(moves: true);
 
     assert(Ꮡn.stateHas(unpacked));
@@ -679,11 +682,11 @@ internal static void resolveUnderlying(this ж<Named> Ꮡn) {
     }
 
     slice<ж<Named>> path = default;
-    ΔType u = default;
-    for (var rhs = ((ΔType)new NamedжΔType(Ꮡn)); u == nil; ) {
+    Type u = default;
+    for (var rhs = ((Type)new NamedжType(Ꮡn)); u == nil; ) {
         switch (rhs.type()) {
         case null: {
-            u = new BasicжΔType(Typ[Invalid]);
+            u = new BasicжType(Typ[Invalid]);
             break;
         }
         case ж<Alias> t: {
@@ -719,11 +722,11 @@ internal static void resolveUnderlying(this ж<Named> Ꮡn) {
         }}
     }
 
-    path = move2heap(pathᴷ, path);
+    path = builtin.move2heap(pathᴷ, path);
     foreach (var (_, t) in range(path)) {
         var tʗ1 = t;
         var uʗ1 = u;
-        func(() => {
+        func([GoFunc("(*Named).resolveUnderlying.func1")] () => {
             GoFrame ᒐ = default;
             try {
                 tʗ1.Ꮡmu.Lock();
@@ -743,7 +746,7 @@ internal static void resolveUnderlying(this ж<Named> Ꮡn) {
     }
 }
 
-internal static (nint, ж<Func>) lookupMethod(this ж<Named> Ꮡn, ж<Package> Ꮡpkg, @string name, bool foldCase) {
+internal static (nint, ж<Func>) lookupMethod⁔(/*this*/ ж<Named> Ꮡn, ж<Package> Ꮡpkg, @string name, bool foldCase) {
     ref var n = ref Ꮡn.DerefOrNull();
     ref var pkg = ref Ꮡpkg.DerefOrNull();
 
@@ -761,7 +764,7 @@ internal static (nint, ж<Func>) lookupMethod(this ж<Named> Ꮡn, ж<Package> �
 }
 
 // context returns the type-checker context.
-internal static ж<Context> context(this ref Checker check) {
+internal static ж<Context> context⁔(/*this*/ ref Checker check) {
     if (check.ctxt == nil) {
         check.ctxt = NewContext();
     }
@@ -805,8 +808,8 @@ private static readonly @string sRhsSˢᵇ = "=> %s (rhs = %s)"u8;
 //	type T[U] U
 //
 // Whereas the underlying of V is int, not U.
-internal static ΔType /*rhs*/ expandRHS(this ж<Named> Ꮡn) {
-    ΔType rhs = default;
+internal static Type /*rhs*/ expandRHS⁔(/*this*/ ж<Named> Ꮡn) {
+    Type rhs = default;
     GoFrame ᒐ = default;
     try {
         ref var n = ref Ꮡn.DerefOrNull();
@@ -816,7 +819,7 @@ internal static ΔType /*rhs*/ expandRHS(this ж<Named> Ꮡn) {
             check.trace(n.obj.pos, namedExpandRHSSˢ, Ꮡn.OrTypedNil());
             check.indent++;
             var checkʗ1 = check;
-            defer(() => {
+            defer([GoFunc("(*Named).expandRHS.func1")] () => {
                 checkʗ1.indent--;
                 checkʗ1.trace(Ꮡn.Value.obj.pos, sRhsSˢ, Ꮡn.OrTypedNil(), rhs);
             }, ref ᒐ);
@@ -826,7 +829,8 @@ internal static ΔType /*rhs*/ expandRHS(this ж<Named> Ꮡn) {
         assert(n.inst.orig.stateHas((stateMask)(lazyLoaded | unpacked)));
 
         if (n.inst.ctxt == nil) {
-            n.inst.ctxt = NewContext();
+            var evalᴛ1 = NewContext();
+            n.inst.ctxt = evalᴛ1;
         }
 
         var ctxt = n.inst.ctxt;
@@ -836,11 +840,11 @@ internal static ΔType /*rhs*/ expandRHS(this ж<Named> Ꮡn) {
         var tpars = orig.tparams;
 
         if (targs.Len() != tpars.Len()) {
-            rhs = new BasicжΔType(Typ[Invalid]); goto ᒐdone;
+            rhs = new BasicжType(Typ[Invalid]); goto ᒐdone;
         }
 
-        @string h = ctxt.instanceHash(new NamedжΔType(orig), targs.list());
-        var u = ctxt.update(h, new NamedжΔType(orig), targs.list(), new NamedжΔType(Ꮡn)); // block fixed point infinite instantiation
+        @string h = ctxt.instanceHash(new NamedжType(orig), targs.list());
+        var u = ctxt.update(h, new NamedжType(orig), targs.list(), new NamedжType(Ꮡn)); // block fixed point infinite instantiation
         assert(AreEqual(Ꮡn, u));
 
         var m = makeSubstMap(tpars.list(), targs.list());
@@ -848,13 +852,14 @@ internal static ΔType /*rhs*/ expandRHS(this ж<Named> Ꮡn) {
             ctxt = check.context();
         }
 
-        rhs = check.subst(n.obj.pos, orig.rhs(), m, Ꮡn, ctxt);
+        var evalᴛ2 = orig.rhs();
+        rhs = check.subst(n.obj.pos, evalᴛ2, m, Ꮡn, ctxt);
 
         // TODO(markfreeman): Can we handle this in substitution?
         // If the RHS is an interface, we must set the receiver of interface methods
         // to the named type.
         var (iface, _) = rhs._<ж<Interface>>(ᐧ); if (iface != nil) {
-            var (methods, copied) = replaceRecvType(iface.methods, new NamedжΔType(orig), new NamedжΔType(Ꮡn)); if (copied) {
+            var (methods, copied) = replaceRecvType(iface.methods, new NamedжType(orig), new NamedжType(Ꮡn)); if (copied) {
                 // If the RHS doesn't use type parameters, it may not have been
                 // substituted; we need to craft a new interface first.
                 if (AreEqual(iface, orig.rhs())) {
@@ -875,7 +880,7 @@ internal static ΔType /*rhs*/ expandRHS(this ж<Named> Ꮡn) {
                     iface.typeSet();
                 }
 
-                rhs = new InterfaceжΔType(iface); goto ᒐdone;
+                rhs = new InterfaceжType(iface); goto ᒐdone;
             }
         }
     }
@@ -888,7 +893,7 @@ internal static ΔType /*rhs*/ expandRHS(this ж<Named> Ꮡn) {
 // instances, to avoid infinite recursion.
 //
 // TODO(rfindley): eliminate this function or give it a better name.
-internal static ΔType safeUnderlying(ΔType typ) {
+internal static Type safeUnderlying(Type typ) {
     var t = asNamed(typ); if (t != nil) {
         return t.underlying;
     }

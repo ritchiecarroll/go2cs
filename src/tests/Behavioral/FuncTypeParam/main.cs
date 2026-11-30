@@ -22,11 +22,11 @@ internal static nint invoke(this runner r, ж<atomic.Int32> v) {
     return r.gen(v);
 }
 
-// type loadFunc is a methodless func type — rendered inline as its base delegate
+internal delegate int32 loadFunc(ж<int32> _);
 
-// type readFunc is a methodless func type — rendered inline as its base delegate
+internal delegate nint readFunc(ж<atomic.Int32> _);
 
-internal static int32 loadTwice(Func<ж<int32>, int32> f, ж<int32> p) {
+internal static int32 loadTwice(loadFunc f, ж<int32> p) {
     return f(p) + f(p);
 }
 
@@ -34,30 +34,30 @@ internal static nint readPlusOne(ж<atomic.Int32> v) {
     return (nint)v.Load() + 1;
 }
 
-internal static void Main() {
+internal static void main() {
     ref var v = ref heap(new atomic.Int32(), out var Ꮡv);
     Ꮡv.Store(10);
 
-    nint n = apply(Ꮡv, (ж<atomic.Int32> x) => (nint)x.Load() + 5);
+    nint n = apply(Ꮡv, [GoFunc("main.func1")] (ж<atomic.Int32> x) => (nint)x.Load() + 5);
     fmt.Println(n);
 
-    consume(Ꮡv, (ж<atomic.Int32> x) => {
+    consume(Ꮡv, [GoFunc("main.func2")] (ж<atomic.Int32> x) => {
         x.Store(99);
     });
     fmt.Println(Ꮡv.Load());
 
-    var @double = new runner(gen: (ж<atomic.Int32> x) => (nint)x.Load() * 2
+    var @double = new runner(gen: [GoFunc("main.func3")] (ж<atomic.Int32> x) => (nint)x.Load() * 2
     );
     fmt.Println(@double.invoke(Ꮡv));
 
-    var seven = new runner(gen: (ж<atomic.Int32> x) => 7
+    var seven = new runner(gen: [GoFunc("main.func4")] (ж<atomic.Int32> x) => 7
     );
     fmt.Println(seven.invoke(Ꮡv));
 
     ref var raw = ref heap(new int32(), out var Ꮡraw);
     raw = 21;
     var ld = atomic.LoadInt32;
-    fmt.Println(ld(Ꮡraw), loadTwice(new Func<ж<int32>, int32>(ld), Ꮡraw));
+    fmt.Println(ld(Ꮡraw), loadTwice(builtin.NilSafeDelegateConversion<loadFunc, Func<ж<int32>, int32>>(ld), Ꮡraw));
 
     var rd = readPlusOne;
     fmt.Println(rd(Ꮡv), apply(Ꮡv, rd));

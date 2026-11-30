@@ -34,7 +34,8 @@ internal static error writeHeapProto(io.Writer w, slice<profilerecord.MemProfile
     b.pbValueType(tagProfile_SampleType, inuseObjectsˢ, countˢ);
     b.pbValueType(tagProfile_SampleType, inuseSpaceˢ, bytesˢ);
     if (defaultSampleType != ""u8) {
-        b.Ꮡpb.int64Opt(tagProfile_DefaultSampleType, b.stringIndex(defaultSampleType));
+        var evalᴛ1 = b.stringIndex(defaultSampleType);
+        b.Ꮡpb.int64Opt(tagProfile_DefaultSampleType, evalᴛ1);
     }
 
     var values = slice<int64>([0, 0, 0, 0]);
@@ -50,7 +51,7 @@ internal static error writeHeapProto(io.Writer w, slice<profilerecord.MemProfile
             // what appendLocsForStack expects.
             if (hideRuntime) {
                 foreach (var (i, addr) in range(stk)) {
-                    var f = runtime.FuncForPC(addr); if (f != nil && (strings_package.HasPrefix(f.Name(), runtimeˢ) || strings_package.HasPrefix(f.Name(), internalRuntimeˢ))) {
+                    var f = runtime.FuncForPC(addr); if (f != nil && (strings.HasPrefix(f.Name(), runtimeˢ) || strings.HasPrefix(f.Name(), internalRuntimeˢ))) {
                         continue;
                     }
                     // Found non-runtime. Show any runtime uses above it.
@@ -72,7 +73,7 @@ internal static error writeHeapProto(io.Writer w, slice<profilerecord.MemProfile
             blockSize = quo(r.AllocBytes, r.AllocObjects);
         }
         var bʗ1 = b;
-        b.pbSample(values, locs, () => {
+        b.pbSample(values, locs, [GoFunc("writeHeapProto.func1")] () => {
             if (blockSize != 0) {
                 bʗ1.pbLabel(tagSample_Label, bytesˢ, ""u8, blockSize);
             }

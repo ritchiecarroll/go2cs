@@ -28,10 +28,10 @@ internal static partial nint boxedLocal() {
     return h.count;
 }
 
-internal static void Main() {
+internal static void main() {
     keep(Ꮡmheap);
     nint got = default;
-    run(() => {
+    run([GoFunc("main.func1")] () => {
         got = mheap.alloc();
         var p = Ꮡmheap.Ꮡcount;
         p.Value += 10;

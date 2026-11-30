@@ -67,12 +67,12 @@ the two groups is dropped and leaves no extra blank behind:
     var (result, turnIsOver) = converted(new score(player: 3, opponent: 5, thisTurn: 7));
     fmt.Println("converted func type call:", result.player, result.opponent, result.thisTurn, turnIsOver);
 
-    var m = new machine(split: (@string s) => (len(s), s + "!", default));
+    var m = new machine(split: [GoFunc("main.func1")] (@string s) => (len(s), s + "!", default));
     var (n, @out, serr) = m.split("hi");
     fmt.Println(n, @out, serr == nil);
 
-    var p = new provider(produce: (nint x) => x * 2);
-    var r = new registry(h: new handler(p.produce));
+    var p = new provider(produce: [GoFunc("main.func2")] (nint x) => x * 2);
+    var r = new registry(h: builtin.NilSafeDelegateConversion<handler, Func<nint, nint>>(p.produce));
     fmt.Println(r.h(21));
 ```
 
@@ -157,7 +157,7 @@ func (r *Reader) Read(b []byte) (n int, err error) {
 <!-- source: src/core/strings/reader.cs:38-45 -->
 ```csharp
 // Read implements the [io.Reader] interface.
-public static (nint n, error err) Read(this ref Reader r, slice<byte> b) {
+internal static (nint n, error err) Read⁔(/*this*/ ref Reader r, slice<byte> b) {
     nint n = default;
     error err = default;
 
@@ -401,8 +401,9 @@ partial struct IntSlice /*[]nint*/;
 ([marker comments](source-generators.md#marker-comments-what-converted-code-carries-instead-of-an-attribute)).
 The comment above it, which Go leaves free, keeps its place and its blank line.
 
-A function type with no methods has no C# declaration: it is written inline as its delegate type wherever it
-is used. Its doc is written directly above the converter's line that says so:
+A function type is a delegate declaration, whether or not it has methods
+([struct-types.md](struct-types.md#every-defined-func-type-declares-its-own-delegate)), and its doc is written
+directly above the delegate:
 
 <!-- source: GOROOT/src/bufio/scan.go:60-67 -->
 ```go
@@ -425,7 +426,7 @@ type SplitFunc func(data []byte, atEOF bool) (advance int, token []byte, err err
 // The function is never called with an empty data slice unless atEOF
 // is true. If atEOF is true, however, data may be non-empty and,
 // as always, holds unprocessed text.
-// type SplitFunc is a methodless func type — rendered inline as its base delegate
+public delegate (nint advance, slice<byte> token, error err) SplitFunc(slice<byte> data, bool atEOF);
 ```
 
 ### A type alias's doc, above its `global using`
@@ -517,7 +518,7 @@ tree:
 			}
 ```
 
-<!-- source: src/core/vendor/golang.org/x/text/unicode/bidi/core.cs:696-702 -->
+<!-- source: src/core/vendor/golang.org/x/text/unicode/bidi/core.cs:703-709 -->
 ```csharp
             if (t == L) {
                 // no change
@@ -704,10 +705,10 @@ var unitMap = map[string]uint64{
 	"μs": uint64(Microsecond), // U+03BC = Greek letter mu
 ```
 
-<!-- source: src/core/time/format.cs:1818-1822 -->
+<!-- source: src/core/time/format.cs:1816-1820 -->
 ```csharp
 [GoLazy] partial class lazyᴛunitMap { internal static map<@string, uint64> unitMap = new map<@string, uint64>{
-    ["ns"] = (uint64)ΔNanosecond,
+    ["ns"] = (uint64)Nanosecond,
     ["us"] = (uint64)Microsecond,
     ["µs"] = (uint64)Microsecond, // U+00B5 = micro symbol
     ["μs"] = (uint64)Microsecond, // U+03BC = Greek letter mu
@@ -715,8 +716,9 @@ var unitMap = map[string]uint64{
 
 `unitMap` is pure data, so its declaration sits inside a `[GoLazy]` holder class and is
 [built on its first read](variable-initialization-order.md#a-pure-data-var-is-built-on-its-first-read-never-in-the-static-constructor).
-`ΔNanosecond` is `Nanosecond` with the `Δ` prefix go2cs gives a name that `Time`'s `Nanosecond()` method
-also uses in the package class.
+`Nanosecond` keeps its Go name although `Time` has a `Nanosecond()` method: the method is a member of `Time`'s
+method holder, `timeᴛTime`, not of the package class.
+<!-- Until 2026-11-11 the constant read `ΔNanosecond` here (the type-vs-method rename); read at master 4efe149858. -->
 
 After the last element, above the closing bracket:
 
@@ -729,7 +731,7 @@ After the last element, above the closing bracket:
 			}
 ```
 
-<!-- source: src/core/database/sql/sql.cs:3176-3180 -->
+<!-- source: src/core/database/sql/sql.cs:3178-3182 -->
 ```csharp
                 Ꮡrows.ValueSlot = Ꮡ(new Rows(
                     dc: dc,
@@ -782,7 +784,7 @@ internal static slice<byte> appendLines(slice<byte> x, slice<byte> y) {
 		clientCipher = hs.suite.cipher(clientKey, clientIV, false /* not for reading */)
 ```
 
-<!-- source: src/core/crypto/tls/handshake_client.cs:937 -->
+<!-- source: src/core/crypto/tls/handshake_client.cs:940 -->
 ```csharp
         clientCipher = hs.suite.cipher(clientKey, clientIV, false /* not for reading */);
 ```
@@ -808,7 +810,7 @@ own line at the next place it can. The comment is then misplaced, never lost:
 				// underflow to ±0
 ```
 
-<!-- source: src/core/math/big/float.cs:931-933 -->
+<!-- source: src/core/math/big/float.cs:933-935 -->
 ```csharp
             if (p < 0 /* m <= 0.25 */ || p == 0 && x.mant.sticky((nuint)len(x.mant) * (nuint)_W - 1) == 0) {
                 /* m == 0.5 */

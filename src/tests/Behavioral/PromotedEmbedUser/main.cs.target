@@ -9,11 +9,12 @@ internal static void bump(ж<PromotedEmbedLib.Counter> c, nint n) {
     c.Add(n);
 }
 
-internal static void Main() {
+internal static void main() {
     var c = PromotedEmbedLib.New("widget");
     c.Add(3);
     bump(c, 4);
-    fmt.Println(c.Label, c.Report().Sum);
+    var evalᴛ1 = c.Report();
+    fmt.Println(c.Label, evalᴛ1.Sum);
 }
 
 } // end main_package

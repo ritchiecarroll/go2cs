@@ -35,8 +35,8 @@ private static readonly @string inferSSSˢᵇ = "== infer : %s%s ➞ %s"u8;
 // If successful, infer returns the complete list of given and inferred type arguments, one for each
 // type parameter. Otherwise the result is nil. Errors are reported through the err parameter.
 // Note: infer may fail (return nil) due to invalid args operands without reporting additional errors.
-internal static slice<ΔType> /*inferred*/ infer(this ж<Checker> Ꮡcheck, positioner posn, slice<ж<TypeParam>> tparams, slice<ΔType> targs, ж<Tuple> Ꮡparams, slice<ж<operand>> args, bool reverse, ж<error_> Ꮡerr) {
-    slice<ΔType> inferred = default;
+internal static slice<Type> /*inferred*/ infer⁔(/*this*/ ж<Checker> Ꮡcheck, positioner posn, slice<ж<TypeParam>> tparams, slice<Type> targs, ж<Tuple> Ꮡparams, slice<ж<operand>> args, bool reverse, ж<error_> Ꮡerr) {
+    slice<Type> inferred = default;
     GoFrame ᒐ = default;
     try {
         ref var check = ref Ꮡcheck.DerefOrNull();
@@ -51,15 +51,15 @@ internal static slice<ΔType> /*inferred*/ infer(this ж<Checker> Ꮡcheck, posi
         // be able to use it either.
         if (check.conf.Error != nil) {
             var tparamsʗ1 = tparams;
-            defer([MethodImpl(MethodImplOptions.NoInlining)] () => {
-                assert(inferred == nil || len(inferred) == len(tparamsʗ1) && !slices.Contains(inferred, (ΔType)(default)));
+            defer([MethodImpl(MethodImplOptions.NoInlining), GoFunc("(*Checker).infer.func1")] () => {
+                assert(inferred == nil || len(inferred) == len(tparamsʗ1) && !slices.Contains(inferred, (Type)(default)));
             }, ref ᒐ);
         }
 
         if (traceInference) {
             Ꮡcheck.dump(inferSSSˢ, tparams, Ꮡparams.OrTypedNil(), targs); // aligned with rename print below
             var tparamsʗ2 = tparams;
-            defer(() => {
+            defer([GoFunc("(*Checker).infer.func2")] () => {
                 Ꮡcheck.dump("=> %s ➞ %s\n", tparamsʗ2, inferred);
             }, ref ᒐ);
         }
@@ -72,7 +72,7 @@ internal static slice<ΔType> /*inferred*/ infer(this ж<Checker> Ꮡcheck, posi
         assert(Ꮡparams.Len() == len(args));
 
         // If we already have all type arguments, we're done.
-        if (len(targs) == n && !slices.Contains(targs, (ΔType)(default))) {
+        if (len(targs) == n && !slices.Contains(targs, (Type)(default))) {
             inferred = targs; goto ᒐdone;
         }
 
@@ -87,7 +87,7 @@ internal static slice<ΔType> /*inferred*/ infer(this ж<Checker> Ꮡcheck, posi
         // Make sure we have a "full" list of type arguments, some of which may
         // be nil (unknown). Make a copy so as to not clobber the incoming slice.
         if (len(targs) < n) {
-            var targs2 = new slice<ΔType>(n);
+            var targs2 = new slice<Type>(n);
             copy(targs2, targs);
             targs = targs2;
         }
@@ -122,17 +122,19 @@ internal static slice<ΔType> /*inferred*/ infer(this ж<Checker> Ꮡcheck, posi
         //           the substitution (which always happens).
         if (Ꮡparams.Len() > 0) {
             var smap = makeSubstMap(tparams, targs);
-            Ꮡparams = Ꮡcheck.subst(nopos, new TupleжΔType(Ꮡparams), smap, nil, check.context())._<ж<Tuple>>(); @params = ref Ꮡparams.DerefOrNull();
+            var evalᴛ1 = check.context();
+            Ꮡparams = Ꮡcheck.subst(nopos, new TupleжType(Ꮡparams), smap, nil, evalᴛ1)._<ж<Tuple>>(); @params = ref Ꮡparams.DerefOrNull();
         }
 
         // Unify parameter and argument types for generic parameters with typed arguments
         // and collect the indices of generic parameters with untyped arguments.
         // Terminology: generic parameter = function parameter with a type-parameterized type
-        var u = newUnifier(tparams, targs, check.allowVersion(go1_21));
+        var evalᴛ2 = check.allowVersion(go1_21);
+        var u = newUnifier(tparams, targs, evalᴛ2);
 
         var tparamsʗ3 = tparams;
         var uʗ1 = u;
-        void errorf(ΔType tpar, ΔType targ, ж<operand> arg) {
+        [GoFunc("(*Checker).infer.func3")] void errorf(Type tpar, Type targ, ж<operand> arg) {
             // provide a better error message if we can
             var targsΔ1 = uʗ1.inferred(tparamsʗ3);
             if (targsΔ1[0] == nil) {
@@ -147,13 +149,16 @@ internal static slice<ΔType> /*inferred*/ infer(this ж<Checker> Ꮡcheck, posi
                     }
                 }
                 if (allFailed) {
-                    Ꮡerr.Value.addf(new operandжpositioner(arg), "type %s of %s does not match %s (cannot infer %s)", targ, arg.expr, tpar, typeParamsString(tparamsʗ3));
+                    var evalᴛ3 = typeParamsString(tparamsʗ3);
+                    Ꮡerr.Value.addf(new operandжpositioner(arg), "type %s of %s does not match %s (cannot infer %s)", targ, arg.expr, tpar, evalᴛ3);
                     return;
                 }
             }
             var smap = makeSubstMap(tparamsʗ3, targsΔ1);
             // TODO(gri): pass a poser here, rather than arg.Pos().
-            var inferredΔ1 = Ꮡcheck.subst(arg.Pos(), tpar, smap, nil, Ꮡcheck.Value.context());
+            var evalᴛ4 = arg.Pos();
+            var evalᴛ5 = Ꮡcheck.Value.context();
+            var inferredΔ1 = Ꮡcheck.subst(evalᴛ4, tpar, smap, nil, evalᴛ5);
             // CannotInferTypeArgs indicates a failure of inference, though the actual
             // error may be better attributed to a user-provided type argument (hence
             // InvalidTypeArg). We can't differentiate these cases, so fall back on
@@ -193,7 +198,7 @@ internal static slice<ΔType> /*inferred*/ infer(this ж<Checker> Ꮡcheck, posi
                 // Function parameters are always typed. Arguments may be untyped.
                 // Collect the indices of untyped arguments and handle them later.
                 if (isTyped(arg.typ)) {
-                    if (!u.unify(par.typ, arg.typ, Δassign)) {
+                    if (!u.unify(par.typ, arg.typ, assign)) {
                         errorf(par.typ, arg.typ, arg);
                         inferred = default; goto ᒐdone;
                     }
@@ -279,7 +284,8 @@ internal static slice<ΔType> /*inferred*/ infer(this ж<Checker> Ꮡcheck, posi
                             // TODO(gri) Type parameters that appear in the constraint and
                             //           for which we have type arguments inferred should
                             //           use those type arguments for a better error message.
-                            err.addf(posn, "%s (type %s) does not satisfy %s", tpar.OrTypedNil(), tx, tpar.Constraint());
+                            var evalᴛ6 = tpar.Constraint();
+                            err.addf(posn, "%s (type %s) does not satisfy %s", tpar.OrTypedNil(), tx, evalᴛ6);
                             inferred = default; goto ᒐdone;
                         }
                         break;
@@ -322,9 +328,10 @@ internal static slice<ΔType> /*inferred*/ infer(this ж<Checker> Ꮡcheck, posi
                     ref var cause = ref heap(new @string(), out var Ꮡcause);
                     var constraint = tpar.iface();
                     var uʗ2 = u;
-                    if (!Ꮡcheck.hasAllMethods(tx, new InterfaceжΔType(constraint), true, (ΔType x, ΔType y) => uʗ2.unify(x, y, exact), Ꮡcause)) {
+                    if (!Ꮡcheck.hasAllMethods(tx, new InterfaceжType(constraint), true, [GoFunc("(*Checker).infer.func4")] (Type x, Type y) => uʗ2.unify(x, y, exact), Ꮡcause)) {
                         // TODO(gri) better error message (see TODO above)
-                        err.addf(posn, "%s (type %s) does not satisfy %s %s", tpar.OrTypedNil(), tx, tpar.Constraint(), cause);
+                        var evalᴛ7 = tpar.Constraint();
+                        err.addf(posn, "%s (type %s) does not satisfy %s %s", tpar.OrTypedNil(), tx, evalᴛ7, cause);
                         inferred = default; goto ᒐdone;
                     }
                 }
@@ -350,14 +357,14 @@ internal static slice<ΔType> /*inferred*/ infer(this ж<Checker> Ꮡcheck, posi
         // Some generic parameters with untyped arguments may have been given a type by now.
         // Collect all remaining parameters that don't have a type yet and determine the
         // maximum untyped type for each of those parameters, if possible.
-        map<ж<TypeParam>, ΔType> maxUntyped = default; // lazily allocated (we may not need it)
-        untyped = move2heap(untypedᴷ, untyped);
+        map<ж<TypeParam>, Type> maxUntyped = default; // lazily allocated (we may not need it)
+        untyped = builtin.move2heap(untypedᴷ, untyped);
         foreach (var (_, index) in range(untyped)) {
             var tpar = @params.At(index).typ._<ж<TypeParam>>(); // is type parameter (no alias) by construction of untyped
             if (u.at(tpar) == nil) {
                 var arg = args[index]; // arg corresponding to tpar
                 if (maxUntyped == nil) {
-                    maxUntyped = new map<ж<TypeParam>, ΔType>();
+                    maxUntyped = new map<ж<TypeParam>, Type>();
                 }
                 var max = maxUntyped[tpar];
                 if (max == nil) {
@@ -443,7 +450,8 @@ internal static slice<ΔType> /*inferred*/ infer(this ж<Checker> Ꮡcheck, posi
             nint nΔ1 = 0;
             foreach (var (_, index) in range(dirty)) {
                 var t0 = inferred[index];
-                var t1 = Ꮡcheck.subst(nopos, t0, smap, nil, check.context()); if (!AreEqual(t1, t0)) {
+                var evalᴛ8 = check.context();
+                var t1 = Ꮡcheck.subst(nopos, t0, smap, nil, evalᴛ8); if (!AreEqual(t1, t0)) {
                     // t0 was simplified to t1.
                     // If t0 was a generic function, but the simplified signature t1 does
                     // not contain any type parameters anymore, the function is not generic
@@ -456,7 +464,7 @@ internal static slice<ΔType> /*inferred*/ infer(this ж<Checker> Ꮡcheck, posi
                     //           Then this would fall out automatically here and also
                     //           in instantiation (where we also explicitly nil out
                     //           type parameters). See the *Signature TODO in subst.
-                    var (sig, _) = t1._<ж<ΔSignature>>(ᐧ); if (sig != nil && sig.TypeParams().Len() > 0 && !isParameterized(tparams, new ΔSignatureжΔType(sig))) {
+                    var (sig, _) = t1._<ж<Signature>>(ᐧ); if (sig != nil && sig.TypeParams().Len() > 0 && !isParameterized(tparams, new SignatureжType(sig))) {
                         sig.tparams = default;
                     }
                     inferred[index] = t1;
@@ -491,7 +499,7 @@ internal static slice<ΔType> /*inferred*/ infer(this ж<Checker> Ꮡcheck, posi
 // If typ is a generic function, type parameters held with typ are not changed and
 // must be updated separately if desired.
 // The positions is only used for debug traces.
-internal static (slice<ж<TypeParam>>, ΔType) renameTParams(this ж<Checker> Ꮡcheck, tokenꓸPos pos, slice<ж<TypeParam>> tparams, ΔType typ) {
+internal static (slice<ж<TypeParam>>, Type) renameTParams⁔(/*this*/ ж<Checker> Ꮡcheck, token.Pos pos, slice<ж<TypeParam>> tparams, Type typ) {
     ref var check = ref Ꮡcheck.DerefOrNull();
 
     // For the purpose of type inference we must differentiate type parameters
@@ -534,7 +542,9 @@ internal static (slice<ж<TypeParam>>, ΔType) renameTParams(this ж<Checker> �
 
     var renameMap = makeRenameMap(tparams, tparams2);
     foreach (var (i, tparam) in range(tparams)) {
-        tparams2[i].bound = Ꮡcheck.subst(pos, tparam.bound, renameMap, nil, check.context());
+        var evalᴛ1 = check.context();
+        var evalᴛ2 = Ꮡcheck.subst(pos, tparam.bound, renameMap, nil, evalᴛ1);
+        tparams2[i].bound = evalᴛ2;
     }
 
     return (tparams2, Ꮡcheck.subst(pos, typ, renameMap, nil, check.context()));
@@ -576,20 +586,20 @@ internal static @string typeParamsString(slice<ж<TypeParam>> list) {
 // isParameterized reports whether typ contains any of the type parameters of tparams.
 // If typ is a generic function, isParameterized ignores the type parameter declarations;
 // it only considers the signature proper (incoming and result parameters).
-internal static bool isParameterized(slice<ж<TypeParam>> tparams, ΔType typ) {
+internal static bool isParameterized(slice<ж<TypeParam>> tparams, Type typ) {
     ref var w = ref heap<tpWalker>(new tpWalker(
         tparams: tparams,
-        seen: new map<ΔType, bool>()
+        seen: new map<Type, bool>()
     ), out var Ꮡw);
     return Ꮡw.isParameterized(typ);
 }
 
 partial struct tpWalker {
     internal slice<ж<TypeParam>> tparams;
-    internal map<ΔType, bool> seen;
+    internal map<Type, bool> seen;
 }
 
-internal static bool /*res*/ isParameterized(this ж<tpWalker> Ꮡw, ΔType typ) {
+internal static bool /*res*/ isParameterized⁔(/*this*/ ж<tpWalker> Ꮡw, Type typ) {
     bool res = default;
     GoFrame ᒐ = default;
     try {
@@ -600,7 +610,7 @@ internal static bool /*res*/ isParameterized(this ж<tpWalker> Ꮡw, ΔType typ)
             res = x; goto ᒐdone;
         }
         w.seen[typ] = false;
-        defer(() => {
+        defer([GoFunc("(*tpWalker).isParameterized.func1")] () => {
             Ꮡw.Value.seen[typ] = res;
         }, ref ᒐ);
 
@@ -610,7 +620,8 @@ internal static bool /*res*/ isParameterized(this ж<tpWalker> Ꮡw, ΔType typ)
             break;
         }
         case ж<Alias> t: {
-            res = Ꮡw.isParameterized(Unalias(new AliasжΔType(t))); goto ᒐdone;
+            var evalᴛ1 = Unalias(new AliasжType(t));
+            res = Ꮡw.isParameterized(evalᴛ1); goto ᒐdone;
         }
         case ж<Array> t: {
             res = Ꮡw.isParameterized(t.elem); goto ᒐdone;
@@ -632,7 +643,7 @@ internal static bool /*res*/ isParameterized(this ж<tpWalker> Ꮡw, ΔType typ)
             // if instantiation failed (go.dev/issue/59890).
             res = t != nil && Ꮡw.varList(t.vars); goto ᒐdone;
         }
-        case ж<ΔSignature> t: {
+        case ж<Signature> t: {
             // t.tparams may not be nil if we are looking at a signature
             // of a generic function type (or an interface method) that is
             // part of the type we're testing. We don't care about these type
@@ -649,7 +660,7 @@ internal static bool /*res*/ isParameterized(this ж<tpWalker> Ꮡw, ΔType typ)
                     res = true; goto ᒐdone;
                 }
             }
-            res = tset.@is((ж<Δterm> tΔ1) => tΔ1 != nil && Ꮡw.isParameterized(tΔ1.typ)); goto ᒐdone;
+            res = tset.@is([GoFunc("(*tpWalker).isParameterized.func2")] (ж<term> tΔ1) => tΔ1 != nil && Ꮡw.isParameterized(tΔ1.typ)); goto ᒐdone;
         }
         case ж<Map> t: {
             res = Ꮡw.isParameterized(t.key) || Ꮡw.isParameterized(t.elem); goto ᒐdone;
@@ -681,7 +692,7 @@ internal static bool /*res*/ isParameterized(this ж<tpWalker> Ꮡw, ΔType typ)
     ᒐdone: return res;
 }
 
-internal static bool varList(this ж<tpWalker> Ꮡw, slice<ж<Var>> list) {
+internal static bool varList⁔(/*this*/ ж<tpWalker> Ꮡw, slice<ж<Var>> list) {
     foreach (var (_, v) in range(list)) {
         if (Ꮡw.isParameterized(v.typ)) {
             return true;
@@ -694,13 +705,13 @@ internal static bool varList(this ж<tpWalker> Ꮡw, slice<ж<Var>> list) {
 // Otherwise, if tpar has a core type T, it returns a term corresponding to that
 // core type and false. In that case, if any term of tpar has a tilde, the core
 // term has a tilde. In all other cases coreTerm returns (nil, false).
-internal static (ж<Δterm>, bool) coreTerm(ж<TypeParam> Ꮡtpar) {
+internal static (ж<term>, bool) coreTerm(ж<TypeParam> Ꮡtpar) {
     ref var tpar = ref Ꮡtpar.DerefOrNull();
 
     nint n = 0;
-    ref var single = ref heap<ж<Δterm>>(out var Ꮡsingle); // valid if n == 1
+    ref var single = ref heap<ж<term>>(out var Ꮡsingle); // valid if n == 1
     ref var tilde = ref heap(new bool(), out var Ꮡtilde);
-    tpar.@is((ж<Δterm> t) => {
+    tpar.@is([GoFunc("coreTerm.func1")] (ж<term> t) => {
         if (t == nil) {
             assert(n == 0);
             return false; // no terms
@@ -714,17 +725,17 @@ internal static (ж<Δterm>, bool) coreTerm(ж<TypeParam> Ꮡtpar) {
     });
     if (n == 1) {
         if (debug) {
-            var (u, _) = commonUnder(new TypeParamжΔType(Ꮡtpar), default);
+            var (u, _) = commonUnder(new TypeParamжType(Ꮡtpar), default);
             assert(AreEqual(single.typ.Underlying(), u));
         }
         return (single, true);
     }
-    var (typ, _) = commonUnder(new TypeParamжΔType(Ꮡtpar), default); if (typ != nil) {
+    var (typ, _) = commonUnder(new TypeParamжType(Ꮡtpar), default); if (typ != nil) {
         // A core type is always an underlying type.
         // If any term of tpar has a tilde, we don't
         // have a precise core type and we must return
         // a tilde as well.
-        return (Ꮡ(new Δterm(tilde, typ)), false);
+        return (Ꮡ(new term(tilde, typ)), false);
     }
     return (default, false);
 }
@@ -736,20 +747,20 @@ internal static (ж<Δterm>, bool) coreTerm(ж<TypeParam> Ꮡtpar) {
 //
 // TODO(gri) Determine if we can simply abort inference as soon as we have
 // found a single cycle.
-internal static void killCycles(slice<ж<TypeParam>> tparams, slice<ΔType> inferred) {
-    ref var w = ref heap<cycleFinder>(new cycleFinder(tparams, inferred, new map<ΔType, bool>()), out var Ꮡw);
+internal static void killCycles(slice<ж<TypeParam>> tparams, slice<Type> inferred) {
+    ref var w = ref heap<cycleFinder>(new cycleFinder(tparams, inferred, new map<Type, bool>()), out var Ꮡw);
     foreach (var (_, t) in range(tparams)) {
-        Ꮡw.typ(new TypeParamжΔType(t)); // t != nil
+        Ꮡw.typ(new TypeParamжType(t)); // t != nil
     }
 }
 
 partial struct cycleFinder {
     internal slice<ж<TypeParam>> tparams;
-    internal slice<ΔType> inferred;
-    internal map<ΔType, bool> seen;
+    internal slice<Type> inferred;
+    internal map<Type, bool> seen;
 }
 
-internal static void typ(this ж<cycleFinder> Ꮡw, ΔType typ) {
+internal static void typ⁔(/*this*/ ж<cycleFinder> Ꮡw, Type typ) {
     GoFrame ᒐ = default;
     try {
         ref var w = ref Ꮡw.DerefOrNull();
@@ -799,7 +810,7 @@ internal static void typ(this ж<cycleFinder> Ꮡw, ΔType typ) {
         // case *Tuple:
         //      This case should not occur because tuples only appear
         //      in signatures where they are handled explicitly.
-        case ж<ΔSignature> t: {
+        case ж<Signature> t: {
             if (t.@params != nil) {
                 Ꮡw.varList(t.@params.vars);
             }
@@ -854,7 +865,7 @@ internal static void typ(this ж<cycleFinder> Ꮡw, ΔType typ) {
     finally { ᒐ.Run(); }
 }
 
-internal static void varList(this ж<cycleFinder> Ꮡw, slice<ж<Var>> list) {
+internal static void varList⁔(/*this*/ ж<cycleFinder> Ꮡw, slice<ж<Var>> list) {
     foreach (var (_, v) in range(list)) {
         Ꮡw.typ(v.typ);
     }

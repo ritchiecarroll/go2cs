@@ -12,7 +12,7 @@ using token = global::go.go.token_package;
 using strings = strings_package;
 using global::go.go;
 using global::go.go.doc;
-using ꓸꓸꓸany = Span<any>;
+using ꓸꓸꓸany = variadic<any>;
 
 partial class doc_package {
 
@@ -85,7 +85,7 @@ partial struct Func {
 // at least one character is recognized. The ":" following the uid is optional.
 // Notes are collected in the Package.Notes map indexed by the notes marker.
 partial struct Note {
-    public tokenꓸPos Pos, End; // position range of the comment containing the marker
+    public token.Pos Pos, End; // position range of the comment containing the marker
     public @string UID;        // uid found with the marker
     public @string Body;       // note body text
 }
@@ -121,18 +121,24 @@ public static ж<Package> New(ж<ast.Package> Ꮡpkg, @string importPath, Mode m
     Ꮡr.readPackage(Ꮡpkg, mode);
     r.computeMethodSets();
     r.cleanupTypes();
+    var evalᴛ1 = sortedKeys(r.imports);
+    var evalᴛ2 = noteBodies(r.notes[bugˢ]);
+    var evalᴛ3 = sortedValues(r.values, token.CONST);
+    var evalᴛ4 = sortedTypes(r.types, (Mode)(mode & AllMethods) != 0);
+    var evalᴛ5 = sortedValues(r.values, token.VAR);
+    var evalᴛ6 = sortedFuncs(r.funcs, true);
     var p = Ꮡ(new Package(
         Doc: r.doc,
         Name: pkg.Name,
         ImportPath: importPath,
-        Imports: sortedKeys(r.imports),
+        Imports: evalᴛ1,
         Filenames: r.filenames,
         Notes: r.notes,
-        Bugs: noteBodies(r.notes[bugˢ]),
-        Consts: sortedValues(r.values, token.CONST),
-        Types: sortedTypes(r.types, (Mode)(mode & AllMethods) != 0),
-        Vars: sortedValues(r.values, token.VAR),
-        Funcs: sortedFuncs(r.funcs, true),
+        Bugs: evalᴛ2,
+        Consts: evalᴛ3,
+        Types: evalᴛ4,
+        Vars: evalᴛ5,
+        Funcs: evalᴛ6,
 
         importByName: r.importByName,
         syms: new map<@string, bool>()
@@ -146,7 +152,7 @@ public static ж<Package> New(ж<ast.Package> Ꮡpkg, @string importPath, Mode m
     return p;
 }
 
-internal static void collectValues(this ref Package p, slice<ж<Value>> values) {
+internal static void collectValues⁔(/*this*/ ref Package p, slice<ж<Value>> values) {
     foreach (var (_, v) in range(values)) {
         foreach (var (_, name) in range(v.Names)) {
             p.syms[name] = true;
@@ -154,7 +160,7 @@ internal static void collectValues(this ref Package p, slice<ж<Value>> values) 
     }
 }
 
-internal static void collectTypes(this ref Package p, slice<ж<Type>> types) {
+internal static void collectTypes⁔(/*this*/ ref Package p, slice<ж<Type>> types) {
     foreach (var (_, t) in range(types)) {
         if (p.syms[t.Name]) {
             // Shouldn't be any cycles but stop just in case.
@@ -170,7 +176,7 @@ internal static void collectTypes(this ref Package p, slice<ж<Type>> types) {
     }
 }
 
-internal static void collectFuncs(this ref Package p, slice<ж<Func>> funcs) {
+internal static void collectFuncs⁔(/*this*/ ref Package p, slice<ж<Func>> funcs) {
     foreach (var (_, f) in range(funcs)) {
         if (f.Recv != ""u8) {
             @string r = strings.TrimPrefix(f.Recv, "*");
@@ -193,7 +199,7 @@ internal static void collectFuncs(this ref Package p, slice<ж<Func>> funcs) {
 //
 // If we do start adding interface methods to t.Methods in the future,
 // collectInterfaceMethods can be dropped as redundant with collectFuncs(t.Methods).
-internal static void collectInterfaceMethods(this ref Package p, ж<Type> Ꮡt) {
+internal static void collectInterfaceMethods⁔(/*this*/ ref Package p, ж<Type> Ꮡt) {
     ref var t = ref Ꮡt.DerefOrNull();
 
     foreach (var (_, s) in range(t.Decl.Specs)) {
@@ -213,7 +219,7 @@ internal static void collectInterfaceMethods(this ref Package p, ж<Type> Ꮡt) 
     }
 }
 
-internal static void collectStructFields(this ref Package p, ж<Type> Ꮡt) {
+internal static void collectStructFields⁔(/*this*/ ref Package p, ж<Type> Ꮡt) {
     ref var t = ref Ꮡt.DerefOrNull();
 
     foreach (var (_, s) in range(t.Decl.Specs)) {
@@ -331,7 +337,7 @@ public static (ж<Package>, error) NewFromFiles(ж<token.FileSet> fset, slice<ж
 //
 // If recv != "", HasSym reports whether the package has a type
 // named recv with a method named name.
-internal static bool lookupSym(this ref Package p, @string recv, @string name) {
+internal static bool lookupSym⁔(/*this*/ ref Package p, @string recv, @string name) {
     if (recv != ""u8) {
         return p.syms[recv + "."u8 + name];
     }
@@ -345,7 +351,7 @@ internal static bool lookupSym(this ref Package p, @string recv, @string name) {
 // Otherwise, if name is the name of p itself, importPath returns "", true,
 // to signal a reference to p.
 // Otherwise, importPath returns "", false.
-internal static (@string importPath, bool ok) lookupPackage(this ref Package p, @string name) {
+internal static (@string importPath, bool ok) lookupPackage⁔(/*this*/ ref Package p, @string name) {
     var (path, okΔ1) = p.importByName[name, ꟷ]; if (okΔ1) {
         if (path == ""u8) {
             return ("", false); // multiple imports used the name
@@ -362,7 +368,7 @@ internal static (@string importPath, bool ok) lookupPackage(this ref Package p, 
 // for parsing doc comments from package p.
 // Each call returns a new parser, so that the caller may
 // customize it before use.
-public static ж<comment.Parser> Parser(this ж<Package> Ꮡp) {
+internal static ж<comment.Parser> Parser⁔(/*this*/ ж<Package> Ꮡp) {
     return Ꮡ(new comment.Parser(
         LookupPackage: Ꮡp.lookupPackage,
         LookupSym: Ꮡp.lookupSym
@@ -373,7 +379,7 @@ public static ж<comment.Parser> Parser(this ж<Package> Ꮡp) {
 // for printing doc comments from package p.
 // Each call returns a new printer, so that the caller may
 // customize it before use.
-public static ж<comment.Printer> Printer(this ref Package p) {
+internal static ж<comment.Printer> Printer⁔(/*this*/ ref Package p) {
     // No customization today, but having p.Printer()
     // gives us flexibility in the future, and it is convenient for callers.
     return Ꮡ(new comment.Printer());
@@ -384,7 +390,7 @@ public static ж<comment.Printer> Printer(this ref Package p) {
 // To customize details of the HTML, use [Package.Printer]
 // to obtain a [comment.Printer], and configure it
 // before calling its HTML method.
-public static slice<byte> HTML(this ж<Package> Ꮡp, @string text) {
+internal static slice<byte> HTML⁔(/*this*/ ж<Package> Ꮡp, @string text) {
     ref var p = ref Ꮡp.DerefOrNull();
 
     return p.Printer().HTML(Ꮡp.Parser().Parse(text));
@@ -395,7 +401,7 @@ public static slice<byte> HTML(this ж<Package> Ꮡp, @string text) {
 // To customize details of the Markdown, use [Package.Printer]
 // to obtain a [comment.Printer], and configure it
 // before calling its Markdown method.
-public static slice<byte> Markdown(this ж<Package> Ꮡp, @string text) {
+internal static slice<byte> Markdown⁔(/*this*/ ж<Package> Ꮡp, @string text) {
     ref var p = ref Ꮡp.DerefOrNull();
 
     return p.Printer().Markdown(Ꮡp.Parser().Parse(text));
@@ -408,7 +414,7 @@ public static slice<byte> Markdown(this ж<Package> Ꮡp, @string text) {
 // To customize details of the formatting, use [Package.Printer]
 // to obtain a [comment.Printer], and configure it
 // before calling its Text method.
-public static slice<byte> Text(this ж<Package> Ꮡp, @string text) {
+internal static slice<byte> Text⁔(/*this*/ ж<Package> Ꮡp, @string text) {
     ref var p = ref Ꮡp.DerefOrNull();
 
     return p.Printer().Text(Ꮡp.Parser().Parse(text));

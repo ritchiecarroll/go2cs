@@ -263,4 +263,43 @@ the seam's head, above, which batch 280 landed. The other three rows have no ear
 undisclosed count. `win_differs` compares the reading with the windows columns, since these rows carried no darwin
 segment.
 
+## internal/synctest and internal/trace on claude/p4-trace-skip-both (`reread/P4-R11.tsv`, COORD 2026-11-14)
+
+The reading of record is os-matrix sweep-shard run 43620172118 on `claude/p4-trace-skip-both` @ b2b6f309fd (the two
+seats merged with master ffaafa144f, go1.26.11), both RIDs.
+
+- **internal/synctest** reads "status validated; matched 58 of 58 Go / 58 C# verdicts; disclosed 1" on both RIDs and
+  banks `darwin: 58`. The seat adds a darwin-scoped `host-fatal` entry for `TestWaitGroupManyBubbles`, the class (c)
+  thread-cap death above, and lets the mint rule honour an entry's platform scope. A host-fatal entry is withdrawn from
+  both sides and sits in the comparison record's disclosed column only, never in the converter's disclosed-divergent
+  count that a segment's `+ D` is, so the divergent column is 0. The first read (run 43589630577 at c3818674b6) said the
+  same and was banked as 58 + 1 by mistake; the go1.26.11 sweep read that as DISC (58, disclosed 0 vs 1).
+  Before the seat, at master (run 43586434174), both RIDs read "matched 56 of 59 Go / 58 C#", as at 1.26.10.3.
+- **internal/trace** reads "matched 187 of 187 Go / 187 C# verdicts; disclosed 0" on both RIDs and banks the floor,
+  `darwin: 187`, with `TestTraceCPUProfile/Default` and `/AsyncPreemptOff` named as host-conditional disclosures.
+  Both subtests run one native Go program on both sides, and on the hosted macs that program sometimes records no
+  `tracing=on` sample and skips, on either side; the seat's `skipEitherSide` entries disclose either direction pinned
+  on Go's skip text. The sweep absorbs a read where k of them fire (187 - k + k), in either skip direction. The
+  first read (run 43598839509 at 4c946e5cad) was 185 + 2 on osx-arm64 and 186 + 1 on osx-x64; banking that split
+  made this read DISC, which is why the floor form is used.
+
+## testing after the TestTBHelper retirement at 1c556c35a5 (`reread/P1-TBH.tsv`, COORD 2026-11-25)
+
+TestTBHelper's `structural` disclosure retired once the test passed (bb6267d0e4 builds every `*.tests` host
+unoptimized, which is what the disclosure said cured it). Read on both RIDs at master `1c556c35a5`, os-matrix
+`sweep-shard` run 45643741101, filter `testing`, BEFORE the manifest change: both read "matched 81 of 85 Go / 85 C#
+verdicts; disclosed 4; undisclosed divergences 0", with TestTBHelper passing on both sides. The sweep word was DISC
+only because the expectation still read 80 + 5. The row banks `darwin: 81 + 4`; the cells are read from the run's
+artifacts (`sweep-darwin-<rid>-summary.md`).
+
+## reflect after the TestValuePointerAndUnsafePointer/pointer retirement (`reread/P2-RFX.tsv`, COORD 2026-11-28)
+
+The `/pointer` subtest's disclosure was an orphan on every flavour once 3e89160e55 made it pass: at master
+`4a56f17a3a` both RIDs read 446 matched + 20 disclosed against an expectation of 21 (20 pinned entries plus the parent's
+roll-up; osx-x64 in run 46157223284), so the sweep word was DISC. The entry was removed (20 -> 19 pinned) on
+`claude/p2-reflect-pointer-orphan` at `0c9756fc61`, and both RIDs were re-read there,
+os-matrix `sweep-shard` run 46158971675, filter `reflect`: PASS, 466 verdicts, 446 matched,
+20 disclosed, 20 divergent, 0 undisclosed, on osx-arm64 and osx-x64 alike. The row banks `darwin: 446 + 20` (it read
+`445 + 21` before); every cell is read from the run's comparison artifacts.
+
 <!-- {% endraw %} -->

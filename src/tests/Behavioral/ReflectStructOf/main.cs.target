@@ -15,7 +15,7 @@ internal static @string /*msg*/ recovered(Action fn) {
     @string msg = default;
     GoFrame ᒐ = default;
     try {
-        defer(() => {
+        defer([GoFunc("recovered.func1")] () => {
             var r = recover(); if (r != nil) {
                 msg = fmt.Sprint(r);
             }
@@ -28,7 +28,7 @@ internal static @string /*msg*/ recovered(Action fn) {
     return msg;
 }
 
-internal static reflect.StructField field(@string name, reflectꓸType t) {
+internal static reflect.StructField field(@string name, reflect.Type t) {
     return new reflect.StructField(Name: name, Type: t);
 }
 
@@ -36,7 +36,7 @@ internal partial struct main_i /*dyn*/ {
     public int64 Q;
 }
 
-internal static void Main() {
+internal static void main() {
     var intT = reflect.TypeOf((int64)0);
     var byteT = reflect.TypeOf((uint8)0);
     var strT = reflect.TypeOf("");
@@ -45,7 +45,7 @@ internal static void Main() {
     var first = reflect.StructOf(shape);
     var second = reflect.StructOf(slice<reflect.StructField>([field("A", intT), field("B", strT)]));
     fmt.Println("interned:", AreEqual(first, second), "| usable as a map key:",
-        new map<reflectꓸType, nint>{[first] = 1}[second] == 1);
+        new map<reflect.Type, nint>{[first] = 1}[second] == 1);
 
     fmt.Printf("type: %v | kind=%v | name=%q | pkgpath=%q | numfield=%d | size=%d | align=%d\n"u8,
         first, first.Kind(), first.Name(), first.PkgPath(), first.NumField(), first.Size(), first.Align());
@@ -126,26 +126,26 @@ internal static void Main() {
     fmt.Println("nested structs:", deep, "| size:", deep.Size());
 
     var intTʗ1 = intT;
-    fmt.Println("no name:", recovered(() => {
+    fmt.Println("no name:", recovered([GoFunc("main.func1")] () => {
         reflect.StructOf(slice<reflect.StructField>([field("", intTʗ1)]));
     }));
     var intTʗ2 = intT;
-    fmt.Println("invalid name:", recovered(() => {
+    fmt.Println("invalid name:", recovered([GoFunc("main.func2")] () => {
         reflect.StructOf(slice<reflect.StructField>([field("1bad", intTʗ2)]));
     }));
-    fmt.Println("no type:", recovered(() => {
+    fmt.Println("no type:", recovered([GoFunc("main.func3")] () => {
         reflect.StructOf([new(Name: "A")]);
     }));
     var intTʗ3 = intT;
     var strTʗ1 = strT;
-    fmt.Println("duplicate:", recovered(() => {
+    fmt.Println("duplicate:", recovered([GoFunc("main.func4")] () => {
         reflect.StructOf(slice<reflect.StructField>([field("A", intTʗ3), field("A", strTʗ1)]));
     }));
     var intTʗ4 = intT;
-    fmt.Println("unexported no pkgpath:", recovered(() => {
+    fmt.Println("unexported no pkgpath:", recovered([GoFunc("main.func5")] () => {
         reflect.StructOf([new(Name: "lower", Type: intTʗ4)]);
     }));
-    fmt.Println("anonymous with pkgpath:", recovered(() => {
+    fmt.Println("anonymous with pkgpath:", recovered([GoFunc("main.func6")] () => {
         reflect.StructOf(slice<reflect.StructField>([new(Name: "Celsius", Type: reflect.TypeOf((Celsius)0D), Anonymous: true, PkgPath: "main")]));
     }));
 }

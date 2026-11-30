@@ -4,6 +4,18 @@
 // SPDX-License-Identifier: BSD-3-Clause
 // Use of this source code is governed by a BSD-style license
 // that can be found in the LICENSE file.
+//
+// Parts of this file are derived from Go, whose notice they carry (license of record: LICENSES/BSD-3-Clause.txt):
+//
+// Copyright 2014 The Go Authors. All rights reserved.
+// Use of this source code is governed by a BSD-style
+// license that can be found in the LICENSE file.
+//
+// PROVENANCE, part by part:
+// - loadWSASendRecvMsg, WSASendMsg, WSARecvMsg: DERIVED FROM src/internal/syscall/windows/syscall_windows.go, Go
+//   1.26.11, funcs loadWSASendRecvMsg, WSASendMsg, WSARecvMsg. Go's calls and error mapping, with the GUID and
+//   message records marshalled natively.
+// - lookupExtensionFunction: original go2cs code. That marshalling for the extension lookup.
 
 // Hand-written implementations of syscall_windows.go's WSASendMsg, WSARecvMsg and the
 // loadWSASendRecvMsg extension lookup beneath both -- the whole of the Windows WriteMsg/ReadMsg seam.
@@ -178,7 +190,7 @@ partial class windows_package
     // Data2/Data3 WORDs, Data4 eight inline bytes -- which is also Go's declaration, so the transcribe
     // is field-for-field with no reordering and no endianness question (every field is host order on
     // both sides).
-    private static unsafe error lookupExtensionFunction(syscallꓸHandle s, ж<syscall.GUID> Ꮡguid, out uintptr addr) {
+    private static unsafe error lookupExtensionFunction(syscall.Handle s, ж<syscall.GUID> Ꮡguid, out uintptr addr) {
         ref var guid = ref Ꮡguid.Value;
 
         byte* image = stackalloc byte[16];
@@ -211,7 +223,7 @@ partial class windows_package
         return default!;
     }
 
-    public static unsafe error WSASendMsg(syscallꓸHandle fd, ж<WSAMsg> Ꮡmsg, uint32 flags, ж<uint32> ᏑbytesSent, ж<syscall.Overlapped> Ꮡoverlapped, ж<byte> Ꮡcroutine) {
+    public static unsafe error WSASendMsg(syscall.Handle fd, ж<WSAMsg> Ꮡmsg, uint32 flags, ж<uint32> ᏑbytesSent, ж<syscall.Overlapped> Ꮡoverlapped, ж<byte> Ꮡcroutine) {
         // The generated body's first act, kept: the extension function pointer is resolved through a
         // WSAIoctl on a scratch socket, once, and its failure is this call's failure.
         var err = loadWSASendRecvMsg();
@@ -237,7 +249,7 @@ partial class windows_package
         NativeWSAMsg* nativeMsg = (NativeWSAMsg*)block;
         NativeWSABuf* staged = (NativeWSABuf*)(block + msgBytes);
 
-        stageWSABufs(msg.Buffers, msg.BufferCount, staged);
+        stageWSABufs(msg.Buffers, msg.BufferCount, staged, Ꮡoverlapped);
 
         // The address is optional: internal/poll's WriteMsg leaves Name unset on a CONNECTED socket,
         // where the kernel already knows the destination, and Winsock reads lpMsg->name only when
@@ -339,7 +351,7 @@ partial class windows_package
     // the control path below is structural rather than measured -- written to be correct rather than
     // because something exercises it, and said plainly so a later reader does not mistake the guard's
     // silence for coverage.
-    public static unsafe error WSARecvMsg(syscallꓸHandle fd, ж<WSAMsg> Ꮡmsg, ж<uint32> ᏑbytesReceived, ж<syscall.Overlapped> Ꮡoverlapped, ж<byte> Ꮡcroutine) {
+    public static unsafe error WSARecvMsg(syscall.Handle fd, ж<WSAMsg> Ꮡmsg, ж<uint32> ᏑbytesReceived, ж<syscall.Overlapped> Ꮡoverlapped, ж<byte> Ꮡcroutine) {
         var err = loadWSASendRecvMsg();
 
         if (err != default!) {
@@ -366,7 +378,7 @@ partial class windows_package
         NativeWSABuf* staged = (NativeWSABuf*)(block + msgBytes);
         byte* addr = block + msgBytes + bufBytes;
 
-        stageWSABufs(msg.Buffers, msg.BufferCount, staged);
+        stageWSABufs(msg.Buffers, msg.BufferCount, staged, Ꮡoverlapped);
 
         // ⚠ ZEROED EVERY SUBMIT, load-bearing rather than tidy. The staging block belongs to the
         // OPERATION and is reused by every receive on this waiter, so the PREVIOUS datagram's sender

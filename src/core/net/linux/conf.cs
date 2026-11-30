@@ -96,7 +96,7 @@ internal static void initConfVal() {
         confVal.dnsDebugLevel = debugLevel;
 
         if (confVal.dnsDebugLevel > 0) {
-            defer(() => {
+            defer([GoFunc("initConfVal.func1")] () => {
                 if (confVal.dnsDebugLevel > 1) {
                     println((@string)"go package net: confVal.netCgo =", confVal.netCgo, (@string)" netGo =", confVal.netGo);
                 }
@@ -210,7 +210,7 @@ internal static bool goosPrefersCgo() {
 // mustUseGoResolver reports whether a DNS lookup of any sort is
 // required to use the go resolver. The provided Resolver is optional.
 // This will report true if the cgo resolver is not available.
-internal static bool mustUseGoResolver(this ref conf c, ж<Resolver> Ꮡr) {
+internal static bool mustUseGoResolver⁔(/*this*/ ref conf c, ж<Resolver> Ꮡr) {
     ref var r = ref Ꮡr.DerefOrNull();
 
     if (!cgoAvailable) {
@@ -236,16 +236,17 @@ internal static bool mustUseGoResolver(this ref conf c, ж<Resolver> Ꮡr) {
 // addrLookupOrder determines which strategy to use to resolve addresses.
 // The provided Resolver is optional. nil means to not consider its options.
 // It also returns dnsConfig when it was used to determine the lookup order.
-internal static (ΔhostLookupOrder ret, ж<dnsConfig> dnsConf) addrLookupOrder(this ж<conf> Ꮡc, ж<Resolver> r, @string addr) {
-    ΔhostLookupOrder ret = default;
+internal static (hostLookupOrder ret, ж<dnsConfig> dnsConf) addrLookupOrder⁔(/*this*/ ж<conf> Ꮡc, ж<Resolver> r, @string addr) {
+    hostLookupOrder ret = default;
     ж<dnsConfig> dnsConf = default;
     GoFrame ᒐ = default;
     try {
         ref var c = ref Ꮡc.DerefOrNull();
 
         if (c.dnsDebugLevel > 1) {
-            defer(() => {
-                print((@string)"go package net: addrLookupOrder(", addr, (@string)") = ", ret.String(), (@string)"\n");
+            defer([GoFunc("(*conf).addrLookupOrder.func1")] () => {
+                var evalᴛ1 = ret.String();
+                print((@string)"go package net: addrLookupOrder(", addr, (@string)") = ", evalᴛ1, (@string)"\n");
             }, ref ᒐ);
         }
         (ret, dnsConf) = c.lookupOrder(r, ""u8);
@@ -258,16 +259,17 @@ internal static (ΔhostLookupOrder ret, ж<dnsConfig> dnsConf) addrLookupOrder(t
 // hostLookupOrder determines which strategy to use to resolve hostname.
 // The provided Resolver is optional. nil means to not consider its options.
 // It also returns dnsConfig when it was used to determine the lookup order.
-internal static (ΔhostLookupOrder ret, ж<dnsConfig> dnsConf) hostLookupOrder(this ж<conf> Ꮡc, ж<Resolver> r, @string hostname) {
-    ΔhostLookupOrder ret = default;
+internal static (hostLookupOrder ret, ж<dnsConfig> dnsConf) hostLookupOrder⁔(/*this*/ ж<conf> Ꮡc, ж<Resolver> r, @string hostname) {
+    hostLookupOrder ret = default;
     ж<dnsConfig> dnsConf = default;
     GoFrame ᒐ = default;
     try {
         ref var c = ref Ꮡc.DerefOrNull();
 
         if (c.dnsDebugLevel > 1) {
-            defer(() => {
-                print((@string)"go package net: hostLookupOrder(", hostname, (@string)") = ", ret.String(), (@string)"\n");
+            defer([GoFunc("(*conf).hostLookupOrder.func1")] () => {
+                var evalᴛ1 = ret.String();
+                print((@string)"go package net: hostLookupOrder(", hostname, (@string)") = ", evalᴛ1, (@string)"\n");
             }, ref ᒐ);
         }
         (ret, dnsConf) = c.lookupOrder(r, hostname);
@@ -289,11 +291,11 @@ private static readonly @string etcMdnsAllowˢᵇ = "/etc/mdns.allow"u8;
 internal static ref readonly @string dnsˢ => ref dnsˢᵇ;
 private static readonly @string dnsˢᵇ = "dns"u8;
 
-internal static (ΔhostLookupOrder ret, ж<dnsConfig> dnsConf) lookupOrder(this ref conf c, ж<Resolver> r, @string hostname) {
+internal static (hostLookupOrder ret, ж<dnsConfig> dnsConf) lookupOrder⁔(/*this*/ ref conf c, ж<Resolver> r, @string hostname) {
     ж<dnsConfig> dnsConf = default;
 
     // fallbackOrder is the order we return if we can't figure it out.
-    ΔhostLookupOrder fallbackOrder = default;
+    hostLookupOrder fallbackOrder = default;
 
     bool canUseCgo = default;
     if (c.mustUseGoResolver(r)) {
@@ -570,7 +572,7 @@ internal static (@string dnsMode, nint debugLevel) goDebugNetDNS() {
     nint debugLevel = default;
 
     @string goDebug = netdns.Value();
-    void parsePart(@string s) {
+    [GoFunc("goDebugNetDNS.func1")] void parsePart(@string s) {
         if (s == ""u8) {
             return;
         }

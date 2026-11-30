@@ -9,7 +9,7 @@ internal static (any v, error err) call(Func<(any, error)> fn) {
     error err = default;
     GoFrame ᒐ = default;
     try {
-        defer(() => {
+        defer([GoFunc("call.func1")] () => {
             var r = recover(); if (r != nil) {
                 err = fmt.Errorf("recovered: %v"u8, r);
             }
@@ -22,8 +22,8 @@ internal static (any v, error err) call(Func<(any, error)> fn) {
     return (v, err);
 }
 
-internal static void Main() {
-    var fn = (any, error) () => {
+internal static void main() {
+    var fn = [GoFunc("main.func1")] (any, error) () => {
         throw panic("boom");
     };
 

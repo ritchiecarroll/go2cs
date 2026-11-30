@@ -3,15 +3,15 @@
 // license that can be found in the LICENSE file.
 namespace go;
 
-using ꓸꓸꓸReader = Span<io_package.Reader>;
-using ꓸꓸꓸWriter = Span<io_package.Writer>;
+using ꓸꓸꓸReader = variadic<io_package.Reader>;
+using ꓸꓸꓸWriter = variadic<io_package.Writer>;
 
 partial class io_package {
 
 partial struct eofReader {
 }
 
-internal static (nint, error) Read(this eofReader _Δp0, slice<byte> _Δp1) {
+internal static (nint, error) Read⁔(/*this*/ eofReader _Δp0, slice<byte> _Δp1) {
     return (0, EOF);
 }
 
@@ -19,7 +19,7 @@ partial struct multiReader {
     internal slice<Reader> readers;
 }
 
-internal static (nint n, error err) Read(this ref multiReader mr, slice<byte> p) {
+internal static (nint n, error err) Read⁔(/*this*/ ref multiReader mr, slice<byte> p) {
     nint n = default;
     error err = default;
 
@@ -49,11 +49,11 @@ internal static (nint n, error err) Read(this ref multiReader mr, slice<byte> p)
     return (0, EOF);
 }
 
-internal static (int64 sum, error err) WriteTo(this ref multiReader mr, Writer w) {
+internal static (int64 sum, error err) WriteTo⁔(/*this*/ ref multiReader mr, Writer w) {
     return mr.writeToWithBuffer(w, new slice<byte>(1024 * 32));
 }
 
-internal static (int64 sum, error err) writeToWithBuffer(this ref multiReader mr, Writer w, slice<byte> buf) {
+internal static (int64 sum, error err) writeToWithBuffer⁔(/*this*/ ref multiReader mr, Writer w, slice<byte> buf) {
     int64 sum = default;
     error err = default;
 
@@ -93,7 +93,7 @@ partial struct multiWriter {
     internal slice<Writer> writers;
 }
 
-internal static (nint n, error err) Write(this ref multiWriter t, slice<byte> p) {
+internal static (nint n, error err) Write⁔(/*this*/ ref multiWriter t, slice<byte> p) {
     nint n = default;
     error err = default;
 
@@ -112,7 +112,7 @@ internal static (nint n, error err) Write(this ref multiWriter t, slice<byte> p)
 
 internal static StringWriter _ᴛ3ʗ = new multiWriterжStringWriter(((ж<multiWriter>)nil));
 
-internal static (nint n, error err) WriteString(this ref multiWriter t, @string s) {
+internal static (nint n, error err) WriteString⁔(/*this*/ ref multiWriter t, @string s) {
     nint n = default;
     error err = default;
 

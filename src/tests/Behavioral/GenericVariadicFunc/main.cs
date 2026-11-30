@@ -4,24 +4,24 @@ using fmt = fmt_package;
 
 partial class main_package {
 
-public static T First<T>(params Span<T> valsʗp) {
+public static T First<T>(params variadic<T> valsʗp) {
     var vals = valsʗp.sslice();
 
     return vals[0];
 }
 
-public static nint Count<T>(params Span<T> valsʗp) {
+public static nint Count<T>(params variadic<T> valsʗp) {
     var vals = valsʗp.sslice();
 
     return len(vals);
 }
 
-public static nint DeferredCount<T>(params Span<T> valsʗp) {
+public static nint DeferredCount<T>(params variadic<T> valsʗp) {
     GoFrame ᒐ = default;
     try {
         var vals = valsʗp.sslice();
 
-        defer(() => {
+        defer([GoFunc("DeferredCount[...].func1")] () => {
         }, ref ᒐ);
         return len(vals);
     }
@@ -29,10 +29,10 @@ public static nint DeferredCount<T>(params Span<T> valsʗp) {
     finally { ᒐ.Run(); }
 }
 
-public static T Or<T>(params Span<T> valsʗp) {
+public static T Or<T>(params variadic<T> valsʗp) {
     var vals = valsʗp.sslice();
 
-    T zero = GoZero<T>();
+    T zero = builtin.GoZero<T>();
     foreach (var (_, v) in range(vals)) {
         if (!AreEqual(v, zero)) {
             return v;
@@ -41,7 +41,7 @@ public static T Or<T>(params Span<T> valsʗp) {
     return zero;
 }
 
-internal static void Main() {
+internal static void main() {
     fmt.Println(First<nint>(10, 20, 30));
     fmt.Println(First(1.5D, 2.5D));
     fmt.Println(Count<nint>(1, 2, 3, 4));

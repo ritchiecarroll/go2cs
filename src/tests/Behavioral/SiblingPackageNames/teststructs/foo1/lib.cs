@@ -10,7 +10,7 @@ partial struct Pair {
     public nint Left, Right;
 }
 
-public static nint Sum(this Pair p) {
+internal static nint Sum⁔(/*this*/ Pair p) {
     return p.Left + p.Right;
 }
 

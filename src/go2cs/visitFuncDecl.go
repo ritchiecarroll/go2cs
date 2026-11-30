@@ -164,14 +164,11 @@ func (v *Visitor) variadicElementParts(elem types.Type) (typeName string, identB
 	typeName, selfQualified := v.qualifyLiftedVariadicElement(elem, typeName)
 
 	if named, ok := elem.(*types.Named); ok {
-		// A methodless named func type has already been rendered AS its base delegate
-		// (`Action<…>`/`Func<…>`) by getCSharpTypeName — it is not a package-class member, so the
-		// `<pkg>_package.` qualifier below would mangle it (`main_package.Action`, CS0426). Nor is a
-		// DEFINED type over an interface that visitTypeSpec emits as a `global using` alias -- the
+		// A DEFINED type over an interface that visitTypeSpec emits as a `global using` alias -- the
 		// types that get a descriptor carrier, by the same predicate (`type DecodeHookFunc
 		// interface{}` -> `global using DecodeHookFunc = object;`): the bare alias name is the referent
 		// (mapstructure's `Span<mapstructure_package.DecodeHookFunc>` was CS0426).
-		if _, isCollapsed := methodlessNamedFuncSignature(elem); !isCollapsed && v.descriptorCarrierFor(elem) == "" {
+		if v.descriptorCarrierFor(elem) == "" {
 			if obj := named.Obj(); obj != nil && obj.Pkg() == v.pkg && !strings.Contains(typeName, ".") {
 				// packageScopeClassName (W3b), not a bare packageName+PackageSuffix concatenation:
 				// Go sees ONE package for obj.Pkg() == v.pkg regardless of which file declares elem,
@@ -251,12 +248,17 @@ func (v *Visitor) variadicAliasIdent(elem types.Type, typeName string) string {
 }
 
 // variadicParamType renders a variadic parameter's C# type, registering the file-local
-// `using ꓸꓸꓸT = Span<…>;` alias whenever one applies. The alias is what keeps a variadic signature
+// `using ꓸꓸꓸT = variadic<…>;` alias whenever one applies. The alias is what keeps a variadic signature
 // reading like its Go original (`shapes ...Shape` → `params ꓸꓸꓸShape shapesʗp`); it already backs
 // os/signal's `Notify(…, params ꓸꓸꓸosꓸSignal sigʗp)` and internal/fuzz's `ꓸꓸꓸCorpusEntry`.
+//
+// The pack type is golib's `variadic<T>` (variadicPack.cs), not `Span<T>`: it carries the caller's
+// slice when the call spreads one (`f(s...)`), so the callee's `xs` IS that slice, as Go specifies,
+// and element writes through it reach the caller. A `Span<T>` tail lost the header and the heap
+// prologue's copy dropped those writes (sqlite's TestPreUpdateHook, convertAssign(&dest[i])).
 func (v *Visitor) variadicParamType(elem types.Type) string {
 	typeName, aliasName, inline := v.variadicElementType(elem)
-	spanType := fmt.Sprintf("Span<%s>", typeName)
+	spanType := fmt.Sprintf("variadic<%s>", typeName)
 
 	if inline {
 		return spanType
@@ -344,9 +346,9 @@ func (v *Visitor) noInliningPrefix(fnObj types.Object) string {
 // own body (literalCallsSkipCountedRuntimeCaller) and, for a closure that itself thinly forwards
 // to an already-marked package function, against the same forwarder shape thinForwarderTarget
 // already recognizes for declarations — both in callerInliningAnalysis.go — and a closure whose own
-// body executes a `go` keeps its frame as that goroutine's creator (executesGoStatement). C#'s lambda-attribute
-// grammar places the attribute list before everything else, including an explicit return type, so
-// every convFuncLit emission site prepends this ahead of its own return-type prefix, not after it.
+// body executes a `go` keeps its frame as that goroutine's creator (executesGoStatement). Every convFuncLit emission
+// site writes it through litAttributePrefix (funcLitGoNames.go), in one attribute list with the literal's [GoFunc]
+// name, which C#'s lambda-attribute grammar places before everything else, an explicit return type included.
 func (v *Visitor) litNoInliningPrefix(funcLit *ast.FuncLit) string {
 	needsIt := literalCallsSkipCountedRuntimeCaller(v.info, funcLit) ||
 		(funcLit.Body != nil && callsSkipCountedWalker(v.info, funcLit.Body)) ||
@@ -559,8 +561,12 @@ func (v *Visitor) visitFuncDecl(funcDecl *ast.FuncDecl) {
 			panic(fmt.Sprintf("@visitFuncDecl - the sstring twin %s is refused: it is hand-owned (DESIGN-sstring-twin-pilot.md §3.1)", sstringTwinKey(fn)))
 		}
 
+		// The hand-written method stands in its holder as declared (`partial class <pkg>ᴛ<T>`), which only
+		// package_info.cs declares static; the holder is declared as for a converted method, with no forwarder.
+		v.suffixMethodHolder(funcDecl)
+
 		v.outputBuilder.WriteString(v.newline)
-		v.outputBuilder.WriteString(v.manualSignatureLiftPrefix(funcDecl))
+		v.outputBuilder.WriteString(v.placeFuncDecl(funcDecl, v.manualSignatureLiftPrefix(funcDecl), ""))
 		v.writeDoc(nil, funcDecl.Pos())
 		v.writeOutput(funcPlaceholderFormat, funcDecl.Name.Name)
 		v.outputBuilder.WriteString(v.newline)
@@ -575,10 +581,9 @@ func (v *Visitor) visitFuncDecl(funcDecl *ast.FuncDecl) {
 	v.loopCopyBackStack = nil
 	v.continueTargetStack = nil
 
-	// Does anything in this declaration — or the package it lives in — name an identifier `heap`?
-	// If so, every heap-box emission below spells golib's intrinsic `builtin.heap` (see
-	// heapIntrinsicName); otherwise the bare `heap` the corpus reads everywhere.
-	v.heapIntrinsicShadowed = v.packageDeclaresHeapIntrinsicIdent() || v.declaresHeapIntrinsicIdent(funcDecl)
+	// The declarations golibCall consults for this function: a Go name declared anywhere in it that
+	// matches a golib intrinsic the body calls gets that call qualified `builtin.<name>`.
+	v.setGolibCallScope(funcDecl)
 
 	// Plan which repeated `string(x)` sstring conversions to lift to a single function-scope temp
 	// (loop-invariant / repeated-conversion hoisting — see planSStringHoists). Runs after tempVarCount
@@ -597,16 +602,24 @@ func (v *Visitor) visitFuncDecl(funcDecl *ast.FuncDecl) {
 		csFunctionName = getGlobalTempVarName("_")
 	}
 
-	// A `-tests` variant registered THIS test-file declarator for a Δ-rename (B2/B9, see performNameCollisionAnalysis),
-	// or THIS production free function collides with a same-named production method (C40, see
-	// funcRenamedForMethodCollision); reference sites follow through convIdent.
-	if testMethodRenames[v.info.ObjectOf(funcDecl.Name)] || funcRenamedForMethodCollision(v.info.ObjectOf(funcDecl.Name), v.fset) {
-		csFunctionName = ShadowVarMarker + csFunctionName
-	}
-
 	v.currentFuncDecl = funcDecl
 	v.currentFuncName = csFunctionName
 	v.currentFuncPrefix = &strings.Builder{}
+	v.currentFuncHoists = nil
+	// Every Go method's body is a member of the file's own class (funcDeclClass). A method with a holder
+	// takes the suffix form (GlyphMethodSuffix): its body is `<Name>⁔` beside its type, and the Go-named
+	// extension method its holder declares is a forwarder package_info.cs carries (recordMethodForwarder).
+	// No body is emitted in a holder, so no body reads names against a holder's methods.
+	suffixHolder := v.suffixMethodHolder(funcDecl)
+
+	defer v.leaveHolder()
+
+	// The forwarder repeats the body's signature in package_info.cs, outside the package class, where a namespace in
+	// view hides a package type of the same name (`this ref sync s` binds `go.sync`, CS0118). Such a type is spelled
+	// through its class in the signature (holderHiddenTypes), which the body in the package class reads the same.
+	if suffixHolder != "" {
+		holderHiddenTypeClasses = v.holderHiddenTypes(funcDecl)
+	}
 
 	// Record the Go name of every function literal this declaration encloses (the funcLits half
 	// of the file's GoPositionMap record) — from the AST, before any conversion of the body, so
@@ -694,6 +707,7 @@ func (v *Visitor) visitFuncDecl(funcDecl *ast.FuncDecl) {
 	// frame by name and visitDeferStmt reads this to know that (see goFrameOperations.go).
 	useGoFrame := v.goFrameEligible(funcDecl, signature)
 	v.inGoFrame = useGoFrame
+	v.rangeFuncFrameDecls, v.rangeFuncFrameResults = "", nil
 	v.goFrameNamedExit = false
 	v.openGoFrames = 0
 
@@ -704,6 +718,28 @@ func (v *Visitor) visitFuncDecl(funcDecl *ast.FuncDecl) {
 	v.loweredDefers = nil
 	v.loweredDeferIndex = nil
 	v.entryAliasBoxPaths = nil
+
+	// Pointer parameters a func literal repoints keep their box and take no entry alias (see
+	// closureRepointedPointerParams). Decided before the body renders, because every value read of
+	// such a parameter renders through the box. Only a parameter that would otherwise take the
+	// alias: a plain or erased pointer (paramPointerType), and a receiver only when direct-ж.
+	v.closureRepointedParams = nil
+
+	for obj := range closureRepointedPointerParams(funcDecl, v.info) {
+		if _, isPtr := v.paramPointerType(obj.Type()); !isPtr {
+			continue
+		}
+
+		if signature != nil && signature.Recv() == obj && !directBoxReceiver {
+			continue
+		}
+
+		if v.closureRepointedParams == nil {
+			v.closureRepointedParams = map[types.Object]bool{}
+		}
+
+		v.closureRepointedParams[obj] = true
+	}
 
 	if useGoFrame {
 		v.planDeferFinallyLowering(funcDecl)
@@ -772,10 +808,11 @@ func (v *Visitor) visitFuncDecl(funcDecl *ast.FuncDecl) {
 	isModuleInitializer := false
 
 	if funcDecl.Recv == nil {
-		// Handle Go "main" function as a special case, in C# this should be capitalized "Main"
-		if csFunctionName == "main" {
-			csFunctionName = "Main"
-		} else if csFunctionName == "init" {
+		// Go's `main` keeps its own name, like every other Go function. The C# entry point is GENERATED
+		// (go2cs-gen's MainEntryGenerator: `static void Main() => MainThread.Run(main);`), which runs it as
+		// the main goroutine on a thread with Go's stack headroom (C46, golib MainThread). A Go function
+		// that is itself named `Main` is shadowed (getSanitizedFunctionName), so it cannot collide.
+		if csFunctionName == "init" {
 			isModuleInitializer = true
 
 			// C# module initializer functions should have internal scope
@@ -812,7 +849,13 @@ func (v *Visitor) visitFuncDecl(funcDecl *ast.FuncDecl) {
 		}
 	}
 
-	v.writeOutput("%s%s static%s%s %s %s%s(%s)%s%s", functionAttributeMarker, functionAccessMarker, functionUnsafeMarker, functionPartialMarker, resultSignature, csFunctionName, typeParams, functionParametersMarker, constraints, functionExecContextMarker)
+	declaredName := csFunctionName
+
+	if suffixHolder != "" {
+		declaredName = suffixBodyName(csFunctionName)
+	}
+
+	v.writeOutput("%s%s static%s%s %s %s%s(%s)%s%s", functionAttributeMarker, functionAccessMarker, functionUnsafeMarker, functionPartialMarker, resultSignature, declaredName, typeParams, functionParametersMarker, constraints, functionExecContextMarker)
 
 	// The CONVERTED body text (for detecting whether a pointer parameter's deref VALUE alias is
 	// actually referenced — a param used only through its box gets no alias; see below). Captured
@@ -979,7 +1022,16 @@ func (v *Visitor) visitFuncDecl(funcDecl *ast.FuncDecl) {
 								// wrapper re-aliases the value name inside (namedResultAliases),
 								// and the final post-defer return reads through the box (see the
 								// namedReturnDeferMode close-out below).
-								v.writeString(resultDeclTarget, "%sheap<%s>(out var %s%s);", v.indent(v.indentLevel+1), v.getCSharpTypeName(param.Type()), AddressPrefix, v.boxBaseName(ident))
+								// An unnamed array result takes its storage here, as convertToHeapTypeDecl's array branch
+								// gives a local: `heap<array<T>>(out …)` boxes `default(array<T>)`, which has no backing,
+								// so every index through the result panicked with length 0 and a window cut over it
+								// (door C) threw at the cut. A named array type materializes its own backing. An alias of an
+								// unnamed array type (`type A = [8]uint64`) is the unnamed type, so it is unaliased first.
+								if arrayType, isArray := types.Unalias(param.Type()).(*types.Array); isArray {
+									v.writeString(resultDeclTarget, "%s%s(new array<%s>(%s), out var %s%s);", v.indent(v.indentLevel+1), v.heapIntrinsicName(), v.getCSharpTypeName(arrayType.Elem()), v.arrayZeroValueArgs(fmt.Sprint(arrayType.Len()), arrayType), AddressPrefix, v.boxBaseName(ident))
+								} else {
+									v.writeString(resultDeclTarget, "%sheap<%s>(out var %s%s);", v.indent(v.indentLevel+1), v.getCSharpTypeName(param.Type()), AddressPrefix, v.boxBaseName(ident))
+								}
 								v.writeString(namedResultAliases, "%s%sref var %s = ref %s%s%s;", v.newline, v.indent(v.indentLevel+1), paramName, AddressPrefix, v.boxBaseName(ident), namedResultBoxAccessor(param.Type()))
 							} else {
 								v.writeString(resultDeclTarget, "%s%s", v.indent(v.indentLevel+1), v.convertToHeapTypeDecl(ident, true))
@@ -1096,7 +1148,15 @@ func (v *Visitor) visitFuncDecl(funcDecl *ast.FuncDecl) {
 					bodyCode = csharpCodeWithoutCommentsOrLiterals(bodyText)
 				}
 
-				if !bodyReferencesIdentAsValue(bodyCode, getSanitizedIdentifier(analyzedName)) {
+				// A *unsafe.Pointer parameter is read and written only through the word door, which takes the BOX
+				// (unsafePointerWordDoor.go), so its value alias is dead by construction. The alias would dereference a
+				// native box over a word at entry, which the reference floor refuses by name (cure S-B1, W4); the scan
+				// alone kept it wherever a field selector spelled the name (runtime atomicwb's `.ptr()`).
+				// A pointer parameter a func literal repoints takes no alias either, and the form is the
+				// same: the literal's `Ꮡp = q` cannot re-alias a ref local, so the body would go on
+				// reading the old target (see closureRepointedPointerParams). Every value read already
+				// rendered through the box (`Ꮡp.Value`), so the parameter is the variable, Go-named.
+				if v.paramReadsThroughBox(param) || isUnsafePointerPointerType(param.Type()) || !bodyReferencesIdentAsValue(bodyCode, getSanitizedIdentifier(analyzedName)) {
 					// The param still needs the box rename (`Ꮡ<name>`) the body's uses reference —
 					// force the signature rebuild even if this leaves implicitPointers empty.
 					skippedDeadPointerAlias = true
@@ -1224,7 +1284,14 @@ func (v *Visitor) visitFuncDecl(funcDecl *ast.FuncDecl) {
 					sliceType = "sslice"
 				}
 
-				if v.options.preferVarDecl {
+				// A pack whose only use is a forward binds the pack itself (see packForwardOnly).
+				if v.packForwardOnly[param] {
+					if v.options.preferVarDecl {
+						v.writeString(resultParameters, "%s%svar %s = %s;", v.newline, v.indent(v.indentLevel+1), getSanitizedIdentifier(param.Name()), getVariadicParamName(param))
+					} else {
+						v.writeString(resultParameters, "%s%svariadic<%s> %s = %s;", v.newline, v.indent(v.indentLevel+1), v.getCSharpTypeName(param.Type().(*types.Slice).Elem()), getSanitizedIdentifier(param.Name()), getVariadicParamName(param))
+					}
+				} else if v.options.preferVarDecl {
 					v.writeString(resultParameters, "%s%svar %s = %s.%s();", v.newline, v.indent(v.indentLevel+1), getSanitizedIdentifier(param.Name()), getVariadicParamName(param), sliceMethod)
 				} else {
 					v.writeString(resultParameters, "%s%s%s<%s> %s = %s.%s();", v.newline, v.indent(v.indentLevel+1), sliceType, v.getCSharpTypeName(param.Type().(*types.Slice).Elem()), getSanitizedIdentifier(param.Name()), getVariadicParamName(param), sliceMethod)
@@ -1291,7 +1358,7 @@ func (v *Visitor) visitFuncDecl(funcDecl *ast.FuncDecl) {
 					// (internal) -- otherwise a public method returning that method's own unexported
 					// types is CS0050 (inconsistent accessibility). A PUBLICIZED unexported receiver
 					// type is emitted `public`, so its exported methods count as public here.
-					if (getAccess(recvTypeName) == "public" || receiverTypeIsPublicized(param.Type())) && getAccess(goFunctionName) == "public" {
+					if (receiverTypeAccess(param.Type(), recvTypeName) == "public" || receiverTypeIsPublicized(param.Type())) && getGoAccess(goFunctionName) == "public" {
 						functionAccess = "public"
 					} else {
 						functionAccess = "internal"
@@ -1442,8 +1509,12 @@ func (v *Visitor) visitFuncDecl(funcDecl *ast.FuncDecl) {
 		}
 	}
 
-	// Replace function markers
-	v.replaceMarker(functionAccessMarker, functionAccess)
+	// Replace function markers. A suffix-form body is internal: the forwarder carries the method's own access.
+	if suffixHolder != "" {
+		v.replaceMarker(functionAccessMarker, "internal")
+	} else {
+		v.replaceMarker(functionAccessMarker, functionAccess)
+	}
 
 	if v.useUnsafeFunc {
 		v.replaceMarker(functionUnsafeMarker, " unsafe")
@@ -1478,6 +1549,11 @@ func (v *Visitor) visitFuncDecl(funcDecl *ast.FuncDecl) {
 		// linkname pull, so it takes the same forwarder.
 		if !hasLinknameForward {
 			linknameAlias, linknameFunc, asmForwardPlan, hasLinknameForward = v.funcAsmTrampolineForward(funcDecl)
+		}
+
+		// Assembly with real machine code that golib answers with a managed body (asmForwardBodies.go).
+		if !hasLinknameForward {
+			linknameAlias, linknameFunc, hasLinknameForward = v.funcAsmBodyForward(funcDecl)
 		}
 	}
 
@@ -1546,11 +1622,27 @@ func (v *Visitor) visitFuncDecl(funcDecl *ast.FuncDecl) {
 	// file keeps one method per Go function.
 	twinFunc, _ := v.info.ObjectOf(funcDecl.Name).(*types.Func)
 
+	declaredParameters := parameterSignature
+
 	if twinIndices := sstringTwinIndices(twinFunc); len(twinIndices) > 0 {
 		v.validateSStringTwin(funcDecl, twinFunc, twinIndices)
-		v.replaceMarker(functionParametersMarker, sstringTwinSignature(sstringTwinKey(twinFunc), parameterSignature, twinIndices, funcDecl.Recv != nil))
+		declaredParameters = sstringTwinSignature(sstringTwinKey(twinFunc), parameterSignature, twinIndices, funcDecl.Recv != nil)
+	}
+
+	// A suffix-form body is a plain static whose first parameter is the receiver, marked where `this` stood; its
+	// forwarder keeps the method's declaration as it was, `this` included, so every caller, interface adapter and
+	// generator reading the holder's extension methods binds it unchanged. An sstring twin's forwarder keeps the
+	// twin's parameter list, so StrGenerator mints the @string companion beside it in the holder as before.
+	if suffixHolder != "" {
+		v.replaceMarker(functionParametersMarker, "/*this*/ "+strings.TrimPrefix(declaredParameters, "this "))
+
+		// A hand-owned file's methods keep their hand-written extension methods (its `.cs.auto` review sibling shows
+		// the body the converter would write), so no forwarder is recorded for them.
+		if !v.manualConversion {
+			v.recordMethodForwarder(funcDecl, suffixHolder, functionAccess, v.useUnsafeFunc, resultSignature, csFunctionName, typeParams, declaredParameters, constraints)
+		}
 	} else {
-		v.replaceMarker(functionParametersMarker, parameterSignature)
+		v.replaceMarker(functionParametersMarker, declaredParameters)
 	}
 
 	// The forwarder's marker, the first token of its declaration line (see linknameForwarder above).
@@ -1578,7 +1670,23 @@ func (v *Visitor) visitFuncDecl(funcDecl *ast.FuncDecl) {
 		// mark: golib's method-set readers, RecvGenerator and TypeGenerator all read an unmarked
 		// by-ref receiver as a POINTER-set method (docs/PLAN-marker-comment-parity.md, 5.1). Only a
 		// generated forwarder that is VALUE-set while by-ref is marked, [GoCopyBound].
-		v.replaceMarker(functionAttributeMarker, forwarderPrefix+noInliningAttribute)
+		// A function or method whose Go name starts with Δ keeps it for golib in a [GoName] stamp.
+		attributes := forwarderPrefix + goNameAttr(goFunctionName, csFunctionName) + noInliningAttribute
+
+		// An EXPORTED generic that reaches a type-only sink gains the arity-2 ARRAY-DIMS OVERLOAD beside the
+		// arity every consumer already binds, which now forwards `ᴀnone` (arrayDimsCompanion.go). The overload
+		// is generated support surface (docs/PublicSurface.md tier 2), hidden from completion; the record
+		// tells a consumer in another assembly that it exists.
+		if funcDecl.Recv == nil && suffixHolder == "" && v.arrayDimsCompanionOverloaded(currentFuncType) {
+			forwarder := v.arrayDimsOverloadForwarder(functionAccess, v.useUnsafeFunc, resultSignature, declaredName, typeParams, declaredParameters, constraints)
+			attributes = goNameAttr(goFunctionName, csFunctionName) + forwarder + v.newline + v.indent(v.indentLevel) + "[" + methodHolderAttributes + "] " + attributes
+
+			if !v.isTestFileDecl(funcDecl.Pos()) {
+				publishArrayDimsCompanions(currentFuncType.Name(), v.arrayDimsCompanionParams(currentFuncType))
+			}
+		}
+
+		v.replaceMarker(functionAttributeMarker, attributes)
 	}
 
 	var funcExecutionContext string
@@ -1588,7 +1696,7 @@ func (v *Visitor) visitFuncDecl(funcDecl *ast.FuncDecl) {
 		// all that goes here is the frame declaration and the `try` the body's `{` attaches to.
 		// Named results are declared ahead of it for the same reason they were declared ahead of
 		// the wrapper — deferred code mutates them and the exit reads them back afterwards.
-		funcExecutionContext = v.goFrameHead(v.indentLevel, namedReturnDeclsStr)
+		funcExecutionContext = v.goFrameHead(v.indentLevel, namedReturnDeclsStr+v.rangeFuncFrameDecls)
 	} else {
 		funcExecutionContext = ""
 	}
@@ -1604,7 +1712,14 @@ func (v *Visitor) visitFuncDecl(funcDecl *ast.FuncDecl) {
 		v.currentFuncPrefix.WriteString(v.newline)
 	}
 
-	v.replaceMarker(functionPrefixMarker, v.currentFuncPrefix.String())
+	hoisted := ""
+
+	if v.currentFuncHoists != nil && v.currentFuncHoists.Len() > 0 {
+		hoisted = v.currentFuncHoists.String() + v.newline
+	}
+
+	v.replaceMarker(functionPrefixMarker, v.placeFuncDecl(funcDecl, v.currentFuncPrefix.String(), hoisted))
+	v.currentFuncHoists = nil
 
 	if useGoFrame {
 		// Close the frame: the catch that parks a panic where recover() can read it, the finally
@@ -1618,7 +1733,7 @@ func (v *Visitor) visitFuncDecl(funcDecl *ast.FuncDecl) {
 		catchReturn := ""
 
 		if signature.Results().Len() > 0 && !v.namedReturnDeferMode {
-			catchReturn = "return default;"
+			catchReturn = v.rangeFuncCatchReturn()
 		}
 
 		savedIndent := v.indentLevel
@@ -1661,8 +1776,10 @@ func (v *Visitor) visitFuncDecl(funcDecl *ast.FuncDecl) {
 			v.writeLinknameForwarder(signature, linknameAlias, linknameFunc, asmForwardPlan)
 		} else {
 			// Bodyless (assembly/cgo) function: emit a `partial` declaration; the body is
-			// supplied by a hand-written companion or the PartialStubGenerator.
+			// supplied by a hand-written companion or the PartialStubGenerator. Outside GOROOT
+			// nothing supplies one, so the conversion names the stub (asmForwardBodies.go).
 			v.writeOutputLn(";")
+			v.reportAsmStub(funcDecl)
 		}
 	} else {
 		v.outputBuilder.WriteString(v.newline)
@@ -1683,6 +1800,7 @@ func (v *Visitor) visitFuncDecl(funcDecl *ast.FuncDecl) {
 
 	v.inFunction = false
 	v.inGoFrame = false
+	v.rangeFuncFrameDecls, v.rangeFuncFrameResults = "", nil
 	v.openGoFrames = 0
 }
 
@@ -1750,7 +1868,7 @@ func csharpCodeWithoutComments(text string) string {
 }
 
 // csharpCodeWithoutCommentsOrLiterals is csharpCodeWithoutComments with every string and character literal's
-// contents removed too (`""`, `''` stand in for them): a literal's words are never code, and under plain literals
+// contents removed too (`""`, `”` stand in for them): a literal's words are never code, and under plain literals
 // (seat #51) a message spells words a hoisted field's name had hidden. An interpolated string ($"…", $@"…", @$"…")
 // keeps its contents, whose holes are code.
 func csharpCodeWithoutCommentsOrLiterals(text string) string {
@@ -2056,7 +2174,7 @@ func (v *Visitor) generateParametersSignature(signature *types.Signature, addRec
 
 			// Update function access to match receiver type. A PUBLICIZED unexported receiver
 			// type is emitted `public`, so it does not restrict the method's access.
-			receiverAccess = getAccess(recvTypeName)
+			receiverAccess = receiverTypeAccess(param.Type(), recvTypeName)
 
 			if receiverAccess != "public" && receiverTypeIsPublicized(param.Type()) {
 				receiverAccess = "public"
@@ -2740,8 +2858,8 @@ var linknameForwardDefinitionSources = func() map[string]bool {
 // linknameForwardBuiltins is the whitelist of cross-package //go:linkname PULL targets whose
 // implementation is a golib BUILTIN — a compiler intrinsic Go defines in the runtime and links
 // into another package by symbol, for which golib carries the real C# implementation. The map
-// value is the golib builtin's C# name; it is in scope UNQUALIFIED via `using static go.builtin`,
-// so the forwarder emits a bare `<builtin>(args)` call (an empty package alias signals this). The
+// value is the golib builtin's C# name, which the forwarder spells `builtin.<name>(args)` (the alias
+// funcLinknameForward returns is "builtin"), so no Go declaration can capture the call. The
 // canonical case is maps.clone — Go implements it as runtime.mapclone (`//go:linkname mapclone
 // maps.clone`) and the maps package pulls it as a bodyless `func clone(m any) any`; golib's
 // builtin.mapclone returns a shallow, independent clone of the boxed map. Extend this set when a
@@ -2774,12 +2892,11 @@ func (v *Visitor) funcLinknameForward(funcDecl *ast.FuncDecl) (alias string, tar
 
 		target := fields[2]
 
-		// A linkname target implemented as a golib BUILTIN — in scope unqualified via
-		// `using static go.builtin`, so the forwarder emits a bare `<builtin>(args)` call. The
-		// empty alias is the sentinel writeLinknameForwarder reads to omit the package qualifier
+		// A linkname target implemented as a golib BUILTIN forwards as `builtin.<name>(args)`: the
+		// plumbing names are always qualified, so no Go declaration can capture the call (golibCall.go)
 		// (maps.clone → mapclone, Go's runtime.mapclone shallow-clone intrinsic).
 		if builtin, isBuiltin := linknameForwardBuiltins[target]; isBuiltin {
-			return "", builtin, true
+			return "builtin", builtin, true
 		}
 
 		// golang.org/x/sys's darwin libc pulls forward to syscall's PUBLIC twin of each target (see
@@ -2971,7 +3088,7 @@ func (v *Visitor) writeLinknamePanicStub(reason string) {
 	savedIndent := v.indentLevel
 	v.indentLevel = 0
 
-	v.writeOutputLn(" {%s%sthrow panic(\"go2cs: %s\");%s%s}", v.newline, v.indent(savedIndent+1), reason, v.newline, v.indent(savedIndent))
+	v.writeOutputLn(" {%s%sthrow %s(\"go2cs: %s\");%s%s}", v.newline, v.indent(savedIndent+1), v.golibCall("panic"), reason, v.newline, v.indent(savedIndent))
 
 	v.indentLevel = savedIndent
 }
@@ -3043,8 +3160,9 @@ func (v *Visitor) writeLinknameForwarder(signature *types.Signature, alias strin
 		return
 	}
 
-	// An empty alias signals a golib-builtin target (in scope unqualified via `using static
-	// go.builtin`); any other alias is the target package's using-alias (`syscall.loadlibrary`).
+	// An empty alias signals a member of this package's own class (an assembly sibling); any other
+	// alias is the target package's using-alias (`syscall.loadlibrary`), or "builtin" for a golib
+	// builtin target (`builtin.mapclone`).
 	call := fmt.Sprintf("%s(%s)", targetFunc, strings.Join(args, ", "))
 
 	if alias != "" {
@@ -3121,7 +3239,7 @@ func (v *Visitor) writeAdaptedForwarder(signature *types.Signature, alias string
 		pre = append(pre,
 			fmt.Sprintf("%s%s %s = default;", bodyIndent, boxType, box),
 			fmt.Sprintf("%sif (%s != nil) {", bodyIndent, local),
-			fmt.Sprintf("%sref var %s = ref heap(new %s(), out %s);", innerIndent, value, pointeeType, box))
+			fmt.Sprintf("%sref var %s = ref %s(new %s(), out %s);", innerIndent, value, v.heapIntrinsicName(), pointeeType, box))
 
 		post = append(post, fmt.Sprintf("%sif (%s != nil) {", bodyIndent, local))
 

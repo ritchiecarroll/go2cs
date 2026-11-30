@@ -1,5 +1,5 @@
 global using Temperature = go.CrossPkgLib_package.Celsius;
-global using ΔToken = object;
+global using Token = object;
 
 namespace go;
 
@@ -15,18 +15,18 @@ public static Celsius Boiling() { return 100D; }
 
 public static Temperature Freezing() { return 0D; }
 
-public static Celsius Add(this Celsius c, Celsius d) { return c + d; }
+internal static Celsius Add⁔(/*this*/ Celsius c, Celsius d) { return c + d; }
 
 partial struct Sensor {
     public @string Name;
     public Celsius Temp;
 }
 
-public static bool Hot(this Sensor s) { return s.Temp > 50D; }
+internal static bool Hot⁔(/*this*/ Sensor s) { return s.Temp > 50D; }
 
-public static @string Label(this Sensor s) { return s.Name; }
+internal static @string Label⁔(/*this*/ Sensor s) { return s.Name; }
 
-public static void Calibrate(this ref Sensor s, Celsius d) { s.Temp += d; }
+internal static void Calibrate⁔(/*this*/ ref Sensor s, Celsius d) { s.Temp += d; }
 
 partial interface Labeled {
     @string Label();
@@ -42,7 +42,7 @@ partial struct Meter {
     internal nint count;
 }
 
-public static nint Bump(this ref Meter m) {
+internal static nint Bump⁔(/*this*/ ref Meter m) {
     m.count++;
     return m.count;
 }
@@ -53,13 +53,13 @@ partial interface Reporter {
     @string Report();
 }
 
-public static @string Report(this ref Meter m) { return "count"; }
+internal static @string Report⁔(/*this*/ ref Meter m) { return "count"; }
 
 partial struct Alarm {
     public @string Msg;
 }
 
-public static @string Error(this ref Alarm a) { return a.Msg; }
+internal static @string Error⁔(/*this*/ ref Alarm a) { return a.Msg; }
 
 public static error AsErr(ж<Alarm> a) { return new Alarmжerror(a); }
 
@@ -69,7 +69,7 @@ partial struct Cache<T> {
     public nint Hits;
 }
 
-public static nint Bump<T>(this ref Cache<T> c) {
+internal static nint Bump⁔<T>(/*this*/ ref Cache<T> c) {
     c.Hits++;
     return c.Hits;
 }
@@ -78,23 +78,23 @@ public static slice<T> Wrap<T>(T v) { return [v]; }
 
 public static V Pair<K, V>(K k, V v) { return v; }
 
-// type ΔSift is a methodless func type — rendered inline as its base delegate
+public delegate bool Sift(nint _);
 
-public static bool Sift(this Sensor s, Func<nint, bool> f) { return f((nint)s.Temp); }
+internal static bool Sift⁔(/*this*/ Sensor s, Sift f) { return f((nint)s.Temp); }
 
 partial struct Node {
     public nint ID;
 }
 
-// type Resolver is a methodless func type — rendered inline as its base delegate
+public delegate (ж<Node>, error) Resolver(map<@string, ж<Node>> imports, @string path);
 
-public static (ж<Node>, error) Resolve(Func<map<@string, ж<Node>>, @string, (ж<Node>, error)> r, @string path) { return r(default, path); }
+public static (ж<Node>, error) Resolve(Resolver r, @string path) { return r(default, path); }
 
 partial struct Probe {
     public nint Hits;
 }
 
-public static nint Sample(this ref Probe p) {
+internal static nint Sample⁔(/*this*/ ref Probe p) {
     p.Hits++;
     return p.Hits;
 }
@@ -113,19 +113,19 @@ partial interface Rated {
     nint Rating();
 }
 
-partial struct ΔStatus {
+partial struct Status {
     public nint Code;
 }
 
-public static nint Status(this Sensor s) { return (nint)s.Temp; }
+internal static nint Status⁔(/*this*/ Sensor s) { return (nint)s.Temp; }
 
-partial struct ΔGrade /*num:nint*/;
+partial struct Grade /*num:nint*/;
 
-public static nint Grade(this Sensor s) { return 1; }
+internal static nint Grade⁔(/*this*/ Sensor s) { return 1; }
 
-public static nint Token(this Sensor s) { return (nint)s.Temp; }
+internal static nint Token⁔(/*this*/ Sensor s) { return (nint)s.Temp; }
 
-public static ΔToken AsToken(nint v) { return v; }
+public static Token AsToken(nint v) { return v; }
 
 public partial struct snapshot {
     public nint At;
@@ -143,13 +143,13 @@ partial struct Device {
     public nint Serial;
 }
 
-partial struct ΔMarker {
-    public @string ΔΔMarker;
+partial struct Marker {
+    public @string ΔMarker;
 }
 
-public static @string Marker(this Sensor s) { return s.Name; }
+internal static @string Marker⁔(/*this*/ Sensor s) { return s.Name; }
 
-public static ΔMarker MakeMarker(@string s) { return new ΔMarker(ΔΔMarker: s); }
+public static Marker MakeMarker(@string s) { return new Marker(ΔMarker: s); }
 
 partial interface Emitter {
     @string Emit();
@@ -163,11 +163,11 @@ partial struct Leaf {
     public @string Text;
 }
 
-public static @string Emit(this ref Leaf l) { return l.Text; }
+internal static @string Emit⁔(/*this*/ ref Leaf l) { return l.Text; }
 
-internal static void emitNode(this ref Leaf l) { }
+internal static void emitNode⁔(/*this*/ ref Leaf l) { }
 
-internal static @string nodeTag(this ref Leaf l) { return "lf"; }
+internal static @string nodeTag⁔(/*this*/ ref Leaf l) { return "lf"; }
 
 public static ж<Leaf> NewLeaf(@string text) { return Ꮡ(new Leaf(Text: text)); }
 
@@ -175,16 +175,16 @@ partial struct EmitBase {
     public @string Label;
 }
 
-public static @string Emit(this ref EmitBase e) { return e.Label; }
+internal static @string Emit⁔(/*this*/ ref EmitBase e) { return e.Label; }
 
 partial struct Branch {
     /*embed*/ public EmitBase EmitBase;
     public nint Kind;
 }
 
-internal static void emitNode(this ref Branch b) { }
+internal static void emitNode⁔(/*this*/ ref Branch b) { }
 
-internal static @string nodeTag(this ref Branch b) { return "brn"; }
+internal static @string nodeTag⁔(/*this*/ ref Branch b) { return "brn"; }
 
 public static ж<Branch> NewBranch(@string label, nint kind) {
     return Ꮡ(new Branch(EmitBase: new EmitBase(Label: label), Kind: kind));
@@ -192,7 +192,7 @@ public static ж<Branch> NewBranch(@string label, nint kind) {
 
 partial struct Verdict /*num:nint*/;
 
-public static nint Score(this Verdict v) { return (nint)v * 10; }
+internal static nint Score⁔(/*this*/ Verdict v) { return (nint)v * 10; }
 
 partial interface Scored {
     nint Score();

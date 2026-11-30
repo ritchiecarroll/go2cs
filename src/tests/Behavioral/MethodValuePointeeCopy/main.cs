@@ -35,7 +35,7 @@ internal static Func<@string> viaParam(ж<frame> Ꮡp) {
     return () => recvʗ1.label();
 }
 
-internal static void Main() {
+internal static void main() {
     var h1 = new holder(p: Ꮡ(new frame(Name: "a")));
     var recvʗ1 = ~h1.p;
     
@@ -64,7 +64,7 @@ internal static void Main() {
     fmt.Println("ident   ", identV());
 
     var h4 = new holder(p: Ꮡ(new frame(Name: "d")));
-    @string call(Func<@string> f) => f();
+    [GoFunc("main.func1")] @string call(Func<@string> f) => f();
     var recvʗ4 = ~h4.p;
     @string got = call(() => recvʗ4.label());
     h4.p.Name = "D";
@@ -79,7 +79,8 @@ internal static void Main() {
     _ = callV();
     _ = callV();
 
-    fmt.Println("callOnce", ptrCalls, callV());
+    var evalᴛ1 = callV();
+    fmt.Println("callOnce", ptrCalls, evalᴛ1);
 
     var h6 = new holder(p: Ꮡ(new frame(Name: "e")));
     var recvʗ7 = ~h6.p;

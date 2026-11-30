@@ -127,7 +127,7 @@ internal static partial uint64 traceStack(nint skip, ж<g> Ꮡgp, ж<traceStackT
                     if (usesLR) {
                         pcBuf[2] = gp.sched.lr;
                     } else {
-                        pcBuf[2] = ~(ж<uintptr>)(uintptr)((@unsafe.Pointer)gp.sched.sp);
+                        pcBuf[2] = ~@unsafe.Pointer.To<uintptr>((@unsafe.Pointer)gp.sched.sp);
                     }
                     nstk += 2 + fpTracebackPCs((@unsafe.Pointer)gp.sched.bp, pcBuf[3..]);
                 } else {
@@ -155,23 +155,23 @@ partial struct traceStackTable {
 
 // put returns a unique id for the stack trace pcs and caches it in the table,
 // if it sees the trace for the first time.
-internal static uint64 put(this ж<traceStackTable> Ꮡt, slice<uintptr> pcs) {
+internal static uint64 put⁔(/*this*/ ж<traceStackTable> Ꮡt, slice<uintptr> pcs) {
     // Even though put will handle this for us, taking the address of pcs forces a bounds check
     // that will fail if len(pcs) == 0.
     if (len(pcs) == 0) {
         return 0; // ID 0 is reserved for zero-length stacks.
     }
-    var (id, _) = Ꮡt.Ꮡtab.put((uintptr)noescape(@unsafe.Pointer.FromBox(Ꮡ(pcs, 0))), (uintptr)len(pcs) * /* unsafe.Sizeof(uintptr(0)) */ (uintptr)8);
+    var (id, _) = Ꮡt.Ꮡtab.put(noescape(@unsafe.Pointer.FromBox(Ꮡ(pcs, 0))), (uintptr)len(pcs) * /* unsafe.Sizeof(uintptr(0)) */ (uintptr)8);
     return id;
 }
 
 // dump writes all previously cached stacks to trace buffers,
 // releases all memory and resets state. It must only be called once the caller
 // can guarantee that there are no more writers to the table.
-internal static void dump(this ж<traceStackTable> Ꮡt, uintptr gen) {
+internal static void dump⁔(/*this*/ ж<traceStackTable> Ꮡt, uintptr gen) {
     var stackBuf = new slice<uintptr>(tracev2.MaxFramesPerStack);
     var w = unsafeTraceWriter(gen, nil);
-    var root = (ж<traceMapNode>)(uintptr)(Ꮡt.Ꮡtab.Ꮡroot.Load()); if (root != nil) {
+    var root = @unsafe.Pointer.To<traceMapNode>(Ꮡt.Ꮡtab.Ꮡroot.Load()); if (root != nil) {
         w = dumpStacksRec(root, w, stackBuf);
     }
     w.flush().end();
@@ -181,11 +181,11 @@ internal static void dump(this ж<traceStackTable> Ꮡt, uintptr gen) {
 internal static traceWriter dumpStacksRec(ж<traceMapNode> Ꮡnode, traceWriter w, slice<uintptr> stackBuf) {
     ref var node = ref Ꮡnode.DerefOrNull();
 
-    var Δstack = @unsafe.Slice(Ꮡ(node.data, 0).Reinterpret<byte, uintptr>(), (uintptr)len(node.data) / /* unsafe.Sizeof(uintptr(0)) */ (uintptr)8);
+    var stack = @unsafe.Slice(Ꮡ(node.data, 0).Reinterpret<byte, uintptr>(), (uintptr)len(node.data) / /* unsafe.Sizeof(uintptr(0)) */ (uintptr)8);
 
     // N.B. This might allocate, but that's OK because we're not writing to the M's buffer,
     // but one we're about to create (with ensure).
-    nint n = fpunwindExpand(stackBuf, Δstack);
+    nint n = fpunwindExpand(stackBuf, stack);
     var frames = makeTraceFrames(w.gen, stackBuf.slice(0, n));
 
     // The maximum number of bytes required to hold the encoded stack, given that
@@ -216,11 +216,11 @@ internal static traceWriter dumpStacksRec(ж<traceMapNode> Ꮡnode, traceWriter 
 
     // Recursively walk all child nodes.
     foreach (var i in range(len(node.children))) {
-        @unsafe.Pointer child = (uintptr)Ꮡnode.at(traceMapNode.Ꮡchildren, i).Load();
+        @unsafe.Pointer child = Ꮡnode.at(traceMapNode.Ꮡchildren, i).Load();
         if (child == nil) {
             continue;
         }
-        w = dumpStacksRec((ж<traceMapNode>)(uintptr)(child), w, stackBuf);
+        w = dumpStacksRec(@unsafe.Pointer.To<traceMapNode>(child), w, stackBuf);
     }
     return w;
 }
@@ -256,13 +256,13 @@ internal static traceFrame makeTraceFrame(uintptr gen, Frame f) {
     if (len(fn) > maxLen) {
         fn = fn.slice(len(fn) - maxLen);
     }
-    frame.funcID = ᏑΔtrace.at(runtime_package.Δtraceᴛ1.ᏑstringTab, (ulong)(gen % 2)).put(gen, fn);
+    frame.funcID = Ꮡtrace.at(traceᴛ1.ᏑstringTab, (ulong)(gen % 2)).put(gen, fn);
     frame.line = (uint64)f.Line;
     @string @file = f.File;
     if (len(@file) > maxLen) {
         @file = @file.slice(len(@file) - maxLen);
     }
-    frame.fileID = ᏑΔtrace.at(runtime_package.Δtraceᴛ1.ᏑstringTab, (ulong)(gen % 2)).put(gen, @file);
+    frame.fileID = Ꮡtrace.at(traceᴛ1.ᏑstringTab, (ulong)(gen % 2)).put(gen, @file);
     return frame;
 }
 
@@ -281,9 +281,9 @@ internal static nint /*i*/ fpTracebackPCs(@unsafe.Pointer fp, slice<uintptr> pcB
 
     for (i = 0; i < len(pcBuf) && fp != nil; i++) {
         // return addr sits one word above the frame pointer
-        pcBuf[i] = ~(ж<uintptr>)(uintptr)((@unsafe.Pointer)((uintptr)fp + (uintptr)goarch.PtrSize));
+        pcBuf[i] = ~@unsafe.Pointer.To<uintptr>(@unsafe.Add(fp, (uintptr)goarch.PtrSize));
         // follow the frame pointer to the next one
-        fp = (@unsafe.Pointer)(~(ж<uintptr>)(uintptr)(fp));
+        fp = (@unsafe.Pointer)(~@unsafe.Pointer.To<uintptr>(fp));
     }
     return i;
 }
@@ -318,7 +318,7 @@ internal static nint fpunwindExpand(slice<uintptr> dst, slice<uintptr> pcBuf) {
     // pcs can be added.
 
     var dstʗ1 = dst;
-    Func<uintptr, bool> skipOrAdd = (uintptr retPC) => {
+    Func<uintptr, bool> skipOrAdd = [GoFunc("fpunwindExpand.func1")] (uintptr retPC) => {
         if (skip > 0) {
             skip--;
         } else if (n < len(dstʗ1)) {
@@ -365,11 +365,11 @@ internal static uintptr startPCForTrace(uintptr pc) {
     if (!f.valid()) {
         return pc; // may happen for locked g in extra M since its pc is 0.
     }
-    @unsafe.Pointer w = (uintptr)funcdata(f, abi.FUNCDATA_WrapInfo);
+    @unsafe.Pointer w = funcdata(f, abi.FUNCDATA_WrapInfo);
     if (w == nil) {
         return pc; // not a wrapper
     }
-    return f.datap.textAddr(~(ж<uint32>)(uintptr)(w));
+    return f.datap.textAddr(~@unsafe.Pointer.To<uint32>(w));
 }
 
 } // end runtime_package

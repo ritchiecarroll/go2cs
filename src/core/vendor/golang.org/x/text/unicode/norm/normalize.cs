@@ -13,7 +13,7 @@ using utf8 = go.unicode.utf8_package;
 using transform = go.vendor.golang.org.x.text.transform_package;
 using go.unicode;
 using go.vendor.golang.org.x.text;
-using ꓸꓸꓸbyte = Span<byte>;
+using ꓸꓸꓸbyte = variadic<byte>;
 
 partial class norm_package {
 
@@ -42,7 +42,7 @@ public static Form NFKC => 2;
 public static Form NFKD => 3;
 
 // Bytes returns f(b). May return b if f(b) = b.
-public static slice<byte> Bytes(this Form f, slice<byte> b) {
+internal static slice<byte> Bytes⁔(/*this*/ Form f, slice<byte> b) {
     var src = inputBytes(b);
     var ft = formTable[f];
     var (n, ok) = ft.quickSpan(src, 0, len(b), true);
@@ -56,7 +56,7 @@ public static slice<byte> Bytes(this Form f, slice<byte> b) {
 }
 
 // String returns f(s).
-public static @string String(this Form f, @string s) {
+internal static @string String⁔(/*this*/ Form f, @string s) {
     var src = inputString(s);
     var ft = formTable[f];
     var (n, ok) = ft.quickSpan(src, 0, len(s), true);
@@ -70,7 +70,7 @@ public static @string String(this Form f, @string s) {
 }
 
 // IsNormal returns true if b == f(b).
-public static bool IsNormal(this Form f, slice<byte> b) {
+internal static bool IsNormal⁔(/*this*/ Form f, slice<byte> b) {
     var src = inputBytes(b);
     var ft = formTable[f];
     var (bp, ok) = ft.quickSpan(src, 0, len(b), true);
@@ -111,7 +111,7 @@ internal static bool cmpNormalBytes(ж<reorderBuffer> Ꮡrb) {
 }
 
 // IsNormalString returns true if s == f(s).
-public static bool IsNormalString(this Form f, @string s) {
+internal static bool IsNormalString⁔(/*this*/ Form f, @string s) {
     var src = inputString(s);
     var ft = formTable[f];
     var (bp, ok) = ft.quickSpan(src, 0, len(s), true);
@@ -119,7 +119,7 @@ public static bool IsNormalString(this Form f, @string s) {
         return true;
     }
     ref var rb = ref heap<reorderBuffer>(new reorderBuffer(f: ft.Value, src: src, nsrc: len(s)), out var Ꮡrb);
-    rb.setFlusher(default, (ж<reorderBuffer> rbΔ1) => {
+    rb.setFlusher(default, [GoFunc("Form.IsNormalString.func1")] (ж<reorderBuffer> rbΔ1) => {
         for (nint i = 0; i < rbΔ1.nrune; i++) {
             var info = rbΔ1.rune[i];
             if (bp + (nint)info.size > len(s)) {
@@ -151,7 +151,7 @@ public static bool IsNormalString(this Form f, @string s) {
 internal static bool patchTail(ж<reorderBuffer> Ꮡrb) {
     ref var rb = ref Ꮡrb.DerefOrNull();
 
-    var (info, p) = lastRuneStart(ref nonnil(ref rb).f, rb.@out);
+    var (info, p) = lastRuneStart(ref builtin.nonnil(ref rb).f, rb.@out);
     if (p == -1 || info.size == 0) {
         return true;
     }
@@ -196,13 +196,13 @@ internal static nint appendQuick(ж<reorderBuffer> Ꮡrb, nint i) {
 
 // Append returns f(append(out, b...)).
 // The buffer out must be nil, empty, or equal to f(out).
-public static slice<byte> Append(this Form f, slice<byte> @out, params ꓸꓸꓸbyte srcʗp) {
+internal static slice<byte> Append⁔(/*this*/ Form f, slice<byte> @out, params ꓸꓸꓸbyte srcʗp) {
     var src = srcʗp.slice();
 
     return f.doAppend(@out, inputBytes(src), len(src));
 }
 
-internal static slice<byte> doAppend(this Form f, slice<byte> @out, input src, nint n) {
+internal static slice<byte> doAppend⁔(/*this*/ Form f, slice<byte> @out, input src, nint n) {
     if (n == 0) {
         return @out;
     }
@@ -236,7 +236,7 @@ internal static slice<byte> doAppend(ж<reorderBuffer> Ꮡrb, slice<byte> @out, 
     }
     var fd = Ꮡrb.Ꮡf;
     if (doMerge) {
-        ΔProperties info = default;
+        Properties info = default;
         if (p < n) {
             info = fd.info(src, p);
             if (!info.BoundaryBefore() || info.nLeadingNonStarters() > 0) {
@@ -271,29 +271,29 @@ internal static slice<byte> doAppendInner(ж<reorderBuffer> Ꮡrb, nint p) {
 
 // AppendString returns f(append(out, []byte(s))).
 // The buffer out must be nil, empty, or equal to f(out).
-public static slice<byte> AppendString(this Form f, slice<byte> @out, @string src) {
+internal static slice<byte> AppendString⁔(/*this*/ Form f, slice<byte> @out, @string src) {
     return f.doAppend(@out, inputString(src), len(src));
 }
 
 // QuickSpan returns a boundary n such that b[0:n] == f(b[0:n]).
 // It is not guaranteed to return the largest such n.
-public static nint QuickSpan(this Form f, slice<byte> b) {
+internal static nint QuickSpan⁔(/*this*/ Form f, slice<byte> b) {
     var (n, _) = formTable[f].quickSpan(inputBytes(b), 0, len(b), true);
     return n;
 }
 
 // Span implements transform.SpanningTransformer. It returns a boundary n such
 // that b[0:n] == f(b[0:n]). It is not guaranteed to return the largest such n.
-public static (nint n, error err) Span(this Form f, slice<byte> b, bool atEOF) {
+internal static (nint n, error err) Span⁔(/*this*/ Form f, slice<byte> b, bool atEOF) {
     nint n = default;
     error err = default;
 
     (n, var ok) = formTable[f].quickSpan(inputBytes(b), 0, len(b), atEOF);
     if (n < len(b)) {
         if (!ok) {
-            err = go.vendor.golang.org.x.text.transform_package.ErrEndOfSpan;
+            err = transform.ErrEndOfSpan;
         } else {
-            err = go.vendor.golang.org.x.text.transform_package.ErrShortSrc;
+            err = transform.ErrShortSrc;
         }
     }
     return (n, err);
@@ -301,16 +301,16 @@ public static (nint n, error err) Span(this Form f, slice<byte> b, bool atEOF) {
 
 // SpanString returns a boundary n such that s[0:n] == f(s[0:n]).
 // It is not guaranteed to return the largest such n.
-public static (nint n, error err) SpanString(this Form f, @string s, bool atEOF) {
+internal static (nint n, error err) SpanString⁔(/*this*/ Form f, @string s, bool atEOF) {
     nint n = default;
     error err = default;
 
     (n, var ok) = formTable[f].quickSpan(inputString(s), 0, len(s), atEOF);
     if (n < len(s)) {
         if (!ok) {
-            err = go.vendor.golang.org.x.text.transform_package.ErrEndOfSpan;
+            err = transform.ErrEndOfSpan;
         } else {
-            err = go.vendor.golang.org.x.text.transform_package.ErrShortSrc;
+            err = transform.ErrShortSrc;
         }
     }
     return (n, err);
@@ -320,7 +320,7 @@ public static (nint n, error err) SpanString(this Form f, @string s, bool atEOF)
 // whether any non-normalized parts were found. If atEOF is false, n will
 // not point past the last segment if this segment might be become
 // non-normalized by appending other runes.
-internal static (nint n, bool ok) quickSpan(this ref formInfo f, input src, nint i, nint end, bool atEOF) {
+internal static (nint n, bool ok) quickSpan⁔(/*this*/ ref formInfo f, input src, nint i, nint end, bool atEOF) {
     nint n = default;
 
     uint8 lastCC = default;
@@ -381,18 +381,18 @@ internal static (nint n, bool ok) quickSpan(this ref formInfo f, input src, nint
 
 // QuickSpanString returns a boundary n such that s[0:n] == f(s[0:n]).
 // It is not guaranteed to return the largest such n.
-public static nint QuickSpanString(this Form f, @string s) {
+internal static nint QuickSpanString⁔(/*this*/ Form f, @string s) {
     var (n, _) = formTable[f].quickSpan(inputString(s), 0, len(s), true);
     return n;
 }
 
 // FirstBoundary returns the position i of the first boundary in b
 // or -1 if b contains no boundary.
-public static nint FirstBoundary(this Form f, slice<byte> b) {
+internal static nint FirstBoundary⁔(/*this*/ Form f, slice<byte> b) {
     return f.firstBoundary(inputBytes(b), len(b));
 }
 
-internal static nint firstBoundary(this Form f, input src, nint nsrc) {
+internal static nint firstBoundary⁔(/*this*/ Form f, input src, nint nsrc) {
     nint i = src.skipContinuationBytes(0);
     if (i >= nsrc) {
         return -1;
@@ -422,25 +422,25 @@ internal static nint firstBoundary(this Form f, input src, nint nsrc) {
 
 // FirstBoundaryInString returns the position i of the first boundary in s
 // or -1 if s contains no boundary.
-public static nint FirstBoundaryInString(this Form f, @string s) {
+internal static nint FirstBoundaryInString⁔(/*this*/ Form f, @string s) {
     return f.firstBoundary(inputString(s), len(s));
 }
 
 // NextBoundary reports the index of the boundary between the first and next
 // segment in b or -1 if atEOF is false and there are not enough bytes to
 // determine this boundary.
-public static nint NextBoundary(this Form f, slice<byte> b, bool atEOF) {
+internal static nint NextBoundary⁔(/*this*/ Form f, slice<byte> b, bool atEOF) {
     return f.nextBoundary(inputBytes(b), len(b), atEOF);
 }
 
 // NextBoundaryInString reports the index of the boundary between the first and
 // next segment in b or -1 if atEOF is false and there are not enough bytes to
 // determine this boundary.
-public static nint NextBoundaryInString(this Form f, @string s, bool atEOF) {
+internal static nint NextBoundaryInString⁔(/*this*/ Form f, @string s, bool atEOF) {
     return f.nextBoundary(inputString(s), len(s), atEOF);
 }
 
-internal static nint nextBoundary(this Form f, input src, nint nsrc, bool atEOF) {
+internal static nint nextBoundary⁔(/*this*/ Form f, input src, nint nsrc, bool atEOF) {
     if (nsrc == 0) {
         if (atEOF) {
             return 0;
@@ -480,7 +480,7 @@ internal static nint nextBoundary(this Form f, input src, nint nsrc, bool atEOF)
 
 // LastBoundary returns the position i of the last boundary in b
 // or -1 if b contains no boundary.
-public static nint LastBoundary(this Form f, slice<byte> b) {
+internal static nint LastBoundary⁔(/*this*/ Form f, slice<byte> b) {
     return lastBoundary(ref (formTable[f]).DerefOrNull(), b);
 }
 
@@ -584,12 +584,12 @@ end:
 
 // lastRuneStart returns the runeInfo and position of the last
 // rune in buf or the zero runeInfo and -1 if no rune was found.
-internal static (ΔProperties, nint) lastRuneStart(ref formInfo fd, slice<byte> buf) {
+internal static (Properties, nint) lastRuneStart(ref formInfo fd, slice<byte> buf) {
     nint p = len(buf) - 1;
     for (; p >= 0 && !utf8.RuneStart(buf[p]); p--) {
     }
     if (p < 0) {
-        return (new ΔProperties(), -1);
+        return (new Properties(), -1);
     }
     return (fd.info(inputBytes(buf), p), p);
 }
@@ -608,7 +608,7 @@ internal static void decomposeToLastBoundary(ж<reorderBuffer> Ꮡrb) {
     if (info.BoundaryAfter()) {
         return;
     }
-    array<ΔProperties> add = new(31); /* maxNonStarters + 1 */ // stores runeInfo in reverse order
+    array<Properties> add = new(31); /* maxNonStarters + 1 */ // stores runeInfo in reverse order
     nint padd = 0;
     var ss = (streamSafe)0;
     nint p = len(rb.@out);

@@ -297,7 +297,7 @@ public static rune ToTitle(rune r) {
 }
 
 // ToUpper maps the rune to upper case giving priority to the special mapping.
-public static rune ToUpper(this SpecialCase special, rune r) {
+internal static rune ToUpper⁔(/*this*/ SpecialCase special, rune r) {
     var (r1, hadMapping) = to(UpperCase, r, (slice<CaseRange>)special);
     if (r1 == r && !hadMapping) {
         r1 = ToUpper(r);
@@ -306,7 +306,7 @@ public static rune ToUpper(this SpecialCase special, rune r) {
 }
 
 // ToTitle maps the rune to title case giving priority to the special mapping.
-public static rune ToTitle(this SpecialCase special, rune r) {
+internal static rune ToTitle⁔(/*this*/ SpecialCase special, rune r) {
     var (r1, hadMapping) = to(TitleCase, r, (slice<CaseRange>)special);
     if (r1 == r && !hadMapping) {
         r1 = ToTitle(r);
@@ -315,7 +315,7 @@ public static rune ToTitle(this SpecialCase special, rune r) {
 }
 
 // ToLower maps the rune to lower case giving priority to the special mapping.
-public static rune ToLower(this SpecialCase special, rune r) {
+internal static rune ToLower⁔(/*this*/ SpecialCase special, rune r) {
     var (r1, hadMapping) = to(LowerCase, r, (slice<CaseRange>)special);
     if (r1 == r && !hadMapping) {
         r1 = ToLower(r);

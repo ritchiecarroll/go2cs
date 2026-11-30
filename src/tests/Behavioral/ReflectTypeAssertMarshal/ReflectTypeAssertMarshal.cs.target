@@ -19,7 +19,7 @@ partial struct reading {
     public celsius Temp;
 }
 
-partial struct record {
+partial struct Δrecord {
     public nint N;
     public @string Name;
 }
@@ -34,14 +34,14 @@ partial struct thing {
 
 internal static @string Name(this thing t) { return t.s; }
 
-internal static void Main() {
+internal static void main() {
     var (b, err) = json.Marshal(new reading("lab", 21.5D));
     fmt.Println((@string)b, err);
 
-    (var der, err) = asn1.Marshal(new record(7, "seven"));
+    (var der, err) = asn1.Marshal(new Δrecord(7, "seven"));
     fmt.Printf("%x %v\n"u8, der, err);
 
-    ref var back = ref heap(new record(), out var Ꮡback);
+    ref var back = ref heap(new Δrecord(), out var Ꮡback);
     (_, err) = asn1.Unmarshal(der, Ꮡback);
     fmt.Println(back.N, back.Name, err);
 
@@ -61,7 +61,7 @@ internal static void Main() {
     (var z, ok) = reflect.TypeAssert<namer>(reflect.ValueOf(Ꮡnone).Elem());
     fmt.Println("nil interface value:", z == nil, ok);
 
-    (var a, ok) = reflect.TypeAssert<array<nint>>(reflect.ValueOf(new nint[]{3, 4}.array()));
+    (var a, ok) = reflect.TypeAssert<array<nint>>(reflect.ValueOf(array<nint>([3, 4])));
     fmt.Println("array:", a, ok);
 
     (var s, ok) = reflect.TypeAssert<@string>(reflect.ValueOf((nint)42));

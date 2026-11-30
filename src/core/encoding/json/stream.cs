@@ -11,7 +11,7 @@
 //   - [Number], for JSON numbers
 //   - string, for JSON string literals
 //   - nil, for JSON null
-global using ΔToken = object;
+global using Token = object;
 
 namespace go.encoding;
 
@@ -44,19 +44,19 @@ public static ж<Decoder> NewDecoder(io.Reader r) {
 
 // UseNumber causes the Decoder to unmarshal a number into an
 // interface value as a [Number] instead of as a float64.
-public static void UseNumber(this ref Decoder dec) { dec.d.useNumber = true; }
+internal static void UseNumber⁔(/*this*/ ref Decoder dec) { dec.d.useNumber = true; }
 
 // DisallowUnknownFields causes the Decoder to return an error when the destination
 // is a struct and the input contains object keys which do not match any
 // non-ignored, exported fields in the destination.
-public static void DisallowUnknownFields(this ref Decoder dec) { dec.d.disallowUnknownFields = true; }
+internal static void DisallowUnknownFields⁔(/*this*/ ref Decoder dec) { dec.d.disallowUnknownFields = true; }
 
 // Decode reads the next JSON-encoded value from its
 // input and stores it in the value pointed to by v.
 //
 // See the documentation for [Unmarshal] for details about
 // the conversion of JSON into a Go value.
-public static error Decode(this ж<Decoder> Ꮡdec, any v) {
+internal static error Decode⁔(/*this*/ ж<Decoder> Ꮡdec, any v) {
     ref var dec = ref Ꮡdec.DerefOrNull();
 
     if (dec.err != nil) {
@@ -92,13 +92,13 @@ public static error Decode(this ж<Decoder> Ꮡdec, any v) {
 
 // Buffered returns a reader of the data remaining in the Decoder's
 // buffer. The reader is valid until the next call to [Decoder.Decode].
-public static io.Reader Buffered(this ref Decoder dec) {
+internal static io.Reader Buffered⁔(/*this*/ ref Decoder dec) {
     return new bytes_ReaderжReader(bytes.NewReader(dec.buf.slice(dec.scanp)));
 }
 
 // readValue reads a JSON value into dec.buf.
 // It returns the length of the encoding.
-internal static (nint, error) readValue(this ж<Decoder> Ꮡdec) {
+internal static (nint, error) readValue⁔(/*this*/ ж<Decoder> Ꮡdec) {
     ref var dec = ref Ꮡdec.DerefOrNull();
 
     dec.scan.reset();
@@ -163,7 +163,7 @@ break_Input:;
     return (scanp - dec.scanp, default);
 }
 
-internal static error refill(this ref Decoder dec) {
+internal static error refill⁔(/*this*/ ref Decoder dec) {
     // Make room to read more into the buffer.
     // First slide down data already consumed.
     if (dec.scanp > 0) {
@@ -218,7 +218,7 @@ public static ж<Encoder> NewEncoder(io.Writer w) {
 //
 // See the documentation for [Marshal] for details about the
 // conversion of Go values to JSON.
-public static error Encode(this ж<Encoder> Ꮡenc, any v) {
+internal static error Encode⁔(/*this*/ ж<Encoder> Ꮡenc, any v) {
     GoFrame ᒐ = default;
     try {
         ref var enc = ref Ꮡenc.DerefOrNull();
@@ -263,7 +263,7 @@ public static error Encode(this ж<Encoder> Ꮡenc, any v) {
 // SetIndent instructs the encoder to format each subsequent encoded
 // value as if indented by the package-level function Indent(dst, src, prefix, indent).
 // Calling SetIndent("", "") disables indentation.
-public static void SetIndent(this ref Encoder enc, @string prefix, @string indent) {
+internal static void SetIndent⁔(/*this*/ ref Encoder enc, @string prefix, @string indent) {
     enc.indentPrefix = prefix;
     enc.indentValue = indent;
 }
@@ -275,7 +275,7 @@ public static void SetIndent(this ref Encoder enc, @string prefix, @string inden
 //
 // In non-HTML settings where the escaping interferes with the readability
 // of the output, SetEscapeHTML(false) disables this behavior.
-public static void SetEscapeHTML(this ref Encoder enc, bool on) {
+internal static void SetEscapeHTML⁔(/*this*/ ref Encoder enc, bool on) {
     enc.escapeHTML = on;
 }
 
@@ -285,7 +285,7 @@ public static void SetEscapeHTML(this ref Encoder enc, bool on) {
 partial struct RawMessage /*[]byte*/;
 
 // MarshalJSON returns m as the JSON encoding of m.
-public static (slice<byte>, error) MarshalJSON(this RawMessage m) {
+internal static (slice<byte>, error) MarshalJSON⁔(/*this*/ RawMessage m) {
     if (m == nil) {
         return (slice<byte>("null"u8), default);
     }
@@ -297,7 +297,7 @@ internal static ref readonly @string jsonRawMessageˢ => ref jsonRawMessageˢᵇ
 private static readonly @string jsonRawMessageˢᵇ = "json.RawMessage: UnmarshalJSON on nil pointer"u8;
 
 // UnmarshalJSON sets *m to a copy of data.
-public static error UnmarshalJSON(this ж<RawMessage> Ꮡm, slice<byte> data) {
+internal static error UnmarshalJSON⁔(/*this*/ ж<RawMessage> Ꮡm, slice<byte> data) {
     ref var m = ref Ꮡm.DerefOrNull();
 
     if (Ꮡm == nil) {
@@ -321,7 +321,7 @@ internal static UntypedInt tokenObjectValue => 7;
 internal static UntypedInt tokenObjectComma => 8;
 
 // advance tokenstate from a separator state to a value state
-internal static error tokenPrepareForDecode(this ref Decoder dec) {
+internal static error tokenPrepareForDecode⁔(/*this*/ ref Decoder dec) {
     // Note: Not calling peek before switch, to avoid
     // putting peek into the standard Decode path.
     // peek is only called when using the Token API.
@@ -353,7 +353,7 @@ internal static error tokenPrepareForDecode(this ref Decoder dec) {
     return default;
 }
 
-internal static bool tokenValueAllowed(this ref Decoder dec) {
+internal static bool tokenValueAllowed⁔(/*this*/ ref Decoder dec) {
     switch (dec.tokenState) {
     case var ᴛ when ᴛ == tokenTopValue || ᴛ == tokenArrayStart || ᴛ == tokenArrayValue || ᴛ == tokenObjectValue: {
         return true;
@@ -361,7 +361,7 @@ internal static bool tokenValueAllowed(this ref Decoder dec) {
     return false;
 }
 
-internal static void tokenValueEnd(this ref Decoder dec) {
+internal static void tokenValueEnd⁔(/*this*/ ref Decoder dec) {
     switch (dec.tokenState) {
     case var ᴛ when ᴛ == tokenArrayStart || ᴛ == tokenArrayValue: {
         dec.tokenState = tokenArrayComma;
@@ -376,7 +376,7 @@ internal static void tokenValueEnd(this ref Decoder dec) {
 // A Delim is a JSON array or object delimiter, one of [ ] { or }.
 partial struct Delim /*num:rune*/;
 
-public static @string String(this Delim d) {
+internal static @string String⁔(/*this*/ Delim d) {
     return (@string)(rune)d;
 }
 
@@ -391,7 +391,7 @@ public static @string String(this Delim d) {
 // number, and null—along with delimiters [ ] { } of type [Delim]
 // to mark the start and end of arrays and objects.
 // Commas and colons are elided.
-public static (ΔToken, error) Token(this ж<Decoder> Ꮡdec) {
+internal static (Token, error) Token⁔(/*this*/ ж<Decoder> Ꮡdec) {
     ref var dec = ref Ꮡdec.DerefOrNull();
 
     for (;;) {
@@ -399,9 +399,8 @@ public static (ΔToken, error) Token(this ж<Decoder> Ꮡdec) {
         if (err != nil) {
             return (default, err);
         }
-        var exprᴛ1 = c;
         var matchᴛ1 = false;
-        if (exprᴛ1 is (byte)'[') { matchᴛ1 = true;
+        if (c is (byte)'[') { matchᴛ1 = true;
             if (!dec.tokenValueAllowed()) {
                 return dec.tokenError(c);
             }
@@ -410,7 +409,7 @@ public static (ΔToken, error) Token(this ж<Decoder> Ꮡdec) {
             dec.tokenState = tokenArrayStart;
             return ((Delim)(rune)'[', default);
         }
-        if (exprᴛ1 is (byte)']') { matchᴛ1 = true;
+        if (c is (byte)']') { matchᴛ1 = true;
             if (dec.tokenState != tokenArrayStart && dec.tokenState != tokenArrayComma) {
                 return dec.tokenError(c);
             }
@@ -420,7 +419,7 @@ public static (ΔToken, error) Token(this ж<Decoder> Ꮡdec) {
             dec.tokenValueEnd();
             return ((Delim)(rune)']', default);
         }
-        if (exprᴛ1 is (byte)'{') { matchᴛ1 = true;
+        if (c is (byte)'{') { matchᴛ1 = true;
             if (!dec.tokenValueAllowed()) {
                 return dec.tokenError(c);
             }
@@ -429,7 +428,7 @@ public static (ΔToken, error) Token(this ж<Decoder> Ꮡdec) {
             dec.tokenState = tokenObjectStart;
             return ((Delim)(rune)'{', default);
         }
-        if (exprᴛ1 is (byte)'}') { matchᴛ1 = true;
+        if (c is (byte)'}') { matchᴛ1 = true;
             if (dec.tokenState != tokenObjectStart && dec.tokenState != tokenObjectComma) {
                 return dec.tokenError(c);
             }
@@ -439,7 +438,7 @@ public static (ΔToken, error) Token(this ж<Decoder> Ꮡdec) {
             dec.tokenValueEnd();
             return ((Delim)(rune)'}', default);
         }
-        if (exprᴛ1 is (byte)':') { matchᴛ1 = true;
+        if (c is (byte)':') { matchᴛ1 = true;
             if (dec.tokenState != tokenObjectColon) {
                 return dec.tokenError(c);
             }
@@ -447,7 +446,7 @@ public static (ΔToken, error) Token(this ж<Decoder> Ꮡdec) {
             dec.tokenState = tokenObjectValue;
             continue;
         }
-        else if (exprᴛ1 is (byte)',') { matchᴛ1 = true;
+        else if (c is (byte)',') { matchᴛ1 = true;
             if (dec.tokenState == tokenArrayComma) {
                 dec.scanp++;
                 dec.tokenState = tokenArrayValue;
@@ -460,7 +459,7 @@ public static (ΔToken, error) Token(this ж<Decoder> Ꮡdec) {
             }
             return dec.tokenError(c);
         }
-        else if (exprᴛ1 is (byte)'"') { matchᴛ1 = true;
+        else if (c is (byte)'"') { matchᴛ1 = true;
             if (dec.tokenState == tokenObjectStart || dec.tokenState == tokenObjectKey) {
                 ref var x = ref heap(new @string(), out var Ꮡx);
                 nint old = dec.tokenState;
@@ -500,7 +499,7 @@ private static readonly @string afterObjectKeyˢ2ᵇ = " after object key"u8;
 internal static ref readonly @string afterObjectKeyValuePairˢ2 => ref afterObjectKeyValuePairˢ2ᵇ;
 private static readonly @string afterObjectKeyValuePairˢ2ᵇ = " after object key:value pair"u8;
 
-internal static (ΔToken, error) tokenError(this ref Decoder dec, byte c) {
+internal static (Token, error) tokenError⁔(/*this*/ ref Decoder dec, byte c) {
     @string context = default;
     switch (dec.tokenState) {
     case var ᴛ when ᴛ == tokenTopValue: {
@@ -532,12 +531,12 @@ internal static (ΔToken, error) tokenError(this ref Decoder dec, byte c) {
 
 // More reports whether there is another element in the
 // current array or object being parsed.
-public static bool More(this ref Decoder dec) {
+internal static bool More⁔(/*this*/ ref Decoder dec) {
     var (c, err) = dec.peek();
     return err == nil && c != ']' && c != '}';
 }
 
-internal static (byte, error) peek(this ref Decoder dec) {
+internal static (byte, error) peek⁔(/*this*/ ref Decoder dec) {
     error err = default;
     for (;;) {
         for (nint i = dec.scanp; i < len(dec.buf); i++) {
@@ -559,7 +558,7 @@ internal static (byte, error) peek(this ref Decoder dec) {
 // InputOffset returns the input stream byte offset of the current decoder position.
 // The offset gives the location of the end of the most recently returned token
 // and the beginning of the next token.
-public static int64 InputOffset(this ref Decoder dec) {
+internal static int64 InputOffset⁔(/*this*/ ref Decoder dec) {
     return dec.scanned + (int64)dec.scanp;
 }
 

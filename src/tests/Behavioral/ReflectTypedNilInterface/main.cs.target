@@ -2,7 +2,7 @@ namespace go;
 
 using fmt = fmt_package;
 using reflect = reflect_package;
-using ꓸꓸꓸany = Span<any>;
+using ꓸꓸꓸany = variadic<any>;
 
 partial class main_package {
 
@@ -64,7 +64,7 @@ internal static @string sink(params ꓸꓸꓸany argsʗp) {
         args[0] == nil, reflect.ValueOf(args[0]).IsValid(), reflect.TypeOf(args[0]), fmt.Sprint(args[0]));
 }
 
-internal static void report(@string label, reflectꓸValue v) {
+internal static void report(@string label, reflect.Value v) {
     var iface = v.Interface();
     fmt.Printf("%s: kind=%v isNil=%v ifaceIsNil=%v type=%v\n"u8, label, v.Kind(), v.IsNil(), iface == nil, reflect.TypeOf(iface));
     var (e, ok) = iface._<Encoder>(ᐧ);
@@ -87,7 +87,7 @@ internal partial struct main_sh /*dyn*/ {
     public ж<Stamp> S;
 }
 
-internal static void Main() {
+internal static void main() {
     var s = new slice<ж<Blob>>(2);
     s[1] = Ꮡ(new Blob(Data: "second"));
     var rs = reflect.ValueOf(s);
@@ -137,7 +137,7 @@ internal static void Main() {
     var pf = reflect.ValueOf(sp).Field(0);
     fmt.Printf("call-into-any: %s\n"u8, reflect.ValueOf(sink).Call([pf])[0].String());
 
-    var concrete = reflect.ValueOf(@string (ж<Blob> b) => fmt.Sprintf("concrete nil=%v"u8, b == nil));
+    var concrete = reflect.ValueOf([GoFunc("main.func1")] @string (ж<Blob> b) => fmt.Sprintf("concrete nil=%v"u8, b == nil));
     fmt.Printf("call-into-concrete: %s\n"u8, concrete.Call([pf])[0].String());
 
     ж<Stamp> stamp = default;

@@ -6,8 +6,8 @@ namespace go.log;
 using runtime = runtime_package;
 using slices = slices_package;
 using time = time_package;
-using ꓸꓸꓸAttr = Span<slog_package.Attr>;
-using ꓸꓸꓸany = Span<any>;
+using ꓸꓸꓸAttr = variadic<slog_package.Attr>;
+using ꓸꓸꓸany = variadic<any>;
 
 partial class slog_package {
 
@@ -24,7 +24,7 @@ partial struct Record {
     // The log message.
     public @string Message;
     // The level of the event.
-    public ΔLevel Level;
+    public Level Level;
     // The program counter at the time the record was constructed, as determined
     // by runtime.Callers. If zero, no program counter is available.
     //
@@ -50,7 +50,7 @@ partial struct Record {
 //
 // NewRecord is intended for logging APIs that want to support a [Handler] as
 // a backend.
-public static Record NewRecord(time.Time t, ΔLevel level, @string msg, uintptr pc) {
+public static Record NewRecord(time.Time t, Level level, @string msg, uintptr pc) {
     return new Record(
         Time: t,
         Message: msg,
@@ -62,7 +62,7 @@ public static Record NewRecord(time.Time t, ΔLevel level, @string msg, uintptr 
 // Clone returns a copy of the record with no shared state.
 // The original record and the clone can both be modified
 // without interfering with each other.
-public static Record Clone(this Record r) {
+internal static Record Clone⁔(/*this*/ Record r) {
     r = r.ΔClone();
 
     r.back = slices.Clip<slice<Attr>, Attr>(r.back); // prevent append from mutating shared array
@@ -70,7 +70,7 @@ public static Record Clone(this Record r) {
 }
 
 // NumAttrs returns the number of attributes in the [Record].
-public static nint NumAttrs(this Record r) {
+internal static nint NumAttrs⁔(/*this*/ Record r) {
     r = r.ΔClone();
 
     return r.nFront + len(r.back);
@@ -78,7 +78,7 @@ public static nint NumAttrs(this Record r) {
 
 // Attrs calls f on each Attr in the [Record].
 // Iteration stops if f returns false.
-public static void Attrs(this Record r, Func<Attr, bool> f) {
+internal static void Attrs⁔(/*this*/ Record r, Func<Attr, bool> f) {
     r = r.ΔClone();
 
     for (nint i = 0; i < r.nFront; i++) {
@@ -101,7 +101,7 @@ private static readonly @string addAttrsUnsafelyCalledOnˢᵇ = "AddAttrs unsafe
 
 // AddAttrs appends the given Attrs to the [Record]'s list of Attrs.
 // It omits empty groups.
-public static void AddAttrs(this ref Record r, params ꓸꓸꓸAttr attrsʗp) {
+internal static void AddAttrs⁔(/*this*/ ref Record r, params ꓸꓸꓸAttr attrsʗp) {
     var attrs = attrsʗp.slice();
 
     nint i = default;
@@ -120,14 +120,15 @@ public static void AddAttrs(this ref Record r, params ꓸꓸꓸAttr attrsʗp) {
         if (!end.isEmpty()) {
             // Don't panic; copy and muddle through.
             r.back = slices.Clip<slice<Attr>, Attr>(r.back);
-            r.back = builtin.append(r.back, String(bugˢ, addAttrsUnsafelyCalledOnˢ));
+            var evalᴛ1 = String(bugˢ, addAttrsUnsafelyCalledOnˢ);
+            r.back = append(r.back, evalᴛ1);
         }
     }
     nint ne = countEmptyGroups(attrs.slice(i));
     r.back = slices.Grow<slice<Attr>, Attr>(r.back, len(attrs.slice(i)) - ne);
     foreach (var (_, a) in range(attrs.slice(i))) {
         if (!a.Value.isEmptyGroup()) {
-            r.back = builtin.append(r.back, a);
+            r.back = append(r.back, a);
         }
     }
 }
@@ -135,7 +136,7 @@ public static void AddAttrs(this ref Record r, params ꓸꓸꓸAttr attrsʗp) {
 // Add converts the args to Attrs as described in [Logger.Log],
 // then appends the Attrs to the [Record]'s list of Attrs.
 // It omits empty groups.
-public static void Add(this ref Record r, params ꓸꓸꓸany argsʗp) {
+internal static void Add⁔(/*this*/ ref Record r, params ꓸꓸꓸany argsʗp) {
     var args = argsʗp.slice();
 
     Attr a = default;
@@ -151,7 +152,7 @@ public static void Add(this ref Record r, params ꓸꓸꓸany argsʗp) {
             if (r.back == nil) {
                 r.back = new slice<Attr>(0, countAttrs(args) + 1);
             }
-            r.back = builtin.append(r.back, a);
+            r.back = append(r.back, a);
         }
     }
 }
@@ -195,7 +196,7 @@ internal static (Attr, slice<any>) argsToAttr(slice<any> args) {
 }
 
 // Source describes the location of a line of source code.
-partial struct ΔSource {
+partial struct Source {
     // Function is the package path-qualified function name containing the
     // source line. If non-empty, this string uniquely identifies a single
     // function in the program. This may be the empty string if not known.
@@ -218,31 +219,31 @@ private static readonly @string lineˢᵇ = "line"u8;
 // It is similar to a LogValue method, but we don't want Source
 // to implement LogValuer because it would be resolved before
 // the ReplaceAttr function was called.
-internal static Value group(this ref ΔSource s) {
+internal static Value group⁔(/*this*/ ref Source s) {
     slice<Attr> @as = default;
     if (s.Function != ""u8) {
-        @as = builtin.append(@as, String(functionˢ, s.Function));
+        @as = append(@as, String(functionˢ, s.Function));
     }
     if (s.File != ""u8) {
-        @as = builtin.append(@as, String(fileˢ, s.File));
+        @as = append(@as, String(fileˢ, s.File));
     }
     if (s.Line != 0) {
-        @as = builtin.append(@as, Int(lineˢ, s.Line));
+        @as = append(@as, Int(lineˢ, s.Line));
     }
     return GroupValue(@as.ꓸꓸꓸ);
 }
 
 // isEmpty returns whether the Source struct is nil or only contains zero fields.
-internal static bool isEmpty(this ж<ΔSource> Ꮡs) {
+internal static bool isEmpty⁔(/*this*/ ж<Source> Ꮡs) {
     ref var s = ref Ꮡs.DerefOrNull();
 
-    return Ꮡs == nil || s == new ΔSource();
+    return Ꮡs == nil || s == new Source();
 }
 
 // Source returns a new Source for the log event using r's PC.
 // If the PC field is zero, meaning the Record was created without the necessary information
 // or the location is unavailable, then nil is returned.
-public static ж<ΔSource> Source(this Record r) {
+internal static ж<Source> Source⁔(/*this*/ Record r) {
     r = r.ΔClone();
 
     if (r.PC == 0) {
@@ -251,7 +252,7 @@ public static ж<ΔSource> Source(this Record r) {
 
     var fs = runtime.CallersFrames([r.PC]);
     var (f, _) = fs.Next();
-    return Ꮡ(new ΔSource(
+    return Ꮡ(new Source(
         Function: f.Function,
         File: f.File,
         Line: f.Line

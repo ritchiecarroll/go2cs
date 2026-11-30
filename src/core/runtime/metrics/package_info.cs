@@ -27,7 +27,6 @@ using static go.runtime.metrics_package;
 // when referenced.
 
 // <ExportedTypeAliases>
-[assembly: GoTypeAlias("Float64Histogram", "ΔFloat64Histogram")]
 // </ExportedTypeAliases>
 
 // As types are cast to interfaces in Go source code, the go2cs code converter
@@ -62,6 +61,8 @@ using static go.runtime.metrics_package;
 
 namespace go.runtime;
 
+using static go.runtime.metrics_package;
+
 [GoPackage("metrics")]
 public static partial class metrics_package
 {
@@ -73,9 +74,9 @@ public static partial class metrics_package
 
     // <TypeAccessibility>
     public partial struct Description {}
+    public partial struct Float64Histogram {}
     public partial struct Value {}
     public partial struct ValueKind {}
-    public partial struct ΔFloat64Histogram {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import
@@ -90,3 +91,26 @@ public static partial class metrics_package
     [GoInit] internal static void initᴛᴛimportꓸruntime() => builtin.initPackage(typeof(runtime_package));
     // </ImportInitializers>
 }
+
+// A Go method is an extension method on its receiver type. The methods of one type are
+// in a class of their own beside the package class, so that a method and a package-level
+// type, constant or variable can share a name as they do in Go. Each class is declared
+// below with the type it holds the methods of; its blocks are in the converted sources,
+// in Go's declaration order.
+
+// <MethodHolders>
+[GoMethodHost(typeof(metrics_package.Value)), global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)] public static partial class metricsᴛValue;
+// </MethodHolders>
+
+// A Go method's body sits in its package class beside its type, named with a trailing U+2054 (`String⁔`),
+// which no Go identifier can spell. The Go-named extension method its holder declares is a one-line
+// forwarder to that body: every call, interface and method set reads the forwarder, and the runtime names
+// the body's frame as the Go method.
+// <MethodForwarders>
+partial class metricsᴛValue {
+    [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining), global::System.Diagnostics.StackTraceHidden, global::System.Diagnostics.DebuggerStepThrough] public static ValueKind Kind(this Value v) => metrics_package.Kind⁔(v);
+    [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining), global::System.Diagnostics.StackTraceHidden, global::System.Diagnostics.DebuggerStepThrough] public static uint64 Uint64(this Value v) => metrics_package.Uint64⁔(v);
+    [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining), global::System.Diagnostics.StackTraceHidden, global::System.Diagnostics.DebuggerStepThrough] public static float64 Float64(this Value v) => metrics_package.Float64⁔(v);
+    [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining), global::System.Diagnostics.StackTraceHidden, global::System.Diagnostics.DebuggerStepThrough] public static ж<Float64Histogram> Float64Histogram(this Value v) => metrics_package.Float64Histogram⁔(v);
+}
+// </MethodForwarders>

@@ -72,13 +72,13 @@ public static Func<ж<Node>> Next(this ж<Node> Ꮡn) {
         return default;
     }
 
-    return () => Ꮡn.Value.next;
+    return [GoFunc("(*Node).Next.func1")] () => Ꮡn.Value.next;
 }
 
-public static array<ж<Node>> Triple(this ж<Node> Ꮡn) { return new ж<Node>[]{Ꮡn, Ꮡn, Ꮡn}.array(); }
+public static array<ж<Node>> Triple(this ж<Node> Ꮡn) { return array<ж<Node>>([Ꮡn, Ꮡn, Ꮡn]); }
 
 public static iter.Seq<ж<Node>> Path(this ж<Node> Ꮡn) {
-    return (Func<ж<Node>, bool> yield) => {
+    return [GoFunc("(*Node).Path.func1")] (Func<ж<Node>, bool> yield) => {
         for (var p = Ꮡn; p != nil; p = p.next) {
             if (!yield(p)) {
                 return;
@@ -92,13 +92,11 @@ public static @string Label(this ref Node n) { return n.name; }
 public static slice<@string> Walk<N>(N n)
     where N : Stepper<N>
 {
-    var outᴷ = new stackAppend<@string>(moves: true);
-
     slice<@string> @out = default;
 
     for (;;) {
         var triple = n.Triple();
-        @out = append(outᴷ, @out, n.Label() + "/"u8 + triple[2].Label());
+        @out = append(@out, n.Label() + "/"u8 + triple[2].Label());
 
         var next = n.Next();
 
@@ -109,29 +107,35 @@ public static slice<@string> Walk<N>(N n)
         n = next();
     }
 
-    @out = move2heap(outᴷ, @out);
     return @out;
 }
 
 public static slice<@string> Names<N>(N n)
     where N : Stepper<N>
 {
-    slice<@string> @out = default;
+    ref var @out = ref heap<slice<@string>>(out var Ꮡout);
 
-    foreach (var p in range<N>(n.Path().Invoke)) {
-        @out = append(@out, p.Label());
-    }
+    // for p := range n.Path()
+    var seqᴛ1 = n.Path();
+    var rangeᴛ1 = new golib.RangeFuncState();
+    seqᴛ1([GoFunc("Names[...]-range1")] (N p) => {
+        rangeᴛ1.Enter();
+        var evalᴛ1 = p.Label();
+        Ꮡout.ValueSlot = append(Ꮡout.ValueSlot, evalᴛ1);
+        return rangeᴛ1.Continue();
+    });
+    rangeᴛ1.Exit();
 
     return @out;
 }
 
-internal static void Main() {
+internal static void main() {
     var root = new Leaf(name: "root", kids: [new(name: "a"), new(name: "b", kids: [new(name: "c")])]);
 
     fmt.Println(Count(root));
     fmt.Println(Labels(root));
 
-    Rename(root, Leaf (Leaf l) => {
+    Rename(root, [GoFunc("main.func1")] Leaf (Leaf l) => {
         l.name += "!"u8;
         return l;
     });

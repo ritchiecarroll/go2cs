@@ -23,7 +23,7 @@ using urlpkg = go.net.url_package;
 using strconv = strconv_package;
 using strings = strings_package;
 using sync = sync_package;
-/* blank import: unsafe_package (side effects only; no using emitted — a `using _` alias hijacks C# discards) */ // for linkname
+/* import _ "unsafe" (nothing to initialize) */ // for linkname
 using httpguts = vendor.golang.org.x.net.http.httpguts_package;
 using idna = vendor.golang.org.x.net.idna_package;
 using crypto;
@@ -51,10 +51,10 @@ partial struct ProtocolError {
     public @string ErrorString;
 }
 
-public static @string Error(this ref ProtocolError pe) { return pe.ErrorString; }
+internal static @string Error⁔(/*this*/ ref ProtocolError pe) { return pe.ErrorString; }
 
 // Is lets http.ErrNotSupported match errors.ErrUnsupported.
-public static bool Is(this ж<ProtocolError> Ꮡpe, error err) {
+internal static bool Is⁔(/*this*/ ж<ProtocolError> Ꮡpe, error err) {
     return Ꮡpe == ErrNotSupported && AreEqual(err, errors.ErrUnsupported);
 }
 
@@ -167,7 +167,7 @@ partial struct Request {
     // and Connection are automatically written when needed and
     // values in Header may be ignored. See the documentation
     // for the Request.Write method.
-    public ΔHeader Header;
+    public Header Header;
     // Body is the request's body.
     //
     // For client requests, a nil body means the request has no
@@ -268,7 +268,7 @@ partial struct Request {
     // not mutate Trailer.
     //
     // Few HTTP clients, servers, or proxies support HTTP trailers.
-    public ΔHeader Trailer;
+    public Header Trailer;
     // RemoteAddr allows HTTP servers and other software to record
     // the network address that sent the request, usually for
     // logging. This field is not filled in by ReadRequest and
@@ -289,7 +289,7 @@ partial struct Request {
     // TLS-enabled connections before invoking a handler;
     // otherwise it leaves the field nil.
     // This field is ignored by the HTTP client.
-    public ж<tlsꓸConnectionState> TLS;
+    public ж<tls.ConnectionState> TLS;
     // Cancel is an optional channel whose closure indicates that the client
     // request should be regarded as canceled. Not all implementations of
     // RoundTripper may support Cancel.
@@ -329,11 +329,11 @@ partial struct Request {
 // For incoming server requests, the context is canceled when the
 // client's connection closes, the request is canceled (with HTTP/2),
 // or when the ServeHTTP method returns.
-public static context.Context Context(this ref Request r) {
+internal static context.Context Context⁔(/*this*/ ref Request r) {
     if (r.ctx != nil) {
         return r.ctx;
     }
-    return context_package.Background();
+    return context.Background();
 }
 
 // WithContext returns a shallow copy of r with its context changed
@@ -345,7 +345,7 @@ public static context.Context Context(this ref Request r) {
 //
 // To create a new request with a context, use [NewRequestWithContext].
 // To make a deep copy of a request with a new context, use [Request.Clone].
-public static ж<Request> WithContext(this ref Request r, context.Context ctx) {
+internal static ж<Request> WithContext⁔(/*this*/ ref Request r, context.Context ctx) {
     if (ctx == nil) {
         throw panic("nil context");
     }
@@ -363,7 +363,7 @@ public static ж<Request> WithContext(this ref Request r, context.Context ctx) {
 // For an outgoing client request, the context controls the entire
 // lifetime of a request and its response: obtaining a connection,
 // sending the request, and reading the response headers and body.
-public static ж<Request> Clone(this ref Request r, context.Context ctx) {
+internal static ж<Request> Clone⁔(/*this*/ ref Request r, context.Context ctx) {
     if (ctx == nil) {
         throw panic("nil context");
     }
@@ -375,7 +375,7 @@ public static ж<Request> Clone(this ref Request r, context.Context ctx) {
     r2.Trailer = r.Trailer.Clone();
     {
         var s = r.TransferEncoding; if (s != nil) {
-            var s2 = new slice<@string>(builtin.len(s));
+            var s2 = new slice<@string>(len(s));
             copy(s2, s);
             r2.TransferEncoding = s2;
         }
@@ -387,7 +387,7 @@ public static ж<Request> Clone(this ref Request r, context.Context ctx) {
     // Copy matches and otherValues. See issue 61410.
     {
         var s = r.matches; if (s != nil) {
-            var s2 = new slice<@string>(builtin.len(s));
+            var s2 = new slice<@string>(len(s));
             copy(s2, s);
             r2.matches = s2;
         }
@@ -398,7 +398,7 @@ public static ж<Request> Clone(this ref Request r, context.Context ctx) {
 
 // ProtoAtLeast reports whether the HTTP protocol used
 // in the request is at least major.minor.
-public static bool ProtoAtLeast(this ref Request r, nint major, nint minor) {
+internal static bool ProtoAtLeast⁔(/*this*/ ref Request r, nint major, nint minor) {
     return r.ProtoMajor > major || r.ProtoMajor == major && r.ProtoMinor >= minor;
 }
 
@@ -407,18 +407,18 @@ internal static ref readonly @string userAgentˢ => ref userAgentˢᵇ;
 private static readonly @string userAgentˢᵇ = "User-Agent"u8;
 
 // UserAgent returns the client's User-Agent, if sent in the request.
-public static @string UserAgent(this ref Request r) {
+internal static @string UserAgent⁔(/*this*/ ref Request r) {
     return r.Header.Get(userAgentˢ);
 }
 
 // Cookies parses and returns the HTTP cookies sent with the request.
-public static slice<ж<ΔCookie>> Cookies(this ref Request r) {
+internal static slice<ж<Cookie>> Cookies⁔(/*this*/ ref Request r) {
     return readCookies(r.Header, ""u8);
 }
 
 // CookiesNamed parses and returns the named HTTP cookies sent with the request
 // or an empty slice if none matched.
-public static slice<ж<ΔCookie>> CookiesNamed(this ref Request r, @string name) {
+internal static slice<ж<Cookie>> CookiesNamed⁔(/*this*/ ref Request r, @string name) {
     if (name == ""u8) {
         return [];
     }
@@ -432,7 +432,7 @@ public static error ErrNoCookie = errors.New("http: named cookie not present");
 // [ErrNoCookie] if not found.
 // If multiple cookies match the given name, only one cookie will
 // be returned.
-public static (ж<ΔCookie>, error) Cookie(this ref Request r, @string name) {
+internal static (ж<Cookie>, error) Cookie⁔(/*this*/ ref Request r, @string name) {
     if (name == ""u8) {
         return (default, ErrNoCookie);
     }
@@ -448,7 +448,7 @@ public static (ж<ΔCookie>, error) Cookie(this ref Request r, @string name) {
 // separated by semicolon.
 // AddCookie only sanitizes c's name and value, and does not sanitize
 // a Cookie header already present in the request.
-public static void AddCookie(this ref Request r, ж<ΔCookie> Ꮡc) {
+internal static void AddCookie⁔(/*this*/ ref Request r, ж<Cookie> Ꮡc) {
     ref var c = ref Ꮡc.DerefOrNull();
 
     @string s = fmt.Sprintf("%s=%s"u8, sanitizeCookieName(c.Name), sanitizeCookieValue(c.Value, c.Quoted));
@@ -467,7 +467,7 @@ public static void AddCookie(this ref Request r, ж<ΔCookie> Ꮡc) {
 // as a method is that the compiler can diagnose programs that use the
 // alternate (correct English) spelling req.Referrer() but cannot
 // diagnose programs that use Header["Referrer"].
-public static @string Referer(this ref Request r) {
+internal static @string Referer⁔(/*this*/ ref Request r) {
     return r.Header.Get(refererˢ);
 }
 
@@ -489,7 +489,7 @@ private static readonly @string httpMultipartHandledByˢᵇ = "http: multipart h
 // multipart/form-data or a multipart/mixed POST request, else returns nil and an error.
 // Use this function instead of [Request.ParseMultipartForm] to
 // process the request body as a stream.
-public static (ж<multipart.Reader>, error) MultipartReader(this ref Request r) {
+internal static (ж<multipart.Reader>, error) MultipartReader⁔(/*this*/ ref Request r) {
     if (r.MultipartForm == multipartByReader) {
         return (default, errors.New(httpMultipartReaderˢ));
     }
@@ -506,7 +506,7 @@ private static readonly @string missingFormBodyˢᵇ = "missing form body"u8;
 internal static ref readonly @string boundaryˢ => ref boundaryˢᵇ;
 private static readonly @string boundaryˢᵇ = "boundary"u8;
 
-internal static (ж<multipart.Reader>, error) multipartReader(this ref Request r, bool allowMixed) {
+internal static (ж<multipart.Reader>, error) multipartReader⁔(/*this*/ ref Request r, bool allowMixed) {
     @string v = r.Header.Get(contentTypeˢ);
     if (v == ""u8) {
         return (default, new ProtocolErrorжerror(ErrNotMultipart));
@@ -527,8 +527,8 @@ internal static (ж<multipart.Reader>, error) multipartReader(this ref Request r
 
 // isH2Upgrade reports whether r represents the http2 "client preface"
 // magic string.
-internal static bool isH2Upgrade(this ref Request r) {
-    return r.Method == "PRI"u8 && builtin.len(r.Header) == 0 && r.URL.Path == "*"u8 && r.Proto == "HTTP/2.0"u8;
+internal static bool isH2Upgrade⁔(/*this*/ ref Request r) {
+    return r.Method == "PRI"u8 && len(r.Header) == 0 && r.URL.Path == "*"u8 && r.Proto == "HTTP/2.0"u8;
 }
 
 // Return value if nonempty, def otherwise.
@@ -560,7 +560,7 @@ private static readonly @string defaultUserAgentᵇ = "Go-http-client/1.1"u8;
 // If Body is present, Content-Length is <= 0 and [Request.TransferEncoding]
 // hasn't been set to "identity", Write adds "Transfer-Encoding:
 // chunked" to the header. Body is closed after it is sent.
-public static error Write(this ж<Request> Ꮡr, io.Writer w) {
+internal static error Write⁔(/*this*/ ж<Request> Ꮡr, io.Writer w) {
     return Ꮡr.write(w, false, default, default);
 }
 
@@ -570,7 +570,7 @@ public static error Write(this ж<Request> Ꮡr, io.Writer w) {
 // section 5.3 of RFC 7230, including the scheme and host.
 // In either case, WriteProxy also writes a Host header, using
 // either r.Host or r.URL.Host.
-public static error WriteProxy(this ж<Request> Ꮡr, io.Writer w) {
+internal static error WriteProxy⁔(/*this*/ ж<Request> Ꮡr, io.Writer w) {
     return Ꮡr.write(w, true, default, default);
 }
 
@@ -587,7 +587,7 @@ private static readonly @string netHttpCanTWriteControlˢᵇ = "net/http: can't 
 // extraHeaders may be nil
 // waitForContinue may be nil
 // always closes body
-internal static error /*err*/ write(this ж<Request> Ꮡr, io.Writer w, bool usingProxy, ΔHeader extraHeaders, Func<bool> waitForContinue) {
+internal static error /*err*/ write⁔(/*this*/ ж<Request> Ꮡr, io.Writer w, bool usingProxy, Header extraHeaders, Func<bool> waitForContinue) {
     heap<error>(out var Ꮡerr);
     GoFrame ᒐ = default;
     try {
@@ -597,14 +597,14 @@ internal static error /*err*/ write(this ж<Request> Ꮡr, io.Writer w, bool usi
         var trace = httptrace.ContextClientTrace(r.Context());
         if (trace != nil && trace.WroteRequest != nil) {
             var traceʗ1 = trace;
-            defer(() => {
+            defer([GoFunc("(*Request).write.func1")] () => {
                 traceʗ1.WroteRequest(new httptrace.WroteRequestInfo(
                     Err: Ꮡerr.ValueSlot
                 ));
             }, ref ᒐ);
         }
         var closed = false;
-        defer(() => {
+        defer([GoFunc("(*Request).write.func2")] () => {
             if (closed) {
                 return;
             }
@@ -842,18 +842,17 @@ private static readonly @string httpˢ2ᵇ = "HTTP/"u8;
 // "HTTP/1.0" returns (1, 0, true). Note that strings without
 // a minor version, such as "HTTP/2", are not valid.
 public static (nint major, nint minor, bool ok) ParseHTTPVersion(@string vers) {
-    var exprᴛ1 = vers;
     switch (ᐧ) {
-    case {} when exprᴛ1 == "HTTP/1.1"u8: {
+    case {} when vers == "HTTP/1.1"u8: {
         return (1, 1, true);
     }
-    case {} when exprᴛ1 == "HTTP/1.0"u8: {
+    case {} when vers == "HTTP/1.0"u8: {
         return (1, 0, true);
     }}
     if (!strings.HasPrefix(vers, httpˢ2)) {
         return (0, 0, false);
     }
-    if (builtin.len(vers) != builtin.len("HTTP/X.Y")) {
+    if (len(vers) != len("HTTP/X.Y")) {
         return (0, 0, false);
     }
     if (vers[6] != '.') {
@@ -889,7 +888,7 @@ internal static bool validMethod(@string method) {
 
 // NewRequest wraps [NewRequestWithContext] using [context.Background].
 public static (ж<Request>, error) NewRequest(@string method, @string url, io.Reader body) {
-    return NewRequestWithContext(context_package.Background(), method, url, body);
+    return NewRequestWithContext(context.Background(), method, url, body);
 }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
@@ -949,7 +948,7 @@ public static (ж<Request>, error) NewRequestWithContext(context.Context ctx, @s
         Proto: "HTTP/1.1",
         ProtoMajor: 1,
         ProtoMinor: 1,
-        Header: new ΔHeader(0),
+        Header: new Header(0),
         Body: rc,
         Host: u.Host
     ));
@@ -959,7 +958,7 @@ public static (ж<Request>, error) NewRequestWithContext(context.Context ctx, @s
             req.ContentLength = (int64)v.Len();
             var buf = v.Bytes();
             var bufʗ1 = buf;
-            req.GetBody = (io.ReadCloser, error) () => {
+            req.GetBody = [GoFunc("NewRequestWithContext.func1")] (io.ReadCloser, error) () => {
                 var r = bytes.NewReader(bufʗ1);
                 return (io.NopCloser(new bytes_ReaderжReader(r)), default);
             };
@@ -969,7 +968,7 @@ public static (ж<Request>, error) NewRequestWithContext(context.Context ctx, @s
             req.ContentLength = (int64)v.Len();
             ref var snapshot = ref heap<bytes.Reader>(v.Value, out var Ꮡsnapshot);
             var snapshotʗ1 = snapshot;
-            req.GetBody = (io.ReadCloser, error) () => {
+            req.GetBody = [GoFunc("NewRequestWithContext.func2")] (io.ReadCloser, error) () => {
                 ref var r = ref heap<bytes.Reader>(snapshotʗ1, out var Ꮡr);
                 return (io.NopCloser(new bytes_ReaderжReader(Ꮡr)), default);
             };
@@ -979,7 +978,7 @@ public static (ж<Request>, error) NewRequestWithContext(context.Context ctx, @s
             req.ContentLength = (int64)v.Len();
             ref var snapshot = ref heap<strings.Reader>(v.Value, out var Ꮡsnapshot);
             var snapshotʗ2 = snapshot;
-            req.GetBody = (io.ReadCloser, error) () => {
+            req.GetBody = [GoFunc("NewRequestWithContext.func3")] (io.ReadCloser, error) () => {
                 ref var r = ref heap<strings.Reader>(snapshotʗ2, out var Ꮡr);
                 return (io.NopCloser(new strings_ReaderжReader(Ꮡr)), default);
             };
@@ -1004,7 +1003,7 @@ public static (ж<Request>, error) NewRequestWithContext(context.Context ctx, @s
         // variable to mean explicitly zero.
         if (req.GetBody != nil && req.ContentLength == 0) {
             req.Body = NoBody;
-            req.GetBody = (io.ReadCloser, error) () => (NoBody, default);
+            req.GetBody = [GoFunc("NewRequestWithContext.func4")] (io.ReadCloser, error) () => (NoBody, default);
         }
     }
 
@@ -1014,7 +1013,7 @@ public static (ж<Request>, error) NewRequestWithContext(context.Context ctx, @s
 // BasicAuth returns the username and password provided in the request's
 // Authorization header, if the request uses HTTP Basic Authentication.
 // See RFC 2617, Section 2.
-public static (@string username, @string password, bool ok) BasicAuth(this ref Request r) {
+internal static (@string username, @string password, bool ok) BasicAuth⁔(/*this*/ ref Request r) {
     @string auth = r.Header.Get(authorizationˢ);
     if (auth == ""u8) {
         return ("", "", false);
@@ -1045,10 +1044,10 @@ internal static (@string username, @string password, bool ok) parseBasicAuth(@st
 
     @string prefix = prefixᶜ;
     // Case insensitive prefix match. See Issue 22736.
-    if (builtin.len(auth) < builtin.len(prefix) || !ascii.EqualFold(auth[..(int)(builtin.len(prefix))], prefix)) {
+    if (len(auth) < len(prefix) || !ascii.EqualFold(auth[..(int)(len(prefix))], prefix)) {
         return ("", "", false);
     }
-    var (c, err) = base64.StdEncoding.DecodeString(auth[(int)(builtin.len(prefix))..]);
+    var (c, err) = base64.StdEncoding.DecodeString(auth[(int)(len(prefix))..]);
     if (err != nil) {
         return ("", "", false);
     }
@@ -1071,8 +1070,9 @@ internal static (@string username, @string password, bool ok) parseBasicAuth(@st
 // additional requirements on pre-escaping the username and
 // password. For instance, when used with OAuth2, both arguments must
 // be URL encoded first with [url.QueryEscape].
-public static void SetBasicAuth(this ref Request r, @string username, @string password) {
-    r.Header.Set(authorizationˢ, "Basic "u8 + basicAuth(username, password));
+internal static void SetBasicAuth⁔(/*this*/ ref Request r, @string username, @string password) {
+    var evalᴛ1 = basicAuth(username, password);
+    r.Header.Set(authorizationˢ, "Basic "u8 + evalᴛ1);
 }
 
 // parseRequestLine parses "GET /foo HTTP/1.1" into its three parts.
@@ -1160,7 +1160,7 @@ internal static (ж<Request> req, error err) readRequest(ж<bufio.Reader> b) {
         (s, err) = tp.ReadLine(); if (err != nil) {
             (req, err) = (default, err); goto ᒐdone;
         }
-        defer(() => {
+        defer([GoFunc("readRequest.func1")] () => {
             if (AreEqual(Ꮡerr.ValueSlot, io.EOF)) {
                 Ꮡerr.ValueSlot = io.ErrUnexpectedEOF;
             }
@@ -1207,8 +1207,8 @@ internal static (ж<Request> req, error err) readRequest(ж<bufio.Reader> b) {
         if (err != nil) {
             (req, err) = (default, err); goto ᒐdone;
         }
-        req.Header = (ΔHeader)(map<@string, slice<@string>>)mimeHeader;
-        if (builtin.len(req.Header[hostˢ]) > 1) {
+        req.Header = (Header)(map<@string, slice<@string>>)mimeHeader;
+        if (len(req.Header[hostˢ]) > 1) {
             (req, err) = (default, fmt.Errorf("too many Host headers"u8)); goto ᒐdone;
         }
 
@@ -1276,7 +1276,7 @@ partial struct MaxBytesError {
 internal static ref readonly @string httpRequestBodyTooLargeˢ => ref httpRequestBodyTooLargeˢᵇ;
 private static readonly @string httpRequestBodyTooLargeˢᵇ = "http: request body too large"u8;
 
-public static @string Error(this ref MaxBytesError e) {
+internal static @string Error⁔(/*this*/ ref MaxBytesError e) {
     // Due to Hyrum's law, this text cannot be changed.
     return httpRequestBodyTooLargeˢ;
 }
@@ -1300,21 +1300,21 @@ internal partial interface Read_requestTooLarger /*dyn*/ {
     void requestTooLarge();
 }
 
-internal static (nint n, error err) Read(this ref maxBytesReader l, slice<byte> p) {
+internal static (nint n, error err) Read⁔(/*this*/ ref maxBytesReader l, slice<byte> p) {
     nint n = default;
     error err = default;
 
     if (l.err != nil) {
         return (0, l.err);
     }
-    if (builtin.len(p) == 0) {
+    if (len(p) == 0) {
         return (0, default);
     }
     // If they asked for a 32KB byte read but only 5 bytes are
     // remaining, no need to read 32KB. 6 bytes will answer the
     // question of the whether we hit the limit or go past it.
     // 0 < len(p) < 2^63
-    if ((int64)builtin.len(p) - 1 > l.n) {
+    if ((int64)len(p) - 1 > l.n) {
         p = p.slice(0, (nint)(l.n + 1));
     }
     (n, err) = l.r.Read(p);
@@ -1334,7 +1334,7 @@ internal static (nint n, error err) Read(this ref maxBytesReader l, slice<byte> 
     return (n, l.err);
 }
 
-internal static error Close(this ref maxBytesReader l) {
+internal static error Close⁔(/*this*/ ref maxBytesReader l) {
     return l.r.Close();
 }
 
@@ -1380,7 +1380,7 @@ internal static (urlpkg.Values vs, error err) parsePostForm(ref Request r) {
             }
             break;
         }
-        if ((int64)builtin.len(b) > maxFormSize) {
+        if ((int64)len(b) > maxFormSize) {
             err = errors.New(httpPostTooLargeˢ);
             return (vs, err);
         }
@@ -1420,7 +1420,7 @@ internal static (urlpkg.Values vs, error err) parsePostForm(ref Request r) {
 //
 // [Request.ParseMultipartForm] calls ParseForm automatically.
 // ParseForm is idempotent.
-public static error ParseForm(this ж<Request> Ꮡr) {
+internal static error ParseForm⁔(/*this*/ ж<Request> Ꮡr) {
     ref var r = ref Ꮡr.DerefOrNull();
 
     error err = default;
@@ -1433,7 +1433,7 @@ public static error ParseForm(this ж<Request> Ꮡr) {
         }
     }
     if (r.Form == nil) {
-        if (builtin.len(r.PostForm) > 0) {
+        if (len(r.PostForm) > 0) {
             r.Form = new urlpkg.Values(0);
             copyValues(r.Form, r.PostForm);
         }
@@ -1469,7 +1469,7 @@ private static readonly @string httpMultipartHandledByˢ2ᵇ = "http: multipart 
 // If ParseForm returns an error, ParseMultipartForm returns it but also
 // continues parsing the request body.
 // After one call to ParseMultipartForm, subsequent calls have no effect.
-public static error ParseMultipartForm(this ж<Request> Ꮡr, int64 maxMemory) {
+internal static error ParseMultipartForm⁔(/*this*/ ж<Request> Ꮡr, int64 maxMemory) {
     ref var r = ref Ꮡr.DerefOrNull();
 
     if (r.MultipartForm == multipartByReader) {
@@ -1520,13 +1520,13 @@ public static error ParseMultipartForm(this ж<Request> Ꮡr, int64 maxMemory) {
 // If key is not present, FormValue returns the empty string.
 // To access multiple values of the same key, call ParseForm and
 // then inspect [Request.Form] directly.
-public static @string FormValue(this ж<Request> Ꮡr, @string key) {
+internal static @string FormValue⁔(/*this*/ ж<Request> Ꮡr, @string key) {
     ref var r = ref Ꮡr.DerefOrNull();
 
     if (r.Form == nil) {
         Ꮡr.ParseMultipartForm(defaultMaxMemory);
     }
-    var vs = r.Form[key]; if (builtin.len(vs) > 0) {
+    var vs = r.Form[key]; if (len(vs) > 0) {
         return vs[0];
     }
     return ""u8;
@@ -1537,13 +1537,13 @@ public static @string FormValue(this ж<Request> Ꮡr, @string key) {
 // PostFormValue calls [Request.ParseMultipartForm] and [Request.ParseForm] if necessary and ignores
 // any errors returned by these functions.
 // If key is not present, PostFormValue returns the empty string.
-public static @string PostFormValue(this ж<Request> Ꮡr, @string key) {
+internal static @string PostFormValue⁔(/*this*/ ж<Request> Ꮡr, @string key) {
     ref var r = ref Ꮡr.DerefOrNull();
 
     if (r.PostForm == nil) {
         Ꮡr.ParseMultipartForm(defaultMaxMemory);
     }
-    var vs = r.PostForm[key]; if (builtin.len(vs) > 0) {
+    var vs = r.PostForm[key]; if (len(vs) > 0) {
         return vs[0];
     }
     return ""u8;
@@ -1551,7 +1551,7 @@ public static @string PostFormValue(this ж<Request> Ꮡr, @string key) {
 
 // FormFile returns the first file for the provided form key.
 // FormFile calls [Request.ParseMultipartForm] and [Request.ParseForm] if necessary.
-public static (multipart.File, ж<multipart.FileHeader>, error) FormFile(this ж<Request> Ꮡr, @string key) {
+internal static (multipart.File, ж<multipart.FileHeader>, error) FormFile⁔(/*this*/ ж<Request> Ꮡr, @string key) {
     ref var r = ref Ꮡr.DerefOrNull();
 
     if (r.MultipartForm == multipartByReader) {
@@ -1564,7 +1564,7 @@ public static (multipart.File, ж<multipart.FileHeader>, error) FormFile(this ж
         }
     }
     if (r.MultipartForm != nil && r.MultipartForm.File != nil) {
-        var fhs = r.MultipartForm.File[key]; if (builtin.len(fhs) > 0) {
+        var fhs = r.MultipartForm.File[key]; if (len(fhs) > 0) {
             var (f, err) = fhs[0].Open();
             return (f, fhs[0], err);
         }
@@ -1576,7 +1576,7 @@ public static (multipart.File, ж<multipart.FileHeader>, error) FormFile(this ж
 // that matched the request.
 // It returns the empty string if the request was not matched against a pattern
 // or there is no such wildcard in the pattern.
-public static @string PathValue(this ref Request r, @string name) {
+internal static @string PathValue⁔(/*this*/ ref Request r, @string name) {
     nint i = r.patIndex(name); if (i >= 0) {
         return r.matches[i];
     }
@@ -1585,7 +1585,7 @@ public static @string PathValue(this ref Request r, @string name) {
 
 // SetPathValue sets name to value, so that subsequent calls to r.PathValue(name)
 // return value.
-public static void SetPathValue(this ref Request r, @string name, @string value) {
+internal static void SetPathValue⁔(/*this*/ ref Request r, @string name, @string value) {
     nint i = r.patIndex(name); if (i >= 0) {
         r.matches[i] = value;
     } else {
@@ -1598,7 +1598,7 @@ public static void SetPathValue(this ref Request r, @string name, @string value)
 
 // patIndex returns the index of name in the list of named wildcards of the
 // request's pattern, or -1 if there is no such name.
-internal static nint patIndex(this ref Request r, @string name) {
+internal static nint patIndex⁔(/*this*/ ref Request r, @string name) {
     // The linear search seems expensive compared to a map, but just creating the map
     // takes a lot of time, and most patterns will just have a couple of wildcards.
     if (r.pat == nil) {
@@ -1616,7 +1616,7 @@ internal static nint patIndex(this ref Request r, @string name) {
     return -1;
 }
 
-internal static bool expectsContinue(this ref Request r) {
+internal static bool expectsContinue⁔(/*this*/ ref Request r) {
     return hasToken(r.Header.get(expectˢ2), continueˢ);
 }
 
@@ -1624,21 +1624,21 @@ internal static bool expectsContinue(this ref Request r) {
 internal static ref readonly @string keepAliveˢ => ref keepAliveˢᵇ;
 private static readonly @string keepAliveˢᵇ = "keep-alive"u8;
 
-internal static bool wantsHttp10KeepAlive(this ref Request r) {
+internal static bool wantsHttp10KeepAlive⁔(/*this*/ ref Request r) {
     if (r.ProtoMajor != 1 || r.ProtoMinor != 0) {
         return false;
     }
     return hasToken(r.Header.get(connectionˢ), keepAliveˢ);
 }
 
-internal static bool wantsClose(this ref Request r) {
+internal static bool wantsClose⁔(/*this*/ ref Request r) {
     if (r.Close) {
         return true;
     }
     return hasToken(r.Header.get(connectionˢ), closeˢ);
 }
 
-internal static error closeBody(this ref Request r) {
+internal static error closeBody⁔(/*this*/ ref Request r) {
     if (r.Body == nil) {
         return default;
     }
@@ -1651,7 +1651,7 @@ private static readonly @string idempotencyKeyˢᵇ = "Idempotency-Key"u8;
 internal static ref readonly @string xIdempotencyKeyˢ => ref xIdempotencyKeyˢᵇ;
 private static readonly @string xIdempotencyKeyˢᵇ = "X-Idempotency-Key"u8;
 
-internal static bool isReplayable(this ref Request r) {
+internal static bool isReplayable⁔(/*this*/ ref Request r) {
     if (r.Body == nil || AreEqual(r.Body, NoBody) || r.GetBody != nil) {
         var exprᴛ1 = valueOrDefault(r.Method, getˢ);
         switch (ᐧ) {
@@ -1670,7 +1670,7 @@ internal static bool isReplayable(this ref Request r) {
 
 // outgoingLength reports the Content-Length of this outgoing (Client) request.
 // It maps 0 into -1 (unknown) when the Body is non-nil.
-internal static int64 outgoingLength(this ref Request r) {
+internal static int64 outgoingLength⁔(/*this*/ ref Request r) {
     if (r.Body == nil || AreEqual(r.Body, NoBody)) {
         return 0;
     }
@@ -1688,9 +1688,8 @@ internal static int64 outgoingLength(this ref Request r) {
 // Request.outgoingLength() returns -1. See the comments in
 // shouldSendChunkedRequestBody.
 internal static bool requestMethodUsuallyLacksBody(@string method) {
-    var exprᴛ1 = method;
     switch (ᐧ) {
-    case {} when exprᴛ1 == "GET"u8 || exprᴛ1 == "HEAD"u8 || exprᴛ1 == "DELETE"u8 || exprᴛ1 == "OPTIONS"u8 || exprᴛ1 == "PROPFIND"u8 || exprᴛ1 == "SEARCH"u8: {
+    case {} when method == "GET"u8 || method == "HEAD"u8 || method == "DELETE"u8 || method == "OPTIONS"u8 || method == "PROPFIND"u8 || method == "SEARCH"u8: {
         return true;
     }}
     return false;
@@ -1706,7 +1705,7 @@ private static readonly @string websocketˢᵇ = "websocket"u8;
 
 // requiresHTTP1 reports whether this request requires being sent on
 // an HTTP/1 connection.
-internal static bool requiresHTTP1(this ref Request r) {
+internal static bool requiresHTTP1⁔(/*this*/ ref Request r) {
     return hasToken(r.Header.Get(connectionˢ), upgradeˢ) && ascii.EqualFold(r.Header.Get(upgradeˢ2), websocketˢ);
 }
 

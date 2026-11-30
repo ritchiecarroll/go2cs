@@ -60,15 +60,15 @@ partial struct serverHandshakeStateTLS13 {
     internal SignatureScheme sigAlg;
     internal ж<tls13.EarlySecret> earlySecret;
     internal slice<byte> sharedKey;
-    internal ж<tls13ꓸHandshakeSecret> handshakeSecret;
-    internal ж<tls13ꓸMasterSecret> masterSecret;
+    internal ж<tls13.HandshakeSecret> handshakeSecret;
+    internal ж<tls13.MasterSecret> masterSecret;
     internal slice<byte> trafficSecret; // client_application_traffic_secret_0
     internal hash.Hash transcript;
     internal slice<byte> clientFinished;
     internal ж<echServerContext> echContext;
 }
 
-internal static error handshake(this ж<serverHandshakeStateTLS13> Ꮡhs) {
+internal static error handshake⁔(/*this*/ ж<serverHandshakeStateTLS13> Ꮡhs) {
     ref var hs = ref Ꮡhs.DerefOrNull();
 
     var c = hs.c;
@@ -149,7 +149,7 @@ private static readonly @string tlsClientDidNotSendAQuicˢᵇ = "tls: client did
 internal static ref readonly @string tlsClientSentAnˢ => ref tlsClientSentAnˢᵇ;
 private static readonly @string tlsClientSentAnˢᵇ = "tls: client sent an unexpected quic_transport_parameters extension"u8;
 
-internal static error processClientHello(this ж<serverHandshakeStateTLS13> Ꮡhs) {
+internal static error processClientHello⁔(/*this*/ ж<serverHandshakeStateTLS13> Ꮡhs) {
     ref var hs = ref Ꮡhs.DerefOrNull();
 
     var c = hs.c;
@@ -179,7 +179,8 @@ internal static error processClientHello(this ж<serverHandshakeStateTLS13> Ꮡh
         if (id == TLS_FALLBACK_SCSV) {
             // Use c.vers instead of max(supported_versions) because an attacker
             // could defeat this by adding an arbitrary high version otherwise.
-            if (c.vers < c.config.maxSupportedVersion(roleServer)) {
+            var evalᴛ1 = c.config.maxSupportedVersion(roleServer);
+            if (c.vers < evalᴛ1) {
                 c.sendAlert(alertInappropriateFallback);
                 return errors.New(tlsClientUsingˢ);
             }
@@ -230,7 +231,8 @@ internal static error processClientHello(this ж<serverHandshakeStateTLS13> Ꮡh
         preferenceList = allowedCipherSuitesTLS13FIPS;
     }
     foreach (var (_, suiteID) in range(preferenceList)) {
-        hs.suite = mutualCipherSuiteTLS13(hs.clientHello.cipherSuites, suiteID);
+        var evalᴛ2 = mutualCipherSuiteTLS13(hs.clientHello.cipherSuites, suiteID);
+        hs.suite = evalᴛ2;
         if (hs.suite != nil) {
             break;
         }
@@ -242,7 +244,8 @@ internal static error processClientHello(this ж<serverHandshakeStateTLS13> Ꮡh
     }
     c.cipherSuite = hs.suite.id;
     hs.hello.cipherSuite = hs.suite.id;
-    hs.transcript = hs.suite.hash.New();
+    var evalᴛ3 = hs.suite.hash.New();
+    hs.transcript = evalᴛ3;
 
     // First, if a post-quantum key exchange is available, use one. See
     // draft-ietf-tls-key-share-prediction-01, Section 4 for why this must be
@@ -253,12 +256,12 @@ internal static error processClientHello(this ж<serverHandshakeStateTLS13> Ꮡh
     //
     // Finally, pick in our fixed preference order.
     var preferredGroups = c.config.curvePreferences(c.vers);
-    preferredGroups = slices.DeleteFunc(preferredGroups, (CurveID group) => !slices.Contains(Ꮡhs.Value.clientHello.supportedCurves, group));
+    preferredGroups = slices.DeleteFunc(preferredGroups, [GoFunc("(*serverHandshakeStateTLS13).processClientHello.func1")] (CurveID group) => !slices.Contains(Ꮡhs.Value.clientHello.supportedCurves, group));
     if (len(preferredGroups) == 0) {
         c.sendAlert(alertHandshakeFailure);
         return errors.New(tlsNoKeyExchangesˢ);
     }
-    bool hasKeyShare(CurveID group) {
+    [GoFunc("(*serverHandshakeStateTLS13).processClientHello.func2")] bool hasKeyShare(CurveID group) {
         foreach (var (_, ks) in range(Ꮡhs.Value.clientHello.keyShares)) {
             if (ks.group == group) {
                 return true;
@@ -268,9 +271,9 @@ internal static error processClientHello(this ж<serverHandshakeStateTLS13> Ꮡh
     }
     var hasKeyShareʗ1 = hasKeyShare;
     var preferredGroupsʗ1 = preferredGroups;
-    sort.SliceStable(preferredGroups, (nint i, nint j) => hasKeyShareʗ1(preferredGroupsʗ1[i]) && !hasKeyShareʗ1(preferredGroupsʗ1[j]));
+    sort.SliceStable(preferredGroups, [GoFunc("(*serverHandshakeStateTLS13).processClientHello.func3")] (nint i, nint j) => hasKeyShareʗ1(preferredGroupsʗ1[i]) && !hasKeyShareʗ1(preferredGroupsʗ1[j]));
     var preferredGroupsʗ2 = preferredGroups;
-    sort.SliceStable(preferredGroups, (nint i, nint j) => isPQKeyExchange(preferredGroupsʗ2[i]) && !isPQKeyExchange(preferredGroupsʗ2[j]));
+    sort.SliceStable(preferredGroups, [GoFunc("(*serverHandshakeStateTLS13).processClientHello.func4")] (nint i, nint j) => isPQKeyExchange(preferredGroupsʗ2[i]) && !isPQKeyExchange(preferredGroupsʗ2[j]));
     var selectedGroup = preferredGroups[0];
 
     ж<keyShare> clientKeyShare = default;
@@ -343,7 +346,7 @@ private static readonly @string tlsInternalErrorFailedToˢᵇ = "tls: internal e
 internal static ref readonly @string tlsInvalidPskBinderˢ => ref tlsInvalidPskBinderˢᵇ;
 private static readonly @string tlsInvalidPskBinderˢᵇ = "tls: invalid PSK binder"u8;
 
-internal static error checkForResumption(this ref serverHandshakeStateTLS13 hs) {
+internal static error checkForResumption⁔(/*this*/ ref serverHandshakeStateTLS13 hs) {
     var c = hs.c;
 
     if (c.config.SessionTicketsDisabled) {
@@ -400,7 +403,7 @@ internal static error checkForResumption(this ref serverHandshakeStateTLS13 hs) 
             continue;
         }
 
-        var createdAt = time_package.Unix((int64)sessionState.createdAt, 0);
+        var createdAt = time.Unix((int64)sessionState.createdAt, 0);
         if (c.config.time().Sub(createdAt) > maxSessionTicketLifetime) {
             continue;
         }
@@ -524,7 +527,7 @@ internal static hash.Hash cloneHash(hash.Hash @in, crypto.Hash h) {
     return @out;
 }
 
-internal static error pickCertificate(this ref serverHandshakeStateTLS13 hs) {
+internal static error pickCertificate⁔(/*this*/ ref serverHandshakeStateTLS13 hs) {
     var c = hs.c;
 
     // Only one of PSK and certificates are used at a time.
@@ -560,7 +563,7 @@ internal static error pickCertificate(this ref serverHandshakeStateTLS13 hs) {
 
 // sendDummyChangeCipherSpec sends a ChangeCipherSpec record for compatibility
 // with middleboxes that didn't implement TLS correctly. See RFC 8446, Appendix D.4.
-internal static error sendDummyChangeCipherSpec(this ref serverHandshakeStateTLS13 hs) {
+internal static error sendDummyChangeCipherSpec⁔(/*this*/ ref serverHandshakeStateTLS13 hs) {
     if (hs.c.quic != nil) {
         return default;
     }
@@ -594,7 +597,7 @@ private static readonly @string tlsClientIndicatedEarlyˢᵇ = "tls: client indi
 internal static ref readonly @string tlsClientIllegallyˢ => ref tlsClientIllegallyˢᵇ;
 private static readonly @string tlsClientIllegallyˢᵇ = "tls: client illegally modified second ClientHello"u8;
 
-internal static (ж<keyShare>, error) doHelloRetryRequest(this ref serverHandshakeStateTLS13 hs, CurveID selectedGroup) {
+internal static (ж<keyShare>, error) doHelloRetryRequest⁔(/*this*/ ref serverHandshakeStateTLS13 hs, CurveID selectedGroup) {
     var c = hs.c;
 
     // Make sure the client didn't send extra handshake messages alongside
@@ -768,7 +771,7 @@ internal static bool illegalClientHelloChange(ref clientHelloMsg ch, ref clientH
     return ch.vers != ch1.vers || !bytes.Equal(ch.random, ch1.random) || !bytes.Equal(ch.sessionId, ch1.sessionId) || !bytes.Equal(ch.compressionMethods, ch1.compressionMethods) || ch.serverName != ch1.serverName || ch.ocspStapling != ch1.ocspStapling || !bytes.Equal(ch.supportedPoints, ch1.supportedPoints) || ch.ticketSupported != ch1.ticketSupported || !bytes.Equal(ch.sessionTicket, ch1.sessionTicket) || ch.secureRenegotiationSupported != ch1.secureRenegotiationSupported || !bytes.Equal(ch.secureRenegotiation, ch1.secureRenegotiation) || ch.scts != ch1.scts || !bytes.Equal(ch.cookie, ch1.cookie) || !bytes.Equal(ch.pskModes, ch1.pskModes);
 }
 
-internal static error sendServerParameters(this ref serverHandshakeStateTLS13 hs) {
+internal static error sendServerParameters⁔(/*this*/ ref serverHandshakeStateTLS13 hs) {
     var c = hs.c;
 
     if (hs.echContext != nil) {
@@ -875,11 +878,11 @@ internal static error sendServerParameters(this ref serverHandshakeStateTLS13 hs
     return default;
 }
 
-internal static bool requestClientCert(this ref serverHandshakeStateTLS13 hs) {
+internal static bool requestClientCert⁔(/*this*/ ref serverHandshakeStateTLS13 hs) {
     return hs.c.config.ClientAuth >= RequestClientCert && !hs.usingPSK;
 }
 
-internal static error sendServerCertificate(this ref serverHandshakeStateTLS13 hs) {
+internal static error sendServerCertificate⁔(/*this*/ ref serverHandshakeStateTLS13 hs) {
     var c = hs.c;
 
     // Only one of PSK and certificates are used at a time.
@@ -947,7 +950,7 @@ internal static error sendServerCertificate(this ref serverHandshakeStateTLS13 h
     return default;
 }
 
-internal static error sendServerFinished(this ref serverHandshakeStateTLS13 hs) {
+internal static error sendServerFinished⁔(/*this*/ ref serverHandshakeStateTLS13 hs) {
     var c = hs.c;
 
     var finished = Ꮡ(new finishedMsg(
@@ -995,7 +998,7 @@ internal static error sendServerFinished(this ref serverHandshakeStateTLS13 hs) 
     return default;
 }
 
-internal static bool shouldSendSessionTickets(this ref serverHandshakeStateTLS13 hs) {
+internal static bool shouldSendSessionTickets⁔(/*this*/ ref serverHandshakeStateTLS13 hs) {
     if (hs.c.config.SessionTicketsDisabled) {
         return false;
     }
@@ -1009,7 +1012,7 @@ internal static bool shouldSendSessionTickets(this ref serverHandshakeStateTLS13
     return slices.Contains(hs.clientHello.pskModes, pskModeDHE);
 }
 
-internal static error sendSessionTickets(this ref serverHandshakeStateTLS13 hs) {
+internal static error sendSessionTickets⁔(/*this*/ ref serverHandshakeStateTLS13 hs) {
     var c = hs.c;
 
     hs.clientFinished = hs.suite.finishedHash(c.@in.trafficSecret, hs.transcript);
@@ -1032,7 +1035,7 @@ internal static error sendSessionTickets(this ref serverHandshakeStateTLS13 hs) 
 internal static ref readonly @string tlsInternalErrorUnknownˢ => ref tlsInternalErrorUnknownˢᵇ;
 private static readonly @string tlsInternalErrorUnknownˢᵇ = "tls: internal error: unknown cipher suite"u8;
 
-internal static error sendSessionTicket(this ж<Conn> Ꮡc, bool earlyData, slice<slice<byte>> extra) {
+internal static error sendSessionTicket⁔(/*this*/ ж<Conn> Ꮡc, bool earlyData, slice<slice<byte>> extra) {
     ref var c = ref Ꮡc.DerefOrNull();
 
     var suite = cipherSuiteTLS13ByID(c.cipherSuite);
@@ -1041,8 +1044,9 @@ internal static error sendSessionTicket(this ж<Conn> Ꮡc, bool earlyData, slic
     }
     // ticket_nonce, which must be unique per connection, is always left at
     // zero because we only ever send one ticket per connection.
+    var evalᴛ1 = suite.hash.Size();
     var psk = tls13.ExpandLabel<hash.Hash>(() => suite.hash.New(), c.resumptionSecret, resumptionˢ,
-        default, suite.hash.Size());
+        default, evalᴛ1);
 
     var m = @new<newSessionTicketMsgTLS13>();
 
@@ -1067,7 +1071,7 @@ internal static error sendSessionTicket(this ж<Conn> Ꮡc, bool earlyData, slic
             return err;
         }
     }
-    m.lifetime = (uint32)(maxSessionTicketLifetime / time_package.ΔSecond);
+    m.lifetime = (uint32)(maxSessionTicketLifetime / time.Second);
 
     // ticket_age_add is a random 32-bit value. See RFC 8446, section 4.6.1
     // The value is not stored anywhere; we never need to check the ticket age
@@ -1094,14 +1098,15 @@ internal static error sendSessionTicket(this ж<Conn> Ꮡc, bool earlyData, slic
     return default;
 }
 
-internal static error readClientCertificate(this ref serverHandshakeStateTLS13 hs) {
+internal static error readClientCertificate⁔(/*this*/ ref serverHandshakeStateTLS13 hs) {
     var c = hs.c;
 
     if (!hs.requestClientCert()) {
         // Make sure the connection is still being verified whether or not
         // the server requested a client certificate.
         if (c.config.VerifyConnection != nil) {
-            var errΔ1 = c.config.VerifyConnection(c.connectionStateLocked()); if (errΔ1 != nil) {
+            var evalᴛ1 = c.connectionStateLocked();
+            var errΔ1 = c.config.VerifyConnection(evalᴛ1); if (errΔ1 != nil) {
                 c.sendAlert(alertBadCertificate);
                 return errΔ1;
             }
@@ -1128,7 +1133,8 @@ internal static error readClientCertificate(this ref serverHandshakeStateTLS13 h
     }
 
     if (c.config.VerifyConnection != nil) {
-        var errΔ3 = c.config.VerifyConnection(c.connectionStateLocked()); if (errΔ3 != nil) {
+        var evalᴛ2 = c.connectionStateLocked();
+        var errΔ3 = c.config.VerifyConnection(evalᴛ2); if (errΔ3 != nil) {
             c.sendAlert(alertBadCertificate);
             return errΔ3;
         }
@@ -1189,7 +1195,7 @@ internal static error readClientCertificate(this ref serverHandshakeStateTLS13 h
 internal static ref readonly @string tlsInvalidClientFinishedˢ => ref tlsInvalidClientFinishedˢᵇ;
 private static readonly @string tlsInvalidClientFinishedˢᵇ = "tls: invalid client finished hash"u8;
 
-internal static error readClientFinished(this ref serverHandshakeStateTLS13 hs) {
+internal static error readClientFinished⁔(/*this*/ ref serverHandshakeStateTLS13 hs) {
     var c = hs.c;
 
     // finishedMsg is not included in the transcript.

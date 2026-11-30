@@ -17,18 +17,18 @@ partial struct Switch {
     internal sync.RWMutex fmu;
     internal map<FilterType, Filter> fltab;
     internal sync.RWMutex smu;
-    internal ΔSockets sotab;
+    internal Sockets sotab;
     internal stats stats;
 }
 
-internal static void init(this ref Switch sw) {
+internal static void init⁔(/*this*/ ref Switch sw) {
     sw.fltab = new map<FilterType, Filter>();
-    sw.sotab = new ΔSockets(0);
+    sw.sotab = new Sockets(0);
     sw.stats = new stats(0);
 }
 
 // Stats returns a list of per-cookie socket statistics.
-public static slice<Stat> Stats(this ж<Switch> Ꮡsw) {
+internal static slice<Stat> Stats⁔(/*this*/ ж<Switch> Ꮡsw) {
     ref var sw = ref Ꮡsw.DerefOrNull();
 
     slice<Stat> st = default;
@@ -42,11 +42,11 @@ public static slice<Stat> Stats(this ж<Switch> Ꮡsw) {
 }
 
 // Sockets returns mappings of socket descriptor to socket status.
-public static ΔSockets Sockets(this ж<Switch> Ꮡsw) {
+internal static Sockets Sockets⁔(/*this*/ ж<Switch> Ꮡsw) {
     ref var sw = ref Ꮡsw.DerefOrNull();
 
     Ꮡsw.Ꮡsmu.RLock();
-    var tab = new ΔSockets(len(sw.sotab));
+    var tab = new Sockets(len(sw.sotab));
     foreach (var (i, s) in sw.sotab) {
         tab[i] = s;
     }
@@ -59,13 +59,13 @@ public static ΔSockets Sockets(this ж<Switch> Ꮡsw) {
 partial struct Cookie /*num:uint64*/;
 
 // Family returns an address family.
-public static nint Family(this Cookie c) { return (nint)(c >> 48); }
+internal static nint Family⁔(/*this*/ Cookie c) { return (nint)(c >> 48); }
 
 // Type returns a socket type.
-public static nint Type(this Cookie c) { return (nint)((c << 16) >> 32); }
+internal static nint Type⁔(/*this*/ Cookie c) { return (nint)((c << 16) >> 32); }
 
 // Protocol returns a protocol number.
-public static nint Protocol(this Cookie c) { return (nint)((Cookie)(c & 0xff)); }
+internal static nint Protocol⁔(/*this*/ Cookie c) { return (nint)((Cookie)(c & 0xff)); }
 
 internal static Cookie cookie(nint family, nint sotype, nint proto) {
     return (Cookie)((Cookie)(((Cookie)(uint64)family) << 48 | (Cookie)(((Cookie)(uint64)sotype) & 0xffffffffU) << 16) | (Cookie)(((Cookie)(uint64)proto) & 0xff));
@@ -78,7 +78,7 @@ partial struct Status {
     public error SocketErr; // error status of socket by SO_ERROR
 }
 
-public static @string String(this Status so) {
+internal static @string String⁔(/*this*/ Status so) {
     return fmt.Sprintf("(%s, %s, %s): syscallerr=%v socketerr=%v"u8, familyString(so.Cookie.Family()), typeString(so.Cookie.Type()), protocolString(so.Cookie.Protocol()), so.Err, so.SocketErr);
 }
 
@@ -99,13 +99,13 @@ partial struct Stat {
     public uint64 CloseFailed;   // number of sockets close failed
 }
 
-public static @string String(this Stat st) {
+internal static @string String⁔(/*this*/ Stat st) {
     return fmt.Sprintf("(%s, %s, %s): opened=%d connected=%d listened=%d accepted=%d closed=%d openfailed=%d connectfailed=%d listenfailed=%d acceptfailed=%d closefailed=%d"u8, familyString(st.Family), typeString(st.Type), protocolString(st.Protocol), st.Opened, st.Connected, st.Listened, st.Accepted, st.Closed, st.OpenFailed, st.ConnectFailed, st.ListenFailed, st.AcceptFailed, st.CloseFailed);
 }
 
 partial struct stats /*map[Cookie, ж<Stat>]*/;
 
-internal static ж<Stat> getLocked(this stats st, Cookie c) {
+internal static ж<Stat> getLocked⁔(/*this*/ stats st, Cookie c) {
     var (s, ok) = st[c, ꟷ];
     if (!ok) {
         s = Ꮡ(new Stat(Family: c.Family(), Type: c.Type(), Protocol: c.Protocol()));
@@ -135,7 +135,7 @@ public static FilterType FilterClose => 5;             // for Close or Closesock
 // execution of the system call.
 public delegate (AfterFilter, error) Filter(ж<Status> _);
 
-internal static (AfterFilter, error) apply(this Filter f, ж<Status> st) {
+internal static (AfterFilter, error) apply⁔(/*this*/ Filter f, ж<Status> st) {
     if (f == nil) {
         return (default, default);
     }
@@ -151,7 +151,7 @@ internal static (AfterFilter, error) apply(this Filter f, ж<Status> st) {
 // returns the non-nil error.
 public delegate error AfterFilter(ж<Status> _);
 
-internal static error apply(this AfterFilter f, ж<Status> st) {
+internal static error apply⁔(/*this*/ AfterFilter f, ж<Status> st) {
     if (f == nil) {
         return default;
     }
@@ -159,7 +159,7 @@ internal static error apply(this AfterFilter f, ж<Status> st) {
 }
 
 // Set deploys the socket system call filter f for the filter type t.
-public static void Set(this ж<Switch> Ꮡsw, FilterType t, Filter f) {
+internal static void Set⁔(/*this*/ ж<Switch> Ꮡsw, FilterType t, Filter f) {
     ref var sw = ref Ꮡsw.DerefOrNull();
 
     Ꮡsw.Ꮡonce.Do(Ꮡsw.init);

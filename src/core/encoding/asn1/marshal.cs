@@ -29,21 +29,21 @@ partial interface encoder {
 
 partial struct byteEncoder /*num:byte*/;
 
-internal static nint Len(this byteEncoder c) {
+internal static nint Len⁔(/*this*/ byteEncoder c) {
     return 1;
 }
 
-internal static void Encode(this byteEncoder c, slice<byte> dst) {
+internal static void Encode⁔(/*this*/ byteEncoder c, slice<byte> dst) {
     dst[0] = (byte)c;
 }
 
 partial struct bytesEncoder /*[]byte*/;
 
-internal static nint Len(this bytesEncoder b) {
+internal static nint Len⁔(/*this*/ bytesEncoder b) {
     return len(b);
 }
 
-internal static void Encode(this bytesEncoder b, slice<byte> dst) {
+internal static void Encode⁔(/*this*/ bytesEncoder b, slice<byte> dst) {
     if (copy(dst, b) != len(b)) {
         throw panic("internal error");
     }
@@ -51,11 +51,11 @@ internal static void Encode(this bytesEncoder b, slice<byte> dst) {
 
 partial struct stringEncoder /*@string*/;
 
-internal static nint Len(this stringEncoder s) {
+internal static nint Len⁔(/*this*/ stringEncoder s) {
     return len(s);
 }
 
-internal static void Encode(this stringEncoder s, slice<byte> dst) {
+internal static void Encode⁔(/*this*/ stringEncoder s, slice<byte> dst) {
     if (copy(dst, s) != len(s)) {
         throw panic("internal error");
     }
@@ -63,7 +63,7 @@ internal static void Encode(this stringEncoder s, slice<byte> dst) {
 
 partial struct multiEncoder /*[]encoder*/;
 
-internal static nint Len(this multiEncoder m) {
+internal static nint Len⁔(/*this*/ multiEncoder m) {
     nint size = default;
     foreach (var (_, e) in range<encoder>(m)) {
         size += e.Len();
@@ -71,7 +71,7 @@ internal static nint Len(this multiEncoder m) {
     return size;
 }
 
-internal static void Encode(this multiEncoder m, slice<byte> dst) {
+internal static void Encode⁔(/*this*/ multiEncoder m, slice<byte> dst) {
     nint off = default;
     foreach (var (_, e) in range<encoder>(m)) {
         e.Encode(dst.slice(off));
@@ -81,7 +81,7 @@ internal static void Encode(this multiEncoder m, slice<byte> dst) {
 
 partial struct setEncoder /*[]encoder*/;
 
-internal static nint Len(this setEncoder s) {
+internal static nint Len⁔(/*this*/ setEncoder s) {
     nint size = default;
     foreach (var (_, e) in range<encoder>(s)) {
         size += e.Len();
@@ -89,7 +89,7 @@ internal static nint Len(this setEncoder s) {
     return size;
 }
 
-internal static void Encode(this setEncoder s, slice<byte> dst) {
+internal static void Encode⁔(/*this*/ setEncoder s, slice<byte> dst) {
     // Per X690 Section 11.6: The encodings of the component values of a
     // set-of value shall appear in ascending order, the encodings being
     // compared as octet strings with the shorter components being padded
@@ -127,18 +127,19 @@ partial struct taggedEncoder {
     internal encoder body;
 }
 
-internal static nint Len(this ref taggedEncoder t) {
+internal static nint Len⁔(/*this*/ ref taggedEncoder t) {
     return t.tag.Len() + t.body.Len();
 }
 
-internal static void Encode(this ref taggedEncoder t, slice<byte> dst) {
+internal static void Encode⁔(/*this*/ ref taggedEncoder t, slice<byte> dst) {
     t.tag.Encode(dst);
-    t.body.Encode(dst.slice(t.tag.Len()));
+    var evalᴛ1 = t.tag.Len();
+    t.body.Encode(dst.slice(evalᴛ1));
 }
 
 partial struct int64Encoder /*num:int64*/;
 
-internal static nint Len(this int64Encoder i) {
+internal static nint Len⁔(/*this*/ int64Encoder i) {
     nint n = 1;
 
     while (i > 127) {
@@ -154,7 +155,7 @@ internal static nint Len(this int64Encoder i) {
     return n;
 }
 
-internal static void Encode(this int64Encoder i, slice<byte> dst) {
+internal static void Encode⁔(/*this*/ int64Encoder i, slice<byte> dst) {
     nint n = i.Len();
 
     for (nint j = 0; j < n; j++) {
@@ -191,7 +192,7 @@ internal static slice<byte> appendBase128Int(slice<byte> dst, int64 n) {
     return dst;
 }
 
-internal static (encoder, error) makeBigInt(ж<bigꓸInt> Ꮡn) {
+internal static (encoder, error) makeBigInt(ж<big.Int> Ꮡn) {
     ref var n = ref Ꮡn.DerefOrNull();
 
     if (Ꮡn == nil) {
@@ -203,7 +204,7 @@ internal static (encoder, error) makeBigInt(ж<bigꓸInt> Ꮡn) {
         // form. So we'll invert and subtract 1. If the
         // most-significant-bit isn't set then we'll need to pad the
         // beginning with 0xff in order to keep the number negative.
-        var nMinus1 = @new<bigꓸInt>().Neg(Ꮡn);
+        var nMinus1 = @new<big.Int>().Neg(Ꮡn);
         nMinus1.Sub(nMinus1, bigOne);
         var bytes = nMinus1.Bytes();
         foreach (var i in range(len(bytes))) {
@@ -275,11 +276,11 @@ internal static slice<byte> appendTagAndLength(slice<byte> dst, tagAndLength t) 
 
 partial struct bitStringEncoder /*BitString*/;
 
-internal static nint Len(this bitStringEncoder b) {
+internal static nint Len⁔(/*this*/ bitStringEncoder b) {
     return len(b.Bytes) + 1;
 }
 
-internal static void Encode(this bitStringEncoder b, slice<byte> dst) {
+internal static void Encode⁔(/*this*/ bitStringEncoder b, slice<byte> dst) {
     dst[0] = (byte)((8 - b.BitLength % 8) % 8);
     if (copy(dst[1..], b.Bytes) != len(b.Bytes)) {
         throw panic("internal error");
@@ -288,7 +289,7 @@ internal static void Encode(this bitStringEncoder b, slice<byte> dst) {
 
 partial struct oidEncoder /*[]nint*/;
 
-internal static nint Len(this oidEncoder oid) {
+internal static nint Len⁔(/*this*/ oidEncoder oid) {
     nint l = base128IntLength((int64)(oid[0] * 40 + oid[1]));
     for (nint i = 2; i < len(oid); i++) {
         l += base128IntLength((int64)oid[i]);
@@ -296,7 +297,7 @@ internal static nint Len(this oidEncoder oid) {
     return l;
 }
 
-internal static void Encode(this oidEncoder oid, slice<byte> dst) {
+internal static void Encode⁔(/*this*/ oidEncoder oid, slice<byte> dst) {
     dst = appendBase128Int(dst[..0], (int64)(oid[0] * 40 + oid[1]));
     for (nint i = 2; i < len(oid); i++) {
         dst = appendBase128Int(dst, (int64)oid[i]);
@@ -470,7 +471,7 @@ internal static slice<byte> stripTagAndLength(slice<byte> @in) {
     return @in.slice(offset);
 }
 
-internal static (encoder e, error err) makeBody(reflectꓸValue value, fieldParameters @params) {
+internal static (encoder e, error err) makeBody(reflect.Value value, fieldParameters @params) {
     error err = default;
 
     switch (value.Type()) {
@@ -493,20 +494,20 @@ internal static (encoder e, error err) makeBody(reflectꓸValue value, fieldPara
         return makeObjectIdentifier(v);
     }
     case var ᴛ when AreEqual(ᴛ, bigIntType): {
-        var (v, _) = reflect.TypeAssert<ж<bigꓸInt>>(value);
+        var (v, _) = reflect.TypeAssert<ж<big.Int>>(value);
         return makeBigInt(v);
     }}
 
     {
         var v = value;
         switch (v.Kind()) {
-        case var ᴛ when ᴛ == reflect.ΔBool: {
+        case var ᴛ when ᴛ == reflect.Bool: {
             if (v.Bool()) {
                 return (byteFFEncoder, default);
             }
             return (byte00Encoder, default);
         }
-        case var ᴛ when ᴛ == reflect.ΔInt || ᴛ == reflect.Int8 || ᴛ == reflect.Int16 || ᴛ == reflect.Int32 || ᴛ == reflect.Int64: {
+        case var ᴛ when ᴛ == reflect.Int || ᴛ == reflect.Int8 || ᴛ == reflect.Int16 || ᴛ == reflect.Int32 || ᴛ == reflect.Int64: {
             return (((int64Encoder)v.Int()), default);
         }
         case var ᴛ when ᴛ == reflect.Struct: {
@@ -562,7 +563,7 @@ internal static (encoder e, error err) makeBody(reflectꓸValue value, fieldPara
             }}
             break;
         }
-        case var ᴛ when ᴛ == reflect.ΔSlice: {
+        case var ᴛ when ᴛ == reflect.Slice: {
             var sliceType = v.Type();
             if (sliceType.Elem().Kind() == reflect.Uint8) {
                 return (((bytesEncoder)v.Bytes()), default);
@@ -595,7 +596,7 @@ internal static (encoder e, error err) makeBody(reflectꓸValue value, fieldPara
             }}
             break;
         }
-        case var ᴛ when ᴛ == reflect.ΔString: {
+        case var ᴛ when ᴛ == reflect.String: {
             switch (@params.stringType) {
             case var ᴛ2 when ᴛ2 == TagIA5String: {
                 return makeIA5String(v.String());
@@ -620,18 +621,18 @@ internal static (encoder e, error err) makeBody(reflectꓸValue value, fieldPara
 internal static ref readonly @string asn1StringNotValidUtf8ˢ => ref asn1StringNotValidUtf8ˢᵇ;
 private static readonly @string asn1StringNotValidUtf8ˢᵇ = "asn1: string not valid UTF-8"u8;
 
-internal static (encoder e, error err) makeField(reflectꓸValue v, fieldParameters @params) {
+internal static (encoder e, error err) makeField(reflect.Value v, fieldParameters @params) {
     error err = default;
 
     if (!v.IsValid()) {
         return (default, fmt.Errorf("asn1: cannot marshal nil value"u8));
     }
     // If the field is an interface{} then recurse into it.
-    if (v.Kind() == reflect.ΔInterface && v.Type().NumMethod() == 0) {
+    if (v.Kind() == reflect.Interface && v.Type().NumMethod() == 0) {
         return makeField(v.Elem(), @params);
     }
 
-    if (v.Kind() == reflect.ΔSlice && v.Len() == 0 && @params.omitEmpty) {
+    if (v.Kind() == reflect.Slice && v.Len() == 0 && @params.omitEmpty) {
         return (((bytesEncoder)default), default);
     }
 
@@ -750,10 +751,12 @@ internal static (encoder e, error err) makeField(reflectꓸValue v, fieldParamet
 
             tt.body = new taggedEncoderжencoder(t);
 
-            tt.tag = ((bytesEncoder)appendTagAndLength(tt.scratch[..0], new tagAndLength(
+            var evalᴛ1 = tt.scratch[..0];
+            var evalᴛ2 = t.tag.Len();
+            tt.tag = ((bytesEncoder)appendTagAndLength(evalᴛ1, new tagAndLength(
                 @class: @class,
                 tag: @params.tag.Value,
-                length: bodyLen + t.tag.Len(),
+                length: bodyLen + evalᴛ2,
                 isCompound: true
             )));
 

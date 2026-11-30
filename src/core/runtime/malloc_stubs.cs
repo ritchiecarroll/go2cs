@@ -65,7 +65,7 @@ internal static @unsafe.Pointer mallocStub(uintptr size, ж<_type> typ, bool nee
         // See go.dev/issue/76356
         var gp = getg();
         if (goexperiment.RuntimeSecret && (~gp).secret > 0) {
-            return (uintptr)mallocgcSmallNoScanSC2(size, typ, needzero);
+            return mallocgcSmallNoScanSC2(size, typ, needzero);
         }
     }
     if (doubleCheckMalloc) {
@@ -81,7 +81,7 @@ internal static @unsafe.Pointer mallocStub(uintptr size, ж<_type> typ, bool nee
 
     // Pre-malloc debug hooks.
     if (debug.malloc) {
-        @unsafe.Pointer xΔ1 = (uintptr)preMallocgcDebug(size, typ); if (xΔ1 != nil) {
+        @unsafe.Pointer xΔ1 = preMallocgcDebug(size, typ); if (xΔ1 != nil) {
             return xΔ1;
         }
     }
@@ -141,7 +141,8 @@ internal static void doubleCheckSmallScanNoHeader(uintptr size, ж<_type> Ꮡtyp
     if (mp.mallocing != 0) {
         @throw(mallocDeadlockˢ);
     }
-    if (mp.gsignal == getg()) {
+    var evalᴛ1 = getg();
+    if (mp.gsignal == evalᴛ1) {
         @throw(mallocDuringSignalˢ);
     }
     if (Ꮡtyp == nil || !typ.Pointers()) {
@@ -243,7 +244,8 @@ internal static void doubleCheckSmallNoScan(ж<_type> Ꮡtyp, ref m mp) {
     if (mp.mallocing != 0) {
         @throw(mallocDeadlockˢ);
     }
-    if (mp.gsignal == getg()) {
+    var evalᴛ1 = getg();
+    if (mp.gsignal == evalᴛ1) {
         @throw(mallocDuringSignalˢ);
     }
     if (Ꮡtyp != nil && typ.Pointers()) {
@@ -275,7 +277,7 @@ internal static (@unsafe.Pointer, uintptr) smallNoScanStub(uintptr size, ж<_typ
     // First, check for a reusable object.
     if (runtimeFreegcEnabled && c.hasReusableNoscan(spc)) {
         // We have a reusable object, use it.
-        @unsafe.Pointer vΔ1 = (uintptr)mallocgcSmallNoscanReuse(c, span, spc, elemsize, needzero);
+        @unsafe.Pointer vΔ1 = mallocgcSmallNoscanReuse(c, span, spc, elemsize, needzero);
         mp.Value.mallocing = 0;
         releasem(ref (mp).DerefOrNull());
 
@@ -353,7 +355,8 @@ internal static void doubleCheckTiny(uintptr size, ж<_type> Ꮡtyp, ref m mp) {
     if (mp.mallocing != 0) {
         @throw(mallocDeadlockˢ);
     }
-    if (mp.gsignal == getg()) {
+    var evalᴛ1 = getg();
+    if (mp.gsignal == evalᴛ1) {
         @throw(mallocDuringSignalˢ);
     }
     if (Ꮡtyp != nil && typ.Pointers()) {
@@ -436,8 +439,8 @@ internal static (@unsafe.Pointer, uintptr) tinyStub(uintptr size, ж<_type> typ,
         (v, span, checkGCTrigger) = c.nextFree(tinySpanClass);
     }
     @unsafe.Pointer x = (@unsafe.Pointer)(uintptr)v;
-    ((ж<array<uint64>>)(uintptr)(x)).Value[0] = 0; // Always zero
-    ((ж<array<uint64>>)(uintptr)(x)).Value[1] = 0;
+    @unsafe.Pointer.ElementRef<uint64>(x, 0, 2) = 0; // Always zero
+    @unsafe.Pointer.ElementRef<uint64>(x, 1, 2) = 0;
     // See if we need to replace the existing tiny block with the new one
     // based on amount of remaining free space.
     if (!raceenabled && (constsize < c.tinyoffset || c.tiny == 0)) {
@@ -507,7 +510,7 @@ internal static (@unsafe.Pointer, uintptr) tinyStub(uintptr size, ж<_type> typ,
         // TODO: enable this padding for all allocations, not just
         // tinyalloc ones. It's tricky because of pointer maps.
         // Maybe just all noscan objects?
-        x = (uintptr)add(x, elemsize - constsize);
+        x = add(x, elemsize - constsize);
     }
     return (x, elemsize);
 }
@@ -622,13 +625,13 @@ internal static uintptr writeHeapBitsSmallStub(ж<mspan> Ꮡspan, uintptr x, uin
         // Two writes.
         var bits0 = (uintptr)ptrBits - j;
         var bits1 = bits - bits0;
-        var dst0 = (ж<uintptr>)(uintptr)((uintptr)add(dst, (i + 0) * (uintptr)goarch.PtrSize));
-        var dst1 = (ж<uintptr>)(uintptr)((uintptr)add(dst, (i + 1) * (uintptr)goarch.PtrSize));
+        var dst0 = @unsafe.Pointer.To<uintptr>(add(dst, (i + 0) * (uintptr)goarch.PtrSize));
+        var dst1 = @unsafe.Pointer.To<uintptr>(add(dst, (i + 1) * (uintptr)goarch.PtrSize));
         dst0.Value = (uintptr)((uintptr)((dst0.Value) & ((~(uintptr)0).Rsh((uint64)(bits0)))) | (src.Lsh((uint64)(j))));
         dst1.Value = (uintptr)((uintptr)((dst1.Value) & ~((((uintptr)1).Lsh((uint64)(bits1))) - 1)) | (src.Rsh((uint64)(bits0))));
     } else {
         // One write.
-        var dstΔ1 = (ж<uintptr>)(uintptr)((uintptr)add(dst, i * (uintptr)goarch.PtrSize));
+        var dstΔ1 = @unsafe.Pointer.To<uintptr>(add(dst, i * (uintptr)goarch.PtrSize));
         dstΔ1.Value = (uintptr)((uintptr)((dstΔ1.Value) & ~(((uintptr)(/* ((1 << (min(bits, ptrBits))) - 1) */ 1)).Lsh((uint64)(j)))) | (src.Lsh((uint64)(j)))); // We're taking the min so this compiles on 32 bit platforms. But if bits > ptrbits we always take the other branch
     }
 
@@ -648,9 +651,9 @@ internal static void writeHeapBitsDoubleCheck(ж<mspan> Ꮡspan, uintptr x, uint
 
     var srcRead = span.heapBitsSmallForAddr(x);
     if (srcRead != src) {
-        print((@string)"runtime: x=", (Δhex)(uint64)x, (@string)" i=", i, (@string)" j=", j, (@string)" bits=", bits, (@string)"\n");
+        print((@string)"runtime: x=", (hex)(uint64)x, (@string)" i=", i, (@string)" j=", j, (@string)" bits=", bits, (@string)"\n");
         print((@string)"runtime: dataSize=", dataSize, (@string)" typ.Size_=", typ.Size_, (@string)" typ.PtrBytes=", typ.PtrBytes, (@string)"\n");
-        print((@string)"runtime: src0=", (Δhex)(uint64)src0, (@string)" src=", (Δhex)(uint64)src, (@string)" srcRead=", (Δhex)(uint64)srcRead, (@string)"\n");
+        print((@string)"runtime: src0=", (hex)(uint64)src0, (@string)" src=", (hex)(uint64)src, (@string)" srcRead=", (hex)(uint64)srcRead, (@string)"\n");
         @throw(badPointerBitsWrittenForˢ);
     }
 }

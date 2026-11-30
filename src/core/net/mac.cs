@@ -11,7 +11,7 @@ private static readonly @string hexDigitᵇ = "0123456789abcdef"u8;
 // A HardwareAddr represents a physical hardware address.
 partial struct HardwareAddr /*[]byte*/;
 
-public static @string String(this HardwareAddr a) {
+internal static @string String⁔(/*this*/ HardwareAddr a) {
     var bufᴷ = new stackAppend<byte>();
 
     if (len(a) == 0) {

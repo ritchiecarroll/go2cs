@@ -29,7 +29,7 @@ public static BasicKind Float32 => 13;
 public static BasicKind Float64 => 14;
 public static BasicKind Complex64 => 15;
 public static BasicKind Complex128 => 16;
-public static BasicKind ΔString => 17;
+public static BasicKind String => 17;
 public static BasicKind UnsafePointer => 18;
 
 // types for untyped values
@@ -69,15 +69,15 @@ partial struct Basic {
 }
 
 // Kind returns the kind of basic type b.
-public static BasicKind Kind(this ref Basic b) { return b.kind; }
+internal static BasicKind Kind⁔(/*this*/ ref Basic b) { return b.kind; }
 
 // Info returns information about properties of basic type b.
-public static BasicInfo Info(this ref Basic b) { return b.info; }
+internal static BasicInfo Info⁔(/*this*/ ref Basic b) { return b.info; }
 
 // Name returns the name of basic type b.
-public static @string Name(this ref Basic b) { return b.name; }
+internal static @string Name⁔(/*this*/ ref Basic b) { return b.name; }
 
-public static ΔType Underlying(this ж<Basic> Ꮡb) { return new BasicжΔType(Ꮡb); }
-public static @string String(this ж<Basic> Ꮡb) { return TypeString(new BasicжΔType(Ꮡb), default); }
+internal static Type Underlying⁔(/*this*/ ж<Basic> Ꮡb) { return new BasicжType(Ꮡb); }
+internal static @string String⁔(/*this*/ ж<Basic> Ꮡb) { return TypeString(new BasicжType(Ꮡb), default); }
 
 } // end types_package

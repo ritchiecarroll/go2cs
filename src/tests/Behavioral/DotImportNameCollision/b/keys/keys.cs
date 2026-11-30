@@ -8,6 +8,6 @@ partial struct Key {
 
 public static ж<Key> NewKey(nint id) { return Ꮡ(new Key(id: id)); }
 
-public static nint ID(this ref Key k) { return k.id; }
+internal static nint ID⁔(/*this*/ ref Key k) { return k.id; }
 
 } // end keys_package

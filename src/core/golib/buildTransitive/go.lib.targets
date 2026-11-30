@@ -11,12 +11,13 @@
     A package whose C# varies by GOOS ships ONE nupkg with its flavours merged by push-nuget.ps1
     (layout L3; docs/phase4/DESIGN-multiplatform-corpus.md section 9 option (a)):
 
-      lib/<tfm>/syscall.dll                   compile asset + RID-agnostic runtime fallback (the
+      lib/<tfm>/go.syscall.dll                compile asset + RID-agnostic runtime fallback (the
                                               REFERENCE flavour, Windows)
-      runtimes/win-x64/lib/<tfm>/syscall.dll  runtime asset, selected on win-x64
-      runtimes/linux-x64/lib/<tfm>/syscall.dll runtime asset, selected on linux-x64
-      runtimes/osx-x64/lib/<tfm>/syscall.dll  runtime asset, selected on osx-x64
-      runtimes/osx-arm64/lib/<tfm>/syscall.dll runtime asset, selected on osx-arm64 (the same darwin build)
+      runtimes/win-x64/lib/<tfm>/go.syscall.dll runtime asset, selected on win-x64
+      runtimes/linux-x64/lib/<tfm>/go.syscall.dll runtime asset, selected on linux-x64
+      runtimes/osx-x64/lib/<tfm>/go.syscall.dll runtime asset, selected on osx-x64
+      runtimes/linux-arm64/lib/<tfm>/go.syscall.dll runtime asset, selected on linux-arm64 (linux/arm64)
+      runtimes/osx-arm64/lib/<tfm>/go.syscall.dll runtime asset, selected on osx-arm64 (darwin/arm64 since D6)
 
     NuGet's compile group has no RID dimension: project.assets.json lists compile = lib/<tfm> in the
     RID-less graph AND in a <tfm>/linux-x64 graph alike (measured 2026-09-24 on the published
@@ -264,6 +265,9 @@
   <!-- The symbol files beside a single-file host, on every publish (see the file). -->
   <Import Project="$(MSBuildThisFileDirectory)go.lib.symbols.targets" Condition="'$(GoLibSymbolsTargetsImported)' != 'true'" />
 
+  <!-- The twin opt-in, GoTwinsFor (see the file): a consumer of the go.* packages builds with twins as a clone does. -->
+  <Import Project="$(MSBuildThisFileDirectory)go.lib.twins.targets" Condition="'$(GoLibTwinsTargetsImported)' != 'true'" />
+
   <!--
     THE BUILD-SIDE GO2CS DIAGNOSTIC REGISTRY. A GO2CS code in the range 3000-3999 is raised in the C# build by
     go2cs's MSBuild targets, and this file is the only targets file that raises one. Each code is ONE property in
@@ -330,8 +334,26 @@
     its suppression files. Set GoAllowBelowBreakFloor=true to build anyway: each error becomes a warning with the same
     code, and the build goes on.
   -->
+  <!-- 1.26.11.2, the .5 release: it moves the floor ONCE for every .5 break together, among them Tour 4's array
+       literals, the named-func-type break and wall E's go.variadic<T> (COORD 2026-11-20T13:50:29Z), and golib's numeric
+       wrapper conversions: an older go2cs-gen's num wrappers lack IGoNumericWrapper<T>, so a conversion through a type
+       parameter into or out of one throws "no numeric wrapper surface". A Go patch release before .5 ships moves it
+       with that release's version. D6 (osx-arm64 ships darwin/arm64; syscall loses 24 constants on that asset) is a
+       .5 break too and needs no move of its own while it ships in .5 (P2's floor ruling, 2026-11-27T20:49:08Z: the
+       floor is the release D6 ships in). -->
   <PropertyGroup>
-    <GoBreakFloor>1.26.10.4</GoBreakFloor>
+    <GoBreakFloor>1.26.11.2</GoBreakFloor>
+  </PropertyGroup>
+
+  <!--
+    cgo against go.* (INC 3, A6). This go.lib's GoCgoLibraries.Register refuses, in a cgo package's module initializer,
+    C bindings converted for another target than the running process's, or linux bindings in a process that is not
+    glibc's. A nugetgo -Cgo pack refuses to pack against a go.lib that does not declare this, and records that its go.lib
+    does ("a6:" in its go2cs/source-metadata.txt); src/_nugetpush.ps1 refuses a -Cgo pack without that record. The pack's
+    go.lib range starts at the go.lib it was packed against, so every go.lib a consumer of it restores carries the check.
+  -->
+  <PropertyGroup>
+    <GoCgoRunTimeTargetCheck>true</GoCgoRunTimeTargetCheck>
   </PropertyGroup>
 
   <Target Name="GoCheckBreakFloor" BeforeTargets="CoreCompile" Condition="'$(DesignTimeBuild)' != 'true'">
@@ -405,6 +427,15 @@
            Condition="'$(GoAllowBelowBreakFloor)' != 'true' and '@(_GoBreakFloorBelow)' != ''"
            Text="The build stops here, before compiling: @(_GoBreakFloorBelow->Count()) go2cs-built package(s) named above are below go.* $(GoBreakFloor). Set GoAllowBelowBreakFloor=true to build anyway at your own risk." />
   </Target>
+
+  <!-- THE ROLL-FORWARD: an executable runs on a newer major .NET when no .NET 10 runtime is installed (see the
+       file). The output root of a `go2cs -recurse` conversion in local-reference mode imports the same file. -->
+  <Import Project="$(MSBuildThisFileDirectory)go.lib.rollforward.targets" Condition="'$(GoLibRollForwardTargetsImported)' != 'true'" />
+
+  <!-- NATIVE AOT: a PublishAot publish turns identical-method folding off unless the project set
+       IlcFoldIdenticalMethodBodies itself (see the file). The output root of a `go2cs -recurse` conversion in
+       local-reference mode imports the same file. -->
+  <Import Project="$(MSBuildThisFileDirectory)go.lib.aot.targets" Condition="'$(GoLibAotTargetsImported)' != 'true'" />
 
   <!-- A converted package packed against the go.* packages (a `go2cs -recurse=nuget` conversion) writes its own
        usings into build/<PackageId>.props at pack time (see the file). Inert unless the project's Product is go2cs

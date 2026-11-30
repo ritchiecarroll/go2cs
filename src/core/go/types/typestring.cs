@@ -27,15 +27,15 @@ partial class types_package {
 //
 // Using a nil Qualifier is equivalent to using (*[Package]).Path: the
 // object is qualified by the import path, e.g., "encoding/json.Marshal".
-// type Qualifier is a methodless func type — rendered inline as its base delegate
+public delegate @string Qualifier(ж<Package> _);
 
 // RelativeTo returns a [Qualifier] that fully qualifies members of
 // all packages other than pkg.
-public static Func<ж<Package>, @string> RelativeTo(ж<Package> pkg) {
+public static Qualifier RelativeTo(ж<Package> pkg) {
     if (pkg == nil) {
         return default;
     }
-    return (ж<Package> other) => {
+    return [GoFunc("RelativeTo.func1")] (ж<Package> other) => {
         if (pkg == other) {
             return ""u8; // same package; unqualified
         }
@@ -46,7 +46,7 @@ public static Func<ж<Package>, @string> RelativeTo(ж<Package> pkg) {
 // TypeString returns the string representation of typ.
 // The [Qualifier] controls the printing of
 // package-level objects, and may be nil.
-public static @string TypeString(ΔType typ, Func<ж<Package>, @string> qf) {
+public static @string TypeString(Type typ, Qualifier qf) {
     ref var buf = ref heap(new bytes.Buffer(), out var Ꮡbuf);
     WriteType(Ꮡbuf, typ, qf);
     return Ꮡbuf.String();
@@ -55,21 +55,21 @@ public static @string TypeString(ΔType typ, Func<ж<Package>, @string> qf) {
 // WriteType writes the string representation of typ to buf.
 // The [Qualifier] controls the printing of
 // package-level objects, and may be nil.
-public static void WriteType(ж<bytes.Buffer> buf, ΔType typ, Func<ж<Package>, @string> qf) {
+public static void WriteType(ж<bytes.Buffer> buf, Type typ, Qualifier qf) {
     newTypeWriter(buf, qf).typ(typ);
 }
 
 // WriteSignature writes the representation of the signature sig to buf,
 // without a leading "func" keyword. The [Qualifier] controls the printing
 // of package-level objects, and may be nil.
-public static void WriteSignature(ж<bytes.Buffer> buf, ж<ΔSignature> sig, Func<ж<Package>, @string> qf) {
+public static void WriteSignature(ж<bytes.Buffer> buf, ж<Signature> sig, Qualifier qf) {
     newTypeWriter(buf, qf).signature(sig);
 }
 
 partial struct typeWriter {
     internal ж<bytes.Buffer> buf;
-    internal map<ΔType, bool> seen;
-    internal Func<ж<Package>, @string> qf;
+    internal map<Type, bool> seen;
+    internal Qualifier qf;
     internal ж<Context> ctxt;          // if non-nil, we are type hashing
     internal ж<TypeParamList> tparams; // local type parameters
     internal bool paramNames;          // if set, write function parameter names, otherwise, write types only
@@ -77,16 +77,16 @@ partial struct typeWriter {
     internal bool pkgInfo;             // package-annotate first unexported-type field to avoid confusing type description
 }
 
-internal static ж<typeWriter> newTypeWriter(ж<bytes.Buffer> buf, Func<ж<Package>, @string> qf) {
-    return Ꮡ(new typeWriter(buf, new map<ΔType, bool>(), qf, nil, nil, true, false, false));
+internal static ж<typeWriter> newTypeWriter(ж<bytes.Buffer> buf, Qualifier qf) {
+    return Ꮡ(new typeWriter(buf, new map<Type, bool>(), qf, nil, nil, true, false, false));
 }
 
 internal static ж<typeWriter> newTypeHasher(ж<bytes.Buffer> buf, ж<Context> ctxt) {
     assert(ctxt != nil);
-    return Ꮡ(new typeWriter(buf, new map<ΔType, bool>(), default, ctxt, nil, false, false, false));
+    return Ꮡ(new typeWriter(buf, new map<Type, bool>(), default, ctxt, nil, false, false, false));
 }
 
-internal static void @byte(this ref typeWriter w, byte b) {
+internal static void byte⁔(/*this*/ ref typeWriter w, byte b) {
     if (w.ctxt != nil) {
         if (b == ' ') {
             b = (byte)'#';
@@ -100,11 +100,11 @@ internal static void @byte(this ref typeWriter w, byte b) {
     }
 }
 
-internal static void @string(this ref typeWriter w, @string s) {
+internal static void string⁔(/*this*/ ref typeWriter w, @string s) {
     w.buf.WriteString(s);
 }
 
-internal static void error(this ref typeWriter w, @string msg) {
+internal static void error⁔(/*this*/ ref typeWriter w, @string msg) {
     if (w.ctxt != nil) {
         throw panic(msg);
     }
@@ -129,7 +129,7 @@ private static readonly @string unnamedTypeParameterˢᵇ = "unnamed type parame
 internal static ref readonly @string typeParameterˢ2 => ref typeParameterˢ2ᵇ;
 private static readonly @string typeParameterˢ2ᵇ = "/* type parameter */"u8;
 
-internal static void typ(this ж<typeWriter> Ꮡw, ΔType typ) {
+internal static void typ⁔(/*this*/ ж<typeWriter> Ꮡw, Type typ) {
     GoFrame ᒐ = default;
     try {
         ref var w = ref Ꮡw.DerefOrNull();
@@ -219,7 +219,7 @@ internal static void typ(this ж<typeWriter> Ꮡw, ΔType typ) {
             Ꮡw.tuple(t, false);
             break;
         }
-        case ж<ΔSignature> t: {
+        case ж<Signature> t: {
             w.@string(funcˢ);
             Ꮡw.signature(t);
             break;
@@ -277,7 +277,7 @@ internal static void typ(this ж<typeWriter> Ꮡw, ΔType typ) {
                     }
                     first = false;
                     w.@string(m.name);
-                    Ꮡw.signature(m.typ._<ж<ΔSignature>>());
+                    Ꮡw.signature(m.typ._<ж<Signature>>());
                 }
                 foreach (var (_, typΔ1) in range(t.embeddeds)) {
                     if (!first) {
@@ -335,7 +335,7 @@ internal static void typ(this ж<typeWriter> Ꮡw, ΔType typ) {
             // If hashing, write a unique prefix for t to represent its identity, since
             // named type identity is pointer identity.
             if (w.ctxt != nil) {
-                w.@string(strconv.Itoa(w.ctxt.getID(new NamedжΔType(t))));
+                w.@string(strconv.Itoa(w.ctxt.getID(new NamedжType(t))));
             }
             w.typeName(t.obj); // when hashing written for readability of the hash only
             if (t.inst != nil) {
@@ -369,7 +369,8 @@ internal static void typ(this ж<typeWriter> Ꮡw, ΔType typ) {
                     // need a clear indication that this is not a predeclared name.
                     if (w.ctxt == nil && Universe.Lookup(t.obj.name) != nil) {
                         if (isTypes2) {
-                            w.@string(fmt.Sprintf(" /* with %s declared at %v */"u8, t.obj.name, t.obj.of(TypeName.Ꮡobject).Pos()));
+                            var evalᴛ1 = t.obj.of(TypeName.Ꮡobject).Pos();
+                            w.@string(fmt.Sprintf(" /* with %s declared at %v */"u8, t.obj.name, evalᴛ1));
                         } else {
                             // Can't print position information because
                             // we don't have a token.FileSet accessible.
@@ -408,7 +409,7 @@ internal static void typ(this ж<typeWriter> Ꮡw, ΔType typ) {
 }
 
 // typeSet writes a canonical hash for an interface type set.
-internal static void typeSet(this ж<typeWriter> Ꮡw, ж<_TypeSet> Ꮡs) {
+internal static void typeSet⁔(/*this*/ ж<typeWriter> Ꮡw, ж<_TypeSet> Ꮡs) {
     ref var w = ref Ꮡw.DerefOrNull();
     ref var s = ref Ꮡs.DerefOrNull();
     var termHashesᴷ = new stackAppend<@string>();
@@ -421,7 +422,7 @@ internal static void typeSet(this ж<typeWriter> Ꮡw, ж<_TypeSet> Ꮡs) {
         }
         first = false;
         w.@string(m.name);
-        Ꮡw.signature(m.typ._<ж<ΔSignature>>());
+        Ꮡw.signature(m.typ._<ж<Signature>>());
     }
     switch (ᐧ) {
     case {} when s.terms.isAll(): {
@@ -434,13 +435,13 @@ internal static void typeSet(this ж<typeWriter> Ꮡw, ж<_TypeSet> Ꮡs) {
     }
     default: {
         slice<@string> termHashes = default;
-        foreach (var (_, Δterm) in range<ж<Δterm>>(s.terms)) {
+        foreach (var (_, term) in range<ж<term>>(s.terms)) {
             // terms are not canonically sorted, so we sort their hashes instead.
             ref var buf = ref heap(new bytes.Buffer(), out var Ꮡbuf);
-            if (Δterm.tilde) {
+            if (term.tilde) {
                 buf.WriteByte((byte)'~');
             }
-            newTypeHasher(Ꮡbuf, w.ctxt).typ(Δterm.typ);
+            newTypeHasher(Ꮡbuf, w.ctxt).typ(term.typ);
             termHashes = append(termHashesᴷ, termHashes, Ꮡbuf.String());
         }
         slices.Sort<slice<@string>, @string>(termHashes);
@@ -452,7 +453,7 @@ internal static void typeSet(this ж<typeWriter> Ꮡw, ж<_TypeSet> Ꮡs) {
     }}
 }
 
-internal static void typeList(this ж<typeWriter> Ꮡw, slice<ΔType> list) {
+internal static void typeList⁔(/*this*/ ж<typeWriter> Ꮡw, slice<Type> list) {
     ref var w = ref Ꮡw.DerefOrNull();
 
     w.@byte((byte)'[');
@@ -469,11 +470,11 @@ internal static void typeList(this ж<typeWriter> Ꮡw, slice<ΔType> list) {
 internal static ref readonly @string nilTypeParameterˢ => ref nilTypeParameterˢᵇ;
 private static readonly @string nilTypeParameterˢᵇ = "nil type parameter"u8;
 
-internal static void tParamList(this ж<typeWriter> Ꮡw, slice<ж<TypeParam>> list) {
+internal static void tParamList⁔(/*this*/ ж<typeWriter> Ꮡw, slice<ж<TypeParam>> list) {
     ref var w = ref Ꮡw.DerefOrNull();
 
     w.@byte((byte)'[');
-    ΔType prev = default;
+    Type prev = default;
     foreach (var (i, tpar) in range(list)) {
         // Determine the type parameter and its constraint.
         // list is expected to hold type parameter names,
@@ -491,7 +492,7 @@ internal static void tParamList(this ж<typeWriter> Ꮡw, slice<ж<TypeParam>> l
             w.@byte((byte)',');
         }
         prev = tpar.bound;
-        Ꮡw.typ(new TypeParamжΔType(tpar));
+        Ꮡw.typ(new TypeParamжType(tpar));
     }
     if (prev != nil) {
         w.@byte((byte)' ');
@@ -500,14 +501,14 @@ internal static void tParamList(this ж<typeWriter> Ꮡw, slice<ж<TypeParam>> l
     w.@byte((byte)']');
 }
 
-internal static void typeName(this ref typeWriter w, ж<TypeName> Ꮡobj) {
+internal static void typeName⁔(/*this*/ ref typeWriter w, ж<TypeName> Ꮡobj) {
     ref var obj = ref Ꮡobj.DerefOrNull();
 
     w.@string(packagePrefix(obj.pkg, w.qf));
     w.@string(obj.name);
 }
 
-internal static void tuple(this ж<typeWriter> Ꮡw, ж<Tuple> Ꮡtup, bool variadic) {
+internal static void tuple⁔(/*this*/ ж<typeWriter> Ꮡw, ж<Tuple> Ꮡtup, bool variadic) {
     ref var w = ref Ꮡw.DerefOrNull();
     ref var tup = ref Ꮡtup.DerefOrNull();
 
@@ -548,7 +549,7 @@ internal static void tuple(this ж<typeWriter> Ꮡw, ж<Tuple> Ꮡtup, bool vari
     w.@byte((byte)')');
 }
 
-internal static void signature(this ж<typeWriter> Ꮡw, ж<ΔSignature> Ꮡsig) {
+internal static void signature⁔(/*this*/ ж<typeWriter> Ꮡw, ж<Signature> Ꮡsig) {
     GoFrame ᒐ = default;
     try {
         ref var w = ref Ꮡw.DerefOrNull();
@@ -557,12 +558,15 @@ internal static void signature(this ж<typeWriter> Ꮡw, ж<ΔSignature> Ꮡsig)
         if (sig.TypeParams().Len() != 0) {
             if (w.ctxt != nil) {
                 assert(w.tparams == nil);
-                w.tparams = sig.TypeParams();
-                defer(() => {
+                var evalᴛ1 = sig.TypeParams();
+                w.tparams = evalᴛ1;
+                defer([GoFunc("(*typeWriter).signature.func1")] () => {
                     Ꮡw.Value.tparams = default;
                 }, ref ᒐ);
             }
-            Ꮡw.tParamList(sig.TypeParams().list());
+            var evalᴛ2 = sig.TypeParams();
+            var evalᴛ3 = evalᴛ2.list();
+            Ꮡw.tParamList(evalᴛ3);
         }
 
         Ꮡw.tuple(sig.@params, sig.variadic);

@@ -56,7 +56,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "AAoeAAweAAwWgoKU6pSygJKC5rKAkoIAEgaCgpSClIKCgoKCgoKClKaClIKUgoKYgoKCgoKCgpSSgpSCgoI=", "53-53:1;59-59:1;97-97:1", "", "109=NaN/1/2/1,NaN/2/2/1,eq/3/3/1", "", "54:21,55:13,69:21,70:13")]
+[assembly: GoPositionMap("main.go", "main.cs", "AAoeAAweAAwWgoKU6pSygJKC5rKAkoIAEgaCgpSClIKCgoKCgoKClKaClIKUgoKYgoKCgoKCgpSSgpSCgoI=", "53-53:1;59-59:1;97-97:1", "", "109=NaN/1/2/1,NaN/2/2/1,eq/3/3/1", "", "54:49,55:13,69:47,70:13")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -95,3 +95,12 @@ public static partial class main_package
     [GoInit] internal static void initᴛᴛimportꓸmath() => builtin.initPackage(typeof(math_package));
     // </ImportInitializers>
 }
+
+// A Go method is an extension method on its receiver type. The methods of one type are
+// in a class of their own beside the package class, so that a method and a package-level
+// type, constant or variable can share a name as they do in Go. Each class is declared
+// below with the type it holds the methods of; its blocks are in the converted sources,
+// in Go's declaration order.
+
+// <MethodHolders>
+// </MethodHolders>

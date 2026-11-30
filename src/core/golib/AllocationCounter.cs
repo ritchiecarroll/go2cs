@@ -90,7 +90,7 @@ namespace go;
 /// is not touched at all.
 /// </para>
 /// </remarks>
-public static class AllocationCounter
+[EditorBrowsable(EditorBrowsableState.Never)] public static class AllocationCounter
 {
     // The process-wide gate. Deliberately a plain static rather than a `static readonly` the JIT
     // could fold to a constant: folding would require the value to be known before the first golib
@@ -109,6 +109,12 @@ public static class AllocationCounter
 
     /// <summary>Zeroes this thread's tally before a pooled thread runs its next goroutine.</summary>
     internal static void ResetThread() => t_count = 0;
+
+    /// <summary>
+    /// Exchanges this thread's tally with a multiplexed goroutine's saved one at its mount and unmount, so a goroutine
+    /// that parks on one carrier and resumes on another keeps counting its own (M:N row 11, N10).
+    /// </summary>
+    internal static void SwapMounted(ref long saved) => (saved, t_count) = (t_count, saved);
 
     /// <summary>
     /// Sets the calling thread's tally back to <paramref name="count"/>, a value this thread read from

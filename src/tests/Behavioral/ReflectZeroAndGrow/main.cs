@@ -30,7 +30,7 @@ internal static void z(@string label, any v) {
     var rv = reflect.ValueOf(v);
     fmt.Printf("%-22s kind=%-9v IsZero=%-5v"u8, label, rv.Kind(), rv.IsZero());
     switch (rv.Kind()) {
-    case var ᴛ when ᴛ == reflect.ΔString || ᴛ == reflect.ΔSlice || ᴛ == reflect.Array || ᴛ == reflect.Map: {
+    case var ᴛ when ᴛ == reflect.String || ᴛ == reflect.Slice || ᴛ == reflect.Array || ᴛ == reflect.Map: {
         fmt.Printf(" Len=%d"u8, rv.Len());
         break;
     }}
@@ -41,7 +41,7 @@ internal static void z(@string label, any v) {
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 private static readonly @string valˢ = "val"u8;
 
-internal static void Main() {
+internal static void main() {
     z("string non-empty", "val");
     z("string empty", "");
     z("NS non-empty", (NS)(@string)valˢ);
@@ -49,12 +49,12 @@ internal static void Main() {
     z("NI non-zero", (NI)3);
     z("NI zero", (NI)0);
 
-    z("[2]uint8{1,2}", new uint8[]{1, 2}.array());
+    z("[2]uint8{1,2}", array<uint8>([1, 2]));
     z("[2]uint8{}", new uint8[]{}.array(2));
     z("NA{1,2}", new NA(new uint8[]{1, 2}.array()));
     z("NA{}", new NA(new uint8[2].array()));
     z("[3]string{'','',''}", new @string[]{}.array(3));
-    z("[2]NS{'a',''}", new NS[]{(NS)(@string)"a", (NS)(@string)""u8}.array());
+    z("[2]NS{'a',''}", array<NS>([(NS)(@string)"a", (NS)(@string)""u8]));
 
     z("NB(nil)", (NB)default);
     z("NB{}", new NB(new byte[]{}.slice()));

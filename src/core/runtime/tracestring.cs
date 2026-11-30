@@ -25,7 +25,7 @@ partial struct traceStringTable {
 }
 
 // put adds a string to the table, emits it, and returns a unique ID for it.
-internal static uint64 put(this ж<traceStringTable> Ꮡt, uintptr gen, @string sʗp) {
+internal static uint64 put⁔(/*this*/ ж<traceStringTable> Ꮡt, uintptr gen, @string sʗp) {
     ref var s = ref heap(sʗp, out var Ꮡs);
 
     // Put the string in the table.
@@ -33,7 +33,7 @@ internal static uint64 put(this ж<traceStringTable> Ꮡt, uintptr gen, @string 
     var (id, added) = Ꮡt.Ꮡtab.put((~ss).str, (uintptr)(~ss).len);
     if (added) {
         // Write the string to the buffer.
-        systemstack(() => {
+        systemstack([GoFunc("(*traceStringTable).put.func1")] () => {
             Ꮡt.writeString(gen, id, Ꮡs.Value);
         });
     }
@@ -41,13 +41,13 @@ internal static uint64 put(this ж<traceStringTable> Ꮡt, uintptr gen, @string 
 }
 
 // emit emits a string and creates an ID for it, but doesn't add it to the table. Returns the ID.
-internal static uint64 emit(this ж<traceStringTable> Ꮡt, uintptr gen, @string s) {
+internal static uint64 emit⁔(/*this*/ ж<traceStringTable> Ꮡt, uintptr gen, @string s) {
     if (len(s) == 0) {
         return 0; // Empty strings are implicitly assigned ID 0 already.
     }
     // Grab an ID and write the string to the buffer.
     var id = Ꮡt.Ꮡtab.stealID();
-    systemstack(() => {
+    systemstack([GoFunc("(*traceStringTable).emit.func1")] () => {
         Ꮡt.writeString(gen, id, s);
     });
     return id;
@@ -58,7 +58,7 @@ internal static uint64 emit(this ж<traceStringTable> Ꮡt, uintptr gen, @string
 // Must run on the systemstack because it acquires t.lock.
 //
 //go:systemstack
-internal static void writeString(this ж<traceStringTable> Ꮡt, uintptr gen, uint64 id, @string s) {
+internal static void writeString⁔(/*this*/ ж<traceStringTable> Ꮡt, uintptr gen, uint64 id, @string s) {
     ref var t = ref Ꮡt.DerefOrNull();
 
     // Truncate the string if necessary.
@@ -92,14 +92,14 @@ internal static void writeString(this ж<traceStringTable> Ꮡt, uintptr gen, ui
 //
 // Must be called only once the caller is certain nothing else will be
 // added to this table.
-internal static void reset(this ж<traceStringTable> Ꮡt, uintptr gen) {
+internal static void reset⁔(/*this*/ ж<traceStringTable> Ꮡt, uintptr gen) {
     ref var t = ref Ꮡt.DerefOrNull();
 
     if (t.buf != nil) {
-        systemstack(() => {
-            @lock(ᏑΔtrace.of(runtime_package.Δtraceᴛ1.Ꮡlock));
+        systemstack([GoFunc("(*traceStringTable).reset.func1")] () => {
+            @lock(Ꮡtrace.of(traceᴛ1.Ꮡlock));
             traceBufFlush(Ꮡt.Value.buf, gen);
-            unlock(ᏑΔtrace.of(runtime_package.Δtraceᴛ1.Ꮡlock));
+            unlock(Ꮡtrace.of(traceᴛ1.Ꮡlock));
         });
         t.buf = default;
     }

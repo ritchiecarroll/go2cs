@@ -203,7 +203,7 @@ public static partial class TypeExtensions
     {
         foreach (MethodInfo candidate in candidates)
         {
-            if (!GoMethodNameMatches(candidate, interfaceMethod.Name, projectGoName))
+            if (!GoMethodNameMatches(candidate, projectGoName ? GoNameAttribute.GoNameOf(interfaceMethod) : interfaceMethod.Name, projectGoName))
                 continue;
 
             if (!UnexportedMethodPackageMatches(interfaceMethod, candidate))
@@ -233,18 +233,30 @@ public static partial class TypeExtensions
     // the EMBEDDING package, so a cross-package embed satisfying a foreign marker interface
     // answers false — the conservative direction, with no measured consumer.
     //
-    // A SAME-package promoted method's wrapper is in the struct's promoted-method class from 1.26.10.4
+    // A SAME-package promoted method's wrapper is in the struct's promoted-method class from 1.26.11.1
     // (`<pkg>ᴛ<Struct>ᴛpkg`, marked [GoPromotedHost(typeof(Struct))]) and no longer in the package class.
     // Its package is the STRUCT's: Go puts a promoted method in the embedding type's method set, and
     // net's `w.(buffersWriter)` over a `*TCPConn` that promotes `writeBuffers` from its embedded `conn`
     // must hold (behavioral UnexportedIfaceDynamicAssert took the per-chunk fallback while this method
     // read the forwarder's own class). The class is found by its attribute, never by its name.
+    //
+    // A method a type DECLARES is in the type's method holder (`<pkg>ᴛ<Type>`, marked [GoMethodHost(typeof(Type))])
+    // and no longer in the package class. Its package is the type's, read through the attribute in the same way:
+    // go/ast's `*BadExpr` satisfies `Expr` through the `exprNode` its own holder declares.
+    //
+    // A method a struct promotes from an embedded INTERFACE field is a twin in a class of its own, one per struct and
+    // interface (`<pkg>ᴛ<Struct>ᴛ<Iface>ᴛpromoted`), which carries neither attribute and is no package class. Its
+    // package is the package of the interface method it forwards to, read from the interface the twin's receiver
+    // implements: `nv{worker}` satisfies `namer{ name() }` through the `name` it promotes from `worker` (behavioral
+    // EmbeddedIfaceSecondAssert read false while this method read the twin's own class, which has no Go package).
+    //
+    // A forwarder the CONVERTER writes for a method a struct reaches only through an interface embedded below a struct
+    // embed, where a shallower embed supplies the interface's other methods, sits in the struct's method holder. For an
+    // unexported method of another package it carries [GoPromotedFrom(typeof(Iface))], and its package is that
+    // interface's: `partial{ ownOther; wrap }` satisfies ifacelib's `tagger` through the `tag` wrap's Hidden supplies.
     private static bool UnexportedMethodPackageMatches(MethodInfo interfaceMethod, MethodInfo candidate)
     {
-        string goName = interfaceMethod.Name;
-
-        if (goName.StartsWith(ShadowVarMarker, StringComparison.Ordinal))
-            goName = goName[ShadowVarMarker.Length..];
+        string goName = GoNameAttribute.GoNameOf(interfaceMethod);
 
         if (goName.Length == 0 || char.IsUpper(goName[0]))
             return true;
@@ -257,15 +269,77 @@ public static partial class TypeExtensions
         return string.Equals(interfacePackage, GoReflect.GoPackageClassPath(MethodPackageClass(candidate)), StringComparison.Ordinal);
     }
 
-    // The package class a candidate extension method is declared in: its own class, or for a forwarder in a
-    // struct's promoted-method class the class that struct is nested in.
-    private static Type? MethodPackageClass(MethodInfo candidate) =>
-        candidate.DeclaringType is { } declaring
-            ? s_promotedHostPackages.GetOrAdd(declaring, static type =>
-                type.GetCustomAttributes(typeof(GoPromotedHostAttribute), inherit: false) is [GoPromotedHostAttribute host] ? host.Struct.DeclaringType : type)
-            : null;
+    // The package class a candidate extension method is declared in: its own class, or for a method in its receiver
+    // type's method holder, or a forwarder in a struct's promoted-method class, the class that type is nested in. A
+    // class that is none of these and carries no Go package may hold an embedded interface's promoted twins; a twin's
+    // package is the package of the interface method it forwards to (PromotedInterfaceMethodPackage), and a method
+    // that is no twin keeps the class itself, which matches no Go package.
+    private static Type? MethodPackageClass(MethodInfo candidate)
+    {
+        if (candidate.DeclaringType is not { } declaring)
+            return null;
 
-    private static readonly ConcurrentDictionary<Type, Type?> s_promotedHostPackages = [];
+        if (s_promotedFromPackages.GetOrAdd(candidate, static method =>
+                method.GetCustomAttributes(typeof(GoPromotedFromAttribute), inherit: false) is [GoPromotedFromAttribute from]
+                    ? from.Interface.DeclaringType
+                    : null) is { } promotedFrom)
+        {
+            return promotedFrom;
+        }
+
+        (Type? package, bool mayHoldTwins) = s_promotedHostPackages.GetOrAdd(declaring, static type =>
+        {
+            Type? found = type.GetCustomAttributes(typeof(GoPromotedHostAttribute), inherit: false) is [GoPromotedHostAttribute host]
+                ? host.Struct.DeclaringType
+                : GoMethodHostAttribute.PackageClassOf(type);
+
+            // A class that is its own package class and carries no Go package may hold an embedded interface's twins.
+            return (found, ReferenceEquals(found, type) && !type.IsDefined(typeof(GoPackageAttribute), inherit: false));
+        });
+
+        if (!mayHoldTwins)
+            return package;
+
+        return s_promotedTwinPackages.GetOrAdd(candidate, static method => PromotedInterfaceMethodPackage(method)) ?? package;
+    }
+
+    private static readonly ConcurrentDictionary<Type, (Type? Package, bool MayHoldTwins)> s_promotedHostPackages = [];
+
+    private static readonly ConcurrentDictionary<MethodInfo, Type?> s_promotedTwinPackages = [];
+
+    private static readonly ConcurrentDictionary<MethodInfo, Type?> s_promotedFromPackages = [];
+
+    // The package of the Go interface method a promoted twin forwards to: the package class of an interface the twin's
+    // receiver struct implements that declares a method of the twin's name and signature. A twin exists because its
+    // struct implements the embedded interface, so that interface is among the struct's; an interface the embedded one
+    // embeds declares its own methods, and Go names those by their own package. Null when the receiver implements no
+    // Go interface that declares the method, as for a cross-package forwarder (`<pkg>ᴛ<Struct>ᴛxpkg`) whose struct
+    // implements none; reading such a forwarder's receiver instead would name the EMBEDDING package, which is not the
+    // promoted method's in Go.
+    private static Type? PromotedInterfaceMethodPackage(MethodInfo method)
+    {
+        if (!method.IsDefined(typeof(ExtensionAttribute), inherit: false) || method.GetParameters() is not [{ } receiver, ..])
+            return null;
+
+        Type receiverType = receiver.ParameterType.IsByRef ? receiver.ParameterType.GetElementType()! : receiver.ParameterType;
+        ResolveReceiverElement(receiverType, out Type element, out _);
+
+        const BindingFlags Declared = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly;
+
+        foreach (Type implemented in element.GetInterfaces())
+        {
+            if (implemented.DeclaringType is not { } packageClass || !packageClass.IsDefined(typeof(GoPackageAttribute), inherit: false))
+                continue;
+
+            foreach (MethodInfo interfaceMethod in implemented.GetMethods(Declared))
+            {
+                if (string.Equals(interfaceMethod.Name, method.Name, StringComparison.Ordinal) && SignaturesMatch(interfaceMethod, method))
+                    return packageClass;
+            }
+        }
+
+        return null;
+    }
 
     /// <summary>
     /// Matches an emitted extension method's name against the Go method name
@@ -293,7 +367,7 @@ public static partial class TypeExtensions
 
         return name.Length > ShadowVarMarker.Length &&
                name.StartsWith(ShadowVarMarker, StringComparison.Ordinal) &&
-               string.Equals(name[ShadowVarMarker.Length..], goMethodName, StringComparison.Ordinal);
+               string.Equals(GoNameAttribute.GoNameOf(candidate, name), goMethodName, StringComparison.Ordinal);
     }
 
     /// <summary>
@@ -411,7 +485,7 @@ public static partial class TypeExtensions
             }
         }
 
-        throw builtin.panic($"go2cs: cannot close method {ProjectGoMethodName(open.Name)} of {GoReflect.GoTypeName(valueElement)} over its type arguments: " +
+        throw builtin.panic($"go2cs: cannot close method {ProjectGoMethodName(open)} of {GoReflect.GoTypeName(valueElement)} over its type arguments: " +
             "the type has no generated method source (IGoMethodSource) and this runtime cannot generate code");
     }
 
@@ -515,7 +589,7 @@ public static partial class TypeExtensions
     /// </summary>
     internal static List<MethodInfo> CollectGoMethodSetCandidates(Type valueElement, bool valueIsPointer, IReadOnlyList<(MethodInfo, Type)>? source)
     {
-        IReadOnlyList<(MethodInfo method, Type receiver)> allExtensionMethods = source ?? GetExtensionMethodsHomedIn(ExtensionHomesOf(valueElement));
+        IReadOnlyList<(MethodInfo method, Type receiver)> allExtensionMethods = source ?? GetExtensionMethodsFor(valueElement);
         List<MethodInfo> candidates = [];
 
         foreach ((MethodInfo method, Type receiver) in allExtensionMethods)
@@ -528,6 +602,11 @@ public static partial class TypeExtensions
             // pure filters, so their order changes only how many methods pay the attribute reads: those of the
             // asked type, not every method of every scanned package.
             if (!ReceiverElementMatches(receiverElement, valueElement))
+                continue;
+
+            // An M:N twin (`Mꞏtwin`) is never a Go method, so it is never a candidate: reflect's NumMethod / Method(i),
+            // fmt's method checks and the interface probe and binder all read this list (IsTwinMember).
+            if (IsTwinMember(method))
                 continue;
 
             // Pointer-receiver methods are NOT part of a plain value's method set (Go semantics).
@@ -642,7 +721,7 @@ public static partial class TypeExtensions
                 if (IsUniversalReceiver(candidate, key.element))
                     continue;
 
-                string name = ProjectGoMethodName(candidate.Name);
+                string name = ProjectGoMethodName(candidate);
 
                 if (Rune.DecodeFromUtf16(name, out Rune first, out _) != OperationStatus.Done || !Rune.IsUpper(first))
                     continue;
@@ -670,7 +749,7 @@ public static partial class TypeExtensions
             Dictionary<string, MethodInfo> byGoName = [];
 
             foreach (MethodInfo method in t.GetInterfaceMethods())
-                byGoName[ProjectGoMethodName(method.Name)] = method;
+                byGoName[ProjectGoMethodName(method)] = method;
 
             return [.. byGoName.Select(static pair => new GoMethodSetEntry(pair.Key, pair.Value))
                                .OrderBy(static entry => entry.GoName, StringComparer.Ordinal)];
@@ -693,11 +772,33 @@ public static partial class TypeExtensions
 
     // Projects an emitted receiver-method name to its GO method name — the leading collision-avoidance
     // marker stripped (see GoMethodNameMatches, which applies the same strip when matching).
-    internal static string ProjectGoMethodName(string emittedName)
+    // A method the Go source names with a leading Δ carries that name in a [GoName] stamp instead.
+    internal static string ProjectGoMethodName(MethodInfo method)
     {
+        string emittedName = method.Name;
+
         return emittedName.Length > ShadowVarMarker.Length && emittedName.StartsWith(ShadowVarMarker, StringComparison.Ordinal)
-            ? emittedName[ShadowVarMarker.Length..]
+            ? GoNameAttribute.GoNameOf(method, emittedName)
             : emittedName;
+    }
+
+    /// <summary>
+    /// Whether <paramref name="method"/> is an M:N twin: a member that returns <see cref="GoTask"/> or
+    /// <see cref="GoTask{T}"/>. A twin is never part of a Go method set as reflect, fmt or the interface checks see it
+    /// (design decision, 2026-11-22, on a default-mode regression, 374fa1961b: RootedUsingCapture counted sync's hand-written
+    /// <c>Lockꞏtwin</c> in <c>(*Mutex).NumMethod</c>).
+    /// </summary>
+    /// <remarks>
+    /// Decided by the return TYPE, not by the name's <c>ꞏ</c>: no Go type converts to <see cref="GoTask"/>, so no
+    /// converted Go method returns one, and every twin does, whoever wrote it. go2cs-gen's twins carry a stamp as well
+    /// (<see cref="GoTwinOfAttribute"/> on a state machine, <see cref="GoParkForwarderAttribute"/> on a forwarder), but
+    /// a hand-written twin carries neither (sync's <c>Lockꞏtwin</c>, time's <c>Sleepꞏtwin</c>), and the type read costs
+    /// no custom-attribute decode under Native AOT.
+    /// </remarks>
+    internal static bool IsTwinMember(MethodInfo method)
+    {
+        Type result = method.ReturnType;
+        return result == typeof(GoTask) || result.IsGenericType && result.GetGenericTypeDefinition() == typeof(GoTask<>);
     }
 
     // Whether `M(this ж<X>, …)` is the ж<X> twin of a VALUE method: its own class also declares `M(this X, …)` with the
@@ -860,8 +961,13 @@ public static partial class TypeExtensions
         if (!interfaceType.IsInterface)
             throw new ArgumentException($"The type '{interfaceType.FullName}' is not an interface.", nameof(interfaceType));
 
-        // Get all methods directly defined on this interface
+        // Get all methods directly defined on this interface. An M:N twin member (the opt-in `GoTwinsIface=default`
+        // shape writes `Mꞏtwin` onto the interface itself) is never a Go method (IsTwinMember): the probe would demand
+        // it of every dynamic value, and reflect would count it.
         MethodInfo[] methods = interfaceType.GetMethods(BindingFlags.Public | BindingFlags.Instance);
+
+        if (methods.Any(IsTwinMember))
+            methods = [.. methods.Where(method => !IsTwinMember(method))];
 
         // Get all base interfaces
         Type[] baseInterfaces = interfaceType.GetInterfaces();
@@ -886,7 +992,10 @@ public static partial class TypeExtensions
             MethodInfo[] baseMethods = baseInterface.GetMethods(BindingFlags.Public | BindingFlags.Instance);
 
             foreach (MethodInfo method in baseMethods)
-                allMethods.Add(method);
+            {
+                if (!IsTwinMember(method))
+                    allMethods.Add(method);
+            }
         }
 
         return allMethods;
@@ -937,7 +1046,7 @@ public static partial class TypeExtensions
             if (Satisfies(interfaceMethod, candidates, false) || Satisfies(interfaceMethod, candidates, true))
                 continue;
 
-            string name = ProjectGoMethodName(interfaceMethod.Name);
+            string name = ProjectGoMethodName(interfaceMethod);
 
             if (first.Length == 0 || CompareGoMethodOrder(name, first) < 0)
                 first = name;

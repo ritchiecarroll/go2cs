@@ -486,7 +486,7 @@ partial struct LimitedReader {
     public int64 N;  // max bytes remaining
 }
 
-public static (nint n, error err) Read(this ref LimitedReader l, slice<byte> p) {
+internal static (nint n, error err) Read⁔(/*this*/ ref LimitedReader l, slice<byte> p) {
     nint n = default;
     error err = default;
 
@@ -526,7 +526,7 @@ partial struct SectionReader {
     internal int64 n;     // constant after creation
 }
 
-public static (nint n, error err) Read(this ref SectionReader s, slice<byte> p) {
+internal static (nint n, error err) Read⁔(/*this*/ ref SectionReader s, slice<byte> p) {
     nint n = default;
     error err = default;
 
@@ -544,7 +544,7 @@ public static (nint n, error err) Read(this ref SectionReader s, slice<byte> p) 
 internal static error errWhence = errors.New("Seek: invalid whence");
 internal static error errOffset = errors.New("Seek: invalid offset");
 
-public static (int64, error) Seek(this ref SectionReader s, int64 offset, nint whence) {
+internal static (int64, error) Seek⁔(/*this*/ ref SectionReader s, int64 offset, nint whence) {
     switch (whence) {
     default: {
         return (0, errWhence);
@@ -568,7 +568,7 @@ public static (int64, error) Seek(this ref SectionReader s, int64 offset, nint w
     return (offset - s.@base, default);
 }
 
-public static (nint n, error err) ReadAt(this ref SectionReader s, slice<byte> p, int64 off) {
+internal static (nint n, error err) ReadAt⁔(/*this*/ ref SectionReader s, slice<byte> p, int64 off) {
     nint n = default;
     error err = default;
 
@@ -588,13 +588,13 @@ public static (nint n, error err) ReadAt(this ref SectionReader s, slice<byte> p
 }
 
 // Size returns the size of the section in bytes.
-public static int64 Size(this ref SectionReader s) { return s.limit - s.@base; }
+internal static int64 Size⁔(/*this*/ ref SectionReader s) { return s.limit - s.@base; }
 
 // Outer returns the underlying [ReaderAt] and offsets for the section.
 //
 // The returned values are the same that were passed to [NewSectionReader]
 // when the [SectionReader] was created.
-public static (ReaderAt r, int64 off, int64 n) Outer(this ref SectionReader s) {
+internal static (ReaderAt r, int64 off, int64 n) Outer⁔(/*this*/ ref SectionReader s) {
     return (s.r, s.@base, s.n);
 }
 
@@ -611,7 +611,7 @@ public static ж<OffsetWriter> NewOffsetWriter(WriterAt w, int64 off) {
     return Ꮡ(new OffsetWriter(w, off, off));
 }
 
-public static (nint n, error err) Write(this ref OffsetWriter o, slice<byte> p) {
+internal static (nint n, error err) Write⁔(/*this*/ ref OffsetWriter o, slice<byte> p) {
     nint n = default;
     error err = default;
 
@@ -620,7 +620,7 @@ public static (nint n, error err) Write(this ref OffsetWriter o, slice<byte> p) 
     return (n, err);
 }
 
-public static (nint n, error err) WriteAt(this ref OffsetWriter o, slice<byte> p, int64 off) {
+internal static (nint n, error err) WriteAt⁔(/*this*/ ref OffsetWriter o, slice<byte> p, int64 off) {
     if (off < 0) {
         return (0, errOffset);
     }
@@ -629,7 +629,7 @@ public static (nint n, error err) WriteAt(this ref OffsetWriter o, slice<byte> p
     return o.w.WriteAt(p, off);
 }
 
-public static (int64, error) Seek(this ref OffsetWriter o, int64 offset, nint whence) {
+internal static (int64, error) Seek⁔(/*this*/ ref OffsetWriter o, int64 offset, nint whence) {
     switch (whence) {
     default: {
         return (0, errWhence);
@@ -663,7 +663,7 @@ partial struct teeReader {
     internal Writer w;
 }
 
-internal static (nint n, error err) Read(this ref teeReader t, slice<byte> p) {
+internal static (nint n, error err) Read⁔(/*this*/ ref teeReader t, slice<byte> p) {
     nint n = default;
     error err = default;
 
@@ -687,23 +687,23 @@ partial struct discard {
 // io.Discard can avoid doing unnecessary work.
 internal static ReaderFrom _ᴛ1ʗ = new discard();
 
-internal static (nint, error) Write(this discard _, slice<byte> p) {
+internal static (nint, error) Write⁔(/*this*/ discard _, slice<byte> p) {
     return (len(p), default);
 }
 
-internal static (nint, error) WriteString(this discard _, @string s) {
+internal static (nint, error) WriteString⁔(/*this*/ discard _, @string s) {
     return (len(s), default);
 }
 
 [GoLazy] partial class lazyᴛblackHolePool { internal static readonly ж<Δsync.Pool> ᏑblackHolePool = new StaticBox<Δsync.Pool>(new Δsync.Pool(
-    New: () => {
+    New: [GoFunc("init.func1")] () => {
         var b = new slice<byte>(8192);
         return Ꮡ(b);
     }
 )); }
 internal static ref Δsync.Pool blackHolePool => ref ((StaticBox<Δsync.Pool>)ᏑblackHolePool).ValueSlot;
 
-internal static (int64 n, error err) ReadFrom(this discard _, Reader r) {
+internal static (int64 n, error err) ReadFrom⁔(/*this*/ discard _, Reader r) {
     int64 n = default;
     error err = default;
 
@@ -737,15 +737,15 @@ partial struct nopCloser {
     /*embed*/ public Reader Reader;
 }
 
-internal static error Close(this nopCloser _) { return default; }
+internal static error Close⁔(/*this*/ nopCloser _) { return default; }
 
 partial struct nopCloserWriterTo {
     /*embed*/ public Reader Reader;
 }
 
-internal static error Close(this nopCloserWriterTo _) { return default; }
+internal static error Close⁔(/*this*/ nopCloserWriterTo _) { return default; }
 
-internal static (int64 n, error err) WriteTo(this nopCloserWriterTo c, Writer w) {
+internal static (int64 n, error err) WriteTo⁔(/*this*/ nopCloserWriterTo c, Writer w) {
     return c.Reader._<WriterTo>().WriteTo(w);
 }
 

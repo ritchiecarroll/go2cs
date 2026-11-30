@@ -15,15 +15,15 @@ using strings = strings_package;
 using container;
 using encoding;
 using hash;
-using ꓸꓸꓸValue = Span<gen_package.Value>;
-using ꓸꓸꓸany = Span<any>;
+using ꓸꓸꓸValue = variadic<gen_package.Value>;
+using ꓸꓸꓸany = variadic<any>;
 
 partial class gen_package {
 
 internal const bool logCompile = true;
 
 internal static void fatalf(@string f, params ꓸꓸꓸany argsʗp) {
-    var args = argsʗp.sslice();
+    var args = argsʗp;
 
     throw panic(fmt.Sprintf(f, args.ꓸꓸꓸ));
 }
@@ -38,7 +38,7 @@ public static ж<File> NewFile(io.Writer w) {
     return Ꮡ(new File(w: w));
 }
 
-public static void AddFunc(this ref File f, ж<Func> fn) {
+internal static void AddFunc⁔(/*this*/ ref File f, ж<Func> fn) {
     f.funcs = append(f.funcs, fn);
 }
 
@@ -47,7 +47,7 @@ partial struct fileConst {
     internal any data;
 }
 
-public static void AddConst(this ref File f, @string name, any data) {
+internal static void AddConst⁔(/*this*/ ref File f, @string name, any data) {
     // TODO: It would be nice if this were unified with "const" ops, but the
     // reason I added this was for []*Func consts, which would take an overhaul
     // to represent in "const" ops.
@@ -68,7 +68,7 @@ public static ж<Func> NewFunc(@string name) {
 
 // attach adds x to fn's op list. If x has any unattached arguments, this adds
 // those first (recursively).
-internal static void attach(this ж<Func> Ꮡfn, ж<op> Ꮡx) {
+internal static void attach⁔(/*this*/ ж<Func> Ꮡfn, ж<op> Ꮡx) {
     ref var fn = ref Ꮡfn.DerefOrNull();
     ref var x = ref Ꮡx.DerefOrNull();
 
@@ -89,14 +89,14 @@ internal static void attach(this ж<Func> Ꮡfn, ж<op> Ꮡx) {
 }
 
 public static T Arg<W, T>(ж<Func> Ꮡfn)
-    where W : Δwrap<T>
+    where W : wrap<T>
     where T : Word
 {
     ref var fn = ref Ꮡfn.DerefOrNull();
 
     ref var loc = ref heap<locReg>(new locReg(cls: regClassGP, reg: fn.nArgs), out var Ꮡloc);
     fn.nArgs++;
-    W x = GoZero<W>();
+    W x = builtin.GoZero<W>();
     var o = Ꮡ(new op(Δop: "arg", kind: x.kind(), c: loc));
     Ꮡfn.attach(o);
     return x.wrap(o);
@@ -115,7 +115,7 @@ public static void Return(params ꓸꓸꓸValue resultsʗp) {
 
 public partial struct op {
     internal @string Δop;
-    internal ж<Δkind> kind;
+    internal ж<kind> kind;
     internal slice<ж<op>> args;
     internal nint id;
     internal ж<Func> fn;
@@ -128,7 +128,7 @@ public partial struct op {
     internal @string name;
 }
 
-public static @string String(this ref op o) {
+internal static @string String⁔(/*this*/ ref op o) {
     return fmt.Sprintf("v%02d"u8, o.id);
 }
 
@@ -136,7 +136,7 @@ internal static ж<op> imm(any val) {
     return Ꮡ(new op(Δop: "imm", c: val));
 }
 
-internal static bool equalNoName(this ref op o, ж<op> Ꮡo2) {
+internal static bool equalNoName⁔(/*this*/ ref op o, ж<op> Ꮡo2) {
     ref var o2 = ref Ꮡo2.DerefOrNull();
 
     if (o.Δop != o2.Δop || !AreEqual(o.c, o2.c) || len(o.args) != len(o2.args)) {
@@ -150,7 +150,7 @@ internal static bool equalNoName(this ref op o, ж<op> Ꮡo2) {
     return true;
 }
 
-internal static void write(this ref op o, io.Writer w) {
+internal static void write⁔(/*this*/ ref op o, io.Writer w) {
     fmt.Fprintf(w, "v%02d = %s"u8, o.id, o.Δop);
     foreach (var (_, arg) in range(o.args)) {
         fmt.Fprintf(w, " v%02d"u8, arg.id);
@@ -167,7 +167,7 @@ internal static void write(this ref op o, io.Writer w) {
     fmt.Fprintf(w, "\n"u8);
 }
 
-internal static void write(this ref Func fn, io.Writer w) {
+internal static void write⁔(/*this*/ ref Func fn, io.Writer w) {
     fmt.Fprintf(w, "FUNC %s\n"u8, fn.name);
     foreach (var (_, op) in range(fn.ops)) {
         op.write(w);
@@ -186,7 +186,7 @@ private static readonly @string postAddLoadsˢᵇ = "post addLoads"u8;
 private static ref readonly @string postScheduleˢ => ref postScheduleˢᵇ;
 private static readonly @string postScheduleˢᵇ = "post schedule"u8;
 
-public static void Compile(this ж<File> Ꮡf) {
+internal static void Compile⁔(/*this*/ ж<File> Ꮡf) {
     ref var f = ref Ꮡf.DerefOrNull();
 
     // TODO: CSE constants across the whole file
@@ -202,7 +202,7 @@ public static void Compile(this ж<File> Ꮡf) {
         f.emitConst(c.name, c.data);
     }
 
-    void trace(ж<Func> fn, @string step) {
+    [GoFunc("(*File).Compile.func1")] void trace(ж<Func> fn, @string step) {
         if (!logCompile) {
             return;
         }
@@ -238,7 +238,7 @@ public static void Compile(this ж<File> Ꮡf) {
 }
 
 // cse performs common subexpression elimination.
-internal static bool cse(this ref Func fn) {
+internal static bool cse⁔(/*this*/ ref Func fn) {
     // Compute structural hashes
     var hashes = new map<ж<op>, uint64>();
     maphash.Hash h = new();
@@ -255,13 +255,14 @@ internal static bool cse(this ref Func fn) {
             binary.NativeEndian.PutUint64(bbuf[..], hashes[arg]);
             h.Write(bbuf[..]);
         }
-        hashes[op] = h.Sum64();
+        var evalᴛ1 = h.Sum64();
+        hashes[op] = evalᴛ1;
     }
 
     var canon = new map<uint64, slice<ж<op>>>();
     var canonʗ1 = canon;
     var hashesʗ1 = hashes;
-    ж<op> lookup(ж<op> o) {
+    [GoFunc("(*Func).cse.func1")] ж<op> lookup(ж<op> o) {
         var hash = hashesʗ1[o];
         foreach (var (_, o2) in range(canonʗ1[hash])) {
             if (o.equalNoName(o2)) {
@@ -287,11 +288,11 @@ internal static bool cse(this ref Func fn) {
 }
 
 // deadcode eliminates unused ops.
-internal static bool deadcode(this ref Func fn) {
+internal static bool deadcode⁔(/*this*/ ref Func fn) {
     var marks = new map<ж<op>, bool>();
     ref var mark = ref heap<Action<ж<op>>>(out var Ꮡmark);
     var marksʗ1 = marks;
-    mark = (ж<op> o) => {
+    mark = [GoFunc("(*Func).deadcode.func1")] (ж<op> o) => {
         if (marksʗ1[o]) {
             return;
         }
@@ -336,7 +337,7 @@ internal static bool deadcode(this ref Func fn) {
 }; }
 
 // addLoads inserts load ops for ops that can't take memory inputs directly.
-internal static void addLoads(this ж<Func> Ꮡfn) {
+internal static void addLoads⁔(/*this*/ ж<Func> Ꮡfn) {
     ref var fn = ref Ꮡfn.DerefOrNull();
 
     // A lot of operations can directly take memory locations. If there's only a
@@ -370,7 +371,7 @@ internal static void addLoads(this ж<Func> Ꮡfn) {
     }
 }
 
-internal static map<ж<op>, nint> opRefs(this ref Func fn) {
+internal static map<ж<op>, nint> opRefs⁔(/*this*/ ref Func fn) {
     var refs = new map<ж<op>, nint>();
     foreach (var (_, o1) in range(fn.ops)) {
         foreach (var (_, arg) in range(o1.args)) {
@@ -412,10 +413,10 @@ internal static ж<op> makeLoad(ж<op> Ꮡderef) {
 
 partial struct opHeap /*[]ж<op>*/;
 
-internal static nint Len(this opHeap h) { return len(h); }
-internal static void Swap(this opHeap h, nint i, nint j) { (h[i], h[j]) = (h[j], h[i]); }
-internal static bool Less(this opHeap h, nint i, nint j) {
-    nint priority(ж<op> o) {
+internal static nint Len⁔(/*this*/ opHeap h) { return len(h); }
+internal static void Swap⁔(/*this*/ opHeap h, nint i, nint j) { (h[i], h[j]) = (h[j], h[i]); }
+internal static bool Less⁔(/*this*/ opHeap h, nint i, nint j) {
+    [GoFunc("opHeap.Less.func1")] nint priority(ж<op> o) {
         if (o.Δop == "deref"u8 || o.Δop == "const"u8) {
             // Input to memory load
             return 1;
@@ -433,11 +434,11 @@ internal static bool Less(this opHeap h, nint i, nint j) {
     return h[i].id < h[j].id;
 }
 
-internal static void Push(this ref opHeap h, any x) {
+internal static void Push⁔(/*this*/ ref opHeap h, any x) {
     h = append(h, x._<ж<op>>());
 }
 
-internal static any Pop(this ref opHeap h) {
+internal static any Pop⁔(/*this*/ ref opHeap h) {
     var old = h;
     nint n = len(old);
     var x = old[n - 1];
@@ -452,7 +453,7 @@ private static readonly object afterˢ = (@string)"after:"u8;
 private static readonly object badScheduleˢ = (@string)"bad schedule"u8;
 
 // schedule ensures fn's ops are in dependency order.
-internal static void schedule(this ref Func fn) {
+internal static void schedule⁔(/*this*/ ref Func fn) {
     // TODO: This tends to generate a huge amount of register pressure, mostly
     // because it floats loads as early as possible and partly because it has no
     // concept of rematerialization and CSE can make rematerializable values
@@ -506,7 +507,7 @@ internal static void schedule(this ref Func fn) {
 private static ref readonly @string maskˢ => ref maskˢᵇ;
 private static readonly @string maskˢᵇ = ".mask"u8;
 
-internal static void emit(this ref Func fn, ж<File> Ꮡf, map<ж<op>, loc> locs) {
+internal static void emit⁔(/*this*/ ref Func fn, ж<File> Ꮡf, map<ж<op>, loc> locs) {
     ref var f = ref Ꮡf.DerefOrNull();
 
     var w = f.w;
@@ -573,7 +574,7 @@ internal static void emit(this ref Func fn, ж<File> Ꮡf, map<ж<op>, loc> locs
     fmt.Fprintf(w, "\n"u8);
 }
 
-internal static void emitConst(this ref File f, @string name, any data) {
+internal static void emitConst⁔(/*this*/ ref File f, @string name, any data) {
     switch (data.type()) {
     case slice<ж<Func>> dataΔ1: {
         fmt.Fprintf(f.w, "GLOBL %s(SB), RODATA, $%#x\n"u8, name, len(dataΔ1) * 8);
@@ -592,7 +593,8 @@ internal static void emitConst(this ref File f, @string name, any data) {
     // Assume it's a numeric slice or array
     var rv = reflect.ValueOf(data);
     nint sz = (nint)rv.Type().Elem().Size();
-    fmt.Fprintf(f.w, "GLOBL %s(SB), RODATA, $%#x\n"u8, name, rv.Len() * sz);
+    var evalᴛ1 = rv.Len();
+    fmt.Fprintf(f.w, "GLOBL %s(SB), RODATA, $%#x\n"u8, name, evalᴛ1 * sz);
     for (nint wi = 0; wi < sz * rv.Len() / 8; wi++) { // Iterate over words
         uint64 word = default;
         for (nint j = 0; j < 8 / sz; j++) { // Iterate over elements in this word

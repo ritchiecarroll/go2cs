@@ -28,7 +28,6 @@ using static go.@internal.trace.@internal.tracev1_package;
 
 // <ExportedTypeAliases>
 [assembly: GoDynamicTypeLift("7374727563747b4e616d6520737472696e673b206d696e56657273696f6e20696e7465726e616c2f74726163652f76657273696f6e2e56657273696f6e3b20537461636b20626f6f6c3b2041726773205b5d737472696e673b205341726773205b5d737472696e677d", "EventDescriptionsᴛ1")]
-[assembly: GoTypeAlias("STWReason", "ΔSTWReason")]
 // </ExportedTypeAliases>
 
 // As types are cast to interfaces in Go source code, the go2cs code converter
@@ -64,11 +63,13 @@ using static go.@internal.trace.@internal.tracev1_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("internal/trace/internal/tracev1/order.go", "order.cs", "AB9GAAgGlIKCgqSCgoKkgoKCAAgQgoKCqIKCgqSCgoKkgoKCpIKCgqSCgoK2griC5oKClIKmlJS0pILKgqaygqaigoKCgoKmooKCgpSCuKKCgoKClIKClIKUgpQ=")]
-[assembly: GoPositionMap("internal/trace/internal/tracev1/parser.go", "parser.cs", "AG7oAYKClIKUlKaCgqaCgpSCgpSCgqaCgoKmgoKCpgACFAAJBoKClOjSggASJoKCgoKClIKmgoKmgqaUlIKCgpSClILKgqYABxAAJU6igoKUgoKosoKCpoKCprimgqaCpoKmgoKUgoKCppSmgoKUgqaCgoKCgoIABR4AEAyipoKClJSmAAAQAAgEgoKUgoKClJSCgpSCgqaCgoKUuIIACxiClIKCgrjGgoKCppTcppS0tKSUgIKk3IIACxiCgoKUtIKClIKClIKUtpSolJKCgoKClIKUgqaCgoKmgoKmlIKUgoKClIKClLiCgoIADh64AAUQgoKCgpS4gsqUgoIACArI1oKClAAMGoKCppSUgpSCgpSCuIKClIKUgpSCgoKUgpSClIKClKaCpIK4lIKClIKmgoKUpoKCptyCpIKCgoKCgpSmgoLugoKmpqaCgoKUgoKCgpS4gqaUlIKClKaCgpSC3IK6koKClIKCgpSUgqaCgoKCgoKUgpSClIKClLiCgpSCuKaigoKUgpSClIKClKrSgoKUgoKUlIKClIKUlIK0grjGtIKUgoKUgoKUgoKCgoKCgoKUgqYACQyCgoKCgoKClKaUgrq0AA4SgpSCgoLIpoLKAA8M4rwAABqCgoKCgqSCgoKUgpSClKaClJSCgpSUtIKClIKUlLSClJS0gpS0goKUtIKClLSCgpSUtIKClJTYgoKmtIKClJS0goKUgpS0goKUgpS0goKAgqSClLaCgoKUgpSCgoKCgqaCpoK0goKAgqSCgpSCpoK0goKAgqSCgoKUgrSCgoKUgpSCgpSClIKCtoKCgIKklLSCgoCCpIKClIK0goKUgpS2goKAgqSCgoKUgrSCgpS2graCgoKCgoKCgoKmgpS4yMrMppaSgoKUgqaigoKUpoKCgoKClKqigoKUgoKUlJSCAEF6ADV4koLugoKUgqaCgoKUlIKClKY=", "180-182:1;354-362:1;380-382:1;1041-1053:1", "", "", "", "183:21,184:13")]
+[assembly: GoPositionMap("internal/trace/internal/tracev1/order.go", "order.cs", "AB9GAAgGlIKCgqSCgoKkgoKCAAgQgoKCqIKCgqSCgoKkgoKCpIKCgqSCgoK2griC5oKClIKmlJS0pILKgqaygqaigsKCgoKmooKCgpTCuKKCgoKClIKClIKUwpQ=")]
+[assembly: GoPositionMap("internal/trace/internal/tracev1/parser.go", "parser.cs", "AG7oAYKClIKUlKaCgqaCgpSCgpSCgqaCgoKmgoKCpgACFAAJBoKClOjSggASJoKCgoKClIKmgoKmgqaUlIKCgpSClILKgqYABxAAJU6igoKUgoKosoKCpoKCprimgqaCxoIACgaCgpSCgoKmlKaCgpSCpoKCgoKCggAFHgAQDKKmgoKUlKYAABAACASCgpSCgoKUlIKClIKCpoKCgpS4ggALGIKUgoKCuMaCgoKmlNymlLS0pJSAgqTcggALGIKCgpS0goKUgoKUgpS2lKiUkoKCgoKUgpSCpoKCgqaCgqaUgpSCgoKUgoKUuIKCggAOHrgABRCCgoKClLiCypSCggAICsjWgoKUAAwagoKmlJSClIKClIK4goKUgpSClIKCgpSClIKUgoKUpoKkgriUgoKUgqaCgpSmgoKm3IKkgoKCgoKClKaCgu6CgqampoKCgpSCgoKClLiCppSUgoKUpoKClILcgrqSgoKUgoKClJSCpoKCgoKCgpSClIKUgoKUuIKClIK4pqKCgpSClIKUgoKUqtKCgpSCgpSUgoKUgpSUgrSCuMa0gpSCgpSCgpSCgoKCgoKCgpSCpgAJDIKCgoKCgoKUppSCurQADhKClIKCgsimgsoADwzivAAAGoKCgoKCpIKCgpSClIKUpoKUlIKClJS0goKUgpSUtIKUlLSClLSCgpS0goKUtIKClJS0goKUlNiCgqa0goKUlLSCgpSClLSCgpSClLSCgoCCpIKUtoKCgpSClIKCgoKCpoKmgrSCgoCCpIKClIKmgrSCgoCCpIKCgpSCtIKCgpSClIKClIKUgoK2goKAgqSUtIKCgIKkgoKUgrSCgpSClLaCgoCCpIKCgpSCtIKClLaCtoKCgoKCgoKCgqaClLjIysymlpKCgpSCpqKCgpSmgoKCgoKUqqKCgpSCgpSUlIIAQXoANXiSgu6CgpSCpoKCgpSUgoKUpg==", "180-182:1;354-362:1;380-382:1;1041-1053:1", "", "", "", "183:55,184:13")]
 // </GoSourcePositionMaps>
 
 namespace go.@internal.trace.@internal;
+
+using static go.@internal.trace.@internal.tracev1_package;
 
 [GoPackage("tracev1")]
 public static partial class tracev1_package
@@ -95,9 +96,9 @@ public static partial class tracev1_package
     public partial struct EventType {}
     public partial struct Events {}
     public partial struct Frame {}
+    public partial struct STWReason {}
     public partial struct Timestamp {}
     public partial struct Trace {}
-    public partial struct ΔSTWReason {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import
@@ -118,3 +119,66 @@ public static partial class tracev1_package
     [GoInit] internal static void initᴛᴛimportꓸsort() => builtin.initPackage(typeof(sort_package));
     // </ImportInitializers>
 }
+
+// A Go method is an extension method on its receiver type. The methods of one type are
+// in a class of their own beside the package class, so that a method and a package-level
+// type, constant or variable can share a name as they do in Go. Each class is declared
+// below with the type it holds the methods of; its blocks are in the converted sources,
+// in Go's declaration order.
+
+// <MethodHolders>
+[GoMethodHost(typeof(tracev1_package.Event)), global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)] public static partial class tracev1ᴛEvent;
+[GoMethodHost(typeof(tracev1_package.Events)), global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)] public static partial class tracev1ᴛEvents;
+[GoMethodHost(typeof(tracev1_package.Trace)), global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)] public static partial class tracev1ᴛTrace;
+[GoMethodHost(typeof(tracev1_package.orderEventList)), global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)] public static partial class tracev1ᴛorderEventList;
+[GoMethodHost(typeof(tracev1_package.parser)), global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)] public static partial class tracev1ᴛparser;
+[GoMethodHost(typeof(tracev1_package.rawEvent)), global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)] public static partial class tracev1ᴛrawEvent;
+// </MethodHolders>
+
+// A Go method's body sits in its package class beside its type, named with a trailing U+2054 (`String⁔`),
+// which no Go identifier can spell. The Go-named extension method its holder declares is a one-line
+// forwarder to that body: every call, interface and method set reads the forwarder, and the runtime names
+// the body's frame as the Go method.
+// <MethodForwarders>
+partial class tracev1ᴛEvent {
+    [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining), global::System.Diagnostics.StackTraceHidden, global::System.Diagnostics.DebuggerStepThrough] public static @string String(this ref Event ev) => tracev1_package.String⁔(ref ev);
+}
+partial class tracev1ᴛEvents {
+    [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining), global::System.Diagnostics.StackTraceHidden, global::System.Diagnostics.DebuggerStepThrough] internal static ж<Event> grow(this ref Events l) => tracev1_package.grow⁔(ref l);
+    [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining), global::System.Diagnostics.StackTraceHidden, global::System.Diagnostics.DebuggerStepThrough] internal static ж<Event> append(this ref Events l, Event v) => tracev1_package.append⁔(ref l, v);
+    [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining), global::System.Diagnostics.StackTraceHidden, global::System.Diagnostics.DebuggerStepThrough] public static ж<Event> Ptr(this ref Events l, nint i) => tracev1_package.Ptr⁔(ref l, i);
+    [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining), global::System.Diagnostics.StackTraceHidden, global::System.Diagnostics.DebuggerStepThrough] internal static (nint, nint) index(this ref Events l, nint i) => tracev1_package.index⁔(ref l, i);
+    [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining), global::System.Diagnostics.StackTraceHidden, global::System.Diagnostics.DebuggerStepThrough] public static nint Len(this ref Events l) => tracev1_package.Len⁔(ref l);
+    [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining), global::System.Diagnostics.StackTraceHidden, global::System.Diagnostics.DebuggerStepThrough] public static bool Less(this ref Events l, nint i, nint j) => tracev1_package.Less⁔(ref l, i, j);
+    [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining), global::System.Diagnostics.StackTraceHidden, global::System.Diagnostics.DebuggerStepThrough] public static void Swap(this ref Events l, nint i, nint j) => tracev1_package.Swap⁔(ref l, i, j);
+    [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining), global::System.Diagnostics.StackTraceHidden, global::System.Diagnostics.DebuggerStepThrough] public static (ж<Event>, bool) Pop(this ref Events l) => tracev1_package.Pop⁔(ref l);
+    [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining), global::System.Diagnostics.StackTraceHidden, global::System.Diagnostics.DebuggerStepThrough] public static (ж<Event>, bool) Peek(this ref Events l) => tracev1_package.Peek⁔(ref l);
+    [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining), global::System.Diagnostics.StackTraceHidden, global::System.Diagnostics.DebuggerStepThrough] public static Action<Func<ж<Event>, bool>> All(this ж<Events> Ꮡl) => tracev1_package.All⁔(Ꮡl);
+}
+partial class tracev1ᴛTrace {
+    [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining), global::System.Diagnostics.StackTraceHidden, global::System.Diagnostics.DebuggerStepThrough] public static STWReason STWReason(this ref Trace tr, uint64 kindID) => tracev1_package.STWReason⁔(ref tr, kindID);
+}
+partial class tracev1ᴛorderEventList {
+    [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining), global::System.Diagnostics.StackTraceHidden, global::System.Diagnostics.DebuggerStepThrough] internal static bool Less(this ref orderEventList l, nint i, nint j) => tracev1_package.Less⁔(ref l, i, j);
+    [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining), global::System.Diagnostics.StackTraceHidden, global::System.Diagnostics.DebuggerStepThrough] internal static void Push(this ж<orderEventList> Ꮡh, orderEvent x) => tracev1_package.Push⁔(Ꮡh, x);
+    [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining), global::System.Diagnostics.StackTraceHidden, global::System.Diagnostics.DebuggerStepThrough] internal static orderEvent Pop(this ж<orderEventList> Ꮡh) => tracev1_package.Pop⁔(Ꮡh);
+}
+partial class tracev1ᴛparser {
+    [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining), global::System.Diagnostics.StackTraceHidden, global::System.Diagnostics.DebuggerStepThrough] internal static bool discard(this ref parser p, uint64 n) => tracev1_package.discard⁔(ref p, n);
+    [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining), global::System.Diagnostics.StackTraceHidden, global::System.Diagnostics.DebuggerStepThrough] internal static (Trace, error) parse(this ж<parser> Ꮡp) => tracev1_package.parse⁔(Ꮡp);
+    [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining), global::System.Diagnostics.StackTraceHidden, global::System.Diagnostics.DebuggerStepThrough] internal static (Events, error) parseEventBatches(this ref parser p) => tracev1_package.parseEventBatches⁔(ref p);
+    [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining), global::System.Diagnostics.StackTraceHidden, global::System.Diagnostics.DebuggerStepThrough] internal static error collectBatchesAndCPUSamples(this ref parser p) => tracev1_package.collectBatchesAndCPUSamples⁔(ref p);
+    [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining), global::System.Diagnostics.StackTraceHidden, global::System.Diagnostics.DebuggerStepThrough] internal static (byte, bool) readByte(this ref parser p) => tracev1_package.readByte⁔(ref p);
+    [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining), global::System.Diagnostics.StackTraceHidden, global::System.Diagnostics.DebuggerStepThrough] internal static (slice<byte>, error) readFull(this ref parser p, nint n) => tracev1_package.readFull⁔(ref p, n);
+    [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining), global::System.Diagnostics.StackTraceHidden, global::System.Diagnostics.DebuggerStepThrough] internal static error readRawEvent(this ref parser p, nuint flags, ж<rawEvent> Ꮡev) => tracev1_package.readRawEvent⁔(ref p, flags, Ꮡev);
+    [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining), global::System.Diagnostics.StackTraceHidden, global::System.Diagnostics.DebuggerStepThrough] internal static (slice<Event>, error) loadBatch(this ref parser p, int32 pid, slice<Event> events) => tracev1_package.loadBatch⁔(ref p, pid, events);
+    [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining), global::System.Diagnostics.StackTraceHidden, global::System.Diagnostics.DebuggerStepThrough] internal static (@string s, error err) readStr(this ref parser p) => tracev1_package.readStr⁔(ref p);
+    [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining), global::System.Diagnostics.StackTraceHidden, global::System.Diagnostics.DebuggerStepThrough] internal static error parseEvent(this ref parser p, ж<rawEvent> Ꮡraw, ж<Event> Ꮡev) => tracev1_package.parseEvent⁔(ref p, Ꮡraw, Ꮡev);
+    [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining), global::System.Diagnostics.StackTraceHidden, global::System.Diagnostics.DebuggerStepThrough] internal static error postProcessTrace(this ж<parser> Ꮡp, Events events) => tracev1_package.postProcessTrace⁔(Ꮡp, events);
+    [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining), global::System.Diagnostics.StackTraceHidden, global::System.Diagnostics.DebuggerStepThrough] internal static (uint64, error) readVal(this ref parser p) => tracev1_package.readVal⁔(ref p);
+    [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining), global::System.Diagnostics.StackTraceHidden, global::System.Diagnostics.DebuggerStepThrough] internal static slice<uint64> allocateStack(this ref parser p, uint64 size) => tracev1_package.allocateStack⁔(ref p, size);
+}
+partial class tracev1ᴛrawEvent {
+    [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining), global::System.Diagnostics.StackTraceHidden, global::System.Diagnostics.DebuggerStepThrough] internal static nint argNum(this ref rawEvent raw) => tracev1_package.argNum⁔(ref raw);
+}
+// </MethodForwarders>

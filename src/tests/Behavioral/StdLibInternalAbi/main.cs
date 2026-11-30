@@ -4,8 +4,8 @@ using fmt = fmt_package;
 
 partial class main_package {
 
-internal static void Main() {
-    ΔKind kind = default;
+internal static void main() {
+    Kind kind = default;
     kind = Slice;
     fmt.Printf("kind = %s\n"u8, kind.String());
 

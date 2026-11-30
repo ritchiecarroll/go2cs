@@ -75,7 +75,7 @@ internal static (float64 f, nint n, bool ok) special(@string s) {
     return (0D, 0, false);
 }
 
-internal static bool /*ok*/ set(this ref @decimal b, @string s) {
+internal static bool /*ok*/ set⁔(/*this*/ ref @decimal b, @string s) {
     bool ok = default;
 
     nint i = 0;
@@ -350,7 +350,7 @@ break_loop:;
 // decimal power of ten to binary power of two.
 internal static slice<nint> powtab = [1, 3, 6, 9, 13, 16, 19, 23, 26];
 
-internal static (uint64 b, bool overflow) floatBits(this ж<@decimal> Ꮡd, ж<floatInfo> Ꮡflt) {
+internal static (uint64 b, bool overflow) floatBits⁔(/*this*/ ж<@decimal> Ꮡd, ж<floatInfo> Ꮡflt) {
     bool overflow = default;
     ref var d = ref Ꮡd.DerefOrNull();
     ref var flt = ref Ꮡflt.DerefOrNull();

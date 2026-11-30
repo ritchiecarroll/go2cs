@@ -136,7 +136,7 @@ public static Attr AttrDeleted => 0x8A;
 public static Attr AttrDefaulted => 0x8B;
 public static Attr AttrLoclistsBase => 0x8C;
 
-public static @string GoString(this Attr a) {
+internal static @string GoString⁔(/*this*/ Attr a) {
     var (str, ok) = _Attr_map[a, ꟷ]; if (ok) {
         return "dwarf.Attr"u8 + str;
     }
@@ -275,7 +275,7 @@ public static Tag TagCallSiteParameter => 0x49;
 public static Tag TagSkeletonUnit => 0x4A;
 public static Tag TagImmutableType => 0x4B;
 
-public static @string GoString(this Tag t) {
+internal static @string GoString⁔(/*this*/ Tag t) {
     if (t <= TagTemplateAlias) {
         return "dwarf.Tag"u8 + t.String();
     }

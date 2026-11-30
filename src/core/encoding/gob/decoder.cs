@@ -30,7 +30,7 @@ partial struct Decoder {
     internal io.Reader r;                                                  // source of the data
     internal decBuffer buf;                                                // buffer for more efficient i/o from r
     internal map<typeId, ж<wireType>> wireType;                            // map from remote ID to local description
-    internal map<reflectꓸType, map<typeId, ж<ж<decEngine>>>> decoderCache; // cache of compiled engines
+    internal map<reflect.Type, map<typeId, ж<ж<decEngine>>>> decoderCache; // cache of compiled engines
     internal map<typeId, ж<ж<decEngine>>> ignorerCache;                    // ditto for ignored objects
     internal ж<decoderState> freeList;                                     // list of free decoderStates; avoids reallocation
     internal slice<byte> countBuf;                                         // used for decoding integers while parsing messages
@@ -50,7 +50,7 @@ public static ж<Decoder> NewDecoder(io.Reader r) {
     }
     dec.r = r;
     dec.wireType = new map<typeId, ж<wireType>>();
-    dec.decoderCache = new map<reflectꓸType, map<typeId, ж<ж<decEngine>>>>();
+    dec.decoderCache = new map<reflect.Type, map<typeId, ж<ж<decEngine>>>>();
     dec.ignorerCache = new map<typeId, ж<ж<decEngine>>>();
     dec.countBuf = new slice<byte>(9); // counts may be uint64s (unlikely!), require 9 bytes
 
@@ -62,7 +62,7 @@ internal static ref readonly @string gobDuplicateTypeReceivedˢ => ref gobDuplic
 private static readonly @string gobDuplicateTypeReceivedˢᵇ = "gob: duplicate type received"u8;
 
 // recvType loads the definition of a type.
-internal static void recvType(this ж<Decoder> Ꮡdec, typeId id) {
+internal static void recvType⁔(/*this*/ ж<Decoder> Ꮡdec, typeId id) {
     ref var dec = ref Ꮡdec.DerefOrNull();
 
     // Have we already seen this type? That's an error
@@ -73,7 +73,8 @@ internal static void recvType(this ж<Decoder> Ꮡdec, typeId id) {
 
     // Type:
     var wire = @new<wireType>();
-    Ꮡdec.decodeValue(tWireType, reflect.ValueOf(wire.OrTypedNil()));
+    var evalᴛ1 = reflect.ValueOf(wire.OrTypedNil());
+    Ꮡdec.decodeValue(tWireType, evalᴛ1);
     if (dec.err != nil) {
         return;
     }
@@ -85,7 +86,7 @@ internal static error errBadCount = errors.New("invalid message length");
 
 // recvMessage reads the next count-delimited item from the input. It is the converse
 // of Encoder.writeMessage. It returns false on EOF or other error reading the message.
-internal static bool recvMessage(this ref Decoder dec) {
+internal static bool recvMessage⁔(/*this*/ ref Decoder dec) {
     // Read a count.
     var (nbytes, _, err) = decodeUintReader(dec.r, dec.countBuf);
     if (err != nil) {
@@ -101,7 +102,7 @@ internal static bool recvMessage(this ref Decoder dec) {
 }
 
 // readMessage reads the next nbytes bytes from the input.
-internal static void readMessage(this ref Decoder dec, nint nbytes) {
+internal static void readMessage⁔(/*this*/ ref Decoder dec, nint nbytes) {
     if (dec.buf.Len() != 0) {
         // The buffer should always be empty now.
         throw panic("non-empty decoder buffer");
@@ -124,7 +125,7 @@ internal static int64 toInt(uint64 x) {
     return i;
 }
 
-internal static int64 nextInt(this ж<Decoder> Ꮡdec) {
+internal static int64 nextInt⁔(/*this*/ ж<Decoder> Ꮡdec) {
     ref var dec = ref Ꮡdec.DerefOrNull();
 
     var (n, _, err) = decodeUintReader(new decBufferжReader(Ꮡdec.Ꮡbuf), dec.countBuf);
@@ -134,7 +135,7 @@ internal static int64 nextInt(this ж<Decoder> Ꮡdec) {
     return toInt(n);
 }
 
-internal static uint64 nextUint(this ж<Decoder> Ꮡdec) {
+internal static uint64 nextUint⁔(/*this*/ ж<Decoder> Ꮡdec) {
     ref var dec = ref Ꮡdec.DerefOrNull();
 
     var (n, _, err) = decodeUintReader(new decBufferжReader(Ꮡdec.Ꮡbuf), dec.countBuf);
@@ -157,7 +158,7 @@ private static readonly @string extraDataInBufferˢᵇ = "extra data in buffer"u
 // EOF.  Upon return, the remainder of dec.buf is the value to be
 // decoded. If this is an interface value, it can be ignored by
 // resetting that buffer.
-internal static typeId decodeTypeSequence(this ж<Decoder> Ꮡdec, bool isInterface) {
+internal static typeId decodeTypeSequence⁔(/*this*/ ж<Decoder> Ꮡdec, bool isInterface) {
     ref var dec = ref Ꮡdec.DerefOrNull();
 
     var firstMessage = true;
@@ -212,16 +213,16 @@ private static readonly @string gobAttemptToDecodeIntoAˢᵇ = "gob: attempt to 
 // correct type for the next data item received.
 // If the input is at EOF, Decode returns [io.EOF] and
 // does not modify e.
-public static error Decode(this ж<Decoder> Ꮡdec, any e) {
+internal static error Decode⁔(/*this*/ ж<Decoder> Ꮡdec, any e) {
     ref var dec = ref Ꮡdec.DerefOrNull();
 
     if (e == nil) {
-        return Ꮡdec.DecodeValue(new reflectꓸValue());
+        return Ꮡdec.DecodeValue(new reflect.Value());
     }
     var value = reflect.ValueOf(e);
     // If e represents a value as opposed to a pointer, the answer won't
     // get back to the caller. Make sure it's a pointer.
-    if (value.Kind() != reflect.ΔPointer) {
+    if (value.Kind() != reflect.Pointer) {
         dec.err = errors.New(gobAttemptToDecodeIntoAˢ);
         return dec.err;
     }
@@ -238,14 +239,14 @@ private static readonly @string gobDecodeValueOfˢᵇ = "gob: DecodeValue of una
 // a non-nil pointer to data or be an assignable reflect.Value (v.CanSet())
 // If the input is at EOF, DecodeValue returns [io.EOF] and
 // does not modify v.
-public static error DecodeValue(this ж<Decoder> Ꮡdec, reflectꓸValue v) {
+internal static error DecodeValue⁔(/*this*/ ж<Decoder> Ꮡdec, reflect.Value v) {
     GoFrame ᒐ = default;
     bool ᒐd1 = false;
     try {
         ref var dec = ref Ꮡdec.DerefOrNull();
 
         if (v.IsValid()) {
-            if (v.Kind() == reflect.ΔPointer && !v.IsNil()) {
+            if (v.Kind() == reflect.Pointer && !v.IsNil()) {
                 // That's okay, we'll store through the pointer.
             } else if (!v.CanSet()) {
                 return errors.New(gobDecodeValueOfˢ);

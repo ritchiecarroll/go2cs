@@ -75,7 +75,7 @@ internal static ref readonly @string badWriteBarrierBufferˢ => ref badWriteBarr
 private static readonly @string badWriteBarrierBufferˢᵇ = "bad write barrier buffer bounds"u8;
 
 // reset empties b by resetting its next and end pointers.
-internal static void reset(this ref wbBuf b) {
+internal static void reset⁔(/*this*/ ref wbBuf b) {
     var start = (uintptr)@unsafe.Pointer.FromBox(Ꮡ(b.buf, 0));
     b.next = start;
     if (testSmallBuf) {
@@ -97,12 +97,12 @@ internal static void reset(this ref wbBuf b) {
 // This must be nosplit because it's called by wbBufFlush.
 //
 //go:nosplit
-internal static void discard(this ref wbBuf b) {
+internal static void discard⁔(/*this*/ ref wbBuf b) {
     b.next = (uintptr)@unsafe.Pointer.FromBox(Ꮡ(b.buf, 0));
 }
 
 // empty reports whether b contains no pointers.
-internal static bool empty(this ref wbBuf b) {
+internal static bool empty⁔(/*this*/ ref wbBuf b) {
     return b.next == (uintptr)@unsafe.Pointer.FromBox(Ꮡ(b.buf, 0));
 }
 
@@ -128,24 +128,24 @@ internal static bool empty(this ref wbBuf b) {
 //
 //go:nowritebarrierrec
 //go:nosplit
-internal static ж<array<uintptr>> get1(this ref wbBuf b) {
+internal static ж<array<uintptr>> get1⁔(/*this*/ ref wbBuf b) {
     if (b.next + (uintptr)goarch.PtrSize > b.end) {
         wbBufFlush();
     }
-    var Δp = (ж<array<uintptr>>)(uintptr)((@unsafe.Pointer)b.next);
+    var p = @unsafe.Pointer.ToArray<uintptr>((@unsafe.Pointer)b.next, 1);
     b.next += goarch.PtrSize;
-    return Δp;
+    return p;
 }
 
 //go:nowritebarrierrec
 //go:nosplit
-internal static ж<array<uintptr>> get2(this ref wbBuf b) {
+internal static ж<array<uintptr>> get2⁔(/*this*/ ref wbBuf b) {
     if (b.next + (uintptr)(2 * goarch.PtrSize) > b.end) {
         wbBufFlush();
     }
-    var Δp = (ж<array<uintptr>>)(uintptr)((@unsafe.Pointer)b.next);
+    var p = @unsafe.Pointer.ToArray<uintptr>((@unsafe.Pointer)b.next, 2);
     b.next += 2 * goarch.PtrSize;
-    return Δp;
+    return p;
 }
 
 // wbBufFlush flushes the current P's write barrier buffer to the GC
@@ -171,13 +171,13 @@ internal static void wbBufFlush() {
         // We're going down. Not much point in write barriers
         // and this way we can allow write barriers in the
         // panic path.
-        (~(~getg()).m).p.ptr().of(runtime_package.Δp.ᏑwbBuf).discard();
+        (~(~getg()).m).p.ptr().of(p.ᏑwbBuf).discard();
         return;
     }
 
     // Switch to the system stack so we don't have to worry about
     // safe points.
-    systemstack(() => {
+    systemstack([GoFunc("wbBufFlush.func1")] () => {
         wbBufFlush1((~(~getg()).m).p.ptr());
     });
 }
@@ -192,11 +192,11 @@ internal static void wbBufFlush() {
 //
 //go:nowritebarrierrec
 //go:systemstack
-internal static void wbBufFlush1(ж<Δp> Ꮡpp) {
+internal static void wbBufFlush1(ж<p> Ꮡpp) {
     ref var pp = ref Ꮡpp.DerefOrNull();
 
     // Get the buffered pointers.
-    var start = (uintptr)@unsafe.Pointer.FromBox(Ꮡpp.of(runtime_package.Δp.ᏑwbBuf).at(wbBuf.Ꮡbuf, 0));
+    var start = (uintptr)@unsafe.Pointer.FromBox(Ꮡpp.of(p.ᏑwbBuf).at(wbBuf.Ꮡbuf, 0));
     var n = (pp.wbBuf.next - start) / /* unsafe.Sizeof(pp.wbBuf.buf[0]) */ (uintptr)8;
     var ptrs = pp.wbBuf.buf.slice(0, (nint)(n));
 
@@ -227,7 +227,7 @@ internal static void wbBufFlush1(ж<Δp> Ꮡpp) {
     // could track whether any un-shaded goroutine has used the
     // buffer, or just track globally whether there are any
     // un-shaded stacks and flush after each stack scan.
-    var gcw = Ꮡpp.of(runtime_package.Δp.Ꮡgcw);
+    var gcw = Ꮡpp.of(p.Ꮡgcw);
     nint pos = 0;
     foreach (var (_, ptr) in range(ptrs)) {
         if (ptr < minLegalPointer) {

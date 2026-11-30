@@ -16,7 +16,20 @@ import (
 	"strings"
 )
 
-func (v *Visitor) visitSelectStmt(selectStmt *ast.SelectStmt) {
+// visitSelectStmt wraps the core emission with the labeled-statement break target, as
+// visitSwitchStmt does: a LABELED select's `break Label` statements emit `goto break_Label`, so the
+// label must be declared after the select (CS0159 without it).
+func (v *Visitor) visitSelectStmt(selectStmt *ast.SelectStmt, target LabeledStmtContext) {
+	v.visitSelectStmtCore(selectStmt, target.label)
+
+	if len(target.label) > 0 {
+		v.outputBuilder.WriteString(v.newline)
+		v.writeOutput("%s:;", getBreakLabelName(target.label))
+	}
+}
+
+// label names the select's own label, if any, for the terminating-clause test.
+func (v *Visitor) visitSelectStmtCore(selectStmt *ast.SelectStmt, label string) {
 	v.noteClauseSpans(selectStmt.Body)
 
 	var comClauses []*ast.CommClause
@@ -127,10 +140,14 @@ func (v *Visitor) visitSelectStmt(selectStmt *ast.SelectStmt) {
 		v.hoistedDecls = hoistBuf
 
 		if sendStmt, ok := comClause.Comm.(*ast.SendStmt); ok {
+			// Go reads the case's channel and value after the calls in them (operandOrder.go).
+			endOperandOrder := v.beginOperandOrder(nil, false, sendStmt.Chan, sendStmt.Value)
+
 			chanOperand := v.convExpr(sendStmt.Chan, nil)
 			flushHoist(hoistBuf)
 
 			sendValue := v.convSendValueExpr(sendStmt)
+			endOperandOrder()
 
 			if hoistBuf.Len() > 0 {
 				chanTemp := getGlobalTempVarName("sel")
@@ -140,7 +157,7 @@ func (v *Visitor) visitSelectStmt(selectStmt *ast.SelectStmt) {
 				flushHoist(hoistBuf)
 			}
 
-			hoisted = v.sendRegistration(chanOperand, sendValue)
+			hoisted = v.sendRegistration(chanOperand, sendValue, v.chanOperatorSpelling(sendStmt.Chan))
 		} else {
 			var chanExpr ast.Expr
 
@@ -164,7 +181,15 @@ func (v *Visitor) visitSelectStmt(selectStmt *ast.SelectStmt) {
 			flushHoist(hoistBuf)
 		}
 
+		// A case whose channel is one plain identifier names its temp after that channel (`var quitᴛ1 = quit;`,
+		// `var cᴛ1 = c.ᐸꟷ(x, ꓸꓸꓸ);`), as a switch tag's temp does (switchTagTempPrefix). The "sel" name stays taken,
+		// so later temps keep their numbers.
 		tempName := getGlobalTempVarName("sel")
+
+		if prefix := switchTagTempPrefix(selectCaseChannel(comClause), v.info); prefix != "" {
+			tempName = v.getTempVarName(prefix)
+		}
+
 		caseTemps[i] = tempName
 
 		v.outputBuilder.WriteString(v.newline)
@@ -185,7 +210,7 @@ func (v *Visitor) visitSelectStmt(selectStmt *ast.SelectStmt) {
 	// receive cases keep their `when ch.ꟷᐳ(out v):` guard, which consumes the committed value
 	// from the runtime's per-thread pending slot.
 	if hasDefault {
-		v.outputBuilder.WriteString("trySelect(")
+		v.outputBuilder.WriteString("builtin.trySelect(")
 	} else {
 		v.outputBuilder.WriteString("select(")
 	}
@@ -216,7 +241,7 @@ func (v *Visitor) visitSelectStmt(selectStmt *ast.SelectStmt) {
 					if unaryExpr, ok := rhs.(*ast.UnaryExpr); ok {
 						if unaryExpr.Op == token.ARROW {
 
-							if v.options.useChannelOperators {
+							if v.chanOperatorSpelling(unaryExpr.X) {
 								v.outputBuilder.WriteString(ChannelLeftOp)
 								// A NAMED channel operand names the element type explicitly —
 								// generic inference cannot see through the wrapper
@@ -247,7 +272,7 @@ func (v *Visitor) visitSelectStmt(selectStmt *ast.SelectStmt) {
 			} else if exprStmt, ok := comClause.Comm.(*ast.ExprStmt); ok {
 				if unaryExpr, ok := exprStmt.X.(*ast.UnaryExpr); ok {
 					if unaryExpr.Op == token.ARROW {
-						if v.options.useChannelOperators {
+						if v.chanOperatorSpelling(unaryExpr.X) {
 							v.outputBuilder.WriteString(ChannelLeftOp)
 							// A NAMED channel operand names the element type explicitly —
 							// generic inference cannot see through the wrapper
@@ -268,7 +293,7 @@ func (v *Visitor) visitSelectStmt(selectStmt *ast.SelectStmt) {
 			}
 
 			if !handled {
-				v.showWarning("%s", "@visitSelectStmt - unexpected Stmt type \"" + v.getPrintedNode(comClause.Comm) + "\" encountered in SelectStmt")
+				v.showWarning("%s", "@visitSelectStmt - unexpected Stmt type \""+v.getPrintedNode(comClause.Comm)+"\" encountered in SelectStmt")
 			}
 		}
 	}
@@ -316,7 +341,7 @@ func (v *Visitor) visitSelectStmt(selectStmt *ast.SelectStmt) {
 								v.outputBuilder.WriteString(caseTemps[i])
 								v.outputBuilder.WriteRune('.')
 
-								if v.options.useChannelOperators {
+								if v.chanOperatorSpelling(unaryExpr.X) {
 									v.outputBuilder.WriteString(ChannelRightOp)
 								} else {
 									v.outputBuilder.WriteString("Received")
@@ -334,11 +359,27 @@ func (v *Visitor) visitSelectStmt(selectStmt *ast.SelectStmt) {
 									}
 								}
 
-								boundName, boxDecl := v.selectCommBinding(lhs, assignStmt.Tok == token.DEFINE)
-								v.outputBuilder.WriteString(boundName)
+								var boundName, boxDecl string
 
-								if boxDecl != "" {
-									commBoxDecls = append(commBoxDecls, boxDecl)
+								if v.valueAssignInPlace(assignStmt, lhs) {
+									// An existing location that owns array storage (P5's C5): receive into a temporary and
+									// take it in place first in the clause body, so what was taken from the location before
+									// the select still names it.
+									lhsType := v.info.TypeOf(lhs)
+									temp := v.getTempVarName(valueAssignTempRoot(lhs))
+									starContext := DefaultStarExprContext()
+									starContext.inLhsAssign = true
+									target := valueAssignTarget(lhs, lhsType, v.convExpr(lhs, []ExprContext{starContext}))
+
+									v.outputBuilder.WriteString("var " + temp)
+									commBoxDecls = append(commBoxDecls, fmt.Sprintf("%s.%s(%s);", target, valueAssignMethod(lhsType), temp))
+								} else {
+									boundName, boxDecl = v.selectCommBinding(lhs, assignStmt.Tok == token.DEFINE)
+									v.outputBuilder.WriteString(boundName)
+
+									if boxDecl != "" {
+										commBoxDecls = append(commBoxDecls, boxDecl)
+									}
 								}
 
 								if lhsCount == 2 {
@@ -378,7 +419,7 @@ func (v *Visitor) visitSelectStmt(selectStmt *ast.SelectStmt) {
 							v.outputBuilder.WriteString(caseTemps[i])
 							v.outputBuilder.WriteRune('.')
 
-							if v.options.useChannelOperators {
+							if v.chanOperatorSpelling(unaryExpr.X) {
 								v.outputBuilder.WriteString(ChannelRightOp)
 							} else {
 								v.outputBuilder.WriteString("Received")
@@ -419,14 +460,15 @@ func (v *Visitor) visitSelectStmt(selectStmt *ast.SelectStmt) {
 	// function ending in it fails CS0161 even though Go's spec makes such a select (every comm
 	// clause terminating, no select-level break) a terminating statement. Mirror visitSwitchStmt's
 	// guarded-terminal-default emission: an unreachable trailing `return default;`. A clause that
-	// can fall OUT (a select-targeting `break`, or a non-terminating body) disqualifies — the
+	// can fall OUT (a select-targeting `break`, bare or labeled, or a non-terminating body) disqualifies — the
 	// trailing return would be reachable and silently return the zero value. Skip in
 	// namedReturnDefer mode (void wrapper — a value return is CS8030, and none is needed).
 	if !hasDefault && !v.namedReturnDeferMode && v.currentReturnSignature != nil && v.currentReturnSignature.Results().Len() > 0 {
 		allClausesTerminal := true
 
 		for _, comClause := range comClauses {
-			if caseBodyHasSwitchBreak(comClause.Body) || !isTerminatingStmtList(comClause.Body, v.info) {
+			if caseBodyHasSwitchBreak(comClause.Body) || hasBreakList(comClause.Body, strings.TrimPrefix(label, "@"), false) ||
+				!isTerminatingStmtList(comClause.Body, v.info) {
 				allClausesTerminal = false
 				break
 			}
@@ -446,13 +488,13 @@ func (v *Visitor) visitSelectStmt(selectStmt *ast.SelectStmt) {
 // order, and the value expression keeps its original argument position so every implicit conversion
 // convSendValueExpr relies on the `in T` parameter to apply survives untouched. The caller converts
 // both operands (channel first) so any pre-statement they spill is placed before the registration.
-func (v *Visitor) sendRegistration(chanOperand string, sendValue string) string {
+func (v *Visitor) sendRegistration(chanOperand string, sendValue string, operators bool) string {
 	var reg strings.Builder
 
 	reg.WriteString(chanOperand)
 	reg.WriteRune('.')
 
-	if v.options.useChannelOperators {
+	if operators {
 		reg.WriteString(ChannelLeftOp)
 	} else {
 		reg.WriteString("Sending")
@@ -461,7 +503,7 @@ func (v *Visitor) sendRegistration(chanOperand string, sendValue string) string 
 	reg.WriteRune('(')
 	reg.WriteString(sendValue)
 
-	if v.options.useChannelOperators {
+	if operators {
 		reg.WriteString(", ")
 		reg.WriteString(EllipsisOperator)
 	}
@@ -499,4 +541,25 @@ func (v *Visitor) selectCommBinding(lhs ast.Expr, isDefine bool) (boundName stri
 	}
 
 	return v.convExpr(lhs, nil), ""
+}
+
+// selectCaseChannel returns the channel expression of a select case: the send statement's channel, or the operand of
+// the receive in `<-ch`, `v := <-ch` or `v, ok = <-ch`; nil for the default case.
+func selectCaseChannel(comClause *ast.CommClause) ast.Expr {
+	switch comm := comClause.Comm.(type) {
+	case *ast.SendStmt:
+		return comm.Chan
+	case *ast.AssignStmt:
+		if len(comm.Rhs) == 1 {
+			if unaryExpr, ok := comm.Rhs[0].(*ast.UnaryExpr); ok && unaryExpr.Op == token.ARROW {
+				return unaryExpr.X
+			}
+		}
+	case *ast.ExprStmt:
+		if unaryExpr, ok := comm.X.(*ast.UnaryExpr); ok && unaryExpr.Op == token.ARROW {
+			return unaryExpr.X
+		}
+	}
+
+	return nil
 }

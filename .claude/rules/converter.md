@@ -49,6 +49,12 @@ Entry `src/go2cs/main.go`; stdlib driver `stdLibConverter.go` (dependency graph 
 `nameCollisionAnalysisOperations.go`, `constraintOperations.go` (generics), `importOperations.go`.
 Full taxonomy: [`docs/Architecture.md`](docs/Architecture.md).
 
+- **Run gofmt on the stored LF blob (`git show HEAD:<path> | gofmt`), never in place on a Windows checkout.** <!-- ⚠
+  2026-11-12, the gofmt sweep (claude/r-gofmt-sweep): an in-place gofmt -w on the CRLF working copy left 5 of 30 files
+  unclean, because gofmt's doc-comment reformatting (a blank // line between a list and the next paragraph) does not
+  fire on CRLF input. repoguard's TestConverterSourcesAreGofmtClean strips CR for the same reason. -->
+**A change to what a C# consumer can bind to states its tier** ([`docs/PublicSurface.md`](docs/PublicSurface.md)): emitted names and shapes, package or assembly identity, diagnostic codes, flags. A tier-1 or tier-2 break takes the page's single deprecation path.
+
 ## Flag reference
 
 `go2cs [options] <input_dir> [output_dir]`; `main.go` is authoritative.
@@ -332,7 +338,9 @@ name — scoped to a root that *looks* like a corpus (`isGo2CSRoot`, i.e. `core/
   side was WRITTEN** — a single-target conversion re-emits only its own per-GOOS files, so per-PATH
   diffs report fresh-vs-seeded pairs, and a host-default reconvert reports ZERO diff on `linux/` files
   another lane measured as carrying missing forced-init hooks. Classify by write-evidence PER TARGET;
-  measure an L3 package with the three-target emission.
+  measure an L3 package with the emission of every flavour the corpus carries (today four: windows/amd64,
+  linux/amd64, darwin/amd64, linux/arm64). <!-- 2026-11-20 (board tt, COORD 152556Z): was "the three-target emission";
+  a regen measured on three flavours missed linux/arm64 (P2 152207Z; corpus-reconvert §2 holds the incident). -->
 - **A single-target number is not "the" population** — report union AND intersection; the GAP between
   them is the finding.
 
@@ -601,6 +609,22 @@ Reading a `-tests` result, mass-empty signatures and the census/launch traps now
   PROCESS PER UNIT counts per unit.** <!-- ⚠ 2026-09-13, C2 `d0807ee31` s2. The license dedupe is a
      process-global `sync.Map` and CNR spawns one converter per project, so "reported once per module"
      bounds ONE invocation and says nothing about a corpus sweep's total. -->
+- **A HOOK PLACED AHEAD OF EXISTING ROUTES IS SCOPED BY CONVERTING EVERY SIBLING SHAPE WITH BOTH BINARIES
+  BEFORE THE FIRST COMMIT** — one probe file, the base converter and the cut, every changed line classified.
+  Reading the sites you already know scopes the hook to those sites. Where a route has a predicate, the hook
+  declines through THAT predicate, never through a copy of it. <!-- ⚠ 2026-11-15, P5, door A
+     (claude/p5-array-door-a), ruled into this file by COORD the same day. The view door's hook in
+     convSliceExpr.go sits ahead of every route that renders `(*A)(unsafe.Pointer(p))` whole, and the seat
+     paid for that twice: 5d6eac352a (the same-element alias, found by reading where three test lines
+     land) and a0c43a357b (check-no-regression at c24cb00630 moved PointerCastSliceRange, an identity
+     conversion; the behavioral prediction "no other file moves" MISSED). A probe of 25 sliced shapes,
+     converted by the 305 converter and by the cut, then read 22 changed where only 8 were the copying span
+     the door exists to replace: identity 9, the reinterpret between two array types of one shape 3, the
+     native field view 2. The field view would have been WRONG and not only different: its helper resolves
+     the field's Go offset for a native root, and a view door over the field's box does not. After
+     arrayPointerConversionKeepsItsRoute, which calls the four routes' own predicates: 8 changed, each a
+     span, 17 byte-identical. The probe took ten minutes; it and both emissions are in
+     docs/phase4/data/array-pointer-doors/scope-probe/. -->
 
 ## Test-harness mechanics (important when changing the converter)
 

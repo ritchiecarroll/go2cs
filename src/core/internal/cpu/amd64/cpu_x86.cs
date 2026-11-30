@@ -4,7 +4,7 @@
 //go:build 386 || amd64
 namespace go.@internal;
 
-using ꓸꓸꓸuint32 = Span<uint32>;
+using ꓸꓸꓸuint32 = variadic<uint32>;
 
 partial class cpu_package {
 
@@ -206,7 +206,7 @@ internal static void doinit() {
     var (_, _, _, edxExt1) = cpuid(0x80000001U, 0);
     X86.HasRDTSCP = isSet(edxExt1, cpuid_RDTSCP);
 
-    doDerived = () => {
+    doDerived = [GoFunc("doinit.func1")] () => {
         // Rather than carefully gating on fundamental AVX-512 features, we have
         // a virtual "AVX512" feature that captures F+CD+BW+DQ+VL. BW, DQ, and
         // VL have a huge effect on which AVX-512 instructions are available,
@@ -279,7 +279,7 @@ internal static slice<byte> appendBytes(slice<byte> b, params ꓸꓸꓸuint32 ar
             (byte)(arg >> 16),
             (byte)(arg >> 24));
     }
-    b = move2heap(bᴷ, b);
+    b = builtin.move2heap(bᴷ, b);
     return b;
 }
 

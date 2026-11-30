@@ -19,12 +19,12 @@ partial class jpeg_package {
 // A FormatError reports that the input is not a valid JPEG.
 partial struct FormatError /*@string*/;
 
-public static @string Error(this FormatError e) { return "invalid JPEG format: "u8 + ((@string)e); }
+internal static @string Error⁔(/*this*/ FormatError e) { return "invalid JPEG format: "u8 + ((@string)e); }
 
 // An UnsupportedError reports that the input uses a valid but unimplemented JPEG feature.
 partial struct UnsupportedError /*@string*/;
 
-public static @string Error(this UnsupportedError e) { return "unsupported JPEG feature: "u8 + ((@string)e); }
+internal static @string Error⁔(/*this*/ UnsupportedError e) { return "unsupported JPEG feature: "u8 + ((@string)e); }
 
 internal static UnsupportedError errUnsupportedSubsamplingRatio = ((UnsupportedError)(@string)"luma/chroma subsampling ratio");
 
@@ -71,7 +71,7 @@ internal static UntypedInt adobeTransformYCbCrK => 2;
 // unzig maps from the zig-zag ordering to the natural ordering. For example,
 // unzig[3] is the column and row of the fourth element in zig-zag order. The
 // value is 16, which means first column (16%8 == 0) and third row (16/8 == 2).
-[GoLazy] partial class lazyᴛunzig { internal static array<nint> unzig = new nint[]{
+[GoLazy] partial class lazyᴛunzig { internal static array<nint> unzig = array<nint>([
     0, 1, 8, 16, 9, 2, 3, 10,
     17, 24, 32, 25, 18, 11, 4, 5,
     12, 19, 26, 33, 40, 48, 41, 34,
@@ -80,7 +80,7 @@ internal static UntypedInt adobeTransformYCbCrK => 2;
     29, 22, 15, 23, 30, 37, 44, 51,
     58, 59, 52, 45, 38, 31, 39, 46,
     53, 60, 61, 54, 47, 55, 62, 63
-}.array(); }
+]); }
 
 // Deprecated: Reader is not used by the [image/jpeg] package and should
 // not be used by others. It is kept for compatibility.
@@ -143,7 +143,7 @@ partial struct decoder {
 
 // fill fills up the d.bytes.buf buffer from the underlying io.Reader. It
 // should only be called when there are no unread bytes in d.bytes.
-internal static error fill(this ref decoder d) {
+internal static error fill⁔(/*this*/ ref decoder d) {
     if (d.bytes.i != d.bytes.j) {
         throw panic("jpeg: fill called when unread bytes exist");
     }
@@ -171,7 +171,7 @@ internal static error fill(this ref decoder d) {
 // requires at least 8 bits for look-up, which means that Huffman decoding can
 // sometimes overshoot and read one or two too many bytes. Two-byte overshoot
 // can happen when expecting to read a 0xff 0x00 byte-stuffed byte.
-internal static void unreadByteStuffedByte(this ref decoder d) {
+internal static void unreadByteStuffedByte⁔(/*this*/ ref decoder d) {
     d.bytes.i -= d.bytes.nUnreadable;
     d.bytes.nUnreadable = 0;
     if (d.bits.n >= 8) {
@@ -183,7 +183,7 @@ internal static void unreadByteStuffedByte(this ref decoder d) {
 
 // readByte returns the next byte, whether buffered or not buffered. It does
 // not care about byte stuffing.
-internal static (byte x, error err) readByte(this ref decoder d) {
+internal static (byte x, error err) readByte⁔(/*this*/ ref decoder d) {
     byte x = default;
     error err = default;
 
@@ -203,7 +203,7 @@ internal static (byte x, error err) readByte(this ref decoder d) {
 internal static FormatError errMissingFF00 = ((FormatError)(@string)"missing 0xff00 sequence");
 
 // readByteStuffedByte is like readByte but is for byte-stuffed Huffman data.
-internal static (byte x, error err) readByteStuffedByte(this ref decoder d) {
+internal static (byte x, error err) readByteStuffedByte⁔(/*this*/ ref decoder d) {
     byte x = default;
     error err = default;
 
@@ -247,7 +247,7 @@ internal static (byte x, error err) readByteStuffedByte(this ref decoder d) {
 
 // readFull reads exactly len(p) bytes into p. It does not care about byte
 // stuffing.
-internal static error readFull(this ref decoder d, slice<byte> p) {
+internal static error readFull⁔(/*this*/ ref decoder d, slice<byte> p) {
     // Unread the overshot bytes, if any.
     if (d.bytes.nUnreadable != 0) {
         if (d.bits.n >= 8) {
@@ -271,7 +271,7 @@ internal static error readFull(this ref decoder d, slice<byte> p) {
 }
 
 // ignore ignores the next n bytes.
-internal static error ignore(this ref decoder d, nint n) {
+internal static error ignore⁔(/*this*/ ref decoder d, nint n) {
     // Unread the overshot bytes, if any.
     if (d.bytes.nUnreadable != 0) {
         if (d.bits.n >= 8) {
@@ -314,7 +314,7 @@ internal static ref readonly @string lumaChromaSubsamplingˢ => ref lumaChromaSu
 private static readonly @string lumaChromaSubsamplingˢᵇ = "luma/chroma subsampling ratio"u8;
 
 // Specified in section B.2.2.
-internal static error processSOF(this ref decoder d, nint n) {
+internal static error processSOF⁔(/*this*/ ref decoder d, nint n) {
     if (d.nComp != 0) {
         return ((FormatError)(@string)multipleSofMarkersˢ);
     }
@@ -464,7 +464,7 @@ internal static ref readonly @string dqtHasWrongLengthˢ => ref dqtHasWrongLengt
 private static readonly @string dqtHasWrongLengthˢᵇ = "DQT has wrong length"u8;
 
 // Specified in section B.2.4.1.
-internal static error processDQT(this ref decoder d, nint n) {
+internal static error processDQT⁔(/*this*/ ref decoder d, nint n) {
 loop:
     while (n > 0) {
         n--;
@@ -520,7 +520,7 @@ internal static ref readonly @string driHasWrongLengthˢ => ref driHasWrongLengt
 private static readonly @string driHasWrongLengthˢᵇ = "DRI has wrong length"u8;
 
 // Specified in section B.2.4.4.
-internal static error processDRI(this ref decoder d, nint n) {
+internal static error processDRI⁔(/*this*/ ref decoder d, nint n) {
     if (n != 2) {
         return ((FormatError)(@string)driHasWrongLengthˢ);
     }
@@ -531,7 +531,7 @@ internal static error processDRI(this ref decoder d, nint n) {
     return default;
 }
 
-internal static error processApp0Marker(this ref decoder d, nint n) {
+internal static error processApp0Marker⁔(/*this*/ ref decoder d, nint n) {
     if (n < 5) {
         return d.ignore(n);
     }
@@ -548,7 +548,7 @@ internal static error processApp0Marker(this ref decoder d, nint n) {
     return default;
 }
 
-internal static error processApp14Marker(this ref decoder d, nint n) {
+internal static error processApp14Marker⁔(/*this*/ ref decoder d, nint n) {
     if (n < 12) {
         return d.ignore(n);
     }
@@ -579,7 +579,7 @@ internal static ref readonly @string missingSosMarkerˢ => ref missingSosMarker�
 private static readonly @string missingSosMarkerˢᵇ = "missing SOS marker"u8;
 
 // decode reads a JPEG image from r and returns it as an image.Image.
-internal static (image.Image, error) decode(this ref decoder d, io.Reader r, bool configOnly) {
+internal static (image.Image, error) decode⁔(/*this*/ ref decoder d, io.Reader r, bool configOnly) {
     d.r = r;
 
     // Check for the Start Of Image marker.
@@ -760,7 +760,7 @@ internal partial struct applyBlack_translations /*dyn*/ {
 // Adobe CMYK JPEG images are inverted, where 255 means no ink instead of full
 // ink, so we apply "v = 255 - v" at various points. Note that a double
 // inversion is a no-op, so inversions might be implicit in the code below.
-internal static (image.Image, error) applyBlack(this ref decoder d) {
+internal static (image.Image, error) applyBlack⁔(/*this*/ ref decoder d) {
     if (!d.adobeTransformValid) {
         return (default, ((UnsupportedError)(@string)unknownColorModel4ˢ));
     }
@@ -797,12 +797,12 @@ internal static (image.Image, error) applyBlack(this ref decoder d) {
     var bounds = d.img3.Bounds();
     var img = image.NewCMYK(bounds);
 
-    var translations = new applyBlack_translations[]{
+    var translations = array<applyBlack_translations>([
         new(d.img3.Y, d.img3.YStride),
         new(d.img3.Cb, d.img3.CStride),
         new(d.img3.Cr, d.img3.CStride),
         new(d.blackPix, d.blackStride)
-    }.array();
+    ]);
     foreach (var (t, translation) in range(translations.ΔRangeSnapshot())) {
         var subsample = d.comp[t].h != d.comp[0].h || d.comp[t].v != d.comp[0].v;
         for ((nint iBase, nint y) = (0, bounds.Min.Y); y < bounds.Max.Y; (iBase, y) = (iBase + img.Stride, y + 1)) {
@@ -822,7 +822,7 @@ internal static (image.Image, error) applyBlack(this ref decoder d) {
     return (new image.CMYKжImage(img), default);
 }
 
-internal static bool isRGB(this ref decoder d) {
+internal static bool isRGB⁔(/*this*/ ref decoder d) {
     if (d.jfif) {
         return false;
     }
@@ -834,7 +834,7 @@ internal static bool isRGB(this ref decoder d) {
     return d.comp[0].c == 'R' && d.comp[1].c == 'G' && d.comp[2].c == 'B';
 }
 
-internal static (image.Image, error) convertToRGB(this ref decoder d) {
+internal static (image.Image, error) convertToRGB⁔(/*this*/ ref decoder d) {
     nint cScale = quo(d.comp[0].h, d.comp[1].h);
     var bounds = d.img3.Bounds();
     var img = image.NewRGBA(bounds);
@@ -849,7 +849,7 @@ internal static (image.Image, error) convertToRGB(this ref decoder d) {
             img.Pix[po + 4 * i + 3] = 255;
         }
     }
-    return (new image.ΔRGBAжImage(img), default);
+    return (new image.RGBAжImage(img), default);
 }
 
 // Decode reads a JPEG image from r and returns it as an [image.Image].

@@ -180,7 +180,7 @@ internal static void gcinit() {
         @throw(sizeOfWorkbufIsˢ);
     }
     // No sweep on the first cycle.
-    ᏑΔsweep.Ꮡactive.Ꮡstate.Store(sweepDrainedMask);
+    Ꮡsweep.Ꮡactive.Ꮡstate.Store(sweepDrainedMask);
 
     // Initialize GC pacer state.
     // Use the environment variable GOGC for the initial gcPercent value.
@@ -295,12 +295,12 @@ internal static gcMarkWorkerMode gcMarkWorkerIdleMode => 3;
 
 // gcMarkWorkerModeStrings are the strings labels of gcMarkWorkerModes
 // to use in execution traces.
-internal static array<@string> gcMarkWorkerModeStrings = new @string[]{
+internal static array<@string> gcMarkWorkerModeStrings = array<@string>([
     "Not worker",
     "GC (dedicated)",
     "GC (fractional)",
     "GC (idle)"
-}.array();
+]);
 
 // pollFractionalWorkerExit reports whether a fractional mark worker
 // should self-preempt. It assumes it is called from the fractional
@@ -313,8 +313,8 @@ internal static bool pollFractionalWorkerExit() {
     if (delta <= 0) {
         return true;
     }
-    var Δp = (~(~getg()).m).p.ptr();
-    var selfTime = Δp.of(runtime_package.Δp.ᏑgcFractionalMarkTime).Load() + (now - (~Δp).gcMarkWorkerStartTime);
+    var p = (~(~getg()).m).p.ptr();
+    var selfTime = p.of(runtime_package.p.ᏑgcFractionalMarkTime).Load() + (now - (~p).gcMarkWorkerStartTime);
     // Add some slack to the utilization goal so that the
     // fractional worker isn't behind again the instant it exits.
     return (float64)selfTime / (float64)delta > 1.2D * gcController.fractionalUtilizationGoal;
@@ -614,7 +614,7 @@ internal static gcTriggerKind gcTriggerCycle => 2;
 // test reports whether the trigger condition is satisfied, meaning
 // that the exit condition for the _GCoff phase has been met. The exit
 // condition should be tested when allocating.
-internal static bool test(this gcTrigger t) {
+internal static bool test⁔(/*this*/ gcTrigger t) {
     if (!memstats.enablegc || Ꮡpanicking.Load() != 0 || gcphase != _GCoff) {
         return false;
     }
@@ -673,7 +673,7 @@ internal static void gcStart(gcTrigger trigger) {
                 gp.Value.bubble = default;
                 var bubbleʗ1 = bubble;
                 var gpʗ1 = gp;
-                defer(() => {
+                defer([GoFunc("gcStart.func1")] () => {
                     gpʗ1.Value.bubble = bubbleʗ1;
                 }, ref ᒐ);
             }
@@ -720,22 +720,22 @@ internal static void gcStart(gcTrigger trigger) {
         // Update it under gcsema to avoid gctrace getting wrong values.
         work.userForced = trigger.kind == gcTriggerCycle;
 
-        var Δtrace = traceAcquire();
-        if (Δtrace.ok()) {
-            Δtrace.GCStart();
-            traceRelease(Δtrace);
+        var trace = traceAcquire();
+        if (trace.ok()) {
+            trace.GCStart();
+            traceRelease(trace);
         }
 
         // Check and setup per-P state.
-        foreach (var (_, Δp) in range(allp)) {
+        foreach (var (_, p) in range(allp)) {
             // Check that all Ps have finished deferred mcache flushes.
-            var fg = (~Δp).mcache.ᏑflushGen.Load(); if (fg != mheap_.sweepgen) {
-                println((@string)"runtime: p", (~Δp).id, (@string)"flushGen", fg, (@string)"!= sweepgen", mheap_.sweepgen);
+            var fg = (~p).mcache.ᏑflushGen.Load(); if (fg != mheap_.sweepgen) {
+                println((@string)"runtime: p", (~p).id, (@string)"flushGen", fg, (@string)"!= sweepgen", mheap_.sweepgen);
                 @throw(pMcacheNotFlushedˢ);
             }
             // Initialize ptrBuf if necessary.
-            if (goexperiment.GreenTeaGC && (~Δp).gcw.ptrBuf == nil) {
-                Δp.Value.gcw.ptrBuf = (ж<array<uintptr>>)(uintptr)(persistentalloc(gc.PageSize, goarch.PtrSize, Ꮡmemstats.ᏑgcMiscSys));
+            if (goexperiment.GreenTeaGC && (~p).gcw.ptrBuf == nil) {
+                p.Value.gcw.ptrBuf = @unsafe.Pointer.ToArray<uintptr>(persistentalloc(gc.PageSize, goarch.PtrSize, Ꮡmemstats.ᏑgcMiscSys), 1024);
             }
         }
 
@@ -756,7 +756,7 @@ internal static void gcStart(gcTrigger trigger) {
         var now = nanotime();
         work.tSweepTerm = now;
         ref var stw = ref heap(new worldStop(), out var Ꮡstw);
-        systemstack(() => {
+        systemstack([GoFunc("gcStart.func2")] () => {
             Ꮡstw.Value = stopTheWorldWithSema(stwGCSweepTerm);
         });
 
@@ -791,7 +791,7 @@ internal static void gcStart(gcTrigger trigger) {
         }
 
         // Finish sweep before we start concurrent scan.
-        systemstack(() => {
+        systemstack([GoFunc("gcStart.func3")] () => {
             finishsweep_m();
         });
 
@@ -869,7 +869,7 @@ internal static void gcStart(gcTrigger trigger) {
         Ꮡwork.ᏑcpuStats.accumulateGCPauseTime(nanotime() - stw.finishedStopping, work.maxprocs);
 
         // Concurrent mark.
-        systemstack(() => {
+        systemstack([GoFunc("gcStart.func4")] () => {
             now = startTheWorldWithSema(0, Ꮡstw.Value);
             work.pauseNS += now - Ꮡstw.Value.startedStopping;
             work.tMark = now;
@@ -973,7 +973,7 @@ top:
 
     // Flush all local buffers and collect flushedWork flags.
     gcMarkDoneFlushed = 0;
-    forEachP(waitReasonGCMarkTermination, (ж<Δp> pp) => {
+    forEachP(waitReasonGCMarkTermination, [GoFunc("gcMarkDone.func1")] (ж<p> pp) => {
         // Flush the write barrier buffer, since this may add
         // work to the gcWork.
         wbBufFlush1(pp);
@@ -983,7 +983,7 @@ top:
         //
         // TODO(austin): Break up these workbufs to
         // better distribute work.
-        pp.of(runtime_package.Δp.Ꮡgcw).dispose();
+        pp.of(runtime_package.p.Ꮡgcw).dispose();
 
         // Collect the flushedWork flag.
         if ((~pp).gcw.flushedWork) {
@@ -1014,7 +1014,7 @@ top:
     work.tMarkTerm = now;
     getg().Value.m.Value.preemptoff = gcingˢ;
     ref var stw = ref heap(new worldStop(), out var Ꮡstw);
-    systemstack(() => {
+    systemstack([GoFunc("gcMarkDone.func2")] () => {
         Ꮡstw.Value = stopTheWorldWithSema(stwGCMarkTerm);
     });
     // The gcphase is _GCmark, it will transition to _GCmarktermination
@@ -1034,10 +1034,10 @@ top:
     // Switch to the system stack to call wbBufFlush1, though in this case
     // it doesn't matter because we're non-preemptible anyway.
     var restart = false;
-    systemstack(() => {
-        foreach (var (_, Δp) in range(allp)) {
-            wbBufFlush1(Δp);
-            if (!Δp.of(runtime_package.Δp.Ꮡgcw).empty()) {
+    systemstack([GoFunc("gcMarkDone.func3")] () => {
+        foreach (var (_, p) in range(allp)) {
+            wbBufFlush1(p);
+            if (!p.of(runtime_package.p.Ꮡgcw).empty()) {
                 restart = true;
                 break;
             }
@@ -1059,7 +1059,7 @@ top:
         }
 
         getg().Value.m.Value.preemptoff = ""u8;
-        systemstack(() => {
+        systemstack([GoFunc("gcMarkDone.func4")] () => {
             // Accumulate the time we were stopped before we had to start again.
             Ꮡwork.ᏑcpuStats.accumulateGCPauseTime(nanotime() - Ꮡstw.Value.finishedStopping, work.maxprocs);
 
@@ -1111,7 +1111,7 @@ top:
 // For goroutines which are semantically runnable, this will eventually return true
 // as the GC marking phase progresses. It returns false for leaked goroutines, or for
 // goroutines which are not yet computed as possibly runnable by the GC.
-internal static bool isMaybeRunnable(this ж<g> Ꮡgp) {
+internal static bool isMaybeRunnable⁔(/*this*/ ж<g> Ꮡgp) {
     ref var gp = ref Ꮡgp.DerefOrNull();
 
     // Check whether the goroutine is actually in a waiting state first.
@@ -1140,7 +1140,7 @@ internal static bool isMaybeRunnable(this ж<g> Ꮡgp) {
         // If waiting on mutexes, wait groups, or condition variables,
         // check if the synchronization primitive attached to the sudog is marked.
         if (gp.waiting != nil) {
-            return isMarkedOrNotInHeap((uintptr)gp.waiting.of(sudog.Ꮡelem).get());
+            return isMarkedOrNotInHeap(gp.waiting.of(sudog.Ꮡelem).get());
         }
         break;
     }}
@@ -1189,7 +1189,7 @@ internal static bool /*moreWork*/ findMaybeRunnableGoroutines() {
 internal static void setSyncObjectsUntraceable() {
     assertWorldStopped();
 
-    forEachGRace((ж<g> gp) => {
+    forEachGRace([GoFunc("setSyncObjectsUntraceable.func1")] (ж<g> gp) => {
         // Set as untraceable all synchronization objects of goroutines
         // blocked at concurrency operations that could leak.
         switch (ᐧ) {
@@ -1216,7 +1216,7 @@ internal static void setSyncObjectsUntraceable() {
 internal static void gcRestoreSyncObjects() {
     assertWorldStopped();
 
-    forEachGRace((ж<g> gp) => {
+    forEachGRace([GoFunc("gcRestoreSyncObjects.func1")] (ж<g> gp) => {
         for (var sg = gp.Value.waiting; sg != nil; sg = sg.Value.waitlink) {
             sg.of(sudog.Ꮡelem).setTraceable();
             sg.of(sudog.Ꮡc).of(maybeTraceableChan.ᏑmaybeTraceablePtr).setTraceable();
@@ -1308,7 +1308,7 @@ internal static void gcMarkTermination(worldStop stw) {
     // the root set down a bit (g0 stacks are not scanned, and
     // we don't need to scan gc's internal state).  We also
     // need to switch to g0 so we can shrink the stack.
-    systemstack(() => {
+    systemstack([GoFunc("gcMarkTermination.func1")] () => {
         gcMark(startTime);
         // Must return immediately.
         // The outer function's stack may have moved
@@ -1320,10 +1320,10 @@ internal static void gcMarkTermination(worldStop stw) {
     });
 
     bool stwSwept = default;
-    systemstack(() => {
+    systemstack([GoFunc("gcMarkTermination.func2")] () => {
         work.heap2 = work.bytesMarked;
         if (debug.gccheckmark > 0) {
-            runCheckmark((ж<gcWork> _Δp0) => {
+            runCheckmark([GoFunc("gcMarkTermination.func2.1")] (ж<gcWork> _Δp0) => {
                 gcPrepareMarkRoots();
             });
         }
@@ -1339,10 +1339,10 @@ internal static void gcMarkTermination(worldStop stw) {
     mp.Value.traceback = 0;
     casgstatus(curgp, _Gwaiting, _Grunning);
 
-    var Δtrace = traceAcquire();
-    if (Δtrace.ok()) {
-        Δtrace.GCDone();
-        traceRelease(Δtrace);
+    var trace = traceAcquire();
+    if (trace.ok()) {
+        trace.GCDone();
+        traceRelease(trace);
     }
 
     // all done
@@ -1390,8 +1390,8 @@ internal static void gcMarkTermination(worldStop stw) {
     //
     // Do this now, instead of at the start of the next GC cycle, because
     // these two may keep accumulating even if the GC is not active.
-    ᏑΔscavenge.of(Δscavengeᴛ1.ᏑassistTime).Store(0);
-    ᏑΔscavenge.of(Δscavengeᴛ1.ᏑbackgroundTime).Store(0);
+    Ꮡscavenge.of(scavengeᴛ1.ᏑassistTime).Store(0);
+    Ꮡscavenge.of(scavengeᴛ1.ᏑbackgroundTime).Store(0);
 
     // Reset idle time stat.
     Ꮡsched.of(schedt.ᏑidleTime).Store(0);
@@ -1432,7 +1432,7 @@ internal static void gcMarkTermination(worldStop stw) {
     // N.B. Below we might duplicate some work from gcSweep; this is
     // fine as all that work is idempotent within a GC cycle, and
     // we're still holding worldsema so a new cycle can't start.
-    var sl = ᏑΔsweep.Ꮡactive.begin();
+    var sl = Ꮡsweep.Ꮡactive.begin();
     if (!stwSwept && !sl.valid) {
         @throw(failedToSetSweepBarrierˢ);
     } else if (stwSwept && sl.valid) {
@@ -1446,7 +1446,7 @@ internal static void gcMarkTermination(worldStop stw) {
 
     bool goroutineLeakDone = default;
     var stwʗ1 = stw;
-    systemstack(() => {
+    systemstack([GoFunc("gcMarkTermination.func3")] () => {
         // Pull the GC out of goroutine leak detection mode.
         work.goroutineLeak.enabled = false;
         goroutineLeakDone = work.goroutineLeak.done;
@@ -1489,19 +1489,19 @@ internal static void gcMarkTermination(worldStop stw) {
     // Also, flush the pinner cache, to avoid leaking that memory
     // indefinitely.
     if (debug.gctrace > 1) {
-        builtin.clear(memstats.lastScanStats[..]);
+        clear(memstats.lastScanStats[..]);
     }
-    forEachP(waitReasonFlushProcCaches, (ж<Δp> pp) => {
+    forEachP(waitReasonFlushProcCaches, [GoFunc("gcMarkTermination.func4")] (ж<p> pp) => {
         (~pp).mcache.prepareForSweep();
         if ((~pp).status == _Pidle) {
-            systemstack(() => {
+            systemstack([GoFunc("gcMarkTermination.func4.1")] () => {
                 @lock(Ꮡmheap_.Ꮡlock);
-                pp.of(runtime_package.Δp.Ꮡpcache).flush(Ꮡmheap_.Ꮡpages);
+                pp.of(p.Ꮡpcache).flush(Ꮡmheap_.Ꮡpages);
                 unlock(Ꮡmheap_.Ꮡlock);
             });
         }
         if (debug.gctrace > 1) {
-            pp.of(runtime_package.Δp.Ꮡgcw).flushScanStats(Ꮡmemstats.ᏑlastScanStats);
+            pp.of(p.Ꮡgcw).flushScanStats(Ꮡmemstats.ᏑlastScanStats);
         }
         pp.Value.pinnerCache = default;
     });
@@ -1512,7 +1512,7 @@ internal static void gcMarkTermination(worldStop stw) {
         // Note: this sweepLocker may not be valid if sweeping had
         // already completed during the STW. See the corresponding
         // begin() call that produced sl.
-        ᏑΔsweep.Ꮡactive.end(sl);
+        Ꮡsweep.Ꮡactive.end(sl);
     }
 
     // Print gctrace before dropping worldsema. As soon as we drop
@@ -1523,8 +1523,10 @@ internal static void gcMarkTermination(worldStop stw) {
 
         array<byte> sbuf = new(24);
         printlock();
+        var evalᴛ1 = sbuf[..];
+        var evalᴛ2 = itoaDiv(evalᴛ1, (uint64)(work.tSweepTerm - runtimeInitTime) / 1000000, 3);
         print((@string)"gc ", memstats.numgc,
-            (@string)" @", (@string)itoaDiv(sbuf[..], (uint64)(work.tSweepTerm - runtimeInitTime) / 1000000, 3), (@string)"s ",
+            (@string)" @", (@string)evalᴛ2, (@string)"s ",
             util, (@string)"%");
         if (goroutineLeakDone) {
             print((@string)" (checking for goroutine leaks)");
@@ -1539,11 +1541,15 @@ internal static void gcMarkTermination(worldStop stw) {
             prev = ns;
         }
         print((@string)" ms clock, ");
+        var evalᴛ3 = ᏑgcController.ᏑassistTime.Load();
+        var evalᴛ4 = ᏑgcController.ᏑdedicatedMarkTime.Load();
+        var evalᴛ5 = ᏑgcController.ᏑfractionalMarkTime.Load();
+        var evalᴛ6 = ᏑgcController.ᏑidleMarkTime.Load();
         foreach (var (i, ns) in range(slice<int64>([
             (int64)work.stwprocs * (work.tMark - work.tSweepTerm),
-            ᏑgcController.ᏑassistTime.Load(),
-            ᏑgcController.ᏑdedicatedMarkTime.Load() + ᏑgcController.ᏑfractionalMarkTime.Load(),
-            ᏑgcController.ᏑidleMarkTime.Load(),
+            evalᴛ3,
+            evalᴛ4 + evalᴛ5,
+            evalᴛ6,
             (int64)work.stwprocs * (work.tEnd - work.tMarkTerm)
         ]))) {
             if (i == 2 || i == 3) {
@@ -1554,11 +1560,13 @@ internal static void gcMarkTermination(worldStop stw) {
             }
             print((@string)fmtNSAsMS(sbuf[..], (uint64)ns));
         }
+        var evalᴛ7 = ᏑgcController.ᏑlastStackScan.Load();
+        var evalᴛ8 = ᏑgcController.ᏑglobalsScan.Load();
         print((@string)" ms cpu, ",
             work.heap0 >> 20, (@string)"->", work.heap1 >> 20, (@string)"->", work.heap2 >> 20, (@string)" MB, ",
             gcController.lastHeapGoal >> 20, (@string)" MB goal, ",
-            ᏑgcController.ᏑlastStackScan.Load() >> 20, (@string)" MB stacks, ",
-            ᏑgcController.ᏑglobalsScan.Load() >> 20, (@string)" MB globals, ",
+            evalᴛ7 >> 20, (@string)" MB stacks, ",
+            evalᴛ8 >> 20, (@string)" MB globals, ",
             work.maxprocs, (@string)" P");
         if (work.userForced) {
             print((@string)" (forced)");
@@ -1576,10 +1584,10 @@ internal static void gcMarkTermination(worldStop stw) {
     // lock on printing this information (so it cannot overlap with itself from the next GC cycle).
     if (debug.checkfinalizers > 0) {
         var (fq, fe) = finReadQueueStats();
-        var fn = builtin.max((int64)fq - (int64)fe, 0);
+        var fn = max((int64)fq - (int64)fe, 0);
 
         var (cq, ce) = ᏑgcCleanups.readQueueStats();
-        var cn = builtin.max((int64)cq - (int64)ce, 0);
+        var cn = max((int64)cq - (int64)ce, 0);
 
         println((@string)"checkfinalizers: queue:", fn, (@string)"finalizers +", cn, (@string)"cleanups");
     }
@@ -1595,7 +1603,7 @@ internal static void gcMarkTermination(worldStop stw) {
 
     // Enable huge pages on some metadata if we cross a heap threshold.
     if (ᏑgcController.heapGoal() > minHeapForMetadataHugePages) {
-        systemstack(() => {
+        systemstack([GoFunc("gcMarkTermination.func5")] () => {
             Ꮡmheap_.enableMetadataHugePages();
         });
     }
@@ -1681,7 +1689,7 @@ partial struct gcBgMarkWorkerNode {
     // Unused workers are managed in a lock-free stack. This field must be first.
     internal lfnode node;
     // The g of this worker.
-    internal Δguintptr gp;
+    internal guintptr gp;
     // Release this m on park. This is used to communicate with the unlock
     // function, which cannot access the G's stack. It is unused outside of
     // gcBgMarkWorker().
@@ -1745,8 +1753,8 @@ internal static void gcBgMarkWorker(channel<EmptyStruct> ready) {
     for (;;) {
         // Go to sleep until woken by
         // gcController.findRunnableGCWorker.
-        gopark((ж<g> g, @unsafe.Pointer nodep) => {
-            var nodeΔ1 = (ж<gcBgMarkWorkerNode>)(uintptr)(nodep);
+        gopark([GoFunc("gcBgMarkWorker.func1")] (ж<g> g, @unsafe.Pointer nodep) => {
+            var nodeΔ1 = @unsafe.Pointer.To<gcBgMarkWorkerNode>(nodep);
 
             var mp = nodeΔ1.m.ptr(); if (mp != nil) {
                 // The worker G is no longer running; release
@@ -1796,14 +1804,14 @@ internal static void gcBgMarkWorker(channel<EmptyStruct> ready) {
         pp.Value.gcMarkWorkerStartTime = startTime;
         bool trackLimiterEvent = default;
         if ((~pp).gcMarkWorkerMode == gcMarkWorkerIdleMode) {
-            trackLimiterEvent = pp.of(runtime_package.Δp.ᏑlimiterEvent).start(limiterEventIdleMarkWork, startTime);
+            trackLimiterEvent = pp.of(p.ᏑlimiterEvent).start(limiterEventIdleMarkWork, startTime);
         }
 
         gcBeginWork();
 
         var gpʗ1 = gp;
         var ppʗ1 = pp;
-        systemstack(() => {
+        systemstack([GoFunc("gcBgMarkWorker.func2")] () => {
             // Mark our goroutine preemptible so its stack can be scanned or observed
             // by the execution tracer. This, for example, lets two mark workers scan
             // each other (otherwise, they would deadlock).
@@ -1820,7 +1828,7 @@ internal static void gcBgMarkWorker(channel<EmptyStruct> ready) {
                 break;
             }
             case var ᴛ when ᴛ == gcMarkWorkerDedicatedMode: {
-                gcDrainMarkWorkerDedicated(ppʗ1.of(runtime_package.Δp.Ꮡgcw), true);
+                gcDrainMarkWorkerDedicated(ppʗ1.of(p.Ꮡgcw), true);
                 if ((~gpʗ1).preempt) {
                     // We were preempted. This is
                     // a useful signal to kick
@@ -1835,15 +1843,15 @@ internal static void gcBgMarkWorker(channel<EmptyStruct> ready) {
                 }
                 // Go back to draining, this time
                 // without preemption.
-                gcDrainMarkWorkerDedicated(ppʗ1.of(runtime_package.Δp.Ꮡgcw), false);
+                gcDrainMarkWorkerDedicated(ppʗ1.of(p.Ꮡgcw), false);
                 break;
             }
             case var ᴛ when ᴛ == gcMarkWorkerFractionalMode: {
-                gcDrainMarkWorkerFractional(ppʗ1.of(runtime_package.Δp.Ꮡgcw));
+                gcDrainMarkWorkerFractional(ppʗ1.of(p.Ꮡgcw));
                 break;
             }
             case var ᴛ when ᴛ == gcMarkWorkerIdleMode: {
-                gcDrainMarkWorkerIdle(ppʗ1.of(runtime_package.Δp.Ꮡgcw));
+                gcDrainMarkWorkerIdle(ppʗ1.of(p.Ꮡgcw));
                 break;
             }}
             casgstatus(gpʗ1, _Gwaiting, _Grunning);
@@ -1854,10 +1862,10 @@ internal static void gcBgMarkWorker(channel<EmptyStruct> ready) {
         var duration = now - startTime;
         ᏑgcController.markWorkerStop((~pp).gcMarkWorkerMode, duration);
         if (trackLimiterEvent) {
-            pp.of(runtime_package.Δp.ᏑlimiterEvent).stop(limiterEventIdleMarkWork, now);
+            pp.of(p.ᏑlimiterEvent).stop(limiterEventIdleMarkWork, now);
         }
         if ((~pp).gcMarkWorkerMode == gcMarkWorkerFractionalMode) {
-            pp.of(runtime_package.Δp.ᏑgcFractionalMarkTime).Add(duration);
+            pp.of(p.ᏑgcFractionalMarkTime).Add(duration);
         }
 
         // We'll releasem after this point and thus this P may run
@@ -1882,10 +1890,10 @@ internal static void gcBgMarkWorker(channel<EmptyStruct> ready) {
 
 // gcShouldScheduleWorker reports whether executing a mark worker
 // on p is potentially useful. p may be nil.
-internal static bool gcShouldScheduleWorker(ж<Δp> Ꮡp) {
-    ref var Δp = ref Ꮡp.DerefOrNull();
+internal static bool gcShouldScheduleWorker(ж<p> Ꮡp) {
+    ref var p = ref Ꮡp.DerefOrNull();
 
-    if (Ꮡp != nil && !Ꮡp.of(runtime_package.Δp.Ꮡgcw).empty()) {
+    if (Ꮡp != nil && !Ꮡp.of(runtime_package.p.Ꮡgcw).empty()) {
         return true;
     }
     return gcMarkWorkAvailable();
@@ -1943,7 +1951,7 @@ internal static void gcMark(int64 startTime) {
 
     // Check that there's no marking work remaining.
     var (next, jobs) = (Ꮡwork.ᏑmarkrootNext.Load(), Ꮡwork.ᏑmarkrootJobs.Load()); if (work.full != 0 || next < jobs) {
-        print((@string)"runtime: full=", (Δhex)(uint64)work.full, (@string)" next=", next, (@string)" jobs=", jobs, (@string)" nDataRoots=", work.nDataRoots, (@string)" nBSSRoots=", work.nBSSRoots, (@string)" nSpanRoots=", work.nSpanRoots, (@string)" nStackRoots=", work.nStackRoots, (@string)"\n");
+        print((@string)"runtime: full=", (hex)(uint64)work.full, (@string)" next=", next, (@string)" jobs=", jobs, (@string)" nDataRoots=", work.nDataRoots, (@string)" nBSSRoots=", work.nBSSRoots, (@string)" nSpanRoots=", work.nSpanRoots, (@string)" nStackRoots=", work.nStackRoots, (@string)"\n");
         throw panic("non-empty mark queue after concurrent mark");
     }
 
@@ -1964,7 +1972,7 @@ internal static void gcMark(int64 startTime) {
     //
     // TODO: We could clear out buffers just before mark if this
     // has a non-negligible impact on STW time.
-    foreach (var (_, Δp) in range(allp)) {
+    foreach (var (_, p) in range(allp)) {
         // The write barrier may have buffered pointers since
         // the gcMarkDone barrier. However, since the barrier
         // ensured all reachable objects were marked, all of
@@ -1973,15 +1981,15 @@ internal static void gcMark(int64 startTime) {
         if (debug.gccheckmark > 0) {
             // For debugging, flush the buffer and make
             // sure it really was all marked.
-            wbBufFlush1(Δp);
+            wbBufFlush1(p);
         } else {
-            Δp.of(runtime_package.Δp.ᏑwbBuf).reset();
+            p.of(runtime_package.p.ᏑwbBuf).reset();
         }
 
-        var gcw = Δp.of(runtime_package.Δp.Ꮡgcw);
+        var gcw = p.of(runtime_package.p.Ꮡgcw);
         if (!gcw.empty()) {
             printlock();
-            print((@string)"runtime: P ", (~Δp).id, (@string)" flushedWork ", gcw.flushedWork);
+            print((@string)"runtime: P ", (~p).id, (@string)" flushedWork ", gcw.flushedWork);
             if (gcw.wbuf1 == nil) {
                 print((@string)" wbuf1=<nil>");
             } else {
@@ -2008,8 +2016,8 @@ internal static void gcMark(int64 startTime) {
     //
     // Note that it's not important to retain this information; we know
     // exactly what heapScan is at this point via scanWork.
-    foreach (var (_, Δp) in range(allp)) {
-        var c = Δp.Value.mcache;
+    foreach (var (_, p) in range(allp)) {
+        var c = p.Value.mcache;
         if (c == nil) {
             continue;
         }
@@ -2041,14 +2049,14 @@ internal static bool gcSweep(gcMode mode) {
 
     @lock(Ꮡmheap_.Ꮡlock);
     mheap_.sweepgen += 2;
-    ᏑΔsweep.Ꮡactive.reset();
+    Ꮡsweep.Ꮡactive.reset();
     Ꮡmheap_.ᏑpagesSwept.Store(0);
     mheap_.sweepArenas = mheap_.heapArenas;
     Ꮡmheap_.ᏑreclaimIndex.Store(0);
     Ꮡmheap_.ᏑreclaimCredit.Store(0);
     unlock(Ꮡmheap_.Ꮡlock);
 
-    ᏑΔsweep.ᏑcentralIndex.clear();
+    Ꮡsweep.ᏑcentralIndex.clear();
 
     if (!concurrentSweep || mode == gcForceBlockMode) {
         // Special case synchronous sweep.
@@ -2077,12 +2085,12 @@ internal static bool gcSweep(gcMode mode) {
     }
 
     // Background sweep.
-    @lock(ᏑΔsweep.Ꮡlock);
-    if (Δsweep.parked) {
-        Δsweep.parked = false;
-        ready(Δsweep.g, 0, true);
+    @lock(Ꮡsweep.Ꮡlock);
+    if (sweep.parked) {
+        sweep.parked = false;
+        ready(sweep.g, 0, true);
     }
-    unlock(ᏑΔsweep.Ꮡlock);
+    unlock(Ꮡsweep.Ꮡlock);
     return false;
 }
 
@@ -2099,7 +2107,7 @@ internal static bool gcSweep(gcMode mode) {
 internal static void gcResetMarkState() {
     // This may be called during a concurrent phase, so lock to make sure
     // allgs doesn't change.
-    forEachG((ж<g> gp) => {
+    forEachG([GoFunc("gcResetMarkState.func1")] (ж<g> gp) => {
         gp.Value.gcscandone = false; // set to true in gcphasework
         gp.Value.gcAssistBytes = 0;
     });
@@ -2110,8 +2118,10 @@ internal static void gcResetMarkState() {
     var arenas = mheap_.heapArenas;
     unlock(Ꮡmheap_.Ꮡlock);
     foreach (var (_, ai) in range(arenas)) {
-        var ha = mheap_.arenas[ai.l1()].Value[ai.l2()];
-        builtin.clear(ha.pageMarks[..]);
+        var evalᴛ1 = ai.l1();
+        var evalᴛ2 = ai.l2();
+        var ha = mheap_.arenas[evalᴛ1].Value[evalᴛ2];
+        clear(ha.pageMarks[..]);
     }
 
     work.bytesMarked = 0;
@@ -2137,8 +2147,8 @@ internal static void sync_runtime_registerPoolCleanup(Action f) {
 }
 
 //go:linkname boring_registerCache crypto/internal/boring/bcache.registerCache
-internal static void boring_registerCache(@unsafe.Pointer Δp) {
-    boringCaches = append(boringCaches, Δp);
+internal static void boring_registerCache(@unsafe.Pointer p) {
+    boringCaches = append(boringCaches, p);
 }
 
 internal static void clearpools() {
@@ -2148,8 +2158,8 @@ internal static void clearpools() {
     }
 
     // clear boringcrypto caches
-    foreach (var (_, Δp) in range(boringCaches)) {
-        atomicstorep(Δp, nil);
+    foreach (var (_, p) in range(boringCaches)) {
+        atomicstorep(p, nil);
     }
 
     // Clear central sudog cache.
@@ -2255,8 +2265,8 @@ private static readonly @string otherˢᵇ = "other"u8;
 // complicate a test.
 //
 //go:nosplit
-internal static @string gcTestPointerClass(@unsafe.Pointer Δp) {
-    var p2 = (uintptr)(uintptr)noescape(Δp);
+internal static @string gcTestPointerClass(@unsafe.Pointer p) {
+    var p2 = (uintptr)noescape(p);
     var gp = getg();
     if ((~gp).stack.lo <= p2 && p2 < (~gp).stack.hi) {
         return stackˢ;
@@ -2272,7 +2282,7 @@ internal static @string gcTestPointerClass(@unsafe.Pointer Δp) {
             return bssˢ;
         }
     }
-    KeepAlive(@unsafe.Pointer.OrTypedNil(Δp));
+    KeepAlive(@unsafe.Pointer.OrTypedNil(p));
     return otherˢ;
 }
 

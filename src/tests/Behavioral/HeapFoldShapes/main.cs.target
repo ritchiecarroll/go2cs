@@ -22,9 +22,7 @@ internal partial struct main_anon /*dyn*/ {
     internal nint v;
 }
 
-internal static void Main() {
-    var keepᴷ = new stackAppend<ж<nint>>();
-
+internal static void main() {
     ref var a = ref heap<nint>(10, out var Ꮡa);
     keptInts = append(keptInts, Ꮡa);
     bump(ref a);
@@ -45,7 +43,7 @@ internal static void Main() {
     fmt.Println("g:", g.cells, g.name, "h:", h.cells, h.name, "kept:", keptGrids[0].cells, keptGrids[1].cells, keptInts[0].Value);
 
     ref var c = ref heap<nint>(1, out var Ꮡc);
-    void inc() {
+    [GoFunc("main.func1")] void inc() {
         var p = Ꮡc;
         p.Value += 10;
     }
@@ -77,7 +75,7 @@ internal static void Main() {
     for (nint iᴛ1 = 0; iᴛ1 < 3; iᴛ1++) {
         ref var i = ref heap<nint>(out var Ꮡi);
         i = iᴛ1;
-        keep = append(keepᴷ, keep, Ꮡi);
+        keep = append(keep, Ꮡi);
         iᴛ1 = i;
     }
     fmt.Println("loop:", keep[0].Value, keep[1].Value, keep[2].Value);

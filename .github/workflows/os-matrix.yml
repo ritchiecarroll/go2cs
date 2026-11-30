@@ -6,6 +6,8 @@
 # own — both macOS legs above all — and a native-Linux control for readings the WSL lane produced.
 # It is never triggered by code: no push trigger and no pull_request trigger. It runs on
 # workflow_dispatch, and on ONE daily schedule that runs the darwin census and nothing else.
+# ci-master.yml CALLS its stages (workflow_call) on push and pull_request to master and nightly: those
+# runs are that workflow's, triggered by its events, and use the stages here unchanged.
 #
 # Why darwin has a schedule and the other flavors do not: windows and linux are each compiled by
 # standing gates on the fleet's own machines, so a mechanical break in either surfaces the day it
@@ -34,6 +36,72 @@ on:
   schedule:
     - cron: '41 4 * * *'
 
+  # ci-master.yml calls the plain stages here (go-test, golib-tests, gen-tests, behavioral-full) on push and pull_request
+  # to master and on its nightly schedule, so the gates run with exactly this workflow's toolchain pins. A called run
+  # sees the CALLER's event (push, pull_request, schedule); plan's EVENT_NAME below reports `workflow_call` whenever a
+  # stage was passed in, so only this workflow's own schedule takes the darwin-census branch. Kept ABOVE
+  # workflow_dispatch: Test-NugetgoBehaviorProof.ps1 reads the dispatch inputs up to the next top-level key.
+  workflow_call:
+    inputs:
+      goos:
+        description: 'windows, linux or darwin'
+        type: string
+        required: true
+      stage:
+        description: 'One of the dispatch stages; the callers use go-test, golib-tests, gen-tests and behavioral-full'
+        type: string
+        required: true
+      filter:
+        type: string
+        required: false
+        default: ''
+      # The rest of what plan reads, declared so a called run reads them as blank, which plan defaults as a
+      # REST dispatch that omits them.
+      dotnet:
+        type: string
+        required: false
+        default: ''
+      published_version:
+        type: string
+        required: false
+        default: ''
+      consumer_ref:
+        type: string
+        required: false
+        default: ''
+      consumer_override:
+        type: string
+        required: false
+        default: ''
+      run_timeout:
+        type: string
+        required: false
+        default: ''
+      nugetgo_module:
+        type: string
+        required: false
+        default: ''
+      nugetgo_package:
+        type: string
+        required: false
+        default: ''
+      nugetgo_feed:
+        type: string
+        required: false
+        default: ''
+      nugetgo_feed_sha256:
+        type: string
+        required: false
+        default: ''
+      aot_bound_minutes:
+        type: string
+        required: false
+        default: ''
+      arch:
+        type: string
+        required: false
+        default: ''
+
   workflow_dispatch:
     inputs:
       goos:
@@ -46,7 +114,7 @@ on:
           - linux
           - darwin
       stage:
-        description: 'What to run: census (compile the corpus flavor), behavioral-smoke (harness proof), behavioral-full (the whole enumeration in slices), sweep-shard (filtered validated sweep), behavioral-stderr (run named projects directly and keep their WHOLE stderr — the runner quotes one line per death), release-smoke (pack every go.* package on windows, then consume that ONE feed on all four shipped RIDs; goos is ignored), aot-smoke (the same pack, then ONE Native AOT publish and run of a hand-written package consumer on all four RIDs; long -- each publish compiles the whole go.* closure), nugetgo-behavior (one sample row per shipped RID for a nugetgo package, each run on its own OS: the sample program run with go, and converted against the package and run with dotnet. A module with no Go tests ships the rows as its proof; a module with Go tests, beside its test proof. goos is ignored), golib-tests (build and run src/tests/GolibTests for this GOOS on each of its runners; filter is an MSTest --filter expression, blank runs the whole suite, and may end ;jit=PATTERN), stack-probe (OPT-IN diagnostic: filter is ROW;test=REGEX[;at=S,S] -- one row swept with -TestFilter REGEX while dotnet-stack dumps its converted test host at the at= offsets; proves the instrument on a deliberately hung program first; never banks), converter-cgo (OPT-IN: go test of the converter in src/go2cs on each runner of this GOOS, where a C compiler lets go list run cmd/cgo; filter is a go test -run regex, blank runs ^Test.*Cgo|^TestRealLoad, and may end ;cc=zig|llvm-mingw[;sha=HEX], a pinned C toolchain the leg downloads, refuses unless its sha256 matches, and hands go as CC; the summary names the C compiler go would use. No other hosted stage gives the converter tests one: until this stage, TestRealLoadRefusesOnlyASelectedCgoFile had never run on a hosted runner, and cgo Phase 1 has its exit gate here)'
+        description: 'What to run: census (compile the corpus flavor), behavioral-smoke (harness proof), behavioral-full (the whole enumeration in slices), sweep-shard (filtered validated sweep), behavioral-stderr (run named projects directly and keep their WHOLE stderr — the runner quotes one line per death), release-smoke (pack every go.* package on windows, then consume that ONE feed on all five shipped RIDs; goos is ignored), aot-smoke (the same pack, then ONE Native AOT publish and run of a hand-written package consumer on all five RIDs; long -- each publish compiles the whole go.* closure), nugetgo-behavior (one sample row per shipped RID for a nugetgo package, each run on its own OS: the sample program run with go, and converted against the package and run with dotnet. A module with no Go tests ships the rows as its proof; a module with Go tests, beside its test proof. goos is ignored), golib-tests (build and run src/tests/GolibTests for this GOOS on each of its runners; filter is an MSTest --filter expression, blank runs the whole suite, and may end ;jit=PATTERN), gen-tests (build and run src/tests/GenTests, the go2cs-gen analyzer suite, for this GOOS on each of its runners; filter is an MSTest --filter expression, blank runs the whole suite. Until this stage no hosted leg ran GenTests off windows, so batch 290 landed a linux-only GenTests red that no gate saw), solution-build (dotnet build src/go2cs.slnx, every member of the converter-dev workspace, for this GOOS on each of its runners; filter is the configuration, Release (blank) or Debug. Nothing else builds the solution whole, so a member broken against it went unseen: a Release build failed in the thousands until the test trees pinned go2csPath), stack-probe (OPT-IN diagnostic: filter is ROW;test=REGEX[;at=S,S] -- one row swept with -TestFilter REGEX while dotnet-stack dumps its converted test host at the at= offsets; proves the instrument on a deliberately hung program first; never banks), converter-cgo (OPT-IN: go test of the converter in src/go2cs on each runner of this GOOS, where a C compiler lets go list run cmd/cgo; filter is a go test -run regex, blank runs ^Test.*Cgo|^TestRealLoad, and may end ;cc=zig|llvm-mingw[;sha=HEX], a pinned C toolchain the leg downloads, refuses unless its sha256 matches, and hands go as CC; the summary names the C compiler go would use. No other hosted stage gives the converter tests one: until this stage, TestRealLoadRefusesOnlyASelectedCgoFile had never run on a hosted runner, and cgo Phase 1 has its exit gate here), cgo-nuget-e2e (OPT-IN: cgo against go.* INC 4''s hosted proof, never scheduled -- J1 is release-smoke''s own windows pack of every go.* package; J2 packs github.com/mattn/go-pointer v0.0.1 with nugetgo-pack -Cgo -LocalClosure against that pack on linux and reads R-c, master without -cgo converting it as go builds it under CGO_ENABLED=0; J3 consumes it on all five shipped RIDs, each against go run on its own OS, with R-b (on osx-arm64 a doctored copy without runtimes/osx-arm64 refused NUGETGOCGO001) and R-a (win-x64 refusing a doctored runtime at load, A6). Nothing leaves the run''s artifacts, each named with the run''s rehearsal suffix. goos and filter are ignored), reconvert-footprint (a converter change''s corpus footprint on this GOOS: two -stdlib reconverts, by the converter at base= and at changed=, both seeded from base, diffed against each other; filter is ;base=SHA;changed=SHA, both 40 hex digits; one leg per GOOS, and on linux arch arm64 measures linux/arm64, both the two), mn-platform (the M:N platform read: src/tools/mnspike2/run-q1-kit.sh, the Q1 kit''s twin, plain and ifhall builds with each twin run compared to its plain run, then run-mn-closure.sh, MnHttpClosure built with twins and compared with go run; one leg per GOOS, darwin on osx-arm64; filter is extra MSBuild properties for the closure build, -p:Name=value separated by spaces, which is how a dispatch twins the standard library under it: no tracked file may turn that switch on)'
         type: choice
         required: true
         default: census
@@ -60,10 +128,17 @@ on:
           - aot-smoke
           - nugetgo-behavior
           - golib-tests
+          - gen-tests
+          - solution-build
           - stack-probe
           - converter-cgo
+          - cgo-e2e
+          - go-test
+          - cgo-nuget-e2e
+          - reconvert-footprint
+          - mn-platform
       filter:
-        description: 'Shard filter — comma-separated EXACT roster package names for sweep-shard ("sort" sweeps sort and never internal/fmtsort), project substring for behavioral-smoke. IGNORED by behavioral-full, which runs the whole enumeration in slices. Blank takes the stage default. Comma-separated project NAMES for behavioral-stderr. golib-tests and stack-probe take options after the filter as ;key=value pairs (no ; inside a value): golib-tests ;jit=PATTERN (a DOTNET_JitDisasm pattern, e.g. p256Mul p384Mul; with tiering off, each matching method''s JIT listing is printed to the job log), stack-probe ROW;test=REGEX (required: the -TestFilter regex, both sides of the compare);at=S,S (seconds after the test host starts at which dotnet-stack dumps it; blank takes 120,870, the per-test deadline being 900 s). Options on any other stage are refused.'
+        description: 'Shard filter — comma-separated EXACT roster package names for sweep-shard ("sort" sweeps sort and never internal/fmtsort), project substring for behavioral-smoke. IGNORED by behavioral-full, which runs the whole enumeration in slices. Blank takes the stage default. Comma-separated project NAMES for behavioral-stderr. The configuration for solution-build: Release (blank) or Debug. golib-tests and stack-probe take options after the filter as ;key=value pairs (no ; inside a value): golib-tests ;jit=PATTERN (a DOTNET_JitDisasm pattern, e.g. p256Mul p384Mul; with tiering off, each matching method''s JIT listing is printed to the job log), stack-probe ROW;test=REGEX (required: the -TestFilter regex, both sides of the compare);at=S,S (seconds after the test host starts at which dotnet-stack dumps it; blank takes 120,870, the per-test deadline being 900 s), reconvert-footprint ;base=SHA;changed=SHA (both required, full 40-digit SHAs, with nothing before the first ;), behavioral-smoke ;mn=1 (M:N mode) and ;reps=N (with mn=1: MnMixedStorm''s twinned n=100,000 arm N more times, the storm gate). Options on any other stage are refused.'
         type: string
         required: false
         default: ''
@@ -77,6 +152,16 @@ on:
           - 10.0.402
       published_version:
         description: 'release-smoke only: a go.* version ALREADY on nuget.org (e.g. 1.24.13.4). Blank packs this tree and consumes that pack (the pre-publish gate). Set, it skips the pack and every leg restores that version from nuget.org: the post-publish smoke.'
+        type: string
+        required: false
+        default: ''
+      consumer_ref:
+        description: 'release-smoke only: the git ref (a tag or a branch) whose src/tests/CSharpConsumer arm H builds unchanged against the packages under test. Blank takes the newest nuget-<version> release tag below the version under test. Every leg prints the ref it used. Set, it is an OVERRIDE for a deliberate break and needs consumer_override.'
+        type: string
+        required: false
+        default: ''
+      consumer_override:
+        description: 'release-smoke only, with consumer_ref: the break the override is for, floor=<a.b.c.d>;news=<path> (this tree''s GoBreakFloor, moved above the previous release, and release notes holding its "Upgrading from <previous release>" entry). Arm H checks both and its verdict reads OVERRIDE (docs/PublicSurface.md).'
         type: string
         required: false
         default: ''
@@ -111,7 +196,7 @@ on:
         required: false
         default: ''
       arch:
-        description: 'goos linux only: which linux legs run. x64 (the default) is the ubuntu-latest leg every linux dispatch ran before this input existed; arm64 runs the ubuntu-24.04-arm leg (rid linux-arm64) instead; both runs the two. Until the linux/arm64 flavour exists (no linux-arm64/ folder under src/core), the arm leg runs census and golib-tests only, against the linux/amd64 flavour, as a CALIBRATION reading that banks nothing (runner walls, and that flavour on the arm64 ABI); every other stage refuses it.'
+        description: 'goos linux only: which linux legs run. x64 (the default) is the ubuntu-latest leg every linux dispatch ran before this input existed; arm64 runs the ubuntu-24.04-arm leg (rid linux-arm64) instead; both runs the two. Until the linux/arm64 flavour exists (no linux-arm64/ folder under src/core), the arm leg runs census and golib-tests only, against the linux/amd64 flavour, as a CALIBRATION reading that banks nothing (runner walls, and that flavour on the arm64 ABI); every other stage refuses it. reconvert-footprint takes it as the TARGET arch: arm64 measures the linux/arm64 emission, both measures linux/amd64 and linux/arm64, one leg each.'
         type: choice
         options:
           - x64
@@ -121,6 +206,8 @@ on:
 
 permissions:
   contents: read
+  # cgo-nuget-e2e's feedrun= option downloads a NAMED prior run's J1 feed artifact (download-artifact run-id).
+  actions: read
 
 # Different flavors and different stages may run at once; two dispatches of the SAME pair queue
 # rather than cancel, because a half-measured census is worth nothing and a killed sweep leaves
@@ -131,7 +218,9 @@ concurrency:
   # A scheduled run has no `github.event.inputs`, so both halves fall back to the schedule's own
   # pair; without the fallback every scheduled run would share one empty group with any other
   # input-less event.
-  group: os-matrix-${{ github.ref }}-${{ github.event.inputs.goos || 'darwin' }}-${{ github.event.inputs.stage || 'census' }}
+  # A CALLED run (workflow_call) has no github.event.inputs either: its event is the caller's, so the inputs context is
+  # read first, or every stage ci-master.yml calls would share one group and run one after another.
+  group: os-matrix-${{ github.ref }}-${{ inputs.goos || github.event.inputs.goos || 'darwin' }}-${{ inputs.stage || github.event.inputs.stage || 'census' }}
   cancel-in-progress: false
 
 env:
@@ -151,6 +240,8 @@ jobs:
     timeout-minutes: 10
     outputs:
       matrix: ${{ steps.derive.outputs.matrix }}
+      # The consumer legs less the RIDs with no pinned cgo toolchain; release-smoke-cgo reads it ($cgoUnpinnedRids below).
+      cgo-matrix: ${{ steps.derive.outputs.cgo-matrix }}
       go-version: ${{ steps.derive.outputs.go-version }}
       # The EFFECTIVE dispatch parameters. Every consumer downstream reads these rather than
       # `inputs.*`, because `inputs.*` is empty on a schedule event.
@@ -161,6 +252,8 @@ jobs:
       run-timeout: ${{ steps.derive.outputs.run-timeout }}
       aot-bound-minutes: ${{ steps.derive.outputs.aot-bound-minutes }}
       published-version: ${{ steps.derive.outputs.published-version }}
+      consumer-ref: ${{ steps.derive.outputs.consumer-ref }}
+      consumer-override: ${{ steps.derive.outputs.consumer-override }}
       nugetgo-module: ${{ steps.derive.outputs.nugetgo-module }}
       nugetgo-version: ${{ steps.derive.outputs.nugetgo-version }}
       nugetgo-package: ${{ steps.derive.outputs.nugetgo-package }}
@@ -169,10 +262,17 @@ jobs:
       probe-test: ${{ steps.derive.outputs.probe-test }}
       dns-servers: ${{ steps.derive.outputs.dns-servers }}
       dump-proof: ${{ steps.derive.outputs.dump-proof }}
+      sweep-timeout: ${{ steps.derive.outputs.sweep-timeout }}
       probe-at: ${{ steps.derive.outputs.probe-at }}
       jit-disasm: ${{ steps.derive.outputs.jit-disasm }}
+      mn: ${{ steps.derive.outputs.mn }}
+      reps: ${{ steps.derive.outputs.reps }}
       cgo-cc: ${{ steps.derive.outputs.cgo-cc }}
       cgo-cc-sha: ${{ steps.derive.outputs.cgo-cc-sha }}
+      # cgo-nuget-e2e: the prior run whose J1 feed is reused, or empty (J1 packs).
+      feed-run: ${{ steps.derive.outputs.feed-run }}
+      footprint-base: ${{ steps.derive.outputs.footprint-base }}
+      footprint-changed: ${{ steps.derive.outputs.footprint-changed }}
     steps:
       - name: Checkout
         uses: actions/checkout@v5
@@ -188,12 +288,17 @@ jobs:
           INPUT_RUN_TIMEOUT: ${{ inputs.run_timeout }}
           INPUT_AOT_BOUND_MINUTES: ${{ inputs.aot_bound_minutes }}
           INPUT_PUBLISHED_VERSION: ${{ inputs.published_version }}
+          INPUT_CONSUMER_REF: ${{ inputs.consumer_ref }}
+          INPUT_CONSUMER_OVERRIDE: ${{ inputs.consumer_override }}
           INPUT_NUGETGO_MODULE: ${{ inputs.nugetgo_module }}
           INPUT_NUGETGO_PACKAGE: ${{ inputs.nugetgo_package }}
           INPUT_NUGETGO_FEED: ${{ inputs.nugetgo_feed }}
           INPUT_NUGETGO_FEED_SHA256: ${{ inputs.nugetgo_feed_sha256 }}
           INPUT_ARCH: ${{ inputs.arch }}
-          EVENT_NAME: ${{ github.event_name }}
+          GH_TOKEN: ${{ github.token }}
+          # A called run carries its caller's event; ci-master.yml's nightly is a `schedule` WITH a stage, which is not
+          # this workflow's own darwin-census schedule.
+          EVENT_NAME: ${{ (github.event_name == 'schedule' && inputs.stage != '') && 'workflow_call' || github.event_name }}
         run: |
           $ErrorActionPreference = 'Stop'
 
@@ -224,12 +329,20 @@ jobs:
           # dns=IP[,IP], the job's resolver (an opt-in for net's NXDOMAIN keys, which the hosted mac resolver answers late;
           # C1, 2026-11-08); sweep-shard (linux only): dumpproof=red, the dump-suppression proof's red arm, which runs the
           # proof's crash probe with suppression OFF so the proof fails by name and the sweep never starts (S7-b), or
-          # dumpproof=red-space, the same arm with the file count not enforced, so the free-space check fails alone. converter-cgo: cc=zig|llvm-mingw, a pinned C toolchain the leg downloads, hash-checks and hands
+          # dumpproof=red-space, the same arm with the file count not enforced, so the free-space check fails alone; sweep-shard
+          # (any goos): timeout=Nm, the sweep's -TestTimeout in whole minutes, 1-180 (blank takes 45m), for a row whose own test
+          # sizes a wait from its deadline (internal/poll's TestSplicePipePool waits 0.9 x the deadline, so 45m outlasts its
+          # 30m per-test floor; COORD R4, 2026-11-12). The script's per-row $longTimeouts floors still win over a smaller
+          # value. converter-cgo: cc=zig|llvm-mingw, a pinned C toolchain the leg downloads, hash-checks and hands
           # go as CC (the cgo toolchain scout, H, 2026-11-10); sha=HEX replaces the pin's sha256, and exists so a wrong
           # hash can be shown to refuse before anything runs. An unknown or repeated key, an empty value, or any option on
           # any other stage FAILS the plan by name rather than being ignored.
-          $probeTest = ''; $probeAt = ''; $jitDisasm = ''; $dnsServers = ''; $cgoCc = ''; $cgoCcSha = ''; $dumpProof = ''
-          $optionKeys = @(switch ($stage) { 'golib-tests' { 'jit' } 'stack-probe' { 'test', 'at' } 'sweep-shard' { 'dns', 'dumpproof' } 'converter-cgo' { 'cc', 'sha' } })
+          # reconvert-footprint: base=SHA and changed=SHA, both required, both full 40-digit SHAs (C2, 2026-11-23): the two
+          # converters whose emissions the stage diffs. A short SHA is refused rather than resolved, because the reading
+          # names the commits it measured and a prefix can name a different commit tomorrow.
+          $probeTest = ''; $probeAt = ''; $jitDisasm = ''; $dnsServers = ''; $cgoCc = ''; $cgoCcSha = ''; $dumpProof = ''; $sweepTimeout = ''; $mnMode = '0'; $smokeReps = '1'; $feedRun = ''
+          $footprintBase = ''; $footprintChanged = ''
+          $optionKeys = @(switch ($stage) { 'behavioral-smoke' { 'mn', 'reps' } 'golib-tests' { 'jit' } 'stack-probe' { 'test', 'at' } 'sweep-shard' { 'dns', 'dumpproof', 'timeout' } { $_ -in 'converter-cgo', 'cgo-e2e' } { 'cc', 'sha' } 'cgo-nuget-e2e' { 'feedrun' } 'reconvert-footprint' { 'base', 'changed' } })
           if ($optionKeys.Count) {
               $parts = @($filter -split ';')
               $filter = $parts[0].Trim()
@@ -243,6 +356,20 @@ jobs:
                   $seen[$key] = $value
               }
               $jitDisasm = "$($seen['jit'])"
+              # behavioral-smoke ;mn=1 runs the filtered programs in M:N mode (BehavioralRunner --mn: GO2CS_MN=1 and
+              # generated twins for every selected project); blank or 0 is default mode (release review TC-3/TC-4).
+              if ($seen.ContainsKey('mn')) {
+                  if ($seen['mn'] -notin '0', '1') { throw "behavioral-smoke filter option mn= is 0 (default mode) or 1 (M:N mode); got '$($seen['mn'])'." }
+                  $mnMode = $seen['mn']
+              }
+              # behavioral-smoke ;reps=N (1-100, M:N mode only): the storm gate -- MnMixedStorm's direct-run step runs the twinned
+              # n=100,000 arm N more times, each a verdict (M:N row 13's I7, COORD 2026-11-25).
+              if ($seen.ContainsKey('reps')) {
+                  if ($seen['reps'] -notmatch '^[0-9]+$' -or [int]$seen['reps'] -lt 1 -or [int]$seen['reps'] -gt 100) { throw "behavioral-smoke filter option reps= is a whole number from 1 to 100; got '$($seen['reps'])'." }
+                  if ($mnMode -ne '1') { throw "behavioral-smoke filter option reps= needs mn=1 (it repeats the twinned storm)." }
+                  $smokeReps = $seen['reps']
+              }
+              if ($stage -eq 'behavioral-smoke') { Write-Host "behavioral-smoke: $(if ($mnMode -eq '1') { 'M:N mode (BehavioralRunner --mn)' } else { 'default mode' })$(if ($smokeReps -ne '1') { ", storm gate x$smokeReps" })" }
               if ($stage -eq 'stack-probe') {
                   if (-not $filter -or $filter.Contains(',')) { throw "stack-probe takes exactly ONE roster row before its options in filter; got '$filter'." }
                   $probeTest = "$($seen['test'])"
@@ -264,7 +391,14 @@ jobs:
                   if ($dumpProof -cnotin 'red', 'red-space') { throw "sweep-shard filter option dumpproof= takes red or red-space; got '$dumpProof'." }
                   Write-Host "sweep-shard: dumpproof=$dumpProof -- the proof runs its crash probe with suppression OFF and must FAIL by name; the sweep does not run"
               }
-              if ($stage -eq 'converter-cgo') {
+              if ($seen.ContainsKey('timeout')) {
+                  $sweepTimeout = $seen['timeout']
+                  if ($sweepTimeout -notmatch '^[0-9]+m$' -or [int]($sweepTimeout.TrimEnd('m')) -lt 1 -or [int]($sweepTimeout.TrimEnd('m')) -gt 180) {
+                      throw "sweep-shard filter option timeout= must be whole minutes from 1 to 180, written Nm (e.g. 25m); got '$sweepTimeout'."
+                  }
+                  Write-Host "sweep-shard: -TestTimeout $sweepTimeout (the script's per-row floors still apply)"
+              }
+              if ($stage -in 'converter-cgo', 'cgo-e2e') {
                   $cgoCc = "$($seen['cc'])"; $cgoCcSha = "$($seen['sha'])".ToLowerInvariant()
                   if ($cgoCc -and $cgoCc -notin @('zig', 'llvm-mingw')) { throw "converter-cgo filter option cc= names a pinned toolchain, zig or llvm-mingw; got '$cgoCc'." }
                   if ($cgoCcSha -and -not $cgoCc) { throw 'converter-cgo filter option sha= replaces a pinned toolchain''s hash, so it needs cc= beside it.' }
@@ -272,8 +406,55 @@ jobs:
                   if ($cgoCc -eq 'llvm-mingw' -and $goos -ne 'windows') { throw "llvm-mingw's compilers target windows only, so cc=llvm-mingw applies to goos windows only; got goos '$goos'." }
                   if ($cgoCc) { Write-Host "converter-cgo: CC is the pinned $cgoCc$(if ($cgoCcSha) { ", its sha256 REPLACED by $cgoCcSha" })" }
               }
+              # cgo-nuget-e2e: ;feedrun=RUN reuses that run's J1 feed instead of packing (COORD, 2026-11-22), but ONLY when
+              # what J1 packs is provably the same at both commits: the git tree of every entry under src/ (core, gen, tools,
+              # and the scripts and props at its root) except src/go2cs, src/tests and src/archived, plus global.json,
+              # .github/pack-flavour-guard.ps1 and the text of the pack job itself. The converter is not a packed input:
+              # push-nuget.ps1 packs the committed src/core and src/gen, and only runs src/go2cs's go test preflights, which
+              # decide whether J1 passes, not what it packs. On any difference the reuse is refused by name and J1 runs. A
+              # reused feed is never a release reading: INC 4's final reading runs J1 fresh.
+              if ($stage -eq 'cgo-nuget-e2e' -and $seen.ContainsKey('feedrun')) {
+                  if ($filter) { throw "cgo-nuget-e2e takes no filter before its option; got '$filter'." }
+                  $wanted = $seen['feedrun']
+                  if ($wanted -notmatch '^[0-9]+$') { throw "cgo-nuget-e2e filter option feedrun= is a run id; got '$wanted'." }
+                  $prior = gh api "repos/$($env:GITHUB_REPOSITORY)/actions/runs/$wanted" | ConvertFrom-Json
+                  if (-not $prior.head_sha) { throw "cgo-nuget-e2e feedrun=${wanted}: no such run in this repository." }
+                  $artifact = "cgo-nuget-e2e-go-feed-ci.$wanted"
+                  $held = @((gh api "repos/$($env:GITHUB_REPOSITORY)/actions/runs/$wanted/artifacts" | ConvertFrom-Json).artifacts | Where-Object { $_.name -eq $artifact -and -not $_.expired })
+                  if (-not $held.Count) { throw "cgo-nuget-e2e feedrun=${wanted}: run $wanted holds no unexpired $artifact." }
+                  & git fetch --no-tags --depth=1 origin $prior.head_sha 2>&1 | Out-Null
+                  if ($LASTEXITCODE -ne 0) { throw "cgo-nuget-e2e feedrun=${wanted}: its commit $($prior.head_sha) cannot be fetched." }
+                  function Get-PackInputs([string]$sha) {
+                      $rows = @(& git ls-tree $sha -- src/ | Where-Object { ($_ -split "`t")[1] -notin 'src/go2cs', 'src/tests', 'src/archived' })
+                      $rows += @(& git ls-tree $sha -- global.json .github/pack-flavour-guard.ps1)
+                      $yaml = (& git show "${sha}:.github/workflows/os-matrix.yml") -join "`n"
+                      # The job's steps: what J1 runs. Its if:, which only decides whether J1 runs, is left out, so the
+                      # condition this option itself adds there never refuses it (run 45012806147 refused on exactly that).
+                      $job = [regex]::Match($yaml, '(?ms)^  pack:\n.*?(?=^  [a-z][a-z0-9-]*:\n)').Value
+                      $job = $job.Substring([Math]::Max(0, $job.IndexOf("`n    steps:`n")))
+                      $hash = [Convert]::ToHexString([Security.Cryptography.SHA256]::HashData([Text.Encoding]::UTF8.GetBytes($job))).ToLowerInvariant()
+                      $rows + @("job`t.github/workflows/os-matrix.yml#pack-steps $hash")
+                  }
+                  $here = @(Get-PackInputs $env:GITHUB_SHA); $there = @(Get-PackInputs $prior.head_sha)
+                  $differ = @(Compare-Object $here $there | ForEach-Object { ($_.InputObject -split "`t")[-1] -replace ' .*$', '' } | Sort-Object -Unique)
+                  if ($differ.Count) {
+                      Write-Host "::warning::cgo-nuget-e2e feedrun=$wanted REFUSED: run $wanted packed at $($prior.head_sha), and what J1 packs differs here: $($differ -join ', '). J1 runs."
+                  }
+                  else {
+                      $feedRun = $wanted
+                      Write-Host "cgo-nuget-e2e: J1's feed REUSED from run $wanted (packed at $($prior.head_sha)): its $($here.Count) pack inputs are identical here. Not a release reading."
+                  }
+              }
+              if ($stage -eq 'reconvert-footprint') {
+                  if ($filter) { throw "reconvert-footprint takes no filter before its options; got '$filter' (write ;base=SHA;changed=SHA)." }
+                  $footprintBase = "$($seen['base'])".ToLowerInvariant(); $footprintChanged = "$($seen['changed'])".ToLowerInvariant()
+                  foreach ($pair in @(@('base', $footprintBase), @('changed', $footprintChanged))) {
+                      if ($pair[1] -notmatch '^[0-9a-f]{40}$') { throw "reconvert-footprint filter option $($pair[0])= must be a full 40-digit commit SHA; got '$($pair[1])'." }
+                  }
+                  Write-Host "reconvert-footprint: base $footprintBase, changed $footprintChanged$(if ($footprintBase -eq $footprintChanged) { ' (the same commit: the determinism control, which must read 0 files)' })"
+              }
           }
-          elseif ($filter -match '(^|;)\s*(jit|test|at|dns|dumpproof|cc|sha)\s*=') { throw "filter options (;key=value) apply to stages golib-tests, stack-probe, sweep-shard and converter-cgo only; got stage '$stage' and filter '$filter'." }
+          elseif ($filter -match '(^|;)\s*(mn|jit|test|at|dns|dumpproof|timeout|cc|sha|feedrun|base|changed)\s*=') { throw "filter options (;key=value) apply to stages behavioral-smoke, golib-tests, stack-probe, sweep-shard, converter-cgo, cgo-e2e, cgo-nuget-e2e and reconvert-footprint only; got stage '$stage' and filter '$filter'." }
 
           # The behavioral stages' per-program run budget. A schedule has no inputs and keeps 120, as
           # does a blank dispatch. A value that is not a whole number of seconds in 1..1800 FAILS the
@@ -300,6 +481,23 @@ jobs:
               if ($env:INPUT_STAGE -ne 'release-smoke') { throw "published_version applies to stage release-smoke only (aot-smoke reads this tree's pack; a published version is refused there); got stage '$($env:INPUT_STAGE)'." }
               if ($publishedVersion -notmatch '^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$') { throw "published_version must be a four-part go.* version such as 1.24.13.4; got '$publishedVersion'." }
               Write-Host "release-smoke: post-publish, go.* $publishedVersion from nuget.org (no pack)"
+          }
+
+          # Arm H's consumer ref (src/tests/PackageTests/release-smoke.ps1): release-smoke only, a tag or branch name.
+          # Blank lets each leg take the newest nuget-<version> tag below the version under test.
+          $consumerRef = if ($env:EVENT_NAME -eq 'schedule') { '' } else { "$env:INPUT_CONSUMER_REF".Trim() }
+          if ($consumerRef) {
+              if ($env:INPUT_STAGE -ne 'release-smoke') { throw "consumer_ref applies to stage release-smoke only; got stage '$($env:INPUT_STAGE)'." }
+              if ($consumerRef -notmatch '^[A-Za-z0-9][A-Za-z0-9._/-]*$') { throw "consumer_ref must be a tag or branch name; got '$consumerRef'." }
+              Write-Host "release-smoke: arm H builds the CSharpConsumer of $consumerRef (the consumer_ref override)"
+          }
+          # Its citation: release-smoke only, only with consumer_ref, and in the one form arm H reads. Arm H checks it
+          # against the tree (the break floor and the release notes) and fails by name when either is not true.
+          $consumerOverride = if ($env:EVENT_NAME -eq 'schedule') { '' } else { "$env:INPUT_CONSUMER_OVERRIDE".Trim() }
+          if ($consumerOverride) {
+              if ($env:INPUT_STAGE -ne 'release-smoke') { throw "consumer_override applies to stage release-smoke only; got stage '$($env:INPUT_STAGE)'." }
+              if (-not $consumerRef) { throw "consumer_override needs consumer_ref: it cites the break an override ref is for." }
+              if ($consumerOverride -notmatch '^floor=[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+;news=[A-Za-z0-9._/-]+$') { throw "consumer_override must read floor=<a.b.c.d>;news=<path>; got '$consumerOverride'." }
           }
 
           $env:INPUT_GOOS = $goos
@@ -378,8 +576,8 @@ jobs:
           if ($arch -notin 'x64', 'arm64', 'both') { throw "Unknown arch '$arch' (x64, arm64 or both)." }
           if ($arch -ne 'x64') {
               if ($env:INPUT_GOOS -ne 'linux') { throw "arch '$arch' applies to goos linux only; got goos '$($env:INPUT_GOOS)'." }
-              if ($env:INPUT_STAGE -in 'release-smoke', 'aot-smoke', 'nugetgo-behavior') {
-                  throw "arch '$arch' does not apply to $($env:INPUT_STAGE), which runs every SHIPPED RID from one pack; linux-arm64 joins it when the packages ship it (seat S5c)."
+              if ($env:INPUT_STAGE -in 'release-smoke', 'aot-smoke', 'nugetgo-behavior', 'cgo-nuget-e2e') {
+                  throw "arch '$arch' does not apply to $($env:INPUT_STAGE), which runs every SHIPPED RID from one pack, linux-arm64 included (seat S5c): its leg is already in that stage's list."
               }
               $armFlavour = @(Get-ChildItem -Path 'src/core' -Directory -Recurse -Filter 'linux-arm64' -ErrorAction SilentlyContinue).Count -gt 0
               $calibration = -not $armFlavour
@@ -409,17 +607,62 @@ jobs:
           # release-smoke runs EVERY shipped RID from ONE pack, whatever goos says: its question is whether
           # the packages a release would publish carry what this tree's converter emits, on every OS they
           # ship for (C2, ec147f1d7f: N's converter emits unsafe.ArrayPointer, which the published 1.24.13.3
-          # lacks). Three dispatches would be three packs of the same tree; one pack feeds all four legs.
-          # aot-smoke reads the same pack, on all four RIDs (osx-arm64 since 2026-10-14, below).
+          # lacks). Three dispatches would be three packs of the same tree; one pack feeds every leg.
+          # aot-smoke reads the same pack, on every shipped RID (osx-arm64 since 2026-10-14, below).
           # nugetgo-behavior owes a row for EVERY shipped RID, each run on its own OS (COORD ruling 2026-10-12: no row is
-          # inferred from another), so it takes the same four legs, with no pack.
-          if ($env:INPUT_STAGE -in 'release-smoke', 'aot-smoke', 'nugetgo-behavior') {
+          # inferred from another), so it takes the same legs, with no pack.
+          # The list is push-nuget.ps1's $ridFlavors keys, one leg each, and TestConsumerLegsReadEveryShippedRid holds the
+          # two equal: S6 shipped linux-arm64 while this list kept four legs, so no hosted leg consumed that flavour until
+          # seat S5c added its leg (DESIGN-linux-arm64-flavour.md section 6). The arm leg carries arch = arm64, which the run
+          # job binds as GoTargetArch beside GoTargetOS, as the arch input's arm leg does above.
+          # cgo-nuget-e2e's J3 reads every shipped RID too: all five consume the -Cgo package (osx-arm64 since the cgo arm,
+          # 2026-11-28), and osx-arm64 also reads R-b, the refusal of a copy without runtimes/osx-arm64.
+          if ($env:INPUT_STAGE -in 'release-smoke', 'aot-smoke', 'nugetgo-behavior', 'cgo-nuget-e2e') {
               $targets = @(
                   @{ goos = 'windows'; runner = 'windows-latest';  rid = 'win-x64'   },
                   @{ goos = 'linux';   runner = 'ubuntu-latest';   rid = 'linux-x64' },
                   @{ goos = 'darwin';  runner = 'macos-15';        rid = 'osx-arm64' },
-                  @{ goos = 'darwin';  runner = 'macos-15-intel';  rid = 'osx-x64'   })
-              Write-Host "$($env:INPUT_STAGE): all four shipped RIDs (goos '$($env:INPUT_GOOS)' does not narrow it)"
+                  @{ goos = 'darwin';  runner = 'macos-15-intel';  rid = 'osx-x64'   },
+                  @{ goos = 'linux';   runner = 'ubuntu-24.04-arm'; rid = 'linux-arm64'; arch = 'arm64' })
+              Write-Host "$($env:INPUT_STAGE): all five shipped RIDs (goos '$($env:INPUT_GOOS)' does not narrow it)"
+          }
+
+          # reconvert-footprint measures the converter's EMISSION for one target, which is the same bytes on either mac, so
+          # darwin takes its first leg (osx-arm64) alone: a second leg would be the same footprint read twice. On linux the
+          # arch input names the TARGET arch, not only the runner: the arm leg carries arch = arm64, which the step hands
+          # the script as -Goarch, so linux/arm64 (the fourth flavour, which no other leg converts) is measured on it, and
+          # arch both keeps the two legs, linux/amd64 and linux/arm64. (Until 2026-11-24 the stage refused arch and measured
+          # linux/amd64 only.)
+          if ($env:INPUT_STAGE -eq 'reconvert-footprint' -and $arch -ne 'both') {
+              $targets = @($targets | Select-Object -First 1)
+          }
+          if ($env:INPUT_STAGE -eq 'reconvert-footprint') {
+              Write-Host "reconvert-footprint: $(@($targets).Count) leg(s), $(@($targets | ForEach-Object { $_.rid }) -join ', ')"
+          }
+          # mn-platform reads the M:N kit and closure on linux/amd64 and osx-arm64 (G's row 15): the first leg of each.
+          if ($env:INPUT_STAGE -eq 'mn-platform') {
+              $targets = @($targets | Select-Object -First 1)
+              Write-Host "mn-platform: one leg, $($targets[0].rid)"
+          }
+
+          # darwin's ARCH binding (seat D5, DESIGN-darwin-arm64-flavour.md section 6). Once src/core holds a darwin-arm64/ folder
+          # (the darwin/arm64 flavour's own home, laid at D2), the instruments src/_paths.ps1 drives build darwin/arm64 on an
+          # Apple-silicon host, so the osx-arm64 leg carries arch = arm64 and the run job binds it as GoTargetArch: the job's
+          # own builds (census, golib-tests) then compile the flavour the behavioral steps read, and the flavour probe checks
+          # the three agree. Without the folder the leg carries no arch and builds darwin/amd64, a correct build on Apple
+          # silicon, which is why this is not refused the way linux's calibration was. The stages below are not bound: they
+          # are the flavour probe's skip list, and TestProbedStagesBindTheArchPathsGives (repoguard) holds the two lists equal.
+          # The four packed stages build nothing from src/core: they consume packed bytes, which since D6's RID map are
+          # darwin/arm64 on osx-arm64 (push-nuget.ps1 $ridFlavors; pack-flavour-guard.ps1 holds the pair at the pack, so a
+          # probe of the source here would read a build the stage never uses); reconvert-footprint takes its TARGET arch
+          # from GoTargetArch, so binding it would move darwin's footprint to darwin/arm64 (a darwin/arm64 arm is COORD's call).
+          $darwinArchUnbound = '["release-smoke","aot-smoke","nugetgo-behavior","cgo-nuget-e2e","reconvert-footprint"]' | ConvertFrom-Json
+          $darwinArmFlavour = @(Get-ChildItem -Path 'src/core' -Directory -Recurse -Filter 'darwin-arm64' -ErrorAction SilentlyContinue).Count -gt 0
+          if ($darwinArmFlavour -and $env:INPUT_STAGE -notin $darwinArchUnbound) {
+              $targets = @($targets | ForEach-Object { if ($_.rid -eq 'osx-arm64') { $_.arch = 'arm64' }; $_ })
+          }
+          if (@($targets | Where-Object { $_.rid -eq 'osx-arm64' }).Count -gt 0) {
+              Write-Host "darwin arch: osx-arm64 $(if ($darwinArmFlavour -and $env:INPUT_STAGE -notin $darwinArchUnbound) { 'binds arm64 (the darwin/arm64 flavour)' } elseif (-not $darwinArmFlavour) { 'carries no arch: no darwin-arm64/ folder under src/core, so darwin/amd64' } else { "carries no arch: $($env:INPUT_STAGE) is not bound (packed bytes, or footprint target darwin/amd64)" })"
           }
 
           # aot-smoke dropped osx-arm64 from 2026-10-07 (COORD ruling) to 2026-10-14: on a hosted macos-15 (3-core arm64) runner the
@@ -466,9 +709,32 @@ jobs:
               'converter-cgo'    = 15    # the converter's go test filtered to its cgo tests: one cold module download and
                                          # build, plus one converter go build for the driver-level arms. About 15 s of
                                          # tests on H with no compiler. PROVISIONAL until the first run (H, 2026-11-09).
+              'cgo-e2e'          = 75    # cgo Phase 2's exit gate: one conversion of the gate program, one go build of
+                                         # it, and one cold dotnet build of it with its closure of the converted
+                                         # standard library, then about forty short runs. The closure build alone was
+                                         # 249 s on H for a three-package closure. PROVISIONAL until the first run
+                                         # (H, 2026-11-12). 45 until 2026-11-28: the go test deadline rose from 40m to
+                                         # 60m when darwin crossed 40m as a pattern, the gate program's build alone
+                                         # taking 12-14 min on osx-x64 (H; 46105758929, 46123382509, 46127155163).
               'golib-tests'      = 90    # one Release build of GolibTests and its core closure for this GOOS from
                                          # cold, then `dotnet test` (whole suite, or a --filter). PROVISIONAL until
                                          # the first run; added for the AES seat's osx-arm64 guard (C1, 2026-11-06).
+              'go-test'          = 60    # `go test ./...` in src/go2cs with this leg's .NET SDK installed: about 11 min of
+                                         # tests on a cloud box without .NET (GO2CS_GUARD_NO_DOTNET=1, 2026-11-22), and the
+                                         # dotnet-gated arms run here too. PROVISIONAL until the first run (C1, 2026-11-22).
+              'reconvert-footprint' = 60 # two converter go builds and two full -stdlib conversions, one after the other,
+                                         # plus two seeded roots extracted from git and one diff. Measured whole jobs
+                                         # (C2, 2026-11-23): linux 8-9 min, windows 15, darwin osx-arm64 18.
+              'mn-platform'      = 150   # the Q1 kit (22 Release builds of small programs, one at a time, about 20 min on a
+                                         # 4-core cloud box) then the closure: one converter go build, a -recurse
+                                         # conversion and a twinned build of its ~186-package standard library closure
+                                         # (about 15 min on that box). PROVISIONAL until the first run (P5, 2026-11-24).
+              'gen-tests'        = 30    # one Release build of GenTests (go2cs-gen and golib) from cold, then
+                                         # `dotnet test` (whole suite, or a --filter): 526 tests in about 2 min on a
+                                         # laptop. PROVISIONAL until the first run (R, 2026-11-14).
+              'solution-build'   = 60    # one cold build of go2cs.slnx: golib, go2cs-gen, the test projects, every
+                                         # behavioral and performance member and their core closure: 622 s cold on a
+                                         # laptop (R, 2026-11-14). PROVISIONAL until the first hosted run.
               'sweep-shard'      = 210   # one -tests convert/build/run/compare cycle per matched
                                          # row; the sweep's own per-package floors reach 120m.
               'release-smoke'    = 90    # the LEG only (the pack job has its own budget): converter
@@ -476,12 +742,18 @@ jobs:
                                          # src/tests/PackageTests/release-smoke.ps1) against the
                                          # feed, each restoring into a fresh cache. PROVISIONAL
                                          # until the first run.
-              'aot-smoke'        = 240   # the LEG only (four RIDs): ONE Native AOT publish + run of PackageSymbols
+              'aot-smoke'        = 240   # the LEG only (five RIDs): ONE Native AOT publish + run of PackageSymbols
                                          # under go.lib's TrimMode=partial, which compiles the whole
                                          # go.* closure (31 assemblies). Its measured wall times, before
                                          # and after golib's generic-cycle fix, are in docs/CIMatrix.md's
                                          # aot-smoke row. The pack's order, as ruled; the mac
                                          # multiplier takes it to 360, GitHub's ceiling.
+              'cgo-nuget-e2e'    = 90    # J3's leg: the nugetgo-behavior row's shape (converter go build, go run, one
+                                         # conversion, one cold restore and build of the sample with its go.* closure),
+                                         # plus the pinned C toolchain's download, and on win-x64 a second row for R-a.
+                                         # PROVISIONAL until the first run (C2, 2026-11-22). Measured 45033824268: 1 to
+                                         # 5 min a leg. Since the cgo arm osx-arm64 runs J3 and R-b's row, with zig on
+                                         # darwin (about 3x Apple clang, H): the mac 1.5x leaves 135, ample.
               'nugetgo-behavior' = 90    # release-smoke's leg is the closest shape (C1, 2026-10-12): converter go build,
                                          # one `go run`, one conversion against the feed, and one restore, build and
                                          # run of the sample with its go.* closure restored cold. PROVISIONAL until
@@ -492,6 +764,11 @@ jobs:
               $minutes = $baseTimeout[$env:INPUT_STAGE]
 
               if (-not $minutes) { throw "Unknown stage '$($env:INPUT_STAGE)'." }
+
+              # A pinned ;cc= toolchain runs converter-cgo's tests under a 30m deadline (the tests step), so its job gets 35
+              # minutes before the mac multiplier. zig on darwin takes more than 600 s for the suite where Apple clang takes
+              # 179-436 s (H's BOARD proposal, 46059573891; COORD approved it 2026-11-27). The default compiler keeps 15.
+              if ($env:INPUT_STAGE -eq 'converter-cgo' -and $cgoCc) { $minutes = 35 }
 
               # The mac legs get 1.5x: macos-15 (arm64) is a 3-core runner, and every phase here
               # is parallel-MSBuild bound. Rounded to whole minutes; still under the 360 ceiling.
@@ -508,7 +785,8 @@ jobs:
               }
               # Only a calibration leg carries the key, so every other dispatch derives the matrix it derived before.
               if ($t.calibration) { $entry.calibration = $true }
-              # Likewise arch: only the linux-arm64 leg, once its flavour exists, carries one.
+              # Likewise arch: only the linux-arm64 leg, once its flavour exists, and the osx-arm64 leg on a bound stage
+              # (D5, above) carry one.
               if ($t.arch) { $entry.arch = $t.arch }
               [pscustomobject]$entry
           }
@@ -520,6 +798,18 @@ jobs:
           Write-Host "matrix: $json"
 
           Add-Content -Path $env:GITHUB_OUTPUT -Value "matrix=$json" -Encoding utf8
+
+          # release-smoke-cgo's legs: the same targets less those whose OS default cgo toolchain (.github/cgo-probe.ps1:
+          # llvm-mingw on windows, zig elsewhere) has no pin in .github/cgo-toolchain.ps1. EMPTY since batch 309: linux-arm64
+          # joined the consumer legs in seat S5c with no zig pin and the cgo job refused it (batch 308, run 43696423446), so
+          # 308 skipped it here; 309 pinned zig for linux-arm64 and emptied the list. Every other stage keeps the full matrix.
+          # TestCgoSmokeSkipsOnlyTheLegsWithNoPinnedToolchain holds this list to exactly the unpinned legs, so a RID the
+          # consumer legs gain without a pin has to be named here (and on the BOARD) before the cgo smoke can run.
+          $cgoUnpinnedRids = @()
+          $cgoEntries = @($entries | Where-Object { $_.rid -notin $cgoUnpinnedRids })
+          $cgoJson = ConvertTo-Json -InputObject $cgoEntries -Compress -Depth 4
+          if ($cgoEntries.Count -lt @($entries).Count) { Write-Host "cgo matrix: $cgoJson (no pinned cgo toolchain: $(@($entries | Where-Object { $_.rid -in $cgoUnpinnedRids } | ForEach-Object { $_.rid }) -join ', '))" }
+          Add-Content -Path $env:GITHUB_OUTPUT -Value "cgo-matrix=$cgoJson" -Encoding utf8
           Add-Content -Path $env:GITHUB_OUTPUT -Value "go-version=$goVersion" -Encoding utf8
           Add-Content -Path $env:GITHUB_OUTPUT -Value "goos=$goos" -Encoding utf8
           Add-Content -Path $env:GITHUB_OUTPUT -Value "stage=$stage" -Encoding utf8
@@ -528,6 +818,8 @@ jobs:
           Add-Content -Path $env:GITHUB_OUTPUT -Value "run-timeout=$runTimeout" -Encoding utf8
           Add-Content -Path $env:GITHUB_OUTPUT -Value "aot-bound-minutes=$aotBound" -Encoding utf8
           Add-Content -Path $env:GITHUB_OUTPUT -Value "published-version=$publishedVersion" -Encoding utf8
+          Add-Content -Path $env:GITHUB_OUTPUT -Value "consumer-ref=$consumerRef" -Encoding utf8
+          Add-Content -Path $env:GITHUB_OUTPUT -Value "consumer-override=$consumerOverride" -Encoding utf8
           Add-Content -Path $env:GITHUB_OUTPUT -Value "nugetgo-module=$nugetgoModule" -Encoding utf8
           Add-Content -Path $env:GITHUB_OUTPUT -Value "nugetgo-version=$nugetgoVersion" -Encoding utf8
           Add-Content -Path $env:GITHUB_OUTPUT -Value "nugetgo-package=$nugetgoPackage" -Encoding utf8
@@ -536,10 +828,16 @@ jobs:
           Add-Content -Path $env:GITHUB_OUTPUT -Value "probe-test=$probeTest" -Encoding utf8
           Add-Content -Path $env:GITHUB_OUTPUT -Value "probe-at=$probeAt" -Encoding utf8
           Add-Content -Path $env:GITHUB_OUTPUT -Value "jit-disasm=$jitDisasm" -Encoding utf8
+          Add-Content -Path $env:GITHUB_OUTPUT -Value "mn=$mnMode" -Encoding utf8
+          Add-Content -Path $env:GITHUB_OUTPUT -Value "reps=$smokeReps" -Encoding utf8
           Add-Content -Path $env:GITHUB_OUTPUT -Value "dns-servers=$dnsServers" -Encoding utf8
           Add-Content -Path $env:GITHUB_OUTPUT -Value "dump-proof=$dumpProof" -Encoding utf8
+          Add-Content -Path $env:GITHUB_OUTPUT -Value "sweep-timeout=$(if ($sweepTimeout) { $sweepTimeout } else { '45m' })" -Encoding utf8
           Add-Content -Path $env:GITHUB_OUTPUT -Value "cgo-cc=$cgoCc" -Encoding utf8
           Add-Content -Path $env:GITHUB_OUTPUT -Value "cgo-cc-sha=$cgoCcSha" -Encoding utf8
+          Add-Content -Path $env:GITHUB_OUTPUT -Value "feed-run=$feedRun" -Encoding utf8
+          Add-Content -Path $env:GITHUB_OUTPUT -Value "footprint-base=$footprintBase" -Encoding utf8
+          Add-Content -Path $env:GITHUB_OUTPUT -Value "footprint-changed=$footprintChanged" -Encoding utf8
 
   # ---------------------------------------------------------------------------------------------
   # pack — release-smoke only: the release's own pack, as a rehearsal, on a hosted Windows runner.
@@ -556,7 +854,8 @@ jobs:
     # tree's pack: the plan refuses published_version on any stage but release-smoke.
     #   release-smoke, no published_version -> pack    release-smoke, published_version -> no pack (nuget.org)
     #   aot-smoke                           -> pack    every other stage                -> no pack
-    if: (needs.plan.outputs.stage == 'release-smoke' || needs.plan.outputs.stage == 'aot-smoke') && needs.plan.outputs.published-version == ''
+    # cgo-nuget-e2e's J1 is this job unchanged (D4): the stage only renames the artifacts with the run's rehearsal suffix.
+    if: (needs.plan.outputs.stage == 'release-smoke' || needs.plan.outputs.stage == 'aot-smoke' || needs.plan.outputs.stage == 'cgo-nuget-e2e') && needs.plan.outputs.published-version == '' && needs.plan.outputs.feed-run == ''
     runs-on: windows-latest
     # PROVISIONAL: three Release build+pack passes of the whole stdlib solution on a 4-core runner
     # (the i7 measures ~17 min per pass); never yet run on a hosted runner.
@@ -576,8 +875,26 @@ jobs:
 
       - name: Set up .NET SDK
         uses: actions/setup-dotnet@v5
+        env:
+          # The job's own install directory, first on PATH with DOTNET_ROOT on it, so the job's dotnet sees only the
+          # SDK installed here: the runner image carries newer majors beside its own install, and global.json's
+          # latestMajor would take them. The checkout is not touched. The step after this one proves the pin.
+          DOTNET_INSTALL_DIR: ${{ runner.temp }}/dotnet
         with:
           dotnet-version: ${{ needs.plan.outputs.dotnet }}
+
+      # global.json's latestMajor takes the highest SDK installed, and an image carrying a newer major beside the one
+      # setup-dotnet installed would build this job with it, silently. The job holds to the channel it asked for.
+      - name: The .NET SDK is the requested channel
+        shell: pwsh
+        env:
+          DOTNET_CHANNEL: ${{ needs.plan.outputs.dotnet }}
+        run: |
+          $got = "$(dotnet --version)".Trim()
+          $want = $env:DOTNET_CHANNEL
+          $ok = if ($want.EndsWith('.x')) { $got.StartsWith($want.Substring(0, $want.Length - 1)) } else { $got -ceq $want }
+          if (-not $ok) { Write-Host "::error::dotnet --version is $got, not the requested channel ${want}: global.json's latestMajor takes the highest SDK installed"; exit 1 }
+          Write-Host "dotnet --version $got is channel $want"
 
       # push-nuget builds one flavour per GOOS/GOARCH pair of its $ridFlavors map (seat S6), passing -p:GoTargetOS and
       # -p:GoTargetArch, so the job's environment no longer decides any flavour's architecture. A pair at the wrong
@@ -619,9 +936,12 @@ jobs:
           exit $packExit
 
       - name: Upload the feed
+        # Also when the pack step fails after packing: a red binary-compatibility guard leaves the merged packages in feed/,
+        # and New-GoApiCompatMoveSuppressions.ps1 reads exactly those. No consumer leg runs on a red pack (needs:).
+        if: always() && hashFiles('feed/*.nupkg') != ''
         uses: actions/upload-artifact@v6
         with:
-          name: release-smoke-feed
+          name: ${{ needs.plan.outputs.stage == 'cgo-nuget-e2e' && format('cgo-nuget-e2e-go-feed-ci.{0}', github.run_id) || 'release-smoke-feed' }}
           # The merged packages only; the per-flavor _flavors/ packs are inspection copies.
           path: feed/*.nupkg
           retention-days: 3
@@ -631,19 +951,179 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v6
         with:
-          name: release-smoke-pack-log
+          name: ${{ needs.plan.outputs.stage == 'cgo-nuget-e2e' && format('cgo-nuget-e2e-go-pack-log-ci.{0}', github.run_id) || 'release-smoke-pack-log' }}
           path: artifacts/
           retention-days: 7
+          if-no-files-found: warn
+
+  # ---------------------------------------------------------------------------------------------
+  # release-smoke-cgo -- the cgo path, on every release-smoke, on every shipped RID with a pinned C toolchain (the
+  # plan's cgo-matrix; all five since batch 309) (COORD's ruling 2026-11-14, cgo
+  # 3.1's release-path seat). A -cgo conversion is ONE package and builds against a go2cs clone, never the go.*
+  # packages: src/go2cs/main.go's -cgo help says it is not combinable with -recurse, and csproj-template.xml references
+  # $(go2csPath)'s go2cs-gen and golib. So this job reads the TREE the release is cut from, needs no pack, and runs
+  # beside pack and the consumer legs, adding no wall time unless it outlasts them. go builds cgo Phase 3's end-to-end
+  # program with this runner's C compiler (gcc, clang on darwin) and the probe library, go2cs converts, builds and runs
+  # it, and every arm is read both ways (TestCgoPhase3ProgramRunsAsGoDoes, cgo-e2e's own test and table). The probe is
+  # .github/cgo-probe.ps1's, the same build cgo-e2e uses. ON by default: no input turns it on or off, so every release
+  # proves its cgo path. Its own job keeps the C toolchain out of the consumer legs. .github/release-smoke-cgo.ps1 reads
+  # the outcome and refuses a vacuous green (a SKIP, or a filter that matched nothing).
+  # ---------------------------------------------------------------------------------------------
+  release-smoke-cgo:
+    needs: plan
+    if: needs.plan.outputs.stage == 'release-smoke'
+    name: release-smoke cgo (${{ matrix.goos }} / ${{ matrix.rid }})
+    runs-on: ${{ matrix.runner }}
+    # The test's own deadline is 60 min (cgo-e2e's, .github/release-smoke-cgo.ps1's -Timeout). The job had 60 against
+    # 40 until 2026-11-28, when cgo-e2e's darwin runs crossed 40 min as a pattern (H: the gate program's build alone
+    # takes 12-14 min on osx-x64); 80 keeps the same 20 minutes for the probe build and the steps around the test.
+    timeout-minutes: 80
+    strategy:
+      # Every RID's reading is wanted, whatever another reads.
+      fail-fast: false
+      matrix:
+        include: ${{ fromJson(needs.plan.outputs.cgo-matrix) }}
+    env:
+      GOOS_TARGET: ${{ matrix.goos }}
+      RID: ${{ matrix.rid }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Set up Go (pinned to the corpus release)
+        uses: actions/setup-go@v6
+        with:
+          go-version: ${{ needs.plan.outputs.go-version }}
+          check-latest: false
+          cache-dependency-path: src/go2cs/go.sum
+
+      - name: Set up .NET SDK
+        uses: actions/setup-dotnet@v5
+        env:
+          # The job's own install directory, first on PATH with DOTNET_ROOT on it, so the job's dotnet sees only the
+          # SDK installed here: the runner image carries newer majors beside its own install, and global.json's
+          # latestMajor would take them. The checkout is not touched. The step after this one proves the pin.
+          DOTNET_INSTALL_DIR: ${{ runner.temp }}/dotnet
+        with:
+          dotnet-version: ${{ needs.plan.outputs.dotnet }}
+
+      # global.json's latestMajor takes the highest SDK installed, and an image carrying a newer major beside the one
+      # setup-dotnet installed would build this job with it, silently. The job holds to the channel it asked for.
+      - name: The .NET SDK is the requested channel
+        shell: pwsh
+        env:
+          DOTNET_CHANNEL: ${{ needs.plan.outputs.dotnet }}
+        run: |
+          $got = "$(dotnet --version)".Trim()
+          $want = $env:DOTNET_CHANNEL
+          $ok = if ($want.EndsWith('.x')) { $got.StartsWith($want.Substring(0, $want.Length - 1)) } else { $got -ceq $want }
+          if (-not $ok) { Write-Host "::error::dotnet --version is $got, not the requested channel ${want}: global.json's latestMajor takes the highest SDK installed"; exit 1 }
+          Write-Host "dotnet --version $got is channel $want"
+
+      - name: Release smoke cgo — build the cgo probe library
+        shell: pwsh
+        run: |
+          & ./.github/cgo-probe.ps1 -Label 'release-smoke cgo probe'
+
+      - name: Release smoke cgo — the Phase 3 program, converted, built and run both ways
+        shell: pwsh
+        run: |
+          & ./.github/release-smoke-cgo.ps1
+
+      - name: Upload the cgo log
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: release-smoke-cgo-${{ matrix.rid }}
+          path: artifacts/
+          retention-days: 7
+          if-no-files-found: warn
+
+  # ---------------------------------------------------------------------------------------------
+  # cgo-nuget-pack -- cgo-nuget-e2e's J2 (cgo against go.* INC 4, COORD's ruling (1), 2026-11-22). OPT-IN: no schedule or
+  # other stage starts it. On linux, with the pinned zig: R-c (master's converter without -cgo converts go-pointer as
+  # go builds it with CGO_ENABLED=0), then github.com/mattn/go-pointer v0.0.1 packed with nugetgo-pack -Cgo
+  # -LocalClosure against J1's feed, and R-a's and R-b's doctored copies. .github/cgo-nuget-pack.ps1 holds every step
+  # and its readings. The package records "local-closure:", which src/_nugetpush.ps1 refuses, and it leaves the run
+  # only as this run's artifact.
+  # ---------------------------------------------------------------------------------------------
+  cgo-nuget-pack:
+    needs: [plan, pack]
+    if: ${{ !cancelled() && needs.plan.outputs.stage == 'cgo-nuget-e2e' && (needs.pack.result == 'success' || (needs.pack.result == 'skipped' && needs.plan.outputs.feed-run != '')) }}
+    name: cgo-nuget-e2e J2 (linux / go-pointer -Cgo pack)
+    runs-on: ubuntu-latest
+    # The pack converts five flavors with zig (darwin/arm64 since the cgo arm) and builds each against the go.* closure
+    # from cold. PROVISIONAL until the first run (C2, 2026-11-22); 45033824268 read 4 min for four flavors.
+    timeout-minutes: 90
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Set up Go (pinned to the corpus release)
+        uses: actions/setup-go@v6
+        with:
+          go-version: ${{ needs.plan.outputs.go-version }}
+          check-latest: false
+          cache-dependency-path: src/go2cs/go.sum
+
+      - name: Set up .NET SDK
+        uses: actions/setup-dotnet@v5
+        env:
+          DOTNET_INSTALL_DIR: ${{ runner.temp }}/dotnet
+        with:
+          dotnet-version: ${{ needs.plan.outputs.dotnet }}
+
+      - name: The .NET SDK is the requested channel
+        shell: pwsh
+        env:
+          DOTNET_CHANNEL: ${{ needs.plan.outputs.dotnet }}
+        run: |
+          $got = "$(dotnet --version)".Trim()
+          $want = $env:DOTNET_CHANNEL
+          $ok = if ($want.EndsWith('.x')) { $got.StartsWith($want.Substring(0, $want.Length - 1)) } else { $got -ceq $want }
+          if (-not $ok) { Write-Host "::error::dotnet --version is $got, not the requested channel ${want}: global.json's latestMajor takes the highest SDK installed"; exit 1 }
+          Write-Host "dotnet --version $got is channel $want"
+
+      - name: J2 -- download J1's go.* feed
+        uses: actions/download-artifact@v5
+        with:
+          # feedrun= names a prior run whose J1 inputs the plan proved identical; otherwise this run's own J1.
+          name: cgo-nuget-e2e-go-feed-ci.${{ needs.plan.outputs.feed-run || github.run_id }}
+          run-id: ${{ needs.plan.outputs.feed-run || github.run_id }}
+          github-token: ${{ github.token }}
+          path: go-feed
+
+      - name: J2 -- R-c, then the -Cgo pack against the local closure
+        shell: pwsh
+        env:
+          FEED_RUN: ${{ needs.plan.outputs.feed-run }}
+        run: |
+          if ($env:FEED_RUN) {
+              $line = "J1's go.* feed REUSED from run $($env:FEED_RUN): the plan proved its pack inputs identical at both commits. Not a release reading."
+              Write-Host $line; Add-Content -Path $env:GITHUB_STEP_SUMMARY -Value "> $line`n"
+          }
+          $zig = & ./.github/cgo-toolchain.ps1 -Cc zig -Rid linux-x64 -Label 'cgo-nuget-e2e J2 zig'
+          & ./.github/cgo-nuget-pack.ps1 -Feed (Join-Path $PWD 'go-feed') -Zig $zig.Exe -Suffix "ci.${{ github.run_id }}" -OutDir (Join-Path $PWD 'artifacts/cgo-nuget-pack')
+          exit $LASTEXITCODE
+
+      - name: Upload J2's package and readings
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: cgo-nuget-e2e-gopointer-ci.${{ github.run_id }}
+          path: artifacts/cgo-nuget-pack/
+          retention-days: 3
           if-no-files-found: warn
 
   # ---------------------------------------------------------------------------------------------
   # run — one leg per (goos, runner, rid).
   # ---------------------------------------------------------------------------------------------
   run:
-    needs: [plan, pack]
+    needs: [plan, pack, cgo-nuget-pack]
     # pack runs for release-smoke only; every other stage sees it SKIPPED and must still run. A failed
-    # pack leaves the smoke legs nothing to consume, so they do not start.
-    if: ${{ !cancelled() && needs.plan.result == 'success' && (needs.pack.result == 'success' || needs.pack.result == 'skipped') }}
+    # pack leaves the smoke legs nothing to consume, so they do not start. cgo-nuget-pack runs for cgo-nuget-e2e only,
+    # and the same holds for it.
+    if: ${{ !cancelled() && needs.plan.result == 'success' && (needs.pack.result == 'success' || needs.pack.result == 'skipped') && (needs.cgo-nuget-pack.result == 'success' || needs.cgo-nuget-pack.result == 'skipped') }}
     name: ${{ needs.plan.outputs.stage }} (${{ matrix.goos }} / ${{ matrix.rid }})
     runs-on: ${{ matrix.runner }}
     timeout-minutes: ${{ matrix.timeout }}
@@ -662,7 +1142,8 @@ jobs:
       # is new, and it is what makes a darwin run a DARWIN run instead of a windows-flavor one.
       GoTargetOS: ${{ matrix.goos }}
       # The flavour's ARCH, the second axis of the same binding (seat S5b). `arm64` on the linux-arm64 leg once the
-      # linux/arm64 flavour exists (plan, arch); EMPTY on every other leg, because every arch-split csproj defaults an
+      # linux/arm64 flavour exists (plan, arch), and on the osx-arm64 leg once the darwin/arm64 flavour exists, on every
+      # stage the flavour probe reads (seat D5); EMPTY on every other leg, because every arch-split csproj defaults an
       # empty GoTargetArch to amd64, the arch every other flavour is converted at. So the other legs bind what they did.
       GoTargetArch: ${{ matrix.arch }}
       GOOS_TARGET: ${{ matrix.goos }}
@@ -673,6 +1154,11 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v5
+        # go-test needs the history: its doc-sample and retired-hand-own guards read files at older commits, which a
+        # depth-1 checkout does not have. Every other stage keeps the shallow checkout. The string '0', because a
+        # number 0 is falsy in an expression and would select '1'.
+        with:
+          fetch-depth: ${{ needs.plan.outputs.stage == 'go-test' && '0' || '1' }}
 
       - name: Set up Go (pinned to the corpus release)
         uses: actions/setup-go@v6
@@ -683,11 +1169,29 @@ jobs:
 
       - name: Set up .NET SDK
         uses: actions/setup-dotnet@v5
+        env:
+          # The job's own install directory, first on PATH with DOTNET_ROOT on it, so the job's dotnet sees only the
+          # SDK installed here: the runner image carries newer majors beside its own install, and global.json's
+          # latestMajor would take them. The checkout is not touched. The step after this one proves the pin.
+          DOTNET_INSTALL_DIR: ${{ runner.temp }}/dotnet
         with:
           # Channel comes from the `dotnet` input: 10.0.x, the corpus TFM's own runtime since the
           # Stage-2 hop. An SDK cannot target a framework newer than itself, so an older channel
           # could only fail here with NETSDK1045; the 1.23.1.x anchors build from their own tag.
           dotnet-version: ${{ needs.plan.outputs.dotnet }}
+
+      # global.json's latestMajor takes the highest SDK installed, and an image carrying a newer major beside the one
+      # setup-dotnet installed would build this job with it, silently. The job holds to the channel it asked for.
+      - name: The .NET SDK is the requested channel
+        shell: pwsh
+        env:
+          DOTNET_CHANNEL: ${{ needs.plan.outputs.dotnet }}
+        run: |
+          $got = "$(dotnet --version)".Trim()
+          $want = $env:DOTNET_CHANNEL
+          $ok = if ($want.EndsWith('.x')) { $got.StartsWith($want.Substring(0, $want.Length - 1)) } else { $got -ceq $want }
+          if (-not $ok) { Write-Host "::error::dotnet --version is $got, not the requested channel ${want}: global.json's latestMajor takes the highest SDK installed"; exit 1 }
+          Write-Host "dotnet --version $got is channel $want"
 
       - name: Environment report
         shell: pwsh
@@ -729,10 +1233,12 @@ jobs:
       # The flavour this leg builds, as MSBuild evaluates it, and a refusal when it is not the one the plan gave the leg
       # (seat S5b; .github/flavour-probe.ps1 explains the witness). The expected arch is the matrix's own arch field,
       # amd64 when it has none: the binding above is what is tested, so a leg whose GoTargetArch was not bound reads amd64
-      # where the plan said arm64, and stops before any stage reads it. Stages that build no corpus are not probed.
+      # where the plan said arm64, and stops before any stage reads it. Stages that build no corpus are not probed. The
+      # skip list below is also the list of stages the plan leaves the osx-arm64 leg unbound on (seat D5); repoguard's
+      # TestProbedStagesBindTheArchPathsGives holds the two equal.
       # -------------------------------------------------------------------------------------
       - name: Flavour probe — the arch this leg compiles
-        if: ${{ !contains(fromJson('["release-smoke","aot-smoke","nugetgo-behavior"]'), needs.plan.outputs.stage) }}
+        if: ${{ !contains(fromJson('["release-smoke","aot-smoke","nugetgo-behavior","cgo-nuget-e2e","reconvert-footprint"]'), needs.plan.outputs.stage) }}
         shell: pwsh
         env:
           PLANNED_ARCH: ${{ matrix.arch }}
@@ -1054,54 +1560,16 @@ jobs:
       # current directory: linux through LD_LIBRARY_PATH (set to the directory alone when it was empty -- an empty
       # entry is the current directory to ld.so), darwin by its ABSOLUTE install name at a fixed path (§11.12: dyld's
       # search for a bare name reached the current directory, 42936395011), and windows from the test assembly's own
-      # directory, where CgoProbeTests copies it.
+      # directory, where CgoProbeTests copies it. converter-cgo builds it too (increment 5b): the cgo route's real-route
+      # test links the Phase 2 fixture's probe functions against it through CGO_LDFLAGS, and on windows llvm-mingw's
+      # linker reads an import library, never the DLL itself, so the build writes one beside it. The build is
+      # .github/cgo-probe.ps1, shared with release-smoke's cgo job (release-smoke-cgo).
+      # linux-arm64 joined the RID list 2026-11-28 (run 46147369363: all 20 probe arms green); until then its arms read Inconclusive.
       - name: GolibTests — build the cgo probe library
-        if: needs.plan.outputs.stage == 'golib-tests' && contains(fromJSON('["linux-x64","osx-x64","osx-arm64","win-x64"]'), matrix.rid)
+        if: (needs.plan.outputs.stage == 'golib-tests' || needs.plan.outputs.stage == 'converter-cgo' || needs.plan.outputs.stage == 'cgo-e2e') && contains(fromJSON('["linux-x64","linux-arm64","osx-x64","osx-arm64","win-x64"]'), matrix.rid)
         shell: pwsh
         run: |
-          $ErrorActionPreference = 'Stop'
-
-          $goos = $env:GOOS_TARGET
-          $cc = if ($goos -eq 'windows') { 'llvm-mingw' } else { 'zig' }
-          $toolchain = & ./.github/cgo-toolchain.ps1 -Cc $cc -Rid $env:RID -Label 'golib-tests cgo probe'
-
-          # darwin's directory is fixed, since the golden binds the probe by its absolute install name there.
-          $dir = if ($goos -eq 'darwin') { '/tmp/go2cs-cgo-probe' } else { Join-Path $env:RUNNER_TEMP 'cgo-probe' }
-          New-Item -ItemType Directory -Force -Path $dir | Out-Null
-
-          # Each OS's load-time name, which the golden's probe fixture binds (src/go2cs's cgoProbeLibrary): the SONAME on
-          # linux, the absolute install name on darwin, the DLL's own name on windows.
-          $probe = @{
-              windows = @{ name = 'go2csprobe.dll'; flags = @() }
-              darwin  = @{ name = 'libgo2csprobe.dylib'; flags = @("-Wl,-install_name,$dir/libgo2csprobe.dylib") }
-              linux   = @{ name = 'libgo2csprobe.so'; flags = @('-fPIC', '-Wl,-soname,libgo2csprobe.so') }
-          }[$goos]
-          $name = $probe.name
-          $flags = $probe.flags
-          $library = Join-Path $dir $name
-          $source = Join-Path $PWD 'src/tests/GolibTests/cgo-probe/probe.c'
-
-          $clock = [Diagnostics.Stopwatch]::StartNew()
-          & $toolchain.Exe @($toolchain.Args) -shared -O2 @flags -o $library $source
-          $buildExit = $LASTEXITCODE
-          $buildSeconds = [math]::Round($clock.Elapsed.TotalSeconds, 1)
-          if ($buildExit -ne 0 -or -not (Test-Path -LiteralPath $library)) { throw "golib-tests cgo probe: $($toolchain.Version) could not build $name (exit $buildExit)." }
-
-          Add-Content -Path $env:GITHUB_ENV -Value "GO2CS_CGO_PROBE_DIR=$dir" -Encoding utf8
-          Add-Content -Path $env:GITHUB_ENV -Value 'GO2CS_REQUIRE_CGO_PROBE=1' -Encoding utf8
-
-          if ($goos -eq 'linux') {
-              $path = if ([string]::IsNullOrEmpty($env:LD_LIBRARY_PATH)) { $dir } else { "${dir}:$($env:LD_LIBRARY_PATH)" }
-              Add-Content -Path $env:GITHUB_ENV -Value "LD_LIBRARY_PATH=$path" -Encoding utf8
-          }
-
-          $summary = @(
-              "## golib-tests cgo probe -- $($toolchain.Version) on $($env:RID)"
-              ''
-              "READING built $name ($((Get-Item -LiteralPath $library).Length) bytes) in $buildSeconds s, into GO2CS_CGO_PROBE_DIR"
-          )
-          Add-Content -Path $env:GITHUB_STEP_SUMMARY -Value $summary
-          & ./.github/annotate-summary.ps1 -Title "golib-tests cgo probe $($env:RID)" -Lines $summary
+          & ./.github/cgo-probe.ps1 -Label 'golib-tests cgo probe'
 
       # -------------------------------------------------------------------------------------
       # golib-tests — GolibTests on this leg's own host. Added for guards whose subject only exists on one
@@ -1124,6 +1592,13 @@ jobs:
           New-Item -ItemType Directory -Force -Path $art | Out-Null
           $log = Join-Path $art "golib-tests-$goos-$rid.log"
           $trx = Join-Path $art "golib-tests-$goos-$rid.trx"
+
+          # GOROOT exported for the test host, spelled exactly as `go env GOROOT` prints it (a forward-slash spelling
+          # misroutes emission on Windows), so the tests that read a Go tree (internal/trace's testprog, math/big, the
+          # toolchain-child arms) run here instead of reading Inconclusive: until 2026-11-22 no hosted leg exported it
+          # (release review TC-5).
+          $env:GOROOT = "$(& go env GOROOT)".Trim()
+          Write-Host "==> GOROOT=$($env:GOROOT)"
 
           Push-Location 'src/tests/GolibTests'
           try {
@@ -1179,18 +1654,260 @@ jobs:
               if ($readings.Count) { $outcomes += @('', 'Readings:') + $readings }
           }
 
+          # The expected skips (release review TC-5): on a whole-suite run, the tests this leg reports NotExecuted must
+          # be EXACTLY the ones src/tests/GolibTests/ExpectedSkips/<rid>.txt lists by name. A test newly skipped is a
+          # silent loss of coverage; a listed test that now runs is a stale manifest. Either fails the leg by name. A leg
+          # with no manifest for its RID fails too, rather than reading as checked.
+          $skipCheck = @()
+          if ([string]::IsNullOrWhiteSpace($env:GOLIB_FILTER) -and (Test-Path -LiteralPath $trx)) {
+              $manifest = "src/tests/GolibTests/ExpectedSkips/$rid.txt"
+              $skipped = @($doc.TestRun.Results.UnitTestResult | Where-Object { $_.outcome -eq 'NotExecuted' } | ForEach-Object { "$($_.testName)" } | Sort-Object)
+              if (-not (Test-Path -LiteralPath $manifest)) {
+                  $skipCheck = @("expected skips: NO MANIFEST at $manifest for $rid ($($skipped.Count) skipped)")
+                  Write-Host "::error::GolibTests expected skips: no manifest at $manifest for $rid"
+                  $runExit = 1
+              }
+              else {
+                  # A line that starts with '?' is a MAY-SKIP entry: a test that decides its own skip from a measurement
+                  # near its floor on this RID, so either outcome is accepted. It must stay rare: at most one per manifest,
+                  # its reason must start "MAY SKIP:", and the test must appear in the run (ran or skipped). Each breach
+                  # fails the leg by name.
+                  $entries = @(Get-Content -LiteralPath $manifest | Where-Object { ($_ -replace '#.*$', '').Trim() })
+                  $maySkipLines = @($entries | Where-Object { $_.TrimStart().StartsWith('?') })
+                  $maySkip = @($maySkipLines | ForEach-Object { ($_ -replace '#.*$', '').Trim().TrimStart('?').Trim() } | Sort-Object)
+                  $expected = @($entries | Where-Object { -not $_.TrimStart().StartsWith('?') } | ForEach-Object { ($_ -replace '#.*$', '').Trim() } | Sort-Object)
+                  $present = @($doc.TestRun.Results.UnitTestResult | ForEach-Object { "$($_.testName)" })
+                  # Plain membership, not Compare-Object, which refuses an empty side.
+                  $newly = @($skipped | Where-Object { $expected -notcontains $_ -and $maySkip -notcontains $_ } | Sort-Object -Unique)
+                  $nowRun = @($expected | Where-Object { $skipped -notcontains $_ } | Sort-Object -Unique)
+                  $maySkipBad = @()
+                  if ($maySkipLines.Count -gt 1) { $maySkipBad += "$($maySkipLines.Count) MAY-SKIP entries, the limit is 1" }
+                  foreach ($line in $maySkipLines) {
+                      $name = ($line -replace '#.*$', '').Trim().TrimStart('?').Trim()
+                      $reason = if ($line -match '#\s*(.*)$') { $Matches[1] } else { '' }
+                      if (-not $reason.StartsWith('MAY SKIP:')) { $maySkipBad += "$name has no reason starting 'MAY SKIP:'" }
+                      if ($present -notcontains $name) { $maySkipBad += "$name is a MAY-SKIP entry and did not run" }
+                  }
+                  $skipCheck = @("expected skips: $($skipped.Count) skipped, $($expected.Count) listed and $($maySkip.Count) may skip in $manifest; newly skipped $($newly.Count), listed but ran $($nowRun.Count)")
+                  foreach ($t in $maySkip) { $skipCheck += "  MAY SKIP $t -- $(if ($skipped -contains $t) { 'skipped' } elseif ($present -contains $t) { 'ran' } else { 'absent' })" }
+                  foreach ($t in $newly) { $skipCheck += "  NEWLY SKIPPED $t"; Write-Host "::error::GolibTests on ${rid}: $t is skipped and $manifest does not list it" }
+                  foreach ($t in $nowRun) { $skipCheck += "  LISTED BUT RAN $t"; Write-Host "::error::GolibTests on ${rid}: $manifest lists $t as skipped, and it ran" }
+                  foreach ($b in $maySkipBad) { $skipCheck += "  MAY-SKIP MISUSED: $b"; Write-Host "::error::GolibTests on ${rid}: $manifest MAY-SKIP misused: $b" }
+                  if ($newly.Count -or $nowRun.Count -or $maySkipBad.Count) { $runExit = 1 }
+              }
+          }
+
           $summary = @(
               "## GolibTests -- GOOS=$goos ($rid)"
               ''
               "Filter ``$($env:GOLIB_FILTER)`` -- exit ``$runExit``"
               ''
               '```'
-          ) + @(Get-Content -LiteralPath $log -ErrorAction SilentlyContinue | Where-Object { $_ -match '^(Passed!|Failed!|Total tests|\s+(Passed|Failed|Skipped):)' } | Select-Object -Last 8) + $outcomes + @('```')
+          ) + $skipCheck + @(Get-Content -LiteralPath $log -ErrorAction SilentlyContinue | Where-Object { $_ -match '^(Passed!|Failed!|Total tests|\s+(Passed|Failed|Skipped):)' } | Select-Object -Last 8) + $outcomes + @('```')
 
           Add-Content -Path $env:GITHUB_STEP_SUMMARY -Value $summary
           & ./.github/annotate-summary.ps1 -Title "golib-tests $goos/$rid" -Lines $summary
 
           exit $runExit
+
+      # -------------------------------------------------------------------------------------
+      # ChannelTests -- src/tests/ChannelTests, golib's own channel suite (buffered and unbuffered send, receive, close
+      # and select), which ran nowhere until 2026-11-22 (release review TC-9). It rides the golib-tests stage, in its own
+      # step so either suite's red names itself, and only when the stage has no filter: a filtered run is a targeted
+      # GolibTests probe.
+      # -------------------------------------------------------------------------------------
+      - name: ChannelTests — build and run for this GOOS
+        if: always() && needs.plan.outputs.stage == 'golib-tests' && needs.plan.outputs.filter == ''
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Continue'
+
+          $goos = $env:GOOS_TARGET
+          $rid = $env:RID
+          $art = Join-Path $PWD 'artifacts'
+          New-Item -ItemType Directory -Force -Path $art | Out-Null
+          $log = Join-Path $art "channel-tests-$goos-$rid.log"
+          $trx = Join-Path $art "channel-tests-$goos-$rid.trx"
+
+          $archArgs = @(if ($env:GoTargetArch) { "-p:GoTargetArch=$($env:GoTargetArch)" })
+          & dotnet test src/tests/ChannelTests -c Release "-p:GoTargetOS=$goos" @archArgs --blame-hang-timeout 10m `
+              --logger "trx;LogFileName=$trx" --logger 'console;verbosity=normal' -nologo *>&1 | Tee-Object -FilePath $log
+          $runExit = $LASTEXITCODE
+
+          $outcomes = @()
+          if (Test-Path -LiteralPath $trx) {
+              [xml]$doc = Get-Content -LiteralPath $trx -Raw
+              $outcomes = @($doc.TestRun.Results.UnitTestResult | Sort-Object testName | ForEach-Object { "  $($_.outcome) $($_.testName)" })
+          }
+
+          $summary = @(
+              "## ChannelTests -- GOOS=$goos ($rid)"
+              ''
+              "exit ``$runExit``"
+              ''
+              '```'
+          ) + @(Get-Content -LiteralPath $log -ErrorAction SilentlyContinue | Where-Object { $_ -match '^(Passed!|Failed!|Total tests|\s+(Passed|Failed|Skipped):)' } | Select-Object -Last 8) + $outcomes + @('```')
+
+          Add-Content -Path $env:GITHUB_STEP_SUMMARY -Value $summary
+          & ./.github/annotate-summary.ps1 -Title "channel-tests $goos/$rid" -Lines $summary
+
+          exit $runExit
+
+      # -------------------------------------------------------------------------------------
+      # gen-tests -- GenTests (the go2cs-gen analyzer's suite) on this leg's own host. Until this stage nothing hosted
+      # ran GenTests off windows: batch 290 landed a GenTests red that only linux shows (AConversionBetweenCTypesCompiles,
+      # a path spelled for windows), and no gate saw it until a lane ran the suite by hand (COORD, 2026-11-13). The
+      # suite's subject is the generator, which every converted project runs as an analyzer on every OS, so it runs on
+      # every leg of the dispatch's GOOS (and on linux's arm64 leg too: it runs no converted program).
+      # -------------------------------------------------------------------------------------
+      - name: GenTests — build and run for this GOOS
+        if: needs.plan.outputs.stage == 'gen-tests'
+        shell: pwsh
+        env:
+          GEN_FILTER: ${{ needs.plan.outputs.filter }}
+        run: |
+          $ErrorActionPreference = 'Continue'
+
+          $goos = $env:GOOS_TARGET
+          $rid = $env:RID
+          $art = Join-Path $PWD 'artifacts'
+          New-Item -ItemType Directory -Force -Path $art | Out-Null
+          $log = Join-Path $art "gen-tests-$goos-$rid.log"
+          $trx = Join-Path $art "gen-tests-$goos-$rid.trx"
+
+          Push-Location 'src/tests/GenTests'
+          try {
+              $archArgs = @(if ($env:GoTargetArch) { "-p:GoTargetArch=$($env:GoTargetArch)" })
+              & dotnet build -c Release "-p:GoTargetOS=$goos" @archArgs -nologo -v q *>&1 | Tee-Object -FilePath $log
+              $runExit = $LASTEXITCODE
+
+              if ($runExit -eq 0) {
+                  $testArgs = @('test', '-c', 'Release', '--no-build', "-p:GoTargetOS=$goos") + $archArgs + @('--blame-hang-timeout', '10m',
+                      '--logger', "trx;LogFileName=$trx", '--logger', 'console;verbosity=normal')
+                  if (-not [string]::IsNullOrWhiteSpace($env:GEN_FILTER)) { $testArgs += @('--filter', $env:GEN_FILTER) }
+                  & dotnet @testArgs *>&1 | Tee-Object -FilePath $log -Append
+                  $runExit = $LASTEXITCODE
+              }
+          }
+          finally { Pop-Location }
+
+          # Every test's outcome by name, from the trx: a test that went Inconclusive here is visible, not counted as a pass,
+          # and a failing test is named in the summary rather than left in the log.
+          $outcomes = @()
+          if (Test-Path -LiteralPath $trx) {
+              [xml]$doc = Get-Content -LiteralPath $trx -Raw
+              $failed = @($doc.TestRun.Results.UnitTestResult | Where-Object { $_.outcome -ne 'Passed' } | Sort-Object testName |
+                  ForEach-Object { "  $($_.outcome) $($_.testName)" })
+              $outcomes = if ($failed.Count) { @('Not passed:') + $failed } else { @('Every test passed.') }
+          }
+          else { $outcomes = @('No trx was written: the build or the test run failed before any result (see the log).') }
+
+          $summary = @(
+              "## GenTests -- GOOS=$goos ($rid)"
+              ''
+              "Filter ``$($env:GEN_FILTER)`` -- exit ``$runExit``"
+              ''
+              '```'
+          ) + @(Get-Content -LiteralPath $log -ErrorAction SilentlyContinue | Where-Object { $_ -match '^(Passed!|Failed!|Total tests|\s+(Passed|Failed|Skipped):)' } | Select-Object -Last 8) + $outcomes + @('```')
+
+          Add-Content -Path $env:GITHUB_STEP_SUMMARY -Value $summary
+          & ./.github/annotate-summary.ps1 -Title "gen-tests $goos/$rid" -Lines $summary
+
+          exit $runExit
+
+      # -------------------------------------------------------------------------------------
+      # solution-build -- `dotnet build src/go2cs.slnx`, the converter-dev workspace, whole: golib, go2cs-gen, the
+      # hand-written test projects, every behavioral and performance member and the core packages they reference.
+      # Nothing else builds the solution whole (the behavioral runner builds its members one by one with its own
+      # -p:go2csPath), and CLAUDE.md asks for this build after any golib or runtime API change. Measured before the stage
+      # (H, 2026-11-13): a Release build failed with 17,714 errors, all in behavioral members, CS0246 and CS0234 on
+      # golib's own names. A converted .csproj defaults $(go2csPath) to $(USERPROFILE)/go2cs/ (the tree deploy-core.ps1
+      # stages) under any configuration but Debug, so every behavioral member bound to that tree, stale or absent. The
+      # test trees' Directory.Build.props now pin go2csPath to the repository, as src/core's does. A hosted runner has no
+      # $(USERPROFILE)/go2cs, so a member that falls back to that default fails here by name.
+      # -------------------------------------------------------------------------------------
+      - name: Solution build — go2cs.slnx for this GOOS
+        if: needs.plan.outputs.stage == 'solution-build'
+        shell: pwsh
+        env:
+          SLN_FILTER: ${{ needs.plan.outputs.filter }}
+        run: |
+          $ErrorActionPreference = 'Continue'
+
+          $goos = $env:GOOS_TARGET
+          $rid = $env:RID
+          $config = if ([string]::IsNullOrWhiteSpace($env:SLN_FILTER)) { 'Release' } else { $env:SLN_FILTER.Trim() }
+          if ($config -cnotin 'Release', 'Debug') {
+              Write-Host "::error::solution-build's filter is the configuration, Release (blank) or Debug: '$config' is neither"
+              exit 1
+          }
+          $art = Join-Path $PWD 'artifacts'
+          New-Item -ItemType Directory -Force -Path $art | Out-Null
+          $log = Join-Path $art "solution-build-$config-$goos-$rid.log"
+
+          # The deployed tree a converted .csproj falls back to must not exist here, or a member falling back to it would
+          # build against whatever it holds and pass.
+          $home_ = if ($env:USERPROFILE) { $env:USERPROFILE } else { $env:HOME }
+          $deployed = Join-Path $home_ 'go2cs'
+          if (Test-Path -LiteralPath $deployed) {
+              Write-Host "::error::$deployed exists on this runner: a member falling back to it would build against it and pass"
+              exit 1
+          }
+
+          # Off windows, a behavioral project marked exclusive to other platforms ([GoPlatformExclusive(...)] in its
+          # package_info.cs, without this leg's GOOS) is not built: the windows-native projects compile Win32 syscall
+          # surface that linux's syscall does not have (82 errors in 10 projects on linux, master 1f8d62ddb3; release
+          # review TC-6). The leg builds a copy of go2cs.slnx without their entries (sub-libraries included) and names
+          # each one it left out. The windows leg builds the whole solution, as before.
+          $solution = 'src/go2cs.slnx'
+          if ($goos -ne 'windows') {
+              $excluded = @(Get-ChildItem -Directory 'src/tests/Behavioral' | Where-Object {
+                  $info = Join-Path $_.FullName 'package_info.cs'
+                  if (-not (Test-Path -LiteralPath $info)) { return $false }
+                  $m = Select-String -LiteralPath $info -Pattern '^\s*\[GoPlatformExclusive\((?<list>[^)]*)\)\]' | Select-Object -First 1
+                  if (-not $m) { return $false }
+                  $platforms = @([regex]::Matches($m.Matches[0].Groups['list'].Value, '"(?<p>[^"]+)"') | ForEach-Object { $_.Groups['p'].Value })
+                  $platforms -notcontains $goos
+              } | ForEach-Object Name | Sort-Object)
+              Write-Host "==> not built on ${goos}: $($excluded.Count) platform-exclusive behavioral project(s): $($excluded -join ', ')"
+              $lines = Get-Content -LiteralPath $solution
+              $kept = @($lines | Where-Object { $line = $_; -not ($excluded | Where-Object { $line -match ('Path="tests/Behavioral/' + [regex]::Escape($_) + '/') }) })
+              $solution = 'src/go2cs.ci-filtered.slnx'
+              Set-Content -LiteralPath $solution -Value $kept -Encoding utf8
+              Write-Host "==> building ${solution}: $($lines.Count - $kept.Count) project entr(ies) removed"
+          }
+
+          $archArgs = @(if ($env:GoTargetArch) { "-p:GoTargetArch=$($env:GoTargetArch)" })
+          $sw = [System.Diagnostics.Stopwatch]::StartNew()
+          & dotnet build $solution -c $config "-p:GoTargetOS=$goos" @archArgs -nologo -clp:ErrorsOnly *>&1 | Tee-Object -FilePath $log
+          $runExit = $LASTEXITCODE
+          $sw.Stop()
+
+          # Distinct error lines (the closing list repeats each one), by code and by project.
+          $errors = @(Get-Content -LiteralPath $log | Where-Object { $_ -match ': error [A-Z]+[0-9]+' } | Sort-Object -Unique)
+          $projectOf = { param($line) if ($line -match '\[([^\]]+\.(cs|sh)proj)') { Split-Path -Leaf $Matches[1] } }
+          $byCode = @($errors | ForEach-Object { if ($_ -match ': error ([A-Z]+[0-9]+)') { $Matches[1] } } | Group-Object |
+              Sort-Object Count -Descending | ForEach-Object { "  $($_.Name) $($_.Count)" })
+          $byProject = @($errors | ForEach-Object { & $projectOf $_ } | Group-Object | Sort-Object Count -Descending)
+
+          $summary = @(
+              "## go2cs.slnx -- $config, GOOS=$goos ($rid)"
+              ''
+              "exit ``$runExit``, $([int]$sw.Elapsed.TotalMinutes) min, $($errors.Count) distinct error line(s) in $($byProject.Count) project(s)"
+              ''
+              '```'
+          ) + $(if ($errors.Count) {
+              @('By code:') + $byCode + @('By project (first 25):') + @($byProject | Select-Object -First 25 | ForEach-Object { "  $($_.Name) $($_.Count)" })
+          } else { @('No errors.') }) + @('```')
+
+          Add-Content -Path $env:GITHUB_STEP_SUMMARY -Value $summary
+          & ./.github/annotate-summary.ps1 -Title "solution-build $config $goos/$rid" -Lines $summary
+
+          # An exit of 0 with error lines is not a pass, and an exit that is not 0 with none is named, not read as one.
+          if ($runExit -eq 0 -and $errors.Count -gt 0) { Write-Host "::error::the build exited 0 and printed $($errors.Count) error line(s)"; exit 1 }
+          if ($runExit -ne 0 -and $errors.Count -eq 0) { Write-Host "::error::the build exited $runExit and printed no error line: read the log" }
+          exit $runExit
+
 
       # -------------------------------------------------------------------------------------
       # converter-cgo -- OPT-IN: the converter's own cgo tests on this leg's host, where a C compiler lets go list run
@@ -1205,7 +1922,7 @@ jobs:
       # tests still look for gcc, cc or clang on PATH, which every hosted image has; go itself reads CC, so cmd/cgo runs
       # the pinned compiler, and the tests step's instrument line names it.
       - name: Converter cgo tests — provision the pinned C toolchain
-        if: needs.plan.outputs.stage == 'converter-cgo' && needs.plan.outputs.cgo-cc != ''
+        if: (needs.plan.outputs.stage == 'converter-cgo' || needs.plan.outputs.stage == 'cgo-e2e') && needs.plan.outputs.cgo-cc != ''
         shell: pwsh
         env:
           CGO_CC: ${{ needs.plan.outputs.cgo-cc }}
@@ -1218,11 +1935,25 @@ jobs:
           $sha = if ($env:CGO_CC_SHA) { $env:CGO_CC_SHA } else { $null }
           & ./.github/cgo-toolchain.ps1 -Cc $env:CGO_CC -Rid $env:RID -Sha $sha -Label 'converter-cgo' -ExportEnv | Out-Null
 
+      # cgo-e2e -- OPT-IN: cgo Phase 2's exit gate (docs/phase4/DESIGN-cgo-phase2-pinvoke.md §11.22). The same step with
+      # the build tests turned on (GO2CS_CGO_BUILD): the gate program is built by go and converted by go2cs with this
+      # leg's C compiler, the converted project is built with the .NET SDK, and each of its arms is run both ways. It has
+      # a stage of its own because that build takes the converted standard library's closure with it.
       - name: Converter cgo tests — go test with this host's C compiler
-        if: needs.plan.outputs.stage == 'converter-cgo'
+        if: needs.plan.outputs.stage == 'converter-cgo' || needs.plan.outputs.stage == 'cgo-e2e'
         shell: pwsh
         env:
           CGO_TEST_FILTER: ${{ needs.plan.outputs.filter }}
+          # The pinned ;cc= toolchain, when one is selected: converter-cgo's test deadline is 30m for it, 10m otherwise.
+          CGO_CC_PINNED: ${{ needs.plan.outputs.cgo-cc }}
+          GO2CS_CGO_BUILD: ${{ needs.plan.outputs.stage == 'cgo-e2e' && '1' || '' }}
+          # The -tests -recurse arms that build and run a converted test project (TestTestsRecurseRuns*). Not cgo tests:
+          # they run in this stage because its budget (60-minute go test, 75-minute job) fits a cold build of the fixture's
+          # converted standard library closure, and converter-cgo's (10/15) does not.
+          GO2CS_TESTS_E2E: ${{ needs.plan.outputs.stage == 'cgo-e2e' && '1' || '' }}
+          # A6's musl arms (TestACgoPackageIsRefusedByNameInAProcessItWasNotConvertedFor) run in docker, which every hosted
+          # linux runner has: there an unanswering docker is a FAILURE, not a NOT MEASURED green.
+          GO2CS_REQUIRE_DOCKER: ${{ needs.plan.outputs.stage == 'cgo-e2e' && runner.os == 'Linux' && '1' || '' }}
           # The dotnet arms (TestCgoMirrorsCompileAndHoldTheirLayoutUnderDotnet) skip where no .NET SDK is installed; here
           # one always is, so its absence must read red, not skipped.
           GO2CS_REQUIRE_DOTNET: '1'
@@ -1236,9 +1967,19 @@ jobs:
           $rid = $env:RID
           $art = Join-Path $PWD 'artifacts'
           New-Item -ItemType Directory -Force -Path $art | Out-Null
-          $log = Join-Path $art "converter-cgo-$goos-$rid.log"
+          $log = Join-Path $art "$($env:STAGE)-$goos-$rid.log"
 
           $filter = $env:CGO_TEST_FILTER
+          # 10m on the default compiler, so a real hang on the default path still trips fast. A pinned ;cc= toolchain takes
+          # 30m: zig on darwin overran 10m with no test hung, at master and on every branch (BOARD, 2026-11-27).
+          $testTimeout = if ($env:CGO_CC_PINNED) { '30m' } else { '10m' }
+          if ($env:STAGE -eq 'cgo-e2e') {
+              # cgo Phase 4's exit gate (TestCgoPhase4*: preamble-defined C, side-built, run against go) rides here too, and Phase 5's (TestCgoPhase5*: //export callbacks C calls on the same thread).
+              if ([string]::IsNullOrWhiteSpace($filter)) { $filter = '^TestG1|^TestTheCgoRoutesOutputBuildsAsAProject$|^TestACgoProjectBuilt|^TestCgoPhase3Program|^TestCgoPhase4|^TestCgoPhase5' }
+              # 60m on every GOOS: darwin crossed 40m as a pattern, the gate program's build alone taking 12-14 min on
+              # osx-x64 (H, 2026-11-28; BOARD). One value, not a darwin special case.
+              $testTimeout = '60m'
+          }
           if ([string]::IsNullOrWhiteSpace($filter)) { $filter = '^Test.*Cgo|^TestRealLoad' }
 
           # The instrument line: the compiler go would hand cmd/cgo, and whether go's own default turns cgo on here.
@@ -1251,7 +1992,7 @@ jobs:
 
           Push-Location 'src/go2cs'
           try {
-              & go test -buildvcs=false -count=1 -v -run $filter . *>&1 | Tee-Object -FilePath $log
+              & go test -buildvcs=false -count=1 -v -timeout $testTimeout -run $filter . *>&1 | Tee-Object -FilePath $log
               $runExit = $LASTEXITCODE
           }
           finally { Pop-Location }
@@ -1273,9 +2014,152 @@ jobs:
           ) + $outcomes + @('```')
 
           Add-Content -Path $env:GITHUB_STEP_SUMMARY -Value $summary
-          & ./.github/annotate-summary.ps1 -Title "converter-cgo $goos/$rid" -Lines $summary
+          & ./.github/annotate-summary.ps1 -Title "$($env:STAGE) $goos/$rid" -Lines $summary
 
           exit $runExit
+
+      # -------------------------------------------------------------------------------------
+      # go-test -- the converter's whole Go suite, `go test ./...` in src/go2cs, on this leg's runner with the Go setup-go
+      # pinned (GOTOOLCHAIN=local, so go.mod's toolchain line never fetches another) and this leg's .NET SDK. ci-master.yml runs it on every push and pull request to
+      # master (COORD, 2026-11-22: train 3 landed a default-mode regression no automatic check saw).
+      # -------------------------------------------------------------------------------------
+      - name: Converter tests — go test ./... for this GOOS
+        if: needs.plan.outputs.stage == 'go-test'
+        shell: pwsh
+        env:
+          GOTOOLCHAIN: local
+        run: |
+          $ErrorActionPreference = 'Continue'
+
+          $goos = $env:GOOS_TARGET
+          $rid = $env:RID
+          $art = Join-Path $PWD 'artifacts'
+          New-Item -ItemType Directory -Force -Path $art | Out-Null
+          $log = Join-Path $art "go-test-$goos-$rid.log"
+
+          # The repository's pinned .NET tools (.config/dotnet-tools.json: apicompat), which the nugetgo and pushnuget
+          # suites run as `dotnet tool run`; a fresh runner has restored none of them.
+          & dotnet tool restore *>&1 | Tee-Object -FilePath $log
+          if ($LASTEXITCODE -ne 0) { Write-Host "::error::dotnet tool restore failed with exit $LASTEXITCODE"; exit $LASTEXITCODE }
+
+          Push-Location 'src/go2cs'
+          try {
+              # 50m stays the limit on every leg, osx-arm64 included. The go2cs package ran past it there, and past
+              # 100m (run 45809558237), because process-global type caches kept every package load alive and the
+              # test binary outgrew the 7 GB runner; resetLoadScopedCaches (captureModeOperations.go) now empties
+              # them at each package root. The summary below names any panic and the test it interrupted.
+              & go test -buildvcs=false -count=1 -timeout 50m ./... *>&1 | Tee-Object -FilePath $log -Append
+              $runExit = $LASTEXITCODE
+          }
+          finally { Pop-Location }
+
+          # Each package's verdict and every failing test by name; the full output is the artifact.
+          $lines = @(Get-Content -LiteralPath $log -ErrorAction SilentlyContinue)
+          $packages = @($lines | Where-Object { $_ -match '^(ok|FAIL|---|\?)\s' -or $_ -match '^--- FAIL:' } | ForEach-Object { $_.TrimEnd() })
+
+          # A package that panics (a go test timeout included), hits a runtime fatal error or is killed by a signal
+          # prints no --- FAIL line for the test that was running, so the list above shows only the package's FAIL.
+          # Name that line and the tests it interrupted.
+          $panics = @()
+          for ($i = 0; $i -lt $lines.Count; $i++) {
+              if ($lines[$i] -match '^(panic: |fatal error: |signal: )') {
+                  $panics += $lines[$i].TrimEnd()
+                  if ($i + 1 -lt $lines.Count -and $lines[$i + 1] -match '^\s*running tests:') {
+                      for ($j = $i + 2; $j -lt $lines.Count -and $lines[$j] -match '^\s+Test'; $j++) { $panics += $lines[$j].TrimEnd() }
+                  }
+              }
+          }
+          $packages = $panics + $packages
+
+          $summary = @(
+              "## Converter tests (go test ./...) -- $goos ($rid)"
+              ''
+              "exit ``$runExit``"
+              ''
+              '```'
+          ) + $packages + @('```')
+
+          Add-Content -Path $env:GITHUB_STEP_SUMMARY -Value $summary
+          & ./.github/annotate-summary.ps1 -Title "go-test $goos/$rid" -Lines $summary
+
+          exit $runExit
+
+      # -------------------------------------------------------------------------------------
+      # reconvert-footprint -- a converter change's corpus footprint on this GOOS (COORD's ruling, 2026-11-23). Two
+      # -stdlib reconverts, by the converter at base= and at changed=, each into its own root seeded from base's tree,
+      # run one after the other and diffed against each other; .github/reconvert-footprint.ps1 explains the gates. A
+      # footprint is the reading, not a failure: the step fails only on a converter exit, an unresolved lift marker, a
+      # rewritten hand-owned file, or a diff line it cannot attribute. Controls: base == changed reads 0 files, and TC-13
+      # (afb01dfb6c against 14fe938a7a) reads 2 files, -2/+2.
+      # -------------------------------------------------------------------------------------
+      - name: Reconvert footprint — two seeded -stdlib reconverts, diffed
+        if: needs.plan.outputs.stage == 'reconvert-footprint'
+        shell: pwsh
+        env:
+          GOTOOLCHAIN: local
+          FOOTPRINT_BASE: ${{ needs.plan.outputs.footprint-base }}
+          FOOTPRINT_CHANGED: ${{ needs.plan.outputs.footprint-changed }}
+        run: |
+          $art = Join-Path $PWD 'artifacts'
+          # The target arch is the leg's bound GoTargetArch: arm64 on the linux arm leg, empty (amd64) on every other. The
+          # osx-arm64 leg is not bound on this stage (seat D5, plan), so darwin's footprint stays darwin/amd64.
+          $goarch = if ($env:GoTargetArch) { $env:GoTargetArch } else { 'amd64' }
+          $out = Join-Path $art "reconvert-footprint-$($env:GOOS_TARGET)-$goarch"
+          $work = Join-Path $env:RUNNER_TEMP 'reconvert-footprint'
+          $runExit = 0
+          try {
+              & ./.github/reconvert-footprint.ps1 -Base $env:FOOTPRINT_BASE -Changed $env:FOOTPRINT_CHANGED -Goos $env:GOOS_TARGET -Goarch $goarch -Work $work -OutDir $out
+              $runExit = $LASTEXITCODE
+          }
+          catch { Write-Host "::error::$($_.Exception.Message)"; $runExit = 1 }
+
+          $summary = @(Get-Content -LiteralPath (Join-Path $out 'summary.md') -ErrorAction SilentlyContinue)
+          if (-not $summary) { $summary = @("## Reconvert footprint -- $($env:GOOS_TARGET)/$goarch", '', "the script stopped before its summary (exit $runExit); the job log holds why") }
+          Add-Content -Path $env:GITHUB_STEP_SUMMARY -Value $summary
+          & ./.github/annotate-summary.ps1 -Title "reconvert-footprint $($env:GOOS_TARGET)/$goarch" -Lines @($summary | Select-Object -Last 1)
+
+          exit $runExit
+
+      # -------------------------------------------------------------------------------------
+      # mn-platform -- the M:N platform read (G's row 15, 2026-11-23). Two scripts that live beside the programs they
+      # read, so a lane box and a hosted leg run one instrument: run-q1-kit.sh (22 builds: twins, plain and ifhall; each
+      # twin and ifhall run compared with its plain run; FAILURE under 20 green builds or 8 compares, on any difference,
+      # or when a twins assembly equals its plain one), then run-mn-closure.sh (MnHttpClosure converted with -recurse,
+      # built with twins, run under GO2CS_MN=1 and compared with go run on this runner; its READING lines carry the
+      # scheduler's peak OS threads). The dispatch's filter is handed to the closure build as extra MSBuild properties
+      # (Q1_CLOSURE_PROPS): that is where a run twins the standard library, since repoguard TestStdlibTwinsDefaultOff
+      # keeps the switch out of every tracked file until row 10's ruling. The closure runs second: a twinned standard
+      # library is built in place. Every run in both scripts has a deadline of their own (Q1_TIMEOUT, 300 s): a run still
+      # alive there has its managed stacks dumped (dotnet-stack, pinned) and is killed, and reads HUNG, a FAILURE. Until
+      # 2026-11-24 the deadline was coreutils timeout when present, which macOS lacks: the dry run's darwin closure run 3
+      # held the leg 3h17m with no output.
+      # -------------------------------------------------------------------------------------
+      - name: M:N platform read -- the Q1 kit, then the closure
+        if: needs.plan.outputs.stage == 'mn-platform'
+        shell: bash
+        env:
+          GOTOOLCHAIN: local
+          Q1_CLOSURE_PROPS: ${{ needs.plan.outputs.filter }}
+        run: |
+          art="$PWD/artifacts/mn-platform-$RID"
+          mkdir -p "$art"
+          export Q1_GOOS="$GOOS_TARGET"
+          # Each run has a deadline (run-deadline.sh); a run still alive there has its managed stacks taken with this
+          # pinned dotnet-stack before it is killed, and reads HUNG. The stack-probe stage pins the same version.
+          tools="$RUNNER_TEMP/mn-stack-tools"
+          dotnet tool install dotnet-stack --version 10.0.731102 --tool-path "$tools" || echo "::warning title=mn-platform $RID::dotnet-stack install failed: a HUNG run will carry no stacks"
+          [ -x "$tools/dotnet-stack" ] && export Q1_STACK="$tools/dotnet-stack"
+          kit=0; bash src/tools/mnspike2/run-q1-kit.sh "$art/kit" || kit=$?
+          closure=0; bash src/tools/mnspike2/run-mn-closure.sh "$art/closure" || closure=$?
+          {
+            echo "## M:N platform read -- $RID"
+            echo
+            echo '```'
+            grep -h '^READING' "$art/kit/summary.txt" "$art/closure/summary.txt" 2>/dev/null || echo "no READING line (kit exit $kit, closure exit $closure)"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          grep -h '^READING' "$art/kit/summary.txt" "$art/closure/summary.txt" 2>/dev/null | sed 's/^/::notice title=mn-platform '"$RID"'::/' || true
+          [ "$kit" -eq 0 ] && [ "$closure" -eq 0 ]
 
       # -------------------------------------------------------------------------------------
       # stack-probe -- OPT-IN diagnostic (COORD's ruling, 2026-11-08, before the 1.26.10.3 darwin leg). The converted test
@@ -1312,7 +2196,9 @@ jobs:
           # The tool, pinned.
           $tools = Join-Path $env:RUNNER_TEMP 'stack-tools'
           & dotnet tool install dotnet-stack --version 10.0.731102 --tool-path $tools *>&1 | ForEach-Object { Write-Host $_ }
-          $dotnetStack = Join-Path $tools 'dotnet-stack'
+          # The tool and the self-test are apphosts, named with .exe on windows.
+          $exeSuffix = if ($IsWindows) { '.exe' } else { '' }
+          $dotnetStack = Join-Path $tools "dotnet-stack$exeSuffix"
           $probeScript = Join-Path $PWD '.github/stack-probe.ps1'
 
           # 1. THE INSTRUMENT, PROVEN: a program parked in a non-inlined ProbeSelfTestHang must show that frame.
@@ -1331,7 +2217,7 @@ jobs:
               '    static void Main() => ProbeSelfTestHang();'
               '}')
           & dotnet build $hang -c Release -nologo -v q *>&1 | ForEach-Object { Write-Host $_ }
-          $selfExe = Join-Path $hang 'bin/Release/net10.0/stackprobe-selftest'
+          $selfExe = Join-Path $hang "bin/Release/net10.0/stackprobe-selftest$exeSuffix"
           $selfProc = Start-Process -FilePath $selfExe -PassThru
           $self = @(& $probeScript -Pattern '/stackprobe-selftest$' -At 5 -OutDir (Join-Path $art 'stack-selftest') -DotnetStack $dotnetStack -WaitForStartSeconds 120)
           Stop-Process -Id $selfProc.Id -Force -ErrorAction SilentlyContinue
@@ -1359,6 +2245,7 @@ jobs:
           }
 
           $log = Join-Path $art "stack-probe-$goos-$rid.log"
+          # The sweep converts each row at the leg's own flavour (darwin/arm64 on osx-arm64 since D7; Resolve-SweepPlatforms, src/_roster.ps1).
           & ./src/run-validated-sweep.ps1 -Filter $row -Exact -TestTimeout $env:SWEEP_TEST_TIMEOUT -TestOracleGoarch $oracleGoarch -TestFilter $env:PROBE_TEST -IgnoreDiskPreflight *>&1 |
               Tee-Object -FilePath $log
           $sweepExit = $LASTEXITCODE
@@ -1408,6 +2295,9 @@ jobs:
         shell: pwsh
         env:
           SMOKE_FILTER: ${{ needs.plan.outputs.filter }}
+          # The run's mode is the runner's: ;mn=1 passes BehavioralRunner --mn (GO2CS_MN=1 and generated twins for every
+          # selected project, by exact name), and blank or ;mn=0 is default mode (release review TC-3/TC-4).
+          SMOKE_MN: ${{ needs.plan.outputs.mn }}
           # BehavioralRunner's OWN budgets, in seconds: no timeout the caller sets can influence
           # them, so a generous job budget alone would be worthless if the runner killed its child
           # first. Sized for a cold 4-core hosted runner, where the shared core closure is built
@@ -1433,6 +2323,20 @@ jobs:
           if ([string]::IsNullOrWhiteSpace($filter)) { $filter = 'Defer' }
 
           Write-Host "==> behavioral smoke: filter '$filter', GoTargetOS=$($env:GoTargetOS)"
+
+          # The runner's --filter is a case-insensitive substring, or a|b|c alternatives. A filter that selects no project
+          # refuses by name: it would run nothing and read nothing.
+          $parts = @($filter -split '\|' | Where-Object { $_ })
+          $selected = @(Get-ChildItem -Directory 'src/tests/Behavioral' | Where-Object {
+              $name = $_.Name
+              (Test-Path (Join-Path $_.FullName "$name.csproj")) -and @($parts | Where-Object { $name.IndexOf($_, [StringComparison]::OrdinalIgnoreCase) -ge 0 }).Count -gt 0
+          })
+          if ($selected.Count -eq 0) {
+              Write-Host "::error::behavioral-smoke filter '$filter' selects no behavioral project; name a project or a substring of one"
+              exit 1
+          }
+          $mnArgs = @(if ($env:SMOKE_MN -eq '1') { '--mn' })
+          Write-Host "==> $($selected.Count) project(s), $(if ($mnArgs) { 'M:N mode (--mn)' } else { 'default mode' })"
 
           # Build the converter explicitly. A hosted runner has no go2cs binary at all, and every
           # harness rebuild predicate keys on a converter *.go being NEWER than the binary -- which
@@ -1461,7 +2365,7 @@ jobs:
           # disk-exhaustion failure can still be recognized rather than guessed at.
           $log = Join-Path $art "behavioral-smoke-$goos-$rid.log"
 
-          & ./src/tests/Behavioral/run-behavioral.ps1 -IgnoreDiskPreflight --filter $filter *>&1 |
+          & ./src/tests/Behavioral/run-behavioral.ps1 -IgnoreDiskPreflight --filter $filter @mnArgs *>&1 |
               Tee-Object -FilePath $log
 
           $runExit = $LASTEXITCODE
@@ -1488,6 +2392,162 @@ jobs:
           & ./.github/annotate-summary.ps1 -Title "behavioral-smoke $goos/$rid" -Lines $summary
 
           exit $runExit
+
+      # -------------------------------------------------------------------------------------
+      # M:N (experimental, opt-in). After the smoke has built MnMixedStorm with generated twins, run the
+      # program directly: Go's build for the reference output, then the C# build on the thread path (the sampler's
+      # control) and on the scheduler at three sizes. A sampler outside the process counts its OS threads, and the
+      # scheduler prints its own reading. Then MnGoschedFair's chain check, which joins the direct runs' failures that FAIL the step: the
+      # fairness row tests GoScheduler.MaxRunNextChain only while its ping-pong pair chains through run-next, so the
+      # script asserts the chain formed (run-next steps >= 100 x Gosched yields) and reads CHAIN-FAIL by name when a
+      # later change makes the row vacuous (P3's SHOULD 1 on the Gosched-park seat).
+      # -------------------------------------------------------------------------------------
+      - name: M:N — direct runs of the twinned storm
+        if: always() && needs.plan.outputs.stage == 'behavioral-smoke' && needs.plan.outputs.filter == 'MnMixedStorm' && needs.plan.outputs.mn == '1'
+        timeout-minutes: ${{ fromJSON(needs.plan.outputs.reps || '1') > 1 && 120 || 30 }}
+        shell: bash
+        run: |
+          set +e
+          set +o pipefail
+          dir=src/tests/Behavioral/MnMixedStorm
+          dll=$dir/bin/Release/net10.0/MnMixedStorm.dll
+          if [ ! -f "$dll" ]; then echo "READING mn-direct no build output at $dll"; exit 0; fi
+          ls "$dir/Generated/go2cs-gen/go2cs.TwinGenerator/" 2>/dev/null | sed 's/^/READING mn-direct generated: /'
+          grep -E '^// (candidates|await-sites|T )' "$dir/Generated/go2cs-gen/go2cs.TwinGenerator/go2cs.twins.report.g.cs" 2>/dev/null | tr -d '\r' | sed 's/^/READING mn-direct report: /'
+          (cd "$dir" && go build -o "$RUNNER_TEMP/mnstorm-go" .) || echo "READING mn-direct go build failed"
+          now() { python3 -c 'import time; print(time.time())'; }
+          # Every arm is a verdict, not only a reading (COORD, 2026-11-22: the twinned storm at 100,000 hangs about one run
+          # in 5-10, and an exit-0 step hid it). A run past its deadline is killed and named HANG; a non-zero exit, or an
+          # output that differs from Go's at the same n, is named too. Every arm still runs and prints its READING, and the
+          # step fails at the end, one ::error:: line per failure. 180 s is six times the slowest storm recorded (29.6 s,
+          # osx-arm64, 3 P, at 100,000), and seven arms at 180 s fit the step's 30 minutes.
+          deadline=${MN_DIRECT_DEADLINE_S:-180}
+          failures=()
+          declare -A goOut
+          one() {
+            label=$1; n=$2; mn=$3; shift 3
+            export MN_STORM_N=$n MN_STORM_HOLD_MS=3000 GO2CS_MN_READING=1
+            if [ "$mn" = "1" ]; then export GO2CS_MN=1; else unset GO2CS_MN; fi
+            start=$(now)
+            "$@" > "$RUNNER_TEMP/mn-out.txt" 2> "$RUNNER_TEMP/mn-err.txt" &
+            pid=$!
+            peak=0
+            hung=0
+            while kill -0 $pid 2>/dev/null; do
+              if [ -d /proc/$pid/task ]; then t=$(ls /proc/$pid/task 2>/dev/null | wc -l); else t=$(ps -M -p $pid 2>/dev/null | tail -n +2 | wc -l); fi
+              t=$(echo $t)
+              if [ -n "$t" ] && [ "$t" -gt "$peak" ]; then peak=$t; fi
+              if python3 -c "import sys; sys.exit(0 if $(now) - $start > $deadline else 1)"; then
+                hung=1
+                kill -9 $pid 2>/dev/null
+                break
+              fi
+              sleep 0.25
+            done
+            wait $pid
+            code=$?
+            wall=$(python3 -c "print(round($(now) - $start, 1))")
+            out=$(tr -d '\r' < "$RUNNER_TEMP/mn-out.txt" | tr '\n' ';')
+            reading=$(grep -a 'READING go-scheduler' "$RUNNER_TEMP/mn-err.txt" | tail -n 1 | tr -d '\r')
+            errs=$(grep -a -c -i 'exception\|panic\|fatal' "$RUNNER_TEMP/mn-err.txt")
+            verdict=ok
+            if [ "$hung" = "1" ]; then
+              verdict=HANG
+              failures+=("arm=$label n=$n HANG: no completion within ${deadline}s (killed; sampled-peak-threads=$peak)")
+            elif [ "$code" != "0" ]; then
+              verdict=EXIT
+              failures+=("arm=$label n=$n exit=$code: $(head -n 1 "$RUNNER_TEMP/mn-err.txt" | tr -d '\r' | cut -c1-200)")
+            elif [ "$label" = "go" ]; then
+              goOut[$n]=$out
+            elif [ -n "${goOut[$n]+set}" ] && [ "$out" != "${goOut[$n]}" ]; then
+              verdict=OUTPUT
+              failures+=("arm=$label n=$n output differs from Go's: [$out] vs [${goOut[$n]}]")
+            fi
+            echo "READING mn-direct arm=$label n=$n verdict=$verdict exit=$code wall=${wall}s sampled-peak-threads=$peak err-lines=$errs out=[$out] | $reading"
+            if [ "$verdict" != "ok" ]; then head -n 5 "$RUNNER_TEMP/mn-err.txt" | cut -c1-300 | sed 's/^/READING mn-direct stderr: /'; fi
+          }
+          if [ ! -x "$RUNNER_TEMP/mnstorm-go" ]; then failures+=("go build of MnMixedStorm failed: no reference output to compare"); fi
+          for n in 1000 10000 100000; do
+            if [ -x "$RUNNER_TEMP/mnstorm-go" ]; then one go $n 0 "$RUNNER_TEMP/mnstorm-go"; fi
+          done
+          one cs-threads 1000 0 dotnet "$dll"
+          for n in 1000 10000 100000; do
+            one cs-twins $n 1 dotnet "$dll"
+          done
+          # The storm gate (behavioral-smoke ;reps=N): the twinned n=100,000 arm N more times, each a verdict as above.
+          reps=${{ needs.plan.outputs.reps }}
+          if [ "${reps:-1}" -gt 1 ]; then
+            for i in $(seq 1 "$reps"); do
+              one cs-twins-gate-$i 100000 1 dotnet "$dll"
+            done
+            echo "READING mn-storm-gate reps=$reps failures=${#failures[@]}"
+          fi
+          unset GO2CS_MN MN_STORM_N MN_STORM_HOLD_MS GO2CS_MN_READING
+          chain=0
+          bash src/tools/mnspike2/MnGoschedFair/chain-check.sh || chain=$?
+          if [ "$chain" -ne 0 ]; then failures+=("MnGoschedFair chain-check exited $chain"); fi
+          if [ ${#failures[@]} -gt 0 ]; then
+            for f in "${failures[@]}"; do echo "::error::M:N direct run: $f"; done
+            exit 1
+          fi
+          exit 0
+
+      # -------------------------------------------------------------------------------------
+      # M:N N5, I4 (docs/phase4/DESIGN-mn-n5-invisible-blocking.md section 6; COORD's ruling of 2026-11-25: the gate of
+      # record is a hosted linux runner at its own P, p99 <= 25 ms). MnInvisible's V4 row: P goroutines in CPU steps of
+      # 200 ms (and 2 s) between parks while one goroutine sleeps 25 ms 200 times; its wake-to-run latency goes to stderr.
+      # Three runs per arm: default mode (the runner's floor, a reading only), then twinned under GO2CS_MN=1. A twinned
+      # run whose p99 passes 25 ms, or that does not finish, fails the step by name.
+      # -------------------------------------------------------------------------------------
+      - name: M:N — N5 wake latency (I4)
+        if: always() && needs.plan.outputs.stage == 'behavioral-smoke' && needs.plan.outputs.filter == 'MnInvisible' && needs.plan.outputs.mn == '1'
+        timeout-minutes: 15
+        shell: bash
+        run: |
+          set +e
+          set +o pipefail
+          dll=src/tests/Behavioral/MnInvisible/bin/Release/net10.0/MnInvisible.dll
+          if [ ! -f "$dll" ]; then echo "::error::N5 I4: no build output at $dll"; exit 1; fi
+          if command -v timeout > /dev/null; then limit="timeout 120"; else limit=""; fi
+          echo "READING n5-i4 cores=$(nproc 2>/dev/null || sysctl -n hw.ncpu)"
+          fail=0
+          for arm in floor:0:200 twinned:1:200 twinned:1:2000; do
+            IFS=: read -r label mn step <<< "$arm"
+            for r in 1 2 3; do
+              if [ "$mn" = "1" ]; then export GO2CS_MN=1; else unset GO2CS_MN; fi
+              MN_INV_ONLY=V4 MN_INV_READING=1 MN_INV_STEP_MS=$step $limit dotnet "$dll" > "$RUNNER_TEMP/n5-out.txt" 2> "$RUNNER_TEMP/n5-err.txt"
+              code=$?
+              line=$(grep -a '^reading: V4' "$RUNNER_TEMP/n5-err.txt" | tr -d '\r')
+              p99=$(echo "$line" | sed -n 's/.*p99_ms=\([0-9.]*\).*/\1/p')
+              echo "READING n5-i4 arm=$label step_ms=$step run=$r exit=$code $line"
+              # The 25 ms bar is the gate of record on linux (COORD 2026-11-25); elsewhere the latency is a reading, and only
+              # a run that does not finish fails.
+              if [ "$label" = "twinned" ]; then
+                if [ "$code" != "0" ] || [ -z "$p99" ]; then
+                  echo "::error::N5 I4: arm=$label step_ms=$step run=$r exit=$code p99_ms=${p99:-none} (the run did not finish)"
+                  fail=1
+                elif [ "$RUNNER_OS" = "Linux" ] && python3 -c "import sys; sys.exit(0 if float('$p99') > 25 else 1)"; then
+                  echo "::error::N5 I4: arm=$label step_ms=$step run=$r exit=$code p99_ms=${p99:-none} (the bar: p99 <= 25 ms)"
+                  fail=1
+                fi
+              fi
+            done
+          done
+          # The census reading of os/exec Wait (the record's section 4; COORD 2026-11-25: the platform of record is a hosted
+          # runner): K goroutines blocked in exec.Cmd.Wait, warmed, under GO2CS_MN=1. A reading; a pass not released fails.
+          export GO2CS_MN=1
+          for r in 1 2 3; do
+            MN_INV_ONLY=C-exec MN_INV_WARM=1 MN_INV_READING=1 $limit dotnet "$dll" > "$RUNNER_TEMP/n5-out.txt" 2> "$RUNNER_TEMP/n5-err.txt"
+            code=$?
+            out=$(tr -d '\r' < "$RUNNER_TEMP/n5-out.txt" | tail -n 1)
+            echo "READING n5-census run=$r exit=$code [$out] $(grep -a '^reading: C-exec' "$RUNNER_TEMP/n5-err.txt" | tr -d '\r')"
+            if [ "$code" != "0" ] || [ "$out" != "C-exec released: true" ]; then
+              echo "::error::N5 census: C-exec run=$r exit=$code [$out]"
+              fail=1
+            fi
+          done
+          unset GO2CS_MN
+          exit $fail
 
       - name: Behavioral stderr — run named projects directly and keep the WHOLE stderr
         if: needs.plan.outputs.stage == 'behavioral-stderr'
@@ -1926,8 +2986,9 @@ jobs:
           SWEEP_FILTER: ${{ needs.plan.outputs.filter }}
           # Raises the sweep's 10m default for a 4-core hosted runner. The script's per-package
           # $longTimeouts entries are FLOORS, not overrides: a larger -TestTimeout raises them, a
-          # smaller one still loses, so this value cannot under-budget the four long rows.
-          SWEEP_TEST_TIMEOUT: '45m'
+          # smaller one still loses, so this value cannot under-budget the four long rows. 45m unless the
+          # filter option timeout=Nm sets it (the plan validates it and passes 45m when it is blank).
+          SWEEP_TEST_TIMEOUT: ${{ needs.plan.outputs.sweep-timeout }}
         run: |
           $ErrorActionPreference = 'Continue'
 
@@ -1975,10 +3036,14 @@ jobs:
           $sweepExit = 0
           $skipBuild = $false
 
-          # The osx-arm64 runner converts the darwin/amd64 corpus and runs its converted host as a NATIVE arm64 process,
-          # so its oracle runs at arm64 too, not as amd64 under Rosetta (COORD's osx-arm64 oracle seat, ruling (A); the
-          # converter's -test-oracle-goarch). Every other leg's host runs at the target's own arch: nothing is passed.
+          # The osx-arm64 runner's converted host runs as a NATIVE arm64 process, so its oracle runs at arm64 too, never as
+          # amd64 under Rosetta (COORD's osx-arm64 oracle seat, ruling (A); the converter's -test-oracle-goarch). Until D7 of
+          # docs/phase4/DESIGN-darwin-arm64-flavour.md that leg converted the darwin/amd64 corpus and this value differed from
+          # the target's arch; since D7 it converts darwin/arm64 and the value restates it. Every other leg passes nothing.
           $oracleGoarch = if ($env:RID -eq 'osx-arm64') { 'arm64' } else { '' }
+          # The row TARGET is the sweep's own (Resolve-SweepPlatforms, src/_roster.ps1): no -Platforms is passed, so each leg
+          # converts at its own flavour, darwin/arm64 on osx-arm64 since D7 removed the interim pin to darwin/amd64. The
+          # sweep's header names it ("target OS darwin (flavor arch ...)") and its timing file records the goarch.
           $failedRows = [System.Collections.Generic.List[string]]::new()
 
           foreach ($name in $names) {
@@ -2103,7 +3168,7 @@ jobs:
           # A sweep regenerates committed test artifacts in place, so the tree is dirty afterwards
           # and it is (almost always) nothing -- CRLF phantoms and the -tests-closure class. The
           # sweep itself classifies them; this records the raw state alongside for the reader.
-          & git -C $PWD status --porcelain -- src/core |
+          & git -C $PWD status --porcelain -- src/core docs/validation |
               Set-Content -LiteralPath (Join-Path $art "sweep-$goos-$rid-git-status.txt") -Encoding utf8
 
           # The CONTENT of those rewrites, not just their names: a non-windows leg's -tests emission
@@ -2111,8 +3176,12 @@ jobs:
           # ends. The diff lets a lane read per-GOOS emission drift without a runner of that OS
           # (COORD ruling 2026-10-02, after the first darwin row drifted 15+1 lines unread).
           # WriteAllLines always creates the file, so a clean tree uploads an empty diff rather than none.
+          # docs/validation is in it too: the -tests compare renders the row's proof page there
+          # (docs/validation/current/<pkg>.md), and a hosted reading banks that page from this artifact. The
+          # runner's tree is gone when the job ends, so a diff scoped to src/core left a hosted row
+          # unbankable (COORD route, 2026-11-14, the 1.26.11 hop's H10 net row).
           $trackedDiff = Join-Path $art "sweep-$goos-$rid-tracked.diff"
-          $diffLines = [string[]]@(& git -C $PWD -c core.quotePath=false diff --no-ext-diff --no-color -- src/core)
+          $diffLines = [string[]]@(& git -C $PWD -c core.quotePath=false diff --no-ext-diff --no-color -- src/core docs/validation)
           [System.IO.File]::WriteAllLines($trackedDiff, $diffLines)
           Write-Host "==> tracked-rewrite diff: $((Get-Item -LiteralPath $trackedDiff).Length) bytes -> $(Split-Path -Leaf $trackedDiff)"
 
@@ -2182,6 +3251,8 @@ jobs:
         shell: pwsh
         env:
           PUBLISHED_VERSION: ${{ needs.plan.outputs.published-version }}
+          CONSUMER_REF: ${{ needs.plan.outputs.consumer-ref }}
+          CONSUMER_OVERRIDE: ${{ needs.plan.outputs.consumer-override }}
         run: |
           $ErrorActionPreference = 'Continue'
 
@@ -2209,14 +3280,15 @@ jobs:
           # Pre-publish: this tree's pack. Post-publish (published_version): the version nuget.org serves.
           $published = $env:PUBLISHED_VERSION
           $feedArgs = if ($published) { @{ Feed = 'https://api.nuget.org/v3/index.json'; Version = $published } } else { @{ Feed = (Join-Path $PWD 'feed') } }
-          & ./src/tests/PackageTests/release-smoke.ps1 @feedArgs -Converter (Join-Path $PWD "src/go2cs/bin/$exeName") -WorkRoot $work -GateWalkthrough:$gateWalkthrough *>&1 |
+          # Arm H: the previous release's CSharpConsumer, unchanged; CONSUMER_REF overrides the ref it is read from.
+          & ./src/tests/PackageTests/release-smoke.ps1 @feedArgs -Converter (Join-Path $PWD "src/go2cs/bin/$exeName") -WorkRoot $work -GateWalkthrough:$gateWalkthrough -ConsumerRef "$env:CONSUMER_REF" -ConsumerOverride "$env:CONSUMER_OVERRIDE" *>&1 |
               Tee-Object -FilePath $log
           $smokeExit = $LASTEXITCODE
 
           $summary = @(
               "## Release smoke -- GOOS=$goos ($rid)"
               ''
-              "exit ``$smokeExit`` (A, B, C and G gate; D $(if ($gateWalkthrough) { 'gates here' } else { 'is measured only here' }))"
+              "exit ``$smokeExit`` (A, B, C, G and H gate; D $(if ($gateWalkthrough) { 'gates here' } else { 'is measured only here' }))"
               ''
               '```'
           ) + @(Get-Content -LiteralPath $log | Where-Object { $_ -match '^(release smoke:|PASS|FAIL|MEASURED)' }) + @('```')
@@ -2233,7 +3305,7 @@ jobs:
       # aot-smoke — ONE Native AOT publish and run of a hand-written consumer of the pack's packages.
       # A consumer with no trim mode of its own takes go.lib's TrimMode=partial, so the publish compiles
       # every referenced go.* assembly whole (COORD ruling 2026-10-06: its own stage, out of release-smoke).
-      # The executable must exit 0 and print its PACKAGE-SYMBOLS line; the publish wall time is a READ line. FOUR RIDs: osx-arm64
+      # The executable must exit 0 and print its PACKAGE-SYMBOLS line; the publish wall time is a READ line. FIVE RIDs (linux-arm64 since seat S5c): osx-arm64
       # since 2026-10-14 (run 38587876788, after e2move broke ILC's generic cycle; it was NOT MEASURED from 2026-10-07).
       # Non-gating on its first train; from the release after, read before a release like the census.
       # -------------------------------------------------------------------------------------
@@ -2405,13 +3477,59 @@ jobs:
           & ./.github/annotate-summary.ps1 -Title "nugetgo-row $($env:RID)" -Lines @(ConvertTo-NugetgoRowAnnotationText -Text $text)
 
       # -------------------------------------------------------------------------------------
+      # cgo-nuget-e2e's J3 -- the go-pointer sample against J2's -Cgo package and J1's go.* closure on this RID, compared
+      # with go run on this RID (.github/cgo-nuget-consume.ps1). osx-arm64 also reads R-b, win-x64 also R-a. The OS's default
+      # pinned C toolchain serves go run and the sample's cgo-on conversion; the built program needs none.
+      # -------------------------------------------------------------------------------------
+      - name: cgo-nuget-e2e J3 -- download J1's go.* feed
+        if: needs.plan.outputs.stage == 'cgo-nuget-e2e'
+        uses: actions/download-artifact@v5
+        with:
+          # feedrun= names a prior run whose J1 inputs the plan proved identical; otherwise this run's own J1.
+          name: cgo-nuget-e2e-go-feed-ci.${{ needs.plan.outputs.feed-run || github.run_id }}
+          run-id: ${{ needs.plan.outputs.feed-run || github.run_id }}
+          github-token: ${{ github.token }}
+          path: go-feed
+
+      - name: cgo-nuget-e2e J3 -- download J2's package
+        if: needs.plan.outputs.stage == 'cgo-nuget-e2e'
+        uses: actions/download-artifact@v5
+        with:
+          name: cgo-nuget-e2e-gopointer-ci.${{ github.run_id }}
+          path: gopointer
+
+      - name: cgo-nuget-e2e J3 -- the sample against the package, and the reds
+        if: needs.plan.outputs.stage == 'cgo-nuget-e2e'
+        shell: pwsh
+        env:
+          # The row names its host by the matrix label beside ImageOS and ImageVersion, as the nugetgo-behavior step's does;
+          # without it Invoke-NugetgoBehaviorRow.ps1 refuses "not a hosted runner" (run 45001845693, every J3 leg).
+          NUGETGO_RUNNER: ${{ matrix.runner }}
+          FEED_RUN: ${{ needs.plan.outputs.feed-run }}
+        run: |
+          if ($env:FEED_RUN) {
+              $line = "J1's go.* feed REUSED from run $($env:FEED_RUN): the plan proved its pack inputs identical at both commits. Not a release reading."
+              Write-Host $line; Add-Content -Path $env:GITHUB_STEP_SUMMARY -Value "> $line`n"
+          }
+          # The sample is not a corpus project; the leg-wide GoTargetOS binding must not reach its build.
+          Remove-Item Env:GoTargetOS -ErrorAction SilentlyContinue
+          $cc = if ($IsWindows) { 'llvm-mingw' } else { 'zig' }
+          $toolchain = & ./.github/cgo-toolchain.ps1 -Cc $cc -Rid $env:RID -Label "cgo-nuget-e2e J3 $cc" -ExportEnv
+          $env:CC = $toolchain.Cc
+          $env:CGO_ENABLED = '1'
+          & ./.github/cgo-nuget-consume.ps1 -Feed (Join-Path $PWD 'gopointer/feed') -DoctoredFeed (Join-Path $PWD 'gopointer/feed-doctored') `
+              -DoctoredRbFeed (Join-Path $PWD 'gopointer/feed-doctored-r-b') `
+              -ClosureFeed (Join-Path $PWD 'go-feed') -Suffix "ci.${{ github.run_id }}" -Rid $env:RID -OutDir (Join-Path $PWD 'artifacts/cgo-nuget-e2e')
+          exit $LASTEXITCODE
+
+      # -------------------------------------------------------------------------------------
       # Artifacts — always, because a failed leg is the reading this workflow exists to produce.
       # -------------------------------------------------------------------------------------
       - name: Upload artifacts
         if: always()
         uses: actions/upload-artifact@v6
         with:
-          name: os-matrix-${{ needs.plan.outputs.stage }}-${{ matrix.goos }}-${{ matrix.rid }}
+          name: os-matrix-${{ needs.plan.outputs.stage }}-${{ matrix.goos }}-${{ matrix.rid }}${{ needs.plan.outputs.stage == 'cgo-nuget-e2e' && format('-ci.{0}', github.run_id) || '' }}
           path: artifacts/
           retention-days: 7
           if-no-files-found: warn

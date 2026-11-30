@@ -20,11 +20,11 @@ internal static ж<mutator> newMutator() {
     return Ꮡ(new mutator(r: new pcgRandжmutatorRand(newPcgRand())));
 }
 
-internal static nint rand(this ref mutator m, nint n) {
+internal static nint rand⁔(/*this*/ ref mutator m, nint n) {
     return m.r.intn(n);
 }
 
-internal static binary.ByteOrder randByteOrder(this ref mutator m) {
+internal static binary.ByteOrder randByteOrder⁔(/*this*/ ref mutator m) {
     if (m.r.@bool()) {
         return binary.LittleEndian;
     }
@@ -33,7 +33,7 @@ internal static binary.ByteOrder randByteOrder(this ref mutator m) {
 
 // chooseLen chooses length of range mutation in range [1,n]. It gives
 // preference to shorter ranges.
-internal static nint chooseLen(this ref mutator m, nint n) {
+internal static nint chooseLen⁔(/*this*/ ref mutator m, nint n) {
     nint x = m.rand(100);
     switch (ᐧ) {
     case {} when x is < 90: {
@@ -48,7 +48,7 @@ internal static nint chooseLen(this ref mutator m, nint n) {
 }
 
 // mutate performs several mutations on the provided values.
-internal static void mutate(this ж<mutator> Ꮡm, slice<any> vals, nint maxBytes) {
+internal static void mutate⁔(/*this*/ ж<mutator> Ꮡm, slice<any> vals, nint maxBytes) {
     ref var m = ref Ꮡm.DerefOrNull();
 
     // TODO(katiehockman): pull some of these functions into helper methods and
@@ -122,7 +122,7 @@ internal static void mutate(this ж<mutator> Ꮡm, slice<any> vals, nint maxByte
         if (len(v) > maxPerVal) {
             throw panic(fmt.Sprintf("cannot mutate bytes of length %d"u8, len(v)));
         }
-        if (builtin.cap(m.scratch) < maxPerVal) {
+        if (cap(m.scratch) < maxPerVal) {
             m.scratch = append(new slice<byte>(0, maxPerVal), v.ꓸꓸꓸ);
         } else {
             m.scratch = m.scratch.slice(0, len(v));
@@ -136,7 +136,7 @@ internal static void mutate(this ж<mutator> Ꮡm, slice<any> vals, nint maxByte
         if (len(v) > maxPerVal) {
             throw panic(fmt.Sprintf("cannot mutate bytes of length %d"u8, len(v)));
         }
-        if (builtin.cap(m.scratch) < maxPerVal) {
+        if (cap(m.scratch) < maxPerVal) {
             m.scratch = appendꓸꓸꓸ(new slice<byte>(0, maxPerVal), v);
         } else {
             m.scratch = m.scratch.slice(0, len(v));
@@ -153,7 +153,7 @@ internal static void mutate(this ж<mutator> Ꮡm, slice<any> vals, nint maxByte
     }}
 }
 
-internal static int64 mutateInt(this ref mutator m, int64 v, int64 maxValue) {
+internal static int64 mutateInt⁔(/*this*/ ref mutator m, int64 v, int64 maxValue) {
     int64 max = default;
     for (;;) {
         max = 100;
@@ -185,7 +185,7 @@ internal static int64 mutateInt(this ref mutator m, int64 v, int64 maxValue) {
     }
 }
 
-internal static uint64 mutateUInt(this ref mutator m, uint64 v, uint64 maxValue) {
+internal static uint64 mutateUInt⁔(/*this*/ ref mutator m, uint64 v, uint64 maxValue) {
     uint64 max = default;
     for (;;) {
         max = 100;
@@ -218,7 +218,7 @@ internal static uint64 mutateUInt(this ref mutator m, uint64 v, uint64 maxValue)
     }
 }
 
-internal static float64 mutateFloat(this ref mutator m, float64 v, float64 maxValue) {
+internal static float64 mutateFloat⁔(/*this*/ ref mutator m, float64 v, float64 maxValue) {
     float64 max = default;
     for (;;) {
         switch (m.rand(4)) {
@@ -273,9 +273,9 @@ internal static float64 mutateFloat(this ref mutator m, float64 v, float64 maxVa
     }
 }
 
-// type byteSliceMutator is a methodless func type — rendered inline as its base delegate
+internal delegate slice<byte> byteSliceMutator(ж<mutator> _Δp0, slice<byte> _Δp1);
 
-[GoLazy] partial class lazyᴛbyteSliceMutators { internal static slice<Func<ж<mutator>, slice<byte>, slice<byte>>> byteSliceMutators = [
+[GoLazy] partial class lazyᴛbyteSliceMutators { internal static slice<byteSliceMutator> byteSliceMutators = [
     byteSliceRemoveBytes,
     byteSliceInsertRandomBytes,
     byteSliceDuplicateBytes,
@@ -296,14 +296,14 @@ internal static float64 mutateFloat(this ref mutator m, float64 v, float64 maxVa
     byteSliceSwapBytes
 ]; }
 
-internal static void mutateBytes(this ж<mutator> Ꮡm, ж<slice<byte>> ᏑptrB) {
+internal static void mutateBytes⁔(/*this*/ ж<mutator> Ꮡm, ж<slice<byte>> ᏑptrB) {
     GoFrame ᒐ = default;
     try {
         ref var m = ref Ꮡm.DerefOrNull();
         ref var ptrB = ref ᏑptrB.DerefOrNull();
 
         ref var b = ref heap<slice<byte>>(ptrB, out var Ꮡb);
-        defer(() => {
+        defer([GoFunc("(*mutator).mutateBytes.func1")] () => {
             if (@unsafe.SliceData(ᏑptrB.ValueSlot) != @unsafe.SliceData(Ꮡb.ValueSlot)) {
                 throw panic("data moved to new address");
             }
@@ -311,7 +311,9 @@ internal static void mutateBytes(this ж<mutator> Ꮡm, ж<slice<byte>> ᏑptrB)
         }, ref ᒐ);
 
         for (;;) {
-            var mut = byteSliceMutators[m.rand(len(byteSliceMutators))];
+            var evalᴛ1 = len(byteSliceMutators);
+            var evalᴛ2 = m.rand(evalᴛ1);
+            var mut = byteSliceMutators[evalᴛ2];
             var mutated = mut(Ꮡm, b); if (mutated != nil) {
                 b = mutated;
                 return;

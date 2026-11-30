@@ -33,7 +33,7 @@ internal partial struct main_rows /*dyn*/ {
     internal bool want;
 }
 
-internal static void Main() {
+internal static void main() {
     any x = ((ж<nint>)nil);
     fmt.Printf("%T\n"u8, x);
     fmt.Println("x==nil", x == nil);
@@ -130,7 +130,7 @@ internal static @string /*msg*/ panicked() {
     @string msg = default;
     GoFrame ᒐ = default;
     try {
-        defer(() => {
+        defer([GoFunc("panicked.func1")] () => {
             var r = recover();
             var (q, ok) = r._<ж<AErr>>(ᐧ); if (ok) {
                 msg = fmt.Sprintf("panic-recovered *AErr nil=%v"u8, q == nil);

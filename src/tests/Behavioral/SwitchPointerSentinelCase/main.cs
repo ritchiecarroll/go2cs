@@ -64,14 +64,14 @@ internal static bool preferLowLatency(ж<mu> p) {
 internal static UntypedInt ptrSize => 8;
 
 internal static ж<uint8> key8(ж<uintptr> p) {
-    return ((ж<array<uint8>>)(uintptr)(@unsafe.Pointer.FromPinnedBox(p))).at<uint8>(0);
+    return @unsafe.Pointer.Element<uint8>(@unsafe.Pointer.FromPinnedBox(p), 0, 8);
 }
 
 internal static ж<uint8> key8Last(ж<uintptr> p) {
-    return ((ж<array<uint8>>)(uintptr)(@unsafe.Pointer.FromPinnedBox(p))).at<uint8>(ptrSize - 1);
+    return @unsafe.Pointer.Element<uint8>(@unsafe.Pointer.FromPinnedBox(p), ptrSize - 1, 8);
 }
 
-internal static void Main() {
+internal static void main() {
     fmt.Println(classify(Ꮡsentinel));
 
     fmt.Println(classify(nil));
@@ -95,11 +95,11 @@ internal static (uintptr declared, uintptr assigned, uintptr highByte) nativeWid
     uintptr assigned = default;
     uintptr highByte = default;
 
-    uintptr word = (nuint)0x0102030405060708UL;
+    uintptr word = unchecked((nuint)0x0102030405060708UL);
     declared = word;
     highByte = word >> 56;
 
-    word = (nuint)0x7fedcba987654321UL;
+    word = unchecked((nuint)0x7fedcba987654321UL);
     assigned = word;
 
     return (declared, assigned, highByte);

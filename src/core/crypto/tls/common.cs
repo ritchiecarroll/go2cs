@@ -25,7 +25,7 @@ using slices = slices_package;
 using strings = strings_package;
 using sync = sync_package;
 using time = time_package;
-/* blank import: unsafe_package (side effects only; no using emitted — a `using _` alias hijacks C# discards) */ // for linkname
+/* import _ "unsafe" (nothing to initialize) */ // for linkname
 using container;
 using go.@internal;
 using go.crypto;
@@ -241,7 +241,7 @@ private static readonly @string downgradeCanaryTLS11ᵇ = "DOWNGRD\x00"u8;
 internal static bool testingOnlyForceDowngradeCanary;
 
 // ConnectionState records basic TLS details about the connection.
-partial struct ΔConnectionState {
+partial struct ConnectionState {
     // Version is the TLS version used by the connection (e.g. VersionTLS12).
     public uint16 Version;
     // HandshakeComplete is true if the handshake has concluded.
@@ -319,7 +319,7 @@ partial struct ΔConnectionState {
 // in Go 1.22 due to security issues (see the Security Considerations sections
 // of RFC 5705 and RFC 7627), but can be re-enabled with the GODEBUG setting
 // tlsunsafeekm=1.
-public static (slice<byte>, error) ExportKeyingMaterial(this ref ΔConnectionState cs, @string label, slice<byte> context, nint length) {
+internal static (slice<byte>, error) ExportKeyingMaterial⁔(/*this*/ ref ConnectionState cs, @string label, slice<byte> context, nint length) {
     return cs.ekm(label, context, length);
 }
 
@@ -463,7 +463,7 @@ partial struct ClientHelloInfo {
 // Context returns the context of the handshake that is in progress.
 // This context is a child of the context passed to HandshakeContext,
 // if any, and is canceled when the handshake concludes.
-public static context.Context Context(this ref ClientHelloInfo c) {
+internal static context.Context Context⁔(/*this*/ ref ClientHelloInfo c) {
     return c.ctx;
 }
 
@@ -488,7 +488,7 @@ partial struct CertificateRequestInfo {
 // Context returns the context of the handshake that is in progress.
 // This context is a child of the context passed to HandshakeContext,
 // if any, and is canceled when the handshake concludes.
-public static context.Context Context(this ref CertificateRequestInfo c) {
+internal static context.Context Context⁔(/*this*/ ref CertificateRequestInfo c) {
     return c.ctx;
 }
 
@@ -626,7 +626,7 @@ partial struct Config {
     // considering this callback. This callback will run for all connections,
     // including resumptions, regardless of InsecureSkipVerify or ClientAuth
     // settings.
-    public Func<ΔConnectionState, error> VerifyConnection;
+    public Func<ConnectionState, error> VerifyConnection;
     // RootCAs defines the set of root certificate authorities
     // that clients use when verifying server certificates.
     // If RootCAs is nil, TLS uses the host's root CA set.
@@ -703,7 +703,7 @@ partial struct Config {
     // If UnwrapSession returns an error, the connection is terminated. If it
     // returns (nil, nil), the session is ignored. crypto/tls may still choose
     // not to resume the returned session.
-    public Func<slice<byte>, ΔConnectionState, (ж<SessionState>, error)> UnwrapSession;
+    public Func<slice<byte>, ConnectionState, (ж<SessionState>, error)> UnwrapSession;
     // WrapSession is called on the server to produce a session ticket/identity.
     //
     // WrapSession must serialize the session state with [SessionState.Bytes].
@@ -718,7 +718,7 @@ partial struct Config {
     // it (and rotating keys) or returning high-entropy identifiers. Failing to
     // do so correctly can compromise current, previous, and future connections
     // depending on the protocol version.
-    public Func<ΔConnectionState, ж<SessionState>, (slice<byte>, error)> WrapSession;
+    public Func<ConnectionState, ж<SessionState>, (slice<byte>, error)> WrapSession;
     // MinVersion contains the minimum TLS version that is acceptable.
     //
     // By default, TLS 1.2 is currently used as the minimum. TLS 1.0 is the
@@ -798,7 +798,7 @@ partial struct Config {
     // roots in RootCAs will be used to verify the ECH providers public
     // certificate. VerifyPeerCertificate and VerifyConnection are not called
     // when ECH is rejected, even if set, and InsecureSkipVerify is ignored.
-    public Func<ΔConnectionState, error> EncryptedClientHelloRejectionVerify;
+    public Func<ConnectionState, error> EncryptedClientHelloRejectionVerify;
     // GetEncryptedClientHelloKeys, if not nil, is called when by a server when
     // a client attempts ECH.
     //
@@ -894,7 +894,7 @@ partial struct ticketKey {
 // ticketKeyFromBytes converts from the external representation of a session
 // ticket key to a ticketKey. Externally, session ticket keys are 32 random
 // bytes and this function expands that into sufficient name and key material.
-internal static ticketKey /*key*/ ticketKeyFromBytes(this ref Config c, /*[32]*/ array<byte> b) {
+internal static ticketKey /*key*/ ticketKeyFromBytes⁔(/*this*/ ref Config c, /*[32]*/ array<byte> b) {
     ticketKey key = new();
     b = b.Clone();
 
@@ -922,7 +922,7 @@ internal static time.Duration maxSessionTicketLifetime => /* 7 * 24 * time.Hour 
 // including connections that were originally established on the parent Config.
 // If that is not intended, use [Config.VerifyConnection] instead, or set
 // [Config.SessionTicketsDisabled].
-public static ж<Config> Clone(this ж<Config> Ꮡc) {
+internal static ж<Config> Clone⁔(/*this*/ ж<Config> Ꮡc) {
     GoFrame ᒐ = default;
     bool ᒐd1 = false;
     try {
@@ -980,7 +980,7 @@ internal static slice<byte> deprecatedSessionTicketKey = slice<byte>("DEPRECATED
 
 // initLegacySessionTicketKeyRLocked ensures the legacy SessionTicketKey field is
 // randomized if empty, and that sessionTicketKeys is populated from it otherwise.
-internal static void initLegacySessionTicketKeyRLocked(this ж<Config> Ꮡc) {
+internal static void initLegacySessionTicketKeyRLocked⁔(/*this*/ ж<Config> Ꮡc) {
     GoFrame ᒐ = default;
     bool ᒐd1 = false;
     bool ᒐd2 = false;
@@ -1024,7 +1024,7 @@ internal static void initLegacySessionTicketKeyRLocked(this ж<Config> Ꮡc) {
 // encrypting tickets (ie. the first ticketKey in c.sessionTicketKeys)
 // is not fresh, then a new session ticket key will be
 // created and prepended to c.sessionTicketKeys.
-internal static slice<ticketKey> ticketKeys(this ж<Config> Ꮡc, ж<Config> ᏑconfigForClient) {
+internal static slice<ticketKey> ticketKeys⁔(/*this*/ ж<Config> Ꮡc, ж<Config> ᏑconfigForClient) {
     GoFrame ᒐ = default;
     bool ᒐd1 = false;
     bool ᒐd2 = false;
@@ -1106,7 +1106,7 @@ internal static slice<ticketKey> ticketKeys(this ж<Config> Ꮡc, ж<Config> Ꮡ
 // all have the same session ticket keys. If the session ticket keys leaks,
 // previously recorded and future TLS connections using those keys might be
 // compromised.
-public static void SetSessionTicketKeys(this ж<Config> Ꮡc, slice<array<byte>> keys) {
+internal static void SetSessionTicketKeys⁔(/*this*/ ж<Config> Ꮡc, slice<array<byte>> keys) {
     ref var c = ref Ꮡc.DerefOrNull();
 
     if (len(keys) == 0) {
@@ -1117,7 +1117,7 @@ public static void SetSessionTicketKeys(this ж<Config> Ꮡc, slice<array<byte>>
     foreach (var (i, vᴛ1) in range(keys)) {
         var bytes = vᴛ1.Clone();
 
-        newKeys[i] = c.ticketKeyFromBytes(bytes);
+        newKeys[i].AssignFrom(c.ticketKeyFromBytes(bytes));
     }
 
     Ꮡc.Ꮡmutex.Lock();
@@ -1125,45 +1125,45 @@ public static void SetSessionTicketKeys(this ж<Config> Ꮡc, slice<array<byte>>
     Ꮡc.Ꮡmutex.Unlock();
 }
 
-internal static io.Reader rand(this ref Config c) {
+internal static io.Reader rand⁔(/*this*/ ref Config c) {
     var r = c.Rand;
     if (r == nil) {
-        return go.crypto.rand_package.Reader;
+        return rand.Reader;
     }
     return r;
 }
 
-internal static time.Time time(this ref Config c) {
+internal static time.Time time⁔(/*this*/ ref Config c) {
     var t = c.Time;
     if (t == nil) {
-        t = time_package.Now;
+        t = time.Now;
     }
     return t();
 }
 
-internal static slice<uint16> cipherSuites(this ж<Config> Ꮡc, bool aesGCMPreferred) {
+internal static slice<uint16> cipherSuites⁔(/*this*/ ж<Config> Ꮡc, bool aesGCMPreferred) {
     ref var c = ref Ꮡc.DerefOrNull();
 
-    slice<uint16> ΔcipherSuites = default;
+    slice<uint16> cipherSuites = default;
     if (c.CipherSuites == nil) {
-        ΔcipherSuites = defaultCipherSuites(aesGCMPreferred);
+        cipherSuites = defaultCipherSuites(aesGCMPreferred);
     } else {
-        ΔcipherSuites = supportedCipherSuites(aesGCMPreferred);
-        ΔcipherSuites = slices.DeleteFunc(ΔcipherSuites, (uint16 id) => !slices.Contains(Ꮡc.Value.CipherSuites, id));
+        cipherSuites = supportedCipherSuites(aesGCMPreferred);
+        cipherSuites = slices.DeleteFunc(cipherSuites, [GoFunc("(*Config).cipherSuites.func1")] (uint16 id) => !slices.Contains(Ꮡc.Value.CipherSuites, id));
     }
     if (fips140tls.Required()) {
-        ΔcipherSuites = slices.DeleteFunc(ΔcipherSuites, (uint16 id) => !slices.Contains(allowedCipherSuitesFIPS, id));
+        cipherSuites = slices.DeleteFunc(cipherSuites, [GoFunc("(*Config).cipherSuites.func2")] (uint16 id) => !slices.Contains(allowedCipherSuitesFIPS, id));
     }
-    return ΔcipherSuites;
+    return cipherSuites;
 }
 
 // supportedCipherSuites returns the supported TLS 1.0–1.2 cipher suites in an
 // undefined order. For preference ordering, use [Config.cipherSuites].
-internal static slice<uint16> supportedCipherSuites(this ж<Config> Ꮡc) {
+internal static slice<uint16> supportedCipherSuites⁔(/*this*/ ж<Config> Ꮡc) {
     return Ꮡc.cipherSuites(false);
 }
 
-internal static slice<uint16> ΔsupportedVersions = [
+internal static slice<uint16> supportedVersions = [
     VersionTLS13,
     VersionTLS12,
     VersionTLS11,
@@ -1179,11 +1179,11 @@ internal static ж<godebug.Setting> tls10server = godebug.New("tls10server");
 
 // supportedVersions returns the list of supported TLS versions, sorted from
 // highest to lowest (and hence also in preference order).
-internal static slice<uint16> supportedVersions(this ж<Config> Ꮡc, bool isClient) {
+internal static slice<uint16> supportedVersions⁔(/*this*/ ж<Config> Ꮡc, bool isClient) {
     ref var c = ref Ꮡc.DerefOrNull();
 
-    var versions = new slice<uint16>(0, len(ΔsupportedVersions));
-    foreach (var (_, v) in range(ΔsupportedVersions)) {
+    var versions = new slice<uint16>(0, len(supportedVersions));
+    foreach (var (_, v) in range(supportedVersions)) {
         if (fips140tls.Required() && !slices.Contains(allowedSupportedVersionsFIPS, v)) {
             continue;
         }
@@ -1206,20 +1206,20 @@ internal static slice<uint16> supportedVersions(this ж<Config> Ꮡc, bool isCli
     return versions;
 }
 
-internal static uint16 maxSupportedVersion(this ж<Config> Ꮡc, bool isClient) {
-    var ΔsupportedVersions = Ꮡc.supportedVersions(isClient);
-    if (len(ΔsupportedVersions) == 0) {
+internal static uint16 maxSupportedVersion⁔(/*this*/ ж<Config> Ꮡc, bool isClient) {
+    var supportedVersions = Ꮡc.supportedVersions(isClient);
+    if (len(supportedVersions) == 0) {
         return 0;
     }
-    return ΔsupportedVersions[0];
+    return supportedVersions[0];
 }
 
 // supportedVersionsFromMax returns a list of supported versions derived from a
 // legacy maximum version value. Note that only versions supported by this
 // library are returned. Any newer peer will use supportedVersions anyway.
 internal static slice<uint16> supportedVersionsFromMax(uint16 maxVersion) {
-    var versions = new slice<uint16>(0, len(ΔsupportedVersions));
-    foreach (var (_, v) in range(ΔsupportedVersions)) {
+    var versions = new slice<uint16>(0, len(supportedVersions));
+    foreach (var (_, v) in range(supportedVersions)) {
         if (v > maxVersion) {
             continue;
         }
@@ -1228,15 +1228,15 @@ internal static slice<uint16> supportedVersionsFromMax(uint16 maxVersion) {
     return versions;
 }
 
-internal static slice<CurveID> curvePreferences(this ж<Config> Ꮡc, uint16 version) {
+internal static slice<CurveID> curvePreferences⁔(/*this*/ ж<Config> Ꮡc, uint16 version) {
     ref var c = ref Ꮡc.DerefOrNull();
 
     var curvePreferences = defaultCurvePreferences();
     if (fips140tls.Required()) {
-        curvePreferences = slices.DeleteFunc(curvePreferences, (CurveID x) => !slices.Contains(allowedCurvePreferencesFIPS, x));
+        curvePreferences = slices.DeleteFunc(curvePreferences, [GoFunc("(*Config).curvePreferences.func1")] (CurveID x) => !slices.Contains(allowedCurvePreferencesFIPS, x));
     }
     if (Ꮡc != nil && len(c.CurvePreferences) != 0) {
-        curvePreferences = slices.DeleteFunc(curvePreferences, (CurveID x) => !slices.Contains(Ꮡc.Value.CurvePreferences, x));
+        curvePreferences = slices.DeleteFunc(curvePreferences, [GoFunc("(*Config).curvePreferences.func2")] (CurveID x) => !slices.Contains(Ꮡc.Value.CurvePreferences, x));
     }
     if (version < VersionTLS13) {
         curvePreferences = slices.DeleteFunc<slice<CurveID>, CurveID>(curvePreferences, isTLS13OnlyKeyExchange);
@@ -1244,15 +1244,15 @@ internal static slice<CurveID> curvePreferences(this ж<Config> Ꮡc, uint16 ver
     return curvePreferences;
 }
 
-internal static bool supportsCurve(this ж<Config> Ꮡc, uint16 version, CurveID curve) {
+internal static bool supportsCurve⁔(/*this*/ ж<Config> Ꮡc, uint16 version, CurveID curve) {
     return slices.Contains(Ꮡc.curvePreferences(version), curve);
 }
 
 // mutualVersion returns the protocol version to use given the advertised
 // versions of the peer. The highest supported version is preferred.
-internal static (uint16, bool) mutualVersion(this ж<Config> Ꮡc, bool isClient, slice<uint16> peerVersions) {
-    var ΔsupportedVersions = Ꮡc.supportedVersions(isClient);
-    foreach (var (_, v) in range(ΔsupportedVersions)) {
+internal static (uint16, bool) mutualVersion⁔(/*this*/ ж<Config> Ꮡc, bool isClient, slice<uint16> peerVersions) {
+    var supportedVersions = Ꮡc.supportedVersions(isClient);
+    foreach (var (_, v) in range(supportedVersions)) {
         if (slices.Contains(peerVersions, v)) {
             return (v, true);
         }
@@ -1273,7 +1273,7 @@ public static error errNoCertificates = errors.New("tls: no certificates configu
 
 // getCertificate returns the best certificate for the given ClientHelloInfo,
 // defaulting to the first element of c.Certificates.
-internal static (ж<Certificate>, error) getCertificate(this ref Config c, ж<ClientHelloInfo> ᏑclientHello) {
+internal static (ж<Certificate>, error) getCertificate⁔(/*this*/ ref Config c, ж<ClientHelloInfo> ᏑclientHello) {
     ref var clientHello = ref ᏑclientHello.DerefOrNull();
 
     if (c.GetCertificate != nil && (len(c.Certificates) == 0 || len(clientHello.ServerName) > 0)) {
@@ -1345,7 +1345,7 @@ private static readonly @string clientDoesnTSupportAnyˢᵇ = "client doesn't su
 //
 // This function will call x509.ParseCertificate unless c.Leaf is set, which can
 // incur a significant performance cost.
-public static error SupportsCertificate(this ж<ClientHelloInfo> Ꮡchi, ж<Certificate> Ꮡc) {
+internal static error SupportsCertificate⁔(/*this*/ ж<ClientHelloInfo> Ꮡchi, ж<Certificate> Ꮡc) {
     ref var chi = ref Ꮡchi.DerefOrNull();
     ref var c = ref Ꮡc.DerefOrNull();
 
@@ -1380,7 +1380,7 @@ public static error SupportsCertificate(this ж<ClientHelloInfo> Ꮡchi, ж<Cert
     // supporting static RSA is completely disjoint from the logic for
     // supporting signed key exchanges, so we just check it as a fallback.
     var configʗ1 = config;
-    error supportsRSAFallback(error unsupported) {
+    [GoFunc("(*ClientHelloInfo).SupportsCertificate.func1")] error supportsRSAFallback(error unsupported) {
         // TLS 1.3 dropped support for the static RSA key exchange.
         if (vers == VersionTLS13) {
             return unsupported;
@@ -1397,7 +1397,8 @@ public static error SupportsCertificate(this ж<ClientHelloInfo> Ꮡchi, ж<Cert
         }
         // Finally, there needs to be a mutual cipher suite that uses the static
         // RSA key exchange instead of ECDHE.
-        var rsaCipherSuite = selectCipherSuite(Ꮡchi.Value.CipherSuites, configʗ1.supportedCipherSuites(), (ж<cipherSuite> cΔ1) => {
+        var evalᴛ1 = configʗ1.supportedCipherSuites();
+        var rsaCipherSuite = selectCipherSuite(Ꮡchi.Value.CipherSuites, evalᴛ1, [GoFunc("(*ClientHelloInfo).SupportsCertificate.func1.1")] (ж<cipherSuite> cΔ1) => {
             if ((cΔ1.flags & (nint)suiteECDHE) != 0) {
                 return false;
             }
@@ -1494,7 +1495,8 @@ public static error SupportsCertificate(this ж<ClientHelloInfo> Ꮡchi, ж<Cert
     // Make sure that there is a mutually supported cipher suite that works with
     // this certificate. Cipher suite selection will then apply the logic in
     // reverse to pick it. See also serverHandshakeState.cipherSuiteOk.
-    var cipherSuite = selectCipherSuite(chi.CipherSuites, config.supportedCipherSuites(), (ж<cipherSuite> cΔ3) => {
+    var evalᴛ2 = config.supportedCipherSuites();
+    var cipherSuite = selectCipherSuite(chi.CipherSuites, evalᴛ2, [GoFunc("(*ClientHelloInfo).SupportsCertificate.func2")] (ж<cipherSuite> cΔ3) => {
         if ((cΔ3.flags & (nint)suiteECDHE) == 0) {
             return false;
         }
@@ -1526,7 +1528,7 @@ private static readonly @string chainIsNotSignedByAnˢᵇ = "chain is not signed
 // SupportsCertificate returns nil if the provided certificate is supported by
 // the server that sent the CertificateRequest. Otherwise, it returns an error
 // describing the reason for the incompatibility.
-public static error SupportsCertificate(this ref CertificateRequestInfo cri, ж<Certificate> Ꮡc) {
+internal static error SupportsCertificate⁔(/*this*/ ref CertificateRequestInfo cri, ж<Certificate> Ꮡc) {
     ref var c = ref Ꮡc.DerefOrNull();
 
     {
@@ -1566,7 +1568,7 @@ public static error SupportsCertificate(this ref CertificateRequestInfo cri, ж<
 // Deprecated: NameToCertificate only allows associating a single certificate
 // with a given name. Leave that field nil to let the library select the first
 // compatible chain from Certificates.
-public static void BuildNameToCertificate(this ref Config c) {
+internal static void BuildNameToCertificate⁔(/*this*/ ref Config c) {
     c.NameToCertificate = new map<@string, ж<Certificate>>();
     foreach (var i in range(len(c.Certificates))) {
         var cert = Ꮡ(c.Certificates, i);
@@ -1596,7 +1598,7 @@ private static readonly @string keyLogLabelClientTrafficᵇ = "CLIENT_TRAFFIC_SE
 internal static ref readonly @string keyLogLabelServerTraffic => ref keyLogLabelServerTrafficᵇ;
 private static readonly @string keyLogLabelServerTrafficᵇ = "SERVER_TRAFFIC_SECRET_0"u8;
 
-internal static error writeKeyLog(this ref Config c, @string label, slice<byte> clientRandom, slice<byte> secret) {
+internal static error writeKeyLog⁔(/*this*/ ref Config c, @string label, slice<byte> clientRandom, slice<byte> secret) {
     if (c.KeyLogWriter == nil) {
         return default;
     }
@@ -1645,7 +1647,7 @@ partial struct Certificate {
 
 // leaf returns the parsed leaf certificate, either from c.Leaf or by parsing
 // the corresponding c.Certificate[0].
-internal static (ж<Δx509.Certificate>, error) leaf(this ref Certificate c) {
+internal static (ж<Δx509.Certificate>, error) leaf⁔(/*this*/ ref Certificate c) {
     if (c.Leaf != nil) {
         return (c.Leaf, default);
     }
@@ -1698,7 +1700,7 @@ public static ClientSessionCache NewLRUClientSessionCache(nint capacity) {
 
 // Put adds the provided (sessionKey, cs) pair to the cache. If cs is nil, the entry
 // corresponding to sessionKey is removed from the cache instead.
-internal static void Put(this ж<lruSessionCache> Ꮡc, @string sessionKey, ж<ClientSessionState> cs) {
+internal static void Put⁔(/*this*/ ж<lruSessionCache> Ꮡc, @string sessionKey, ж<ClientSessionState> cs) {
     GoFrame ᒐ = default;
     bool ᒐd1 = false;
     try {
@@ -1721,7 +1723,8 @@ internal static void Put(this ж<lruSessionCache> Ꮡc, @string sessionKey, ж<C
 
         if (c.q.Len() < c.capacity) {
             var entryΔ2 = Ꮡ(new lruSessionCacheEntry(sessionKey, cs));
-            c.m[sessionKey] = c.q.PushFront(entryΔ2.OrTypedNil());
+            var evalᴛ1 = c.q.PushFront(entryΔ2.OrTypedNil());
+            c.m[sessionKey] = evalᴛ1;
             return;
         }
 
@@ -1739,7 +1742,7 @@ internal static void Put(this ж<lruSessionCache> Ꮡc, @string sessionKey, ж<C
 
 // Get returns the [ClientSessionState] value associated with a given key. It
 // returns (nil, false) if no value is found.
-internal static (ж<ClientSessionState>, bool) Get(this ж<lruSessionCache> Ꮡc, @string sessionKey) {
+internal static (ж<ClientSessionState>, bool) Get⁔(/*this*/ ж<lruSessionCache> Ꮡc, @string sessionKey) {
     GoFrame ᒐ = default;
     bool ᒐd1 = false;
     try {
@@ -1779,7 +1782,7 @@ internal static slice<SignatureScheme> supportedSignatureAlgorithms(uint16 minVe
     if (testingOnlySupportedSignatureAlgorithms != nil) {
         sigAlgs = slices.Clone<slice<SignatureScheme>, SignatureScheme>(testingOnlySupportedSignatureAlgorithms);
     }
-    return slices.DeleteFunc(sigAlgs, (SignatureScheme s) => isDisabledSignatureAlgorithm(minVers, s, false));
+    return slices.DeleteFunc(sigAlgs, [GoFunc("supportedSignatureAlgorithms.func1")] (SignatureScheme s) => isDisabledSignatureAlgorithm(minVers, s, false));
 }
 
 internal static ж<godebug.Setting> tlssha1 = godebug.New("tlssha1");
@@ -1820,7 +1823,7 @@ internal static bool isDisabledSignatureAlgorithm(uint16 version, SignatureSchem
 // signatures in certificates.
 internal static slice<SignatureScheme> supportedSignatureAlgorithmsCert() {
     var sigAlgs = defaultSupportedSignatureAlgorithms();
-    return slices.DeleteFunc(sigAlgs, (SignatureScheme s) => isDisabledSignatureAlgorithm(0, s, true));
+    return slices.DeleteFunc(sigAlgs, [GoFunc("supportedSignatureAlgorithmsCert.func1")] (SignatureScheme s) => isDisabledSignatureAlgorithm(0, s, true));
 }
 
 internal static bool isSupportedSignatureAlgorithm(SignatureScheme sigAlg, slice<SignatureScheme> supportedSignatureAlgorithms) {
@@ -1834,11 +1837,11 @@ partial struct CertificateVerificationError {
     public error Err;
 }
 
-public static @string Error(this ref CertificateVerificationError e) {
+internal static @string Error⁔(/*this*/ ref CertificateVerificationError e) {
     return fmt.Sprintf("tls: failed to verify certificate: %s"u8, e.Err);
 }
 
-public static error Unwrap(this ref CertificateVerificationError e) {
+internal static error Unwrap⁔(/*this*/ ref CertificateVerificationError e) {
     return e.Err;
 }
 
@@ -1894,7 +1897,7 @@ internal static bool anyValidVerifiedChain(slice<slice<ж<Δx509.Certificate>>> 
         if (len(chain) == 0) {
             continue;
         }
-        if (slices.ContainsFunc(chain, (ж<Δx509.Certificate> cert) => opts.CurrentTime.Before(cert.NotBefore) || opts.CurrentTime.After(cert.NotAfter))) {
+        if (slices.ContainsFunc(chain, [GoFunc("anyValidVerifiedChain.func1")] (ж<Δx509.Certificate> cert) => opts.CurrentTime.Before(cert.NotBefore) || opts.CurrentTime.After(cert.NotAfter))) {
             continue;
         }
         // Since we already validated the chain, we only care that it is rooted

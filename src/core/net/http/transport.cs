@@ -29,7 +29,7 @@ using strings = strings_package;
 using sync = sync_package;
 using atomic = go.sync.atomic_package;
 using time = time_package;
-// blank import: unsafe_package (side effects only; no using emitted — a `using _` alias hijacks C# discards)
+// import _ "unsafe" (nothing to initialize)
 using httpguts = vendor.golang.org.x.net.http.httpguts_package;
 using httpproxy = vendor.golang.org.x.net.http.httpproxy_package;
 using compress;
@@ -41,7 +41,7 @@ using go.net.http;
 using go.net.http.@internal;
 using go.sync;
 using vendor.golang.org.x.net.http;
-using ꓸꓸꓸany = Span<any>;
+using ꓸꓸꓸany = variadic<any>;
 
 partial class http_package {
 
@@ -61,7 +61,7 @@ internal static void initᴛDefaultTransport() { DefaultTransport = new Transpor
     MaxIdleConns: 100,
     IdleConnTimeout: (time.Duration)(90000000000L),
     TLSHandshakeTimeout: (time.Duration)(10000000000L),
-    ExpectContinueTimeout: 1 * time.ΔSecond
+    ExpectContinueTimeout: 1 * time.Second
 ))); }
 
 // DefaultMaxIdleConnsPerHost is the default value of [Transport]'s
@@ -109,7 +109,7 @@ partial struct Transport {
     internal map<connectMethodKey, wantConnQueue> idleConnWait;     // waiting getConns
     internal connLRU idleLRU;
     internal sync.Mutex reqMu;
-    internal map<ж<Request>, Action<error>> reqCanceler;
+    internal map<ж<Request>, context.CancelCauseFunc> reqCanceler;
     internal sync.Mutex altMu;      // guards changing altProto only
     internal atomic.Value altProto; // of nil or map[string]RoundTripper, key is URI scheme
     internal sync.Mutex connsPerHostMu;
@@ -244,7 +244,7 @@ partial struct Transport {
     // ProxyConnectHeader optionally specifies headers to send to
     // proxies during CONNECT requests.
     // To set the header dynamically, see GetProxyConnectHeader.
-    public ΔHeader ProxyConnectHeader;
+    public Header ProxyConnectHeader;
     // GetProxyConnectHeader optionally specifies a func to return
     // headers to send to proxyURL during a CONNECT request to the
     // ip:port target.
@@ -252,7 +252,7 @@ partial struct Transport {
     // that error. It can return (nil, nil) to not add headers.
     // If GetProxyConnectHeader is non-nil, ProxyConnectHeader is
     // ignored.
-    public Func<context.Context, ж<url.URL>, @string, (ΔHeader, error)> GetProxyConnectHeader;
+    public Func<context.Context, ж<url.URL>, @string, (Header, error)> GetProxyConnectHeader;
     // MaxResponseHeaderBytes specifies a limit on how many
     // response bytes are allowed in the server's response
     // header.
@@ -291,21 +291,21 @@ partial struct Transport {
     public ж<Protocols> Protocols;
 }
 
-internal static nint writeBufferSize(this ref Transport t) {
+internal static nint writeBufferSize⁔(/*this*/ ref Transport t) {
     if (t.WriteBufferSize > 0) {
         return t.WriteBufferSize;
     }
     return 4 << 10;
 }
 
-internal static nint readBufferSize(this ref Transport t) {
+internal static nint readBufferSize⁔(/*this*/ ref Transport t) {
     if (t.ReadBufferSize > 0) {
         return t.ReadBufferSize;
     }
     return 4 << 10;
 }
 
-internal static int64 maxHeaderResponseSize(this ref Transport t) {
+internal static int64 maxHeaderResponseSize⁔(/*this*/ ref Transport t) {
     if (t.MaxResponseHeaderBytes > 0) {
         return t.MaxResponseHeaderBytes;
     }
@@ -313,10 +313,11 @@ internal static int64 maxHeaderResponseSize(this ref Transport t) {
 }
 
 // Clone returns a deep copy of t's exported fields.
-public static ж<Transport> Clone(this ж<Transport> Ꮡt) {
+internal static ж<Transport> Clone⁔(/*this*/ ж<Transport> Ꮡt) {
     ref var t = ref Ꮡt.DerefOrNull();
 
     Ꮡt.ᏑnextProtoOnce.Do(Ꮡt.onceSetNextProtoDefaults);
+    var evalᴛ1 = t.ProxyConnectHeader.Clone();
     var t2 = Ꮡ(new Transport(
         Proxy: t.Proxy,
         OnProxyConnectResponse: t.OnProxyConnectResponse,
@@ -333,7 +334,7 @@ public static ж<Transport> Clone(this ж<Transport> Ꮡt) {
         IdleConnTimeout: t.IdleConnTimeout,
         ResponseHeaderTimeout: t.ResponseHeaderTimeout,
         ExpectContinueTimeout: t.ExpectContinueTimeout,
-        ProxyConnectHeader: t.ProxyConnectHeader.Clone(),
+        ProxyConnectHeader: evalᴛ1,
         GetProxyConnectHeader: t.GetProxyConnectHeader,
         MaxResponseHeaderBytes: t.MaxResponseHeaderBytes,
         ForceAttemptHTTP2: t.ForceAttemptHTTP2,
@@ -371,7 +372,7 @@ partial interface h2Transport {
     void CloseIdleConnections();
 }
 
-internal static bool hasCustomTLSDialer(this ref Transport t) {
+internal static bool hasCustomTLSDialer⁔(/*this*/ ref Transport t) {
     return t.DialTLS != nil || t.DialTLSContext != nil;
 }
 
@@ -379,7 +380,7 @@ internal static ж<godebug.Setting> http2client = godebug.New("http2client");
 
 // onceSetNextProtoDefaults initializes TLSNextProto.
 // It must be called via t.nextProtoOnce.Do.
-internal static void onceSetNextProtoDefaults(this ж<Transport> Ꮡt) {
+internal static void onceSetNextProtoDefaults⁔(/*this*/ ж<Transport> Ꮡt) {
     ref var t = ref Ꮡt.DerefOrNull();
 
     t.tlsNextProtoWasNil = (t.TLSNextProto == nil);
@@ -441,10 +442,11 @@ internal static void onceSetNextProtoDefaults(this ж<Transport> Ꮡt) {
     //
     // http2configureTransport will have already set NextProtos, but adjust it again
     // here to remove HTTP/1.1 if the user has disabled it.
-    t.TLSClientConfig.NextProtos = adjustNextProtos(t.TLSClientConfig.NextProtos, protocols);
+    var evalᴛ1 = adjustNextProtos(t.TLSClientConfig.NextProtos, protocols);
+    t.TLSClientConfig.NextProtos = evalᴛ1;
 }
 
-internal static Protocols protocols(this ref Transport t) {
+internal static Protocols protocols⁔(/*this*/ ref Transport t) {
     if (t.Protocols != nil) {
         return t.Protocols.Value; // user-configured set
     }
@@ -503,7 +505,7 @@ public static (ж<url.URL>, error) ProxyFromEnvironment(ж<Request> Ꮡreq) {
 // ProxyURL returns a proxy function (for use in a [Transport])
 // that always returns the same URL.
 public static Func<ж<Request>, (ж<url.URL>, error)> ProxyURL(ж<url.URL> fixedURL) {
-    return (ж<Request> _) => (fixedURL, default);
+    return [GoFunc("ProxyURL.func1")] (ж<Request> _) => (fixedURL, default);
 }
 
 // transportRequest is a wrapper around a *Request that adds
@@ -511,22 +513,22 @@ public static Func<ж<Request>, (ж<url.URL>, error)> ProxyURL(ж<url.URL> fixed
 // from roundTrip.
 partial struct transportRequest {
     /*embed*/ public ж<Request> Request;     // original request, not to be mutated
-    internal ΔHeader extra;                  // extra headers to write, or nil
+    internal Header extra;                   // extra headers to write, or nil
     internal ж<httptrace.ClientTrace> trace; // optional
     internal context.Context ctx; // canceled when we are done with the request
-    internal Action<error> cancel;
+    internal context.CancelCauseFunc cancel;
     internal sync.Mutex mu; // guards err
     internal error err;     // first setError value for mapRoundTripError to consider
 }
 
-internal static ΔHeader extraHeaders(this ref transportRequest tr) {
+internal static Header extraHeaders⁔(/*this*/ ref transportRequest tr) {
     if (tr.extra == nil) {
-        tr.extra = new ΔHeader(0);
+        tr.extra = new Header(0);
     }
     return tr.extra;
 }
 
-internal static void setError(this ж<transportRequest> Ꮡtr, error err) {
+internal static void setError⁔(/*this*/ ж<transportRequest> Ꮡtr, error err) {
     ref var tr = ref Ꮡtr.DerefOrNull();
 
     tr.mu.Lock();
@@ -538,7 +540,7 @@ internal static void setError(this ж<transportRequest> Ꮡtr, error err) {
 
 // useRegisteredProtocol reports whether an alternate protocol (as registered
 // with Transport.RegisterProtocol) should be respected for this request.
-internal static bool useRegisteredProtocol(this ref Transport t, ж<Request> Ꮡreq) {
+internal static bool useRegisteredProtocol⁔(/*this*/ ref Transport t, ж<Request> Ꮡreq) {
     ref var req = ref Ꮡreq.DerefOrNull();
 
     if (req.URL.Scheme == "https"u8 && req.requiresHTTP1()) {
@@ -554,7 +556,7 @@ internal static bool useRegisteredProtocol(this ref Transport t, ж<Request> Ꮡ
 // alternateRoundTripper returns the alternate RoundTripper to use
 // for this request if the Request's URL scheme requires one,
 // or nil for the normal case of using the Transport.
-internal static RoundTripper alternateRoundTripper(this ж<Transport> Ꮡt, ж<Request> Ꮡreq) {
+internal static RoundTripper alternateRoundTripper⁔(/*this*/ ж<Transport> Ꮡt, ж<Request> Ꮡreq) {
     ref var t = ref Ꮡt.DerefOrNull();
     ref var req = ref Ꮡreq.DerefOrNull();
 
@@ -565,7 +567,7 @@ internal static RoundTripper alternateRoundTripper(this ж<Transport> Ꮡt, ж<R
     return altProto[req.URL.Scheme];
 }
 
-internal static @string validateHeaders(ΔHeader hdrs) {
+internal static @string validateHeaders(Header hdrs) {
     foreach (var (k, vv) in hdrs) {
         if (!httpguts.ValidHeaderFieldName(k)) {
             return fmt.Sprintf("field name %q"u8, k);
@@ -586,7 +588,7 @@ internal static ref readonly @string unsupportedProtocolˢ => ref unsupportedPro
 private static readonly @string unsupportedProtocolˢᵇ = "unsupported protocol scheme"u8;
 
 // roundTrip implements a RoundTripper over HTTP.
-internal static partial (ж<Response>, error err) roundTrip(this ж<Transport> Ꮡt, ж<Request> Ꮡreq) {
+internal static partial (ж<Response>, error err) roundTrip⁔(/*this*/ ж<Transport> Ꮡt, ж<Request> Ꮡreq) {
     ж<Response> _ᴛ1 = default;
     error err = default;
     GoFrame ᒐ = default;
@@ -657,7 +659,7 @@ internal static partial (ж<Response>, error err) roundTrip(this ж<Transport> �
         //     after reading the request body.
         //   - For an HTTP/2 request, RoundTrip cancels this context after the HTTP/2
         //     RoundTripper returns.
-        (ctx, var cancel) = context_package.WithCancelCause(req.Context());
+        (ctx, var cancel) = context.WithCancelCause(req.Context());
 
         // Convert Request.Cancel into context cancelation.
         if (origReq.Cancel != nil) {
@@ -671,7 +673,7 @@ internal static partial (ж<Response>, error err) roundTrip(this ж<Transport> �
         cancel = Ꮡt.prepareTransportCancel(origReq, cancel);
 
         var cancelʗ1 = cancel;
-        defer(() => {
+        defer([GoFunc("(*Transport).roundTrip.func1")] () => {
             if (err != nil) {
                 cancelʗ1(err);
             }
@@ -679,10 +681,10 @@ internal static partial (ж<Response>, error err) roundTrip(this ж<Transport> �
 
         for (;;) {
             var selᴛ98 = ctx.Done();
-            switch (trySelect(ᐸꟷ(selᴛ98, ꓸꓸꓸ))) {
+            switch (builtin.trySelect(ᐸꟷ(selᴛ98, ꓸꓸꓸ))) {
             case 0 when selᴛ98.ꟷᐳ(out _): {
                 req.closeBody();
-                (_ᴛ1, err) = (default, context_package.Cause(ctx)); goto ᒐdone;
+                (_ᴛ1, err) = (default, context.Cause(ctx)); goto ᒐdone;
             }
             default: {
                 break;
@@ -768,7 +770,7 @@ internal static partial (ж<Response>, error err) roundTrip(this ж<Transport> �
     ᒐdone: return (_ᴛ1, err);
 }
 
-internal static void awaitLegacyCancel(context.Context ctx, Action<error> cancel, ref Request req) {
+internal static void awaitLegacyCancel(context.Context ctx, context.CancelCauseFunc cancel, ref Request req) {
     var selᴛ99 = req.Cancel;
     var selᴛ100 = ctx.Done();
     switch (select(ᐸꟷ(selᴛ99, ꓸꓸꓸ), ᐸꟷ(selᴛ100, ꓸꓸꓸ))) {
@@ -789,12 +791,12 @@ partial struct readTrackingBody {
     internal atomic.Bool didClose;
 }
 
-internal static (nint, error) Read(this ref readTrackingBody r, slice<byte> data) {
+internal static (nint, error) Read⁔(/*this*/ ref readTrackingBody r, slice<byte> data) {
     r.didRead = true;
     return r.ReadCloser.Read(data);
 }
 
-internal static error Close(this ж<readTrackingBody> Ꮡr) {
+internal static error Close⁔(/*this*/ ж<readTrackingBody> Ꮡr) {
     ref var r = ref Ꮡr.DerefOrNull();
 
     if (!Ꮡr.ᏑdidClose.CompareAndSwap(false, true)) {
@@ -847,7 +849,7 @@ internal static (ж<Request> rewound, error err) rewindBody(ж<Request> Ꮡreq) 
 // shouldRetryRequest reports whether we should retry sending a failed
 // HTTP request on a new connection. The non-nil input error is the
 // error from roundTrip.
-internal static bool shouldRetryRequest(this ж<persistConn> Ꮡpc, ж<Request> Ꮡreq, error err) {
+internal static bool shouldRetryRequest⁔(/*this*/ ж<persistConn> Ꮡpc, ж<Request> Ꮡreq, error err) {
     ref var req = ref Ꮡreq.DerefOrNull();
 
     if (http2isNoCachedConnError(err)) {
@@ -909,7 +911,7 @@ public static error ErrSkipAltProtocol = errors.New("net/http: skip alternate pr
 // If rt.RoundTrip returns [ErrSkipAltProtocol], the Transport will
 // handle the [Transport.RoundTrip] itself for that one request, as if the
 // protocol were not registered.
-public static void RegisterProtocol(this ж<Transport> Ꮡt, @string scheme, RoundTripper rt) {
+internal static void RegisterProtocol⁔(/*this*/ ж<Transport> Ꮡt, @string scheme, RoundTripper rt) {
     GoFrame ᒐ = default;
     bool ᒐd1 = false;
     try {
@@ -936,7 +938,7 @@ public static void RegisterProtocol(this ж<Transport> Ꮡt, @string scheme, Rou
 // connected from previous requests but are now sitting idle in
 // a "keep-alive" state. It does not interrupt any connections currently
 // in use.
-public static void CloseIdleConnections(this ж<Transport> Ꮡt) {
+internal static void CloseIdleConnections⁔(/*this*/ ж<Transport> Ꮡt) {
     ref var t = ref Ꮡt.DerefOrNull();
 
     Ꮡt.ᏑnextProtoOnce.Do(Ꮡt.onceSetNextProtoDefaults);
@@ -952,7 +954,7 @@ public static void CloseIdleConnections(this ж<Transport> Ꮡt) {
         }
     }
     t.connsPerHostMu.Lock();
-    t.dialsInProgress.all((ж<wantConn> w) => {
+    t.dialsInProgress.all([GoFunc("(*Transport).CloseIdleConnections.func1")] (ж<wantConn> w) => {
         if (w.cancelCtx != nil && !w.waiting()) {
             w.cancelCtx();
         }
@@ -964,7 +966,7 @@ public static void CloseIdleConnections(this ж<Transport> Ꮡt) {
 }
 
 // prepareTransportCancel sets up state to convert Transport.CancelRequest into context cancelation.
-internal static Action<error> prepareTransportCancel(this ж<Transport> Ꮡt, ж<Request> req, Action<error> origCancel) {
+internal static context.CancelCauseFunc prepareTransportCancel⁔(/*this*/ ж<Transport> Ꮡt, ж<Request> req, context.CancelCauseFunc origCancel) {
     ref var t = ref Ꮡt.DerefOrNull();
 
     // Historically, RoundTrip has not modified the Request in any way.
@@ -973,7 +975,7 @@ internal static Action<error> prepareTransportCancel(this ж<Transport> Ꮡt, ж
     // while the request is in-flight. Callers aren't supposed to reuse a Request
     // until after the response body is closed, so this wouldn't violate any
     // concurrency guarantees.
-    var cancel = (error err) => {
+    var cancel = [GoFunc("(*Transport).prepareTransportCancel.func1")] (error err) => {
         origCancel(err);
         Ꮡt.Value.reqMu.Lock();
         delete(Ꮡt.Value.reqCanceler, req);
@@ -981,11 +983,11 @@ internal static Action<error> prepareTransportCancel(this ж<Transport> Ꮡt, ж
     };
     t.reqMu.Lock();
     if (t.reqCanceler == nil) {
-        t.reqCanceler = new map<ж<Request>, Action<error>>();
+        t.reqCanceler = new map<ж<Request>, context.CancelCauseFunc>();
     }
-    t.reqCanceler[req] = cancel;
+    t.reqCanceler[req] = builtin.NilSafeDelegateConversion<context.CancelCauseFunc, Action<error>>(cancel);
     t.reqMu.Unlock();
-    return cancel;
+    return builtin.NilSafeDelegateConversion<context.CancelCauseFunc, Action<error>>(cancel);
 }
 
 // CancelRequest cancels an in-flight request by closing its connection.
@@ -994,7 +996,7 @@ internal static Action<error> prepareTransportCancel(this ж<Transport> Ꮡt, ж
 // Deprecated: Use [Request.WithContext] to create a request with a
 // cancelable context instead. CancelRequest cannot cancel HTTP/2
 // requests. This may become a no-op in a future release of Go.
-public static void CancelRequest(this ж<Transport> Ꮡt, ж<Request> req) {
+internal static void CancelRequest⁔(/*this*/ ж<Transport> Ꮡt, ж<Request> req) {
     ref var t = ref Ꮡt.DerefOrNull();
 
     t.reqMu.Lock();
@@ -1015,7 +1017,7 @@ internal static Func<ж<url.URL>, (ж<url.URL>, error)> envProxyFuncValue;
 // envProxyFunc returns a function that reads the
 // environment variable to determine the proxy address.
 internal static Func<ж<url.URL>, (ж<url.URL>, error)> envProxyFunc() {
-    ᏑenvProxyOnce.Do(() => {
+    ᏑenvProxyOnce.Do([GoFunc("envProxyFunc.func1")] () => {
         envProxyFuncValue = httpproxy.FromEnvironment().ProxyFunc();
     });
     return envProxyFuncValue;
@@ -1027,7 +1029,7 @@ internal static void resetProxyConfig() {
     envProxyFuncValue = default;
 }
 
-internal static (connectMethod cm, error err) connectMethodForRequest(this ref Transport t, ж<transportRequest> Ꮡtreq) {
+internal static (connectMethod cm, error err) connectMethodForRequest⁔(/*this*/ ref Transport t, ж<transportRequest> Ꮡtreq) {
     connectMethod cm = default;
     error err = default;
     ref var treq = ref Ꮡtreq.DerefOrNull();
@@ -1043,7 +1045,7 @@ internal static (connectMethod cm, error err) connectMethodForRequest(this ref T
 
 // proxyAuth returns the Proxy-Authorization header to set
 // on requests, if applicable.
-internal static @string proxyAuth(this ref connectMethod cm) {
+internal static @string proxyAuth⁔(/*this*/ ref connectMethod cm) {
     if (cm.proxyURL == nil) {
         return ""u8;
     }
@@ -1083,19 +1085,19 @@ partial struct transportReadFromServerError {
     internal error err;
 }
 
-internal static error Unwrap(this transportReadFromServerError e) { return e.err; }
+internal static error Unwrap⁔(/*this*/ transportReadFromServerError e) { return e.err; }
 
-internal static @string Error(this transportReadFromServerError e) {
+internal static @string Error⁔(/*this*/ transportReadFromServerError e) {
     return fmt.Sprintf("net/http: Transport failed to read from server: %v"u8, e.err);
 }
 
-internal static void putOrCloseIdleConn(this ж<Transport> Ꮡt, ж<persistConn> pconn) {
+internal static void putOrCloseIdleConn⁔(/*this*/ ж<Transport> Ꮡt, ж<persistConn> pconn) {
     var err = Ꮡt.tryPutIdleConn(pconn); if (err != nil) {
         pconn.close(err);
     }
 }
 
-internal static nint maxIdleConnsPerHost(this ref Transport t) {
+internal static nint maxIdleConnsPerHost⁔(/*this*/ ref Transport t) {
     nint v = t.MaxIdleConnsPerHost; if (v != 0) {
         return v;
     }
@@ -1107,7 +1109,7 @@ internal static nint maxIdleConnsPerHost(this ref Transport t) {
 // If pconn is no longer needed or not in a good state, tryPutIdleConn returns
 // an error explaining why it wasn't registered.
 // tryPutIdleConn does not close pconn. Use putOrCloseIdleConn instead for that.
-internal static error tryPutIdleConn(this ж<Transport> Ꮡt, ж<persistConn> Ꮡpconn) {
+internal static error tryPutIdleConn⁔(/*this*/ ж<Transport> Ꮡt, ж<persistConn> Ꮡpconn) {
     GoFrame ᒐ = default;
     try {
         ref var t = ref Ꮡt.DerefOrNull();
@@ -1130,7 +1132,7 @@ internal static error tryPutIdleConn(this ж<Transport> Ꮡt, ж<persistConn> �
             }
             pconn.inFlight = false;
             var selᴛ101 = pconn.availch.ᐸꟷ(new EmptyStruct(), ꓸꓸꓸ);
-            switch (trySelect(selᴛ101)) {
+            switch (builtin.trySelect(selᴛ101)) {
             case 0: {
                 break;
             }
@@ -1195,7 +1197,7 @@ internal static error tryPutIdleConn(this ж<Transport> Ꮡt, ж<persistConn> �
             t.idleConn = new map<connectMethodKey, slice<ж<persistConn>>>();
         }
         var idles = t.idleConn[key];
-        if (builtin.len(idles) >= t.maxIdleConnsPerHost()) {
+        if (len(idles) >= t.maxIdleConnsPerHost()) {
             return errTooManyIdleHost;
         }
         foreach (var (_, exist) in range(idles)) {
@@ -1231,7 +1233,7 @@ internal static error tryPutIdleConn(this ж<Transport> Ꮡt, ж<persistConn> �
 // queueForIdleConn queues w to receive the next idle connection for w.cm.
 // As an optimization hint to the caller, queueForIdleConn reports whether
 // it successfully delivered an already-idle connection.
-internal static partial bool /*delivered*/ queueForIdleConn(this ж<Transport> Ꮡt, ж<wantConn> Ꮡw) {
+internal static partial bool /*delivered*/ queueForIdleConn⁔(/*this*/ ж<Transport> Ꮡt, ж<wantConn> Ꮡw) {
     bool delivered = default;
     GoFrame ᒐ = default;
     try {
@@ -1267,8 +1269,8 @@ internal static partial bool /*delivered*/ queueForIdleConn(this ж<Transport> �
             var (list, ok) = t.idleConn[w.key, ꟷ]; if (ok) {
                 var stop = false;
                 var deliveredΔ1 = false;
-                while (builtin.len(list) > 0 && !stop) {
-                    var pconn = list[builtin.len(list) - 1];
+                while (len(list) > 0 && !stop) {
+                    var pconn = list[len(list) - 1];
 
                     // See whether this connection has been idle too long, considering
                     // only the wall time (the Round(0)), in case this is a laptop or VM
@@ -1287,7 +1289,7 @@ internal static partial bool /*delivered*/ queueForIdleConn(this ж<Transport> �
                         // from the idle list, or if this persistConn is too old (it was
                         // idle too long), then ignore it and look for another. In both
                         // cases it's already in the process of being closed.
-                        list = list.slice(0, builtin.len(list) - 1);
+                        list = list.slice(0, len(list) - 1);
                         continue;
                     }
                     deliveredΔ1 = Ꮡw.tryDeliver(pconn, default, pconn.idleAt);
@@ -1299,12 +1301,12 @@ internal static partial bool /*delivered*/ queueForIdleConn(this ж<Transport> �
                             // HTTP/1: only one client can use pconn.
                             // Remove it from the list.
                             t.idleLRU.remove(pconn);
-                            list = list.slice(0, builtin.len(list) - 1);
+                            list = list.slice(0, len(list) - 1);
                         }
                     }
                     stop = true;
                 }
-                if (builtin.len(list) > 0) {
+                if (len(list) > 0) {
                     t.idleConn[w.key] = list;
                 } else {
                     delete(t.idleConn, w.key);
@@ -1331,7 +1333,7 @@ internal static partial bool /*delivered*/ queueForIdleConn(this ж<Transport> �
 }
 
 // removeIdleConn marks pconn as dead.
-internal static bool removeIdleConn(this ж<Transport> Ꮡt, ж<persistConn> Ꮡpconn) {
+internal static bool removeIdleConn⁔(/*this*/ ж<Transport> Ꮡt, ж<persistConn> Ꮡpconn) {
     GoFrame ᒐ = default;
     bool ᒐd1 = false;
     try {
@@ -1350,7 +1352,7 @@ internal static bool removeIdleConn(this ж<Transport> Ꮡt, ж<persistConn> Ꮡ
 }
 
 // t.idleMu must be held.
-internal static bool removeIdleConnLocked(this ref Transport t, ж<persistConn> Ꮡpconn) {
+internal static bool removeIdleConnLocked⁔(/*this*/ ref Transport t, ж<persistConn> Ꮡpconn) {
     ref var pconn = ref Ꮡpconn.DerefOrNull();
 
     if (pconn.idleTimer != nil) {
@@ -1360,7 +1362,7 @@ internal static bool removeIdleConnLocked(this ref Transport t, ж<persistConn> 
     var key = pconn.cacheKey;
     var pconns = t.idleConn[key];
     bool removed = default;
-    switch (builtin.len(pconns)) {
+    switch (len(pconns)) {
     case 0: {
         // Nothing
         break;
@@ -1380,7 +1382,7 @@ internal static bool removeIdleConnLocked(this ref Transport t, ж<persistConn> 
             // Slide down, keeping most recently-used
             // conns at the end.
             copy(pconns.slice(i), pconns.slice(i + 1));
-            t.idleConn[key] = pconns.slice(0, builtin.len(pconns) - 1);
+            t.idleConn[key] = pconns.slice(0, len(pconns) - 1);
             removed = true;
             break;
         }
@@ -1398,7 +1400,7 @@ private static readonly @string netHttpTransportˢᵇ = "net/http: Transport.Dia
 internal static ref readonly @string netHttpTransportDialHookˢ => ref netHttpTransportDialHookˢᵇ;
 private static readonly @string netHttpTransportDialHookˢᵇ = "net/http: Transport.Dial hook returned (nil, nil)"u8;
 
-internal static (net.Conn, error) dial(this ref Transport t, context.Context ctx, @string network, @string addr) {
+internal static (net.Conn, error) dial⁔(/*this*/ ref Transport t, context.Context ctx, @string network, @string addr) {
     if (t.DialContext != nil) {
         var (c, err) = t.DialContext(ctx, network, addr);
         if (c == nil && err == nil) {
@@ -1432,7 +1434,7 @@ partial struct wantConn {
     internal Action afterDial;
     internal sync.Mutex mu;       // protects ctx, done and sending of the result
     internal context.Context ctx; // context for dial, cleared after delivered or canceled
-    internal Action cancelCtx;
+    internal context.CancelFunc cancelCtx;
     internal bool done;                   // true after delivered or canceled
     internal channel<connOrError> result; // channel to deliver connection or error
 }
@@ -1444,7 +1446,7 @@ partial struct connOrError {
 }
 
 // waiting reports whether w is still waiting for an answer (connection or error).
-internal static bool waiting(this ж<wantConn> Ꮡw) {
+internal static bool waiting⁔(/*this*/ ж<wantConn> Ꮡw) {
     GoFrame ᒐ = default;
     bool ᒐd1 = false;
     try {
@@ -1460,7 +1462,7 @@ internal static bool waiting(this ж<wantConn> Ꮡw) {
 }
 
 // getCtxForDial returns context for dial or nil if connection was delivered or canceled.
-internal static context.Context getCtxForDial(this ж<wantConn> Ꮡw) {
+internal static context.Context getCtxForDial⁔(/*this*/ ж<wantConn> Ꮡw) {
     GoFrame ᒐ = default;
     bool ᒐd1 = false;
     try {
@@ -1476,7 +1478,7 @@ internal static context.Context getCtxForDial(this ж<wantConn> Ꮡw) {
 }
 
 // tryDeliver attempts to deliver pc, err to w and reports whether it succeeded.
-internal static bool tryDeliver(this ж<wantConn> Ꮡw, ж<persistConn> pc, error err, time.Time idleAt) {
+internal static bool tryDeliver⁔(/*this*/ ж<wantConn> Ꮡw, ж<persistConn> pc, error err, time.Time idleAt) {
     GoFrame ᒐ = default;
     bool ᒐd1 = false;
     try {
@@ -1495,7 +1497,7 @@ internal static bool tryDeliver(this ж<wantConn> Ꮡw, ж<persistConn> pc, erro
         w.done = true;
 
         w.result.ᐸꟷ(new connOrError(pc: pc, err: err, idleAt: idleAt));
-        builtin.close(w.result);
+        close(w.result);
 
         return true;
     }
@@ -1505,7 +1507,7 @@ internal static bool tryDeliver(this ж<wantConn> Ꮡw, ж<persistConn> pc, erro
 
 // cancel marks w as no longer wanting a result (for example, due to cancellation).
 // If a connection has been delivered already, cancel returns it with t.putOrCloseIdleConn.
-internal static void cancel(this ж<wantConn> Ꮡw, ж<Transport> t) {
+internal static void cancel⁔(/*this*/ ж<wantConn> Ꮡw, ж<Transport> t) {
     ref var w = ref Ꮡw.DerefOrNull();
 
     w.mu.Lock();
@@ -1515,7 +1517,7 @@ internal static void cancel(this ж<wantConn> Ꮡw, ж<Transport> t) {
             pc = r.pc;
         }
     } else {
-        builtin.close(w.result);
+        close(w.result);
     }
     w.ctx = default;
     w.done = true;
@@ -1547,19 +1549,19 @@ partial struct wantConnQueue {
 }
 
 // len returns the number of items in the queue.
-internal static nint len(this ref wantConnQueue q) {
-    return builtin.len(q.head) - q.headPos + builtin.len(q.tail);
+internal static nint len⁔(/*this*/ ref wantConnQueue q) {
+    return len(q.head) - q.headPos + len(q.tail);
 }
 
 // pushBack adds w to the back of the queue.
-internal static void pushBack(this ref wantConnQueue q, ж<wantConn> w) {
+internal static void pushBack⁔(/*this*/ ref wantConnQueue q, ж<wantConn> w) {
     q.tail = append(q.tail, w);
 }
 
 // popFront removes and returns the wantConn at the front of the queue.
-internal static ж<wantConn> popFront(this ref wantConnQueue q) {
-    if (q.headPos >= builtin.len(q.head)) {
-        if (builtin.len(q.tail) == 0) {
+internal static ж<wantConn> popFront⁔(/*this*/ ref wantConnQueue q) {
+    if (q.headPos >= len(q.head)) {
+        if (len(q.tail) == 0) {
             return default;
         }
         // Pick up tail as new head, clear tail.
@@ -1572,11 +1574,11 @@ internal static ж<wantConn> popFront(this ref wantConnQueue q) {
 }
 
 // peekFront returns the wantConn at the front of the queue without removing it.
-internal static ж<wantConn> peekFront(this ref wantConnQueue q) {
-    if (q.headPos < builtin.len(q.head)) {
+internal static ж<wantConn> peekFront⁔(/*this*/ ref wantConnQueue q) {
+    if (q.headPos < len(q.head)) {
         return q.head[q.headPos];
     }
-    if (builtin.len(q.tail) > 0) {
+    if (len(q.tail) > 0) {
         return q.tail[0];
     }
     return default;
@@ -1584,7 +1586,7 @@ internal static ж<wantConn> peekFront(this ref wantConnQueue q) {
 
 // cleanFrontNotWaiting pops any wantConns that are no longer waiting from the head of the
 // queue, reporting whether any were popped.
-internal static bool /*cleaned*/ cleanFrontNotWaiting(this ref wantConnQueue q) {
+internal static bool /*cleaned*/ cleanFrontNotWaiting⁔(/*this*/ ref wantConnQueue q) {
     bool cleaned = default;
 
     for (;;) {
@@ -1598,7 +1600,7 @@ internal static bool /*cleaned*/ cleanFrontNotWaiting(this ref wantConnQueue q) 
 }
 
 // cleanFrontCanceled pops any wantConns with canceled dials from the head of the queue.
-internal static void cleanFrontCanceled(this ref wantConnQueue q) {
+internal static void cleanFrontCanceled⁔(/*this*/ ref wantConnQueue q) {
     for (;;) {
         var w = q.peekFront();
         if (w == nil || w.cancelCtx != nil) {
@@ -1610,7 +1612,7 @@ internal static void cleanFrontCanceled(this ref wantConnQueue q) {
 
 // all iterates over all wantConns in the queue.
 // The caller must not modify the queue while iterating.
-internal static void all(this ref wantConnQueue q, Action<ж<wantConn>> f) {
+internal static void all⁔(/*this*/ ref wantConnQueue q, Action<ж<wantConn>> f) {
     foreach (var (_, w) in range(q.head.slice(q.headPos))) {
         f(w);
     }
@@ -1623,7 +1625,7 @@ internal static void all(this ref wantConnQueue q, Action<ж<wantConn>> f) {
 internal static ref readonly @string netHttpTransportDialTLSˢ => ref netHttpTransportDialTLSˢᵇ;
 private static readonly @string netHttpTransportDialTLSˢᵇ = "net/http: Transport.DialTLS or DialTLSContext returned (nil, nil)"u8;
 
-internal static (net.Conn conn, error err) customDialTLS(this ref Transport t, context.Context ctx, @string network, @string addr) {
+internal static (net.Conn conn, error err) customDialTLS⁔(/*this*/ ref Transport t, context.Context ctx, @string network, @string addr) {
     net.Conn conn = default;
     error err = default;
 
@@ -1642,7 +1644,7 @@ internal static (net.Conn conn, error err) customDialTLS(this ref Transport t, c
 // specified in the connectMethod. This includes doing a proxy CONNECT
 // and/or setting up TLS.  If this doesn't return an error, the persistConn
 // is ready to write requests to.
-internal static (ж<persistConn>, error err) getConn(this ж<Transport> Ꮡt, ж<transportRequest> Ꮡtreq, connectMethod cm) {
+internal static (ж<persistConn>, error err) getConn⁔(/*this*/ ж<Transport> Ꮡt, ж<transportRequest> Ꮡtreq, connectMethod cm) {
     ж<persistConn> _ᴛ1 = default;
     error err = default;
     GoFrame ᒐ = default;
@@ -1661,11 +1663,12 @@ internal static (ж<persistConn>, error err) getConn(this ж<Transport> Ꮡt, ж
         // because a future request may be able to make use of the connection.
         //
         // We retain the request context's values.
-        var (dialCtx, dialCancel) = context_package.WithCancel(context_package.WithoutCancel(ctx));
+        var (dialCtx, dialCancel) = context.WithCancel(context.WithoutCancel(ctx));
 
+        var evalᴛ1 = cm.key();
         var w = Ꮡ(new wantConn(
             cm: cm,
-            key: cm.key(),
+            key: evalᴛ1,
             ctx: dialCtx,
             cancelCtx: dialCancel,
             result: new channel<connOrError>(1),
@@ -1673,7 +1676,7 @@ internal static (ж<persistConn>, error err) getConn(this ж<Transport> Ꮡt, ж
             afterDial: testHookPostPendingDial
         ));
         var wʗ1 = w;
-        defer(() => {
+        defer([GoFunc("(*Transport).getConn.func1")] () => {
             if (err != nil) {
                 wʗ1.cancel(Ꮡt);
             }
@@ -1692,9 +1695,10 @@ internal static (ж<persistConn>, error err) getConn(this ж<Transport> Ꮡt, ж
             // Trace success but only for HTTP/1.
             // HTTP/2 calls trace.GotConn itself.
             if (r.pc != nil && r.pc.alt == nil && trace != nil && trace.GotConn != nil) {
+                var evalᴛ2 = r.pc.isReused();
                 var info = new httptrace.GotConnInfo(
                     Conn: r.pc.conn,
-                    Reused: r.pc.isReused()
+                    Reused: evalᴛ2
                 );
                 if (!r.idleAt.IsZero()) {
                     info.WasIdle = true;
@@ -1707,9 +1711,9 @@ internal static (ж<persistConn>, error err) getConn(this ж<Transport> Ꮡt, ж
                 // what caused r.err; if so, prefer to return the
                 // cancellation error (see golang.org/issue/16049).
                 var selᴛ104 = treq.ctx.Done();
-                switch (trySelect(ᐸꟷ(selᴛ104, ꓸꓸꓸ))) {
+                switch (builtin.trySelect(ᐸꟷ(selᴛ104, ꓸꓸꓸ))) {
                 case 0 when selᴛ104.ꟷᐳ(out _): {
-                    var errΔ1 = context_package.Cause(treq.ctx);
+                    var errΔ1 = context.Cause(treq.ctx);
                     if (AreEqual(errΔ1, errRequestCanceled)) {
                         errΔ1 = errRequestCanceledConn;
                     }
@@ -1723,7 +1727,7 @@ internal static (ж<persistConn>, error err) getConn(this ж<Transport> Ꮡt, ж
             (_ᴛ1, err) = (r.pc, r.err); goto ᒐdone;
         }
         case 1 when selᴛ103.ꟷᐳ(out _): {
-            var errΔ2 = context_package.Cause(treq.ctx);
+            var errΔ2 = context.Cause(treq.ctx);
             if (AreEqual(errΔ2, errRequestCanceled)) {
                 errΔ2 = errRequestCanceledConn;
             }
@@ -1737,7 +1741,7 @@ internal static (ж<persistConn>, error err) getConn(this ж<Transport> Ꮡt, ж
 
 // queueForDial queues w to wait for permission to begin dialing.
 // Once w receives permission to dial, it will do so in a separate goroutine.
-internal static void queueForDial(this ж<Transport> Ꮡt, ж<wantConn> Ꮡw) {
+internal static void queueForDial⁔(/*this*/ ж<Transport> Ꮡt, ж<wantConn> Ꮡw) {
     GoFrame ᒐ = default;
     bool ᒐd1 = false;
     try {
@@ -1777,12 +1781,12 @@ internal static void queueForDial(this ж<Transport> Ꮡt, ж<wantConn> Ꮡw) {
 
 // startDialConnFor calls dialConn in a new goroutine.
 // t.connsPerHostMu must be held.
-internal static partial void startDialConnForLocked(this ж<Transport> Ꮡt, ж<wantConn> w) {
+internal static partial void startDialConnForLocked⁔(/*this*/ ж<Transport> Ꮡt, ж<wantConn> w) {
     ref var t = ref Ꮡt.DerefOrNull();
 
     t.dialsInProgress.cleanFrontCanceled();
     t.dialsInProgress.pushBack(w);
-    goǃ(() => {
+    goǃ([GoFunc("(*Transport).startDialConnForLocked.func1")] () => {
         GoFrame ᒐ = default;
         try {
             Ꮡt.dialConnFor(w);
@@ -1798,7 +1802,7 @@ internal static partial void startDialConnForLocked(this ж<Transport> Ꮡt, ж<
 // dialConnFor dials on behalf of w and delivers the result to w.
 // dialConnFor has received permission to dial w.cm and is counted in t.connCount[w.cm.key()].
 // If the dial is canceled or unsuccessful, dialConnFor decrements t.connCount[w.cm.key()].
-internal static void dialConnFor(this ж<Transport> Ꮡt, ж<wantConn> Ꮡw) {
+internal static void dialConnFor⁔(/*this*/ ж<Transport> Ꮡt, ж<wantConn> Ꮡw) {
     GoFrame ᒐ = default;
     try {
         ref var w = ref Ꮡw.DerefOrNull();
@@ -1829,7 +1833,7 @@ internal static void dialConnFor(this ж<Transport> Ꮡt, ж<wantConn> Ꮡw) {
 
 // decConnsPerHost decrements the per-host connection count for key,
 // which may in turn give a different waiting goroutine permission to dial.
-internal static void decConnsPerHost(this ж<Transport> Ꮡt, connectMethodKey key) {
+internal static void decConnsPerHost⁔(/*this*/ ж<Transport> Ꮡt, connectMethodKey key) {
     GoFrame ᒐ = default;
     bool ᒐd1 = false;
     try {
@@ -1888,7 +1892,7 @@ internal static void decConnsPerHost(this ж<Transport> Ꮡt, connectMethodKey k
 // Add TLS to a persistent connection, i.e. negotiate a TLS session. If pconn is already a TLS
 // tunnel, this function establishes a nested TLS session inside the encrypted channel.
 // The remote endpoint's name may be overridden by TLSClientConfig.ServerName.
-internal static partial error addTLS(this ref persistConn pconn, context.Context ctx, @string name, ж<httptrace.ClientTrace> Ꮡtrace) {
+internal static partial error addTLS⁔(/*this*/ ref persistConn pconn, context.Context ctx, @string name, ж<httptrace.ClientTrace> Ꮡtrace) {
     ref var trace = ref Ꮡtrace.DerefOrNull();
 
     // Initiate TLS and check remote host name against certificate.
@@ -1906,7 +1910,7 @@ internal static partial error addTLS(this ref persistConn pconn, context.Context
     {
         var d = pconn.t.TLSHandshakeTimeout; if (d != 0) {
             var errcʗ1 = errc;
-            timer = time.AfterFunc(d, () => {
+            timer = time.AfterFunc(d, [GoFunc("(*persistConn).addTLS.func1")] () => {
                 errcʗ1.ᐸꟷ(new tlsHandshakeTimeoutError());
             });
         }
@@ -1914,7 +1918,7 @@ internal static partial error addTLS(this ref persistConn pconn, context.Context
     var errcʗ2 = errc;
     var timerʗ1 = timer;
     var tlsConnʗ1 = tlsConn;
-    goǃ(() => {
+    goǃ([GoFunc("(*persistConn).addTLS.func2")] () => {
         if (Ꮡtrace != nil && Ꮡtrace.Value.TLSHandshakeStart != nil) {
             Ꮡtrace.Value.TLSHandshakeStart();
         }
@@ -1933,12 +1937,12 @@ internal static partial error addTLS(this ref persistConn pconn, context.Context
                 ᐸꟷ(errc);
             }
             if (Ꮡtrace != nil && trace.TLSHandshakeDone != nil) {
-                trace.TLSHandshakeDone(new tlsꓸConnectionState(), err);
+                trace.TLSHandshakeDone(new tls.ConnectionState(), err);
             }
             return err;
         }
     }
-    ref var cs = ref heap<tlsꓸConnectionState>(tlsConn.ConnectionState(), out var Ꮡcs);
+    ref var cs = ref heap<tls.ConnectionState>(tlsConn.ConnectionState(), out var Ꮡcs);
     if (Ꮡtrace != nil && trace.TLSHandshakeDone != nil) {
         trace.TLSHandshakeDone(cs, default);
     }
@@ -1951,7 +1955,7 @@ partial interface erringRoundTripper {
     error RoundTripErr();
 }
 
-internal static Func<context.Context, time.Duration, (context.Context, Action)> testHookProxyConnectTimeout = context_package.WithTimeout;
+internal static Func<context.Context, time.Duration, (context.Context, context.CancelFunc)> testHookProxyConnectTimeout = context.WithTimeout;
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string proxyAuthorizationˢ => ref proxyAuthorizationˢᵇ;
@@ -1963,18 +1967,19 @@ private static readonly @string httpHttp2Implementationˢᵇ = "http: HTTP/2 imp
 internal static ref readonly @string httpTransportDoesNotˢ => ref httpTransportDoesNotˢᵇ;
 private static readonly @string httpTransportDoesNotˢᵇ = "http: Transport does not support unencrypted HTTP/2"u8;
 
-internal static partial (ж<persistConn> pconn, error err) dialConn(this ж<Transport> Ꮡt, context.Context ctx, connectMethod cm, bool isClientConn, Action internalStateHook) {
+internal static partial (ж<persistConn> pconn, error err) dialConn⁔(/*this*/ ж<Transport> Ꮡt, context.Context ctx, connectMethod cm, bool isClientConn, Action internalStateHook) {
     ж<persistConn> pconn = default;
     error err = default;
     GoFrame ᒐ = default;
     try {
         ref var t = ref Ꮡt.DerefOrNull();
 
+        var evalᴛ1 = cm.key();
         pconn = Ꮡ(new persistConn(
             t: Ꮡt,
-            cacheKey: cm.key(),
+            cacheKey: evalᴛ1,
             reqch: new channel<requestAndChan>(1),
-            writech: new channel<ΔwriteRequest>(1),
+            writech: new channel<writeRequest>(1),
             closech: new channel<EmptyStruct>(0),
             writeErrCh: new channel<error>(1),
             writeLoopDone: new channel<EmptyStruct>(0),
@@ -1982,7 +1987,7 @@ internal static partial (ж<persistConn> pconn, error err) dialConn(this ж<Tran
             internalStateHook: internalStateHook
         ));
         var trace = httptrace.ContextClientTrace(ctx);
-        error wrapErr(error errΔ1) {
+        [GoFunc("(*Transport).dialConn.func1")] error wrapErr(error errΔ1) {
             if (cm.proxyURL != nil) {
                 // Return a typed error, per Issue 16997
                 return new net.OpErrorжerror(Ꮡ(new net.OpError(Op: "proxyconnect", Net: "tcp", Err: errΔ1)));
@@ -2006,12 +2011,12 @@ internal static partial (ж<persistConn> pconn, error err) dialConn(this ж<Tran
                         var errΔ3 = tc.HandshakeContext(ctx); if (errΔ3 != nil) {
                             goǃ(ᴛ0 => ᴛ0.Close(), pconn.conn);
                             if (trace != nil && trace.TLSHandshakeDone != nil) {
-                                trace.TLSHandshakeDone(new tlsꓸConnectionState(), errΔ3);
+                                trace.TLSHandshakeDone(new tls.ConnectionState(), errΔ3);
                             }
                             (pconn, err) = (default, errΔ3); goto ᒐdone;
                         }
                     }
-                    ref var cs = ref heap<tlsꓸConnectionState>(tc.ConnectionState(), out var Ꮡcs);
+                    ref var cs = ref heap<tls.ConnectionState>(tc.ConnectionState(), out var Ꮡcs);
                     if (trace != nil && trace.TLSHandshakeDone != nil) {
                         trace.TLSHandshakeDone(cs, default);
                     }
@@ -2068,7 +2073,7 @@ internal static partial (ж<persistConn> pconn, error err) dialConn(this ж<Tran
             pconn.isProxy = true;
             {
                 @string pa = cm.proxyAuth(); if (pa != ""u8) {
-                    pconn.mutateHeaderFunc = (ΔHeader h) => {
+                    pconn.mutateHeaderFunc = [GoFunc("(*Transport).dialConn.func2")] (Header h) => {
                         h.Set(proxyAuthorizationˢ, pa);
                     };
                 }
@@ -2077,7 +2082,7 @@ internal static partial (ж<persistConn> pconn, error err) dialConn(this ж<Tran
         }
         case {} when cm.targetScheme == "https"u8: {
             var conn = pconn.conn;
-            ΔHeader hdr = default;
+            Header hdr = default;
             if (t.GetProxyConnectHeader != nil) {
                 error errΔ9 = default;
                 (hdr, errΔ9) = t.GetProxyConnectHeader(ctx, cm.proxyURL, cm.targetAddr);
@@ -2089,7 +2094,7 @@ internal static partial (ж<persistConn> pconn, error err) dialConn(this ж<Tran
                 hdr = t.ProxyConnectHeader;
             }
             if (hdr == nil) {
-                hdr = new ΔHeader(0);
+                hdr = new Header(0);
             }
             {
                 @string pa = cm.proxyAuth(); if (pa != ""u8) {
@@ -2118,31 +2123,32 @@ internal static partial (ж<persistConn> pconn, error err) dialConn(this ж<Tran
             var connʗ1 = conn;
             var connectReqʗ1 = connectReq;
             var didReadResponseʗ1 = didReadResponse;
-            goǃ(() => {
+            goǃ([GoFunc("(*Transport).dialConn.func3")] () => {
                 GoFrame ᒐ = default;
                 try {
-                    defer(ᴛ1 => builtin.close(ᴛ1), didReadResponseʗ1, ref ᒐ);
+                    defer(ᴛ1 => close(ᴛ1), didReadResponseʗ1, ref ᒐ);
                     ᏑerrΔ10.ValueSlot = connectReqʗ1.Write(new net_ConnᴠWriter(connʗ1));
                     if (ᏑerrΔ10.ValueSlot != nil) {
                         return;
                     }
                     // Okay to use and discard buffered reader here, because
                     // TLS server will not speak until spoken to.
-                    var br = bufio.NewReader(new io.LimitedReaderжReader(Ꮡ(new io.LimitedReader(R: new net_ConnᴠReader(connʗ1), N: Ꮡt.Value.maxHeaderResponseSize()))));
+                    var evalᴛ2 = Ꮡt.Value.maxHeaderResponseSize();
+                    var br = bufio.NewReader(new io.LimitedReaderжReader(Ꮡ(new io.LimitedReader(R: new net_ConnᴠReader(connʗ1), N: evalᴛ2))));
                     (Ꮡresp.ValueSlot, ᏑerrΔ10.ValueSlot) = ReadResponse(br, connectReqʗ1);
                 }
                 catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
                 finally { ᒐ.Run(); }
             });
             var selᴛ105 = connectCtx.Done();
-            var selᴛ106 = didReadResponse;
-            switch (select(ᐸꟷ(selᴛ105, ꓸꓸꓸ), ᐸꟷ(selᴛ106, ꓸꓸꓸ))) {
+            var didReadResponseᴛ1 = didReadResponse;
+            switch (select(ᐸꟷ(selᴛ105, ꓸꓸꓸ), ᐸꟷ(didReadResponseᴛ1, ꓸꓸꓸ))) {
             case 0 when selᴛ105.ꟷᐳ(out _): {
                 conn.Close();
                 ᐸꟷ(didReadResponse);
                 (pconn, err) = (default, connectCtx.Err()); goto ᒐdone;
             }
-            case 1 when selᴛ106.ꟷᐳ(out _): {
+            case 1 when didReadResponseᴛ1.ꟷᐳ(out _): {
                 // resp or err now set
                 break;
             }}
@@ -2198,7 +2204,8 @@ internal static partial (ж<persistConn> pconn, error err) dialConn(this ж<Tran
             if (!ok) {
                 (pconn, err) = (default, errors.New(httpTransportDoesNotˢ)); goto ᒐdone;
             }
-            var alt = next(cm.targetAddr, unencryptedTLSConn(pconn.conn));
+            var evalᴛ3 = unencryptedTLSConn(pconn.conn);
+            var alt = next(cm.targetAddr, evalᴛ3);
             var (e, okΔ1) = alt._<erringRoundTripper>(ᐧ); if (okΔ1) {
                 // pconn.conn was closed by next (http2configureTransports.upgradeFn).
                 (pconn, err) = (default, e.RoundTripErr()); goto ᒐdone;
@@ -2239,7 +2246,7 @@ partial struct persistConnWriter {
     internal ж<persistConn> pc;
 }
 
-internal static (nint n, error err) Write(this persistConnWriter w, slice<byte> p) {
+internal static (nint n, error err) Write⁔(/*this*/ persistConnWriter w, slice<byte> p) {
     nint n = default;
     error err = default;
 
@@ -2251,7 +2258,7 @@ internal static (nint n, error err) Write(this persistConnWriter w, slice<byte> 
 // ReadFrom exposes persistConnWriter's underlying Conn to io.Copy and if
 // the Conn implements io.ReaderFrom, it can take advantage of optimizations
 // such as sendfile.
-internal static (int64 n, error err) ReadFrom(this persistConnWriter w, io.Reader r) {
+internal static (int64 n, error err) ReadFrom⁔(/*this*/ persistConnWriter w, io.Reader r) {
     int64 n = default;
     error err = default;
 
@@ -2289,7 +2296,7 @@ partial struct connectMethod {
     internal bool onlyH1; // whether to disable HTTP/2 and force HTTP/1
 }
 
-internal static connectMethodKey key(this ref connectMethod cm) {
+internal static connectMethodKey key⁔(/*this*/ ref connectMethod cm) {
     @string proxyStr = ""u8;
     @string targetAddr = cm.targetAddr;
     if (cm.proxyURL != nil) {
@@ -2307,7 +2314,7 @@ internal static connectMethodKey key(this ref connectMethod cm) {
 }
 
 // scheme returns the first hop scheme: http, https, or socks5
-internal static @string scheme(this ref connectMethod cm) {
+internal static @string scheme⁔(/*this*/ ref connectMethod cm) {
     if (cm.proxyURL != nil) {
         return cm.proxyURL.Scheme;
     }
@@ -2315,7 +2322,7 @@ internal static @string scheme(this ref connectMethod cm) {
 }
 
 // addr returns the first hop "host:port" to which we need to TCP connect.
-internal static @string addr(this ref connectMethod cm) {
+internal static @string addr⁔(/*this*/ ref connectMethod cm) {
     if (cm.proxyURL != nil) {
         return canonicalAddr(cm.proxyURL);
     }
@@ -2324,7 +2331,7 @@ internal static @string addr(this ref connectMethod cm) {
 
 // tlsHost returns the host name to match against the peer's
 // TLS certificate.
-internal static @string tlsHost(this ref connectMethod cm) {
+internal static @string tlsHost⁔(/*this*/ ref connectMethod cm) {
     @string h = cm.targetAddr;
     if (hasPort(h)) {
         h = h.slice(0, strings.LastIndex(h, ":"));
@@ -2340,7 +2347,7 @@ partial struct connectMethodKey {
     internal bool onlyH1;
 }
 
-internal static @string String(this connectMethodKey k) {
+internal static @string String⁔(/*this*/ connectMethodKey k) {
     // Only used by tests.
     @string h1 = default;
     if (k.onlyH1) {
@@ -2359,14 +2366,14 @@ partial struct persistConn {
     internal ж<Transport> t;
     internal connectMethodKey cacheKey;
     internal net.Conn conn;
-    internal ж<tlsꓸConnectionState> tlsState;
-    internal ж<bufio.Reader> br;             // from conn
-    internal ж<bufio.Writer> bw;             // to conn
-    internal int64 nwrite;                   // bytes written
-    internal channel<requestAndChan> reqch;  // written by roundTrip; read by readLoop
-    internal channel<ΔwriteRequest> writech; // written by roundTrip; read by writeLoop
-    internal channel<EmptyStruct> closech;   // closed when conn closed
-    internal channel<EmptyStruct> availch;   // ClientConn only: contains a value when conn is usable
+    internal ж<tls.ConnectionState> tlsState;
+    internal ж<bufio.Reader> br;            // from conn
+    internal ж<bufio.Writer> bw;            // to conn
+    internal int64 nwrite;                  // bytes written
+    internal channel<requestAndChan> reqch; // written by roundTrip; read by readLoop
+    internal channel<writeRequest> writech; // written by roundTrip; read by writeLoop
+    internal channel<EmptyStruct> closech;  // closed when conn closed
+    internal channel<EmptyStruct> availch;  // ClientConn only: contains a value when conn is usable
     internal bool isProxy;
     internal bool sawEOF;       // whether we've seen EOF from conn; owned by readLoop
     internal bool isClientConn; // whether this is a ClientConn (outside any pool)
@@ -2391,21 +2398,21 @@ partial struct persistConn {
     // mutateHeaderFunc is an optional func to modify extra
     // headers on each outbound request before it's written. (the
     // original Request given to RoundTrip is not modified)
-    internal Action<ΔHeader> mutateHeaderFunc;
+    internal Action<Header> mutateHeaderFunc;
 }
 
-internal static int64 maxHeaderResponseSize(this ref persistConn pc) {
+internal static int64 maxHeaderResponseSize⁔(/*this*/ ref persistConn pc) {
     return pc.t.maxHeaderResponseSize();
 }
 
-internal static (nint n, error err) Read(this ref persistConn pc, slice<byte> p) {
+internal static (nint n, error err) Read⁔(/*this*/ ref persistConn pc, slice<byte> p) {
     nint n = default;
     error err = default;
 
     if (pc.readLimit <= 0) {
         return (0, fmt.Errorf("read limit of %d bytes exhausted"u8, pc.maxHeaderResponseSize()));
     }
-    if ((int64)builtin.len(p) > pc.readLimit) {
+    if ((int64)len(p) > pc.readLimit) {
         p = p.slice(0, (nint)(pc.readLimit));
     }
     (n, err) = pc.conn.Read(p);
@@ -2417,7 +2424,7 @@ internal static (nint n, error err) Read(this ref persistConn pc, slice<byte> p)
 }
 
 // isBroken reports whether this connection is in a known broken state.
-internal static bool isBroken(this ж<persistConn> Ꮡpc) {
+internal static bool isBroken⁔(/*this*/ ж<persistConn> Ꮡpc) {
     ref var pc = ref Ꮡpc.DerefOrNull();
 
     pc.mu.Lock();
@@ -2428,7 +2435,7 @@ internal static bool isBroken(this ж<persistConn> Ꮡpc) {
 
 // canceled returns non-nil if the connection was closed due to
 // CancelRequest or due to context cancellation.
-internal static error canceled(this ж<persistConn> Ꮡpc) {
+internal static error canceled⁔(/*this*/ ж<persistConn> Ꮡpc) {
     GoFrame ᒐ = default;
     bool ᒐd1 = false;
     try {
@@ -2443,7 +2450,7 @@ internal static error canceled(this ж<persistConn> Ꮡpc) {
 }
 
 // isReused reports whether this connection has been used before.
-internal static bool isReused(this ж<persistConn> Ꮡpc) {
+internal static bool isReused⁔(/*this*/ ж<persistConn> Ꮡpc) {
     ref var pc = ref Ꮡpc.DerefOrNull();
 
     pc.mu.Lock();
@@ -2452,7 +2459,7 @@ internal static bool isReused(this ж<persistConn> Ꮡpc) {
     return r;
 }
 
-internal static void cancelRequest(this ж<persistConn> Ꮡpc, error err) {
+internal static void cancelRequest⁔(/*this*/ ж<persistConn> Ꮡpc, error err) {
     GoFrame ᒐ = default;
     bool ᒐd1 = false;
     try {
@@ -2470,7 +2477,7 @@ internal static void cancelRequest(this ж<persistConn> Ꮡpc, error err) {
 // closeConnIfStillIdle closes the connection if it's still sitting idle.
 // This is what's called by the persistConn's idleTimer, and is run in its
 // own goroutine.
-internal static void closeConnIfStillIdle(this ж<persistConn> Ꮡpc) {
+internal static void closeConnIfStillIdle⁔(/*this*/ ж<persistConn> Ꮡpc) {
     GoFrame ᒐ = default;
     try {
         ref var pc = ref Ꮡpc.DerefOrNull();
@@ -2498,7 +2505,7 @@ internal static void closeConnIfStillIdle(this ж<persistConn> Ꮡpc) {
 //
 // The startBytesWritten value should be the value of pc.nwrite before the roundTrip
 // started writing the request.
-internal static error mapRoundTripError(this ж<persistConn> Ꮡpc, ж<transportRequest> Ꮡreq, int64 startBytesWritten, error err) {
+internal static error mapRoundTripError⁔(/*this*/ ж<persistConn> Ꮡpc, ж<transportRequest> Ꮡreq, int64 startBytesWritten, error err) {
     ref var pc = ref Ꮡpc.DerefOrNull();
     ref var req = ref Ꮡreq.DerefOrNull();
 
@@ -2556,13 +2563,13 @@ internal static error mapRoundTripError(this ж<persistConn> Ꮡpc, ж<transport
 // closing a net.Conn that is now owned by the caller.
 internal static error errCallerOwnsConn = errors.New("read loop ending; caller owns writable underlying conn");
 
-internal static void readLoop(this ж<persistConn> Ꮡpc) {
+internal static void readLoop⁔(/*this*/ ж<persistConn> Ꮡpc) {
     GoFrame ᒐ = default;
     try {
         ref var pc = ref Ꮡpc.DerefOrNull();
 
         ref var closeErr = ref heap<error>(errReadLoopExiting, out var ᏑcloseErr); // default value, if not changed below
-        defer(() => {
+        defer([GoFunc("(*persistConn).readLoop.func1")] () => {
             Ꮡpc.close(ᏑcloseErr.ValueSlot);
             Ꮡpc.Value.t.removeIdleConn(Ꮡpc);
             if (Ꮡpc.Value.internalStateHook != nil) {
@@ -2570,7 +2577,7 @@ internal static void readLoop(this ж<persistConn> Ꮡpc) {
             }
         }, ref ᒐ);
 
-        bool tryPutIdleConn(ж<transportRequest> treq) {
+        [GoFunc("(*persistConn).readLoop.func2")] bool tryPutIdleConn(ж<transportRequest> treq) {
             var trace = treq.trace;
             var err = Ꮡpc.Value.t.tryPutIdleConn(Ꮡpc); if (err != nil) {
                 ᏑcloseErr.ValueSlot = err;
@@ -2589,7 +2596,7 @@ internal static void readLoop(this ж<persistConn> Ꮡpc) {
         // at EOF until this goroutines has (potentially) added the connection
         // back to the idle pool.
         var eofc = new channel<EmptyStruct>(0);
-        defer(ᴛ1 => builtin.close(ᴛ1), eofc, ref ᒐ); // unblock reader on errors
+        defer(ᴛ1 => close(ᴛ1), eofc, ref ᒐ); // unblock reader on errors
 
         // Read this once, before loop starts. (to avoid races in tests)
         testHookMu.Lock();
@@ -2598,7 +2605,8 @@ internal static void readLoop(this ж<persistConn> Ꮡpc) {
 
         var alive = true;
         while (alive) {
-            pc.readLimit = pc.maxHeaderResponseSize();
+            var evalᴛ1 = pc.maxHeaderResponseSize();
+            pc.readLimit = evalᴛ1;
             var (_, err) = pc.br.Peek(1);
 
             pc.mu.Lock();
@@ -2696,12 +2704,12 @@ internal static void readLoop(this ж<persistConn> Ꮡpc) {
                 var waitForBodyReadʗ2 = waitForBodyRead;
             var body = Ꮡ(new bodyEOFSignal(
                 body: resp.Body,
-                earlyCloseFn: () => {
+                earlyCloseFn: [GoFunc("(*persistConn).readLoop.func3")] () => {
                     waitForBodyReadʗ1.ᐸꟷ(false);
                     ᐸꟷ(eofcʗ1); // will be closed by deferred call at the end of the function
                     return default;
                 },
-                fn: (error errΔ1) => {
+                fn: [GoFunc("(*persistConn).readLoop.func4")] (error errΔ1) => {
                     var isEOF = AreEqual(errΔ1, io.EOF);
                     waitForBodyReadʗ2.ᐸꟷ(isEOF);
                     if (isEOF) {
@@ -2737,11 +2745,11 @@ internal static void readLoop(this ж<persistConn> Ꮡpc) {
             // Before looping back to the top of this function and peeking on
             // the bufio.Reader, wait for the caller goroutine to finish
             // reading the response body. (or for cancellation or death)
-            var selᴛ113 = waitForBodyRead;
+            var waitForBodyReadᴛ1 = waitForBodyRead;
             var selᴛ114 = rc.treq.ctx.Done();
             var selᴛ115 = pc.closech;
-            switch (select(ᐸꟷ(selᴛ113, ꓸꓸꓸ), ᐸꟷ(selᴛ114, ꓸꓸꓸ), ᐸꟷ(selᴛ115, ꓸꓸꓸ))) {
-            case 0 when selᴛ113.ꟷᐳ(out var bodyEOF): {
+            switch (select(ᐸꟷ(waitForBodyReadᴛ1, ꓸꓸꓸ), ᐸꟷ(selᴛ114, ꓸꓸꓸ), ᐸꟷ(selᴛ115, ꓸꓸꓸ))) {
+            case 0 when waitForBodyReadᴛ1.ꟷᐳ(out var bodyEOF): {
                 alive = alive && bodyEOF && !pc.sawEOF && Ꮡpc.wroteRequest() && tryPutIdleConn(rc.treq);
                 if (bodyEOF) {
                     eofc.ᐸꟷ(new EmptyStruct());
@@ -2750,7 +2758,8 @@ internal static void readLoop(this ж<persistConn> Ꮡpc) {
             }
             case 1 when selᴛ114.ꟷᐳ(out _): {
                 alive = false;
-                Ꮡpc.cancelRequest(context_package.Cause(rc.treq.ctx));
+                var evalᴛ2 = context.Cause(rc.treq.ctx);
+                Ꮡpc.cancelRequest(evalᴛ2);
                 break;
             }
             case 2 when selᴛ115.ꟷᐳ(out _): {
@@ -2766,7 +2775,7 @@ internal static void readLoop(this ж<persistConn> Ꮡpc) {
     finally { ᒐ.Run(); }
 }
 
-internal static void readLoopPeekFailLocked(this ref persistConn pc, error peekErr) {
+internal static void readLoopPeekFailLocked⁔(/*this*/ ref persistConn pc, error peekErr) {
     if (pc.closed != nil) {
         return;
     }
@@ -2791,7 +2800,7 @@ internal static void readLoopPeekFailLocked(this ref persistConn pc, error peekE
 // HTTP 408 Request Timeout response.
 // See golang.org/issue/32310.
 internal static bool is408Message(slice<byte> buf) {
-    if (builtin.len(buf) < builtin.len("HTTP/1.x 408")) {
+    if (len(buf) < len("HTTP/1.x 408")) {
         return false;
     }
     if (((sstring)(buf[..7])) != "HTTP/1."u8) {
@@ -2803,13 +2812,13 @@ internal static bool is408Message(slice<byte> buf) {
 // readResponse reads an HTTP response (or two, in the case of "Expect:
 // 100-continue") from the server. It returns the final non-100 one.
 // trace is optional.
-internal static (ж<Response> resp, error err) readResponse(this ref persistConn pc, requestAndChan rc, ж<httptrace.ClientTrace> Ꮡtrace) {
+internal static (ж<Response> resp, error err) readResponse⁔(/*this*/ ref persistConn pc, requestAndChan rc, ж<httptrace.ClientTrace> Ꮡtrace) {
     ж<Response> resp = default;
     error err = default;
     ref var trace = ref Ꮡtrace.DerefOrNull();
 
     if (Ꮡtrace != nil && trace.GotFirstResponseByte != nil) {
-        var (peek, errΔ1) = pc.br.Peek(1); if (errΔ1 == nil && builtin.len(peek) == 1) {
+        var (peek, errΔ1) = pc.br.Peek(1); if (errΔ1 == nil && len(peek) == 1) {
             trace.GotFirstResponseByte();
         }
     }
@@ -2866,7 +2875,7 @@ internal static (ж<Response> resp, error err) readResponse(this ref persistConn
         // Given that we'll send the body if ExpectContinueTimeout expires,
         // be consistent and always send it if we aren't closing the connection.
         if (resp.Close || rc.treq.Request.Close) {
-            builtin.close(continueCh); // don't send the body; the connection will close
+            close(continueCh); // don't send the body; the connection will close
         } else {
             continueCh.ᐸꟷ(new EmptyStruct()); // send the body
         }
@@ -2879,23 +2888,23 @@ internal static (ж<Response> resp, error err) readResponse(this ref persistConn
 // waitForContinue returns the function to block until
 // any response, timeout or connection close. After any of them,
 // the function returns a bool which indicates if the body should be sent.
-internal static Func<bool> waitForContinue(this ж<persistConn> Ꮡpc, /*<-*/channel<EmptyStruct> continueCh) {
+internal static Func<bool> waitForContinue⁔(/*this*/ ж<persistConn> Ꮡpc, /*<-*/channel<EmptyStruct> continueCh) {
     if (continueCh == nil) {
         return default;
     }
     var continueChʗ1 = continueCh;
-    return () => {
+    return [GoFunc("(*persistConn).waitForContinue.func1")] () => {
         GoFrame ᒐ = default;
         try {
             var timer = time.NewTimer(Ꮡpc.Value.t.ExpectContinueTimeout);
             var timerʗ1 = timer;
             defer(() => timerʗ1.Stop(), ref ᒐ);
 
-            var selᴛ116 = continueChʗ1;
+            var continueChᴛ1 = continueChʗ1;
             var selᴛ117 = timer.C;
             var selᴛ118 = Ꮡpc.Value.closech;
-            switch (select(ᐸꟷ(selᴛ116, ꓸꓸꓸ), ᐸꟷ(selᴛ117, ꓸꓸꓸ), ᐸꟷ(selᴛ118, ꓸꓸꓸ))) {
-            case 0 when selᴛ116.ꟷᐳ(out var _, out var ok): {
+            switch (select(ᐸꟷ(continueChᴛ1, ꓸꓸꓸ), ᐸꟷ(selᴛ117, ꓸꓸꓸ), ᐸꟷ(selᴛ118, ꓸꓸꓸ))) {
+            case 0 when continueChᴛ1.ꟷᐳ(out var _, out var ok): {
                 return ok;
             }
             case 1 when selᴛ117.ꟷᐳ(out _): {
@@ -2934,18 +2943,18 @@ partial struct readWriteCloserBody {
 
 // Go method set entry for the promoted 'ReadWriteCloser.Close()' - provided ONLY by the embedded
 // interface field in *readWriteCloserBody's method set; see the pointer-only satisfaction record.
-internal static error Close(this readWriteCloserBody recvᴛ) => recvᴛ.ReadWriteCloser.Close();
+internal static error Close⁔(/*this*/ readWriteCloserBody recvᴛ) => recvᴛ.ReadWriteCloser.Close();
 
 // Go method set entry for the promoted 'ReadWriteCloser.Write()' - provided ONLY by the embedded
 // interface field in *readWriteCloserBody's method set; see the pointer-only satisfaction record.
-internal static (nint, error) Write(this readWriteCloserBody recvᴛ, slice<byte> p) => recvᴛ.ReadWriteCloser.Write(p);
+internal static (nint, error) Write⁔(/*this*/ readWriteCloserBody recvᴛ, slice<byte> p) => recvᴛ.ReadWriteCloser.Write(p);
 
-internal static (nint n, error err) Read(this ref readWriteCloserBody b, slice<byte> p) {
+internal static (nint n, error err) Read⁔(/*this*/ ref readWriteCloserBody b, slice<byte> p) {
     nint n = default;
     error err = default;
 
     if (b.br != nil) {
-        nint nΔ1 = b.br.Buffered(); if (builtin.len(p) > nΔ1) {
+        nint nΔ1 = b.br.Buffered(); if (len(p) > nΔ1) {
             p = p.slice(0, nΔ1);
         }
         (n, err) = b.br.Read(p);
@@ -2961,7 +2970,7 @@ internal partial interface CloseWrite_type /*dyn*/ {
     error CloseWrite();
 }
 
-internal static error CloseWrite(this ref readWriteCloserBody b) {
+internal static error CloseWrite⁔(/*this*/ ref readWriteCloserBody b) {
     var (cw, ok) = b.ReadWriteCloser._<CloseWrite_type>(ᐧ); if (ok) {
         return cw.CloseWrite();
     }
@@ -2973,23 +2982,24 @@ partial struct nothingWrittenError {
     /*embed*/ internal error error;
 }
 
-internal static error Unwrap(this nothingWrittenError nwe) {
+internal static error Unwrap⁔(/*this*/ nothingWrittenError nwe) {
     return nwe.error;
 }
 
-internal static void writeLoop(this ж<persistConn> Ꮡpc) {
+internal static void writeLoop⁔(/*this*/ ж<persistConn> Ꮡpc) {
     GoFrame ᒐ = default;
     try {
         ref var pc = ref Ꮡpc.DerefOrNull();
 
-        defer(ᴛ1 => builtin.close(ᴛ1), Ꮡpc.Value.writeLoopDone, ref ᒐ);
+        defer(ᴛ1 => close(ᴛ1), Ꮡpc.Value.writeLoopDone, ref ᒐ);
         for (;;) {
             var selᴛ119 = pc.writech;
             var selᴛ120 = pc.closech;
             switch (select(ᐸꟷ(selᴛ119, ꓸꓸꓸ), ᐸꟷ(selᴛ120, ꓸꓸꓸ))) {
             case 0 when selᴛ119.ꟷᐳ(out var wr): {
                 var startBytesWritten = pc.nwrite;
-                var err = wr.req.Request.write(new bufio_WriterжWriter(pc.bw), pc.isProxy, wr.req.extra, Ꮡpc.waitForContinue(wr.continueCh));
+                var evalᴛ1 = Ꮡpc.waitForContinue(wr.continueCh);
+                var err = wr.req.Request.write(new bufio_WriterжWriter(pc.bw), pc.isProxy, wr.req.extra, evalᴛ1);
                 var (bre, ok) = err._<requestBodyReadError>(ᐧ); if (ok) {
                     err = bre.error;
                     // Errors reading from the user's
@@ -3037,13 +3047,13 @@ internal static ref time.Duration maxWriteWaitBeforeConnReuse => ref ((StaticBox
 
 // wroteRequest is a check before recycling a connection that the previous write
 // (from writeLoop above) happened and was successful.
-internal static bool wroteRequest(this ж<persistConn> Ꮡpc) {
+internal static bool wroteRequest⁔(/*this*/ ж<persistConn> Ꮡpc) {
     GoFrame ᒐ = default;
     try {
         ref var pc = ref Ꮡpc.DerefOrNull();
 
         var selᴛ121 = pc.writeErrCh;
-        switch (trySelect(ᐸꟷ(selᴛ121, ꓸꓸꓸ))) {
+        switch (builtin.trySelect(ᐸꟷ(selᴛ121, ꓸꓸꓸ))) {
         case 0 when selᴛ121.ꟷᐳ(out var err): {
             // Common case: the write happened well before the response, so
             // avoid creating a timer.
@@ -3108,7 +3118,7 @@ partial struct requestAndChan {
 // writeLoop's goroutine to write a request while the read loop
 // concurrently waits on both the write response and the server's
 // reply.
-partial struct ΔwriteRequest {
+partial struct writeRequest {
     internal ж<transportRequest> req;
     internal channel/*<-*/<error> ch = channel/*<-*/<error>.SendOnly;
     // Optional blocking chan for Expect: 100-continue (for receive).
@@ -3123,10 +3133,10 @@ partial struct timeoutError {
     internal @string err;
 }
 
-internal static @string Error(this ref timeoutError e) { return e.err; }
-internal static bool Timeout(this ref timeoutError e) { return true; }
-internal static bool Temporary(this ref timeoutError e) { return true; }
-internal static bool Is(this ref timeoutError e, error err) { return AreEqual(err, context_package.DeadlineExceeded); }
+internal static @string Error⁔(/*this*/ ref timeoutError e) { return e.err; }
+internal static bool Timeout⁔(/*this*/ ref timeoutError e) { return true; }
+internal static bool Temporary⁔(/*this*/ ref timeoutError e) { return true; }
+internal static bool Is⁔(/*this*/ ref timeoutError e, error err) { return AreEqual(err, context.DeadlineExceeded); }
 
 internal static error errTimeout = new timeoutErrorжerror(Ꮡ(new timeoutError("net/http: timeout awaiting response headers")));
 
@@ -3154,7 +3164,7 @@ internal static Action testHookPostPendingDial = nop;
 internal static sync.Locker testHookMu = new fakeLocker(); // guards following
 internal static Action testHookReadLoopBeforeNextRead = nop;
 
-internal static error waitForAvailability(this ref persistConn pc, context.Context ctx) {
+internal static error waitForAvailability⁔(/*this*/ ref persistConn pc, context.Context ctx) {
     var selᴛ124 = pc.availch;
     var selᴛ125 = pc.closech;
     var selᴛ126 = ctx.Done();
@@ -3175,7 +3185,7 @@ internal static error waitForAvailability(this ref persistConn pc, context.Conte
 internal static ref readonly @string acceptEncodingˢ => ref acceptEncodingˢᵇ;
 private static readonly @string acceptEncodingˢᵇ = "Accept-Encoding"u8;
 
-internal static (ж<Response> resp, error err) roundTrip(this ж<persistConn> Ꮡpc, ж<transportRequest> Ꮡreq) {
+internal static (ж<Response> resp, error err) roundTrip⁔(/*this*/ ж<persistConn> Ꮡpc, ж<transportRequest> Ꮡreq) {
     ж<Response> resp = default;
     error err = default;
     GoFrame ᒐ = default;
@@ -3237,7 +3247,7 @@ internal static (ж<Response> resp, error err) roundTrip(this ж<persistConn> �
         }
 
         var gone = new channel<EmptyStruct>(0);
-        defer(ᴛ1 => builtin.close(ᴛ1), gone, ref ᒐ);
+        defer(ᴛ1 => close(ᴛ1), gone, ref ᒐ);
 
         const bool debugRoundTrip = false;
 
@@ -3246,7 +3256,7 @@ internal static (ж<Response> resp, error err) roundTrip(this ж<persistConn> �
         // request body.
         var startBytesWritten = pc.nwrite;
         var writeErrCh = new channel<error>(1);
-        pc.writech.ᐸꟷ(new ΔwriteRequest(Ꮡreq, writeErrCh, continueCh));
+        pc.writech.ᐸꟷ(new writeRequest(Ꮡreq, writeErrCh, continueCh));
 
         var resc = new channel<responseAndError>(0);
         pc.reqch.ᐸꟷ(new requestAndChan(
@@ -3257,7 +3267,7 @@ internal static (ж<Response> resp, error err) roundTrip(this ж<persistConn> �
             callerGone: gone
         ));
 
-        (ж<Response>, error) handleResponse(responseAndError re) {
+        [GoFunc("(*persistConn).roundTrip.func1")] (ж<Response>, error) handleResponse(responseAndError re) {
             if ((re.res == nil) == (re.err == nil)) {
                 throw panic(fmt.Sprintf("internal error: exactly one of res or err should be set; nil=%v"u8, re.res == nil));
             }
@@ -3275,18 +3285,19 @@ internal static (ж<Response> resp, error err) roundTrip(this ж<persistConn> �
         var pcClosed = pc.closech;
         for (;;) {
             testHookWaitResLoop();
-            var selᴛ127 = writeErrCh;
-            var selᴛ128 = pcClosed;
-            var selᴛ129 = respHeaderTimer;
-            var selᴛ130 = resc;
-            var selᴛ131 = ctxDoneChan;
-            switch (select(ᐸꟷ(selᴛ127, ꓸꓸꓸ), ᐸꟷ(selᴛ128, ꓸꓸꓸ), ᐸꟷ(selᴛ129, ꓸꓸꓸ), ᐸꟷ(selᴛ130, ꓸꓸꓸ), ᐸꟷ(selᴛ131, ꓸꓸꓸ))) {
-            case 0 when selᴛ127.ꟷᐳ(out var errΔ2): {
+            var writeErrChᴛ1 = writeErrCh;
+            var pcClosedᴛ1 = pcClosed;
+            var respHeaderTimerᴛ1 = respHeaderTimer;
+            var rescᴛ1 = resc;
+            var ctxDoneChanᴛ1 = ctxDoneChan;
+            switch (select(ᐸꟷ(writeErrChᴛ1, ꓸꓸꓸ), ᐸꟷ(pcClosedᴛ1, ꓸꓸꓸ), ᐸꟷ(respHeaderTimerᴛ1, ꓸꓸꓸ), ᐸꟷ(rescᴛ1, ꓸꓸꓸ), ᐸꟷ(ctxDoneChanᴛ1, ꓸꓸꓸ))) {
+            case 0 when writeErrChᴛ1.ꟷᐳ(out var errΔ2): {
                 if (debugRoundTrip) {
                     req.logf("writeErrCh recv: %T/%#v", errΔ2, errΔ2);
                 }
                 if (errΔ2 != nil) {
-                    Ꮡpc.close(fmt.Errorf("write error: %w"u8, errΔ2));
+                    var evalᴛ1 = fmt.Errorf("write error: %w"u8, errΔ2);
+                    Ꮡpc.close(evalᴛ1);
                     (resp, err) = (default, Ꮡpc.mapRoundTripError(Ꮡreq, startBytesWritten, errΔ2)); goto ᒐdone;
                 }
                 {
@@ -3302,10 +3313,10 @@ internal static (ж<Response> resp, error err) roundTrip(this ж<persistConn> �
                 }
                 break;
             }
-            case 1 when selᴛ128.ꟷᐳ(out _): {
-                var selᴛ132 = resc;
-                switch (trySelect(ᐸꟷ(selᴛ132, ꓸꓸꓸ))) {
-                case 0 when selᴛ132.ꟷᐳ(out var re): {
+            case 1 when pcClosedᴛ1.ꟷᐳ(out _): {
+                var rescᴛ2 = resc;
+                switch (builtin.trySelect(ᐸꟷ(rescᴛ2, ꓸꓸꓸ))) {
+                case 0 when rescᴛ2.ꟷᐳ(out var re): {
                     // The pconn closing raced with the response to the request,
                     // probably after the server wrote a response and immediately
                     // closed the connection. Use the response.
@@ -3319,20 +3330,20 @@ internal static (ж<Response> resp, error err) roundTrip(this ж<persistConn> �
                 }
                 (resp, err) = (default, Ꮡpc.mapRoundTripError(Ꮡreq, startBytesWritten, pc.closed)); goto ᒐdone;
             }
-            case 2 when selᴛ129.ꟷᐳ(out _): {
+            case 2 when respHeaderTimerᴛ1.ꟷᐳ(out _): {
                 if (debugRoundTrip) {
                     req.logf("timeout waiting for response headers.");
                 }
                 Ꮡpc.close(errTimeout);
                 (resp, err) = (default, errTimeout); goto ᒐdone;
             }
-            case 3 when selᴛ130.ꟷᐳ(out var re): {
+            case 3 when rescᴛ1.ꟷᐳ(out var re): {
                 (resp, err) = handleResponse(re); goto ᒐdone;
             }
-            case 4 when selᴛ131.ꟷᐳ(out _): {
-                var selᴛ133 = resc;
-                switch (trySelect(ᐸꟷ(selᴛ133, ꓸꓸꓸ))) {
-                case 0 when selᴛ133.ꟷᐳ(out var reΔ1): {
+            case 4 when ctxDoneChanᴛ1.ꟷᐳ(out _): {
+                var rescᴛ3 = resc;
+                switch (builtin.trySelect(ᐸꟷ(rescᴛ3, ꓸꓸꓸ))) {
+                case 0 when rescᴛ3.ꟷᐳ(out var reΔ1): {
                     // readLoop is responsible for canceling req.ctx after
                     // it reads the response body. Check for a response racing
                     // the context close, and use the response if available.
@@ -3341,7 +3352,8 @@ internal static (ж<Response> resp, error err) roundTrip(this ж<persistConn> �
                 default: {
                     break;
                 }}
-                Ꮡpc.cancelRequest(context_package.Cause(req.ctx));
+                var evalᴛ2 = context.Cause(req.ctx);
+                Ꮡpc.cancelRequest(evalᴛ2);
                 break;
             }}
         }
@@ -3356,17 +3368,17 @@ internal static (ж<Response> resp, error err) roundTrip(this ж<persistConn> �
 partial struct tLogKey {
 }
 
-internal static void logf(this ref transportRequest tr, @string format, params ꓸꓸꓸany argsʗp) {
-    var args = argsʗp.sslice();
+internal static void logf⁔(/*this*/ ref transportRequest tr, @string format, params ꓸꓸꓸany argsʗp) {
+    var args = argsʗp;
 
-    var (logf, ok) = tr.Request.Context().Value(new tLogKey())._<Actionꓸꓸꓸ<@string, any>>(ᐧ); if (ok) {
+    var (logf, ok) = tr.Request.Context().Value(new tLogKey())._ᶠ<Actionꓸꓸꓸ<@string, any>>(ᐧ); if (ok) {
         logf(time.Now().Format(time.RFC3339Nano) + ": "u8 + format, args.ꓸꓸꓸ);
     }
 }
 
 // markReused marks this connection as having been successfully used for a
 // request and response.
-internal static void markReused(this ж<persistConn> Ꮡpc) {
+internal static void markReused⁔(/*this*/ ж<persistConn> Ꮡpc) {
     ref var pc = ref Ꮡpc.DerefOrNull();
 
     pc.mu.Lock();
@@ -3379,7 +3391,7 @@ internal static void markReused(this ж<persistConn> Ꮡpc) {
 //
 // The provided err is only for testing and debugging; in normal
 // circumstances it should never be seen by users.
-internal static void close(this ж<persistConn> Ꮡpc, error err) {
+internal static void close⁔(/*this*/ ж<persistConn> Ꮡpc, error err) {
     GoFrame ᒐ = default;
     bool ᒐd1 = false;
     try {
@@ -3393,7 +3405,7 @@ internal static void close(this ж<persistConn> Ꮡpc, error err) {
     finally { if (ᒐd1) Ꮡpc.DerefOrNull().mu.Unlock(); ᒐ.Run(); }
 }
 
-internal static void closeLocked(this ref persistConn pc, error err) {
+internal static void closeLocked⁔(/*this*/ ref persistConn pc, error err) {
     if (err == nil) {
         throw panic("nil error");
     }
@@ -3406,22 +3418,21 @@ internal static void closeLocked(this ref persistConn pc, error err) {
             if (!AreEqual(err, errCallerOwnsConn)) {
                 pc.conn.Close();
             }
-            builtin.close(pc.closech);
+            close(pc.closech);
         }
     }
     pc.mutateHeaderFunc = default;
 }
 
 internal static @string schemePort(@string scheme) {
-    var exprᴛ1 = scheme;
     switch (ᐧ) {
-    case {} when exprᴛ1 == "http"u8: {
+    case {} when scheme == "http"u8: {
         return "80";
     }
-    case {} when exprᴛ1 == "https"u8: {
+    case {} when scheme == "https"u8: {
         return "443";
     }
-    case {} when exprᴛ1 == "socks5"u8 || exprᴛ1 == "socks5h"u8: {
+    case {} when scheme == "socks5"u8 || scheme == "socks5h"u8: {
         return "1080";
     }
     default: {
@@ -3473,7 +3484,7 @@ partial struct bodyEOFSignal {
 internal static error errReadOnClosedResBody = errors.New("http: read on closed response body");
 internal static error errConcurrentReadOnResBody = errors.New("http: concurrent read on response body");
 
-internal static (nint n, error err) Read(this ж<bodyEOFSignal> Ꮡes, slice<byte> p) {
+internal static (nint n, error err) Read⁔(/*this*/ ж<bodyEOFSignal> Ꮡes, slice<byte> p) {
     nint n = default;
     error err = default;
     GoFrame ᒐ = default;
@@ -3505,7 +3516,7 @@ internal static (nint n, error err) Read(this ж<bodyEOFSignal> Ꮡes, slice<byt
     ᒐdone: return (n, err);
 }
 
-internal static error Close(this ж<bodyEOFSignal> Ꮡes) {
+internal static error Close⁔(/*this*/ ж<bodyEOFSignal> Ꮡes) {
     GoFrame ᒐ = default;
     bool ᒐd1 = false;
     try {
@@ -3528,7 +3539,7 @@ internal static error Close(this ж<bodyEOFSignal> Ꮡes) {
 }
 
 // caller must hold es.mu.
-internal static error condfn(this ref bodyEOFSignal es, error err) {
+internal static error condfn⁔(/*this*/ ref bodyEOFSignal es, error err) {
     if (es.fn == nil) {
         return err;
     }
@@ -3552,10 +3563,10 @@ partial struct gzipReader {
 partial struct eofReader {
 }
 
-internal static (nint, error) Read(this eofReader _Δp0, slice<byte> _Δp1) { return (0, io.EOF); }
-internal static (byte, error) ReadByte(this eofReader _) { return (0, io.EOF); }
+internal static (nint, error) Read⁔(/*this*/ eofReader _Δp0, slice<byte> _Δp1) { return (0, io.EOF); }
+internal static (byte, error) ReadByte⁔(/*this*/ eofReader _) { return (0, io.EOF); }
 
-internal static readonly ж<sync.Pool> ᏑgzipPool = new StaticBox<sync.Pool>(new sync.Pool(New: () => @new<gzip.Reader>()));
+internal static readonly ж<sync.Pool> ᏑgzipPool = new StaticBox<sync.Pool>(new sync.Pool(New: [GoFunc("init.func17")] () => @new<gzip.Reader>()));
 internal static ref sync.Pool gzipPool => ref ((StaticBox<sync.Pool>)ᏑgzipPool).ValueSlot;
 
 // gzipPoolGet gets a gzip.Reader from the pool and resets it to read from r.
@@ -3581,7 +3592,7 @@ internal static void gzipPoolPut(ж<gzip.Reader> Ꮡzr) {
 
 // acquire returns a gzip.Reader for reading response body.
 // The reader must be released after use.
-internal static (ж<gzip.Reader>, error) acquire(this ж<gzipReader> Ꮡgz) {
+internal static (ж<gzip.Reader>, error) acquire⁔(/*this*/ ж<gzipReader> Ꮡgz) {
     GoFrame ᒐ = default;
     bool ᒐd1 = false;
     try {
@@ -3607,7 +3618,7 @@ internal static (ж<gzip.Reader>, error) acquire(this ж<gzipReader> Ꮡgz) {
 }
 
 // release returns the gzip.Reader to the pool if Close was called during Read.
-internal static void release(this ж<gzipReader> Ꮡgz, ж<gzip.Reader> Ꮡzr) {
+internal static void release⁔(/*this*/ ж<gzipReader> Ꮡgz, ж<gzip.Reader> Ꮡzr) {
     GoFrame ᒐ = default;
     bool ᒐd1 = false;
     try {
@@ -3628,7 +3639,7 @@ internal static void release(this ж<gzipReader> Ꮡgz, ж<gzip.Reader> Ꮡzr) {
 
 // close returns the gzip.Reader to the pool immediately or
 // signals release to do so after Read completes.
-internal static void close(this ж<gzipReader> Ꮡgz) {
+internal static void close⁔(/*this*/ ж<gzipReader> Ꮡgz) {
     GoFrame ᒐ = default;
     bool ᒐd1 = false;
     try {
@@ -3646,7 +3657,7 @@ internal static void close(this ж<gzipReader> Ꮡgz) {
     finally { if (ᒐd1) Ꮡgz.DerefOrNull().mu.Unlock(); ᒐ.Run(); }
 }
 
-internal static (nint n, error err) Read(this ж<gzipReader> Ꮡgz, slice<byte> p) {
+internal static (nint n, error err) Read⁔(/*this*/ ж<gzipReader> Ꮡgz, slice<byte> p) {
     nint n = default;
     error err = default;
     GoFrame ᒐ = default;
@@ -3664,7 +3675,7 @@ internal static (nint n, error err) Read(this ж<gzipReader> Ꮡgz, slice<byte> 
     ᒐdone: return (n, err);
 }
 
-internal static error Close(this ж<gzipReader> Ꮡgz) {
+internal static error Close⁔(/*this*/ ж<gzipReader> Ꮡgz) {
     ref var gz = ref Ꮡgz.DerefOrNull();
 
     Ꮡgz.close();
@@ -3675,13 +3686,13 @@ internal static error Close(this ж<gzipReader> Ꮡgz) {
 partial struct tlsHandshakeTimeoutError {
 }
 
-internal static bool Timeout(this tlsHandshakeTimeoutError _) { return true; }
-internal static bool Temporary(this tlsHandshakeTimeoutError _) { return true; }
+internal static bool Timeout⁔(/*this*/ tlsHandshakeTimeoutError _) { return true; }
+internal static bool Temporary⁔(/*this*/ tlsHandshakeTimeoutError _) { return true; }
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string netHttpTlsHandshakeˢ => ref netHttpTlsHandshakeˢᵇ;
 private static readonly @string netHttpTlsHandshakeˢᵇ = "net/http: TLS handshake timeout"u8;
 
-internal static @string Error(this tlsHandshakeTimeoutError _) { return netHttpTlsHandshakeˢ; }
+internal static @string Error⁔(/*this*/ tlsHandshakeTimeoutError _) { return netHttpTlsHandshakeˢ; }
 
 // fakeLocker is a sync.Locker which does nothing. It's used to guard
 // test-only fields when not under test, to avoid runtime atomic
@@ -3689,8 +3700,8 @@ internal static @string Error(this tlsHandshakeTimeoutError _) { return netHttpT
 partial struct fakeLocker {
 }
 
-internal static void Lock(this fakeLocker _) { }
-internal static void Unlock(this fakeLocker _) { }
+internal static void Lock⁔(/*this*/ fakeLocker _) { }
+internal static void Unlock⁔(/*this*/ fakeLocker _) { }
 
 // cloneTLSConfig returns a shallow clone of cfg, or a new zero tls.Config if
 // cfg is nil. This is safe to call even if cfg is in active use by a TLS
@@ -3718,7 +3729,7 @@ partial struct connLRU {
 }
 
 // add adds pc to the head of the linked list.
-internal static void add(this ref connLRU cl, ж<persistConn> pc) {
+internal static void add⁔(/*this*/ ref connLRU cl, ж<persistConn> pc) {
     if (cl.ll == nil) {
         cl.ll = list.New();
         cl.m = new map<ж<persistConn>, ж<list.Element>>();
@@ -3730,7 +3741,7 @@ internal static void add(this ref connLRU cl, ж<persistConn> pc) {
     cl.m[pc] = ele;
 }
 
-internal static ж<persistConn> removeOldest(this ref connLRU cl) {
+internal static ж<persistConn> removeOldest⁔(/*this*/ ref connLRU cl) {
     var ele = cl.ll.Back();
     var pc = (~ele).Value._<ж<persistConn>>();
     cl.ll.Remove(ele);
@@ -3739,7 +3750,7 @@ internal static ж<persistConn> removeOldest(this ref connLRU cl) {
 }
 
 // remove removes pc from cl.
-internal static void remove(this ref connLRU cl, ж<persistConn> pc) {
+internal static void remove⁔(/*this*/ ref connLRU cl, ж<persistConn> pc) {
     var (ele, ok) = cl.m[pc, ꟷ]; if (ok) {
         cl.ll.Remove(ele);
         delete(cl.m, pc);
@@ -3747,8 +3758,8 @@ internal static void remove(this ref connLRU cl, ж<persistConn> pc) {
 }
 
 // len returns the number of items in the cache.
-internal static nint len(this ref connLRU cl) {
-    return builtin.len(cl.m);
+internal static nint len⁔(/*this*/ ref connLRU cl) {
+    return len(cl.m);
 }
 
 } // end http_package

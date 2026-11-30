@@ -6,7 +6,7 @@
 // Section 7.2 and allowed by SP 800-135 Revision 1.
 namespace go.crypto.@internal.fips140;
 
-// blank import: go.crypto.@internal.fips140.check_package (side effects only; no using emitted — a `using _` alias hijacks C# discards)
+// import _ "crypto/internal/fips140/check" (init forced in ImportInitializers)
 using hash = hash_package;
 
 partial class ssh_package {
@@ -39,7 +39,7 @@ public static (slice<byte> ivKey, slice<byte> key, slice<byte> macKey) Keys<Hash
     var Kʗ1 = K;
     var hʗ1 = h;
     var sessionIDʗ1 = sessionID;
-    slice<byte> generateKeyMaterial(slice<byte> tag, nint length) {
+    [GoFunc("Keys[...].func1")] slice<byte> generateKeyMaterial(slice<byte> tag, nint length) {
         slice<byte> keyΔ1 = default;
         while (len(keyΔ1) < length) {
             hʗ1.Reset();

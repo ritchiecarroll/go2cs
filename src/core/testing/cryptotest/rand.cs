@@ -11,8 +11,8 @@ using io = io_package;
 using mathrand = math.rand.rand_package;
 using sync = sync_package;
 using testing = testing_package;
-// blank import: crypto.rand_package (side effects only; no using emitted — a `using _` alias hijacks C# discards)
-// blank import: unsafe_package (side effects only; no using emitted — a `using _` alias hijacks C# discards)
+// import _ "crypto/rand" (init forced in ImportInitializers)
+// import _ "unsafe" (nothing to initialize)
 using @internal;
 using math.rand;
 using rand = math.rand.rand_package;
@@ -63,7 +63,7 @@ public static void SetGlobalRandom(ж<testing.T> t, uint64 seed) {
     var previous = cryptorand.Reader;
     cryptorand.Reader = new lockedReaderжReader(r);
     var previousʗ1 = previous;
-    t.Cleanup(() => {
+    t.Cleanup([GoFunc("SetGlobalRandom.func1")] () => {
         cryptorand.Reader = previousʗ1;
         randSetTestingReader(default);
     });
@@ -74,7 +74,7 @@ partial struct lockedReader {
     internal ж<mathrand.ChaCha8> r;
 }
 
-internal static (nint n, error err) Read(this ж<lockedReader> Ꮡlr, slice<byte> b) {
+internal static (nint n, error err) Read⁔(/*this*/ ж<lockedReader> Ꮡlr, slice<byte> b) {
     nint n = default;
     error err = default;
     GoFrame ᒐ = default;

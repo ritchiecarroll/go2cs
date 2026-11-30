@@ -2,7 +2,7 @@ namespace go;
 
 using fmt = fmt_package;
 using time = time_package;
-using ꓸꓸꓸany = Span<any>;
+using ꓸꓸꓸany = variadic<any>;
 
 partial class main_package {
 
@@ -22,7 +22,7 @@ internal static @string getStr2(any test1, @string test2) {
 }
 
 internal static @string getStr3(@string format, params ꓸꓸꓸany aʗp) {
-    var a = aʗp.sslice();
+    var a = aʗp;
 
     return fmt.Sprintf(format, a.ꓸꓸꓸ);
 }
@@ -32,7 +32,7 @@ public static nint Foo(nint n) {
     return n;
 }
 
-internal static void Main() {
+internal static void main() {
     fmt.Println(getStr("test"));
     fmt.Println(getStr2("hello, ", "world"));
     fmt.Println(getStr3("hello, %s", "world"));

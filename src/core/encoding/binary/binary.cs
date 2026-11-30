@@ -69,33 +69,33 @@ public partial struct littleEndian {
 }
 
 // Uint16 returns the uint16 representation of b[0:2].
-public static uint16 Uint16(this littleEndian _Δp0, slice<byte> b) {
+internal static uint16 Uint16⁔(/*this*/ littleEndian _Δp0, slice<byte> b) {
     _ = b[1]; // bounds check hint to compiler; see golang.org/issue/14808
     return (uint16)((uint16)b[0] | (uint16)((uint16)b[1] << 8));
 }
 
 // PutUint16 stores v into b[0:2].
-public static void PutUint16(this littleEndian _Δp0, slice<byte> b, uint16 v) {
+internal static void PutUint16⁔(/*this*/ littleEndian _Δp0, slice<byte> b, uint16 v) {
     _ = b[1]; // early bounds check to guarantee safety of writes below
     b[0] = (byte)v;
     b[1] = (byte)(v >> 8);
 }
 
 // AppendUint16 appends the bytes of v to b and returns the appended slice.
-public static slice<byte> AppendUint16(this littleEndian _, slice<byte> b, uint16 v) {
+internal static slice<byte> AppendUint16⁔(/*this*/ littleEndian _, slice<byte> b, uint16 v) {
     return append(b,
         (byte)v,
         (byte)(v >> 8));
 }
 
 // Uint32 returns the uint32 representation of b[0:4].
-public static uint32 Uint32(this littleEndian _Δp0, slice<byte> b) {
+internal static uint32 Uint32⁔(/*this*/ littleEndian _Δp0, slice<byte> b) {
     _ = b[3]; // bounds check hint to compiler; see golang.org/issue/14808
     return (uint32)b[0] | (uint32)b[1] << 8 | (uint32)b[2] << 16 | (uint32)b[3] << 24;
 }
 
 // PutUint32 stores v into b[0:4].
-public static void PutUint32(this littleEndian _Δp0, slice<byte> b, uint32 v) {
+internal static void PutUint32⁔(/*this*/ littleEndian _Δp0, slice<byte> b, uint32 v) {
     _ = b[3]; // early bounds check to guarantee safety of writes below
     b[0] = (byte)v;
     b[1] = (byte)(v >> 8);
@@ -104,7 +104,7 @@ public static void PutUint32(this littleEndian _Δp0, slice<byte> b, uint32 v) {
 }
 
 // AppendUint32 appends the bytes of v to b and returns the appended slice.
-public static slice<byte> AppendUint32(this littleEndian _, slice<byte> b, uint32 v) {
+internal static slice<byte> AppendUint32⁔(/*this*/ littleEndian _, slice<byte> b, uint32 v) {
     return append(b,
         (byte)v,
         (byte)(v >> 8),
@@ -113,13 +113,13 @@ public static slice<byte> AppendUint32(this littleEndian _, slice<byte> b, uint3
 }
 
 // Uint64 returns the uint64 representation of b[0:8].
-public static uint64 Uint64(this littleEndian _Δp0, slice<byte> b) {
+internal static uint64 Uint64⁔(/*this*/ littleEndian _Δp0, slice<byte> b) {
     _ = b[7]; // bounds check hint to compiler; see golang.org/issue/14808
     return (uint64)b[0] | (uint64)b[1] << 8 | (uint64)b[2] << 16 | (uint64)b[3] << 24 | (uint64)b[4] << 32 | (uint64)b[5] << 40 | (uint64)b[6] << 48 | (uint64)b[7] << 56;
 }
 
 // PutUint64 stores v into b[0:8].
-public static void PutUint64(this littleEndian _Δp0, slice<byte> b, uint64 v) {
+internal static void PutUint64⁔(/*this*/ littleEndian _Δp0, slice<byte> b, uint64 v) {
     _ = b[7]; // early bounds check to guarantee safety of writes below
     b[0] = (byte)v;
     b[1] = (byte)(v >> 8);
@@ -132,7 +132,7 @@ public static void PutUint64(this littleEndian _Δp0, slice<byte> b, uint64 v) {
 }
 
 // AppendUint64 appends the bytes of v to b and returns the appended slice.
-public static slice<byte> AppendUint64(this littleEndian _, slice<byte> b, uint64 v) {
+internal static slice<byte> AppendUint64⁔(/*this*/ littleEndian _, slice<byte> b, uint64 v) {
     return append(b,
         (byte)v,
         (byte)(v >> 8),
@@ -148,45 +148,45 @@ public static slice<byte> AppendUint64(this littleEndian _, slice<byte> b, uint6
 internal static ref readonly @string littleEndianˢ => ref littleEndianˢᵇ;
 private static readonly @string littleEndianˢᵇ = "LittleEndian"u8;
 
-public static @string String(this littleEndian _) { return littleEndianˢ; }
+internal static @string String⁔(/*this*/ littleEndian _) { return littleEndianˢ; }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string binaryLittleEndianˢ => ref binaryLittleEndianˢᵇ;
 private static readonly @string binaryLittleEndianˢᵇ = "binary.LittleEndian"u8;
 
-public static @string GoString(this littleEndian _) { return binaryLittleEndianˢ; }
+internal static @string GoString⁔(/*this*/ littleEndian _) { return binaryLittleEndianˢ; }
 
 public partial struct bigEndian {
 }
 
 // Uint16 returns the uint16 representation of b[0:2].
-public static uint16 Uint16(this bigEndian _Δp0, slice<byte> b) {
+internal static uint16 Uint16⁔(/*this*/ bigEndian _Δp0, slice<byte> b) {
     _ = b[1]; // bounds check hint to compiler; see golang.org/issue/14808
     return (uint16)((uint16)b[1] | (uint16)((uint16)b[0] << 8));
 }
 
 // PutUint16 stores v into b[0:2].
-public static void PutUint16(this bigEndian _Δp0, slice<byte> b, uint16 v) {
+internal static void PutUint16⁔(/*this*/ bigEndian _Δp0, slice<byte> b, uint16 v) {
     _ = b[1]; // early bounds check to guarantee safety of writes below
     b[0] = (byte)(v >> 8);
     b[1] = (byte)v;
 }
 
 // AppendUint16 appends the bytes of v to b and returns the appended slice.
-public static slice<byte> AppendUint16(this bigEndian _, slice<byte> b, uint16 v) {
+internal static slice<byte> AppendUint16⁔(/*this*/ bigEndian _, slice<byte> b, uint16 v) {
     return append(b,
         (byte)(v >> 8),
         (byte)v);
 }
 
 // Uint32 returns the uint32 representation of b[0:4].
-public static uint32 Uint32(this bigEndian _Δp0, slice<byte> b) {
+internal static uint32 Uint32⁔(/*this*/ bigEndian _Δp0, slice<byte> b) {
     _ = b[3]; // bounds check hint to compiler; see golang.org/issue/14808
     return (uint32)b[3] | (uint32)b[2] << 8 | (uint32)b[1] << 16 | (uint32)b[0] << 24;
 }
 
 // PutUint32 stores v into b[0:4].
-public static void PutUint32(this bigEndian _Δp0, slice<byte> b, uint32 v) {
+internal static void PutUint32⁔(/*this*/ bigEndian _Δp0, slice<byte> b, uint32 v) {
     _ = b[3]; // early bounds check to guarantee safety of writes below
     b[0] = (byte)(v >> 24);
     b[1] = (byte)(v >> 16);
@@ -195,7 +195,7 @@ public static void PutUint32(this bigEndian _Δp0, slice<byte> b, uint32 v) {
 }
 
 // AppendUint32 appends the bytes of v to b and returns the appended slice.
-public static slice<byte> AppendUint32(this bigEndian _, slice<byte> b, uint32 v) {
+internal static slice<byte> AppendUint32⁔(/*this*/ bigEndian _, slice<byte> b, uint32 v) {
     return append(b,
         (byte)(v >> 24),
         (byte)(v >> 16),
@@ -204,13 +204,13 @@ public static slice<byte> AppendUint32(this bigEndian _, slice<byte> b, uint32 v
 }
 
 // Uint64 returns the uint64 representation of b[0:8].
-public static uint64 Uint64(this bigEndian _Δp0, slice<byte> b) {
+internal static uint64 Uint64⁔(/*this*/ bigEndian _Δp0, slice<byte> b) {
     _ = b[7]; // bounds check hint to compiler; see golang.org/issue/14808
     return (uint64)b[7] | (uint64)b[6] << 8 | (uint64)b[5] << 16 | (uint64)b[4] << 24 | (uint64)b[3] << 32 | (uint64)b[2] << 40 | (uint64)b[1] << 48 | (uint64)b[0] << 56;
 }
 
 // PutUint64 stores v into b[0:8].
-public static void PutUint64(this bigEndian _Δp0, slice<byte> b, uint64 v) {
+internal static void PutUint64⁔(/*this*/ bigEndian _Δp0, slice<byte> b, uint64 v) {
     _ = b[7]; // early bounds check to guarantee safety of writes below
     b[0] = (byte)(v >> 56);
     b[1] = (byte)(v >> 48);
@@ -223,7 +223,7 @@ public static void PutUint64(this bigEndian _Δp0, slice<byte> b, uint64 v) {
 }
 
 // AppendUint64 appends the bytes of v to b and returns the appended slice.
-public static slice<byte> AppendUint64(this bigEndian _, slice<byte> b, uint64 v) {
+internal static slice<byte> AppendUint64⁔(/*this*/ bigEndian _, slice<byte> b, uint64 v) {
     return append(b,
         (byte)(v >> 56),
         (byte)(v >> 48),
@@ -239,25 +239,25 @@ public static slice<byte> AppendUint64(this bigEndian _, slice<byte> b, uint64 v
 internal static ref readonly @string bigEndianˢ => ref bigEndianˢᵇ;
 private static readonly @string bigEndianˢᵇ = "BigEndian"u8;
 
-public static @string String(this bigEndian _) { return bigEndianˢ; }
+internal static @string String⁔(/*this*/ bigEndian _) { return bigEndianˢ; }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string binaryBigEndianˢ => ref binaryBigEndianˢᵇ;
 private static readonly @string binaryBigEndianˢᵇ = "binary.BigEndian"u8;
 
-public static @string GoString(this bigEndian _) { return binaryBigEndianˢ; }
+internal static @string GoString⁔(/*this*/ bigEndian _) { return binaryBigEndianˢ; }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string nativeEndianˢ => ref nativeEndianˢᵇ;
 private static readonly @string nativeEndianˢᵇ = "NativeEndian"u8;
 
-public static @string String(this nativeEndian _) { return nativeEndianˢ; }
+internal static @string String⁔(/*this*/ nativeEndian _) { return nativeEndianˢ; }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string binaryNativeEndianˢ => ref binaryNativeEndianˢᵇ;
 private static readonly @string binaryNativeEndianˢᵇ = "binary.NativeEndian"u8;
 
-public static @string GoString(this nativeEndian _) { return binaryNativeEndianˢ; }
+internal static @string GoString⁔(/*this*/ nativeEndian _) { return binaryNativeEndianˢ; }
 
 // Read reads structured binary data from r into data.
 // Data must be a pointer to a fixed-size value or a slice
@@ -292,12 +292,12 @@ public static error Read(io.Reader r, ByteOrder order, any data) {
     var v = reflect.ValueOf(data);
     nint size = -1;
     switch (v.Kind()) {
-    case var ᴛ when ᴛ == reflect.ΔPointer: {
+    case var ᴛ when ᴛ == reflect.Pointer: {
         v = v.Elem();
         size = dataSize(v);
         break;
     }
-    case var ᴛ when ᴛ == reflect.ΔSlice: {
+    case var ᴛ when ᴛ == reflect.Slice: {
         size = dataSize(v);
         break;
     }}
@@ -334,12 +334,12 @@ public static (nint, error) Decode(slice<byte> buf, ByteOrder order, any data) {
     var v = reflect.ValueOf(data);
     nint size = -1;
     switch (v.Kind()) {
-    case var ᴛ when ᴛ == reflect.ΔPointer: {
+    case var ᴛ when ᴛ == reflect.Pointer: {
         v = v.Elem();
         size = dataSize(v);
         break;
     }
-    case var ᴛ when ᴛ == reflect.ΔSlice: {
+    case var ᴛ when ᴛ == reflect.Slice: {
         size = dataSize(v);
         break;
     }}
@@ -870,9 +870,9 @@ internal static ref sync.Map structSize => ref ((StaticBox<sync.Map>)ᏑstructSi
 // For compound structures, it sums the sizes of the elements. Thus, for instance, for a slice
 // it returns the length of the slice times the element size and does not count the memory
 // occupied by the header. If the type of v is not acceptable, dataSize returns -1.
-internal static nint dataSize(reflectꓸValue v) {
+internal static nint dataSize(reflect.Value v) {
     switch (v.Kind()) {
-    case var ᴛ when ᴛ == reflect.ΔSlice || ᴛ == reflect.Array: {
+    case var ᴛ when ᴛ == reflect.Slice || ᴛ == reflect.Array: {
         var t = v.Type().Elem();
         {
             var (sizeΔ2, ok) = ᏑstructSize.Load(t); if (ok) {
@@ -911,7 +911,7 @@ internal static nint dataSize(reflectꓸValue v) {
 }
 
 // sizeof returns the size >= 0 of variables for the given type or -1 if the type is not acceptable.
-internal static nint @sizeof(reflectꓸType t) {
+internal static nint @sizeof(reflect.Type t) {
     switch (t.Kind()) {
     case var ᴛ when ᴛ == reflect.Array: {
         {
@@ -932,7 +932,7 @@ internal static nint @sizeof(reflectꓸType t) {
         }
         return sum;
     }
-    case var ᴛ when ᴛ == reflect.ΔBool || ᴛ == reflect.Uint8 || ᴛ == reflect.Uint16 || ᴛ == reflect.Uint32 || ᴛ == reflect.Uint64 || ᴛ == reflect.Int8 || ᴛ == reflect.Int16 || ᴛ == reflect.Int32 || ᴛ == reflect.Int64 || ᴛ == reflect.Float32 || ᴛ == reflect.Float64 || ᴛ == reflect.Complex64 || ᴛ == reflect.Complex128: {
+    case var ᴛ when ᴛ == reflect.Bool || ᴛ == reflect.Uint8 || ᴛ == reflect.Uint16 || ᴛ == reflect.Uint32 || ᴛ == reflect.Uint64 || ᴛ == reflect.Int8 || ᴛ == reflect.Int16 || ᴛ == reflect.Int32 || ᴛ == reflect.Int64 || ᴛ == reflect.Float32 || ᴛ == reflect.Float64 || ᴛ == reflect.Complex64 || ᴛ == reflect.Complex128: {
         return (nint)t.Size();
     }}
 
@@ -948,13 +948,13 @@ partial struct coder {
 partial struct decoder /*coder*/;
 partial struct encoder /*coder*/;
 
-internal static bool @bool(this ref decoder d) {
+internal static bool bool⁔(/*this*/ ref decoder d) {
     var x = d.buf[d.offset];
     d.offset++;
     return x != 0;
 }
 
-internal static void @bool(this ref encoder e, bool x) {
+internal static void bool⁔(/*this*/ ref encoder e, bool x) {
     if (x) {
         e.buf[e.offset] = 1;
     } else {
@@ -963,67 +963,67 @@ internal static void @bool(this ref encoder e, bool x) {
     e.offset++;
 }
 
-internal static uint8 uint8(this ref decoder d) {
+internal static uint8 uint8⁔(/*this*/ ref decoder d) {
     var x = d.buf[d.offset];
     d.offset++;
     return x;
 }
 
-internal static void uint8(this ref encoder e, uint8 x) {
+internal static void uint8⁔(/*this*/ ref encoder e, uint8 x) {
     e.buf[e.offset] = x;
     e.offset++;
 }
 
-internal static uint16 uint16(this ref decoder d) {
+internal static uint16 uint16⁔(/*this*/ ref decoder d) {
     var x = d.order.Uint16(d.buf.slice(d.offset, d.offset + 2));
     d.offset += 2;
     return x;
 }
 
-internal static void uint16(this ref encoder e, uint16 x) {
+internal static void uint16⁔(/*this*/ ref encoder e, uint16 x) {
     e.order.PutUint16(e.buf.slice(e.offset, e.offset + 2), x);
     e.offset += 2;
 }
 
-internal static uint32 uint32(this ref decoder d) {
+internal static uint32 uint32⁔(/*this*/ ref decoder d) {
     var x = d.order.Uint32(d.buf.slice(d.offset, d.offset + 4));
     d.offset += 4;
     return x;
 }
 
-internal static void uint32(this ref encoder e, uint32 x) {
+internal static void uint32⁔(/*this*/ ref encoder e, uint32 x) {
     e.order.PutUint32(e.buf.slice(e.offset, e.offset + 4), x);
     e.offset += 4;
 }
 
-internal static uint64 uint64(this ref decoder d) {
+internal static uint64 uint64⁔(/*this*/ ref decoder d) {
     var x = d.order.Uint64(d.buf.slice(d.offset, d.offset + 8));
     d.offset += 8;
     return x;
 }
 
-internal static void uint64(this ref encoder e, uint64 x) {
+internal static void uint64⁔(/*this*/ ref encoder e, uint64 x) {
     e.order.PutUint64(e.buf.slice(e.offset, e.offset + 8), x);
     e.offset += 8;
 }
 
-internal static int8 int8(this ref decoder d) { return (int8)d.uint8(); }
+internal static int8 int8⁔(/*this*/ ref decoder d) { return (int8)d.uint8(); }
 
-internal static void int8(this ref encoder e, int8 x) { e.uint8((uint8)x); }
+internal static void int8⁔(/*this*/ ref encoder e, int8 x) { e.uint8((uint8)x); }
 
-internal static int16 int16(this ref decoder d) { return (int16)d.uint16(); }
+internal static int16 int16⁔(/*this*/ ref decoder d) { return (int16)d.uint16(); }
 
-internal static void int16(this ref encoder e, int16 x) { e.uint16((uint16)x); }
+internal static void int16⁔(/*this*/ ref encoder e, int16 x) { e.uint16((uint16)x); }
 
-internal static int32 int32(this ref decoder d) { return (int32)d.uint32(); }
+internal static int32 int32⁔(/*this*/ ref decoder d) { return (int32)d.uint32(); }
 
-internal static void int32(this ref encoder e, int32 x) { e.uint32((uint32)x); }
+internal static void int32⁔(/*this*/ ref encoder e, int32 x) { e.uint32((uint32)x); }
 
-internal static int64 int64(this ref decoder d) { return (int64)d.uint64(); }
+internal static int64 int64⁔(/*this*/ ref decoder d) { return (int64)d.uint64(); }
 
-internal static void int64(this ref encoder e, int64 x) { e.uint64((uint64)x); }
+internal static void int64⁔(/*this*/ ref encoder e, int64 x) { e.uint64((uint64)x); }
 
-internal static void value(this ref decoder d, reflectꓸValue v) {
+internal static void value⁔(/*this*/ ref decoder d, reflect.Value v) {
     switch (v.Kind()) {
     case var ᴛ when ᴛ == reflect.Array: {
         nint l = v.Len();
@@ -1049,14 +1049,14 @@ internal static void value(this ref decoder d, reflectꓸValue v) {
         }
         break;
     }
-    case var ᴛ when ᴛ == reflect.ΔSlice: {
+    case var ᴛ when ᴛ == reflect.Slice: {
         nint l = v.Len();
         for (nint i = 0; i < l; i++) {
             d.value(v.Index(i));
         }
         break;
     }
-    case var ᴛ when ᴛ == reflect.ΔBool: {
+    case var ᴛ when ᴛ == reflect.Bool: {
         v.SetBool(d.@bool());
         break;
     }
@@ -1114,7 +1114,7 @@ internal static void value(this ref decoder d, reflectꓸValue v) {
     }}
 }
 
-internal static void value(this ref encoder e, reflectꓸValue v) {
+internal static void value⁔(/*this*/ ref encoder e, reflect.Value v) {
     switch (v.Kind()) {
     case var ᴛ when ᴛ == reflect.Array: {
         nint l = v.Len();
@@ -1136,14 +1136,14 @@ internal static void value(this ref encoder e, reflectꓸValue v) {
         }
         break;
     }
-    case var ᴛ when ᴛ == reflect.ΔSlice: {
+    case var ᴛ when ᴛ == reflect.Slice: {
         nint l = v.Len();
         for (nint i = 0; i < l; i++) {
             e.value(v.Index(i));
         }
         break;
     }
-    case var ᴛ when ᴛ == reflect.ΔBool: {
+    case var ᴛ when ᴛ == reflect.Bool: {
         e.@bool(v.Bool());
         break;
     }
@@ -1201,11 +1201,12 @@ internal static void value(this ref encoder e, reflectꓸValue v) {
     }}
 }
 
-internal static void skip(this ref decoder d, reflectꓸValue v) {
-    d.offset += dataSize(v);
+internal static void skip⁔(/*this*/ ref decoder d, reflect.Value v) {
+    var evalᴛ1 = dataSize(v);
+    d.offset += evalᴛ1;
 }
 
-internal static void skip(this ref encoder e, reflectꓸValue v) {
+internal static void skip⁔(/*this*/ ref encoder e, reflect.Value v) {
     nint n = dataSize(v);
     clear(e.buf.slice(e.offset, e.offset + n));
     e.offset += n;

@@ -35,7 +35,7 @@ internal static nint shadow(ж<counter> c) {
 }
 
 internal static Func<bool> capture(ж<counter> c) {
-    return () => c == nil;
+    return [GoFunc("capture.func1")] () => c == nil;
 }
 
 internal static void write(ж<strings.Builder> b, @string s) {
@@ -58,7 +58,7 @@ internal static nint both(ref counter a, ж<counter> Ꮡb) {
     return a.n;
 }
 
-internal static void Main() {
+internal static void main() {
     ref var c = ref heap(new counter(), out var Ꮡc);
     fmt.Println(isNil(Ꮡc), isNil(nil));
     passOn(Ꮡc);

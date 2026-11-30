@@ -111,24 +111,20 @@ internal static nint rebinding() {
 }
 
 internal static slice<nint> captures() {
-    var fnsᴷ = new stackAppend<Func<nint>>();
-    var outᴷ = new stackAppend<nint>(moves: true);
-
     slice<Func<nint>> fns = default;
     nint i = 0;
 loop:
     {
         nint x = i; if (x < 3) {
-            fns = append(fnsᴷ, fns, () => x);
+            fns = append(fns, [GoFunc("captures.func1")] () => x);
             i++;
             goto loop;
         }
     }
     slice<nint> @out = default;
     foreach (var (_, f) in range(fns)) {
-        @out = append(outᴷ, @out, f());
+        @out = append(@out, f());
     }
-    @out = move2heap(outᴷ, @out);
     return @out;
 }
 
@@ -146,7 +142,7 @@ internal static error siblings(nint n) {
     return default;
 }
 
-internal static void Main() {
+internal static void main() {
     fmt.Println(dropped(0), "|", dropped(1), "|", dropped(5));
     fmt.Println(describe(new Square(3)), "|", describe((Label)(@string)"go"), "|", describe((nint)7));
     fmt.Println(classify(new Square(2)), "|", classify((Label)(@string)"x"), "|", classify((nint)42), "|", classify(errors.New("e")));

@@ -4,6 +4,21 @@
 // SPDX-License-Identifier: BSD-3-Clause
 // Use of this source code is governed by a BSD-style license
 // that can be found in the LICENSE file.
+//
+// Parts of this file are inspired by Go, whose notice they carry (license of record: LICENSES/BSD-3-Clause.txt):
+//
+// Copyright 2009 The Go Authors. All rights reserved.
+// Use of this source code is governed by a BSD-style
+// license that can be found in the LICENSE file.
+//
+// PROVENANCE, part by part:
+// - CertGetCertificateChain, CertAddCertificateContextToStore, CertFreeCertificateContext, CertFreeCertificateChain,
+//   CertVerifyCertificateChainPolicy: INSPIRED BY src/syscall/zsyscall_windows.go (generated from the declarations in
+//   src/syscall/syscall_windows.go, whose notice this file carries), Go 1.26.11, funcs CertGetCertificateChain,
+//   CertAddCertificateContextToStore, CertFreeCertificateContext, CertFreeCertificateChain,
+//   CertVerifyCertificateChainPolicy. The native certificate structures are viewed and copied through managed
+//   mirrors.
+// - the view, copy and allocation helpers: original go2cs code.
 
 // Hand-written implementation of crypt32's CERTIFICATE-CHAIN seam -- the one call
 // crypto/x509's Windows system verifier is built on, and the only member of the syscall
@@ -305,7 +320,7 @@ partial class syscall_package
     // `Size` is an INPUT this mirror owns, exactly as Process32First's dwSize is: the caller's value
     // is Go's `unsafe.Sizeof(*para)`, which is the native 80 by construction, but the mirror is the
     // only thing that can be sure of it and so states it from its own layout.
-    public static unsafe error /*err*/ CertGetCertificateChain(ΔHandle engine, ж<CertContext> Ꮡleaf, ж<Filetime> Ꮡtime, ΔHandle additionalStore, ж<CertChainPara> Ꮡpara, uint32 flags, uintptr reserved, ж<ж<CertChainContext>> ᏑchainCtx) {
+    public static unsafe error /*err*/ CertGetCertificateChain(Handle engine, ж<CertContext> Ꮡleaf, ж<Filetime> Ꮡtime, Handle additionalStore, ж<CertChainPara> Ꮡpara, uint32 flags, uintptr reserved, ж<ж<CertChainContext>> ᏑchainCtx) {
         nuint cell = 0;
         uintptr cellAddr = ᏑchainCtx == nil ? 0 : (uintptr)(void*)(&cell);
 
@@ -389,7 +404,7 @@ partial class syscall_package
     // crypto/x509 reads a FIELD through it (`storeCtx.Store`, this package's own additionalStore
     // argument one call later). ppStoreContext is documented OPTIONAL and root_windows.go passes nil
     // for every intermediate it adds, so the nil arm is a real caller.
-    public static unsafe error /*err*/ CertAddCertificateContextToStore(ΔHandle store, ж<CertContext> ᏑcertContext, uint32 addDisposition, ж<ж<CertContext>> ᏑstoreContext) {
+    public static unsafe error /*err*/ CertAddCertificateContextToStore(Handle store, ж<CertContext> ᏑcertContext, uint32 addDisposition, ж<ж<CertContext>> ᏑstoreContext) {
         nuint cell = 0;
         uintptr cellAddr = ᏑstoreContext == nil ? 0 : (uintptr)(void*)(&cell);
 
@@ -543,7 +558,7 @@ partial class syscall_package
         view.EncodingType = native->EncodingType;
         view.Length = native->Length;
         view.EncodedCert = copyNativeBytes(native->EncodedCert, native->Length);
-        view.Store = ((ΔHandle)(uintptr)native->CertStore);
+        view.Store = ((Handle)(uintptr)native->CertStore);
 
         rememberNativeIdentity(box, address);
 

@@ -19,7 +19,7 @@ internal static ref Func<ж<poll.FD>, ж<poll.FD>, int64, (int64, bool, error)> 
 internal static ref readonly @string sendfileˢ => ref sendfileˢᵇ;
 private static readonly @string sendfileˢᵇ = "sendfile"u8;
 
-internal static (int64 written, bool handled, error err) writeTo(this ж<File> Ꮡf, Δio.Writer w) {
+internal static (int64 written, bool handled, error err) writeTo⁔(/*this*/ ж<File> Ꮡf, Δio.Writer w) {
     int64 written = default;
     bool handled = default;
     ref var err = ref heap<error>(out var Ꮡerr);
@@ -36,7 +36,7 @@ internal static (int64 written, bool handled, error err) writeTo(this ж<File> �
     }
 
     var pfdʗ1 = pfd;
-    var rerr = sc.Read((uintptr fd) => {
+    var rerr = sc.Read([GoFunc("(*File).writeTo.func1")] (uintptr fd) => {
         (written, Ꮡerr.ValueSlot, handled) = poll.SendFile(pfdʗ1, fd, 0);
         return true;
     });
@@ -45,10 +45,11 @@ internal static (int64 written, bool handled, error err) writeTo(this ж<File> �
         err = rerr;
     }
 
-    return (written, handled, wrapSyscallError(sendfileˢ, err));
+    var evalᴛ1 = wrapSyscallError(sendfileˢ, err);
+    return (written, handled, evalᴛ1);
 }
 
-internal static (int64 written, bool handled, error err) readFrom(this ж<File> Ꮡf, Δio.Reader r) {
+internal static (int64 written, bool handled, error err) readFrom⁔(/*this*/ ж<File> Ꮡf, Δio.Reader r) {
     int64 written = default;
     bool handled = default;
     error err = default;
@@ -74,7 +75,7 @@ internal static (int64 written, bool handled, error err) readFrom(this ж<File> 
 internal static ref readonly @string spliceˢ => ref spliceˢᵇ;
 private static readonly @string spliceˢᵇ = "splice"u8;
 
-internal static (int64 written, bool handled, error err) spliceToFile(this ж<File> Ꮡf, Δio.Reader r) {
+internal static (int64 written, bool handled, error err) spliceToFile⁔(/*this*/ ж<File> Ꮡf, Δio.Reader r) {
     int64 written = default;
     bool handled = default;
     error err = default;
@@ -112,7 +113,7 @@ private static readonly @string readFromˢᵇ = "ReadFrom"u8;
 internal static ref readonly @string copyFileRangeˢ => ref copyFileRangeˢᵇ;
 private static readonly @string copyFileRangeˢᵇ = "copy_file_range"u8;
 
-internal static (int64 written, bool handled, error err) copyFileRange(this ж<File> Ꮡf, Δio.Reader r) {
+internal static (int64 written, bool handled, error err) copyFileRange⁔(/*this*/ ж<File> Ꮡf, Δio.Reader r) {
     int64 written = default;
     bool handled = default;
     error err = default;
@@ -176,9 +177,8 @@ internal static (ж<poll.FD>, poll.String) getPollFDAndNetwork(any i) {
 }
 
 internal static bool isUnixOrTCP(@string network) {
-    var exprᴛ1 = network;
     switch (ᐧ) {
-    case {} when exprᴛ1 == "tcp"u8 || exprᴛ1 == "tcp4"u8 || exprᴛ1 == "tcp6"u8 || exprᴛ1 == "unix"u8: {
+    case {} when network == "tcp"u8 || network == "tcp4"u8 || network == "tcp6"u8 || network == "unix"u8: {
         return true;
     }
     default: {

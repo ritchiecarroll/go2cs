@@ -10,10 +10,14 @@
 // importing type aliases at a namespace level.
 
 // <ImportedTypeAliases>
+using coverage = go.@internal.coverage_package;
 // </ImportedTypeAliases>
 
 using go;
 using static go.@internal.coverage.decodemeta_package;
+using System.ComponentModel;
+using System.Diagnostics;
+using System.Runtime.CompilerServices;
 
 // For encountered type alias declarations, e.g., `type Table = map[string]int`,
 // go2cs code converter will generate a `global using` statement for the alias in
@@ -63,11 +67,14 @@ using static go.@internal.coverage.decodemeta_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("internal/coverage/decodemeta/decode.go", "decode.cs", "AB4+goK4gIKkgIKkpqKClIKUppSCgriCgqaCpoKmgqaCqsKCuIKAgqSmgriCgILIgoKUgqaCgpSCAAgSgoI=", "", "", "136=ReadULEB128/1/5/2,ReadULEB128/2/5/3,ReadULEB128/3/5/4,ReadULEB128/4/5/5,ReadULEB128/5/5/6")]
-[assembly: GoPositionMap("internal/coverage/decodemeta/decodefile.go", "decodefile.cs", "ACla4tyClKailKaCuIKCgsqCuIKCgpSCuIKCgpSC3IKCgpSClIKClIKmpoKCgoKClIKUgqqirLKssqyyAAIU8oKCgoKmgpSCgpQAAhQACAaClIKUgqaCpoKClIKAgqSAgqQ=", "", "", "181=Sum/1/1/1,Sprintf/1/1/1")]
+[assembly: GoPositionMap("internal/coverage/decodemeta/decode.go", "decode.cs", "AB4+goK4gIKkgIKkpqKClIKUppSCgriCgqaCpoKmgqaCqsKCuIKAgqSmgriCgILIgoKUgqaCgpSCAA0SgoI=", "", "", "136=ReadULEB128/1/5/2,ReadULEB128/2/5/3,ReadULEB128/3/5/4,ReadULEB128/4/5/5,ReadULEB128/5/5/6")]
+[assembly: GoPositionMap("internal/coverage/decodemeta/decodefile.go", "decodefile.cs", "ACla4tyClKailKaCuIKCgsqCuIKCgpSCuIKCgpSC3IKCgpSClIKClIKmpoKCgoKClIKUgqqirLKssqyyAAIU8oKCgoLWgpSCgpQAAhQACAaClIKUgqaCpoKClIKAgqSAgqQ=", "", "", "181=Sum/1/1/1,Sprintf/1/1/1")]
 // </GoSourcePositionMaps>
 
 namespace go.@internal.coverage;
+
+using static go.@internal.coverage.decodemeta_package;
+using coverage = go.@internal.coverage_package;
 
 [GoPackage("decodemeta")]
 public static partial class decodemeta_package
@@ -101,3 +108,40 @@ public static partial class decodemeta_package
     [GoInit] internal static void initᴛᴛimportꓸos() => builtin.initPackage(typeof(os_package));
     // </ImportInitializers>
 }
+
+// A Go method is an extension method on its receiver type. The methods of one type are
+// in a class of their own beside the package class, so that a method and a package-level
+// type, constant or variable can share a name as they do in Go. Each class is declared
+// below with the type it holds the methods of; its blocks are in the converted sources,
+// in Go's declaration order.
+
+// <MethodHolders>
+[GoMethodHost(typeof(decodemeta_package.CoverageMetaDataDecoder)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class decodemetaᴛCoverageMetaDataDecoder;
+[GoMethodHost(typeof(decodemeta_package.CoverageMetaFileReader)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class decodemetaᴛCoverageMetaFileReader;
+// </MethodHolders>
+
+// A Go method's body sits in its package class beside its type, named with a trailing U+2054 (`String⁔`),
+// which no Go identifier can spell. The Go-named extension method its holder declares is a one-line
+// forwarder to that body: every call, interface and method set reads the forwarder, and the runtime names
+// the body's frame as the Go method.
+// <MethodForwarders>
+partial class decodemetaᴛCoverageMetaDataDecoder {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static error readHeader(this ж<CoverageMetaDataDecoder> Ꮡd) => decodemeta_package.readHeader⁔(Ꮡd);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static error readStringTable(this ref CoverageMetaDataDecoder d) => decodemeta_package.readStringTable⁔(ref d);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static @string PackagePath(this ref CoverageMetaDataDecoder d) => decodemeta_package.PackagePath⁔(ref d);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static @string PackageName(this ref CoverageMetaDataDecoder d) => decodemeta_package.PackageName⁔(ref d);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static @string ModulePath(this ref CoverageMetaDataDecoder d) => decodemeta_package.ModulePath⁔(ref d);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static uint32 NumFuncs(this ref CoverageMetaDataDecoder d) => decodemeta_package.NumFuncs⁔(ref d);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static error ReadFunc(this ref CoverageMetaDataDecoder d, uint32 fidx, ж<coverage.FuncDesc> Ꮡf) => decodemeta_package.ReadFunc⁔(ref d, fidx, Ꮡf);
+}
+partial class decodemetaᴛCoverageMetaFileReader {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static error readFileHeader(this ж<CoverageMetaFileReader> Ꮡr) => decodemeta_package.readFileHeader⁔(Ꮡr);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static (uint64, error) rdUint64(this ref CoverageMetaFileReader r) => decodemeta_package.rdUint64⁔(ref r);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static uint64 NumPackages(this ref CoverageMetaFileReader r) => decodemeta_package.NumPackages⁔(ref r);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static coverage.CounterMode CounterMode(this ref CoverageMetaFileReader r) => decodemeta_package.CounterMode⁔(ref r);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static coverage.CounterGranularity CounterGranularity(this ref CoverageMetaFileReader r) => decodemeta_package.CounterGranularity⁔(ref r);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static array<byte> FileHash(this ref CoverageMetaFileReader r) => decodemeta_package.FileHash⁔(ref r);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static (ж<CoverageMetaDataDecoder>, slice<byte>, error) GetPackageDecoder(this ref CoverageMetaFileReader r, uint32 pkIdx, slice<byte> payloadbuf) => decodemeta_package.GetPackageDecoder⁔(ref r, pkIdx, payloadbuf);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static (slice<byte>, error) GetPackagePayload(this ref CoverageMetaFileReader r, uint32 pkIdx, slice<byte> payloadbuf) => decodemeta_package.GetPackagePayload⁔(ref r, pkIdx, payloadbuf);
+}
+// </MethodForwarders>

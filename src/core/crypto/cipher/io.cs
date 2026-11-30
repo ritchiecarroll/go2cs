@@ -17,7 +17,7 @@ partial struct StreamReader {
     public io.Reader R;
 }
 
-public static (nint n, error err) Read(this StreamReader r, slice<byte> dst) {
+internal static (nint n, error err) Read⁔(/*this*/ StreamReader r, slice<byte> dst) {
     nint n = default;
     error err = default;
 
@@ -37,7 +37,7 @@ partial struct StreamWriter {
     public error Err; // unused
 }
 
-public static (nint n, error err) Write(this StreamWriter w, slice<byte> src) {
+internal static (nint n, error err) Write⁔(/*this*/ StreamWriter w, slice<byte> src) {
     nint n = default;
     error err = default;
 
@@ -52,7 +52,7 @@ public static (nint n, error err) Write(this StreamWriter w, slice<byte> src) {
 
 // Close closes the underlying Writer and returns its Close return value, if the Writer
 // is also an io.Closer. Otherwise it returns nil.
-public static error Close(this StreamWriter w) {
+internal static error Close⁔(/*this*/ StreamWriter w) {
     var (c, ok) = w.W._<io.Closer>(ᐧ); if (ok) {
         return c.Close();
     }

@@ -96,7 +96,7 @@ internal static void testCGI() {
 
 partial struct neverEnding /*num:byte*/;
 
-internal static (nint n, error err) Read(this neverEnding b, slice<byte> p) {
+internal static (nint n, error err) Read⁔(/*this*/ neverEnding b, slice<byte> p) {
     foreach (var i in range(len(p))) {
         p[i] = (byte)b;
     }
@@ -143,7 +143,7 @@ internal static void childCGIProcess() {
         os.Exit(0);
         break;
     }}
-    Serve(new http_HandlerFuncᴠΔHandler(new http.HandlerFunc((http.ResponseWriter rw, ж<http.Request> req) => {
+    Serve(new http_HandlerFuncᴠHandler(new http.HandlerFunc([GoFunc("childCGIProcess.func1")] (http.ResponseWriter rw, ж<http.Request> req) => {
         if (req.FormValue(nilRequestBodyˢ) == "1"u8) {
             fmt.Fprintf(new http_ResponseWriterᴠWriter(rw), "nil-request-body=%v\n"u8, req.Body == nil);
             return;

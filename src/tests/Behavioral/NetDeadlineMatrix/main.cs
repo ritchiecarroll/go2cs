@@ -14,14 +14,14 @@ internal static partial (Δnet.Conn client, Δnet.Conn server, Action cleanup, b
 
     var (listener, err) = Δnet.Listen("tcp", "127.0.0.1:0");
     if (err != nil) {
-        return (default, default, () => {
+        return (default, default, [GoFunc("pair.func1")] () => {
         }, false);
     }
 
     var accepts = new channel<Δnet.Conn>(1);
     var acceptsʗ1 = accepts;
     var listenerʗ1 = listener;
-    goǃ(() => {
+    goǃ([GoFunc("pair.func2")] () => {
         var (conn, errΔ1) = listenerʗ1.Accept();
         if (errΔ1 != nil) {
             acceptsʗ1.ᐸꟷ(default);
@@ -33,7 +33,7 @@ internal static partial (Δnet.Conn client, Δnet.Conn server, Action cleanup, b
     (client, err) = Δnet.Dial("tcp", listener.Addr().String());
     if (err != nil) {
         listener.Close();
-        return (default, default, () => {
+        return (default, default, [GoFunc("pair.func3")] () => {
         }, false);
     }
 
@@ -41,12 +41,12 @@ internal static partial (Δnet.Conn client, Δnet.Conn server, Action cleanup, b
     if (server == nil) {
         client.Close();
         listener.Close();
-        return (default, default, () => {
+        return (default, default, [GoFunc("pair.func4")] () => {
         }, false);
     }
 
     var listenerʗ2 = listener;
-    return (client, server, () => {
+    return (client, server, [GoFunc("pair.func5")] () => {
         server.Close();
         client.Close();
         listenerʗ2.Close();
@@ -83,7 +83,7 @@ internal static partial void deadlineLifecycle() {
 
         client.SetReadDeadline(new time.Time());
         var serverʗ1 = server;
-        goǃ(() => {
+        goǃ([GoFunc("deadlineLifecycle.func1")] () => {
             time.Sleep(50 * time.Millisecond);
             serverʗ1.Write(slice<byte>("clear"u8));
         });
@@ -105,7 +105,7 @@ internal static void pastDeadline() {
         var cleanupʗ1 = cleanup;
         defer(cleanupʗ1, ref ᒐ);
 
-        client.SetReadDeadline(time.Now().Add(-time.ΔSecond));
+        client.SetReadDeadline(time.Now().Add(-time.Second));
         var buf = new slice<byte>(16);
         var start = time.Now();
         var (_, err) = client.Read(buf);
@@ -127,13 +127,17 @@ internal static partial void replacedWhileBlocked() {
         var cleanupʗ1 = cleanup;
         defer(cleanupʗ1, ref ᒐ);
 
-        client.SetReadDeadline(time.Now().Add(300 * time.Millisecond));
+        var evalᴛ1 = time.Now();
+        var evalᴛ2 = evalᴛ1.Add(300 * time.Millisecond);
+        client.SetReadDeadline(evalᴛ2);
 
         var clientʗ1 = client;
         var serverʗ1 = server;
-        goǃ(() => {
+        goǃ([GoFunc("replacedWhileBlocked.func1")] () => {
             time.Sleep(100 * time.Millisecond);
-            clientʗ1.SetReadDeadline(time.Now().Add((time.Duration)(30000000000L)));
+            var evalᴛ3 = time.Now();
+            var evalᴛ4 = evalᴛ3.Add((time.Duration)(30000000000L));
+            clientʗ1.SetReadDeadline(evalᴛ4);
             time.Sleep(400 * time.Millisecond);
             serverʗ1.Write(slice<byte>("late"u8));
         });
@@ -158,7 +162,7 @@ internal static partial void modeIndependence() {
         defer(cleanupʗ1, ref ᒐ);
 
         var serverʗ1 = server;
-        goǃ(() => {
+        goǃ([GoFunc("modeIndependence.func1")] () => {
             var drain = new slice<byte>(64);
             for (;;) {
                 var (_, err) = serverʗ1.Read(drain); if (err != nil) {
@@ -167,13 +171,13 @@ internal static partial void modeIndependence() {
             }
         });
 
-        client.SetReadDeadline(time.Now().Add(-time.ΔSecond));
+        client.SetReadDeadline(time.Now().Add(-time.Second));
         var buf = new slice<byte>(16);
         var (_, readErr) = client.Read(buf);
         var (_, writeErr) = client.Write(slice<byte>("still writable"u8));
         fmt.Printf("modes: readExpired=%v writeModeIndependent=%v\n"u8, isTimeout(readErr), writeErr == nil);
 
-        client.SetDeadline(time.Now().Add(-time.ΔSecond));
+        client.SetDeadline(time.Now().Add(-time.Second));
         var (_, readErr2) = client.Read(buf);
         var (_, writeErr2) = client.Write(slice<byte>("now neither"u8));
         fmt.Printf("modes: combinedModeBoth=%v\n"u8, isTimeout(readErr2) && isTimeout(writeErr2));
@@ -193,7 +197,7 @@ internal static void closeBeatsTimeout() {
         var cleanupʗ1 = cleanup;
         defer(cleanupʗ1, ref ᒐ);
 
-        client.SetReadDeadline(time.Now().Add(-time.ΔSecond));
+        client.SetReadDeadline(time.Now().Add(-time.Second));
         var buf = new slice<byte>(16);
         client.Read(buf);
         client.Close();
@@ -221,17 +225,17 @@ internal static partial void deadlineVersusData() {
 
         server.Write(slice<byte>("ready"u8));
         time.Sleep(200 * time.Millisecond);
-        client.SetReadDeadline(time.Now().Add(-time.ΔSecond));
+        client.SetReadDeadline(time.Now().Add(-time.Second));
         var (n, err) = client.Read(buf);
         fmt.Printf("race: expiredBeatsBufferedData=%v noBytes=%v\n"u8, isTimeout(err), n == 0);
 
-        client.SetReadDeadline(time.Now().Add(2 * time.ΔSecond));
+        client.SetReadDeadline(time.Now().Add(2 * time.Second));
         var (n2, err2) = client.Read(buf);
         fmt.Printf("race: dataInsideDeadline=%v bytes=%v\n"u8, err2 == nil, n2 == 5);
 
         client.SetReadDeadline(new time.Time());
         var serverʗ1 = server;
-        goǃ(() => {
+        goǃ([GoFunc("deadlineVersusData.func1")] () => {
             time.Sleep(50 * time.Millisecond);
             serverʗ1.Write(slice<byte>("after"u8));
         });
@@ -242,7 +246,7 @@ internal static partial void deadlineVersusData() {
     finally { ᒐ.Run(); }
 }
 
-internal static void Main() {
+internal static void main() {
     deadlineLifecycle();
     pastDeadline();
     replacedWhileBlocked();

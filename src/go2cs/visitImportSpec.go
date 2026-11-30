@@ -326,17 +326,15 @@ func (v *Visitor) visitImportSpec(importSpec *ast.ImportSpec, doc *ast.CommentGr
 			v.dotImportTargets[v.currentImportPath] = importPath
 			v.packageImports.WriteString(fmt.Sprintf("using static %s;", importPath))
 		} else if alias == "_" {
-			// A BLANK import (`import _ "unsafe"`) is side-effects-only: Go forbids referencing
-			// the package through it, so the alias is never legitimately used — but emitting
-			// `using _ = <ns>;` HIJACKS C#'s `_` DISCARD for the whole file: any deconstruction
-			// discard (`(w, _) = w.ensure(…)`, runtime tracetime.go) then binds the namespace
-			// alias instead (CS0118 + CS0029). Record the import as a comment only; the package's
-			// exported aliases still load (loadImportedTypeAliases above) and a genuine type
-			// reference gets its canonical `using` from visitFile's collectTypePackages machinery.
+			// A BLANK import (`import _ "unsafe"`) emits no `using`: `using _ = <ns>;` would take over
+			// C#'s `_` discard for the whole file (CS0118 + CS0029 at runtime tracetime.go's
+			// `(w, _) = w.ensure(…)`). The Go line is echoed as a comment instead, with a tail that
+			// says what happens to the package's init (blankImportNote; the full reasoning is in
+			// docs/ConversionStrategies-Reference/package-conversion.md).
 			//
 			// A Go trailing comment on the spec (`_ "unsafe" // for linkname`) follows this note on the same line.
 			// The note is then a block comment, so Go's comment stays its own `//` comment, not text inside the note.
-			note := fmt.Sprintf("blank import: %s (side effects only; no using emitted — a `using _` alias hijacks C# discards)", importPath)
+			note := blankImportNote(importSpec.Path.Value, v.currentImportPath, isPackageUnderTest)
 
 			if importSpec.Comment != nil && v.options.includeComments {
 				v.packageImports.WriteString("/* " + note + " */")
@@ -391,6 +389,24 @@ func (v *Visitor) visitImportSpec(importSpec *ast.ImportSpec, doc *ast.CommentGr
 
 	v.writeCommentString(v.packageImports, importSpec.Comment, importSpec.End())
 	v.packageImports.WriteString(v.newline)
+}
+
+// blankImportNote is the comment a blank import converts to: the Go import line, then what happens to the
+// imported package's init. The tail follows writeImportInit's own conditions, so it says "forced" exactly
+// when an ImportInitializers hook is emitted for the import.
+func blankImportNote(quotedPath, importPath string, isPackageUnderTest bool) string {
+	var tail string
+
+	switch {
+	case isPackageUnderTest:
+		tail = "compiled into this assembly; no hook"
+	case noInitPseudoPackages.Contains(importPath) || !packageInitializesTransitively(importPath):
+		tail = "nothing to initialize"
+	default:
+		tail = "init forced in ImportInitializers"
+	}
+
+	return fmt.Sprintf("import _ %s (%s)", quotedPath, tail)
 }
 
 // noInitPseudoPackages are the Go pseudo-packages the language gives no initialization at all:
@@ -504,10 +520,10 @@ func (v *Visitor) writeImportInit(csNamespace string) {
 // the instance.
 //
 // Only a TYPE occludes: `typeof(a.b)` is a namespace-or-type-name, and that lookup considers types
-// and namespaces alone, so a same-named func/var/const is irrelevant. And only a type emitted into
-// THIS class occludes — packageScopeClassName answers which class declares a package-level object,
-// so a production type does not qualify a hook written into the test-variant class (and vice
-// versa), keeping the `-stdlib` and `-tests` emissions of the production files identical.
+// and namespaces alone, so a same-named func/var/const is irrelevant. A TEST type occludes only a hook
+// written into its own class — packageScopeClassName answers which class declares a package-level
+// object — so it does not qualify a production hook, keeping the `-stdlib` and `-tests` emissions of
+// the production files identical. A PRODUCTION type occludes a hook in every unit (see the body).
 //
 // SINCE THE RELOCATION the hook is written into the emission unit's metadata file, not into the
 // file whose import spec produced it, so `emittedClassName` answers for the hook's HOME class only
@@ -533,11 +549,39 @@ func (v *Visitor) forcingTargetShadowed(csNamespace string) bool {
 		leadSegment = csNamespace[:dot]
 	}
 
-	// The emitted C# name is the sanitized form of the Go identifier (`internal` -> `@internal`), so
-	// compare against the sanitized spelling of each package-level type name rather than trying to
-	// unmake the escape.
-	for _, name := range v.pkg.Scope().Names() {
-		object := v.pkg.Scope().Lookup(name)
+	// A PRODUCTION type occludes a hook in every unit, the test variants' included: once a metadata file
+	// carries method forwarders, insertForwarderAliasDirectives repeats its `using static <pkg>_package;`
+	// lines inside the namespace declaration, and C# searches a namespace declaration's own usings before
+	// the enclosing namespace's members, so the production class's nested type wins over `go.<segment>`
+	// (net/url: `type encoding` against the internal tests' hook for encoding/json, CS0426). A TEST type
+	// still occludes only in its own class, so the production files' `-stdlib` and `-tests` emissions stay
+	// identical. The external variant is a package of its own, so its production package's scope is read
+	// from its imports.
+	if v.typeNamedInScope(v.pkg.Scope(), leadSegment, func(object types.Object) bool {
+		return !v.declaredInTestFile(object) || v.packageScopeClassName(object) == v.emittedClassName
+	}) {
+		return true
+	}
+
+	if v.options.testExternalVariant && v.options.testProductionPath != "" {
+		for _, imported := range v.pkg.Imports() {
+			if imported.Path() == v.options.testProductionPath {
+				return v.typeNamedInScope(imported.Scope(), leadSegment, func(object types.Object) bool {
+					return !v.declaredInTestFile(object)
+				})
+			}
+		}
+	}
+
+	return false
+}
+
+// typeNamedInScope reports whether scope declares a type whose emitted name is leadSegment and occludes
+// says it shadows. The emitted C# name is the sanitized form of the Go identifier (`internal` ->
+// `@internal`), so the comparison is against the sanitized spelling rather than an unmade escape.
+func (v *Visitor) typeNamedInScope(scope *types.Scope, leadSegment string, occludes func(types.Object) bool) bool {
+	for _, name := range scope.Names() {
+		object := scope.Lookup(name)
 
 		if _, isType := object.(*types.TypeName); !isType {
 			continue
@@ -547,7 +591,7 @@ func (v *Visitor) forcingTargetShadowed(csNamespace string) bool {
 			continue
 		}
 
-		return v.packageScopeClassName(object) == v.emittedClassName
+		return occludes(object)
 	}
 
 	return false
@@ -628,6 +672,12 @@ var goTypeDescriptorRefPattern = regexp.MustCompile(`(^|num:|[\[\]<(,\s*])((?:@?
 // (`[GoType("global::go.net.http_package.ΔHeader")]`) and go2cs-gen already consumes it. Same-package names
 // and file-alias forms carry no `_package.` segment and pass through unchanged; the function is idempotent.
 func rootGoTypeDescriptor(descriptor string) string {
+	// A C type is named by the pseudo-package class first (cgoPseudoPackageMarker: the marker is read without the
+	// file's `C` alias), fully qualified, which the rooting below leaves alone. Every marker form passes here: the
+	// named and pointer types, and a slice, array, map or chan type defined over a C type (P3's SHOULD-FIX 1 on
+	// 7f151c707d, which reached the first two only).
+	descriptor = cgoPseudoPackageMarker(descriptor)
+
 	return goTypeDescriptorRefPattern.ReplaceAllString(descriptor, "${1}global::"+RootNamespace+".${2}")
 }
 

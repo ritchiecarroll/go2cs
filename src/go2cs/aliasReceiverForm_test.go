@@ -48,7 +48,7 @@ var (
 	// Aliases of the receiver's ELEMENT type: `type AttrNode = Node`, `func (n *AttrNode) M()`.
 	aliasReceiverForms = aliasReceiverFixture{
 		project:   "AliasReceiverForms",
-		decls:     regexp.MustCompile(`(?m)^(?:\t(?:AttrNode|Chain)\s+= .*|type ListAlias = List)\n`),
+		decls:     regexp.MustCompile(`(?m)^(?:\t(?:AttrNode|Chain)\s+= .*|type ListAlias = List)\r?\n`),
 		declCount: 3,
 		goNames:   strings.NewReplacer("AttrNode", "Node", "Chain", "Node", "ListAlias", "List"),
 		csNames:   strings.NewReplacer("AttrNode", "Node", "Chain", "Node", "ListAlias", "List"),
@@ -57,7 +57,7 @@ var (
 	// Aliases of the POINTER type: `type NodePtr = *Node`, `func (p NodePtr) M()`, `var q NodePtr`.
 	pointerAliasForms = aliasReceiverFixture{
 		project:   "PointerAliasForms",
-		decls:     regexp.MustCompile(`(?m)^(?:\t(?:NodePtr|ChainPtr)\s+= .*|type ListPtr = \*List)\n`),
+		decls:     regexp.MustCompile(`(?m)^(?:\t(?:NodePtr|ChainPtr)\s+= .*|type ListPtr = \*List)\r?\n`),
 		declCount: 3,
 		goNames:   strings.NewReplacer("(NodePtr).", "(*Node).", "NodePtr", "*Node", "ChainPtr", "*Node", "ListPtr", "*List"),
 		csNames:   strings.NewReplacer("NodePtr", "ж<Node>", "ChainPtr", "ж<Node>", "ListPtr", "ж<List>"),

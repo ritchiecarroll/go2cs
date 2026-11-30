@@ -5,9 +5,9 @@ partial class dup_package {
 partial struct Widget {
 }
 
-public static @string Marker(this Widget _) { return "widget-marker"; }
+internal static @string Marker⁔(/*this*/ Widget _) { return "widget-marker"; }
 
-partial struct ΔMarker {
+partial struct Marker {
     public @string Value;
 }
 
@@ -17,6 +17,6 @@ partial struct Box<T> {
     public T V;
 }
 
-public static T Get<T>(this Box<T> b) { return b.V; }
+internal static T Get⁔<T>(/*this*/ Box<T> b) { return b.V; }
 
 } // end dup_package

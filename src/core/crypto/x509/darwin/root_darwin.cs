@@ -17,7 +17,7 @@ private static readonly @string invalidLeafCertificateˢᵇ = "invalid leaf cert
 internal static ref readonly @string x509MacosCertificateˢ => ref x509MacosCertificateˢᵇ;
 private static readonly @string x509MacosCertificateˢᵇ = "x509: macos certificate verification internal error"u8;
 
-internal static (slice<slice<ж<Certificate>>> chains, error err) systemVerify(this ж<Certificate> Ꮡc, ж<VerifyOptions> Ꮡopts) {
+internal static (slice<slice<ж<Certificate>>> chains, error err) systemVerify⁔(/*this*/ ж<Certificate> Ꮡc, ж<VerifyOptions> Ꮡopts) {
     slice<slice<ж<Certificate>>> chains = default;
     error err = default;
     GoFrame ᒐ = default;
@@ -104,7 +104,7 @@ internal static (slice<slice<ж<Certificate>>> chains, error err) systemVerify(t
             chain[0] = append(chain[0], cert);
         }
 
-        if (builtin.len(chain[0]) == 0) {
+        if (len(chain[0]) == 0) {
             // This should _never_ happen, but to be safe
             (chains, err) = (default, errors.New(x509MacosCertificateˢ)); goto ᒐdone;
         }
@@ -121,7 +121,7 @@ internal static (slice<slice<ж<Certificate>>> chains, error err) systemVerify(t
         }
 
         var keyUsages = opts.KeyUsages;
-        if (builtin.len(keyUsages) == 0) {
+        if (len(keyUsages) == 0) {
             keyUsages = [ExtKeyUsageServerAuth];
         }
 

@@ -32,7 +32,7 @@ using go.os;
 using io = io_package;
 using iter = iter_package;
 using path;
-using ꓸꓸꓸstring = Span<@string>;
+using ꓸꓸꓸstring = variadic<@string>;
 
 partial class testenv_package {
 
@@ -78,7 +78,7 @@ public static bool HasGoBuild() {
 }
 
 internal static Func<error> tryGoBuild;
-internal static void initᴛtryGoBuild() { tryGoBuild = sync.OnceValue(error () => {
+internal static void initᴛtryGoBuild() { tryGoBuild = sync.OnceValue([GoFunc("init.func5")] error () => {
     // To run 'go build', we need to be able to exec a 'go' command.
     // We somewhat arbitrarily choose to exec 'go tool -n compile' because that
     // also confirms that cmd/go can find the compiler. (Before CL 472096,
@@ -198,7 +198,7 @@ public static @string GoToolPath(testing.TB t) {
     return path;
 }
 
-internal static Func<(@string, error)> findGOROOT = sync.OnceValues((@string path, error err) () => {
+internal static Func<(@string, error)> findGOROOT = sync.OnceValues([GoFunc("init.func3")] (@string path, error err) () => {
     error err = default;
     @string pathΔ1 = Δruntime.GOROOT(); if (pathΔ1 != ""u8) {
         // If runtime.GOROOT() is non-empty, assume that it is valid.
@@ -292,7 +292,7 @@ public static (@string, error) GoTool() {
     return goTool();
 }
 
-internal static Func<(@string, error)> goTool = sync.OnceValues((@string, error) () => exec.LookPath("go"));
+internal static Func<(@string, error)> goTool = sync.OnceValues([GoFunc("init.func4")] (@string, error) () => exec.LookPath("go"));
 
 // MustHaveSource checks that the entire source tree is available under GOROOT.
 // If not, it calls t.Skip with an explanation.
@@ -331,7 +331,7 @@ public static bool HasCGO() {
     return hasCgo();
 }
 
-internal static Func<bool> hasCgo = sync.OnceValue(bool () => {
+internal static Func<bool> hasCgo = sync.OnceValue([GoFunc("init.func6")] bool () => {
     var (goToolΔ1, err) = goTool();
     if (err != nil) {
         return false;
@@ -528,7 +528,8 @@ public static void WriteImportcfg(testing.TB t, @string dstPath, map<@string, @s
 
     if (len(pkgs) > 0) {
         // Use 'go list' to resolve any missing packages and rewrite the import map.
-        var cmd = Command(t, GoToolPath(t), listˢ, exportˢ, depsˢ, "-f", ifNeImportPathCommandˢ);
+        var evalᴛ1 = GoToolPath(t);
+        var cmd = Command(t, evalᴛ1, listˢ, exportˢ, depsˢ, "-f", ifNeImportPathCommandˢ);
         cmd.Args = appendꓸꓸꓸ(cmd.Args, pkgs);
         cmd.Stderr = new strings_BuilderжWriter(@new<strings.Builder>());
         var (@out, err) = cmd.Output();
@@ -536,18 +537,27 @@ public static void WriteImportcfg(testing.TB t, @string dstPath, map<@string, @s
             t.Fatalf("%v: %v\n%s", cmd.OrTypedNil(), err, cmd.Stderr);
         }
 
-        foreach (var line in range<@string>(strings.SplitSeq((@string)@out, "\n").Invoke)) {
+        // for line := range strings.SplitSeq(string(out), "\n")
+        var seqᴛ1 = strings.SplitSeq((@string)@out, "\n");
+        var rangeᴛ1 = new golib.RangeFuncState();
+        var cmdʗ1 = cmd;
+        var icfgʗ1 = icfg;
+        var packageFilesʗ1 = packageFiles;
+        seqᴛ1([GoFunc("WriteImportcfg-range1")] (@string line) => {
+            rangeᴛ1.Enter();
             if (line == ""u8) {
-                continue;
+                return rangeᴛ1.Continue();
             }
             var (importPath, export, ok) = strings.Cut(line, "=");
             if (!ok) {
-                t.Fatalf("invalid line in output from %v:\n%s", cmd.OrTypedNil(), line);
+                t.Fatalf("invalid line in output from %v:\n%s", cmdʗ1.OrTypedNil(), line);
             }
-            if (packageFiles[importPath] == "") {
-                fmt.Fprintf(new bytes_BufferжWriter(icfg), "packagefile %s=%s\n"u8, importPath, export);
+            if (packageFilesʗ1[importPath] == "") {
+                fmt.Fprintf(new bytes_BufferжWriter(icfgʗ1), "packagefile %s=%s\n"u8, importPath, export);
             }
-        }
+            return rangeᴛ1.Continue();
+        });
+        rangeᴛ1.Exit();
     }
 
     {

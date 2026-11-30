@@ -5,8 +5,8 @@ using @unsafe = unsafe_package;
 
 partial class main_package {
 
-internal static void Main() {
-    ref var arr = ref heap<array<nint>>(new nint[]{10, 20, 30, 40}.array(), out var Ꮡarr);
+internal static void main() {
+    ref var arr = ref heap<array<nint>>(array<nint>([10, 20, 30, 40]), out var Ꮡarr);
     var s = Ꮡarr.slice(0, 4);
 
     nint sum = 0;
@@ -32,15 +32,15 @@ internal static void Main() {
         _ = back;
     }
 
-    @unsafe.Pointer pick(bool u) {
+    [GoFunc("main.func1")] @unsafe.Pointer pick(bool u) {
         if (u) {
             return (@unsafe.Pointer)(uintptr)0;
         }
         return @unsafe.Pointer.FromPinnedBox(Ꮡip.ValueSlot);
     }
-    _ = (uintptr)pick(true);
+    _ = pick(true);
 
-    var op = (opaque)(ж<array<nint>>)(uintptr)(@unsafe.Pointer.FromPinnedBox(ip));
+    var op = (opaque)@unsafe.Pointer.To<array<nint>>(@unsafe.Pointer.FromPinnedBox(ip));
     _ = op;
 }
 

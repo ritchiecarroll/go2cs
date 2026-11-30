@@ -3,7 +3,7 @@ namespace go;
 using fmt = fmt_package;
 using reflect = reflect_package;
 using @unsafe = unsafe_package;
-using ꓸꓸꓸnint = Span<nint>;
+using ꓸꓸꓸnint = variadic<nint>;
 
 partial class main_package {
 
@@ -72,12 +72,16 @@ internal static (bool, bool) zeroAgrees<T, Tᴀ>()
 {
     var p = GoArrayZero.New<T, Tᴀ>();
     var v = reflect.New(reflect.TypeOf(p.OrTypedNil()).Elem());
-    return (reflect.DeepEqual(p.OrTypedNil(), v.Interface()), reflect.DeepEqual((p.ValueSlot).OrTypedNilOf(), v.Elem().Interface()));
+    var evalᴛ1 = v.Interface();
+    var evalᴛ2 = reflect.DeepEqual(p.OrTypedNil(), evalᴛ1);
+    var evalᴛ3 = v.Elem();
+    var evalᴛ4 = evalᴛ3.Interface();
+    return (evalᴛ2, reflect.DeepEqual((p.ValueSlot).OrTypedNilOf(), evalᴛ4));
 }
 
 private sealed class ᴀ3 : IGoArrayDims { public static nint[] Dims { get; } = [3]; }
 
-internal static void Main() {
+internal static void main() {
     var ht = reflect.TypeOf(new host());
     fmt.Println("fields:", ht.NumField());
     foreach (var (_, name) in range(slice<@string>(["Plain", "inner", "tagged", "Named"]))) {
@@ -85,7 +89,7 @@ internal static void Main() {
         fmt.Printf("field %s found=%v anonymous=%v tag=%q exported=%v type=%s\n"u8, name, ok, f.Anonymous, (@string)f.Tag, f.IsExported(), f.Type);
     }
 
-    handler named = (nint _Δp0) => default;
+    handler named = [GoFunc("main.func1")] (nint _Δp0) => default;
     foreach (var (_, f) in range(slice<any>([noArgs, oneIn, oneOut, twoOut, (Actionꓸꓸꓸ<@string, nint>)(variadic), mixed, (named).OrTypedNilFunc()]))) {
         var t = reflect.TypeOf(f);
         fmt.Printf("func %-34s name=%q variadic=%v\n"u8, t.String(), t.Name(), t.IsVariadic());
@@ -102,7 +106,7 @@ internal static void Main() {
     var plain = (namedPlainBytes)slice<byte>((@string)"ok"u8);
     fmt.Printf("bytes(namedPlainBytes)=%q\n"u8, (@string)reflect.ValueOf(plain).Bytes());
 
-    ref var arr = ref heap<array<byte>>(new byte[]{(byte)'a', (byte)'b', (byte)'c'}.array(), out var Ꮡarr);
+    ref var arr = ref heap<array<byte>>(array<byte>([(byte)'a', (byte)'b', (byte)'c']), out var Ꮡarr);
     fmt.Printf("bytes([3]byte)=%q\n"u8, (@string)reflect.ValueOf(Ꮡarr).Elem().Bytes());
 
     ref var dstPlain = ref heap<slice<byte>>(out var ᏑdstPlain);
@@ -118,7 +122,9 @@ internal static void Main() {
     hv.FieldByName("X").SetInt(7);
     var (promoted, promotedOK) = reflect.TypeOf(h).FieldByName("X");
     var (_, ambiguous) = reflect.TypeOf(new clash()).FieldByName("Y");
-    fmt.Println("promoted through an unexported embed:", h.inner.X, hv.FieldByName("X").CanSet(), promotedOK, len(promoted.Index), promoted.Name, ambiguous);
+    var evalᴛ1 = hv.FieldByName("X");
+    var evalᴛ2 = evalᴛ1.CanSet();
+    fmt.Println("promoted through an unexported embed:", h.inner.X, evalᴛ2, promotedOK, len(promoted.Index), promoted.Name, ambiguous);
     fmt.Println("embed and plain unexported are read-only:", hv.FieldByName("inner").CanSet(), reflect.ValueOf(Ꮡ(new nested())).Elem().Field(0).CanSet());
 
     var lit = slice<ж<inner>>([default]);
@@ -177,19 +183,19 @@ internal static void Main() {
     var seen = new map<any, EmptyStruct>{};
     var backing = new map<@string, nint>{["a"] = 1};
     var mv = reflect.ValueOf(backing);
-    seen[@unsafe.Pointer.OrTypedNil((uintptr)mv.UnsafePointer())] = new EmptyStruct();
-    var (_, again) = seen[@unsafe.Pointer.OrTypedNil((uintptr)reflect.ValueOf(backing).UnsafePointer()), ꟷ];
+    seen[@unsafe.Pointer.OrTypedNil(mv.UnsafePointer())] = new EmptyStruct();
+    var (_, again) = seen[@unsafe.Pointer.OrTypedNil(reflect.ValueOf(backing).UnsafePointer()), ꟷ];
     var sl = slice<nint>([1, 2, 3]);
     var sv = reflect.ValueOf(sl);
-    seen[@unsafe.Pointer.OrTypedNil((uintptr)sv.UnsafePointer())] = new EmptyStruct();
-    var (_, slAgain) = seen[@unsafe.Pointer.OrTypedNil((uintptr)reflect.ValueOf(sl).UnsafePointer()), ꟷ];
-    var (_, other) = seen[@unsafe.Pointer.OrTypedNil((uintptr)reflect.ValueOf(new map<@string, nint>{["b"] = 2}).UnsafePointer()), ꟷ];
+    seen[@unsafe.Pointer.OrTypedNil(sv.UnsafePointer())] = new EmptyStruct();
+    var (_, slAgain) = seen[@unsafe.Pointer.OrTypedNil(reflect.ValueOf(sl).UnsafePointer()), ꟷ];
+    var (_, other) = seen[@unsafe.Pointer.OrTypedNil(reflect.ValueOf(new map<@string, nint>{["b"] = 2}).UnsafePointer()), ꟷ];
     fmt.Println("pointer identity:", again, slAgain, other, len(seen));
 
     var boxed = new map<any, EmptyStruct>{};
-    boxed[new sliceKey(@unsafe.Pointer.OrTypedNil((uintptr)sv.UnsafePointer()), sv.Len())] = new EmptyStruct();
-    var (_, keyAgain) = boxed[new sliceKey(@unsafe.Pointer.OrTypedNil((uintptr)reflect.ValueOf(sl).UnsafePointer()), len(sl)), ꟷ];
-    var (_, keyOther) = boxed[new sliceKey(@unsafe.Pointer.OrTypedNil((uintptr)reflect.ValueOf(sl).UnsafePointer()), len(sl) - 1), ꟷ];
+    boxed[new sliceKey(@unsafe.Pointer.OrTypedNil(sv.UnsafePointer()), sv.Len())] = new EmptyStruct();
+    var (_, keyAgain) = boxed[new sliceKey(@unsafe.Pointer.OrTypedNil(reflect.ValueOf(sl).UnsafePointer()), len(sl)), ꟷ];
+    var (_, keyOther) = boxed[new sliceKey(@unsafe.Pointer.OrTypedNil(reflect.ValueOf(sl).UnsafePointer()), len(sl) - 1), ꟷ];
     fmt.Println("slice key identity:", keyAgain, keyOther, len(boxed));
 }
 

@@ -46,18 +46,18 @@ partial struct ints {
     internal slice<int64> int64;
 }
 
-internal static nint len(this ref ints a) {
-    return builtin.len(a.int32) + builtin.len(a.int64);
+internal static nint len⁔(/*this*/ ref ints a) {
+    return len(a.int32) + len(a.int64);
 }
 
-internal static int64 get(this ref ints a, nint i) {
+internal static int64 get⁔(/*this*/ ref ints a, nint i) {
     if (a.int32 != nil) {
         return (int64)a.int32[i];
     }
     return a.int64[i];
 }
 
-internal static void set(this ref ints a, nint i, int64 v) {
+internal static void set⁔(/*this*/ ref ints a, nint i, int64 v) {
     if (a.int32 != nil) {
         a.int32[i] = (int32)v;
     } else {
@@ -65,7 +65,7 @@ internal static void set(this ref ints a, nint i, int64 v) {
     }
 }
 
-internal static ints Δslice(this ref ints a, nint i, nint j) {
+internal static ints Δslice⁔(/*this*/ ref ints a, nint i, nint j) {
     if (a.int32 != nil) {
         return new ints(a.int32.slice(i, j), default);
     }
@@ -76,11 +76,11 @@ internal static ints Δslice(this ref ints a, nint i, nint j) {
 // [Index] creation time is O(N) for N = len(data).
 public static ж<Index> New(slice<byte> data) {
     var ix = Ꮡ(new Index(data: data));
-    if (builtin.len(data) <= maxData32) {
-        ix.sa.int32 = new slice<int32>(builtin.len(data));
+    if (len(data) <= maxData32) {
+        ix.sa.int32 = new slice<int32>(len(data));
         text_32(data, ix.sa.int32);
     } else {
-        ix.sa.int64 = new slice<int64>(builtin.len(data));
+        ix.sa.int64 = new slice<int64>(len(data));
         text_64(data, ix.sa.int64);
     }
     return ix;
@@ -109,7 +109,7 @@ internal static (nint n, error err) writeSlice(io.Writer w, slice<byte> buf, int
     // encode as many elements as fit into buf
     nint p = binary.MaxVarintLen64;
     nint m = data.len();
-    for (; n < m && p + (nint)binary.MaxVarintLen64 <= builtin.len(buf); n++) {
+    for (; n < m && p + (nint)binary.MaxVarintLen64 <= len(buf); n++) {
         p += binary.PutUvarint(buf.slice(p), (uint64)data.get(n));
     }
 
@@ -159,7 +159,7 @@ internal static (nint n, error err) readSlice(io.Reader r, slice<byte> buf, ints
 internal static UntypedInt bufSize => /* 16 << 10 */ 16384; // reasonable for BenchmarkSaveRestore
 
 // Read reads the index from r into x; x must not be nil.
-public static error Read(this ref Index x, io.Reader r) {
+internal static error Read⁔(/*this*/ ref Index x, io.Reader r) {
     // buffer for all reads
     var buf = new slice<byte>(bufSize);
 
@@ -209,13 +209,13 @@ public static error Read(this ref Index x, io.Reader r) {
 }
 
 // Write writes the index x to w.
-public static error Write(this ref Index x, io.Writer w) {
+internal static error Write⁔(/*this*/ ref Index x, io.Writer w) {
     // buffer for all writes
     var buf = new slice<byte>(bufSize);
 
     // write length
     {
-        var err = writeInt(w, buf, builtin.len(x.data)); if (err != nil) {
+        var err = writeInt(w, buf, len(x.data)); if (err != nil) {
             return err;
         }
     }
@@ -241,26 +241,29 @@ public static error Write(this ref Index x, io.Writer w) {
 
 // Bytes returns the data over which the index was created.
 // It must not be modified.
-public static slice<byte> Bytes(this ref Index x) {
+internal static slice<byte> Bytes⁔(/*this*/ ref Index x) {
     return x.data;
 }
 
-internal static slice<byte> at(this ref Index x, nint i) {
-    return x.data.slice((nint)(x.sa.get(i)));
+internal static slice<byte> at⁔(/*this*/ ref Index x, nint i) {
+    var evalᴛ1 = x.sa.get(i);
+    return x.data.slice((nint)(evalᴛ1));
 }
 
 // lookupAll returns a slice into the matching region of the index.
 // The runtime is O(log(N)*len(s)).
-internal static ints lookupAll(this ж<Index> Ꮡx, slice<byte> s) {
+internal static ints lookupAll⁔(/*this*/ ж<Index> Ꮡx, slice<byte> s) {
     ref var x = ref Ꮡx.DerefOrNull();
 
     // find matching suffix index range [i:j]
     // find the first index where s would be the prefix
     var sʗ1 = s;
-    nint i = sort.Search(x.sa.len(), (nint iΔ1) => bytes.Compare(Ꮡx.Value.at(iΔ1), sʗ1) >= 0);
+    nint i = sort.Search(x.sa.len(), [GoFunc("(*Index).lookupAll.func1")] (nint iΔ1) => bytes.Compare(Ꮡx.Value.at(iΔ1), sʗ1) >= 0);
     // starting at i, find the first index at which s is not a prefix
+    var evalᴛ1 = x.sa.len();
     var sʗ2 = s;
-    nint j = i + sort.Search(x.sa.len() - i, (nint jΔ1) => !bytes.HasPrefix(Ꮡx.Value.at(jΔ1 + i), sʗ2));
+    var evalᴛ2 = sort.Search(evalᴛ1 - i, [GoFunc("(*Index).lookupAll.func2")] (nint jΔ1) => !bytes.HasPrefix(Ꮡx.Value.at(jΔ1 + i), sʗ2));
+    nint j = i + evalᴛ2;
     return x.sa.Δslice(i, j);
 }
 
@@ -269,10 +272,10 @@ internal static ints lookupAll(this ж<Index> Ꮡx, slice<byte> s) {
 // The result is nil if s is empty, s is not found, or n == 0.
 // Lookup time is O(log(N)*len(s) + len(result)) where N is the
 // size of the indexed data.
-public static slice<nint> /*result*/ Lookup(this ж<Index> Ꮡx, slice<byte> s, nint n) {
+internal static slice<nint> /*result*/ Lookup⁔(/*this*/ ж<Index> Ꮡx, slice<byte> s, nint n) {
     slice<nint> result = default;
 
-    if (builtin.len(s) > 0 && n != 0) {
+    if (len(s) > 0 && n != 0) {
         var matches = Ꮡx.lookupAll(s);
         nint count = matches.len();
         if (n < 0 || count < n) {
@@ -282,11 +285,11 @@ public static slice<nint> /*result*/ Lookup(this ж<Index> Ꮡx, slice<byte> s, 
         if (n > 0) {
             result = new slice<nint>(n);
             if (matches.int32 != nil) {
-                foreach (var i in range(builtin.len(result))) {
+                foreach (var i in range(len(result))) {
                     result[i] = (nint)matches.int32[i];
                 }
             } else {
-                foreach (var i in range(builtin.len(result))) {
+                foreach (var i in range(len(result))) {
                     result[i] = (nint)matches.int64[i];
                 }
             }
@@ -301,7 +304,7 @@ public static slice<nint> /*result*/ Lookup(this ж<Index> Ꮡx, slice<byte> s, 
 // in successive order. Otherwise, at most n matches are returned and
 // they may not be successive. The result is nil if there are no matches,
 // or if n == 0.
-public static slice<slice<nint>> /*result*/ FindAllIndex(this ж<Index> Ꮡx, ж<regexp.Regexp> Ꮡr, nint n) {
+internal static slice<slice<nint>> /*result*/ FindAllIndex⁔(/*this*/ ж<Index> Ꮡx, ж<regexp.Regexp> Ꮡr, nint n) {
     slice<slice<nint>> result = default;
     ref var x = ref Ꮡx.DerefOrNull();
     ref var r = ref Ꮡr.DerefOrNull();
@@ -325,15 +328,15 @@ public static slice<slice<nint>> /*result*/ FindAllIndex(this ж<Index> Ꮡx, ж
         // increased value n1, but only if Lookup returned all the requested
         // indices in the first place (if it returned fewer than that then
         // there cannot be more).
-        for (nint n1 = n; ; n1 += 2 * (n - builtin.len(result))) {
+        for (nint n1 = n; ; n1 += 2 * (n - len(result))) {
             /* overflow ok */
             var indices = Ꮡx.Lookup(lit, n1);
-            if (builtin.len(indices) == 0) {
+            if (len(indices) == 0) {
                 return result;
             }
             slices.Sort<slice<nint>, nint>(indices);
-            var pairs = new slice<nint>(2 * builtin.len(indices));
-            result = new slice<slice<nint>>(builtin.len(indices));
+            var pairs = new slice<nint>(2 * len(indices));
+            result = new slice<slice<nint>>(len(indices));
             nint count = 0;
             nint prev = 0;
             foreach (var (_, i) in range(indices)) {
@@ -344,20 +347,20 @@ public static slice<slice<nint>> /*result*/ FindAllIndex(this ж<Index> Ꮡx, ж
                 if (prev <= i) {
                     nint j = 2 * count;
                     pairs[j + 0] = i;
-                    pairs[j + 1] = i + builtin.len(lit);
+                    pairs[j + 1] = i + len(lit);
                     result[count] = pairs.slice(j, j + 2);
                     count++;
-                    prev = i + builtin.len(lit);
+                    prev = i + len(lit);
                 }
             }
             result = result.slice(0, count);
-            if (builtin.len(result) >= n || builtin.len(indices) != n1) {
+            if (len(result) >= n || len(indices) != n1) {
                 // found all matches or there's no chance to find more
                 // (n and n1 can be negative)
                 break;
             }
         }
-        if (builtin.len(result) == 0) {
+        if (len(result) == 0) {
             result = default;
         }
         return result;
@@ -370,17 +373,17 @@ public static slice<slice<nint>> /*result*/ FindAllIndex(this ж<Index> Ꮡx, ж
     Ꮡr = regexp.MustCompile("^"u8 + r.String()); r = ref Ꮡr.DerefOrNull(); // compiles because r compiled
 
     // same comment about Lookup applies here as in the loop above
-    for (nint n1 = n; ; n1 += 2 * (n - builtin.len(result))) {
+    for (nint n1 = n; ; n1 += 2 * (n - len(result))) {
         /* overflow ok */
         var indices = Ꮡx.Lookup(lit, n1);
-        if (builtin.len(indices) == 0) {
+        if (len(indices) == 0) {
             return result;
         }
         slices.Sort<slice<nint>, nint>(indices);
         result = result[0..0];
         nint prev = 0;
         foreach (var (_, i) in range(indices)) {
-            if (builtin.len(result) == n) {
+            if (len(result) == n) {
                 break;
             }
             var m = Ꮡr.FindIndex(x.data.slice(i)); // anchored search - will not run off
@@ -392,13 +395,13 @@ public static slice<slice<nint>> /*result*/ FindAllIndex(this ж<Index> Ꮡx, ж
                 prev = m[1];
             }
         }
-        if (builtin.len(result) >= n || builtin.len(indices) != n1) {
+        if (len(result) >= n || len(indices) != n1) {
             // found all matches or there's no chance to find more
             // (n and n1 can be negative)
             break;
         }
     }
-    if (builtin.len(result) == 0) {
+    if (len(result) == 0) {
         result = default;
     }
     return result;

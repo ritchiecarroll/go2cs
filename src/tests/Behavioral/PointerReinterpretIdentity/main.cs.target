@@ -34,17 +34,17 @@ internal static void write(this ж<builder> Ꮡb, @string s) {
 
 internal static @string String(this ref builder b) { return (@string)b.buf; }
 
-internal static void Main() {
+internal static void main() {
     ref var b = ref heap(new builder(), out var Ꮡb);
     Ꮡb.write("hello");
     Ꮡb.write(", ");
     Ꮡb.write("world");
     fmt.Println(b.String());
 
-    func(() => {
+    func([GoFunc("main.func1")] () => {
         GoFrame ᒐ = default;
         try {
-            defer(() => {
+            defer([GoFunc("main.func1.1")] () => {
                 var r = recover(); if (r != nil) {
                     fmt.Println("caught:", r);
                 }

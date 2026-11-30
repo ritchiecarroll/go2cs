@@ -43,7 +43,7 @@ internal static array<byte> roundTrip(/*[10]*/ array<byte> a) {
     return a.Clone();
 }
 
-internal static void Main() {
+internal static void main() {
     array<byte> localArr = new(100); /* globalLen */
     localArr[0] = 1;
     localArr[globalLen - 1] = 2;
@@ -95,7 +95,7 @@ internal static void Main() {
     var got = roundTrip(arg);
     fmt.Println("param", len(got), got[0]);
 
-    ref var lit = ref heap<array<byte>>(new byte[]{1, 2}.array(10), out var Ꮡlit);
+    ref var lit = ref heap<array<byte>>(array<byte>(10, [1, 2]), out var Ꮡlit);
     fmt.Println("composite", len(lit), lit[0], lit[9]);
 
     ж<array<byte>> ptr = Ꮡlit;

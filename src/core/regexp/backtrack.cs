@@ -77,7 +77,7 @@ internal static bool shouldBacktrack(ref syntax.Prog prog) {
 // reset resets the state of the backtracker.
 // end is the end position in the input.
 // ncap is the number of captures.
-internal static void reset(this ref bitState b, ж<syntax.Prog> Ꮡprog, nint end, nint ncap) {
+internal static void reset⁔(/*this*/ ref bitState b, ж<syntax.Prog> Ꮡprog, nint end, nint ncap) {
     ref var prog = ref Ꮡprog.DerefOrNull();
 
     b.end = end;
@@ -93,7 +93,7 @@ internal static void reset(this ref bitState b, ж<syntax.Prog> Ꮡprog, nint en
         b.visited = new slice<uint32>(visitedSize, maxBacktrackVector / visitedBits);
     } else {
         b.visited = b.visited.slice(0, visitedSize);
-        builtin.clear(b.visited); // set to 0
+        clear(b.visited); // set to 0
     }
 
     if (cap(b.cap) < ncap) {
@@ -117,7 +117,7 @@ internal static void reset(this ref bitState b, ж<syntax.Prog> Ꮡprog, nint en
 
 // shouldVisit reports whether the combination of (pc, pos) has not
 // been visited yet.
-internal static bool shouldVisit(this ref bitState b, uint32 pc, nint pos) {
+internal static bool shouldVisit⁔(/*this*/ ref bitState b, uint32 pc, nint pos) {
     nuint n = (nuint)((nint)pc * (b.end + 1) + pos);
     if ((b.visited[n / (nuint)visitedBits] & ((uint32)1 << (int)(n & (nuint)(visitedBits - 1)))) != 0) {
         return false;
@@ -128,7 +128,7 @@ internal static bool shouldVisit(this ref bitState b, uint32 pc, nint pos) {
 
 // push pushes (pc, pos, arg) onto the job stack if it should be
 // visited.
-internal static void push(this ref bitState b, ж<Regexp> Ꮡre, uint32 pc, nint pos, bool arg) {
+internal static void push⁔(/*this*/ ref bitState b, ж<Regexp> Ꮡre, uint32 pc, nint pos, bool arg) {
     ref var re = ref Ꮡre.DerefOrNull();
 
     // Only check shouldVisit when arg is false.
@@ -139,7 +139,7 @@ internal static void push(this ref bitState b, ж<Regexp> Ꮡre, uint32 pc, nint
 }
 
 // tryBacktrack runs a backtracking search starting at pos.
-internal static bool tryBacktrack(this ж<Regexp> Ꮡre, ж<bitState> Ꮡb, input i, uint32 pc, nint pos) {
+internal static bool tryBacktrack⁔(/*this*/ ж<Regexp> Ꮡre, ж<bitState> Ꮡb, input i, uint32 pc, nint pos) {
     ref var re = ref Ꮡre.DerefOrNull();
     ref var b = ref Ꮡb.DerefOrNull();
 
@@ -323,7 +323,7 @@ Skip:
 }
 
 // backtrack runs a backtracking search of prog on the input starting at pos.
-internal static slice<nint> backtrack(this ж<Regexp> Ꮡre, slice<byte> ib, @string @is, nint pos, nint ncap, slice<nint> dstCap) {
+internal static slice<nint> backtrack⁔(/*this*/ ж<Regexp> Ꮡre, slice<byte> ib, @string @is, nint pos, nint ncap, slice<nint> dstCap) {
     ref var re = ref Ꮡre.DerefOrNull();
 
     var startCond = re.cond;

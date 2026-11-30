@@ -23,7 +23,7 @@ internal static readonly object processingNodesˢ = (@string)"Processing nodes:"
 internal static readonly object initializationOrderˢ = (@string)"Initialization order:"u8;
 
 // initOrder computes the Info.InitOrder for package variables.
-internal static void initOrder(this ж<Checker> Ꮡcheck) {
+internal static void initOrder⁔(/*this*/ ж<Checker> Ꮡcheck) {
     ref var check = ref Ꮡcheck.DerefOrNull();
 
     // An InitOrder may already have been computed if a package is
@@ -157,7 +157,7 @@ internal static slice<Object> findPath(map<Object, ж<declInfo>> objMap, Object 
         deps = append(deps, d);
     }
     var depsʗ1 = deps;
-    sort.Slice(deps, (nint i, nint j) => depsʗ1[i].order() < depsʗ1[j].order());
+    sort.Slice(deps, [GoFunc("findPath.func1")] (nint i, nint j) => depsʗ1[i].order() < depsʗ1[j].order());
 
     foreach (var (_, d) in range(deps)) {
         if (AreEqual(d, to)) {
@@ -172,7 +172,7 @@ internal static slice<Object> findPath(map<Object, ж<declInfo>> objMap, Object 
 }
 
 // reportCycle reports an error for the given cycle.
-internal static void reportCycle(this ж<Checker> Ꮡcheck, slice<Object> cycle) {
+internal static void reportCycle⁔(/*this*/ ж<Checker> Ꮡcheck, slice<Object> cycle) {
     var obj = cycle[0];
 
     // report a more concise error for self references
@@ -218,13 +218,13 @@ partial struct graphNode {
 
 // cost returns the cost of removing this node, which involves copying each
 // predecessor to each successor (and vice-versa).
-internal static nint cost(this ref graphNode n) {
+internal static nint cost⁔(/*this*/ ref graphNode n) {
     return len(n.pred) * len(n.succ);
 }
 
 partial struct nodeSet /*map[ж<graphNode>, bool]*/;
 
-internal static void add(this ref nodeSet s, ж<graphNode> p) {
+internal static void add⁔(/*this*/ ref nodeSet s, ж<graphNode> p) {
     if (s == nil) {
         s = new nodeSet(0);
     }
@@ -281,7 +281,7 @@ internal static slice<ж<graphNode>> dependencyGraph(map<Object, ж<declInfo>> o
     // throughout the function graph, the cost of removing a function at
     // position X is proportional to cost * (len(funcG)-X). Therefore, we should
     // remove high-cost functions last.
-    slices.SortFunc(funcG, (ж<graphNode> a, ж<graphNode> b) => cmp_package.Compare(a.cost(), b.cost()));
+    slices.SortFunc(funcG, [GoFunc("dependencyGraph.func1")] (ж<graphNode> a, ж<graphNode> b) => cmp.Compare(a.cost(), b.cost()));
     foreach (var (_, n) in range(funcG)) {
         // connect each predecessor p of n with each successor s
         // and drop the function node (don't collect it in G)
@@ -321,15 +321,15 @@ internal static slice<ж<graphNode>> dependencyGraph(map<Object, ж<declInfo>> o
 // a nodeQueue may be used as a priority queue.
 partial struct nodeQueue /*[]ж<graphNode>*/;
 
-internal static nint Len(this nodeQueue a) { return len(a); }
+internal static nint Len⁔(/*this*/ nodeQueue a) { return len(a); }
 
-internal static void Swap(this nodeQueue a, nint i, nint j) {
+internal static void Swap⁔(/*this*/ nodeQueue a, nint i, nint j) {
     var (x, y) = (a[i], a[j]);
     (a[i], a[j]) = (y, x);
     (x.index, y.index) = (j, i);
 }
 
-internal static bool Less(this nodeQueue a, nint i, nint j) {
+internal static bool Less⁔(/*this*/ nodeQueue a, nint i, nint j) {
     var (x, y) = (a[i], a[j]);
 
     // Prioritize all constants before non-constants. See go.dev/issue/66575/.
@@ -344,11 +344,11 @@ internal static bool Less(this nodeQueue a, nint i, nint j) {
     return x.ndeps < y.ndeps || x.ndeps == y.ndeps && x.obj.order() < y.obj.order();
 }
 
-internal static void Push(this ref nodeQueue a, any x) {
+internal static void Push⁔(/*this*/ ref nodeQueue a, any x) {
     throw panic("unreachable");
 }
 
-internal static any Pop(this ref nodeQueue a) {
+internal static any Pop⁔(/*this*/ ref nodeQueue a) {
     nint n = len(a);
     var x = (a)[n - 1];
     x.index = -1; // for safety

@@ -23,12 +23,13 @@ internal static void produce(nint id, channel/*<-*/<nint> @out) {
 
 internal static nint square(nint n) { return n * n; }
 
-internal static partial void Main() {
+internal static partial void main() {
     var deep = new channel<nint>(0);
 
     var deepʗ1 = deep;
-    goǃ(() => {
-        deepʗ1.ᐸꟷ(depthOf(depth, new nint[]{}.array(4)));
+    goǃ([GoFunc("main.func1")] () => {
+        var evalᴛ1 = depthOf(depth, new nint[]{}.array(4));
+        deepʗ1.ᐸꟷ(evalᴛ1);
     });
 
     fmt.Println("deep recursion levels:", ᐸꟷ(deep));

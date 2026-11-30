@@ -37,9 +37,9 @@ private static readonly @string _KeyUsage_name_6ᵇ = "encipherOnly"u8;
 internal static ref readonly @string _KeyUsage_name_7 => ref _KeyUsage_name_7ᵇ;
 private static readonly @string _KeyUsage_name_7ᵇ = "decipherOnly"u8;
 
-internal static array<uint8> _KeyUsage_index_0 = new uint8[]{0, 16, 33}.array();
+internal static array<uint8> _KeyUsage_index_0 = array<uint8>([0, 16, 33]);
 
-public static @string String(this KeyUsage i) {
+internal static @string String⁔(/*this*/ KeyUsage i) {
     switch (ᐧ) {
     case {} when 1 <= i && i <= 2: {
         i -= 1;
@@ -93,11 +93,11 @@ internal static void _ᴛ3() {
 internal static ref readonly @string _ExtKeyUsage_name => ref _ExtKeyUsage_nameᵇ;
 private static readonly @string _ExtKeyUsage_nameᵇ = "anyExtendedKeyUsageserverAuthclientAuthcodeSigningemailProtectionipsecEndSystemipsecTunnelipsecUsertimeStampingOCSPSigningmsSGCnsSGCmsCodeCommsKernelCode"u8;
 
-internal static array<uint8> _ExtKeyUsage_index = new uint8[]{0, 19, 29, 39, 50, 65, 79, 90, 99, 111, 122, 127, 132, 141, 153}.array();
+internal static array<uint8> _ExtKeyUsage_index = array<uint8>([0, 19, 29, 39, 50, 65, 79, 90, 99, 111, 122, 127, 132, 141, 153]);
 
-public static @string String(this ExtKeyUsage i) {
+internal static @string String⁔(/*this*/ ExtKeyUsage i) {
     nint idx = (nint)i - 0;
-    if (i < 0 || idx >= builtin.len(_ExtKeyUsage_index) - 1) {
+    if (i < 0 || idx >= len(_ExtKeyUsage_index) - 1) {
         return "ExtKeyUsage("u8 + strconv.FormatInt((int64)i, 10) + ")"u8;
     }
     return _ExtKeyUsage_name.slice(_ExtKeyUsage_index[idx], _ExtKeyUsage_index[idx + 1]);

@@ -7,7 +7,7 @@ using errors = errors_package;
 using strconv = @internal.strconv_package;
 using Δsync = sync_package;
 using time = time_package;
-// blank import: unsafe_package (side effects only; no using emitted — a `using _` alias hijacks C# discards)
+// import _ "unsafe" (nothing to initialize)
 using @internal;
 
 partial class net_package {
@@ -51,7 +51,7 @@ internal static slice<@string> flagNames = [
     "running"
 ];
 
-public static @string String(this Flags f) {
+internal static @string String⁔(/*this*/ Flags f) {
     @string s = ""u8;
     foreach (var (i, name) in range(flagNames)) {
         if ((Flags)(f & ((Flags)((nuint)1 << (int)((nuint)i)))) != 0) {
@@ -69,7 +69,7 @@ public static @string String(this Flags f) {
 
 // Addrs returns a list of unicast interface addresses for a specific
 // interface.
-public static (slice<ΔAddr>, error) Addrs(this ж<Interface> Ꮡifi) {
+internal static (slice<Addr>, error) Addrs⁔(/*this*/ ж<Interface> Ꮡifi) {
     if (Ꮡifi == nil) {
         return (default, new OpErrorжerror(Ꮡ(new OpError(Op: "route", Net: "ip+net", Source: default, Addr: default, Err: errInvalidInterface))));
     }
@@ -82,7 +82,7 @@ public static (slice<ΔAddr>, error) Addrs(this ж<Interface> Ꮡifi) {
 
 // MulticastAddrs returns a list of multicast, joined group addresses
 // for a specific interface.
-public static (slice<ΔAddr>, error) MulticastAddrs(this ж<Interface> Ꮡifi) {
+internal static (slice<Addr>, error) MulticastAddrs⁔(/*this*/ ж<Interface> Ꮡifi) {
     if (Ꮡifi == nil) {
         return (default, new OpErrorжerror(Ꮡ(new OpError(Op: "route", Net: "ip+net", Source: default, Addr: default, Err: errInvalidInterface))));
     }
@@ -110,7 +110,7 @@ public static (slice<Interface>, error) Interfaces() {
 //
 // The returned list does not identify the associated interface; use
 // Interfaces and [Interface.Addrs] for more detail.
-public static (slice<ΔAddr>, error) InterfaceAddrs() {
+public static (slice<Addr>, error) InterfaceAddrs() {
     var (ifat, err) = interfaceAddrTable(nil);
     if (err != nil) {
         err = new OpErrorжerror(Ꮡ(new OpError(Op: "route", Net: "ip+net", Source: default, Addr: default, Err: err)));
@@ -195,7 +195,7 @@ internal static ref ipv6ZoneCache zoneCache => ref ((StaticBox<ipv6ZoneCache>)�
 // update refreshes the network interface information if the cache was last
 // updated more than 1 minute ago, or if force is set. It reports whether the
 // cache was updated.
-internal static bool /*updated*/ update(this ж<ipv6ZoneCache> Ꮡzc, slice<Interface> ift, bool force) {
+internal static bool /*updated*/ update⁔(/*this*/ ж<ipv6ZoneCache> Ꮡzc, slice<Interface> ift, bool force) {
     bool updated = default;
     GoFrame ᒐ = default;
     try {
@@ -231,7 +231,7 @@ internal static bool /*updated*/ update(this ж<ipv6ZoneCache> Ꮡzc, slice<Inte
     ᒐdone: return updated;
 }
 
-internal static @string name(this ref ipv6ZoneCache zc, nint index) {
+internal static @string name⁔(/*this*/ ref ipv6ZoneCache zc, nint index) {
     if (index == 0) {
         return ""u8;
     }
@@ -251,7 +251,7 @@ internal static @string name(this ref ipv6ZoneCache zc, nint index) {
     return name;
 }
 
-internal static nint index(this ref ipv6ZoneCache zc, @string name) {
+internal static nint index⁔(/*this*/ ref ipv6ZoneCache zc, @string name) {
     if (name == ""u8) {
         return 0;
     }

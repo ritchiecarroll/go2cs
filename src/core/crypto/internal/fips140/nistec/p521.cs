@@ -34,7 +34,7 @@ public static ж<P521Point> NewP521Point() {
 }
 
 // SetGenerator sets p to the canonical generator and returns p.
-public static ж<P521Point> SetGenerator(this ж<P521Point> Ꮡp) {
+internal static ж<P521Point> SetGenerator⁔(/*this*/ ж<P521Point> Ꮡp) {
     ref var p = ref Ꮡp.DerefOrNull();
 
     p.x.SetBytes([0x0, 0xc6, 0x85, 0x8e, 0x6, 0xb7, 0x4, 0x4, 0xe9, 0xcd, 0x9e, 0x3e, 0xcb, 0x66, 0x23, 0x95, 0xb4, 0x42, 0x9c, 0x64, 0x81, 0x39, 0x5, 0x3f, 0xb5, 0x21, 0xf8, 0x28, 0xaf, 0x60, 0x6b, 0x4d, 0x3d, 0xba, 0xa1, 0x4b, 0x5e, 0x77, 0xef, 0xe7, 0x59, 0x28, 0xfe, 0x1d, 0xc1, 0x27, 0xa2, 0xff, 0xa8, 0xde, 0x33, 0x48, 0xb3, 0xc1, 0x85, 0x6a, 0x42, 0x9b, 0xf9, 0x7e, 0x7e, 0x31, 0xc2, 0xe5, 0xbd, 0x66]);
@@ -44,7 +44,7 @@ public static ж<P521Point> SetGenerator(this ж<P521Point> Ꮡp) {
 }
 
 // Set sets p = q and returns p.
-public static ж<P521Point> Set(this ж<P521Point> Ꮡp, ж<P521Point> Ꮡq) {
+internal static ж<P521Point> Set⁔(/*this*/ ж<P521Point> Ꮡp, ж<P521Point> Ꮡq) {
     ref var p = ref Ꮡp.DerefOrNull();
     ref var q = ref Ꮡq.DerefOrNull();
 
@@ -64,7 +64,7 @@ private static readonly @string invalidP521PointEncodingˢᵇ = "invalid P521 po
 // b, as specified in SEC 1, Version 2.0, Section 2.3.4. If the point is not on
 // the curve, it returns nil and an error, and the receiver is unchanged.
 // Otherwise, it returns p.
-public static (ж<P521Point>, error) SetBytes(this ж<P521Point> Ꮡp, slice<byte> b) {
+internal static (ж<P521Point>, error) SetBytes⁔(/*this*/ ж<P521Point> Ꮡp, slice<byte> b) {
     ref var p = ref Ꮡp.DerefOrNull();
 
     switch (ᐧ) {
@@ -125,7 +125,7 @@ internal static readonly ж<sync.Once> Ꮡ_p521BOnce = new StaticBox<sync.Once>(
 internal static ref sync.Once _p521BOnce => ref ((StaticBox<sync.Once>)Ꮡ_p521BOnce).ValueSlot;
 
 internal static ж<fiat.P521Element> p521B() {
-    Ꮡ_p521BOnce.Do(() => {
+    Ꮡ_p521BOnce.Do([GoFunc("p521B.func1")] () => {
         (_p521B, _) = @new<fiat.P521Element>().SetBytes([0x0, 0x51, 0x95, 0x3e, 0xb9, 0x61, 0x8e, 0x1c, 0x9a, 0x1f, 0x92, 0x9a, 0x21, 0xa0, 0xb6, 0x85, 0x40, 0xee, 0xa2, 0xda, 0x72, 0x5b, 0x99, 0xb3, 0x15, 0xf3, 0xb8, 0xb4, 0x89, 0x91, 0x8e, 0xf1, 0x9, 0xe1, 0x56, 0x19, 0x39, 0x51, 0xec, 0x7e, 0x93, 0x7b, 0x16, 0x52, 0xc0, 0xbd, 0x3b, 0xb1, 0xbf, 0x7, 0x35, 0x73, 0xdf, 0x88, 0x3d, 0x2c, 0x34, 0xf1, 0xef, 0x45, 0x1f, 0xd4, 0x6b, 0x50, 0x3f, 0x0]);
     });
     return _p521B;
@@ -160,14 +160,14 @@ internal static error p521CheckOnCurve(ж<fiat.P521Element> x, ж<fiat.P521Eleme
 // Bytes returns the uncompressed or infinity encoding of p, as specified in
 // SEC 1, Version 2.0, Section 2.3.3. Note that the encoding of the point at
 // infinity is shorter than all other encodings.
-public static slice<byte> Bytes(this ref P521Point p) {
+internal static slice<byte> Bytes⁔(/*this*/ ref P521Point p) {
     // This function is outlined to make the allocations inline in the caller
     // rather than happen on the heap.
     ref var @out = ref heap(new array<byte>(133), out var Ꮡout);
     return p.bytes(Ꮡout);
 }
 
-internal static slice<byte> bytes(this ref P521Point p, /*[133]*/ ж<array<byte>> Ꮡout) {
+internal static slice<byte> bytes⁔(/*this*/ ref P521Point p, /*[133]*/ ж<array<byte>> Ꮡout) {
     ref var @out = ref Ꮡout.DerefOrNull();
 
     if (p.z.IsZero() == 1) {
@@ -186,7 +186,7 @@ internal static slice<byte> bytes(this ref P521Point p, /*[133]*/ ж<array<byte>
 
 // BytesX returns the encoding of the x-coordinate of p, as specified in SEC 1,
 // Version 2.0, Section 2.3.5, or an error if p is the point at infinity.
-public static (slice<byte>, error) BytesX(this ref P521Point p) {
+internal static (slice<byte>, error) BytesX⁔(/*this*/ ref P521Point p) {
     // This function is outlined to make the allocations inline in the caller
     // rather than happen on the heap.
     ref var @out = ref heap(new array<byte>(66), out var Ꮡout);
@@ -197,7 +197,7 @@ public static (slice<byte>, error) BytesX(this ref P521Point p) {
 internal static ref readonly @string p521PointIsThePointAtˢ => ref p521PointIsThePointAtˢᵇ;
 private static readonly @string p521PointIsThePointAtˢᵇ = "P521 point is the point at infinity"u8;
 
-internal static (slice<byte>, error) bytesX(this ref P521Point p, /*[66]*/ ж<array<byte>> Ꮡout) {
+internal static (slice<byte>, error) bytesX⁔(/*this*/ ref P521Point p, /*[66]*/ ж<array<byte>> Ꮡout) {
     ref var @out = ref Ꮡout.DerefOrNull();
 
     if (p.z.IsZero() == 1) {
@@ -213,14 +213,14 @@ internal static (slice<byte>, error) bytesX(this ref P521Point p, /*[66]*/ ж<ar
 // BytesCompressed returns the compressed or infinity encoding of p, as
 // specified in SEC 1, Version 2.0, Section 2.3.3. Note that the encoding of the
 // point at infinity is shorter than all other encodings.
-public static slice<byte> BytesCompressed(this ref P521Point p) {
+internal static slice<byte> BytesCompressed⁔(/*this*/ ref P521Point p) {
     // This function is outlined to make the allocations inline in the caller
     // rather than happen on the heap.
     ref var @out = ref heap(new array<byte>(67), out var Ꮡout);
     return p.bytesCompressed(Ꮡout);
 }
 
-internal static slice<byte> bytesCompressed(this ref P521Point p, /*[67]*/ ж<array<byte>> Ꮡout) {
+internal static slice<byte> bytesCompressed⁔(/*this*/ ref P521Point p, /*[67]*/ ж<array<byte>> Ꮡout) {
     ref var @out = ref Ꮡout.DerefOrNull();
 
     if (p.z.IsZero() == 1) {
@@ -234,13 +234,14 @@ internal static slice<byte> bytesCompressed(this ref P521Point p, /*[67]*/ ж<ar
     // Encode the sign of the y coordinate (indicated by the least significant
     // bit) as the encoding type (2 or 3).
     var buf = append(@out[..0], (byte)2);
-    buf[0] |= (byte)((byte)(y.Bytes()[p521ElementLength - 1] & 1));
+    var evalᴛ1 = y.Bytes();
+    buf[0] |= (byte)((byte)(evalᴛ1[p521ElementLength - 1] & 1));
     buf = appendꓸꓸꓸ(buf, x.Bytes());
     return buf;
 }
 
 // Add sets q = p1 + p2, and returns q. The points may overlap.
-public static ж<P521Point> Add(this ж<P521Point> Ꮡq, ж<P521Point> Ꮡp1, ж<P521Point> Ꮡp2) {
+internal static ж<P521Point> Add⁔(/*this*/ ж<P521Point> Ꮡq, ж<P521Point> Ꮡp1, ж<P521Point> Ꮡp2) {
     ref var q = ref Ꮡq.DerefOrNull();
     ref var p1 = ref Ꮡp1.DerefOrNull();
     ref var p2 = ref Ꮡp2.DerefOrNull();
@@ -299,7 +300,7 @@ public static ж<P521Point> Add(this ж<P521Point> Ꮡq, ж<P521Point> Ꮡp1, ж
 }
 
 // Double sets q = p + p, and returns q. The points may overlap.
-public static ж<P521Point> Double(this ж<P521Point> Ꮡq, ж<P521Point> Ꮡp) {
+internal static ж<P521Point> Double⁔(/*this*/ ж<P521Point> Ꮡq, ж<P521Point> Ꮡp) {
     ref var q = ref Ꮡq.DerefOrNull();
     ref var p = ref Ꮡp.DerefOrNull();
 
@@ -348,7 +349,7 @@ public static ж<P521Point> Double(this ж<P521Point> Ꮡq, ж<P521Point> Ꮡp) 
 }
 
 // Select sets q to p1 if cond == 1, and to p2 if cond == 0.
-public static ж<P521Point> Select(this ж<P521Point> Ꮡq, ж<P521Point> Ꮡp1, ж<P521Point> Ꮡp2, nint cond) {
+internal static ж<P521Point> Select⁔(/*this*/ ж<P521Point> Ꮡq, ж<P521Point> Ꮡp1, ж<P521Point> Ꮡp2, nint cond) {
     ref var q = ref Ꮡq.DerefOrNull();
     ref var p1 = ref Ꮡp1.DerefOrNull();
     ref var p2 = ref Ꮡp2.DerefOrNull();
@@ -366,7 +367,7 @@ partial struct p521Table /*[15]ж<P521Point>*/;
 
 // Select selects the n-th multiple of the table base point into p. It works in
 // constant time by iterating over every entry of the table. n must be in [0, 15].
-internal static void Select(this ref p521Table table, ж<P521Point> p, uint8 n) {
+internal static void Select⁔(/*this*/ ref p521Table table, ж<P521Point> p, uint8 n) {
     if (n >= 16) {
         throw panic("nistec: internal error: p521Table called with out-of-bounds value");
     }
@@ -378,7 +379,7 @@ internal static void Select(this ref p521Table table, ж<P521Point> p, uint8 n) 
 }
 
 // ScalarMult sets p = scalar * q, and returns p.
-public static (ж<P521Point>, error) ScalarMult(this ж<P521Point> Ꮡp, ж<P521Point> q, slice<byte> scalar) {
+internal static (ж<P521Point>, error) ScalarMult⁔(/*this*/ ж<P521Point> Ꮡp, ж<P521Point> q, slice<byte> scalar) {
     // Compute a p521Table for the base point q. The explicit NewP521Point
     // calls get inlined, letting the allocations live on the stack.
     p521Table table = new p521Table(new ж<P521Point>[]{NewP521Point(), NewP521Point(), NewP521Point(),
@@ -429,14 +430,18 @@ internal static ref sync.Once p521GeneratorTableOnce => ref ((StaticBox<sync.Onc
 // generatorTable returns a sequence of p521Tables. The first table contains
 // multiples of G. Each successive table is the previous table doubled four
 // times.
-internal static ж<array<p521Table>> generatorTable(this ref P521Point p) {
-    Ꮡp521GeneratorTableOnce.Do(() => {
+internal static ж<array<p521Table>> generatorTable⁔(/*this*/ ref P521Point p) {
+    Ꮡp521GeneratorTableOnce.Do([GoFunc("(*P521Point).generatorTable.func1")] () => {
         p521GeneratorTable = Ꮡ(new array<p521Table>(132));
         var @base = NewP521Point().SetGenerator();
         for (nint i = 0; i < (nint)(p521ElementLength * 2); i++) {
-            p521GeneratorTable.Value[i][0] = NewP521Point().Set(@base);
+            var evalᴛ1 = NewP521Point();
+            var evalᴛ2 = evalᴛ1.Set(@base);
+            p521GeneratorTable.Value[i][0] = evalᴛ2;
             for (nint j = 1; j < 15; j++) {
-                p521GeneratorTable.Value[i][j] = NewP521Point().Add(p521GeneratorTable.Value[i][j - 1], @base);
+                var evalᴛ3 = NewP521Point();
+                var evalᴛ4 = evalᴛ3.Add(p521GeneratorTable.Value[i][j - 1], @base);
+                p521GeneratorTable.Value[i][j] = evalᴛ4;
             }
             @base.Double(@base);
             @base.Double(@base);
@@ -449,7 +454,7 @@ internal static ж<array<p521Table>> generatorTable(this ref P521Point p) {
 
 // ScalarBaseMult sets p = scalar * B, where B is the canonical generator, and
 // returns p.
-public static (ж<P521Point>, error) ScalarBaseMult(this ж<P521Point> Ꮡp, slice<byte> scalar) {
+internal static (ж<P521Point>, error) ScalarBaseMult⁔(/*this*/ ж<P521Point> Ꮡp, slice<byte> scalar) {
     ref var p = ref Ꮡp.DerefOrNull();
 
     if (len(scalar) != p521ElementLength) {

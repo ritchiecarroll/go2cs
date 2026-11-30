@@ -52,7 +52,7 @@ internal static @string debugCallCheck(uintptr pc) {
     // Switch to the system stack to avoid overflowing the user
     // stack.
     @string ret = default;
-    systemstack(() => {
+    systemstack([GoFunc("debugCallCheck.func1")] () => {
         var f = findfunc(pc);
         if (!f.valid()) {
             ret = debugCallUnknownFunc;
@@ -61,9 +61,8 @@ internal static @string debugCallCheck(uintptr pc) {
 
         @string name = funcname(f);
 
-        var exprᴛ1 = name;
         switch (ᐧ) {
-        case {} when exprᴛ1 == "debugCall32"u8 || exprᴛ1 == "debugCall64"u8 || exprᴛ1 == "debugCall128"u8 || exprᴛ1 == "debugCall256"u8 || exprᴛ1 == "debugCall512"u8 || exprᴛ1 == "debugCall1024"u8 || exprᴛ1 == "debugCall2048"u8 || exprᴛ1 == "debugCall4096"u8 || exprᴛ1 == "debugCall8192"u8 || exprᴛ1 == "debugCall16384"u8 || exprᴛ1 == "debugCall32768"u8 || exprᴛ1 == "debugCall65536"u8: {
+        case {} when name == "debugCall32"u8 || name == "debugCall64"u8 || name == "debugCall128"u8 || name == "debugCall256"u8 || name == "debugCall512"u8 || name == "debugCall1024"u8 || name == "debugCall2048"u8 || name == "debugCall4096"u8 || name == "debugCall8192"u8 || name == "debugCall16384"u8 || name == "debugCall32768"u8 || name == "debugCall65536"u8: {
             // These functions are allowed so that the debugger can initiate multiple function calls.
             // See: https://golang.org/cl/161137/
             return;
@@ -80,7 +79,8 @@ internal static @string debugCallCheck(uintptr pc) {
         }
 
         // Check that this isn't an unsafe-point.
-        if (pc != f.entry()) {
+        var evalᴛ1 = f.entry();
+        if (pc != evalᴛ1) {
             pc--;
         }
         var up = pcdatavalue(f, abi.PCDATA_UnsafePoint, pc);
@@ -121,7 +121,7 @@ internal static void debugCallWrap(uintptr dispatch) {
     // Create a new goroutine to execute the call on. Run this on
     // the system stack to avoid growing our stack.
     var gpʗ1 = gp;
-    systemstack(() => {
+    systemstack([GoFunc("debugCallWrap.func1")] () => {
         // TODO(mknyszek): It would be nice to wrap these arguments in an allocated
         // closure and start the goroutine with that closure, but the compiler disallows
         // implicit closure allocation in the runtime.
@@ -162,22 +162,22 @@ internal static void debugCallWrap(uintptr dispatch) {
     });
 
     // Switch to the new goroutine.
-    mcall((ж<g> gpΔ1) => {
+    mcall([GoFunc("debugCallWrap.func2")] (ж<g> gpΔ1) => {
         // Get newg.
         var newg = (~gpΔ1).schedlink.ptr();
         gpΔ1.Value.schedlink = 0;
 
         // Park the calling goroutine.
-        var Δtrace = traceAcquire();
-        if (Δtrace.ok()) {
+        var trace = traceAcquire();
+        if (trace.ok()) {
             // Trace the event before the transition. It may take a
             // stack trace, but we won't own the stack after the
             // transition anymore.
-            Δtrace.GoPark(traceBlockDebugCall, 1);
+            trace.GoPark(traceBlockDebugCall, 1);
         }
         casGToWaiting(gpΔ1, _Grunning, waitReasonDebugCall);
-        if (Δtrace.ok()) {
-            traceRelease(Δtrace);
+        if (trace.ok()) {
+            traceRelease(trace);
         }
         dropg();
 
@@ -211,7 +211,7 @@ partial struct debugCallWrapArgs {
 // goroutine.
 internal static void debugCallWrap1() {
     var gp = getg();
-    var args = (ж<debugCallWrapArgs>)(uintptr)((~gp).param);
+    var args = @unsafe.Pointer.To<debugCallWrapArgs>((~gp).param);
     var (dispatch, callingG) = (args.dispatch, args.callingG);
     gp.Value.param = default;
 
@@ -220,7 +220,7 @@ internal static void debugCallWrap1() {
 
     // Resume the caller goroutine.
     getg().of(g.Ꮡschedlink).set(callingG);
-    mcall((ж<g> gpΔ1) => {
+    mcall([GoFunc("debugCallWrap1.func1")] (ж<g> gpΔ1) => {
         var callingGΔ1 = (~gpΔ1).schedlink.ptr();
         gpΔ1.Value.schedlink = 0;
 
@@ -234,27 +234,27 @@ internal static void debugCallWrap1() {
         // Switch back to the calling goroutine. At some point
         // the scheduler will schedule us again and we'll
         // finish exiting.
-        var Δtrace = traceAcquire();
-        if (Δtrace.ok()) {
+        var trace = traceAcquire();
+        if (trace.ok()) {
             // Trace the event before the transition. It may take a
             // stack trace, but we won't own the stack after the
             // transition anymore.
-            Δtrace.GoSched();
+            trace.GoSched();
         }
         casgstatus(gpΔ1, _Grunning, _Grunnable);
-        if (Δtrace.ok()) {
-            traceRelease(Δtrace);
+        if (trace.ok()) {
+            traceRelease(trace);
         }
         dropg();
         @lock(Ꮡsched.of(schedt.Ꮡlock));
         globrunqput(gpΔ1);
         unlock(Ꮡsched.of(schedt.Ꮡlock));
 
-        Δtrace = traceAcquire();
+        trace = traceAcquire();
         casgstatus(callingGΔ1, _Gwaiting, _Grunnable);
-        if (Δtrace.ok()) {
-            Δtrace.GoUnpark(callingGΔ1, 0);
-            traceRelease(Δtrace);
+        if (trace.ok()) {
+            trace.GoUnpark(callingGΔ1, 0);
+            traceRelease(trace);
         }
         execute(callingGΔ1, true);
     });
@@ -266,10 +266,10 @@ internal static void debugCallWrap2(uintptr dispatch) {
         // Call the dispatch function and trap panics.
         ref var dispatchF = ref heap<Action>(out var ᏑdispatchF);
         ref var dispatchFV = ref heap<funcval>(new funcval(dispatch), out var ᏑdispatchFV);
-        (Ꮡ(@unsafe.Pointer.OfFunc(dispatchF))).Value = (uintptr)noescape(@unsafe.Pointer.FromPinnedBox(ᏑdispatchFV));
+        dispatchF = @unsafe.Pointer.FuncOfWord<Action>(noescape(@unsafe.Pointer.FromPinnedBox(ᏑdispatchFV)));
 
         bool ok = default;
-        defer(() => {
+        defer([GoFunc("debugCallWrap2.func1")] () => {
             if (!ok) {
                 var err = recover();
                 debugCallPanicked(err);

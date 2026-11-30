@@ -37,13 +37,13 @@ partial struct serverHandshakeState {
     internal bool rsaDecryptOk;
     internal bool rsaSignOk;
     internal ж<SessionState> sessionState;
-    internal ΔfinishedHash finishedHash;
+    internal finishedHash finishedHash;
     internal slice<byte> masterSecret;
     internal ж<Certificate> cert;
 }
 
 // serverHandshake performs a TLS handshake as a server.
-internal static error serverHandshake(this ж<Conn> Ꮡc, context.Context ctx) {
+internal static error serverHandshake⁔(/*this*/ ж<Conn> Ꮡc, context.Context ctx) {
     ref var c = ref Ꮡc.DerefOrNull();
 
     var (clientHello, ech, err) = Ꮡc.readClientHello(ctx);
@@ -69,7 +69,7 @@ internal static error serverHandshake(this ж<Conn> Ꮡc, context.Context ctx) {
     return Ꮡhs.handshake();
 }
 
-internal static error handshake(this ж<serverHandshakeState> Ꮡhs) {
+internal static error handshake⁔(/*this*/ ж<serverHandshakeState> Ꮡhs) {
     ref var hs = ref Ꮡhs.DerefOrNull();
 
     var c = hs.c;
@@ -173,7 +173,7 @@ internal static ref readonly @string tlsEncryptedClientHelloˢ => ref tlsEncrypt
 private static readonly @string tlsEncryptedClientHelloˢᵇ = "tls: Encrypted Client Hello cannot be used pre-TLS 1.3"u8;
 
 // readClientHello reads a ClientHello message and selects the protocol version.
-internal static (ж<clientHelloMsg>, ж<echServerContext>, error) readClientHello(this ж<Conn> Ꮡc, context.Context ctx) {
+internal static (ж<clientHelloMsg>, ж<echServerContext>, error) readClientHello⁔(/*this*/ ж<Conn> Ꮡc, context.Context ctx) {
     ref var c = ref Ꮡc.DerefOrNull();
 
     // clientHelloMsg is included in the transcript, but we haven't initialized
@@ -264,7 +264,7 @@ internal static (ж<clientHelloMsg>, ж<echServerContext>, error) readClientHell
 internal static ref readonly @string tlsClientDoesNotSupportˢ => ref tlsClientDoesNotSupportˢᵇ;
 private static readonly @string tlsClientDoesNotSupportˢᵇ = "tls: client does not support uncompressed connections"u8;
 
-internal static error processClientHello(this ref serverHandshakeState hs) {
+internal static error processClientHello⁔(/*this*/ ref serverHandshakeState hs) {
     var c = hs.c;
 
     hs.hello = @new<serverHelloMsg>();
@@ -461,12 +461,13 @@ internal static (bool, error) supportsECDHE(ж<Config> c, uint16 version, slice<
 internal static ref readonly @string tlsClientUsingˢ => ref tlsClientUsingˢᵇ;
 private static readonly @string tlsClientUsingˢᵇ = "tls: client using inappropriate protocol fallback"u8;
 
-internal static error pickCipherSuite(this ж<serverHandshakeState> Ꮡhs) {
+internal static error pickCipherSuite⁔(/*this*/ ж<serverHandshakeState> Ꮡhs) {
     ref var hs = ref Ꮡhs.DerefOrNull();
 
     var c = hs.c;
 
-    var preferenceList = c.config.cipherSuites(isAESGCMPreferred(hs.clientHello.cipherSuites));
+    var evalᴛ1 = isAESGCMPreferred(hs.clientHello.cipherSuites);
+    var preferenceList = c.config.cipherSuites(evalᴛ1);
 
     hs.suite = selectCipherSuite(preferenceList, hs.clientHello.cipherSuites, Ꮡhs.cipherSuiteOk);
     if (hs.suite == nil) {
@@ -488,7 +489,8 @@ internal static error pickCipherSuite(this ж<serverHandshakeState> Ꮡhs) {
     foreach (var (_, id) in range(hs.clientHello.cipherSuites)) {
         if (id == TLS_FALLBACK_SCSV) {
             // The client is doing a fallback connection. See RFC 7507.
-            if (hs.clientHello.vers < c.config.maxSupportedVersion(roleServer)) {
+            var evalᴛ2 = c.config.maxSupportedVersion(roleServer);
+            if (hs.clientHello.vers < evalᴛ2) {
                 c.sendAlert(alertInappropriateFallback);
                 return errors.New(tlsClientUsingˢ);
             }
@@ -499,7 +501,7 @@ internal static error pickCipherSuite(this ж<serverHandshakeState> Ꮡhs) {
     return default;
 }
 
-internal static bool cipherSuiteOk(this ref serverHandshakeState hs, ж<cipherSuite> Ꮡc) {
+internal static bool cipherSuiteOk⁔(/*this*/ ref serverHandshakeState hs, ж<cipherSuite> Ꮡc) {
     ref var c = ref Ꮡc.DerefOrNull();
 
     if ((c.flags & (nint)suiteECDHE) != 0) {
@@ -527,7 +529,7 @@ internal static ref readonly @string tlsSessionSupportedˢ => ref tlsSessionSupp
 private static readonly @string tlsSessionSupportedˢᵇ = "tls: session supported extended_master_secret but client does not"u8;
 
 // checkForResumption reports whether we should perform resumption on this connection.
-internal static error checkForResumption(this ж<serverHandshakeState> Ꮡhs) {
+internal static error checkForResumption⁔(/*this*/ ж<serverHandshakeState> Ꮡhs) {
     ref var hs = ref Ꮡhs.DerefOrNull();
 
     var c = hs.c;
@@ -561,7 +563,7 @@ internal static error checkForResumption(this ж<serverHandshakeState> Ꮡhs) {
     // TLS 1.2 tickets don't natively have a lifetime, but we want to avoid
     // re-wrapping the same master secret in different tickets over and over for
     // too long, weakening forward secrecy.
-    var createdAt = time_package.Unix((int64)sessionState.createdAt, 0);
+    var createdAt = time.Unix((int64)sessionState.createdAt, 0);
     if (c.config.time().Sub(createdAt) > maxSessionTicketLifetime) {
         return default;
     }
@@ -584,8 +586,9 @@ internal static error checkForResumption(this ж<serverHandshakeState> Ꮡhs) {
     }
 
     // Check that we also support the ciphersuite from the session.
+    var evalᴛ1 = c.config.supportedCipherSuites();
     var suite = selectCipherSuite([sessionState.cipherSuite],
-        c.config.supportedCipherSuites(), Ꮡhs.cipherSuiteOk);
+        evalᴛ1, Ꮡhs.cipherSuiteOk);
     if (suite == nil) {
         return default;
     }
@@ -639,7 +642,7 @@ internal static error checkForResumption(this ж<serverHandshakeState> Ꮡhs) {
     return default;
 }
 
-internal static error doResumeHandshake(this ж<serverHandshakeState> Ꮡhs) {
+internal static error doResumeHandshake⁔(/*this*/ ж<serverHandshakeState> Ꮡhs) {
     ref var hs = ref Ꮡhs.DerefOrNull();
 
     var c = hs.c;
@@ -656,18 +659,19 @@ internal static error doResumeHandshake(this ж<serverHandshakeState> Ꮡhs) {
     hs.finishedHash = newFinishedHash(c.vers, ref (hs.suite).DerefOrNull());
     hs.finishedHash.discardHandshakeBuffer();
     {
-        var err = transcriptMsg(new clientHelloMsgжhandshakeMessage(hs.clientHello), new ΔfinishedHashжtranscriptHash(Ꮡhs.ᏑfinishedHash)); if (err != nil) {
+        var err = transcriptMsg(new clientHelloMsgжhandshakeMessage(hs.clientHello), new finishedHashжtranscriptHash(Ꮡhs.ᏑfinishedHash)); if (err != nil) {
             return err;
         }
     }
     {
-        var (_, err) = hs.c.writeHandshakeRecord(new serverHelloMsgжhandshakeMessage(hs.hello), new ΔfinishedHashжtranscriptHash(Ꮡhs.ᏑfinishedHash)); if (err != nil) {
+        var (_, err) = hs.c.writeHandshakeRecord(new serverHelloMsgжhandshakeMessage(hs.hello), new finishedHashжtranscriptHash(Ꮡhs.ᏑfinishedHash)); if (err != nil) {
             return err;
         }
     }
 
     if (c.config.VerifyConnection != nil) {
-        var err = c.config.VerifyConnection(c.connectionStateLocked()); if (err != nil) {
+        var evalᴛ1 = c.connectionStateLocked();
+        var err = c.config.VerifyConnection(evalᴛ1); if (err != nil) {
             c.sendAlert(alertBadCertificate);
             return err;
         }
@@ -682,7 +686,7 @@ internal static error doResumeHandshake(this ж<serverHandshakeState> Ꮡhs) {
 internal static ref readonly @string tlsClientCertificateUsedˢ => ref tlsClientCertificateUsedˢᵇ;
 private static readonly @string tlsClientCertificateUsedˢᵇ = "tls: client certificate used with invalid signature algorithm"u8;
 
-internal static error doFullHandshake(this ж<serverHandshakeState> Ꮡhs) {
+internal static error doFullHandshake⁔(/*this*/ ж<serverHandshakeState> Ꮡhs) {
     ref var hs = ref Ꮡhs.DerefOrNull();
 
     var c = hs.c;
@@ -704,23 +708,23 @@ internal static error doFullHandshake(this ж<serverHandshakeState> Ꮡhs) {
         // certificates won't be used.
         hs.finishedHash.discardHandshakeBuffer();
     }
-    var errΔ1 = transcriptMsg(new clientHelloMsgжhandshakeMessage(hs.clientHello), new ΔfinishedHashжtranscriptHash(Ꮡhs.ᏑfinishedHash)); if (errΔ1 != nil) {
+    var errΔ1 = transcriptMsg(new clientHelloMsgжhandshakeMessage(hs.clientHello), new finishedHashжtranscriptHash(Ꮡhs.ᏑfinishedHash)); if (errΔ1 != nil) {
         return errΔ1;
     }
-    var (_, errΔ2) = hs.c.writeHandshakeRecord(new serverHelloMsgжhandshakeMessage(hs.hello), new ΔfinishedHashжtranscriptHash(Ꮡhs.ᏑfinishedHash)); if (errΔ2 != nil) {
+    var (_, errΔ2) = hs.c.writeHandshakeRecord(new serverHelloMsgжhandshakeMessage(hs.hello), new finishedHashжtranscriptHash(Ꮡhs.ᏑfinishedHash)); if (errΔ2 != nil) {
         return errΔ2;
     }
 
     var certMsg = @new<certificateMsg>();
     certMsg.certificates = hs.cert.ΔCertificate;
-    var (_, errΔ3) = hs.c.writeHandshakeRecord(new certificateMsgжhandshakeMessage(certMsg), new ΔfinishedHashжtranscriptHash(Ꮡhs.ᏑfinishedHash)); if (errΔ3 != nil) {
+    var (_, errΔ3) = hs.c.writeHandshakeRecord(new certificateMsgжhandshakeMessage(certMsg), new finishedHashжtranscriptHash(Ꮡhs.ᏑfinishedHash)); if (errΔ3 != nil) {
         return errΔ3;
     }
 
     if (hs.hello.ocspStapling) {
         var certStatus = @new<certificateStatusMsg>();
         certStatus.response = hs.cert.OCSPStaple;
-        var (_, errΔ4) = hs.c.writeHandshakeRecord(new certificateStatusMsgжhandshakeMessage(certStatus), new ΔfinishedHashжtranscriptHash(Ꮡhs.ᏑfinishedHash)); if (errΔ4 != nil) {
+        var (_, errΔ4) = hs.c.writeHandshakeRecord(new certificateStatusMsgжhandshakeMessage(certStatus), new finishedHashжtranscriptHash(Ꮡhs.ᏑfinishedHash)); if (errΔ4 != nil) {
             return errΔ4;
         }
     }
@@ -736,7 +740,7 @@ internal static error doFullHandshake(this ж<serverHandshakeState> Ꮡhs) {
             c.curveID = keyAgreementΔ1.curveID;
             c.peerSigAlg = keyAgreementΔ1.signatureAlgorithm;
         }
-        var (_, errΔ5) = hs.c.writeHandshakeRecord(new serverKeyExchangeMsgжhandshakeMessage(skx), new ΔfinishedHashжtranscriptHash(Ꮡhs.ᏑfinishedHash)); if (errΔ5 != nil) {
+        var (_, errΔ5) = hs.c.writeHandshakeRecord(new serverKeyExchangeMsgжhandshakeMessage(skx), new finishedHashжtranscriptHash(Ꮡhs.ᏑfinishedHash)); if (errΔ5 != nil) {
             return errΔ5;
         }
     }
@@ -762,13 +766,13 @@ internal static error doFullHandshake(this ж<serverHandshakeState> Ꮡhs) {
         if (c.config.ClientCAs != nil) {
             certReq.certificateAuthorities = c.config.ClientCAs.Subjects();
         }
-        var (_, errΔ6) = hs.c.writeHandshakeRecord(new certificateRequestMsgжhandshakeMessage(certReq), new ΔfinishedHashжtranscriptHash(Ꮡhs.ᏑfinishedHash)); if (errΔ6 != nil) {
+        var (_, errΔ6) = hs.c.writeHandshakeRecord(new certificateRequestMsgжhandshakeMessage(certReq), new finishedHashжtranscriptHash(Ꮡhs.ᏑfinishedHash)); if (errΔ6 != nil) {
             return errΔ6;
         }
     }
 
     var helloDone = @new<serverHelloDoneMsg>();
-    var (_, errΔ7) = hs.c.writeHandshakeRecord(new serverHelloDoneMsgжhandshakeMessage(helloDone), new ΔfinishedHashжtranscriptHash(Ꮡhs.ᏑfinishedHash)); if (errΔ7 != nil) {
+    var (_, errΔ7) = hs.c.writeHandshakeRecord(new serverHelloDoneMsgжhandshakeMessage(helloDone), new finishedHashжtranscriptHash(Ꮡhs.ᏑfinishedHash)); if (errΔ7 != nil) {
         return errΔ7;
     }
 
@@ -778,7 +782,7 @@ internal static error doFullHandshake(this ж<serverHandshakeState> Ꮡhs) {
 
     cryptoꓸPublicKey pub = default; // public key for client auth, if any
 
-    (var msg, err) = c.readHandshake(new ΔfinishedHashжtranscriptHash(Ꮡhs.ᏑfinishedHash));
+    (var msg, err) = c.readHandshake(new finishedHashжtranscriptHash(Ꮡhs.ᏑfinishedHash));
     if (err != nil) {
         return err;
     }
@@ -801,13 +805,14 @@ internal static error doFullHandshake(this ж<serverHandshakeState> Ꮡhs) {
             pub = c.peerCertificates[0].PublicKey;
         }
 
-        (msg, err) = c.readHandshake(new ΔfinishedHashжtranscriptHash(Ꮡhs.ᏑfinishedHash));
+        (msg, err) = c.readHandshake(new finishedHashжtranscriptHash(Ꮡhs.ᏑfinishedHash));
         if (err != nil) {
             return err;
         }
     }
     if (c.config.VerifyConnection != nil) {
-        var errΔ10 = c.config.VerifyConnection(c.connectionStateLocked()); if (errΔ10 != nil) {
+        var evalᴛ1 = c.connectionStateLocked();
+        var errΔ10 = c.config.VerifyConnection(evalᴛ1); if (errΔ10 != nil) {
             c.sendAlert(alertBadCertificate);
             return errΔ10;
         }
@@ -827,8 +832,9 @@ internal static error doFullHandshake(this ж<serverHandshakeState> Ꮡhs) {
     }
     if (hs.hello.extendedMasterSecret) {
         c.extMasterSecret = true;
+        var evalᴛ2 = hs.finishedHash.Sum();
         hs.masterSecret = extMasterFromPreMasterSecret(c.vers, ref (hs.suite).DerefOrNull(), preMasterSecret,
-            hs.finishedHash.Sum());
+            evalᴛ2);
     } else {
         if (fips140tls.Required()) {
             if (fips140ems.Value() != "0"u8) {
@@ -903,7 +909,7 @@ internal static error doFullHandshake(this ж<serverHandshakeState> Ꮡhs) {
 
         c.peerSigAlg = certVerify.signatureAlgorithm;
 
-        var errΔ14 = transcriptMsg(new certificateVerifyMsgжhandshakeMessage(certVerify), new ΔfinishedHashжtranscriptHash(Ꮡhs.ᏑfinishedHash)); if (errΔ14 != nil) {
+        var errΔ14 = transcriptMsg(new certificateVerifyMsgжhandshakeMessage(certVerify), new finishedHashжtranscriptHash(Ꮡhs.ᏑfinishedHash)); if (errΔ14 != nil) {
             return errΔ14;
         }
     }
@@ -913,7 +919,7 @@ internal static error doFullHandshake(this ж<serverHandshakeState> Ꮡhs) {
     return default;
 }
 
-internal static error establishKeys(this ref serverHandshakeState hs) {
+internal static error establishKeys⁔(/*this*/ ref serverHandshakeState hs) {
     var c = hs.c;
 
     var (clientMAC, serverMAC, clientKey, serverKey, clientIV, serverIV) = keysFromMasterSecret(c.vers, ref (hs.suite).DerefOrNull(), hs.masterSecret, hs.clientHello.random, hs.hello.random, hs.suite.macLen, hs.suite.keyLen, hs.suite.ivLen);
@@ -943,7 +949,7 @@ internal static error establishKeys(this ref serverHandshakeState hs) {
 internal static ref readonly @string tlsClientSFinishedˢ => ref tlsClientSFinishedˢᵇ;
 private static readonly @string tlsClientSFinishedˢᵇ = "tls: client's Finished message is incorrect"u8;
 
-internal static error readFinished(this ж<serverHandshakeState> Ꮡhs, slice<byte> @out) {
+internal static error readFinished⁔(/*this*/ ж<serverHandshakeState> Ꮡhs, slice<byte> @out) {
     ref var hs = ref Ꮡhs.DerefOrNull();
 
     var c = hs.c;
@@ -971,7 +977,7 @@ internal static error readFinished(this ж<serverHandshakeState> Ꮡhs, slice<by
         return errors.New(tlsClientSFinishedˢ);
     }
 
-    var errΔ2 = transcriptMsg(new finishedMsgжhandshakeMessage(clientFinished), new ΔfinishedHashжtranscriptHash(Ꮡhs.ᏑfinishedHash)); if (errΔ2 != nil) {
+    var errΔ2 = transcriptMsg(new finishedMsgжhandshakeMessage(clientFinished), new finishedHashжtranscriptHash(Ꮡhs.ᏑfinishedHash)); if (errΔ2 != nil) {
         return errΔ2;
     }
 
@@ -979,7 +985,7 @@ internal static error readFinished(this ж<serverHandshakeState> Ꮡhs, slice<by
     return default;
 }
 
-internal static error sendSessionTicket(this ж<serverHandshakeState> Ꮡhs) {
+internal static error sendSessionTicket⁔(/*this*/ ж<serverHandshakeState> Ꮡhs) {
     ref var hs = ref Ꮡhs.DerefOrNull();
 
     if (!hs.hello.ticketSupported) {
@@ -1014,7 +1020,7 @@ internal static error sendSessionTicket(this ж<serverHandshakeState> Ꮡhs) {
     }
 
     {
-        var (_, err) = hs.c.writeHandshakeRecord(new newSessionTicketMsgжhandshakeMessage(m), new ΔfinishedHashжtranscriptHash(Ꮡhs.ᏑfinishedHash)); if (err != nil) {
+        var (_, err) = hs.c.writeHandshakeRecord(new newSessionTicketMsgжhandshakeMessage(m), new finishedHashжtranscriptHash(Ꮡhs.ᏑfinishedHash)); if (err != nil) {
             return err;
         }
     }
@@ -1022,7 +1028,7 @@ internal static error sendSessionTicket(this ж<serverHandshakeState> Ꮡhs) {
     return default;
 }
 
-internal static error sendFinished(this ж<serverHandshakeState> Ꮡhs, slice<byte> @out) {
+internal static error sendFinished⁔(/*this*/ ж<serverHandshakeState> Ꮡhs, slice<byte> @out) {
     ref var hs = ref Ꮡhs.DerefOrNull();
 
     var c = hs.c;
@@ -1036,7 +1042,7 @@ internal static error sendFinished(this ж<serverHandshakeState> Ꮡhs, slice<by
     var finished = @new<finishedMsg>();
     finished.verifyData = hs.finishedHash.serverSum(hs.masterSecret);
     {
-        var (_, err) = hs.c.writeHandshakeRecord(new finishedMsgжhandshakeMessage(finished), new ΔfinishedHashжtranscriptHash(Ꮡhs.ᏑfinishedHash)); if (err != nil) {
+        var (_, err) = hs.c.writeHandshakeRecord(new finishedMsgжhandshakeMessage(finished), new finishedHashжtranscriptHash(Ꮡhs.ᏑfinishedHash)); if (err != nil) {
             return err;
         }
     }
@@ -1052,7 +1058,7 @@ private static readonly @string tlsClientDidnTProvideAˢᵇ = "tls: client didn'
 
 // processCertsFromClient takes a chain of client certificates either from a
 // certificateMsg message or a certificateMsgTLS13 message and verifies them.
-internal static error processCertsFromClient(this ж<Conn> Ꮡc, Certificate certificate) {
+internal static error processCertsFromClient⁔(/*this*/ ж<Conn> Ꮡc, Certificate certificate) {
     ref var c = ref Ꮡc.DerefOrNull();
 
     var certificates = certificate.ΔCertificate;
@@ -1082,10 +1088,12 @@ internal static error processCertsFromClient(this ж<Conn> Ꮡc, Certificate cer
     }
 
     if (c.config.ClientAuth >= VerifyClientCertIfGiven && len(certs) > 0) {
+        var evalᴛ1 = c.config.time();
+        var evalᴛ2 = Δx509.NewCertPool();
         var opts = new Δx509.VerifyOptions(
             Roots: c.config.ClientCAs,
-            CurrentTime: c.config.time(),
-            Intermediates: Δx509.NewCertPool(),
+            CurrentTime: evalᴛ1,
+            Intermediates: evalᴛ2,
             KeyUsages: [Δx509.ExtKeyUsageClientAuth]
         );
 
@@ -1140,9 +1148,9 @@ internal static error processCertsFromClient(this ж<Conn> Ꮡc, Certificate cer
 }
 
 internal static ж<ClientHelloInfo> clientHelloInfo(context.Context ctx, ref Conn c, ref clientHelloMsg clientHello) {
-    var ΔsupportedVersions = clientHello.supportedVersions;
+    var supportedVersions = clientHello.supportedVersions;
     if (len(clientHello.supportedVersions) == 0) {
-        ΔsupportedVersions = supportedVersionsFromMax(clientHello.vers);
+        supportedVersions = supportedVersionsFromMax(clientHello.vers);
     }
 
     return Ꮡ(new ClientHelloInfo(
@@ -1152,7 +1160,7 @@ internal static ж<ClientHelloInfo> clientHelloInfo(context.Context ctx, ref Con
         SupportedPoints: clientHello.supportedPoints,
         SignatureSchemes: clientHello.supportedSignatureAlgorithms,
         SupportedProtos: clientHello.alpnProtocols,
-        SupportedVersions: ΔsupportedVersions,
+        SupportedVersions: supportedVersions,
         Extensions: clientHello.extensions,
         Conn: c.conn,
         HelloRetryRequest: c.didHRR,

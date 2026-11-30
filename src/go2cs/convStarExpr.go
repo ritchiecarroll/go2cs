@@ -16,9 +16,41 @@ import (
 )
 
 func (v *Visitor) convStarExpr(starExpr *ast.StarExpr, context StarExprContext) string {
+	// cmd/cgo's *_Cvar_x is Go's C.x, a C variable read or written in place (cgo item 3).
+	if reference, ok := cgoVariableReference(starExpr.X); ok {
+		return reference
+	}
+
 	// A value pun READ, `*(*U)(unsafe.Pointer(&x))` over same-size sized numerics, is a bitcast of x's
 	// value (valuePunOperations.go) -- not a reinterpret of a box x would otherwise need.
 	if emission, ok := v.valuePunEmission(starExpr); ok {
+		return emission
+	}
+
+	// A func read as a word, or a word read back as a func (funcWordOperations.go, m2 and r1).
+	if emission, ok := v.funcWordEmission(starExpr); ok {
+		return emission
+	}
+
+	// A *unsafe.Pointer dereference read for its value is the word door's load (W1); a **C.T one, the cgoPointerDoor.go's.
+	if load, ok := v.pointerWordDoorLoad(starExpr, context); ok {
+		return load
+	}
+
+	// A dereference of `(*A)(p)` read for its value, p an unsafe.Pointer and A an unnamed array, is the array
+	// load door (arrayPointerElementDoor.go).
+	if door, ok := v.arrayPointerLoadDoor(starExpr); ok {
+		return door
+	}
+
+	// A field view read for its whole value copies its elements: the view has no array of its own
+	// (nativeFieldArrayView.go).
+	if load, ok := v.nativeFieldArrayViewLoad(starExpr); ok {
+		return load
+	}
+
+	// A whole-value read of a struct the inline-array admission kept out decodes at Go's offsets (valueDecodeSites.go).
+	if emission, ok := v.valueDecodeEmission(starExpr, context); ok {
 		return emission
 	}
 
@@ -31,11 +63,16 @@ func (v *Visitor) convStarExpr(starExpr *ast.StarExpr, context StarExprContext) 
 	// panics on a null held value, so these derefs read through `ValueSlot` (identical real
 	// slot, no nil check — reads and writes both persist); a deref producing a VALUE keeps the
 	// strict `val` (a nil `*node` deref must panic, as in Go).
-	derefAccessor := ".Value"
+	//
+	// A NAMED pointer operand whose type is itself named Value or ValueSlot declares that member under another name
+	// (pointerWrapperMember).
+	derefMember := "Value"
 
 	if resultType := v.info.TypeOf(starExpr); resultType != nil && isInherentlyHeapAllocatedType(resultType) {
-		derefAccessor = ".ValueSlot"
+		derefMember = "ValueSlot"
 	}
+
+	derefAccessor := "." + v.pointerWrapperMember(v.info.TypeOf(starExpr.X), derefMember)
 
 	// The parameter-deref shortcut below applies to `*p` (the whole parameter) and `**p` — where the
 	// operand denotes the parameter itself. It must NOT fire for `*p.field` (a deref of a pointer FIELD
@@ -65,6 +102,13 @@ func (v *Visitor) convStarExpr(starExpr *ast.StarExpr, context StarExprContext) 
 			// Ꮡp.Value` local. That ref-local cannot be captured by a lambda/closure (CS8175 —
 			// "cannot use ref local inside an anonymous method"), so inside a lambda dereference
 			// the heap box parameter directly (`Ꮡp.Value`), which is a capturable reference type.
+			// A parameter a func literal repoints has no alias anywhere (see
+			// closureRepointedPointerParams): it takes the box form in the body too, with the
+			// nil-deferring accessor its alias was declared with (as convIdent reads it).
+			if v.paramReadsThroughBox(v.info.ObjectOf(ident)) {
+				return AddressPrefix + strings.TrimPrefix(v.getIdentName(ident), "@") + "." + NilDeferringDerefAccessor
+			}
+
 			if v.lambdaCapture != nil && v.lambdaCapture.conversionInLambda {
 				return AddressPrefix + strings.TrimPrefix(v.getIdentName(ident), "@") + derefAccessor
 			}
@@ -162,7 +206,7 @@ func (v *Visitor) convStarExpr(starExpr *ast.StarExpr, context StarExprContext) 
 						result := v.convExpr(starExpr.X, []ExprContext{lambdaContext})
 
 						if context.inLhsAssign {
-							return fmt.Sprintf("(%s)%s", result, derefAccessor)
+							return fmt.Sprintf("(%s)%s", result, v.unsafePointerShapeBStoreAccessor(starExpr.X, derefAccessor))
 						} else {
 							return fmt.Sprintf("%s%s", PointerDerefOp, result)
 						}

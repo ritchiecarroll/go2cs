@@ -8,10 +8,10 @@ partial struct State {
     internal nint sum;
 }
 
-// type addFunc is a methodless func type — rendered inline as its base delegate
+internal delegate void addFunc(ж<State> s, nint x);
 
-internal static Action<ж<State>, nint> adder() {
-    return (ж<State> s, nint x) => {
+internal static addFunc adder() {
+    return [GoFunc("adder.func1")] (ж<State> s, nint x) => {
         s.sum += x;
     };
 }
@@ -20,7 +20,7 @@ internal static void apply(this ж<State> Ꮡs, nint x) {
     adder()(Ꮡs, x);
 }
 
-internal static void Main() {
+internal static void main() {
     var s = Ꮡ(new State());
     s.apply(5);
     s.apply(3);

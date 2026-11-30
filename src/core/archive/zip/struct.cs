@@ -145,7 +145,7 @@ partial struct FileHeader {
 }
 
 // FileInfo returns an fs.FileInfo for the [FileHeader].
-public static fs.FileInfo FileInfo(this ж<FileHeader> Ꮡh) {
+internal static fs.FileInfo FileInfo⁔(/*this*/ ж<FileHeader> Ꮡh) {
     return new headerFileInfo(Ꮡh);
 }
 
@@ -154,27 +154,27 @@ partial struct headerFileInfo {
     internal ж<FileHeader> fh;
 }
 
-internal static @string Name(this headerFileInfo fi) { return path.Base(fi.fh.Name); }
-internal static int64 Size(this headerFileInfo fi) {
+internal static @string Name⁔(/*this*/ headerFileInfo fi) { return path.Base(fi.fh.Name); }
+internal static int64 Size⁔(/*this*/ headerFileInfo fi) {
     if (fi.fh.UncompressedSize64 > 0) {
         return (int64)fi.fh.UncompressedSize64;
     }
     return (int64)fi.fh.UncompressedSize;
 }
-internal static bool IsDir(this headerFileInfo fi) { return fi.Mode().IsDir(); }
-internal static time.Time ModTime(this headerFileInfo fi) {
+internal static bool IsDir⁔(/*this*/ headerFileInfo fi) { return fi.Mode().IsDir(); }
+internal static time.Time ModTime⁔(/*this*/ headerFileInfo fi) {
     if (fi.fh.Modified.IsZero()) {
         return fi.fh.ModTime();
     }
     return fi.fh.Modified.UTC();
 }
-internal static fs.FileMode Mode(this headerFileInfo fi) { return fi.fh.Mode(); }
-internal static fs.FileMode Type(this headerFileInfo fi) { return fi.fh.Mode().Type(); }
-internal static any Sys(this headerFileInfo fi) { return fi.fh.OrTypedNil(); }
+internal static fs.FileMode Mode⁔(/*this*/ headerFileInfo fi) { return fi.fh.Mode(); }
+internal static fs.FileMode Type⁔(/*this*/ headerFileInfo fi) { return fi.fh.Mode().Type(); }
+internal static any Sys⁔(/*this*/ headerFileInfo fi) { return fi.fh.OrTypedNil(); }
 
-internal static (fs.FileInfo, error) Info(this headerFileInfo fi) { return (fi, default); }
+internal static (fs.FileInfo, error) Info⁔(/*this*/ headerFileInfo fi) { return (fi, default); }
 
-internal static @string String(this headerFileInfo fi) {
+internal static @string String⁔(/*this*/ headerFileInfo fi) {
     return fs.FormatFileInfo(fi);
 }
 
@@ -214,7 +214,7 @@ partial struct directoryEnd {
 
 // timeZone returns a *time.Location based on the provided offset.
 // If the offset is non-sensible, then this uses an offset of zero.
-internal static ж<timeꓸLocation> timeZone(time.Duration offset) {
+internal static ж<time.Location> timeZone(time.Duration offset) {
     time.Duration minOffset = /* -12 * time.Hour */ -43200000000000; // E.g., Baker island at -12:00
     time.Duration maxOffset = /* +14 * time.Hour */ 50400000000000;  // E.g., Line island at +14:00
     time.Duration offsetAlias = /* 15 * time.Minute */ 900000000000; // E.g., Nepal at +5:45
@@ -222,7 +222,7 @@ internal static ж<timeꓸLocation> timeZone(time.Duration offset) {
     if (offset < minOffset || maxOffset < offset) {
         offset = 0;
     }
-    return time.FixedZone(""u8, (nint)(offset / time.ΔSecond));
+    return time.FixedZone(""u8, (nint)(offset / time.Second));
 }
 
 // msDosTimeToTime converts an MS-DOS date and time into a time.Time.
@@ -232,7 +232,7 @@ internal static time.Time msDosTimeToTime(uint16 dosDate, uint16 dosTime) {
     return time.Date(
         // date bits 0-4: day of month; 5-8: month; 9-15: years since 1980
         (nint)((uint16)((dosDate >> 9) + 1980)),
-        (timeꓸMonth)(nint)((uint16)(dosDate >> 5 & 0xf)),
+        (time.Month)(nint)((uint16)(dosDate >> 5 & 0xf)),
         (nint)((uint16)(dosDate & 0x1f)),
 
         // time bits 0-4: second/2; 5-10: minute; 11-15: hour
@@ -241,7 +241,7 @@ internal static time.Time msDosTimeToTime(uint16 dosDate, uint16 dosTime) {
         (nint)((uint16)((uint16)(dosTime & 0x1f) * 2)),
         0, // nanoseconds
 
-        time.ΔUTC);
+        time.UTC);
 }
 
 // timeToMsDosTime converts a time.Time to an MS-DOS date and time.
@@ -260,7 +260,7 @@ internal static (uint16 fDate, uint16 fTime) timeToMsDosTime(time.Time t) {
 // [ModifiedDate] and [ModifiedTime] fields.
 //
 // Deprecated: Use [Modified] instead.
-public static time.Time ModTime(this ref FileHeader h) {
+internal static time.Time ModTime⁔(/*this*/ ref FileHeader h) {
     return msDosTimeToTime(h.ModifiedDate, h.ModifiedTime);
 }
 
@@ -268,7 +268,7 @@ public static time.Time ModTime(this ref FileHeader h) {
 // to the given time in UTC.
 //
 // Deprecated: Use [Modified] instead.
-public static void SetModTime(this ref FileHeader h, time.Time t) {
+internal static void SetModTime⁔(/*this*/ ref FileHeader h, time.Time t) {
     t = t.UTC(); // Convert to UTC for compatibility
     h.Modified = t;
     (h.ModifiedDate, h.ModifiedTime) = timeToMsDosTime(t);
@@ -292,7 +292,7 @@ internal static UntypedInt msdosDir => 0x10;
 internal static UntypedInt msdosReadOnly => 0x01;
 
 // Mode returns the permission and mode bits for the [FileHeader].
-public static fs.FileMode /*mode*/ Mode(this ref FileHeader h) {
+internal static fs.FileMode /*mode*/ Mode⁔(/*this*/ ref FileHeader h) {
     fs.FileMode mode = default;
 
     switch ((h.CreatorVersion >> 8)) {
@@ -311,7 +311,7 @@ public static fs.FileMode /*mode*/ Mode(this ref FileHeader h) {
 }
 
 // SetMode changes the permission and mode bits for the [FileHeader].
-public static void SetMode(this ref FileHeader h, fs.FileMode mode) {
+internal static void SetMode⁔(/*this*/ ref FileHeader h, fs.FileMode mode) {
     h.CreatorVersion = (uint16)((uint16)(h.CreatorVersion & 0xff) | (uint16)(creatorUnix << 8));
     h.ExternalAttrs = fileModeToUnixMode(mode) << 16;
 
@@ -325,11 +325,11 @@ public static void SetMode(this ref FileHeader h, fs.FileMode mode) {
 }
 
 // isZip64 reports whether the file size exceeds the 32 bit limit
-internal static bool isZip64(this ref FileHeader h) {
+internal static bool isZip64⁔(/*this*/ ref FileHeader h) {
     return h.CompressedSize64 >= uint32max || h.UncompressedSize64 >= uint32max;
 }
 
-internal static bool hasDataDescriptor(this ref FileHeader h) {
+internal static bool hasDataDescriptor⁔(/*this*/ ref FileHeader h) {
     return (uint16)(h.Flags & 0x8) != 0;
 }
 

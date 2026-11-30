@@ -10,12 +10,15 @@
 // importing type aliases at a namespace level.
 
 // <ImportedTypeAliases>
-global using slogꓸHandler = go.log.slog_package.ΔHandler;
-global using slogꓸLevel = go.log.slog_package.ΔLevel;
+using context = go.context_package;
+using slog = go.log.slog_package;
 // </ImportedTypeAliases>
 
 using go;
 using static go.testing.slogtest_package;
+using System.ComponentModel;
+using System.Diagnostics;
+using System.Runtime.CompilerServices;
 
 // For encountered type alias declarations, e.g., `type Table = map[string]int`,
 // go2cs code converter will generate a `global using` statement for the alias in
@@ -38,7 +41,7 @@ using static go.testing.slogtest_package;
 // this way is what keeps startup free of reflection.
 
 // <InterfaceImplementations>
-[assembly: GoImplement<wrapper, go.log.slog_package.ΔHandler>(Pointer = true)]
+[assembly: GoImplement<wrapper, go.log.slog_package.Handler>(Pointer = true)]
 // </InterfaceImplementations>
 
 // <ImplicitConversions>
@@ -60,6 +63,10 @@ using static go.testing.slogtest_package;
 // </GoSourcePositionMaps>
 
 namespace go.testing;
+
+using static go.testing.slogtest_package;
+using context = go.context_package;
+using slog = go.log.slog_package;
 
 [GoPackage("slogtest")]
 public static partial class slogtest_package
@@ -93,3 +100,31 @@ public static partial class slogtest_package
     [GoInit] internal static void initᴛᴛimportꓸtime() => builtin.initPackage(typeof(time_package));
     // </ImportInitializers>
 }
+
+// A Go method is an extension method on its receiver type. The methods of one type are
+// in a class of their own beside the package class, so that a method and a package-level
+// type, constant or variable can share a name as they do in Go. Each class is declared
+// below with the type it holds the methods of; its blocks are in the converted sources,
+// in Go's declaration order.
+
+// <MethodHolders>
+[GoMethodHost(typeof(slogtest_package.replace)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class slogtestᴛreplace;
+[GoMethodHost(typeof(slogtest_package.wrapper)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class slogtestᴛwrapper;
+// </MethodHolders>
+
+// A Go method's body sits in its package class beside its type, named with a trailing U+2054 (`String⁔`),
+// which no Go identifier can spell. The Go-named extension method its holder declares is a one-line
+// forwarder to that body: every call, interface and method set reads the forwarder, and the runtime names
+// the body's frame as the Go method.
+// <MethodForwarders>
+partial class slogtestᴛreplace {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static slog.Value LogValue(this ref replace r) => slogtest_package.LogValue⁔(ref r);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static @string String(this ref replace r) => slogtest_package.String⁔(ref r);
+}
+partial class slogtestᴛwrapper {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static bool Enabled(this wrapper recvᴛ, context.Context arg1ᴛ, slog.Level arg2ᴛ) => slogtest_package.Enabled⁔(recvᴛ, arg1ᴛ, arg2ᴛ);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static slog.Handler WithAttrs(this wrapper recvᴛ, slice<slog.Attr> attrs) => slogtest_package.WithAttrs⁔(recvᴛ, attrs);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static slog.Handler WithGroup(this wrapper recvᴛ, @string name) => slogtest_package.WithGroup⁔(recvᴛ, name);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static error Handle(this ref wrapper h, context.Context ctx, slog.Record rʗp) => slogtest_package.Handle⁔(ref h, ctx, rʗp);
+}
+// </MethodForwarders>

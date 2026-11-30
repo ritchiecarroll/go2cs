@@ -14,6 +14,9 @@
 
 using go;
 using static go.crypto.@internal.fips140.aes_package;
+using System.ComponentModel;
+using System.Diagnostics;
+using System.Runtime.CompilerServices;
 
 // For encountered type alias declarations, e.g., `type Table = map[string]int`,
 // go2cs code converter will generate a `global using` statement for the alias in
@@ -27,7 +30,6 @@ using static go.crypto.@internal.fips140.aes_package;
 // when referenced.
 
 // <ExportedTypeAliases>
-[assembly: GoTypeAlias("BlockSize", "const:ΔBlockSize")]
 // </ExportedTypeAliases>
 
 // As types are cast to interfaces in Go source code, the go2cs code converter
@@ -69,11 +71,13 @@ using static go.crypto.@internal.fips140.aes_package;
 [assembly: GoPositionMap("crypto/internal/fips140/aes/cbc.go", "cbc.cs", "ABIo0qaUooKUgpSClIKClKaCgpSmooKUgqaCgrgABxTSppSigpSClIKUgoKUpoKClKbYgoKmgpSClIKmpoKC")]
 [assembly: GoPositionMap("crypto/internal/fips140/aes/cbc_noasm.go", "cbc_noasm.cs", "AAgSgqaC")]
 [assembly: GoPositionMap("crypto/internal/fips140/aes/const.go", "const.cs", "ABImABMoABMoABQsACFEACFEACFEACRMACFEACFEACFE")]
-[assembly: GoPositionMap("crypto/internal/fips140/aes/ctr.go", "ctr.cs", "ABcquIKUgoKmAAcQopSCgoK8woKCgoIABBLigpSCgpSUlISigoKCgoKmgoKCgriCgoKClIKCgoKUgoKCgqaEooKCAAMSwoKCgoKCpoKmgoKC", "", "", "36=BEUint64/1/2/2,BEUint64/2/2/3")]
+[assembly: GoPositionMap("crypto/internal/fips140/aes/ctr.go", "ctr.cs", "ABcquIKUgoKmAAsQopSCgoK8woKCgoIABBLigpSCgpSUlISigoKCgoKmgoKCgriCgoKClIKCgoKUgoKCgqaEooKCAAMSwoKCgoKCpoKmgoKC", "", "", "36=BEUint64/1/2/2,BEUint64/2/2/3")]
 [assembly: GoPositionMap("crypto/internal/fips140/aes/ctr_noasm.go", "ctr_noasm.cs", "AAgSsqayprKmsg==")]
 // </GoSourcePositionMaps>
 
 namespace go.crypto.@internal.fips140;
+
+using static go.crypto.@internal.fips140.aes_package;
 
 [GoPackage("aes")]
 public static partial class aes_package
@@ -85,12 +89,12 @@ public static partial class aes_package
     // via declarations below.
 
     // <TypeAccessibility>
-    internal partial struct block {}
+    [GoValueClone("blockExpanded")] internal partial struct block {}
     [GoValueClone("enc", "dec")] internal partial struct blockExpanded {}
-    public partial struct Block {}
-    [GoValueClone("iv")] public partial struct CBCDecrypter {}
-    [GoValueClone("iv")] public partial struct CBCEncrypter {}
-    public partial struct CTR {}
+    [GoValueClone("block")] public partial struct Block {}
+    [GoValueClone("b", "iv")] public partial struct CBCDecrypter {}
+    [GoValueClone("b", "iv")] public partial struct CBCEncrypter {}
+    [GoValueClone("b")] public partial struct CTR {}
     public partial struct KeySizeError {}
     // </TypeAccessibility>
 
@@ -110,3 +114,50 @@ public static partial class aes_package
     [GoInit] internal static void initᴛᴛimportꓸstrconv() => builtin.initPackage(typeof(strconv_package));
     // </ImportInitializers>
 }
+
+// A Go method is an extension method on its receiver type. The methods of one type are
+// in a class of their own beside the package class, so that a method and a package-level
+// type, constant or variable can share a name as they do in Go. Each class is declared
+// below with the type it holds the methods of; its blocks are in the converted sources,
+// in Go's declaration order.
+
+// <MethodHolders>
+[GoMethodHost(typeof(aes_package.Block)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class aesᴛBlock;
+[GoMethodHost(typeof(aes_package.CBCDecrypter)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class aesᴛCBCDecrypter;
+[GoMethodHost(typeof(aes_package.CBCEncrypter)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class aesᴛCBCEncrypter;
+[GoMethodHost(typeof(aes_package.CTR)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class aesᴛCTR;
+[GoMethodHost(typeof(aes_package.KeySizeError)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class aesᴛKeySizeError;
+[GoMethodHost(typeof(aes_package.blockExpanded)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class aesᴛblockExpanded;
+// </MethodHolders>
+
+// A Go method's body sits in its package class beside its type, named with a trailing U+2054 (`String⁔`),
+// which no Go identifier can spell. The Go-named extension method its holder declares is a one-line
+// forwarder to that body: every call, interface and method set reads the forwarder, and the runtime names
+// the body's frame as the Go method.
+// <MethodForwarders>
+partial class aesᴛBlock {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static nint BlockSize(this ref Block c) => aes_package.BlockSize⁔(ref c);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static void Encrypt(this ж<Block> Ꮡc, slice<byte> dst, slice<byte> src) => aes_package.Encrypt⁔(Ꮡc, dst, src);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static void Decrypt(this ж<Block> Ꮡc, slice<byte> dst, slice<byte> src) => aes_package.Decrypt⁔(Ꮡc, dst, src);
+}
+partial class aesᴛCBCDecrypter {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static nint BlockSize(this ref CBCDecrypter c) => aes_package.BlockSize⁔(ref c);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static void CryptBlocks(this ж<CBCDecrypter> Ꮡc, slice<byte> dst, slice<byte> src) => aes_package.CryptBlocks⁔(Ꮡc, dst, src);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static void SetIV(this ref CBCDecrypter x, slice<byte> iv) => aes_package.SetIV⁔(ref x, iv);
+}
+partial class aesᴛCBCEncrypter {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static nint BlockSize(this ref CBCEncrypter c) => aes_package.BlockSize⁔(ref c);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static void CryptBlocks(this ж<CBCEncrypter> Ꮡc, slice<byte> dst, slice<byte> src) => aes_package.CryptBlocks⁔(Ꮡc, dst, src);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static void SetIV(this ref CBCEncrypter x, slice<byte> iv) => aes_package.SetIV⁔(ref x, iv);
+}
+partial class aesᴛCTR {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static void XORKeyStream(this ж<CTR> Ꮡc, slice<byte> dst, slice<byte> src) => aes_package.XORKeyStream⁔(Ꮡc, dst, src);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static void XORKeyStreamAt(this ж<CTR> Ꮡc, slice<byte> dst, slice<byte> src, uint64 offset) => aes_package.XORKeyStreamAt⁔(Ꮡc, dst, src, offset);
+}
+partial class aesᴛKeySizeError {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static @string Error(this KeySizeError k) => aes_package.Error⁔(k);
+}
+partial class aesᴛblockExpanded {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static nint roundKeysSize(this ref blockExpanded b) => aes_package.roundKeysSize⁔(ref b);
+}
+// </MethodForwarders>

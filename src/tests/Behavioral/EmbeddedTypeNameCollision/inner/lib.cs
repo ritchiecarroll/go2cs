@@ -13,15 +13,15 @@ public static Buffer NewBuffer(@string data, nint n) {
     return new Buffer(Data: data, N: n);
 }
 
-public static @string Describe(this Buffer b) {
+internal static @string Describe⁔(/*this*/ Buffer b) {
     return fmt.Sprintf("inner.Buffer(%s,%d)"u8, b.Data, b.N);
 }
 
-public static void Bump(this ref Buffer b) {
+internal static void Bump⁔(/*this*/ ref Buffer b) {
     b.N++;
 }
 
-public static void Append(this ref Buffer b, @string s) {
+internal static void Append⁔(/*this*/ ref Buffer b, @string s) {
     b.Data += s;
     b.N += len(s);
 }

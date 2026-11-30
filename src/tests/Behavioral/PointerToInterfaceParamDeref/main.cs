@@ -32,10 +32,10 @@ internal static error /*err*/ doit() {
     return Ꮡerr.ValueSlot;
 }
 
-internal static void Main() {
+internal static void main() {
     GoFrame ᒐ = default;
     try {
-        defer(() => {
+        defer([GoFunc("main.func1")] () => {
             var e = recover(); if (e != nil) {
                 fmt.Println(e);
             }

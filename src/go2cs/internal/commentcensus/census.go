@@ -21,6 +21,7 @@ import (
 	"fmt"
 	"go/ast"
 	"go/token"
+	"maps"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -30,7 +31,7 @@ import (
 
 // layoutUniverse is the (GOOS, GOARCH) pairs the corpus is laid out for, the converter's platformUniverse
 // (src/go2cs/platformLattice.go); TestLayoutUniverseIsTheConvertersUniverse holds the two equal.
-var layoutUniverse = []string{"windows/amd64", "linux/amd64", "darwin/amd64", "linux/arm64"}
+var layoutUniverse = []string{"windows/amd64", "linux/amd64", "darwin/amd64", "linux/arm64", "darwin/arm64"}
 
 // layoutKeyRank ranks the layout key folders a package's sources can sit in, `<goos>`, `<goarch>` and
 // `<goos>-<goarch>` per target, in the universe's order: the first target's folders, then the next one's
@@ -135,6 +136,7 @@ var decorRe = regexp.MustCompile(`(ʗp|ᴛ\d*|ʗ\d*)$`)
 
 func csIdents(code string) map[string]bool {
 	m := map[string]bool{}
+	code = funcLitNameRe.ReplaceAllString(code, "")
 	for _, w := range identRe.FindAllString(code, -1) {
 		if !keywords[w] {
 			m[w] = true
@@ -237,34 +239,112 @@ var lazyHolderRe = regexp.MustCompile(`^\s*\[GoLazy(\([^)]*\))?\]\s+partial clas
 
 // isAttrLine reports whether a line is an attribute ahead of the code it marks.
 func isAttrLine(line string) bool {
-	return attrRe.MatchString(line) && !lazyHolderRe.MatchString(line)
+	return attrRe.MatchString(line) && !lazyHolderRe.MatchString(line) && !funcLitAttrRe.MatchString(line)
 }
+
+// funcLitNameRe matches the [GoFunc] name the converter writes on every function literal (`[GoFunc("outer.func1")] `,
+// or `, GoFunc("outer.func1")` inside the no-inlining mark's list): it has no Go counterpart, so it never anchors.
+var funcLitNameRe = regexp.MustCompile(`\[GoFunc\("[^"]*"\)\]\s*|, GoFunc\("[^"]*"\)`)
+
+// funcLitAttrRe matches a line that opens with a function literal's own attribute list (`[GoFunc("outer.func1")]`,
+// after the no-inlining mark where there is one) and carries the literal on the same line: the lambda's code line,
+// never an attribute line to step over. GoFunc sits only on literals (src/go2cs/funcLitGoNames.go).
+var funcLitAttrRe = regexp.MustCompile(`^\s*\[(MethodImpl\(MethodImplOptions\.NoInlining\), )?GoFunc\("[^"]*"\)\]\s*\S`)
 
 // scaffoldRe matches the lines the converter writes ahead of a statement's own translation: a func literal's
 // capture copy (`var xʗ1 = x;`), a heap box for an escaping local (`ref var x = ref heap<T>(out var Ꮡx);`), and Go
-// 1.26's move of a buffered slice to the heap (`x = move2heap(xᴷ, x);`), which Go inserts ahead of the statement.
-var scaffoldRe = regexp.MustCompile(`^(var [\pL\pN_@]+ʗ\d+ = [\pL\pN_@Ꮡ.]+;|ref var [\pL\pN_@]+ = ref heap(<.*>)?\(.*out var Ꮡ[\pL\pN_@]+\);|` + move2heapLine + `)$`)
+// 1.26's move of a buffered slice to the heap (`x = move2heap(xᴷ, x);`), which Go inserts ahead of the statement,
+// and an operand-order hoist (`var evalᴛ1 = f();`), a call of the statement below run ahead of its plain operands,
+// and the lines a range-over-func loop opens with (rangeFuncLine).
+var scaffoldRe = regexp.MustCompile(`^(` + captureCopyLine + `|ref var [\pL\pN_@]+ = ref heap(<.*>)?\(.*out var Ꮡ[\pL\pN_@]+\);|` + move2heapLine + `|` + operandHoistLine + `|` + rangeFuncLine + `)$`)
 
 // walkScaffoldRe is the part of scaffoldRe that is never a statement of its own: a capture copy, the BARE heap box
 // `ref var x = ref heap<T>(out var Ꮡx);`, which the next line's assignment completes, and a move to the heap. A box
 // WITH an initializer (`ref var buf = ref heap(new T(), out var Ꮡbuf);`, an escaping `var buf T`) is a whole Go
 // statement, so the walk that places a Go blank must stop at it: crossing it credits the previous statement's
-// blank to the line below.
-var walkScaffoldRe = regexp.MustCompile(`^(var [\pL\pN_@]+ʗ\d+ = [\pL\pN_@Ꮡ.]+;|ref var [\pL\pN_@]+ = ref heap<.*>\(out var Ꮡ[\pL\pN_@]+\);|` + move2heapLine + `)$`)
+// blank to the line below. An operand-order hoist is only a prefix of the statement below, so the walk crosses it,
+// and so are the lines a range-over-func loop opens with.
+var walkScaffoldRe = regexp.MustCompile(`^(` + captureCopyLine + `|ref var [\pL\pN_@]+ = ref heap<.*>\(out var Ꮡ[\pL\pN_@]+\);|` + move2heapLine + `|` + operandHoistLine + `|` + rangeFuncLine + `)$`)
+
+// captureCopyLine is a func literal's capture copy, `var xʗ1 = x;`, written ahead of the statement that holds the
+// literal.
+const captureCopyLine = `var [\pL\pN_@]+ʗ\d+ = [\pL\pN_@Ꮡ.]+;`
 
 // move2heapLine is one line of the moves the converter writes ahead of a statement where buffered slices escape:
-// `x = move2heap(xᴷ, x);`, one per variable.
-const move2heapLine = `[\pL\pN_@]+ = move2heap\([\pL\pN_@]+ᴷ, [\pL\pN_@]+\);`
+// `x = builtin.move2heap(xᴷ, x);`, one per variable.
+const move2heapLine = `[\pL\pN_@]+ = ` + golibQualifier + `move2heap\([\pL\pN_@]+ᴷ, [\pL\pN_@]+\);`
+
+// golibQualifier is the `builtin.` the converter spells before a golib intrinsic it calls (`builtin.move2heap`,
+// `builtin.GoZero`, `builtin.nonnil`), so that no Go declaration of the same name can capture the call. Files
+// converted before that spelling carry the bare name, so a pattern for an intrinsic line takes both.
+const golibQualifier = `(builtin\.)?`
+
+// operandHoistLine is one line of the temps the converter writes ahead of a statement whose calls gc runs before its
+// plain operands (src/go2cs/operandOrder.go): `var evalᴛ1 = bump();`, one per moved call, in the calls' order.
+const operandHoistLine = `var evalᴛ\d+ = .+;`
+
+var operandHoistRe = regexp.MustCompile(`^` + operandHoistLine + `$`)
+
+// rangeFuncLine is one of the lines the converter writes where a range-over-func loop stood, ahead of the call of
+// the iterator that the loop converts to (src/go2cs/rangeFuncLowering.go): the range expression, evaluated once
+// (`var seqᴛ1 = strings.SplitSeq(s, ",");`, absent where the expression is a name), the loop's state
+// (`var rangeᴛ1 = new golib.RangeFuncState();`) and, where the body returns, `nint nextᴛ1 = default;`.
+const rangeFuncLine = rangeFuncSeqLine + `|var rangeᴛ\d+ = new golib\.RangeFuncState\(\);|nint nextᴛ\d+ = default;`
+
+const rangeFuncSeqLine = `var seqᴛ\d+ = .+;`
+
+var rangeFuncSeqRe = regexp.MustCompile(`^` + rangeFuncSeqLine + `$`)
+
+// rangeFuncPrefixRe matches a line that stands between a range-over-func loop's `seqᴛ` line and its call and holds
+// none of the Go loop's own identifiers: the loop's other lines and the capture copies of its body.
+var rangeFuncPrefixRe = regexp.MustCompile(`^(` + rangeFuncLine + `|` + captureCopyLine + `)$`)
+
+// rangeFuncCallRe matches the call a range-over-func loop converts to, `seqᴛ1([GoFunc("outer-range1")] (@string
+// line) => {`: the iterator, called with the loop's body. A GoFunc name that ends in `-rangeN` sits only on such a
+// body.
+var rangeFuncCallRe = regexp.MustCompile(`^[^\s(]+\(\[GoFunc\("[^"]*-range\d+"\)\] \(`)
+
+// hoistedIdents is csIdents for C# line c plus every operand-order hoist directly above it (no earlier than line
+// floor): a moved call's identifiers sit on its hoist line, and the statement names only the temp. Where line c is
+// the call of a range-over-func loop, the Go loop's line is split the same way: the call names the loop's variables
+// and the `seqᴛ` line above it holds the range expression, so that line is read too, past the loop's other lines.
+func hoistedIdents(cs *csFile, c, floor int) map[string]bool {
+	m := csIdents(cs.codeText[c-1])
+	loop := rangeFuncCallRe.MatchString(strings.TrimSpace(cs.lines[c-1])) // the name is a string: read the line itself
+
+	for h := c - 1; h >= floor; h-- {
+		line := strings.TrimSpace(cs.codeText[h-1])
+
+		switch {
+		case operandHoistRe.MatchString(line), loop && rangeFuncSeqRe.MatchString(line):
+			maps.Copy(m, csIdents(cs.codeText[h-1]))
+		case loop && rangeFuncPrefixRe.MatchString(line):
+		default:
+			return m
+		}
+	}
+
+	return m
+}
 
 // gotoLabelRe matches the goto a labeled continue or break becomes; its label is Go's.
 var gotoLabelRe = regexp.MustCompile(`\bgoto (?:continue|break)_([\pL_][\pL\pN_]*);`)
 
-// anchorIdents is csIdents for a comment's anchor line, plus the Go label of a labeled continue or break.
+// copyDoorRe matches golib's copy doors, which a builtin copy through an array pointer's open view becomes
+// (`copy((*[4]byte)(p)[:], src)` is `@unsafe.Pointer.CopyInto<byte>(p, 0, 4, src);`): the line translates Go's copy.
+var copyDoorRe = regexp.MustCompile(`@unsafe\.Pointer\.Copy(?:Into|From)\b`)
+
+// anchorIdents is csIdents for a comment's anchor line, plus the Go label of a labeled continue or break, plus
+// `copy` where the line is one of the copy doors.
 func anchorIdents(code string) map[string]bool {
 	m := csIdents(code)
 
 	for _, match := range gotoLabelRe.FindAllStringSubmatch(code, -1) {
 		m[match[1]] = true
+	}
+
+	if copyDoorRe.MatchString(code) {
+		m["copy"] = true
 	}
 
 	return m
@@ -567,7 +647,8 @@ func analyze(p pair, r *results, verbose bool) {
 		var re *regexp.Regexp
 		switch kind {
 		case "func":
-			re = regexp.MustCompile(q + `\s*[(<]`)
+			// A Go method with a holder is emitted as its suffix-form body `<Name>⁔(`.
+			re = regexp.MustCompile(q + `⁔?\s*[(<]`)
 		case "type":
 			re = regexp.MustCompile(`(struct|interface|class|record|delegate)\s+Δ?@?` + regexp.QuoteMeta(name) + `([^\pL\pN_]|$)`)
 		default:
@@ -714,6 +795,7 @@ func analyze(p pair, r *results, verbose bool) {
 			matchedStarts := map[int]bool{}
 			separator := preludeSeparator(cs, g, cOpen, cEnd, lb, rb)
 			cur := cOpen + 1
+			lastL := lb // the Go line the search resumes after: cur is the C# line after its translation
 			for L := lb + 1; L < rb; L++ {
 				if !g.blank[L-1] || g.blank[L] {
 					continue
@@ -722,20 +804,27 @@ func analyze(p pair, r *results, verbose bool) {
 				csLine := 0
 				if ci, ok := lineCS[L]; ok && cs.comments[ci].line > cOpen && cs.comments[ci].line < cEnd {
 					csLine = cs.comments[ci].line
-				} else if ids := goBlankAnchorIdents(g, L); len(ids) > 0 {
+				} else if ids, anchorL := goBlankAnchorIdents(g, L); len(ids) > 0 {
+					// An anchor the unsafe doors weakened can also be the identifiers of an earlier Go line in the gap
+					// (runtime/sema.go's two `if` lines that differ only in their operator); the C# lines those take
+					// come first, so the search passes over one match for each.
+					skip := 0
+					if unsafeDoorLine(g.src[anchorL-1]) {
+						for M := lastL + 1; M < anchorL; M++ {
+							if holdsAll(goLineAnchorIdents(g, M), ids) {
+								skip++
+							}
+						}
+					}
 					for c := cur; c < cEnd; c++ {
 						if !cs.codeOnLine[c-1] {
 							continue
 						}
-						ci := csIdents(cs.codeText[c-1])
-						all := true
-						for k := range ids {
-							if !ci[k] {
-								all = false
-								break
+						if holdsAll(hoistedIdents(cs, c, cur), ids) {
+							if skip > 0 {
+								skip--
+								continue
 							}
-						}
-						if all {
 							csLine = c
 							break
 						}
@@ -747,6 +836,7 @@ func analyze(p pair, r *results, verbose bool) {
 					continue
 				}
 				cur = csLine + 1
+				lastL = L
 				// The walk back crosses what the converter writes ahead of L's own translation: comments, attributes, and
 				// the lines that are only a prefix of L (walkScaffoldRe), so an escaping local's bare heap box above its
 				// assignment is part of L. For an `if` or `switch` with an initializer it also crosses the lone `{` of
@@ -845,12 +935,12 @@ func preludeSeparator(cs *csFile, g *goFile, cOpen, cEnd, lb, rb int) int {
 		}
 		return 0
 	}
-	ids := goAnchorIdents(g.idents[lb+1])
+	ids := goLineAnchorIdents(g, lb+1)
 	for l := c + 1; l < cEnd && !isBlankCS(cs, l); l++ {
 		if !cs.codeOnLine[l-1] {
 			continue
 		}
-		ci := csIdents(cs.codeText[l-1])
+		ci := hoistedIdents(cs, l, c+1)
 		all := true
 		for k := range ids {
 			if !ci[k] {
@@ -878,25 +968,25 @@ var respelledBuiltins = map[string]bool{"make": true, "new": true}
 // identifier of its own.
 var groupOpenerRe = regexp.MustCompile(`^(const|var|type)\s*\($`)
 
-// goBlankAnchorIdents returns the identifiers that place the Go blank line above line L: L's own, or, when L opens
-// a declaration group, those of the group's first spec. The converter lowers such a group into one C# declaration
+// goBlankAnchorIdents returns the identifiers that place the Go blank line above line L, and the line they are
+// read from: L's own, or, when L opens a declaration group, those of the group's first spec. The converter lowers such a group into one C# declaration
 // per spec, so the first of them is where the group begins.
 //
 // When L is an `if` or `switch` with an initializer that declares names (`if err := f(x); err != nil {`), the
 // translation opens a scope block and renames them (`{` then `var errΔ7 = f(x); if (errΔ7 != default!) {`), so
 // the declared names are left out: the initializer's other identifiers place the line.
-func goBlankAnchorIdents(g *goFile, L int) map[string]bool {
+func goBlankAnchorIdents(g *goFile, L int) (map[string]bool, int) {
 	text := strings.TrimSpace(g.src[L-1])
 	if groupOpenerRe.MatchString(text) && L < len(g.src) {
-		return goAnchorIdents(g.idents[L+1])
+		return goLineAnchorIdents(g, L+1), L + 1
 	}
-	ids := goAnchorIdents(g.idents[L])
+	ids := goLineAnchorIdents(g, L)
 	if m := scopedInitRe.FindStringSubmatch(text); m != nil {
 		for _, name := range strings.Split(m[2], ",") {
 			delete(ids, strings.TrimSpace(name))
 		}
 	}
-	return ids
+	return ids, L
 }
 
 // scopedInitRe matches an `if` or `switch` whose initializer declares names, capturing them.
@@ -912,7 +1002,39 @@ func goAnchorIdents(ids []string) map[string]bool {
 	return m
 }
 
-var preludeRe = regexp.MustCompile(`(DerefOrNull\(\);|heap<.*>\(out var \S+\);|= \S+\.Clone\(\);|\.sslice\(\);|= GoZero<.*>\(\);|= nonnil\(ref .*;|= default!?;)$`)
+// goLineAnchorIdents is goAnchorIdents for Go line L, less the conversions the unsafe doors leave unspelled. The
+// converter writes pointer arithmetic through the doors: `unsafe.Pointer(uintptr(p) + n)` is `@unsafe.Add(p, n)` and
+// `uintptr(unsafe.Pointer(&r))` is `(uintptr)Ꮡr`. So a line holding `unsafe.Pointer(` does not require `Pointer`, nor
+// `uintptr` when it also holds `uintptr(`. Only the line's own text decides: elsewhere, go/types' `Pointer` and a
+// `uintptr` conversion are still required.
+func goLineAnchorIdents(g *goFile, L int) map[string]bool {
+	ids := goAnchorIdents(g.idents[L])
+	if text := g.src[L-1]; unsafeDoorLine(text) {
+		delete(ids, "Pointer")
+		if strings.Contains(text, "uintptr(") {
+			delete(ids, "uintptr")
+		}
+	}
+	return ids
+}
+
+// unsafeDoorLine reports whether a Go line holds an `unsafe.Pointer(` conversion, whose name its translation may not
+// spell (goLineAnchorIdents).
+func unsafeDoorLine(text string) bool { return strings.Contains(text, "unsafe.Pointer(") }
+
+// holdsAll reports whether have holds every name in want.
+func holdsAll(have, want map[string]bool) bool {
+	for k := range want {
+		if !have[k] {
+			return false
+		}
+	}
+	return true
+}
+
+// A variadic pack's prelude is a view (`.sslice()`), the heap slice (`var xs = xsʗp.slice();`) or, for a pack
+// only forwarded, the pack itself (`var xs = xsʗp;`, wall E): all three are the converter's prelude.
+var preludeRe = regexp.MustCompile(`(DerefOrNull\(\);|heap<.*>\(out var \S+\);|= \S+\.Clone\(\);|\.sslice\(\);|= [\pL\pN_@]+ʗp(\.slice\(\))?;|= ` + golibQualifier + `GoZero<.*>\(\);|= ` + golibQualifier + `nonnil\(ref .*;|= default!?;)$`)
 
 var csDeclRe = regexp.MustCompile(`^(\[[^\]]*\]\s*)*(public|internal|private|protected|partial|static|readonly|unsafe|const|ref|file|new)\b`)
 
@@ -937,6 +1059,11 @@ func csBodyRange(cs *csFile, ln int) (int, int, bool) {
 	for l := ln; l <= len(cs.lines) && l < ln+5000; l++ {
 		code := cs.codeText[l-1]
 		if open == 0 && strings.Contains(code, "=>") && !strings.Contains(code, "{") {
+			// An array-dims OVERLOAD's arity-1 forwarder (`Make<T>(T value) => Make<T, ᴀnone>(value);`) is the
+			// line the declaration is found at; the Go body is the arity-2 method declared on the next line.
+			if l == ln && strings.Contains(code, "ᴀnone>(") {
+				continue
+			}
 			return 0, 0, false
 		}
 		for _, ch := range code {

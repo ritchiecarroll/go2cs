@@ -57,7 +57,7 @@ partial struct PublicKey {
     // or [crypto/x509.MarshalPKIXPublicKey] and [crypto/x509.ParsePKIXPublicKey].
     // For ECDH, use [crypto/ecdh]. For lower-level elliptic curve operations,
     // use a third-party module like filippo.io/nistec.
-    public ж<bigꓸInt> X, Y;
+    public ж<big.Int> X, Y;
 }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
@@ -70,7 +70,7 @@ private static readonly @string ecdsaUnsupportedCurveByˢᵇ = "ecdsa: unsupport
 // ECDH returns k as a [ecdh.PublicKey]. It returns an error if the key is
 // invalid according to the definition of [ecdh.Curve.NewPublicKey], or if the
 // Curve is not supported by crypto/ecdh.
-public static (ж<ecdhꓸPublicKey>, error) ECDH(this ж<PublicKey> Ꮡpub) {
+internal static (ж<ecdh.PublicKey>, error) ECDH⁔(/*this*/ ж<PublicKey> Ꮡpub) {
     ref var pub = ref Ꮡpub.DerefOrNull();
 
     var c = curveToECDH(pub.Curve);
@@ -89,7 +89,7 @@ public static (ж<ecdhꓸPublicKey>, error) ECDH(this ж<PublicKey> Ꮡpub) {
 // Two keys are only considered to have the same value if they have the same Curve value.
 // Note that for example [elliptic.P256] and elliptic.P256().Params() are different
 // values, as the latter is a generic not constant time implementation.
-public static bool Equal(this ref PublicKey pub, cryptoꓸPublicKey x) {
+internal static bool Equal⁔(/*this*/ ref PublicKey pub, cryptoꓸPublicKey x) {
     var (xx, ok) = x._<ж<PublicKey>>(ᐧ);
     if (!ok) {
         return false;
@@ -169,7 +169,7 @@ private static readonly @string ecdsaCurveNotSupportedByˢ2ᵇ = "ecdsa: curve n
 //
 // Note that public keys are more commonly encoded in DER (or PEM) format, which
 // can be generated with [crypto/x509.MarshalPKIXPublicKey] (and [encoding/pem]).
-public static (slice<byte>, error) Bytes(this ж<PublicKey> Ꮡpub) {
+internal static (slice<byte>, error) Bytes⁔(/*this*/ ж<PublicKey> Ꮡpub) {
     ref var pub = ref Ꮡpub.DerefOrNull();
 
     switch (pub.Curve) {
@@ -211,13 +211,13 @@ partial struct PrivateKey {
     // PrivateKey values, use [PrivateKey.Bytes] and [ParseRawPrivateKey] or
     // [crypto/x509.MarshalPKCS8PrivateKey] and [crypto/x509.ParsePKCS8PrivateKey].
     // For ECDH, use [crypto/ecdh].
-    public ж<bigꓸInt> D;
+    public ж<big.Int> D;
 }
 
 // ECDH returns k as a [ecdh.PrivateKey]. It returns an error if the key is
 // invalid according to the definition of [ecdh.Curve.NewPrivateKey], or if the
 // Curve is not supported by [crypto/ecdh].
-public static (ж<ecdh.PrivateKey>, error) ECDH(this ж<PrivateKey> Ꮡpriv) {
+internal static (ж<ecdh.PrivateKey>, error) ECDH⁔(/*this*/ ж<PrivateKey> Ꮡpriv) {
     ref var priv = ref Ꮡpriv.DerefOrNull();
 
     var c = curveToECDH(priv.Curve);
@@ -231,7 +231,7 @@ public static (ж<ecdh.PrivateKey>, error) ECDH(this ж<PrivateKey> Ꮡpriv) {
     return c.NewPrivateKey(k);
 }
 
-internal static ecdhꓸCurve curveToECDH(elliptic.Curve c) {
+internal static ecdh.Curve curveToECDH(elliptic.Curve c) {
     switch (c) {
     case var ᴛ when AreEqual(ᴛ, elliptic.P256()): {
         return ecdh.P256();
@@ -248,14 +248,14 @@ internal static ecdhꓸCurve curveToECDH(elliptic.Curve c) {
 }
 
 // Public returns the public key corresponding to priv.
-public static cryptoꓸPublicKey Public(this ж<PrivateKey> Ꮡpriv) {
+internal static cryptoꓸPublicKey Public⁔(/*this*/ ж<PrivateKey> Ꮡpriv) {
     return Ꮡpriv.ᏑPublicKey;
 }
 
 // Equal reports whether priv and x have the same value.
 //
 // See [PublicKey.Equal] for details on how Curve is compared.
-public static bool Equal(this ref PrivateKey priv, cryptoꓸPrivateKey x) {
+internal static bool Equal⁔(/*this*/ ref PrivateKey priv, cryptoꓸPrivateKey x) {
     var (xx, ok) = x._<ж<PrivateKey>>(ᐧ);
     if (!ok) {
         return false;
@@ -265,7 +265,7 @@ public static bool Equal(this ref PrivateKey priv, cryptoꓸPrivateKey x) {
 
 // bigIntEqual reports whether a and b are equal leaking only their bit length
 // through timing side-channels.
-internal static bool bigIntEqual(ж<bigꓸInt> Ꮡa, ж<bigꓸInt> Ꮡb) {
+internal static bool bigIntEqual(ж<big.Int> Ꮡa, ж<big.Int> Ꮡb) {
     ref var a = ref Ꮡa.DerefOrNull();
     ref var b = ref Ꮡb.DerefOrNull();
 
@@ -339,7 +339,7 @@ private static readonly @string ecdsaCurveNotSupportedByˢ4ᵇ = "ecdsa: curve n
 // Note that private keys are more commonly encoded in ASN.1 or PKCS#8 format,
 // which can be generated with [crypto/x509.MarshalECPrivateKey] or
 // [crypto/x509.MarshalPKCS8PrivateKey] (and [encoding/pem]).
-public static (slice<byte>, error) Bytes(this ж<PrivateKey> Ꮡpriv) {
+internal static (slice<byte>, error) Bytes⁔(/*this*/ ж<PrivateKey> Ꮡpriv) {
     ref var priv = ref Ꮡpriv.DerefOrNull();
 
     switch (priv.Curve) {
@@ -385,7 +385,7 @@ internal static (slice<byte>, error) privateKeyBytes<P>(ж<ecdsa.Curve<P>> c, ж
 // 6979. When producing a deterministic signature, opts.HashFunc() must be the
 // function used to produce digest and priv.Curve must be one of
 // [elliptic.P224], [elliptic.P256], [elliptic.P384], or [elliptic.P521].
-public static (slice<byte>, error) Sign(this ж<PrivateKey> Ꮡpriv, io.Reader random, slice<byte> digest, crypto.SignerOpts opts) {
+internal static (slice<byte>, error) Sign⁔(/*this*/ ж<PrivateKey> Ꮡpriv, io.Reader random, slice<byte> digest, crypto.SignerOpts opts) {
     if (random == nil) {
         return signRFC6979(Ꮡpriv, digest, opts);
     }
@@ -569,7 +569,7 @@ internal static (slice<byte>, error) encodeSignature(slice<byte> r, slice<byte> 
     ref var b = ref heap(new cryptobyte.Builder(), out var Ꮡb);
     var rʗ1 = r;
     var sʗ1 = s;
-    Ꮡb.AddASN1(asn1.SEQUENCE, (ж<cryptobyte.Builder> bΔ1) => {
+    Ꮡb.AddASN1(asn1.SEQUENCE, [GoFunc("encodeSignature.func1")] (ж<cryptobyte.Builder> bΔ1) => {
         addASN1IntBytes(bΔ1, rʗ1);
         addASN1IntBytes(bΔ1, sʗ1);
     });
@@ -593,7 +593,7 @@ internal static void addASN1IntBytes(ж<cryptobyte.Builder> Ꮡb, slice<byte> by
         return;
     }
     var bytesʗ1 = bytes;
-    Ꮡb.AddASN1(asn1.INTEGER, (ж<cryptobyte.Builder> c) => {
+    Ꮡb.AddASN1(asn1.INTEGER, [GoFunc("addASN1IntBytes.func1")] (ж<cryptobyte.Builder> c) => {
         if ((byte)(bytesʗ1[0] & 0x80) != 0) {
             c.AddUint8(0);
         }
@@ -669,7 +669,7 @@ internal static (slice<byte> r, slice<byte> s, error err) parseSignature(slice<b
     return (r, s, default);
 }
 
-internal static (ж<PublicKey>, error) publicKeyFromFIPS(elliptic.Curve curve, ж<ecdsaꓸPublicKey> Ꮡpub) {
+internal static (ж<PublicKey>, error) publicKeyFromFIPS(elliptic.Curve curve, ж<ecdsa.PublicKey> Ꮡpub) {
     ref var pub = ref Ꮡpub.DerefOrNull();
 
     var (x, y, err) = pointToAffine(curve, pub.Bytes());
@@ -686,10 +686,12 @@ internal static (ж<PrivateKey>, error) privateKeyFromFIPS(elliptic.Curve curve,
     if (err != nil) {
         return (default, err);
     }
-    return (Ꮡ(new PrivateKey(PublicKey: pub.Value, D: @new<bigꓸInt>().SetBytes(priv.Bytes()))), default);
+    var evalᴛ1 = priv.Bytes();
+    var evalᴛ2 = @new<big.Int>().SetBytes(evalᴛ1);
+    return (Ꮡ(new PrivateKey(PublicKey: pub.Value, D: evalᴛ2)), default);
 }
 
-internal static (ж<ecdsaꓸPublicKey>, error) publicKeyToFIPS<P>(ж<ecdsa.Curve<P>> c, ref PublicKey pub)
+internal static (ж<ecdsa.PublicKey>, error) publicKeyToFIPS<P>(ж<ecdsa.Curve<P>> c, ref PublicKey pub)
     where P : ecdsa.Point<P>
 {
     var (Q, err) = pointFromAffine(pub.Curve, pub.X, pub.Y);
@@ -740,7 +742,7 @@ internal static (ж<ecdsa.PrivateKey>, error) privateKeyToFIPS<P>(ж<ecdsa.Curve
 
     var Dʗ2 = D;
     var Qʗ2 = Q;
-    return ᏑprivateKeyCache.Get(Ꮡpriv, () => ecdsa.NewPrivateKey(c, Dʗ1, Qʗ1), (ж<ecdsa.PrivateKey> k) => subtle.ConstantTimeCompare(k.PublicKey().Bytes(), Qʗ2) == 1 && subtle.ConstantTimeCompare(k.Bytes(), Dʗ2) == 1);
+    return ᏑprivateKeyCache.Get(Ꮡpriv, [GoFunc("privateKeyToFIPS[...].func1")] () => ecdsa.NewPrivateKey(c, Dʗ1, Qʗ1), [GoFunc("privateKeyToFIPS[...].func2")] (ж<ecdsa.PrivateKey> k) => subtle.ConstantTimeCompare(k.PublicKey().Bytes(), Qʗ2) == 1 && subtle.ConstantTimeCompare(k.Bytes(), Dʗ2) == 1);
 }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
@@ -750,7 +752,7 @@ internal static ref readonly @string overflowingCoordinateˢ => ref overflowingC
 private static readonly @string overflowingCoordinateˢᵇ = "overflowing coordinate"u8;
 
 // pointFromAffine is used to convert the PublicKey to a nistec SetBytes input.
-internal static (slice<byte>, error) pointFromAffine(elliptic.Curve curve, ж<bigꓸInt> Ꮡx, ж<bigꓸInt> Ꮡy) {
+internal static (slice<byte>, error) pointFromAffine(elliptic.Curve curve, ж<big.Int> Ꮡx, ж<big.Int> Ꮡy) {
     ref var x = ref Ꮡx.DerefOrNull();
     ref var y = ref Ꮡy.DerefOrNull();
 
@@ -776,17 +778,17 @@ internal static ref readonly @string ecdsaPublicKeyPointIsTheˢ => ref ecdsaPubl
 private static readonly @string ecdsaPublicKeyPointIsTheˢᵇ = "ecdsa: public key point is the infinity"u8;
 
 // pointToAffine is used to convert a nistec Bytes encoding to a PublicKey.
-internal static (ж<bigꓸInt> x, ж<bigꓸInt> y, error err) pointToAffine(elliptic.Curve curve, slice<byte> p) {
-    ж<bigꓸInt> x = default;
-    ж<bigꓸInt> y = default;
+internal static (ж<big.Int> x, ж<big.Int> y, error err) pointToAffine(elliptic.Curve curve, slice<byte> p) {
+    ж<big.Int> x = default;
+    ж<big.Int> y = default;
 
     if (len(p) == 1 && p[0] == 0) {
         // This is the encoding of the point at infinity.
         return (default, default, errors.New(ecdsaPublicKeyPointIsTheˢ));
     }
     nint byteLen = (curve.Params().BitSize + 7) / 8;
-    x = @new<bigꓸInt>().SetBytes(p.slice(1, 1 + byteLen));
-    y = @new<bigꓸInt>().SetBytes(p.slice(1 + byteLen));
+    x = @new<big.Int>().SetBytes(p.slice(1, 1 + byteLen));
+    y = @new<big.Int>().SetBytes(p.slice(1 + byteLen));
     return (x, y, default);
 }
 

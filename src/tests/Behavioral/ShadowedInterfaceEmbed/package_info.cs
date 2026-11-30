@@ -14,6 +14,9 @@
 
 using go;
 using static go.main_package;
+using System.ComponentModel;
+using System.Diagnostics;
+using System.Runtime.CompilerServices;
 
 // For encountered type alias declarations, e.g., `type Table = map[string]int`,
 // go2cs code converter will generate a `global using` statement for the alias in
@@ -27,7 +30,6 @@ using static go.main_package;
 // when referenced.
 
 // <ExportedTypeAliases>
-[assembly: GoTypeAlias("Handler", "ΔHandler")]
 // </ExportedTypeAliases>
 
 // As types are cast to interfaces in Go source code, the go2cs code converter
@@ -37,10 +39,10 @@ using static go.main_package;
 // this way is what keeps startup free of reflection.
 
 // <InterfaceImplementations>
-[assembly: GoImplement<baseHandler, ΔHandler>]
-[assembly: GoImplement<wrapper, ΔHandler>(Pointer = true)]
-[assembly: GoImplement<wrapper, ΔHandler>(Promoted = true)]
-[assembly: GoImplement<wrapper, ΔHandler>]
+[assembly: GoImplement<baseHandler, Handler>]
+[assembly: GoImplement<wrapper, Handler>(Pointer = true)]
+[assembly: GoImplement<wrapper, Handler>(Promoted = true)]
+[assembly: GoImplement<wrapper, Handler>]
 // </InterfaceImplementations>
 
 // <ImplicitConversions>
@@ -59,6 +61,8 @@ using static go.main_package;
 
 namespace go;
 
+using static go.main_package;
+
 [GoTestMatchingConsoleOutput]
 [GoPackage("main")]
 public static partial class main_package
@@ -72,7 +76,7 @@ public static partial class main_package
     // <TypeAccessibility>
     internal partial struct baseHandler {}
     internal partial struct wrapper {}
-    public partial interface ΔHandler {}
+    public partial interface Handler {}
     public partial struct Logger {}
     // </TypeAccessibility>
 
@@ -86,3 +90,23 @@ public static partial class main_package
     [GoInit] internal static void initᴛᴛimportꓸfmt() => builtin.initPackage(typeof(fmt_package));
     // </ImportInitializers>
 }
+
+// A Go method is an extension method on its receiver type. The methods of one type are
+// in a class of their own beside the package class, so that a method and a package-level
+// type, constant or variable can share a name as they do in Go. Each class is declared
+// below with the type it holds the methods of; its blocks are in the converted sources,
+// in Go's declaration order.
+
+// <MethodHolders>
+[GoMethodHost(typeof(main_package.Logger)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class mainᴛLogger;
+// </MethodHolders>
+
+// A Go method's body sits in its package class beside its type, named with a trailing U+2054 (`String⁔`),
+// which no Go identifier can spell. The Go-named extension method its holder declares is a one-line
+// forwarder to that body: every call, interface and method set reads the forwarder, and the runtime names
+// the body's frame as the Go method.
+// <MethodForwarders>
+partial class mainᴛLogger {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static @string Handler(this Logger l) => main_package.Handler⁔(l);
+}
+// </MethodForwarders>

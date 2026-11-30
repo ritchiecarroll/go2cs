@@ -75,7 +75,7 @@ public static (ж<Writer>, error) NewWriterLevelDict(io.Writer w, nint level, sl
 // Reset clears the state of the [Writer] z such that it is equivalent to its
 // initial state from [NewWriterLevel] or [NewWriterLevelDict], but instead writing
 // to w.
-public static void Reset(this ref Writer z, io.Writer w) {
+internal static void Reset⁔(/*this*/ ref Writer z, io.Writer w) {
     z.w = w;
     // z.level and z.dict left unchanged.
     if (z.compressor != nil) {
@@ -85,12 +85,12 @@ public static void Reset(this ref Writer z, io.Writer w) {
         z.digest.Reset();
     }
     z.err = default;
-    z.scratch = new byte[]{}.array(4);
+    z.scratch.Assign(new byte[]{}.array(4));
     z.wroteHeader = false;
 }
 
 // writeHeader writes the ZLIB header.
-internal static error /*err*/ writeHeader(this ref Writer z) {
+internal static error /*err*/ writeHeader⁔(/*this*/ ref Writer z) {
     error err = default;
 
     z.wroteHeader = true;
@@ -126,13 +126,17 @@ internal static error /*err*/ writeHeader(this ref Writer z) {
     if (z.dict != nil) {
         z.scratch[1] |= (byte)((byte)(1 << 5));
     }
-    z.scratch[1] += (uint8)(31 - binary.BigEndian.Uint16(z.scratch[..2]) % 31);
+    var evalᴛ1 = z.scratch[..2];
+    var evalᴛ2 = binary.BigEndian.Uint16(evalᴛ1);
+    z.scratch[1] += (uint8)(31 - evalᴛ2 % 31);
     (_, err) = z.w.Write(z.scratch[0..2]); if (err != nil) {
         return err;
     }
     if (z.dict != nil) {
         // The next four bytes are the Adler-32 checksum of the dictionary.
-        binary.BigEndian.PutUint32(z.scratch[..], adler32.Checksum(z.dict));
+        var evalᴛ3 = z.scratch[..];
+        var evalᴛ4 = adler32.Checksum(z.dict);
+        binary.BigEndian.PutUint32(evalᴛ3, evalᴛ4);
         (_, err) = z.w.Write(z.scratch[0..4]); if (err != nil) {
             return err;
         }
@@ -152,7 +156,7 @@ internal static error /*err*/ writeHeader(this ref Writer z) {
 // Write writes a compressed form of p to the underlying [io.Writer]. The
 // compressed bytes are not necessarily flushed until the [Writer] is closed or
 // explicitly flushed.
-public static (nint n, error err) Write(this ref Writer z, slice<byte> p) {
+internal static (nint n, error err) Write⁔(/*this*/ ref Writer z, slice<byte> p) {
     nint n = default;
     error err = default;
 
@@ -175,7 +179,7 @@ public static (nint n, error err) Write(this ref Writer z, slice<byte> p) {
 }
 
 // Flush flushes the Writer to its underlying [io.Writer].
-public static error Flush(this ref Writer z) {
+internal static error Flush⁔(/*this*/ ref Writer z) {
     if (!z.wroteHeader) {
         z.err = z.writeHeader();
     }
@@ -188,7 +192,7 @@ public static error Flush(this ref Writer z) {
 
 // Close closes the Writer, flushing any unwritten data to the underlying
 // [io.Writer], but does not close the underlying io.Writer.
-public static error Close(this ref Writer z) {
+internal static error Close⁔(/*this*/ ref Writer z) {
     if (!z.wroteHeader) {
         z.err = z.writeHeader();
     }

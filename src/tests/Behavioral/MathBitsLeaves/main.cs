@@ -11,7 +11,7 @@ partial class main_package {
     (uint64)(4294967296L - 1), 18446744069414584320UL, 0x5555555555555555UL, 0xAAAAAAAAAAAAAAAAUL
 ]; }
 
-internal static void Main() {
+internal static void main() {
     foreach (var (_, x) in range(edges)) {
         foreach (var (_, y) in range(edges)) {
             var (s0, c0) = bits.Add64(x, y, 0);
@@ -24,7 +24,7 @@ internal static void Main() {
     }
 
     uint64 state = 0x9E3779B97F4A7C15UL;
-    uint64 next() {
+    [GoFunc("main.func1")] uint64 next() {
         state ^= (uint64)((state << 13));
         state ^= (uint64)((state >> 7));
         state ^= (uint64)((state << 17));

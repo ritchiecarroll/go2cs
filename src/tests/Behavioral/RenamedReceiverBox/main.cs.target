@@ -4,14 +4,14 @@ using fmt = fmt_package;
 
 partial class main_package {
 
-partial struct Δp {
+partial struct p {
     internal nint id;
 }
 
 partial struct tagger {
 }
 
-internal static void p(this tagger _) { }
+internal static void p⁔(/*this*/ tagger _) { }
 
 partial struct counter {
     internal nint n;
@@ -20,7 +20,7 @@ partial struct counter {
 internal static void add(this ж<counter> Ꮡc, nint d) {
     ref var c = ref Ꮡc.DerefOrNull();
 
-    addInt(ref nonnil(ref c).n, d);
+    addInt(ref builtin.nonnil(ref c).n, d);
 }
 
 internal static void addInt(ref nint x, nint d) { x += d; }
@@ -31,17 +31,17 @@ internal static void bumpTwice(this ж<counter> Ꮡp) {
 }
 
 internal static nint addInClosure(ж<counter> Ꮡp, nint d) {
-    ref var Δp = ref Ꮡp.DerefOrNull();
+    ref var p = ref Ꮡp.DerefOrNull();
 
-    void apply() {
+    [GoFunc("addInClosure.func1")] void apply() {
         Ꮡp.Value.n += d;
         addInt(ref (Ꮡp.Ꮡn).DerefOrNull(), d);
     }
     apply();
-    return Δp.n;
+    return p.n;
 }
 
-internal static void Main() {
+internal static void main() {
     var c = Ꮡ(new counter(n: 0));
     c.bumpTwice();
     fmt.Println(c.n);
@@ -49,7 +49,7 @@ internal static void Main() {
     fmt.Println(addInClosure(c, 5));
     fmt.Println(c.n);
 
-    Δp pv = default;
+    p pv = default;
     pv.id = 7;
     tagger t = default;
     t.p();

@@ -483,8 +483,6 @@ func TestPlatformSkipDisclosureOracle(t *testing.T) {
 	}
 }
 
-
-
 // The FLOOR's guards (ruling 2026-09-05). A floor lets one entry carry a structural part and a
 // deferrable excess at once, so its arms test the pairings that would let either half hide: a floor
 // on the label that claims nothing is reducible, a floor with no falsifiable sketch, a floor that
@@ -1669,6 +1667,24 @@ func TestWhiteboxAdapterAnchoringOnlyRelocatesEmittedPairs(t *testing.T) {
 	}
 	if got := anchoredAdapterMemberName(pair, map[string]bool{}, false); got != "io_PipeWriter"+PointerPrefix+"Writer" {
 		t.Fatalf("bare-spelling anchored member = %q, want io_PipeWriter%sWriter", got, PointerPrefix)
+	}
+}
+
+// Go names one Δ apart are two types: `Matrix` and `ΔMatrix`, both the user's own, both cast to one interface.
+// The stripped key is the same for both, so the cast spelled exactly as a record wins first; record order put
+// Matrix's pair ahead and handed ΔMatrix's cast to MatrixжNamer.
+func TestEmittedAdapterPairPrefersTheExactStructSpelling(t *testing.T) {
+	pairs := [][2]string{{"Matrix", "Namer"}, {"ΔMatrix", "Namer"}}
+
+	for _, structBase := range []string{"Matrix", "ΔMatrix"} {
+		if pair, ok := emittedAdapterPair(pairs, structBase, "Namer"); !ok || pair[0] != structBase {
+			t.Fatalf("cast of %s resolved to %v, want its own record", structBase, pair)
+		}
+	}
+
+	// A renamed struct whose cast spells it without the marker still meets its record.
+	if pair, ok := emittedAdapterPair([][2]string{{"ΔHandler", "Namer"}}, "Handler", "Namer"); !ok || pair[0] != "ΔHandler" {
+		t.Fatalf("marker-off cast resolved to %v, want the ΔHandler record", pair)
 	}
 }
 
@@ -4063,13 +4079,11 @@ func readConvertedAssembly(t *testing.T, dir string) string {
 	return assembly.String()
 }
 
-// B2 guard (production-name pinning): a `_test.go` METHOD declared over a production TYPE's name
-// must Δ-rename the TEST-side declarator — the production .cs on disk keeps the bare name, so the
-// pre-fix element rename split one assembly into two disagreeing halves (strings' export_test.go
-// `func (r *Replacer) Replacer()`: CS0102 `strings_package` already contains `Replacer` + CS0246
-// `ΔReplacer`). The rename must hold at the declaration, at internal-variant call sites, AND at
-// EXTERNAL-variant call sites (the export_test pattern — both variants share one load, so the
-// session-scoped object-keyed registry carries the internal pass's rename into the external one).
+// A `_test.go` METHOD named like a production TYPE (strings' export_test.go
+// `func (r *Replacer) Replacer()`) takes the suffix form: its body `Replacer⁔` stands in the package class
+// beside the type, and its Go-named forwarder in the type's test holder, so neither name is renamed. While
+// methods stood in the package class the method took a marker (CS0102 on the class otherwise); the holder
+// ends that rename at the declaration, at internal-variant call sites and at EXTERNAL-variant call sites.
 func TestTestVariantPinsProductionTypeAgainstTestMethodCollision(t *testing.T) {
 	isolateConverterPathGlobals(t)
 	dir := t.TempDir()
@@ -4095,27 +4109,29 @@ func TestTestVariantPinsProductionTypeAgainstTestMethodCollision(t *testing.T) {
 	options := Options{indentSpaces: 4, preferVarDecl: true, useChannelOperators: true}
 
 	// Session scope mirrors processTestConversion: ONE registry across both variant passes.
-	testMethodRenames = make(map[types.Object]bool)
-	t.Cleanup(func() { testMethodRenames = nil })
 
 	if _, _, err := convertTestVariant(internal, testFileEntries(internal), outputPath, "go", productionSeed{}, options); err != nil {
 		t.Fatal(err)
 	}
 
 	if nameCollisions["Replacer"] {
-		t.Fatal("the production type name must stay pinned — nameCollisions must not Δ-rename `Replacer` in a test variant")
+		t.Fatal("the production type name must stay as written: nameCollisions must not rename `Replacer` in a test variant")
 	}
 
 	exportCs := readConvertedTestFile(t, outputPath, "export_test.cs")
 
-	if !strings.Contains(exportCs, ShadowVarMarker+"Replacer(") {
-		t.Fatalf("the test-side method declarator must be Δ-renamed:\n%s", exportCs)
+	if body := "internal static nint Replacer⁔(/*this*/ ref Replacer r) { return r.n; }"; !strings.Contains(exportCs, body) {
+		t.Fatalf("the test file's method body must stand in the package class, want %q:\n%s", body, exportCs)
 	}
-	if !strings.Contains(exportCs, "."+ShadowVarMarker+"Replacer()") {
-		t.Fatalf("the internal-variant call site must follow the Δ-renamed method:\n%s", exportCs)
+	if strings.Contains(exportCs, "partial class pinned"+TempVarMarker) {
+		t.Fatalf("no file switches into a holder:\n%s", exportCs)
 	}
-	if strings.Contains(exportCs, "ref "+ShadowVarMarker+"Replacer") || strings.Contains(exportCs, PointerPrefix+"<"+ShadowVarMarker+"Replacer>") {
-		t.Fatalf("the production TYPE must keep its bare name in every reference:\n%s", exportCs)
+	requireRecordedForwarder(t, "pinned"+TempVarMarker+"Replacer"+testHolderMark, " Replacer(this ref Replacer r) => pinned_package.Replacer⁔(ref r);")
+	if !strings.Contains(exportCs, "r.Replacer()") {
+		t.Fatalf("the internal-variant call site must name the method as Go does:\n%s", exportCs)
+	}
+	if strings.Contains(exportCs, ShadowVarMarker+"Replacer") {
+		t.Fatalf("neither the type nor the method may carry a marker:\n%s", exportCs)
 	}
 
 	if _, _, err := convertTestVariant(external, testFileEntries(external), outputPath, "go", productionSeed{}, options); err != nil {
@@ -4124,17 +4140,16 @@ func TestTestVariantPinsProductionTypeAgainstTestMethodCollision(t *testing.T) {
 
 	externalCs := readConvertedTestFile(t, outputPath, "external_test.cs")
 
-	if !strings.Contains(externalCs, "."+ShadowVarMarker+"Replacer()") {
-		t.Fatalf("an EXTERNAL-variant call site must follow the internal variant's Δ-renamed method:\n%s", externalCs)
+	if !strings.Contains(externalCs, "r.Replacer()") || strings.Contains(externalCs, ShadowVarMarker+"Replacer") {
+		t.Fatalf("an EXTERNAL-variant call site must name the method as Go does:\n%s", externalCs)
 	}
 }
 
-// B9 guard (dot-import shadowing): a TEST-declared method named like a dot-imported production
-// FUNCTION the variant references unqualified must Δ-rename the TEST-side declarator (C# member
-// lookup binds the enclosing class's method group before `using static` — sort_test's `Sort(data)`
-// bound example_keys_test.go's `By.Sort`, CS1501 ×14), while the dot-imported call keeps its bare
-// emission. Discrimination both ways: a same-named method whose production function is never
-// referenced (Stable), or referenced only QUALIFIED (Reverse), keeps its plain name.
+// Dot-import shadowing: a TEST-declared method named like a dot-imported production FUNCTION
+// (sort_test's example_keys_test.go `By.Sort` beside `Sort(data)`) takes the suffix form: its body
+// `Sort⁔` stands in the package class, where no member named Sort hides the dot-imported function, so
+// the call stays bare (bound through `using static`) in the body as everywhere; the Go-named forwarder
+// stands in the receiver's holder. Nothing is renamed.
 func TestTestVariantRenamesTestMethodShadowingDotImportedFunction(t *testing.T) {
 	isolateConverterPathGlobals(t)
 	dir := t.TempDir()
@@ -4144,8 +4159,9 @@ func TestTestVariantRenamesTestMethodShadowingDotImportedFunction(t *testing.T) 
 		"value_test.go": "package value_test\n\nimport . \"example/value\"\n\n" +
 			"type By []int\n\n" +
 			"func (by By) Sort() { Sort(by) }\n\n" +
-			"func (by By) Stable() {}\n\n" +
-			"func probe(by By) {\n\tby.Sort()\n\tby.Stable()\n}\n",
+			"type Other []int\n\n" +
+			"func (o Other) Stable() { Sort(o) }\n\n" +
+			"func probe(by By) {\n\tby.Sort()\n\tSort(by)\n}\n",
 		"qualified_test.go": "package value_test\n\nimport value \"example/value\"\n\n" +
 			"type QB []int\n\nfunc (qb QB) Reverse() { value.Reverse(qb) }\n",
 	}
@@ -4160,8 +4176,6 @@ func TestTestVariantRenamesTestMethodShadowingDotImportedFunction(t *testing.T) 
 	}
 
 	outputPath := t.TempDir()
-	testMethodRenames = make(map[types.Object]bool)
-	t.Cleanup(func() { testMethodRenames = nil })
 
 	options := Options{indentSpaces: 4, preferVarDecl: true, useChannelOperators: true}
 	if _, _, err := convertTestVariant(external, testFileEntries(external), outputPath, "go", productionSeed{}, options); err != nil {
@@ -4170,38 +4184,40 @@ func TestTestVariantRenamesTestMethodShadowingDotImportedFunction(t *testing.T) 
 
 	valueCs := readConvertedTestFile(t, outputPath, "value_test.cs")
 
-	if !strings.Contains(valueCs, ShadowVarMarker+"Sort(") {
-		t.Fatalf("the shadowing test method declarator must be Δ-renamed:\n%s", valueCs)
+	if strings.Contains(valueCs, ShadowVarMarker+"Sort") || strings.Contains(valueCs, ShadowVarMarker+"Stable") {
+		t.Fatalf("no method may carry a marker:\n%s", valueCs)
 	}
-	if !strings.Contains(valueCs, "."+ShadowVarMarker+"Sort()") {
-		t.Fatalf("the test method's call sites must follow the Δ-rename:\n%s", valueCs)
+	if !strings.Contains(valueCs, "internal static void Sort⁔(/*this*/ By by) { Sort(by); }") {
+		t.Fatalf("the test method's body must call the dot-imported function bare:\n%s", valueCs)
 	}
-
-	// After removing every Δ-renamed occurrence, a bare `Sort(` must remain — the dot-imported
-	// production call keeps its unqualified emission (bound through `using static`).
-	if !strings.Contains(strings.ReplaceAll(valueCs, ShadowVarMarker+"Sort", ""), "Sort(") {
-		t.Fatalf("the dot-imported production call must keep its bare emission:\n%s", valueCs)
+	requireRecordedForwarder(t, "value_test"+TempVarMarker+"By", " Sort(this By by) => value_test_package.Sort⁔(by);")
+	if !strings.Contains(valueCs, "by.Sort();") {
+		t.Fatalf("the test method's call site must name the method as Go does:\n%s", valueCs)
 	}
-
-	if strings.Contains(valueCs, ShadowVarMarker+"Stable") {
-		t.Fatalf("a same-named method whose production function is never referenced unqualified must keep its plain name:\n%s", valueCs)
+	if strings.Contains(valueCs, "value_package.Sort(") {
+		t.Fatalf("no body names the dot-imported function through its package class:\n%s", valueCs)
+	}
+	if !strings.Contains(valueCs, "{ Sort(o); }") {
+		t.Fatalf("another method's body must write the dot-imported call bare:\n%s", valueCs)
+	}
+	if !strings.Contains(valueCs, "    Sort(by);") {
+		t.Fatalf("outside every holder the dot-imported call must stay bare:\n%s", valueCs)
 	}
 
 	qualifiedCs := readConvertedTestFile(t, outputPath, "qualified_test.cs")
 
 	if strings.Contains(qualifiedCs, ShadowVarMarker+"Reverse") {
-		t.Fatalf("a QUALIFIED production reference must not trigger the rename (Sel exclusion):\n%s", qualifiedCs)
+		t.Fatalf("a method named like a QUALIFIED production reference must keep its Go name:\n%s", qualifiedCs)
 	}
 }
 
 // Receiver/first-parameter guard: a `_test.go` FREE FUNCTION whose emitted C# signature matches a
-// production METHOD's — because the method's receiver becomes the extension method's leading `this`
-// parameter — must Δ-rename the TEST-side declarator. Go keeps method names and package-scope
-// function names in separate namespaces, so math/big's `func (z nat) norm() nat` (nat.go) and
-// `func norm(x nat) nat` (int_test.go) coexist legally, but both emit as `norm(nat)` and `this` does
-// not participate in C# signature identity (CS0111 `big_package` already defines `norm`).
-// Discrimination: a same-named free function whose parameters do NOT line up with the receiver
-// (different type, or an extra parameter) emits distinctly and must keep its plain name.
+// production METHOD's, because the method's receiver is the extension method's leading `this`
+// parameter (math/big's `func (z nat) norm() nat` in nat.go and `func norm(x nat) nat` in
+// int_test.go). Go keeps method names and package-scope function names apart; so does the emission:
+// the method stands in its receiver's holder and the function in the package class, so the two
+// signatures never meet in one class (CS0111 while they did) and neither is renamed. The test keeps
+// the name the records cite.
 func TestTestVariantRenamesTestFuncCollidingWithProductionMethodReceiver(t *testing.T) {
 	isolateConverterPathGlobals(t)
 	dir := t.TempDir()
@@ -4212,11 +4228,9 @@ func TestTestVariantRenamesTestFuncCollidingWithProductionMethodReceiver(t *test
 			"func (z nat) trim() nat { return z }\n\n" +
 			"func (z nat) keep() nat { return z }\n",
 		"value_test.go": "package limbs\n\n" +
-			// Collides: receiver nat + no params vs one nat param.
+			// Same C# signature as the method: receiver nat + no params against one nat param.
 			"func norm(x nat) nat { return x.norm() }\n\n" +
-			// Does NOT collide: the free function takes an extra parameter.
 			"func trim(x nat, n int) nat { return x.trim() }\n\n" +
-			// Does NOT collide: the free function's first parameter is a different type.
 			"func keep(n int) nat { return nil }\n\n" +
 			"func probe(x nat) nat { return norm(trim(keep(0), 1)) }\n",
 	}
@@ -4231,8 +4245,6 @@ func TestTestVariantRenamesTestFuncCollidingWithProductionMethodReceiver(t *test
 	}
 
 	outputPath := t.TempDir()
-	testMethodRenames = make(map[types.Object]bool)
-	t.Cleanup(func() { testMethodRenames = nil })
 
 	options := Options{indentSpaces: 4, preferVarDecl: true, useChannelOperators: true}
 	if _, _, err := convertTestVariant(internal, testFileEntries(internal), outputPath, "go", productionSeed{}, options); err != nil {
@@ -4241,23 +4253,25 @@ func TestTestVariantRenamesTestFuncCollidingWithProductionMethodReceiver(t *test
 
 	valueCs := readConvertedTestFile(t, outputPath, "value_test.cs")
 
-	if !strings.Contains(valueCs, ShadowVarMarker+"norm(") {
-		t.Fatalf("the colliding test-side FREE FUNCTION declarator must be Δ-renamed:\n%s", valueCs)
-	}
-	if !strings.Contains(valueCs, ShadowVarMarker+"norm(trim(") {
-		t.Fatalf("the test function's call sites must follow the Δ-rename:\n%s", valueCs)
+	for _, name := range []string{"norm", "trim", "keep"} {
+		if strings.Contains(valueCs, ShadowVarMarker+name) {
+			t.Fatalf("the test-side free function %s must keep its Go name:\n%s", name, valueCs)
+		}
 	}
 
-	// The production method keeps its bare name — it is pinned, and only the free function moved.
-	if !strings.Contains(valueCs, ".norm()") {
+	if !strings.Contains(valueCs, " nat norm(nat x)") {
+		t.Fatalf("the free function declarator must keep its Go name:\n%s", valueCs)
+	}
+	if !strings.Contains(valueCs, "return norm(trim(keep(0), 1));") {
+		t.Fatalf("the call sites must name the functions as Go does:\n%s", valueCs)
+	}
+	if !strings.Contains(valueCs, "x.norm()") {
 		t.Fatalf("the production METHOD must keep its bare name at the call site:\n%s", valueCs)
 	}
 
-	if strings.Contains(valueCs, ShadowVarMarker+"trim") {
-		t.Fatalf("an extra-parameter free function does not collide and must keep its plain name:\n%s", valueCs)
-	}
-	if strings.Contains(valueCs, ShadowVarMarker+"keep") {
-		t.Fatalf("a different-first-parameter free function does not collide and must keep its plain name:\n%s", valueCs)
+	// The file declares no method, so it never leaves the package class.
+	if strings.Contains(valueCs, "} partial class ") {
+		t.Fatalf("a test file with no method must not switch class:\n%s", valueCs)
 	}
 }
 
@@ -5161,27 +5175,31 @@ func TestWhiteboxBridgeDeclaredNamesCoverMethodsAndPackageDecls(t *testing.T) {
 	}
 }
 
-// A box-field accessor (`Type.Ꮡfield`, used by `receiver.of(Type.Ꮡfield)`) qualifies its owner
-// type with a package static class whenever a bare name could be shadowed — and under the
-// white-box test model that class must be the BRIDGE, not the production package, for a type an
-// internal `_test.go` declares. database/sql's `fakedb_test.go` is the corpus instance:
-// `type table struct { mu sync.Mutex; … }` sits beside `func (db *fakeDB) table(string)`, so the
-// TYPE is Δ-renamed and therefore always qualified — and all six `t.mu.Lock()` sites spelled
-// `sql_package.Δtable.Ꮡmu`, a class with no such member (CS0117 ×6).
+// A box-field accessor (`Type.Ꮡfield`, used by `receiver.of(Type.Ꮡfield)`) names its owner type in
+// C# EXPRESSION position, so it qualifies the type with a package static class wherever the bare
+// name is hidden, and under the white-box test model that class must be the BRIDGE, not the
+// production package, for a type an internal `_test.go` declares. database/sql's `fakedb_test.go` is
+// the corpus instance: `type table struct { mu sync.Mutex; … }` sits beside
+// `func (db *fakeDB) table(string)`. While methods stood in the package class the TYPE took a marker
+// and every accessor was qualified (`sql_package.Δtable.Ꮡmu`, a class with no such member, CS0117 ×6).
+// While the method's body stood in its receiver's holder the bare name was hidden there by the holder's method
+// group, and the accessor named the bridge class. The method now takes the suffix form (`table⁔`), its body in
+// the bridge class beside the type, so the type keeps its Go name and nothing hides it.
 //
-// Both directions are asserted: the bridge class appears, and the production class does not. Since parity seat #32
-// an ordinary field's address reads its generated property (`p.Ꮡn`), which names no class; the accessor form, and so
-// this guard, holds for a field the property does not serve, here one named like a member of ж<T> (`&p.Value`).
+// Asserted: no accessor names the bridge or the production class; both read the type bare; and an ordinary
+// field's address reads its generated property (`p.Ꮡn`), which names no class (parity seat #32), so the
+// accessor form holds for a field the property does not serve, here one named like a member of ж<T>
+// (`&p.Value`).
 func TestTestVariantBoxAccessorNamesBridgeDeclaringClass(t *testing.T) {
 	isolateConverterPathGlobals(t)
 	dir := t.TempDir()
 	files := map[string]string{
 		"go.mod":   "module example/boxacc\n\ngo 1.23\n",
 		"value.go": "package boxacc\n\ntype Holder struct{ n int }\n\nfunc NewHolder(n int) *Holder { return &Holder{n: n} }\n",
-		// `probe` the TYPE collides with `probe` the METHOD, which Δ-renames the type — exactly
-		// fakedb_test.go's `table`/`(*fakeDB).table` pairing.
+		// `probe` the TYPE beside `probe` the METHOD: fakedb_test.go's `table`/`(*fakeDB).table`.
 		"export_test.go": "package boxacc\n\ntype probe struct{ n, Value int }\n\n" +
 			"func (h *Holder) probe() int { return h.n }\n\n" +
+			"func (h *Holder) inside(p *probe) *int { return &p.Value }\n\n" +
 			"func probeAddr(p *probe) *int { return &p.n }\n\n" +
 			"func probeValue(p *probe) *int { return &p.Value }\n",
 	}
@@ -5201,26 +5219,33 @@ func TestTestVariantBoxAccessorNamesBridgeDeclaringClass(t *testing.T) {
 	// What convertTestVariants sets for the internal variant under the white-box model.
 	options.testClassNameOverride = getSanitizedImport("boxacc_internal_test" + PackageSuffix)
 
-	testMethodRenames = make(map[types.Object]bool)
-	t.Cleanup(func() { testMethodRenames = nil })
-
 	if _, _, err := convertTestVariant(internal, testFileEntries(internal), outputPath, "go", productionSeed{}, options); err != nil {
 		t.Fatal(err)
 	}
 
 	exportCs := readConvertedTestFile(t, outputPath, "export_test.cs")
 
+	if strings.Contains(exportCs, ShadowVarMarker+"probe") {
+		t.Fatalf("neither the type nor the method may carry a marker:\n%s", exportCs)
+	}
+
 	if !strings.Contains(exportCs, "return p."+AddressPrefix+"n;") {
 		t.Fatalf("an ordinary field's address must read its address property:\n%s", exportCs)
 	}
 
-	accessor := ShadowVarMarker + "probe." + AddressPrefix + "Value"
+	accessor := "probe." + AddressPrefix + "Value"
+	bridge := "boxacc_internal_test" + PackageSuffix + "." + accessor
 
-	if !strings.Contains(exportCs, "boxacc_internal_test"+PackageSuffix+"."+accessor) {
-		t.Fatalf("the box accessor must name the BRIDGE class that declares the test type:\n%s", exportCs)
+	// The method `probe` takes the suffix form (`probe⁔`), so the body of `inside` stands in the bridge class, where no
+	// member hides the type: the box accessor is bare there as in `probeValue`.
+	if strings.Contains(exportCs, bridge) {
+		t.Fatalf("no body stands in a holder, so no box accessor names the BRIDGE class:\n%s", exportCs)
 	}
 	if strings.Contains(exportCs, "boxacc"+PackageSuffix+"."+accessor) {
-		t.Fatalf("the production class does not declare a test-file type — it must not be the qualifier:\n%s", exportCs)
+		t.Fatalf("the production class does not declare a test-file type, so it must not be the qualifier:\n%s", exportCs)
+	}
+	if strings.Count(exportCs, "("+accessor+")") != 2 {
+		t.Fatalf("in the bridge class no member hides the type, so both box accessors must be bare:\n%s", exportCs)
 	}
 }
 
@@ -5272,9 +5297,6 @@ func TestFunctionLocalTypesShareOneAccessibility(t *testing.T) {
 	options.testClassNameOverride = getSanitizedImport("localaccess_internal_test" + PackageSuffix)
 	options.testInlineTypeAccess = true
 
-	testMethodRenames = make(map[types.Object]bool)
-	t.Cleanup(func() { testMethodRenames = nil })
-
 	if _, _, err := convertTestVariant(internal, testFileEntries(internal), outputPath, "go", productionSeed{}, options); err != nil {
 		t.Fatal(err)
 	}
@@ -5318,21 +5340,17 @@ func importInitClaims() []string {
 	return claims
 }
 
-// Cross-variant guard for a Δ-renamed package-level VAR — the twin of
-// TestTestVariantPinsProductionTypeAgainstTestMethodCollision for a var rather than a method, and
-// the shape runtime's `export_test.go` has: `var Lock = lock` beside an unrelated `RWMutex.Lock`
-// METHOD, which getCollisionAvoidanceIdentifier resolves by Δ-renaming the VAR. The white-box
-// bridge reference the EXTERNAL variant emits for `pkg.Lock` renders through whiteboxBridgeMember,
-// whose own nameCollisions is a fresh per-variant map that never saw the internal declaration — so
-// it spelled the bare `Lock` against a member emitted as `ΔLock` (metrics_test.cs, CS1503 x2).
+// Cross-variant guard for the white-box bridge: the EXTERNAL variant's reference to a declaration of
+// the internal test half must be spelled as the internal variant DECLARED it. The external pass has
+// its own per-variant nameCollisions, computed over files that never include the declaration, so
+// the link is the SESSION-scoped, object-keyed testTypeRenames.
 //
-// The link that closes it is the SESSION-scoped, object-keyed testTypeRenames, and this guard
-// exists because a registration for it sat in visitValueSpec for a while and could never fire:
-// performGlobalVariableAnalysis renames a package-level var declarator FIRST, so by the time the
-// visitor reads getIdentName the name is already `ΔLock` and nameCollisions answers false for it.
-// The registration therefore lives at that rename site, and this test pins BOTH halves — the
-// record, and the bridge spelling that reads it — plus the discrimination that a var no method
-// collides with keeps its plain name on both sides.
+// Two shapes. runtime's `export_test.go` has `var Lock = lock` beside an unrelated `RWMutex.Lock`
+// METHOD: while methods stood in the package class the VAR took a marker and the bridge reference
+// had to follow it (metrics_test.cs, CS1503 x2). The method now stands in its receiver's holder, so
+// the var keeps its Go name on both sides and is not recorded. The rename that remains is a TYPE
+// whose Go name C# reads as a keyword in a type position (`union`): the declaration takes the
+// marker, the registry records it, and the external variant's spelling of the type follows.
 func TestTestVariantBridgeFollowsRenamedPackageVar(t *testing.T) {
 	isolateConverterPathGlobals(t)
 	if testing.Short() {
@@ -5347,15 +5365,23 @@ func TestTestVariantBridgeFollowsRenamedPackageVar(t *testing.T) {
 			"func lock(m *mutex) {}\n\nfunc unlock(m *mutex) {}\n\n" +
 			"func NewMutex() *mutex { return &mutex{} }\n",
 		"export_test.go": "package bridgevar\n\n" +
-			// The collision: an exported package-level VAR sharing a name with an unrelated
-			// type's METHOD, both contributed by the internal test half.
+			// An exported package-level VAR sharing a name with an unrelated type's METHOD, both
+			// contributed by the internal test half.
 			"type RWMutex struct{ n int }\n\n" +
 			"func (rw *RWMutex) Lock() {}\n\n" +
 			"var Lock = lock\n\n" +
-			// Discrimination: no method is named `Unlocked`, so this var must stay bare.
-			"var Unlocked = unlock\n",
+			"var Unlocked = unlock\n\n" +
+			// The rename that remains: a TYPE named like a C# 15 type-position keyword.
+			"type union struct{ n int }\n\n" +
+			"func NewUnion() *union { return &union{} }\n\n" +
+			// A package-level var sharing a renamed name (a type parameter's) is renamed with it.
+			"func pick[closed any](v closed) closed { return v }\n\n" +
+			"var closed = pick(1)\n",
 		"external_test.go": "package bridgevar_test\n\nimport \"example/bridgevar\"\n\n" +
-			"func externalProbe() {\n\tm := bridgevar.NewMutex()\n\tbridgevar.Lock(m)\n\tbridgevar.Unlocked(m)\n}\n",
+			// A package-level var is declared with its type written out, so the external variant
+			// spells a type it cannot name in Go.
+			"var made = bridgevar.NewUnion()\n\n" +
+			"func externalProbe() {\n\tm := bridgevar.NewMutex()\n\tbridgevar.Lock(m)\n\tbridgevar.Unlocked(m)\n\t_ = made\n}\n",
 	})
 
 	internal, external := loadBothTestVariantsForDir(t, dir)
@@ -5381,14 +5407,12 @@ func TestTestVariantBridgeFollowsRenamedPackageVar(t *testing.T) {
 	}
 
 	// Session scope mirrors processTestConversion: ONE registry across both variant passes.
-	testMethodRenames = make(map[types.Object]bool)
 	testTypeRenames = make(map[types.Object]bool)
 	whiteboxInternalTestObjects = collectWhiteboxInternalTestObjects(internal)
 	whiteboxBridgeDeclaredNames = collectWhiteboxBridgeDeclaredNames(internal)
 	whiteboxBridgeTypeNames = collectWhiteboxBridgeTypeNames(internal)
 
 	t.Cleanup(func() {
-		testMethodRenames = nil
 		testTypeRenames = nil
 		whiteboxInternalTestObjects = nil
 		whiteboxBridgeDeclaredNames = hashset.HashSet[string]{}
@@ -5403,28 +5427,36 @@ func TestTestVariantBridgeFollowsRenamedPackageVar(t *testing.T) {
 
 	exportCs := readConvertedTestFile(t, outputPath, "export_test.cs")
 
-	// Fixture liveness: the collision must really have Δ-renamed the var, and only that one.
-	if !strings.Contains(exportCs, ShadowVarMarker+"Lock") {
-		t.Fatalf("the fixture is inert: the colliding package-level var must be Δ-renamed:\n%s", exportCs)
-	}
-	if strings.Contains(exportCs, ShadowVarMarker+"Unlocked") {
-		t.Fatalf("a package-level var no method collides with must keep its plain name:\n%s", exportCs)
+	if strings.Contains(exportCs, ShadowVarMarker+"Lock") || strings.Contains(exportCs, ShadowVarMarker+"Unlocked") {
+		t.Fatalf("a package-level var named like a method must keep its Go name:\n%s", exportCs)
 	}
 
-	// The record the external pass reads, asserted against the very objects go/types resolved —
-	// the link that was missing while the registration sat in visitValueSpec.
+	// Fixture liveness: the keyword-named type must really have been renamed.
+	if !strings.Contains(exportCs, "partial struct "+ShadowVarMarker+"union") {
+		t.Fatalf("the fixture is inert: the type named like a C# type-position keyword must be renamed:\n%s", exportCs)
+	}
+
+	// The record the external pass reads, asserted against the very objects go/types resolved.
 	scope := internal.Types.Scope()
 	lockObj := scope.Lookup("Lock")
-	unlockedObj := scope.Lookup("Unlocked")
+	unionObj := scope.Lookup("union")
 
-	if lockObj == nil || unlockedObj == nil {
-		t.Fatal("the fixture's package-level vars must resolve in the internal variant's scope")
+	if lockObj == nil || unionObj == nil {
+		t.Fatal("the fixture's declarations must resolve in the internal variant's scope")
 	}
-	if !testTypeRenames[lockObj] {
-		t.Error("the Δ-renamed package-level var must be recorded for the other variant to read")
-	}
-	if testTypeRenames[unlockedObj] {
+	if testTypeRenames[lockObj] {
 		t.Error("a var that was never renamed must not be recorded")
+	}
+	if !testTypeRenames[unionObj] {
+		t.Error("the renamed type must be recorded for the other variant to read")
+	}
+
+	// The var's record: its rename site is the global variable analysis, before any visitor runs.
+	if !strings.Contains(exportCs, ShadowVarMarker+"closed = ") {
+		t.Fatalf("the fixture is inert: the var sharing a renamed name must be renamed:\n%s", exportCs)
+	}
+	if closedObj := scope.Lookup("closed"); closedObj == nil || !testTypeRenames[closedObj] {
+		t.Error("the renamed package-level var must be recorded for the other variant to read")
 	}
 
 	externalOptions := testVariantOptions(base, testProjectWhiteboxReference, true, bridgeName)
@@ -5435,11 +5467,11 @@ func TestTestVariantBridgeFollowsRenamedPackageVar(t *testing.T) {
 
 	externalCs := readConvertedTestFile(t, outputPath, "external_test.cs")
 
-	if !strings.Contains(externalCs, bridgeName+"."+ShadowVarMarker+"Lock(") {
-		t.Errorf("the external variant's bridge reference must follow the internal variant's Δ-renamed var:\n%s", externalCs)
+	if !strings.Contains(externalCs, bridgeName+".Lock(") || !strings.Contains(externalCs, bridgeName+".Unlocked(") {
+		t.Errorf("the external variant's bridge reference must name each var as Go does:\n%s", externalCs)
 	}
-	if !strings.Contains(externalCs, bridgeName+".Unlocked(") {
-		t.Errorf("the external variant must keep the bare name for a var that never collided:\n%s", externalCs)
+	if !strings.Contains(externalCs, bridgeName+"."+ShadowVarMarker+"union>") {
+		t.Errorf("the external variant's spelling of the type must follow the internal variant's renamed declaration:\n%s", externalCs)
 	}
 }
 
@@ -5496,6 +5528,8 @@ func TestTestEnvironmentRecordRoundTrips(t *testing.T) {
 			record.OracleGoVersion = "go version go1.23.12 " + runtime.GOOS + "/" + runtime.GOARCH
 			// Terminal is the same kind of field: a driver observation, never derived from options.
 			record.Terminal = driverTerminalPresent
+			// OracleBuildTags is the third: filled by the caller from the package under test.
+			record.OracleBuildTags = &[]string{"purego"}
 
 			// The round trip: what a proof-page regeneration reads back is exactly what this
 			// comparison run recorded, byte for byte through JSON — not just equal Go values.
@@ -5508,7 +5542,7 @@ func TestTestEnvironmentRecordRoundTrips(t *testing.T) {
 			if err := json.Unmarshal(data, &roundTripped); err != nil {
 				t.Fatalf("unmarshal: %v", err)
 			}
-			if roundTripped != record {
+			if !reflect.DeepEqual(roundTripped, record) {
 				t.Errorf("round trip changed the record: %+v -> %s -> %+v", record, data, roundTripped)
 			}
 
@@ -5833,4 +5867,181 @@ func TestHandOwnHostBridgedNameTheHostDeclaresIsNotGone(t *testing.T) {
 	if _, ok := control["undeclared_test.go"]; !ok {
 		t.Fatalf("control: undeclared_test.go must be excluded, got %v", control)
 	}
+}
+
+// An external test package's method holders are declared in its own unit,
+// package_info_external_test.cs, and never again in package_test_info.cs: both files compile into
+// the one tests assembly, so a second declaration is CS0579 (a duplicate [GoMethodHost]). The
+// white-box writer has always split them; the external writer wrote packageMethodHolders into both
+// files, and text/tabwriter's tests, whose external package declares methods on buffer and
+// panicWriter, failed to build at the first -tests regen under the method-holder rule. The
+// production holder already in package_test_info.cs (written by the production-model pass) stays.
+func TestExternalVariantHoldersAreDeclaredOnlyInTheExternalUnit(t *testing.T) {
+	dir := t.TempDir()
+	testInfoPath := filepath.Join(dir, testPackageInfoFileName)
+	productionHolder := methodHolderLine("valueᴛWriter", "value_package.Writer")
+
+	seed := strings.Join([]string{
+		"// <ImportedTypeAliases>",
+		"// </ImportedTypeAliases>",
+		"",
+		"using go;",
+		"using static go.value_package;",
+		"",
+		"// <ExportedTypeAliases>",
+		"// </ExportedTypeAliases>",
+		"",
+		"// <InterfaceImplementations>",
+		"// </InterfaceImplementations>",
+		"",
+		"// <ImplicitConversions>",
+		"// </ImplicitConversions>",
+		"",
+		"// <" + MethodHolderSection + ">",
+		productionHolder,
+		"// </" + MethodHolderSection + ">",
+		"",
+		"namespace go;",
+		"",
+		"[GoPackage(\"value\")]",
+		"public static partial class value_package",
+		"{",
+		"}",
+	}, "\r\n")
+
+	if err := os.WriteFile(testInfoPath, []byte(seed), 0644); err != nil {
+		t.Fatal(err)
+	}
+
+	resetPackageState(&packages.Package{})
+	packageName = "value_test"
+	packageNamespace = "go"
+	interfaceImplementations["io.Writer"] = hashset.NewHashSet([]string{"buffer"}) // bare => test anchor
+	packageMethodHolders["value_testᴛbuffer"] = "value_test_package.buffer"
+
+	unitName, err := writeExternalVariantMetadata(testInfoPath, dir, "value", metadataClassPrefix("go", "value"), metadataClassPrefix("go", "value_test"), false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if unitName != externalTestPackageInfoFileName {
+		t.Fatalf("unit name = %q, want %q", unitName, externalTestPackageInfoFileName)
+	}
+
+	unitData, err := os.ReadFile(filepath.Join(dir, externalTestPackageInfoFileName))
+	if err != nil {
+		t.Fatal(err)
+	}
+	testInfoData, err := os.ReadFile(testInfoPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	unit, testInfo := string(unitData), string(testInfoData)
+
+	if !strings.Contains(unit, "public static partial class value_testᴛbuffer;") {
+		t.Fatalf("the external unit must declare the external holder value_testᴛbuffer:\n%s", unit)
+	}
+	if strings.Contains(testInfo, "value_testᴛbuffer") {
+		t.Fatalf("package_test_info.cs declares the external holder value_testᴛbuffer a second time (CS0579):\n%s", testInfo)
+	}
+	// The merging write respells the seeded holder's System attribute short (applyPackageInfoSystemUsings).
+	if !strings.Contains(testInfo, respellSystemAttributes(productionHolder, true)) {
+		t.Fatalf("package_test_info.cs must keep the production holder valueᴛWriter:\n%s", testInfo)
+	}
+
+	// Control: a variant that writes no unit (no test-anchored record, no declared type) still
+	// declares its holders in package_test_info.cs, exactly once.
+	controlDir := t.TempDir()
+	controlPath := filepath.Join(controlDir, testPackageInfoFileName)
+
+	if err := os.WriteFile(controlPath, []byte(seed), 0644); err != nil {
+		t.Fatal(err)
+	}
+
+	resetPackageState(&packages.Package{})
+	packageName = "value_test"
+	packageNamespace = "go"
+	packageMethodHolders["value_testᴛbuffer"] = "value_test_package.buffer"
+
+	unitName, err = writeExternalVariantMetadata(controlPath, controlDir, "value", metadataClassPrefix("go", "value"), metadataClassPrefix("go", "value_test"), false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if unitName != "" {
+		t.Fatalf("control: unit name = %q, want none", unitName)
+	}
+	if _, err := os.Stat(filepath.Join(controlDir, externalTestPackageInfoFileName)); !os.IsNotExist(err) {
+		t.Fatalf("control: no external unit may be written (stat err %v)", err)
+	}
+
+	controlData, err := os.ReadFile(controlPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if n := strings.Count(string(controlData), "public static partial class value_testᴛbuffer;"); n != 1 {
+		t.Fatalf("control: package_test_info.cs declares value_testᴛbuffer %d times, want 1:\n%s", n, controlData)
+	}
+	if !strings.Contains(string(controlData), respellSystemAttributes(productionHolder, true)) {
+		t.Fatalf("control: package_test_info.cs must keep the production holder valueᴛWriter:\n%s", controlData)
+	}
+
+	resetPackageState(&packages.Package{})
+}
+
+// Every external test file names the package under test's internal-test class in a `using static`, and
+// that class compiles into the same assembly. In the package class the external variant's own member
+// wins, so a method's body reads every name bare. Outside it a TYPE both classes declare ties (CS0104:
+// encoding/gob's Point, net/http's dumpConn), so a type the method's signature names is written through the
+// external variant's own class, which the forwarder in the holder repeats. Discrimination: a name only
+// production declares (no dot import brings it) and a name only the external variant declares stay bare.
+func TestExternalTestSignatureQualifiesAnOwnTypeTheInternalTestClassAlsoDeclares(t *testing.T) {
+	isolateConverterPathGlobals(t)
+	dir := t.TempDir()
+	files := map[string]string{
+		"go.mod":         "module example/value\n\ngo 1.23\n",
+		"value.go":       "package value\n\nconst size = 64\n",
+		"export_test.go": "package value\n\nconst small = 1\n\ntype pair struct{ a int }\n\ntype Point struct{ X int }\n",
+		"value_test.go": "package value_test\n\nconst small = 2\n\nconst alone = 3\n\ntype size int\n\ntype pair struct{ x int }\n\n" +
+			"func (p pair) Sum() int { return p.x + small + alone + pair{x: 1}.x + int(size(3)) }\n\n" +
+			"func plain() int { return small + alone + pair{}.x }\n\n" +
+			"type Point struct{ X int }\n\nfunc (p Point) Norm() int { return p.X }\n",
+	}
+	for name, contents := range files {
+		if err := os.WriteFile(filepath.Join(dir, name), []byte(contents), 0644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	internal, external := loadBothTestVariantsForDir(t, dir)
+	if internal == nil || external == nil {
+		t.Fatal("both test variants must load")
+	}
+
+	testInternalDeclaredNames = internalTestDeclaredNames(internal)
+	t.Cleanup(func() { testInternalDeclaredNames = nil })
+
+	if !testInternalDeclaredNames.Contains("small") || !testInternalDeclaredNames.Contains("pair") || testInternalDeclaredNames.Contains("size") {
+		t.Fatalf("the internal-test names are the internal _test.go files' own: %v", testInternalDeclaredNames)
+	}
+
+	outputPath := t.TempDir()
+
+	options := Options{indentSpaces: 4, preferVarDecl: true, useChannelOperators: true, testExternalVariant: true}
+	if _, _, err := convertTestVariant(external, testFileEntries(external), outputPath, "go", productionSeed{}, options); err != nil {
+		t.Fatal(err)
+	}
+
+	valueCs := readConvertedTestFile(t, outputPath, "value_test.cs")
+
+	requireEmitted(t, "value_test.cs", valueCs, []string{
+		"internal static nint Sum⁔(/*this*/ value_test_package.pair p) { return p.x + (nint)small + (nint)alone + new value_test_package.pair(x: 1).x + (nint)((size)3); }",
+		"return (nint)(small + alone) + new pair().x;",
+		"internal static nint Norm⁔(/*this*/ value_test_package.Point p) { return p.X; }",
+	}, []string{
+		"value_test.small",
+		"value_test.alone",
+		"value_test_package.size",
+	})
+
+	// The receiver's class qualifier does not decide the method's accessibility: the forwarder of an exported
+	// method of an exported type stays public.
+	requireRecordedForwarder(t, "value_test"+TempVarMarker+"Point", "public static nint Norm(this value_test_package.Point p) => value_test_package.Norm⁔(p);")
 }

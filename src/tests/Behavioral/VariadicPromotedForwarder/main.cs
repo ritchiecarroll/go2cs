@@ -5,7 +5,7 @@ using reflect = reflect_package;
 using host = global::go.go.varhost_package;
 using global::go.go;
 using varhost = global::go.go.varhost_package;
-using ꓸꓸꓸany = Span<any>;
+using ꓸꓸꓸany = variadic<any>;
 
 partial class main_package {
 
@@ -20,10 +20,11 @@ internal static @string Trace(this cached recvᴛ, @string format, params ꓸꓸ
 
 internal static @string Name(this ref cached c) {
     c.hits++;
-    return fmt.Sprintf("cached(%d):%s"u8, c.hits, c.Host.Name());
+    var evalᴛ1 = c.Host.Name();
+    return fmt.Sprintf("cached(%d):%s"u8, c.hits, evalᴛ1);
 }
 
-internal static void Main() {
+internal static void main() {
     var c = Ꮡ(new cached(Host: new host.BaseжHost(Ꮡ(new host.Base(Tag: "t")))));
     fmt.Println(host.Use(new cachedжHost(c)));
     fmt.Println((~c).Host.Trace("direct %v", true));
@@ -46,7 +47,7 @@ internal static void Main() {
         fmt.Println("  cached:", vt.Method(i).Name);
     }
     var (m, ok) = pt.MethodByName("Trace"); if (ok) {
-        var @out = m.Func.Call(slice<reflectꓸValue>([reflect.ValueOf(c.OrTypedNil()), reflect.ValueOf("via %s"), reflect.ValueOf("reflect")]));
+        var @out = m.Func.Call(slice<reflect.Value>([reflect.ValueOf(c.OrTypedNil()), reflect.ValueOf("via %s"), reflect.ValueOf("reflect")]));
         fmt.Println(@out[0].String());
     } else {
         fmt.Println("MethodByName(Trace) missing");

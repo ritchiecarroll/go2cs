@@ -67,31 +67,31 @@ public static ж<CertPool> NewCertPool() {
 
 // len returns the number of certs in the set.
 // A nil set is a valid empty set.
-internal static nint len(this ж<CertPool> Ꮡs) {
+internal static nint len⁔(/*this*/ ж<CertPool> Ꮡs) {
     ref var s = ref Ꮡs.DerefOrNull();
 
     if (Ꮡs == nil) {
         return 0;
     }
-    return builtin.len(s.lazyCerts);
+    return len(s.lazyCerts);
 }
 
 // cert returns cert index n in s.
-internal static (ж<Certificate>, Func<slice<ж<Certificate>>, error>, error) cert(this ref CertPool s, nint n) {
+internal static (ж<Certificate>, Func<slice<ж<Certificate>>, error>, error) cert⁔(/*this*/ ref CertPool s, nint n) {
     var (cert, err) = s.lazyCerts[n].getCert();
     return (cert, s.lazyCerts[n].constraint, err);
 }
 
 // Clone returns a copy of s.
-public static ж<CertPool> Clone(this ref CertPool s) {
+internal static ж<CertPool> Clone⁔(/*this*/ ref CertPool s) {
     var p = Ꮡ(new CertPool(
-        byName: new map<@string, slice<nint>>(builtin.len(s.byName)),
-        lazyCerts: new slice<lazyCert>(builtin.len(s.lazyCerts)),
-        haveSum: new map<sum224, bool>(builtin.len(s.haveSum)),
+        byName: new map<@string, slice<nint>>(len(s.byName)),
+        lazyCerts: new slice<lazyCert>(len(s.lazyCerts)),
+        haveSum: new map<sum224, bool>(len(s.haveSum)),
         systemPool: s.systemPool
     ));
     foreach (var (k, v) in s.byName) {
-        var indexes = new slice<nint>(builtin.len(v));
+        var indexes = new slice<nint>(len(v));
         copy(indexes, v);
         p.byName[k] = indexes;
     }
@@ -130,7 +130,7 @@ partial struct potentialParent {
 
 // findPotentialParents returns the certificates in s which might have signed
 // cert.
-internal static slice<potentialParent> findPotentialParents(this ж<CertPool> Ꮡs, ж<Certificate> Ꮡcert) {
+internal static slice<potentialParent> findPotentialParents⁔(/*this*/ ж<CertPool> Ꮡs, ж<Certificate> Ꮡcert) {
     ref var s = ref Ꮡs.DerefOrNull();
     ref var cert = ref Ꮡcert.DerefOrNull();
     var matchingKeyIDᴷ = new stackAppend<potentialParent>();
@@ -150,7 +150,7 @@ internal static slice<potentialParent> findPotentialParents(this ж<CertPool> �
     slice<potentialParent> matchingKeyID = default;
     slice<potentialParent> oneKeyID = default;
     slice<potentialParent> mismatchKeyID = default;
-    foreach (var (_, c) in range(s.byName[tmpstring(cert.RawIssuer)])) {
+    foreach (var (_, c) in range(s.byName[builtin.tmpstring(cert.RawIssuer)])) {
         var (candidate, constraint, err) = s.cert(c);
         if (err != nil) {
             continue;
@@ -161,7 +161,7 @@ internal static slice<potentialParent> findPotentialParents(this ж<CertPool> �
             matchingKeyID = append(matchingKeyIDᴷ, matchingKeyID, new potentialParent(candidate, constraint));
             break;
         }
-        case {} when (builtin.len(candidate.SubjectKeyId) == 0 && builtin.len(cert.AuthorityKeyId) > 0) || (builtin.len(candidate.SubjectKeyId) > 0 && builtin.len(cert.AuthorityKeyId) == 0): {
+        case {} when (len(candidate.SubjectKeyId) == 0 && len(cert.AuthorityKeyId) > 0) || (len(candidate.SubjectKeyId) > 0 && len(cert.AuthorityKeyId) == 0): {
             oneKeyID = append(oneKeyIDᴷ, oneKeyID, new potentialParent(candidate, constraint));
             break;
         }
@@ -171,7 +171,7 @@ internal static slice<potentialParent> findPotentialParents(this ж<CertPool> �
         }}
     }
 
-    nint found = builtin.len(matchingKeyID) + builtin.len(oneKeyID) + builtin.len(mismatchKeyID);
+    nint found = len(matchingKeyID) + len(oneKeyID) + len(mismatchKeyID);
     if (found == 0) {
         return default;
     }
@@ -182,24 +182,25 @@ internal static slice<potentialParent> findPotentialParents(this ж<CertPool> �
     return candidates;
 }
 
-internal static bool contains(this ж<CertPool> Ꮡs, ж<Certificate> Ꮡcert) {
+internal static bool contains⁔(/*this*/ ж<CertPool> Ꮡs, ж<Certificate> Ꮡcert) {
     ref var s = ref Ꮡs.DerefOrNull();
     ref var cert = ref Ꮡcert.DerefOrNull();
 
     if (Ꮡs == nil) {
         return false;
     }
-    return s.haveSum[sha256.Sum224(cert.Raw)];
+    var evalᴛ1 = sha256.Sum224(cert.Raw);
+    return s.haveSum[evalᴛ1];
 }
 
 // AddCert adds a certificate to a pool.
-public static void AddCert(this ref CertPool s, ж<Certificate> Ꮡcert) {
+internal static void AddCert⁔(/*this*/ ref CertPool s, ж<Certificate> Ꮡcert) {
     ref var cert = ref Ꮡcert.DerefOrNull();
 
     if (Ꮡcert == nil) {
         throw panic("adding nil Certificate to CertPool");
     }
-    s.addCertFunc(sha256.Sum224(cert.Raw), (@string)cert.RawSubject, () => (Ꮡcert, default), default);
+    s.addCertFunc(sha256.Sum224(cert.Raw), (@string)cert.RawSubject, [GoFunc("(*CertPool).AddCert.func1")] () => (Ꮡcert, default), default);
 }
 
 // addCertFunc adds metadata about a certificate to a pool, along with
@@ -207,7 +208,7 @@ public static void AddCert(this ref CertPool s, ж<Certificate> Ꮡcert) {
 //
 // The rawSubject is Certificate.RawSubject and must be non-empty.
 // The getCert func may be called 0 or more times.
-internal static void addCertFunc(this ref CertPool s, sum224 rawSum224, @string rawSubject, Func<(ж<Certificate>, error)> getCert, Func<slice<ж<Certificate>>, error> constraint) {
+internal static void addCertFunc⁔(/*this*/ ref CertPool s, sum224 rawSum224, @string rawSubject, Func<(ж<Certificate>, error)> getCert, Func<slice<ж<Certificate>>, error> constraint) {
     rawSum224 = rawSum224.Clone();
 
     if (getCert == nil) {
@@ -225,7 +226,7 @@ internal static void addCertFunc(this ref CertPool s, sum224 rawSum224, @string 
         getCert: getCert,
         constraint: constraint
     ));
-    s.byName[rawSubject] = append(s.byName[rawSubject], builtin.len(s.lazyCerts) - 1);
+    s.byName[rawSubject] = append(s.byName[rawSubject], len(s.lazyCerts) - 1);
 }
 
 internal partial struct AppendCertsFromPEM_lazyCert /*dyn*/ {
@@ -239,16 +240,16 @@ internal partial struct AppendCertsFromPEM_lazyCert /*dyn*/ {
 //
 // On many Linux systems, /etc/ssl/cert.pem will contain the system wide set
 // of root CAs in a format suitable for this function.
-public static bool /*ok*/ AppendCertsFromPEM(this ref CertPool s, slice<byte> pemCerts) {
+internal static bool /*ok*/ AppendCertsFromPEM⁔(/*this*/ ref CertPool s, slice<byte> pemCerts) {
     bool ok = default;
 
-    while (builtin.len(pemCerts) > 0) {
+    while (len(pemCerts) > 0) {
         ж<pem.Block> block = default;
         (block, pemCerts) = pem.Decode(pemCerts);
         if (block == nil) {
             break;
         }
-        if (block.Type != "CERTIFICATE"u8 || builtin.len(block.Headers) != 0) {
+        if (block.Type != "CERTIFICATE"u8 || len(block.Headers) != 0) {
             continue;
         }
 
@@ -258,8 +259,8 @@ public static bool /*ok*/ AppendCertsFromPEM(this ref CertPool s, slice<byte> pe
             continue;
         }
         ref var lazyCert = ref heap(new AppendCertsFromPEM_lazyCert(), out var ᏑlazyCert);
-        s.addCertFunc(sha256.Sum224(cert.Raw), (@string)cert.RawSubject, () => {
-            ᏑlazyCert.of(AppendCertsFromPEM_lazyCert.ᏑOnce).Do(() => {
+        s.addCertFunc(sha256.Sum224(cert.Raw), (@string)cert.RawSubject, [GoFunc("(*CertPool).AppendCertsFromPEM.func1")] () => {
+            ᏑlazyCert.of(AppendCertsFromPEM_lazyCert.ᏑOnce).Do([GoFunc("(*CertPool).AppendCertsFromPEM.func1.1")] () => {
                 // This can't fail, as the same bytes already parsed above.
                 (ᏑlazyCert.Value.v, _) = ParseCertificate(ᏑcertBytes.ValueSlot);
                 ᏑcertBytes.ValueSlot = default;
@@ -277,7 +278,7 @@ public static bool /*ok*/ AppendCertsFromPEM(this ref CertPool s, slice<byte> pe
 //
 // Deprecated: if s was returned by [SystemCertPool], Subjects
 // will not include the system roots.
-public static slice<slice<byte>> Subjects(this ж<CertPool> Ꮡs) {
+internal static slice<slice<byte>> Subjects⁔(/*this*/ ж<CertPool> Ꮡs) {
     ref var s = ref Ꮡs.DerefOrNull();
 
     var res = new slice<slice<byte>>(Ꮡs.len());
@@ -288,14 +289,14 @@ public static slice<slice<byte>> Subjects(this ж<CertPool> Ꮡs) {
 }
 
 // Equal reports whether s and other are equal.
-public static bool Equal(this ж<CertPool> Ꮡs, ж<CertPool> Ꮡother) {
+internal static bool Equal⁔(/*this*/ ж<CertPool> Ꮡs, ж<CertPool> Ꮡother) {
     ref var s = ref Ꮡs.DerefOrNull();
     ref var other = ref Ꮡother.DerefOrNull();
 
     if (Ꮡs == nil || Ꮡother == nil) {
         return Ꮡs == Ꮡother;
     }
-    if (s.systemPool != other.systemPool || builtin.len(s.haveSum) != builtin.len(other.haveSum)) {
+    if (s.systemPool != other.systemPool || len(s.haveSum) != len(other.haveSum)) {
         return false;
     }
     foreach (var (kᴛ1, _) in s.haveSum) {
@@ -313,13 +314,13 @@ public static bool Equal(this ж<CertPool> Ꮡs, ж<CertPool> Ꮡother) {
 // it will additionally pass the whole chain to constraint to determine its
 // validity. If constraint returns a non-nil error, the chain will be discarded.
 // constraint may be called concurrently from multiple goroutines.
-public static void AddCertWithConstraint(this ref CertPool s, ж<Certificate> Ꮡcert, Func<slice<ж<Certificate>>, error> constraint) {
+internal static void AddCertWithConstraint⁔(/*this*/ ref CertPool s, ж<Certificate> Ꮡcert, Func<slice<ж<Certificate>>, error> constraint) {
     ref var cert = ref Ꮡcert.DerefOrNull();
 
     if (Ꮡcert == nil) {
         throw panic("adding nil Certificate to CertPool");
     }
-    s.addCertFunc(sha256.Sum224(cert.Raw), (@string)cert.RawSubject, () => (Ꮡcert, default), constraint);
+    s.addCertFunc(sha256.Sum224(cert.Raw), (@string)cert.RawSubject, [GoFunc("(*CertPool).AddCertWithConstraint.func1")] () => (Ꮡcert, default), constraint);
 }
 
 } // end x509_package

@@ -8,8 +8,8 @@ partial struct Counter {
     internal nint n;
 }
 
-public static void Inc(this ref Counter c) { c.n++; }
-public static nint Value(this Counter c) { return c.n; }
+internal static void Inc⁔(/*this*/ ref Counter c) { c.n++; }
+internal static nint Value⁔(/*this*/ Counter c) { return c.n; }
 
 partial struct Holder {
     public sync.WaitGroup WG;

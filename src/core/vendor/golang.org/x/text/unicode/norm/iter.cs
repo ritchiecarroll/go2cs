@@ -18,17 +18,17 @@ public static UntypedInt MaxSegmentSize => /* maxByteBufferSize */ 128;
 partial struct Iter {
     internal reorderBuffer rb;
     internal array<byte> buf = new(maxByteBufferSize);
-    internal ΔProperties info;                // first character saved from previous iteration
-    internal Func<ж<Iter>, slice<byte>> next; // implementation of next depends on form
-    internal Func<ж<Iter>, slice<byte>> asciiF;
+    internal Properties info; // first character saved from previous iteration
+    internal iterFunc next;   // implementation of next depends on form
+    internal iterFunc asciiF;
     internal nint p;               // current position in input source
     internal slice<byte> multiSeg; // remainder of multi-segment decomposition
 }
 
-// type iterFunc is a methodless func type — rendered inline as its base delegate
+internal delegate slice<byte> iterFunc(ж<Iter> _);
 
 // Init initializes i to iterate over src after normalizing it to Form f.
-public static void Init(this ref Iter i, Form f, slice<byte> src) {
+internal static void Init⁔(/*this*/ ref Iter i, Form f, slice<byte> src) {
     i.p = 0;
     if (len(src) == 0) {
         i.setDone();
@@ -44,7 +44,7 @@ public static void Init(this ref Iter i, Form f, slice<byte> src) {
 }
 
 // InitString initializes i to iterate over src after normalizing it to Form f.
-public static void InitString(this ref Iter i, Form f, @string src) {
+internal static void InitString⁔(/*this*/ ref Iter i, Form f, @string src) {
     i.p = 0;
     if (len(src) == 0) {
         i.setDone();
@@ -62,7 +62,7 @@ public static void InitString(this ref Iter i, Form f, @string src) {
 // Seek sets the segment to be returned by the next call to Next to start
 // at position p.  It is the responsibility of the caller to set p to the
 // start of a segment.
-public static (int64, error) Seek(this ref Iter i, int64 offset, nint whence) {
+internal static (int64, error) Seek⁔(/*this*/ ref Iter i, int64 offset, nint whence) {
     int64 abs = default;
     switch (whence) {
     case 0: {
@@ -99,7 +99,7 @@ public static (int64, error) Seek(this ref Iter i, int64 offset, nint whence) {
 // If the underlying is of type []byte, it will simply return a slice.
 // If the underlying is of type string, it will copy the slice to the buffer
 // and return that.
-internal static slice<byte> returnSlice(this ref Iter i, nint a, nint b) {
+internal static slice<byte> returnSlice⁔(/*this*/ ref Iter i, nint a, nint b) {
     if (i.rb.src.bytes == nil) {
         return i.buf.slice(0, copy(i.buf[..], i.rb.src.str.slice(a, b)));
     }
@@ -107,17 +107,17 @@ internal static slice<byte> returnSlice(this ref Iter i, nint a, nint b) {
 }
 
 // Pos returns the byte position at which the next call to Next will commence processing.
-public static nint Pos(this ref Iter i) {
+internal static nint Pos⁔(/*this*/ ref Iter i) {
     return i.p;
 }
 
-internal static void setDone(this ref Iter i) {
+internal static void setDone⁔(/*this*/ ref Iter i) {
     i.next = nextDone;
     i.p = i.rb.nsrc;
 }
 
 // Done returns true if there is no more input to process.
-public static bool Done(this ref Iter i) {
+internal static bool Done⁔(/*this*/ ref Iter i) {
     return i.p >= i.rb.nsrc;
 }
 
@@ -126,7 +126,7 @@ public static bool Done(this ref Iter i) {
 // to Next will return the same segments.
 // Modifying runes are grouped together with the preceding starter, if such a starter exists.
 // Although not guaranteed, n will typically be the smallest possible n.
-public static slice<byte> Next(this ж<Iter> Ꮡi) {
+internal static slice<byte> Next⁔(/*this*/ ж<Iter> Ꮡi) {
     ref var i = ref Ꮡi.DerefOrNull();
 
     return i.next(Ꮡi);
@@ -184,7 +184,10 @@ internal static slice<byte> nextHangul(ж<Iter> Ꮡi) {
         return i.next(Ꮡi);
     }
     i.p = next;
-    return i.buf.slice(0, decomposeHangul(i.buf[..], i.rb.src.hangul(p)));
+    var evalᴛ1 = i.buf[..];
+    var evalᴛ2 = i.rb.src.hangul(p);
+    var evalᴛ3 = decomposeHangul(evalᴛ1, evalᴛ2);
+    return i.buf.slice(0, evalᴛ3);
 }
 
 internal static slice<byte> nextDone(ж<Iter> i) {
@@ -225,7 +228,9 @@ internal static slice<byte> nextMultiNorm(ж<Iter> Ꮡi) {
         var info = i.rb.f.info(new input(bytes: d), j);
         if (info.BoundaryBefore()) {
             i.rb.compose();
-            var seg = i.buf.slice(0, i.rb.flushCopy(i.buf[..]));
+            var evalᴛ1 = i.buf[..];
+            var evalᴛ2 = i.rb.flushCopy(evalᴛ1);
+            var seg = i.buf.slice(0, evalᴛ2);
             Ꮡi.Ꮡrb.insertUnsafe(new input(bytes: d), j, info);
             i.multiSeg = d.slice(j + (nint)info.size);
             return seg;
@@ -287,7 +292,7 @@ internal static slice<byte> /*next*/ nextDecomposed(ж<Iter> Ꮡi) {
             var prevCCΔ1 = i.info.tccc;
             i.p += sz; if (i.p >= i.rb.nsrc) {
                 i.setDone();
-                i.info = new ΔProperties(); // Force BoundaryBefore to succeed.
+                i.info = new Properties(); // Force BoundaryBefore to succeed.
             } else {
                 i.info = i.rb.f.info(i.rb.src, i.p);
             }
@@ -379,7 +384,9 @@ internal static slice<byte> doNormDecomposed(ж<Iter> Ꮡi) {
         }
     }
     // new segment or too many combining characters: exit normalization
-    return i.buf.slice(0, i.rb.flushCopy(i.buf[..]));
+    var evalᴛ1 = i.buf[..];
+    var evalᴛ2 = i.rb.flushCopy(evalᴛ1);
+    return i.buf.slice(0, evalᴛ2);
 }
 
 internal static slice<byte> nextCGJDecompose(ж<Iter> Ꮡi) {
@@ -472,7 +479,9 @@ internal static slice<byte> doNormComposed(ж<Iter> Ꮡi) {
         Ꮡi.Ꮡrb.insertUnsafe(i.rb.src, i.p, i.info);
     }
     i.rb.compose();
-    var seg = i.buf.slice(0, i.rb.flushCopy(i.buf[..]));
+    var evalᴛ1 = i.buf[..];
+    var evalᴛ2 = i.rb.flushCopy(evalᴛ1);
+    var seg = i.buf.slice(0, evalᴛ2);
     return seg;
 }
 

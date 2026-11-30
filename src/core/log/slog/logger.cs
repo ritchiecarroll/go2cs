@@ -14,8 +14,8 @@ using time = time_package;
 using go.log.slog;
 using go.sync;
 using io = io_package;
-using ꓸꓸꓸAttr = Span<slog_package.Attr>;
-using ꓸꓸꓸany = Span<any>;
+using ꓸꓸꓸAttr = variadic<slog_package.Attr>;
+using ꓸꓸꓸany = variadic<any>;
 
 partial class slog_package {
 
@@ -47,8 +47,8 @@ internal static ref LevelVar logLoggerLevel => ref ((StaticBox<LevelVar>)ᏑlogL
 // A call to [log.Printf] will result in output at level [LevelDebug].
 //
 // SetLogLoggerLevel returns the previous value.
-public static ΔLevel /*oldLevel*/ SetLogLoggerLevel(ΔLevel level) {
-    ΔLevel oldLevel = default;
+public static Level /*oldLevel*/ SetLogLoggerLevel(Level level) {
+    Level oldLevel = default;
 
     oldLevel = ᏑlogLoggerLevel.Level();
     ᏑlogLoggerLevel.Set(level);
@@ -56,7 +56,7 @@ public static ΔLevel /*oldLevel*/ SetLogLoggerLevel(ΔLevel level) {
 }
 
 [GoInit] internal static void init() {
-    ᏑdefaultLogger.Store(New(new defaultHandlerжΔHandler(newDefaultHandler(loginternal.DefaultOutput))));
+    ᏑdefaultLogger.Store(New(new defaultHandlerжHandler(newDefaultHandler(loginternal.DefaultOutput))));
 }
 
 // Default returns the default [Logger].
@@ -78,23 +78,24 @@ public static void SetDefault(ж<Logger> Ꮡl) {
     // This can occur with SetDefault(Default()).
     // See TestSetDefault.
     var (_, ok) = l.Handler()._<ж<defaultHandler>>(ᐧ); if (!ok) {
-        ref var capturePC = ref heap<bool>((log_package.Flags() & (nint)((nint)((nint)log_package.Lshortfile | (nint)log_package.Llongfile))) != 0, out var ᏑcapturePC);
-        log_package.SetOutput(new handlerWriterжWriter(Ꮡ(new handlerWriter(l.Handler(), new LevelVarжLeveler(ᏑlogLoggerLevel), capturePC))));
-        log_package.SetFlags(0); // we want just the log message, no time or location
+        ref var capturePC = ref heap<bool>((log.Flags() & (nint)((nint)((nint)log.Lshortfile | (nint)log.Llongfile))) != 0, out var ᏑcapturePC);
+        log.SetOutput(new handlerWriterжWriter(Ꮡ(new handlerWriter(l.Handler(), new LevelVarжLeveler(ᏑlogLoggerLevel), capturePC))));
+        log.SetFlags(0); // we want just the log message, no time or location
     }
 }
 
 // handlerWriter is an io.Writer that calls a Handler.
 // It is used to link the default log.Logger to the default slog.Logger.
 partial struct handlerWriter {
-    internal ΔHandler h;
+    internal Handler h;
     internal Leveler level;
     internal bool capturePC;
 }
 
-internal static partial (nint, error) Write(this ref handlerWriter w, slice<byte> buf) {
-    ΔLevel level = w.level.Level();
-    if (!w.h.Enabled(context.Background(), level)) {
+internal static partial (nint, error) Write⁔(/*this*/ ref handlerWriter w, slice<byte> buf) {
+    Level level = w.level.Level();
+    var evalᴛ1 = context.Background();
+    if (!w.h.Enabled(evalᴛ1, level)) {
         return (0, default);
     }
     uintptr pc = default;
@@ -108,8 +109,9 @@ internal static partial (nint, error) Write(this ref handlerWriter w, slice<byte
     // Remove final newline.
     nint origLen = len(buf); // Report that the entire buf was written.
     buf = bytes.TrimSuffix(buf, [(byte)'\n']);
-    var r = NewRecord(time_package.Now(), level, (@string)buf, pc);
-    return (origLen, w.h.Handle(context.Background(), r));
+    var r = NewRecord(time.Now(), level, (@string)buf, pc);
+    var evalᴛ2 = context.Background();
+    return (origLen, w.h.Handle(evalᴛ2, r));
 }
 
 // A Logger records structured information about each call to its
@@ -119,21 +121,21 @@ internal static partial (nint, error) Write(this ref handlerWriter w, slice<byte
 // To create a new Logger, call [New] or a Logger method
 // that begins "With".
 partial struct Logger {
-    internal ΔHandler handler; // for structured logging
+    internal Handler handler; // for structured logging
 }
 
-internal static ж<Logger> clone(this ref Logger l) {
+internal static ж<Logger> clone⁔(/*this*/ ref Logger l) {
     ref var c = ref heap<Logger>(l, out var Ꮡc);
     return Ꮡc;
 }
 
 // Handler returns l's Handler.
-public static ΔHandler Handler(this ref Logger l) { return l.handler; }
+internal static Handler Handler⁔(/*this*/ ref Logger l) { return l.handler; }
 
 // With returns a Logger that includes the given attributes
 // in each output operation. Arguments are converted to
 // attributes as if by [Logger.Log].
-public static ж<Logger> With(this ж<Logger> Ꮡl, params ꓸꓸꓸany argsʗp) {
+internal static ж<Logger> With⁔(/*this*/ ж<Logger> Ꮡl, params ꓸꓸꓸany argsʗp) {
     var args = argsʗp.slice();
     ref var l = ref Ꮡl.DerefOrNull();
 
@@ -141,7 +143,8 @@ public static ж<Logger> With(this ж<Logger> Ꮡl, params ꓸꓸꓸany argsʗp)
         return Ꮡl;
     }
     var c = l.clone();
-    c.handler = l.handler.WithAttrs(argsToAttrSlice(args));
+    var evalᴛ1 = argsToAttrSlice(args);
+    c.handler = l.handler.WithAttrs(evalᴛ1);
     return c;
 }
 
@@ -151,7 +154,7 @@ public static ж<Logger> With(this ж<Logger> Ꮡl, params ꓸꓸꓸany argsʗp)
 // method of the Logger's Handler.)
 //
 // If name is empty, WithGroup returns the receiver.
-public static ж<Logger> WithGroup(this ж<Logger> Ꮡl, @string name) {
+internal static ж<Logger> WithGroup⁔(/*this*/ ж<Logger> Ꮡl, @string name) {
     ref var l = ref Ꮡl.DerefOrNull();
 
     if (name == ""u8) {
@@ -163,7 +166,7 @@ public static ж<Logger> WithGroup(this ж<Logger> Ꮡl, @string name) {
 }
 
 // New creates a new Logger with the given non-nil Handler.
-public static ж<Logger> New(ΔHandler h) {
+public static ж<Logger> New(Handler h) {
     if (h == nil) {
         throw panic("nil Handler");
     }
@@ -172,13 +175,13 @@ public static ж<Logger> New(ΔHandler h) {
 
 // With calls [Logger.With] on the default logger.
 public static ж<Logger> With(params ꓸꓸꓸany argsʗp) {
-    var args = argsʗp.sslice();
+    var args = argsʗp;
 
     return Default().With(args.ꓸꓸꓸ);
 }
 
 // Enabled reports whether l emits log records at the given context and level.
-public static bool Enabled(this ref Logger l, context.Context ctx, ΔLevel level) {
+internal static bool Enabled⁔(/*this*/ ref Logger l, context.Context ctx, Level level) {
     if (ctx == nil) {
         ctx = context.Background();
     }
@@ -188,8 +191,8 @@ public static bool Enabled(this ref Logger l, context.Context ctx, ΔLevel level
 // NewLogLogger returns a new [log.Logger] such that each call to its Output method
 // dispatches a Record to the specified handler. The logger acts as a bridge from
 // the older log API to newer structured logging handlers.
-public static ж<log.Logger> NewLogLogger(ΔHandler h, ΔLevel level) {
-    return log_package.New(new handlerWriterжWriter(Ꮡ(new handlerWriter(h, level, true))), ""u8, 0);
+public static ж<log.Logger> NewLogLogger(Handler h, Level level) {
+    return log.New(new handlerWriterжWriter(Ꮡ(new handlerWriter(h, level, true))), ""u8, 0);
 }
 
 // Log emits a log record with the current time and the given level and message.
@@ -202,71 +205,71 @@ public static ж<log.Logger> NewLogLogger(ΔHandler h, ΔLevel level) {
 //     the following argument is treated as the value and the two are combined
 //     into an Attr.
 //   - Otherwise, the argument is treated as a value with key "!BADKEY".
-public static partial void Log(this ref Logger l, context.Context ctx, ΔLevel level, @string msg, params ꓸꓸꓸany argsʗp) {
-    var args = argsʗp.sslice();
+internal static partial void Log⁔(/*this*/ ref Logger l, context.Context ctx, Level level, @string msg, params ꓸꓸꓸany argsʗp) {
+    var args = argsʗp;
 
     l.log(ctx, level, msg, args.ꓸꓸꓸ);
 }
 
 // LogAttrs is a more efficient version of [Logger.Log] that accepts only Attrs.
-public static partial void LogAttrs(this ref Logger l, context.Context ctx, ΔLevel level, @string msg, params ꓸꓸꓸAttr attrsʗp) {
-    var attrs = attrsʗp.sslice();
+internal static partial void LogAttrs⁔(/*this*/ ref Logger l, context.Context ctx, Level level, @string msg, params ꓸꓸꓸAttr attrsʗp) {
+    var attrs = attrsʗp;
 
     l.logAttrs(ctx, level, msg, attrs.ꓸꓸꓸ);
 }
 
 // Debug logs at [LevelDebug].
-public static partial void Debug(this ref Logger l, @string msg, params ꓸꓸꓸany argsʗp) {
-    var args = argsʗp.sslice();
+internal static partial void Debug⁔(/*this*/ ref Logger l, @string msg, params ꓸꓸꓸany argsʗp) {
+    var args = argsʗp;
 
     l.log(context.Background(), LevelDebug, msg, args.ꓸꓸꓸ);
 }
 
 // DebugContext logs at [LevelDebug] with the given context.
-public static partial void DebugContext(this ref Logger l, context.Context ctx, @string msg, params ꓸꓸꓸany argsʗp) {
-    var args = argsʗp.sslice();
+internal static partial void DebugContext⁔(/*this*/ ref Logger l, context.Context ctx, @string msg, params ꓸꓸꓸany argsʗp) {
+    var args = argsʗp;
 
     l.log(ctx, LevelDebug, msg, args.ꓸꓸꓸ);
 }
 
 // Info logs at [LevelInfo].
-public static partial void Info(this ref Logger l, @string msg, params ꓸꓸꓸany argsʗp) {
-    var args = argsʗp.sslice();
+internal static partial void Info⁔(/*this*/ ref Logger l, @string msg, params ꓸꓸꓸany argsʗp) {
+    var args = argsʗp;
 
     l.log(context.Background(), LevelInfo, msg, args.ꓸꓸꓸ);
 }
 
 // InfoContext logs at [LevelInfo] with the given context.
-public static partial void InfoContext(this ref Logger l, context.Context ctx, @string msg, params ꓸꓸꓸany argsʗp) {
-    var args = argsʗp.sslice();
+internal static partial void InfoContext⁔(/*this*/ ref Logger l, context.Context ctx, @string msg, params ꓸꓸꓸany argsʗp) {
+    var args = argsʗp;
 
     l.log(ctx, LevelInfo, msg, args.ꓸꓸꓸ);
 }
 
 // Warn logs at [LevelWarn].
-public static partial void Warn(this ref Logger l, @string msg, params ꓸꓸꓸany argsʗp) {
-    var args = argsʗp.sslice();
+internal static partial void Warn⁔(/*this*/ ref Logger l, @string msg, params ꓸꓸꓸany argsʗp) {
+    var args = argsʗp;
 
     l.log(context.Background(), LevelWarn, msg, args.ꓸꓸꓸ);
 }
 
 // WarnContext logs at [LevelWarn] with the given context.
-public static partial void WarnContext(this ref Logger l, context.Context ctx, @string msg, params ꓸꓸꓸany argsʗp) {
-    var args = argsʗp.sslice();
+internal static partial void WarnContext⁔(/*this*/ ref Logger l, context.Context ctx, @string msg, params ꓸꓸꓸany argsʗp) {
+    var args = argsʗp;
 
     l.log(ctx, LevelWarn, msg, args.ꓸꓸꓸ);
 }
 
 // Error logs at [LevelError].
-public static partial void Error(this ref Logger l, @string msg, params ꓸꓸꓸany argsʗp) {
-    var args = argsʗp.sslice();
+internal static partial void Error⁔(/*this*/ ref Logger l, @string msg, params ꓸꓸꓸany argsʗp) {
+    var args = argsʗp;
 
     l.log(context.Background(), LevelError, msg, args.ꓸꓸꓸ);
 }
 
 // ErrorContext logs at [LevelError] with the given context.
-public static partial void ErrorContext(this ref Logger l, context.Context ctx, @string msg, params ꓸꓸꓸany argsʗp) {
-    var args = argsʗp.sslice();
+internal static partial void ErrorContext⁔(/*this*/ ref Logger l, context.Context ctx, @string msg, params ꓸꓸꓸany argsʗp) {
+    var args = argsʗp;
 
     l.log(ctx, LevelError, msg, args.ꓸꓸꓸ);
 }
@@ -274,8 +277,8 @@ public static partial void ErrorContext(this ref Logger l, context.Context ctx, 
 // log is the low-level logging method for methods that take ...any.
 // It must always be called directly by an exported logging method
 // or function, because it uses a fixed call depth to obtain the pc.
-internal static partial void log(this ref Logger l, context.Context ctx, ΔLevel level, @string msg, params ꓸꓸꓸany argsʗp) {
-    var args = argsʗp.sslice();
+internal static partial void log⁔(/*this*/ ref Logger l, context.Context ctx, Level level, @string msg, params ꓸꓸꓸany argsʗp) {
+    var args = argsʗp;
 
     if (ctx == nil) {
         ctx = context.Background();
@@ -290,14 +293,14 @@ internal static partial void log(this ref Logger l, context.Context ctx, ΔLevel
         runtime.Callers(3, pcs[..]);
         pc = pcs[0];
     }
-    var r = NewRecord(time_package.Now(), level, msg, pc);
+    var r = NewRecord(time.Now(), level, msg, pc);
     r.Add(args.ꓸꓸꓸ);
     _ = l.Handler().Handle(ctx, r);
 }
 
 // logAttrs is like [Logger.log], but for methods that take ...Attr.
-internal static partial void logAttrs(this ref Logger l, context.Context ctx, ΔLevel level, @string msg, params ꓸꓸꓸAttr attrsʗp) {
-    var attrs = attrsʗp.sslice();
+internal static partial void logAttrs⁔(/*this*/ ref Logger l, context.Context ctx, Level level, @string msg, params ꓸꓸꓸAttr attrsʗp) {
+    var attrs = attrsʗp;
 
     if (ctx == nil) {
         ctx = context.Background();
@@ -312,77 +315,77 @@ internal static partial void logAttrs(this ref Logger l, context.Context ctx, Δ
         runtime.Callers(3, pcs[..]);
         pc = pcs[0];
     }
-    var r = NewRecord(time_package.Now(), level, msg, pc);
+    var r = NewRecord(time.Now(), level, msg, pc);
     r.AddAttrs(attrs.ꓸꓸꓸ);
     _ = l.Handler().Handle(ctx, r);
 }
 
 // Debug calls [Logger.Debug] on the default logger.
 public static partial void Debug(@string msg, params ꓸꓸꓸany argsʗp) {
-    var args = argsʗp.sslice();
+    var args = argsʗp;
 
     Default().log(context.Background(), LevelDebug, msg, args.ꓸꓸꓸ);
 }
 
 // DebugContext calls [Logger.DebugContext] on the default logger.
 public static partial void DebugContext(context.Context ctx, @string msg, params ꓸꓸꓸany argsʗp) {
-    var args = argsʗp.sslice();
+    var args = argsʗp;
 
     Default().log(ctx, LevelDebug, msg, args.ꓸꓸꓸ);
 }
 
 // Info calls [Logger.Info] on the default logger.
 public static partial void Info(@string msg, params ꓸꓸꓸany argsʗp) {
-    var args = argsʗp.sslice();
+    var args = argsʗp;
 
     Default().log(context.Background(), LevelInfo, msg, args.ꓸꓸꓸ);
 }
 
 // InfoContext calls [Logger.InfoContext] on the default logger.
 public static partial void InfoContext(context.Context ctx, @string msg, params ꓸꓸꓸany argsʗp) {
-    var args = argsʗp.sslice();
+    var args = argsʗp;
 
     Default().log(ctx, LevelInfo, msg, args.ꓸꓸꓸ);
 }
 
 // Warn calls [Logger.Warn] on the default logger.
 public static partial void Warn(@string msg, params ꓸꓸꓸany argsʗp) {
-    var args = argsʗp.sslice();
+    var args = argsʗp;
 
     Default().log(context.Background(), LevelWarn, msg, args.ꓸꓸꓸ);
 }
 
 // WarnContext calls [Logger.WarnContext] on the default logger.
 public static partial void WarnContext(context.Context ctx, @string msg, params ꓸꓸꓸany argsʗp) {
-    var args = argsʗp.sslice();
+    var args = argsʗp;
 
     Default().log(ctx, LevelWarn, msg, args.ꓸꓸꓸ);
 }
 
 // Error calls [Logger.Error] on the default logger.
 public static partial void Error(@string msg, params ꓸꓸꓸany argsʗp) {
-    var args = argsʗp.sslice();
+    var args = argsʗp;
 
     Default().log(context.Background(), LevelError, msg, args.ꓸꓸꓸ);
 }
 
 // ErrorContext calls [Logger.ErrorContext] on the default logger.
 public static partial void ErrorContext(context.Context ctx, @string msg, params ꓸꓸꓸany argsʗp) {
-    var args = argsʗp.sslice();
+    var args = argsʗp;
 
     Default().log(ctx, LevelError, msg, args.ꓸꓸꓸ);
 }
 
 // Log calls [Logger.Log] on the default logger.
-public static partial void Log(context.Context ctx, ΔLevel level, @string msg, params ꓸꓸꓸany argsʗp) {
-    var args = argsʗp.sslice();
+public static partial void Log(context.Context ctx, Level level, @string msg, params ꓸꓸꓸany argsʗp) {
+    var args = argsʗp;
 
     Default().log(ctx, level, msg, args.ꓸꓸꓸ);
 }
 
 // LogAttrs calls [Logger.LogAttrs] on the default logger.
-public static partial void LogAttrs(context.Context ctx, ΔLevel level, @string msg, params ꓸꓸꓸAttr attrsʗp) {
-    var attrs = attrsʗp.sslice();
+public static partial void LogAttrs(context.Context ctx, Level level, @string msg, params ꓸꓸꓸAttr attrsʗp) {
+    var attrs = attrsʗp;
 
     Default().logAttrs(ctx, level, msg, attrs.ꓸꓸꓸ);
 }

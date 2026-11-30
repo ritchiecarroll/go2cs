@@ -52,7 +52,7 @@ internal static @string await(slice<byte> buf, slice<@string> want, bool sense) 
     return d;
 }
 
-internal static partial void Main() {
+internal static partial void main() {
     var buf = new slice<byte>(dumpSize);
 
     ref var mu = ref heap(new Δsync.Mutex(), out var Ꮡmu);
@@ -69,7 +69,7 @@ internal static partial void Main() {
     var done = new channel<@string>(len(parked));
 
     var doneʗ1 = done;
-    goǃ(() => {
+    goǃ([GoFunc("main.func1")] () => {
         Ꮡmu.Lock();
         Ꮡmu.Unlock();
         doneʗ1.ᐸꟷ("mutex");
@@ -77,7 +77,7 @@ internal static partial void Main() {
 
     var doneʗ2 = done;
     var recvʗ1 = recv;
-    goǃ(() => {
+    goǃ([GoFunc("main.func2")] () => {
         ᐸꟷ(recvʗ1);
         doneʗ2.ᐸꟷ("recv");
     });
@@ -85,21 +85,21 @@ internal static partial void Main() {
     var doneʗ3 = done;
     var selAʗ1 = selA;
     var selBʗ1 = selB;
-    goǃ(() => {
-        var selᴛ1 = selAʗ1;
-        var selᴛ2 = selBʗ1;
-        switch (select(ᐸꟷ(selᴛ1, ꓸꓸꓸ), ᐸꟷ(selᴛ2, ꓸꓸꓸ))) {
-        case 0 when selᴛ1.ꟷᐳ(out _): {
+    goǃ([GoFunc("main.func3")] () => {
+        var selAᴛ1 = selAʗ1;
+        var selBᴛ1 = selBʗ1;
+        switch (select(ᐸꟷ(selAᴛ1, ꓸꓸꓸ), ᐸꟷ(selBᴛ1, ꓸꓸꓸ))) {
+        case 0 when selAᴛ1.ꟷᐳ(out _): {
             break;
         }
-        case 1 when selᴛ2.ꟷᐳ(out _): {
+        case 1 when selBᴛ1.ꟷᐳ(out _): {
             break;
         }}
         doneʗ3.ᐸꟷ("select");
     });
 
     var doneʗ4 = done;
-    goǃ(() => {
+    goǃ([GoFunc("main.func4")] () => {
         Ꮡwg.Wait();
         doneʗ4.ᐸꟷ("waitgroup");
     });

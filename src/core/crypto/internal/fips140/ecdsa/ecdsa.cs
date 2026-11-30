@@ -21,24 +21,24 @@ partial class ecdsa_package {
 // in other types without instantiating them with a specific point type.
 // They are tied to one of the Curve types below through the curveID field.
 partial struct PrivateKey {
-    internal ΔPublicKey pub;
+    internal PublicKey pub;
     internal slice<byte> d; // bigmod.(*Nat).Bytes output (same length as the curve order)
 }
 
-public static slice<byte> Bytes(this ref PrivateKey priv) {
+internal static slice<byte> Bytes⁔(/*this*/ ref PrivateKey priv) {
     return priv.d;
 }
 
-public static ж<ΔPublicKey> PublicKey(this ж<PrivateKey> Ꮡpriv) {
+internal static ж<PublicKey> PublicKey⁔(/*this*/ ж<PrivateKey> Ꮡpriv) {
     return Ꮡpriv.Ꮡpub;
 }
 
-partial struct ΔPublicKey {
+partial struct PublicKey {
     internal curveID curve;
     internal slice<byte> q; // uncompressed nistec Point.Bytes output
 }
 
-public static slice<byte> Bytes(this ref ΔPublicKey pub) {
+internal static slice<byte> Bytes⁔(/*this*/ ref PublicKey pub) {
     return pub.q;
 }
 
@@ -90,7 +90,7 @@ internal static void precomputeParams<P>(ref Curve<P> c, slice<byte> order)
 public static ж<Curve<P224PointжPoint>> P224() { return _P224(); }
 
 internal static Func<ж<Curve<P224PointжPoint>>> _P224;
-internal static void initᴛ_P224() { _P224 = sync.OnceValue(ж<Curve<P224PointжPoint>> () => {
+internal static void initᴛ_P224() { _P224 = sync.OnceValue([GoFunc("init.func1")] ж<Curve<P224PointжPoint>> () => {
     var c = Ꮡ(new Curve<P224PointжPoint>(
         curve: p224,
         newPoint: () => Δnistec.NewP224Point()
@@ -109,7 +109,7 @@ internal static void initᴛ_P224() { _P224 = sync.OnceValue(ж<Curve<P224Point�
 public static ж<Curve<P256PointжPoint>> P256() { return _P256(); }
 
 internal static Func<ж<Curve<P256PointжPoint>>> _P256;
-internal static void initᴛ_P256() { _P256 = sync.OnceValue(ж<Curve<P256PointжPoint>> () => {
+internal static void initᴛ_P256() { _P256 = sync.OnceValue([GoFunc("init.func2")] ж<Curve<P256PointжPoint>> () => {
     var c = Ꮡ(new Curve<P256PointжPoint>(
         curve: p256,
         newPoint: () => Δnistec.NewP256Point(),
@@ -128,7 +128,7 @@ internal static void initᴛ_P256() { _P256 = sync.OnceValue(ж<Curve<P256Point�
 public static ж<Curve<P384PointжPoint>> P384() { return _P384(); }
 
 internal static Func<ж<Curve<P384PointжPoint>>> _P384;
-internal static void initᴛ_P384() { _P384 = sync.OnceValue(ж<Curve<P384PointжPoint>> () => {
+internal static void initᴛ_P384() { _P384 = sync.OnceValue([GoFunc("init.func3")] ж<Curve<P384PointжPoint>> () => {
     var c = Ꮡ(new Curve<P384PointжPoint>(
         curve: p384,
         newPoint: () => Δnistec.NewP384Point()
@@ -148,7 +148,7 @@ internal static void initᴛ_P384() { _P384 = sync.OnceValue(ж<Curve<P384Point�
 public static ж<Curve<P521PointжPoint>> P521() { return _P521(); }
 
 internal static Func<ж<Curve<P521PointжPoint>>> _P521;
-internal static void initᴛ_P521() { _P521 = sync.OnceValue(ж<Curve<P521PointжPoint>> () => {
+internal static void initᴛ_P521() { _P521 = sync.OnceValue([GoFunc("init.func4")] ж<Curve<P521PointжPoint>> () => {
     var c = Ꮡ(new Curve<P521PointжPoint>(
         curve: p521,
         newPoint: () => Δnistec.NewP521Point()
@@ -181,6 +181,7 @@ public static (ж<PrivateKey>, error) NewPrivateKey<P>(ж<Curve<P>> Ꮡc, slice<
 {
     ref var c = ref Ꮡc.DerefOrNull();
 
+    fipsSelfTest();
     fips140.RecordApproved();
     var (pub, err) = NewPublicKey(Ꮡc, Q);
     if (err != nil) {
@@ -196,7 +197,8 @@ public static (ж<PrivateKey>, error) NewPrivateKey<P>(ж<Curve<P>> Ꮡc, slice<
     if (d.IsZero() == 1) {
         return (default, errors.New(ecdsaPrivateKeyIsZeroˢ));
     }
-    var priv = Ꮡ(new PrivateKey(pub: pub.Value, d: d.Bytes(c.N)));
+    var evalᴛ1 = d.Bytes(c.N);
+    var priv = Ꮡ(new PrivateKey(pub: pub.Value, d: evalᴛ1));
     return (priv, default);
 }
 
@@ -206,7 +208,7 @@ private static readonly @string ecdsaInvalidPublicKeyˢᵇ = "ecdsa: invalid pub
 
 // NewPublicKey creates a new ECDSA public key from the given Q byte slice.
 // Q must be the compressed or uncompressed encoding of the public point.
-public static (ж<ΔPublicKey>, error) NewPublicKey<P>(ж<Curve<P>> Ꮡc, slice<byte> Q)
+public static (ж<PublicKey>, error) NewPublicKey<P>(ж<Curve<P>> Ꮡc, slice<byte> Q)
     where P : Point<P>
 {
     ref var c = ref Ꮡc.DerefOrNull();
@@ -221,7 +223,7 @@ public static (ж<ΔPublicKey>, error) NewPublicKey<P>(ж<Curve<P>> Ꮡc, slice<
     if (err != nil) {
         return (default, err);
     }
-    return (Ꮡ(new ΔPublicKey(curve: c.curve, q: Q)), default);
+    return (Ꮡ(new PublicKey(curve: c.curve, q: Q)), default);
 }
 
 // GenerateKey generates a new ECDSA private key pair for the specified curve.
@@ -230,19 +232,22 @@ public static (ж<PrivateKey>, error) GenerateKey<P>(ж<Curve<P>> Ꮡc, io.Reade
 {
     ref var c = ref Ꮡc.DerefOrNull();
 
+    fipsSelfTest();
     fips140.RecordApproved();
 
-    var (k, Q, err) = randomPoint(ref (Ꮡc).DerefOrNull(), (slice<byte> b) => drbg.ReadWithReader(rand, b));
+    var (k, Q, err) = randomPoint(ref (Ꮡc).DerefOrNull(), [GoFunc("GenerateKey[...].func1")] (slice<byte> b) => drbg.ReadWithReader(rand, b));
     if (err != nil) {
         return (default, err);
     }
 
+    var evalᴛ1 = Q.Bytes();
+    var evalᴛ2 = k.Bytes(c.N);
     var priv = Ꮡ(new PrivateKey(
-        pub: new ΔPublicKey(
+        pub: new PublicKey(
             curve: c.curve,
-            q: Q.Bytes()
+            q: evalᴛ1
         ),
-        d: k.Bytes(c.N)
+        d: evalᴛ2
     ));
     fipsPCT(Ꮡc, priv);
     return (priv, default);
@@ -254,7 +259,7 @@ public static (ж<PrivateKey>, error) GenerateKey<P>(ж<Curve<P>> Ꮡc, io.Reade
 // Generation of Private Keys by Rejection Sampling) or Appendix A.3.3
 // (Per-Message Secret Number Generation for Deterministic ECDSA) followed by
 // Step 5 of Section 6.4.1.
-internal static (ж<bigmodꓸNat> k, P p, error err) randomPoint<P>(ref Curve<P> c, Func<slice<byte>, error> generate)
+internal static (ж<bigmod.Nat> k, P p, error err) randomPoint<P>(ref Curve<P> c, Func<slice<byte>, error> generate)
     where P : Point<P>
 {
     for (;;) {
@@ -344,7 +349,8 @@ public static (ж<Signature>, error) Sign<P, H>(ж<Curve<P>> Ꮡc, Func<H> h, ж
     // per SP 800-90Ar1, Section 8.6.7, and the rest is a personalization
     // string, which per SP 800-90Ar1, Section 8.7.1 may contain secret
     // information.
-    var drbgΔ1 = newDRBG(h, Z, default, new blockAlignedPersonalizationString(new slice<byte>[]{priv.d, bits2octets(ref (Ꮡc).DerefOrNull(), hashΔ1)}.slice()));
+    var evalᴛ1 = bits2octets(ref (Ꮡc).DerefOrNull(), hashΔ1);
+    var drbgΔ1 = newDRBG(h, Z, default, new blockAlignedPersonalizationString(new slice<byte>[]{priv.d, evalᴛ1}.slice()));
 
     return sign(ref (Ꮡc).DerefOrNull(), ref (Ꮡpriv).DerefOrNull(), drbgΔ1, hashΔ1);
 }
@@ -366,7 +372,8 @@ public static (ж<Signature>, error) SignDeterministic<P, H>(ж<Curve<P>> Ꮡc, 
     }
     fips140.RecordApproved();
     fipsSelfTestDeterministic();
-    var drbg = newDRBG(h, priv.d, bits2octets(ref (Ꮡc).DerefOrNull(), hashΔ1), default); // RFC 6979, Section 3.3
+    var evalᴛ1 = bits2octets(ref (Ꮡc).DerefOrNull(), hashΔ1);
+    var drbg = newDRBG(h, priv.d, evalᴛ1, default); // RFC 6979, Section 3.3
     return sign(ref (Ꮡc).DerefOrNull(), ref (Ꮡpriv).DerefOrNull(), drbg, hashΔ1);
 }
 
@@ -391,7 +398,7 @@ internal static (ж<Signature>, error) signGeneric<P>(ref Curve<P> c, ref Privat
 {
     // FIPS 186-5, Section 6.4.1
 
-    var (k, R, err) = randomPoint(ref c, (slice<byte> b) => {
+    var (k, R, err) = randomPoint(ref c, [GoFunc("signGeneric[...].func1")] (slice<byte> b) => {
         drbg.Value.Generate(b);
         return default;
     });
@@ -439,7 +446,7 @@ internal static (ж<Signature>, error) signGeneric<P>(ref Curve<P> c, ref Privat
 }
 
 // inverse sets kInv to the inverse of k modulo the order of the curve.
-internal static void inverse<P>(ref Curve<P> c, ж<bigmodꓸNat> kInv, ж<bigmodꓸNat> Ꮡk)
+internal static void inverse<P>(ref Curve<P> c, ж<bigmod.Nat> kInv, ж<bigmod.Nat> Ꮡk)
     where P : Point<P>
 {
     ref var k = ref Ꮡk.DerefOrNull();
@@ -463,7 +470,7 @@ internal static void inverse<P>(ref Curve<P> c, ж<bigmodꓸNat> kInv, ж<bigmod
 
 // hashToNat sets e to the left-most bits of hash, according to
 // FIPS 186-5, Section 6.4.1, point 2 and Section 6.4.2, point 3.
-internal static void hashToNat<P>(ref Curve<P> c, ж<bigmodꓸNat> e, slice<byte> hash)
+internal static void hashToNat<P>(ref Curve<P> c, ж<bigmod.Nat> e, slice<byte> hash)
     where P : Point<P>
 {
     // ECDSA asks us to take the left-most log2(N) bits of hash, and use them as
@@ -512,7 +519,7 @@ private static readonly @string ecdsaPublicKeyDoesNotˢᵇ = "ecdsa: public key 
 //
 // The inputs are not considered confidential, and may leak through timing side
 // channels, or if an attacker has control of part of the inputs.
-public static error Verify<P>(ж<Curve<P>> Ꮡc, ж<ΔPublicKey> Ꮡpub, slice<byte> hash, ж<Signature> sig)
+public static error Verify<P>(ж<Curve<P>> Ꮡc, ж<PublicKey> Ꮡpub, slice<byte> hash, ж<Signature> sig)
     where P : Point<P>
 {
     ref var c = ref Ꮡc.DerefOrNull();
@@ -534,7 +541,7 @@ private static readonly @string ecdsaInvalidSignatureSIsˢᵇ = "ecdsa: invalid 
 internal static ref readonly @string ecdsaSignatureDidNotˢ => ref ecdsaSignatureDidNotˢᵇ;
 private static readonly @string ecdsaSignatureDidNotˢᵇ = "ecdsa: signature did not verify"u8;
 
-internal static error verifyGeneric<P>(ref Curve<P> c, ref ΔPublicKey pub, slice<byte> hash, ref Signature sig)
+internal static error verifyGeneric<P>(ref Curve<P> c, ref PublicKey pub, slice<byte> hash, ref Signature sig)
     where P : Point<P>
 {
     // FIPS 186-5, Section 6.4.2

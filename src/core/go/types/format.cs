@@ -11,7 +11,7 @@ using token = global::go.go.token_package;
 using strconv = strconv_package;
 using strings = strings_package;
 using global::go.go;
-using ꓸꓸꓸany = Span<any>;
+using ꓸꓸꓸany = variadic<any>;
 
 partial class types_package {
 
@@ -19,8 +19,8 @@ partial class types_package {
 internal static ref readonly @string nilˢ => ref nilˢᵇ;
 private static readonly @string nilˢᵇ = "<nil>"u8;
 
-internal static @string sprintf(ж<token.FileSet> fset, Func<ж<Package>, @string> qf, bool tpSubscripts, @string format, params ꓸꓸꓸany argsʗp) {
-    var args = argsʗp.sslice();
+internal static @string sprintf(ж<token.FileSet> fset, Qualifier qf, bool tpSubscripts, @string format, params ꓸꓸꓸany argsʗp) {
+    var args = argsʗp.slice();
 
     foreach (var (i, vᴛ1) in range(args)) {
         var arg = vᴛ1;
@@ -51,7 +51,7 @@ internal static @string sprintf(ж<token.FileSet> fset, Func<ж<Package>, @strin
             arg = buf.String();
             break;
         }
-        case tokenꓸPos a: {
+        case token.Pos a: {
             if (fset != nil) {
                 arg = fset.Position(a).String();
             }
@@ -73,7 +73,7 @@ internal static @string sprintf(ж<token.FileSet> fset, Func<ж<Package>, @strin
             arg = ObjectString(a, qf);
             break;
         }
-        case {} Δa when Δa._<ΔType>(out var a): {
+        case {} Δa when Δa._<Type>(out var a): {
             ref var buf = ref heap(new bytes.Buffer(), out var Ꮡbuf);
             var w = newTypeWriter(Ꮡbuf, qf);
             w.tpSubscripts = tpSubscripts;
@@ -81,7 +81,7 @@ internal static @string sprintf(ж<token.FileSet> fset, Func<ж<Package>, @strin
             arg = Ꮡbuf.String();
             break;
         }
-        case slice<ΔType> a: {
+        case slice<Type> a: {
             ref var buf = ref heap(new bytes.Buffer(), out var Ꮡbuf);
             var w = newTypeWriter(Ꮡbuf, qf);
             w.tpSubscripts = tpSubscripts;
@@ -105,7 +105,7 @@ internal static @string sprintf(ж<token.FileSet> fset, Func<ж<Package>, @strin
                 if (iΔ3 > 0) {
                     buf.WriteString(", ");
                 }
-                w.typ(new TypeParamжΔType(x));
+                w.typ(new TypeParamжType(x));
             }
             buf.WriteByte((byte)']');
             arg = Ꮡbuf.String();
@@ -117,12 +117,12 @@ internal static @string sprintf(ж<token.FileSet> fset, Func<ж<Package>, @strin
 }
 
 // check may be nil.
-internal static @string sprintf(this ж<Checker> Ꮡcheck, @string format, params ꓸꓸꓸany argsʗp) {
-    var args = argsʗp.sslice();
+internal static @string sprintf⁔(/*this*/ ж<Checker> Ꮡcheck, @string format, params ꓸꓸꓸany argsʗp) {
+    var args = argsʗp;
     ref var check = ref Ꮡcheck.DerefOrNull();
 
     ж<token.FileSet> fset = default;
-    Func<ж<Package>, @string> qf = default;
+    Qualifier qf = default;
     if (Ꮡcheck != nil) {
         fset = check.fset;
         qf = (ж<Package> p1) => Ꮡcheck.qualifier(p1);
@@ -130,8 +130,8 @@ internal static @string sprintf(this ж<Checker> Ꮡcheck, @string format, param
     return sprintf(fset, qf, false, format, args.ꓸꓸꓸ);
 }
 
-internal static void trace(this ж<Checker> Ꮡcheck, tokenꓸPos pos, @string format, params ꓸꓸꓸany argsʗp) {
-    var args = argsʗp.sslice();
+internal static void trace⁔(/*this*/ ж<Checker> Ꮡcheck, token.Pos pos, @string format, params ꓸꓸꓸany argsʗp) {
+    var args = argsʗp;
     ref var check = ref Ꮡcheck.DerefOrNull();
 
     var pos1 = check.fset.Position(pos);
@@ -144,7 +144,7 @@ internal static void trace(this ж<Checker> Ꮡcheck, tokenꓸPos pos, @string f
         pos1,
         pad,
         strings.Repeat(".  ", check.indent),
-        sprintf(check.fset, new Func<ж<Package>, @string>(Ꮡcheck.qualifier), true, format, args.ꓸꓸꓸ));
+        sprintf(check.fset, new Qualifier(Ꮡcheck.qualifier), true, format, args.ꓸꓸꓸ));
 }
 
 // ndigits returns the number of decimal digits in x.
@@ -164,14 +164,14 @@ internal static nint ndigits(nint x) {
 }
 
 // dump is only needed for debugging
-internal static void dump(this ж<Checker> Ꮡcheck, @string format, params ꓸꓸꓸany argsʗp) {
-    var args = argsʗp.sslice();
+internal static void dump⁔(/*this*/ ж<Checker> Ꮡcheck, @string format, params ꓸꓸꓸany argsʗp) {
+    var args = argsʗp;
     ref var check = ref Ꮡcheck.DerefOrNull();
 
-    fmt.Println(sprintf(check.fset, new Func<ж<Package>, @string>(Ꮡcheck.qualifier), true, format, args.ꓸꓸꓸ));
+    fmt.Println(sprintf(check.fset, new Qualifier(Ꮡcheck.qualifier), true, format, args.ꓸꓸꓸ));
 }
 
-internal static @string qualifier(this ref Checker check, ж<Package> Ꮡpkg) {
+internal static @string qualifier⁔(/*this*/ ref Checker check, ж<Package> Ꮡpkg) {
     ref var pkg = ref Ꮡpkg.DerefOrNull();
 
     // Qualify the package unless it's the package being type-checked.
@@ -192,7 +192,7 @@ internal static @string qualifier(this ref Checker check, ж<Package> Ꮡpkg) {
 
 // markImports recursively walks pkg and its imports, to record unique import
 // paths in pkgPathMap.
-internal static void markImports(this ref Checker check, ж<Package> Ꮡpkg) {
+internal static void markImports⁔(/*this*/ ref Checker check, ж<Package> Ꮡpkg) {
     ref var pkg = ref Ꮡpkg.DerefOrNull();
 
     if (check.seenPkgMap[Ꮡpkg]) {

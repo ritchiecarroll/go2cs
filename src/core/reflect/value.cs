@@ -38,7 +38,7 @@ partial class reflect_package {
 // To compare two Values, compare the results of the Interface method.
 // Using == on two Values does not compare the underlying values
 // they represent.
-partial struct ΔValue {
+partial struct Value {
     // typ_ holds the type of the value represented by a Value.
     // Access using the typ method to avoid escape of v.
     internal ж<abi.Type> typ_;
@@ -79,11 +79,11 @@ internal static flag flagMethod => /* 1 << 9 */ 512;
 internal static UntypedInt flagMethodShift => 10;
 internal static flag flagRO => /* flagStickyRO | flagEmbedRO */ 96;
 
-internal static ΔKind kind(this flag f) {
-    return (ΔKind)(nuint)((flag)(f & flagKindMask));
+internal static Kind kind⁔(/*this*/ flag f) {
+    return (Kind)(nuint)((flag)(f & flagKindMask));
 }
 
-internal static flag ro(this flag f) {
+internal static flag ro⁔(/*this*/ flag f) {
     if ((flag)(f & flagRO) != 0) {
         return flagStickyRO;
     }
@@ -93,7 +93,7 @@ internal static flag ro(this flag f) {
 // typ returns the *abi.Type stored in the Value. This method is fast,
 // but it doesn't always return the correct type for the Value.
 // See abiType and Type, which do return the correct type.
-internal static ж<abi.Type> typ(this ΔValue v) {
+internal static ж<abi.Type> typ⁔(/*this*/ Value v) {
     // Types are either static (for compiler-created types) or
     // heap-allocated but always reachable (for reflection-created
     // types, held in the central map). So there is no need to
@@ -105,27 +105,27 @@ internal static ж<abi.Type> typ(this ΔValue v) {
 // pointer returns the underlying pointer represented by v.
 // v.Kind() must be Pointer, Map, Chan, Func, or UnsafePointer
 // if v.Kind() == Pointer, the base type must not be not-in-heap.
-internal static @unsafe.Pointer pointer(this ΔValue v) {
+internal static @unsafe.Pointer pointer⁔(/*this*/ Value v) {
     if (v.typ().Size() != goarch.PtrSize || !v.typ().Pointers()) {
         throw panic("can't call pointer on a non-pointer Value");
     }
     if ((flag)(v.flag & flagIndir) != 0) {
-        return ~(ж<@unsafe.Pointer>)(uintptr)(v.ptr);
+        return @unsafe.Pointer.LoadWord(@unsafe.Pointer.To<@unsafe.Pointer>(v.ptr));
     }
     return v.ptr;
 }
 
 // packEface converts v to the empty interface.
-internal static any packEface(ΔValue v) {
+internal static any packEface(Value v) {
     return ~Ꮡ(new abi.EmptyInterface(
         Type: v.typ(),
-        Data: (uintptr)packEfaceData(v)
+        Data: packEfaceData(v)
     )).Reinterpret<abi.EmptyInterface, any>();
 }
 
 // packEfaceData is a helper that packs the Data part of an interface,
 // if v were to be stored in an interface.
-internal static @unsafe.Pointer packEfaceData(ΔValue v) {
+internal static @unsafe.Pointer packEfaceData(Value v) {
     var t = v.typ();
     switch (ᐧ) {
     case {} when !t.IsDirectIface(): {
@@ -135,7 +135,7 @@ internal static @unsafe.Pointer packEfaceData(ΔValue v) {
         // Value is indirect, and so is the interface we're making.
         @unsafe.Pointer ptr = v.ptr;
         if ((flag)(v.flag & flagAddr) != 0) {
-            @unsafe.Pointer c = (uintptr)unsafe_New(t);
+            @unsafe.Pointer c = unsafe_New(t);
             typedmemmove(t, c, ptr);
             ptr = c;
         }
@@ -144,7 +144,7 @@ internal static @unsafe.Pointer packEfaceData(ΔValue v) {
     case {} when (flag)(v.flag & flagIndir) != 0: {
         // Value is indirect, but interface is direct. We need
         // to load the data at v.ptr into the interface data word.
-        return ~(ж<@unsafe.Pointer>)(uintptr)(v.ptr);
+        return @unsafe.Pointer.LoadWord(@unsafe.Pointer.To<@unsafe.Pointer>(v.ptr));
     }
     default: {
         // Value is direct, and so is the interface.
@@ -159,14 +159,15 @@ internal static @unsafe.Pointer packEfaceData(ΔValue v) {
 // in the description of each method.
 partial struct ValueError {
     public @string Method;
-    public ΔKind Kind;
+    public Kind Kind;
 }
 
-public static @string Error(this ref ValueError e) {
+internal static @string Error⁔(/*this*/ ref ValueError e) {
     if (e.Kind == 0) {
         return "reflect: call of "u8 + e.Method + " on zero Value"u8;
     }
-    return "reflect: call of "u8 + e.Method + " on "u8 + e.Kind.String() + " Value"u8;
+    var evalᴛ1 = e.Kind.String();
+    return "reflect: call of "u8 + e.Method + " on "u8 + evalᴛ1 + " Value"u8;
 }
 
 // go2cs generated this placeholder — func valueMethodName is hand-converted with managed semantics in the package's *_impl.cs ([module: GoManualConversion])
@@ -191,22 +192,22 @@ partial struct nonEmptyInterface {
 
 // go2cs generated this placeholder — func Bool is hand-converted with managed semantics in the package's *_impl.cs ([module: GoManualConversion])
 
-internal static void panicNotBool(this ΔValue v) {
-    v.mustBe(ΔBool);
+internal static void panicNotBool⁔(/*this*/ Value v) {
+    v.mustBe(Bool);
 }
 
 internal static ж<abi.Type> bytesType = rtypeOf((slice<byte>)(default));
 
 // go2cs generated this placeholder — func Bytes is hand-converted with managed semantics in the package's *_impl.cs ([module: GoManualConversion])
 
-internal static slice<byte> bytesSlow(this ΔValue v) {
+internal static slice<byte> bytesSlow⁔(/*this*/ Value v) {
     switch (v.kind()) {
-    case var ᴛ when ᴛ == ΔSlice: {
+    case var ᴛ when ᴛ == Slice: {
         if (v.typ().Elem().Kind() != abi.Uint8) {
             throw panic("reflect.Value.Bytes of non-byte slice");
         }
         // Slice is always bigger than a word; assume flagIndir.
-        return ~(ж<slice<byte>>)(uintptr)(v.ptr);
+        return ~@unsafe.Pointer.To<slice<byte>>(v.ptr);
     }
     case var ᴛ when ᴛ == Array: {
         if (v.typ().Elem().Kind() != abi.Uint8) {
@@ -215,7 +216,7 @@ internal static slice<byte> bytesSlow(this ΔValue v) {
         if (!v.CanAddr()) {
             throw panic("reflect.Value.Bytes of unaddressable byte array");
         }
-        var p = (ж<byte>)(uintptr)(v.ptr);
+        var p = @unsafe.Pointer.To<byte>(v.ptr);
         nint n = (nint)(v.typ().Reinterpret<abi.Type, arrayType>()).Value.Len;
         return @unsafe.Slice(p, n);
     }}
@@ -229,7 +230,7 @@ internal static slice<byte> bytesSlow(this ΔValue v) {
 // an element of a slice, an element of an addressable array,
 // a field of an addressable struct, or the result of dereferencing a pointer.
 // If CanAddr returns false, calling [Value.Addr] will panic.
-public static bool CanAddr(this ΔValue v) {
+internal static bool CanAddr⁔(/*this*/ Value v) {
     return (flag)(v.flag & flagAddr) != 0;
 }
 
@@ -238,7 +239,7 @@ public static bool CanAddr(this ΔValue v) {
 // obtained by the use of unexported struct fields.
 // If CanSet returns false, calling [Value.Set] or any type-specific
 // setter (e.g., [Value.SetBool], [Value.SetInt]) will panic.
-public static bool CanSet(this ΔValue v) {
+internal static bool CanSet⁔(/*this*/ Value v) {
     return (flag)(v.flag & ((flag)(flagAddr | flagRO))) == flagAddr;
 }
 
@@ -261,17 +262,17 @@ private static readonly @string precomputedValueOffsetˢᵇ = "precomputed value
 internal static ref readonly @string tvSize0ˢ => ref tvSize0ˢᵇ;
 private static readonly @string tvSize0ˢᵇ = "tv.Size() != 0"u8;
 
-internal static slice<ΔValue> call(this ΔValue v, @string op, slice<ΔValue> @in) {
+internal static slice<Value> call⁔(/*this*/ Value v, @string op, slice<Value> @in) {
     // Get function pointer, type.
     var t = v.typ().FuncType();
     @unsafe.Pointer fn = default;
-    ΔValue rcvr = new(nil);
+    Value rcvr = new(nil);
     ж<abi.Type> rcvrtype = default;
     if ((flag)(v.flag & flagMethod) != 0) {
         rcvr = v;
         (rcvrtype, t, fn) = methodReceiver(op, v, (nint)v.flag >> (int)(flagMethodShift));
     } else if ((flag)(v.flag & flagIndir) != 0) {
-        fn = ~(ж<@unsafe.Pointer>)(uintptr)(v.ptr);
+        fn = @unsafe.Pointer.LoadWord(@unsafe.Pointer.To<@unsafe.Pointer>(v.ptr));
     } else {
         fn = v.ptr;
     }
@@ -310,14 +311,14 @@ internal static slice<ΔValue> call(this ΔValue v, @string op, slice<ΔValue> @
         }
     }
     for (nint i = 0; i < n; i++) {
-        var (xt, targ) = (@in[i].Type(), t.In(i)); if (!xt.AssignableTo(new rtypeжΔType(toRType(targ)))) {
+        var (xt, targ) = (@in[i].Type(), t.In(i)); if (!xt.AssignableTo(new rtypeжType(toRType(targ)))) {
             throw panic("reflect: " + op + " using " + xt.String() + " as type " + stringFor(targ));
         }
     }
     if (!isSlice && isVariadic) {
         // prepare slice for remaining values
         nint m = len(@in) - n;
-        var Δslice = MakeSlice(new rtypeжΔType(toRType(t.In(n))), m, m);
+        var Δslice = MakeSlice(new rtypeжType(toRType(t.In(n))), m, m);
         var elem = toRType(t.In(n)).Elem(); // FIXME cast to slice type and Elem()
         for (nint i = 0; i < m; i++) {
             var x = @in[n + i];
@@ -327,7 +328,7 @@ internal static slice<ΔValue> call(this ΔValue v, @string op, slice<ΔValue> @
             Δslice.Index(i).Set(x);
         }
         var origIn = @in;
-        @in = new slice<ΔValue>(n + 1, () => new(nil));
+        @in = new slice<Value>(n + 1, () => new(nil));
         copy(@in.slice(0, n), origIn);
         @in[n] = Δslice;
     }
@@ -352,7 +353,7 @@ internal static slice<ΔValue> call(this ΔValue v, @string op, slice<ΔValue> @
         } else {
             // Can't use pool if the function has return values.
             // We will leak pointer to args in ret, so its lifetime is not scoped.
-            stackArgs = (uintptr)unsafe_New(frametype);
+            stackArgs = unsafe_New(frametype);
         }
     }
     var frameSize = frametype.Size();
@@ -407,11 +408,11 @@ stepsLoop:
             switch (st.kind) {
             case var ᴛ when ᴛ == abiStepStack: {
                 // Copy values to the "stack."
-                @unsafe.Pointer addr = (uintptr)add(stackArgs, st.stkOff, precomputedStackArgˢ);
+                @unsafe.Pointer addr = add(stackArgs, st.stkOff, precomputedStackArgˢ);
                 if ((flag)(vΔ1.flag & flagIndir) != 0) {
                     typedmemmove(targ.Ꮡt, addr, vΔ1.ptr);
                 } else {
-                    ((ж<@unsafe.Pointer>)(uintptr)(addr)).Value = vΔ1.ptr;
+                    @unsafe.Pointer.StoreWord(@unsafe.Pointer.To<@unsafe.Pointer>(addr), vΔ1.ptr);
                 }
                 // There's only one step for a stack-allocated value.
                 goto break_stepsLoop;
@@ -420,12 +421,12 @@ stepsLoop:
             case var ᴛ when ᴛ == abiStepIntReg || ᴛ == abiStepPointer: {
                 // Copy values to "integer registers."
                 if ((flag)(vΔ1.flag & flagIndir) != 0) {
-                    @unsafe.Pointer offset = (uintptr)add(vΔ1.ptr, st.offset, precomputedValueOffsetˢ);
+                    @unsafe.Pointer offset = add(vΔ1.ptr, st.offset, precomputedValueOffsetˢ);
                     if (st.kind == abiStepPointer) {
                         // Duplicate this pointer in the pointer area of the
                         // register space. Otherwise, there's the potential for
                         // this to be the last reference to v.ptr.
-                        regArgs.Ptrs[st.ireg] = ~(ж<@unsafe.Pointer>)(uintptr)(offset);
+                        regArgs.Ptrs[st.ireg] = @unsafe.Pointer.LoadWord(@unsafe.Pointer.To<@unsafe.Pointer>(offset));
                     }
                     intToReg(ᏑregArgs, st.ireg, st.size, offset);
                 } else {
@@ -442,7 +443,7 @@ stepsLoop:
                 if ((flag)(vΔ1.flag & flagIndir) == 0) {
                     throw panic("attempted to copy pointer to FP register");
                 }
-                @unsafe.Pointer offset = (uintptr)add(vΔ1.ptr, st.offset, precomputedValueOffsetˢ);
+                @unsafe.Pointer offset = add(vΔ1.ptr, st.offset, precomputedValueOffsetˢ);
                 floatToReg(ref regArgs, st.freg, st.size, offset);
                 break;
             }
@@ -460,7 +461,7 @@ break_stepsLoop:;
     frameSize += abid.spill;
 
     // Mark pointers in registers for the return path.
-    regArgs.ReturnIsPtr = abid.outRegPtrs.Clone();
+    regArgs.ReturnIsPtr.Assign(abid.outRegPtrs);
 
     if (debugReflectCall) {
         regArgs.Dump();
@@ -479,7 +480,7 @@ break_stepsLoop:;
         runtime.GC();
     }
 
-    slice<ΔValue> ret = default;
+    slice<Value> ret = default;
     if (nout == 0) {
         if (stackArgs != nil) {
             typedmemclr(frametype, stackArgs);
@@ -494,13 +495,13 @@ break_stepsLoop:;
         }
 
         // Wrap Values around return values in args.
-        ret = new slice<ΔValue>(nout, () => new(nil));
+        ret = new slice<Value>(nout, () => new(nil));
         for (nint i = 0; i < nout; i++) {
             var tv = t.Out(i);
             if (tv.Size() == 0) {
                 // For zero-sized return value, args+off may point to the next object.
                 // In this case, return the zero value instead.
-                ret[i] = Zero(new rtypeжΔType(toRType(tv)));
+                ret[i] = Zero(new rtypeжType(toRType(tv)));
                 continue;
             }
             var steps = abid.ret.stepsForValue(i);
@@ -510,7 +511,7 @@ break_stepsLoop:;
                     // allocated, the entire value is according to the ABI. So
                     // just make an indirection into the allocated frame.
                     var fl = (flag)(flagIndir | ((flag)(uintptr)tv.Kind()));
-                    ret[i] = new ΔValue(tv, (uintptr)add(stackArgs, st.stkOff, tvSize0ˢ), fl);
+                    ret[i] = new Value(tv, add(stackArgs, st.stkOff, tvSize0ˢ), fl);
                     // Note: this does introduce false sharing between results -
                     // if any result is live, they are all live.
                     // (And the space for the args is live as well, but as we've
@@ -524,10 +525,12 @@ break_stepsLoop:;
                 // Pointer-valued data gets put directly
                 // into v.ptr.
                 if (steps[0].kind != abiStepPointer) {
-                    print((@string)"kind=", steps[0].kind, (@string)", type=", stringFor(tv), (@string)"\n");
+                    var evalᴛ1 = stringFor(tv);
+                    print((@string)"kind=", steps[0].kind, (@string)", type=", evalᴛ1, (@string)"\n");
                     throw panic("mismatch between ABI description and types");
                 }
-                ret[i] = new ΔValue(tv, regArgs.Ptrs[steps[0].ireg], (flag)(uintptr)tv.Kind());
+                var evalᴛ2 = tv.Kind();
+                ret[i] = new Value(tv, regArgs.Ptrs[steps[0].ireg], (flag)(uintptr)evalᴛ2);
                 continue;
             }
 
@@ -540,21 +543,21 @@ break_stepsLoop:;
             // additional space to the allocated stack frame and storing the
             // register-allocated return values into the allocated stack frame and
             // referring there in the resulting Value.
-            @unsafe.Pointer s = (uintptr)unsafe_New(tv);
+            @unsafe.Pointer s = unsafe_New(tv);
             foreach (var (_, st) in range(steps)) {
                 switch (st.kind) {
                 case var ᴛ when ᴛ == abiStepIntReg: {
-                    @unsafe.Pointer offset = (uintptr)add(s, st.offset, precomputedValueOffsetˢ);
+                    @unsafe.Pointer offset = add(s, st.offset, precomputedValueOffsetˢ);
                     intFromReg(ᏑregArgs, st.ireg, st.size, offset);
                     break;
                 }
                 case var ᴛ when ᴛ == abiStepPointer: {
-                    @unsafe.Pointer sΔ2 = (uintptr)add(s, st.offset, precomputedValueOffsetˢ);
-                    ((ж<@unsafe.Pointer>)(uintptr)(sΔ2)).Value = regArgs.Ptrs[st.ireg];
+                    @unsafe.Pointer sΔ2 = add(s, st.offset, precomputedValueOffsetˢ);
+                    @unsafe.Pointer.StoreWord((@unsafe.Pointer.To<@unsafe.Pointer>(sΔ2)), regArgs.Ptrs[st.ireg]);
                     break;
                 }
                 case var ᴛ when ᴛ == abiStepFloatReg: {
-                    @unsafe.Pointer offset = (uintptr)add(s, st.offset, precomputedValueOffsetˢ);
+                    @unsafe.Pointer offset = add(s, st.offset, precomputedValueOffsetˢ);
                     floatFromReg(ᏑregArgs, st.freg, st.size, offset);
                     break;
                 }
@@ -567,7 +570,7 @@ break_stepsLoop:;
                     break;
                 }}
             }
-            ret[i] = new ΔValue(tv, s.Value, (flag)(flagIndir | ((flag)(uintptr)tv.Kind())));
+            ret[i] = new Value(tv, s.Value, (flag)(flagIndir | ((flag)(uintptr)tv.Kind())));
         }
     }
 
@@ -621,13 +624,13 @@ internal static void callReflect(ж<makeFuncImpl> Ꮡctxt, @unsafe.Pointer frame
 
     // Copy arguments into Values.
     @unsafe.Pointer ptr = frame;
-    var @in = new slice<ΔValue>(0, () => new(nil), (nint)ftyp.InCount);
+    var @in = new slice<Value>(0, () => new(nil), (nint)ftyp.InCount);
     foreach (var (i, typ) in range(ftyp.InSlice())) {
         if (typ.Size() == 0) {
-            @in = builtin.append(@in, Zero(new rtypeжΔType(toRType(typ))));
+            @in = append(@in, Zero(new rtypeжType(toRType(typ))));
             continue;
         }
-        var v = new ΔValue(typ, nil, (flag)(uintptr)typ.Kind());
+        var v = new Value(typ, nil, (flag)(uintptr)typ.Kind());
         var steps = abid.call.stepsForValue(i);
         var st = steps[0]; if (st.kind == abiStepStack) {
             if (!typ.IsDirectIface()) {
@@ -635,34 +638,34 @@ internal static void callReflect(ж<makeFuncImpl> Ꮡctxt, @unsafe.Pointer frame
                 // Must make a copy, because f might keep a reference to it,
                 // and we cannot let f keep a reference to the stack frame
                 // after this function returns, not even a read-only reference.
-                v.ptr = (uintptr)unsafe_New(typ);
+                v.ptr = unsafe_New(typ);
                 if (typ.Size() > 0) {
-                    typedmemmove(typ, v.ptr, (uintptr)add(ptr, st.stkOff, typSize0ˢ));
+                    typedmemmove(typ, v.ptr, add(ptr, st.stkOff, typSize0ˢ));
                 }
                 v.flag |= (flag)(flagIndir);
             } else {
-                v.ptr = ~(ж<@unsafe.Pointer>)(uintptr)((uintptr)add(ptr, st.stkOff, ptrˢ));
+                v.ptr = @unsafe.Pointer.LoadWord(@unsafe.Pointer.To<@unsafe.Pointer>(add(ptr, st.stkOff, ptrˢ)));
             }
         } else {
             if (!typ.IsDirectIface()) {
                 // All that's left is values passed in registers that we need to
                 // create space for the values.
                 v.flag |= (flag)(flagIndir);
-                v.ptr = (uintptr)unsafe_New(typ);
+                v.ptr = unsafe_New(typ);
                 foreach (var (_, stΔ1) in range(steps)) {
                     switch (stΔ1.kind) {
                     case var ᴛ when ᴛ == abiStepIntReg: {
-                        @unsafe.Pointer offset = (uintptr)add(v.ptr, stΔ1.offset, precomputedValueOffsetˢ);
+                        @unsafe.Pointer offset = add(v.ptr, stΔ1.offset, precomputedValueOffsetˢ);
                         intFromReg(Ꮡregs, stΔ1.ireg, stΔ1.size, offset);
                         break;
                     }
                     case var ᴛ when ᴛ == abiStepPointer: {
-                        @unsafe.Pointer s = (uintptr)add(v.ptr, stΔ1.offset, precomputedValueOffsetˢ);
-                        ((ж<@unsafe.Pointer>)(uintptr)(s)).Value = regs.Ptrs[stΔ1.ireg];
+                        @unsafe.Pointer s = add(v.ptr, stΔ1.offset, precomputedValueOffsetˢ);
+                        @unsafe.Pointer.StoreWord((@unsafe.Pointer.To<@unsafe.Pointer>(s)), regs.Ptrs[stΔ1.ireg]);
                         break;
                     }
                     case var ᴛ when ᴛ == abiStepFloatReg: {
-                        @unsafe.Pointer offset = (uintptr)add(v.ptr, stΔ1.offset, precomputedValueOffsetˢ);
+                        @unsafe.Pointer offset = add(v.ptr, stΔ1.offset, precomputedValueOffsetˢ);
                         floatFromReg(Ꮡregs, stΔ1.freg, stΔ1.size, offset);
                         break;
                     }
@@ -679,13 +682,14 @@ internal static void callReflect(ж<makeFuncImpl> Ꮡctxt, @unsafe.Pointer frame
                 // Pointer-valued data gets put directly
                 // into v.ptr.
                 if (steps[0].kind != abiStepPointer) {
-                    print((@string)"kind=", steps[0].kind, (@string)", type=", stringFor(typ), (@string)"\n");
+                    var evalᴛ1 = stringFor(typ);
+                    print((@string)"kind=", steps[0].kind, (@string)", type=", evalᴛ1, (@string)"\n");
                     throw panic("mismatch between ABI description and types");
                 }
                 v.ptr = regs.Ptrs[steps[0].ireg];
             }
         }
-        @in = builtin.append(@in, v);
+        @in = append(@in, v);
     }
 
     // Call underlying function.
@@ -729,7 +733,7 @@ stepsLoop:
                 switch (st.kind) {
                 case var ᴛ when ᴛ == abiStepStack: {
                     // Copy values to the "stack."
-                    @unsafe.Pointer addr = (uintptr)add(ptr, st.stkOff, precomputedStackArgˢ);
+                    @unsafe.Pointer addr = add(ptr, st.stkOff, precomputedStackArgˢ);
                     // Do not use write barriers. The stack space used
                     // for this call is not adequately zeroed, and we
                     // are careful to keep the arguments alive until we
@@ -738,7 +742,7 @@ stepsLoop:
                         memmove(addr, v.ptr, st.size);
                     } else {
                         // This case must be a pointer type.
-                        ((ж<uintptr>)(uintptr)(addr)).Value = (uintptr)v.ptr;
+                        (@unsafe.Pointer.To<uintptr>(addr)).Value = (uintptr)v.ptr;
                     }
                     // There's only one step for a stack-allocated value.
                     goto break_stepsLoop;
@@ -747,7 +751,7 @@ stepsLoop:
                 case var ᴛ when ᴛ == abiStepIntReg || ᴛ == abiStepPointer: {
                     // Copy values to "integer registers."
                     if ((flag)(v.flag & flagIndir) != 0) {
-                        @unsafe.Pointer offset = (uintptr)add(v.ptr, st.offset, precomputedValueOffsetˢ);
+                        @unsafe.Pointer offset = add(v.ptr, st.offset, precomputedValueOffsetˢ);
                         intToReg(Ꮡregs, st.ireg, st.size, offset);
                     } else {
                         // Only populate the Ints space on the return path.
@@ -764,7 +768,7 @@ stepsLoop:
                     if ((flag)(v.flag & flagIndir) == 0) {
                         throw panic("attempted to copy pointer to FP register");
                     }
-                    @unsafe.Pointer offset = (uintptr)add(v.ptr, st.offset, precomputedValueOffsetˢ);
+                    @unsafe.Pointer offset = add(v.ptr, st.offset, precomputedValueOffsetˢ);
                     floatToReg(ref (Ꮡregs).DerefOrNull(), st.freg, st.size, offset);
                     break;
                 }
@@ -801,7 +805,7 @@ break_stepsLoop:;
 // The return value rcvrtype gives the method's actual receiver type.
 // The return value t gives the method type signature (without the receiver).
 // The return value fn is a pointer to the method code.
-internal static (ж<abi.Type> rcvrtype, ж<funcType> t, @unsafe.Pointer fn) methodReceiver(@string op, ΔValue v, nint methodIndex) {
+internal static (ж<abi.Type> rcvrtype, ж<funcType> t, @unsafe.Pointer fn) methodReceiver(@string op, Value v, nint methodIndex) {
     ж<abi.Type> rcvrtype = default;
     ж<funcType> t = default;
     @unsafe.Pointer fn = default;
@@ -816,7 +820,7 @@ internal static (ж<abi.Type> rcvrtype, ж<funcType> t, @unsafe.Pointer fn) meth
         if (!tt.nameOff(m.Name).IsExported()) {
             throw panic("reflect: " + op + " of unexported method");
         }
-        var iface = (ж<nonEmptyInterface>)(uintptr)(v.ptr);
+        var iface = @unsafe.Pointer.To<nonEmptyInterface>(v.ptr);
         if (iface.itab == nil) {
             throw panic("reflect: " + op + " of method on nil interface value");
         }
@@ -833,7 +837,7 @@ internal static (ж<abi.Type> rcvrtype, ж<funcType> t, @unsafe.Pointer fn) meth
         if (!nameOffFor(v.typ(), m.Name).IsExported()) {
             throw panic("reflect: " + op + " of unexported method");
         }
-        ref var ifn = ref heap<@unsafe.Pointer>((uintptr)textOffFor(v.typ(), m.Ifn), out var Ꮡifn);
+        ref var ifn = ref heap<@unsafe.Pointer>(textOffFor(v.typ(), m.Ifn), out var Ꮡifn);
         fn = @unsafe.Pointer.FromBox(Ꮡifn);
         t = typeOffFor(v.typ(), m.Mtyp).FuncType();
     }
@@ -844,16 +848,16 @@ internal static (ж<abi.Type> rcvrtype, ж<funcType> t, @unsafe.Pointer fn) meth
 // encode that receiver at the start of the argument list.
 // Reflect uses the "interface" calling convention for
 // methods, which always uses one word to record the receiver.
-internal static void storeRcvr(ΔValue v, @unsafe.Pointer p) {
+internal static void storeRcvr(Value v, @unsafe.Pointer p) {
     var t = v.typ();
     if (t.Kind() == abi.Interface) {
         // the interface data word becomes the receiver word
-        var iface = (ж<nonEmptyInterface>)(uintptr)(v.ptr);
-        ((ж<@unsafe.Pointer>)(uintptr)(p)).Value = iface.word;
+        var iface = @unsafe.Pointer.To<nonEmptyInterface>(v.ptr);
+        @unsafe.Pointer.StoreWord(@unsafe.Pointer.To<@unsafe.Pointer>(p), iface.word);
     } else if ((flag)(v.flag & flagIndir) != 0 && t.IsDirectIface()) {
-        ((ж<@unsafe.Pointer>)(uintptr)(p)).Value = ((ж<@unsafe.Pointer>)(uintptr)(v.ptr)).Value;
+        @unsafe.Pointer.StoreWord(@unsafe.Pointer.To<@unsafe.Pointer>(p), @unsafe.Pointer.LoadWord(@unsafe.Pointer.To<@unsafe.Pointer>(v.ptr)));
     } else {
-        ((ж<@unsafe.Pointer>)(uintptr)(p)).Value = v.ptr;
+        @unsafe.Pointer.StoreWord(@unsafe.Pointer.To<@unsafe.Pointer>(p), v.ptr);
     }
 }
 
@@ -972,18 +976,18 @@ internal static void callMethod(ж<methodValue> Ꮡctxt, @unsafe.Pointer frame, 
                         throw panic("method ABI and value ABI do not align");
                     }
                     typedmemmove(t,
-                        (uintptr)add(methodFrame, mStep.stkOff, precomputedStackOffsetˢ),
-                        (uintptr)add(valueFrame, vStep.stkOff, precomputedStackOffsetˢ));
+                        add(methodFrame, mStep.stkOff, precomputedStackOffsetˢ),
+                        add(valueFrame, vStep.stkOff, precomputedStackOffsetˢ));
                     continue;
                 }
                 // Handle stack -> register translation.
                 foreach (var (_, mStepΔ1) in range(methodSteps)) {
-                    @unsafe.Pointer from = (uintptr)add(valueFrame, vStep.stkOff + mStepΔ1.offset, precomputedStackOffsetˢ);
+                    @unsafe.Pointer from = add(valueFrame, vStep.stkOff + mStepΔ1.offset, precomputedStackOffsetˢ);
                     var exprᴛ2 = mStepΔ1.kind;
                     var matchᴛ2 = false;
                     if (exprᴛ2 == abiStepPointer) { matchᴛ2 = true;
                         // Do the pointer copy directly so we get a write barrier.
-                        methodRegs.Ptrs[mStepΔ1.ireg] = ~(ж<@unsafe.Pointer>)(uintptr)(from); // We need to make sure this ends up in Ints, too.
+                        methodRegs.Ptrs[mStepΔ1.ireg] = @unsafe.Pointer.LoadWord(@unsafe.Pointer.To<@unsafe.Pointer>(from)); // We need to make sure this ends up in Ints, too.
                         fallthrough = true;
                     }
                     if (fallthrough || !matchᴛ2 && exprᴛ2 == abiStepIntReg) { matchᴛ2 = true;
@@ -1003,11 +1007,11 @@ internal static void callMethod(ж<methodValue> Ꮡctxt, @unsafe.Pointer frame, 
         {
             var mStep = methodSteps[0]; if (mStep.kind == abiStepStack) {
                 foreach (var (_, vStep) in range(valueSteps)) {
-                    @unsafe.Pointer to = (uintptr)add(methodFrame, mStep.stkOff + vStep.offset, precomputedStackOffsetˢ);
+                    @unsafe.Pointer to = add(methodFrame, mStep.stkOff + vStep.offset, precomputedStackOffsetˢ);
                     switch (vStep.kind) {
                     case var ᴛ when ᴛ == abiStepPointer: {
                         // Do the pointer copy directly so we get a write barrier.
-                        ((ж<@unsafe.Pointer>)(uintptr)(to)).Value = valueRegs.Ptrs[vStep.ireg];
+                        @unsafe.Pointer.StoreWord(@unsafe.Pointer.To<@unsafe.Pointer>(to), valueRegs.Ptrs[vStep.ireg]);
                         break;
                     }
                     case var ᴛ when ᴛ == abiStepIntReg: {
@@ -1064,7 +1068,7 @@ internal static void callMethod(ж<methodValue> Ꮡctxt, @unsafe.Pointer frame, 
     methodFrameSize += methodABI.spill;
 
     // Mark pointers in registers for the return path.
-    methodRegs.ReturnIsPtr = methodABI.outRegPtrs.Clone();
+    methodRegs.ReturnIsPtr.Assign(methodABI.outRegPtrs);
 
     // Call.
     // Call copies the arguments from scratch to the stack, calls fn,
@@ -1081,11 +1085,11 @@ internal static void callMethod(ж<methodValue> Ꮡctxt, @unsafe.Pointer frame, 
     // Avoid constructing out-of-bounds pointers if there are no return values.
     // because the arguments may be laid out differently.
     if (valueRegs != nil) {
-        valueRegs.Value = methodRegs.ΔClone();
+        valueRegs.Value.AssignFrom(methodRegs);
     }
     var retSize = methodFrameType.Size() - methodABI.retOffset; if (retSize > 0) {
-        @unsafe.Pointer valueRet = (uintptr)add(valueFrame, valueABI.retOffset, valueFrameSSizeRetOffsetˢ);
-        @unsafe.Pointer methodRet = (uintptr)add(methodFrame, methodABI.retOffset, methodFrameSSizeˢ);
+        @unsafe.Pointer valueRet = add(valueFrame, valueABI.retOffset, valueFrameSSizeRetOffsetˢ);
+        @unsafe.Pointer methodRet = add(methodFrame, methodABI.retOffset, methodFrameSSizeˢ);
         // This copies to the stack. Write barriers are not needed.
         memmove(valueRet, methodRet, retSize);
     }
@@ -1114,10 +1118,10 @@ internal static ref readonly @string closureˢ => ref closureˢᵇ;
 private static readonly @string closureˢᵇ = "closure"u8;
 
 // funcName returns the name of f, for use in error messages.
-internal static @string funcName(Func<slice<ΔValue>, slice<ΔValue>> fʗp) {
+internal static @string funcName(Func<slice<Value>, slice<Value>> fʗp) {
     ref var f = ref heap(fʗp, out var Ꮡf);
 
-    var pc = ~Ꮡf.Reinterpret<Func<slice<ΔValue>, slice<ΔValue>>, uintptr>();
+    var pc = (uintptr)GoFuncCookie.Of(f);
     var rf = runtime.FuncForPC(pc);
     if (rf != nil) {
         return rf.Name();
@@ -1127,14 +1131,14 @@ internal static @string funcName(Func<slice<ΔValue>, slice<ΔValue>> fʗp) {
 
 // go2cs generated this placeholder — func Cap is hand-converted with managed semantics in the package's *_impl.cs ([module: GoManualConversion])
 
-internal static nint capNonSlice(this ΔValue v) {
-    ΔKind k = v.kind();
+internal static nint capNonSlice⁔(/*this*/ Value v) {
+    Kind k = v.kind();
     switch (k) {
     case var ᴛ when ᴛ == Array: {
         return v.typ().Len();
     }
     case var ᴛ when ᴛ == Chan: {
-        return chancap((uintptr)v.pointer());
+        return chancap(v.pointer());
     }
     case var ᴛ when ᴛ == Ptr: {
         if (v.typ().Elem().Kind() == abi.Array) {
@@ -1149,7 +1153,7 @@ internal static nint capNonSlice(this ΔValue v) {
 // go2cs generated this placeholder — func Close is hand-converted with managed semantics in the package's *_impl.cs ([module: GoManualConversion])
 
 // CanComplex reports whether [Value.Complex] can be used without panicking.
-public static bool CanComplex(this ΔValue v) {
+internal static bool CanComplex⁔(/*this*/ Value v) {
     switch (v.kind()) {
     case var ᴛ when ᴛ == Complex64 || ᴛ == Complex128: {
         return true;
@@ -1168,14 +1172,14 @@ public static bool CanComplex(this ΔValue v) {
 // FieldByIndex returns the nested field corresponding to index.
 // It panics if evaluation requires stepping through a nil
 // pointer or a field that is not a struct.
-public static ΔValue FieldByIndex(this ΔValue v, slice<nint> index) {
+internal static Value FieldByIndex⁔(/*this*/ Value v, slice<nint> index) {
     if (len(index) == 1) {
         return v.Field(index[0]);
     }
     v.mustBe(Struct);
     foreach (var (i, x) in range(index)) {
         if (i > 0) {
-            if (v.Kind() == ΔPointer && v.typ().Elem().Kind() == abi.Struct) {
+            if (v.Kind() == Pointer && v.typ().Elem().Kind() == abi.Struct) {
                 if (v.IsNil()) {
                     throw panic("reflect: indirection through nil pointer to embedded struct");
                 }
@@ -1191,7 +1195,7 @@ public static ΔValue FieldByIndex(this ΔValue v, slice<nint> index) {
 // It returns an error if evaluation requires stepping through a nil
 // pointer, but panics if it must step through a field that
 // is not a struct.
-public static (ΔValue, error) FieldByIndexErr(this ΔValue v, slice<nint> index) {
+internal static (Value, error) FieldByIndexErr⁔(/*this*/ Value v, slice<nint> index) {
     if (len(index) == 1) {
         return (v.Field(index[0]), default);
     }
@@ -1200,7 +1204,7 @@ public static (ΔValue, error) FieldByIndexErr(this ΔValue v, slice<nint> index
         if (i > 0) {
             if (v.Kind() == Ptr && v.typ().Elem().Kind() == abi.Struct) {
                 if (v.IsNil()) {
-                    return (new ΔValue(), errors.New("reflect: indirection through nil pointer to embedded struct field "u8 + nameFor(v.typ().Elem())));
+                    return (new Value(), errors.New("reflect: indirection through nil pointer to embedded struct field "u8 + nameFor(v.typ().Elem())));
                 }
                 v = v.Elem();
             }
@@ -1213,27 +1217,27 @@ public static (ΔValue, error) FieldByIndexErr(this ΔValue v, slice<nint> index
 // FieldByName returns the struct field with the given name.
 // It returns the zero Value if no field was found.
 // It panics if v's Kind is not [Struct].
-public static ΔValue FieldByName(this ΔValue v, @string name) {
+internal static Value FieldByName⁔(/*this*/ Value v, @string name) {
     v.mustBe(Struct);
     var (f, ok) = toRType(v.typ()).FieldByName(name); if (ok) {
         return v.FieldByIndex(f.Index);
     }
-    return new ΔValue();
+    return new Value();
 }
 
 // FieldByNameFunc returns the struct field with a name
 // that satisfies the match function.
 // It panics if v's Kind is not [Struct].
 // It returns the zero Value if no field was found.
-public static ΔValue FieldByNameFunc(this ΔValue v, Func<@string, bool> match) {
+internal static Value FieldByNameFunc⁔(/*this*/ Value v, Func<@string, bool> match) {
     var (f, ok) = toRType(v.typ()).FieldByNameFunc(match); if (ok) {
         return v.FieldByIndex(f.Index);
     }
-    return new ΔValue();
+    return new Value();
 }
 
 // CanFloat reports whether [Value.Float] can be used without panicking.
-public static bool CanFloat(this ΔValue v) {
+internal static bool CanFloat⁔(/*this*/ Value v) {
     switch (v.kind()) {
     case var ᴛ when ᴛ == Float32 || ᴛ == Float64: {
         return true;
@@ -1250,9 +1254,9 @@ internal static ж<abi.Type> uint8Type = rtypeOf((uint8)0);
 // go2cs generated this placeholder — func Index is hand-converted with managed semantics in the package's *_impl.cs ([module: GoManualConversion])
 
 // CanInt reports whether Int can be used without panicking.
-public static bool CanInt(this ΔValue v) {
+internal static bool CanInt⁔(/*this*/ Value v) {
     switch (v.kind()) {
-    case var ᴛ when ᴛ == ΔInt || ᴛ == Int8 || ᴛ == Int16 || ᴛ == Int32 || ᴛ == Int64: {
+    case var ᴛ when ᴛ == Int || ᴛ == Int8 || ᴛ == Int16 || ᴛ == Int32 || ᴛ == Int64: {
         return true;
     }
     default: {
@@ -1263,7 +1267,7 @@ public static bool CanInt(this ΔValue v) {
 // go2cs generated this placeholder — func Int is hand-converted with managed semantics in the package's *_impl.cs ([module: GoManualConversion])
 
 // CanInterface reports whether [Value.Interface] can be used without panicking.
-public static bool CanInterface(this ΔValue v) {
+internal static bool CanInterface⁔(/*this*/ Value v) {
     if (v.flag == 0) {
         throw panic(Ꮡ(new ValueError("reflect.Value.CanInterface", Invalid)));
     }
@@ -1283,13 +1287,13 @@ internal partial interface packIfaceValueIntoEmptyIface_type /*dyn*/ {
 // packIfaceValueIntoEmptyIface converts an interface Value into an empty interface.
 //
 // Precondition: v.kind() == Interface
-internal static any packIfaceValueIntoEmptyIface(ΔValue v) {
+internal static any packIfaceValueIntoEmptyIface(Value v) {
     // Empty interface has one layout, all interfaces with
     // methods have a second layout.
     if (v.NumMethod() == 0) {
-        return ~(ж<any>)(uintptr)(v.ptr);
+        return ~@unsafe.Pointer.To<any>(v.ptr);
     }
-    return ((ж<packIfaceValueIntoEmptyIface_type>)(uintptr)(v.ptr)).ValueSlot;
+    return (@unsafe.Pointer.To<packIfaceValueIntoEmptyIface_type>(v.ptr)).ValueSlot;
 }
 
 // go2cs generated this placeholder — func InterfaceData is hand-converted with managed semantics in the package's *_impl.cs ([module: GoManualConversion])
@@ -1301,7 +1305,7 @@ internal static any packIfaceValueIntoEmptyIface(ΔValue v) {
 // If [Value.IsValid] returns false, all other methods except String panic.
 // Most functions and methods never return an invalid Value.
 // If one does, its documentation states the conditions explicitly.
-public static bool IsValid(this ΔValue v) {
+internal static bool IsValid⁔(/*this*/ Value v) {
     return v.flag != 0;
 }
 
@@ -1353,28 +1357,28 @@ internal static bool isZero(slice<byte> b) {
 
 // Kind returns v's Kind.
 // If v is the zero Value ([Value.IsValid] returns false), Kind returns Invalid.
-public static ΔKind Kind(this ΔValue v) {
+internal static Kind Kind⁔(/*this*/ Value v) {
     return v.kind();
 }
 
 // go2cs generated this placeholder — func Len is hand-converted with managed semantics in the package's *_impl.cs ([module: GoManualConversion])
 
-internal static nint lenNonSlice(this ΔValue v) {
-    ΔKind k = v.kind();
+internal static nint lenNonSlice⁔(/*this*/ Value v) {
+    Kind k = v.kind();
     switch (k) {
     case var ᴛ when ᴛ == Array: {
         var tt = v.typ().Reinterpret<abi.Type, arrayType>();
         return (nint)tt.of(arrayType.ᏑLen).Value;
     }
     case var ᴛ when ᴛ == Chan: {
-        return chanlen((uintptr)v.pointer());
+        return chanlen(v.pointer());
     }
     case var ᴛ when ᴛ == Map: {
-        return maplen((uintptr)v.pointer());
+        return maplen(v.pointer());
     }
-    case var ᴛ when ᴛ == ΔString: {
+    case var ᴛ when ᴛ == String: {
         // String is bigger than a word; assume flagIndir.
-        return ((ж<unsafeheader.String>)(uintptr)(v.ptr)).Value.Len;
+        return (@unsafe.Pointer.To<unsafeheader.String>(v.ptr)).Value.Len;
     }
     case var ᴛ when ᴛ == Ptr: {
         if (v.typ().Elem().Kind() == abi.Array) {
@@ -1388,17 +1392,17 @@ internal static nint lenNonSlice(this ΔValue v) {
 
 // copyVal returns a Value containing the map key or value at ptr,
 // allocating a new variable as needed.
-internal static ΔValue copyVal(ж<abi.Type> Ꮡtyp, flag fl, @unsafe.Pointer ptr) {
+internal static Value copyVal(ж<abi.Type> Ꮡtyp, flag fl, @unsafe.Pointer ptr) {
     ref var typ = ref Ꮡtyp.DerefOrNull();
 
     if (!typ.IsDirectIface()) {
         // Copy result so future changes to the map
         // won't change the underlying value.
-        @unsafe.Pointer c = (uintptr)unsafe_New(Ꮡtyp);
+        @unsafe.Pointer c = unsafe_New(Ꮡtyp);
         typedmemmove(Ꮡtyp, c, ptr);
-        return new ΔValue(Ꮡtyp, c.Value, (flag)(fl | flagIndir));
+        return new Value(Ꮡtyp, c.Value, (flag)(fl | flagIndir));
     }
-    return new ΔValue(Ꮡtyp, ~(ж<@unsafe.Pointer>)(uintptr)(ptr), fl);
+    return new Value(Ꮡtyp, @unsafe.Pointer.LoadWord(@unsafe.Pointer.To<@unsafe.Pointer>(ptr)), fl);
 }
 
 // go2cs generated this placeholder — func Method is hand-converted with managed semantics in the package's *_impl.cs ([module: GoManualConversion])
@@ -1408,7 +1412,7 @@ internal static ΔValue copyVal(ж<abi.Type> Ꮡtyp, flag fl, @unsafe.Pointer pt
 // For a non-interface type, it returns the number of exported methods.
 //
 // For an interface type, it returns the number of exported and unexported methods.
-public static nint NumMethod(this ΔValue v) {
+internal static nint NumMethod⁔(/*this*/ Value v) {
     if (v.typ() == nil) {
         throw panic(Ꮡ(new ValueError("reflect.Value.NumMethod", Invalid)));
     }
@@ -1427,16 +1431,16 @@ public static nint NumMethod(this ΔValue v) {
 // Calling this method will cause the linker to retain all methods with this name in all packages.
 // If the linker can't determine the name, it will retain all exported methods.
 // This may make the executable binary larger but will not affect execution time.
-public static ΔValue MethodByName(this ΔValue v, @string name) {
+internal static Value MethodByName⁔(/*this*/ Value v, @string name) {
     if (v.typ() == nil) {
         throw panic(Ꮡ(new ValueError("reflect.Value.MethodByName", Invalid)));
     }
     if ((flag)(v.flag & flagMethod) != 0) {
-        return new ΔValue();
+        return new Value();
     }
     var (m, ok) = toRType(v.typ()).MethodByName(name);
     if (!ok) {
-        return new ΔValue();
+        return new Value();
     }
     return v.Method(m.Index);
 }
@@ -1445,8 +1449,8 @@ public static ΔValue MethodByName(this ΔValue v, @string name) {
 
 // OverflowComplex reports whether the complex128 x cannot be represented by v's type.
 // It panics if v's Kind is not [Complex64] or [Complex128].
-public static bool OverflowComplex(this ΔValue v, complex128 x) {
-    ΔKind k = v.kind();
+internal static bool OverflowComplex⁔(/*this*/ Value v, complex128 x) {
+    Kind k = v.kind();
     switch (k) {
     case var ᴛ when ᴛ == Complex64: {
         return overflowFloat32(real(x)) || overflowFloat32(imag(x));
@@ -1459,8 +1463,8 @@ public static bool OverflowComplex(this ΔValue v, complex128 x) {
 
 // OverflowFloat reports whether the float64 x cannot be represented by v's type.
 // It panics if v's Kind is not [Float32] or [Float64].
-public static bool OverflowFloat(this ΔValue v, float64 x) {
-    ΔKind k = v.kind();
+internal static bool OverflowFloat⁔(/*this*/ Value v, float64 x) {
+    Kind k = v.kind();
     switch (k) {
     case var ᴛ when ᴛ == Float32: {
         return overflowFloat32(x);
@@ -1480,10 +1484,10 @@ internal static bool overflowFloat32(float64 x) {
 
 // OverflowInt reports whether the int64 x cannot be represented by v's type.
 // It panics if v's Kind is not [Int], [Int8], [Int16], [Int32], or [Int64].
-public static bool OverflowInt(this ΔValue v, int64 x) {
-    ΔKind k = v.kind();
+internal static bool OverflowInt⁔(/*this*/ Value v, int64 x) {
+    Kind k = v.kind();
     switch (k) {
-    case var ᴛ when ᴛ == ΔInt || ᴛ == Int8 || ᴛ == Int16 || ᴛ == Int32 || ᴛ == Int64: {
+    case var ᴛ when ᴛ == Int || ᴛ == Int8 || ᴛ == Int16 || ᴛ == Int32 || ᴛ == Int64: {
         var bitSize = v.typ().Size() * 8;
         var trunc = (x.Lsh((uint64)(64 - bitSize))).Rsh((uint64)(64 - bitSize));
         return x != trunc;
@@ -1493,10 +1497,10 @@ public static bool OverflowInt(this ΔValue v, int64 x) {
 
 // OverflowUint reports whether the uint64 x cannot be represented by v's type.
 // It panics if v's Kind is not [Uint], [Uintptr], [Uint8], [Uint16], [Uint32], or [Uint64].
-public static bool OverflowUint(this ΔValue v, uint64 x) {
-    ΔKind k = v.kind();
+internal static bool OverflowUint⁔(/*this*/ Value v, uint64 x) {
+    Kind k = v.kind();
     switch (k) {
-    case var ᴛ when ᴛ == ΔUint || ᴛ == Uintptr || ᴛ == Uint8 || ᴛ == Uint16 || ᴛ == Uint32 || ᴛ == Uint64: {
+    case var ᴛ when ᴛ == Uint || ᴛ == Uintptr || ᴛ == Uint8 || ᴛ == Uint16 || ᴛ == Uint32 || ᴛ == Uint64: {
         var bitSize = v.typ_.Size() * 8; // ok to use v.typ_ directly as Size doesn't escape
         var trunc = (x.Lsh((uint64)(64 - bitSize))).Rsh((uint64)(64 - bitSize));
         return x != trunc;
@@ -1515,7 +1519,7 @@ public static bool OverflowUint(this ΔValue v, uint64 x) {
 // The receive blocks until a value is ready.
 // The boolean value ok is true if the value x corresponds to a send
 // on the channel, false if it is a zero value received because the channel is closed.
-public static (ΔValue x, bool ok) Recv(this ΔValue v) {
+internal static (Value x, bool ok) Recv⁔(/*this*/ Value v) {
     v.mustBe(Chan);
     v.mustBeExported();
     return v.recv(false);
@@ -1526,7 +1530,7 @@ public static (ΔValue x, bool ok) Recv(this ΔValue v) {
 // Send sends x on the channel v.
 // It panics if v's kind is not [Chan] or if x's type is not the same type as v's element type.
 // As in Go, x's value must be assignable to the channel's element type.
-public static void Send(this ΔValue v, ΔValue x) {
+internal static void Send⁔(/*this*/ Value v, Value x) {
     v.mustBe(Chan);
     v.mustBeExported();
     v.send(x, false);
@@ -1557,10 +1561,10 @@ public static void Send(this ΔValue v, ΔValue x) {
 // SetPointer sets the [unsafe.Pointer] value v to x.
 // It panics if v's Kind is not [UnsafePointer]
 // or if [Value.CanSet] returns false.
-public static void SetPointer(this ΔValue v, @unsafe.Pointer x) {
+internal static void SetPointer⁔(/*this*/ Value v, @unsafe.Pointer x) {
     v.mustBeAssignable();
-    v.mustBe(ΔUnsafePointer);
-    ((ж<@unsafe.Pointer>)(uintptr)(v.ptr)).Value = x;
+    v.mustBe(UnsafePointer);
+    @unsafe.Pointer.StoreWord(@unsafe.Pointer.To<@unsafe.Pointer>(v.ptr), x);
 }
 
 // go2cs generated this placeholder — func SetString is hand-converted with managed semantics in the package's *_impl.cs ([module: GoManualConversion])
@@ -1575,7 +1579,7 @@ public static void SetPointer(this ΔValue v, @unsafe.Pointer x) {
 internal static ref readonly @string invalidValueˢ => ref invalidValueˢᵇ;
 private static readonly @string invalidValueˢᵇ = "<invalid Value>"u8;
 
-internal static @string stringNonString(this ΔValue v) {
+internal static @string stringNonString⁔(/*this*/ Value v) {
     if (v.kind() == Invalid) {
         return invalidValueˢ;
     }
@@ -1589,7 +1593,7 @@ internal static @string stringNonString(this ΔValue v) {
 // If the receive delivers a value, x is the transferred value and ok is true.
 // If the receive cannot finish without blocking, x is the zero Value and ok is false.
 // If the channel is closed, x is the zero value for the channel's element type and ok is false.
-public static (ΔValue x, bool ok) TryRecv(this ΔValue v) {
+internal static (Value x, bool ok) TryRecv⁔(/*this*/ Value v) {
     v.mustBe(Chan);
     v.mustBeExported();
     return v.recv(true);
@@ -1599,7 +1603,7 @@ public static (ΔValue x, bool ok) TryRecv(this ΔValue v) {
 // It panics if v's Kind is not [Chan].
 // It reports whether the value was sent.
 // As in Go, x's value must be assignable to the channel's element type.
-public static bool TrySend(this ΔValue v, ΔValue x) {
+internal static bool TrySend⁔(/*this*/ Value v, Value x) {
     v.mustBe(Chan);
     v.mustBeExported();
     return v.send(x, true);
@@ -1608,18 +1612,18 @@ public static bool TrySend(this ΔValue v, ΔValue x) {
 // go2cs generated this placeholder — func Type is hand-converted with managed semantics in the package's *_impl.cs ([module: GoManualConversion])
 
 //go:noinline
-internal static partial ΔType typeSlow(this ΔValue v) {
-    return new rtypeжΔType(toRType(v.abiTypeSlow()));
+internal static partial Type typeSlow⁔(/*this*/ Value v) {
+    return new rtypeжType(toRType(v.abiTypeSlow()));
 }
 
-internal static ж<abi.Type> abiType(this ΔValue v) {
+internal static ж<abi.Type> abiType⁔(/*this*/ Value v) {
     if (v.flag != 0 && (flag)(v.flag & flagMethod) == 0) {
         return v.typ();
     }
     return v.abiTypeSlow();
 }
 
-internal static ж<abi.Type> abiTypeSlow(this ΔValue v) {
+internal static ж<abi.Type> abiTypeSlow⁔(/*this*/ Value v) {
     if (v.flag == 0) {
         throw panic(Ꮡ(new ValueError("reflect.Value.Type", Invalid)));
     }
@@ -1651,9 +1655,9 @@ internal static ж<abi.Type> abiTypeSlow(this ΔValue v) {
 }
 
 // CanUint reports whether [Value.Uint] can be used without panicking.
-public static bool CanUint(this ΔValue v) {
+internal static bool CanUint⁔(/*this*/ Value v) {
     switch (v.kind()) {
-    case var ᴛ when ᴛ == ΔUint || ᴛ == Uint8 || ᴛ == Uint16 || ᴛ == Uint32 || ᴛ == Uint64 || ᴛ == Uintptr: {
+    case var ᴛ when ᴛ == Uint || ᴛ == Uint8 || ᴛ == Uint16 || ᴛ == Uint32 || ᴛ == Uint64 || ᴛ == Uintptr: {
         return true;
     }
     default: {
@@ -1677,14 +1681,14 @@ public static bool CanUint(this ΔValue v) {
 // for each index i in the range [0, NumField()).
 //
 // It panics if v's Kind is not Struct.
-public static iter.Seq2<StructField, ΔValue> Fields(this ΔValue v) {
+internal static iter.Seq2<StructField, Value> Fields⁔(/*this*/ Value v) {
     var t = v.Type();
     if (t.Kind() != Struct) {
         throw panic("reflect: Fields of non-struct type " + t.String());
     }
     var tʗ1 = t;
     var vʗ1 = v;
-    return (Func<StructField, ΔValue, bool> yield) => {
+    return [GoFunc("Value.Fields.func1")] (Func<StructField, Value, bool> yield) => {
         foreach (var i in range(vʗ1.NumField())) {
             if (!yield(tʗ1.Field(i), vʗ1.Field(i))) {
                 return;
@@ -1704,9 +1708,9 @@ public static iter.Seq2<StructField, ΔValue> Fields(this ΔValue v) {
 //
 // Calling this method will force the linker to retain all exported methods in all packages.
 // This may make the executable binary larger but will not affect execution time.
-public static iter.Seq2<ΔMethod, ΔValue> Methods(this ΔValue v) {
+internal static iter.Seq2<Method, Value> Methods⁔(/*this*/ Value v) {
     var vʗ1 = v;
-    return (Func<ΔMethod, ΔValue, bool> yield) => {
+    return [GoFunc("Value.Methods.func1")] (Func<Method, Value, bool> yield) => {
         var rtype = vʗ1.Type();
         foreach (var i in range(vʗ1.NumMethod())) {
             if (!yield(rtype.Method(i), vʗ1.Method(i))) {
@@ -1743,7 +1747,7 @@ partial struct SliceHeader {
     public nint Cap;
 }
 
-internal static void typesMustMatch(@string what, ΔType t1, ΔType t2) {
+internal static void typesMustMatch(@string what, Type t1, Type t2) {
     if (!AreEqual(t1, t2)) {
         throw panic(what + ": " + t1.String() + " != " + t2.String());
     }
@@ -1761,14 +1765,14 @@ private static readonly @string iLenˢᵇ = "i < len"u8;
 // whySafe must explain why i < len. (Passing "i < len" is fine;
 // the benefit is to surface this assumption at the call site.)
 internal static @unsafe.Pointer arrayAt(@unsafe.Pointer p, nint i, uintptr eltSize, @string whySafe) {
-    return (uintptr)add(p, (uintptr)i * eltSize, iLenˢ);
+    return add(p, (uintptr)i * eltSize, iLenˢ);
 }
 
 // go2cs generated this placeholder — func Grow is hand-converted with managed semantics in the package's *_impl.cs ([module: GoManualConversion])
 
 // grow is identical to Grow but does not check for assignability.
-internal static void grow(this ΔValue v, nint n) {
-    var p = (ж<unsafeheader.Slice>)(uintptr)(v.ptr);
+internal static void grow⁔(/*this*/ Value v, nint n) {
+    var p = @unsafe.Pointer.To<unsafeheader.Slice>(v.ptr);
     switch (ᐧ) {
     case {} when n is < 0: {
         throw panic("reflect.Value.Grow: negative len");
@@ -1844,8 +1848,8 @@ public static SelectDir SelectDefault => 3; // default
 // When a receive operation is selected, the received Value is returned by Select.
 partial struct SelectCase {
     public SelectDir Dir; // direction of case
-    public ΔValue Chan;   // channel to use (for send or receive)
-    public ΔValue Send;   // value to send (for send)
+    public Value Chan;    // channel to use (for send or receive)
+    public Value Send;    // value to send (for send)
 }
 
 // go2cs generated this placeholder — func Select is hand-converted with managed semantics in the package's *_impl.cs ([module: GoManualConversion])
@@ -1874,8 +1878,8 @@ internal static partial @unsafe.Pointer unsafe_NewArray(ж<abi.Type> _Δp0, nint
 // Indirect returns the value that v points to.
 // If v is a nil pointer, Indirect returns a zero Value.
 // If v is not a pointer, Indirect returns v.
-public static ΔValue Indirect(ΔValue v) {
-    if (v.Kind() != ΔPointer) {
+public static Value Indirect(Value v) {
+    if (v.Kind() != Pointer) {
         return v;
     }
     return v.Elem();
@@ -1898,7 +1902,7 @@ internal static ref array<byte> zeroVal => ref ((StaticBox<array<byte>>)ᏑzeroV
 // For a conversion to an interface type, target, if not nil,
 // is a suggested scratch space to use.
 // target must be initialized memory (or nil).
-internal static ΔValue assignTo(this ΔValue v, @string context, ж<abi.Type> Ꮡdst, @unsafe.Pointer target) {
+internal static Value assignTo⁔(/*this*/ Value v, @string context, ж<abi.Type> Ꮡdst, @unsafe.Pointer target) {
     ref var dst = ref Ꮡdst.DerefOrNull();
 
     if ((flag)(v.flag & flagMethod) != 0) {
@@ -1911,25 +1915,25 @@ internal static ΔValue assignTo(this ΔValue v, @string context, ж<abi.Type> �
         // Same memory layout, so no harm done.
         var fl = (flag)((flag)(v.flag & ((flag)(flagAddr | flagIndir))) | v.flag.ro());
         fl |= (flag)(((flag)(uintptr)dst.Kind()));
-        return new ΔValue(Ꮡdst, v.ptr, fl);
+        return new Value(Ꮡdst, v.ptr, fl);
     }
     case {} when implements(Ꮡdst, v.typ()): {
-        if (v.Kind() == ΔInterface && v.IsNil()) {
+        if (v.Kind() == Interface && v.IsNil()) {
             // A nil ReadWriter passed to nil Reader is OK,
             // but using ifaceE2I below will panic.
             // Avoid the panic by returning a nil dst (e.g., Reader) explicitly.
-            return new ΔValue(Ꮡdst, nil, (flag)(uintptr)ΔInterface);
+            return new Value(Ꮡdst, nil, (flag)(uintptr)Interface);
         }
         var x = valueInterface(v, false);
         if (target == nil) {
-            target = (uintptr)unsafe_New(Ꮡdst);
+            target = unsafe_New(Ꮡdst);
         }
         if (Ꮡdst.NumMethod() == 0) {
-            ((ж<any>)(uintptr)(target)).ValueSlot = x;
+            (@unsafe.Pointer.To<any>(target)).ValueSlot = x;
         } else {
             ifaceE2I(Ꮡdst, x, target);
         }
-        return new ΔValue(Ꮡdst, target.Value, (flag)(flagIndir | ((flag)(uintptr)ΔInterface)));
+        return new Value(Ꮡdst, target.Value, (flag)(flagIndir | ((flag)(uintptr)Interface)));
     }}
 
     // Failed.
@@ -1940,7 +1944,7 @@ internal static ΔValue assignTo(this ΔValue v, @string context, ж<abi.Type> �
 
 // CanConvert reports whether the value v can be converted to type t.
 // If v.CanConvert(t) returns true then v.Convert(t) will not panic.
-public static bool CanConvert(this ΔValue v, ΔType t) {
+internal static bool CanConvert⁔(/*this*/ Value v, Type t) {
     var vt = v.Type();
     if (!vt.ConvertibleTo(t)) {
         return false;
@@ -1948,13 +1952,13 @@ public static bool CanConvert(this ΔValue v, ΔType t) {
     // Converting from slice to array or to pointer-to-array can panic
     // depending on the value.
     switch (ᐧ) {
-    case {} when vt.Kind() == ΔSlice && t.Kind() == Array: {
+    case {} when vt.Kind() == Slice && t.Kind() == Array: {
         if (t.Len() > v.Len()) {
             return false;
         }
         break;
     }
-    case {} when vt.Kind() == ΔSlice && t.Kind() == ΔPointer && t.Elem().Kind() == Array: {
+    case {} when vt.Kind() == Slice && t.Kind() == Pointer && t.Elem().Kind() == Array: {
         nint n = t.Elem().Len();
         if (n > v.Len()) {
             return false;
@@ -1968,15 +1972,16 @@ public static bool CanConvert(this ΔValue v, ΔType t) {
 // If the type of v is an interface, this checks the dynamic type.
 // If this reports true then v.Interface() == x will not panic for any x,
 // nor will v.Equal(u) for any Value u.
-public static bool Comparable(this ΔValue v) {
-    ΔKind k = v.Kind();
+internal static bool Comparable⁔(/*this*/ Value v) {
+    bool retᴛ1 = default;
+    Kind k = v.Kind();
     switch (k) {
     case var ᴛ when ᴛ == Invalid: {
         return false;
     }
     case var ᴛ when ᴛ == Array: {
         switch (v.Type().Elem().Kind()) {
-        case var ᴛ2 when ᴛ2 == ΔInterface || ᴛ2 == Array || ᴛ2 == Struct: {
+        case var ᴛ2 when ᴛ2 == Interface || ᴛ2 == Array || ᴛ2 == Struct: {
             for (nint i = 0; i < v.Type().Len(); i++) {
                 if (!v.Index(i).Comparable()) {
                     return false;
@@ -1986,14 +1991,26 @@ public static bool Comparable(this ΔValue v) {
         }}
         return v.Type().Comparable();
     }
-    case var ᴛ when ᴛ == ΔInterface: {
+    case var ᴛ when ᴛ == Interface: {
         return v.IsNil() || v.Elem().Comparable();
     }
     case var ᴛ when ᴛ == Struct: {
-        foreach (var (_, value) in range<StructField, ΔValue>(v.Fields().Invoke)) {
+        // for _, value := range v.Fields()
+        var seqᴛ1 = v.Fields();
+        var rangeᴛ1 = new golib.RangeFuncState();
+        nint nextᴛ1 = default;
+        seqᴛ1([GoFunc("Value.Comparable-range1")] (StructField _, Value value) => {
+            rangeᴛ1.Enter();
             if (!value.Comparable()) {
-                return false;
+                retᴛ1 = false;
+                nextᴛ1 = -1;
+                return rangeᴛ1.Break();
             }
+            return rangeᴛ1.Continue();
+        });
+        rangeᴛ1.Exit();
+        if (nextᴛ1 == -1) {
+            return retᴛ1;
         }
         return true;
     }
@@ -2010,11 +2027,11 @@ public static bool Comparable(this ΔValue v) {
 // and report false if it finds non-equal elements.
 // During all comparisons, if values of the same type are compared,
 // and the type is not comparable, Equal will panic.
-public static bool Equal(this ΔValue v, ΔValue u) {
-    if (v.Kind() == ΔInterface) {
+internal static bool Equal⁔(/*this*/ Value v, Value u) {
+    if (v.Kind() == Interface) {
         v = v.Elem();
     }
-    if (u.Kind() == ΔInterface) {
+    if (u.Kind() == Interface) {
         u = u.Elem();
     }
 
@@ -2033,13 +2050,13 @@ public static bool Equal(this ΔValue v, ΔValue u) {
         throw panic("reflect.Value.Equal: invalid Kind");
         break;
     }
-    case var ᴛ when ᴛ == ΔBool: {
+    case var ᴛ when ᴛ == Bool: {
         return v.Bool() == u.Bool();
     }
-    case var ᴛ when ᴛ == ΔInt || ᴛ == Int8 || ᴛ == Int16 || ᴛ == Int32 || ᴛ == Int64: {
+    case var ᴛ when ᴛ == Int || ᴛ == Int8 || ᴛ == Int16 || ᴛ == Int32 || ᴛ == Int64: {
         return v.Int() == u.Int();
     }
-    case var ᴛ when ᴛ == ΔUint || ᴛ == Uint8 || ᴛ == Uint16 || ᴛ == Uint32 || ᴛ == Uint64 || ᴛ == Uintptr: {
+    case var ᴛ when ᴛ == Uint || ᴛ == Uint8 || ᴛ == Uint16 || ᴛ == Uint32 || ᴛ == Uint64 || ᴛ == Uintptr: {
         return v.Uint() == u.Uint();
     }
     case var ᴛ when ᴛ == Float32 || ᴛ == Float64: {
@@ -2048,10 +2065,10 @@ public static bool Equal(this ΔValue v, ΔValue u) {
     case var ᴛ when ᴛ == Complex64 || ᴛ == Complex128: {
         return v.Complex() == u.Complex();
     }
-    case var ᴛ when ᴛ == ΔString: {
+    case var ᴛ when ᴛ == String: {
         return v.String() == u.String();
     }
-    case var ᴛ when ᴛ == Chan || ᴛ == ΔPointer || ᴛ == ΔUnsafePointer: {
+    case var ᴛ when ᴛ == Chan || ᴛ == Pointer || ᴛ == UnsafePointer: {
         return v.Pointer() == u.Pointer();
     }
     case var ᴛ when ᴛ == Array: {
@@ -2081,7 +2098,7 @@ public static bool Equal(this ΔValue v, ΔValue u) {
         }
         return true;
     }
-    case var ᴛ when ᴛ == Func || ᴛ == Map || ᴛ == ΔSlice: {
+    case var ᴛ when ᴛ == Func || ᴛ == Map || ᴛ == Slice: {
         break;
         break;
     }}
@@ -2090,43 +2107,43 @@ public static bool Equal(this ΔValue v, ΔValue u) {
 
 // convertOp returns the function to convert a value of type src
 // to a value of type dst. If the conversion is illegal, convertOp returns nil.
-internal static Func<ΔValue, ΔType, ΔValue> convertOp(ж<abi.Type> Ꮡdst, ж<abi.Type> Ꮡsrc) {
+internal static Func<Value, Type, Value> convertOp(ж<abi.Type> Ꮡdst, ж<abi.Type> Ꮡsrc) {
     ref var dst = ref Ꮡdst.DerefOrNull();
     ref var src = ref Ꮡsrc.DerefOrNull();
 
-    switch (((ΔKind)(nuint)src.Kind())) {
-    case var ᴛ when ᴛ == ΔInt || ᴛ == Int8 || ᴛ == Int16 || ᴛ == Int32 || ᴛ == Int64: {
-        switch (((ΔKind)(nuint)dst.Kind())) {
-        case var ᴛ2 when ᴛ2 == ΔInt || ᴛ2 == Int8 || ᴛ2 == Int16 || ᴛ2 == Int32 || ᴛ2 == Int64 || ᴛ2 == ΔUint || ᴛ2 == Uint8 || ᴛ2 == Uint16 || ᴛ2 == Uint32 || ᴛ2 == Uint64 || ᴛ2 == Uintptr: {
+    switch (((Kind)(nuint)src.Kind())) {
+    case var ᴛ when ᴛ == Int || ᴛ == Int8 || ᴛ == Int16 || ᴛ == Int32 || ᴛ == Int64: {
+        switch (((Kind)(nuint)dst.Kind())) {
+        case var ᴛ2 when ᴛ2 == Int || ᴛ2 == Int8 || ᴛ2 == Int16 || ᴛ2 == Int32 || ᴛ2 == Int64 || ᴛ2 == Uint || ᴛ2 == Uint8 || ᴛ2 == Uint16 || ᴛ2 == Uint32 || ᴛ2 == Uint64 || ᴛ2 == Uintptr: {
             return cvtInt;
         }
         case var ᴛ2 when ᴛ2 == Float32 || ᴛ2 == Float64: {
             return cvtIntFloat;
         }
-        case var ᴛ2 when ᴛ2 == ΔString: {
+        case var ᴛ2 when ᴛ2 == String: {
             return cvtIntString;
         }}
         break;
     }
-    case var ᴛ when ᴛ == ΔUint || ᴛ == Uint8 || ᴛ == Uint16 || ᴛ == Uint32 || ᴛ == Uint64 || ᴛ == Uintptr: {
-        switch (((ΔKind)(nuint)dst.Kind())) {
-        case var ᴛ2 when ᴛ2 == ΔInt || ᴛ2 == Int8 || ᴛ2 == Int16 || ᴛ2 == Int32 || ᴛ2 == Int64 || ᴛ2 == ΔUint || ᴛ2 == Uint8 || ᴛ2 == Uint16 || ᴛ2 == Uint32 || ᴛ2 == Uint64 || ᴛ2 == Uintptr: {
+    case var ᴛ when ᴛ == Uint || ᴛ == Uint8 || ᴛ == Uint16 || ᴛ == Uint32 || ᴛ == Uint64 || ᴛ == Uintptr: {
+        switch (((Kind)(nuint)dst.Kind())) {
+        case var ᴛ2 when ᴛ2 == Int || ᴛ2 == Int8 || ᴛ2 == Int16 || ᴛ2 == Int32 || ᴛ2 == Int64 || ᴛ2 == Uint || ᴛ2 == Uint8 || ᴛ2 == Uint16 || ᴛ2 == Uint32 || ᴛ2 == Uint64 || ᴛ2 == Uintptr: {
             return cvtUint;
         }
         case var ᴛ2 when ᴛ2 == Float32 || ᴛ2 == Float64: {
             return cvtUintFloat;
         }
-        case var ᴛ2 when ᴛ2 == ΔString: {
+        case var ᴛ2 when ᴛ2 == String: {
             return cvtUintString;
         }}
         break;
     }
     case var ᴛ when ᴛ == Float32 || ᴛ == Float64: {
-        switch (((ΔKind)(nuint)dst.Kind())) {
-        case var ᴛ2 when ᴛ2 == ΔInt || ᴛ2 == Int8 || ᴛ2 == Int16 || ᴛ2 == Int32 || ᴛ2 == Int64: {
+        switch (((Kind)(nuint)dst.Kind())) {
+        case var ᴛ2 when ᴛ2 == Int || ᴛ2 == Int8 || ᴛ2 == Int16 || ᴛ2 == Int32 || ᴛ2 == Int64: {
             return cvtFloatInt;
         }
-        case var ᴛ2 when ᴛ2 == ΔUint || ᴛ2 == Uint8 || ᴛ2 == Uint16 || ᴛ2 == Uint32 || ᴛ2 == Uint64 || ᴛ2 == Uintptr: {
+        case var ᴛ2 when ᴛ2 == Uint || ᴛ2 == Uint8 || ᴛ2 == Uint16 || ᴛ2 == Uint32 || ᴛ2 == Uint64 || ᴛ2 == Uintptr: {
             return cvtFloatUint;
         }
         case var ᴛ2 when ᴛ2 == Float32 || ᴛ2 == Float64: {
@@ -2135,15 +2152,15 @@ internal static Func<ΔValue, ΔType, ΔValue> convertOp(ж<abi.Type> Ꮡdst, ж
         break;
     }
     case var ᴛ when ᴛ == Complex64 || ᴛ == Complex128: {
-        switch (((ΔKind)(nuint)dst.Kind())) {
+        switch (((Kind)(nuint)dst.Kind())) {
         case var ᴛ2 when ᴛ2 == Complex64 || ᴛ2 == Complex128: {
             return cvtComplex;
         }}
         break;
     }
-    case var ᴛ when ᴛ == ΔString: {
+    case var ᴛ when ᴛ == String: {
         if (dst.Kind() == abi.Slice && pkgPathFor(Ꮡdst.Elem()) == ""u8) {
-            switch (((ΔKind)(nuint)Ꮡdst.Elem().Kind())) {
+            switch (((Kind)(nuint)Ꮡdst.Elem().Kind())) {
             case var ᴛ2 when ᴛ2 == Uint8: {
                 return cvtStringBytes;
             }
@@ -2153,9 +2170,9 @@ internal static Func<ΔValue, ΔType, ΔValue> convertOp(ж<abi.Type> Ꮡdst, ж
         }
         break;
     }
-    case var ᴛ when ᴛ == ΔSlice: {
-        if (dst.Kind() == abi.ΔString && pkgPathFor(Ꮡsrc.Elem()) == ""u8) {
-            switch (((ΔKind)(nuint)Ꮡsrc.Elem().Kind())) {
+    case var ᴛ when ᴛ == Slice: {
+        if (dst.Kind() == abi.String && pkgPathFor(Ꮡsrc.Elem()) == ""u8) {
+            switch (((Kind)(nuint)Ꮡsrc.Elem().Kind())) {
             case var ᴛ2 when ᴛ2 == Uint8: {
                 return cvtBytesString;
             }
@@ -2204,86 +2221,86 @@ internal static Func<ΔValue, ΔType, ΔValue> convertOp(ж<abi.Type> Ꮡdst, ж
 
 // makeInt returns a Value of type t equal to bits (possibly truncated),
 // where t is a signed or unsigned int type.
-internal static ΔValue makeInt(flag f, uint64 bits, ΔType t) {
+internal static Value makeInt(flag f, uint64 bits, Type t) {
     var typ = t.common();
-    @unsafe.Pointer ptr = (uintptr)unsafe_New(typ);
+    @unsafe.Pointer ptr = unsafe_New(typ);
     switch (typ.Size()) {
     case var ᴛ when ᴛ == 1: {
-        ((ж<uint8>)(uintptr)(ptr)).Value = (uint8)bits;
+        (@unsafe.Pointer.To<uint8>(ptr)).Value = (uint8)bits;
         break;
     }
     case var ᴛ when ᴛ == 2: {
-        ((ж<uint16>)(uintptr)(ptr)).Value = (uint16)bits;
+        (@unsafe.Pointer.To<uint16>(ptr)).Value = (uint16)bits;
         break;
     }
     case var ᴛ when ᴛ == 4: {
-        ((ж<uint32>)(uintptr)(ptr)).Value = (uint32)bits;
+        (@unsafe.Pointer.To<uint32>(ptr)).Value = (uint32)bits;
         break;
     }
     case var ᴛ when ᴛ == 8: {
-        ((ж<uint64>)(uintptr)(ptr)).Value = bits;
+        (@unsafe.Pointer.To<uint64>(ptr)).Value = bits;
         break;
     }}
-    return new ΔValue(typ, ptr.Value, (flag)((flag)(f | flagIndir) | ((flag)(uintptr)typ.Kind())));
+    return new Value(typ, ptr.Value, (flag)((flag)(f | flagIndir) | ((flag)(uintptr)typ.Kind())));
 }
 
 // makeFloat returns a Value of type t equal to v (possibly truncated to float32),
 // where t is a float32 or float64 type.
-internal static ΔValue makeFloat(flag f, float64 v, ΔType t) {
+internal static Value makeFloat(flag f, float64 v, Type t) {
     var typ = t.common();
-    @unsafe.Pointer ptr = (uintptr)unsafe_New(typ);
+    @unsafe.Pointer ptr = unsafe_New(typ);
     switch (typ.Size()) {
     case var ᴛ when ᴛ == 4: {
-        ((ж<float32>)(uintptr)(ptr)).Value = (float32)v;
+        (@unsafe.Pointer.To<float32>(ptr)).Value = (float32)v;
         break;
     }
     case var ᴛ when ᴛ == 8: {
-        ((ж<float64>)(uintptr)(ptr)).Value = v;
+        (@unsafe.Pointer.To<float64>(ptr)).Value = v;
         break;
     }}
-    return new ΔValue(typ, ptr.Value, (flag)((flag)(f | flagIndir) | ((flag)(uintptr)typ.Kind())));
+    return new Value(typ, ptr.Value, (flag)((flag)(f | flagIndir) | ((flag)(uintptr)typ.Kind())));
 }
 
 // makeFloat32 returns a Value of type t equal to v, where t is a float32 type.
-internal static ΔValue makeFloat32(flag f, float32 v, ΔType t) {
+internal static Value makeFloat32(flag f, float32 v, Type t) {
     var typ = t.common();
-    @unsafe.Pointer ptr = (uintptr)unsafe_New(typ);
-    ((ж<float32>)(uintptr)(ptr)).Value = v;
-    return new ΔValue(typ, ptr.Value, (flag)((flag)(f | flagIndir) | ((flag)(uintptr)typ.Kind())));
+    @unsafe.Pointer ptr = unsafe_New(typ);
+    (@unsafe.Pointer.To<float32>(ptr)).Value = v;
+    return new Value(typ, ptr.Value, (flag)((flag)(f | flagIndir) | ((flag)(uintptr)typ.Kind())));
 }
 
 // makeComplex returns a Value of type t equal to v (possibly truncated to complex64),
 // where t is a complex64 or complex128 type.
-internal static ΔValue makeComplex(flag f, complex128 v, ΔType t) {
+internal static Value makeComplex(flag f, complex128 v, Type t) {
     var typ = t.common();
-    @unsafe.Pointer ptr = (uintptr)unsafe_New(typ);
+    @unsafe.Pointer ptr = unsafe_New(typ);
     switch (typ.Size()) {
     case var ᴛ when ᴛ == 8: {
-        ((ж<complex64>)(uintptr)(ptr)).Value = (complex64)v;
+        (@unsafe.Pointer.To<complex64>(ptr)).Value = (complex64)v;
         break;
     }
     case var ᴛ when ᴛ == 16: {
-        ((ж<complex128>)(uintptr)(ptr)).Value = v;
+        (@unsafe.Pointer.To<complex128>(ptr)).Value = v;
         break;
     }}
-    return new ΔValue(typ, ptr.Value, (flag)((flag)(f | flagIndir) | ((flag)(uintptr)typ.Kind())));
+    return new Value(typ, ptr.Value, (flag)((flag)(f | flagIndir) | ((flag)(uintptr)typ.Kind())));
 }
 
-internal static ΔValue makeString(flag f, @string v, ΔType t) {
+internal static Value makeString(flag f, @string v, Type t) {
     var ret = New(t).Elem();
     ret.SetString(v);
     ret.flag = (flag)((flag)(ret.flag & ~flagAddr) | f);
     return ret;
 }
 
-internal static ΔValue makeBytes(flag f, slice<byte> v, ΔType t) {
+internal static Value makeBytes(flag f, slice<byte> v, Type t) {
     var ret = New(t).Elem();
     ret.SetBytes(v);
     ret.flag = (flag)((flag)(ret.flag & ~flagAddr) | f);
     return ret;
 }
 
-internal static ΔValue makeRunes(flag f, slice<rune> v, ΔType t) {
+internal static Value makeRunes(flag f, slice<rune> v, Type t) {
     var ret = New(t).Elem();
     ret.setRunes(v);
     ret.flag = (flag)((flag)(ret.flag & ~flagAddr) | f);
@@ -2296,53 +2313,53 @@ internal static ΔValue makeRunes(flag f, slice<rune> v, ΔType t) {
 // to type t, where t is any signed or unsigned int type.
 
 // convertOp: intXX -> [u]intXX
-internal static ΔValue cvtInt(ΔValue v, ΔType t) {
+internal static Value cvtInt(Value v, Type t) {
     return makeInt(v.flag.ro(), (uint64)v.Int(), t);
 }
 
 // convertOp: uintXX -> [u]intXX
-internal static ΔValue cvtUint(ΔValue v, ΔType t) {
+internal static Value cvtUint(Value v, Type t) {
     return makeInt(v.flag.ro(), v.Uint(), t);
 }
 
 // convertOp: floatXX -> intXX
-internal static ΔValue cvtFloatInt(ΔValue v, ΔType t) {
+internal static Value cvtFloatInt(Value v, Type t) {
     return makeInt(v.flag.ro(), (uint64)(int64)v.Float(), t);
 }
 
 // convertOp: floatXX -> uintXX
-internal static ΔValue cvtFloatUint(ΔValue v, ΔType t) {
+internal static Value cvtFloatUint(Value v, Type t) {
     return makeInt(v.flag.ro(), (uint64)v.Float(), t);
 }
 
 // convertOp: intXX -> floatXX
-internal static ΔValue cvtIntFloat(ΔValue v, ΔType t) {
+internal static Value cvtIntFloat(Value v, Type t) {
     return makeFloat(v.flag.ro(), (float64)v.Int(), t);
 }
 
 // convertOp: uintXX -> floatXX
-internal static ΔValue cvtUintFloat(ΔValue v, ΔType t) {
+internal static Value cvtUintFloat(Value v, Type t) {
     return makeFloat(v.flag.ro(), (float64)v.Uint(), t);
 }
 
 // convertOp: floatXX -> floatXX
-internal static ΔValue cvtFloat(ΔValue v, ΔType t) {
+internal static Value cvtFloat(Value v, Type t) {
     if (v.Type().Kind() == Float32 && t.Kind() == Float32) {
         // Don't do any conversion if both types have underlying type float32.
         // This avoids converting to float64 and back, which will
         // convert a signaling NaN to a quiet NaN. See issue 36400.
-        return makeFloat32(v.flag.ro(), ~(ж<float32>)(uintptr)(v.ptr), t);
+        return makeFloat32(v.flag.ro(), ~@unsafe.Pointer.To<float32>(v.ptr), t);
     }
     return makeFloat(v.flag.ro(), v.Float(), t);
 }
 
 // convertOp: complexXX -> complexXX
-internal static ΔValue cvtComplex(ΔValue v, ΔType t) {
+internal static Value cvtComplex(Value v, Type t) {
     return makeComplex(v.flag.ro(), v.Complex(), t);
 }
 
 // convertOp: intXX -> string
-internal static ΔValue cvtIntString(ΔValue v, ΔType t) {
+internal static Value cvtIntString(Value v, Type t) {
     @string s = "\uFFFD";
     var x = v.Int(); if ((int64)(rune)x == x) {
         s = (@string)(rune)x;
@@ -2351,7 +2368,7 @@ internal static ΔValue cvtIntString(ΔValue v, ΔType t) {
 }
 
 // convertOp: uintXX -> string
-internal static ΔValue cvtUintString(ΔValue v, ΔType t) {
+internal static Value cvtUintString(Value v, Type t) {
     @string s = "\uFFFD";
     var x = v.Uint(); if ((uint64)(rune)x == x) {
         s = (@string)(rune)x;
@@ -2360,80 +2377,80 @@ internal static ΔValue cvtUintString(ΔValue v, ΔType t) {
 }
 
 // convertOp: []byte -> string
-internal static ΔValue cvtBytesString(ΔValue v, ΔType t) {
+internal static Value cvtBytesString(Value v, Type t) {
     return makeString(v.flag.ro(), (@string)v.Bytes(), t);
 }
 
 // convertOp: string -> []byte
-internal static ΔValue cvtStringBytes(ΔValue v, ΔType t) {
+internal static Value cvtStringBytes(Value v, Type t) {
     return makeBytes(v.flag.ro(), slice<byte>(v.String()), t);
 }
 
 // convertOp: []rune -> string
-internal static ΔValue cvtRunesString(ΔValue v, ΔType t) {
+internal static Value cvtRunesString(Value v, Type t) {
     return makeString(v.flag.ro(), (@string)v.runes(), t);
 }
 
 // convertOp: string -> []rune
-internal static ΔValue cvtStringRunes(ΔValue v, ΔType t) {
+internal static Value cvtStringRunes(Value v, Type t) {
     return makeRunes(v.flag.ro(), slice<rune>(v.String()), t);
 }
 
 // convertOp: []T -> *[N]T
-internal static ΔValue cvtSliceArrayPtr(ΔValue v, ΔType t) {
+internal static Value cvtSliceArrayPtr(Value v, Type t) {
     nint n = t.Elem().Len();
     if (n > v.Len()) {
         throw panic("reflect: cannot convert slice with length " + strconv.Itoa(v.Len()) + " to pointer to array with length " + strconv.Itoa(n));
     }
-    var h = (ж<unsafeheader.Slice>)(uintptr)(v.ptr);
-    return new ΔValue(t.common(), h.Data, (flag)((flag)(v.flag & ~((flag)((flag)(flagIndir | flagAddr) | flagKindMask))) | ((flag)(uintptr)ΔPointer)));
+    var h = @unsafe.Pointer.To<unsafeheader.Slice>(v.ptr);
+    return new Value(t.common(), h.Data, (flag)((flag)(v.flag & ~((flag)((flag)(flagIndir | flagAddr) | flagKindMask))) | ((flag)(uintptr)Pointer)));
 }
 
 // convertOp: []T -> [N]T
-internal static ΔValue cvtSliceArray(ΔValue v, ΔType t) {
+internal static Value cvtSliceArray(Value v, Type t) {
     nint n = t.Len();
     if (n > v.Len()) {
         throw panic("reflect: cannot convert slice with length " + strconv.Itoa(v.Len()) + " to array with length " + strconv.Itoa(n));
     }
-    var h = (ж<unsafeheader.Slice>)(uintptr)(v.ptr);
+    var h = @unsafe.Pointer.To<unsafeheader.Slice>(v.ptr);
     var typ = t.common();
     @unsafe.Pointer ptr = h.Data;
-    @unsafe.Pointer c = (uintptr)unsafe_New(typ);
+    @unsafe.Pointer c = unsafe_New(typ);
     typedmemmove(typ, c, ptr);
     ptr = c;
 
-    return new ΔValue(typ, ptr.Value, (flag)((flag)(v.flag & ~((flag)(flagAddr | flagKindMask))) | ((flag)(uintptr)Array)));
+    return new Value(typ, ptr.Value, (flag)((flag)(v.flag & ~((flag)(flagAddr | flagKindMask))) | ((flag)(uintptr)Array)));
 }
 
 // convertOp: direct copy
-internal static ΔValue cvtDirect(ΔValue v, ΔType typ) {
+internal static Value cvtDirect(Value v, Type typ) {
     var f = v.flag;
     var t = typ.common();
     @unsafe.Pointer ptr = v.ptr;
     if ((flag)(f & flagAddr) != 0) {
         // indirect, mutable word - make a copy
-        @unsafe.Pointer c = (uintptr)unsafe_New(t);
+        @unsafe.Pointer c = unsafe_New(t);
         typedmemmove(t, c, ptr);
         ptr = c;
         f &= unchecked((flag)~(flag)(flagAddr));
     }
-    return new ΔValue(t, ptr.Value, (flag)(v.flag.ro() | f)); // v.flag.ro()|f == f?
+    return new Value(t, ptr.Value, (flag)(v.flag.ro() | f)); // v.flag.ro()|f == f?
 }
 
 // convertOp: concrete -> interface
-internal static ΔValue cvtT2I(ΔValue v, ΔType typ) {
-    @unsafe.Pointer target = (uintptr)unsafe_New(typ.common());
+internal static Value cvtT2I(Value v, Type typ) {
+    @unsafe.Pointer target = unsafe_New(typ.common());
     var x = valueInterface(v, false);
     if (typ.NumMethod() == 0) {
-        ((ж<any>)(uintptr)(target)).ValueSlot = x;
+        (@unsafe.Pointer.To<any>(target)).ValueSlot = x;
     } else {
         ifaceE2I(typ.common(), x, target);
     }
-    return new ΔValue(typ.common(), target.Value, (flag)((flag)(v.flag.ro() | flagIndir) | ((flag)(uintptr)ΔInterface)));
+    return new Value(typ.common(), target.Value, (flag)((flag)(v.flag.ro() | flagIndir) | ((flag)(uintptr)Interface)));
 }
 
 // convertOp: interface -> interface
-internal static ΔValue cvtI2I(ΔValue v, ΔType typ) {
+internal static Value cvtI2I(Value v, Type typ) {
     if (v.IsNil()) {
         var ret = Zero(typ);
         ret.flag |= (flag)(v.flag.ro());
@@ -2616,7 +2633,7 @@ internal static dummyᴛ1 dummy;
 // the compiler cannot follow.
 internal static void contentEscapes(@unsafe.Pointer x) {
     if (dummy.b) {
-        escapes(~(ж<any>)(uintptr)(x)); // the dereference may not always be safe, but never executed
+        escapes(~@unsafe.Pointer.To<any>(x)); // the dereference may not always be safe, but never executed
     }
 }
 

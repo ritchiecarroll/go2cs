@@ -12,7 +12,7 @@ using go.crypto.@internal.fips140;
 partial class aes_package {
 
 // BlockSize is the AES block size in bytes.
-public static UntypedInt ΔBlockSize => 16;
+public static UntypedInt BlockSize => 16;
 
 // A Block is an instance of AES using a particular key.
 // It is safe for concurrent use.
@@ -44,13 +44,13 @@ internal static UntypedInt aes192Rounds => 12;
 internal static UntypedInt aes256Rounds => 14;
 
 // roundKeysSize returns the number of uint32 of c.end or c.dec that are used.
-internal static nint roundKeysSize(this ref blockExpanded b) {
+internal static nint roundKeysSize⁔(/*this*/ ref blockExpanded b) {
     return (b.rounds + 1) * (128 / 32);
 }
 
 partial struct KeySizeError /*num:nint*/;
 
-public static @string Error(this KeySizeError k) {
+internal static @string Error⁔(/*this*/ KeySizeError k) {
     return "crypto/aes: invalid key size "u8 + strconv.Itoa((nint)k);
 }
 
@@ -96,33 +96,33 @@ internal static void newBlockExpanded(ж<blockExpanded> Ꮡc, slice<byte> key) {
     expandKeyGeneric(Ꮡc, key);
 }
 
-public static nint BlockSize(this ref Block c) { return ΔBlockSize; }
+internal static nint BlockSize⁔(/*this*/ ref Block c) { return BlockSize; }
 
-public static void Encrypt(this ж<Block> Ꮡc, slice<byte> dst, slice<byte> src) {
+internal static void Encrypt⁔(/*this*/ ж<Block> Ꮡc, slice<byte> dst, slice<byte> src) {
     // AES-ECB is not approved in FIPS 140-3 mode.
     fips140.RecordNonApproved();
-    if (len(src) < ΔBlockSize) {
+    if (len(src) < BlockSize) {
         throw panic("crypto/aes: input not full block");
     }
-    if (len(dst) < ΔBlockSize) {
+    if (len(dst) < BlockSize) {
         throw panic("crypto/aes: output not full block");
     }
-    if (alias.InexactOverlap(dst[..(int)(ΔBlockSize)], src[..(int)(ΔBlockSize)])) {
+    if (alias.InexactOverlap(dst[..(int)(BlockSize)], src[..(int)(BlockSize)])) {
         throw panic("crypto/aes: invalid buffer overlap");
     }
     encryptBlock(ref (Ꮡc).DerefOrNull(), dst, src);
 }
 
-public static void Decrypt(this ж<Block> Ꮡc, slice<byte> dst, slice<byte> src) {
+internal static void Decrypt⁔(/*this*/ ж<Block> Ꮡc, slice<byte> dst, slice<byte> src) {
     // AES-ECB is not approved in FIPS 140-3 mode.
     fips140.RecordNonApproved();
-    if (len(src) < ΔBlockSize) {
+    if (len(src) < BlockSize) {
         throw panic("crypto/aes: input not full block");
     }
-    if (len(dst) < ΔBlockSize) {
+    if (len(dst) < BlockSize) {
         throw panic("crypto/aes: output not full block");
     }
-    if (alias.InexactOverlap(dst[..(int)(ΔBlockSize)], src[..(int)(ΔBlockSize)])) {
+    if (alias.InexactOverlap(dst[..(int)(BlockSize)], src[..(int)(BlockSize)])) {
         throw panic("crypto/aes: invalid buffer overlap");
     }
     decryptBlock(ref (Ꮡc).DerefOrNull(), dst, src);

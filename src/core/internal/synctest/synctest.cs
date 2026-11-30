@@ -85,7 +85,7 @@ public static ж<Bubble> Acquire() {
 
 // Release releases the reference to the bubble,
 // allowing it to become idle again.
-public static void Release(this ж<Bubble> Ꮡb) {
+internal static void Release⁔(/*this*/ ж<Bubble> Ꮡb) {
     ref var b = ref Ꮡb.DerefOrNull();
 
     if (Ꮡb == nil) {
@@ -97,7 +97,7 @@ public static void Release(this ж<Bubble> Ꮡb) {
 
 // Run executes f in the bubble.
 // The current goroutine must not be part of a bubble.
-public static void Run(this ж<Bubble> Ꮡb, Action f) {
+internal static void Run⁔(/*this*/ ж<Bubble> Ꮡb, Action f) {
     ref var b = ref Ꮡb.DerefOrNull();
 
     if (Ꮡb == nil) {

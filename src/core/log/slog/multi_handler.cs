@@ -5,7 +5,7 @@ namespace go.log;
 
 using context = context_package;
 using errors = errors_package;
-using ꓸꓸꓸHandler = Span<slog_package.ΔHandler>;
+using ꓸꓸꓸHandler = variadic<slog_package.Handler>;
 
 partial class slog_package {
 
@@ -13,7 +13,7 @@ partial class slog_package {
 public static ж<MultiHandler> NewMultiHandler(params ꓸꓸꓸHandler handlersʗp) {
     var handlers = handlersʗp.sslice();
 
-    var h = new slice<ΔHandler>(len(handlers));
+    var h = new slice<Handler>(len(handlers));
     copy(h, handlers);
     return Ꮡ(new MultiHandler(multi: h));
 }
@@ -22,10 +22,10 @@ public static ж<MultiHandler> NewMultiHandler(params ꓸꓸꓸHandler handlers�
 // Its Enabled method reports whether any of the handlers' Enabled methods return true.
 // Its Handle, WithAttrs and WithGroup methods call the corresponding method on each of the enabled handlers.
 partial struct MultiHandler {
-    internal slice<ΔHandler> multi;
+    internal slice<Handler> multi;
 }
 
-public static bool Enabled(this ref MultiHandler h, context.Context ctx, ΔLevel l) {
+internal static bool Enabled⁔(/*this*/ ref MultiHandler h, context.Context ctx, Level l) {
     foreach (var i in range(len(h.multi))) {
         if (h.multi[i].Enabled(ctx, l)) {
             return true;
@@ -34,35 +34,36 @@ public static bool Enabled(this ref MultiHandler h, context.Context ctx, ΔLevel
     return false;
 }
 
-public static error Handle(this ref MultiHandler h, context.Context ctx, Record r) {
+internal static error Handle⁔(/*this*/ ref MultiHandler h, context.Context ctx, Record r) {
     r = r.ΔClone();
     var errsᴷ = new stackAppend<error>();
 
     slice<error> errs = default;
     foreach (var i in range(len(h.multi))) {
         if (h.multi[i].Enabled(ctx, r.Level)) {
-            var err = h.multi[i].Handle(ctx, r.Clone()); if (err != nil) {
-                errs = builtin.append(errsᴷ, errs, err);
+            var evalᴛ1 = r.Clone();
+            var err = h.multi[i].Handle(ctx, evalᴛ1); if (err != nil) {
+                errs = append(errsᴷ, errs, err);
             }
         }
     }
     return errors.Join(errs.ꓸꓸꓸ);
 }
 
-public static ΔHandler WithAttrs(this ref MultiHandler h, slice<Attr> attrs) {
-    var handlers = new slice<ΔHandler>(0, len(h.multi));
+internal static Handler WithAttrs⁔(/*this*/ ref MultiHandler h, slice<Attr> attrs) {
+    var handlers = new slice<Handler>(0, len(h.multi));
     foreach (var i in range(len(h.multi))) {
-        handlers = builtin.append(handlers, h.multi[i].WithAttrs(attrs));
+        handlers = append(handlers, h.multi[i].WithAttrs(attrs));
     }
-    return new MultiHandlerжΔHandler(Ꮡ(new MultiHandler(multi: handlers)));
+    return new MultiHandlerжHandler(Ꮡ(new MultiHandler(multi: handlers)));
 }
 
-public static ΔHandler WithGroup(this ref MultiHandler h, @string name) {
-    var handlers = new slice<ΔHandler>(0, len(h.multi));
+internal static Handler WithGroup⁔(/*this*/ ref MultiHandler h, @string name) {
+    var handlers = new slice<Handler>(0, len(h.multi));
     foreach (var i in range(len(h.multi))) {
-        handlers = builtin.append(handlers, h.multi[i].WithGroup(name));
+        handlers = append(handlers, h.multi[i].WithGroup(name));
     }
-    return new MultiHandlerжΔHandler(Ꮡ(new MultiHandler(multi: handlers)));
+    return new MultiHandlerжHandler(Ꮡ(new MultiHandler(multi: handlers)));
 }
 
 } // end slog_package

@@ -10,7 +10,8 @@
 // importing type aliases at a namespace level.
 
 // <ImportedTypeAliases>
-global using bigꓸInt = go.math.big_package.ΔInt;
+using asn1 = go.encoding.asn1_package;
+using time = go.time_package;
 // </ImportedTypeAliases>
 
 using go;
@@ -61,6 +62,10 @@ using static go.crypto.x509.pkix_package;
 
 namespace go.crypto.x509;
 
+using static go.crypto.x509.pkix_package;
+using asn1 = go.encoding.asn1_package;
+using time = go.time_package;
+
 [GoPackage("pkix")]
 public static partial class pkix_package
 {
@@ -97,3 +102,34 @@ public static partial class pkix_package
     [GoInit] internal static void initᴛᴛimportꓸtime() => builtin.initPackage(typeof(time_package));
     // </ImportInitializers>
 }
+
+// A Go method is an extension method on its receiver type. The methods of one type are
+// in a class of their own beside the package class, so that a method and a package-level
+// type, constant or variable can share a name as they do in Go. Each class is declared
+// below with the type it holds the methods of; its blocks are in the converted sources,
+// in Go's declaration order.
+
+// <MethodHolders>
+[GoMethodHost(typeof(pkix_package.CertificateList)), global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)] public static partial class pkixᴛCertificateList;
+[GoMethodHost(typeof(pkix_package.Name)), global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)] public static partial class pkixᴛName;
+[GoMethodHost(typeof(pkix_package.RDNSequence)), global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)] public static partial class pkixᴛRDNSequence;
+// </MethodHolders>
+
+// A Go method's body sits in its package class beside its type, named with a trailing U+2054 (`String⁔`),
+// which no Go identifier can spell. The Go-named extension method its holder declares is a one-line
+// forwarder to that body: every call, interface and method set reads the forwarder, and the runtime names
+// the body's frame as the Go method.
+// <MethodForwarders>
+partial class pkixᴛCertificateList {
+    [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining), global::System.Diagnostics.StackTraceHidden, global::System.Diagnostics.DebuggerStepThrough] public static bool HasExpired(this ref CertificateList certList, time.Time now) => pkix_package.HasExpired⁔(ref certList, now);
+}
+partial class pkixᴛName {
+    [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining), global::System.Diagnostics.StackTraceHidden, global::System.Diagnostics.DebuggerStepThrough] public static void FillFromRDNSequence(this ref Name n, ж<RDNSequence> Ꮡrdns) => pkix_package.FillFromRDNSequence⁔(ref n, Ꮡrdns);
+    [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining), global::System.Diagnostics.StackTraceHidden, global::System.Diagnostics.DebuggerStepThrough] internal static RDNSequence appendRDNs(this Name n, RDNSequence @in, slice<@string> values, asn1.ObjectIdentifier oid) => pkix_package.appendRDNs⁔(n, @in, values, oid);
+    [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining), global::System.Diagnostics.StackTraceHidden, global::System.Diagnostics.DebuggerStepThrough] public static RDNSequence /*ret*/ ToRDNSequence(this Name n) => pkix_package.ToRDNSequence⁔(n);
+    [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining), global::System.Diagnostics.StackTraceHidden, global::System.Diagnostics.DebuggerStepThrough] public static @string String(this Name n) => pkix_package.String⁔(n);
+}
+partial class pkixᴛRDNSequence {
+    [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining), global::System.Diagnostics.StackTraceHidden, global::System.Diagnostics.DebuggerStepThrough] public static @string String(this RDNSequence r) => pkix_package.String⁔(r);
+}
+// </MethodForwarders>

@@ -53,7 +53,7 @@ real emission has been tried: a non-empty type set whose
 operator set is empty emits the union as a breadcrumb comment plus the one constraint C# can still
 express —
 
-<!-- source: src/core/runtime/pprof/pprof_test.cs:3711-3712 -->
+<!-- source: src/core/runtime/pprof/pprof_test.cs:3716-3717 -->
 ```csharp
 internal static void testProfileRecordNullPadding<T>(ж<testing.T> t, @string name, Func<slice<T>, (nint, bool)> fn)
     where T : /* runtime.StackRecord | runtime.MemProfileRecord | runtime.BlockProfileRecord */ new()
@@ -103,7 +103,7 @@ emitted `<…>` list and `where` clauses (a breadcrumb comment preserves the Go 
 classification treats a `p P` exactly like a `p *T` (`paramPointerType` — deref alias, `Ꮡ` box naming),
 so the entire existing pointer machinery applies unchanged:
 
-<!-- source: src/core/go/types/predicates.cs:610-617 -->
+<!-- source: src/core/go/types/predicates.cs:612-619 -->
 ```csharp
 internal static ж<T> clone<T>(ж<T> Ꮡp)
     /* where P : *T (erased: P renders as ж<T>) */
@@ -264,17 +264,17 @@ Every generated named-slice wrapper also implements the non-generic `IArray` sur
 
 **An untyped-int literal in a `~[]E`-locked type-parameter slot is cast to the resolved element type.** A bare untyped-integer literal passed where the parameter is the **element type parameter `E` of a sibling `~[]E`-constrained type parameter** — `Index[S ~[]E, E comparable](s S, v E)` called `Index(s, 2)`, or the variadic element of `Insert[S ~[]E, E any](s S, i int, v ...E)` called `Insert(b, len(b)-1, 0)` (the `slices` shape) — drives C# generic inference from the *literal's own C# type*. Go infers `E` from `S`'s core type (`[]int` → `E` = Go `int` → `nint`), but C# has **no analogue for `~[]E` core-type inference**: the emitted `where S : ISlice<E>` does not flow `S`'s concrete element to `E`, so C# infers `E` SOLELY from the value literal. A bare C# int literal is `System.Int32`, so `Index(s, 2)` with `s []int` would make C# infer `E=int`, and `slice<nint>` would then fail the `~[]int` constraint — `CS0315` (no boxing conversion `slice<nint>`→`ISlice<int>`), `CS0411` (inference failed), or `CS1503` (arg conversion). go/types has already resolved the literal to `E`'s instantiation (`Info.Types[lit].Type` — `int` for the `[]int` caller, `byte` for a `[]byte` caller, `int64`→`long`, `uint`→`nuint`, …), so `convCallExpr` emits the literal AT that C# type via the shared `castArgToType` plumbing: `Index(s, (nint)2)`, `Insert(b, len(b) - 1, (byte)0)`. The **sibling-lock gate** (`typeParamIsSliceElementOfSibling`) is what keeps the footprint minimal and correct: the cast fires ONLY when the parameter's type parameter is the slice-element of another type parameter's `~[]E` constraint — the one shape C# cannot infer. Everything C# already infers correctly is left with its bare literal: a **freely-inferred** type parameter (`First[T any](v ...T)` — `T=int32` satisfies `any`, and the value is identical), one **determined directly by another argument** (`setThrough[P *T, T any](p P, v T)` — C# infers `T` from the pointer), and an **explicitly-instantiated** call (`NewOption[nint](42)` — the type argument is already pinned). A resolved **`int32`/`rune`** kind is skipped even inside the gate (a bare int literal already IS `System.Int32` — the `[]int32` element case stays a plain literal), and a value `convBasicLit` already casts (`(nint)…L` for an out-of-int32 constant) is not double-wrapped (the `wholeExprIsCastOfType` skip in `convExprList`). The literal-constant test reuses `isUntypedNumericConstArg`, the same recognizer the `append`-element and narrow-int casts key off, so a *tightened* local const — already declared at its concrete type — is excluded. The whole `slices`-package `Index`/`Insert`/`Replace`/`Contains`-family value-argument seam depends on it.<!-- at the fix: cleared the entire CS0315 cluster in the slices test host (53 -> 40 residual errors, the remainder unrelated classes); zero drift on the behavioral corpus. --> (Guarded by the `GenericUntypedIntArg` behavioral test — `Index`/`appendAll` over `[]int`, a named `numbers []int`, `[]byte`, and `[]int32` element types with bare int-literal args; the `[]int32` case proves the no-cast arm.)
 
-**Range-over-func on named/generic Seq types.** Go 1.23's `for v := range seq` (and the two-value `for k, v := range seq2`) on an `iter.Seq[E]`-shaped value emits through golib's yield-adapting `range()` overloads. Three pieces make the named/generic form work: detection unwraps the type's `Underlying()` (a defined or instantiated func type is a `Named`, not a bare `Signature`); a NAMED func type renders as a C# *delegate*, which has no conversion to the overloads' `Action<Func<…>>` parameter — its method GROUP does, so the emission appends `.Invoke`; and because C# cannot infer a type parameter from a method group's parameters, the element types are spelled out from the yield signature: `foreach (var v in range<nint>(countdown(5).Invoke))`. `break` inside the body ends the foreach, which cancels the adapter's producer — the yield function receives `false`, matching Go's semantics; a two-value `range<K, V>` overload adapts pair-yields onto the tuple machinery. An adjacent gate: a call's result being a generic instantiation adds explicit type arguments only for conversions and GENERIC callees (`NewOption<nint>(42)` — an untyped-const arg would infer C# `int` where Go infers `nint`), never for a plain function returning a generic named type (`countdown<nint>(5)` is CS0308). (Guarded by the `GenericTypeInference` extensions — a generic `Seq[V]` ranged with `break` and a two-value `KVSeq[K, V]`, values vs Go.)
+**Range-over-func on named/generic Seq types, in the `foreach` form.** Most range-over-func loops convert to a call of the iterator ([A range-over-func loop converts to a call of its iterator](labels-and-loop-variables.md#a-range-over-func-loop-converts-to-a-call-of-its-iterator)); this rule is the emitted form of a loop that rule keeps. Such a `for v := range seq` (and the two-value `for k, v := range seq2`) on an `iter.Seq[E]`-shaped value emits through golib's yield-adapting `range()` overloads. Three pieces make the named/generic form work: detection unwraps the type's `Underlying()` (a defined or instantiated func type is a `Named`, not a bare `Signature`); a NAMED func type renders as a C# *delegate*, which has no conversion to the overloads' `Action<Func<…>>` parameter — its method GROUP does, so the emission appends `.Invoke`; and because C# cannot infer a type parameter from a method group's parameters, the element types are spelled out from the yield signature: `foreach (var v in range<nint>(count(3).Invoke))`. `break` inside the body ends the foreach, which cancels the adapter's producer — the yield function receives `false`, matching Go's semantics; a two-value `range<K, V>` overload adapts pair-yields onto the tuple machinery. An adjacent gate: a call's result being a generic instantiation adds explicit type arguments only for conversions and GENERIC callees (`NewOption<nint>(42)` — an untyped-const arg would infer C# `int` where Go infers `nint`), never for a plain function returning a generic named type (`countdown<nint>(5)` is CS0308). (Guarded by `RangeFuncLoweredCaptures` — `keptDefer` and `keptPark` range a named `Seq[V]` in the `foreach` form, values vs Go; the `GenericTypeInference` extensions — a generic `Seq[V]` ranged with `break` and a two-value `KVSeq[K, V]` — guard the same named types in the call form.)
 
 **An EXPLICITLY-instantiated generic function through a package selector renders its type arguments once.** Go's `pkg.Func[T](…)` is an `IndexExpr` (or `IndexListExpr` for `pkg.Func[K, V]`) whose base `X` is the selector `pkg.Func`. `convIndexExpr`/`convIndexListExpr` renders the `[T]` as `<T>` itself. But the base is *also* a generic-function value, and `convSelectorExpr` spells a generic function's inferred type arguments when it appears as a method-group **value** (the `slices.SortFunc(all, slices.Compare)` path, needed because C# can't infer a method group's type parameters), so appending there too would produce `pkg.Func<T><T>()` — CS1525 (`reflect.TypeFor[X]()` → invalid expression term), CS0119 (a plain-return generic like `saferio.SliceCap[T]`), or CS8124 (`<T>()` parsed as a one-element tuple), across encoding/gob, xml, asn1, json, text/template, database/sql/driver, debug/macho·pe·elf, and unique. The index expression therefore converts its base with a `suppressGenericTypeArgs` context flag, so `convSelectorExpr` skips the value-path append when it is the base of an explicit instantiation (the standalone method-group-value case carries no flag and appends). A *local* generic function (`Func[T]()`, base is an `Ident` not a selector) never hit this, since only `convSelectorExpr` appends. (Guarded by the `CrossPkgUser` extension — `CrossPkgLib.Wrap[int](5)` (IndexExpr) and `CrossPkgLib.Pair[string, int](…)` (IndexListExpr), both rendering single type-argument lists, output vs Go.) <!-- at the fix: ~67 errors. -->
 
 ## Integer type-parameter conversions route through golib (the `E(100)` family)
 
-C# has no cast to or from a type parameter, so the Go conversions in `rand.N[Int intType]` — `Int(x)`, `uint64(n)` — and an untyped constant compared against the parameter (`n <= 0`, which Go types AS `Int` but C# leaves as `int`, unacceptable to the lifted `IComparisonOperators<Int, Int, bool>`) have no direct C# form (CS0030/CS0019). Three coordinated pieces, gated on a constraint whose every type-set term has an **integer underlying** (`typeParamIsInteger`): a conversion **to** the parameter emits golib's runtime-typed `ConvertToType<Int>(…)` (typeof-dispatch that JIT-folds to a single branch per instantiation; signed kinds sign-extend, unsigned zero-extend — Go's exact conversion semantics; a `/*num:**/` wrapper instantiation falls back to a reflection-cached bridge over its `Value` property/ctor); a conversion **from** the parameter to a basic integer emits `ConvertToUInt64<Int>(n)` (plus a plain numeric cast when the target is not `uint64`); and a **constant operand** of a binary op against the parameter materializes via `ConvertToType<Int>(0)` — except a SHIFT count, which Go types independently and the emission already coerces to `int`. Result: `if (n <= ConvertToType<Int>(0)) … return ConvertToType<Int>(ConvertToUInt64<Int>(n) / 2);`. (Guarded by the `GenericTypeInference` extension `halveN` — `~int32 | ~int64` with the compare, both conversions, and a negative value proving sign-extension, values vs Go; math/rand/v2's `N` takes this path.)
+C# has no cast to or from a type parameter, so the Go conversions in `rand.N[Int intType]` — `Int(x)`, `uint64(n)` — and an untyped constant compared against the parameter (`n <= 0`, which Go types AS `Int` but C# leaves as `int`, unacceptable to the lifted `IComparisonOperators<Int, Int, bool>`) have no direct C# form (CS0030/CS0019). Three coordinated pieces, gated on a constraint whose every type-set term has an **integer underlying** (`typeParamIsInteger`): a conversion **to** the parameter emits golib's runtime-typed `ConvertToType<Int>(…)` (typeof-dispatch that JIT-folds to a single branch per instantiation; signed kinds sign-extend, unsigned zero-extend — Go's exact conversion semantics; a `/*num:**/` wrapper instantiation goes through the `IGoNumericWrapper<T>` members go2cs-gen gives it, below); a conversion **from** the parameter to a basic integer emits `ConvertToUInt64<Int>(n)` (plus a plain numeric cast when the target is not `uint64`); and a **constant operand** of a binary op against the parameter materializes via `ConvertToType<Int>(0)` — except a SHIFT count, which Go types independently and the emission already coerces to `int`. Result: `if (n <= ConvertToType<Int>(0)) … return ConvertToType<Int>(ConvertToUInt64<Int>(n) / 2);`. (Guarded by the `GenericTypeInference` extension `halveN` — `~int32 | ~int64` with the compare, both conversions, and a negative value proving sign-extension, values vs Go; math/rand/v2's `N` takes this path.)
 
 ### A float converted to an integer type parameter takes gc's answer for the process's architecture
 
-`T(value.(float64))` with `T ~int32` (typescript-go's internal/tsoptions) emits the same
+`T(value.(float64))` with `T ~int32` emits the same
 `ConvertToType<T>(value._<float64>())`, and golib's `double` overload decides it. An in-range value truncates
 toward zero, as Go's float-to-integer conversion does. An out-of-range value or NaN is implementation-defined in
 Go, and gc's answer differs by GOARCH, so golib gives the answer for the architecture the process runs on:
@@ -305,7 +305,7 @@ ConvertToType call sites in src/core, every argument an integer, so none rebinds
 Go gives an untyped constant the type of the type parameter it meets, not only as a binary operand: `return 1`
 in a function returning `T`, `var x T = 1 << n`, an argument `pair(x, 2)`, an element of `[]T{1, 2}`, and the
 left operand of `1 << n`, which takes the shift's type. C# leaves each one an `int` literal (CS0029, CS0030 or
-CS0019), so `convExpr` wraps every constant expression whose type is an integer type parameter in
+CS0019), so `convExpr` wraps every constant expression whose type is a numeric type parameter in
 `ConvertToType<T>(…)`, at the top-most constant node only: `return 1 << 3` is `ConvertToType<T>(1 << 3)`, never
 a wrap inside a wrap. The shift case then binds golib's generic guard, `ConvertToType<T>(1).Lsh(n)`
 (`.Lsh((int64)(n))` for a signed count), so a count at or past the type argument's width yields 0 and a negative
@@ -313,6 +313,45 @@ count panics, as in Go; a bare `1 << (int)(n)` on `T` would also have been maske
 The binary-operand wrap above, the per-argument cast and the bitwise compound right-side cast step aside for an
 operand that is already `T`. Guarded by `TypeParamUntypedConst` (fifteen arms over `~uint8 | ~uint32 | ~int8 |
 ~int64`, values vs Go) and `typeParamUntypedConst_test.go`.
+
+"Numeric" is `typeParamIsRealNumeric`: every term of the type set has an integer or float underlying. A set that
+mixes the two, or holds only floats, takes the same wraps, because golib's `ConvertToType<T>` has a `long`, a
+`ulong` and a `double` overload, one for every constant such a set admits: `v * 3` with `T ~int32 | ~float64` is
+`v * builtin.ConvertToType<T>(3)`, `v * 0.5` with `T ~float32 | ~float64` is `v * builtin.ConvertToType<T>(0.5D)`.
+A complex term excludes the set, since `ConvertToType` has no complex overload. Equality takes the generic
+`AreEqual<T>` once the constant is a `T`, so runtime's `fmin`, whose `x != 0` was `!AreEqual(x, 0)` (the object
+overload, a boxed `double` against a boxed `int`), is now
+`!AreEqual(x, builtin.ConvertToType<F>(0))`.<!-- src/core/runtime/minmax.cs fmin and fmax. --> A `var x T = 2`
+whose `T` is numeric declares a `T`: `isInterface` answers true for a type parameter (its underlying type is its
+constraint), and the declaration arm used to read that as the empty interface and declare `any x`. A `~string`
+parameter keeps that emission until its constant has a `T` materialization. Guarded by the mixed and float arms
+of `NamedNumericOperatorConstraint` (an arithmetic operand on either side, a comparison, a return, a `var`, an
+argument and `-0 != 0`, instantiated with named `int32` and `float64` types and `float32`, values vs Go).
+<!-- 2026-11-28 (P2, COORD 20261128T121455Z item 1). At the base the arms failed with 4 CS0019, 1 CS0029, 1 CS0030
+and 9 CS0311 (the `any` var). Census (go/types over std, GOOS windows, linux and darwin): 2 constants typed as a
+non-integer numeric type parameter, both runtime/minmax.go; no `var x T = const` with a numeric T. The two-seeded
+-stdlib footprint read exactly that on all three targets: runtime/minmax.cs -2/+2, marker gate 0. -->
+
+Inside the wrap a constant keeps its Go spelling where C# computes the same value: a literal (`3`, `0.5D`), a
+named constant, and an operator form whose value fits `int32` (`1 << 3`; a
+subtree whose own value leaves `int32` is untyped, so `overflowingConstLiteral` has already folded it, and
+`1 << 40 >> 20` is `1099511627776L >> 20`). An operator form past `int32` is FOLDED to Go's exact value instead,
+because C# would compute it in `int`: `v + 1<<40` is `v + builtin.ConvertToType<T>(1099511627776L)`, where the
+operator form masks the shift count to 5 bits and reads 256, and `1 << 31` is `2147483648L`, not -2147483648. A
+float operator form folds too, at any value, an integral one to its integer (`1 << 40 * 1.5` is `1649267441664L`,
+and `(0.1 + 0.2) * 10` is `3`, which a double computes as 3.0000000000000004). A value that fits no 64-bit integer
+belongs to a float set only, and folds as a double with its exact digits: `v / (1 << 64)` is
+`v / builtin.ConvertToType<T>(18446744073709551616D)`, where C# would read the shift as `1 << 0`. A constant
+CONVERTED to a numeric type parameter, `T(9)` or `T(0.5)`, takes the same `ConvertToType<T>` (a cast is CS0030),
+whichever kinds the set holds. Guarded by `NamedNumericOperatorConstraint`'s `shifted`, `signBit`, `narrowed`,
+`nine`, `isZero`, `halved`, `unit`, `scaledUp`, `below` and `tripled` arms (named `int64` and `float64` types, values vs Go) and `typeParamUntypedConst_test.go`.
+<!-- 2026-11-28 (P2; P3's MUST on 21982e5b12, COORD 20261128T151238Z, the narrower fold accepted at 154516Z).
+Census (go/types over std, GOOS windows, linux and darwin, the exact fold predicate): 0 sites; the one past-int32
+constant typed as a type parameter is internal/trace's `maxID >= math.MaxInt`, a named constant, kept. The
+two-seeded -stdlib footprint read 0 files on all three targets, marker gate 0.
+Same day, P3's CHANGES on e089200e42 (COORD 20261128T170519Z): a value past 64 bits left the operator form, and an
+integral float form inside int32 kept its double arithmetic; both fold now. The census
+re-run with the new predicate read 0 sites again, and the two-seeded footprint 0 files on all three targets. -->
 <!-- 2026-11-05: at the base the program's emission failed with 10 CS0029, 2 CS0030 and 1 CS0019. Census (top-most
 constant typed as an integer type parameter, three GOOS, tests included): std 10 sites and the behavioral corpus 6,
 all non-shift binary operands the binary-operand wrap already materialized, so neither corpus moved. -->
@@ -341,8 +380,8 @@ The companion **shift-*count*** case —
 `1 << (id % 8)` where the count is a numeric type parameter, coerced to `int` by `intCastOperand`
 (the same coercion the shift-width machinery uses) — routes through the same bridge, with the constant
 operand materialized as the type parameter:
-`(uint8)1 << (int)(ConvertToUInt64<EI>((id % ConvertToType<EI>(8))))` (a bare `(int)(EI)` is CS0030).
-<!-- src/core/internal/trace/base.cs:162 `(uint8)1 << (int)(ConvertToUInt64<EI>((id % ConvertToType<EI>(8))))`.
+`(uint8)1 << (int)(builtin.ConvertToUInt64<EI>((id % builtin.ConvertToType<EI>(8))))` (a bare `(int)(EI)` is CS0030).
+<!-- src/core/internal/trace/base.cs:163 `(uint8)1 << (int)(builtin.ConvertToUInt64<EI>((id % builtin.ConvertToType<EI>(8))))`.
 at the fix: cleared ~11 of internal/trace's index CS1503/CS0030 (17 -> 6) and its last two shift-count CS0030
 (6 -> 4). --> Guarded by `NamedNumericSliceIndex` (a generic `lookup[K ~uint64]`
 indexing by the type parameter and an arithmetic result, a `pick` indexing by a named `int64`, a
@@ -364,7 +403,7 @@ A **pointer** instantiation (`walkList(v, n.Names)` with `N=*Ident`) cannot: the
 does not implement the interface — its generated pointer adapter does. The call site (the last line
 below) projects the slice element-wise through the adapter, instantiating `N` as the interface itself:
 
-<!-- source: src/core/go/ast/walk.cs:18-24, 56 -->
+<!-- source: src/core/go/ast/walk.cs:18-56 -->
 ```csharp
 internal static void walkList<N>(Visitor v, slice<N> list)
     where N : Node
@@ -374,17 +413,24 @@ internal static void walkList<N>(Visitor v, slice<N> list)
     }
 }
 …
-walkList(v, widen<ж<Ident>, Node>(n.Names, elemᴛ1 => new IdentжNode(elemᴛ1)));
+walkList(v, builtin.widen<ж<Ident>, Node>(n.Names, elemᴛ1 => new IdentжNode(elemᴛ1)));
 ```
 
-golib's `widen<T, TWide>(slice<T>, Func<T, TWide>)` copies the slice HEADER only — elements alias
-the original objects through the shared boxes, so method calls through the projected slice mutate
-the real objects. A callee that reassigned `list[i]` itself would not write back; the projection
-targets the read/widen shape (Go itself performs the same per-element interface widening inside
-the loop). `convertToInterfaceType` supplies the adapter reference and the `GoImplement` recording,
-exactly as at scalar `*T→iface` call sites. (Guarded by `GenericInterfaceConstraint` — pointer,
-interface, and embedded-interface instantiations of a method-set-constrained generic, calling a
-constraint method on the parameter and widening walkList-style, values vs Go.)
+golib's `widen<T, TWide>(slice<T>, Func<T, TWide>)` copies the slice element by element into a new
+backing array. Each element is an adapter over the original box, so method calls through the
+projected slice act on the real objects. The new slice does not share the caller's backing array, so
+the callee's writes to the slice itself — an element assignment, an `append` into its capacity, a sort
+— would land on the copy. go2cs therefore converts the call only when the callee is proven to read the
+slice and nothing more: ranging over it, `len`, `cap`, a `nil` comparison, reading an element, using it
+as `copy`'s source or `append`'s spread source, or handing it to a declared function that is itself
+proven to read it. Any other use refuses the package before a file is written, with
+[`GO2CS2006`](../DiagnosticCodes.md) naming the call and the callee's first unproven use
+(`sliceWideningWriteRefusals.go`). `convertToInterfaceType` supplies the adapter reference and the
+`GoImplement` recording, exactly as at scalar `*T→iface` call sites. (Guarded by
+`GenericInterfaceConstraint` — pointer, interface, and embedded-interface instantiations of a
+method-set-constrained generic, calling a constraint method on the parameter and widening
+walkList-style, values vs Go — and by `TestSliceWideningVerdictPerShape`, one call per proven read and
+per refused write.)
 
 An **anonymous inline** constraint carrying methods — `func Show[T interface{ Name() string }]`,
 `type Box[T interface{ Name() string }] struct` — is lifted to a named interface, exactly as an
@@ -450,6 +496,33 @@ own parameters (`wrap<E> : Lesser<wrap<E>>`), at any depth of nesting (`ReopenIn
 validated member by member against the target's Go methods, so every closed record of `wrap` shares
 one partial and an argument that only coincides with the target's (a `namer[E]` whose `Get` returns
 `string`) keeps the closed form. (GenTests `GenericValueInterfaceReopenTests`.)
+
+The POINTER form takes the same re-open. `var a Source[*Node] = &sliceSource[*Node]{…}` beside
+`var b Source[int] = &sliceSource[int]{…}` records two closed pointer pairs, and the local generic
+pointer adapter is ONE class over the type's open parameters that each cast site instantiates
+(`new sliceSourceжSource<ж<Node>>(box)`). Until 2026-11-29 the adapter kept the record's CLOSED
+interface (`sliceSourceжSource<T> : Source<ж<Node>>`), so a forward returning `T` could not convert
+(CS0029, one instantiation alone) and the second record minted the same class again under its own
+key (CS0102). The interface is now re-opened over the type's parameters
+(`sliceSourceжSource<T> : Source<T>`), validated against the POINTER method set: a method the
+converter emits as `this ref sliceSource<T>`, or one declared over the box itself
+(`this ж<boxed<T>>`), counts, and an argument that only coincides keeps the closed interface. A
+record marked `Closed` (the carrier that keeps a per-instantiation adapter) is not re-opened. A
+generic over an interface over a COMPOSITE of its parameter re-opens the same way
+(`chunker[T]` implementing `Source[[]T]` takes `chunkerжSource<T> : Source<slice<T>>`). An argument
+equal to more than one of the type's arguments (`pair[int, int]`, whose `Next` returns `V`) is tried
+at each of their parameters, and the mapping the type's own methods validate is taken
+(`pairжSource<K, V> : Source<V>`). (Guarded by `GenericPtrIfaceAdapter`, output-compared vs
+`go run`, and GenTests `GenericPointerInterfaceReopenTests`, red at the old generator with CS0102 and
+CS0029, and for the equal arguments with CS0695.)
+
+Two pointer shapes keep the closed interface and do not build. A type whose interface methods are all
+PROMOTED from an embedded generic struct (`derived[T]{ sliceSource[T]; tag string }`): the promoted
+methods are written by the struct-embedding generator, whose output this generator cannot see, so the
+re-open finds no method of the type's own and two records mint one adapter twice (CS0102). And a type
+whose methods all come from an embedded interface over its own parameters (`gy[T]{ Source[T] }`): the
+converter cannot record that promotion and warns by name, and the value partial forwards to methods
+the type does not declare (CS1929) while the pointer adapter forwards a `T` (CS0029).
 
 One shape remains. A constraint with type TERMS beside its methods
 (`interface{ ~int; String() string }`) emits as the CRTP `Str_T<ΔT>`, and no record can name its
@@ -635,11 +708,12 @@ interface and each method). An instantiation over a VALUE element needs no proxy
 `Children()` slice aliases the element's backing array exactly as in Go. Because go2cs-gen publishes the
 generic proxy for every self-referential constraint, it also gives such a method no slot and makes its
 forwarder throw the same refusal. The interface's own package still compiles: without the slot rule, a single
-`Children() []N` would break that package's build (CS0029), even when only value elements used it. The
-refusal is fatal to a conversion, so the converted standard library, which converts, reaches no refused
-shape, and no behavioral fixture does either.
+`Children() []N` would break that package's build (CS0029), even when only value elements used it. By
+default the refusal is fatal to the conversion; `-warn GO2CS2002` downgrades it to a warning, and each refused site
+then panics with the refusal text when it is reached. The converted standard library reaches no refused shape, and
+no behavioral fixture does either.
 <!-- census of 2026-10-19 (Go 1.24 corpus): 6 self-referential interfaces in std, 12 in the behavioral tree, 0 sharing
-shapes. src/go2cs/conversionDriver.go:326 `log.Fatalf("Refusing to convert: %s\n", refusal)`. -->
+shapes. src/go2cs/conversionDriver.go:404 `return refusePackage(options, diagnosticProxyRefused, refusal)`, fatal outside -recurse: src/go2cs/recurseRefusal.go:44 `log.Fatalf("Refusing to convert: %s\n", err)`. -->
 
 Two exact designs remain open, and nothing in the corpus needs them: a per-element copy of the generic function
 in which `N` is the box itself (monomorphization), or static-abstract witness types in place of the proxy.
@@ -797,7 +871,7 @@ The same explicit-type-argument rule applies to a generic function referenced as
 Three further shapes in the same family, all met in `slices`' converted test suite (each a CS0411/CS0305, or a CS1503 cascade behind one, without its rule):<!-- at the fix: 16 errors across roughly six exported generics. -->
 
 - **An explicitly-instantiated generic function argument is still a method group.** `EqualFunc(s1, s2, equal[int])`, `CompareFunc(s1, s2, cmp.Compare[int])`, `CompactFunc(s, equal[int])`, `equalToCmp(equal[int])` — writing the type arguments fixes the group's *shape*, not its C#-inference status, so the enclosing generic call still needs its own arguments spelled. `exprIsMethodGroup` therefore peels `ParenExpr`/`IndexExpr`/`IndexListExpr` before classifying (indexing a function *value* is not legal Go, so peeling can never reclassify an ordinary map/slice index).
-- **A type parameter reachable only through an UNSUPPLIED parameter position.** `Insert[S ~[]E, E any](s S, i int, v ...E)` called as `Insert(s, 0)` hands C# an empty `params Span<E>`, and `E` is inferable from nothing — while `calleeHasConstraintOnlyTypeParam` cannot see it, because `E` *does* appear in a parameter type. `calleeTypeParamUnsuppliedByCall` asks the question C# inference actually asks — which parameter positions did this call supply — and since every non-variadic parameter is always supplied in a well-typed Go call, it can fire on nothing but an empty variadic. `Insert(s, 0, 7, 8)` keeps its bare form.
+- **A type parameter reachable only through an UNSUPPLIED parameter position.** `Insert[S ~[]E, E any](s S, i int, v ...E)` called as `Insert(s, 0)` hands C# an empty `params variadic<E>`, and `E` is inferable from nothing — while `calleeHasConstraintOnlyTypeParam` cannot see it, because `E` *does* appear in a parameter type. `calleeTypeParamUnsuppliedByCall` asks the question C# inference actually asks — which parameter positions did this call supply — and since every non-variadic parameter is always supplied in a well-typed Go call, it can fire on nothing but an empty variadic. `Insert(s, 0, 7, 8)` keeps its bare form.
 - **A PARTIAL explicit instantiation.** Go allows a written prefix and infers the rest through core types (`Equal[Slice]` against `Equal[S ~[]E, E comparable]`, slices' own `iter_test`); C# has no partial instantiation, so the prefix alone is CS0305, "requires 2 type arguments". `completedInstantiationTypeArgs` replaces the written list with the resolved one *only* when the resolved list is longer — a complete instantiation, which is nearly all of them, renders verbatim and byte-identically. The comparison is made after erasure filtering on both sides, so an erased pointer-core position cannot make a complete instantiation look partial.
   A written ANONYMOUS type argument is lifted before the list is rendered (Go 1.26 reflect's `testTypeAssert[interface{ A() }](t, vv, nil, false)`). The completed list renders each position from its go/types TYPE, and only visiting a type expression lifts an anonymous interface or struct, so an unvisited written argument would render as raw Go text, `interface{A()}`, an unresolved dynamic type that fails reflect's whole `-tests` conversion. `liftWrittenTypeArgs` visits each written argument that spells an anonymous type. It emits `testTypeAssert<TestTypeAssert_type, testTypeWithMethod, …>`, the lift and name a complete list gives. Guarded by `TestPartialInstantiationLiftsAnonymousTypeArg` and the `PartialInstantiationAnonymousTypeArg` behavioral project, which asserts through each lifted interface and gets Go's answers.
 
@@ -1000,8 +1074,8 @@ Then every instantiation satisfies the interface the same way. The converter rec
 package-qualified, and names the adapter at each cast site with the instantiation's arguments as C# type
 arguments. `ImplementGenerator` emits ONE generic adapter, package-prefixed like every foreign adapter
 (`fieldlib_ExpectedжField<T>`, wrapping `ж<global::…fieldlib_package.Expected<T>>`). Several instantiations of
-one pair in one package therefore share it (tsc's internal/module, C33: `Expected[string]` and
-`Expected[map[string]string]` as `TypeValidatedField`):
+one pair in one package therefore share it (`Expected[string]` and `Expected[map[string]string]` as
+`TypeValidatedField`):
 
 <!-- source: src/tests/Behavioral/GenericForeignAdapterInstantiations/package_info.cs:39 -->
 ```csharp
@@ -1155,7 +1229,20 @@ through named types over both a signed (`~int32`) and an unsigned (`~uint64`) un
 output-compared against Go so the unsigned wrap is verified rather than merely compiled.
 
 ## `uintptr` as a generic numeric type argument
-The golib `uintptr` struct declares the full generic-math interface set the lifted numeric constraints demand (`IAdditionOperators` through `IComparisonOperators`, `IShiftOperators<uintptr, int, uintptr>` with a `>>>` operator, `IIncrementOperators`/`IDecrementOperators`) -- matching operators alone never satisfy a C# where-clause (CS0315 at reflect's `rangeNum<uintptr, uint64>`). At runtime, `ConvertToType`/`ConvertToUInt64` have `uintptr` fast paths, and the reflection-cached `TypeParamCaster` probes a public `Value` FIELD as well as the generated wrappers' `Value` property (hand-written wrappers keep a field for `Interlocked`/`Volatile` `ref x.Value` seams). Guarded by `GenericTypeInference` (`growShrink[U ~uint32 | ~uintptr]`).
+The golib `uintptr` struct declares the full generic-math interface set the lifted numeric constraints demand (`IAdditionOperators` through `IComparisonOperators`, `IShiftOperators<uintptr, int, uintptr>` with a `>>>` operator, `IIncrementOperators`/`IDecrementOperators`) -- matching operators alone never satisfy a C# where-clause (CS0315 at reflect's `rangeNum<uintptr, uint64>`). At runtime, `ConvertToType`/`ConvertToUInt64` have `uintptr` fast paths. Guarded by `GenericTypeInference` (`growShrink[U ~uint32 | ~uintptr]`).
+
+A NAMED numeric type argument (`type small uint8`, `type celsius float64`) matches no rung of golib's `typeof(T)` ladder, so `ConvertToType`, `ConvertToUInt64`, `ConvertToFloat64` and `ConvertToFloat32` end in `IGoNumericWrapper<T>`, which go2cs-gen implements explicitly on every real (not complex) `/*num:…*/` wrapper. Each member converts through the same ladder for the wrapper's own kind and wraps or unwraps the result, so `conv[small](300)` is 44 as Go's truncation gives:
+
+<!-- source (not checked): go2cs-gen build output for GenTests' NumericWrapperConversionTests wrapper `small` -->
+```csharp
+small global::go.golib.IGoNumericWrapper<small>.FromUInt64(ulong value) => new(global::go.builtin.ConvertToType<uint8>(value));
+
+ulong global::go.golib.IGoNumericWrapper<small>.ToUInt64(small value) => global::go.builtin.ConvertToUInt64(value.m_value);
+```
+
+Each member takes its operand as an argument, so golib calls it on one cached default of the wrapper and a conversion boxes nothing. A float kind converts an integer by the source's signedness, as Go's `float64(x)` does: `ConvertToType(long)` and `ConvertToType(ulong)` reach `FromInt64` and `FromUInt64`.
+
+The fallback used to be reflection over the wrapper's `Value` and one-argument constructor, through `System.Convert`, which is checked: an out-of-range named conversion threw `OverflowException`, a named `uintptr` had no conversion, and every converted type parameter flowing in raised IL2091 for the `DynamicallyAccessedMembers` annotation the reflection needed. Guarded by `NamedNumericOperatorConstraint`, GenTests' and GolibTests' `NumericWrapperConversionTests`.
 
 > Generated `/*num:**/` wrapper structs declare the generic-math interfaces (`InheritedTypeTemplate`'s `NumericInterfaces`, plus the integer-only three; see *An integer named-numeric wrapper implements the integer operator interfaces* above), so a NAMED numeric wrapper satisfies a union-generic constraint as a type argument. `NamedNumericOperatorConstraint` instantiates one with named `uint64` and `int32` types.
 <!-- earlier text recorded this as a latent banked gap (CS0315 for a named numeric wrapper as a union-generic type argument). -->
@@ -1175,7 +1262,7 @@ Nothing converts it, because nothing needs to: the constraint is the **self-refe
 Func-literal parameters typed as the union type parameter render as the parameter itself (the enclosing method's type parameter is in scope inside a lambda or local function), matching the Go; `digitSum`'s literal emits as a local function:
 <!-- source: src/tests/Behavioral/StringByteUnionConstraint/main.cs:58 -->
 ```csharp
-nint parse(T part) {
+[GoFunc("digitSum[...].func1")] nint parse(T part) {
 ```
 
 <!-- history: when IByteSeq was single-parameter, its Range indexer returned the interface, and the emission wrapped
@@ -1188,6 +1275,104 @@ Guarded by `StringByteUnionConstraint` — `trimHead`/`headSum` (assigned back, 
 
 ## Spreading a union-constrained value
 A union-constrained value may also be **spread** into a variadic — encoding/json's `appendString[Bytes []byte | string]` does `append(dst, src[lo:hi]...)` (and the open-ended `append(dst, src[lo:]...)`). The sub-slice is typed as the type parameter again (above), so the spread renders as `src[lo..hi].ꓸꓸꓸ`. A bare type-parameter value has no members of its own, so the spread `ꓸꓸꓸ` (which yields the `Span<byte>` the `append<T>(slice<T>, params Span<T>)` overload binds) must be declared on the **constraint interface** — a member access on a constrained type-parameter value resolves through its constraint. `IByteSeq<T>` therefore exposes `Span<T> ꓸꓸꓸ { get; }`; both implementers already satisfy it (`slice<T>` as `Span<T>`, `@string` as `Span<byte>`), so the interface member is implicit and adds no cast (CS1061 otherwise — the type parameter `Bytes` had no `ꓸꓸꓸ`). (Guarded by the `StringByteUnionConstraint` extension `appendRun` — a bounded and an open-ended sub-slice of the union value spread into `append`, both instantiations value-compared vs Go.)
+
+## An unnamed array type argument carries its length through an array-dims companion
+
+C# spells every Go `[N]E` as the one `array<E>`, so a type argument alone cannot say how long an
+UNNAMED array is: the length is instance state. Most code never needs it, because a value carries it.
+A generic that builds a type DESCRIPTOR from its type argument alone does need it — `unique.Make`
+calls `abi.TypeFor[T]()` and reads the descriptor's size first, and a `[2]string` descriptor with no
+length has size zero, which sends every pair of values to Make's zero-size arm and gives them one
+handle. The converter therefore adds a **companion type parameter** `Tᴀ : IGoArrayDims` that carries
+the dims from the call site to the type-only descriptor.
+
+Go:
+```go
+func wrapMake[T comparable](v T) unique.Handle[T] {
+	return unique.Make(v)
+}
+
+ab := unique.Make([2]string{"a", "b"})
+abc := unique.Make([3]string{"a", "b", "c"})
+```
+C# emitted today. A call site whose type argument is an unnamed array supplies a **phantom** class
+named for its dims (`ᴀ2` for `[2]`, `ᴀ2_3` for `[2][3]`), declared once per package side beside the
+first function that uses it; an unexported generic whose type parameter reaches the descriptor carries
+the companion and forwards it:
+<!-- source: src/tests/Behavioral/UnnamedArrayTypeArgDescriptor/main.cs.target:12-18 -->
+```csharp
+internal static unique.Handle<T> wrapMake<T, Tᴀ>(T v)
+    where Tᴀ : IGoArrayDims
+{
+    return unique.Make<T, Tᴀ>(v);
+}
+
+private sealed class ᴀ2 : IGoArrayDims { public static nint[] Dims { get; } = [2]; }
+```
+<!-- source: src/tests/Behavioral/UnnamedArrayTypeArgDescriptor/main.cs.target:28-31 -->
+```csharp
+    var ab = unique.Make<array<@string>, ᴀ2>(array<@string>(["a", "b"]));
+    var ac = unique.Make<array<@string>, ᴀ2>(array<@string>(["a", "c"]));
+    var ab2 = unique.Make<array<@string>, ᴀ2>(array<@string>(["a", "b"]));
+    var abc = unique.Make<array<@string>, ᴀ3>(array<@string>(["a", "b", "c"]));
+```
+
+**An EXPORTED generic keeps its Go signature and gains an overload.** A caller in another assembly
+may not know about the companion, so an exported function that needs it emits two methods: the
+arity-1 method Go declares, now a one-line forwarder passing golib's `ᴀnone` (no dims), and the
+arity-2 method carrying the body, hidden from IntelliSense:
+<!-- source: src/core/unique/handle.cs:35-40 -->
+```csharp
+public static Handle<T> Make<T>(T value) => Make<T, ᴀnone>(value);
+[global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)] public static Handle<T> Make<T, Tᴀ>(T value)
+    where Tᴀ : IGoArrayDims
+{
+    // Find the map for type T.
+    var typ = abi.TypeFor<T, Tᴀ>();
+```
+The package publishes which functions have the overload, and at which type-parameter index, as an
+assembly record in its `package_info.cs`; a consumer reads the record and calls the arity-2 method only
+when it has an unnamed array type argument (or a companion of its own to forward), and the arity-1
+method otherwise:
+<!-- source: src/core/unique/package_info.cs:34 -->
+```csharp
+[assembly: GoArrayDimsCompanion("Make", 0)]
+```
+<!-- source: src/tests/Behavioral/UnnamedArrayTypeArgDescriptor/main.cs.target:66-67 -->
+```csharp
+    fmt.Println("foreign Same:", wrap.Same<array<@string>, ᴀ2>(array<@string>(["k", "l"]), array<@string>(["k", "l"])), wrap.Same<array<@string>, ᴀ2>(array<@string>(["k", "l"]), array<@string>(["k", "m"])));
+    fmt.Println("foreign non-array:", wrap.Same(strˢ, strˢ), wrap.Same<nint>(1, 2));
+```
+(`strˢ` is a hoisted string literal: `private static readonly @string strˢ = "str"u8;`.)
+
+**Why.** The need starts at a **sink** — a function that builds a descriptor from a type argument
+alone. The hand-owned sink is `abi.TypeFor<T, Tᴀ>()` (`internal/abi/type_impl.cs`), which answers the
+descriptor a live `[N]E` value answers: the same box for equal dims, whichever assembly declared the
+phantom, so `unique.Make` keys one map per array type. The need propagates backwards through every
+generic whose type parameter reaches a sink, inside the package and across packages through the
+records. Identity is the property: two equal `[2]string` values from two assemblies must reach one
+handle. A pointer to an array, a struct holding an array and a DEFINED array type need no companion —
+their own C# types carry the length (`pair` above is `partial struct pair /*[2]@string*/`).
+
+**Limits.** Scope is `abi.TypeFor` and its consumers (`unique.Make`); `reflect.TypeFor` is not a sink
+yet. An exported function whose body the converter does not emit (a hand-owned or manually converted
+function) never gets an overload, and a function value of an exported generic with no unnamed array
+argument binds the arity-1 method. A `-tests` conversion takes production's records for production's
+exported functions, so a test file cannot change which production functions are overloaded. Dims for a
+non-array type argument panic by name (`abi.TypeFor: array dims [2] for …, which is not an array`).
+
+<!-- Design: docs/phase4/DESIGN-array-type-argument-length.md rev 2 (approved by P3, rulings by COORD:
+overload over a zero-value shape; scope abi.TypeFor + unique.Make; arity-2 method tier 2,
+EditorBrowsable(Never), in the ApiCompat baseline; the abi overload tier 3). Cures unique's
+TestMakeAllocs half 2 (the zero-size handle). -->
+
+Guarded by: `UnnamedArrayTypeArgDescriptor` (direct, method value, local forwarder, foreign
+`Wrap`/`Same`, pointer, struct and defined-array controls, output-compared against `go run`);
+`GolibTests.AbiArrayDimsCompanionTests` (descriptor identity against a live value, a different length
+is a different box, equal dims from two phantoms reach one box, `ᴀnone` moves nothing, the non-array
+refusal, `unique.Make` keyed on the value); the converter unit tests
+`TestArrayDimsOverloadForAnExportedSinkReachingGeneric`, `TestArrayDimsOverloadNeedsTheRecord` and
+`TestArrayDimsOverloadForwarderLine`.
 
 ---
 

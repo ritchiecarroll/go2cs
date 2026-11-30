@@ -72,7 +72,7 @@ partial struct ParseError {
     public error Err;      // The actual error
 }
 
-public static @string Error(this ref ParseError e) {
+internal static @string Error⁔(/*this*/ ref ParseError e) {
     if (AreEqual(e.Err, ErrFieldCount)) {
         return fmt.Sprintf("record on line %d: %v"u8, e.Line, e.Err);
     }
@@ -82,7 +82,7 @@ public static @string Error(this ref ParseError e) {
     return fmt.Sprintf("parse error on line %d, column %d: %v"u8, e.Line, e.Column, e.Err);
 }
 
-public static error Unwrap(this ref ParseError e) { return e.Err; }
+internal static error Unwrap⁔(/*this*/ ref ParseError e) { return e.Err; }
 
 // These are the errors that can be returned in [ParseError.Err].
 public static error ErrBareQuote = errors.New("bare \" in non-quoted-field");
@@ -179,7 +179,7 @@ public static ж<Reader> NewReader(io.Reader r) {
 // If there is no data left to be read, Read returns nil, [io.EOF].
 // If [Reader.ReuseRecord] is true, the returned slice may be shared
 // between multiple calls to Read.
-public static (slice<@string> record, error err) Read(this ref Reader r) {
+internal static (slice<@string> record, error err) Read⁔(/*this*/ ref Reader r) {
     slice<@string> record = default;
     error err = default;
 
@@ -198,7 +198,7 @@ public static (slice<@string> record, error err) Read(this ref Reader r) {
 // columns are counted in bytes, not runes.
 //
 // If this is called with an out-of-bounds index, it panics.
-public static (nint line, nint column) FieldPos(this ref Reader r, nint field) {
+internal static (nint line, nint column) FieldPos⁔(/*this*/ ref Reader r, nint field) {
     if (field < 0 || field >= len(r.fieldPositions)) {
         throw panic("out of range index passed to FieldPos");
     }
@@ -209,7 +209,7 @@ public static (nint line, nint column) FieldPos(this ref Reader r, nint field) {
 // InputOffset returns the input stream byte offset of the current reader
 // position. The offset gives the location of the end of the most recently
 // read row and the beginning of the next row.
-public static int64 InputOffset(this ref Reader r) {
+internal static int64 InputOffset⁔(/*this*/ ref Reader r) {
     return r.offset;
 }
 
@@ -223,7 +223,7 @@ partial struct position {
 // A successful call returns err == nil, not err == [io.EOF]. Because ReadAll is
 // defined to read until EOF, it does not treat end of file as an error to be
 // reported.
-public static (slice<slice<@string>> records, error err) ReadAll(this ref Reader r) {
+internal static (slice<slice<@string>> records, error err) ReadAll⁔(/*this*/ ref Reader r) {
     slice<slice<@string>> records = default;
 
     for (;;) {
@@ -242,7 +242,7 @@ public static (slice<slice<@string>> records, error err) ReadAll(this ref Reader
 // If EOF is hit without a trailing endline, it will be omitted.
 // If some bytes were read, then the error is never [io.EOF].
 // The result is only valid until the next call to readLine.
-internal static (slice<byte>, error) readLine(this ref Reader r) {
+internal static (slice<byte>, error) readLine⁔(/*this*/ ref Reader r) {
     var (line, err) = r.r.ReadSlice((byte)'\n');
     if (AreEqual(err, bufio.ErrBufferFull)) {
         r.rawBuffer = appendꓸꓸꓸ(r.rawBuffer[..0], line);
@@ -284,7 +284,7 @@ internal static rune nextRune(slice<byte> b) {
     return r;
 }
 
-internal static (slice<@string>, error) readRecord(this ref Reader r, slice<@string> dst) {
+internal static (slice<@string>, error) readRecord⁔(/*this*/ ref Reader r, slice<@string> dst) {
     if (r.Comma == r.Comment || !validDelim(r.Comma) || (r.Comment != 0 && !validDelim(r.Comment))) {
         return (default, errInvalidDelim);
     }
@@ -320,7 +320,7 @@ internal static (slice<@string>, error) readRecord(this ref Reader r, slice<@str
 parseField:
     for (;;) {
         if (r.TrimLeadingSpace) {
-            nint i = bytes.IndexFunc(line, (rune rΔ1) => !unicode.IsSpace(rΔ1));
+            nint i = bytes.IndexFunc(line, [GoFunc("(*Reader).readRecord.func1")] (rune rΔ1) => !unicode.IsSpace(rΔ1));
             if (i < 0) {
                 i = len(line);
                 pos.col -= lengthNL(line);

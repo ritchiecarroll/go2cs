@@ -7,7 +7,7 @@ using errors = errors_package;
 using stringslite = @internal.stringslite_package;
 using slices = slices_package;
 using @internal;
-using ꓸꓸꓸany = Span<any>;
+using ꓸꓸꓸany = variadic<any>;
 
 partial class fmt_package {
 
@@ -23,7 +23,7 @@ partial class fmt_package {
 // the error interface. The %w verb is otherwise a synonym for %v.
 public static error /*err*/ Errorf(sstring format, params ꓸꓸꓸany aʗp) {
     error err = default;
-    var a = aʗp.sslice();
+    var a = aʗp;
 
     // This function has been split in a somewhat unnatural way
     // so that both it and the errors.New call can be inlined.
@@ -36,7 +36,7 @@ public static error /*err*/ Errorf(sstring format, params ꓸꓸꓸany aʗp) {
 }
 
 // errorf formats and returns an error value, or nil if no formatting is required.
-internal static error errorf(@string format, params ꓸꓸꓸany aʗp) {
+internal static error errorf(sstring format, params ꓸꓸꓸany aʗp) {
     var a = aʗp.slice();
 
     if (len(a) == 0 && stringslite.IndexByte(format, (byte)'%') == -1) {
@@ -83,11 +83,11 @@ partial struct wrapError {
     internal error err;
 }
 
-internal static @string Error(this ref wrapError e) {
+internal static @string Error⁔(/*this*/ ref wrapError e) {
     return e.msg;
 }
 
-internal static error Unwrap(this ref wrapError e) {
+internal static error Unwrap⁔(/*this*/ ref wrapError e) {
     return e.err;
 }
 
@@ -96,11 +96,11 @@ partial struct wrapErrors {
     internal slice<error> errs;
 }
 
-internal static @string Error(this ref wrapErrors e) {
+internal static @string Error⁔(/*this*/ ref wrapErrors e) {
     return e.msg;
 }
 
-internal static slice<error> Unwrap(this ref wrapErrors e) {
+internal static slice<error> Unwrap⁔(/*this*/ ref wrapErrors e) {
     return e.errs;
 }
 

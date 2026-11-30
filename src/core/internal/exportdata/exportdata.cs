@@ -235,13 +235,12 @@ public static (nint n, error err) ReadExportDataHeader(ж<bufio.Reader> Ꮡr) {
     }
 
     @string hdr = (@string)line;
-    var exprᴛ1 = hdr;
     switch (ᐧ) {
-    case {} when exprᴛ1 == "$$\n"u8: {
+    case {} when hdr == "$$\n"u8: {
         err = fmt.Errorf("old textual export format no longer supported (recompile package)"u8);
         return (n, err);
     }
-    case {} when exprᴛ1 == "$$B\n"u8: {
+    case {} when hdr == "$$B\n"u8: {
         byte format = default;
         (format, err) = r.ReadByte();
         if (err != nil) {
@@ -355,7 +354,7 @@ notfound:
     return ("", path, fmt.Errorf("can't find import: %q: %w"u8, path, err));
 }
 
-internal static array<@string> pkgExts = new @string[]{".a", ".o"}.array(); // a file from the build cache will have no extension
+internal static array<@string> pkgExts = array<@string>([".a", ".o"]); // a file from the build cache will have no extension
 
 internal static readonly ж<sync.Map> ᏑexportMap = new StaticBox<sync.Map>(default(sync.Map));
 internal static ref sync.Map exportMap => ref ((StaticBox<sync.Map>)ᏑexportMap).ValueSlot; // package dir → func() (string, error)
@@ -383,8 +382,8 @@ internal static (@string, error) lookupGorootExport(@string pkgDir) {
         ref var listOnce = ref heap(new sync.Once(), out var ᏑlistOnce);
         @string exportPath = default;
         ref var err = ref heap<error>(out var Ꮡerr);
-        (f, _) = ᏑexportMap.LoadOrStore(pkgDir, (@string, error) () => {
-            ᏑlistOnce.Do(() => {
+        (f, _) = ᏑexportMap.LoadOrStore(pkgDir, [GoFunc("lookupGorootExport.func1")] (@string, error) () => {
+            ᏑlistOnce.Do([GoFunc("lookupGorootExport.func1.1")] () => {
                 var cmd = exec.Command(filepath.Join(build.Default.GOROOT, binˢ, "go"), listˢ, exportˢ, "-f", exportˢ2, pkgDir);
                 cmd.Dir = build.Default.GOROOT;
                 cmd.Env = append(os.Environ(), "PWD="u8 + cmd.Dir, "GOROOT=" + build.Default.GOROOT);
@@ -410,7 +409,7 @@ internal static (@string, error) lookupGorootExport(@string pkgDir) {
         });
     }
 
-    return f._<Func<(@string, error)>>()();
+    return f._ᶠ<Func<(@string, error)>>()();
 }
 
 } // end exportdata_package

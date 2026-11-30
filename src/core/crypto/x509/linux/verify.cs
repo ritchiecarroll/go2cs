@@ -90,7 +90,7 @@ private static readonly @string x509NoValidChainsBuiltˢᵇ = "x509: no valid ch
 internal static ref readonly @string x509UnknownErrorˢ => ref x509UnknownErrorˢᵇ;
 private static readonly @string x509UnknownErrorˢᵇ = "x509: unknown error"u8;
 
-public static @string Error(this CertificateInvalidError e) {
+internal static @string Error⁔(/*this*/ CertificateInvalidError e) {
     switch (e.Reason) {
     case var ᴛ when ᴛ == NotAuthorizedToSign: {
         return x509CertificateIsNotˢ;
@@ -140,7 +140,7 @@ partial struct HostnameError {
 internal static ref readonly @string x509CertificateReliesOnˢ => ref x509CertificateReliesOnˢᵇ;
 private static readonly @string x509CertificateReliesOnˢᵇ = "x509: certificate relies on legacy Common Name field, use SANs instead"u8;
 
-public static @string Error(this HostnameError h) {
+internal static @string Error⁔(/*this*/ HostnameError h) {
     var c = h.Certificate;
     nint maxNamesIncluded = 100;
 
@@ -151,11 +151,11 @@ public static @string Error(this HostnameError h) {
     ref var valid = ref heap(new strings.Builder(), out var Ꮡvalid);
     var ip = net.ParseIP(h.Host); if (ip != nil) {
         // Trying to validate an IP
-        if (builtin.len(c.IPAddresses) == 0) {
+        if (len(c.IPAddresses) == 0) {
             return "x509: cannot validate certificate for "u8 + h.Host + " because it doesn't contain any IP SANs"u8;
         }
-        if (builtin.len(c.IPAddresses) >= maxNamesIncluded) {
-            return fmt.Sprintf("x509: certificate is valid for %d IP SANs, but none matched %s"u8, builtin.len(c.IPAddresses), h.Host);
+        if (len(c.IPAddresses) >= maxNamesIncluded) {
+            return fmt.Sprintf("x509: certificate is valid for %d IP SANs, but none matched %s"u8, len(c.IPAddresses), h.Host);
         }
         foreach (var (_, san) in range(c.IPAddresses)) {
             if (valid.Len() > 0) {
@@ -164,8 +164,8 @@ public static @string Error(this HostnameError h) {
             Ꮡvalid.WriteString(san.String());
         }
     } else {
-        if (builtin.len(c.DNSNames) >= maxNamesIncluded) {
-            return fmt.Sprintf("x509: certificate is valid for %d names, but none matched %s"u8, builtin.len(c.DNSNames), h.Host);
+        if (len(c.DNSNames) >= maxNamesIncluded) {
+            return fmt.Sprintf("x509: certificate is valid for %d names, but none matched %s"u8, len(c.DNSNames), h.Host);
         }
         Ꮡvalid.WriteString(strings.Join(c.DNSNames, ", "));
     }
@@ -191,12 +191,12 @@ partial struct UnknownAuthorityError {
 internal static ref readonly @string x509CertificateSignedByˢ => ref x509CertificateSignedByˢᵇ;
 private static readonly @string x509CertificateSignedByˢᵇ = "x509: certificate signed by unknown authority"u8;
 
-public static @string Error(this UnknownAuthorityError e) {
+internal static @string Error⁔(/*this*/ UnknownAuthorityError e) {
     @string s = x509CertificateSignedByˢ;
     if (e.hintErr != nil) {
         @string certName = e.hintCert.Subject.CommonName;
-        if (builtin.len(certName) == 0) {
-            if (builtin.len(e.hintCert.Subject.Organization) > 0) {
+        if (len(certName) == 0) {
+            if (len(e.hintCert.Subject.Organization) > 0) {
                 certName = e.hintCert.Subject.Organization[0];
             } else {
                 certName = "serial:"u8 + e.hintCert.SerialNumber.String();
@@ -216,7 +216,7 @@ partial struct SystemRootsError {
 internal static ref readonly @string x509FailedToLoadSystemˢ => ref x509FailedToLoadSystemˢᵇ;
 private static readonly @string x509FailedToLoadSystemˢᵇ = "x509: failed to load system roots and no roots provided"u8;
 
-public static @string Error(this SystemRootsError se) {
+internal static @string Error⁔(/*this*/ SystemRootsError se) {
     @string msg = x509FailedToLoadSystemˢ;
     if (se.Err != nil) {
         return msg + "; "u8 + se.Err.Error();
@@ -224,7 +224,7 @@ public static @string Error(this SystemRootsError se) {
     return msg;
 }
 
-public static error Unwrap(this SystemRootsError se) { return se.Err; }
+internal static error Unwrap⁔(/*this*/ SystemRootsError se) { return se.Err; }
 
 // errNotParsed is returned when a certificate without ASN.1 contents is
 // verified. Platform-specific verification needs the ASN.1 contents.
@@ -258,7 +258,7 @@ partial struct VerifyOptions {
     // CertificatePolicies specifies which certificate policy OIDs are
     // acceptable during policy validation. An empty CertificatePolices
     // field implies any valid policy is acceptable.
-    public slice<ΔOID> CertificatePolicies;
+    public slice<OID> CertificatePolicies;
 // The following policy fields are unexported, because we do not expect
 // users to actually need to use them, but are useful for testing the
 // policy validation code.
@@ -285,7 +285,7 @@ partial struct rfc2821Mailbox {
     internal @string local, domain;
 }
 
-internal static @string String(this rfc2821Mailbox s) {
+internal static @string String⁔(/*this*/ rfc2821Mailbox s) {
     return fmt.Sprintf("%s@%s"u8, s.local, s.domain);
 }
 
@@ -297,11 +297,11 @@ internal static (rfc2821Mailbox mailbox, bool ok) parseRFC2821Mailbox(@string @i
     rfc2821Mailbox mailbox = default;
     var localPartBytesᴷ = new stackAppend<byte>();
 
-    if (builtin.len(@in) == 0) {
+    if (len(@in) == 0) {
         return (mailbox, false);
     }
 
-    var localPartBytes = new slice<byte>(0, builtin.len(@in) / 2);
+    var localPartBytes = new slice<byte>(0, len(@in) / 2);
 
     if (@in[0] == '"') {
         // Quoted-string = DQUOTE *qcontent DQUOTE
@@ -317,7 +317,7 @@ internal static (rfc2821Mailbox mailbox, bool ok) parseRFC2821Mailbox(@string @i
         @in = @in[1..];
 QuotedString:
         for (;;) {
-            if (builtin.len(@in) == 0) {
+            if (len(@in) == 0) {
                 return (mailbox, false);
             }
             var c = @in[0];
@@ -330,7 +330,7 @@ QuotedString:
             }
             case {} when c is (byte)'\\': {
                 // quoted-pair
-                if (builtin.len(@in) == 0) {
+                if (len(@in) == 0) {
                     return (mailbox, false);
                 }
                 if (@in[0] == 11 || @in[0] == 12 || (1 <= @in[0] && @in[0] <= 9) || (14 <= @in[0] && @in[0] <= 127)) {
@@ -361,7 +361,7 @@ break_QuotedString:;
     } else {
         // Atom ("." Atom)*
 NextChar:
-        while (builtin.len(@in) > 0) {
+        while (len(@in) > 0) {
             // atext from RFC 2822, Section 3.2.4
             var c = @in[0];
 
@@ -373,7 +373,7 @@ NextChar:
                 // continue to argue the point. We choose to
                 // accept it.
                 @in = @in[1..];
-                if (builtin.len(@in) == 0) {
+                if (len(@in) == 0) {
                     return (mailbox, false);
                 }
                 fallthrough = true;
@@ -389,7 +389,7 @@ continue_NextChar:;
         }
 break_NextChar:;
 
-        if (builtin.len(localPartBytes) == 0) {
+        if (len(localPartBytes) == 0) {
             return (mailbox, false);
         }
 
@@ -398,12 +398,12 @@ break_NextChar:;
         // or end the local part, nor may two or more consecutive
         // periods appear.”
         var twoDots = slice<byte>([(byte)'.', (byte)'.']);
-        if (localPartBytes[0] == '.' || localPartBytes[builtin.len(localPartBytes) - 1] == '.' || bytes.Contains(localPartBytes, twoDots)) {
+        if (localPartBytes[0] == '.' || localPartBytes[len(localPartBytes) - 1] == '.' || bytes.Contains(localPartBytes, twoDots)) {
             return (mailbox, false);
         }
     }
 
-    if (builtin.len(@in) == 0 || @in[0] != '@') {
+    if (len(@in) == 0 || @in[0] != '@') {
         return (mailbox, false);
     }
     @in = @in[1..];
@@ -426,7 +426,7 @@ internal static (slice<@string> reverseLabels, bool ok) domainToReverseLabels(@s
     slice<@string> reverseLabels = default;
 
     reverseLabels = new slice<@string>(0, strings.Count(domain, ".") + 1);
-    while (builtin.len(domain) > 0) {
+    while (len(domain) > 0) {
         nint i = strings.LastIndexByte(domain, (byte)'.'); if (i == -1) {
             reverseLabels = append(reverseLabels, domain);
             domain = ""u8;
@@ -441,13 +441,13 @@ internal static (slice<@string> reverseLabels, bool ok) domainToReverseLabels(@s
         }
     }
 
-    if (builtin.len(reverseLabels) > 0 && builtin.len(reverseLabels[0]) == 0) {
+    if (len(reverseLabels) > 0 && len(reverseLabels[0]) == 0) {
         // An empty label at the end indicates an absolute value.
         return (default, false);
     }
 
     foreach (var (_, label) in range(reverseLabels)) {
-        if (builtin.len(label) == 0) {
+        if (len(label) == 0) {
             // Empty labels are otherwise invalid.
             return (default, false);
         }
@@ -469,16 +469,16 @@ private static readonly @string x509InternalErrorEmptyˢᵇ = "x509: internal er
 
 // isValid performs validity checks on c given that it is a candidate to append
 // to the chain in currentChain.
-internal static error isValid(this ж<Certificate> Ꮡc, nint certType, slice<ж<Certificate>> currentChain, ж<VerifyOptions> Ꮡopts) {
+internal static error isValid⁔(/*this*/ ж<Certificate> Ꮡc, nint certType, slice<ж<Certificate>> currentChain, ж<VerifyOptions> Ꮡopts) {
     ref var c = ref Ꮡc.DerefOrNull();
     ref var opts = ref Ꮡopts.DerefOrNull();
 
-    if (builtin.len(c.UnhandledCriticalExtensions) > 0) {
+    if (len(c.UnhandledCriticalExtensions) > 0) {
         return new UnhandledCriticalExtension();
     }
 
-    if (builtin.len(currentChain) > 0) {
-        var child = currentChain[builtin.len(currentChain) - 1];
+    if (len(currentChain) > 0) {
+        var child = currentChain[len(currentChain) - 1];
         if (!bytes.Equal(child.RawIssuer, c.RawSubject)) {
             return new CertificateInvalidError(Ꮡc, NameMismatch, "");
         }
@@ -503,7 +503,7 @@ internal static error isValid(this ж<Certificate> Ꮡc, nint certType, slice<ж
     }
 
     if (certType == intermediateCertificate || certType == rootCertificate) {
-        if (builtin.len(currentChain) == 0) {
+        if (len(currentChain) == 0) {
             return errors.New(x509InternalErrorEmptyˢ);
         }
     }
@@ -530,7 +530,7 @@ internal static error isValid(this ж<Certificate> Ꮡc, nint certType, slice<ж
     }
 
     if (c.BasicConstraintsValid && c.MaxPathLen >= 0) {
-        nint numIntermediates = builtin.len(currentChain) - 1;
+        nint numIntermediates = len(currentChain) - 1;
         if (numIntermediates > c.MaxPathLen) {
             return new CertificateInvalidError(Ꮡc, TooManyIntermediates, "");
         }
@@ -571,14 +571,14 @@ internal static error isValid(this ж<Certificate> Ꮡc, nint certType, slice<ж
 // Certificates other than c in the returned chains should not be modified.
 //
 // WARNING: this function doesn't do any revocation checking.
-public static (slice<slice<ж<Certificate>>>, error) Verify(this ж<Certificate> Ꮡc, VerifyOptions optsʗp) {
+internal static (slice<slice<ж<Certificate>>>, error) Verify⁔(/*this*/ ж<Certificate> Ꮡc, VerifyOptions optsʗp) {
     ref var c = ref Ꮡc.DerefOrNull();
     ref var opts = ref heap(optsʗp, out var Ꮡopts);
     var detailsᴷ = new stackAppend<@string>();
 
     // Platform-specific verification needs the ASN.1 contents so
     // this makes the behavior consistent across platforms.
-    if (builtin.len(c.Raw) == 0) {
+    if (len(c.Raw) == 0) {
         return (default, errNotParsed);
     }
     for (nint i = 0; i < opts.Intermediates.len(); i++) {
@@ -586,7 +586,7 @@ public static (slice<slice<ж<Certificate>>>, error) Verify(this ж<Certificate>
         if (errΔ1 != nil) {
             return (default, fmt.Errorf("crypto/x509: error fetching intermediate: %w"u8, errΔ1));
         }
-        if (builtin.len(cΔ1.Raw) == 0) {
+        if (len(cΔ1.Raw) == 0) {
             return (default, errNotParsed);
         }
     }
@@ -622,7 +622,7 @@ public static (slice<slice<ж<Certificate>>>, error) Verify(this ж<Certificate>
         return (default, err);
     }
 
-    if (builtin.len(opts.DNSName) > 0) {
+    if (len(opts.DNSName) > 0) {
         err = Ꮡc.VerifyHostname(opts.DNSName);
         if (err != nil) {
             return (default, err);
@@ -648,14 +648,14 @@ public static (slice<slice<ж<Certificate>>>, error) Verify(this ж<Certificate>
         }
     }
 
-    if (builtin.len(opts.KeyUsages) == 0) {
+    if (len(opts.KeyUsages) == 0) {
         opts.KeyUsages = [ExtKeyUsageServerAuth];
     }
 
     nint invalidPoliciesChains = default;
     nint incompatibleKeyUsageChains = default;
     ref var constraintsHintErr = ref heap<error>(out var ᏑconstraintsHintErr);
-    candidateChains = slices.DeleteFunc(candidateChains, (slice<ж<Certificate>> chain) => {
+    candidateChains = slices.DeleteFunc(candidateChains, [GoFunc("(*Certificate).Verify.func1")] (slice<ж<Certificate>> chain) => {
         if (!policiesValid(chain, Ꮡopts.Value)) {
             invalidPoliciesChains++;
             return true;
@@ -668,7 +668,8 @@ public static (slice<slice<ж<Certificate>>>, error) Verify(this ж<Certificate>
         }
         var errΔ3 = checkChainConstraints(chain); if (errΔ3 != nil) {
             if (ᏑconstraintsHintErr.ValueSlot == nil) {
-                ᏑconstraintsHintErr.ValueSlot = new CertificateInvalidError(Ꮡc, CANotAuthorizedForThisName, errΔ3.Error());
+                var evalᴛ1 = errΔ3.Error();
+                ᏑconstraintsHintErr.ValueSlot = new CertificateInvalidError(Ꮡc, CANotAuthorizedForThisName, evalᴛ1);
             }
             return true;
         }
@@ -678,7 +679,7 @@ public static (slice<slice<ж<Certificate>>>, error) Verify(this ж<Certificate>
         return false;
     });
 
-    if (builtin.len(candidateChains) == 0) {
+    if (len(candidateChains) == 0) {
         if (constraintsHintErr != nil) {
             return (default, constraintsHintErr); // Preserve previous constraint behavior
         }
@@ -692,7 +693,8 @@ public static (slice<slice<ж<Certificate>>>, error) Verify(this ж<Certificate>
         if (invalidPoliciesChains > 0) {
             details = append(details, fmt.Sprintf("%d candidate chains with invalid policies"u8, invalidPoliciesChains));
         }
-        err = new CertificateInvalidError(Ꮡc, NoValidChains, strings.Join(details, ", "));
+        var evalᴛ2 = strings.Join(details, ", ");
+        err = new CertificateInvalidError(Ꮡc, NoValidChains, evalᴛ2);
         return (default, err);
     }
 
@@ -700,9 +702,9 @@ public static (slice<slice<ж<Certificate>>>, error) Verify(this ж<Certificate>
 }
 
 internal static slice<ж<Certificate>> appendToFreshChain(slice<ж<Certificate>> chain, ж<Certificate> cert) {
-    var n = new slice<ж<Certificate>>(builtin.len(chain) + 1);
+    var n = new slice<ж<Certificate>>(len(chain) + 1);
     copy(n, chain);
-    n[builtin.len(chain)] = cert;
+    n[len(chain)] = cert;
     return n;
 }
 
@@ -772,7 +774,7 @@ internal partial struct buildChains_type /*dyn*/ {
     internal slice<potentialParent> potentials;
 }
 
-internal static (slice<slice<ж<Certificate>>> chains, error err) buildChains(this ж<Certificate> Ꮡc, slice<ж<Certificate>> currentChain, ж<nint> sigChecks, ж<VerifyOptions> Ꮡopts) {
+internal static (slice<slice<ж<Certificate>>> chains, error err) buildChains⁔(/*this*/ ж<Certificate> Ꮡc, slice<ж<Certificate>> currentChain, ж<nint> sigChecks, ж<VerifyOptions> Ꮡopts) {
     slice<slice<ж<Certificate>>> chains = default;
     error err = default;
     ref var opts = ref Ꮡopts.DerefOrNull();
@@ -781,12 +783,12 @@ internal static (slice<slice<ж<Certificate>>> chains, error err) buildChains(th
     ref var hintCert = ref heap<ж<Certificate>>(out var ᏑhintCert);
 
     var currentChainʗ1 = currentChain;
-    void considerCandidate(nint certType, potentialParent candidate) {
+    [GoFunc("(*Certificate).buildChains.func1")] void considerCandidate(nint certType, potentialParent candidate) {
         if (sigChecks == nil) {
             sigChecks = @new<nint>();
         }
-        sigChecks.Value++;
-        if (sigChecks.Value > maxChainSignatureChecks) {
+        sigChecks.DerefOrNull()++;
+        if (sigChecks.DerefOrNull() > maxChainSignatureChecks) {
             err = errSignatureLimit;
             return;
         }
@@ -824,7 +826,8 @@ internal static (slice<slice<ж<Certificate>>> chains, error err) buildChains(th
 
         switch (certType) {
         case var ᴛ when ᴛ == rootCertificate: {
-            chains = append(chains, appendToFreshChain(currentChainʗ1, candidate.cert));
+            var evalᴛ1 = appendToFreshChain(currentChainʗ1, candidate.cert);
+            chains = append(chains, evalᴛ1);
             break;
         }
         case var ᴛ when ᴛ == intermediateCertificate: {
@@ -850,10 +853,10 @@ continue_candidateLoop:;
     }
 break_candidateLoop:;
 
-    if (builtin.len(chains) > 0) {
+    if (len(chains) > 0) {
         err = default;
     }
-    if (builtin.len(chains) == 0 && err == nil) {
+    if (len(chains) == 0 && err == nil) {
         err = new UnknownAuthorityError(Ꮡc, hintErr, hintCert);
     }
 
@@ -870,7 +873,7 @@ internal static bool validHostname(@string host, bool isPattern) {
     if (!isPattern) {
         host = strings.TrimSuffix(host, ".");
     }
-    if (builtin.len(host) == 0) {
+    if (len(host) == 0) {
         return false;
     }
     if (host == "*"u8) {
@@ -925,13 +928,13 @@ internal static bool matchExactly(@string hostA, @string hostB) {
 internal static bool matchHostnames(@string pattern, slice<@string> hostParts) {
     pattern = toLowerCaseASCII(pattern);
 
-    if (builtin.len(pattern) == 0 || builtin.len(hostParts) == 0) {
+    if (len(pattern) == 0 || len(hostParts) == 0) {
         return false;
     }
 
     var patternParts = strings.Split(pattern, ".");
 
-    if (builtin.len(patternParts) != builtin.len(hostParts)) {
+    if (len(patternParts) != len(hostParts)) {
         return false;
     }
 
@@ -988,13 +991,13 @@ internal static @string toLowerCaseASCII(@string @in) {
 // fields can have a wildcard as the complete left-most label (e.g. *.example.com).
 //
 // Note that the legacy Common Name field is ignored.
-public static error VerifyHostname(this ж<Certificate> Ꮡc, @string h) {
+internal static error VerifyHostname⁔(/*this*/ ж<Certificate> Ꮡc, @string h) {
     ref var c = ref Ꮡc.DerefOrNull();
 
     // IP addresses may be written in [ ].
     @string candidateIP = h;
-    if (builtin.len(h) >= 3 && h[0] == '[' && h[builtin.len(h) - 1] == ']') {
-        candidateIP = h.slice(1, builtin.len(h) - 1);
+    if (len(h) >= 3 && h[0] == '[' && h[len(h) - 1] == ']') {
+        candidateIP = h.slice(1, len(h) - 1);
     }
     var ip = net.ParseIP(candidateIP); if (ip != nil) {
         // We only match IP addresses against IP SANs.
@@ -1036,23 +1039,23 @@ internal static slice<@string> splitHostname(@string host) {
 }
 
 internal static bool checkChainForKeyUsage(slice<ж<Certificate>> chain, slice<ExtKeyUsage> keyUsages) {
-    var usages = new slice<ExtKeyUsage>(builtin.len(keyUsages));
+    var usages = new slice<ExtKeyUsage>(len(keyUsages));
     copy(usages, keyUsages);
 
-    if (builtin.len(chain) == 0) {
+    if (len(chain) == 0) {
         return false;
     }
 
-    nint usagesRemaining = builtin.len(usages);
+    nint usagesRemaining = len(usages);
 
     // We walk down the list and cross out any usages that aren't supported
     // by each certificate. If we cross out all the usages, then the chain
     // is unacceptable.
 
 NextCert:
-    for (nint i = builtin.len(chain) - 1; i >= 0; i--) {
+    for (nint i = len(chain) - 1; i >= 0; i--) {
         var cert = chain[i];
-        if (builtin.len(cert.ExtKeyUsage) == 0 && builtin.len(cert.UnknownExtKeyUsage) == 0) {
+        if (len(cert.ExtKeyUsage) == 0 && len(cert.UnknownExtKeyUsage) == 0) {
             // The certificate doesn't have any extended key usage specified.
             continue;
         }
@@ -1093,7 +1096,7 @@ break_NextCert:;
     return true;
 }
 
-internal static ΔOID mustNewOIDFromInts(slice<uint64> ints) {
+internal static OID mustNewOIDFromInts(slice<uint64> ints) {
     var (oid, err) = OIDFromInts(ints);
     if (err != nil) {
         throw panic(fmt.Sprintf("OIDFromInts(%v) unexpected error: %v"u8, ints, err));
@@ -1102,14 +1105,14 @@ internal static ΔOID mustNewOIDFromInts(slice<uint64> ints) {
 }
 
 partial struct policyGraphNode {
-    internal ΔOID validPolicy;
-    internal slice<ΔOID> expectedPolicySet;
+    internal OID validPolicy;
+    internal slice<OID> expectedPolicySet;
 // we do not implement qualifiers, so we don't track qualifier_set
     internal map<ж<policyGraphNode>, bool> parents;
     internal map<ж<policyGraphNode>, bool> children;
 }
 
-internal static ж<policyGraphNode> newPolicyGraphNode(ΔOID valid, slice<ж<policyGraphNode>> parents) {
+internal static ж<policyGraphNode> newPolicyGraphNode(OID valid, slice<ж<policyGraphNode>> parents) {
     var n = Ꮡ(new policyGraphNode(
         validPolicy: valid,
         expectedPolicySet: [valid],
@@ -1130,7 +1133,7 @@ partial struct policyGraph {
     internal nint depth;
 }
 
-internal static ΔOID anyPolicyOID;
+internal static OID anyPolicyOID;
 internal static void initᴛanyPolicyOID() { anyPolicyOID = mustNewOIDFromInts([2, 5, 29, 32, 0]); }
 
 internal static ж<policyGraph> newPolicyGraph() {
@@ -1146,43 +1149,43 @@ internal static ж<policyGraph> newPolicyGraph() {
     ));
 }
 
-internal static void insert(this ref policyGraph pg, ж<policyGraphNode> Ꮡn) {
+internal static void insert⁔(/*this*/ ref policyGraph pg, ж<policyGraphNode> Ꮡn) {
     ref var n = ref Ꮡn.DerefOrNull();
 
     pg.strata[pg.depth].Set(((@string)n.validPolicy.der), Ꮡn);
 }
 
-internal static slice<ж<policyGraphNode>> parentsWithExpected(this ref policyGraph pg, ΔOID expected) {
+internal static slice<ж<policyGraphNode>> parentsWithExpected⁔(/*this*/ ref policyGraph pg, OID expected) {
     if (pg.depth == 0) {
         return default;
     }
-    return pg.parentIndex[tmpstring(expected.der)];
+    return pg.parentIndex[builtin.tmpstring(expected.der)];
 }
 
-internal static ж<policyGraphNode> parentWithAnyPolicy(this ref policyGraph pg) {
+internal static ж<policyGraphNode> parentWithAnyPolicy⁔(/*this*/ ref policyGraph pg) {
     if (pg.depth == 0) {
         return default;
     }
-    return pg.strata[pg.depth - 1][tmpstring(anyPolicyOID.der)];
+    return pg.strata[pg.depth - 1][builtin.tmpstring(anyPolicyOID.der)];
 }
 
-internal static iter.Seq<ж<policyGraphNode>> parents(this ref policyGraph pg) {
+internal static iter.Seq<ж<policyGraphNode>> parents⁔(/*this*/ ref policyGraph pg) {
     if (pg.depth == 0) {
         return default;
     }
     return maps.Values<map<@string, ж<policyGraphNode>>, @string, ж<policyGraphNode>>(pg.strata[pg.depth - 1]);
 }
 
-internal static map<@string, ж<policyGraphNode>> leaves(this ref policyGraph pg) {
+internal static map<@string, ж<policyGraphNode>> leaves⁔(/*this*/ ref policyGraph pg) {
     return pg.strata[pg.depth];
 }
 
-internal static ж<policyGraphNode> leafWithPolicy(this ref policyGraph pg, ΔOID policy) {
-    return pg.strata[pg.depth][tmpstring(policy.der)];
+internal static ж<policyGraphNode> leafWithPolicy⁔(/*this*/ ref policyGraph pg, OID policy) {
+    return pg.strata[pg.depth][builtin.tmpstring(policy.der)];
 }
 
-internal static void deleteLeaf(this ref policyGraph pg, ΔOID policy) {
-    var n = pg.strata[pg.depth][tmpstring(policy.der)];
+internal static void deleteLeaf⁔(/*this*/ ref policyGraph pg, OID policy) {
+    var n = pg.strata[pg.depth][builtin.tmpstring(policy.der)];
     if (n == nil) {
         return;
     }
@@ -1195,7 +1198,7 @@ internal static void deleteLeaf(this ref policyGraph pg, ΔOID policy) {
     delete(pg.strata[pg.depth], (@string)policy.der);
 }
 
-internal static slice<ж<policyGraphNode>> validPolicyNodes(this ref policyGraph pg) {
+internal static slice<ж<policyGraphNode>> validPolicyNodes⁔(/*this*/ ref policyGraph pg) {
     var validNodesᴷ = new stackAppend<ж<policyGraphNode>>(moves: true);
 
     slice<ж<policyGraphNode>> validNodes = default;
@@ -1205,7 +1208,7 @@ internal static slice<ж<policyGraphNode>> validPolicyNodes(this ref policyGraph
                 continue;
             }
 
-            if (builtin.len(n.parents) == 1) {
+            if (len(n.parents) == 1) {
                 foreach (var (p, _) in n.parents) {
                     if (p.validPolicy.Equal(anyPolicyOID)) {
                         validNodes = append(validNodesᴷ, validNodes, n);
@@ -1214,14 +1217,14 @@ internal static slice<ж<policyGraphNode>> validPolicyNodes(this ref policyGraph
             }
         }
     }
-    validNodes = move2heap(validNodesᴷ, validNodes);
+    validNodes = builtin.move2heap(validNodesᴷ, validNodes);
     return validNodes;
 }
 
-internal static void prune(this ref policyGraph pg) {
+internal static void prune⁔(/*this*/ ref policyGraph pg) {
     for (nint i = pg.depth - 1; i > 0; i--) {
         foreach (var (_, n) in pg.strata[i]) {
-            if (builtin.len(n.children) == 0) {
+            if (len(n.children) == 0) {
                 foreach (var (p, _) in n.parents) {
                     delete(p.children, n);
                 }
@@ -1231,11 +1234,11 @@ internal static void prune(this ref policyGraph pg) {
     }
 }
 
-internal static void incrDepth(this ref policyGraph pg) {
+internal static void incrDepth⁔(/*this*/ ref policyGraph pg) {
     pg.parentIndex = new map<@string, slice<ж<policyGraphNode>>>{};
     foreach (var (_, n) in pg.strata[pg.depth]) {
         foreach (var (_, e) in range(n.expectedPolicySet)) {
-            pg.parentIndex[((@string)e.der)] = append(pg.parentIndex[tmpstring(e.der)], n);
+            pg.parentIndex[((@string)e.der)] = append(pg.parentIndex[builtin.tmpstring(e.der)], n);
         }
     }
 
@@ -1256,12 +1259,12 @@ internal static bool policiesValid(slice<ж<Certificate>> chain, VerifyOptions o
     //	* 6.1.4 (b)
     //	* 6.1.5 (g)
 
-    if (builtin.len(chain) == 1) {
+    if (len(chain) == 1) {
         return true;
     }
 
     // n is the length of the chain minus the trust anchor
-    nint n = builtin.len(chain) - 1;
+    nint n = len(chain) - 1;
 
     var pg = newPolicyGraph();
     nint inhibitAnyPolicy = default;
@@ -1283,7 +1286,7 @@ internal static bool policiesValid(slice<ж<Certificate>> chain, VerifyOptions o
     }
     // If the user does not pass any policies, we consider
     // that equivalent to passing anyPolicyOID.
-    if (builtin.len(initialUserPolicySet) == 0) {
+    if (len(initialUserPolicySet) == 0) {
         initialUserPolicySet[((@string)anyPolicyOID.der)] = true;
     }
 
@@ -1293,7 +1296,7 @@ internal static bool policiesValid(slice<ж<Certificate>> chain, VerifyOptions o
         var isSelfSigned = bytes.Equal(cert.RawIssuer, cert.RawSubject);
 
         // 6.1.3 (e) -- as updated by RFC 9618
-        if (builtin.len(cert.Policies) == 0) {
+        if (len(cert.Policies) == 0) {
             pg = default;
         }
 
@@ -1317,13 +1320,13 @@ internal static bool policiesValid(slice<ж<Certificate>> chain, VerifyOptions o
 
                 // 6.1.3 (d) (1) (i) -- as updated by RFC 9618
                 var parents = pg.parentsWithExpected(policy);
-                if (builtin.len(parents) == 0) {
+                if (len(parents) == 0) {
                     // 6.1.3 (d) (1) (ii) -- as updated by RFC 9618
                     var anyParent = pg.parentWithAnyPolicy(); if (anyParent != nil) {
                         parents = [anyParent];
                     }
                 }
-                if (builtin.len(parents) > 0) {
+                if (len(parents) > 0) {
                     pg.insert(newPolicyGraphNode(policy, parents));
                 }
             }
@@ -1333,19 +1336,27 @@ internal static bool policiesValid(slice<ж<Certificate>> chain, VerifyOptions o
             // In the specification chains go from the trust anchor to the leaf, whereas our
             // chains go from the leaf to the trust anchor, so our i's our inverted. Our
             // check here matches the check "i < n" in the specification.
-            if (policies[tmpstring(anyPolicyOID.der)] && (inhibitAnyPolicy > 0 || (n - i < n && isSelfSigned))) {
+            if (policies[builtin.tmpstring(anyPolicyOID.der)] && (inhibitAnyPolicy > 0 || (n - i < n && isSelfSigned))) {
                 var missing = new map<@string, slice<ж<policyGraphNode>>>{};
                 var leaves = pg.leaves();
-                foreach (var p in range<ж<policyGraphNode>>(pg.parents().Invoke)) {
+                // for p := range pg.parents()
+                var seqᴛ1 = pg.parents();
+                var rangeᴛ1 = new golib.RangeFuncState();
+                var leavesʗ1 = leaves;
+                var missingʗ1 = missing;
+                seqᴛ1([GoFunc("policiesValid-range1")] (ж<policyGraphNode> p) => {
+                    rangeᴛ1.Enter();
                     foreach (var (_, expected) in range(p.expectedPolicySet)) {
-                        if (leaves[tmpstring(expected.der)] == nil) {
-                            missing[((@string)expected.der)] = append(missing[tmpstring(expected.der)], p);
+                        if (leavesʗ1[builtin.tmpstring(expected.der)] == nil) {
+                            missingʗ1[((@string)expected.der)] = append(missingʗ1[builtin.tmpstring(expected.der)], p);
                         }
                     }
-                }
+                    return rangeᴛ1.Continue();
+                });
+                rangeᴛ1.Exit();
 
                 foreach (var (oidStr, parents) in missing) {
-                    pg.insert(newPolicyGraphNode(new ΔOID(der: slice<byte>(oidStr)), parents));
+                    pg.insert(newPolicyGraphNode(new OID(der: slice<byte>(oidStr)), parents));
                 }
             }
 
@@ -1354,9 +1365,9 @@ internal static bool policiesValid(slice<ж<Certificate>> chain, VerifyOptions o
 
             if (i != 0) {
                 // 6.1.4 (b) -- as updated by RFC 9618
-                if (builtin.len(cert.PolicyMappings) > 0) {
+                if (len(cert.PolicyMappings) > 0) {
                     // collect map of issuer -> []subject
-                    var mappings = new map<@string, slice<ΔOID>>{};
+                    var mappings = new map<@string, slice<OID>>{};
 
                     foreach (var (_, mapping) in range(cert.PolicyMappings)) {
                         if (policyMapping > 0) {
@@ -1364,7 +1375,7 @@ internal static bool policiesValid(slice<ж<Certificate>> chain, VerifyOptions o
                                 // Invalid mapping
                                 return false;
                             }
-                            mappings[((@string)mapping.IssuerDomainPolicy.der)] = append(mappings[tmpstring(mapping.IssuerDomainPolicy.der)], mapping.SubjectDomainPolicy);
+                            mappings[((@string)mapping.IssuerDomainPolicy.der)] = append(mappings[builtin.tmpstring(mapping.IssuerDomainPolicy.der)], mapping.SubjectDomainPolicy);
                         } else {
                             // 6.1.4 (b) (3) (i) -- as updated by RFC 9618
                             pg.deleteLeaf(mapping.IssuerDomainPolicy);
@@ -1376,11 +1387,11 @@ internal static bool policiesValid(slice<ж<Certificate>> chain, VerifyOptions o
 
                     foreach (var (issuerStr, subjectPolicies) in mappings) {
                         // 6.1.4 (b) (1) -- as updated by RFC 9618
-                        var matching = pg.leafWithPolicy(new ΔOID(der: slice<byte>(issuerStr))); if (matching != nil) {
+                        var matching = pg.leafWithPolicy(new OID(der: slice<byte>(issuerStr))); if (matching != nil) {
                             matching.expectedPolicySet = subjectPolicies;
                         } else if (pg.leafWithPolicy(anyPolicyOID) is var matchingΔ1 && matchingΔ1 != nil) {
                             // 6.1.4 (b) (2) -- as updated by RFC 9618
-                            var nΔ1 = newPolicyGraphNode(new ΔOID(der: slice<byte>(issuerStr)), [matchingΔ1]);
+                            var nΔ1 = newPolicyGraphNode(new OID(der: slice<byte>(issuerStr)), [matchingΔ1]);
                             nΔ1.expectedPolicySet = subjectPolicies;
                             pg.insert(nΔ1);
                         }
@@ -1446,7 +1457,7 @@ internal static bool policiesValid(slice<ж<Certificate>> chain, VerifyOptions o
     // 6.1.5 (g) (5) -- as updated by RFC 9618
     var userConstrainedPolicySet = maps.Clone<map<@string, bool>, @string, bool>(authorityConstrainedPolicySet);
     // 6.1.5 (g) (6) -- as updated by RFC 9618
-    if (builtin.len(initialUserPolicySet) != 1 || !initialUserPolicySet[tmpstring(anyPolicyOID.der)]) {
+    if (len(initialUserPolicySet) != 1 || !initialUserPolicySet[builtin.tmpstring(anyPolicyOID.der)]) {
         // 6.1.5 (g) (6) (i) -- as updated by RFC 9618
         foreach (var (p, _) in userConstrainedPolicySet) {
             if (!initialUserPolicySet[p]) {
@@ -1454,14 +1465,14 @@ internal static bool policiesValid(slice<ж<Certificate>> chain, VerifyOptions o
             }
         }
         // 6.1.5 (g) (6) (ii) -- as updated by RFC 9618
-        if (authorityConstrainedPolicySet[tmpstring(anyPolicyOID.der)]) {
+        if (authorityConstrainedPolicySet[builtin.tmpstring(anyPolicyOID.der)]) {
             foreach (var (policy, _) in initialUserPolicySet) {
                 userConstrainedPolicySet[policy] = true;
             }
         }
     }
 
-    if (explicitPolicy == 0 && builtin.len(userConstrainedPolicySet) == 0) {
+    if (explicitPolicy == 0 && len(userConstrainedPolicySet) == 0) {
         return false;
     }
 

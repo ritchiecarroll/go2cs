@@ -5,7 +5,7 @@ namespace go.crypto.@internal.fips140;
 
 using bytes = bytes_package;
 using fips140 = go.crypto.@internal.fips140_package;
-// blank import: go.crypto.@internal.fips140.check_package (side effects only; no using emitted — a `using _` alias hijacks C# discards)
+// import _ "crypto/internal/fips140/check" (init forced in ImportInitializers)
 using sha512 = go.crypto.@internal.fips140.sha512_package;
 using errors = errors_package;
 using sync = sync_package;
@@ -19,7 +19,7 @@ partial class ecdsa_package {
 internal static ж<PrivateKey> testPrivateKey() {
     // https://www.rfc-editor.org/rfc/rfc9500.html#section-2.3
     return Ꮡ(new PrivateKey(
-        pub: new ΔPublicKey(
+        pub: new PublicKey(
             curve: p256,
             q: [
                 0x04,
@@ -61,9 +61,11 @@ private static readonly @string ecdsaPctˢᵇ = "ECDSA PCT"u8;
 internal static void fipsPCT<P>(ж<Curve<P>> c, ж<PrivateKey> k)
     where P : Point<P>
 {
-    fips140.PCT(ecdsaPctˢ, () => {
+    fips140.PCT(ecdsaPctˢ, [GoFunc("fipsPCT[...].func1")] () => {
         var hash = testHash();
-        var drbg = newDRBG<hash.Hash>(widen<ж<sha512.Digest>, hash.Hash>(sha512.New, elemᴛ0 => new sha512_DigestжHash(elemᴛ0)), k.Value.d, bits2octets<P256PointжPoint>(ref (P256()).DerefOrNull(), hash), default);
+        var evalᴛ1 = P256();
+        var evalᴛ2 = bits2octets<P256PointжPoint>(ref (evalᴛ1).DerefOrNull(), hash);
+        var drbg = newDRBG<hash.Hash>(builtin.widen<ж<sha512.Digest>, hash.Hash>(sha512.New, elemᴛ0 => new sha512_DigestжHash(elemᴛ0)), k.Value.d, evalᴛ2, default);
         var (sig, err) = sign(ref (c).DerefOrNull(), ref (k).DerefOrNull(), drbg, hash);
         if (err != nil) {
             return err;
@@ -73,8 +75,8 @@ internal static void fipsPCT<P>(ж<Curve<P>> c, ж<PrivateKey> k)
 }
 
 internal static Action fipsSelfTest;
-internal static void initᴛfipsSelfTest() { fipsSelfTest = sync.OnceFunc(() => {
-    fips140.CAST("ECDSA P-256 SHA2-512 sign and verify", error () => {
+internal static void initᴛfipsSelfTest() { fipsSelfTest = sync.OnceFunc([GoFunc("init.func5")] () => {
+    fips140.CAST("ECDSA P-256 SHA2-512 sign and verify", [GoFunc("init.func5.1")] error () => {
         var k = testPrivateKey();
         var Z = slice<byte>([
             0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07, 0x08,
@@ -98,7 +100,7 @@ internal static void initᴛfipsSelfTest() { fipsSelfTest = sync.OnceFunc(() => 
             0x8a, 0x60, 0xae, 0x52, 0x31, 0xe4, 0x2e, 0x4e
         ]
         ));
-        var drbg = newDRBG<hash.Hash>(widen<ж<sha512.Digest>, hash.Hash>(sha512.New, elemᴛ0 => new sha512_DigestжHash(elemᴛ0)), Z, default, (plainPersonalizationString)persStr);
+        var drbg = newDRBG<hash.Hash>(builtin.widen<ж<sha512.Digest>, hash.Hash>(sha512.New, elemᴛ0 => new sha512_DigestжHash(elemᴛ0)), Z, default, (plainPersonalizationString)persStr);
         var (got, err) = sign<P256PointжPoint>(ref (P256()).DerefOrNull(), ref (k).DerefOrNull(), drbg, hash);
         if (err != nil) {
             return err;
@@ -114,8 +116,8 @@ internal static void initᴛfipsSelfTest() { fipsSelfTest = sync.OnceFunc(() => 
 }); }
 
 internal static Action fipsSelfTestDeterministic;
-internal static void initᴛfipsSelfTestDeterministic() { fipsSelfTestDeterministic = sync.OnceFunc(() => {
-    fips140.CAST("DetECDSA P-256 SHA2-512 sign", error () => {
+internal static void initᴛfipsSelfTestDeterministic() { fipsSelfTestDeterministic = sync.OnceFunc([GoFunc("init.func6")] () => {
+    fips140.CAST("DetECDSA P-256 SHA2-512 sign", [GoFunc("init.func6.1")] error () => {
         var k = testPrivateKey();
         var hash = testHash();
         var want = Ꮡ(new Signature(
@@ -131,7 +133,9 @@ internal static void initᴛfipsSelfTestDeterministic() { fipsSelfTestDeterminis
             0xb9, 0xfa, 0x0f, 0xbd, 0x3b, 0x9b, 0xc2, 0xfe
         ]
         ));
-        var drbg = newDRBG<hash.Hash>(widen<ж<sha512.Digest>, hash.Hash>(sha512.New, elemᴛ0 => new sha512_DigestжHash(elemᴛ0)), k.d, bits2octets<P256PointжPoint>(ref (P256()).DerefOrNull(), hash), default);
+        var evalᴛ3 = P256();
+        var evalᴛ4 = bits2octets<P256PointжPoint>(ref (evalᴛ3).DerefOrNull(), hash);
+        var drbg = newDRBG<hash.Hash>(builtin.widen<ж<sha512.Digest>, hash.Hash>(sha512.New, elemᴛ0 => new sha512_DigestжHash(elemᴛ0)), k.d, evalᴛ4, default);
         var (got, err) = sign<P256PointжPoint>(ref (P256()).DerefOrNull(), ref (k).DerefOrNull(), drbg, hash);
         if (err != nil) {
             return err;

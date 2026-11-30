@@ -6,7 +6,7 @@ using Δsync = sync_package;
 
 partial class main_package {
 
-internal static partial void Main() {
+internal static partial void main() {
     runtime.GOMAXPROCS(1);
 
     fmt.Println("before goroutine panic");
@@ -14,7 +14,7 @@ internal static partial void Main() {
     ref var wg = ref heap(new Δsync.WaitGroup(), out var Ꮡwg);
     Ꮡwg.Add(1);
 
-    goǃ(() => {
+    goǃ([GoFunc("main.func1")] () => {
         GoFrame ᒐ = default;
         try {
             defer(Ꮡwg.Done, ref ᒐ);

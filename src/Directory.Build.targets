@@ -26,4 +26,74 @@
   -->
   <Import Project="$(MSBuildThisFileDirectory)core/golib/buildTransitive/go.lib.pack.targets"
           Condition="'$(GoLibPackTargetsImported)' != 'true' and Exists('$(MSBuildThisFileDirectory)core/golib/buildTransitive/go.lib.pack.targets')" />
+
+  <!--
+    M:N scheduler, experimental and opt-in (GoTwins=true to build, GO2CS_MN=1 to run); inert otherwise.
+    GoTwins=true switches go2cs-gen's TwinGenerator on for a project; GoTwinsGo=false stops a go statement from
+    making its function a twin; GoTwinsRefuse names a file of path|line|id rows the generator refuses by. An
+    executable built with twins starts at the generated go.GoTwinEntry, which runs main's twin. GoTwinsFor is
+    the way to switch twins on from the command line: a list of project names, since a GoTwins given there is a
+    global property and would reach every referenced package. GoTwinsIface (hidden or default) picks the
+    interface twin shape and GoTwinsIfaceAll=true twins every interface member; from the command line they are
+    given as GoTwinsForIface and GoTwinsForIfaceAll, which reach only the projects GoTwinsFor names. GoAotFor
+    publishes the named projects with Native AOT: a PublishAot on the command line reaches the netstandard2.0
+    generator project and fails it. GoTwinsSiblings (B4) picks how the twin generator sees its siblings' output:
+    unset runs them a second time in a nested driver, memo reads what they wrote and nests the late ones, last
+    does the twin work under ZTwinGenerator, after every sibling, and runs nothing twice. GoTwinsTiming=true
+    adds the generator's stopwatch to its report. Both are read from the environment as well. GoTwinsPairs=false
+    (M:N, N3) switches off the func-value pairs and the pair test, the A/B control for the D3 core;
+    GoTwinsCallerRule=false switches off N3's caller rule alone (the pair core kept), the rule's own A/B control.
+    GoTwinsIfaceUnmark (M:N, stage (c)) names interface members, Namespace.Type.Member separated by ',', that
+    carry no park mark: no twin slot, so every caller calls them plain. Given on the command line it reaches every
+    project, which is the point: a mark is read across assemblies.
+    N2 (M:N, the box twin): GoTwinsBoxRecv=false keeps every by-ref receiver refused (the cut's A/B control);
+    GoTwinsBoxForwarders=false keeps interface forwarders to box twins sync (their own arm); GoTwinsBoxCopy=true makes a
+    box twin COPY its receiver, wrong on purpose: the aliasing probe's negative control only.
+    byref-param (M:N, DESIGN-mn-box-twin.md 12.1): GoTwinsBoxParam=false keeps every ref-lowered pointer
+    parameter refused (its A/B control); GoTwinsBoxArgCopy=true makes each call hand a COPY of its box, wrong on purpose:
+    the probe's call-site negative control only.
+    7a (M:N, DESIGN-mn-twin-set.md 12.1, O2): a package built with twins carries the whole twin set, built one way. Every
+    switch above that changes what is generated (all but GoTwins, GoTwinsFor, GoTwinsSiblings and GoTwinsTiming) is refused
+    (GO2CS0018) unless GoTwinsArm=true marks the build as a prototype arm. Unset, the interface shape is hidden for every
+    member. GoTwinsGuardDrop is the guard's test seam (GO2CS0017): it drops the named functions' forwarders.
+    N1 (M:N, DESIGN-mn-nopark.md): GoTwinsWeak names weak members of THIS assembly, Namespace.Type.Member separated by
+    ';' (only: a generic key such as Pair<K, V> holds a comma): each one's twin parks and carries [GoParkWeak], and a
+    call to it never makes its caller a twin. GoTwinsCut names cut sites, Namespace.Type.Caller->Namespace.Type.Callee
+    pairs: that call is never a park. An interface callee is named by the interface that DECLARES the method
+    (go.io_package.RuneReader.ReadRune, not RuneScanner). Neither changes the twin set's population, so neither is
+    refused; an entry that does nothing is GO2CS0019.
+  -->
+  <PropertyGroup Condition="'$(GoAotFor)' != '' and $([System.String]::Copy(';$(GoAotFor);').Contains(';$(MSBuildProjectName);'))">
+    <PublishAot>true</PublishAot>
+    <PublishReadyToRun>false</PublishReadyToRun>
+    <SelfContained>true</SelfContained>
+  </PropertyGroup>
+  <!--
+    The consumer half of the twin switch (GoTwinsFor and its mapping, the properties go2cs-gen reads that a consumer
+    may set, and the GoTwinEntry startup rule) is golib's own, core/golib/buildTransitive/go.lib.twins.targets, so a
+    program converted OUTSIDE this tree gets it too (go.lib.targets for NuGet consumers, the -recurse output root's
+    Directory.Build.targets for local references). Until 2026-11-25 it lived only here, and a program converted
+    anywhere else built without twins and said nothing (R, COORD 20261125T182108Z). What follows is the repository's
+    half: the prototype arms, which only go2cs's own measurements set.
+  -->
+  <Import Project="$(MSBuildThisFileDirectory)core/golib/buildTransitive/go.lib.twins.targets"
+          Condition="'$(GoLibTwinsTargetsImported)' != 'true' and Exists('$(MSBuildThisFileDirectory)core/golib/buildTransitive/go.lib.twins.targets')" />
+  <ItemGroup>
+    <CompilerVisibleProperty Include="GoTwinsGo" />
+    <CompilerVisibleProperty Include="GoTwinsPairs" />
+    <CompilerVisibleProperty Include="GoTwinsCallerRule" />
+    <CompilerVisibleProperty Include="GoTwinsIfaceUnmark" />
+    <CompilerVisibleProperty Include="GoTwinsBoxRecv" />
+    <CompilerVisibleProperty Include="GoTwinsBoxForwarders" />
+    <CompilerVisibleProperty Include="GoTwinsBoxCopy" />
+    <CompilerVisibleProperty Include="GoTwinsBoxParam" />
+    <CompilerVisibleProperty Include="GoTwinsBoxArgCopy" />
+    <CompilerVisibleProperty Include="GoTwinsArm" />
+    <CompilerVisibleProperty Include="GoTwinsGuardDrop" />
+    <CompilerVisibleProperty Include="GoTwinsForwarders" />
+    <CompilerVisibleProperty Include="GoTwinsGuardWarn" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(GoTwinsRefuse)' != ''">
+    <AdditionalFiles Include="$(GoTwinsRefuse)" />
+  </ItemGroup>
 </Project>

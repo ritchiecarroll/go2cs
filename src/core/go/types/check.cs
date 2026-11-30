@@ -17,12 +17,12 @@ using global::go.@internal;
 using global::go.go;
 using global::go.sync;
 using io = io_package;
-using ꓸꓸꓸany = Span<any>;
+using ꓸꓸꓸany = variadic<any>;
 
 partial class types_package {
 
 // nopos, noposn indicate an unknown position
-internal static tokenꓸPos nopos;
+internal static token.Pos nopos;
 internal static atPos noposn = ((atPos)nopos);
 
 // debugging/development support
@@ -80,17 +80,17 @@ partial struct exprInfo {
 // type-checked.
 partial struct environment {
     internal ж<declInfo> decl;                   // package-level declaration whose init expression/function body is checked
-    internal ж<ΔScope> scope;                    // top-most scope for lookups
+    internal ж<Scope> scope;                     // top-most scope for lookups
     internal goVersion version;                  // current accepted language version; changes across files
     internal constant.Value iota;                // value of iota in a constant declaration; nil otherwise
     internal positioner errpos;                  // if set, identifier position of a constant with inherited initializer
     internal bool inTParamList;                  // set if inside a type parameter list
-    internal ж<ΔSignature> sig;                  // function signature if inside a function; nil otherwise
+    internal ж<Signature> sig;                   // function signature if inside a function; nil otherwise
     internal map<ж<ast.CallExpr>, bool> isPanic; // set of panic call expressions (used for termination check)
     internal bool hasLabel;                      // set if a function makes use of labels (only ~1% of functions); unused outside functions
     internal bool hasCallOrRecv;                 // set if an expression contains a function call or channel receive operation
     // go/types only
-    internal tokenꓸPos exprPos; // if valid, identifiers are looked up as if at position pos (used by CheckExpr, Eval)
+    internal token.Pos exprPos; // if valid, identifiers are looked up as if at position pos (used by CheckExpr, Eval)
 }
 
 // lookupScope looks up name in the current environment and if an object
@@ -101,7 +101,7 @@ partial struct environment {
 // object was inserted into the scope and already had a parent at that
 // time (see Scope.Insert). This can only happen for dot-imported objects
 // whose parent is the scope of the package that exported them.
-internal static (ж<ΔScope>, Object) lookupScope(this ref environment env, @string name) {
+internal static (ж<Scope>, Object) lookupScope⁔(/*this*/ ref environment env, @string name) {
     for (var s = env.scope; s != nil; s = s.parent) {
         var obj = s.Lookup(name); if (obj != nil && (!env.exprPos.IsValid() || cmpPos(obj.scopePos(), env.exprPos) <= 0)) {
             return (s, obj);
@@ -111,7 +111,7 @@ internal static (ж<ΔScope>, Object) lookupScope(this ref environment env, @str
 }
 
 // lookup is like lookupScope but it only returns the object (or nil).
-internal static Object lookup(this ref environment env, @string name) {
+internal static Object lookup⁔(/*this*/ ref environment env, @string name) {
     var (_, obj) = env.lookupScope(name);
     return obj;
 }
@@ -128,7 +128,7 @@ partial struct importKey {
 
 // A dotImportKey describes a dot-imported object in the given scope.
 partial struct dotImportKey {
-    internal ж<ΔScope> scope;
+    internal ж<Scope> scope;
     internal @string name;
 }
 
@@ -141,7 +141,7 @@ partial struct action {
 
 // If debug is set, describef sets a printf-formatted description for action a.
 // Otherwise, it is a no-op.
-internal static void describef(this ref action a, positioner pos, @string format, params ꓸꓸꓸany argsʗp) {
+internal static void describef⁔(/*this*/ ref action a, positioner pos, @string format, params ꓸꓸꓸany argsʗp) {
     var args = argsʗp.slice();
 
     if (debug) {
@@ -166,7 +166,7 @@ partial struct Checker {
     internal ж<Context> ctxt; // context for de-duplicating instances
     internal ж<token.FileSet> fset;
     internal ж<Package> pkg;
-    /*embed*/ public ж<ΔInfo> Info;
+    /*embed*/ public ж<Info> Info;
     internal uint64 nextID;                     // unique Id for type parameters (first valid Id is 1)
     internal map<Object, ж<declInfo>> objMap;   // maps package-level objects and (non-interface) methods to declaration info
     internal slice<Object> objList;             // source-ordered keys of objMap
@@ -211,7 +211,7 @@ partial struct Checker {
 }
 
 // addDeclDep adds the dependency edge (check.decl -> to) if check.decl exists
-internal static void addDeclDep(this ref Checker check, Object to) {
+internal static void addDeclDep⁔(/*this*/ ref Checker check, Object to) {
     var from = check.decl;
     if (from == nil) {
         return; // not in a package-level init expression
@@ -228,7 +228,7 @@ internal static void addDeclDep(this ref Checker check, Object to) {
 // brokenAlias records that alias doesn't have a determined type yet.
 // It also sets alias.typ to Typ[Invalid].
 // Not used if check.conf._EnableAlias is set.
-internal static void brokenAlias(this ref Checker check, ж<TypeName> Ꮡalias) {
+internal static void brokenAlias⁔(/*this*/ ref Checker check, ж<TypeName> Ꮡalias) {
     ref var alias = ref Ꮡalias.DerefOrNull();
 
     assert(!check.conf._EnableAlias);
@@ -236,11 +236,11 @@ internal static void brokenAlias(this ref Checker check, ж<TypeName> Ꮡalias) 
         check.brokenAliases = new map<ж<TypeName>, bool>();
     }
     check.brokenAliases[Ꮡalias] = true;
-    alias.typ = new BasicжΔType(Typ[Invalid]);
+    alias.typ = new BasicжType(Typ[Invalid]);
 }
 
 // validAlias records that alias has the valid type typ (possibly Typ[Invalid]).
-internal static void validAlias(this ref Checker check, ж<TypeName> Ꮡalias, ΔType typ) {
+internal static void validAlias⁔(/*this*/ ref Checker check, ж<TypeName> Ꮡalias, Type typ) {
     ref var alias = ref Ꮡalias.DerefOrNull();
 
     assert(!check.conf._EnableAlias);
@@ -249,12 +249,12 @@ internal static void validAlias(this ref Checker check, ж<TypeName> Ꮡalias, �
 }
 
 // isBrokenAlias reports whether alias doesn't have a determined type yet.
-internal static bool isBrokenAlias(this ref Checker check, ж<TypeName> alias) {
+internal static bool isBrokenAlias⁔(/*this*/ ref Checker check, ж<TypeName> alias) {
     assert(!check.conf._EnableAlias);
     return check.brokenAliases[alias];
 }
 
-internal static void rememberUntyped(this ref Checker check, ast.Expr e, bool lhs, operandMode mode, ж<Basic> typ, constant.Value val) {
+internal static void rememberUntyped⁔(/*this*/ ref Checker check, ast.Expr e, bool lhs, operandMode mode, ж<Basic> typ, constant.Value val) {
     var m = check.untyped;
     if (m == nil) {
         m = new map<ast.Expr, exprInfo>();
@@ -269,14 +269,14 @@ internal static void rememberUntyped(this ref Checker check, ast.Expr e, bool lh
 // (so that f still sees the scope before any new declarations).
 // later returns the pushed action so one can provide a description
 // via action.describef for debugging, if desired.
-internal static ж<action> later(this ref Checker check, Action f) {
+internal static ж<action> later⁔(/*this*/ ref Checker check, Action f) {
     nint i = len(check.delayed);
     check.delayed = append(check.delayed, new action(version: check.version, f: f));
     return Ꮡ(check.delayed, i);
 }
 
 // push pushes obj onto the object path and records its index in the path index map.
-internal static void push(this ref Checker check, Object obj) {
+internal static void push⁔(/*this*/ ref Checker check, Object obj) {
     if (check.objPathIdx == nil) {
         check.objPathIdx = new map<Object, nint>();
     }
@@ -285,7 +285,7 @@ internal static void push(this ref Checker check, Object obj) {
 }
 
 // pop pops an object from the object path and removes it from the path index map.
-internal static void pop(this ref Checker check) {
+internal static void pop⁔(/*this*/ ref Checker check) {
     nint i = len(check.objPath) - 1;
     var obj = check.objPath[i];
     check.objPath[i] = default; // help the garbage collector
@@ -299,13 +299,13 @@ partial interface cleaner {
 
 // needsCleanup records objects/types that implement the cleanup method
 // which will be called at the end of type-checking.
-internal static void needsCleanup(this ref Checker check, cleaner c) {
+internal static void needsCleanup⁔(/*this*/ ref Checker check, cleaner c) {
     check.cleaners = append(check.cleaners, c);
 }
 
 // NewChecker returns a new [Checker] instance for a given package.
 // [Package] files may be added incrementally via checker.Files.
-public static ж<Checker> NewChecker(ж<Config> Ꮡconf, ж<token.FileSet> fset, ж<Package> pkg, ж<ΔInfo> Ꮡinfo) {
+public static ж<Checker> NewChecker(ж<Config> Ꮡconf, ж<token.FileSet> fset, ж<Package> pkg, ж<Info> Ꮡinfo) {
     ref var conf = ref Ꮡconf.DerefOrNull();
     ref var info = ref Ꮡinfo.DerefOrNull();
 
@@ -316,7 +316,7 @@ public static ж<Checker> NewChecker(ж<Config> Ꮡconf, ж<token.FileSet> fset,
 
     // make sure we have an info struct
     if (Ꮡinfo == nil) {
-        Ꮡinfo = @new<ΔInfo>(); info = ref Ꮡinfo.DerefOrNull();
+        Ꮡinfo = @new<Info>(); info = ref Ꮡinfo.DerefOrNull();
     }
 
     // Note: clients may call NewChecker with the Unsafe package, which is
@@ -347,7 +347,7 @@ private static readonly @string invalidPackageNameˢᵇ = "invalid package name 
 
 // initFiles initializes the files-specific portion of checker.
 // The provided files must all belong to the same package.
-internal static void initFiles(this ж<Checker> Ꮡcheck, slice<ж<ast.File>> files) {
+internal static void initFiles⁔(/*this*/ ж<Checker> Ꮡcheck, slice<ж<ast.File>> files) {
     ref var check = ref Ꮡcheck.DerefOrNull();
 
     // start with a clean slate (check.Files may be called multiple times)
@@ -450,12 +450,12 @@ internal static goVersion versionMax(goVersion a, goVersion b) {
 }
 
 // pushPos pushes pos onto the pos stack.
-internal static void pushPos(this ref Checker check, positioner pos) {
+internal static void pushPos⁔(/*this*/ ref Checker check, positioner pos) {
     check.posStack = append(check.posStack, pos);
 }
 
 // popPos pops from the pos stack.
-internal static void popPos(this ref Checker check) {
+internal static void popPos⁔(/*this*/ ref Checker check) {
     check.posStack = check.posStack.slice(0, len(check.posStack) - 1);
 }
 
@@ -466,7 +466,7 @@ partial struct bailout {
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static readonly object theFollowingPanicˢ = (@string)"The following panic happened checking types near:"u8;
 
-internal static void handleBailout(this ж<Checker> Ꮡcheck, ж<error> Ꮡerr) {
+internal static void handleBailout⁔(/*this*/ ж<Checker> Ꮡcheck, ж<error> Ꮡerr) {
     GoFrame ᒐ = default;
     try {
         var calledByDefer = GoFrame.TakeDeferredCall(); // Go: is this call the deferred one?
@@ -485,9 +485,11 @@ internal static void handleBailout(this ж<Checker> Ꮡcheck, ж<error> Ꮡerr) 
         default: {
             var p = switchᴛ5;
             if (len(check.posStack) > 0) {
-                void doPrint(slice<positioner> ps) {
+                [GoFunc("(*Checker).handleBailout.func1")] void doPrint(slice<positioner> ps) {
                     for (nint i = len(ps) - 1; i >= 0; i--) {
-                        fmt.Fprintf(new os.FileжWriter(os.Stderr), "\t%v\n"u8, Ꮡcheck.Value.fset.Position(ps[i].Pos()));
+                        var evalᴛ1 = ps[i].Pos();
+                        var evalᴛ2 = Ꮡcheck.Value.fset.Position(evalᴛ1);
+                        fmt.Fprintf(new os.FileжWriter(os.Stderr), "\t%v\n"u8, evalᴛ2);
                     }
                 }
 
@@ -512,7 +514,7 @@ internal static void handleBailout(this ж<Checker> Ꮡcheck, ж<error> Ꮡerr) 
 }
 
 // Files checks the provided files as part of the checker's package.
-public static error /*err*/ Files(this ж<Checker> Ꮡcheck, slice<ж<ast.File>> files) {
+internal static error /*err*/ Files⁔(/*this*/ ж<Checker> Ꮡcheck, slice<ж<ast.File>> files) {
     heap<error>(out var Ꮡerr);
     GoFrame ᒐ = default;
     try {
@@ -564,7 +566,7 @@ private static readonly @string recordUntypedˢᵇ = "== recordUntyped =="u8;
 // a side effect, not by returning early, to ensure that well-formed
 // syntax is properly type annotated even in a package containing
 // errors.
-internal static void checkFiles(this ж<Checker> Ꮡcheck, slice<ж<ast.File>> files) {
+internal static void checkFiles⁔(/*this*/ ж<Checker> Ꮡcheck, slice<ж<ast.File>> files) {
     GoFrame ᒐ = default;
     try {
         ref var check = ref Ꮡcheck.DerefOrNull();
@@ -583,7 +585,7 @@ internal static void checkFiles(this ж<Checker> Ꮡcheck, slice<ж<ast.File>> f
             defer(atomic.AddInt32, Ꮡ_aliasAny, (int32)1, ref ᒐ);
         }
 
-        void print(@string msg) {
+        [GoFunc("(*Checker).checkFiles.func1")] void print(@string msg) {
             if (Ꮡcheck.Value.conf._Trace) {
                 fmt.Println();
                 fmt.Println(msg);
@@ -653,7 +655,7 @@ internal static ref readonly @string delayedPˢ => ref delayedPˢᵇ;
 private static readonly @string delayedPˢᵇ = "-- delayed %p"u8;
 
 // processDelayed processes all delayed actions pushed after top.
-internal static void processDelayed(this ж<Checker> Ꮡcheck, nint top) {
+internal static void processDelayed⁔(/*this*/ ж<Checker> Ꮡcheck, nint top) {
     ref var check = ref Ꮡcheck.DerefOrNull();
 
     // If each delayed action pushes a new action, the
@@ -685,7 +687,7 @@ internal static void processDelayed(this ж<Checker> Ꮡcheck, nint top) {
 }
 
 // cleanup runs cleanup for all collected cleaners.
-internal static void cleanup(this ref Checker check) {
+internal static void cleanup⁔(/*this*/ ref Checker check) {
     // Don't use a range clause since Named.cleanup may add more cleaners.
     for (nint i = 0; i < len(check.cleaners); i++) {
         check.cleaners[i].cleanup();
@@ -695,13 +697,13 @@ internal static void cleanup(this ref Checker check) {
 
 // go/types doesn't support recording of types directly in the AST.
 // dummy function to match types2 code.
-internal static void recordTypeAndValueInSyntax(this ref Checker check, ast.Expr x, operandMode mode, ΔType typ, constant.Value val) {
+internal static void recordTypeAndValueInSyntax⁔(/*this*/ ref Checker check, ast.Expr x, operandMode mode, Type typ, constant.Value val) {
     // nothing to do
 }
 
 // go/types doesn't support recording of types directly in the AST.
 // dummy function to match types2 code.
-internal static void recordCommaOkTypesInSyntax(this ref Checker check, ast.Expr x, ΔType t0, ΔType t1) {
+internal static void recordCommaOkTypesInSyntax⁔(/*this*/ ref Checker check, ast.Expr x, Type t0, Type t1) {
     // nothing to do
 }
 

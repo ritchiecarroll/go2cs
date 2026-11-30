@@ -45,18 +45,18 @@ public static ж<TextHandler> NewTextHandler(io.Writer w, ж<HandlerOptions> Ꮡ
 
 // Enabled reports whether the handler handles records at the given level.
 // The handler ignores records whose level is lower.
-public static bool Enabled(this ref TextHandler h, context.Context _, ΔLevel level) {
+internal static bool Enabled⁔(/*this*/ ref TextHandler h, context.Context _, Level level) {
     return h.commonHandler.enabled(level);
 }
 
 // WithAttrs returns a new [TextHandler] whose attributes consists
 // of h's attributes followed by attrs.
-public static ΔHandler WithAttrs(this ref TextHandler h, slice<Attr> attrs) {
-    return new TextHandlerжΔHandler(Ꮡ(new TextHandler(commonHandler: h.commonHandler.withAttrs(attrs))));
+internal static Handler WithAttrs⁔(/*this*/ ref TextHandler h, slice<Attr> attrs) {
+    return new TextHandlerжHandler(Ꮡ(new TextHandler(commonHandler: h.commonHandler.withAttrs(attrs))));
 }
 
-public static ΔHandler WithGroup(this ref TextHandler h, @string name) {
-    return new TextHandlerжΔHandler(Ꮡ(new TextHandler(commonHandler: h.commonHandler.withGroup(name))));
+internal static Handler WithGroup⁔(/*this*/ ref TextHandler h, @string name) {
+    return new TextHandlerжHandler(Ꮡ(new TextHandler(commonHandler: h.commonHandler.withGroup(name))));
 }
 
 // Handle formats its argument [Record] as a single line of space-separated
@@ -93,7 +93,7 @@ public static ΔHandler WithGroup(this ref TextHandler h, @string name) {
 //
 // Each call to Handle results in a single serialized call to
 // io.Writer.Write.
-public static error Handle(this ref TextHandler h, context.Context _, Record r) {
+internal static error Handle⁔(/*this*/ ref TextHandler h, context.Context _, Record r) {
     r = r.ΔClone();
 
     return h.commonHandler.handle(r);
@@ -123,14 +123,16 @@ internal static error appendTextValue(ж<handleState> Ꮡs, Value v) {
         }
         var (bs, ok) = byteSlice(v.any); if (ok) {
             // As of Go 1.19, this only allocates for strings longer than 32 bytes.
-            s.buf.WriteString(strconv.Quote((@string)bs));
+            var evalᴛ1 = strconv.Quote((@string)bs);
+            s.buf.WriteString(evalᴛ1);
             return default;
         }
         s.appendString(fmt.Sprintf("%+v"u8, v.Any()));
         break;
     }
     default: {
-        s.buf.ValueSlot = v.append(s.buf.ValueSlot);
+        var evalᴛ2 = v.append(s.buf.ValueSlot);
+        s.buf.ValueSlot = evalᴛ2;
         break;
     }}
     return default;
@@ -145,7 +147,7 @@ internal static (slice<byte>, bool) byteSlice(any a) {
     }
     // Like Printf's %s, we allow both the slice type and the byte element type to be named.
     var t = reflect.TypeOf(a);
-    if (t != nil && t.Kind() == reflect.ΔSlice && t.Elem().Kind() == reflect.Uint8) {
+    if (t != nil && t.Kind() == reflect.Slice && t.Elem().Kind() == reflect.Uint8) {
         return (reflect.ValueOf(a).Bytes(), true);
     }
     return (default, false);

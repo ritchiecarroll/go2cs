@@ -454,7 +454,7 @@ partial interface RowsNextResultSet :
 partial interface RowsColumnTypeScanType :
     Rows
 {
-    reflectꓸType ColumnTypeScanType(nint index);
+    reflect.Type ColumnTypeScanType(nint index);
 }
 
 // RowsColumnTypeDatabaseTypeName may be implemented by [Rows]. It should return the
@@ -517,19 +517,19 @@ partial interface Tx {
 
 // RowsAffected implements [Result] for an INSERT or UPDATE operation
 // which mutates a number of rows.
-partial struct ΔRowsAffected /*num:int64*/;
+partial struct RowsAffected /*num:int64*/;
 
-internal static Result _ᴛ1ʗ = ((ΔRowsAffected)0);
+internal static Result _ᴛ1ʗ = ((RowsAffected)0);
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string lastInsertIdIsNotˢ => ref lastInsertIdIsNotˢᵇ;
 private static readonly @string lastInsertIdIsNotˢᵇ = "LastInsertId is not supported by this driver"u8;
 
-public static (int64, error) LastInsertId(this ΔRowsAffected _) {
+internal static (int64, error) LastInsertId⁔(/*this*/ RowsAffected _) {
     return (0, errors.New(lastInsertIdIsNotˢ));
 }
 
-public static (int64, error) RowsAffected(this ΔRowsAffected v) {
+internal static (int64, error) RowsAffected⁔(/*this*/ RowsAffected v) {
     return ((int64)v, default);
 }
 
@@ -548,7 +548,7 @@ internal static Result _ᴛ2ʗ = new noRows();
 internal static ref readonly @string noLastInsertIdAvailableˢ => ref noLastInsertIdAvailableˢᵇ;
 private static readonly @string noLastInsertIdAvailableˢᵇ = "no LastInsertId available after DDL statement"u8;
 
-public static (int64, error) LastInsertId(this noRows _) {
+internal static (int64, error) LastInsertId⁔(/*this*/ noRows _) {
     return (0, errors.New(noLastInsertIdAvailableˢ));
 }
 
@@ -556,7 +556,7 @@ public static (int64, error) LastInsertId(this noRows _) {
 internal static ref readonly @string noRowsAffectedAvailableˢ => ref noRowsAffectedAvailableˢᵇ;
 private static readonly @string noRowsAffectedAvailableˢᵇ = "no RowsAffected available after DDL statement"u8;
 
-public static (int64, error) RowsAffected(this noRows _) {
+internal static (int64, error) RowsAffected⁔(/*this*/ noRows _) {
     return (0, errors.New(noRowsAffectedAvailableˢ));
 }
 

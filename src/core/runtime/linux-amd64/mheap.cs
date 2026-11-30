@@ -376,7 +376,7 @@ partial struct mSpanStateBox {
 // It is nosplit to match get, below.
 
 //go:nosplit
-internal static void set(this ж<mSpanStateBox> Ꮡb, mSpanState s) {
+internal static void set⁔(/*this*/ ж<mSpanStateBox> Ꮡb, mSpanState s) {
     Ꮡb.Ꮡs.Store((uint8)s);
 }
 
@@ -384,7 +384,7 @@ internal static void set(this ж<mSpanStateBox> Ꮡb, mSpanState s) {
 // which must not be preempted.
 
 //go:nosplit
-internal static mSpanState get(this ж<mSpanStateBox> Ꮡb) {
+internal static mSpanState get⁔(/*this*/ ж<mSpanStateBox> Ꮡb) {
     return (mSpanState)Ꮡb.Ꮡs.Load();
 }
 
@@ -477,11 +477,11 @@ partial struct mspan {
     internal ж<_type> largeType;           // malloc header for large objects.
 }
 
-internal static uintptr @base(this ref mspan s) {
+internal static uintptr base⁔(/*this*/ ref mspan s) {
     return s.startAddr;
 }
 
-internal static (uintptr size, uintptr n, uintptr total) layout(this ref mspan s) {
+internal static (uintptr size, uintptr n, uintptr total) layout⁔(/*this*/ ref mspan s) {
     uintptr size = default;
     uintptr n = default;
     uintptr total = default;
@@ -513,9 +513,9 @@ private static readonly @string runtimeCannotAllocateˢᵇ = "runtime: cannot al
 // The heap lock must be held.
 //
 //go:nowritebarrierrec
-internal static void recordspan(@unsafe.Pointer vh, @unsafe.Pointer Δp) {
-    var h = (ж<mheap>)(uintptr)(vh);
-    var s = (ж<mspan>)(uintptr)(Δp);
+internal static void recordspan(@unsafe.Pointer vh, @unsafe.Pointer p) {
+    var h = @unsafe.Pointer.To<mheap>(vh);
+    var s = @unsafe.Pointer.To<mspan>(p);
 
     assertLockHeld(h.Ꮡlock);
 
@@ -525,8 +525,8 @@ internal static void recordspan(@unsafe.Pointer vh, @unsafe.Pointer Δp) {
             n = cap(h.allspans) * 3 / 2;
         }
         ref var @new = ref heap<slice<ж<mspan>>>(out var Ꮡnew);
-        var sp = Ꮡnew.Reinterpret<slice<ж<mspan>>, Δsliceᴛ>();
-        sp.Δarray = (uintptr)sysAlloc((uintptr)n * (uintptr)goarch.PtrSize, Ꮡmemstats.Ꮡother_sys, allspansArrayˢ);
+        var sp = Ꮡnew.Reinterpret<slice<ж<mspan>>, Δslice>();
+        sp.Δarray = sysAlloc((uintptr)n * (uintptr)goarch.PtrSize, Ꮡmemstats.Ꮡother_sys, allspansArrayˢ);
         if (sp.Δarray == nil) {
             @throw(runtimeCannotAllocateˢ);
         }
@@ -561,12 +561,12 @@ internal static spanClass makeSpanClass(uint8 sizeclass, bool noscan) {
 }
 
 //go:nosplit
-internal static int8 sizeclass(this spanClass sc) {
+internal static int8 sizeclass⁔(/*this*/ spanClass sc) {
     return (int8)(sc >> 1);
 }
 
 //go:nosplit
-internal static bool noscan(this spanClass sc) {
+internal static bool noscan⁔(/*this*/ spanClass sc) {
     return (spanClass)(sc & 1) != 0;
 }
 
@@ -582,8 +582,8 @@ internal static bool noscan(this spanClass sc) {
 // nosplit functions.
 //
 //go:nosplit
-internal static arenaIdx arenaIndex(uintptr Δp) {
-    return (arenaIdx)(nuint)((Δp - (uintptr)arenaBaseOffset) / (uintptr)heapArenaBytes);
+internal static arenaIdx arenaIndex(uintptr p) {
+    return (arenaIdx)(nuint)((p - (uintptr)arenaBaseOffset) / (uintptr)heapArenaBytes);
 }
 
 // arenaBase returns the low address of the region covered by heap
@@ -600,7 +600,7 @@ partial struct arenaIdx /*num:nuint*/;
 // functions.
 //
 //go:nosplit
-internal static nuint l1(this arenaIdx i) {
+internal static nuint l1⁔(/*this*/ arenaIdx i) {
     if (arenaL1Bits == 0) {
         // Let the compiler optimize this away if there's no
         // L1 map.
@@ -616,7 +616,7 @@ internal static nuint l1(this arenaIdx i) {
 // functions.
 //
 //go:nosplit
-internal static nuint l2(this arenaIdx i) {
+internal static nuint l2⁔(/*this*/ arenaIdx i) {
     if (arenaL1Bits == 0) {
         return (nuint)i;
     } else {
@@ -661,9 +661,11 @@ internal static bool inHeapOrStack(uintptr b) {
 // Must be nosplit because it has callers that are nosplit.
 //
 //go:nosplit
-internal static ж<mspan> spanOfUnchecked(uintptr Δp) {
-    arenaIdx ai = arenaIndex(Δp);
-    return mheap_.arenas[ai.l1()].Value[ai.l2()].spans[(Δp / (uintptr)pageSize) % (uintptr)pagesPerArena];
+internal static ж<mspan> spanOfUnchecked(uintptr p) {
+    arenaIdx ai = arenaIndex(p);
+    var evalᴛ1 = ai.l1();
+    var evalᴛ2 = ai.l2();
+    return mheap_.arenas[evalᴛ1].Value[evalᴛ2].spans[(p / (uintptr)pageSize) % (uintptr)pagesPerArena];
 }
 
 // spanOfHeap is like spanOf, but returns nil if p does not point to a
@@ -672,14 +674,14 @@ internal static ж<mspan> spanOfUnchecked(uintptr Δp) {
 // Must be nosplit because it has callers that are nosplit.
 //
 //go:nosplit
-internal static ж<mspan> spanOfHeap(uintptr Δp) {
-    var s = spanOf(Δp);
+internal static ж<mspan> spanOfHeap(uintptr p) {
+    var s = spanOf(p);
     // s is nil if it's never been allocated. Otherwise, we check
     // its state first because we don't trust this pointer, so we
     // have to synchronize with span initialization. Then, it's
     // still possible we picked up a stale span pointer, so we
     // have to check the span's bounds.
-    if (s == nil || s.Ꮡstate.get() != mSpanInUse || Δp < s.@base() || Δp >= s.limit) {
+    if (s == nil || s.Ꮡstate.get() != mSpanInUse || p < s.@base() || p >= s.limit) {
         return default;
     }
     return s;
@@ -687,21 +689,23 @@ internal static ж<mspan> spanOfHeap(uintptr Δp) {
 
 // pageIndexOf returns the arena, page index, and page mask for pointer p.
 // The caller must ensure p is in the heap.
-internal static (ж<heapArena> arena, uintptr pageIdx, uint8 pageMask) pageIndexOf(uintptr Δp) {
+internal static (ж<heapArena> arena, uintptr pageIdx, uint8 pageMask) pageIndexOf(uintptr p) {
     ж<heapArena> arena = default;
     uintptr pageIdx = default;
     uint8 pageMask = default;
 
-    arenaIdx ai = arenaIndex(Δp);
-    arena = mheap_.arenas[ai.l1()].Value[ai.l2()];
-    pageIdx = ((Δp / (uintptr)pageSize) / 8) % (uintptr)len(arena.pageInUse);
-    pageMask = (byte)((byte)(1 << (int)((Δp / (uintptr)pageSize) % 8)));
+    arenaIdx ai = arenaIndex(p);
+    var evalᴛ1 = ai.l1();
+    var evalᴛ2 = ai.l2();
+    arena = mheap_.arenas[evalᴛ1].Value[evalᴛ2];
+    pageIdx = ((p / (uintptr)pageSize) / 8) % (uintptr)len(arena.pageInUse);
+    pageMask = (byte)((byte)(1 << (int)((p / (uintptr)pageSize) % 8)));
     return (arena, pageIdx, pageMask);
 }
 
 // heapArenaOf returns the heap arena for p, if one exists.
-internal static ж<heapArena> heapArenaOf(uintptr Δp) {
-    arenaIdx ri = arenaIndex(Δp);
+internal static ж<heapArena> heapArenaOf(uintptr p) {
+    arenaIdx ri = arenaIndex(p);
     if (arenaL1Bits == 0) {
         // If there's no L1, then ri.l1() can't be out of bounds but ri.l2() can.
         if (ri.l2() >= (nuint)4194304) {
@@ -713,7 +717,8 @@ internal static ж<heapArena> heapArenaOf(uintptr Δp) {
             return default;
         }
     }
-    var l2 = mheap_.arenas[ri.l1()];
+    var evalᴛ1 = ri.l1();
+    var l2 = mheap_.arenas[evalᴛ1];
     if (arenaL1Bits != 0 && l2 == nil) { // Should never happen if there's no L1.
         return default;
     }
@@ -721,11 +726,11 @@ internal static ж<heapArena> heapArenaOf(uintptr Δp) {
 }
 
 // Initialize the heap.
-internal static void init(this ж<mheap> Ꮡh) {
+internal static void init⁔(/*this*/ ж<mheap> Ꮡh) {
     ref var h = ref Ꮡh.DerefOrNull();
 
-    lockInit(ref nonnil(ref h).@lock, lockRankMheap);
-    lockInit(ref nonnil(ref h).speciallock, lockRankMheapSpecial);
+    lockInit(ref builtin.nonnil(ref h).@lock, lockRankMheap);
+    lockInit(ref builtin.nonnil(ref h).speciallock, lockRankMheapSpecial);
 
     h.spanalloc.init(/* unsafe.Sizeof(mspan{}) */ (uintptr)160, recordspan, (uintptr)@unsafe.Pointer.FromRef(ref h), Ꮡmemstats.Ꮡmspan_sys);
     h.spanSPMCAlloc.init(/* unsafe.Sizeof(spanSPMC{}) */ (uintptr)56, default, nil, Ꮡmemstats.ᏑgcMiscSys);
@@ -768,7 +773,7 @@ internal static void init(this ж<mheap> Ꮡh) {
 // reclaim implements the page-reclaimer half of the sweeper.
 //
 // h.lock must NOT be held.
-internal static void reclaim(this ж<mheap> Ꮡh, uintptr npage) {
+internal static void reclaim⁔(/*this*/ ж<mheap> Ꮡh, uintptr npage) {
     ref var h = ref Ꮡh.DerefOrNull();
 
     // TODO(austin): Half of the time spent freeing spans is in
@@ -786,10 +791,10 @@ internal static void reclaim(this ж<mheap> Ꮡh, uintptr npage) {
     // traceGCSweepStart/Done pair on the P.
     var mp = acquirem();
 
-    var Δtrace = traceAcquire();
-    if (Δtrace.ok()) {
-        Δtrace.GCSweepStart();
-        traceRelease(Δtrace);
+    var trace = traceAcquire();
+    if (trace.ok()) {
+        trace.GCSweepStart();
+        traceRelease(trace);
     }
 
     var arenas = h.sweepArenas;
@@ -836,10 +841,10 @@ internal static void reclaim(this ж<mheap> Ꮡh, uintptr npage) {
         unlock(Ꮡh.Ꮡlock);
     }
 
-    Δtrace = traceAcquire();
-    if (Δtrace.ok()) {
-        Δtrace.GCSweepDone();
-        traceRelease(Δtrace);
+    trace = traceAcquire();
+    if (trace.ok()) {
+        trace.GCSweepDone();
+        traceRelease(trace);
     }
     releasem(ref (mp).DerefOrNull());
 }
@@ -850,7 +855,7 @@ internal static void reclaim(this ж<mheap> Ꮡh, uintptr npage) {
 // h.lock must be held and the caller must be non-preemptible. Note: h.lock may be
 // temporarily unlocked and re-locked in order to do sweeping or if tracing is
 // enabled.
-internal static uintptr reclaimChunk(this ж<mheap> Ꮡh, slice<arenaIdx> arenas, uintptr pageIdx, uintptr n) {
+internal static uintptr reclaimChunk⁔(/*this*/ ж<mheap> Ꮡh, slice<arenaIdx> arenas, uintptr pageIdx, uintptr n) {
     ref var h = ref Ꮡh.DerefOrNull();
 
     // The heap lock must be held because this accesses the
@@ -862,13 +867,15 @@ internal static uintptr reclaimChunk(this ж<mheap> Ꮡh, slice<arenaIdx> arenas
 
     var n0 = n;
     uintptr nFreed = default;
-    var sl = ᏑΔsweep.Ꮡactive.begin();
+    var sl = Ꮡsweep.Ꮡactive.begin();
     if (!sl.valid) {
         return 0;
     }
     while (n > 0) {
         arenaIdx ai = arenas[pageIdx / (uintptr)pagesPerArena];
-        var ha = h.arenas[ai.l1()].Value[ai.l2()];
+        var evalᴛ1 = ai.l1();
+        var evalᴛ2 = ai.l2();
+        var ha = h.arenas[evalᴛ1].Value[evalᴛ2];
 
         // Get a chunk of the bitmap to work on.
         nuint arenaPage = (nuint)(pageIdx % (uintptr)pagesPerArena);
@@ -911,13 +918,13 @@ internal static uintptr reclaimChunk(this ж<mheap> Ꮡh, slice<arenaIdx> arenas
         pageIdx += (uintptr)(len(inUse) * 8);
         n -= (uintptr)(len(inUse) * 8);
     }
-    ᏑΔsweep.Ꮡactive.end(sl);
-    var Δtrace = traceAcquire();
-    if (Δtrace.ok()) {
+    Ꮡsweep.Ꮡactive.end(sl);
+    var trace = traceAcquire();
+    if (trace.ok()) {
         unlock(Ꮡh.Ꮡlock);
         // Account for pages scanned but not reclaimed.
-        Δtrace.GCSweepSpan((n0 - nFreed) * (uintptr)pageSize);
-        traceRelease(Δtrace);
+        trace.GCSweepSpan((n0 - nFreed) * (uintptr)pageSize);
+        traceRelease(trace);
         @lock(Ꮡh.Ꮡlock);
     }
 
@@ -934,7 +941,7 @@ internal static spanAllocType spanAllocStack => 1;           // stack span
 internal static spanAllocType spanAllocWorkBuf => 2;         // work buf span
 
 // manual returns true if the span allocation is manually managed.
-internal static bool manual(this spanAllocType s) {
+internal static bool manual⁔(/*this*/ spanAllocType s) {
     return s != spanAllocHeap;
 }
 
@@ -944,12 +951,12 @@ internal static bool manual(this spanAllocType s) {
 //
 // Returns a span that has been fully initialized. span.needzero indicates
 // whether the span has been zeroed. Note that it may not be.
-internal static ж<mspan> alloc(this ж<mheap> Ꮡh, uintptr npages, spanClass spanclass) {
+internal static ж<mspan> alloc⁔(/*this*/ ж<mheap> Ꮡh, uintptr npages, spanClass spanclass) {
     // Don't do any operations that lock the heap on the G stack.
     // It might trigger stack growth, and the stack growth code needs
     // to be able to allocate heap.
     ref var s = ref heap<ж<mspan>>(out var Ꮡs);
-    systemstack(() => {
+    systemstack([GoFunc("(*mheap).alloc.func1")] () => {
         // To prevent excessive heap growth, before allocating n pages
         // we need to sweep and reclaim at least n pages.
         if (!isSweepDone()) {
@@ -981,7 +988,7 @@ private static readonly @string manualSpanAllocationˢᵇ = "manual span allocat
 // existing spanAllocType value and instead declare a new one.
 //
 //go:systemstack
-internal static ж<mspan> allocManual(this ж<mheap> Ꮡh, uintptr npages, spanAllocType typ) {
+internal static ж<mspan> allocManual⁔(/*this*/ ж<mheap> Ꮡh, uintptr npages, spanAllocType typ) {
     if (!typ.manual()) {
         @throw(manualSpanAllocationˢ);
     }
@@ -990,15 +997,19 @@ internal static ж<mspan> allocManual(this ж<mheap> Ꮡh, uintptr npages, spanA
 
 // setSpans modifies the span map so [spanOf(base), spanOf(base+npage*pageSize))
 // is s.
-internal static void setSpans(this ref mheap h, uintptr @base, uintptr npage, ж<mspan> s) {
-    var Δp = @base / (uintptr)pageSize;
+internal static void setSpans⁔(/*this*/ ref mheap h, uintptr @base, uintptr npage, ж<mspan> s) {
+    var p = @base / (uintptr)pageSize;
     arenaIdx ai = arenaIndex(@base);
-    var ha = h.arenas[ai.l1()].Value[ai.l2()];
+    var evalᴛ1 = ai.l1();
+    var evalᴛ2 = ai.l2();
+    var ha = h.arenas[evalᴛ1].Value[evalᴛ2];
     for (var n = (uintptr)0; n < npage; n++) {
-        var i = (Δp + n) % (uintptr)pagesPerArena;
+        var i = (p + n) % (uintptr)pagesPerArena;
         if (i == 0) {
             ai = arenaIndex(@base + n * (uintptr)pageSize);
-            ha = h.arenas[ai.l1()].Value[ai.l2()];
+            var evalᴛ3 = ai.l1();
+            var evalᴛ4 = ai.l2();
+            ha = h.arenas[evalᴛ3].Value[evalᴛ4];
         }
         ha.spans[i] = s;
     }
@@ -1018,12 +1029,14 @@ private static readonly @string potentiallyOverlappingInˢᵇ = "potentially ove
 // critical for future page allocations.
 //
 // There are no locking constraints on this method.
-internal static bool /*needZero*/ allocNeedsZero(this ref mheap h, uintptr @base, uintptr npage) {
+internal static bool /*needZero*/ allocNeedsZero⁔(/*this*/ ref mheap h, uintptr @base, uintptr npage) {
     bool needZero = default;
 
     while (npage > 0) {
         arenaIdx ai = arenaIndex(@base);
-        var ha = h.arenas[ai.l1()].Value[ai.l2()];
+        var evalᴛ1 = ai.l1();
+        var evalᴛ2 = ai.l2();
+        var ha = h.arenas[evalᴛ1].Value[evalᴛ2];
 
         var zeroedBase = atomic.Loaduintptr(ha.ᏑzeroedBase);
         var arenaBase = @base % (uintptr)heapArenaBytes;
@@ -1085,7 +1098,7 @@ internal static bool /*needZero*/ allocNeedsZero(this ref mheap h, uintptr @base
 // may be relaxed if its use is necessary elsewhere.
 //
 //go:systemstack
-internal static ж<mspan> tryAllocMSpan(this ref mheap h) {
+internal static ж<mspan> tryAllocMSpan⁔(/*this*/ ref mheap h) {
     var pp = (~(~getg()).m).p.ptr();
     // If we don't have a p or the cache is empty, we can't do
     // anything here.
@@ -1108,7 +1121,7 @@ internal static ж<mspan> tryAllocMSpan(this ref mheap h) {
 // switch Ps during this function. See tryAllocMSpan for details.
 //
 //go:systemstack
-internal static ж<mspan> allocMSpanLocked(this ж<mheap> Ꮡh) {
+internal static ж<mspan> allocMSpanLocked⁔(/*this*/ ж<mheap> Ꮡh) {
     ref var h = ref Ꮡh.DerefOrNull();
 
     assertLockHeld(Ꮡh.Ꮡlock);
@@ -1116,13 +1129,13 @@ internal static ж<mspan> allocMSpanLocked(this ж<mheap> Ꮡh) {
     var pp = (~(~getg()).m).p.ptr();
     if (pp == nil) {
         // We don't have a p so just do the normal thing.
-        return (ж<mspan>)(uintptr)(h.spanalloc.alloc());
+        return @unsafe.Pointer.To<mspan>(h.spanalloc.alloc());
     }
     // Refill the cache if necessary.
     if ((~pp).mspancache.len == 0) {
         const nint refillCount = /* len(pp.mspancache.buf) / 2 */ 64;
         for (nint i = 0; i < refillCount; i++) {
-            pp.Value.mspancache.buf[i] = (ж<mspan>)(uintptr)(h.spanalloc.alloc());
+            pp.Value.mspancache.buf[i] = @unsafe.Pointer.To<mspan>(h.spanalloc.alloc());
         }
         pp.Value.mspancache.len = refillCount;
     }
@@ -1142,7 +1155,7 @@ internal static ж<mspan> allocMSpanLocked(this ж<mheap> Ꮡh) {
 // switch Ps during this function. See tryAllocMSpan for details.
 //
 //go:systemstack
-internal static void freeMSpanLocked(this ж<mheap> Ꮡh, ж<mspan> s) {
+internal static void freeMSpanLocked⁔(/*this*/ ж<mheap> Ꮡh, ж<mspan> s) {
     ref var h = ref Ꮡh.DerefOrNull();
 
     assertLockHeld(Ꮡh.Ꮡlock);
@@ -1180,7 +1193,7 @@ private static readonly @string grewHeapButNoAdequateˢᵇ = "grew heap, but no 
 // the heap lock and because it must block GC transitions.
 //
 //go:systemstack
-internal static ж<mspan> /*s*/ allocSpan(this ж<mheap> Ꮡh, uintptr npages, spanAllocType typ, spanClass spanclass) {
+internal static ж<mspan> /*s*/ allocSpan⁔(/*this*/ ж<mheap> Ꮡh, uintptr npages, spanAllocType typ, spanClass spanclass) {
     ж<mspan> s = default;
     ref var h = ref Ꮡh.DerefOrNull();
 
@@ -1199,7 +1212,7 @@ internal static ж<mspan> /*s*/ allocSpan(this ж<mheap> Ꮡh, uintptr npages, s
     // it if we need to provide a physical page aligned stack allocation.
     var pp = (~(~gp).m).p.ptr();
     if (!needPhysPageAlign && pp != nil && npages < pageCachePages / 4) {
-        var c = pp.of(runtime_package.Δp.Ꮡpcache);
+        var c = pp.of(p.Ꮡpcache);
 
         // If the cache is empty, refill it.
         if (c.empty()) {
@@ -1300,7 +1313,7 @@ HaveSpan:
             forceScavenge = true;
         }
     }
-    var goal = ᏑΔscavenge.of(runtime_package.Δscavengeᴛ1.ᏑgcPercentGoal).Load(); if (goal != ~(uint64)0 && growth > 0) {
+    var goal = Ꮡscavenge.of(scavengeᴛ1.ᏑgcPercentGoal).Load(); if (goal != ~(uint64)0 && growth > 0) {
         // We just caused a heap growth, so scavenge down what will soon be used.
         // By scavenging inline we deal with the failure to allocate out of
         // memory fragments by scavenging the memory fragments that are least
@@ -1334,19 +1347,19 @@ HaveSpan:
         // Limiter event tracking might be disabled if we end up here
         // while on a mark worker.
         var start = nanotime();
-        var track = pp.of(runtime_package.Δp.ᏑlimiterEvent).start(limiterEventScavengeAssist, start);
+        var track = pp.of(p.ᏑlimiterEvent).start(limiterEventScavengeAssist, start);
 
         // Scavenge, but back out if the limiter turns on.
-        var released = Ꮡh.Ꮡpages.scavenge(bytesToScavenge, () => ᏑgcCPULimiter.limiting(), forceScavenge);
+        var released = Ꮡh.Ꮡpages.scavenge(bytesToScavenge, [GoFunc("(*mheap).allocSpan.func1")] () => ᏑgcCPULimiter.limiting(), forceScavenge);
 
         Ꮡmheap_.Ꮡpages.Ꮡscav.of(pageAlloc_scav.ᏑreleasedEager).Add(released);
 
         // Finish up accounting.
         now = nanotime();
         if (track) {
-            pp.of(runtime_package.Δp.ᏑlimiterEvent).stop(limiterEventScavengeAssist, now);
+            pp.of(p.ᏑlimiterEvent).stop(limiterEventScavengeAssist, now);
         }
-        ᏑΔscavenge.of(runtime_package.Δscavengeᴛ1.ᏑassistTime).Add(now - start);
+        Ꮡscavenge.of(scavengeᴛ1.ᏑassistTime).Add(now - start);
     }
 
     // Initialize the span.
@@ -1390,10 +1403,10 @@ HaveSpan:
 
     // Trace the span alloc.
     if (traceAllocFreeEnabled()) {
-        var Δtrace = traceAcquire();
-        if (Δtrace.ok()) {
-            Δtrace.SpanAlloc(s);
-            traceRelease(Δtrace);
+        var trace = traceAcquire();
+        if (trace.ok()) {
+            trace.SpanAlloc(s);
+            traceRelease(trace);
         }
     }
     return s;
@@ -1401,7 +1414,7 @@ HaveSpan:
 
 // initSpan initializes a blank span s which will represent the range
 // [base, base+npages*pageSize). typ is the type of span being allocated.
-internal static void initSpan(this ж<mheap> Ꮡh, ж<mspan> Ꮡs, spanAllocType typ, spanClass spanclass, uintptr @base, uintptr npages, uintptr scav) {
+internal static void initSpan⁔(/*this*/ ж<mheap> Ꮡh, ж<mspan> Ꮡs, spanAllocType typ, spanClass spanclass, uintptr @base, uintptr npages, uintptr scav) {
     ref var h = ref Ꮡh.DerefOrNull();
     ref var s = ref Ꮡs.DerefOrNull();
 
@@ -1518,7 +1531,7 @@ internal static void initSpan(this ж<mheap> Ꮡh, ж<mspan> Ꮡs, spanAllocType
 // returning how much the heap grew by and whether it worked.
 //
 // h.lock must be held.
-internal static (uintptr, bool) grow(this ж<mheap> Ꮡh, uintptr npage) {
+internal static (uintptr, bool) grow⁔(/*this*/ ж<mheap> Ꮡh, uintptr npage) {
     ref var h = ref Ꮡh.DerefOrNull();
 
     assertLockHeld(Ꮡh.Ꮡlock);
@@ -1633,14 +1646,14 @@ internal static (uintptr, bool) grow(this ж<mheap> Ꮡh, uintptr npage) {
 }
 
 // Free the span back into the heap.
-internal static void freeSpan(this ж<mheap> Ꮡh, ж<mspan> s) {
-    systemstack(() => {
+internal static void freeSpan⁔(/*this*/ ж<mheap> Ꮡh, ж<mspan> s) {
+    systemstack([GoFunc("(*mheap).freeSpan.func1")] () => {
         // Trace the span free.
         if (traceAllocFreeEnabled()) {
-            var Δtrace = traceAcquire();
-            if (Δtrace.ok()) {
-                Δtrace.SpanFree(s);
-                traceRelease(Δtrace);
+            var trace = traceAcquire();
+            if (trace.ok()) {
+                trace.SpanFree(s);
+                traceRelease(trace);
             }
         }
 
@@ -1677,15 +1690,15 @@ internal static void freeSpan(this ж<mheap> Ꮡh, ж<mspan> s) {
 // the heap lock. See mheap for details.
 //
 //go:systemstack
-internal static void freeManual(this ж<mheap> Ꮡh, ж<mspan> Ꮡs, spanAllocType typ) {
+internal static void freeManual⁔(/*this*/ ж<mheap> Ꮡh, ж<mspan> Ꮡs, spanAllocType typ) {
     ref var s = ref Ꮡs.DerefOrNull();
 
     // Trace the span free.
     if (traceAllocFreeEnabled()) {
-        var Δtrace = traceAcquire();
-        if (Δtrace.ok()) {
-            Δtrace.SpanFree(Ꮡs);
-            traceRelease(Δtrace);
+        var trace = traceAcquire();
+        if (trace.ok()) {
+            trace.SpanFree(Ꮡs);
+            traceRelease(trace);
         }
     }
 
@@ -1709,7 +1722,7 @@ private static readonly @string mheapFreeSpanLockedˢ3ᵇ = "mheap.freeSpanLocke
 internal static ref readonly @string mheapFreeSpanLockedˢ4 => ref mheapFreeSpanLockedˢ4ᵇ;
 private static readonly @string mheapFreeSpanLockedˢ4ᵇ = "mheap.freeSpanLocked - invalid span state"u8;
 
-internal static void freeSpanLocked(this ж<mheap> Ꮡh, ж<mspan> Ꮡs, spanAllocType typ) {
+internal static void freeSpanLocked⁔(/*this*/ ж<mheap> Ꮡh, ж<mspan> Ꮡs, spanAllocType typ) {
     ref var h = ref Ꮡh.DerefOrNull();
     ref var s = ref Ꮡs.DerefOrNull();
 
@@ -1727,7 +1740,7 @@ internal static void freeSpanLocked(this ж<mheap> Ꮡh, ж<mspan> Ꮡs, spanAll
             @throw(mheapFreeSpanLockedˢ2);
         }
         if (s.allocCount != 0 || s.sweepgen != h.sweepgen) {
-            print((@string)"mheap.freeSpanLocked - span ", Ꮡs.OrTypedNil(), (@string)" ptr ", (Δhex)(uint64)s.@base(), (@string)" allocCount ", s.allocCount, (@string)" sweepgen ", s.sweepgen, (@string)"/", h.sweepgen, (@string)"\n");
+            print((@string)"mheap.freeSpanLocked - span ", Ꮡs.OrTypedNil(), (@string)" ptr ", (hex)(uint64)s.@base(), (@string)" allocCount ", s.allocCount, (@string)" sweepgen ", s.sweepgen, (@string)"/", h.sweepgen, (@string)"\n");
             @throw(mheapFreeSpanLockedˢ3);
         }
         Ꮡh.ᏑpagesInUse.Add(((uintptr)0 - s.npages));
@@ -1787,7 +1800,7 @@ internal static void freeSpanLocked(this ж<mheap> Ꮡh, ж<mspan> Ꮡs, spanAll
 // Must run on the system stack because it acquires the heap lock.
 //
 //go:systemstack
-internal static void scavengeAll(this ж<mheap> Ꮡh) {
+internal static void scavengeAll⁔(/*this*/ ж<mheap> Ꮡh) {
     // Disallow malloc or panic while holding the heap lock. We do
     // this here because this is a non-mallocgc entry-point to
     // the mheap API.
@@ -1807,13 +1820,13 @@ internal static void scavengeAll(this ж<mheap> Ꮡh) {
 //go:linkname runtime_debug_freeOSMemory runtime/debug.freeOSMemory
 internal static void runtime_debug_freeOSMemory() {
     GC();
-    systemstack(() => {
+    systemstack([GoFunc("runtime_debug_freeOSMemory.func1")] () => {
         Ꮡmheap_.scavengeAll();
     });
 }
 
 // Initialize a new span with the given start and npages.
-internal static void init(this ж<mspan> Ꮡspan, uintptr @base, uintptr npages) {
+internal static void init⁔(/*this*/ ж<mspan> Ꮡspan, uintptr @base, uintptr npages) {
     ref var span = ref Ꮡspan.DerefOrNull();
 
     // span is *not* zeroed.
@@ -1835,10 +1848,10 @@ internal static void init(this ж<mspan> Ꮡspan, uintptr @base, uintptr npages)
     span.gcmarkBits = default;
     span.pinnerBits = default;
     Ꮡspan.Ꮡstate.set(mSpanDead);
-    lockInit(ref nonnil(ref span).speciallock, lockRankMspanSpecial);
+    lockInit(ref builtin.nonnil(ref span).speciallock, lockRankMspanSpecial);
 }
 
-internal static bool inList(this ref mspan span) {
+internal static bool inList⁔(/*this*/ ref mspan span) {
     return span.list != nil;
 }
 
@@ -1850,7 +1863,7 @@ partial struct mSpanList {
 }
 
 // Initialize an empty doubly-linked list.
-internal static void init(this ref mSpanList list) {
+internal static void init⁔(/*this*/ ref mSpanList list) {
     list.first = default;
     list.last = default;
 }
@@ -1859,7 +1872,7 @@ internal static void init(this ref mSpanList list) {
 internal static ref readonly @string mSpanListRemoveˢ => ref mSpanListRemoveˢᵇ;
 private static readonly @string mSpanListRemoveˢᵇ = "mSpanList.remove"u8;
 
-internal static void remove(this ж<mSpanList> Ꮡlist, ж<mspan> Ꮡspan) {
+internal static void remove⁔(/*this*/ ж<mSpanList> Ꮡlist, ж<mspan> Ꮡspan) {
     ref var list = ref Ꮡlist.DerefOrNull();
     ref var span = ref Ꮡspan.DerefOrNull();
 
@@ -1883,7 +1896,7 @@ internal static void remove(this ж<mSpanList> Ꮡlist, ж<mspan> Ꮡspan) {
     span.list = default;
 }
 
-internal static bool isEmpty(this ref mSpanList list) {
+internal static bool isEmpty⁔(/*this*/ ref mSpanList list) {
     return list.first == nil;
 }
 
@@ -1891,7 +1904,7 @@ internal static bool isEmpty(this ref mSpanList list) {
 internal static ref readonly @string mSpanListInsertˢ => ref mSpanListInsertˢᵇ;
 private static readonly @string mSpanListInsertˢᵇ = "mSpanList.insert"u8;
 
-internal static void insert(this ж<mSpanList> Ꮡlist, ж<mspan> Ꮡspan) {
+internal static void insert⁔(/*this*/ ж<mSpanList> Ꮡlist, ж<mspan> Ꮡspan) {
     ref var list = ref Ꮡlist.DerefOrNull();
     ref var span = ref Ꮡspan.DerefOrNull();
 
@@ -1916,7 +1929,7 @@ internal static void insert(this ж<mSpanList> Ꮡlist, ж<mspan> Ꮡspan) {
 internal static ref readonly @string mSpanListInsertBackˢ => ref mSpanListInsertBackˢᵇ;
 private static readonly @string mSpanListInsertBackˢᵇ = "mSpanList.insertBack"u8;
 
-internal static void insertBack(this ж<mSpanList> Ꮡlist, ж<mspan> Ꮡspan) {
+internal static void insertBack⁔(/*this*/ ж<mSpanList> Ꮡlist, ж<mspan> Ꮡspan) {
     ref var list = ref Ꮡlist.DerefOrNull();
     ref var span = ref Ꮡspan.DerefOrNull();
 
@@ -1938,7 +1951,7 @@ internal static void insertBack(this ж<mSpanList> Ꮡlist, ж<mspan> Ꮡspan) {
 
 // takeAll removes all spans from other and inserts them at the front
 // of list.
-internal static void takeAll(this ж<mSpanList> Ꮡlist, ж<mSpanList> Ꮡother) {
+internal static void takeAll⁔(/*this*/ ж<mSpanList> Ꮡlist, ж<mSpanList> Ꮡother) {
     ref var list = ref Ꮡlist.DerefOrNull();
     ref var other = ref Ꮡother.DerefOrNull();
 
@@ -2005,7 +2018,9 @@ internal static void spanHasSpecials(ж<mspan> Ꮡs) {
 
     var arenaPage = (s.@base() / (uintptr)pageSize) % (uintptr)pagesPerArena;
     arenaIdx ai = arenaIndex(s.@base());
-    var ha = mheap_.arenas[ai.l1()].Value[ai.l2()];
+    var evalᴛ1 = ai.l1();
+    var evalᴛ2 = ai.l2();
+    var ha = mheap_.arenas[evalᴛ1].Value[evalᴛ2];
     atomic.Or8(ha.at(heapArena.ᏑpageSpecials, (ulong)(arenaPage / 8)), (uint8)((uint8)1 << (int)(arenaPage % 8)));
 }
 
@@ -2015,7 +2030,9 @@ internal static void spanHasNoSpecials(ж<mspan> Ꮡs) {
 
     var arenaPage = (s.@base() / (uintptr)pageSize) % (uintptr)pagesPerArena;
     arenaIdx ai = arenaIndex(s.@base());
-    var ha = mheap_.arenas[ai.l1()].Value[ai.l2()];
+    var evalᴛ1 = ai.l1();
+    var evalᴛ2 = ai.l2();
+    var ha = mheap_.arenas[evalᴛ1].Value[evalᴛ2];
     atomic.And8(ha.at(heapArena.ᏑpageSpecials, (ulong)(arenaPage / 8)), (uint8)((uint8)(~((uint8)((uint8)1 << (int)(arenaPage % 8))))));
 }
 
@@ -2029,10 +2046,10 @@ private static readonly @string addspecialOnInvalidˢᵇ = "addspecial on invali
 // Returns true if the special was successfully added, false otherwise.
 // (The add will fail only if a record with the same p and s->kind
 // already exists unless force is set to true.)
-internal static bool addspecial(@unsafe.Pointer Δp, ж<special> Ꮡs, bool force) {
+internal static bool addspecial(@unsafe.Pointer p, ж<special> Ꮡs, bool force) {
     ref var s = ref Ꮡs.DerefOrNull();
 
-    var span = spanOfHeap((uintptr)Δp);
+    var span = spanOfHeap((uintptr)p);
     if (span == nil) {
         @throw(addspecialOnInvalidˢ);
     }
@@ -2043,7 +2060,7 @@ internal static bool addspecial(@unsafe.Pointer Δp, ж<special> Ꮡs, bool forc
     var mp = acquirem();
     span.ensureSwept();
 
-    var offset = (uintptr)Δp - span.@base();
+    var offset = (uintptr)p - span.@base();
     var kind = s.kind;
 
     @lock(span.Ꮡspeciallock);
@@ -2062,7 +2079,7 @@ internal static bool addspecial(@unsafe.Pointer Δp, ж<special> Ꮡs, bool forc
     releasem(ref (mp).DerefOrNull());
     // We're converting p to a uintptr and looking it up, and we
     // don't want it to die and get swept while we're doing so.
-    KeepAlive(@unsafe.Pointer.OrTypedNil(Δp));
+    KeepAlive(@unsafe.Pointer.OrTypedNil(p));
     return !exists || force; // already exists or addition was forced
 }
 
@@ -2073,8 +2090,8 @@ private static readonly @string removespecialOnInvalidˢᵇ = "removespecial on 
 // Removes the Special record of the given kind for the object p.
 // Returns the record if the record existed, nil otherwise.
 // The caller must FixAlloc_Free the result.
-internal static ж<special> removespecial(@unsafe.Pointer Δp, uint8 kind) {
-    var span = spanOfHeap((uintptr)Δp);
+internal static ж<special> removespecial(@unsafe.Pointer p, uint8 kind) {
+    var span = spanOfHeap((uintptr)p);
     if (span == nil) {
         @throw(removespecialOnInvalidˢ);
     }
@@ -2085,7 +2102,7 @@ internal static ж<special> removespecial(@unsafe.Pointer Δp, uint8 kind) {
     var mp = acquirem();
     span.ensureSwept();
 
-    var offset = (uintptr)Δp - span.@base();
+    var offset = (uintptr)p - span.@base();
 
     ж<special> result = default;
     @lock(span.Ꮡspeciallock);
@@ -2107,7 +2124,7 @@ internal static ж<special> removespecial(@unsafe.Pointer Δp, uint8 kind) {
 // Find a splice point in the sorted list and check for an already existing
 // record. Returns a pointer to the next-reference in the list predecessor.
 // Returns true, if the referenced item is an exact match.
-internal static (ж<ж<special>>, bool) specialFindSplicePoint(this ж<mspan> Ꮡspan, uintptr offset, byte kind) {
+internal static (ж<ж<special>>, bool) specialFindSplicePoint⁔(/*this*/ ж<mspan> Ꮡspan, uintptr offset, byte kind) {
     // Find splice point, check for existing record.
     var iter = Ꮡspan.Ꮡspecials;
     var found = false;
@@ -2142,27 +2159,27 @@ partial struct specialfinalizer {
 }
 
 // Adds a finalizer to the object p. Returns true if it succeeded.
-internal static bool addfinalizer(@unsafe.Pointer Δp, ж<funcval> f, uintptr nret, ж<_type> Ꮡfint, ж<ptrtype> Ꮡot) {
+internal static bool addfinalizer(@unsafe.Pointer p, ж<funcval> f, uintptr nret, ж<_type> Ꮡfint, ж<ptrtype> Ꮡot) {
     ref var fint = ref Ꮡfint.DerefOrNull();
     ref var ot = ref Ꮡot.DerefOrNull();
 
     @lock(Ꮡmheap_.Ꮡspeciallock);
-    var s = (ж<specialfinalizer>)(uintptr)(Ꮡmheap_.Ꮡspecialfinalizeralloc.alloc());
+    var s = @unsafe.Pointer.To<specialfinalizer>(Ꮡmheap_.Ꮡspecialfinalizeralloc.alloc());
     unlock(Ꮡmheap_.Ꮡspeciallock);
     s.special.kind = _KindSpecialFinalizer;
     s.fn = f;
     s.nret = nret;
     s.fint = Ꮡfint;
     s.ot = Ꮡot;
-    if (addspecial(Δp, s.Ꮡspecial, false)) {
+    if (addspecial(p, s.Ꮡspecial, false)) {
         // This is responsible for maintaining the same
         // GC-related invariants as markrootSpans in any
         // situation where it's possible that markrootSpans
         // has already run but mark termination hasn't yet.
         if (gcphase != _GCoff) {
-            var (@base, span, _) = findObject((uintptr)Δp, 0, 0);
+            var (@base, span, _) = findObject((uintptr)p, 0, 0);
             var mp = acquirem();
-            var gcw = (~mp).p.ptr().of(runtime_package.Δp.Ꮡgcw);
+            var gcw = (~mp).p.ptr().of(runtime_package.p.Ꮡgcw);
             // Mark everything reachable from the object
             // so it's retained for the finalizer.
             if (!span.spanclass.noscan()) {
@@ -2184,8 +2201,8 @@ internal static bool addfinalizer(@unsafe.Pointer Δp, ж<funcval> f, uintptr nr
 }
 
 // Removes the finalizer (if any) from the object p.
-internal static void removefinalizer(@unsafe.Pointer Δp) {
-    var s = removespecial(Δp, _KindSpecialFinalizer).Reinterpret<special, specialfinalizer>();
+internal static void removefinalizer(@unsafe.Pointer p) {
+    var s = removespecial(p, _KindSpecialFinalizer).Reinterpret<special, specialfinalizer>();
     if (s == nil) {
         return; // there wasn't a finalizer to remove
     }
@@ -2207,13 +2224,13 @@ partial struct specialCleanup {
 // cleanups are allowed on an object, and even the same pointer.
 // A cleanup id is returned which can be used to uniquely identify
 // the cleanup.
-internal static uint64 addCleanup(@unsafe.Pointer Δp, cleanupFn c) {
+internal static uint64 addCleanup(@unsafe.Pointer p, cleanupFn c) {
     // TODO(mknyszek): Consider pooling specialCleanups on the P
     // so we don't have to take the lock every time. Just locking
     // is a considerable part of the cost of AddCleanup. This
     // would also require reserving some cleanup IDs on the P.
     @lock(Ꮡmheap_.Ꮡspeciallock);
-    var s = (ж<specialCleanup>)(uintptr)(Ꮡmheap_.ᏑspecialCleanupAlloc.alloc());
+    var s = @unsafe.Pointer.To<specialCleanup>(Ꮡmheap_.ᏑspecialCleanupAlloc.alloc());
     mheap_.cleanupID++; // Increment first. ID 0 is reserved.
     var id = mheap_.cleanupID;
     unlock(Ꮡmheap_.Ꮡspeciallock);
@@ -2222,7 +2239,7 @@ internal static uint64 addCleanup(@unsafe.Pointer Δp, cleanupFn c) {
     s.id = id;
 
     var mp = acquirem();
-    addspecial(Δp, s.Ꮡspecial, true);
+    addspecial(p, s.Ꮡspecial, true);
     // This is responsible for maintaining the same
     // GC-related invariants as markrootSpans in any
     // situation where it's possible that markrootSpans
@@ -2230,7 +2247,7 @@ internal static uint64 addCleanup(@unsafe.Pointer Δp, cleanupFn c) {
     if (gcphase != _GCoff) {
         // Mark the cleanup itself, since the
         // special isn't part of the GC'd heap.
-        gcScanCleanup(s, (~mp).p.ptr().of(runtime_package.Δp.Ꮡgcw));
+        gcScanCleanup(s, (~mp).p.ptr().of(runtime_package.p.Ꮡgcw));
     }
     releasem(ref (mp).DerefOrNull());
     // Keep c and its referents alive. There's a window in this function
@@ -2264,7 +2281,7 @@ internal static void setCleanupContext(@unsafe.Pointer ptr, ж<_type> ᏑptrType
     ref var ptrType = ref ᏑptrType.DerefOrNull();
 
     @lock(Ꮡmheap_.Ꮡspeciallock);
-    var s = (ж<specialCheckFinalizer>)(uintptr)(Ꮡmheap_.ᏑspecialCheckFinalizerAlloc.alloc());
+    var s = @unsafe.Pointer.To<specialCheckFinalizer>(Ꮡmheap_.ᏑspecialCheckFinalizerAlloc.alloc());
     unlock(Ꮡmheap_.Ꮡspeciallock);
     s.special.kind = _KindSpecialCheckFinalizer;
     s.cleanupID = cleanupID;
@@ -2387,7 +2404,7 @@ partial struct specialTinyBlock {
 // value, since we're using this for debugging.
 internal static void setTinyBlockContext(@unsafe.Pointer ptr) {
     @lock(Ꮡmheap_.Ꮡspeciallock);
-    var s = (ж<specialTinyBlock>)(uintptr)(Ꮡmheap_.ᏑspecialTinyBlockAlloc.alloc());
+    var s = @unsafe.Pointer.To<specialTinyBlock>(Ꮡmheap_.ᏑspecialTinyBlockAlloc.alloc());
     unlock(Ꮡmheap_.Ꮡspeciallock);
     s.special.kind = _KindSpecialTinyBlock;
 
@@ -2445,13 +2462,13 @@ partial struct specialWeakHandle {
 }
 
 //go:linkname internal_weak_runtime_registerWeakPointer weak.runtime_registerWeakPointer
-internal static @unsafe.Pointer internal_weak_runtime_registerWeakPointer(@unsafe.Pointer Δp) {
-    return @unsafe.Pointer.FromPinnedBox(getOrAddWeakHandle(Δp));
+internal static @unsafe.Pointer internal_weak_runtime_registerWeakPointer(@unsafe.Pointer p) {
+    return @unsafe.Pointer.FromPinnedBox(getOrAddWeakHandle(p));
 }
 
 //go:linkname internal_weak_runtime_makeStrongFromWeak weak.runtime_makeStrongFromWeak
 internal static @unsafe.Pointer internal_weak_runtime_makeStrongFromWeak(@unsafe.Pointer u) {
-    var handle = (ж<atomic.Uintptr>)(uintptr)(u);
+    var handle = @unsafe.Pointer.To<atomic.Uintptr>(u);
 
     // Prevent preemption. We want to make sure that another GC cycle can't start
     // and that work.strongFromWeak.block can't change out from under us.
@@ -2466,23 +2483,23 @@ internal static @unsafe.Pointer internal_weak_runtime_makeStrongFromWeak(@unsafe
         mp = gcParkStrongFromWeak();
     }
 
-    var Δp = handle.Load();
-    if (Δp == 0) {
+    var p = handle.Load();
+    if (p == 0) {
         releasem(ref (mp).DerefOrNull());
         return default;
     }
     // Be careful. p may or may not refer to valid memory anymore, as it could've been
     // swept and released already. It's always safe to ensure a span is swept, though,
     // even if it's just some random span.
-    var span = spanOfHeap(Δp);
+    var span = spanOfHeap(p);
     if (span == nil) {
         // If it's immortal, then just return the pointer.
         //
         // Stay non-preemptible so the GC can't see us convert this potentially
         // completely bogus value to an unsafe.Pointer.
-        if (isGoPointerWithoutSpan((@unsafe.Pointer)Δp)) {
+        if (isGoPointerWithoutSpan((@unsafe.Pointer)p)) {
             releasem(ref (mp).DerefOrNull());
-            return (@unsafe.Pointer)Δp;
+            return (@unsafe.Pointer)p;
         }
         // It's heap-allocated, so the span probably just got swept and released.
         releasem(ref (mp).DerefOrNull());
@@ -2564,40 +2581,40 @@ internal partial struct getOrAddWeakHandle_weakHandleBox /*dyn*/ {
 }
 
 // Retrieves or creates a weak pointer handle for the object p.
-internal static ж<atomic.Uintptr> getOrAddWeakHandle(@unsafe.Pointer Δp) {
+internal static ж<atomic.Uintptr> getOrAddWeakHandle(@unsafe.Pointer p) {
     if (debug.sbrk != 0) {
         // debug.sbrk never frees memory, so it'll never go nil. However, we do still
         // need a weak handle that's specific to p. Use the immortal weak handle map.
         // Keep p alive across the call to getOrAdd defensively, though it doesn't
         // really matter in this particular case.
-        var handleΔ1 = Ꮡmheap_.ᏑimmortalWeakHandles.getOrAdd((uintptr)Δp);
-        KeepAlive(@unsafe.Pointer.OrTypedNil(Δp));
+        var handleΔ1 = Ꮡmheap_.ᏑimmortalWeakHandles.getOrAdd((uintptr)p);
+        KeepAlive(@unsafe.Pointer.OrTypedNil(p));
         return handleΔ1;
     }
 
     // First try to retrieve without allocating.
-    var handleΔ2 = getWeakHandle(Δp); if (handleΔ2 != nil) {
+    var handleΔ2 = getWeakHandle(p); if (handleΔ2 != nil) {
         // Keep p alive for the duration of the function to ensure
         // that it cannot die while we're trying to do this.
-        KeepAlive(@unsafe.Pointer.OrTypedNil(Δp));
+        KeepAlive(@unsafe.Pointer.OrTypedNil(p));
         return handleΔ2;
     }
 
     @lock(Ꮡmheap_.Ꮡspeciallock);
-    var s = (ж<specialWeakHandle>)(uintptr)(Ꮡmheap_.ᏑspecialWeakHandleAlloc.alloc());
+    var s = @unsafe.Pointer.To<specialWeakHandle>(Ꮡmheap_.ᏑspecialWeakHandleAlloc.alloc());
     unlock(Ꮡmheap_.Ꮡspeciallock);
-    var handle = Ꮡ((@new<getOrAddWeakHandle_weakHandleBox>().h));
+    var handle = @new<getOrAddWeakHandle_weakHandleBox>().Ꮡh;
     s.special.kind = _KindSpecialWeakHandle;
     s.handle = handle;
-    handle.Store((uintptr)Δp);
-    if (addspecial(Δp, s.Ꮡspecial, false)) {
+    handle.Store((uintptr)p);
+    if (addspecial(p, s.Ꮡspecial, false)) {
         // This is responsible for maintaining the same
         // GC-related invariants as markrootSpans in any
         // situation where it's possible that markrootSpans
         // has already run but mark termination hasn't yet.
         if (gcphase != _GCoff) {
             var mp = acquirem();
-            var gcw = (~mp).p.ptr().of(runtime_package.Δp.Ꮡgcw);
+            var gcw = (~mp).p.ptr().of(runtime_package.p.Ꮡgcw);
             // Mark the weak handle itself, since the
             // special isn't part of the GC'd heap.
             scanblock((uintptr)@unsafe.Pointer.FromBox(s.Ꮡhandle), goarch.PtrSize, Ꮡoneptrmask.at<uint8>(0), gcw, nil);
@@ -2611,7 +2628,7 @@ internal static ж<atomic.Uintptr> getOrAddWeakHandle(@unsafe.Pointer Δp) {
         // There's a window where it might die if we don't keep it
         // alive explicitly. Returning it here is probably good enough,
         // but let's be defensive and explicit. See #70455.
-        KeepAlive(@unsafe.Pointer.OrTypedNil(Δp));
+        KeepAlive(@unsafe.Pointer.OrTypedNil(p));
         KeepAlive(handle.OrTypedNil());
         return handle;
     }
@@ -2626,7 +2643,7 @@ internal static ж<atomic.Uintptr> getOrAddWeakHandle(@unsafe.Pointer Δp) {
     Ꮡmheap_.ᏑspecialWeakHandleAlloc.free(@unsafe.Pointer.FromPinnedBox(s));
     unlock(Ꮡmheap_.Ꮡspeciallock);
 
-    handle = getWeakHandle(Δp);
+    handle = getWeakHandle(p);
     if (handle == nil) {
         @throw(failedToGetOrCreateWeakˢ);
     }
@@ -2635,7 +2652,7 @@ internal static ж<atomic.Uintptr> getOrAddWeakHandle(@unsafe.Pointer Δp) {
     // that it cannot die while we're trying to do this.
     //
     // Same for handle, just to be defensive.
-    KeepAlive(@unsafe.Pointer.OrTypedNil(Δp));
+    KeepAlive(@unsafe.Pointer.OrTypedNil(p));
     KeepAlive(handle.OrTypedNil());
     return handle;
 }
@@ -2644,11 +2661,11 @@ internal static ж<atomic.Uintptr> getOrAddWeakHandle(@unsafe.Pointer Δp) {
 internal static ref readonly @string getWeakHandleOnInvalidˢ => ref getWeakHandleOnInvalidˢᵇ;
 private static readonly @string getWeakHandleOnInvalidˢᵇ = "getWeakHandle on invalid pointer"u8;
 
-internal static ж<atomic.Uintptr> getWeakHandle(@unsafe.Pointer Δp) {
-    var span = spanOfHeap((uintptr)Δp);
+internal static ж<atomic.Uintptr> getWeakHandle(@unsafe.Pointer p) {
+    var span = spanOfHeap((uintptr)p);
     if (span == nil) {
-        if (isGoPointerWithoutSpan(Δp)) {
-            return Ꮡmheap_.ᏑimmortalWeakHandles.getOrAdd((uintptr)Δp);
+        if (isGoPointerWithoutSpan(p)) {
+            return Ꮡmheap_.ᏑimmortalWeakHandles.getOrAdd((uintptr)p);
         }
         @throw(getWeakHandleOnInvalidˢ);
     }
@@ -2659,7 +2676,7 @@ internal static ж<atomic.Uintptr> getWeakHandle(@unsafe.Pointer Δp) {
     var mp = acquirem();
     span.ensureSwept();
 
-    var offset = (uintptr)Δp - span.@base();
+    var offset = (uintptr)p - span.@base();
 
     @lock(span.Ꮡspeciallock);
 
@@ -2674,7 +2691,7 @@ internal static ж<atomic.Uintptr> getWeakHandle(@unsafe.Pointer Δp) {
 
     // Keep p alive for the duration of the function to ensure
     // that it cannot die while we're trying to do this.
-    KeepAlive(@unsafe.Pointer.OrTypedNil(Δp));
+    KeepAlive(@unsafe.Pointer.OrTypedNil(p));
     return handle;
 }
 
@@ -2699,7 +2716,7 @@ partial struct immortalWeakHandle {
 }
 
 // handle returns a canonical weak handle.
-internal static ж<atomic.Uintptr> handle(this ж<immortalWeakHandle> Ꮡh) {
+internal static ж<atomic.Uintptr> handle⁔(/*this*/ ж<immortalWeakHandle> Ꮡh) {
     // N.B. Since we just need an *atomic.Uintptr that never changes, we can trivially
     // reference ptr to save on some memory in immortalWeakHandle and avoid extra atomics
     // in getOrAdd.
@@ -2708,16 +2725,16 @@ internal static ж<atomic.Uintptr> handle(this ж<immortalWeakHandle> Ꮡh) {
 
 // getOrAdd introduces p, which must be a pointer to immortal memory (for example, a linker-allocated
 // object) and returns a weak handle. The weak handle will never become nil.
-internal static ж<atomic.Uintptr> getOrAdd(this ж<immortalWeakHandleMap> Ꮡtab, uintptr Δpʗp) {
-    ref var Δp = ref heap(Δpʗp, out var Ꮡp);
+internal static ж<atomic.Uintptr> getOrAdd⁔(/*this*/ ж<immortalWeakHandleMap> Ꮡtab, uintptr pʗp) {
+    ref var p = ref heap(pʗp, out var Ꮡp);
 
     ж<immortalWeakHandle> newNode = default;
     var m = Ꮡtab.Ꮡroot;
-    var hash = memhash((uintptr)abi.NoEscape(@unsafe.Pointer.FromBox(Ꮡp)), 0, goarch.PtrSize);
+    var hash = memhash(abi.NoEscape(@unsafe.Pointer.FromBox(Ꮡp)), 0, goarch.PtrSize);
     System.GC.KeepAlive(Ꮡp);
     var hashIter = hash;
     for (;;) {
-        var n = (ж<immortalWeakHandle>)(uintptr)(m.Load());
+        var n = @unsafe.Pointer.To<immortalWeakHandle>(m.Load());
         if (n == nil) {
             // Try to insert a new map node. We may end up discarding
             // this node if we fail to insert because it turns out the
@@ -2735,8 +2752,8 @@ internal static ж<atomic.Uintptr> getOrAdd(this ж<immortalWeakHandleMap> Ꮡta
             // much activity, or the map gets big and races to insert on
             // the same node are much less likely.
             if (newNode == nil) {
-                newNode = (ж<immortalWeakHandle>)(uintptr)(persistentalloc(/* unsafe.Sizeof(immortalWeakHandle{}) */ (uintptr)24, goarch.PtrSize, Ꮡmemstats.ᏑgcMiscSys));
-                newNode.ptr = Δp;
+                newNode = @unsafe.Pointer.To<immortalWeakHandle>(persistentalloc(/* unsafe.Sizeof(immortalWeakHandle{}) */ (uintptr)24, goarch.PtrSize, Ꮡmemstats.ᏑgcMiscSys));
+                newNode.ptr = p;
             }
             if (m.CompareAndSwapNoWB(nil, @unsafe.Pointer.FromPinnedBox(newNode))) {
                 return newNode.handle();
@@ -2744,9 +2761,9 @@ internal static ж<atomic.Uintptr> getOrAdd(this ж<immortalWeakHandleMap> Ꮡta
             // Reload n. Because pointers are only stored once,
             // we must have lost the race, and therefore n is not nil
             // anymore.
-            n = (ж<immortalWeakHandle>)(uintptr)(m.Load());
+            n = @unsafe.Pointer.To<immortalWeakHandle>(m.Load());
         }
-        if (n.ptr == Δp) {
+        if (n.ptr == p) {
             return n.handle();
         }
         m = n.at(immortalWeakHandle.Ꮡchildren, (ulong)((hashIter >> (int)(8 * goarch.PtrSize - 1))));
@@ -2766,15 +2783,15 @@ internal static ref readonly @string setprofilebucketProfileˢ => ref setprofile
 private static readonly @string setprofilebucketProfileˢᵇ = "setprofilebucket: profile already set"u8;
 
 // Set the heap profile bucket associated with addr to b.
-internal static void setprofilebucket(@unsafe.Pointer Δp, ж<bucket> Ꮡb) {
+internal static void setprofilebucket(@unsafe.Pointer p, ж<bucket> Ꮡb) {
     ref var b = ref Ꮡb.DerefOrNull();
 
     @lock(Ꮡmheap_.Ꮡspeciallock);
-    var s = (ж<specialprofile>)(uintptr)(Ꮡmheap_.Ꮡspecialprofilealloc.alloc());
+    var s = @unsafe.Pointer.To<specialprofile>(Ꮡmheap_.Ꮡspecialprofilealloc.alloc());
     unlock(Ꮡmheap_.Ꮡspeciallock);
     s.special.kind = _KindSpecialProfile;
     s.b = Ꮡb;
-    if (!addspecial(Δp, s.Ꮡspecial, false)) {
+    if (!addspecial(p, s.Ꮡspecial, false)) {
         @throw(setprofilebucketProfileˢ);
     }
 }
@@ -2813,18 +2830,18 @@ internal static specialsIter newSpecialsIter(ж<mspan> Ꮡspan) {
     return new specialsIter(Ꮡspan.Ꮡspecials, span.specials);
 }
 
-internal static bool valid(this ref specialsIter i) {
+internal static bool valid⁔(/*this*/ ref specialsIter i) {
     return i.s != nil;
 }
 
-internal static void next(this ref specialsIter i) {
+internal static void next⁔(/*this*/ ref specialsIter i) {
     i.pprev = i.s.Ꮡnext;
     i.s = i.pprev.ValueSlot;
 }
 
 // unlinkAndNext removes the current special from the list and moves
 // the iterator to the next special. It returns the unlinked special.
-internal static ж<special> unlinkAndNext(this ref specialsIter i) {
+internal static ж<special> unlinkAndNext⁔(/*this*/ ref specialsIter i) {
     var cur = i.s;
     i.s = cur.next;
     i.pprev.ValueSlot = i.s;
@@ -2843,13 +2860,13 @@ private static readonly @string badSpecialKindˢᵇ = "bad special kind"u8;
 // beginning of the block, though it may.
 // Consider passing the arguments differently to avoid giving the impression
 // that p and size together represent an address range.
-internal static void freeSpecial(ж<special> Ꮡs, @unsafe.Pointer Δp, uintptr size) {
+internal static void freeSpecial(ж<special> Ꮡs, @unsafe.Pointer p, uintptr size) {
     ref var s = ref Ꮡs.DerefOrNull();
 
     switch (s.kind) {
     case var ᴛ when ᴛ == _KindSpecialFinalizer: {
         var sf = Ꮡs.Reinterpret<special, specialfinalizer>();
-        queuefinalizer(Δp, sf.fn, sf.nret, sf.fint, sf.ot);
+        queuefinalizer(p, sf.fn, sf.nret, sf.fint, sf.ot);
         @lock(Ꮡmheap_.Ꮡspeciallock);
         Ꮡmheap_.Ꮡspecialfinalizeralloc.free(@unsafe.Pointer.FromPinnedBox(sf));
         unlock(Ꮡmheap_.Ꮡspeciallock);
@@ -2928,7 +2945,7 @@ internal static void freeSpecial(ж<special> Ꮡs, @unsafe.Pointer Δp, uintptr 
         // allocation since the only way to attach a secret special
         // is via the allocation path. This isn't universal for
         // tiny allocs, but we avoid them in mallocgc anyway.
-        memclrNoHeapPointers(Δp, ss.size);
+        memclrNoHeapPointers(p, ss.size);
         @lock(Ꮡmheap_.Ꮡspeciallock);
         Ꮡmheap_.ᏑspecialSecretAlloc.free(@unsafe.Pointer.FromPinnedBox(Ꮡs));
         unlock(Ꮡmheap_.Ꮡspeciallock);
@@ -2948,13 +2965,13 @@ internal static void freeSpecial(ж<special> Ꮡs, @unsafe.Pointer Δp, uintptr 
 }
 
 // bytep returns a pointer to the n'th byte of b.
-internal static ж<uint8> bytep(this ж<gcBits> Ꮡb, uintptr n) {
+internal static ж<uint8> bytep⁔(/*this*/ ж<gcBits> Ꮡb, uintptr n) {
     return addb(Ꮡb.Ꮡx, n);
 }
 
 // bitp returns a pointer to the byte containing bit n and a mask for
 // selecting that bit from *bytep.
-internal static (ж<uint8> bytep, uint8 mask) bitp(this ж<gcBits> Ꮡb, uintptr n) {
+internal static (ж<uint8> bytep, uint8 mask) bitp⁔(/*this*/ ж<gcBits> Ꮡb, uintptr n) {
     return (Ꮡb.bytep(n / 8), (uint8)(1 << (int)(n % 8)));
 }
 
@@ -2986,7 +3003,7 @@ internal static ref gcBitsArenasᴛ1 gcBitsArenas => ref ((StaticBox<gcBitsArena
 
 // tryAlloc allocates from b or returns nil if b does not have enough room.
 // This is safe to call concurrently.
-internal static ж<gcBits> tryAlloc(this ж<gcBitsArena> Ꮡb, uintptr bytes) {
+internal static ж<gcBits> tryAlloc⁔(/*this*/ ж<gcBitsArena> Ꮡb, uintptr bytes) {
     ref var b = ref Ꮡb.DerefOrNull();
 
     if (Ꮡb == nil || atomic.Loaduintptr(Ꮡb.Ꮡfree) + bytes > (uintptr)len(b.bits)) {
@@ -3013,7 +3030,7 @@ internal static ж<gcBits> newMarkBits(uintptr nelems) {
     var bytesNeeded = blocksNeeded * 8;
 
     // Try directly allocating from the current head arena.
-    var head = (ж<gcBitsArena>)(uintptr)(atomic.Loadp(@unsafe.Pointer.FromBox(ᏑgcBitsArenas.of(gcBitsArenasᴛ1.Ꮡnext))));
+    var head = @unsafe.Pointer.To<gcBitsArena>(atomic.Loadp(@unsafe.Pointer.FromBox(ᏑgcBitsArenas.of(gcBitsArenasᴛ1.Ꮡnext))));
     var pΔ1 = head.tryAlloc(bytesNeeded); if (pΔ1 != nil) {
         return pΔ1;
     }
@@ -3045,8 +3062,8 @@ internal static ж<gcBits> newMarkBits(uintptr nelems) {
 
     // Allocate from the fresh arena. We haven't linked it in yet, so
     // this cannot race and is guaranteed to succeed.
-    var Δp = fresh.tryAlloc(bytesNeeded);
-    if (Δp == nil) {
+    var p = fresh.tryAlloc(bytesNeeded);
+    if (p == nil) {
         @throw(markBitsOverflowˢ);
     }
 
@@ -3055,7 +3072,7 @@ internal static ж<gcBits> newMarkBits(uintptr nelems) {
     atomic.StorepNoWB(@unsafe.Pointer.FromBox(ᏑgcBitsArenas.of(gcBitsArenasᴛ1.Ꮡnext)), @unsafe.Pointer.FromPinnedBox(fresh));
 
     unlock(ᏑgcBitsArenas.of(gcBitsArenasᴛ1.Ꮡlock));
-    return Δp;
+    return p;
 }
 
 // newAllocBits returns a pointer to 8 byte aligned bytes
@@ -3112,7 +3129,7 @@ internal static ж<gcBitsArena> newArenaMayUnlock() {
     ж<gcBitsArena> result = default;
     if (gcBitsArenas.free == nil) {
         unlock(ᏑgcBitsArenas.of(gcBitsArenasᴛ1.Ꮡlock));
-        result = (ж<gcBitsArena>)(uintptr)(sysAlloc(gcBitsChunkBytes, Ꮡmemstats.ᏑgcMiscSys, gcBitsˢ));
+        result = @unsafe.Pointer.To<gcBitsArena>(sysAlloc(gcBitsChunkBytes, Ꮡmemstats.ᏑgcMiscSys, gcBitsˢ));
         if (result == nil) {
             @throw(runtimeCannotAllocateˢ);
         }

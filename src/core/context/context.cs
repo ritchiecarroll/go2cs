@@ -177,31 +177,31 @@ partial struct deadlineExceededError {
 internal static ref readonly @string contextDeadlineExceededˢ => ref contextDeadlineExceededˢᵇ;
 private static readonly @string contextDeadlineExceededˢᵇ = "context deadline exceeded"u8;
 
-internal static @string Error(this deadlineExceededError _) { return contextDeadlineExceededˢ; }
-internal static bool Timeout(this deadlineExceededError _) { return true; }
-internal static bool Temporary(this deadlineExceededError _) { return true; }
+internal static @string Error⁔(/*this*/ deadlineExceededError _) { return contextDeadlineExceededˢ; }
+internal static bool Timeout⁔(/*this*/ deadlineExceededError _) { return true; }
+internal static bool Temporary⁔(/*this*/ deadlineExceededError _) { return true; }
 
 // An emptyCtx is never canceled, has no values, and has no deadline.
 // It is the common base of backgroundCtx and todoCtx.
 partial struct emptyCtx {
 }
 
-internal static (time.Time deadline, bool ok) Deadline(this emptyCtx _) {
+internal static (time.Time deadline, bool ok) Deadline⁔(/*this*/ emptyCtx _) {
     time.Time deadline = default;
     bool ok = default;
 
     return (deadline, ok);
 }
 
-internal static /*<-*/channel<EmptyStruct> Done(this emptyCtx _) {
+internal static /*<-*/channel<EmptyStruct> Done⁔(/*this*/ emptyCtx _) {
     return default;
 }
 
-internal static error Err(this emptyCtx _) {
+internal static error Err⁔(/*this*/ emptyCtx _) {
     return default;
 }
 
-internal static any Value(this emptyCtx _, any key) {
+internal static any Value⁔(/*this*/ emptyCtx _, any key) {
     return default;
 }
 
@@ -213,7 +213,7 @@ partial struct backgroundCtx {
 internal static ref readonly @string contextBackgroundˢ => ref contextBackgroundˢᵇ;
 private static readonly @string contextBackgroundˢᵇ = "context.Background"u8;
 
-internal static @string String(this backgroundCtx _) {
+internal static @string String⁔(/*this*/ backgroundCtx _) {
     return contextBackgroundˢ;
 }
 
@@ -225,7 +225,7 @@ partial struct todoCtx {
 internal static ref readonly @string contextTodoˢ => ref contextTodoˢᵇ;
 private static readonly @string contextTodoˢᵇ = "context.TODO"u8;
 
-internal static @string String(this todoCtx _) {
+internal static @string String⁔(/*this*/ todoCtx _) {
     return contextTodoˢ;
 }
 
@@ -249,7 +249,7 @@ public static Context TODO() {
 // A CancelFunc does not wait for the work to stop.
 // A CancelFunc may be called by multiple goroutines simultaneously.
 // After the first call, subsequent calls to a CancelFunc do nothing.
-// type CancelFunc is a methodless func type — rendered inline as its base delegate
+public delegate void CancelFunc();
 
 // WithCancel returns a derived context that points to the parent context
 // but has a new Done channel. The returned context's Done channel is closed
@@ -258,10 +258,10 @@ public static Context TODO() {
 //
 // Canceling this context releases resources associated with it, so code should
 // call cancel as soon as the operations running in this [Context] complete.
-public static (Context ctx, Action cancel) WithCancel(Context parent) {
+public static (Context ctx, CancelFunc cancel) WithCancel(Context parent) {
     var c = withCancel(parent);
     var cʗ1 = c;
-    return (new cancelCtxжContext(c), () => {
+    return (new cancelCtxжContext(c), [GoFunc("WithCancel.func1")] () => {
         cʗ1.cancel(true, Canceled, default);
     });
 }
@@ -276,7 +276,7 @@ public static (Context ctx, Action cancel) WithCancel(Context parent) {
 //     then Cause(parentContext) == Cause(childContext) == cause1
 //   - if childContext is canceled with cause2 before parentContext is canceled with cause1,
 //     then Cause(parentContext) == cause1 and Cause(childContext) == cause2
-// type CancelCauseFunc is a methodless func type — rendered inline as its base delegate
+public delegate void CancelCauseFunc(error cause);
 
 // WithCancelCause behaves like [WithCancel] but returns a [CancelCauseFunc] instead of a [CancelFunc].
 // Calling cancel with a non-nil error (the "cause") records that error in ctx;
@@ -289,10 +289,10 @@ public static (Context ctx, Action cancel) WithCancel(Context parent) {
 //	cancel(myError)
 //	ctx.Err() // returns context.Canceled
 //	context.Cause(ctx) // returns myError
-public static (Context ctx, Action<error> cancel) WithCancelCause(Context parent) {
+public static (Context ctx, CancelCauseFunc cancel) WithCancelCause(Context parent) {
     var c = withCancel(parent);
     var cʗ1 = c;
-    return (new cancelCtxжContext(c), (error cause) => {
+    return (new cancelCtxжContext(c), [GoFunc("WithCancelCause.func1")] (error cause) => {
         cʗ1.cancel(true, Canceled, cause);
     });
 }
@@ -355,9 +355,9 @@ public static Func<bool> /*stop*/ AfterFunc(Context ctx, Action f) {
     ));
     a.ᏑcancelCtx.propagateCancel(ctx, new afterFuncCtxжcanceler(a));
     var aʗ1 = a;
-    return () => {
+    return [GoFunc("AfterFunc.func1")] () => {
         var stopped = false;
-        aʗ1.Ꮡonce.Do(() => {
+        aʗ1.Ꮡonce.Do([GoFunc("AfterFunc.func1.1")] () => {
             stopped = true;
         });
         if (stopped) {
@@ -377,14 +377,18 @@ partial struct afterFuncCtx {
     internal Action f;
 }
 
-internal static void cancel(this ж<afterFuncCtx> Ꮡa, bool removeFromParent, error err, error cause) {
+// Go method set entry for the promoted 'Context.Deadline()' - selected through an interface embedded
+// below a struct embed of afterFuncCtx; the struct or a shallower embed supplies its other methods.
+internal static (time.Time, bool) Deadline⁔(/*this*/ afterFuncCtx recvᴛ) => recvᴛ.Context.Deadline();
+
+internal static void cancel⁔(/*this*/ ж<afterFuncCtx> Ꮡa, bool removeFromParent, error err, error cause) {
     ref var a = ref Ꮡa.DerefOrNull();
 
     Ꮡa.ᏑcancelCtx.cancel(false, err, cause);
     if (removeFromParent) {
         removeChild(a.Context, new afterFuncCtxжcanceler(Ꮡa));
     }
-    Ꮡa.Ꮡonce.Do([MethodImpl(MethodImplOptions.NoInlining)] () => {
+    Ꮡa.Ꮡonce.Do([MethodImpl(MethodImplOptions.NoInlining), GoFunc("(*afterFuncCtx).cancel.func1")] () => {
         goǃ(Ꮡa.Value.f);
     });
 }
@@ -471,9 +475,9 @@ partial struct cancelCtx {
 
 // Go method set entry for the promoted 'Context.Deadline()' - provided ONLY by the embedded
 // interface field in *cancelCtx's method set; see the pointer-only satisfaction record.
-internal static (time.Time, bool) Deadline(this cancelCtx recvᴛ) => recvᴛ.Context.Deadline();
+internal static (time.Time, bool) Deadline⁔(/*this*/ cancelCtx recvᴛ) => recvᴛ.Context.Deadline();
 
-internal static any Value(this ж<cancelCtx> Ꮡc, any key) {
+internal static any Value⁔(/*this*/ ж<cancelCtx> Ꮡc, any key) {
     ref var c = ref Ꮡc.DerefOrNull();
 
     if (AreEqual(key, ᏑcancelCtxKey)) {
@@ -482,7 +486,7 @@ internal static any Value(this ж<cancelCtx> Ꮡc, any key) {
     return value(c.Context, key);
 }
 
-internal static /*<-*/channel<EmptyStruct> Done(this ж<cancelCtx> Ꮡc) {
+internal static /*<-*/channel<EmptyStruct> Done⁔(/*this*/ ж<cancelCtx> Ꮡc) {
     GoFrame ᒐ = default;
     bool ᒐd1 = false;
     try {
@@ -505,7 +509,7 @@ internal static /*<-*/channel<EmptyStruct> Done(this ж<cancelCtx> Ꮡc) {
     finally { if (ᒐd1) Ꮡc.DerefOrNull().mu.Unlock(); ᒐ.Run(); }
 }
 
-internal static error Err(this ж<cancelCtx> Ꮡc) {
+internal static error Err⁔(/*this*/ ж<cancelCtx> Ꮡc) {
     // An atomic load is ~5x faster than a mutex, which can matter in tight loops.
     var err = Ꮡc.Ꮡerr.Load(); if (err != nil) {
         // Ensure the done channel has been closed before returning a non-nil error.
@@ -517,7 +521,7 @@ internal static error Err(this ж<cancelCtx> Ꮡc) {
 
 // propagateCancel arranges for child to be canceled when parent is.
 // It sets the parent context of cancelCtx.
-internal static partial void propagateCancel(this ж<cancelCtx> Ꮡc, Context parent, canceler child) {
+internal static partial void propagateCancel⁔(/*this*/ ж<cancelCtx> Ꮡc, Context parent, canceler child) {
     ref var c = ref Ꮡc.DerefOrNull();
 
     c.Context = parent;
@@ -527,11 +531,13 @@ internal static partial void propagateCancel(this ж<cancelCtx> Ꮡc, Context pa
         return; // parent is never canceled
     }
 
-    var selᴛ1 = done;
-    switch (trySelect(ᐸꟷ(selᴛ1, ꓸꓸꓸ))) {
-    case 0 when selᴛ1.ꟷᐳ(out _): {
+    var doneᴛ1 = done;
+    switch (builtin.trySelect(ᐸꟷ(doneᴛ1, ꓸꓸꓸ))) {
+    case 0 when doneᴛ1.ꟷᐳ(out _): {
         // parent is already canceled
-        child.cancel(false, parent.Err(), Cause(parent));
+        var evalᴛ1 = parent.Err();
+        var evalᴛ2 = Cause(parent);
+        child.cancel(false, evalᴛ1, evalᴛ2);
         return;
     }
     default: {
@@ -560,8 +566,10 @@ internal static partial void propagateCancel(this ж<cancelCtx> Ꮡc, Context pa
         var (a, ok) = parent._<afterFuncer>(ᐧ); if (ok) {
             // parent implements an AfterFunc method.
             c.mu.Lock();
-            var stop = a.AfterFunc(() => {
-                child.cancel(false, parent.Err(), Cause(parent));
+            var stop = a.AfterFunc([GoFunc("(*cancelCtx).propagateCancel.func1")] () => {
+                var evalᴛ3 = parent.Err();
+                var evalᴛ4 = Cause(parent);
+                child.cancel(false, evalᴛ3, evalᴛ4);
             });
             c.Context = new stopCtx(
                 Context: parent,
@@ -573,12 +581,14 @@ internal static partial void propagateCancel(this ж<cancelCtx> Ꮡc, Context pa
     }
 
     Ꮡgoroutines.Add(1);
-    goǃ(() => {
+    goǃ([GoFunc("(*cancelCtx).propagateCancel.func2")] () => {
         var selᴛ2 = parent.Done();
         var selᴛ3 = child.Done();
         switch (select(ᐸꟷ(selᴛ2, ꓸꓸꓸ), ᐸꟷ(selᴛ3, ꓸꓸꓸ))) {
         case 0 when selᴛ2.ꟷᐳ(out _): {
-            child.cancel(false, parent.Err(), Cause(parent));
+            var evalᴛ5 = parent.Err();
+            var evalᴛ6 = Cause(parent);
+            child.cancel(false, evalᴛ5, evalᴛ6);
             break;
         }
         case 1 when selᴛ3.ꟷᐳ(out _): {
@@ -598,14 +608,14 @@ internal static @string contextName(Context c) {
     return reflectlite.TypeOf(c).String();
 }
 
-internal static @string String(this ref cancelCtx c) {
+internal static @string String⁔(/*this*/ ref cancelCtx c) {
     return contextName(c.Context) + ".WithCancel"u8;
 }
 
 // cancel closes c.done, cancels each of c's children, and, if
 // removeFromParent is true, removes c from its parent's children.
 // cancel sets c.cause to cause if this is the first time c is canceled.
-internal static void cancel(this ж<cancelCtx> Ꮡc, bool removeFromParent, error err, error cause) {
+internal static void cancel⁔(/*this*/ ж<cancelCtx> Ꮡc, bool removeFromParent, error err, error cause) {
     ref var c = ref Ꮡc.DerefOrNull();
 
     if (err == nil) {
@@ -654,26 +664,26 @@ partial struct withoutCancelCtx {
     internal Context c;
 }
 
-internal static (time.Time deadline, bool ok) Deadline(this withoutCancelCtx _) {
+internal static (time.Time deadline, bool ok) Deadline⁔(/*this*/ withoutCancelCtx _) {
     time.Time deadline = default;
     bool ok = default;
 
     return (deadline, ok);
 }
 
-internal static /*<-*/channel<EmptyStruct> Done(this withoutCancelCtx _) {
+internal static /*<-*/channel<EmptyStruct> Done⁔(/*this*/ withoutCancelCtx _) {
     return default;
 }
 
-internal static error Err(this withoutCancelCtx _) {
+internal static error Err⁔(/*this*/ withoutCancelCtx _) {
     return default;
 }
 
-internal static any Value(this withoutCancelCtx c, any key) {
+internal static any Value⁔(/*this*/ withoutCancelCtx c, any key) {
     return value(c, key);
 }
 
-internal static @string String(this withoutCancelCtx c) {
+internal static @string String⁔(/*this*/ withoutCancelCtx c) {
     return contextName(c.c) + ".WithoutCancel"u8;
 }
 
@@ -686,14 +696,14 @@ internal static @string String(this withoutCancelCtx c) {
 //
 // Canceling this context releases resources associated with it, so code should
 // call cancel as soon as the operations running in this [Context] complete.
-public static (Context, Action) WithDeadline(Context parent, time.Time d) {
+public static (Context, CancelFunc) WithDeadline(Context parent, time.Time d) {
     return WithDeadlineCause(parent, d, default);
 }
 
 // WithDeadlineCause behaves like [WithDeadline] but also sets the cause of the
 // returned Context when the deadline is exceeded. The returned [CancelFunc] does
 // not set the cause.
-public static (Context, Action) WithDeadlineCause(Context parent, time.Time d, error cause) {
+public static (Context, CancelFunc) WithDeadlineCause(Context parent, time.Time d, error cause) {
     GoFrame ᒐ = default;
     try {
         if (parent == nil) {
@@ -711,7 +721,7 @@ public static (Context, Action) WithDeadlineCause(Context parent, time.Time d, e
         if (dur <= 0) {
             c.cancel(true, DeadlineExceeded, cause); // deadline has already passed
             var cʗ1 = c;
-            return (new timerCtxжContext(c), () => {
+            return (new timerCtxжContext(c), [GoFunc("WithDeadlineCause.func1")] () => {
                 cʗ1.cancel(false, Canceled, default);
             });
         }
@@ -720,12 +730,13 @@ public static (Context, Action) WithDeadlineCause(Context parent, time.Time d, e
         defer(cʗ2.of(timerCtx.Ꮡmu).Unlock, ref ᒐ);
         if (c.of(timerCtx.Ꮡerr).Load() == nil) {
             var cʗ3 = c;
-            c.timer = time.AfterFunc(dur, () => {
+            var evalᴛ1 = time.AfterFunc(dur, [GoFunc("WithDeadlineCause.func2")] () => {
                 cʗ3.cancel(true, DeadlineExceeded, cause);
             });
+            c.timer = evalᴛ1;
         }
         var cʗ4 = c;
-        return (new timerCtxжContext(c), () => {
+        return (new timerCtxжContext(c), [GoFunc("WithDeadlineCause.func3")] () => {
             cʗ4.cancel(true, Canceled, default);
         });
     }
@@ -742,15 +753,15 @@ partial struct timerCtx {
     internal time.Time deadline;
 }
 
-internal static (time.Time deadline, bool ok) Deadline(this ref timerCtx c) {
+internal static (time.Time deadline, bool ok) Deadline⁔(/*this*/ ref timerCtx c) {
     return (c.deadline, true);
 }
 
-internal static @string String(this ref timerCtx c) {
+internal static @string String⁔(/*this*/ ref timerCtx c) {
     return contextName(c.cancelCtx.Context) + ".WithDeadline("u8 + c.deadline.String() + " ["u8 + time.Until(c.deadline).String() + "])"u8;
 }
 
-internal static void cancel(this ж<timerCtx> Ꮡc, bool removeFromParent, error err, error cause) {
+internal static void cancel⁔(/*this*/ ж<timerCtx> Ꮡc, bool removeFromParent, error err, error cause) {
     ref var c = ref Ꮡc.DerefOrNull();
 
     Ꮡc.ᏑcancelCtx.cancel(false, err, cause);
@@ -776,14 +787,14 @@ internal static void cancel(this ж<timerCtx> Ꮡc, bool removeFromParent, error
 //		defer cancel()  // releases resources if slowOperation completes before timeout elapses
 //		return slowOperation(ctx)
 //	}
-public static (Context, Action) WithTimeout(Context parent, time.Duration timeout) {
+public static (Context, CancelFunc) WithTimeout(Context parent, time.Duration timeout) {
     return WithDeadline(parent, time.Now().Add(timeout));
 }
 
 // WithTimeoutCause behaves like [WithTimeout] but also sets the cause of the
 // returned Context when the timeout expires. The returned [CancelFunc] does
 // not set the cause.
-public static (Context, Action) WithTimeoutCause(Context parent, time.Duration timeout, error cause) {
+public static (Context, CancelFunc) WithTimeoutCause(Context parent, time.Duration timeout, error cause) {
     return WithDeadlineCause(parent, time.Now().Add(timeout), cause);
 }
 
@@ -822,15 +833,15 @@ partial struct valueCtx {
 
 // Go method set entry for the promoted 'Context.Deadline()' - provided ONLY by the embedded
 // interface field in *valueCtx's method set; see the pointer-only satisfaction record.
-internal static (time.Time, bool) Deadline(this valueCtx recvᴛ) => recvᴛ.Context.Deadline();
+internal static (time.Time, bool) Deadline⁔(/*this*/ valueCtx recvᴛ) => recvᴛ.Context.Deadline();
 
 // Go method set entry for the promoted 'Context.Done()' - provided ONLY by the embedded
 // interface field in *valueCtx's method set; see the pointer-only satisfaction record.
-internal static /*<-*/channel<EmptyStruct> Done(this valueCtx recvᴛ) => recvᴛ.Context.Done();
+internal static /*<-*/channel<EmptyStruct> Done⁔(/*this*/ valueCtx recvᴛ) => recvᴛ.Context.Done();
 
 // Go method set entry for the promoted 'Context.Err()' - provided ONLY by the embedded
 // interface field in *valueCtx's method set; see the pointer-only satisfaction record.
-internal static error Err(this valueCtx recvᴛ) => recvᴛ.Context.Err();
+internal static error Err⁔(/*this*/ valueCtx recvᴛ) => recvᴛ.Context.Err();
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string nilˢ => ref nilˢᵇ;
@@ -853,11 +864,11 @@ internal static @string stringify(any v) {
     return reflectlite.TypeOf(v).String();
 }
 
-internal static @string String(this ref valueCtx c) {
+internal static @string String⁔(/*this*/ ref valueCtx c) {
     return contextName(c.Context) + ".WithValue("u8 + stringify(c.key) + ", "u8 + stringify(c.val) + ")"u8;
 }
 
-internal static any Value(this ref valueCtx c, any key) {
+internal static any Value⁔(/*this*/ ref valueCtx c, any key) {
     if (AreEqual(c.key, key)) {
         return c.val;
     }

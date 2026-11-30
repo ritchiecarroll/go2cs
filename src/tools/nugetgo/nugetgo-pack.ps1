@@ -65,7 +65,7 @@
 
     Flavors (COORD ruling 2026-10-12): the pack adopts the go.* release's per-OS promotion (push-nuget.ps1). A -recurse
     conversion emits one target, so the pack converts the module's own source once per flavor of the release's RID map
-    (windows/amd64, linux/amd64, darwin/amd64, linux/arm64) with this tree's converter, requires its conversion of
+    (windows/amd64, linux/amd64, darwin/amd64, linux/arm64, darwin/arm64) with this tree's converter, requires its conversion of
     -RecurseRoot's flavor to reproduce every
     packed project's GoInputDigest, builds every flavor, and compares the flavors' assemblies with the release's material
     check (GoAssemblyMaterial.psm1). Equal in meaning: one neutral assembly set in lib/<tfm>/, packed from -RecurseRoot as
@@ -85,6 +85,26 @@
     comparison; it may carry the same rows BESIDE it (-BehaviorProofDir with -ValidationDir, COORD ruling 2026-10-12),
     as an additional row set: VALIDATION.md gains a "Sample behavior" section under the comparison, the README a
     Sample behavior badge after the Tests badge, and the rows are bound to the packed bytes by the same check.
+
+    Cgo (-Cgo, the cgo-against-go.* item's INC 2b; COORD's ruling (a), 2026-11-21): a module with a cgo package. Each
+    flavor converts with `-recurse=nuget -cgo`, its CC the pinned zig (-Zig) for that flavor's target
+    (NugetgoCgo.psm1), and the package is RID-specific whatever the material check says, since a cgo package's C binding
+    is per target. It ships every RID the release ships, osx-arm64 with its own darwin/arm64 flavor (zig's aarch64-macos
+    target) since the cgo arm, and converts only its own map's flavors (every flavor call takes the pack's own map, so a
+    RID NugetgoCgo.psm1 excludes again is left out everywhere). lib/<tfm>/ carries the reference
+    flavor's REFERENCE assemblies, never an implementation another RID could fall back to; build/<id>.targets fails a
+    consumer build for a RID the package does not carry with NUGETGOCGO001, reading the set from the package's own
+    runtimes/ folders. VALIDATION.md and the self-description state both. The read-back adds R7: each RID's assembly has
+    exactly the public surface of lib/'s reference assembly (ApiCompat, strict). A -Cgo pack is pushed only when the
+    go.lib it was packed against carries the run-time target check, which its self-description records ("a6: ");
+    src/_nugetpush.ps1 refuses any other.
+
+    LocalClosure (-LocalClosure <folder>; cgo against go.* INC 4, COORD's ruling (1), 2026-11-22): a -Cgo REHEARSAL packed
+    against go.* packages built from the tree, in a local folder feed, before any published go.lib carries A6. It is
+    accepted only with -RehearsalSuffix and -Cgo, never with -Release. Every go.* package restores from that folder alone
+    (package source mapping), the published-closure check is replaced by one that each restored go.* package is
+    -ClosureVersion and byte-equal to the folder's, and the self-description records "local-closure: ", which
+    src/_nugetpush.ps1 refuses: the package is never pushed.
 
     The restore is isolated: a nuget.config with <clear/> and only -Feed as a source, and a private NUGET_PACKAGES.
     The user's global packages folder is censused for nugetgo.* and go.* before and after, and the run fails if it
@@ -125,8 +145,14 @@ param(
     # The go2cs that converted -RecurseRoot (the runbook's G). Each flavor is converted with it, so the flavors share its
     # GoInputDigest revision; when it is not given, the pack builds one from this tree.
     [string]$Converter,
+    # A module with a cgo package (see Cgo above). -Zig is the pinned zig (.github/cgo-toolchain.ps1), every flavor's C
+    # compiler.
+    [switch]$Cgo,
+    [string]$Zig,
     [string]$RehearsalSuffix,
     [switch]$Release,
+    # A local go.* closure, a folder feed built from the tree (see LocalClosure above).
+    [string]$LocalClosure,
     [string[]]$ExistingIds = @(),
     [string[]]$ThirdPartyPackage = @(),
     # Library packages of the module left out of the pack, by import path (a package holding the module's own test fixtures).
@@ -134,7 +160,8 @@ param(
     [string[]]$VList,
     # The binary-compatibility guard (src/tools/pushnuget/GoApiCompat.psm1): the packed module is compared, asset by
     # asset, with its previous published revision of the same module version, read from this flat container. A break
-    # refuses the pack unless this suppression file lists it (an announced break).
+    # refuses the pack unless this suppression file lists it (an announced break). A previous revision built below the
+    # break floor of the go.lib this pack restored is reported and not compared (W-ng-apicompat, COORD 2026-11-19).
     [string]$ApiCompatSuppressions,
     [string]$ApiCompatFlatContainer = 'https://api.nuget.org/v3-flatcontainer/',
     [string]$Authors = 'go2cs conversion',
@@ -150,6 +177,7 @@ Import-Module (Join-Path $PSScriptRoot 'NugetgoLicense.psm1') -Force
 Import-Module (Join-Path $PSScriptRoot 'NugetgoHostPaths.psm1') -Force
 Import-Module (Join-Path $PSScriptRoot 'NugetgoReadme.psm1') -Force
 Import-Module (Join-Path $PSScriptRoot 'NugetgoFlavors.psm1') -Force
+Import-Module (Join-Path $PSScriptRoot 'NugetgoCgo.psm1') -Force
 Import-Module (Join-Path $PSScriptRoot 'NugetgoBehaviorProof.psm1') -Force
 # The list parameters arrive comma-joined from the rebuild driver (Split-NugetgoListArgument).
 $ThirdPartyPackage = @(Split-NugetgoListArgument $ThirdPartyPackage)
@@ -159,6 +187,14 @@ Add-Type -AssemblyName System.IO.Compression, System.IO.Compression.FileSystem
 function Refuse([string]$why) { throw "REFUSED: $why" }
 
 # ---- identity ----------------------------------------------------------------------------------------------------
+# -LocalClosure first, so each of its refusals names it.
+if ($LocalClosure) {
+    if ($Release) { Refuse '-LocalClosure is never a -Release: a pack against a local go.* closure is a rehearsal, never pushed' }
+    if (-not $RehearsalSuffix) { Refuse '-LocalClosure needs -RehearsalSuffix: a pack against a local go.* closure is a rehearsal' }
+    if (-not $Cgo) { Refuse '-LocalClosure is for a -Cgo pack only: a module without cgo packs against the published go.* release' }
+    if (-not (Test-Path -LiteralPath $LocalClosure -PathType Container)) { Refuse "-LocalClosure '$LocalClosure' is not a folder" }
+    $LocalClosure = [System.IO.Path]::GetFullPath($LocalClosure)
+}
 if (-not $Release -and -not $RehearsalSuffix) { Refuse 'a pack is a rehearsal (-RehearsalSuffix) unless -Release says otherwise: a real version is never minted for rehearsal content' }
 if ($Release -and $RehearsalSuffix) { Refuse '-Release and -RehearsalSuffix are exclusive' }
 if ($RehearsalSuffix -and $RehearsalSuffix -notmatch '^[0-9a-z-]+(\.[0-9a-z-]+)*$') { Refuse "-RehearsalSuffix '$RehearsalSuffix' is not a lowercase NuGet prerelease label" }
@@ -180,6 +216,13 @@ $stdlibRange = "[$ClosureVersion, $goMajor.$($goMinor + 1))"
 $moduleSrc = Join-Path (Join-Path $RecurseRoot 'src') $ModulePath
 if (-not (Test-Path $moduleSrc)) { Refuse "no converted module at $moduleSrc (a -recurse=nuget output root is expected)" }
 $projects = @(Get-ChildItem -Path $moduleSrc -Recurse -Filter '*.csproj' | Where-Object { $_.Name -notlike '*.tests.csproj' } | Sort-Object FullName)
+# No GoPositionMap identity may name a directory of this machine: an absolute source path, or the Go build-cache file the
+# -cgo route recorded for a tree cmd/cgo rewrote until INC 4's increment 1c (COORD's ruling, 2026-11-22). Every
+# package_info.cs is read before anything is built, and every packed assembly again after the pack.
+$identityHits = @(Get-ChildItem -LiteralPath $moduleSrc -Recurse -Filter 'package_info.cs' -File | Sort-Object FullName | ForEach-Object {
+    $file = $_.FullName.Substring($moduleSrc.Length).TrimStart('\', '/')
+    Find-NugetgoPositionMapIdentityHits -Text ([System.IO.File]::ReadAllText($_.FullName)) | ForEach-Object { "$file records $_" } })
+if ($identityHits.Count) { Refuse "a GoPositionMap identity names a machine path -- $($identityHits -join '; ')" }
 $candidates = New-Object System.Collections.Generic.List[object]
 foreach ($p in $projects) {
     [xml]$x = Get-Content -Raw -LiteralPath $p.FullName
@@ -419,16 +462,29 @@ foreach ($page in $pages) {
 # converter and the module's own source, and the flavors' assemblies are compared with the release's material check
 # (NugetgoFlavors.psm1). Equal in meaning: one neutral assembly set, packed from -RecurseRoot as always. Different: the
 # release's RID-specific layout, after the pack. The proof's flavor is -RecurseRoot itself; the pack's own conversion of
-# that flavor, at the target -RecurseRoot's RID converts for (osx-arm64: darwin/arm64), must reproduce every packed
-# project's GoInputDigest, so the other flavors are known to be the same input, options and converter. Every other
-# flavor converts at its own pair: linux/arm64 is a flavor of its own, never linux/amd64's twin.
+# that flavor, at the target -RecurseRoot's RID converts for (since D6 always the RID's own flavor), must reproduce
+# every packed project's GoInputDigest, so the other flavors are known to be the same input, options and converter.
+# Every other flavor converts at its own pair: linux/arm64 and darwin/arm64 are flavors of their own, never their x64
+# twins'. The flavors are the pack's own map's ($ridFlavors): a -Cgo pack's map is the release's less NugetgoCgo.psm1's
+# exclusions, empty since the cgo arm (until it, osx-arm64 and so darwin/arm64 were left out).
 $flavorDir = Join-Path $Scratch 'flavors'
 if (Test-Path $flavorDir) { Remove-Item -Recurse -Force $flavorDir }
 New-Item -ItemType Directory -Force $flavorDir | Out-Null
 $rootProps = [System.IO.File]::ReadAllText((Join-Path $RecurseRoot 'Directory.Build.props'))
 if ($rootProps -notmatch '<GoCompileRuntimeIdentifier>(?<rid>[^<]+)</GoCompileRuntimeIdentifier>') { Refuse "$RecurseRoot/Directory.Build.props names no GoCompileRuntimeIdentifier: the target -RecurseRoot was converted for cannot be read" }
 $proofRid = $Matches['rid']
-$ridFlavors = Get-NugetgoRidFlavors
+$ridFlavors = if ($Cgo) { Get-NugetgoCgoRidFlavors } else { Get-NugetgoRidFlavors }
+if ($Cgo) {
+    if ($PSVersionTable.PSEdition -ne 'Core') { Refuse '-Cgo runs under PowerShell 7 (pwsh): its read-back reads reference assemblies through System.Reflection.Metadata, which Windows PowerShell 5.1 does not ship' }
+    if (-not $Zig) { Refuse '-Cgo needs -Zig, the pinned zig every flavor cross-compiles its C with (.github/cgo-toolchain.ps1)' }
+    $zigProblem = Test-NugetgoCgoZig -Zig $Zig
+    if ($zigProblem) { Refuse $zigProblem }
+    $Zig = [System.IO.Path]::GetFullPath($Zig)
+    $cgoExcluded = Get-NugetgoCgoExcludedRids
+    if ($cgoExcluded.Contains($proofRid)) { Refuse "-RecurseRoot was converted for $proofRid, which a -Cgo pack does not carry: $($cgoExcluded[$proofRid]). Convert it for one of $(@($ridFlavors.Keys) -join ', ')" }
+    Write-Host "  cgo: RIDs $(@($ridFlavors.Keys) -join ', '); $(if ($cgoExcluded.Count) { @($cgoExcluded.Keys | ForEach-Object { "$_ out by name" }) -join ', ' } else { 'none out' }); C compiler zig $(Get-NugetgoCgoZigVersion) ($Zig)"
+}
+elseif ($Zig) { Refuse '-Zig is for -Cgo' }
 if (-not $ridFlavors.Contains($proofRid)) { Refuse "-RecurseRoot was converted for $proofRid, a RID the go.* release does not ship ($(@($ridFlavors.Keys) -join ', '))" }
 $proofFlavor = $ridFlavors[$proofRid]
 $proofTarget = Get-NugetgoRidTarget $proofRid
@@ -445,12 +501,24 @@ else {
     finally { Pop-Location }
 }
 $flavorProjects = @{}
-foreach ($flavor in Get-NugetgoFlavors) {
+foreach ($flavor in Get-NugetgoFlavors -RidFlavors $ridFlavors) {
     $root = Join-Path $flavorDir (Get-NugetgoFlavorFolder $flavor)
     $log = Join-Path $flavorDir "$(Get-NugetgoFlavorFolder $flavor).log"
     $target = if ($flavor -ceq $proofFlavor) { $proofTarget } else { $flavor }
-    & $converter -recurse=nuget @provenanceArgs -platforms $target -go2cspath (Split-Path $flavorConverterDir) $moduleCacheDir $root *> $log
-    if ($LASTEXITCODE -ne 0) { Refuse "the $flavor flavor of $ModulePath did not convert at $target ($LASTEXITCODE): $log" }
+    $cgoArgs = @()
+    $savedCc = @{ CC = $env:CC; CGO_ENABLED = $env:CGO_ENABLED; CGO_CFLAGS = $env:CGO_CFLAGS; CGO_CPPFLAGS = $env:CGO_CPPFLAGS; CGO_CXXFLAGS = $env:CGO_CXXFLAGS; CGO_LDFLAGS = $env:CGO_LDFLAGS }
+    if ($Cgo) {
+        # The flavor's own C compiler: the converter's R3 reads its triple back and refuses one that is not the target's.
+        # No flag the caller's shell carries reaches a flavor (P3's INC 2b read, NIT 5): each converts with the pin alone.
+        $cgoArgs = @('-cgo=true'); $env:CC = Get-NugetgoCgoCompiler -Zig $Zig -Flavor $flavor; $env:CGO_ENABLED = '1'
+        foreach ($flag in 'CGO_CFLAGS', 'CGO_CPPFLAGS', 'CGO_CXXFLAGS', 'CGO_LDFLAGS') { Remove-Item "env:$flag" -ErrorAction SilentlyContinue }
+        Write-Host "  cgo: $flavor converts at $target with CC=$env:CC"
+    }
+    # -stack-append=on: the emission the module's -tests proof validated; -recurse=nuget alone resolves it off, and
+    # GoInputDigest records the mode (owner ruling, 2026-11-24).
+    try { & $converter -recurse=nuget -stack-append=on @provenanceArgs -platforms $target @cgoArgs -go2cspath (Split-Path $flavorConverterDir) $moduleCacheDir $root *> $log; $convertCode = $LASTEXITCODE }
+    finally { foreach ($k in $savedCc.Keys) { if ($null -eq $savedCc[$k]) { Remove-Item "env:$k" -ErrorAction SilentlyContinue } else { Set-Item "env:$k" $savedCc[$k] } } }
+    if ($convertCode -ne 0) { Refuse "the $flavor flavor of $ModulePath did not convert at $target ($convertCode): $log" }
     $flavorSrc = Join-Path (Join-Path $root 'src') $ModulePath
     $flavorProjects[$flavor] = @(foreach ($p in $libraries) {
         $rel = $p.FullName.Substring($moduleSrc.Length).TrimStart('\', '/')
@@ -468,16 +536,9 @@ for ($i = 0; $i -lt $libraries.Count; $i++) {
 }
 $flavorProjects[$proofFlavor] = $libraries.ToArray()
 $flavorConfig = Join-Path $flavorDir 'nuget.config'
-[System.IO.File]::WriteAllText($flavorConfig, @"
-<?xml version="1.0" encoding="utf-8"?>
-<configuration>
-  <packageSources>
-    <clear />
-    <add key="nugetgo-closure" value="$([System.Security.SecurityElement]::Escape($Feed))" />
-  </packageSources>
-</configuration>
-"@, (New-Object System.Text.UTF8Encoding($false)))
+[System.IO.File]::WriteAllText($flavorConfig, (Get-NugetgoRestoreConfig -Feed $Feed -LocalClosure $LocalClosure), (New-Object System.Text.UTF8Encoding($false)))
 $flavorAssemblies = @{}
+$flavorRefs = @{}   # -Cgo: each flavor's reference assemblies, by file name; lib/ takes the reference flavor's
 $flavorPdbs = New-Object System.Collections.Generic.List[string]
 $isolated = Join-Path $Scratch 'nuget-packages'
 New-Item -ItemType Directory -Force $isolated | Out-Null
@@ -486,7 +547,7 @@ try {
     # The pack's own build environment (below), each flavor's root mapped to /_/ as -RecurseRoot is, so the flavors
     # differ only where their sources do.
     $env:NUGET_PACKAGES = $isolated; $env:GoStdLibVersion = $stdlibRange; $env:ContinuousIntegrationBuild = 'true'
-    foreach ($flavor in Get-NugetgoFlavors) {
+    foreach ($flavor in Get-NugetgoFlavors -RidFlavors $ridFlavors) {
         $root = if ($flavor -ceq $proofFlavor) { $RecurseRoot } else { Join-Path $flavorDir (Get-NugetgoFlavorFolder $flavor) }
         $env:PathMap = "$([System.IO.Path]::GetFullPath($root).TrimEnd('\', '/'))=/_/,$([System.IO.Path]::GetFullPath($Scratch).TrimEnd('\', '/'))=/_scratch/"
         $flavorAssemblies[$flavor] = @{}
@@ -496,26 +557,44 @@ try {
             $targetPath = (& dotnet msbuild $p.FullName -getProperty:TargetPath -p:Configuration=Release | Out-String).Trim()
             if (-not (Test-Path -LiteralPath $targetPath -PathType Leaf)) { throw "the $flavor flavor of $($p.Name) built no assembly at '$targetPath'" }
             $flavorAssemblies[$flavor][(Split-Path -Leaf $targetPath)] = [System.IO.File]::ReadAllBytes($targetPath)
+            if ($Cgo) {
+                if (-not $flavorRefs.Contains($flavor)) { $flavorRefs[$flavor] = @{} }
+                $refPath = (& dotnet msbuild $p.FullName -getProperty:TargetRefPath -p:Configuration=Release | Out-String).Trim()
+                if (-not $refPath -or -not (Test-Path -LiteralPath $refPath -PathType Leaf)) { throw "the $flavor flavor of $($p.Name) built no reference assembly at '$refPath' (a -Cgo pack's lib/ is reference assemblies)" }
+                $flavorRefs[$flavor][(Split-Path -Leaf $targetPath)] = [System.IO.File]::ReadAllBytes($refPath)
+            }
             $flavorPdbs.Add([System.IO.Path]::ChangeExtension($targetPath, '.pdb'))
         }
     }
 }
 finally { foreach ($k in $saved.Keys) { Set-Item "env:$k" $saved[$k] -ErrorAction SilentlyContinue; if ($null -eq $saved[$k]) { Remove-Item "env:$k" -ErrorAction SilentlyContinue } } }
-$flavorDecision = Get-NugetgoFlavorDecision -Assemblies $flavorAssemblies -ProofFlavor $proofFlavor
+$flavorDecision = Get-NugetgoFlavorDecision -Assemblies $flavorAssemblies -ProofFlavor $proofFlavor -RidFlavors $ridFlavors
+# A6's floor (COORD's push-lift ruling (a)): the flavors' builds restored the go.lib this package declares as its floor, and
+# a -Cgo pack is made only on one whose Register refuses bindings at load in a process they were not converted for.
+if ($Cgo) {
+    $cgoGoLibTargets = Join-Path $isolated "go.lib/$($ClosureVersion.ToLowerInvariant())/buildTransitive/go.lib.targets"
+    $floorProblem = Test-NugetgoCgoGoLibFloor -GoLibTargets $(if (Test-Path -LiteralPath $cgoGoLibTargets -PathType Leaf) { [System.IO.File]::ReadAllText($cgoGoLibTargets) } else { '' }) -Version $ClosureVersion
+    if ($floorProblem) { Refuse $floorProblem }
+    Write-Host "  cgo: the restored go.lib $ClosureVersion declares GoCgoRunTimeTargetCheck (A6)"
+}
+# A cgo package's C binding is per target, so a -Cgo pack is RID-specific whatever the material check reads.
+$ridSpecific = $flavorDecision.RidSpecific -or $Cgo
+$layoutArgs = if ($Cgo) { @{ RidFlavors = $ridFlavors; LibAssemblies = $flavorRefs[(Get-NugetgoReferenceFlavor)] } } else { @{} }
 # Third-party requires, per TFM: the union of every flavor's (COORD ruling 2026-10-12). A neutral package's flavors agree,
 # so for one the union is -RecurseRoot's own list.
 $flavorRequires = @{}
-foreach ($flavor in Get-NugetgoFlavors) {
+foreach ($flavor in Get-NugetgoFlavors -RidFlavors $ridFlavors) {
     $root = if ($flavor -ceq $proofFlavor) { $RecurseRoot } else { Join-Path $flavorDir (Get-NugetgoFlavorFolder $flavor) }
     $flavorRequires[$flavor] = @(Get-NugetgoThirdPartyRequires -RecurseRoot $root -Libraries $flavorProjects[$flavor] -ThirdPartyPackage $ThirdPartyPackage -AllowUnreferenced)
 }
-try { $requires = @(Merge-NugetgoFlavorRequires -Requires $flavorRequires -ThirdPartyPackage $ThirdPartyPackage) }
+try { $requires = @(Merge-NugetgoFlavorRequires -Requires $flavorRequires -ThirdPartyPackage $ThirdPartyPackage -RidFlavors $ridFlavors) }
 catch { Refuse ($_.Exception.Message -replace '^REFUSED: ', '') }
-if ($flavorDecision.RidSpecific) {
-    Write-Host "  flavors: $((Get-NugetgoFlavors) -join ', ') differ in meaning: RID-specific assets ($(@($ridFlavors.Keys) -join ', ')), lib/ the $(Get-NugetgoReferenceFlavor) flavor, as the go.* release packs them"
+if ($ridSpecific) {
+    if ($Cgo) { Write-Host "  flavors: -Cgo: RID-specific assets ($(@($ridFlavors.Keys) -join ', ')), lib/ the $(Get-NugetgoReferenceFlavor) flavor's reference assemblies (the material check read $(if ($flavorDecision.RidSpecific) { 'a difference' } else { 'none' }))" }
+    else { Write-Host "  flavors: $((Get-NugetgoFlavors -RidFlavors $ridFlavors) -join ', ') differ in meaning: RID-specific assets ($(@($ridFlavors.Keys) -join ', ')), lib/ the $(Get-NugetgoReferenceFlavor) flavor, as the go.* release packs them" }
     foreach ($why in $flavorDecision.Reasons) { Write-Host "    $why" }
     # Dependencies are per target framework, never per RID (push-nuget.ps1): the package declares every flavor's.
-    foreach ($flavor in Get-NugetgoFlavors) {
+    foreach ($flavor in Get-NugetgoFlavors -RidFlavors $ridFlavors) {
         foreach ($p in $flavorProjects[$flavor]) {
             [xml]$x = Get-Content -Raw -LiteralPath $p.FullName
             foreach ($ref in @($x.Project.ItemGroup | ForEach-Object { $_.PackageReference } | Where-Object { $_ })) {
@@ -524,7 +603,7 @@ if ($flavorDecision.RidSpecific) {
         }
     }
 }
-else { Write-Host "  flavors: $((Get-NugetgoFlavors) -join ', ') agree in meaning: one neutral assembly set, packed from -RecurseRoot ($proofFlavor)" }
+else { Write-Host "  flavors: $((Get-NugetgoFlavors -RidFlavors $ridFlavors) -join ', ') agree in meaning: one neutral assembly set, packed from -RecurseRoot ($proofFlavor)" }
 
 # ---- the generated module pack project --------------------------------------------------------------------------------
 $packDir = Join-Path (Join-Path $Scratch 'pack') $id.Id
@@ -535,9 +614,10 @@ Copy-Item -LiteralPath $packageIcon.Path (Join-Path $packDir $packageIcon.Name)
 [System.IO.File]::WriteAllText((Join-Path $packDir 'README.md'), $readme, (New-Object System.Text.UTF8Encoding($false)))
 # VALIDATION.md = the ruled two sentences as its header, then the proof page itself, unchanged below them.
 # A RID-specific package's page discloses, in one line, the flavors its self-description does not describe.
-$flavorDisclosure = Get-NugetgoFlavorDisclosure -ProofFlavor $proofFlavor -RidSpecific:$flavorDecision.RidSpecific
+$flavorDisclosure = Get-NugetgoFlavorDisclosure -ProofFlavor $proofFlavor -RidSpecific:$ridSpecific -RidFlavors $ridFlavors
+$cgoStatement = if ($Cgo) { Get-NugetgoCgoStatement -PackageId $id.Id } else { $null }
 [System.IO.File]::WriteAllText((Join-Path $packDir 'VALIDATION.md'),
-    ("> $description`n`n" + $(if ($flavorDisclosure) { "> $flavorDisclosure`n`n" } else { '' }) + $proofSummary +
+    ("> $description`n`n" + $(if ($flavorDisclosure) { "> $flavorDisclosure`n`n" } else { '' }) + $(if ($cgoStatement) { "> $cgoStatement`n`n" } else { '' }) + $proofSummary +
         $(if ($proofMode.SampleRows) { "`n" + (New-NugetgoSampleBehaviorSection -ModulePath $ModulePath -GoVersion $GoVersion -Rows $behaviorRows) } else { '' })), (New-Object System.Text.UTF8Encoding($false)))
 $esc = { param($s) [System.Security.SecurityElement]::Escape($s) }
 
@@ -549,6 +629,8 @@ $genArgs = @('run', './internal/gensourcemeta', '-src', (Join-Path $RecurseRoot 
     '-go2cs-release', $ClosureVersion, '-out', $selfDescription)
 foreach ($p in $packed) { $genArgs += @('-package', "$($p.ImportPath)=$($p.Assembly)") }
 foreach ($r in $requires) { $genArgs += @('-require', "$($r.Module)@$($r.Version)=$($r.NuGetId)") }
+if ($cgoStatement) { $genArgs += @('-note', $cgoStatement, '-note', (Get-NugetgoCgoA6Note -Version $ClosureVersion)) }
+if ($LocalClosure) { $genArgs += @('-note', (Get-NugetgoLocalClosureNote -Version $ClosureVersion)) }
 Push-Location $converterDir
 try { & go @genArgs; if ($LASTEXITCODE -ne 0) { Refuse "gensourcemeta could not write the self-description ($LASTEXITCODE)" } }
 finally { Pop-Location }
@@ -561,6 +643,15 @@ $packTargets = Join-Path (Split-Path (Split-Path $PSScriptRoot)) 'core/golib/bui
 if (-not (Test-Path -LiteralPath $packTargets -PathType Leaf)) { Refuse "no go.lib.pack.targets at $packTargets" }
 $pkgRefs = ((@($goRefs | ForEach-Object { "    <PackageReference Include=`"$_`" Version=`"`$(GoStdLibVersion)`" />" }) +
     @($requires | ForEach-Object { "    <PackageReference Include=`"$(& $esc $_.NuGetId)`" Version=`"$(& $esc $_.PackageVersion)`" />" })) -join "`n")
+$cgoGuardItem = ''
+if ($Cgo) {
+    [System.IO.File]::WriteAllText((Join-Path $packDir 'nugetgo-cgo-rid-guard.targets'), (New-NugetgoCgoRidGuard -PackageId $id.Id), (New-Object System.Text.UTF8Encoding($false)))
+    # build/ for a direct reference, buildTransitive/ for a consumer that reaches the package through a project reference
+    # (P3's INC 2b read, SHOULD 2). A direct consumer still imports the package's build/<id>.props beside them
+    # (Test-NugetgoCgo.ps1 measures both).
+    $cgoGuardItem = "    <None Include=`"nugetgo-cgo-rid-guard.targets`" Pack=`"true`" PackagePath=`"build/$(& $esc $id.Id).targets`" />`n" +
+        "    <None Include=`"nugetgo-cgo-rid-guard.targets`" Pack=`"true`" PackagePath=`"buildTransitive/$(& $esc $id.Id).targets`" />"
+}
 $pageItems = ($pages | ForEach-Object {
     $rel = $_.FullName.Substring($ValidationDir.TrimEnd('\', '/').Length + 1)
     "    <None Include=`"$(& $esc $_.FullName)`" Pack=`"true`" PackagePath=`"$(& $esc ([System.IO.Path]::GetDirectoryName($rel)))`" />"
@@ -607,6 +698,7 @@ $pkgRefs
     <None Include="$(& $esc $packageIcon.Name)" Pack="true" PackagePath="" />
     <None Include="VALIDATION.md" Pack="true" PackagePath="" />
     <None Include="go2cs/source-metadata.txt" Pack="true" PackagePath="go2cs" />
+$cgoGuardItem
 $pageItems
   </ItemGroup>
   <Import Project="$(& $esc $packTargets)" Condition="'`$(GoLibPackTargetsImported)' != 'true'" />
@@ -621,15 +713,7 @@ $pageItems
 $packProject = Join-Path $packDir "$($id.Id).csproj"
 [System.IO.File]::WriteAllText($packProject, $csproj, (New-Object System.Text.UTF8Encoding($false)))
 $nugetConfig = Join-Path $packDir 'nuget.config'
-[System.IO.File]::WriteAllText($nugetConfig, @"
-<?xml version="1.0" encoding="utf-8"?>
-<configuration>
-  <packageSources>
-    <clear />
-    <add key="nugetgo-closure" value="$(& $esc $Feed)" />
-  </packageSources>
-</configuration>
-"@, (New-Object System.Text.UTF8Encoding($false)))
+[System.IO.File]::WriteAllText($nugetConfig, (Get-NugetgoRestoreConfig -Feed $Feed -LocalClosure $LocalClosure), (New-Object System.Text.UTF8Encoding($false)))
 
 # ---- pack, isolated, with the global packages folder gated -------------------------------------------------------------
 function Get-GpfPairs { if (-not (Test-Path $Gpf)) { return @() }; Get-ChildItem -Directory $Gpf | Where-Object { $_.Name -like 'go.*' -or $_.Name -like 'nugetgo.*' } | ForEach-Object { $n = $_.Name; Get-ChildItem -Directory $_.FullName | ForEach-Object { "$n/$($_.Name)" } } | Sort-Object }
@@ -656,10 +740,19 @@ try {
     # against, or one nobody can restore.
     & dotnet restore $packProject --configfile $nugetConfig --nologo -v m
     if ($LASTEXITCODE -ne 0) { throw "dotnet restore failed ($LASTEXITCODE)" }
-    $closureReasons = @(Test-NugetgoPublishedClosure -Restored (Get-NugetgoRestoredClosure -PackagesFolder $isolated) -ClosureVersion $ClosureVersion `
-        -PublishedVersions { param($packageId) Get-NugetgoPublishedVersions -Id $packageId })
-    if ($closureReasons.Count) { Refuse "the pack's go.* closure is not the published release ${ClosureVersion}: $($closureReasons -join '; ')" }
-    Write-Host "    closure: every go.* package restored is the published $ClosureVersion"
+    # -LocalClosure: the local folder's packages at -ClosureVersion instead, byte for byte (a rehearsal, never pushed).
+    if ($LocalClosure) {
+        $closureReasons = @(Test-NugetgoLocalClosure -Restored (Get-NugetgoRestoredClosure -PackagesFolder $isolated) -ClosureVersion $ClosureVersion `
+            -PackagesFolder $isolated -LocalClosure $LocalClosure)
+        if ($closureReasons.Count) { Refuse "the pack's go.* closure is not the local closure ${ClosureVersion}: $($closureReasons -join '; ')" }
+        Write-Host "    closure: every go.* package restored is $ClosureVersion from the local closure, byte for byte (a rehearsal, never pushed)"
+    }
+    else {
+        $closureReasons = @(Test-NugetgoPublishedClosure -Restored (Get-NugetgoRestoredClosure -PackagesFolder $isolated) -ClosureVersion $ClosureVersion `
+            -PublishedVersions { param($packageId) Get-NugetgoPublishedVersions -Id $packageId })
+        if ($closureReasons.Count) { Refuse "the pack's go.* closure is not the published release ${ClosureVersion}: $($closureReasons -join '; ')" }
+        Write-Host "    closure: every go.* package restored is the published $ClosureVersion"
+    }
     & dotnet pack $packProject -c Release -o $OutDir --no-restore --nologo -v m
     if ($LASTEXITCODE -ne 0) { throw "dotnet pack failed ($LASTEXITCODE)" }
 }
@@ -671,7 +764,7 @@ if ($grown.Count) { throw "the global packages folder GREW: $($grown -join ', ')
 # ---- read the package back ---------------------------------------------------------------------------------------------
 $nupkg = Join-Path $OutDir "$($id.Id).$packageVersion.nupkg"
 if (-not (Test-Path $nupkg)) { $nupkg = @(Get-ChildItem $OutDir -Filter "$($id.Id).*.nupkg" | Sort-Object LastWriteTime -Descending)[0].FullName }
-if ($flavorDecision.RidSpecific) { Set-NugetgoRidAssets -Package $nupkg -Assemblies $flavorAssemblies -TargetFramework 'net10.0' }
+if ($ridSpecific) { Set-NugetgoRidAssets -Package $nupkg -Assemblies $flavorAssemblies -TargetFramework 'net10.0' @layoutArgs }
 # The behavioral proof must be OF the packed bytes: each RID's row ran the assembly this package carries for that RID,
 # on that RID and its GOOS, and printed what go run printed.
 if ($proofMode.Mode -ceq 'behavioral' -or $proofMode.SampleRows) {
@@ -693,6 +786,10 @@ try {
         $stream = $entry.Open(); $buffer = New-Object System.IO.MemoryStream
         try { $stream.CopyTo($buffer) } finally { $stream.Dispose() }
         foreach ($root in @(Find-NugetgoHostPaths -Bytes $buffer.ToArray() -Roots $hostRoots)) { $hostPathHits.Add("$($entry.FullName) names $root") }
+        foreach ($marker in @(Find-NugetgoTempMarkers -Bytes $buffer.ToArray())) { $hostPathHits.Add("$($entry.FullName) names the converter's temp $marker") }
+        if ($entry.FullName -like '*.dll') {
+            foreach ($why in @(Find-NugetgoPositionMapIdentityHits -Bytes $buffer.ToArray())) { $identityHits += "$($entry.FullName) records $why" }
+        }
     }
     $nuspecEntry = $zip.Entries | Where-Object { $_.FullName -like '*.nuspec' } | Select-Object -First 1
     $reader = New-Object System.IO.StreamReader($nuspecEntry.Open())
@@ -727,7 +824,7 @@ $deps = @($md.dependencies.group | ForEach-Object { $_.dependency } | Where-Obje
 $badDeps = @($deps | Where-Object { $_.id -like 'go.*' -and -not ([string]$_.version).StartsWith("[$ClosureVersion, ", [StringComparison]::Ordinal) })
 Write-Host "==> read back: $($md.id) $($md.version)"
 Write-Host "    lib: $((@($entries | Where-Object { $_ -like 'lib/*' })) -join ', ')"
-Write-Host "    runtimes: $(if ($flavorDecision.RidSpecific) { (@($entries | Where-Object { $_ -like 'runtimes/*' })) -join ', ' } else { 'none (one neutral assembly set)' })"
+Write-Host "    runtimes: $(if ($ridSpecific) { (@($entries | Where-Object { $_ -like 'runtimes/*' })) -join ', ' } else { 'none (one neutral assembly set)' })"
 Write-Host "    dependencies: $($deps.Count), each go.* at $(@($deps | ForEach-Object { $_.version } | Sort-Object -Unique) -join ' | ')"
 Write-Host "    license file: $($md.license.'#text') ($($md.license.type)); readme: $($md.readme); repository: $($md.repository.url)"
 Write-Host "    copyright: $($md.copyright)"
@@ -763,11 +860,34 @@ if ($presentation.Count) {
     throw "REFUSED: the package's nuget.org page -- $($presentation -join '; ')"
 }
 if ($badDeps.Count) { throw "go.* dependencies not at the B4 range: $(($badDeps | ForEach-Object { "$($_.id) $($_.version)" }) -join ', ')" }
-if ($flavorDecision.RidSpecific) {
-    $layout = @(Test-NugetgoRidLayout -Package $nupkg -Assemblies $flavorAssemblies -TargetFramework 'net10.0')
-    if ($layout.Count) { Remove-Item -LiteralPath $nupkg; throw "REFUSED: the RID-specific layout -- $($layout -join '; ')" }
+# The layout, one decision for every package (Test-NugetgoPackedLayout; Test-NugetgoFlavors.ps1 holds this call at top
+# level): a RID-specific package's runtimes/ and lib/, or no runtimes/ at all for a neutral one. P3's INC 2b read: a
+# -Cgo block once sat between this check's `if` and its `elseif`, and refused every non-cgo RID-specific pack.
+$layout = @(Test-NugetgoPackedLayout -Package $nupkg -Assemblies $flavorAssemblies -TargetFramework 'net10.0' -RidSpecific:$ridSpecific @layoutArgs)
+if ($layout.Count) { Remove-Item -LiteralPath $nupkg; throw "REFUSED: $(if ($ridSpecific) { 'the RID-specific layout -- ' })$($layout -join '; ')" }
+if ($Cgo) {
+    # lib/ is reference assemblies only, the guard is packed, and R7: each RID's assembly has exactly lib/'s surface.
+    $cgoReasons = New-Object System.Collections.Generic.List[string]
+    foreach ($dll in $libFiles) { if (-not (Test-NugetgoReferenceAssembly ([System.IO.File]::ReadAllBytes($dll)))) { $cgoReasons.Add("lib/net10.0/$(Split-Path -Leaf $dll) is not a reference assembly") } }
+    foreach ($guard in "build/$($id.Id).targets", "buildTransitive/$($id.Id).targets") {
+        if (@($entries | Where-Object { $_ -ceq $guard }).Count -ne 1) { $cgoReasons.Add("no $guard (the RID guard)") }
+    }
+    $surfaceRuntimes = [ordered]@{}
+    foreach ($rid in $ridFlavors.Keys) {
+        $surfaceRuntimes[$rid] = @{}
+        foreach ($f in @($runtimeFiles | Where-Object { (Split-Path -Leaf $_).StartsWith("runtimes_$($rid)_lib_net10.0_", [StringComparison]::Ordinal) })) {
+            $surfaceRuntimes[$rid][(Split-Path -Leaf $f).Substring("runtimes_$($rid)_lib_net10.0_".Length)] = $f
+        }
+    }
+    $surfaceReference = @{}
+    foreach ($dll in $libFiles) { $surfaceReference[(Split-Path -Leaf $dll)] = $dll }
+    $surface = Test-NugetgoCgoSurface -RepoRoot ([System.IO.Path]::GetFullPath((Join-Path $PSScriptRoot '../../..'))) -WorkDir (Join-Path $Scratch 'r7') -Reference $surfaceReference -Runtimes $surfaceRuntimes
+    foreach ($why in $surface.Reasons) { $cgoReasons.Add("R7 $why") }
+    $expectedSurface = $ridFlavors.Count * $surfaceReference.Count
+    if ($surface.Compared -ne $expectedSurface) { $cgoReasons.Add("R7 compared $($surface.Compared) of $expectedSurface assemblies") }
+    if ($cgoReasons.Count) { Remove-Item -LiteralPath $nupkg; throw "REFUSED: the -Cgo pack -- $($cgoReasons -join '; ')" }
+    Write-Host "    cgo: lib/ reference assemblies only; build/ and buildTransitive/$($id.Id).targets packed; R7 clean, $($surface.Compared) assemblies compared with lib/"
 }
-elseif (@($entries | Where-Object { $_ -like 'runtimes/*' }).Count) { Remove-Item -LiteralPath $nupkg; throw 'REFUSED: a neutral package carries runtimes/ entries' }
 if (@($entries | Where-Object { $_ -like 'lib/*.dll' }).Count -ne $libraries.Count) { throw "lib/ carries $(@($entries | Where-Object { $_ -like 'lib/*.dll' }).Count) assemblies for $($libraries.Count) packages" }
 # Each assembly's copyright and company, read from the dll taken back OUT of the nupkg: its version resource, the
 # values a file's properties show.
@@ -798,6 +918,10 @@ if ($hostPathHits.Count) {
     Remove-Item -LiteralPath $nupkg   # a refused package is never left where a push could pick it up
     throw "REFUSED: the package would publish a host path -- $($hostPathHits -join '; ')"
 }
+if ($identityHits.Count) {
+    Remove-Item -LiteralPath $nupkg
+    throw "REFUSED: a packed assembly's GoPositionMap identity names a machine path -- $($identityHits -join '; ')"
+}
 # S2: the self-description is in the package, byte for byte what was written, and the CONVERTER'S OWN parser reads it.
 if (-not $selfEntry) { throw 'the package carries no go2cs/source-metadata.txt' }
 if ([System.IO.File]::ReadAllText($packedSelfDescription) -cne [System.IO.File]::ReadAllText($selfDescription)) { throw 'the packed go2cs/source-metadata.txt differs from the one written' }
@@ -815,11 +939,18 @@ foreach ($r in $requires) {
 # The binary-compatibility guard: B4's edge between third-party packages is a bare minimum version, so a consumer who
 # takes this revision gets it under every module built against the one before. It must keep that revision's surface,
 # except for a break -ApiCompatSuppressions lists. A module version's first revision has no baseline and is reported.
+# So is a previous revision built below the break floor of the go.lib this pack restored: GO2CS3002 refuses it to every
+# consumer of that go.lib, so its surface binds nobody (W-ng-apicompat, COORD 2026-11-19: the 1.26.11.1 wave, whose
+# method holders moved every method of every module built on 1.26.10.3). At or above the floor it is compared.
 Import-Module (Join-Path $PSScriptRoot '../pushnuget/GoApiCompat.psm1') -Force
 $toolRoot = [System.IO.Path]::GetFullPath((Join-Path $PSScriptRoot '../../..'))
 $apiCompatVersion = Initialize-GoApiCompatTool -RepoRoot $toolRoot
+$goLibTargets = Join-Path $isolated "go.lib/$($ClosureVersion.ToLowerInvariant())/buildTransitive/go.lib.targets"
+if (-not (Test-Path -LiteralPath $goLibTargets -PathType Leaf)) { Refuse "no go.lib.targets in the restored go.lib $ClosureVersion ($goLibTargets): the break floor the guard reads is unknown" }
+$breakFloor = Get-GoBreakFloor ([System.IO.File]::ReadAllText($goLibTargets))
+if (-not $breakFloor) { Refuse "the restored go.lib $ClosureVersion states no <GoBreakFloor>: the guard cannot tell which baseline binds" }
 $packedIdentity = [pscustomobject]@{ Id = "$($md.id)"; Version = "$($md.version)" }
-$apiCompat = Invoke-GoApiCompatGuard -Packages @(Get-Item -LiteralPath $nupkg) -RepoRoot $toolRoot -WorkDir (Join-Path $Scratch 'apicompat') `
+$apiCompat = Invoke-GoApiCompatGuard -Packages @(Get-Item -LiteralPath $nupkg) -RepoRoot $toolRoot -WorkDir (Join-Path $Scratch 'apicompat') -BreakFloor $breakFloor `
     -FlatContainer $ApiCompatFlatContainer -Identity { param($path) $packedIdentity }.GetNewClosure() `
     -SuppressionFor { param($packageId) $ApiCompatSuppressions }.GetNewClosure()
 if ($apiCompat.Failures.Count -gt 0 -or $apiCompat.Compared -ne $apiCompat.Expected) {
@@ -827,5 +958,6 @@ if ($apiCompat.Failures.Count -gt 0 -or $apiCompat.Compared -ne $apiCompat.Expec
     Refuse "the module's public surface is not its previous revision's (apicompat $apiCompatVersion, $($apiCompat.Compared) of $($apiCompat.Expected) asset(s) compared) -- $($apiCompat.Failures -join '; ')"
 }
 if ($apiCompat.NoBaseline.Count) { Write-Host "    binary compatibility: no published revision of $($md.id) $GoVersion before this one (reported, not gated)" }
+elseif ($apiCompat.BelowFloor.Count) { foreach ($line in $apiCompat.BelowFloor) { Write-Host "    binary compatibility: $line" } }
 else { Write-Host "    binary compatibility: CLEAN -- $($apiCompat.Compared) asset(s) compared with the previous revision by apicompat $apiCompatVersion" }
 Write-Host "==> packed $nupkg (global packages folder unchanged: $($gpfAfter.Count) go.*/nugetgo.* pairs)"

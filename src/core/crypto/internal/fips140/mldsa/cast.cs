@@ -5,7 +5,7 @@ namespace go.crypto.@internal.fips140;
 
 using bytes = bytes_package;
 using fips140 = go.crypto.@internal.fips140_package;
-// blank import: go.crypto.@internal.fips140.check_package (side effects only; no using emitted — a `using _` alias hijacks C# discards)
+// import _ "crypto/internal/fips140/check" (init forced in ImportInitializers)
 using sha256 = go.crypto.@internal.fips140.sha256_package;
 using errors = errors_package;
 using sync = sync_package;
@@ -19,7 +19,7 @@ internal static ref readonly @string mlDsaSignAndVerifyPctˢ => ref mlDsaSignAnd
 private static readonly @string mlDsaSignAndVerifyPctˢᵇ = "ML-DSA sign and verify PCT"u8;
 
 internal static void fipsPCT(ж<PrivateKey> priv) {
-    fips140.PCT(mlDsaSignAndVerifyPctˢ, () => {
+    fips140.PCT(mlDsaSignAndVerifyPctˢ, [GoFunc("fipsPCT.func1")] () => {
         var μ = new slice<byte>(64);
         var (sig, err) = SignExternalMuDeterministic(priv, μ);
         if (err != nil) {
@@ -30,7 +30,7 @@ internal static void fipsPCT(ж<PrivateKey> priv) {
 }
 
 internal static Action fipsSelfTest;
-internal static void initᴛfipsSelfTest() { fipsSelfTest = sync.OnceFunc(() => {
+internal static void initᴛfipsSelfTest() { fipsSelfTest = sync.OnceFunc([GoFunc("init.func1")] () => {
     fips140.CAST("ML-DSA-44", fips140CAST);
 }); }
 
@@ -49,13 +49,13 @@ private static readonly @string unexpectedSignatureHashˢᵇ = "unexpected signa
 // kilobytes of test vectors in every binary, as allowed by GeneralNote7.
 internal static error fips140CAST() {
     // From https://pages.nist.gov/ACVP/draft-celi-acvp-ml-dsa.html#table-1.
-    ж<array<byte>> seed = Ꮡ(new byte[]{
+    ж<array<byte>> seed = Ꮡ(array<byte>([
         0x5c, 0x62, 0x4f, 0xcc, 0x18, 0x62, 0x45, 0x24,
         0x52, 0xd0, 0xc6, 0x65, 0x84, 0x0d, 0x82, 0x37,
         0xf4, 0x31, 0x08, 0xe5, 0x49, 0x9e, 0xdc, 0xdc,
         0x10, 0x8f, 0xbc, 0x49, 0xd5, 0x96, 0xe4, 0xb7
-    }.array());
-    ж<array<byte>> μ = Ꮡ(new byte[]{
+    ]));
+    ж<array<byte>> μ = Ꮡ(array<byte>([
         0x2a, 0xd1, 0xc7, 0x2b, 0xb0, 0xfc, 0xbe, 0x28,
         0x09, 0x9c, 0xe8, 0xbd, 0x2e, 0xd8, 0x36, 0xdf,
         0xeb, 0xe5, 0x20, 0xaa, 0xd3, 0x8f, 0xba, 0xc6,
@@ -64,7 +64,7 @@ internal static error fips140CAST() {
         0x37, 0x18, 0xda, 0x4b, 0xe4, 0x8d, 0x24, 0xb5,
         0x9a, 0x20, 0x8f, 0x88, 0x07, 0x27, 0x1f, 0xdb,
         0x7e, 0xda, 0x6e, 0x60, 0x14, 0x1b, 0xd2, 0x63
-    }.array());
+    ]));
     slice<byte> skHash = slice<byte>([
         0x29, 0x37, 0x49, 0x51, 0xcb, 0x2b, 0xc3, 0xcd,
         0xa7, 0x31, 0x5c, 0xe7, 0xf0, 0xab, 0x99, 0xc7,

@@ -22,18 +22,17 @@ internal static slice<@string> lines = [
 internal static slice<@string> words = ["true", "false", "linux", "windows", "amd64", "arm64", "ignore", "main"];
 
 internal static nint classify(@string w) {
-    var exprᴛ1 = w;
     switch (ᐧ) {
-    case {} when exprᴛ1 == "true"u8: {
+    case {} when w == "true"u8: {
         return 1;
     }
-    case {} when exprᴛ1 == "false"u8: {
+    case {} when w == "false"u8: {
         return 2;
     }
-    case {} when exprᴛ1 == "linux"u8 || exprᴛ1 == "windows"u8 || exprᴛ1 == "darwin"u8: {
+    case {} when w == "linux"u8 || w == "windows"u8 || w == "darwin"u8: {
         return 3;
     }
-    case {} when exprᴛ1 == "amd64"u8 || exprᴛ1 == "arm64"u8: {
+    case {} when w == "amd64"u8 || w == "arm64"u8: {
         return 4;
     }}
 
@@ -78,7 +77,7 @@ internal static nint run(nint n) {
     return total;
 }
 
-internal static void Main() {
+internal static void main() {
     var start = time.Now().UnixNano();
 
     nint total = run(20000000);

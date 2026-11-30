@@ -3,6 +3,21 @@
 //
 // Use of this source code is governed by an MIT-style license
 // that can be found in the LICENSE file.
+//
+// Parts of this file are inspired by Go, whose notice they carry (license of record: LICENSES/BSD-3-Clause.txt):
+//
+// Copyright 2009 The Go Authors. All rights reserved.
+// Use of this source code is governed by a BSD-style
+// license that can be found in the LICENSE file.
+//
+// PROVENANCE, part by part:
+// - the assignment relation: INSPIRED BY src/reflect/type.go, Go 1.26.11, funcs directlyAssignable,
+//   haveIdenticalType, haveIdenticalUnderlyingType. The same rules over golib's boxes, adapters, delegates and nil
+//   carriers.
+// - the conversion relation: INSPIRED BY src/reflect/value.go, Go 1.26.11, func convertOp; method Value.Convert.
+//   Identity, interface implementation and the named/unnamed rule.
+// - every routine's body and the managed representation it runs over: original go2cs code. None of Go's code is
+//   ported.
 
 // ReSharper disable InconsistentNaming
 
@@ -93,8 +108,11 @@ public static partial class GoReflect
                 return GoTypeOps.Of(pointee).NilBox();
 
             // A generated NAMED pointer wrapper exposes its canonical typed nil as NilInstance
-            // (declared internal by the template — probe both visibilities).
-            return t.GetProperty("NilInstance", BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Static)?.GetValue(null);
+            // (declared internal by the template — probe both visibilities), or as ΔNilInstance
+            // when the type itself is named NilInstance (go2cs-gen's Common.PointerWrapperMember; R7).
+            // Probed by both names rather than from the CLR name, which carries a generic type's arity (NilInstance`1).
+            const BindingFlags nilInstanceFlags = BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Static;
+            return (t.GetProperty("NilInstance", nilInstanceFlags) ?? t.GetProperty("ΔNilInstance", nilInstanceFlags))?.GetValue(null);
         });
     }
 
@@ -135,6 +153,43 @@ public static partial class GoReflect
     }
 
     private static readonly ConcurrentDictionary<Type, NilFuncValue> s_canonicalNilFuncs = new();
+
+    /// <summary>
+    /// The canonical nil func <paramref name="value"/> stands for in INTERFACE space, or <c>null</c>
+    /// when it stands for none. Tier 2: a seam for the converted reflect packages, not a user API.
+    /// </summary>
+    /// <remarks>
+    /// ONE RULE, stated here and read by every path that asks what an interface value IS: in
+    /// interface space a typed nil func is its func type's canonical carrier
+    /// (<see cref="CanonicalNilFunc"/>), and a shell or adapter over a null func stands for it. Three
+    /// shapes hold such a nil: the carrier itself (a nil func boxed into <c>any</c>), a generated
+    /// value adapter whose wrapped delegate is null (a nil named func converted to an interface),
+    /// and go2cs-gen's generic runtime shell, closed over the delegate type (a nil func asserted to
+    /// an interface). The last two are decided once per shell type, from metadata: a null value has
+    /// no runtime type to ask. A shell or adapter over anything else, and every value that is no
+    /// adapter, answers <c>null</c>.
+    /// </remarks>
+    public static NilFuncValue? NilFuncOf(object? value)
+    {
+        switch (value)
+        {
+            case NilFuncValue carrier:
+                return carrier;
+            case IInterfaceAdapter { Value: null }:
+            case IValueAdapter { Value: null }:
+                return s_nilFuncShells.GetOrAdd(value.GetType(), static shellType =>
+                {
+                    Type? wrapped = typeof(IValueAdapter).IsAssignableFrom(shellType) ? ValueAdapterWrappedType(shellType) :
+                        shellType.IsGenericType && shellType.GetGenericArguments() is [var target] ? target : null;
+
+                    return wrapped is not null && typeof(Delegate).IsAssignableFrom(wrapped) ? (NilFuncValue)CanonicalNilFunc(wrapped) : null;
+                });
+            default:
+                return null;
+        }
+    }
+
+    private static readonly ConcurrentDictionary<Type, NilFuncValue?> s_nilFuncShells = new();
 
     /// <summary>
     /// Go's <c>implements</c> relation over managed types: <paramref name="ifaceType"/> is an
@@ -321,10 +376,36 @@ public static partial class GoReflect
         // The CANONICAL NIL FUNC resolves back to the nil delegate at every store: into its own
         // delegate type as null (the slot representation of a nil func), never into a different
         // func type — Go's identity rule, since two distinct func types are never assignable.
-        if (src is NilFuncValue nilFunc)
+        // A shell or adapter over a null func stands for the same nil (NilFuncOf). An INTERFACE
+        // slot takes it as the language does: the source itself when it already is that interface,
+        // or else what the type assertion builds from the carried type's method set.
+        if (NilFuncOf(src) is { } nilFunc)
         {
-            marshalled = null;
-            return dstType == nilFunc.Type;
+            if (dstType == nilFunc.Type)
+                return true;
+
+            // Two func types of identical signature are distinct delegates, since every defined func type is
+            // its own: a named type and its unnamed form are assignable both ways (one side unnamed), and any
+            // two convert. The nil crosses as the live-delegate arm in TryConvertTo carries a value, under the
+            // same refusal: two different NAMED func types stay unassignable, as in Go. reflect's TestConvert:
+            // `func()(nil)` converted to `MyFunc`.
+            if (typeof(Delegate).IsAssignableFrom(dstType) &&
+                !RefusedByGoAssignability(relation, nilFunc.Type, dstType) &&
+                haveIdenticalDelegateSignature(nilFunc.Type, dstType))
+            {
+                return true;
+            }
+
+            if (!dstType.IsInterface)
+                return false;
+
+            if (dstType.IsInstanceOfType(src))
+            {
+                marshalled = src;
+                return true;
+            }
+
+            return builtin.TryTypeAssert(nilFunc, dstType, out marshalled);
         }
 
         // A DIRECTIONAL channel value is assignable only to a channel slot of the SAME direction -- Go's
@@ -654,6 +735,10 @@ public static partial class GoReflect
             case Map:
                 return DefaultValueOf(t);
             case Array:
+                // An inline array's zero is its default: the length is the type's, and the storage is inline.
+                if (InlineArrayLength(t) > 0)
+                    return DefaultValueOf(t);
+
                 return arrayDims is { Length: > 0 } && t.IsGenericType ? MakeSizedArray(t, arrayDims, 0) : DefaultValueOf(t);
             default:
                 return Activator.CreateInstance(t);
@@ -936,7 +1021,8 @@ public static partial class GoReflect
     // SetMapIndex / Call / Convert — so the constructor scan was repeated per call too.
     //
     // THE BINDING FLAGS ARE LOAD-BEARING, and public-only was a latent bug the W3 accessibility arc
-    // made reachable — the same shape TypeParamCaster carried in builtin.TypeParamConversions.cs.
+    // made reachable — the shape builtin.TypeParamConversions.cs's reflective caster carried
+    // before IGoNumericWrapper replaced it.
     // A wrapper for a Go-UNEXPORTED named type is emitted with an `internal` underlying-value
     // constructor (`internal namedPlainBytes(slice<byte> value)`), so a public-only scan sees only
     // the two PUBLIC forms — the make ctor `(nint length, nint capacity, nint low)`, whose declared

@@ -27,7 +27,7 @@ using strings = strings_package;
 using sync = sync_package;
 using atomic = go.sync.atomic_package;
 using time = time_package;
-/* blank import: unsafe_package (side effects only; no using emitted — a `using _` alias hijacks C# discards) */ // for linkname
+/* import _ "unsafe" (nothing to initialize) */ // for linkname
 using httpguts = vendor.golang.org.x.net.http.httpguts_package;
 using System.Runtime.CompilerServices;
 using crypto;
@@ -38,7 +38,7 @@ using go.net;
 using go.sync;
 using iter = iter_package;
 using vendor.golang.org.x.net.http;
-using ꓸꓸꓸany = Span<any>;
+using ꓸꓸꓸany = variadic<any>;
 
 partial class http_package {
 
@@ -90,7 +90,7 @@ public static error ErrWriteAfterFlush = errors.New("unused");
 // RST_STREAM, depending on the HTTP protocol. To abort a handler so
 // the client sees an interrupted response but the server doesn't log
 // an error, panic with the value [ErrAbortHandler].
-partial interface ΔHandler {
+partial interface Handler {
     void ServeHTTP(ResponseWriter _Δp0, ж<Request> _Δp1);
 }
 
@@ -121,7 +121,7 @@ partial interface ResponseWriter :
     //
     // To suppress automatic response headers (such as "Date"), set
     // their value to nil.
-    ΔHeader Header();
+    Header Header();
     // Write writes the data to the connection as part of an HTTP reply.
     //
     // If [ResponseWriter.WriteHeader] has not yet been called, Write calls
@@ -259,7 +259,7 @@ partial struct conn {
     // Immutable; never nil.
     internal ж<Server> server;
     // cancelCtx cancels the connection-level context.
-    internal Action cancelCtx;
+    internal context.CancelFunc cancelCtx;
     // rwc is the underlying network connection.
     // This is never wrapped by other types and is the value given out
     // to [Hijacker] callers. It is usually of type *net.TCPConn or
@@ -272,7 +272,7 @@ partial struct conn {
     internal @string remoteAddr;
     // tlsState is the TLS connection state when using TLS.
     // nil means not TLS.
-    internal ж<tlsꓸConnectionState> tlsState;
+    internal ж<tls.ConnectionState> tlsState;
     // werr is set to the first write error to rwc.
     // It is set via checkConnErrorWriter{w}, where bufw writes.
     internal error werr;
@@ -297,7 +297,7 @@ partial struct conn {
     internal bool hijackedv;
 }
 
-internal static bool hijacked(this ж<conn> Ꮡc) {
+internal static bool hijacked⁔(/*this*/ ж<conn> Ꮡc) {
     GoFrame ᒐ = default;
     bool ᒐd1 = false;
     try {
@@ -312,7 +312,7 @@ internal static bool hijacked(this ж<conn> Ꮡc) {
 }
 
 // c.mu must be held.
-internal static (net.Conn rwc, ж<bufio.ReadWriter> buf, error err) hijackLocked(this ж<conn> Ꮡc) {
+internal static (net.Conn rwc, ж<bufio.ReadWriter> buf, error err) hijackLocked⁔(/*this*/ ж<conn> Ꮡc) {
     net.Conn rwc = default;
     ж<bufio.ReadWriter> buf = default;
     error err = default;
@@ -358,7 +358,7 @@ partial struct chunkWriter {
     // at the time of res.writeHeader, if res.writeHeader is
     // called and extra buffering is being done to calculate
     // Content-Type and/or Content-Length.
-    internal ΔHeader header;
+    internal Header header;
     // wroteHeader tells whether the header's been written to "the
     // wire" (or rather: w.conn.buf). this is unlike
     // (*response).wroteHeader, which tells only whether it was
@@ -371,7 +371,7 @@ partial struct chunkWriter {
 internal static slice<byte> crlf = slice<byte>("\r\n"u8);
 internal static slice<byte> colonSpace = slice<byte>(": "u8);
 
-internal static (nint n, error err) Write(this ref chunkWriter cw, slice<byte> p) {
+internal static (nint n, error err) Write⁔(/*this*/ ref chunkWriter cw, slice<byte> p) {
     nint n = default;
     error err = default;
 
@@ -380,10 +380,10 @@ internal static (nint n, error err) Write(this ref chunkWriter cw, slice<byte> p
     }
     if (cw.res.req.Method == "HEAD"u8) {
         // Eat writes.
-        return (builtin.len(p), default);
+        return (len(p), default);
     }
     if (cw.chunking) {
-        (_, err) = fmt.Fprintf(new bufio_WriterжWriter(cw.res.conn.bufw), "%x\r\n"u8, builtin.len(p));
+        (_, err) = fmt.Fprintf(new bufio_WriterжWriter(cw.res.conn.bufw), "%x\r\n"u8, len(p));
         if (err != nil) {
             cw.res.conn.rwc.Close();
             return (n, err);
@@ -399,14 +399,14 @@ internal static (nint n, error err) Write(this ref chunkWriter cw, slice<byte> p
     return (n, err);
 }
 
-internal static error flush(this ref chunkWriter cw) {
+internal static error flush⁔(/*this*/ ref chunkWriter cw) {
     if (!cw.wroteHeader) {
         cw.writeHeader(default);
     }
     return cw.res.conn.bufw.Flush();
 }
 
-internal static void close(this ref chunkWriter cw) {
+internal static void close⁔(/*this*/ ref chunkWriter cw) {
     if (!cw.wroteHeader) {
         cw.writeHeader(default);
     }
@@ -426,12 +426,13 @@ internal static void close(this ref chunkWriter cw) {
 // A response represents the server side of an HTTP response.
 partial struct response {
     internal ж<conn> conn;
-    internal ж<Request> req; // request for this response
-    internal io.ReadCloser reqBody;
-    internal Action cancelCtx;      // when ServeHTTP exits
-    internal bool wroteHeader;      // a non-1xx header has been (logically) written
-    internal bool wants10KeepAlive; // HTTP/1.0 w/ Connection "keep-alive"
-    internal bool wantsClose;       // HTTP request has Connection "close"
+    internal ж<Request> req;               // request for this response
+    internal ж<body> reqBody;              // nil when NoBody
+    internal context.CancelFunc cancelCtx; // when ServeHTTP exits
+    internal bool wroteHeader;             // a non-1xx header has been (logically) written
+    internal bool wants10KeepAlive;        // HTTP/1.0 w/ Connection "keep-alive"
+    internal bool wantsClose;              // HTTP request has Connection "close"
+    internal ж<expectContinueReader> ecReader;
     // canWriteContinue is an atomic boolean that says whether or
     // not a 100 Continue header can be written to the
     // connection.
@@ -447,7 +448,7 @@ partial struct response {
     // which may be retained and mutated even after WriteHeader.
     // handlerHeader is copied into cw.header at WriteHeader
     // time, and privately mutated thereafter.
-    internal ΔHeader handlerHeader;
+    internal Header handlerHeader;
     internal bool calledHeader; // handler accessed handlerHeader via Header
     internal int64 written;       // number of bytes written in body
     internal int64 contentLength; // explicitly-declared Content-Length; or -1
@@ -467,7 +468,7 @@ partial struct response {
     // request. Instead, when this is set, we stop reading
     // subsequent requests on this connection and stop reading
     // input from it.
-    internal bool requestBodyLimitHit;
+    internal atomic.Bool requestBodyLimitHit;
     // trailers are the headers to be sent after the handler
     // finishes writing the body. This field is initialized from
     // the Trailer response header when the response header is
@@ -475,7 +476,7 @@ partial struct response {
     internal slice<@string> trailers;
     internal atomic.Bool handlerDone; // set true when the handler exits
     // Buffers for Date, Content-Length, and status code
-    internal array<byte> dateBuf = new(builtin.len(TimeFormat));
+    internal array<byte> dateBuf = new(len(TimeFormat));
     internal array<byte> clenBuf = new(10);
     internal array<byte> statusBuf = new(3);
     // lazyCloseNotifyMu protects closeNotifyCh and closeNotifyTriggered.
@@ -486,15 +487,15 @@ partial struct response {
     internal bool closeNotifyTriggered;
 }
 
-internal static error SetReadDeadline(this ref response c, time.Time deadline) {
+internal static error SetReadDeadline⁔(/*this*/ ref response c, time.Time deadline) {
     return c.conn.rwc.SetReadDeadline(deadline);
 }
 
-internal static error SetWriteDeadline(this ref response c, time.Time deadline) {
+internal static error SetWriteDeadline⁔(/*this*/ ref response c, time.Time deadline) {
     return c.conn.rwc.SetWriteDeadline(deadline);
 }
 
-internal static error EnableFullDuplex(this ref response c) {
+internal static error EnableFullDuplex⁔(/*this*/ ref response c) {
     c.fullDuplex = true;
     return default;
 }
@@ -517,19 +518,19 @@ private static readonly @string TrailerPrefixᵇ = "Trailer:"u8;
 
 // finalTrailers is called after the Handler exits and returns a non-nil
 // value if the Handler set any trailers.
-internal static ΔHeader finalTrailers(this ref response w) {
-    ΔHeader t = default;
+internal static Header finalTrailers⁔(/*this*/ ref response w) {
+    Header t = default;
     foreach (var (k, vv) in w.handlerHeader) {
         var (kk, found) = strings.CutPrefix(k, TrailerPrefix); if (found) {
             if (t == nil) {
-                t = new ΔHeader(0);
+                t = new Header(0);
             }
             t[kk] = vv;
         }
     }
     foreach (var (_, k) in range(w.trailers)) {
         if (t == nil) {
-            t = new ΔHeader(0);
+            t = new Header(0);
         }
         foreach (var (_, v) in range(w.handlerHeader[k])) {
             t.Add(k, v);
@@ -541,7 +542,7 @@ internal static ΔHeader finalTrailers(this ref response w) {
 // declareTrailer is called for each Trailer header when the
 // response header is written. It notes that a header will need to be
 // written in the trailers at the end of the response.
-internal static void declareTrailer(this ref response w, @string k) {
+internal static void declareTrailer⁔(/*this*/ ref response w, @string k) {
     k = CanonicalHeaderKey(k);
     if (!httpguts.ValidTrailerHeader(k)) {
         // Forbidden by RFC 7230, section 4.1.2
@@ -552,17 +553,13 @@ internal static void declareTrailer(this ref response w, @string k) {
 
 // requestTooLarge is called by maxBytesReader when too much input has
 // been read from the client.
-internal static void requestTooLarge(this ref response w) {
-    w.closeAfterReply = true;
-    w.requestBodyLimitHit = true;
-    if (!w.wroteHeader) {
-        w.Header().Set(connectionˢ, closeˢ);
-    }
+internal static void requestTooLarge⁔(/*this*/ ж<response> Ꮡw) {
+    Ꮡw.ᏑrequestBodyLimitHit.Store(true);
 }
 
 // disableWriteContinue stops Request.Body.Read from sending an automatic 100-Continue.
 // If a 100-Continue is being written, it waits for it to complete before continuing.
-internal static void disableWriteContinue(this ж<response> Ꮡw) {
+internal static void disableWriteContinue⁔(/*this*/ ж<response> Ꮡw) {
     ref var w = ref Ꮡw.DerefOrNull();
 
     w.writeContinueMu.Lock();
@@ -579,7 +576,7 @@ partial struct writerOnly {
 // ReadFrom is here to optimize copying from an [*os.File] regular file
 // to a [*net.TCPConn] with sendfile, or from a supported src type such
 // as a *net.TCPConn on Linux with splice.
-internal static (int64 n, error err) ReadFrom(this ж<response> Ꮡw, io.Reader src) {
+internal static (int64 n, error err) ReadFrom⁔(/*this*/ ж<response> Ꮡw, io.Reader src) {
     int64 n = default;
     error err = default;
     GoFrame ᒐ = default;
@@ -637,7 +634,7 @@ internal static ref readonly @string serverˢ => ref serverˢᵇ;
 private static readonly @string serverˢᵇ = "server"u8;
 
 // Create new connection from rwc.
-internal static ж<conn> newConn(this ж<Server> Ꮡs, net.Conn rwc) {
+internal static ж<conn> newConn⁔(/*this*/ ж<Server> Ꮡs, net.Conn rwc) {
     var c = Ꮡ(new conn(
         server: Ꮡs,
         rwc: rwc
@@ -674,7 +671,7 @@ partial struct connReader {
     internal int64 remain; // bytes remaining
 }
 
-internal static void @lock(this ж<connReader> Ꮡcr) {
+internal static void lock⁔(/*this*/ ж<connReader> Ꮡcr) {
     ref var cr = ref Ꮡcr.DerefOrNull();
 
     cr.mu.Lock();
@@ -683,13 +680,13 @@ internal static void @lock(this ж<connReader> Ꮡcr) {
     }
 }
 
-internal static void unlock(this ж<connReader> Ꮡcr) {
+internal static void unlock⁔(/*this*/ ж<connReader> Ꮡcr) {
     ref var cr = ref Ꮡcr.DerefOrNull();
 
     cr.mu.Unlock();
 }
 
-internal static void releaseConn(this ж<connReader> Ꮡcr) {
+internal static void releaseConn⁔(/*this*/ ж<connReader> Ꮡcr) {
     GoFrame ᒐ = default;
     bool ᒐd1 = false;
     try {
@@ -703,7 +700,7 @@ internal static void releaseConn(this ж<connReader> Ꮡcr) {
     finally { if (ᒐd1) Ꮡcr.unlock(); ᒐ.Run(); }
 }
 
-internal static partial void startBackgroundRead(this ж<connReader> Ꮡcr) {
+internal static partial void startBackgroundRead⁔(/*this*/ ж<connReader> Ꮡcr) {
     GoFrame ᒐ = default;
     bool ᒐd1 = false;
     try {
@@ -725,7 +722,7 @@ internal static partial void startBackgroundRead(this ж<connReader> Ꮡcr) {
     finally { if (ᒐd1) Ꮡcr.unlock(); ᒐ.Run(); }
 }
 
-internal static void backgroundRead(this ж<connReader> Ꮡcr) {
+internal static void backgroundRead⁔(/*this*/ ж<connReader> Ꮡcr) {
     ref var cr = ref Ꮡcr.DerefOrNull();
 
     var (n, err) = cr.rwc.Read(cr.byteBuf[..]);
@@ -755,7 +752,7 @@ internal static void backgroundRead(this ж<connReader> Ꮡcr) {
         // context, but that's kinda why HTTP/1.x pipelining died
         // anyway.
     }
-    var (ne, ok) = err._<netꓸError>(ᐧ); if (ok && cr.aborted && ne.Timeout()) {
+    var (ne, ok) = err._<net.Error>(ᐧ); if (ok && cr.aborted && ne.Timeout()) {
         // Ignore this error. It's the expected error from
         // another goroutine calling abortPendingRead.
     } else if (err != nil) {
@@ -767,7 +764,7 @@ internal static void backgroundRead(this ж<connReader> Ꮡcr) {
     cr.cond.Broadcast();
 }
 
-internal static void abortPendingRead(this ж<connReader> Ꮡcr) {
+internal static void abortPendingRead⁔(/*this*/ ж<connReader> Ꮡcr) {
     GoFrame ᒐ = default;
     bool ᒐd1 = false;
     try {
@@ -789,9 +786,9 @@ internal static void abortPendingRead(this ж<connReader> Ꮡcr) {
     finally { if (ᒐd1) Ꮡcr.unlock(); ᒐ.Run(); }
 }
 
-internal static void setReadLimit(this ref connReader cr, int64 remain) { cr.remain = remain; }
-internal static void setInfiniteReadLimit(this ref connReader cr) { cr.remain = maxInt64; }
-internal static bool hitReadLimit(this ref connReader cr) { return cr.remain <= 0; }
+internal static void setReadLimit⁔(/*this*/ ref connReader cr, int64 remain) { cr.remain = remain; }
+internal static void setInfiniteReadLimit⁔(/*this*/ ref connReader cr) { cr.remain = maxInt64; }
+internal static bool hitReadLimit⁔(/*this*/ ref connReader cr) { return cr.remain <= 0; }
 
 // handleReadErrorLocked is called whenever a Read from the client returns a
 // non-nil error.
@@ -803,7 +800,7 @@ internal static bool hitReadLimit(this ref connReader cr) { return cr.remain <= 
 // down its context.
 //
 // The caller must hold connReader.mu.
-internal static void handleReadErrorLocked(this ref connReader cr, error _) {
+internal static void handleReadErrorLocked⁔(/*this*/ ref connReader cr, error _) {
     if (cr.conn == nil) {
         return;
     }
@@ -813,7 +810,7 @@ internal static void handleReadErrorLocked(this ref connReader cr, error _) {
     }
 }
 
-internal static (nint n, error err) Read(this ж<connReader> Ꮡcr, slice<byte> p) {
+internal static (nint n, error err) Read⁔(/*this*/ ж<connReader> Ꮡcr, slice<byte> p) {
     nint n = default;
     error err = default;
     ref var cr = ref Ꮡcr.DerefOrNull();
@@ -835,11 +832,11 @@ internal static (nint n, error err) Read(this ж<connReader> Ꮡcr, slice<byte> 
         Ꮡcr.unlock();
         return (0, io.EOF);
     }
-    if (builtin.len(p) == 0) {
+    if (len(p) == 0) {
         Ꮡcr.unlock();
         return (0, default);
     }
-    if ((int64)builtin.len(p) > cr.remain) {
+    if ((int64)len(p) > cr.remain) {
         p = p.slice(0, (nint)(cr.remain));
     }
     if (cr.hasByte) {
@@ -873,7 +870,7 @@ internal static ref sync.Pool bufioWriter4kPool => ref ((StaticBox<sync.Pool>)�
 
 internal static UntypedInt copyBufPoolSize => /* 32 * 1024 */ 32768;
 
-internal static readonly ж<sync.Pool> ᏑcopyBufPool = new StaticBox<sync.Pool>(new sync.Pool(New: () => Ꮡ(new array<byte>(32768))));
+internal static readonly ж<sync.Pool> ᏑcopyBufPool = new StaticBox<sync.Pool>(new sync.Pool(New: [GoFunc("init.func16")] () => Ꮡ(new array<byte>(32768))));
 internal static ref sync.Pool copyBufPool => ref ((StaticBox<sync.Pool>)ᏑcopyBufPool).ValueSlot;
 
 internal static slice<byte> getCopyBuf() {
@@ -881,7 +878,7 @@ internal static slice<byte> getCopyBuf() {
 }
 
 internal static void putCopyBuf(slice<byte> b) {
-    if (builtin.len(b) != copyBufPoolSize) {
+    if (len(b) != copyBufPoolSize) {
         throw panic("trying to put back buffer of the wrong size in the copyBufPool");
     }
     ᏑcopyBufPool.Put(Ꮡ(array<byte>.Alias(b, 32768)).OrTypedNil());
@@ -940,14 +937,14 @@ internal static void putBufioWriter(ж<bufio.Writer> Ꮡbw) {
 // This can be overridden by setting [Server.MaxHeaderBytes].
 public static UntypedInt DefaultMaxHeaderBytes => /* 1 << 20 */ 1048576; // 1 MB
 
-internal static nint maxHeaderBytes(this ref Server s) {
+internal static nint maxHeaderBytes⁔(/*this*/ ref Server s) {
     if (s.MaxHeaderBytes > 0) {
         return s.MaxHeaderBytes;
     }
     return DefaultMaxHeaderBytes;
 }
 
-internal static int64 initialReadLimitSize(this ref Server s) {
+internal static int64 initialReadLimitSize⁔(/*this*/ ref Server s) {
     return (int64)s.maxHeaderBytes() + 4096; // bufio slop
 }
 
@@ -956,13 +953,13 @@ internal static int64 initialReadLimitSize(this ref Server s) {
 //
 // It returns the minimum of any positive ReadHeaderTimeout,
 // ReadTimeout, or WriteTimeout.
-internal static time.Duration tlsHandshakeTimeout(this ref Server s) {
+internal static time.Duration tlsHandshakeTimeout⁔(/*this*/ ref Server s) {
     time.Duration ret = default;
-    foreach (var (_, v) in range(new time.Duration[]{
+    foreach (var (_, v) in range(array<time.Duration>([
         s.ReadHeaderTimeout,
         s.ReadTimeout,
         s.WriteTimeout
-    }.array())) {
+    ]))) {
         if (v <= 0) {
             continue;
         }
@@ -979,16 +976,13 @@ partial struct expectContinueReader {
     internal ж<response> resp;
     internal io.ReadCloser readCloser;
     internal atomic.Bool closed;
-    internal atomic.Bool sawEOF;
 }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string http11100Continueˢ => ref http11100Continueˢᵇ;
 private static readonly @string http11100Continueˢᵇ = "HTTP/1.1 100 Continue\r\n\r\n"u8;
 
-internal static (nint n, error err) Read(this ж<expectContinueReader> Ꮡecr, slice<byte> p) {
-    nint n = default;
-    error err = default;
+internal static (nint n, error err) Read⁔(/*this*/ ж<expectContinueReader> Ꮡecr, slice<byte> p) {
     ref var ecr = ref Ꮡecr.DerefOrNull();
 
     if (Ꮡecr.Ꮡclosed.Load()) {
@@ -1004,14 +998,10 @@ internal static (nint n, error err) Read(this ж<expectContinueReader> Ꮡecr, s
         }
         w.ᏑwriteContinueMu.Unlock();
     }
-    (n, err) = ecr.readCloser.Read(p);
-    if (AreEqual(err, io.EOF)) {
-        Ꮡecr.ᏑsawEOF.Store(true);
-    }
-    return (n, err);
+    return ecr.readCloser.Read(p);
 }
 
-internal static error Close(this ж<expectContinueReader> Ꮡecr) {
+internal static error Close⁔(/*this*/ ж<expectContinueReader> Ꮡecr) {
     ref var ecr = ref Ꮡecr.DerefOrNull();
 
     Ꮡecr.Ꮡclosed.Store(true);
@@ -1040,7 +1030,7 @@ internal static ref readonly @string invalidHeaderValueˢ => ref invalidHeaderVa
 private static readonly @string invalidHeaderValueˢᵇ = "invalid header value"u8;
 
 // Read next request from connection.
-internal static (ж<response> w, error err) readRequest(this ж<conn> Ꮡc, context.Context ctx) {
+internal static (ж<response> w, error err) readRequest⁔(/*this*/ ж<conn> Ꮡc, context.Context ctx) {
     ж<response> w = default;
     error err = default;
     GoFrame ᒐ = default;
@@ -1060,17 +1050,21 @@ internal static (ж<response> w, error err) readRequest(this ж<conn> Ꮡc, cont
         }
         {
             var d = c.server.WriteTimeout; if (d > 0) {
-                defer(() => {
-                    Ꮡc.Value.rwc.SetWriteDeadline(time.Now().Add(d));
+                defer([GoFunc("(*conn).readRequest.func1")] () => {
+                    var evalᴛ1 = time.Now();
+                    var evalᴛ2 = evalᴛ1.Add(d);
+                    Ꮡc.Value.rwc.SetWriteDeadline(evalᴛ2);
                 }, ref ᒐ);
             }
         }
 
-        c.r.setReadLimit(c.server.initialReadLimitSize());
+        var evalᴛ3 = c.server.initialReadLimitSize();
+        c.r.setReadLimit(evalᴛ3);
         if (c.lastMethod == "POST"u8) {
             // RFC 7230 section 3 tolerance for old buggy clients.
             var (peek, _) = c.bufr.Peek(4); // ReadRequest will get err below
-            c.bufr.Discard(numLeadingCRorLF(peek));
+            var evalᴛ4 = numLeadingCRorLF(peek);
+            c.bufr.Discard(evalᴛ4);
         }
         (var req, err) = readRequest(c.bufr);
         if (err != nil) {
@@ -1089,10 +1083,10 @@ internal static (ж<response> w, error err) readRequest(this ж<conn> Ꮡc, cont
 
         var (hosts, haveHost) = req.Header[hostˢ, ꟷ];
         var isH2Upgrade = req.isH2Upgrade();
-        if (req.ProtoAtLeast(1, 1) && (!haveHost || builtin.len(hosts) == 0) && !isH2Upgrade && req.Method != "CONNECT"u8) {
+        if (req.ProtoAtLeast(1, 1) && (!haveHost || len(hosts) == 0) && !isH2Upgrade && req.Method != "CONNECT"u8) {
             (w, err) = (default, badRequestError(missingRequiredHostˢ)); goto ᒐdone;
         }
-        if (builtin.len(hosts) == 1 && !httpguts.ValidHostHeader(hosts[0])) {
+        if (len(hosts) == 1 && !httpguts.ValidHostHeader(hosts[0])) {
             (w, err) = (default, badRequestError(malformedHostHeaderˢ)); goto ᒐdone;
         }
         foreach (var (k, vv) in req.Header) {
@@ -1107,29 +1101,44 @@ internal static (ж<response> w, error err) readRequest(this ж<conn> Ꮡc, cont
         }
         delete(req.Header, "Host"u8);
 
-        (ctx, var cancelCtx) = context_package.WithCancel(ctx);
+        (ctx, var cancelCtx) = context.WithCancel(ctx);
         req.ctx = ctx;
         req.RemoteAddr = c.remoteAddr;
         req.TLS = c.tlsState;
-        var (body, ok) = req.Body._<ж<body>>(ᐧ); if (ok) {
-            body.doEarlyClose = true;
+        ж<body> reqBody = default;
+        switch (req.Body.type()) {
+        case noBody b: {
+            break;
         }
+        case ж<body> b: {
+            reqBody = b;
+            reqBody.doEarlyClose = true;
+            break;
+        }
+        default: {
+            var b = req.Body;
+            throw panic(fmt.Errorf("http: unexpected request body type %T"u8, req.Body));
+            break;
+        }}
 
         c.rwc.SetReadDeadline(wholeReqDeadline);
 
+        var evalᴛ5 = new Header(0);
+        var evalᴛ6 = req.wantsHttp10KeepAlive();
+        var evalᴛ7 = req.wantsClose();
         w = Ꮡ(new response(
             conn: Ꮡc,
             cancelCtx: cancelCtx,
             req: req,
-            reqBody: req.Body,
-            handlerHeader: new ΔHeader(0),
+            reqBody: reqBody,
+            handlerHeader: evalᴛ5,
             contentLength: -1,
 
             // We populate these ahead of time so we're not
             // reading from req.Header after their Handler starts
             // and maybe mutates it (Issue 14940)
-            wants10KeepAlive: req.wantsHttp10KeepAlive(),
-            wantsClose: req.wantsClose()
+            wants10KeepAlive: evalᴛ6,
+            wantsClose: evalᴛ7
         ));
         if (isH2Upgrade) {
             w.closeAfterReply = true;
@@ -1159,7 +1168,7 @@ internal static bool http1ServerSupportsRequest(ref Request req) {
     return false;
 }
 
-internal static ΔHeader Header(this ref response w) {
+internal static Header Header⁔(/*this*/ ref response w) {
     if (w.cw.header == nil && w.wroteHeader && !w.cw.wroteHeader) {
         // Accessing the header between logically writing it
         // and physically writing it means we need to allocate
@@ -1220,17 +1229,19 @@ internal static partial runtime.Frame relevantCaller() {
     return frame;
 }
 
-internal static void WriteHeader(this ж<response> Ꮡw, nint code) {
+internal static void WriteHeader⁔(/*this*/ ж<response> Ꮡw, nint code) {
     ref var w = ref Ꮡw.DerefOrNull();
 
     if (w.conn.hijacked()) {
         var caller = relevantCaller();
-        w.conn.server.logf("http: response.WriteHeader on hijacked connection from %s (%s:%d)", caller.Function, path.Base(caller.File), caller.Line);
+        var evalᴛ1 = path.Base(caller.File);
+        w.conn.server.logf("http: response.WriteHeader on hijacked connection from %s (%s:%d)", caller.Function, evalᴛ1, caller.Line);
         return;
     }
     if (w.wroteHeader) {
         var caller = relevantCaller();
-        w.conn.server.logf("http: superfluous response.WriteHeader call from %s (%s:%d)", caller.Function, path.Base(caller.File), caller.Line);
+        var evalᴛ2 = path.Base(caller.File);
+        w.conn.server.logf("http: superfluous response.WriteHeader call from %s (%s:%d)", caller.Function, evalᴛ2, caller.Line);
         return;
     }
     checkWriteHeaderCode(code);
@@ -1246,7 +1257,8 @@ internal static void WriteHeader(this ж<response> Ꮡw, nint code) {
     // We shouldn't send any further headers after 101 Switching Protocols,
     // so it takes the non-informational path.
     if (code >= 100 && code <= 199 && code != StatusSwitchingProtocols) {
-        writeStatusLine(w.conn.bufw, w.req.ProtoAtLeast(1, 1), code, w.statusBuf[..]);
+        var evalᴛ3 = w.req.ProtoAtLeast(1, 1);
+        writeStatusLine(w.conn.bufw, evalᴛ3, code, w.statusBuf[..]);
 
         // Per RFC 8297 we must not clear the current header map
         w.handlerHeader.WriteSubset(new bufio_WriterжWriter(w.conn.bufw), excludedHeadersNoBody);
@@ -1300,7 +1312,7 @@ internal static slice<byte> headerDate = slice<byte>("Date: "u8);
 // This method has a value receiver, despite the somewhat large size
 // of h, because it prevents an allocation. The escape analysis isn't
 // smart enough to realize this function doesn't mutate h.
-internal static void Write(this extraHeader h, ж<bufio.Writer> Ꮡw) {
+internal static void Write⁔(/*this*/ extraHeader h, ж<bufio.Writer> Ꮡw) {
     ref var w = ref Ꮡw.DerefOrNull();
 
     if (h.date != nil) {
@@ -1335,7 +1347,7 @@ private static readonly @string chunkedˢᵇ = "chunked"u8;
 // set explicitly. It's also used to set the Content-Length, if the
 // total body size was small and the handler has already finished
 // running.
-internal static void writeHeader(this ref chunkWriter cw, slice<byte> p) {
+internal static void writeHeader⁔(/*this*/ ref chunkWriter cw, slice<byte> p) {
     if (cw.wroteHeader) {
         return;
     }
@@ -1361,7 +1373,7 @@ internal static void writeHeader(this ref chunkWriter cw, slice<byte> p) {
     }
     ref var excludeHeader = ref heap<map<@string, bool>>(out var ᏑexcludeHeader);
     var headerʗ1 = header;
-    void delHeader(@string key) {
+    [GoFunc("(*chunkWriter).writeHeader.func1")] void delHeader(@string key) {
         if (owned) {
             headerʗ1.Del(key);
             return;
@@ -1409,9 +1421,9 @@ internal static void writeHeader(this ref chunkWriter cw, slice<byte> p) {
     // send a Content-Length header.
     // Further, we don't send an automatic Content-Length if they
     // set a Transfer-Encoding, because they're generally incompatible.
-    if (w.ᏑhandlerDone.Load() && !trailers && !hasTE && bodyAllowedForStatus(w.status) && !header.has(contentLengthˢ) && (!isHEAD || builtin.len(p) > 0)) {
-        w.contentLength = (int64)builtin.len(p);
-        setHeader.contentLength = strconv.AppendInt(cw.res.clenBuf[..0], (int64)builtin.len(p), 10);
+    if (w.ᏑhandlerDone.Load() && !trailers && !hasTE && bodyAllowedForStatus(w.status) && !header.has(contentLengthˢ) && (!isHEAD || len(p) > 0)) {
+        w.contentLength = (int64)len(p);
+        setHeader.contentLength = strconv.AppendInt(cw.res.clenBuf[..0], (int64)len(p), 10);
     }
 
     // If this was an HTTP/1.0 request with keep-alive and we sent a
@@ -1456,14 +1468,16 @@ internal static void writeHeader(this ref chunkWriter cw, slice<byte> p) {
     // than to read the body. For now, assume that if we're sending
     // headers, the handler is done reading the body and we should
     // drop the connection if we haven't seen EOF.
-    {
-        var (ecr, ok) = w.req.Body._<ж<expectContinueReader>>(ᐧ); if (ok && !ecr.ᏑsawEOF.Load()) {
-            w.closeAfterReply = true;
-        }
+    if (w.ecReader != nil && w.reqBody.bodyRemains()) {
+        w.closeAfterReply = true;
     }
 
     if (isCONNECT) {
         // Don't reuse a connection after a CONNECT, even if we reject it.
+        w.closeAfterReply = true;
+    }
+
+    if (w.ᏑrequestBodyLimitHit.Load()) {
         w.closeAfterReply = true;
     }
 
@@ -1481,72 +1495,34 @@ internal static void writeHeader(this ref chunkWriter cw, slice<byte> p) {
     // before reading a response may deadlock in this case.
     // This behavior has been present since CL 5268043 (2011), however,
     // so it doesn't seem to be causing problems.
-    if (w.req.ContentLength != 0 && !w.closeAfterReply && !w.fullDuplex) {
+    if (w.req.ContentLength != 0 && w.reqBody != nil && !w.closeAfterReply && !w.fullDuplex) {
         bool discard = default;
         bool tooBig = default;
-
-        switch (w.req.Body.type()) {
-        case ж<expectContinueReader> bdy: {
-            // We only get here if we have already fully consumed the request body
-            // (see above).
+        w.reqBody.Ꮡmu.Lock();
+        switch (ᐧ) {
+        case {} when w.reqBody.closed: {
+            if (!w.reqBody.sawEOF) {
+                // Body was closed in handler with non-EOF error.
+                w.closeAfterReply = true;
+            }
             break;
         }
-        case ж<body> bdy: {
-            bdy.Ꮡmu.Lock();
-            switch (ᐧ) {
-            case {} when bdy.closed: {
-                if (!bdy.sawEOF) {
-                    // Body was closed in handler with non-EOF error.
-                    w.closeAfterReply = true;
-                }
-                break;
-            }
-            case {} when bdy.unreadDataSizeLocked() >= maxPostHandlerReadBytes: {
-                tooBig = true;
-                break;
-            }
-            default: {
-                discard = true;
-                break;
-            }}
-            bdy.Ꮡmu.Unlock();
+        case {} when w.reqBody.unreadDataSizeLocked() >= maxPostHandlerReadBytes: {
+            tooBig = true;
             break;
         }
         default: {
-            var bdy = w.req.Body;
             discard = true;
             break;
         }}
+        w.reqBody.Ꮡmu.Unlock();
 
         if (discard) {
-            var (_, err) = io.CopyN(io.Discard, w.reqBody, maxPostHandlerReadBytes + 1);
-            switch (err) {
-            case var ᴛ when AreEqual(ᴛ, default): {
-                // There must be even more data left over.
-                tooBig = true;
-                break;
-            }
-            case var ᴛ when AreEqual(ᴛ, ErrBodyReadAfterClose): {
-                // Body was already consumed and closed.
-                break;
-            }
-            case var ᴛ when AreEqual(ᴛ, io.EOF): {
-                // The remaining body was just consumed, close it.
-                err = w.reqBody.Close();
-                if (err != nil) {
-                    w.closeAfterReply = true;
-                }
-                break;
-            }
-            default: {
-                // Some other kind of error occurred, like a read timeout, or
-                // corrupt chunked encoding. In any case, whatever remains
-                // on the wire must not be parsed as another HTTP request.
+            w.reqBody.Close();
+            if (w.reqBody.didEarlyClose()) {
                 w.closeAfterReply = true;
-                break;
-            }}
+            }
         }
-
         if (tooBig) {
             w.requestTooLarge();
             delHeader(connectionˢ);
@@ -1562,8 +1538,8 @@ internal static void writeHeader(this ref chunkWriter cw, slice<byte> p) {
         // If the Content-Encoding was set and is non-blank,
         // we shouldn't sniff the body. See Issue 31753.
         @string ce = header.Get(contentEncodingˢ);
-        var hasCE = builtin.len(ce) > 0;
-        if (!hasCE && !haveType && !hasTE && builtin.len(p) > 0) {
+        var hasCE = len(ce) > 0;
+        if (!hasCE && !haveType && !hasTE && len(p) > 0) {
             setHeader.contentType = DetectContentType(p);
         }
     } else {
@@ -1633,6 +1609,10 @@ internal static void writeHeader(this ref chunkWriter cw, slice<byte> p) {
         return;
     }
 
+    if (w.ᏑrequestBodyLimitHit.Load()) {
+        w.closeAfterReply = true;
+    }
+
     // Only override the Connection header if it is not a successful
     // protocol switch response and if KeepAlives are not enabled.
     // See https://golang.org/issue/36381.
@@ -1649,7 +1629,8 @@ internal static void writeHeader(this ref chunkWriter cw, slice<byte> p) {
         }
     }
 
-    writeStatusLine(w.conn.bufw, w.req.ProtoAtLeast(1, 1), code, w.statusBuf[..]);
+    var evalᴛ1 = w.req.ProtoAtLeast(1, 1);
+    writeStatusLine(w.conn.bufw, evalᴛ1, code, w.statusBuf[..]);
     cw.header.WriteSubset(new bufio_WriterжWriter(w.conn.bufw), excludeHeader);
     setHeader.Write(w.conn.bufw);
     w.conn.bufw.Write(crlf);
@@ -1666,12 +1647,17 @@ internal static void foreachHeaderElement(@string v, Action<@string> fn) {
         fn(v);
         return;
     }
-    foreach (var iᴛ1 in range<@string>(strings.SplitSeq(v, ",").Invoke)) {
-        var f = iᴛ1;
+    // for f := range strings.SplitSeq(v, ",")
+    var seqᴛ1 = strings.SplitSeq(v, ",");
+    var rangeᴛ1 = new golib.RangeFuncState();
+    seqᴛ1([GoFunc("foreachHeaderElement-range1")] (@string f) => {
+        rangeᴛ1.Enter();
         f = textproto.TrimString(f); if (f != ""u8) {
             fn(f);
         }
-    }
+        return rangeᴛ1.Continue();
+    });
+    rangeᴛ1.Exit();
 }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
@@ -1703,7 +1689,7 @@ internal static void writeStatusLine(ж<bufio.Writer> Ꮡbw, bool is11, nint cod
 
 // bodyAllowed reports whether a Write is allowed for this response type.
 // It's illegal to call this before the header has been flushed.
-internal static bool bodyAllowed(this ref response w) {
+internal static bool bodyAllowed⁔(/*this*/ ref response w) {
     if (!w.wroteHeader) {
         throw panic("net/http: bodyAllowed called before the header was written");
     }
@@ -1744,22 +1730,23 @@ internal static bool bodyAllowed(this ref response w) {
 // threshold and nothing is in (2).  The answer might be mostly making
 // bufferBeforeChunkingSize smaller and having bufio's fast-paths deal
 // with this instead.
-internal static (nint n, error err) Write(this ж<response> Ꮡw, slice<byte> data) {
-    return Ꮡw.write(builtin.len(data), data, ""u8);
+internal static (nint n, error err) Write⁔(/*this*/ ж<response> Ꮡw, slice<byte> data) {
+    return Ꮡw.write(len(data), data, ""u8);
 }
 
-internal static (nint n, error err) WriteString(this ж<response> Ꮡw, @string data) {
-    return Ꮡw.write(builtin.len(data), default, data);
+internal static (nint n, error err) WriteString⁔(/*this*/ ж<response> Ꮡw, @string data) {
+    return Ꮡw.write(len(data), default, data);
 }
 
 // either dataB or dataS is non-zero.
-internal static (nint n, error err) write(this ж<response> Ꮡw, nint lenData, slice<byte> dataB, @string dataS) {
+internal static (nint n, error err) write⁔(/*this*/ ж<response> Ꮡw, nint lenData, slice<byte> dataB, @string dataS) {
     ref var w = ref Ꮡw.DerefOrNull();
 
     if (w.conn.hijacked()) {
         if (lenData > 0) {
             var caller = relevantCaller();
-            w.conn.server.logf("http: response.Write on hijacked connection from %s (%s:%d)", caller.Function, path.Base(caller.File), caller.Line);
+            var evalᴛ1 = path.Base(caller.File);
+            w.conn.server.logf("http: response.Write on hijacked connection from %s (%s:%d)", caller.Function, evalᴛ1, caller.Line);
         }
         return (0, ErrHijacked);
     }
@@ -1790,7 +1777,7 @@ internal static (nint n, error err) write(this ж<response> Ꮡw, nint lenData, 
     }
 }
 
-internal static void finishRequest(this ж<response> Ꮡw) {
+internal static void finishRequest⁔(/*this*/ ж<response> Ꮡw) {
     ref var w = ref Ꮡw.DerefOrNull();
 
     Ꮡw.ᏑhandlerDone.Store(true);
@@ -1805,9 +1792,12 @@ internal static void finishRequest(this ж<response> Ꮡw) {
     w.conn.bufw.Flush();
 
     w.conn.r.abortPendingRead();
+    w.reqBody.registerOnHitEOF(default); // prevent new background read from starting
 
     // Close the body (regardless of w.closeAfterReply) so we can
     // re-use its bufio.Reader later safely.
+    //
+    // In full-duplex mode, this may also drain the remaining request body.
     w.reqBody.Close();
 
     if (w.req.MultipartForm != nil) {
@@ -1817,8 +1807,10 @@ internal static void finishRequest(this ж<response> Ꮡw) {
 
 // shouldReuseConnection reports whether the underlying TCP connection can be reused.
 // It must only be called after the handler is done executing.
-internal static bool shouldReuseConnection(this ref response w) {
-    if (w.closeAfterReply) {
+internal static bool shouldReuseConnection⁔(/*this*/ ж<response> Ꮡw) {
+    ref var w = ref Ꮡw.DerefOrNull();
+
+    if (w.closeAfterReply || Ꮡw.ᏑrequestBodyLimitHit.Load()) {
         // The request or something set while executing the
         // handler indicated we shouldn't reuse this
         // connection.
@@ -1843,16 +1835,15 @@ internal static bool shouldReuseConnection(this ref response w) {
     return true;
 }
 
-internal static bool closedRequestBodyEarly(this ref response w) {
-    var (body, ok) = w.req.Body._<ж<body>>(ᐧ);
-    return ok && body.didEarlyClose();
+internal static bool closedRequestBodyEarly⁔(/*this*/ ref response w) {
+    return w.reqBody != nil && w.reqBody.didEarlyClose();
 }
 
-internal static void Flush(this ж<response> Ꮡw) {
+internal static void Flush⁔(/*this*/ ж<response> Ꮡw) {
     Ꮡw.FlushError();
 }
 
-internal static error FlushError(this ж<response> Ꮡw) {
+internal static error FlushError⁔(/*this*/ ж<response> Ꮡw) {
     ref var w = ref Ꮡw.DerefOrNull();
 
     if (!w.wroteHeader) {
@@ -1866,7 +1857,7 @@ internal static error FlushError(this ж<response> Ꮡw) {
     return err;
 }
 
-internal static void finalFlush(this ref conn c) {
+internal static void finalFlush⁔(/*this*/ ref conn c) {
     if (c.bufr != nil) {
         // Steal the bufio.Reader (~4KB worth of memory) and its associated
         // reader for a future connection.
@@ -1884,7 +1875,7 @@ internal static void finalFlush(this ref conn c) {
 }
 
 // Close the connection.
-internal static void close(this ref conn c) {
+internal static void close⁔(/*this*/ ref conn c) {
     c.finalFlush();
     c.rwc.Close();
 }
@@ -1914,7 +1905,7 @@ internal static closeWriter _ᴛ9ʗ = new net_TCPConnжcloseWriter(((ж<net.TCPC
 // subsequent RST.
 //
 // See https://golang.org/issue/3595
-internal static void closeWriteAndWait(this ref conn c) {
+internal static void closeWriteAndWait⁔(/*this*/ ref conn c) {
     c.finalFlush();
     var (tcp, ok) = c.rwc._<closeWriter>(ᐧ); if (ok) {
         tcp.CloseWrite();
@@ -1947,9 +1938,8 @@ internal static void closeWriteAndWait(this ref conn c) {
 // Everything is valid except the empty string and built-in protocol types,
 // so that those can't be overridden with alternate implementations.
 internal static bool validNextProto(@string proto) {
-    var exprᴛ1 = proto;
     switch (ᐧ) {
-    case {} when exprᴛ1 == ""u8 || exprᴛ1 == "http/1.1"u8 || exprᴛ1 == "http/1.0"u8: {
+    case {} when proto == ""u8 || proto == "http/1.1"u8 || proto == "http/1.0"u8: {
         return false;
     }}
     return true;
@@ -1958,7 +1948,7 @@ internal static bool validNextProto(@string proto) {
 internal const bool runHooks = true;
 internal const bool skipHooks = false;
 
-internal static void setState(this ж<conn> Ꮡc, net.Conn nc, ConnState state, bool runHook) {
+internal static void setState⁔(/*this*/ ж<conn> Ꮡc, net.Conn nc, ConnState state, bool runHook) {
     ref var c = ref Ꮡc.DerefOrNull();
 
     var srv = c.server;
@@ -1984,7 +1974,7 @@ internal static void setState(this ж<conn> Ꮡc, net.Conn nc, ConnState state, 
     }
 }
 
-internal static (ConnState state, int64 unixSec) getState(this ж<conn> Ꮡc) {
+internal static (ConnState state, int64 unixSec) getState⁔(/*this*/ ж<conn> Ꮡc) {
     var packedState = Ꮡc.ᏑcurState.Load();
     return ((ConnState)(nint)((packedState & 0xff)), (int64)(packedState >> 8));
 }
@@ -2001,7 +1991,7 @@ partial struct statusError {
     internal @string text;
 }
 
-internal static @string Error(this statusError e) { return StatusText(e.code) + ": "u8 + e.text; }
+internal static @string Error⁔(/*this*/ statusError e) { return StatusText(e.code) + ": "u8 + e.text; }
 
 // ErrAbortHandler is a sentinel panic value to abort a handler.
 // While any panic from ServeHTTP aborts the response to the client,
@@ -2018,7 +2008,7 @@ internal static bool isCommonNetReadError(error err) {
         return true;
     }
     {
-        var (neterr, ok) = err._<netꓸError>(ᐧ); if (ok && neterr.Timeout()) {
+        var (neterr, ok) = err._<net.Error>(ᐧ); if (ok && neterr.Timeout()) {
             return true;
         }
     }
@@ -2031,7 +2021,7 @@ internal static bool isCommonNetReadError(error err) {
 }
 
 partial interface connectionStater {
-    tlsꓸConnectionState ConnectionState();
+    tls.ConnectionState ConnectionState();
 }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
@@ -2053,17 +2043,19 @@ internal static ref readonly @string publicErrᶜ1 => ref publicErrᶜ1ᵇ;
 private static readonly @string publicErrᶜ1ᵇ = "400 Bad Request"u8;
 
 // Serve a new connection.
-internal static void serve(this ж<conn> Ꮡc, context.Context ctx) {
+internal static void serve⁔(/*this*/ ж<conn> Ꮡc, context.Context ctx) {
     GoFrame ᒐ = default;
     try {
         ref var c = ref Ꮡc.DerefOrNull();
 
         var ra = c.rwc.RemoteAddr(); if (ra != nil) {
-            c.remoteAddr = ra.String();
+            var evalᴛ1 = ra.String();
+            c.remoteAddr = evalᴛ1;
         }
-        ctx = context_package.WithValue(ctx, LocalAddrContextKey.OrTypedNil(), c.rwc.LocalAddr());
+        var evalᴛ2 = c.rwc.LocalAddr();
+        ctx = context.WithValue(ctx, LocalAddrContextKey.OrTypedNil(), evalᴛ2);
         ref var inFlightResponse = ref heap<ж<response>>(out var ᏑinFlightResponse);
-        defer([MethodImpl(MethodImplOptions.NoInlining)] () => {
+        defer([MethodImpl(MethodImplOptions.NoInlining), GoFunc("(*conn).serve.func1")] () => {
             var err = recover(); if (err != nil && !AreEqual(err, ErrAbortHandler)) {
                 const nint size = /* 64 << 10 */ 65536;
                 var buf = new slice<byte>(size);
@@ -2103,7 +2095,8 @@ internal static void serve(this ж<conn> Ꮡc, context.Context ctx) {
                 } else {
                     reason = err.Error();
                 }
-                c.server.logf("http: TLS handshake error from %s: %v", c.rwc.RemoteAddr(), reason);
+                var evalᴛ3 = c.rwc.RemoteAddr();
+                c.server.logf("http: TLS handshake error from %s: %v", evalᴛ3, reason);
                 return;
             }
             // Restore Conn-level deadlines.
@@ -2111,8 +2104,9 @@ internal static void serve(this ж<conn> Ꮡc, context.Context ctx) {
                 c.rwc.SetReadDeadline(new time.Time());
                 c.rwc.SetWriteDeadline(new time.Time());
             }
-            c.tlsState = @new<tlsꓸConnectionState>();
-            c.tlsState.Value = tlsConn.ConnectionState();
+            c.tlsState = @new<tls.ConnectionState>();
+            var evalᴛ4 = tlsConn.ConnectionState();
+            c.tlsState.Value = evalᴛ4;
             @string proto = c.tlsState.NegotiatedProtocol; if (validNextProto(proto)) {
                 var fn = c.server.TLSNextProto[proto]; if (fn != nil) {
                     var h = new initALPNRequest(ctx, tlsConn, new serverHandler(c.server));
@@ -2131,23 +2125,29 @@ internal static void serve(this ж<conn> Ꮡc, context.Context ctx) {
         // Set Request.TLS if the conn is not a *tls.Conn, but implements ConnectionState.
         if (c.tlsState == nil) {
             var (tc, ok) = c.rwc._<connectionStater>(ᐧ); if (ok) {
-                c.tlsState = @new<tlsꓸConnectionState>();
-                c.tlsState.Value = tc.ConnectionState();
+                c.tlsState = @new<tls.ConnectionState>();
+                var evalᴛ5 = tc.ConnectionState();
+                c.tlsState.Value = evalᴛ5;
             }
         }
 
-        (ctx, var cancelCtx) = context_package.WithCancel(ctx);
+        (ctx, var cancelCtx) = context.WithCancel(ctx);
         c.cancelCtx = cancelCtx;
         var cancelCtxʗ1 = cancelCtx;
         defer(() => cancelCtxʗ1(), ref ᒐ, recovers: true);
 
         c.r = Ꮡ(new connReader(conn: Ꮡc, rwc: c.rwc));
-        c.bufr = newBufioReader(new connReaderжReader(c.r));
-        c.bufw = newBufioWriterSize(new checkConnErrorWriter(Ꮡc), 4 << 10);
+        var evalᴛ6 = newBufioReader(new connReaderжReader(c.r));
+        c.bufr = evalᴛ6;
+        var evalᴛ7 = new checkConnErrorWriter(Ꮡc);
+        var evalᴛ8 = newBufioWriterSize(evalᴛ7, 4 << 10);
+        c.bufw = evalᴛ8;
 
         {
             var d = c.server.readHeaderTimeout(); if (d > 0) {
-                c.rwc.SetReadDeadline(time.Now().Add(d));
+                var evalᴛ9 = time.Now();
+                var evalᴛ10 = evalᴛ9.Add(d);
+                c.rwc.SetReadDeadline(evalᴛ10);
             }
         }
 
@@ -2163,7 +2163,8 @@ internal static void serve(this ж<conn> Ꮡc, context.Context ctx) {
 
         for (;;) {
             var (w, err) = Ꮡc.readRequest(ctx);
-            if (c.r.remain != c.server.initialReadLimitSize()) {
+            var evalᴛ11 = c.server.initialReadLimitSize();
+            if (c.r.remain != evalᴛ11) {
                 // If we read any bytes off the wire, we're active.
                 Ꮡc.setState(c.rwc, StateActive, runHooks);
             }
@@ -2194,7 +2195,8 @@ internal static void serve(this ж<conn> Ꮡc, context.Context ctx) {
 
                     // We purposefully aren't echoing back the transfer-encoding's value,
                     // so as to mitigate the risk of cross side scripting by an attacker.
-                    fmt.Fprintf(new net_ConnᴠWriter(c.rwc), "HTTP/1.1 %d %s%sUnsupported transfer encoding"u8, code, StatusText(code), errorHeaders);
+                    var evalᴛ12 = StatusText(code);
+                    fmt.Fprintf(new net_ConnᴠWriter(c.rwc), "HTTP/1.1 %d %s%sUnsupported transfer encoding"u8, code, evalᴛ12, errorHeaders);
                     return;
                 }
                 case {} when isCommonNetReadError(err): {
@@ -2202,7 +2204,9 @@ internal static void serve(this ж<conn> Ꮡc, context.Context ctx) {
                 }
                 default: {
                     var (v, ok) = err._<statusError>(ᐧ); if (ok) {
-                        fmt.Fprintf(new net_ConnᴠWriter(c.rwc), "HTTP/1.1 %d %s: %s%s%d %s: %s"u8, v.code, StatusText(v.code), v.text, errorHeaders, v.code, StatusText(v.code), v.text);
+                        var evalᴛ13 = StatusText(v.code);
+                        var evalᴛ14 = StatusText(v.code);
+                        fmt.Fprintf(new net_ConnᴠWriter(c.rwc), "HTTP/1.1 %d %s: %s%s%d %s: %s"u8, v.code, evalᴛ13, v.text, errorHeaders, v.code, evalᴛ14, v.text);
                         return;
                     }
                     @string publicErr = publicErrᶜ1;
@@ -2216,8 +2220,9 @@ internal static void serve(this ж<conn> Ꮡc, context.Context ctx) {
             if (req.expectsContinue()) {
                 if (req.ProtoAtLeast(1, 1) && req.ContentLength != 0) {
                     // Wrap the Body reader with one that replies on the connection
-                    req.Body = new expectContinueReaderжReadCloser(Ꮡ(new expectContinueReader(readCloser: req.Body, resp: w)));
+                    w.ecReader = Ꮡ(new expectContinueReader(readCloser: req.Body, resp: w));
                     w.ᏑcanWriteContinue.Store(true);
+                    req.Body = new expectContinueReaderжReadCloser(w.ecReader);
                 }
             } else if (req.Header.get(expectˢ2) != ""u8) {
                 w.sendExpectationFailed();
@@ -2226,8 +2231,11 @@ internal static void serve(this ж<conn> Ꮡc, context.Context ctx) {
 
             Ꮡc.ᏑcurReq.Store(w);
 
-            if (requestBodyRemains(req.Body)) {
-                registerOnHitEOF(req.Body, w.conn.r.startBackgroundRead);
+            // Start background read, which detects when a client has closed its connection
+            // while a request handler is still running. When the request has a body, we
+            // start the background read only after the entire body has been consumed.
+            if (w.reqBody.bodyRemains()) {
+                w.reqBody.registerOnHitEOF(w.conn.r.startBackgroundRead);
             } else {
                 w.conn.r.startBackgroundRead();
             }
@@ -2250,7 +2258,7 @@ internal static void serve(this ж<conn> Ꮡc, context.Context ctx) {
             w.finishRequest();
             c.rwc.SetWriteDeadline(new time.Time());
             if (!w.shouldReuseConnection()) {
-                if (w.requestBodyLimitHit || w.closedRequestBodyEarly()) {
+                if (w.ᏑrequestBodyLimitHit.Load() || w.closedRequestBodyEarly()) {
                     c.closeWriteAndWait();
                 }
                 return;
@@ -2268,7 +2276,9 @@ internal static void serve(this ж<conn> Ꮡc, context.Context ctx) {
 
             {
                 var d = c.server.idleTimeout(); if (d > 0) {
-                    c.rwc.SetReadDeadline(time.Now().Add(d));
+                    var evalᴛ15 = time.Now();
+                    var evalᴛ16 = evalᴛ15.Add(d);
+                    c.rwc.SetReadDeadline(evalᴛ16);
                 } else {
                     c.rwc.SetReadDeadline(new time.Time());
                 }
@@ -2284,7 +2294,9 @@ internal static void serve(this ж<conn> Ꮡc, context.Context ctx) {
 
             {
                 var d = c.server.readHeaderTimeout(); if (d > 0) {
-                    c.rwc.SetReadDeadline(time.Now().Add(d));
+                    var evalᴛ17 = time.Now();
+                    var evalᴛ18 = evalᴛ17.Add(d);
+                    c.rwc.SetReadDeadline(evalᴛ18);
                 } else {
                     c.rwc.SetReadDeadline(new time.Time());
                 }
@@ -2305,9 +2317,9 @@ partial struct unencryptedHTTP2Request {
     internal serverHandler h;
 }
 
-internal static context.Context BaseContext(this unencryptedHTTP2Request h) { return h.ctx; }
+internal static context.Context BaseContext⁔(/*this*/ unencryptedHTTP2Request h) { return h.ctx; }
 
-internal static void ServeHTTP(this unencryptedHTTP2Request h, ResponseWriter rw, ж<Request> Ꮡreq) {
+internal static void ServeHTTP⁔(/*this*/ unencryptedHTTP2Request h, ResponseWriter rw, ж<Request> Ꮡreq) {
     ref var req = ref Ꮡreq.DerefOrNull();
 
     if (req.Body == nil) {
@@ -2326,7 +2338,7 @@ partial struct unencryptedNetConnInTLSConn {
     internal net.Conn conn;
 }
 
-internal static net.Conn UnencryptedNetConn(this unencryptedNetConnInTLSConn c) {
+internal static net.Conn UnencryptedNetConn⁔(/*this*/ unencryptedNetConnInTLSConn c) {
     return c.conn;
 }
 
@@ -2339,16 +2351,18 @@ internal static ж<tls.Conn> unencryptedTLSConn(net.Conn c) {
 internal static ref readonly @string nextProtoUnencryptedHTTP2 => ref nextProtoUnencryptedHTTP2ᵇ;
 private static readonly @string nextProtoUnencryptedHTTP2ᵇ = "unencrypted_http2"u8;
 
-internal static bool maybeServeUnencryptedHTTP2(this ж<conn> Ꮡc, context.Context ctx) {
+internal static bool maybeServeUnencryptedHTTP2⁔(/*this*/ ж<conn> Ꮡc, context.Context ctx) {
     ref var c = ref Ꮡc.DerefOrNull();
 
     var (fn, ok) = c.server.TLSNextProto[nextProtoUnencryptedHTTP2, ꟷ];
     if (!ok) {
         return false;
     }
-    bool hasPreface(ж<conn> cΔ1, slice<byte> preface) {
-        cΔ1.r.setReadLimit((int64)builtin.len(preface) - (int64)cΔ1.bufr.Buffered());
-        var (got, err) = cΔ1.bufr.Peek(builtin.len(preface));
+    [GoFunc("(*conn).maybeServeUnencryptedHTTP2.func1")] bool hasPreface(ж<conn> cΔ1, slice<byte> preface) {
+        var evalᴛ1 = len(preface);
+        var evalᴛ2 = cΔ1.bufr.Buffered();
+        cΔ1.r.setReadLimit((int64)evalᴛ1 - (int64)evalᴛ2);
+        var (got, err) = cΔ1.bufr.Peek(len(preface));
         cΔ1.r.setInfiniteReadLimit();
         return err == nil && bytes.Equal(got, preface);
     }
@@ -2362,11 +2376,12 @@ internal static bool maybeServeUnencryptedHTTP2(this ж<conn> Ꮡc, context.Cont
     c.rwc.SetReadDeadline(new time.Time());
     c.rwc.SetWriteDeadline(new time.Time());
     var h = new unencryptedHTTP2Request(ctx, c.rwc, new serverHandler(c.server));
-    fn(c.server, unencryptedTLSConn(c.rwc), h);
+    var evalᴛ3 = unencryptedTLSConn(c.rwc);
+    fn(c.server, evalᴛ3, h);
     return true;
 }
 
-internal static void sendExpectationFailed(this ж<response> Ꮡw) {
+internal static void sendExpectationFailed⁔(/*this*/ ж<response> Ꮡw) {
     ref var w = ref Ꮡw.DerefOrNull();
 
     // TODO(bradfitz): let ServeHTTP handlers handle
@@ -2388,7 +2403,7 @@ internal static void sendExpectationFailed(this ж<response> Ꮡw) {
 
 // Hijack implements the [Hijacker.Hijack] method. Our response is both a [ResponseWriter]
 // and a [Hijacker].
-internal static (net.Conn rwc, ж<bufio.ReadWriter> buf, error err) Hijack(this ж<response> Ꮡw) {
+internal static (net.Conn rwc, ж<bufio.ReadWriter> buf, error err) Hijack⁔(/*this*/ ж<response> Ꮡw) {
     net.Conn rwc = default;
     ж<bufio.ReadWriter> buf = default;
     error err = default;
@@ -2422,7 +2437,7 @@ internal static (net.Conn rwc, ж<bufio.ReadWriter> buf, error err) Hijack(this 
     return (rwc, buf, err);
 }
 
-internal static /*<-*/channel<bool> CloseNotify(this ж<response> Ꮡw) {
+internal static /*<-*/channel<bool> CloseNotify⁔(/*this*/ ж<response> Ꮡw) {
     GoFrame ᒐ = default;
     bool ᒐd1 = false;
     try {
@@ -2445,7 +2460,7 @@ internal static /*<-*/channel<bool> CloseNotify(this ж<response> Ꮡw) {
     finally { if (ᒐd1) Ꮡw.DerefOrNull().lazyCloseNotifyMu.Unlock(); ᒐ.Run(); }
 }
 
-internal static void closeNotify(this ж<response> Ꮡw) {
+internal static void closeNotify⁔(/*this*/ ж<response> Ꮡw) {
     GoFrame ᒐ = default;
     bool ᒐd1 = false;
     try {
@@ -2465,43 +2480,6 @@ internal static void closeNotify(this ж<response> Ꮡw) {
     finally { if (ᒐd1) Ꮡw.DerefOrNull().lazyCloseNotifyMu.Unlock(); ᒐ.Run(); }
 }
 
-internal static void registerOnHitEOF(io.ReadCloser rc, Action fn) {
-    switch (rc.type()) {
-    case ж<expectContinueReader> v: {
-        registerOnHitEOF(v.readCloser, fn);
-        break;
-    }
-    case ж<body> v: {
-        v.registerOnHitEOF(fn);
-        break;
-    }
-    default: {
-        var v = rc;
-        throw panic("unexpected type " + fmt.Sprintf("%T"u8, rc));
-        break;
-    }}
-}
-
-// requestBodyRemains reports whether future calls to Read
-// on rc might yield more data.
-internal static bool requestBodyRemains(io.ReadCloser rc) {
-    if (AreEqual(rc, NoBody)) {
-        return false;
-    }
-    switch (rc.type()) {
-    case ж<expectContinueReader> v: {
-        return requestBodyRemains(v.readCloser);
-    }
-    case ж<body> v: {
-        return v.bodyRemains();
-    }
-    default: {
-        var v = rc;
-        throw panic("unexpected type " + fmt.Sprintf("%T"u8, rc));
-        break;
-    }}
-}
-
 // The HandlerFunc type is an adapter to allow the use of
 // ordinary functions as HTTP handlers. If f is a function
 // with the appropriate signature, HandlerFunc(f) is a
@@ -2509,7 +2487,7 @@ internal static bool requestBodyRemains(io.ReadCloser rc) {
 public delegate void HandlerFunc(ResponseWriter _Δp0, ж<Request> _Δp1);
 
 // ServeHTTP calls f(w, r).
-public static partial void ServeHTTP(this HandlerFunc f, ResponseWriter w, ж<Request> r) {
+internal static partial void ServeHTTP⁔(/*this*/ HandlerFunc f, ResponseWriter w, ж<Request> r) {
     f(w, r);
 }
 
@@ -2558,7 +2536,7 @@ public static void NotFound(ResponseWriter w, ж<Request> r) { Error(w, pageNotF
 
 // NotFoundHandler returns a simple request handler
 // that replies to each request with a “404 page not found” reply.
-public static ΔHandler NotFoundHandler() { return new HandlerFuncᴠΔHandler(new HandlerFunc(NotFound)); }
+public static Handler NotFoundHandler() { return new HandlerFuncᴠHandler(new HandlerFunc(NotFound)); }
 
 // StripPrefix returns a handler that serves HTTP requests by removing the
 // given prefix from the request URL's Path (and RawPath if set) and invoking
@@ -2566,14 +2544,14 @@ public static ΔHandler NotFoundHandler() { return new HandlerFuncᴠΔHandler(n
 // with prefix by replying with an HTTP 404 not found error. The prefix must
 // match exactly: if the prefix in the request contains escaped characters
 // the reply is also an HTTP 404 not found error.
-public static ΔHandler StripPrefix(@string prefix, ΔHandler h) {
+public static Handler StripPrefix(@string prefix, Handler h) {
     if (prefix == ""u8) {
         return h;
     }
-    return new HandlerFuncᴠΔHandler(new HandlerFunc((ResponseWriter w, ж<Request> r) => {
+    return new HandlerFuncᴠHandler(new HandlerFunc([GoFunc("StripPrefix.func1")] (ResponseWriter w, ж<Request> r) => {
         @string p = strings.TrimPrefix(r.URL.Path, prefix);
         @string rp = strings.TrimPrefix(r.URL.RawPath, prefix);
-        if (builtin.len(p) < builtin.len(r.URL.Path) && (r.URL.RawPath == ""u8 || builtin.len(rp) < builtin.len(r.URL.RawPath))) {
+        if (len(p) < len(r.URL.Path) && (r.URL.RawPath == ""u8 || len(rp) < len(r.URL.RawPath))) {
             var r2 = @new<Request>();
             r2.Value = r.Value;
             r2.URL = @new<urlpkg.URL>();
@@ -2675,7 +2653,7 @@ partial struct redirectHandler {
     internal nint code;
 }
 
-internal static void ServeHTTP(this ref redirectHandler rh, ResponseWriter w, ж<Request> r) {
+internal static void ServeHTTP⁔(/*this*/ ref redirectHandler rh, ResponseWriter w, ж<Request> r) {
     Redirect(w, r, rh.url, rh.code);
 }
 
@@ -2685,8 +2663,8 @@ internal static void ServeHTTP(this ref redirectHandler rh, ResponseWriter w, ж
 //
 // The provided code should be in the 3xx range and is usually
 // [StatusMovedPermanently], [StatusFound] or [StatusSeeOther].
-public static ΔHandler RedirectHandler(@string url, nint code) {
-    return new redirectHandlerжΔHandler(Ꮡ(new redirectHandler(url, code)));
+public static Handler RedirectHandler(@string url, nint code) {
+    return new redirectHandlerжHandler(Ꮡ(new redirectHandler(url, code)));
 }
 
 // ServeMux is an HTTP request multiplexer.
@@ -2838,9 +2816,9 @@ internal static @string cleanPath(@string p) {
     @string np = path.Clean(p);
     // path.Clean removes trailing slash except for root;
     // put the trailing slash back if necessary.
-    if (p[builtin.len(p) - 1] == '/' && np != "/"u8) {
+    if (p[len(p) - 1] == '/' && np != "/"u8) {
         // Fast path for common case of p being the string we want:
-        if (builtin.len(p) == builtin.len(np) + 1 && strings.HasPrefix(p, np)) {
+        if (len(p) == len(np) + 1 && strings.HasPrefix(p, np)) {
             np = p;
         } else {
             np += "/"u8;
@@ -2882,8 +2860,8 @@ internal static @string stripHostPort(@string h) {
 // Handler does not modify its argument. In particular, it does not
 // populate named path wildcards, so r.PathValue will always return
 // the empty string.
-public static (ΔHandler h, @string pattern) Handler(this ж<ServeMux> Ꮡmux, ж<Request> r) {
-    ΔHandler h = default;
+internal static (Handler h, @string pattern) Handler⁔(/*this*/ ж<ServeMux> Ꮡmux, ж<Request> r) {
+    Handler h = default;
 
     if (use121) {
         return Ꮡmux.Ꮡmux121.findHandler(r);
@@ -2900,7 +2878,7 @@ private static readonly @string allowˢᵇ = "Allow"u8;
 // If there is a matching handler, it returns it and the pattern that matched.
 // Otherwise it returns a Redirect or NotFound handler with the path that would match
 // after the redirect.
-internal static (ΔHandler h, @string patStr, ж<pattern>, slice<@string> matches) findHandler(this ж<ServeMux> Ꮡmux, ж<Request> Ꮡr) {
+internal static (Handler h, @string patStr, ж<pattern>, slice<@string> matches) findHandler⁔(/*this*/ ж<ServeMux> Ꮡmux, ж<Request> Ꮡr) {
     slice<@string> matches = default;
     ref var r = ref Ꮡr.DerefOrNull();
 
@@ -2948,16 +2926,17 @@ internal static (ΔHandler h, @string patStr, ж<pattern>, slice<@string> matche
         // Not Found and Method Not Allowed, see if there is another pattern that
         // matches except for the method.
         var allowedMethods = Ꮡmux.matchingMethods(host, path);
-        if (builtin.len(allowedMethods) > 0) {
+        if (len(allowedMethods) > 0) {
             var allowedMethodsʗ1 = allowedMethods;
-            return (new HandlerFuncᴠΔHandler(new HandlerFunc((ResponseWriter w, ж<Request> rΔ1) => {
+            return (new HandlerFuncᴠHandler(new HandlerFunc([GoFunc("(*ServeMux).findHandler.func1")] (ResponseWriter w, ж<Request> rΔ1) => {
                 w.Header().Set(allowˢ, strings.Join(allowedMethodsʗ1, ", "));
                 Error(w, StatusText(StatusMethodNotAllowed), StatusMethodNotAllowed);
             })), "", default, default);
         }
         return (NotFoundHandler(), "", default, default);
     }
-    return (n.handler, n.pattern.String(), n.pattern, matches);
+    var evalᴛ1 = n.pattern.String();
+    return (n.handler, evalᴛ1, n.pattern, matches);
 }
 
 // matchOrRedirect looks up a node in the tree that matches the host, method and path.
@@ -2966,7 +2945,7 @@ internal static (ΔHandler h, @string patStr, ж<pattern>, slice<@string> matche
 // redirection: when a path doesn't match exactly, the match is tried again
 // after appending "/" to the path. If that second match succeeds, the last
 // return value is the URL to redirect to.
-internal static (ж<routingNode>, slice<@string> matches, ж<urlpkg.URL> redirectTo) matchOrRedirect(this ж<ServeMux> Ꮡmux, @string host, @string method, @string path, ж<urlpkg.URL> Ꮡu) {
+internal static (ж<routingNode>, slice<@string> matches, ж<urlpkg.URL> redirectTo) matchOrRedirect⁔(/*this*/ ж<ServeMux> Ꮡmux, @string host, @string method, @string path, ж<urlpkg.URL> Ꮡu) {
     ж<routingNode> _ᴛ1 = default;
     slice<@string> matches = default;
     ж<urlpkg.URL> redirectTo = default;
@@ -3044,7 +3023,7 @@ internal static bool exactMatch(ж<routingNode> Ꮡn, @string path) {
 
     // If the path doesn't end in a trailing slash, then the multi match
     // is non-empty.
-    if (builtin.len(path) > 0 && path[builtin.len(path) - 1] != '/') {
+    if (len(path) > 0 && path[len(path) - 1] != '/') {
         return false;
     }
     // Only patterns ending in {$} or a multi wildcard can
@@ -3052,11 +3031,11 @@ internal static bool exactMatch(ж<routingNode> Ꮡn, @string path) {
     // For the match to be exact, the number of pattern
     // segments should be the same as the number of slashes in the path.
     // E.g. "/a/b/{$}" and "/a/b/{...}" exactly match "/a/b/", but "/a/" does not.
-    return builtin.len(n.pattern.segments) == strings.Count(path, "/");
+    return len(n.pattern.segments) == strings.Count(path, "/");
 }
 
 // matchingMethods return a sorted list of all methods that would match with the given host and path.
-internal static slice<@string> matchingMethods(this ж<ServeMux> Ꮡmux, @string host, @string path) {
+internal static slice<@string> matchingMethods⁔(/*this*/ ж<ServeMux> Ꮡmux, @string host, @string path) {
     GoFrame ᒐ = default;
     bool ᒐd1 = false;
     try {
@@ -3078,7 +3057,7 @@ internal static slice<@string> matchingMethods(this ж<ServeMux> Ꮡmux, @string
 
 // ServeHTTP dispatches the request to the handler whose
 // pattern most closely matches the request URL.
-public static void ServeHTTP(this ж<ServeMux> Ꮡmux, ResponseWriter w, ж<Request> Ꮡr) {
+internal static void ServeHTTP⁔(/*this*/ ж<ServeMux> Ꮡmux, ResponseWriter w, ж<Request> Ꮡr) {
     ref var r = ref Ꮡr.DerefOrNull();
 
     if (r.RequestURI == "*"u8) {
@@ -3088,7 +3067,7 @@ public static void ServeHTTP(this ж<ServeMux> Ꮡmux, ResponseWriter w, ж<Requ
         w.WriteHeader(StatusBadRequest);
         return;
     }
-    ΔHandler h = default;
+    Handler h = default;
     if (use121) {
         (h, _) = Ꮡmux.Ꮡmux121.findHandler(Ꮡr);
     } else {
@@ -3105,7 +3084,7 @@ public static void ServeHTTP(this ж<ServeMux> Ꮡmux, ResponseWriter w, ж<Requ
 // or if the pattern is invalid, Handle panics.
 //
 // See [ServeMux] for details on valid patterns and conflict rules.
-public static partial void Handle(this ж<ServeMux> Ꮡmux, @string pattern, ΔHandler handler) {
+internal static partial void Handle⁔(/*this*/ ж<ServeMux> Ꮡmux, @string pattern, Handler handler) {
     if (use121) {
         Ꮡmux.Ꮡmux121.handle(pattern, handler);
     } else {
@@ -3118,17 +3097,17 @@ public static partial void Handle(this ж<ServeMux> Ꮡmux, @string pattern, ΔH
 // or if the pattern is invalid, HandleFunc panics.
 //
 // See [ServeMux] for details on valid patterns and conflict rules.
-public static partial void HandleFunc(this ж<ServeMux> Ꮡmux, @string pattern, Action<ResponseWriter, ж<Request>> handler) {
+internal static partial void HandleFunc⁔(/*this*/ ж<ServeMux> Ꮡmux, @string pattern, Action<ResponseWriter, ж<Request>> handler) {
     if (use121) {
         Ꮡmux.Ꮡmux121.handleFunc(pattern, handler);
     } else {
-        Ꮡmux.register(pattern, new HandlerFuncᴠΔHandler(NilSafeDelegateConversion<HandlerFunc, Action<ResponseWriter, ж<Request>>>(handler)));
+        Ꮡmux.register(pattern, new HandlerFuncᴠHandler(builtin.NilSafeDelegateConversion<HandlerFunc, Action<ResponseWriter, ж<Request>>>(handler)));
     }
 }
 
 // Handle registers the handler for the given pattern in [DefaultServeMux].
 // The documentation for [ServeMux] explains how patterns are matched.
-public static partial void Handle(@string pattern, ΔHandler handler) {
+public static partial void Handle(@string pattern, Handler handler) {
     if (use121) {
         DefaultServeMux.Ꮡmux121.handle(pattern, handler);
     } else {
@@ -3142,11 +3121,11 @@ public static partial void HandleFunc(@string pattern, Action<ResponseWriter, ж
     if (use121) {
         DefaultServeMux.Ꮡmux121.handleFunc(pattern, handler);
     } else {
-        DefaultServeMux.register(pattern, new HandlerFuncᴠΔHandler(NilSafeDelegateConversion<HandlerFunc, Action<ResponseWriter, ж<Request>>>(handler)));
+        DefaultServeMux.register(pattern, new HandlerFuncᴠHandler(builtin.NilSafeDelegateConversion<HandlerFunc, Action<ResponseWriter, ж<Request>>>(handler)));
     }
 }
 
-internal static partial void register(this ж<ServeMux> Ꮡmux, @string pattern, ΔHandler handler) {
+internal static partial void register⁔(/*this*/ ж<ServeMux> Ꮡmux, @string pattern, Handler handler) {
     var err = Ꮡmux.registerErr(pattern, handler); if (err != nil) {
         throw panic(err);
     }
@@ -3160,7 +3139,7 @@ private static readonly @string httpNilHandlerˢᵇ = "http: nil handler"u8;
 internal static ref readonly @string unknownLocationˢ => ref unknownLocationˢᵇ;
 private static readonly @string unknownLocationˢᵇ = "unknown location"u8;
 
-internal static partial error registerErr(this ж<ServeMux> Ꮡmux, @string patstr, ΔHandler handler) {
+internal static partial error registerErr⁔(/*this*/ ж<ServeMux> Ꮡmux, @string patstr, Handler handler) {
     GoFrame ᒐ = default;
     bool ᒐd1 = false;
     try {
@@ -3172,7 +3151,7 @@ internal static partial error registerErr(this ж<ServeMux> Ꮡmux, @string pats
         if (handler == nil) {
             return errors.New(httpNilHandlerˢ);
         }
-        var (f, okΔ1) = handler._<HandlerFunc>(ᐧ); if (okΔ1 && f == nil) {
+        var (f, okΔ1) = handler._ᶠ<HandlerFunc>(ᐧ); if (okΔ1 && f == nil) {
             return errors.New(httpNilHandlerˢ);
         }
 
@@ -3187,7 +3166,8 @@ internal static partial error registerErr(this ж<ServeMux> Ꮡmux, @string pats
         if (!ok) {
             pat.loc = unknownLocationˢ;
         } else {
-            pat.loc = fmt.Sprintf("%s:%d"u8, @file, line);
+            var evalᴛ1 = fmt.Sprintf("%s:%d"u8, @file, line);
+            pat.loc = evalᴛ1;
         }
 
         Ꮡmux.Ꮡmu.Lock();
@@ -3195,7 +3175,7 @@ internal static partial error registerErr(this ж<ServeMux> Ꮡmux, @string pats
         // Check for conflict.
         {
             var patʗ1 = pat;
-            var errΔ1 = mux.index.possiblyConflictingPatterns(pat, error (ж<pattern> pat2) => {
+            var errΔ1 = mux.index.possiblyConflictingPatterns(pat, [GoFunc("(*ServeMux).registerErr.func1")] error (ж<pattern> pat2) => {
                 if (patʗ1.conflictsWith(pat2)) {
                     @string d = describeConflict(patʗ1, pat2);
                     return fmt.Errorf("pattern %q (registered at %s) conflicts with pattern %q (registered at %s):\n%s"u8,
@@ -3225,7 +3205,7 @@ internal static partial error registerErr(this ж<ServeMux> Ꮡmux, @string pats
 // Config.NextProtos.
 //
 // Serve always returns a non-nil error.
-public static error Serve(net.Listener l, ΔHandler handler) {
+public static error Serve(net.Listener l, Handler handler) {
     var srv = Ꮡ(new Server(Handler: handler));
     return srv.Serve(l);
 }
@@ -3242,7 +3222,7 @@ public static error Serve(net.Listener l, ΔHandler handler) {
 // of the server's certificate, any intermediates, and the CA's certificate.
 //
 // ServeTLS always returns a non-nil error.
-public static error ServeTLS(net.Listener l, ΔHandler handler, @string certFile, @string keyFile) {
+public static error ServeTLS(net.Listener l, Handler handler, @string certFile, @string keyFile) {
     var srv = Ꮡ(new Server(Handler: handler));
     return srv.ServeTLS(l, certFile, keyFile);
 }
@@ -3255,7 +3235,7 @@ partial struct Server {
     // The service names are defined in RFC 6335 and assigned by IANA.
     // See net.Dial for details of the address format.
     public @string Addr;
-    public ΔHandler Handler; // handler to invoke, http.DefaultServeMux if nil
+    public Handler Handler; // handler to invoke, http.DefaultServeMux if nil
     // DisableGeneralOptionsHandler, if true, passes "OPTIONS *" requests to the Handler,
     // otherwise responds with 200 OK and Content-Length: 0.
     public bool DisableGeneralOptionsHandler;
@@ -3312,7 +3292,7 @@ partial struct Server {
     //
     // Historically, TLSNextProto was used to disable HTTP/2 support.
     // The Server.Protocols field now provides a simpler way to do this.
-    public map<@string, Action<ж<Server>, ж<tls.Conn>, ΔHandler>> TLSNextProto;
+    public map<@string, Action<ж<Server>, ж<tls.Conn>, Handler>> TLSNextProto;
     // ConnState specifies an optional callback function that is
     // called when a client connection changes state. See the
     // ConnState type and associated constants for details.
@@ -3366,7 +3346,7 @@ partial struct Server {
 //
 // Close returns any error returned from closing the [Server]'s
 // underlying Listener(s).
-public static error Close(this ж<Server> Ꮡs) {
+internal static error Close⁔(/*this*/ ж<Server> Ꮡs) {
     GoFrame ᒐ = default;
     bool ᒐd1 = false;
     try {
@@ -3424,7 +3404,7 @@ internal static time.Duration shutdownPollIntervalMax => /* 500 * time.Milliseco
 //
 // Once Shutdown has been called on a server, it may not be reused;
 // future calls to methods such as Serve will return ErrServerClosed.
-public static partial error Shutdown(this ж<Server> Ꮡs, context.Context ctx) {
+internal static partial error Shutdown⁔(/*this*/ ж<Server> Ꮡs, context.Context ctx) {
     GoFrame ᒐ = default;
     try {
         ref var s = ref Ꮡs.DerefOrNull();
@@ -3441,9 +3421,10 @@ public static partial error Shutdown(this ж<Server> Ꮡs, context.Context ctx) 
         Ꮡs.ᏑlistenerGroup.Wait();
 
         var pollIntervalBase = time.Millisecond;
-        time.Duration nextPollInterval() {
+        [GoFunc("(*Server).Shutdown.func1")] time.Duration nextPollInterval() {
             // Add 10% jitter.
-            var interval = pollIntervalBase + ((time.Duration)(int64)rand.Intn((nint)(pollIntervalBase / 10)));
+            var evalᴛ1 = rand.Intn((nint)(pollIntervalBase / 10));
+            var interval = pollIntervalBase + ((time.Duration)(int64)evalᴛ1);
             // Double and clamp for next time.
             pollIntervalBase *= 2;
             if (pollIntervalBase > shutdownPollIntervalMax) {
@@ -3480,7 +3461,7 @@ public static partial error Shutdown(this ж<Server> Ꮡs, context.Context ctx) 
 // undergone ALPN protocol upgrade or that have been hijacked.
 // This function should start protocol-specific graceful shutdown,
 // but should not wait for shutdown to complete.
-public static void RegisterOnShutdown(this ж<Server> Ꮡs, Action f) {
+internal static void RegisterOnShutdown⁔(/*this*/ ж<Server> Ꮡs, Action f) {
     ref var s = ref Ꮡs.DerefOrNull();
 
     s.mu.Lock();
@@ -3490,7 +3471,7 @@ public static void RegisterOnShutdown(this ж<Server> Ꮡs, Action f) {
 
 // closeIdleConns closes all idle connections and reports whether the
 // server is quiescent.
-internal static bool closeIdleConns(this ж<Server> Ꮡs) {
+internal static bool closeIdleConns⁔(/*this*/ ж<Server> Ꮡs) {
     GoFrame ᒐ = default;
     bool ᒐd1 = false;
     try {
@@ -3522,7 +3503,7 @@ internal static bool closeIdleConns(this ж<Server> Ꮡs) {
     finally { if (ᒐd1) Ꮡs.DerefOrNull().mu.Unlock(); ᒐ.Run(); }
 }
 
-internal static error closeListenersLocked(this ref Server s) {
+internal static error closeListenersLocked⁔(/*this*/ ref Server s) {
     error err = default;
     foreach (var (ln, _) in s.listeners) {
         var cerr = (ln.ValueSlot).Close(); if (cerr != nil && err == nil) {
@@ -3578,7 +3559,7 @@ internal static map<ConnState, @string> stateName = new map<ConnState, @string>{
     [StateClosed] = "closed"
 };
 
-public static @string String(this ConnState c) {
+internal static @string String⁔(/*this*/ ConnState c) {
     return stateName[c];
 }
 
@@ -3597,12 +3578,12 @@ partial struct serverHandler {
 // See go.dev/issue/67401.
 //
 //go:linkname badServeHTTP net/http.serverHandler.ServeHTTP
-internal static void ServeHTTP(this serverHandler sh, ResponseWriter rw, ж<Request> Ꮡreq) {
+internal static void ServeHTTP⁔(/*this*/ serverHandler sh, ResponseWriter rw, ж<Request> Ꮡreq) {
     ref var req = ref Ꮡreq.DerefOrNull();
 
     var handler = sh.srv.Handler;
     if (handler == nil) {
-        handler = new ServeMuxжΔHandler(DefaultServeMux);
+        handler = new ServeMuxжHandler(DefaultServeMux);
     }
     if (!sh.srv.DisableGeneralOptionsHandler && req.RequestURI == "*"u8 && req.Method == "OPTIONS"u8) {
         handler = new globalOptionsHandler();
@@ -3622,14 +3603,15 @@ internal static partial void badServeHTTP(serverHandler _Δp0, ResponseWriter _�
 // security issues.
 //
 // AllowQuerySemicolons should be invoked before [Request.ParseForm] is called.
-public static ΔHandler AllowQuerySemicolons(ΔHandler h) {
-    return new HandlerFuncᴠΔHandler(new HandlerFunc((ResponseWriter w, ж<Request> r) => {
+public static Handler AllowQuerySemicolons(Handler h) {
+    return new HandlerFuncᴠHandler(new HandlerFunc([GoFunc("AllowQuerySemicolons.func1")] (ResponseWriter w, ж<Request> r) => {
         if (strings.Contains(r.URL.RawQuery, ";")) {
             var r2 = @new<Request>();
             r2.Value = r.Value;
             r2.URL = @new<urlpkg.URL>();
             r2.URL.Value = r.URL.Value;
-            r2.URL.RawQuery = strings.ReplaceAll(r.URL.RawQuery, ";", "&");
+            var evalᴛ1 = strings.ReplaceAll(r.URL.RawQuery, ";", "&");
+            r2.URL.RawQuery = evalᴛ1;
             h.ServeHTTP(w, r2);
         } else {
             h.ServeHTTP(w, r);
@@ -3649,7 +3631,7 @@ private static readonly @string httpˢ3ᵇ = ":http"u8;
 //
 // ListenAndServe always returns a non-nil error. After [Server.Shutdown] or [Server.Close],
 // the returned error is [ErrServerClosed].
-public static error ListenAndServe(this ж<Server> Ꮡs) {
+internal static error ListenAndServe⁔(/*this*/ ж<Server> Ꮡs) {
     ref var s = ref Ꮡs.DerefOrNull();
 
     if (Ꮡs.shuttingDown()) {
@@ -3670,7 +3652,7 @@ internal static Action<ж<Server>, net.Listener> testHookServerServe; // used if
 
 // shouldConfigureHTTP2ForServe reports whether Server.Serve should configure
 // automatic HTTP/2. (which sets up the s.TLSNextProto map)
-internal static bool shouldConfigureHTTP2ForServe(this ref Server s) {
+internal static bool shouldConfigureHTTP2ForServe⁔(/*this*/ ref Server s) {
     if (s.TLSConfig == nil) {
         // Compatibility with Go 1.6:
         // If there's no TLSConfig, it's possible that the user just
@@ -3707,7 +3689,7 @@ public static error ErrServerClosed = errors.New("http: Server closed");
 //
 // Serve always returns a non-nil error and closes l.
 // After [Server.Shutdown] or [Server.Close], the returned error is [ErrServerClosed].
-public static partial error Serve(this ж<Server> Ꮡs, net.Listener lʗp) {
+internal static partial error Serve⁔(/*this*/ ж<Server> Ꮡs, net.Listener lʗp) {
     GoFrame ᒐ = default;
     try {
         ref var s = ref Ꮡs.DerefOrNull();
@@ -3732,7 +3714,7 @@ public static partial error Serve(this ж<Server> Ꮡs, net.Listener lʗp) {
         }
         defer(Ꮡs.trackListener, Ꮡl, (bool)false, ref ᒐ);
 
-        var baseCtx = context_package.Background();
+        var baseCtx = context.Background();
         if (s.BaseContext != nil) {
             baseCtx = s.BaseContext(origListener);
             if (baseCtx == nil) {
@@ -3742,20 +3724,20 @@ public static partial error Serve(this ж<Server> Ꮡs, net.Listener lʗp) {
 
         time.Duration tempDelay = default; // how long to sleep on accept failure
 
-        var ctx = context_package.WithValue(baseCtx, ServerContextKey.OrTypedNil(), Ꮡs.OrTypedNil());
+        var ctx = context.WithValue(baseCtx, ServerContextKey.OrTypedNil(), Ꮡs.OrTypedNil());
         for (;;) {
             var (rw, err) = l.Accept();
             if (err != nil) {
                 if (Ꮡs.shuttingDown()) {
                     return ErrServerClosed;
                 }
-                var (ne, ok) = err._<netꓸError>(ᐧ); if (ok && ne.Temporary()) {
+                var (ne, ok) = err._<net.Error>(ᐧ); if (ok && ne.Temporary()) {
                     if (tempDelay == 0) {
                         tempDelay = 5 * time.Millisecond;
                     } else {
                         tempDelay *= 2;
                     }
-                    var max = 1 * time.ΔSecond; if (tempDelay > max) {
+                    var max = 1 * time.Second; if (tempDelay > max) {
                         tempDelay = max;
                     }
                     s.logf("http: Accept error: %v; retrying in %v", err, tempDelay);
@@ -3796,7 +3778,7 @@ public static partial error Serve(this ж<Server> Ꮡs, net.Listener lʗp) {
 //
 // ServeTLS always returns a non-nil error. After [Server.Shutdown] or [Server.Close], the
 // returned error is [ErrServerClosed].
-public static error ServeTLS(this ж<Server> Ꮡs, net.Listener l, @string certFile, @string keyFile) {
+internal static error ServeTLS⁔(/*this*/ ж<Server> Ꮡs, net.Listener l, @string certFile, @string keyFile) {
     ref var s = ref Ꮡs.DerefOrNull();
 
     // Setup HTTP/2 before s.Serve, to initialize s.TLSConfig
@@ -3808,9 +3790,10 @@ public static error ServeTLS(this ж<Server> Ꮡs, net.Listener l, @string certF
     }
 
     var config = cloneTLSConfig(s.TLSConfig);
-    config.NextProtos = adjustNextProtos(config.NextProtos, s.protocols());
+    var evalᴛ1 = s.protocols();
+    config.NextProtos = adjustNextProtos(config.NextProtos, evalᴛ1);
 
-    var configHasCert = builtin.len(config.Certificates) > 0 || config.GetCertificate != nil || config.GetConfigForClient != nil;
+    var configHasCert = len(config.Certificates) > 0 || config.GetCertificate != nil || config.GetConfigForClient != nil;
     if (!configHasCert || certFile != ""u8 || keyFile != ""u8) {
         error err = default;
         config.Certificates = new slice<tls.Certificate>(1);
@@ -3824,7 +3807,7 @@ public static error ServeTLS(this ж<Server> Ꮡs, net.Listener l, @string certF
     return Ꮡs.Serve(tlsListener);
 }
 
-internal static Protocols protocols(this ref Server s) {
+internal static Protocols protocols⁔(/*this*/ ref Server s) {
     if (s.Protocols != nil) {
         return s.Protocols.Value; // user-configured set
     }
@@ -3860,17 +3843,16 @@ internal static slice<@string> adjustNextProtos(slice<@string> nextProtos, Proto
     nextProtos = slices.Clone<slice<@string>, @string>(nextProtos);
     Protocols have = default;
     var protosʗ1 = protos;
-    nextProtos = slices.DeleteFunc(nextProtos, (@string s) => {
-        var exprᴛ1 = s;
+    nextProtos = slices.DeleteFunc(nextProtos, [GoFunc("adjustNextProtos.func1")] (@string s) => {
         switch (ᐧ) {
-        case {} when exprᴛ1 == "http/1.1"u8: {
+        case {} when s == "http/1.1"u8: {
             if (!protosʗ1.HTTP1()) {
                 return true;
             }
             have.SetHTTP1(true);
             break;
         }
-        case {} when exprᴛ1 == "h2"u8: {
+        case {} when s == "h2"u8: {
             if (!protosʗ1.HTTP2()) {
                 return true;
             }
@@ -3898,7 +3880,7 @@ internal static slice<@string> adjustNextProtos(slice<@string> nextProtos, Proto
 // Listener from another caller.
 //
 // It reports whether the server is still up (not Shutdown or Closed).
-internal static bool trackListener(this ж<Server> Ꮡs, ж<net.Listener> ln, bool add) {
+internal static bool trackListener⁔(/*this*/ ж<Server> Ꮡs, ж<net.Listener> ln, bool add) {
     GoFrame ᒐ = default;
     bool ᒐd1 = false;
     try {
@@ -3925,7 +3907,7 @@ internal static bool trackListener(this ж<Server> Ꮡs, ж<net.Listener> ln, bo
     finally { if (ᒐd1) Ꮡs.DerefOrNull().mu.Unlock(); ᒐ.Run(); }
 }
 
-internal static void trackConn(this ж<Server> Ꮡs, ж<conn> c, bool add) {
+internal static void trackConn⁔(/*this*/ ж<Server> Ꮡs, ж<conn> c, bool add) {
     GoFrame ᒐ = default;
     bool ᒐd1 = false;
     try {
@@ -3946,25 +3928,25 @@ internal static void trackConn(this ж<Server> Ꮡs, ж<conn> c, bool add) {
     finally { if (ᒐd1) Ꮡs.DerefOrNull().mu.Unlock(); ᒐ.Run(); }
 }
 
-internal static time.Duration idleTimeout(this ref Server s) {
+internal static time.Duration idleTimeout⁔(/*this*/ ref Server s) {
     if (s.IdleTimeout != 0) {
         return s.IdleTimeout;
     }
     return s.ReadTimeout;
 }
 
-internal static time.Duration readHeaderTimeout(this ref Server s) {
+internal static time.Duration readHeaderTimeout⁔(/*this*/ ref Server s) {
     if (s.ReadHeaderTimeout != 0) {
         return s.ReadHeaderTimeout;
     }
     return s.ReadTimeout;
 }
 
-internal static bool doKeepAlives(this ж<Server> Ꮡs) {
+internal static bool doKeepAlives⁔(/*this*/ ж<Server> Ꮡs) {
     return !Ꮡs.ᏑdisableKeepAlives.Load() && !Ꮡs.shuttingDown();
 }
 
-internal static bool shuttingDown(this ж<Server> Ꮡs) {
+internal static bool shuttingDown⁔(/*this*/ ж<Server> Ꮡs) {
     return Ꮡs.ᏑinShutdown.Load();
 }
 
@@ -3972,7 +3954,7 @@ internal static bool shuttingDown(this ж<Server> Ꮡs) {
 // By default, keep-alives are always enabled. Only very
 // resource-constrained environments or servers in the process of
 // shutting down should disable them.
-public static void SetKeepAlivesEnabled(this ж<Server> Ꮡs, bool v) {
+internal static void SetKeepAlivesEnabled⁔(/*this*/ ж<Server> Ꮡs, bool v) {
     if (v) {
         Ꮡs.ᏑdisableKeepAlives.Store(false);
         return;
@@ -3985,8 +3967,8 @@ public static void SetKeepAlivesEnabled(this ж<Server> Ꮡs, bool v) {
     // TODO: Issue 26303: close HTTP/2 conns as soon as they become idle.
 }
 
-internal static void logf(this ref Server s, @string format, params ꓸꓸꓸany argsʗp) {
-    var args = argsʗp.sslice();
+internal static void logf⁔(/*this*/ ref Server s, @string format, params ꓸꓸꓸany argsʗp) {
+    var args = argsʗp.slice();
 
     if (s.ErrorLog != nil) {
         s.ErrorLog.Printf(format, args.ꓸꓸꓸ);
@@ -3999,7 +3981,7 @@ internal static void logf(this ref Server s, @string format, params ꓸꓸꓸany
 // via ServerContextKey. If there's no associated server, or if ErrorLog
 // is nil, logging is done via the log package's standard logger.
 internal static void logf(ж<Request> Ꮡr, @string format, params ꓸꓸꓸany argsʗp) {
-    var args = argsʗp.sslice();
+    var args = argsʗp.slice();
     ref var r = ref Ꮡr.DerefOrNull();
 
     var (s, _) = r.Context().Value(ServerContextKey.OrTypedNil())._<ж<Server>>(ᐧ);
@@ -4017,7 +3999,7 @@ internal static void logf(ж<Request> Ꮡr, @string format, params ꓸꓸꓸany 
 // The handler is typically nil, in which case [DefaultServeMux] is used.
 //
 // ListenAndServe always returns a non-nil error.
-public static error ListenAndServe(@string addr, ΔHandler handler) {
+public static error ListenAndServe(@string addr, Handler handler) {
     var server = Ꮡ(new Server(Addr: addr, Handler: handler));
     return server.ListenAndServe();
 }
@@ -4027,7 +4009,7 @@ public static error ListenAndServe(@string addr, ΔHandler handler) {
 // matching private key for the server must be provided. If the certificate
 // is signed by a certificate authority, the certFile should be the concatenation
 // of the server's certificate, any intermediates, and the CA's certificate.
-public static error ListenAndServeTLS(@string addr, @string certFile, @string keyFile, ΔHandler handler) {
+public static error ListenAndServeTLS(@string addr, @string certFile, @string keyFile, Handler handler) {
     var server = Ꮡ(new Server(Addr: addr, Handler: handler));
     return server.ListenAndServeTLS(certFile, keyFile);
 }
@@ -4051,7 +4033,7 @@ private static readonly @string httpsˢ2ᵇ = ":https"u8;
 //
 // ListenAndServeTLS always returns a non-nil error. After [Server.Shutdown] or
 // [Server.Close], the returned error is [ErrServerClosed].
-public static error ListenAndServeTLS(this ж<Server> Ꮡs, @string certFile, @string keyFile) {
+internal static error ListenAndServeTLS⁔(/*this*/ ж<Server> Ꮡs, @string certFile, @string keyFile) {
     GoFrame ᒐ = default;
     try {
         ref var s = ref Ꮡs.DerefOrNull();
@@ -4081,7 +4063,7 @@ public static error ListenAndServeTLS(this ж<Server> Ꮡs, @string certFile, @s
 // setupHTTP2_ServeTLS conditionally configures HTTP/2 on
 // s and reports whether there was an error setting it up. If it is
 // not configured for policy reasons, nil is returned.
-internal static error setupHTTP2_ServeTLS(this ж<Server> Ꮡs) {
+internal static error setupHTTP2_ServeTLS⁔(/*this*/ ж<Server> Ꮡs) {
     ref var s = ref Ꮡs.DerefOrNull();
 
     Ꮡs.ᏑnextProtoOnce.Do(Ꮡs.onceSetNextProtoDefaults);
@@ -4096,14 +4078,14 @@ internal static error setupHTTP2_ServeTLS(this ж<Server> Ꮡs) {
 // The tests named TestTransportAutomaticHTTP2* and
 // TestConcurrentServerServe in server_test.go demonstrate some
 // of the supported use cases and motivations.
-internal static error setupHTTP2_Serve(this ж<Server> Ꮡs) {
+internal static error setupHTTP2_Serve⁔(/*this*/ ж<Server> Ꮡs) {
     ref var s = ref Ꮡs.DerefOrNull();
 
     Ꮡs.ᏑnextProtoOnce.Do(Ꮡs.onceSetNextProtoDefaults_Serve);
     return s.nextProtoErr;
 }
 
-internal static void onceSetNextProtoDefaults_Serve(this ж<Server> Ꮡs) {
+internal static void onceSetNextProtoDefaults_Serve⁔(/*this*/ ж<Server> Ꮡs) {
     ref var s = ref Ꮡs.DerefOrNull();
 
     if (s.shouldConfigureHTTP2ForServe()) {
@@ -4116,7 +4098,7 @@ internal static ж<godebug.Setting> http2server = godebug.New("http2server");
 // onceSetNextProtoDefaults configures HTTP/2, if the user hasn't
 // configured otherwise. (by setting s.TLSNextProto non-nil)
 // It must only be called via s.nextProtoOnce (use s.setupHTTP2_*).
-internal static void onceSetNextProtoDefaults(this ж<Server> Ꮡs) {
+internal static void onceSetNextProtoDefaults⁔(/*this*/ ж<Server> Ꮡs) {
     ref var s = ref Ꮡs.DerefOrNull();
 
     if (omitBundledHTTP2) {
@@ -4151,8 +4133,8 @@ internal static void onceSetNextProtoDefaults(this ж<Server> Ꮡs) {
 //
 // TimeoutHandler supports the [Pusher] interface but does not support
 // the [Hijacker] or [Flusher] interfaces.
-public static ΔHandler TimeoutHandler(ΔHandler h, time.Duration dt, @string msg) {
-    return new timeoutHandlerжΔHandler(Ꮡ(new timeoutHandler(
+public static Handler TimeoutHandler(Handler h, time.Duration dt, @string msg) {
+    return new timeoutHandlerжHandler(Ꮡ(new timeoutHandler(
         handler: h,
         body: msg,
         dt: dt
@@ -4164,7 +4146,7 @@ public static ΔHandler TimeoutHandler(ΔHandler h, time.Duration dt, @string ms
 public static error ErrHandlerTimeout = errors.New("http: Handler timeout");
 
 partial struct timeoutHandler {
-    internal ΔHandler handler;
+    internal Handler handler;
     internal @string body;
     internal time.Duration dt;
     // When set, no context will be created and this context will
@@ -4176,14 +4158,14 @@ partial struct timeoutHandler {
 internal static ref readonly @string htmlHeadTitleTimeoutˢ => ref htmlHeadTitleTimeoutˢᵇ;
 private static readonly @string htmlHeadTitleTimeoutˢᵇ = "<html><head><title>Timeout</title></head><body><h1>Timeout</h1></body></html>"u8;
 
-internal static @string errorBody(this ref timeoutHandler h) {
+internal static @string errorBody⁔(/*this*/ ref timeoutHandler h) {
     if (h.body != ""u8) {
         return h.body;
     }
     return htmlHeadTitleTimeoutˢ;
 }
 
-internal static partial void ServeHTTP(this ж<timeoutHandler> Ꮡh, ResponseWriter w, ж<Request> Ꮡr) {
+internal static partial void ServeHTTP⁔(/*this*/ ж<timeoutHandler> Ꮡh, ResponseWriter w, ж<Request> Ꮡr) {
     GoFrame ᒐ = default;
     try {
         ref var h = ref Ꮡh.DerefOrNull();
@@ -4191,8 +4173,8 @@ internal static partial void ServeHTTP(this ж<timeoutHandler> Ꮡh, ResponseWri
 
         var ctx = h.testContext;
         if (ctx == nil) {
-            Action cancelCtx = default;
-            (ctx, cancelCtx) = context_package.WithTimeout(r.Context(), h.dt);
+            context.CancelFunc cancelCtx = default;
+            (ctx, cancelCtx) = context.WithTimeout(r.Context(), h.dt);
             var cancelCtxʗ1 = cancelCtx;
             defer(() => cancelCtxʗ1(), ref ᒐ, recovers: true);
         }
@@ -4200,42 +4182,42 @@ internal static partial void ServeHTTP(this ж<timeoutHandler> Ꮡh, ResponseWri
         var done = new channel<EmptyStruct>(0);
         var tw = Ꮡ(new timeoutWriter(
             w: w,
-            h: new ΔHeader(0),
+            h: new Header(0),
             req: Ꮡr
         ));
         var panicChan = new channel<any>(1);
         var doneʗ1 = done;
         var panicChanʗ1 = panicChan;
         var twʗ1 = tw;
-        goǃ(() => {
+        goǃ([GoFunc("(*timeoutHandler).ServeHTTP.func1")] () => {
             GoFrame ᒐ = default;
             try {
                 var panicChanʗ2 = panicChanʗ1;
-                defer(() => {
+                defer([GoFunc("(*timeoutHandler).ServeHTTP.func1.1")] () => {
                     var p = recover(); if (p != nil) {
                         panicChanʗ2.ᐸꟷ(p);
                     }
                 }, ref ᒐ);
                 Ꮡh.Value.handler.ServeHTTP(new timeoutWriterжResponseWriter(twʗ1), Ꮡr);
-                builtin.close(doneʗ1);
+                close(doneʗ1);
             }
             catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
             finally { ᒐ.Run(); }
         });
-        var selᴛ91 = panicChan;
-        var selᴛ92 = done;
+        var panicChanᴛ1 = panicChan;
+        var doneᴛ1 = done;
         var selᴛ93 = ctx.Done();
-        switch (select(ᐸꟷ(selᴛ91, ꓸꓸꓸ), ᐸꟷ(selᴛ92, ꓸꓸꓸ), ᐸꟷ(selᴛ93, ꓸꓸꓸ))) {
-        case 0 when selᴛ91.ꟷᐳ(out var p): {
+        switch (select(ᐸꟷ(panicChanᴛ1, ꓸꓸꓸ), ᐸꟷ(doneᴛ1, ꓸꓸꓸ), ᐸꟷ(selᴛ93, ꓸꓸꓸ))) {
+        case 0 when panicChanᴛ1.ꟷᐳ(out var p): {
             throw panic(p);
             break;
         }
-        case 1 when selᴛ92.ꟷᐳ(out _): {
+        case 1 when doneᴛ1.ꟷᐳ(out _): {
             tw.Ꮡmu.Lock();
             var twʗ2 = tw;
             defer(twʗ2.Ꮡmu.Unlock, ref ᒐ);
             var dst = w.Header();
-            maps.Copy<ΔHeader, ΔHeader, @string, slice<@string>>(dst, tw.h);
+            maps.Copy<Header, Header, @string, slice<@string>>(dst, tw.h);
             if (!tw.wroteHeader) {
                 tw.code = StatusOK;
             }
@@ -4249,7 +4231,7 @@ internal static partial void ServeHTTP(this ж<timeoutHandler> Ꮡh, ResponseWri
             defer(twʗ3.Ꮡmu.Unlock, ref ᒐ);
             var err = ctx.Err();
             switch (err) {
-            case var ᴛ when AreEqual(ᴛ, context_package.DeadlineExceeded): {
+            case var ᴛ when AreEqual(ᴛ, context.DeadlineExceeded): {
                 w.WriteHeader(StatusServiceUnavailable);
                 io.WriteString(w, h.errorBody());
                 tw.err = ErrHandlerTimeout;
@@ -4269,7 +4251,7 @@ internal static partial void ServeHTTP(this ж<timeoutHandler> Ꮡh, ResponseWri
 
 partial struct timeoutWriter {
     internal ResponseWriter w;
-    internal ΔHeader h;
+    internal Header h;
     internal bytes.Buffer wbuf;
     internal ж<Request> req;
     internal sync.Mutex mu;
@@ -4281,16 +4263,16 @@ partial struct timeoutWriter {
 internal static Pusher _ᴛ10ʗ = new timeoutWriterжPusher(((ж<timeoutWriter>)nil));
 
 // Push implements the [Pusher] interface.
-internal static error Push(this ref timeoutWriter tw, @string target, ж<PushOptions> opts) {
+internal static error Push⁔(/*this*/ ref timeoutWriter tw, @string target, ж<PushOptions> opts) {
     var (pusher, ok) = tw.w._<Pusher>(ᐧ); if (ok) {
         return pusher.Push(target, opts);
     }
     return new ProtocolErrorжerror(ErrNotSupported);
 }
 
-internal static ΔHeader Header(this ref timeoutWriter tw) { return tw.h; }
+internal static Header Header⁔(/*this*/ ref timeoutWriter tw) { return tw.h; }
 
-internal static (nint, error) Write(this ж<timeoutWriter> Ꮡtw, slice<byte> p) {
+internal static (nint, error) Write⁔(/*this*/ ж<timeoutWriter> Ꮡtw, slice<byte> p) {
     GoFrame ᒐ = default;
     bool ᒐd1 = false;
     try {
@@ -4310,7 +4292,7 @@ internal static (nint, error) Write(this ж<timeoutWriter> Ꮡtw, slice<byte> p)
     finally { if (ᒐd1) Ꮡtw.DerefOrNull().mu.Unlock(); ᒐ.Run(); }
 }
 
-internal static void writeHeaderLocked(this ref timeoutWriter tw, nint code) {
+internal static void writeHeaderLocked⁔(/*this*/ ref timeoutWriter tw, nint code) {
     checkWriteHeaderCode(code);
 
     switch (ᐧ) {
@@ -4320,7 +4302,8 @@ internal static void writeHeaderLocked(this ref timeoutWriter tw, nint code) {
     case {} when tw.wroteHeader: {
         if (tw.req != nil) {
             var caller = relevantCaller();
-            logf(tw.req, "http: superfluous response.WriteHeader call from %s (%s:%d)", caller.Function, path.Base(caller.File), caller.Line);
+            var evalᴛ1 = path.Base(caller.File);
+            logf(tw.req, "http: superfluous response.WriteHeader call from %s (%s:%d)", caller.Function, evalᴛ1, caller.Line);
         }
         break;
     }
@@ -4331,7 +4314,7 @@ internal static void writeHeaderLocked(this ref timeoutWriter tw, nint code) {
     }}
 }
 
-internal static void WriteHeader(this ж<timeoutWriter> Ꮡtw, nint code) {
+internal static void WriteHeader⁔(/*this*/ ж<timeoutWriter> Ꮡtw, nint code) {
     GoFrame ᒐ = default;
     bool ᒐd1 = false;
     try {
@@ -4355,26 +4338,26 @@ partial struct onceCloseListener {
 
 // Go method set entry for the promoted 'Listener.Accept()' - provided ONLY by the embedded
 // interface field in *onceCloseListener's method set; see the pointer-only satisfaction record.
-internal static (net.Conn, error) Accept(this onceCloseListener recvᴛ) => recvᴛ.Listener.Accept();
+internal static (net.Conn, error) Accept⁔(/*this*/ onceCloseListener recvᴛ) => recvᴛ.Listener.Accept();
 
 // Go method set entry for the promoted 'Listener.Addr()' - provided ONLY by the embedded
 // interface field in *onceCloseListener's method set; see the pointer-only satisfaction record.
-internal static netꓸAddr Addr(this onceCloseListener recvᴛ) => recvᴛ.Listener.Addr();
+internal static net.Addr Addr⁔(/*this*/ onceCloseListener recvᴛ) => recvᴛ.Listener.Addr();
 
-internal static error Close(this ж<onceCloseListener> Ꮡoc) {
+internal static error Close⁔(/*this*/ ж<onceCloseListener> Ꮡoc) {
     ref var oc = ref Ꮡoc.DerefOrNull();
 
     Ꮡoc.Ꮡonce.Do(Ꮡoc.close);
     return oc.closeErr;
 }
 
-internal static void close(this ref onceCloseListener oc) { oc.closeErr = oc.Listener.Close(); }
+internal static void close⁔(/*this*/ ref onceCloseListener oc) { oc.closeErr = oc.Listener.Close(); }
 
 // globalOptionsHandler responds to "OPTIONS *" requests.
 partial struct globalOptionsHandler {
 }
 
-internal static void ServeHTTP(this globalOptionsHandler _, ResponseWriter w, ж<Request> Ꮡr) {
+internal static void ServeHTTP⁔(/*this*/ globalOptionsHandler _, ResponseWriter w, ж<Request> Ꮡr) {
     ref var r = ref Ꮡr.DerefOrNull();
 
     w.Header().Set(contentLengthˢ, "0");
@@ -4402,14 +4385,15 @@ partial struct initALPNRequest {
 // recognized by x/net/http2 to pass down a context; the TLSNextProto
 // API predates context support so we shoehorn through the only
 // interface we have available.
-internal static context.Context BaseContext(this initALPNRequest h) { return h.ctx; }
+internal static context.Context BaseContext⁔(/*this*/ initALPNRequest h) { return h.ctx; }
 
-internal static void ServeHTTP(this initALPNRequest h, ResponseWriter rw, ж<Request> Ꮡreq) {
+internal static void ServeHTTP⁔(/*this*/ initALPNRequest h, ResponseWriter rw, ж<Request> Ꮡreq) {
     ref var req = ref Ꮡreq.DerefOrNull();
 
     if (req.TLS == nil) {
-        req.TLS = Ꮡ(new tlsꓸConnectionState());
-        req.TLS.Value = h.c.ConnectionState();
+        req.TLS = Ꮡ(new tls.ConnectionState());
+        var evalᴛ1 = h.c.ConnectionState();
+        req.TLS.Value = evalᴛ1;
     }
     if (req.Body == nil) {
         req.Body = NoBody;
@@ -4428,23 +4412,23 @@ partial struct loggingConn {
 
 // Go method set entry for the promoted 'Conn.LocalAddr()' - provided ONLY by the embedded
 // interface field in *loggingConn's method set; see the pointer-only satisfaction record.
-internal static netꓸAddr LocalAddr(this loggingConn recvᴛ) => recvᴛ.Conn.LocalAddr();
+internal static net.Addr LocalAddr⁔(/*this*/ loggingConn recvᴛ) => recvᴛ.Conn.LocalAddr();
 
 // Go method set entry for the promoted 'Conn.RemoteAddr()' - provided ONLY by the embedded
 // interface field in *loggingConn's method set; see the pointer-only satisfaction record.
-internal static netꓸAddr RemoteAddr(this loggingConn recvᴛ) => recvᴛ.Conn.RemoteAddr();
+internal static net.Addr RemoteAddr⁔(/*this*/ loggingConn recvᴛ) => recvᴛ.Conn.RemoteAddr();
 
 // Go method set entry for the promoted 'Conn.SetDeadline()' - provided ONLY by the embedded
 // interface field in *loggingConn's method set; see the pointer-only satisfaction record.
-internal static error SetDeadline(this loggingConn recvᴛ, time.Time t) => recvᴛ.Conn.SetDeadline(t);
+internal static error SetDeadline⁔(/*this*/ loggingConn recvᴛ, time.Time t) => recvᴛ.Conn.SetDeadline(t);
 
 // Go method set entry for the promoted 'Conn.SetReadDeadline()' - provided ONLY by the embedded
 // interface field in *loggingConn's method set; see the pointer-only satisfaction record.
-internal static error SetReadDeadline(this loggingConn recvᴛ, time.Time t) => recvᴛ.Conn.SetReadDeadline(t);
+internal static error SetReadDeadline⁔(/*this*/ loggingConn recvᴛ, time.Time t) => recvᴛ.Conn.SetReadDeadline(t);
 
 // Go method set entry for the promoted 'Conn.SetWriteDeadline()' - provided ONLY by the embedded
 // interface field in *loggingConn's method set; see the pointer-only satisfaction record.
-internal static error SetWriteDeadline(this loggingConn recvᴛ, time.Time t) => recvᴛ.Conn.SetWriteDeadline(t);
+internal static error SetWriteDeadline⁔(/*this*/ loggingConn recvᴛ, time.Time t) => recvᴛ.Conn.SetWriteDeadline(t);
 
 internal static readonly ж<sync.Mutex> ᏑuniqNameMu = new StaticBox<sync.Mutex>(default(sync.Mutex));
 internal static ref sync.Mutex uniqNameMu => ref ((StaticBox<sync.Mutex>)ᏑuniqNameMu).ValueSlot;
@@ -4465,27 +4449,27 @@ internal static net.Conn newLoggingConn(@string baseName, net.Conn c) {
     finally { ᒐ.Run(); }
 }
 
-internal static (nint n, error err) Write(this ref loggingConn c, slice<byte> p) {
+internal static (nint n, error err) Write⁔(/*this*/ ref loggingConn c, slice<byte> p) {
     nint n = default;
     error err = default;
 
-    log.Printf("%s.Write(%d) = ....", c.name, builtin.len(p));
+    log.Printf("%s.Write(%d) = ....", c.name, len(p));
     (n, err) = c.Conn.Write(p);
-    log.Printf("%s.Write(%d) = %d, %v", c.name, builtin.len(p), n, err);
+    log.Printf("%s.Write(%d) = %d, %v", c.name, len(p), n, err);
     return (n, err);
 }
 
-internal static (nint n, error err) Read(this ref loggingConn c, slice<byte> p) {
+internal static (nint n, error err) Read⁔(/*this*/ ref loggingConn c, slice<byte> p) {
     nint n = default;
     error err = default;
 
-    log.Printf("%s.Read(%d) = ....", c.name, builtin.len(p));
+    log.Printf("%s.Read(%d) = ....", c.name, len(p));
     (n, err) = c.Conn.Read(p);
-    log.Printf("%s.Read(%d) = %d, %v", c.name, builtin.len(p), n, err);
+    log.Printf("%s.Read(%d) = %d, %v", c.name, len(p), n, err);
     return (n, err);
 }
 
-internal static error /*err*/ Close(this ref loggingConn c) {
+internal static error /*err*/ Close⁔(/*this*/ ref loggingConn c) {
     error err = default;
 
     log.Printf("%s.Close() = ...", c.name);
@@ -4501,7 +4485,7 @@ partial struct checkConnErrorWriter {
     internal ж<conn> c;
 }
 
-internal static (nint n, error err) Write(this checkConnErrorWriter w, slice<byte> p) {
+internal static (nint n, error err) Write⁔(/*this*/ checkConnErrorWriter w, slice<byte> p) {
     nint n = default;
     error err = default;
 
@@ -4540,8 +4524,8 @@ internal static bool tlsRecordHeaderLooksLikeHTTP(/*[5]*/ array<byte> hdr) {
 }
 
 // MaxBytesHandler returns a [Handler] that runs h with its [ResponseWriter] and [Request.Body] wrapped by a MaxBytesReader.
-public static ΔHandler MaxBytesHandler(ΔHandler h, int64 n) {
-    return new HandlerFuncᴠΔHandler(new HandlerFunc((ResponseWriter w, ж<Request> r) => {
+public static Handler MaxBytesHandler(Handler h, int64 n) {
+    return new HandlerFuncᴠHandler(new HandlerFunc([GoFunc("MaxBytesHandler.func1")] (ResponseWriter w, ж<Request> r) => {
         ref var r2 = ref heap<Request>(r.Value, out var Ꮡr2);
         r2.Body = MaxBytesReader(w, r.Body, n);
         h.ServeHTTP(w, Ꮡr2);

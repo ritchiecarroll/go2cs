@@ -105,13 +105,20 @@ func writeJwtLikeModule(t *testing.T, root string, goLine string) string {
 func runTestsRecurse(t *testing.T, moduleDir string, outRoot string) (string, error) {
 	t.Helper()
 
+	return runTestsRecurseAction(t, "convert", moduleDir, outRoot)
+}
+
+// runTestsRecurseAction runs -tests -recurse with -test-action action over moduleDir, against this tree's src.
+func runTestsRecurseAction(t *testing.T, action string, moduleDir string, outRoot string) (string, error) {
+	t.Helper()
+
 	treeSrc, err := filepath.Abs("..")
 
 	if err != nil {
 		t.Fatal(err)
 	}
 
-	cmd := exec.Command(driverBinary(t), "-tests", "-test-action", "convert", "-recurse", "-go2cspath", treeSrc, moduleDir, outRoot)
+	cmd := exec.Command(driverBinary(t), "-tests", "-test-action", action, "-recurse", "-go2cspath", treeSrc, moduleDir, outRoot)
 	cmd.Env = append(os.Environ(), "GOWORK=off", "GOFLAGS=")
 	output, err := cmd.CombinedOutput()
 
@@ -252,5 +259,284 @@ func TestTestsRecurseRefusesANewerGoLineAndAnInModuleRoot(t *testing.T) {
 
 	if err == nil || !strings.Contains(output, "inside the module's source tree") {
 		t.Errorf("an output root inside the module was not refused (err=%v):\n%s", err, output)
+	}
+}
+
+// writeRefusedPackageModule writes a module whose packages relate to one refused package (recurseRefusalFixture's
+// GO2CS2002 shape) in each way a tested package can:
+//   - good: tested, and neither it nor its tests reach refused/;
+//   - refused: tested, and refused itself;
+//   - blocked: tested, and its production code imports refused/;
+//   - viatest: tested, and only its _test.go imports refused/.
+func writeRefusedPackageModule(t *testing.T, root string) string {
+	t.Helper()
+
+	moduleDir := filepath.Join(root, "skipmod")
+	testFile := func(pkg, call string) string {
+		return "package " + pkg + "\n\nimport \"testing\"\n\nfunc TestIt(t *testing.T) {\n\t" + call + "\n}\n"
+	}
+
+	writeModuleFile(t, filepath.Join(moduleDir, "go.mod"), "module example.test/skipmod\n\ngo 1.23\n")
+	writeModuleFile(t, filepath.Join(moduleDir, "good", "good.go"), "package good\n\nfunc One() int { return 1 }\n")
+	writeModuleFile(t, filepath.Join(moduleDir, "good", "good_test.go"), testFile("good", "if One() != 1 {\n\t\tt.Fatal(\"one\")\n\t}"))
+	writeModuleFile(t, filepath.Join(moduleDir, "refused", "refused.go"), recurseRefusalFixture["refused/refused.go"])
+	writeModuleFile(t, filepath.Join(moduleDir, "refused", "refused_test.go"), testFile("refused", "Run()"))
+	writeModuleFile(t, filepath.Join(moduleDir, "blocked", "blocked.go"),
+		"package blocked\n\nimport \"example.test/skipmod/refused\"\n\nfunc Use() { refused.Run() }\n")
+	writeModuleFile(t, filepath.Join(moduleDir, "blocked", "blocked_test.go"), testFile("blocked", "Use()"))
+	writeModuleFile(t, filepath.Join(moduleDir, "viatest", "viatest.go"), "package viatest\n\nfunc Two() int { return 2 }\n")
+	writeModuleFile(t, filepath.Join(moduleDir, "viatest", "viatest_test.go"),
+		"package viatest\n\nimport (\n\t\"testing\"\n\n\t\"example.test/skipmod/refused\"\n)\n\nfunc TestIt(t *testing.T) {\n\trefused.Run()\n\t_ = Two()\n}\n")
+
+	return moduleDir
+}
+
+// TestTestsRecurseConvertsWhatItCanPastARefusedPackage: under -tests -recurse a refused package does not end the run.
+// As `go test ./...` does, each tested package gets its own verdict: one whose test closure does not reach the refused
+// package is converted and tested, and one that is refused or whose test closure imports a refused package is
+// reported by name without a test project. The run still exits nonzero, as `go test ./...` does when a package
+// fails to build, naming the refused package.
+func TestTestsRecurseConvertsWhatItCanPastARefusedPackage(t *testing.T) {
+	if testing.Short() {
+		t.Skip("integration test: builds the converter and converts a module with its tests")
+	}
+
+	root := t.TempDir()
+	moduleDir := writeRefusedPackageModule(t, root)
+	outRoot := filepath.Join(root, "out")
+
+	output, err := runTestsRecurse(t, moduleDir, outRoot)
+
+	if err == nil {
+		t.Errorf("exit 0; want nonzero, since a package was refused\n%s", output)
+	}
+
+	srcRoot := filepath.Join(outRoot, "src", "example.test", "skipmod")
+	testProjects := func(pkg string) []string {
+		projects, _ := filepath.Glob(filepath.Join(srcRoot, pkg, "*.tests.csproj"))
+		return projects
+	}
+
+	// good/ is outside the refused package's reach: phase B converts its tests.
+	if projects := testProjects("good"); len(projects) != 1 {
+		t.Errorf("good/: want one test project, got %v; a refused package outside its test closure must not stop it\n%s", projects, output)
+	}
+
+	// refused/ gets no project at all, and the others no test project.
+	if hasProject(t, filepath.Join(srcRoot, "refused")) {
+		t.Errorf("refused/ has a project; want none, since it was refused")
+	}
+
+	for _, pkg := range []string{"refused", "blocked", "viatest"} {
+		if projects := testProjects(pkg); len(projects) != 0 {
+			t.Errorf("%s/: want no test project, got %v", pkg, projects)
+		}
+	}
+
+	// blocked/ and viatest/ still convert as production code, as under plain -recurse.
+	for _, pkg := range []string{"blocked", "viatest"} {
+		if !hasProject(t, filepath.Join(srcRoot, pkg)) {
+			t.Errorf("%s/: no production project; want it converted, as plain -recurse converts it", pkg)
+		}
+	}
+
+	checkRefusedPackageReasons(t, output)
+}
+
+// checkRefusedPackageReasons checks a -tests -recurse run over writeRefusedPackageModule's module names the refused
+// package, and each tested package it reaches with the reason, and does not name good/.
+func checkRefusedPackageReasons(t *testing.T, output string) {
+	t.Helper()
+
+	for _, want := range []string{
+		"Refused 1 package (no project written):",
+		"  example.test/skipmod/refused  GO2CS2002",
+		"-tests example.test/skipmod/refused: not converted: the package was refused (GO2CS2002)",
+		"-tests example.test/skipmod/blocked: not converted: its test closure imports the refused package example.test/skipmod/refused",
+		"-tests example.test/skipmod/viatest: not converted: its test closure imports the refused package example.test/skipmod/refused",
+	} {
+		if !strings.Contains(output, want) {
+			t.Errorf("output does not contain %q\n%s", want, output)
+		}
+	}
+
+	if strings.Contains(output, "-tests example.test/skipmod/good: not converted") {
+		t.Errorf("good/ is reported as not converted; its test closure does not reach refused/\n%s", output)
+	}
+}
+
+// testsE2EEnv turns on the -tests -recurse arms that build and run a converted test project. It is opt-in, since the
+// build takes the fixture's whole closure of the converted standard library, which takes minutes. The hosted
+// cgo-e2e stage sets it (os-matrix.yml) because that stage's 60-minute test budget fits the cold build; this is not a
+// cgo test.
+const testsE2EEnv = "GO2CS_TESTS_E2E"
+
+// TestTestsRecurseRunsWhatItCanPastARefusedPackage is TestTestsRecurseConvertsWhatItCanPastARefusedPackage run with
+// -test-action all: good/'s converted tests build, run and compare equal to go test, while the refused package and
+// the two packages it reaches are named and not built.
+func TestTestsRecurseRunsWhatItCanPastARefusedPackage(t *testing.T) {
+	if os.Getenv(testsE2EEnv) != "1" {
+		t.Skipf("opt-in (%s=1): builds and runs the converted tests against the converted standard library", testsE2EEnv)
+	}
+
+	if _, err := exec.LookPath("dotnet"); err != nil {
+		t.Fatalf("%s=1 needs the .NET SDK on PATH: %v", testsE2EEnv, err)
+	}
+
+	root := t.TempDir()
+	moduleDir := writeRefusedPackageModule(t, root)
+
+	output, err := runTestsRecurseAction(t, "all", moduleDir, filepath.Join(root, "out"))
+
+	if err == nil {
+		t.Errorf("exit 0; want nonzero, since a package was refused\n%s", output)
+	}
+
+	checkRefusedPackageReasons(t, output)
+
+	if !strings.Contains(output, "Validated 1 tests against go test") {
+		t.Errorf("good/'s one test was not validated against go test\n%s", output)
+	}
+
+	if !strings.Contains(output, "phase B: 3 of 4 package(s) failed:") {
+		t.Errorf("phase B does not report exactly the three packages the refusal reaches as failed\n%s", output)
+	}
+}
+
+// -tests -recurse over a module-cache release that ships NO go.mod (github.com/pmezard/go-difflib v1.0.0 and
+// github.com/davecgh/go-spew v1.1.1 are two, both in testify's closure). The driver used to serve the cache's
+// synthesized go.mod through a `go build -overlay` in GOFLAGS, but go list and go build refuse any overlay of a file
+// beneath GOMODCACHE ("Files beneath GOMODCACHE ... must not be replaced"), so phase A failed before converting
+// anything. The release converts and tests as plain -recurse converts it: from a copy carrying the synthesized go.mod.
+// Run against an offline fabricated cache, under a private TMPDIR.
+func TestTestsRecurseConvertsAModuleCacheReleaseWithNoGoMod(t *testing.T) {
+	if testing.Short() {
+		t.Skip("integration test: builds the converter and converts a module with its tests")
+	}
+
+	cache, moduleDir := moduleCacheFixture(t)
+	writeModuleFile(t, filepath.Join(moduleDir, "old.go"), "package old\n\n// One is one.\nfunc One() int { return 1 }\n")
+	writeModuleFile(t, filepath.Join(moduleDir, "old_test.go"),
+		"package old\n\nimport \"testing\"\n\nfunc TestOne(t *testing.T) {\n\tif One() != 1 {\n\t\tt.Fatal(\"One\")\n\t}\n}\n")
+
+	treeSrc, err := filepath.Abs("..")
+
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	tmp := t.TempDir()
+	outRoot := filepath.Join(t.TempDir(), "out")
+	cmd := exec.Command(driverBinary(t), "-tests", "-test-action", "convert", "-recurse", "-go2cspath", treeSrc, moduleDir, outRoot)
+	cmd.Env = append(os.Environ(), "GOMODCACHE="+cache, "GOFLAGS=", "GOPROXY=off", "GOWORK=off", "GOTOOLCHAIN=local", "GONOSUMDB=*",
+		"TMPDIR="+tmp, "TMP="+tmp, "TEMP="+tmp)
+	combined, err := cmd.CombinedOutput()
+	output := string(combined)
+
+	if strings.Contains(output, "must not be replaced") {
+		t.Fatalf("the run overlaid a file beneath GOMODCACHE, which go refuses:\n%s", lastLines(output, 12))
+	}
+
+	if err != nil {
+		t.Fatalf("go2cs -tests -recurse failed on a module-cache release with no go.mod: %v\n%s", err, lastLines(output, 12))
+	}
+
+	if projects, _ := filepath.Glob(filepath.Join(outRoot, "src", "example.com", "Old", "*.tests.csproj")); len(projects) != 1 {
+		t.Errorf("want one test project for example.com/Old, got %v\n%s", projects, lastLines(output, 12))
+	}
+
+	if _, statErr := os.Stat(filepath.Join(moduleDir, "go.mod")); !os.IsNotExist(statErr) {
+		t.Error("a go.mod was written into the module cache")
+	}
+
+	if copies, _ := filepath.Glob(filepath.Join(tmp, "go2cs-modcopy-*")); len(copies) != 0 {
+		t.Errorf("the run left its copy behind: %v", copies)
+	}
+
+	// The copy is gone when the user reads anything the run wrote, so nothing names it (COORD's ruling on the design):
+	// not a file of the output root -- the converted .cs files' GoPositionMap and provenance strings included, where
+	// INC 4's leak was found -- and not a line of the run's output, except the one line that announces the copy.
+	const copyMarker = "go2cs-modcopy-"
+
+	for _, line := range strings.Split(output, "\n") {
+		if strings.Contains(line, copyMarker) && !strings.Contains(line, "converting a copy carrying the module cache's") {
+			t.Errorf("a line of the run's output names the copy: %s", line)
+		}
+	}
+
+	identities := 0
+
+	_ = filepath.WalkDir(outRoot, func(path string, entry os.DirEntry, walkErr error) error {
+		if walkErr != nil || entry.IsDir() {
+			return walkErr
+		}
+
+		data, readErr := os.ReadFile(path)
+
+		if readErr != nil {
+			return readErr
+		}
+
+		if strings.Contains(string(data), copyMarker) {
+			t.Errorf("%s names the copy", path)
+		}
+
+		// The release's own Go file identities: the source's, and the test file's in the test project.
+		identities += strings.Count(string(data), `"example.com/Old@v0.9.1/`)
+
+		return nil
+	})
+
+	if identities == 0 {
+		t.Errorf("no emitted file records a Go source identity under example.com/Old@v0.9.1/\n%s", lastLines(output, 12))
+	}
+}
+
+// The test-closure discovery load reads the module with the run's build tags, as the production load and each test
+// conversion do. It used to load with none, so a helper package imported only from a test file under a -tags tag was
+// never discovered: the test file converted (its own load has the tags) and referenced a package that was not
+// converted, refused or named (github.com/davecgh/go-spew v1.1.1's dumpcgo_test.go under -tags testcgo, whose cgo
+// helper spew/testdata the run must refuse by name).
+func TestTestsRecurseDiscoversATaggedTestFilesImports(t *testing.T) {
+	if testing.Short() {
+		t.Skip("integration test: builds the converter and converts a module with its tests")
+	}
+
+	root := t.TempDir()
+	moduleDir := filepath.Join(root, "tagged")
+	writeModuleFile(t, filepath.Join(moduleDir, "go.mod"), "module example.test/tagged\n\ngo 1.23\n")
+	writeModuleFile(t, filepath.Join(moduleDir, "one.go"), "package tagged\n\nfunc One() int { return 1 }\n")
+	writeModuleFile(t, filepath.Join(moduleDir, "one_test.go"),
+		"package tagged\n\nimport \"testing\"\n\nfunc TestOne(t *testing.T) {\n\tif One() != 1 {\n\t\tt.Fatal(\"One\")\n\t}\n}\n")
+	writeModuleFile(t, filepath.Join(moduleDir, "extra_test.go"),
+		"//go:build extra\n\npackage tagged\n\nimport (\n\t\"testing\"\n\n\t\"example.test/tagged/testdata\"\n)\n\n"+
+			"func TestExtra(t *testing.T) {\n\tif testdata.Two() != 2 {\n\t\tt.Fatal(\"Two\")\n\t}\n}\n")
+	writeModuleFile(t, filepath.Join(moduleDir, "testdata", "two.go"), "package testdata\n\nfunc Two() int { return 2 }\n")
+
+	treeSrc, err := filepath.Abs("..")
+
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	outRoot := filepath.Join(root, "out")
+	cmd := exec.Command(driverBinary(t), "-tests", "-test-action", "convert", "-recurse", "-tags", "purego,safe,noasm,extra",
+		"-go2cspath", treeSrc, moduleDir, outRoot)
+	cmd.Env = append(os.Environ(), "GOWORK=off", "GOFLAGS=")
+	combined, err := cmd.CombinedOutput()
+	output := string(combined)
+
+	if err != nil {
+		t.Fatalf("go2cs -tests -recurse -tags ...,extra failed: %v\n%s", err, lastLines(output, 12))
+	}
+
+	srcRoot := filepath.Join(outRoot, "src", "example.test", "tagged")
+
+	if cs, _ := filepath.Glob(filepath.Join(srcRoot, "extra_test.cs")); len(cs) != 1 {
+		t.Fatalf("the tagged test file was not converted (want extra_test.cs under %s)\n%s", srcRoot, lastLines(output, 12))
+	}
+
+	if cs, _ := filepath.Glob(filepath.Join(srcRoot, "testdata", "*.cs")); len(cs) == 0 {
+		t.Errorf("example.test/tagged/testdata, imported only by the tagged test file, was not converted\n%s", lastLines(output, 12))
 	}
 }

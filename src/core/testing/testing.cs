@@ -4,6 +4,23 @@
 // SPDX-License-Identifier: BSD-3-Clause
 // Use of this source code is governed by a BSD-style license
 // that can be found in the LICENSE file.
+//
+// Parts of this file are inspired by Go, whose notices they carry (license of record: LICENSES/BSD-3-Clause.txt):
+//
+// Copyright 2009 The Go Authors. All rights reserved.
+// Use of this source code is governed by a BSD-style
+// license that can be found in the LICENSE file.
+//
+// Copyright 2013 The Go Authors. All rights reserved.
+// Use of this source code is governed by a BSD-style
+// license that can be found in the LICENSE file.
+//
+// PROVENANCE, part by part:
+// - T.Deadline: INSPIRED BY src/testing/testing.go, Go 1.26.11, method T.Deadline. The earlier of the package
+//   deadline and the host's per-test deadline.
+// - AllocsPerRun: INSPIRED BY src/testing/allocs.go, Go 1.26.11, func AllocsPerRun. The same warm-up and average,
+//   measured with the CLR's allocation counters.
+// - the rest of the public testing surface, which carries Go's names over go2cs's test host: original go2cs code.
 
 using System;
 using System.Collections.Generic;
@@ -12,7 +29,7 @@ using System.Runtime.CompilerServices;
 using System.Security;
 using go.testing_runtime;
 using any = System.Object;
-using ꓸꓸꓸany = System.Span<System.Object>;
+using ꓸꓸꓸany = go.variadic<System.Object>;
 
 // go2cs HAND-OWNED (whole file). This is the Phase-4 test host's public `testing` shim — the
 // structural replacement stdLibConverter.go's skip list names, not a conversion of Go's testing.go.
@@ -366,9 +383,10 @@ public static partial class testing_package
     }
 
     /// <summary>
-    /// Reports the time at which the test binary will have exceeded its package deadline
-    /// (<c>-timeout</c>), matching Go's <c>func (t *T) Deadline() (deadline time.Time, ok bool)</c>.
-    /// <c>ok</c> is false when no deadline is in effect.
+    /// Reports the time at which the test will have exceeded its deadline, matching Go's
+    /// <c>func (t *T) Deadline() (deadline time.Time, ok bool)</c>: the EARLIER of the package deadline
+    /// (<c>-timeout</c>) and the instant the host's per-test watchdog abandons this test's top-level test
+    /// (<see cref="TestExecution.PerTestDeadlineUtc"/>). <c>ok</c> is false when neither is in effect.
     /// </summary>
     /// <remarks>
     /// The FIRST member of this host's surface that needs a converted standard-library type. Go's
@@ -385,10 +403,21 @@ public static partial class testing_package
     {
         // Touch the execution so an unattached T fails the same way every other member does. Inside a
         // synctest bubble Go panics instead of answering a real-clock deadline (testing.go:2164).
-        if (t.RequiredExecution.IsSynctest)
+        TestExecution execution = t.RequiredExecution;
+
+        if (execution.IsSynctest)
             throw builtin.panic(TestExecution.DeadlineInsideBubbleText);
 
-        if (TestHost.PackageDeadlineUtc is not { } deadline)
+        // Go has only the package deadline. The host also abandons a top-level test at its per-test deadline, and a
+        // test that sizes a wait from t.Deadline() must see that bound or it waits past it: internal/poll's
+        // TestSplicePipePool waits 0.9 of what this leaves, and under a 45m budget with a 30m per-test floor it
+        // waited 40.5 minutes and was abandoned at 30 (BOARD 2026-11-12; COORD ruling (A), 2026-11-16).
+        DateTime? earliest = TestHost.PackageDeadlineUtc;
+
+        if (execution.PerTestDeadlineUtc is { } perTest && (earliest is not { } package || perTest < package))
+            earliest = perTest;
+
+        if (earliest is not { } deadline)
             return (default!, false);
 
         // Whole seconds + nanosecond remainder, the shape time.Unix takes. DateTime ticks are

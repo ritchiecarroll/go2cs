@@ -43,7 +43,7 @@ public static M Clone(this M m) {
 
 partial struct U /*[]@string*/;
 
-internal static void Main() {
+internal static void main() {
     ref var v = ref heap<V>((V)slice<byte>((@string)"ab"u8), out var Ꮡv);
     var c = v.Clone();
     fmt.Println((@string)(slice<byte>)c, len(c), len(v));
@@ -73,12 +73,26 @@ internal static void Main() {
     fmt.Println(g.Clone(), len(g));
 
     var m = new M(new map<@string, nint>{["x"] = 2});
-    fmt.Println(m.Clone()["cloned"], m.Clone()["x"], len(m));
+    var evalᴛ1 = m.Clone();
+    var evalᴛ2 = m.Clone();
+    fmt.Println(evalᴛ1["cloned"], evalᴛ2["x"], len(m));
 
     var u = new U(new @string[]{"q"}.slice());
     var uc = slices.Clone<U, @string>(u);
     uc[0] = "r";
     fmt.Printf("%T %v %v\n"u8, uc, u, uc);
+
+    var arr = new Arr(new uint64[]{1, 2}.array());
+    var (ac, acErr) = arr.Clone();
+    fmt.Println(ac._<ж<Arr>>().Value, arr, acErr);
+}
+
+partial struct Arr /*[2]uint64*/;
+
+public static (any, error) Clone(this ref Arr d) {
+    ref var r = ref heap<Arr>(d.ΔClone(), out var Ꮡr);
+    r[0] += 100;
+    return (Ꮡr, default);
 }
 
 } // end main_package

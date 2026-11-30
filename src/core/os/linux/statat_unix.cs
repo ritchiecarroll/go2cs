@@ -15,7 +15,7 @@ partial class os_package {
 internal static ref readonly @string fstatatˢ => ref fstatatˢᵇ;
 private static readonly @string fstatatˢᵇ = "fstatat"u8;
 
-internal static (FileInfo, error) lstatatNolog(this ж<File> Ꮡf, @string name) {
+internal static (FileInfo, error) lstatatNolog⁔(/*this*/ ж<File> Ꮡf, @string name) {
     ref var f = ref Ꮡf.DerefOrNull();
 
     ref var fs = ref heap(new fileStat(), out var Ꮡfs);

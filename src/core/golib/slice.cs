@@ -3,6 +3,16 @@
 //
 // Use of this source code is governed by an MIT-style license
 // that can be found in the LICENSE file.
+//
+// Parts of this file are derived from Go, whose notice they carry (license of record: LICENSES/BSD-3-Clause.txt):
+//
+// Copyright 2009 The Go Authors. All rights reserved.
+// Use of this source code is governed by a BSD-style
+// license that can be found in the LICENSE file.
+//
+// PROVENANCE, part by part:
+// - NextSliceCap: DERIVED FROM src/runtime/slice.go, Go 1.26.11, func nextslicecap. Statement by statement.
+// - slice<T> and the rest of the file: original go2cs code.
 
 // ReSharper disable CheckNamespace
 // ReSharper disable UnusedMember.Global
@@ -32,7 +42,7 @@ internal interface ISliceBacking
     Array? Backing { get; }
 }
 
-public interface ISlice : IArray
+[EditorBrowsable(EditorBrowsableState.Never)] public interface ISlice : IArray
 {
     /// <summary>
     /// Gets a flag indicating whether this slice is the NIL slice — structurally, the same question
@@ -65,8 +75,13 @@ public interface ISlice : IArray
     ISlice? Append(object[] elems);
 }
 
-public interface ISlice<T> : IArray<T>, ISlice, IGoReflectSlice
+[EditorBrowsable(EditorBrowsableState.Never)] public interface ISlice<T> : IArray<T>, ISlice, IGoReflectSlice
 {
+    // The slice's spread as a variadic pack carrying the slice (Go's f(s...) hands f the slice itself). It hides
+    // IArray<T>'s Span spread, so a spread reached through a constraint (`func F[S ~[]E, E any](s S) { g(s...) }`)
+    // carries the header too.
+    new variadic<T> ꓸꓸꓸ { get; }
+
     ISlice<T> Append(params T[] elems);
 
     ISlice<T> this[Range range] { get; }
@@ -99,8 +114,10 @@ public interface ISlice<T> : IArray<T>, ISlice, IGoReflectSlice
         T[] backing = AllocationCounter.NewArray<T>(capacity);
 
         // Block copy, not an element loop: encoding/gob's decUint8Slice grows buffers past internal/saferio's 10 MiB
-        // chunk, where a per-element ref indexer walk is orders of magnitude slower than the memmove a Span copy is.
-        s.ToSpan().CopyTo(backing);
+        // chunk, where a per-element ref indexer walk is orders of magnitude slower than the memmove a Span copy is. An
+        // element that owns array storage is then copied on its own (GoElementCopy.CloneInto), so the old backing and the
+        // new one share no inner array.
+        GoElementCopy.CloneInto<T>(s.ToSpan(), backing.AsSpan(0, (int)length));
 
         return new slice<T>(backing, 0, length);
     }
@@ -156,7 +173,13 @@ public interface ISlice<T> : IArray<T>, ISlice, IGoReflectSlice
 
     // The header-slice box's rebuild (HeaderSliceBox.Rebase; trim stage 3c-2a): a slice of this slice type's element over
     // native memory, through golib's single creation door. Reached through a zero value of the slice type.
-    object IGoReflectSlice.ReflectOverNativeMemory(nuint address, nint len, nint cap) => slice<T>.OverNativeMemory(address, len, cap);
+    object IGoReflectSlice.ReflectOverNativeMemory(nuint address, nint len, nint cap, object? root) =>
+        slice<T>.OverNativeMemory(address, len, cap, NativeSliceAnchors<T>.For(root));
+
+    // The member as go.lib 1.26.10.3 published it. It stays so the published surface loses nothing (the binary-compat
+    // guard's CP0002). It answers as it always did, with no root; golib's own callers pass the root to the member above.
+    object IGoReflectSlice.ReflectOverNativeMemory(nuint address, nint len, nint cap) =>
+        ((IGoReflectSlice)this).ReflectOverNativeMemory(address, len, cap, root: null);
 
     // The slice-header box's commit (SliceHeaderBox.OnHeaderStore): a slice of this slice type's element over
     // backing[low:high:max], SHARING the backing, or null when the backing is not exactly this element's array. Exactly,
@@ -193,6 +216,16 @@ public interface IGoReflectSlice
 
     /// <summary>A slice of this slice type's element over <paramref name="len"/>/<paramref name="cap"/> elements of native memory.</summary>
     object ReflectOverNativeMemory(nuint address, nint len, nint cap);
+
+    /// <summary>The same slice, keeping <paramref name="root"/> alive for as long as the slice is.</summary>
+    // `root` is the box whose storage the address names, as NativeDerivation.Kept answers it: the slice keeps it alive
+    // (cgo Phase 3 increment 3.1's second review, DESIGN-interior-pointer-root 4.5). Null is C memory alone.
+    //
+    // A second member with a default body, not a fourth parameter on the first: go.lib 1.26.10.3 published the
+    // three-argument member, and a parameter added to it, optional or not, is a different signature to every compiled
+    // caller and implementer (the guard read CP0002 and CP0006 on exactly that). The default is what an implementer
+    // compiled before this member existed did: it keeps nothing. ISlice<T> implements both.
+    object ReflectOverNativeMemory(nuint address, nint len, nint cap, object? root) => ReflectOverNativeMemory(address, len, cap);
 
     /// <summary>A slice of this slice type's element over <paramref name="backing"/>[low:high:max], sharing it; null when the backing is not this element's array.</summary>
     object? ReflectRebase(Array backing, nint low, nint high, nint max);
@@ -255,7 +288,62 @@ public readonly struct slice<T> : ISlice<T>, IList<T>, IReadOnlyList<T>, IEquata
     internal bool IsNativeBacked => m_nativeBase != 0;
 
     private unsafe void* NativeElementPointer(nint index) =>
-        (void*)(m_nativeBase + (nuint)(m_low + index) * (nuint)System.Runtime.CompilerServices.Unsafe.SizeOf<T>());
+        (void*)(m_nativeBase + (nuint)(m_low + index) * NativeStride.Bytes);
+
+    // ---- THE NATIVE STRUCT WINDOW (docs/phase4/DESIGN-array-pointer-doors.md 23.4 and 23.8, door B's reference elements) ----
+    //
+    // A native backing of a T that holds a reference: a C struct the converter marked (GoCgoStructAttribute: a struct
+    // cmd/cgo declared, with a pointer or unsafe.Pointer field), in C memory. Such a T's CLR layout is not C's, so no ref
+    // T can alias the bytes, and no Span<T> can be laid over them. OverNativeStructMemory is its one creation door, and
+    // since OverNativeMemory refuses every T that holds a reference, a native base and such a T together mean this
+    // window, decided per T by a folded JIT constant.
+    //
+    // Every storage site of the slice answers it one of two ways, never with a ref, a span, or Unsafe.SizeOf<T>:
+    //
+    //   by value (a fresh decode, NativeStructMarshal.DecodeCgoValue)     a refusal by name
+    //     range, both enumerators                                         the three indexers (NativeElementRef)
+    //     IndexOf, Contains                                               ToSpan, and the spread and copy forms over it
+    //     Source, ToArray, CopyTo                                         append within capacity, both forms
+    //     append beyond capacity (the old elements, into Go memory)       builtin copy and clear into the window
+    //     a window spread into append, copy out of the window (builtin)   pinning (buffer), as for every native backing
+    //
+    // and by address: NativeElementPointer strides by T's GO size, so &s[i] (builtin.Ꮡ, ElementAddressUnchecked, the
+    // element doors) is a native box at element i, whose scalar fields are refs into C memory (NativeBox.FieldRef) and
+    // whose pointer fields read and write by the accessor's word rule (ж<T>.cgoPointerField, unsafe.Pointer.LoadWord and
+    // StoreWord). The converter emits every access that starts at an index of such a T through that box. The window
+    // covers what the view cut, never the array type's N, which is a bound.
+    internal bool IsNativeStructWindow => m_nativeBase != 0 && System.Runtime.CompilerServices.RuntimeHelpers.IsReferenceOrContainsReferences<T>();
+
+    // The element stride of a native backing: T's size, which is Go's for an unmanaged T (OverNativeMemory refuses one
+    // whose sizes diverge), and Go's size of the C struct for a native struct window.
+    private static class NativeStride
+    {
+        internal static readonly nuint Bytes = System.Runtime.CompilerServices.RuntimeHelpers.IsReferenceOrContainsReferences<T>()
+            ? (nuint)GoReflect.GoSizeOf(typeof(T))
+            : (nuint)System.Runtime.CompilerServices.Unsafe.SizeOf<T>();
+    }
+
+    // The refusal of a ref, a span or a write over a native struct window, by name.
+    internal static PanicException StructWindowRefusal(string what) =>
+        new((@string)$"go2cs: {what} over a slice of C memory of {GoReflect.GoTypeName(typeof(T))}: a C struct that holds a pointer word has no reference into C memory, so its elements are read by value and reached through their pointers (&s[i])");
+
+    // Element `absoluteIndex` of a native struct window at `nativeBase`, read by value.
+    private static unsafe T NativeStructValueAt(nuint nativeBase, nint absoluteIndex)
+    {
+        RefuseNoUserMemory(nativeBase);
+        return (T)NativeStructMarshal.DecodeCgoValue(typeof(T), (byte*)(nativeBase + (nuint)absoluteIndex * NativeStride.Bytes));
+    }
+
+    // The window's elements read by value, into a fresh array.
+    internal T[] NativeStructValues()
+    {
+        T[] values = AllocationCounter.NewArray<T>((int)m_length);
+
+        for (nint i = 0; i < m_length; i++)
+            values[i] = NativeStructValueAt(m_nativeBase, m_low + i);
+
+        return values;
+    }
 
     // The address of element `index`, for the pointer builders (builtin.Ꮡ, unsafe.SliceData):
     // bounds-checked with Go's own panic so a derived pointer can never name memory outside the
@@ -273,11 +361,11 @@ public readonly struct slice<T> : ISlice<T>, IList<T>, IReadOnlyList<T>, IEquata
     internal unsafe nuint NativeElementAddressUnchecked(nint index) => (nuint)NativeElementPointer(index);
 
     // Every native window is cut here: the door, Reslice, and append in place.
-    private slice(nuint nativeBase, nint low, nint high, nint max)
+    private slice(nuint nativeBase, nint low, nint high, nint max, T[]? anchor = null)
     {
         RefuseNativeWindowBeyondSpan(high - low);
 
-        m_array = [];
+        m_array = anchor ?? [];
         m_nativeBase = nativeBase;
         m_low = low;
         m_length = high - low;
@@ -306,7 +394,7 @@ public readonly struct slice<T> : ISlice<T>, IList<T>, IReadOnlyList<T>, IEquata
     /// <c>addrRanges</c> grows its native array by doubling and the page allocator's summary levels
     /// are minted at their full extent).
     /// </summary>
-    internal static slice<T> OverNativeMemory(nuint baseAddress, nint length, nint capacity)
+    internal static slice<T> OverNativeMemory(nuint baseAddress, nint length, nint capacity, T[]? anchor = null)
     {
         if (System.Runtime.CompilerServices.RuntimeHelpers.IsReferenceOrContainsReferences<T>())
             throw new PanicException($"native-backed slice: element type {typeof(T).Name} contains managed references and cannot alias native memory");
@@ -323,7 +411,29 @@ public readonly struct slice<T> : ISlice<T>, IList<T>, IReadOnlyList<T>, IEquata
         if (capacity < length)
             throw new PanicException($"native-backed slice: capacity {capacity} is smaller than length {length}");
 
-        return new slice<T>(baseAddress, 0, length, capacity);
+        return new slice<T>(baseAddress, 0, length, capacity, anchor);
+    }
+
+    /// <summary>
+    /// The creation door of a native struct window: <paramref name="length"/> elements of a C struct the converter marked
+    /// (<see cref="golib.GoCgoStructAttribute"/>) at <paramref name="baseAddress"/>, with room for
+    /// <paramref name="capacity"/>, at Go's stride. A T outside the class is refused by name.
+    /// </summary>
+    internal static slice<T> OverNativeStructMemory(nuint baseAddress, nint length, nint capacity, T[]? anchor = null)
+    {
+        if (!System.Runtime.CompilerServices.RuntimeHelpers.IsReferenceOrContainsReferences<T>())
+            return OverNativeMemory(baseAddress, length, capacity, anchor);
+
+        if (NativeStructMarshal.CgoValueDecodeRefusal(typeof(T)) is { } reason)
+            throw new PanicException((@string)$"native-backed slice: element type {GoReflect.GoTypeName(typeof(T))} holds managed references and cannot alias native memory: {reason}");
+
+        if (baseAddress == 0 || length < 0)
+            throw new PanicException("native-backed slice: nil base or negative length");
+
+        if (capacity < length)
+            throw new PanicException($"native-backed slice: capacity {capacity} is smaller than length {length}");
+
+        return new slice<T>(baseAddress, 0, length, capacity, anchor);
     }
 
     // A native window LONGER than any span is refused by name (CENSUS-golib-int32-narrowings S4/S4b):
@@ -436,7 +546,7 @@ public readonly struct slice<T> : ISlice<T>, IList<T>, IReadOnlyList<T>, IEquata
         // under a different element name, which is exactly what this alias means (and the element
         // types are one-byte-wide by the caller's own precondition).
         if (source.m_nativeBase != 0)
-            return new slice<T>(source.m_nativeBase, source.m_low, source.m_low + source.m_length, source.m_low + source.m_capacity);
+            return new slice<T>(source.m_nativeBase, source.m_low, source.m_low + source.m_length, source.m_low + source.m_capacity, NativeSliceAnchors<T>.For(NativeSliceAnchors<TSrc>.Of(source)));
 
         T[] aliased = Unsafe.As<T[]>(source.m_array);
 
@@ -577,6 +687,18 @@ public readonly struct slice<T> : ISlice<T>, IList<T>, IReadOnlyList<T>, IEquata
         m_capacity = max - low;
     }
 
+    // The window [low:high:max] of a managed backing whose bounds the caller has ALREADY proved (Window, after Go's checks
+    // and within a live slice's capacity): the fields alone. The checked constructor above is 152 IL bytes, over the JIT's
+    // inline limit without a trusted profile, so Window's call to it stayed a call. The unused flag only keeps this
+    // overload apart from that one.
+    private slice(T[] array, nint low, nint high, nint max, bool _)
+    {
+        m_array = array;
+        m_low = low;
+        m_length = high - low;
+        m_capacity = max - low;
+    }
+
     public slice(nint length, nint capacity = -1, nint low = 0)
     {
         // This is the `make([]T, len[, cap])` path: Go panics RECOVERABLY for a negative or
@@ -650,16 +772,22 @@ public readonly struct slice<T> : ISlice<T>, IList<T>, IReadOnlyList<T>, IEquata
             m_array[i] = elementFactory();
     }
 
-    public T[] Source => AllocationCounter.CopyOf<T>(ToSpan());
+    public T[] Source => IsNativeStructWindow ? NativeStructValues() : AllocationCounter.CopyOf<T>(ToSpan());
 
-    public Span<T> ꓸꓸꓸ => ToSpan(); // Spread operator
+    // Spread operator: Go's `f(s...)`. The pack carries this slice header whole, so a variadic callee's
+    // `.slice()` prologue receives the caller's slice itself, as Go passes it (see variadicPack.cs).
+    public variadic<T> ꓸꓸꓸ => new(this);
+
+    // IArray<T>'s spread member stays a span (an ARRAY is never spread in Go; generic code over the
+    // constraint reads it as elements). Only slice<T>'s own spread carries the header.
+    Span<T> IArray<T>.ꓸꓸꓸ => ToSpan();
 
     // Pinning is a MANAGED-storage concept: native memory does not move, so a native-backed slice
     // has nothing to pin and no PinnedBuffer to offer. Callers that want its address use the
     // element pointers (Ꮡ / SliceData), which answer the real one.
     internal PinnedBuffer buffer => m_nativeBase != 0
         ? throw new PanicException("native-backed slice: pinning is meaningless for native memory — take an element address instead")
-        : new(m_array, Length);
+        : PinnedBuffer.Of(m_array, Length);
 
     public nint Low => m_low;
 
@@ -708,6 +836,9 @@ public readonly struct slice<T> : ISlice<T>, IList<T>, IReadOnlyList<T>, IEquata
     [MethodImpl(MethodImplOptions.NoInlining)]
     private unsafe ref T NativeElementRef(nint index)
     {
+        if (System.Runtime.CompilerServices.RuntimeHelpers.IsReferenceOrContainsReferences<T>())
+            throw StructWindowRefusal("s[i]");
+
         RefuseNoUserMemory(m_nativeBase);
         return ref Unsafe.AsRef<T>(NativeElementPointer(index));
     }
@@ -782,6 +913,7 @@ public readonly struct slice<T> : ISlice<T>, IList<T>, IReadOnlyList<T>, IEquata
     // through the sub-slice are visible through the original and vice versa. Go reslicing never copies.
     public slice<T> this[Range range]
     {
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         get
         {
             nint low = range.Start.IsFromEnd ? m_length - range.Start.Value : range.Start.Value;
@@ -804,6 +936,7 @@ public readonly struct slice<T> : ISlice<T>, IList<T>, IReadOnlyList<T>, IEquata
     // against high, both unsigned, so a negative bound fails the first check that reads it (goPanicSliceAcap,
     // goPanicSliceB). The capacity is kept. Every 2-index form reaches here: the Range indexer and the
     // sentinel-free .slice(low) / .slice(low, high) (S-c R1-A).
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal slice<T> Reslice(nint low, nint high)
     {
         if ((nuint)high > (nuint)m_capacity || (nuint)low > (nuint)high)
@@ -828,24 +961,39 @@ public readonly struct slice<T> : ISlice<T>, IList<T>, IReadOnlyList<T>, IEquata
     }
 
     // The window [low:high:max] of this slice, relative to it, once a caller above has made Go's checks.
+    //
+    // A managed backing is the only inline statement, so this body stays under the JIT's 128-byte inline limit for a call
+    // site without a trusted profile, and a hot reslice inlines whether or not the JIT trusts the loop's on-stack-
+    // replacement profile. With every arm inline it was 146 IL bytes and inlined only with a trusted profile: PerfString
+    // read 2x slower whenever it did not (docs/phase4/DATA-pgo-window-inline.md). The other arms are WindowRare's.
     private slice<T> Window(nint low, nint high, nint max)
+    {
+        if (GoZeroSizeFacts<T>.IsZeroSize || m_nativeBase != 0 || m_array is null)
+            return WindowRare(m_array, m_nativeBase, m_low + low, m_low + high, m_low + max);
+
+        return new slice<T>(m_array, m_low + low, m_low + high, m_low + max, false);
+    }
+
+    // Window's arms other than a managed backing, over ABSOLUTE bounds. STATIC, and given the fields by value: as an
+    // instance method the call passes the slice by reference, and that alone cost the inlined fast path its speed (the
+    // same record), although the arm it reaches is cold.
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static slice<T> WindowRare(T[]? array, nuint nativeBase, nint low, nint high, nint max)
     {
         // Zero-size backing: the Go bound check above is the WHOLE check — there is no storage whose
         // extent could disagree with it — so the window is rebuilt directly. Going through the
         // array-taking constructor would have measured the shared zerobase placeholder's length
         // instead of the slice's capacity.
         if (GoZeroSizeFacts<T>.IsZeroSize)
-            return new slice<T>(GoZeroSizeFacts<T>.Storage, m_low + low, m_low + high, m_low + max);
+            return new slice<T>(GoZeroSizeFacts<T>.Storage, low, high, max);
 
         // Native backing: same window arithmetic over the same base — reslicing never copies, so
         // the result aliases the identical memory and Ꮡ over it names the offset addresses.
-        if (m_nativeBase != 0)
-            return new slice<T>(m_nativeBase, m_low + low, m_low + high, m_low + max);
+        if (nativeBase != 0)
+            return new slice<T>(nativeBase, low, high, max, array);
 
-        if (m_array is null)
-            return default;
-
-        return new slice<T>(m_array, m_low + low, m_low + high, m_low + max);
+        // A nil slice resliced (legal only at 0:0:0) is the nil slice.
+        return default;
     }
 
     /// <summary>
@@ -889,7 +1037,7 @@ public readonly struct slice<T> : ISlice<T>, IList<T>, IReadOnlyList<T>, IEquata
             if (m_nativeBase == 0 || other.m_nativeBase == 0)
                 return false;
 
-            nuint size = (nuint)Unsafe.SizeOf<T>();
+            nuint size = NativeStride.Bytes;
             nuint thisStart = m_nativeBase + (nuint)m_low * size;
             nuint thisEnd = thisStart + (nuint)m_length * size;
             nuint otherStart = other.m_nativeBase + (nuint)other.m_low * size;
@@ -914,6 +1062,19 @@ public readonly struct slice<T> : ISlice<T>, IList<T>, IReadOnlyList<T>, IEquata
         // both wrong and unbounded.
         if (GoZeroSizeFacts<T>.IsZeroSize)
             return m_length > 0 ? 0 : -1;
+
+        if (IsNativeStructWindow)
+        {
+            EqualityComparer<T> comparer = EqualityComparer<T>.Default;
+
+            for (nint i = 0; i < m_length; i++)
+            {
+                if (comparer.Equals(NativeStructValueAt(m_nativeBase, m_low + i), item))
+                    return i;
+            }
+
+            return -1;
+        }
 
         if (m_nativeBase != 0)
         {
@@ -940,6 +1101,12 @@ public readonly struct slice<T> : ISlice<T>, IList<T>, IReadOnlyList<T>, IEquata
 
     public void CopyTo(T[] array, int arrayIndex)
     {
+        if (IsNativeStructWindow)
+        {
+            NativeStructValues().CopyTo(array.AsSpan(arrayIndex));
+            return;
+        }
+
         ToSpan().CopyTo(array.AsSpan(arrayIndex));
     }
 
@@ -963,9 +1130,13 @@ public readonly struct slice<T> : ISlice<T>, IList<T>, IReadOnlyList<T>, IEquata
             return ZeroSizeSpan();
 
         // The design's §2.4 unification point: pay the backing discriminant ONCE per bulk
-        // operation, then run flat. A native window's span is the mapping itself.
+        // operation, then run flat. A native window's span is the mapping itself. A native struct window has no span:
+        // its bytes are not a T's.
         if (m_nativeBase != 0)
         {
+            if (System.Runtime.CompilerServices.RuntimeHelpers.IsReferenceOrContainsReferences<T>())
+                throw StructWindowRefusal("a span");
+
             // An EMPTY window reads nothing (Go does not fault on it), so only a non-empty one asks.
             if (m_length > 0)
                 RefuseNoUserMemory(m_nativeBase);
@@ -1057,7 +1228,7 @@ public readonly struct slice<T> : ISlice<T>, IList<T>, IReadOnlyList<T>, IEquata
     /// <c>range s</c>, for <c>foreach (var (i, v) in range(s))</c>. The slice header is copied once, when the loop
     /// starts, so the loop reads the length Go reads once; the elements are read live, as Go's are.
     /// </summary>
-    public readonly struct RangeOver
+    [EditorBrowsable(EditorBrowsableState.Never)] public readonly struct RangeOver
     {
         private readonly slice<T> m_slice;
 
@@ -1079,7 +1250,7 @@ public readonly struct slice<T> : ISlice<T>, IList<T>, IReadOnlyList<T>, IEquata
     /// <see cref="IEnumerator{T}"/> so interface-typed consumers still bind; those paths box the struct.
     /// </remarks>
     [Serializable]
-    public struct RangeEnumerator : IEnumerator<(nint, T)>
+    [EditorBrowsable(EditorBrowsableState.Never)] public struct RangeEnumerator : IEnumerator<(nint, T)>
     {
         private readonly T[] m_array;
         private readonly nuint m_nativeBase; // 0 = managed backing; else the aliased memory's base
@@ -1113,6 +1284,10 @@ public readonly struct slice<T> : ISlice<T>, IList<T>, IReadOnlyList<T>, IEquata
 
                 if (m_nativeBase != 0)
                 {
+                    // A native struct window's element is read by value (see NativeStructValueAt).
+                    if (System.Runtime.CompilerServices.RuntimeHelpers.IsReferenceOrContainsReferences<T>())
+                        return (m_current - m_start, NativeStructValueAt(m_nativeBase, m_current));
+
                     unsafe
                     {
                         RefuseNoUserMemory(m_nativeBase);
@@ -1242,9 +1417,14 @@ public readonly struct slice<T> : ISlice<T>, IList<T>, IReadOnlyList<T>, IEquata
         return new slice<T>(value);
     }
 
+    // A copy of the elements, so an element that owns array storage is copied on its own, as array<T>'s conversion
+    // constructor copies it.
     public static implicit operator array<T>(slice<T> value)
     {
-        return new array<T>(AllocationCounter.CopyOf<T>(value.ToSpan()));
+        T[] copy = AllocationCounter.CopyOf<T>(value.ToSpan());
+        GoElementCopy.CloneElements<T>(copy);
+
+        return new array<T>(copy);
     }
 
     // slice<T> to slice<T> comparisons — HEADER identity (same backing array reference, window and
@@ -1260,7 +1440,7 @@ public readonly struct slice<T> : ISlice<T>, IList<T>, IReadOnlyList<T>, IEquata
         // The native base joins the header comparison: two native windows are the same slice when
         // they name the same base and window, and a native-backed slice is never == a managed one
         // (nor == nil, whose base is 0 with an empty backing — the nil test stays exact).
-        return a.m_nativeBase == b.m_nativeBase && ReferenceEquals(a.m_array, b.m_array) &&
+        return a.m_nativeBase == b.m_nativeBase && (a.m_nativeBase != 0 || ReferenceEquals(a.m_array, b.m_array)) &&
                a.m_low == b.m_low && a.m_length == b.m_length && a.m_capacity == b.m_capacity;
     }
 
@@ -1504,6 +1684,9 @@ public readonly struct slice<T> : ISlice<T>, IList<T>, IReadOnlyList<T>, IEquata
 
                 if (m_nativeBase != 0)
                 {
+                    if (System.Runtime.CompilerServices.RuntimeHelpers.IsReferenceOrContainsReferences<T>())
+                        return NativeStructValueAt(m_nativeBase, m_current);
+
                     unsafe
                     {
                         RefuseNoUserMemory(m_nativeBase);
@@ -1568,7 +1751,48 @@ public readonly struct slice<T> : ISlice<T>, IList<T>, IReadOnlyList<T>, IEquata
     // caller binds unchanged — and widening the EXISTING overload rather than adding one beside it
     // is deliberate: two params-span overloads would put an ambiguity (CS0121) in front of every
     // collection-expression call site in the corpus, which is a bad trade for a parameter type.
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static slice<T> Append(in slice<T> slice, params ReadOnlySpan<T> elems)
+    {
+        // The hot arm, inline: a managed backing with room for the new elements, which Go appends in place. The full body
+        // below carries the zero-size, nil, native-backing and growth arms, so no JIT inlines it without a trusted
+        // profile, and Native AOT has none: there a hot append loop paid a call per append. This arm writes exactly what
+        // the full body's within-capacity arm writes, so every other case, and an empty append (which returns the slice
+        // itself), goes there unchanged.
+        if (!GoZeroSizeFacts<T>.IsZeroSize && slice.m_nativeBase == 0 && slice.m_array is not null &&
+            elems.Length != 0 && elems.Length <= slice.Available)
+        {
+            T[] array = slice.m_array;
+            nint high = slice.High;
+
+            if (elems.Length == 1)
+                array[high] = elems[0];
+            else
+                elems.CopyTo(new Span<T>(array, (int)high, elems.Length));
+
+            return new slice<T>(array, slice.m_low, high + elems.Length, slice.m_low + slice.m_capacity, false);
+        }
+
+        return Append(slice, elems, elemsAreCopies: true);
+    }
+
+    /// <summary>
+    /// Go's <c>append(s, t...)</c> with a spread whose elements are another slice's (a window, a named slice, a variadic
+    /// pack): each element that owns array storage is copied as it lands, where append's element LIST arrives already
+    /// copied (the converter passes <c>x.Clone()</c>).
+    /// </summary>
+    internal static slice<T> AppendSpread(in slice<T> slice, ReadOnlySpan<T> elems)
+    {
+        return Append(slice, elems, elemsAreCopies: false);
+    }
+
+    // elemsAreCopies: the elements are values of their own, so new storage takes them as they are. Otherwise they are
+    // another slice's, and an element that owns array storage (array<T>.ElementNeedsDeepCopy) would carry that storage
+    // along and leave two slices holding one inner array: within capacity each is copied INTO its slot
+    // (GoElementCopy.CopyInto, as copy() writes), and into new storage each is copied on its own (CloneInto). The old
+    // elements a growth moves are always copied on their own: the old slice still holds them. For any other element
+    // type both are the span copies they were (per-T constants the JIT folds).
+    private static slice<T> Append(in slice<T> slice, ReadOnlySpan<T> elems, bool elemsAreCopies)
     {
         // Go's append with nothing to add returns s ITSELF (no growth is needed, so the same
         // header comes back): nil stays nil and a non-nil empty stays that same non-nil empty —
@@ -1605,7 +1829,7 @@ public readonly struct slice<T> : ISlice<T>, IList<T>, IReadOnlyList<T>, IEquata
             nint firstCapacity = GrowCapacity(slice, elems.Length, AppendedElemDims(elems));
             newArray = AllocationCounter.NewArray<T>(firstCapacity);
             GoMemProfile.Charge<T>(newArray, firstCapacity, GoAllocEntry.GrowSlice);
-            elems.CopyTo(newArray);
+            MoveIn(elems, newArray.AsSpan(0, elems.Length), elemsAreCopies);
             return new slice<T>(newArray, 0, elems.Length);
         }
 
@@ -1617,6 +1841,10 @@ public readonly struct slice<T> : ISlice<T>, IList<T>, IReadOnlyList<T>, IEquata
             // memory is storage like any other (design §2.3).
             if (slice.m_nativeBase != 0)
             {
+                // A native struct window takes no write: the elements would land in bytes that are not a T's.
+                if (System.Runtime.CompilerServices.RuntimeHelpers.IsReferenceOrContainsReferences<T>())
+                    throw StructWindowRefusal("append within capacity");
+
                 // Refused BEFORE the write, not by the window's constructor after it.
                 RefuseNativeWindowBeyondSpan(slice.m_length + elems.Length);
 
@@ -1625,11 +1853,13 @@ public readonly struct slice<T> : ISlice<T>, IList<T>, IReadOnlyList<T>, IEquata
                     elems.CopyTo(new Span<T>(slice.NativeElementPointer(slice.m_length), elems.Length));
                 }
 
-                return new slice<T>(slice.m_nativeBase, slice.m_low, slice.High + elems.Length, slice.m_low + slice.m_capacity);
+                return new slice<T>(slice.m_nativeBase, slice.m_low, slice.High + elems.Length, slice.m_low + slice.m_capacity, slice.m_array);
             }
 
             // Single-element append is the dominant Go idiom — store directly instead of span-copying.
-            if (elems.Length == 1)
+            if (!elemsAreCopies)
+                GoElementCopy.CopyInto(elems, new Span<T>(slice.m_array, (int)slice.High, elems.Length));
+            else if (elems.Length == 1)
                 slice.m_array[slice.High] = elems[0];
             else
                 elems.CopyTo(new Span<T>(slice.m_array, (int)slice.High, elems.Length));
@@ -1645,10 +1875,20 @@ public readonly struct slice<T> : ISlice<T>, IList<T>, IReadOnlyList<T>, IEquata
         newArray = AllocationCounter.NewArray<T>(newCapacity);
         GoMemProfile.Charge<T>(newArray, newCapacity, GoAllocEntry.GrowSlice);
 
-        slice.ToSpan().CopyTo(newArray);
-        elems.CopyTo(newArray.AsSpan((int)slice.Length));
+        // A native struct window's old elements move into the Go memory by value.
+        GoElementCopy.CloneInto<T>(slice.IsNativeStructWindow ? slice.NativeStructValues() : slice.ToSpan(), newArray.AsSpan(0, (int)slice.Length));
+        MoveIn(elems, newArray.AsSpan((int)slice.Length, elems.Length), elemsAreCopies);
 
         return new slice<T>(newArray, 0, slice.Length + elems.Length);
+    }
+
+    // Appended elements into new storage: as they are when they are copies already, else each copied on its own.
+    private static void MoveIn(ReadOnlySpan<T> elems, Span<T> destination, bool elemsAreCopies)
+    {
+        if (elemsAreCopies)
+            elems.CopyTo(destination);
+        else
+            GoElementCopy.CloneInto(elems, destination);
     }
 
     // A slice-typed spread operand's elements appended to slice: the window arm of the ISlice<T> form below, and
@@ -1676,8 +1916,12 @@ public readonly struct slice<T> : ISlice<T>, IList<T>, IReadOnlyList<T>, IEquata
             return new slice<T>(GoZeroSizeFacts<T>.Storage, 0, zeroLength, zeroLength);
         }
 
+        // A native struct window spread into append is read by value (append copies its elements).
+        if (window.IsNativeStructWindow)
+            return AppendSpread(slice, window.NativeStructValues());
+
         if (window.m_nativeBase == 0 || window.m_length <= int.MaxValue)
-            return Append(slice, window.ToSpan());
+            return AppendSpread(slice, window.ToSpan());
 
         // A native window past the span ceiling cannot land in any managed backing either —
         // Go's growslice answers the same impossible request with this panic.
@@ -1707,7 +1951,7 @@ public readonly struct slice<T> : ISlice<T>, IList<T>, IReadOnlyList<T>, IEquata
         // inside the core, where the slice-shaped fast path above no longer pays it. Managed
         // backings are int-bounded by construction, so the span expresses every wrapper window
         // and the allocation count is byte-identical to the old boundary's.
-        return Append(slice, (ReadOnlySpan<T>)elems.ꓸꓸꓸ);
+        return AppendSpread(slice, (ReadOnlySpan<T>)elems.ꓸꓸꓸ);
     }
 
     // REC-C §B (docs/phase4/DESIGN-slice-idiom-allocations.md), Go's EXTENDSLICE:
@@ -1751,6 +1995,9 @@ public readonly struct slice<T> : ISlice<T>, IList<T>, IReadOnlyList<T>, IEquata
         {
             if (slice.m_nativeBase != 0)
             {
+                if (System.Runtime.CompilerServices.RuntimeHelpers.IsReferenceOrContainsReferences<T>())
+                    throw StructWindowRefusal("append within capacity");
+
                 // Refused BEFORE the clear, not by the window's constructor after it.
                 RefuseNativeWindowBeyondSpan(slice.m_length + count);
 
@@ -1759,7 +2006,7 @@ public readonly struct slice<T> : ISlice<T>, IList<T>, IReadOnlyList<T>, IEquata
                     new Span<T>(slice.NativeElementPointer(slice.m_length), (int)count).Clear();
                 }
 
-                return new slice<T>(slice.m_nativeBase, slice.m_low, slice.High + count, slice.m_low + slice.m_capacity);
+                return new slice<T>(slice.m_nativeBase, slice.m_low, slice.High + count, slice.m_low + slice.m_capacity, slice.m_array);
             }
 
             Array.Clear(slice.m_array, (int)slice.High, (int)count);
@@ -1771,7 +2018,8 @@ public readonly struct slice<T> : ISlice<T>, IList<T>, IReadOnlyList<T>, IEquata
         newArray = AllocationCounter.NewArray<T>(newCapacity);
         GoMemProfile.Charge<T>(newArray, newCapacity, GoAllocEntry.GrowSlice);
 
-        slice.ToSpan().CopyTo(newArray);
+        // A struct window's elements are decoded out of C memory (NativeStructValues), never spanned.
+        GoElementCopy.CloneInto<T>(slice.IsNativeStructWindow ? slice.NativeStructValues() : slice.ToSpan(), newArray.AsSpan(0, (int)slice.Length));
 
         return new slice<T>(newArray, 0, slice.Length + count);
     }
@@ -1839,7 +2087,7 @@ public readonly struct slice<T> : ISlice<T>, IList<T>, IReadOnlyList<T>, IEquata
     }
 }
 
-public static class SliceExtensions
+[EditorBrowsable(EditorBrowsableState.Never)] public static class SliceExtensions
 {
     // slice of a slice helper function — bounds are RELATIVE to the slice (Go semantics; the source
     // slice may itself be an offset view over its backing array), and the result SHARES the backing array:

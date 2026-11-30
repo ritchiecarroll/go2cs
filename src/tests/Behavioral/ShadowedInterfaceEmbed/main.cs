@@ -8,9 +8,9 @@ partial struct Logger {
     internal @string name;
 }
 
-public static @string Handler(this Logger l) { return "logger:"u8 + l.name; }
+internal static @string Handler⁔(/*this*/ Logger l) { return "logger:"u8 + l.name; }
 
-partial interface ΔHandler {
+partial interface Handler {
     bool Enabled(nint level);
     @string Handle(@string msg);
     @string WithName(@string name);
@@ -25,25 +25,25 @@ internal static @string Handle(this baseHandler b, @string msg) { return "base:"
 internal static @string WithName(this baseHandler b, @string name) { return "base-name:"u8 + name; }
 
 partial struct wrapper {
-    /*embed*/ public ΔHandler Handler;
+    /*embed*/ public Handler Handler;
     internal @string prefix;
 }
 
 internal static @string Handle(this wrapper w, @string msg) { return w.prefix + w.Handler.Handle(msg); }
 
-internal static void Main() {
+internal static void main() {
     var l = new Logger(name: "test");
     fmt.Println(l.Handler());
 
     ref var @base = ref heap<baseHandler>(new baseHandler(level: 2), out var Ꮡbase);
 
-    ΔHandler hv = new wrapper(Handler: @base, prefix: "wrap:");
+    Handler hv = new wrapper(Handler: @base, prefix: "wrap:");
     fmt.Println(hv.Enabled(1), hv.Enabled(3));
     fmt.Println(hv.Handle("msg"));
     fmt.Println(hv.WithName("n"));
 
     var hp = Ꮡ(new wrapper(Handler: @base, prefix: "ptr:"));
-    ΔHandler hpi = new wrapperжΔHandler(hp);
+    Handler hpi = new wrapperжHandler(hp);
     fmt.Println(hpi.Enabled(2));
     fmt.Println(hpi.Handle("msg"));
     fmt.Println(hpi.WithName("p"));

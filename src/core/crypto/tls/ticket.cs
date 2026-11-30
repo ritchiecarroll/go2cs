@@ -110,7 +110,7 @@ private static readonly @string tlsInternalErrorEmptyˢᵇ = "tls: internal erro
 //
 // The specific encoding should be considered opaque and may change incompatibly
 // between Go versions.
-public static (slice<byte>, error) Bytes(this ж<SessionState> Ꮡs) {
+internal static (slice<byte>, error) Bytes⁔(/*this*/ ж<SessionState> Ꮡs) {
     ref var s = ref Ꮡs.DerefOrNull();
 
     ref var b = ref heap(new cryptobyte.Builder(), out var Ꮡb);
@@ -122,13 +122,13 @@ public static (slice<byte>, error) Bytes(this ж<SessionState> Ꮡs) {
     }
     b.AddUint16(s.cipherSuite);
     addUint64(Ꮡb, s.createdAt);
-    Ꮡb.AddUint8LengthPrefixed((ж<cryptobyte.Builder> bΔ1) => {
+    Ꮡb.AddUint8LengthPrefixed([GoFunc("(*SessionState).Bytes.func1")] (ж<cryptobyte.Builder> bΔ1) => {
         bΔ1.AddBytes(Ꮡs.Value.secret);
     });
-    Ꮡb.AddUint24LengthPrefixed((ж<cryptobyte.Builder> bΔ2) => {
+    Ꮡb.AddUint24LengthPrefixed([GoFunc("(*SessionState).Bytes.func2")] (ж<cryptobyte.Builder> bΔ2) => {
         foreach (var (_, extra) in range(Ꮡs.Value.Extra)) {
             var extraʗ1 = extra;
-            bΔ2.AddUint24LengthPrefixed((ж<cryptobyte.Builder> bΔ3) => {
+            bΔ2.AddUint24LengthPrefixed([GoFunc("(*SessionState).Bytes.func2.1")] (ж<cryptobyte.Builder> bΔ3) => {
                 bΔ3.AddBytes(extraʗ1);
             });
         }
@@ -148,10 +148,10 @@ public static (slice<byte>, error) Bytes(this ж<SessionState> Ꮡs) {
         OCSPStaple: s.ocspResponse,
         SignedCertificateTimestamps: s.scts
     ));
-    Ꮡb.AddUint24LengthPrefixed((ж<cryptobyte.Builder> bΔ4) => {
+    Ꮡb.AddUint24LengthPrefixed([GoFunc("(*SessionState).Bytes.func3")] (ж<cryptobyte.Builder> bΔ4) => {
         foreach (var (_, chain) in range(Ꮡs.Value.verifiedChains)) {
             var chainʗ1 = chain;
-            bΔ4.AddUint24LengthPrefixed((ж<cryptobyte.Builder> bΔ5) => {
+            bΔ4.AddUint24LengthPrefixed([GoFunc("(*SessionState).Bytes.func3.1")] (ж<cryptobyte.Builder> bΔ5) => {
                 // We elide the first certificate because it's always the leaf.
                 if (len(chainʗ1) == 0) {
                     bΔ5.SetError(errors.New(tlsInternalErrorEmptyˢ));
@@ -159,7 +159,7 @@ public static (slice<byte>, error) Bytes(this ж<SessionState> Ꮡs) {
                 }
                 foreach (var (_, cert) in range(chainʗ1[1..])) {
                     var certʗ1 = cert;
-                    bΔ5.AddUint24LengthPrefixed((ж<cryptobyte.Builder> bΔ6) => {
+                    bΔ5.AddUint24LengthPrefixed([GoFunc("(*SessionState).Bytes.func3.1.1")] (ж<cryptobyte.Builder> bΔ6) => {
                         bΔ6.AddBytes(certʗ1.Raw);
                     });
                 }
@@ -167,7 +167,7 @@ public static (slice<byte>, error) Bytes(this ж<SessionState> Ꮡs) {
         }
     });
     if (s.EarlyData) {
-        Ꮡb.AddUint8LengthPrefixed((ж<cryptobyte.Builder> bΔ7) => {
+        Ꮡb.AddUint8LengthPrefixed([GoFunc("(*SessionState).Bytes.func4")] (ж<cryptobyte.Builder> bΔ7) => {
             bΔ7.AddBytes(slice<byte>(Ꮡs.Value.alpnProtocol));
         });
     }
@@ -315,11 +315,13 @@ public static (ж<SessionState>, error) ParseSessionState(slice<byte> data) {
 
 // sessionState returns a partially filled-out [SessionState] with information
 // from the current connection.
-internal static ж<SessionState> sessionState(this ref Conn c) {
+internal static ж<SessionState> sessionState⁔(/*this*/ ref Conn c) {
+    var evalᴛ1 = c.config.time();
+    var evalᴛ2 = evalᴛ1.Unix();
     return Ꮡ(new SessionState(
         version: c.vers,
         cipherSuite: c.cipherSuite,
-        createdAt: (uint64)c.config.time().Unix(),
+        createdAt: (uint64)evalᴛ2,
         alpnProtocol: c.clientProtocol,
         peerCertificates: c.peerCertificates,
         ocspResponse: c.ocspResponse,
@@ -333,7 +335,7 @@ internal static ж<SessionState> sessionState(this ref Conn c) {
 
 // EncryptTicket encrypts a ticket with the [Config]'s configured (or default)
 // session ticket keys. It can be used as a [Config.WrapSession] implementation.
-public static (slice<byte>, error) EncryptTicket(this ж<Config> Ꮡc, ΔConnectionState cs, ж<SessionState> ss) {
+internal static (slice<byte>, error) EncryptTicket⁔(/*this*/ ж<Config> Ꮡc, ConnectionState cs, ж<SessionState> ss) {
     ref var c = ref Ꮡc.DerefOrNull();
 
     var ticketKeys = Ꮡc.ticketKeys(nil);
@@ -348,7 +350,7 @@ public static (slice<byte>, error) EncryptTicket(this ж<Config> Ꮡc, ΔConnect
 internal static ref readonly @string tlsInternalErrorSessionˢ => ref tlsInternalErrorSessionˢᵇ;
 private static readonly @string tlsInternalErrorSessionˢᵇ = "tls: internal error: session ticket keys unavailable"u8;
 
-internal static (slice<byte>, error) encryptTicket(this ref Config c, slice<byte> state, slice<ticketKey> ticketKeys) {
+internal static (slice<byte>, error) encryptTicket⁔(/*this*/ ref Config c, slice<byte> state, slice<ticketKey> ticketKeys) {
     if (len(ticketKeys) == 0) {
         return (default, errors.New(tlsInternalErrorSessionˢ));
     }
@@ -380,7 +382,7 @@ internal static (slice<byte>, error) encryptTicket(this ref Config c, slice<byte
 // be used as a [Config.UnwrapSession] implementation.
 //
 // If the ticket can't be decrypted or parsed, DecryptTicket returns (nil, nil).
-public static (ж<SessionState>, error) DecryptTicket(this ж<Config> Ꮡc, slice<byte> identity, ΔConnectionState cs) {
+internal static (ж<SessionState>, error) DecryptTicket⁔(/*this*/ ж<Config> Ꮡc, slice<byte> identity, ConnectionState cs) {
     ref var c = ref Ꮡc.DerefOrNull();
 
     var ticketKeys = Ꮡc.ticketKeys(nil);
@@ -395,7 +397,7 @@ public static (ж<SessionState>, error) DecryptTicket(this ж<Config> Ꮡc, slic
     return (s, default);
 }
 
-internal static slice<byte> decryptTicket(this ref Config c, slice<byte> encrypted, slice<ticketKey> ticketKeys) {
+internal static slice<byte> decryptTicket⁔(/*this*/ ref Config c, slice<byte> encrypted, slice<ticketKey> ticketKeys) {
     if (len(encrypted) < (nint)(aes.BlockSize + sha256.Size)) {
         return default;
     }
@@ -440,7 +442,7 @@ partial struct ClientSessionState {
 //
 // It can be called by [ClientSessionCache.Put] to serialize (with
 // [SessionState.Bytes]) and store the session.
-public static (slice<byte> ticket, ж<SessionState> state, error err) ResumptionState(this ж<ClientSessionState> Ꮡcs) {
+internal static (slice<byte> ticket, ж<SessionState> state, error err) ResumptionState⁔(/*this*/ ж<ClientSessionState> Ꮡcs) {
     ref var cs = ref Ꮡcs.DerefOrNull();
 
     if (Ꮡcs == nil || cs.session == nil) {

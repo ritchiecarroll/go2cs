@@ -53,7 +53,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("RecoverInHelper.go", "RecoverInHelper.cs", "AAYSgoKUlJSClJSClKbA2MKAkqKAksTYsoCS6NKCtKTSggAKEsKCgoKUtKTSggAKENCgpNCgpLKCguaCgrKSxKqygJKigsTY4oCSooCSxNjSgpI=", "33-33:1;34-37:2;35-35:2.1;43-43:1;97-100:1;107-107:1;108-111:2;117-117:1;118-121:2;119-119:2.1", "", "", "131:21,206:29", "42:21,43:13,48:29,49:21,66:21,67:13,200:21,201:13,225:21,226:13,231:29,232:21")]
+[assembly: GoPositionMap("RecoverInHelper.go", "RecoverInHelper.cs", "AAYSgoKUlJSCpJSClKbA2MKAkqKAksTYsoCS6NKCtKTSggAKEsKCgoKUtKTSggAKENCgpNCgpLKCguaCgrKSxKqygJKigsTY4oCSooCSxNjSgpI=", "33-33:1;34-37:2;35-35:2.1;43-43:1;97-100:1;107-107:1;108-111:2;117-117:1;118-121:2;119-119:2.1", "", "46=Invoke/1/1/3;183=Invoke/1/1/3;204=Invoke/1/1/3;229=Invoke/1/1/3", "132:21,207:29", "43:53,44:13,49:63,50:21,67:51,68:13,201:58,202:13,226:67,227:13,232:77,233:21")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -83,3 +83,12 @@ public static partial class main_package
     [GoInit] internal static void initᴛᴛimportꓸfmt() => builtin.initPackage(typeof(fmt_package));
     // </ImportInitializers>
 }
+
+// A Go method is an extension method on its receiver type. The methods of one type are
+// in a class of their own beside the package class, so that a method and a package-level
+// type, constant or variable can share a name as they do in Go. Each class is declared
+// below with the type it holds the methods of; its blocks are in the converted sources,
+// in Go's declaration order.
+
+// <MethodHolders>
+// </MethodHolders>

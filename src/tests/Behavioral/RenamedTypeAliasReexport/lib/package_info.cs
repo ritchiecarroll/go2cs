@@ -14,6 +14,9 @@
 
 using go;
 using static go.RenamedTypeAliasReexport.lib_package;
+using System.ComponentModel;
+using System.Diagnostics;
+using System.Runtime.CompilerServices;
 
 // For encountered type alias declarations, e.g., `type Table = map[string]int`,
 // go2cs code converter will generate a `global using` statement for the alias in
@@ -27,10 +30,7 @@ using static go.RenamedTypeAliasReexport.lib_package;
 // when referenced.
 
 // <ExportedTypeAliases>
-[assembly: GoTypeAlias("Encoder", "ΔEncoder")]
-[assembly: GoTypeAlias("Kind", "ΔKind")]
-[assembly: GoTypeAlias("Token", "ΔToken")]
-[assembly: GoTypeAlias("ΔToken", "object")]
+[assembly: GoTypeAlias("Token", "object")]
 // </ExportedTypeAliases>
 
 // As types are cast to interfaces in Go source code, the go2cs code converter
@@ -58,6 +58,8 @@ using static go.RenamedTypeAliasReexport.lib_package;
 
 namespace go.RenamedTypeAliasReexport;
 
+using static go.RenamedTypeAliasReexport.lib_package;
+
 [GoPackage("lib")]
 public static partial class lib_package
 {
@@ -69,11 +71,11 @@ public static partial class lib_package
 
     // <TypeAccessibility>
     internal partial struct export {}
-    [GoLocalName("Token")] public partial interface ΔTokenᴅ {}
+    [GoLocalName("Token")] public partial interface Tokenᴅ {}
+    public partial struct Encoder {}
+    public partial struct Kind {}
     public partial struct Reader {}
     public partial struct Tok {}
-    public partial struct ΔEncoder {}
-    public partial struct ΔKind {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import
@@ -85,3 +87,36 @@ public static partial class lib_package
     // <ImportInitializers>
     // </ImportInitializers>
 }
+
+// A Go method is an extension method on its receiver type. The methods of one type are
+// in a class of their own beside the package class, so that a method and a package-level
+// type, constant or variable can share a name as they do in Go. Each class is declared
+// below with the type it holds the methods of; its blocks are in the converted sources,
+// in Go's declaration order.
+
+// <MethodHolders>
+[GoMethodHost(typeof(lib_package.Encoder)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class libᴛEncoder;
+[GoMethodHost(typeof(lib_package.Reader)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class libᴛReader;
+[GoMethodHost(typeof(lib_package.Tok)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class libᴛTok;
+[GoMethodHost(typeof(lib_package.export)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class libᴛexport;
+// </MethodHolders>
+
+// A Go method's body sits in its package class beside its type, named with a trailing U+2054 (`String⁔`),
+// which no Go identifier can spell. The Go-named extension method its holder declares is a one-line
+// forwarder to that body: every call, interface and method set reads the forwarder, and the runtime names
+// the body's frame as the Go method.
+// <MethodForwarders>
+partial class libᴛEncoder {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static nint N(this ref Encoder e) => lib_package.N⁔(ref e);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static void Bump(this ref Encoder e) => lib_package.Bump⁔(ref e);
+}
+partial class libᴛReader {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static Token Token(this Reader _) => lib_package.Token⁔(_);
+}
+partial class libᴛTok {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static Kind Kind(this Tok t) => lib_package.Kind⁔(t);
+}
+partial class libᴛexport {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static nint Encoder(this export _, ж<Encoder> Ꮡe) => lib_package.Encoder⁔(_, Ꮡe);
+}
+// </MethodForwarders>

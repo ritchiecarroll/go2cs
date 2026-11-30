@@ -133,7 +133,7 @@ partial struct gcWork {
 // write barrier while the gcWork was in an inconsistent state, and
 // the write barrier in turn invoked a gcWork method, it could
 // permanently corrupt the gcWork.
-internal static void init(this ref gcWork w) {
+internal static void init⁔(/*this*/ ref gcWork w) {
     w.wbuf1 = getempty();
     var wbuf2 = trygetfull();
     if (wbuf2 == nil) {
@@ -146,7 +146,7 @@ internal static void init(this ref gcWork w) {
 // obj must point to the beginning of a heap object or an oblet.
 //
 //go:nowritebarrierrec
-internal static void putObj(this ref gcWork w, uintptr obj) {
+internal static void putObj⁔(/*this*/ ref gcWork w, uintptr obj) {
     var flushed = false;
     var wbuf = w.wbuf1;
     // Record that this may acquire the wbufSpans or heap lock to
@@ -189,7 +189,7 @@ internal static void putObj(this ref gcWork w, uintptr obj) {
 // otherwise it returns false and the caller needs to call put.
 //
 //go:nowritebarrierrec
-internal static bool putObjFast(this ref gcWork w, uintptr obj) {
+internal static bool putObjFast⁔(/*this*/ ref gcWork w, uintptr obj) {
     var wbuf = w.wbuf1;
     if (wbuf == nil || wbuf.nobj == len(wbuf.obj)) {
         return false;
@@ -204,7 +204,7 @@ internal static bool putObjFast(this ref gcWork w, uintptr obj) {
 // constraints on these pointers.
 //
 //go:nowritebarrierrec
-internal static void putObjBatch(this ref gcWork w, slice<uintptr> obj) {
+internal static void putObjBatch⁔(/*this*/ ref gcWork w, slice<uintptr> obj) {
     if (len(obj) == 0) {
         return;
     }
@@ -220,7 +220,8 @@ internal static void putObjBatch(this ref gcWork w, slice<uintptr> obj) {
         while (wbuf.nobj == len(wbuf.obj)) {
             putfull(wbuf);
             w.flushedWork = true;
-            (w.wbuf1, w.wbuf2) = (w.wbuf2, getempty());
+            var evalᴛ1 = getempty();
+            (w.wbuf1, w.wbuf2) = (w.wbuf2, evalᴛ1);
             wbuf = w.wbuf1;
             flushed = true;
         }
@@ -245,7 +246,7 @@ internal static void putObjBatch(this ref gcWork w, slice<uintptr> obj) {
 // other gcWork instances or other caches.
 //
 //go:nowritebarrierrec
-internal static uintptr tryGetObj(this ref gcWork w) {
+internal static uintptr tryGetObj⁔(/*this*/ ref gcWork w) {
     var wbuf = w.wbuf1;
     if (wbuf == nil) {
         w.init();
@@ -275,7 +276,7 @@ internal static uintptr tryGetObj(this ref gcWork w) {
 // the caller is expected to call tryGet().
 //
 //go:nowritebarrierrec
-internal static uintptr tryGetObjFast(this ref gcWork w) {
+internal static uintptr tryGetObjFast⁔(/*this*/ ref gcWork w) {
     var wbuf = w.wbuf1;
     if (wbuf == nil || wbuf.nobj == 0) {
         return 0;
@@ -292,7 +293,7 @@ internal static uintptr tryGetObjFast(this ref gcWork w) {
 // ability to hide pointers during the concurrent mark phase.
 //
 //go:nowritebarrierrec
-internal static void dispose(this ж<gcWork> Ꮡw) {
+internal static void dispose⁔(/*this*/ ж<gcWork> Ꮡw) {
     ref var w = ref Ꮡw.DerefOrNull();
 
     var wbuf = w.wbuf1; if (wbuf != nil) {
@@ -345,7 +346,7 @@ internal static void dispose(this ж<gcWork> Ꮡw) {
 // global queue.
 //
 //go:nowritebarrierrec
-internal static void balance(this ref gcWork w) {
+internal static void balance⁔(/*this*/ ref gcWork w) {
     if (w.wbuf1 == nil) {
         return;
     }
@@ -372,7 +373,7 @@ internal static void balance(this ref gcWork w) {
 // empty reports whether w has no mark work available.
 //
 //go:nowritebarrierrec
-internal static bool empty(this ж<gcWork> Ꮡw) {
+internal static bool empty⁔(/*this*/ ж<gcWork> Ꮡw) {
     ref var w = ref Ꮡw.DerefOrNull();
 
     return (w.wbuf1 == nil || (w.wbuf1.nobj == 0 && w.wbuf2.nobj == 0)) && Ꮡw.Ꮡspanq.empty();
@@ -401,7 +402,7 @@ private static readonly @string workbufIsEmptyˢᵇ = "workbuf is empty"u8;
 // workbufs.
 // If the GC asks for some work these are the only routines that
 // make wbufs available to the GC.
-internal static void checknonempty(this ref workbuf b) {
+internal static void checknonempty⁔(/*this*/ ref workbuf b) {
     if (b.nobj == 0) {
         @throw(workbufIsEmptyˢ);
     }
@@ -411,7 +412,7 @@ internal static void checknonempty(this ref workbuf b) {
 internal static ref readonly @string workbufIsNotEmptyˢ => ref workbufIsNotEmptyˢᵇ;
 private static readonly @string workbufIsNotEmptyˢᵇ = "workbuf is not empty"u8;
 
-internal static void checkempty(this ref workbuf b) {
+internal static void checkempty⁔(/*this*/ ref workbuf b) {
     if (b.nobj != 0) {
         @throw(workbufIsNotEmptyˢ);
     }
@@ -424,7 +425,7 @@ internal static void checkempty(this ref workbuf b) {
 internal static ж<workbuf> getempty() {
     ж<workbuf> b = default;
     if (work.empty != 0) {
-        b = (ж<workbuf>)(uintptr)(Ꮡwork.Ꮡempty.pop());
+        b = @unsafe.Pointer.To<workbuf>(Ꮡwork.Ꮡempty.pop());
         if (b != nil) {
             b.checkempty();
         }
@@ -446,7 +447,7 @@ internal static ж<workbuf> getempty() {
             unlock(Ꮡwork.ᏑwbufSpans.of(workType_wbufSpans.Ꮡlock));
         }
         if (s == nil) {
-            systemstack(() => {
+            systemstack([GoFunc("getempty.func1")] () => {
                 Ꮡs.ValueSlot = Ꮡmheap_.allocManual(workbufAlloc / pageSize, spanAllocWorkBuf);
             });
             if (s == nil) {
@@ -460,7 +461,7 @@ internal static ж<workbuf> getempty() {
         // Slice up the span into new workbufs. Return one and
         // put the rest on the empty list.
         for (var i = (uintptr)0; i + (uintptr)_WorkbufSize <= workbufAlloc; i += _WorkbufSize) {
-            var newb = (ж<workbuf>)(uintptr)((@unsafe.Pointer)(s.@base() + i));
+            var newb = @unsafe.Pointer.To<workbuf>((@unsafe.Pointer)(s.@base() + i));
             newb.workbufhdr.nobj = 0;
             lfnodeValidate(newb.of(workbuf.Ꮡnode));
             if (i == 0) {
@@ -501,7 +502,7 @@ internal static void putfull(ж<workbuf> Ꮡb) {
 //
 //go:nowritebarrier
 internal static ж<workbuf> trygetfull() {
-    var b = (ж<workbuf>)(uintptr)(Ꮡwork.Ꮡfull.pop());
+    var b = @unsafe.Pointer.To<workbuf>(Ꮡwork.Ꮡfull.pop());
     if (b != nil) {
         b.checknonempty();
         return b;
@@ -554,7 +555,7 @@ internal static bool freeSomeWbufs(bool preemptible) {
         unlock(Ꮡwork.ᏑwbufSpans.of(workType_wbufSpans.Ꮡlock));
         return false;
     }
-    systemstack(() => {
+    systemstack([GoFunc("freeSomeWbufs.func1")] () => {
         var gp = getg().Value.m.Value.curg;
         for (nint i = 0; i < batchSize && !(preemptible && (~gp).preempt); i++) {
             var span = work.wbufSpans.free.first;

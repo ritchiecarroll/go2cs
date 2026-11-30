@@ -65,10 +65,10 @@ partial struct ruleTransition {
     // [2.1] The first character must be a character with Bidi property L, R, or
     // AL. If it has the R or AL property, it is an RTL label; if it has the L
     // property, it is an LTR label.
-    [ruleInitial] = new ruleTransition[]{
+    [ruleInitial] = array<ruleTransition>([
         new(ruleLTRFinal, (uint16)(1 << (int)(bidi.L))),
-        new(ruleRTLFinal, (uint16)(1 << (int)(bidi.R) | 1 << (int)(bidi.AL)))}.array(),
-    [ruleRTL] = new ruleTransition[]{
+        new(ruleRTLFinal, (uint16)(1 << (int)(bidi.R) | 1 << (int)(bidi.AL)))]),
+    [ruleRTL] = array<ruleTransition>([
         // [2.3] In an RTL label, the end of the label must be a character with
         // Bidi property R, AL, EN, or AN, followed by zero or more characters
         // with Bidi property NSM.
@@ -77,8 +77,8 @@ partial struct ruleTransition {
         // [2.2] In an RTL label, only characters with the Bidi properties R,
         // AL, AN, EN, ES, CS, ET, ON, BN, or NSM are allowed.
         // We exclude the entries from [2.3]
-        new(ruleRTL, (uint16)((UntypedInt)((UntypedInt)((UntypedInt)((UntypedInt)(1 << (int)(bidi.ES) | 1 << (int)(bidi.CS)) | 1 << (int)(bidi.ET)) | 1 << (int)(bidi.ON)) | 1 << (int)(bidi.BN)) | 1 << (int)(bidi.NSM)))}.array(),
-    [ruleRTLFinal] = new ruleTransition[]{
+        new(ruleRTL, (uint16)((UntypedInt)((UntypedInt)((UntypedInt)((UntypedInt)(1 << (int)(bidi.ES) | 1 << (int)(bidi.CS)) | 1 << (int)(bidi.ET)) | 1 << (int)(bidi.ON)) | 1 << (int)(bidi.BN)) | 1 << (int)(bidi.NSM)))]),
+    [ruleRTLFinal] = array<ruleTransition>([
         // [2.3] In an RTL label, the end of the label must be a character with
         // Bidi property R, AL, EN, or AN, followed by zero or more characters
         // with Bidi property NSM.
@@ -87,8 +87,8 @@ partial struct ruleTransition {
         // [2.2] In an RTL label, only characters with the Bidi properties R,
         // AL, AN, EN, ES, CS, ET, ON, BN, or NSM are allowed.
         // We exclude the entries from [2.3] and NSM.
-        new(ruleRTL, (uint16)((UntypedInt)((UntypedInt)((UntypedInt)(1 << (int)(bidi.ES) | 1 << (int)(bidi.CS)) | 1 << (int)(bidi.ET)) | 1 << (int)(bidi.ON)) | 1 << (int)(bidi.BN)))}.array(),
-    [ruleLTR] = new ruleTransition[]{
+        new(ruleRTL, (uint16)((UntypedInt)((UntypedInt)((UntypedInt)(1 << (int)(bidi.ES) | 1 << (int)(bidi.CS)) | 1 << (int)(bidi.ET)) | 1 << (int)(bidi.ON)) | 1 << (int)(bidi.BN)))]),
+    [ruleLTR] = array<ruleTransition>([
         // [2.6] In an LTR label, the end of the label must be a character with
         // Bidi property L or EN, followed by zero or more characters with Bidi
         // property NSM.
@@ -97,8 +97,8 @@ partial struct ruleTransition {
         // [2.5] In an LTR label, only characters with the Bidi properties L,
         // EN, ES, CS, ET, ON, BN, or NSM are allowed.
         // We exclude the entries from [2.6].
-        new(ruleLTR, (uint16)((UntypedInt)((UntypedInt)((UntypedInt)((UntypedInt)(1 << (int)(bidi.ES) | 1 << (int)(bidi.CS)) | 1 << (int)(bidi.ET)) | 1 << (int)(bidi.ON)) | 1 << (int)(bidi.BN)) | 1 << (int)(bidi.NSM)))}.array(),
-    [ruleLTRFinal] = new ruleTransition[]{
+        new(ruleLTR, (uint16)((UntypedInt)((UntypedInt)((UntypedInt)((UntypedInt)(1 << (int)(bidi.ES) | 1 << (int)(bidi.CS)) | 1 << (int)(bidi.ET)) | 1 << (int)(bidi.ON)) | 1 << (int)(bidi.BN)) | 1 << (int)(bidi.NSM)))]),
+    [ruleLTRFinal] = array<ruleTransition>([
         // [2.6] In an LTR label, the end of the label must be a character with
         // Bidi property L or EN, followed by zero or more characters with Bidi
         // property NSM.
@@ -107,10 +107,10 @@ partial struct ruleTransition {
         // [2.5] In an LTR label, only characters with the Bidi properties L,
         // EN, ES, CS, ET, ON, BN, or NSM are allowed.
         // We exclude the entries from [2.6].
-        new(ruleLTR, (uint16)((UntypedInt)((UntypedInt)((UntypedInt)(1 << (int)(bidi.ES) | 1 << (int)(bidi.CS)) | 1 << (int)(bidi.ET)) | 1 << (int)(bidi.ON)) | 1 << (int)(bidi.BN)))}.array(),
-    [ruleInvalid] = new ruleTransition[]{
+        new(ruleLTR, (uint16)((UntypedInt)((UntypedInt)((UntypedInt)(1 << (int)(bidi.ES) | 1 << (int)(bidi.CS)) | 1 << (int)(bidi.ET)) | 1 << (int)(bidi.ON)) | 1 << (int)(bidi.BN)))]),
+    [ruleInvalid] = array<ruleTransition>([
         new(ruleInvalid, 0),
-        new(ruleInvalid, 0)}.array()
+        new(ruleInvalid, 0)])
 }.array(); }
 
 // [2.4] In an RTL label, if an EN is present, no AN may be present, and
@@ -126,13 +126,13 @@ internal const uint16 exclusiveRTL = /* uint16(1<<bidi.EN | 1<<bidi.AN) */ 36;
 // Direction reports the direction of the given label as defined by RFC 5893.
 // The Bidi Rule does not have to be applied to labels of the category
 // LeftToRight.
-public static bidiꓸDirection Direction(slice<byte> b) {
+public static bidi.Direction Direction(slice<byte> b) {
     for (nint i = 0; i < len(b); ) {
         var (e, sz) = bidi.Lookup(b.slice(i));
         if (sz == 0) {
             i++;
         }
-        bidiꓸClass c = e.Class();
+        bidi.Class c = e.Class();
         if (c == bidi.R || c == bidi.AL || c == bidi.AN) {
             return bidi.RightToLeft;
         }
@@ -144,14 +144,14 @@ public static bidiꓸDirection Direction(slice<byte> b) {
 // DirectionString reports the direction of the given label as defined by RFC
 // 5893. The Bidi Rule does not have to be applied to labels of the category
 // LeftToRight.
-public static bidiꓸDirection DirectionString(@string s) {
+public static bidi.Direction DirectionString(@string s) {
     for (nint i = 0; i < len(s); ) {
         var (e, sz) = bidi.LookupString(s.slice(i));
         if (sz == 0) {
             i++;
             continue;
         }
-        bidiꓸClass c = e.Class();
+        bidi.Class c = e.Class();
         if (c == bidi.R || c == bidi.AL || c == bidi.AN) {
             return bidi.RightToLeft;
         }
@@ -192,17 +192,17 @@ partial struct Transformer {
 
 // A rule can only be violated for "Bidi Domain names", meaning if one of the
 // following categories has been observed.
-internal static bool isRTL(this ref Transformer t) {
+internal static bool isRTL⁔(/*this*/ ref Transformer t) {
     const uint16 isRTL = /* 1<<bidi.R | 1<<bidi.AL | 1<<bidi.AN */ 8226;
     return (uint16)(t.seen & isRTL) != 0;
 }
 
 // Reset implements transform.Transformer.
-public static void Reset(this ref Transformer t) { t = new Transformer(); }
+internal static void Reset⁔(/*this*/ ref Transformer t) { t = new Transformer(); }
 
 // Transform implements transform.Transformer. This Transformer has state and
 // needs to be reset between uses.
-public static (nint nDst, nint nSrc, error err) Transform(this ref Transformer t, slice<byte> dst, slice<byte> src, bool atEOF) {
+internal static (nint nDst, nint nSrc, error err) Transform⁔(/*this*/ ref Transformer t, slice<byte> dst, slice<byte> src, bool atEOF) {
     error err = default;
 
     if (len(dst) < len(src)) {
@@ -219,7 +219,7 @@ public static (nint nDst, nint nSrc, error err) Transform(this ref Transformer t
 }
 
 // Span returns the first n bytes of src that conform to the Bidi rule.
-public static (nint n, error err) Span(this ref Transformer t, slice<byte> src, bool atEOF) {
+internal static (nint n, error err) Span⁔(/*this*/ ref Transformer t, slice<byte> src, bool atEOF) {
     nint n = default;
     error err = default;
 
@@ -258,7 +258,7 @@ internal static array<bidi.Properties> asciiTable = new(128);
     }
 }
 
-internal static (nint n, bool ok) advance(this ref Transformer t, slice<byte> s) {
+internal static (nint n, bool ok) advance⁔(/*this*/ ref Transformer t, slice<byte> s) {
     nint n = default;
 
     bidi.Properties e = default;
@@ -308,7 +308,7 @@ internal static (nint n, bool ok) advance(this ref Transformer t, slice<byte> s)
     return (n, true);
 }
 
-internal static (nint n, bool ok) advanceString(this ref Transformer t, @string s) {
+internal static (nint n, bool ok) advanceString⁔(/*this*/ ref Transformer t, @string s) {
     nint n = default;
 
     bidi.Properties e = default;

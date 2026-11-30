@@ -11,7 +11,7 @@ using errors = errors_package;
 using bytealg = @internal.bytealg_package;
 using runtime = runtime_package;
 using syscall = syscall_package;
-/* blank import: unsafe_package (side effects only; no using emitted — a `using _` alias hijacks C# discards) */ // for linkname
+/* import _ "unsafe" (nothing to initialize) */ // for linkname
 using @internal;
 
 partial class time_package {
@@ -37,7 +37,7 @@ internal static UntypedInt maxFileSize => /* 10 << 20 */ 10485760;
 
 partial struct fileSizeError /*@string*/;
 
-internal static @string Error(this fileSizeError f) {
+internal static @string Error⁔(/*this*/ fileSizeError f) {
     return "time: file "u8 + ((@string)f) + " is too large"u8;
 }
 
@@ -52,7 +52,7 @@ partial struct dataIO {
     internal bool error;
 }
 
-internal static slice<byte> read(this ref dataIO d, nint n) {
+internal static slice<byte> read⁔(/*this*/ ref dataIO d, nint n) {
     if (len(d.p) < n) {
         d.p = default;
         d.error = true;
@@ -63,7 +63,7 @@ internal static slice<byte> read(this ref dataIO d, nint n) {
     return p;
 }
 
-internal static (uint32 n, bool ok) big4(this ref dataIO d) {
+internal static (uint32 n, bool ok) big4⁔(/*this*/ ref dataIO d) {
     var p = d.read(4);
     if (len(p) < 4) {
         d.error = true;
@@ -72,7 +72,7 @@ internal static (uint32 n, bool ok) big4(this ref dataIO d) {
     return ((uint32)p[3] | (uint32)p[2] << 8 | (uint32)p[1] << 16 | (uint32)p[0] << 24, true);
 }
 
-internal static (uint64 n, bool ok) big8(this ref dataIO d) {
+internal static (uint64 n, bool ok) big8⁔(/*this*/ ref dataIO d) {
     var (n1, ok1) = d.big4();
     var (n2, ok2) = d.big4();
     if (!ok1 || !ok2) {
@@ -82,7 +82,7 @@ internal static (uint64 n, bool ok) big8(this ref dataIO d) {
     return (((uint64)n1 << 32) | (uint64)n2, true);
 }
 
-internal static (byte n, bool ok) @byte(this ref dataIO d) {
+internal static (byte n, bool ok) byte⁔(/*this*/ ref dataIO d) {
     var p = d.read(1);
     if (len(p) < 1) {
         d.error = true;
@@ -92,7 +92,7 @@ internal static (byte n, bool ok) @byte(this ref dataIO d) {
 }
 
 // rest returns the rest of the data in the buffer.
-internal static slice<byte> rest(this ref dataIO d) {
+internal static slice<byte> rest⁔(/*this*/ ref dataIO d) {
     var r = d.p;
     d.p = default;
     return r;
@@ -112,7 +112,7 @@ internal static error errBadData = errors.New("malformed time zone information")
 // initialized from the IANA Time Zone database-formatted data.
 // The data should be in the format of a standard IANA time zone file
 // (for example, the content of /etc/localtime on Unix systems).
-public static (ж<ΔLocation>, error) LoadLocationFromTZData(@string name, slice<byte> data) {
+public static (ж<Location>, error) LoadLocationFromTZData(@string name, slice<byte> data) {
     var d = new dataIO(data, false);
 
     // 4-byte magic "TZif"
@@ -311,7 +311,7 @@ public static (ж<ΔLocation>, error) LoadLocationFromTZData(@string name, slice
     }
 
     // Committed to succeed.
-    var l = Ꮡ(new ΔLocation(zone: zones, tx: tx, name: name, extend: extend));
+    var l = Ꮡ(new Location(zone: zones, tx: tx, name: name, extend: extend));
 
     // Fill in the cache with information about right now,
     // since that will be the most common lookup.
@@ -525,8 +525,8 @@ internal static (slice<byte>, error) loadTzinfo(@string name, @string source) {
 // the specified sources. See loadTzinfo for a list of supported sources.
 // The first timezone data matching the given name that is successfully loaded
 // and parsed is returned as a Location.
-internal static (ж<ΔLocation> z, error firstErr) loadLocation(@string name, slice<@string> sources) {
-    ж<ΔLocation> z = default;
+internal static (ж<Location> z, error firstErr) loadLocation(@string name, slice<@string> sources) {
+    ж<Location> z = default;
     error firstErr = default;
 
     foreach (var (_, source) in range(sources)) {

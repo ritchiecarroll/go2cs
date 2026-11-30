@@ -23,7 +23,7 @@ partial struct bitReader {
 }
 
 // makeBitReader makes a bit reader starting at off.
-internal static bitReader makeBitReader(this ж<Reader> Ꮡr, block data, nint off) {
+internal static bitReader makeBitReader⁔(/*this*/ ж<Reader> Ꮡr, block data, nint off) {
     return new bitReader(
         r: Ꮡr,
         data: data,
@@ -33,9 +33,9 @@ internal static bitReader makeBitReader(this ж<Reader> Ꮡr, block data, nint o
 
 // moreBits is called to read more bits.
 // This ensures that at least 16 bits are available.
-internal static error moreBits(this ref bitReader br) {
+internal static error moreBits⁔(/*this*/ ref bitReader br) {
     while (br.cnt < 16) {
-        if (br.off >= (uint32)builtin.len(br.data)) {
+        if (br.off >= (uint32)len(br.data)) {
             return br.r.makeEOFError((nint)br.off);
         }
         var c = br.data[br.off];
@@ -47,7 +47,7 @@ internal static error moreBits(this ref bitReader br) {
 }
 
 // val is called to fetch a value of b bits.
-internal static uint32 val(this ref bitReader br, uint8 b) {
+internal static uint32 val⁔(/*this*/ ref bitReader br, uint8 b) {
     var r = br.bits & ((((uint32)1).Lsh((uint64)(b))) - 1);
     br.bits.RshAssign((uint64)(b));
     br.cnt -= (uint32)b;
@@ -55,7 +55,7 @@ internal static uint32 val(this ref bitReader br, uint8 b) {
 }
 
 // backup steps back to the last byte we used.
-internal static void backup(this ref bitReader br) {
+internal static void backup⁔(/*this*/ ref bitReader br) {
     while (br.cnt >= 8) {
         br.off--;
         br.cnt -= 8;
@@ -63,7 +63,7 @@ internal static void backup(this ref bitReader br) {
 }
 
 // makeError returns an error at the current offset wrapping a string.
-internal static error makeError(this ref bitReader br, @string msg) {
+internal static error makeError⁔(/*this*/ ref bitReader br, @string msg) {
     return br.r.makeError((nint)br.off, msg);
 }
 
@@ -84,7 +84,7 @@ private static readonly @string zeroByteAtReverseBitˢᵇ = "zero byte at revers
 // makeReverseBitReader makes a reverseBitReader reading backward
 // from off to start. The bitstream starts with a 1 bit in the last
 // byte, at off.
-internal static (reverseBitReader, error) makeReverseBitReader(this ж<Reader> Ꮡr, block data, nint off, nint start) {
+internal static (reverseBitReader, error) makeReverseBitReader⁔(/*this*/ ж<Reader> Ꮡr, block data, nint off, nint start) {
     ref var r = ref Ꮡr.DerefOrNull();
 
     var streamStart = data[off];
@@ -103,7 +103,7 @@ internal static (reverseBitReader, error) makeReverseBitReader(this ж<Reader> �
 }
 
 // val is called to fetch a value of b bits.
-internal static (uint32, error) val(this ref reverseBitReader rbr, uint8 b) {
+internal static (uint32, error) val⁔(/*this*/ ref reverseBitReader rbr, uint8 b) {
     if (!rbr.fetch(b)) {
         return (0, rbr.r.makeEOFError((nint)rbr.off));
     }
@@ -116,7 +116,7 @@ internal static (uint32, error) val(this ref reverseBitReader rbr, uint8 b) {
 // fetch is called to ensure that at least b bits are available.
 // It reports false if this can't be done,
 // in which case only rbr.cnt bits are available.
-internal static bool fetch(this ref reverseBitReader rbr, uint8 b) {
+internal static bool fetch⁔(/*this*/ ref reverseBitReader rbr, uint8 b) {
     while (rbr.cnt < (uint32)b) {
         if (rbr.off <= rbr.start) {
             return false;
@@ -131,7 +131,7 @@ internal static bool fetch(this ref reverseBitReader rbr, uint8 b) {
 }
 
 // makeError returns an error at the current offset wrapping a string.
-internal static error makeError(this ref reverseBitReader rbr, @string msg) {
+internal static error makeError⁔(/*this*/ ref reverseBitReader rbr, @string msg) {
     return rbr.r.makeError((nint)rbr.off, msg);
 }
 

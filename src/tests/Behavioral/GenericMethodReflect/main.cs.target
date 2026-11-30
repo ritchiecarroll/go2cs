@@ -2,7 +2,7 @@ namespace go;
 
 using fmt = fmt_package;
 using reflect = reflect_package;
-using ꓸꓸꓸany = Span<any>;
+using ꓸꓸꓸany = variadic<any>;
 
 partial class main_package {
 
@@ -31,7 +31,7 @@ public static K Key<K, V>(this Pair<K, V> p) { return p.k; }
 public static @string String<K, V>(this Pair<K, V> p) { return fmt.Sprintf("%v=%v"u8, (p.k).OrTypedNilOf(), (p.v).OrTypedNilOf()); }
 
 public static V /*old*/ Swap<K, V>(this ref Pair<K, V> p, V v) {
-    V old = GoZero<V>();
+    V old = builtin.GoZero<V>();
 
     (old, p.v) = (p.v, v);
     return old;
@@ -72,18 +72,19 @@ partial interface swapper {
 internal static void @try(@string label, Func<@string> f) {
     GoFrame ᒐ = default;
     try {
-        defer(() => {
+        defer([GoFunc("try.func1")] () => {
             var r = recover(); if (r != nil) {
                 fmt.Printf("%-36s PANIC %v\n"u8, label, r);
             }
         }, ref ᒐ);
-        fmt.Printf("%-36s %s\n"u8, label, f());
+        var evalᴛ1 = f();
+        fmt.Printf("%-36s %s\n"u8, label, evalᴛ1);
     }
     catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
     finally { ᒐ.Run(); }
 }
 
-internal static @string show(slice<reflectꓸValue> results) {
+internal static @string show(slice<reflect.Value> results) {
     @string s = "[";
     foreach (var (i, r) in range(results)) {
         if (i > 0) {
@@ -94,7 +95,7 @@ internal static @string show(slice<reflectꓸValue> results) {
     return s + "]"u8;
 }
 
-internal static @string names(reflectꓸType t) {
+internal static @string names(reflect.Type t) {
     @string s = fmt.Sprint(t.NumMethod(), ":");
     for (nint i = 0; i < t.NumMethod(); i++) {
         s += " "u8 + t.Method(i).Name;
@@ -102,68 +103,80 @@ internal static @string names(reflectꓸType t) {
     return s;
 }
 
-internal static slice<reflectꓸValue> args(params ꓸꓸꓸany valuesʗp) {
+internal static slice<reflect.Value> args(params ꓸꓸꓸany valuesʗp) {
     var values = valuesʗp.sslice();
-    var inᴷ = new stackAppend<reflectꓸValue>(moves: true);
 
-    slice<reflectꓸValue> @in = default;
+    slice<reflect.Value> @in = default;
     foreach (var (_, a) in range(values)) {
-        @in = append(inᴷ, @in, reflect.ValueOf(a));
+        @in = append(@in, reflect.ValueOf(a));
     }
-    @in = move2heap(inᴷ, @in);
     return @in;
 }
 
 internal static void probe(@string name, any value, any pointer, map<@string, slice<any>> @in) {
-    ref var v = ref heap<reflectꓸValue>(reflect.ValueOf(value), out var Ꮡv);
-    ref var pv = ref heap<reflectꓸValue>(reflect.ValueOf(pointer), out var Ꮡpv);
+    ref var v = ref heap<reflect.Value>(reflect.ValueOf(value), out var Ꮡv);
+    ref var pv = ref heap<reflect.Value>(reflect.ValueOf(pointer), out var Ꮡpv);
 
     var vʗ1 = v;
-    @try(name + " value methods"u8, () => names(vʗ1.Type()));
+    @try(name + " value methods"u8, [GoFunc("probe.func1")] () => names(vʗ1.Type()));
     var pvʗ1 = pv;
-    @try(name + " pointer methods"u8, () => names(pvʗ1.Type()));
+    @try(name + " pointer methods"u8, [GoFunc("probe.func2")] () => names(pvʗ1.Type()));
 
     foreach (var (i, n) in range(goSets[name, () => new array<slice<@string>>(2)][0])) {
         var inʗ1 = @in;
         var vʗ2 = v;
-        @try(fmt.Sprintf("%s v.Method(%d)"u8, name, i), () => n + " "u8 + show(vʗ2.Method(i).Call(args(inʗ1[n].ꓸꓸꓸ))));
+        @try(fmt.Sprintf("%s v.Method(%d)"u8, name, i), [GoFunc("probe.func3")] () => {
+            var evalᴛ1 = vʗ2.Method(i);
+            var evalᴛ2 = args(inʗ1[n].ꓸꓸꓸ);
+            var evalᴛ3 = evalᴛ1.Call(evalᴛ2);
+            var evalᴛ4 = show(evalᴛ3);
+            return n + " "u8 + evalᴛ4;
+        });
         var inʗ2 = @in;
         var vʗ3 = v;
-        @try(fmt.Sprintf("%s T.Method(%d).Func"u8, name, i), () => {
+        @try(fmt.Sprintf("%s T.Method(%d).Func"u8, name, i), [GoFunc("probe.func4")] () => {
             var m = vʗ3.Type().Method(i);
-            return m.Name + " "u8 + show(m.Func.Call(appendꓸꓸꓸ(slice<reflectꓸValue>([vʗ3]), args(inʗ2[n].ꓸꓸꓸ))));
+            var evalᴛ5 = args(inʗ2[n].ꓸꓸꓸ);
+            return m.Name + " "u8 + show(m.Func.Call(appendꓸꓸꓸ(slice<reflect.Value>([vʗ3]), evalᴛ5)));
         });
         var inʗ3 = @in;
         var vʗ4 = v;
-        @try(fmt.Sprintf("%s v.MethodByName(%s)"u8, name, n), () => show(vʗ4.MethodByName(n).Call(args(inʗ3[n].ꓸꓸꓸ))));
+        @try(fmt.Sprintf("%s v.MethodByName(%s)"u8, name, n), [GoFunc("probe.func5")] () => show(vʗ4.MethodByName(n).Call(args(inʗ3[n].ꓸꓸꓸ))));
     }
 
     foreach (var (i, n) in range(goSets[name, () => new array<slice<@string>>(2)][1])) {
         var inʗ4 = @in;
         var pvʗ2 = pv;
-        @try(fmt.Sprintf("%s pv.Method(%d)"u8, name, i), () => n + " "u8 + show(pvʗ2.Method(i).Call(args(inʗ4[n].ꓸꓸꓸ))));
+        @try(fmt.Sprintf("%s pv.Method(%d)"u8, name, i), [GoFunc("probe.func6")] () => {
+            var evalᴛ6 = pvʗ2.Method(i);
+            var evalᴛ7 = args(inʗ4[n].ꓸꓸꓸ);
+            var evalᴛ8 = evalᴛ6.Call(evalᴛ7);
+            var evalᴛ9 = show(evalᴛ8);
+            return n + " "u8 + evalᴛ9;
+        });
         var inʗ5 = @in;
         var pvʗ3 = pv;
-        @try(fmt.Sprintf("%s *T.Method(%d).Func"u8, name, i), () => {
+        @try(fmt.Sprintf("%s *T.Method(%d).Func"u8, name, i), [GoFunc("probe.func7")] () => {
             var m = pvʗ3.Type().Method(i);
-            return m.Name + " "u8 + show(m.Func.Call(appendꓸꓸꓸ(slice<reflectꓸValue>([pvʗ3]), args(inʗ5[n].ꓸꓸꓸ))));
+            var evalᴛ10 = args(inʗ5[n].ꓸꓸꓸ);
+            return m.Name + " "u8 + show(m.Func.Call(appendꓸꓸꓸ(slice<reflect.Value>([pvʗ3]), evalᴛ10)));
         });
     }
 
     var pvʗ4 = pv;
-    @try(name + " after pointer calls"u8, () => fmt.Sprint(pvʗ4.Elem().Interface()));
+    @try(name + " after pointer calls"u8, [GoFunc("probe.func8")] () => fmt.Sprint(pvʗ4.Elem().Interface()));
 }
 
 [GoLazy] partial class lazyᴛgoSets { internal static map<@string, array<slice<@string>>> goSets = new map<@string, array<slice<@string>>>{
-    ["Plain"] = new slice<@string>[]{["Describe", "Get"], ["Describe", "Get", "Set"]}.array(),
-    ["Box[int]"] = new slice<@string>[]{["Describe", "Get"], ["Describe", "Get", "Set"]}.array(),
-    ["Box[string]"] = new slice<@string>[]{["Describe", "Get"], ["Describe", "Get", "Set"]}.array(),
-    ["Box[[]int]"] = new slice<@string>[]{["Describe", "Get"], ["Describe", "Get", "Set"]}.array(),
-    ["Pair[string,int]"] = new slice<@string>[]{["Key", "String"], ["Key", "String", "Swap"]}.array(),
-    ["Ord2[age]"] = new slice<@string>[]{["Less"], ["Less"]}.array()
+    ["Plain"] = array<slice<@string>>([["Describe", "Get"], ["Describe", "Get", "Set"]]),
+    ["Box[int]"] = array<slice<@string>>([["Describe", "Get"], ["Describe", "Get", "Set"]]),
+    ["Box[string]"] = array<slice<@string>>([["Describe", "Get"], ["Describe", "Get", "Set"]]),
+    ["Box[[]int]"] = array<slice<@string>>([["Describe", "Get"], ["Describe", "Get", "Set"]]),
+    ["Pair[string,int]"] = array<slice<@string>>([["Key", "String"], ["Key", "String", "Swap"]]),
+    ["Ord2[age]"] = array<slice<@string>>([["Less"], ["Less"]])
 }; }
 
-internal static void Main() {
+internal static void main() {
     probe("Plain", new Plain(v: 7), Ꮡ(new Plain(v: 1)), new map<@string, slice<any>>{["Describe"] = [(@string)"p="], ["Set"] = [(nint)9]});
     probe("Box[int]", new Box<nint>(v: 7), Ꮡ(new Box<nint>(v: 1)), new map<@string, slice<any>>{["Describe"] = [(@string)"b="], ["Set"] = [(nint)9]});
     probe("Box[string]", new Box<@string>(v: "s"), Ꮡ(new Box<@string>(v: "t")), new map<@string, slice<any>>{["Describe"] = [(@string)"b="], ["Set"] = [(@string)"u"]});
@@ -171,29 +184,29 @@ internal static void Main() {
     probe("Pair[string,int]", new Pair<@string, nint>(k: "a", v: 1), Ꮡ(new Pair<@string, nint>(k: "b", v: 2)), new map<@string, slice<any>>{["Swap"] = [(nint)5]});
     probe("Ord2[age]", new Ord2<age>(a: 1, b: 2), Ꮡ(new Ord2<age>(a: 3, b: 2)), default);
 
-    @try("fmt generic Stringer", () => fmt.Sprint(new Pair<@string, nint>(k: "z", v: 26)));
-    @try("fmt *generic Stringer", () => fmt.Sprint(Ꮡ(new Pair<@string, nint>(k: "y", v: 25))));
-    @try("fmt non-generic Stringer", () => fmt.Sprint(new Pair<@string, nint>(k: "x", v: 24).String()));
+    @try("fmt generic Stringer", [GoFunc("main.func1")] () => fmt.Sprint(new Pair<@string, nint>(k: "z", v: 26)));
+    @try("fmt *generic Stringer", [GoFunc("main.func2")] () => fmt.Sprint(Ꮡ(new Pair<@string, nint>(k: "y", v: 25))));
+    @try("fmt non-generic Stringer", [GoFunc("main.func3")] () => fmt.Sprint(new Pair<@string, nint>(k: "x", v: 24).String()));
 
-    @try("assert generic to Stringer", () => {
+    @try("assert generic to Stringer", [GoFunc("main.func4")] () => {
         var (s, ok) = ((any)new Pair<@string, nint>(k: "z", v: 26))._<fmt.Stringer>(ᐧ);
         if (!ok) {
             return "false";
         }
         return "true "u8 + s.String();
     });
-    @try("assert *generic to Stringer", () => {
+    @try("assert *generic to Stringer", [GoFunc("main.func5")] () => {
         var (s, ok) = ((any)(Ꮡ(new Pair<@string, nint>(k: "z", v: 26))))._<fmt.Stringer>(ᐧ);
         if (!ok) {
             return "false";
         }
         return "true "u8 + s.String();
     });
-    @try("assert generic to swapper", () => {
+    @try("assert generic to swapper", [GoFunc("main.func6")] () => {
         var (_, ok) = ((any)new Pair<@string, nint>(k: "z", v: 26))._<swapper>(ᐧ);
         return fmt.Sprint(ok);
     });
-    @try("assert *generic to swapper", () => {
+    @try("assert *generic to swapper", [GoFunc("main.func7")] () => {
         var p = Ꮡ(new Pair<@string, nint>(k: "w", v: 1));
         var (s, ok) = ((any)p.OrTypedNil())._<swapper>(ᐧ);
         if (!ok) {
@@ -202,7 +215,7 @@ internal static void Main() {
         nint old = s.Swap(2);
         return fmt.Sprint(ok, " ", old, " ", p.v);
     });
-    @try("assert generic Cell to valuer", () => {
+    @try("assert generic Cell to valuer", [GoFunc("main.func8")] () => {
         var (c, ok) = ((any)new Cell<nuint>(V: 1, Valid: true))._<valuer>(ᐧ);
         if (!ok) {
             return "false";

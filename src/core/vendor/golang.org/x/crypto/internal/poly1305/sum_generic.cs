@@ -59,7 +59,7 @@ partial struct macGeneric {
 
 // Write splits the incoming message into TagSize chunks, and passes them to
 // update. It buffers incomplete chunks.
-internal static (nint, error) Write(this ж<macGeneric> Ꮡh, slice<byte> p) {
+internal static (nint, error) Write⁔(/*this*/ ж<macGeneric> Ꮡh, slice<byte> p) {
     ref var h = ref Ꮡh.DerefOrNull();
 
     nint nn = len(p);
@@ -71,11 +71,11 @@ internal static (nint, error) Write(this ж<macGeneric> Ꮡh, slice<byte> p) {
         }
         p = p.slice(n);
         h.offset = 0;
-        updateGeneric(ref nonnil(ref h).macState, h.buffer[..]);
+        updateGeneric(ref builtin.nonnil(ref h).macState, h.buffer[..]);
     }
     {
         nint n = len(p) - (len(p) % (nint)TagSize); if (n > 0) {
-            updateGeneric(ref nonnil(ref h).macState, p.slice(0, n));
+            updateGeneric(ref builtin.nonnil(ref h).macState, p.slice(0, n));
             p = p.slice(n);
         }
     }
@@ -88,7 +88,7 @@ internal static (nint, error) Write(this ж<macGeneric> Ꮡh, slice<byte> p) {
 // Sum flushes the last incomplete chunk from the buffer, if any, and generates
 // the MAC output. It does not modify its state, in order to allow for multiple
 // calls to Sum, even if no Write is allowed after Sum.
-internal static void Sum(this ref macGeneric h, /*[16]*/ ж<array<byte>> @out) {
+internal static void Sum⁔(/*this*/ ref macGeneric h, /*[16]*/ ж<array<byte>> @out) {
     var state = h.macState.ΔClone();
     if (h.offset > 0) {
         updateGeneric(ref state, h.buffer.slice(0, h.offset));

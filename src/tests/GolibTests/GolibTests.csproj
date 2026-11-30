@@ -3,13 +3,20 @@
   <PropertyGroup>
     <TargetFramework Condition="'$(TargetFramework)'==''">net10.0</TargetFramework>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <Nullable>annotations</Nullable>
+    <!-- CS0649: layout and zero-value probe structs, read through reflection or Unsafe and never assigned by design. -->
+    <NoWarn>$(NoWarn);CS0649</NoWarn>
+    <!-- CS8981: fixture types and aliases keep Go's lowercase names (holder, reflect) so they read like the Go they mirror. -->
+    <NoWarn>$(NoWarn);CS8981</NoWarn>
+    <!-- CS8778, CS8973: 64-bit addresses and lengths as nint/nuint constants; go2cs targets 64-bit platforms only. -->
+    <NoWarn>$(NoWarn);CS8778;CS8973</NoWarn>
 
     <IsPackable>false</IsPackable>
     <LangVersion Condition="'$(LangVersion)'==''">14</LangVersion>
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="16.5.0" />
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.12.0" />
     <PackageReference Include="MSTest.TestAdapter" Version="2.1.0" />
     <PackageReference Include="MSTest.TestFramework" Version="2.1.0" />
     <PackageReference Include="coverlet.collector" Version="1.2.0" />
@@ -21,6 +28,11 @@
          writes its own dump over the diagnostics port, and ClrMD reads the stacks from it. -->
     <PackageReference Include="Microsoft.Diagnostics.NETCore.Client" Version="0.2.745401" />
     <PackageReference Include="Microsoft.Diagnostics.Runtime" Version="4.2.751201" />
+  </ItemGroup>
+
+  <!-- PublicSurfaceTests reads golib's public-surface baseline (docs/PublicSurface.md) from the output directory. -->
+  <ItemGroup>
+    <None Include="..\..\core\golib\PublicSurface.golib.txt" Link="PublicSurface.golib.txt" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
   <!-- The spawn-seam gate file drives linux-flavor-only syscall surface (Wait4, the unix
@@ -55,15 +67,42 @@
   <PropertyGroup Condition="'$(GoTargetOS)' == 'darwin'">
     <DefineConstants>$(DefineConstants);GOCGO_FLAVOUR_DARWIN</DefineConstants>
   </PropertyGroup>
-  <ItemGroup Condition="'$(GoTargetOS)' != 'linux'">
+  <!-- darwin's golden is per architecture (increment 5b): golib's resolver holds bindings to the target they were
+       converted for (§5.3, §11.20), and Apple silicon runs an arm64 process. The legs build natively, so the build's
+       own process architecture names the golden. -->
+  <PropertyGroup>
+    <GoCgoGoldenArch>$([System.Runtime.InteropServices.RuntimeInformation]::ProcessArchitecture)</GoCgoGoldenArch>
+  </PropertyGroup>
+  <!-- linux's golden is per architecture the same way: the hosted ubuntu-24.04-arm leg runs an arm64 process, and the
+       linux/amd64 bindings refuse it by design ("converted for linux/amd64, and this process runs as linux/arm64"). -->
+  <!-- cmd/cgo declares _Ctype_char from the C compiler's DWARF: plain char is unsigned in the linux/arm64 ABI (uint8)
+       and signed on every other target here (int8). GOCGO_CHAR_UNSIGNED gives the hand-declared C.@char the same type. -->
+  <PropertyGroup Condition="'$(GoTargetOS)' == 'linux' and '$(GoCgoGoldenArch)' == 'Arm64'">
+    <DefineConstants>$(DefineConstants);GOCGO_CHAR_UNSIGNED</DefineConstants>
+  </PropertyGroup>
+  <!-- The pin-extent index's child program (PinExtentsChildTests builds and runs it as its own process): its sources are
+       its own project's, never this suite's. -->
+  <ItemGroup>
+    <Compile Remove="testdata\pinextents\**" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(GoTargetOS)' != 'linux' or '$(GoCgoGoldenArch)' == 'Arm64'">
     <Compile Remove="GoCgoWrappers.linux.golden.cs" />
   </ItemGroup>
-  <ItemGroup Condition="'$(GoTargetOS)' != 'darwin'">
+  <ItemGroup Condition="'$(GoTargetOS)' != 'linux' or '$(GoCgoGoldenArch)' != 'Arm64'">
+    <Compile Remove="GoCgoWrappers.linux-arm64.golden.cs" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(GoTargetOS)' != 'darwin' or '$(GoCgoGoldenArch)' == 'Arm64'">
     <Compile Remove="GoCgoWrappers.darwin.golden.cs" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(GoTargetOS)' != 'darwin' or '$(GoCgoGoldenArch)' != 'Arm64'">
+    <Compile Remove="GoCgoWrappers.darwin-arm64.golden.cs" />
   </ItemGroup>
   <ItemGroup Condition="'$(GoTargetOS)' != '' and '$(GoTargetOS)' != 'windows'">
     <Compile Remove="GoCgoWrappers.windows.golden.cs" />
     <Compile Remove="GoCgoWrapperTypes.windows.cs" />
+    <!-- cgo S6's poll guard: it drives internal/poll's Windows displacement through a real overlapped read, so it is a
+         Windows-only file (DESIGN-cgo-phase3-marshaling 21.8), not a skip on every other flavour. -->
+    <Compile Remove="PollPinDisplacementTests.cs" />
   </ItemGroup>
   <ItemGroup Condition="'$(GoTargetOS)' != 'linux' and '$(GoTargetOS)' != 'darwin'">
     <Compile Remove="GoCgoWrapperTypes.posix.cs" />
@@ -71,6 +110,7 @@
 
   <ItemGroup Condition="'$(GoTargetOS)' != 'linux'">
     <Compile Remove="LinuxSpawnSeamTests.cs" />
+    <Compile Remove="LinuxRawSyscallR2Tests.cs" />
     <Compile Remove="LinuxPipelineEnvironmentTests.cs" />
     <Compile Remove="LinuxSignalMaskTests.cs" />
     <Compile Remove="LinuxSigpipeTests.cs" />
@@ -91,6 +131,8 @@
     <Compile Remove="RuntimeBootstrapConstantsTests.cs" />
     <!-- GoBadOpenProbe/GoPipe2RoundTripProbe/GoMincoreErrorSignProbe (runtime/linux/stubs2_impl.cs). -->
     <Compile Remove="RuntimeFdSyscallTests.cs" />
+    <!-- GoSchedGetaffinityProbe/GoGetCPUCountProbe/GoOsyieldProbe/GoExitProbe (runtime/linux/stubs2_impl.cs). -->
+    <Compile Remove="RuntimeLinuxSchedExitTests.cs" />
     <!-- GoAllThreadsSyscallProbe (runtime/linux/os_linux_impl.cs). -->
     <Compile Remove="LinuxAllThreadsSyscallRefusalTests.cs" />
 
@@ -127,6 +169,9 @@
   <ItemGroup Condition="'$(GoTargetOS)' != 'linux' and '$(GoTargetOS)' != 'darwin'">
     <Compile Remove="InheritedIgnoredSignalTests.cs" />
     <Compile Remove="RecvfromUnspecifiedSourceTests.cs" />
+    <!-- The poller wait-loop arm parks a reader on an os.Pipe, which only the linux and darwin pollers serve
+         (a windows pipe is not pollable). The windows flavour's pollBlock takes the same edit. -->
+    <Compile Remove="PollBlockGateOrderTests.cs" />
   </ItemGroup>
 
   <!-- S-b2's darwin rows drive seams the darwin flavour alone declares (syscall's GoPosixSpawnCall and
@@ -134,6 +179,9 @@
        classes above are linux-only ones. -->
   <ItemGroup Condition="'$(GoTargetOS)' != 'darwin'">
     <Compile Remove="DarwinNativeTransitionTests.cs" />
+    <!-- The darwin syscall bracket's rows (docs/phase4/DESIGN-darwin-syscall-bracket.md) drive syscall's
+         GoSyscallnCall/GoRawSyscallnCall seams and the darwin keystones, which the darwin flavour alone declares. -->
+    <Compile Remove="DarwinSyscallBracketTests.cs" />
   </ItemGroup>
 
   <!-- S3's arm64 Stat_t mirror and its GoNativeStatLayoutProbe live in syscall/linux-arm64/, which only the
@@ -148,13 +196,30 @@
     <Compile Remove="LinuxArm64RuntimeSyscallFlavourTests.cs" />
   </ItemGroup>
 
+  <!-- internal/cpu's darwin/arm64 start-up (darwin-arm64/cpu_arm64_darwin_impl.cs) and its options probe, which only
+       the darwin/arm64 flavour compiles: the file's only (GOOS, GOARCH) pair. An unset $(GoTargetArch) is amd64. -->
+  <ItemGroup Condition="'$(GoTargetOS)' != 'darwin' or '$(GoTargetArch)' != 'arm64'">
+    <Compile Remove="DarwinArm64CpuStartupTests.cs" />
+  </ItemGroup>
+
+  <!-- D4's row: internal/cpu.ARM64 against Go's own reading on the same Mac, in each darwin flavour (osx-arm64 runs
+       darwin/arm64, osx-x64 runs darwin/amd64). Its helpers and their own arms (InternalCpuArm64Reading.cs) build on
+       every flavour. -->
+  <ItemGroup Condition="'$(GoTargetOS)' != 'darwin'">
+    <Compile Remove="DarwinCpuArm64AgainstGoTests.cs" />
+  </ItemGroup>
+
   <!-- The amd64 flavour's own surface, which an arm64 build does not have (S3 site 9: GolibTests at linux/arm64).
        - InternalCpuGodebugTests drives internal/cpu's amd64/ hand-owns (cpu_x86_impl.cs, cpu_arm64_process_impl.cs)
-         through their probes. The linux/arm64 flavour starts internal/cpu in linux-arm64/cpu_arm64_hwcap_impl.cs,
-         which has no probe yet.
+         through their probes. The arm64 flavours start internal/cpu elsewhere, each read by its own test file:
+         linux/arm64 in linux-arm64/cpu_arm64_hwcap_impl.cs (LinuxArm64CpuStartupTests), darwin/arm64 in
+         darwin-arm64/cpu_arm64_darwin_impl.cs (DarwinArm64CpuStartupTests).
        - LinuxAmd64NetpollFlavourTests names SYS_EPOLL_WAIT, which only amd64's table has; it is also linux-only. -->
   <ItemGroup Condition="'$(GoTargetArch)' == 'arm64'">
     <Compile Remove="InternalCpuGodebugTests.cs" />
+    <!-- internal/runtime/gc/scan's AVX-512 kernels (scan/amd64/scan_amd64_impl.cs, R's finding 5) exist only in the
+         amd64 flavours; an arm64 build has no ExpandAVX512, FilterNilAVX512, ScanSpanPackedAVX512 or CanAVX512. -->
+    <Compile Remove="ScanAvx512KernelTests.cs" />
   </ItemGroup>
   <ItemGroup Condition="'$(GoTargetOS)' != 'linux' or '$(GoTargetArch)' == 'arm64'">
     <Compile Remove="LinuxAmd64NetpollFlavourTests.cs" />
@@ -177,6 +242,8 @@
        assumed: `-getProperty:GoTargetOS` returns "" here. -->
   <ItemGroup Condition="'$(GoTargetOS)' != '' and '$(GoTargetOS)' != 'windows'">
     <Compile Remove="WindowsNetUserInfoTests.cs" />
+    <!-- C44: os.Args under the apphost and the dotnet muxer; syscall's windows GetCommandLine hand-own and os's split. -->
+    <Compile Remove="WindowsCommandLineTests.cs" />
     <!-- syscall's readNativeSockaddr lives in its windows/ folder. -->
     <Compile Remove="WindowsUnnamedUnixSockaddrTests.cs" />
 
@@ -204,6 +271,9 @@
 
     <!-- runtime's managed Windows usleep (and its GoUsleep seam) live in runtime's windows/ folder. -->
     <Compile Remove="RuntimeUsleepWindowsTests.cs" />
+
+    <!-- runtime's managed Windows getCPUCount lives in runtime's windows/ folder (os_windows_impl.cs). -->
+    <Compile Remove="RuntimeNumCPUWindowsTests.cs" />
 
     <!-- runtime's managed Windows sysAllocOS/sysFreeOS (and their seams) live in runtime's windows/ folder. -->
     <Compile Remove="RuntimeSysAllocWindowsTests.cs" />
@@ -267,6 +337,8 @@
     <Using Include="System.Int32" Alias="rune" />
 
     <ProjectReference Include="..\..\core\golib\golib.csproj" />
+    <!-- InlineArrayFamilyTests: the inline-array family, go.arrays.dll. -->
+    <ProjectReference Include="..\..\core\go.arrays\go.arrays.csproj" />
     <!-- NamedSliceLenCapAllocationTests: sort.IntSlice is a generator-emitted named slice type (the
          `type S []E` wrapper struct), the shape whose len/cap boxed through the ISlice overloads. -->
     <ProjectReference Include="..\..\core\sort\sort.csproj" />
@@ -278,6 +350,11 @@
          arm calls into, so the arm does not depend on sync continuing to reference it. -->
     <ProjectReference Include="..\..\core\internal\sync\internal.sync.csproj" />
 
+    <!-- PollSemaphoreTests: internal/poll's runtime_Semacquire and runtime_Semrelease (the fdMutex's
+         sleeping semaphore), reached by reflection. Already reachable transitively (os/exec, os,
+         internal/poll); the explicit reference names the project the arms call into. -->
+    <ProjectReference Include="..\..\core\internal\poll\internal.poll.csproj" />
+
     <!-- The ready-seam guards (GoroutineReadyTests) drive sync.Cond, whose notify list is one of the
          park sites the waker readies (sync/runtime_impl.cs), through its converted public surface. -->
     <ProjectReference Include="..\..\core\sync\sync.csproj" />
@@ -287,6 +364,12 @@
     <!-- The synctest fake-time guards (SyncTestFakeTimeTests) drive time's Now / Sleep / NewTimer /
          AfterFunc inside a bubble, through its converted public surface over time_impl.cs. -->
     <ProjectReference Include="..\..\core\time\time.csproj" />
+
+    <!-- ScanAvx512KernelTests: internal/runtime/gc/scan's three AVX-512 kernels (managed bodies in
+         amd64/scan_amd64_impl.cs) against the package's own reference implementations, and
+         CanAVX512() against the hardware (internal/cpu's BITALG read). -->
+    <ProjectReference Include="..\..\core\internal\runtime\gc\scan\internal.runtime.gc.scan.csproj" />
+    <ProjectReference Include="..\..\core\internal\runtime\gc\internal.runtime.gc.csproj" />
 
     <!-- The synctest pull guards (SyncTestPullsTests) call internal/synctest's converted surface
          (Run, Wait, Acquire, Bubble.Release, Bubble.Run) over its hand-owned companion. -->
@@ -372,6 +455,10 @@
     <!-- TestenvCPUProfilingBrokenTests: the hand-owned answer runtime/pprof's CPU tests consult. -->
     <ProjectReference Include="..\..\core\internal\testenv\internal.testenv.csproj" />
     <ProjectReference Include="..\..\core\os\exec\os.exec.csproj" />
+
+    <!-- PollPinDisplacementTests (cgo S6, DESIGN-cgo-phase3-marshaling 21.8): a real overlapped read through net's poller on
+         Windows, so the poll pin displacement is guarded by a run rather than a reading. -->
+    <ProjectReference Include="..\..\core\net\net.csproj" />
 
     <!-- MulUnbalancedDiscriminatorTests: the §5.4 discriminator drives math/big's nat.mul through
          Int.SetBits/Int.Mul. Same precedent as sha3 above — an MSTest tier binding a converted

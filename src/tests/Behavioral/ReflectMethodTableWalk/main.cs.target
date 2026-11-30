@@ -36,7 +36,7 @@ partial struct outer {
 internal static @string Beta(this outer _) { return "beta"; }
 internal static @string Alpha(this outer _) { return "alpha"; }
 
-internal static slice<@string> names(reflectꓸType t) {
+internal static slice<@string> names(reflect.Type t) {
     var @out = new slice<@string>(0, t.NumMethod());
     for (nint i = 0; i < t.NumMethod(); i++) {
         @out = append(@out, t.Method(i).Name);
@@ -44,7 +44,7 @@ internal static slice<@string> names(reflectꓸType t) {
     return @out;
 }
 
-internal static void Main() {
+internal static void main() {
     var c = Ꮡ(new counter());
     var pv = reflect.ValueOf(c.OrTypedNil());
     var pt = pv.Type();
@@ -68,12 +68,12 @@ internal static void Main() {
 
     var add = pv.Method(0);
     fmt.Println("Add kind:", add.Kind(), "in0:", add.Type().In(0).Kind());
-    fmt.Println("Add(5) =", add.Call(slice<reflectꓸValue>([reflect.ValueOf((nint)5)]))[0].Interface());
-    fmt.Println("Add(7) =", add.Call(slice<reflectꓸValue>([reflect.ValueOf((nint)7)]))[0].Interface());
+    fmt.Println("Add(5) =", add.Call(slice<reflect.Value>([reflect.ValueOf((nint)5)]))[0].Interface());
+    fmt.Println("Add(7) =", add.Call(slice<reflect.Value>([reflect.ValueOf((nint)7)]))[0].Interface());
     fmt.Println("receiver observed the writes:", c.n);
 
     var label = pv.MethodByName("Label");
-    fmt.Println("Label:", label.Call(slice<reflectꓸValue>([reflect.ValueOf("n")]))[0].Interface());
+    fmt.Println("Label:", label.Call(slice<reflect.Value>([reflect.ValueOf("n")]))[0].Interface());
     fmt.Println("Value:", pv.MethodByName("Value").Call(default)[0].Interface());
 
     var reset = pv.MethodByName("Reset");
@@ -87,7 +87,7 @@ internal static void Main() {
     var c2 = Ꮡ(new counter(n: 3));
     var (addM, _) = pt.MethodByName("Add");
     fmt.Println("unbound Func numIn:", addM.Type.NumIn(),
-        "call:", addM.Func.Call(slice<reflectꓸValue>([reflect.ValueOf(c2.OrTypedNil()), reflect.ValueOf((nint)4)]))[0].Interface());
+        "call:", addM.Func.Call(slice<reflect.Value>([reflect.ValueOf(c2.OrTypedNil()), reflect.ValueOf((nint)4)]))[0].Interface());
 
     fmt.Println("outer methods:", strings.Join(names(reflect.TypeOf(new outer())), ","));
     fmt.Println("outer Zeta:", reflect.ValueOf(new outer()).MethodByName("Zeta").Call(default)[0].Interface());

@@ -7,13 +7,13 @@ using go.os;
 
 partial class main_package {
 
-internal static void Main() {
+internal static void main() {
     fmt.Println("initially ignored:", signal.Ignored(Δos.Interrupt));
 
     signal.Ignore(Δos.Interrupt);
     fmt.Println("after Ignore:", signal.Ignored(Δos.Interrupt));
 
-    var c = new channel<osꓸSignal>(1);
+    var c = new channel<Δos.Signal>(1);
     signal.Notify(c.AsSendOnly(), Δos.Interrupt);
     fmt.Println("after Notify:", signal.Ignored(Δos.Interrupt));
 

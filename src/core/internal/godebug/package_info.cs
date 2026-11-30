@@ -14,6 +14,7 @@
 
 using go;
 using static go.@internal.godebug_package;
+using System.ComponentModel;
 
 // For encountered type alias declarations, e.g., `type Table = map[string]int`,
 // go2cs code converter will generate a `global using` statement for the alias in
@@ -89,3 +90,14 @@ public static partial class godebug_package
     [GoInit] internal static void initᴛᴛimportꓸsyncꓸatomic() => builtin.initPackage(typeof(go.sync.atomic_package));
     // </ImportInitializers>
 }
+
+// A Go method is an extension method on its receiver type. The methods of one type are
+// in a class of their own beside the package class, so that a method and a package-level
+// type, constant or variable can share a name as they do in Go. Each class is declared
+// below with the type it holds the methods of; its blocks are in the converted sources,
+// in Go's declaration order.
+
+// <MethodHolders>
+[GoMethodHost(typeof(godebug_package.Setting)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class godebugᴛSetting;
+[GoMethodHost(typeof(godebug_package.runtimeStderr)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class godebugᴛruntimeStderr;
+// </MethodHolders>

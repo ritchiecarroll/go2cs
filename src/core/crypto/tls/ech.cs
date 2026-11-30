@@ -47,7 +47,7 @@ partial struct echConfigErr {
 internal static ref readonly @string tlsMalformedECHConfigˢ => ref tlsMalformedECHConfigˢᵇ;
 private static readonly @string tlsMalformedECHConfigˢᵇ = "tls: malformed ECHConfig"u8;
 
-internal static @string Error(this ref echConfigErr e) {
+internal static @string Error⁔(/*this*/ ref echConfigErr e) {
     if (e.field == ""u8) {
         return tlsMalformedECHConfigˢ;
     }
@@ -82,16 +82,16 @@ internal static (bool skip, echConfig ec, error err) parseECHConfig(slice<byte> 
     if (!readUint16LengthPrefixed(Ꮡs, Ꮡec.ᏑPublicKey)) {
         return (false, new echConfig(), new echConfigErrжerror(Ꮡ(new echConfigErr("public_key"))));
     }
-    ref var ΔcipherSuites = ref heap<cryptobyte.String>(out var ᏑcipherSuites);
+    ref var cipherSuites = ref heap<cryptobyte.String>(out var ᏑcipherSuites);
     if (!s.ReadUint16LengthPrefixed(ᏑcipherSuites)) {
         return (false, new echConfig(), new echConfigErrжerror(Ꮡ(new echConfigErr("cipher_suites"))));
     }
-    while (!ΔcipherSuites.Empty()) {
+    while (!cipherSuites.Empty()) {
         ref var c = ref heap(new echCipher(), out var Ꮡc);
-        if (!ΔcipherSuites.ReadUint16(Ꮡc.ᏑKDFID)) {
+        if (!cipherSuites.ReadUint16(Ꮡc.ᏑKDFID)) {
             return (false, new echConfig(), new echConfigErrжerror(Ꮡ(new echConfigErr("cipher_suites kdf_id"))));
         }
-        if (!ΔcipherSuites.ReadUint16(Ꮡc.ᏑAEADID)) {
+        if (!cipherSuites.ReadUint16(Ꮡc.ᏑAEADID)) {
             return (false, new echConfig(), new echConfigErrжerror(Ꮡ(new echConfigErr("cipher_suites aead_id"))));
         }
         ec.SymmetricCipherSuite = append(ec.SymmetricCipherSuite, c);
@@ -152,7 +152,7 @@ internal static (slice<echConfig>, error) parseECHConfigList(slice<byte> data) {
     return (configs, default);
 }
 
-internal static (ж<echConfig>, hpkeꓸPublicKey, hpke.KDF, hpke.AEAD) pickECHConfig(slice<echConfig> list) {
+internal static (ж<echConfig>, hpke.PublicKey, hpke.KDF, hpke.AEAD) pickECHConfig(slice<echConfig> list) {
     foreach (var (_, vᴛ1) in range(list)) {
         ref var ec = ref heap(new echConfig(), out var Ꮡec);
         ec = vᴛ1;
@@ -275,7 +275,7 @@ internal static (slice<rawExtension>, error) extractRawExtensions(ref clientHell
         }
         rawExtensions = append(rawExtensionsᴷ, rawExtensions, new rawExtension(extension, extData));
     }
-    rawExtensions = move2heap(rawExtensionsᴷ, rawExtensions);
+    rawExtensions = builtin.move2heap(rawExtensionsᴷ, rawExtensions);
     return (rawExtensions, default);
 }
 
@@ -301,7 +301,7 @@ internal static (ж<clientHelloMsg>, error) decodeInnerClientHello(ж<clientHell
     ref var innerReader = ref heap<cryptobyte.String>((cryptobyte.String)encoded, out var ᏑinnerReader);
     ref var versionAndRandom = ref heap<slice<byte>>(out var ᏑversionAndRandom);
     ref var sessionID = ref heap<slice<byte>>(out var ᏑsessionID);
-    ref var ΔcipherSuites = ref heap<slice<byte>>(out var ᏑcipherSuites);
+    ref var cipherSuites = ref heap<slice<byte>>(out var ᏑcipherSuites);
     ref var compressionMethods = ref heap<slice<byte>>(out var ᏑcompressionMethods);
     ref var extensions = ref heap<cryptobyte.String>(out var Ꮡextensions);
     if (!innerReader.ReadBytes(ᏑversionAndRandom, 2 + 32) || !readUint8LengthPrefixed(ᏑinnerReader, ᏑsessionID) || len(sessionID) != 0 || !readUint16LengthPrefixed(ᏑinnerReader, ᏑcipherSuites) || !readUint8LengthPrefixed(ᏑinnerReader, ᏑcompressionMethods) || !innerReader.ReadUint16LengthPrefixed(Ꮡextensions)) {
@@ -325,19 +325,19 @@ internal static (ж<clientHelloMsg>, error) decodeInnerClientHello(ж<clientHell
     var recon = cryptobyte.NewBuilder(default);
     recon.AddUint8(typeClientHello);
     var rawOuterExtsʗ1 = rawOuterExts;
-    recon.AddUint24LengthPrefixed((ж<cryptobyte.Builder> reconΔ1) => {
+    recon.AddUint24LengthPrefixed([GoFunc("decodeInnerClientHello.func1")] (ж<cryptobyte.Builder> reconΔ1) => {
         reconΔ1.AddBytes(ᏑversionAndRandom.ValueSlot);
-        reconΔ1.AddUint8LengthPrefixed((ж<cryptobyte.Builder> reconΔ2) => {
+        reconΔ1.AddUint8LengthPrefixed([GoFunc("decodeInnerClientHello.func1.1")] (ж<cryptobyte.Builder> reconΔ2) => {
             reconΔ2.AddBytes(outer.Value.sessionId);
         });
-        reconΔ1.AddUint16LengthPrefixed((ж<cryptobyte.Builder> reconΔ3) => {
+        reconΔ1.AddUint16LengthPrefixed([GoFunc("decodeInnerClientHello.func1.2")] (ж<cryptobyte.Builder> reconΔ3) => {
             reconΔ3.AddBytes(ᏑcipherSuites.ValueSlot);
         });
-        reconΔ1.AddUint8LengthPrefixed((ж<cryptobyte.Builder> reconΔ4) => {
+        reconΔ1.AddUint8LengthPrefixed([GoFunc("decodeInnerClientHello.func1.3")] (ж<cryptobyte.Builder> reconΔ4) => {
             reconΔ4.AddBytes(ᏑcompressionMethods.ValueSlot);
         });
         var rawOuterExtsʗ2 = rawOuterExtsʗ1;
-        reconΔ1.AddUint16LengthPrefixed((ж<cryptobyte.Builder> reconΔ5) => {
+        reconΔ1.AddUint16LengthPrefixed([GoFunc("decodeInnerClientHello.func1.4")] (ж<cryptobyte.Builder> reconΔ5) => {
             bool outerExtensionsSeen = default;
             while (!Ꮡextensions.ValueSlot.Empty()) {
                 ref var extension = ref heap(new uint16(), out var Ꮡextension);
@@ -383,14 +383,14 @@ internal static (ж<clientHelloMsg>, error) decodeInnerClientHello(ж<clientHell
                         }
                         reconΔ5.AddUint16(rawOuterExtsʗ2[i].extType);
                         var rawOuterExtsʗ3 = rawOuterExtsʗ2;
-                        reconΔ5.AddUint16LengthPrefixed((ж<cryptobyte.Builder> reconΔ6) => {
+                        reconΔ5.AddUint16LengthPrefixed([GoFunc("decodeInnerClientHello.func1.4.1")] (ж<cryptobyte.Builder> reconΔ6) => {
                             reconΔ6.AddBytes(rawOuterExtsʗ3[i].data);
                         });
                         i++;
                     }
                 } else {
                     reconΔ5.AddUint16(extension);
-                    reconΔ5.AddUint16LengthPrefixed((ж<cryptobyte.Builder> reconΔ7) => {
+                    reconΔ5.AddUint16LengthPrefixed([GoFunc("decodeInnerClientHello.func1.4.2")] (ж<cryptobyte.Builder> reconΔ7) => {
                         reconΔ7.AddBytes(ᏑextData.ValueSlot);
                     });
                 }
@@ -452,11 +452,11 @@ internal static (slice<byte>, error) generateOuterECHExt(uint8 id, uint16 kdfID,
     b.AddUint16(aeadID);
     b.AddUint8(id);
     var encodedKeyʗ1 = encodedKey;
-    Ꮡb.AddUint16LengthPrefixed((ж<cryptobyte.Builder> bΔ1) => {
+    Ꮡb.AddUint16LengthPrefixed([GoFunc("generateOuterECHExt.func1")] (ж<cryptobyte.Builder> bΔ1) => {
         bΔ1.AddBytes(encodedKeyʗ1);
     });
     var payloadʗ1 = payload;
-    Ꮡb.AddUint16LengthPrefixed((ж<cryptobyte.Builder> bΔ2) => {
+    Ꮡb.AddUint16LengthPrefixed([GoFunc("generateOuterECHExt.func2")] (ж<cryptobyte.Builder> bΔ2) => {
         bΔ2.AddBytes(payloadʗ1);
     });
     return b.Bytes();
@@ -540,7 +540,7 @@ partial struct ECHRejectionError {
 internal static ref readonly @string tlsServerRejectedEchˢ => ref tlsServerRejectedEchˢᵇ;
 private static readonly @string tlsServerRejectedEchˢᵇ = "tls: server rejected ECH"u8;
 
-public static @string Error(this ref ECHRejectionError e) {
+internal static @string Error⁔(/*this*/ ref ECHRejectionError e) {
     return tlsServerRejectedEchˢ;
 }
 
@@ -603,10 +603,12 @@ internal static (echExtType echType, echCipher cs, uint8 configID, slice<byte> e
 
     // NOTE: clone encap and payload so that mutating them does not mutate the
     // raw extension bytes.
-    return (echType, cs, configID, bytes.Clone(encap), bytes.Clone(payload), default);
+    var evalᴛ1 = bytes.Clone(encap);
+    var evalᴛ2 = bytes.Clone(payload);
+    return (echType, cs, configID, evalᴛ1, evalᴛ2, default);
 }
 
-internal static (ж<clientHelloMsg>, ж<echServerContext>, error) processECHClientHello(this ж<Conn> Ꮡc, ж<clientHelloMsg> Ꮡouter, slice<EncryptedClientHelloKey> echKeys) {
+internal static (ж<clientHelloMsg>, ж<echServerContext>, error) processECHClientHello⁔(/*this*/ ж<Conn> Ꮡc, ж<clientHelloMsg> Ꮡouter, slice<EncryptedClientHelloKey> echKeys) {
     ref var c = ref Ꮡc.DerefOrNull();
     ref var outer = ref Ꮡouter.DerefOrNull();
 
@@ -701,7 +703,7 @@ internal static (slice<byte>, error) buildRetryConfigList(slice<EncryptedClientH
     bool atLeastOneRetryConfig = default;
     ref var retryBuilder = ref heap(new cryptobyte.Builder(), out var ᏑretryBuilder);
     var keysʗ1 = keys;
-    ᏑretryBuilder.AddUint16LengthPrefixed((ж<cryptobyte.Builder> b) => {
+    ᏑretryBuilder.AddUint16LengthPrefixed([GoFunc("buildRetryConfigList.func1")] (ж<cryptobyte.Builder> b) => {
         foreach (var (_, c) in range(keysʗ1)) {
             if (!c.SendAsRetry) {
                 continue;

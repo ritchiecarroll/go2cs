@@ -13,7 +13,7 @@ internal static slice<@string> wellKnown = [
     "S-1-0-0"
 ];
 
-internal static void Main() {
+internal static void main() {
     foreach (var (_, s) in range(wellKnown)) {
         var (sid, err) = syscall.StringToSid(s);
         if (err != nil) {
@@ -59,7 +59,7 @@ internal static void Main() {
             nint n = 0;
             var first = (uint16)0;
             while (n < 256) {
-                var c = ~(ж<uint16>)(uintptr)(@unsafe.Add(@unsafe.Pointer.FromPinnedBox(name), 2 * n));
+                var c = ~@unsafe.Pointer.To<uint16>(@unsafe.Add(@unsafe.Pointer.FromPinnedBox(name), 2 * n));
                 if (c == 0) {
                     break;
                 }

@@ -24,50 +24,50 @@ partial struct P384Element {
 internal static UntypedInt p384ElementLen => 48;
 
 // One sets e = 1, and returns e.
-public static ж<P384Element> One(this ж<P384Element> Ꮡe) {
+internal static ж<P384Element> One⁔(/*this*/ ж<P384Element> Ꮡe) {
     ref var e = ref Ꮡe.DerefOrNull();
 
-    p384SetOne(ref nonnil(ref e).x);
+    p384SetOne(ref builtin.nonnil(ref e).x);
     return Ꮡe;
 }
 
 // Equal returns 1 if e == t, and zero otherwise.
-public static nint Equal(this ж<P384Element> Ꮡe, ж<P384Element> t) {
+internal static nint Equal⁔(/*this*/ ж<P384Element> Ꮡe, ж<P384Element> t) {
     var eBytes = Ꮡe.Bytes();
     var tBytes = t.Bytes();
     return subtle.ConstantTimeCompare(eBytes, tBytes);
 }
 
 // IsZero returns 1 if e == 0, and zero otherwise.
-public static nint IsZero(this ж<P384Element> Ꮡe) {
+internal static nint IsZero⁔(/*this*/ ж<P384Element> Ꮡe) {
     var zero = new slice<byte>(p384ElementLen);
     var eBytes = Ꮡe.Bytes();
     return subtle.ConstantTimeCompare(eBytes, zero);
 }
 
 // Set sets e = t, and returns e.
-public static ж<P384Element> Set(this ж<P384Element> Ꮡe, ж<P384Element> Ꮡt) {
+internal static ж<P384Element> Set⁔(/*this*/ ж<P384Element> Ꮡe, ж<P384Element> Ꮡt) {
     ref var e = ref Ꮡe.DerefOrNull();
     ref var t = ref Ꮡt.DerefOrNull();
 
-    e.x = t.x.Clone();
+    e.x.Assign(t.x);
     return Ꮡe;
 }
 
 // Bytes returns the 48-byte big-endian encoding of e.
-public static slice<byte> Bytes(this ж<P384Element> Ꮡe) {
+internal static slice<byte> Bytes⁔(/*this*/ ж<P384Element> Ꮡe) {
     // This function is outlined to make the allocations inline in the caller
     // rather than happen on the heap.
     ref var @out = ref heap(new array<byte>(48), out var Ꮡout);
     return Ꮡe.bytes(Ꮡout);
 }
 
-internal static slice<byte> bytes(this ж<P384Element> Ꮡe, /*[48]*/ ж<array<byte>> Ꮡout) {
+internal static slice<byte> bytes⁔(/*this*/ ж<P384Element> Ꮡe, /*[48]*/ ж<array<byte>> Ꮡout) {
     ref var e = ref Ꮡe.DerefOrNull();
     ref var @out = ref Ꮡout.DerefOrNull();
 
     p384NonMontgomeryDomainFieldElement tmp = default;
-    p384FromMontgomery(ref tmp, ref nonnil(ref e).x);
+    p384FromMontgomery(ref tmp, ref builtin.nonnil(ref e).x);
     var ᴛ1 = tmp.Value;
     p384ToBytes(ref (Ꮡout).DerefOrNull(), ref ᴛ1);
     p384InvertEndianness(@out[..]);
@@ -81,7 +81,7 @@ private static readonly @string invalidP384Elementˢᵇ = "invalid P384Element e
 // SetBytes sets e = v, where v is a big-endian 48-byte encoding, and returns e.
 // If v is not 48 bytes or it encodes a value higher than 2^384 - 2^128 - 2^96 + 2^32 - 1,
 // SetBytes returns nil and an error, and e is unchanged.
-public static (ж<P384Element>, error) SetBytes(this ж<P384Element> Ꮡe, slice<byte> v) {
+internal static (ж<P384Element>, error) SetBytes⁔(/*this*/ ж<P384Element> Ꮡe, slice<byte> v) {
     ref var e = ref Ꮡe.DerefOrNull();
 
     if (len(v) != p384ElementLen) {
@@ -102,60 +102,60 @@ public static (ж<P384Element>, error) SetBytes(this ж<P384Element> Ꮡe, slice
     p384NonMontgomeryDomainFieldElement tmp = default;
     var ᴛ2 = tmp.Value;
     p384FromBytes(ref ᴛ2, ref @in);
-    p384ToMontgomery(ref nonnil(ref e).x, ref tmp);
+    p384ToMontgomery(ref builtin.nonnil(ref e).x, ref tmp);
     return (Ꮡe, default);
 }
 
 // Add sets e = t1 + t2, and returns e.
-public static ж<P384Element> Add(this ж<P384Element> Ꮡe, ж<P384Element> Ꮡt1, ж<P384Element> Ꮡt2) {
+internal static ж<P384Element> Add⁔(/*this*/ ж<P384Element> Ꮡe, ж<P384Element> Ꮡt1, ж<P384Element> Ꮡt2) {
     ref var e = ref Ꮡe.DerefOrNull();
     ref var t1 = ref Ꮡt1.DerefOrNull();
     ref var t2 = ref Ꮡt2.DerefOrNull();
 
-    p384Add(ref nonnil(ref e).x, ref nonnil(ref t1).x, ref nonnil(ref t2).x);
+    p384Add(ref builtin.nonnil(ref e).x, ref builtin.nonnil(ref t1).x, ref builtin.nonnil(ref t2).x);
     return Ꮡe;
 }
 
 // Sub sets e = t1 - t2, and returns e.
-public static ж<P384Element> Sub(this ж<P384Element> Ꮡe, ж<P384Element> Ꮡt1, ж<P384Element> Ꮡt2) {
+internal static ж<P384Element> Sub⁔(/*this*/ ж<P384Element> Ꮡe, ж<P384Element> Ꮡt1, ж<P384Element> Ꮡt2) {
     ref var e = ref Ꮡe.DerefOrNull();
     ref var t1 = ref Ꮡt1.DerefOrNull();
     ref var t2 = ref Ꮡt2.DerefOrNull();
 
-    p384Sub(ref nonnil(ref e).x, ref nonnil(ref t1).x, ref nonnil(ref t2).x);
+    p384Sub(ref builtin.nonnil(ref e).x, ref builtin.nonnil(ref t1).x, ref builtin.nonnil(ref t2).x);
     return Ꮡe;
 }
 
 // Mul sets e = t1 * t2, and returns e.
-public static ж<P384Element> Mul(this ж<P384Element> Ꮡe, ж<P384Element> Ꮡt1, ж<P384Element> Ꮡt2) {
+internal static ж<P384Element> Mul⁔(/*this*/ ж<P384Element> Ꮡe, ж<P384Element> Ꮡt1, ж<P384Element> Ꮡt2) {
     ref var e = ref Ꮡe.DerefOrNull();
     ref var t1 = ref Ꮡt1.DerefOrNull();
     ref var t2 = ref Ꮡt2.DerefOrNull();
 
-    p384Mul(ref nonnil(ref e).x, ref nonnil(ref t1).x, ref nonnil(ref t2).x);
+    p384Mul(ref builtin.nonnil(ref e).x, ref builtin.nonnil(ref t1).x, ref builtin.nonnil(ref t2).x);
     return Ꮡe;
 }
 
 // Square sets e = t * t, and returns e.
-public static ж<P384Element> Square(this ж<P384Element> Ꮡe, ж<P384Element> Ꮡt) {
+internal static ж<P384Element> Square⁔(/*this*/ ж<P384Element> Ꮡe, ж<P384Element> Ꮡt) {
     ref var e = ref Ꮡe.DerefOrNull();
     ref var t = ref Ꮡt.DerefOrNull();
 
-    p384Square(ref nonnil(ref e).x, ref nonnil(ref t).x);
+    p384Square(ref builtin.nonnil(ref e).x, ref builtin.nonnil(ref t).x);
     return Ꮡe;
 }
 
 // Select sets v to a if cond == 1, and to b if cond == 0.
-public static ж<P384Element> Select(this ж<P384Element> Ꮡv, ж<P384Element> Ꮡa, ж<P384Element> Ꮡb, nint cond) {
+internal static ж<P384Element> Select⁔(/*this*/ ж<P384Element> Ꮡv, ж<P384Element> Ꮡa, ж<P384Element> Ꮡb, nint cond) {
     ref var v = ref Ꮡv.DerefOrNull();
     ref var a = ref Ꮡa.DerefOrNull();
     ref var b = ref Ꮡb.DerefOrNull();
 
-    var ᴛ3 = nonnil(ref v).x.Value;
+    var ᴛ3 = builtin.nonnil(ref v).x.Value;
 
-    var ᴛ4 = nonnil(ref b).x.Value;
+    var ᴛ4 = builtin.nonnil(ref b).x.Value;
 
-    var ᴛ5 = nonnil(ref a).x.Value;
+    var ᴛ5 = builtin.nonnil(ref a).x.Value;
     p384Selectznz(ref ᴛ3, (p384Uint1)(uint64)cond,
         ref ᴛ4, ref ᴛ5);
     return Ꮡv;

@@ -40,7 +40,7 @@ using ast = global::go.go.ast_package;
 using constant = global::go.go.constant_package;
 using token = global::go.go.token_package;
 using static global::go.@internal.types.errors_package;
-/* blank import: unsafe_package (side effects only; no using emitted — a `using _` alias hijacks C# discards) */ // for linkname
+/* import _ "unsafe" (nothing to initialize) */ // for linkname
 using errors = global::go.@internal.types.errors_package;
 using global::go.go;
 
@@ -50,9 +50,9 @@ partial class types_package {
 // A "soft" error is an error that still permits a valid interpretation of a
 // package (such as "unused variable"); "hard" errors may lead to unpredictable
 // behavior if ignored.
-partial struct ΔError {
+partial struct Error {
     public ж<token.FileSet> Fset; // file set for interpretation of Pos
-    public tokenꓸPos Pos;         // error position
+    public token.Pos Pos;         // error position
     public @string Msg;           // error message
     public bool Soft;             // if set, error is "soft"
     // go116code is a future API, unexported as the set of error codes is large
@@ -61,13 +61,13 @@ partial struct ΔError {
     // errorcodes_test.go), but beware that there is no guarantee of future
     // compatibility.
     internal errors.Code go116code;
-    internal tokenꓸPos go116start;
-    internal tokenꓸPos go116end;
+    internal token.Pos go116start;
+    internal token.Pos go116end;
 }
 
 // Error returns an error string formatted as follows:
 // filename:line:column: message
-public static @string Error(this ΔError err) {
+internal static @string Error⁔(/*this*/ Error err) {
     return fmt.Sprintf("%s: %s"u8, err.Fset.Position(err.Pos), err.Msg);
 }
 
@@ -77,8 +77,8 @@ partial struct ArgumentError {
     public error Err;
 }
 
-public static @string Error(this ref ArgumentError e) { return e.Err.Error(); }
-public static error Unwrap(this ref ArgumentError e) { return e.Err; }
+internal static @string Error⁔(/*this*/ ref ArgumentError e) { return e.Err.Error(); }
+internal static error Unwrap⁔(/*this*/ ref ArgumentError e) { return e.Err; }
 
 // An Importer resolves import paths to Packages.
 //
@@ -201,7 +201,7 @@ public static void srcimporter_setUsesCgo(ж<Config> Ꮡconf) {
 // Only the information for which a map is provided is collected.
 // If the package has type errors, the collected information may
 // be incomplete.
-partial struct ΔInfo {
+partial struct Info {
     // Types maps expressions to their types, and for constant
     // expressions, also their values. Invalid expressions are
     // omitted.
@@ -306,7 +306,7 @@ partial struct ΔInfo {
     //     *ast.ForStmt
     //     *ast.RangeStmt
     //
-    public map<ast.Node, ж<ΔScope>> Scopes;
+    public map<ast.Node, ж<Scope>> Scopes;
     // InitOrder is the list of package-level initializers in the order in which
     // they must be executed. Initializers referring to variables related by an
     // initialization dependency appear in topological order, the others appear
@@ -321,13 +321,13 @@ partial struct ΔInfo {
     public map<ж<ast.File>, @string> FileVersions;
 }
 
-internal static bool recordTypes(this ref ΔInfo info) {
+internal static bool recordTypes⁔(/*this*/ ref Info info) {
     return info.Types != nil;
 }
 
 // TypeOf returns the type of expression e, or nil if not found.
 // Precondition: the Types, Uses and Defs maps are populated.
-public static ΔType TypeOf(this ref ΔInfo info, ast.Expr e) {
+internal static Type TypeOf⁔(/*this*/ ref Info info, ast.Expr e) {
     var (t, ok) = info.Types[e, ꟷ]; if (ok) {
         return t.Type;
     }
@@ -346,7 +346,7 @@ public static ΔType TypeOf(this ref ΔInfo info, ast.Expr e) {
 // it defines, not the type (*[TypeName]) it uses.
 //
 // Precondition: the Uses and Defs maps are populated.
-public static Object ObjectOf(this ref ΔInfo info, ж<ast.Ident> id) {
+internal static Object ObjectOf⁔(/*this*/ ref Info info, ж<ast.Ident> id) {
     var obj = info.Defs[id]; if (obj != nil) {
         return obj;
     }
@@ -359,7 +359,7 @@ public static Object ObjectOf(this ref ΔInfo info, ж<ast.Ident> id) {
 // For dot-imports, the package name is ".".
 //
 // Precondition: the Defs and Implicts maps are populated.
-public static ж<PkgName> PkgNameOf(this ref ΔInfo info, ж<ast.ImportSpec> Ꮡimp) {
+internal static ж<PkgName> PkgNameOf⁔(/*this*/ ref Info info, ж<ast.ImportSpec> Ꮡimp) {
     ref var imp = ref Ꮡimp.DerefOrNull();
 
     Object obj = default;
@@ -376,31 +376,31 @@ public static ж<PkgName> PkgNameOf(this ref ΔInfo info, ж<ast.ImportSpec> Ꮡ
 // of the corresponding expression.
 partial struct TypeAndValue {
     internal operandMode mode;
-    public ΔType Type;
+    public Type Type;
     public constant.Value Value;
 }
 
 // IsVoid reports whether the corresponding expression
 // is a function call without results.
-public static bool IsVoid(this TypeAndValue tv) {
+internal static bool IsVoid⁔(/*this*/ TypeAndValue tv) {
     return tv.mode == novalue;
 }
 
 // IsType reports whether the corresponding expression specifies a type.
-public static bool IsType(this TypeAndValue tv) {
+internal static bool IsType⁔(/*this*/ TypeAndValue tv) {
     return tv.mode == typexpr;
 }
 
 // IsBuiltin reports whether the corresponding expression denotes
 // a (possibly parenthesized) built-in function.
-public static bool IsBuiltin(this TypeAndValue tv) {
-    return tv.mode == Δbuiltinᴛ;
+internal static bool IsBuiltin⁔(/*this*/ TypeAndValue tv) {
+    return tv.mode == Δbuiltin;
 }
 
 // IsValue reports whether the corresponding expression is a value.
 // Builtins are not considered values. Constant values have a non-
 // nil Value.
-public static bool IsValue(this TypeAndValue tv) {
+internal static bool IsValue⁔(/*this*/ TypeAndValue tv) {
     switch (tv.mode) {
     case var ᴛ when ᴛ == constant_ || ᴛ == variable || ᴛ == mapindex || ᴛ == value || ᴛ == commaok || ᴛ == commaerr: {
         return true;
@@ -410,25 +410,25 @@ public static bool IsValue(this TypeAndValue tv) {
 
 // IsNil reports whether the corresponding expression denotes the
 // predeclared value nil.
-public static bool IsNil(this TypeAndValue tv) {
+internal static bool IsNil⁔(/*this*/ TypeAndValue tv) {
     return tv.mode == value && AreEqual(tv.Type, Typ[UntypedNil]);
 }
 
 // Addressable reports whether the corresponding expression
 // is addressable (https://golang.org/ref/spec#Address_operators).
-public static bool Addressable(this TypeAndValue tv) {
+internal static bool Addressable⁔(/*this*/ TypeAndValue tv) {
     return tv.mode == variable;
 }
 
 // Assignable reports whether the corresponding expression
 // is assignable to (provided a value of the right type).
-public static bool Assignable(this TypeAndValue tv) {
+internal static bool Assignable⁔(/*this*/ TypeAndValue tv) {
     return tv.mode == variable || tv.mode == mapindex;
 }
 
 // HasOk reports whether the corresponding expression may be
 // used on the rhs of a comma-ok assignment.
-public static bool HasOk(this TypeAndValue tv) {
+internal static bool HasOk⁔(/*this*/ TypeAndValue tv) {
     return tv.mode == commaok || tv.mode == mapindex;
 }
 
@@ -438,7 +438,7 @@ public static bool HasOk(this TypeAndValue tv) {
 // *Signature.
 partial struct Instance {
     public ж<TypeList> TypeArgs;
-    public ΔType Type;
+    public Type Type;
 }
 
 // An Initializer describes a package-level variable, or a list of variables in case
@@ -449,7 +449,7 @@ partial struct Initializer {
     public ast.Expr Rhs;
 }
 
-public static @string String(this ref Initializer init) {
+internal static @string String⁔(/*this*/ ref Initializer init) {
     ref var buf = ref heap(new bytes.Buffer(), out var Ꮡbuf);
     foreach (var (i, lhs) in range(init.Lhs)) {
         if (i > 0) {
@@ -473,7 +473,7 @@ public static @string String(this ref Initializer init) {
 // The package is specified by a list of *ast.Files and corresponding
 // file set, and the package path the package is identified with.
 // The clean path must not be empty or dot (".").
-public static (ж<Package>, error) Check(this ж<Config> Ꮡconf, @string path, ж<token.FileSet> fset, slice<ж<ast.File>> files, ж<ΔInfo> info) {
+internal static (ж<Package>, error) Check⁔(/*this*/ ж<Config> Ꮡconf, @string path, ж<token.FileSet> fset, slice<ж<ast.File>> files, ж<Info> info) {
     var pkg = NewPackage(path, ""u8);
     return (pkg, NewChecker(Ꮡconf, fset, pkg, info).Files(files));
 }

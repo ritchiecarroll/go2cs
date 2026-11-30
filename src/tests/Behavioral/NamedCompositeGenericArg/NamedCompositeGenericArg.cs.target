@@ -8,7 +8,7 @@ partial class main_package {
 partial struct Names /*map[nint, @string]*/;
 partial struct Scores /*[]float64*/;
 partial struct Feed /*chan nint*/;
-// type Pred is a methodless func type — rendered inline as its base delegate
+public delegate bool Pred(nint _);
 partial struct Grid /*[2]nint*/;
 
 internal static T first<T>(/*[2]*/ array<T> a) {
@@ -29,7 +29,7 @@ internal static slice<nint> keys<V>(map<nint, V> m) {
 internal static E total<E>(slice<E> s)
     where E : /* int | float64 */ IAdditionOperators<E, E, E>, ISubtractionOperators<E, E, E>, IMultiplyOperators<E, E, E>, IDivisionOperators<E, E, E>, IIncrementOperators<E>, IDecrementOperators<E>, IUnaryNegationOperators<E, E>, IEqualityOperators<E, E, bool>, IComparisonOperators<E, E, bool>, new()
 {
-    E t = GoZero<E>();
+    E t = builtin.GoZero<E>();
     foreach (var (_, v) in range(s)) {
         t += v;
     }
@@ -55,7 +55,7 @@ internal static nint count<T>(slice<T> items, Func<T, bool> p) {
     return n;
 }
 
-internal static void Main() {
+internal static void main() {
     var names = new Names(new map<nint, @string>{[2] = "b", [1] = "a"});
     fmt.Println("named map:", keys<@string>(names));
 
@@ -66,8 +66,8 @@ internal static void Main() {
     feed.ᐸꟷ(7);
     fmt.Println("named chan:", drain<nint>(feed));
 
-    Func<nint, bool> even = (nint v) => v % 2 == 0;
-    fmt.Println("named func:", count(slice<nint>([1, 2, 4]), even));
+    Pred even = [GoFunc("main.func1")] (nint v) => v % 2 == 0;
+    fmt.Println("named func:", count(slice<nint>([1, 2, 4]), builtin.NilSafeDelegateConversion<Func<nint, bool>, Pred>(even)));
 
     var grid = new Grid(new nint[]{4, 5}.array());
     fmt.Println("named array:", first<nint>(grid));

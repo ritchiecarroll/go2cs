@@ -8,7 +8,7 @@ using path;
 
 partial class main_package {
 
-internal static partial void Main() {
+internal static partial void main() {
     GoFrame ᒐ = default;
     try {
         var (dir, err) = os.MkdirTemp("", "abstractaddr");
@@ -31,7 +31,7 @@ internal static partial void Main() {
         var lnʗ1 = ln;
         defer(() => lnʗ1.Close(), ref ᒐ);
         var lnʗ2 = ln;
-        goǃ(() => {
+        goǃ([GoFunc("main.func1")] () => {
             var (cΔ1, e) = lnʗ2.Accept(); if (e == nil) {
                 cΔ1.Close();
             }

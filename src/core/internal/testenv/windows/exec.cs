@@ -16,7 +16,7 @@ using testing = testing_package;
 using time = time_package;
 using go;
 using go.os;
-using ꓸꓸꓸstring = Span<@string>;
+using ꓸꓸꓸstring = variadic<@string>;
 
 partial class testenv_package {
 
@@ -47,7 +47,7 @@ public static void MustHaveExec(testing.TB t) {
 }
 
 internal static Func<error> tryExec;
-internal static void initᴛtryExec() { tryExec = sync.OnceValue(error () => {
+internal static void initᴛtryExec() { tryExec = sync.OnceValue([GoFunc("init.func2")] error () => {
     var exprᴛ1 = Δruntime.GOOS;
     switch (ᐧ) {
     case {} when exprᴛ1 == "wasip1"u8 || exprᴛ1 == "js"u8 || exprᴛ1 == "ios"u8: {
@@ -103,7 +103,7 @@ public static @string Executable(testing.TB t) {
     return exe;
 }
 
-internal static Func<(@string, error)> exePath = sync.OnceValues((@string, error) () => os.Executable());
+internal static Func<(@string, error)> exePath = sync.OnceValues([GoFunc("init.func1")] (@string, error) () => os.Executable());
 
 internal static readonly ж<sync.Map> ᏑexecPaths = new StaticBox<sync.Map>(default(sync.Map));
 internal static ref sync.Map execPaths => ref ((StaticBox<sync.Map>)ᏑexecPaths).ValueSlot; // path -> error
@@ -177,12 +177,12 @@ internal partial interface CommandContext_type /*dyn*/ :
 //   - fails the test if the command does not complete before the test's deadline, and
 //   - sets a Cleanup function that verifies that the test did not leak a subprocess.
 public static ж<exec.Cmd> CommandContext(testing.TB t, context.Context ctx, @string name, params ꓸꓸꓸstring argsʗp) {
-    var args = argsʗp.sslice();
+    var args = argsʗp;
 
     t.Helper();
     MustHaveExec(t);
 
-    Action cancelCtx = default;
+    context.CancelFunc cancelCtx = default;
     time.Duration gracePeriod = default; // unlimited unless the test has a deadline (to allow for interactive debugging)
 
     var (tΔ1, ok) = t._<CommandContext_type>(ᐧ); if (ok) {
@@ -228,7 +228,7 @@ public static ж<exec.Cmd> CommandContext(testing.TB t, context.Context ctx, @st
     var cmd = exec.CommandContext(ctx, name, args.ꓸꓸꓸ);
     var cancelCtxʗ1 = cancelCtx;
     var cmdʗ1 = cmd;
-    cmd.Cancel = () => {
+    cmd.Cancel = [GoFunc("CommandContext.func1")] () => {
         if (cancelCtxʗ1 != nil && AreEqual(ctx.Err(), context.DeadlineExceeded)) {
             // The command timed out due to running too close to the test's deadline.
             // There is no way the test did that intentionally — it's too close to the
@@ -241,7 +241,8 @@ public static ж<exec.Cmd> CommandContext(testing.TB t, context.Context ctx, @st
             // apparently not due to an explicit test deadline that we added.
             // Log that information in case it is useful for diagnosing a failure,
             // but don't actually fail the test because of it.
-            t.Logf("%v: terminating command: %v", ctx.Err(), cmdʗ1.OrTypedNil());
+            var evalᴛ1 = ctx.Err();
+            t.Logf("%v: terminating command: %v", evalᴛ1, cmdʗ1.OrTypedNil());
         }
         return cmdʗ1.Process.Signal(Sigquit);
     };
@@ -249,7 +250,7 @@ public static ж<exec.Cmd> CommandContext(testing.TB t, context.Context ctx, @st
 
     var cancelCtxʗ2 = cancelCtx;
     var cmdʗ2 = cmd;
-    t.Cleanup(() => {
+    t.Cleanup([GoFunc("CommandContext.func2")] () => {
         if (cancelCtxʗ2 != nil) {
             cancelCtxʗ2();
         }
@@ -264,7 +265,7 @@ public static ж<exec.Cmd> CommandContext(testing.TB t, context.Context ctx, @st
 // Command is like exec.Command, but applies the same changes as
 // testenv.CommandContext (with a default Context).
 public static partial ж<exec.Cmd> Command(testing.TB t, @string name, params ꓸꓸꓸstring argsʗp) {
-    var args = argsʗp.sslice();
+    var args = argsʗp;
 
     t.Helper();
     return CommandContext(t, context.Background(), name, args.ꓸꓸꓸ);

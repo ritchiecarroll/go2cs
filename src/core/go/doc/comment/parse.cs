@@ -34,10 +34,10 @@ partial interface Block {
 
 // A Heading is a doc comment heading.
 partial struct Heading {
-    public slice<ΔText> Text; // the heading text
+    public slice<Text> Text; // the heading text
 }
 
-internal static void block(this ref Heading _) { }
+internal static void block⁔(/*this*/ ref Heading _) { }
 
 // A List is a numbered or bullet list.
 // Lists are always non-empty: len(Items) > 0.
@@ -64,7 +64,7 @@ partial struct List {
     public bool ForceBlankBetween;
 }
 
-internal static void block(this ref List _) { }
+internal static void block⁔(/*this*/ ref List _) { }
 
 // BlankBefore reports whether a reformatting of the comment
 // should include a blank line before the list.
@@ -73,7 +73,7 @@ internal static void block(this ref List _) { }
 // (meaning at least one item has multiple paragraphs)
 // then the list itself must be preceded by a blank line.
 // A preceding blank line can be forced by setting [List].ForceBlankBefore.
-public static bool BlankBefore(this ref List l) {
+internal static bool BlankBefore⁔(/*this*/ ref List l) {
     return l.ForceBlankBefore || l.BlankBetween();
 }
 
@@ -83,7 +83,7 @@ public static bool BlankBefore(this ref List l) {
 // (meaning at least one item has multiple paragraphs)
 // then list items must themselves be separated by blank lines.
 // Blank line separators can be forced by setting [List].ForceBlankBetween.
-public static bool BlankBetween(this ref List l) {
+internal static bool BlankBetween⁔(/*this*/ ref List l) {
     if (l.ForceBlankBetween) {
         return true;
     }
@@ -112,10 +112,10 @@ partial struct ListItem {
 
 // A Paragraph is a paragraph of text.
 partial struct Paragraph {
-    public slice<ΔText> Text;
+    public slice<Text> Text;
 }
 
-internal static void block(this ref Paragraph _) { }
+internal static void block⁔(/*this*/ ref Paragraph _) { }
 
 // A Code is a preformatted code block.
 partial struct Code {
@@ -125,36 +125,36 @@ partial struct Code {
     public @string Text;
 }
 
-internal static void block(this ref Code _) { }
+internal static void block⁔(/*this*/ ref Code _) { }
 
 // A Text is text-level content in a doc comment,
 // one of [Plain], [Italic], [*Link], or [*DocLink].
-partial interface ΔText {
+partial interface Text {
     void text();
 }
 
 // A Plain is a string rendered as plain text (not italicized).
 partial struct Plain /*@string*/;
 
-internal static void text(this Plain _) { }
+internal static void text⁔(/*this*/ Plain _) { }
 
 // An Italic is a string rendered as italicized text.
 partial struct Italic /*@string*/;
 
-internal static void text(this Italic _) { }
+internal static void text⁔(/*this*/ Italic _) { }
 
 // A Link is a link to a specific URL.
 partial struct Link {
-    public bool Auto;         // is this an automatic (implicit) link of a literal URL?
-    public slice<ΔText> Text; // text of link
-    public @string URL;       // target URL of link
+    public bool Auto;        // is this an automatic (implicit) link of a literal URL?
+    public slice<Text> Text; // text of link
+    public @string URL;      // target URL of link
 }
 
-internal static void text(this ref Link _) { }
+internal static void text⁔(/*this*/ ref Link _) { }
 
 // A DocLink is a link to documentation for a Go package or symbol.
 partial struct DocLink {
-    public slice<ΔText> Text; // text of link
+    public slice<Text> Text; // text of link
     // ImportPath, Recv, and Name identify the Go package or symbol
     // that is the link target. The potential combinations of
     // non-empty fields are:
@@ -168,7 +168,7 @@ partial struct DocLink {
     public @string Name;       // const, func, type, var, or method name
 }
 
-internal static void text(this ref DocLink _) { }
+internal static void text⁔(/*this*/ ref DocLink _) { }
 
 // A Parser is a doc comment parser.
 // The fields in the struct can be filled in before calling [Parser.Parse]
@@ -236,7 +236,7 @@ partial struct parseDoc {
 // like "math" are full import paths but don't contain slashes. We let d.LookupPackage have
 // the first chance to resolve it, in case there's a different package imported as math,
 // and otherwise we refer to a built-in list of single-element standard library package names.
-internal static (@string importPath, bool ok) lookupPkg(this ref parseDoc d, @string pkg) {
+internal static (@string importPath, bool ok) lookupPkg⁔(/*this*/ ref parseDoc d, @string pkg) {
     if (strings.Contains(pkg, "/")) { // assume a full import path
         if (validImportPath(pkg)) {
             return (pkg, true);
@@ -274,7 +274,7 @@ public static (@string importPath, bool ok) DefaultLookupPackage(@string name) {
 
 // Parse parses the doc comment text and returns the *[Doc] form.
 // Comment markers (/* // and */) in the text must have already been removed.
-public static ж<Doc> Parse(this ж<Parser> Ꮡp, @string text) {
+internal static ж<Doc> Parse⁔(/*this*/ ж<Parser> Ꮡp, @string text) {
     ref var p = ref Ꮡp.DerefOrNull();
 
     var lines = unindent(strings.Split(text, "\n"));
@@ -283,7 +283,7 @@ public static ж<Doc> Parse(this ж<Parser> Ꮡp, @string text) {
         Doc: @new<Doc>(),
         links: new map<@string, ж<LinkDef>>(),
         lines: lines,
-        lookupSym: (@string recv, @string name) => false
+        lookupSym: [GoFunc("(*Parser).Parse.func1")] (@string recv, @string name) => false
     ));
     if (p.LookupSym != nil) {
         d.lookupSym = p.LookupSym;
@@ -503,7 +503,7 @@ continue_Spans:;
     }
 break_Spans:;
 
-    spans = move2heap(spansᴷ, spans);
+    spans = builtin.move2heap(spansᴷ, spans);
     return spans;
 }
 
@@ -631,8 +631,8 @@ internal static bool isOldHeading(@string line, slice<@string> all, nint off) {
 }
 
 // oldHeading returns the *Heading for the given old-style section heading line.
-internal static Block oldHeading(this ref parseDoc d, @string line) {
-    return new HeadingжBlock(Ꮡ(new Heading(Text: slice<ΔText>([((Plain)strings.TrimSpace(line))]))));
+internal static Block oldHeading⁔(/*this*/ ref parseDoc d, @string line) {
+    return new HeadingжBlock(Ꮡ(new Heading(Text: slice<Text>([((Plain)strings.TrimSpace(line))]))));
 }
 
 // isHeading reports whether line is a new-style section heading.
@@ -641,12 +641,12 @@ internal static bool isHeading(@string line) {
 }
 
 // heading returns the *Heading for the given new-style section heading line.
-internal static Block heading(this ref parseDoc d, @string line) {
-    return new HeadingжBlock(Ꮡ(new Heading(Text: slice<ΔText>([((Plain)strings.TrimSpace(line[1..]))]))));
+internal static Block heading⁔(/*this*/ ref parseDoc d, @string line) {
+    return new HeadingжBlock(Ꮡ(new Heading(Text: slice<Text>([((Plain)strings.TrimSpace(line[1..]))]))));
 }
 
 // code returns a code block built from the lines.
-internal static ж<Code> code(this ref parseDoc d, slice<@string> lines) {
+internal static ж<Code> code⁔(/*this*/ ref parseDoc d, slice<@string> lines) {
     var bodyᴷ = new stackAppend<@string>();
 
     var body = unindent(lines);
@@ -656,7 +656,7 @@ internal static ж<Code> code(this ref parseDoc d, slice<@string> lines) {
 
 // paragraph returns a paragraph block built from the lines.
 // If the lines are link definitions, paragraph adds them to d and returns nil.
-internal static Block paragraph(this ref parseDoc d, slice<@string> lines) {
+internal static Block paragraph⁔(/*this*/ ref parseDoc d, slice<@string> lines) {
     var defsᴷ = new stackAppend<ж<LinkDef>>(moves: true);
 
     // Is this a block of known links? Handle.
@@ -668,7 +668,7 @@ internal static Block paragraph(this ref parseDoc d, slice<@string> lines) {
         }
         defs = append(defsᴷ, defs, def);
     }
-    defs = move2heap(defsᴷ, defs);
+    defs = builtin.move2heap(defsᴷ, defs);
     foreach (var (_, def) in range(defs)) {
         d.Links = append(d.Links, def);
         if (d.links[def.Text] == nil) {
@@ -677,7 +677,7 @@ internal static Block paragraph(this ref parseDoc d, slice<@string> lines) {
     }
     return default;
 NoDefs:
-    return new ParagraphжBlock(Ꮡ(new Paragraph(Text: slice<ΔText>([((Plain)strings.Join(lines, "\n"))]))));
+    return new ParagraphжBlock(Ꮡ(new Paragraph(Text: slice<Text>([((Plain)strings.Join(lines, "\n"))]))));
 }
 
 // parseLink parses a single link definition line:
@@ -710,14 +710,14 @@ internal static (ж<LinkDef>, bool) parseLink(@string line) {
 
 // list returns a list built from the indented lines,
 // using forceBlankBefore as the value of the List's ForceBlankBefore field.
-internal static ж<List> list(this ж<parseDoc> Ꮡd, slice<@string> lines, bool forceBlankBefore) {
+internal static ж<List> list⁔(/*this*/ ж<parseDoc> Ꮡd, slice<@string> lines, bool forceBlankBefore) {
     var textᴷ = new stackAppend<@string>();
 
     var (num, _, _) = listMarker(lines[0]);
     ж<List> list = Ꮡ(new List(ForceBlankBefore: forceBlankBefore));
     ref var item = ref heap<ж<ListItem>>(out var Ꮡitem);
     ref var text = ref heap<slice<@string>>(out var Ꮡtext);
-    void flush() {
+    [GoFunc("(*parseDoc).list.func1")] void flush() {
         if (Ꮡitem.ValueSlot != nil) {
             var para = Ꮡd.Value.paragraph(Ꮡtext.ValueSlot); if (para != nil) {
                 Ꮡitem.ValueSlot.Content = append(Ꮡitem.ValueSlot.Content, para);
@@ -744,7 +744,8 @@ internal static ж<List> list(this ж<parseDoc> Ꮡd, slice<@string> lines, bool
             flush();
             continue;
         }
-        text = append(textᴷ, text, strings.TrimSpace(line));
+        var evalᴛ1 = strings.TrimSpace(line);
+        text = append(textᴷ, text, evalᴛ1);
     }
     flush();
     return list;
@@ -804,13 +805,13 @@ internal static bool isList(@string line) {
 // must be both preceded and followed by punctuation, spaces, tabs,
 // or the start or end of a line. An example problem would be treating
 // map[ast.Expr]TypeAndValue as containing a link.
-internal static slice<ΔText> parseLinkedText(this ж<parseDoc> Ꮡd, @string text) {
+internal static slice<Text> parseLinkedText⁔(/*this*/ ж<parseDoc> Ꮡd, @string text) {
     ref var d = ref Ꮡd.DerefOrNull();
     var bufᴷ = new stackAppend<byte>();
 
-    ref var @out = ref heap<slice<ΔText>>(out var Ꮡout);
+    ref var @out = ref heap<slice<Text>>(out var Ꮡout);
     nint wrote = 0;
-    void flush(nint i) {
+    [GoFunc("(*parseDoc).parseLinkedText.func1")] void flush(nint i) {
         if (wrote < i) {
             Ꮡout.ValueSlot = Ꮡd.Value.parseText(Ꮡout.ValueSlot, text.slice(wrote, i), true);
             wrote = i;
@@ -831,18 +832,20 @@ internal static slice<ΔText> parseLinkedText(this ж<parseDoc> Ꮡd, @string te
         }
         case (byte)']': {
             if (start >= 0) {
-                var (def, ok) = d.links[tmpstring(buf), ꟷ]; if (ok) {
+                var (def, ok) = d.links[builtin.tmpstring(buf), ꟷ]; if (ok) {
                     def.Used = true;
                     flush(start);
-                    @out = append(@out, (ΔText)(new LinkжΔText(Ꮡ(new Link(
-                        Text: d.parseText(default, text.slice(start + 1, i), false),
+                    var evalᴛ1 = text.slice(start + 1, i);
+                    var evalᴛ2 = d.parseText(default, evalᴛ1, false);
+                    @out = append(@out, (Text)(new LinkжText(Ꮡ(new Link(
+                        Text: evalᴛ2,
                         URL: def.URL
                     )))));
                     wrote = i + 1;
                 } else if (d.docLink(text.slice(start + 1, i), text.slice(0, start), text.slice(i + 1)) is var (link, okΔ1) && okΔ1) {
                     flush(start);
                     link.Text = d.parseText(default, text.slice(start + 1, i), false);
-                    @out = append(@out, (ΔText)(new DocLinkжΔText(link)));
+                    @out = append(@out, (Text)(new DocLinkжText(link)));
                     wrote = i + 1;
                 }
             }
@@ -865,7 +868,7 @@ internal static slice<ΔText> parseLinkedText(this ж<parseDoc> Ꮡd, @string te
 // The before and after strings are the text before the [ and after the ]
 // on the same line. Doc links must be preceded and followed by
 // punctuation, spaces, tabs, or the start or end of a line.
-internal static (ж<DocLink> link, bool ok) docLink(this ref parseDoc d, @string text, @string before, @string after) {
+internal static (ж<DocLink> link, bool ok) docLink⁔(/*this*/ ref parseDoc d, @string text, @string before, @string after) {
     ж<DocLink> link = default;
     bool ok = default;
 
@@ -930,18 +933,19 @@ internal static (@string before, @string name, bool foundDot) splitDocName(@stri
 // those are handled by parseLinkedText.
 // If autoLink is true, then parseText recognizes URLs and words from d.Words
 // and converts those to links as appropriate.
-internal static slice<ΔText> parseText(this ref parseDoc d, slice<ΔText> @out, @string s, bool autoLink) {
+internal static slice<Text> parseText⁔(/*this*/ ref parseDoc d, slice<Text> @out, @string s, bool autoLink) {
     ref var w = ref heap(new strings.Builder(), out var Ꮡw);
     nint wrote = 0;
-    void writeUntil(nint i) {
+    [GoFunc("(*parseDoc).parseText.func1")] void writeUntil(nint i) {
         Ꮡw.WriteString(s.slice(wrote, i));
         wrote = i;
     }
     var writeUntilʗ1 = writeUntil;
-    void flush(nint i) {
+    [GoFunc("(*parseDoc).parseText.func2")] void flush(nint i) {
         writeUntilʗ1(i);
         if (Ꮡw.Value.Len() > 0) {
-            @out = append(@out, (ΔText)((Plain)Ꮡw.Value.String()));
+            var evalᴛ1 = Ꮡw.Value.String();
+            @out = append(@out, (Text)((Plain)evalᴛ1));
             Ꮡw.Value.Reset();
         }
     }
@@ -957,7 +961,7 @@ internal static slice<ΔText> parseText(this ref parseDoc d, slice<ΔText> @out,
                     // That would allow creating links that display as one URL but
                     // when clicked go to a different URL. Not sure what the point
                     // of that is, so we're not doing that lookup here.
-                    @out = append(@out, (ΔText)(new LinkжΔText(Ꮡ(new Link(Auto: true, Text: [((Plain)url)], URL: url)))));
+                    @out = append(@out, (Text)(new LinkжText(Ꮡ(new Link(Auto: true, Text: [((Plain)url)], URL: url)))));
                     i += len(url);
                     wrote = i;
                     continue;
@@ -973,9 +977,9 @@ internal static slice<ΔText> parseText(this ref parseDoc d, slice<ΔText> @out,
                     }
                     flush(i);
                     if (url == ""u8) {
-                        @out = append(@out, (ΔText)((Italic)id));
+                        @out = append(@out, (Text)((Italic)id));
                     } else {
-                        @out = append(@out, (ΔText)(new LinkжΔText(Ꮡ(new Link(Auto: true, Text: [((Italic)id)], URL: url)))));
+                        @out = append(@out, (Text)(new LinkжText(Ꮡ(new Link(Auto: true, Text: [((Italic)id)], URL: url)))));
                     }
                     i += len(id);
                     wrote = i;
@@ -1126,9 +1130,8 @@ break_Path:;
 // Note that if strings of new length (beyond 3-7)
 // are added here, the fast path at the top of autoURL will need updating.
 internal static bool isScheme(@string s) {
-    var exprᴛ1 = s;
     switch (ᐧ) {
-    case {} when exprᴛ1 == "file"u8 || exprᴛ1 == "ftp"u8 || exprᴛ1 == "gopher"u8 || exprᴛ1 == "http"u8 || exprᴛ1 == "https"u8 || exprᴛ1 == "mailto"u8 || exprᴛ1 == "nntp"u8: {
+    case {} when s == "file"u8 || s == "ftp"u8 || s == "gopher"u8 || s == "http"u8 || s == "https"u8 || s == "mailto"u8 || s == "nntp"u8: {
         return true;
     }}
     return false;

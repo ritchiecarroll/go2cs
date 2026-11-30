@@ -43,6 +43,19 @@ func (v *Visitor) exprIsUniverseNil(expr ast.Expr) bool {
 }
 
 func (v *Visitor) convIdent(ident *ast.Ident, context IdentContext) string {
+	// A lowered range-over-func loop's `return true`/`return false` stands for a RangeFuncState call
+	// (rangeFuncLowering.go).
+	if ident.Name == "true" || ident.Name == "false" {
+		if text, found := rangeFuncRawExpr(ident); found {
+			return text
+		}
+	}
+
+	// A variable of an unwrapped cmd/cgo check closure renders what it stands for (cgoRoute.go).
+	if argument, found := v.cgoClosureArguments[v.info.Uses[ident]]; found && v.info.Uses[ident] != nil {
+		return v.convCgoClosureArgument(argument, context)
+	}
+
 	// Inside a lazy package var's initializer, an exported lazy var reads its holder's INITIAL value: an importer may have
 	// assigned the var before this initializer runs, where Go's init-time build saw the initial one (lazyVarFacts).
 	if v.inLazyInitializer {
@@ -64,6 +77,8 @@ func (v *Visitor) convIdent(ident *ast.Ident, context IdentContext) string {
 	if pkgName, isPkg := v.identifierIsPackageName(ident); isPkg {
 		if renamed, ok := packageImportAliasRenames[pkgName]; ok {
 			return getSanitizedImport(renamed)
+		} else if csReservedTypeNames.Contains(pkgName) {
+			return "@" + pkgName // the alias's own spelling, as its `using @extension = …;` reads (identifierNaming.go)
 		}
 	}
 
@@ -193,6 +208,12 @@ func (v *Visitor) convIdent(ident *ast.Ident, context IdentContext) string {
 			}
 		}
 
+		// A type the Go source declares is named as declared, even where its spelling is one the basic
+		// types use (`type float struct{…}`), decided by its go/types object.
+		if typeName, ok := v.info.ObjectOf(ident).(*types.TypeName); ok && typeName.Parent() != types.Universe {
+			return convertToCSDeclaredTypeName(v.getIdentName(ident))
+		}
+
 		return convertToCSTypeName(v.getIdentName(ident))
 	}
 
@@ -212,31 +233,25 @@ func (v *Visitor) convIdent(ident *ast.Ident, context IdentContext) string {
 			name = getCoreSanitizedIdentifier(ident.Name)
 		} else {
 			name = getSanitizedFunctionName(v.getIdentName(ident))
-
-			// A `-tests` variant Δ-renamed this test-file method declarator to keep production
-			// symbol names immutable (B2/B9, see performNameCollisionAnalysis) — matched by
-			// OBJECT identity, so the same-named production type / dot-imported function keeps
-			// its plain emission at every other site.
-			if testMethodRenames[v.info.ObjectOf(ident)] || funcRenamedForMethodCollision(v.info.ObjectOf(ident), v.fset) {
-				name = ShadowVarMarker + name
-			}
 		}
 
 		// A field whose name equals its enclosing struct's type name is renamed with the
 		// disambiguation marker (CS0542); match the renamed declaration at the access site.
 		if context.fieldCollidesWithType {
 			name = typeCollidingFieldName(name)
-
-			// A CROSS-package field whose enclosing type is itself Δ-renamed in ITS package (a
-			// type-vs-method collision the current pkg's nameCollisions can't see) declares the field
-			// DOUBLE-marked (ΔΔLabel); typeCollidingFieldName only single-marked it here, so upgrade to
-			// match (internal/trace/testtrace's `l.Label`, CS1061). In-package fields already doubled.
-			if context.fieldTypeIsRenamed && strings.HasPrefix(name, ShadowVarMarker) && !strings.HasPrefix(name, ShadowVarMarker+ShadowVarMarker) {
-				name = ShadowVarMarker + name
-			}
 		}
 
 		return name
+	}
+
+	// A pointer parameter a func literal repoints has no entry alias and is read through its box in
+	// the body as well as in the literal (see closureRepointedPointerParams). Address uses take the
+	// box from the pointer-context arm above. A value read takes the accessor the alias it replaces
+	// was declared with, the nil-DEFERRING DerefOrNull (see NilDeferringDerefAccessor): a nil pointer
+	// stays legal to hold and to pass to a pointer method, which runs and faults at its own first
+	// dereference, as in Go. The strict `.Value` would fault at the read, before the method ran.
+	if v.paramReadsThroughBox(v.info.ObjectOf(ident)) {
+		return AddressPrefix + v.boxBaseName(ident) + "." + NilDeferringDerefAccessor
 	}
 
 	// A heap-boxed local captured by-box inside a lambda is read through its box: the ref-local
@@ -323,31 +338,10 @@ func (v *Visitor) convIdent(ident *ast.Ident, context IdentContext) string {
 		}
 	}
 
-	// A PACKAGE ident whose using-alias is shadowed by a same-package method/function name
-	// (`func (s *byLiteral) sort(…)` vs `import "sort"` — the member lookup binds the method
-	// group before the alias, CS0119, compress/flate) qualifies through the _package class.
-	if packageFuncMethodNames != nil && packageFuncMethodNames[ident.Name] {
-		if pkgName, ok := v.info.ObjectOf(ident).(*types.PkgName); ok {
-			return v.qualifyPackageReference(convertImportPathToNamespace(pkgName.Imported().Path(), PackageSuffix))
-		}
-	}
-
 	// The arms below each decide the identifier's SPELLING, and the generic-function-VALUE
 	// type-argument append at the end applies to whichever one wins — so a Δ-renamed or
 	// bridge-qualified generic function passed as a method group is spelled out too.
 	name := ""
-
-	// A `-tests` variant Δ-renamed this test-file declarator to keep production symbol names
-	// immutable (see performNameCollisionAnalysis). A METHOD name reaches the isMethod arm above,
-	// but a package-level FREE FUNCTION referenced as a call target or a function value falls
-	// through to here — and its reference must follow the rename or it binds to nothing (CS0103).
-	// Object identity, so a same-named production symbol keeps its plain emission.
-	//
-	// A PRODUCTION free function renamed for a method collision (C40, funcRenamedForMethodCollision) follows the
-	// same way, here and from another package, which reaches this arm through the selector's Sel.
-	if testMethodRenames[v.info.ObjectOf(ident)] || funcRenamedForMethodCollision(v.info.ObjectOf(ident), v.fset) {
-		name = ShadowVarMarker + getSanitizedIdentifier(v.getIdentName(ident))
-	}
 
 	// A production package-level member the WHITE-BOX BRIDGE declares a same-named member for.
 	// The bridge is the same GO package, so the reference is bare, and it binds production
@@ -453,8 +447,14 @@ func (v *Visitor) convIdent(ident *ast.Ident, context IdentContext) string {
 // Only `const:`-marked entries are honored — a TYPE entry resolves to a `pkgꓸName` global-using
 // alias, which is the type layer's business and not a value identifier.
 func (v *Visitor) dotImportedRenamedMember(ident *ast.Ident) (string, bool) {
-	obj := v.info.ObjectOf(ident)
+	return v.foreignRenamedValueMember(v.info.ObjectOf(ident))
+}
 
+// foreignRenamedValueMember answers the member name ANOTHER package's converted form declares a package-level const or
+// var under, when a name collision renamed it (`lib.Tid` beside `func (*T) Tid()` is declared `ΔTid`), from the
+// `const:` GoTypeAlias record that package published. It answers false for a name that was not renamed, for this
+// package's own members, and for anything but a package-level const or var.
+func (v *Visitor) foreignRenamedValueMember(obj types.Object) (string, bool) {
 	if obj == nil {
 		return "", false
 	}

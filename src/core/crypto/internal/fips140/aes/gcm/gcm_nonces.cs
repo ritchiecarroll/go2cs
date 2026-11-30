@@ -58,7 +58,7 @@ public static (ж<GCMWithCounterNonce>, error) NewGCMWithCounterNonce(ж<aes.Blo
     if (err != nil) {
         return (default, err);
     }
-    return (Ꮡ(new GCMWithCounterNonce(g: g.Value)), default);
+    return (Ꮡ(new GCMWithCounterNonce(g: g.Value.ΔClone())), default);
 }
 
 // NewGCMForTLS12 returns a new AEAD that works like GCM, but enforces the
@@ -72,7 +72,7 @@ public static (ж<GCMWithCounterNonce>, error) NewGCMForTLS12(ж<aes.Block> ciph
         return (default, err);
     }
     // TLS 1.2 counters always start at zero.
-    return (Ꮡ(new GCMWithCounterNonce(g: g.Value, startReady: true)), default);
+    return (Ꮡ(new GCMWithCounterNonce(g: g.Value.ΔClone(), startReady: true)), default);
 }
 
 // NewGCMForSSH returns a new AEAD that works like GCM, but enforces the
@@ -84,7 +84,7 @@ public static (ж<GCMWithCounterNonce>, error) NewGCMForSSH(ж<aes.Block> cipher
     if (err != nil) {
         return (default, err);
     }
-    return (Ꮡ(new GCMWithCounterNonce(g: g.Value)), default);
+    return (Ꮡ(new GCMWithCounterNonce(g: g.Value.ΔClone())), default);
 }
 
 partial struct GCMWithCounterNonce {
@@ -96,15 +96,15 @@ partial struct GCMWithCounterNonce {
     internal uint64 next;
 }
 
-public static nint NonceSize(this ref GCMWithCounterNonce g) { return gcmStandardNonceSize; }
+internal static nint NonceSize⁔(/*this*/ ref GCMWithCounterNonce g) { return gcmStandardNonceSize; }
 
-public static nint Overhead(this ref GCMWithCounterNonce g) { return gcmTagSize; }
+internal static nint Overhead⁔(/*this*/ ref GCMWithCounterNonce g) { return gcmTagSize; }
 
 // Seal implements the [cipher.AEAD] interface, checking that the nonce prefix
 // is stable and that the counter is strictly increasing.
 //
 // It is not safe for concurrent use.
-public static slice<byte> Seal(this ж<GCMWithCounterNonce> Ꮡg, slice<byte> dst, slice<byte> nonce, slice<byte> plaintext, slice<byte> data) {
+internal static slice<byte> Seal⁔(/*this*/ ж<GCMWithCounterNonce> Ꮡg, slice<byte> dst, slice<byte> nonce, slice<byte> plaintext, slice<byte> data) {
     ref var g = ref Ꮡg.DerefOrNull();
 
     if (len(nonce) != gcmStandardNonceSize) {
@@ -117,7 +117,9 @@ public static slice<byte> Seal(this ж<GCMWithCounterNonce> Ꮡg, slice<byte> ds
             g.prefixReady = true;
             g.prefix = byteorder.BEUint32(nonce[..4]);
         }
-        if (g.prefix != byteorder.BEUint32(nonce[..4])) {
+        var evalᴛ1 = nonce[..4];
+        var evalᴛ2 = byteorder.BEUint32(evalᴛ1);
+        if (g.prefix != evalᴛ2) {
             throw panic("crypto/cipher: GCM nonce prefix changed");
         }
 
@@ -143,7 +145,7 @@ public static slice<byte> Seal(this ж<GCMWithCounterNonce> Ꮡg, slice<byte> ds
     return Ꮡg.Ꮡg.sealAfterIndicator(dst, nonce, plaintext, data);
 }
 
-public static (slice<byte>, error) Open(this ж<GCMWithCounterNonce> Ꮡg, slice<byte> dst, slice<byte> nonce, slice<byte> ciphertext, slice<byte> data) {
+internal static (slice<byte>, error) Open⁔(/*this*/ ж<GCMWithCounterNonce> Ꮡg, slice<byte> dst, slice<byte> nonce, slice<byte> ciphertext, slice<byte> data) {
     fips140.RecordApproved();
     return Ꮡg.Ꮡg.Open(dst, nonce, ciphertext, data);
 }
@@ -163,7 +165,7 @@ public static (ж<GCMWithXORCounterNonce>, error) NewGCMWithXORCounterNonce(ж<a
     if (err != nil) {
         return (default, err);
     }
-    return (Ꮡ(new GCMWithXORCounterNonce(g: g.Value)), default);
+    return (Ꮡ(new GCMWithXORCounterNonce(g: g.Value.ΔClone())), default);
 }
 
 // NewGCMForTLS13 returns a new AEAD that works like GCM, but enforces the
@@ -175,7 +177,7 @@ public static (ж<GCMWithXORCounterNonce>, error) NewGCMForTLS13(ж<aes.Block> c
     if (err != nil) {
         return (default, err);
     }
-    return (Ꮡ(new GCMWithXORCounterNonce(g: g.Value)), default);
+    return (Ꮡ(new GCMWithXORCounterNonce(g: g.Value.ΔClone())), default);
 }
 
 // NewGCMForHPKE returns a new AEAD that works like GCM, but enforces the
@@ -187,7 +189,7 @@ public static (ж<GCMWithXORCounterNonce>, error) NewGCMForHPKE(ж<aes.Block> ci
     if (err != nil) {
         return (default, err);
     }
-    return (Ꮡ(new GCMWithXORCounterNonce(g: g.Value)), default);
+    return (Ꮡ(new GCMWithXORCounterNonce(g: g.Value.ΔClone())), default);
 }
 
 // NewGCMForQUIC returns a new AEAD that works like GCM, but enforces the
@@ -206,7 +208,7 @@ public static (ж<GCMWithXORCounterNonce>, error) NewGCMForQUIC(ж<aes.Block> ci
     if (err != nil) {
         return (default, err);
     }
-    var gcm = Ꮡ(new GCMWithXORCounterNonce(g: g.Value));
+    var gcm = Ꮡ(new GCMWithXORCounterNonce(g: g.Value.ΔClone()));
     var errΔ1 = gcm.SetNoncePrefixAndMask(iv); if (errΔ1 != nil) {
         return (default, errΔ1);
     }
@@ -236,7 +238,7 @@ private static readonly @string cryptoCipherˢᵇ = "crypto/cipher: SetNoncePref
 // Note that Seal expects the nonce to be already XOR'd with the mask. The mask
 // is provided here only to allow Seal to enforce that the counter is strictly
 // increasing.
-public static error SetNoncePrefixAndMask(this ref GCMWithXORCounterNonce g, slice<byte> nonce) {
+internal static error SetNoncePrefixAndMask⁔(/*this*/ ref GCMWithXORCounterNonce g, slice<byte> nonce) {
     if (len(nonce) != gcmStandardNonceSize) {
         return errors.New(cryptoCipherIncorrectˢ);
     }
@@ -249,15 +251,15 @@ public static error SetNoncePrefixAndMask(this ref GCMWithXORCounterNonce g, sli
     return default;
 }
 
-public static nint NonceSize(this ref GCMWithXORCounterNonce g) { return gcmStandardNonceSize; }
+internal static nint NonceSize⁔(/*this*/ ref GCMWithXORCounterNonce g) { return gcmStandardNonceSize; }
 
-public static nint Overhead(this ref GCMWithXORCounterNonce g) { return gcmTagSize; }
+internal static nint Overhead⁔(/*this*/ ref GCMWithXORCounterNonce g) { return gcmTagSize; }
 
 // Seal implements the [cipher.AEAD] interface, checking that the nonce prefix
 // is stable and that the counter is strictly increasing.
 //
 // It is not safe for concurrent use.
-public static slice<byte> Seal(this ж<GCMWithXORCounterNonce> Ꮡg, slice<byte> dst, slice<byte> nonce, slice<byte> plaintext, slice<byte> data) {
+internal static slice<byte> Seal⁔(/*this*/ ж<GCMWithXORCounterNonce> Ꮡg, slice<byte> dst, slice<byte> nonce, slice<byte> plaintext, slice<byte> data) {
     ref var g = ref Ꮡg.DerefOrNull();
 
     if (len(nonce) != gcmStandardNonceSize) {
@@ -274,7 +276,9 @@ public static slice<byte> Seal(this ж<GCMWithXORCounterNonce> Ꮡg, slice<byte>
             g.mask = counter;
             g.prefix = byteorder.BEUint32(nonce[..4]);
         }
-        if (g.prefix != byteorder.BEUint32(nonce[..4])) {
+        var evalᴛ1 = nonce[..4];
+        var evalᴛ2 = byteorder.BEUint32(evalᴛ1);
+        if (g.prefix != evalᴛ2) {
             throw panic("crypto/cipher: GCM nonce prefix changed");
         }
         counter ^= (uint64)(g.mask);
@@ -293,7 +297,7 @@ public static slice<byte> Seal(this ж<GCMWithXORCounterNonce> Ꮡg, slice<byte>
     return Ꮡg.Ꮡg.sealAfterIndicator(dst, nonce, plaintext, data);
 }
 
-public static (slice<byte>, error) Open(this ж<GCMWithXORCounterNonce> Ꮡg, slice<byte> dst, slice<byte> nonce, slice<byte> ciphertext, slice<byte> data) {
+internal static (slice<byte>, error) Open⁔(/*this*/ ж<GCMWithXORCounterNonce> Ꮡg, slice<byte> dst, slice<byte> nonce, slice<byte> ciphertext, slice<byte> data) {
     fips140.RecordApproved();
     return Ꮡg.Ꮡg.Open(dst, nonce, ciphertext, data);
 }

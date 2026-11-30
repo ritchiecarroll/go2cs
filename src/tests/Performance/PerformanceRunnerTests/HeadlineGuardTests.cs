@@ -50,6 +50,7 @@ public class HeadlineGuardTests
     [
         (HeadlineCommand.InTreeTranspile, Headline.InTreeTranspile(@"C:\go2cs\src", @"C:\go2cs\src\tests\Performance\PerfFib")),
         (HeadlineCommand.GoBuild, Headline.GoBuild(@"C:\go2cs\bin\PerfFib.exe")),
+        (HeadlineCommand.InTreeRestore, Headline.InTreeRestore(@"C:\go2cs\obj\_AllTargets.slnx", "C:/go2cs/src/")),
         (HeadlineCommand.InTreeJitBuild, Headline.InTreeJitBuild(@"C:\go2cs\obj\_AllTargets.proj", "C:/go2cs/src/")),
         (HeadlineCommand.InTreeAotPublish, Headline.InTreeAotPublish(@"C:\go2cs\PerfFib\PerfFib.csproj", "C:/go2cs/src/", @"C:\go2cs\bin\aot")),
         (HeadlineCommand.ReleaseConvert, Headline.ReleaseConvert(@"D:\work\1.26\src\PerfFib", @"D:\work\1.26\out\PerfFib")),
@@ -236,6 +237,45 @@ public class HeadlineGuardTests
 
         planted = targets.Replace("</Project>", "<ItemGroup><RuntimeHostConfigurationOption Include=\"System.GC.Server\" Value=\"true\" /></ItemGroup></Project>");
         AssertNames(Headline.BuildFileRefusals(Targets, planted, Headline.BuildFiles[Targets]), "<ItemGroup>");
+
+        // The twin switch is admitted at its one Project expression; its sibling, golib's whole consumer targets, is not.
+        StringAssert.Contains(targets, "Project=\"" + Headline.TwinsTargetsImport + "\"", "the targets still import the twin switch");
+        planted = targets.Replace("go.lib.twins.targets\"", "go.lib.targets\"");
+        Assert.AreNotEqual(targets, planted, "the plant did not land");
+        AssertNames(Headline.BuildFileRefusals(Targets, planted, Headline.BuildFiles[Targets]), "<Import>");
+
+        // ...and only in the file the allowance names.
+        string props2 = props.Replace("</Project>", "<Import Project=\"" + Headline.TwinsTargetsImport + "\" /></Project>");
+        AssertNames(Headline.BuildFileRefusals(Props, props2, Headline.BuildFiles[Props]), "<Import>");
+    }
+
+    // bc0f7ecf11 (2026-11-14) pinned go2csPath in the performance tree's props; the guard (1e3f492cdb, 2026-10-31)
+    // reads the file statically, ignoring its Condition, and refused the pin, so the headline refused on master itself.
+    // The allowance is the repository expression exactly: the pin passes, any other value is refused by name and value.
+    [TestMethod]
+    public void TheRepositoryPinOfGo2csPathPasses()
+    {
+        const string Props = "tests/Performance/Directory.Build.props";
+        string props = File.ReadAllText(Path.Combine(s_srcRoot, Props));
+
+        StringAssert.Contains(props, "<go2csPath>" + Headline.RepositoryGo2csPath + "</go2csPath>", "the props still pin the repository");
+        IReadOnlyList<HeadlineRefusal> refused = Headline.BuildFileRefusals(Props, props, Headline.BuildFiles[Props]);
+        Assert.IsFalse(refused.Any(r => r.ToString().Contains("go2csPath", StringComparison.Ordinal)), string.Join(" | ", refused));
+    }
+
+    [TestMethod]
+    public void AnotherGo2csPathIsRefusedByNameAndValue()
+    {
+        const string Props = "tests/Performance/Directory.Build.props";
+        const string Elsewhere = "C:/go2cs-deployed/";
+        string props = File.ReadAllText(Path.Combine(s_srcRoot, Props));
+
+        string planted = props.Replace(Headline.RepositoryGo2csPath, Elsewhere);
+        Assert.AreNotEqual(props, planted, "the plant did not land");
+
+        IReadOnlyList<HeadlineRefusal> refused = Headline.BuildFileRefusals(Props, planted, Headline.BuildFiles[Props]);
+        AssertNames(refused, "go2csPath");
+        AssertNames(refused, Elsewhere);
     }
 
     [TestMethod]
@@ -272,7 +312,7 @@ public class HeadlineGuardTests
         Assert.AreEqual(0, Headline.EnvironmentRefusals(environment).Count);
         CollectionAssert.AreEqual(new[] { "DOTNET_CLI_TELEMETRY_OPTOUT", "DOTNET_NOLOGO", "DOTNET_ROOT" }, Headline.AdmittedHostVariables(environment).ToArray());
 
-        foreach (string knob in new[] { "DOTNET_TieredPGO", "DOTNET_TC_CallCountingDelayMs", "COMPlus_TieredCompilation", "DOTNET_gcServer", "GoCallCountingDelayMs", "TieredPGO", "IlcOptimizationPreference", "GOGC", "GOAMD64" })
+        foreach (string knob in new[] { "DOTNET_TieredPGO", "DOTNET_TC_CallCountingDelayMs", "COMPlus_TieredCompilation", "DOTNET_gcServer", "GoCallCountingDelayMs", "TieredPGO", "IlcOptimizationPreference", "GOGC", "GOAMD64", "GoTwinsFor", "GoTwinsIface", "GO2CS_MN", "GO2CS_MN_MAXTHREADS" })
             AssertNames(Headline.EnvironmentRefusals(new Dictionary<string, string?>(environment) { [knob] = "0" }), knob);
     }
 

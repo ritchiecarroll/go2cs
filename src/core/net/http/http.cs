@@ -35,24 +35,24 @@ internal static UntypedInt protoHTTP2 => 2;
 internal static UntypedInt protoUnencryptedHTTP2 => 4;
 
 // HTTP1 reports whether p includes HTTP/1.
-public static bool HTTP1(this Protocols p) { return (uint8)(p.bits & (uint8)protoHTTP1) != 0; }
+internal static bool HTTP1⁔(/*this*/ Protocols p) { return (uint8)(p.bits & (uint8)protoHTTP1) != 0; }
 
 // SetHTTP1 adds or removes HTTP/1 from p.
-public static void SetHTTP1(this ref Protocols p, bool ok) { p.setBit(protoHTTP1, ok); }
+internal static void SetHTTP1⁔(/*this*/ ref Protocols p, bool ok) { p.setBit(protoHTTP1, ok); }
 
 // HTTP2 reports whether p includes HTTP/2.
-public static bool HTTP2(this Protocols p) { return (uint8)(p.bits & (uint8)protoHTTP2) != 0; }
+internal static bool HTTP2⁔(/*this*/ Protocols p) { return (uint8)(p.bits & (uint8)protoHTTP2) != 0; }
 
 // SetHTTP2 adds or removes HTTP/2 from p.
-public static void SetHTTP2(this ref Protocols p, bool ok) { p.setBit(protoHTTP2, ok); }
+internal static void SetHTTP2⁔(/*this*/ ref Protocols p, bool ok) { p.setBit(protoHTTP2, ok); }
 
 // UnencryptedHTTP2 reports whether p includes unencrypted HTTP/2.
-public static bool UnencryptedHTTP2(this Protocols p) { return (uint8)(p.bits & (uint8)protoUnencryptedHTTP2) != 0; }
+internal static bool UnencryptedHTTP2⁔(/*this*/ Protocols p) { return (uint8)(p.bits & (uint8)protoUnencryptedHTTP2) != 0; }
 
 // SetUnencryptedHTTP2 adds or removes unencrypted HTTP/2 from p.
-public static void SetUnencryptedHTTP2(this ref Protocols p, bool ok) { p.setBit(protoUnencryptedHTTP2, ok); }
+internal static void SetUnencryptedHTTP2⁔(/*this*/ ref Protocols p, bool ok) { p.setBit(protoUnencryptedHTTP2, ok); }
 
-internal static void setBit(this ref Protocols p, uint8 bit, bool ok) {
+internal static void setBit⁔(/*this*/ ref Protocols p, uint8 bit, bool ok) {
     if (ok) {
         p.bits |= (uint8)(bit);
     } else {
@@ -60,7 +60,7 @@ internal static void setBit(this ref Protocols p, uint8 bit, bool ok) {
     }
 }
 
-public static @string String(this Protocols p) {
+internal static @string String⁔(/*this*/ Protocols p) {
     var sᴷ = new stackAppend<@string>();
 
     slice<@string> s = default;
@@ -103,7 +103,7 @@ public partial struct contextKey {
     internal @string name;
 }
 
-public static @string String(this ref contextKey k) { return "net/http context value "u8 + k.name; }
+internal static @string String⁔(/*this*/ ref contextKey k) { return "net/http context value "u8 + k.name; }
 
 // Given a string of the form "host", "host:port", or "[ipv6::address]:port",
 // return true if the string includes a port.
@@ -126,7 +126,7 @@ internal static bool isToken(@string v) {
 
 // stringContainsCTLByte reports whether s contains any ASCII control character.
 internal static bool stringContainsCTLByte(@string s) {
-    for (nint i = 0; i < builtin.len(s); i++) {
+    for (nint i = 0; i < len(s); i++) {
         var b = s[i];
         if (b < ' ' || b == 0x7f) {
             return true;
@@ -139,19 +139,19 @@ internal static @string hexEscapeNonASCII(@string s) {
     var bᴷ = new stackAppend<byte>();
 
     nint newLen = 0;
-    for (nint i = 0; i < builtin.len(s); i++) {
+    for (nint i = 0; i < len(s); i++) {
         if (s[i] >= utf8.RuneSelf) {
             newLen += 3;
         } else {
             newLen++;
         }
     }
-    if (newLen == builtin.len(s)) {
+    if (newLen == len(s)) {
         return s;
     }
     var b = new slice<byte>(0, newLen);
     nint pos = default;
-    for (nint i = 0; i < builtin.len(s); i++) {
+    for (nint i = 0; i < len(s); i++) {
         if (s[i] >= utf8.RuneSelf) {
             if (pos < i) {
                 b = append(b, s.slice(pos, i).ꓸꓸꓸ);
@@ -161,7 +161,7 @@ internal static @string hexEscapeNonASCII(@string s) {
             pos = i + 1;
         }
     }
-    if (pos < builtin.len(s)) {
+    if (pos < len(s)) {
         b = append(b, s.slice(pos).ꓸꓸꓸ);
     }
     return (@string)b;
@@ -177,9 +177,9 @@ public static ref noBody NoBody => ref ((StaticBox<noBody>)ᏑNoBody).ValueSlot;
 public partial struct noBody {
 }
 
-public static (nint, error) Read(this noBody _Δp0, slice<byte> _Δp1) { return (0, io.EOF); }
-public static error Close(this noBody _) { return default; }
-public static (int64, error) WriteTo(this noBody _Δp0, io.Writer _Δp1) { return (0, default); }
+internal static (nint, error) Read⁔(/*this*/ noBody _Δp0, slice<byte> _Δp1) { return (0, io.EOF); }
+internal static error Close⁔(/*this*/ noBody _) { return default; }
+internal static (int64, error) WriteTo⁔(/*this*/ noBody _Δp0, io.Writer _Δp1) { return (0, default); }
 
 // verify that an io.Copy from NoBody won't require a buffer:
 internal static io.WriterTo _ᴛ7ʗ = NoBody;
@@ -193,7 +193,7 @@ partial struct PushOptions {
     // Header specifies additional promised request headers. This cannot
     // include HTTP/2 pseudo header fields like ":path" and ":scheme",
     // which will be added automatically.
-    public ΔHeader Header;
+    public Header Header;
 }
 
 // Pusher is the interface implemented by ResponseWriters that support

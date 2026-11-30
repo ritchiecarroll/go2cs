@@ -4,6 +4,18 @@
 // SPDX-License-Identifier: BSD-3-Clause
 // Use of this source code is governed by a BSD-style license
 // that can be found in the LICENSE file.
+//
+// Parts of this file are derived from Go, whose notice they carry (license of record: LICENSES/BSD-3-Clause.txt):
+//
+// Copyright 2014 The Go Authors. All rights reserved.
+// Use of this source code is governed by a BSD-style
+// license that can be found in the LICENSE file.
+//
+// PROVENANCE, part by part:
+// - NtCreateFile, NtOpenFile: DERIVED FROM src/internal/syscall/windows/zsyscall_windows.go (generated from the
+//   declarations in src/internal/syscall/windows/syscall_windows.go, whose notice this file carries), Go 1.24.13,
+//   funcs NtCreateFile, NtOpenFile. The generated calls, with the object attributes marshalled natively.
+// - prepareObjectAttributes: original go2cs code. That marshalling.
 
 // THE os.Root DOOR -- NtCreateFile and NtOpenFile, the two ntdll wrappers every os.Root operation
 // on Windows goes through, and the hop-new members of the syscall STRUCT-PASSING class.
@@ -204,7 +216,7 @@ partial class windows_package
     /// Go's signature is preserved exactly, including the <c>ntstatus</c> return. The body is the
     /// generated one with its third argument's memory replaced.
     /// </remarks>
-    public static unsafe error /*ntstatus*/ NtCreateFile(ж<syscallꓸHandle> Ꮡhandle, uint32 access, ж<OBJECT_ATTRIBUTES> Ꮡoa, ж<IO_STATUS_BLOCK> Ꮡiosb, ж<int64> ᏑallocationSize, uint32 attributes, uint32 share, uint32 disposition, uint32 options, uintptr eabuffer, uint32 ealength) {
+    public static unsafe error /*ntstatus*/ NtCreateFile(ж<syscall.Handle> Ꮡhandle, uint32 access, ж<OBJECT_ATTRIBUTES> Ꮡoa, ж<IO_STATUS_BLOCK> Ꮡiosb, ж<int64> ᏑallocationSize, uint32 attributes, uint32 share, uint32 disposition, uint32 options, uintptr eabuffer, uint32 ealength) {
         error ntstatus = default!;
 
         NativeNTUnicodeString name = default;
@@ -237,7 +249,7 @@ partial class windows_package
     /// The twin of <see cref="NtCreateFile"/>, one arity down: same mirror, same contract, same
     /// single-argument delta from the generated body.
     /// </remarks>
-    public static unsafe error /*ntstatus*/ NtOpenFile(ж<syscallꓸHandle> Ꮡhandle, uint32 access, ж<OBJECT_ATTRIBUTES> Ꮡoa, ж<IO_STATUS_BLOCK> Ꮡiosb, uint32 share, uint32 options) {
+    public static unsafe error /*ntstatus*/ NtOpenFile(ж<syscall.Handle> Ꮡhandle, uint32 access, ж<OBJECT_ATTRIBUTES> Ꮡoa, ж<IO_STATUS_BLOCK> Ꮡiosb, uint32 share, uint32 options) {
         error ntstatus = default!;
 
         NativeNTUnicodeString name = default;

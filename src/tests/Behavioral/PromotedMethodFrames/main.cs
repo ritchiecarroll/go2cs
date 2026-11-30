@@ -20,8 +20,6 @@ internal static partial @string caller(nint skip) {
 }
 
 internal static partial @string stack() {
-    var namesᴷ = new stackAppend<@string>();
-
     var pcs = new slice<uintptr>(16);
     nint n = runtime.Callers(2, pcs);
     var frames = runtime.CallersFrames(pcs.slice(0, n));
@@ -29,7 +27,7 @@ internal static partial @string stack() {
     for (;;) {
         var (f, more) = frames.Next();
         if (strings.HasPrefix(f.Function, "main.")) {
-            names = append(namesᴷ, names, f.Function);
+            names = append(names, f.Function);
         }
         if (!more) {
             break;
@@ -68,12 +66,12 @@ internal static partial void direct(ж<outer> Ꮡo, pouter p) {
     ref var o = ref Ꮡo.DerefOrNull();
 
     fmt.Println("direct value:", o.Val());
-    fmt.Println("direct pointer:", Ꮡo.of(outer.Ꮡmid).of(mid.Ꮡinner).Ptr());
+    fmt.Println("direct pointer:", Ꮡo.of(outer.Ꮡinner).Ptr());
     fmt.Println("direct self:", o.Self());
     fmt.Println("pointer embed value:", p.Val());
     fmt.Println("pointer embed pointer:", p.Ptr());
     fmt.Println("direct value stack:", o.ValStack());
-    fmt.Println("direct pointer stack:", Ꮡo.of(outer.Ꮡmid).of(mid.Ꮡinner).PtrStack());
+    fmt.Println("direct pointer stack:", Ꮡo.of(outer.Ꮡinner).PtrStack());
 }
 
 internal static partial void viaIface(ж<outer> o) {
@@ -100,7 +98,7 @@ internal static partial void viaExpr(ж<outer> Ꮡo) {
     fmt.Println("method expr stack:", es(o));
 }
 
-internal static void Main() {
+internal static void main() {
     var o = Ꮡ(new outer());
     direct(o, new pouter(Ꮡ(new inner())));
     viaIface(o);

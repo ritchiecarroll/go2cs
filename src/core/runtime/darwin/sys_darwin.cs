@@ -8,7 +8,7 @@ using atomic = @internal.runtime.atomic_package;
 using @unsafe = unsafe_package;
 using @internal;
 using @internal.runtime;
-using ꓸꓸꓸuintptr = Span<uintptr>;
+using ꓸꓸꓸuintptr = variadic<uintptr>;
 
 partial class runtime_package {
 
@@ -33,7 +33,7 @@ internal static (uintptr r1, uintptr r2, uintptr err) syscall_syscalln(uintptr f
     uintptr r1 = default;
     uintptr r2 = default;
     uintptr err = default;
-    var args = argsʗp.sslice();
+    var args = argsʗp;
 
     entersyscall();
     (r1, r2, err) = syscall_rawsyscalln(fn, args.ꓸꓸꓸ);
@@ -58,7 +58,7 @@ internal static (uintptr r1, uintptr r2, uintptr err) syscall_rawsyscalln(uintpt
         n: (uintptr)len(args)
     ));
     if (c.n != 0) {
-        c.args = (uintptr)(uintptr)noescape(@unsafe.Pointer.FromBox(Ꮡ(args, 0)));
+        c.args = (uintptr)noescape(@unsafe.Pointer.FromBox(Ꮡ(args, 0)));
     }
     libcCall((@unsafe.Pointer)abi.FuncPCABI0(syscallN_trampoline), @unsafe.Pointer.FromPinnedBox(c));
     var gp = getg(); if (gp != nil && (~gp).m != nil && (~(~gp).m).errnoAddr != nil) {
@@ -642,18 +642,18 @@ internal static int32 pthread_cond_signal(ж<pthreadcond> c) {
 internal static partial void pthread_cond_signal_trampoline();
 
 internal partial struct arc4random_buf_args /*dyn*/ {
-    internal uintptr Δp;
+    internal uintptr p;
     internal int32 n;
 }
 
 //go:nosplit
 //go:cgo_unsafe_args
-internal static void arc4random_buf(@unsafe.Pointer Δp, int32 n) {
-    ref var args = ref heap(new arc4random_buf_args((uintptr)Δp, n), out var Ꮡargs);
+internal static void arc4random_buf(@unsafe.Pointer p, int32 n) {
+    ref var args = ref heap(new arc4random_buf_args((uintptr)p, n), out var Ꮡargs);
 
     // arc4random_buf() never fails, per its man page, so it's safe to ignore the return value.
     libcCall((@unsafe.Pointer)abi.FuncPCABI0(arc4random_buf_trampoline), @unsafe.Pointer.FromPinnedBox(Ꮡargs));
-    KeepAlive(@unsafe.Pointer.OrTypedNil(Δp));
+    KeepAlive(@unsafe.Pointer.OrTypedNil(p));
 }
 internal static partial void arc4random_buf_trampoline();
 

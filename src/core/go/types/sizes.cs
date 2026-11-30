@@ -15,7 +15,7 @@ partial interface Sizes {
     // Alignof returns the alignment of a variable of type T.
     // Alignof must implement the alignment guarantees required by the spec.
     // The result must be >= 1.
-    int64 Alignof(ΔType T);
+    int64 Alignof(Type T);
     // Offsetsof returns the offsets of the given struct fields, in bytes.
     // Offsetsof must implement the offset guarantees required by the spec.
     // A negative entry in the result indicates that the struct is too large.
@@ -23,7 +23,7 @@ partial interface Sizes {
     // Sizeof returns the size of a variable of type T.
     // Sizeof must implement the size guarantees required by the spec.
     // A negative result indicates that T is too large.
-    int64 Sizeof(ΔType T);
+    int64 Sizeof(Type T);
 }
 
 // StdSizes is a convenience type for creating commonly used Sizes.
@@ -49,13 +49,13 @@ partial struct StdSizes {
     public int64 MaxAlign; // maximum alignment in bytes - must be >= 1
 }
 
-public static int64 /*result*/ Alignof(this ж<StdSizes> Ꮡs, ΔType T) {
+internal static int64 /*result*/ Alignof⁔(/*this*/ ж<StdSizes> Ꮡs, Type T) {
     int64 result = default;
     GoFrame ᒐ = default;
     try {
         ref var s = ref Ꮡs.DerefOrNull();
 
-        defer([MethodImpl(MethodImplOptions.NoInlining)] () => {
+        defer([MethodImpl(MethodImplOptions.NoInlining), GoFunc("(*StdSizes).Alignof.func1")] () => {
             assert(result >= 1);
         }, ref ᒐ);
 
@@ -133,7 +133,7 @@ public static int64 /*result*/ Alignof(this ж<StdSizes> Ꮡs, ΔType T) {
     ᒐdone: return result;
 }
 
-internal static bool _IsSyncAtomicAlign64(ΔType T) {
+internal static bool _IsSyncAtomicAlign64(Type T) {
     var named = asNamed(T);
     if (named == nil) {
         return false;
@@ -142,7 +142,7 @@ internal static bool _IsSyncAtomicAlign64(ΔType T) {
     return obj.of(TypeName.Ꮡobject).Name() == "align64"u8 && obj.of(TypeName.Ꮡobject).Pkg() != nil && (obj.of(TypeName.Ꮡobject).Pkg().Path() == "sync/atomic"u8 || obj.of(TypeName.Ꮡobject).Pkg().Path() == "internal/runtime/atomic"u8);
 }
 
-public static slice<int64> Offsetsof(this ж<StdSizes> Ꮡs, slice<ж<Var>> fields) {
+internal static slice<int64> Offsetsof⁔(/*this*/ ж<StdSizes> Ꮡs, slice<ж<Var>> fields) {
     var offsets = new slice<int64>(len(fields));
     int64 offs = default;
     foreach (var (i, f) in range(fields)) {
@@ -180,7 +180,7 @@ public static slice<int64> Offsetsof(this ж<StdSizes> Ꮡs, slice<ж<Var>> fiel
     [(int)Complex128] = 16
 }.array(17); }
 
-public static int64 Sizeof(this ж<StdSizes> Ꮡs, ΔType T) {
+internal static int64 Sizeof⁔(/*this*/ ж<StdSizes> Ꮡs, Type T) {
     ref var s = ref Ꮡs.DerefOrNull();
 
     var switchᴛ14 = T.Underlying();
@@ -193,7 +193,7 @@ public static int64 Sizeof(this ж<StdSizes> Ꮡs, ΔType T) {
                 return (int64)sΔ1;
             }
         }
-        if (k == ΔString) {
+        if (k == String) {
             return s.WordSize * 2;
         }
         break;
@@ -286,9 +286,8 @@ public static int64 Sizeof(this ж<StdSizes> Ꮡs, ΔType T) {
 // "386", "amd64", "amd64p32", "arm", "arm64", "loong64", "mips", "mipsle",
 // "mips64", "mips64le", "ppc64", "ppc64le", "riscv64", "s390x", "sparc64", "wasm".
 public static Sizes SizesFor(@string compiler, @string arch) {
-    var exprᴛ1 = compiler;
     switch (ᐧ) {
-    case {} when exprᴛ1 == "gc"u8: {
+    case {} when compiler == "gc"u8: {
         {
             var s = gcSizesFor(compiler, arch); if (s != nil) {
                 return ((Sizes)new gcSizesжSizes(s));
@@ -296,7 +295,7 @@ public static Sizes SizesFor(@string compiler, @string arch) {
         }
         break;
     }
-    case {} when exprᴛ1 == "gccgo"u8: {
+    case {} when compiler == "gccgo"u8: {
         {
             var (s, ok) = gccgoArchSizes[arch, ꟷ]; if (ok) {
                 return ((Sizes)new StdSizesжSizes(s));
@@ -311,7 +310,7 @@ public static Sizes SizesFor(@string compiler, @string arch) {
 internal static Sizes stdSizes;
 internal static void initᴛstdSizes() { stdSizes = SizesFor("gc", "amd64"); }
 
-internal static int64 alignof(this ref Config conf, ΔType T) {
+internal static int64 alignof⁔(/*this*/ ref Config conf, Type T) {
     var f = stdSizes.Alignof;
     if (conf.Sizes != nil) {
         f = conf.Sizes.Alignof;
@@ -322,7 +321,7 @@ internal static int64 alignof(this ref Config conf, ΔType T) {
     throw panic("implementation of alignof returned an alignment < 1");
 }
 
-internal static slice<int64> offsetsof(this ref Config conf, ж<Struct> ᏑT) {
+internal static slice<int64> offsetsof⁔(/*this*/ ref Config conf, ж<Struct> ᏑT) {
     ref var T = ref ᏑT.DerefOrNull();
 
     slice<int64> offsets = default;
@@ -346,7 +345,7 @@ internal static slice<int64> offsetsof(this ref Config conf, ж<Struct> ᏑT) {
 // must be structs (rather than pointers to structs).
 // If the offset is too large (because T is too large),
 // the result is negative.
-internal static int64 offsetof(this ref Config conf, ΔType T, slice<nint> index) {
+internal static int64 offsetof⁔(/*this*/ ref Config conf, Type T, slice<nint> index) {
     int64 offs = default;
     foreach (var (_, i) in range(index)) {
         var s = T.Underlying()._<ж<Struct>>();
@@ -365,7 +364,7 @@ internal static int64 offsetof(this ref Config conf, ΔType T, slice<nint> index
 
 // sizeof returns the size of T.
 // If T is too large, the result is negative.
-internal static int64 @sizeof(this ref Config conf, ΔType T) {
+internal static int64 sizeof⁔(/*this*/ ref Config conf, Type T) {
     var f = stdSizes.Sizeof;
     if (conf.Sizes != nil) {
         f = conf.Sizes.Sizeof;

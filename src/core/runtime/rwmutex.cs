@@ -54,19 +54,19 @@ partial struct rwmutex {
 //     belongs.
 //   - writeRank is placed in the lock order wherever a write lock of this
 //     rwmutex belongs.
-internal static void init(this ж<rwmutex> Ꮡrw, lockRank readRank, lockRank readRankInternal, lockRank writeRank) {
+internal static void init⁔(/*this*/ ж<rwmutex> Ꮡrw, lockRank readRank, lockRank readRankInternal, lockRank writeRank) {
     ref var rw = ref Ꮡrw.DerefOrNull();
 
     rw.readRank = readRank;
 
-    lockInit(ref nonnil(ref rw).rLock, readRankInternal);
-    lockInit(ref nonnil(ref rw).wLock, writeRank);
+    lockInit(ref builtin.nonnil(ref rw).rLock, readRankInternal);
+    lockInit(ref builtin.nonnil(ref rw).wLock, writeRank);
 }
 
 internal static UntypedInt rwmutexMaxReaders => /* 1 << 30 */ 1073741824;
 
 // rlock locks rw for reading.
-internal static void rlock(this ж<rwmutex> Ꮡrw) {
+internal static void rlock⁔(/*this*/ ж<rwmutex> Ꮡrw) {
     ref var rw = ref Ꮡrw.DerefOrNull();
 
     // The reader must not be allowed to lose its P or else other
@@ -74,11 +74,12 @@ internal static void rlock(this ж<rwmutex> Ꮡrw) {
     // deadlock (issue #20903). Alternatively, we could drop the P
     // while sleeping.
     acquireLockRankAndM(rw.readRank);
-    lockWithRankMayAcquire(Ꮡrw.ᏑrLock, getLockRank(Ꮡrw.ᏑrLock));
+    var evalᴛ1 = getLockRank(Ꮡrw.ᏑrLock);
+    lockWithRankMayAcquire(Ꮡrw.ᏑrLock, evalᴛ1);
 
     if (Ꮡrw.ᏑreaderCount.Add(1) < 0) {
         // A writer is pending. Park on the reader queue.
-        systemstack(() => {
+        systemstack([GoFunc("(*rwmutex).rlock.func1")] () => {
             @lock(Ꮡrw.ᏑrLock);
             if (Ꮡrw.Value.readerPass > 0) {
                 // Writer finished.
@@ -103,7 +104,7 @@ internal static ref readonly @string runlockOfUnlockedRwmutexˢ => ref runlockOf
 private static readonly @string runlockOfUnlockedRwmutexˢᵇ = "runlock of unlocked rwmutex"u8;
 
 // runlock undoes a single rlock call on rw.
-internal static void runlock(this ж<rwmutex> Ꮡrw) {
+internal static void runlock⁔(/*this*/ ж<rwmutex> Ꮡrw) {
     ref var rw = ref Ꮡrw.DerefOrNull();
 
     var r = Ꮡrw.ᏑreaderCount.Add(-1); if (r < 0) {
@@ -125,7 +126,7 @@ internal static void runlock(this ж<rwmutex> Ꮡrw) {
 }
 
 // lock locks rw for writing.
-internal static void @lock(this ж<rwmutex> Ꮡrw) {
+internal static void lock⁔(/*this*/ ж<rwmutex> Ꮡrw) {
     // Resolve competition with other writers and stick to our P.
     @lock(Ꮡrw.ᏑwLock);
     var m = getg().Value.m;
@@ -136,7 +137,7 @@ internal static void @lock(this ж<rwmutex> Ꮡrw) {
     if (r != 0 && Ꮡrw.ᏑreaderWait.Add(r) != 0) {
         // Wait for reader to wake us up.
         var mʗ1 = m;
-        systemstack(() => {
+        systemstack([GoFunc("(*rwmutex).lock.func1")] () => {
             Ꮡrw.Value.writer.set(mʗ1);
             unlock(Ꮡrw.ᏑrLock);
             notesleep(mʗ1.of(runtime_package.m.Ꮡpark));
@@ -152,7 +153,7 @@ internal static ref readonly @string unlockOfUnlockedRwmutexˢ => ref unlockOfUn
 private static readonly @string unlockOfUnlockedRwmutexˢᵇ = "unlock of unlocked rwmutex"u8;
 
 // unlock unlocks rw for writing.
-internal static void unlock(this ж<rwmutex> Ꮡrw) {
+internal static void unlock⁔(/*this*/ ж<rwmutex> Ꮡrw) {
     ref var rw = ref Ꮡrw.DerefOrNull();
 
     // Announce to readers that there is no active writer.

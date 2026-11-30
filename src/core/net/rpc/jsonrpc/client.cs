@@ -49,7 +49,7 @@ partial struct clientRequest {
     public uint64 Id; /*`json:"id"`*/
 }
 
-internal static error WriteRequest(this ж<clientCodec> Ꮡc, ж<rpc.Request> Ꮡr, any param) {
+internal static error WriteRequest⁔(/*this*/ ж<clientCodec> Ꮡc, ж<rpc.Request> Ꮡr, any param) {
     ref var c = ref Ꮡc.DerefOrNull();
     ref var r = ref Ꮡr.DerefOrNull();
 
@@ -68,7 +68,7 @@ partial struct clientResponse {
     public any Error; /*`json:"error"`*/
 }
 
-internal static void reset(this ref clientResponse r) {
+internal static void reset⁔(/*this*/ ref clientResponse r) {
     r.Id = 0;
     r.Result = default;
     r.Error = default;
@@ -78,7 +78,7 @@ internal static void reset(this ref clientResponse r) {
 internal static ref readonly @string unspecifiedErrorˢ => ref unspecifiedErrorˢᵇ;
 private static readonly @string unspecifiedErrorˢᵇ = "unspecified error"u8;
 
-internal static error ReadResponseHeader(this ж<clientCodec> Ꮡc, ж<rpc.Response> Ꮡr) {
+internal static error ReadResponseHeader⁔(/*this*/ ж<clientCodec> Ꮡc, ж<rpc.Response> Ꮡr) {
     ref var c = ref Ꮡc.DerefOrNull();
     ref var r = ref Ꮡr.DerefOrNull();
 
@@ -107,14 +107,14 @@ internal static error ReadResponseHeader(this ж<clientCodec> Ꮡc, ж<rpc.Respo
     return default;
 }
 
-internal static error ReadResponseBody(this ref clientCodec c, any x) {
+internal static error ReadResponseBody⁔(/*this*/ ref clientCodec c, any x) {
     if (x == nil) {
         return default;
     }
     return json.Unmarshal(c.resp.Result.ValueSlot, x);
 }
 
-internal static error Close(this ref clientCodec c) {
+internal static error Close⁔(/*this*/ ref clientCodec c) {
     return c.c.Close();
 }
 

@@ -87,13 +87,11 @@ internal static UntypedInt spanScanManyMark => 4;                // Indicates on
 // sufficient (as opposed to a bit test) to check between these cases.
 
 // load atomically loads from a pointer to a spanScanOwnership.
-internal static spanScanOwnership load(this ж<spanScanOwnership> Ꮡo) {
+internal static spanScanOwnership load⁔(/*this*/ ж<spanScanOwnership> Ꮡo) {
     return (spanScanOwnership)atomic.Load8(Ꮡo.Reinterpret<spanScanOwnership, uint8>());
 }
 
-internal static spanScanOwnership or(this ж<spanScanOwnership> Ꮡo, spanScanOwnership v) {
-    ref var o = ref Ꮡo.DerefOrNull();
-
+internal static spanScanOwnership or⁔(/*this*/ ж<spanScanOwnership> Ꮡo, spanScanOwnership v) {
     // N.B. We round down the address and use Or32 because Or8 doesn't
     // return a result, and it's strictly necessary for this protocol.
     //
@@ -103,8 +101,8 @@ internal static spanScanOwnership or(this ж<spanScanOwnership> Ꮡo, spanScanOw
     // would be implemented exactly as it is here, and since Or8 is
     // exclusively used in the runtime and a hot function, we want to keep
     // using its no-result version elsewhere for performance.
-    var o32 = (ж<uint32>)(uintptr)((@unsafe.Pointer)((uintptr)((uintptr)(uintptr)@unsafe.Pointer.FromRef(ref o) & ~(uintptr)0b11)));
-    var off = ((uintptr)((uintptr)(uintptr)@unsafe.Pointer.FromRef(ref o) & 0b11)) * 8;
+    var o32 = @unsafe.Pointer.To<uint32>((@unsafe.Pointer)((uintptr)((uintptr)Ꮡo & ~(uintptr)0b11)));
+    var off = ((uintptr)((uintptr)Ꮡo & 0b11)) * 8;
     if (goarch.BigEndian) {
         off = 32 - off - 8;
     }
@@ -115,7 +113,7 @@ internal static spanScanOwnership or(this ж<spanScanOwnership> Ꮡo, spanScanOw
 internal static ref readonly @string runtimeSpanInlineMarkˢ => ref runtimeSpanInlineMarkˢᵇ;
 private static readonly @string runtimeSpanInlineMarkˢᵇ = "runtime: span inline mark bits nil?"u8;
 
-internal static void init(this ж<spanInlineMarkBits> Ꮡimb, spanClass @class, bool needzero) {
+internal static void init⁔(/*this*/ ж<spanInlineMarkBits> Ꮡimb, spanClass @class, bool needzero) {
     ref var imb = ref Ꮡimb.DerefOrNull();
 
     if (Ꮡimb == nil) {
@@ -150,7 +148,7 @@ internal static void init(this ж<spanInlineMarkBits> Ꮡimb, spanClass @class, 
 
 // tryAcquire attempts to acquire the span for scanning. On success, the caller
 // must queue the span for scanning or scan the span immediately.
-internal static bool tryAcquire(this ж<spanInlineMarkBits> Ꮡimb) {
+internal static bool tryAcquire⁔(/*this*/ ж<spanInlineMarkBits> Ꮡimb) {
     var exprᴛ1 = Ꮡimb.Ꮡowned.load();
     var matchᴛ1 = false;
     if (exprᴛ1 == spanScanUnowned) {
@@ -179,7 +177,7 @@ internal static bool tryAcquire(this ж<spanInlineMarkBits> Ꮡimb) {
 // caller can be certain that it was the same mark bit that caused the span to get queued.
 // Take note of the fact that this is *only* an upper-bound. In particular, it may still
 // turn out that only one mark bit was set, even if the return value indicates "many".
-internal static spanScanOwnership release(this ж<spanInlineMarkBits> Ꮡimb) {
+internal static spanScanOwnership release⁔(/*this*/ ж<spanInlineMarkBits> Ꮡimb) {
     return (spanScanOwnership)atomic.Xchg8(Ꮡimb.Ꮡowned.Reinterpret<spanScanOwnership, uint8>(), (uint8)spanScanUnowned);
 }
 
@@ -187,7 +185,7 @@ internal static spanScanOwnership release(this ж<spanInlineMarkBits> Ꮡimb) {
 //
 // The span must be gcUsesSpanInlineMarkBits(span.elemsize).
 internal static ж<spanInlineMarkBits> spanInlineMarkBitsFromBase(uintptr @base) {
-    return (ж<spanInlineMarkBits>)(uintptr)((@unsafe.Pointer)(@base + (uintptr)gc.PageSize - /* unsafe.Sizeof(spanInlineMarkBits{}) */ (uintptr)128));
+    return @unsafe.Pointer.To<spanInlineMarkBits>((@unsafe.Pointer)(@base + (uintptr)gc.PageSize - /* unsafe.Sizeof(spanInlineMarkBits{}) */ (uintptr)128));
 }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
@@ -195,7 +193,7 @@ internal static ref readonly @string expectedSpanWithInlineˢ => ref expectedSpa
 private static readonly @string expectedSpanWithInlineˢᵇ = "expected span with inline mark bits"u8;
 
 // initInlineMarkBits initializes the inlineMarkBits stored at the end of the span.
-internal static void initInlineMarkBits(this ref mspan s) {
+internal static void initInlineMarkBits⁔(/*this*/ ref mspan s) {
     if (doubleCheckGreenTea && !gcUsesSpanInlineMarkBits(s.elemsize)) {
         @throw(expectedSpanWithInlineˢ);
     }
@@ -210,19 +208,21 @@ private static readonly @string marksDonTMatchScansForˢᵇ = "marks don't match
 // moveInlineMarks merges the span's inline mark bits into dst and clears them.
 //
 // gcUsesSpanInlineMarkBits(s.elemsize) must be true.
-internal static void moveInlineMarks(this ref mspan s, ж<gcBits> dst) {
+internal static void moveInlineMarks⁔(/*this*/ ref mspan s, ж<gcBits> dst) {
     if (doubleCheckGreenTea && !gcUsesSpanInlineMarkBits(s.elemsize)) {
         @throw(expectedSpanWithInlineˢ);
     }
     var bytes = divRoundUp((uintptr)s.nelems, 8);
     var imb = s.inlineMarkBits();
-    var imbMarks = (ж<gc.ObjMask>)(uintptr)(@unsafe.Pointer.FromPinnedBox(imb.Ꮡmarks));
+    var imbMarks = @unsafe.Pointer.To<gc.ObjMask>(@unsafe.Pointer.FromPinnedBox(imb.Ꮡmarks));
     for (var i = (uintptr)0; i < bytes; i += goarch.PtrSize) {
         var marks = bswapIfBigEndian(imbMarks.Value[i / (uintptr)goarch.PtrSize]);
         if (i / (uintptr)goarch.PtrSize == (uintptr)((uintptr)((uintptr)(len(imb.marks) + 1) / (uintptr)goarch.PtrSize) - 1)) {
             marks &= unchecked((uintptr)~(uintptr)(((uintptr)0xff << (int)((goarch.PtrSize - 1) * 8)))); // mask out class
         }
-        (dst.bytep(i).Reinterpret<uint8, uintptr>()).Value |= bswapIfBigEndian(marks);
+        var evalᴛ1 = dst.bytep(i);
+        var evalᴛ2 = bswapIfBigEndian(marks);
+        (evalᴛ1.Reinterpret<uint8, uintptr>()).Value |= evalᴛ2;
     }
     if (doubleCheckGreenTea && !s.spanclass.noscan() && imb.marks != imb.scans) {
         @throw(marksDonTMatchScansForˢ);
@@ -235,14 +235,14 @@ internal static void moveInlineMarks(this ref mspan s, ж<gcBits> dst) {
 // inlineMarkBits returns the inline mark bits for the span.
 //
 // gcUsesSpanInlineMarkBits(s.elemsize) must be true.
-internal static ж<spanInlineMarkBits> inlineMarkBits(this ref mspan s) {
+internal static ж<spanInlineMarkBits> inlineMarkBits⁔(/*this*/ ref mspan s) {
     if (doubleCheckGreenTea && !gcUsesSpanInlineMarkBits(s.elemsize)) {
         @throw(expectedSpanWithInlineˢ);
     }
     return spanInlineMarkBitsFromBase(s.@base());
 }
 
-internal static markBits /*bits*/ markBitsForIndex(this ref mspan s, uintptr objIndex) {
+internal static markBits /*bits*/ markBitsForIndex⁔(/*this*/ ref mspan s, uintptr objIndex) {
     markBits bits = default;
 
     if (gcUsesSpanInlineMarkBits(s.elemsize)) {
@@ -255,7 +255,7 @@ internal static markBits /*bits*/ markBitsForIndex(this ref mspan s, uintptr obj
     return bits;
 }
 
-internal static markBits markBitsForBase(this ref mspan s) {
+internal static markBits markBitsForBase⁔(/*this*/ ref mspan s) {
     if (gcUsesSpanInlineMarkBits(s.elemsize)) {
         return new markBits(s.inlineMarkBits().at(spanInlineMarkBits.Ꮡmarks, 0), (uint8)1, 0);
     }
@@ -264,7 +264,7 @@ internal static markBits markBitsForBase(this ref mspan s) {
 
 // scannedBitsForIndex returns a markBits representing the scanned bit
 // for objIndex in the inline mark bits.
-internal static markBits scannedBitsForIndex(this ref mspan s, uintptr objIndex) {
+internal static markBits scannedBitsForIndex⁔(/*this*/ ref mspan s, uintptr objIndex) {
     return new markBits(s.inlineMarkBits().at(spanInlineMarkBits.Ꮡscans, (ulong)(objIndex / 8)), (uint8)((uint8)1 << (int)(objIndex % 8)), objIndex);
 }
 
@@ -280,7 +280,7 @@ internal static bool gcUsesSpanInlineMarkBits(uintptr size) {
 
 // tryDeferToSpanScan tries to queue p on the span it points to, if it
 // points to a small object span (gcUsesSpanQueue size).
-internal static bool tryDeferToSpanScan(uintptr Δp, ж<gcWork> Ꮡgcw) {
+internal static bool tryDeferToSpanScan(uintptr p, ж<gcWork> Ꮡgcw) {
     ref var gcw = ref Ꮡgcw.DerefOrNull();
 
     if (useCheckmark) {
@@ -288,20 +288,21 @@ internal static bool tryDeferToSpanScan(uintptr Δp, ж<gcWork> Ꮡgcw) {
     }
 
     // Quickly to see if this is a span that has inline mark bits.
-    var ha = heapArenaOf(Δp);
+    var ha = heapArenaOf(p);
     if (ha == nil) {
         return false;
     }
-    var pageIdx = ((Δp / (uintptr)pageSize) / 8) % (uintptr)len(ha.pageInUse);
-    var pageMask = (byte)((byte)(1 << (int)((Δp / (uintptr)pageSize) % 8)));
+    var pageIdx = ((p / (uintptr)pageSize) / 8) % (uintptr)len(ha.pageInUse);
+    var pageMask = (byte)((byte)(1 << (int)((p / (uintptr)pageSize) % 8)));
     if ((uint8)(ha.pageUseSpanInlineMarkBits[pageIdx] & pageMask) == 0) {
         return false;
     }
 
     // Find the object's index from the span class info stored in the inline mark bits.
-    var @base = alignDown(Δp, gc.PageSize);
+    var @base = alignDown(p, gc.PageSize);
     var q = spanInlineMarkBitsFromBase(@base);
-    var objIndex = (uint16)(((uint64)(Δp - @base) * (uint64)gc.SizeClassToDivMagic[q.@class.sizeclass()]) >> 32);
+    var evalᴛ1 = q.@class.sizeclass();
+    var objIndex = (uint16)(((uint64)(p - @base) * (uint64)gc.SizeClassToDivMagic[evalᴛ1]) >> 32);
 
     // Set mark bit.
     var (idx, mask) = ((uint16)(objIndex / 8), (uint8)((uint8)1 << (int)(objIndex % 8)));
@@ -312,7 +313,8 @@ internal static bool tryDeferToSpanScan(uintptr Δp, ж<gcWork> Ꮡgcw) {
 
     // Fast-track noscan objects.
     if (q.@class.noscan()) {
-        gcw.bytesMarked += (uint64)gc.SizeClassToSize[q.@class.sizeclass()];
+        var evalᴛ2 = q.@class.sizeclass();
+        gcw.bytesMarked += (uint64)gc.SizeClassToSize[evalᴛ2];
         return true;
     }
 
@@ -335,12 +337,12 @@ internal static bool tryDeferToSpanScan(uintptr Δp, ж<gcWork> Ꮡgcw) {
 }
 
 // tryGetSpanFast attempts to get an entire span to scan.
-internal static objptr tryGetSpanFast(this ref gcWork w) {
+internal static objptr tryGetSpanFast⁔(/*this*/ ref gcWork w) {
     return w.spanq.tryGetFast();
 }
 
 // tryGetSpan attempts to get an entire span to scan.
-internal static objptr tryGetSpan(this ж<gcWork> Ꮡw) {
+internal static objptr tryGetSpan⁔(/*this*/ ж<gcWork> Ꮡw) {
     ref var w = ref Ꮡw.DerefOrNull();
 
     {
@@ -388,7 +390,7 @@ partial struct spanQueue {
 }
 
 // putFast tries to put s onto the queue, but may fail if it's full.
-internal static bool /*ok*/ putFast(this ref spanQueue q, objptr s) {
+internal static bool /*ok*/ putFast⁔(/*this*/ ref spanQueue q, objptr s) {
     if (q.tail - q.head == (uint32)len(q.ring)) {
         return false;
     }
@@ -404,7 +406,7 @@ private static readonly @string failedPutFastAfterDrainˢᵇ = "failed putFast a
 // put puts s onto the queue.
 //
 // Returns whether the caller should spin up a new worker.
-internal static bool put(this ж<spanQueue> Ꮡq, objptr s) {
+internal static bool put⁔(/*this*/ ж<spanQueue> Ꮡq, objptr s) {
     ref var q = ref Ꮡq.DerefOrNull();
 
     // The constants below define the period of and volume of
@@ -452,7 +454,7 @@ internal static bool put(this ж<spanQueue> Ꮡq, objptr s) {
 }
 
 // flush publishes all spans in the local queue to the spmc chain.
-internal static void flush(this ж<spanQueue> Ꮡq) {
+internal static void flush⁔(/*this*/ ж<spanQueue> Ꮡq) {
     ref var q = ref Ꮡq.DerefOrNull();
 
     var n = q.tail - q.head;
@@ -465,7 +467,7 @@ internal static void flush(this ж<spanQueue> Ꮡq) {
 // empty returns true if there's no more work on the queue.
 //
 // Not thread-safe. Must only be called by the owner of q.
-internal static bool empty(this ж<spanQueue> Ꮡq) {
+internal static bool empty⁔(/*this*/ ж<spanQueue> Ꮡq) {
     ref var q = ref Ꮡq.DerefOrNull();
 
     // Check the local queue for work.
@@ -478,14 +480,14 @@ internal static bool empty(this ж<spanQueue> Ꮡq) {
 // chainEmpty returns true if the spmc chain is empty.
 //
 // Thread-safe.
-internal static bool chainEmpty(this ж<spanQueue> Ꮡq) {
+internal static bool chainEmpty⁔(/*this*/ ж<spanQueue> Ꮡq) {
     // Check the rest of the rings for work.
-    var r = (ж<spanSPMC>)(uintptr)(Ꮡq.Ꮡchain.of(spanQueue_chain.Ꮡtail).Load());
+    var r = @unsafe.Pointer.To<spanSPMC>(Ꮡq.Ꮡchain.of(spanQueue_chain.Ꮡtail).Load());
     while (r != nil) {
         if (!r.empty()) {
             return false;
         }
-        r = (ж<spanSPMC>)(uintptr)(r.Ꮡprev.Load());
+        r = @unsafe.Pointer.To<spanSPMC>(r.Ꮡprev.Load());
     }
     return true;
 }
@@ -495,7 +497,7 @@ internal static ref readonly @string failedToPutSpanOnNewlyˢ => ref failedToPut
 private static readonly @string failedToPutSpanOnNewlyˢᵇ = "failed to put span on newly-allocated spanSPMC"u8;
 
 // drain publishes n spans from the local queue to the spmc chain.
-internal static void drain(this ж<spanQueue> Ꮡq, uint32 n) {
+internal static void drain⁔(/*this*/ ж<spanQueue> Ꮡq, uint32 n) {
     ref var q = ref Ꮡq.DerefOrNull();
 
     q.putsSinceDrain = 0;
@@ -552,7 +554,7 @@ private static readonly @string attemptToDrainTooManyˢᵇ = "attempt to drain t
 // tryDrain attempts to drain n spans from q's local queue to the chain.
 //
 // Returns whether it succeeded.
-internal static bool tryDrain(this ref spanQueue q, ж<spanSPMC> Ꮡr, uint32 n) {
+internal static bool tryDrain⁔(/*this*/ ref spanQueue q, ж<spanSPMC> Ꮡr, uint32 n) {
     ref var r = ref Ꮡr.DerefOrNull();
 
     if (q.head + n > q.tail) {
@@ -574,7 +576,7 @@ internal static bool tryDrain(this ref spanQueue q, ж<spanSPMC> Ꮡr, uint32 n)
 
 // tryGetFast attempts to get a span from the local queue, but may fail if it's empty,
 // returning false.
-internal static objptr tryGetFast(this ref spanQueue q) {
+internal static objptr tryGetFast⁔(/*this*/ ref spanQueue q) {
     if (q.tail - q.head == 0) {
         return 0;
     }
@@ -586,8 +588,8 @@ internal static objptr tryGetFast(this ref spanQueue q) {
 // steal takes some spans from the ring chain of another span queue.
 //
 // q == q2 is OK.
-internal static objptr steal(this ref spanQueue q, ж<spanQueue> q2) {
-    var r = (ж<spanSPMC>)(uintptr)(q2.Ꮡchain.of(spanQueue_chain.Ꮡtail).Load());
+internal static objptr steal⁔(/*this*/ ref spanQueue q, ж<spanQueue> q2) {
+    var r = @unsafe.Pointer.To<spanSPMC>(q2.Ꮡchain.of(spanQueue_chain.Ꮡtail).Load());
     if (r == nil) {
         return 0;
     }
@@ -598,7 +600,7 @@ internal static objptr steal(this ref spanQueue q, ж<spanQueue> q2) {
         // the pop and the pop fails, then r is permanently
         // empty, which is the only condition under which it's
         // safe to drop r from the chain.
-        var r2 = (ж<spanSPMC>)(uintptr)(r.Ꮡprev.Load());
+        var r2 = @unsafe.Pointer.To<spanSPMC>(r.Ꮡprev.Load());
 
         // Try to refill from one of the rings
         var s = q.refill(r); if (s != 0) {
@@ -633,7 +635,7 @@ private static readonly @string stealWithLocalWorkˢᵇ = "steal with local work
 // Failure to steal returns a zero objptr.
 //
 // steal is thread-safe with respect to r.
-internal static objptr refill(this ref spanQueue q, ж<spanSPMC> Ꮡr) {
+internal static objptr refill⁔(/*this*/ ref spanQueue q, ж<spanSPMC> Ꮡr) {
     ref var r = ref Ꮡr.DerefOrNull();
 
     if (q.tail - q.head != 0) {
@@ -682,7 +684,7 @@ private static readonly @string spanQueueDestroyOnNonˢᵇ = "spanQueue.destroy 
 // - World is stopped.
 // - GC is outside of the mark phase.
 // - (Therefore) the queue is empty.
-internal static void destroy(this ж<spanQueue> Ꮡq) {
+internal static void destroy⁔(/*this*/ ж<spanQueue> Ꮡq) {
     ref var q = ref Ꮡq.DerefOrNull();
 
     assertWorldStopped();
@@ -696,7 +698,7 @@ internal static void destroy(this ж<spanQueue> Ꮡq) {
     @lock(Ꮡwork.ᏑspanSPMCs.of(workType_spanSPMCs.Ꮡlock));
 
     // Remove, deinitialize, and free each ring.
-    for (var r = (ж<spanSPMC>)(uintptr)(Ꮡq.Ꮡchain.of(spanQueue_chain.Ꮡtail).Load()); r != nil; r = (ж<spanSPMC>)(uintptr)(r.Ꮡprev.Load())) {
+    for (var r = @unsafe.Pointer.To<spanSPMC>(Ꮡq.Ꮡchain.of(spanQueue_chain.Ꮡtail).Load()); r != nil; r = @unsafe.Pointer.To<spanSPMC>(r.Ꮡprev.Load())) {
         Ꮡwork.ᏑspanSPMCs.of(workType_spanSPMCs.Ꮡlist).remove(@unsafe.Pointer.FromPinnedBox(r));
         r.deinit();
         Ꮡmheap_.ᏑspanSPMCAlloc.free(@unsafe.Pointer.FromPinnedBox(r));
@@ -769,7 +771,7 @@ private static readonly @string gcSpanQueueˢᵇ = "GC span queue"u8;
 // waste memory.
 internal static ж<spanSPMC> newSpanSPMC(uint32 cap) {
     @lock(Ꮡwork.ᏑspanSPMCs.of(workType_spanSPMCs.Ꮡlock));
-    var r = (ж<spanSPMC>)(uintptr)(Ꮡmheap_.ᏑspanSPMCAlloc.alloc());
+    var r = @unsafe.Pointer.To<spanSPMC>(Ꮡmheap_.ᏑspanSPMCAlloc.alloc());
     Ꮡwork.ᏑspanSPMCs.of(workType_spanSPMCs.Ꮡlist).push(@unsafe.Pointer.FromPinnedBox(r));
     unlock(Ꮡwork.ᏑspanSPMCs.of(workType_spanSPMCs.Ꮡlock));
 
@@ -783,7 +785,7 @@ internal static ж<spanSPMC> newSpanSPMC(uint32 cap) {
     }
 
     r.cap = cap;
-    @unsafe.Pointer ring = (uintptr)sysAlloc((uintptr)cap * /* unsafe.Sizeof(objptr(0)) */ (uintptr)8, Ꮡmemstats.ᏑgcMiscSys, gcSpanQueueˢ);
+    @unsafe.Pointer ring = sysAlloc((uintptr)cap * /* unsafe.Sizeof(objptr(0)) */ (uintptr)8, Ꮡmemstats.ᏑgcMiscSys, gcSpanQueueˢ);
     atomic.StorepNoWB(@unsafe.Pointer.FromBox(r.Ꮡring), ring);
     return r;
 }
@@ -791,14 +793,14 @@ internal static ж<spanSPMC> newSpanSPMC(uint32 cap) {
 // empty returns true if the spmc is empty.
 //
 // empty is thread-safe.
-internal static bool empty(this ж<spanSPMC> Ꮡr) {
+internal static bool empty⁔(/*this*/ ж<spanSPMC> Ꮡr) {
     var h = Ꮡr.Ꮡhead.Load();
     var t = Ꮡr.Ꮡtail.Load();
     return t == h;
 }
 
 // deinit frees any resources the spanSPMC is holding onto and zeroes it.
-internal static void deinit(this ж<spanSPMC> Ꮡr) {
+internal static void deinit⁔(/*this*/ ж<spanSPMC> Ꮡr) {
     ref var r = ref Ꮡr.DerefOrNull();
 
     sysFree(@unsafe.Pointer.FromBox(r.ring), (uintptr)r.cap * /* unsafe.Sizeof(objptr(0)) */ (uintptr)8, Ꮡmemstats.ᏑgcMiscSys);
@@ -812,9 +814,9 @@ internal static void deinit(this ж<spanSPMC> Ꮡr) {
 }
 
 // slot returns a pointer to slot i%r.cap.
-internal static ж<objptr> slot(this ref spanSPMC r, uint32 i) {
+internal static ж<objptr> slot⁔(/*this*/ ref spanSPMC r, uint32 i) {
     var idx = (uintptr)(i & (r.cap - 1));
-    return (ж<objptr>)(uintptr)((uintptr)@unsafe.Add(@unsafe.Pointer.FromBox(r.ring), idx * /* unsafe.Sizeof(objptr(0)) */ (uintptr)8));
+    return @unsafe.Pointer.To<objptr>(@unsafe.Add(@unsafe.Pointer.FromBox(r.ring), idx * /* unsafe.Sizeof(objptr(0)) */ (uintptr)8));
 }
 
 // freeDeadSpanSPMCs frees dead spanSPMCs back to the OS.
@@ -841,9 +843,9 @@ internal static void freeDeadSpanSPMCs() {
         unlock(Ꮡwork.ᏑspanSPMCs.of(workType_spanSPMCs.Ꮡlock));
         return;
     }
-    var r = (ж<spanSPMC>)(uintptr)(Ꮡwork.ᏑspanSPMCs.of(workType_spanSPMCs.Ꮡlist).head());
+    var r = @unsafe.Pointer.To<spanSPMC>(Ꮡwork.ᏑspanSPMCs.of(workType_spanSPMCs.Ꮡlist).head());
     while (r != nil) {
-        var next = (ж<spanSPMC>)(uintptr)((@unsafe.Pointer)r.allnode.next);
+        var next = @unsafe.Pointer.To<spanSPMC>((@unsafe.Pointer)r.allnode.next);
         if (r.Ꮡdead.Load()) {
             // It's dead. Remove, deinitialize and free it.
             Ꮡwork.ᏑspanSPMCs.of(workType_spanSPMCs.Ꮡlist).remove(@unsafe.Pointer.FromPinnedBox(r));
@@ -858,18 +860,20 @@ internal static void freeDeadSpanSPMCs() {
 // tryStealSpan attempts to steal a span from another P's local queue.
 //
 // Returns a non-zero objptr on success.
-internal static objptr tryStealSpan(this ref gcWork w) {
+internal static objptr tryStealSpan⁔(/*this*/ ref gcWork w) {
     var pp = (~(~getg()).m).p.ptr();
 
     for (var @enum = stealOrder.start(cheaprand()); !@enum.done(); @enum.next()) {
-        if (!work.spanqMask.read(@enum.position())) {
+        var evalᴛ1 = @enum.position();
+        if (!work.spanqMask.read(evalᴛ1)) {
             continue;
         }
-        var p2 = allp[@enum.position()];
+        var evalᴛ2 = @enum.position();
+        var p2 = allp[evalᴛ2];
         if (pp == p2) {
             continue;
         }
-        var s = w.spanq.steal(p2.of(runtime_package.Δp.Ꮡgcw).Ꮡspanq); if (s != 0) {
+        var s = w.spanq.steal(p2.of(p.Ꮡgcw).Ꮡspanq); if (s != 0) {
             return s;
         }
         // N.B. This is intentionally racy. We may stomp on a mask set by
@@ -879,7 +883,8 @@ internal static objptr tryStealSpan(this ref gcWork w) {
         // the bit on each P if there's local work we missed. This race
         // should generally be rare, since the window between noticing
         // an empty local queue and this bit being set is quite small.
-        work.spanqMask.clear((int32)@enum.position());
+        var evalᴛ3 = @enum.position();
+        work.spanqMask.clear((int32)evalᴛ3);
     }
     return 0;
 }
@@ -899,12 +904,12 @@ internal static objptr makeObjPtr(uintptr spanBase, uint16 objIndex) {
     return (objptr)((uintptr)(spanBase | (uintptr)objIndex));
 }
 
-internal static uintptr spanBase(this objptr Δp) {
-    return (uintptr)((uintptr)Δp & ~(uintptr)((1 << (int)(gc.PageShift)) - 1));
+internal static uintptr spanBase⁔(/*this*/ objptr p) {
+    return (uintptr)((uintptr)p & ~(uintptr)((1 << (int)(gc.PageShift)) - 1));
 }
 
-internal static uint16 objIndex(this objptr Δp) {
-    return (uint16)((uint16)Δp & (uint16)((1 << (int)(gc.PageShift)) - 1));
+internal static uint16 objIndex⁔(/*this*/ objptr p) {
+    return (uint16)((uint16)p & (uint16)((1 << (int)(gc.PageShift)) - 1));
 }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
@@ -913,22 +918,23 @@ private static readonly @string noscanObjectInScanSpanˢᵇ = "noscan object in 
 
 // scanSpan scans objects indicated marks&^scans and then scans those objects,
 // queuing the resulting pointers into gcw.
-internal static void scanSpan(objptr Δp, ж<gcWork> Ꮡgcw) {
+internal static void scanSpan(objptr p, ж<gcWork> Ꮡgcw) {
     ref var gcw = ref Ꮡgcw.DerefOrNull();
 
-    var spanBase = Δp.spanBase();
+    var spanBase = p.spanBase();
     var imb = spanInlineMarkBitsFromBase(spanBase);
     var spanclass = imb.@class;
     if (spanclass.noscan()) {
         @throw(noscanObjectInScanSpanˢ);
     }
-    var elemsize = (uintptr)gc.SizeClassToSize[spanclass.sizeclass()];
+    var evalᴛ1 = spanclass.sizeclass();
+    var elemsize = (uintptr)gc.SizeClassToSize[evalᴛ1];
 
     // Release span.
     if (imb.release() == spanScanOneMark) {
         // Nobody else set any mark bits on this span while it was acquired.
         // That means p is the sole object we need to handle. Fast-track it.
-        var objIndex = Δp.objIndex();
+        var objIndex = p.objIndex();
         var bytep = imb.at(spanInlineMarkBits.Ꮡscans, (nint)(objIndex / 8));
         var mask = (uint8)((uint8)1 << (int)(objIndex % 8));
         if ((uint8)(atomic.Load8(bytep) & mask) != 0) {
@@ -945,7 +951,8 @@ internal static void scanSpan(objptr Δp, ж<gcWork> Ꮡgcw) {
     }
 
     // Compute nelems.
-    var divMagic = (uint64)gc.SizeClassToDivMagic[spanclass.sizeclass()];
+    var evalᴛ2 = spanclass.sizeclass();
+    var divMagic = (uint64)gc.SizeClassToDivMagic[evalᴛ2];
     var usableSpanSize = (uint64)((uintptr)gc.PageSize - /* unsafe.Sizeof(spanInlineMarkBits{}) */ (uintptr)128);
     if (!spanclass.noscan()) {
         usableSpanSize -= gc.PageSize / goarch.PtrSize / 8;
@@ -966,7 +973,8 @@ internal static void scanSpan(objptr Δp, ж<gcWork> Ꮡgcw) {
     if (!scan.HasFastScanSpanPacked() || objsMarked < (nint)(nelems / 8)) {
         if (debug.gctrace > 1) {
             gcw.stats[spanclass.sizeclass()].spansSparseScanned++;
-            gcw.stats[spanclass.sizeclass()].spanObjsSparseScanned += (uint64)objsMarked;
+            var evalᴛ3 = spanclass.sizeclass();
+            gcw.stats[evalᴛ3].spanObjsSparseScanned += (uint64)objsMarked;
         }
         scanObjectsSmall(spanBase, elemsize, nelems, Ꮡgcw, ref toScan);
         return;
@@ -977,18 +985,21 @@ internal static void scanSpan(objptr Δp, ж<gcWork> Ꮡgcw) {
     // N.B. Use gcw.ptrBuf as the output buffer. This is a bit different
     // from scanObjectsSmall, which puts addresses to dereference. ScanSpanPacked
     // on the other hand, fills gcw.ptrBuf with already dereferenced pointers.
+    var evalᴛ4 = spanclass.sizeclass();
+    var evalᴛ5 = spanPtrMaskUnsafe(spanBase);
     var nptrs = scan.ScanSpanPacked(
         (@unsafe.Pointer)spanBase,
         gcw.ptrBuf.at<uintptr>(0),
         ᏑtoScan,
-        (uintptr)spanclass.sizeclass(),
-        spanPtrMaskUnsafe(spanBase));
+        (uintptr)evalᴛ4,
+        evalᴛ5);
     gcw.heapScanWork += (int64)objsMarked * (int64)elemsize;
 
     if (debug.gctrace > 1) {
         // Write down some statistics.
         gcw.stats[spanclass.sizeclass()].spansDenseScanned++;
-        gcw.stats[spanclass.sizeclass()].spanObjsDenseScanned += (uint64)objsMarked;
+        var evalᴛ6 = spanclass.sizeclass();
+        gcw.stats[evalᴛ6].spanObjsDenseScanned += (uint64)objsMarked;
     }
 
     // Process all the pointers we just got.
@@ -1020,8 +1031,8 @@ internal static nint spanSetScans(uintptr spanBase, uint16 nelems, ж<spanInline
     // Careful: these two structures alias since ObjMask is much bigger
     // than marks or scans. We do these unsafe shenanigans so that we can
     // access the marks and scans by uintptrs rather than by byte.
-    var imbMarks = (ж<gc.ObjMask>)(uintptr)(@unsafe.Pointer.FromPinnedBox(Ꮡimb.Ꮡmarks));
-    var imbScans = (ж<gc.ObjMask>)(uintptr)(@unsafe.Pointer.FromPinnedBox(Ꮡimb.Ꮡscans));
+    var imbMarks = @unsafe.Pointer.To<gc.ObjMask>(@unsafe.Pointer.FromPinnedBox(Ꮡimb.Ꮡmarks));
+    var imbScans = @unsafe.Pointer.To<gc.ObjMask>(@unsafe.Pointer.FromPinnedBox(Ꮡimb.Ꮡscans));
 
     // Iterate over one uintptr-sized chunks at a time, computing both
     // the union and intersection of marks and scans. Store the union
@@ -1056,9 +1067,10 @@ internal static void scanObjectSmall(uintptr spanBase, uintptr b, uintptr objSiz
     ref var gcw = ref Ꮡgcw.DerefOrNull();
 
     var (hbitsBase, _) = spanHeapBitsRange(spanBase, gc.PageSize, objSize);
-    var hbits = (ж<byte>)(uintptr)((@unsafe.Pointer)hbitsBase);
+    var hbits = @unsafe.Pointer.To<byte>((@unsafe.Pointer)hbitsBase);
     var ptrBits = extractHeapBitsSmall(hbits, spanBase, b, objSize);
-    gcw.heapScanWork += (int64)(sys.Len64((uint64)ptrBits) * (nint)goarch.PtrSize);
+    var evalᴛ1 = sys.Len64((uint64)ptrBits);
+    gcw.heapScanWork += (int64)(evalᴛ1 * (nint)goarch.PtrSize);
     nint nptrs = 0;
     nint n = sys.OnesCount64((uint64)ptrBits);
     foreach (var _ᴛ1 in range(n)) {
@@ -1077,14 +1089,14 @@ internal static void scanObjectSmall(uintptr spanBase, uintptr b, uintptr objSiz
 
     // Process all the pointers we just got.
     foreach (var (_, vᴛ1) in range(gcw.ptrBuf.slice(0, nptrs))) {
-        var Δp = vᴛ1;
+        var p = vᴛ1;
 
-        Δp = ~(ж<uintptr>)(uintptr)((@unsafe.Pointer)Δp);
-        if (Δp == 0) {
+        p = ~@unsafe.Pointer.To<uintptr>((@unsafe.Pointer)p);
+        if (p == 0) {
             continue;
         }
-        if (!tryDeferToSpanScan(Δp, Ꮡgcw)) {
-            var (obj, span, objIndex) = findObject(Δp, 0, 0); if (obj != 0) {
+        if (!tryDeferToSpanScan(p, Ꮡgcw)) {
+            var (obj, span, objIndex) = findObject(p, 0, 0); if (obj != 0) {
                 greyobject(obj, 0, 0, span, Ꮡgcw, objIndex);
             }
         }
@@ -1103,14 +1115,15 @@ internal static void scanObjectsSmall(uintptr @base, uintptr objSize, uint16 ele
         }
         nint n = sys.OnesCount64((uint64)bits);
         var (hbitsBase, _) = spanHeapBitsRange(@base, gc.PageSize, objSize);
-        var hbits = (ж<byte>)(uintptr)((@unsafe.Pointer)hbitsBase);
+        var hbits = @unsafe.Pointer.To<byte>((@unsafe.Pointer)hbitsBase);
         foreach (var _ᴛ1 in range(n)) {
             nint j = sys.TrailingZeros64((uint64)bits);
             bits &= unchecked((uintptr)~(uintptr)(((uintptr)1).Lsh((int64)(j))));
 
             var b = @base + (uintptr)(i * (nint)(goarch.PtrSize * 8) + j) * objSize;
             var ptrBits = extractHeapBitsSmall(hbits, @base, b, objSize);
-            gcw.heapScanWork += (int64)(sys.Len64((uint64)ptrBits) * (nint)goarch.PtrSize);
+            var evalᴛ1 = sys.Len64((uint64)ptrBits);
+            gcw.heapScanWork += (int64)(evalᴛ1 * (nint)goarch.PtrSize);
 
             nint nΔ1 = sys.OnesCount64((uint64)ptrBits);
             foreach (var _ᴛ2 in range(nΔ1)) {
@@ -1131,14 +1144,14 @@ internal static void scanObjectsSmall(uintptr @base, uintptr objSize, uint16 ele
 
     // Process all the pointers we just got.
     foreach (var (_, vᴛ2) in range(gcw.ptrBuf.slice(0, nptrs))) {
-        var Δp = vᴛ2;
+        var p = vᴛ2;
 
-        Δp = ~(ж<uintptr>)(uintptr)((@unsafe.Pointer)Δp);
-        if (Δp == 0) {
+        p = ~@unsafe.Pointer.To<uintptr>((@unsafe.Pointer)p);
+        if (p == 0) {
             continue;
         }
-        if (!tryDeferToSpanScan(Δp, Ꮡgcw)) {
-            var (obj, span, objIndex) = findObject(Δp, 0, 0); if (obj != 0) {
+        if (!tryDeferToSpanScan(p, Ꮡgcw)) {
+            var (obj, span, objIndex) = findObject(p, 0, 0); if (obj != 0) {
                 greyobject(obj, 0, 0, span, Ꮡgcw, objIndex);
             }
         }
@@ -1182,7 +1195,7 @@ internal static uintptr extractHeapBitsSmall(ж<byte> hbits, uintptr spanBase, u
 // - Contains pointers.
 internal static ж<gc.PtrMask> spanPtrMaskUnsafe(uintptr spanBase) {
     var @base = spanBase + (uintptr)gc.PageSize - /* unsafe.Sizeof(gc.PtrMask{}) */ (uintptr)128 - /* unsafe.Sizeof(spanInlineMarkBits{}) */ (uintptr)128;
-    return (ж<gc.PtrMask>)(uintptr)((@unsafe.Pointer)@base);
+    return @unsafe.Pointer.To<gc.PtrMask>((@unsafe.Pointer)@base);
 }
 
 partial struct sizeClassScanStats {
@@ -1230,7 +1243,7 @@ internal static void dumpScanStats() {
     }
 }
 
-internal static void flushScanStats(this ref gcWork w, /*[68]*/ ж<array<sizeClassScanStats>> Ꮡdst) {
+internal static void flushScanStats⁔(/*this*/ ref gcWork w, /*[68]*/ ж<array<sizeClassScanStats>> Ꮡdst) {
     ref var dst = ref Ꮡdst.DerefOrNull();
 
     foreach (var i in range(len(w.stats))) {
@@ -1240,7 +1253,7 @@ internal static void flushScanStats(this ref gcWork w, /*[68]*/ ж<array<sizeCla
         dst[i].spanObjsSparseScanned += w.stats[i].spanObjsSparseScanned;
         dst[i].sparseObjsScanned += w.stats[i].sparseObjsScanned;
     }
-    builtin.clear(w.stats[..]);
+    clear(w.stats[..]);
 }
 
 // gcMarkWorkAvailable reports whether there's any non-local work available to do.
@@ -1344,7 +1357,7 @@ internal static void scanObject(uintptr b, ж<gcWork> Ꮡgcw) {
 
         // Work here is duplicated in scanblock and above.
         // If you make changes here, make changes there too.
-        var obj = ~(ж<uintptr>)(uintptr)((@unsafe.Pointer)addr);
+        var obj = ~@unsafe.Pointer.To<uintptr>((@unsafe.Pointer)addr);
 
         // At this point we have extracted the next potential pointer.
         // Quickly filter out nil and pointers back to the current object.

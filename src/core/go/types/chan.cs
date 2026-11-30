@@ -10,7 +10,7 @@ partial class types_package {
 // A Chan represents a channel type.
 partial struct Chan {
     internal ChanDir dir;
-    internal ΔType elem;
+    internal Type elem;
 }
 
 // A ChanDir value indicates a channel direction.
@@ -22,17 +22,17 @@ public static ChanDir SendOnly => 1;
 public static ChanDir RecvOnly => 2;
 
 // NewChan returns a new channel type for the given direction and element type.
-public static ж<Chan> NewChan(ChanDir dir, ΔType elem) {
+public static ж<Chan> NewChan(ChanDir dir, Type elem) {
     return Ꮡ(new Chan(dir: dir, elem: elem));
 }
 
 // Dir returns the direction of channel c.
-public static ChanDir Dir(this ref Chan c) { return c.dir; }
+internal static ChanDir Dir⁔(/*this*/ ref Chan c) { return c.dir; }
 
 // Elem returns the element type of channel c.
-public static ΔType Elem(this ref Chan c) { return c.elem; }
+internal static Type Elem⁔(/*this*/ ref Chan c) { return c.elem; }
 
-public static ΔType Underlying(this ж<Chan> Ꮡc) { return new ChanжΔType(Ꮡc); }
-public static @string String(this ж<Chan> Ꮡc) { return TypeString(new ChanжΔType(Ꮡc), default); }
+internal static Type Underlying⁔(/*this*/ ж<Chan> Ꮡc) { return new ChanжType(Ꮡc); }
+internal static @string String⁔(/*this*/ ж<Chan> Ꮡc) { return TypeString(new ChanжType(Ꮡc), default); }
 
 } // end types_package

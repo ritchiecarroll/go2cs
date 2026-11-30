@@ -39,7 +39,7 @@ partial struct FileHeader {
 // A File represents an open Plan 9 a.out file.
 partial struct File {
     /*embed*/ public FileHeader FileHeader;
-    public slice<ж<ΔSection>> Sections;
+    public slice<ж<Section>> Sections;
     internal io.Closer closer;
 }
 
@@ -53,7 +53,7 @@ partial struct SectionHeader {
 }
 
 // A Section represents a single section in a Plan 9 a.out file.
-partial struct ΔSection {
+partial struct Section {
     /*embed*/ public SectionHeader SectionHeader;
     // Embed ReaderAt for ReadAt method.
     // Do not embed SectionReader directly
@@ -66,12 +66,12 @@ partial struct ΔSection {
 }
 
 // Data reads and returns the contents of the Plan 9 a.out section.
-public static (slice<byte>, error) Data(this ref ΔSection s) {
+internal static (slice<byte>, error) Data⁔(/*this*/ ref Section s) {
     return saferio.ReadDataAt(new io.SectionReaderжReaderAt(s.sr), (uint64)s.Size, 0);
 }
 
 // Open returns a new ReadSeeker reading the Plan 9 a.out section.
-public static io.ReadSeeker Open(this ref ΔSection s) { return new io.SectionReaderжReadSeeker(io.NewSectionReader(new io.SectionReaderжReaderAt(s.sr), 0, 9223372036854775807L)); }
+internal static io.ReadSeeker Open⁔(/*this*/ ref Section s) { return new io.SectionReaderжReadSeeker(io.NewSectionReader(new io.SectionReaderжReaderAt(s.sr), 0, 9223372036854775807L)); }
 
 // A Symbol represents an entry in a Plan 9 a.out symbol table section.
 partial struct Sym {
@@ -92,7 +92,7 @@ partial struct formatError {
     internal any val;
 }
 
-internal static @string Error(this ref formatError e) {
+internal static @string Error⁔(/*this*/ ref formatError e) {
     @string msg = e.msg;
     if (e.val != nil) {
         msg += fmt.Sprintf(" '%v'"u8, e.val);
@@ -119,7 +119,7 @@ public static (ж<File>, error) Open(@string name) {
 // Close closes the [File].
 // If the [File] was created using [NewFile] directly instead of [Open],
 // Close has no effect.
-public static error Close(this ref File f) {
+internal static error Close⁔(/*this*/ ref File f) {
     error err = default;
     if (f.closer != nil) {
         err = f.closer.Close();
@@ -188,12 +188,12 @@ public static (ж<File>, error) NewFile(io.ReaderAt r) {
         new("pcsz", ph.Pcsz)
     ]);
 
-    f.Sections = new slice<ж<ΔSection>>(5);
+    f.Sections = new slice<ж<Section>>(5);
 
     var off = (uint32)f.HdrSize;
 
     foreach (var (i, sect) in range(sects)) {
-        var s = @new<ΔSection>();
+        var s = @new<Section>();
         s.SectionHeader = new SectionHeader(
             Name: sect.name,
             Size: sect.size,
@@ -269,7 +269,7 @@ internal static error walksymtab(slice<byte> data, nint ptrsz, Func<sym, error> 
 // returning an in-memory representation.
 internal static (slice<Sym>, error) newTable(slice<byte> symtab, nint ptrsz) {
     nint n = default;
-    var err = walksymtab(symtab, ptrsz, (sym s) => {
+    var err = walksymtab(symtab, ptrsz, [GoFunc("newTable.func1")] (sym s) => {
         n++;
         return default;
     });
@@ -280,7 +280,7 @@ internal static (slice<Sym>, error) newTable(slice<byte> symtab, nint ptrsz) {
     var fname = new map<uint16, @string>();
     ref var syms = ref heap<slice<Sym>>(new slice<Sym>(0, n), out var Ꮡsyms);
     var fnameʗ1 = fname;
-    err = walksymtab(symtab, ptrsz, error (sym s) => {
+    err = walksymtab(symtab, ptrsz, [GoFunc("newTable.func2")] error (sym s) => {
         nint nΔ1 = len(Ꮡsyms.ValueSlot);
         Ꮡsyms.ValueSlot = Ꮡsyms.ValueSlot.slice(0, nΔ1 + 1);
         var ts = Ꮡ(Ꮡsyms.ValueSlot, nΔ1);
@@ -330,7 +330,7 @@ internal static ref readonly @string cannotLoadSymbolSectionˢ => ref cannotLoad
 private static readonly @string cannotLoadSymbolSectionˢᵇ = "cannot load symbol section"u8;
 
 // Symbols returns the symbol table for f.
-public static (slice<Sym>, error) Symbols(this ref File f) {
+internal static (slice<Sym>, error) Symbols⁔(/*this*/ ref File f) {
     var symtabSection = f.Section(symsˢ);
     if (symtabSection == nil) {
         return (default, ErrNoSymbols);
@@ -346,7 +346,7 @@ public static (slice<Sym>, error) Symbols(this ref File f) {
 
 // Section returns a section with the given name, or nil if no such
 // section exists.
-public static ж<ΔSection> Section(this ref File f, @string name) {
+internal static ж<Section> Section⁔(/*this*/ ref File f, @string name) {
     foreach (var (_, s) in range(f.Sections)) {
         if (s.Name == name) {
             return s;

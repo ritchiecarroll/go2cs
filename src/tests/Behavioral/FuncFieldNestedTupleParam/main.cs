@@ -4,11 +4,11 @@ using fmt = fmt_package;
 
 partial class main_package {
 
-// type applyFunc is a methodless func type — rendered inline as its base delegate
+internal delegate (nint, error) applyFunc(nint seed, Func<nint, (nint, error)> op);
 
 partial struct machine {
     internal Func<nint, Func<nint, (nint, error)>, (nint, error)> apply;
-    internal Func<nint, Func<nint, (nint, error)>, (nint, error)> named;
+    internal applyFunc named;
     internal Func<@string, (@string val, bool ok)> lookup;
 }
 
@@ -16,17 +16,17 @@ internal static (nint, error) @double(nint x) {
     return (x * 2, default);
 }
 
-internal static void Main() {
+internal static void main() {
     var m = new machine(
-        apply: (nint seed, Func<nint, (nint, error)> op) => {
+        apply: [GoFunc("main.func1")] (nint seed, Func<nint, (nint, error)> op) => {
             var (v, err) = op(seed);
             return (v + 1, err);
         },
-        named: (nint seed, Func<nint, (nint, error)> op) => {
+        named: [GoFunc("main.func2")] (nint seed, Func<nint, (nint, error)> op) => {
             var (v, err) = op(seed);
             return (v * 10, err);
         },
-        lookup: (@string name) => {
+        lookup: [GoFunc("main.func3")] (@string name) => {
             return (name + "!", true);
         }
     );

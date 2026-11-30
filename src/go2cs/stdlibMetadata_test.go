@@ -12,11 +12,14 @@ import (
 	"go/build"
 	"os"
 	"path/filepath"
+	"regexp"
 	"runtime"
 	"strings"
 	"testing"
 
 	"go2cs/internal/stdlibmeta"
+
+	"golang.org/x/tools/go/packages"
 )
 
 const convertedStdLibRoot = "../core"
@@ -88,8 +91,9 @@ func TestStdLibMetadataInSync(t *testing.T) {
 
 // TestStdLibExportedMetadataReadsThroughPackageInfoParsers proves the embedded record feeds the
 // SAME parsers a package_info.cs on disk does, for the concrete case that motivated it: syscall
-// publishes three exported type aliases and a VALUE-form `Errno` → `error` implementation, and
-// golang.org/x/sys/windows must see all four when syscall is referenced as a NuGet assembly.
+// publishes a VALUE-form `Errno` → `error` implementation and a POINTER-form `DLLError` → `error` one,
+// and golang.org/x/sys/windows must see both when syscall is referenced as a NuGet assembly. os's
+// aliases of io/fs types carry the alias parser.
 func TestStdLibExportedMetadataReadsThroughPackageInfoParsers(t *testing.T) {
 	lines, ok := stdLibExportedMetadata("syscall", "")
 
@@ -103,15 +107,34 @@ func TestStdLibExportedMetadataReadsThroughPackageInfoParsers(t *testing.T) {
 		t.Fatalf("parseExportedTypeAliasLines: %v", err)
 	}
 
+	// Since the method holders (2026-11-11) syscall exports no type alias: its three were the Δ renames
+	// of types named like methods. Its implements stay the subject below, and os's four Go aliases of
+	// io/fs types carry the alias half.
+	if len(aliases) != 0 {
+		t.Errorf("embedded syscall record exports type aliases again: %v", aliases)
+	}
+
+	osLines, ok := stdLibExportedMetadata("os", "")
+
+	if !ok {
+		t.Fatal("embedded stdlib metadata has no record for `os`")
+	}
+
+	osAliases, err := parseExportedTypeAliasLines(osLines)
+
+	if err != nil {
+		t.Fatalf("parseExportedTypeAliasLines (os): %v", err)
+	}
+
 	found := map[string]string{}
 
-	for _, alias := range aliases {
+	for _, alias := range osAliases {
 		found[alias[0]] = alias[1]
 	}
 
-	for _, want := range []string{"Handle", "Signal", "Sockaddr"} {
-		if _, ok := found[want]; !ok {
-			t.Errorf("embedded syscall record missing exported type alias %q; got %v", want, found)
+	for _, want := range []string{"DirEntry", "FileInfo", "FileMode", "PathError"} {
+		if found[want] != "go.io.fs_package."+want {
+			t.Errorf("embedded os record missing exported type alias %q of io/fs; got %v", want, found)
 		}
 	}
 
@@ -190,6 +213,149 @@ func TestPublishedStdLibScope(t *testing.T) {
 				t.Errorf("PublishedStdLib = %v, want %v", info.PublishedStdLib, testCase.want)
 			}
 		})
+	}
+}
+
+// TestPublishedStdLibRecordWinsOverAStaleRuntimeRoot pins the ORDER publishedStdLibRecord states: under -recurse=nuget
+// a published standard-library dependency is read from the embedded record even when the runtime root holds a
+// package_info.cs for it. The plant is the real stale shape a 2026-07-11 ~/go2cs deploy carried on i9 (pre-OQ2:
+// reflect's `Kind` and `Int` renamed against `Value.Kind()`/`Value.Int()`); read first, it emitted
+// `global using reflectꓸKind = go.reflect_package.ΔKind;` and `reflect.ΔInt`, and libc failed CS0426 against the
+// published go.reflect 1.26.11.1 (sqlite-cs, 2026-11-20). os's FileMode re-export is the control: the record still
+// applies what it carries.
+func TestPublishedStdLibRecordWinsOverAStaleRuntimeRoot(t *testing.T) {
+	isolateConverterPathGlobals(t)
+	resetPackageState(&packages.Package{})
+
+	goRoot := build.Default.GOROOT
+
+	if goRoot == "" {
+		goRoot = runtime.GOROOT()
+	}
+
+	root := makeGo2CSRoot(t, t.TempDir())
+
+	options := Options{
+		goRoot:         goRoot,
+		goPath:         build.Default.GOPATH,
+		go2csPath:      root,
+		recurse:        true,
+		nugetRefs:      true,
+		targetPlatform: runtime.GOOS + "/" + runtime.GOARCH,
+	}
+
+	infos := getImportPackageInfo([]string{"reflect", "os"}, options)
+	reflectInfo, osInfo := infos["reflect"], infos["os"]
+
+	if !reflectInfo.PublishedStdLib || !osInfo.PublishedStdLib {
+		t.Fatalf("premise: reflect and os must be published standard-library imports under -recurse=nuget (got %v, %v)",
+			reflectInfo.PublishedStdLib, osInfo.PublishedStdLib)
+	}
+
+	// The plant sits exactly where the runtime-root read looks, so before the fix it is what got read.
+	stale := platformPackageInfoPath(reflectInfo.TargetDir, options.targetPlatform)
+
+	if !strings.HasPrefix(filepath.Clean(stale), filepath.Clean(root)) {
+		t.Fatalf("premise: reflect's package_info.cs path %q is not under the planted root %q", stale, root)
+	}
+
+	if err := os.MkdirAll(filepath.Dir(stale), 0o755); err != nil {
+		t.Fatalf("mkdir: %v", err)
+	}
+
+	plant := "// <ExportedTypeAliases>\n" +
+		"[assembly: GoTypeAlias(\"Int\", \"const:ΔInt\")]\n" +
+		"[assembly: GoTypeAlias(\"Kind\", \"ΔKind\")]\n" +
+		"// </ExportedTypeAliases>\n"
+
+	if err := os.WriteFile(stale, []byte(plant), 0o644); err != nil {
+		t.Fatalf("write the stale package_info.cs: %v", err)
+	}
+
+	loadImportedTypeAliases(reflectInfo, options)
+	loadImportedTypeAliases(osInfo, options)
+
+	for _, key := range []string{"reflect.Kind", "reflect.Int"} {
+		if target, read := importedTypeAliases[key]; read {
+			t.Errorf("%s was taken from the runtime root's stale package_info.cs (-> %q); the embedded record carries no such alias", key, target)
+		}
+	}
+
+	if lines, ok := importPackageInfoLines(reflectInfo, options); ok && strings.Contains(strings.Join(lines, "\n"), "ΔKind") {
+		t.Error("importPackageInfoLines read reflect from the runtime root's stale package_info.cs, not the embedded record")
+	}
+
+	if got, want := importedTypeAliases["os.FileMode"], RootNamespace+".io.fs"+PackageSuffix+".FileMode"; got != want {
+		t.Errorf("control: os.FileMode from the embedded record = %q, want %q", got, want)
+	}
+}
+
+// TestEveryPublishedStdLibPackageHasAnEmbeddedRecord closes the one silent fallback publishedStdLibRecord leaves: a
+// PublishedStdLib dependency the embedded record does not carry falls to its source-derived re-export aliases with no
+// message (P3's review of the nuget-precedence seat, 2026-11-20). The population is what push-nuget.ps1 packs, read the
+// way it reads it: every src/core project in go2cs-stdlib.slnx whose file name is its folder's dotted package path
+// (the converted-package shape). Projects that are not Go packages are left out: golib (go.lib) and any folder whose
+// first segment holds a dot (go.arrays, go2cs.CpuProfiler), which no standard-library import path has; vendored
+// packages start with `vendor` and stay in. Each must have a section in the record, flat or per flavor
+// (`<name>@<folder>`). TestStdLibMetadataInSync proves the record equals src/core's package_info.cs files; this proves no
+// packed package lacks one.
+//
+// The one exception is hand-owned `testing`, which carries no package_info.cs in src/core at all, so a source-
+// referencing conversion reads nothing for it either and the two modes already agree. The exception is held live: if
+// `testing` ever gains a section, it must leave this list.
+var publishedStdLibWithoutRecord = map[string]string{
+	"testing": "hand-owned; no package_info.cs in src/core, so clone mode reads none either",
+}
+
+func TestEveryPublishedStdLibPackageHasAnEmbeddedRecord(t *testing.T) {
+	solution, err := os.ReadFile(filepath.Join(convertedStdLibRoot, "..", "go2cs-stdlib.slnx"))
+
+	if err != nil {
+		t.Skipf("go2cs-stdlib.slnx not present: %v", err)
+	}
+
+	stdLibExportedMetadata("", "") // parse the asset once
+
+	recorded := map[string]bool{}
+
+	for name := range stdLibMetadataSections {
+		base, _, _ := strings.Cut(name, stdlibmeta.FlavorSeparator)
+		recorded[base] = true
+	}
+
+	projectPath := regexp.MustCompile(`Path="core/([^"]+)/([^"/]+)\.csproj"`)
+	published, missing := 0, []string{}
+
+	for _, match := range projectPath.FindAllStringSubmatch(string(solution), -1) {
+		dir, file := match[1], match[2]
+		dotted := strings.ReplaceAll(dir, "/", ".")
+
+		if first, _, _ := strings.Cut(dir, "/"); dir == "golib" || strings.Contains(first, ".") || file != dotted {
+			continue
+		}
+
+		published++
+
+		if _, excepted := publishedStdLibWithoutRecord[dotted]; excepted {
+			if recorded[dotted] {
+				t.Errorf("%s now has a section in the embedded record; remove it from publishedStdLibWithoutRecord", dotted)
+			}
+
+			continue
+		}
+
+		if !recorded[dotted] {
+			missing = append(missing, dotted)
+		}
+	}
+
+	if published < 250 {
+		t.Fatalf("premise: only %d converted-package projects read from go2cs-stdlib.slnx; the reader is not seeing the solution", published)
+	}
+
+	if len(missing) > 0 {
+		t.Errorf("%d of %d published standard-library packages have no section in the embedded record, so -recurse=nuget "+
+			"would describe them from source-derived aliases only: %s", len(missing), published, strings.Join(missing, ", "))
 	}
 }
 
@@ -278,16 +444,18 @@ func normalizeLineEndings(text string) string {
 }
 
 // TestStdLibExportedMetadataSelectsTheTargetFlavor pins the per-target lookup. syscall is an L3
-// package with no flat package_info.cs: its windows flavor exports the `Handle` alias and Δ-renames
-// `Sockaddr`, and its linux flavor does neither. Before the record carried non-reference flavors, a
-// linux lookup silently answered with the windows section.
+// package with no flat package_info.cs: its windows flavor implements `error` on `*DLLError`, its linux
+// flavor implements `Sockaddr` on `*SockaddrNetlink`, and every flavor implements `error` on `Errno`.
+// Before the record carried non-reference flavors, a linux lookup silently answered with the windows
+// section. (Until the method holders, 2026-11-11, the axis was the windows-only `Handle` alias and the
+// Δ-renamed `Sockaddr`; those aliases were the Δ renames, and no flavor exports them now.)
 //
 // The lookup is asked with TARGETS since the arch axis: syscall's linux copies sit in `linux-amd64/`
 // and `linux-arm64/`, which a bare `linux` does not name. Both linux targets are asked, because a
 // lookup that walked only the GOOS folder would answer each of them with the windows section — the
 // 2026-09-24 defect again, one axis over.
 func TestStdLibExportedMetadataSelectsTheTargetFlavor(t *testing.T) {
-	aliasesOf := func(goos string) map[string]string {
+	implementsOf := func(goos string) (values, pointers [][2]string) {
 		t.Helper()
 
 		lines, ok := stdLibExportedMetadata("syscall", goos)
@@ -296,41 +464,31 @@ func TestStdLibExportedMetadataSelectsTheTargetFlavor(t *testing.T) {
 			t.Fatalf("embedded stdlib metadata has no record for `syscall` (goos %q)", goos)
 		}
 
-		aliases, err := parseExportedTypeAliasLines(lines)
-
-		if err != nil {
-			t.Fatalf("parseExportedTypeAliasLines (goos %q): %v", goos, err)
-		}
-
-		found := map[string]string{}
-
-		for _, alias := range aliases {
-			found[alias[0]] = alias[1]
-		}
-
-		return found
+		return parseExportedValueImplementLines(lines), parseExportedPointerImplementLines(lines)
 	}
 
 	// The reference flavor, asked for by name and by default, is the unqualified section.
 	for _, goos := range []string{stdlibmeta.ReferenceGOOS, stdlibmeta.ReferenceGOOS + "/" + stdlibmeta.ReferenceGOARCH, ""} {
-		if _, ok := aliasesOf(goos)["Handle"]; !ok {
-			t.Errorf("syscall (goos %q) lost the windows-only `Handle` alias", goos)
+		if _, pointers := implementsOf(goos); !containsPair(pointers, "DLLError", "error") {
+			t.Errorf("syscall (goos %q) lost the windows-only (*DLLError, error) implement", goos)
 		}
 	}
 
-	for _, goos := range []string{"linux/amd64", "linux/arm64", "darwin/amd64", "darwin"} {
-		found := aliasesOf(goos)
+	// darwin's syscall is laid out per target since the darwin/arm64 flip (darwin-amd64/, darwin-arm64/), so a bare
+	// "darwin" names no flavour of it; each darwin target is asked by name.
+	for _, goos := range []string{"linux/amd64", "linux/arm64", "darwin/amd64", "darwin/arm64"} {
+		values, pointers := implementsOf(goos)
 
-		if _, ok := found["Handle"]; ok {
-			t.Errorf("syscall (goos %q) carries the windows-only `Handle` alias: the lookup answered with the reference section", goos)
+		if containsPair(pointers, "DLLError", "error") {
+			t.Errorf("syscall (goos %q) carries the windows-only (*DLLError, error) implement: the lookup answered with the reference section", goos)
 		}
 
-		if _, ok := found["Sockaddr"]; ok {
-			t.Errorf("syscall (goos %q) Δ-renames `Sockaddr`, which only the windows flavor does", goos)
+		if linux := strings.HasPrefix(goos, "linux"); containsPair(pointers, "SockaddrNetlink", "Sockaddr") != linux {
+			t.Errorf("syscall (goos %q): the linux-only (*SockaddrNetlink, Sockaddr) implement is present=%v, want %v", goos, !linux, linux)
 		}
 
-		if _, ok := found["Signal"]; !ok {
-			t.Errorf("syscall (goos %q) is missing the `Signal` alias every flavor exports; got %v", goos, found)
+		if !containsPair(values, "Errno", "error") {
+			t.Errorf("syscall (goos %q) is missing the (Errno, error) implement every flavor exports; got %v", goos, values)
 		}
 	}
 
@@ -346,7 +504,8 @@ func TestStdLibExportedMetadataSelectsTheTargetFlavor(t *testing.T) {
 		t.Error("fmt has a flat package_info.cs, yet its linux record differs from its windows one")
 	}
 
-	// A package split by ARCH alone. math's copies sit in `amd64/` and `linux-arm64/`: the amd64 one is
+	// A package split by ARCH alone. math's copies sit in `amd64/` and `arm64/` (linux-arm64/ until the darwin/arm64
+	// flip gave arm64 a second target): the amd64 one is
 	// what the reference flavor compiles, so it is the unqualified section, and every amd64 target
 	// reads it whatever its GOOS. This is the arm that had NO record while the unqualified section was
 	// taken from a `windows/` folder only. Its two copies export the same lines (they differ in position
@@ -357,15 +516,15 @@ func TestStdLibExportedMetadataSelectsTheTargetFlavor(t *testing.T) {
 		t.Error("math has no unqualified section: its `amd64/` copy was not read as the reference flavor's")
 	}
 
-	if _, ok := sections["math"+stdlibmeta.FlavorSeparator+"linux-arm64"]; !ok {
-		t.Error("math has no `@linux-arm64` section, though it carries a linux-arm64/ copy")
+	if _, ok := sections["math"+stdlibmeta.FlavorSeparator+"arm64"]; !ok {
+		t.Error("math has no `@arm64` section, though it carries an arm64/ copy")
 	}
 
 	if _, ok := sections["math"+stdlibmeta.FlavorSeparator+stdlibmeta.ReferenceGOARCH]; ok {
 		t.Error("math's `amd64/` copy was recorded as a flavor section; it is the reference flavor's")
 	}
 
-	for _, target := range []string{"windows/amd64", "linux/amd64", "darwin/amd64", "linux/arm64"} {
+	for _, target := range platformUniverse {
 		if _, ok := stdLibExportedMetadata("math", target); !ok {
 			t.Errorf("math has no record at %s", target)
 		}
@@ -572,9 +731,10 @@ func TestRecurseNuGetPinsTheCompileRidToTheTarget(t *testing.T) {
 // TestRecurseNuGetImportsTheTargetFlavorsAliases drives the EMISSION: a -recurse=nuget conversion for
 // linux must not import syscall's windows-only aliases into the consumer's <ImportedTypeAliases>
 // block. It did, which is the README walkthrough's `syscallꓸHandle = go.syscall_package.ΔHandle`
-// (CS0426) and non-generic `ΔSockaddr` (CS0305) on Linux. The windows conversion is the control: it
-// imports the windows flavor's Δ-renamed `Sockaddr` the program names, and, since seat #41, not the
-// `Handle` it never names (an imported alias is declared only once a reference resolves through it).
+// (CS0426) and non-generic `ΔSockaddr` (CS0305) on Linux. Since the method holders (2026-11-11) no
+// flavor of syscall exports an alias: `Handle`, `Signal` and `Sockaddr` were Δ renames and keep their Go
+// names now. So neither target may import a syscall alias at all, and the flavor-selection axis is held
+// by TestStdLibExportedMetadataSelectsTheTargetFlavor over syscall's per-flavor implements.
 func TestRecurseNuGetImportsTheTargetFlavorsAliases(t *testing.T) {
 	isolateConverterPathGlobals(t)
 	if testing.Short() {
@@ -622,23 +782,9 @@ func TestRecurseNuGetImportsTheTargetFlavorsAliases(t *testing.T) {
 		return readGenerated(t, filepath.Join(options.recurseOutputRoot, "src", "example.com", "app", PackageInfoFileName))
 	}
 
-	linux := convert("linux/amd64")
-
-	if strings.Contains(linux, "syscallꓸHandle") {
-		t.Errorf("a linux conversion imported syscall's windows-only `Handle` alias (CS0426 against the linux flavor):\n%s", linux)
-	}
-
-	if strings.Contains(linux, "go.syscall_package.ΔSockaddr") {
-		t.Errorf("a linux conversion imported the windows flavor's Δ-renamed `Sockaddr` (CS0305 against the linux flavor):\n%s", linux)
-	}
-
-	windows := convert("windows/amd64")
-
-	if !strings.Contains(windows, "syscallꓸSockaddr = go.syscall_package.ΔSockaddr") {
-		t.Errorf("the windows (reference) conversion no longer imports the Δ-renamed `Sockaddr` it names; the control is void:\n%s", windows)
-	}
-
-	if strings.Contains(windows, "syscallꓸHandle") {
-		t.Errorf("the windows conversion declared `Handle`, which the program never names:\n%s", windows)
+	for _, target := range []string{"linux/amd64", "windows/amd64"} {
+		if info := convert(target); strings.Contains(info, "syscallꓸ") {
+			t.Errorf("a %s conversion imported a syscall alias, which no flavor of syscall exports:\n%s", target, info)
+		}
 	}
 }

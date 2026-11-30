@@ -13,8 +13,8 @@ internal static void addTo(ref uint64 @out, uint64 v) {
 }
 
 internal static void scale(ref vec v, uint64 k) {
-    addTo(ref nonnil(ref v).x, k);
-    addTo(ref nonnil(ref v).y, k);
+    addTo(ref builtin.nonnil(ref v).x, k);
+    addTo(ref builtin.nonnil(ref v).y, k);
     @double(ref v);
 }
 
@@ -88,7 +88,7 @@ internal static partial uint64 goWrites() {
     return x;
 }
 
-internal static void Main() {
+internal static void main() {
     uint64 total = default;
     addTo(ref total, 5);
     addTo(ref total, 7);
@@ -102,7 +102,7 @@ internal static void Main() {
     @double(ref (p).DerefOrNull());
     fmt.Println("vec2:", v.x, v.y);
 
-    var arr = new uint64[]{10, 20, 30}.array();
+    var arr = array<uint64>([10, 20, 30]);
     addTo(ref arr[1], 1);
     fmt.Println("arr:", arr[0], arr[1], arr[2]);
 

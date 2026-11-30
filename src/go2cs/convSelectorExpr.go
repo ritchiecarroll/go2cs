@@ -57,11 +57,14 @@ func typeCollidingFieldName(name string) string {
 		return ShadowVarMarker + ShadowVarMarker + raw
 	}
 
-	// When the enclosing TYPE is itself Δ-renamed for a type-vs-method collision — internal/trace's
-	// `type Label struct{ Label string }` alongside `func (e Event) Label() Label`, so the TYPE
-	// becomes ΔLabel — a single-marker field ΔLabel would EQUAL the type ΔLabel (CS0542 again).
-	// Double the marker (ΔΔLabel) to differ, matching the keyword-family branch above. The type is
-	// only single-Δ (getCollisionAvoidanceIdentifier's non-reserved branch), so ΔΔ is unambiguous.
+	// When the enclosing TYPE is itself Δ-renamed (nameCollisions: a name the emitter spells on its own,
+	// or one C# reads as a keyword in a type position, `type union struct{ union int }`), a
+	// single-marker field would EQUAL the renamed type (CS0542 again). Double the marker to differ,
+	// matching the keyword-family branch above. The type is only single-Δ
+	// (getCollisionAvoidanceIdentifier's non-reserved branch), so ΔΔ is unambiguous. A type named like
+	// a METHOD of its package is not renamed (the method stands in its receiver's holder), so
+	// internal/trace's `type Label struct{ Label string }` beside `func (e Event) Label()` declares
+	// the field with one marker.
 	if nameCollisions[name] {
 		return ShadowVarMarker + ShadowVarMarker + name
 	}
@@ -71,8 +74,52 @@ func typeCollidingFieldName(name string) string {
 
 // fieldCollidesWithType reports whether a field selector's name equals the C# type name of the
 // struct it belongs to (`type Node struct{ Node *Node }` → field `Node` in struct `Node`).
+//
+// A PROMOTED field is also renamed where it collides with the struct that DECLARES it: the declaration carries the
+// rename, and the generator promotes the member under it. Go names the two differently where C# does not, so the
+// promotion is legal Go: `type slice struct{ Δslice int }` declares ΔΔslice, and `type X struct{ slice }` reaches it
+// as x.Δslice, emitted x.ΔΔslice (X's own Δslice is the embed).
 func (v *Visitor) fieldCollidesWithType(sel *ast.Ident, x ast.Expr) bool {
-	return fieldCollidesWithOwnerType(sel.Name, v.info.TypeOf(x))
+	xType := v.info.TypeOf(x)
+
+	if fieldCollidesWithOwnerType(sel.Name, xType) {
+		return true
+	}
+
+	if xType == nil {
+		return false
+	}
+
+	field, path, _ := types.LookupFieldOrMethod(xType, true, v.pkg, sel.Name)
+
+	if _, isField := field.(*types.Var); !isField || len(path) < 2 {
+		return false
+	}
+
+	owner := xType
+
+	for _, index := range path[:len(path)-1] {
+		structType, isStruct := derefStructUnderlying(owner)
+
+		if !isStruct || index >= structType.NumFields() {
+			return false
+		}
+
+		owner = structType.Field(index).Type()
+	}
+
+	return fieldCollidesWithOwnerType(sel.Name, owner)
+}
+
+// derefStructUnderlying is the struct under t, through one pointer.
+func derefStructUnderlying(t types.Type) (*types.Struct, bool) {
+	if ptr, isPtr := t.Underlying().(*types.Pointer); isPtr {
+		t = ptr.Elem()
+	}
+
+	structType, isStruct := t.Underlying().(*types.Struct)
+
+	return structType, isStruct
 }
 
 // fieldCollidesWithOwnerType is fieldCollidesWithType's answer from the owning struct's TYPE, for a field reached
@@ -102,82 +149,61 @@ func fieldCollidesWithOwnerType(fieldName string, xType types.Type) bool {
 		return false
 	}
 
-	return getSanitizedIdentifier(fieldName) == getSanitizedIdentifier(obj.Name())
+	return fieldCollidesWithTypeName(fieldName, obj.Name())
 }
 
-// packageMethodNames caches, per package, the set of every method/func name declared in it. Used to
-// detect a type-vs-method collision (a type `T` whose package also declares a func/method named `T`,
-// which Δ-renames the TYPE) for a FOREIGN type, where the current package's `nameCollisions` map does
-// not apply. Package objects are interned per run, so the cache key is stable.
-var packageMethodNames map[*types.Package]map[string]bool
-
-func packageHasMethodNamed(pkg *types.Package, name string) bool {
-	if pkg == nil {
-		return false
+// fieldCollidesWithTypeName is the one rule, read by the field's declaration and by every access, for
+// whether a field of a package-level struct is renamed (typeCollidingFieldName) away from its struct's
+// name. It holds when:
+//   - the GO names are equal (`type Node struct{ Node *Node }`);
+//   - the EMITTED names are equal, which C# forbids (CS0542) whatever the Go names are: runtime-style
+//     `type slice struct{ Δslice int }` emits the type `Δslice` (a golib reserved name) and the field
+//     `Δslice` (a Δ-led Go name is emitted as written), and a keyword's `@` escape is not part of the
+//     name (`@file` is `file`);
+//   - the sanitized names are equal, the access sites' rule before the Go-name and emitted-name cases
+//     were written down, kept so no access changes spelling (`type file struct{ file *os.File }`: the
+//     type `Δfile`, the field `@file`).
+//
+// A Δ-led Go name is never compared with its marker removed: `type Δv struct{ v int }` declares the
+// field `v` in the struct `Δv`, which C# accepts, so it is not renamed.
+func fieldCollidesWithTypeName(goFieldName string, goTypeName string) bool {
+	if goFieldName == goTypeName {
+		return true
 	}
 
-	packageLock.Lock()
-	defer packageLock.Unlock()
+	typeName := getSanitizedIdentifier(goTypeName)
 
-	if packageMethodNames == nil {
-		packageMethodNames = map[*types.Package]map[string]bool{}
+	if strings.TrimPrefix(getCoreSanitizedIdentifier(goFieldName), "@") == strings.TrimPrefix(typeName, "@") {
+		return true
 	}
 
-	set, ok := packageMethodNames[pkg]
+	return getSanitizedIdentifier(goFieldName) == typeName
+}
 
-	if !ok {
-		set = map[string]bool{}
-		scope := pkg.Scope()
-
-		for _, n := range scope.Names() {
-			switch o := scope.Lookup(n).(type) {
-			case *types.Func:
-				set[o.Name()] = true
-			case *types.TypeName:
-				if named, isNamed := o.Type().(*types.Named); isNamed {
-					for i := range named.NumMethods() {
-						set[named.Method(i).Name()] = true
-					}
-				}
-			}
+// structGoAccess is the access of the struct a promoted forwarder extends: Go's rule over a package-level
+// struct's Go name (getGoAccess), and the emitted name's for a lifted one.
+func structGoAccess(owner types.Type, structTypeName string) string {
+	if named, ok := types.Unalias(owner).(*types.Named); ok {
+		if obj := named.Obj(); obj.Pkg() != nil && obj.Parent() == obj.Pkg().Scope() {
+			return getGoAccess(obj.Name())
 		}
-
-		packageMethodNames[pkg] = set
 	}
 
-	return set[name]
+	return getAccess(structTypeName)
 }
 
-// fieldTypeIsRenamed reports whether a field selector's enclosing named type is itself Δ-renamed for a
-// type-vs-method collision IN ITS OWN package. A FOREIGN such type — internal/trace's `Label`, renamed
-// `ΔLabel` because `func (Event) Label()` shares the name — is not in the CURRENT package's
-// nameCollisions map, so a cross-package field access (`l.Label`) would emit the SINGLE-marker field
-// name (`ΔLabel`) instead of the DOUBLE the declaration used (`ΔΔLabel`) — CS1061 (internal/trace/
-// testtrace). The double is applied at the access site by consulting the field-type's OWN package.
-func (v *Visitor) fieldTypeIsRenamed(x ast.Expr) bool {
-	xType := v.info.TypeOf(x)
-
-	if xType == nil {
-		return false
+// structFieldDeclCollides is fieldCollidesWithOwnerType for a field's DECLARATION, where the owner may be a
+// lifted (function-local or anonymous) struct emitted under the composed name structTypeName. A
+// package-level struct reads the rule its accesses read; a lifted one keeps the declaration's compare
+// against its emitted name, which its accesses never rename (fieldCollidesWithOwnerType answers false).
+func structFieldDeclCollides(goFieldName string, owner types.Type, structTypeName string) bool {
+	if named, ok := types.Unalias(owner).(*types.Named); ok {
+		if obj := named.Obj(); obj.Pkg() != nil && obj.Parent() == obj.Pkg().Scope() {
+			return fieldCollidesWithTypeName(goFieldName, obj.Name())
+		}
 	}
 
-	if ptr, ok := xType.Underlying().(*types.Pointer); ok {
-		xType = ptr.Elem()
-	}
-
-	named, ok := xType.(*types.Named)
-
-	if !ok {
-		return false
-	}
-
-	obj := named.Obj()
-
-	if obj.Pkg() == nil || obj.Parent() != obj.Pkg().Scope() {
-		return false
-	}
-
-	return packageHasMethodNamed(obj.Pkg(), obj.Name())
+	return strings.TrimPrefix(getCoreSanitizedIdentifier(goFieldName), "@") == strings.TrimPrefix(strings.TrimPrefix(structTypeName, ShadowVarMarker), "@")
 }
 
 // valueMethodHasBoxTwin reports whether go2cs-gen's RecvGenerator gives the VALUE-receiver method fn a
@@ -219,7 +245,7 @@ func (v *Visitor) valueMethodHasBoxTwin(fn *types.Func, sig *types.Signature) bo
 	}
 
 	if funcScopes, ok := manualConversionFuncs[pkgPath]; ok {
-		if scope, listed := funcScopes[recvName+"."+fn.Name()]; listed && scope.includes(goosOfTarget(v.options.targetPlatform)) {
+		if scope, listed := funcScopes[recvName+"."+fn.Name()]; listed && scope.includes(v.options.targetPlatform) {
 			return false
 		}
 	}
@@ -1185,20 +1211,6 @@ func (v *Visitor) aliasResolvedSelector(selectorExpr *ast.SelectorExpr, rendered
 		return rendered
 	}
 
-	// A foreign GENERIC type its package Δ-renames (tsc's `collections.Set[T]` beside `OrderedMap.Set`) spells
-	// its renamed member directly: `coll.ΔSet<…>`. The imported-alias route below would answer `collꓸSet`, the
-	// `global using` name, and C# cannot alias an open generic, so that name is CS0426 at the reference and the
-	// `global using collꓸSet = …ΔSet;` it earns is CS0305 in package_info.cs. See foreignRenamedGenericMember.
-	if obj, ok := v.info.Uses[selectorExpr.Sel].(*types.TypeName); ok {
-		if member, renamed := foreignRenamedGenericMember(obj); renamed {
-			// Only the member is swapped: the qualifier stays this file's own spelling of the import, and any
-			// type arguments already rendered after the name stay where they are.
-			if qualifier, rest, found := strings.Cut(rendered, "."); found && strings.HasPrefix(rest, obj.Name()) {
-				return qualifier + "." + member + rest[len(obj.Name()):]
-			}
-		}
-	}
-
 	// An ALIASED import (`import pl "PALib"`) renders its base as the file's alias, but the table
 	// is keyed by the package's DECLARED name, so `pl.B2` found nothing and a composite literal of
 	// the imported type alias `B2` rendered `new pl.B2(…)`: B2 is a `global using`, not a member of
@@ -1221,8 +1233,21 @@ func (v *Visitor) aliasResolvedSelector(selectorExpr *ast.SelectorExpr, rendered
 			isConst := constImportedTypeAliases.Contains(key)
 			packageLock.Unlock()
 
-			if published && !isConst && aliasSourceMatchesPackage(key, pkgName.Imported()) {
-				return getAliasedTypeName(key)
+			if published && aliasSourceMatchesPackage(key, pkgName.Imported()) {
+				if !isConst {
+					return getAliasedTypeName(key)
+				}
+
+				// A CONST entry is a collision-renamed member that stays qualified through its package
+				// (`time.Second` is `time.ΔSecond`, `time.UTC` is `time.ΔUTC`). getAliasedTypeName would
+				// qualify it with the DECLARED package name, which this file does not import under that
+				// name, so keep this file's own alias and swap the member: libc's `gotime "time"` renders
+				// `gotime.ΔSecond` (sqlite-cs S10; CS1503 and CS0019 before).
+				packageLock.Lock()
+				target := importedTypeAliases[key]
+				packageLock.Unlock()
+
+				return rendered[:len(rendered)-len(member)] + target
 			}
 		}
 	}
@@ -1279,17 +1304,6 @@ func importedTypeAliasIsAmbiguous(aliasObj *types.TypeName) bool {
 	return ambiguousImportedTypeAliases.Contains(key)
 }
 
-// importedTypeAliasPublished reports whether this conversion loaded an imported-type-alias entry under key
-// (`<package>.<Name>`), which it does only for the packages it imports.
-func importedTypeAliasPublished(key string) bool {
-	packageLock.Lock()
-	defer packageLock.Unlock()
-
-	_, published := importedTypeAliases[key]
-
-	return published
-}
-
 // ambiguousImportedTypeAliasTarget returns the fully-qualified target that pkg ITSELF published under
 // an ambiguous key (see ambiguousImportedTypeAliases), read by pkg's source directory; false for every
 // other key, and for a package whose directory is unknown.
@@ -1343,6 +1357,11 @@ func (v *Visitor) selectorBasePackageObj(selectorExpr *ast.SelectorExpr) *types.
 }
 
 func (v *Visitor) convSelectorExpr(selectorExpr *ast.SelectorExpr, context LambdaContext) string {
+	// A word read back as a func through a one-func-field struct (funcWordOperations.go, r2).
+	if emission, ok := v.funcWordEmission(selectorExpr); ok {
+		return emission
+	}
+
 	// A store TARGET on a readonly zero-size layout field (see markZeroSizeFieldStores): emit the plain
 	// selector, then route it through the generated accessor so the store lands on the shared slot.
 	if accessor, ok := v.zeroSizeFieldStores[selectorExpr]; ok {
@@ -1451,7 +1470,7 @@ func (v *Visitor) convSelectorExpr(selectorExpr *ast.SelectorExpr, context Lambd
 
 					// wrapperRecv: a nil receiver faults IN the wrapper, as Go's does, raised as the
 					// wrapper's own panic (the emitter's marker runtime.Callers keeps the frame on).
-					return fmt.Sprintf("((%s)(%s(%s) => wrapperRecv(p0).%s(%s)))", delegateType, v.methodExpressionWrapperMark(sel, false), strings.Join(params, ", "), methodName, strings.Join(args, ", "))
+					return fmt.Sprintf("((%s)(%s(%s) => builtin.wrapperRecv(p0).%s(%s)))", delegateType, v.methodExpressionWrapperMark(sel, false), strings.Join(params, ", "), methodName, strings.Join(args, ", "))
 				}
 			}
 		}
@@ -1571,31 +1590,24 @@ func (v *Visitor) convSelectorExpr(selectorExpr *ast.SelectorExpr, context Lambd
 			}
 		}
 
-		// A FOREIGN-package type's method expression — `(*http.Request).Write` (net/http/httputil
-		// persist.go), or `(*Reader).ReadBytes` in an EXTERNAL test (`package bufio_test`) that
-		// dot-imports `bufio` — must QUALIFY the method's static form: the [GoRecv]/extension static
-		// (and its RecvGenerator ж-overload) lives in the DEFINING package's class, so the bare name
-		// is CS0103 (a `using static` exposes an extension method only for `recv.M()` invocation, not
-		// as a bare method group; a same-named local method would instead mis-bind, CS0123). Derive
-		// the qualifier from the method's OWN package via go/types — identical to how getAliasQualifiedTypeName
-		// qualifies the receiver type inside the delegate (`bufio.Reader`) — rather than peeling the
-		// Go source spelling: a dot-imported type is a BARE ident (`Reader`), not a `pkg.Type`
-		// selector, so the source-peel misses it and drops the qualifier.
-		if obj := sel.Obj(); obj != nil && obj.Pkg() != nil && (obj.Pkg() != v.pkg || v.whiteboxProductionObject(obj)) {
-			pkg := obj.Pkg()
-			aliasQualifier := importQualifier(pkg.Name())
-
-			if v.whiteboxProductionObject(obj) {
-				aliasQualifier = "global::" + packageNamespace + "." + getSanitizedImport(v.options.testProductionName+PackageSuffix)
-			} else if v.whiteboxBridgeObject(obj) {
-				// A method VALUE bound to a bridge-declared method lives in the bridge class,
-				// not in the production package the object's Pkg() reports.
-				aliasQualifier = "global::" + packageNamespace + "." + v.options.testInternalBridgeName
-			} else if fileAlias, ok := v.importPathAliases[pkg.Path()]; ok && fileAlias != "" {
-				aliasQualifier = fileAlias
+		// A method expression names the method's STATIC form, which is a member of the method's HOLDER: the
+		// class of its receiver type beside the package class (methodHolder.go), in this package as in any
+		// other: `mainᴛwords.Len`, `global::go.net.httpᴛRequest.Write` for `(*http.Request).Write`, and the
+		// package class for a method of package main that stays there: `main_package.Size`. The
+		// bare name binds nothing outside the holder (a `using static` exposes an extension method for
+		// `recv.M()` only, never as a method group), and inside one it could bind a package function of
+		// the same name. The holder is derived from the method's own receiver type through go/types, never
+		// from the Go spelling: a dot-imported type is a bare ident (`Reader`) with no selector to peel.
+		//
+		// A method in the suffix form (GlyphMethodSuffix) of this package is bound at its BODY where the body takes the
+		// delegate's receiver as declared (methodExpressionBody): `main_package.Len⁔`, so the delegate's frame is the
+		// method's own, with no forwarder between.
+		if fn, ok := sel.Obj().(*types.Func); ok {
+			if body := v.methodExpressionBody(fn); body != "" {
+				methodName = body
+			} else if holder := v.methodHolderRef(fn); holder != "" {
+				methodName = holder + "." + methodName
 			}
-
-			methodName = aliasQualifier + "." + methodName
 		}
 
 		// A method expression on the POINTER type (`(*T).Method`) whose underlying declaration
@@ -2182,6 +2194,17 @@ func (v *Visitor) convSelectorExpr(selectorExpr *ast.SelectorExpr, context Lambd
 				break
 			}
 
+			// An EXPLICIT dereference of a pointer conversion, `(*(*T)(conv)).F`, selects the same
+			// variable as the implicit `(*T)(conv).F`, so it takes the conversion branch below with the
+			// conversion as its base. Rendered through the star instead, the base was `~cast`, a COPY:
+			// a field store was CS0131 (sqlite-cs S17, 929 sites in modernc.org/sqlite/lib), and a
+			// pointer-receiver method would have run on the copy.
+			renderedBase := selectorExpr.X
+
+			if call := v.derefdPointerConversion(baseExpr); call != nil {
+				baseExpr, renderedBase = call, call
+			}
+
 			if callExpr, ok := baseExpr.(*ast.CallExpr); ok {
 				// Check if the call expressions is a parenthesized expression
 				if _, ok := callExpr.Fun.(*ast.ParenExpr); ok {
@@ -2192,13 +2215,13 @@ func (v *Visitor) convSelectorExpr(selectorExpr *ast.SelectorExpr, context Lambd
 					// and `.Value` must be omitted.
 					if sel, ok := v.info.Selections[selectorExpr]; ok && sel.Kind() == types.MethodVal {
 						if sig, ok := sel.Obj().Type().(*types.Signature); ok && sig.Recv() != nil {
-							if _, isPtr := types.Unalias(sig.Recv().Type()).(*types.Pointer); isPtr {
-								return fmt.Sprintf("(%s).%s", v.convExpr(selectorExpr.X, nil), v.convIdent(selectorExpr.Sel, v.getSelIdentContext(selectorExpr)))
+							if _, isPtr := sig.Recv().Type().(*types.Pointer); isPtr {
+								return fmt.Sprintf("(%s).%s", v.convExpr(renderedBase, nil), v.convIdent(selectorExpr.Sel, v.getSelIdentContext(selectorExpr)))
 							}
 						}
 					}
 
-					return fmt.Sprintf("(%s).Value.%s", v.convExpr(selectorExpr.X, nil), v.convIdent(selectorExpr.Sel, v.getSelIdentContext(selectorExpr)))
+					return fmt.Sprintf("(%s).Value.%s", v.convExpr(renderedBase, nil), v.convIdent(selectorExpr.Sel, v.getSelIdentContext(selectorExpr)))
 				}
 			}
 
@@ -2293,7 +2316,8 @@ func (v *Visitor) convSelectorExpr(selectorExpr *ast.SelectorExpr, context Lambd
 							return result
 						}
 
-						return fmt.Sprintf("%s.Value.%s", v.convExpr(selectorExpr.X, xContexts), v.convIdent(selectorExpr.Sel, v.getSelIdentContext(selectorExpr)))
+						// A named pointer type itself named Value declares the member as NamedWrapperValue (pointerWrapperMember).
+						return fmt.Sprintf("%s.%s.%s", v.convExpr(selectorExpr.X, xContexts), v.pointerWrapperMember(wrapper, "Value"), v.convIdent(selectorExpr.Sel, v.getSelIdentContext(selectorExpr)))
 					}
 				}
 			}
@@ -2582,6 +2606,18 @@ func (v *Visitor) convSelectorExpr(selectorExpr *ast.SelectorExpr, context Lambd
 						}
 
 						if allValueChain {
+							// Whether some hop is an UNEXPORTED embed of a FOREIGN package: its accessor is
+							// `internal` to that package's assembly, so no spelled hop path can pass it, and the
+							// call goes to the outer value instead (see the arm below this one, board pp).
+							foreignUnexportedHop := false
+
+							for _, hop := range hopFields {
+								if !hop.Exported() && hop.Pkg() != nil && hop.Pkg() != v.pkg {
+									foreignUnexportedHop = true
+									break
+								}
+							}
+
 							// When the base is the current method's OWN receiver and that method is NOT
 							// direct-ж, the receiver renders as `this ref T` with NO box — the descent's
 							// `Ꮡrecv.of(…)` references a nonexistent `Ꮡrecv` (CS0103; runtime mgcscavenge
@@ -2597,6 +2633,15 @@ func (v *Visitor) convSelectorExpr(selectorExpr *ast.SelectorExpr, context Lambd
 							if recvIdent, isIdent := selectorExpr.X.(*ast.Ident); isIdent {
 								if isPtrRecv, recvName := v.isPointerReceiver(); isPtrRecv && v.identResolvesToReceiver(recvIdent, recvName) &&
 									v.getIdentName(recvIdent) == recvIdent.Name && !isDirectBoxReceiverMethod(v.currentFuncDecl, v.info) {
+									// Through a FOREIGN UNEXPORTED hop the spelled path names that hop's internal
+									// accessor (`w.Link.baseLink…Add(s)`, CS0122; review SHOULD 1, 7dc112e959): call the
+									// promoted method on the `ref` receiver itself, which binds the outer type's
+									// generated `ref` forwarder, as the arm below does for any other base.
+									if foreignUnexportedHop {
+										return v.aliasResolvedSelector(selectorExpr, fmt.Sprintf("%s.%s", v.convExpr(selectorExpr.X, nil),
+											v.convIdent(selectorExpr.Sel, v.getSelIdentContext(selectorExpr))))
+									}
+
 									hopPath := make([]string, 0, len(hopFields))
 
 									for _, hop := range hopFields {
@@ -2621,11 +2666,44 @@ func (v *Visitor) convSelectorExpr(selectorExpr *ast.SelectorExpr, context Lambd
 							// promoted Errorf/Helper/Logf). Call the method DIRECTLY on the receiver box —
 							// go2cs-gen emits a public `M(this ж<T>)` descent shim for exactly this case
 							// (IsValueEmbedBoxRecv). Reuse the first-hop box the &-machinery just computed,
-							// dropping the inaccessible trailing `.of(…)` view. Single-hop only (a deeper
-							// foreign value chain has no shim); the box is the text before the last `.of(`.
-							if len(hopFields) == 1 && !embedField.Exported() && embedField.Pkg() != nil && embedField.Pkg() != v.pkg {
+							// dropping the inaccessible trailing `.of(…)` view; the box is the text before the
+							// last `.of(`.
+							//
+							// ANY hop of the chain, at any depth: since TS readiness C29 the generator gives
+							// the outer type that shim (and the `ref` forwarder) at whatever depth the method is
+							// declared, by the same rule one level down. This arm was single-hop until
+							// 2026-11-20 ("a deeper foreign value chain has no shim", true before C29), and a
+							// deeper chain fell through to the `.of(…)` descent, whose unexported hop accessor
+							// is CS0117/CS0122 from the other assembly: goldmark v1.7.13's
+							// `l.of(ast.Link.ᏑbaseLink).of(ast.baseLink.ᏑBaseInline)…AppendChild(…)` (board
+							// pp; guarded by PromotedUnexportedEmbedChain). An EXPORTED hop before the
+							// unexported one (`Image{Inline{inner{BaseNode}}}`) has the same answer.
+							if foreignUnexportedHop {
+								// A VALUE base (`v`, `s[0]`, `a[0]`, `h.link`): Go calls a pointer method only on an
+								// ADDRESSABLE value, whose rendering is a C# variable or ref (a local, a slice or array
+								// element, a field), so the method is called on the value itself and binds the outer
+								// type's generated `ref` forwarder, writing in place. The &-machinery's box is not used
+								// for it: for a local nothing else boxes it is a COPY (`Ꮡ(v)`, writes dropped), and for
+								// an array element it names the array's box (`Ꮡa.at<T>(0)`), which a local array the
+								// source never takes the address of does not have (CS0103; PromotedUnexportedEmbedChain's
+								// a[0] arm, run 44748721390). A direct-ж target has no `ref` forwarder and keeps the box.
+								if _, xIsPtr := v.info.TypeOf(selectorExpr.X).Underlying().(*types.Pointer); !xIsPtr && !v.selectorTargetIsDirectBoxMethod(selectorExpr) {
+									return v.aliasResolvedSelector(selectorExpr, fmt.Sprintf("%s.%s", v.convExpr(selectorExpr.X, nil), v.convIdent(selectorExpr.Sel, v.getSelIdentContext(selectorExpr))))
+								}
+
 								if ofIndex := strings.LastIndex(fieldAddr, ".of("); ofIndex != -1 && strings.HasSuffix(fieldAddr, ")") {
 									box := fieldAddr[:ofIndex]
+
+									// A COPY box (`Ꮡ(v)`, an addressable value with no box of its own) would take
+									// the promoted pointer method's writes into the copy and drop them. The value
+									// itself is the receiver: the generated `ref` forwarder binds it in place. A
+									// direct-ж target has no `ref` forwarder and keeps the box. The copy box is
+									// recognized by its SPELLING, `Ꮡ(<expr>)`, which convUnaryExprCore's last-resort
+									// address arms produce; a change there must keep this test in step.
+									if strings.HasPrefix(box, AddressPrefix+"(") && !v.selectorTargetIsDirectBoxMethod(selectorExpr) {
+										box = v.convExpr(selectorExpr.X, nil)
+									}
+
 									return v.aliasResolvedSelector(selectorExpr, fmt.Sprintf("%s.%s", box, v.convIdent(selectorExpr.Sel, v.getSelIdentContext(selectorExpr))))
 								}
 
@@ -2640,6 +2718,15 @@ func (v *Visitor) convSelectorExpr(selectorExpr *ast.SelectorExpr, context Lambd
 								// A pointer IDENT (raw-box local or deref-aliased param) renders its
 								// address as `<box>.of(…)` and stays with the strip above.
 								if _, xIsPtr := v.info.TypeOf(selectorExpr.X).Underlying().(*types.Pointer); xIsPtr && !v.exprIsDerefAliasedPointer(selectorExpr.X) {
+									return v.aliasResolvedSelector(selectorExpr, fmt.Sprintf("%s.%s", v.convExpr(selectorExpr.X, nil), v.convIdent(selectorExpr.Sel, v.getSelIdentContext(selectorExpr))))
+								}
+
+								// An addressable VALUE with no box (`var v ast.Link; v.AppendChild(…)`): the
+								// &-machinery's copy box `Ꮡ(…)` would send the member chain below through the
+								// unexported hop's accessor (CS0122). The value itself is the receiver: the
+								// generated `ref` forwarder on its type binds it in place, as the box shim does
+								// for a pointer. A direct-ж target has no `ref` forwarder and keeps the path below.
+								if strings.HasPrefix(fieldAddr, AddressPrefix+"(") && !v.selectorTargetIsDirectBoxMethod(selectorExpr) {
 									return v.aliasResolvedSelector(selectorExpr, fmt.Sprintf("%s.%s", v.convExpr(selectorExpr.X, nil), v.convIdent(selectorExpr.Sel, v.getSelIdentContext(selectorExpr))))
 								}
 							}
@@ -2671,6 +2758,13 @@ func (v *Visitor) convSelectorExpr(selectorExpr *ast.SelectorExpr, context Lambd
 
 								return v.aliasResolvedSelector(selectorExpr, fmt.Sprintf("%s.%s.%s", v.convExpr(selectorExpr.X, nil),
 									strings.Join(hopPath, "."), v.convIdent(selectorExpr.Sel, v.getSelIdentContext(selectorExpr))))
+							}
+
+							// One view, not one per level (TS perf item 1b): the outer type's accessor for the promoted embed that
+							// declares the method reaches its storage in one step, so the call binds on `x.of(A.ᏑD).M()`, not on
+							// `x.of(A.ᏑB).of(B.ᏑC).of(C.ᏑD).M()`. See promotedOneHopView.
+							if oneHop, ok := v.promotedOneHopView(selectorExpr, fieldAddr, hopFields); ok {
+								return v.aliasResolvedSelector(selectorExpr, fmt.Sprintf("%s.%s", oneHop, v.convIdent(selectorExpr.Sel, v.getSelIdentContext(selectorExpr))))
 							}
 
 							for k := 1; k < len(hopFields); k++ {
@@ -2895,10 +2989,6 @@ func (v *Visitor) getSelIdentContext(selectorExpr *ast.SelectorExpr) IdentContex
 	if sel, ok := v.info.Selections[selectorExpr]; ok && sel.Kind() == types.FieldVal {
 		context.isField = true
 		context.fieldCollidesWithType = v.fieldCollidesWithType(selectorExpr.Sel, selectorExpr.X)
-
-		if context.fieldCollidesWithType {
-			context.fieldTypeIsRenamed = v.fieldTypeIsRenamed(selectorExpr.X)
-		}
 	}
 
 	return context
@@ -3085,12 +3175,12 @@ func (v *Visitor) methodExpressionWrapperReceiver(sel *types.Selection) string {
 
 				message := fmt.Sprintf("value method %s.%s.%s called using nil *%s pointer", pkgPath, typeName, sel.Obj().Name(), typeName)
 
-				return fmt.Sprintf("panicwrapRecv(p0, %q)", message)
+				return fmt.Sprintf("builtin.panicwrapRecv(p0, %q)", message)
 			}
 		}
 	}
 
-	return "wrapperRecv(p0)"
+	return "builtin.wrapperRecv(p0)"
 }
 
 // methodExpressionWrapperMark spells the [GoWrapper] attribute for a method expression the converter

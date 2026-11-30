@@ -27,16 +27,16 @@ public static ж<Setting> New(@string tag) {
     return Ꮡ(new Setting(tag: tag));
 }
 
-internal static void Main() {
+internal static void main() {
     var s = New("debug");
 
     fmt.Println(s.setting == nil);
 
     var sʗ1 = s;
-    func(() => {
+    func([GoFunc("main.func1")] () => {
         GoFrame ᒐ = default;
         try {
-            defer(() => {
+            defer([GoFunc("main.func1.1")] () => {
                 fmt.Println("recovered:", recover());
             }, ref ᒐ);
             fmt.Println(sʗ1.name);
@@ -49,9 +49,12 @@ internal static void Main() {
     s.setting = p;
     fmt.Println(s.setting == nil);
 
-    s.setting = lookup("gcpacertrace");
+    var evalᴛ1 = lookup("gcpacertrace");
+    s.setting = evalᴛ1;
     fmt.Println(s.setting == nil);
-    fmt.Println(s.name, s.bump(), s.bump());
+    var evalᴛ2 = s.bump();
+    var evalᴛ3 = s.bump();
+    fmt.Println(s.name, evalᴛ2, evalᴛ3);
 
     var direct = lookup("other");
     s.setting = direct;

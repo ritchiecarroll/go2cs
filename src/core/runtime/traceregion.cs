@@ -49,7 +49,7 @@ internal static ref readonly @string traceRegionOutOfMemoryˢ => ref traceRegion
 private static readonly @string traceRegionOutOfMemoryˢᵇ = "traceRegion: out of memory"u8;
 
 // alloc allocates n-byte block. The block is always aligned to 8 bytes, regardless of platform.
-internal static ж<notInHeap> alloc(this ж<traceRegionAlloc> Ꮡa, uintptr n) {
+internal static ж<notInHeap> alloc⁔(/*this*/ ж<traceRegionAlloc> Ꮡa, uintptr n) {
     n = alignUp(n, 8);
     if (n > traceRegionAllocBlockData) {
         @throw(traceRegionAllocTooLargeˢ);
@@ -59,7 +59,7 @@ internal static ж<notInHeap> alloc(this ж<traceRegionAlloc> Ꮡa, uintptr n) {
     }
 
     // Try to bump-pointer allocate into the current block.
-    ref var block = ref heap<ж<traceRegionAllocBlock>>((ж<traceRegionAllocBlock>)(uintptr)(Ꮡa.Ꮡcurrent.Load()), out var Ꮡblock);
+    ref var block = ref heap<ж<traceRegionAllocBlock>>(@unsafe.Pointer.To<traceRegionAllocBlock>(Ꮡa.Ꮡcurrent.Load()), out var Ꮡblock);
     if (block != nil) {
         var r = block.of(traceRegionAllocBlock.Ꮡoff).Add(n);
         if (r <= (uintptr)len(block.data)) {
@@ -69,14 +69,14 @@ internal static ж<notInHeap> alloc(this ж<traceRegionAlloc> Ꮡa, uintptr n) {
 
     // Try to install a new block.
     ref var x = ref heap<ж<notInHeap>>(out var Ꮡx);
-    systemstack(() => {
+    systemstack([GoFunc("(*traceRegionAlloc).alloc.func1")] () => {
         // Acquire a.lock on the systemstack to avoid stack growth
         // and accidentally entering the tracer again.
         @lock(Ꮡa.Ꮡlock);
 
         // Check block again under the lock. Someone may
         // have gotten here first.
-        Ꮡblock.ValueSlot = (ж<traceRegionAllocBlock>)(uintptr)(Ꮡa.Ꮡcurrent.Load());
+        Ꮡblock.ValueSlot = @unsafe.Pointer.To<traceRegionAllocBlock>(Ꮡa.Ꮡcurrent.Load());
         if (Ꮡblock.ValueSlot != nil) {
             var r = Ꮡblock.ValueSlot.of(traceRegionAllocBlock.Ꮡoff).Add(n);
             if (r <= (uintptr)len(Ꮡblock.ValueSlot.data)) {
@@ -91,7 +91,7 @@ internal static ж<notInHeap> alloc(this ж<traceRegionAlloc> Ꮡa, uintptr n) {
         }
 
         // Allocate a new block.
-        Ꮡblock.ValueSlot = (ж<traceRegionAllocBlock>)(uintptr)(sysAlloc(/* unsafe.Sizeof(traceRegionAllocBlock{}) */ (uintptr)65536, Ꮡmemstats.Ꮡother_sys, traceArenaAllocˢ));
+        Ꮡblock.ValueSlot = @unsafe.Pointer.To<traceRegionAllocBlock>(sysAlloc(/* unsafe.Sizeof(traceRegionAllocBlock{}) */ (uintptr)65536, Ꮡmemstats.Ꮡother_sys, traceArenaAllocˢ));
         if (Ꮡblock.ValueSlot == nil) {
             @throw(traceRegionOutOfMemoryˢ);
         }
@@ -112,7 +112,7 @@ internal static ж<notInHeap> alloc(this ж<traceRegionAlloc> Ꮡa, uintptr n) {
 //
 // drop is not safe to call concurrently with other calls to drop or with calls to alloc. The caller
 // must ensure that it is not possible for anything else to be using the same structure.
-internal static void drop(this ж<traceRegionAlloc> Ꮡa) {
+internal static void drop⁔(/*this*/ ж<traceRegionAlloc> Ꮡa) {
     ref var a = ref Ꮡa.DerefOrNull();
 
     Ꮡa.Ꮡdropping.Store(true);
@@ -121,7 +121,7 @@ internal static void drop(this ж<traceRegionAlloc> Ꮡa) {
         a.full = block.next;
         sysFree(@unsafe.Pointer.FromPinnedBox(block), /* unsafe.Sizeof(traceRegionAllocBlock{}) */ (uintptr)65536, Ꮡmemstats.Ꮡother_sys);
     }
-    @unsafe.Pointer current = (uintptr)Ꮡa.Ꮡcurrent.Load(); if (current != nil) {
+    @unsafe.Pointer current = Ꮡa.Ꮡcurrent.Load(); if (current != nil) {
         sysFree(current, /* unsafe.Sizeof(traceRegionAllocBlock{}) */ (uintptr)65536, Ꮡmemstats.Ꮡother_sys);
         Ꮡa.Ꮡcurrent.Store(nil);
     }

@@ -89,7 +89,7 @@ partial struct SysProcAttr {
     // the child process when the creating thread dies. Note that the signal
     // is sent on thread termination, which may happen before process termination.
     // There are more details at https://go.dev/issue/27505.
-    public ΔSignal Pdeathsig;
+    public Signal Pdeathsig;
     public uintptr Cloneflags;              // Flags for clone calls.
     public uintptr Unshareflags;            // Flags for unshare calls.
     public slice<SysProcIDMap> UidMappings; // User ID mappings for user namespaces.
@@ -108,9 +108,9 @@ partial struct SysProcAttr {
     public ж<nint> PidFD;
 }
 
-internal static readonly ж<array<byte>> Ꮡnone = new StaticBox<array<byte>>(new byte[]{(byte)'n', (byte)'o', (byte)'n', (byte)'e', 0}.array());
+internal static readonly ж<array<byte>> Ꮡnone = new StaticBox<array<byte>>(array<byte>([(byte)'n', (byte)'o', (byte)'n', (byte)'e', 0]));
 internal static ref array<byte> none => ref ((StaticBox<array<byte>>)Ꮡnone).ValueSlot;
-internal static readonly ж<array<byte>> Ꮡslash = new StaticBox<array<byte>>(new byte[]{(byte)'/', 0}.array());
+internal static readonly ж<array<byte>> Ꮡslash = new StaticBox<array<byte>>(array<byte>([(byte)'/', 0]));
 internal static ref array<byte> slash => ref ((StaticBox<array<byte>>)Ꮡslash).ValueSlot;
 
 internal static readonly ж<bool> ᏑforceClone3 = new StaticBox<bool>(false);
@@ -560,8 +560,12 @@ internal static partial (uintptr pid, int32 pidfd, Errno err1, array<nint> mapPi
 
             // Add the c capability to the permitted and inheritable capability mask,
             // otherwise we will not be able to add it to the ambient capability mask.
-            caps.data[capToIndex(c)].permitted |= (uint32)(capToMask(c));
-            caps.data[capToIndex(c)].inheritable |= (uint32)(capToMask(c));
+            var evalᴛ1 = capToIndex(c);
+            var evalᴛ2 = capToMask(c);
+            caps.data[evalᴛ1].permitted |= (uint32)(evalᴛ2);
+            var evalᴛ3 = capToIndex(c);
+            var evalᴛ4 = capToMask(c);
+            caps.data[evalᴛ3].inheritable |= (uint32)(evalᴛ4);
         }
 
         var ᴋ14 = Ꮡcaps.Ꮡhdr;

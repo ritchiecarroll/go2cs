@@ -72,7 +72,7 @@ partial struct errorString {
     internal @string s;
 }
 
-internal static @string Error(this ref errorString e) {
+internal static @string Error⁔(/*this*/ ref errorString e) {
     return e.s;
 }
 

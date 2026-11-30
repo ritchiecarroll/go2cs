@@ -579,10 +579,103 @@ Assert-Equal 'host-conditional-disclosure: the named entry firing in any other s
         csharp = New-VerdictMap @{ TestOther = 'pass'; TestExtraFiles = 'fail' }
         disclosed = @('TestCredentialNoSetGroups (host-limit): the seam names the field', 'TestExtraFiles (platform-skip): source-defined platform skip')
     })).Accepted
+# The mirror shape (2026-11-14, internal/trace on darwin): Go=skip / C#=pass, one verdict changing
+# column, is absorbed like Go=pass / C#=skip; a Go failure beside a converted pass, or a converted
+# failure beside a Go skip, is not.
+$hcdMirror = { param($go, $cs) [PSCustomObject]@{
+        go = New-VerdictMap @{ TestOther = 'pass'; 'TestTraceCPUProfile/Default' = $go }
+        csharp = New-VerdictMap @{ TestOther = 'pass'; 'TestTraceCPUProfile/Default' = $cs }
+        disclosed = @('TestTraceCPUProfile/Default (host-identity): both sides run one native Go program')
+    } }
+Assert-Equal 'host-conditional-disclosure: the mirror shape (Go=skip / C#=pass) is accepted' $true `
+    (Test-HostConditionalDisclosureDelta -Expected 187 -Disclosed 0 -Names @('TestTraceCPUProfile/Default') -Got 186 -GotDisclosed 1 -Comparison (& $hcdMirror 'skip' 'pass')).Accepted
+Assert-Equal 'host-conditional-disclosure: Go=fail / C#=pass is refused' $false `
+    (Test-HostConditionalDisclosureDelta -Expected 187 -Disclosed 0 -Names @('TestTraceCPUProfile/Default') -Got 186 -GotDisclosed 1 -Comparison (& $hcdMirror 'fail' 'pass')).Accepted
+Assert-Equal 'host-conditional-disclosure: Go=skip / C#=fail is refused' $false `
+    (Test-HostConditionalDisclosureDelta -Expected 187 -Disclosed 0 -Names @('TestTraceCPUProfile/Default') -Got 186 -GotDisclosed 1 -Comparison (& $hcdMirror 'skip' 'fail')).Accepted
 Assert-Equal 'host-conditional-disclosure: a row naming nothing absorbs nothing' $false `
     (Test-HostConditionalDisclosureDelta -Expected 87 -Disclosed 1 -Names @() -Got 86 -GotDisclosed 2 -Comparison $hcdFired).Accepted
 Assert-Equal 'host-conditional-disclosure: a record without verdict maps is refused' $false `
     (Test-HostConditionalDisclosureDelta -Expected 87 -Disclosed 1 -Names $hcdNames -Got 86 -GotDisclosed 2 -Comparison ([PSCustomObject]@{ disclosed = @('TestExtraFiles (platform-skip): x') })).Accepted
+
+# ---- 1b2c. the host-conditional FAMILY form (R1; COORD 20261125T172300Z and 172751Z) ---------------
+# A capability-gated test can spawn thousands of subtests (internal/runtime/gc/scan's AVX-512 kernels: 6,166 on a
+# hosted AVX-512 runner, none elsewhere), too many to name one by one. A FAMILY names a parent and its subtests:
+# `Parent/...` (U+2026) with its exact size `(+N)`, derived from the evidence. The sweep accepts the floor, or the floor
+# plus EXACTLY the sizes of the families that ran. Go runs none of a family or all of it, so a family is all or
+# nothing, and an in-between count fails. Every extra row agrees on both runtimes. A family's parent may change only
+# from skip to pass, on both sides. On an OS-annotated row (no committed proof page for that OS), the floor's name set
+# is the live record outside the families, and it must number exactly floor + disclosed.
+$ell = [string][char]0x2026      # U+2026 HORIZONTAL ELLIPSIS -- the family marker
+$famParsed = Read-FixtureRoster @(
+    "| [``fam/pkg``](https://x/fam) | 4 |  | Kernels $dot host-conditional (wide vectors): ``TestE/$ell`` (+3), ``TestS/$ell`` (+2), ``TestX`` $dot linux: 7 $dot [proof](p.md) |"
+)
+Assert-Equal 'family: the row parses' 1 $famParsed.Count
+Assert-Equal 'family: exact names stay in Conditional' 'TestX' ($famParsed[0].Conditional -join ',')
+Assert-Equal 'family: parents and sizes parse, in order' 'TestE:3,TestS:2' (($famParsed[0].ConditionalFamilies | ForEach-Object { "$($_.Parent):$($_.Size)" }) -join ',')
+Assert-Equal 'family: the OS annotation beside it still parses' 7 $famParsed[0].OS['linux'].Expected
+Assert-Equal 'family: a row without families carries none' 0 @($byName['cond/pkg'].ConditionalFamilies).Count
+Assert-Throws 'family: a family without its size is refused' {
+    Read-FixtureRoster @("| [``famnosize/pkg``](https://x/f) | 4 |  | K $dot host-conditional (w): ``TestE/$ell`` $dot [proof](p.md) |")
+} 'family'
+Assert-Throws 'family: a size on a plain name is refused' {
+    Read-FixtureRoster @("| [``sizenofam/pkg``](https://x/f) | 4 |  | K $dot host-conditional (w): ``TestE`` (+3) $dot [proof](p.md) |")
+} 'size'
+
+# The floor: 4 verdicts, both families' parents skipping on both sides. A capable host runs every subtest.
+$famFamilies = @([PSCustomObject]@{ Parent = 'TestE'; Size = 3 }, [PSCustomObject]@{ Parent = 'TestS'; Size = 2 })
+$famBanked = @('TestOther', 'TestA', 'TestE', 'TestS')
+function New-FamilyComparison([hashtable] $Go, [hashtable] $CSharp) {
+    return [PSCustomObject]@{ go = New-VerdictMap $Go; csharp = New-VerdictMap $CSharp }
+}
+$famAllGo = @{ TestOther = 'pass'; TestA = 'pass'; TestE = 'pass'; 'TestE/1' = 'pass'; 'TestE/2' = 'pass'; 'TestE/3' = 'pass'
+               TestS = 'pass'; 'TestS/1' = 'pass'; 'TestS/2' = 'pass' }
+$famAll = New-FamilyComparison $famAllGo $famAllGo
+$famOneGo = @{ TestOther = 'pass'; TestA = 'pass'; TestE = 'pass'; 'TestE/1' = 'pass'; 'TestE/2' = 'pass'; 'TestE/3' = 'pass'; TestS = 'skip' }
+$famOne = New-FamilyComparison $famOneGo $famOneGo
+$famPartialGo = @{ TestOther = 'pass'; TestA = 'pass'; TestE = 'pass'; 'TestE/1' = 'pass'; 'TestE/2' = 'pass'; TestS = 'skip' }
+$famPartial = New-FamilyComparison $famPartialGo $famPartialGo
+
+Assert-Equal 'family: a capable host, both families, floor + 3 + 2, is accepted' $true `
+    (Test-HostConditionalDelta -Expected 4 -Disclosed 0 -Conditional @() -Families $famFamilies -Got 9 -Comparison $famAll -BankedNames $famBanked).Accepted
+Assert-Equal 'family: one family ran and the other parent still skips (floor + 3), accepted' $true `
+    (Test-HostConditionalDelta -Expected 4 -Disclosed 0 -Conditional @() -Families $famFamilies -Got 7 -Comparison $famOne -BankedNames $famBanked).Accepted
+Assert-Equal 'family: a family that ran in PART (2 of 3) is refused' $false `
+    (Test-HostConditionalDelta -Expected 4 -Disclosed 0 -Conditional @() -Families $famFamilies -Got 6 -Comparison $famPartial -BankedNames $famBanked).Accepted
+Assert-Equal 'family: the refusal names the family and its count' $true `
+    ((Test-HostConditionalDelta -Expected 4 -Disclosed 0 -Conditional @() -Families $famFamilies -Got 6 -Comparison $famPartial -BankedNames $famBanked).Reason -match 'TestE.*2 of 3')
+Assert-Equal 'family: a count that is not floor plus whole families is refused' $false `
+    (Test-HostConditionalDelta -Expected 4 -Disclosed 0 -Conditional @() -Families $famFamilies -Got 8 -Comparison $famAll -BankedNames $famBanked).Accepted
+$famDisagreeCs = $famAllGo.Clone(); $famDisagreeCs['TestE/2'] = 'skip'
+Assert-Equal 'family: a subtest the sides disagree on is refused' $false `
+    (Test-HostConditionalDelta -Expected 4 -Disclosed 0 -Conditional @() -Families $famFamilies -Got 9 -Comparison (New-FamilyComparison $famAllGo $famDisagreeCs) -BankedNames $famBanked).Accepted
+$famParentCs = $famAllGo.Clone(); $famParentCs['TestE'] = 'skip'
+Assert-Equal 'family: a parent that ran its family must pass on BOTH sides' $false `
+    (Test-HostConditionalDelta -Expected 4 -Disclosed 0 -Conditional @() -Families $famFamilies -Got 9 -Comparison (New-FamilyComparison $famAllGo $famParentCs) -BankedNames $famBanked).Accepted
+$famParentFail = $famAllGo.Clone(); $famParentFail['TestE'] = 'fail'
+Assert-Equal 'family: a parent that FAILS on both sides is not skip-to-pass, refused' $false `
+    (Test-HostConditionalDelta -Expected 4 -Disclosed 0 -Conditional @() -Families $famFamilies -Got 9 -Comparison (New-FamilyComparison $famParentFail $famParentFail) -BankedNames $famBanked).Accepted
+$famOutsideGo = $famAllGo.Clone(); $famOutsideGo['TestZ/new'] = 'pass'
+Assert-Equal 'family: an extra row outside every family is refused' $false `
+    (Test-HostConditionalDelta -Expected 4 -Disclosed 0 -Conditional @() -Families $famFamilies -Got 10 -Comparison (New-FamilyComparison $famOutsideGo $famOutsideGo) -BankedNames $famBanked).Accepted
+$famLostGo = $famAllGo.Clone(); [void]$famLostGo.Remove('TestA')
+Assert-Equal 'family: a banked verdict missing beside a full family is refused' $false `
+    (Test-HostConditionalDelta -Expected 4 -Disclosed 0 -Conditional @() -Families $famFamilies -Got 8 -Comparison (New-FamilyComparison $famLostGo $famLostGo) -BankedNames $famBanked).Accepted
+Assert-Equal 'family: exact names and families together (floor + 1 + 3)' $true `
+    (Test-HostConditionalDelta -Expected 4 -Disclosed 0 -Conditional @('TestX') -Families $famFamilies -Got 8 `
+        -Comparison (New-FamilyComparison ($famOneGo + @{ TestX = 'pass' }) ($famOneGo + @{ TestX = 'pass' })) -BankedNames $famBanked).Accepted
+# The OS-annotated path: no committed page for this OS, so the floor's name set is the live record outside the families.
+Assert-Equal 'family: an OS-annotated row derives its floor from the live record, accepted' $true `
+    (Test-HostConditionalDelta -Expected 4 -Disclosed 0 -Conditional @() -Families $famFamilies -Got 9 -Comparison $famAll -BankedNames $null).Accepted
+Assert-Equal 'family: an OS-annotated row whose live floor is short of the annotation is refused' $false `
+    (Test-HostConditionalDelta -Expected 4 -Disclosed 0 -Conditional @() -Families $famFamilies -Got 8 -Comparison (New-FamilyComparison $famLostGo $famLostGo) -BankedNames $null).Accepted
+Assert-Equal 'family: with no family, a live-derived floor is never used' $false `
+    (Test-HostConditionalDelta -Expected 2 -Disclosed 0 -Conditional @('TestA') -Families @() -Got 3 `
+        -Comparison (New-FamilyComparison @{ TestOther = 'pass'; TestB = 'pass'; TestA = 'pass' } @{ TestOther = 'pass'; TestB = 'pass'; TestA = 'pass' }) -BankedNames $null).Accepted
+# The exact-name form keeps its contract: floor + k named rows, each agreeing.
+Assert-Equal 'exact names: the existing form still accepts floor + k named rows' $true `
+    (Test-HostConditionalDelta -Expected 2 -Disclosed 0 -Conditional @('TestA/one', 'TestA/two') -Got 4 `
+        -Comparison (New-FamilyComparison @{ TestOther = 'pass'; TestA = 'pass'; 'TestA/one' = 'pass'; 'TestA/two' = 'pass' } @{ TestOther = 'pass'; TestA = 'pass'; 'TestA/one' = 'pass'; 'TestA/two' = 'pass' }) -BankedNames @('TestOther', 'TestA')).Accepted
 
 # ---- 1b2a. the host-limited mirror -- the THIRD host state, exercised end to end ------------------
 # The shape the capability-absent rule refuses on its LAST check, and must go on refusing: the
@@ -1465,6 +1558,86 @@ if ($linuxNaRows.Count -gt 0) {
         (Get-HeaderNumber $lines 'Linux:' '(\d+)\s+row(?:s)?\s+platform-exclusive')
 }
 
+# The roster's osx-x64 reading in a darwin segment: the headline when the headline is osx-x64's (or the segment has no
+# note), else the note's. darwin never takes pending, so a noted segment always yields one.
+function Get-DarwinX64Reading {
+    param($Segment)
+
+    $other = if ($Segment.PSObject.Properties['Other']) { $Segment.Other } else { $null }
+    $rid = if ($Segment.PSObject.Properties['Rid']) { $Segment.Rid } else { $null }
+    if ((-not $rid) -or ($rid -ceq 'osx-x64')) { return [PSCustomObject]@{ Expected = [int]$Segment.Expected; Disclosed = [int]$Segment.Disclosed } }
+    if (($null -ne $other) -and ($other.Rid -ceq 'osx-x64')) { return [PSCustomObject]@{ Expected = [int]$other.Expected; Disclosed = [int]$other.Disclosed } }
+    return $null
+}
+
+# The macOS line's population. A darwin segment is banked only when BOTH chips read it (osx-x64 and osx-arm64, each
+# against Go built for that chip), so one count serves both RIDs: Validated is the applicable rows carrying a darwin
+# segment, and the verdict sums are each segment's osx-x64 reading, as the Linux line sums linux-x64's. Applicable is
+# the table minus the Windows-only rows, which are the `linux: n/a` rows (a package that cannot exist on Linux is
+# Windows-exclusive by the n/a ruling, so it cannot exist on macOS either). WindowsOnlyWithDarwin names a Windows-only
+# row that carries a darwin count (a contradiction); NoX64 a segment with no osx-x64 reading (the parser never yields
+# one).
+function Get-DarwinHeaderPopulation {
+    param($Rows)
+
+    $population = [PSCustomObject]@{ Applicable = 0; Validated = 0; WindowsOnly = 0; X64Matched = 0; X64Disclosed = 0; NoX64 = @(); WindowsOnlyWithDarwin = @() }
+    foreach ($row in $Rows) {
+        $windowsOnly = $row.OS.ContainsKey('linux') -and -not $row.OS['linux'].Applicable
+        $hasDarwin = $row.OS.ContainsKey('darwin') -and $row.OS['darwin'].Applicable
+        if ($windowsOnly) {
+            $population.WindowsOnly++
+            if ($hasDarwin) { $population.WindowsOnlyWithDarwin += $row.Package }
+            continue
+        }
+        $population.Applicable++
+        if (-not $hasDarwin) { continue }
+        $population.Validated++
+        $x64 = Get-DarwinX64Reading $row.OS['darwin']
+        if ($null -eq $x64) { $population.NoX64 += $row.Package } else { $population.X64Matched += $x64.Expected; $population.X64Disclosed += $x64.Disclosed }
+    }
+    return $population
+}
+
+# The macOS progress line and the three-OS parity sentence (user-facing docs audit, section 3 (a) and (b); COORD
+# 2026-11-16). Both are summed from the darwin segments exactly as the Linux line is summed from its annotations, so a
+# roster change that moves a darwin count, adds a row or drops a segment moves the stated numbers or reds here.
+$darFixturePopulation = Get-DarwinHeaderPopulation -Rows (Read-FixtureRoster @(
+        "| [``dha/pkg``](https://x/dha) | 1 |  | Plain. $dot linux: 10 $dot darwin: 10 + 1 $dot [proof](p.md) |"
+        "| [``dhb/pkg``](https://x/dhb) | 1 |  | Arm headlines. $dot linux: 8 $dot darwin: 7 + 3 (osx-arm64; osx-x64: 10) $dot [proof](p.md) |"
+        "| [``dhc/pkg``](https://x/dhc) | 1 |  | X64 headlines. $dot linux: 5 $dot darwin: 6 (osx-x64; osx-arm64: 4) $dot [proof](p.md) |"
+        "| [``dhd/pkg``](https://x/dhd) | 1 |  | Not read on macOS yet. $dot linux: 7 $dot [proof](p.md) |"
+        "| [``dhe/pkg``](https://x/dhe) | 1 |  | Windows only. $dot linux: n/a $dot [proof](p.md) |"))
+Assert-Equal 'darwin header population: osx-x64 matched sums each row''s osx-x64 reading (the note''s where osx-arm64 headlines)' 26 $darFixturePopulation.X64Matched
+Assert-Equal 'darwin header population: osx-x64 disclosed likewise' 1 $darFixturePopulation.X64Disclosed
+Assert-Equal 'darwin header population: validated counts the applicable rows carrying a darwin segment' 3 $darFixturePopulation.Validated
+Assert-Equal 'darwin header population: applicable is the table minus the Windows-only (linux: n/a) rows' 4 $darFixturePopulation.Applicable
+Assert-Equal 'darwin header population: the Windows-only rows are counted' 1 $darFixturePopulation.WindowsOnly
+$darBadPopulation = Get-DarwinHeaderPopulation -Rows (Read-FixtureRoster @(
+        "| [``dhx/pkg``](https://x/dhx) | 1 |  | Windows only, yet a darwin count. $dot linux: n/a $dot darwin: 3 $dot [proof](p.md) |"))
+Assert-Equal 'darwin header population: a Windows-only row carrying a darwin count is named' 'dhx/pkg' ($darBadPopulation.WindowsOnlyWithDarwin -join ', ')
+
+$darwinPopulation = Get-DarwinHeaderPopulation -Rows $rows
+$macPattern = 'macOS:\s*\*{0,2}(\d+)\s+of\s+(\d+)\s+applicable rows validated on Intel \(`osx-x64`\) and on Apple silicon \(`osx-arm64`\)'
+Assert-Equal 'macOS header: no Windows-only row carries a darwin count' '' ($darwinPopulation.WindowsOnlyWithDarwin -join ', ')
+Assert-Equal 'macOS header: no darwin segment lacks an osx-x64 reading' '' ($darwinPopulation.NoX64 -join ', ')
+Assert-Equal 'macOS header: validated rows, derived from the darwin segments' $darwinPopulation.Validated (Get-HeaderNumber $lines 'macOS:' $macPattern)
+Assert-Equal 'macOS header: denominator is the applicable table (whole minus Windows-only)' $darwinPopulation.Applicable (Get-HeaderNumber $lines 'macOS:' $macPattern 2)
+Assert-Equal 'macOS header: matching verdicts equal the osx-x64 darwin sum' $darwinPopulation.X64Matched `
+    (Get-HeaderNumber $lines 'macOS:' 'osx-x64 counts,\s*([\d,]+)\s+matching verdicts')
+Assert-Equal 'macOS header: disclosed equals the osx-x64 darwin sum' $darwinPopulation.X64Disclosed `
+    (Get-HeaderNumber $lines 'macOS:' '([\d,]+)\s+disclosed')
+Assert-Equal 'macOS header: the Windows-only count is stated, derived from the n/a annotations' $darwinPopulation.WindowsOnly `
+    (Get-HeaderNumber $lines 'macOS:' '(\d+)\s+row(?:s)?\s+Windows-only')
+
+# The parity sentence: every number in it is one this guard already derives, so it cannot drift from the lines above.
+$parityPattern = 'Windows,\s*(\d+)\s+of\s+(\d+);\s*Linux,\s*(\d+)\s+of\s+(\d+)\s+on x64 and\s+(\d+)\s+of\s+(\d+)\s+on arm64;\s*macOS,\s*(\d+)\s+of\s+(\d+)\s+on Intel and on Apple silicon'
+$paritySelect = 'Every package that applies to a platform is validated on it'
+$parityExpected = @($rows.Count, $implementable, $linuxRows.Count, ($rows.Count - $linuxNaRows.Count), $linuxPopulation.ArmBanked, $linuxPopulation.Applicable, $darwinPopulation.Validated, $darwinPopulation.Applicable)
+$parityNames = @('Windows validated (the table rows)', 'Windows denominator (the implementable set)', 'Linux x64 validated', 'Linux x64 denominator', 'Linux arm64 banked', 'Linux arm64 denominator', 'macOS validated', 'macOS denominator')
+for ($i = 0; $i -lt $parityExpected.Count; $i++) {
+    Assert-Equal "parity sentence: $($parityNames[$i])" $parityExpected[$i] (Get-HeaderNumber $lines $paritySelect $parityPattern ($i + 1))
+}
+
 # Every applicable annotation must be a real expectation, not a placeholder: a zero-count row would
 # read as "validated at nothing" in the header's numerator. (The n/a form is the ONLY legal
 # non-count annotation, and it is excluded above by construction.)
@@ -1687,6 +1860,7 @@ $structuralClass = 'structural'
 $manifestsChecked = 0
 $entriesChecked = 0
 $manifestParseFailures = 0
+$classEntryCounts = @{}
 
 # Enumerated from the FILESYSTEM rather than from $rows, and that is the whole of this change.
 # Reading the roster made this arm blind to a package that has no row -- which is the state EVERY
@@ -1799,6 +1973,7 @@ foreach ($manifestFile in $manifestFiles) {
             $reason = $reasons[$r]
             $label = $labels[$r]
             $class = [string]$reason.class
+            if (-not [string]::IsNullOrWhiteSpace($class)) { $classEntryCounts[$class] = 1 + [int]$classEntryCounts[$class] }
 
             if ($class -eq $deferredClass) {
                 # Each field separately, so the failure NAMES the missing one.
@@ -1861,6 +2036,53 @@ foreach ($manifestFile in $manifestFiles) {
 # thing under test measures nothing -- the corrective is a second derivation, and here that is a
 # separate walk of the same tree.
 $manifestsOnDisk = @(Get-ChildItem -LiteralPath $coreRoot -Recurse -File -Filter 'go2cs_test_disclosures.json' -ErrorAction SilentlyContinue).Count
+
+# The roster's disclosure-class table (its "Entries" column) is derived here from the same walk: each class's entries
+# in the committed manifests, a two-half entry counting once in each half's class (user-facing docs audit seat 5,
+# COORD 2026-11-16: "derive it or drop the figures"). Every class with an entry must have a row, every row must name a
+# class with entries, and each row's count must equal the manifests' count. Get-ClassTableRows reads the table: the
+# rows after the `| Class | Entries |` header, a class in backticks and a number.
+function Get-ClassTableRows {
+    param([string[]] $Lines)
+
+    $table = [ordered]@{}
+    $inTable = $false
+    foreach ($line in $Lines) {
+        if ($line -match '^\|\s*Class\s*\|\s*Entries\s*\|') { $inTable = $true; continue }
+        if (-not $inTable) { continue }
+        if ($line -match '^\|\s*:?-') { continue }
+        if ($line -match '^\|\s*`([^`]+)`\s*\|\s*(\d+)\s*\|') { $table[$Matches[1]] = [int]$Matches[2]; continue }
+        break
+    }
+    return $table
+}
+
+function Get-ClassTableMismatches {
+    param($Table, $Counts)
+
+    $problems = @()
+    foreach ($class in @($Counts.Keys | Sort-Object)) {
+        if (-not $Table.Contains($class)) { $problems += "$class has $($Counts[$class]) entries and no row" }
+        elseif ($Table[$class] -ne $Counts[$class]) { $problems += "$class row says $($Table[$class]), the manifests hold $($Counts[$class])" }
+    }
+    foreach ($class in @($Table.Keys)) {
+        if (-not $Counts.ContainsKey($class)) { $problems += "$class has a row and no entries" }
+    }
+    return $problems
+}
+
+$classFixtureTable = Get-ClassTableRows -Lines @('intro', '| Class | Entries | What |', '|:--|:--:|:--|', '| `a` | 2 | x |', '| `b` | 1 | y |', '', '| `c` | 9 | after the table |')
+Assert-Equal 'class table: the reader takes the rows after the header and stops at the first non-row' 'a=2; b=1' `
+    ((@($classFixtureTable.Keys | ForEach-Object { "$_=$($classFixtureTable[$_])" })) -join '; ')
+Assert-Equal 'class table: a matching table reads clean' '' ((Get-ClassTableMismatches -Table $classFixtureTable -Counts @{ a = 2; b = 1 }) -join '; ')
+Assert-Equal 'class table: a wrong count, a missing row and a row with no entries are each named' `
+    'a row says 2, the manifests hold 3; z has 4 entries and no row; b has a row and no entries' `
+    ((Get-ClassTableMismatches -Table $classFixtureTable -Counts @{ a = 3; z = 4 }) -join '; ')
+
+$classTable = Get-ClassTableRows -Lines $lines
+Assert-Equal 'class table: the roster carries the disclosure-class table' $true ($classTable.Count -gt 0)
+Assert-Equal 'class table: each row''s Entries equals the committed manifests'' count for its class' '' `
+    ((Get-ClassTableMismatches -Table $classTable -Counts $classEntryCounts) -join '; ')
 Assert-Equal 'the manifest arm reaches every committed manifest, not just the banked rows' $manifestsOnDisk ($manifestsChecked + $manifestParseFailures)
 
 # Vacuity guard: this arm is worthless if it silently checks nothing, which is exactly what a wrong
@@ -2522,7 +2744,12 @@ function Get-DarwinSegmentRefusal {
 # 'native-oracle' (C1, 2026-11-07, arch-strict banking, COORD ruling (1)): readings taken after batch 208 moved the
 # osx-arm64 oracle to native arm64 (-test-oracle-goarch), so a row's two RIDs can legitimately differ. Its first file,
 # C1-NO1.tsv, is crypto/subtle from run 42261290086 (headSha 8fba1e6e7, over the AES seat's DIT disclosure).
-$DarwinEvidenceWaves = @('', 'dw2', 'e1', 'reread', 'native-oracle')
+# 'h10-go1.26.11' (R, 2026-11-14, the 1.26.11 patch hop's H10, COORD ruling (a) 20261114T110007Z): the three rows whose
+# counts moved with go1.26.11's own tests (crypto/internal/fips140test, net, net/http), re-read on both mac RIDs in one
+# dispatch after their segments were set (run 43591880062, net with ;dns=1.1.1.1,8.8.8.8). The TSV is collected from the
+# run's artifacts by docs/phase4/la64-s7/collect_darwin.py (collect.py's darwin twin), controlled first against run
+# 43588192951, whose log it reproduced on every row and RID.
+$DarwinEvidenceWaves = @('', 'dw2', 'e1', 'reread', 'native-oracle', 'h10-go1.26.11')
 
 # THE EVIDENCE DIRECTORY (COORD, 2026-10-27, PLAN-release-1-26-10-2.md, Rulings 1). The ONE place the darwin evidence
 # is named: relative to the repository root, with `{pin}` standing for the corpus pin (src/version.props'
@@ -2936,11 +3163,139 @@ function Get-ArchCombinedReading {
     return [PSCustomObject]@{ Text = $text; Disclosed = $lg; Refusal = $refusal }
 }
 
-# One row's two-RID linux reading: Form equal / arch-strict / arch-count / combined (Text is the derived segment),
-# pending (no form fits) or host-difference (Reason says why), or refused (Reason: a guard's Refusal, or malformed
-# evidence). $Segment is the row's roster linux segment, which supplies the linux-x64 reading of record.
+# ARCH-NAMES (COORD R1, 2026-11-12, on wave 1's runtime row: DATA-la64-s7-bank-plan.md section 12). Each RID reports
+# names the other does not: runtime's TestVDSOHash subtests are named for the arch's vDSO symbols (__vdso_* on x64,
+# __kernel_* on arm64), beside the x64-only TestHasAVX and asm tests. Combined and arch-count need the LONGER RID to name
+# no absent verdict, so neither fits. R1 admits the difference when every name on one leg only is a name GO reports on
+# that leg only, and C# equals Go there; each RID then banks against Go on its own leg. The shape: both lines validated,
+# COUNT or DISC, `new` 0 on both, matched + divergent = verdicts on each, BOTH RIDs naming absent verdicts, and:
+#   - same_names yes on both lines (the collector's column: this leg's Go and C# report the same names), so every
+#     one-leg name is Go's own and none is C#'s alone (evidence without the column is not this form's: combined or
+#     arch-count refuses it, as before R1);
+#   - each RID's `absent` names its missing verdicts once, and the two lists account for the verdict counts exactly;
+#   - each RID's `divergent_names` names its divergent - new verdicts once, and none of them is one it lacks.
+# The segment keeps the roster's order, linux-x64 first: "11094 + 67 (linux-x64; linux-arm64: 11093 + 64)". A shape that
+# names less returns a Refusal. annotate_linux.py's arch_names is this function, rule for rule.
+function Get-ArchNamesReading {
+    param($A, $X)
+
+    $int = { param($record, $name) $v = 0; if ($record.PSObject.Properties[$name] -and [int]::TryParse([string]$record.$name, [ref]$v)) { $v } else { $null } }
+    $statuses = @('validated', 'COUNT', 'DISC')
+    if (($statuses -cnotcontains $A.status) -or ($statuses -cnotcontains $X.status)) { return $null }
+    $va = & $int $A 'verdicts'; $vx = & $int $X 'verdicts'
+    $ma = & $int $A 'matched'; $mx = & $int $X 'matched'
+    $ga = & $int $A 'divergent'; $gx = & $int $X 'divergent'
+    $na = & $int $A 'new'; $nx = & $int $X 'new'
+    if (@($va, $vx, $ma, $mx, $ga, $gx, $na, $nx) -contains $null) { return $null }
+    if (($na -ne 0) -or ($nx -ne 0) -or (($ma + $ga) -ne $va) -or (($mx + $gx) -ne $vx)) { return $null }
+    $aAbsent = @(Get-EvidenceNames $A 'absent'); $xAbsent = @(Get-EvidenceNames $X 'absent')
+    if (($aAbsent.Count -eq 0) -or ($xAbsent.Count -eq 0)) { return $null }
+    # Evidence without the same_names column predates R1 and cannot show a one-leg name is Go's: the form does not apply,
+    # and combined or arch-count refuses the shape as before.
+    if (-not $A.PSObject.Properties['same_names'] -or -not $X.PSObject.Properties['same_names']) { return $null }
+
+    $x64, $arm = if ($X.RID -ceq 'linux-x64') { $X, $A } else { $A, $X }
+    $text = "$(& $int $x64 'matched')" + $(if ((& $int $x64 'divergent') -ne 0) { " + $(& $int $x64 'divergent')" } else { '' }) +
+        " ($($x64.RID); $($arm.RID): $(& $int $arm 'matched')" + $(if ((& $int $arm 'divergent') -ne 0) { " + $(& $int $arm 'divergent')" } else { '' }) + ')'
+    $counts = "$($X.RID) $vx verdicts + $gx disclosed, $($A.RID) $va + $ga"
+    $head = "each RID names verdicts the other lacks ($counts), but"
+    $refusal = $null
+    foreach ($side in @($A, $X)) {
+        if ("$($side.same_names)" -cne 'yes') { $refusal = "$head on $($side.RID) Go and C# do not report the same verdict names (same_names $($side.same_names)), so a one-leg name may be C#'s alone (R1 covers Go's own names only)"; break }
+    }
+    if ($null -eq $refusal) {
+        foreach ($list in @(@($A, $aAbsent), @($X, $xAbsent))) {
+            if (@($list[1] | Sort-Object -Unique -CaseSensitive).Count -ne $list[1].Count) { $refusal = "$head the evidence names an absent verdict twice on $($list[0].RID)"; break }
+        }
+    }
+    if (($null -eq $refusal) -and (($va - $vx) -ne ($xAbsent.Count - $aAbsent.Count))) {
+        $refusal = "$head the absent lists ($($A.RID) $($aAbsent.Count), $($X.RID) $($xAbsent.Count)) do not account for the verdict counts"
+    }
+    if ($null -eq $refusal) {
+        foreach ($side in @($A, $X)) {
+            if (-not $side.PSObject.Properties['divergent_names']) { $refusal = "$head the evidence names no disclosed-divergent verdicts on $($side.RID) (column ``divergent_names``)"; break }
+            $named = @(Get-EvidenceNames $side 'divergent_names')
+            $want = (& $int $side 'divergent') - (& $int $side 'new')
+            if ((@($named | Sort-Object -Unique -CaseSensitive).Count -ne $want) -or ($named.Count -ne $want)) {
+                $refusal = "$head the evidence names $(@($named | Sort-Object -Unique -CaseSensitive).Count) of the $want disclosed-divergent verdict(s) on $($side.RID) (column ``divergent_names``)"; break
+            }
+            $own = if ($side -eq $A) { $aAbsent } else { $xAbsent }
+            $both = @($named | Where-Object { $own -ccontains $_ })
+            if ($both.Count -ne 0) { $refusal = "$head the evidence names $($both -join ', ') as both absent and disclosed on $($side.RID)"; break }
+        }
+    }
+    return [PSCustomObject]@{ Text = $text; Refusal = $refusal }
+}
+
+# HOST-EQUAL (COORD R3, 2026-11-12, on wave 1's syscall row). The same dispatch's linux-x64 line is a host difference
+# (not the roster's reading), but the two legs read alike on that host: the same status, agree yes, `new` 0, the same
+# verdicts, matched and disclosed-divergent, and the same disclosed names. linux-arm64 then banks at its OWN reading, and
+# the roster's linux-x64 reading is kept, never re-banked from the hosted line: "42 + 17 (linux-x64; linux-arm64: 50 + 9)".
+# KEYED (COORD F2, 2026-11-12, on P5's review): only a row with a $LinuxRidHostEqual entry ('<class> -- <citations>')
+# takes the form, so a row whose hosted legs merely happen to agree stays a host difference until COORD rules on it.
+# $null when the row has no entry or the pair is not that shape (the row stays a host difference); a refusal when the
+# entry is malformed.
+function Get-LinuxHostEqualReading {
+    param($X, $A, $Roster, [string] $Ruling)
+
+    if (-not $Ruling) { return $null }
+    if ($Ruling -cnotmatch '^\S+ -- \S') { return [PSCustomObject]@{ Form = 'refused'; Text = $null; Reason = "its `$LinuxRidHostEqual entry does not read '<class> -- <citations>'" } }
+    $statuses = @('validated', 'COUNT', 'DISC')
+    if (($statuses -cnotcontains $X.status) -or ($X.status -cne $A.status)) { return $null }
+    if (("$($X.new)" -cne '0') -or ("$($A.new)" -cne '0') -or ($X.agree -cne 'yes') -or ($A.agree -cne 'yes')) { return $null }
+    if (("$($X.verdicts)" -cne "$($A.verdicts)") -or ([int]$X.matched -ne [int]$A.matched) -or (([int]$X.matched + [int]$X.divergent) -ne [int]$X.verdicts)) { return $null }
+    $xd = Get-DarwinDisclosedDivergent $X; $ad = Get-DarwinDisclosedDivergent $A
+    if ($xd -ne $ad) { return $null }
+    if (-not $X.PSObject.Properties['divergent_names'] -or -not $A.PSObject.Properties['divergent_names']) { return $null }
+    $xn = @(Get-EvidenceNames $X 'divergent_names'); $an = @(Get-EvidenceNames $A 'divergent_names')
+    if (($xn.Count -ne $xd) -or ($an.Count -ne $ad)) { return $null }
+    if ((@($xn | Sort-Object -Unique -CaseSensitive) -join ';') -cne (@($an | Sort-Object -Unique -CaseSensitive) -join ';')) { return $null }
+    $fmt = { param($m, $d) "$m" + $(if ($d -ne 0) { " + $d" } else { '' }) }
+    return [PSCustomObject]@{ Form = 'host-equal'; Text = "$(& $fmt $Roster.Expected $Roster.Disclosed) (linux-x64; linux-arm64: $(& $fmt $A.matched $ad))"; Reason = $null }
+}
+
+# RULED ARCH-COUNT (COORD R2, 2026-11-12, on wave 1's internal/runtime/gc/scan row). A row whose hosted linux-x64 line
+# is a host difference, but whose linux-arm64 reading is the roster's linux-x64 reading less a RULED list of verdicts
+# (the $LinuxRidRuledArchCount entry: '<names, ;-separated> -- <citations>'): linux-arm64 validated or COUNT, `new` 0,
+# matched + the ruled count = the roster's matched, the same disclosed share, and every ruled name absent on linux-arm64,
+# and (COORD F1, 2026-11-12, on P5's review) every absent name a ruled name or a subtest of one ('<ruled>/...').
+# $null when the row has no entry or its linux-arm64 line is not that shape; a refusal when the entry is malformed or the
+# line does not name what the entry rules.
+function Get-LinuxRuledArchCountReading {
+    param($A, $Roster, [string] $Ruling)
+
+    if (-not $Ruling) { return $null }
+    $ruled = [regex]::Match($Ruling, '^(\S+) -- \S')
+    if (-not $ruled.Success) { return [PSCustomObject]@{ Form = 'refused'; Text = $null; Reason = "its `$LinuxRidRuledArchCount entry does not read '<names> -- <citations>'" } }
+    $names = @($ruled.Groups[1].Value.Split(';') | Where-Object { $_ })
+    if (@($names | Sort-Object -Unique -CaseSensitive).Count -ne $names.Count) { return [PSCustomObject]@{ Form = 'refused'; Text = $null; Reason = 'its $LinuxRidRuledArchCount entry names a verdict twice' } }
+    if ((@('validated', 'COUNT') -cnotcontains $A.status) -or ("$($A.new)" -cne '0') -or (([int]$A.matched + [int]$A.divergent) -ne [int]$A.verdicts)) { return $null }
+    $ad = Get-DarwinDisclosedDivergent $A
+    $absent = @(Get-EvidenceNames $A 'absent')
+    $unnamed = @($names | Where-Object { $absent -cnotcontains $_ })
+    $stray = [System.Collections.Generic.List[string]]::new()
+    foreach ($n in $absent) {
+        $ruledOrSub = $false
+        foreach ($r in $names) { if (($n -ceq $r) -or $n.StartsWith("$r/", [StringComparison]::Ordinal)) { $ruledOrSub = $true; break } }
+        if (-not $ruledOrSub) { $stray.Add($n) }
+    }
+    $fmt = { param($m, $d) "$m" + $(if ($d -ne 0) { " + $d" } else { '' }) }
+    if ((([int]$A.matched + $names.Count) -ne $Roster.Expected) -or ($ad -ne $Roster.Disclosed) -or ($unnamed.Count -ne 0) -or ($stray.Count -ne 0)) {
+        return [PSCustomObject]@{ Form = 'refused'; Text = $null
+            Reason = "its linux-arm64 line ($($A.status) $(& $fmt $A.matched $ad)) is not the roster's linux-x64 reading ($(& $fmt $Roster.Expected $Roster.Disclosed)) less the $($names.Count) ruled verdict(s)" +
+                $(if ($unnamed.Count) { ", and it does not name $($unnamed -join ', ') absent" } else { '' }) +
+                $(if ($stray.Count) { ", and it names $(@($stray | Select-Object -First 5) -join ', ')$(if ($stray.Count -gt 5) { " ($($stray.Count) in all)" }) absent, neither a ruled verdict nor a subtest of one" } else { '' }) }
+    }
+    return [PSCustomObject]@{ Form = 'ruled-arch-count'; Text = "$(& $fmt $Roster.Expected $Roster.Disclosed) (linux-x64; linux-arm64: $(& $fmt $A.matched $ad))"; Reason = $null }
+}
+
+# One row's two-RID linux reading: Form equal / arch-strict / arch-names / arch-count / combined / host-equal /
+# ruled-arch-count (Text is the derived segment), pending (no form fits) or host-difference (Reason says why), or refused
+# (Reason: a guard's Refusal, or malformed evidence). $Segment is the row's roster linux segment, which supplies the
+# linux-x64 reading of record; $RuledArchCount is the row's $LinuxRidRuledArchCount entry, or empty; $HostEqual is the
+# row's $LinuxRidHostEqual entry, or empty.
 function Get-LinuxPairReading {
-    param($Records, $Segment)
+    param($Records, $Segment, [string] $RuledArchCount = '', [string] $HostEqual = '')
 
     $x64 = @($Records | Where-Object { $_.RID -ceq 'linux-x64' })
     $arm = @($Records | Where-Object { $_.RID -ceq 'linux-arm64' })
@@ -2967,6 +3322,13 @@ function Get-LinuxPairReading {
     # dispatch on hosted runners; where its linux-x64 line is not the roster's linux-x64 reading, the comparison is
     # against a different host, so nothing is derived and linux-arm64 stays pending.
     if (($x.status -cne 'validated') -or ("$($x.new)" -cne '0') -or ([int]$x.matched -ne $roster.Expected) -or ($xd -ne $roster.Disclosed)) {
+        # Two ruled exceptions (COORD R2 and R3, 2026-11-12) bank linux-arm64 beside a host difference; the roster's
+        # linux-x64 reading is kept either way.
+        # (Not $hostEqual: PowerShell names are case-blind, and that is the [string] parameter $HostEqual.)
+        $hostEqualReading = Get-LinuxHostEqualReading $x $a $roster $HostEqual
+        if ($null -ne $hostEqualReading) { return $hostEqualReading }
+        $ruledCount = Get-LinuxRuledArchCountReading $a $roster $RuledArchCount
+        if ($null -ne $ruledCount) { return $ruledCount }
         return [PSCustomObject]@{ Form = 'host-difference'; Text = $null
             Reason = "the same dispatch's linux-x64 line ($($x.status) $(& $fmt $x.matched $xd), new $($x.new)) is not the roster's linux-x64 reading ($(& $fmt $roster.Expected $roster.Disclosed)): a host difference, recorded and not written, so linux-arm64 stays pending" }
     }
@@ -2977,7 +3339,7 @@ function Get-LinuxPairReading {
     }
     $strict = Get-DarwinArchStrictReading $x $a
     if ($null -ne $strict) { return [PSCustomObject]@{ Form = 'arch-strict'; Text = $strict.Text; Reason = $null } }
-    foreach ($form in @(@('arch-count', (Get-ArchCountReading $x $a)), @('combined', (Get-ArchCombinedReading $x $a)))) {
+    foreach ($form in @(@('arch-names', (Get-ArchNamesReading $a $x)), @('arch-count', (Get-ArchCountReading $x $a)), @('combined', (Get-ArchCombinedReading $x $a)))) {
         if ($null -eq $form[1]) { continue }
         if ($form[1].Refusal) { return [PSCustomObject]@{ Form = 'refused'; Text = $null; Reason = $form[1].Refusal } }
         return [PSCustomObject]@{ Form = $form[0]; Text = $form[1].Text; Reason = $null }
@@ -2989,9 +3351,9 @@ function Get-LinuxPairReading {
 # The guard's verdict on one row the linux evidence names: $null, or why its segment is not the evidence's.
 # -Ledgered: the row has a line in the UNMEASURED ledger, which accepts a guard's Refusal on a row that stays pending.
 function Get-LinuxSegmentRefusal {
-    param($Records, $Segment, [switch] $Ledgered)
+    param($Records, $Segment, [switch] $Ledgered, [string] $RuledArchCount = '', [string] $HostEqual = '')
 
-    $reading = Get-LinuxPairReading -Records $Records -Segment $Segment
+    $reading = Get-LinuxPairReading -Records $Records -Segment $Segment -RuledArchCount $RuledArchCount -HostEqual $HostEqual
     $other = if (($null -ne $Segment) -and $Segment.PSObject.Properties['Other']) { $Segment.Other } else { $null }
     $pending = ($null -ne $other) -and $other.Pending
     if ($reading.Form -ceq 'refused') {
@@ -3114,7 +3476,7 @@ Assert-Equal 'linux pair: a row that does not bank but carries a linux-arm64 rea
 
 # A HOST DIFFERENCE (COORD 2026-11-10: differing x64 readings are recorded, not written): the same dispatch's linux-x64
 # line is not the roster's linux-x64 reading, so no form is derived and linux-arm64 stays pending.
-$linHost = @((New-LinuxPairRecord 'linux-x64' 'COUNT' 52 51 1 0 'yes' '-' 'x'), (New-LinuxPairRecord 'linux-arm64' 'COUNT' 52 51 1 0 'yes' '-' 'x'))
+$linHost = @((New-LinuxPairRecord 'linux-x64' 'COUNT' 52 51 1 0 'yes' '-' 'x'), (New-LinuxPairRecord 'linux-arm64' 'COUNT' 52 50 2 0 'yes' '-' 'x;y'))
 Assert-Equal 'linux pair: a hosted linux-x64 reading that is not the roster''s is a host difference' 'host-difference' (Get-LinuxPairReading -Records $linHost -Segment (& $linPendingSeg 52 0)).Form
 Assert-Equal 'linux pair: a host-difference row that stays pending is not refused' $null (Get-LinuxSegmentRefusal -Records $linHost -Segment (& $linPendingSeg 52 0))
 Assert-Equal 'linux pair: a host difference never writes the hosted linux-x64 reading' $true ((Get-LinuxSegmentRefusal -Records $linHost -Segment (& $linSeg 52 0 'linux-x64' 'linux-arm64' 51 1)) -match 'host difference')
@@ -3128,6 +3490,85 @@ foreach ($case in @(
         @('a linux-x64 disclosed count off the roster''s', (New-LinuxPairRecord 'linux-x64' 'validated' 11 10 1 0 'yes')))) {
     Assert-Equal "linux pair: $($case[0]) is a host difference" 'host-difference' (Get-LinuxPairReading -Records @($case[1], (New-LinuxPairRecord 'linux-arm64' 'validated' 10 10 0 0 'yes')) -Segment (& $linPendingSeg 10 0)).Form
 }
+# HOST-EQUAL (COORD R3, 2026-11-12, syscall): the hosted legs read alike, off the roster's linux-x64 reading. linux-arm64
+# banks its own reading and the roster's linux-x64 reading is kept. Each clause, broken alone, leaves a host difference.
+$linHostEqual = @((New-LinuxPairRecord 'linux-x64' 'DISC' 59 50 9 0 'yes' '-' 'n1;n2;n3;n4;n5;n6;n7;n8;n9'), (New-LinuxPairRecord 'linux-arm64' 'DISC' 59 50 9 0 'yes' '-' 'n1;n2;n3;n4;n5;n6;n7;n8;n9'))
+$linHostRule = 'host-privilege -- R3 fixture'
+$r = Get-LinuxPairReading -Records $linHostEqual -Segment (& $linPendingSeg 42 17) -HostEqual $linHostRule
+Assert-Equal 'linux pair: host-equal banks linux-arm64 at its own reading, the roster''s linux-x64 reading kept' 'host-equal/42 + 17 (linux-x64; linux-arm64: 50 + 9)' "$($r.Form)/$($r.Text)"
+Assert-Equal 'linux pair: the host-equal segment banks' $null (Get-LinuxSegmentRefusal -Records $linHostEqual -Segment (& $linSeg 42 17 'linux-x64' 'linux-arm64' 50 9) -HostEqual $linHostRule)
+Assert-Equal 'linux pair: a host-equal row whose linux-arm64 note copies the roster''s linux-x64 reading is refused' $true ($null -ne (Get-LinuxSegmentRefusal -Records $linHostEqual -Segment (& $linSeg 42 17 'linux-x64' 'linux-arm64' 42 17) -HostEqual $linHostRule))
+# KEYED (COORD F2): with no $LinuxRidHostEqual entry the same pair is a host difference, and the would-be segment is refused;
+# a malformed entry is refused by name.
+Assert-Equal 'linux pair: with no host-equal ruling the same pair is a host difference' 'host-difference' (Get-LinuxPairReading -Records $linHostEqual -Segment (& $linPendingSeg 42 17)).Form
+Assert-Equal 'linux pair: with no host-equal ruling the would-be segment is refused' $true ($null -ne (Get-LinuxSegmentRefusal -Records $linHostEqual -Segment (& $linSeg 42 17 'linux-x64' 'linux-arm64' 50 9)))
+$r = Get-LinuxPairReading -Records $linHostEqual -Segment (& $linPendingSeg 42 17) -HostEqual 'host-privilege'
+Assert-Equal 'linux pair: a host-equal entry with no citation is refused by name' $true (($r.Form -ceq 'refused') -and ("$($r.Reason)" -match 'LinuxRidHostEqual entry does not read'))
+foreach ($case in @(
+        @('the two legs'' statuses differ', @((New-LinuxPairRecord 'linux-x64' 'DISC' 59 50 9 0 'yes' '-' 'n1;n2;n3;n4;n5;n6;n7;n8;n9'), (New-LinuxPairRecord 'linux-arm64' 'COUNT' 59 50 9 0 'yes' '-' 'n1;n2;n3;n4;n5;n6;n7;n8;n9'))),
+        @('linux-arm64 diverges undisclosed (new 1)', @((New-LinuxPairRecord 'linux-x64' 'DISC' 59 50 9 0 'yes' '-' 'n1;n2;n3;n4;n5;n6;n7;n8;n9'), (New-LinuxPairRecord 'linux-arm64' 'DISC' 59 50 9 1 'yes' '-' 'n1;n2;n3;n4;n5;n6;n7;n8'))),
+        @('linux-x64 diverges undisclosed (new 1)', @((New-LinuxPairRecord 'linux-x64' 'DISC' 59 50 9 1 'yes' '-' 'n1;n2;n3;n4;n5;n6;n7;n8'), (New-LinuxPairRecord 'linux-arm64' 'DISC' 59 50 9 1 'yes' '-' 'n1;n2;n3;n4;n5;n6;n7;n8'))),
+        @('the legs do not agree', @((New-LinuxPairRecord 'linux-x64' 'DISC' 59 50 9 0 'no' '-' 'n1;n2;n3;n4;n5;n6;n7;n8;n9'), (New-LinuxPairRecord 'linux-arm64' 'DISC' 59 50 9 0 'no' '-' 'n1;n2;n3;n4;n5;n6;n7;n8;n9'))),
+        @('the matched counts differ', @((New-LinuxPairRecord 'linux-x64' 'DISC' 59 50 9 0 'yes' '-' 'n1;n2;n3;n4;n5;n6;n7;n8;n9'), (New-LinuxPairRecord 'linux-arm64' 'DISC' 59 51 8 0 'yes' '-' 'n1;n2;n3;n4;n5;n6;n7;n8'))),
+        @('the disclosed names differ', @((New-LinuxPairRecord 'linux-x64' 'DISC' 59 50 9 0 'yes' '-' 'n1;n2;n3;n4;n5;n6;n7;n8;n9'), (New-LinuxPairRecord 'linux-arm64' 'DISC' 59 50 9 0 'yes' '-' 'n1;n2;n3;n4;n5;n6;n7;n8;m9'))),
+        @('a leg names fewer disclosed verdicts than it diverges', @((New-LinuxPairRecord 'linux-x64' 'DISC' 59 50 9 0 'yes' '-' 'n1;n2;n3;n4;n5;n6;n7;n8'), (New-LinuxPairRecord 'linux-arm64' 'DISC' 59 50 9 0 'yes' '-' 'n1;n2;n3;n4;n5;n6;n7;n8'))),
+        @('a leg has no divergent_names column', @((New-LinuxPairRecord 'linux-x64' 'DISC' 59 50 9 0 'yes' '-' 'n1;n2;n3;n4;n5;n6;n7;n8;n9'), (New-LinuxPairRecord 'linux-arm64' 'DISC' 59 50 9 0 'yes' '-'))))) {
+    Assert-Equal "linux pair: host-equal is not banked when $($case[0])" $true (@('host-difference', 'pending') -ccontains (Get-LinuxPairReading -Records $case[1] -Segment (& $linPendingSeg 42 17) -HostEqual $linHostRule).Form)
+}
+
+# RULED ARCH-COUNT (COORD R2, 2026-11-12, gc/scan): the hosted linux-x64 line is a host difference (it runs tests the
+# roster's host could not), and linux-arm64 is the roster's reading less exactly the ruled verdicts.
+$linRuledRule = 'r1;r2;r3 -- R2 fixture'
+$linRuled = @((New-LinuxPairRecord 'linux-x64' 'FAIL' 9261 3092 6169 6169 'no' '-' '-'), (New-LinuxPairRecord 'linux-arm64' 'COUNT' 3092 3092 0 0 'no' 'r1;r2;r3;r1/sub' '-'))
+$r = Get-LinuxPairReading -Records $linRuled -Segment (& $linPendingSeg 3095 0) -RuledArchCount $linRuledRule
+Assert-Equal 'linux pair: a ruled arch-count banks linux-arm64 less the ruled verdicts' 'ruled-arch-count/3095 (linux-x64; linux-arm64: 3092)' "$($r.Form)/$($r.Text)"
+Assert-Equal 'linux pair: the ruled arch-count segment banks' $null (Get-LinuxSegmentRefusal -Records $linRuled -Segment (& $linSeg 3095 0 'linux-x64' 'linux-arm64' 3092 0) -RuledArchCount $linRuledRule)
+Assert-Equal 'linux pair: with no ruling the same pair is a host difference' 'host-difference' (Get-LinuxPairReading -Records $linRuled -Segment (& $linPendingSeg 3095 0)).Form
+Assert-Equal 'linux pair: with no ruling the would-be segment is refused' $true ($null -ne (Get-LinuxSegmentRefusal -Records $linRuled -Segment (& $linSeg 3095 0 'linux-x64' 'linux-arm64' 3092 0)))
+foreach ($case in @(
+        @('linux-arm64 does not name a ruled verdict absent', 'does not name r3', 'r1;r2;r3 -- R2 fixture', (New-LinuxPairRecord 'linux-arm64' 'COUNT' 3092 3092 0 0 'no' 'r1;r2' '-')),
+        @('linux-arm64 is one verdict short of the ruled count', 'less the 3 ruled', 'r1;r2;r3 -- R2 fixture', (New-LinuxPairRecord 'linux-arm64' 'COUNT' 3091 3091 0 0 'no' 'r1;r2;r3' '-')),
+        @('the entry has no citation', 'does not read', 'r1;r2;r3', (New-LinuxPairRecord 'linux-arm64' 'COUNT' 3092 3092 0 0 'no' 'r1;r2;r3' '-')),
+        @('the entry names a verdict twice', 'names a verdict twice', 'r1;r1;r3 -- R2 fixture', (New-LinuxPairRecord 'linux-arm64' 'COUNT' 3092 3092 0 0 'no' 'r1;r3' '-')),
+        @('linux-arm64 names an absent verdict that is neither ruled nor a ruled subtest (COORD F1)', 'names s1 absent, neither a ruled verdict nor a subtest', 'r1;r2;r3 -- R2 fixture', (New-LinuxPairRecord 'linux-arm64' 'COUNT' 3092 3092 0 0 'no' 'r1;r2;r3;r1/sub;s1' '-')),
+        @('a stray absent name only shares a ruled name''s prefix (COORD F1)', 'names r1x absent, neither', 'r1;r2;r3 -- R2 fixture', (New-LinuxPairRecord 'linux-arm64' 'COUNT' 3092 3092 0 0 'no' 'r1;r2;r3;r1x' '-')))) {
+    $r = Get-LinuxPairReading -Records @($linRuled[0], $case[3]) -Segment (& $linPendingSeg 3095 0) -RuledArchCount $case[2]
+    Assert-Equal "linux pair: a ruled arch-count where $($case[0]) is refused by name" $true (($r.Form -ceq 'refused') -and ("$($r.Reason)" -match [regex]::Escape($case[1])))
+}
+Assert-Equal 'linux pair: a ruled arch-count never banks a linux-arm64 undisclosed divergence' 'host-difference' (Get-LinuxPairReading -Records @($linRuled[0], (New-LinuxPairRecord 'linux-arm64' 'COUNT' 3093 3092 1 1 'no' 'r1;r2;r3' '-')) -Segment (& $linPendingSeg 3095 0) -RuledArchCount $linRuledRule).Form
+
+# ARCH-NAMES (COORD R1, 2026-11-12, runtime): each RID names verdicts the other lacks, every one Go's own on its leg.
+function New-LinuxNamesRecord([string] $rid, [string] $status, [int] $verdicts, [int] $matched, [int] $divergent, [string] $absent, [string] $names, [string] $same = 'yes') {
+    $record = New-LinuxPairRecord $rid $status $verdicts $matched $divergent 0 'no' $absent $names
+    if ($same) { $record | Add-Member -NotePropertyName same_names -NotePropertyValue $same }
+    return $record
+}
+$linNames = @((New-LinuxNamesRecord 'linux-x64' 'validated' 12 10 2 'k1' 'd1;d2'), (New-LinuxNamesRecord 'linux-arm64' 'DISC' 11 10 1 'v1;v2' 'd1'))
+$r = Get-LinuxPairReading -Records $linNames -Segment (& $linPendingSeg 10 2)
+Assert-Equal 'linux pair: arch-names writes linux-x64 first, each RID with its own reading' 'arch-names/10 + 2 (linux-x64; linux-arm64: 10 + 1)' "$($r.Form)/$($r.Text)"
+Assert-Equal 'linux pair: the arch-names segment banks' $null (Get-LinuxSegmentRefusal -Records $linNames -Segment (& $linSeg 10 2 'linux-x64' 'linux-arm64' 10 1))
+Assert-Equal 'arch-names: the order of the two lines does not matter' '10 + 2 (linux-x64; linux-arm64: 10 + 1)' "$((Get-ArchNamesReading $linNames[1] $linNames[0]).Text)"
+foreach ($case in @(
+        @('C# reports a name Go does not on one leg', 'do not report the same verdict names', @((New-LinuxNamesRecord 'linux-x64' 'validated' 12 10 2 'k1' 'd1;d2'), (New-LinuxNamesRecord 'linux-arm64' 'DISC' 11 10 1 'v1;v2' 'd1' 'no'))),
+        @('the absent lists do not account for the counts', 'do not account for the verdict counts', @((New-LinuxNamesRecord 'linux-x64' 'validated' 12 10 2 'k1' 'd1;d2'), (New-LinuxNamesRecord 'linux-arm64' 'DISC' 11 10 1 'v1' 'd1'))),
+        @('a leg names an absent verdict twice', 'an absent verdict twice', @((New-LinuxNamesRecord 'linux-x64' 'validated' 12 10 2 'k1' 'd1;d2'), (New-LinuxNamesRecord 'linux-arm64' 'DISC' 11 10 1 'v1;v1' 'd1'))),
+        @('a leg names 1 of its 2 disclosed verdicts', 'names 1 of the 2 disclosed-divergent', @((New-LinuxNamesRecord 'linux-x64' 'validated' 12 10 2 'k1' 'd1'), (New-LinuxNamesRecord 'linux-arm64' 'DISC' 11 10 1 'v1;v2' 'd1'))),
+        @('a leg discloses a verdict it lacks', 'both absent and disclosed', @((New-LinuxNamesRecord 'linux-x64' 'validated' 12 10 2 'k1' 'd1;k1'), (New-LinuxNamesRecord 'linux-arm64' 'DISC' 11 10 1 'v1;v2' 'd1'))))) {
+    $reading = Get-ArchNamesReading $case[2][1] $case[2][0]
+    Assert-Equal "arch-names refuses a row where $($case[0]): refused by name" $true (($null -ne $reading) -and ("$($reading.Refusal)" -match [regex]::Escape($case[1])))
+    Assert-Equal "arch-names refuses a row where $($case[0]): the pair reading says refused" 'refused' (Get-LinuxPairReading -Records $case[2] -Segment (& $linPendingSeg 10 2)).Form
+    Assert-Equal "arch-names refuses a row where $($case[0]): refused with the would-be segment" $true ($null -ne (Get-LinuxSegmentRefusal -Records $case[2] -Segment (& $linSeg 10 2 'linux-x64' 'linux-arm64' 10 1)))
+}
+foreach ($case in @(
+        @('only one RID names absent verdicts (combined or arch-count decides)', @((New-LinuxNamesRecord 'linux-x64' 'validated' 12 10 2 '-' 'd1;d2'), (New-LinuxNamesRecord 'linux-arm64' 'DISC' 11 10 1 'v1' 'd1'))),
+        @('an undisclosed divergence (new 1)', @((New-LinuxPairRecord 'linux-x64' 'validated' 12 10 2 1 'no' 'k1' 'd1'), (New-LinuxNamesRecord 'linux-arm64' 'DISC' 11 10 1 'v1;v2' 'd1'))),
+        @('a FAIL status', @((New-LinuxNamesRecord 'linux-x64' 'validated' 12 10 2 'k1' 'd1;d2'), (New-LinuxNamesRecord 'linux-arm64' 'FAIL' 11 10 1 'v1;v2' 'd1'))),
+        @('evidence without the same_names column (it predates R1)', @((New-LinuxNamesRecord 'linux-x64' 'validated' 12 10 2 'k1' 'd1;d2' ''), (New-LinuxNamesRecord 'linux-arm64' 'DISC' 11 10 1 'v1;v2' 'd1'))))) {
+    Assert-Equal "arch-names is not $($case[0]): no arch-names reading" $null (Get-ArchNamesReading $case[1][1] $case[1][0])
+}
+$r = Get-LinuxPairReading -Records @((New-LinuxNamesRecord 'linux-x64' 'validated' 12 10 2 'k1' 'd1;d2' ''), (New-LinuxNamesRecord 'linux-arm64' 'DISC' 11 10 1 'v1;v2' 'd1' '')) -Segment (& $linPendingSeg 10 2)
+Assert-Equal 'linux pair: names absent both ways with no same_names column are still refused (combined, the LONGER RID)' $true (($r.Form -ceq 'refused') -and ("$($r.Reason)" -match 'LONGER'))
+
 Assert-Equal 'linux pair: two linux-x64 lines are refused, never read' $true ((Get-LinuxSegmentRefusal -Records @($linEqual[0], $linEqual[0], $linEqual[1]) -Segment (& $linPendingSeg 3840 2)) -match '2 linux-x64 and 1 linux-arm64')
 $linBadCell = [PSCustomObject]@{ RID = 'linux-arm64'; status = 'validated'; agree = 'yes'; verdicts = '3842'; matched = 'x'; disclosed = '2'; divergent = '2'; new = '0' }
 $r = try { Get-LinuxPairReading -Records @($linEqual[0], $linBadCell) -Segment (& $linPendingSeg 3840 2) } catch { [PSCustomObject]@{ Form = 'crashed'; Reason = "$_" } }
@@ -3279,8 +3720,44 @@ Assert-Equal 'ledger: a ledgered row that banks is refused (banked with pending)
 # EMPTY until the arm leg's first shard is read: then no linux evidence is declared, so no linux-arm64 reading can have
 # been derived and every linux note must read pending. annotate_linux.py --rids reads the same directory.
 # $LinuxRidEvidenceWaves declares its wave subdirectories in order, as $DarwinEvidenceWaves does.
-$LinuxRidEvidenceDirectory = ''
-$LinuxRidEvidenceWaves = @('')
+# DECLARED 2026-11-12 with wave 1's bank (P2; COORD's evidence-folder answer, Q2): the folder sits BELOW the ledger's,
+# because Read-DarwinEvidence reads every *.tsv under it and UNMEASURED.tsv is not evidence. One file per dispatch,
+# W<wave>-<shard>.tsv; a re-dispatch (W1-A7R) extends its original's stem and supersedes it, as for darwin.
+# The collector (docs/phase4/la64-s7/collect.py) adds same_names, which the arch-names form reads.
+$LinuxRidEvidenceDirectory = 'docs/phase4/rebank-1.26.10.4/linux-arm64/evidence'
+# The 1.26.11 patch hop's H10 (2026-11-14) is its own wave: the three rows whose counts moved with go1.26.11's own tests
+# (crypto/internal/fips140test, net, net/http) were re-read in ONE arch-both dispatch (43588190175), collected by
+# collect.py into h10-go1.26.11/H10-L1.tsv. Their originals sit in three different W2 files, so a stem extension cannot
+# supersede them; a later declared wave is the row's reading of record, as for darwin's waves.
+$LinuxRidEvidenceWaves = @('', 'h10-go1.26.11')
+
+# RULED ARCH-COUNTS (Get-LinuxRuledArchCountReading): row -> '<verdict names, ;-separated> -- <citations>'. A row here
+# banks linux-arm64 at the roster's linux-x64 reading less exactly these verdicts, beside a hosted linux-x64 line that is
+# a host difference. annotate_linux.py --rids reads this table from here.
+$LinuxRidRuledArchCount = @{
+    'internal/runtime/gc/scan' = 'TestExpandAVX512;TestFilterNilAVX512;TestScanSpanPackedAVX512 -- COORD R2 2026-11-12 (wave 1 read, run 43151882036: the hosted x64 runs the AVX-512 tests the roster''s host skipped); DATA-la64-s7-bank-plan.md 4.2 and section 12'
+}
+# A @{} table matches its keys case-INSENSITIVELY while annotate_linux.py's dicts are case-sensitive, so a 'Syscall' key
+# would be read by one tool and not the other. Every key must therefore be its row's lower-case Go import path (P5's
+# minor finding on the F1/F2 fix, COORD 2026-11-12); both tools refuse any other key by name.
+foreach ($ruledRow in $LinuxRidRuledArchCount.Keys) {
+    Assert-Equal "linux ruled arch-count: $ruledRow's entry reads '<names> -- <citations>'" $true ($LinuxRidRuledArchCount[$ruledRow] -cmatch '^\S+ -- \S')
+    Assert-Equal "linux ruled arch-count: the key '$ruledRow' is its lower-case Go import path" $true ($ruledRow -ceq $ruledRow.ToLowerInvariant())
+}
+
+# HOST-EQUAL ROWS (Get-LinuxHostEqualReading): row -> '<class> -- <citations>'. KEYED by COORD F2 (2026-11-12, on P5's
+# review of the wave 1 bank): a row takes the host-equal form only with a COORD ruling and a line here. annotate_linux.py
+# --rids reads this table from here. The CLASS names why the hosted legs differ from the roster's host: host-privilege
+# (the hosted runner's privileges change which tests run or how they read; syscall) or host-tool (a test runs only where
+# a tool the roster's host lacks is on PATH; internal/zstd's TestAlloc needs a zstd binary, COORD 2026-11-12).
+$LinuxRidHostEqual = @{
+    'internal/zstd' = 'host-tool -- COORD 2026-11-12 (Z01-Z10, ten reads per RID, runs 43161391741 to 43161429556: DISC 535 + 1 on 20/20 legs, TestAlloc printing got 274495 allocs, want 0, 2,744,950 over its 10 runs); TestAlloc runs only where a zstd binary is on PATH; deferred pin darwin+linux (a31cb64783); DATA-la64-s7-bank-plan.md 12.8'
+    'syscall' = 'host-privilege -- COORD R3 2026-11-12 (wave 1 read, run 43151896336: both hosted legs read 50 + 9 with the same 9 disclosed names); the host-privilege class of the G-WSL 40 + 19 ruling (2026-11-10); DATA-la64-s7-bank-plan.md section 12'
+}
+foreach ($hostEqualRow in $LinuxRidHostEqual.Keys) {
+    Assert-Equal "linux host-equal: $hostEqualRow's entry reads '<class> -- <citations>'" $true ($LinuxRidHostEqual[$hostEqualRow] -cmatch '^\S+ -- \S')
+    Assert-Equal "linux host-equal: the key '$hostEqualRow' is its lower-case Go import path" $true ($hostEqualRow -ceq $hostEqualRow.ToLowerInvariant())
+}
 
 # THE UNMEASURED LEDGER (S7-a; DATA-la64-s7-bank-plan.md 5.3): the release's linux-arm64 rows that do not bank, each
 # with its reason, shard and run. Its own refusals hold from the start; while the file is absent it holds no lines.
@@ -3332,7 +3809,9 @@ foreach ($row in $rows) {
         $linuxPairUnread++
         $refusal = Get-LinuxUnreadRefusal -Segment $segment
     } else {
-        $refusal = Get-LinuxSegmentRefusal -Records (Select-LatestDarwinWave $linuxEvidence[$row.Package]) -Segment $segment -Ledgered:($linuxLedgered.ContainsKey($row.Package))
+        $refusal = Get-LinuxSegmentRefusal -Records (Select-LatestDarwinWave $linuxEvidence[$row.Package]) -Segment $segment -Ledgered:($linuxLedgered.ContainsKey($row.Package)) `
+            -RuledArchCount $(if ($LinuxRidRuledArchCount.ContainsKey($row.Package)) { $LinuxRidRuledArchCount[$row.Package] } else { '' }) `
+            -HostEqual $(if ($LinuxRidHostEqual.ContainsKey($row.Package)) { $LinuxRidHostEqual[$row.Package] } else { '' })
         if ($null -eq $refusal) {
             if ($segment.PSObject.Properties['Other'] -and ($null -ne $segment.Other) -and $segment.Other.Pending) { $linuxPairPending++ } else { $linuxPairBanked++ }
         }

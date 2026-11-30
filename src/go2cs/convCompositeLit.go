@@ -210,6 +210,14 @@ func (v *Visitor) convCompositeLit(compositeLit *ast.CompositeLit, context KeyVa
 // Passing nil is the ordinary path and leaves every existing caller byte-identical: the elided block
 // still runs, and the typed path still reads its type from the AST exactly as before.
 func (v *Visitor) convCompositeLitAs(compositeLit *ast.CompositeLit, elidedType types.Type, context KeyValueContext) string {
+	// An array literal that initializes an inline array field (inlineArrayEmission.go) is the go.arrays member's
+	// constructor; a struct literal of an admitted type marks the array literals among its own values first.
+	if inline, ok := v.inlineArrayLiteral(compositeLit); ok {
+		return inline
+	}
+
+	v.markInlineArrayLiterals(compositeLit)
+
 	result := &strings.Builder{}
 
 	// Go's all-or-nothing keying rule is a STRUCT-literal rule. An ARRAY or SLICE literal may MIX
@@ -279,7 +287,7 @@ func (v *Visitor) convCompositeLitAs(compositeLit *ast.CompositeLit, elidedType 
 
 				elements := v.convExprList(compositeLit.Elts, compositeLit.Lbrace, v.withValueCloneArgs(compositeLit.Elts, v.elidedElemContext(u.Elem(), compositeLit.Elts)))
 
-				if takesBuiltin {
+				if takesBuiltin && !attributedLiteralOpensCollection(elements) {
 					if v.targetedSliceLiterals[compositeLit] {
 						return addrOf(fmt.Sprintf("[%s]", elements))
 					}
@@ -320,7 +328,29 @@ func (v *Visitor) convCompositeLitAs(compositeLit *ast.CompositeLit, elidedType 
 				if compositeLitIsKeyed(compositeLit.Elts) {
 					return addrOf(fmt.Sprintf("new golib.SparseArray<%s>{%s}.array(%s)", csElem, v.convExprList(compositeLit.Elts, compositeLit.Lbrace, sparseArrayCompositeContext(inferred, compositeLit.Elts)), arrayLengthArgs(strconv.FormatInt(u.Len(), 10), v.arrayElemFactory(u.Elem()))))
 				}
-				return addrOf(fmt.Sprintf("new %s[]{%s}.array(%s)", csElem, v.convExprList(compositeLit.Elts, compositeLit.Lbrace, v.withValueCloneArgs(compositeLit.Elts, v.elidedElemContext(u.Elem(), compositeLit.Elts))), elidedArrayArgs))
+
+				// An elided unnamed array renders through the array builtin as the typed path does
+				// (arrayLiteralTakesBuiltin): `array<nint>([1, 2])`, or `array<nint>(4, [1, 2])` when it is short and
+				// its padding needs no element factory. An elided NAMED array keeps the projection, which binds the
+				// named slot through its implicit conversion.
+				short := int64(len(compositeLit.Elts)) < u.Len()
+				takesBuiltin := arrayLiteralTakesBuiltin(inferred) && len(compositeLit.Elts) > 0 &&
+					(!short || v.arrayElemFactory(u.Elem()) == "")
+				v.collectionExpressionElements = takesBuiltin
+
+				elements := v.convExprList(compositeLit.Elts, compositeLit.Lbrace, v.withValueCloneArgs(compositeLit.Elts, v.elidedElemContext(u.Elem(), compositeLit.Elts)))
+
+				if takesBuiltin && !attributedLiteralOpensCollection(elements) {
+					lengthArg := ""
+
+					if short {
+						lengthArg = fmt.Sprintf("%d, ", u.Len())
+					}
+
+					return addrOf(fmt.Sprintf("array<%s>(%s[%s])", csElem, lengthArg, elements))
+				}
+
+				return addrOf(fmt.Sprintf("new %s[]{%s}.array(%s)", csElem, elements, elidedArrayArgs))
 			case *types.Pointer:
 				// An untyped composite whose inferred type is `*Struct` — the `[]*T{ {…} }` shorthand
 				// for `&T{…}` (e.g. runtime's `dbgvars = []*dbgVar{ {name, &debug.x}, … }`). Emit the
@@ -655,19 +685,16 @@ func (v *Visitor) convCompositeLitAs(compositeLit *ast.CompositeLit, elidedType 
 				if _, isSig := named.Underlying().(*types.Signature); isSig {
 					wrapDelegate = !types.Identical(types.Unalias(valueType), types.Unalias(fieldVar.Type()))
 				}
-			} else if _, isSig := types.Unalias(fieldVar.Type()).(*types.Signature); isSig && !typeContainsTypeParams(fieldVar.Type()) {
+			} else if _, isSig := types.Unalias(fieldVar.Type()).(*types.Signature); isSig && !typeContainsTypeParams(fieldVar.Type()) && !signatureMentionsTypeParams(fieldVar.Type()) {
 				// The MIRROR: STRUCTURAL func-type field ← value rendering as a named delegate.
 				// Same two named-rendering shapes as the call-site rule (convCallExpr): a value
-				// whose GO type is a named func type with methods (a METHODLESS one already
-				// renders as the structural delegate itself and stays bare), and a `:=` local
+				// whose GO type is a named func type, and a `:=` local
 				// declared from a method group (typed with the matching package named delegate
 				// by visitAssignStmt's methodGroupDelegateType). Method groups and func literals
 				// themselves convert natively and are excluded by both gates.
 				if argNamed, ok := types.Unalias(valueType).(*types.Named); ok {
 					if _, argIsSig := argNamed.Underlying().(*types.Signature); argIsSig {
-						if _, collapses := methodlessNamedFuncSignature(argNamed); !collapses {
-							wrapDelegate = true
-						}
+						wrapDelegate = true
 					}
 				} else if argSig, ok := types.Unalias(valueType).(*types.Signature); ok {
 					if argIdent, ok := valueExpr.(*ast.Ident); ok &&
@@ -681,11 +708,7 @@ func (v *Visitor) convCompositeLitAs(compositeLit *ast.CompositeLit, elidedType 
 				continue
 			}
 
-			if callContext.wrapArgWithNew == nil {
-				callContext.wrapArgWithNew = make(map[int]string)
-			}
-
-			callContext.wrapArgWithNew[i] = v.getCSharpTypeName(fieldVar.Type())
+			v.recordDelegateArgWrap(callContext, i, fieldVar.Type(), valueExpr, valueType)
 		}
 	}
 
@@ -1070,8 +1093,18 @@ func (v *Visitor) convCompositeLitAs(compositeLit *ast.CompositeLit, elidedType 
 	// literal and the declaration cannot drift apart; the factory is empty for every element whose
 	// `default(T)` is already the Go zero value, which is nearly all of them, so the bare-length
 	// render — and every existing golden — is unchanged.
+	//
+	// arrayPadLen keeps that declared length for a short literal whose padding needs no element factory, the one
+	// short shape the array builtin below takes (`array<byte>(8, [1, 2])`).
+	arrayPadLen := 0
+
 	if definedLen > 0 && compositeSuffix == ".array()" && len(compositeLit.Elts) < definedLen {
-		compositeSuffix = fmt.Sprintf(".array(%s)", arrayLengthArgs(strconv.Itoa(definedLen), v.arrayElemFactory(elementType)))
+		factory := v.arrayElemFactory(elementType)
+		compositeSuffix = fmt.Sprintf(".array(%s)", arrayLengthArgs(strconv.Itoa(definedLen), factory))
+
+		if factory == "" {
+			arrayPadLen = definedLen
+		}
 	}
 
 	var newSpace string
@@ -1115,7 +1148,7 @@ func (v *Visitor) convCompositeLitAs(compositeLit *ast.CompositeLit, elidedType 
 	// and rendered the box `ж<P224Point>`, which mismatches the pointer adapter that wraps
 	// `ж<nistCurve<P224PointжnistPoint>>` (CS0311/type mismatch). Re-render from the RESOLVED type,
 	// whose getAliasQualifiedTypeName substitutes the proxy. Gated to the proxy case, so no churn elsewhere.
-	if named, ok := types.Unalias(exprType).(*types.Named); ok && v.namedHasConstraintProxy(named) {
+	if named, ok := types.Unalias(exprType).(*types.Named); ok && v.namedRendersResolved(named) {
 		typeRender = convertToCSTypeName(v.getAliasQualifiedTypeName(named, false))
 	}
 
@@ -1217,15 +1250,42 @@ func (v *Visitor) convCompositeLitAs(compositeLit *ast.CompositeLit, elidedType 
 	takesBuiltin := sliceLiteralTakesBuiltin(exprType) && compositeSuffix == ".slice()" && !namedArrayComposite &&
 		!namedMapComposite && namedStructWrapRender == "" && !arrayTypeContext.indexedInitializer && arrayTypeContext.maxLength == 0
 
-	if takesBuiltin && v.targetedSliceLiterals[compositeLit] {
+	// An unnamed `[N]T{…}`, or an alias to one, renders the same way through the array builtin, `array<nint>([1, 2])`,
+	// and a short one passes the declared length, `array<byte>(8, [1, 2])` (arrayLiteralTakesBuiltin). An empty
+	// literal, a keyed one and a short one whose element needs a factory keep their `new` form.
+	takesArrayBuiltin := arrayLiteralTakesBuiltin(exprType) && len(compositeLit.Elts) > 0 &&
+		(compositeSuffix == ".array()" || arrayPadLen > 0) && !namedArrayComposite && !namedMapComposite &&
+		namedStructWrapRender == "" && !arrayTypeContext.indexedInitializer && arrayTypeContext.maxLength == 0
+
+	// A collection expression whose elements open with a function literal's attribute list is read by C# as that
+	// lambda (attributedLiteralOpensCollection): such a literal keeps the `new` form, decided once its elements are
+	// written, from where the collection starts.
+	fallbackHead, fallbackTail := fmt.Sprintf("new%s%s%s%s", newSpace, typeRender, lbracePrefix, lbrace), rbrace+compositeSuffix
+	collectionAt, collectionHead := -1, ""
+
+	if takesArrayBuiltin {
+		csElementType := convertToCSTypeName(v.getAliasQualifiedTypeName(elementType, false))
+		lengthArg := ""
+
+		if arrayPadLen > 0 {
+			lengthArg = fmt.Sprintf("%d, ", arrayPadLen)
+		}
+
+		takesBuiltin = true
+		lbrace, rbrace, compositeSuffix = "[", "]", ")"
+		collectionAt, collectionHead = result.Len(), fmt.Sprintf("array<%s>(%s%s%s", csElementType, lengthArg, lbracePrefix, lbrace)
+		result.WriteString(collectionHead)
+	} else if takesBuiltin && v.targetedSliceLiterals[compositeLit] {
 		// Where C# knows the target is this slice<T>, the collection expression stands alone, `[1, 2]`, and
 		// slice<T>'s [CollectionBuilder] builds it (markTargetedSliceLiterals).
 		lbrace, rbrace, compositeSuffix = "[", "]", ""
-		result.WriteString(fmt.Sprintf("%s%s", lbracePrefix, lbrace))
+		collectionAt, collectionHead = result.Len(), fmt.Sprintf("%s%s", lbracePrefix, lbrace)
+		result.WriteString(collectionHead)
 	} else if takesBuiltin {
 		csElementType := convertToCSTypeName(v.getAliasQualifiedTypeName(elementType, false))
 		lbrace, rbrace, compositeSuffix = "[", "]", ")"
-		result.WriteString(fmt.Sprintf("slice<%s>(%s%s", csElementType, lbracePrefix, lbrace))
+		collectionAt, collectionHead = result.Len(), fmt.Sprintf("slice<%s>(%s%s", csElementType, lbracePrefix, lbrace)
+		result.WriteString(collectionHead)
 	} else {
 		result.WriteString(fmt.Sprintf("new%s%s%s%s", newSpace, typeRender, lbracePrefix, lbrace))
 	}
@@ -1295,6 +1355,7 @@ func (v *Visitor) convCompositeLitAs(compositeLit *ast.CompositeLit, elidedType 
 		}
 		result.WriteString(elements.String())
 	} else {
+		v.recordFuncElementConversions(compositeLit.Elts, elementType, callContext)
 		v.collectionExpressionElements = takesBuiltin
 		result.WriteString(v.convExprList(compositeLit.Elts, compositeLit.Lbrace, callContext))
 
@@ -1311,9 +1372,57 @@ func (v *Visitor) convCompositeLitAs(compositeLit *ast.CompositeLit, elidedType 
 		}
 	}
 
+	if collectionAt >= 0 {
+		written := result.String()
+
+		if elements := written[collectionAt+len(collectionHead):]; attributedLiteralOpensCollection(elements) {
+			result.Reset()
+			result.WriteString(written[:collectionAt] + fallbackHead + elements)
+			rbrace, compositeSuffix = fallbackTail[:1], fallbackTail[1:]
+		}
+	}
+
 	result.WriteString(fmt.Sprintf("%s%s%s", rbracePrefix, rbrace, compositeSuffix))
 
 	return result.String()
+}
+
+// recordFuncElementConversions marks each positional element of a slice or array literal whose element type is a
+// func type the element is not: Go converts a defined func type and its unnamed signature implicitly (`[]F{plain}`),
+// and the element converts through golib's NilSafeDelegateConversion as an assignment does (funcValueForSlot). A
+// func literal or method group converts natively and is not marked; a keyed element is not either.
+func (v *Visitor) recordFuncElementConversions(elts []ast.Expr, elementType types.Type, context *CallExprContext) {
+	if context == nil || elementType == nil {
+		return
+	}
+
+	if _, isSig := elementType.Underlying().(*types.Signature); !isSig || typeContainsTypeParams(elementType) || signatureMentionsTypeParams(elementType) {
+		return
+	}
+
+	for i, elt := range elts {
+		if _, keyed := elt.(*ast.KeyValueExpr); keyed {
+			continue
+		}
+
+		eltType := v.info.TypeOf(elt)
+
+		if eltType == nil || types.Identical(eltType, elementType) || typeContainsTypeParams(eltType) || signatureMentionsTypeParams(eltType) {
+			continue
+		}
+
+		if _, isSig := eltType.Underlying().(*types.Signature); !isSig {
+			continue
+		}
+
+		if kind, source := v.delegateWrap(elementType, elt, eltType); kind == delegateWrapNilSafe {
+			if context.nilSafeDelegateArgs == nil {
+				context.nilSafeDelegateArgs = make(map[int]string)
+			}
+
+			context.nilSafeDelegateArgs[i] = v.getCSharpTypeName(elementType) + ", " + source
+		}
+	}
 }
 
 // sliceLiteralTakesBuiltin reports whether an unkeyed composite literal of type t renders as golib's builtin
@@ -1339,6 +1448,27 @@ func sliceLiteralTakesBuiltin(t types.Type) bool {
 	}
 
 	_, elemIsArray := slice.Elem().Underlying().(*types.Array)
+
+	return !elemIsArray
+}
+
+// arrayLiteralTakesBuiltin reports whether an unkeyed composite literal of type t renders as golib's array builtin
+// over a C# collection expression, the array form of sliceLiteralTakesBuiltin (Tour visual-parity item 4): Go's
+// `[3]int{1, 2, 3}` is `array<nint>([1, 2, 3])`, and a short `[8]byte{1, 2}` is `array<byte>(8, [1, 2])`. The
+// builtin wraps the fresh `T[]` C# builds for the collection expression (an array target, so a call inside an
+// element keeps its own Go line), which is the value the `new T[]{…}.array()` projection built.
+//
+// An UNNAMED array converts, and so does an alias to one, which denotes the identical type. A named array type keeps
+// its wrapper constructor, and an array of arrays keeps `new array<T>[]{…}.array()`; its elements, themselves array
+// literals, convert.
+func arrayLiteralTakesBuiltin(t types.Type) bool {
+	array, ok := types.Unalias(t).(*types.Array)
+
+	if !ok {
+		return false
+	}
+
+	_, elemIsArray := array.Elem().Underlying().(*types.Array)
 
 	return !elemIsArray
 }
@@ -1621,6 +1751,11 @@ func (v *Visitor) markAnyFieldLits(structType *types.Struct, elts []ast.Expr, co
 				context.markAnyBoxedUnsafePointerArg(i)
 			}
 
+			// The named-pointer sibling: `[]struct{ v any }{{p}}` with `var p P` (type P *T).
+			if isNamedPointerType(eltType) {
+				context.markAnyBoxedNamedPointerArg(i)
+			}
+
 			// The type-parameter sibling: a value of type E that may be a nil pointer or func at run time.
 			if typeParam, isTypeParam := eltType.(*types.TypeParam); isTypeParam && typeParamCanHoldNilReference(typeParam) {
 				context.markAnyBoxedTypeParamArg(i)
@@ -1685,6 +1820,12 @@ func (v *Visitor) markEmptyInterfaceElems(elts []ast.Expr, context *CallExprCont
 			// And the unsafe.Pointer sibling: `[]any{nilUnsafePointer}`.
 			if isExactUnsafePointer(eltType) {
 				context.markAnyBoxedUnsafePointerArg(i)
+				marked = true
+			}
+
+			// And the named-pointer sibling: `[]any{p}` with `var p P` (type P *T).
+			if isNamedPointerType(eltType) {
+				context.markAnyBoxedNamedPointerArg(i)
 				marked = true
 			}
 

@@ -22,11 +22,11 @@ internal static ж<PtyError> ptyError(@string name, error err) {
     return Ꮡ(new PtyError(name, err.Error(), err));
 }
 
-public static @string Error(this ref PtyError e) {
+internal static @string Error⁔(/*this*/ ref PtyError e) {
     return fmt.Sprintf("%s: %s"u8, e.FuncName, e.ErrorString);
 }
 
-public static error Unwrap(this ref PtyError e) { return e.Errno; }
+internal static error Unwrap⁔(/*this*/ ref PtyError e) { return e.Errno; }
 
 public static error ErrNotSupported = errors.New("testpty.Open not implemented on this platform");
 

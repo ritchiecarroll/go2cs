@@ -26,7 +26,7 @@ public static (ж<TextWriter>, error) NewTextWriter(io.Writer w, version.Version
 }
 
 // WriteEvent writes a single event to the stream.
-public static error WriteEvent(this ref TextWriter w, Event e) {
+internal static error WriteEvent⁔(/*this*/ ref TextWriter w, Event e) {
     // Check version.
     if (e.Version != w.v) {
         return fmt.Errorf("mismatched version between writer (go 1.%d) and event (go 1.%d)"u8, w.v, e.Version);

@@ -33,21 +33,21 @@ partial struct ResponseRecorder {
     // Deprecated: HeaderMap exists for historical compatibility
     // and should not be used. To access the headers returned by a handler,
     // use the Response.Header map as returned by the Result method.
-    public httpꓸHeader HeaderMap;
+    public http.Header HeaderMap;
     // Body is the buffer to which the Handler's Write calls are sent.
     // If nil, the Writes are silently discarded.
     public ж<bytes.Buffer> Body;
     // Flushed is whether the Handler called Flush.
     public bool Flushed;
     internal ж<http.Response> result; // cache of Result's return value
-    internal httpꓸHeader snapHeader;  // snapshot of HeaderMap at first Write
+    internal http.Header snapHeader;  // snapshot of HeaderMap at first Write
     internal bool wroteHeader;
 }
 
 // NewRecorder returns an initialized [ResponseRecorder].
 public static ж<ResponseRecorder> NewRecorder() {
     return Ꮡ(new ResponseRecorder(
-        HeaderMap: new httpꓸHeader(0),
+        HeaderMap: new http.Header(0),
         Body: @new<bytes.Buffer>(),
         Code: 200
     ));
@@ -62,10 +62,10 @@ private static readonly @string DefaultRemoteAddrᵇ = "1.2.3.4"u8;
 // headers to mutate within a handler. To test the headers that were
 // written after a handler completes, use the [ResponseRecorder.Result] method and see
 // the returned Response value's Header.
-public static httpꓸHeader Header(this ref ResponseRecorder rw) {
+internal static http.Header Header⁔(/*this*/ ref ResponseRecorder rw) {
     var m = rw.HeaderMap;
     if (m == nil) {
-        m = new httpꓸHeader(0);
+        m = new http.Header(0);
         rw.HeaderMap = m;
     }
     return m;
@@ -84,7 +84,7 @@ private static readonly @string transferEncodingˢᵇ = "Transfer-Encoding"u8;
 // We pass both to avoid unnecessarily generate garbage
 // in rw.WriteString which was created for performance reasons.
 // Non-nil bytes win.
-internal static void writeHeader(this ref ResponseRecorder rw, slice<byte> b, @string str) {
+internal static void writeHeader⁔(/*this*/ ref ResponseRecorder rw, slice<byte> b, @string str) {
     if (rw.wroteHeader) {
         return;
     }
@@ -108,7 +108,7 @@ internal static void writeHeader(this ref ResponseRecorder rw, slice<byte> b, @s
 
 // Write implements http.ResponseWriter. The data in buf is written to
 // rw.Body, if not nil.
-public static (nint, error) Write(this ref ResponseRecorder rw, slice<byte> buf) {
+internal static (nint, error) Write⁔(/*this*/ ref ResponseRecorder rw, slice<byte> buf) {
     // Record the write, even if we're going to return an error.
     rw.writeHeader(buf, ""u8);
     if (rw.Body != nil) {
@@ -122,7 +122,7 @@ public static (nint, error) Write(this ref ResponseRecorder rw, slice<byte> buf)
 
 // WriteString implements [io.StringWriter]. The data in str is written
 // to rw.Body, if not nil.
-public static (nint, error) WriteString(this ref ResponseRecorder rw, @string str) {
+internal static (nint, error) WriteString⁔(/*this*/ ref ResponseRecorder rw, @string str) {
     // Record the write, even if we're going to return an error.
     rw.writeHeader(default, str);
     if (rw.Body != nil) {
@@ -168,7 +168,7 @@ internal static void checkWriteHeaderCode(nint code) {
 }
 
 // WriteHeader implements [http.ResponseWriter].
-public static void WriteHeader(this ref ResponseRecorder rw, nint code) {
+internal static void WriteHeader⁔(/*this*/ ref ResponseRecorder rw, nint code) {
     if (rw.wroteHeader) {
         return;
     }
@@ -177,14 +177,14 @@ public static void WriteHeader(this ref ResponseRecorder rw, nint code) {
     rw.Code = code;
     rw.wroteHeader = true;
     if (rw.HeaderMap == nil) {
-        rw.HeaderMap = new httpꓸHeader(0);
+        rw.HeaderMap = new http.Header(0);
     }
     rw.snapHeader = rw.HeaderMap.Clone();
 }
 
 // Flush implements [http.Flusher]. To test whether Flush was
 // called, see rw.Flushed.
-public static void Flush(this ref ResponseRecorder rw) {
+internal static void Flush⁔(/*this*/ ref ResponseRecorder rw) {
     if (!rw.wroteHeader) {
         rw.WriteHeader(200);
     }
@@ -212,12 +212,15 @@ private static readonly @string trailerˢᵇ = "Trailer"u8;
 // guaranteed to not return any error other than [io.EOF].
 //
 // Result must only be called after the handler has finished running.
-public static ж<http.Response> Result(this ref ResponseRecorder rw) {
+internal static ж<http.Response> Result⁔(/*this*/ ж<ResponseRecorder> Ꮡrw) {
+    ref var rw = ref Ꮡrw.DerefOrNull();
+
     if (rw.result != nil) {
         return rw.result;
     }
     if (rw.snapHeader == nil) {
-        rw.snapHeader = rw.HeaderMap.Clone();
+        var evalᴛ1 = rw.HeaderMap.Clone();
+        rw.snapHeader = evalᴛ1;
     }
     var res = Ꮡ(new http.Response(
         Proto: "HTTP/1.1",
@@ -230,33 +233,46 @@ public static ж<http.Response> Result(this ref ResponseRecorder rw) {
     if (res.StatusCode == 0) {
         res.StatusCode = 200;
     }
-    res.Status = fmt.Sprintf("%03d %s"u8, res.StatusCode, http.StatusText(res.StatusCode));
+    var evalᴛ2 = http.StatusText(res.StatusCode);
+    var evalᴛ3 = fmt.Sprintf("%03d %s"u8, res.StatusCode, evalᴛ2);
+    res.Status = evalᴛ3;
     if (rw.Body != nil) {
-        res.Body = io.NopCloser(new bytes_ReaderжReader(bytes.NewReader(rw.Body.Bytes())));
+        var evalᴛ4 = rw.Body.Bytes();
+        var evalᴛ5 = bytes.NewReader(evalᴛ4);
+        var evalᴛ6 = io.NopCloser(new bytes_ReaderжReader(evalᴛ5));
+        res.Body = evalᴛ6;
     } else {
         res.Body = http.NoBody;
     }
-    res.ContentLength = parseContentLength(res.Header.Get(contentLengthˢ));
+    var evalᴛ7 = res.Header.Get(contentLengthˢ);
+    var evalᴛ8 = parseContentLength(evalᴛ7);
+    res.ContentLength = evalᴛ8;
 
     {
         var (trailers, ok) = rw.snapHeader[trailerˢ, ꟷ]; if (ok) {
-            res.Trailer = new httpꓸHeader(len(trailers));
+            res.Trailer = new http.Header(len(trailers));
             foreach (var (_, k) in range(trailers)) {
-                foreach (var iᴛ1 in range<@string>(strings.SplitSeq(k, ",").Invoke)) {
-                    var kΔ1 = iᴛ1;
+                // for k := range strings.SplitSeq(k, ",")
+                var seqᴛ1 = strings.SplitSeq(k, ",");
+                var rangeᴛ1 = new golib.RangeFuncState();
+                var resʗ1 = res;
+                seqᴛ1([GoFunc("(*ResponseRecorder).Result-range1")] (@string kΔ1) => {
+                    rangeᴛ1.Enter();
                     kΔ1 = http.CanonicalHeaderKey(textproto.TrimString(kΔ1));
                     if (!httpguts.ValidTrailerHeader(kΔ1)) {
                         // Ignore since forbidden by RFC 7230, section 4.1.2.
-                        continue;
+                        return rangeᴛ1.Continue();
                     }
-                    var (vv, okΔ1) = rw.HeaderMap[kΔ1, ꟷ];
+                    var (vv, okΔ1) = Ꮡrw.Value.HeaderMap[kΔ1, ꟷ];
                     if (!okΔ1) {
-                        continue;
+                        return rangeᴛ1.Continue();
                     }
                     var vv2 = new slice<@string>(len(vv));
                     copy(vv2, vv);
-                    res.Trailer[kΔ1] = vv2;
-                }
+                    resʗ1.Trailer[kΔ1] = vv2;
+                    return rangeᴛ1.Continue();
+                });
+                rangeᴛ1.Exit();
             }
         }
     }
@@ -265,10 +281,11 @@ public static ж<http.Response> Result(this ref ResponseRecorder rw) {
             continue;
         }
         if (res.Trailer == nil) {
-            res.Trailer = new httpꓸHeader(0);
+            res.Trailer = new http.Header(0);
         }
         foreach (var (_, v) in range(vv)) {
-            res.Trailer.Add(strings.TrimPrefix(k, http.TrailerPrefix), v);
+            var evalᴛ9 = strings.TrimPrefix(k, http.TrailerPrefix);
+            res.Trailer.Add(evalᴛ9, v);
         }
     }
     return res;

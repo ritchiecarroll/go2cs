@@ -6,7 +6,7 @@ using @unsafe = unsafe_package;
 
 partial class main_package {
 
-internal static void Main() {
+internal static void main() {
     GoFrame ᒐ = default;
     try {
         ref var data = ref heap(new syscall.WSAData(), out var Ꮡdata);
@@ -23,7 +23,7 @@ internal static void Main() {
 
         fmt.Println("-- WSAEnumProtocols --");
 
-        ref var protos = ref heap<array<int32>>(new int32[]{syscall.IPPROTO_TCP, 0}.array(), out var Ꮡprotos);
+        ref var protos = ref heap<array<int32>>(array<int32>([syscall.IPPROTO_TCP, 0]), out var Ꮡprotos);
 
         ref var buf = ref heap(new array<syscall.WSAProtocolInfo>(32, () => new()), out var Ꮡbuf);
         ref var length = ref heap<uint32>((uint32)/* unsafe.Sizeof(buf) */ (uintptr)20096, out var Ꮡlength);

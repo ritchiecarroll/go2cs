@@ -148,22 +148,25 @@ using github.com.fatih;
 
 partial class main_package {
 
-internal static void Main() {
+internal static void main() {
     color.New(color.FgGreen, color.Bold).Println("hello from fatih/color");
 }
 
 } // end main_package
 ```
 
-> **NOTE — platforms:** _all four steps run on **Windows** (`windows/amd64`) and **Linux** (`linux/amd64`).
-> The conversion records the platform it targets, and the go2cs packages compile and run against that
-> platform's flavor: `win-x64` for a Windows conversion, `linux-x64` for a Linux one. Use a go2cs converter
-> and `go.*` packages of the same release (`go2cs -version` names it). The output matches `go run`, including
-> `fatih/color`'s colors in an interactive terminal, on both platforms.
-> macOS (Intel and Apple silicon): packages ship for both chips, the behavioral suite passes on both, and this
-> walkthrough runs. On macOS, a package whose [roster](ValidatedTestPackages.md) row shows a macOS count
-> (`darwin:`) is validated there; a package without one is not yet validated on macOS. Other platforms and
-> architectures are tracked in the Roadmap's [Platforms section](Roadmap.md#platforms)._
+> **NOTE — platforms:** _all four steps run on **Windows** (`windows/amd64`), **Linux** (`linux/amd64` and
+> `linux/arm64`) and **macOS** (Intel and Apple silicon); the release check runs this walkthrough on every
+> platform the packages ship for. The conversion records the platform it targets, and the go2cs packages
+> compile and run against that platform's flavor: `win-x64` for a Windows conversion, `linux-x64` or
+> `linux-arm64` for a Linux one, `osx-x64` or `osx-arm64` for a macOS one. Use a go2cs converter and `go.*`
+> packages of the same release (`go2cs -version` names it). The output matches `go run`, including
+> `fatih/color`'s colors in an interactive terminal. The standard library is validated on each of these
+> platforms ([roster](ValidatedTestPackages.md)). Other platforms and architectures are tracked in the
+> Roadmap's [Platforms section](Roadmap.md#platforms)._
+<!-- 2026-11-15 (user-facing docs audit, seat 1): linux/arm64 and macOS added; release-smoke arm D (the walkthrough)
+     gates on every shipped RID, linux-arm64 included since its leg joined the shipped-RID list (os-matrix.yml, the
+     release-smoke target list). -->
 
 **3 — C#: build the generated solution.** The app's per-project `.slnx` builds the app and its whole
 converted dependency tree, restoring the go2cs packages on the way; opening it in Visual Studio makes the
@@ -178,6 +181,16 @@ dotnet build example.com.colordemo.slnx -c Debug
 ```shell
 dotnet run -c Debug
 ```
+
+> **NOTE — only a newer .NET installed?** _The converted program targets .NET 10. Built against go.lib 1.26.11.1 or
+> earlier, it stops at launch on a machine with no .NET 10 runtime (Visual Studio 2026 brings the .NET 11 SDK alone):
+> "You must install or update .NET to run this application". Install the .NET 10 runtime, or set
+> `DOTNET_ROLL_FORWARD=Major` before `dotnet run`. Later go.lib releases let the program run on the newer .NET when
+> .NET 10 is absent, and on .NET 10 when it is present._
+<!-- 2026-11-25 (P1): measured on linux-x64 with an isolated .NET 11.0.100 SDK as the only .NET: a converted program
+     built 0/0 and exited 150 at launch; with RollForward=Major it ran and printed what `go run` prints. The default
+     is go.lib's buildTransitive/go.lib.rollforward.targets (c6a1b0761e, split out 2026-11-25), not yet published.
+     docs/phase4/DATA-net11-sdk-usability.md. -->
 
 The build output lands under `csharp/.artifacts/bin/`, where a native launcher is built beside the
 assembly — `colordemo.exe` on Windows, `./colordemo` on Linux — and runs the same program.
@@ -315,16 +328,32 @@ dotnet build -c Debug
 dotnet run -c Debug
 ```
 
-On Linux and macOS, add
-`-p:GoTargetOS=linux` (or `darwin`) to `dotnet build` and `dotnet run`: a local standard library builds its
-Windows flavor unless told otherwise, and that program stops at start-up with a warning that says so. The converted C# is
-the same either way — only the reference style in the generated projects differs.
+`deploy-core.ps1` records the platform of the machine that ran it in the deploy root's `Directory.Build.props`,
+and the standard library builds that flavor, so on that machine no flag is needed; to build for another platform, add
+`-p:GoTargetOS` and `-p:GoTargetArch`. A deploy root staged by an earlier `deploy-core.ps1` records no platform: on
+Linux and macOS add `-p:GoTargetOS=linux` (or `darwin`) to `dotnet build` and `dotnet run`, and on Linux Arm64 also
+`-p:GoTargetArch=arm64`, or redeploy. Without them a local standard library builds its Windows flavor, and that
+program stops at start-up with a warning that says so. Conversions by go2cs 1.26.11.1 or earlier also need the .NET 10
+runtime (or `DOTNET_ROLL_FORWARD=Major`) on a machine with only a newer .NET; a later conversion lets the program roll
+forward as the go.lib package does. The converted C# is the same either way — only the reference style in the
+generated projects differs.
+<!-- 2026-11-25 (P1, COORD 231547Z): before this, a local-refs hello program converted and built on linux-x64
+     compiled the windows runtime flavor and died at start on kernel32.dll; on a linux-arm64 runner the layout check
+     refused windows/arm64 (release-smoke 45695710215, arm T-twins-core). With the recorded platform and the
+     output root's import of go.lib.rollforward.targets it built with no flags on an SDK-11-only root and ran.
+     2026-11-26 (P1, COORD 100853Z): converted inside a deploy-core root, the build failed CS2021 x10 on every SDK and
+     OS: the conversion kept deploy-core's props, and its targets' generator-output path read two properties only the
+     converter's own props defines, so every project shared "gen/". The targets now guard that block; the same run
+     showed the deploy-root props records no platform, so this flow named it (gate: PackageTests/LocalRefsPlatform,
+     arm IN-PLACE). COORD 110837Z ruled deploy-core records it instead; the arm now builds with no flags. -->
 
 The output root does not have to be the deploy root: `go2cs -recurse -go2cspath <gopath>/src/go2cs . csharp`
 keeps the generated tree in `csharp/` while still referencing the deploy root. The conversion records that
 root as the `$(go2csPath)` default in the output root's generated `Directory.Build.props`, so the generated
 projects build from anywhere with no extra configuration — override with a `go2csPath` environment variable
-or a `-p:go2csPath` build global if the runtime root later moves.
+or a `-p:go2csPath` build global if the runtime root later moves. That props also records the platform the tree was
+converted for (the host, unless `-platforms` names another); a conversion by go2cs 1.26.11.1 or earlier records none
+and needs the flags above.
 
 ## Mapping modules to NuGet packages
 
@@ -355,11 +384,19 @@ conversion.
 
 The pack still owns one block in it, between the lines `[//]: # (nugetgo:generated:begin)` and
 `[//]: # (nugetgo:generated:end)`. That block states the facts: where the C# came from and a link back to the Go
-source, the security caveat, the test badge, the versions, and the license. Every pack rewrites the block from what it
+source, the security caveat, the converted-by badge, the test badge, the versions, and the license. Every pack rewrites the block from what it
 measured, says so, and leaves everything outside it alone. Keep both marker lines, each on its own line with a blank
 line before and after, and put no link above the block. The pack refuses the file, by name, otherwise.
 
 `nuget/icon.png` beside it replaces the go2cs icon (PNG, at most 1 MB).
+
+To mark a repository or a README as converted by go2cs, use the badge ![converted by go2cs](https://cdn.jsdelivr.net/gh/ritchiecarroll/go2cs@master/docs/images/go2cs-badge.svg). Put it under the title, linked to go2cs.net:
+
+```markdown
+[![converted by go2cs](https://cdn.jsdelivr.net/gh/ritchiecarroll/go2cs@master/docs/images/go2cs-badge.svg)](https://go2cs.net)
+```
+
+The badge is one file, the repository's `docs/images/go2cs-badge.svg`, served by cdn.jsdelivr.net from `master`, so every page that uses it shows the current one. nuget.org shows README images only from the hosts it allows, and go2cs.net is not one of them.
 
 If the module's license asks that modified files say they were changed (Apache-2.0 does, in section 4(b)), convert
 with `-provenance`. Each converted file then carries a notice after its upstream copyright lines: the Go file and

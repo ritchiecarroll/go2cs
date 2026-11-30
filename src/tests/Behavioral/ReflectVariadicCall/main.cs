@@ -4,9 +4,9 @@ using errors = errors_package;
 using fmt = fmt_package;
 using reflect = reflect_package;
 using sort = sort_package;
-using ꓸꓸꓸany = Span<any>;
-using ꓸꓸꓸnint = Span<nint>;
-using ꓸꓸꓸstring = Span<@string>;
+using ꓸꓸꓸany = variadic<any>;
+using ꓸꓸꓸnint = variadic<nint>;
+using ꓸꓸꓸstring = variadic<@string>;
 
 partial class main_package {
 
@@ -88,7 +88,7 @@ internal static nint Total(this counter c, params ꓸꓸꓸnint valsʗp) {
 internal static @string callString(any fn, params ꓸꓸꓸany argsʗp) {
     var args = argsʗp.sslice();
 
-    var @in = new slice<reflectꓸValue>(len(args), () => new(nil));
+    var @in = new slice<reflect.Value>(len(args), () => new(nil));
     foreach (var (i, a) in range(args)) {
         @in[i] = reflect.ValueOf(a);
     }
@@ -100,9 +100,7 @@ internal static @string callString(any fn, params ꓸꓸꓸany argsʗp) {
     return "["u8 + fmt.Sprint(parts) + "]"u8;
 }
 
-internal static void Main() {
-    var namesᴷ = new stackAppend<@string>();
-
+internal static void main() {
     fmt.Println("join3    :", callString(join, "go", (nint)1, (nint)2, (nint)3));
     fmt.Println("join0    :", callString(join, "go"));
 
@@ -114,7 +112,7 @@ internal static void Main() {
     fmt.Println("firstA   :", callString(firstNonZero, (nint)0, (nint)0, (nint)9));
     fmt.Println("firstB   :", callString(firstNonZero));
 
-    fmt.Println("recordN  :", len(reflect.ValueOf(record).Call(slice<reflectꓸValue>([
+    fmt.Println("recordN  :", len(reflect.ValueOf(record).Call(slice<reflect.Value>([
         reflect.ValueOf("a"), reflect.ValueOf("x"), reflect.ValueOf("y")
     ]))));
     fmt.Println("recorded :", recorded);
@@ -125,7 +123,7 @@ internal static void Main() {
     fmt.Println("method   :", callString(m.Interface(), (nint)1, (nint)2));
 
     var funcs = new map<@string, any>{
-        ["cat"] = ((Funcꓸꓸꓸ<@string, @string, @string>)(@string (@string sep, params ꓸꓸꓸstring partsʗp) => {
+        ["cat"] = ((Funcꓸꓸꓸ<@string, @string, @string>)([GoFunc("main.func1")] @string (@string sep, params ꓸꓸꓸstring partsʗp) => {
             var parts = partsʗp.sslice();
             @string @out = "";
             foreach (var (i, p) in range(parts)) {
@@ -136,11 +134,11 @@ internal static void Main() {
             }
             return @out;
         })),
-        ["count"] = ((Funcꓸꓸꓸ<any, nint>)(nint (params ꓸꓸꓸany valsʗp) => {
+        ["count"] = ((Funcꓸꓸꓸ<any, nint>)([GoFunc("main.func2")] nint (params ꓸꓸꓸany valsʗp) => {
             var vals = valsʗp.sslice();
             return len(vals);
         })),
-        ["pair"] = ((Funcꓸꓸꓸ<nint, nint, (nint, nint)>)((nint, nint) (nint a, params ꓸꓸꓸnint restʗp) => {
+        ["pair"] = ((Funcꓸꓸꓸ<nint, nint, (nint, nint)>)([GoFunc("main.func3")] (nint, nint) (nint a, params ꓸꓸꓸnint restʗp) => {
             var rest = restʗp.sslice();
             nint t = 0;
             foreach (var (_, r) in range(rest)) {
@@ -151,7 +149,7 @@ internal static void Main() {
     };
     var names = new slice<@string>(0, len(funcs));
     foreach (var (name, _) in funcs) {
-        names = append(namesᴷ, names, name);
+        names = append(names, name);
     }
     sort.Strings(names);
     foreach (var (_, name) in range(names)) {
@@ -163,10 +161,10 @@ internal static void Main() {
     fmt.Println("count    :", callString(funcs["count"], (nint)1, (nint)2, (nint)3, (nint)4));
     fmt.Println("pair     :", callString(funcs["pair"], (nint)7, (nint)1, (nint)2));
 
-    fmt.Println("toofew   :", recoverText(() => {
+    fmt.Println("toofew   :", recoverText([GoFunc("main.func4")] () => {
         reflect.ValueOf(join).Call(default);
     }));
-    fmt.Println("ok-empty :", recoverText(() => {
+    fmt.Println("ok-empty :", recoverText([GoFunc("main.func5")] () => {
         reflect.ValueOf(sum).Call(default);
     }));
 }
@@ -175,7 +173,7 @@ internal static @string /*msg*/ recoverText(Action f) {
     @string msg = default;
     GoFrame ᒐ = default;
     try {
-        defer(() => {
+        defer([GoFunc("recoverText.func1")] () => {
             var r = recover(); if (r != nil) {
                 msg = fmt.Sprintf("%v"u8, r);
             }

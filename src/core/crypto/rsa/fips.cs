@@ -42,11 +42,11 @@ partial struct PSSOptions {
 }
 
 // HashFunc returns opts.Hash so that [PSSOptions] implements [crypto.SignerOpts].
-public static crypto.Hash HashFunc(this ref PSSOptions opts) {
+internal static crypto.Hash HashFunc⁔(/*this*/ ref PSSOptions opts) {
     return opts.Hash;
 }
 
-internal static nint saltLength(this ж<PSSOptions> Ꮡopts) {
+internal static nint saltLength⁔(/*this*/ ж<PSSOptions> Ꮡopts) {
     ref var opts = ref Ꮡopts.DerefOrNull();
 
     if (Ꮡopts == nil) {
@@ -78,7 +78,7 @@ public static (slice<byte>, error) SignPSS(io.Reader random, ж<PrivateKey> Ꮡp
     ref var priv = ref Ꮡpriv.DerefOrNull();
     ref var opts = ref Ꮡopts.DerefOrNull();
 
-    var errΔ1 = checkPublicKeySize(ref nonnil(ref priv).PublicKey); if (errΔ1 != nil) {
+    var errΔ1 = checkPublicKeySize(ref builtin.nonnil(ref priv).PublicKey); if (errΔ1 != nil) {
         return (default, errΔ1);
     }
 
@@ -260,15 +260,18 @@ internal static (slice<byte>, error) encryptOAEP(hash.Hash hashΔ1, hash.Hash mg
         boring.UnreachableExceptTests();
 
         hashΔ1 = fips140hash.Unwrap(hashΔ1);
+        mgfHash = fips140hash.Unwrap(mgfHash);
 
         var errΔ3 = checkFIPS140OnlyPublicKey(ref (Ꮡpub).DerefOrNull()); if (errΔ3 != nil) {
             return (default, errΔ3);
         }
-        if (fips140only.Enforced() && !fips140only.ApprovedHash(hashΔ1)) {
-            return (default, errors.New(cryptoRsaUseOfHashˢ));
-        }
-        if (fips140only.Enforced() && !fips140only.ApprovedRandomReader(random)) {
-            return (default, errors.New(cryptoRsaOnlyCryptoRandˢ));
+        if (fips140only.Enforced()) {
+            if (!fips140only.ApprovedHash(hashΔ1) || !fips140only.ApprovedHash(mgfHash)) {
+                return (default, errors.New(cryptoRsaUseOfHashˢ));
+            }
+            if (!fips140only.ApprovedRandomReader(random)) {
+                return (default, errors.New(cryptoRsaOnlyCryptoRandˢ));
+            }
         }
 
         var (k, err) = fipsPublicKey(ref (Ꮡpub).DerefOrNull());
@@ -305,7 +308,7 @@ public static (slice<byte>, error) DecryptOAEP(hash.Hash hashΔ1, io.Reader rand
 internal static (slice<byte>, error) decryptOAEP(hash.Hash hashΔ1, hash.Hash mgfHash, ж<PrivateKey> Ꮡpriv, slice<byte> ciphertext, slice<byte> label) {
     ref var priv = ref Ꮡpriv.DerefOrNull();
 
-    var errΔ1 = checkPublicKeySize(ref nonnil(ref priv).PublicKey); if (errΔ1 != nil) {
+    var errΔ1 = checkPublicKeySize(ref builtin.nonnil(ref priv).PublicKey); if (errΔ1 != nil) {
         return (default, errΔ1);
     }
 
@@ -373,7 +376,7 @@ public static (slice<byte>, error) SignPKCS1v15(io.Reader random, ж<PrivateKey>
         hashName = hash.String();
     }
 
-    var errΔ1 = checkPublicKeySize(ref nonnil(ref priv).PublicKey); if (errΔ1 != nil) {
+    var errΔ1 = checkPublicKeySize(ref builtin.nonnil(ref priv).PublicKey); if (errΔ1 != nil) {
         return (default, errΔ1);
     }
 
@@ -508,7 +511,7 @@ internal static error checkFIPS140OnlyPrivateKey(ref PrivateKey priv) {
     if (!fips140only.Enforced()) {
         return default;
     }
-    var err = checkFIPS140OnlyPublicKey(ref nonnil(ref priv).PublicKey); if (err != nil) {
+    var err = checkFIPS140OnlyPublicKey(ref builtin.nonnil(ref priv).PublicKey); if (err != nil) {
         return err;
     }
     if (len(priv.Primes) != 2) {

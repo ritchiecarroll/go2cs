@@ -108,7 +108,7 @@ partial struct parser {
     internal int32 lastP;
 }
 
-internal static bool discard(this ref parser p, uint64 n) {
+internal static bool discard⁔(/*this*/ ref parser p, uint64 n) {
     if (n > math.MaxInt) {
         return false;
     }
@@ -175,12 +175,12 @@ internal static ref readonly @string noEvFrequencyEventˢ => ref noEvFrequencyEv
 private static readonly @string noEvFrequencyEventˢᵇ = "no EvFrequency event"u8;
 
 // parse parses, post-processes and verifies the trace.
-internal static (Trace, error) parse(this ж<parser> Ꮡp) {
+internal static (Trace, error) parse⁔(/*this*/ ж<parser> Ꮡp) {
     GoFrame ᒐ = default;
     try {
         ref var p = ref Ꮡp.DerefOrNull();
 
-        defer(() => {
+        defer([GoFunc("(*parser).parse.func1")] () => {
             Ꮡp.Value.data = default;
         }, ref ᒐ);
 
@@ -290,10 +290,10 @@ partial struct Events {
 
 // grow grows the slice by one and returns a pointer to the new element, without
 // overwriting it.
-internal static ж<Event> grow(this ref Events l) {
+internal static ж<Event> grow⁔(/*this*/ ref Events l) {
     var (a, b) = l.index(l.n);
     if (a >= len(l.buckets)) {
-        l.buckets = builtin.append(l.buckets, Ꮡ(new array<Event>(524288, () => new())));
+        l.buckets = append(l.buckets, Ꮡ(new array<Event>(524288, () => new())));
     }
     var ptr = l.buckets[a].at<Event>(b);
     l.n++;
@@ -301,39 +301,49 @@ internal static ж<Event> grow(this ref Events l) {
 }
 
 // append appends v to the slice and returns a pointer to the new element.
-internal static ж<Event> append(this ref Events l, Event v) {
+internal static ж<Event> append⁔(/*this*/ ref Events l, Event v) {
     v = v.ΔClone();
 
     var ptr = l.grow();
-    ptr.Value = v.ΔClone();
+    ptr.Value.AssignFrom(v);
     return ptr;
 }
 
-public static ж<Event> Ptr(this ref Events l, nint i) {
+internal static ж<Event> Ptr⁔(/*this*/ ref Events l, nint i) {
     var (a, b) = l.index(i + l.off);
     return l.buckets[a].at<Event>(b);
 }
 
-internal static (nint, nint) index(this ref Events l, nint i) {
+internal static (nint, nint) index⁔(/*this*/ ref Events l, nint i) {
     // Doing the division on uint instead of int compiles this function to a
     // shift and an AND (for power of 2 bucket sizes), versus a whole bunch of
     // instructions for int.
     return ((nint)((nuint)i / (nuint)eventsBucketSize), (nint)((nuint)i % (nuint)eventsBucketSize));
 }
 
-public static nint Len(this ref Events l) {
+internal static nint Len⁔(/*this*/ ref Events l) {
     return l.n - l.off;
 }
 
-public static bool Less(this ref Events l, nint i, nint j) {
-    return l.Ptr(i).Ts < l.Ptr(j).Ts;
+internal static bool Less⁔(/*this*/ ref Events l, nint i, nint j) {
+    var evalᴛ1 = l.Ptr(i);
+    var evalᴛ2 = l.Ptr(j);
+    return evalᴛ1.Ts < evalᴛ2.Ts;
 }
 
-public static void Swap(this ref Events l, nint i, nint j) {
-    (l.Ptr(i).Value, l.Ptr(j).Value) = (l.Ptr(j).Value.ΔClone(), l.Ptr(i).Value.ΔClone());
+internal static void Swap⁔(/*this*/ ref Events l, nint i, nint j) {
+    var evalᴛ1 = l.Ptr(i);
+    var evalᴛ2 = l.Ptr(j);
+    var evalᴛ3 = l.Ptr(j);
+    var evalᴛ4 = l.Ptr(i);
+    ref var valᴛ1 = ref evalᴛ1.Value;
+    ref var valᴛ3 = ref evalᴛ2.Value;
+    (var valᴛ2, var valᴛ4) = (evalᴛ3.Value.ΔClone(), evalᴛ4.Value.ΔClone());
+    valᴛ1.AssignFrom(valᴛ2);
+    valᴛ3.AssignFrom(valᴛ4);
 }
 
-public static (ж<Event>, bool) Pop(this ref Events l) {
+internal static (ж<Event>, bool) Pop⁔(/*this*/ ref Events l) {
     if (l.off == l.n) {
         return (default, false);
     }
@@ -348,7 +358,7 @@ public static (ж<Event>, bool) Pop(this ref Events l) {
     return (ptr, true);
 }
 
-public static (ж<Event>, bool) Peek(this ref Events l) {
+internal static (ж<Event>, bool) Peek⁔(/*this*/ ref Events l) {
     if (l.off == l.n) {
         return (default, false);
     }
@@ -356,8 +366,8 @@ public static (ж<Event>, bool) Peek(this ref Events l) {
     return (l.buckets[a].at<Event>(b), true);
 }
 
-public static Action<Func<ж<Event>, bool>> All(this ж<Events> Ꮡl) {
-    return (Func<ж<Event>, bool> yield) => {
+internal static Action<Func<ж<Event>, bool>> All⁔(/*this*/ ж<Events> Ꮡl) {
+    return [GoFunc("(*Events).All.func1")] (Func<ж<Event>, bool> yield) => {
         for (nint i = 0; i < Ꮡl.Value.Len(); i++) {
             var (a, b) = Ꮡl.Value.index(i + Ꮡl.Value.off);
             var ptr = Ꮡl.Value.buckets[a].at<Event>(b);
@@ -377,7 +387,7 @@ public static Action<Func<ж<Event>, bool>> All(this ж<Events> Ꮡl) {
 // Then we choose event with the lowest timestamp from the subset, merge it and
 // repeat. This approach ensures that we form a consistent stream even if
 // timestamps are incorrect (condition observed on some machines).
-internal static (Events, error) parseEventBatches(this ref parser p) {
+internal static (Events, error) parseEventBatches⁔(/*this*/ ref parser p) {
     var availableProcsᴷ = new stackAppend<ж<proc>>();
 
     // The ordering of CPU profile sample events in the data stream is based on
@@ -385,7 +395,7 @@ internal static (Events, error) parseEventBatches(this ref parser p) {
     // with original timestamps corresponding to when ReadTrace pulled the data
     // off of the profBuf queue. Re-sort them by the timestamp we captured
     // inside the signal handler.
-    slices.SortFunc(p.cpuSamples, (Event a, Event b) => {
+    slices.SortFunc(p.cpuSamples, [GoFunc("(*parser).parseEventBatches.func1")] (Event a, Event b) => {
         a = a.ΔClone();
         b = b.ΔClone();
         return cmp.Compare(a.Ts, b.Ts);
@@ -393,9 +403,9 @@ internal static (Events, error) parseEventBatches(this ref parser p) {
 
     var allProcs = new slice<proc>(0, len(p.batchOffsets));
     foreach (var (pid, _) in p.batchOffsets) {
-        allProcs = builtin.append(allProcs, new proc(pid: pid));
+        allProcs = append(allProcs, new proc(pid: pid));
     }
-    allProcs = builtin.append(allProcs, new proc(pid: ProfileP, events: p.cpuSamples));
+    allProcs = append(allProcs, new proc(pid: ProfileP, events: p.cpuSamples));
 
     ref var events = ref heap<Events>(new Events(), out var Ꮡevents);
 
@@ -504,7 +514,7 @@ break_pidLoop:;
                 return (new Events(), err);
             }
         }
-        availableProcs = builtin.append(availableProcsᴷ, availableProcs, f.proc);
+        availableProcs = append(availableProcsᴷ, availableProcs, f.proc);
     }
 
     // At this point we have a consistent stream of events. Make sure time
@@ -553,7 +563,7 @@ break_pidLoop:;
 }
 
 // collectBatchesAndCPUSamples records the offsets of batches and parses CPU samples.
-internal static error collectBatchesAndCPUSamples(this ref parser p) {
+internal static error collectBatchesAndCPUSamples⁔(/*this*/ ref parser p) {
     // Read events.
     ref var raw = ref heap(new rawEvent(), out var Ꮡraw);
     int32 curP = default;
@@ -571,7 +581,7 @@ internal static error collectBatchesAndCPUSamples(this ref parser p) {
 
         if (raw.typ == EvBatch) {
             var bo = new batchOffset(offset: raw.batchOffset);
-            p.batchOffsets[raw.batchPid] = builtin.append(p.batchOffsets[raw.batchPid], bo);
+            p.batchOffsets[raw.batchPid] = append(p.batchOffsets[raw.batchPid], bo);
             curP = raw.batchPid;
         }
 
@@ -616,7 +626,7 @@ internal static error collectBatchesAndCPUSamples(this ref parser p) {
             // Note that we're not concerned about the memory usage of storing
             // all CPU samples during the indexing phase. There are orders of
             // magnitude fewer CPU samples than runtime events.
-            p.cpuSamples = builtin.append(p.cpuSamples, e.ΔClone());
+            p.cpuSamples = append(p.cpuSamples, e.ΔClone());
         }
     }
 
@@ -626,7 +636,7 @@ internal static error collectBatchesAndCPUSamples(this ref parser p) {
 internal static UntypedInt skipArgs => /* 1 << iota */ 1;
 internal static UntypedInt skipStrings => 2;
 
-internal static (byte, bool) readByte(this ref parser p) {
+internal static (byte, bool) readByte⁔(/*this*/ ref parser p) {
     if (p.off < len(p.data) && p.off >= 0) {
         var b = p.data[p.off];
         p.off++;
@@ -636,7 +646,7 @@ internal static (byte, bool) readByte(this ref parser p) {
     }
 }
 
-internal static (slice<byte>, error) readFull(this ref parser p, nint n) {
+internal static (slice<byte>, error) readFull⁔(/*this*/ ref parser p, nint n) {
     if (p.off >= len(p.data) || p.off < 0 || p.off + n > len(p.data)) {
         // p.off < 0 is impossible but makes BCE happy.
         //
@@ -657,7 +667,7 @@ private static readonly @string stringHasInvalidLength0ˢᵇ = "string has inval
 
 // readRawEvent reads a raw event into ev. The slices in ev are only valid until
 // the next call to readRawEvent, even when storing to a different location.
-internal static error readRawEvent(this ref parser p, nuint flags, ж<rawEvent> Ꮡev) {
+internal static error readRawEvent⁔(/*this*/ ref parser p, nuint flags, ж<rawEvent> Ꮡev) {
     ref var ev = ref Ꮡev.DerefOrNull();
 
     // The number of arguments is encoded using two bits and can thus only
@@ -769,7 +779,7 @@ internal static error readRawEvent(this ref parser p, nuint flags, ж<rawEvent> 
             batchPid: pid32,
             batchOffset: off
         );
-        ev.args = builtin.append(ev.args, pid, v);
+        ev.args = append(ev.args, pid, v);
         return default;
     }
     default: {
@@ -781,7 +791,7 @@ internal static error readRawEvent(this ref parser p, nuint flags, ж<rawEvent> 
                     if (err != nil) {
                         return fmt.Errorf("failed to read event %d argument: %w"u8, typ, err);
                     }
-                    ev.args = builtin.append(ev.args, v);
+                    ev.args = append(ev.args, v);
                 }
             } else {
                 for (nint i = 0; i < (nint)narg; i++) {
@@ -815,7 +825,7 @@ internal static error readRawEvent(this ref parser p, nuint flags, ж<rawEvent> 
                     if (errΔ1 != nil) {
                         return errΔ1;
                     }
-                    ev.args = builtin.append(ev.args, vΔ1);
+                    ev.args = append(ev.args, vΔ1);
                 }
             } else {
                 // Skip over arguments
@@ -831,7 +841,7 @@ internal static error readRawEvent(this ref parser p, nuint flags, ж<rawEvent> 
                     if (errΔ2 != nil) {
                         return errΔ2;
                     }
-                    ev.sargs = builtin.append(ev.sargs, s);
+                    ev.sargs = append(ev.sargs, s);
                 } else {
                     // Skip string
                     var (vΔ2, errΔ3) = p.readVal();
@@ -851,7 +861,7 @@ internal static error readRawEvent(this ref parser p, nuint flags, ж<rawEvent> 
 }
 
 // loadBatch loads the next batch for pid and appends its contents to events.
-internal static (slice<Event>, error) loadBatch(this ref parser p, int32 pid, slice<Event> events) {
+internal static (slice<Event>, error) loadBatch⁔(/*this*/ ref parser p, int32 pid, slice<Event> events) {
     var offsets = p.batchOffsets[pid];
     if (len(offsets) == 0) {
         return (default, io.EOF);
@@ -894,14 +904,14 @@ internal static (slice<Event>, error) loadBatch(this ref parser p, int32 pid, sl
             return (default, err);
         }
         if (ev.Type != EvNone) {
-            events = builtin.append(events, ev.ΔClone());
+            events = append(events, ev.ΔClone());
         }
     }
 
     return (events, default);
 }
 
-internal static (@string s, error err) readStr(this ref parser p) {
+internal static (@string s, error err) readStr⁔(/*this*/ ref parser p) {
     error err = default;
 
     (var sz, err) = p.readVal();
@@ -923,7 +933,7 @@ internal static (@string s, error err) readStr(this ref parser p) {
 
 // parseEvent transforms raw events into events.
 // It does analyze and verify per-event-type arguments.
-internal static error parseEvent(this ref parser p, ж<rawEvent> Ꮡraw, ж<Event> Ꮡev) {
+internal static error parseEvent⁔(/*this*/ ref parser p, ж<rawEvent> Ꮡraw, ж<Event> Ꮡev) {
     ref var raw = ref Ꮡraw.DerefOrNull();
     ref var ev = ref Ꮡev.DerefOrNull();
 
@@ -1000,7 +1010,7 @@ internal static error parseEvent(this ref parser p, ж<rawEvent> Ꮡraw, ж<Even
         break;
     }
     default: {
-        ev = new Event(Type: raw.typ, P: p.lastP, G: p.lastG);
+        ev.AssignFrom(new Event(Type: raw.typ, P: p.lastP, G: p.lastG));
         nint argOffset = default;
         ev.Ts = p.lastTs + ((Timestamp)(int64)raw.args[0]);
         argOffset = 1;
@@ -1043,7 +1053,7 @@ internal static error parseEvent(this ref parser p, ж<rawEvent> Ꮡraw, ж<Even
             } else {
                 nint idΔ1 = len(p.inlineStrings);
                 p.inlineStringsMapping[raw.sargs[0]] = idΔ1;
-                p.inlineStrings = builtin.append(p.inlineStrings, raw.sargs[0]);
+                p.inlineStrings = append(p.inlineStrings, raw.sargs[0]);
                 ev.Args[3] = (uint64)idΔ1;
             }
             break;
@@ -1078,7 +1088,7 @@ internal partial struct postProcessTrace_pdesc /*dyn*/ {
 // The resulting trace is guaranteed to be consistent
 // (for example, a P does not run two Gs at the same time, or a G is indeed
 // blocked before an unblock event).
-internal static error postProcessTrace(this ж<parser> Ꮡp, Events events) {
+internal static error postProcessTrace⁔(/*this*/ ж<parser> Ꮡp, Events events) {
     ref var p = ref Ꮡp.DerefOrNull();
 
     const nint gDead = iota;
@@ -1094,7 +1104,7 @@ internal static error postProcessTrace(this ж<parser> Ꮡp, Events events) {
     ж<Event> evGC = default;
     ref var evSTW = ref heap<ж<Event>>(out var ᏑevSTW);
 
-    error checkRunning(postProcessTrace_pdesc pΔ1, postProcessTrace_gdesc g, ж<Event> ev, bool allowG0) {
+    [GoFunc("(*parser).postProcessTrace.func1")] error checkRunning(postProcessTrace_pdesc pΔ1, postProcessTrace_gdesc g, ж<Event> ev, bool allowG0) {
         @string name = EventDescriptions[ev.Type].Name;
         if (g.state != gRunning) {
             return fmt.Errorf("g %d is not running while %s (time %d)"u8, ev.G, name, ev.Ts);
@@ -1401,7 +1411,7 @@ internal static error postProcessTrace(this ж<parser> Ꮡp, Events events) {
             var mode = ev.Args[1];
             var regions = activeRegions[ev.G];
             if (mode == 0) { // region start
-                activeRegions[ev.G] = builtin.append(regions, ev); // push
+                activeRegions[ev.G] = append(regions, ev); // push
             } else if (mode == 1) { // region end
                 nint n = len(regions);
                 if (n > 0) { // matching region start event is in the trace.
@@ -1438,7 +1448,7 @@ internal static error postProcessTrace(this ж<parser> Ꮡp, Events events) {
 internal static error errMalformedVarint = errors.New("malformatted base-128 varint");
 
 // readVal reads unsigned base-128 value from r.
-internal static (uint64, error) readVal(this ref parser p) {
+internal static (uint64, error) readVal⁔(/*this*/ ref parser p) {
     var (v, n) = binary.Uvarint(p.data.slice(p.off));
     if (n <= 0) {
         return (0, errMalformedVarint);
@@ -1457,7 +1467,7 @@ internal static (uint64 v, slice<byte> rem, error err) readValFrom(slice<byte> b
     return (v, buf.slice(n), default);
 }
 
-public static @string String(this ref Event ev) {
+internal static @string String⁔(/*this*/ ref Event ev) {
     var desc = ᏑEventDescriptions.at<EventDescriptionsᴛ1>((nint)(ev.Type));
     var w = @new<bytes.Buffer>();
     fmt.Fprintf(new bytes_BufferжWriter(w), "%d %s p=%d g=%d stk=%d"u8, ev.Ts, (~desc).Name, ev.P, ev.G, ev.StkID);
@@ -1469,7 +1479,7 @@ public static @string String(this ref Event ev) {
 
 // argNum returns total number of args for the event accounting for timestamps,
 // sequence numbers and differences between trace format versions.
-internal static nint argNum(this ref rawEvent raw) {
+internal static nint argNum⁔(/*this*/ ref rawEvent raw) {
     var desc = ᏑEventDescriptions.at<EventDescriptionsᴛ1>((nint)(raw.typ));
     if (raw.typ == EvStack) {
         return len(raw.args);
@@ -1604,7 +1614,7 @@ partial struct EventDescriptionsᴛ1 /*dyn*/ {
 public static ref array<EventDescriptionsᴛ1> EventDescriptions => ref ((StaticBox<array<EventDescriptionsᴛ1>>)ᏑEventDescriptions).ValueSlot;
 
 //gcassert:inline
-internal static slice<uint64> allocateStack(this ref parser p, uint64 size) {
+internal static slice<uint64> allocateStack⁔(/*this*/ ref parser p, uint64 size) {
     if (size == 0) {
         return default;
     }
@@ -1621,16 +1631,16 @@ internal static slice<uint64> allocateStack(this ref parser p, uint64 size) {
     return @out.slice(0, (nint)(size), (nint)(size));
 }
 
-public static ΔSTWReason STWReason(this ref Trace tr, uint64 kindID) {
+internal static STWReason STWReason⁔(/*this*/ ref Trace tr, uint64 kindID) {
     if (tr.Version < 21) {
         if (kindID == 0 || kindID == 1) {
-            return (ΔSTWReason)(nint)(kindID + 1);
+            return (STWReason)(nint)(kindID + 1);
         } else {
             return STWUnknown;
         }
     } else if (tr.Version == 21) {
         if (kindID < NumSTWReasons) {
-            return (ΔSTWReason)(nint)kindID;
+            return (STWReason)(nint)kindID;
         } else {
             return STWUnknown;
         }
@@ -1639,25 +1649,25 @@ public static ΔSTWReason STWReason(this ref Trace tr, uint64 kindID) {
     }
 }
 
-partial struct ΔSTWReason /*num:nint*/;
+partial struct STWReason /*num:nint*/;
 
-public static ΔSTWReason STWUnknown => 0;
-public static ΔSTWReason STWGCMarkTermination => 1;
-public static ΔSTWReason STWGCSweepTermination => 2;
-public static ΔSTWReason STWWriteHeapDump => 3;
-public static ΔSTWReason STWGoroutineProfile => 4;
-public static ΔSTWReason STWGoroutineProfileCleanup => 5;
-public static ΔSTWReason STWAllGoroutinesStackTrace => 6;
-public static ΔSTWReason STWReadMemStats => 7;
-public static ΔSTWReason STWAllThreadsSyscall => 8;
-public static ΔSTWReason STWGOMAXPROCS => 9;
-public static ΔSTWReason STWStartTrace => 10;
-public static ΔSTWReason STWStopTrace => 11;
-public static ΔSTWReason STWCountPagesInUse => 12;
-public static ΔSTWReason STWReadMetricsSlow => 13;
-public static ΔSTWReason STWReadMemStatsSlow => 14;
-public static ΔSTWReason STWPageCachePagesLeaked => 15;
-public static ΔSTWReason STWResetDebugLog => 16;
+public static STWReason STWUnknown => 0;
+public static STWReason STWGCMarkTermination => 1;
+public static STWReason STWGCSweepTermination => 2;
+public static STWReason STWWriteHeapDump => 3;
+public static STWReason STWGoroutineProfile => 4;
+public static STWReason STWGoroutineProfileCleanup => 5;
+public static STWReason STWAllGoroutinesStackTrace => 6;
+public static STWReason STWReadMemStats => 7;
+public static STWReason STWAllThreadsSyscall => 8;
+public static STWReason STWGOMAXPROCS => 9;
+public static STWReason STWStartTrace => 10;
+public static STWReason STWStopTrace => 11;
+public static STWReason STWCountPagesInUse => 12;
+public static STWReason STWReadMetricsSlow => 13;
+public static STWReason STWReadMemStatsSlow => 14;
+public static STWReason STWPageCachePagesLeaked => 15;
+public static STWReason STWResetDebugLog => 16;
 
 public static UntypedInt NumSTWReasons => 17;
 

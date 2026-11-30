@@ -11,7 +11,7 @@ partial struct pallocBits /*pageBits*/;
 partial struct pm /*[]uint32*/;
 partial struct tb /*[4]byte*/;
 
-internal static void zeroTB(ref tb buf) { buf = new tb(new byte[4].array()); }
+internal static void zeroTB(ref tb buf) { buf.Assign(new tb(new byte[4].array())); }
 
 internal static void set(this ref pageBits b, nuint i, uint64 v) { b.Value[i] = v; }
 internal static uint64 get(this ref pageBits b, nuint i) { return b.Value[i]; }
@@ -24,16 +24,14 @@ internal static void fill(this ж<pallocBits> Ꮡb) {
     }
 }
 
-internal static void Main() {
-    var wᴷ = new stackAppend<uint32>();
-
+internal static void main() {
     ref var e = ref heap(new pallocBits(), out var Ꮡe);
     Ꮡe.fill();
     fmt.Println((Ꮡe.Reinterpret<pallocBits, pageBits>()).get(0), (Ꮡe.Reinterpret<pallocBits, pageBits>()).get(3));
     (Ꮡe.Reinterpret<pallocBits, pageBits>()).set(1, 99);
     fmt.Println(e[1]);
 
-    var arr = new uint32[]{10, 20, 30, 40, 50, 60}.array();
+    var arr = array<uint32>([10, 20, 30, 40, 50, 60]);
     var p = (pm)(arr[2..5]);
     var d = new slice<uint32>(3);
     nint n = copy(d, p);
@@ -43,7 +41,7 @@ internal static void Main() {
     nint n2 = copy(arr2[3..], new pm(new uint32[]{7, 8, 9}.slice()));
     fmt.Println(n2, arr2[3], arr2[4], arr2[5], arr2[0]);
 
-    var arr3 = new uint32[]{1, 2, 3, 4, 5, 6}.array();
+    var arr3 = array<uint32>([1, 2, 3, 4, 5, 6]);
     var ov = (pm)(arr3[0..4]);
     nint n3 = copy(arr3[2..6], ov);
     fmt.Println(n3, arr3[2], arr3[3], arr3[4], arr3[5]);
@@ -64,7 +62,7 @@ internal static void Main() {
     fmt.Println(t[2]);
     var w = new pm(new uint32[]{}.slice());
     fmt.Println(len(w), cap(w));
-    w = append(wᴷ, w, (uint32)42);
+    w = append(w, (uint32)42);
     fmt.Println(len(w), w[0]);
 
     zeroTB(ref t);
@@ -111,7 +109,9 @@ internal static void Main() {
     slots sl = default;
     sl.at(1).v = 77;
     sl.at(2).v = sl.at(1).v + 1;
-    fmt.Println(sl[1].v, sl[2].v, sl.at(1).v, sl.sum());
+    var evalᴛ1 = sl.at(1);
+    var evalᴛ2 = sl.sum();
+    fmt.Println(sl[1].v, sl[2].v, evalᴛ1.v, evalᴛ2);
 
     scal sm = new();
     var ᴛ1 = sm.s.Value;

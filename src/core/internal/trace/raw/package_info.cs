@@ -10,10 +10,14 @@
 // importing type aliases at a namespace level.
 
 // <ImportedTypeAliases>
+using version = go.@internal.trace.version_package;
 // </ImportedTypeAliases>
 
 using go;
 using static go.@internal.trace.raw_package;
+using System.ComponentModel;
+using System.Diagnostics;
+using System.Runtime.CompilerServices;
 
 // For encountered type alias declarations, e.g., `type Table = map[string]int`,
 // go2cs code converter will generate a `global using` statement for the alias in
@@ -70,6 +74,9 @@ using static go.@internal.trace.raw_package;
 
 namespace go.@internal.trace;
 
+using static go.@internal.trace.raw_package;
+using version = go.@internal.trace.version_package;
+
 [GoPackage("raw")]
 public static partial class raw_package
 {
@@ -105,3 +112,45 @@ public static partial class raw_package
     [GoInit] internal static void initᴛᴛimportꓸunicode() => builtin.initPackage(typeof(unicode_package));
     // </ImportInitializers>
 }
+
+// A Go method is an extension method on its receiver type. The methods of one type are
+// in a class of their own beside the package class, so that a method and a package-level
+// type, constant or variable can share a name as they do in Go. Each class is declared
+// below with the type it holds the methods of; its blocks are in the converted sources,
+// in Go's declaration order.
+
+// <MethodHolders>
+[GoMethodHost(typeof(raw_package.Event)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class rawᴛEvent;
+[GoMethodHost(typeof(raw_package.Reader)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class rawᴛReader;
+[GoMethodHost(typeof(raw_package.TextReader)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class rawᴛTextReader;
+[GoMethodHost(typeof(raw_package.TextWriter)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class rawᴛTextWriter;
+[GoMethodHost(typeof(raw_package.Writer)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class rawᴛWriter;
+// </MethodHolders>
+
+// A Go method's body sits in its package class beside its type, named with a trailing U+2054 (`String⁔`),
+// which no Go identifier can spell. The Go-named extension method its holder declares is a one-line
+// forwarder to that body: every call, interface and method set reads the forwarder, and the runtime names
+// the body's frame as the Go method.
+// <MethodForwarders>
+partial class rawᴛEvent {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static @string String(this ref Event e) => raw_package.String⁔(ref e);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static nint EncodedSize(this ref Event e) => raw_package.EncodedSize⁔(ref e);
+}
+partial class rawᴛReader {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static version.Version Version(this ref Reader r) => raw_package.Version⁔(ref r);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static (Event, error) ReadEvent(this ref Reader r) => raw_package.ReadEvent⁔(ref r);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static (slice<uint64>, error) readArgs(this ref Reader r, nint n) => raw_package.readArgs⁔(ref r, n);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static (slice<byte>, error) readData(this ref Reader r) => raw_package.readData⁔(ref r);
+}
+partial class rawᴛTextReader {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static version.Version Version(this ref TextReader r) => raw_package.Version⁔(ref r);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static (Event, error) ReadEvent(this ref TextReader r) => raw_package.ReadEvent⁔(ref r);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static (@string, error) nextLine(this ref TextReader r) => raw_package.nextLine⁔(ref r);
+}
+partial class rawᴛTextWriter {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static error WriteEvent(this ref TextWriter w, Event e) => raw_package.WriteEvent⁔(ref w, e);
+}
+partial class rawᴛWriter {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static error WriteEvent(this ref Writer w, Event e) => raw_package.WriteEvent⁔(ref w, e);
+}
+// </MethodForwarders>

@@ -27,7 +27,7 @@ internal static pipeDeadline makePipeDeadline() {
 // t value in the future.
 //
 // A zero value for t prevents timeout.
-internal static void set(this ж<pipeDeadline> Ꮡd, time.Time t) {
+internal static void set⁔(/*this*/ ж<pipeDeadline> Ꮡd, time.Time t) {
     GoFrame ᒐ = default;
     bool ᒐd1 = false;
     try {
@@ -56,16 +56,17 @@ internal static void set(this ж<pipeDeadline> Ꮡd, time.Time t) {
                 if (closed) {
                     d.cancel = new channel<EmptyStruct>(0);
                 }
-                d.timer = time.AfterFunc(dur, () => {
-                    builtin.close(Ꮡd.Value.cancel);
+                var evalᴛ1 = time.AfterFunc(dur, [GoFunc("(*pipeDeadline).set.func1")] () => {
+                    close(Ꮡd.Value.cancel);
                 });
+                d.timer = evalᴛ1;
                 return;
             }
         }
 
         // Time in the past, so close immediately.
         if (!closed) {
-            builtin.close(d.cancel);
+            close(d.cancel);
         }
     }
     catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
@@ -73,7 +74,7 @@ internal static void set(this ж<pipeDeadline> Ꮡd, time.Time t) {
 }
 
 // wait returns a channel that is closed when the deadline is exceeded.
-internal static channel<EmptyStruct> wait(this ж<pipeDeadline> Ꮡd) {
+internal static channel<EmptyStruct> wait⁔(/*this*/ ж<pipeDeadline> Ꮡd) {
     GoFrame ᒐ = default;
     bool ᒐd1 = false;
     try {
@@ -88,9 +89,9 @@ internal static channel<EmptyStruct> wait(this ж<pipeDeadline> Ꮡd) {
 }
 
 internal static bool isClosedChan(/*<-*/channel<EmptyStruct> c) {
-    var selᴛ17 = c;
-    switch (trySelect(ᐸꟷ(selᴛ17, ꓸꓸꓸ))) {
-    case 0 when selᴛ17.ꟷᐳ(out _): {
+    var cᴛ1 = c;
+    switch (builtin.trySelect(ᐸꟷ(cᴛ1, ꓸꓸꓸ))) {
+    case 0 when cᴛ1.ꟷᐳ(out _): {
         return true;
     }
     default: {
@@ -105,8 +106,8 @@ partial struct pipeAddr {
 internal static ref readonly @string pipeˢ => ref pipeˢᵇ;
 private static readonly @string pipeˢᵇ = "pipe"u8;
 
-internal static @string Network(this pipeAddr _) { return pipeˢ; }
-internal static @string String(this pipeAddr _) { return pipeˢ; }
+internal static @string Network⁔(/*this*/ pipeAddr _) { return pipeˢ; }
+internal static @string String⁔(/*this*/ pipeAddr _) { return pipeˢ; }
 
 partial struct pipe {
     internal Δsync.Mutex wrMu; // Serialize Write operations
@@ -155,10 +156,10 @@ public static (Conn, Conn) Pipe() {
     return (new pipeжConn(p1), new pipeжConn(p2));
 }
 
-internal static ΔAddr LocalAddr(this ref pipe _) { return new pipeAddr(); }
-internal static ΔAddr RemoteAddr(this ref pipe _) { return new pipeAddr(); }
+internal static Addr LocalAddr⁔(/*this*/ ref pipe _) { return new pipeAddr(); }
+internal static Addr RemoteAddr⁔(/*this*/ ref pipe _) { return new pipeAddr(); }
 
-internal static (nint, error) Read(this ж<pipe> Ꮡp, slice<byte> b) {
+internal static (nint, error) Read⁔(/*this*/ ж<pipe> Ꮡp, slice<byte> b) {
     var (n, err) = Ꮡp.read(b);
     if (err != nil && !AreEqual(err, Δio.EOF) && !AreEqual(err, Δio.ErrClosedPipe)) {
         err = new OpErrorжerror(Ꮡ(new OpError(Op: "read", Net: "pipe", Err: err)));
@@ -166,7 +167,7 @@ internal static (nint, error) Read(this ж<pipe> Ꮡp, slice<byte> b) {
     return (n, err);
 }
 
-internal static (nint n, error err) read(this ж<pipe> Ꮡp, slice<byte> b) {
+internal static (nint n, error err) read⁔(/*this*/ ж<pipe> Ꮡp, slice<byte> b) {
     ref var p = ref Ꮡp.DerefOrNull();
 
     switch (ᐧ) {
@@ -202,7 +203,7 @@ internal static (nint n, error err) read(this ж<pipe> Ꮡp, slice<byte> b) {
     return default;
 }
 
-internal static (nint, error) Write(this ж<pipe> Ꮡp, slice<byte> b) {
+internal static (nint, error) Write⁔(/*this*/ ж<pipe> Ꮡp, slice<byte> b) {
     var (n, err) = Ꮡp.write(b);
     if (err != nil && !AreEqual(err, Δio.ErrClosedPipe)) {
         err = new OpErrorжerror(Ꮡ(new OpError(Op: "write", Net: "pipe", Err: err)));
@@ -210,7 +211,7 @@ internal static (nint, error) Write(this ж<pipe> Ꮡp, slice<byte> b) {
     return (n, err);
 }
 
-internal static (nint n, error err) write(this ж<pipe> Ꮡp, slice<byte> b) {
+internal static (nint n, error err) write⁔(/*this*/ ж<pipe> Ꮡp, slice<byte> b) {
     nint n = default;
     error err = default;
     GoFrame ᒐ = default;
@@ -259,7 +260,7 @@ internal static (nint n, error err) write(this ж<pipe> Ꮡp, slice<byte> b) {
     ᒐdone: return (n, err);
 }
 
-internal static error SetDeadline(this ж<pipe> Ꮡp, time.Time t) {
+internal static error SetDeadline⁔(/*this*/ ж<pipe> Ꮡp, time.Time t) {
     ref var p = ref Ꮡp.DerefOrNull();
 
     if (isClosedChan(p.localDone.AsRecvOnly()) || isClosedChan(p.remoteDone)) {
@@ -270,7 +271,7 @@ internal static error SetDeadline(this ж<pipe> Ꮡp, time.Time t) {
     return default;
 }
 
-internal static error SetReadDeadline(this ж<pipe> Ꮡp, time.Time t) {
+internal static error SetReadDeadline⁔(/*this*/ ж<pipe> Ꮡp, time.Time t) {
     ref var p = ref Ꮡp.DerefOrNull();
 
     if (isClosedChan(p.localDone.AsRecvOnly()) || isClosedChan(p.remoteDone)) {
@@ -280,7 +281,7 @@ internal static error SetReadDeadline(this ж<pipe> Ꮡp, time.Time t) {
     return default;
 }
 
-internal static error SetWriteDeadline(this ж<pipe> Ꮡp, time.Time t) {
+internal static error SetWriteDeadline⁔(/*this*/ ж<pipe> Ꮡp, time.Time t) {
     ref var p = ref Ꮡp.DerefOrNull();
 
     if (isClosedChan(p.localDone.AsRecvOnly()) || isClosedChan(p.remoteDone)) {
@@ -290,9 +291,9 @@ internal static error SetWriteDeadline(this ж<pipe> Ꮡp, time.Time t) {
     return default;
 }
 
-internal static error Close(this ж<pipe> Ꮡp) {
-    Ꮡp.Ꮡonce.Do(() => {
-        builtin.close(Ꮡp.Value.localDone);
+internal static error Close⁔(/*this*/ ж<pipe> Ꮡp) {
+    Ꮡp.Ꮡonce.Do([GoFunc("(*pipe).Close.func1")] () => {
+        close(Ꮡp.Value.localDone);
     });
     return default;
 }

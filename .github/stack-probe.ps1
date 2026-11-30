@@ -17,7 +17,7 @@
     instrument is blind on that runner, and the stage fails rather than report an empty probe as a clean one.
 
 .NOTES
-    PowerShell 7 on macOS or Linux. No non-ASCII literal appears in this file.
+    PowerShell 7 on macOS, Linux or Windows. No non-ASCII literal appears in this file.
 #>
 [CmdletBinding()]
 param(
@@ -32,17 +32,57 @@ param(
 $ErrorActionPreference = 'Continue'
 New-Item -ItemType Directory -Force -Path $OutDir | Out-Null
 
-function Find-ProbeProcess([string] $pattern) {
-    # ps over every process, newest last; the pattern matches the full command line.
-    $rows = @(& ps -axo 'pid=,command=' 2>$null)
-    $hits = foreach ($row in $rows) {
-        $trimmed = "$row".Trim()
-        $space = $trimmed.IndexOf(' ')
-        if ($space -le 0) { continue }
-        $command = $trimmed.Substring($space + 1)
-        if ($command -match $pattern -and $command -notmatch 'stack-probe\.ps1') { [int]$trimmed.Substring(0, $space) }
+# Every process as (pid, command line, start order), the command line in the unix form the patterns are written in.
+function Get-ProbeCommandLines {
+    if (-not $IsWindows) {
+        foreach ($row in @(& ps -axo 'pid=,command=' 2>$null)) {
+            $trimmed = "$row".Trim()
+            $space = $trimmed.IndexOf(' ')
+            if ($space -le 0) { continue }
+            $processId = [int]$trimmed.Substring(0, $space)
+            [PSCustomObject]@{ Pid = $processId; Command = $trimmed.Substring($space + 1); Order = [long]$processId }
+        }
+        return
     }
-    return @($hits | Sort-Object | Select-Object -Last 1)
+
+    # Windows has no ps (pwsh resolves ps to Get-Process, which takes no -axo), so each command line comes from
+    # Win32_Process. It is rewritten in the unix form: forward slashes, the executable unquoted and without .exe, so one
+    # pattern matches on every OS ('/stackprobe-selftest$', 'src/core/<row>/bin/tests/publish/<name>.tests').
+    $fields = 'ProcessId', 'CommandLine', 'CreationDate'
+    $processes = @(Get-CimInstance Win32_Process -Property $fields -ErrorAction SilentlyContinue)
+
+    foreach ($process in $processes) {
+        $line = "$($process.CommandLine)".Trim()
+        if (-not $line) { continue }
+
+        if ($line.StartsWith('"')) {
+            $close = $line.IndexOf('"', 1)
+            if ($close -lt 0) { continue }
+            $exe = $line.Substring(1, $close - 1)
+            $rest = $line.Substring($close + 1)
+        }
+        else {
+            # Unquoted, the executable ends at the first space, so a path with a space keeps its .exe and matches no
+            # pattern; the host pattern refuses such a path on every OS anyway.
+            $space = $line.IndexOf(' ')
+            $exe = if ($space -lt 0) { $line } else { $line.Substring(0, $space) }
+            $rest = if ($space -lt 0) { '' } else { $line.Substring($space) }
+        }
+
+        $exe = ($exe -replace '\\', '/') -replace '(?i)\.exe$', ''
+        # Windows reuses pids and does not hand them out in order, so the start order is the creation time.
+        $order = if ($process.CreationDate) { $process.CreationDate.Ticks } else { 0L }
+        $command = ($exe + ($rest -replace '\\', '/')).TrimEnd()
+        [PSCustomObject]@{ Pid = [int]$process.ProcessId; Command = $command; Order = [long]$order }
+    }
+}
+
+function Find-ProbeProcess([string] $pattern) {
+    # Every matching process, newest last by start order; the pattern matches the full command line.
+    $hits = foreach ($process in @(Get-ProbeCommandLines)) {
+        if ($process.Command -match $pattern -and $process.Command -notmatch 'stack-probe\.ps1') { $process }
+    }
+    return @($hits | Sort-Object -Property Order | Select-Object -Last 1 | ForEach-Object { $_.Pid })
 }
 
 $deadline = [DateTime]::UtcNow.AddSeconds($WaitForStartSeconds)

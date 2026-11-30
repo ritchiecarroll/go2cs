@@ -8,8 +8,8 @@ using ast = global::go.go.ast_package;
 using token = global::go.go.token_package;
 using strings = strings_package;
 using global::go.go;
-using ꓸꓸꓸany = Span<any>;
-using ꓸꓸꓸжastꓸIdent = Span<ж<global::go.go.ast_package.Ident>>;
+using ꓸꓸꓸany = variadic<any>;
+using ꓸꓸꓸжastꓸIdent = variadic<ж<global::go.go.ast_package.Ident>>;
 
 partial class parser_package {
 
@@ -26,7 +26,7 @@ internal static ref readonly @string resolvedSVToPackageˢ => ref resolvedSVToPa
 private static readonly @string resolvedSVToPackageˢᵇ = "resolved %s@%v to package object %v"u8;
 
 internal partial interface resolveFile_type /*dyn*/ {
-    tokenꓸPos Pos();
+    token.Pos Pos();
 }
 
 // resolveFile walks the given file to resolve identifiers within the file
@@ -34,7 +34,7 @@ internal partial interface resolveFile_type /*dyn*/ {
 //
 // If declErr is non-nil, it is used to report declaration errors during
 // resolution. tok is used to format position in error messages.
-internal static void resolveFile(ref ast.File @file, ж<tokenꓸFile> handle, Action<tokenꓸPos, @string> declErr) {
+internal static void resolveFile(ref ast.File @file, ж<token.File> handle, Action<token.Pos, @string> declErr) {
     var pkgScope = ast.NewScope(nil);
     var r = Ꮡ(new resolver(
         handle: handle,
@@ -62,8 +62,9 @@ internal static void resolveFile(ref ast.File @file, ж<tokenꓸFile> handle, Ac
             r.unresolved[i] = ident;
             i++;
         } else if (debugResolve) {
-            tokenꓸPos pos = ident.Obj.Decl._<resolveFile_type>().Pos();
-            r.trace(resolvedSVToPackageˢ, ident.Name, ident.Pos(), pos);
+            token.Pos pos = ident.Obj.Decl._<resolveFile_type>().Pos();
+            var evalᴛ1 = ident.Pos();
+            r.trace(resolvedSVToPackageˢ, ident.Name, evalᴛ1, pos);
         }
     }
     @file.Scope = r.pkgScope;
@@ -73,8 +74,8 @@ internal static void resolveFile(ref ast.File @file, ж<tokenꓸFile> handle, Ac
 internal const nint maxScopeDepth = 1000;
 
 partial struct resolver {
-    internal ж<tokenꓸFile> handle;
-    internal Action<tokenꓸPos, @string> declErr;
+    internal ж<token.File> handle;
+    internal Action<token.Pos, @string> declErr;
     // Ordinary identifier scopes
     internal ж<ast.Scope> pkgScope;          // pkgScope.Outer == nil
     internal ж<ast.Scope> topScope;          // top-most scope; may be pkgScope
@@ -86,18 +87,18 @@ partial struct resolver {
     internal slice<slice<ж<ast.Ident>>> targetStack; // stack of unresolved labels
 }
 
-internal static void trace(this ref resolver r, @string format, params ꓸꓸꓸany argsʗp) {
-    var args = argsʗp.sslice();
+internal static void trace⁔(/*this*/ ref resolver r, @string format, params ꓸꓸꓸany argsʗp) {
+    var args = argsʗp;
 
     fmt.Println(strings.Repeat(". ", r.depth) + r.sprintf(format, args.ꓸꓸꓸ));
 }
 
-internal static @string sprintf(this ref resolver r, @string format, params ꓸꓸꓸany argsʗp) {
-    var args = argsʗp.sslice();
+internal static @string sprintf⁔(/*this*/ ref resolver r, @string format, params ꓸꓸꓸany argsʗp) {
+    var args = argsʗp.slice();
 
     foreach (var (i, arg) in range(args)) {
         switch (arg.type()) {
-        case tokenꓸPos argΔ1: {
+        case token.Pos argΔ1: {
             args[i] = r.handle.Position(argΔ1);
             break;
         }}
@@ -109,7 +110,7 @@ internal static @string sprintf(this ref resolver r, @string format, params ꓸ�
 internal static ref readonly @string openingScopeVˢ => ref openingScopeVˢᵇ;
 private static readonly @string openingScopeVˢᵇ = "opening scope @%v"u8;
 
-internal static void openScope(this ref resolver r, tokenꓸPos pos) {
+internal static void openScope⁔(/*this*/ ref resolver r, token.Pos pos) {
     r.depth++;
     if (r.depth > maxScopeDepth) {
         throw panic(new bailout(pos: pos, msg: "exceeded max scope depth during object resolution"));
@@ -124,7 +125,7 @@ internal static void openScope(this ref resolver r, tokenꓸPos pos) {
 internal static ref readonly @string closingScopeˢ => ref closingScopeˢᵇ;
 private static readonly @string closingScopeˢᵇ = "closing scope"u8;
 
-internal static void closeScope(this ref resolver r) {
+internal static void closeScope⁔(/*this*/ ref resolver r) {
     r.depth--;
     if (debugResolve) {
         r.trace(closingScopeˢ);
@@ -132,12 +133,12 @@ internal static void closeScope(this ref resolver r) {
     r.topScope = r.topScope.Outer;
 }
 
-internal static void openLabelScope(this ref resolver r) {
+internal static void openLabelScope⁔(/*this*/ ref resolver r) {
     r.labelScope = ast.NewScope(r.labelScope);
     r.targetStack = append(r.targetStack, (slice<ж<ast.Ident>>)(default));
 }
 
-internal static void closeLabelScope(this ref resolver r) {
+internal static void closeLabelScope⁔(/*this*/ ref resolver r) {
     // resolve labels
     nint n = len(r.targetStack) - 1;
     var scope = r.labelScope;
@@ -156,7 +157,7 @@ internal static void closeLabelScope(this ref resolver r) {
 internal static ref readonly @string declaringSVˢ => ref declaringSVˢᵇ;
 private static readonly @string declaringSVˢᵇ = "declaring %s@%v"u8;
 
-internal static void declare(this ref resolver r, any decl, any data, ж<ast.Scope> Ꮡscope, ast.ObjKind kind, params ꓸꓸꓸжastꓸIdent identsʗp) {
+internal static void declare⁔(/*this*/ ref resolver r, any decl, any data, ж<ast.Scope> Ꮡscope, ast.ObjKind kind, params ꓸꓸꓸжastꓸIdent identsʗp) {
     var idents = identsʗp.sslice();
     ref var scope = ref Ꮡscope.DerefOrNull();
 
@@ -176,11 +177,12 @@ internal static void declare(this ref resolver r, any decl, any data, ж<ast.Sco
         }
         if (ident.Name != "_"u8) {
             if (debugResolve) {
-                r.trace(declaringSVˢ, ident.Name, ident.Pos());
+                var evalᴛ1 = ident.Pos();
+                r.trace(declaringSVˢ, ident.Name, evalᴛ1);
             }
             var alt = scope.Insert(obj); if (alt != nil && r.declErr != nil) {
                 @string prevDecl = ""u8;
-                tokenꓸPos pos = alt.Pos(); if (pos.IsValid()) {
+                token.Pos pos = alt.Pos(); if (pos.IsValid()) {
                     prevDecl = r.sprintf("\n\tprevious declaration at %v", pos);
                 }
                 r.declErr(ident.Pos(), fmt.Sprintf("%s redeclared in this block%s"u8, ident.Name, prevDecl));
@@ -195,7 +197,7 @@ private static readonly @string identifierAlreadyˢᵇ = "identifier already dec
 internal static ref readonly @string noNewVariablesOnLeftSideˢ => ref noNewVariablesOnLeftSideˢᵇ;
 private static readonly @string noNewVariablesOnLeftSideˢᵇ = "no new variables on left side of :="u8;
 
-internal static void shortVarDecl(this ref resolver r, ж<ast.AssignStmt> Ꮡdecl) {
+internal static void shortVarDecl⁔(/*this*/ ref resolver r, ж<ast.AssignStmt> Ꮡdecl) {
     ref var decl = ref Ꮡdecl.DerefOrNull();
 
     // Go spec: A short variable declaration may redeclare variables
@@ -211,7 +213,8 @@ internal static void shortVarDecl(this ref resolver r, ж<ast.AssignStmt> Ꮡdec
             ident.Obj = obj;
             if (ident.Name != "_"u8) {
                 if (debugResolve) {
-                    r.trace(declaringSVˢ, ident.Name, ident.Pos());
+                    var evalᴛ1 = ident.Pos();
+                    r.trace(declaringSVˢ, ident.Name, evalᴛ1);
                 }
                 var alt = r.topScope.Insert(obj); if (alt != nil) {
                     ident.Obj = alt; // redeclaration
@@ -241,7 +244,7 @@ private static readonly @string objWithNoNameˢᵇ = "obj with no name"u8;
 // the object it denotes. If no object is found and collectUnresolved is
 // set, x is marked as unresolved and collected in the list of unresolved
 // identifiers.
-internal static void resolve(this ref resolver r, ж<ast.Ident> Ꮡident, bool collectUnresolved) {
+internal static void resolve⁔(/*this*/ ref resolver r, ж<ast.Ident> Ꮡident, bool collectUnresolved) {
     ref var ident = ref Ꮡident.DerefOrNull();
 
     if (ident.Obj != nil) {
@@ -276,13 +279,13 @@ internal static void resolve(this ref resolver r, ж<ast.Ident> Ꮡident, bool c
     }
 }
 
-internal static void walkExprs(this ж<resolver> Ꮡr, slice<ast.Expr> list) {
+internal static void walkExprs⁔(/*this*/ ж<resolver> Ꮡr, slice<ast.Expr> list) {
     foreach (var (_, node) in range(list)) {
         ast.Walk(new resolverжVisitor(Ꮡr), node);
     }
 }
 
-internal static void walkLHS(this ж<resolver> Ꮡr, slice<ast.Expr> list) {
+internal static void walkLHS⁔(/*this*/ ж<resolver> Ꮡr, slice<ast.Expr> list) {
     foreach (var (_, expr) in range(list)) {
         var exprΔ1 = ast.Unparen(expr);
         var (_, ok) = exprΔ1._<ж<ast.Ident>>(ᐧ); if (!ok && exprΔ1 != nil) {
@@ -291,7 +294,7 @@ internal static void walkLHS(this ж<resolver> Ꮡr, slice<ast.Expr> list) {
     }
 }
 
-internal static void walkStmts(this ж<resolver> Ꮡr, slice<ast.Stmt> list) {
+internal static void walkStmts⁔(/*this*/ ж<resolver> Ꮡr, slice<ast.Stmt> list) {
     foreach (var (_, stmt) in range(list)) {
         ast.Walk(new resolverжVisitor(Ꮡr), stmt);
     }
@@ -301,7 +304,7 @@ internal static void walkStmts(this ж<resolver> Ꮡr, slice<ast.Stmt> list) {
 internal static ref readonly @string nodeTVˢ => ref nodeTVˢᵇ;
 private static readonly @string nodeTVˢᵇ = "node %T@%v"u8;
 
-internal static ast.Visitor Visit(this ж<resolver> Ꮡr, ast.Node node) {
+internal static ast.Visitor Visit⁔(/*this*/ ж<resolver> Ꮡr, ast.Node node) {
     GoFrame ᒐ = default;
     try {
         ref var r = ref Ꮡr.DerefOrNull();
@@ -597,7 +600,7 @@ internal static ast.Visitor Visit(this ж<resolver> Ꮡr, ast.Node node) {
     finally { ᒐ.Run(); }
 }
 
-internal static void walkFuncType(this ж<resolver> Ꮡr, ж<ast.FuncType> Ꮡtyp) {
+internal static void walkFuncType⁔(/*this*/ ж<resolver> Ꮡr, ж<ast.FuncType> Ꮡtyp) {
     ref var r = ref Ꮡr.DerefOrNull();
     ref var typ = ref Ꮡtyp.DerefOrNull();
 
@@ -608,7 +611,7 @@ internal static void walkFuncType(this ж<resolver> Ꮡr, ж<ast.FuncType> Ꮡty
     r.declareList(typ.Results, ast.Var);
 }
 
-internal static void resolveList(this ж<resolver> Ꮡr, ж<ast.FieldList> Ꮡlist) {
+internal static void resolveList⁔(/*this*/ ж<resolver> Ꮡr, ж<ast.FieldList> Ꮡlist) {
     ref var list = ref Ꮡlist.DerefOrNull();
 
     if (Ꮡlist == nil) {
@@ -621,7 +624,7 @@ internal static void resolveList(this ж<resolver> Ꮡr, ж<ast.FieldList> Ꮡli
     }
 }
 
-internal static void declareList(this ref resolver r, ж<ast.FieldList> Ꮡlist, ast.ObjKind kind) {
+internal static void declareList⁔(/*this*/ ref resolver r, ж<ast.FieldList> Ꮡlist, ast.ObjKind kind) {
     ref var list = ref Ꮡlist.DerefOrNull();
 
     if (Ꮡlist == nil) {
@@ -632,7 +635,7 @@ internal static void declareList(this ref resolver r, ж<ast.FieldList> Ꮡlist,
     }
 }
 
-internal static void walkRecv(this ж<resolver> Ꮡr, ж<ast.FieldList> Ꮡrecv) {
+internal static void walkRecv⁔(/*this*/ ж<resolver> Ꮡr, ж<ast.FieldList> Ꮡrecv) {
     ref var r = ref Ꮡr.DerefOrNull();
     ref var recv = ref Ꮡrecv.DerefOrNull();
     var resolveExprsᴷ = new stackAppend<ast.Expr>();
@@ -688,7 +691,7 @@ internal static void walkRecv(this ж<resolver> Ꮡr, ж<ast.FieldList> Ꮡrecv)
     }
 }
 
-internal static void walkFieldList(this ж<resolver> Ꮡr, ж<ast.FieldList> list, ast.ObjKind kind) {
+internal static void walkFieldList⁔(/*this*/ ж<resolver> Ꮡr, ж<ast.FieldList> list, ast.ObjKind kind) {
     ref var r = ref Ꮡr.DerefOrNull();
 
     if (list == nil) {
@@ -701,14 +704,14 @@ internal static void walkFieldList(this ж<resolver> Ꮡr, ж<ast.FieldList> lis
 // walkTParams is like walkFieldList, but declares type parameters eagerly so
 // that they may be resolved in the constraint expressions held in the field
 // Type.
-internal static void walkTParams(this ж<resolver> Ꮡr, ж<ast.FieldList> list) {
+internal static void walkTParams⁔(/*this*/ ж<resolver> Ꮡr, ж<ast.FieldList> list) {
     ref var r = ref Ꮡr.DerefOrNull();
 
     r.declareList(list, ast.Typ);
     Ꮡr.resolveList(list);
 }
 
-internal static void walkBody(this ж<resolver> Ꮡr, ж<ast.BlockStmt> Ꮡbody) {
+internal static void walkBody⁔(/*this*/ ж<resolver> Ꮡr, ж<ast.BlockStmt> Ꮡbody) {
     GoFrame ᒐ = default;
     bool ᒐd1 = false;
     try {

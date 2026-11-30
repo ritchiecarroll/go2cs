@@ -14,6 +14,7 @@
 package main
 
 import (
+	"errors"
 	"fmt"
 	"log"
 	"os"
@@ -53,6 +54,10 @@ type ModuleConverter struct {
 	referencedThirdParty []string                   // -recurse=module: third-party import paths left OUT of the convert-set
 	lockedModules        map[string]moduleLockEntry // module-cache dependency modules in the convert-set (modulesLock.go)
 	includeTestClosure   bool                       // -tests -recurse: widen the convert-set by the module's test closure (moduleTestsDriver.go)
+	importerSeeds        map[string][]string        // import path -> the inline-array seeds its importers demand (inlineArrayImporterSeed.go)
+	testClosures         map[string]map[string]bool // -tests -recurse: tested package -> every import path its test variants reach (moduleTestsDriver.go)
+	refused              []refusedPackage           // packages refused at a pre-emission gate and skipped (recurseRefusal.go)
+	failed               []string                   // packages that failed to load or panicked, and were skipped (recurseRefusal.go)
 
 	// -nuget-map (nugetMap.go): every third-party module of the closure, converted or only referenced; the
 	// resolver's answer per module; and the source and lock warnings printed with its report.
@@ -76,8 +81,10 @@ func NewModuleConverter(options Options) *ModuleConverter {
 // standard library (referenced), third-party, and app packages, then converts the app + third-party
 // packages in dependency order (least dependencies first). The standard library is not converted —
 // its imports emit $(go2csPath)core references to a pre-converted stdlib (staged by deploy-core).
-func (m *ModuleConverter) ConvertModule(moduleDir string) error {
-	fmt.Printf("Recursively converting module at %s\n", moduleDir)
+func (m *ModuleConverter) ConvertModule(moduleDir string) (result error) {
+	// Under -tests -recurse the directory is already the copy of a go.mod-less release, and the copy is gone when the
+	// user reads this: name the release (remapCopiedPaths is the identity otherwise).
+	fmt.Printf("Recursively converting module at %s\n", remapCopiedPaths(moduleDir))
 
 	// Announce the effective build tags, as -stdlib does: a bare -recurse run reports the module default
 	// (safe,purego,noasm) and that it is the default; an explicit -tags reports exactly what was passed.
@@ -91,6 +98,41 @@ func (m *ModuleConverter) ConvertModule(moduleDir string) error {
 		m.options.mainModuleDir = absModuleDir
 	} else {
 		m.options.mainModuleDir = moduleDir
+	}
+
+	// 0a. EVERY module-cache release converts from a COPY, so no go command runs with a cache directory as its main
+	//     module: the dependency preflight's `go mod download` rewrote a go.mod with no go line in the cache, and wrote a
+	//     go.sum there (decided 2026-11-22 at a stop line; enterModuleCacheReleaseCopy). A release that ships no
+	//     go.mod (github.com/mattn/go-pointer v0.0.1, the cgo against go.* INC 4 proof; a `+incompatible` release with
+	//     no requires: the synthesized go.mod names the module and nothing else) carries the go.mod the cache synthesized for it,
+	//     the one go itself reads (cache/download/<escaped path>/@v/<version>.mod; read, never written). Not a go.mod
+	//     overlay: go list refuses one beneath GOMODCACHE ("Files beneath GOMODCACHE must not be replaced"), where go
+	//     mod download accepts it (enterModuleCacheReleaseCopy). Under -tests -recurse the driver has entered the copy
+	//     already, so the directory here is the copy, outside the cache with a go.mod, and is not copied again. The copy keeps the <escaped path>@<version> leaf and lives in a
+	//     work directory removed at exit, never in the output root nugetgo-pack reads. A directory inside a module (a
+	//     package below its go.mod) converts as it always did: go finds the go.mod above it. Only a directory that NO
+	//     go.mod covers -- none in it or above it, and no synthesized one in the cache -- is refused, by name here rather
+	//     than by the preflight's "no modules specified" (INC 4 review, fold 1). All on the ABSOLUTE directory,
+	//     which moduleCacheGoMod relates to GOMODCACHE (review of INC 4, MUST 1).
+	if _, ok := goModFile(moduleRootDir(m.options.mainModuleDir)); !ok {
+		return fmt.Errorf("-recurse needs a module: no go.mod covers %s (none in it or above it), and it is not a module-cache release whose synthesized go.mod the cache holds (%s/cache/download)",
+			m.options.mainModuleDir, goModCacheDir())
+	}
+
+	if goModSource := moduleCacheReleaseGoMod(m.options.mainModuleDir); goModSource != "" {
+		copyDir, leave, err := enterModuleCacheReleaseCopy(m.options.mainModuleDir, goModSource)
+
+		if err != nil {
+			return err
+		}
+
+		defer leave()
+
+		// An error returned from here on names the release, not the copy, which is gone when the user reads it (the
+		// INC 4 review, NIT). It runs before leave clears the roots, and keeps the error's chain (errors.As).
+		defer func() { result = remapCopiedError(result) }()
+
+		moduleDir, m.options.mainModuleDir = copyDir, copyDir
 	}
 
 	// 0. Every dependency must already be in the module cache and verify against the module's own
@@ -149,6 +191,13 @@ func (m *ModuleConverter) ConvertModule(moduleDir string) error {
 		}
 
 		m.nugetDecisions, m.nugetWarnings = decisions, append(warnings, substitutionWarnings...)
+
+		// Under -recurse -cgo a substituted module's published package was converted cgo-OFF while the closure
+		// type-checks cgo-ON: a package of it built from different files with cgo on is refused (cgoRecurseSubstitution.go).
+		if err := m.refuseCgoSplitSubstitutions(moduleDir, substitutions); err != nil {
+			return err
+		}
+
 		m.divertNuGetSubstitutions(substitutions)
 		nugetSubstitutions = substitutions
 	}
@@ -185,6 +234,12 @@ func (m *ModuleConverter) ConvertModule(moduleDir string) error {
 	// A pull to the pre-converted stdlib (not a node here) resolves as acyclic — correct, since the
 	// stdlib never depends back on app/third-party code.
 	conversionGraph = m.graph
+
+	// 3a. The inline-array seeds each package's importers demand (inlineArrayImporterSeed.go): read from the closure's
+	//     syntax and types, so only when the closure was loaded with them (not -recurse=module).
+	if !m.options.moduleOnly {
+		m.importerSeeds = importerInlineArraySeeds(m.graph.sortedQueue, closure, m.options)
+	}
 
 	// 4. Convert the convert-set in dependency order.
 	m.convertAll()
@@ -231,7 +286,28 @@ func (m *ModuleConverter) ConvertModule(moduleDir string) error {
 	//    GoStdLibVersion default for the go.* NuGet PackageReferences under -recurse=nuget.
 	m.generateRecurseBuildFiles()
 
-	return nil
+	// Everything else is written; a refused or failed package still makes the run fail (recurseRefusal.go).
+	return m.runError()
+}
+
+// closureLoaderEnv is the environment of every load that discovers the module's closure, the production one
+// (loadClosure) and the test one (addTestOnlyPackages): the converter's loader environment, for the target platform
+// when one is set. Under -recurse -cgo the closure is loaded cgo-ON, as Go builds it: a cgo-only package (every file
+// imports "C") has no cgo-off files, so its importers would not type-check against it otherwise. Each package's own
+// load is cgo-on too (processConversion), and a package whose selected files import "C" takes the cgo route there.
+func (m *ModuleConverter) closureLoaderEnv() []string {
+	env := converterLoaderEnv()
+	targetParts := strings.Split(m.options.targetPlatform, "/")
+
+	if len(targetParts) == 2 {
+		env = converterLoaderEnv("GOOS="+targetParts[0], "GOARCH="+targetParts[1])
+	}
+
+	if m.options.parseCgoTargets {
+		env = append(env, "CGO_ENABLED=1")
+	}
+
+	return env
 }
 
 // loadClosure loads the module at moduleDir and returns its transitive import closure keyed by
@@ -255,13 +331,8 @@ func (m *ModuleConverter) loadClosure(moduleDir string) (map[string]*packages.Pa
 		Mode:       mode,
 		Dir:        moduleDir,
 		BuildFlags: m.options.loaderBuildFlags(),
-		Env:        converterLoaderEnv(),
-	}
-
-	targetParts := strings.Split(m.options.targetPlatform, "/")
-
-	if len(targetParts) == 2 {
-		cfg.Env = converterLoaderEnv("GOOS="+targetParts[0], "GOARCH="+targetParts[1])
+		Env:        m.closureLoaderEnv(),
+		ParseFile:  parseFileUnparenAddressOperands,
 	}
 
 	pkgs, err := packages.Load(cfg, "./...")
@@ -279,7 +350,7 @@ func (m *ModuleConverter) loadClosure(moduleDir string) (map[string]*packages.Pa
 	// is acceptable at this stage).
 	for _, pkg := range pkgs {
 		for _, e := range pkg.Errors {
-			log.Printf("WARNING: load error in %s: %v", pkg.PkgPath, e)
+			log.Print(remapCopiedPaths(fmt.Sprintf("WARNING: load error in %s: %v", pkg.PkgPath, e)))
 		}
 	}
 
@@ -590,6 +661,11 @@ func (m *ModuleConverter) convertAll() {
 			packageOptions := m.options
 			packageOptions.packageImportPath = pkgPath
 			packageOptions.programDependencies = m.sortedThirdPartyModules()
+			packageOptions.inlineArrays = withImporterSeeds(m.options.inlineArrays, pkgPath, nameSet(m.importerSeeds[pkgPath]...))
+
+			// A refused package is skipped and the run goes on (recurseRefusal.go), under -tests -recurse too: its
+			// phase B then names each tested package the refusal reaches (moduleTestsDriver.go).
+			packageOptions.skipRefusedPackages = true
 
 			return processConversion(pkg.Dir, true, outputDir, packageOptions)
 		})
@@ -597,6 +673,15 @@ func (m *ModuleConverter) convertAll() {
 		// Recorded for FAILED packages too: one that burns minutes before failing is exactly the row
 		// worth seeing, and the error path below skips the rest of this iteration.
 		durations = append(durations, packageDuration{path: pkgPath, elapsed: time.Since(start)})
+
+		var refusal *packageRefusal
+
+		if errors.As(err, &refusal) {
+			// Its diagnostics are printed above as errors; it gets no project.
+			log.Printf("%v; skipped, no project written", refusal)
+			m.refused = append(m.refused, refusedPackage{path: pkgPath, code: refusal.code})
+			continue
+		}
 
 		if err != nil {
 			log.Printf("WARNING: %v", err)
@@ -614,7 +699,11 @@ func (m *ModuleConverter) convertAll() {
 	}
 
 	fmt.Printf("\nRecursive conversion complete in %s: %d/%d packages converted",
-		formatDuration(time.Since(m.startTime)), total-len(failed), total)
+		formatDuration(time.Since(m.startTime)), total-len(failed)-len(m.refused), total)
+
+	if len(m.refused) > 0 {
+		fmt.Printf(" (%d refused)", len(m.refused))
+	}
 
 	if len(failed) > 0 {
 		fmt.Printf(" (%d failed: %s)", len(failed), strings.Join(failed, ", "))
@@ -622,6 +711,8 @@ func (m *ModuleConverter) convertAll() {
 
 	fmt.Println()
 
+	m.failed = failed
+	m.reportRefusedPackages(m.refused)
 	reportSlowestPackages(durations)
 }
 
@@ -971,6 +1062,8 @@ func (m *ModuleConverter) generateRecurseBuildFiles() {
 			fmt.Sprintf("    <go2csPath>%s</go2csPath>", pin),
 			"  </PropertyGroup>",
 		)
+
+		propsLines = append(propsLines, recurseTargetPlatformLines(m.options.targetPlatform)...)
 	}
 
 	// Default GoStdLibVersion to the converter's Go minor, floating on the patch and revision. Omitted if the
@@ -1019,8 +1112,11 @@ func (m *ModuleConverter) generateRecurseBuildFiles() {
 		"       in the project body, which beats any .props value, and .targets is imported after the body.",
 		"       NOTE the deliberate absence of a trailing separator, unlike the two paths above: this value",
 		"       reaches csc as /generatedfilesout:\"<path>\", and a trailing backslash there escapes the",
-		"       closing quote, so the compiler is handed the directory as a FILE name and fails CS2021. -->",
-		"  <PropertyGroup Condition=\"'$(EmitCompilerGeneratedFiles)' == 'true'\">",
+		"       closing quote, so the compiler is handed the directory as a FILE name and fails CS2021.",
+		"       Both properties come from the -recurse Directory.Build.props. Run in place in a deploy-core",
+		"       root, that props is deploy-core's and is kept, so neither is defined; without the guard every",
+		"       project would share the one directory \"gen\\\" and fail CS2021 the same way. -->",
+		"  <PropertyGroup Condition=\"'$(EmitCompilerGeneratedFiles)' == 'true' and '$(Go2csArtifactsRoot)' != '' and '$(Go2csArtifactToken)' != ''\">",
 		"    <CompilerGeneratedFilesOutputPath>$(Go2csArtifactsRoot)gen\\$(Go2csArtifactToken)</CompilerGeneratedFilesOutputPath>",
 		"  </PropertyGroup>",
 		"",
@@ -1031,12 +1127,102 @@ func (m *ModuleConverter) generateRecurseBuildFiles() {
 		"  <Import Project=\"$(go2csPath)core/golib/buildTransitive/go.lib.symbols.targets\"",
 		"          Condition=\"'$(GoLibSymbolsTargetsImported)' != 'true' and '$(go2csPath)' != '' and Exists('$(go2csPath)core/golib/buildTransitive/go.lib.symbols.targets')\" />",
 		"",
-		"</Project>",
+		"  <!-- The twin opt-in (GoTwinsFor, docs/AsyncTwins.md) is golib's go.lib.twins.targets, imported here for",
+		"       the same reason as the symbols targets: a package consumer gets it from go.lib.targets, and the guard",
+		"       keeps a second import inert. -->",
+		"  <Import Project=\"$(go2csPath)core/golib/buildTransitive/go.lib.twins.targets\"",
+		"          Condition=\"'$(GoLibTwinsTargetsImported)' != 'true' and '$(go2csPath)' != '' and Exists('$(go2csPath)core/golib/buildTransitive/go.lib.twins.targets')\" />",
 		"",
+		"  <!-- An executable runs on a newer major .NET when no .NET 10 runtime is installed (golib's",
+		"       go.lib.rollforward.targets). A package consumer gets it from go.lib.targets; under local project",
+		"       references the output root imports it, and the guard keeps a second import inert. -->",
+		"  <Import Project=\"$(go2csPath)core/golib/buildTransitive/go.lib.rollforward.targets\"",
+		"          Condition=\"'$(GoLibRollForwardTargetsImported)' != 'true' and '$(go2csPath)' != '' and Exists('$(go2csPath)core/golib/buildTransitive/go.lib.rollforward.targets')\" />",
+		"",
+		"  <!-- A Native AOT publish skips identical-method folding unless the project chose (golib's",
+		"       go.lib.aot.targets). A package consumer gets it from go.lib.targets; under local project",
+		"       references the output root imports it, and the guard keeps a second import inert. -->",
+		"  <Import Project=\"$(go2csPath)core/golib/buildTransitive/go.lib.aot.targets\"",
+		"          Condition=\"'$(GoLibAotTargetsImported)' != 'true' and '$(go2csPath)' != '' and Exists('$(go2csPath)core/golib/buildTransitive/go.lib.aot.targets')\" />",
+		"",
+		"  <!-- A converted library is not an application. Publishing one is publishing the program that references",
+		"       it; a 'dotnet publish -r <rid> -p:PublishAot=true' that reaches a library through a solution would",
+		"       otherwise publish it as its own native library. The program's publish still carries the library. -->",
+		"  <PropertyGroup Condition=\"'$(OutputType)' == 'Library'\">",
+		"    <IsPublishable>false</IsPublishable>",
+		"  </PropertyGroup>",
 	}
+
+	// The restore half of the platform default. The props hand GoTargetOS/GoTargetArch to the referenced runtime
+	// projects through ProjectReference metadata, which the BUILD honors and NuGet's restore walk does not: the walk
+	// evaluates each referenced project with only the properties named in _GenerateRestoreGraphProjectEntryInputProperties.
+	// So a fresh tree restored runtime as windows, never restored the projects it references only for linux, and the
+	// build then stopped on NETSDK1004 for each (internal/runtime/cgroup, internal/runtime/syscall/linux,
+	// internal/syscall/unix). Appending the two values to that property makes the walk, and the restore graph built
+	// from it, evaluate every reference at the flavour the build uses. It is NuGet's own property (NuGet.targets appends
+	// solution properties to it the same way); NuGet.targets is imported before this file, and a Directory.Build.rsp
+	// would reach the command line alone, never an IDE's restore.
+	if !m.options.nugetRefs && len(recurseTargetPlatformLines(m.options.targetPlatform)) > 0 {
+		targetsLines = append(targetsLines,
+			"",
+			"  <!-- NuGet's restore walk evaluates referenced projects without ProjectReference metadata, so the platform the",
+			"       props hand down is handed to the restore too: a fresh tree otherwise restores the windows flavour and",
+			"       the build stops on NETSDK1004 for each project the runtime references only on the target platform. -->",
+			"  <PropertyGroup Condition=\"'$(GoTargetOS)' != '' and '$(GoTargetArch)' != ''\">",
+			"    <_GenerateRestoreGraphProjectEntryInputProperties>$(_GenerateRestoreGraphProjectEntryInputProperties);GoTargetOS=$(GoTargetOS);GoTargetArch=$(GoTargetArch)</_GenerateRestoreGraphProjectEntryInputProperties>",
+			"  </PropertyGroup>",
+		)
+	}
+
+	targetsLines = append(targetsLines, "", "</Project>", "")
 
 	m.writeRecurseBuildFile(filepath.Join(root, "Directory.Build.props"), propsLines)
 	m.writeRecurseBuildFile(filepath.Join(root, "Directory.Build.targets"), targetsLines)
+}
+
+// recurseTargetPlatformLines renders the output root's default for GoTargetOS and GoTargetArch under local project
+// references: the corpus flavour of the platform this tree was converted FOR (corpusFlavourOf, so darwin/arm64 builds
+// the darwin/amd64 layout it was converted against). Every L3 package of the standard library compiles exactly one
+// per-GOOS (and per-GOARCH) folder and, left unset, takes windows/amd64, the corpus reference target: before this
+// default a linux conversion built on linux compiled the WINDOWS runtime and died at start on kernel32.dll, and a
+// linux/arm64 runner asked the layout for windows/arm64, which it refuses.
+//
+// The properties are set in the converted projects and handed to every project they reference through
+// AdditionalProperties: the standard library's projects live under the runtime root, outside this output root, so
+// they never read this file, and a property only reaches them as a global one. MSBuild passes a project's global
+// properties on down its own references, so golib and every standard-library package build the same flavour. A
+// value given on the command line (-p:GoTargetOS=...) is a global property: it beats the default here, and the
+// AdditionalProperties then pass that value on. The arch is pinned with the OS, never left to the build host: an
+// unpinned arch was half of the windows/arm64 refusal.
+func recurseTargetPlatformLines(targetPlatform string) []string {
+	flavour := corpusFlavourOf(corpusLattice(), targetPlatform)
+	goos, goarch := goosOfTarget(flavour), archOfTarget(flavour)
+
+	if goos == "" || goarch == "" {
+		return nil
+	}
+
+	return []string{
+		"",
+		"  <!-- The platform this tree was converted for. The standard library compiles one per-GOOS and per-GOARCH",
+		"       folder of each platform-varying package, and an unset build takes windows/amd64; these defaults pick",
+		"       the flavour the conversion read, and the ProjectReference metadata hands it to the referenced runtime",
+		"       projects, which do not read this file. A -p:GoTargetOS / -p:GoTargetArch global still wins; change it",
+		"       only together with a re-conversion for that platform. -->",
+		"  <PropertyGroup Condition=\"'$(GoTargetOS)' == ''\">",
+		fmt.Sprintf("    <GoTargetOS>%s</GoTargetOS>", goos),
+		"  </PropertyGroup>",
+		"",
+		"  <PropertyGroup Condition=\"'$(GoTargetArch)' == ''\">",
+		fmt.Sprintf("    <GoTargetArch>%s</GoTargetArch>", goarch),
+		"  </PropertyGroup>",
+		"",
+		"  <ItemDefinitionGroup>",
+		"    <ProjectReference>",
+		"      <AdditionalProperties>GoTargetOS=$(GoTargetOS);GoTargetArch=$(GoTargetArch)</AdditionalProperties>",
+		"    </ProjectReference>",
+		"  </ItemDefinitionGroup>",
+	}
 }
 
 // writeRecurseBuildFile writes one generated build file, refusing to clobber a FOREIGN one. The
@@ -1069,9 +1255,10 @@ func (m *ModuleConverter) writeRecurseBuildFile(path string, lines []string) {
 
 // compileRuntimeIdentifierForTarget maps a conversion target (`os/arch`) to the RID whose go.* compile
 // asset matches the metadata the conversion read: the RID push-nuget.ps1 ships the corpus flavour serving the
-// target under (corpusFlavourOf). Each flavour has its own RID: win-x64, linux-x64, and linux-arm64, which
-// is a flavour of its own and not linux-x64's twin. darwin ships its one build under both Mac RIDs, so either
-// would compile identically; the target's arch picks the one that names it. A target outside the universe
+// target under (corpusFlavourOf). Each flavour has its own RID: win-x64, linux-x64, linux-arm64, osx-x64 and
+// osx-arm64. Until D6 of the darwin/arm64 flavour packs it, the osx-arm64 asset still carries the darwin/amd64
+// build (DESIGN-darwin-arm64-flavour.md section 3), and osx-arm64 is still the RID that names the target. A
+// target outside the universe
 // takes its GOOS's flavour (linux/riscv64 compiles against linux-x64); a GOOS no flavour serves returns "",
 // leaving the property unset.
 func compileRuntimeIdentifierForTarget(targetPlatform string) string {
@@ -1083,11 +1270,9 @@ func compileRuntimeIdentifierForTarget(targetPlatform string) string {
 	case "linux/arm64":
 		return "linux-arm64"
 	case "darwin/amd64":
-		if archOfTarget(targetPlatform) == "arm64" {
-			return "osx-arm64"
-		}
-
 		return "osx-x64"
+	case "darwin/arm64":
+		return "osx-arm64"
 	default:
 		return ""
 	}

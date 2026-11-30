@@ -14,6 +14,9 @@
 
 using go;
 using static go.@internal.strconv_package;
+using System.ComponentModel;
+using System.Diagnostics;
+using System.Runtime.CompilerServices;
 
 // For encountered type alias declarations, e.g., `type Table = map[string]int`,
 // go2cs code converter will generate a `global using` statement for the alias in
@@ -27,7 +30,6 @@ using static go.@internal.strconv_package;
 // when referenced.
 
 // <ExportedTypeAliases>
-[assembly: GoTypeAlias("Error", "ΔError")]
 // </ExportedTypeAliases>
 
 // As types are cast to interfaces in Go source code, the go2cs code converter
@@ -37,7 +39,7 @@ using static go.@internal.strconv_package;
 // this way is what keeps startup free of reflection.
 
 // <InterfaceImplementations>
-[assembly: GoImplement<ΔError, error>]
+[assembly: GoImplement<Error, error>]
 // </InterfaceImplementations>
 
 // <ImplicitConversions>
@@ -62,7 +64,7 @@ using static go.@internal.strconv_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("internal/strconv/atob.go", "atob.cs", "AAcUsqSklAAICJKClKqigpQ=")]
+[assembly: GoPositionMap("internal/strconv/atob.go", "atob.cs", "AAcUspSklAAICJKClKqigpQ=")]
 [assembly: GoPositionMap("internal/strconv/atoc.go", "atoc.cs", "AAc2ABQCgoK4gqamgoKClJSmgrjIgvyClKS4goKClJSCgpQ=")]
 [assembly: GoPositionMap("internal/strconv/atof.go", "atof.cs", "AA4ksoKCgoKUgqYACBDSgpSCgqSClIKCpKaClIK2gqamooKCpoKUlLSCyIKCgqa0gpSCgraCgoKUgoKCgpSklIKUggAHEIKCgpSClLSCpIKUgoKUlIKmpoKmgq4ADAKmgpSUtILIgoKCgoKCgoKUgoKCgoKCgqSCtoKUgoK2goKClIKCgoKCgpS2goKCgoKUlKS0gpSCpoKCAAcQgoKClIKUtIKkgpSCgoKClIKmgpSmgqaCpoK4lMKCpoKCgtyClJSCgriCgoKClJSClIKCgpSUgrjKgoKCpoK4gqaCgoKCyoKUlISSgpSEkoKClLjKAAEWAAwCgpSCgpSm7IKClJSUpJSq0oKUgoKUlOyCgpSUlKSUAAIQ8oKCAAcQgoKUgpSCgtyCgriCgoKCgoKCgriClIKCgoKmgoKClIKU2sKCpoKCpoKCpqaCgqaCgoLKgoLMkoKUgoKClKbCgqaCgqaCgqamgoKmgoKCyoKCzJKClIKCgpQAAjwAGwKCgpSmgoKClA==")]
 [assembly: GoPositionMap("internal/strconv/atofeisel.go", "atofeisel.cs", "ABYw+oKClJSCgriCgqamgoKCgpSClLiCgqaCuIKCgoLugpSCgpSmAA0WgoKUlIKCuIKCpqaCgoKClIKUuIKCpoK4goKCgu6ClIKClA==")]
@@ -74,11 +76,13 @@ using static go.@internal.strconv_package;
 [assembly: GoPositionMap("internal/strconv/ftoadbox.go", "ftoadbox.cs", "AAcyABICgoKUpoKUgoKCgpSCgoKClIKCgoKUgqjegoKCgpSCgoKClIKCgoKCgoLKgoKCgoKCpqqilIKCgoKUgoKCgpSCgoKClIKo3oKCgoKUgoKCgpSCgoKCgoKCyoKCgoKCgqaqooKCgqiSlIKUgqiSqJKClIKUqJKokoKCgpSCgoKUlKiSgoKokoKCrOKCgoKs4oKCgqzigoKCrOKCgoKokqiSqrQABRLCgoKowoKCqJKokqjCgoKUgqiygoKUgg==")]
 [assembly: GoPositionMap("internal/strconv/ftoafixed.go", "ftoafixed.cs", "AAoSAAQSABAagtyCggAWLoKClJQAESSUgpiiuAAKEtgACBCCgri4goKCgoLcgoKCgoLcgoKmAAgSgoKUgriCgpSCgg==")]
 [assembly: GoPositionMap("internal/strconv/itoa.go", "itoa.cs", "AAoYsoKClIKClIKssoKClIKCgpSCgoKUlIKokqqigoKClKqigoKUgoKUggAFFgAJAoK4goKC3JSCgoKCgoKmgqaCgriCgqaCuIKCpoKClIKmggAMLJKClK7CAAISAAsMgoKCpoKCgoKUgtyCyoKCgoKClIKCgoKClA==")]
-[assembly: GoPositionMap("internal/strconv/math.go", "math.cs", "ABEikoKo0oKCgqzygpQAAhDkAAIQ5KaCgpQAAkAAHQLcABhCAAgCAAsisoKCgqaCgoKUgIKCpICCgqSAgoKk")]
+[assembly: GoPositionMap("internal/strconv/math.go", "math.cs", "ABEikoKo0oKCgqzygpQAAxDkAAIQ5KaCgpQAAkAAHQLcABhCAAgCAAsisoKCgqaCgoKUgIKCpICCgqSAgoKk")]
 [assembly: GoPositionMap("internal/strconv/pow10tab.go", "pow10tab.cs", "AA8k")]
 // </GoSourcePositionMaps>
 
 namespace go.@internal;
+
+using static go.@internal.strconv_package;
 
 [GoPackage("strconv")]
 public static partial class strconv_package
@@ -95,7 +99,7 @@ public static partial class strconv_package
     internal partial struct leftCheat {}
     internal partial struct uint128 {}
     [GoValueClone("d")] public partial struct @decimal {}
-    public partial struct ΔError {}
+    public partial struct Error {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import
@@ -108,3 +112,35 @@ public static partial class strconv_package
     [GoInit] internal static void initᴛᴛimportꓸmathꓸbits() => builtin.initPackage(typeof(math.bits_package));
     // </ImportInitializers>
 }
+
+// A Go method is an extension method on its receiver type. The methods of one type are
+// in a class of their own beside the package class, so that a method and a package-level
+// type, constant or variable can share a name as they do in Go. Each class is declared
+// below with the type it holds the methods of; its blocks are in the converted sources,
+// in Go's declaration order.
+
+// <MethodHolders>
+[GoMethodHost(typeof(strconv_package.Error)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class strconvᴛError;
+[GoMethodHost(typeof(strconv_package.@decimal)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class strconvᴛdecimal;
+// </MethodHolders>
+
+// A Go method's body sits in its package class beside its type, named with a trailing U+2054 (`String⁔`),
+// which no Go identifier can spell. The Go-named extension method its holder declares is a one-line
+// forwarder to that body: every call, interface and method set reads the forwarder, and the runtime names
+// the body's frame as the Go method.
+// <MethodForwarders>
+partial class strconvᴛError {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static @string Error(this Error e) => strconv_package.Error⁔(e);
+}
+partial class strconvᴛdecimal {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static bool /*ok*/ set(this ref @decimal b, @string s) => strconv_package.set⁔(ref b, s);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static (uint64 b, bool overflow) floatBits(this ж<@decimal> Ꮡd, ж<floatInfo> Ꮡflt) => strconv_package.floatBits⁔(Ꮡd, Ꮡflt);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static @string String(this ref @decimal a) => strconv_package.String⁔(ref a);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static void Assign(this ж<@decimal> Ꮡa, uint64 v) => strconv_package.Assign⁔(Ꮡa, v);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static void Shift(this ж<@decimal> Ꮡa, nint k) => strconv_package.Shift⁔(Ꮡa, k);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static void Round(this ж<@decimal> Ꮡa, nint nd) => strconv_package.Round⁔(Ꮡa, nd);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static void RoundDown(this ж<@decimal> Ꮡa, nint nd) => strconv_package.RoundDown⁔(Ꮡa, nd);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static void RoundUp(this ref @decimal a, nint nd) => strconv_package.RoundUp⁔(ref a, nd);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static uint64 RoundedInteger(this ж<@decimal> Ꮡa) => strconv_package.RoundedInteger⁔(Ꮡa);
+}
+// </MethodForwarders>

@@ -64,7 +64,7 @@ partial struct Group {
 // UnknownUserIdError is returned by [LookupId] when a user cannot be found.
 partial struct UnknownUserIdError /*num:nint*/;
 
-public static @string Error(this UnknownUserIdError e) {
+internal static @string Error⁔(/*this*/ UnknownUserIdError e) {
     return "user: unknown userid "u8 + strconv.Itoa((nint)e);
 }
 
@@ -72,7 +72,7 @@ public static @string Error(this UnknownUserIdError e) {
 // a user cannot be found.
 partial struct UnknownUserError /*@string*/;
 
-public static @string Error(this UnknownUserError e) {
+internal static @string Error⁔(/*this*/ UnknownUserError e) {
     return "user: unknown user "u8 + ((@string)e);
 }
 
@@ -80,7 +80,7 @@ public static @string Error(this UnknownUserError e) {
 // a group cannot be found.
 partial struct UnknownGroupIdError /*@string*/;
 
-public static @string Error(this UnknownGroupIdError e) {
+internal static @string Error⁔(/*this*/ UnknownGroupIdError e) {
     return "group: unknown groupid "u8 + ((@string)e);
 }
 
@@ -88,7 +88,7 @@ public static @string Error(this UnknownGroupIdError e) {
 // a group cannot be found.
 partial struct UnknownGroupError /*@string*/;
 
-public static @string Error(this UnknownGroupError e) {
+internal static @string Error⁔(/*this*/ UnknownGroupError e) {
     return "group: unknown group "u8 + ((@string)e);
 }
 

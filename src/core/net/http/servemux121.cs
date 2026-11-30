@@ -43,12 +43,12 @@ partial struct serveMux121 {
 }
 
 partial struct muxEntry {
-    internal ΔHandler h;
+    internal Handler h;
     internal @string pattern;
 }
 
 // Formerly ServeMux.Handle.
-internal static void handle(this ж<serveMux121> Ꮡmux, @string pattern, ΔHandler handler) {
+internal static void handle⁔(/*this*/ ж<serveMux121> Ꮡmux, @string pattern, Handler handler) {
     GoFrame ᒐ = default;
     bool ᒐd1 = false;
     try {
@@ -72,7 +72,7 @@ internal static void handle(this ж<serveMux121> Ꮡmux, @string pattern, ΔHand
         }
         var e = new muxEntry(h: handler, pattern: pattern);
         mux.m[pattern] = e;
-        if (pattern[builtin.len(pattern) - 1] == '/') {
+        if (pattern[len(pattern) - 1] == '/') {
             mux.es = appendSorted(mux.es, e);
         }
 
@@ -85,9 +85,9 @@ internal static void handle(this ж<serveMux121> Ꮡmux, @string pattern, ΔHand
 }
 
 internal static slice<muxEntry> appendSorted(slice<muxEntry> es, muxEntry e) {
-    nint n = builtin.len(es);
+    nint n = len(es);
     var eʗ1 = e;
-    nint i = sort.Search(n, (nint iΔ1) => builtin.len(es[iΔ1].pattern) < builtin.len(eʗ1.pattern));
+    nint i = sort.Search(n, [GoFunc("appendSorted.func1")] (nint iΔ1) => len(es[iΔ1].pattern) < len(eʗ1.pattern));
     if (i == n) {
         return append(es, e);
     }
@@ -99,15 +99,15 @@ internal static slice<muxEntry> appendSorted(slice<muxEntry> es, muxEntry e) {
 }
 
 // Formerly ServeMux.HandleFunc.
-internal static void handleFunc(this ж<serveMux121> Ꮡmux, @string pattern, Action<ResponseWriter, ж<Request>> handler) {
+internal static void handleFunc⁔(/*this*/ ж<serveMux121> Ꮡmux, @string pattern, Action<ResponseWriter, ж<Request>> handler) {
     if (handler == nil) {
         throw panic("http: nil handler");
     }
-    Ꮡmux.handle(pattern, new HandlerFuncᴠΔHandler(NilSafeDelegateConversion<HandlerFunc, Action<ResponseWriter, ж<Request>>>(handler)));
+    Ꮡmux.handle(pattern, new HandlerFuncᴠHandler(builtin.NilSafeDelegateConversion<HandlerFunc, Action<ResponseWriter, ж<Request>>>(handler)));
 }
 
 // Formerly ServeMux.Handler.
-internal static (ΔHandler h, @string pattern) findHandler(this ж<serveMux121> Ꮡmux, ж<Request> Ꮡr) {
+internal static (Handler h, @string pattern) findHandler⁔(/*this*/ ж<serveMux121> Ꮡmux, ж<Request> Ꮡr) {
     @string pattern = default;
     ref var r = ref Ꮡr.DerefOrNull();
 
@@ -147,8 +147,8 @@ internal static (ΔHandler h, @string pattern) findHandler(this ж<serveMux121> 
 
 // handler is the main implementation of findHandler.
 // The path is known to be in canonical form, except for CONNECT methods.
-internal static (ΔHandler h, @string pattern) handler(this ж<serveMux121> Ꮡmux, @string host, @string path) {
-    ΔHandler h = default;
+internal static (Handler h, @string pattern) handler⁔(/*this*/ ж<serveMux121> Ꮡmux, @string host, @string path) {
+    Handler h = default;
     @string pattern = default;
     GoFrame ᒐ = default;
     try {
@@ -175,7 +175,7 @@ internal static (ΔHandler h, @string pattern) handler(this ж<serveMux121> Ꮡm
 
 // Find a handler on a handler map given a path string.
 // Most-specific (longest) pattern wins.
-internal static (ΔHandler h, @string pattern) match(this ref serveMux121 mux, @string path) {
+internal static (Handler h, @string pattern) match⁔(/*this*/ ref serveMux121 mux, @string path) {
     // Check for exact match first.
     var (v, ok) = mux.m[path, ꟷ];
     if (ok) {
@@ -196,7 +196,7 @@ internal static (ΔHandler h, @string pattern) match(this ref serveMux121 mux, @
 // This occurs when a handler for path + "/" was already registered, but
 // not for path itself. If the path needs appending to, it creates a new
 // URL, setting the path to u.Path + "/" and returning true to indicate so.
-internal static (ж<url.URL>, bool) redirectToPathSlash(this ж<serveMux121> Ꮡmux, @string host, @string path, ж<url.URL> Ꮡu) {
+internal static (ж<url.URL>, bool) redirectToPathSlash⁔(/*this*/ ж<serveMux121> Ꮡmux, @string host, @string path, ж<url.URL> Ꮡu) {
     ref var mux = ref Ꮡmux.DerefOrNull();
     ref var u = ref Ꮡu.DerefOrNull();
 
@@ -214,7 +214,7 @@ internal static (ж<url.URL>, bool) redirectToPathSlash(this ж<serveMux121> Ꮡ
 // shouldRedirectRLocked reports whether the given path and host should be redirected to
 // path+"/". This should happen if a handler is registered for path+"/" but
 // not path -- see comments at ServeMux.
-internal static bool shouldRedirectRLocked(this ref serveMux121 mux, @string host, @string path) {
+internal static bool shouldRedirectRLocked⁔(/*this*/ ref serveMux121 mux, @string host, @string path) {
     var p = slice<@string>([path, host + path]);
 
     foreach (var (_, c) in range(p)) {
@@ -223,7 +223,7 @@ internal static bool shouldRedirectRLocked(this ref serveMux121 mux, @string hos
         }
     }
 
-    nint n = builtin.len(path);
+    nint n = len(path);
     if (n == 0) {
         return false;
     }

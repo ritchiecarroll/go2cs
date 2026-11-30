@@ -32,7 +32,7 @@ namespace go;
 /// </para>
 /// </remarks>
 [DebuggerNonUserCode]
-public class GoexitException : Exception
+[EditorBrowsable(EditorBrowsableState.Never)] public class GoexitException : Exception
 {
     public GoexitException() : this(fromMain: false)
     {
@@ -77,4 +77,7 @@ public class GoexitException : Exception
     public static void MarkGoroutineExiting() => t_started = true;
 
     internal static void ResetThread() => t_started = false;
+
+    // M:N: exchanges this thread's mark with a goroutine's saved one (Goroutine.Mount / Unmount).
+    internal static void SwapMounted(ref bool saved) => (saved, t_started) = (t_started, saved);
 }

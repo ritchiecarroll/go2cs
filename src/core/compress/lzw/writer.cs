@@ -60,7 +60,7 @@ partial struct Writer {
 }
 
 // writeLSB writes the code c for "Least Significant Bits first" data.
-internal static error writeLSB(this ref Writer w, uint32 c) {
+internal static error writeLSB⁔(/*this*/ ref Writer w, uint32 c) {
     w.bits |= (uint32)(c.Lsh(w.nBits));
     w.nBits += w.width;
     while (w.nBits >= 8) {
@@ -74,7 +74,7 @@ internal static error writeLSB(this ref Writer w, uint32 c) {
 }
 
 // writeMSB writes the code c for "Most Significant Bits first" data.
-internal static error writeMSB(this ref Writer w, uint32 c) {
+internal static error writeMSB⁔(/*this*/ ref Writer w, uint32 c) {
     w.bits |= (uint32)(c.Lsh((32 - w.width - w.nBits)));
     w.nBits += w.width;
     while (w.nBits >= 8) {
@@ -94,7 +94,7 @@ internal static error errOutOfCodes = errors.New("lzw: out of codes");
 // incHi increments e.hi and checks for both overflow and running out of
 // unused codes. In the latter case, incHi sends a clear code, resets the
 // writer state and returns errOutOfCodes.
-internal static error incHi(this ж<Writer> Ꮡw) {
+internal static error incHi⁔(/*this*/ ж<Writer> Ꮡw) {
     ref var w = ref Ꮡw.DerefOrNull();
 
     w.hi++;
@@ -123,7 +123,7 @@ internal static ref readonly @string lzwInputByteTooLargeForˢ => ref lzwInputBy
 private static readonly @string lzwInputByteTooLargeForˢᵇ = "lzw: input byte too large for the litWidth"u8;
 
 // Write writes a compressed representation of p to w's underlying writer.
-public static (nint n, error err) Write(this ж<Writer> Ꮡw, slice<byte> p) {
+internal static (nint n, error err) Write⁔(/*this*/ ж<Writer> Ꮡw, slice<byte> p) {
     nint n = default;
     ref var w = ref Ꮡw.DerefOrNull();
 
@@ -206,7 +206,7 @@ break_loop:;
 
 // Close closes the [Writer], flushing any pending output. It does not close
 // w's underlying writer.
-public static error Close(this ж<Writer> Ꮡw) {
+internal static error Close⁔(/*this*/ ж<Writer> Ꮡw) {
     ref var w = ref Ꮡw.DerefOrNull();
 
     if (w.err != nil) {
@@ -257,8 +257,8 @@ public static error Close(this ж<Writer> Ꮡw) {
 
 // Reset clears the [Writer]'s state and allows it to be reused again
 // as a new [Writer].
-public static void Reset(this ref Writer w, io.Writer dst, Order order, nint litWidth) {
-    w = new Writer();
+internal static void Reset⁔(/*this*/ ref Writer w, io.Writer dst, Order order, nint litWidth) {
+    w.AssignFrom(new Writer());
     w.init(dst, order, litWidth);
 }
 
@@ -281,14 +281,14 @@ internal static ж<Writer> newWriter(io.Writer dst, Order order, nint litWidth) 
     return w;
 }
 
-internal static void init(this ref Writer w, io.Writer dst, Order order, nint litWidth) {
+internal static void init⁔(/*this*/ ref Writer w, io.Writer dst, Order order, nint litWidth) {
     switch (order) {
     case var ᴛ when ᴛ == LSB: {
-        w.write = ((Func<ж<Writer>, uint32, error>)(writeLSB));
+        w.write = ((Func<ж<Writer>, uint32, error>)(lzwᴛWriter.writeLSB));
         break;
     }
     case var ᴛ when ᴛ == MSB: {
-        w.write = ((Func<ж<Writer>, uint32, error>)(writeMSB));
+        w.write = ((Func<ж<Writer>, uint32, error>)(lzwᴛWriter.writeMSB));
         break;
     }
     default: {

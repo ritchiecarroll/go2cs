@@ -53,7 +53,7 @@ func caseBodyHasSwitchBreak(body []ast.Stmt) bool {
 // statements) — one after which control cannot fall through. Used to decide whether a switch case can
 // fall OUT of the switch: a non-terminating (and non-`fallthrough`) case means the switch is NOT terminal,
 // so no unreachable trailing `return default;` may follow it (see visitSwitchStmt). CONSERVATIVE by
-// design — it returns false for any form it does not fully analyze (`for`/`switch`/`select`), which only
+// design — it returns false for any form it does not fully analyze (`for`/`switch`), which only
 // forgoes the trailing return (leaving the rarer CS0161), NEVER a false "terminal" that would make the
 // trailing return reachable and silently return the zero value. `fallthrough` is NOT terminating here
 // (tracked separately as a case that continues into the next clause); a lone `break`/`continue` is not.
@@ -70,6 +70,22 @@ func isTerminatingStmt(stmt ast.Stmt, info *types.Info) bool {
 	case *ast.IfStmt:
 		// Terminating only with an `else` where BOTH branches terminate.
 		return s.Else != nil && isTerminatingStmt(s.Body, info) && isTerminatingStmt(s.Else, info)
+	case *ast.SelectStmt:
+		// Go's spec: a select is terminating when no `break` refers to it and every clause's list, the default's
+		// included, terminates. go-sqlite3's SQLiteStmt.exec returns through a blocking select one of whose clauses
+		// ends in a nested select with a default, every branch returning; without this arm the outer select's
+		// trailing `return default;` was withheld and the function failed CS0161 (COORD's ruling of
+		// 2026-11-29T05:01:51Z, the compile seat). Conservative as the rest: a LABELED break anywhere in a clause
+		// (which could name this select from inside a nested loop) disqualifies it.
+		for _, clause := range s.Body.List {
+			commClause, ok := clause.(*ast.CommClause)
+
+			if !ok || caseBodyHasSwitchBreak(commClause.Body) || bodyHasLabeledBreak(commClause.Body) || !isTerminatingStmtList(commClause.Body, info) {
+				return false
+			}
+		}
+
+		return true
 	case *ast.ExprStmt:
 		// A call to the built-in `panic` is terminating. A declaration SHADOWING `panic` makes the
 		// call an ordinary one that returns normally (see identIsUniverseBuiltin), so it is not.
@@ -83,6 +99,33 @@ func isTerminatingStmt(stmt ast.Stmt, info *types.Info) bool {
 	}
 
 	return false
+}
+
+// bodyHasLabeledBreak reports whether a statement list holds a labeled `break` anywhere outside a function literal.
+func bodyHasLabeledBreak(body []ast.Stmt) bool {
+	found := false
+
+	for _, stmt := range body {
+		ast.Inspect(stmt, func(n ast.Node) bool {
+			if found {
+				return false
+			}
+
+			switch node := n.(type) {
+			case *ast.FuncLit:
+				return false
+			case *ast.BranchStmt:
+				if node.Tok == token.BREAK && node.Label != nil {
+					found = true
+					return false
+				}
+			}
+
+			return true
+		})
+	}
+
+	return found
 }
 
 // isTerminatingStmtList reports whether a statement list terminates — its final non-empty statement is a
@@ -104,7 +147,7 @@ func isTerminatingStmtList(list []ast.Stmt, info *types.Info) bool {
 // exits only the innermost construct), so the label must be DECLARED after the switch
 // (regexp/syntax parse.go's BigSwitch, CS0159 x11). Switches take no continue label.
 func (v *Visitor) visitSwitchStmt(switchStmt *ast.SwitchStmt, target LabeledStmtContext) {
-	v.visitSwitchStmtCore(switchStmt)
+	v.visitSwitchStmtCore(switchStmt, target.label)
 
 	if len(target.label) > 0 {
 		v.outputBuilder.WriteString(v.newline)
@@ -112,7 +155,8 @@ func (v *Visitor) visitSwitchStmt(switchStmt *ast.SwitchStmt, target LabeledStmt
 	}
 }
 
-func (v *Visitor) visitSwitchStmtCore(switchStmt *ast.SwitchStmt) {
+// label names the switch's own label, if any, for the terminating-statement test.
+func (v *Visitor) visitSwitchStmtCore(switchStmt *ast.SwitchStmt, label string) {
 	v.noteClauseSpans(switchStmt.Body)
 	defer v.trimTrailingLineBreak()
 
@@ -348,6 +392,13 @@ func (v *Visitor) visitSwitchStmtCore(switchStmt *ast.SwitchStmt) {
 		v.visitStmt(switchStmt.Init, []StmtContext{})
 	}
 
+	// Go evaluates the tag once, before the cases, reading its operands after the calls in it
+	// (operandOrder.go), so its prelude goes before the switch.
+	if tag != nil {
+		endOperandOrder := v.beginOperandOrderPrelude(tag)
+		defer endOperandOrder()
+	}
+
 	v.outputBuilder.WriteString(v.newline)
 
 	if hasFallthroughs || (!allConst && tag != nil) {
@@ -390,6 +441,21 @@ func (v *Visitor) visitSwitchStmtCore(switchStmt *ast.SwitchStmt) {
 
 			if v.patternSwitchDepth > 1 {
 				exprVarName = fmt.Sprintf("%s%d", TempVarMarker, v.patternSwitchDepth)
+			}
+		}
+
+		// A tag that is ONE plain identifier is read the way Go wrote it (switchTagInPlace, switchTagTempPrefix):
+		// in place when nothing can change it between the first and the last label test, otherwise through a
+		// temp named after it (`var osᴛ1 = os;`). The "expr" name above stays taken, so later temps keep their
+		// numbers.
+		tagInPlace := false
+
+		if tag != nil && (!patternSwitch || stringTag) {
+			if v.switchTagInPlace(tag, caseClauses, hasFallthroughs) {
+				exprVarName = v.convExpr(tag, v.switchTagExprContexts(tag))
+				tagInPlace = true
+			} else if prefix := switchTagTempPrefix(tag, v.info); prefix != "" {
+				exprVarName = v.getTempVarName(prefix)
 			}
 		}
 
@@ -480,6 +546,20 @@ func (v *Visitor) visitSwitchStmtCore(switchStmt *ast.SwitchStmt) {
 			for li, expr := range cc.List {
 				needAreEqualClose := false
 
+				// A named struct tag and an unnamed struct value, or the reverse, compare as `==` does
+				// (namedUnnamedStructComparison): the unnamed one is cast to the named type.
+				tagOperand, labelCast := exprVarName, ""
+
+				if tag != nil && !usePattenMatch && !tagNeedsAreEqual {
+					if namedName, tagIsUnnamed, ok := v.namedUnnamedStructCase(tag, expr); ok {
+						if tagIsUnnamed {
+							tagOperand = "(" + namedName + ")" + exprVarName
+						} else {
+							labelCast = namedName
+						}
+					}
+				}
+
 				if li == 0 {
 					if tag != nil {
 						if usePattenMatch {
@@ -489,7 +569,7 @@ func (v *Visitor) visitSwitchStmtCore(switchStmt *ast.SwitchStmt) {
 							cond.WriteString(fmt.Sprintf("AreEqual(%s, ", exprVarName))
 							needAreEqualClose = true
 						} else {
-							cond.WriteString(exprVarName)
+							cond.WriteString(tagOperand)
 							cond.WriteString(" == ")
 						}
 					}
@@ -504,7 +584,7 @@ func (v *Visitor) visitSwitchStmtCore(switchStmt *ast.SwitchStmt) {
 								cond.WriteString(fmt.Sprintf("AreEqual(%s, ", exprVarName))
 								needAreEqualClose = true
 							} else {
-								cond.WriteString(exprVarName)
+								cond.WriteString(tagOperand)
 								cond.WriteString(" == ")
 							}
 						}
@@ -521,6 +601,10 @@ func (v *Visitor) visitSwitchStmtCore(switchStmt *ast.SwitchStmt) {
 				}
 
 				labelExpr := v.convExpr(expr, []ExprContext{context})
+
+				if labelCast != "" {
+					labelExpr = v.structCastOf(labelCast, expr, labelExpr)
+				}
 
 				// A CONSTANT label under a named-wrapper tag renders from its underlying-typed
 				// parts (a bare `0x01`), so the `==` is ambiguous between the wrapper's operator
@@ -555,7 +639,7 @@ func (v *Visitor) visitSwitchStmtCore(switchStmt *ast.SwitchStmt) {
 		}
 
 		if patternSwitch {
-			if stringTag {
+			if stringTag && !tagInPlace {
 				v.writeSwitchTagTemp(tag, exprVarName)
 			}
 
@@ -569,7 +653,7 @@ func (v *Visitor) visitSwitchStmtCore(switchStmt *ast.SwitchStmt) {
 			return
 		}
 
-		if tag != nil {
+		if tag != nil && !tagInPlace {
 			v.writeSwitchTagTemp(tag, exprVarName)
 		}
 
@@ -685,11 +769,10 @@ func (v *Visitor) visitSwitchStmtCore(switchStmt *ast.SwitchStmt) {
 
 					v.outputBuilder.WriteString(fmt.Sprintf("if (fallthrough || !%s) { /* default: */", guardVarName))
 
-					// A trailing default emitted in the guarded form leaves C# unable to prove the switch
-					// is exhaustive (see guardedTerminalDefault above).
-					if !nonTrailing {
-						guardedTerminalDefault = true
-					}
+					// A default emitted in the guarded form leaves C# unable to prove the switch is
+					// exhaustive (see guardedTerminalDefault above). A non-trailing one is followed by case
+					// `if`s with no final `else`, so C# cannot prove it either.
+					guardedTerminalDefault = true
 				} else if nonTrailing {
 					// A leading/middle default runs only when NO case matches (anyMatch is precomputed
 					// above). This covers the clause that falls OUT into the next case (ascii85) and
@@ -699,6 +782,7 @@ func (v *Visitor) visitSwitchStmtCore(switchStmt *ast.SwitchStmt) {
 					// `else` (a plain block followed by `else if` is CS8641, which is why the reorder
 					// above exists at all).
 					v.outputBuilder.WriteString(fmt.Sprintf("if (!%s) { /* default: */", anyMatchVarName))
+					guardedTerminalDefault = true
 				} else if hasFallthroughs {
 					// A TRAILING default in a switch WITH fallthroughs must be guarded on !match. The
 					// else-if chain is broken by the fallthrough-TARGET if-blocks (a case rendered
@@ -838,7 +922,11 @@ func (v *Visitor) visitSwitchStmtCore(switchStmt *ast.SwitchStmt) {
 		// reachable Go code (the switch always returns/exits), so nothing else can run after it. Skip in
 		// namedReturnDefer mode: there the body sits inside a `void` `func((defer, recover) => …)` wrapper,
 		// so a value `return default;` is CS8030 — and the void wrapper needs no trailing return anyway.
-		if guardedTerminalDefault && allCasesTerminal && !v.namedReturnDeferMode && v.currentReturnSignature != nil && v.currentReturnSignature.Results().Len() > 0 {
+		//
+		// allCasesTerminal is conservative (a case ending in a `for` with no condition reads as falling out), so
+		// the Go specification's own rule is asked too (isGoSpecTerminating, with the switch's label so a
+		// `break Label` counts): a terminating switch can be followed by no reachable Go code either.
+		if guardedTerminalDefault && (allCasesTerminal || isGoSpecTerminating(switchStmt, label)) && !v.namedReturnDeferMode && v.currentReturnSignature != nil && v.currentReturnSignature.Results().Len() > 0 {
 			v.writeOutputLn("return default;")
 		}
 	} else if allConst && tag != nil {
@@ -994,6 +1082,151 @@ func (v *Visitor) visitSwitchStmtCore(switchStmt *ast.SwitchStmt) {
 		v.indentLevel--
 		v.writeOutputLn("}")
 	}
+}
+
+// switchTagTempPrefix returns the temp-name prefix for a switch tag that is one plain identifier: its C# name with
+// any `@` escape stripped (`os`, `string`, `ΔLock`), so the temp reads as the value it holds (`osᴛ1`). Any other
+// tag returns "" and keeps the `exprᴛN` temp: a selector, call or index named after one segment would hide what was
+// read.
+func switchTagTempPrefix(tag ast.Expr, info *types.Info) string {
+	ident, ok := ast.Unparen(tag).(*ast.Ident)
+
+	if !ok || ident.Name == "_" {
+		return ""
+	}
+
+	switch info.ObjectOf(ident).(type) {
+	case *types.Var, *types.Const:
+		return strings.TrimPrefix(getSanitizedIdentifier(ident.Name), "@")
+	}
+
+	return ""
+}
+
+// switchTagInPlace reports whether a switch tag can be read in every label test instead of through a temp. Go
+// evaluates the tag once; reading the variable again in each test is the same value when nothing can write it
+// between the first test and the last:
+//   - the tag is a local variable or parameter of the function being converted (not a package variable or a field);
+//   - its address is never taken, directly or by a pointer-method call, so no pointer reaches it;
+//   - no func literal reads or writes it, so no closure or goroutine reaches it;
+//   - no case label calls a function (a type conversion is not a call) or receives from a channel;
+//   - in a switch with fallthrough, no clause body assigns it.
+//
+// A pattern switch tests its labels before any body runs. A fallthrough switch is a chain of standalone ifs, so a
+// later label is tested after an earlier body has run, and a body that writes the tag would change a comparison Go
+// made against the original value; such a switch keeps the temp.
+func (v *Visitor) switchTagInPlace(tag ast.Expr, caseClauses []*ast.CaseClause, hasFallthroughs bool) bool {
+	ident, ok := ast.Unparen(tag).(*ast.Ident)
+
+	if !ok || v.currentFuncDecl == nil || v.currentFuncDecl.Body == nil {
+		return false
+	}
+
+	local, ok := v.info.ObjectOf(ident).(*types.Var)
+
+	if !ok || local.IsField() || local.Pkg() == nil || local.Parent() == nil || local.Parent() == local.Pkg().Scope() {
+		return false
+	}
+
+	if v.objectAddressTaken(local, v.currentFuncDecl, false) || v.funcLiteralReaches(local, v.currentFuncDecl.Body) {
+		return false
+	}
+
+	for _, clause := range caseClauses {
+		for _, label := range clause.List {
+			if v.exprCallsOrReceives(label) {
+				return false
+			}
+		}
+
+		if hasFallthroughs && v.stmtsAssign(local, clause.Body) {
+			return false
+		}
+	}
+
+	return true
+}
+
+// stmtsAssign reports whether any statement in stmts, at any depth, assigns local: an assignment, an increment or
+// decrement, or a range clause that assigns its key or value.
+func (v *Visitor) stmtsAssign(local *types.Var, stmts []ast.Stmt) bool {
+	assigned := false
+
+	isLocal := func(expr ast.Expr) bool {
+		ident, ok := ast.Unparen(expr).(*ast.Ident)
+		return ok && v.info.ObjectOf(ident) == local
+	}
+
+	for _, stmt := range stmts {
+		ast.Inspect(stmt, func(node ast.Node) bool {
+			switch x := node.(type) {
+			case *ast.AssignStmt:
+				assigned = assigned || slices.ContainsFunc(x.Lhs, isLocal)
+			case *ast.IncDecStmt:
+				assigned = assigned || isLocal(x.X)
+			case *ast.RangeStmt:
+				assigned = assigned || x.Tok == token.ASSIGN && (isLocal(x.Key) || x.Value != nil && isLocal(x.Value))
+			}
+
+			return !assigned
+		})
+	}
+
+	return assigned
+}
+
+// funcLiteralReaches reports whether any func literal in body that does not itself declare local refers to it.
+func (v *Visitor) funcLiteralReaches(local *types.Var, body ast.Node) bool {
+	reached := false
+
+	ast.Inspect(body, func(node ast.Node) bool {
+		if reached {
+			return false
+		}
+
+		funcLit, ok := node.(*ast.FuncLit)
+
+		if !ok || (funcLit.Pos() <= local.Pos() && local.Pos() < funcLit.End()) {
+			return true
+		}
+
+		ast.Inspect(funcLit.Body, func(inner ast.Node) bool {
+			if ident, ok := inner.(*ast.Ident); ok && v.info.ObjectOf(ident) == local {
+				reached = true
+			}
+
+			return !reached
+		})
+
+		return !reached
+	})
+
+	return reached
+}
+
+// exprCallsOrReceives reports whether expr contains a function call (a type conversion is not one), a receive, or a
+// func literal.
+func (v *Visitor) exprCallsOrReceives(expr ast.Expr) bool {
+	found := false
+
+	ast.Inspect(expr, func(node ast.Node) bool {
+		switch x := node.(type) {
+		case *ast.CallExpr:
+			if tv, ok := v.info.Types[x.Fun]; !ok || !tv.IsType() {
+				found = true
+			}
+		case *ast.UnaryExpr:
+			if x.Op == token.ARROW {
+				found = true
+			}
+		case *ast.FuncLit:
+			found = true
+		}
+
+		return !found
+	})
+
+	return found
 }
 
 // writeSwitchTagTemp declares the temp a switch evaluates its tag into once (`var exprᴛ1 = tag;`).

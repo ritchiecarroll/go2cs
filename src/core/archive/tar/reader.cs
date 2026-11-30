@@ -51,7 +51,7 @@ public static ж<Reader> NewReader(io.Reader r) {
 // A future version of Go may introduce this behavior by default.
 // Programs that want to accept non-local names can ignore
 // the [ErrInsecurePath] error and use the returned header.
-public static (ж<Header>, error) Next(this ж<Reader> Ꮡtr) {
+internal static (ж<Header>, error) Next⁔(/*this*/ ж<Reader> Ꮡtr) {
     ref var tr = ref Ꮡtr.DerefOrNull();
 
     if (tr.err != nil) {
@@ -68,7 +68,7 @@ public static (ж<Header>, error) Next(this ж<Reader> Ꮡtr) {
     return (hdr, err);
 }
 
-internal static (ж<Header>, error) next(this ж<Reader> Ꮡtr) {
+internal static (ж<Header>, error) next⁔(/*this*/ ж<Reader> Ꮡtr) {
     ref var tr = ref Ꮡtr.DerefOrNull();
 
     map<@string, @string> paxHdrs = default;
@@ -84,7 +84,8 @@ internal static (ж<Header>, error) next(this ж<Reader> Ꮡtr) {
     for (;;) {
         // Discard the remainder of the file and any padding.
         {
-            var errΔ1 = discard(tr.r, tr.curr.physicalRemaining()); if (errΔ1 != nil) {
+            var evalᴛ1 = tr.curr.physicalRemaining();
+            var errΔ1 = discard(tr.r, evalᴛ1); if (errΔ1 != nil) {
                 return (default, errΔ1);
             }
         }
@@ -191,7 +192,7 @@ internal static (ж<Header>, error) next(this ж<Reader> Ꮡtr) {
 // handleRegularFile sets up the current file reader and padding such that it
 // can only read the following logical data section. It will properly handle
 // special headers that contain no data section.
-internal static error handleRegularFile(this ref Reader tr, ж<Header> Ꮡhdr) {
+internal static error handleRegularFile⁔(/*this*/ ref Reader tr, ж<Header> Ꮡhdr) {
     ref var hdr = ref Ꮡhdr.DerefOrNull();
 
     ref var nb = ref heap<int64>(hdr.Size, out var Ꮡnb);
@@ -209,7 +210,7 @@ internal static error handleRegularFile(this ref Reader tr, ж<Header> Ꮡhdr) {
 
 // handleSparseFile checks if the current file is a sparse format of any type
 // and sets the curr reader appropriately.
-internal static error handleSparseFile(this ref Reader tr, ж<Header> Ꮡhdr, ж<block> rawHdr) {
+internal static error handleSparseFile⁔(/*this*/ ref Reader tr, ж<Header> Ꮡhdr, ж<block> rawHdr) {
     ref var hdr = ref Ꮡhdr.DerefOrNull();
 
     sparseDatas spd = default;
@@ -236,7 +237,7 @@ internal static error handleSparseFile(this ref Reader tr, ж<Header> Ꮡhdr, ж
 // If they are found, then this function reads the sparse map and returns it.
 // This assumes that 0.0 headers have already been converted to 0.1 headers
 // by the PAX header parsing logic.
-internal static (sparseDatas, error) readGNUSparsePAXHeaders(this ref Reader tr, ж<Header> Ꮡhdr) {
+internal static (sparseDatas, error) readGNUSparsePAXHeaders⁔(/*this*/ ref Reader tr, ж<Header> Ꮡhdr) {
     ref var hdr = ref Ꮡhdr.DerefOrNull();
 
     // Identify the version of GNU headers.
@@ -296,47 +297,46 @@ internal static error /*err*/ mergePAX(ref Header hdr, map<@string, @string> pax
             continue; // Keep the original USTAR value
         }
         int64 id64 = default;
-        var exprᴛ1 = k;
         switch (ᐧ) {
-        case {} when exprᴛ1 == paxPath: {
+        case {} when k == paxPath: {
             hdr.Name = v;
             break;
         }
-        case {} when exprᴛ1 == paxLinkpath: {
+        case {} when k == paxLinkpath: {
             hdr.Linkname = v;
             break;
         }
-        case {} when exprᴛ1 == paxUname: {
+        case {} when k == paxUname: {
             hdr.Uname = v;
             break;
         }
-        case {} when exprᴛ1 == paxGname: {
+        case {} when k == paxGname: {
             hdr.Gname = v;
             break;
         }
-        case {} when exprᴛ1 == paxUid: {
+        case {} when k == paxUid: {
             (id64, err) = strconv.ParseInt(v, 10, 64);
             hdr.Uid = (nint)id64; // Integer overflow possible
             break;
         }
-        case {} when exprᴛ1 == paxGid: {
+        case {} when k == paxGid: {
             (id64, err) = strconv.ParseInt(v, 10, 64);
             hdr.Gid = (nint)id64; // Integer overflow possible
             break;
         }
-        case {} when exprᴛ1 == paxAtime: {
+        case {} when k == paxAtime: {
             (hdr.AccessTime, err) = parsePAXTime(v);
             break;
         }
-        case {} when exprᴛ1 == paxMtime: {
+        case {} when k == paxMtime: {
             (hdr.ModTime, err) = parsePAXTime(v);
             break;
         }
-        case {} when exprᴛ1 == paxCtime: {
+        case {} when k == paxCtime: {
             (hdr.ChangeTime, err) = parsePAXTime(v);
             break;
         }
-        case {} when exprᴛ1 == paxSize: {
+        case {} when k == paxSize: {
             (hdr.Size, err) = strconv.ParseInt(v, 10, 64);
             break;
         }
@@ -381,9 +381,8 @@ internal static (map<@string, @string>, error) parsePAX(io.Reader r) {
         }
         sbuf = residual;
 
-        var exprᴛ1 = key;
         switch (ᐧ) {
-        case {} when exprᴛ1 == paxGNUSparseOffset || exprᴛ1 == paxGNUSparseNumBytes: {
+        case {} when key == paxGNUSparseOffset || key == paxGNUSparseNumBytes: {
             // Validate sparse header order and value.
             if ((len(sparseMap) % 2 == 0 && key != paxGNUSparseOffset) || (len(sparseMap) % 2 == 1 && key != paxGNUSparseNumBytes) || strings.Contains(value, ",")) {
                 return (default, ErrHeader);
@@ -410,7 +409,7 @@ internal static (map<@string, @string>, error) parsePAX(io.Reader r) {
 //   - Exactly 0 bytes are read and EOF is hit.
 //   - Exactly 1 block of zeros is read and EOF is hit.
 //   - At least 2 blocks of zeros are read.
-internal static (ж<Header>, ж<block>, error) readHeader(this ж<Reader> Ꮡtr) {
+internal static (ж<Header>, ж<block>, error) readHeader⁔(/*this*/ ж<Reader> Ꮡtr) {
     ref var tr = ref Ꮡtr.DerefOrNull();
 
     // Two blocks of zero bytes marks the end of the archive.
@@ -466,11 +465,11 @@ internal static (ж<Header>, ж<block>, error) readHeader(this ж<Reader> Ꮡtr)
 
             // For Format detection, check if block is properly formatted since
             // the parser is more liberal than what USTAR actually permits.
-            var notASCII = (rune r) => r >= 0x80;
+            var notASCII = [GoFunc("(*Reader).readHeader.func1")] (rune r) => r >= 0x80;
             if (bytes.IndexFunc(tr.blk[..], notASCII) >= 0) {
                 hdr.Format = FormatUnknown; // Non-ASCII characters in block.
             }
-            bool nul(slice<byte> b) => (nint)b[len(b) - 1] == 0;
+            [GoFunc("(*Reader).readHeader.func2")] bool nul(slice<byte> b) => (nint)b[len(b) - 1] == 0;
             if (!(nul(v7.size()) && nul(v7.mode()) && nul(v7.uid()) && nul(v7.gid()) && nul(v7.modTime()) && nul(ustarΔ3.devMajor()) && nul(ustarΔ3.devMinor()))) {
                 hdr.Format = FormatUnknown; // Numeric fields must end in NUL
             }
@@ -544,7 +543,7 @@ internal static (ж<Header>, ж<block>, error) readHeader(this ж<Reader> Ꮡtr)
 // The Header.Size does not reflect the size of any extended headers used.
 // Thus, this function will read from the raw io.Reader to fetch extra headers.
 // This method mutates blk in the process.
-internal static (sparseDatas, error) readOldGNUSparseMap(this ref Reader tr, ж<Header> Ꮡhdr, ж<block> Ꮡblk) {
+internal static (sparseDatas, error) readOldGNUSparseMap⁔(/*this*/ ref Reader tr, ж<Header> Ꮡhdr, ж<block> Ꮡblk) {
     ref var hdr = ref Ꮡhdr.DerefOrNull();
     ref var blk = ref Ꮡblk.DerefOrNull();
 
@@ -615,7 +614,7 @@ internal static (sparseDatas, error) readGNUSparseMap1x0(io.Reader r) {
     // feedTokens copies data in blocks from r into buf until there are
     // at least cnt newlines in buf. It will not read more blocks than needed.
     var blkʗ1 = blk;
-    error feedTokens(int64 n) {
+    [GoFunc("readGNUSparseMap1x0.func1")] error feedTokens(int64 n) {
         while (cntNewline < n) {
             totalSize += len(blkʗ1);
             if (totalSize > maxSpecialFileSize) {
@@ -636,7 +635,7 @@ internal static (sparseDatas, error) readGNUSparseMap1x0(io.Reader r) {
 
     // nextToken gets the next token delimited by a newline. This assumes that
     // at least one newline exists in the buffer.
-    @string nextToken() {
+    [GoFunc("readGNUSparseMap1x0.func2")] @string nextToken() {
         cntNewline--;
         var (tok, _) = buf.ReadString((byte)'\n');
         return strings.TrimRight(tok, "\n");
@@ -728,7 +727,7 @@ internal static (sparseDatas, error) appendSparseEntry(sparseDatas spd, sparseEn
 // Calling Read on special types like [TypeLink], [TypeSymlink], [TypeChar],
 // [TypeBlock], [TypeDir], and [TypeFifo] returns (0, [io.EOF]) regardless of what
 // the [Header.Size] claims.
-public static (nint, error) Read(this ref Reader tr, slice<byte> b) {
+internal static (nint, error) Read⁔(/*this*/ ref Reader tr, slice<byte> b) {
     if (tr.err != nil) {
         return (0, tr.err);
     }
@@ -749,7 +748,7 @@ public static (nint, error) Read(this ref Reader tr, slice<byte> b) {
 //
 // TODO(dsnet): Re-export this when adding sparse file support.
 // See https://golang.org/issue/22735
-internal static (int64, error) writeTo(this ref Reader tr, io.Writer w) {
+internal static (int64, error) writeTo⁔(/*this*/ ref Reader tr, io.Writer w) {
     if (tr.err != nil) {
         return (0, tr.err);
     }
@@ -766,7 +765,7 @@ partial struct regFileReader {
     internal int64 nb;    // Number of remaining bytes to read
 }
 
-internal static (nint n, error err) Read(this ref regFileReader fr, slice<byte> b) {
+internal static (nint n, error err) Read⁔(/*this*/ ref regFileReader fr, slice<byte> b) {
     nint n = default;
     error err = default;
 
@@ -793,17 +792,17 @@ internal partial struct WriteTo_src /*dyn*/ {
     /*embed*/ public io_package.Reader Reader;
 }
 
-internal static (int64, error) WriteTo(this ж<regFileReader> Ꮡfr, io.Writer w) {
+internal static (int64, error) WriteTo⁔(/*this*/ ж<regFileReader> Ꮡfr, io.Writer w) {
     return io.Copy(w, new WriteTo_src(new regFileReaderжReader(Ꮡfr)));
 }
 
 // logicalRemaining implements fileState.logicalRemaining.
-internal static int64 logicalRemaining(this regFileReader fr) {
+internal static int64 logicalRemaining⁔(/*this*/ regFileReader fr) {
     return fr.nb;
 }
 
 // physicalRemaining implements fileState.physicalRemaining.
-internal static int64 physicalRemaining(this regFileReader fr) {
+internal static int64 physicalRemaining⁔(/*this*/ regFileReader fr) {
     return fr.nb;
 }
 
@@ -814,7 +813,7 @@ partial struct sparseFileReader {
     internal int64 pos;      // Current position in sparse file
 }
 
-internal static (nint n, error err) Read(this ж<sparseFileReader> Ꮡsr, slice<byte> b) {
+internal static (nint n, error err) Read⁔(/*this*/ ж<sparseFileReader> Ꮡsr, slice<byte> b) {
     nint n = default;
     error err = default;
     ref var sr = ref Ꮡsr.DerefOrNull();
@@ -828,7 +827,8 @@ internal static (nint n, error err) Read(this ж<sparseFileReader> Ꮡsr, slice<
     var endPos = sr.pos + (int64)len(b);
     while (endPos > sr.pos && err == nil) {
         nint nf = default; // Bytes read in fragment
-        var (holeStart, holeEnd) = (sr.sp[0].Offset, sr.sp[0].endOffset());
+        var evalᴛ1 = sr.sp[0].endOffset();
+        var (holeStart, holeEnd) = (sr.sp[0].Offset, evalᴛ1);
         if (sr.pos < holeStart) { // In a data fragment
             var bf = b.slice(0, (nint)(min((int64)len(b), holeStart - sr.pos)));
             (nf, err) = tryReadFull(sr.fr, bf);
@@ -862,7 +862,7 @@ internal static (nint n, error err) Read(this ж<sparseFileReader> Ꮡsr, slice<
     }}
 }
 
-internal static (int64 n, error err) WriteTo(this ж<sparseFileReader> Ꮡsr, io.Writer w) {
+internal static (int64 n, error err) WriteTo⁔(/*this*/ ж<sparseFileReader> Ꮡsr, io.Writer w) {
     int64 n = default;
     error err = default;
     ref var sr = ref Ꮡsr.DerefOrNull();
@@ -881,7 +881,8 @@ internal static (int64 n, error err) WriteTo(this ж<sparseFileReader> Ꮡsr, io
     var pos0 = sr.pos;
     while (Ꮡsr.logicalRemaining() > 0 && !writeLastByte && err == nil) {
         int64 nf = default; // Size of fragment
-        var (holeStart, holeEnd) = (sr.sp[0].Offset, sr.sp[0].endOffset());
+        var evalᴛ1 = sr.sp[0].endOffset();
+        var (holeStart, holeEnd) = (sr.sp[0].Offset, evalᴛ1);
         if (sr.pos < holeStart) { // In a data fragment
             nf = holeStart - sr.pos;
             (nf, err) = io.CopyN(ws, sr.fr, nf);
@@ -922,17 +923,17 @@ internal static (int64 n, error err) WriteTo(this ж<sparseFileReader> Ꮡsr, io
     }}
 }
 
-internal static int64 logicalRemaining(this sparseFileReader sr) {
+internal static int64 logicalRemaining⁔(/*this*/ sparseFileReader sr) {
     return sr.sp[len(sr.sp) - 1].endOffset() - sr.pos;
 }
-internal static int64 physicalRemaining(this sparseFileReader sr) {
+internal static int64 physicalRemaining⁔(/*this*/ sparseFileReader sr) {
     return sr.fr.physicalRemaining();
 }
 
 partial struct zeroReader {
 }
 
-internal static (nint, error) Read(this zeroReader _, slice<byte> b) {
+internal static (nint, error) Read⁔(/*this*/ zeroReader _, slice<byte> b) {
     clear(b);
     return (len(b), default);
 }

@@ -14,6 +14,9 @@
 
 using go;
 using static go.crypto.@internal.rand_package;
+using System.ComponentModel;
+using System.Diagnostics;
+using System.Runtime.CompilerServices;
 
 // For encountered type alias declarations, e.g., `type Table = map[string]int`,
 // go2cs code converter will generate a `global using` statement for the alias in
@@ -63,6 +66,8 @@ using static go.crypto.@internal.rand_package;
 
 namespace go.crypto.@internal;
 
+using static go.crypto.@internal.rand_package;
+
 [GoPackage("rand")]
 public static partial class rand_package
 {
@@ -90,3 +95,23 @@ public static partial class rand_package
     [GoInit] internal static void initᴛᴛimportꓸio() => builtin.initPackage(typeof(io_package));
     // </ImportInitializers>
 }
+
+// A Go method is an extension method on its receiver type. The methods of one type are
+// in a class of their own beside the package class, so that a method and a package-level
+// type, constant or variable can share a name as they do in Go. Each class is declared
+// below with the type it holds the methods of; its blocks are in the converted sources,
+// in Go's declaration order.
+
+// <MethodHolders>
+[GoMethodHost(typeof(rand_package.reader)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class randᴛreader;
+// </MethodHolders>
+
+// A Go method's body sits in its package class beside its type, named with a trailing U+2054 (`String⁔`),
+// which no Go identifier can spell. The Go-named extension method its holder declares is a one-line
+// forwarder to that body: every call, interface and method set reads the forwarder, and the runtime names
+// the body's frame as the Go method.
+// <MethodForwarders>
+partial class randᴛreader {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static (nint n, error err) Read(this reader r, slice<byte> b) => rand_package.Read⁔(r, b);
+}
+// </MethodForwarders>

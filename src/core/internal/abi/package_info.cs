@@ -14,6 +14,9 @@
 
 using go;
 using static go.@internal.abi_package;
+using System.ComponentModel;
+using System.Diagnostics;
+using System.Runtime.CompilerServices;
 
 // For encountered type alias declarations, e.g., `type Table = map[string]int`,
 // go2cs code converter will generate a `global using` statement for the alias in
@@ -27,15 +30,6 @@ using static go.@internal.abi_package;
 // when referenced.
 
 // <ExportedTypeAliases>
-[assembly: GoTypeAlias("ArrayType", "ΔArrayType")]
-[assembly: GoTypeAlias("ChanDir", "ΔChanDir")]
-[assembly: GoTypeAlias("FuncType", "ΔFuncType")]
-[assembly: GoTypeAlias("InterfaceType", "ΔInterfaceType")]
-[assembly: GoTypeAlias("Kind", "ΔKind")]
-[assembly: GoTypeAlias("MapType", "ΔMapType")]
-[assembly: GoTypeAlias("Name", "ΔName")]
-[assembly: GoTypeAlias("String", "const:ΔString")]
-[assembly: GoTypeAlias("StructType", "ΔStructType")]
 // </ExportedTypeAliases>
 
 // As types are cast to interfaces in Go source code, the go2cs code converter
@@ -56,6 +50,18 @@ using static go.@internal.abi_package;
 // the assembly.
 [assembly: GoHoistedLiterals]
 
+// The struct types whose fields this package reaches through a pointer, as Go spells it, `p.f`:
+// go2cs-gen emits a field property on the pointer for each of their fields.
+[assembly: GoFieldAccess(typeof(Uncommon_u))]
+[assembly: GoFieldAccess(typeof(Uncommon_uᴛ1))]
+[assembly: GoFieldAccess(typeof(Uncommon_uᴛ2))]
+[assembly: GoFieldAccess(typeof(Uncommon_uᴛ3))]
+[assembly: GoFieldAccess(typeof(Uncommon_uᴛ4))]
+[assembly: GoFieldAccess(typeof(Uncommon_uᴛ5))]
+[assembly: GoFieldAccess(typeof(Uncommon_uᴛ6))]
+[assembly: GoFieldAccess(typeof(Uncommon_uᴛ7))]
+[assembly: GoFieldAccess(typeof(structTypeUncommon))]
+
 // Go source positions are recorded here, one `GoPositionMap` attribute per converted
 // source file in this compilation, so that `runtime.Caller` and the tracebacks built on it
 // can name the GO file and line a frame was converted from rather than the emitted C# one.
@@ -64,7 +70,7 @@ using static go.@internal.abi_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("internal/abi/abi.go", "abi.cs", "ACxegoKClIKCgpSCgoKUAAIYAAkCgpSCgpQABxCSAAISAAkEgg==")]
+[assembly: GoPositionMap("internal/abi/abi.go", "abi.cs", "ACxegoKClIKCgpSCgoKUAAIYAAkCgpSCgpQABxCSAAIS9II=")]
 [assembly: GoPositionMap("internal/abi/bounds.go", "bounds.cs", "ABluABgCgoKCgpSClJSClJSCgoKUlIKUlJTygoKCgoKCgoKCgpSClIKClIKUgpQ=")]
 [assembly: GoPositionMap("internal/abi/compiletype.go", "compiletype.cs", "AAce4JaAmJCWgJaA")]
 [assembly: GoPositionMap("internal/abi/escape.go", "escape.cs", "AAkmAAoCgt6SgpQAAiAADhwADgKC")]
@@ -75,6 +81,8 @@ using static go.@internal.abi_package;
 // </GoSourcePositionMaps>
 
 namespace go.@internal;
+
+using static go.@internal.abi_package;
 
 [GoPackage("abi")]
 public static partial class abi_package
@@ -95,19 +103,26 @@ public static partial class abi_package
     [GoLocalName("u")] internal partial struct Uncommon_uᴛ6 {}
     [GoLocalName("u")] internal partial struct Uncommon_uᴛ7 {}
     internal partial struct structTypeUncommon {}
+    public partial struct ArrayType {}
     public partial struct BoundsErrorCode {}
+    public partial struct ChanDir {}
     public partial struct ChanType {}
     public partial struct CommonInterface {}
     public partial struct EmptyInterface {}
     public partial struct FuncFlag {}
     public partial struct FuncID {}
+    public partial struct FuncType {}
     [GoValueClone("Fun")] public partial struct ITab {}
     public partial struct Imethod {}
     public partial struct IntArgRegBitmap {}
     [GoValueClone("Cases")] public partial struct InterfaceSwitch {}
     [GoValueClone("Entries")] public partial struct InterfaceSwitchCache {}
     public partial struct InterfaceSwitchCacheEntry {}
+    public partial struct InterfaceType {}
+    public partial struct Kind {}
+    public partial struct MapType {}
     public partial struct Method {}
+    public partial struct Name {}
     public partial struct NameOff {}
     public partial struct NonEmptyInterface {}
     public partial struct PCLnTabMagic {}
@@ -116,6 +131,7 @@ public static partial class abi_package
     [GoValueClone("Ints", "Floats", "Ptrs", "ReturnIsPtr")] public partial struct RegArgs {}
     public partial struct SliceType {}
     public partial struct StructField {}
+    public partial struct StructType {}
     public partial struct TFlag {}
     public partial struct TextOff {}
     public partial struct Type {}
@@ -124,14 +140,6 @@ public static partial class abi_package
     public partial struct TypeAssertCacheEntry {}
     public partial struct TypeOff {}
     public partial struct UncommonType {}
-    public partial struct ΔArrayType {}
-    public partial struct ΔChanDir {}
-    public partial struct ΔFuncType {}
-    public partial struct ΔInterfaceType {}
-    public partial struct ΔKind {}
-    public partial struct ΔMapType {}
-    public partial struct ΔName {}
-    public partial struct ΔStructType {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import
@@ -143,3 +151,87 @@ public static partial class abi_package
     // <ImportInitializers>
     // </ImportInitializers>
 }
+
+// A Go method is an extension method on its receiver type. The methods of one type are
+// in a class of their own beside the package class, so that a method and a package-level
+// type, constant or variable can share a name as they do in Go. Each class is declared
+// below with the type it holds the methods of; its blocks are in the converted sources,
+// in Go's declaration order.
+
+// <MethodHolders>
+[GoMethodHost(typeof(abi_package.FuncType)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class abiᴛFuncType;
+[GoMethodHost(typeof(abi_package.IntArgRegBitmap)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class abiᴛIntArgRegBitmap;
+[GoMethodHost(typeof(abi_package.InterfaceType)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class abiᴛInterfaceType;
+[GoMethodHost(typeof(abi_package.Kind)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class abiᴛKind;
+[GoMethodHost(typeof(abi_package.MapType)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class abiᴛMapType;
+[GoMethodHost(typeof(abi_package.Name)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class abiᴛName;
+[GoMethodHost(typeof(abi_package.RegArgs)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class abiᴛRegArgs;
+[GoMethodHost(typeof(abi_package.StructField)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class abiᴛStructField;
+[GoMethodHost(typeof(abi_package.Type)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class abiᴛType;
+[GoMethodHost(typeof(abi_package.UncommonType)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class abiᴛUncommonType;
+// </MethodHolders>
+
+// A Go method's body sits in its package class beside its type, named with a trailing U+2054 (`String⁔`),
+// which no Go identifier can spell. The Go-named extension method its holder declares is a one-line
+// forwarder to that body: every call, interface and method set reads the forwarder, and the runtime names
+// the body's frame as the Go method.
+// <MethodForwarders>
+partial class abiᴛFuncType {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static ж<Type> In(this ж<FuncType> Ꮡt, nint i) => abi_package.In⁔(Ꮡt, i);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static nint NumIn(this ref FuncType t) => abi_package.NumIn⁔(ref t);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static nint NumOut(this ref FuncType t) => abi_package.NumOut⁔(ref t);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static ж<Type> Out(this ж<FuncType> Ꮡt, nint i) => abi_package.Out⁔(Ꮡt, i);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static bool IsVariadic(this ref FuncType t) => abi_package.IsVariadic⁔(ref t);
+}
+partial class abiᴛIntArgRegBitmap {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static void Set(this ref IntArgRegBitmap b, nint i) => abi_package.Set⁔(ref b, i);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static bool Get(this ж<IntArgRegBitmap> Ꮡb, nint i) => abi_package.Get⁔(Ꮡb, i);
+}
+partial class abiᴛInterfaceType {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static nint NumMethod(this ref InterfaceType t) => abi_package.NumMethod⁔(ref t);
+}
+partial class abiᴛKind {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static @string String(this Kind k) => abi_package.String⁔(k);
+}
+partial class abiᴛMapType {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static bool NeedKeyUpdate(this ref MapType mt) => abi_package.NeedKeyUpdate⁔(ref mt);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static bool HashMightPanic(this ref MapType mt) => abi_package.HashMightPanic⁔(ref mt);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static bool IndirectKey(this ref MapType mt) => abi_package.IndirectKey⁔(ref mt);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static bool IndirectElem(this ref MapType mt) => abi_package.IndirectElem⁔(ref mt);
+}
+partial class abiᴛName {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static ж<byte> DataChecked(this Name n, nint off, @string whySafe) => abi_package.DataChecked⁔(n, off, whySafe);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static ж<byte> Data(this Name n, nint off) => abi_package.Data⁔(n, off);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static bool IsExported(this Name n) => abi_package.IsExported⁔(n);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static bool HasTag(this Name n) => abi_package.HasTag⁔(n);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static bool IsEmbedded(this Name n) => abi_package.IsEmbedded⁔(n);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static (nint, nint) ReadVarint(this Name n, nint off) => abi_package.ReadVarint⁔(n, off);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static bool IsBlank(this Name n) => abi_package.IsBlank⁔(n);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static @string Name(this Name n) => abi_package.Name⁔(n);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static @string Tag(this Name n) => abi_package.Tag⁔(n);
+}
+partial class abiᴛRegArgs {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static void Dump(this ref RegArgs r) => abi_package.Dump⁔(ref r);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static unsafe_package.Pointer IntRegArgAddr(this ref RegArgs r, nint reg, uintptr argSize) => abi_package.IntRegArgAddr⁔(ref r, reg, argSize);
+}
+partial class abiᴛStructField {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static bool Embedded(this ref StructField f) => abi_package.Embedded⁔(ref f);
+}
+partial class abiᴛType {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static Kind Kind(this ref Type t) => abi_package.Kind⁔(ref t);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static bool HasName(this ref Type t) => abi_package.HasName⁔(ref t);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static bool Pointers(this ref Type t) => abi_package.Pointers⁔(ref t);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static bool IsDirectIface(this ref Type t) => abi_package.IsDirectIface⁔(ref t);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static slice<byte> GcSlice(this ref Type t, uintptr begin, uintptr end) => abi_package.GcSlice⁔(ref t, begin, end);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static ж<Type> Common(this ж<Type> Ꮡt) => abi_package.Common⁔(Ꮡt);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static ж<UncommonType> Uncommon(this ж<Type> Ꮡt) => abi_package.Uncommon⁔(Ꮡt);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static nint Align(this ref Type t) => abi_package.Align⁔(ref t);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static nint FieldAlign(this ref Type t) => abi_package.FieldAlign⁔(ref t);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static slice<Method> ExportedMethods(this ж<Type> Ꮡt) => abi_package.ExportedMethods⁔(Ꮡt);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static nint NumMethod(this ж<Type> Ꮡt) => abi_package.NumMethod⁔(Ꮡt);
+}
+partial class abiᴛUncommonType {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static unsafe slice<Method> Methods(this ж<UncommonType> Ꮡt) => abi_package.Methods⁔(Ꮡt);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static unsafe slice<Method> ExportedMethods(this ж<UncommonType> Ꮡt) => abi_package.ExportedMethods⁔(Ꮡt);
+}
+// </MethodForwarders>

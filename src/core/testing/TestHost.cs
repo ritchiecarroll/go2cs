@@ -71,7 +71,7 @@ public static class TestHost
 
     /// <summary>
     /// Gets the UTC instant at which the package deadline (-timeout) expires, or null when no
-    /// deadline is in effect. This is what testing.T.Deadline() reports, so it is measured from the
+    /// deadline is in effect. testing.T.Deadline() reports it unless the per-test deadline is earlier, so it is measured from the
     /// same moment the host starts counting against options.Timeout — not from process start.
     /// </summary>
     public static DateTime? PackageDeadlineUtc { get; private set; }
@@ -284,11 +284,17 @@ public static class TestHost
                 PackageAncestry.TryStage(Environment.GetEnvironmentVariable("GOROOT"), registry.Package, runRoot, workingDirectory);
 
                 // A package outside the standard library stages its MODULE instead: a real copy of the
-                // module tree, from the root the converter's run hands over in the environment.
+                // module tree, from the root the converter's run hands over in the environment. A module
+                // host never runs in a sandbox that is silently not the module (ModuleStagingRefusalTests):
+                // with no root it refuses, through the infrastructure-error path below, and a copy that
+                // fails part-way throws from TryStageModule the same way. GO2CS_MODULE_ROOT=none runs
+                // unstaged on purpose, and says so.
+                string? stagingRoot = ModuleRootForStaging(registry, out bool rootRecorded);
+
                 bool moduleStaged = PackageAncestry.TryStageModule(
-                    Environment.GetEnvironmentVariable(PackageAncestry.ModuleRootEnvironmentVariable),
+                    stagingRoot,
                     registry.ModulePath, registry.Package, runRoot, workingDirectory,
-                    Environment.GetEnvironmentVariable(PackageAncestry.ModuleGoModEnvironmentVariable));
+                    PackageAncestry.ResolveModuleGoMod(rootRecorded));
 
                 if (moduleStaged)
                     RegisterModuleSourceRemap(runRoot, registry.ModulePath);
@@ -386,7 +392,7 @@ public static class TestHost
             // decided by Go's code.
 
 
-            TestReporter reporter = new(registry.Package, options.Json, options.Verbose);
+            TestReporter reporter = new(registry.Package, options.Json);
             TestRunner runner = new(registry, options, reporter, workingDirectory, runRoot);
 
             // TEST-HOST-ONLY: the results file is written on EVERY way out of the process, a converted
@@ -443,7 +449,10 @@ public static class TestHost
             // are answering about the same instant.
             PackageDeadlineUtc = options.Timeout > TimeSpan.Zero ? DateTime.UtcNow + options.Timeout : null;
 
-            Task<nint> run = Task.Run(() => RunTests(registry, runner));
+            // On the main goroutine's own thread, as Go runs TestMain and M.Run: one that reserves Go's main-goroutine
+            // stack (golib MainThread, C46). It was a pool thread, whose stack is the platform default, so a TestMain
+            // that recursed deeply overflowed where Go's grows. Each test body still gets its own thread (TestExecution).
+            Task<nint> run = MainThread.Start(() => RunTests(registry, runner));
 
             if (!run.Wait(options.Timeout))
             {
@@ -660,15 +669,63 @@ public static class TestHost
     // answers the cache path, as every host did before.
     private static void RegisterModuleSourceRemap(string runRoot, string modulePath)
     {
-        string? moduleRoot = Environment.GetEnvironmentVariable(PackageAncestry.ModuleRootEnvironmentVariable);
+        string? moduleRoot = PackageAncestry.ResolveModuleRoot(out _);
 
-        if (string.IsNullOrWhiteSpace(moduleRoot) || string.IsNullOrEmpty(modulePath))
+        if (string.IsNullOrWhiteSpace(moduleRoot) || PackageAncestry.IsModuleRootNone(moduleRoot) || string.IsNullOrEmpty(modulePath))
             return;
 
         string mirrorRoot = PackageAncestry.ModuleMirrorRoot(runRoot, modulePath);
 
         if (Directory.Exists(mirrorRoot))
             global::go.runtime_package.GoModuleSourceRemap = (Path.GetFullPath(moduleRoot), mirrorRoot);
+    }
+
+    // The module root a fresh (not re-exec'd) host stages its module copy from. A host whose registry names a module
+    // and that has no GO2CS_MODULE_ROOT REFUSES: `go test` runs a module's package inside the module tree, and the
+    // plain sandbox holds only the package's own files, its fixtures and empty named directories, so a test that reads
+    // a package-root data file or a sibling package's content fails here where Go's passes (a by-hand sqlite run,
+    // 2026-11-20: TestVendorStamp). The pipeline always hands the root over (the converter's testHostModuleEnv); a
+    // by-hand run sets it, or sets it to `none` (any case) to run unstaged on purpose, which is said on stderr; the
+    // pipeline never passes `none`, since that stderr line is part of what the comparison reads. With a root set, a
+    // package outside the module or a root that is not a module refuses as well, naming which (ModuleStagingRefusal).
+    // A standard-library host has no module and is unchanged.
+    //
+    // A by-hand run of a host converted outside a go2cs root needs no variable: the conversion records the module's
+    // directory in the build files beside the host, the SDK carries it into the runtimeconfig, and it is read only when
+    // the variable is unset (PackageAncestry.ResolveModuleRoot). A refusal on a recorded root says where it came from.
+    private static string? ModuleRootForStaging(TestRegistry registry, out bool recorded)
+    {
+        string? moduleRoot = PackageAncestry.ResolveModuleRoot(out recorded);
+
+        if (string.IsNullOrEmpty(registry.ModulePath))
+            return moduleRoot;
+
+        if (string.IsNullOrWhiteSpace(moduleRoot))
+            throw new InvalidOperationException(
+                $"{registry.Package} is a package of module {registry.ModulePath}, and {PackageAncestry.ModuleRootEnvironmentVariable} " +
+                "is not set: the host stages a copy of the module from it, as `go test` runs the package inside the module tree. " +
+                $"Set it to the module's directory, or to {PackageAncestry.ModuleRootNone} to run without the module, which a test " +
+                "that reads a package-root file or a sibling package's content cannot pass.");
+
+        if (PackageAncestry.IsModuleRootNone(moduleRoot))
+        {
+            Console.Error.WriteLine($"{registry.Package}: module {registry.ModulePath} not staged " +
+                $"({PackageAncestry.ModuleRootEnvironmentVariable}={PackageAncestry.ModuleRootNone}); the tests run without the module tree.");
+
+            return null;
+        }
+
+        // With a root set, TryStageModule's "nothing to stage" answers are refusals too, naming the precondition.
+        string? refusal = PackageAncestry.ModuleStagingRefusal(moduleRoot, registry.ModulePath, registry.Package,
+            PackageAncestry.ResolveModuleGoMod(recorded));
+
+        if (refusal is not null)
+            throw new InvalidOperationException(recorded
+                ? $"{refusal} (the module root was recorded when the host was converted; set {PackageAncestry.ModuleRootEnvironmentVariable} " +
+                  $"to the module's directory to override it)"
+                : refusal);
+
+        return moduleRoot;
     }
 
     // Planted in the host's own environment the moment its sandbox exists, so every descendant
@@ -689,7 +746,7 @@ public static class TestHost
     // DisableTransitiveProjectReferences, so a `testing` -> `syscall` reference would not deploy
     // syscall.dll beside a host whose own package does not import it. INTERNAL for PackageAncestry's
     // toolchain-child composer, which reaches the same package the same way.
-    internal const string SyscallPackageTypeName = "go.syscall_package, syscall";
+    internal const string SyscallPackageTypeName = "go.syscall_package, go.syscall";
 
     /// <summary>
     /// Publishes the sandbox marker so a re-exec'd HELPER of this run can recognize itself.

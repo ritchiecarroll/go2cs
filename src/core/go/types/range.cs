@@ -31,7 +31,7 @@ private static readonly @string noNewVariablesOnLeftSideˢᵇ = "no new variable
 // variables are assigned to only (=) or whether there is a short variable
 // declaration (:=). If the latter and there are no variables, an error is
 // reported at noNewVarPos.
-internal static void rangeStmt(this ж<Checker> Ꮡcheck, stmtContext inner, ж<ast.RangeStmt> ᏑrangeStmt, positioner noNewVarPos, ast.Expr sKey, ast.Expr sValue, ast.Expr sExtra, ast.Expr rangeVar, bool isDef) {
+internal static void rangeStmt⁔(/*this*/ ж<Checker> Ꮡcheck, stmtContext inner, ж<ast.RangeStmt> ᏑrangeStmt, positioner noNewVarPos, ast.Expr sKey, ast.Expr sValue, ast.Expr sExtra, ast.Expr rangeVar, bool isDef) {
     GoFrame ᒐ = default;
     bool ᒐd1 = false;
     try {
@@ -67,21 +67,22 @@ internal static void rangeStmt(this ж<Checker> Ꮡcheck, stmtContext inner, ж<
                 // Override type of rangeVar to be a constant
                 // (and thus side-effects will not be computed
                 // by the backend).
+                var evalᴛ1 = constant.MakeInt64(t.len);
                 check.record(Ꮡ(new operand(
                     mode: constant_,
                     expr: rangeVar,
-                    typ: new BasicжΔType(Typ[Int]),
-                    val: constant.MakeInt64(t.len),
+                    typ: new BasicжType(Typ[Int]),
+                    val: evalᴛ1,
                     id: x.id
                 )));
             }
         }
 
         // determine key/value types
-        ΔType key = default;
-        ΔType val = default;
+        Type key = default;
+        Type val = default;
         if (x.mode != invalid) {
-            var (k, v, cause, ok) = rangeKeyVal(Ꮡcheck, x.typ, (goVersion vΔ1) => Ꮡcheck.Value.allowVersion(vΔ1));
+            var (k, v, cause, ok) = rangeKeyVal(Ꮡcheck, x.typ, [GoFunc("(*Checker).rangeStmt.func1")] (goVersion vΔ1) => Ꮡcheck.Value.allowVersion(vΔ1));
             switch (ᐧ) {
             case {} when !ok && cause != ""u8: {
                 Ꮡcheck.softErrorf(new operandжpositioner(Ꮡx), InvalidRangeExpr, "cannot range over %s: %s", Ꮡx, cause);
@@ -115,8 +116,8 @@ internal static void rangeStmt(this ж<Checker> Ꮡcheck, stmtContext inner, ж<
         // (irregular assignment, cannot easily map to existing assignment checks)
 
         // lhs expressions and initialization value (rhs) types
-        var lhs = new ast.Expr[]{sKey, sValue}.array(); // sKey, sValue may be nil
-        var rhs = new ΔType[]{key, val}.array();        // key, val may be nil
+        var lhs = array<ast.Expr>([sKey, sValue]); // sKey, sValue may be nil
+        var rhs = array<Type>([key, val]);         // key, val may be nil
 
         var rangeOverInt = isInteger(x.typ);
 
@@ -149,7 +150,7 @@ internal static void rangeStmt(this ж<Checker> Ꮡcheck, stmtContext inner, ж<
                 var typ = rhs[i];
                 if (typ == nil || AreEqual(typ, Typ[Invalid])) {
                     // typ == Typ[Invalid] can happen if allowVersion fails.
-                    obj.typ = new BasicжΔType(Typ[Invalid]);
+                    obj.typ = new BasicжType(Typ[Invalid]);
                     check.usedVars[obj] = true; // don't complain about unused variable
                     continue;
                 }
@@ -169,8 +170,8 @@ internal static void rangeStmt(this ж<Checker> Ꮡcheck, stmtContext inner, ж<
 
             // declare variables
             if (len(vars) > 0) {
-                tokenꓸPos scopePos = rangeStmt.Body.Pos();
-                vars = move2heap(varsᴷ, vars);
+                token.Pos scopePos = rangeStmt.Body.Pos();
+                vars = builtin.move2heap(varsᴷ, vars);
                 foreach (var (_, obj) in range(vars)) {
                     Ꮡcheck.declare(check.scope, nil, /* recordDef already called */ new VarжObject(obj), scopePos);
                 }
@@ -248,15 +249,15 @@ private static readonly @string funcMustBeFuncYieldFuncˢ6ᵇ = "func must be fu
 // If the range clause is not permitted, rangeKeyVal returns ok = false.
 // When ok = false, rangeKeyVal may also return a reason in cause.
 // The check parameter is only used in case of an error; it may be nil.
-internal static (ΔType key, ΔType val, @string cause, bool ok) rangeKeyVal(ж<Checker> check, ΔType orig, Func<goVersion, bool> allowVersion) {
-    ΔType key = default;
-    ΔType val = default;
+internal static (Type key, Type val, @string cause, bool ok) rangeKeyVal(ж<Checker> check, Type orig, Func<goVersion, bool> allowVersion) {
+    Type key = default;
+    Type val = default;
     @string cause = default;
     bool ok = default;
 
-    (ΔType, ΔType, @string, bool) bad(@string causeΔ1) => (new BasicжΔType(Typ[Invalid]), new BasicжΔType(Typ[Invalid]), causeΔ1, false);
+    [GoFunc("rangeKeyVal.func1")] (Type, Type, @string, bool) bad(@string causeΔ1) => (new BasicжType(Typ[Invalid]), new BasicжType(Typ[Invalid]), causeΔ1, false);
 
-    var (rtyp, err) = commonUnder(orig, (ΔType t, ΔType u) => {
+    var (rtyp, err) = commonUnder(orig, [GoFunc("rangeKeyVal.func2")] (Type t, Type u) => {
         // A channel must permit receive operations.
         var (ch, _) = u._<ж<Chan>>(ᐧ); if (ch != nil && ch.dir == SendOnly) {
             return typeErrorf("receive from send-only channel %s", t);
@@ -269,10 +270,10 @@ internal static (ΔType key, ΔType val, @string cause, bool ok) rangeKeyVal(ж<
 
     switch (arrayPtrDeref(rtyp).type()) {
     case ж<Basic> typ: {
-        if (isString(new BasicжΔType(typ))) {
-            return (new BasicжΔType(Typ[Int]), universeRune, "", true); // use 'rune' name
+        if (isString(new BasicжType(typ))) {
+            return (new BasicжType(Typ[Int]), universeRune, "", true); // use 'rune' name
         }
-        if (isInteger(new BasicжΔType(typ))) {
+        if (isInteger(new BasicжType(typ))) {
             if (allowVersion != nil && !allowVersion(go1_22)) {
                 return bad(requiresGo122OrLaterˢ);
             }
@@ -281,10 +282,10 @@ internal static (ΔType key, ΔType val, @string cause, bool ok) rangeKeyVal(ж<
         break;
     }
     case ж<Array> typ: {
-        return (new BasicжΔType(Typ[Int]), typ.elem, "", true);
+        return (new BasicжType(Typ[Int]), typ.elem, "", true);
     }
     case ж<Slice> typ: {
-        return (new BasicжΔType(Typ[Int]), typ.elem, "", true);
+        return (new BasicжType(Typ[Int]), typ.elem, "", true);
     }
     case ж<Map> typ: {
         return (typ.key, typ.elem, "", true);
@@ -293,7 +294,7 @@ internal static (ΔType key, ΔType val, @string cause, bool ok) rangeKeyVal(ж<
         assert(typ.dir != SendOnly);
         return (typ.elem, default, "", true);
     }
-    case ж<ΔSignature> typ: {
+    case ж<Signature> typ: {
         if (allowVersion != nil && !allowVersion(go1_23)) {
             return bad(requiresGo123OrLaterˢ);
         }
@@ -308,7 +309,7 @@ internal static (ΔType key, ΔType val, @string cause, bool ok) rangeKeyVal(ж<
         assert(typ.Recv() == nil);
         // check iterator argument type
         var (u, errΔ1) = commonUnder(typ.Params().At(0).of(Var.Ꮡobject).Type(), default);
-        var (cb, _) = u._<ж<ΔSignature>>(ᐧ);
+        var (cb, _) = u._<ж<Signature>>(ᐧ);
         switch (ᐧ) {
         case {} when cb == nil: {
             if (errΔ1 != nil) {

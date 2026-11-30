@@ -17,7 +17,7 @@ partial class reflect_package {
 
 // go2cs generated this placeholder — func MapOf is hand-converted with managed semantics in the package's *_impl.cs ([module: GoManualConversion])
 
-internal static (ΔType, ΔType) groupAndSlotOf(ΔType ktyp, ΔType etyp) {
+internal static (Type, Type) groupAndSlotOf(Type ktyp, Type etyp) {
     // type group struct {
     //     ctrl uint64
     //     slots [abi.MapGroupSlots]struct {
@@ -66,7 +66,7 @@ internal static ж<abi.Type> stringType = rtypeOf("");
 // Equivalent to runtime.mapIterStart.
 //
 //go:noinline
-internal static partial void mapIterStart(ж<abiꓸMapType> t, ж<mapsꓸMap> m, ж<maps.Iter> Ꮡit) {
+internal static partial void mapIterStart(ж<abi.MapType> t, ж<maps.Map> m, ж<maps.Iter> Ꮡit) {
     ref var it = ref Ꮡit.DerefOrNull();
 
     if (race.Enabled && m != nil) {
@@ -97,7 +97,7 @@ internal static partial void mapIterNext(ж<maps.Iter> Ꮡit) {
 // A MapIter is an iterator for ranging over a map.
 // See [Value.MapRange].
 partial struct MapIter {
-    internal ΔValue m;
+    internal Value m;
     internal maps.Iter hiter;
 }
 
@@ -122,7 +122,7 @@ partial struct MapIter {
 // TODO: undo when the inliner is no longer bottom-up only.
 //
 //go:noinline
-internal static partial void panicNotMap(this flag f) {
+internal static partial void panicNotMap⁔(/*this*/ flag f) {
     f.mustBe(Map);
 }
 

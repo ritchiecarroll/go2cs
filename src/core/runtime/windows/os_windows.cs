@@ -11,7 +11,7 @@ using @unsafe = unsafe_package;
 using @internal;
 using @internal.runtime;
 using @internal.runtime.syscall;
-using ꓸꓸꓸuintptr = Span<uintptr>;
+using ꓸꓸꓸuintptr = variadic<uintptr>;
 
 partial class runtime_package {
 
@@ -143,10 +143,10 @@ internal static stdFunction _timeBeginPeriod;
 internal static stdFunction _timeEndPeriod;
 internal static stdFunction _ᴛ2ʗ;
 
-[GoLazy] partial class lazyᴛbcryptprimitivesdll { internal static array<uint16> bcryptprimitivesdll = new uint16[]{'b', 'c', 'r', 'y', 'p', 't', 'p', 'r', 'i', 'm', 'i', 't', 'i', 'v', 'e', 's', '.', 'd', 'l', 'l', 0}.array(); }
-internal static array<uint16> ntdlldll = new uint16[]{'n', 't', 'd', 'l', 'l', '.', 'd', 'l', 'l', 0}.array();
-internal static array<uint16> powrprofdll = new uint16[]{'p', 'o', 'w', 'r', 'p', 'r', 'o', 'f', '.', 'd', 'l', 'l', 0}.array();
-internal static array<uint16> winmmdll = new uint16[]{'w', 'i', 'n', 'm', 'm', '.', 'd', 'l', 'l', 0}.array();
+[GoLazy] partial class lazyᴛbcryptprimitivesdll { internal static array<uint16> bcryptprimitivesdll = array<uint16>(['b', 'c', 'r', 'y', 'p', 't', 'p', 'r', 'i', 'm', 'i', 't', 'i', 'v', 'e', 's', '.', 'd', 'l', 'l', 0]); }
+internal static array<uint16> ntdlldll = array<uint16>(['n', 't', 'd', 'l', 'l', '.', 'd', 'l', 'l', 0]);
+internal static array<uint16> powrprofdll = array<uint16>(['p', 'o', 'w', 'r', 'p', 'r', 'o', 'f', '.', 'd', 'l', 'l', 0]);
+internal static array<uint16> winmmdll = array<uint16>(['w', 'i', 'n', 'm', 'm', '.', 'd', 'l', 'l', 0]);
 
 // Function to be called by windows CreateThread
 // to start new os thread.
@@ -198,7 +198,7 @@ internal static int32 closefd(int32 fd) {
     @throw(unimplementedˢ);
     return -1;
 }
-internal static int32 read(int32 fd, @unsafe.Pointer Δp, int32 n) {
+internal static int32 read(int32 fd, @unsafe.Pointer p, int32 n) {
     @throw(unimplementedˢ);
     return -1;
 }
@@ -305,8 +305,8 @@ internal static void monitorSuspendResume() {
     }
     ref var fn = ref heap<any>(out var Ꮡfn);
 
-    fn = uintptr (uintptr context, uint32 changeType, uintptr setting) => {
-        for (var mp = (ж<m>)(uintptr)(atomic.Loadp(@unsafe.Pointer.FromBox(Ꮡallm))); mp != nil; mp = mp.Value.alllink) {
+    fn = [GoFunc("monitorSuspendResume.func1")] uintptr (uintptr context, uint32 changeType, uintptr setting) => {
+        for (var mp = @unsafe.Pointer.To<m>(atomic.Loadp(@unsafe.Pointer.FromBox(Ꮡallm))); mp != nil; mp = mp.Value.alllink) {
             if ((~mp).resumesema != 0) {
                 stdcall(_SetEvent, (~mp).resumesema);
             }
@@ -321,27 +321,7 @@ internal static void monitorSuspendResume() {
         (uintptr)Ꮡparams, (uintptr)@unsafe.Pointer.FromBox(Ꮡhandle));
 }
 
-internal static int32 getCPUCount() {
-    ref var mask = ref heap(new uintptr(), out var Ꮡmask);
-    ref var sysmask = ref heap(new uintptr(), out var Ꮡsysmask);
-    var ret = stdcall(_GetProcessAffinityMask, windows.CurrentProcess, (uintptr)@unsafe.Pointer.FromBox(Ꮡmask), (uintptr)@unsafe.Pointer.FromBox(Ꮡsysmask));
-    if (ret != 0) {
-        nint n = 0;
-        nint maskbits = (nint)(/* unsafe.Sizeof(mask) */ (uintptr)8 * 8);
-        for (nint i = 0; i < maskbits; i++) {
-            if ((uintptr)(mask & (((uintptr)1).Lsh((nuint)i))) != 0) {
-                n++;
-            }
-        }
-        if (n != 0) {
-            return (int32)n;
-        }
-    }
-    // use GetSystemInfo if GetProcessAffinityMask fails
-    ref var info = ref heap(new windows.SystemInfo(), out var Ꮡinfo);
-    stdcall(_GetSystemInfo, (uintptr)Ꮡinfo);
-    return (int32)info.NumberOfProcessors;
-}
+// go2cs generated this placeholder — func getCPUCount is hand-converted with managed semantics in the package's *_impl.cs ([module: GoManualConversion])
 
 internal static uintptr getPageSize() {
     ref var info = ref heap(new windows.SystemInfo(), out var Ꮡinfo);
@@ -458,7 +438,7 @@ internal static void initLongPathSupport() {
     // Set the IsLongPathAwareProcess flag of the PEB's bit field.
     // This flag is not documented, but it's known to be used
     // by Windows to enable long path support.
-    var bitField = (ж<byte>)(uintptr)((@unsafe.Pointer)(stdcall(_RtlGetCurrentPeb) + PebBitFieldOffset));
+    var bitField = @unsafe.Pointer.To<byte>((@unsafe.Pointer)(stdcall(_RtlGetCurrentPeb) + PebBitFieldOffset));
     bitField.Value |= (byte)(IsLongPathAwareProcess);
 
     canUseLongPaths = true;
@@ -504,11 +484,11 @@ internal static void goenvs() {
     //     "envA=valA\x00envB=valB\x00\x00" (in UTF-16)
     // Two consecutive zero bytes end the list.
     @unsafe.Pointer strings = (@unsafe.Pointer)stdcall(_GetEnvironmentStringsW);
-    var Δp = ((ж<array<uint16>>)(uintptr)(strings)).slice();
+    var p = @unsafe.Pointer.View<uint16>(strings, 0, 16777216);
 
     nint n = 0;
     for ((nint from, nint i) = (0, 0); true; i++) {
-        if (Δp[i] == 0) {
+        if (p[i] == 0) {
             // empty string marks the end
             if (i == from) {
                 break;
@@ -520,11 +500,12 @@ internal static void goenvs() {
     envs = new slice<@string>(n);
 
     foreach (var i in range(len(envs))) {
-        envs[i] = gostringw(Ꮡ(Δp, 0));
-        while (Δp[0] != 0) {
-            Δp = Δp[1..];
+        var evalᴛ1 = gostringw(Ꮡ(p, 0));
+        envs[i] = evalᴛ1;
+        while (p[0] != 0) {
+            p = p[1..];
         }
-        Δp = Δp[1..]; // skip nil byte
+        p = p[1..]; // skip nil byte
     }
 
     stdcall(_FreeEnvironmentStringsW, (uintptr)strings);
@@ -560,7 +541,7 @@ internal static void exit(int32 code) {
 // ASCII path.
 //
 //go:nosplit
-internal static unsafe int32 write1(uintptr fd, @unsafe.Pointer buf, int32 n) {
+internal static int32 write1(uintptr fd, @unsafe.Pointer buf, int32 n) {
     uintptr _STD_OUTPUT_HANDLE = /* ^uintptr(10) */ unchecked((uintptr)18446744073709551605); // -11
     uintptr _STD_ERROR_HANDLE = /* ^uintptr(11) */ unchecked((uintptr)18446744073709551604);  // -12
     uintptr handle = default;
@@ -579,7 +560,7 @@ internal static unsafe int32 write1(uintptr fd, @unsafe.Pointer buf, int32 n) {
         break;
     }}
     var isASCII = true;
-    var b = new slice<byte>(new ReadOnlySpan<byte>((byte*)(uintptr)(buf), (int)(n)));
+    var b = @unsafe.Pointer.View<byte>(buf, 0, n, 1073741824);
     foreach (var (_, x) in range(b)) {
         if (x >= 0x80) {
             isASCII = false;
@@ -607,13 +588,13 @@ internal static ref mutex utf16ConsoleBackLock => ref ((StaticBox<mutex>)Ꮡutf1
 
 // writeConsole writes bufLen bytes from buf to the console File.
 // It returns the number of bytes written.
-internal static unsafe nint writeConsole(uintptr handle, @unsafe.Pointer buf, int32 bufLen) {
+internal static nint writeConsole(uintptr handle, @unsafe.Pointer buf, int32 bufLen) {
     const uint16 surr2 = /* (surrogateMin + surrogateMax + 1) / 2 */ 56320;
 
     // Do not use defer for unlock. May cause issues when printing a panic.
     @lock(Ꮡutf16ConsoleBackLock);
 
-    ref var b = ref heap<slice<byte>>(new slice<byte>(new ReadOnlySpan<byte>((byte*)(uintptr)(buf), (int)(bufLen))), out var Ꮡb);
+    ref var b = ref heap<slice<byte>>(@unsafe.Pointer.View<byte>(buf, 0, bufLen, 1073741824), out var Ꮡb);
     @string s = ~Ꮡb.Reinterpret<slice<byte>, @string>();
 
     var utf16tmp = utf16ConsoleBack[..];
@@ -677,7 +658,8 @@ internal static int32 semasleep(int64 ns) {
 
     uintptr result = default;
     if (ns < 0) {
-        result = stdcall(_WaitForSingleObject, (~(~getg()).m).waitsema, (uintptr)windows.INFINITE);
+        var evalᴛ1 = getg();
+        result = stdcall(_WaitForSingleObject, (~(~evalᴛ1).m).waitsema, (uintptr)windows.INFINITE);
     } else {
         var start = nanotime();
         var elapsed = (int64)0;
@@ -686,8 +668,10 @@ internal static int32 semasleep(int64 ns) {
             if (ms == 0) {
                 ms = 1;
             }
+            var evalᴛ2 = getg();
+            var evalᴛ3 = getg();
             result = stdcall(_WaitForMultipleObjects, 2,
-                (uintptr)Ꮡ(new uintptr[]{(~(~getg()).m).waitsema, (~(~getg()).m).resumesema}.array()),
+                (uintptr)Ꮡ(array<uintptr>([(~(~evalᴛ2).m).waitsema, (~(~evalᴛ3).m).resumesema])),
                 0, (uintptr)ms);
             if (result != (uintptr)(_WAIT_OBJECT_0 + 1)) {
                 // Not a suspend/resume event
@@ -707,20 +691,20 @@ internal static int32 semasleep(int64 ns) {
         return -1;
     }
     case var ᴛ when ᴛ == _WAIT_ABANDONED: {
-        systemstack(() => {
+        systemstack([GoFunc("semasleep.func1")] () => {
             @throw(runtimeSemasleepWaitˢ);
         });
         break;
     }
     case var ᴛ when ᴛ == _WAIT_FAILED: {
-        systemstack(() => {
+        systemstack([GoFunc("semasleep.func2")] () => {
             print((@string)"runtime: waitforsingleobject wait_failed; errno=", getlasterror(), (@string)"\n");
             @throw(runtimeSemasleepWaitˢ2);
         });
         break;
     }
     default: {
-        systemstack(() => {
+        systemstack([GoFunc("semasleep.func3")] () => {
             print((@string)"runtime: waitforsingleobject unexpected; result=", result, (@string)"\n");
             @throw(runtimeSemasleepˢ);
         });
@@ -739,7 +723,7 @@ internal static void semawakeup(ж<m> Ꮡmp) {
     ref var mp = ref Ꮡmp.DerefOrNull();
 
     if (stdcall(_SetEvent, mp.waitsema) == 0) {
-        systemstack(() => {
+        systemstack([GoFunc("semawakeup.func1")] () => {
             print((@string)"runtime: setevent failed; errno=", getlasterror(), (@string)"\n");
             @throw(runtimeSemawakeupˢ);
         });
@@ -757,14 +741,14 @@ internal static void semacreate(ref m mp) {
     }
     mp.waitsema = stdcall(_CreateEventA, 0, 0, 0, 0);
     if (mp.waitsema == 0) {
-        systemstack(() => {
+        systemstack([GoFunc("semacreate.func1")] () => {
             print((@string)"runtime: createevent failed; errno=", getlasterror(), (@string)"\n");
             @throw(runtimeSemacreateˢ);
         });
     }
     mp.resumesema = stdcall(_CreateEventA, 0, 0, 0, 0);
     if (mp.resumesema == 0) {
-        systemstack(() => {
+        systemstack([GoFunc("semacreate.func2")] () => {
             print((@string)"runtime: createevent failed; errno=", getlasterror(), (@string)"\n");
             @throw(runtimeSemacreateˢ);
         });
@@ -785,8 +769,9 @@ private static readonly @string runtimeNewosprocˢᵇ = "runtime.newosproc"u8;
 //go:nosplit
 internal static void newosproc(ж<m> mp) {
     // We pass 0 for the stack size to use the default for this binary.
+    var evalᴛ1 = abi.FuncPCABI0(tstart_stdcall);
     var thandle = stdcall(_CreateThread, 0, 0,
-        abi.FuncPCABI0(tstart_stdcall), (uintptr)mp,
+        evalᴛ1, (uintptr)mp,
         0, 0);
 
     if (thandle == 0) {
@@ -840,7 +825,7 @@ internal static void mpreinit(ref m mp) {
 }
 
 //go:nosplit
-internal static void sigsave(ж<sigset> Δp) {
+internal static void sigsave(ж<sigset> p) {
 }
 
 //go:nosplit
@@ -921,7 +906,7 @@ internal static void minit() {
     // Sanity check the stack bounds.
     var g0 = getg();
     if (@base > (~g0).stack.hi || (~g0).stack.hi - @base > (uintptr)64 << 20) {
-        print((@string)"runtime: g0 stack [", (Δhex)(uint64)@base, (@string)",", (Δhex)(uint64)(~g0).stack.hi, (@string)")\n");
+        print((@string)"runtime: g0 stack [", (hex)(uint64)@base, (@string)",", (hex)(uint64)(~g0).stack.hi, (@string)")\n");
         @throw(badG0Stackˢ);
     }
     g0.Value.stack.lo = @base;
@@ -989,7 +974,7 @@ internal static uintptr stdcall_no_g(stdFunction fn, params ꓸꓸꓸuintptr arg
         N: (uintptr)len(args)
     ), out var Ꮡcall);
     if (len(args) > 0) {
-        call.Args = (uintptr)(uintptr)abi.NoEscape(@unsafe.Pointer.FromBox(Ꮡ(args, 0)));
+        call.Args = (uintptr)abi.NoEscape(@unsafe.Pointer.FromBox(Ꮡ(args, 0)));
     }
     windows.StdCall(Ꮡcall);
     return call.R1;
@@ -1010,7 +995,7 @@ internal static uintptr stdcall(stdFunction fn, params ꓸꓸꓸuintptr argsʗp)
     mp.Value.stdCallInfo.Fn = (uintptr)(@unsafe.Pointer)fn;
     mp.Value.stdCallInfo.N = (uintptr)len(args);
     if (len(args) > 0) {
-        mp.Value.stdCallInfo.Args = (uintptr)(uintptr)abi.NoEscape(@unsafe.Pointer.FromBox(Ꮡ(args, 0)));
+        mp.Value.stdCallInfo.Args = (uintptr)abi.NoEscape(@unsafe.Pointer.FromBox(Ꮡ(args, 0)));
     }
     var resetLibcall = false;
     if ((~mp).profilehz != 0 && (~mp).libcallsp == 0) {
@@ -1038,7 +1023,7 @@ internal static void osyield_no_g() {
 
 //go:nosplit
 internal static void osyield() {
-    systemstack(() => {
+    systemstack([GoFunc("osyield.func1")] () => {
         stdcall(_SwitchToThread);
     });
 }
@@ -1090,7 +1075,7 @@ internal static void profilem(ж<m> mp, uintptr thread) {
     // Align Context to 16 bytes.
     ж<windows.Context> c = default;
     ref var cbuf = ref heap(new array<byte>(1247), out var Ꮡcbuf);
-    c = (ж<windows.Context>)(uintptr)((@unsafe.Pointer)((uintptr)(((uintptr)Ꮡcbuf.at<byte>(15)) & ~(uintptr)15)));
+    c = @unsafe.Pointer.To<windows.Context>((@unsafe.Pointer)((uintptr)(((uintptr)Ꮡcbuf.at<byte>(15)) & ~(uintptr)15)));
 
     c.ContextFlags = windows.CONTEXT_CONTROL;
     stdcall(_GetThreadContext, thread, (uintptr)c);
@@ -1128,7 +1113,7 @@ internal static void profileLoop() {
 
     for (;;) {
         stdcall(_WaitForSingleObject, profiletimer, windows.INFINITE);
-        var first = (ж<m>)(uintptr)(atomic.Loadp(@unsafe.Pointer.FromBox(Ꮡallm)));
+        var first = @unsafe.Pointer.To<m>(atomic.Loadp(@unsafe.Pointer.FromBox(Ꮡallm)));
         for (var mp = first; mp != nil; mp = mp.Value.alllink) {
             if (mp == (~getg()).m) {
                 // Don't profile ourselves.
@@ -1239,7 +1224,7 @@ internal static void preemptM(ж<m> Ꮡmp) {
     // Prepare thread context buffer. This must be aligned to 16 bytes.
     ж<windows.Context> c = default;
     ref var cbuf = ref heap(new array<byte>(1247), out var Ꮡcbuf);
-    c = (ж<windows.Context>)(uintptr)((@unsafe.Pointer)((uintptr)(((uintptr)Ꮡcbuf.at<byte>(15)) & ~(uintptr)15)));
+    c = @unsafe.Pointer.To<windows.Context>((@unsafe.Pointer)((uintptr)(((uintptr)Ꮡcbuf.at<byte>(15)) & ~(uintptr)15)));
     c.ContextFlags = windows.CONTEXT_CONTROL;
 
     // Serialize thread suspension. SuspendThread is asynchronous,

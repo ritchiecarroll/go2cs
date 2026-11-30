@@ -10,13 +10,14 @@
 // importing type aliases at a namespace level.
 
 // <ImportedTypeAliases>
-global using tokenꓸFile = go.go.token_package.ΔFile;
-global using tokenꓸPos = go.go.token_package.ΔPos;
-global using tokenꓸPosition = go.go.token_package.ΔPosition;
+using token = go.go.token_package;
 // </ImportedTypeAliases>
 
 using go;
 using static go.go.scanner_package;
+using System.ComponentModel;
+using System.Diagnostics;
+using System.Runtime.CompilerServices;
 
 // For encountered type alias declarations, e.g., `type Table = map[string]int`,
 // go2cs code converter will generate a `global using` statement for the alias in
@@ -30,7 +31,6 @@ using static go.go.scanner_package;
 // when referenced.
 
 // <ExportedTypeAliases>
-[assembly: GoTypeAlias("Error", "ΔError")]
 // </ExportedTypeAliases>
 
 // As types are cast to interfaces in Go source code, the go2cs code converter
@@ -56,9 +56,9 @@ using static go.go.scanner_package;
 
 // The struct types whose fields this package reaches through a pointer, as Go spells it, `p.f`:
 // go2cs-gen emits a field property on the pointer for each of their fields.
+[assembly: GoFieldAccess(typeof(Error))]
 [assembly: GoFieldAccess(typeof(Scanner))]
-[assembly: GoFieldAccess(typeof(go.go.token_package.ΔPosition))]
-[assembly: GoFieldAccess(typeof(ΔError))]
+[assembly: GoFieldAccess(typeof(go.go.token_package.Position))]
 
 // Go source positions are recorded here, one `GoPositionMap` attribute per converted
 // source file in this compilation, so that `runtime.Caller` and the tracebacks built on it
@@ -69,10 +69,14 @@ using static go.go.scanner_package;
 
 // <GoSourcePositionMaps>
 [assembly: GoPositionMap("go/scanner/errors.go", "errors.cs", "ABYwkqaUAAYQkqiAloCClIKCuIKUgpSClKyyqLKCgoKCgoKCpuiSlKSUqqKClKyygoKUgg==")]
-[assembly: GoPositionMap("go/scanner/scanner.go", "scanner.cs", "ADVokgAPHtKCgoKClJKUxoKCgqqClJSCtoKUgoKClLyigpQACTQAEQSClIKCgoKUgoKCgoKUgoK4goKUpqLsxIKCgpSmgoKClKaCgpS4goKCgoKClIKCgoK4lILugoLKgqaCpqaaxIKUgpSCgriUgqyykoKUgoKCgpSmpoKCyoKCgriCgrimgoKCpoKmgqaCAAIQ0gAIEoKUlILugoKCyoKClJSCgpSCpoKUpJSmgoIAARAACQKCgoKCgoKClIKmgoKClIKmAAoGgoKUgoKCpoKCgoKUgrSCtIK0gra4goKClIKmgriClLSkgoKClIKCgpSCuIKCpoKClIKCuAAMBoKUpKSUqJKCgqaCgoKCyoKCgpSCxrSClLaCpgAKDsKUgpKUgqS0grSCtIK0goKUgqaCgoKCgoKUgpSCgqaCgqYACAaUlIKCgoKUgoKUlIKClIKCgtyCpuaUlIKCgoKUgoKUgrimgoKC3IKCpuaUlIKCgoKClIKClIK4goKCpqaCggADFNKCgpSmgoKClIKClKaCgoKUgoKCgpSUAAJCACICgqaCgqampoKkgpSClLaCxoK0gpSCgpTqgqSCgoK0goK0goKCgrTGgoKCgsa0grS0grS0grS0grSCgsaCgsa0lIKmgpSUlJSCpsa0tIKClMa0tLSCgpTGtMamgpSmgoLGgqY=", "53-55:1")]
+[assembly: GoPositionMap("go/scanner/scanner.go", "scanner.cs", "ADVokgAPHtKCgoKClJKUxoKCgqqClJSCtoKUgoKClLyigpQACTQAEQSClIKCgoKUgoKCgoKUgoK4goKkpqLsxIKCgpSmgoKClKaCgpS4goKCgoKClIKCgoK4lILugoLKgqaCpqaaxIKUgpSCgriUgqyykoKUgoKCgpSmpoKCyoKCkriCgrimgoKCpoKmgqaCAAIQ0gAIEoKUlILugoKCyoKClJSCgpSCpoKUpJSmgoIAARAACQKCgoKCgoKClIKmgoKClIKmAAoGgoKUgoKCpoKCgoKUgrSCtIK0gra4goKCpIKmgsiClLSkgoKClIKCgpSCuIKCpoKCpIKCuAAMBoKUpKSUqJKCgqaCgoKCyoKCgpSCxrSClLaCpgAKDsKUgpKUgqS0grSCtIK0goKUgqaCgoKCgoKUgpSCgqaCgqYACAaUlIKCgoKUgoKUlIKClIKCgtyCpuaUlIKCgoKUgoKUgrimgoKC3IKCpuaUlIKCgoKClIKClIK4goKCpqaCggADFNKCgpSmgoKClIKClKaCgoKUgoKCgpSUAAJCACICgqaCgqampoKkgpSClLaCxoK0gpSCgpTqgqSCgoK0goK0goKCgrTGgoKCgsa0grS0grS0grS0grSCgsaCgsa0lIKmgpSUlJSCpsa0tIKClMa0tLSCgpTGtMamgpSmgoLGgqY=", "53-55:1")]
 // </GoSourcePositionMaps>
 
 namespace go.go;
+
+using static global::go.go.scanner_package;
+using token = global::go.go.token_package;
+using ꓸꓸꓸany = variadic<any>;
 
 [GoPackage("scanner")]
 public static partial class scanner_package
@@ -84,10 +88,10 @@ public static partial class scanner_package
     // via declarations below.
 
     // <TypeAccessibility>
+    public partial struct Error {}
     public partial struct ErrorList {}
     public partial struct Mode {}
     public partial struct Scanner {}
-    public partial struct ΔError {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import
@@ -109,3 +113,57 @@ public static partial class scanner_package
     [GoInit] internal static void initᴛᴛimportꓸunicodeꓸutf8() => builtin.initPackage(typeof(global::go.unicode.utf8_package));
     // </ImportInitializers>
 }
+
+// A Go method is an extension method on its receiver type. The methods of one type are
+// in a class of their own beside the package class, so that a method and a package-level
+// type, constant or variable can share a name as they do in Go. Each class is declared
+// below with the type it holds the methods of; its blocks are in the converted sources,
+// in Go's declaration order.
+
+// <MethodHolders>
+[GoMethodHost(typeof(scanner_package.Error)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class scannerᴛError;
+[GoMethodHost(typeof(scanner_package.ErrorList)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class scannerᴛErrorList;
+[GoMethodHost(typeof(scanner_package.Scanner)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class scannerᴛScanner;
+// </MethodHolders>
+
+// A Go method's body sits in its package class beside its type, named with a trailing U+2054 (`String⁔`),
+// which no Go identifier can spell. The Go-named extension method its holder declares is a one-line
+// forwarder to that body: every call, interface and method set reads the forwarder, and the runtime names
+// the body's frame as the Go method.
+// <MethodForwarders>
+partial class scannerᴛError {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static @string Error(this Error e) => scanner_package.Error⁔(e);
+}
+partial class scannerᴛErrorList {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static void Add(this ref ErrorList p, token.Position pos, @string msg) => scanner_package.Add⁔(ref p, pos, msg);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static void Reset(this ref ErrorList p) => scanner_package.Reset⁔(ref p);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static nint Len(this ErrorList p) => scanner_package.Len⁔(p);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static void Swap(this ErrorList p, nint i, nint j) => scanner_package.Swap⁔(p, i, j);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static bool Less(this ErrorList p, nint i, nint j) => scanner_package.Less⁔(p, i, j);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static void Sort(this ErrorList p) => scanner_package.Sort⁔(p);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static void RemoveMultiples(this ж<ErrorList> Ꮡp) => scanner_package.RemoveMultiples⁔(Ꮡp);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static @string Error(this ErrorList p) => scanner_package.Error⁔(p);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static error Err(this ErrorList p) => scanner_package.Err⁔(p);
+}
+partial class scannerᴛScanner {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void next(this ref Scanner s) => scanner_package.next⁔(ref s);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static byte peek(this ref Scanner s) => scanner_package.peek⁔(ref s);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static void Init(this ref Scanner s, ж<token.File> Ꮡfile, slice<byte> src, ErrorHandler err, Mode mode) => scanner_package.Init⁔(ref s, Ꮡfile, src, err, mode);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void error(this ref Scanner s, nint offs, @string msg) => scanner_package.error⁔(ref s, offs, msg);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void errorf(this ref Scanner s, nint offs, @string format, params ꓸꓸꓸany argsʗp) => scanner_package.errorf⁔(ref s, offs, format, argsʗp);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static (@string, nint) scanComment(this ref Scanner s) => scanner_package.scanComment⁔(ref s);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void updateLineInfo(this ref Scanner s, nint next, nint offs, slice<byte> text) => scanner_package.updateLineInfo⁔(ref s, next, offs, text);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static @string scanIdentifier(this ref Scanner s) => scanner_package.scanIdentifier⁔(ref s);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static nint /*digsep*/ digits(this ref Scanner s, nint @base, ж<nint> Ꮡinvalid) => scanner_package.digits⁔(ref s, @base, Ꮡinvalid);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static (token.Token, @string) scanNumber(this ref Scanner s) => scanner_package.scanNumber⁔(ref s);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static bool scanEscape(this ref Scanner s, rune quote) => scanner_package.scanEscape⁔(ref s, quote);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static @string scanRune(this ref Scanner s) => scanner_package.scanRune⁔(ref s);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static @string scanString(this ref Scanner s) => scanner_package.scanString⁔(ref s);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static (@string, nint) scanRawString(this ref Scanner s) => scanner_package.scanRawString⁔(ref s);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void skipWhitespace(this ref Scanner s) => scanner_package.skipWhitespace⁔(ref s);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static token.Token switch2(this ref Scanner s, token.Token tok0, token.Token tok1) => scanner_package.switch2⁔(ref s, tok0, tok1);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static token.Token switch3(this ref Scanner s, token.Token tok0, token.Token tok1, rune ch2, token.Token tok2) => scanner_package.switch3⁔(ref s, tok0, tok1, ch2, tok2);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static token.Token switch4(this ref Scanner s, token.Token tok0, token.Token tok1, rune ch2, token.Token tok2, token.Token tok3) => scanner_package.switch4⁔(ref s, tok0, tok1, ch2, tok2, tok3);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static (token.Pos pos, token.Token tok, @string lit) Scan(this ref Scanner s) => scanner_package.Scan⁔(ref s);
+}
+// </MethodForwarders>

@@ -21,8 +21,8 @@ internal static partial void viaParam(ж<outer> o) { o.of(outer.Ꮡinner).bump(1
 
 partial struct flags /*num:uint8*/;
 
-internal static void set(this ref flags f, flags bit) { f |= (flags)(bit); }
-internal static void clear(this ref flags f, flags bit) { f &= unchecked((flags)~(flags)(bit)); }
+internal static void set⁔(/*this*/ ref flags f, flags bit) { f |= (flags)(bit); }
+internal static void clear⁔(/*this*/ ref flags f, flags bit) { f &= unchecked((flags)~(flags)(bit)); }
 
 partial struct chunk {
     internal uint16 inUse;
@@ -48,7 +48,7 @@ internal static void bump(this ref chunk c, ж<chunk> other) {
     }
 }
 
-internal static void Main() {
+internal static void main() {
     var o = Ꮡ(new outer(tag: 7));
     o.of(outer.Ꮡinner).bump(5);
     o.of(outer.Ꮡinner).bump(3);

@@ -4,12 +4,12 @@ using fmt = fmt_package;
 
 partial class main_package {
 
-internal static partial void Main() {
+internal static partial void main() {
     var ch = new channel<nint>(0);
     fmt.Println("cap:", cap(ch), "len:", len(ch));
 
-    var selᴛ1 = ch.ᐸꟷ(1, ꓸꓸꓸ);
-    switch (trySelect(selᴛ1)) {
+    var chᴛ1 = ch.ᐸꟷ(1, ꓸꓸꓸ);
+    switch (builtin.trySelect(chᴛ1)) {
     case 0: {
         fmt.Println("send: ready (wrong for unbuffered)");
         break;
@@ -19,9 +19,9 @@ internal static partial void Main() {
         break;
     }}
 
-    var selᴛ2 = ch;
-    switch (trySelect(ᐸꟷ(selᴛ2, ꓸꓸꓸ))) {
-    case 0 when selᴛ2.ꟷᐳ(out var v): {
+    var chᴛ2 = ch;
+    switch (builtin.trySelect(ᐸꟷ(chᴛ2, ꓸꓸꓸ))) {
+    case 0 when chᴛ2.ꟷᐳ(out var v): {
         fmt.Println("recv: ready (wrong):", v);
         break;
     }
@@ -35,7 +35,7 @@ internal static partial void Main() {
     var reply = new channel<nint>(0);
     var chʗ1 = ch;
     var replyʗ1 = reply;
-    goǃ(() => {
+    goǃ([GoFunc("main.func1")] () => {
         nint v = ᐸꟷ(chʗ1);
         replyʗ1.ᐸꟷ(v * 2);
     });
@@ -47,7 +47,7 @@ internal static partial void Main() {
     var pong = new channel<nint>(0);
     var pingʗ1 = ping;
     var pongʗ1 = pong;
-    goǃ(() => {
+    goǃ([GoFunc("main.func2")] () => {
         for (nint i = 0; i < 3; i++) {
             nint v = ᐸꟷ(pingʗ1);
             pongʗ1.ᐸꟷ(v + 1);

@@ -10,7 +10,6 @@
 // importing type aliases at a namespace level.
 
 // <ImportedTypeAliases>
-global using collꓸKind = go.RenamedGenericQualified.coll_package.ΔKind;
 // </ImportedTypeAliases>
 
 using go;
@@ -55,7 +54,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "ABEsoKTYgoKCgoKUgoKUgoKCgoKUgpSCgpSUtKaEgoI=")]
+[assembly: GoPositionMap("main.go", "main.cs", "ABEsoKTYgoKCgoKUkoK0goKCgoKUgpSCgpSUtKaEgoI=")]
 // </GoSourcePositionMaps>
 
 namespace go;

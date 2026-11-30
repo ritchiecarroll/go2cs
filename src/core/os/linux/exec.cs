@@ -78,7 +78,7 @@ partial struct processHandle {
 // The bool result reports whether acquire succeeded;
 // it fails if the handle is already closed.
 // Every successful call to acquire should be paired with a call to release.
-internal static (uintptr, bool) acquire(this ж<processHandle> Ꮡph) {
+internal static (uintptr, bool) acquire⁔(/*this*/ ж<processHandle> Ꮡph) {
     ref var ph = ref Ꮡph.DerefOrNull();
 
     for (;;) {
@@ -96,7 +96,7 @@ internal static (uintptr, bool) acquire(this ж<processHandle> Ꮡph) {
 }
 
 // release releases a reference to the handle.
-internal static void release(this ж<processHandle> Ꮡph) {
+internal static void release⁔(/*this*/ ж<processHandle> Ꮡph) {
     ref var ph = ref Ꮡph.DerefOrNull();
 
     for (;;) {
@@ -136,7 +136,7 @@ internal static ж<Process> newHandleProcess(nint pid, uintptr handle) {
         handle: ph
     ));
 
-    p.cleanup = runtime.AddCleanup<Process, ж<processHandle>>(p, ((Action<ж<processHandle>>)(release)), ph);
+    p.cleanup = runtime.AddCleanup<Process, ж<processHandle>>(p, ((Action<ж<processHandle>>)(os_package.release⁔)), ph);
 
     return p;
 }
@@ -154,7 +154,7 @@ internal static ж<Process> newDoneProcess(nint pid) {
 
 // handleTransientAcquire returns the process handle or,
 // if the process is not ready, the current status.
-internal static (uintptr, processStatus) handleTransientAcquire(this ж<Process> Ꮡp) {
+internal static (uintptr, processStatus) handleTransientAcquire⁔(/*this*/ ж<Process> Ꮡp) {
     ref var p = ref Ꮡp.DerefOrNull();
 
     if (p.handle == nil) {
@@ -182,7 +182,7 @@ internal static (uintptr, processStatus) handleTransientAcquire(this ж<Process>
 }
 
 // handleTransientRelease releases a handle returned by handleTransientAcquire.
-internal static void handleTransientRelease(this ref Process p) {
+internal static void handleTransientRelease⁔(/*this*/ ref Process p) {
     if (p.handle == nil) {
         throw panic("handleTransientRelease called in invalid mode");
     }
@@ -190,7 +190,7 @@ internal static void handleTransientRelease(this ref Process p) {
 }
 
 // pidStatus returns the current process status.
-internal static processStatus pidStatus(this ж<Process> Ꮡp) {
+internal static processStatus pidStatus⁔(/*this*/ ж<Process> Ꮡp) {
     ref var p = ref Ꮡp.DerefOrNull();
 
     if (p.handle != nil) {
@@ -229,7 +229,7 @@ partial struct ProcAttr {
 // A Signal represents an operating system signal.
 // The usual underlying implementation is operating system-dependent:
 // on Unix it is syscall.Signal.
-partial interface ΔSignal {
+partial interface Signal {
     @string String();
     void Signal(); // to distinguish from other Stringers
 }
@@ -274,7 +274,7 @@ public static (ж<Process>, error) StartProcess(@string name, slice<@string> arg
 // Release releases any resources associated with the [Process] p,
 // rendering it unusable in the future.
 // Release only needs to be called if [Process.Wait] is not.
-public static error Release(this ж<Process> Ꮡp) {
+internal static error Release⁔(/*this*/ ж<Process> Ꮡp) {
     ref var p = ref Ꮡp.DerefOrNull();
 
     // Unfortunately, for historical reasons, on systems other
@@ -301,7 +301,7 @@ public static error Release(this ж<Process> Ꮡp) {
 // doRelease releases a [Process], setting the status to newStatus.
 // If the previous status is not statusOK, this does nothing.
 // It returns the previous status.
-internal static processStatus doRelease(this ж<Process> Ꮡp, processStatus newStatus) {
+internal static processStatus doRelease⁔(/*this*/ ж<Process> Ꮡp, processStatus newStatus) {
     ref var p = ref Ꮡp.DerefOrNull();
 
     for (;;) {
@@ -336,7 +336,7 @@ internal static processStatus doRelease(this ж<Process> Ꮡp, processStatus new
 // Kill causes the [Process] to exit immediately. Kill does not wait until
 // the Process has actually exited. This only kills the Process itself,
 // not any other processes it may have started.
-public static error Kill(this ж<Process> Ꮡp) {
+internal static error Kill⁔(/*this*/ ж<Process> Ꮡp) {
     return Ꮡp.kill();
 }
 
@@ -345,13 +345,13 @@ public static error Kill(this ж<Process> Ꮡp) {
 // Wait releases any resources associated with the Process.
 // On most operating systems, the Process must be a child
 // of the current process or an error will be returned.
-public static (ж<ProcessState>, error) Wait(this ж<Process> Ꮡp) {
+internal static (ж<ProcessState>, error) Wait⁔(/*this*/ ж<Process> Ꮡp) {
     return Ꮡp.wait();
 }
 
 // Signal sends a signal to the [Process].
 // Sending [Interrupt] on Windows is not implemented.
-public static error Signal(this ж<Process> Ꮡp, ΔSignal sig) {
+internal static error Signal⁔(/*this*/ ж<Process> Ꮡp, Signal sig) {
     return Ꮡp.signal(sig);
 }
 
@@ -363,37 +363,37 @@ public static error Signal(this ж<Process> Ꮡp, ΔSignal sig) {
 // If process handles are not supported or a handle is not available,
 // it returns [ErrNoHandle]. Currently, process handles are supported
 // on Linux 5.4 or later (pidfd) and Windows.
-public static error WithHandle(this ж<Process> Ꮡp, Action<uintptr> f) {
+internal static error WithHandle⁔(/*this*/ ж<Process> Ꮡp, Action<uintptr> f) {
     return Ꮡp.withHandle(f);
 }
 
 // UserTime returns the user CPU time of the exited process and its children.
-public static time.Duration UserTime(this ref ProcessState p) {
+internal static time.Duration UserTime⁔(/*this*/ ref ProcessState p) {
     return p.userTime();
 }
 
 // SystemTime returns the system CPU time of the exited process and its children.
-public static time.Duration SystemTime(this ref ProcessState p) {
+internal static time.Duration SystemTime⁔(/*this*/ ref ProcessState p) {
     return p.systemTime();
 }
 
 // Exited reports whether the program has exited.
 // On Unix systems this reports true if the program exited due to calling exit,
 // but false if the program terminated due to a signal.
-public static bool Exited(this ref ProcessState p) {
+internal static bool Exited⁔(/*this*/ ref ProcessState p) {
     return p.exited();
 }
 
 // Success reports whether the program exited successfully,
 // such as with exit status 0 on Unix.
-public static bool Success(this ref ProcessState p) {
+internal static bool Success⁔(/*this*/ ref ProcessState p) {
     return p.success();
 }
 
 // Sys returns system-dependent exit information about
 // the process. Convert it to the appropriate underlying
 // type, such as [syscall.WaitStatus] on Unix, to access its contents.
-public static any Sys(this ref ProcessState p) {
+internal static any Sys⁔(/*this*/ ref ProcessState p) {
     return p.sys();
 }
 
@@ -402,7 +402,7 @@ public static any Sys(this ref ProcessState p) {
 // type, such as [*syscall.Rusage] on Unix, to access its contents.
 // (On Unix, *syscall.Rusage matches struct rusage as defined in the
 // getrusage(2) manual page.)
-public static any SysUsage(this ref ProcessState p) {
+internal static any SysUsage⁔(/*this*/ ref ProcessState p) {
     return p.sysUsage();
 }
 

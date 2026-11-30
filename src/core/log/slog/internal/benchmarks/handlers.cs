@@ -27,11 +27,11 @@ partial struct fastTextHandler {
     internal io.Writer w;
 }
 
-internal static slogꓸHandler newFastTextHandler(io.Writer w) {
-    return new fastTextHandlerжΔHandler(Ꮡ(new fastTextHandler(w: w)));
+internal static slog.Handler newFastTextHandler(io.Writer w) {
+    return new fastTextHandlerжHandler(Ꮡ(new fastTextHandler(w: w)));
 }
 
-internal static bool Enabled(this ref fastTextHandler h, context.Context _Δp1, slogꓸLevel _Δp2) { return true; }
+internal static bool Enabled⁔(/*this*/ ref fastTextHandler h, context.Context _Δp1, slog.Level _Δp2) { return true; }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string timeˢ => ref timeˢᵇ;
@@ -41,7 +41,7 @@ private static readonly @string levelˢᵇ = "level="u8;
 internal static ref readonly @string msgˢ => ref msgˢᵇ;
 private static readonly @string msgˢᵇ = "msg="u8;
 
-internal static error Handle(this ж<fastTextHandler> Ꮡh, context.Context _Δp1, slog.Record r) {
+internal static error Handle⁔(/*this*/ ж<fastTextHandler> Ꮡh, context.Context _Δp1, slog.Record r) {
     GoFrame ᒐ = default;
     try {
         r = r.ΔClone();
@@ -57,12 +57,13 @@ internal static error Handle(this ж<fastTextHandler> Ꮡh, context.Context _Δp
             buf.WriteByte((byte)' ');
         }
         buf.WriteString(levelˢ);
-        buf.ValueSlot = strconv.AppendInt(buf.ValueSlot, (int64)r.Level, 10);
+        var evalᴛ1 = strconv.AppendInt(buf.ValueSlot, (int64)r.Level, 10);
+        buf.ValueSlot = evalᴛ1;
         buf.WriteByte((byte)' ');
         buf.WriteString(msgˢ);
         buf.WriteString(r.Message);
         var bufʗ2 = buf;
-        r.Attrs((slog.Attr a) => {
+        r.Attrs([GoFunc("(*fastTextHandler).Handle.func1")] (slog.Attr a) => {
             bufʗ2.WriteByte((byte)' ');
             bufʗ2.WriteString(a.Key);
             bufʗ2.WriteByte((byte)'=');
@@ -77,7 +78,7 @@ internal static error Handle(this ж<fastTextHandler> Ꮡh, context.Context _Δp
     finally { ᒐ.Run(); }
 }
 
-internal static void appendValue(this ref fastTextHandler h, ж<buffer.Buffer> Ꮡbuf, slog.Value v) {
+internal static void appendValue⁔(/*this*/ ref fastTextHandler h, ж<buffer.Buffer> Ꮡbuf, slog.Value v) {
     ref var buf = ref Ꮡbuf.DerefOrNull();
 
     switch (v.Kind()) {
@@ -86,23 +87,29 @@ internal static void appendValue(this ref fastTextHandler h, ж<buffer.Buffer> �
         break;
     }
     case var ᴛ when ᴛ == slog.KindInt64: {
-        buf = strconv.AppendInt(buf, v.Int64(), 10);
+        var evalᴛ1 = v.Int64();
+        buf = strconv.AppendInt(buf, evalᴛ1, 10);
         break;
     }
     case var ᴛ when ᴛ == slog.KindUint64: {
-        buf = strconv.AppendUint(buf, v.Uint64(), 10);
+        var evalᴛ2 = v.Uint64();
+        buf = strconv.AppendUint(buf, evalᴛ2, 10);
         break;
     }
     case var ᴛ when ᴛ == slog.KindFloat64: {
-        buf = strconv.AppendFloat(buf, v.Float64(), (byte)'g', -1, 64);
+        var evalᴛ3 = v.Float64();
+        buf = strconv.AppendFloat(buf, evalᴛ3, (byte)'g', -1, 64);
         break;
     }
     case var ᴛ when ᴛ == slog.KindBool: {
-        buf = strconv.AppendBool(buf, v.Bool());
+        var evalᴛ4 = v.Bool();
+        buf = strconv.AppendBool(buf, evalᴛ4);
         break;
     }
     case var ᴛ when ᴛ == slog.KindDuration: {
-        buf = strconv.AppendInt(buf, v.Duration().Nanoseconds(), 10);
+        var evalᴛ5 = v.Duration();
+        var evalᴛ6 = evalᴛ5.Nanoseconds();
+        buf = strconv.AppendInt(buf, evalᴛ6, 10);
         break;
     }
     case var ᴛ when ᴛ == slog.KindTime: {
@@ -129,17 +136,18 @@ internal static void appendValue(this ref fastTextHandler h, ж<buffer.Buffer> �
     }}
 }
 
-internal static void appendTime(this ref fastTextHandler h, ж<buffer.Buffer> Ꮡbuf, time.Time t) {
+internal static void appendTime⁔(/*this*/ ref fastTextHandler h, ж<buffer.Buffer> Ꮡbuf, time.Time t) {
     ref var buf = ref Ꮡbuf.DerefOrNull();
 
-    buf = strconv.AppendInt(buf, t.Unix(), 10);
+    var evalᴛ1 = t.Unix();
+    buf = strconv.AppendInt(buf, evalᴛ1, 10);
 }
 
-internal static slogꓸHandler WithAttrs(this ref fastTextHandler h, slice<slog.Attr> _) {
+internal static slog.Handler WithAttrs⁔(/*this*/ ref fastTextHandler h, slice<slog.Attr> _) {
     throw panic("fastTextHandler: With unimplemented");
 }
 
-internal static slogꓸHandler WithGroup(this ref fastTextHandler _Δp0, @string _Δp1) {
+internal static slog.Handler WithGroup⁔(/*this*/ ref fastTextHandler _Δp0, @string _Δp1) {
     throw panic("fastTextHandler: WithGroup unimplemented");
 }
 
@@ -160,21 +168,22 @@ internal static ж<asyncHandler> newAsyncHandler() {
     return Ꮡ(new asyncHandler());
 }
 
-internal static bool Enabled(this ref asyncHandler _Δp0, context.Context _Δp1, slogꓸLevel _Δp2) { return true; }
+internal static bool Enabled⁔(/*this*/ ref asyncHandler _Δp0, context.Context _Δp1, slog.Level _Δp2) { return true; }
 
-internal static error Handle(this ref asyncHandler h, context.Context _, slog.Record r) {
+internal static error Handle⁔(/*this*/ ref asyncHandler h, context.Context _, slog.Record r) {
     r = r.ΔClone();
 
-    h.ringBuffer[h.next] = r.Clone();
+    var evalᴛ1 = r.Clone();
+    h.ringBuffer[h.next].AssignFrom(evalᴛ1);
     h.next = (h.next + 1) % len(h.ringBuffer);
     return default;
 }
 
-internal static slogꓸHandler WithAttrs(this ref asyncHandler _Δp0, slice<slog.Attr> _Δp1) {
+internal static slog.Handler WithAttrs⁔(/*this*/ ref asyncHandler _Δp0, slice<slog.Attr> _Δp1) {
     throw panic("asyncHandler: With unimplemented");
 }
 
-internal static slogꓸHandler WithGroup(this ref asyncHandler _Δp0, @string _Δp1) {
+internal static slog.Handler WithGroup⁔(/*this*/ ref asyncHandler _Δp0, @string _Δp1) {
     throw panic("asyncHandler: WithGroup unimplemented");
 }
 
@@ -182,14 +191,14 @@ internal static slogꓸHandler WithGroup(this ref asyncHandler _Δp0, @string _�
 partial struct disabledHandler {
 }
 
-internal static bool Enabled(this disabledHandler _Δp0, context.Context _Δp1, slogꓸLevel _Δp2) { return false; }
-internal static error Handle(this disabledHandler _Δp0, context.Context _Δp1, slog.Record _Δp2) { throw panic("should not be called"); }
+internal static bool Enabled⁔(/*this*/ disabledHandler _Δp0, context.Context _Δp1, slog.Level _Δp2) { return false; }
+internal static error Handle⁔(/*this*/ disabledHandler _Δp0, context.Context _Δp1, slog.Record _Δp2) { throw panic("should not be called"); }
 
-internal static slogꓸHandler WithAttrs(this disabledHandler _Δp0, slice<slog.Attr> _Δp1) {
+internal static slog.Handler WithAttrs⁔(/*this*/ disabledHandler _Δp0, slice<slog.Attr> _Δp1) {
     throw panic("disabledHandler: With unimplemented");
 }
 
-internal static slogꓸHandler WithGroup(this disabledHandler _Δp0, @string _Δp1) {
+internal static slog.Handler WithGroup⁔(/*this*/ disabledHandler _Δp0, @string _Δp1) {
     throw panic("disabledHandler: WithGroup unimplemented");
 }
 

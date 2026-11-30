@@ -4,6 +4,9 @@ using fmt = fmt_package;
 using runtime = runtime_package;
 using strings = strings_package;
 using @unsafe = unsafe_package;
+using System.Runtime.InteropServices;
+using go.arrays;
+using go.golib;
 
 partial class main_package {
 
@@ -52,11 +55,11 @@ partial struct outer {
     public nint W;
 }
 
-partial struct wire {
-    public uint16 Tag;
-    public uint16 Size;
-    public array<byte> Body = new(4);
-    public uint32 Flag;
+[global::go.golib.GoInlineLayout(Size = 12, Align = 4), StructLayout(LayoutKind.Explicit, Size = 12)] partial struct wire {
+    [FieldOffset(0)] public uint16 Tag;
+    [FieldOffset(2)] public uint16 Size;
+    [FieldOffset(4)] public array4<byte> Body;
+    [FieldOffset(8)] public uint32 Flag;
 }
 
 partial struct holder {
@@ -66,8 +69,6 @@ partial struct holder {
 internal static ж<point> mk(nint x) { return Ꮡ(new point(x, x + 1)); }
 
 internal static partial @string goFrames() {
-    var namesᴷ = new stackAppend<@string>();
-
     var pcs = new slice<uintptr>(32);
     var frames = runtime.CallersFrames(pcs.slice(0, runtime.Callers(2, pcs)));
     slice<@string> names = default;
@@ -76,7 +77,7 @@ internal static partial @string goFrames() {
         var (frame, more) = frames.Next();
 
         if (!strings.HasPrefix(frame.Function, "runtime.")) {
-            names = append(namesᴷ, names, frame.Function);
+            names = append(names, frame.Function);
         }
 
         if (!more || frame.Function == "main.main"u8) {
@@ -87,7 +88,7 @@ internal static partial @string goFrames() {
     return strings.Join(names, " ");
 }
 
-internal static void Main() {
+internal static void main() {
     var p = Ꮡ(new point(1, 2));
     p.X = 10;
     p.Y += 5;
@@ -120,7 +121,8 @@ internal static void Main() {
 
     var s = Ꮡ(new sized(new @base(3), 9));
     s.Value.Len++;
-    fmt.Println("shadow:", (~s).Len, s.Ꮡbase.Len());
+    var evalᴛ1 = s.Ꮡbase.Len();
+    fmt.Println("shadow:", (~s).Len, evalᴛ1);
 
     var g = Ꮡ(new pair<@string>(First: "a"));
     fmt.Println("generic:", bump(ref (g).DerefOrNull(), (@string)"b"), g.First, g.Count);
@@ -129,7 +131,8 @@ internal static void Main() {
     m["k"].X = 4;
     var ps = slice<ж<point>>([Ꮡ(new point(2, 2))]);
     ps[0].Y *= 3;
-    fmt.Println("containers:", m["k"].X, ps[0].Y, mk(5).Y);
+    var evalᴛ2 = mk(5);
+    fmt.Println("containers:", m["k"].X, ps[0].Y, evalᴛ2.Y);
 
     var px = p.ᏑX;
     px.Value = 42;
@@ -144,10 +147,10 @@ internal static void Main() {
     fmt.Println("native bytes:", buf[..12]);
     fmt.Println("native fields:", h.w.Tag, h.w.Size, h.w.Flag);
 
-    func(() => {
+    func([GoFunc("main.func1")] () => {
         GoFrame ᒐ = default;
         try {
-            defer(() => {
+            defer([GoFunc("main.func1.1")] () => {
                 fmt.Println("nil read:", recover(), goFrames());
             }, ref ᒐ);
 
@@ -158,10 +161,10 @@ internal static void Main() {
         finally { ᒐ.Run(); }
     })();
 
-    func(() => {
+    func([GoFunc("main.func2")] () => {
         GoFrame ᒐ = default;
         try {
-            defer(() => {
+            defer([GoFunc("main.func2.1")] () => {
                 fmt.Println("nil write:", recover());
             }, ref ᒐ);
 

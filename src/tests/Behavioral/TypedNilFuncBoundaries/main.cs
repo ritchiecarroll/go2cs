@@ -19,7 +19,7 @@ internal static any take(any v) { return v; }
 
 internal static nint declared(nint x) { return x; }
 
-internal static void Main() {
+internal static void main() {
     Func<nint, nint> zero = default;
 
     var argSlot = take((zero).OrTypedNilFunc());
@@ -46,7 +46,7 @@ internal static void Main() {
     fmt.Println("qualified", take(fmt.Sprint) != nil);
     var hʗ1 = h;
     fmt.Println("methodval", take(() => hʗ1.method()) != nil);
-    fmt.Println("literal ", take(() => {
+    fmt.Println("literal ", take([GoFunc("main.func1")] () => {
     }) != nil);
 
     fmt.Println("fieldfn ", take((h.fn).OrTypedNilFunc()) == nil);

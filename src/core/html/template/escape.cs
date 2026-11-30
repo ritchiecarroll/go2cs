@@ -15,7 +15,7 @@ using parse = text.template.parse_package;
 using @internal;
 using text;
 using text.template;
-using ꓸꓸꓸany = Span<any>;
+using ꓸꓸꓸany = variadic<any>;
 
 partial class template_package {
 
@@ -30,9 +30,9 @@ internal static error escapeTemplate(ж<Template> Ꮡtmpl, parse.Node node, @str
     var (c, _) = tmpl.esc.escapeTree(new context(), node, name, 0);
     error err = default;
     if (c.err != nil) {
-        (err, c.err.Name) = (new ΔErrorжerror(c.err), name);
+        (err, c.err.Name) = (new Errorжerror(c.err), name);
     } else if (c.state != stateText) {
-        err = new ΔErrorжerror(Ꮡ(new ΔError(ErrEndContext, default, name, 0, fmt.Sprintf("ends in a non-text context: %v"u8, c))));
+        err = new Errorжerror(Ꮡ(new Error(ErrEndContext, default, name, 0, fmt.Sprintf("ends in a non-text context: %v"u8, c))));
     }
     if (err != nil) {
         // Prevent execution of unsafe templates.
@@ -56,7 +56,7 @@ internal static error escapeTemplate(ж<Template> Ꮡtmpl, parse.Node node, @str
 // evalArgs formats the list of arguments into a string. It is equivalent to
 // fmt.Sprint(args...), except that it dereferences all pointers.
 internal static @string evalArgs(params ꓸꓸꓸany argsʗp) {
-    var args = argsʗp.sslice();
+    var args = argsʗp.slice();
 
     // Optimization for simple common case of a single string argument.
     if (len(args) == 1) {
@@ -71,7 +71,7 @@ internal static @string evalArgs(params ꓸꓸꓸany argsʗp) {
 }
 
 // funcMap maps command names to functions that render their inputs safe.
-[GoLazy] partial class lazyᴛfuncMap { internal static template.FuncMap funcMap = new text.template_package.FuncMap(new map<@string, any>{
+[GoLazy] partial class lazyᴛfuncMap { internal static template.FuncMap funcMap = new template.FuncMap(new map<@string, any>{
     ["_html_template_attrescaper"] = ((Funcꓸꓸꓸ<any, @string>)(attrEscaper)),
     ["_html_template_commentescaper"] = ((Funcꓸꓸꓸ<any, @string>)(commentEscaper)),
     ["_html_template_cssescaper"] = ((Funcꓸꓸꓸ<any, @string>)(cssEscaper)),
@@ -150,7 +150,7 @@ internal static ref readonly @string withˢ => ref withˢᵇ;
 private static readonly @string withˢᵇ = "with"u8;
 
 // escape escapes a template node.
-internal static context escape(this ref escaper e, context c, parse.Node n) {
+internal static context escape⁔(/*this*/ ref escaper e, context c, parse.Node n) {
     switch (n.type()) {
     case ж<parse.ActionNode> nΔ1: {
         return e.escapeAction(c, nΔ1);
@@ -194,7 +194,7 @@ internal static ж<godebug.Setting> debugAllowActionJSTmpl = godebug.New("jstmpl
 internal static ж<godebug.Setting> htmlmetacontenturlescape = godebug.New("htmlmetacontenturlescape");
 
 // escapeAction escapes an action template node.
-internal static context escapeAction(this ref escaper e, context c, ж<parse.ActionNode> Ꮡn) {
+internal static context escapeAction⁔(/*this*/ ref escaper e, context c, ж<parse.ActionNode> Ꮡn) {
     ref var n = ref Ꮡn.DerefOrNull();
 
     if (len(n.Pipe.Decl) != 0) {
@@ -375,8 +375,14 @@ internal static void ensurePipelineContains(ж<parse.PipeNode> Ꮡp, slice<@stri
                     // Convert this into the equivalent form
                     // {{ _eval_args_ arg1 arg2 ... argN | esc }}, so that esc can be easily
                     // merged with the escapers in s.
-                    lastCmd.Args[0] = new parse.IdentifierNodeжNode(parse.NewIdentifier(evalArgsˢ).SetTree(nil).SetPos(lastCmd.Args[0].Position()));
-                    p.Cmds = appendCmd(p.Cmds, newIdentCmd(esc, p.Position()));
+                    var evalᴛ1 = parse.NewIdentifier(evalArgsˢ);
+                    var evalᴛ2 = evalᴛ1.SetTree(nil);
+                    var evalᴛ3 = lastCmd.Args[0].Position();
+                    var evalᴛ4 = evalᴛ2.SetPos(evalᴛ3);
+                    lastCmd.Args[0] = new parse.IdentifierNodeжNode(evalᴛ4);
+                    var evalᴛ5 = p.Position();
+                    var evalᴛ6 = newIdentCmd(esc, evalᴛ5);
+                    p.Cmds = appendCmd(p.Cmds, evalᴛ6);
                     pipelineLen++;
                 }
                 // If any of the commands in s that we are about to insert is equivalent
@@ -593,7 +599,7 @@ internal static context join(context a, context b, parse.Node node, @string node
 }
 
 // escapeBranch escapes a branch template node: "if", "range" and "with".
-internal static context escapeBranch(this ref escaper e, context c, ж<parse.BranchNode> Ꮡn, @string nodeName) {
+internal static context escapeBranch⁔(/*this*/ ref escaper e, context c, ж<parse.BranchNode> Ꮡn, @string nodeName) {
     ref var n = ref Ꮡn.DerefOrNull();
 
     if (nodeName == "range"u8) {
@@ -658,7 +664,7 @@ internal static context joinRange(context c0, ref rangeContext rc) {
 }
 
 // escapeList escapes a list template node.
-internal static context escapeList(this ref escaper e, context c, ж<parse.ListNode> Ꮡn) {
+internal static context escapeList⁔(/*this*/ ref escaper e, context c, ж<parse.ListNode> Ꮡn) {
     ref var n = ref Ꮡn.DerefOrNull();
 
     if (Ꮡn == nil) {
@@ -677,7 +683,7 @@ internal static context escapeList(this ref escaper e, context c, ж<parse.ListN
 // inferences in e if the inferences and output context satisfy filter.
 // It returns the best guess at an output context, and the result of the filter
 // which is the same as whether e was updated.
-internal static (context, bool) escapeListConditionally(this ref escaper e, context c, ж<parse.ListNode> n, Func<ж<escaper>, context, bool> filter) {
+internal static (context, bool) escapeListConditionally⁔(/*this*/ ref escaper e, context c, ж<parse.ListNode> n, Func<ж<escaper>, context, bool> filter) {
     ref var e1 = ref heap<escaper>(makeEscaper(e.ns), out var Ꮡe1);
     e1.rangeContext = e.rangeContext;
     // Make type inferences available to f.
@@ -703,7 +709,7 @@ internal static (context, bool) escapeListConditionally(this ref escaper e, cont
 }
 
 // escapeTemplate escapes a {{template}} call node.
-internal static context escapeTemplate(this ref escaper e, context c, ж<parse.TemplateNode> Ꮡn) {
+internal static context escapeTemplate⁔(/*this*/ ref escaper e, context c, ж<parse.TemplateNode> Ꮡn) {
     ref var n = ref Ꮡn.DerefOrNull();
 
     (c, var name) = e.escapeTree(c, new parse.TemplateNodeжNode(Ꮡn), n.Name, n.Line);
@@ -715,7 +721,7 @@ internal static context escapeTemplate(this ref escaper e, context c, ж<parse.T
 
 // escapeTree escapes the named template starting in the given context as
 // necessary and returns its output context.
-internal static (context, @string) escapeTree(this ref escaper e, context c, parse.Node node, @string name, nint line) {
+internal static (context, @string) escapeTree⁔(/*this*/ ref escaper e, context c, parse.Node node, @string name, nint line) {
     // Mangle the template name with the input context to produce a reliable
     // identifier.
     ref var dname = ref heap<@string>(c.mangle(name), out var Ꮡdname);
@@ -744,7 +750,7 @@ internal static (context, @string) escapeTree(this ref escaper e, context c, par
         // with different top level templates, or clone if necessary.
         var dt = e.template(dname);
         if (dt == nil) {
-            dt = text.template_package.New(dname);
+            dt = template.New(dname);
             dt.Tree = Ꮡ(new parse.Tree(Name: dname, Root: t.Root.CopyList()));
             e.derived[dname] = dt;
         }
@@ -755,7 +761,7 @@ internal static (context, @string) escapeTree(this ref escaper e, context c, par
 
 // computeOutCtx takes a template and its start context and computes the output
 // context while storing any inferences in e.
-internal static context computeOutCtx(this ref escaper e, context c, ж<template.Template> Ꮡt) {
+internal static context computeOutCtx⁔(/*this*/ ref escaper e, context c, ж<template.Template> Ꮡt) {
     ref var t = ref Ꮡt.DerefOrNull();
 
     // Propagate context over the body.
@@ -768,9 +774,10 @@ internal static context computeOutCtx(this ref escaper e, context c, ж<template
         // Use c1 as the error context if neither assumption worked.
     }
     if (!ok && c1.state != stateError) {
+        var evalᴛ1 = t.Name();
         return new context(
             state: stateError,
-            err: errorf(ErrOutputContext, new parse.ListNodeжNode(t.Tree.Root), 0, "cannot compute output context for template %s", t.Name())
+            err: errorf(ErrOutputContext, new parse.ListNodeжNode(t.Tree.Root), 0, "cannot compute output context for template %s", evalᴛ1)
         );
     }
     return c1;
@@ -779,16 +786,17 @@ internal static context computeOutCtx(this ref escaper e, context c, ж<template
 // escapeTemplateBody escapes the given template assuming the given output
 // context, and returns the best guess at the output context and whether the
 // assumption was correct.
-internal static (context, bool) escapeTemplateBody(this ref escaper e, context c, ж<template.Template> Ꮡt) {
+internal static (context, bool) escapeTemplateBody⁔(/*this*/ ref escaper e, context c, ж<template.Template> Ꮡt) {
     ref var t = ref Ꮡt.DerefOrNull();
 
     var cʗ1 = c;
-    var filter = (ж<escaper> e1, context c1) => {
+    var filter = [GoFunc("(*escaper).escapeTemplateBody.func1")] (ж<escaper> e1, context c1) => {
         if (c1.state == stateError) {
             // Do not update the input escaper, e.
             return false;
         }
-        if (!e1.called[Ꮡt.Value.Name()]) {
+        var evalᴛ1 = Ꮡt.Value.Name();
+        if (!e1.called[evalᴛ1]) {
             // If t is not recursively called, then c1 is an
             // accurate output context.
             return true;
@@ -800,7 +808,8 @@ internal static (context, bool) escapeTemplateBody(this ref escaper e, context c
     // take the fast path out of escapeTree instead of infinitely recurring.
     // Naively assuming that the input context is the same as the output
     // works >90% of the time.
-    e.output[t.Name()] = c;
+    var evalᴛ2 = t.Name();
+    e.output[evalᴛ2] = c;
     return e.escapeListConditionally(c, t.Tree.Root, filter);
 }
 
@@ -839,7 +848,7 @@ internal static slice<byte> escapeSpecialScriptTags(slice<byte> s) {
 internal static slice<byte> doctypeBytes = slice<byte>("<!DOCTYPE"u8);
 
 // escapeText escapes a text template node.
-internal static context escapeText(this ref escaper e, context c, ж<parse.TextNode> Ꮡn) {
+internal static context escapeText⁔(/*this*/ ref escaper e, context c, ж<parse.TextNode> Ꮡn) {
     ref var n = ref Ꮡn.DerefOrNull();
 
     var s = n.Text;
@@ -986,7 +995,7 @@ internal static (context, nint) contextAfterText(context c, slice<byte> s) {
 }
 
 // editActionNode records a change to an action pipeline for later commit.
-internal static void editActionNode(this ref escaper e, ж<parse.ActionNode> n, slice<@string> cmds) {
+internal static void editActionNode⁔(/*this*/ ref escaper e, ж<parse.ActionNode> n, slice<@string> cmds) {
     var (_, ok) = e.actionNodeEdits[n, ꟷ]; if (ok) {
         throw panic(fmt.Sprintf("node %s shared between templates"u8, n.OrTypedNil()));
     }
@@ -994,7 +1003,7 @@ internal static void editActionNode(this ref escaper e, ж<parse.ActionNode> n, 
 }
 
 // editTemplateNode records a change to a {{template}} callee for later commit.
-internal static void editTemplateNode(this ref escaper e, ж<parse.TemplateNode> n, @string callee) {
+internal static void editTemplateNode⁔(/*this*/ ref escaper e, ж<parse.TemplateNode> n, @string callee) {
     var (_, ok) = e.templateNodeEdits[n, ꟷ]; if (ok) {
         throw panic(fmt.Sprintf("node %s shared between templates"u8, n.OrTypedNil()));
     }
@@ -1002,7 +1011,7 @@ internal static void editTemplateNode(this ref escaper e, ж<parse.TemplateNode>
 }
 
 // editTextNode records a change to a text node for later commit.
-internal static void editTextNode(this ref escaper e, ж<parse.TextNode> n, slice<byte> text) {
+internal static void editTextNode⁔(/*this*/ ref escaper e, ж<parse.TextNode> n, slice<byte> text) {
     var (_, ok) = e.textNodeEdits[n, ꟷ]; if (ok) {
         throw panic(fmt.Sprintf("node %s shared between templates"u8, n.OrTypedNil()));
     }
@@ -1011,7 +1020,7 @@ internal static void editTextNode(this ref escaper e, ж<parse.TextNode> n, slic
 
 // commit applies changes to actions and template calls needed to contextually
 // autoescape content and adds any derived templates to the set.
-internal static void commit(this ref escaper e) {
+internal static void commit⁔(/*this*/ ref escaper e) {
     foreach (var (name, _) in e.output) {
         e.template(name).Funcs(funcMap);
     }
@@ -1041,7 +1050,7 @@ internal static void commit(this ref escaper e) {
 }
 
 // template returns the named template given a mangled template name.
-internal static ж<template.Template> template(this ref escaper e, @string name) {
+internal static ж<template.Template> template⁔(/*this*/ ref escaper e, @string name) {
     // Any template from the name space associated with this escaper can be used
     // to look up templates in the underlying text/template name space.
     var t = e.arbitraryTemplate().text.Lookup(name);
@@ -1053,7 +1062,7 @@ internal static ж<template.Template> template(this ref escaper e, @string name)
 
 // arbitraryTemplate returns an arbitrary template from the name space
 // associated with e and panics if no templates are found.
-internal static ж<Template> arbitraryTemplate(this ref escaper e) {
+internal static ж<Template> arbitraryTemplate⁔(/*this*/ ref escaper e) {
     foreach (var (_, t) in e.ns.set) {
         return t;
     }
@@ -1065,46 +1074,46 @@ internal static ж<Template> arbitraryTemplate(this ref escaper e) {
 
 // HTMLEscape writes to w the escaped HTML equivalent of the plain text data b.
 public static void HTMLEscape(io.Writer w, slice<byte> b) {
-    text.template_package.HTMLEscape(w, b);
+    template.HTMLEscape(w, b);
 }
 
 // HTMLEscapeString returns the escaped HTML equivalent of the plain text data s.
 public static @string HTMLEscapeString(@string s) {
-    return text.template_package.HTMLEscapeString(s);
+    return template.HTMLEscapeString(s);
 }
 
 // HTMLEscaper returns the escaped HTML equivalent of the textual
 // representation of its arguments.
 public static @string HTMLEscaper(params ꓸꓸꓸany argsʗp) {
-    var args = argsʗp.sslice();
+    var args = argsʗp;
 
-    return text.template_package.HTMLEscaper(args.ꓸꓸꓸ);
+    return template.HTMLEscaper(args.ꓸꓸꓸ);
 }
 
 // JSEscape writes to w the escaped JavaScript equivalent of the plain text data b.
 public static void JSEscape(io.Writer w, slice<byte> b) {
-    text.template_package.JSEscape(w, b);
+    template.JSEscape(w, b);
 }
 
 // JSEscapeString returns the escaped JavaScript equivalent of the plain text data s.
 public static @string JSEscapeString(@string s) {
-    return text.template_package.JSEscapeString(s);
+    return template.JSEscapeString(s);
 }
 
 // JSEscaper returns the escaped JavaScript equivalent of the textual
 // representation of its arguments.
 public static @string JSEscaper(params ꓸꓸꓸany argsʗp) {
-    var args = argsʗp.sslice();
+    var args = argsʗp;
 
-    return text.template_package.JSEscaper(args.ꓸꓸꓸ);
+    return template.JSEscaper(args.ꓸꓸꓸ);
 }
 
 // URLQueryEscaper returns the escaped value of the textual representation of
 // its arguments in a form suitable for embedding in a URL query.
 public static @string URLQueryEscaper(params ꓸꓸꓸany argsʗp) {
-    var args = argsʗp.sslice();
+    var args = argsʗp;
 
-    return text.template_package.URLQueryEscaper(args.ꓸꓸꓸ);
+    return template.URLQueryEscaper(args.ꓸꓸꓸ);
 }
 
 } // end template_package

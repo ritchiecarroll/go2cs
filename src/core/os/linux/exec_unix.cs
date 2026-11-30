@@ -14,7 +14,7 @@ partial class os_package {
 internal static UntypedInt pidUnset => 0;
 internal static UntypedInt pidReleased => -1;
 
-internal static (ж<ProcessState> ps, error err) wait(this ж<Process> Ꮡp) {
+internal static (ж<ProcessState> ps, error err) wait⁔(/*this*/ ж<Process> Ꮡp) {
     ref var p = ref Ꮡp.DerefOrNull();
 
     // Which type of Process do we have?
@@ -31,7 +31,7 @@ internal static (ж<ProcessState> ps, error err) wait(this ж<Process> Ꮡp) {
 internal static ref readonly @string waitˢ => ref waitˢᵇ;
 private static readonly @string waitˢᵇ = "wait"u8;
 
-internal static (ж<ProcessState>, error) pidWait(this ж<Process> Ꮡp) {
+internal static (ж<ProcessState>, error) pidWait⁔(/*this*/ ж<Process> Ꮡp) {
     // TODO(go.dev/issue/67642): When there are concurrent Wait calls, one
     // may wait on the wrong process if the PID is reused after the
     // completes its wait.
@@ -61,7 +61,7 @@ internal static (ж<ProcessState>, error) pidWait(this ж<Process> Ꮡp) {
     ref var status = ref heap(new syscall.WaitStatus(), out var Ꮡstatus);
     ref var rusage = ref heap(new syscall.Rusage(), out var Ꮡrusage);
     ref var pid1 = ref heap<nint>(out var Ꮡpid1);
-    (pid1, err) = ignoringEINTR2((nint, error) () => syscall.Wait4(Ꮡp.Value.Pid, Ꮡstatus, 0, Ꮡrusage));
+    (pid1, err) = ignoringEINTR2([GoFunc("(*Process).pidWait.func1")] (nint, error) () => syscall.Wait4(Ꮡp.Value.Pid, Ꮡstatus, 0, Ꮡrusage));
     if (err != nil) {
         return (default, NewSyscallError(waitˢ, err));
     }
@@ -77,10 +77,10 @@ internal static (ж<ProcessState>, error) pidWait(this ж<Process> Ꮡp) {
 internal static ref readonly @string osUnsupportedSignalTypeˢ => ref osUnsupportedSignalTypeˢᵇ;
 private static readonly @string osUnsupportedSignalTypeˢᵇ = "os: unsupported signal type"u8;
 
-internal static error signal(this ж<Process> Ꮡp, ΔSignal sig) {
+internal static error signal⁔(/*this*/ ж<Process> Ꮡp, Signal sig) {
     ref var p = ref Ꮡp.DerefOrNull();
 
-    var (s, ok) = sig._<syscallꓸSignal>(ᐧ);
+    var (s, ok) = sig._<syscall.Signal>(ᐧ);
     if (!ok) {
         return errors.New(osUnsupportedSignalTypeˢ);
     }
@@ -99,7 +99,7 @@ internal static error signal(this ж<Process> Ꮡp, ΔSignal sig) {
 internal static ref readonly @string osProcessNotInitializedˢ => ref osProcessNotInitializedˢᵇ;
 private static readonly @string osProcessNotInitializedˢᵇ = "os: process not initialized"u8;
 
-internal static error pidSignal(this ж<Process> Ꮡp, syscallꓸSignal s) {
+internal static error pidSignal⁔(/*this*/ ж<Process> Ꮡp, syscall.Signal s) {
     GoFrame ᒐ = default;
     bool ᒐd1 = false;
     try {
@@ -154,12 +154,12 @@ internal static (ж<Process> p, error err) findProcess(nint pid) {
     return (newHandleProcess(pid, h), default);
 }
 
-internal static time.Duration userTime(this ref ProcessState p) {
-    return ((time.Duration)p.rusage.ᏑUtime.Nano()) * time.ΔNanosecond;
+internal static time.Duration userTime⁔(/*this*/ ref ProcessState p) {
+    return ((time.Duration)p.rusage.ᏑUtime.Nano()) * time.Nanosecond;
 }
 
-internal static time.Duration systemTime(this ref ProcessState p) {
-    return ((time.Duration)p.rusage.ᏑStime.Nano()) * time.ΔNanosecond;
+internal static time.Duration systemTime⁔(/*this*/ ref ProcessState p) {
+    return ((time.Duration)p.rusage.ᏑStime.Nano()) * time.Nanosecond;
 }
 
 } // end os_package

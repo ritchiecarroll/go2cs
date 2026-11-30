@@ -197,6 +197,22 @@ func refuseDuplicateGlobalUsings(sortedLines []string, packageInfoFileName strin
 	}
 }
 
+// exportedTypeAliasRecord renders one exported alias's GoTypeAlias record. A forward alias chain recorded a deferred
+// marker the .cs files have since resolved (sqlite-cs W7), so each marker is resolved here too. One no registry answers
+// is reported exactly as the .cs resolver reports its own (a warning, and a site for unresolvedDynamicTypeError): this
+// package may never use the alias and build green, while every importer's `global using` copy of the record fails to
+// parse (CS1730).
+func exportedTypeAliasRecord(alias, typeName, packageInfoFileName string) string {
+	resolvedTypeName, unresolved := resolvedDynamicTypeText(typeName)
+
+	for _, signature := range unresolved {
+		showWarning("Unresolved dynamic type %s in exported alias \"%s\"'s GoTypeAlias record in \"%s\"", signature, alias, packageInfoFileName)
+		recordUnresolvedDynamicType(signature, packageInfoFileName, 0)
+	}
+
+	return fmt.Sprintf("[assembly: GoTypeAlias(\"%s\", \"%s\")]", alias, resolvedTypeName)
+}
+
 // writePackageInfoFile creates or updates a package information file (package_info.cs, or the
 // test conversion's package_test_info.cs) by inserting the CURRENT package-scoped metadata
 // globals (imported/exported type aliases, interface implementations, implicit conversions)
@@ -286,10 +302,17 @@ func writePackageInfoFile(packageInfoFileName string, mergeExisting bool) {
 		// Read existing type aliases from package info file
 		lines := hashset.HashSet[string]{}
 
-		// If processing a single file, instead of all package files, merge type aliases
+		// If processing a single file, instead of all package files, merge type aliases. A persisted line that still
+		// holds a dynamic-type marker was written before records resolved them (sqlite-cs W7) and never parses; it is
+		// dropped, and this conversion writes the line again, resolved, if its alias is still here.
 		if mergeExisting {
 			for i := startLineIndex + 1; i < endLineIndex; i++ {
 				line := packageInfoLines[i]
+
+				if strings.Contains(line, dynamicTypeMarkerPrefix) {
+					continue
+				}
+
 				lines.Add(strings.TrimSpace(line))
 			}
 		}
@@ -358,28 +381,24 @@ func writePackageInfoFile(packageInfoFileName string, mergeExisting bool) {
 		// Read existing type aliases from package info file
 		lines := hashset.HashSet[string]{}
 
-		// If processing a single file, instead of all package files, merge type aliases
+		// If processing a single file, instead of all package files, merge type aliases. A persisted line that still
+		// holds a dynamic-type marker was written before records resolved them (sqlite-cs W7) and never parses; it is
+		// dropped, and this conversion writes the line again, resolved, if its alias is still here.
 		if mergeExisting {
 			for i := startLineIndex + 1; i < endLineIndex; i++ {
 				line := packageInfoLines[i]
+
+				if strings.Contains(line, dynamicTypeMarkerPrefix) {
+					continue
+				}
+
 				lines.Add(strings.TrimSpace(line))
 			}
 		}
 
-		// Add new type aliases to package info file (hashset ensures uniqueness). A NON-GENERIC
-		// METHODLESS named func type is rendered inline as its base delegate with no named
-		// declaration (visitFuncType), so it has no `<pkg>_package.<Δname>` type — skip its alias,
-		// or a consumer's generated `global using` names a nonexistent type (go/doc's `ast.Filter`
-		// → `go.go.ast_package.ΔFilter`, CS0426).
+		// Add new type aliases to package info file (hashset ensures uniqueness).
 		for alias, typeName := range exportedTypeAliases {
-			// visitFuncType records the RENAMED name (a collision-renamed `Filter` is stored as
-			// `ΔFilter`, which is the alias VALUE), while a non-collision methodless func type is
-			// stored under its plain name (the alias KEY) — check both.
-			if packageInlineFuncTypeNames[alias] || packageInlineFuncTypeNames[typeName] {
-				continue
-			}
-
-			lines.Add(fmt.Sprintf("[assembly: GoTypeAlias(\"%s\", \"%s\")]", alias, typeName))
+			lines.Add(exportedTypeAliasRecord(alias, typeName, packageInfoFileName))
 		}
 
 		// Publish every purely-anonymous (no Go-level alias) struct/interface this package's own
@@ -398,6 +417,12 @@ func writePackageInfoFile(packageInfoFileName string, mergeExisting bool) {
 		// Publish every inline constraint lift that captures its own parameter, by DECLARATION (see
 		// GoInlineConstraintLiftAttribute), so another package instantiating the declaration names it too.
 		for _, record := range publishedInlineConstraintLiftRecords() {
+			lines.Add(record)
+		}
+
+		// Publish every exported generic that gained an array-dims overload (see GoArrayDimsCompanionAttribute),
+		// so a consumer in another assembly supplies dims to it and no consumer re-derives the overload.
+		for _, record := range publishedArrayDimsCompanionRecords() {
 			lines.Add(record)
 		}
 
@@ -569,6 +594,7 @@ func writePackageInfoFile(packageInfoFileName string, mergeExisting bool) {
 			// before the declaring file registered its lift) resolves against the
 			// now-complete registry; an unresolvable one is dropped — mirroring the
 			// implicit-conversion writer's resolveImplicitConvTypeName skip below.
+			recordedInterfaceName := interfaceName
 			interfaceName, okIface := resolveImplicitConvTypeName(interfaceName)
 
 			if !okIface {
@@ -576,6 +602,26 @@ func writePackageInfoFile(packageInfoFileName string, mergeExisting bool) {
 			}
 
 			for implementation := range implementations {
+				// The implementation side takes the same resolution: a conversion FROM an anonymous interface reached
+				// before its own lift (a function declared later in the file returns it) records the marker.
+				implementation, okImpl := resolveImplicitConvTypeName(implementation)
+
+				if !okImpl {
+					continue
+				}
+
+				// A closed-carrier pair (closedCarrier.go) is written with `Closed = true`, after `Pointer = true`
+				// for the pointer form. go2cs-gen reads the argument and writes a closed adapter class for the pair.
+				if closedCarrierImplementations.Contains(closedCarrierPairKey(recordedInterfaceName, implementation)) {
+					if inner, ok := strings.CutPrefix(implementation, PointerPrefix+"<"); ok {
+						lines.Add(fmt.Sprintf("[assembly: GoImplement<%s, %s>(Pointer = true, %s)]", qualifyLocalTypeRef(strings.TrimSuffix(inner, ">")), qualifyLocalTypeRef(interfaceName), closedCarrierRecordArgument))
+					} else {
+						lines.Add(fmt.Sprintf("[assembly: GoImplement<%s, %s>(%s)]", qualifyLocalTypeRef(implementation), qualifyLocalTypeRef(interfaceName), closedCarrierRecordArgument))
+					}
+
+					continue
+				}
+
 				// Compare on the spelling that will actually be EMITTED, not on the raw registry
 				// key. The covered set is built from exportedTypeAliases, whose values visitTypeSpec
 				// already canonicalized (it reverts a file-local import rename before recording the
@@ -635,11 +681,26 @@ func writePackageInfoFile(packageInfoFileName string, mergeExisting bool) {
 			}
 		}
 
+		// Two closed instantiations of one generic type for one interface would share a carrier name: named here.
+		warnClosedCarrierCollisions(closedCarrierImplementations.Keys())
+
 		// Add new promoted interface implementations to package info file (hashset ensures uniqueness)
 		for interfaceName, implementations := range promotedInterfaceImplementations {
 			for implementation := range implementations {
+				// A generic struct's promotion names its definition, which only the typeof form can carry.
+				if strings.HasPrefix(implementation, openGenericImplementRecordPrefix) {
+					lines.Add(fmt.Sprintf("[assembly: GoImplement(%s, typeof(%s), Promoted = true)]", openGenericTypeofRef(implementation), qualifyLocalTypeRef(interfaceName)))
+					continue
+				}
+
 				lines.Add(fmt.Sprintf("[assembly: GoImplement<%s, %s>(Promoted = true)]", qualifyLocalTypeRef(implementation), qualifyLocalTypeRef(interfaceName)))
 			}
+		}
+
+		// A refused site converted under -warn (warnOption.go): go2cs-gen reports each record as GO2CS0011 in every
+		// C# build of the package, so a project nobody reconverts still shows it carries a known-broken path.
+		for _, record := range downgradedRefusalRecords() {
+			lines.Add(record)
 		}
 
 		// Add self-referential constraint proxies (nistCurve[*P224Point]'s Point). Each is a
@@ -722,6 +783,9 @@ func writePackageInfoFile(packageInfoFileName string, mergeExisting bool) {
 
 	// The sstring twins' records (sstringTwinOperations.go), under the same omitted-when-empty rule.
 	packageInfoLines = applyRecordSection(packageInfoLines, packageSStringTwinRecords, mergeExisting, sstringTwinSection)
+
+	// The inline-array admission's records (inlineArrayStamp.go), under the same omitted-when-empty rule.
+	packageInfoLines = applyRecordSection(packageInfoLines, packageInlineArrayRecords, mergeExisting, inlineArraysSection)
 
 	// Handle implicit conversions
 	startLineIndex = -1
@@ -944,6 +1008,9 @@ func writePackageInfoFile(packageInfoFileName string, mergeExisting bool) {
 	packageInfoLines = ensureImportInitSection(packageInfoLines)
 	packageInfoLines = applyImportInitSection(packageInfoLines, mergeExisting)
 
+	// The shape witness's per-pair witnesses, after the import hooks; absent for a package that has none (shapeWitness.go).
+	packageInfoLines = applyShapeWitnessSection(packageInfoLines, mergeExisting)
+
 	// Go source position maps. Same merge semantics as every other section: a whole-package
 	// conversion rebuilds the section from this run's records alone, while a merging write (the
 	// -tests flow, single-file conversions) keeps existing records for files this conversion did
@@ -955,6 +1022,9 @@ func writePackageInfoFile(packageInfoFileName string, mergeExisting bool) {
 	packageInfoLines = applyBoundedGoRecords(packageInfoLines, packageInfoFileName, mergeExisting)
 	packageInfoLines = applyCgoDynamicImports(packageInfoLines, packageInfoFileName, mergeExisting)
 	packageInfoLines = applyCgoPseudoPackageStamp(packageInfoLines, mergeExisting)
+	packageInfoLines = applyMethodHolderSection(packageInfoLines, mergeExisting)
+	packageInfoLines = applyMethodForwarderSection(packageInfoLines, mergeExisting)
+	packageInfoLines = applyPackageInfoSystemUsings(packageInfoLines)
 
 	// Remove trailing empty lines
 	for i := len(packageInfoLines) - 1; i >= 0; i-- {

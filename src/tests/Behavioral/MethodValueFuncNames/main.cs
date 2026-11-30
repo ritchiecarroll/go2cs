@@ -26,28 +26,28 @@ internal static @string nameOf(any fn) {
 }
 
 internal static partial Func<nint> makeLiteral() {
-    return () => 1;
+    return [GoFunc("makeLiteral.func1")] () => 1;
 }
 
 internal static partial (Func<nint>, Func<nint>) twoLiterals() {
-    var first = nint () => 1;
-    var second = nint () => 2;
+    var first = [GoFunc("twoLiterals.func1")] nint () => 1;
+    var second = [GoFunc("twoLiterals.func2")] nint () => 2;
     return (first, second);
 }
 
 internal static partial @string boundInsideLiteral(ж<T> t) {
-    return func(@string () => {
+    return func([GoFunc("boundInsideLiteral.func1")] @string () => {
         return nameOf(t.pointerMethod);
     })();
 }
 
-internal static partial void Main() {
+internal static partial void main() {
     ref var t = ref heap<T>(new T(n: 1), out var Ꮡt);
     var p = Ꮡt;
 
-    fmt.Println("method expression, value receiver:   ", nameOf(((Func<T, nint>)(valueMethod))));
-    fmt.Println("method expression, pointer receiver: ", nameOf(((Func<ж<T>, nint>)(pointerMethod))));
-    fmt.Println("method expression, promoted to *T:   ", nameOf(((Func<ж<T>, nint>)([GoWrapper("(*T).valueMethod")] (p0) => valueMethod(panicwrapRecv(p0, "value method main.T.valueMethod called using nil *T pointer").Value)))));
+    fmt.Println("method expression, value receiver:   ", nameOf(((Func<T, nint>)(main_package.valueMethod))));
+    fmt.Println("method expression, pointer receiver: ", nameOf(((Func<ж<T>, nint>)(main_package.pointerMethod))));
+    fmt.Println("method expression, promoted to *T:   ", nameOf(((Func<ж<T>, nint>)([GoWrapper("(*T).valueMethod")] (p0) => main_package.valueMethod(builtin.panicwrapRecv(p0, "value method main.T.valueMethod called using nil *T pointer").Value)))));
 
     fmt.Println("method value, pointer receiver:      ", nameOf(p.pointerMethod));
     fmt.Println("method value, &t pointer receiver:   ", nameOf((Ꮡt).pointerMethod));
@@ -61,7 +61,7 @@ internal static partial void Main() {
 
     fmt.Println("package function:                    ", nameOf(nameOf));
 
-    var inMain = nint () => 3;
+    var inMain = [GoFunc("main.func1")] nint () => 3;
     fmt.Println("literal inside main:                 ", nameOf((inMain).OrTypedNilFunc()));
 
     var (pc, _, _, _) = runtime.Caller(0);

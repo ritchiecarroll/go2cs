@@ -24,24 +24,24 @@ partial class ecdh_package {
 // All this is duplicated from crypto/internal/fips/ecdsa, but the standards are
 // different and FIPS 140 does not allow reusing keys across them.
 partial struct PrivateKey {
-    internal ΔPublicKey pub;
+    internal PublicKey pub;
     internal slice<byte> d; // bigmod.(*Nat).Bytes output (fixed length)
 }
 
-public static slice<byte> Bytes(this ref PrivateKey priv) {
+internal static slice<byte> Bytes⁔(/*this*/ ref PrivateKey priv) {
     return priv.d;
 }
 
-public static ж<ΔPublicKey> PublicKey(this ж<PrivateKey> Ꮡpriv) {
+internal static ж<PublicKey> PublicKey⁔(/*this*/ ж<PrivateKey> Ꮡpriv) {
     return Ꮡpriv.Ꮡpub;
 }
 
-partial struct ΔPublicKey {
+partial struct PublicKey {
     internal curveID curve;
     internal slice<byte> q; // uncompressed nistec Point.Bytes output
 }
 
-public static slice<byte> Bytes(this ref ΔPublicKey pub) {
+internal static slice<byte> Bytes⁔(/*this*/ ref PublicKey pub) {
     return pub.q;
 }
 
@@ -153,6 +153,7 @@ public static (ж<PrivateKey>, error) GenerateKey<P>(ж<Curve<P>> Ꮡc, io.Reade
 {
     ref var c = ref Ꮡc.DerefOrNull();
 
+    fipsSelfTest();
     fips140.RecordApproved();
     // This procedure is equivalent to Key Pair Generation by Testing
     // Candidates, specified in NIST SP 800-56A Rev. 3, Section 5.6.1.2.2.
@@ -190,7 +191,7 @@ public static (ж<PrivateKey>, error) GenerateKey<P>(ж<Curve<P>> Ꮡc, io.Reade
         // consistent [...], even if the underlying standard does not require a
         // PCT". So we do it. And make ECDH nearly 50% slower (only) in FIPS mode.
         var privateKeyʗ1 = privateKey;
-        fips140.PCT(ecdhPctˢ, error () => {
+        fips140.PCT(ecdhPctˢ, [GoFunc("GenerateKey[...].func1")] error () => {
             var (p1, errΔ1) = Ꮡc.Value.newPoint().ScalarBaseMult(privateKeyʗ1.d);
             if (errΔ1 != nil) {
                 return errΔ1;
@@ -214,6 +215,8 @@ public static (ж<PrivateKey>, error) NewPrivateKey<P>(ж<Curve<P>> Ꮡc, slice<
 {
     ref var c = ref Ꮡc.DerefOrNull();
 
+    fipsSelfTest();
+
     // SP 800-56A Rev. 3, Section 5.6.1.2.2 checks that c <= n – 2 and then
     // returns d = c + 1. Note that it follows that 0 < d < n. Equivalently,
     // we check that 0 < d < n, and return d.
@@ -236,7 +239,7 @@ public static (ж<PrivateKey>, error) NewPrivateKey<P>(ж<Curve<P>> Ꮡc, slice<
         throw panic("crypto/ecdh: internal error: public key is the identity element");
     }
 
-    var k = Ꮡ(new PrivateKey(d: bytes.Clone(key), pub: new ΔPublicKey(curve: c.curve, q: publicKey)));
+    var k = Ꮡ(new PrivateKey(d: bytes.Clone(key), pub: new PublicKey(curve: c.curve, q: publicKey)));
     return (k, default);
 }
 
@@ -244,7 +247,7 @@ public static (ж<PrivateKey>, error) NewPrivateKey<P>(ж<Curve<P>> Ꮡc, slice<
 internal static ref readonly @string cryptoEcdhInvalidPublicˢ => ref cryptoEcdhInvalidPublicˢᵇ;
 private static readonly @string cryptoEcdhInvalidPublicˢᵇ = "crypto/ecdh: invalid public key"u8;
 
-public static (ж<ΔPublicKey>, error) NewPublicKey<P>(ж<Curve<P>> Ꮡc, slice<byte> key)
+public static (ж<PublicKey>, error) NewPublicKey<P>(ж<Curve<P>> Ꮡc, slice<byte> key)
     where P : Point<P>
 {
     ref var c = ref Ꮡc.DerefOrNull();
@@ -262,10 +265,11 @@ public static (ж<ΔPublicKey>, error) NewPublicKey<P>(ж<Curve<P>> Ꮡc, slice<
         return (default, err);
     }
 
-    return (Ꮡ(new ΔPublicKey(curve: c.curve, q: bytes.Clone(key))), default);
+    var evalᴛ1 = bytes.Clone(key);
+    return (Ꮡ(new PublicKey(curve: c.curve, q: evalᴛ1)), default);
 }
 
-public static (slice<byte>, error) ECDH<P>(ж<Curve<P>> c, ж<PrivateKey> k, ж<ΔPublicKey> peer)
+public static (slice<byte>, error) ECDH<P>(ж<Curve<P>> c, ж<PrivateKey> k, ж<PublicKey> peer)
     where P : Point<P>
 {
     fipsSelfTest();
@@ -279,7 +283,7 @@ private static readonly @string cryptoEcdhMismatchedˢᵇ = "crypto/ecdh: mismat
 internal static ref readonly @string cryptoEcdhPublicKeyIsTheˢ => ref cryptoEcdhPublicKeyIsTheˢᵇ;
 private static readonly @string cryptoEcdhPublicKeyIsTheˢᵇ = "crypto/ecdh: public key is the identity element"u8;
 
-internal static (slice<byte>, error) ecdh<P>(ref Curve<P> c, ref PrivateKey k, ref ΔPublicKey peer)
+internal static (slice<byte>, error) ecdh<P>(ref Curve<P> c, ref PrivateKey k, ref PublicKey peer)
     where P : Point<P>
 {
     if (c.curve != k.pub.curve) {

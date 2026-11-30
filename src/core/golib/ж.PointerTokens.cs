@@ -63,7 +63,7 @@ namespace go;
 // PUBLIC because the only party that mints these tokens is the hand-owned reflection bridge in the
 // separate `reflect` assembly (reflect/value_impl.cs), the same way GoReflect is public for it. It is
 // a runtime seam, not part of any Go surface.
-public static class ManagedPointerTokens
+[EditorBrowsable(EditorBrowsableState.Never)] public static class ManagedPointerTokens
 {
     // minted opaque box → the referent box it stands for. What makes a MINTED opaque pointer behave
     // like the Go pointer it converts: holding the scalar-valued box keeps the referent reachable,
@@ -149,8 +149,8 @@ public static class ManagedPointerTokens
 
     /// <summary>True when <paramref name="d"/> is a Go method value: a method with its receiver bound.</summary>
     public static bool IsMethodValue(Delegate d) =>
-        d.Target is not null &&
-        d.Method is { DeclaringType: not null } method &&
+        golib.GoFuncPair.Underlying(d) is { Target: not null } underlying &&
+        underlying.Method is { DeclaringType: not null } method &&
         method.Name.Length > 0 && method.Name[0] != '<';
 
     /// <summary>The identity a method value of <paramref name="method"/> tokens by: one object per method.</summary>
@@ -175,10 +175,15 @@ public static class ManagedPointerTokens
     // A RUNNING count, never ConcurrentDictionary.Count on a registration: Count takes EVERY bucket lock,
     // and the lock array grows with the table and never shrinks, so reading it per registration cost
     // ~14-15 us once a process had registered a few thousand pointers (i9 sizing, ledger 6e59daa04c).
-    // Registrations Interlocked-increment it, a removal decrements it, and Sweep re-syncs it. It may
-    // OVER-count (an overwrite of a live key increments it; Sweep corrects that) but it never reads BELOW
-    // the table, which is the one direction that matters: the `== 0` fast paths below must not skip a
-    // live entry. Non-volatile, written only through Interlocked and read through Volatile.Read.
+    // It is EXACT once the writers settle: a registration increments it before it stores, and takes the
+    // increment back when the store only OVERWROTE a key (Store says which); every removal that succeeds
+    // decrements it after the key is gone, in Resolve and in Sweep alike. A compare-exchange re-sync in Sweep
+    // used to stand in for those decrements; it failed whenever a registration landed during the walk, and the
+    // count then kept every swept entry until the next collection (a darwin golib leg read 4,375 against a
+    // table of a few hundred). Because adds count before they are visible and removals after they happen, the
+    // count never reads BELOW the table, the one direction that matters: the `== 0` fast paths below can then
+    // only answer "nothing registered" when no key is there to find. It can read above the table while a
+    // registration is in flight. Non-volatile, written only through Interlocked and read through Volatile.Read.
     private static int s_count;
 
     // Guards Sweep alone — registration and resolution never take it. Sweeping is rare and its
@@ -200,10 +205,24 @@ public static class ManagedPointerTokens
     internal static int RegisteredCount => Volatile.Read(ref s_count);
 
     /// <summary>
-    /// The table's EXACT size. <c>ConcurrentDictionary.Count</c> takes every bucket lock, so this is for
-    /// the sweep's re-sync and the running-count guard (GolibTests) only, never a hot path.
+    /// The table's EXACT size. <c>ConcurrentDictionary.Count</c> takes every bucket lock, so this is a
+    /// test-only reading, never a hot path; nothing in the registry itself reads it.
     /// </summary>
     internal static int TableCount => s_table.Count;
+
+    /// <summary>
+    /// Visits every live registrant that is still pinned at the address it registered: READ ONLY, for the pin-extent
+    /// index's backfill when a cgo package switches it on (runtime/PinExtents.cs). The table is not changed, and a dead or
+    /// moved entry is passed by as Resolve would miss it.
+    /// </summary>
+    internal static void VisitPinnedRegistrants(Action<object> visit)
+    {
+        foreach ((nuint address, WeakReference<object> weak) in s_table)
+        {
+            if (weak.TryGetTarget(out object? box) && box is INilPointer pinned && pinned.IsPinnedAt(address))
+                visit(box);
+        }
+    }
 
     /// <summary>
     /// Remembers that <paramref name="token"/> was handed out as the scalar form of
@@ -287,6 +306,23 @@ public static class ManagedPointerTokens
     {
         internal readonly ulong Id = id;
     }
+
+    /// <summary>
+    /// The one number a Go pointer projects to wherever a Go program can compare two projections: reflect's
+    /// <c>Pointer</c> and <c>UnsafePointer</c>, and through them fmt's <c>%p</c>. It is the pointer's own
+    /// <c>uintptr</c> conversion, the number <c>unsafe.Pointer(p)</c> carries, so Go's
+    /// <c>fmt.Sprintf("%p", p) == fmt.Sprintf("%v", unsafe.Pointer(p))</c> holds: a native alias answers its address,
+    /// a reference-free box its pinned address, and a reference-bearing box its order token, registered.
+    /// </summary>
+    /// <remarks>
+    /// Two kinds keep their order token. An <c>unsafe.Pointer</c> value IS a number, and its token is that number: its own
+    /// conversion would pin and answer the slot that holds it. And an interior reference into an allocation with no
+    /// pinnable slot (<see cref="PointerStorage.Unpinnable"/>): its conversion answers an address that nothing holds
+    /// still, so two reads of one pointer could differ after a collection, and identity (fmtsort, encoding/json's cycle
+    /// detection, a map keyed on <c>Pointer()</c>) needs one answer for as long as the pointer lives.
+    /// </remarks>
+    public static nuint PointerNumber(INilPointer pointer) =>
+        pointer is IUnsafePointer or IGoReflectBox { StorageKind: PointerStorage.Unpinnable } ? pointer.PointerOrderToken : pointer.StableAddress();
 
     /// <summary>
     /// Whether <paramref name="number"/> lies in the identity band: bits 63 and 62 set, bit 47 clear.
@@ -432,12 +468,44 @@ public static class ManagedPointerTokens
     /// <see cref="IsTokenArithmetic"/> has already answered true, i.e. on a path that refused
     /// unconditionally before the step existed, so no conversion that works today reaches it.
     /// </summary>
+    /// <summary>
+    /// Whether the table still holds an entry for <paramref name="number"/> whose box has been collected, with no live
+    /// earlier registrant to answer for it (cgo's number door, design 20.4 S4, P3's "a dead box is refused"). Asked
+    /// BEFORE <see cref="Resolve"/>, which removes such an entry. An entry the opportunistic sweep has already removed
+    /// answers false: that number is then indistinguishable from C memory (the stated residue).
+    /// </summary>
+    internal static bool HoldsCollectedEntry(nuint number)
+    {
+        if (number == 0 || Volatile.Read(ref s_count) == 0 || !s_table.TryGetValue(number, out WeakReference<object>? weak))
+            return false;
+
+        return !weak.TryGetTarget(out _) && Resolve(number) is null;
+    }
+
     internal static object? ResolveArithmeticBase(nuint number, out nuint offset)
     {
         nuint allocationBase = number & ~(nuint)0xFFFFFFFFu;
         offset = number - allocationBase;
 
         return Resolve(allocationBase);
+    }
+
+    // Stores registrant under key and reports whether it ADDED the key, so a caller counts only a new entry.
+    // An existing entry is replaced by compare, and a key removed meanwhile is added, never lost.
+    private static bool Store(nuint key, WeakReference<object> registrant)
+    {
+        while (true)
+        {
+            if (s_table.TryGetValue(key, out WeakReference<object>? current))
+            {
+                if (s_table.TryUpdate(key, registrant, current))
+                    return false;
+            }
+            else if (s_table.TryAdd(key, registrant))
+            {
+                return true;
+            }
+        }
     }
 
     public static void Register(nuint token, object box)
@@ -457,21 +525,28 @@ public static class ManagedPointerTokens
             return;
         }
 
-        s_table[token] = new WeakReference<object>(box);
+        // Count BEFORE the key is visible, and uncount an overwrite after: the count never reads below the
+        // table, so the `== 0` fast paths cannot skip a key this thread has just stored.
+        int count = Interlocked.Increment(ref s_count);
+        bool added = Store(token, new WeakReference<object>(box));
 
         // Remember a delegate's METHOD strongly beside the weak box, so the token still answers its
         // name after every delegate sharing it has been collected. Written before the weak store is
         // observable to a reader, so a token that resolves at all resolves completely.
-        if (box is Delegate del && del.Method is not null)
+        if (box is Delegate del && golib.GoFuncPair.Underlying(del).Method is { } delMethod)
         {
-            s_delegateMethods[token] = del.Method;
+            s_delegateMethods[token] = delMethod;
 
             if (IsMethodValue(del))
                 s_methodValueTokens.TryAdd(token, 0);
         }
 
-        // Only a genuinely new entry counts; the idempotent early return must stay before it.
-        int count = Interlocked.Increment(ref s_count);
+        // Only a new key counts: an overwrite replaces an entry the count already holds.
+        if (!added)
+        {
+            Interlocked.Decrement(ref s_count);
+            return;
+        }
 
         if (Q44RegistryCensus.Enabled)
             Q44RegistryCensus.Mint();
@@ -518,16 +593,25 @@ public static class ManagedPointerTokens
         // The same no-allocation steady state Register keeps: a repeated pin of the same storage
         // reports the same address, and 70% of real pins are repeats (gate #1's census).
         if (s_table.TryGetValue(address, out WeakReference<object>? existing) &&
-            existing.TryGetTarget(out object? remembered) &&
-            ReferenceEquals(remembered, box))
+            existing.TryGetTarget(out object? remembered))
         {
-            return;
+            if (ReferenceEquals(remembered, box))
+                return;
+
+            // The entry is about to name the LATEST registrant. One that is alive and still pinned here is kept beside
+            // it (KeepDisplaced), or its number would stop resolving the moment this later registrant died.
+            if (remembered is INilPointer pinned && pinned.IsPinnedAt(address))
+                KeepDisplaced(address, existing);
         }
 
-        s_table[address] = new WeakReference<object>(box);
-
-        // Only a genuinely new entry counts; the idempotent early return must stay before it.
+        // Counted before the key is visible; only a new key keeps the count (as in Register).
         int count = Interlocked.Increment(ref s_count);
+
+        if (!Store(address, new WeakReference<object>(box)))
+        {
+            Interlocked.Decrement(ref s_count);
+            return;
+        }
 
         if (count >= s_sweepAt)
             Sweep();
@@ -658,7 +742,13 @@ public static class ManagedPointerTokens
 
         if (!weak.TryGetTarget(out object? box))
         {
-            if (s_table.TryRemove(token, out _))
+            // The latest registrant is dead. An earlier one that is alive and still pinned here answers, and takes the
+            // entry back; only when there is none does the entry go, and it goes by COMPARE, so a registration that
+            // landed meanwhile is not removed with it.
+            if (Volatile.Read(ref s_displacedCount) != 0 && Promote(token, weak) is { } kept)
+                return kept;
+
+            if (s_table.TryRemove(new System.Collections.Generic.KeyValuePair<nuint, WeakReference<object>>(token, weak)))
                 Interlocked.Decrement(ref s_count);
 
             return null;
@@ -672,7 +762,131 @@ public static class ManagedPointerTokens
         if (CurrentToken(box) == token)
             return box;
 
-        return box is INilPointer pointer && pointer.IsPinnedAt(token) ? box : null;
+        if (box is INilPointer pointer && pointer.IsPinnedAt(token))
+            return box;
+
+        // The latest registrant is alive and no longer pinned here: an earlier one may still be.
+        return Volatile.Read(ref s_displacedCount) != 0 ? Promote(token, weak) : null;
+    }
+
+    // EVERY LIVE REGISTRANT OF A PINNED ADDRESS (cgo Phase 3 increment 3.1, the review's finding 6;
+    // docs/phase4/DESIGN-cgo-phase3-marshaling.md 16.11). The table above names ONE registrant per address, the
+    // latest: every evaluation of `&b[0]` mints a fresh box, and each registers the same address. So with p1 alive
+    // and pinned, a temporary second pointer to the same element took the entry, died, and p1's number stopped
+    // resolving. "Never replace a live entry" is not enough either: the unrecorded later registrant then outlives the
+    // recorded one. So a registrant displaced while alive and still pinned is KEPT here, beside the table, and a read
+    // whose latest registrant no longer answers asks these before it answers MISS.
+    //
+    // The table's own entry is untouched, one weak reference per registration exactly as before: a displaced
+    // registrant's own weak reference is what is kept, so nothing is allocated for it but the list's growth. A list is
+    // pruned only when a collection has happened since its last pruning (no weak target can die without one), so a
+    // loop that pins one address again and again pays an append and never a scan.
+    private static readonly ConcurrentDictionary<nuint, Registrants> s_displaced = new();
+
+    // Addresses with a displaced list. The read path's one test: zero in a process that never pins one address twice.
+    private static int s_displacedCount;
+
+    private sealed class Registrants
+    {
+        internal WeakReference<object>[] Items = new WeakReference<object>[2];
+        internal int Count;
+        internal int PrunedAtCollection = -1;
+
+        // Drops the registrants whose box is dead. Under the list's lock.
+        internal void Prune()
+        {
+            int kept = 0;
+
+            for (int i = 0; i < Count; i++)
+            {
+                if (Items[i].TryGetTarget(out _))
+                    Items[kept++] = Items[i];
+            }
+
+            Array.Clear(Items, kept, Count - kept);
+            Count = kept;
+        }
+    }
+
+    private static void KeepDisplaced(nuint address, WeakReference<object> registrant)
+    {
+        while (true)
+        {
+            if (!s_displaced.TryGetValue(address, out Registrants? list))
+            {
+                Registrants fresh = new();
+                list = s_displaced.GetOrAdd(address, fresh);
+
+                if (ReferenceEquals(list, fresh))
+                    Interlocked.Increment(ref s_displacedCount);
+            }
+
+            if (KeepIn(list, address, registrant))
+                return;
+        }
+    }
+
+    // False when the list was emptied and removed before its lock was taken: the caller takes the address's list again.
+    private static bool KeepIn(Registrants list, nuint address, WeakReference<object> registrant)
+    {
+        lock (list)
+        {
+            if (!s_displaced.TryGetValue(address, out Registrants? current) || !ReferenceEquals(current, list))
+                return false;
+
+            int collections = GC.CollectionCount(0);
+
+            if (list.PrunedAtCollection != collections)
+            {
+                list.Prune();
+                list.PrunedAtCollection = collections;
+            }
+
+            if (list.Count > 0 && ReferenceEquals(list.Items[list.Count - 1], registrant))
+                return true;
+
+            if (list.Count == list.Items.Length)
+                Array.Resize(ref list.Items, list.Count * 2);
+
+            list.Items[list.Count++] = registrant;
+            return true;
+        }
+    }
+
+    // The latest registrant of `address` no longer answers for it. Finds a displaced one that is alive and still
+    // pinned there, gives it the table's entry back (by compare against the entry that failed) and answers its box.
+    private static object? Promote(nuint address, WeakReference<object> failed)
+    {
+        if (!s_displaced.TryGetValue(address, out Registrants? list))
+            return null;
+
+        lock (list)
+        {
+            for (int i = list.Count - 1; i >= 0; i--)
+            {
+                WeakReference<object> candidate = list.Items[i];
+
+                if (!candidate.TryGetTarget(out object? box) || box is not INilPointer pinned || !pinned.IsPinnedAt(address))
+                    continue;
+
+                // Out of the list and back into the table. A registration that landed meanwhile keeps the entry, and
+                // this registrant stays kept beside it.
+                if (s_table.TryUpdate(address, candidate, failed))
+                {
+                    list.Items[i] = list.Items[--list.Count];
+                    list.Items[list.Count] = null!;
+                }
+
+                return box;
+            }
+
+            list.Prune();
+
+            if (list.Count == 0 && s_displaced.TryRemove(new System.Collections.Generic.KeyValuePair<nuint, Registrants>(address, list)))
+                Interlocked.Decrement(ref s_displacedCount);
+        }
+
+        return null;
     }
 
     // The token the box would report today — the same projection reflect used to mint the entry.
@@ -717,23 +931,32 @@ public static class ManagedPointerTokens
                 return;
 
             Volatile.Write(ref s_sweptAtCollection, collections);
-            int counted = Volatile.Read(ref s_count);
 
             foreach ((nuint token, WeakReference<object> weak) in s_table)
             {
-                if (!weak.TryGetTarget(out _))
-                    s_table.TryRemove(token, out _);
+                // By compare, and never while an earlier registrant of the address is alive and pinned there.
+                if (!weak.TryGetTarget(out _) && (Volatile.Read(ref s_displacedCount) == 0 || Promote(token, weak) is null) &&
+                    s_table.TryRemove(new System.Collections.Generic.KeyValuePair<nuint, WeakReference<object>>(token, weak)))
+                {
+                    Interlocked.Decrement(ref s_count);
+                }
             }
 
-            // Re-sync the running count to the table, EXACTLY when nothing else moved it meanwhile: the
-            // compare-exchange fails if a registration or a Resolve removal changed it during the walk,
-            // and then the count keeps its over-count (never an under-count) until the next sweep.
-            int actual = s_table.Count;
-            Interlocked.CompareExchange(ref s_count, actual, counted);
+            // And the kept registrants: the dead go, and a list left empty goes with them.
+            foreach ((nuint address, Registrants list) in s_displaced)
+            {
+                lock (list)
+                {
+                    list.Prune();
+
+                    if (list.Count == 0 && s_displaced.TryRemove(new System.Collections.Generic.KeyValuePair<nuint, Registrants>(address, list)))
+                        Interlocked.Decrement(ref s_displacedCount);
+                }
+            }
 
             // Re-arm above the surviving population so a table that is legitimately large does not
-            // sweep on every registration.
-            s_sweepAt = actual + SweepThreshold;
+            // sweep on every registration. The count needs no re-sync: each removal above decremented it.
+            s_sweepAt = Volatile.Read(ref s_count) + SweepThreshold;
         }
         finally
         {

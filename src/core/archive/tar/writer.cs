@@ -49,7 +49,7 @@ partial interface fileWriter :
 //
 // This is unnecessary as the next call to [Writer.WriteHeader] or [Writer.Close]
 // will implicitly flush out the file's padding.
-public static error Flush(this ref Writer tw) {
+internal static error Flush⁔(/*this*/ ref Writer tw) {
     if (tw.err != nil) {
         return tw.err;
     }
@@ -67,7 +67,7 @@ public static error Flush(this ref Writer tw) {
 // The Header.Size determines how many bytes can be written for the next file.
 // If the current file is not fully written, then this returns an error.
 // This implicitly flushes any padding necessary before writing the header.
-public static error WriteHeader(this ж<Writer> Ꮡtw, ж<Header> Ꮡhdr) {
+internal static error WriteHeader⁔(/*this*/ ж<Writer> Ꮡtw, ж<Header> Ꮡhdr) {
     ref var tw = ref Ꮡtw.DerefOrNull();
     ref var hdr = ref Ꮡhdr.DerefOrNull();
 
@@ -92,7 +92,7 @@ public static error WriteHeader(this ж<Writer> Ꮡtw, ж<Header> Ꮡhdr) {
     // does not always result in the PAX format being chosen, which
     // causes a 1KiB increase to every header.
     if (tw.hdr.Format == FormatUnknown) {
-        tw.hdr.ModTime = tw.hdr.ModTime.Round(time.ΔSecond);
+        tw.hdr.ModTime = tw.hdr.ModTime.Round(time.Second);
         tw.hdr.AccessTime = new time.Time();
         tw.hdr.ChangeTime = new time.Time();
     }
@@ -116,7 +116,7 @@ public static error WriteHeader(this ж<Writer> Ꮡtw, ж<Header> Ꮡhdr) {
     }}
 }
 
-internal static error writeUSTARHeader(this ж<Writer> Ꮡtw, ж<Header> Ꮡhdr) {
+internal static error writeUSTARHeader⁔(/*this*/ ж<Writer> Ꮡtw, ж<Header> Ꮡhdr) {
     ref var tw = ref Ꮡtw.DerefOrNull();
     ref var hdr = ref Ꮡhdr.DerefOrNull();
 
@@ -128,7 +128,7 @@ internal static error writeUSTARHeader(this ж<Writer> Ꮡtw, ж<Header> Ꮡhdr)
 
     // Pack the main header.
     ref var f = ref heap(new formatter(), out var Ꮡf);
-    var blk = Ꮡtw.templateV7Plus(Ꮡhdr, new Action<slice<byte>, @string>(Ꮡf.formatString), new Action<slice<byte>, int64>(Ꮡf.formatOctal));
+    var blk = Ꮡtw.templateV7Plus(Ꮡhdr, new stringFormatter(Ꮡf.formatString), new numberFormatter(Ꮡf.formatOctal));
     f.formatString(blk.toUSTAR().prefix(), namePrefix);
     blk.setFormat(FormatUSTAR);
     if (f.err != nil) {
@@ -143,7 +143,7 @@ private static readonly @string globalHead00ˢᵇ = "GlobalHead.0.0"u8;
 internal static ref readonly @string paxHeaders0ˢ => ref paxHeaders0ˢᵇ;
 private static readonly @string paxHeaders0ˢᵇ = "PaxHeaders.0"u8;
 
-internal static error writePAXHeader(this ж<Writer> Ꮡtw, ж<Header> Ꮡhdr, map<@string, @string> paxHdrs) {
+internal static error writePAXHeader⁔(/*this*/ ж<Writer> Ꮡtw, ж<Header> Ꮡhdr, map<@string, @string> paxHdrs) {
     ref var tw = ref Ꮡtw.DerefOrNull();
     ref var hdr = ref Ꮡhdr.DerefOrNull();
 
@@ -227,10 +227,10 @@ internal static error writePAXHeader(this ж<Writer> Ꮡtw, ж<Header> Ꮡhdr, m
 
     // Pack the main header.
     ref var f = ref heap(new formatter(), out var Ꮡf); // Ignore errors since they are expected
-    var fmtStr = (slice<byte> b, @string s) => {
+    var fmtStr = [GoFunc("(*Writer).writePAXHeader.func1")] (slice<byte> b, @string s) => {
         Ꮡf.Value.formatString(b, toASCII(s));
     };
-    var blk = Ꮡtw.templateV7Plus(Ꮡhdr, new Action<slice<byte>, @string>(fmtStr), new Action<slice<byte>, int64>(Ꮡf.formatOctal));
+    var blk = Ꮡtw.templateV7Plus(Ꮡhdr, builtin.NilSafeDelegateConversion<stringFormatter, Action<slice<byte>, @string>>(fmtStr), new numberFormatter(Ꮡf.formatOctal));
     blk.setFormat(FormatPAX);
     {
         var err = tw.writeRawHeader(blk, hdr.Size, hdr.Typeflag); if (err != nil) {
@@ -257,7 +257,7 @@ internal static error writePAXHeader(this ж<Writer> Ꮡtw, ж<Header> Ꮡhdr, m
 internal static ref readonly @string longNameᶜ => ref longNameᶜᵇ;
 private static readonly @string longNameᶜᵇ = "././@LongLink"u8;
 
-internal static error writeGNUHeader(this ж<Writer> Ꮡtw, ж<Header> Ꮡhdr) {
+internal static error writeGNUHeader⁔(/*this*/ ж<Writer> Ꮡtw, ж<Header> Ꮡhdr) {
     ref var tw = ref Ꮡtw.DerefOrNull();
     ref var hdr = ref Ꮡhdr.DerefOrNull();
 
@@ -280,7 +280,7 @@ internal static error writeGNUHeader(this ж<Writer> Ꮡtw, ж<Header> Ꮡhdr) {
     ref var f = ref heap(new formatter(), out var Ꮡf); // Ignore errors since they are expected
     sparseDatas spd = default;
     slice<byte> spb = default;
-    var blk = Ꮡtw.templateV7Plus(Ꮡhdr, new Action<slice<byte>, @string>(Ꮡf.formatString), new Action<slice<byte>, int64>(Ꮡf.formatNumeric));
+    var blk = Ꮡtw.templateV7Plus(Ꮡhdr, new stringFormatter(Ꮡf.formatString), new numberFormatter(Ꮡf.formatNumeric));
     if (!hdr.AccessTime.IsZero()) {
         f.formatNumeric(blk.toGNU().accessTime(), hdr.AccessTime.Unix());
     }
@@ -343,9 +343,9 @@ internal static error writeGNUHeader(this ж<Writer> Ꮡtw, ж<Header> Ꮡhdr) {
     return default;
 }
 
-// type stringFormatter is a methodless func type — rendered inline as its base delegate
+internal delegate void stringFormatter(slice<byte> _Δp0, @string _Δp1);
 
-// type numberFormatter is a methodless func type — rendered inline as its base delegate
+internal delegate void numberFormatter(slice<byte> _Δp0, int64 _Δp1);
 
 // templateV7Plus fills out the V7 fields of a block using values from hdr.
 // It also fills out fields (uname, gname, devmajor, devminor) that are
@@ -353,7 +353,7 @@ internal static error writeGNUHeader(this ж<Writer> Ꮡtw, ж<Header> Ꮡhdr) {
 //
 // The block returned is only valid until the next call to
 // templateV7Plus or writeRawFile.
-internal static ж<block> templateV7Plus(this ж<Writer> Ꮡtw, ж<Header> Ꮡhdr, Action<slice<byte>, @string> fmtStr, Action<slice<byte>, int64> fmtNum) {
+internal static ж<block> templateV7Plus⁔(/*this*/ ж<Writer> Ꮡtw, ж<Header> Ꮡhdr, stringFormatter fmtStr, numberFormatter fmtNum) {
     ref var tw = ref Ꮡtw.DerefOrNull();
     ref var hdr = ref Ꮡhdr.DerefOrNull();
 
@@ -386,7 +386,7 @@ internal static ж<block> templateV7Plus(this ж<Writer> Ꮡtw, ж<Header> Ꮡhd
 // writeRawFile writes a minimal file with the given name and flag type.
 // It uses format to encode the header format and will write data as the body.
 // It uses default values for all of the other fields (as BSD and GNU tar does).
-internal static error writeRawFile(this ж<Writer> Ꮡtw, @string name, @string data, byte flag, Format format) {
+internal static error writeRawFile⁔(/*this*/ ж<Writer> Ꮡtw, @string name, @string data, byte flag, Format format) {
     ref var tw = ref Ꮡtw.DerefOrNull();
 
     tw.blk.reset();
@@ -423,7 +423,7 @@ internal static error writeRawFile(this ж<Writer> Ꮡtw, @string name, @string 
 // writeRawHeader writes the value of blk, regardless of its value.
 // It sets up the Writer such that it can accept a file of the given size.
 // If the flag is a special header-only flag, then the size is treated as zero.
-internal static error writeRawHeader(this ref Writer tw, ж<block> Ꮡblk, int64 size, byte flag) {
+internal static error writeRawHeader⁔(/*this*/ ref Writer tw, ж<block> Ꮡblk, int64 size, byte flag) {
     ref var blk = ref Ꮡblk.DerefOrNull();
 
     {
@@ -451,8 +451,8 @@ private static readonly @string tarCannotAddNonRegularˢᵇ = "tar: cannot add n
 // AddFS adds the files from fs.FS to the archive.
 // It walks the directory tree starting at the root of the filesystem
 // adding each file to the tar archive while maintaining the directory structure.
-public static error AddFS(this ж<Writer> Ꮡtw, fs.FS fsys) {
-    return fs.WalkDir(fsys, ".", error (@string name, fs.DirEntry d, error err) => {
+internal static error AddFS⁔(/*this*/ ж<Writer> Ꮡtw, fs.FS fsys) {
+    return fs.WalkDir(fsys, ".", [GoFunc("(*Writer).AddFS.func1")] error (@string name, fs.DirEntry d, error err) => {
         GoFrame ᒐ = default;
         try {
             if (err != nil) {
@@ -531,7 +531,7 @@ internal static (@string prefix, @string suffix, bool ok) splitUSTARPath(@string
 // Calling Write on special types like [TypeLink], [TypeSymlink], [TypeChar],
 // [TypeBlock], [TypeDir], and [TypeFifo] returns (0, [ErrWriteTooLong]) regardless
 // of what the [Header.Size] claims.
-public static (nint, error) Write(this ref Writer tw, slice<byte> b) {
+internal static (nint, error) Write⁔(/*this*/ ref Writer tw, slice<byte> b) {
     if (tw.err != nil) {
         return (0, tw.err);
     }
@@ -552,7 +552,7 @@ public static (nint, error) Write(this ref Writer tw, slice<byte> b) {
 //
 // TODO(dsnet): Re-export this when adding sparse file support.
 // See https://golang.org/issue/22735
-internal static (int64, error) readFrom(this ref Writer tw, io.Reader r) {
+internal static (int64, error) readFrom⁔(/*this*/ ref Writer tw, io.Reader r) {
     if (tw.err != nil) {
         return (0, tw.err);
     }
@@ -566,7 +566,7 @@ internal static (int64, error) readFrom(this ref Writer tw, io.Reader r) {
 // Close closes the tar archive by flushing the padding, and writing the footer.
 // If the current file (from a prior call to [Writer.WriteHeader]) is not fully written,
 // then this returns an error.
-public static error Close(this ref Writer tw) {
+internal static error Close⁔(/*this*/ ref Writer tw) {
     if (AreEqual(tw.err, ErrWriteAfterClose)) {
         return default;
     }
@@ -591,7 +591,7 @@ partial struct regFileWriter {
     internal int64 nb;    // Number of remaining bytes to write
 }
 
-internal static (nint n, error err) Write(this ref regFileWriter fw, slice<byte> b) {
+internal static (nint n, error err) Write⁔(/*this*/ ref regFileWriter fw, slice<byte> b) {
     nint n = default;
     error err = default;
 
@@ -619,17 +619,17 @@ internal partial struct ReadFrom_dst /*dyn*/ {
     /*embed*/ public io_package.Writer Writer;
 }
 
-internal static (int64, error) ReadFrom(this ж<regFileWriter> Ꮡfw, io.Reader r) {
+internal static (int64, error) ReadFrom⁔(/*this*/ ж<regFileWriter> Ꮡfw, io.Reader r) {
     return io.Copy(new ReadFrom_dst(new regFileWriterжWriter(Ꮡfw)), r);
 }
 
 // logicalRemaining implements fileState.logicalRemaining.
-internal static int64 logicalRemaining(this regFileWriter fw) {
+internal static int64 logicalRemaining⁔(/*this*/ regFileWriter fw) {
     return fw.nb;
 }
 
 // physicalRemaining implements fileState.physicalRemaining.
-internal static int64 physicalRemaining(this regFileWriter fw) {
+internal static int64 physicalRemaining⁔(/*this*/ regFileWriter fw) {
     return fw.nb;
 }
 
@@ -640,7 +640,7 @@ partial struct sparseFileWriter {
     internal int64 pos;      // Current position in sparse file
 }
 
-internal static (nint n, error err) Write(this ж<sparseFileWriter> Ꮡsw, slice<byte> b) {
+internal static (nint n, error err) Write⁔(/*this*/ ж<sparseFileWriter> Ꮡsw, slice<byte> b) {
     nint n = default;
     error err = default;
     ref var sw = ref Ꮡsw.DerefOrNull();
@@ -654,7 +654,8 @@ internal static (nint n, error err) Write(this ж<sparseFileWriter> Ꮡsw, slice
     var endPos = sw.pos + (int64)len(b);
     while (endPos > sw.pos && err == nil) {
         nint nf = default; // Bytes written in fragment
-        var (dataStart, dataEnd) = (sw.sp[0].Offset, sw.sp[0].endOffset());
+        var evalᴛ1 = sw.sp[0].endOffset();
+        var (dataStart, dataEnd) = (sw.sp[0].Offset, evalᴛ1);
         if (sw.pos < dataStart) { // In a hole fragment
             var bf = b.slice(0, (nint)(min((int64)len(b), dataStart - sw.pos)));
             (nf, err) = new zeroWriter().Write(bf);
@@ -688,7 +689,7 @@ internal static (nint n, error err) Write(this ж<sparseFileWriter> Ꮡsw, slice
     }}
 }
 
-internal static (int64 n, error err) ReadFrom(this ж<sparseFileWriter> Ꮡsw, io.Reader r) {
+internal static (int64 n, error err) ReadFrom⁔(/*this*/ ж<sparseFileWriter> Ꮡsw, io.Reader r) {
     int64 n = default;
     error err = default;
     ref var sw = ref Ꮡsw.DerefOrNull();
@@ -707,7 +708,8 @@ internal static (int64 n, error err) ReadFrom(this ж<sparseFileWriter> Ꮡsw, i
     var pos0 = sw.pos;
     while (Ꮡsw.logicalRemaining() > 0 && !readLastByte && err == nil) {
         int64 nf = default; // Size of fragment
-        var (dataStart, dataEnd) = (sw.sp[0].Offset, sw.sp[0].endOffset());
+        var evalᴛ1 = sw.sp[0].endOffset();
+        var (dataStart, dataEnd) = (sw.sp[0].Offset, evalᴛ1);
         if (sw.pos < dataStart) { // In a hole fragment
             nf = dataStart - sw.pos;
             if (Ꮡsw.physicalRemaining() == 0) {
@@ -751,11 +753,11 @@ internal static (int64 n, error err) ReadFrom(this ж<sparseFileWriter> Ꮡsw, i
     }}
 }
 
-internal static int64 logicalRemaining(this sparseFileWriter sw) {
+internal static int64 logicalRemaining⁔(/*this*/ sparseFileWriter sw) {
     return sw.sp[len(sw.sp) - 1].endOffset() - sw.pos;
 }
 
-internal static int64 physicalRemaining(this sparseFileWriter sw) {
+internal static int64 physicalRemaining⁔(/*this*/ sparseFileWriter sw) {
     return sw.fw.physicalRemaining();
 }
 
@@ -763,7 +765,7 @@ internal static int64 physicalRemaining(this sparseFileWriter sw) {
 partial struct zeroWriter {
 }
 
-internal static (nint, error) Write(this zeroWriter _, slice<byte> b) {
+internal static (nint, error) Write⁔(/*this*/ zeroWriter _, slice<byte> b) {
     foreach (var (i, c) in range(b)) {
         if (c != 0) {
             return (i, errWriteHole);

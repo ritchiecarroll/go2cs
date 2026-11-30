@@ -3,6 +3,17 @@
 //
 // Use of this source code is governed by an MIT-style license
 // that can be found in the LICENSE file.
+//
+// Parts of this file are inspired by Go, whose notice they carry (license of record: LICENSES/BSD-3-Clause.txt):
+//
+// Copyright 2014 The Go Authors. All rights reserved.
+// Use of this source code is governed by a BSD-style
+// license that can be found in the LICENSE file.
+//
+// PROVENANCE, part by part:
+// - PanicText: INSPIRED BY src/runtime/panic.go, Go 1.26.11, func preprintpanics. An error panic value prints its
+//   Error(), a Stringer its String().
+// - the exception type, throw-site capture and the rest: original go2cs code.
 
 using System;
 using System.Diagnostics;
@@ -403,6 +414,9 @@ public class PanicException(object? state, Exception? innerException = null) :
     }
 
     internal static void ResetThread() => t_lastAdopted = null;
+
+    // M:N: exchanges this thread's last adopted panic with a goroutine's saved one (Goroutine.Mount / Unmount).
+    internal static void SwapMounted(ref PanicException? saved) => (saved, t_lastAdopted) = (t_lastAdopted, saved);
 
     // Snapshot the throw site the first time this panic is caught. `thrown` is the exception that
     // actually travelled: for a mapped .NET runtime error (nil deref, divide by zero) THIS instance

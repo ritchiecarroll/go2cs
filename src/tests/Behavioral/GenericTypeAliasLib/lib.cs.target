@@ -9,8 +9,8 @@ partial struct Box<T> {
     public T V;
 }
 
-public static T Get<T>(this Box<T> b) { return b.V; }
-public static void Set<T>(this ref Box<T> b, T v) { b.V = v; }
+internal static T Get⁔<T>(/*this*/ Box<T> b) { return b.V; }
+internal static void Set⁔<T>(/*this*/ ref Box<T> b, T v) { b.V = v; }
 
 public static Box<T> NewBox<T>(T v) { return new Box<T>(V: v); }
 // type Alias[T any] = Box[T]
@@ -28,7 +28,7 @@ partial interface Number<ΔT> /*operators = Sum, Arithmetic, Comparable, Ordered
 public static T Sum<T>(slice<T> xs)
     where T : /* Number */ IAdditionOperators<T, T, T>, ISubtractionOperators<T, T, T>, IMultiplyOperators<T, T, T>, IDivisionOperators<T, T, T>, IIncrementOperators<T>, IDecrementOperators<T>, IUnaryNegationOperators<T, T>, IEqualityOperators<T, T, bool>, IComparisonOperators<T, T, bool>, new()
 {
-    T s = GoZero<T>();
+    T s = builtin.GoZero<T>();
     foreach (var (_, x) in range(xs)) {
         s += x;
     }

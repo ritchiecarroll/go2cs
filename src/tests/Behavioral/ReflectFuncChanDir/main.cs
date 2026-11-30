@@ -34,7 +34,7 @@ internal static /*<-*/channel<bool> mixed(nint a, channel/*<-*/<nint> c) { retur
 
 internal static void nestedDir(channel/*<-*/</*<-*/channel<nint>> c) { }
 
-internal static void Main() {
+internal static void main() {
     Func<time.Duration, /*<-*/channel<time.Time>> after = time.After;
     fmt.Println("func value:", reflect.TypeOf((after).OrTypedNilFunc()), reflect.TypeOf((after).OrTypedNilFunc()).Out(0).ChanDir());
 
@@ -62,7 +62,7 @@ internal static void Main() {
     fmt.Println("named recv to param:", reflect.TypeOf((AssignD)default).AssignableTo(ad.Type.In(1)));
 
     Func</*<-*/channel<nint>> h = default;
-    h = reflect.MakeFunc(reflect.TypeOf((h).OrTypedNilFunc()), (slice<reflectꓸValue> _Δp0) => slice<reflectꓸValue>([reflect.ValueOf(new channel<nint>(0))])).Interface()._<Func</*<-*/channel<nint>>>();
+    h = reflect.MakeFunc(reflect.TypeOf((h).OrTypedNilFunc()), [GoFunc("main.func1")] (slice<reflect.Value> _Δp0) => slice<reflect.Value>([reflect.ValueOf(new channel<nint>(0))])).Interface()._ᶠ<Func</*<-*/channel<nint>>>();
     fmt.Println("makefunc:", h() != nil);
     _ = (Action<channel/*<-*/</*<-*/channel<nint>>>)(nestedDir);
 }

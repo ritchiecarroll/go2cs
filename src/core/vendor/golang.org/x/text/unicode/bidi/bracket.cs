@@ -51,16 +51,16 @@ partial struct bracketPair {
     internal nint closer;
 }
 
-internal static @string String(this ref bracketPair b) {
+internal static @string String⁔(/*this*/ ref bracketPair b) {
     return fmt.Sprintf("(%v, %v)"u8, b.opener, b.closer);
 }
 
 // bracketPairs is a slice of bracketPairs with a sort.Interface implementation.
 partial struct bracketPairs /*[]bracketPair*/;
 
-internal static nint Len(this bracketPairs b) { return len(b); }
-internal static void Swap(this bracketPairs b, nint i, nint j) { (b[i], b[j]) = (b[j], b[i]); }
-internal static bool Less(this bracketPairs b, nint i, nint j) { return b[i].opener < b[j].opener; }
+internal static nint Len⁔(/*this*/ bracketPairs b) { return len(b); }
+internal static void Swap⁔(/*this*/ bracketPairs b, nint i, nint j) { (b[i], b[j]) = (b[j], b[i]); }
+internal static bool Less⁔(/*this*/ bracketPairs b, nint i, nint j) { return b[i].opener < b[j].opener; }
 
 // resolvePairedBrackets runs the paired bracket part of the UBA algorithm.
 //
@@ -70,14 +70,15 @@ internal static bool Less(this bracketPairs b, nint i, nint j) { return b[i].ope
 //
 // The identifiers for bracket types are the rune of the canonicalized opening
 // bracket for brackets (open or close) or 0 for runes that are not brackets.
-internal static void resolvePairedBrackets(ref ΔisolatingRunSequence s) {
+internal static void resolvePairedBrackets(ref isolatingRunSequence s) {
+    var evalᴛ1 = list.New();
     var p = new bracketPairer(
         sos: s.sos,
-        openers: list.New(),
+        openers: evalᴛ1,
         codesIsolatedRun: s.types,
         indexes: s.indexes
     );
-    ΔClass dirEmbed = L;
+    Class dirEmbed = L;
     if ((level)(s.level & 1) != 0) {
         dirEmbed = R;
     }
@@ -86,7 +87,7 @@ internal static void resolvePairedBrackets(ref ΔisolatingRunSequence s) {
 }
 
 partial struct bracketPairer {
-    internal ΔClass sos; // direction corresponding to start of sequence
+    internal Class sos; // direction corresponding to start of sequence
 // The following is a restatement of BD 16 using non-algorithmic language.
 //
 // A bracket pair is a pair of characters consisting of an opening
@@ -107,13 +108,13 @@ partial struct bracketPairer {
     internal ж<list.List> openers; // list of positions for opening brackets
     // bracket pair positions sorted by location of opening bracket
     internal bracketPairs pairPositions;
-    internal slice<ΔClass> codesIsolatedRun; // directional bidi codes for an isolated run
-    internal slice<nint> indexes;            // array of index values into the original string
+    internal slice<Class> codesIsolatedRun; // directional bidi codes for an isolated run
+    internal slice<nint> indexes;           // array of index values into the original string
 }
 
 // matchOpener reports whether characters at given positions form a matching
 // bracket pair.
-internal static bool matchOpener(this ref bracketPairer p, slice<rune> pairValues, nint opener, nint closer) {
+internal static bool matchOpener⁔(/*this*/ ref bracketPairer p, slice<rune> pairValues, nint opener, nint closer) {
     return pairValues[p.indexes[opener]] == pairValues[p.indexes[closer]];
 }
 
@@ -124,7 +125,7 @@ internal static UntypedInt maxPairingDepth => 63;
 // This implementation uses a linked list instead of a stack, because, while
 // elements are added at the front (like a push) they are not generally removed
 // in atomic 'pop' operations, reducing the benefit of the stack archetype.
-internal static void locateBrackets(this ref bracketPairer p, slice<bracketType> pairTypes, slice<rune> pairValues) {
+internal static void locateBrackets⁔(/*this*/ ref bracketPairer p, slice<bracketType> pairTypes, slice<rune> pairValues) {
     // traverse the run
     // do that explicitly (not in a for-each) so we can record position
     foreach (var (i, index) in range(p.indexes)) {
@@ -155,7 +156,8 @@ internal static void locateBrackets(this ref bracketPairer p, slice<bracketType>
                     p.pairPositions = append(p.pairPositions, new bracketPair(opener, i));
                     // remove up to and including matched opener
                     for (; count > 0; count--) {
-                        p.openers.Remove(p.openers.Front());
+                        var evalᴛ1 = p.openers.Front();
+                        p.openers.Remove(evalᴛ1);
                     }
                     break;
                 }
@@ -223,7 +225,7 @@ internal static void locateBrackets(this ref bracketPairer p, slice<bracketType>
 // by rule N0.
 //
 // TODO: have separate type for "strong" directionality.
-internal static ΔClass getStrongTypeN0(this ref bracketPairer p, nint index) {
+internal static Class getStrongTypeN0⁔(/*this*/ ref bracketPairer p, nint index) {
     switch (p.codesIsolatedRun[index]) {
     // in the scope of N0, number types are treated as R
     case var ᴛ when ᴛ == EN || ᴛ == AN || ᴛ == AL || ᴛ == R: {
@@ -244,10 +246,10 @@ internal static ΔClass getStrongTypeN0(this ref bracketPairer p, nint index) {
 // it returns this type. Otherwise it returns the embedding direction.
 //
 // TODO: use separate type for "strong" directionality.
-internal static ΔClass classifyPairContent(this ref bracketPairer p, bracketPair loc, ΔClass dirEmbed) {
-    ΔClass dirOpposite = ON;
+internal static Class classifyPairContent⁔(/*this*/ ref bracketPairer p, bracketPair loc, Class dirEmbed) {
+    Class dirOpposite = ON;
     for (nint i = loc.opener + 1; i < loc.closer; i++) {
-        ΔClass dir = p.getStrongTypeN0(i);
+        Class dir = p.getStrongTypeN0(i);
         if (dir == ON) {
             continue;
         }
@@ -262,9 +264,9 @@ internal static ΔClass classifyPairContent(this ref bracketPairer p, bracketPai
 
 // classBeforePair determines which strong types are present before a Bracket
 // Pair. Return R or L if strong type found, otherwise ON.
-internal static ΔClass classBeforePair(this ref bracketPairer p, bracketPair loc) {
+internal static Class classBeforePair⁔(/*this*/ ref bracketPairer p, bracketPair loc) {
     for (nint i = loc.opener - 1; i >= 0; i--) {
-        ΔClass dir = p.getStrongTypeN0(i); if (dir != ON) {
+        Class dir = p.getStrongTypeN0(i); if (dir != ON) {
             return dir;
         }
     }
@@ -273,9 +275,9 @@ internal static ΔClass classBeforePair(this ref bracketPairer p, bracketPair lo
 }
 
 // assignBracketType implements rule N0 for a single bracket pair.
-internal static void assignBracketType(this ref bracketPairer p, bracketPair loc, ΔClass dirEmbed, slice<ΔClass> initialTypes) {
+internal static void assignBracketType⁔(/*this*/ ref bracketPairer p, bracketPair loc, Class dirEmbed, slice<Class> initialTypes) {
     // rule "N0, a", inspect contents of pair
-    ΔClass dirPair = p.classifyPairContent(loc, dirEmbed);
+    Class dirPair = p.classifyPairContent(loc, dirEmbed);
 
     // dirPair is now L, R, or N (no strong type found)
 
@@ -301,7 +303,7 @@ internal static void assignBracketType(this ref bracketPairer p, bracketPair loc
     p.setBracketsToType(loc, dirPair, initialTypes);
 }
 
-internal static void setBracketsToType(this ref bracketPairer p, bracketPair loc, ΔClass dirPair, slice<ΔClass> initialTypes) {
+internal static void setBracketsToType⁔(/*this*/ ref bracketPairer p, bracketPair loc, Class dirPair, slice<Class> initialTypes) {
     p.codesIsolatedRun[loc.opener] = dirPair;
     p.codesIsolatedRun[loc.closer] = dirPair;
 
@@ -323,7 +325,7 @@ internal static void setBracketsToType(this ref bracketPairer p, bracketPair loc
 }
 
 // resolveBrackets implements rule N0 for a list of pairs.
-internal static void resolveBrackets(this ref bracketPairer p, ΔClass dirEmbed, slice<ΔClass> initialTypes) {
+internal static void resolveBrackets⁔(/*this*/ ref bracketPairer p, Class dirEmbed, slice<Class> initialTypes) {
     foreach (var (_, loc) in range<bracketPair>(p.pairPositions)) {
         p.assignBracketType(loc, dirEmbed, initialTypes);
     }

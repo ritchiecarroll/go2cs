@@ -16,13 +16,13 @@ internal static int32 bump(ref int32 p, int32 delta) {
 public static int32 Add(this ж<Counter> Ꮡc, int32 delta) {
     ref var c = ref Ꮡc.DerefOrNull();
 
-    return bump(ref nonnil(ref c).n, delta);
+    return bump(ref builtin.nonnil(ref c).n, delta);
 }
 
 internal static int32 add(this ж<Counter> Ꮡc, int32 delta) {
     ref var c = ref Ꮡc.DerefOrNull();
 
-    return bump(ref nonnil(ref c).n, delta);
+    return bump(ref builtin.nonnil(ref c).n, delta);
 }
 
 public static void Set(this ж<Counter> Ꮡc, int32 v) { (Ꮡc.Ꮡn).Value = v; }
@@ -50,7 +50,7 @@ public static int32 AddTwice(this ж<Counter> Ꮡc, int32 d) { return applyTwice
 public static int32 AddViaValue(this ж<Flag> Ꮡf, int32 d) { return applyTwice(Ꮡf.Ꮡc.Add, d); }
 public static int32 ReadViaValue(this ж<Flag> Ꮡf) { return readVia(Ꮡf.Ꮡc.Get); }
 
-internal static void Main() {
+internal static void main() {
     ref var fl = ref heap(new Flag(), out var Ꮡfl);
     fl.label = "hits";
 

@@ -21,8 +21,8 @@ heap, so any test that counts allocations reads more than Go does.
 allocation reports at least 1, whether or not golib's counter sees it. So parity means removing the allocation. Taking
 it out of the counter changes nothing: an allocation the counter does not charge still fails a want-zero assert on
 its bytes. `AllocsPerRun` also calls the function once before it measures, so storage that is created on first use
-and reused afterwards does not show in the reading. <!-- src/core/testing/testing.cs:1121 (`if (allocated == 0L)`),
-:1104 (`initialization — and JIT compilation here — must not count against f.`). The floor: src/core/testing/testing.cs:1026
+and reused afterwards does not show in the reading. <!-- src/core/testing/testing.cs:1150 (`if (allocated == 0L)`),
+:1133 (`initialization — and JIT compilation here — must not count against f.`). The floor: src/core/testing/testing.cs:1055
 (`nonzero bytes with a nonzero count ⟹ the COUNT is reported, floored at 1;`). -->
 
 **Where Go decides.** Go makes the decision at one of two places:
@@ -101,7 +101,7 @@ positions split into `&T{}` 422, `make` 282, `new` 118, slice literal 34 and `ma
   that does not. The population is therefore every `heap(` site minus Go's `moved to heap` lines. It is not yet
   counted.
 - **`&T{}` temporaries handed to a method with a pointer receiver.** Examples are `karatsuba`'s nine `Int`
-  temporaries and `karatsubaSqr`'s six, each emitted as `Ꮡ(new ΔInt(...))`. This shape sits inside the `&T{}` rows.
+  temporaries and `karatsubaSqr`'s six, each emitted as `Ꮡ(new Int(...))`. This shape sits inside the `&T{}` rows.
   Phase A's ref-lowering never lowers a method's pointer receiver or parameter (the §10.1 boundary), so these stay
   boxed.
 - **Element address-of used only for an identity compare.** `alias()` compares `&x[cap(x)-1] == &y[cap(y)-1]` and
@@ -110,12 +110,13 @@ positions split into `&T{}` 422, `make` 282, `new` 118, slice literal 34 and `ma
   TestMulUnbalanced's excess. Done in 1.26.10.2 seat #10: a compare of two element address-ofs takes golib's
   `Ꮡelem`, which allocates nothing.
 
-<!-- src/core/math/big/natmul.cs:228-237 (`var (x0, x1) = (Ꮡ(new ΔInt(abs: x.slice(0, n2).norm()))`…`var ty =
-Ꮡ(new ΔInt(abs: z.slice(n2, 2 * n2)));`), :324-331 (`var z0 = Ꮡ(new ΔInt(abs: z.slice(0, 2 * n2)));`…`var tx =
-Ꮡ(new ΔInt(abs: z.slice(0, n2)));`). src/core/math/big/nat.cs:238
+<!-- src/core/math/big/natmul.cs:228-237 (`var (x0, x1) = (Ꮡ(new Int(abs: x.slice(0, n2).norm()))`…`var ty =
+Ꮡ(new Int(abs: z.slice(n2, 2 * n2)));`), :324-330 (`var z0 = Ꮡ(new Int(abs: z.slice(0, 2 * n2)));`…`var tx =
+Ꮡ(new Int(abs: z.slice(0, n2)));`). Until 2026-11-11 the type read `ΔInt` (the type-vs-method rename, retired
+when methods moved to their receiver's holder), read at master 4efe149858. src/core/math/big/nat.cs:238
 (`Ꮡelem<Word>(x.slice(0, cap(x)), cap(x) - 1) == Ꮡelem<Word>(y.slice(0, cap(y)), cap(y) - 1)`). src/core/math/big/arith.cs:116 (`if (Ꮡelem(z, 0) != Ꮡelem(x, 0)) {`).
 Both read `Ꮡ(…)` until 1.26.10.2 seat #10 gave the compare `Ꮡelem` (docs/phase4/DESIGN-element-address-compare.md).
-src/core/golib/builtin.cs:2520-2521 (`AllocationCounter.Count();`…`return new ElemRefBox<T>(target, index);`).
+src/core/golib/builtin.cs:2553-2554 (`AllocationCounter.Count();`…`return new ElemRefBox<T>(target, index);`).
 src/go2cs/escapeAnalysisOperations.go:40-41 (`Phase A never lowers a METHOD's pointer`…`parameters (the §10.1
 boundary in the ref-lowering doc)`). -->
 
@@ -178,12 +179,12 @@ and zeroes it, as Go zeroes a stack object.
 **S3 — an allocation the counter does not charge.** This is `stackAppend`'s model today: the buffer is allocated
 when it is taken and is left out of `AllocationCounter`. **Rejected for parity**, because the bytes are still
 allocated and a want-zero assert still fails. A `stackAppend` site on a want-zero path keeps reading nonzero until
-its buffer comes from S2. <!-- src/core/golib/stackAppend.cs:35-36
+its buffer comes from S2. <!-- src/core/golib/stackAppend.cs:47-48
 (`is allocated when it is taken and is not charged to`…`because Go's lives on the stack`). -->
 
 **S4 — inline the callee in the converter.** **Rejected**, because it breaks the one-for-one function boundaries the
 emitted code keeps so it reads like the Go source. reflect's TestMapIterSet disclosure argues from the same premise.
-<!-- src/core/reflect/go2cs_test_disclosures.json:97 (`The only route is inlining MapRange into its callers`). -->
+<!-- src/core/reflect/go2cs_test_disclosures.json:90 (`The only route is inlining MapRange into its callers`). -->
 
 ### The INLINED seam
 

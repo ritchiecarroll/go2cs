@@ -5,6 +5,9 @@ using fmt = fmt_package;
 using runtime = runtime_package;
 using syscall = syscall_package;
 using @unsafe = unsafe_package;
+using System.Runtime.InteropServices;
+using go.arrays;
+using go.golib;
 
 partial class main_package {
 
@@ -12,7 +15,7 @@ partial struct tail {
     public uint16 A, B;
 }
 
-partial struct record {
+partial struct Δrecord {
     public uint32 Kind;
     public uint16 Length;
     public uint16 Off;
@@ -20,11 +23,12 @@ partial struct record {
     /*embed*/ internal tail tail;
 }
 
-partial struct reparse {
-    public uint32 Tag;
-    public uint16 Length, Reserved;
-    public uint32 Flags;
-    public array<uint16> Path = new(1);
+[global::go.golib.GoInlineLayout(Size = 16, Align = 4), StructLayout(LayoutKind.Explicit, Size = 16)] partial struct reparse {
+    [FieldOffset(0)] public uint32 Tag;
+    [FieldOffset(4)] public uint16 Length;
+    [FieldOffset(6)] public uint16 Reserved;
+    [FieldOffset(8)] public uint32 Flags;
+    [FieldOffset(12)] public array1<uint16> Path;
 }
 
 internal static slice<byte> sink;
@@ -44,23 +48,23 @@ internal static (ж<reparse>, error) readReparse(uint32 flags, bool fail) {
 
 internal static ж<reparse> viewReparse(slice<byte> blob) { return Ꮡ(blob, 8).Reinterpret<byte, reparse>(); }
 
-internal static void Main() {
+internal static void main() {
     var blob = new slice<byte>(24);
-    var rec = Ꮡ(blob, 0).Reinterpret<byte, record>();
+    var rec = Ꮡ(blob, 0).Reinterpret<byte, Δrecord>();
 
     rec.Kind = 0x01020304;
     rec.Length = 0x0506;
     rec.Off = 7;
     rec.Off += 1;
-    rec.of(record.ᏑPath).ElementRef(1) = 0x0a0b;
-    nint n = copy(rec.of(record.ᏑPath).slice(2), slice<uint16>([0x0c0d]));
+    rec.of(main_package.Δrecord.ᏑPath).ElementRef(1) = 0x0a0b;
+    nint n = copy(rec.of(main_package.Δrecord.ᏑPath).slice(2), slice<uint16>([0x0c0d]));
     rec.tail.B = 0x1112;
 
     var p = rec.ᏑLength;
     p.Value += 1;
 
     fmt.Println("bytes:", blob[..20]);
-    fmt.Println("fields:", rec.Kind == 0x01020304, rec.Length, rec.Off, rec.of(record.ᏑPath).ElementRef(1), rec.of(record.ᏑPath).ElementRef(2), rec.tail.B, n);
+    fmt.Println("fields:", rec.Kind == 0x01020304, rec.Length, rec.Off, rec.of(main_package.Δrecord.ᏑPath).ElementRef(1), rec.of(main_package.Δrecord.ᏑPath).ElementRef(2), rec.tail.B, n);
 
     var raw = new slice<byte>(16);
     var sa = Ꮡ(raw, 0).Reinterpret<byte, syscall.RawSockaddrInet4>();
@@ -74,16 +78,16 @@ internal static void Main() {
     }
 
     runtime.GC();
-    fmt.Println("returned:", got.Flags, got.of(reparse.ᏑPath).ElementRef(0), err);
+    fmt.Println("returned:", got.Flags, got.Path[0], err);
 
     var view = viewReparse(blob);
     view.Flags = 0x0d0c0b0a;
     fmt.Println("view bytes:", blob[16..20]);
 
-    func(() => {
+    func([GoFunc("main.func1")] () => {
         GoFrame ᒐ = default;
         try {
-            defer(() => {
+            defer([GoFunc("main.func1.1")] () => {
                 fmt.Println("nil record:", recover());
             }, ref ᒐ);
 

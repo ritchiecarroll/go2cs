@@ -45,7 +45,7 @@ using static go.main_package;
 
 // The go statements whose goroutine the converter proved cannot recurse, by the file, line and column of
 // their goǃ call: go2cs-gen starts each on golib's bounded stack reservation rather than the Go-scale default.
-[assembly: GoBoundedGoroutine("main.cs", 154, 5, 2)]
+[assembly: GoBoundedGoroutine("main.cs", 150, 5, 2)]
 
 // Go source positions are recorded here, one `GoPositionMap` attribute per converted
 // source file in this compilation, so that `runtime.Caller` and the tracebacks built on it
@@ -55,7 +55,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "ABAkgoKoggAHEoKCAAcUgoKsooKCkoKiqqKCgpKCxKqigoKCkoKkgoK0tLaCggADEKKCgoKSgoKSgqKsooKCgoKCoqiigoKCgpKCgoKSgoKCtLS2goK+ooKSgMSmooKCgMSqooKCtKSCgoKCgoKCgoI=", "163-163:1;171-171:1", "", "", "52:21,69:25,86:19,115:21,119:21,133:21,149:15,154:15,210:25", "182:25,183:17,196:25,197:17")]
+[assembly: GoPositionMap("main.go", "main.cs", "ABAkgoKoggAHEoKCAAcUgoKsooKCkoKiqqKCgpKCxKqCgoKCkoKkgoK0tLaCggADEKKCgoKSgoKSgqKsooKCgoKCoqiCgoKCgpKCgoKSgoKCtLS2goK+ooKSgMSmooKCgMSqooKCtKSCgoKCgoKCgoI=", "163-163:1;171-171:1", "", "", "52:21,69:25,84:19,113:21,117:21,131:21,145:15,150:15,206:25", "178:65,179:17,192:63,193:17")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -89,3 +89,12 @@ public static partial class main_package
     [GoInit] internal static void initᴛᴛimportꓸtime() => builtin.initPackage(typeof(time_package));
     // </ImportInitializers>
 }
+
+// A Go method is an extension method on its receiver type. The methods of one type are
+// in a class of their own beside the package class, so that a method and a package-level
+// type, constant or variable can share a name as they do in Go. Each class is declared
+// below with the type it holds the methods of; its blocks are in the converted sources,
+// in Go's declaration order.
+
+// <MethodHolders>
+// </MethodHolders>

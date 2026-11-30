@@ -14,6 +14,9 @@
 
 using go;
 using static go.ItabLateRegistration.lib_package;
+using System.ComponentModel;
+using System.Diagnostics;
+using System.Runtime.CompilerServices;
 
 // For encountered type alias declarations, e.g., `type Table = map[string]int`,
 // go2cs code converter will generate a `global using` statement for the alias in
@@ -62,6 +65,8 @@ using static go.ItabLateRegistration.lib_package;
 
 namespace go.ItabLateRegistration;
 
+using static go.ItabLateRegistration.lib_package;
+
 [GoPackage("lib")]
 public static partial class lib_package
 {
@@ -89,3 +94,33 @@ public static partial class lib_package
     [GoInit] internal static void initᴛᴛimportꓸfmt() => builtin.initPackage(typeof(fmt_package));
     // </ImportInitializers>
 }
+
+// A Go method is an extension method on its receiver type. The methods of one type are
+// in a class of their own beside the package class, so that a method and a package-level
+// type, constant or variable can share a name as they do in Go. Each class is declared
+// below with the type it holds the methods of; its blocks are in the converted sources,
+// in Go's declaration order.
+
+// <MethodHolders>
+[GoMethodHost(typeof(lib_package.Blank)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class libᴛBlank;
+[GoMethodHost(typeof(lib_package.Circle)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class libᴛCircle;
+[GoMethodHost(typeof(lib_package.Square)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class libᴛSquare;
+// </MethodHolders>
+
+// A Go method's body sits in its package class beside its type, named with a trailing U+2054 (`String⁔`),
+// which no Go identifier can spell. The Go-named extension method its holder declares is a one-line
+// forwarder to that body: every call, interface and method set reads the forwarder, and the runtime names
+// the body's frame as the Go method.
+// <MethodForwarders>
+partial class libᴛBlank {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static @string Tag(this Blank b) => lib_package.Tag⁔(b);
+}
+partial class libᴛCircle {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static @string Name(this Circle c) => lib_package.Name⁔(c);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static nint Size(this Circle c) => lib_package.Size⁔(c);
+}
+partial class libᴛSquare {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static @string Name(this Square s) => lib_package.Name⁔(s);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static nint Size(this Square s) => lib_package.Size⁔(s);
+}
+// </MethodForwarders>

@@ -63,7 +63,7 @@ partial class os_package {
 // Name returns the name of the file as presented to Open.
 //
 // It is safe to call Name after [Close].
-public static @string Name(this ref File f) { return f.name; }
+internal static @string Name⁔(/*this*/ ref File f) { return f.name; }
 
 // Stdin, Stdout, and Stderr are open Files pointing to the standard input,
 // standard output, and standard error file descriptors.
@@ -107,11 +107,12 @@ partial struct LinkError {
     public error Err;
 }
 
-public static @string Error(this ref LinkError e) {
-    return e.Op + " "u8 + e.Old + " "u8 + e.New + ": "u8 + e.Err.Error();
+internal static @string Error⁔(/*this*/ ref LinkError e) {
+    var evalᴛ1 = e.Err.Error();
+    return e.Op + " "u8 + e.Old + " "u8 + e.New + ": "u8 + evalᴛ1;
 }
 
-public static error Unwrap(this ref LinkError e) {
+internal static error Unwrap⁔(/*this*/ ref LinkError e) {
     return e.Err;
 }
 
@@ -141,7 +142,7 @@ private static readonly @string readˢᵇ = "read"u8;
 // Read reads up to len(b) bytes from the File and stores them in b.
 // It returns the number of bytes read and any error encountered.
 // At end of file, Read returns 0, io.EOF.
-public static (nint n, error err) Read(this ж<File> Ꮡf, slice<byte> b) {
+internal static (nint n, error err) Read⁔(/*this*/ ж<File> Ꮡf, slice<byte> b) {
     nint n = default;
     ref var f = ref Ꮡf.DerefOrNull();
 
@@ -160,7 +161,7 @@ private static readonly @string negativeOffsetˢᵇ = "negative offset"u8;
 // It returns the number of bytes read and the error, if any.
 // ReadAt always returns a non-nil error when n < len(b).
 // At end of file, that error is io.EOF.
-public static (nint n, error err) ReadAt(this ж<File> Ꮡf, slice<byte> b, int64 off) {
+internal static (nint n, error err) ReadAt⁔(/*this*/ ж<File> Ꮡf, slice<byte> b, int64 off) {
     nint n = default;
     error err = default;
     ref var f = ref Ꮡf.DerefOrNull();
@@ -170,7 +171,8 @@ public static (nint n, error err) ReadAt(this ж<File> Ꮡf, slice<byte> b, int6
     }
 
     if (off < 0) {
-        return (0, new fs.PathErrorжerror(Ꮡ(new PathError(Op: "readat", Path: f.name, Err: errors.New(negativeOffsetˢ)))));
+        var evalᴛ1 = errors.New(negativeOffsetˢ);
+        return (0, new fs.PathErrorжerror(Ꮡ(new PathError(Op: "readat", Path: f.name, Err: evalᴛ1))));
     }
 
     while (len(b) > 0) {
@@ -191,7 +193,7 @@ internal static ref readonly @string writeˢ => ref writeˢᵇ;
 private static readonly @string writeˢᵇ = "write"u8;
 
 // ReadFrom implements io.ReaderFrom.
-public static (int64 n, error err) ReadFrom(this ж<File> Ꮡf, Δio.Reader r) {
+internal static (int64 n, error err) ReadFrom⁔(/*this*/ ж<File> Ꮡf, Δio.Reader r) {
     int64 n = default;
     ref var f = ref Ꮡf.DerefOrNull();
 
@@ -212,7 +214,7 @@ partial struct noReadFrom {
 
 // ReadFrom hides another ReadFrom method.
 // It should never be called.
-internal static (int64, error) ReadFrom(this noReadFrom _Δp0, Δio.Reader _Δp1) {
+internal static (int64, error) ReadFrom⁔(/*this*/ noReadFrom _Δp0, Δio.Reader _Δp1) {
     throw panic("can't happen");
 }
 
@@ -231,7 +233,7 @@ internal static (int64, error) genericReadFrom(ж<File> f, Δio.Reader r) {
 // Write writes len(b) bytes from b to the File.
 // It returns the number of bytes written and an error, if any.
 // Write returns a non-nil error when n != len(b).
-public static (nint n, error err) Write(this ж<File> Ꮡf, slice<byte> b) {
+internal static (nint n, error err) Write⁔(/*this*/ ж<File> Ꮡf, slice<byte> b) {
     nint n = default;
     error err = default;
     ref var f = ref Ꮡf.DerefOrNull();
@@ -263,7 +265,7 @@ internal static error errWriteAtInAppendMode = errors.New("os: invalid use of Wr
 // WriteAt returns a non-nil error when n != len(b).
 //
 // If file was opened with the [O_APPEND] flag, WriteAt returns an error.
-public static (nint n, error err) WriteAt(this ж<File> Ꮡf, slice<byte> b, int64 off) {
+internal static (nint n, error err) WriteAt⁔(/*this*/ ж<File> Ꮡf, slice<byte> b, int64 off) {
     nint n = default;
     error err = default;
     ref var f = ref Ꮡf.DerefOrNull();
@@ -276,7 +278,8 @@ public static (nint n, error err) WriteAt(this ж<File> Ꮡf, slice<byte> b, int
     }
 
     if (off < 0) {
-        return (0, new fs.PathErrorжerror(Ꮡ(new PathError(Op: "writeat", Path: f.name, Err: errors.New(negativeOffsetˢ)))));
+        var evalᴛ1 = errors.New(negativeOffsetˢ);
+        return (0, new fs.PathErrorжerror(Ꮡ(new PathError(Op: "writeat", Path: f.name, Err: evalᴛ1))));
     }
 
     while (len(b) > 0) {
@@ -293,7 +296,7 @@ public static (nint n, error err) WriteAt(this ж<File> Ꮡf, slice<byte> b, int
 }
 
 // WriteTo implements io.WriterTo.
-public static (int64 n, error err) WriteTo(this ж<File> Ꮡf, Δio.Writer w) {
+internal static (int64 n, error err) WriteTo⁔(/*this*/ ж<File> Ꮡf, Δio.Writer w) {
     int64 n = default;
     ref var f = ref Ꮡf.DerefOrNull();
 
@@ -314,7 +317,7 @@ partial struct noWriteTo {
 
 // WriteTo hides another WriteTo method.
 // It should never be called.
-internal static (int64, error) WriteTo(this noWriteTo _Δp0, Δio.Writer _Δp1) {
+internal static (int64, error) WriteTo⁔(/*this*/ noWriteTo _Δp0, Δio.Writer _Δp1) {
     throw panic("can't happen");
 }
 
@@ -339,7 +342,7 @@ private static readonly @string seekˢᵇ = "seek"u8;
 // relative to the current offset, and 2 means relative to the end.
 // It returns the new offset and an error, if any.
 // The behavior of Seek on a file opened with [O_APPEND] is not specified.
-public static (int64 ret, error err) Seek(this ж<File> Ꮡf, int64 offset, nint whence) {
+internal static (int64 ret, error err) Seek⁔(/*this*/ ж<File> Ꮡf, int64 offset, nint whence) {
     ref var f = ref Ꮡf.DerefOrNull();
 
     var errΔ1 = Ꮡf.checkValid(seekˢ); if (errΔ1 != nil) {
@@ -357,7 +360,7 @@ public static (int64 ret, error err) Seek(this ж<File> Ꮡf, int64 offset, nint
 
 // WriteString is like Write, but writes the contents of string s rather than
 // a slice of bytes.
-public static (nint n, error err) WriteString(this ж<File> Ꮡf, @string s) {
+internal static (nint n, error err) WriteString⁔(/*this*/ ж<File> Ꮡf, @string s) {
     var b = @unsafe.Slice(@unsafe.StringData(s), len(s));
     return Ꮡf.Write(b);
 }
@@ -367,7 +370,10 @@ public static (nint n, error err) WriteString(this ж<File> Ꮡf, @string s) {
 // If there is an error, it will be of type [*PathError].
 public static error Mkdir(@string name, FileMode perm) {
     @string longName = fixLongPath(name);
-    var e = ignoringEINTR(() => syscall.Mkdir(longName, syscallMode(perm)));
+    var e = ignoringEINTR([GoFunc("Mkdir.func1")] () => {
+        var evalᴛ1 = syscallMode(perm);
+        return syscall.Mkdir(longName, evalᴛ1);
+    });
 
     if (e != nil) {
         return new fs.PathErrorжerror(Ꮡ(new PathError(Op: "mkdir", Path: name, Err: e)));
@@ -502,7 +508,7 @@ internal static bool checkWrapErr = false;
 // wrapErr wraps an error that occurred during an operation on an open file.
 // It passes io.EOF through unchanged, otherwise converts
 // poll.ErrFileClosing to ErrClosed and wraps the error in a PathError.
-internal static error wrapErr(this ref File f, @string op, error err) {
+internal static error wrapErr⁔(/*this*/ ref File f, @string op, error err) {
     if (err == nil || AreEqual(err, Δio.EOF)) {
         return err;
     }
@@ -745,7 +751,7 @@ public static error Chmod(@string name, FileMode mode) { return chmod(name, mode
 
 // Chmod changes the mode of the file to mode.
 // If there is an error, it will be of type [*PathError].
-public static error Chmod(this ж<File> Ꮡf, FileMode mode) { return Ꮡf.chmod(mode); }
+internal static error Chmod⁔(/*this*/ ж<File> Ꮡf, FileMode mode) { return Ꮡf.chmod(mode); }
 
 // SetDeadline sets the read and write deadlines for a File.
 // It is equivalent to calling both SetReadDeadline and SetWriteDeadline.
@@ -771,7 +777,7 @@ public static error Chmod(this ж<File> Ꮡf, FileMode mode) { return Ꮡf.chmod
 // the deadline after successful Read or Write calls.
 //
 // A zero value for t means I/O operations will not time out.
-public static error SetDeadline(this ж<File> Ꮡf, time.Time t) {
+internal static error SetDeadline⁔(/*this*/ ж<File> Ꮡf, time.Time t) {
     return Ꮡf.setDeadline(t);
 }
 
@@ -779,7 +785,7 @@ public static error SetDeadline(this ж<File> Ꮡf, time.Time t) {
 // currently-blocked Read call.
 // A zero value for t means Read will not time out.
 // Not all files support setting deadlines; see SetDeadline.
-public static error SetReadDeadline(this ж<File> Ꮡf, time.Time t) {
+internal static error SetReadDeadline⁔(/*this*/ ж<File> Ꮡf, time.Time t) {
     return Ꮡf.setReadDeadline(t);
 }
 
@@ -789,7 +795,7 @@ public static error SetReadDeadline(this ж<File> Ꮡf, time.Time t) {
 // some of the data was successfully written.
 // A zero value for t means Write will not time out.
 // Not all files support setting deadlines; see SetDeadline.
-public static error SetWriteDeadline(this ж<File> Ꮡf, time.Time t) {
+internal static error SetWriteDeadline⁔(/*this*/ ж<File> Ꮡf, time.Time t) {
     return Ꮡf.setWriteDeadline(t);
 }
 
@@ -799,7 +805,7 @@ private static readonly @string syscallConnˢᵇ = "SyscallConn"u8;
 
 // SyscallConn returns a raw file.
 // This implements the syscall.Conn interface.
-public static (syscall.RawConn, error) SyscallConn(this ж<File> Ꮡf) {
+internal static (syscall.RawConn, error) SyscallConn⁔(/*this*/ ж<File> Ꮡf) {
     var err = Ꮡf.checkValid(syscallConnˢ); if (err != nil) {
         return (default, err);
     }
@@ -824,7 +830,7 @@ public static (syscall.RawConn, error) SyscallConn(this ж<File> Ꮡf) {
 //     operations on the file.
 //
 // For most uses prefer the f.SyscallConn method.
-public static uintptr Fd(this ж<File> Ꮡf) {
+internal static uintptr Fd⁔(/*this*/ ж<File> Ꮡf) {
     return Ꮡf.fd();
 }
 
@@ -856,7 +862,7 @@ internal static fs.ReadLinkFS _ᴛ4ʗ = ((dirFS)(@string)""u8);
 
 partial struct dirFS /*@string*/;
 
-internal static (fs.File, error) Open(this dirFS dir, @string name) {
+internal static (fs.File, error) Open⁔(/*this*/ dirFS dir, @string name) {
     var (fullname, err) = dir.join(name);
     if (err != nil) {
         return (default, new fs.PathErrorжerror(Ꮡ(new PathError(Op: "open", Path: name, Err: err))));
@@ -877,7 +883,7 @@ internal static (fs.File, error) Open(this dirFS dir, @string name) {
 // with the given name in the directory. The function provides
 // robust handling for small files and special file systems.
 // Through this method, dirFS implements [io/fs.ReadFileFS].
-internal static (slice<byte>, error) ReadFile(this dirFS dir, @string name) {
+internal static (slice<byte>, error) ReadFile⁔(/*this*/ dirFS dir, @string name) {
     var (fullname, err) = dir.join(name);
     if (err != nil) {
         return (default, new fs.PathErrorжerror(Ꮡ(new PathError(Op: "readfile", Path: name, Err: err))));
@@ -895,7 +901,7 @@ internal static (slice<byte>, error) ReadFile(this dirFS dir, @string name) {
 
 // ReadDir reads the named directory, returning all its directory entries sorted
 // by filename. Through this method, dirFS implements [io/fs.ReadDirFS].
-internal static (slice<DirEntry>, error) ReadDir(this dirFS dir, @string name) {
+internal static (slice<DirEntry>, error) ReadDir⁔(/*this*/ dirFS dir, @string name) {
     var (fullname, err) = dir.join(name);
     if (err != nil) {
         return (default, new fs.PathErrorжerror(Ꮡ(new PathError(Op: "readdir", Path: name, Err: err))));
@@ -911,7 +917,7 @@ internal static (slice<DirEntry>, error) ReadDir(this dirFS dir, @string name) {
     return (entries, default);
 }
 
-internal static (fs.FileInfo, error) Stat(this dirFS dir, @string name) {
+internal static (fs.FileInfo, error) Stat⁔(/*this*/ dirFS dir, @string name) {
     var (fullname, err) = dir.join(name);
     if (err != nil) {
         return (default, new fs.PathErrorжerror(Ꮡ(new PathError(Op: "stat", Path: name, Err: err))));
@@ -925,7 +931,7 @@ internal static (fs.FileInfo, error) Stat(this dirFS dir, @string name) {
     return (f, default);
 }
 
-internal static (fs.FileInfo, error) Lstat(this dirFS dir, @string name) {
+internal static (fs.FileInfo, error) Lstat⁔(/*this*/ dirFS dir, @string name) {
     var (fullname, err) = dir.join(name);
     if (err != nil) {
         return (default, new fs.PathErrorжerror(Ꮡ(new PathError(Op: "lstat", Path: name, Err: err))));
@@ -939,7 +945,7 @@ internal static (fs.FileInfo, error) Lstat(this dirFS dir, @string name) {
     return (f, default);
 }
 
-internal static (@string, error) ReadLink(this dirFS dir, @string name) {
+internal static (@string, error) ReadLink⁔(/*this*/ dirFS dir, @string name) {
     var (fullname, err) = dir.join(name);
     if (err != nil) {
         return ("", new fs.PathErrorжerror(Ꮡ(new PathError(Op: "readlink", Path: name, Err: err))));
@@ -952,7 +958,7 @@ internal static ref readonly @string osDirFSWithEmptyRootˢ => ref osDirFSWithEm
 private static readonly @string osDirFSWithEmptyRootˢᵇ = "os: DirFS with empty root"u8;
 
 // join returns the path for name in dir.
-internal static (@string, error) join(this dirFS dir, @string name) {
+internal static (@string, error) join⁔(/*this*/ dirFS dir, @string name) {
     if (dir == ""u8) {
         return ("", errors.New(osDirFSWithEmptyRootˢ));
     }

@@ -30,7 +30,7 @@ private static readonly @string helloWorldˢ = "hello world"u8;
 private static readonly @string x9876ˢ = "x98:76"u8;
 private static readonly @string abcdeˢ = "abcde"u8;
 
-internal static void Main() {
+internal static void main() {
     @string str = "hello";
     var bs = slice<byte>(str);
     @string hel = "hel";
@@ -55,7 +55,7 @@ internal static void Main() {
 internal static nint digitSum<T>(T s)
     where T : /* []byte | string */ IByteSeq<T, byte>, new()
 {
-    nint parse(T part) {
+    [GoFunc("digitSum[...].func1")] nint parse(T part) {
         nint n = 0;
         foreach (var (_, c) in range(part.ToSlice())) {
             n = n * 10 + (nint)((byte)(c - '0'));

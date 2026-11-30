@@ -14,12 +14,12 @@ partial class syntax_package {
 
 // An Error describes a failure to parse a regular expression
 // and gives the offending expression.
-partial struct ΔError {
+partial struct Error {
     public ErrorCode Code;
     public @string Expr;
 }
 
-public static @string Error(this ref ΔError e) {
+internal static @string Error⁔(/*this*/ ref Error e) {
     return "error parsing regexp: "u8 + e.Code.String() + ": `"u8 + e.Expr + "`"u8;
 }
 
@@ -62,7 +62,7 @@ private static readonly ErrorCode ErrNestingDepthᵇ = "expression nests too dee
 public static ref readonly ErrorCode ErrLarge => ref ErrLargeᵇ;
 private static readonly ErrorCode ErrLargeᵇ = "expression too large"u8;
 
-public static @string String(this ErrorCode e) {
+internal static @string String⁔(/*this*/ ErrorCode e) {
     return (@string)e;
 }
 
@@ -144,11 +144,11 @@ partial struct parser {
     internal map<ж<Regexp>, int64> size;  // regexp compiled size, for size limit check
 }
 
-internal static ж<Regexp> newRegexp(this ref parser p, Op op) {
+internal static ж<Regexp> newRegexp⁔(/*this*/ ref parser p, Op op) {
     var re = p.free;
     if (re != nil) {
         p.free = re.Sub0[0];
-        re.Value = new Regexp();
+        re.Value.AssignFrom(new Regexp());
     } else {
         re = @new<Regexp>();
         p.numRegexp++;
@@ -157,7 +157,7 @@ internal static ж<Regexp> newRegexp(this ref parser p, Op op) {
     return re;
 }
 
-internal static void reuse(this ref parser p, ж<Regexp> Ꮡre) {
+internal static void reuse⁔(/*this*/ ref parser p, ж<Regexp> Ꮡre) {
     ref var re = ref Ꮡre.DerefOrNull();
 
     if (p.height != nil) {
@@ -167,7 +167,7 @@ internal static void reuse(this ref parser p, ж<Regexp> Ꮡre) {
     p.free = Ꮡre;
 }
 
-internal static void checkLimits(this ref parser p, ж<Regexp> re) {
+internal static void checkLimits⁔(/*this*/ ref parser p, ж<Regexp> re) {
     if (p.numRunes > maxRunes) {
         throw panic(ErrLarge);
     }
@@ -175,7 +175,7 @@ internal static void checkLimits(this ref parser p, ж<Regexp> re) {
     p.checkHeight(re);
 }
 
-internal static void checkSize(this ref parser p, ж<Regexp> Ꮡre) {
+internal static void checkSize⁔(/*this*/ ref parser p, ж<Regexp> Ꮡre) {
     ref var re = ref Ꮡre.DerefOrNull();
 
     if (p.size == nil) {
@@ -219,7 +219,7 @@ internal static void checkSize(this ref parser p, ж<Regexp> Ꮡre) {
     }
 }
 
-internal static int64 calcSize(this ref parser p, ж<Regexp> Ꮡre, bool force) {
+internal static int64 calcSize⁔(/*this*/ ref parser p, ж<Regexp> Ꮡre, bool force) {
     ref var re = ref Ꮡre.DerefOrNull();
 
     if (!force) {
@@ -278,7 +278,7 @@ internal static int64 calcSize(this ref parser p, ж<Regexp> Ꮡre, bool force) 
     return size;
 }
 
-internal static void checkHeight(this ref parser p, ж<Regexp> re) {
+internal static void checkHeight⁔(/*this*/ ref parser p, ж<Regexp> re) {
     if (p.numRegexp < maxHeight) {
         return;
     }
@@ -293,7 +293,7 @@ internal static void checkHeight(this ref parser p, ж<Regexp> re) {
     }
 }
 
-internal static nint calcHeight(this ref parser p, ж<Regexp> Ꮡre, bool force) {
+internal static nint calcHeight⁔(/*this*/ ref parser p, ж<Regexp> Ꮡre, bool force) {
     ref var re = ref Ꮡre.DerefOrNull();
 
     if (!force) {
@@ -315,7 +315,7 @@ internal static nint calcHeight(this ref parser p, ж<Regexp> Ꮡre, bool force)
 // Parse stack manipulation.
 
 // push pushes the regexp re onto the parse stack and returns the regexp.
-internal static ж<Regexp> push(this ref parser p, ж<Regexp> Ꮡre) {
+internal static ж<Regexp> push⁔(/*this*/ ref parser p, ж<Regexp> Ꮡre) {
     ref var re = ref Ꮡre.DerefOrNull();
 
     p.numRunes += len(re.Rune);
@@ -342,7 +342,7 @@ internal static ж<Regexp> push(this ref parser p, ж<Regexp> Ꮡre) {
         p.maybeConcat(-1, 0);
     }
 
-    p.stack = builtin.append(p.stack, Ꮡre);
+    p.stack = append(p.stack, Ꮡre);
     p.checkLimits(Ꮡre);
     return Ꮡre;
 }
@@ -356,7 +356,7 @@ internal static ж<Regexp> push(this ref parser p, ж<Regexp> Ꮡre) {
 // If r >= 0 and there's a node left over, maybeConcat uses it
 // to push r with the given flags.
 // maybeConcat reports whether r was pushed.
-internal static bool maybeConcat(this ref parser p, rune r, Flags flags) {
+internal static bool maybeConcat⁔(/*this*/ ref parser p, rune r, Flags flags) {
     nint n = len(p.stack);
     if (n < 2) {
         return false;
@@ -369,7 +369,7 @@ internal static bool maybeConcat(this ref parser p, rune r, Flags flags) {
     }
 
     // Push re1 into re2.
-    re2.Rune = builtin.appendꓸꓸꓸ(re2.Rune, re1.Rune);
+    re2.Rune = appendꓸꓸꓸ(re2.Rune, re1.Rune);
 
     // Reuse re1 if possible.
     if (r >= 0) {
@@ -385,7 +385,7 @@ internal static bool maybeConcat(this ref parser p, rune r, Flags flags) {
 }
 
 // literal pushes a literal regexp for the rune r on the stack.
-internal static void literal(this ref parser p, rune r) {
+internal static void literal⁔(/*this*/ ref parser p, rune r) {
     var re = p.newRegexp(OpLiteral);
     re.Flags = p.flags;
     if ((Flags)(p.flags & FoldCase) != 0) {
@@ -411,7 +411,7 @@ internal static rune minFoldRune(rune r) {
 
 // op pushes a regexp with the given op onto the stack
 // and returns that regexp.
-internal static ж<Regexp> op(this ref parser p, Op op) {
+internal static ж<Regexp> op⁔(/*this*/ ref parser p, Op op) {
     var re = p.newRegexp(op);
     re.Flags = p.flags;
     return p.push(re);
@@ -421,7 +421,7 @@ internal static ж<Regexp> op(this ref parser p, Op op) {
 // before is the regexp suffix starting at the repetition operator.
 // after is the regexp suffix following after the repetition operator.
 // repeat returns an updated 'after' and an error, if any.
-internal static (@string, error) repeat(this ref parser p, Op op, nint min, nint max, @string before, @string after, @string lastRepeat) {
+internal static (@string, error) repeat⁔(/*this*/ ref parser p, Op op, nint min, nint max, @string before, @string after, @string lastRepeat) {
     var flags = p.flags;
     if ((Flags)(p.flags & PerlX) != 0) {
         if (len(after) > 0 && after[0] == '?') {
@@ -432,16 +432,16 @@ internal static (@string, error) repeat(this ref parser p, Op op, nint min, nint
             // In Perl it is not allowed to stack repetition operators:
             // a** is a syntax error, not a doubled star, and a++ means
             // something else entirely, which we don't support!
-            return ("", new ΔErrorжerror(Ꮡ(new ΔError(ErrInvalidRepeatOp, lastRepeat.slice(0, len(lastRepeat) - len(after))))));
+            return ("", new Errorжerror(Ꮡ(new Error(ErrInvalidRepeatOp, lastRepeat.slice(0, len(lastRepeat) - len(after))))));
         }
     }
     nint n = len(p.stack);
     if (n == 0) {
-        return ("", new ΔErrorжerror(Ꮡ(new ΔError(ErrMissingRepeatArgument, before.slice(0, len(before) - len(after))))));
+        return ("", new Errorжerror(Ꮡ(new Error(ErrMissingRepeatArgument, before.slice(0, len(before) - len(after))))));
     }
     var sub = p.stack[n - 1];
     if (sub.Op >= opPseudo) {
-        return ("", new ΔErrorжerror(Ꮡ(new ΔError(ErrMissingRepeatArgument, before.slice(0, len(before) - len(after))))));
+        return ("", new Errorжerror(Ꮡ(new Error(ErrMissingRepeatArgument, before.slice(0, len(before) - len(after))))));
     }
 
     var re = p.newRegexp(op);
@@ -454,7 +454,7 @@ internal static (@string, error) repeat(this ref parser p, Op op, nint min, nint
     p.checkLimits(re);
 
     if (op == OpRepeat && (min >= 2 || max >= 2) && !repeatIsValid(ref (re).DerefOrNull(), 1000)) {
-        return ("", new ΔErrorжerror(Ꮡ(new ΔError(ErrInvalidRepeatSize, before.slice(0, len(before) - len(after))))));
+        return ("", new Errorжerror(Ꮡ(new Error(ErrInvalidRepeatSize, before.slice(0, len(before) - len(after))))));
     }
 
     return (after, default);
@@ -494,7 +494,7 @@ internal static bool repeatIsValid(ref Regexp re, nint n) {
 }
 
 // concat replaces the top of the stack (above the topmost '|' or '(') with its concatenation.
-internal static ж<Regexp> concat(this ref parser p) {
+internal static ж<Regexp> concat⁔(/*this*/ ref parser p) {
     p.maybeConcat(-1, 0);
 
     // Scan down to find pseudo-operator | or (.
@@ -514,7 +514,7 @@ internal static ж<Regexp> concat(this ref parser p) {
 }
 
 // alternate replaces the top of the stack (above the topmost '(') with its alternation.
-internal static ж<Regexp> alternate(this ref parser p) {
+internal static ж<Regexp> alternate⁔(/*this*/ ref parser p) {
     // Scan down to find pseudo-operator (.
     // There are no | above (.
     nint i = len(p.stack);
@@ -556,10 +556,10 @@ internal static void cleanAlt(ж<Regexp> Ꮡre) {
             re.Op = OpAnyCharNotNL;
             return;
         }
-        if (builtin.cap(re.Rune) - len(re.Rune) > 100) {
+        if (cap(re.Rune) - len(re.Rune) > 100) {
             // re.Rune will not grow any more.
             // Make a copy or inline to reclaim storage.
-            re.Rune = builtin.appendꓸꓸꓸ(re.Rune0[..0], re.Rune);
+            re.Rune = appendꓸꓸꓸ(re.Rune0[..0], re.Rune);
         }
         break;
     }}
@@ -569,7 +569,7 @@ internal static void cleanAlt(ж<Regexp> Ꮡre) {
 // If sub contains op nodes, they all get hoisted up
 // so that there is never a concat of a concat or an
 // alternate of an alternate.
-internal static ж<Regexp> collapse(this ref parser p, slice<ж<Regexp>> subs, Op op) {
+internal static ж<Regexp> collapse⁔(/*this*/ ref parser p, slice<ж<Regexp>> subs, Op op) {
     if (len(subs) == 1) {
         return subs[0];
     }
@@ -577,10 +577,10 @@ internal static ж<Regexp> collapse(this ref parser p, slice<ж<Regexp>> subs, O
     re.Sub = re.Sub0[..0];
     foreach (var (_, sub) in range(subs)) {
         if (sub.Op == op) {
-            re.Sub = builtin.appendꓸꓸꓸ(re.Sub, sub.Sub);
+            re.Sub = appendꓸꓸꓸ(re.Sub, sub.Sub);
             p.reuse(sub);
         } else {
-            re.Sub = builtin.append(re.Sub, sub);
+            re.Sub = append(re.Sub, sub);
         }
     }
     if (op == OpAlternate) {
@@ -609,7 +609,7 @@ internal static ж<Regexp> collapse(this ref parser p, slice<ж<Regexp>> subs, O
 // which simplifies by character class introduction to
 //
 //	A(B[CD]|EF)|BC[XY]
-internal static slice<ж<Regexp>> factor(this ref parser p, slice<ж<Regexp>> sub) {
+internal static slice<ж<Regexp>> factor⁔(/*this*/ ref parser p, slice<ж<Regexp>> sub) {
     if (len(sub) < 2) {
         return sub;
     }
@@ -653,12 +653,12 @@ internal static slice<ж<Regexp>> factor(this ref parser p, slice<ж<Regexp>> su
             // Nothing to do - run of length 0.
         } else if (i == start + 1) {
             // Just one: don't bother factoring.
-            @out = builtin.append(@out, sub[start]);
+            @out = append(@out, sub[start]);
         } else {
             // Construct factored form: prefix(suffix1|suffix2|...)
             var prefix = p.newRegexp(OpLiteral);
             prefix.Flags = strflags;
-            prefix.Rune = builtin.appendꓸꓸꓸ(prefix.Rune[..0], str);
+            prefix.Rune = appendꓸꓸꓸ(prefix.Rune[..0], str);
 
             for (nint j = start; j < i; j++) {
                 sub[j] = p.removeLeadingString(sub[j], len(str));
@@ -667,8 +667,8 @@ internal static slice<ж<Regexp>> factor(this ref parser p, slice<ж<Regexp>> su
             var suffix = p.collapse(sub.slice(start, i), OpAlternate); // recurse
 
             var re = p.newRegexp(OpConcat);
-            re.Sub = builtin.append(re.Sub[..0], prefix, suffix);
-            @out = builtin.append(@out, re);
+            re.Sub = append(re.Sub[..0], prefix, suffix);
+            @out = append(@out, re);
         }
 
         // Prepare for next iteration.
@@ -713,7 +713,7 @@ internal static slice<ж<Regexp>> factor(this ref parser p, slice<ж<Regexp>> su
             // Nothing to do - run of length 0.
         } else if (i == start + 1) {
             // Just one: don't bother factoring.
-            @out = builtin.append(@out, sub[start]);
+            @out = append(@out, sub[start]);
         } else {
             // Construct factored form: prefix(suffix1|suffix2|...)
             var prefix = first;
@@ -725,8 +725,8 @@ internal static slice<ж<Regexp>> factor(this ref parser p, slice<ж<Regexp>> su
             var suffix = p.collapse(sub.slice(start, i), OpAlternate); // recurse
 
             var re = p.newRegexp(OpConcat);
-            re.Sub = builtin.append(re.Sub[..0], prefix, suffix);
-            @out = builtin.append(@out, re);
+            re.Sub = append(re.Sub[..0], prefix, suffix);
+            @out = append(@out, re);
         }
 
         // Prepare for next iteration.
@@ -754,7 +754,7 @@ internal static slice<ж<Regexp>> factor(this ref parser p, slice<ж<Regexp>> su
         if (i == start) {
             // Nothing to do - run of length 0.
         } else if (i == start + 1) {
-            @out = builtin.append(@out, sub[start]);
+            @out = append(@out, sub[start]);
         } else {
             // Make new char class.
             // Start with most complex regexp in sub[start].
@@ -771,12 +771,12 @@ internal static slice<ж<Regexp>> factor(this ref parser p, slice<ж<Regexp>> su
                 p.reuse(sub[j]);
             }
             cleanAlt(sub[start]);
-            @out = builtin.append(@out, sub[start]);
+            @out = append(@out, sub[start]);
         }
 
         // ... and then emit sub[i].
         if (i < len(sub)) {
-            @out = builtin.append(@out, sub[i]);
+            @out = append(@out, sub[i]);
         }
         start = i + 1;
     }
@@ -789,7 +789,7 @@ internal static slice<ж<Regexp>> factor(this ref parser p, slice<ж<Regexp>> su
         if (i + 1 < len(sub) && sub[i].Op == OpEmptyMatch && sub[i + 1].Op == OpEmptyMatch) {
             continue;
         }
-        @out = builtin.append(@out, sub[i]);
+        @out = append(@out, sub[i]);
     }
     sub = @out;
 
@@ -798,7 +798,7 @@ internal static slice<ж<Regexp>> factor(this ref parser p, slice<ж<Regexp>> su
 
 // leadingString returns the leading literal string that re begins with.
 // The string refers to storage in re or its children.
-internal static (slice<rune>, Flags) leadingString(this ref parser p, ж<Regexp> Ꮡre) {
+internal static (slice<rune>, Flags) leadingString⁔(/*this*/ ref parser p, ж<Regexp> Ꮡre) {
     ref var re = ref Ꮡre.DerefOrNull();
 
     if (re.Op == OpConcat && len(re.Sub) > 0) {
@@ -812,7 +812,7 @@ internal static (slice<rune>, Flags) leadingString(this ref parser p, ж<Regexp>
 
 // removeLeadingString removes the first n leading runes
 // from the beginning of re. It returns the replacement for re.
-internal static ж<Regexp> removeLeadingString(this ref parser p, ж<Regexp> Ꮡre, nint n) {
+internal static ж<Regexp> removeLeadingString⁔(/*this*/ ref parser p, ж<Regexp> Ꮡre, nint n) {
     ref var re = ref Ꮡre.DerefOrNull();
 
     if (re.Op == OpConcat && len(re.Sub) > 0) {
@@ -856,7 +856,7 @@ internal static ж<Regexp> removeLeadingString(this ref parser p, ж<Regexp> Ꮡ
 
 // leadingRegexp returns the leading regexp that re begins with.
 // The regexp refers to storage in re or its children.
-internal static ж<Regexp> leadingRegexp(this ref parser p, ж<Regexp> Ꮡre) {
+internal static ж<Regexp> leadingRegexp⁔(/*this*/ ref parser p, ж<Regexp> Ꮡre) {
     ref var re = ref Ꮡre.DerefOrNull();
 
     if (re.Op == OpEmptyMatch) {
@@ -875,7 +875,7 @@ internal static ж<Regexp> leadingRegexp(this ref parser p, ж<Regexp> Ꮡre) {
 // removeLeadingRegexp removes the leading regexp in re.
 // It returns the replacement for re.
 // If reuse is true, it passes the removed regexp (if no longer needed) to p.reuse.
-internal static ж<Regexp> removeLeadingRegexp(this ref parser p, ж<Regexp> Ꮡre, bool reuse) {
+internal static ж<Regexp> removeLeadingRegexp⁔(/*this*/ ref parser p, ж<Regexp> Ꮡre, bool reuse) {
     ref var re = ref Ꮡre.DerefOrNull();
 
     if (re.Op == OpConcat && len(re.Sub) > 0) {
@@ -908,12 +908,12 @@ internal static ж<Regexp> literalRegexp(@string s, Flags flags) {
     re.Flags = flags;
     re.Rune = re.Rune0[..0]; // use local storage for small strings
     foreach (var (_, c) in s) {
-        if (len(re.Rune) >= builtin.cap(re.Rune)) {
+        if (len(re.Rune) >= cap(re.Rune)) {
             // string is too long to fit in Rune0.  let Go handle it
             re.Rune = slice<rune>(s);
             break;
         }
-        re.Rune = builtin.append(re.Rune, c);
+        re.Rune = append(re.Rune, c);
     }
     return re;
 }
@@ -932,7 +932,7 @@ internal static (ж<Regexp>, error err) parse(@string s, Flags flags) {
     error err = default;
     GoFrame ᒐ = default;
     try {
-        defer(() => {
+        defer([GoFunc("parse.func1")] () => {
             var r = recover();
             switch (r) {
             default: {
@@ -944,11 +944,11 @@ internal static (ж<Regexp>, error err) parse(@string s, Flags flags) {
                 break;
             }
             case var ᴛ when AreEqual(ᴛ, ErrLarge): { // too big
-                err = new ΔErrorжerror(Ꮡ(new ΔError(Code: ErrLarge, Expr: s)));
+                err = new Errorжerror(Ꮡ(new Error(Code: ErrLarge, Expr: s)));
                 break;
             }
             case var ᴛ when AreEqual(ᴛ, ErrNestingDepth): {
-                err = new ΔErrorжerror(Ꮡ(new ΔError(Code: ErrNestingDepth, Expr: s)));
+                err = new Errorжerror(Ꮡ(new Error(Code: ErrNestingDepth, Expr: s)));
                 break;
             }}
         }, ref ᒐ);
@@ -1073,7 +1073,7 @@ BigSwitch:
                 }
                 if (min < 0 || min > 1000 || max > 1000 || max >= 0 && min > max) {
                     // Numbers were too big, or max is present and min > max.
-                    (_ᴛ1, err) = (default, new ΔErrorжerror(Ꮡ(new ΔError(ErrInvalidRepeatSize, before.slice(0, len(before) - len(after)))))); goto ᒐdone;
+                    (_ᴛ1, err) = (default, new Errorжerror(Ꮡ(new Error(ErrInvalidRepeatSize, before.slice(0, len(before) - len(after)))))); goto ᒐdone;
                 }
                 (after, err) = p.repeat(op, min, max, before, after, lastRepeat); if (err != nil) {
                     (_ᴛ1, err) = (default, err); goto ᒐdone;
@@ -1105,7 +1105,7 @@ BigSwitch:
                     }
                     case (byte)'C': {
                         // any byte; not supported
-                        (_ᴛ1, err) = (default, new ΔErrorжerror(Ꮡ(new ΔError(ErrInvalidEscape, t[..2])))); goto ᒐdone;
+                        (_ᴛ1, err) = (default, new Errorжerror(Ꮡ(new Error(ErrInvalidEscape, t[..2])))); goto ᒐdone;
                     }
                     case (byte)'Q': {
                         // \Q ... \E: the ... is always literals
@@ -1178,7 +1178,7 @@ BigSwitch:
 
         nint n = len(p.stack);
         if (n != 1) {
-            (_ᴛ1, err) = (default, new ΔErrorжerror(Ꮡ(new ΔError(ErrMissingParen, s)))); goto ᒐdone;
+            (_ᴛ1, err) = (default, new Errorжerror(Ꮡ(new Error(ErrMissingParen, s)))); goto ᒐdone;
         }
         (_ᴛ1, err) = (p.stack[0], default);
     }
@@ -1190,7 +1190,7 @@ BigSwitch:
 // parseRepeat parses {min} (max=min) or {min,} (max=-1) or {min,max}.
 // If s is not of that form, it returns ok == false.
 // If s has the right form but the values are too big, it returns min == -1, ok == true.
-internal static (nint min, nint max, @string rest, bool ok) parseRepeat(this ref parser p, @string s) {
+internal static (nint min, nint max, @string rest, bool ok) parseRepeat⁔(/*this*/ ref parser p, @string s) {
     nint min = default;
     nint max = default;
     @string rest = default;
@@ -1236,7 +1236,7 @@ internal static (nint min, nint max, @string rest, bool ok) parseRepeat(this ref
 // parsePerlFlags parses a Perl flag setting or non-capturing group or both,
 // like (?i) or (?: or (?i:.  It removes the prefix from s and updates the parse state.
 // The caller must have ensured that s begins with "(?".
-internal static (@string rest, error err) parsePerlFlags(this ref parser p, @string s) {
+internal static (@string rest, error err) parsePerlFlags⁔(/*this*/ ref parser p, @string s) {
     error err = default;
 
     @string t = s;
@@ -1272,7 +1272,7 @@ internal static (@string rest, error err) parsePerlFlags(this ref parser p, @str
             err = checkUTF8(t); if (err != nil) {
                 return ("", err);
             }
-            return ("", new ΔErrorжerror(Ꮡ(new ΔError(ErrInvalidNamedCapture, s))));
+            return ("", new Errorжerror(Ꮡ(new Error(ErrInvalidNamedCapture, s))));
         }
 
         ref var capture = ref heap<@string>(t.slice(0, end + 1), out var Ꮡcapture); // "(?P<name>" or "(?<name>"
@@ -1281,7 +1281,7 @@ internal static (@string rest, error err) parsePerlFlags(this ref parser p, @str
             return ("", err);
         }
         if (!isValidCaptureName(name)) {
-            return ("", new ΔErrorжerror(Ꮡ(new ΔError(ErrInvalidNamedCapture, capture))));
+            return ("", new Errorжerror(Ꮡ(new Error(ErrInvalidNamedCapture, capture))));
         }
 
         // Like ordinary capture, but named.
@@ -1360,7 +1360,7 @@ continue_Loop:;
     }
 break_Loop:;
 
-    return ("", new ΔErrorжerror(Ꮡ(new ΔError(ErrInvalidPerlOp, s.slice(0, len(s) - len(t))))));
+    return ("", new Errorжerror(Ꮡ(new Error(ErrInvalidPerlOp, s.slice(0, len(s) - len(t))))));
 }
 
 // isValidCaptureName reports whether name
@@ -1381,7 +1381,7 @@ internal static bool isValidCaptureName(@string name) {
 }
 
 // parseInt parses a decimal integer.
-internal static (nint n, @string rest, bool ok) parseInt(this ref parser p, @string s) {
+internal static (nint n, @string rest, bool ok) parseInt⁔(/*this*/ ref parser p, @string s) {
     nint n = default;
     @string rest = default;
     bool ok = default;
@@ -1442,7 +1442,7 @@ internal static bool matchRune(ref Regexp re, rune r) {
 }
 
 // parseVerticalBar handles a | in the input.
-internal static void parseVerticalBar(this ref parser p) {
+internal static void parseVerticalBar⁔(/*this*/ ref parser p) {
     p.concat();
 
     // The concatenation we just parsed is on top of the stack.
@@ -1494,7 +1494,7 @@ internal static void mergeCharClass(ref Regexp dst, ref Regexp src) {
 // If the top of the stack is an element followed by an opVerticalBar
 // swapVerticalBar swaps the two and returns true.
 // Otherwise it returns false.
-internal static bool swapVerticalBar(this ref parser p) {
+internal static bool swapVerticalBar⁔(/*this*/ ref parser p) {
     // If above and below vertical bar are literal or char class,
     // can merge into a single char class.
     nint n = len(p.stack);
@@ -1530,7 +1530,7 @@ internal static bool swapVerticalBar(this ref parser p) {
 }
 
 // parseRightParen handles a ) in the input.
-internal static error parseRightParen(this ref parser p) {
+internal static error parseRightParen⁔(/*this*/ ref parser p) {
     p.concat();
     if (p.swapVerticalBar()) {
         // pop vertical bar
@@ -1540,13 +1540,13 @@ internal static error parseRightParen(this ref parser p) {
 
     nint n = len(p.stack);
     if (n < 2) {
-        return new ΔErrorжerror(Ꮡ(new ΔError(ErrUnexpectedParen, p.wholeRegexp)));
+        return new Errorжerror(Ꮡ(new Error(ErrUnexpectedParen, p.wholeRegexp)));
     }
     var re1 = p.stack[n - 1];
     var re2 = p.stack[n - 2];
     p.stack = p.stack.slice(0, n - 2);
     if (re2.Op != opLeftParen) {
-        return new ΔErrorжerror(Ꮡ(new ΔError(ErrUnexpectedParen, p.wholeRegexp)));
+        return new Errorжerror(Ꮡ(new Error(ErrUnexpectedParen, p.wholeRegexp)));
     }
     // Restore flags at time of paren.
     p.flags = re2.Flags;
@@ -1564,13 +1564,13 @@ internal static error parseRightParen(this ref parser p) {
 
 // parseEscape parses an escape sequence at the beginning of s
 // and returns the rune.
-internal static (rune r, @string rest, error err) parseEscape(this ref parser p, @string s) {
+internal static (rune r, @string rest, error err) parseEscape⁔(/*this*/ ref parser p, @string s) {
     rune r = default;
     error err = default;
 
     @string t = s[1..];
     if (t == ""u8) {
-        return (0, "", new ΔErrorжerror(Ꮡ(new ΔError(ErrTrailingBackslash, ""))));
+        return (0, "", new Errorжerror(Ꮡ(new Error(ErrTrailingBackslash, ""))));
     }
     (var c, t, err) = nextRune(t);
     if (err != nil) {
@@ -1578,9 +1578,9 @@ internal static (rune r, @string rest, error err) parseEscape(this ref parser p,
     }
 
 Switch:
-    var exprᴛ1 = c;
+    var cᴛ1 = c;
     var matchᴛ1 = false;
-    var matchᴛ2 = (exprᴛ1 is '1' or '2' or '3' or '4' or '5' or '6' or '7') || exprᴛ1 is '0' || exprᴛ1 is 'x' || exprᴛ1 is 'a' || exprᴛ1 is 'f' || exprᴛ1 is 'n' || exprᴛ1 is 'r' || exprᴛ1 is 't' || exprᴛ1 is 'v';
+    var matchᴛ2 = (cᴛ1 is '1' or '2' or '3' or '4' or '5' or '6' or '7') || cᴛ1 is '0' || cᴛ1 is 'x' || cᴛ1 is 'a' || cᴛ1 is 'f' || cᴛ1 is 'n' || cᴛ1 is 'r' || cᴛ1 is 't' || cᴛ1 is 'v';
     if (!matchᴛ2) { /* default: */
         if (c < utf8.RuneSelf && !isalnum(c)) {
             // Escaped non-word characters are always themselves.
@@ -1591,7 +1591,7 @@ Switch:
         }
     }
     // Octal escapes.
-    else if (exprᴛ1 is '1' or '2' or '3' or '4' or '5' or '6' or '7') { matchᴛ1 = true;
+    else if (cᴛ1 is '1' or '2' or '3' or '4' or '5' or '6' or '7') { matchᴛ1 = true;
         do {
             // Single non-zero digit is a backreference; not supported
             if (t == ""u8 || t[0] < '0' || t[0] > '7') {
@@ -1600,7 +1600,7 @@ Switch:
             fallthrough = true;
         } while (false);
     }
-    if (fallthrough || !matchᴛ1 && exprᴛ1 is '0') { matchᴛ1 = true;
+    if (fallthrough || !matchᴛ1 && cᴛ1 is '0') { matchᴛ1 = true;
         // Consume up to three octal digits; already have one.
         r = c - '0';
         for (nint i = 1; i < 3; i++) {
@@ -1613,7 +1613,7 @@ Switch:
         return (r, t, default);
     }
     // Hexadecimal escapes.
-    else if (exprᴛ1 is 'x') { matchᴛ1 = true;
+    else if (cᴛ1 is 'x') { matchᴛ1 = true;
         do {
             if (t == ""u8) {
                 break;
@@ -1672,33 +1672,33 @@ Switch:
     // but /[\b]/ means backspace. We don't support that.
     // If you want a backspace, embed a literal backspace
     // character or use \x08.
-    else if (exprᴛ1 is 'a') { matchᴛ1 = true;
+    else if (cᴛ1 is 'a') { matchᴛ1 = true;
         return ('\a', t, err);
     }
-    else if (exprᴛ1 is 'f') { matchᴛ1 = true;
+    else if (cᴛ1 is 'f') { matchᴛ1 = true;
         return ('\f', t, err);
     }
-    else if (exprᴛ1 is 'n') { matchᴛ1 = true;
+    else if (cᴛ1 is 'n') { matchᴛ1 = true;
         return ('\n', t, err);
     }
-    else if (exprᴛ1 is 'r') { matchᴛ1 = true;
+    else if (cᴛ1 is 'r') { matchᴛ1 = true;
         return ('\r', t, err);
     }
-    else if (exprᴛ1 is 't') {
+    else if (cᴛ1 is 't') {
         return ('\t', t, err);
     }
-    else if (exprᴛ1 is 'v') { matchᴛ1 = true;
+    else if (cᴛ1 is 'v') { matchᴛ1 = true;
         return ('\v', t, err);
     }
     break_Switch:;
-    return (0, "", new ΔErrorжerror(Ꮡ(new ΔError(ErrInvalidEscape, s.slice(0, len(s) - len(t))))));
+    return (0, "", new Errorжerror(Ꮡ(new Error(ErrInvalidEscape, s.slice(0, len(s) - len(t))))));
 }
 
 // parseClassChar parses a character class character at the beginning of s
 // and returns it.
-internal static (rune r, @string rest, error err) parseClassChar(this ref parser p, @string s, @string wholeClass) {
+internal static (rune r, @string rest, error err) parseClassChar⁔(/*this*/ ref parser p, @string s, @string wholeClass) {
     if (s == ""u8) {
-        return (0, "", new ΔErrorжerror(Ꮡ(new ΔError(Code: ErrMissingBracket, Expr: wholeClass))));
+        return (0, "", new Errorжerror(Ꮡ(new Error(Code: ErrMissingBracket, Expr: wholeClass))));
     }
 
     // Allow regular escape sequences even though
@@ -1720,7 +1720,7 @@ partial struct charGroup {
 // parsePerlClassEscape parses a leading Perl character class escape like \d
 // from the beginning of s. If one is present, it appends the characters to r
 // and returns the new slice r and the remainder of the string.
-internal static (slice<rune> @out, @string rest) parsePerlClassEscape(this ж<parser> Ꮡp, @string s, slice<rune> r) {
+internal static (slice<rune> @out, @string rest) parsePerlClassEscape⁔(/*this*/ ж<parser> Ꮡp, @string s, slice<rune> r) {
     slice<rune> @out = default;
     @string rest = default;
     ref var p = ref Ꮡp.DerefOrNull();
@@ -1738,7 +1738,7 @@ internal static (slice<rune> @out, @string rest) parsePerlClassEscape(this ж<pa
 // parseNamedClass parses a leading POSIX named character class like [:alnum:]
 // from the beginning of s. If one is present, it appends the characters to r
 // and returns the new slice r and the remainder of the string.
-internal static (slice<rune> @out, @string rest, error err) parseNamedClass(this ж<parser> Ꮡp, @string s, slice<rune> r) {
+internal static (slice<rune> @out, @string rest, error err) parseNamedClass⁔(/*this*/ ж<parser> Ꮡp, @string s, slice<rune> r) {
     slice<rune> @out = default;
     @string rest = default;
     error err = default;
@@ -1757,12 +1757,12 @@ internal static (slice<rune> @out, @string rest, error err) parseNamedClass(this
     s = s.slice(i + 2);
     var g = posixGroup[name];
     if (g.sign == 0) {
-        return (default, "", new ΔErrorжerror(Ꮡ(new ΔError(ErrInvalidCharRange, name))));
+        return (default, "", new Errorжerror(Ꮡ(new Error(ErrInvalidCharRange, name))));
     }
     return (Ꮡp.appendGroup(r, g), s, default);
 }
 
-internal static slice<rune> appendGroup(this ж<parser> Ꮡp, slice<rune> r, charGroup g) {
+internal static slice<rune> appendGroup⁔(/*this*/ ж<parser> Ꮡp, slice<rune> r, charGroup g) {
     ref var p = ref Ꮡp.DerefOrNull();
 
     if ((Flags)(p.flags & FoldCase) == 0) {
@@ -1815,7 +1815,8 @@ internal static ref categoryAliasesᴛ1 categoryAliases => ref ((StaticBox<categ
 internal static void initCategoryAliases() {
     categoryAliases.m = new map<@string, @string>();
     foreach (var (name, actual) in unicode.CategoryAliases) {
-        categoryAliases.m[canonicalName(name)] = actual;
+        var evalᴛ1 = canonicalName(name);
+        categoryAliases.m[evalᴛ1] = actual;
     }
 }
 
@@ -1860,7 +1861,7 @@ internal static @string canonicalName(@string name) {
         if (c == ' ') {
             continue;
         }
-        b = builtin.append(bᴷ, b, c);
+        b = append(bᴷ, b, c);
     }
     if (b == nil) {
         return name;
@@ -1876,18 +1877,17 @@ internal static (ж<unicode.RangeTable> tab, ж<unicode.RangeTable> fold, nint s
 
     // Special cases: Any, Assigned, and ASCII.
     // Also LC is the only non-canonical Categories key, so handle it here.
-    var exprᴛ1 = name;
     switch (ᐧ) {
-    case {} when exprᴛ1 == "Any"u8: {
+    case {} when name == "Any"u8: {
         return (anyTable, anyTable, +1);
     }
-    case {} when exprᴛ1 == "Assigned"u8: {
+    case {} when name == "Assigned"u8: {
         return (unicode.Cn, unicode.Cn, -1); // invert Cn (unassigned)
     }
-    case {} when exprᴛ1 == "Ascii"u8: {
+    case {} when name == "Ascii"u8: {
         return (asciiTable, asciiFoldTable, +1);
     }
-    case {} when exprᴛ1 == "Lc"u8: {
+    case {} when name == "Lc"u8: {
         return (unicode.Categories["LC"], unicode.FoldCategory["LC"], +1);
     }}
     {
@@ -1915,7 +1915,7 @@ internal static (ж<unicode.RangeTable> tab, ж<unicode.RangeTable> fold, nint s
 // parseUnicodeClass parses a leading Unicode character class like \p{Han}
 // from the beginning of s. If one is present, it appends the characters to r
 // and returns the new slice r and the remainder of the string.
-internal static (slice<rune> @out, @string rest, error err) parseUnicodeClass(this ж<parser> Ꮡp, @string s, slice<rune> r) {
+internal static (slice<rune> @out, @string rest, error err) parseUnicodeClass⁔(/*this*/ ж<parser> Ꮡp, @string s, slice<rune> r) {
     slice<rune> @out = default;
     @string rest = default;
     error err = default;
@@ -1948,7 +1948,7 @@ internal static (slice<rune> @out, @string rest, error err) parseUnicodeClass(th
             err = checkUTF8(s); if (err != nil) {
                 return (@out, rest, err);
             }
-            return (default, "", new ΔErrorжerror(Ꮡ(new ΔError(ErrInvalidCharRange, s))));
+            return (default, "", new Errorжerror(Ꮡ(new Error(ErrInvalidCharRange, s))));
         }
         (seq, t) = (s.slice(0, end + 1), s.slice(end + 1));
         name = s.slice(3, end);
@@ -1965,7 +1965,7 @@ internal static (slice<rune> @out, @string rest, error err) parseUnicodeClass(th
 
     var (tab, fold, tsign) = unicodeTable(name);
     if (tab == nil) {
-        return (default, "", new ΔErrorжerror(Ꮡ(new ΔError(ErrInvalidCharRange, seq))));
+        return (default, "", new Errorжerror(Ꮡ(new Error(ErrInvalidCharRange, seq))));
     }
     if (tsign < 0) {
         sign = -sign;
@@ -1997,7 +1997,7 @@ internal static (slice<rune> @out, @string rest, error err) parseUnicodeClass(th
 
 // parseClass parses a character class at the beginning of s
 // and pushes it onto the parse stack.
-internal static (@string rest, error err) parseClass(this ж<parser> Ꮡp, @string s) {
+internal static (@string rest, error err) parseClass⁔(/*this*/ ж<parser> Ꮡp, @string s) {
     ref var p = ref Ꮡp.DerefOrNull();
 
     @string t = s[1..]; // chop [
@@ -2013,7 +2013,7 @@ internal static (@string rest, error err) parseClass(this ж<parser> Ꮡp, @stri
         // If character class does not match \n, add it here,
         // so that negation later will do the right thing.
         if ((Flags)(p.flags & ClassNL) == 0) {
-            re.Rune = builtin.append(re.Rune, (rune)'\n', (rune)'\n');
+            re.Rune = append(re.Rune, (rune)'\n', (rune)'\n');
         }
     }
 
@@ -2024,7 +2024,7 @@ internal static (@string rest, error err) parseClass(this ж<parser> Ꮡp, @stri
         // Perl: - is okay anywhere.
         if (t != ""u8 && t[0] == '-' && (Flags)(p.flags & PerlX) == 0 && !first && (len(t) == 1 || t[1] != ']')) {
             var (_, size) = utf8.DecodeRuneInString(t[1..]);
-            return ("", new ΔErrorжerror(Ꮡ(new ΔError(Code: ErrInvalidCharRange, Expr: t.slice(0, 1 + size)))));
+            return ("", new Errorжerror(Ꮡ(new Error(Code: ErrInvalidCharRange, Expr: t.slice(0, 1 + size)))));
         }
         first = false;
 
@@ -2074,7 +2074,7 @@ internal static (@string rest, error err) parseClass(this ж<parser> Ꮡp, @stri
             }
             if (hi < lo) {
                 rng = rng.slice(0, len(rng) - len(t));
-                return ("", new ΔErrorжerror(Ꮡ(new ΔError(Code: ErrInvalidCharRange, Expr: rng))));
+                return ("", new Errorжerror(Ꮡ(new Error(Code: ErrInvalidCharRange, Expr: rng))));
             }
         }
         if ((Flags)(p.flags & FoldCase) == 0) {
@@ -2133,7 +2133,7 @@ internal static slice<rune> cleanClass(ж<slice<rune>> Ꮡrp) {
 // It assumes the class has been cleaned by cleanClass.
 internal static bool inCharClass(rune r, slice<rune> @class) {
     var classʗ1 = @class;
-    var (_, ok) = sort.Find(len(@class) / 2, (nint i) => {
+    var (_, ok) = sort.Find(len(@class) / 2, [GoFunc("inCharClass.func1")] (nint i) => {
         var (lo, hi) = (classʗ1[2 * i], classʗ1[2 * i + 1]);
         if (r > hi) {
             return +1;
@@ -2176,7 +2176,7 @@ internal static slice<rune> appendRange(slice<rune> r, rune lo, rune hi) {
         }
     }
 
-    return builtin.append(r, lo, hi);
+    return append(r, lo, hi);
 }
 
 // minimum and maximum runes involved in folding.
@@ -2337,7 +2337,7 @@ internal static slice<rune> negateClass(slice<rune> r) {
     if (nextLo <= unicode.MaxRune) {
         // It's possible for the negation to have one more
         // range - this one - than the original class, so use append.
-        r = builtin.append(r, nextLo, (rune)(unicode.MaxRune));
+        r = append(r, nextLo, (rune)(unicode.MaxRune));
     }
     return r;
 }
@@ -2350,18 +2350,18 @@ partial struct ranges {
     internal ж<slice<rune>> p;
 }
 
-internal static bool Less(this ranges ra, nint i, nint j) {
+internal static bool Less⁔(/*this*/ ranges ra, nint i, nint j) {
     var p = ra.p.ValueSlot;
     i *= 2;
     j *= 2;
     return p[i] < p[j] || p[i] == p[j] && p[i + 1] > p[j + 1];
 }
 
-internal static nint Len(this ranges ra) {
+internal static nint Len⁔(/*this*/ ranges ra) {
     return len(ra.p.ValueSlot) / 2;
 }
 
-internal static void Swap(this ranges ra, nint i, nint j) {
+internal static void Swap⁔(/*this*/ ranges ra, nint i, nint j) {
     var p = ra.p.ValueSlot;
     i *= 2;
     j *= 2;
@@ -2372,7 +2372,7 @@ internal static error checkUTF8(@string s) {
     while (s != ""u8) {
         var (rune, size) = utf8.DecodeRuneInString(s);
         if (rune == utf8.RuneError && size == 1) {
-            return new ΔErrorжerror(Ꮡ(new ΔError(Code: ErrInvalidUTF8, Expr: s)));
+            return new Errorжerror(Ꮡ(new Error(Code: ErrInvalidUTF8, Expr: s)));
         }
         s = s.slice(size);
     }
@@ -2384,7 +2384,7 @@ internal static (rune c, @string t, error err) nextRune(@string s) {
 
     (c, var size) = utf8.DecodeRuneInString(s);
     if (c == utf8.RuneError && size == 1) {
-        return (0, "", new ΔErrorжerror(Ꮡ(new ΔError(Code: ErrInvalidUTF8, Expr: s))));
+        return (0, "", new Errorжerror(Ꮡ(new Error(Code: ErrInvalidUTF8, Expr: s))));
     }
     return (c, s.slice(size), default);
 }

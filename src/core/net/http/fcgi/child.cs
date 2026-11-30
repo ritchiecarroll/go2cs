@@ -46,7 +46,7 @@ internal static ж<request> newRequest(uint16 reqId, uint8 flags) {
 }
 
 // parseParams reads an encoded []byte into Params.
-internal static void parseParams(this ref request r) {
+internal static void parseParams⁔(/*this*/ ref request r) {
     var text = r.rawParams;
     r.rawParams = default;
     while (len(text) > 0) {
@@ -74,7 +74,7 @@ internal static void parseParams(this ref request r) {
 // response implements http.ResponseWriter.
 partial struct response {
     internal ж<request> req;
-    internal httpꓸHeader header;
+    internal http.Header header;
     internal nint code;
     internal bool wroteHeader;
     internal bool wroteCGIHeader;
@@ -86,16 +86,16 @@ internal static ж<response> newResponse(ref child c, ж<request> Ꮡreq) {
 
     return Ꮡ(new response(
         req: Ꮡreq,
-        header: new httpꓸHeader(new map<@string, slice<@string>>{}),
+        header: new http.Header(new map<@string, slice<@string>>{}),
         w: newWriter(c.conn, typeStdout, req.reqId)
     ));
 }
 
-internal static httpꓸHeader Header(this ref response r) {
+internal static http.Header Header⁔(/*this*/ ref response r) {
     return r.header;
 }
 
-internal static (nint n, error err) Write(this ref response r, slice<byte> p) {
+internal static (nint n, error err) Write⁔(/*this*/ ref response r, slice<byte> p) {
     if (!r.wroteHeader) {
         r.WriteHeader(http.StatusOK);
     }
@@ -115,7 +115,7 @@ private static readonly @string transferEncodingˢᵇ = "Transfer-Encoding"u8;
 internal static ref readonly @string dateˢ => ref dateˢᵇ;
 private static readonly @string dateˢᵇ = "Date"u8;
 
-internal static void WriteHeader(this ref response r, nint code) {
+internal static void WriteHeader⁔(/*this*/ ref response r, nint code) {
     if (r.wroteHeader) {
         return;
     }
@@ -128,7 +128,10 @@ internal static void WriteHeader(this ref response r, nint code) {
         r.header.Del(transferEncodingˢ);
     }
     if (r.header.Get(dateˢ) == ""u8) {
-        r.header.Set(dateˢ, time.Now().UTC().Format(http.TimeFormat));
+        var evalᴛ1 = time.Now();
+        var evalᴛ2 = evalᴛ1.UTC();
+        var evalᴛ3 = evalᴛ2.Format(http.TimeFormat);
+        r.header.Set(dateˢ, evalᴛ3);
     }
 }
 
@@ -136,39 +139,41 @@ internal static void WriteHeader(this ref response r, nint code) {
 // p is not written by writeHeader, but is the first chunk of the body
 // that will be written. It is sniffed for a Content-Type if none is
 // set explicitly.
-internal static void writeCGIHeader(this ref response r, slice<byte> p) {
+internal static void writeCGIHeader⁔(/*this*/ ref response r, slice<byte> p) {
     if (r.wroteCGIHeader) {
         return;
     }
     r.wroteCGIHeader = true;
-    fmt.Fprintf(new bufWriterжWriter(r.w), "Status: %d %s\r\n"u8, r.code, http.StatusText(r.code));
+    var evalᴛ1 = http.StatusText(r.code);
+    fmt.Fprintf(new bufWriterжWriter(r.w), "Status: %d %s\r\n"u8, r.code, evalᴛ1);
     var (_, hasType) = r.header[contentTypeˢ, ꟷ]; if (r.code != http.StatusNotModified && !hasType) {
-        r.header.Set(contentTypeˢ, http.DetectContentType(p));
+        var evalᴛ2 = http.DetectContentType(p);
+        r.header.Set(contentTypeˢ, evalᴛ2);
     }
     r.header.Write(new bufWriterжWriter(r.w));
     r.w.Value.Writer.Value.WriteString("\r\n");
     r.w.Value.Writer.Value.Flush();
 }
 
-internal static void Flush(this ref response r) {
+internal static void Flush⁔(/*this*/ ref response r) {
     if (!r.wroteHeader) {
         r.WriteHeader(http.StatusOK);
     }
     r.w.Value.Writer.Value.Flush();
 }
 
-internal static error Close(this ref response r) {
+internal static error Close⁔(/*this*/ ref response r) {
     r.Flush();
     return r.w.Close();
 }
 
 partial struct child {
     internal ж<conn> conn;
-    internal httpꓸHandler handler;
+    internal http.Handler handler;
     internal map<uint16, ж<request>> requests; // keyed by request ID
 }
 
-internal static ж<child> newChild(io.ReadWriteCloser rwc, httpꓸHandler handler) {
+internal static ж<child> newChild(io.ReadWriteCloser rwc, http.Handler handler) {
     return Ꮡ(new child(
         conn: newConn(rwc),
         handler: handler,
@@ -176,14 +181,14 @@ internal static ж<child> newChild(io.ReadWriteCloser rwc, httpꓸHandler handle
     ));
 }
 
-internal static void serve(this ж<child> Ꮡc) {
+internal static void serve⁔(/*this*/ ж<child> Ꮡc) {
     GoFrame ᒐ = default;
     try {
         ref var c = ref Ꮡc.DerefOrNull();
 
         defer(ᴛ0 => ᴛ0.Close(), Ꮡc.Value.conn, ref ᒐ);
         defer(Ꮡc.cleanUp, ref ᒐ);
-        ref var rec = ref heap(new record(), out var Ꮡrec);
+        ref var rec = ref heap(new Δrecord(), out var Ꮡrec);
         for (;;) {
             {
                 var err = Ꮡrec.read(c.conn.rwc); if (err != nil) {
@@ -217,7 +222,7 @@ public static error ErrConnClosed = errors.New("fcgi: connection to web server c
 internal static ref readonly @string fcgiReceivedIdThatIsˢ => ref fcgiReceivedIdThatIsˢᵇ;
 private static readonly @string fcgiReceivedIdThatIsˢᵇ = "fcgi: received ID that is already in-flight"u8;
 
-internal static partial error handleRecord(this ж<child> Ꮡc, ж<record> Ꮡrec) {
+internal static partial error handleRecord⁔(/*this*/ ж<child> Ꮡc, ж<Δrecord> Ꮡrec) {
     ref var c = ref Ꮡc.DerefOrNull();
     ref var rec = ref Ꮡrec.DerefOrNull();
 
@@ -251,7 +256,8 @@ internal static partial error handleRecord(this ж<child> Ꮡc, ж<record> Ꮡre
         // NOTE(eds): Technically a key-value pair can straddle the boundary
         // between two packets. We buffer until we've received all parameters.
         if (len(rec.content()) > 0) {
-            req.rawParams = appendꓸꓸꓸ(req.rawParams, rec.content());
+            var evalᴛ1 = rec.content();
+            req.rawParams = appendꓸꓸꓸ(req.rawParams, evalᴛ1);
             return default;
         }
         req.parseParams();
@@ -324,7 +330,7 @@ internal static map<@string, @string> filterOutUsedEnvVars(map<@string, @string>
     return withoutUsedEnvVars;
 }
 
-internal static void serveRequest(this ж<child> Ꮡc, ж<request> Ꮡreq, io.ReadCloser body) {
+internal static void serveRequest⁔(/*this*/ ж<child> Ꮡc, ж<request> Ꮡreq, io.ReadCloser body) {
     ref var c = ref Ꮡc.DerefOrNull();
     ref var req = ref Ꮡreq.DerefOrNull();
 
@@ -333,7 +339,8 @@ internal static void serveRequest(this ж<child> Ꮡc, ж<request> Ꮡreq, io.Re
     if (err != nil) {
         // there was an error reading the request
         r.WriteHeader(http.StatusInternalServerError);
-        c.conn.writeRecord(typeStderr, req.reqId, slice<byte>(err.Error()));
+        var evalᴛ1 = err.Error();
+        c.conn.writeRecord(typeStderr, req.reqId, slice<byte>(evalᴛ1));
     } else {
         httpReq.Body = body;
         var withoutUsedEnvVars = filterOutUsedEnvVars(req.@params);
@@ -361,7 +368,7 @@ internal static void serveRequest(this ж<child> Ꮡc, ж<request> Ꮡreq, io.Re
     }
 }
 
-internal static void cleanUp(this ref child c) {
+internal static void cleanUp⁔(/*this*/ ref child c) {
     foreach (var (_, req) in c.requests) {
         if (req.pw != nil) {
             // race with call to Close in c.serveRequest doesn't matter because
@@ -376,7 +383,7 @@ internal static void cleanUp(this ref child c) {
 // to reply to them.
 // If l is nil, Serve accepts connections from os.Stdin.
 // If handler is nil, [http.DefaultServeMux] is used.
-public static partial error Serve(net.Listener l, httpꓸHandler handler) {
+public static partial error Serve(net.Listener l, http.Handler handler) {
     GoFrame ᒐ = default;
     try {
         if (l == nil) {
@@ -388,7 +395,7 @@ public static partial error Serve(net.Listener l, httpꓸHandler handler) {
             defer(() => l.Close(), ref ᒐ);
         }
         if (handler == nil) {
-            handler = new http.ServeMuxжΔHandler(http.DefaultServeMux);
+            handler = new http.ServeMuxжHandler(http.DefaultServeMux);
         }
         for (;;) {
             var (rw, err) = l.Accept();
@@ -424,9 +431,8 @@ private static readonly @string httpˢᵇ = "HTTP_"u8;
 // in the http.Request.Context, accessible via ProcessEnv.
 internal static bool addFastCGIEnvToContext(@string s) {
     // Exclude things supported by net/http natively:
-    var exprᴛ1 = s;
     switch (ᐧ) {
-    case {} when exprᴛ1 == "CONTENT_LENGTH"u8 || exprᴛ1 == "CONTENT_TYPE"u8 || exprᴛ1 == "HTTPS"u8 || exprᴛ1 == "PATH_INFO"u8 || exprᴛ1 == "QUERY_STRING"u8 || exprᴛ1 == "REMOTE_ADDR"u8 || exprᴛ1 == "REMOTE_HOST"u8 || exprᴛ1 == "REMOTE_PORT"u8 || exprᴛ1 == "REQUEST_METHOD"u8 || exprᴛ1 == "REQUEST_URI"u8 || exprᴛ1 == "SCRIPT_NAME"u8 || exprᴛ1 == "SERVER_PROTOCOL"u8: {
+    case {} when s == "CONTENT_LENGTH"u8 || s == "CONTENT_TYPE"u8 || s == "HTTPS"u8 || s == "PATH_INFO"u8 || s == "QUERY_STRING"u8 || s == "REMOTE_ADDR"u8 || s == "REMOTE_HOST"u8 || s == "REMOTE_PORT"u8 || s == "REQUEST_METHOD"u8 || s == "REQUEST_URI"u8 || s == "SCRIPT_NAME"u8 || s == "SERVER_PROTOCOL"u8: {
         return false;
     }}
     if (strings.HasPrefix(s, httpˢ)) {
@@ -436,9 +442,8 @@ internal static bool addFastCGIEnvToContext(@string s) {
     // This list is redundant with the default "return true" below.
     // Consider this documentation of the sorts of things we expect
     // to maybe see.
-    var exprᴛ2 = s;
     switch (ᐧ) {
-    case {} when exprᴛ2 == "REMOTE_USER"u8: {
+    case {} when s == "REMOTE_USER"u8: {
         return true;
     }}
     // Unknown, so include it to be safe.

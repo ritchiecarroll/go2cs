@@ -32,7 +32,7 @@ internal static @string /*result*/ recovered(any v) {
     @string result = default;
     GoFrame ᒐ = default;
     try {
-        defer(() => {
+        defer([GoFunc("recovered.func1")] () => {
             var switchᴛ2 = recover();
             switch (switchᴛ2.type()) {
             case @string _:
@@ -72,7 +72,7 @@ internal static @string fromChan(channel<any> ch) {
     }}
 }
 
-internal static void Main() {
+internal static void main() {
     fmt.Println(classify((nint)7));
     fmt.Println(classify("hi"));
     fmt.Println(classify(true));

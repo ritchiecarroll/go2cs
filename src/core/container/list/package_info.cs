@@ -14,6 +14,9 @@
 
 using go;
 using static go.container.list_package;
+using System.ComponentModel;
+using System.Diagnostics;
+using System.Runtime.CompilerServices;
 
 // For encountered type alias declarations, e.g., `type Table = map[string]int`,
 // go2cs code converter will generate a `global using` statement for the alias in
@@ -65,6 +68,8 @@ using static go.container.list_package;
 
 namespace go.container;
 
+using static go.container.list_package;
+
 [GoPackage("list")]
 public static partial class list_package
 {
@@ -88,3 +93,47 @@ public static partial class list_package
     // <ImportInitializers>
     // </ImportInitializers>
 }
+
+// A Go method is an extension method on its receiver type. The methods of one type are
+// in a class of their own beside the package class, so that a method and a package-level
+// type, constant or variable can share a name as they do in Go. Each class is declared
+// below with the type it holds the methods of; its blocks are in the converted sources,
+// in Go's declaration order.
+
+// <MethodHolders>
+[GoMethodHost(typeof(list_package.Element)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class listᴛElement;
+[GoMethodHost(typeof(list_package.List)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class listᴛList;
+// </MethodHolders>
+
+// A Go method's body sits in its package class beside its type, named with a trailing U+2054 (`String⁔`),
+// which no Go identifier can spell. The Go-named extension method its holder declares is a one-line
+// forwarder to that body: every call, interface and method set reads the forwarder, and the runtime names
+// the body's frame as the Go method.
+// <MethodForwarders>
+partial class listᴛElement {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static ж<Element> Next(this ref Element e) => list_package.Next⁔(ref e);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static ж<Element> Prev(this ref Element e) => list_package.Prev⁔(ref e);
+}
+partial class listᴛList {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static ж<List> Init(this ж<List> Ꮡl) => list_package.Init⁔(Ꮡl);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static nint Len(this ref List l) => list_package.Len⁔(ref l);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static ж<Element> Front(this ref List l) => list_package.Front⁔(ref l);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static ж<Element> Back(this ref List l) => list_package.Back⁔(ref l);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void lazyInit(this ж<List> Ꮡl) => list_package.lazyInit⁔(Ꮡl);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static ж<Element> insert(this ж<List> Ꮡl, ж<Element> Ꮡe, ж<Element> Ꮡat) => list_package.insert⁔(Ꮡl, Ꮡe, Ꮡat);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static ж<Element> insertValue(this ж<List> Ꮡl, any v, ж<Element> Ꮡat) => list_package.insertValue⁔(Ꮡl, v, Ꮡat);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void remove(this ref List l, ж<Element> Ꮡe) => list_package.remove⁔(ref l, Ꮡe);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void move(this ref List l, ж<Element> Ꮡe, ж<Element> Ꮡat) => list_package.move⁔(ref l, Ꮡe, Ꮡat);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static any Remove(this ж<List> Ꮡl, ж<Element> Ꮡe) => list_package.Remove⁔(Ꮡl, Ꮡe);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static ж<Element> PushFront(this ж<List> Ꮡl, any v) => list_package.PushFront⁔(Ꮡl, v);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static ж<Element> PushBack(this ж<List> Ꮡl, any v) => list_package.PushBack⁔(Ꮡl, v);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static ж<Element> InsertBefore(this ж<List> Ꮡl, any v, ж<Element> Ꮡmark) => list_package.InsertBefore⁔(Ꮡl, v, Ꮡmark);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static ж<Element> InsertAfter(this ж<List> Ꮡl, any v, ж<Element> Ꮡmark) => list_package.InsertAfter⁔(Ꮡl, v, Ꮡmark);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static void MoveToFront(this ж<List> Ꮡl, ж<Element> Ꮡe) => list_package.MoveToFront⁔(Ꮡl, Ꮡe);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static void MoveToBack(this ж<List> Ꮡl, ж<Element> Ꮡe) => list_package.MoveToBack⁔(Ꮡl, Ꮡe);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static void MoveBefore(this ж<List> Ꮡl, ж<Element> Ꮡe, ж<Element> Ꮡmark) => list_package.MoveBefore⁔(Ꮡl, Ꮡe, Ꮡmark);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static void MoveAfter(this ж<List> Ꮡl, ж<Element> Ꮡe, ж<Element> Ꮡmark) => list_package.MoveAfter⁔(Ꮡl, Ꮡe, Ꮡmark);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static void PushBackList(this ж<List> Ꮡl, ж<List> Ꮡother) => list_package.PushBackList⁔(Ꮡl, Ꮡother);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static void PushFrontList(this ж<List> Ꮡl, ж<List> Ꮡother) => list_package.PushFrontList⁔(Ꮡl, Ꮡother);
+}
+// </MethodForwarders>

@@ -15,7 +15,7 @@ public static nint Index<S, E>(S s, E v)
     return -1;
 }
 
-internal static S appendAll<S, E>(S s, params Span<E> vʗp)
+internal static S appendAll<S, E>(S s, params variadic<E> vʗp)
     where S : /* ~[]E */ ISlice<E>, ISupportMake<S>, ISliceWrap<S, E>, new()
 {
     var v = vʗp.sslice();
@@ -25,7 +25,7 @@ internal static S appendAll<S, E>(S s, params Span<E> vʗp)
 
 partial struct numbers /*[]nint*/;
 
-internal static void Main() {
+internal static void main() {
     var ints = slice<nint>([10, 20, 30, 40]);
     fmt.Println(Index(ints, (nint)20));
     fmt.Println(Index(ints, (nint)99));

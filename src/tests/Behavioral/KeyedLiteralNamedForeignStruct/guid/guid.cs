@@ -7,7 +7,7 @@ partial class guid_package {
 
 partial struct GUID /*global::go.KeyedLiteralNamedForeignStruct.win_package.GUID*/;
 
-public static uint32 First(this GUID g) {
+internal static uint32 First⁔(/*this*/ GUID g) {
     g = g.ΔClone();
 
     return g.Data1;
@@ -20,14 +20,14 @@ public partial struct inner {
 
 partial struct Outer /*inner*/;
 
-public static uint32 Sum(this Outer o) {
+internal static uint32 Sum⁔(/*this*/ Outer o) {
     o = o.ΔClone();
 
     return o.A + (uint32)o.B[0] + (uint32)o.B[1];
 }
 
 public static (slice<Outer>, slice<ж<Outer>>) Pair() {
-    return (slice<Outer>([new(new inner(A: 1)), new(new inner(B: new byte[]{2}.array(2)))]), slice<ж<Outer>>([Ꮡ(new Outer(new inner(A: 3)))]));
+    return (slice<Outer>([new(new inner(A: 1)), new(new inner(B: array<byte>(2, [2])))]), slice<ж<Outer>>([Ꮡ(new Outer(new inner(A: 3)))]));
 }
 
 public static (Outer, slice<Outer>, slice<ж<Outer>>) Zeros() {

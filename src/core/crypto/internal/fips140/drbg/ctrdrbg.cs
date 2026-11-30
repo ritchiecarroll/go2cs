@@ -48,7 +48,7 @@ public static ж<Counter> NewCounter(/*[48]*/ ж<array<byte>> entropy) {
     fips140.RecordApproved();
 
     var K = new slice<byte>(keySize);
-    var V = new slice<byte>(aes.ΔBlockSize);
+    var V = new slice<byte>(aes.BlockSize);
 
     // V starts at 0, but is incremented in CTR_DRBG_Update before each use,
     // unlike AES-CTR where it is incremented after each use.
@@ -60,13 +60,13 @@ public static ж<Counter> NewCounter(/*[48]*/ ж<array<byte>> entropy) {
     }
 
     var c = Ꮡ(new Counter());
-    c.c = aes.NewCTR(cipher, V).Value;
+    c.c.AssignFrom(aes.NewCTR(cipher, V).Value);
     c.update(entropy);
     c.reseedCounter = 1;
     return c;
 }
 
-internal static void update(this ж<Counter> Ꮡc, /*[48]*/ ж<array<byte>> Ꮡseed) {
+internal static void update⁔(/*this*/ ж<Counter> Ꮡc, /*[48]*/ ж<array<byte>> Ꮡseed) {
     ref var c = ref Ꮡc.DerefOrNull();
     ref var seed = ref Ꮡseed.DerefOrNull();
 
@@ -84,7 +84,7 @@ internal static void update(this ж<Counter> Ꮡc, /*[48]*/ ж<array<byte>> Ꮡs
     if (err != nil) {
         throw panic(err);
     }
-    c.c = aes.NewCTR(cipher, V).Value;
+    c.c.AssignFrom(aes.NewCTR(cipher, V).Value);
 }
 
 internal static void increment(/*[16]*/ ж<array<byte>> Ꮡv) {
@@ -98,7 +98,7 @@ internal static void increment(/*[16]*/ ж<array<byte>> Ꮡv) {
     byteorder.BEPutUint64(v[8..], lo);
 }
 
-public static void Reseed(this ж<Counter> Ꮡc, /*[48]*/ ж<array<byte>> Ꮡentropy, /*[48]*/ ж<array<byte>> ᏑadditionalInput) {
+internal static void Reseed⁔(/*this*/ ж<Counter> Ꮡc, /*[48]*/ ж<array<byte>> Ꮡentropy, /*[48]*/ ж<array<byte>> ᏑadditionalInput) {
     ref var c = ref Ꮡc.DerefOrNull();
     ref var entropy = ref Ꮡentropy.DerefOrNull();
     ref var additionalInput = ref ᏑadditionalInput.DerefOrNull();
@@ -113,7 +113,7 @@ public static void Reseed(this ж<Counter> Ꮡc, /*[48]*/ ж<array<byte>> Ꮡent
 }
 
 // Generate produces at most maxRequestSize bytes of random data in out.
-public static bool /*reseedRequired*/ Generate(this ж<Counter> Ꮡc, slice<byte> @out, /*[48]*/ ж<array<byte>> ᏑadditionalInput) {
+internal static bool /*reseedRequired*/ Generate⁔(/*this*/ ж<Counter> Ꮡc, slice<byte> @out, /*[48]*/ ж<array<byte>> ᏑadditionalInput) {
     ref var c = ref Ꮡc.DerefOrNull();
     ref var additionalInput = ref ᏑadditionalInput.DerefOrNull();
 

@@ -10,14 +10,18 @@
 // importing type aliases at a namespace level.
 
 // <ImportedTypeAliases>
-global using scannerꓸError = go.go.scanner_package.ΔError;
-global using tokenꓸFile = go.go.token_package.ΔFile;
-global using tokenꓸPos = go.go.token_package.ΔPos;
-global using tokenꓸPosition = go.go.token_package.ΔPosition;
+using ast = go.go.ast_package;
+using constraint = go.go.build.constraint_package;
+using fs = go.io.fs_package;
+using io = go.io_package;
+using token = go.go.token_package;
 // </ImportedTypeAliases>
 
 using go;
 using static go.go.build_package;
+using System.ComponentModel;
+using System.Diagnostics;
+using System.Runtime.CompilerServices;
 
 // For encountered type alias declarations, e.g., `type Table = map[string]int`,
 // go2cs code converter will generate a `global using` statement for the alias in
@@ -42,7 +46,7 @@ using static go.go.build_package;
 // <InterfaceImplementations>
 [assembly: GoImplement<MultiplePackageError, error>(Pointer = true)]
 [assembly: GoImplement<NoGoError, error>(Pointer = true)]
-[assembly: GoImplement<go.go.scanner_package.ΔError, error>]
+[assembly: GoImplement<go.go.scanner_package.Error, error>]
 [assembly: GoImplement<os_package.File, io_package.ReadCloser>(Pointer = true)]
 [assembly: GoImplement<strings_package.Builder, io_package.Writer>(Pointer = true)]
 // </InterfaceImplementations>
@@ -77,12 +81,20 @@ using static go.go.build_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("go/build/build.go", "build.cs", "AHLuAbKClKiSgpSokoKUqJKClIKq0oK4gtyClIKUgpTokoKCgpSCgoKUqKSCgoKUgoKUlKiSgqaCgpSssoKClIKosoKCypQADBqUlPyygoKCgqaCgoKm/AAJBpKCgoKClIKCppSUAB4ygpSCgoKUgoKUAAgSgqaUgoKUpLTGgoKUtqaCgoKUAHeGArKqogAJFIIAChaUpoKCgpSmACMiABMCpoKmgoKCgoKUpLTGpJKkgrS2lIKCgoKUgsqGgoKCgoKCgqaCgoK4goKCpoKCgtyCgoLcgqaCgoKmlr6CooKClIKCgoKCgoKCgoKUlIKClJSUgpSCgtzKgoKUgoKCgoKCgoKCppS4goKCpoKCgoKCgoKU3IKCgoKCgoKCgqaokoKCgpSClJSCgoKUgpSmgoKCgoKmpoKClAAJFIKUuKaClIKmlKaCgqaCgqKClIKCuIKSgoKCgoKCgoKCgpSClLiClIKCgpSClIKCgpS4+oK0gpS2pILKgoKCgoK4goKCgqaCgoK47oKmgoKCgoKCgoKCgtyCgoKCgpSCgoLcgpKClIKCgoKCpsaCgoK0goKCtIKCgqSCgoKmgoKmgriClJSCgpSCgsqCgpSCpoKUgpSmgqSkpKSkpKSkpJSmgoKUgoKCgoKCpqYACxgADwiE3ILugqTqgoKCgoKYooKC7oLKgsqCmIKClKaCpqaCgoKCgpSmgoKUuIKUgqaSgpSCgpQABhCAgraCgpSCgqbcgoKCgq7igoKCpqa0goK4uIKmgpS0goKUlIK2poKCpoKogoKCmJKClIK0goKClIKUgoKCgpSCtpSs4qaCgoKCgpSmgoKmAAISAAgCggAcUAAPAoSmgoKUlJSmgqaClKaCgqaCgoKmgpSCgriCgpSCpoKmpoKCgpSCqJKokqiUlJaCgpSCgtwAASYAFwiCgsqUgoKUtoKCgoKClJSCgpSCgpSCguwAAhgADAKCgoKUgoKCgIKUpIIACBKClIKmgoKUlIKmgoKCgoKClJSClIKCgqb4rOKCksqCgriCuIKCuIKCppKCgoKCgqaCuIKClKKClKa2tqS0tLS0tLSm6tiUgoKUgoKUgoIAAhwACwKCgoKClIKCgpSCABAggoKUgoKmAAgkABECgoKCgoKCgpS0grSCgsaCgrSCgoKUpIKUgpSCgoKUAAIQ0oKUlIKClKaCAAciAA4CgriClIKUgpSClIKUgpSCuAACJgAPAgAIEoKClJSCgpSCgpSUlIKUuKiiAAYS0g==", "600-608:1;623-625:2;688-714:3;866-874:4;1930-1930:1", "", "1252=Equal/1/2/1,Equal/2/2/1;1581=HasPrefix/2/2/1;2166=Contains/3/3/1;2225=HasPrefix/1/2/1,HasPrefix/2/2/1")]
+[assembly: GoPositionMap("go/build/build.go", "build.cs", "AHLuAbKClKiSgpSokoKUqJKClIKq0oK4gtyClIKUgpTokoKCgpSCgoKUqKSCgoKUgoKUlKiSgqaCgpSssoKClIKosoKCypQADBqUlPyygoKCgqaCgoKm/AAJBpKCgoKClIKCppSUAB4ygpSCgoKUgoKUAAgSgqaUgoKUlLTGgoKUtqaCgoKUAHeGArKqogAJFIIAChaUpoKCgpSmACMiABMCpoK2goKCgoKUpLTGpJKkgrS2lIKCgoKkgtqGgoKCgoKCgqaCgoK4goKCpoKCgtyCgoLcgraCgoKmlr6CooKClIKCgoKCgqKCgoKUlIKClJSUgpSCgtzKgoKUgoKCgoKCgoKCppS4koKCpoKCgoKCgoKU3IKCgoKCgoKCgqaokoKCgpSClJSCgoKUgpTGgoKSkpKmtoKClAAKFIKUuLaClIKmlKaCgqaCgqKClIKCuIKSgoKCgoKCgoKCgpSCtLiClIKCgpSClIKCgpS46oK0gpS2pILKgoKCgoK4goKCgqaCgoK47oLGgoKCgoKCgoKCgtyCgoKCgpSCgoLcgpKClIKCgoKCpsaCgoK0goKCtIKCgqSCgoK2goKmgriClJSCgpSCgsqCgpSCpoKUgpSmgpSkpKSkpKSkpJSmgoKUgoKCgoKCpqYACxgADwiE3ILugpTqgoKCgoKYooKC7oLKgsqCmIKClKaCpqaCgoKCgpSmgoKUuIKkgqaSgpSCgpQABhCAgraCgpSCgqbcgoKCgq7igoKCpqa0goK4uIKmgpS0goKUlIK2poKCpoKogoKCmJKClIK0goKClIKUgoKCgpSCtpSs4qaCgoKCgpSmgoKmAAISAAgCggAcUAAPAoSmgoKUlJSmgqaClKaCgqaCgoKmgpSCgriCgpSCpoKmpoKCgpSCqJKokqiUlJaCgpSCgtwAASYAFwiCgsqUgoKUtoKCgoKClJSCgpSCgpSCguwAAhgADAKCgoKUgoKCgIKUpIIACBKClIKmgoKUlIKmgoKCgoKClJSClIKCgqb4rLCCgoCAgICAgsqCgriCuIKCgIC4goKAgKaSgoKCgoKmgriCgoCAlKKCgICUpqa2lLS0tLS0tICAlJCAgJLq2JSCgpSCgpSCggACHAALAoKCgoKUgoKClIIAECCCgpSCgqYACCQAEQKCgoKCgoKClLSCtIKCxoKCtIKCgpSkgpSClIKCgpQAAhDSgpSUgoKUpoIAByIADgKCuIKUgpSClIKUgpSClIK4AAImAA8CAAgSgoKUlIKClIKClJSUgpS4qKIABhLS", "600-608:1;623-625:2;688-714:3;866-874:4;1699-1774:1;1930-1930:1", "", "1269=Equal/1/2/1,Equal/2/2/1;1598=HasPrefix/2/2/1;2198=Contains/3/3/1;2257=HasPrefix/1/2/1,HasPrefix/2/2/1")]
 [assembly: GoPositionMap("go/build/gc.go", "gc.cs", "AAwekg==")]
-[assembly: GoPositionMap("go/build/read.go", "read.cs", "ACJElILKgpQACRSCqIKYkoK8ooKCgoKmgoKCgpSUqJKClJSCgoKCgoKUzqKCgpTcgoKUgqaUgraCgoKUgoKCgpSmlIK2lIKokoKCqqKCgoKCpoK8ooKCgpSCvKKUgoKUgtiCgoKUgpSC2MyigoKCgpQAAh4ADAKCgpSUAAoU8pSCgoKCgoKClJS4uILKgoKClIKmgriCgqaCgoKClIKCgpSCgoKUpoKClIKmgoKUyoKClIKCAAwagoKCgoKCgoKClKaCgtzuwoKCgqassoKClIKClIKClA==")]
+[assembly: GoPositionMap("go/build/read.go", "read.cs", "ACJElILKgpQACRSCqIKYkoK8ooKCgoKmgoKCgpSUqJKClJSCgoKCgoKUzqKCgpTcgoKUgqaUgraCgoKUgoKCgpSmlIK2lIKokoKCqqKCgoKCpoK8ooKCgpSCvKKUgoKUgtiCgoKUgpSC2MyigoKCgpQAAh4ADAKCgpSUAAoU8pSCgoKCgoKClJS4uILKgoKClIKmgriCgqaCgoKClIKCgpSCgoKUppKClIKmgoKU2oKClIKCAA0agoKCgoKCgoKClKaCgtzuwoKCgqassoKClIKClIKClA==")]
 // </GoSourcePositionMaps>
 
 namespace go.go;
+
+using static global::go.go.build_package;
+using ast = global::go.go.ast_package;
+using constraint = global::go.go.build.constraint_package;
+using fs = global::go.io.fs_package;
+using io = global::go.io_package;
+using token = global::go.go.token_package;
+using ꓸꓸꓸstring = variadic<@string>;
 
 [GoPackage("build")]
 public static partial class build_package
@@ -143,3 +155,68 @@ public static partial class build_package
     [GoInit] internal static void initᴛᴛimportꓸunicodeꓸutf8() => builtin.initPackage(typeof(global::go.unicode.utf8_package));
     // </ImportInitializers>
 }
+
+// A Go method is an extension method on its receiver type. The methods of one type are
+// in a class of their own beside the package class, so that a method and a package-level
+// type, constant or variable can share a name as they do in Go. Each class is declared
+// below with the type it holds the methods of; its blocks are in the converted sources,
+// in Go's declaration order.
+
+// <MethodHolders>
+[GoMethodHost(typeof(build_package.Context)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class buildᴛContext;
+[GoMethodHost(typeof(build_package.MultiplePackageError)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class buildᴛMultiplePackageError;
+[GoMethodHost(typeof(build_package.NoGoError)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class buildᴛNoGoError;
+[GoMethodHost(typeof(build_package.Package)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class buildᴛPackage;
+[GoMethodHost(typeof(build_package.importReader)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class buildᴛimportReader;
+// </MethodHolders>
+
+// A Go method's body sits in its package class beside its type, named with a trailing U+2054 (`String⁔`),
+// which no Go identifier can spell. The Go-named extension method its holder declares is a one-line
+// forwarder to that body: every call, interface and method set reads the forwarder, and the runtime names
+// the body's frame as the Go method.
+// <MethodForwarders>
+partial class buildᴛContext {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static @string joinPath(this ref Context ctxt, params ꓸꓸꓸstring elemʗp) => build_package.joinPath⁔(ref ctxt, elemʗp);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static slice<@string> splitPathList(this ref Context ctxt, @string s) => build_package.splitPathList⁔(ref ctxt, s);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static bool isAbsPath(this ref Context ctxt, @string path) => build_package.isAbsPath⁔(ref ctxt, path);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static bool isDir(this ref Context ctxt, @string path) => build_package.isDir⁔(ref ctxt, path);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static (@string rel, bool ok) hasSubdir(this ref Context ctxt, @string root, @string dir) => build_package.hasSubdir⁔(ref ctxt, root, dir);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static (slice<fs.DirEntry>, error) readDir(this ref Context ctxt, @string path) => build_package.readDir⁔(ref ctxt, path);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static (io.ReadCloser, error) openFile(this ref Context ctxt, @string path) => build_package.openFile⁔(ref ctxt, path);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static bool isFile(this ref Context ctxt, @string path) => build_package.isFile⁔(ref ctxt, path);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static slice<@string> gopath(this ref Context ctxt) => build_package.gopath⁔(ref ctxt);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static slice<@string> SrcDirs(this ref Context ctxt) => build_package.SrcDirs⁔(ref ctxt);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static (ж<Package>, error) ImportDir(this ж<Context> Ꮡctxt, @string dir, ImportMode mode) => build_package.ImportDir⁔(Ꮡctxt, dir, mode);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static (ж<Package>, error) Import(this ж<Context> Ꮡctxt, @string path, @string srcDir, ImportMode mode) => build_package.Import⁔(Ꮡctxt, path, srcDir, mode);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static error importGo(this ref Context ctxt, ж<Package> Ꮡp, @string path, @string srcDir, ImportMode mode) => build_package.importGo⁔(ref ctxt, Ꮡp, path, srcDir, mode);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static (bool match, error err) MatchFile(this ж<Context> Ꮡctxt, @string dir, @string name) => build_package.MatchFile⁔(Ꮡctxt, dir, name);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static (ж<fileInfo>, error) matchFile(this ж<Context> Ꮡctxt, @string dir, @string name, map<@string, bool> allTags, ж<bool> ᏑbinaryOnly, ж<token.FileSet> Ꮡfset) => build_package.matchFile⁔(Ꮡctxt, dir, name, allTags, ᏑbinaryOnly, Ꮡfset);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static (bool shouldBuild, bool binaryOnly, error err) shouldBuild(this ж<Context> Ꮡctxt, slice<byte> content, map<@string, bool> allTags) => build_package.shouldBuild⁔(Ꮡctxt, content, allTags);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static error saveCgo(this ж<Context> Ꮡctxt, @string filename, ж<Package> Ꮡdi, ж<ast.CommentGroup> Ꮡcg) => build_package.saveCgo⁔(Ꮡctxt, filename, Ꮡdi, Ꮡcg);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void makePathsAbsolute(this ref Context ctxt, slice<@string> args, @string srcDir) => build_package.makePathsAbsolute⁔(ref ctxt, args, srcDir);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static bool matchAuto(this ж<Context> Ꮡctxt, @string text, map<@string, bool> allTags) => build_package.matchAuto⁔(Ꮡctxt, text, allTags);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static bool eval(this ж<Context> Ꮡctxt, constraint.Expr x, map<@string, bool> allTags) => build_package.eval⁔(Ꮡctxt, x, allTags);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static bool matchTag(this ref Context ctxt, @string name, map<@string, bool> allTags) => build_package.matchTag⁔(ref ctxt, name, allTags);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static bool goodOSArchFile(this ref Context ctxt, @string name, map<@string, bool> allTags) => build_package.goodOSArchFile⁔(ref ctxt, name, allTags);
+}
+partial class buildᴛMultiplePackageError {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static @string Error(this ref MultiplePackageError e) => build_package.Error⁔(ref e);
+}
+partial class buildᴛNoGoError {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static @string Error(this ref NoGoError e) => build_package.Error⁔(ref e);
+}
+partial class buildᴛPackage {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static bool IsCommand(this ref Package p) => build_package.IsCommand⁔(ref p);
+}
+partial class buildᴛimportReader {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void syntaxError(this ref importReader r) => build_package.syntaxError⁔(ref r);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static byte readByte(this ref importReader r) => build_package.readByte⁔(ref r);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void readRest(this ref importReader r) => build_package.readRest⁔(ref r);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static byte peekByte(this ref importReader r, bool skipSpace) => build_package.peekByte⁔(ref r, skipSpace);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static byte nextByte(this ref importReader r, bool skipSpace) => build_package.nextByte⁔(ref r, skipSpace);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void readKeyword(this ref importReader r, @string kw) => build_package.readKeyword⁔(ref r, kw);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void readIdent(this ref importReader r) => build_package.readIdent⁔(ref r);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void readString(this ref importReader r) => build_package.readString⁔(ref r);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void readImport(this ref importReader r) => build_package.readImport⁔(ref r);
+}
+// </MethodForwarders>

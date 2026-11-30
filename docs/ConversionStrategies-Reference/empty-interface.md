@@ -267,9 +267,8 @@ plumbing; the other positions wrap through `boxUntypedConstAsDefaultType`.
   parameter), where a bare int literal already converts implicitly. Every gate uses
   `isEmptyInterfaceTarget` (which excludes type parameters), unlike the u8-span→`@string` case, where
   a `K=string` parameter genuinely needs the cast to bind.
-- An untyped **COMPLEX** constant is out of scope: a named one renders as golib `GoBigConst` (a
-  `BigInteger.Parse` of the literal text — `visitValueSpec`'s `writeUntypedConst` path, with its own
-  standing TODO), a separate gap that a `(complex128)` cast would not close. A complex
+- An untyped **COMPLEX** constant is out of scope: a named one renders as golib's `UntypedComplex`
+  ([Constants](constants.md)), a separate gap that a `(complex128)` cast would not close. A complex
   *literal* renders `1D + 2D.i()` and already boxes as `complex128`.
 - Untyped **bool** constants need nothing: `true`/`false` render as C# `bool`, already the Go type.
   Untyped **string** constants DO need the cast, but under the mirror-image rule — see below.
@@ -310,6 +309,11 @@ before this rule diverged on 13 of its lines -->
 **An untyped `nil` in a VARIADIC slot states its element type for a different reason — arity, not dynamic type.** The constants above are cast so the *box* matches Go's; a bare `nil` is cast so the argument *exists at all*. C# prefers a call's **normal** form over its **expanded** one whenever the argument converts to the params ARRAY, and a typeless `default!` converts to `any[]` exactly as readily as to `any` — so `exec(t, db, "INSERT|t|id=10,name=?", nil)` (database/sql's `sql_test.go`) emitted `exec(…, insertTId10Nameˢ, default!)` against `params ꓸꓸꓸany argsʗp` and bound it as a **null array**. The callee saw `len(args) == 0` where Go passes one nil element (a bare `nil` is always ONE variadic element; passing the slice itself requires `nil...`), and the fake driver answered `sql: expected 1 arguments, got 0`. That is the significant part: it is a **silent behavioral divergence, not a compile error** — the emission is perfectly valid C# that means something else — which is why the variadic position needs the cast while an ordinary parameter does not (a non-variadic slot has only one form to bind, so `f(nil)` there is already unambiguous and stays bare). The fix reuses the same `castArgToType` plumbing: every trailing argument of an expanded variadic call that is the predeclared `nil` renders `(any)(default!)` — at the parameter's ELEMENT type, which `getParameterType` already yields for the variadic slot — and the nil need not be first, so the whole tail is checked. A SPREAD call (`f(args...)`) is excluded: it passes the slice whole, so there is no expansion to disambiguate and `describe(none...)` correctly yields length 0. (Guarded by the `VariadicSlotInterfaces` extension — arity read back for `nil` alone, leading, trailing and repeated, in both an `...any` and a named-interface `...Shape` slot, against no-argument, typed-value and `nil...`-spread controls, output-compared vs `go run`.)
 
 **A SLICE or ARRAY of the ELEMENT type, passed as the SOLE argument of a variadic slot, states its element type for the SAME arity reason — a consequence of C# 14's conversion rules.**<!-- 2026-08-24 --> Go spreads a variadic argument only on an explicit `a...`; a bare `a` is one value, even when its type is exactly `[]E`. `jsValEscaper(a)` with `a []any` against `func jsValEscaper(args ...any)` (html/template `js_test.go`, whose whole table nests each case as `[]any{x}` and expects one more level of array wrapping) therefore means a pack of length one. The emission is `jsValEscaper(a)` with `a` a `slice<any>` against `params ꓸꓸꓸany argsʗp`, and `using ꓸꓸꓸany = Span<any>` — so whether Go's meaning survives depends entirely on whether C# finds the callee applicable in its NORMAL form. Under C# 13 it did not: reaching `Span<any>` from `slice<any>` needed golib's `implicit operator T[]` (slice.cs) followed by array→span, which was itself a **user-defined** operator on `Span<T>`, and C# never composes two user-defined conversions, so only the expanded form was applicable. C# 14 made array→span and string→span **standard** implicit conversions; a user-defined conversion admits one standard conversion on each side, so `slice<any>` → `any[]` → `Span<any>` became implicit, the normal form became applicable, and C# prefers the normal form — the slice silently became the entire argument list. Exactly one level of nesting disappears, never zero and never two: `"[42]"` renders as `" 42 "`, `"[[42,\"foo\",null]]"` as `"[42,\"foo\",null]"`. The remedy is the sibling rule's cast at the same `castArgToType` plumbing — `jsValEscaper((any)(a))` — which removes the normal form from consideration (nothing converts `any` to `Span<any>`) and restores the expanded one. Three deliberate narrowings keep the footprint at the mechanism: a SPREAD call is excluded (it passes the slice whole, and `anys...` really is the pack); a tail of two or more arguments is excluded (the normal form is only applicable at arity one); and a NAMED slice/array type is excluded, because its only route to a span is wrapper→`slice<T>`→`T[]`→span — two user-defined conversions, which C# 14 still does not compose. The cast is always legal where the call already compiled: binding the expanded form at all required an implicit conversion from the argument to the element type, so making it explicit cannot fail where the implicit one succeeded. (Guarded by the `VariadicSlotInterfaces` extension — a `[]any` and a `[2]any` passed whole, their `...` spread controls, a nil-slice pair separating "passed whole" from "spread", a two-argument tail control, and a named-slice control pinning the exclusion; read back both as ARITY and as rendered OUTPUT, output-compared vs `go run`. Without the cast the program diverges on 6 of its lines under C# 14 and none under C# 13.)
+Since the pack became golib's `variadic<T>` (`using ꓸꓸꓸany = variadic<any>`), the normal form needs a second
+user-defined conversion, `Span<any>` to `variadic<any>`, so C# finds it inapplicable without the cast too; the
+cast stays as the explicit statement of Go's one-element meaning, and golib defines no `slice<T>` to
+`variadic<T>` conversion, on purpose (golib `variadicPack.cs`). This is reasoned from C#'s conversion rules;
+the `VariadicSlotInterfaces` guard holds either way.
 
 **An untyped STRING constant takes the same treatment, under the MIRROR-IMAGE shape rule.**<!-- 2026-07-25 -->
 Go's default type for an untyped string constant is `string` — golib `@string` — and here it is the
@@ -415,7 +419,7 @@ marking (`markEmptyInterfaceElems`, shared by both renderers), so the two spelli
 
 <!-- source: src/tests/Behavioral/ElidedAnyCompositeElems/ElidedAnyCompositeElems.cs.target:9 -->
 ```csharp
-    var a = GoReflect.WithElemDims(new array<any>[]{new any[]{(nint)1, (nint)2}.array(), new any[]{(@string)"a", (@string)"b"}.array()}.slice(), 2);
+    var a = GoReflect.WithElemDims(new array<any>[]{array<any>([(nint)1, (nint)2]), array<any>([(@string)"a", (@string)"b"])}.slice(), 2);
 ```
 
 A pointer, func or `unsafe.Pointer` element takes its box the same way. An elided literal of any other element type,
@@ -504,7 +508,7 @@ converter renders the type unwrapped, `v.data._<Map>()` and `v.data._<Map>(ᐧ)`
 C# type argument cannot be parenthesized (`_<(Map)>()` is CS1525). A parenthesized pointer type takes the same
 route: `p.((*point))` becomes `p._<ж<point>>(ᐧ)`. (Guarded by the `ParenthesizedTypeAssertion` behavioral test.)
 
-A type-switch case type takes the same unwrapping: typescript-go's internal/printer writes `case (*ast.Node):`, and
+A type-switch case type takes the same unwrapping: a type switch written `case (*ast.Node):`, and
 every case label is rendered from the bare type, so it reads `case ж<point> v:` as an unparenthesized case does.
 With the parentheses kept, C# reads `case (ж<point>) v:` as a cast of `v` (CS0103), `case (nil):` misses the
 `case null:` arm, and `case (int):` misses the identifier path that spells it `nint`. The extension covers a
@@ -512,6 +516,29 @@ single binding, a multi-type clause, an interface case, `(nil)` and a switch tha
 <!-- 2026-11-10, TS readiness C38: at master 38caf3558a the extension failed CS1003, CS1026, CS1513 and 2x CS1525.
 Census of parenthesized case types: GOROOT 1 (internal/types/testdata/fixedbugs/issue48008.go, never converted),
 behavioral corpus 0. -->
+
+## An assertion to a func type takes golib's `_ᶠ`
+
+An assertion whose target is a Go func type, named or not, is emitted through golib's `_ᶠ` forms, `x._ᶠ<F>()`,
+`x._ᶠ<F>(ᐧ)` for the comma-ok form and `ᴛ._ᶠ<F>(out var f)` in a folded if-init or a type-switch guard (ᶠ marks a
+func value, as in an sstring twin's `Sprintfᶠ`). The general `_<T>` annotates T with
+`DynamicallyAccessedMembers(PublicMethods | …)`, which an interface or struct target needs. On a delegate T that
+annotation reaches `Delegate.CreateDelegate`'s public static overloads, which carry `RequiresUnreferencedCode`, so
+the trim analyzer reported every func-type assertion in a converted program: IL2026 and IL2111, three of each a
+site, at build, because a converted executable sets `PublishTrimmed`. `_ᶠ` takes a `Delegate`-constrained T with no
+annotation and answers exactly what `_<T>` answers for a delegate: a live delegate by its type, a typed nil func's
+carrier by its func type, and a value unwrapped from an interface adapter.
+
+No generated overload exists for `_ᶠ`, so the source interface is named in the call wherever the converter can
+name it, `reader._ᶠ<io.Reader, rw>()`, and a failure's text is Go's: `main.Named is main.tag, not main.Handler`.
+`error` is named too (`err._ᶠ<error, rw>()`). A source the converter cannot name, the empty interface included,
+takes the object form and the text `interface {}`, as `_<T>` gives it; no other `_ᶠ` overload exists for a bare
+call to bind, so the widened `((object)x)` form is never needed. Only a func type with methods can be the target
+of an assertion from a non-empty interface. (Guarded by the `MethodlessFuncTypeAssert` behavioral test, which
+prints each failure's panic text from `any`, an exported and an unexported interface of the package, `error` and
+two nil sources, output-compared vs `go run`, and by `TestFuncTypeAssertForms`.)
+<!-- 2026-11-28, P2: at master 4a56f17a3a a Debug linux build of go2cs.slnx read 183 IL2026 and 183 IL2111, all
+from func-type assertions in 15 behavioral projects; AtomicValueTypedNilFunc alone read 3 and 3. -->
 
 ---
 

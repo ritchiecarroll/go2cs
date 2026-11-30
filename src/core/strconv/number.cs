@@ -284,11 +284,13 @@ partial struct NumError {
     public error Err;    // the reason the conversion failed (e.g. ErrRange, ErrSyntax, etc.)
 }
 
-public static @string Error(this ref NumError e) {
-    return "strconv."u8 + e.Func + ": "u8 + "parsing "u8 + Quote(e.Num) + ": "u8 + e.Err.Error();
+internal static @string Error⁔(/*this*/ ref NumError e) {
+    var evalᴛ1 = Quote(e.Num);
+    var evalᴛ2 = e.Err.Error();
+    return "strconv."u8 + e.Func + ": "u8 + "parsing "u8 + evalᴛ1 + ": "u8 + evalᴛ2;
 }
 
-public static error Unwrap(this ref NumError e) { return e.Err; }
+internal static error Unwrap⁔(/*this*/ ref NumError e) { return e.Err; }
 
 // All ParseXXX functions allow the input string to escape to the error value.
 // This hurts strconv.ParseXXX(string(b)) calls where b is []byte since

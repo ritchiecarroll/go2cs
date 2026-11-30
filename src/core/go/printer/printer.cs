@@ -18,7 +18,7 @@ using unicode = unicode_package;
 using global::go.go;
 using global::go.go.build;
 using text;
-using ꓸꓸꓸany = Span<any>;
+using ꓸꓸꓸany = variadic<any>;
 
 partial class printer_package {
 
@@ -71,9 +71,9 @@ partial struct printer {
     // white space). If there's a difference and SourcePos is set in
     // ConfigMode, //line directives are used in the output to restore
     // original source positions for a reader.
-    internal tokenꓸPosition pos;  // current position in AST (source) space
-    internal tokenꓸPosition @out; // current position in output space
-    internal tokenꓸPosition last; // value of pos after calling writeString
+    internal token.Position pos;  // current position in AST (source) space
+    internal token.Position @out; // current position in output space
+    internal token.Position last; // value of pos after calling writeString
     internal ж<nint> linePtr;     // if set, record out.Line for the next token in *linePtr
     internal error sourcePosErr;  // if non-nil, the first error emitting a //line directive
     // The list of all source comments, in order of appearance.
@@ -84,12 +84,12 @@ partial struct printer {
     // Cache of already computed node sizes.
     internal map<ast.Node, nint> nodeSizes;
     // Cache of most recently computed line position.
-    internal tokenꓸPos cachedPos;
+    internal token.Pos cachedPos;
     internal nint cachedLine; // line corresponding to cachedPos
 }
 
-internal static void internalError(this ref printer p, params ꓸꓸꓸany msgʗp) {
-    var msg = msgʗp.sslice();
+internal static void internalError⁔(/*this*/ ref printer p, params ꓸꓸꓸany msgʗp) {
+    var msg = msgʗp;
 
     if (debug) {
         fmt.Print(p.pos.String() + ": ");
@@ -101,7 +101,7 @@ internal static void internalError(this ref printer p, params ꓸꓸꓸany msgʗ
 // commentsHaveNewline reports whether a list of comments belonging to
 // an *ast.CommentGroup contains newlines. Because the position information
 // may only be partially correct, we also have to read the comment text.
-internal static bool commentsHaveNewline(this ref printer p, slice<ж<ast.Comment>> list) {
+internal static bool commentsHaveNewline⁔(/*this*/ ref printer p, slice<ж<ast.Comment>> list) {
     // len(list) > 0
     nint line = p.lineFor(list[0].Pos());
     foreach (var (i, c) in range(list)) {
@@ -117,7 +117,7 @@ internal static bool commentsHaveNewline(this ref printer p, slice<ж<ast.Commen
     return false;
 }
 
-internal static void nextComment(this ref printer p) {
+internal static void nextComment⁔(/*this*/ ref printer p) {
     while (p.cindex < len(p.comments)) {
         var c = p.comments[p.cindex];
         p.cindex++;
@@ -137,19 +137,19 @@ internal static void nextComment(this ref printer p) {
 // commentBefore reports whether the current comment group occurs
 // before the next position in the source code and printing it does
 // not introduce implicit semicolons.
-internal static bool commentBefore(this ref printer p, tokenꓸPosition next) {
+internal static bool commentBefore⁔(/*this*/ ref printer p, token.Position next) {
     return p.commentOffset < next.Offset && (!p.impliedSemi || !p.commentNewline);
 }
 
 // commentSizeBefore returns the estimated size of the
 // comments on the same line before the next position.
-internal static nint commentSizeBefore(this ж<printer> Ꮡp, tokenꓸPosition next) {
+internal static nint commentSizeBefore⁔(/*this*/ ж<printer> Ꮡp, token.Position next) {
     GoFrame ᒐ = default;
     try {
         ref var p = ref Ꮡp.DerefOrNull();
 
         // save/restore current p.commentInfo (p.nextComment() modifies it)
-        defer((commentInfo info) => {
+        defer([GoFunc("(*printer).commentSizeBefore.func1")] (commentInfo info) => {
             Ꮡp.Value.commentInfo = info;
         }, Ꮡp.Value.commentInfo, ref ᒐ);
 
@@ -170,7 +170,7 @@ internal static nint commentSizeBefore(this ж<printer> Ꮡp, tokenꓸPosition n
 // token in *linePtr. It is used to compute an accurate line number for a
 // formatted construct, independent of pending (not yet emitted) whitespace
 // or comments.
-internal static void recordLine(this ref printer p, ж<nint> ᏑlinePtr) {
+internal static void recordLine⁔(/*this*/ ref printer p, ж<nint> ᏑlinePtr) {
     ref var linePtr = ref ᏑlinePtr.DerefOrNull();
 
     p.linePtr = ᏑlinePtr;
@@ -180,16 +180,16 @@ internal static void recordLine(this ref printer p, ж<nint> ᏑlinePtr) {
 // output line and the line argument, ignoring any pending (not yet
 // emitted) whitespace or comments. It is used to compute an accurate
 // size (in number of lines) for a formatted construct.
-internal static nint linesFrom(this ref printer p, nint line) {
+internal static nint linesFrom⁔(/*this*/ ref printer p, nint line) {
     return p.@out.Line - line;
 }
 
-internal static tokenꓸPosition posFor(this ref printer p, tokenꓸPos pos) {
+internal static token.Position posFor⁔(/*this*/ ref printer p, token.Pos pos) {
     // not used frequently enough to cache entire token.Position
     return p.fset.PositionFor(pos, false /* absolute position */);
 }
 
-internal static nint lineFor(this ref printer p, tokenꓸPos pos) {
+internal static nint lineFor⁔(/*this*/ ref printer p, token.Pos pos) {
     if (pos != p.cachedPos) {
         p.cachedPos = pos;
         p.cachedLine = p.fset.PositionFor(pos, false /* absolute position */).Line;
@@ -198,7 +198,7 @@ internal static nint lineFor(this ref printer p, tokenꓸPos pos) {
 }
 
 // writeLineDirective writes a //line directive if necessary.
-internal static void writeLineDirective(this ref printer p, tokenꓸPosition pos) {
+internal static void writeLineDirective⁔(/*this*/ ref printer p, token.Position pos) {
     if (pos.IsValid() && (p.@out.Line != pos.Line || p.@out.Filename != pos.Filename)) {
         if (strings.ContainsAny(pos.Filename, "\r\n")) {
             if (p.sourcePosErr == nil) {
@@ -208,7 +208,8 @@ internal static void writeLineDirective(this ref printer p, tokenꓸPosition pos
         }
 
         p.output = append(p.output, (byte)(tabwriter.Escape)); // protect '\n' in //line from tabwriter interpretation
-        p.output = append(p.output, fmt.Sprintf("//line %s:%d\n"u8, pos.Filename, pos.Line).ꓸꓸꓸ);
+        var evalᴛ1 = fmt.Sprintf("//line %s:%d\n"u8, pos.Filename, pos.Line);
+        p.output = append(p.output, evalᴛ1.ꓸꓸꓸ);
         p.output = append(p.output, (byte)(tabwriter.Escape));
         // p.out must match the //line directive
         p.@out.Filename = pos.Filename;
@@ -217,7 +218,7 @@ internal static void writeLineDirective(this ref printer p, tokenꓸPosition pos
 }
 
 // writeIndent writes indentation.
-internal static void writeIndent(this ref printer p) {
+internal static void writeIndent⁔(/*this*/ ref printer p) {
     // use "hard" htabs - indentation columns
     // must not be discarded by the tabwriter
     nint n = p.Config.Indent + p.indent; // include base indentation
@@ -233,7 +234,7 @@ internal static void writeIndent(this ref printer p) {
 
 // writeByte writes ch n times to p.output and updates p.pos.
 // Only used to write formatting (white space) characters.
-internal static void writeByte(this ref printer p, byte ch, nint n) {
+internal static void writeByte⁔(/*this*/ ref printer p, byte ch, nint n) {
     if (p.endAlignment) {
         // Ignore any alignment control character;
         // and at the end of the line, break with
@@ -283,7 +284,7 @@ internal static void writeByte(this ref printer p, byte ch, nint n) {
 // needed (i.e., when we don't know that s contains no tabs or line breaks)
 // avoids processing extra escape characters and reduces run time of the
 // printer benchmark by up to 10%.
-internal static void writeString(this ref printer p, tokenꓸPosition pos, @string s, bool isLit) {
+internal static void writeString⁔(/*this*/ ref printer p, token.Position pos, @string s, bool isLit) {
     if (p.@out.Column == 1) {
         if ((Mode)(p.Config.Mode & SourcePos) != 0) {
             p.writeLineDirective(pos);
@@ -308,7 +309,8 @@ internal static void writeString(this ref printer p, tokenꓸPosition pos, @stri
     }
 
     if (debug) {
-        p.output = append(p.output, fmt.Sprintf("/*%s*/"u8, pos).ꓸꓸꓸ); // do not update p.pos!
+        var evalᴛ1 = fmt.Sprintf("/*%s*/"u8, pos);
+        p.output = append(p.output, evalᴛ1.ꓸꓸꓸ); // do not update p.pos!
     }
     p.output = append(p.output, s.ꓸꓸꓸ);
 
@@ -352,7 +354,7 @@ internal static void writeString(this ref printer p, tokenꓸPosition pos, @stri
 // pos is the comment position, next the position of the item
 // after all pending comments, prev is the previous comment in
 // a group of comments (or nil), and tok is the next token.
-internal static void writeCommentPrefix(this ref printer p, tokenꓸPosition pos, tokenꓸPosition next, ж<ast.Comment> Ꮡprev, token.Token tok) {
+internal static void writeCommentPrefix⁔(/*this*/ ref printer p, token.Position pos, token.Position next, ж<ast.Comment> Ꮡprev, token.Token tok) {
     ref var prev = ref Ꮡprev.DerefOrNull();
 
     if (len(p.output) == 0) {
@@ -648,20 +650,21 @@ internal static void stripCommonPrefix(slice<@string> lines) {
 internal static ref readonly @string linePrefixᶜ => ref linePrefixᶜᵇ;
 private static readonly @string linePrefixᶜᵇ = "//line "u8;
 
-internal static void writeComment(this ж<printer> Ꮡp, ж<ast.Comment> Ꮡcomment) {
+internal static void writeComment⁔(/*this*/ ж<printer> Ꮡp, ж<ast.Comment> Ꮡcomment) {
     GoFrame ᒐ = default;
     try {
         ref var p = ref Ꮡp.DerefOrNull();
         ref var comment = ref Ꮡcomment.DerefOrNull();
 
         @string text = comment.Text;
-        var pos = p.posFor(comment.Pos());
+        var evalᴛ1 = comment.Pos();
+        var pos = p.posFor(evalᴛ1);
 
         @string linePrefix = linePrefixᶜ;
         if (strings.HasPrefix(text, linePrefix) && (!pos.IsValid() || pos.Column == 1)) {
             // Possibly a //-style line directive.
             // Suspend indentation temporarily to keep line directive valid.
-            defer((nint indent) => {
+            defer([GoFunc("(*printer).writeComment.func1")] (nint indent) => {
                 Ꮡp.Value.indent = indent;
             }, Ꮡp.Value.indent, ref ᒐ);
             p.indent = 0;
@@ -674,7 +677,8 @@ internal static void writeComment(this ж<printer> Ꮡp, ж<ast.Comment> Ꮡcomm
             } else if (constraint.IsPlusBuild(text)) {
                 p.plusBuild = append(p.plusBuild, len(p.output));
             }
-            p.writeString(pos, trimRight(text), true);
+            var evalᴛ2 = trimRight(text);
+            p.writeString(pos, evalᴛ2, true);
             return;
         }
 
@@ -704,7 +708,8 @@ internal static void writeComment(this ж<printer> Ꮡp, ж<ast.Comment> Ꮡcomm
                 pos = p.pos;
             }
             if (len(line) > 0) {
-                p.writeString(pos, trimRight(line), true);
+                var evalᴛ3 = trimRight(line);
+                p.writeString(pos, evalᴛ3, true);
             }
         }
     }
@@ -718,7 +723,7 @@ internal static void writeComment(this ж<printer> Ꮡp, ж<ast.Comment> Ꮡcomm
 // pending whitespace. The writeCommentSuffix result indicates if a
 // newline was written or if a formfeed was dropped from the whitespace
 // buffer.
-internal static (bool wroteNewline, bool droppedFF) writeCommentSuffix(this ref printer p, bool needsLinebreak) {
+internal static (bool wroteNewline, bool droppedFF) writeCommentSuffix⁔(/*this*/ ref printer p, bool needsLinebreak) {
     bool wroteNewline = default;
     bool droppedFF = default;
 
@@ -760,7 +765,7 @@ internal static (bool wroteNewline, bool droppedFF) writeCommentSuffix(this ref 
 }
 
 // containsLinebreak reports whether the whitespace buffer contains any line breaks.
-internal static bool containsLinebreak(this ref printer p) {
+internal static bool containsLinebreak⁔(/*this*/ ref printer p) {
     foreach (var (_, ch) in range(p.wsbuf)) {
         if (ch == newline || ch == formfeed) {
             return true;
@@ -777,7 +782,7 @@ internal static readonly object intersperseCommentsˢ = (@string)"intersperseCom
 // that needs to be written before the next token). A heuristic is used to mix
 // the comments and whitespace. The intersperseComments result indicates if a
 // newline was written or if a formfeed was dropped from the whitespace buffer.
-internal static (bool wroteNewline, bool droppedFF) intersperseComments(this ж<printer> Ꮡp, tokenꓸPosition next, token.Token tok) {
+internal static (bool wroteNewline, bool droppedFF) intersperseComments⁔(/*this*/ ж<printer> Ꮡp, token.Position next, token.Token tok) {
     bool wroteNewline = default;
     bool droppedFF = default;
     ref var p = ref Ꮡp.DerefOrNull();
@@ -857,26 +862,25 @@ internal static (bool wroteNewline, bool droppedFF) intersperseComments(this ж<
 internal static readonly object negativeIndentationˢ = (@string)"negative indentation:"u8;
 
 // writeWhitespace writes the first n whitespace entries.
-internal static void writeWhitespace(this ref printer p, nint n) {
+internal static void writeWhitespace⁔(/*this*/ ref printer p, nint n) {
     // write entries
     for (nint i = 0; i < n; i++) {
         var ch = p.wsbuf[i];
-        var exprᴛ1 = ch;
         var matchᴛ1 = false;
-        if (exprᴛ1 == ignore) { matchᴛ1 = true;
+        if (ch == ignore) { matchᴛ1 = true;
             // ignore!
         }
-        else if (exprᴛ1 == indent) { matchᴛ1 = true;
+        else if (ch == indent) { matchᴛ1 = true;
             p.indent++;
         }
-        else if (exprᴛ1 == unindent) { matchᴛ1 = true;
+        else if (ch == unindent) { matchᴛ1 = true;
             p.indent--;
             if (p.indent < 0) {
                 p.internalError(negativeIndentationˢ, p.indent);
                 p.indent = 0;
             }
         }
-        else if (exprᴛ1 == newline || exprᴛ1 == formfeed) { matchᴛ1 = true;
+        else if (ch == newline || ch == formfeed) { matchᴛ1 = true;
             // A line break immediately followed by a "correcting"
             // unindent is swapped with the unindent - this permits
             // proper label positioning. If a comment is between
@@ -944,7 +948,7 @@ internal static bool /*b*/ mayCombine(token.Token prev, byte next) {
     return b;
 }
 
-internal static void setPos(this ref printer p, tokenꓸPos pos) {
+internal static void setPos⁔(/*this*/ ref printer p, token.Pos pos) {
     if (pos.IsValid()) {
         p.pos = p.posFor(pos); // accurate position of next item
     }
@@ -963,7 +967,7 @@ internal static readonly object whitespaceBufferNotEmptyˢ = (@string)"whitespac
 // taking into account the amount and structure of any pending white-
 // space for best comment placement. Then, any leftover whitespace is
 // printed, followed by the actual token.
-internal static void print(this ж<printer> Ꮡp, params ꓸꓸꓸany argsʗp) {
+internal static void print⁔(/*this*/ ж<printer> Ꮡp, params ꓸꓸꓸany argsʗp) {
     var args = argsʗp.sslice();
     ref var p = ref Ꮡp.DerefOrNull();
 
@@ -1115,7 +1119,7 @@ internal static void print(this ж<printer> Ꮡp, params ꓸꓸꓸany argsʗp) {
 // before the position of the next token tok. The flush result indicates
 // if a newline was written or if a formfeed was dropped from the whitespace
 // buffer.
-internal static (bool wroteNewline, bool droppedFF) flush(this ж<printer> Ꮡp, tokenꓸPosition next, token.Token tok) {
+internal static (bool wroteNewline, bool droppedFF) flush⁔(/*this*/ ж<printer> Ꮡp, token.Position next, token.Token tok) {
     bool wroteNewline = default;
     bool droppedFF = default;
     ref var p = ref Ꮡp.DerefOrNull();
@@ -1186,7 +1190,7 @@ internal static ж<ast.CommentGroup> getLastComment(ast.Node n) {
     return default;
 }
 
-internal static error printNode(this ж<printer> Ꮡp, any node) {
+internal static error printNode⁔(/*this*/ ж<printer> Ꮡp, any node) {
     ref var p = ref Ꮡp.DerefOrNull();
 
     // unpack *CommentedNode, if any
@@ -1202,8 +1206,8 @@ internal static error printNode(this ж<printer> Ꮡp, any node) {
         if (!ok) {
             goto unsupported;
         }
-        tokenꓸPos beg = n.Pos();
-        tokenꓸPos end = n.End();
+        token.Pos beg = n.Pos();
+        token.Pos end = n.End();
         // if the node has associated documentation,
         // include that commentgroup in the range
         // (the comment list is sorted in the order
@@ -1212,7 +1216,7 @@ internal static error printNode(this ж<printer> Ꮡp, any node) {
             beg = doc.Pos();
         }
         var com = getLastComment(n); if (com != nil) {
-            tokenꓸPos e = com.End(); if (e > end) {
+            token.Pos e = com.End(); if (e > end) {
                 end = e;
             }
         }
@@ -1316,7 +1320,7 @@ internal static UntypedInt inSpace => iota; // inside space
 internal static UntypedInt inEscape => 1;   // inside text bracketed by tabwriter.Escapes
 internal static UntypedInt inText => 2;     // inside text
 
-internal static void resetSpace(this ref trimmer p) {
+internal static void resetSpace⁔(/*this*/ ref trimmer p) {
     p.state = inSpace;
     p.space = p.space[0..0];
 }
@@ -1328,7 +1332,7 @@ internal static void resetSpace(this ref trimmer p) {
 //              the tabwriter.
 internal static slice<byte> aNewline = slice<byte>("\n"u8);
 
-internal static (nint n, error err) Write(this ref trimmer p, slice<byte> data) {
+internal static (nint n, error err) Write⁔(/*this*/ ref trimmer p, slice<byte> data) {
     nint nΔ1 = default;
     error err = default;
 
@@ -1456,7 +1460,7 @@ partial struct Config {
 }
 
 [GoLazy] partial class lazyᴛprinterPool { internal static readonly ж<sync.Pool> ᏑprinterPool = new StaticBox<sync.Pool>(new sync.Pool(
-    New: () => Ꮡ(new printer(
+    New: [GoFunc("init.func1")] () => Ꮡ(new printer(
             // Whitespace sequences are short.
             wsbuf: new slice<whiteSpace>(0, 16),
             // We start the printer with a 16K output buffer, which is currently
@@ -1471,8 +1475,8 @@ internal static ж<printer> newPrinter(ref Config cfg, ж<token.FileSet> fset, m
     p.Value = new printer(
         Config: cfg,
         fset: fset,
-        pos: new tokenꓸPosition(Line: 1, Column: 1),
-        @out: new tokenꓸPosition(Line: 1, Column: 1),
+        pos: new token.Position(Line: 1, Column: 1),
+        @out: new token.Position(Line: 1, Column: 1),
         wsbuf: p.wsbuf[..0],
         nodeSizes: nodeSizes,
         cachedPos: -1,
@@ -1481,7 +1485,7 @@ internal static ж<printer> newPrinter(ref Config cfg, ж<token.FileSet> fset, m
     return p;
 }
 
-internal static void free(this ж<printer> Ꮡp) {
+internal static void free⁔(/*this*/ ж<printer> Ꮡp) {
     ref var p = ref Ꮡp.DerefOrNull();
 
     // Hard limit on buffer size; see https://golang.org/issue/23199.
@@ -1493,7 +1497,7 @@ internal static void free(this ж<printer> Ꮡp) {
 }
 
 // fprint implements Fprint and takes a nodesSizes map for setting up the printer state.
-internal static error /*err*/ fprint(this ж<Config> Ꮡcfg, io.Writer output, ж<token.FileSet> fset, any node, map<ast.Node, nint> nodeSizes) {
+internal static error /*err*/ fprint⁔(/*this*/ ж<Config> Ꮡcfg, io.Writer output, ж<token.FileSet> fset, any node, map<ast.Node, nint> nodeSizes) {
     error err = default;
     GoFrame ᒐ = default;
     try {
@@ -1508,7 +1512,7 @@ internal static error /*err*/ fprint(this ж<Config> Ꮡcfg, io.Writer output, �
         }
         // print outstanding comments
         p.impliedSemi = false; // EOF acts like a newline
-        p.flush(new tokenꓸPosition(Offset: infinity, Line: infinity), token.EOF);
+        p.flush(new token.Position(Offset: infinity, Line: infinity), token.EOF);
 
         // output is buffered in p.output now.
         // fix //go:build and // +build comments if needed.
@@ -1564,7 +1568,7 @@ partial struct CommentedNode {
 // Position information is interpreted relative to the file set fset.
 // The node type must be *[ast.File], *[CommentedNode], [][ast.Decl], [][ast.Stmt],
 // or assignment-compatible to [ast.Expr], [ast.Decl], [ast.Spec], or [ast.Stmt].
-public static error Fprint(this ж<Config> Ꮡcfg, io.Writer output, ж<token.FileSet> fset, any node) {
+internal static error Fprint⁔(/*this*/ ж<Config> Ꮡcfg, io.Writer output, ж<token.FileSet> fset, any node) {
     return Ꮡcfg.fprint(output, fset, node, new map<ast.Node, nint>());
 }
 

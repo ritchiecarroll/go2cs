@@ -14,6 +14,9 @@
 
 using go;
 using static go.main_package;
+using System.ComponentModel;
+using System.Diagnostics;
+using System.Runtime.CompilerServices;
 
 // For encountered type alias declarations, e.g., `type Table = map[string]int`,
 // go2cs code converter will generate a `global using` statement for the alias in
@@ -44,8 +47,8 @@ using static go.main_package;
 // The struct types whose fields this package reaches through a pointer, as Go spells it, `p.f`:
 // go2cs-gen emits a field property on the pointer for each of their fields.
 [assembly: GoFieldAccess(typeof(holder))]
+[assembly: GoFieldAccess(typeof(mark))]
 [assembly: GoFieldAccess(typeof(w))]
-[assembly: GoFieldAccess(typeof(Δmark))]
 
 // Go source positions are recorded here, one `GoPositionMap` attribute per converted
 // source file in this compilation, so that `runtime.Caller` and the tracebacks built on it
@@ -55,10 +58,12 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "AA0eAAwsgoKCgoIABxYAARSCgoKSgoKUAAIcgoKCgoKClIKmhIKUgpSWgoKCgpaCgpqClJSU", "66-70:1;88-92:1")]
+[assembly: GoPositionMap("main.go", "main.cs", "AA4kAAwsgoKCgoIABxYAARSCgoKSgoKUAAIcgoKCgoKClIKmhIKUgpSWgoKCgpaCgpqClJSUlIKCAAgcgoKCgg==", "69-73:1;91-95:1")]
 // </GoSourcePositionMaps>
 
 namespace go;
+
+using static go.main_package;
 
 [GoPackage("main")]
 [GoTestMatchingConsoleOutput]
@@ -71,10 +76,11 @@ public static partial class main_package
     // via declarations below.
 
     // <TypeAccessibility>
+    internal partial struct boxMembers {}
     internal partial struct holder {}
+    internal partial struct mark {}
     internal partial struct tagger {}
     internal partial struct w {}
-    internal partial struct Δmark {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import
@@ -87,3 +93,23 @@ public static partial class main_package
     [GoInit] internal static void initᴛᴛimportꓸfmt() => builtin.initPackage(typeof(fmt_package));
     // </ImportInitializers>
 }
+
+// A Go method is an extension method on its receiver type. The methods of one type are
+// in a class of their own beside the package class, so that a method and a package-level
+// type, constant or variable can share a name as they do in Go. Each class is declared
+// below with the type it holds the methods of; its blocks are in the converted sources,
+// in Go's declaration order.
+
+// <MethodHolders>
+[GoMethodHost(typeof(main_package.tagger)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class mainᴛtagger;
+// </MethodHolders>
+
+// A Go method's body sits in its package class beside its type, named with a trailing U+2054 (`String⁔`),
+// which no Go identifier can spell. The Go-named extension method its holder declares is a one-line
+// forwarder to that body: every call, interface and method set reads the forwarder, and the runtime names
+// the body's frame as the Go method.
+// <MethodForwarders>
+partial class mainᴛtagger {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void mark(this tagger _) => main_package.mark⁔(_);
+}
+// </MethodForwarders>

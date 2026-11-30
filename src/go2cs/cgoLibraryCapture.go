@@ -61,7 +61,7 @@ func parseCgoLinkFlags(goos string, args []string, packageDir string) (cgoLinkFl
 			continue
 
 		case strings.HasPrefix(arg, "-l:"):
-			return cgoLinkFlags{}, fmt.Errorf("cgo: the linker flag %q names a library FILE, which Phase 2 refuses: name it -l<name>", arg)
+			return cgoLinkFlags{}, fmt.Errorf("cgo: the linker flag %q names a library file, which go2cs does not bind: name the library as -l<name>", arg)
 
 		case strings.HasPrefix(arg, "-l"):
 			name := arg[2:]
@@ -76,7 +76,7 @@ func parseCgoLinkFlags(goos string, args []string, packageDir string) (cgoLinkFl
 			dir := arg[2:]
 
 			if dir == "" {
-				return cgoLinkFlags{}, fmt.Errorf("cgo: the linker flag -L names no directory; Phase 2 reads -L<dir> as one token")
+				return cgoLinkFlags{}, fmt.Errorf("cgo: the linker flag -L names no directory: go2cs reads -L<dir> as one token, so write the directory right after -L")
 			}
 
 			if !filepath.IsAbs(dir) {
@@ -102,7 +102,7 @@ func parseCgoLinkFlags(goos string, args []string, packageDir string) (cgoLinkFl
 			flags.frameworks = append(flags.frameworks, args[i])
 
 		default:
-			return cgoLinkFlags{}, fmt.Errorf("cgo: the linker flag %q is not one Phase 2 passes to a tool (-l<name>, -L<dir>, -framework <name> on darwin)", arg)
+			return cgoLinkFlags{}, fmt.Errorf("cgo: the linker flag %q is not one go2cs reads (it reads -l<name>, -L<dir>, and -framework <name> on darwin)", arg)
 		}
 	}
 
@@ -137,8 +137,9 @@ func cgoLinkerDirectives(file *ast.File) ([]string, error) {
 // cgoToolchain is the C compiler a capture links with: the command (which may carry arguments, as "zig cc" does) and the
 // environment it runs in.
 type cgoToolchain struct {
-	cc  []string
-	env []string
+	cc   []string
+	env  []string
+	arch []string // the target's architecture flags, as cmd/go hands them to CC (cgoArchFlags)
 }
 
 // cgoSymbolLibrary is one bound symbol and the load-time name of the library that defines it.
@@ -152,7 +153,7 @@ type cgoSymbolLibrary struct {
 func cgoProbeSource(symbols []string) string {
 	var source strings.Builder
 
-	source.WriteString("/* go2cs cgo load-name probe: references every bound symbol (docs/phase4/DESIGN-cgo-phase2-pinvoke.md §11.5). */\n")
+	source.WriteString("/* go2cs cgo load-name probe: references every bound symbol, so the link names the library that defines each. */\n")
 
 	for _, symbol := range symbols {
 		fmt.Fprintf(&source, "extern void %s(void);\n", symbol)
@@ -192,7 +193,7 @@ func linkCgoProbe(toolchain cgoToolchain, goos string, flags cgoLinkFlags, symbo
 		return "", "", err
 	}
 
-	args := append(append([]string{}, toolchain.cc[1:]...), "-shared", "-w", "-o", output, source)
+	args := append(append(append([]string{}, toolchain.cc[1:]...), toolchain.arch...), "-shared", "-w", "-o", output, source)
 
 	if goos != "windows" {
 		args = append(args, "-fPIC")
@@ -277,6 +278,15 @@ func captureCgoLibraries(toolchain cgoToolchain, goos string, flags cgoLinkFlags
 	return cgoSymbolLibraries(symbols, resolved)
 }
 
+// cgoUnboundSymbols names the symbols a capture found in no shared library: resolved statically, or not at all.
+type cgoUnboundSymbols struct {
+	symbols []string
+}
+
+func (unbound *cgoUnboundSymbols) Error() string {
+	return fmt.Sprintf("cgo: %s resolved to no shared library (statically, or not at all), and go2cs binds only a symbol a shared library exports (docs/Limitations.md#cgo)", strings.Join(unbound.symbols, ", "))
+}
+
 // cgoSymbolLibraries orders the answer by symbol and refuses each symbol with no library.
 func cgoSymbolLibraries(symbols []string, resolved map[string]string) ([]cgoSymbolLibrary, error) {
 	var answer []cgoSymbolLibrary
@@ -294,7 +304,7 @@ func cgoSymbolLibraries(symbols []string, resolved map[string]string) ([]cgoSymb
 	}
 
 	if len(missing) > 0 {
-		return nil, fmt.Errorf("cgo: %s resolved to no shared library (statically, or not at all), and Phase 2 binds only a symbol a shared library exports", strings.Join(missing, ", "))
+		return nil, &cgoUnboundSymbols{symbols: missing}
 	}
 
 	sort.Slice(answer, func(i, j int) bool { return answer[i].symbol < answer[j].symbol })
@@ -358,23 +368,10 @@ func machoImportedLibraries(path string) (map[string]string, error) {
 		return nil, errors.New("cgo: the load-name probe was linked with a flat namespace, so its symbols name no library")
 	}
 
-	var dylibs []string
+	dylibs := machoDylibLoadNames(file)
 
-	for _, load := range file.Loads {
-		raw := load.Raw()
-
-		if len(raw) < 12 || !machoDylibCommands[file.ByteOrder.Uint32(raw[0:4])] {
-			continue
-		}
-
-		offset := file.ByteOrder.Uint32(raw[8:12])
-
-		if int(offset) >= len(raw) {
-			return nil, errors.New("cgo: a dylib load command in the load-name probe is malformed")
-		}
-
-		name, _, _ := bytes.Cut(raw[offset:], []byte{0})
-		dylibs = append(dylibs, string(name))
+	if dylibs == nil && machoHasMalformedDylibCommand(file) {
+		return nil, errors.New("cgo: a dylib load command in the load-name probe is malformed")
 	}
 
 	resolved := map[string]string{}
@@ -410,15 +407,53 @@ func machoImportedLibraries(path string) (map[string]string, error) {
 	return resolved, nil
 }
 
+// machoDylibLoadNames is each name a Mach-O file's dylib load commands carry, in load order (the order a two-level
+// library ordinal indexes), or nil when one of them is malformed.
+func machoDylibLoadNames(file *macho.File) []string {
+	var dylibs []string
+
+	for _, load := range file.Loads {
+		raw := load.Raw()
+
+		if len(raw) < 12 || !machoDylibCommands[file.ByteOrder.Uint32(raw[0:4])] {
+			continue
+		}
+
+		offset := file.ByteOrder.Uint32(raw[8:12])
+
+		if int(offset) >= len(raw) {
+			return nil
+		}
+
+		name, _, _ := bytes.Cut(raw[offset:], []byte{0})
+		dylibs = append(dylibs, string(name))
+	}
+
+	return dylibs
+}
+
+// machoHasMalformedDylibCommand reports whether a dylib load command's name offset runs past the command.
+func machoHasMalformedDylibCommand(file *macho.File) bool {
+	for _, load := range file.Loads {
+		raw := load.Raw()
+
+		if len(raw) >= 12 && machoDylibCommands[file.ByteOrder.Uint32(raw[0:4])] && int(file.ByteOrder.Uint32(raw[8:12])) >= len(raw) {
+			return true
+		}
+	}
+
+	return false
+}
+
 // cgoDarwinInstallName refuses, by name, an install name a converted package must not load by (§11.12, mandatory since
 // increment 4d): one the CLR's loader cannot resolve as dyld does (@rpath, @loader_path, @executable_path), and any name
 // that is not absolute, since dyld's search for a bare name reached the current directory on both hosted RIDs.
 func cgoDarwinInstallName(symbol, library string) error {
 	switch {
 	case strings.HasPrefix(library, "@"):
-		return fmt.Errorf("cgo: %s resolves to %s, an install name the CLR's loader cannot resolve as dyld does (§11.12)", symbol, library)
+		return fmt.Errorf("cgo: %s resolves to %s, an install name the .NET loader cannot resolve as dyld does", symbol, library)
 	case !strings.HasPrefix(library, "/"):
-		return fmt.Errorf("cgo: %s resolves to %s, which is not an absolute install name, and dyld's search for a bare name reaches the current directory (§11.12)", symbol, library)
+		return fmt.Errorf("cgo: %s resolves to %s, which is not an absolute install name, and dyld's search for a bare name reaches the current directory", symbol, library)
 	}
 
 	return nil
@@ -562,46 +597,65 @@ func elfProbeLoadNames(toolchain cgoToolchain, flags cgoLinkFlags, symbols []str
 	return resolved, nil
 }
 
-// splitCgoCommand splits a CC command the way cmd/go does (cmd/internal/quoted): fields separated by spaces, a field may
-// be quoted with ' or " to hold spaces, so a pinned zig under a profile path with a space survives.
+// splitCgoCommand splits a CC command into its fields (cgoQuotedSplit), and refuses an empty one.
 func splitCgoCommand(command string) ([]string, error) {
-	var fields []string
-	var field strings.Builder
-	var quote rune
-	inField := false
+	fields, err := cgoQuotedSplit(command)
 
-	for _, r := range command {
-		switch {
-		case quote != 0:
-			if r == quote {
-				quote = 0
-			} else {
-				field.WriteRune(r)
-			}
-		case r == '\'' || r == '"':
-			quote, inField = r, true
-		case r == ' ' || r == '\t' || r == '\n' || r == '\r':
-			if inField {
-				fields = append(fields, field.String())
-				field.Reset()
-				inField = false
-			}
-		default:
-			field.WriteRune(r)
-			inField = true
-		}
-	}
-
-	if quote != 0 {
-		return nil, fmt.Errorf("cgo: the C compiler command %q has an unterminated quote", command)
-	}
-
-	if inField {
-		fields = append(fields, field.String())
+	if err != nil {
+		return nil, fmt.Errorf("cgo: the C compiler command %q: %w", command, err)
 	}
 
 	if len(fields) == 0 {
 		return nil, errors.New("cgo: the C compiler command is empty")
+	}
+
+	return fields, nil
+}
+
+// cgoQuotedSplit splits a command into fields as cmd/go splits CC (cmd/internal/quoted, Split, go1.26.10, ported): the
+// fields are separated by spaces, and a field that BEGINS with ' or " runs to the matching quote, with no unescaping
+// inside, so a pinned zig under a path with a space survives. A quote further inside a field is an ordinary character.
+func cgoQuotedSplit(command string) ([]string, error) {
+	isSpace := func(c byte) bool { return c == ' ' || c == '\t' || c == '\n' || c == '\r' }
+
+	var fields []string
+
+	for len(command) > 0 {
+		for len(command) > 0 && isSpace(command[0]) {
+			command = command[1:]
+		}
+
+		if len(command) == 0 {
+			break
+		}
+
+		if command[0] == '"' || command[0] == '\'' {
+			quote := command[0]
+			command = command[1:]
+			i := 0
+
+			for i < len(command) && command[i] != quote {
+				i++
+			}
+
+			if i >= len(command) {
+				return nil, fmt.Errorf("unterminated %c string", quote)
+			}
+
+			fields = append(fields, command[:i])
+			command = command[i+1:]
+
+			continue
+		}
+
+		i := 0
+
+		for i < len(command) && !isSpace(command[i]) {
+			i++
+		}
+
+		fields = append(fields, command[:i])
+		command = command[i:]
 	}
 
 	return fields, nil

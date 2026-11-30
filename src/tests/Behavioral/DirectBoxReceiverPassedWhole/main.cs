@@ -15,7 +15,7 @@ internal static void bump(ref nint p) { p++; }
 internal static void reset(this ж<mc> Ꮡc) {
     ref var c = ref Ꮡc.DerefOrNull();
 
-    bump(ref nonnil(ref c).n);
+    bump(ref builtin.nonnil(ref c).n);
     clearViaPtr(ref (Ꮡc).DerefOrNull());
 }
 
@@ -32,7 +32,7 @@ internal static wrap keyed(this ж<mc> Ꮡc) {
     return new wrap(tag: 8, p: Ꮡc);
 }
 
-internal static void Main() {
+internal static void main() {
     var c = Ꮡ(new mc(n: 9));
     c.reset();
     fmt.Println(c.n);

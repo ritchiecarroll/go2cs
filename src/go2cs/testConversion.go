@@ -20,6 +20,7 @@ import (
 	"go/parser"
 	"go/token"
 	"go/types"
+	"io"
 	"io/fs"
 	"os"
 	"os/exec"
@@ -697,29 +698,29 @@ type testSource struct {
 }
 
 type testManifest struct {
-	SchemaVersion           int               `json:"schemaVersion"`
-	CapabilitiesVersion     int               `json:"capabilitiesVersion"`
-	PackageImportPath       string            `json:"packageImportPath"`
-	ModulePath              string            `json:"modulePath,omitempty"`
-	ProjectName             string            `json:"projectName"`
-	TestProject             string            `json:"testProject"`
-	GoVersion               string            `json:"goVersion"`
-	TargetGOOS              string            `json:"targetGOOS"`
-	TargetGOARCH            string            `json:"targetGOARCH"`
-	SourceRevision          string            `json:"sourceRevision,omitempty"`
-	ConverterRevision       string            `json:"converterRevision"`
-	InputDigest             string            `json:"inputDigest"`
-	TestProjectModel        string            `json:"testProjectModel,omitempty"`
-	ProductionFiles         []string          `json:"productionFiles"`
-	TestSources             []testSource      `json:"testSources"`
-	Fixtures                []string          `json:"fixtures"`
-	FixtureDirectories      []string          `json:"fixtureDirectories"`
+	SchemaVersion       int          `json:"schemaVersion"`
+	CapabilitiesVersion int          `json:"capabilitiesVersion"`
+	PackageImportPath   string       `json:"packageImportPath"`
+	ModulePath          string       `json:"modulePath,omitempty"`
+	ProjectName         string       `json:"projectName"`
+	TestProject         string       `json:"testProject"`
+	GoVersion           string       `json:"goVersion"`
+	TargetGOOS          string       `json:"targetGOOS"`
+	TargetGOARCH        string       `json:"targetGOARCH"`
+	SourceRevision      string       `json:"sourceRevision,omitempty"`
+	ConverterRevision   string       `json:"converterRevision"`
+	InputDigest         string       `json:"inputDigest"`
+	TestProjectModel    string       `json:"testProjectModel,omitempty"`
+	ProductionFiles     []string     `json:"productionFiles"`
+	TestSources         []testSource `json:"testSources"`
+	Fixtures            []string     `json:"fixtures"`
+	FixtureDirectories  []string     `json:"fixtureDirectories"`
 	// Fixture directories staged as a LINK into the real GOROOT directory rather than as file
 	// copies, so the Go toolchain accepts their `internal/…` imports (linkStagedFixtureDirs).
 	// Their files appear in NEITHER Fixtures nor the csproj: the host creates one link each at
 	// sandbox construction. `omitempty` keeps every package that has none byte-identical to what a
 	// converter without this capability wrote.
-	FixtureLinks            []string          `json:"fixtureLinks,omitempty"`
+	FixtureLinks []string `json:"fixtureLinks,omitempty"`
 	// The //go:embed payloads the convert hashed into InputDigest (testEmbedPayloads), so validation in a
 	// process that does not convert hashes the same paths. `omitempty`: a package with none writes the
 	// manifest a converter without this field wrote.
@@ -750,14 +751,8 @@ func testImplCompanionAppliesTo(name, goos string) bool {
 }
 
 func processTestConversion(inputPath, outputPath string, options Options) (err error) {
-	// The sibling declarator names steer the PRODUCTION pass only (see siblingTestFuncMethodNames);
-	// that pass is complete by the time this runs. Each variant's own analysis then computes the
-	// shadow set from its own universe — the in-package variant already contains these names, and
-	// the external variant's declarations live in a different C# class, so leaving them set would
-	// only over-qualify the external half's package idents.
-	siblingTestFuncMethodNames = nil
-
-	// Likewise for the addressed-global seed: each variant's universe already CONTAINS the
+	// The addressed-global seed steers the PRODUCTION pass only, and that pass is complete by the
+	// time this runs: each variant's universe already CONTAINS the
 	// `_test.go` files, so its own collectAddressedGlobals sees `&g` (and `g.inc` as a value)
 	// directly. The seed exists only for the production pass, which cannot.
 	siblingTestAddressedGlobalNames = nil
@@ -809,15 +804,20 @@ func processTestConversion(inputPath, outputPath string, options Options) (err e
 		Dir:        inputPath,
 		Tests:      true,
 		BuildFlags: options.loaderBuildFlags(),
-		Env: converterLoaderEnv(
+		Env: packageTestLoaderEnv(options,
 			fmt.Sprintf("GOOS=%s", targetParts[0]),
 			fmt.Sprintf("GOARCH=%s", targetParts[1])),
+		ParseFile: parseFileUnparenAddressOperands,
 	}
 
 	loaded, err := packages.Load(cfg, ".")
 	if err != nil {
 		return fmt.Errorf("load test package variants: %w", err)
 	}
+
+	// The variants share each production file's syntax tree with the production package, so the loops are lowered
+	// once for the load and registered with every package that holds the file (rangeFuncLowering.go).
+	rangeFuncLoad := lowerRangeFuncLoopsInLoad(loaded)
 
 	production := findProductionPackage(loaded, inputPath)
 	if production == nil {
@@ -844,6 +844,26 @@ func processTestConversion(inputPath, outputPath string, options Options) (err e
 	internal, external := findTestVariants(loaded, production)
 	if internal == nil && external == nil {
 		return writeNoTestsManifest(production, inputPath, outputPath, targetParts, options)
+	}
+
+	for _, variant := range []*packages.Package{internal, external} {
+		if variant != nil {
+			reportRangeFuncKept(variant.ID, rangeFuncLoad[variant])
+		}
+	}
+
+	// An identifier spelled with a go2cs marker letter refuses the package before either half converts, wherever it is
+	// declared: the internal variant carries the production files too, and the external one its own test files
+	// (markerGlyphRefusal.go). convertTestVariant asks again per variant; this is what keeps the production half unwritten.
+	for _, variant := range []*packages.Package{internal, external} {
+		if variant == nil {
+			continue
+		}
+
+		if refusal := refuseMarkerGlyphIdentifiers(variant); refusal != nil {
+			refusal.report()
+			return refusal
+		}
 	}
 
 	// Phase-4D file exclusion (option-a ruling): drop Example/Benchmark-only test files from the
@@ -1068,16 +1088,19 @@ func processTestConversion(inputPath, outputPath string, options Options) (err e
 	// The package's OWN package_info.cs — written moments ago by the production half of this same
 	// run — supplies the fourth edge's gate: the VALUE-form `[assembly: GoImplement<T, I>]` records
 	// go2cs-gen realizes as base lists on the production types the test half binds members on.
-	referenceImports = append(referenceImports, declarationClosureImports(
+	referenceImports = append(referenceImports, declarationClosureImportsFrom(
 		[]*packages.Package{production, internal, external}, compileExcluded,
 		append([]string{production.PkgPath}, referenceImports...),
 		packageImplementBases(platformPackageInfoPath(outputPath, options.targetPlatform)),
-		foreignImplementBasesResolver(options))...)
+		foreignImplementBasesResolver(options),
+		testRecordInterfaces(testInfoPath, []*packages.Package{production, internal, external}))...)
 
 	testProjectName := projectFileBaseName(projectName) + ".tests.csproj"
 	if err := writeTestProject(filepath.Join(outputPath, testProjectName), projectName, projectNamespace, production.PkgPath, model, productionFiles, outputFiles, fixtures, referenceImports, options); err != nil {
 		return err
 	}
+
+	writeTestsHostBuildFiles(inputPath, outputPath, options)
 
 	sources, err := classifyTestSources(inputPath, includedSources, compileExcluded, handOwnHostExcluded, external)
 	if err != nil {
@@ -1252,6 +1275,11 @@ type testVariantConversionResult struct {
 func convertTestVariants(model testProjectModel, production, internal, external *packages.Package, compileExcluded map[string]bool, inputPath, outputPath, projectNamespace string, supported hashset.HashSet[string], options Options) (testVariantConversionResult, error) {
 	internalUnitListed := false
 
+	// Package main decides which of its types keep a method holder from its production files and the names its
+	// test files add, read as the production conversion reads them, so the variants name the classes it emitted.
+	siblingSignals := collectSiblingTestSignals(production.Dir, production.Name, options)
+	mainTestScopeNames, mainTestDotImport, mainTestMethodTypes = siblingSignals.scopeNames, siblingSignals.dotImport, siblingSignals.methodTypes
+
 	result := testVariantConversionResult{
 		declarations:         make([]testDeclaration, 0),
 		outputFiles:          make([]string, 0),
@@ -1332,11 +1360,10 @@ func convertTestVariants(model testProjectModel, production, internal, external 
 		options.testPackageName = ""
 	}
 
-	// Session-scoped, not per-variant (B2/B9): both variants come from the ONE load the caller
-	// performed, so the external variant's references to an internal-variant-renamed method (the
-	// export_test pattern) resolve by object identity to entries registered during the internal
-	// pass — resetPackageState deliberately does not clear this map.
-	testMethodRenames = make(map[types.Object]bool)
+	// Session-scoped, not per-variant: both variants come from the ONE load the caller performed, so
+	// the external variant's references to a type the internal variant renamed resolve by object
+	// identity to entries registered during the internal pass — resetPackageState deliberately does
+	// not clear this map.
 	testTypeRenames = make(map[types.Object]bool)
 	whiteboxInternalTestObjects = collectWhiteboxInternalTestObjects(internal)
 
@@ -1359,7 +1386,7 @@ func convertTestVariants(model testProjectModel, production, internal, external 
 		dynamicTypeNames:     packageDynamicTypeNames,
 		hoistedConstOrdinals: packageHoistedConstOrdinals,
 		globalTempVarCounts:  globalTempVarCount,
-		importForces:    packageImportForces,
+		importForces:         packageImportForces,
 		initFuncs:            initFuncCounter,
 	}
 
@@ -1368,6 +1395,8 @@ func convertTestVariants(model testProjectModel, production, internal, external 
 	// class-qualified. Computed from the loaded variants before either converts, and session-scoped
 	// — resetPackageState does not clear it.
 	testAmbiguousLocalTypeNames = ambiguousVariantTypeNames(internal, external)
+	testDeltaLedTypeNames = deltaLedTypeNames(internal, external)
+	testInternalDeclaredNames = internalTestDeclaredNames(internal)
 
 	// Cleared for every package, filled only by the recompile-model seed below: the alias bindings a
 	// variant must yield to are the ones the seeded production metadata already carries into this
@@ -1755,6 +1784,26 @@ func metadataClassPrefix(namespace, goPackageName string) string {
 	return namespace + "." + getSanitizedImport(goPackageName+PackageSuffix)
 }
 
+// deltaLedTypeNames collects the package-level type names either loaded `-tests` variant declares whose Go name
+// starts with the Δ rename marker (testDeltaLedTypeNames).
+func deltaLedTypeNames(variants ...*packages.Package) hashset.HashSet[string] {
+	names := hashset.HashSet[string]{}
+
+	for _, variant := range variants {
+		if variant == nil || variant.Types == nil {
+			continue
+		}
+
+		for _, name := range variant.Types.Scope().Names() {
+			if _, ok := variant.Types.Scope().Lookup(name).(*types.TypeName); ok && strings.HasPrefix(name, ShadowVarMarker) {
+				names.Add(name)
+			}
+		}
+	}
+
+	return names
+}
+
 // ambiguousVariantTypeNames returns the simple type names declared by BOTH `-tests` variants: the
 // package under test (production + its internal `_test.go` files) and the external `<pkg>_test`
 // suite. Both classes are `using static`-imported by the merged metadata, so a bare reference to
@@ -1790,6 +1839,26 @@ func ambiguousVariantTypeNames(internal, external *packages.Package) hashset.Has
 	}
 
 	return ambiguous
+}
+
+// internalTestDeclaredNames answers the package-level names the internal variant's `_test.go` files
+// declare (see testInternalDeclaredNames).
+func internalTestDeclaredNames(internal *packages.Package) hashset.HashSet[string] {
+	names := hashset.HashSet[string]{}
+
+	if internal == nil || internal.Types == nil || internal.Fset == nil {
+		return names
+	}
+
+	scope := internal.Types.Scope()
+
+	for _, name := range scope.Names() {
+		if strings.HasSuffix(strings.ToLower(internal.Fset.Position(scope.Lookup(name).Pos()).Filename), "_test.go") {
+			names.Add(name)
+		}
+	}
+
+	return names
 }
 
 // referenceModelTestPackageInfoSeed composes package_test_info.cs for a production-reference test
@@ -1955,7 +2024,7 @@ func collectSiblingTestClosure(inputPath string, options Options) {
 		Dir:        absolute,
 		Tests:      true,
 		BuildFlags: options.loaderBuildFlags(),
-		Env: converterLoaderEnv(
+		Env: packageTestLoaderEnv(options,
 			fmt.Sprintf("GOOS=%s", targetParts[0]),
 			fmt.Sprintf("GOARCH=%s", targetParts[1])),
 	}, ".")
@@ -3019,10 +3088,27 @@ type productionSeed struct {
 // processConversion (the per-file visitors share package-level state claimed at visit time; the
 // branch's concurrent goroutines reproduced exactly the nondeterminism master removed).
 func convertTestVariant(pkg *packages.Package, testEntries []FileEntry, outputPath, projectNamespace string, seed productionSeed, options Options) ([]string, hashset.HashSet[string], error) {
-	// A test file's instantiation is refused as a production one is (constraintProxyForwarding.go).
-	if refusal := refuseUnforwardableConstraintProxies(pkg); refusal != nil {
+	// A test file's instantiation is refused as a production one is (constraintProxyForwarding.go), or under
+	// -warn GO2CS2002 downgraded as one is. The sites are recorded AFTER resetPackageState below, which would
+	// otherwise clear them.
+	//
+	// The test variant's shape-witness selection goes first, as production's does (conversionDriver.go), so the proxy
+	// refusals below decline its witnessed positions; resetPackageState clears it, and it is installed again after.
+	//
+	// The load-scoped caches empty first, before that pre-pass can fill them, and not again in this variant, so the
+	// pre-pass and the emission share their first answers (resetLoadScopedCaches).
+	resetLoadScopedCaches()
+
+	if refusal := prepareShapeWitness(pkg); refusal != nil {
 		refusal.report()
 		return nil, nil, refusal
+	}
+
+	downgraded := refuseUnforwardableConstraintProxies(pkg)
+
+	if downgraded != nil && !options.warnCodes[diagnosticProxyRefused] {
+		downgraded.report()
+		return nil, nil, downgraded
 	}
 
 	if refusal := refuseNonSelfConstraintProxies(pkg); refusal != nil {
@@ -3030,12 +3116,33 @@ func convertTestVariant(pkg *packages.Package, testEntries []FileEntry, outputPa
 		return nil, nil, refusal
 	}
 
-	if refusal := refuseManualTypeReceiverOperands(pkg, goosOfTarget(options.targetPlatform)); refusal != nil {
+	if refusal := refuseManualTypeReceiverOperands(pkg, options.targetPlatform); refusal != nil {
+		refusal.report()
+		return nil, nil, refusal
+	}
+
+	if refusal := refuseSliceWideningWrites(pkg); refusal != nil {
+		refusal.report()
+		return nil, nil, refusal
+	}
+
+	if refusal := refuseForeignUnexportedPromotions(pkg); refusal != nil {
+		refusal.report()
+		return nil, nil, refusal
+	}
+
+	if refusal := refuseMarkerGlyphIdentifiers(pkg); refusal != nil {
 		refusal.report()
 		return nil, nil, refusal
 	}
 
 	resetPackageState(pkg)
+	installShapeWitnessSelection(pkg)
+
+	if downgraded != nil {
+		recordDowngradedRefusals(diagnosticProxyRefused, downgraded.sites)
+	}
+
 	packageNamespace = projectNamespace
 	currentPackageGorootVendored = isGorootVendoredDir(pkg.Dir, options.goRoot)
 	packageHoistsLiterals = literalsHoistedFor(pkg.Dir, options)
@@ -3103,6 +3210,7 @@ func convertTestVariant(pkg *packages.Package, testEntries []FileEntry, outputPa
 		seedProductionAliasLifts(pkg, productionInfoPath)
 		seedProductionInterfaceAliases(pkg, productionInfoPath, options)
 		seedProductionDynamicTypeLifts(productionInfoPath)
+		seedProductionArrayDimsCompanions(productionInfoPath)
 	}
 
 	// The EXTERNAL variant additionally inherits the INTERNAL variant's purely-anonymous lifts.
@@ -3216,6 +3324,45 @@ func convertTestVariant(pkg *packages.Package, testEntries []FileEntry, outputPa
 		prodEntries = append(prodEntries, prodEntry)
 	}
 
+	// Inline arrays (inlineArrayStamp.go): the INTERNAL variant recompiles the production files, so it holds their
+	// structs exactly as the production conversion recorded, applying the recorded rule to the production files and
+	// refusing a record they do not reproduce. Its own -inline-arrays value and its _test.go files never decide. The
+	// EXTERNAL variant declares no production struct and admits nothing.
+	if len(prodEntries) > 0 {
+		recorded, ok := readInlineArrayStamp(platformPackageInfoPath(outputPath, options.targetPlatform))
+		stamp, err := inlineArrayTestsStamp(recorded, ok, pkg.PkgPath, options)
+
+		if err != nil {
+			return nil, nil, fmt.Errorf("%s: %w", pkg.PkgPath, err)
+		}
+
+		prodFiles := make([]*ast.File, 0, len(prodEntries))
+
+		for _, entry := range prodEntries {
+			prodFiles = append(prodFiles, entry.file)
+		}
+
+		admission, err := admitFromStamp(prodFiles, pkg.Fset, pkg.Types, pkg.TypesInfo, pkg.Dir, stamp, options)
+
+		if err != nil {
+			return nil, nil, fmt.Errorf("%s: %w", pkg.PkgPath, err)
+		}
+
+		packageInlineAdmission = admission
+		packageInlineArrayRecords = inlineArrayStampRecords(admission, inlineArrayMode(pkg.Types.Path(), pkg.Dir, stampedOptions(options, pkg.Types.Path(), stamp.mode, stamp.seeds)))
+	}
+
+	// B2's D2 sites (valueDecodeSites.go), over every file the variant emits, test files included: a test that reads a
+	// kept-out struct through a pointer reads it as the production code does.
+	allFiles := make([]*ast.File, 0, len(allEntries))
+
+	for _, entry := range allEntries {
+		allFiles = append(allFiles, entry.file)
+	}
+
+	packageValueDecodeSites = collectValueDecodeSites(allFiles, pkg.TypesInfo, packageInlineAdmission)
+	packageCgoStructIndexSites = collectCgoStructIndexSites(allFiles, pkg.TypesInfo)
+
 	// ж-box A2 (three-driver rule, DESIGN-zh-box-reduction §3.5): the ref-lowering classification
 	// runs in the -tests driver too — over the PRODUCTION files only (prodEntries; the entry point
 	// additionally filters `_test.go` structurally), so the merged white-box package's test-side
@@ -3224,12 +3371,13 @@ func convertTestVariant(pkg *packages.Package, testEntries []FileEntry, outputPa
 	// an empty result. Runs BEFORE escape analysis, which consults the reversion verdicts; the
 	// signature/call-site emission reads the lowered sets during the visits.
 	performRefLoweringAnalysis(prodEntries, pkg.Types, pkg.TypesInfo, options)
-	collectHandOwnedDecls(prodEntries, pkg.Types, pkg.TypesInfo, goosOfTarget(options.targetPlatform))
+	collectHandOwnedDecls(prodEntries, pkg.Types, pkg.TypesInfo, options.targetPlatform)
 
 	performEscapeAnalysis(allEntries, pkg.Fset, pkg.Types, pkg.TypesInfo)
 	collectStackAppendHints(allEntries, pkg.Fset, pkg.Types, pkg.TypesInfo, pkg.Dir, options)
 	collectAddressedGlobals(allEntries, pkg.Types, pkg.TypesInfo)
 	computeImportAliasRenames(allEntries, pkg.Types, packageNamespace, options.go2csPath, goosOfTarget(options.targetPlatform), true)
+	computeSelfAlias(pkg.Types, packageNamespace)
 	collectPackageLevelLiteralStructFieldTypes(allEntries, pkg.Types, pkg.TypesInfo)
 	collectPublicizedTypes(pkg.Types, pkg.Fset)
 
@@ -3261,9 +3409,9 @@ func convertTestVariant(pkg *packages.Package, testEntries []FileEntry, outputPa
 	// suppressing test-file hoists in initializer-reachable functions is a pure (and tiny)
 	// allocation pessimization, never a correctness risk, and flipping the flag would drift the
 	// hoist claims of every banked *_test.cs for no behavioral gain.
-	collectHoistedLiterals(prodEntries, pkg.Types, pkg.TypesInfo, goosOfTarget(options.targetPlatform), nil, true)
+	collectHoistedLiterals(prodEntries, pkg.Types, pkg.TypesInfo, options.targetPlatform, nil, true)
 	productionHoistSeed := packageHoistNames
-	collectHoistedLiterals(allEntries, pkg.Types, pkg.TypesInfo, goosOfTarget(options.targetPlatform), productionHoistSeed, false)
+	collectHoistedLiterals(allEntries, pkg.Types, pkg.TypesInfo, options.targetPlatform, productionHoistSeed, false)
 	testAssemblyBoxesBareLiterals = testAssemblyBoxesBareLiterals || packageBoxesBareLiterals
 
 	// Find test-file package-level var initializers whose Go dependency order C#'s
@@ -3793,7 +3941,7 @@ func splitWhiteboxVariantRecords(bridgeTypeNames hashset.HashSet[string], bridge
 			name = strings.TrimSuffix(trimmed, ">")
 		}
 
-		return !strings.Contains(name, ".") && bridgeTypeNames.Contains(strings.TrimPrefix(name, ShadowVarMarker))
+		return !strings.Contains(name, ".") && containsEmittedName(bridgeTypeNames, name)
 	}
 
 	splitImplements := func(source map[string]hashset.HashSet[string], bridge, test map[string]hashset.HashSet[string]) {
@@ -3898,6 +4046,17 @@ func splitWhiteboxVariantRecords(bridgeTypeNames hashset.HashSet[string], bridge
 func writeWhiteboxVariantMetadata(testInfoPath, outputPath, productionClassName, bridgeClassName, goPackageName, internalAnchor, testAnchor string, bridgeTypeNames hashset.HashSet[string], bridgeVariant bool) (string, error) {
 	bridgeAnchored, testAnchored := splitWhiteboxVariantRecords(bridgeTypeNames, bridgeVariant)
 
+	// Both info files compile into the one tests assembly, so each method holder is declared in exactly one
+	// of them (a second declaration is CS0579, a duplicate [GoMethodHost]): the bridge variant's holders, of
+	// types the bridge class declares, in the bridge unit; the other variant's in package_test_info.cs.
+	variantHolders, bridgeHolders, testHolders := packageMethodHolders, map[string]string{}, map[string]string{}
+
+	if bridgeVariant {
+		bridgeHolders = variantHolders
+	} else {
+		testHolders = variantHolders
+	}
+
 	// Both anchored writes below are reference-model files: their anchor class IS the local
 	// type scope, and the production class is a referenced assembly.
 	metadataAnchorLocalTypes = true
@@ -3944,7 +4103,13 @@ func writeWhiteboxVariantMetadata(testInfoPath, outputPath, productionClassName,
 
 		bridgeAnchored.install()
 		metadataAnchorClassPrefix = internalAnchor
+		packageMethodHolders = bridgeHolders
+
+		// The test assembly takes the C pseudo-package's stamp from package_test_info.cs, written below; this unit
+		// carries none (CS0579 otherwise, on a cgo-on package).
+		cgoPseudoPackageStampElsewhere = true
 		writePackageInfoFile(unitPath, true)
+		cgoPseudoPackageStampElsewhere = false
 
 		importedTypeAliases, exportedTypeAliases = savedImported, savedExported
 		packageEmittedTypeAccess = savedAccess
@@ -3953,7 +4118,9 @@ func writeWhiteboxVariantMetadata(testInfoPath, outputPath, productionClassName,
 
 	testAnchored.install()
 	metadataAnchorClassPrefix = testAnchor
+	packageMethodHolders = testHolders
 	writePackageInfoFile(testInfoPath, true)
+	packageMethodHolders = variantHolders
 
 	return unitName, nil
 }
@@ -4034,6 +4201,12 @@ func writeExternalVariantMetadata(testInfoPath, outputPath, productionPackageNam
 		testAnchored.install()
 		metadataAnchorClassPrefix = testAnchor
 		writePackageInfoFile(unitPath, true)
+
+		// The unit now declares the variant's method holders. Both info files compile into the one
+		// tests assembly, so declaring them again in package_test_info.cs is CS0579, a duplicate
+		// [GoMethodHost] (text/tabwriter's buffer and panicWriter); its merge keeps the production and
+		// internal-variant holders already there. Without a unit they are declared there, once.
+		packageMethodHolders = map[string]string{}
 
 		importedTypeAliases, exportedTypeAliases = savedImported, savedExported
 		unitName = externalTestPackageInfoFileName
@@ -4256,7 +4429,7 @@ func supportedTestCapabilities() []string {
 		// testing.Testing reports whether the binary is a test binary. The host has implemented it
 		// since the one-tree consolidation (core/testing/testing.cs) and the capability list simply
 		// never named it -- an omission train 18 recorded in the same breath as the admission census
-		// ("the host implements testing.Testing at testing.cs:672, but the capability list omits the
+		// ("the host implements testing.Testing at testing.cs:689, but the capability list omits the
 		// name"). Roster impact measured before widening, per the charter: a GOROOT-wide scan of
 		// every *_test.go for `testing.Testing()` returns exactly ONE file, testing's own
 		// testing_test.go, so no validated package gains or loses a test by this.
@@ -4976,7 +5149,7 @@ func writeTestProject(projectFile, projectName, namespace, importPath string, mo
 
 	contents := []byte(strings.NewReplacer(
 		TestRootNamespaceMarker, namespace,
-		TestAssemblyNameMarker, projectName+".tests",
+		TestAssemblyNameMarker, testAssemblyName(projectFile, projectName, options),
 		TestGo2CSRelativePathMarker, escapeXMLAttributeValue(relativeGo2CSPath),
 		TestCompileItemsMarker, compileItems.String(),
 		TestFixtureItemsMarker, fixtureItems.String(),
@@ -5636,6 +5809,16 @@ func referenceScanTargets(line string) []string {
 // new and needs no separate visit: an interface implements its base's bases too, so those candidates
 // are found directly. Output is a sorted set, so the map-ordered walk stays deterministic.
 func declarationClosureImports(roots []*packages.Package, compileExcluded map[string]bool, referenced []string, recordedBases map[string][]string, foreignBases func(importPath string) map[string][]string) []string {
+	return declarationClosureImportsFrom(roots, compileExcluded, referenced, recordedBases, foreignBases, nil)
+}
+
+// declarationClosureImportsFrom is declarationClosureImports with one more seed set: recordInterfaces, the interfaces
+// the test project's own conversion records name (testRecordInterfaces). A record binds its interface although no
+// test file spells it -- logtarm's `check.Equal(t, …)` records `GoImplement<testing_package.T, check_package.TestingT>`
+// from the argument conversion alone -- so the interface-base walk has to start from it too. go2cs emits gotest.tools'
+// `assert.TestingT` as `TestingT : Δassert.LogT`, a structural base Go's interface does not declare, and binding the
+// record needed internal/assert (CS0012 `assert_package.LogT`, the TS session's tsgo scanner and ast suites).
+func declarationClosureImportsFrom(roots []*packages.Package, compileExcluded map[string]bool, referenced []string, recordedBases map[string][]string, foreignBases func(importPath string) map[string][]string, recordInterfaces []*types.Named) []string {
 	found := hashset.HashSet[string]{}
 	seen := hashset.NewHashSet(referenced)
 	visited := map[*types.Named]bool{}
@@ -5796,11 +5979,25 @@ func declarationClosureImports(roots []*packages.Package, compileExcluded map[st
 		}
 	}
 
+	for _, named := range recordInterfaces {
+		enqueue(named)
+	}
+
+	// The names the compiled test sources select as methods on a concrete receiver (a call or a method value), for the
+	// cross-package candidate edge below.
+	calledMethods := map[string][]*types.Signature{}
+
 	for _, root := range roots {
 		seeds := referencedTypeSeeds(root, compileExcluded)
 
 		for _, named := range seeds.named {
 			enqueue(named)
+		}
+
+		for _, method := range seeds.methodCalls {
+			if signature, ok := method.Type().(*types.Signature); ok {
+				calledMethods[method.Name()] = append(calledMethods[method.Name()], signature)
+			}
 		}
 
 		for _, named := range seeds.constructed {
@@ -5948,13 +6145,68 @@ func declarationClosureImports(roots []*packages.Package, compileExcluded map[st
 		}
 	}
 
-	for len(queue) > 0 {
-		named := queue[0]
-		queue = queue[1:]
+	// The CROSS-PACKAGE CANDIDATE edge. The overload edge above weighs the called method's own package only, and only
+	// parameter types; but every converted method is a C# extension, so `tx.Commit()` makes C# gather the visible
+	// extensions named Commit from every referenced assembly, and it binds the whole signature of each one it weighs,
+	// even one that cannot apply. t2b's `tx.Commit()` on a *sql.Tx failed `CS0012 … 'driver_package.Conn'` from its
+	// lib's `Commit(this ref Backup)` returning `(driver.Conn, error)`, and sqlite's root suite failed
+	// `… 'big_package.ΔInt'` from modernc.org/mathutil's `Next(this ref FCBig)`. The candidate's receiver form does not
+	// spare it: TestTestsProjectsBuildWithTheirCandidateReferences measured CS0012 from a `this ж<T>` candidate under
+	// a ж receiver and under a value receiver, and from a VALUE-receiver method (`this T`, which go2cs-gen also gives a
+	// `this ж<T>` twin) under a ж receiver.
+	//
+	// So the candidate set is every same-named method a visible package declares, at an arity the call accepts (design
+	// decisions of 2026-11-17, 8bb34759dd). C# weighs fewer: it searches namespace scopes innermost first and
+	// stops at the first that holds an applicable candidate, which is why registry's banked windows suite builds with
+	// no io/fs reference beside os's `Stat(this ж<File>)` (its own `Key.Stat` is in its namespace; os's is in the outer
+	// `go`). This set over-approximates that search, never under. A visible package is one this project references,
+	// or one an edge has added, to a fixpoint; a ROOT package is visible whole, unexported members included, since it
+	// compiles here or grants InternalsVisibleTo.
+	typesByPath := rootTypesByPath(roots)
 
-		for _, base := range interfaceBaseCandidates(named) {
-			reach(base)
-			enqueue(base)
+	//
+	// The candidate scan and the interface-base walk feed each other, so they run as ONE loop to a fixpoint: drain the
+	// base walk, scan every visible package not yet scanned, and repeat until neither adds anything. A package only the
+	// base walk reaches is visible like any other (TestDeclarationClosureImportsScansPackagesTheBaseWalkReaches), and a
+	// candidate's signature can name an interface whose bases need walking.
+	scanned := hashset.HashSet[string]{}
+
+	for {
+		for len(queue) > 0 {
+			named := queue[0]
+			queue = queue[1:]
+
+			for _, base := range interfaceBaseCandidates(named) {
+				reach(base)
+				enqueue(base)
+			}
+		}
+
+		var pending []string
+
+		if len(calledMethods) > 0 {
+			for _, path := range seen.Keys() {
+				if !scanned.Contains(path) && typesByPath[path] != nil {
+					pending = append(pending, path)
+				}
+			}
+		}
+
+		if len(pending) == 0 {
+			break
+		}
+
+		sort.Strings(pending)
+
+		for _, path := range pending {
+			scanned.Add(path)
+
+			for _, candidate := range sameNameCandidates(typesByPath[path], rootPaths.Contains(path), calledMethods) {
+				for _, mentioned := range namedTypesIn(candidate.Type()) {
+					reach(mentioned)
+					enqueue(mentioned)
+				}
+			}
 		}
 	}
 
@@ -5962,6 +6214,235 @@ func declarationClosureImports(roots []*packages.Package, compileExcluded map[st
 	sort.Strings(result)
 
 	return result
+}
+
+// rootTypesByPath indexes, by import path, the type-checked package of every package the roots reach through
+// go/packages' import graph. A root's types.Package does not list its imports for this load, so the graph is walked
+// instead.
+func rootTypesByPath(roots []*packages.Package) map[string]*types.Package {
+	typesByPath := map[string]*types.Package{}
+	visited := map[*packages.Package]bool{}
+
+	var walk func(pkg *packages.Package)
+
+	walk = func(pkg *packages.Package) {
+		if pkg == nil || visited[pkg] {
+			return
+		}
+
+		visited[pkg] = true
+
+		if pkg.Types != nil && typesByPath[pkg.Types.Path()] == nil {
+			typesByPath[pkg.Types.Path()] = pkg.Types
+		}
+
+		for _, imported := range pkg.Imports {
+			walk(imported)
+		}
+	}
+
+	for _, root := range roots {
+		walk(root)
+	}
+
+	return typesByPath
+}
+
+// testRecordInterfaces returns the interfaces the test project's conversion records name as their SECOND argument
+// (`[assembly: GoImplement<T, I>]`, `[assembly: GoImplicitConv<T, I>]`), resolved against the packages the roots
+// reach. These are the declarationClosureImportsFrom seeds no test file spells: a record exists because a value was
+// CONVERTED to the interface (logtarm's `check.Equal(t, …)` passes a *testing.T as check.TestingT), and binding the
+// record binds the interface's emitted declaration, base list included. A name the roots do not reach, or that is not
+// an interface, contributes nothing.
+func testRecordInterfaces(testInfoFile string, roots []*packages.Package) []*types.Named {
+	lines, err := readPackageInfoLines(testInfoFile)
+
+	if err != nil {
+		return nil
+	}
+
+	typesByPath := rootTypesByPath(roots)
+
+	paths := make([]string, 0, len(typesByPath))
+
+	for path := range typesByPath {
+		paths = append(paths, path)
+	}
+
+	sort.Strings(paths)
+
+	var result []*types.Named
+
+	seen := map[*types.Named]bool{}
+
+	for _, line := range lines {
+		line = strings.TrimSpace(line)
+		isRecord := false
+
+		for _, prefix := range conversionRecordPrefixes {
+			if strings.HasPrefix(line, prefix) {
+				isRecord = true
+				break
+			}
+		}
+
+		open, end := strings.Index(line, "<"), strings.LastIndex(line, ">")
+
+		if !isRecord || open < 0 || end < open {
+			continue
+		}
+
+		// The second top-level argument of the generic list.
+		depth, start, argument := 0, -1, ""
+
+		for i, r := range line[open+1 : end] {
+			switch r {
+			case '<':
+				depth++
+			case '>':
+				depth--
+			case ',':
+				if depth == 0 && start < 0 {
+					start = i + 1
+				}
+			}
+		}
+
+		if start < 0 {
+			continue
+		}
+
+		argument = strings.TrimSpace(line[open+1+start : end])
+
+		match := packageQualifierPattern.FindStringSubmatchIndex(argument)
+
+		if match == nil || match[0] != 0 && !strings.HasPrefix(argument, "global::") {
+			continue
+		}
+
+		qualifier := argument[match[2]:match[3]]
+		name := strings.TrimPrefix(argument[match[1]:], ".")
+
+		// A generic instantiation (`Checker<nint>`) seeds its declaration: the converter emits a generic interface's
+		// bases from the declared type (getStructuralInterfaceBases), so the walk looks up the same one.
+		if open := strings.IndexByte(name, '<'); open >= 0 {
+			name = name[:open]
+		}
+
+		if name == "" || strings.Contains(name, ".") {
+			continue
+		}
+
+		for _, path := range paths {
+			if !qualifierTargetNamesPackage(qualifier, path) {
+				continue
+			}
+
+			typeName, isTypeName := lookupEmittedTypeName(typesByPath[path].Scope(), name)
+
+			if !isTypeName {
+				continue
+			}
+
+			if named, isNamed := typeName.Type().(*types.Named); isNamed && types.IsInterface(named) && !seen[named] {
+				seen[named] = true
+				result = append(result, named)
+			}
+
+			break
+		}
+	}
+
+	return result
+}
+
+// lookupEmittedTypeName resolves an EMITTED type spelling in a Go scope: the Go name itself, or the Go name the
+// converter renamed with the Δ marker when the spelling
+// is not a Go name of the scope. A Go name that itself starts with Δ is emitted as written, so `ΔMatrix`
+// resolves to `ΔMatrix`, never to a `Matrix` beside it.
+func lookupEmittedTypeName(scope *types.Scope, emitted string) (*types.TypeName, bool) {
+	if typeName, ok := scope.Lookup(emitted).(*types.TypeName); ok {
+		return typeName, true
+	}
+
+	if trimmed, renamed := strings.CutPrefix(emitted, ShadowVarMarker); renamed {
+		typeName, ok := scope.Lookup(trimmed).(*types.TypeName)
+		return typeName, ok
+	}
+
+	return nil, false
+}
+
+// sameNameCandidates returns the methods of pkg's non-interface named types, value and pointer receivers alike (the
+// method set of *T), whose names a test source calls at an arity they accept (arityAccepts): the extension-method
+// candidates declarationClosureImports' cross-package edge binds. Promoted methods count, since go2cs-gen writes a
+// forwarder for each; exported types and methods only, unless the package is a root (all), which compiles here or
+// grants InternalsVisibleTo. `testing` contributes none, for closureWalkable's reason.
+func sameNameCandidates(pkg *types.Package, root bool, called map[string][]*types.Signature) []*types.Func {
+	if pkg == nil || pkg.Path() == "testing" {
+		return nil
+	}
+
+	var result []*types.Func
+
+	scope := pkg.Scope()
+
+	for _, name := range scope.Names() {
+		typeName, isTypeName := scope.Lookup(name).(*types.TypeName)
+
+		if !isTypeName || typeName.IsAlias() || !typeName.Exported() && !root {
+			continue
+		}
+
+		named, isNamed := typeName.Type().(*types.Named)
+
+		if !isNamed || types.IsInterface(named) {
+			continue
+		}
+
+		methods := types.NewMethodSet(types.NewPointer(named))
+
+		for i := range methods.Len() {
+			method, isFunc := methods.At(i).Obj().(*types.Func)
+
+			if !isFunc || len(called[method.Name()]) == 0 || !method.Exported() && !root {
+				continue
+			}
+
+			signature, isSignature := method.Type().(*types.Signature)
+
+			if !isSignature || signature.Recv() == nil {
+				continue
+			}
+
+			for _, call := range called[method.Name()] {
+				if arityAccepts(call, signature) {
+					result = append(result, method)
+					break
+				}
+			}
+		}
+	}
+
+	return result
+}
+
+// arityAccepts reports whether a candidate of the given signature competes with a call of called's arity: the same
+// parameter count, or a variadic on either side that can span the difference. A same-named method of another arity
+// compiles clean beside the call (measured; TestDeclarationClosureImportsSurfacesOverloadCandidateEdges), so it binds
+// nothing.
+func arityAccepts(called, candidate *types.Signature) bool {
+	arity, count := called.Params().Len(), candidate.Params().Len()
+
+	if candidate.Variadic() && arity >= count-1 {
+		return true
+	}
+
+	if called.Variadic() && count >= arity-1 {
+		return true
+	}
+
+	return count == arity
 }
 
 // overloadCandidates returns the OTHER methods a call of method competes with in C#: every method of
@@ -5975,20 +6456,7 @@ func overloadCandidates(method *types.Func) []*types.Func {
 		return nil
 	}
 
-	arity := signature.Params().Len()
-	accepts := func(candidate *types.Signature) bool {
-		count := candidate.Params().Len()
-
-		if candidate.Variadic() && arity >= count-1 {
-			return true
-		}
-
-		if signature.Variadic() && count >= arity-1 {
-			return true
-		}
-
-		return count == arity
-	}
+	accepts := func(candidate *types.Signature) bool { return arityAccepts(signature, candidate) }
 
 	var result []*types.Func
 
@@ -6139,8 +6607,10 @@ type typeSeeds struct {
 	constructed      []*types.Named
 	constructedEmpty []*types.Named
 	memberBases      []*types.Named
-	// methodCalls carries the concrete methods a compiled test source CALLS through a selector; the
-	// overload-candidate edge reads their same-named siblings (see declarationClosureImports).
+	// methodCalls carries the concrete methods a compiled test source selects through a selector, a
+	// call or a method VALUE (`f := tx.Commit`, which converts a method group and weighs the same
+	// candidates); the overload-candidate and cross-package candidate edges read their same-named
+	// siblings (see declarationClosureImports).
 	methodCalls []*types.Func
 	// memberBound carries the types a compiled test source binds a member on through a form that
 	// spells no selector — a builtin call, a range, an index/slice. It feeds ONLY the
@@ -7051,9 +7521,11 @@ func classifyTestSources(inputPath string, included hashset.HashSet[string], com
 // digest (F7): any option that changes emitted C# invalidates the manifest. Machine-specific
 // paths (goRoot/goPath/go2csPath) are deliberately excluded so digests stay machine-portable.
 func conversionOptionsDigest(options Options) string {
-	return fmt.Sprintf("uco=%t;var=%t;indent=%d;comments=%t;cgo=%t",
+	// stack-append is the resolved mode: a package converted with -stack-append=off and then compared without it is
+	// stale, not a default run, because its emission has no stack-append buffers.
+	return fmt.Sprintf("uco=%t;var=%t;indent=%d;comments=%t;cgo=%t;stack-append=%t",
 		options.useChannelOperators, options.preferVarDecl, options.indentSpaces,
-		options.includeComments, options.parseCgoTargets)
+		options.includeComments, options.parseCgoTargets, stackAppendEnabled(options))
 }
 
 // runtimeSourcesDigest hashes the hand-owned runtime the converted tests build against (golib +
@@ -7461,7 +7933,7 @@ func executeTestAction(inputPath, outputPath string, options Options) error {
 		fmt.Print(output)
 		return err
 	case "compare", "all":
-		return compareGoAndConvertedTests(inputPath, outputPath, testProject, options)
+		return compareGoAndConvertedTests(inputPath, outputPath, testProject, manifest.PackageImportPath, options)
 	default:
 		return nil
 	}
@@ -7479,7 +7951,7 @@ func executeTestAction(inputPath, outputPath string, options Options) error {
 // host is removed first, and it has to (see removePublishedTestHost).
 //
 // options.testConfig == "Release" takes the OTHER honest seam instead: the template's
-// Debug-conditional default is inside a `Condition="'$(go2csPath)'==''"` guard
+// Debug-conditional default is inside a `Condition="'$(go2csPath)'==”"` guard
 // (test-csproj-template.xml), so passing `-p:go2csPath` explicitly on the command line skips that
 // guard entirely regardless of configuration — the same escape CLAUDE.md documents for a
 // hand-invoked Release build elsewhere. Forward slashes and a trailing slash, matching that
@@ -7538,7 +8010,7 @@ const publishTargetPathProperty = "TargetPath"
 // A publish that states no path, or a path whose assembly does not exist, is an error, never a pass: after a successful
 // publish the build output exists, and a guard that cannot see must say so.
 func publishBuildOutput(output, testProject string) (string, error) {
-	assembly := strings.TrimSuffix(filepath.Base(testProject), filepath.Ext(testProject)) + ".dll"
+	assembly := testAssemblyFileName(testProject) + ".dll"
 	lines := strings.Split(output, "\n")
 
 	for i := len(lines) - 1; i >= 0; i-- {
@@ -7648,7 +8120,7 @@ func testPublishTimeout(options Options) time.Duration {
 //
 // Right after it rides the corpus flavour's GOARCH (-p:GoTargetArch=, testHostPlatformProperties), always: an
 // explicit -p: beats an inherited environment variable exactly as for GoTargetOS, and the arch is the one the
-// flavour was converted at, not the target's or the host's (darwin/arm64 builds against darwin/amd64's).
+// flavour was converted at, not the target's or the host's (windows/arm64 builds against windows/amd64's).
 //
 // The publish also states its build output (-getProperty:TargetPath), which publishBuildOutput reads. MSBuild prints
 // the value after the build and, asked for a property, writes no build log to the console: errors still reach the
@@ -7776,7 +8248,10 @@ func testHostDeadlineEnv(options Options) string {
 // testHostModuleEnv hands a NON-standard-library package's host the root of the module it belongs to,
 // as GO2CS_MODULE_ROOT (PackageAncestry.ModuleRootEnvironmentVariable): the host stages a COPY of that
 // module tree so a test reads ../test/key.pem or ../go.mod as `go test` lets it. Through the
-// environment, never the emitted host, so no machine path lands in emitted output. A standard-library
+// environment, never the emitted host, so no machine path lands in emitted output; the build files
+// beside a host converted outside a go2cs root also record these values for a by-hand run, but only
+// as paths relative to that file, and only when testsHostRecordableModulePath finds no machine path
+// in them (the T17 seat, P3 194127Z). A standard-library
 // package gets nothing -- it sits under $GOROOT/src/go.mod (`module std`), which the GOROOT ancestry
 // already mirrors -- and so does a directory with no go.mod above it. A module-cache release that ships
 // no go.mod also hands over the go.mod `go` reads for it (goModFile), as GO2CS_MODULE_GOMOD
@@ -7836,6 +8311,22 @@ type testEnvironmentRecord struct {
 	// OracleGOARCH is the GOARCH the oracle `go test` child ran at, recorded only when -test-oracle-goarch moved it off
 	// the target's (oracleOptions). Omitted otherwise, so every record whose oracle ran at the target is unchanged.
 	OracleGOARCH string `json:"oracleGoarch,omitempty"`
+
+	// StackAppend is "off" when the run's -stack-append mode resolved off: its emission has no stack-append buffers, so
+	// cap() after a non-escaping append, and an allocation count that reads it, can differ from a default -tests run.
+	// Omitted when the mode resolved on, the -tests default, so every default record is unchanged.
+	StackAppend string `json:"stackAppend,omitempty"`
+
+	// OracleBuildTags is the oracle `go test` child's build tags, recorded only when they differ from the
+	// conversion's (oracleBuildTagsRecord): every row but math/big's own drops math_big_pure_go, so Go ran
+	// math/big's assembly where the conversion runs its pure-Go arithmetic. Omitted otherwise. A POINTER so an
+	// EMPTY set (math_big_pure_go was the conversion's only tag) survives the JSON round trip as `[]` and stays
+	// distinct from "the oracle ran the conversion's tags" (absent); a plain omitempty slice drops both alike.
+	OracleBuildTags *[]string `json:"oracleBuildTags,omitempty"`
+
+	// ModuleVersionClaimed is the module version a -tests run on a module COPY took from -module-version: CLAIMED,
+	// not resolved from a module-cache directory (moduleVersionClaimed). Omitted when the version was resolved.
+	ModuleVersionClaimed string `json:"moduleVersionClaimed,omitempty"`
 }
 
 // oracleOptions is the options the ORACLE child runs under: the conversion's own, with the target's GOARCH replaced
@@ -7864,7 +8355,7 @@ func oracleOptions(options Options) Options {
 // convertedHostOptions is the options the converted test HOST runs under (its child environment): the oracle's,
 // so the host sees the GOARCH Go's own test binary sees. Go's test binary inherits GOARCH from the oracle's `go test`
 // child, and reads it through buildcfg.GOARCH (go/build's default context) and every `go` command it runs. The darwin
-// host reads runtime.GOARCH from the process (runtime/darwin/goarch_darwin_impl.cs), so on osx-arm64 it is arm64; with
+// host reads runtime.GOARCH from the process (runtime/darwin-amd64/goarch_darwin_impl.cs), so on osx-arm64 it is arm64; with
 // the target's GOARCH=amd64 in its environment, go/build's default context and gcimporter's `go list std` read amd64
 // beside it (TestMatch, TestGoodOSArch, and gcimporter's two amd64-only subtests on the osx-arm64 runner, run
 // 42645179767). Unchanged wherever -test-oracle-goarch is unset or equals the target.
@@ -7884,6 +8375,10 @@ func testEnvironmentFromOptions(options Options) testEnvironmentRecord {
 
 	if oracle := oracleOptions(options); oracle.targetPlatform != options.targetPlatform {
 		_, record.OracleGOARCH, _ = strings.Cut(oracle.targetPlatform, "/")
+	}
+
+	if !stackAppendEnabled(options) {
+		record.StackAppend = "off"
 	}
 
 	return record
@@ -7992,12 +8487,27 @@ func testHostLaunchDir(inputPath, outputPath string) string {
 	return outputPath
 }
 
-// publishedTestHostPath is the single-file executable publishTestHost produces: the test project's
-// own base name (which the template also uses as the AssemblyName), under the deterministic
-// publish directory, with the HOST platform's executable suffix — the run always happens on the
-// machine that published.
-func publishedTestHostPath(outputPath, testProject string) string {
+// testAssemblyFileName is the name the test project's build gives its assembly and its published host: the project's
+// declared AssemblyName, which since OQ4 differs from the file name for a standard-library test project (go.fmt.tests in
+// fmt.tests.csproj), else the file's base name, for a project that declares none or cannot be read. Both the build
+// output (publishBuildOutput) and the host (publishedTestHostPath) are found through it, so they cannot drift apart.
+func testAssemblyFileName(testProject string) string {
 	name := strings.TrimSuffix(filepath.Base(testProject), filepath.Ext(testProject))
+
+	if contents, err := os.ReadFile(testProject); err == nil {
+		if declared := declaredAssemblyName(string(contents)); declared != "" {
+			name = declared
+		}
+	}
+
+	return name
+}
+
+// publishedTestHostPath is the single-file executable publishTestHost produces: the test project's
+// assembly name (testAssemblyFileName), under the deterministic publish directory, with the HOST
+// platform's executable suffix — the run always happens on the machine that published.
+func publishedTestHostPath(outputPath, testProject string) string {
+	name := testAssemblyFileName(testProject)
 
 	if runtime.GOOS == "windows" {
 		name += ".exe"
@@ -8136,6 +8646,11 @@ type testComparison struct {
 	// darwin ships one build under osx-x64 and osx-arm64. Absent on windows and linux, which ship amd64
 	// alone, and on every darwin row with no such file, which leaves those records byte-identical.
 	TargetArchExcluded []string `json:"targetArchExcluded,omitempty"`
+
+	// OracleVetOff lists, as "<analyzer>: <file>:<line>:<col>: <message>", what go test's vet reported for a package
+	// whose oracle ran with -vet=off (-test-oracle-vet-off, oracleVetFindings). Absent on every other row, which
+	// leaves those records byte-identical.
+	OracleVetOff []string `json:"oracleVetOff,omitempty"`
 
 	// Withdrawn is the same honesty for the DOWNWARD disclosure dual (matchTerminalStatuses'
 	// withdrawal rule): the Go-side verdict rows underneath a signature-matched disclosed root,
@@ -8315,7 +8830,6 @@ const platformSkipClass = "platform-skip"
 // (coordinator ruling, mailbox 82ec6654c).
 const cgoConfigurationClass = "cgo-configuration"
 
-
 // deferredClass and structuralClass are the TWO labels every allocation-count disclosure resolves
 // into (coordinator ruling 2026-09-05, owner-ratified the same day, mailbox bd08f67c6 / 7c2d7ee44 /
 // 6087c58c7). They exist because `alloc-profile` had come to carry two different claims under one
@@ -8324,17 +8838,17 @@ const cgoConfigurationClass = "cgo-configuration"
 // behavioural property, so such an assertion is never disclosed as CLR-STRUCTURAL merely because it
 // fails today, but it MAY be deferred against a named plan to reach it.
 //
-//   deferred   -- the CLR CAN meet the assertion in principle; the entry names the retirement plan
-//                 that will. One plan may cover MANY entries by MECHANISM FAMILY (a box minted per
-//                 address-take, an element take, an out-parameter, an intermediate buffer in a
-//                 string conversion), so the requirement is met by family rather than by a bespoke
-//                 design per entry. It is a COMMITMENT, not an excuse: the owner's strengthening
-//                 makes the plan a hard requirement, and a plan whose design record is retired
-//                 without a replacement fails the row at its next sweep exactly as a regression
-//                 would.
-//   structural -- the entry carries a PROOF, stated in its reason, that no managed implementation
-//                 can meet the assertion, with the object Go keeps off the heap NAMED. Expected to
-//                 be rare, and each one is a claim the next reader may falsify.
+//	deferred   -- the CLR CAN meet the assertion in principle; the entry names the retirement plan
+//	              that will. One plan may cover MANY entries by MECHANISM FAMILY (a box minted per
+//	              address-take, an element take, an out-parameter, an intermediate buffer in a
+//	              string conversion), so the requirement is met by family rather than by a bespoke
+//	              design per entry. It is a COMMITMENT, not an excuse: the owner's strengthening
+//	              makes the plan a hard requirement, and a plan whose design record is retired
+//	              without a replacement fails the row at its next sweep exactly as a regression
+//	              would.
+//	structural -- the entry carries a PROOF, stated in its reason, that no managed implementation
+//	              can meet the assertion, with the object Go keeps off the heap NAMED. Expected to
+//	              be rare, and each one is a claim the next reader may falsify.
 //
 // The bare `alloc-profile` label is LEGACY and retires per row as rows re-sweep; it is still
 // accepted here so a row that has not re-swept keeps comparing, and its entries re-classify at
@@ -8417,6 +8931,16 @@ func classAdmitsFailShape(class string) bool {
 // it as one would make it a second way to disclose a failure -- the laundering the ruling forbids.
 const hostFatalClass = "host-fatal"
 
+// hostIdentityClass names a divergence that follows from a property of the HOST the test reads
+// (its name, its frames, its profiler's delivery), not from the converted code. It is the one class
+// that may carry a GoSkipSignature (testDisclosure.GoSkipSignature), the ruling's named home for a
+// Go-side host-data skip.
+const hostIdentityClass = "host-identity"
+
+// goSkipSignatureFloor is the shortest GoSkipSignature the loader accepts: the pin must be a
+// distinctive line of Go's own skip text, never a fragment like "skip" that any skip contains.
+const goSkipSignatureFloor = 16
+
 // hostFatalSkipExpression builds the ONE regexp handed verbatim to both sides. Anchored per name
 // so `TestFoo` cannot withdraw `TestFooBar`, and sorted so the string is stable run to run (a
 // reader comparing two logs should see the same expression, not a map-iteration reshuffle).
@@ -8455,6 +8979,10 @@ func corpusImportPathOf(root, packageDir string) string {
 
 	return filepath.ToSlash(relative)
 }
+
+// proofPagePlatformPattern reads a proof page's platform from the totals line the page writer
+// emits (validationProofPages.go, proofTotalsFormat + " — Go %s, `%s`, converted package").
+var proofPagePlatformPattern = regexp.MustCompile("(?m)^\\*\\*\\d+ matched · \\d+ disclosed\\*\\* — Go [^,]+, `([a-z0-9]+)/[a-z0-9]+`, converted package")
 
 // hostFatalMintViolations enforces the class's mint rule (coordinator ruling, 2026-09-02): a
 // host-fatal entry must NOT name a test that any committed proof page records as a MATCHING
@@ -8514,6 +9042,10 @@ func corpusImportPathOf(root, packageDir string) string {
 // row'") has EXPIRED: runtime/debug is banked on both axes now, so the answer is no longer always
 // that. The qualifier is a schema change and belongs in its own cut; making the vacuity visible is
 // what surfaces whether it is needed and how often, which is why it comes first.
+// That qualifier now exists as testDisclosure.Platforms, and since 2026-11-14 the rule honours it: a
+// page is evidence only about an entry that applies to the page's own platform, read from the page's
+// totals line. An entry scoped away from it is reported unchecked, never refused or cleared by it.
+// First member: internal/synctest's darwin-only TestWaitGroupManyBubbles (the macOS thread cap).
 // The second return names what the rule could NOT decide, and it exists because until 2026-09-06
 // all three of the early returns below produced a bare nil: "I checked and found no agreement" and
 // "I could not check" were the same value, and only one of the three carried a comment saying which
@@ -8566,7 +9098,17 @@ func hostFatalMintViolations(outputPath string, disclosures map[string]testDiscl
 		return nil, unchecked
 	}
 
-	page := filepath.Join(dir, validationProofDotID(importPath)+".md")
+	return hostFatalMintAgainstPage(filepath.Join(dir, validationProofDotID(importPath)+".md"), importPath, dir,
+		"the pages are the Windows record and a unix-only test is absent from them by construction", names, fatal, disclosures)
+}
+
+// hostFatalMintAgainstPage is the mint rule's judgement once the disclosing package's evidence page is known: page is
+// that package's committed proof page (which may not exist), importPath names the package in the messages, and dir is
+// where its pages are kept. hostFatalMintViolations reaches it for a standard-library package and
+// hostFatalMintViolationsFor for a module row; the rule itself is one.
+//
+// absentReason completes the line for a name the page does not carry: why that is not evidence either way.
+func hostFatalMintAgainstPage(page, importPath, dir, absentReason string, names []string, fatal map[string]bool, disclosures map[string]testDisclosure) (violations []string, unchecked []string) {
 	data, err := os.ReadFile(page)
 	if err != nil {
 		// No page for THIS package is not a violation -- an unbanked row, a fresh clone and a staging
@@ -8582,6 +9124,17 @@ func hostFatalMintViolations(outputPath string, disclosures map[string]testDiscl
 		return nil, unchecked
 	}
 
+	// The page's own platform, from the totals line the page writer emits (validationProofPages.go):
+	// "**N matched · M disclosed** — Go <version>, `<goos>/<goarch>`, converted package". A page is
+	// one platform's record, so it is evidence only about an entry that applies to that platform. An
+	// entry scoped away from the page's platform (testDisclosure.Platforms) withdraws nothing there,
+	// so the page cannot refuse it, and it cannot clear it either: the entry is reported unchecked,
+	// naming both platforms. A page whose platform cannot be read keeps the refusal (fail safe).
+	pageGOOS := ""
+	if m := proofPagePlatformPattern.FindSubmatch(data); m != nil {
+		pageGOOS = string(m[1])
+	}
+
 	row := regexp.MustCompile("^\\|\\s*`([^`]+)`\\s*\\|([^|]*)\\|([^|]*)\\|")
 	seen := map[string]bool{}
 	for _, line := range strings.Split(string(data), "\n") {
@@ -8592,6 +9145,12 @@ func hostFatalMintViolations(outputPath string, disclosures map[string]testDiscl
 		// The name reached the evidence base: whatever the verdict pair says, the rule has
 		// something to decide on and this entry is no longer unexamined.
 		seen[m[1]] = true
+		if scope := disclosures[m[1]].Platforms; pageGOOS != "" && len(scope) > 0 && !scope.includes(pageGOOS) {
+			unchecked = append(unchecked, fmt.Sprintf(
+				"%s: scoped to %s, and %s is the %s record, so it neither refuses nor clears the entry",
+				m[1], strings.Join(scope, ", "), filepath.Base(page), pageGOOS))
+			continue
+		}
 		if strings.TrimSpace(m[2]) == strings.TrimSpace(m[3]) {
 			violations = append(violations, fmt.Sprintf(
 				"%s is disclosed %s, but %s records it as a MATCHING verdict (%s/%s): excluding it "+
@@ -8602,14 +9161,87 @@ func hostFatalMintViolations(outputPath string, disclosures map[string]testDiscl
 	for _, name := range names {
 		if !seen[name] {
 			unchecked = append(unchecked, fmt.Sprintf(
-				"%s: not named by %s's own proof page, so its exclusion was NOT cleared against any "+
-					"platform -- the pages are the Windows record and a unix-only test is absent from "+
-					"them by construction", name, importPath))
+				"%s: not named by %s's own proof page (%s), so its exclusion was NOT cleared against any "+
+					"platform -- %s", name, importPath, filepath.Base(page), absentReason))
 		}
 	}
 	sort.Strings(violations)
 	sort.Strings(unchecked)
 	return violations, unchecked
+}
+
+// hostFatalMintViolationsFor is the mint rule for the package a -tests run compares: hostFatalMintViolations for a
+// standard-library package, and for a MODULE row (options.mainModulePath set) the same rule against the module's
+// committed proof page (GAP 2, 874493f734). A module row's banked record is the page copied into the go2cs
+// checkout the run converts against: docs/validation/modules/<module>@<version>/<package path in the module>.md, the
+// module's root package as index.md. Before this, a module output, never under <root>/core, reported every host-fatal
+// entry UNCHECKED and no module page was read.
+//
+// The checkout is the parent of -go2cspath, and the version is the one -module-disclosures resolves
+// (moduleDisclosureVersion: the module-cache directory's, or -module-version's for a copy). Under a CLAIMED version
+// the rule reads that claimed version's page; the claim itself is marked on the row (moduleVersionClaimed). Without
+// either, the rule can key no page, and every entry is reported unchecked with that reason.
+func hostFatalMintViolationsFor(outputPath, inputPath string, disclosures map[string]testDisclosure, options Options) ([]string, []string) {
+	if options.mainModulePath == "" {
+		return hostFatalMintViolations(outputPath, disclosures)
+	}
+
+	fatal := map[string]bool{}
+	var names []string
+
+	for name, d := range disclosures {
+		if d.Class == hostFatalClass {
+			fatal[name] = true
+			names = append(names, name)
+		}
+	}
+
+	if len(names) == 0 {
+		return nil, nil
+	}
+
+	sort.Strings(names)
+
+	uncheckedAll := func(reason string) ([]string, []string) {
+		var unchecked []string
+
+		for _, name := range names {
+			unchecked = append(unchecked, name+": "+reason)
+		}
+
+		return nil, unchecked
+	}
+
+	if options.go2csPath == "" {
+		return uncheckedAll("no go2cs checkout (-go2cspath) to read the module's committed proof page from")
+	}
+
+	_, version, err := moduleDisclosureVersion(options.testModuleDisclosures, options.mainModulePath, options.mainModuleDir, options.testModuleVersion)
+
+	if err != nil {
+		return uncheckedAll(fmt.Sprintf("no module version to key the committed proof page by (%v)", err))
+	}
+
+	rel, err := filepath.Rel(options.mainModuleDir, inputPath)
+
+	if err != nil || rel == ".." || strings.HasPrefix(rel, ".."+string(filepath.Separator)) {
+		return uncheckedAll(fmt.Sprintf("%s is not inside module %s at %s", inputPath, options.mainModulePath, options.mainModuleDir))
+	}
+
+	pageName := "index"
+	importPath := options.mainModulePath
+
+	if rel != "." {
+		pageName = filepath.ToSlash(rel)
+		importPath += "/" + pageName
+	}
+
+	dir := filepath.Join(filepath.Dir(filepath.Clean(options.go2csPath)), "docs", validationDocsDirName, "modules",
+		filepath.FromSlash(options.mainModulePath)+"@"+version)
+
+	return hostFatalMintAgainstPage(filepath.Join(dir, filepath.FromSlash(pageName)+".md"), importPath, dir,
+		"the page is the record of the one platform it names, and a test that platform does not build is absent from it",
+		names, fatal, disclosures)
 }
 
 // hostFatalNames lists the excluded tests for the DISCLOSED column, sorted. They appear in
@@ -8690,6 +9322,20 @@ func orphanedDisclosures(disclosures map[string]testDisclosure, goResults, csRes
 
 	for name, disclosure := range disclosures {
 		if csResults[name] != "pass" {
+			continue
+		}
+
+		// A converted-side pass is a GoSkipSignature entry's LIVE shape, so where the Go side skipped
+		// the entry is doing its job (or is a mismatch the matcher already names), not stale. Where Go
+		// passes too it is idle here and reported like any other.
+		if disclosure.GoSkipSignature != "" && goResults[name] == "skip" {
+			continue
+		}
+
+		// A SkipEitherSide entry pins a host that sometimes skips on either side, so pass/pass is its
+		// healthy reading, not a sign it is stale; reported on most runs, the line would teach readers to
+		// ignore the report. Its retirement is read at a rebank instead (the entry's history says when).
+		if disclosure.SkipEitherSide && goResults[name] == "pass" {
 			continue
 		}
 
@@ -8808,6 +9454,34 @@ type testDisclosure struct {
 	// while the converted side could not is a real divergence, and pinning it is exactly what
 	// this field must never launder. Empty for every disclosure that is not host-conditional.
 	HostConditionalSignature string `json:"hostConditionalSignature,omitempty"`
+
+	// GoSkipSignature unlocks the one shape pinned on the GO side: Go=skip / C#=pass, admitted only
+	// when Go's OWN skip output for the test contains it (ruling R1 of
+	// docs/phase4/DESIGN-comparator-arms.md, inside PLAN-rebank-1-26-10-3 §4: a Go skip on a
+	// host-DATA predicate the converted side legitimately does not share).
+	//
+	// 2026-11-14: the member this field was first written for, internal/trace's TestTraceCPUProfile,
+	// was read as Go's profiler starving while the converted side's sampler did not. That premise is
+	// false: both sides build and run the same native Go program (testTraceProg), so either side can
+	// skip, and that test carries SkipEitherSide below.
+	//
+	// The loader's guards are the safety argument (see goSkipSignatureRefusal): host-identity only,
+	// never beside HostConditional (the two tolerate opposite halves and together would admit
+	// Go=fail), and a distinctive pin of at least goSkipSignatureFloor characters. Go=fail / C#=pass
+	// stays a strict mismatch whatever the entry says. The C# Signature may be empty on such an entry,
+	// and only there: in this shape the converted side passes and prints nothing to pin, so its pin is
+	// the pass itself, and any C# fail or skip is a mismatch. Empty for every other disclosure.
+	GoSkipSignature string `json:"goSkipSignature,omitempty"`
+
+	// SkipEitherSide extends a GoSkipSignature entry to the mirror shape, Go=pass / C#=skip, pinned on
+	// the CONVERTED side's skip output carrying the same Go text. It is for a test whose verdict is
+	// decided by a native Go subprocess that BOTH sides build and run, so the skip is the host's on
+	// either side and the converted code is not in the path: internal/trace's TestTraceCPUProfile
+	// subtests, where the native cpu-profile testprog sometimes records no sample while tracing on
+	// macOS. The pin is Go's own t.Skip text, which the converted test prints unchanged. Any other skip
+	// text, a fail, or a skip on both sides stays what it was. Refused without a GoSkipSignature.
+	// pass/pass is such an entry's healthy reading, so orphanedDisclosures does not report it.
+	SkipEitherSide bool `json:"skipEitherSide,omitempty"`
 
 	// Want, Reading and Plan carry the DEFERRED class's contract (see deferredClass below). They
 	// are what makes a deferred entry a commitment rather than an excuse, and the loader refuses a
@@ -9057,9 +9731,13 @@ func (d testDisclosure) reasonLabel() string {
 // signatureMatches reports whether the C# side's terminal output carries what the entry pins: a plain
 // entry's signature anywhere in the log, exactly as before; a two-half entry's EVERY signature, each in
 // a record of its own when the host's record list is present, and in the whole log otherwise.
+//
+// An EMPTY signature matches nothing. The loader admits one only on a host-fatal entry (no verdict on
+// either side) and beside a GoSkipSignature, whose one shape has the converted side passing; there a
+// substring test would match every failure and disclose any C# fail as pinned.
 func signatureMatches(name string, disclosure testDisclosure, csOutput string, csRecords map[string]testRecords) bool {
 	if len(disclosure.Halves) == 0 {
-		return strings.Contains(csOutput, disclosure.Signature)
+		return disclosure.Signature != "" && strings.Contains(csOutput, disclosure.Signature)
 	}
 
 	if records, ok := csRecords[name]; ok && records.Present {
@@ -9130,7 +9808,6 @@ func signatureMismatchDetail(name, verb string, disclosure testDisclosure, csOut
 	return fmt.Sprintf("%s carries every half of the disclosed %s entry, but they cannot each be matched in a record of their own: %s",
 		verb, disclosure.classLabel(), disclosure.signatureLabel())
 }
-
 
 // leadingInteger reads the integer a disclosure's `want` leads with ("0 allocations" -> 0), which is
 // what a floor is compared against. Deliberately strict: it does not hunt for a number anywhere in
@@ -9210,12 +9887,20 @@ func readTestDisclosureManifest(outputPath string) (map[string]testDisclosure, [
 
 	disclosures := make(map[string]testDisclosure, len(manifest.Disclosures))
 	for _, disclosure := range manifest.Disclosures {
+		// The Go-side skip pin's guards come first, so a two-half entry carrying one is refused by
+		// them rather than read past.
+		if err := goSkipSignatureRefusal(disclosure); err != nil {
+			return nil, nil, err
+		}
+
 		// The signature requirement is CLASS-AWARE, and hostFatalClass is the one exemption: its
 		// test is withdrawn from both command lines and produces no verdict on either side, so
 		// there is no captured output for a signature to pin. Requiring one would mean inventing a
 		// string nothing can ever match -- worse than useless, because it would read as a pin.
 		// Every other class keeps the requirement: the signature IS the integrity guard that stops
-		// a disclosure absorbing a regression beyond the documented divergence.
+		// a disclosure absorbing a regression beyond the documented divergence. An entry carrying a
+		// GoSkipSignature may leave it empty too: its one shape has the converted side passing, which
+		// prints nothing to pin, and an empty signature matches nothing (signatureMatches).
 		if len(disclosure.Halves) > 0 {
 			if err := validateDisclosureHalves(disclosure); err != nil {
 				return nil, nil, err
@@ -9224,8 +9909,8 @@ func readTestDisclosureManifest(outputPath string) (map[string]testDisclosure, [
 			if disclosure.Name == "" || disclosure.Class == "" || disclosure.Reason == "" {
 				return nil, nil, fmt.Errorf("disclosure entries require name, class, and reason: %+v", disclosure)
 			}
-			if disclosure.Signature == "" && disclosure.Class != hostFatalClass {
-				return nil, nil, fmt.Errorf("disclosure entries require a signature except for %s: %+v", hostFatalClass, disclosure)
+			if disclosure.Signature == "" && disclosure.Class != hostFatalClass && disclosure.GoSkipSignature == "" {
+				return nil, nil, fmt.Errorf("disclosure entries require a signature except for %s or beside a goSkipSignature: %+v", hostFatalClass, disclosure)
 			}
 		}
 
@@ -9289,6 +9974,35 @@ func readTestDisclosureManifest(outputPath string) (map[string]testDisclosure, [
 	}
 
 	return disclosures, manifest.Notes, nil
+}
+
+// goSkipSignatureRefusal holds a GoSkipSignature to its guards (testDisclosure.GoSkipSignature), and
+// is nil for an entry that carries none. A two-half entry has no top-level class, so it is refused by
+// the first guard.
+func goSkipSignatureRefusal(disclosure testDisclosure) error {
+	if disclosure.GoSkipSignature == "" {
+		if disclosure.SkipEitherSide {
+			return fmt.Errorf("disclosure %s sets skipEitherSide without a goSkipSignature; the mirror shape is pinned on the same Go skip text", disclosure.Name)
+		}
+
+		return nil
+	}
+
+	if disclosure.Class != hostIdentityClass {
+		return fmt.Errorf("disclosure %s carries a goSkipSignature on class %q; only %s may pin a Go-side skip", disclosure.Name, disclosure.Class, hostIdentityClass)
+	}
+
+	// The two tolerate opposite halves: hostConditional the Go side failing, goSkipSignature the Go
+	// side skipping. Together they would admit a Go failure beside a converted pass.
+	if disclosure.HostConditional != "" {
+		return fmt.Errorf("disclosure %s carries a goSkipSignature beside hostConditional; the two tolerate opposite halves and together would admit Go=fail", disclosure.Name)
+	}
+
+	if length := len(strings.TrimSpace(disclosure.GoSkipSignature)); length < goSkipSignatureFloor {
+		return fmt.Errorf("disclosure %s has a goSkipSignature of %d character(s); it must be a distinctive line of Go's own skip text, at least %d", disclosure.Name, length, goSkipSignatureFloor)
+	}
+
+	return nil
 }
 
 // validateDisclosureRetirement holds one reason's class-bound fields to the rules every disclosure
@@ -9357,6 +10071,14 @@ func validateDisclosureRetirement(label, class, want, reading, plan string, floo
 func validateDisclosurePlatforms(label string, platforms goosScope) error {
 	seenPlatforms := map[string]bool{}
 	for _, platform := range platforms {
+		// A disclosure scope is GOOS-only: every caller measures it against the run's GOOS, and an
+		// `os/arch` entry (the form the hand-own registry also admits) would be measured against a
+		// bare GOOS, which goosScope.includes refuses.
+		if strings.Contains(platform, "/") {
+			return fmt.Errorf("disclosure %s names platform %q: a disclosure scope names a GOOS (one of %s), never an os/arch target",
+				label, platform, strings.Join(disclosurePlatformTargets, ", "))
+		}
+
 		if !disclosurePlatformTargets.includes(platform) {
 			return fmt.Errorf("disclosure %s names platform %q, which is not one of %s: a scope naming a target this corpus does not build could never be in scope on any run, so it would disable the entry's absorption silently and forever",
 				label, platform, strings.Join(disclosurePlatformTargets, ", "))
@@ -9931,10 +10653,10 @@ func recordPinFailure(name string, disclosure testDisclosure, csRecords map[stri
 // record-count pin is out of play, so each disclosure admits by its signature alone. It is the
 // entry point of callers that carry no terminal records.
 func matchTerminalStatuses(names []string, goResults, csResults map[string]string, disclosures map[string]testDisclosure, csOutputs map[string]string) (mismatches, skipped, disclosed, withdrawn []string) {
-	return matchTerminalStatusesWithRecords(names, goResults, csResults, disclosures, csOutputs, nil)
+	return matchTerminalStatusesWithRecords(names, goResults, csResults, disclosures, csOutputs, nil, nil)
 }
 
-func matchTerminalStatusesWithRecords(names []string, goResults, csResults map[string]string, disclosures map[string]testDisclosure, csOutputs map[string]string, csRecords map[string]testRecords) (mismatches, skipped, disclosed, withdrawn []string) {
+func matchTerminalStatusesWithRecords(names []string, goResults, csResults map[string]string, disclosures map[string]testDisclosure, csOutputs map[string]string, csRecords map[string]testRecords, goOutputs map[string]string) (mismatches, skipped, disclosed, withdrawn []string) {
 	// Deepest names classify FIRST: a subtest failure rolls up to its ancestors in BOTH
 	// runtimes, so an ancestor whose Go=pass/C#=fail divergence is PURELY the aggregation of
 	// disclosed descendants — no failure output of its own, no own disclosure entry, at least
@@ -10039,6 +10761,37 @@ func matchTerminalStatusesWithRecords(names []string, goResults, csResults map[s
 			if goOK && !csOK && underDisclosureRoot(name, disclosureRoots) {
 				withdrawn = append(withdrawn, name)
 				continue
+			}
+
+			// The Go-side HOST-DATA SKIP (testDisclosure.GoSkipSignature): Go=skip / C#=pass, pinned on
+			// Go's OWN skip output, the one shape that reads the Go side's text. Only skip/pass reaches
+			// it: Go=fail / C#=pass is never admitted, and a C# side that fails or skips has moved. It
+			// roots no withdrawal, so a C#-only row under the skipped test still compares strictly.
+			//
+			// With SkipEitherSide the mirror shape, Go=pass / C#=skip, is admitted the same way, pinned on
+			// the converted side's skip output: both sides run one native subprocess, so the skip may
+			// land on either. Go=pass / C#=fail is never admitted.
+			if disclosure, ok := disclosures[name]; ok && disclosure.GoSkipSignature != "" && goOK && csOK {
+				skipSide, skipOutput := "", ""
+
+				if goStatus == "skip" && csStatus == "pass" {
+					skipSide, skipOutput = "Go", goOutputs[name]
+				} else if disclosure.SkipEitherSide && goStatus == "pass" && csStatus == "skip" {
+					skipSide, skipOutput = "C#", csOutputs[name]
+				}
+
+				if skipSide != "" {
+					if strings.Contains(skipOutput, disclosure.GoSkipSignature) {
+						disclosed = append(disclosed, name)
+						disclosedNames.Add(name)
+						continue
+					}
+
+					mismatches = append(mismatches, fmt.Sprintf("%s: Go=%q C#=%q (%s's skip output does not carry the disclosed goSkipSignature %q)",
+						name, goStatus, csStatus, skipSide, disclosure.GoSkipSignature))
+					mismatchNames.Add(name)
+					continue
+				}
 			}
 
 			// The THIRD accepted shape: a SOURCE-DEFINED PLATFORM SKIP. Go's own test source
@@ -10431,7 +11184,7 @@ func filterMatchedNothing(testFilter, status string, matched bool, goCount, csCo
 // body so the arguments can be asserted directly: what the oracle selects is a property of this
 // list alone, and a defect in it reads downstream as a divergence in the corpus rather than as a
 // mismatch between the two command lines.
-func oracleTestArgs(options Options, hostFatalSkip string) []string {
+func oracleTestArgs(options Options, packagePath, hostFatalSkip string) []string {
 	args := []string{"test", "-json", "-count=1", "-timeout", options.testTimeout.String()}
 	if options.testFilter != "" {
 		args = append(args, "-run", options.testFilter)
@@ -10457,7 +11210,11 @@ func oracleTestArgs(options Options, hostFatalSkip string) []string {
 	// loaderBuildFlags() and not a second rendering: one definition, so the oracle's flavour cannot
 	// drift from the conversion's. It returns nil for an untagged run, which leaves a tag-neutral
 	// conversion's command line byte-for-byte what it was.
-	args = append(args, options.loaderBuildFlags()...)
+	//
+	// One tag is the exception: math_big_pure_go is dropped on every row except math/big's own,
+	// because it selects no file outside math/big and it breaks the link of any package that pulls
+	// math/big's arithmetic by linkname. oracleBuildFlags holds the rule and its measurement.
+	args = append(args, oracleBuildFlags(options, packagePath)...)
 	// Handed VERBATIM to both sides, exactly as -test-filter is: the SAME string on the two command
 	// lines, verifiable by eye in the log, rather than two expressions someone would have to prove
 	// equivalent. Go's -skip and the host's --skip compile it identically (same `/` split, same
@@ -10465,9 +11222,174 @@ func oracleTestArgs(options Options, hostFatalSkip string) []string {
 	if hostFatalSkip != "" {
 		args = append(args, "-skip", hostFatalSkip)
 	}
+
+	// -test-oracle-vet-off: Go's own vet verdict, not its behaviour, is what stops this package's `go test`, and the
+	// findings are disclosed (oracleVetFindings). Never set otherwise, so every other command line is unchanged.
+	if options.testOracleVetOff {
+		args = append(args, "-vet=off")
+	}
 	args = append(args, ".")
 
 	return args
+}
+
+// mathBigPureGoTag is the corpus tag that selects math/big's pure-Go arithmetic (arith_decl_pure.go)
+// over its assembly (arith_decl.go + arith_$GOARCH.s). See defaultStdLibBuildTags.
+const mathBigPureGoTag = "math_big_pure_go"
+
+// goTestVetAnalyzers is the vet subset `go test` runs before a test binary: "atomic, bool, buildtags, directive,
+// errorsas, ifaceassert, nilfunc, printf, stringintconv, and tests" (`go help test`, go1.26.11).
+var goTestVetAnalyzers = []string{"atomic", "bool", "buildtags", "directive", "errorsas", "ifaceassert", "nilfunc", "printf", "stringintconv", "tests"}
+
+// oracleVetFindings runs go test's vet subset over the package at dir, where and as the oracle runs it (the same
+// environment and build flags), and returns each finding as "<analyzer>: <file>:<line>:<col>: <message>", sorted,
+// the file named relative to dir. `go vet -json` names the analyzer, which go test's own report does not. None means
+// go test's vet passes the package.
+func oracleVetFindings(dir string, options Options, packagePath string) ([]string, error) {
+	args := []string{"vet", "-json"}
+
+	for _, analyzer := range goTestVetAnalyzers {
+		args = append(args, "-"+analyzer)
+	}
+
+	args = append(args, oracleBuildFlags(options, packagePath)...)
+	args = append(args, ".")
+	output, runErr := runCommandWithTimeout(testChildTimeout(options), dir, oracleOptions(options), "go", args...)
+
+	type diagnostic struct {
+		Posn    string `json:"posn"`
+		Message string `json:"message"`
+	}
+
+	var findings []string
+	decoder := json.NewDecoder(strings.NewReader(jsonObjectsOnly(output)))
+
+	// go vet names each file with its symlinks resolved, so a dir spelled through a symlink trims nothing: on macOS
+	// /var is /private/var, and a module-cache release tested from its copy under TMPDIR (/var/folders/...) put a
+	// /private/var/folders/... host path into the proof page and MODULE.md (a darwin go-test, 172ea25705). The dir is
+	// resolved once, as moduleCacheRel resolves a cache path, and the textual spelling is still tried first.
+	resolvedDir, resolveErr := filepath.EvalSymlinks(dir)
+
+	if resolveErr != nil {
+		resolvedDir = dir
+	}
+
+	for {
+		var report map[string]map[string]json.RawMessage
+
+		if err := decoder.Decode(&report); err != nil {
+			if errors.Is(err, io.EOF) {
+				break
+			}
+
+			return nil, fmt.Errorf("reading go vet -json for %s: %w\n%s", packagePath, err, output)
+		}
+
+		for _, analyzers := range report {
+			for analyzer, raw := range analyzers {
+				var diagnostics []diagnostic
+
+				// An analyzer that failed to run reports {"error": ...} instead of a list: that is a vet failure
+				// this option does not cover.
+				if err := json.Unmarshal(raw, &diagnostics); err != nil {
+					return nil, fmt.Errorf("go vet's %s analyzer did not run for %s: %s", analyzer, packagePath, raw)
+				}
+
+				for _, d := range diagnostics {
+					posn := d.Posn
+
+					if rel, err := filepath.Rel(dir, posn); err == nil && !strings.HasPrefix(rel, "..") {
+						posn = filepath.ToSlash(rel)
+					} else if rel, err := filepath.Rel(resolvedDir, posn); err == nil && !strings.HasPrefix(rel, "..") {
+						posn = filepath.ToSlash(rel)
+					}
+
+					findings = append(findings, analyzer+": "+posn+": "+d.Message)
+				}
+			}
+		}
+	}
+
+	if len(findings) == 0 && runErr != nil {
+		return nil, fmt.Errorf("go vet failed for %s and reported no finding: %w\n%s", packagePath, runErr, output)
+	}
+
+	sort.Strings(findings)
+
+	return findings, nil
+}
+
+// jsonObjectsOnly drops the lines `go vet -json` writes around its JSON (a "# <package>" header per package).
+func jsonObjectsOnly(output string) string {
+	var kept []string
+
+	for _, line := range strings.Split(output, "\n") {
+		if !strings.HasPrefix(line, "#") {
+			kept = append(kept, line)
+		}
+	}
+
+	return strings.Join(kept, "\n")
+}
+
+// oracleBuildFlags is loaderBuildFlags for the `go test` oracle of the package at packagePath: the
+// conversion's own tags, less math_big_pure_go on every row except math/big's own.
+//
+// THE ORACLE BUILDS WHAT PLAIN GO BUILDS. math_big_pure_go selects files in math/big and nowhere
+// else in the standard library (census of Go 1.26.11's src: arith_decl.go, arith_decl_pure.go, the
+// arith_$GOARCH files and two of math/big's own test files). Both choices compute the same Words, and
+// math/big's tests check the assembly against the pure-Go `_g` bodies. So for any package other than
+// math/big the tag changes no file in the package under test or in its tests, and the conversion keeps
+// it because assembly cannot be converted. The oracle drops it because the tag also removes the five
+// `//go:linkname` pushes in arith_decl.go (addVV, subVV, shlVU, mulAddVWW, addMulVVW). A package that
+// pulls one of them, github.com/remyoudompheng/bigfft and so every module reaching it, then fails to
+// LINK under `go test`: "invalid reference to math/big.subVV". Its row compares nothing.
+//
+// math/big's own row keeps the tag on both sides: there it changes the test set
+// (arith_amd64_test.go is `//go:build !math_big_pure_go`). The external test variant's path
+// (`math/big_test`) is the same row. An UNKNOWN package path keeps the tag too, because nothing says the
+// row is not math/big's, and oracleBuildTags returns a note saying so, which the compare prints: that
+// row, if it reaches bigfft, fails to link again, and the note is how a reader finds out why.
+func oracleBuildFlags(options Options, packagePath string) []string {
+	options.buildTags, _ = oracleBuildTags(options, packagePath)
+
+	return options.loaderBuildFlags()
+}
+
+// oracleBuildTags is the oracle's tag list for the package at packagePath (see oracleBuildFlags), and a
+// note when the path is unknown and the tag is kept for that reason alone. The caller's slice is never
+// modified.
+func oracleBuildTags(options Options, packagePath string) ([]string, string) {
+	if !slices.Contains(options.buildTags, mathBigPureGoTag) {
+		return options.buildTags, ""
+	}
+
+	switch strings.TrimSuffix(packagePath, "_test") {
+	case "":
+		return options.buildTags, "oracle: the package under test is unknown (its test manifest has no packageImportPath), " +
+			"so the oracle keeps " + mathBigPureGoTag + "; a package that pulls math/big by linkname will not link"
+	case "math/big":
+		return options.buildTags, ""
+	}
+
+	return slices.DeleteFunc(slices.Clone(options.buildTags), func(tag string) bool {
+		return tag == mathBigPureGoTag
+	}), ""
+}
+
+// oracleBuildTagsRecord is the comparison record's oracleBuildTags: the oracle's tags when they differ
+// from the conversion's, nil otherwise, so a record whose oracle ran with the conversion's own tags is
+// unchanged (the same rule as oracleGoarch). An empty set is a non-nil empty slice, so it marshals as `[]`.
+func oracleBuildTagsRecord(options Options, packagePath string) *[]string {
+	tags, _ := oracleBuildTags(options, packagePath)
+
+	if slices.Equal(tags, options.buildTags) {
+		return nil
+	}
+
+	recorded := append([]string{}, tags...)
+
+	return &recorded
 }
 
 // oracleBuildFailure names why the Go side of a comparison did not BUILD: the first line the build
@@ -10490,7 +11412,7 @@ func oracleBuildFailure(goOutput string) string {
 	return ""
 }
 
-func compareGoAndConvertedTests(inputPath, outputPath, testProject string, options Options) error {
+func compareGoAndConvertedTests(inputPath, outputPath, testProject, packagePath string, options Options) error {
 	// -test-timeout is the PACKAGE deadline, handed to BOTH sides so they agree: `go test -timeout`
 	// and the converted host's own `--timeout`. Without it each side silently used its OWN 10-minute
 	// default — `go test`'s and TestHost's — so no value of the flag could let a slow suite finish:
@@ -10513,12 +11435,15 @@ func compareGoAndConvertedTests(inputPath, outputPath, testProject string, optio
 	// manifest by the wrong platform without any message saying so.
 	// A third-party module row's manifest may live in the committed -module-disclosures tree instead of
 	// the output directory (moduleDisclosureRoot.go); the output directory's own manifest still wins.
-	manifestDir, manifestNote := resolveDisclosureManifestDir(outputPath, options.testModuleDisclosures, options.mainModulePath, options.mainModuleDir, inputPath)
+	manifestDir, manifestNote, manifestErr := resolveDisclosureManifestDir(outputPath, options.testModuleDisclosures, options.mainModulePath, options.mainModuleDir, options.testModuleVersion, inputPath)
+	if manifestErr != nil {
+		return manifestErr
+	}
 	if manifestNote != "" {
 		fmt.Println(manifestNote)
 	}
 	disclosures, outOfScopeDisclosures, disclosureNotes, disclosureErr := loadTestDisclosures(manifestDir, goosOfTarget(options.targetPlatform))
-	mintViolations, mintUnchecked := hostFatalMintViolations(outputPath, disclosures)
+	mintViolations, mintUnchecked := hostFatalMintViolationsFor(outputPath, inputPath, disclosures, options)
 	if len(mintViolations) > 0 {
 		// Refused BEFORE either child runs, so a bad entry cannot quietly withdraw a row that some
 		// platform passes. Fatal rather than a warning: the whole point of the class is that it
@@ -10539,8 +11464,32 @@ func compareGoAndConvertedTests(inputPath, outputPath, testProject string, optio
 	archExcluded := targetArchExcludedTests(inputPath, options)
 	hostFatalSkip := withdrawnSkipExpression(disclosures, targetArchExcludedNames(archExcluded))
 
-	goArgs := oracleTestArgs(options, hostFatalSkip)
-	goOutput, goErr := runCommandWithTimeout(testChildTimeout(options), inputPath, oracleOptions(options), "go", goArgs...)
+	if _, note := oracleBuildTags(options, packagePath); note != "" {
+		fmt.Fprintln(os.Stderr, "WARNING: "+note)
+	}
+
+	// -test-oracle-vet-off: what go test's vet reports is read first, by analyzer, and the option is refused for a
+	// package it does not stop: the oracle drops vet only where Go's own run fails at it (decided 2026-11-22, 3f94b4818a).
+	var vetFindings []string
+
+	if options.testOracleVetOff {
+		findings, err := oracleVetFindings(inputPath, options, packagePath)
+
+		if err != nil {
+			return err
+		}
+
+		if len(findings) == 0 {
+			return fmt.Errorf("-test-oracle-vet-off: go test's vet checks pass for %s, so its go test runs with them; "+
+				"the option is only for a package whose own go test fails at vet", packagePath)
+		}
+
+		fmt.Printf("The oracle runs without vet (-test-oracle-vet-off), which reports for %s:\n  %s\n", packagePath, strings.Join(findings, "\n  "))
+		vetFindings = findings
+	}
+
+	goArgs := oracleTestArgs(options, packagePath, hostFatalSkip)
+	goOutput, goErr := runCommandWithTimeoutEnv(testChildTimeout(options), inputPath, oracleOptions(options), cgoOracleEnv(options), "go", goArgs...)
 
 	// Captured immediately after the real oracle run, same directory, same options — see
 	// oracleGoVersion's own doc comment for why this is not `go env GOROOT`.
@@ -10575,6 +11524,9 @@ func compareGoAndConvertedTests(inputPath, outputPath, testProject string, optio
 	csResults := terminalTestResults(csOutput)
 	csOutputs := terminalTestOutputs(csOutput)
 	csRecords := terminalTestRecords(csOutput)
+	// Go's own per-test output is read for ONE purpose: the GoSkipSignature pin, which a Go-side skip
+	// is admitted on (testDisclosure.GoSkipSignature). No other shape reads it.
+	goOutputs := goSideTestOutputs(goOutput)
 	var manifest testManifest
 	var censusGaps []string
 	var runtimeDeclared []string
@@ -10620,12 +11572,15 @@ func compareGoAndConvertedTests(inputPath, outputPath, testProject string, optio
 	}
 	environment := testEnvironmentFromOptions(options)
 	environment.OracleGoVersion = oracleVersion
+	environment.ModuleVersionClaimed = moduleVersionClaimed(options)
 	environment.Terminal = terminal
+	environment.OracleBuildTags = oracleBuildTagsRecord(options, packagePath)
 	result := testComparison{
 		Package: comparisonRecordPackage(manifest, inputPath), Status: status, Go: goResults, CSharp: csResults,
 		Matched: true, Skipped: []string{}, Disclosed: []string{}, Excluded: excludedDeclarations(manifest), Errors: []string{},
 		Gated: gated, Withdrawn: []string{}, RuntimeDeclared: runtimeDeclared, Environment: environment,
 		TargetArchExcluded: targetArchExcludedRecord(archExcluded),
+		OracleVetOff:       vetFindings,
 	}
 	if len(archExcluded) > 0 {
 		fmt.Printf("Withdrew %d test(s) from both sides, their files not built for every architecture %s ships:\n  %s\n",
@@ -10656,7 +11611,7 @@ func compareGoAndConvertedTests(inputPath, outputPath, testProject string, optio
 		result.Errors = append(result.Errors, "census: go test reported tests the manifest does not declare: "+strings.Join(censusGaps, ", "))
 	}
 
-	mismatches, skipped, disclosed, withdrawn := matchTerminalStatusesWithRecords(names, goResults, csResults, disclosures, csOutputs, csRecords)
+	mismatches, skipped, disclosed, withdrawn := matchTerminalStatusesWithRecords(names, goResults, csResults, disclosures, csOutputs, csRecords, goOutputs)
 	mismatches = labelAbandonedTests(mismatches, terminalAbandonedTests(csOutput), options.testDeadline)
 	if len(mismatches) > 0 {
 		result.Matched = false
@@ -10939,6 +11894,25 @@ func terminalTestOutputs(output string) map[string]string {
 		switch event.Action {
 		case "pass", "fail", "skip", "timeout", "infrastructure-error":
 			result[event.Test] = event.Output
+		}
+	}
+	return result
+}
+
+// goSideTestOutputs gathers go test -json's per-test text. Unlike the converted host, go test puts
+// nothing on a terminal event: a test's log lines, its t.Skip text included, arrive as separate
+// "output" events before it, so terminalTestOutputs reads an empty string for every Go test. This
+// joins each test's output events, which is where a GoSkipSignature's pin is found.
+func goSideTestOutputs(output string) map[string]string {
+	result := make(map[string]string)
+	for _, line := range testStreamLines(output) {
+		var event normalizedTestEvent
+		if json.Unmarshal([]byte(line), &event) != nil || event.Test == "" {
+			continue
+		}
+		switch event.Action {
+		case "output", "pass", "fail", "skip", "timeout", "infrastructure-error":
+			result[event.Test] += event.Output
 		}
 	}
 	return result

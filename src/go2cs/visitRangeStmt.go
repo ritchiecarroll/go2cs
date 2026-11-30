@@ -171,6 +171,13 @@ func (v *Visitor) rangeVarNeedsMutableCopy(expr ast.Expr, body *ast.BlockStmt) b
 }
 
 func (v *Visitor) visitRangeStmt(rangeStmt *ast.RangeStmt, target LabeledStmtContext) {
+	// A range-over-func loop that stays on a coroutine for a standing reason says which one (rangeFuncLowering.go).
+	if reason := rangeFuncKeptReason(rangeStmt); reason != "" {
+		v.outputBuilder.WriteString(v.newline)
+		v.outputBuilder.WriteString(v.indent(v.indentLevel))
+		v.outputBuilder.WriteString("// range over func on a coroutine: " + reason)
+	}
+
 	v.outputBuilder.WriteString(v.newline)
 
 	// Everything the range EXPRESSION emits must land after this newline and before the `foreach`
@@ -189,7 +196,22 @@ func (v *Visitor) visitRangeStmt(rangeStmt *ast.RangeStmt, target LabeledStmtCon
 	savedHoist := v.hoistedDecls
 	hoistBuf := &strings.Builder{}
 	v.hoistedDecls = hoistBuf
-	rangeExpr := v.convExpr(rangeStmt.X, nil)
+	// A pointer-to-array conversion over an unsafe.Pointer, ranged for its values, ranges the view door's window of
+	// the whole array, a slice (arrayPointerElementDoor.go).
+	rangeExpr, rangeWindowElem, isRangeWindow := v.arrayPointerRangeWindow(rangeStmt)
+
+	// A field view ranged for its values ranges its own window (nativeFieldArrayView.go).
+	if !isRangeWindow {
+		rangeExpr, rangeWindowElem, isRangeWindow = v.nativeFieldArrayViewRangeWindow(rangeStmt)
+	}
+
+	if !isRangeWindow {
+		// Go reads the range operand after the calls in it (operandOrder.go).
+		endOperandOrder := v.beginOperandOrder(nil, false, rangeStmt.X)
+		rangeExpr = v.convExpr(rangeStmt.X, nil)
+		endOperandOrder()
+	}
+
 	v.hoistedDecls = savedHoist
 
 	if hoistBuf.Len() > 0 {
@@ -205,6 +227,10 @@ func (v *Visitor) visitRangeStmt(rangeStmt *ast.RangeStmt, target LabeledStmtCon
 	// as a C# comment. Applied again after the pointer unwrap (the pointee may itself alias).
 	rangeType := types.Unalias(v.getExprType(rangeStmt.X))
 
+	if isRangeWindow {
+		rangeType = types.NewSlice(rangeWindowElem)
+	}
+
 	// Ranging THROUGH a pointer shares the pointee — Go copies nothing there — so the array-value
 	// snapshot below must not fire for it. Recorded here because the unwrap immediately makes
 	// `isArray` true for a `*[N]T` operand, and ptrDeref cannot stand in for the test (it is cleared
@@ -214,8 +240,9 @@ func (v *Visitor) visitRangeStmt(rangeStmt *ast.RangeStmt, target LabeledStmtCon
 	// A NAMED pointer type (`type Features *flagSet`) ranges through its wrapper's Value the same way.
 	if ptrType, ok := rangeType.Underlying().(*types.Pointer); ok {
 		rangedThroughPointer = true
+		// A named pointer type itself named Value declares the member as NamedWrapperValue (pointerWrapperMember).
+		ptrDeref = "." + v.pointerWrapperMember(rangeType, "Value")
 		rangeType = types.Unalias(ptrType.Elem())
-		ptrDeref = ".Value"
 
 		// A deref-aliased pointer RECEIVER is the named wrapper itself, not a box, so this `.Value` is the
 		// wrapper's underlying-value property, which a type named Value spells NamedWrapperValue.
@@ -347,6 +374,26 @@ func (v *Visitor) visitRangeStmt(rangeStmt *ast.RangeStmt, target LabeledStmtCon
 
 	if rangeStmt.Value != nil {
 		valExpr = v.convExpr(rangeStmt.Value, nil)
+	}
+
+	// A range ASSIGNMENT into a pointer parameter repoints it (`for _, n = range n.kids`), so it
+	// writes the box and re-aliases the value var, as visitAssignStmt does for `n = …`.
+	var rangeReAliases []string
+
+	if rangeStmt.Tok == token.ASSIGN {
+		var reAlias string
+
+		if rangeStmt.Key != nil {
+			if keyExpr, reAlias = v.rangeAssignPointerTarget(rangeStmt.Key, keyExpr); reAlias != "" {
+				rangeReAliases = append(rangeReAliases, reAlias)
+			}
+		}
+
+		if rangeStmt.Value != nil {
+			if valExpr, reAlias = v.rangeAssignPointerTarget(rangeStmt.Value, valExpr); reAlias != "" {
+				rangeReAliases = append(rangeReAliases, reAlias)
+			}
+		}
 	}
 
 	if valExpr == "" && !(isChan || isInt || yieldFunc == 0 || yieldFunc == 1) {
@@ -832,18 +879,20 @@ func (v *Visitor) visitRangeStmt(rangeStmt *ast.RangeStmt, target LabeledStmtCon
 		switch {
 		case isArrayPointee && rangedThroughPointer && derefdValue:
 			v.writeOutput("foreach (%s%s in range(%d))", decl, iterExpr, arrayType.Len())
+		case isArrayPointee && v.isInlineArrayExpr(rangeStmt.X) && !v.exprHasCallOrReceive(rangeStmt.X):
+			// An inline array (a go.arrays member, inlineArrayEmission.go) ranges its constant length: golib's len
+			// cannot see the family, and Go does not evaluate this operand.
+			v.writeOutput("foreach (%s%s in range(%d))", decl, iterExpr, arrayType.Len())
+		case isArrayPointee && !rangedThroughPointer && v.arrayPointerConversionIsUnevaluated(rangeStmt.X):
+			// `for i := range *(*A)(p)`: the type's length, and no memory (arrayPointerElementDoor.go).
+			v.writeOutput("foreach (%s%s in range(%d))", decl, iterExpr, arrayType.Len())
+		case isArrayPointee && !rangedThroughPointer && v.nativeFieldArrayViewDerefIsUnevaluated(rangeStmt.X):
+			// `for i := range *p`, p a field view: the same (nativeFieldArrayView.go).
+			v.writeOutput("foreach (%s%s in range(%d))", decl, iterExpr, arrayType.Len())
 		case isArrayPointee && rangedThroughPointer && ptrDeref != "":
 			v.writeOutput("foreach (%s%s in range(%s, %d))", decl, iterExpr, rangeExpr, arrayType.Len())
 		default:
-			// A package that declares its own `len` method shadows golib's using-static builtin (see Phase 7a in
-			// convCallExpr.go), so the length is qualified there, as every other `len(x)` in that package is.
-			lenName := "len"
-
-			if packageBuiltinShadows["len"] {
-				lenName = "builtin.len"
-			}
-
-			v.writeOutput("foreach (%s%s in range(%s(%s)))", decl, iterExpr, lenName, rangeExpr)
+			v.writeOutput("foreach (%s%s in range(%s(%s)))", decl, iterExpr, v.golibCall("len"), rangeExpr)
 		}
 	} else {
 		// Handle slice, array, and map types
@@ -867,7 +916,7 @@ func (v *Visitor) visitRangeStmt(rangeStmt *ast.RangeStmt, target LabeledStmtCon
 					keyType = v.getCSharpTypeName(v.getExprType(rangeStmt.Key)) + " "
 				}
 
-				innerPrefix += fmt.Sprintf("%s%s%s = %s%s;", v.newline, v.indent(v.indentLevel+1), keyExpr, tempKeyExpr, keyCloneSuffix)
+				innerPrefix += v.rangeAssignVar(rangeStmt.Key, keyExpr, tempKeyExpr, keyCloneSuffix)
 			}
 
 			if valExpr == "_" {
@@ -879,7 +928,7 @@ func (v *Visitor) visitRangeStmt(rangeStmt *ast.RangeStmt, target LabeledStmtCon
 					valType = v.getCSharpTypeName(v.getExprType(rangeStmt.Value)) + " "
 				}
 
-				innerPrefix += fmt.Sprintf("%s%s%s = %s%s;", v.newline, v.indent(v.indentLevel+1), valExpr, tempValExpr, valCloneSuffix)
+				innerPrefix += v.rangeAssignVar(rangeStmt.Value, valExpr, tempValExpr, valCloneSuffix)
 			}
 
 			v.writeOutput("foreach (%s(%s%s, %s%s) in %s)", varInit, keyType, tempKeyExpr, valType, tempValExpr, pairExpr)
@@ -1049,6 +1098,17 @@ func (v *Visitor) visitRangeStmt(rangeStmt *ast.RangeStmt, target LabeledStmtCon
 	// Range variables are per-iteration natively (foreach), so no copy-backs — but the entry
 	// keeps an unlabeled `continue` in the body bound to the innermost loop's copy-backs (an
 	// enclosing transformed for loop's must not leak through; see forClausePerIterVars).
+	// The re-alias follows the assignments the arm above wrote into the body's prefix.
+	if len(rangeReAliases) > 0 {
+		reAliasLine := v.newline + v.indent(v.indentLevel+1) + strings.Join(rangeReAliases, " ")
+
+		if strings.HasSuffix(context.innerPrefix, v.newline) {
+			context.innerPrefix = strings.TrimSuffix(context.innerPrefix, v.newline) + reAliasLine + v.newline
+		} else {
+			context.innerPrefix += reAliasLine
+		}
+	}
+
 	v.loopCopyBackStack = append(v.loopCopyBackStack, nil)
 	v.continueTargetStack = append(v.continueTargetStack, continueTarget)
 	v.visitBlockStmt(rangeStmt.Body, context)
@@ -1098,4 +1158,60 @@ func isYieldFunc(t types.Type) int {
 	}
 
 	return -1
+}
+
+// rangeAssignVar is one per-iteration store of a `for k, v = range x` loop (the range ASSIGNS existing variables) into
+// the variable `rendered` from the iteration temporary. A variable that owns array storage takes the element IN PLACE
+// (valueAssignMethod; DESIGN-array-reassign-in-place.md §8 C5), so a slice or a pointer taken from it before the loop
+// sees each element, as in Go; any other variable is stored, with the clone suffix the caller computed.
+func (v *Visitor) rangeAssignVar(goExpr ast.Expr, rendered, temp, cloneSuffix string) string {
+	if method := valueAssignMethod(v.info.TypeOf(goExpr)); method != "" {
+		return fmt.Sprintf("%s%s%s.%s(%s);", v.newline, v.indent(v.indentLevel+1), valueAssignTarget(goExpr, v.info.TypeOf(goExpr), rendered), method, temp)
+	}
+
+	return fmt.Sprintf("%s%s%s = %s%s;", v.newline, v.indent(v.indentLevel+1), rendered, temp, cloneSuffix)
+}
+
+// rangeAssignPointerTarget renders a range ASSIGNMENT target that is a deref-aliased pointer
+// parameter or direct-ж receiver as its box (`Ꮡn`), so the iteration repoints the pointer rather
+// than writing a `ж<T>` into the value alias (CS0029). It returns the re-alias statement that keeps
+// the alias current (`n = ref Ꮡn.DerefOrNull();`), or "" where no alias exists to re-alias: inside
+// a func literal, which reads the parameter through its box, and for a parameter a func literal
+// repoints (see closureRepointedPointerParams). Any other target is returned as rendered.
+func (v *Visitor) rangeAssignPointerTarget(expr ast.Expr, rendered string) (string, string) {
+	ident, ok := ast.Unparen(expr).(*ast.Ident)
+
+	if !ok || ident.Name == "_" {
+		return rendered, ""
+	}
+
+	obj := v.info.Uses[ident]
+
+	if obj == nil || v.paramIsRefLoweredObj(obj) {
+		return rendered, ""
+	}
+
+	isBoxedParam := false
+
+	if v.exprIsCurrentDirectBoxReceiver(ident) {
+		isBoxedParam = true
+	} else if v.currentFuncSignature == nil || v.currentFuncSignature.Recv() != obj {
+		if _, isRealPointer := v.paramPointerType(obj.Type()); isRealPointer && v.identIsParameter(ident) {
+			isBoxedParam = true
+		}
+	}
+
+	if !isBoxedParam {
+		return rendered, ""
+	}
+
+	// The box is named exactly as visitFuncDecl declares it, from the Go name; the value alias may
+	// carry a collision rename (`nΔ1`) that the box does not.
+	box := AddressPrefix + obj.Name()
+
+	if (v.lambdaCapture != nil && v.lambdaCapture.conversionInLambda) || v.paramReadsThroughBox(obj) {
+		return box, ""
+	}
+
+	return box, fmt.Sprintf("%s = ref %s.%s;", rendered, box, NilDeferringDerefAccessor)
 }

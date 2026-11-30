@@ -37,7 +37,7 @@ partial struct clientHandshakeStateTLS13 {
     internal bool sentDummyCCS;
     internal ж<cipherSuiteTLS13> suite;
     internal hash.Hash transcript;
-    internal ж<tls13ꓸMasterSecret> masterSecret;
+    internal ж<tls13.MasterSecret> masterSecret;
     internal slice<byte> trafficSecret; // client_application_traffic_secret_0
     internal ж<echClientContext> echContext;
 }
@@ -54,7 +54,7 @@ private static readonly @string tlsUnexpectedServerNameˢᵇ = "tls: unexpected 
 
 // handshake requires hs.c, hs.hello, hs.serverHello, hs.keyShareKeys, and,
 // optionally, hs.session, hs.earlySecret and hs.binderKey to be set.
-internal static error handshake(this ж<clientHandshakeStateTLS13> Ꮡhs) {
+internal static error handshake⁔(/*this*/ ж<clientHandshakeStateTLS13> Ꮡhs) {
     ref var hs = ref Ꮡhs.DerefOrNull();
 
     var c = hs.c;
@@ -86,7 +86,8 @@ internal static error handshake(this ж<clientHandshakeStateTLS13> Ꮡhs) {
     }
 
     if (hs.echContext != nil) {
-        hs.echContext.innerTranscript = hs.suite.hash.New();
+        var evalᴛ1 = hs.suite.hash.New();
+        hs.echContext.innerTranscript = evalᴛ1;
         var err = transcriptMsg(new clientHelloMsgжhandshakeMessage(hs.echContext.innerHello), new hash_HashᴠtranscriptHash(hs.echContext.innerTranscript)); if (err != nil) {
             return err;
         }
@@ -219,7 +220,7 @@ private static readonly @string tlsServerChangedCipherˢᵇ = "tls: server chang
 
 // checkServerHelloOrHRR does validity checks that apply to both ServerHello and
 // HelloRetryRequest messages. It sets hs.suite.
-internal static error checkServerHelloOrHRR(this ref clientHandshakeStateTLS13 hs) {
+internal static error checkServerHelloOrHRR⁔(/*this*/ ref clientHandshakeStateTLS13 hs) {
     var c = hs.c;
 
     if (hs.serverHello.supportedVersion == 0) {
@@ -269,7 +270,7 @@ internal static error checkServerHelloOrHRR(this ref clientHandshakeStateTLS13 h
 
 // sendDummyChangeCipherSpec sends a ChangeCipherSpec record for compatibility
 // with middleboxes that didn't implement TLS correctly. See RFC 8446, Appendix D.4.
-internal static error sendDummyChangeCipherSpec(this ref clientHandshakeStateTLS13 hs) {
+internal static error sendDummyChangeCipherSpec⁔(/*this*/ ref clientHandshakeStateTLS13 hs) {
     if (hs.c.quic != nil) {
         return default;
     }
@@ -299,7 +300,7 @@ private static readonly @string tlsServerSentAnˢ2ᵇ = "tls: server sent an unn
 
 // processHelloRetryRequest handles the HRR in hs.serverHello, modifies and
 // resends hs.hello, and reads the new ServerHello into hs.serverHello.
-internal static error processHelloRetryRequest(this ref clientHandshakeStateTLS13 hs) {
+internal static error processHelloRetryRequest⁔(/*this*/ ref clientHandshakeStateTLS13 hs) {
     var c = hs.c;
 
     // The first ClientHello gets double-hashed into the transcript upon a
@@ -383,7 +384,7 @@ internal static error processHelloRetryRequest(this ref clientHandshakeStateTLS1
                 c.sendAlert(alertIllegalParameter);
                 return errors.New(tlsServerSelectedˢ3);
             }
-            if (slices.ContainsFunc(hs.hello.keyShares, (keyShare ks) => ks.group == curveID)) {
+            if (slices.ContainsFunc(hs.hello.keyShares, [GoFunc("(*clientHandshakeStateTLS13).processHelloRetryRequest.func1")] (keyShare ks) => ks.group == curveID)) {
                 c.sendAlert(alertIllegalParameter);
                 return errors.New(tlsServerSentAnˢ2);
             }
@@ -409,8 +410,8 @@ internal static error processHelloRetryRequest(this ref clientHandshakeStateTLS1
         }
         if (pskSuite.hash == hs.suite.hash) {
             // Update binders and obfuscated_ticket_age.
-            var ticketAge = c.config.time().Sub(time_package.Unix((int64)hs.session.createdAt, 0));
-            hello.pskIdentities[0].obfuscatedTicketAge = (uint32)(ticketAge / time_package.Millisecond) + hs.session.ageAdd;
+            var ticketAge = c.config.time().Sub(time.Unix((int64)hs.session.createdAt, 0));
+            hello.pskIdentities[0].obfuscatedTicketAge = (uint32)(ticketAge / time.Millisecond) + hs.session.ageAdd;
 
             var transcript = hs.suite.hash.New();
             transcript.Write(slice<byte>([typeMessageHash, 0, 0, (uint8)len(chHash)]));
@@ -493,7 +494,7 @@ private static readonly @string tlsServerSelectedAnˢ2ᵇ = "tls: server selecte
 internal static ref readonly @string tlsServerSelectedAnˢ3 => ref tlsServerSelectedAnˢ3ᵇ;
 private static readonly @string tlsServerSelectedAnˢ3ᵇ = "tls: server selected an invalid PSK and cipher suite pair"u8;
 
-internal static error processServerHello(this ж<clientHandshakeStateTLS13> Ꮡhs) {
+internal static error processServerHello⁔(/*this*/ ж<clientHandshakeStateTLS13> Ꮡhs) {
     ref var hs = ref Ꮡhs.DerefOrNull();
 
     var c = hs.c;
@@ -517,7 +518,7 @@ internal static error processServerHello(this ж<clientHandshakeStateTLS13> Ꮡh
         c.sendAlert(alertIllegalParameter);
         return errors.New(tlsServerDidNotSendAKeyˢ);
     }
-    if (!slices.ContainsFunc(hs.hello.keyShares, (keyShare ks) => ks.group == Ꮡhs.Value.serverHello.serverShare.group)) {
+    if (!slices.ContainsFunc(hs.hello.keyShares, [GoFunc("(*clientHandshakeStateTLS13).processServerHello.func1")] (keyShare ks) => ks.group == Ꮡhs.Value.serverHello.serverShare.group)) {
         c.sendAlert(alertIllegalParameter);
         return errors.New(tlsServerSelectedˢ3);
     }
@@ -556,7 +557,7 @@ internal static error processServerHello(this ж<clientHandshakeStateTLS13> Ꮡh
 internal static ref readonly @string tlsInvalidServerKeyShareˢ => ref tlsInvalidServerKeyShareˢᵇ;
 private static readonly @string tlsInvalidServerKeyShareˢᵇ = "tls: invalid server key share"u8;
 
-internal static error establishHandshakeKeys(this ref clientHandshakeStateTLS13 hs) {
+internal static error establishHandshakeKeys⁔(/*this*/ ref clientHandshakeStateTLS13 hs) {
     var c = hs.c;
 
     var (ke, err) = keyExchangeForCurveID(hs.serverHello.serverShare.group);
@@ -623,7 +624,7 @@ private static readonly @string tlsServerAccepted0Rttˢ2ᵇ = "tls: server accep
 internal static ref readonly @string tlsServerSentEncryptedˢ => ref tlsServerSentEncryptedˢᵇ;
 private static readonly @string tlsServerSentEncryptedˢᵇ = "tls: server sent encrypted client hello retry configs after accepting encrypted client hello"u8;
 
-internal static error readServerParameters(this ref clientHandshakeStateTLS13 hs) {
+internal static error readServerParameters⁔(/*this*/ ref clientHandshakeStateTLS13 hs) {
     var c = hs.c;
 
     var (msg, err) = c.readHandshake(new hash_HashᴠtranscriptHash(hs.transcript));
@@ -696,7 +697,7 @@ private static readonly @string tlsReceivedEmptyˢᵇ = "tls: received empty cer
 internal static ref readonly @string tlsCertificateUsedWithˢ => ref tlsCertificateUsedWithˢᵇ;
 private static readonly @string tlsCertificateUsedWithˢᵇ = "tls: certificate used with invalid signature algorithm"u8;
 
-internal static error readServerCertificate(this ref clientHandshakeStateTLS13 hs) {
+internal static error readServerCertificate⁔(/*this*/ ref clientHandshakeStateTLS13 hs) {
     var c = hs.c;
 
     // Either a PSK or a certificate is always used, but not both.
@@ -706,7 +707,8 @@ internal static error readServerCertificate(this ref clientHandshakeStateTLS13 h
         // is a resumption. Resumptions currently don't reverify certificates so
         // they don't call verifyServerCertificate. See Issue 31641.
         if (c.config.VerifyConnection != nil) {
-            var errΔ1 = c.config.VerifyConnection(c.connectionStateLocked()); if (errΔ1 != nil) {
+            var evalᴛ1 = c.connectionStateLocked();
+            var errΔ1 = c.config.VerifyConnection(evalᴛ1); if (errΔ1 != nil) {
                 c.sendAlert(alertBadCertificate);
                 return errΔ1;
             }
@@ -793,7 +795,7 @@ internal static error readServerCertificate(this ref clientHandshakeStateTLS13 h
 internal static ref readonly @string tlsInvalidServerFinishedˢ => ref tlsInvalidServerFinishedˢᵇ;
 private static readonly @string tlsInvalidServerFinishedˢᵇ = "tls: invalid server finished hash"u8;
 
-internal static error readServerFinished(this ref clientHandshakeStateTLS13 hs) {
+internal static error readServerFinished⁔(/*this*/ ref clientHandshakeStateTLS13 hs) {
     var c = hs.c;
 
     // finishedMsg is included in the transcript, but not until after we
@@ -844,7 +846,7 @@ internal static error readServerFinished(this ref clientHandshakeStateTLS13 hs) 
     return default;
 }
 
-internal static error sendClientCertificate(this ref clientHandshakeStateTLS13 hs) {
+internal static error sendClientCertificate⁔(/*this*/ ref clientHandshakeStateTLS13 hs) {
     var c = hs.c;
 
     if (hs.certReq == nil) {
@@ -919,7 +921,7 @@ internal static error sendClientCertificate(this ref clientHandshakeStateTLS13 h
     return default;
 }
 
-internal static error sendClientFinished(this ref clientHandshakeStateTLS13 hs) {
+internal static error sendClientFinished⁔(/*this*/ ref clientHandshakeStateTLS13 hs) {
     var c = hs.c;
 
     var finished = Ꮡ(new finishedMsg(
@@ -955,7 +957,7 @@ private static readonly @string tlsInvalidEarlyDataForˢᵇ = "tls: invalid earl
 internal static ref readonly @string resumptionˢ => ref resumptionˢᵇ;
 private static readonly @string resumptionˢᵇ = "resumption"u8;
 
-internal static error handleNewSessionTicket(this ж<Conn> Ꮡc, ж<newSessionTicketMsgTLS13> Ꮡmsg) {
+internal static error handleNewSessionTicket⁔(/*this*/ ж<Conn> Ꮡc, ж<newSessionTicketMsgTLS13> Ꮡmsg) {
     ref var c = ref Ꮡc.DerefOrNull();
     ref var msg = ref Ꮡmsg.DerefOrNull();
 
@@ -972,7 +974,7 @@ internal static error handleNewSessionTicket(this ж<Conn> Ꮡc, ж<newSessionTi
     if (msg.lifetime == 0) {
         return default;
     }
-    var lifetime = ((time.Duration)(int64)msg.lifetime) * time_package.ΔSecond;
+    var lifetime = ((time.Duration)(int64)msg.lifetime) * time.Second;
     if (lifetime > maxSessionTicketLifetime) {
         Ꮡc.sendAlert(alertIllegalParameter);
         return errors.New(tlsReceivedASessionˢ);
@@ -994,8 +996,9 @@ internal static error handleNewSessionTicket(this ж<Conn> Ꮡc, ж<newSessionTi
         return Ꮡc.sendAlert(alertInternalError);
     }
 
+    var evalᴛ1 = cipherSuite.hash.Size();
     var psk = tls13.ExpandLabel<hash.Hash>(() => cipherSuite.hash.New(), c.resumptionSecret, resumptionˢ,
-        msg.nonce, cipherSuite.hash.Size());
+        msg.nonce, evalᴛ1);
 
     var session = c.sessionState();
     session.secret = psk;

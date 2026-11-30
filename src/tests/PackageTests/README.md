@@ -31,6 +31,34 @@ validation-pack block already uses for the same population — `rewriteOfCorePac
 output-location test no fixture satisfies — but changing that gate risks silently un-publishing a
 real roster row's proof page, so it is a ruling for the roster owner rather than a fixture-side fix.
 
+# `TwinTestHost`: the test host runs a test's twin under M:N
+
+`TwinTestHost` is `ConvertedTestHarness`'s sibling for the M:N twin path (docs/phase4/DESIGN-mn-test-twin.md). It is
+a separate module because its test host is built WITH TWINS (`GoTwinsFor` names the production and the test project)
+and run with `GO2CS_MN=1`, which `ConvertedTestHarness` must never be. `test-twin-test-host.ps1` converts it with
+`go2cs -tests`, builds the twinned host, runs it once per test and reads the scheduler's `READING` line
+(`GO2CS_MN_READING=1`). With no twin path the scheduler never starts and prints no `READING` line, which the script
+reports as zero parks.
+
+```text
+pwsh src/tests/PackageTests/TwinTestHost/test-twin-test-host.ps1 [-Go2cs <converter>]
+```
+
+Fourteen arms:
+- A parking test runs as its twin (parks > 0), and stays plain with `GO2CS_MN` unset.
+- A test with no twin runs plain.
+- `t.Fatal` inside the twin fails the test, not the host. `t.Fatal` from a goroutine the test started is still refused.
+- A `t.Parallel` test runs as its twin.
+- At `GOMAXPROCS=1` a serial twin waiting behind a `t.Parallel` gate is sensed (`sensed >= 1`). With
+  `GO2CS_MN_SENSE=0` the same reads `sensed=0`. The serial test is in `zserial_test.go` because it must sort after
+  `twin_test.go`: tests run in file-name order.
+- A panic, a `runtime.Goexit` and a `t.Skip` inside the twin each give the plain path's verdict, and each is run plain
+  too, as its control.
+
+Four of the tests fail on purpose, under `go test` too. `convert` and `build` publish no proof page, so a run leaves
+only the gitignored artifacts. The script does not remove the C# emitted for a Go file that no longer exists: after
+renaming or deleting a fixture file, `git clean -fdX` this directory first, or the stale `.cs` builds beside the new.
+
 # `ConsumerUsings`: the consumer usings gate
 
 `ConsumerUsings` is the consumer fixture for the global usings go.lib's `buildTransitive/go.lib.targets`
@@ -50,6 +78,72 @@ pwsh src/tests/PackageTests/ConsumerUsings/test-consumer-usings.ps1 -Version <go
 Against a go.lib published before the usings existed, `-TargetsFile src/core/golib/buildTransitive/go.lib.targets`
 imports the working-tree file explicitly. That is how the gate was read red-first, against the published
 1.24.13.3: without the file the first arm FAILS with CS0246 and CS0103; with it, both arms PASS.
+
+# `RollForward`: a program built against the packages runs on a newer major .NET
+
+`RollForward` is the consumer fixture for go.lib's roll-forward default in `buildTransitive/go.lib.rollforward.targets`
+(imported by `go.lib.targets`, and by the output root of a `go2cs -recurse` conversion in local-reference mode): an
+executable that references the packages gets `RollForward=Major`, so on a machine with only a newer .NET (no 10.0
+runtime) the program still starts, while a machine that has .NET 10 keeps running it on .NET 10.
+`test-roll-forward.ps1` restores it from ONE feed into a fresh package cache and reads the `runtimeconfig.json` each
+arm writes:
+
+- GREEN: an executable gets `"rollForward": "Major"`;
+- WINEXE: so does a Windows GUI executable;
+- TEST PROJECT: so does a test project shaped like a converted test host (`IsTestProject`, `OutputType` Exe);
+- USER WINS: a `RollForward` the project sets (LatestPatch, assigned in the project body from the fixture-only
+  `FixtureRollForward`) is kept. A `-p:RollForward` would be a global property, which no imported file can override,
+  so it could not test the clause;
+- TEMPLATE: with a `runtimeconfig.template.json` that sets `rollForward`, the template's value is the only key written;
+- LIBRARY: with `-p:OutputType=Library` the property stays unset;
+- CONTROL: a project-set `Disable` is written as such, proving the arm can fail;
+- LOCAL REFS: a program that references golib's PROJECT, under an output root whose `Directory.Build.targets` carries
+  the converter's own import line, gets `Major` and runs; LOCAL REFS, NO IMPORT is the same program without the line,
+  which writes no `rollForward` and, under `-DotnetRoot`, fails to start.
+
+With `-DotnetRoot <root>`, a dotnet root with no 10.0 runtime, the GREEN build is also RUN there and must start on a
+newer major, and the CONTROL build must fail to start with the missing-framework error. With `-TargetsFile`, a
+PUBLISHED arm builds from the package as published, without the working-tree file, and a PUBLISH arm publishes
+self-contained with and without it and expects the same warnings.
+
+```text
+pwsh src/tests/PackageTests/RollForward/test-roll-forward.ps1 -Version <go.lib version> [-Source <feed dir or URL>] [-TargetsFile <go.lib.targets>] [-DotnetRoot <dotnet root without 10.0>]
+```
+
+Read red-first against the published 1.26.11.1 with an isolated .NET 11.0.100 SDK as `-DotnetRoot`: the PUBLISHED
+arm writes no `rollForward` and fails to start, and with the working-tree file every arm PASSES and GREEN runs on
+runtime 11. Each clause of the property's condition was removed on a copy of the file, and each turned exactly its own
+arm red: the empty-value clause USER WINS and CONTROL (the two project-set values), the template checks TEMPLATE (the
+SDK then writes `rollForward` twice), `WinExe` WINEXE, and the `OutputType` clause LIBRARY.
+
+# `LocalRefsPlatform`: a local-reference conversion builds its own platform, from a clean tree
+
+`test-local-refs-platform.ps1` converts a small module with plain `go2cs -recurse` against a runtime root extracted
+from git (tracked files only, so no `bin`/`obj` can hide a skipped restore) and runs three arms:
+
+- DEFAULT: `dotnet build` and `dotnet run` with no flags build the program and print what `go run` prints. The output
+  root's props default `GoTargetOS`/`GoTargetArch` to the platform the tree was converted for, and its targets hand the
+  same two values to NuGet's restore walk, which ignores the `ProjectReference` metadata the build honors. It also
+  checks the output root's `.artifacts/gen` holds one directory per converted project, so a misspelt guard on that
+  redirection fails here (read red with the guard's token property misspelt);
+- OVERRIDE: `-p:GoTargetArch=riscv64` beats the default and reaches the referenced runtime, whose layout check refuses
+  `<host GOOS>/riscv64` by name;
+- IN-PLACE: `deploy-core.ps1 -Target` stages the same root, and plain `go2cs -recurse -go2cspath <deploy root>`, with no
+  output root, converts into the deploy root itself. The conversion keeps deploy-core's `Directory.Build.props` and
+  writes only its targets, so the platform default is the one deploy-core recorded; `dotnet build` and `dotnet run`
+  with no flags build the program and print what `go run` prints.
+
+```text
+pwsh src/tests/PackageTests/LocalRefsPlatform/test-local-refs-platform.ps1 [-Converter <go2cs>] [-Repository <clone>]
+```
+
+Read red-first on linux-x64: with the restore half removed from the converter, DEFAULT stops on `NETSDK1004` for a
+project the runtime references only on linux (release-smoke 45729437375 read the same on both linux legs), and
+OVERRIDE still passes; with it, both arms PASS. IN-PLACE read red-first on linux-x64 with the converter at 582c50e1dd:
+`CS2021` for `deploy/core/internal/godebugs/gen/`, because the targets' generator-output path read two properties only
+the converter's own props defines; with the guard all three arms PASS. With no flags, IN-PLACE read red at
+148d7a8f68, whose deploy-core recorded no platform (the linux build compiled the windows runtime); green once
+deploy-core records it.
 
 # `BreakFloor`: a package built below the go.* break floor fails the build
 
@@ -229,7 +323,7 @@ TIMEOUT on this arm is the same defect in its other shape;
 way, gating only with `-GateWalkthrough` and MEASURED without it; the `release-smoke` stage passes it on every
 leg; (E) `PublishSymbols` above, the guard and its AOT control against the same feed, MEASURED and never gating
 until it has read green on two trains; (F) `PackageSymbols` above (its AOT arm excepted: that is the `aot-smoke` stage), the
-packages' own symbol files, MEASURED and never gating on the same terms, its frame lines carried into the verdict. It exits 0 when the gating arms pass. The `release-smoke` stage of
+packages' own symbol files, MEASURED and never gating on the same terms, its frame lines carried into the verdict. (L) reads the `go.lib` arm B restored and requires `NOTICE` at its root, equal to `src/core/golib/NOTICE`; it gates for a folder feed and for a published version above 1.26.11.1, and is MEASURED against a published version at or below it. It exits 0 when the gating arms pass. The `release-smoke` stage of
 `.github/workflows/os-matrix.yml` packs the feed on Windows and runs this on all four shipped RIDs.
 `-Feed https://api.nuget.org/v3/index.json -Version <go.* version>` runs the same arms against a published
 release instead (a URL feed requires `-Version`; nuget.org is then the one source); the stage's `published_version`

@@ -8,7 +8,7 @@ partial struct Key {
 
 public static ж<Key> NewKey(@string name) { return Ꮡ(new Key(name: name)); }
 
-public static @string Name(this ref Key k) { return k.name; }
+internal static @string Name⁔(/*this*/ ref Key k) { return k.name; }
 
 partial struct Count /*num:nint*/;
 

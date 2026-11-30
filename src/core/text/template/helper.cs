@@ -11,7 +11,7 @@ using path = path_package;
 using filepath = go.path.filepath_package;
 using go.io;
 using go.path;
-using ꓸꓸꓸstring = Span<@string>;
+using ꓸꓸꓸstring = variadic<@string>;
 
 partial class template_package {
 
@@ -39,7 +39,7 @@ public static ж<Template> Must(ж<Template> t, error err) {
 // For instance, ParseFiles("a/foo", "b/foo") stores "b/foo" as the template
 // named "foo", while "a/foo" is unavailable.
 public static (ж<Template>, error) ParseFiles(params ꓸꓸꓸstring filenamesʗp) {
-    var filenames = filenamesʗp.sslice();
+    var filenames = filenamesʗp;
 
     return parseFiles(nil, readFileOS, filenames.ꓸꓸꓸ);
 }
@@ -55,8 +55,8 @@ public static (ж<Template>, error) ParseFiles(params ꓸꓸꓸstring filenames�
 //
 // When parsing multiple files with the same name in different directories,
 // the last one mentioned will be the one that results.
-public static (ж<Template>, error) ParseFiles(this ж<Template> Ꮡt, params ꓸꓸꓸstring filenamesʗp) {
-    var filenames = filenamesʗp.sslice();
+internal static (ж<Template>, error) ParseFiles⁔(/*this*/ ж<Template> Ꮡt, params ꓸꓸꓸstring filenamesʗp) {
+    var filenames = filenamesʗp;
     ref var t = ref Ꮡt.DerefOrNull();
 
     t.init();
@@ -123,7 +123,7 @@ public static (ж<Template>, error) ParseGlob(@string pattern) {
 //
 // When parsing multiple files with the same name in different directories,
 // the last one mentioned will be the one that results.
-public static (ж<Template>, error) ParseGlob(this ж<Template> Ꮡt, @string pattern) {
+internal static (ж<Template>, error) ParseGlob⁔(/*this*/ ж<Template> Ꮡt, @string pattern) {
     ref var t = ref Ꮡt.DerefOrNull();
 
     t.init();
@@ -156,7 +156,7 @@ public static (ж<Template>, error) ParseFS(fs.FS fsys, params ꓸꓸꓸstring p
 // instead of the host operating system's file system.
 // It accepts a list of glob patterns (see [path.Match]).
 // (Note that most file names serve as glob patterns matching only themselves.)
-public static (ж<Template>, error) ParseFS(this ж<Template> Ꮡt, fs.FS fsys, params ꓸꓸꓸstring patternsʗp) {
+internal static (ж<Template>, error) ParseFS⁔(/*this*/ ж<Template> Ꮡt, fs.FS fsys, params ꓸꓸꓸstring patternsʗp) {
     var patterns = patternsʗp.slice();
     ref var t = ref Ꮡt.DerefOrNull();
 
@@ -190,7 +190,7 @@ internal static (@string name, slice<byte> b, error err) readFileOS(@string @fil
 }
 
 internal static Func<@string, (@string, slice<byte>, error)> readFileFS(fs.FS fsys) {
-    return (@string @file) => {
+    return [GoFunc("readFileFS.func1")] (@string @file) => {
         @string name = default;
         slice<byte> b = default;
         error err = default;

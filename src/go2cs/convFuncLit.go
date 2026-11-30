@@ -168,6 +168,37 @@ func (v *Visitor) funcLitReturnArmTypes(funcLit *ast.FuncLit) (armTypes []types.
 	return armTypes, hasSingleReturn, allArmsUntypedNil
 }
 
+// rendersAsTypelessFuncValue reports whether a return-arm element renders as a C# lambda or a method group: a
+// func literal, a method value (`timer.Stop`), a named function used as a value (`time.Now`), or an instantiated
+// generic function used as a value (`id[int]`, `id<nint>`). Neither has a type of its own inside a C# tuple
+// literal, so an arm holding one contributes no natural type and cannot fix the delegate of a literal declared
+// with `var` (CS8917, then CS8130 at each deconstruction). x/time/rate's (*Limiter).WaitN has the shape:
+// `newTimer := func(d) (<-chan time.Time, func() bool, func()) { …; return timer.C, timer.Stop, func() {} }`,
+// passed on as a value. A method expression (`(*T).Len`) is not one: it renders as a cast to its signature's
+// delegate, which is typed.
+func (v *Visitor) rendersAsTypelessFuncValue(expr ast.Expr) bool {
+	switch e := ast.Unparen(expr).(type) {
+	case *ast.FuncLit:
+		return true
+	case *ast.IndexExpr:
+		return v.rendersAsTypelessFuncValue(e.X)
+	case *ast.IndexListExpr:
+		return v.rendersAsTypelessFuncValue(e.X)
+	case *ast.SelectorExpr:
+		if sel, ok := v.info.Selections[e]; ok {
+			return sel.Kind() == types.MethodVal
+		}
+
+		_, isFunc := v.info.Uses[e.Sel].(*types.Func)
+		return isFunc
+	case *ast.Ident:
+		_, isFunc := v.info.Uses[e].(*types.Func)
+		return isFunc
+	}
+
+	return false
+}
+
 // funcLitAllReturnArmsAreUntypedNil reports whether the literal returns a single value and EVERY
 // one of its own return arms is the untyped nil — the shape whose arms all render `default`, so
 // none contributes a natural type and C# cannot infer the delegate (CS8917).
@@ -533,17 +564,15 @@ func (v *Visitor) convFuncLit(funcLit *ast.FuncLit, context LambdaContext) strin
 	savedInFunction := v.inFunction
 	v.inFunction = true
 
-	// The literal's OWN parameters and locals can shadow golib's `heap` intrinsic even when the
-	// enclosing declaration's do not — and a literal in a PACKAGE-LEVEL initializer has no enclosing
-	// declaration at all, so the flag would otherwise carry whatever function was visited last. Rebase
-	// on the package answer in that case, then OR in this literal's own declarations; restored below.
-	savedHeapIntrinsicShadowed := v.heapIntrinsicShadowed
+	// A literal inside a function declaration is covered by that declaration's golibCall scope, which
+	// includes the literal's own parameters and locals. A literal in a PACKAGE-LEVEL initializer has no
+	// enclosing declaration, so the scope would otherwise be whatever function was visited last: it
+	// becomes the literal itself. Restored below.
+	savedGolibCallScope, savedGolibCallScopeNames := v.golibCallScope, v.golibCallScopeNames
 
 	if !savedInFunction {
-		v.heapIntrinsicShadowed = v.packageDeclaresHeapIntrinsicIdent()
+		v.setGolibCallScope(funcLit)
 	}
-
-	v.heapIntrinsicShadowed = v.heapIntrinsicShadowed || v.declaresHeapIntrinsicIdent(funcLit)
 
 	// `inFunction` says the BODY is function scope; it does NOT say there is an enclosing function
 	// DECLARATION. currentFuncName and currentFuncPrefix are owned by visitFuncDecl (allocated
@@ -582,9 +611,11 @@ func (v *Visitor) convFuncLit(funcLit *ast.FuncLit, context LambdaContext) strin
 	// so the depth is held across both and restored after — the same save/restore, and for the same
 	// reason, as the named-result mode above (see visitorState's inGoFrame).
 	savedInGoFrame := v.inGoFrame
+	savedRangeFuncFrameDecls, savedRangeFuncFrameResults := v.rangeFuncFrameDecls, v.rangeFuncFrameResults
 	savedGoFrameNamedExit := v.goFrameNamedExit
 	savedOpenGoFrames := v.openGoFrames
 	v.inGoFrame = useLitFrame
+	v.rangeFuncFrameDecls, v.rangeFuncFrameResults = "", nil
 	v.goFrameNamedExit = false
 
 	if useLitFrame {
@@ -596,8 +627,9 @@ func (v *Visitor) convFuncLit(funcLit *ast.FuncLit, context LambdaContext) strin
 		v.namedReturnNames = savedNamedReturnNames
 		v.currentReturnSignature = savedReturnSignature
 		v.inFunction = savedInFunction
-		v.heapIntrinsicShadowed = savedHeapIntrinsicShadowed
+		v.golibCallScope, v.golibCallScopeNames = savedGolibCallScope, savedGolibCallScopeNames
 		v.inGoFrame = savedInGoFrame
+		v.rangeFuncFrameDecls, v.rangeFuncFrameResults = savedRangeFuncFrameDecls, savedRangeFuncFrameResults
 		v.goFrameNamedExit = savedGoFrameNamedExit
 		v.openGoFrames = savedOpenGoFrames
 		v.currentFuncName = savedFuncName
@@ -664,11 +696,11 @@ func (v *Visitor) convFuncLit(funcLit *ast.FuncLit, context LambdaContext) strin
 		switch {
 		case context.deferredDecls != nil:
 			// go/defer/return thread an explicit builder for their own hoisting.
-			context.deferredDecls.WriteString(strings.TrimRight(decls, " "))
+			context.deferredDecls.WriteString(strings.TrimRight(v.afterOperandHoist(context.deferredDecls, decls), " "))
 		case v.hoistedDecls != nil:
 			// The enclosing statement (assignment RHS, composite-literal element, call argument)
 			// hoists these decls to a valid position before the statement.
-			v.hoistedDecls.WriteString(strings.TrimRight(decls, " "))
+			v.hoistedDecls.WriteString(strings.TrimRight(v.afterOperandHoist(v.hoistedDecls, decls), " "))
 		default:
 			result.WriteString(decls)
 		}
@@ -954,7 +986,14 @@ func (v *Visitor) convFuncLit(funcLit *ast.FuncLit, context LambdaContext) strin
 			declared := v.getSignature(funcLit.Type).Params()
 			named := declared.At(declared.Len() - 1)
 
-			if v.options.preferVarDecl {
+			if v.packForwardOnly[param] {
+				// A pack whose only use is a forward binds the pack itself (see packForwardOnly).
+				if v.options.preferVarDecl {
+					prologue = fmt.Sprintf("%s%svar %s = %s;", v.newline, v.indent(bodyIndent), getSanitizedIdentifier(named.Name()), getVariadicParamName(named))
+				} else {
+					prologue = fmt.Sprintf("%s%svariadic<%s> %s = %s;", v.newline, v.indent(bodyIndent), v.getCSharpTypeName(param.Type().(*types.Slice).Elem()), getSanitizedIdentifier(named.Name()), getVariadicParamName(named))
+				}
+			} else if v.options.preferVarDecl {
 				prologue = fmt.Sprintf("%s%svar %s = %s.%s();", v.newline, v.indent(bodyIndent), getSanitizedIdentifier(named.Name()), getVariadicParamName(named), sliceMethod)
 			} else {
 				prologue = fmt.Sprintf("%s%s%s<%s> %s = %s.%s();", v.newline, v.indent(bodyIndent), sliceType, v.getCSharpTypeName(param.Type().(*types.Slice).Elem()), getSanitizedIdentifier(named.Name()), getVariadicParamName(named), sliceMethod)
@@ -1052,10 +1091,10 @@ func (v *Visitor) convFuncLit(funcLit *ast.FuncLit, context LambdaContext) strin
 		catchReturn := ""
 
 		if litSig != nil && litSig.Results() != nil && litSig.Results().Len() > 0 && !litNamedDefer {
-			catchReturn = "return default;"
+			catchReturn = v.rangeFuncCatchReturn()
 		}
 
-		namedDecls := ""
+		namedDecls := v.rangeFuncFrameDecls
 		exitAndClose := fmt.Sprintf("%s%s}", v.newline, v.indent(v.indentLevel))
 
 		if litNamedDefer {
@@ -1100,7 +1139,7 @@ func (v *Visitor) convFuncLit(funcLit *ast.FuncLit, context LambdaContext) strin
 		// the same helper visitFuncDecl uses, so a local function reads exactly like a declared
 		// one. A collapsed single-return body arrives as an EXPRESSION and takes the
 		// expression-bodied form (which needs its own terminating `;`); a block body does not.
-		result.WriteString(v.litNoInliningPrefix(funcLit) + v.generateResultSignature(litSig) + " " + context.localFuncName + "(" + parameterSignature + ") ")
+		result.WriteString(v.litAttributePrefix(funcLit) + v.generateResultSignature(litSig) + " " + context.localFuncName + "(" + parameterSignature + ") ")
 
 		if strings.HasPrefix(inner, "{") {
 			result.WriteString(inner)
@@ -1127,7 +1166,15 @@ func (v *Visitor) convFuncLit(funcLit *ast.FuncLit, context LambdaContext) strin
 
 		v.funcLitHeapBoxParamNames = nil
 
-		result.WriteString(v.litNoInliningPrefix(funcLit) + iifeParams + " => " + inner)
+		// An attributed lambda takes a parenthesized parameter list, so the one-name form `x => …` gains its
+		// parentheses when the literal carries an attribute list.
+		attributes := v.litAttributePrefix(funcLit)
+
+		if attributes != "" && !strings.HasPrefix(iifeParams, "(") && !context.iifeTyped {
+			iifeParams = "(" + iifeParams + ")"
+		}
+
+		result.WriteString(attributes + iifeParams + " => " + inner)
 	} else {
 		// A literal with a single unsafe.Pointer result can mix return arms of DIFFERENT C#
 		// types — reflect deepEqual's ptrval returns `(uintptr)v.pointer()` on one arm and the
@@ -1383,6 +1430,11 @@ func (v *Visitor) convFuncLit(funcLit *ast.FuncLit, context LambdaContext) strin
 							}
 						}
 
+						if v.rendersAsTypelessFuncValue(res) {
+							fullyTyped = false
+							break
+						}
+
 						if isStringBasicLit(res) {
 							if declared, ok := types.Unalias(results.At(i).Type()).(*types.Basic); ok && declared.Kind() == types.String {
 								fullyTyped = false
@@ -1457,7 +1509,7 @@ func (v *Visitor) convFuncLit(funcLit *ast.FuncLit, context LambdaContext) strin
 			inner = v.markDeferredClosureBody(inner)
 		}
 
-		result.WriteString(v.litNoInliningPrefix(funcLit) + returnTypePrefix + "(" + parameterSignature + ") => " + inner)
+		result.WriteString(v.litAttributePrefix(funcLit) + returnTypePrefix + "(" + parameterSignature + ") => " + inner)
 	}
 
 	return result.String()
@@ -1536,4 +1588,14 @@ func numericLiteralConvertsTo(lit *ast.BasicLit, declared types.Type) bool {
 	}
 
 	return true
+}
+
+// afterOperandHoist drops the leading newline of capture declarations written straight after an operand-order hoist
+// into the same builder, since the hoist already ends its own line (operandOrder.go); otherwise it leaves them as is.
+func (v *Visitor) afterOperandHoist(sink *strings.Builder, decls string) string {
+	if sink == v.operandHoistSink && sink.Len() == v.operandHoistEnd {
+		return strings.TrimPrefix(decls, v.newline)
+	}
+
+	return decls
 }

@@ -550,7 +550,7 @@ has no dot), yielding `public io_package.ReaderFrom ReaderFrom;`. io's own test 
 (`io_test.go`'s `import . "io"`), and its converted test file carries both the field and the
 `using Δio = io_package;` alias.
 <!-- history: this paragraph said the io test suite remained blocked by import . "io" using-alias resolution issues (the
-Δio namespace emitted but never aliased); at 3e3f18925a src/core/io/io_test.cs:19 `using Δio = io_package;` and :26
+Δio namespace emitted but never aliased); at 3e3f18925a src/core/io/io_test.cs:19 `using Δio = io_package;` and :27
 `/*embed*/ public io_package.ReaderFrom ReaderFrom;`, and io is a validated row. -->
 
 ## Select statement lowering (terminating and empty clauses)
@@ -558,7 +558,7 @@ has no dot), yielding `public io_package.ReaderFrom ReaderFrom;`. io's own test 
 A `select` lowers to a C# `switch` over a golib runtime call that commits exactly ONE case and returns its ordinal: the blocking form `switch (select(ᐸꟷ(a, ꓸꓸꓸ), …))` (selectgo — commits a uniformly-random ready case or parks), and the default form `switch (trySelect(…))` (the same poll pass, returning -1 so the C# `default:` label runs when no case is ready). Receive cases keep a `case N when selᴛN.ꟷᐳ(out v):` guard that consumes the committed value; send cases are performed by the runtime commit and get a bare `case N:` label. Every case's operands are hoisted into select-scoped temps (`var selᴛN = …;`) emitted in strict source order and evaluated exactly once at select entry — a receive case's channel operand (used by BOTH the registration and the guard) and a send case's whole registration call, so the registration list names only temps (see [Every case's operands are hoisted](#every-cases-operands-are-hoisted--evaluated-exactly-once-in-source-order-at-select-entry)). The registration calls (`ᐸꟷ(ch, ꓸꓸꓸ)` receive, `ch.ᐸꟷ(v, ꓸꓸꓸ)` send) return `SelectOp` case descriptors and `select(params SelectOp[])` runs a faithful selectgo (see [Real channel runtime](#real-channel-runtime--the-hchanselectgo-port-rendezvous-caplen-single-fire-uniform-random)): it commits exactly ONE ready case — chosen uniformly at random — or parks until one becomes ready. A committed receive's value crosses to the winning case's unchanged guard (`case N when ch.ꟷᐳ(out v):`) through a per-thread pending-frame stack the guard pops (a stack, so a select nested in the guard's target expression cannot destroy the outer commit — see the same section), so the emitted select text needs no part of its own for the hand-off. Two structural completions (io pipe.go's `read`):
 
 * **An EMPTY clause body still needs its jump.** C# requires every switch section to end in a jump statement (CS8070 on a final `default:`, CS0163 otherwise). The flag that suppresses the trailing `break;` after a terminal `return` resets per *clause*, not per statement (an empty body has no statement to reset it), so a bare Go `default:` after a returning clause emits `default: { break; }`.
-* **A terminating blocking select gets an unreachable trailing `return default!;`.** Go's spec makes a select with no `default:` whose every comm-clause body ends in a terminating statement itself terminating, so a value-returning function may end with it. The lowered form's guarded `case N when <recv>:` labels cannot prove exhaustiveness to C# (CS0161). Mirroring the switch guarded-terminal-default rule, the emission appends `return default!;` after the closing brace — gated on: no default, every clause terminating (`isTerminatingStmtList`, conservative), no select-targeting `break`, a value-returning signature, and not named-return-defer mode (void wrapper).
+* **A terminating blocking select gets an unreachable trailing `return default!;`.** Go's spec makes a select with no `default:` whose every comm-clause body ends in a terminating statement itself terminating, so a value-returning function may end with it. The lowered form's guarded `case N when <recv>:` labels cannot prove exhaustiveness to C# (CS0161). Mirroring the switch guarded-terminal-default rule, the emission appends `return default!;` after the closing brace — gated on: no default, every clause terminating (`isTerminatingStmtList`, conservative), no select-targeting `break`, a value-returning signature, and not named-return-defer mode (void wrapper). A clause may itself end in a nested select: a select is terminating when every clause, the default's included, terminates and no `break` refers to it (a labeled `break` anywhere in a clause disqualifies it, conservatively), so a clause ending in such a nested select counts as terminating. <!-- go-sqlite3 v1.14.53 SQLiteStmt.exec (sqlite3.go:2746), the compile seat 2026-11-29; footprint net/http h2_bundle.cs +1 line. Guarded by: SelectStatement (nestedMsg). -->
 
 The golib non-blocking receive underpinning the default-form guards distinguishes the two "no value" cases per Go semantics: a **closed** empty channel is receive-ready with the zero value; an **open** empty channel reports not-ready, so the `default:` is taken. (Guarded by the `SelectStatement` extensions `firstMsg` — terminal blocking select in a value-returning func — and `poll` — empty `default:` after a returning case, polled both before and after `close`.)
 
@@ -570,7 +570,7 @@ never closed, a receive or send on it blocks forever, and in a `select` with a `
 is simply not chosen — so every probe must *report* "not ready" rather than dereference the absent
 core: `IsClosed` is `false`, `Length` and `Capacity` are 0, and the non-blocking send and receive
 report not-ready.
-<!-- src/core/golib/channel.cs:1624 `public bool IsClosed => m_core is not null && m_core.Closed;`.
+<!-- src/core/golib/channel.cs:1825 `public bool IsClosed => m_core is not null && m_core.Closed;`.
 history: the pre-hchan channel null-checked its backing fields in SendIsReady / ReceiveIsReady / Receiving, but
 IsClosed did not, so asking whether a nil channel was closed threw a NullReferenceException; that crashed every
 child process os/exec launched through a background context and was the last blocker on math/rand's
@@ -617,8 +617,8 @@ default:   // send but do not block for it
 
 <!-- source: src/core/os/signal/signal.cs:268-275 -->
 ```csharp
-var selᴛ1 = c.ᐸꟷ(sig, ꓸꓸꓸ);
-switch (trySelect(selᴛ1)) {
+var cᴛ1 = c.ᐸꟷ(sig, ꓸꓸꓸ);
+switch (builtin.trySelect(cᴛ1)) {
 case 0: {
     break;
 }
@@ -707,14 +707,14 @@ case took = <-ch:
 
 <!-- source: src/tests/Behavioral/SelectSendRecvMix/main.cs:33-42 -->
 ```csharp
-var selᴛ3 = ch.ᐸꟷ(8, ꓸꓸꓸ);
-var selᴛ4 = ch;
-switch (select(selᴛ3, ᐸꟷ(selᴛ4, ꓸꓸꓸ))) {
+var chᴛ1 = ch.ᐸꟷ(8, ꓸꓸꓸ);
+var chᴛ2 = ch;
+switch (select(chᴛ1, ᐸꟷ(chᴛ2, ꓸꓸꓸ))) {
 case 0: {
     fmt.Println("send fired on full channel (wrong)");
     break;
 }
-case 1 when selᴛ4.ꟷᐳ(out took): {
+case 1 when chᴛ2.ꟷᐳ(out took): {
     break;
 }}
 ```
@@ -786,13 +786,14 @@ regressed the legacy Sending path). -->
 * **`make(chan T)` emits `new channel<T>(0)`** — capacity 0 is a real rendezvous channel; `cap()` is
   `dataqsiz` and `len()` is `qcount`, so `make(chan T)` vs `make(chan T, 1)` are distinct
   (the make default in `convCallExpr.go` covers plain and named channels; the gen Channel template's
-  wrapper constructor forwards the size unclamped). A parked operation blocks its goroutine's
+  wrapper constructor forwards the size unclamped). By default a parked operation blocks its goroutine's
   own dedicated thread (`Goroutine.Start`), so parking costs nobody else's capacity and a program
   can park thousands of goroutines at once — the shape `GoroutineParkStorm` guards. The thread is
   dedicated for the goroutine's life and reused after it (`GoroutineThreadPool`, as Go reuses an M),
   because creating a thread is costly and does not get faster with more creators; a goroutine that
   finds no idle thread still gets a new one, so reuse changes what a `go` statement costs, never
-  how many can run.
+  how many can run. Under async twins a channel operation or `select` in a twin parks without a
+  thread (`channel.cs`'s `Sendꞏtwin` and `Receiveꞏtwin`, `builtin.Twins.cs`; [Async twins](../AsyncTwins.md)).
   <!-- src/core/golib/runtime/GoroutineThreadPool.cs:21 `costs on the order of 100 µs to create and hand-shake`
   (platform not recorded; the same comment measures 6-9.5k threads a second on a 16-thread laptop).
   history: golib once queued goroutines on the shared ThreadPool and raised its min-thread floor to
@@ -861,7 +862,7 @@ local's form). A plain `out var result` in the comm-clause label would leave `�
 (`visitSelectStmt.go`) receives into a uniquely-numbered temp and opens the clause body with the
 entry-time box pattern proven by the escaping-parameter preamble:
 
-<!-- source: src/core/internal/fuzz/fuzz.cs:265-266 -->
+<!-- source: src/core/internal/fuzz/fuzz.cs:267-268 -->
 ```csharp
 case 2 when selᴛ3.ꟷᐳ(out var resultᴛ1): {
     ref var result = ref heap(resultᴛ1, out var Ꮡresult);

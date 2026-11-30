@@ -1,6 +1,12 @@
 // Copyright 2016 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
+//
+// This file is inspired by Go, whose notice it carries above (license of record: LICENSES/BSD-3-Clause.txt):
+//
+// PROVENANCE:
+// - Swapper: INSPIRED BY src/internal/reflectlite/swapper.go, Go 1.26.11, func Swapper. The same swap function,
+//   through golib's slice indexer in place of flat memory moves.
 using System;
 
 // Hand-finished conversion (the reflection bridge — Phase 4). Go's Swapper reads the slice
@@ -22,8 +28,11 @@ partial class reflectlite_package {
 // slice.
 //
 // Swapper panics if the provided interface is not a slice.
+//
+// The slice is read through ValueOf, as Go's body reads it, so a slice held behind an interface
+// shell is the slice (makeReflectValue's unwrap), not the shell.
 public static Action<nint, nint> Swapper(any Δslice) {
-    if (Δslice is not ISlice s) {
+    if (ValueOf(Δslice).live is not ISlice s) {
         throw panic(Ꮡ(new ValueError(Method: "Swapper"u8, Kind: ValueOf(Δslice).Kind())));
     }
     // Fast path for slices of size 0 and 1. Nothing to swap.

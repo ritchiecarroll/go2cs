@@ -5,7 +5,7 @@
 namespace go.text;
 
 using strings = strings_package;
-using ꓸꓸꓸstring = Span<@string>;
+using ꓸꓸꓸstring = variadic<@string>;
 
 partial class template_package {
 
@@ -38,7 +38,7 @@ partial struct option {
 //		The operation returns the zero value for the map type's element.
 //	"missingkey=error"
 //		Execution stops immediately with an error.
-public static ж<Template> Option(this ж<Template> Ꮡt, params ꓸꓸꓸstring optʗp) {
+internal static ж<Template> Option⁔(/*this*/ ж<Template> Ꮡt, params ꓸꓸꓸstring optʗp) {
     var opt = optʗp.sslice();
     ref var t = ref Ꮡt.DerefOrNull();
 
@@ -49,26 +49,24 @@ public static ж<Template> Option(this ж<Template> Ꮡt, params ꓸꓸꓸstring
     return Ꮡt;
 }
 
-internal static void setOption(this ref Template t, @string opt) {
+internal static void setOption⁔(/*this*/ ref Template t, @string opt) {
     if (opt == ""u8) {
         throw panic("empty option string");
     }
     // key=value
     var (key, value, ok) = strings.Cut(opt, "="); if (ok) {
-        var exprᴛ1 = key;
         switch (ᐧ) {
-        case {} when exprᴛ1 == "missingkey"u8: {
-            var exprᴛ2 = value;
+        case {} when key == "missingkey"u8: {
             switch (ᐧ) {
-            case {} when exprᴛ2 == "invalid"u8 || exprᴛ2 == "default"u8: {
+            case {} when value == "invalid"u8 || value == "default"u8: {
                 t.option.missingKey = mapInvalid;
                 return;
             }
-            case {} when exprᴛ2 == "zero"u8: {
+            case {} when value == "zero"u8: {
                 t.option.missingKey = mapZeroValue;
                 return;
             }
-            case {} when exprᴛ2 == "error"u8: {
+            case {} when value == "error"u8: {
                 t.option.missingKey = mapError;
                 return;
             }}

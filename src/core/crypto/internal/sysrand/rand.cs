@@ -10,7 +10,7 @@ using os = os_package;
 using sync = sync_package;
 using atomic = go.sync.atomic_package;
 using time = time_package;
-// blank import: unsafe_package (side effects only; no using emitted — a `using _` alias hijacks C# discards)
+// import _ "unsafe" (nothing to initialize)
 using go.sync;
 
 partial class sysrand_package {
@@ -48,7 +48,7 @@ public static void Read(slice<byte> b) {
         if (ᏑfirstUse.CompareAndSwap(false, true)) {
             // First use of randomness. Start timer to warn about
             // being blocked on entropy not being available.
-            var t = time.AfterFunc(time.ΔMinute, warnBlocked);
+            var t = time.AfterFunc(time.Minute, warnBlocked);
             var tʗ1 = t;
             defer(() => tʗ1.Stop(), ref ᒐ);
         }
@@ -78,7 +78,7 @@ internal static ref readonly @string devUrandomˢ => ref devUrandomˢᵇ;
 private static readonly @string devUrandomˢᵇ = "/dev/urandom"u8;
 
 internal static error urandomRead(slice<byte> b) {
-    ᏑurandomOnce.Do(() => {
+    ᏑurandomOnce.Do([GoFunc("urandomRead.func1")] () => {
         (urandomFile, urandomErr) = os.Open(devUrandomˢ);
     });
     if (urandomErr != nil) {

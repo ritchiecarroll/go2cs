@@ -10,7 +10,7 @@ partial class edwards25519_package {
 // basepointTable is a set of 32 affineLookupTables, where table i is generated
 // from 256i * basepoint. It is precomputed the first time it's used.
 internal static ж<array<affineLookupTable>> basepointTable() {
-    ᏑbasepointTablePrecomp.of(basepointTablePrecompᴛ1.ᏑinitOnce).Do(() => {
+    ᏑbasepointTablePrecomp.of(basepointTablePrecompᴛ1.ᏑinitOnce).Do([GoFunc("basepointTable.func1")] () => {
         var p = NewGeneratorPoint();
         for (nint i = 0; i < 32; i++) {
             basepointTablePrecomp.table[i].FromP3(p);
@@ -33,7 +33,7 @@ internal static ref basepointTablePrecompᴛ1 basepointTablePrecomp => ref ((Sta
 // returns v.
 //
 // The scalar multiplication is done in constant time.
-public static ж<Point> ScalarBaseMult(this ж<Point> Ꮡv, ж<Scalar> x) {
+internal static ж<Point> ScalarBaseMult⁔(/*this*/ ж<Point> Ꮡv, ж<Scalar> x) {
     var basepointTableΔ1 = basepointTable();
 
     // Write x = sum(x_i * 16^i) so  x*B = sum( B*x_i*16^i )
@@ -85,7 +85,7 @@ public static ж<Point> ScalarBaseMult(this ж<Point> Ꮡv, ж<Scalar> x) {
 // ScalarMult sets v = x * q, and returns v.
 //
 // The scalar multiplication is done in constant time.
-public static ж<Point> ScalarMult(this ж<Point> Ꮡv, ж<Scalar> x, ж<Point> q) {
+internal static ж<Point> ScalarMult⁔(/*this*/ ж<Point> Ꮡv, ж<Scalar> x, ж<Point> q) {
     checkInitialized(q);
 
     projLookupTable table = new();
@@ -128,7 +128,7 @@ public static ж<Point> ScalarMult(this ж<Point> Ꮡv, ж<Scalar> x, ж<Point> 
 // basepointNafTable is the nafLookupTable8 for the basepoint.
 // It is precomputed the first time it's used.
 internal static ж<nafLookupTable8> basepointNafTable() {
-    ᏑbasepointNafTablePrecomp.of(basepointNafTablePrecompᴛ1.ᏑinitOnce).Do(() => {
+    ᏑbasepointNafTablePrecomp.of(basepointNafTablePrecompᴛ1.ᏑinitOnce).Do([GoFunc("basepointNafTable.func1")] () => {
         ᏑbasepointNafTablePrecomp.of(basepointNafTablePrecompᴛ1.Ꮡtable).FromP3(NewGeneratorPoint());
     });
     return ᏑbasepointNafTablePrecomp.of(basepointNafTablePrecompᴛ1.Ꮡtable);
@@ -145,7 +145,7 @@ internal static ref basepointNafTablePrecompᴛ1 basepointNafTablePrecomp => ref
 // generator, and returns v.
 //
 // Execution time depends on the inputs.
-public static ж<Point> VarTimeDoubleScalarBaseMult(this ж<Point> Ꮡv, ж<Scalar> a, ж<Point> A, ж<Scalar> b) {
+internal static ж<Point> VarTimeDoubleScalarBaseMult⁔(/*this*/ ж<Point> Ꮡv, ж<Scalar> a, ж<Point> A, ж<Scalar> b) {
     checkInitialized(A);
 
     // Similarly to the single variable-base approach, we compute

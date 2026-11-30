@@ -15,10 +15,6 @@ using System.Diagnostics;
 using System.Globalization;
 using System.Runtime.InteropServices;
 using System.Text;
-using PerformanceRunner;
-
-return Runner.Main(args);
-
 namespace PerformanceRunner
 {
     internal enum Phase { Transpile, Build, Verify, Measure }
@@ -495,6 +491,29 @@ namespace PerformanceRunner
             // their obj/bin outputs (same MSB3026/27 mitigation as the BehavioralRunner).
             PreBuildSharedDeps(projects, go2csPathArg);
 
+            // RESTORE FIRST, in its own process (the BehavioralRunner's RunCompileCSharp carries the full derivation).
+            // The traversal drives each target through the MSBuild task, which does not imply a restore, so on a
+            // purged tree every benchmark has no obj/project.assets.json, the one-shot fails (NETSDK1004 in the
+            // BehavioralRunner's measurement), and the whole suite drops onto the per-project path below, which
+            // restores as it goes and reports no failure.
+            // One static-graph restore of a generated solution covers the targets and, through their
+            // ProjectReferences, every shared project.
+            string solution = WriteRestoreSolution(projects);
+
+            Console.Write($"[Build]    C# JIT (restoring {projects.Count})... ");
+
+            if (ExecHeadline(s_headline, "C# (JIT)", HeadlineCommand.InTreeRestore, "dotnet",
+                    Headline.InTreeRestore(solution, go2csPathArg), s_perfDir, BuildAllTimeoutMs) is not { } restore)
+            {
+                Console.WriteLine("REFUSED");
+                return;
+            }
+
+            Console.WriteLine(restore.ExitCode == 0 ? "ok" : $"restore reported errors (exit {restore.ExitCode})");
+
+            if (restore.ExitCode != 0)
+                Console.Error.WriteLine($"  restore output: {Truncate(restore.StdOut + restore.StdErr, 2000)}");
+
             Console.Write($"[Build]    C# JIT (one-shot parallel build of {projects.Count})... ");
 
             string traversal = WriteTraversalProject(projects);
@@ -515,8 +534,11 @@ namespace PerformanceRunner
                 return;
             }
 
-            // Build-all failed: fall back to per-project builds to attribute the failure(s).
-            Console.WriteLine("build-all reported errors; attributing per project...");
+            // Build-all failed: say what it said, then fall back to per-project builds to attribute the failure(s).
+            // The output is printed here because a fallback that passes every project would otherwise leave no trace
+            // of why the one-shot failed.
+            Console.WriteLine($"build-all reported errors (exit {all.ExitCode}); attributing per project...");
+            Console.Error.WriteLine($"  build-all output: {Truncate(all.StdOut + all.StdErr, 2000)}");
 
             int failed = 0;
 
@@ -723,7 +745,7 @@ namespace PerformanceRunner
                 string path = Path.Combine(s_srcRoot, relative);
 
                 if (File.Exists(path))
-                    refusals.AddRange(Headline.BuildFileRefusals($"src/{relative}", File.ReadAllText(path), allowed));
+                    refusals.AddRange(Headline.BuildFileRefusals(relative, File.ReadAllText(path), allowed));
             }
 
             foreach (string p in projects)
@@ -1279,6 +1301,29 @@ namespace PerformanceRunner
 
             File.WriteAllText(projFile, sb.ToString());
             return projFile;
+        }
+
+        // Writes a solution listing every target csproj, for the one static-graph restore. A static-graph restore follows
+        // each project's ProjectReferences, so golib, the analyzer and the core packages are restored without being listed.
+        private static string WriteRestoreSolution(IReadOnlyList<string> projects)
+        {
+            string objDir = Path.Combine(AppContext.BaseDirectory, "traversal");
+            Directory.CreateDirectory(objDir);
+            string solutionFile = Path.Combine(objDir, "_AllTargets.slnx");
+
+            StringBuilder sb = new();
+            sb.AppendLine("<Solution>");
+
+            foreach (string p in projects)
+            {
+                string csproj = Path.GetRelativePath(objDir, Path.Combine(s_perfDir, p, $"{p}.csproj"));
+                sb.AppendLine($"  <Project Path=\"{csproj.Replace('\\', '/')}\" />");
+            }
+
+            sb.AppendLine("</Solution>");
+
+            File.WriteAllText(solutionFile, sb.ToString());
+            return solutionFile;
         }
 
         private static HashSet<Phase> ParsePhases(string csv)

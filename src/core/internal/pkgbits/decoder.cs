@@ -23,7 +23,7 @@ partial class pkgbits_package {
 // export data.
 partial struct PkgDecoder {
     // version is the file format version.
-    internal ΔVersion version;
+    internal Version version;
     // sync indicates whether the file uses sync markers.
     internal bool sync;
     // pkgPath is the package path for the package to be decoded.
@@ -56,10 +56,10 @@ partial struct PkgDecoder {
 // PkgPath returns the package path for the package
 //
 // TODO(mdempsky): Remove; unneeded since CL 391014.
-public static @string PkgPath(this ref PkgDecoder pr) { return pr.pkgPath; }
+internal static @string PkgPath⁔(/*this*/ ref PkgDecoder pr) { return pr.pkgPath; }
 
 // SyncMarkers reports whether pr uses sync markers.
-public static bool SyncMarkers(this ref PkgDecoder pr) { return pr.sync; }
+internal static bool SyncMarkers⁔(/*this*/ ref PkgDecoder pr) { return pr.sync; }
 
 // NewPkgDecoder returns a PkgDecoder initialized to read the Unified
 // IR export data from input. pkgPath is the package path for the
@@ -76,7 +76,7 @@ public static PkgDecoder NewPkgDecoder(@string pkgPath, @string input) {
 
     ref var ver = ref heap(new uint32(), out var Ꮡver);
     assert(binary.Read(new strings_ReaderжReader(r), binary.LittleEndian, Ꮡver) == nil);
-    pr.version = (ΔVersion)ver;
+    pr.version = (Version)ver;
 
     if (pr.version >= numVersions) {
         throw panic(fmt.Errorf("cannot decode %q, export data version %d is greater than maximum supported version %d"u8, pkgPath, pr.version, (nint)(numVersions - 1)));
@@ -105,7 +105,7 @@ public static PkgDecoder NewPkgDecoder(@string pkgPath, @string input) {
 }
 
 // NumElems returns the number of elements in section k.
-public static nint NumElems(this ref PkgDecoder pr, SectionKind k) {
+internal static nint NumElems⁔(/*this*/ ref PkgDecoder pr, SectionKind k) {
     nint count = (nint)pr.elemEndsEnds[k];
     if (k > 0) {
         count -= (nint)pr.elemEndsEnds[k - 1];
@@ -114,12 +114,12 @@ public static nint NumElems(this ref PkgDecoder pr, SectionKind k) {
 }
 
 // TotalElems returns the total number of elements across all sections.
-public static nint TotalElems(this ref PkgDecoder pr) {
+internal static nint TotalElems⁔(/*this*/ ref PkgDecoder pr) {
     return len(pr.elemEnds);
 }
 
 // Fingerprint returns the package fingerprint.
-public static array<byte> Fingerprint(this ref PkgDecoder pr) {
+internal static array<byte> Fingerprint⁔(/*this*/ ref PkgDecoder pr) {
     array<byte> fp = new(8);
     copy(fp[..], pr.elemData.slice(len(pr.elemData) - 8));
     return fp.Clone();
@@ -127,7 +127,7 @@ public static array<byte> Fingerprint(this ref PkgDecoder pr) {
 
 // AbsIdx returns the absolute index for the given (section, index)
 // pair.
-public static nint AbsIdx(this ref PkgDecoder pr, SectionKind k, RelElemIdx idx) {
+internal static nint AbsIdx⁔(/*this*/ ref PkgDecoder pr, SectionKind k, RelElemIdx idx) {
     nint absIdx = (nint)idx;
     if (k > 0) {
         absIdx += (nint)pr.elemEndsEnds[k - 1];
@@ -140,7 +140,7 @@ public static nint AbsIdx(this ref PkgDecoder pr, SectionKind k, RelElemIdx idx)
 
 // DataIdx returns the raw element bitstream for the given (section,
 // index) pair.
-public static @string DataIdx(this ref PkgDecoder pr, SectionKind k, RelElemIdx idx) {
+internal static @string DataIdx⁔(/*this*/ ref PkgDecoder pr, SectionKind k, RelElemIdx idx) {
     nint absIdx = pr.AbsIdx(k, idx);
 
     uint32 start = default;
@@ -153,13 +153,13 @@ public static @string DataIdx(this ref PkgDecoder pr, SectionKind k, RelElemIdx 
 }
 
 // StringIdx returns the string value for the given string index.
-public static @string StringIdx(this ref PkgDecoder pr, RelElemIdx idx) {
+internal static @string StringIdx⁔(/*this*/ ref PkgDecoder pr, RelElemIdx idx) {
     return pr.DataIdx(SectionString, idx);
 }
 
 // NewDecoder returns a Decoder for the given (section, index) pair,
 // and decodes the given SyncMarker from the element bitstream.
-public static Decoder NewDecoder(this ж<PkgDecoder> Ꮡpr, SectionKind k, RelElemIdx idx, SyncMarker marker) {
+internal static Decoder NewDecoder⁔(/*this*/ ж<PkgDecoder> Ꮡpr, SectionKind k, RelElemIdx idx, SyncMarker marker) {
     ref var r = ref heap<Decoder>(Ꮡpr.NewDecoderRaw(k, idx), out var Ꮡr);
     Ꮡr.Sync(marker);
     return r;
@@ -169,13 +169,13 @@ public static Decoder NewDecoder(this ж<PkgDecoder> Ꮡpr, SectionKind k, RelEl
 // and decodes the given SyncMarker from the element bitstream.
 // If possible the Decoder should be RetireDecoder'd when it is no longer
 // needed, this will avoid heap allocations.
-public static Decoder TempDecoder(this ж<PkgDecoder> Ꮡpr, SectionKind k, RelElemIdx idx, SyncMarker marker) {
+internal static Decoder TempDecoder⁔(/*this*/ ж<PkgDecoder> Ꮡpr, SectionKind k, RelElemIdx idx, SyncMarker marker) {
     ref var r = ref heap<Decoder>(Ꮡpr.TempDecoderRaw(k, idx), out var Ꮡr);
     Ꮡr.Sync(marker);
     return r;
 }
 
-public static void RetireDecoder(this ref PkgDecoder pr, ж<Decoder> Ꮡd) {
+internal static void RetireDecoder⁔(/*this*/ ref PkgDecoder pr, ж<Decoder> Ꮡd) {
     ref var d = ref Ꮡd.DerefOrNull();
 
     pr.scratchRelocEnt = d.Relocs;
@@ -185,7 +185,7 @@ public static void RetireDecoder(this ref PkgDecoder pr, ж<Decoder> Ꮡd) {
 // NewDecoderRaw returns a Decoder for the given (section, index) pair.
 //
 // Most callers should use NewDecoder instead.
-public static Decoder NewDecoderRaw(this ж<PkgDecoder> Ꮡpr, SectionKind k, RelElemIdx idx) {
+internal static Decoder NewDecoderRaw⁔(/*this*/ ж<PkgDecoder> Ꮡpr, SectionKind k, RelElemIdx idx) {
     ref var pr = ref Ꮡpr.DerefOrNull();
 
     ref var r = ref heap<Decoder>(new Decoder(
@@ -199,13 +199,15 @@ public static Decoder NewDecoderRaw(this ж<PkgDecoder> Ꮡpr, SectionKind k, Re
     r.Relocs = new slice<RefTableEntry>(Ꮡr.Len());
     foreach (var i in range(len(r.Relocs))) {
         Ꮡr.Sync(SyncReloc);
-        r.Relocs[i] = new RefTableEntry((SectionKind)(int32)Ꮡr.Len(), (RelElemIdx)(int32)Ꮡr.Len());
+        var evalᴛ1 = Ꮡr.Len();
+        var evalᴛ2 = Ꮡr.Len();
+        r.Relocs[i] = new RefTableEntry((SectionKind)(int32)evalᴛ1, (RelElemIdx)(int32)evalᴛ2);
     }
 
     return r;
 }
 
-public static Decoder TempDecoderRaw(this ж<PkgDecoder> Ꮡpr, SectionKind k, RelElemIdx idx) {
+internal static Decoder TempDecoderRaw⁔(/*this*/ ж<PkgDecoder> Ꮡpr, SectionKind k, RelElemIdx idx) {
     ref var pr = ref Ꮡpr.DerefOrNull();
 
     ref var r = ref heap<Decoder>(new Decoder(
@@ -225,7 +227,9 @@ public static Decoder TempDecoderRaw(this ж<PkgDecoder> Ꮡpr, SectionKind k, R
     }
     foreach (var i in range(len(r.Relocs))) {
         Ꮡr.Sync(SyncReloc);
-        r.Relocs[i] = new RefTableEntry((SectionKind)(int32)Ꮡr.Len(), (RelElemIdx)(int32)Ꮡr.Len());
+        var evalᴛ1 = Ꮡr.Len();
+        var evalᴛ2 = Ꮡr.Len();
+        r.Relocs[i] = new RefTableEntry((SectionKind)(int32)evalᴛ1, (RelElemIdx)(int32)evalᴛ2);
     }
 
     return r;
@@ -241,13 +245,13 @@ partial struct Decoder {
     public RelElemIdx Idx;
 }
 
-internal static void checkErr(this ref Decoder r, error err) {
+internal static void checkErr⁔(/*this*/ ref Decoder r, error err) {
     if (err != nil) {
         panicf("unexpected decoding error: %w", err);
     }
 }
 
-internal static uint64 rawUvarint(this ж<Decoder> Ꮡr) {
+internal static uint64 rawUvarint⁔(/*this*/ ж<Decoder> Ꮡr) {
     ref var r = ref Ꮡr.DerefOrNull();
 
     var (x, err) = readUvarint(Ꮡr.ᏑData);
@@ -285,7 +289,7 @@ internal static (uint64, error) readUvarint(ж<strings.Reader> Ꮡr) {
 
 internal static error overflow = errors.New("pkgbits: readUvarint overflows a 64-bit integer");
 
-internal static int64 rawVarint(this ж<Decoder> Ꮡr) {
+internal static int64 rawVarint⁔(/*this*/ ж<Decoder> Ꮡr) {
     var ux = Ꮡr.rawUvarint();
 
     // Zig-zag decode.
@@ -296,7 +300,7 @@ internal static int64 rawVarint(this ж<Decoder> Ꮡr) {
     return x;
 }
 
-internal static RelElemIdx rawReloc(this ref Decoder r, SectionKind k, nint idx) {
+internal static RelElemIdx rawReloc⁔(/*this*/ ref Decoder r, SectionKind k, nint idx) {
     var e = r.Relocs[idx];
     assert(e.Kind == k);
     return e.Idx;
@@ -306,7 +310,7 @@ internal static RelElemIdx rawReloc(this ref Decoder r, SectionKind k, nint idx)
 // that it matches the expected marker.
 //
 // If EnableSync is false, then Sync is a no-op.
-public static partial void Sync(this ж<Decoder> Ꮡr, SyncMarker mWant) {
+internal static partial void Sync⁔(/*this*/ ж<Decoder> Ꮡr, SyncMarker mWant) {
     ref var r = ref Ꮡr.DerefOrNull();
 
     if (!r.common.sync) {
@@ -347,7 +351,8 @@ public static partial void Sync(this ж<Decoder> Ꮡr, SyncMarker mWant) {
         fmt.Printf("\t[stack trace unavailable; recompile package %q with -d=syncframes]\n"u8, r.common.pkgPath);
     }
     foreach (var (_, pc) in range(writerPCs)) {
-        fmt.Printf("\t%s\n"u8, r.common.StringIdx(r.rawReloc(SectionString, pc)));
+        var evalᴛ1 = r.rawReloc(SectionString, pc);
+        fmt.Printf("\t%s\n"u8, r.common.StringIdx(evalᴛ1));
     }
 
     fmt.Printf("\nexpected %v, reading at:\n"u8, mWant);
@@ -364,7 +369,7 @@ public static partial void Sync(this ж<Decoder> Ꮡr, SyncMarker mWant) {
 }
 
 // Bool decodes and returns a bool value from the element bitstream.
-public static bool Bool(this ж<Decoder> Ꮡr) {
+internal static bool Bool⁔(/*this*/ ж<Decoder> Ꮡr) {
     ref var r = ref Ꮡr.DerefOrNull();
 
     Ꮡr.Sync(SyncBool);
@@ -375,19 +380,19 @@ public static bool Bool(this ж<Decoder> Ꮡr) {
 }
 
 // Int64 decodes and returns an int64 value from the element bitstream.
-public static int64 Int64(this ж<Decoder> Ꮡr) {
+internal static int64 Int64⁔(/*this*/ ж<Decoder> Ꮡr) {
     Ꮡr.Sync(SyncInt64);
     return Ꮡr.rawVarint();
 }
 
 // Uint64 decodes and returns a uint64 value from the element bitstream.
-public static uint64 Uint64(this ж<Decoder> Ꮡr) {
+internal static uint64 Uint64⁔(/*this*/ ж<Decoder> Ꮡr) {
     Ꮡr.Sync(SyncUint64);
     return Ꮡr.rawUvarint();
 }
 
 // Len decodes and returns a non-negative int value from the element bitstream.
-public static nint Len(this ж<Decoder> Ꮡr) {
+internal static nint Len⁔(/*this*/ ж<Decoder> Ꮡr) {
     var x = Ꮡr.Uint64();
     nint v = (nint)x;
     assert((uint64)v == x);
@@ -395,7 +400,7 @@ public static nint Len(this ж<Decoder> Ꮡr) {
 }
 
 // Int decodes and returns an int value from the element bitstream.
-public static nint Int(this ж<Decoder> Ꮡr) {
+internal static nint Int⁔(/*this*/ ж<Decoder> Ꮡr) {
     var x = Ꮡr.Int64();
     nint v = (nint)x;
     assert((int64)v == x);
@@ -403,7 +408,7 @@ public static nint Int(this ж<Decoder> Ꮡr) {
 }
 
 // Uint decodes and returns a uint value from the element bitstream.
-public static nuint Uint(this ж<Decoder> Ꮡr) {
+internal static nuint Uint⁔(/*this*/ ж<Decoder> Ꮡr) {
     var x = Ꮡr.Uint64();
     nuint v = (nuint)x;
     assert((uint64)v == x);
@@ -417,14 +422,14 @@ public static nuint Uint(this ж<Decoder> Ꮡr) {
 // TODO(mdempsky): Ideally this method would have signature "Code[T
 // Code] T" instead, but we don't allow generic methods and the
 // compiler can't depend on generics yet anyway.
-public static nint Code(this ж<Decoder> Ꮡr, SyncMarker mark) {
+internal static nint Code⁔(/*this*/ ж<Decoder> Ꮡr, SyncMarker mark) {
     Ꮡr.Sync(mark);
     return Ꮡr.Len();
 }
 
 // Reloc decodes a relocation of expected section k from the element
 // bitstream and returns an index to the referenced element.
-public static RelElemIdx Reloc(this ж<Decoder> Ꮡr, SectionKind k) {
+internal static RelElemIdx Reloc⁔(/*this*/ ж<Decoder> Ꮡr, SectionKind k) {
     ref var r = ref Ꮡr.DerefOrNull();
 
     Ꮡr.Sync(SyncUseReloc);
@@ -433,16 +438,17 @@ public static RelElemIdx Reloc(this ж<Decoder> Ꮡr, SectionKind k) {
 
 // String decodes and returns a string value from the element
 // bitstream.
-public static @string String(this ж<Decoder> Ꮡr) {
+internal static @string String⁔(/*this*/ ж<Decoder> Ꮡr) {
     ref var r = ref Ꮡr.DerefOrNull();
 
     Ꮡr.Sync(SyncString);
-    return r.common.StringIdx(Ꮡr.Reloc(SectionString));
+    var evalᴛ1 = Ꮡr.Reloc(SectionString);
+    return r.common.StringIdx(evalᴛ1);
 }
 
 // Strings decodes and returns a variable-length slice of strings from
 // the element bitstream.
-public static slice<@string> Strings(this ж<Decoder> Ꮡr) {
+internal static slice<@string> Strings⁔(/*this*/ ж<Decoder> Ꮡr) {
     var res = new slice<@string>(Ꮡr.Len());
     foreach (var i in range(len(res))) {
         res[i] = Ꮡr.String();
@@ -452,7 +458,7 @@ public static slice<@string> Strings(this ж<Decoder> Ꮡr) {
 
 // Value decodes and returns a constant.Value from the element
 // bitstream.
-public static constant.Value Value(this ж<Decoder> Ꮡr) {
+internal static constant.Value Value⁔(/*this*/ ж<Decoder> Ꮡr) {
     Ꮡr.Sync(SyncValue);
     var isComplex = Ꮡr.Bool();
     var val = Ꮡr.scalar();
@@ -462,7 +468,7 @@ public static constant.Value Value(this ж<Decoder> Ꮡr) {
     return val;
 }
 
-internal static constant.Value scalar(this ж<Decoder> Ꮡr) {
+internal static constant.Value scalar⁔(/*this*/ ж<Decoder> Ꮡr) {
     CodeVal tag = (CodeVal)Ꮡr.Code(SyncVal);
     switch (tag) {
     default: {
@@ -484,22 +490,22 @@ internal static constant.Value scalar(this ж<Decoder> Ꮡr) {
     case var ᴛ when ᴛ == ValBigRat: {
         var num = Ꮡr.bigInt();
         var denom = Ꮡr.bigInt();
-        return constant.Make(@new<bigꓸRat>().SetFrac(num, denom).OrTypedNil());
+        return constant.Make(@new<big.Rat>().SetFrac(num, denom).OrTypedNil());
     }
     case var ᴛ when ᴛ == ValBigFloat: {
         return constant.Make(Ꮡr.bigFloat().OrTypedNil());
     }}
 }
 
-internal static ж<bigꓸInt> bigInt(this ж<Decoder> Ꮡr) {
-    var v = @new<bigꓸInt>().SetBytes(slice<byte>(Ꮡr.String()));
+internal static ж<big.Int> bigInt⁔(/*this*/ ж<Decoder> Ꮡr) {
+    var v = @new<big.Int>().SetBytes(slice<byte>(Ꮡr.String()));
     if (Ꮡr.Bool()) {
         v.Neg(v);
     }
     return v;
 }
 
-internal static ж<big.Float> bigFloat(this ж<Decoder> Ꮡr) {
+internal static ж<big.Float> bigFloat⁔(/*this*/ ж<Decoder> Ꮡr) {
     var v = @new<big.Float>().SetPrec(512);
     assert(v.UnmarshalText(slice<byte>(Ꮡr.String())) == nil);
     return v;
@@ -511,7 +517,7 @@ internal static ж<big.Float> bigFloat(this ж<Decoder> Ꮡr) {
 
 // PeekPkgPath returns the package path for the specified package
 // index.
-public static @string PeekPkgPath(this ж<PkgDecoder> Ꮡpr, RelElemIdx idx) {
+internal static @string PeekPkgPath⁔(/*this*/ ж<PkgDecoder> Ꮡpr, RelElemIdx idx) {
     ref var pr = ref Ꮡpr.DerefOrNull();
 
     @string path = default;
@@ -528,7 +534,7 @@ public static @string PeekPkgPath(this ж<PkgDecoder> Ꮡpr, RelElemIdx idx) {
 
 // PeekObj returns the package path, object name, and CodeObj for the
 // specified object index.
-public static (@string, @string, CodeObj) PeekObj(this ж<PkgDecoder> Ꮡpr, RelElemIdx idx) {
+internal static (@string, @string, CodeObj) PeekObj⁔(/*this*/ ж<PkgDecoder> Ꮡpr, RelElemIdx idx) {
     ref var pr = ref Ꮡpr.DerefOrNull();
 
     RelElemIdx ridx = default;
@@ -553,6 +559,6 @@ public static (@string, @string, CodeObj) PeekObj(this ж<PkgDecoder> Ꮡpr, Rel
 }
 
 // Version reports the version of the bitstream.
-public static ΔVersion Version(this ref Decoder w) { return w.common.version; }
+internal static Version Version⁔(/*this*/ ref Decoder w) { return w.common.version; }
 
 } // end pkgbits_package

@@ -30,7 +30,7 @@ public static ж<Expectation> ExpectSuccess() {
 //
 // Conformance means that if failure is true, then err must be non-nil.
 // If err is non-nil, then it must match errorMatcher.
-public static error Check(this ref Expectation e, error err) {
+internal static error Check⁔(/*this*/ ref Expectation e, error err) {
     if (!e.failure && err != nil) {
         return fmt.Errorf("unexpected error while reading the trace: %v"u8, err);
     }
@@ -38,7 +38,8 @@ public static error Check(this ref Expectation e, error err) {
         return fmt.Errorf("expected error while reading the trace: want something matching %q, got none"u8, e.errorMatcher.OrTypedNil());
     }
     if (e.failure && err != nil && !e.errorMatcher.MatchString(err.Error())) {
-        return fmt.Errorf("unexpected error while reading the trace: want something matching %q, got %s"u8, e.errorMatcher.OrTypedNil(), err.Error());
+        var evalᴛ1 = err.Error();
+        return fmt.Errorf("unexpected error while reading the trace: want something matching %q, got %s"u8, e.errorMatcher.OrTypedNil(), evalᴛ1);
     }
     return default;
 }

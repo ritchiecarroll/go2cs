@@ -4,12 +4,14 @@
 // Use of this source code is governed by an MIT-style license
 // that can be found in the LICENSE file.
 
+using System;
 using System.Runtime.CompilerServices;
+using System.Runtime.ExceptionServices;
 
 namespace go.golib;
 
 /// <summary>How a native call is expected to behave, for the scheduler's handoff (Go's entersyscall forms).</summary>
-public enum NativeCallHint
+[EditorBrowsable(EditorBrowsableState.Never)] public enum NativeCallHint
 {
     /// <summary>Go's <c>entersyscall</c>: the call may block; a long one has its P retaken.</summary>
     MayBlock,
@@ -23,6 +25,11 @@ public enum NativeCallHint
 /// for a callback, for every native call converted code makes (docs/phase4/DESIGN-native-call-seam.md).
 /// </summary>
 /// <remarks>
+/// <para>
+/// <b>Advanced: also the consumer contract.</b> C# that blocks in its own native call brackets it with
+/// <see cref="Enter"/> and <see cref="Exit"/> (docs/KnownIssues.md, the M:N section), so the M:N scheduler sees the block.
+/// Hidden from completion, and frozen (PublicSurface.golib.txt, [mn-frozen]): a change needs a recorded decision.
+/// </para>
 /// <para>
 /// <b>Who calls it.</b> A native-call funnel's bottom (or the runtime's entersyscall family, for a funnel whose Go
 /// original goes through it) calls <see cref="Enter"/> immediately before the native call and <see cref="Exit"/> in a
@@ -46,11 +53,16 @@ public enum NativeCallHint
 /// <b>Under today's 1:1 model</b> there is no P to release, so a transition does golib's blocked accounting
 /// (the marks <see cref="Goroutine.EnterBlocked"/> / <see cref="Goroutine.ExitBlocked"/> make, which it COMPOSES over:
 /// those also mark the execution tracer's waits, which are not native calls) and nothing else. It reads the current
-/// goroutine once per transition. The <paramref name="hint"/> of
-/// <see cref="Enter"/> is carried for the M:N scheduler and read by nothing yet.
+/// goroutine once per transition.
+/// </para>
+/// <para>
+/// <b>Under the M:N scheduler</b> (GO2CS_MN=1), a multiplexed goroutine that enters with <see cref="NativeCallHint.Blocks"/>
+/// hands its P off at once, as Go's <c>entersyscallblock</c> does, and the matching <see cref="Exit"/> takes one back
+/// before Go code runs on. <see cref="NativeCallHint.MayBlock"/> keeps the P, and the scheduler's monitor retakes it from a
+/// call that lasts two of its ticks (DESIGN-mn-n5-invisible-blocking.md 3b).
 /// </para>
 /// </remarks>
-public static class GoNativeCall
+[EditorBrowsable(EditorBrowsableState.Never)] public static class GoNativeCall
 {
     /// <summary>The calling goroutine enters a native call: Go's <c>entersyscall</c>.</summary>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -64,9 +76,19 @@ public static class GoNativeCall
 
         goroutine.m_nativeDepth++;
         goroutine.EnterBlockedOn();
+
+        // M:N (N5 3b): a call known to block gives its P away now. GoScheduler.Enabled is a static readonly, so with the
+        // scheduler off this branch is gone.
+        if (GoScheduler.Enabled && hint == NativeCallHint.Blocks && goroutine.IsMultiplexed && GoScheduler.EnterBlocked())
+            goroutine.m_nativeHandedOff = true;
     }
 
     /// <summary>The native call <see cref="Enter"/> opened has returned: Go's <c>exitsyscall</c>.</summary>
+    /// <remarks>
+    /// It may throw (DESIGN-native-call-seam §14, the owner's OQ-1 ruling): when an <c>//export</c> callback of this call
+    /// panicked, <see cref="GoCgoCallback.Panicked"/> recorded the panic, and it is rethrown here with its original trace, after
+    /// the depth and P bookkeeping, so the goroutine is left as a returning call leaves it.
+    /// </remarks>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static void Exit()
     {
@@ -78,6 +100,17 @@ public static class GoNativeCall
 
         goroutine.m_nativeDepth--;
         goroutine.ExitBlockedOn();
+
+        // The P a Blocks call gave away is taken back before Go code runs on.
+        if (GoScheduler.Enabled && goroutine.m_nativeHandedOff)
+        {
+            goroutine.m_nativeHandedOff = false;
+            GoScheduler.ExitBlocked();
+        }
+
+        // Last, after the bookkeeping (§14): a callback of this call that panicked rethrows here.
+        if (goroutine.m_callbackPanic is not null)
+            DrainCallbackPanic(goroutine);
     }
 
     /// <summary>Native code calls back into Go: <c>cgocallbackg</c>'s <c>exitsyscall</c>.</summary>
@@ -91,6 +124,16 @@ public static class GoNativeCall
 
         goroutine.m_nativeDepth++;
         goroutine.ExitBlockedOn();
+
+        // M:N (N5 3b, F1): the callback runs Go code, so it takes back the P a Blocks call gave away, as cgocallbackg's
+        // exitsyscall does. The flag is cleared here, so the outer Exit takes nothing; the callback's ReturnToNative is
+        // the MayBlock form (reentersyscall is entersyscall), and the rest of the outer call holds this P until the
+        // monitor retakes it. Each EnterBlocked meets exactly one ExitBlocked, at any nesting depth.
+        if (GoScheduler.Enabled && goroutine.m_nativeHandedOff)
+        {
+            goroutine.m_nativeHandedOff = false;
+            GoScheduler.ExitBlocked();
+        }
     }
 
     /// <summary>The callback <see cref="ReenterManaged"/> opened returns to native code: <c>cgocallbackg</c>'s <c>reentersyscall</c>.</summary>
@@ -104,6 +147,19 @@ public static class GoNativeCall
 
         goroutine.m_nativeDepth--;
         goroutine.EnterBlockedOn();
+    }
+
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static void DrainCallbackPanic(Goroutine goroutine)
+    {
+        // Only the call the panic belongs to rethrows it: the call at the depth Exit just closed.
+        if (goroutine.m_callbackPanicDepth != goroutine.m_nativeDepth + 1)
+            return;
+
+        ExceptionDispatchInfo panic = goroutine.m_callbackPanic!;
+
+        goroutine.m_callbackPanic = null;
+        panic.Throw();
     }
 
     /// <summary>The calling goroutine's transition depth (§12.3), or -1 on a thread with no goroutine identity.</summary>

@@ -74,11 +74,11 @@ partial struct monoVertex {
 partial struct monoEdge {
     internal nint dst, src;
     internal nint weight;
-    internal tokenꓸPos pos;
-    internal ΔType typ;
+    internal token.Pos pos;
+    internal Type typ;
 }
 
-internal static void monomorph(this ж<Checker> Ꮡcheck) {
+internal static void monomorph⁔(/*this*/ ж<Checker> Ꮡcheck) {
     ref var check = ref Ꮡcheck.DerefOrNull();
 
     // We detect unbounded instantiation cycles using a variant of
@@ -115,7 +115,7 @@ internal static void monomorph(this ж<Checker> Ꮡcheck) {
     }
 }
 
-internal static void reportInstanceLoop(this ж<Checker> Ꮡcheck, nint v) {
+internal static void reportInstanceLoop⁔(/*this*/ ж<Checker> Ꮡcheck, nint v) {
     ref var check = ref Ꮡcheck.DerefOrNull();
     var stackᴷ = new stackAppend<nint>(moves: true, capacityUsed: true);
 
@@ -146,7 +146,7 @@ internal static void reportInstanceLoop(this ж<Checker> Ꮡcheck, nint v) {
     err.addf(new TypeNameжpositioner(obj0), "instantiation cycle:");
 
     var qf = RelativeTo(check.pkg);
-    stack = move2heap(stackᴷ, stack);
+    stack = builtin.move2heap(stackᴷ, stack);
     foreach (var (_, vΔ1) in range(stack)) {
         var edge = check.mono.edges[check.mono.vertices[vΔ1].pre];
         var obj = check.mono.vertices[edge.dst].obj;
@@ -170,7 +170,7 @@ internal static void reportInstanceLoop(this ж<Checker> Ꮡcheck, nint v) {
 
 // recordCanon records that tpar is the canonical type parameter
 // corresponding to method type parameter mpar.
-internal static void recordCanon(this ref monoGraph w, ж<TypeParam> mpar, ж<TypeParam> tpar) {
+internal static void recordCanon⁔(/*this*/ ref monoGraph w, ж<TypeParam> mpar, ж<TypeParam> tpar) {
     if (w.canon == nil) {
         w.canon = new map<ж<TypeParam>, ж<TypeParam>>();
     }
@@ -179,9 +179,9 @@ internal static void recordCanon(this ref monoGraph w, ж<TypeParam> mpar, ж<Ty
 
 // recordInstance records that the given type parameters were
 // instantiated with the corresponding type arguments.
-internal static void recordInstance(this ж<monoGraph> Ꮡw, ж<Package> pkg, tokenꓸPos pos, slice<ж<TypeParam>> tparams, slice<ΔType> targs, slice<ast.Expr> xlist) {
+internal static void recordInstance⁔(/*this*/ ж<monoGraph> Ꮡw, ж<Package> pkg, token.Pos pos, slice<ж<TypeParam>> tparams, slice<Type> targs, slice<ast.Expr> xlist) {
     foreach (var (i, tpar) in range(tparams)) {
-        tokenꓸPos posΔ1 = pos;
+        token.Pos posΔ1 = pos;
         if (i < len(xlist)) {
             posΔ1 = startPos(xlist[i]);
         }
@@ -190,7 +190,7 @@ internal static void recordInstance(this ж<monoGraph> Ꮡw, ж<Package> pkg, to
 }
 
 // assign records that tpar was instantiated as targ at pos.
-internal static void assign(this ж<monoGraph> Ꮡw, ж<Package> pkg, tokenꓸPos pos, ж<TypeParam> Ꮡtpar, ΔType targ) {
+internal static void assign⁔(/*this*/ ж<monoGraph> Ꮡw, ж<Package> pkg, token.Pos pos, ж<TypeParam> Ꮡtpar, Type targ) {
     ref var tpar = ref Ꮡtpar.DerefOrNull();
 
     // Go generics do not have an analog to C++`s template-templates,
@@ -206,20 +206,21 @@ internal static void assign(this ж<monoGraph> Ꮡw, ж<Package> pkg, tokenꓸPo
     }
 
     // flow adds an edge from vertex src representing that typ flows to tpar.
-    void flow(nint src, ΔType typ) {
+    [GoFunc("(*monoGraph).assign.func1")] void flow(nint src, Type typ) {
         nint weight = 1;
         if (AreEqual(typ, targ)) {
             weight = 0;
         }
 
-        Ꮡw.Value.addEdge(Ꮡw.Value.typeParamVertex(Ꮡtpar), src, weight, pos, targ);
+        var evalᴛ1 = Ꮡw.Value.typeParamVertex(Ꮡtpar);
+        Ꮡw.Value.addEdge(evalᴛ1, src, weight, pos, targ);
     }
 
     // Recursively walk the type argument to find any defined types or
     // type parameters.
-    ref var @do = ref heap<Action<ΔType>>(out var Ꮡdo);
+    ref var @do = ref heap<Action<Type>>(out var Ꮡdo);
     var flowʗ1 = flow;
-    @do = (ΔType typ) => {
+    @do = [GoFunc("(*monoGraph).assign.func2")] (Type typ) => {
         var switchᴛ9 = Unalias(typ);
         switch (switchᴛ9.type()) {
         default: {
@@ -229,12 +230,13 @@ internal static void assign(this ж<monoGraph> Ꮡw, ж<Package> pkg, tokenꓸPo
         }
         case ж<TypeParam> typΔ1: {
             assert(typΔ1.Obj().of(TypeName.Ꮡobject).Pkg() == pkg);
-            flowʗ1(Ꮡw.Value.typeParamVertex(typΔ1), new TypeParamжΔType(typΔ1));
+            flowʗ1(Ꮡw.Value.typeParamVertex(typΔ1), new TypeParamжType(typΔ1));
             break;
         }
         case ж<Named> typΔ1: {
-            nint src = Ꮡw.Value.localNamedVertex(pkg, typΔ1.Origin()); if (src >= 0) {
-                flowʗ1(src, new NamedжΔType(typΔ1));
+            var evalᴛ2 = typΔ1.Origin();
+            nint src = Ꮡw.Value.localNamedVertex(pkg, evalᴛ2); if (src >= 0) {
+                flowʗ1(src, new NamedжType(typΔ1));
             }
 
             var targs = typΔ1.TypeArgs();
@@ -274,8 +276,8 @@ internal static void assign(this ж<monoGraph> Ꮡw, ж<Package> pkg, tokenꓸPo
             }
             break;
         }
-        case ж<ΔSignature> typΔ1: {
-            void tuple(ж<Tuple> tup) {
+        case ж<Signature> typΔ1: {
+            [GoFunc("(*monoGraph).assign.func2.1")] void tuple(ж<Tuple> tup) {
                 for (nint i = 0; i < tup.Len(); i++) {
                     Ꮡdo.ValueSlot(tup.At(i).of(Var.Ꮡobject).Type());
                 }
@@ -296,7 +298,7 @@ internal static void assign(this ж<monoGraph> Ꮡw, ж<Package> pkg, tokenꓸPo
 
 // localNamedVertex returns the index of the vertex representing
 // named, or -1 if named doesn't need representation.
-internal static nint localNamedVertex(this ref monoGraph w, ж<Package> pkg, ж<Named> Ꮡnamed) {
+internal static nint localNamedVertex⁔(/*this*/ ref monoGraph w, ж<Package> pkg, ж<Named> Ꮡnamed) {
     ref var named = ref Ꮡnamed.DerefOrNull();
 
     var obj = named.Obj();
@@ -326,7 +328,7 @@ internal static nint localNamedVertex(this ref monoGraph w, ж<Package> pkg, ж<
                         w.vertices = append(w.vertices, new monoVertex(obj: obj));
                     }
 
-                    w.addEdge(idx, w.typeParamVertex(tpar), 1, obj.of(TypeName.Ꮡobject).Pos(), new TypeParamжΔType(tpar));
+                    w.addEdge(idx, w.typeParamVertex(tpar), 1, obj.of(TypeName.Ꮡobject).Pos(), new TypeParamжType(tpar));
                 }
             }
         }
@@ -340,7 +342,7 @@ internal static nint localNamedVertex(this ref monoGraph w, ж<Package> pkg, ж<
 }
 
 // typeParamVertex returns the index of the vertex representing tpar.
-internal static nint typeParamVertex(this ref monoGraph w, ж<TypeParam> Ꮡtpar) {
+internal static nint typeParamVertex⁔(/*this*/ ref monoGraph w, ж<TypeParam> Ꮡtpar) {
     ref var tpar = ref Ꮡtpar.DerefOrNull();
 
     if (w.canon[Ꮡtpar, ꟷ] is (var x, true)) {
@@ -363,7 +365,7 @@ internal static nint typeParamVertex(this ref monoGraph w, ж<TypeParam> Ꮡtpar
     return idx;
 }
 
-internal static void addEdge(this ref monoGraph w, nint dst, nint src, nint weight, tokenꓸPos pos, ΔType typ) {
+internal static void addEdge⁔(/*this*/ ref monoGraph w, nint dst, nint src, nint weight, token.Pos pos, Type typ) {
     // TODO(mdempsky): Deduplicate redundant edges?
     w.edges = append(w.edges, new monoEdge(
         dst: dst,

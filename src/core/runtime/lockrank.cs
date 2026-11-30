@@ -167,7 +167,7 @@ private static readonly @string leafˢᵇ = "LEAF"u8;
 internal static ref readonly @string badRankˢ => ref badRankˢᵇ;
 private static readonly @string badRankˢᵇ = "BAD RANK"u8;
 
-internal static @string String(this lockRank rank) {
+internal static @string String⁔(/*this*/ lockRank rank) {
     if (rank == 0) {
         return unknownˢ2;
     }

@@ -14,6 +14,9 @@
 
 using go;
 using static go.RenamedGenericQualified.coll_package;
+using System.ComponentModel;
+using System.Diagnostics;
+using System.Runtime.CompilerServices;
 
 // For encountered type alias declarations, e.g., `type Table = map[string]int`,
 // go2cs code converter will generate a `global using` statement for the alias in
@@ -27,9 +30,6 @@ using static go.RenamedGenericQualified.coll_package;
 // when referenced.
 
 // <ExportedTypeAliases>
-[assembly: GoTypeAlias("Kind", "ΔKind")]
-[assembly: GoTypeAlias("Pair", "ΔPair")]
-[assembly: GoTypeAlias("Set", "ΔSet")]
 // </ExportedTypeAliases>
 
 // As types are cast to interfaces in Go source code, the go2cs code converter
@@ -57,6 +57,8 @@ using static go.RenamedGenericQualified.coll_package;
 
 namespace go.RenamedGenericQualified;
 
+using static go.RenamedGenericQualified.coll_package;
+
 [GoPackage("coll")]
 public static partial class coll_package
 {
@@ -69,10 +71,10 @@ public static partial class coll_package
     // <TypeAccessibility>
     public partial struct Bag<T> {}
     public partial struct Entry {}
+    public partial struct Kind {}
     public partial struct OrderedMap<K, V> {}
-    public partial struct ΔKind {}
-    public partial struct ΔPair<K, V> {}
-    public partial struct ΔSet<T> {}
+    public partial struct Pair<K, V> {}
+    public partial struct Set<T> {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import
@@ -84,3 +86,39 @@ public static partial class coll_package
     // <ImportInitializers>
     // </ImportInitializers>
 }
+
+// A Go method is an extension method on its receiver type. The methods of one type are
+// in a class of their own beside the package class, so that a method and a package-level
+// type, constant or variable can share a name as they do in Go. Each class is declared
+// below with the type it holds the methods of; its blocks are in the converted sources,
+// in Go's declaration order.
+
+// <MethodHolders>
+[GoMethodHost(typeof(coll_package.Bag<>)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class collᴛBag;
+[GoMethodHost(typeof(coll_package.Entry)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class collᴛEntry;
+[GoMethodHost(typeof(coll_package.OrderedMap<,>)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class collᴛOrderedMap;
+[GoMethodHost(typeof(coll_package.Set<>)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class collᴛSet;
+// </MethodHolders>
+
+// A Go method's body sits in its package class beside its type, named with a trailing U+2054 (`String⁔`),
+// which no Go identifier can spell. The Go-named extension method its holder declares is a one-line
+// forwarder to that body: every call, interface and method set reads the forwarder, and the runtime names
+// the body's frame as the Go method.
+// <MethodForwarders>
+partial class collᴛBag {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static void Put<T>(this ref Bag<T> b, T v) => coll_package.Put⁔<T>(ref b, v);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static nint Count<T>(this ref Bag<T> b) => coll_package.Count⁔<T>(ref b);
+}
+partial class collᴛEntry {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static Pair<@string, nint> Pair(this Entry e) => coll_package.Pair⁔(e);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static Kind Kind(this Entry e) => coll_package.Kind⁔(e);
+}
+partial class collᴛOrderedMap {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static void Set<K, V>(this ref OrderedMap<K, V> o, K k, V v) => coll_package.Set⁔<K, V>(ref o, k, v);
+}
+partial class collᴛSet {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static void Add<T>(this ref Set<T> s, T v) => coll_package.Add⁔<T>(ref s, v);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static bool Has<T>(this ref Set<T> s, T v) => coll_package.Has⁔<T>(ref s, v);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static nint Len<T>(this ref Set<T> s) => coll_package.Len⁔<T>(ref s);
+}
+// </MethodForwarders>

@@ -31,22 +31,46 @@ to choose.
 ## Does converted code really behave like Go?
 
 That is measured, not claimed. Each standard-library package's own Go test suite is converted to C#, run,
-and compared with `go test`, verdict for verdict, on Windows and Linux. A difference is never hidden: it
+and compared with `go test`, verdict for verdict, on Windows, Linux and macOS. A difference is never hidden: it
 is disclosed by name, with its reason, on the package's row in
 [Validated Test Packages](ValidatedTestPackages.md).
 [What "validated" means, and what it doesn't](Limitations.md#what-validated-means-and-what-it-doesnt)
 says what that proves.
 
-Some things do differ, and you should know them before you start. A goroutine is an operating-system
-thread, so thousands are fine and hundreds of thousands are not. A deadlock usually hangs where Go would
+Some things do differ, and you should know them before you start. By default a goroutine is an
+operating-system thread, so thousands are fine and hundreds of thousands are not ([async twins](AsyncTwins.md) change that for a
+program that opts in). A deadlock usually hangs where Go would
 report it. A goroutine's stack does not grow.
 [What converts, but doesn't behave exactly like Go](Limitations.md#what-converts-but-doesnt-behave-exactly-like-go)
 lists them all.
 
+## Did AI write this?
+
+Not the foundation. I started go2cs in 2018 as a one-person, nights-and-weekends project, believing that Go's
+simplicity could be brought to .NET. The runtime library, the conversion strategies and the shape of the generated
+C# all come from that hand-built groundwork.
+
+What changed recently is pace. Leaning on Claude took go2cs from an experiment to a tool in a matter of months — the
+entire Go standard library now converts and compiles clean, and
+[every package that can be validated](ValidatedTestPackages.md) passes its own Go test suite in C#.
+
+The bar is the same whether I wrote the code or Claude did, and nothing lands because it looked right. More than a
+thousand converted programs are compiled and their output compared against `go run`, every converter change is
+measured by re-transpiling the corpus and byte-comparing the result, and each validated package carries a proof page
+showing Go's verdicts beside C#'s.
+
+Read about the journey: [How AI is used in this project](AIAssistance.md).
+
 ## What does not convert?
 
-- **cgo.** A package that imports `"C"` is refused, by name, and the run stops
-  ([the plan](Roadmap.md#cgo)).
+- **Parts of cgo.** `go2cs -cgo` converts a package whose C uses are calls of C library functions, on
+  a machine with a C compiler. It was measured on linux/amd64, darwin/amd64, darwin/arm64 and
+  windows/amd64.
+  Other C uses are refused, by name, with the phase that covers them: Go memory handed to C, C code
+  written inline in the Go file, and callbacks into Go. Without `-cgo`, a package that imports `"C"`
+  stops the run ([what converts, and what comes next](Roadmap.md#cgo)).
+  <!-- Heading was "Most of cgo" until 2026-11-20: true before `-cgo` converted anything, stale once it did (owner,
+       first post-.4 docs batch, COORD 07:19Z). The README's FAQ list reads "Parts of cgo" to match. -->
 - **Hand-written assembly.** A function whose body lives in a `.s` file becomes a stub that throws when
   it is called. Many libraries ship a pure-Go fallback behind a build tag, and converting with that tag
   is the usual answer.
@@ -54,21 +78,30 @@ lists them all.
 - **One form of generic type alias**, an alias of an anonymous struct or interface.
 - **A generic call over a pointer element whose constraint shares the element's storage.** `Walk[*Node]`
   under `Walk[N Tree[N]]`, where `Children()` returns `[]N`, is refused with `GO2CS2002`, naming the site
-  and the method. The same code over a value element converts.
+  and the method. The same code over a value element converts. Two related shapes are refused as
+  `GO2CS2005` and `GO2CS2006` ([diagnostic codes](DiagnosticCodes.md)).
 
 [What won't make the trip](Limitations.md#what-wont-make-the-trip) has the detail and the workarounds.
 
 ## Which Go and .NET versions does it use?
 
-Exactly one Go release and one .NET release at a time, both named in the README's
+One Go release and one .NET release at a time, both named in the README's
 [Requirements](README.md#requirements). The Go release it tracks is supported upstream. The
 [Roadmap](Roadmap.md#go-releases) says which Go releases come next and in what order.
 
+The packages target .NET 10 and are validated on it. A newer .NET SDK also builds a converted program, and on a
+machine that has no .NET 10 runtime the program runs on the newer runtime, which the packages are not validated
+on. The README's [Requirements](README.md#requirements) says how to require .NET 10 instead.
+<!-- 2026-11-23 .5 docs pass (P1), UX-12, at master 97cca467a2: the FAQ said "exactly one ... .NET release at a
+     time", which the README's Requirements contradicts since go.lib's buildTransitive targets give an executable
+     RollForward=Major when no .NET 10 runtime is present (src/core/golib/buildTransitive/go.lib.rollforward.targets:47 `<RollForward>Major</RollForward>`, split out of go.lib.targets 2026-11-25;
+     src/tests/PackageTests/RollForward). Owner's release-readiness item UX-12 (COORD 2026-11-22 083506Z). -->
+
 ## Which platforms are supported?
 
-Windows and Linux on x64, where the converted standard library is validated against Go's own tests.
-macOS, on Intel and Apple silicon, has packages; a row on the [roster](ValidatedTestPackages.md) shows a
-macOS count once its package validates there. One conversion targets one operating system, so you convert
+Windows on x64, Linux on x64 and Arm64, and macOS on Intel and Apple silicon: the converted standard
+library is validated against Go's own tests on each, and the [roster](ValidatedTestPackages.md) shows
+each package's counts. One conversion targets one operating system, so you convert
 once for each. [Platforms](Roadmap.md#platforms) has the rest.
 
 ## What does the generated C# look like?
@@ -126,7 +159,9 @@ than under the JIT on most rows of the [performance comparison](Performance.md),
 [Known issues](KnownIssues.md#a-native-aot-publish-of-a-program-that-references-the-packages-is-slow-and-large)
 has the measured cost and the platform it was measured on, and the
 [Roadmap](Roadmap.md#native-aot-and-trimming) has the work under way to reduce it.
-[Tuning converted code](Tuning.md#choosing-a-deployment) compares Native AOT with the JIT and ReadyToRun.
+[Tuning converted code](Tuning.md#choosing-a-deployment) compares Native AOT with the JIT and ReadyToRun,
+and says how to publish: put `<PublishAot>true</PublishAot>` in the program's own project file and name that
+project to `dotnet publish`. On Linux the publish needs `clang` and `zlib1g-dev`.
 
 ## What does converted code depend on at run time?
 
@@ -136,6 +171,11 @@ the converted standard-library packages your code imports (`go.<package>`), and 
 together, so a project uses one version of all of them. A converted program
 needs the .NET runtime, or you publish it self-contained. It does not need Go installed to run.
 Converting uses a Go toolchain, which the go2cs dotnet tool downloads on first use.
+
+## Do I need Go installed to build or run converted code?
+
+No. Go is needed only to convert; building and running the converted C# need .NET alone. The
+[dotnet tool guide](DotnetTool.md#the-go-it-converts-with) names the two conversion steps that need more.
 
 ## What license covers the code go2cs generates?
 

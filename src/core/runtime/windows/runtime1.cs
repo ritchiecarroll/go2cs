@@ -64,7 +64,7 @@ internal static ж<ж<byte>> argv;
 //
 //go:nosplit
 internal static ж<byte> argv_index(ж<ж<byte>> argv, int32 i) {
-    return ~(ж<ж<byte>>)(uintptr)(add(@unsafe.Pointer.FromPinnedBox(argv), (uintptr)i * (uintptr)goarch.PtrSize));
+    return ~@unsafe.Pointer.To<ж<byte>>(add(@unsafe.Pointer.FromPinnedBox(argv), (uintptr)i * (uintptr)goarch.PtrSize));
 }
 
 internal static void args(int32 c, ж<ж<byte>> v) {
@@ -79,7 +79,9 @@ internal static void goargs() {
     }
     argslice = new slice<@string>(argc);
     for (var i = (int32)0; i < argc; i++) {
-        argslice[i] = gostringnocopy(argv_index(argv, i));
+        var evalᴛ1 = argv_index(argv, i);
+        var evalᴛ2 = gostringnocopy(evalᴛ1);
+        argslice[i] = evalᴛ2;
     }
 }
 
@@ -94,7 +96,9 @@ internal static void goenvs_unix() {
 
     envs = new slice<@string>(n);
     for (var i = (int32)0; i < n; i++) {
-        envs[i] = gostring(argv_index(argv, argc + 1 + i));
+        var evalᴛ1 = argv_index(argv, argc + 1 + i);
+        var evalᴛ2 = gostring(evalᴛ1);
+        envs[i] = evalᴛ2;
     }
 }
 
@@ -324,13 +328,13 @@ internal static void check() {
         @throw(cas6ˢ);
     }
 
-    m = new byte[]{1, 1, 1, 1}.array();
+    m.Assign(array<byte>([1, 1, 1, 1]));
     atomic.Or8(Ꮡm.at<byte>(1), 0xf0);
     if (m[0] != 1 || m[1] != 0xf1 || m[2] != 1 || m[3] != 1) {
         @throw(atomicor8ˢ);
     }
 
-    m = new byte[]{0xff, 0xff, 0xff, 0xff}.array();
+    m.Assign(array<byte>([0xff, 0xff, 0xff, 0xff]));
     atomic.And8(Ꮡm.at<byte>(1), 0x1);
     if (m[0] != 0xff || m[1] != 0x1 || m[2] != 0xff || m[3] != 0xff) {
         @throw(atomicand8ˢ);
@@ -549,9 +553,9 @@ internal static ref readonly @string gotracebackˢ => ref gotracebackˢᵇ;
 private static readonly @string gotracebackˢᵇ = "GOTRACEBACK"u8;
 
 internal static void finishDebugVarsSetup() {
-    var Δp = @new<@string>();
-    Δp.Value = gogetenv(godebugˢ);
-    ᏑgodebugEnv.Store(Δp);
+    var p = @new<@string>();
+    p.Value = gogetenv(godebugˢ);
+    ᏑgodebugEnv.Store(p);
 
     setTraceback(gogetenv(gotracebackˢ));
     traceback_env = traceback_cache;
@@ -588,26 +592,26 @@ private static readonly @string cgocheck1ModeIsNoLongerˢᵇ = "cgocheck > 1 mod
 // the environment and the default settings, the caller must also call
 // cleargodebug(seen) to reset any now-unset values back to their defaults.
 internal static void parsegodebug(@string godebug, map<@string, bool> seen) {
-    for (@string Δp = godebug; Δp != ""u8; ) {
+    for (@string p = godebug; p != ""u8; ) {
         @string field = default;
         if (seen == nil) {
             // startup: process left to right, overwriting older settings with newer
-            nint iΔ1 = bytealg.IndexByteString(Δp, (byte)',');
+            nint iΔ1 = bytealg.IndexByteString(p, (byte)',');
             if (iΔ1 < 0) {
-                (field, Δp) = (Δp, "");
+                (field, p) = (p, "");
             } else {
-                (field, Δp) = (Δp.slice(0, iΔ1), Δp.slice(iΔ1 + 1));
+                (field, p) = (p.slice(0, iΔ1), p.slice(iΔ1 + 1));
             }
         } else {
             // incremental update: process right to left, updating and skipping seen
-            nint iΔ2 = len(Δp) - 1;
-            while (iΔ2 >= 0 && Δp[iΔ2] != ',') {
+            nint iΔ2 = len(p) - 1;
+            while (iΔ2 >= 0 && p[iΔ2] != ',') {
                 iΔ2--;
             }
             if (iΔ2 < 0) {
-                (Δp, field) = ("", Δp);
+                (p, field) = ("", p);
             } else {
-                (Δp, field) = (Δp.slice(0, iΔ2), Δp.slice(iΔ2 + 1));
+                (p, field) = (p.slice(0, iΔ2), p.slice(iΔ2 + 1));
             }
         }
         nint i = bytealg.IndexByteString(field, (byte)'=');
@@ -653,24 +657,23 @@ internal static void parsegodebug(@string godebug, map<@string, bool> seen) {
 //go:linkname setTraceback runtime/debug.SetTraceback
 internal static void setTraceback(@string level) {
     uint32 t = default;
-    var exprᴛ1 = level;
     var matchᴛ1 = false;
-    if (exprᴛ1 == "none"u8) { matchᴛ1 = true;
+    if (level == "none"u8) { matchᴛ1 = true;
         t = 0;
     }
-    else if (exprᴛ1 == "single"u8 || exprᴛ1 == ""u8) { matchᴛ1 = true;
+    else if (level == "single"u8 || level == ""u8) { matchᴛ1 = true;
         t = (uint32)1 << (int)(tracebackShift);
     }
-    else if (exprᴛ1 == "all"u8) { matchᴛ1 = true;
+    else if (level == "all"u8) { matchᴛ1 = true;
         t = (uint32)((uint32)(1 << (int)(tracebackShift)) | (uint32)tracebackAll);
     }
-    else if (exprᴛ1 == "system"u8) { matchᴛ1 = true;
+    else if (level == "system"u8) { matchᴛ1 = true;
         t = (uint32)((uint32)(2 << (int)(tracebackShift)) | (uint32)tracebackAll);
     }
-    else if (exprᴛ1 == "crash"u8) { matchᴛ1 = true;
+    else if (level == "crash"u8) { matchᴛ1 = true;
         t = (uint32)((UntypedInt)(2 << (int)(tracebackShift) | tracebackAll) | (uint32)tracebackCrash);
     }
-    else if (exprᴛ1 == "wer"u8) { matchᴛ1 = true;
+    else if (level == "wer"u8) { matchᴛ1 = true;
         do {
             if (GOOS == "windows"u8) {
                 t = (uint32)((UntypedInt)(2 << (int)(tracebackShift) | tracebackAll) | (uint32)tracebackCrash);
@@ -742,8 +745,8 @@ internal static (slice<@unsafe.Pointer>, slice<slice<int32>>) reflect_typelinks(
         sections = append(sectionsᴷ, sections, (@unsafe.Pointer)md.types);
         ret = append(retᴷ, ret, md.typelinks);
     }
-    sections = move2heap(sectionsᴷ, sections);
-    ret = move2heap(retᴷ, ret);
+    sections = builtin.move2heap(sectionsᴷ, sections);
+    ret = builtin.move2heap(retᴷ, ret);
     return (sections, ret);
 }
 
@@ -776,8 +779,8 @@ public static @unsafe.Pointer reflect_resolveNameOff(@unsafe.Pointer ptrInModule
 // See go.dev/issue/67401.
 //
 //go:linkname reflect_resolveTypeOff reflect.resolveTypeOff
-public static @unsafe.Pointer reflect_resolveTypeOff(@unsafe.Pointer Δrtype, int32 off) {
-    return @unsafe.Pointer.FromPinnedBox(toRType((ж<_type>)(uintptr)(Δrtype)).typeOff((typeOff)off));
+public static @unsafe.Pointer reflect_resolveTypeOff(@unsafe.Pointer rtype, int32 off) {
+    return @unsafe.Pointer.FromPinnedBox(toRType(@unsafe.Pointer.To<_type>(rtype)).typeOff((typeOff)off));
 }
 
 // reflect_resolveTextOff resolves a function pointer offset from a base type.
@@ -791,8 +794,8 @@ public static @unsafe.Pointer reflect_resolveTypeOff(@unsafe.Pointer Δrtype, in
 // See go.dev/issue/67401.
 //
 //go:linkname reflect_resolveTextOff reflect.resolveTextOff
-public static @unsafe.Pointer reflect_resolveTextOff(@unsafe.Pointer Δrtype, int32 off) {
-    return (uintptr)toRType((ж<_type>)(uintptr)(Δrtype)).textOff((textOff)off);
+public static @unsafe.Pointer reflect_resolveTextOff(@unsafe.Pointer rtype, int32 off) {
+    return toRType(@unsafe.Pointer.To<_type>(rtype)).textOff((textOff)off);
 }
 
 // reflectlite_resolveNameOff resolves a name offset from a base pointer.
@@ -805,8 +808,8 @@ internal static @unsafe.Pointer reflectlite_resolveNameOff(@unsafe.Pointer ptrIn
 // reflectlite_resolveTypeOff resolves an *rtype offset from a base type.
 //
 //go:linkname reflectlite_resolveTypeOff internal/reflectlite.resolveTypeOff
-internal static @unsafe.Pointer reflectlite_resolveTypeOff(@unsafe.Pointer Δrtype, int32 off) {
-    return @unsafe.Pointer.FromPinnedBox(toRType((ж<_type>)(uintptr)(Δrtype)).typeOff((typeOff)off));
+internal static @unsafe.Pointer reflectlite_resolveTypeOff(@unsafe.Pointer rtype, int32 off) {
+    return @unsafe.Pointer.FromPinnedBox(toRType(@unsafe.Pointer.To<_type>(rtype)).typeOff((typeOff)off));
 }
 
 // reflect_addReflectOff adds a pointer to the reflection offset lookup map.

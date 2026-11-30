@@ -100,7 +100,7 @@ internal static (ж<Cipher>, error) newUnauthenticatedCipher(ж<Cipher> Ꮡc, sl
     }
 
     (key, nonce) = (key[..(int)(KeySize)], nonce[..(int)(NonceSize)]); // bounds check elimination hint
-    c.key = new uint32[]{
+    c.key.Assign(array<uint32>([
         binary.LittleEndian.Uint32(key[0..4]),
         binary.LittleEndian.Uint32(key[4..8]),
         binary.LittleEndian.Uint32(key[8..12]),
@@ -109,12 +109,12 @@ internal static (ж<Cipher>, error) newUnauthenticatedCipher(ж<Cipher> Ꮡc, sl
         binary.LittleEndian.Uint32(key[20..24]),
         binary.LittleEndian.Uint32(key[24..28]),
         binary.LittleEndian.Uint32(key[28..32])
-    }.array();
-    c.nonce = new uint32[]{
+    ]));
+    c.nonce.Assign(array<uint32>([
         binary.LittleEndian.Uint32(nonce[0..4]),
         binary.LittleEndian.Uint32(nonce[4..8]),
         binary.LittleEndian.Uint32(nonce[8..12])
-    }.array();
+    ]));
     return (Ꮡc, default);
 }
 
@@ -153,7 +153,7 @@ internal static (uint32, uint32, uint32, uint32) quarterRound(uint32 a, uint32 b
 //
 // Note that the execution time of XORKeyStream is not independent of the
 // counter value.
-public static void SetCounter(this ref Cipher s, uint32 counter) {
+internal static void SetCounter⁔(/*this*/ ref Cipher s, uint32 counter) {
     // Internally, s may buffer multiple blocks, which complicates this
     // implementation slightly. When checking whether the counter has rolled
     // back, we must use both s.counter and s.len to determine how many blocks
@@ -185,7 +185,7 @@ public static void SetCounter(this ref Cipher s, uint32 counter) {
 // Multiple calls to XORKeyStream behave as if the concatenation of
 // the src buffers was passed in a single run. That is, Cipher
 // maintains state and does not reset at each XORKeyStream call.
-public static void XORKeyStream(this ref Cipher s, slice<byte> dst, slice<byte> src) {
+internal static void XORKeyStream⁔(/*this*/ ref Cipher s, slice<byte> dst, slice<byte> src) {
     if (len(src) == 0) {
         return;
     }
@@ -238,7 +238,7 @@ public static void XORKeyStream(this ref Cipher s, slice<byte> dst, slice<byte> 
     // one that does one block at a time.
     const uint64 blocksPerBuf = /* bufSize / blockSize */ 1;
     if ((uint64)s.counter + blocksPerBuf > (uint64)1 << 32) {
-        s.buf = new byte[]{}.array(64);
+        s.buf.Assign(new byte[]{}.array(64));
         nint numBlocksΔ1 = (len(src) + (nint)blockSize - 1) / (nint)blockSize;
         var buf = s.buf.slice((nint)bufSize - numBlocksΔ1 * (nint)blockSize);
         copy(buf, src);
@@ -250,14 +250,14 @@ public static void XORKeyStream(this ref Cipher s, slice<byte> dst, slice<byte> 
     // If we have a partial (multi-)block, pad it for xorKeyStreamBlocks, and
     // keep the leftover keystream for the next XORKeyStream invocation.
     if (len(src) > 0) {
-        s.buf = new byte[]{}.array(64);
+        s.buf.Assign(new byte[]{}.array(64));
         copy(s.buf[..], src);
         s.xorKeyStreamBlocks(s.buf[..], s.buf[..]);
         s.len = (nint)bufSize - copy(dst, s.buf[..]);
     }
 }
 
-internal static void xorKeyStreamBlocksGeneric(this ref Cipher s, slice<byte> dst, slice<byte> src) {
+internal static void xorKeyStreamBlocksGeneric⁔(/*this*/ ref Cipher s, slice<byte> dst, slice<byte> src) {
     if (len(dst) != len(src) || len(dst) % (nint)blockSize != 0) {
         throw panic("chacha20: internal error: wrong dst and/or src length");
     }

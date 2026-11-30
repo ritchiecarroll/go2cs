@@ -29,9 +29,10 @@ internal static void assignDescriber(ref holder h, ж<Setting> s) {
 internal static readonly ж<Setting> ᏑglobalSetting = new StaticBox<Setting>(new Setting(name: "verbosity", value: 3));
 internal static ref Setting globalSetting => ref ((StaticBox<Setting>)ᏑglobalSetting).ValueSlot;
 
-internal static void Main() {
+internal static void main() {
     var h = Ꮡ(new holder(new SettingжDescriber(ᏑglobalSetting), "positional"));
-    fmt.Println(h.label, h.d.Describe());
+    var evalᴛ1 = h.d.Describe();
+    fmt.Println(h.label, evalᴛ1);
 
     ref var local = ref heap<Setting>(new Setting(name: "count", value: 7), out var Ꮡlocal);
     var h2 = new holder(d: new SettingжDescriber(Ꮡlocal), label: "keyed");
@@ -40,7 +41,8 @@ internal static void Main() {
     ref var replacement = ref heap<Setting>(new Setting(name: "assigned", value: 11), out var Ꮡreplacement);
     assignDescriber(ref (h).DerefOrNull(), Ꮡreplacement);
     replacement.value = 12;
-    fmt.Println(h.label, h.d.Describe());
+    var evalᴛ2 = h.d.Describe();
+    fmt.Println(h.label, evalᴛ2);
 }
 
 } // end main_package

@@ -98,39 +98,39 @@ internal static UntypedInt shift => 8;
 internal static UntypedInt exited => 0;
 internal static UntypedInt stopped => 0x7F;
 
-public static bool Exited(this WaitStatus w) { return (WaitStatus)(w & (uint32)mask) == exited; }
+internal static bool Exited⁔(/*this*/ WaitStatus w) { return (WaitStatus)(w & (uint32)mask) == exited; }
 
-public static nint ExitStatus(this WaitStatus w) {
+internal static nint ExitStatus⁔(/*this*/ WaitStatus w) {
     if ((WaitStatus)(w & (uint32)mask) != exited) {
         return -1;
     }
     return (nint)(w >> (int)(shift));
 }
 
-public static bool Signaled(this WaitStatus w) { return (WaitStatus)(w & (uint32)mask) != stopped && (WaitStatus)(w & (uint32)mask) != 0; }
+internal static bool Signaled⁔(/*this*/ WaitStatus w) { return (WaitStatus)(w & (uint32)mask) != stopped && (WaitStatus)(w & (uint32)mask) != 0; }
 
-public static ΔSignal Signal(this WaitStatus w) {
-    ΔSignal sig = (ΔSignal)(nint)((WaitStatus)(w & (uint32)mask));
+internal static Signal Signal⁔(/*this*/ WaitStatus w) {
+    Signal sig = (Signal)(nint)((WaitStatus)(w & (uint32)mask));
     if (sig == stopped || sig == 0) {
         return -1;
     }
     return sig;
 }
 
-public static bool CoreDump(this WaitStatus w) { return w.Signaled() && (WaitStatus)(w & (uint32)core) != 0; }
+internal static bool CoreDump⁔(/*this*/ WaitStatus w) { return w.Signaled() && (WaitStatus)(w & (uint32)core) != 0; }
 
-public static bool Stopped(this WaitStatus w) { return (WaitStatus)(w & (uint32)mask) == stopped && ((ΔSignal)(nint)((w >> (int)(shift)))) != SIGSTOP; }
+internal static bool Stopped⁔(/*this*/ WaitStatus w) { return (WaitStatus)(w & (uint32)mask) == stopped && ((Signal)(nint)((w >> (int)(shift)))) != SIGSTOP; }
 
-public static bool Continued(this WaitStatus w) { return (WaitStatus)(w & (uint32)mask) == stopped && ((ΔSignal)(nint)((w >> (int)(shift)))) == SIGSTOP; }
+internal static bool Continued⁔(/*this*/ WaitStatus w) { return (WaitStatus)(w & (uint32)mask) == stopped && ((Signal)(nint)((w >> (int)(shift)))) == SIGSTOP; }
 
-public static ΔSignal StopSignal(this WaitStatus w) {
+internal static Signal StopSignal⁔(/*this*/ WaitStatus w) {
     if (!w.Stopped()) {
         return -1;
     }
-    return (ΔSignal)(((ΔSignal)(nint)((w >> (int)(shift)))) & 0xFF);
+    return (Signal)(((Signal)(nint)((w >> (int)(shift)))) & 0xFF);
 }
 
-public static nint TrapCause(this WaitStatus w) { return -1; }
+internal static nint TrapCause⁔(/*this*/ WaitStatus w) { return -1; }
 
 //sys	wait4(pid int, wstatus *_C_int, options int, rusage *Rusage) (wpid int, err error)
 public static (nint wpid, error err) Wait4(nint pid, ж<WaitStatus> Ꮡwstatus, nint options, ж<Rusage> rusage) {
@@ -159,7 +159,7 @@ public static (nint wpid, error err) Wait4(nint pid, ж<WaitStatus> Ꮡwstatus, 
 
 // go2cs generated this placeholder — func sockaddr is hand-converted with managed semantics in the package's *_impl.cs ([module: GoManualConversion])
 
-internal static (@unsafe.Pointer, _Socklen, error) sockaddr(this ж<SockaddrUnix> Ꮡsa) {
+internal static (@unsafe.Pointer, _Socklen, error) sockaddr⁔(/*this*/ ж<SockaddrUnix> Ꮡsa) {
     ref var sa = ref Ꮡsa.DerefOrNull();
 
     @string name = sa.Name;
@@ -175,7 +175,7 @@ internal static (@unsafe.Pointer, _Socklen, error) sockaddr(this ж<SockaddrUnix
     return (@unsafe.Pointer.FromPinnedBox(Ꮡsa.Ꮡraw), (_Socklen)(uint32)sa.raw.Len, default);
 }
 
-internal static (@unsafe.Pointer, _Socklen, error) sockaddr(this ж<SockaddrDatalink> Ꮡsa) {
+internal static (@unsafe.Pointer, _Socklen, error) sockaddr⁔(/*this*/ ж<SockaddrDatalink> Ꮡsa) {
     ref var sa = ref Ꮡsa.DerefOrNull();
 
     if (sa.Index == 0) {
@@ -188,7 +188,7 @@ internal static (@unsafe.Pointer, _Socklen, error) sockaddr(this ж<SockaddrData
     sa.raw.Nlen = sa.Nlen;
     sa.raw.Alen = sa.Alen;
     sa.raw.Slen = sa.Slen;
-    sa.raw.Data = sa.Data.Clone();
+    sa.raw.Data.Assign(sa.Data);
     return (@unsafe.Pointer.FromPinnedBox(Ꮡsa.Ꮡraw), SizeofSockaddrDatalink, default);
 }
 
@@ -256,7 +256,7 @@ internal static (nint n, error err) sendmsgN(nint fd, slice<byte> p, slice<byte>
     error err = default;
 
     ref var msg = ref heap(new Msghdr(), out var Ꮡmsg);
-    msg.Name = (ж<byte>)(uintptr)(ptr);
+    msg.Name = @unsafe.Pointer.To<byte>(ptr);
     msg.Namelen = (uint32)salen;
     ref var iov = ref heap(new Iovec(), out var Ꮡiov);
     if (len(p) > 0) {
@@ -367,10 +367,10 @@ public static error UtimesNano(@string path, slice<Timespec> ts) {
     }
     // Not as efficient as it could be because Timespec and
     // Timeval have different types in the different OSes
-    ref var tv = ref heap<array<Timeval>>(new Timeval[]{
+    ref var tv = ref heap<array<Timeval>>(array<Timeval>([
         NsecToTimeval(TimespecToNsec(ts[0])),
         NsecToTimeval(TimespecToNsec(ts[1]))
-    }.array(), out var Ꮡtv);
+    ]), out var Ꮡtv);
     return utimes(path, array<Timeval>.AliasPointer(Ꮡtv.at<Timeval>(0), 2));
 }
 

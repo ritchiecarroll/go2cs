@@ -32,8 +32,8 @@ private static readonly @string fqdnTooLongˢᵇ = "FQDN too long"u8;
 internal static ref readonly @string nonZeroReservedFieldˢ => ref nonZeroReservedFieldˢᵇ;
 private static readonly @string nonZeroReservedFieldˢᵇ = "non-zero reserved field"u8;
 
-internal static partial (netꓸAddr, error ctxErr) connect(this ж<socksDialer> Ꮡd, context.Context ctx, net.Conn c, @string address) {
-    netꓸAddr _ᴛ1 = default;
+internal static partial (net.Addr, error ctxErr) connect⁔(/*this*/ ж<socksDialer> Ꮡd, context.Context ctx, net.Conn c, @string address) {
+    net.Addr _ᴛ1 = default;
     error ctxErr = default;
     GoFrame ᒐ = default;
     try {
@@ -49,45 +49,47 @@ internal static partial (netꓸAddr, error ctxErr) connect(this ж<socksDialer> 
                 defer(c.SetDeadline, socksnoDeadline, ref ᒐ);
             }
         }
-        if (!AreEqual(ctx, context_package.Background())) {
+        var evalᴛ1 = context.Background();
+        if (!AreEqual(ctx, evalᴛ1)) {
             var errCh = new channel<error>(1);
             var done = new channel<EmptyStruct>(0);
             var doneʗ1 = done;
             var errChʗ1 = errCh;
-            defer(() => {
-                builtin.close(doneʗ1);
+            defer([GoFunc("(*socksDialer).connect.func1")] () => {
+                close(doneʗ1);
                 if (ctxErr == nil) {
                     ctxErr = ᐸꟷ(errChʗ1);
                 }
             }, ref ᒐ);
             var doneʗ2 = done;
             var errChʗ2 = errCh;
-            goǃ(() => {
+            goǃ([GoFunc("(*socksDialer).connect.func2")] () => {
                 var selᴛ94 = ctx.Done();
-                var selᴛ95 = doneʗ2;
-                switch (select(ᐸꟷ(selᴛ94, ꓸꓸꓸ), ᐸꟷ(selᴛ95, ꓸꓸꓸ))) {
+                var doneᴛ1 = doneʗ2;
+                switch (select(ᐸꟷ(selᴛ94, ꓸꓸꓸ), ᐸꟷ(doneᴛ1, ꓸꓸꓸ))) {
                 case 0 when selᴛ94.ꟷᐳ(out _): {
                     c.SetDeadline(socksaLongTimeAgo);
-                    errChʗ2.ᐸꟷ(ctx.Err());
+                    var evalᴛ2 = ctx.Err();
+                    errChʗ2.ᐸꟷ(evalᴛ2);
                     break;
                 }
-                case 1 when selᴛ95.ꟷᐳ(out _): {
+                case 1 when doneᴛ1.ꟷᐳ(out _): {
                     errChʗ2.ᐸꟷ(default);
                     break;
                 }}
             });
         }
 
-        var b = new slice<byte>(0, 6 + builtin.len(host)); // the size here is just an estimate
+        var b = new slice<byte>(0, 6 + len(host)); // the size here is just an estimate
         b = append(b, (byte)(socksVersion5));
-        if (builtin.len(d.AuthMethods) == 0 || d.Authenticate == nil) {
+        if (len(d.AuthMethods) == 0 || d.Authenticate == nil) {
             b = append(b, (byte)1, (byte)socksAuthMethodNotRequired);
         } else {
             var ams = d.AuthMethods;
-            if (builtin.len(ams) > 255) {
+            if (len(ams) > 255) {
                 (_ᴛ1, ctxErr) = (default, errors.New(tooManyAuthenticationˢ)); goto ᒐdone;
             }
-            b = append(b, (byte)builtin.len(ams));
+            b = append(b, (byte)len(ams));
             foreach (var (_, amΔ1) in range(ams)) {
                 b = append(b, (byte)amΔ1);
             }
@@ -125,11 +127,11 @@ internal static partial (netꓸAddr, error ctxErr) connect(this ж<socksDialer> 
                 (_ᴛ1, ctxErr) = (default, errors.New(unknownAddressTypeˢ)); goto ᒐdone;
             }
         } else {
-            if (builtin.len(host) > 255) {
+            if (len(host) > 255) {
                 (_ᴛ1, ctxErr) = (default, errors.New(fqdnTooLongˢ)); goto ᒐdone;
             }
             b = append(b, (byte)(socksAddrTypeFQDN));
-            b = append(b, (byte)builtin.len(host));
+            b = append(b, (byte)len(host));
             b = append(b, host.ꓸꓸꓸ);
         }
         b = append(b, (byte)(port >> 8), (byte)port);
@@ -183,10 +185,10 @@ internal static partial (netꓸAddr, error ctxErr) connect(this ж<socksDialer> 
         if (a.IP != nil) {
             copy(a.IP, b);
         } else {
-            a.Name = (@string)(b.slice(0, builtin.len(b) - 2));
+            a.Name = (@string)(b.slice(0, len(b) - 2));
         }
-        a.Port = (nint)b[builtin.len(b) - 2] << 8 | (nint)b[builtin.len(b) - 1];
-        (_ᴛ1, ctxErr) = (new socksAddrжΔAddr(Ꮡa), default);
+        a.Port = (nint)b[len(b) - 2] << 8 | (nint)b[len(b) - 1];
+        (_ᴛ1, ctxErr) = (new socksAddrжAddr(Ꮡa), default);
     }
     catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
     finally { ᒐ.Run(); }
@@ -217,7 +219,7 @@ private static readonly @string socksConnectˢᵇ = "socks connect"u8;
 internal static ref readonly @string socksBindˢ => ref socksBindˢᵇ;
 private static readonly @string socksBindˢᵇ = "socks bind"u8;
 
-internal static @string String(this socksCommand cmd) {
+internal static @string String⁔(/*this*/ socksCommand cmd) {
     switch (cmd) {
     case var ᴛ when ᴛ == socksCmdConnect: {
         return socksConnectˢ;
@@ -256,7 +258,7 @@ private static readonly @string commandNotSupportedˢᵇ = "command not supporte
 internal static ref readonly @string addressTypeNotSupportedˢ => ref addressTypeNotSupportedˢᵇ;
 private static readonly @string addressTypeNotSupportedˢᵇ = "address type not supported"u8;
 
-internal static @string String(this socksReply code) {
+internal static @string String⁔(/*this*/ socksReply code) {
     switch (code) {
     case var ᴛ when ᴛ == socksStatusSucceeded: {
         return succeededˢ;
@@ -318,13 +320,13 @@ partial struct socksAddr {
 internal static ref readonly @string socksˢ => ref socksˢᵇ;
 private static readonly @string socksˢᵇ = "socks"u8;
 
-internal static @string Network(this ref socksAddr a) { return socksˢ; }
+internal static @string Network⁔(/*this*/ ref socksAddr a) { return socksˢ; }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string nilˢ => ref nilˢᵇ;
 private static readonly @string nilˢᵇ = "<nil>"u8;
 
-internal static @string String(this ж<socksAddr> Ꮡa) {
+internal static @string String⁔(/*this*/ ж<socksAddr> Ꮡa) {
     ref var a = ref Ꮡa.DerefOrNull();
 
     if (Ꮡa == nil) {
@@ -340,12 +342,12 @@ internal static @string String(this ж<socksAddr> Ꮡa) {
 // A Conn represents a forward proxy connection.
 partial struct socksConn {
     /*embed*/ public net_package.Conn Conn;
-    internal netꓸAddr boundAddr;
+    internal net.Addr boundAddr;
 }
 
 // BoundAddr returns the address assigned by the proxy server for
 // connecting to the command target address from the proxy server.
-internal static netꓸAddr BoundAddr(this ж<socksConn> Ꮡc) {
+internal static net.Addr BoundAddr⁔(/*this*/ ж<socksConn> Ꮡc) {
     ref var c = ref Ꮡc.DerefOrNull();
 
     if (Ꮡc == nil) {
@@ -386,7 +388,7 @@ private static readonly @string nilContextˢᵇ = "nil context"u8;
 //
 // See func Dial of the net package of standard library for a
 // description of the network and address parameters.
-internal static (net.Conn, error) DialContext(this ж<socksDialer> Ꮡd, context.Context ctx, @string network, @string address) {
+internal static (net.Conn, error) DialContext⁔(/*this*/ ж<socksDialer> Ꮡd, context.Context ctx, @string network, @string address) {
     ref var d = ref Ꮡd.DerefOrNull();
 
     var errΔ1 = d.validateTarget(network, address); if (errΔ1 != nil) {
@@ -424,7 +426,7 @@ internal static (net.Conn, error) DialContext(this ж<socksDialer> Ꮡd, context
 //
 // It returns the connection's local address assigned by the SOCKS
 // server.
-internal static (netꓸAddr, error) DialWithConn(this ж<socksDialer> Ꮡd, context.Context ctx, net.Conn c, @string network, @string address) {
+internal static (net.Addr, error) DialWithConn⁔(/*this*/ ж<socksDialer> Ꮡd, context.Context ctx, net.Conn c, @string network, @string address) {
     ref var d = ref Ꮡd.DerefOrNull();
 
     var errΔ1 = d.validateTarget(network, address); if (errΔ1 != nil) {
@@ -449,7 +451,7 @@ internal static (netꓸAddr, error) DialWithConn(this ж<socksDialer> Ꮡd, cont
 // of a forward proxy connection.
 //
 // Deprecated: Use DialContext or DialWithConn instead.
-internal static (net.Conn, error) Dial(this ж<socksDialer> Ꮡd, @string network, @string address) {
+internal static (net.Conn, error) Dial⁔(/*this*/ ж<socksDialer> Ꮡd, @string network, @string address) {
     ref var d = ref Ꮡd.DerefOrNull();
 
     var errΔ1 = d.validateTarget(network, address); if (errΔ1 != nil) {
@@ -459,7 +461,7 @@ internal static (net.Conn, error) Dial(this ж<socksDialer> Ꮡd, @string networ
     error err = default;
     net.Conn c = default;
     if (d.ProxyDial != nil) {
-        (c, err) = d.ProxyDial(context_package.Background(), d.proxyNetwork, d.proxyAddress);
+        (c, err) = d.ProxyDial(context.Background(), d.proxyNetwork, d.proxyAddress);
     } else {
         (c, err) = net.Dial(d.proxyNetwork, d.proxyAddress);
     }
@@ -467,7 +469,7 @@ internal static (net.Conn, error) Dial(this ж<socksDialer> Ꮡd, @string networ
         var (proxy, dst, _) = d.pathAddrs(address);
         return (default, new net.OpErrorжerror(Ꮡ(new net.OpError(Op: d.cmd.String(), Net: network, Source: proxy, Addr: dst, Err: err))));
     }
-    var (_, errΔ2) = Ꮡd.DialWithConn(context_package.Background(), c, network, address); if (errΔ2 != nil) {
+    var (_, errΔ2) = Ꮡd.DialWithConn(context.Background(), c, network, address); if (errΔ2 != nil) {
         c.Close();
         return (default, errΔ2);
     }
@@ -480,10 +482,9 @@ private static readonly @string networkNotImplementedˢᵇ = "network not implem
 internal static ref readonly @string commandNotImplementedˢ => ref commandNotImplementedˢᵇ;
 private static readonly @string commandNotImplementedˢᵇ = "command not implemented"u8;
 
-internal static error validateTarget(this ref socksDialer d, @string network, @string address) {
-    var exprᴛ1 = network;
+internal static error validateTarget⁔(/*this*/ ref socksDialer d, @string network, @string address) {
     switch (ᐧ) {
-    case {} when exprᴛ1 == "tcp"u8 || exprᴛ1 == "tcp6"u8 || exprᴛ1 == "tcp4"u8: {
+    case {} when network == "tcp"u8 || network == "tcp6"u8 || network == "tcp4"u8: {
         break;
     }
     default: {
@@ -499,9 +500,9 @@ internal static error validateTarget(this ref socksDialer d, @string network, @s
     return default;
 }
 
-internal static (netꓸAddr proxy, netꓸAddr dst, error err) pathAddrs(this ref socksDialer d, @string address) {
-    netꓸAddr proxy = default;
-    netꓸAddr dst = default;
+internal static (net.Addr proxy, net.Addr dst, error err) pathAddrs⁔(/*this*/ ref socksDialer d, @string address) {
+    net.Addr proxy = default;
+    net.Addr dst = default;
     error err = default;
 
     foreach (var (i, s) in range(slice<@string>([d.proxyAddress, address]))) {
@@ -516,9 +517,9 @@ internal static (netꓸAddr proxy, netꓸAddr dst, error err) pathAddrs(this ref
             a.Name = host;
         }
         if (i == 0) {
-            proxy = new socksAddrжΔAddr(a);
+            proxy = new socksAddrжAddr(a);
         } else {
-            dst = new socksAddrжΔAddr(a);
+            dst = new socksAddrжAddr(a);
         }
     }
     return (proxy, dst, err);
@@ -550,19 +551,19 @@ private static readonly @string usernamePasswordˢᵇ = "username/password authe
 
 // Authenticate authenticates a pair of username and password with the
 // proxy server.
-internal static error Authenticate(this ref socksUsernamePassword up, context.Context ctx, io.ReadWriter rw, socksAuthMethod auth) {
+internal static error Authenticate⁔(/*this*/ ref socksUsernamePassword up, context.Context ctx, io.ReadWriter rw, socksAuthMethod auth) {
     switch (auth) {
     case var ᴛ when ᴛ == socksAuthMethodNotRequired: {
         return default;
     }
     case var ᴛ when ᴛ == socksAuthMethodUsernamePassword: {
-        if (builtin.len(up.Username) == 0 || builtin.len(up.Username) > 255 || builtin.len(up.Password) > 255) {
+        if (len(up.Username) == 0 || len(up.Username) > 255 || len(up.Password) > 255) {
             return errors.New(invalidUsernamePasswordˢ);
         }
         var b = slice<byte>([socksauthUsernamePasswordVersion]);
-        b = append(b, (byte)builtin.len(up.Username));
+        b = append(b, (byte)len(up.Username));
         b = append(b, up.Username.ꓸꓸꓸ);
-        b = append(b, (byte)builtin.len(up.Password));
+        b = append(b, (byte)len(up.Password));
         b = append(b, up.Password.ꓸꓸꓸ);
         // TODO(mikio): handle IO deadlines and cancellation if
         // necessary

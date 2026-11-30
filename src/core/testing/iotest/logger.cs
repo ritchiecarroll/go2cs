@@ -13,7 +13,7 @@ partial struct writeLogger {
     internal io.Writer w;
 }
 
-internal static (nint n, error err) Write(this ref writeLogger l, slice<byte> p) {
+internal static (nint n, error err) Write⁔(/*this*/ ref writeLogger l, slice<byte> p) {
     nint n = default;
     error err = default;
 
@@ -38,7 +38,7 @@ partial struct readLogger {
     internal io.Reader r;
 }
 
-internal static (nint n, error err) Read(this ref readLogger l, slice<byte> p) {
+internal static (nint n, error err) Read⁔(/*this*/ ref readLogger l, slice<byte> p) {
     nint n = default;
     error err = default;
 

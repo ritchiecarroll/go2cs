@@ -87,11 +87,11 @@ internal static void futexwakeup(ж<uint32> addr, uint32 cnt) {
     // I don't know that futex wakeup can return
     // EAGAIN or EINTR, but if it does, it would be
     // safe to loop and call futex again.
-    systemstack(() => {
+    systemstack([GoFunc("futexwakeup.func1")] () => {
         print((@string)"futexwakeup addr=", addr.OrTypedNil(), (@string)" returned ", ret, (@string)"\n");
     });
 
-    ((ж<int32>)(uintptr)((@unsafe.Pointer)(uintptr)0x1006)).Value = 0x1006;
+    (@unsafe.Pointer.To<int32>((@unsafe.Pointer)(uintptr)0x1006)).Value = 0x1006;
 }
 
 internal static int32 getCPUCount() {
@@ -179,15 +179,17 @@ internal static void newosproc(ж<m> Ꮡmp) {
 	 * note: strace gets confused if we use CLONE_PTRACE here.
 	 */
     if (false) {
-        print((@string)"newosproc stk=", @unsafe.Pointer.OrTypedNil(stk), (@string)" m=", Ꮡmp.OrTypedNil(), (@string)" g=", mp.g0.OrTypedNil(), (@string)" clone=", abi.FuncPCABI0(clone), (@string)" id=", mp.id, (@string)" ostk=", Ꮡ(mp), (@string)"\n");
+        var evalᴛ1 = abi.FuncPCABI0(clone);
+        print((@string)"newosproc stk=", @unsafe.Pointer.OrTypedNil(stk), (@string)" m=", Ꮡmp.OrTypedNil(), (@string)" g=", mp.g0.OrTypedNil(), (@string)" clone=", evalᴛ1, (@string)" id=", mp.id, (@string)" ostk=", Ꮡ(mp), (@string)"\n");
     }
 
     // Disable signals during clone, so that the new thread starts
     // with signals disabled. It will enable them in minit.
     ref var oset = ref heap(new sigset(), out var Ꮡoset);
     sigprocmask(_SIG_SETMASK, Ꮡsigset_all, Ꮡoset);
-    var ret = retryOnEAGAIN(() => {
-        var r = clone(cloneFlags, stk, @unsafe.Pointer.FromPinnedBox(Ꮡmp), @unsafe.Pointer.FromPinnedBox(Ꮡmp.Value.g0), (@unsafe.Pointer)abi.FuncPCABI0(mstart));
+    var ret = retryOnEAGAIN([GoFunc("newosproc.func1")] () => {
+        var evalᴛ2 = abi.FuncPCABI0(mstart);
+        var r = clone(cloneFlags, stk, @unsafe.Pointer.FromPinnedBox(Ꮡmp), @unsafe.Pointer.FromPinnedBox(Ꮡmp.Value.g0), (@unsafe.Pointer)evalᴛ2);
         // clone returns positive TID, negative errno.
         // We don't care about the TID.
         if (r >= 0) {
@@ -214,12 +216,12 @@ private static readonly @string osThreadStackˢᵇ = "OS thread stack"u8;
 //
 //go:nosplit
 internal static void newosproc0(uintptr stacksize, @unsafe.Pointer fn) {
-    @unsafe.Pointer Δstack = (uintptr)sysAlloc(stacksize, Ꮡmemstats.Ꮡstacks_sys, osThreadStackˢ);
-    if (Δstack == nil) {
+    @unsafe.Pointer stack = sysAlloc(stacksize, Ꮡmemstats.Ꮡstacks_sys, osThreadStackˢ);
+    if (stack == nil) {
         writeErrStr(failallocatestack);
         exit(1);
     }
-    var ret = clone(cloneFlags, (@unsafe.Pointer)((uintptr)Δstack + stacksize), nil, nil, fn);
+    var ret = clone(cloneFlags, @unsafe.Add(stack, stacksize), nil, nil, fn);
     if (ret < 0) {
         writeErrStr(failthreadcreate);
         exit(1);
@@ -257,7 +259,7 @@ internal static void sysargs(int32 argc, ж<ж<byte>> argv) {
     n++;
 
     // now argv+n is auxv
-    var auxvp = (ж<array<uintptr>>)(uintptr)(add(@unsafe.Pointer.FromPinnedBox(argv), (uintptr)n * (uintptr)goarch.PtrSize));
+    var auxvp = @unsafe.Pointer.ToArray<uintptr>(add(@unsafe.Pointer.FromPinnedBox(argv), (uintptr)n * (uintptr)goarch.PtrSize), 268435456);
 
     nint pairsΔ1 = sysauxv(auxvp.slice()); if (pairsΔ1 != 0) {
         auxv = auxvp.slice(0, pairsΔ1 * 2, pairsΔ1 * 2);
@@ -272,13 +274,13 @@ internal static void sysargs(int32 argc, ж<ж<byte>> argv) {
         // try using mincore to detect the physical page size.
         // mincore should return EINVAL when address is not a multiple of system page size.
         uintptr size = /* 256 << 10 */ 262144; // size of memory region to allocate
-        var (Δp, err) = mmap(nil, size, (int32)((int32)_PROT_READ | (int32)_PROT_WRITE), (int32)((int32)_MAP_ANON | (int32)_MAP_PRIVATE), -1, 0);
+        var (p, err) = mmap(nil, size, (int32)((int32)_PROT_READ | (int32)_PROT_WRITE), (int32)((int32)_MAP_ANON | (int32)_MAP_PRIVATE), -1, 0);
         if (err != 0) {
             return;
         }
         uintptr nΔ1 = default;
         for (nΔ1 = (uintptr)4 << 10; nΔ1 < size; nΔ1 <<= 1) {
-            var errΔ1 = mincore((@unsafe.Pointer)((uintptr)Δp + nΔ1), 1, Ꮡaddrspace_vec.at<byte>(0));
+            var errΔ1 = mincore(@unsafe.Add(p, nΔ1), 1, Ꮡaddrspace_vec.at<byte>(0));
             if (errΔ1 == 0) {
                 physPageSize = nΔ1;
                 break;
@@ -287,11 +289,11 @@ internal static void sysargs(int32 argc, ж<ж<byte>> argv) {
         if (physPageSize == 0) {
             physPageSize = size;
         }
-        munmap(Δp, size);
+        munmap(p, size);
         return;
     }
 
-    n = read(fd, (uintptr)noescape(@unsafe.Pointer.FromBox(Ꮡauxvreadbuf.at<uintptr>(0))), (int32)/* unsafe.Sizeof(auxvreadbuf) */ (uintptr)1024);
+    n = read(fd, noescape(@unsafe.Pointer.FromBox(Ꮡauxvreadbuf.at<uintptr>(0))), (int32)/* unsafe.Sizeof(auxvreadbuf) */ (uintptr)1024);
     closefd(fd);
     if (n < 0) {
         return;
@@ -320,7 +322,7 @@ internal static nint /*pairs*/ sysauxv(slice<uintptr> auxv) {
             // and musl use the value as-is for stack and pointer protector
             // cookies from libc_start_main and/or dl_start. Also, cgo programs
             // may use the value after we do.
-            startupRand = ((ж<array<byte>>)(uintptr)((@unsafe.Pointer)val)).slice();
+            startupRand = @unsafe.Pointer.View<byte>((@unsafe.Pointer)val, 0, 16);
             break;
         }
         case var ᴛ when ᴛ == _AT_PAGESZ: {
@@ -347,14 +349,14 @@ internal static uintptr getHugePageSize() {
     if (fd < 0) {
         return 0;
     }
-    @unsafe.Pointer ptr = (uintptr)noescape(@unsafe.Pointer.FromPinnedBox(Ꮡnumbuf.at<byte>(0)));
+    @unsafe.Pointer ptr = noescape(@unsafe.Pointer.FromPinnedBox(Ꮡnumbuf.at<byte>(0)));
     var n = read(fd, ptr, (int32)len(numbuf));
     closefd(fd);
     if (n <= 0) {
         return 0;
     }
     n--; // remove trailing newline
-    var (v, err) = strconv.Atoi(slicebytetostringtmp((ж<byte>)(uintptr)(ptr), (nint)n));
+    var (v, err) = strconv.Atoi(slicebytetostringtmp(@unsafe.Pointer.To<byte>(ptr), (nint)n));
     if (err != nil || v < 0) {
         v = 0;
     }
@@ -417,7 +419,9 @@ internal static void minit() {
     // Cgo-created threads and the bootstrap m are missing a
     // procid. We need this for asynchronous preemption and it's
     // useful in debuggers.
-    getg().Value.m.Value.procid = (uint64)gettid();
+    var evalᴛ1 = getg();
+    var evalᴛ2 = gettid();
+    evalᴛ1.Value.m.Value.procid = (uint64)evalᴛ2;
 }
 
 // Called from dropm to undo the effect of an minit.
@@ -541,7 +545,7 @@ internal static void setSignalstackSP(ж<stackt> s, uintptr sp) {
 }
 
 //go:nosplit
-internal static void fixsigcode(this ref sigctxt c, uint32 sig) {
+internal static void fixsigcode⁔(/*this*/ ref sigctxt c, uint32 sig) {
 }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
@@ -566,7 +570,7 @@ internal static void sysSigaction(uint32 sig, ж<sigactiont> @new, ж<sigactiont
         // anything we can do about it anyhow.
         if (sig != 32 && sig != 33 && sig != 64) {
             // Use system stack to avoid split stack overflow on ppc64/ppc64le.
-            systemstack(() => {
+            systemstack([GoFunc("sysSigaction.func1")] () => {
                 @throw(sigactionFailedˢ);
             });
         }
@@ -721,7 +725,7 @@ internal static UntypedInt _SYS_SECCOMP => 1;
 // to kill or tgkill.
 //
 //go:nosplit
-internal static bool sigFromUser(this ref sigctxt c) {
+internal static bool sigFromUser⁔(/*this*/ ref sigctxt c) {
     var code = (int32)c.sigcode();
     return code == _SI_USER || code == _SI_TKILL;
 }
@@ -729,7 +733,7 @@ internal static bool sigFromUser(this ref sigctxt c) {
 // sigFromSeccomp reports whether the signal was sent from seccomp.
 //
 //go:nosplit
-internal static bool sigFromSeccomp(this ref sigctxt c) {
+internal static bool sigFromSeccomp⁔(/*this*/ ref sigctxt c) {
     var code = (int32)c.sigcode();
     return code == _SYS_SECCOMP;
 }
@@ -783,7 +787,7 @@ internal static (nint major, nint minor, nint patch, bool ok) parseRelease(@stri
     // '.', it is consumed and more is set so the caller knows to
     // parse another component; otherwise scanning terminates and
     // the rest of rel is discarded.
-    (nint n, bool more, bool ok) next() {
+    [GoFunc("parseRelease.func1")] (nint n, bool more, bool ok) next() {
         nint n = default;
         nint i = 0;
         while (i < len(rel) && rel[i] >= '0' && rel[i] <= '9') {
@@ -820,7 +824,7 @@ internal static (nint major, nint minor, nint patch, bool ok) parseRelease(@stri
 
 // GE checks if the running kernel version
 // is greater than or equal to the provided version.
-internal static bool GE(this kernelVersion kv, nint x, nint y) {
+internal static bool GE⁔(/*this*/ kernelVersion kv, nint x, nint y) {
     return kv.major > x || (kv.major == x && kv.minor >= y);
 }
 

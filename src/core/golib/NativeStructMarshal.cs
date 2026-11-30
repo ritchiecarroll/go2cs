@@ -12,6 +12,7 @@ using System.Collections.Concurrent;
 using System.Reflection;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
+using go.golib;
 using static go.GoReflect;
 
 namespace go;
@@ -68,7 +69,7 @@ namespace go;
 /// each process was seen 109 times of 109. Only code outside the standard library reaches this path.
 /// </para>
 /// </remarks>
-public static unsafe partial class NativeStructMarshal
+[EditorBrowsable(EditorBrowsableState.Never)] public static unsafe partial class NativeStructMarshal
 {
     /// <summary>The raw call the keystone runs once the arguments are final.</summary>
     public delegate (uintptr r1, uintptr r2, uintptr errno) Syscall6Invoker(uintptr num, uintptr a1, uintptr a2, uintptr a3, uintptr a4, uintptr a5, uintptr a6);
@@ -403,7 +404,10 @@ public static unsafe partial class NativeStructMarshal
     // the cap only turns a misclassification into "unsupported" rather than a stack overflow.
     private const int MaxDepth = 32;
 
-    private static Shape classify(Type type, int depth, bool nilPointersAsZero)
+    // nestedArrays admits an array of arrays of leaves ([4][256]uint32) for a VALUE decode (DecodeValue) only. A system
+    // call's argument keeps the one-level rule: its encode is not written for nesting, and widening what crosses into
+    // the kernel is not this admission's business.
+    private static Shape classify(Type type, int depth, bool nilPointersAsZero, bool nestedArrays = false, bool cgoWords = false)
     {
         if (depth > MaxDepth || KindOf(type) != GoReflect.Struct || !TryGoSizeOf(type, null, out nuint size) || GoFieldOffsets(type) is not { } offsets)
             return Unsupported;
@@ -440,13 +444,22 @@ public static unsafe partial class NativeStructMarshal
                     continue;
                 }
 
+                // Under the cgo word rule (DecodeCgoValue) a pointer or unsafe.Pointer field of a C struct the
+                // converter marked is one word, read as the field's accessor reads it. A pointer field of any other
+                // struct, nested in a marked one or not, still has no image.
+                if (cgoWords && kind is GoReflect.Pointer or GoReflect.UnsafePointer && IsCgoStruct(type))
+                {
+                    hasPointerWords = true;
+                    continue;
+                }
+
                 return new Shape(false, 0, field.Name);
             }
 
             switch (kind)
             {
                 case GoReflect.Struct:
-                    Shape nested = classify(field.Type, depth + 1, nilPointersAsZero);
+                    Shape nested = classify(field.Type, depth + 1, nilPointersAsZero, nestedArrays, cgoWords);
 
                     if (nested.PointerField is not null)
                         return new Shape(false, 0, field.Name + "." + nested.PointerField);
@@ -457,12 +470,13 @@ public static unsafe partial class NativeStructMarshal
                     hasPointerWords |= nested.HasPointerWords;
                     break;
                 case GoReflect.Array:
-                    Type? element = ElementType(field.Type);
+                    int levels = nestedArrays && field.ArrayDims is { Length: > 1 } all ? all.Length : 1;
+                    Type? element = arrayLeaf(field.Type, levels);
 
                     if (element is null || isReferenceKind(KindOf(element)))
                         return element is null ? Unsupported : new Shape(false, 0, field.Name + "[]");
 
-                    if (field.ArrayDims is not { Length: 1 } || Leaf.Of(element) is null)
+                    if (field.ArrayDims?.Length != levels || Leaf.Of(element) is null)
                         return Unsupported;
 
                     break;
@@ -500,6 +514,18 @@ public static unsafe partial class NativeStructMarshal
         }
 
         return true;
+    }
+
+    // The element an array type reaches through `levels` array levels ([4][256]uint32 through 2 is uint32), or null when
+    // a level is not an array.
+    private static Type? arrayLeaf(Type arrayType, int levels)
+    {
+        Type? element = ElementType(arrayType);
+
+        for (int level = 1; level < levels && element is not null; level++)
+            element = KindOf(element) == GoReflect.Array ? ElementType(element) : null;
+
+        return element;
     }
 
     private static bool lastFieldIsZeroSize(GoFieldInfo field) =>
@@ -558,10 +584,127 @@ public static unsafe partial class NativeStructMarshal
         }
     }
 
+    private static readonly ConcurrentDictionary<Type, Shape> s_valueShapes = new();
+
+    /// <summary>
+    /// The Go struct value of type <paramref name="type"/> whose bytes are at <paramref name="source"/>, decoded at Go's
+    /// own field offsets into a fresh managed value: Go's <c>*p</c> read as a value through a native box
+    /// (<see cref="ж{T}.GoValue"/>; B2, COORD ruling 2026-11-15).
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// The admission is the system call's (scalars, arrays of scalars, nested structs of the same, at Go's offsets) with
+    /// one widening, arrays of arrays, since a value decode allocates its arrays fresh at the field's dims. A struct
+    /// outside it is refused by name: a field holding any other reference (a pointer, string, slice, map, channel, func,
+    /// interface or unsafe.Pointer) has no image in memory, which is P5's B2 and not this decode, and a layout this class
+    /// cannot prove is not guessed at.
+    /// </para>
+    /// <para>
+    /// Every array is ALLOCATED rather than decoded into the zero value's: a copy shares nothing with the memory it was
+    /// read from, and with any earlier copy.
+    /// </para>
+    /// </remarks>
+    /// <summary>
+    /// The Go size of an IMAGE of a struct value of <paramref name="type"/>: its fields at Go's own offsets, which
+    /// <see cref="EncodeValue"/> writes and <see cref="DecodeValue"/> reads back. Null when either way cannot carry the
+    /// type: a field holding a Go pointer or another managed reference with no image in memory, or a layout this class
+    /// cannot prove. The cgo struct image door (GoCgoImages) admits only a type both ways carry, at one size.
+    /// </summary>
+    internal static nuint? ImageSizeOf(Type type)
+    {
+        Shape encode = shapeOf(type, nilPointersAsZero: false);
+        Shape decode = s_valueShapes.GetOrAdd(type, static t => classify(t, 0, nilPointersAsZero: false, nestedArrays: true));
+
+        return encode.Marshallable && decode.Marshallable && encode.Size == decode.Size && encode.PointerField is null ? encode.Size : null;
+    }
+
+    /// <summary>
+    /// Writes a struct value at Go's own offsets into <paramref name="destination"/>, which holds at least
+    /// <see cref="ImageSizeOf"/> bytes, zeroed. Padding is not written.
+    /// </summary>
+    internal static void EncodeValue(object value, Type type, byte* destination) => encode(value, type, destination);
+
+    internal static object DecodeValue(Type type, byte* source)
+    {
+        // A C struct the converter marked reads its own pointer words by the accessor's rule (DecodeCgoValue, below), so
+        // a box over C memory (NativeBox.ReadGoValue) and the struct window's element decode answer alike. Every other
+        // struct keeps the rule that follows.
+        if (IsCgoStruct(type))
+            return DecodeCgoValue(type, source);
+
+        Shape shape = s_valueShapes.GetOrAdd(type, static t => classify(t, 0, nilPointersAsZero: false, nestedArrays: true));
+
+        if (!shape.Marshallable)
+        {
+            throw RuntimeErrorPanic.ValueDecodeRefused(type, shape.PointerField is { } field
+                ? $"field {field} is a managed reference, and memory holds no image of one"
+                : "its fields cannot be decoded at Go's offsets (an embedded field, an array whose length the type does not carry, or a leaf whose managed size is not Go's)");
+        }
+
+        object value = ZeroValueOf(type)!;
+        decode(value, type, source, fresh: true);
+        return value;
+    }
+
+    // ---- door B's value decode of a C struct (docs/phase4/DESIGN-array-pointer-doors.md 23.8, items 2 and 5) ----
+    //
+    // A struct cmd/cgo declared for a C struct with a pointer field carries GoCgoStructAttribute (the converter's
+    // cgoStructMarker, on the -cgo route only). Its pointer words have an image in memory: the address they hold. So a
+    // value decode of such a struct reads each of its own pointer and unsafe.Pointer fields by the field accessor's rule
+    // (CgoPointerWords.DecodeWord): 0 is nil, a word that names Go memory is refused by name, and any other word is C
+    // memory. A field read through the element's box (cgoPointerField, LoadWord) and the field of the element read by
+    // value then answer alike. Keyed on the marker: an unmarked struct with a pointer field, read by value over foreign
+    // bytes, is refused as before (P3's finding 5), and so is a pointer field of an unmarked struct nested in a marked one.
+
+    /// <summary>Whether <paramref name="type"/> is a C struct the converter marked (<see cref="GoCgoStructAttribute"/>).</summary>
+    internal static bool IsCgoStruct(Type type) => s_cgoStructs.GetOrAdd(type, static t => t.IsDefined(typeof(GoCgoStructAttribute), inherit: false));
+
+    private static readonly ConcurrentDictionary<Type, bool> s_cgoStructs = new();
+
+    private static readonly ConcurrentDictionary<Type, Shape> s_cgoValueShapes = new();
+
+    private static Shape cgoValueShapeOf(Type type) =>
+        s_cgoValueShapes.GetOrAdd(type, static t => classify(t, 0, nilPointersAsZero: false, nestedArrays: true, cgoWords: true));
+
+    /// <summary>
+    /// Null when a value of <paramref name="type"/> can be decoded out of memory under the cgo word rule; else the reason
+    /// it cannot, for a refusal by name.
+    /// </summary>
+    internal static string? CgoValueDecodeRefusal(Type type)
+    {
+        if (!IsCgoStruct(type))
+            return "it is not a C struct that holds a pointer word (GoCgoStructAttribute)";
+
+        Shape shape = cgoValueShapeOf(type);
+
+        if (shape.Marshallable)
+            return null;
+
+        return shape.PointerField is { } field
+            ? $"field {field} is a managed reference with no image in memory"
+            : "its fields cannot be decoded at Go's offsets";
+    }
+
+    /// <summary>
+    /// A fresh value of the C struct <paramref name="type"/> decoded from <paramref name="source"/> at Go's offsets, its
+    /// pointer words read by the accessor's rule. A word that names Go memory, and a field with no image, are refused by
+    /// name.
+    /// </summary>
+    internal static object DecodeCgoValue(Type type, byte* source)
+    {
+        if (CgoValueDecodeRefusal(type) is { } reason)
+            throw RuntimeErrorPanic.ValueDecodeRefused(type, reason);
+
+        object value = ZeroValueOf(type)!;
+        decode(value, type, source, fresh: true, cgoWords: true);
+        return value;
+    }
+
     // Decodes INTO the boxed struct value in place: a scalar through its FieldInfo, an array element
     // through the array's own storage (which the value shares with the box), a nested struct into its
-    // own boxed copy that is then set back.
-    private static void decode(object structValue, Type type, byte* source)
+    // own boxed copy that is then set back. FRESH (a value decode) allocates each array at the field's dims and sets it,
+    // so the result shares no storage with the value it started from.
+    private static void decode(object structValue, Type type, byte* source, bool fresh = false, bool cgoWords = false)
     {
         GoFieldInfo[] fields = GoFields(type);
         nint[] offsets = GoFieldOffsets(type)!;
@@ -576,19 +719,27 @@ public static unsafe partial class NativeStructMarshal
             {
                 case GoReflect.Struct:
                     object nested = member.GetValue(structValue)!;
-                    decode(nested, field.Type, at);
+                    decode(nested, field.Type, at, fresh, cgoWords);
                     member.SetValue(structValue, nested);
                     break;
                 case GoReflect.Pointer:
                 case GoReflect.UnsafePointer:
-                    // A pointer word has no managed image to decode into: the nil the call carried stays.
+                    // Under the cgo word rule a marked struct's word is read as its accessor reads it (classify admitted
+                    // no other). Otherwise a pointer word has no managed image to decode into: the nil the call carried
+                    // stays.
+                    if (cgoWords && IsCgoStruct(type) && CgoPointerWords.DecodeWord(field.Type, at, GoPointerWords.NamesGoMemory((nuint)source)) is { } word)
+                        member.SetValue(structValue, word);
+
                     break;
                 case GoReflect.Array:
-                    Leaf element = Leaf.Of(ElementType(field.Type)!)!;
-                    IArray array = (IArray)member.GetValue(structValue)!;
+                    nint[] dims = field.ArrayDims!;
+                    Leaf element = Leaf.Of(arrayLeaf(field.Type, dims.Length)!)!;
+                    IArray array = (IArray)(fresh ? MakeSizedArray(field.Type, dims, 0) : member.GetValue(structValue)!);
 
-                    for (nint index = 0; index < array.Length; index++)
-                        array[index] = element.Read(at + index * element.Size);
+                    decodeArray(array, dims, 0, element, at);
+
+                    if (fresh)
+                        member.SetValue(structValue, array);
 
                     break;
                 default:
@@ -596,6 +747,28 @@ public static unsafe partial class NativeStructMarshal
                     break;
             }
         }
+    }
+
+    // One array level at a time: the innermost level reads leaves, each outer level hands its elements (arrays sharing the
+    // outer's storage) their slice of the bytes. Go's array of arrays is dense, so a level's stride is the product of the
+    // dims below it times the leaf's size.
+    private static void decodeArray(IArray array, nint[] dims, int level, Leaf element, byte* source)
+    {
+        if (level == dims.Length - 1)
+        {
+            for (nint index = 0; index < array.Length; index++)
+                array[index] = element.Read(source + index * element.Size);
+
+            return;
+        }
+
+        nint stride = element.Size;
+
+        for (int inner = level + 1; inner < dims.Length; inner++)
+            stride *= dims[inner];
+
+        for (nint index = 0; index < array.Length; index++)
+            decodeArray((IArray)array[index]!, dims, level + 1, element, source + index * stride);
     }
 
     // ---- a leaf: one unmanaged value whose managed size IS its Go size, copied as raw bytes ----

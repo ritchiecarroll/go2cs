@@ -116,16 +116,15 @@ private static readonly @string httpNewClientConnˢᵇ = "http: NewClientConn re
 // It does not count against the MaxIdleConns and MaxConnsPerHost limits.
 //
 // The caller is responsible for closing the new connection.
-public static (ж<ClientConn>, error) NewClientConn(this ж<Transport> Ꮡt, context.Context ctx, @string scheme, @string address) {
+internal static (ж<ClientConn>, error) NewClientConn⁔(/*this*/ ж<Transport> Ꮡt, context.Context ctx, @string scheme, @string address) {
     GoFrame ᒐ = default;
     try {
         ref var t = ref Ꮡt.DerefOrNull();
 
         Ꮡt.ᏑnextProtoOnce.Do(Ꮡt.onceSetNextProtoDefaults);
 
-        var exprᴛ1 = scheme;
         switch (ᐧ) {
-        case {} when exprᴛ1 == "http"u8 || exprᴛ1 == "https"u8: {
+        case {} when scheme == "http"u8 || scheme == "https"u8: {
             break;
         }
         default: {
@@ -155,7 +154,7 @@ public static (ж<ClientConn>, error) NewClientConn(this ж<Transport> Ꮡt, con
                 Proto: "HTTP/1.1",
                 ProtoMajor: 1,
                 ProtoMinor: 1,
-                Header: new ΔHeader(0),
+                Header: new Header(0),
                 Body: NoBody,
                 Host: host
             ));
@@ -217,7 +216,7 @@ public static (ж<ClientConn>, error) NewClientConn(this ж<Transport> Ꮡt, con
 
 // Close closes the connection.
 // Outstanding RoundTrip calls are interrupted.
-public static error Close(this ж<ClientConn> Ꮡcc) {
+internal static error Close⁔(/*this*/ ж<ClientConn> Ꮡcc) {
     GoFrame ᒐ = default;
     try {
         ref var cc = ref Ꮡcc.DerefOrNull();
@@ -232,7 +231,7 @@ public static error Close(this ж<ClientConn> Ꮡcc) {
 // Err reports any fatal connection errors.
 // It returns nil if the connection is usable.
 // If it returns non-nil, the connection can no longer be used.
-public static error Err(this ref ClientConn cc) {
+internal static error Err⁔(/*this*/ ref ClientConn cc) {
     return cc.cc.Err();
 }
 
@@ -278,7 +277,7 @@ internal static error validateClientConnRequest(ref Request req) {
 // If the connection is at its concurrency limit,
 // RoundTrip waits for the connection to become available
 // before sending the request.
-public static (ж<Response>, error) RoundTrip(this ж<ClientConn> Ꮡcc, ж<Request> req) {
+internal static (ж<Response>, error) RoundTrip⁔(/*this*/ ж<ClientConn> Ꮡcc, ж<Request> req) {
     GoFrame ᒐ = default;
     try {
         ref var cc = ref Ꮡcc.DerefOrNull();
@@ -297,14 +296,14 @@ public static (ж<Response>, error) RoundTrip(this ж<ClientConn> Ꮡcc, ж<Requ
 // Available reports the number of requests that may be sent
 // to the connection without blocking.
 // It returns 0 if the connection is closed.
-public static nint Available(this ref ClientConn cc) {
+internal static nint Available⁔(/*this*/ ref ClientConn cc) {
     return cc.cc.Available();
 }
 
 // InFlight reports the number of requests in flight,
 // including reserved requests.
 // It returns 0 if the connection is closed.
-public static nint InFlight(this ref ClientConn cc) {
+internal static nint InFlight⁔(/*this*/ ref ClientConn cc) {
     return cc.cc.InFlight();
 }
 
@@ -321,7 +320,7 @@ public static nint InFlight(this ref ClientConn cc) {
 //
 // If the connection is closed or at its concurrency limit,
 // Reserve returns an error.
-public static error Reserve(this ж<ClientConn> Ꮡcc) {
+internal static error Reserve⁔(/*this*/ ж<ClientConn> Ꮡcc) {
     GoFrame ᒐ = default;
     try {
         ref var cc = ref Ꮡcc.DerefOrNull();
@@ -335,7 +334,7 @@ public static error Reserve(this ж<ClientConn> Ꮡcc) {
 
 // Release releases an unused concurrency slot reserved by Reserve.
 // If there are no reserved concurrency slots, it has no effect.
-public static void Release(this ж<ClientConn> Ꮡcc) {
+internal static void Release⁔(/*this*/ ж<ClientConn> Ꮡcc) {
     GoFrame ᒐ = default;
     try {
         ref var cc = ref Ꮡcc.DerefOrNull();
@@ -349,7 +348,7 @@ public static void Release(this ж<ClientConn> Ꮡcc) {
 
 // shouldRunStateHook returns the user's state hook if we should call it,
 // or nil if we don't need to call it at this time.
-internal static Action<ж<ClientConn>> shouldRunStateHook(this ж<ClientConn> Ꮡcc, bool stopRunning) {
+internal static Action<ж<ClientConn>> shouldRunStateHook⁔(/*this*/ ж<ClientConn> Ꮡcc, bool stopRunning) {
     GoFrame ᒐ = default;
     bool ᒐd1 = false;
     try {
@@ -386,7 +385,7 @@ internal static Action<ж<ClientConn>> shouldRunStateHook(this ж<ClientConn> �
     finally { if (ᒐd1) Ꮡcc.DerefOrNull().stateHookMu.Unlock(); ᒐ.Run(); }
 }
 
-internal static partial void maybeRunStateHook(this ж<ClientConn> Ꮡcc) {
+internal static partial void maybeRunStateHook⁔(/*this*/ ж<ClientConn> Ꮡcc) {
     ref var hook = ref heap<Action<ж<ClientConn>>>(Ꮡcc.shouldRunStateHook(false), out var Ꮡhook);
     if (hook == nil) {
         return;
@@ -404,7 +403,7 @@ internal static partial void maybeRunStateHook(this ж<ClientConn> Ꮡcc) {
     // the current goroutine indefinitely.
     hook = Ꮡcc.shouldRunStateHook(true);
     if (hook != nil) {
-        goǃ(() => {
+        goǃ([GoFunc("(*ClientConn).maybeRunStateHook.func1")] () => {
             while (Ꮡhook.ValueSlot != nil) {
                 Ꮡhook.ValueSlot(Ꮡcc);
                 Ꮡhook.ValueSlot = Ꮡcc.shouldRunStateHook(true);
@@ -425,7 +424,7 @@ internal static partial void maybeRunStateHook(this ж<ClientConn> Ꮡcc) {
 // f is called when Available increases (more requests may be sent on the connection),
 // InFlight decreases (existing requests complete), or Err begins returning non-nil
 // (the connection is no longer usable).
-public static void SetStateHook(this ж<ClientConn> Ꮡcc, Action<ж<ClientConn>> f) {
+internal static void SetStateHook⁔(/*this*/ ж<ClientConn> Ꮡcc, Action<ж<ClientConn>> f) {
     ref var cc = ref Ꮡcc.DerefOrNull();
 
     cc.stateHookMu.Lock();
@@ -440,14 +439,14 @@ partial struct http1ClientConn {
     internal ж<persistConn> pconn;
 }
 
-internal static partial (ж<Response>, error) RoundTrip(this http1ClientConn cc, ж<Request> Ꮡreq) {
+internal static partial (ж<Response>, error) RoundTrip⁔(/*this*/ http1ClientConn cc, ж<Request> Ꮡreq) {
     ref var req = ref Ꮡreq.DerefOrNull();
 
     var ctx = req.Context();
     var trace = httptrace.ContextClientTrace(ctx);
 
     // Convert Request.Cancel into context cancelation.
-    (ctx, var cancel) = context_package.WithCancelCause(req.Context());
+    (ctx, var cancel) = context.WithCancelCause(req.Context());
     if (req.Cancel != nil) {
         goǃ((ᴛ1, ᴛ2, ᴛ3) => awaitLegacyCancel(ᴛ1, ᴛ2, ref ᴛ3.DerefOrNull()), ctx, cancel, Ꮡreq);
     }
@@ -465,14 +464,14 @@ internal static partial (ж<Response>, error) RoundTrip(this http1ClientConn cc,
 internal static ref readonly @string clientConnClosedˢ => ref clientConnClosedˢᵇ;
 private static readonly @string clientConnClosedˢᵇ = "ClientConn closed"u8;
 
-internal static error Close(this http1ClientConn cc) {
+internal static error Close⁔(/*this*/ http1ClientConn cc) {
     cc.pconn.close(errors.New(clientConnClosedˢ));
     return default;
 }
 
-internal static error Err(this http1ClientConn cc) {
+internal static error Err⁔(/*this*/ http1ClientConn cc) {
     var selᴛ4 = cc.pconn.closech;
-    switch (trySelect(ᐸꟷ(selᴛ4, ꓸꓸꓸ))) {
+    switch (builtin.trySelect(ᐸꟷ(selᴛ4, ꓸꓸꓸ))) {
     case 0 when selᴛ4.ꟷᐳ(out _): {
         return cc.pconn.closed;
     }
@@ -481,7 +480,7 @@ internal static error Err(this http1ClientConn cc) {
     }}
 }
 
-internal static nint Available(this http1ClientConn cc) {
+internal static nint Available⁔(/*this*/ http1ClientConn cc) {
     GoFrame ᒐ = default;
     try {
         cc.pconn.Ꮡmu.Lock();
@@ -496,7 +495,7 @@ internal static nint Available(this http1ClientConn cc) {
     finally { ᒐ.Run(); }
 }
 
-internal static nint InFlight(this http1ClientConn cc) {
+internal static nint InFlight⁔(/*this*/ http1ClientConn cc) {
     GoFrame ᒐ = default;
     try {
         cc.pconn.Ꮡmu.Lock();
@@ -515,7 +514,7 @@ internal static nint InFlight(this http1ClientConn cc) {
 internal static ref readonly @string connectionIsUnavailableˢ => ref connectionIsUnavailableˢᵇ;
 private static readonly @string connectionIsUnavailableˢᵇ = "connection is unavailable"u8;
 
-internal static error Reserve(this http1ClientConn cc) {
+internal static error Reserve⁔(/*this*/ http1ClientConn cc) {
     GoFrame ᒐ = default;
     try {
         cc.pconn.Ꮡmu.Lock();
@@ -525,7 +524,7 @@ internal static error Reserve(this http1ClientConn cc) {
             return cc.pconn.closed;
         }
         var selᴛ5 = cc.pconn.availch;
-        switch (trySelect(ᐸꟷ(selᴛ5, ꓸꓸꓸ))) {
+        switch (builtin.trySelect(ᐸꟷ(selᴛ5, ꓸꓸꓸ))) {
         case 0 when selᴛ5.ꟷᐳ(out _): {
             break;
         }
@@ -539,7 +538,7 @@ internal static error Reserve(this http1ClientConn cc) {
     finally { ᒐ.Run(); }
 }
 
-internal static void Release(this http1ClientConn cc) {
+internal static void Release⁔(/*this*/ http1ClientConn cc) {
     GoFrame ᒐ = default;
     try {
         cc.pconn.Ꮡmu.Lock();
@@ -547,7 +546,7 @@ internal static void Release(this http1ClientConn cc) {
         defer(ccʗ1.pconn.Ꮡmu.Unlock, ref ᒐ);
         if (cc.pconn.reserved) {
             var selᴛ6 = cc.pconn.availch.ᐸꟷ(new EmptyStruct(), ꓸꓸꓸ);
-            switch (trySelect(selᴛ6)) {
+            switch (builtin.trySelect(selᴛ6)) {
             case 0: {
                 break;
             }

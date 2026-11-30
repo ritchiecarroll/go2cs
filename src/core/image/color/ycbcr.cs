@@ -169,7 +169,7 @@ partial struct YCbCr {
     public uint8 Y, Cb, Cr;
 }
 
-public static (uint32, uint32, uint32, uint32) RGBA(this YCbCr c) {
+internal static (uint32, uint32, uint32, uint32) RGBA⁔(/*this*/ YCbCr c) {
     // This code is a copy of the YCbCrToRGB function above, except that it
     // returns values in the range [0, 0xffff] instead of [0, 0xff]. There is a
     // subtle difference between doing this and having YCbCr satisfy the Color
@@ -245,7 +245,7 @@ partial struct NYCbCrA {
     public uint8 A;
 }
 
-public static (uint32, uint32, uint32, uint32) RGBA(this NYCbCrA c) {
+internal static (uint32, uint32, uint32, uint32) RGBA⁔(/*this*/ NYCbCrA c) {
     // The first part of this method is the same as YCbCr.RGBA.
     var yy1 = (int32)c.Y * 0x10101;
     var cb1 = (int32)c.Cb - 128;
@@ -351,7 +351,7 @@ partial struct CMYK {
     public uint8 C, M, Y, K;
 }
 
-public static (uint32, uint32, uint32, uint32) RGBA(this CMYK c) {
+internal static (uint32, uint32, uint32, uint32) RGBA⁔(/*this*/ CMYK c) {
     // This code is a copy of the CMYKToRGB function above, except that it
     // returns values in the range [0, 0xffff] instead of [0, 0xff].
 

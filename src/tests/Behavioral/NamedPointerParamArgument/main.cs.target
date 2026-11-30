@@ -28,9 +28,9 @@ internal static @string describe(Features f) {
     return fmt.Sprint((f.Value)[0], (f.Value)[1]);
 }
 
-internal static void reset(Features f) { f.Value = new flagSet(new uint8[]{9, 9}.array()); }
+internal static void reset(Features f) { f.Value.Assign(new flagSet(new uint8[]{9, 9}.array())); }
 
-internal static void Main() {
+internal static void main() {
     var c = Ꮡ(new CPU(fs: new flagSet(new uint8[]{3, 0}.array())));
     fmt.Println(c.HasAll(Ꮡ(new flagSet(new uint8[]{1, 0}.array()))), c.HasAll(Ꮡ(new flagSet(new uint8[]{4, 0}.array()))));
     fmt.Println(describe(Ꮡ(new flagSet(new uint8[]{5, 6}.array()))), describe(nil));

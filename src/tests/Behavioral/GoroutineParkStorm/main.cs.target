@@ -7,7 +7,7 @@ partial class main_package {
 
 internal static UntypedInt n => 1000;
 
-internal static partial void Main() {
+internal static partial void main() {
     ref var start = ref heap(new Δsync.WaitGroup(), out var Ꮡstart);
     Ꮡstart.Add(1);
 
@@ -21,7 +21,7 @@ internal static partial void Main() {
     for (nint i = 0; i < n; i++) {
         var arrivedʗ1 = arrived;
         var resultsʗ1 = results;
-        goǃ((nint id) => {
+        goǃ([GoFunc("main.func1")] (nint id) => {
             GoFrame ᒐ = default;
             try {
                 defer(Ꮡdone.Done, ref ᒐ);

@@ -41,20 +41,20 @@ using net;
 
 partial class traceviewer_package {
 
-// type MutatorUtilFunc is a methodless func type — rendered inline as its base delegate
+public delegate (slice<slice<trace.MutatorUtil>>, error) MutatorUtilFunc(trace.UtilFlags _);
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 private static ref readonly @string modeˢ => ref modeˢᵇ;
 private static readonly @string modeˢᵇ = "mode"u8;
 
-public static http.HandlerFunc MMUHandlerFunc(slice<Range> ranges, Func<trace.UtilFlags, (slice<slice<trace.MutatorUtil>>, error)> f) {
+public static http.HandlerFunc MMUHandlerFunc(slice<Range> ranges, MutatorUtilFunc f) {
     var mmu = Ꮡ(new mmu(
         cache: new map<trace.UtilFlags, ж<mmuCacheEntry>>(),
         f: f,
         ranges: ranges
     ));
     var mmuʗ1 = mmu;
-    return (http.ResponseWriter w, ж<http.Request> r) => {
+    return [GoFunc("MMUHandlerFunc.func1")] (http.ResponseWriter w, ж<http.Request> r) => {
         var exprᴛ1 = r.FormValue(modeˢ);
         switch (ᐧ) {
         case {} when exprᴛ1 == "plot"u8: {
@@ -83,9 +83,15 @@ private static readonly @string flagsˢᵇ = "flags"u8;
 
 internal static trace.UtilFlags requestUtilFlags(ж<http.Request> r) {
     trace.UtilFlags flags = default;
-    foreach (var flagStr in range<@string>(strings.SplitSeq(r.FormValue(flagsˢ), "|").Invoke)) {
+    // for flagStr := range strings.SplitSeq(r.FormValue("flags"), "|")
+    var seqᴛ1 = strings.SplitSeq(r.FormValue(flagsˢ), "|");
+    var rangeᴛ1 = new golib.RangeFuncState();
+    seqᴛ1([GoFunc("requestUtilFlags-range1")] (@string flagStr) => {
+        rangeᴛ1.Enter();
         flags |= (trace.UtilFlags)(utilFlagNames[flagStr]);
-    }
+        return rangeᴛ1.Continue();
+    });
+    rangeᴛ1.Exit();
     return flags;
 }
 
@@ -99,11 +105,11 @@ partial struct mmuCacheEntry {
 partial struct mmu {
     internal sync.Mutex mu;
     internal map<trace.UtilFlags, ж<mmuCacheEntry>> cache;
-    internal Func<trace.UtilFlags, (slice<slice<trace.MutatorUtil>>, error)> f;
+    internal MutatorUtilFunc f;
     internal slice<Range> ranges;
 }
 
-internal static (slice<slice<trace.MutatorUtil>>, ж<trace.MMUCurve>, error) get(this ж<mmu> Ꮡm, trace.UtilFlags flags) {
+internal static (slice<slice<trace.MutatorUtil>>, ж<trace.MMUCurve>, error) get⁔(/*this*/ ж<mmu> Ꮡm, trace.UtilFlags flags) {
     ref var m = ref Ꮡm.DerefOrNull();
 
     m.mu.Lock();
@@ -115,36 +121,43 @@ internal static (slice<slice<trace.MutatorUtil>>, ж<trace.MMUCurve>, error) get
     m.mu.Unlock();
 
     var entryʗ1 = entry;
-    entry.Ꮡinit.Do(() => {
+    entry.Ꮡinit.Do([GoFunc("(*mmu).get.func1")] () => {
         var (util, err) = Ꮡm.Value.f(flags);
         if (err != nil) {
             entryʗ1.err = err;
         } else {
             entryʗ1.util = util;
-            entryʗ1.mmuCurve = trace.NewMMUCurve(util);
+            var evalᴛ1 = trace.NewMMUCurve(util);
+            entryʗ1.mmuCurve = evalᴛ1;
         }
     });
     return (entry.util, entry.mmuCurve, entry.err);
 }
 
 // HandlePlot serves the JSON data for the MMU plot.
-internal static void HandlePlot(this ж<mmu> Ꮡm, http.ResponseWriter w, ж<http.Request> r) {
+internal static void HandlePlot⁔(/*this*/ ж<mmu> Ꮡm, http.ResponseWriter w, ж<http.Request> r) {
     var (mu, mmuCurve, err) = Ꮡm.get(requestUtilFlags(r));
     if (err != nil) {
         http.Error(w, fmt.Sprintf("failed to produce MMU data: %v"u8, err), http.StatusInternalServerError);
         return;
     }
 
-    slice<float64> quantiles = default;
-    foreach (var flagStr in range<@string>(strings.SplitSeq(r.FormValue(flagsˢ), "|").Invoke)) {
+    ref var quantiles = ref heap<slice<float64>>(out var Ꮡquantiles);
+    // for flagStr := range strings.SplitSeq(r.FormValue("flags"), "|")
+    var seqᴛ1 = strings.SplitSeq(r.FormValue(flagsˢ), "|");
+    var rangeᴛ1 = new golib.RangeFuncState();
+    seqᴛ1([GoFunc("(*mmu).HandlePlot-range1")] (@string flagStr) => {
+        rangeᴛ1.Enter();
         if (flagStr == "mut"u8) {
-            quantiles = [0D, /* 1 - .999 */ 0.001D, /* 1 - .99 */ 0.01D, /* 1 - .95 */ 0.05D];
-            break;
+            Ꮡquantiles.ValueSlot = [0D, /* 1 - .999 */ 0.001D, /* 1 - .99 */ 0.01D, /* 1 - .95 */ 0.05D];
+            return rangeᴛ1.Break();
         }
-    }
+        return rangeᴛ1.Continue();
+    });
+    rangeᴛ1.Exit();
 
     // Find a nice starting point for the plot.
-    var xMin = time.ΔSecond;
+    var xMin = time.Second;
     while (xMin > 1) {
         var mmu = mmuCurve.MMU(xMin); if (mmu < 0.0001D) {
             break;
@@ -174,7 +187,8 @@ internal static void HandlePlot(this ж<mmu> Ꮡm, http.ResponseWriter w, ж<htt
         var window = (time.Duration)(int64)math.Exp((float64)i / /* (samples - 1) */ 99D * (logMax - logMin) + logMin);
         if (quantiles == nil) {
             plot[i] = new slice<float64>(2);
-            plot[i][1] = mmuCurve.MMU(window);
+            var evalᴛ1 = mmuCurve.MMU(window);
+            plot[i][1] = evalᴛ1;
         } else {
             plot[i] = new slice<float64>(1 + len(quantiles));
             copy(plot[i][1..], mmuCurve.MUD(window, quantiles));
@@ -392,7 +406,7 @@ private static ref readonly @string windowˢ => ref windowˢᵇ;
 private static readonly @string windowˢᵇ = "window"u8;
 
 // HandleDetails serves details of an MMU graph at a particular window.
-internal static void HandleDetails(this ж<mmu> Ꮡm, http.ResponseWriter w, ж<http.Request> r) {
+internal static void HandleDetails⁔(/*this*/ ж<mmu> Ꮡm, http.ResponseWriter w, ж<http.Request> r) {
     ref var m = ref Ꮡm.DerefOrNull();
 
     var (_, mmuCurve, err) = Ꮡm.get(requestUtilFlags(r));
@@ -427,7 +441,7 @@ partial struct linkedUtilWindow {
     public @string URL;
 }
 
-internal static linkedUtilWindow newLinkedUtilWindow(this ref mmu m, trace.UtilWindow ui, time.Duration window) {
+internal static linkedUtilWindow newLinkedUtilWindow⁔(/*this*/ ref mmu m, trace.UtilWindow ui, time.Duration window) {
     // Find the range containing this window.
     Range r = default;
     foreach (var (_, vᴛ1) in range(m.ranges)) {

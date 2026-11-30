@@ -82,7 +82,7 @@ partial struct abiSeq {
     internal nint iregs, fregs;  // registers used
 }
 
-internal static void dump(this ref abiSeq a) {
+internal static void dump⁔(/*this*/ ref abiSeq a) {
     foreach (var (i, p) in range(a.steps)) {
         println((@string)"part", i, p.kind, p.offset, p.size, p.stkOff, p.ireg, p.freg);
     }
@@ -99,7 +99,7 @@ internal static void dump(this ref abiSeq a) {
 // stepsForValue returns the ABI instructions for translating
 // the i'th Go argument or return value represented by this
 // abiSeq to the Go ABI.
-internal static slice<abiStep> stepsForValue(this ref abiSeq a, nint i) {
+internal static slice<abiStep> stepsForValue⁔(/*this*/ ref abiSeq a, nint i) {
     nint s = a.valueStart[i];
     nint e = default;
     if (i == len(a.valueStart) - 1) {
@@ -114,12 +114,12 @@ internal static slice<abiStep> stepsForValue(this ref abiSeq a, nint i) {
 //
 // If the value was stack-assigned, returns the single
 // abiStep describing that translation, and nil otherwise.
-internal static ж<abiStep> addArg(this ref abiSeq a, ж<abi.Type> Ꮡt) {
+internal static ж<abiStep> addArg⁔(/*this*/ ref abiSeq a, ж<abi.Type> Ꮡt) {
     ref var t = ref Ꮡt.DerefOrNull();
 
     // We'll always be adding a new value, so do that first.
     nint pStart = len(a.steps);
-    a.valueStart = builtin.append(a.valueStart, pStart);
+    a.valueStart = append(a.valueStart, pStart);
     if (Ꮡt.Size() == 0) {
         // If the size of the argument type is zero, then
         // in order to degrade gracefully into ABI0, we need
@@ -135,7 +135,8 @@ internal static ж<abiStep> addArg(this ref abiSeq a, ж<abi.Type> Ꮡt) {
         // non-zero-sized struct do not cause it to be
         // stack-assigned. So we need a special case here
         // at the top.
-        a.stackBytes = align(a.stackBytes, (uintptr)t.Align());
+        var evalᴛ1 = t.Align();
+        a.stackBytes = align(a.stackBytes, (uintptr)evalᴛ1);
         return default;
     }
     // Hold a copy of "a" so that we can roll back if
@@ -157,11 +158,11 @@ internal static ж<abiStep> addArg(this ref abiSeq a, ж<abi.Type> Ꮡt) {
 // If the receiver was stack-assigned, returns the single
 // abiStep describing that translation, and nil otherwise.
 // Returns true if the receiver is a pointer.
-internal static (ж<abiStep>, bool) addRcvr(this ref abiSeq a, ж<abi.Type> Ꮡrcvr) {
+internal static (ж<abiStep>, bool) addRcvr⁔(/*this*/ ref abiSeq a, ж<abi.Type> Ꮡrcvr) {
     ref var rcvr = ref Ꮡrcvr.DerefOrNull();
 
     // The receiver is always one word.
-    a.valueStart = builtin.append(a.valueStart, len(a.steps));
+    a.valueStart = append(a.valueStart, len(a.steps));
     bool ok = default;
     bool ptr = default;
     if (!rcvr.IsDirectIface() || rcvr.Pointers()) {
@@ -195,7 +196,7 @@ internal static (ж<abiStep>, bool) addRcvr(this ref abiSeq a, ж<abi.Type> Ꮡr
 // n must be <= 8.
 //
 // Returns whether assignment succeeded.
-internal static bool assignIntN(this ref abiSeq a, uintptr offset, uintptr size, nint n, uint8 ptrMap) {
+internal static bool assignIntN⁔(/*this*/ ref abiSeq a, uintptr offset, uintptr size, nint n, uint8 ptrMap) {
     if (n > 8 || n < 0) {
         throw panic("invalid n");
     }
@@ -210,7 +211,7 @@ internal static bool assignIntN(this ref abiSeq a, uintptr offset, uintptr size,
         if ((uint8)(ptrMap & (((uint8)1).Lsh((int64)(i)))) != 0) {
             kind = abiStepPointer;
         }
-        a.steps = builtin.append(a.steps, new abiStep(
+        a.steps = append(a.steps, new abiStep(
             kind: kind,
             offset: offset + (uintptr)i * size,
             size: size,
@@ -227,7 +228,7 @@ internal static bool assignIntN(this ref abiSeq a, uintptr offset, uintptr size,
 // next n floating-point registers.
 //
 // Returns whether assignment succeeded.
-internal static bool assignFloatN(this ref abiSeq a, uintptr offset, uintptr size, nint n) {
+internal static bool assignFloatN⁔(/*this*/ ref abiSeq a, uintptr offset, uintptr size, nint n) {
     if (n < 0) {
         throw panic("invalid n");
     }
@@ -235,7 +236,7 @@ internal static bool assignFloatN(this ref abiSeq a, uintptr offset, uintptr siz
         return false;
     }
     for (nint i = 0; i < n; i++) {
-        a.steps = builtin.append(a.steps, new abiStep(
+        a.steps = append(a.steps, new abiStep(
             kind: abiStepFloatReg,
             offset: offset + (uintptr)i * size,
             size: size,
@@ -250,9 +251,9 @@ internal static bool assignFloatN(this ref abiSeq a, uintptr offset, uintptr siz
 // large with alignment "alignment" to the stack.
 //
 // Should not be called directly; use addArg instead.
-internal static void stackAssign(this ref abiSeq a, uintptr size, uintptr alignment) {
+internal static void stackAssign⁔(/*this*/ ref abiSeq a, uintptr size, uintptr alignment) {
     a.stackBytes = align(a.stackBytes, alignment);
-    a.steps = builtin.append(a.steps, new abiStep(
+    a.steps = append(a.steps, new abiStep(
         kind: abiStepStack,
         offset: 0, // Only used for whole arguments, so the memory offset is 0.
         size: size,
@@ -291,7 +292,7 @@ partial struct abiDesc {
     internal abi.IntArgRegBitmap inRegPtrs, outRegPtrs;
 }
 
-internal static void dump(this ref abiDesc a) {
+internal static void dump⁔(/*this*/ ref abiDesc a) {
     println((@string)"ABI");
     println((@string)"call");
     a.call.dump();
@@ -409,7 +410,7 @@ internal static abiDesc newAbiDesc(ж<funcType> t, ж<abi.Type> rcvr) {
 internal static void intFromReg(ж<abi.RegArgs> Ꮡr, nint reg, uintptr argSize, @unsafe.Pointer to) {
     ref var r = ref Ꮡr.DerefOrNull();
 
-    memmove(to, (uintptr)r.IntRegArgAddr(reg, argSize), argSize);
+    memmove(to, r.IntRegArgAddr(reg, argSize), argSize);
 }
 
 // intToReg loads an argSize sized integer and stores it into reg.
@@ -418,7 +419,7 @@ internal static void intFromReg(ж<abi.RegArgs> Ꮡr, nint reg, uintptr argSize,
 internal static void intToReg(ж<abi.RegArgs> Ꮡr, nint reg, uintptr argSize, @unsafe.Pointer from) {
     ref var r = ref Ꮡr.DerefOrNull();
 
-    memmove((uintptr)r.IntRegArgAddr(reg, argSize), from, argSize);
+    memmove(r.IntRegArgAddr(reg, argSize), from, argSize);
 }
 
 // floatFromReg loads a float value from its register representation in r.
@@ -429,11 +430,11 @@ internal static void floatFromReg(ж<abi.RegArgs> Ꮡr, nint reg, uintptr argSiz
 
     switch (argSize) {
     case var ᴛ when ᴛ == 4: {
-        ((ж<float32>)(uintptr)(to)).Value = archFloat32FromReg(r.Floats[reg]);
+        (@unsafe.Pointer.To<float32>(to)).Value = archFloat32FromReg(r.Floats[reg]);
         break;
     }
     case var ᴛ when ᴛ == 8: {
-        ((ж<float64>)(uintptr)(to)).Value = (Ꮡr.at(abi.RegArgs.ᏑFloats, reg).Reinterpret<uint64, float64>()).Value;
+        (@unsafe.Pointer.To<float64>(to)).Value = (Ꮡr.at(abi.RegArgs.ᏑFloats, reg).Reinterpret<uint64, float64>()).Value;
         break;
     }
     default: {
@@ -448,11 +449,11 @@ internal static void floatFromReg(ж<abi.RegArgs> Ꮡr, nint reg, uintptr argSiz
 internal static void floatToReg(ref abi.RegArgs r, nint reg, uintptr argSize, @unsafe.Pointer from) {
     switch (argSize) {
     case var ᴛ when ᴛ == 4: {
-        r.Floats[reg] = archFloat32ToReg(~(ж<float32>)(uintptr)(from));
+        r.Floats[reg] = archFloat32ToReg(~@unsafe.Pointer.To<float32>(from));
         break;
     }
     case var ᴛ when ᴛ == 8: {
-        r.Floats[reg] = ~(ж<uint64>)(uintptr)(from);
+        r.Floats[reg] = ~@unsafe.Pointer.To<uint64>(from);
         break;
     }
     default: {

@@ -24,50 +24,50 @@ partial struct P256Element {
 internal static UntypedInt p256ElementLen => 32;
 
 // One sets e = 1, and returns e.
-public static ж<P256Element> One(this ж<P256Element> Ꮡe) {
+internal static ж<P256Element> One⁔(/*this*/ ж<P256Element> Ꮡe) {
     ref var e = ref Ꮡe.DerefOrNull();
 
-    p256SetOne(ref nonnil(ref e).x);
+    p256SetOne(ref builtin.nonnil(ref e).x);
     return Ꮡe;
 }
 
 // Equal returns 1 if e == t, and zero otherwise.
-public static nint Equal(this ж<P256Element> Ꮡe, ж<P256Element> t) {
+internal static nint Equal⁔(/*this*/ ж<P256Element> Ꮡe, ж<P256Element> t) {
     var eBytes = Ꮡe.Bytes();
     var tBytes = t.Bytes();
     return subtle.ConstantTimeCompare(eBytes, tBytes);
 }
 
 // IsZero returns 1 if e == 0, and zero otherwise.
-public static nint IsZero(this ж<P256Element> Ꮡe) {
+internal static nint IsZero⁔(/*this*/ ж<P256Element> Ꮡe) {
     var zero = new slice<byte>(p256ElementLen);
     var eBytes = Ꮡe.Bytes();
     return subtle.ConstantTimeCompare(eBytes, zero);
 }
 
 // Set sets e = t, and returns e.
-public static ж<P256Element> Set(this ж<P256Element> Ꮡe, ж<P256Element> Ꮡt) {
+internal static ж<P256Element> Set⁔(/*this*/ ж<P256Element> Ꮡe, ж<P256Element> Ꮡt) {
     ref var e = ref Ꮡe.DerefOrNull();
     ref var t = ref Ꮡt.DerefOrNull();
 
-    e.x = t.x.Clone();
+    e.x.Assign(t.x);
     return Ꮡe;
 }
 
 // Bytes returns the 32-byte big-endian encoding of e.
-public static slice<byte> Bytes(this ж<P256Element> Ꮡe) {
+internal static slice<byte> Bytes⁔(/*this*/ ж<P256Element> Ꮡe) {
     // This function is outlined to make the allocations inline in the caller
     // rather than happen on the heap.
     ref var @out = ref heap(new array<byte>(32), out var Ꮡout);
     return Ꮡe.bytes(Ꮡout);
 }
 
-internal static slice<byte> bytes(this ж<P256Element> Ꮡe, /*[32]*/ ж<array<byte>> Ꮡout) {
+internal static slice<byte> bytes⁔(/*this*/ ж<P256Element> Ꮡe, /*[32]*/ ж<array<byte>> Ꮡout) {
     ref var e = ref Ꮡe.DerefOrNull();
     ref var @out = ref Ꮡout.DerefOrNull();
 
     p256NonMontgomeryDomainFieldElement tmp = default;
-    p256FromMontgomery(ref tmp, ref nonnil(ref e).x);
+    p256FromMontgomery(ref tmp, ref builtin.nonnil(ref e).x);
     var ᴛ1 = tmp.Value;
     p256ToBytes(ref (Ꮡout).DerefOrNull(), ref ᴛ1);
     p256InvertEndianness(@out[..]);
@@ -81,7 +81,7 @@ private static readonly @string invalidP256Elementˢᵇ = "invalid P256Element e
 // SetBytes sets e = v, where v is a big-endian 32-byte encoding, and returns e.
 // If v is not 32 bytes or it encodes a value higher than 2^256 - 2^224 + 2^192 + 2^96 - 1,
 // SetBytes returns nil and an error, and e is unchanged.
-public static (ж<P256Element>, error) SetBytes(this ж<P256Element> Ꮡe, slice<byte> v) {
+internal static (ж<P256Element>, error) SetBytes⁔(/*this*/ ж<P256Element> Ꮡe, slice<byte> v) {
     ref var e = ref Ꮡe.DerefOrNull();
 
     if (len(v) != p256ElementLen) {
@@ -102,60 +102,60 @@ public static (ж<P256Element>, error) SetBytes(this ж<P256Element> Ꮡe, slice
     p256NonMontgomeryDomainFieldElement tmp = default;
     var ᴛ2 = tmp.Value;
     p256FromBytes(ref ᴛ2, ref @in);
-    p256ToMontgomery(ref nonnil(ref e).x, ref tmp);
+    p256ToMontgomery(ref builtin.nonnil(ref e).x, ref tmp);
     return (Ꮡe, default);
 }
 
 // Add sets e = t1 + t2, and returns e.
-public static ж<P256Element> Add(this ж<P256Element> Ꮡe, ж<P256Element> Ꮡt1, ж<P256Element> Ꮡt2) {
+internal static ж<P256Element> Add⁔(/*this*/ ж<P256Element> Ꮡe, ж<P256Element> Ꮡt1, ж<P256Element> Ꮡt2) {
     ref var e = ref Ꮡe.DerefOrNull();
     ref var t1 = ref Ꮡt1.DerefOrNull();
     ref var t2 = ref Ꮡt2.DerefOrNull();
 
-    p256Add(ref nonnil(ref e).x, ref nonnil(ref t1).x, ref nonnil(ref t2).x);
+    p256Add(ref builtin.nonnil(ref e).x, ref builtin.nonnil(ref t1).x, ref builtin.nonnil(ref t2).x);
     return Ꮡe;
 }
 
 // Sub sets e = t1 - t2, and returns e.
-public static ж<P256Element> Sub(this ж<P256Element> Ꮡe, ж<P256Element> Ꮡt1, ж<P256Element> Ꮡt2) {
+internal static ж<P256Element> Sub⁔(/*this*/ ж<P256Element> Ꮡe, ж<P256Element> Ꮡt1, ж<P256Element> Ꮡt2) {
     ref var e = ref Ꮡe.DerefOrNull();
     ref var t1 = ref Ꮡt1.DerefOrNull();
     ref var t2 = ref Ꮡt2.DerefOrNull();
 
-    p256Sub(ref nonnil(ref e).x, ref nonnil(ref t1).x, ref nonnil(ref t2).x);
+    p256Sub(ref builtin.nonnil(ref e).x, ref builtin.nonnil(ref t1).x, ref builtin.nonnil(ref t2).x);
     return Ꮡe;
 }
 
 // Mul sets e = t1 * t2, and returns e.
-public static ж<P256Element> Mul(this ж<P256Element> Ꮡe, ж<P256Element> Ꮡt1, ж<P256Element> Ꮡt2) {
+internal static ж<P256Element> Mul⁔(/*this*/ ж<P256Element> Ꮡe, ж<P256Element> Ꮡt1, ж<P256Element> Ꮡt2) {
     ref var e = ref Ꮡe.DerefOrNull();
     ref var t1 = ref Ꮡt1.DerefOrNull();
     ref var t2 = ref Ꮡt2.DerefOrNull();
 
-    p256Mul(ref nonnil(ref e).x, ref nonnil(ref t1).x, ref nonnil(ref t2).x);
+    p256Mul(ref builtin.nonnil(ref e).x, ref builtin.nonnil(ref t1).x, ref builtin.nonnil(ref t2).x);
     return Ꮡe;
 }
 
 // Square sets e = t * t, and returns e.
-public static ж<P256Element> Square(this ж<P256Element> Ꮡe, ж<P256Element> Ꮡt) {
+internal static ж<P256Element> Square⁔(/*this*/ ж<P256Element> Ꮡe, ж<P256Element> Ꮡt) {
     ref var e = ref Ꮡe.DerefOrNull();
     ref var t = ref Ꮡt.DerefOrNull();
 
-    p256Square(ref nonnil(ref e).x, ref nonnil(ref t).x);
+    p256Square(ref builtin.nonnil(ref e).x, ref builtin.nonnil(ref t).x);
     return Ꮡe;
 }
 
 // Select sets v to a if cond == 1, and to b if cond == 0.
-public static ж<P256Element> Select(this ж<P256Element> Ꮡv, ж<P256Element> Ꮡa, ж<P256Element> Ꮡb, nint cond) {
+internal static ж<P256Element> Select⁔(/*this*/ ж<P256Element> Ꮡv, ж<P256Element> Ꮡa, ж<P256Element> Ꮡb, nint cond) {
     ref var v = ref Ꮡv.DerefOrNull();
     ref var a = ref Ꮡa.DerefOrNull();
     ref var b = ref Ꮡb.DerefOrNull();
 
-    var ᴛ3 = nonnil(ref v).x.Value;
+    var ᴛ3 = builtin.nonnil(ref v).x.Value;
 
-    var ᴛ4 = nonnil(ref b).x.Value;
+    var ᴛ4 = builtin.nonnil(ref b).x.Value;
 
-    var ᴛ5 = nonnil(ref a).x.Value;
+    var ᴛ5 = builtin.nonnil(ref a).x.Value;
     p256Selectznz(ref ᴛ3, (p256Uint1)(uint64)cond,
         ref ᴛ4, ref ᴛ5);
     return Ꮡv;

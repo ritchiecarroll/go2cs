@@ -19,7 +19,7 @@ private static readonly @string methodˢᵇ = "method"u8;
 // lookupError returns a case-specific error when a lookup of selector sel in the
 // given type fails but an object with alternative spelling (case folding) is found.
 // If structLit is set, the error message is specifically for struct literal fields.
-internal static @string lookupError(this ж<Checker> Ꮡcheck, ΔType typ, @string sel, Object obj, bool structLit) {
+internal static @string lookupError⁔(/*this*/ ж<Checker> Ꮡcheck, Type typ, @string sel, Object obj, bool structLit) {
     ref var check = ref Ꮡcheck.DerefOrNull();
 
     // Provide more detail if there is an unexported object, or one with different capitalization.

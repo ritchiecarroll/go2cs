@@ -9,19 +9,19 @@ partial struct counter {
     internal nint n;
 }
 
-internal static void add(this ref counter c, uintptr d) { c.n += (nint)d; }
+internal static void add⁔(/*this*/ ref counter c, uintptr d) { c.n += (nint)d; }
 
 internal static partial @unsafe.Pointer add(@unsafe.Pointer p, uintptr x) {
-    return (@unsafe.Pointer)((uintptr)p + x);
+    return @unsafe.Add(p, x);
 }
 
-internal static void Main() {
+internal static void main() {
     ref var @base = ref heap(new int64(), out var Ꮡbase);
     @base = 100;
     @unsafe.Pointer p = @unsafe.Pointer.FromPinnedBox(Ꮡbase);
 
-    @unsafe.Pointer q = (uintptr)add(p, 16);
-    @unsafe.Pointer r = (uintptr)add(p, 0);
+    @unsafe.Pointer q = add(p, 16);
+    @unsafe.Pointer r = add(p, 0);
 
     fmt.Println((uintptr)q - (uintptr)p == 16);
     fmt.Println((uintptr)r == (uintptr)p);

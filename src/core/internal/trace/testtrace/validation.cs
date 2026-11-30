@@ -13,19 +13,19 @@ using go.@internal;
 using go.@internal.trace;
 using iter = iter_package;
 using time = time_package;
-using ꓸꓸꓸany = Span<any>;
+using ꓸꓸꓸany = variadic<any>;
 
 partial class testtrace_package {
 
 // Validator is a type used for validating a stream of trace.Events.
 partial struct Validator {
-    internal traceꓸTime lastTs;
+    internal trace.Time lastTs;
     internal map<trace.GoID, ж<goState>> gs;
     internal map<trace.ProcID, ж<procState>> ps;
     internal map<trace.ThreadID, ж<schedContext>> ms;
     internal map<trace.ResourceID, slice<@string>> ranges;
     internal map<trace.TaskID, @string> tasks;
-    internal traceꓸSync lastSync;
+    internal trace.Sync lastSync;
     public version.Version GoVersion;
     // Flags to modify validation behavior.
     internal bool skipClockSnapshotChecks; // Some platforms can't guarantee a monotonically increasing clock reading.
@@ -63,14 +63,14 @@ public static ж<Validator> NewValidator() {
 //
 // Some platforms like Windows, with a small enough trace period, are unable to produce
 // monotonically increasing timestamps due to very coarse clock granularity.
-public static void SkipClockSnapshotChecks(this ref Validator v) {
+internal static void SkipClockSnapshotChecks⁔(/*this*/ ref Validator v) {
     v.skipClockSnapshotChecks = true;
 }
 
 // Event validates ev as the next event in a stream of trace.Events.
 //
 // Returns an error if validation fails.
-public static error Event(this ж<Validator> Ꮡv, traceꓸEvent ev) {
+internal static error Event⁔(/*this*/ ж<Validator> Ꮡv, trace.Event ev) {
     ev = ev.ΔClone();
     ref var v = ref Ꮡv.DerefOrNull();
 
@@ -152,8 +152,8 @@ public static error Event(this ж<Validator> Ꮡv, traceꓸEvent ev) {
         var l = ev.Label();
 
         // Check label.
-        if (l.ΔΔLabel == ""u8) {
-            e.Errorf("invalid label %q", l.ΔΔLabel);
+        if (l.ΔLabel == ""u8) {
+            e.Errorf("invalid label %q", l.ΔLabel);
         }
 
         // Check label resource.
@@ -232,7 +232,8 @@ public static error Event(this ж<Validator> Ꮡv, traceꓸEvent ev) {
                 var ctx = Ꮡv.getOrCreateThread(e, ev, ev.Thread());
                 if (ctx != nil) {
                     if (ctx.G != trace.NoGoroutine && ctx.G != id) {
-                        e.Errorf("tried to run goroutine %d when one was already executing (%d) on thread %d", id, ctx.G, ev.Thread());
+                        var evalᴛ1 = ev.Thread();
+                        e.Errorf("tried to run goroutine %d when one was already executing (%d) on thread %d", id, ctx.G, evalᴛ1);
                     }
                     ctx.G = id;
                     state.binding = ctx;
@@ -246,7 +247,8 @@ public static error Event(this ж<Validator> Ꮡv, traceꓸEvent ev) {
                 var ctx = state.binding;
                 if (ctx != nil) {
                     if (ctx.G != id) {
-                        e.Errorf("tried to stop goroutine %d when it wasn't currently executing (currently executing %d) on thread %d", id, ctx.G, ev.Thread());
+                        var evalᴛ2 = ev.Thread();
+                        e.Errorf("tried to stop goroutine %d when it wasn't currently executing (currently executing %d) on thread %d", id, ctx.G, evalᴛ2);
                     }
                     ctx.G = trace.NoGoroutine;
                     state.binding = default;
@@ -288,7 +290,8 @@ public static error Event(this ж<Validator> Ꮡv, traceꓸEvent ev) {
                 var ctx = Ꮡv.getOrCreateThread(e, ev, ev.Thread());
                 if (ctx != nil) {
                     if (ctx.P != trace.NoProc && ctx.P != id) {
-                        e.Errorf("tried to run proc %d when one was already executing (%d) on thread %d", id, ctx.P, ev.Thread());
+                        var evalᴛ3 = ev.Thread();
+                        e.Errorf("tried to run proc %d when one was already executing (%d) on thread %d", id, ctx.P, evalᴛ3);
                     }
                     ctx.P = id;
                     state.binding = ctx;
@@ -375,23 +378,23 @@ public static error Event(this ж<Validator> Ꮡv, traceꓸEvent ev) {
     return e.Errors();
 }
 
-internal static bool hasRange(this ref Validator v, trace.ResourceID r, @string name) {
+internal static bool hasRange⁔(/*this*/ ref Validator v, trace.ResourceID r, @string name) {
     var (ranges, ok) = v.ranges[r, ꟷ];
     return ok && slices.Contains(ranges, name);
 }
 
-internal static void addRange(this ref Validator v, trace.ResourceID r, @string name) {
+internal static void addRange⁔(/*this*/ ref Validator v, trace.ResourceID r, @string name) {
     var (ranges, _) = v.ranges[r, ꟷ];
     ranges = append(ranges, name);
     v.ranges[r] = ranges;
 }
 
-internal static bool hasAnyRange(this ref Validator v, trace.ResourceID r) {
+internal static bool hasAnyRange⁔(/*this*/ ref Validator v, trace.ResourceID r) {
     var (ranges, ok) = v.ranges[r, ꟷ];
     return ok && len(ranges) != 0;
 }
 
-internal static void deleteRange(this ref Validator v, trace.ResourceID r, @string name) {
+internal static void deleteRange⁔(/*this*/ ref Validator v, trace.ResourceID r, @string name) {
     var (ranges, ok) = v.ranges[r, ꟷ];
     if (!ok) {
         return;
@@ -400,16 +403,17 @@ internal static void deleteRange(this ref Validator v, trace.ResourceID r, @stri
     if (i < 0) {
         return;
     }
-    v.ranges[r] = slices.Delete<slice<@string>, @string>(ranges, i, i + 1);
+    var evalᴛ1 = slices.Delete<slice<@string>, @string>(ranges, i, i + 1);
+    v.ranges[r] = evalᴛ1;
 }
 
-internal static ж<schedContext> getOrCreateThread(this ж<Validator> Ꮡv, ж<errAccumulator> Ꮡe, traceꓸEvent ev, trace.ThreadID m) {
+internal static ж<schedContext> getOrCreateThread⁔(/*this*/ ж<Validator> Ꮡv, ж<errAccumulator> Ꮡe, trace.Event ev, trace.ThreadID m) {
     ev = ev.ΔClone();
     ref var v = ref Ꮡv.DerefOrNull();
     ref var e = ref Ꮡe.DerefOrNull();
 
     var evʗ1 = ev;
-    bool lenient() {
+    [GoFunc("(*Validator).getOrCreateThread.func1")] bool lenient() {
         // Be lenient about GoUndetermined -> GoSyscall transitions if they
         // originate from an old trace. These transitions lack thread
         // information in trace formats older than 1.22.
@@ -439,7 +443,7 @@ internal static ж<schedContext> getOrCreateThread(this ж<Validator> Ꮡv, ж<e
     return s;
 }
 
-internal static void checkStack(ж<errAccumulator> Ꮡe, traceꓸStack stk) {
+internal static void checkStack(ж<errAccumulator> Ꮡe, trace.Stack stk) {
     ref var e = ref Ꮡe.DerefOrNull();
 
     // Check for non-empty values, but we also check for crashes due to incorrect validation.
@@ -460,13 +464,14 @@ partial struct errAccumulator {
     internal slice<error> errs;
 }
 
-internal static void Errorf(this ref errAccumulator e, @string f, params ꓸꓸꓸany argsʗp) {
-    var args = argsʗp.sslice();
+internal static void Errorf⁔(/*this*/ ref errAccumulator e, @string f, params ꓸꓸꓸany argsʗp) {
+    var args = argsʗp;
 
-    e.errs = append(e.errs, fmt.Errorf(f, args.ꓸꓸꓸ));
+    var evalᴛ1 = fmt.Errorf(f, args.ꓸꓸꓸ);
+    e.errs = append(e.errs, evalᴛ1);
 }
 
-internal static error Errors(this ref errAccumulator e) {
+internal static error Errors⁔(/*this*/ ref errAccumulator e) {
     return errors.Join(e.errs.ꓸꓸꓸ);
 }
 

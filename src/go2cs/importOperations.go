@@ -34,7 +34,10 @@ type PackageInfo struct {
 	// dependency has no package_info.cs on disk to read its exported aliases and GoImplement
 	// records from, so those come from the converter's embedded record of the tree those packages
 	// are built from (stdlibMetadata.go). The flag is what makes that substitution SOUND: the
-	// record describes src/core, which under this mode is exactly what is referenced.
+	// record describes src/core, which under this mode is exactly what is referenced. That identity
+	// holds for a RELEASE-built converter (the published tool, or one built at the release commit),
+	// whose record is the tree push-nuget packed; a converter built at a later commit records a newer
+	// src/core than the published go.* packages its floating GoStdLibVersion default restores.
 	// It is deliberately NOT set for a $(go2csPath) source deployment, whose staged tree may be
 	// the baseline core stub instead.
 	PublishedStdLib bool
@@ -478,6 +481,16 @@ func getImportPackageInfo(importPaths []string, options Options) map[string]Pack
 		packageName := strings.Join(importPathParts, ".")
 		projectReference := emittedProjectReference(targetDir, projectFileBaseName(packageName)+".csproj")
 
+		// The Go package NAME qualifies references in code and keys the package's imported aliases; the path's
+		// last segment is only a guess at it (build.FindOnly reads no source). modernc.org/sqlite/lib declares
+		// `package sqlite3`, so a `lib` key published `libꓸTdb` while the references asked for `sqlite3ꓸTdb`
+		// (CS0426, sqlite-cs S19). The loaded package's own name decides when the loader saw it.
+		rootPackageName := rootPackageNameFromPathParts(importPathParts)
+
+		if meta, ok := importPackageDirs[importPath]; ok && meta.Name != "" {
+			rootPackageName = meta.Name
+		}
+
 		targetDir = strings.ReplaceAll(targetDir, "$(go2csPath)", options.go2csPath+string(os.PathSeparator))
 
 		result[importPath] = PackageInfo{
@@ -485,12 +498,12 @@ func getImportPackageInfo(importPaths []string, options Options) map[string]Pack
 			// Mirrors the emitNuGet gate in writeProjectFile: -recurse=nuget turns stdlib imports
 			// into go.<pkg> PackageReferences, EXCEPT during the stdlib self-conversion, whose
 			// packages must reference each other as source to build the assemblies being published.
-			PublishedStdLib:  isStdLib && options.nugetRefs && !options.convertStdLib,
+			PublishedStdLib: isStdLib && options.nugetRefs && !options.convertStdLib,
 			// The on-disk path names the package's class, which withoutForeignStructRecords needs to tell
 			// the package's own records from the local adapters it records for foreign structs.
 			ImportPath:       canonicalImportPath,
 			PackageName:      packageName,
-			RootPackageName:  rootPackageNameFromPathParts(importPathParts),
+			RootPackageName:  rootPackageName,
 			SourceDir:        sourceDir,
 			TargetDir:        targetDir,
 			ProjectReference: projectReference,
@@ -917,6 +930,40 @@ func loadImportedTypeAliases(info PackageInfo, options Options) {
 		return
 	}
 
+	// A PUBLISHED standard-library dependency (-recurse=nuget: the assembly referenced is the go.<pkg> package built
+	// from src/core) is described by the metadata recorded in the converter itself, captured from that same tree, and by
+	// nothing on disk: see publishedStdLibRecord for why a package_info.cs under the runtime root must not be read. With
+	// the record, a NuGet-referencing conversion resolves foreign aliases and foreign GoImplement records exactly as a
+	// source-referencing one does. Without it the converter cannot see that the dependency's OWN assembly already
+	// implements an interface on one of its types, and re-declares the pair locally in this package — go2cs-gen then
+	// emits a second, duplicate adapter class (syscall.Errno → error, consumed by golang.org/x/sys/windows:
+	// CS0102/CS0111/CS8646).
+	if info.PublishedStdLib {
+		key := "stdlib:" + info.PackageName + "@" + options.targetPlatform
+
+		packageLock.Lock()
+
+		if _, ok := parsedPackageInfoFiles[key]; ok {
+			packageLock.Unlock()
+			return
+		}
+
+		parsedPackageInfoFiles.Add(key)
+		packageLock.Unlock()
+
+		if lines, ok := publishedStdLibRecord(info, options); ok {
+			if results, parseErr := parseExportedTypeAliasLines(lines); parseErr == nil {
+				applyExportedTypeAliases(results, info)
+				loadPackageImplementLines(lines, info.RootPackageName, info.ImportPath)
+				loadImportedDynamicTypeLiftLines(lines, info.SourceDir)
+				return
+			}
+		}
+
+		applyExportedTypeAliases(foreignDerivedTypeAliases(importedPackageSources[filepath.Clean(info.SourceDir)]), info)
+		return
+	}
+
 	// Layout L3 routes a package's platform-varying artifacts into per-GOOS folders, and
 	// `package_info.cs` is one of them (design §4.3) — so ask for the copy that describes the
 	// platform THIS conversion is emitting for. Flat wins when the dependency's metadata is shared,
@@ -938,33 +985,11 @@ func loadImportedTypeAliases(info PackageInfo, options Options) {
 	// The dependency has not been converted into this output root, so there is no package_info.cs
 	// carrying its exported type aliases.
 	if _, err := os.Stat(packageInfoFile); os.IsNotExist(err) {
-		// A PUBLISHED standard-library dependency (-recurse=nuget: the assembly referenced is the
-		// go.<pkg> package built from src/core) has no converted source anywhere on
-		// disk, and never will — but the metadata that source would have carried is recorded in
-		// the converter itself, captured from that same tree. Read it, so a NuGet-referencing
-		// conversion resolves foreign aliases and foreign GoImplement records exactly as a
-		// source-referencing one does. Without it the converter cannot see that the dependency's
-		// OWN assembly already implements an interface on one of its types, and re-declares the
-		// pair locally in this package — go2cs-gen then emits a second, duplicate adapter class
-		// (syscall.Errno → error, consumed by golang.org/x/sys/windows: CS0102/CS0111/CS8646).
-		if info.PublishedStdLib {
-			if lines, ok := stdLibExportedMetadata(info.PackageName, options.targetPlatform); ok {
-				if results, parseErr := parseExportedTypeAliasLines(lines); parseErr == nil {
-					applyExportedTypeAliases(results, info)
-					loadPackageImplementLines(lines, info.RootPackageName, info.ImportPath)
-					loadImportedDynamicTypeLiftLines(lines, info.SourceDir)
-					return
-				}
-			}
-		}
-
 		// Most exported aliases are still knowable — they are a function of the dependency's OWN
 		// declarations — so derive and apply those, giving a single-package conversion the same
-		// foreign spelling a whole-stdlib run produces: its name-collision renames (an unrenamed
-		// `time.Second` binds the `Second(this Time)` method group and does not compile) and its
-		// re-exported type aliases (`os.FileMode` is a using alias to `go.io.fs_package.FileMode`,
-		// not a member of `os_package` — CS0426). See foreignNameCollisions.go and
-		// foreignTypeAliases.go for the invariant and for what deliberately stays underivable.
+		// foreign spelling a whole-stdlib run produces: its re-exported type aliases (`os.FileMode`
+		// is a using alias to `go.io.fs_package.FileMode`, not a member of `os_package` — CS0426).
+		// See foreignTypeAliases.go for the invariant and for what deliberately stays underivable.
 		applyExportedTypeAliases(foreignDerivedTypeAliases(importedPackageSources[filepath.Clean(info.SourceDir)]), info)
 		return
 	}
@@ -983,6 +1008,25 @@ func loadImportedTypeAliases(info PackageInfo, options Options) {
 	} else {
 		showWarning("Failed to parse exported type aliases from package info file \"%s\": %s", packageInfoFile, err)
 	}
+}
+
+// publishedStdLibRecord returns the converter's embedded record of a PUBLISHED standard-library dependency's
+// package_info.cs, and false for any other dependency or a package the record does not carry. It is the ONE source both
+// readers consult (loadImportedTypeAliases and importPackageInfoLines), and they consult it BEFORE any file on disk.
+//
+// Why the order matters. The record and the go.<pkg> assemblies -recurse=nuget references are one commit's output, so
+// the record is the only description the emitted references must agree with. A package_info.cs under the runtime root
+// (-go2cspath, GO2CSPATH, else ~/go2cs) describes whatever tree was deployed there, possibly long ago: a box with a
+// 2026-07-11 deploy-core staging emitted `reflect_package.ΔKind` and `reflect.ΔInt` from it, names the 1.26.11.1
+// assemblies no longer declare (OQ2 dropped those renames), and libc's windows files failed CS0426 ×10 against the
+// published packages. Reading the file first made the output a function of an ambient directory, silently and rc 0,
+// while a clean machine converted correctly (sqlite-cs, 2026-11-20; 954b184a3d).
+func publishedStdLibRecord(info PackageInfo, options Options) ([]string, bool) {
+	if !info.PublishedStdLib {
+		return nil, false
+	}
+
+	return stdLibExportedMetadata(info.PackageName, options.targetPlatform)
 }
 
 // applyExportedTypeAliases records one imported package's exported type aliases — parsed from its
@@ -1329,8 +1373,48 @@ func loadImportedDynamicTypeLiftLines(lines []string, sourceDir string) {
 		names[entry[0]] = entry[1]
 	}
 
+	if importedPublicLiftNames == nil {
+		importedPublicLiftNames = make(map[string]map[string]bool)
+	}
+
+	public, ok := importedPublicLiftNames[key]
+
+	if !ok {
+		public = make(map[string]bool)
+		importedPublicLiftNames[key] = public
+	}
+
+	if importedValueCloneLiftNames == nil {
+		importedValueCloneLiftNames = make(map[string]map[string]bool)
+	}
+
+	valueClone, ok := importedValueCloneLiftNames[key]
+
+	if !ok {
+		valueClone = make(map[string]bool)
+		importedValueCloneLiftNames[key] = valueClone
+	}
+
+	for _, line := range lines {
+		if match := publicLiftRecordPattern.FindStringSubmatch(line); match != nil {
+			public[match[1]] = true
+
+			if strings.Contains(line, "GoValueClone(") {
+				valueClone[match[1]] = true
+			}
+		}
+	}
+
 	packageLock.Unlock()
 }
+
+// publicLiftRecordPattern matches a package_info.cs accessibility record that declares a lifted struct
+// public: `    public partial struct largeIntegerᴛ1 {}`, after any attributes the record carries. A lift that needs a
+// value clone writes `[GoValueClone("Fu", "FQuadPart")] public partial struct largeIntegerᴛ1 {}` (libc's ccgo union),
+// and a bare-only pattern left such a lift never public, so no importer could reuse it (W18). Each attribute is one
+// bracket whose quoted strings may hold ']' or an escaped quote. A lifted anonymous INTERFACE's record reads
+// `    public partial interface WithWriter_R0 {}` and is matched too, so importedInterfaceLift can reuse it (board ii).
+var publicLiftRecordPattern = regexp.MustCompile(`^\s*(?:\[(?:[^\]"]|"(?:[^"\\]|\\.)*")*\]\s*)*public partial (?:struct|interface) (\S+) \{\}\s*$`)
 
 // preloadImportedTypeAliases loads the exported type aliases of EVERY package imported by ANY file in
 // the current package, BEFORE file conversion begins. importedTypeAliases is package-global but was
@@ -1370,6 +1454,9 @@ func preloadImportedTypeAliases(files []FileEntry, options Options) {
 	}
 }
 
+// maxPackageInfoLine is the longest package_info.cs line readPackageInfoLines accepts: 256 MB, far beyond any record.
+const maxPackageInfoLine = 256 * 1024 * 1024
+
 // readPackageInfoLines reads a package info file into its lines. Splitting the file read out
 // of the three parsers below lets them run over an in-memory line set too — the embedded
 // standard-library metadata record (stdlibMetadata.go), which carries the very same lines for
@@ -1386,6 +1473,11 @@ func readPackageInfoLines(packageInfoFile string) ([]string, error) {
 	var lines []string
 
 	scanner := bufio.NewScanner(file)
+
+	// A record's line has no length bound: a GoPositionMap for a large file is one base64 line, 123,448 bytes for
+	// modernc.org/sqlite/lib's sqlite_windows.go. At the scanner's 64 KB default the read failed and none of the
+	// package's alias records loaded for any importer (sqlite-cs W2). The limit is only a ceiling on one line.
+	scanner.Buffer(make([]byte, 0, 64*1024), maxPackageInfoLine)
 
 	for scanner.Scan() {
 		lines = append(lines, scanner.Text())
@@ -1629,6 +1721,10 @@ func valueRecordRealizesAsPartialStruct(targetType types.Type) bool {
 // Parsing cannot fail: a line that does not match the pattern is simply not a record and is
 // skipped, so an unrecognized or malformed package_info yields an empty result rather than an
 // error. There is no error to return, and none is.
+//
+// A CLOSED CARRIER record (`(Pointer = true, Closed = true)`, closedCarrier.go) is deliberately not
+// matched: the declaring assembly's adapter for it is a closed class the importer cannot name by the
+// open-generic rule, so the importer records and generates a carrier of its own.
 func parseExportedPointerImplementLines(lines []string) [][2]string {
 	var pairs [][2]string
 
@@ -1655,6 +1751,10 @@ func parseExportedPointerImplementLines(lines []string) [][2]string {
 // records that the defining assembly itself implements the interface on the value type.
 //
 // Like its pointer-form sibling this cannot fail — a non-matching line is just not a record.
+//
+// A CLOSED CARRIER record (`(Closed = true)`, closedCarrier.go) is deliberately not matched: the
+// declaring assembly does NOT implement the interface on the value type for it (an adapter class
+// does), so an importer that trusted the record would pass the value unwrapped (CS0029).
 func parseExportedValueImplementLines(lines []string) [][2]string {
 	var pairs [][2]string
 

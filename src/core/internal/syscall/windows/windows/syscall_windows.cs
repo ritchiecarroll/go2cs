@@ -24,8 +24,8 @@ public static @string UTF16PtrToString(ж<uint16> p) {
     }
     @unsafe.Pointer end = @unsafe.Pointer.FromPinnedBox(p);
     nint n = 0;
-    while (~(ж<uint16>)(uintptr)(end) != 0) {
-        end = (@unsafe.Pointer)((uintptr)end + /* unsafe.Sizeof(*p) */ (uintptr)2);
+    while (~@unsafe.Pointer.To<uint16>(end) != 0) {
+        end = @unsafe.Add(end, /* unsafe.Sizeof(*p) */ (uintptr)2);
         n++;
     }
     return syscall.UTF16ToString(@unsafe.Slice(p, n));
@@ -203,7 +203,7 @@ partial struct ModuleEntry32 {
     public uint32 ProccntUsage;
     public uintptr ModBaseAddr;
     public uint32 ModBaseSize;
-    public syscallꓸHandle ModuleHandle;
+    public syscall.Handle ModuleHandle;
     public array<uint16> Module = new(MAX_MODULE_NAME32 + 1);
     public array<uint16> ExePath = new(syscall.MAX_PATH);
 }
@@ -229,7 +229,7 @@ internal static uintptr socket_error => /* uintptr(^uint32(0)) */ unchecked((uin
     Data1: 0xa441e712U,
     Data2: 0x754f,
     Data3: 0x43ca,
-    Data4: new byte[]{0x84, 0xa7, 0x0d, 0xee, 0x44, 0xcf, 0x60, 0x6d}.array()
+    Data4: array<byte>([0x84, 0xa7, 0x0d, 0xee, 0x44, 0xcf, 0x60, 0x6d])
 )); }
 public static ref syscall.GUID WSAID_WSASENDMSG => ref ((StaticBox<syscall.GUID>)ᏑWSAID_WSASENDMSG).ValueSlot;
 
@@ -237,7 +237,7 @@ public static ref syscall.GUID WSAID_WSASENDMSG => ref ((StaticBox<syscall.GUID>
     Data1: 0xf689d7c8U,
     Data2: 0x6f1f,
     Data3: 0x436b,
-    Data4: new byte[]{0x8a, 0x53, 0xe5, 0x4f, 0xe3, 0x51, 0xc3, 0x22}.array()
+    Data4: array<byte>([0x8a, 0x53, 0xe5, 0x4f, 0xe3, 0x51, 0xc3, 0x22])
 )); }
 public static ref syscall.GUID WSAID_WSARECVMSG => ref ((StaticBox<syscall.GUID>)ᏑWSAID_WSARECVMSG).ValueSlot;
 
@@ -402,7 +402,7 @@ public static UntypedInt SERVICE_QUERY_STATUS => 4;
 //sys    OpenService(mgr syscall.Handle, serviceName *uint16, access uint32) (handle syscall.Handle, err error) = advapi32.OpenServiceW
 //sys	QueryServiceStatus(hService syscall.Handle, lpServiceStatus *SERVICE_STATUS) (err error)  = advapi32.QueryServiceStatus
 //sys    OpenSCManager(machineName *uint16, databaseName *uint16, access uint32) (handle syscall.Handle, err error)  [failretval==0] = advapi32.OpenSCManagerW
-public static (@string, error) FinalPath(syscallꓸHandle h, uint32 flags) {
+public static (@string, error) FinalPath(syscall.Handle h, uint32 flags) {
     var buf = new slice<uint16>(100);
     for (;;) {
         var (n, err) = GetFinalPathNameByHandle(h, Ꮡ(buf, 0), (uint32)len(buf), flags);
@@ -455,13 +455,13 @@ public static UntypedInt PIPE_READMODE_MESSAGE => 0x00000002;
 // other native functions.
 partial struct NTStatus /*num:uint32*/;
 
-public static syscall.Errno Errno(this NTStatus s) {
+internal static syscall.Errno Errno⁔(/*this*/ NTStatus s) {
     return rtlNtStatusToDosErrorNoTeb(s);
 }
 
 internal static uint32 langID(uint16 pri, uint16 sub) { return (uint32)sub << 10 | (uint32)pri; }
 
-public static @string Error(this NTStatus s) {
+internal static @string Error⁔(/*this*/ NTStatus s) {
     return s.Errno().Error();
 }
 

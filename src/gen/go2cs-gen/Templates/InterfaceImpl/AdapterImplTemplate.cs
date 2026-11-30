@@ -44,6 +44,10 @@ internal class AdapterImplTemplate : TemplateBase
     public string TypeParameters = "";
     public string ConstraintClause = "";
 
+    // "partial " under the M:N twins (the twin generator adds the interface twin's forwarder to the adapter in
+    // a second part), empty otherwise: a build without twins keeps the adapter's bytes.
+    public string PartialKeyword = "";
+
     // `<Point>` as an open generic's `<>`, `<K, V>` as `<,>`: the adapter's own definition, for typeof.
     private string OpenTypeParameters => TypeParameters.Length == 0 ? "" : $"<{new string(',', TypeParameters.Split(',').Length - 1)}>";
 
@@ -58,6 +62,11 @@ internal class AdapterImplTemplate : TemplateBase
     // segment — its extensions are invisible to lookup here (CS1929); the receiver string in
     // ForwardReceivers becomes the first ARGUMENT (m_box / m_box.Value / ref m_box.Value).
     public Dictionary<string, string>? ForwardStaticCalls;
+
+    // Members bound through an embedded INTERFACE field (ForwardReceivers' `m_box.Value.<Field>`). An
+    // unexported member of another assembly's interface reached that way forwards to the field: the
+    // interface member is public in C#, and the field's dynamic value holds the method Go calls.
+    public HashSet<string>? InterfaceFieldForwards;
 
     // ⚠ Per-method RESULT ADAPTER for a member whose DECLARED result is an interface the forwarded
     // Go method does not return. The adapter implements the interface AS DECLARED, so the forwarded
@@ -74,8 +83,8 @@ internal class AdapterImplTemplate : TemplateBase
              /// Pointer-sourced '{{GetSimpleName(InterfaceName)}}' implementation adapter for 'ж&lt;{{StructName}}&gt;' —
              /// the interface value aliases the wrapped receiver box exactly as Go's interface holds the '*T'.
              /// </summary>
-             [{{NonUserCodeAttribute}}]
-             {{AdapterScope}} sealed class {{AdapterName}}{{TypeParameters}} : {{InterfaceName}}, IжAdapter{{ConstraintClause}}
+             [{{NonUserCodeAttribute}}, {{HiddenAttribute}}]
+             {{AdapterScope}} sealed {{PartialKeyword}}class {{AdapterName}}{{TypeParameters}} : {{InterfaceName}}, IжAdapter{{ConstraintClause}}
              {
                  private readonly ж<{{StructName}}> m_box;
 
@@ -153,7 +162,11 @@ internal class AdapterImplTemplate : TemplateBase
                 // A cross-assembly unexported interface marker (Go's package-sealing exprNode()/tree()
                 // etc.) has no accessible implementation to forward to (CS1061) and is never callable
                 // from outside its package — satisfy the required member with a no-op / default stub.
-                if (method.IsInaccessibleMarker)
+                // Not when the member is bound through an embedded interface FIELD: the field's own
+                // value implements it, and the stub would answer a zero value where Go calls that method.
+                // Nor when the member's embed path ends at a type this assembly can reach (ForwardTargetReachable):
+                // an internal test assembly reaches production's internals, and a forward exists there.
+                if (method.IsInaccessibleMarker && method.ForwardTargetReachable != true && InterfaceFieldForwards?.Contains(forwardName) != true)
                 {
                     result.Append($"{method.ReturnType} {method.GetSignature()}{(method.ReturnType == "void" ? " { }" : " => default!;")}");
                     continue;

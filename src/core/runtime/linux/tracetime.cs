@@ -6,7 +6,7 @@ namespace go;
 
 using goarch = @internal.goarch_package;
 using tracev2 = @internal.trace.tracev2_package;
-// blank import: unsafe_package (side effects only; no using emitted — a `using _` alias hijacks C# discards)
+// import _ "unsafe" (nothing to initialize)
 using @internal;
 using @internal.trace;
 
@@ -93,10 +93,10 @@ internal static void traceSyncBatch(uintptr gen, uint64 frequency) {
 
     // Immediately flush the buffer.
     var wʗ1 = w;
-    systemstack(() => {
-        @lock(ᏑΔtrace.of(runtime_package.Δtraceᴛ1.Ꮡlock));
+    systemstack([GoFunc("traceSyncBatch.func1")] () => {
+        @lock(Ꮡtrace.of(traceᴛ1.Ꮡlock));
         traceBufFlush(wʗ1.traceBuf, gen);
-        unlock(ᏑΔtrace.of(runtime_package.Δtraceᴛ1.Ꮡlock));
+        unlock(Ꮡtrace.of(traceᴛ1.Ꮡlock));
     });
 }
 

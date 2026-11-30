@@ -4,13 +4,13 @@ partial class fslike_package {
 
 partial struct MapFS /*map[@string, nint]*/;
 
-public static nint Get(this MapFS m, @string k) { return m[k]; }
+internal static nint Get⁔(/*this*/ MapFS m, @string k) { return m[k]; }
 
-public static nint Size(this MapFS m) { return len(m); }
+internal static nint Size⁔(/*this*/ MapFS m) { return len(m); }
 
 partial struct List /*[]nint*/;
 
-public static nint Sum(this List l) {
+internal static nint Sum⁔(/*this*/ List l) {
     nint t = 0;
     foreach (var (_, v) in range<nint>(l)) {
         t += v;
@@ -20,7 +20,7 @@ public static nint Sum(this List l) {
 
 partial struct Buf /*[2]nint*/;
 
-public static nint First(this Buf b) {
+internal static nint First⁔(/*this*/ Buf b) {
     b = b.Clone();
 
     return b[0];

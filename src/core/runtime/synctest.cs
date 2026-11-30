@@ -45,7 +45,7 @@ private static readonly @string running0ˢᵇ = "running < 0"u8;
 
 // changegstatus is called when the non-lock status of a g changes.
 // It is never called with a Gscanstatus.
-internal static void changegstatus(this ж<synctestBubble> Ꮡbubble, ж<g> Ꮡgp, uint32 oldval, uint32 newval) {
+internal static void changegstatus⁔(/*this*/ ж<synctestBubble> Ꮡbubble, ж<g> Ꮡgp, uint32 oldval, uint32 newval) {
     ref var bubble = ref Ꮡbubble.DerefOrNull();
     ref var gp = ref Ꮡgp.DerefOrNull();
 
@@ -103,7 +103,7 @@ internal static void changegstatus(this ж<synctestBubble> Ꮡbubble, ж<g> Ꮡg
             if (raceenabled && newval != _Gdead && newval != _Gdeadextra) {
                 // Record that this goroutine parking happens before
                 // any subsequent Wait.
-                racereleasemergeg(ref (Ꮡgp).DerefOrNull(), (uintptr)Ꮡbubble.raceaddr());
+                racereleasemergeg(ref (Ꮡgp).DerefOrNull(), Ꮡbubble.raceaddr());
             }
         }
     }
@@ -122,7 +122,7 @@ internal static void changegstatus(this ж<synctestBubble> Ꮡbubble, ж<g> Ꮡg
 
 // incActive increments the active-count for the bubble.
 // A bubble does not become durably blocked while the active-count is non-zero.
-internal static void incActive(this ж<synctestBubble> Ꮡbubble) {
+internal static void incActive⁔(/*this*/ ж<synctestBubble> Ꮡbubble) {
     ref var bubble = ref Ꮡbubble.DerefOrNull();
 
     @lock(Ꮡbubble.Ꮡmu);
@@ -135,7 +135,7 @@ internal static ref readonly @string active0ˢ => ref active0ˢᵇ;
 private static readonly @string active0ˢᵇ = "active < 0"u8;
 
 // decActive decrements the active-count for the bubble.
-internal static void decActive(this ж<synctestBubble> Ꮡbubble) {
+internal static void decActive⁔(/*this*/ ж<synctestBubble> Ꮡbubble) {
     ref var bubble = ref Ꮡbubble.DerefOrNull();
 
     @lock(Ꮡbubble.Ꮡmu);
@@ -151,7 +151,7 @@ internal static void decActive(this ж<synctestBubble> Ꮡbubble) {
 }
 
 // maybeWakeLocked returns a g to wake if the bubble is durably blocked.
-internal static ж<g> maybeWakeLocked(this ж<synctestBubble> Ꮡbubble) {
+internal static ж<g> maybeWakeLocked⁔(/*this*/ ж<synctestBubble> Ꮡbubble) {
     ref var bubble = ref Ꮡbubble.DerefOrNull();
 
     if (bubble.running > 0 || bubble.active > 0) {
@@ -181,7 +181,7 @@ internal static ж<g> maybeWakeLocked(this ж<synctestBubble> Ꮡbubble) {
     return bubble.root;
 }
 
-internal static @unsafe.Pointer raceaddr(this ж<synctestBubble> Ꮡbubble) {
+internal static @unsafe.Pointer raceaddr⁔(/*this*/ ж<synctestBubble> Ꮡbubble) {
     ref var bubble = ref Ꮡbubble.DerefOrNull();
 
     // Address used to record happens-before relationships created by the bubble.
@@ -231,7 +231,7 @@ internal static void synctestRun(Action fʗp) {
 
         gp.Value.bubble = bubble;
         var gpʗ1 = gp;
-        defer(() => {
+        defer([GoFunc("synctestRun.func1")] () => {
             gpʗ1.Value.bubble = default;
         }, ref ᒐ);
 
@@ -239,9 +239,10 @@ internal static void synctestRun(Action fʗp) {
         var pc = sys.GetCallerPC();
         var bubbleʗ1 = bubble;
         var gpʗ2 = gp;
-        systemstack(() => {
+        systemstack([GoFunc("synctestRun.func2")] () => {
             var fv = ~Ꮡf.Reinterpret<Action, ж<funcval>>();
-            bubbleʗ1.main = newproc1(fv, gpʗ2, pc, false, waitReasonZero);
+            var evalᴛ1 = newproc1(fv, gpʗ2, pc, false, waitReasonZero);
+            bubbleʗ1.main = evalᴛ1;
             var pp = (~(~getg()).m).p.ptr();
             runqput(pp, bubbleʗ1.main, true);
             wakep();
@@ -253,7 +254,7 @@ internal static void synctestRun(Action fʗp) {
             unlock(bubble.Ꮡmu);
             var bubbleʗ2 = bubble;
             var gpʗ3 = gp;
-            systemstack(() => {
+            systemstack([GoFunc("synctestRun.func3")] () => {
                 // Clear gp.m.curg while running timers,
                 // so timer goroutines inherit their child race context from g0.
                 var curg = gpʗ3.Value.m.Value.curg;
@@ -285,7 +286,8 @@ internal static void synctestRun(Action fʗp) {
         if (raceenabled) {
             // Establish a happens-before relationship between bubbled goroutines exiting
             // and Run returning.
-            raceacquireg(ref (gp).DerefOrNull(), (uintptr)(~gp).bubble.raceaddr());
+            var evalᴛ2 = (~gp).bubble.raceaddr();
+            raceacquireg(ref (gp).DerefOrNull(), evalᴛ2);
         }
         if (total != 1) {
             @string reason = default;
@@ -311,7 +313,7 @@ partial struct synctestDeadlockError {
     internal ж<synctestBubble> bubble;
 }
 
-internal static @string Error(this synctestDeadlockError e) {
+internal static @string Error⁔(/*this*/ synctestDeadlockError e) {
     return e.reason;
 }
 
@@ -360,7 +362,7 @@ internal static void synctestWait() {
     // Establish a happens-before relationship on the activity of the now-blocked
     // goroutines in the bubble.
     if (raceenabled) {
-        raceacquireg(ref (gp).DerefOrNull(), (uintptr)(~gp).bubble.raceaddr());
+        raceacquireg(ref (gp).DerefOrNull(), (~gp).bubble.raceaddr());
     }
 }
 
@@ -410,7 +412,7 @@ internal static void synctest_inBubble(any bubble, Action f) {
         }
         gp.Value.bubble = bubble._<ж<synctestBubble>>();
         var gpʗ1 = gp;
-        defer(() => {
+        defer([GoFunc("synctest_inBubble.func1")] () => {
             gpʗ1.Value.bubble = default;
         }, ref ᒐ);
         f();
@@ -439,10 +441,10 @@ internal static UntypedInt bubbleAssocOtherBubble => 2;   // associated with a d
 // It returns ok==true if p is associated with bubbleid
 // (including if a new association was added),
 // and ok==false if not.
-internal static nint /*assoc*/ getOrSetBubbleSpecial(@unsafe.Pointer Δp, uint64 bubbleid, bool add) {
+internal static nint /*assoc*/ getOrSetBubbleSpecial(@unsafe.Pointer p, uint64 bubbleid, bool add) {
     nint assoc = default;
 
-    var span = spanOfHeap((uintptr)Δp);
+    var span = spanOfHeap((uintptr)p);
     if (span == nil) {
         // This is probably a package var.
         // We can't attach a special to it, so always consider it unbubbled.
@@ -455,7 +457,7 @@ internal static nint /*assoc*/ getOrSetBubbleSpecial(@unsafe.Pointer Δp, uint64
     var mp = acquirem();
     span.ensureSwept();
 
-    var offset = (uintptr)Δp - span.@base();
+    var offset = (uintptr)p - span.@base();
 
     @lock(span.Ꮡspeciallock);
 
@@ -474,7 +476,7 @@ internal static nint /*assoc*/ getOrSetBubbleSpecial(@unsafe.Pointer Δp, uint64
         // p is not associated with a bubble,
         // and we've been asked to add an association.
         @lock(Ꮡmheap_.Ꮡspeciallock);
-        var s = (ж<specialBubble>)(uintptr)(Ꮡmheap_.ᏑspecialBubbleAlloc.alloc());
+        var s = @unsafe.Pointer.To<specialBubble>(Ꮡmheap_.ᏑspecialBubbleAlloc.alloc());
         unlock(Ꮡmheap_.Ꮡspeciallock);
         s.bubbleid = bubbleid;
         s.special.kind = _KindSpecialBubble;
@@ -498,22 +500,22 @@ internal static nint /*assoc*/ getOrSetBubbleSpecial(@unsafe.Pointer Δp, uint64
 // It returns false if p is already associated with a different bubble.
 //
 //go:linkname synctest_associate internal/synctest.associate
-internal static nint synctest_associate(@unsafe.Pointer Δp) {
-    return getOrSetBubbleSpecial(Δp, (~getg()).bubble.id, true);
+internal static nint synctest_associate(@unsafe.Pointer p) {
+    return getOrSetBubbleSpecial(p, (~getg()).bubble.id, true);
 }
 
 // synctest_disassociate disassociates p from its bubble.
 //
 //go:linkname synctest_disassociate internal/synctest.disassociate
-internal static void synctest_disassociate(@unsafe.Pointer Δp) {
-    removespecial(Δp, _KindSpecialBubble);
+internal static void synctest_disassociate(@unsafe.Pointer p) {
+    removespecial(p, _KindSpecialBubble);
 }
 
 // synctest_isAssociated reports whether p is associated with the current bubble.
 //
 //go:linkname synctest_isAssociated internal/synctest.isAssociated
-internal static bool synctest_isAssociated(@unsafe.Pointer Δp) {
-    return getOrSetBubbleSpecial(Δp, (~getg()).bubble.id, false) == bubbleAssocCurrentBubble;
+internal static bool synctest_isAssociated(@unsafe.Pointer p) {
+    return getOrSetBubbleSpecial(p, (~getg()).bubble.id, false) == bubbleAssocCurrentBubble;
 }
 
 } // end runtime_package

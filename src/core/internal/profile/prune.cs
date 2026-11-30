@@ -12,7 +12,7 @@ partial class profile_package {
 // Prune removes all nodes beneath a node matching dropRx, and not
 // matching keepRx. If the root node of a Sample matches, the sample
 // will have an empty stack.
-public static void Prune(this ref Profile p, ж<regexp.Regexp> dropRx, ж<regexp.Regexp> keepRx) {
+internal static void Prune⁔(/*this*/ ref Profile p, ж<regexp.Regexp> dropRx, ж<regexp.Regexp> keepRx) {
     var prune = new map<uint64, bool>();
     var pruneBeneath = new map<uint64, bool>();
 
@@ -76,7 +76,7 @@ public static void Prune(this ref Profile p, ж<regexp.Regexp> dropRx, ж<regexp
 
 // RemoveUninteresting prunes and elides profiles using built-in
 // tables of uninteresting function names.
-public static error RemoveUninteresting(this ref Profile p) {
+internal static error RemoveUninteresting⁔(/*this*/ ref Profile p) {
     ж<regexp.Regexp> keep = default;
     ж<regexp.Regexp> drop = default;
     error err = default;

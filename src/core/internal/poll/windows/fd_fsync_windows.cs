@@ -8,7 +8,7 @@ using Δsyscall = syscall_package;
 partial class poll_package {
 
 // Fsync wraps syscall.Fsync.
-public static error Fsync(this ж<FD> Ꮡfd) {
+internal static error Fsync⁔(/*this*/ ж<FD> Ꮡfd) {
     GoFrame ᒐ = default;
     bool ᒐd1 = false;
     try {

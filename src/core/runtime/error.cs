@@ -23,7 +23,7 @@ partial class runtime_package {
 // custom application panics and fundamental runtime panics.
 //
 // Packages outside of the Go standard library should not implement Error.
-partial interface ΔError :
+partial interface Error :
     error
 {
     // RuntimeError is a no-op function but
@@ -41,9 +41,9 @@ partial struct TypeAssertionError {
     internal @string missingMethod; // one method needed by Interface, missing from Concrete
 }
 
-public static void RuntimeError(this ref TypeAssertionError _) { }
+internal static void RuntimeError⁔(/*this*/ ref TypeAssertionError _) { }
 
-public static @string Error(this ref TypeAssertionError e) {
+internal static @string Error⁔(/*this*/ ref TypeAssertionError e) {
     @string inter = interfaceˢ;
     if (e._interface != nil) {
         inter = toRType(e._interface).@string();
@@ -87,9 +87,9 @@ internal static slice<byte> itoa(slice<byte> buf, uint64 val) {
 // An errorString represents a runtime error described by a single string.
 partial struct errorString /*@string*/;
 
-internal static void RuntimeError(this errorString e) { }
+internal static void RuntimeError⁔(/*this*/ errorString e) { }
 
-internal static @string Error(this errorString e) {
+internal static @string Error⁔(/*this*/ errorString e) {
     return "runtime error: "u8 + ((@string)e);
 }
 
@@ -98,9 +98,9 @@ partial struct errorAddressString {
     internal uintptr addr; // memory address where the error occurred
 }
 
-internal static void RuntimeError(this errorAddressString e) { }
+internal static void RuntimeError⁔(/*this*/ errorAddressString e) { }
 
-internal static @string Error(this errorAddressString e) {
+internal static @string Error⁔(/*this*/ errorAddressString e) {
     return "runtime error: "u8 + e.msg;
 }
 
@@ -109,7 +109,7 @@ internal static @string Error(this errorAddressString e) {
 // The veracity of the result may depend on the platform.
 // Errors providing this method will only be returned as
 // a result of using [runtime/debug.SetPanicOnFault].
-internal static uintptr Addr(this errorAddressString e) {
+internal static uintptr Addr⁔(/*this*/ errorAddressString e) {
     return e.addr;
 }
 
@@ -118,9 +118,9 @@ internal static uintptr Addr(this errorAddressString e) {
 // See Issue #14965.
 partial struct plainError /*@string*/;
 
-internal static void RuntimeError(this plainError e) { }
+internal static void RuntimeError⁔(/*this*/ plainError e) { }
 
-internal static @string Error(this plainError e) {
+internal static @string Error⁔(/*this*/ plainError e) {
     return (@string)e;
 }
 
@@ -163,7 +163,7 @@ partial struct boundsError {
     [abi.BoundsSlice3C] = "slice bounds out of range [%x::]"
 }.array(); }
 
-internal static void RuntimeError(this boundsError e) { }
+internal static void RuntimeError⁔(/*this*/ boundsError e) { }
 
 internal static slice<byte> appendIntStr(slice<byte> b, int64 v, bool signed) {
     if (signed && v < 0) {
@@ -175,7 +175,7 @@ internal static slice<byte> appendIntStr(slice<byte> b, int64 v, bool signed) {
     return b;
 }
 
-internal static @string Error(this boundsError e) {
+internal static @string Error⁔(/*this*/ boundsError e) {
     var bᴷ = new stackAppend<byte>();
 
     @string fmt = boundsErrorFmts[e.code];
@@ -307,74 +307,74 @@ internal static void printanycustomtype(any iʗp) {
     @string typestring = toRType((~eface)._type).@string();
 
     switch ((~eface)._type.Kind()) {
-    case var ᴛ when ᴛ == abi.ΔString: {
+    case var ᴛ when ᴛ == abi.String: {
         print(typestring, (@string)@"(""");
-        printindented(~(ж<@string>)(uintptr)((~eface).data));
+        printindented(~@unsafe.Pointer.To<@string>((~eface).data));
         print((@string)@""")");
         break;
     }
     case var ᴛ when ᴛ == abi.Bool: {
-        print(typestring, (@string)"(", ~(ж<bool>)(uintptr)((~eface).data), (@string)")");
+        print(typestring, (@string)"(", ~@unsafe.Pointer.To<bool>((~eface).data), (@string)")");
         break;
     }
     case var ᴛ when ᴛ == abi.Int: {
-        print(typestring, (@string)"(", ~(ж<nint>)(uintptr)((~eface).data), (@string)")");
+        print(typestring, (@string)"(", ~@unsafe.Pointer.To<nint>((~eface).data), (@string)")");
         break;
     }
     case var ᴛ when ᴛ == abi.Int8: {
-        print(typestring, (@string)"(", ~(ж<int8>)(uintptr)((~eface).data), (@string)")");
+        print(typestring, (@string)"(", ~@unsafe.Pointer.To<int8>((~eface).data), (@string)")");
         break;
     }
     case var ᴛ when ᴛ == abi.Int16: {
-        print(typestring, (@string)"(", ~(ж<int16>)(uintptr)((~eface).data), (@string)")");
+        print(typestring, (@string)"(", ~@unsafe.Pointer.To<int16>((~eface).data), (@string)")");
         break;
     }
     case var ᴛ when ᴛ == abi.Int32: {
-        print(typestring, (@string)"(", ~(ж<int32>)(uintptr)((~eface).data), (@string)")");
+        print(typestring, (@string)"(", ~@unsafe.Pointer.To<int32>((~eface).data), (@string)")");
         break;
     }
     case var ᴛ when ᴛ == abi.Int64: {
-        print(typestring, (@string)"(", ~(ж<int64>)(uintptr)((~eface).data), (@string)")");
+        print(typestring, (@string)"(", ~@unsafe.Pointer.To<int64>((~eface).data), (@string)")");
         break;
     }
     case var ᴛ when ᴛ == abi.Uint: {
-        print(typestring, (@string)"(", ~(ж<nuint>)(uintptr)((~eface).data), (@string)")");
+        print(typestring, (@string)"(", ~@unsafe.Pointer.To<nuint>((~eface).data), (@string)")");
         break;
     }
     case var ᴛ when ᴛ == abi.Uint8: {
-        print(typestring, (@string)"(", ~(ж<uint8>)(uintptr)((~eface).data), (@string)")");
+        print(typestring, (@string)"(", ~@unsafe.Pointer.To<uint8>((~eface).data), (@string)")");
         break;
     }
     case var ᴛ when ᴛ == abi.Uint16: {
-        print(typestring, (@string)"(", ~(ж<uint16>)(uintptr)((~eface).data), (@string)")");
+        print(typestring, (@string)"(", ~@unsafe.Pointer.To<uint16>((~eface).data), (@string)")");
         break;
     }
     case var ᴛ when ᴛ == abi.Uint32: {
-        print(typestring, (@string)"(", ~(ж<uint32>)(uintptr)((~eface).data), (@string)")");
+        print(typestring, (@string)"(", ~@unsafe.Pointer.To<uint32>((~eface).data), (@string)")");
         break;
     }
     case var ᴛ when ᴛ == abi.Uint64: {
-        print(typestring, (@string)"(", ~(ж<uint64>)(uintptr)((~eface).data), (@string)")");
+        print(typestring, (@string)"(", ~@unsafe.Pointer.To<uint64>((~eface).data), (@string)")");
         break;
     }
     case var ᴛ when ᴛ == abi.Uintptr: {
-        print(typestring, (@string)"(", ~(ж<uintptr>)(uintptr)((~eface).data), (@string)")");
+        print(typestring, (@string)"(", ~@unsafe.Pointer.To<uintptr>((~eface).data), (@string)")");
         break;
     }
     case var ᴛ when ᴛ == abi.Float32: {
-        print(typestring, (@string)"(", ~(ж<float32>)(uintptr)((~eface).data), (@string)")");
+        print(typestring, (@string)"(", ~@unsafe.Pointer.To<float32>((~eface).data), (@string)")");
         break;
     }
     case var ᴛ when ᴛ == abi.Float64: {
-        print(typestring, (@string)"(", ~(ж<float64>)(uintptr)((~eface).data), (@string)")");
+        print(typestring, (@string)"(", ~@unsafe.Pointer.To<float64>((~eface).data), (@string)")");
         break;
     }
     case var ᴛ when ᴛ == abi.Complex64: {
-        print(typestring, ~(ж<complex64>)(uintptr)((~eface).data));
+        print(typestring, ~@unsafe.Pointer.To<complex64>((~eface).data));
         break;
     }
     case var ᴛ when ᴛ == abi.Complex128: {
-        print(typestring, ~(ж<complex128>)(uintptr)((~eface).data));
+        print(typestring, ~@unsafe.Pointer.To<complex128>((~eface).data));
         break;
     }
     default: {

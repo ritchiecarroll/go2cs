@@ -170,6 +170,8 @@ func (v *Visitor) visitFile(file *ast.File) {
 	// its nested types occlude — see forcingTargetShadowed. Set before the decl walk below, since
 	// import specs are the first decls of every file and consult it as they are visited.
 	v.emittedClassName = packageClassName
+	v.fileClassName, v.openClassName = packageClassName, packageClassName
+	v.astFile, v.fileUsesSelfAlias, v.fileSelfAliasDecided, v.fileSelfAliasIsBlocked = file, false, false, false
 
 	v.writeOutput(UsingsMarker)
 	v.writeOutputLn("partial class %s {", packageClassName)
@@ -185,6 +187,7 @@ func (v *Visitor) visitFile(file *ast.File) {
 	// (cgoPseudoPackage.go), separated there as they would be in the package class.
 	packageBuilder, cgoPart := v.outputBuilder, &strings.Builder{}
 	cgoClassName := getSanitizedImport(cgoPseudoPackageClass(packageName))
+	cgoPseudoPackageReferenced = false
 	var cgoPrevDecl ast.Decl
 	cgoPrevShape := declShapeOther
 
@@ -198,11 +201,44 @@ func (v *Visitor) visitFile(file *ast.File) {
 		}
 
 		mark := v.outputBuilder.Len()
+		openClass := v.openClassName
+		_, isFunc := decl.(*ast.FuncDecl)
+
+		// A function switches to its own class as it is emitted (placeFuncDecl). Any other declaration
+		// is the package's: it is written as if the package class were open, and the switch to it is
+		// spliced in front of it below, once it is known to have emitted anything. A struct's promoted
+		// forwarders may leave its method holder open (emitPromotedInterfaceForwarders).
+		if !isFunc {
+			v.openClassName = packageClassName
+		}
+
 		v.lastDeclShape = declShapeOther
 		v.visitDecl(decl)
 
+		endClass := v.openClassName
+
+		if !isFunc {
+			v.openClassName = openClass
+		}
+
 		if genDecl, isGen := decl.(*ast.GenDecl); (isGen && genDecl.Tok == token.IMPORT) || !v.emittedSince(mark) {
 			*previous = nil
+			continue
+		}
+
+		if !isFunc {
+			if switched := v.switchClass(packageClassName); switched != "" {
+				v.spliceOutput(mark, v.newline+strings.TrimSuffix(switched, v.newline))
+			}
+
+			if endClass != packageClassName {
+				v.openClassName = endClass
+			}
+		}
+
+		// A class switch stands between two blank lines, however Go spaces the two declarations.
+		if v.openClassName != openClass {
+			*previous, *previousShape = decl, v.lastDeclShape
 			continue
 		}
 
@@ -211,6 +247,9 @@ func (v *Visitor) visitFile(file *ast.File) {
 	}
 
 	v.outputBuilder, v.emittedClassName, cgoEmittingPseudoPackage = packageBuilder, packageClassName, false
+
+	// Every unnamed struct type the file writes has its C# name by now (see recordNamedUnnamedStructMoves)
+	v.recordNamedUnnamedStructMoves(file, nil)
 
 	if v.options.includeComments {
 		// Add any remaining standalone comments
@@ -231,7 +270,13 @@ func (v *Visitor) visitFile(file *ast.File) {
 		}
 	}
 
-	v.writeOutputLn("} // end %s", packageClassName)
+	// The file's own class is named where it closes the file; a method holder the file's last method left open
+	// closes bare, as a holder does wherever the next declaration switches class.
+	if v.openClassName == v.fileClassName {
+		v.writeOutputLn("} // end %s", v.openClassName)
+	} else {
+		v.writeOutputLn("}")
+	}
 
 	if cgoPart.Len() > 0 {
 		v.outputBuilder.WriteString(v.newline)
@@ -247,7 +292,7 @@ func (v *Visitor) visitFile(file *ast.File) {
 
 	// Each file that names a C type or constant reaches the pseudo-package through `C`, and a file that names none
 	// never sees it (§11.17).
-	if v.namesCgoPseudoPackageMember(file) {
+	if v.namesCgoPseudoPackageMember(file) || cgoPseudoPackageReferenced {
 		v.addRequiredUsing(fmt.Sprintf("%s = %s", cgoPseudoPackageAlias, cgoClassName))
 	}
 
@@ -356,6 +401,13 @@ func (v *Visitor) visitFile(file *ast.File) {
 		v.packageImports.WriteString(fmt.Sprintf("using %s;%s", requiredUsing, v.newline))
 	}
 
+	// A method's body reads its package's names as Go wrote them, and its holder is not the class that
+	// declares them: the file imports that class's names, and names the class itself where a holder had
+	// to qualify one (selfQualifier).
+	if v.fileUsesSelfAlias {
+		v.packageImports.WriteString(fmt.Sprintf("using %s = %s;%s", getSanitizedImport(importQualifier(packageName)), packageClassName, v.newline))
+	}
+
 	if v.packageImports.Len() > 0 {
 		v.packageImports.WriteString(v.newline)
 	}
@@ -397,6 +449,13 @@ func (v *Visitor) writeProvenance(file *ast.File) {
 		v.outputBuilder.WriteString(v.newline)
 	}
 
-	v.outputBuilder.WriteString(sourceProvenance(v.fset.PositionFor(file.Package, false).Filename, v.options, v.newline))
+	// The entry's source (entrySourcePath): for a tree cmd/cgo rewrote, its import "C" source, never the hashed build-cache
+	// intermediate the parser was handed. cmd/cgo's types file has no Go source and no root to name: it is named as cmd/cgo
+	// names it.
+	if v.cgoBindings && v.options.provenance {
+		v.outputBuilder.WriteString(provenanceNotice("_cgo_gotypes.go", "", v.newline))
+	} else {
+		v.outputBuilder.WriteString(sourceProvenance(v.sourceFilePath, v.options, v.newline))
+	}
 	v.outputBuilder.WriteString(v.newline)
 }

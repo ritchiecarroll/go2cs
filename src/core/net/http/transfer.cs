@@ -37,7 +37,7 @@ partial struct errorReader {
     internal error err;
 }
 
-internal static (nint n, error err) Read(this errorReader r, slice<byte> p) {
+internal static (nint n, error err) Read⁔(/*this*/ errorReader r, slice<byte> p) {
     return (0, r.err);
 }
 
@@ -46,11 +46,11 @@ partial struct byteReader {
     internal bool done;
 }
 
-internal static (nint n, error err) Read(this ref byteReader br, slice<byte> p) {
+internal static (nint n, error err) Read⁔(/*this*/ ref byteReader br, slice<byte> p) {
     if (br.done) {
         return (0, io.EOF);
     }
-    if (builtin.len(p) == 0) {
+    if (len(p) == 0) {
         return (0, default);
     }
     br.done = true;
@@ -69,8 +69,8 @@ partial struct transferWriter {
     public int64 ContentLength; // -1 means unknown, 0 means exactly none
     public bool Close;
     public slice<@string> TransferEncoding;
-    public ΔHeader Header;
-    public ΔHeader Trailer;
+    public Header Header;
+    public Header Trailer;
     public bool IsResponse;
     internal error bodyReadError; // any non-EOF error from reading Body
     public bool FlushHeaders;              // flush headers to network before body
@@ -97,7 +97,7 @@ internal static (ж<transferWriter> t, error err) newTransferWriter(any r) {
         t.Body = rr.Body;
         t.BodyCloser = rr.Body;
         t.ContentLength = rr.outgoingLength();
-        if (t.ContentLength < 0 && builtin.len(t.TransferEncoding) == 0 && t.shouldSendChunkedRequestBody()) {
+        if (t.ContentLength < 0 && len(t.TransferEncoding) == 0 && t.shouldSendChunkedRequestBody()) {
             t.TransferEncoding = ["chunked"];
         }
         // If there's a body, conservatively flush the headers
@@ -174,7 +174,7 @@ internal static (ж<transferWriter> t, error err) newTransferWriter(any r) {
 // a non-nil content-less ReadCloser (the more common case). In that more
 // common case, we act as if their Body were nil instead, and don't send
 // a body.
-internal static bool shouldSendChunkedRequestBody(this ж<transferWriter> Ꮡt) {
+internal static bool shouldSendChunkedRequestBody⁔(/*this*/ ж<transferWriter> Ꮡt) {
     ref var t = ref Ꮡt.DerefOrNull();
 
     // Note that t.ContentLength is the corrected content length
@@ -214,11 +214,11 @@ internal static bool shouldSendChunkedRequestBody(this ж<transferWriter> Ꮡt) 
 //
 // In other words, this delay will not normally affect anybody, and there
 // are workarounds if it does.
-internal static partial void probeRequestBody(this ж<transferWriter> Ꮡt) {
+internal static partial void probeRequestBody⁔(/*this*/ ж<transferWriter> Ꮡt) {
     ref var t = ref Ꮡt.DerefOrNull();
 
     t.ByteReadCh = new channel<readResult>(1);
-    goǃ((io.Reader body) => {
+    goǃ([GoFunc("(*transferWriter).probeRequestBody.func1")] (io.Reader body) => {
         ref var buf = ref heap(new array<byte>(1), out var Ꮡbuf);
         ref var rres = ref heap(new readResult(), out var Ꮡrres);
         (rres.n, rres.err) = body.Read(buf[..]);
@@ -226,7 +226,7 @@ internal static partial void probeRequestBody(this ж<transferWriter> Ꮡt) {
             rres.b = buf[0];
         }
         Ꮡt.Value.ByteReadCh.ᐸꟷ(rres);
-        builtin.close(Ꮡt.Value.ByteReadCh);
+        close(Ꮡt.Value.ByteReadCh);
     }, Ꮡt.Value.Body);
     var timer = time.NewTimer(200 * time.Millisecond);
     var selᴛ96 = t.ByteReadCh;
@@ -240,9 +240,14 @@ internal static partial void probeRequestBody(this ж<transferWriter> Ꮡt) {
             t.ContentLength = 0;
         } else if (rres.n == 1) {
             if (rres.err != nil) {
-                t.Body = io.MultiReader(new byteReaderжReader(Ꮡ(new byteReader(b: rres.b))), new errorReader(rres.err));
+                var evalᴛ1 = Ꮡ(new byteReader(b: rres.b));
+                var evalᴛ2 = new errorReader(rres.err);
+                var evalᴛ3 = io.MultiReader(new byteReaderжReader(evalᴛ1), evalᴛ2);
+                t.Body = evalᴛ3;
             } else {
-                t.Body = io.MultiReader(new byteReaderжReader(Ꮡ(new byteReader(b: rres.b))), t.Body);
+                var evalᴛ4 = Ꮡ(new byteReader(b: rres.b));
+                var evalᴛ5 = io.MultiReader(new byteReaderжReader(evalᴛ4), t.Body);
+                t.Body = evalᴛ5;
             }
         } else if (rres.err != nil) {
             t.Body = new errorReader(rres.err);
@@ -254,7 +259,9 @@ internal static partial void probeRequestBody(this ж<transferWriter> Ꮡt) {
         // assuming that this is ContentLength == -1
         // (unknown), which means we'll send a
         // "Transfer-Encoding: chunked" header.
-        t.Body = io.MultiReader(new finishAsyncByteRead(Ꮡt), t.Body);
+        var evalᴛ6 = new finishAsyncByteRead(Ꮡt);
+        var evalᴛ7 = io.MultiReader(evalᴛ6, t.Body);
+        t.Body = evalᴛ7;
         // Request that Request.Write flush the headers to the
         // network before writing the body, since our body may not
         // become readable until it's seen the response headers.
@@ -267,7 +274,7 @@ internal static bool noResponseBodyExpected(@string requestMethod) {
     return requestMethod == "HEAD"u8;
 }
 
-internal static bool shouldSendContentLength(this ref transferWriter t) {
+internal static bool shouldSendContentLength⁔(/*this*/ ref transferWriter t) {
     if (chunked(t.TransferEncoding)) {
         return false;
     }
@@ -301,7 +308,7 @@ private static readonly @string transferEncodingChunkedˢᵇ = "Transfer-Encodin
 internal static ref readonly @string invalidTrailerKeyˢ => ref invalidTrailerKeyˢᵇ;
 private static readonly @string invalidTrailerKeyˢᵇ = "invalid Trailer key"u8;
 
-internal static error writeHeader(this ref transferWriter t, io.Writer w, ж<httptrace.ClientTrace> Ꮡtrace) {
+internal static error writeHeader⁔(/*this*/ ref transferWriter t, io.Writer w, ж<httptrace.ClientTrace> Ꮡtrace) {
     ref var trace = ref Ꮡtrace.DerefOrNull();
 
     if (t.Close && !hasToken(t.Header.get(connectionˢ), closeˢ)) {
@@ -341,19 +348,18 @@ internal static error writeHeader(this ref transferWriter t, io.Writer w, ж<htt
 
     // Write Trailer header
     if (t.Trailer != nil) {
-        var keys = new slice<@string>(0, builtin.len(t.Trailer));
+        var keys = new slice<@string>(0, len(t.Trailer));
         foreach (var (kᴛ1, _) in t.Trailer) {
             var k = kᴛ1;
 
             k = CanonicalHeaderKey(k);
-            var exprᴛ1 = k;
             switch (ᐧ) {
-            case {} when exprᴛ1 == "Transfer-Encoding"u8 || exprᴛ1 == "Trailer"u8 || exprᴛ1 == "Content-Length"u8: {
+            case {} when k == "Transfer-Encoding"u8 || k == "Trailer"u8 || k == "Content-Length"u8: {
                 return badStringError(invalidTrailerKeyˢ, k);
             }}
             keys = append(keys, k);
         }
-        if (builtin.len(keys) > 0) {
+        if (len(keys) > 0) {
             slices.Sort<slice<@string>, @string>(keys);
             // TODO: could do better allocation-wise here, but trailers are rare,
             // so being lazy for now.
@@ -370,7 +376,7 @@ internal static error writeHeader(this ref transferWriter t, io.Writer w, ж<htt
 }
 
 // always closes t.BodyCloser
-internal static error /*err*/ writeBody(this ж<transferWriter> Ꮡt, io.Writer w) {
+internal static error /*err*/ writeBody⁔(/*this*/ ж<transferWriter> Ꮡt, io.Writer w) {
     error err = default;
     GoFrame ᒐ = default;
     try {
@@ -378,7 +384,7 @@ internal static error /*err*/ writeBody(this ж<transferWriter> Ꮡt, io.Writer 
 
         int64 ncopy = default;
         var closed = false;
-        defer(() => {
+        defer([GoFunc("(*transferWriter).writeBody.func1")] () => {
             if (closed || Ꮡt.Value.BodyCloser == nil) {
                 return;
             }
@@ -453,7 +459,7 @@ internal static error /*err*/ writeBody(this ж<transferWriter> Ꮡt, io.Writer 
 // being saved in bodyReadError.
 //
 // This function is only intended for use in writeBody.
-internal static (int64 n, error err) doBodyCopy(this ж<transferWriter> Ꮡt, io.Writer dst, io.Reader src) {
+internal static (int64 n, error err) doBodyCopy⁔(/*this*/ ж<transferWriter> Ꮡt, io.Writer dst, io.Reader src) {
     int64 n = default;
     error err = default;
     GoFrame ᒐ = default;
@@ -478,7 +484,7 @@ internal static (int64 n, error err) doBodyCopy(this ж<transferWriter> Ꮡt, io
 // files (*os.File types) are properly optimized.
 //
 // This function is only intended for use in writeBody.
-internal static io.Reader unwrapBody(this ref transferWriter t) {
+internal static io.Reader unwrapBody⁔(/*this*/ ref transferWriter t) {
     {
         var (r, ok) = unwrapNopCloser(t.Body); if (ok) {
             return r;
@@ -495,7 +501,7 @@ internal static io.Reader unwrapBody(this ref transferWriter t) {
 
 partial struct transferReader {
     // Input
-    public ΔHeader Header;
+    public Header Header;
     public nint StatusCode;
     public @string RequestMethod;
     public nint ProtoMajor;
@@ -505,10 +511,10 @@ partial struct transferReader {
     public int64 ContentLength;
     public bool Chunked;
     public bool Close;
-    public ΔHeader Trailer;
+    public Header Trailer;
 }
 
-internal static bool protoAtLeast(this ref transferReader t, nint m, nint n) {
+internal static bool protoAtLeast⁔(/*this*/ ref transferReader t, nint m, nint n) {
     return t.ProtoMajor > m || (t.ProtoMajor == m && t.ProtoMinor >= n);
 }
 
@@ -682,17 +688,17 @@ internal static error /*err*/ readTransfer(any msg, ж<bufio.Reader> r) {
 }
 
 // Checks whether chunked is part of the encodings stack.
-internal static bool chunked(slice<@string> te) { return builtin.len(te) > 0 && te[0] == "chunked"; }
+internal static bool chunked(slice<@string> te) { return len(te) > 0 && te[0] == "chunked"; }
 
 // Checks whether the encoding is explicitly "identity".
-internal static bool isIdentity(slice<@string> te) { return builtin.len(te) == 1 && te[0] == "identity"; }
+internal static bool isIdentity(slice<@string> te) { return len(te) == 1 && te[0] == "identity"; }
 
 // unsupportedTEError reports unsupported transfer-encodings.
 partial struct unsupportedTEError {
     internal @string err;
 }
 
-internal static @string Error(this ref unsupportedTEError uste) {
+internal static @string Error⁔(/*this*/ ref unsupportedTEError uste) {
     return uste.err;
 }
 
@@ -704,7 +710,7 @@ internal static bool isUnsupportedTEError(error err) {
 }
 
 // parseTransferEncoding sets t.Chunked based on the Transfer-Encoding header.
-internal static error parseTransferEncoding(this ref transferReader t) {
+internal static error parseTransferEncoding⁔(/*this*/ ref transferReader t) {
     var (raw, present) = t.Header[transferEncodingˢ, ꟷ];
     if (!present) {
         return default;
@@ -720,7 +726,7 @@ internal static error parseTransferEncoding(this ref transferReader t) {
     // only if set to "chunked". This is one of the most security sensitive
     // surfaces in HTTP/1.1 due to the risk of request smuggling, so we keep it
     // strict and simple.
-    if (builtin.len(raw) != 1) {
+    if (len(raw) != 1) {
         return new unsupportedTEErrorжerror(Ꮡ(new unsupportedTEError(fmt.Sprintf("too many transfer encodings: %q"u8, raw))));
     }
     if (!ascii.EqualFold(raw[0], chunkedˢ)) {
@@ -734,7 +740,7 @@ internal static error parseTransferEncoding(this ref transferReader t) {
 // Determine the expected body length, using RFC 7230 Section 3.3. This
 // function is not a method, because ultimately it should be shared by
 // ReadResponse and ReadRequest.
-internal static (int64 n, error err) fixLength(bool isResponse, nint status, @string requestMethod, ΔHeader header, bool chunked) {
+internal static (int64 n, error err) fixLength(bool isResponse, nint status, @string requestMethod, Header header, bool chunked) {
     int64 n = default;
     error err = default;
 
@@ -742,7 +748,7 @@ internal static (int64 n, error err) fixLength(bool isResponse, nint status, @st
     var contentLens = header[contentLengthˢ];
 
     // Hardening against HTTP request smuggling
-    if (builtin.len(contentLens) > 1) {
+    if (len(contentLens) > 1) {
         // Per RFC 7230 Section 3.3.2, prevent multiple
         // Content-Length headers if they differ in value.
         // If there are dups of the value, remove the dups.
@@ -762,7 +768,7 @@ internal static (int64 n, error err) fixLength(bool isResponse, nint status, @st
     }
 
     // Reject requests with invalid Content-Length headers.
-    if (builtin.len(contentLens) > 0) {
+    if (len(contentLens) > 0) {
         (n, err) = parseContentLength(contentLens);
         if (err != nil) {
             return (-1, err);
@@ -800,7 +806,7 @@ internal static (int64 n, error err) fixLength(bool isResponse, nint status, @st
     }
 
     // Logic based on Content-Length
-    if (builtin.len(contentLens) > 0) {
+    if (len(contentLens) > 0) {
         return (n, default);
     }
 
@@ -824,7 +830,7 @@ internal static (int64 n, error err) fixLength(bool isResponse, nint status, @st
 // Determine whether to hang up after sending a request and body, or
 // receiving a response and body
 // 'header' is the request headers.
-internal static bool shouldClose(nint major, nint minor, ΔHeader header, bool removeCloseHeader) {
+internal static bool shouldClose(nint major, nint minor, Header header, bool removeCloseHeader) {
     if (major < 1) {
         return true;
     }
@@ -847,7 +853,7 @@ internal static ref readonly @string badTrailerKeyˢ => ref badTrailerKeyˢᵇ;
 private static readonly @string badTrailerKeyˢᵇ = "bad trailer key"u8;
 
 // Parse the trailer header.
-internal static (ΔHeader, error) fixTrailer(ΔHeader header, bool chunked) {
+internal static (Header, error) fixTrailer(Header header, bool chunked) {
     var (vv, ok) = header[trailerˢ, ꟷ];
     if (!ok) {
         return (default, default);
@@ -864,15 +870,14 @@ internal static (ΔHeader, error) fixTrailer(ΔHeader header, bool chunked) {
     }
     header.Del(trailerˢ);
 
-    var trailer = new ΔHeader(0);
+    var trailer = new Header(0);
     ref var err = ref heap<error>(out var Ꮡerr);
     foreach (var (_, v) in range(vv)) {
         var trailerʗ1 = trailer;
-        foreachHeaderElement(v, (@string key) => {
+        foreachHeaderElement(v, [GoFunc("fixTrailer.func1")] (@string key) => {
             key = CanonicalHeaderKey(key);
-            var exprᴛ1 = key;
             switch (ᐧ) {
-            case {} when exprᴛ1 == "Transfer-Encoding"u8 || exprᴛ1 == "Trailer"u8 || exprᴛ1 == "Content-Length"u8: {
+            case {} when key == "Transfer-Encoding"u8 || key == "Trailer"u8 || key == "Content-Length"u8: {
                 if (Ꮡerr.ValueSlot == nil) {
                     Ꮡerr.ValueSlot = badStringError(badTrailerKeyˢ, key);
                     return;
@@ -885,7 +890,7 @@ internal static (ΔHeader, error) fixTrailer(ΔHeader header, bool chunked) {
     if (err != nil) {
         return (default, err);
     }
-    if (builtin.len(trailer) == 0) {
+    if (len(trailer) == 0) {
         return (default, default);
     }
     return (trailer, default);
@@ -913,13 +918,16 @@ partial struct body {
 // [ResponseWriter].
 public static error ErrBodyReadAfterClose = errors.New("http: invalid Read on closed Body");
 
-internal static (nint n, error err) Read(this ж<body> Ꮡb, slice<byte> p) {
+internal static (nint n, error err) Read⁔(/*this*/ ж<body> Ꮡb, slice<byte> p) {
     nint n = default;
     error err = default;
     GoFrame ᒐ = default;
     try {
         ref var b = ref Ꮡb.DerefOrNull();
 
+        if (Ꮡb == nil) {
+            (n, err) = (0, io.EOF); goto ᒐdone;
+        }
         b.mu.Lock();
         defer(Ꮡb.Ꮡmu.Unlock, ref ᒐ);
         if (b.closed) {
@@ -933,7 +941,7 @@ internal static (nint n, error err) Read(this ж<body> Ꮡb, slice<byte> p) {
 }
 
 // Must hold b.mu.
-internal static (nint n, error err) readLocked(this ref body b, slice<byte> p) {
+internal static (nint n, error err) readLocked⁔(/*this*/ ref body b, slice<byte> p) {
     nint n = default;
     error err = default;
 
@@ -1010,14 +1018,14 @@ internal static error errTrailerEOF = errors.New("http: unexpected EOF reading t
 internal static ref readonly @string httpSuspiciouslyLongˢ => ref httpSuspiciouslyLongˢᵇ;
 private static readonly @string httpSuspiciouslyLongˢᵇ = "http: suspiciously long trailer after chunked body"u8;
 
-internal static error readTrailer(this ref body b) {
+internal static error readTrailer⁔(/*this*/ ref body b) {
     // The common case, since nobody uses trailers.
     var (buf, err) = b.r.Peek(2);
     if (bytes.Equal(buf, singleCRLF)) {
         b.r.Discard(2);
         return default;
     }
-    if (builtin.len(buf) < 2) {
+    if (len(buf) < 2) {
         return errTrailerEOF;
     }
     if (err != nil) {
@@ -1045,40 +1053,43 @@ internal static error readTrailer(this ref body b) {
     }
     switch (b.hdr.type()) {
     case ж<Request> rr: {
-        mergeSetHeader(ref (rr.ᏑTrailer).DerefOrNull(), (ΔHeader)(map<@string, slice<@string>>)hdr);
+        mergeSetHeader(ref (rr.ᏑTrailer).DerefOrNull(), (Header)(map<@string, slice<@string>>)hdr);
         break;
     }
     case ж<Response> rr: {
-        mergeSetHeader(ref (rr.ᏑTrailer).DerefOrNull(), (ΔHeader)(map<@string, slice<@string>>)hdr);
+        mergeSetHeader(ref (rr.ᏑTrailer).DerefOrNull(), (Header)(map<@string, slice<@string>>)hdr);
         break;
     }}
     return default;
 }
 
-internal static void mergeSetHeader(ref ΔHeader dst, ΔHeader src) {
+internal static void mergeSetHeader(ref Header dst, Header src) {
     if (dst == nil) {
         dst = src;
         return;
     }
-    maps.Copy<ΔHeader, ΔHeader, @string, slice<@string>>(dst, src);
+    maps.Copy<Header, Header, @string, slice<@string>>(dst, src);
 }
 
 // unreadDataSizeLocked returns the number of bytes of unread input.
 // It returns -1 if unknown.
 // b.mu must be held.
-internal static int64 unreadDataSizeLocked(this ref body b) {
+internal static int64 unreadDataSizeLocked⁔(/*this*/ ref body b) {
     var (lr, ok) = b.src._<ж<io.LimitedReader>>(ᐧ); if (ok) {
         return lr.N;
     }
     return -1;
 }
 
-internal static error Close(this ж<body> Ꮡb) {
+internal static error Close⁔(/*this*/ ж<body> Ꮡb) {
     GoFrame ᒐ = default;
     bool ᒐd1 = false;
     try {
         ref var b = ref Ꮡb.DerefOrNull();
 
+        if (Ꮡb == nil) {
+            return default;
+        }
         b.mu.Lock();
         ᒐd1 = true;
         if (b.closed) {
@@ -1106,12 +1117,14 @@ internal static error Close(this ж<body> Ꮡb) {
                 int64 n = default;
                 // Consume the body, or, which will also lead to us reading
                 // the trailer headers after the body, if present.
-                (n, err) = io.CopyN(io.Discard, new bodyLocked(Ꮡb), maxPostHandlerReadBytes);
-                if (AreEqual(err, io.EOF)) {
+                (n, err) = io.CopyN(io.Discard, new bodyLocked(Ꮡb), maxPostHandlerReadBytes + 1);
+                b.earlyClose = true;
+                if (AreEqual(err, io.EOF) && n <= maxPostHandlerReadBytes) {
+                    b.earlyClose = false;
+                    b.sawEOF = true;
+                    // Reaching the end of the body is the expected
+                    // outcome here, not an error to report to the caller.
                     err = default;
-                }
-                if (n == maxPostHandlerReadBytes) {
-                    b.earlyClose = true;
                 }
             }
             break;
@@ -1129,7 +1142,7 @@ internal static error Close(this ж<body> Ꮡb) {
     finally { if (ᒐd1) Ꮡb.DerefOrNull().mu.Unlock(); ᒐ.Run(); }
 }
 
-internal static bool didEarlyClose(this ж<body> Ꮡb) {
+internal static bool didEarlyClose⁔(/*this*/ ж<body> Ꮡb) {
     GoFrame ᒐ = default;
     bool ᒐd1 = false;
     try {
@@ -1145,12 +1158,15 @@ internal static bool didEarlyClose(this ж<body> Ꮡb) {
 
 // bodyRemains reports whether future Read calls might
 // yield data.
-internal static bool bodyRemains(this ж<body> Ꮡb) {
+internal static bool bodyRemains⁔(/*this*/ ж<body> Ꮡb) {
     GoFrame ᒐ = default;
     bool ᒐd1 = false;
     try {
         ref var b = ref Ꮡb.DerefOrNull();
 
+        if (Ꮡb == nil) {
+            return false;
+        }
         b.mu.Lock();
         ᒐd1 = true;
         return !b.sawEOF;
@@ -1159,12 +1175,15 @@ internal static bool bodyRemains(this ж<body> Ꮡb) {
     finally { if (ᒐd1) Ꮡb.DerefOrNull().mu.Unlock(); ᒐ.Run(); }
 }
 
-internal static void registerOnHitEOF(this ж<body> Ꮡb, Action fn) {
+internal static void registerOnHitEOF⁔(/*this*/ ж<body> Ꮡb, Action fn) {
     GoFrame ᒐ = default;
     bool ᒐd1 = false;
     try {
         ref var b = ref Ꮡb.DerefOrNull();
 
+        if (Ꮡb == nil) {
+            return;
+        }
         b.mu.Lock();
         ᒐd1 = true;
         b.onHitEOF = fn;
@@ -1179,7 +1198,7 @@ partial struct bodyLocked {
     internal ж<body> b;
 }
 
-internal static (nint n, error err) Read(this bodyLocked bl, slice<byte> p) {
+internal static (nint n, error err) Read⁔(/*this*/ bodyLocked bl, slice<byte> p) {
     if (bl.b.closed) {
         return (0, ErrBodyReadAfterClose);
     }
@@ -1198,7 +1217,7 @@ private static readonly @string badContentLengthˢᵇ = "bad Content-Length"u8;
 // whitespace. It returns -1 if no value is set otherwise the value
 // if it's >= 0.
 internal static (int64, error) parseContentLength(slice<@string> clHeaders) {
-    if (builtin.len(clHeaders) == 0) {
+    if (len(clHeaders) == 0) {
         return (-1, default);
     }
     @string cl = textproto.TrimString(clHeaders[0]);
@@ -1225,11 +1244,11 @@ partial struct finishAsyncByteRead {
     internal ж<transferWriter> tw;
 }
 
-internal static (nint n, error err) Read(this finishAsyncByteRead fr, slice<byte> p) {
+internal static (nint n, error err) Read⁔(/*this*/ finishAsyncByteRead fr, slice<byte> p) {
     nint n = default;
     error err = default;
 
-    if (builtin.len(p) == 0) {
+    if (len(p) == 0) {
         return (n, err);
     }
     var rres = ᐸꟷ(fr.tw.ByteReadCh);
@@ -1243,12 +1262,12 @@ internal static (nint n, error err) Read(this finishAsyncByteRead fr, slice<byte
     return (n, err);
 }
 
-internal static reflectꓸType nopCloserType = reflect.TypeOf(io.NopCloser(default));
+internal static reflect.Type nopCloserType = reflect.TypeOf(io.NopCloser(default));
     partial struct rᴛ1 /*dyn*/ {
         /*embed*/ public io_package.Reader Reader;
         /*embed*/ public io_package.WriterTo WriterTo;
     }
-internal static reflectꓸType nopCloserWriterToType = reflect.TypeOf(io.NopCloser(new rᴛ1()));
+internal static reflect.Type nopCloserWriterToType = reflect.TypeOf(io.NopCloser(new rᴛ1()));
 
 // unwrapNopCloser return the underlying reader and true if r is a NopCloser
 // else it return false.
@@ -1287,7 +1306,7 @@ partial struct bufioFlushWriter {
     internal io.Writer w;
 }
 
-internal static (nint n, error err) Write(this bufioFlushWriter fw, slice<byte> p) {
+internal static (nint n, error err) Write⁔(/*this*/ bufioFlushWriter fw, slice<byte> p) {
     nint n = default;
     error err = default;
 

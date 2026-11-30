@@ -29,7 +29,7 @@ partial struct Writer {
     internal slice<ж<header>> dir;
     internal ж<fileWriter> last;
     internal bool closed;
-    internal map<uint16, Func<io.Writer, (io.WriteCloser, error)>> compressors;
+    internal map<uint16, Compressor> compressors;
     internal @string comment;
     // testHookCloseSizeOffset if non-nil is called with the size
     // of offset of the central directory at Close.
@@ -51,7 +51,7 @@ public static ж<Writer> NewWriter(io.Writer w) {
 // underlying writer. It should be used when the zip data is appended to an
 // existing file, such as a binary executable.
 // It must be called before any data is written.
-public static void SetOffset(this ref Writer w, int64 n) {
+internal static void SetOffset⁔(/*this*/ ref Writer w, int64 n) {
     if (w.cw.count != 0) {
         throw panic("zip: SetOffset called after data was written");
     }
@@ -60,7 +60,7 @@ public static void SetOffset(this ref Writer w, int64 n) {
 
 // Flush flushes any buffered data to the underlying writer.
 // Calling Flush is not normally necessary; calling Close is sufficient.
-public static error Flush(this ref Writer w) {
+internal static error Flush⁔(/*this*/ ref Writer w) {
     return w.cw.w._<ж<bufio.Writer>>().Flush();
 }
 
@@ -70,7 +70,7 @@ private static readonly @string zipWriterCommentTooLongˢᵇ = "zip: Writer.Comm
 
 // SetComment sets the end-of-central-directory comment field.
 // It can only be called before [Writer.Close].
-public static error SetComment(this ref Writer w, @string comment) {
+internal static error SetComment⁔(/*this*/ ref Writer w, @string comment) {
     if (len(comment) > uint16max) {
         return errors.New(zipWriterCommentTooLongˢ);
     }
@@ -84,7 +84,7 @@ private static readonly @string zipWriterClosedTwiceˢᵇ = "zip: writer closed 
 
 // Close finishes writing the zip file by writing the central directory.
 // It does not close the underlying writer.
-public static error Close(this ref Writer w) {
+internal static error Close⁔(/*this*/ ref Writer w) {
     if (w.last != nil && !w.last.closed) {
         var err = w.last.close(); if (err != nil) {
             return err;
@@ -238,7 +238,7 @@ public static error Close(this ref Writer w) {
 // and are appended to the zip file.
 // The file's contents must be written to the [io.Writer] before the next
 // call to [Writer.Create], [Writer.CreateHeader], or [Writer.Close].
-public static (io.Writer, error) Create(this ref Writer w, @string name) {
+internal static (io.Writer, error) Create⁔(/*this*/ ref Writer w, @string name) {
     var header = Ꮡ(new FileHeader(
         Name: name,
         Method: Deflate
@@ -277,7 +277,7 @@ private static readonly @string archiveZipInvalidˢᵇ = "archive/zip: invalid d
 
 // prepare performs the bookkeeping operations required at the start of
 // CreateHeader and CreateRaw.
-internal static error prepare(this ref Writer w, ж<FileHeader> fh) {
+internal static error prepare⁔(/*this*/ ref Writer w, ж<FileHeader> fh) {
     if (w.last != nil && !w.last.closed) {
         var err = w.last.close(); if (err != nil) {
             return err;
@@ -297,7 +297,7 @@ internal static error prepare(this ref Writer w, ж<FileHeader> fh) {
 // This returns a [Writer] to which the file contents should be written.
 // The file's contents must be written to the io.Writer before the next
 // call to [Writer.Create], [Writer.CreateHeader], [Writer.CreateRaw], or [Writer.Close].
-public static (io.Writer, error) CreateHeader(this ref Writer w, ж<FileHeader> Ꮡfh) {
+internal static (io.Writer, error) CreateHeader⁔(/*this*/ ref Writer w, ж<FileHeader> Ꮡfh) {
     ref var fh = ref Ꮡfh.DerefOrNull();
 
     {
@@ -390,10 +390,11 @@ public static (io.Writer, error) CreateHeader(this ref Writer w, ж<FileHeader> 
     } else {
         fh.Flags |= (uint16)(0x8); // we will write a data descriptor
 
+        var evalᴛ1 = crc32.NewIEEE();
         fw = Ꮡ(new fileWriter(
             zipw: new countWriterжWriter(w.cw),
             compCount: Ꮡ(new countWriter(w: new countWriterжWriter(w.cw))),
-            crc32: crc32.NewIEEE()
+            crc32: evalᴛ1
         ));
         var comp = w.compressor(fh.Method);
         if (comp == nil) {
@@ -474,7 +475,7 @@ internal static error writeHeader(io.Writer w, ж<header> Ꮡh) {
 // CreateRaw's argument is stored in w. If the argument is a pointer to the embedded
 // [FileHeader] in a [File] obtained from a [Reader] created from in-memory data,
 // then w will refer to all of that memory.
-public static (io.Writer, error) CreateRaw(this ref Writer w, ж<FileHeader> Ꮡfh) {
+internal static (io.Writer, error) CreateRaw⁔(/*this*/ ref Writer w, ж<FileHeader> Ꮡfh) {
     ref var fh = ref Ꮡfh.DerefOrNull();
 
     {
@@ -513,7 +514,7 @@ public static (io.Writer, error) CreateRaw(this ref Writer w, ж<FileHeader> Ꮡ
 
 // Copy copies the file f (obtained from a [Reader]) into w. It copies the raw
 // form directly bypassing decompression, compression, and validation.
-public static error Copy(this ref Writer w, ж<File> Ꮡf) {
+internal static error Copy⁔(/*this*/ ref Writer w, ж<File> Ꮡf) {
     ref var f = ref Ꮡf.DerefOrNull();
 
     var (r, err) = f.OpenRaw();
@@ -534,9 +535,9 @@ public static error Copy(this ref Writer w, ж<File> Ꮡf) {
 // RegisterCompressor registers or overrides a custom compressor for a specific
 // method ID. If a compressor for a given method is not found, [Writer] will
 // default to looking up the compressor at the package level.
-public static void RegisterCompressor(this ref Writer w, uint16 method, Func<io.Writer, (io.WriteCloser, error)> comp) {
+internal static void RegisterCompressor⁔(/*this*/ ref Writer w, uint16 method, Compressor comp) {
     if (w.compressors == nil) {
-        w.compressors = new map<uint16, Func<io.Writer, (io.WriteCloser, error)>>();
+        w.compressors = new map<uint16, Compressor>();
     }
     w.compressors[method] = comp;
 }
@@ -548,8 +549,8 @@ private static readonly @string zipCannotAddNonRegularˢᵇ = "zip: cannot add n
 // AddFS adds the files from fs.FS to the archive.
 // It walks the directory tree starting at the root of the filesystem
 // adding each file to the zip using deflate while maintaining the directory structure.
-public static error AddFS(this ж<Writer> Ꮡw, fs.FS fsys) {
-    return fs.WalkDir(fsys, ".", error (@string name, fs.DirEntry d, error err) => {
+internal static error AddFS⁔(/*this*/ ж<Writer> Ꮡw, fs.FS fsys) {
+    return fs.WalkDir(fsys, ".", [GoFunc("(*Writer).AddFS.func1")] error (@string name, fs.DirEntry d, error err) => {
         GoFrame ᒐ = default;
         try {
             if (err != nil) {
@@ -595,7 +596,7 @@ public static error AddFS(this ж<Writer> Ꮡw, fs.FS fsys) {
     });
 }
 
-internal static Func<io.Writer, (io.WriteCloser, error)> compressor(this ref Writer w, uint16 method) {
+internal static Compressor compressor⁔(/*this*/ ref Writer w, uint16 method) {
     var comp = w.compressors[method];
     if (comp == nil) {
         comp = compressor(method);
@@ -610,7 +611,7 @@ partial struct dirWriter {
 internal static ref readonly @string zipWriteToDirectoryˢ => ref zipWriteToDirectoryˢᵇ;
 private static readonly @string zipWriteToDirectoryˢᵇ = "zip: write to directory"u8;
 
-internal static (nint, error) Write(this dirWriter _, slice<byte> b) {
+internal static (nint, error) Write⁔(/*this*/ dirWriter _, slice<byte> b) {
     if (len(b) == 0) {
         return (0, default);
     }
@@ -631,7 +632,7 @@ partial struct fileWriter {
 internal static ref readonly @string zipWriteToClosedFileˢ => ref zipWriteToClosedFileˢᵇ;
 private static readonly @string zipWriteToClosedFileˢᵇ = "zip: write to closed file"u8;
 
-internal static (nint, error) Write(this ref fileWriter w, slice<byte> p) {
+internal static (nint, error) Write⁔(/*this*/ ref fileWriter w, slice<byte> p) {
     if (w.closed) {
         return (0, errors.New(zipWriteToClosedFileˢ));
     }
@@ -646,7 +647,7 @@ internal static (nint, error) Write(this ref fileWriter w, slice<byte> p) {
 internal static ref readonly @string zipFileClosedTwiceˢ => ref zipFileClosedTwiceˢᵇ;
 private static readonly @string zipFileClosedTwiceˢᵇ = "zip: file closed twice"u8;
 
-internal static error close(this ref fileWriter w) {
+internal static error close⁔(/*this*/ ref fileWriter w) {
     if (w.closed) {
         return errors.New(zipFileClosedTwiceˢ);
     }
@@ -676,7 +677,7 @@ internal static error close(this ref fileWriter w) {
     return w.writeDataDescriptor();
 }
 
-internal static error writeDataDescriptor(this ref fileWriter w) {
+internal static error writeDataDescriptor⁔(/*this*/ ref fileWriter w) {
     if (!w.hasDataDescriptor()) {
         return default;
     }
@@ -710,7 +711,7 @@ partial struct countWriter {
     internal int64 count;
 }
 
-internal static (nint, error) Write(this ref countWriter w, slice<byte> p) {
+internal static (nint, error) Write⁔(/*this*/ ref countWriter w, slice<byte> p) {
     var (n, err) = w.w.Write(p);
     w.count += (int64)n;
     return (n, err);
@@ -720,28 +721,28 @@ partial struct nopCloser {
     /*embed*/ public io_package.Writer Writer;
 }
 
-internal static error Close(this nopCloser w) {
+internal static error Close⁔(/*this*/ nopCloser w) {
     return default;
 }
 
 partial struct writeBuf /*[]byte*/;
 
-internal static void uint8(this ref writeBuf b, uint8 v) {
+internal static void uint8⁔(/*this*/ ref writeBuf b, uint8 v) {
     (b)[0] = v;
     b = (b)[1..];
 }
 
-internal static void uint16(this ref writeBuf b, uint16 v) {
+internal static void uint16⁔(/*this*/ ref writeBuf b, uint16 v) {
     binary.LittleEndian.PutUint16(b, v);
     b = (b)[2..];
 }
 
-internal static void uint32(this ref writeBuf b, uint32 v) {
+internal static void uint32⁔(/*this*/ ref writeBuf b, uint32 v) {
     binary.LittleEndian.PutUint32(b, v);
     b = (b)[4..];
 }
 
-internal static void uint64(this ref writeBuf b, uint64 v) {
+internal static void uint64⁔(/*this*/ ref writeBuf b, uint64 v) {
     binary.LittleEndian.PutUint64(b, v);
     b = (b)[8..];
 }

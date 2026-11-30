@@ -112,7 +112,7 @@ partial struct typePointers {
 // nosplit because it is used during write barriers and must not be preempted.
 //
 //go:nosplit
-internal static typePointers typePointersOf(this ж<mspan> Ꮡspan, uintptr addr, uintptr size) {
+internal static typePointers typePointersOf⁔(/*this*/ ж<mspan> Ꮡspan, uintptr addr, uintptr size) {
     ref var span = ref Ꮡspan.DerefOrNull();
 
     var @base = span.objBase(addr);
@@ -135,7 +135,7 @@ private static readonly @string typePointersOfUncheckedˢᵇ = "typePointersOfUn
 // nosplit because it is used during write barriers and must not be preempted.
 //
 //go:nosplit
-internal static typePointers typePointersOfUnchecked(this ж<mspan> Ꮡspan, uintptr addr) {
+internal static typePointers typePointersOfUnchecked⁔(/*this*/ ж<mspan> Ꮡspan, uintptr addr) {
     ref var span = ref Ꮡspan.DerefOrNull();
 
     const bool doubleCheck = false;
@@ -157,12 +157,12 @@ internal static typePointers typePointersOfUnchecked(this ж<mspan> Ꮡspan, uin
     ж<_type> typ = default;
     if (spc.sizeclass() != 0) {
         // Pull the allocation header from the first word of the object.
-        typ = ~(ж<ж<_type>>)(uintptr)((@unsafe.Pointer)addr);
+        typ = ~@unsafe.Pointer.To<ж<_type>>((@unsafe.Pointer)addr);
         addr += gc.MallocHeaderSize;
     } else {
         // Synchronize with allocator, in case this came from the conservative scanner.
         // See heapSetTypeLarge for more details.
-        typ = (ж<_type>)(uintptr)(atomic.Loadp(@unsafe.Pointer.FromBox(Ꮡspan.ᏑlargeType)));
+        typ = @unsafe.Pointer.To<_type>(atomic.Loadp(@unsafe.Pointer.FromBox(Ꮡspan.ᏑlargeType)));
         if (typ == nil) {
             // Allow a nil type here for delayed zeroing. See mallocgc.
             return new typePointers();
@@ -185,7 +185,7 @@ private static readonly @string badTypePassedToˢᵇ = "bad type passed to typeP
 // nosplit because its callers are nosplit and require all their callees to be nosplit.
 //
 //go:nosplit
-internal static typePointers typePointersOfType(this ref mspan span, ж<abi.Type> typ, uintptr addr) {
+internal static typePointers typePointersOfType⁔(/*this*/ ref mspan span, ж<abi.Type> typ, uintptr addr) {
     const bool doubleCheck = false;
     if (doubleCheck && typ == nil) {
         @throw(badTypePassedToˢ);
@@ -218,7 +218,7 @@ internal static typePointers typePointersOfType(this ref mspan span, ж<abi.Type
 // nosplit because it is used during write barriers and must not be preempted.
 //
 //go:nosplit
-internal static (typePointers, uintptr) nextFast(this typePointers tp) {
+internal static (typePointers, uintptr) nextFast⁔(/*this*/ typePointers tp) {
     // TESTQ/JEQ
     if (tp.mask == 0) {
         return (tp, 0);
@@ -249,7 +249,7 @@ internal static (typePointers, uintptr) nextFast(this typePointers tp) {
 // nosplit because it is used during write barriers and must not be preempted.
 //
 //go:nosplit
-internal static (typePointers, uintptr) next(this typePointers tp, uintptr limit) {
+internal static (typePointers, uintptr) next⁔(/*this*/ typePointers tp, uintptr limit) {
     for (;;) {
         if (tp.mask != 0) {
             return tp.nextFast();
@@ -289,7 +289,7 @@ internal static (typePointers, uintptr) next(this typePointers tp, uintptr limit
 // nosplit because it is used during write barriers and must not be preempted.
 //
 //go:nosplit
-internal static typePointers fastForward(this typePointers tp, uintptr n, uintptr limit) {
+internal static typePointers fastForward⁔(/*this*/ typePointers tp, uintptr n, uintptr limit) {
     // Basic bounds check.
     var target = tp.addr + n;
     if (target >= limit) {
@@ -348,7 +348,7 @@ internal static typePointers fastForward(this typePointers tp, uintptr n, uintpt
 // Assumes that addr points into a valid part of span (span.base() <= addr < span.limit).
 //
 //go:nosplit
-internal static uintptr objBase(this ref mspan span, uintptr addr) {
+internal static uintptr objBase⁔(/*this*/ ref mspan span, uintptr addr) {
     return span.@base() + span.objIndex(addr) * span.elemsize;
 }
 
@@ -431,7 +431,7 @@ internal static void bulkBarrierPreWrite(uintptr dst, uintptr src, uintptr size,
         // though that should never have.
         return;
     }
-    var buf = (~(~getg()).m).p.ptr().of(runtime_package.Δp.ᏑwbBuf);
+    var buf = (~(~getg()).m).p.ptr().of(runtime_package.p.ᏑwbBuf);
 
     // Double-check that the bitmaps generated in the two possible paths match.
     const bool doubleCheck = false;
@@ -451,9 +451,9 @@ internal static void bulkBarrierPreWrite(uintptr dst, uintptr src, uintptr size,
             (tp, addr) = tp.next(dst + size); if (addr == 0) {
                 break;
             }
-            var dstx = (ж<uintptr>)(uintptr)((@unsafe.Pointer)addr);
-            var Δp = buf.get1();
-            Δp.Value[0] = dstx.Value;
+            var dstx = @unsafe.Pointer.To<uintptr>((@unsafe.Pointer)addr);
+            var p = buf.get1();
+            p.Value[0] = dstx.Value;
         }
     } else {
         for (;;) {
@@ -461,11 +461,11 @@ internal static void bulkBarrierPreWrite(uintptr dst, uintptr src, uintptr size,
             (tp, addr) = tp.next(dst + size); if (addr == 0) {
                 break;
             }
-            var dstx = (ж<uintptr>)(uintptr)((@unsafe.Pointer)addr);
-            var srcx = (ж<uintptr>)(uintptr)((@unsafe.Pointer)(src + (addr - dst)));
-            var Δp = buf.get2();
-            Δp.Value[0] = dstx.Value;
-            Δp.Value[1] = srcx.Value;
+            var dstx = @unsafe.Pointer.To<uintptr>((@unsafe.Pointer)addr);
+            var srcx = @unsafe.Pointer.To<uintptr>((@unsafe.Pointer)(src + (addr - dst)));
+            var p = buf.get2();
+            p.Value[0] = dstx.Value;
+            p.Value[1] = srcx.Value;
         }
     }
 }
@@ -491,7 +491,7 @@ internal static void bulkBarrierPreWriteSrcOnly(uintptr dst, uintptr src, uintpt
     if (!writeBarrier.enabled) {
         return;
     }
-    var buf = (~(~getg()).m).p.ptr().of(runtime_package.Δp.ᏑwbBuf);
+    var buf = (~(~getg()).m).p.ptr().of(runtime_package.p.ᏑwbBuf);
     var s = spanOf(dst);
 
     // Double-check that the bitmaps generated in the two possible paths match.
@@ -511,14 +511,14 @@ internal static void bulkBarrierPreWriteSrcOnly(uintptr dst, uintptr src, uintpt
         (tp, addr) = tp.next(dst + size); if (addr == 0) {
             break;
         }
-        var srcx = (ж<uintptr>)(uintptr)((@unsafe.Pointer)(addr - dst + src));
-        var Δp = buf.get1();
-        Δp.Value[0] = srcx.Value;
+        var srcx = @unsafe.Pointer.To<uintptr>((@unsafe.Pointer)(addr - dst + src));
+        var p = buf.get1();
+        p.Value[0] = srcx.Value;
     }
 }
 
 // initHeapBits initializes the heap bitmap for a span.
-internal static void initHeapBits(this ref mspan s) {
+internal static void initHeapBits⁔(/*this*/ ref mspan s) {
     if (goarch.PtrSize == 8 && !s.spanclass.noscan() && s.spanclass.sizeclass() == 1) {
         var b = s.heapBits();
         foreach (var i in range(len(b))) {
@@ -526,7 +526,7 @@ internal static void initHeapBits(this ref mspan s) {
         }
     } else if ((!s.spanclass.noscan() && heapBitsInSpan(s.elemsize)) || s.isUserArenaChunk) {
         var b = s.heapBits();
-        builtin.clear(b);
+        clear(b);
     }
     if (goexperiment.GreenTeaGC && gcUsesSpanInlineMarkBits(s.elemsize)) {
         s.initInlineMarkBits();
@@ -553,7 +553,7 @@ private static readonly @string heapBitsCalledForSpanˢᵇ = "heapBits called fo
 // heapBitsInSpan(span.elemsize) or span.isUserArenaChunk must be true.
 //
 //go:nosplit
-internal static slice<uintptr> heapBits(this ref mspan span) {
+internal static slice<uintptr> heapBits⁔(/*this*/ ref mspan span) {
     const bool doubleCheck = false;
 
     if (doubleCheck && !span.isUserArenaChunk) {
@@ -581,7 +581,7 @@ internal static slice<uintptr> heapBitsSlice(uintptr spanBase, uintptr spanSize,
     var (@base, bitmapSize) = spanHeapBitsRange(spanBase, spanSize, elemsize);
     nint elems = (nint)(bitmapSize / (uintptr)goarch.PtrSize);
     ref var sl = ref heap(new notInHeapSlice(), out var Ꮡsl);
-    sl = new notInHeapSlice((ж<notInHeap>)(uintptr)((@unsafe.Pointer)@base), elems, elems);
+    sl = new notInHeapSlice(@unsafe.Pointer.To<notInHeap>((@unsafe.Pointer)@base), elems, elems);
     return ~Ꮡsl.Reinterpret<notInHeapSlice, slice<uintptr>>();
 }
 
@@ -604,9 +604,9 @@ internal static (uintptr @base, uintptr size) spanHeapBitsRange(uintptr spanBase
 // must be true.
 //
 //go:nosplit
-internal static uintptr heapBitsSmallForAddr(this ref mspan span, uintptr addr) {
+internal static uintptr heapBitsSmallForAddr⁔(/*this*/ ref mspan span, uintptr addr) {
     var (hbitsBase, _) = spanHeapBitsRange(span.@base(), span.npages * (uintptr)pageSize, span.elemsize);
-    var hbits = (ж<byte>)(uintptr)((@unsafe.Pointer)hbitsBase);
+    var hbits = @unsafe.Pointer.To<byte>((@unsafe.Pointer)hbitsBase);
 
     // These objects are always small enough that their bitmaps
     // fit in a single word, so just load the word or two we need.
@@ -643,7 +643,7 @@ internal static uintptr heapBitsSmallForAddr(this ref mspan span, uintptr addr) 
 // heapBitsInSpan(dataSize) must be true. dataSize must be >= typ.Size_.
 //
 //go:nosplit
-internal static uintptr /*scanSize*/ writeHeapBitsSmall(this ref mspan span, uintptr x, uintptr dataSize, ж<_type> Ꮡtyp) {
+internal static uintptr /*scanSize*/ writeHeapBitsSmall⁔(/*this*/ ref mspan span, uintptr x, uintptr dataSize, ж<_type> Ꮡtyp) {
     uintptr scanSize = default;
     ref var typ = ref Ꮡtyp.DerefOrNull();
 
@@ -685,13 +685,13 @@ internal static uintptr /*scanSize*/ writeHeapBitsSmall(this ref mspan span, uin
         // Two writes.
         var bits0 = (uintptr)ptrBits - j;
         var bits1 = bits - bits0;
-        var dst0 = (ж<uintptr>)(uintptr)((uintptr)add(dst, (i + 0) * (uintptr)goarch.PtrSize));
-        var dst1 = (ж<uintptr>)(uintptr)((uintptr)add(dst, (i + 1) * (uintptr)goarch.PtrSize));
+        var dst0 = @unsafe.Pointer.To<uintptr>(add(dst, (i + 0) * (uintptr)goarch.PtrSize));
+        var dst1 = @unsafe.Pointer.To<uintptr>(add(dst, (i + 1) * (uintptr)goarch.PtrSize));
         dst0.Value = (uintptr)((uintptr)((dst0.Value) & ((~(uintptr)0).Rsh((uint64)(bits0)))) | (src.Lsh((uint64)(j))));
         dst1.Value = (uintptr)((uintptr)((dst1.Value) & ~((((uintptr)1).Lsh((uint64)(bits1))) - 1)) | (src.Rsh((uint64)(bits0))));
     } else {
         // One write.
-        var dstΔ1 = (ж<uintptr>)(uintptr)((uintptr)add(dst, i * (uintptr)goarch.PtrSize));
+        var dstΔ1 = @unsafe.Pointer.To<uintptr>(add(dst, i * (uintptr)goarch.PtrSize));
         dstΔ1.Value = (uintptr)((uintptr)((dstΔ1.Value) & ~(((((uintptr)1).Lsh((uint64)(bits))) - 1).Lsh((uint64)(j)))) | (src.Lsh((uint64)(j))));
     }
 
@@ -699,9 +699,9 @@ internal static uintptr /*scanSize*/ writeHeapBitsSmall(this ref mspan span, uin
     if (doubleCheck) {
         var srcRead = span.heapBitsSmallForAddr(x);
         if (srcRead != src) {
-            print((@string)"runtime: x=", (Δhex)(uint64)x, (@string)" i=", i, (@string)" j=", j, (@string)" bits=", bits, (@string)"\n");
+            print((@string)"runtime: x=", (hex)(uint64)x, (@string)" i=", i, (@string)" j=", j, (@string)" bits=", bits, (@string)"\n");
             print((@string)"runtime: dataSize=", dataSize, (@string)" typ.Size_=", typ.Size_, (@string)" typ.PtrBytes=", typ.PtrBytes, (@string)"\n");
-            print((@string)"runtime: src0=", (Δhex)(uint64)src0, (@string)" src=", (Δhex)(uint64)src, (@string)" srcRead=", (Δhex)(uint64)srcRead, (@string)"\n");
+            print((@string)"runtime: src0=", (hex)(uint64)src0, (@string)" src=", (hex)(uint64)src, (@string)" srcRead=", (hex)(uint64)srcRead, (@string)"\n");
             @throw(badPointerBitsWrittenForˢ);
         }
     }
@@ -898,7 +898,7 @@ internal static void doubleCheckHeapPointers(uintptr x, uintptr dataSize, ж<_ty
                 println((@string)"runtime: found bad iterator");
             }
             if (addr != x + i) {
-                print((@string)"runtime: addr=", (Δhex)(uint64)addr, (@string)" x+i=", (Δhex)(uint64)(x + i), (@string)"\n");
+                print((@string)"runtime: addr=", (hex)(uint64)addr, (@string)" x+i=", (hex)(uint64)(x + i), (@string)"\n");
                 bad = true;
             }
         }
@@ -909,12 +909,12 @@ internal static void doubleCheckHeapPointers(uintptr x, uintptr dataSize, ж<_ty
         if (addr == 0) {
             return;
         }
-        println((@string)"runtime: extra pointer:", (Δhex)(uint64)addr);
+        println((@string)"runtime: extra pointer:", (hex)(uint64)addr);
     }
     print((@string)"runtime: hasHeader=", header != nil, (@string)" typ.Size_=", typ.Size_, (@string)" TFlagGCMaskOnDemaind=", (abi.TFlag)(typ.TFlag & abi.TFlagGCMaskOnDemand) != 0, (@string)"\n");
-    print((@string)"runtime: x=", (Δhex)(uint64)x, (@string)" dataSize=", dataSize, (@string)" elemsize=", span.elemsize, (@string)"\n");
+    print((@string)"runtime: x=", (hex)(uint64)x, (@string)" dataSize=", dataSize, (@string)" elemsize=", span.elemsize, (@string)"\n");
     print((@string)"runtime: typ=", @unsafe.Pointer.FromPinnedBox(Ꮡtyp), (@string)" typ.PtrBytes=", typ.PtrBytes, (@string)"\n");
-    print((@string)"runtime: limit=", (Δhex)(uint64)(x + span.elemsize), (@string)"\n");
+    print((@string)"runtime: limit=", (hex)(uint64)(x + span.elemsize), (@string)"\n");
     tp = Ꮡspan.typePointersOfUnchecked(x);
     dumpTypePointers(tp);
     for (;;) {
@@ -924,7 +924,7 @@ internal static void doubleCheckHeapPointers(uintptr x, uintptr dataSize, ж<_ty
             dumpTypePointers(tp);
             break;
         }
-        print((@string)"runtime: addr=", (Δhex)(uint64)addr, (@string)"\n");
+        print((@string)"runtime: addr=", (hex)(uint64)addr, (@string)"\n");
         dumpTypePointers(tp);
     }
     @throw(heapSetTypePointerEntryˢ);
@@ -940,7 +940,7 @@ internal static void doubleCheckHeapPointersInterior(uintptr x, uintptr interior
 
     var bad = false;
     if (interior < x) {
-        print((@string)"runtime: interior=", (Δhex)(uint64)interior, (@string)" x=", (Δhex)(uint64)x, (@string)"\n");
+        print((@string)"runtime: interior=", (hex)(uint64)interior, (@string)" x=", (hex)(uint64)x, (@string)"\n");
         @throw(foundBadInteriorPointerˢ);
     }
     var off = interior - x;
@@ -963,7 +963,7 @@ internal static void doubleCheckHeapPointersInterior(uintptr x, uintptr interior
                 bad = true;
             }
             if (addr != x + i) {
-                print((@string)"runtime: addr=", (Δhex)(uint64)addr, (@string)" x+i=", (Δhex)(uint64)(x + i), (@string)"\n");
+                print((@string)"runtime: addr=", (hex)(uint64)addr, (@string)" x+i=", (hex)(uint64)(x + i), (@string)"\n");
                 bad = true;
             }
         }
@@ -974,11 +974,11 @@ internal static void doubleCheckHeapPointersInterior(uintptr x, uintptr interior
         if (addr == 0) {
             return;
         }
-        println((@string)"runtime: extra pointer:", (Δhex)(uint64)addr);
+        println((@string)"runtime: extra pointer:", (hex)(uint64)addr);
     }
     print((@string)"runtime: hasHeader=", header != nil, (@string)" typ.Size_=", typ.Size_, (@string)"\n");
-    print((@string)"runtime: x=", (Δhex)(uint64)x, (@string)" dataSize=", dataSize, (@string)" elemsize=", span.elemsize, (@string)" interior=", (Δhex)(uint64)interior, (@string)" size=", size, (@string)"\n");
-    print((@string)"runtime: limit=", (Δhex)(uint64)(interior + size), (@string)"\n");
+    print((@string)"runtime: x=", (hex)(uint64)x, (@string)" dataSize=", dataSize, (@string)" elemsize=", span.elemsize, (@string)" interior=", (hex)(uint64)interior, (@string)" size=", size, (@string)"\n");
+    print((@string)"runtime: limit=", (hex)(uint64)(interior + size), (@string)"\n");
     tp = Ꮡspan.typePointersOf(interior, size);
     dumpTypePointers(tp);
     for (;;) {
@@ -988,7 +988,7 @@ internal static void doubleCheckHeapPointersInterior(uintptr x, uintptr interior
             dumpTypePointers(tp);
             break;
         }
-        print((@string)"runtime: addr=", (Δhex)(uint64)addr, (@string)"\n");
+        print((@string)"runtime: addr=", (hex)(uint64)addr, (@string)"\n");
         dumpTypePointers(tp);
     }
 
@@ -1051,7 +1051,7 @@ internal static void doubleCheckTypePointersOfType(ж<mspan> Ꮡs, ж<_type> Ꮡ
     if (failed) {
         var tp0Δ1 = s.typePointersOfType(Ꮡtyp, addr);
         var tp1Δ1 = Ꮡs.typePointersOf(addr, size);
-        print((@string)"runtime: addr=", (Δhex)(uint64)addr, (@string)" size=", size, (@string)"\n");
+        print((@string)"runtime: addr=", (hex)(uint64)addr, (@string)" size=", size, (@string)"\n");
         print((@string)"runtime: type=", toRType(Ꮡtyp).@string(), (@string)"\n");
         dumpTypePointers(tp0Δ1);
         dumpTypePointers(tp1Δ1);
@@ -1060,7 +1060,7 @@ internal static void doubleCheckTypePointersOfType(ж<mspan> Ꮡs, ж<_type> Ꮡ
             uintptr addr1 = default;
             (tp0Δ1, addr0) = tp0Δ1.next(addr + size);
             (tp1Δ1, addr1) = tp1Δ1.next(addr + size);
-            print((@string)"runtime: ", (Δhex)(uint64)addr0, (@string)" ", (Δhex)(uint64)addr1, (@string)"\n");
+            print((@string)"runtime: ", (hex)(uint64)addr0, (@string)" ", (hex)(uint64)addr1, (@string)"\n");
             if (addr0 == 0 && addr1 == 0) {
                 break;
             }
@@ -1070,8 +1070,8 @@ internal static void doubleCheckTypePointersOfType(ж<mspan> Ꮡs, ж<_type> Ꮡ
 }
 
 internal static void dumpTypePointers(typePointers tp) {
-    print((@string)"runtime: tp.elem=", (Δhex)(uint64)tp.elem, (@string)" tp.typ=", @unsafe.Pointer.FromPinnedBox(tp.typ), (@string)"\n");
-    print((@string)"runtime: tp.addr=", (Δhex)(uint64)tp.addr, (@string)" tp.mask=");
+    print((@string)"runtime: tp.elem=", (hex)(uint64)tp.elem, (@string)" tp.typ=", @unsafe.Pointer.FromPinnedBox(tp.typ), (@string)"\n");
+    print((@string)"runtime: tp.addr=", (hex)(uint64)tp.addr, (@string)" tp.mask=");
     for (var i = (uintptr)0; i < ptrBits; i++) {
         if ((uintptr)(tp.mask & (((uintptr)1).Lsh((uint64)(i)))) != 0) {
             print((@string)"1");
@@ -1086,33 +1086,33 @@ internal static void dumpTypePointers(typePointers tp) {
 //
 //go:nowritebarrier
 //go:nosplit
-internal static ж<byte> addb(ж<byte> Δp, uintptr n) {
+internal static ж<byte> addb(ж<byte> p, uintptr n) {
     // Note: wrote out full expression instead of calling add(p, n)
     // to reduce the number of temporaries generated by the
     // compiler for this trivial expression during inlining.
-    return (ж<byte>)(uintptr)((@unsafe.Pointer)((uintptr)Δp + n));
+    return @unsafe.Pointer.To<byte>(@unsafe.Add(@unsafe.Pointer.FromPinnedBox(p), n));
 }
 
 // subtractb returns the byte pointer p-n.
 //
 //go:nowritebarrier
 //go:nosplit
-internal static ж<byte> subtractb(ж<byte> Δp, uintptr n) {
+internal static ж<byte> subtractb(ж<byte> p, uintptr n) {
     // Note: wrote out full expression instead of calling add(p, -n)
     // to reduce the number of temporaries generated by the
     // compiler for this trivial expression during inlining.
-    return (ж<byte>)(uintptr)((@unsafe.Pointer)((uintptr)Δp - n));
+    return @unsafe.Pointer.To<byte>(@unsafe.Add(@unsafe.Pointer.FromPinnedBox(p), (uintptr)0 - n));
 }
 
 // add1 returns the byte pointer p+1.
 //
 //go:nowritebarrier
 //go:nosplit
-internal static ж<byte> add1(ж<byte> Δp) {
+internal static ж<byte> add1(ж<byte> p) {
     // Note: wrote out full expression instead of calling addb(p, 1)
     // to reduce the number of temporaries generated by the
     // compiler for this trivial expression during inlining.
-    return (ж<byte>)(uintptr)((@unsafe.Pointer)((uintptr)Δp + 1));
+    return @unsafe.Pointer.To<byte>(@unsafe.Add(@unsafe.Pointer.FromPinnedBox(p), 1));
 }
 
 // subtract1 returns the byte pointer p-1.
@@ -1121,11 +1121,11 @@ internal static ж<byte> add1(ж<byte> Δp) {
 //
 //go:nowritebarrier
 //go:nosplit
-internal static ж<byte> subtract1(ж<byte> Δp) {
+internal static ж<byte> subtract1(ж<byte> p) {
     // Note: wrote out full expression instead of calling subtractb(p, 1)
     // to reduce the number of temporaries generated by the
     // compiler for this trivial expression during inlining.
-    return (ж<byte>)(uintptr)((@unsafe.Pointer)((uintptr)Δp - 1));
+    return @unsafe.Pointer.To<byte>(@unsafe.Add(@unsafe.Pointer.FromPinnedBox(p), (uintptr)0 - 1));
 }
 
 // markBits provides access to the mark bit for an object in the heap.
@@ -1144,7 +1144,7 @@ partial struct markBits {
 }
 
 //go:nosplit
-internal static markBits allocBitsForIndex(this ref mspan s, uintptr allocBitIndex) {
+internal static markBits allocBitsForIndex⁔(/*this*/ ref mspan s, uintptr allocBitIndex) {
     var (bytep, mask) = s.allocBits.bitp(allocBitIndex);
     return new markBits(bytep, mask, allocBitIndex);
 }
@@ -1153,7 +1153,7 @@ internal static markBits allocBitsForIndex(this ref mspan s, uintptr allocBitInd
 // and negates them so that ctz (count trailing zeros) instructions
 // can be used. It then places these 8 bytes into the cached 64 bit
 // s.allocCache.
-internal static void refillAllocCache(this ref mspan s, uint16 whichByte) {
+internal static void refillAllocCache⁔(/*this*/ ref mspan s, uint16 whichByte) {
     var bytes = array<uint8>.AliasPointer(s.allocBits.bytep((uintptr)whichByte), 8);
     var aCache = (uint64)0;
     aCache |= (uint64)((uint64)bytes.Value[0]);
@@ -1175,7 +1175,7 @@ private static readonly @string sFreeindexSNelemsˢᵇ = "s.freeindex > s.nelems
 // or after s.freeindex.
 // There are hardware instructions that can be used to make this
 // faster if profiling warrants it.
-internal static uint16 nextFreeIndex(this ref mspan s) {
+internal static uint16 nextFreeIndex⁔(/*this*/ ref mspan s) {
     var sfreeindex = s.freeindex;
     var snelems = s.nelems;
     if (sfreeindex == snelems) {
@@ -1234,7 +1234,7 @@ internal static uint16 nextFreeIndex(this ref mspan s) {
 // Callers must ensure that the index passed here must not have been
 // produced from a pointer that came from 'thin air', as might happen
 // with conservative scanning.
-internal static bool isFree(this ref mspan s, uintptr index) {
+internal static bool isFree⁔(/*this*/ ref mspan s, uintptr index) {
     if (index < (uintptr)s.freeindex) {
         return false;
     }
@@ -1255,7 +1255,7 @@ internal static bool isFree(this ref mspan s, uintptr index) {
 // with conservative scanning, unless the GC is currently in the mark
 // phase. If the GC is currently in the mark phase, this function is
 // safe to call for out-of-thin-air pointers.
-internal static bool isFreeOrNewlyAllocated(this ref mspan s, uintptr index) {
+internal static bool isFreeOrNewlyAllocated⁔(/*this*/ ref mspan s, uintptr index) {
     if (index < (uintptr)s.freeIndexForScan) {
         return false;
     }
@@ -1275,7 +1275,7 @@ private static readonly @string badMagicDivisionˢᵇ = "bad magic division"u8;
 // nosplit, because it is called by objIndex, which is nosplit
 //
 //go:nosplit
-internal static uintptr divideByElemSize(this ref mspan s, uintptr n) {
+internal static uintptr divideByElemSize⁔(/*this*/ ref mspan s, uintptr n) {
     const bool doubleCheck = false;
 
     // See explanation in mksizeclasses.go's computeDivMagic.
@@ -1291,23 +1291,23 @@ internal static uintptr divideByElemSize(this ref mspan s, uintptr n) {
 // nosplit, because it is called by other nosplit code like findObject
 //
 //go:nosplit
-internal static uintptr objIndex(this ref mspan s, uintptr Δp) {
-    return s.divideByElemSize(Δp - s.@base());
+internal static uintptr objIndex⁔(/*this*/ ref mspan s, uintptr p) {
+    return s.divideByElemSize(p - s.@base());
 }
 
-internal static markBits markBitsForAddr(uintptr Δp) {
-    var s = spanOf(Δp);
-    var objIndex = s.objIndex(Δp);
+internal static markBits markBitsForAddr(uintptr p) {
+    var s = spanOf(p);
+    var objIndex = s.objIndex(p);
     return s.markBitsForIndex(objIndex);
 }
 
 // isMarked reports whether mark bit m is set.
-internal static bool isMarked(this markBits m) {
+internal static bool isMarked⁔(/*this*/ markBits m) {
     return (uint8)(m.bytep.Value & m.mask) != 0;
 }
 
 // setMarked sets the marked bit in the markbits, atomically.
-internal static void setMarked(this markBits m) {
+internal static void setMarked⁔(/*this*/ markBits m) {
     // Might be racing with other updates, so use atomic update always.
     // We used to be clever here and use a non-atomic update in certain
     // cases, but it's not worth the risk.
@@ -1315,12 +1315,12 @@ internal static void setMarked(this markBits m) {
 }
 
 // setMarkedNonAtomic sets the marked bit in the markbits, non-atomically.
-internal static void setMarkedNonAtomic(this markBits m) {
+internal static void setMarkedNonAtomic⁔(/*this*/ markBits m) {
     m.bytep.Value |= (uint8)(m.mask);
 }
 
 // clearMarked clears the marked bit in the markbits, atomically.
-internal static void clearMarked(this markBits m) {
+internal static void clearMarked⁔(/*this*/ markBits m) {
     // Might be racing with other updates, so use atomic update always.
     // We used to be clever here and use a non-atomic update in certain
     // cases, but it's not worth the risk.
@@ -1345,8 +1345,8 @@ internal static markBits /*mbits*/ markBitsForSpan(uintptr @base) {
 // isMarkedOrNotInHeap returns true if a pointer is in the heap and marked,
 // or if the pointer is not in the heap. Used by goroutine leak detection
 // to determine if concurrency resources are reachable in memory.
-internal static bool isMarkedOrNotInHeap(@unsafe.Pointer Δp) {
-    var (obj, span, objIndex) = findObject((uintptr)Δp, 0, 0);
+internal static bool isMarkedOrNotInHeap(@unsafe.Pointer p) {
+    var (obj, span, objIndex) = findObject((uintptr)p, 0, 0);
     if (obj != 0) {
         var mbits = span.markBitsForIndex(objIndex);
         return mbits.isMarked();
@@ -1365,9 +1365,9 @@ internal static bool isMarkedOrNotInHeap(@unsafe.Pointer Δp) {
 }
 
 // advance advances the markBits to the next object in the span.
-internal static void advance(this ref markBits m) {
+internal static void advance⁔(/*this*/ ref markBits m) {
     if (m.mask == (uint8)(1 << 7)) {
-        m.bytep = (ж<uint8>)(uintptr)((@unsafe.Pointer)((uintptr)m.bytep + 1));
+        m.bytep = @unsafe.Pointer.To<uint8>(@unsafe.Add(@unsafe.Pointer.FromPinnedBox(m.bytep), 1));
         m.mask = 1;
     } else {
         m.mask = (uint8)(m.mask << 1);
@@ -1386,7 +1386,7 @@ internal static ref readonly @string foundBadPointerInGoHeapˢ => ref foundBadPo
 private static readonly @string foundBadPointerInGoHeapˢᵇ = "found bad pointer in Go heap (incorrect use of unsafe or cgo?)"u8;
 
 // badPointer throws bad pointer in heap panic.
-internal static void badPointer(ж<mspan> Ꮡs, uintptr Δp, uintptr refBase, uintptr refOff) {
+internal static void badPointer(ж<mspan> Ꮡs, uintptr p, uintptr refBase, uintptr refOff) {
     ref var s = ref Ꮡs.DerefOrNull();
 
     // Typically this indicates an incorrect use
@@ -1398,7 +1398,7 @@ internal static void badPointer(ж<mspan> Ꮡs, uintptr Δp, uintptr refBase, ui
     // and detect pointers to unallocated objects
     // in allocated spans.
     printlock();
-    print((@string)"runtime: pointer ", (Δhex)(uint64)Δp);
+    print((@string)"runtime: pointer ", (hex)(uint64)p);
     if (Ꮡs != nil) {
         var state = Ꮡs.Ꮡstate.get();
         if (state != mSpanInUse) {
@@ -1406,11 +1406,11 @@ internal static void badPointer(ж<mspan> Ꮡs, uintptr Δp, uintptr refBase, ui
         } else {
             print((@string)" to unused region of span");
         }
-        print((@string)" span.base()=", (Δhex)(uint64)s.@base(), (@string)" span.limit=", (Δhex)(uint64)s.limit, (@string)" span.state=", state);
+        print((@string)" span.base()=", (hex)(uint64)s.@base(), (@string)" span.limit=", (hex)(uint64)s.limit, (@string)" span.state=", state);
     }
     print((@string)"\n");
     if (refBase != 0) {
-        print((@string)"runtime: found in object at *(", (Δhex)(uint64)refBase, (@string)"+", (Δhex)(uint64)refOff, (@string)")\n");
+        print((@string)"runtime: found in object at *(", (hex)(uint64)refBase, (@string)"+", (hex)(uint64)refOff, (@string)")\n");
         gcDumpObject(objectˢ, refBase, refOff);
     }
     getg().Value.m.Value.traceback = 2;
@@ -1441,20 +1441,20 @@ internal static void badPointer(ж<mspan> Ꮡs, uintptr Δp, uintptr refBase, ui
 //
 //go:linkname findObject
 //go:nosplit
-internal static (uintptr @base, ж<mspan> s, uintptr objIndex) findObject(uintptr Δp, uintptr refBase, uintptr refOff) {
+internal static (uintptr @base, ж<mspan> s, uintptr objIndex) findObject(uintptr p, uintptr refBase, uintptr refOff) {
     uintptr @base = default;
     ж<mspan> s = default;
     uintptr objIndex = default;
 
-    s = spanOf(Δp);
+    s = spanOf(p);
     // If s is nil, the virtual address has never been part of the heap.
     // This pointer may be to some mmap'd region, so we allow it.
     if (s == nil) {
-        if ((GOARCH == "amd64"u8 || GOARCH == "arm64"u8) && Δp == clobberdeadPtr && debug.invalidptr != 0) {
+        if ((GOARCH == "amd64"u8 || GOARCH == "arm64"u8) && p == clobberdeadPtr && debug.invalidptr != 0) {
             // Crash if clobberdeadPtr is seen. Only on AMD64 and ARM64 for now,
             // as they are the only platform where compiler's clobberdead mode is
             // implemented. On these platforms clobberdeadPtr cannot be a valid address.
-            badPointer(s, Δp, refBase, refOff);
+            badPointer(s, p, refBase, refOff);
         }
         return (@base, s, objIndex);
     }
@@ -1462,7 +1462,7 @@ internal static (uintptr @base, ж<mspan> s, uintptr objIndex) findObject(uintpt
     //
     // Check s.state to synchronize with span initialization
     // before checking other fields. See also spanOfHeap.
-    var state = s.Ꮡstate.get(); if (state != mSpanInUse || Δp < s.@base() || Δp >= s.limit) {
+    var state = s.Ꮡstate.get(); if (state != mSpanInUse || p < s.@base() || p >= s.limit) {
         // Pointers into stacks are also ok, the runtime manages these explicitly.
         if (state == mSpanManual) {
             return (@base, s, objIndex);
@@ -1470,12 +1470,12 @@ internal static (uintptr @base, ж<mspan> s, uintptr objIndex) findObject(uintpt
         // The following ensures that we are rigorous about what data
         // structures hold valid pointers.
         if (debug.invalidptr != 0) {
-            badPointer(s, Δp, refBase, refOff);
+            badPointer(s, p, refBase, refOff);
         }
         return (@base, s, objIndex);
     }
 
-    objIndex = s.objIndex(Δp);
+    objIndex = s.objIndex(p);
     @base = s.@base() + objIndex * s.elemsize;
     return (@base, s, objIndex);
 }
@@ -1483,11 +1483,11 @@ internal static (uintptr @base, ж<mspan> s, uintptr objIndex) findObject(uintpt
 // reflect_verifyNotInHeapPtr reports whether converting the not-in-heap pointer into a unsafe.Pointer is ok.
 //
 //go:linkname reflect_verifyNotInHeapPtr reflect.verifyNotInHeapPtr
-internal static bool reflect_verifyNotInHeapPtr(uintptr Δp) {
+internal static bool reflect_verifyNotInHeapPtr(uintptr p) {
     // Conversion to a pointer is ok as long as findObject above does not call badPointer.
     // Since we're already promised that p doesn't point into the heap, just disallow heap
     // pointers and the special clobbered pointer.
-    return spanOf(Δp) == nil && Δp != clobberdeadPtr;
+    return spanOf(p) == nil && p != clobberdeadPtr;
 }
 
 internal static UntypedInt ptrBits => /* 8 * goarch.PtrSize */ 64;
@@ -1507,7 +1507,7 @@ internal static void bulkBarrierBitmap(uintptr dst, uintptr src, uintptr size, u
     Ꮡbits = addb(Ꮡbits, word / 8); bits = ref Ꮡbits.DerefOrNull();
     var mask = (uint8)((uint8)1 << (int)(word % 8));
 
-    var buf = (~(~getg()).m).p.ptr().of(runtime_package.Δp.ᏑwbBuf);
+    var buf = (~(~getg()).m).p.ptr().of(runtime_package.p.ᏑwbBuf);
     for (var i = (uintptr)0; i < size; i += goarch.PtrSize) {
         if (mask == 0) {
             Ꮡbits = addb(Ꮡbits, 1); bits = ref Ꮡbits.DerefOrNull();
@@ -1519,15 +1519,15 @@ internal static void bulkBarrierBitmap(uintptr dst, uintptr src, uintptr size, u
             mask = 1;
         }
         if ((uint8)(bits & mask) != 0) {
-            var dstx = (ж<uintptr>)(uintptr)((@unsafe.Pointer)(dst + i));
+            var dstx = @unsafe.Pointer.To<uintptr>((@unsafe.Pointer)(dst + i));
             if (src == 0) {
-                var Δp = buf.get1();
-                Δp.Value[0] = dstx.Value;
+                var p = buf.get1();
+                p.Value[0] = dstx.Value;
             } else {
-                var srcx = (ж<uintptr>)(uintptr)((@unsafe.Pointer)(src + i));
-                var Δp = buf.get2();
-                Δp.Value[0] = dstx.Value;
-                Δp.Value[1] = srcx.Value;
+                var srcx = @unsafe.Pointer.To<uintptr>((@unsafe.Pointer)(src + i));
+                var p = buf.get2();
+                p.Value[0] = dstx.Value;
+                p.Value[1] = srcx.Value;
             }
         }
         mask <<= 1;
@@ -1568,7 +1568,7 @@ internal static void typeBitsBulkBarrier(ж<_type> Ꮡtyp, uintptr dst, uintptr 
         return;
     }
     var ptrmask = getGCMask(Ꮡtyp);
-    var buf = (~(~getg()).m).p.ptr().of(runtime_package.Δp.ᏑwbBuf);
+    var buf = (~(~getg()).m).p.ptr().of(runtime_package.p.ᏑwbBuf);
     uint32 bits = default;
     for (var i = (uintptr)0; i < typ.PtrBytes; i += goarch.PtrSize) {
         if ((uintptr)(i & (uintptr)(goarch.PtrSize * 8 - 1)) == 0) {
@@ -1578,18 +1578,18 @@ internal static void typeBitsBulkBarrier(ж<_type> Ꮡtyp, uintptr dst, uintptr 
             bits = bits >> 1;
         }
         if ((bits & 1) != 0) {
-            var dstx = (ж<uintptr>)(uintptr)((@unsafe.Pointer)(dst + i));
-            var srcx = (ж<uintptr>)(uintptr)((@unsafe.Pointer)(src + i));
-            var Δp = buf.get2();
-            Δp.Value[0] = dstx.Value;
-            Δp.Value[1] = srcx.Value;
+            var dstx = @unsafe.Pointer.To<uintptr>((@unsafe.Pointer)(dst + i));
+            var srcx = @unsafe.Pointer.To<uintptr>((@unsafe.Pointer)(src + i));
+            var p = buf.get2();
+            p.Value[0] = dstx.Value;
+            p.Value[1] = srcx.Value;
         }
     }
 }
 
 // countAlloc returns the number of objects allocated in span s by
 // scanning the mark bitmap.
-internal static nint countAlloc(this ref mspan s) {
+internal static nint countAlloc⁔(/*this*/ ref mspan s) {
     nint count = 0;
     var bytes = divRoundUp((uintptr)s.nelems, 8);
     // Iterate over each 8-byte chunk and count allocations
@@ -1609,8 +1609,8 @@ internal static nint countAlloc(this ref mspan s) {
 
 // Read the bytes starting at the aligned pointer p into a uintptr.
 // Read is little-endian.
-internal static uintptr readUintptr(ж<byte> Δp) {
-    var x = ~Δp.Reinterpret<byte, uintptr>();
+internal static uintptr readUintptr(ж<byte> p) {
+    var x = ~p.Reinterpret<byte, uintptr>();
     if (goarch.BigEndian) {
         if (goarch.PtrSize == 8) {
             return (uintptr)sys.Bswap64((uint64)x);
@@ -1633,9 +1633,9 @@ private static readonly @string progToPointerMaskˢᵇ = "progToPointerMask: ove
 // progToPointerMask returns the 1-bit pointer mask output by the GC program prog.
 // size the size of the region described by prog, in bytes.
 // The resulting bitvector will have no more than size/goarch.PtrSize bits.
-internal static unsafe bitvector progToPointerMask(ж<byte> prog, uintptr size) {
+internal static bitvector progToPointerMask(ж<byte> prog, uintptr size) {
     var n = (size / (uintptr)goarch.PtrSize + 7) / 8;
-    var x = new slice<byte>(new ReadOnlySpan<byte>((byte*)(uintptr)(persistentalloc(n + 1, 1, Ꮡmemstats.Ꮡbuckhash_sys)), (int)(n + 1)));
+    var x = @unsafe.Pointer.View<byte>(persistentalloc(n + 1, 1, Ꮡmemstats.Ꮡbuckhash_sys), 0, (nint)(n + 1), 1073741824);
     x[len(x) - 1] = 0xa1; // overflow check sentinel
     n = runGCProg(prog, Ꮡ(x, 0));
     if (x[len(x) - 1] != 0xa1) {
@@ -1671,7 +1671,7 @@ internal static uintptr runGCProg(ж<byte> prog, ж<byte> Ꮡdst) {
     uintptr bits = default;
     uintptr nbits = default;
 
-    var Δp = prog;
+    var p = prog;
 Run:
     for (;;) {
         // Flush accumulated full bytes.
@@ -1683,8 +1683,8 @@ Run:
         }
 
         // Process one instruction.
-        var inst = (uintptr)(Δp.Value);
-        Δp = add1(Δp);
+        var inst = (uintptr)(p.Value);
+        p = add1(p);
         var n = (uintptr)(inst & 0x7F);
         if ((uintptr)(inst & 0x80) == 0) {
             // Literal bits; n == 0 means end of program.
@@ -1694,15 +1694,15 @@ Run:
             }
             var nbyte = n / 8;
             for (var i = (uintptr)0; i < nbyte; i++) {
-                bits |= (uintptr)(((uintptr)(Δp.Value)).Lsh((uint64)(nbits)));
-                Δp = add1(Δp);
+                bits |= (uintptr)(((uintptr)(p.Value)).Lsh((uint64)(nbits)));
+                p = add1(p);
                 dst = (uint8)bits;
                 Ꮡdst = add1(Ꮡdst); dst = ref Ꮡdst.DerefOrNull();
                 bits >>= 8;
             }
             n %= 8; if (n > 0) {
-                bits |= (uintptr)(((uintptr)(Δp.Value)).Lsh((uint64)(nbits)));
-                Δp = add1(Δp);
+                bits |= (uintptr)(((uintptr)(p.Value)).Lsh((uint64)(nbits)));
+                p = add1(p);
                 nbits += n;
             }
             goto continue_Run;
@@ -1711,8 +1711,8 @@ Run:
         // Repeat. If n == 0, it is encoded in a varint in the next bytes.
         if (n == 0) {
             for (nuint offΔ1 = (nuint)0; ; offΔ1 += 7) {
-                var x = (uintptr)(Δp.Value);
-                Δp = add1(Δp);
+                var x = (uintptr)(p.Value);
+                p = add1(p);
                 n |= (uintptr)(((uintptr)(x & 0x7F)).Lsh(offΔ1));
                 if ((uintptr)(x & 0x80) == 0) {
                     break;
@@ -1723,8 +1723,8 @@ Run:
         // Count is encoded in a varint in the next bytes.
         var c = (uintptr)0;
         for (nuint offΔ2 = (nuint)0; ; offΔ2 += 7) {
-            var x = (uintptr)(Δp.Value);
-            Δp = add1(Δp);
+            var x = (uintptr)(p.Value);
+            p = add1(p);
             c |= (uintptr)(((uintptr)(x & 0x7F)).Lsh(offΔ2));
             if ((uintptr)(x & 0x80) == 0) {
                 break;
@@ -1861,12 +1861,12 @@ break_Run:;
 }
 
 internal static void dumpGCProg(ж<byte> Ꮡp) {
-    ref var Δp = ref Ꮡp.DerefOrNull();
+    ref var p = ref Ꮡp.DerefOrNull();
 
     nint nptr = 0;
     for (;;) {
-        var x = Δp;
-        Ꮡp = add1(Ꮡp); Δp = ref Ꮡp.DerefOrNull();
+        var x = p;
+        Ꮡp = add1(Ꮡp); p = ref Ꮡp.DerefOrNull();
         if (x == 0) {
             print((@string)"\t", nptr, (@string)" end\n");
             break;
@@ -1875,8 +1875,8 @@ internal static void dumpGCProg(ж<byte> Ꮡp) {
             print((@string)"\t", nptr, (@string)" lit ", x, (@string)":");
             nint n = (nint)((byte)(x + 7)) / 8;
             for (nint i = 0; i < n; i++) {
-                print((@string)" ", (Δhex)(uint64)(Δp));
-                Ꮡp = add1(Ꮡp); Δp = ref Ꮡp.DerefOrNull();
+                print((@string)" ", (hex)(uint64)(p));
+                Ꮡp = add1(Ꮡp); p = ref Ꮡp.DerefOrNull();
             }
             print((@string)"\n");
             nptr += (nint)x;
@@ -1884,8 +1884,8 @@ internal static void dumpGCProg(ж<byte> Ꮡp) {
             nint nbit = (nint)((byte)(x & ~0x80));
             if (nbit == 0) {
                 for (nuint nb = (nuint)0; ; nb += 7) {
-                    var xΔ1 = Δp;
-                    Ꮡp = add1(Ꮡp); Δp = ref Ꮡp.DerefOrNull();
+                    var xΔ1 = p;
+                    Ꮡp = add1(Ꮡp); p = ref Ꮡp.DerefOrNull();
                     nbit |= (nint)(((nint)((byte)(xΔ1 & 0x7f))).Lsh(nb));
                     if ((byte)(xΔ1 & 0x80) == 0) {
                         break;
@@ -1894,8 +1894,8 @@ internal static void dumpGCProg(ж<byte> Ꮡp) {
             }
             nint count = 0;
             for (nuint nb = (nuint)0; ; nb += 7) {
-                var xΔ2 = Δp;
-                Ꮡp = add1(Ꮡp); Δp = ref Ꮡp.DerefOrNull();
+                var xΔ2 = p;
+                Ꮡp = add1(Ꮡp); p = ref Ꮡp.DerefOrNull();
                 count |= (nint)(((nint)((byte)(xΔ2 & 0x7f))).Lsh(nb));
                 if ((byte)(xΔ2 & 0x80) == 0) {
                     break;

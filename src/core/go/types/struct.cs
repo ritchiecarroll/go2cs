@@ -41,25 +41,25 @@ public static ж<Struct> NewStruct(slice<ж<Var>> fields, slice<@string> tags) {
 }
 
 // NumFields returns the number of fields in the struct (including blank and embedded fields).
-public static nint NumFields(this ref Struct s) { return len(s.fields); }
+internal static nint NumFields⁔(/*this*/ ref Struct s) { return len(s.fields); }
 
 // Field returns the i'th field for 0 <= i < NumFields().
-public static ж<Var> Field(this ref Struct s, nint i) { return s.fields[i]; }
+internal static ж<Var> Field⁔(/*this*/ ref Struct s, nint i) { return s.fields[i]; }
 
 // Tag returns the i'th field tag for 0 <= i < NumFields().
-public static @string Tag(this ref Struct s, nint i) {
+internal static @string Tag⁔(/*this*/ ref Struct s, nint i) {
     if (i < len(s.tags)) {
         return s.tags[i];
     }
     return ""u8;
 }
 
-public static ΔType Underlying(this ж<Struct> Ꮡt) { return new StructжΔType(Ꮡt); }
-public static @string String(this ж<Struct> Ꮡt) { return TypeString(new StructжΔType(Ꮡt), default); }
+internal static Type Underlying⁔(/*this*/ ж<Struct> Ꮡt) { return new StructжType(Ꮡt); }
+internal static @string String⁔(/*this*/ ж<Struct> Ꮡt) { return TypeString(new StructжType(Ꮡt), default); }
 
 // ----------------------------------------------------------------------------
 // Implementation
-internal static void markComplete(this ref Struct s) {
+internal static void markComplete⁔(/*this*/ ref Struct s) {
     if (s.fields == nil) {
         s.fields = new slice<ж<Var>>(0);
     }
@@ -75,7 +75,7 @@ private static readonly @string embeddedFieldTypeCannotˢ3ᵇ = "embedded field 
 internal static ref readonly @string embeddedFieldTypeCannotˢ4 => ref embeddedFieldTypeCannotˢ4ᵇ;
 private static readonly @string embeddedFieldTypeCannotˢ4ᵇ = "embedded field type cannot be a pointer to an interface"u8;
 
-internal static void structType(this ж<Checker> Ꮡcheck, ж<Struct> Ꮡstyp, ж<ast.StructType> Ꮡe) {
+internal static void structType⁔(/*this*/ ж<Checker> Ꮡcheck, ж<Struct> Ꮡstyp, ж<ast.StructType> Ꮡe) {
     ref var check = ref Ꮡcheck.DerefOrNull();
     ref var styp = ref Ꮡstyp.DerefOrNull();
     ref var e = ref Ꮡe.DerefOrNull();
@@ -94,9 +94,9 @@ internal static void structType(this ж<Checker> Ꮡcheck, ж<Struct> Ꮡstyp, �
     ref var fset = ref heap<objset>(out var Ꮡfset);
 
     // current field typ and tag
-    ref var typ = ref heap<ΔType>(out var Ꮡtyp);
+    ref var typ = ref heap<Type>(out var Ꮡtyp);
     @string tag = default;
-    void add(ж<ast.Ident> ident, bool embedded) {
+    [GoFunc("(*Checker).structType.func1")] void add(ж<ast.Ident> ident, bool embedded) {
         if (tag != ""u8 && Ꮡtags.ValueSlot == nil) {
             Ꮡtags.ValueSlot = new slice<@string>(len(Ꮡfields.ValueSlot));
         }
@@ -104,7 +104,7 @@ internal static void structType(this ж<Checker> Ꮡcheck, ж<Struct> Ꮡstyp, �
             Ꮡtags.ValueSlot = append(Ꮡtags.ValueSlot, tag);
         }
 
-        tokenꓸPos pos = ident.Pos();
+        token.Pos pos = ident.Pos();
         @string name = ident.Name;
         var fld = NewField(pos, Ꮡcheck.Value.pkg, name, Ꮡtyp.ValueSlot, embedded);
         // spec: "Within a struct, non-blank field names must be unique."
@@ -119,8 +119,8 @@ internal static void structType(this ж<Checker> Ꮡcheck, ж<Struct> Ꮡstyp, �
     // with the source as long as the fields are _ or have different names
     // (go.dev/issue/25627).
     var addʗ1 = add;
-    void addInvalid(ж<ast.Ident> ident) {
-        Ꮡtyp.ValueSlot = new BasicжΔType(Typ[Invalid]);
+    [GoFunc("(*Checker).structType.func2")] void addInvalid(ж<ast.Ident> ident) {
+        Ꮡtyp.ValueSlot = new BasicжType(Typ[Invalid]);
         tag = ""u8;
         addʗ1(ident, true);
     }
@@ -138,7 +138,7 @@ internal static void structType(this ж<Checker> Ꮡcheck, ж<Struct> Ꮡstyp, �
             // spec: "An embedded type must be specified as a type name T or as a
             // pointer to a non-interface type name *T, and T itself may not be a
             // pointer type."
-            tokenꓸPos pos = f.Type.Pos(); // position of type, for errors
+            token.Pos pos = f.Type.Pos(); // position of type, for errors
             var name = embeddedFieldIdent(f.Type);
             if (name == nil) {
                 Ꮡcheck.errorf(new ast_Exprᴠpositioner(f.Type), InvalidSyntaxTree, "embedded field type %s has no name", f.Type);
@@ -160,7 +160,7 @@ internal static void structType(this ж<Checker> Ꮡcheck, ж<Struct> Ꮡstyp, �
 
             var embeddedPosʗ1 = embeddedPos;
             var embeddedTypʗ1 = embeddedTyp;
-            check.later(() => {
+            check.later([GoFunc("(*Checker).structType.func3")] () => {
                 var (t, isPtr) = deref(embeddedTypʗ1);
                 switch (t.Underlying().type()) {
                 case ж<Basic> u: {
@@ -224,7 +224,7 @@ internal static ж<ast.Ident> embeddedFieldIdent(ast.Expr e) {
     return default; // invalid embedded field
 }
 
-internal static bool declareInSet(this ж<Checker> Ꮡcheck, ж<objset> Ꮡoset, tokenꓸPos pos, Object obj) {
+internal static bool declareInSet⁔(/*this*/ ж<Checker> Ꮡcheck, ж<objset> Ꮡoset, token.Pos pos, Object obj) {
     ref var oset = ref Ꮡoset.DerefOrNull();
 
     var alt = oset.insert(obj); if (alt != nil) {
@@ -237,7 +237,7 @@ internal static bool declareInSet(this ж<Checker> Ꮡcheck, ж<objset> Ꮡoset,
     return true;
 }
 
-internal static @string tag(this ж<Checker> Ꮡcheck, ж<ast.BasicLit> Ꮡt) {
+internal static @string tag⁔(/*this*/ ж<Checker> Ꮡcheck, ж<ast.BasicLit> Ꮡt) {
     ref var t = ref Ꮡt.DerefOrNull();
 
     if (Ꮡt != nil) {

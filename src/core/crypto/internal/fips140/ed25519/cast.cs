@@ -5,7 +5,7 @@ namespace go.crypto.@internal.fips140;
 
 using bytes = bytes_package;
 using fips140 = go.crypto.@internal.fips140_package;
-// blank import: go.crypto.@internal.fips140.check_package (side effects only; no using emitted — a `using _` alias hijacks C# discards)
+// import _ "crypto/internal/fips140/check" (init forced in ImportInitializers)
 using errors = errors_package;
 using sync = sync_package;
 using go.crypto.@internal;
@@ -17,7 +17,7 @@ private static ref readonly @string ed25519SignAndVerifyPctˢ => ref ed25519Sign
 private static readonly @string ed25519SignAndVerifyPctˢᵇ = "Ed25519 sign and verify PCT"u8;
 
 internal static void fipsPCT(ж<PrivateKey> k) {
-    fips140.PCT(ed25519SignAndVerifyPctˢ, () => pairwiseTest(k));
+    fips140.PCT(ed25519SignAndVerifyPctˢ, [GoFunc("fipsPCT.func1")] () => pairwiseTest(k));
 }
 
 // pairwiseTest needs to be a top-level function declaration to let the calls
@@ -42,19 +42,19 @@ internal static slice<byte> signWithoutSelfTest(ж<PrivateKey> priv, slice<byte>
     return signWithDom(signature, priv, message, domPrefixPure, ""u8);
 }
 
-internal static error verifyWithoutSelfTest(ж<ΔPublicKey> pub, slice<byte> message, slice<byte> sig) {
+internal static error verifyWithoutSelfTest(ж<PublicKey> pub, slice<byte> message, slice<byte> sig) {
     return verifyWithDom(pub, message, sig, domPrefixPure, ""u8);
 }
 
 internal static Action fipsSelfTest;
-internal static void initᴛfipsSelfTest() { fipsSelfTest = sync.OnceFunc(() => {
-    fips140.CAST("Ed25519 sign and verify", () => {
-        ref var seed = ref heap<array<byte>>(new byte[]{
+internal static void initᴛfipsSelfTest() { fipsSelfTest = sync.OnceFunc([GoFunc("init.func1")] () => {
+    fips140.CAST("Ed25519 sign and verify", [GoFunc("init.func1.1")] () => {
+        ref var seed = ref heap<array<byte>>(array<byte>([
             0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07, 0x08,
             0x09, 0x0a, 0x0b, 0x0c, 0x0d, 0x0e, 0x0f, 0x10,
             0x11, 0x12, 0x13, 0x14, 0x15, 0x16, 0x17, 0x18,
             0x19, 0x1a, 0x1b, 0x1c, 0x1d, 0x1e, 0x1f, 0x20
-        }.array(), out var Ꮡseed);
+        ]), out var Ꮡseed);
         var msg = slice<byte>("CAST"u8);
         var want = slice<byte>([
             0xbd, 0xe7, 0xa5, 0xf3, 0x40, 0x73, 0xb9, 0x5a,

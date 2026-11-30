@@ -33,32 +33,32 @@ partial struct _TypeSet {
 }
 
 // IsEmpty reports whether s is the empty set.
-internal static bool IsEmpty(this ref _TypeSet s) { return s.terms.isEmpty(); }
+internal static bool IsEmpty⁔(/*this*/ ref _TypeSet s) { return s.terms.isEmpty(); }
 
 // IsAll reports whether s is the set of all types (corresponding to the empty interface).
-internal static bool IsAll(this ref _TypeSet s) { return s.IsMethodSet() && len(s.methods) == 0; }
+internal static bool IsAll⁔(/*this*/ ref _TypeSet s) { return s.IsMethodSet() && len(s.methods) == 0; }
 
 // IsMethodSet reports whether the interface t is fully described by its method set.
-internal static bool IsMethodSet(this ref _TypeSet s) { return !s.comparable && s.terms.isAll(); }
+internal static bool IsMethodSet⁔(/*this*/ ref _TypeSet s) { return !s.comparable && s.terms.isAll(); }
 
 // IsComparable reports whether each type in the set is comparable.
-internal static bool IsComparable(this ref _TypeSet s, map<ΔType, bool> seen) {
+internal static bool IsComparable⁔(/*this*/ ref _TypeSet s, map<Type, bool> seen) {
     if (s.terms.isAll()) {
         return s.comparable;
     }
     var seenʗ1 = seen;
-    return s.@is((ж<Δterm> t) => t != nil && comparableType(t.typ, false, seenʗ1) == nil);
+    return s.@is([GoFunc("(*_TypeSet).IsComparable.func1")] (ж<term> t) => t != nil && comparableType(t.typ, false, seenʗ1) == nil);
 }
 
 // NumMethods returns the number of methods available.
-internal static nint NumMethods(this ref _TypeSet s) { return len(s.methods); }
+internal static nint NumMethods⁔(/*this*/ ref _TypeSet s) { return len(s.methods); }
 
 // Method returns the i'th method of s for 0 <= i < s.NumMethods().
 // The methods are ordered by their unique ID.
-internal static ж<Func> Method(this ref _TypeSet s, nint i) { return s.methods[i]; }
+internal static ж<Func> Method⁔(/*this*/ ref _TypeSet s, nint i) { return s.methods[i]; }
 
 // LookupMethod returns the index of and method with matching package and name, or (-1, nil).
-internal static (nint, ж<Func>) LookupMethod(this ref _TypeSet s, ж<Package> pkg, @string name, bool foldCase) {
+internal static (nint, ж<Func>) LookupMethod⁔(/*this*/ ref _TypeSet s, ж<Package> pkg, @string name, bool foldCase) {
     return methodIndex(s.methods, pkg, name, foldCase);
 }
 
@@ -66,7 +66,7 @@ internal static (nint, ж<Func>) LookupMethod(this ref _TypeSet s, ж<Package> p
 internal static ref readonly @string comparableˢ => ref comparableˢᵇ;
 private static readonly @string comparableˢᵇ = "comparable"u8;
 
-internal static @string String(this ref _TypeSet s) {
+internal static @string String⁔(/*this*/ ref _TypeSet s) {
     switch (ᐧ) {
     case {} when s.IsEmpty(): {
         return "∅";
@@ -106,10 +106,10 @@ internal static @string String(this ref _TypeSet s) {
 // Implementation
 
 // hasTerms reports whether s has specific type terms.
-internal static bool hasTerms(this ref _TypeSet s) { return !s.terms.isEmpty() && !s.terms.isAll(); }
+internal static bool hasTerms⁔(/*this*/ ref _TypeSet s) { return !s.terms.isEmpty() && !s.terms.isAll(); }
 
 // subsetOf reports whether s1 ⊆ s2.
-internal static bool subsetOf(this ref _TypeSet s1, ж<_TypeSet> Ꮡs2) {
+internal static bool subsetOf⁔(/*this*/ ref _TypeSet s1, ж<_TypeSet> Ꮡs2) {
     ref var s2 = ref Ꮡs2.DerefOrNull();
 
     return s1.terms.subsetOf(s2.terms);
@@ -118,12 +118,12 @@ internal static bool subsetOf(this ref _TypeSet s1, ж<_TypeSet> Ꮡs2) {
 // all reports whether f(t, u) is true for each (type/underlying type) pairs in s.
 // If s has no specific terms, all calls f(nil, nil).
 // In any case, all is guaranteed to call f at least once.
-internal static bool all(this ref _TypeSet s, Func<ΔType, ΔType, bool> f) {
+internal static bool all⁔(/*this*/ ref _TypeSet s, Func<Type, Type, bool> f) {
     if (!s.hasTerms()) {
         return f(default, default);
     }
 
-    foreach (var (_, t) in range<ж<Δterm>>(s.terms)) {
+    foreach (var (_, t) in range<ж<term>>(s.terms)) {
         assert(t.typ != nil);
         // Unalias(x) == x.Underlying() for ~x terms
         var u = Unalias(t.typ);
@@ -143,11 +143,11 @@ internal static bool all(this ref _TypeSet s, Func<ΔType, ΔType, bool> f) {
 // is calls f with the specific type terms of s and reports whether
 // all calls to f returned true. If there are no specific terms, is
 // returns the result of f(nil).
-internal static bool @is(this ref _TypeSet s, Func<ж<Δterm>, bool> f) {
+internal static bool is⁔(/*this*/ ref _TypeSet s, Func<ж<term>, bool> f) {
     if (!s.hasTerms()) {
         return f(nil);
     }
-    foreach (var (_, t) in range<ж<Δterm>>(s.terms)) {
+    foreach (var (_, t) in range<ж<term>>(s.terms)) {
         assert(t.typ != nil);
         if (!f(t)) {
             return false;
@@ -166,7 +166,7 @@ internal static ref readonly @string typeSetForSˢ => ref typeSetForSˢᵇ;
 private static readonly @string typeSetForSˢᵇ = "-- type set for %s"u8;
 
 // computeInterfaceTypeSet may be called with check == nil.
-internal static ж<_TypeSet> computeInterfaceTypeSet(ж<Checker> Ꮡcheck, tokenꓸPos pos, ж<Interface> Ꮡityp) {
+internal static ж<_TypeSet> computeInterfaceTypeSet(ж<Checker> Ꮡcheck, token.Pos pos, ж<Interface> Ꮡityp) {
     GoFrame ᒐ = default;
     try {
         ref var check = ref Ꮡcheck.DerefOrNull();
@@ -200,9 +200,10 @@ internal static ж<_TypeSet> computeInterfaceTypeSet(ж<Checker> Ꮡcheck, token
 
             Ꮡcheck.trace(pos, typeSetForSˢ, Ꮡityp.OrTypedNil());
             check.indent++;
-            defer(() => {
+            defer([GoFunc("computeInterfaceTypeSet.func1")] () => {
                 Ꮡcheck.Value.indent--;
-                Ꮡcheck.trace(pos, "=> %s ", Ꮡityp.typeSet().OrTypedNil());
+                var evalᴛ1 = Ꮡityp.typeSet();
+                Ꮡcheck.trace(pos, "=> %s ", evalᴛ1.OrTypedNil());
             }, ref ᒐ);
         }
 
@@ -238,9 +239,9 @@ internal static ж<_TypeSet> computeInterfaceTypeSet(ж<Checker> Ꮡcheck, token
 
         ref var seen = ref heap<objset>(out var Ꮡseen);
         ref var allMethods = ref heap<slice<ж<Func>>>(out var ᏑallMethods);
-        var mpos = new map<ж<Func>, tokenꓸPos>(); // method specification or method embedding position, for good error messages
+        var mpos = new map<ж<Func>, token.Pos>(); // method specification or method embedding position, for good error messages
         var mposʗ1 = mpos;
-        void addMethod(tokenꓸPos posΔ1, ж<Func> m, bool @explicit) {
+        [GoFunc("computeInterfaceTypeSet.func2")] void addMethod(token.Pos posΔ1, ж<Func> m, bool @explicit) {
             {
                 var other = Ꮡseen.ValueSlot.insert(new FuncжObject(m));
                 switch (ᐧ) {
@@ -267,7 +268,7 @@ internal static ж<_TypeSet> computeInterfaceTypeSet(ж<Checker> Ꮡcheck, token
                     if (Ꮡcheck != nil) {
                         var mposʗ2 = mposʗ1;
                         var otherʗ1 = other;
-                        Ꮡcheck.Value.later(() => {
+                        Ꮡcheck.Value.later([GoFunc("computeInterfaceTypeSet.func2.1")] () => {
                             if (posΔ1.IsValid() && !Ꮡcheck.Value.allowVersion(go1_14) || !Identical(m.typ, otherʗ1.Type())) {
                                 var err = Ꮡcheck.newError(DuplicateDecl);
                                 err.addf((atPos)posΔ1, "duplicate method %s", m.name);
@@ -291,7 +292,7 @@ internal static ж<_TypeSet> computeInterfaceTypeSet(ж<Checker> Ꮡcheck, token
         foreach (var (i, typ) in range(ityp.embeddeds)) {
             // The embedding position is nil for imported interfaces.
             // We don't need to do version checks in those cases.
-            tokenꓸPos posΔ2 = default; // embedding position
+            token.Pos posΔ2 = default; // embedding position
             if (ityp.embedPos != nil) {
                 posΔ2 = (ityp.embedPos.ValueSlot)[i];
             }
@@ -335,7 +336,7 @@ internal static ж<_TypeSet> computeInterfaceTypeSet(ж<Checker> Ꮡcheck, token
                 if (posΔ2.IsValid() && Ꮡcheck != nil && !Ꮡcheck.verifyVersionf((atPos)posΔ2, go1_18, "embedding non-interface type %s", typ)) {
                     continue;
                 }
-                terms = new termlist(new ж<Δterm>[]{Ꮡ(new Δterm(false, typ))}.slice());
+                terms = new termlist(new ж<term>[]{Ꮡ(new term(false, typ))}.slice());
                 break;
             }}
 
@@ -372,7 +373,7 @@ internal static (termlist, bool) intersectTermLists(termlist xterms, bool xcomp,
     if (comp && !terms.isAll()) {
         // only keep comparable terms
         nint i = 0;
-        foreach (var (_, t) in range<ж<Δterm>>(terms)) {
+        foreach (var (_, t) in range<ж<term>>(terms)) {
             assert(t.typ != nil);
             if (comparableType(t.typ, false, /* strictly comparable */ default) == nil) {
                 terms[i] = t;
@@ -413,7 +414,7 @@ internal static ref _TypeSet invalidTypeSet => ref ((StaticBox<_TypeSet>)Ꮡinva
 
 // computeUnionTypeSet may be called with check == nil.
 // The result is &invalidTypeSet if the union overflows.
-internal static ж<_TypeSet> computeUnionTypeSet(ж<Checker> check, map<ж<Union>, ж<_TypeSet>> unionSets, tokenꓸPos pos, ж<Union> Ꮡutyp) {
+internal static ж<_TypeSet> computeUnionTypeSet(ж<Checker> check, map<ж<Union>, ж<_TypeSet>> unionSets, token.Pos pos, ж<Union> Ꮡutyp) {
     ref var utyp = ref Ꮡutyp.DerefOrNull();
 
     var (tset, _) = unionSets[Ꮡutyp, ꟷ]; if (tset != nil) {
@@ -441,7 +442,7 @@ internal static ж<_TypeSet> computeUnionTypeSet(ж<Checker> check, map<ж<Union
                 // The corresponding type set is empty.
                 t = default; // ∅ term
             }
-            terms = new termlist(new ж<Δterm>[]{t.Reinterpret<ΔTerm, Δterm>()}.slice());
+            terms = new termlist(new ж<term>[]{t.Reinterpret<Term, term>()}.slice());
         }
         // The type set of a union expression is the union
         // of the type sets of each term.

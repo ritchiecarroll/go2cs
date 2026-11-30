@@ -56,13 +56,13 @@ private static readonly @string runtimeFixallocSizeTooˢᵇ = "runtime: fixalloc
 
 // Initialize f to allocate objects of the given size,
 // using the allocator to obtain chunks of memory.
-internal static void init(this ref fixalloc f, uintptr size, Action<@unsafe.Pointer, @unsafe.Pointer> first, @unsafe.Pointer arg, ж<sysMemStat> Ꮡstat) {
+internal static void init⁔(/*this*/ ref fixalloc f, uintptr size, Action<@unsafe.Pointer, @unsafe.Pointer> first, @unsafe.Pointer arg, ж<sysMemStat> Ꮡstat) {
     ref var stat = ref Ꮡstat.DerefOrNull();
 
     if (size > _FixAllocChunk) {
         @throw(runtimeFixallocSizeTooˢ);
     }
-    size = builtin.max(size, /* unsafe.Sizeof(mlink{}) */ (uintptr)8);
+    size = max(size, /* unsafe.Sizeof(mlink{}) */ (uintptr)8);
 
     f.size = size;
     f.first = first;
@@ -80,7 +80,7 @@ internal static void init(this ref fixalloc f, uintptr size, Action<@unsafe.Poin
 internal static ref readonly @string runtimeInternalErrorˢ => ref runtimeInternalErrorˢᵇ;
 private static readonly @string runtimeInternalErrorˢᵇ = "runtime: internal error"u8;
 
-internal static @unsafe.Pointer alloc(this ref fixalloc f) {
+internal static @unsafe.Pointer alloc⁔(/*this*/ ref fixalloc f) {
     if (f.size == 0) {
         print((@string)"runtime: use of FixAlloc_Alloc before FixAlloc_Init\n");
         @throw(runtimeInternalErrorˢ);
@@ -96,7 +96,7 @@ internal static @unsafe.Pointer alloc(this ref fixalloc f) {
         return vΔ1;
     }
     if ((uintptr)f.nchunk < f.size) {
-        f.chunk = (uintptr)(uintptr)persistentalloc((uintptr)f.nalloc, 0, f.stat);
+        f.chunk = (uintptr)persistentalloc((uintptr)f.nalloc, 0, f.stat);
         f.nchunk = f.nalloc;
     }
 
@@ -110,9 +110,9 @@ internal static @unsafe.Pointer alloc(this ref fixalloc f) {
     return v;
 }
 
-internal static void free(this ref fixalloc f, @unsafe.Pointer Δp) {
+internal static void free⁔(/*this*/ ref fixalloc f, @unsafe.Pointer p) {
     f.inuse -= f.size;
-    var v = (ж<mlink>)(uintptr)(Δp);
+    var v = @unsafe.Pointer.To<mlink>(p);
     v.next = f.list;
     f.list = v;
 }

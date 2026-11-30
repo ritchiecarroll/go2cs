@@ -6,22 +6,22 @@ using reflect = reflect_package;
 
 partial class main_package {
 
-// type HookType is a methodless func type — rendered inline as its base delegate
-// type HookKind is a methodless func type — rendered inline as its base delegate
-// type HookValue is a methodless func type — rendered inline as its base delegate
+public delegate (any, error) HookType(reflect.Type _Δp0, reflect.Type _Δp1, any _Δp2);
+public delegate (any, error) HookKind(reflect.Kind _Δp0, reflect.Kind _Δp1, any _Δp2);
+public delegate (any, error) HookValue(reflect.Value from, reflect.Value to);
 
-internal static (any, error) exec(any raw, reflectꓸValue from, reflectꓸValue to) {
+internal static (any, error) exec(any raw, reflect.Value from, reflect.Value to) {
     switch (raw.type()) {
-    case Func<reflectꓸType, reflectꓸType, any, (any, error)> f: {
+    case {} Δf when Δf._ᶠ<HookType>(out var f): {
         return f(from.Type(), to.Type(), from.Interface());
     }
-    case Func<reflectꓸKind, reflectꓸKind, any, (any, error)> f: {
+    case {} Δf when Δf._ᶠ<HookKind>(out var f): {
         return f(from.Kind(), to.Kind(), from.Interface());
     }
-    case Func<reflectꓸValue, reflectꓸValue, (any, error)> f: {
+    case {} Δf when Δf._ᶠ<HookValue>(out var f): {
         return f(from, to);
     }
-    case Func<nint, nint> f: {
+    case {} Δf when Δf._ᶠ<Func<nint, nint>>(out var f): {
         return (f(from.Interface()._<nint>()), default);
     }
     default: {
@@ -32,33 +32,33 @@ internal static (any, error) exec(any raw, reflectꓸValue from, reflectꓸValue
 
 internal static @string kind(any raw) {
     switch (raw.type()) {
-    case Func<reflectꓸType, reflectꓸType, any, (any, error)>: {
+    case {} ᴛ0 when ᴛ0._ᶠ<HookType>(out var _): {
         return "type";
     }
-    case Func<reflectꓸKind, reflectꓸKind, any, (any, error)> _:
-    case Func<reflectꓸValue, reflectꓸValue, (any, error)> _: {
+    case {} ᴛ0 when ᴛ0._ᶠ<HookKind>(out var _):
+    case {} ᴛ1 when ᴛ1._ᶠ<HookValue>(out var _): {
         return "kind or value";
     }}
 
     return "other";
 }
 
-internal static void Main() {
+internal static void main() {
     var (from, to) = (reflect.ValueOf((nint)21), reflect.ValueOf(""));
-    var hooks = slice<any>([
-        new Func<reflectꓸType, reflectꓸType, any, (any, error)>((reflectꓸType f, reflectꓸType t, any data) => (fmt.Sprintf("%s->%s:%v"u8, f, t, data), default)),
-        new Func<reflectꓸKind, reflectꓸKind, any, (any, error)>((reflectꓸKind f, reflectꓸKind t, any data) => (fmt.Sprintf("%s->%s:%v"u8, f, t, data), default)),
-        new Func<reflectꓸValue, reflectꓸValue, (any, error)>((reflectꓸValue f, reflectꓸValue t) => (f.Int() * 2, default)),
-        nint (nint x) => x + 1,
+    var hooks = new any[]{
+        new HookType([GoFunc("main.func1")] (reflect.Type f, reflect.Type t, any data) => (fmt.Sprintf("%s->%s:%v"u8, f, t, data), default)),
+        new HookKind([GoFunc("main.func2")] (reflect.Kind f, reflect.Kind t, any data) => (fmt.Sprintf("%s->%s:%v"u8, f, t, data), default)),
+        new HookValue([GoFunc("main.func3")] (reflect.Value f, reflect.Value t) => (f.Int() * 2, default)),
+        [GoFunc("main.func4")] nint (nint x) => x + 1,
         (nint)42
-    ]);
+    }.slice();
     foreach (var (_, h) in range(hooks)) {
         var (@out, err) = exec(h, from, to);
         fmt.Println(@out, err, kind(h));
     }
 
     {
-        var (f, ok) = hooks[2]._<Func<reflectꓸValue, reflectꓸValue, (any, error)>>(ᐧ); if (ok) {
+        var (f, ok) = hooks[2]._ᶠ<HookValue>(ᐧ); if (ok) {
             var (@out, _) = f(reflect.ValueOf((nint)5), to);
             fmt.Println("asserted", @out);
         }

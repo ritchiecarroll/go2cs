@@ -8,7 +8,7 @@ using reflect = reflect_package;
 
 partial class http_package {
 
-internal static bool As(this http2StreamError e, any target) {
+internal static bool As⁔(/*this*/ http2StreamError e, any target) {
     var dst = reflect.ValueOf(target).Elem();
     var dstType = dst.Type();
     if (dstType.Kind() != reflect.Struct) {

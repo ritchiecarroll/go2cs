@@ -34,17 +34,14 @@ internal static ж<frame> makePtr() {
     return Ꮡ(new frame(Name: "madeptr"));
 }
 
-internal static void Main() {
-    var s10ᴷ = new stackAppend<frame>();
-    var s11ᴷ = new stackAppend<frame>();
-
+internal static void main() {
     ref var a = ref heap<frame>(new frame(Name: "a"), out var Ꮡa);
 
         var aʗ1 = a;
-    var typed = slice<Func<@string>>([
+    var typed = new Func<@string>[]{
         () => aʗ1.label(),
-        () => Ꮡa.Value.Name
-    ]);
+        [GoFunc("main.func1")] () => Ꮡa.Value.Name
+    }.slice();
 
     a.Name = "A";
 
@@ -53,14 +50,14 @@ internal static void Main() {
     ref var b = ref heap<frame>(new frame(Name: "b", Inlined: true), out var Ꮡb);
 
         var bʗ1 = b;
-    var boxed = slice<any>([
+    var boxed = new any[]{
         () => bʗ1.label(),
-        bool () => Ꮡb.Value.Inlined
-    ]);
+        [GoFunc("main.func2")] bool () => Ꮡb.Value.Inlined
+    }.slice();
 
     b.Name = "B";
 
-    fmt.Println("boxed   ", boxed[0]._<Func<@string>>()(), boxed[1]._<Func<bool>>()());
+    fmt.Println("boxed   ", boxed[0]._ᶠ<Func<@string>>()(), boxed[1]._ᶠ<Func<bool>>()());
 
     var c = new frame(Name: "p");
     
@@ -75,7 +72,7 @@ internal static void Main() {
     fmt.Println("distinct", first(), second(), c.label());
 
     var d = new frame(Name: "d");
-    @string call(Func<@string> f) => f();
+    [GoFunc("main.func3")] @string call(Func<@string> f) => f();
     var dʗ1 = d;
     @string got = call(() => dʗ1.label());
     d.Name = "D";
@@ -84,7 +81,7 @@ internal static void Main() {
     fmt.Println("argument", got, call(() => dʗ2.label()));
 
     ref var e = ref heap<frame>(new frame(Name: "e"), out var Ꮡe);
-    @string watch() => Ꮡe.Value.Name;
+    [GoFunc("main.func4")] @string watch() => Ꮡe.Value.Name;
     var eʗ1 = e;
     
     var bound = () => eʗ1.label();
@@ -130,7 +127,7 @@ internal static void Main() {
     
     var s10ʗ1 = s10;
     var idxV = () => recvʗ3.label();
-    s10 = append(s10ᴷ, s10, new frame(Name: "grown"));
+    s10 = append(s10, new frame(Name: "grown"));
     s10[0].Name = "S10";
 
     fmt.Println("idxV    ", idxV());
@@ -138,13 +135,13 @@ internal static void Main() {
     var s11 = new slice<frame>(1, 1);
     s11[0] = new frame(Name: "s11");
     var idxP = Ꮡ(s11, 0).bump;
-    s11 = append(s11ᴷ, s11, new frame(Name: "grown"));
+    s11 = append(s11, new frame(Name: "grown"));
     idxP();
 
     fmt.Println("idxP    ", s11[0].Name);
 
     ref var p12 = ref heap<frame>(new frame(Name: "p12"), out var Ꮡp12);
-    Action hold(Action f) => f;
+    [GoFunc("main.func5")] Action hold(Action f) => f;
     var argP = hold(Ꮡp12.bump);
     p12 = new frame(Name: "P12");
     argP();

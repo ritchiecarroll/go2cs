@@ -43,13 +43,13 @@ internal static ж<point> step(this ж<point> Ꮡp) {
     return Ꮡp;
 }
 
-internal static void Main() {
+internal static void main() {
     var start = time.Now().UnixNano();
 
     ref var p = ref heap(new point(), out var Ꮡp);
-    p.x.v = new uint64[]{0x9e3779b97f4a7c15UL, 0xbf58476d1ce4e5b9UL, 0x94d049bb133111ebUL, 0x2545f4914f6cdd1dUL}.array();
-    p.y.v = new uint64[]{1, 2, 3, 4}.array();
-    p.z.v = new uint64[]{5, 6, 7, 8}.array();
+    p.x.v.Assign(array<uint64>([0x9e3779b97f4a7c15UL, 0xbf58476d1ce4e5b9UL, 0x94d049bb133111ebUL, 0x2545f4914f6cdd1dUL]));
+    p.y.v.Assign(array<uint64>([1, 2, 3, 4]));
+    p.z.v.Assign(array<uint64>([5, 6, 7, 8]));
     for (nint r = 0; r < 2000000; r++) {
         Ꮡp.step();
     }

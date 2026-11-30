@@ -17,11 +17,11 @@ using go.crypto.@internal.fips140;
 partial class des_package {
 
 // The DES block size in bytes.
-public static UntypedInt ΔBlockSize => 8;
+public static UntypedInt BlockSize => 8;
 
 partial struct KeySizeError /*num:nint*/;
 
-public static @string Error(this KeySizeError k) {
+internal static @string Error⁔(/*this*/ KeySizeError k) {
     return "crypto/des: invalid key size "u8 + strconv.Itoa((nint)k);
 }
 
@@ -49,29 +49,29 @@ public static (cipher.Block, error) NewCipher(slice<byte> key) {
     return (new desCipherжBlock(c), default);
 }
 
-internal static nint BlockSize(this ref desCipher c) { return ΔBlockSize; }
+internal static nint BlockSize⁔(/*this*/ ref desCipher c) { return BlockSize; }
 
-internal static void Encrypt(this ref desCipher c, slice<byte> dst, slice<byte> src) {
-    if (len(src) < ΔBlockSize) {
+internal static void Encrypt⁔(/*this*/ ref desCipher c, slice<byte> dst, slice<byte> src) {
+    if (len(src) < BlockSize) {
         throw panic("crypto/des: input not full block");
     }
-    if (len(dst) < ΔBlockSize) {
+    if (len(dst) < BlockSize) {
         throw panic("crypto/des: output not full block");
     }
-    if (alias.InexactOverlap(dst[..(int)(ΔBlockSize)], src[..(int)(ΔBlockSize)])) {
+    if (alias.InexactOverlap(dst[..(int)(BlockSize)], src[..(int)(BlockSize)])) {
         throw panic("crypto/des: invalid buffer overlap");
     }
     cryptBlock(c.subkeys[..], dst, src, false);
 }
 
-internal static void Decrypt(this ref desCipher c, slice<byte> dst, slice<byte> src) {
-    if (len(src) < ΔBlockSize) {
+internal static void Decrypt⁔(/*this*/ ref desCipher c, slice<byte> dst, slice<byte> src) {
+    if (len(src) < BlockSize) {
         throw panic("crypto/des: input not full block");
     }
-    if (len(dst) < ΔBlockSize) {
+    if (len(dst) < BlockSize) {
         throw panic("crypto/des: output not full block");
     }
-    if (alias.InexactOverlap(dst[..(int)(ΔBlockSize)], src[..(int)(ΔBlockSize)])) {
+    if (alias.InexactOverlap(dst[..(int)(BlockSize)], src[..(int)(BlockSize)])) {
         throw panic("crypto/des: invalid buffer overlap");
     }
     cryptBlock(c.subkeys[..], dst, src, true);
@@ -103,16 +103,16 @@ public static (cipher.Block, error) NewTripleDESCipher(slice<byte> key) {
     return (new tripleDESCipherжBlock(c), default);
 }
 
-internal static nint BlockSize(this ref tripleDESCipher c) { return ΔBlockSize; }
+internal static nint BlockSize⁔(/*this*/ ref tripleDESCipher c) { return BlockSize; }
 
-internal static void Encrypt(this ref tripleDESCipher c, slice<byte> dst, slice<byte> src) {
-    if (len(src) < ΔBlockSize) {
+internal static void Encrypt⁔(/*this*/ ref tripleDESCipher c, slice<byte> dst, slice<byte> src) {
+    if (len(src) < BlockSize) {
         throw panic("crypto/des: input not full block");
     }
-    if (len(dst) < ΔBlockSize) {
+    if (len(dst) < BlockSize) {
         throw panic("crypto/des: output not full block");
     }
-    if (alias.InexactOverlap(dst[..(int)(ΔBlockSize)], src[..(int)(ΔBlockSize)])) {
+    if (alias.InexactOverlap(dst[..(int)(BlockSize)], src[..(int)(BlockSize)])) {
         throw panic("crypto/des: invalid buffer overlap");
     }
 
@@ -140,14 +140,14 @@ internal static void Encrypt(this ref tripleDESCipher c, slice<byte> dst, slice<
     byteorder.BEPutUint64(dst, permuteFinalBlock(preOutput));
 }
 
-internal static void Decrypt(this ref tripleDESCipher c, slice<byte> dst, slice<byte> src) {
-    if (len(src) < ΔBlockSize) {
+internal static void Decrypt⁔(/*this*/ ref tripleDESCipher c, slice<byte> dst, slice<byte> src) {
+    if (len(src) < BlockSize) {
         throw panic("crypto/des: input not full block");
     }
-    if (len(dst) < ΔBlockSize) {
+    if (len(dst) < BlockSize) {
         throw panic("crypto/des: output not full block");
     }
-    if (alias.InexactOverlap(dst[..(int)(ΔBlockSize)], src[..(int)(ΔBlockSize)])) {
+    if (alias.InexactOverlap(dst[..(int)(BlockSize)], src[..(int)(BlockSize)])) {
         throw panic("crypto/des: invalid buffer overlap");
     }
 

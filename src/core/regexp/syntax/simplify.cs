@@ -12,7 +12,7 @@ partial class syntax_package {
 // may have been duplicated or removed. For example, the simplified form
 // for /(x){1,2}/ is /(x)(x)?/ but both parentheses capture as $1.
 // The returned regexp may share structure with or be the original.
-public static ж<Regexp> Simplify(this ж<Regexp> Ꮡre) {
+internal static ж<Regexp> Simplify⁔(/*this*/ ж<Regexp> Ꮡre) {
     ref var re = ref Ꮡre.DerefOrNull();
 
     if (Ꮡre == nil) {
@@ -27,12 +27,12 @@ public static ж<Regexp> Simplify(this ж<Regexp> Ꮡre) {
             if (nre == Ꮡre && nsub != sub) {
                 // Start a copy.
                 nre = @new<Regexp>();
-                nre.Value = re.ΔClone();
+                nre.Value.AssignFrom(re);
                 nre.Rune = default;
-                nre.Sub = builtin.appendꓸꓸꓸ(nre.Sub0[..0], re.Sub.slice(0, i));
+                nre.Sub = appendꓸꓸꓸ(nre.Sub0[..0], re.Sub.slice(0, i));
             }
             if (nre != Ꮡre) {
-                nre.Sub = builtin.append(nre.Sub, nsub);
+                nre.Sub = append(nre.Sub, nsub);
             }
         }
         return nre;
@@ -67,9 +67,10 @@ public static ж<Regexp> Simplify(this ж<Regexp> Ꮡre) {
             var nre = Ꮡ(new Regexp(Op: OpConcat));
             nre.Sub = nre.Sub0[..0];
             for (nint i = 0; i < re.Min - 1; i++) {
-                nre.Sub = builtin.append(nre.Sub, sub);
+                nre.Sub = append(nre.Sub, sub);
             }
-            nre.Sub = builtin.append(nre.Sub, simplify1(OpPlus, re.Flags, sub, nil));
+            var evalᴛ1 = simplify1(OpPlus, re.Flags, sub, nil);
+            nre.Sub = append(nre.Sub, evalᴛ1);
             return nre;
         }
 
@@ -90,7 +91,7 @@ public static ж<Regexp> Simplify(this ж<Regexp> Ꮡre) {
             prefix = Ꮡ(new Regexp(Op: OpConcat));
             prefix.Sub = prefix.Sub0[..0];
             for (nint i = 0; i < re.Min; i++) {
-                prefix.Sub = builtin.append(prefix.Sub, sub);
+                prefix.Sub = append(prefix.Sub, sub);
             }
         }
 
@@ -99,13 +100,13 @@ public static ж<Regexp> Simplify(this ж<Regexp> Ꮡre) {
             var suffix = simplify1(OpQuest, re.Flags, sub, nil);
             for (nint i = re.Min + 1; i < re.Max; i++) {
                 var nre2 = Ꮡ(new Regexp(Op: OpConcat));
-                nre2.Sub = builtin.append(nre2.Sub0[..0], sub, suffix);
+                nre2.Sub = append(nre2.Sub0[..0], sub, suffix);
                 suffix = simplify1(OpQuest, re.Flags, nre2, nil);
             }
             if (prefix == nil) {
                 return suffix;
             }
-            prefix.Sub = builtin.append(prefix.Sub, suffix);
+            prefix.Sub = append(prefix.Sub, suffix);
         }
         if (prefix != nil) {
             return prefix;
@@ -152,7 +153,7 @@ internal static ж<Regexp> simplify1(Op op, Flags flags, ж<Regexp> Ꮡsub, ж<R
     }
 
     Ꮡre = Ꮡ(new Regexp(Op: op, Flags: flags)); re = ref Ꮡre.DerefOrNull();
-    re.Sub = builtin.append(re.Sub0[..0], Ꮡsub);
+    re.Sub = append(re.Sub0[..0], Ꮡsub);
     return Ꮡre;
 }
 

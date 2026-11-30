@@ -24,19 +24,19 @@ partial struct Writer {
 }
 
 // InitWriter initializes a stringtab.Writer.
-public static void InitWriter(this ref Writer stw) {
+internal static void InitWriter⁔(/*this*/ ref Writer stw) {
     stw.stab = new map<@string, uint32>();
     stw.tmp = new slice<byte>(64);
 }
 
 // Nentries returns the number of strings interned so far.
-public static uint32 Nentries(this ref Writer stw) {
+internal static uint32 Nentries⁔(/*this*/ ref Writer stw) {
     return (uint32)len(stw.strs);
 }
 
 // Lookup looks up string 's' in the writer's table, adding
 // a new entry if need be, and returning an index into the table.
-public static uint32 Lookup(this ref Writer stw, @string s) {
+internal static uint32 Lookup⁔(/*this*/ ref Writer stw, @string s) {
     var (idxΔ1, ok) = stw.stab[s, ꟷ]; if (ok) {
         return idxΔ1;
     }
@@ -51,7 +51,7 @@ public static uint32 Lookup(this ref Writer stw, @string s) {
 
 // Size computes the memory in bytes needed for the serialized
 // version of a stringtab.Writer.
-public static uint32 Size(this ref Writer stw) {
+internal static uint32 Size⁔(/*this*/ ref Writer stw) {
     var rval = (uint32)0;
     stw.tmp = stw.tmp[..0];
     stw.tmp = uleb128.AppendUleb128(stw.tmp, (nuint)len(stw.strs));
@@ -67,12 +67,13 @@ public static uint32 Size(this ref Writer stw) {
 
 // Write writes the string table in serialized form to the specified
 // io.Writer.
-public static error Write(this ж<Writer> Ꮡstw, io.Writer w) {
+internal static error Write⁔(/*this*/ ж<Writer> Ꮡstw, io.Writer w) {
     ref var stw = ref Ꮡstw.DerefOrNull();
 
-    error wr128(nuint v) {
+    [GoFunc("(*Writer).Write.func1")] error wr128(nuint v) {
         Ꮡstw.Value.tmp = Ꮡstw.Value.tmp[..0];
-        Ꮡstw.Value.tmp = uleb128.AppendUleb128(Ꮡstw.Value.tmp, v);
+        var evalᴛ1 = uleb128.AppendUleb128(Ꮡstw.Value.tmp, v);
+        Ꮡstw.Value.tmp = evalᴛ1;
         var (nw, err) = w.Write(Ꮡstw.Value.tmp); if (err != nil) {
             return fmt.Errorf("writing string table: %v"u8, err);
         } else if (nw != len(Ꮡstw.Value.tmp)) {
@@ -106,7 +107,7 @@ public static error Write(this ж<Writer> Ꮡstw, io.Writer w) {
 // allowed, only lookups of existing strings (if a lookup triggers
 // addition, a panic will result). Useful as a mechanism for
 // "finalizing" a string table prior to writing it out.
-public static void Freeze(this ref Writer stw) {
+internal static void Freeze⁔(/*this*/ ref Writer stw) {
     stw.frozen = true;
 }
 
@@ -127,22 +128,23 @@ public static ж<Reader> NewReader(ж<slicereader.Reader> r) {
 }
 
 // Read reads/decodes a string table using the reader provided.
-public static void Read(this ref Reader str) {
+internal static void Read⁔(/*this*/ ref Reader str) {
     nint numEntries = (nint)str.r.ReadULEB128();
     str.strs = new slice<@string>(0, numEntries);
     for (nint idx = 0; idx < numEntries; idx++) {
         var slen = str.r.ReadULEB128();
-        str.strs = append(str.strs, str.r.ReadString((int64)slen));
+        var evalᴛ1 = str.r.ReadString((int64)slen);
+        str.strs = append(str.strs, evalᴛ1);
     }
 }
 
 // Entries returns the number of decoded entries in a string table.
-public static nint Entries(this ref Reader str) {
+internal static nint Entries⁔(/*this*/ ref Reader str) {
     return len(str.strs);
 }
 
 // Get returns string 'idx' within the string table.
-public static @string Get(this ref Reader str, uint32 idx) {
+internal static @string Get⁔(/*this*/ ref Reader str, uint32 idx) {
     return str.strs[idx];
 }
 

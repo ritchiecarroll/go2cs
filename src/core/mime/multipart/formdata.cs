@@ -30,7 +30,7 @@ public static error ErrMessageTooLarge = errors.New("multipart: message too larg
 // disk in temporary files.
 // It returns [ErrMessageTooLarge] if all non-file parts can't be stored in
 // memory.
-public static (ж<Form>, error) ReadForm(this ж<Reader> Ꮡr, int64 maxMemory) {
+internal static (ж<Form>, error) ReadForm⁔(/*this*/ ж<Reader> Ꮡr, int64 maxMemory) {
     return Ꮡr.readForm(maxMemory);
 }
 
@@ -46,7 +46,7 @@ internal partial struct readForm_writerOnly /*dyn*/ {
     /*embed*/ public io_package.Writer Writer;
 }
 
-internal static (ж<Form>, error err) readForm(this ж<Reader> Ꮡr, int64 maxMemory) {
+internal static (ж<Form>, error err) readForm⁔(/*this*/ ж<Reader> Ꮡr, int64 maxMemory) {
     ж<Form> _ᴛ1 = default;
     error err = default;
     GoFrame ᒐ = default;
@@ -72,7 +72,7 @@ internal static (ж<Form>, error err) readForm(this ж<Reader> Ꮡr, int64 maxMe
         var maxHeaders = maxMIMEHeaders();
 
         var formʗ1 = form;
-        defer(() => {
+        defer([GoFunc("(*Reader).readForm.func1")] () => {
             if (Ꮡfile.ValueSlot != nil) {
                 var cerr = Ꮡfile.ValueSlot.Close(); if (err == nil) {
                     err = cerr;
@@ -161,7 +161,8 @@ internal static (ж<Form>, error err) readForm(this ж<Reader> Ꮡr, int64 maxMe
                 if (maxMemoryBytes < 0) {
                     (_ᴛ1, err) = (default, ErrMessageTooLarge); goto ᒐdone;
                 }
-                form.Value.Value[name] = append((~form).Value[name], Ꮡb.String());
+                var evalᴛ1 = Ꮡb.String();
+                form.Value.Value[name] = append((~form).Value[name], evalᴛ1);
                 continue;
             }
 
@@ -253,7 +254,7 @@ partial struct Form {
 }
 
 // RemoveAll removes any temporary files associated with a [Form].
-public static error RemoveAll(this ref Form f) {
+internal static error RemoveAll⁔(/*this*/ ref Form f) {
     error err = default;
     foreach (var (_, fhs) in f.File) {
         foreach (var (_, fh) in range(fhs)) {
@@ -280,7 +281,7 @@ partial struct FileHeader {
 }
 
 // Open opens and returns the [FileHeader]'s associated File.
-public static (File, error) Open(this ref FileHeader fh) {
+internal static (File, error) Open⁔(/*this*/ ref FileHeader fh) {
     var b = fh.content; if (b != nil) {
         var r = io.NewSectionReader(new bytes_ReaderжReaderAt(bytes.NewReader(b)), 0, (int64)len(b));
         return (new sectionReadCloser(r, default), default);
@@ -315,7 +316,7 @@ partial struct sectionReadCloser {
     /*embed*/ public io_package.Closer Closer;
 }
 
-internal static error Close(this sectionReadCloser rc) {
+internal static error Close⁔(/*this*/ sectionReadCloser rc) {
     if (rc.Closer != nil) {
         return rc.Closer.Close();
     }

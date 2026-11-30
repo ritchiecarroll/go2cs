@@ -267,7 +267,7 @@ namespace go.testing;
 
 using synctest = @internal.synctest_package;
 using testing = testing_package;
-/* blank import: unsafe_package (side effects only; no using emitted — a `using _` alias hijacks C# discards) */ // for linkname
+/* import _ "unsafe" (nothing to initialize) */ // for linkname
 using @internal;
 
 partial class synctest_package {
@@ -288,7 +288,7 @@ partial class synctest_package {
 //   - T.Run, T.Parallel, and T.Deadline must not be called.
 public static void Test(ж<testing.T> t, Action<ж<testing.T>> f) {
     bool ok = default;
-    synctest.Run(() => {
+    synctest.Run([GoFunc("Test.func1")] () => {
         ok = testingSynctestTest(t, f);
     });
     if (!ok) {

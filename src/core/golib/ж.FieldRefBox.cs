@@ -36,9 +36,22 @@ namespace go;
 internal interface INativeRooted
 {
     bool IsNativeRooted { get; }
-
+    bool IsGenuinelyNativeRoot => false; // true for a NativeBox over C memory alone (NativeBox's own remarks)
     /// <summary>The native base address when this box IS a native root (a <see cref="NativeBox{T}"/>), else 0.</summary>
     nuint NativeRootAddress => 0;
+
+    /// <summary>
+    /// What a native root was DERIVED from (the source it retains), when its own address is an address and not an
+    /// order token; else null. Read by <see cref="NativeDerivation.Token"/> only.
+    /// </summary>
+    object? NativeDerivedFrom => null;
+
+    /// <summary>
+    /// What a box derived from this one retains IN ITS PLACE, else null (<see cref="NativeDerivation.Kept"/>): the
+    /// source of a native root that holds its source and nothing else. A pointer advanced step by step then stays one
+    /// hop from what it was first derived from.
+    /// </summary>
+    object? NativeRetainedInItsPlace => null;
 
     /// <summary>
     /// A field reference's address at its GO offset when it sits ONE field hop off a native root, else 0
@@ -64,6 +77,22 @@ internal interface IInteriorPointer
 internal interface IExactOrderToken
 {
     bool OrderTokenIsExact { get; }
+
+    /// <summary>
+    /// Whether this field view's identity is MANAGED-EXACT: every hop down to its root is a field view whose Go offset is
+    /// resolved, and the root is a <see cref="IPlainHeapRoot"/>. Two such views are one Go pointer exactly when they share
+    /// the root and the Go offset, which their order tokens and roots answer without walking either chain.
+    /// </summary>
+    bool IsManagedExact { get; }
+}
+
+/// <summary>
+/// A root a field view's MANAGED-EXACT identity rests on: a non-nil heap box that does not name the zerobase, so its
+/// equality is reference identity alone (<see cref="StandardBox{T}"/> and its subclasses).
+/// </summary>
+internal interface IPlainHeapRoot
+{
+    bool IsPlainHeapRoot { get; }
 }
 
 /// <summary>
@@ -75,9 +104,14 @@ internal interface IExactOrderToken
 internal interface IFirstFieldView
 {
     object? FirstFieldParent { get; }
+
+    // The accessor token the view was minted for, read without its element type: the view cache keeps a box's first view
+    // in the slot itself (ж.Views.cs) and matches it on this. On this interface, which only FieldRefBox implements,
+    // rather than a new one: a further interface on every view lengthened what Native AOT's casts walk.
+    Delegate ViewToken { get; }
 }
 
-public sealed class FieldRefBox<T> : ж<T>, INativeRooted, IInteriorPointer, IExactOrderToken, IFirstFieldView, IReinterpretView, IPackageLevelStorage
+[EditorBrowsable(EditorBrowsableState.Never)] public sealed class FieldRefBox<T> : ж<T>, INativeRooted, IInteriorPointer, IExactOrderToken, IFirstFieldView, IReinterpretView, IPackageLevelStorage
 {
     private readonly object m_source;
     private readonly FieldRefFunc<T> m_accessor;
@@ -86,7 +120,13 @@ public sealed class FieldRefBox<T> : ж<T>, INativeRooted, IInteriorPointer, IEx
     // The field-view cache's slot on a VIEW (ж.Views.cs): a chain's inner hop
     // (`Ꮡc.of(Conn.Ꮡin).of(halfConn.ᏑMutex)`) caches here at the slot's cost rather than the weak
     // table's — 8 B per distinct (box, field) pair, since a view exists only because an of() happened.
-    internal ViewEntry? m_views;
+    // The field views cached on this view (ж.Views.cs): null, one FieldRefBox of any element type, or a ViewEntry list.
+    internal object? m_views;
+
+    // The accessor token this view was minted for: what a cached view is matched on (ж.Views.cs).
+    internal Delegate ViewToken => m_token;
+
+    Delegate IFirstFieldView.ViewToken => m_token;
 
     // Create a new reference to a field in a heap allocated struct. fieldIdentity carries the
     // original accessor delegate when fieldRefFunc is a per-call closure wrapper (see the typed
@@ -164,7 +204,7 @@ public sealed class FieldRefBox<T> : ж<T>, INativeRooted, IInteriorPointer, IEx
     /// </para>
     /// </remarks>
     internal unsafe nuint NativeSlotAddress =>
-        !TargetsSharedZeroSizeSlot && m_source is INativeRooted { IsNativeRooted: true } ? (nuint)Unsafe.AsPointer(ref ValueSlot) : 0;
+        !TargetsSharedZeroSizeSlot && IsNativeRootedView ? (nuint)Unsafe.AsPointer(ref ValueSlot) : 0;
 
     /// <inheritdoc/>
     internal override nuint NativeIdentity => NativeSlotAddress;
@@ -194,6 +234,23 @@ public sealed class FieldRefBox<T> : ж<T>, INativeRooted, IInteriorPointer, IEx
 
         if (ReferenceEquals(this, other))
             return true;
+
+        // Two MANAGED-EXACT views (IsManagedExact) are one Go pointer exactly when they share a root and a Go offset. Their
+        // order tokens are the root's id over the Go offset, cached per view, so unequal tokens answer at once; equal tokens
+        // are confirmed by the root itself, since the id space is finite. Every arm below answers the same for such a pair:
+        // neither is native (the native arm sees two zeros), a root's equality is its identity (so different roots are
+        // different sources all the way down), and one root at one Go offset is what the token, name, reinterpret and
+        // SameGoAddress arms each conclude. Against any other kind such a view is unequal, as the native arm and the kind
+        // test below answer. The arms below are the rule; this is their answer without the walk, which TypeScript's checker
+        // measured at hundreds of nanoseconds per compare (a *Type is a field promoted through five embedded structs, C51).
+        if (IsManagedExact)
+        {
+            if (other is not FieldRefBox<T> view)
+                return false;
+
+            if (view.IsManagedExact)
+                return PointerOrderToken == view.PointerOrderToken && ReferenceEquals(ReferentObject, view.ReferentObject);
+        }
 
         // A native-rooted field reference IS its address (see NativeSlotAddress): compare by it, against
         // every kind that can name the same machine address (a NativeBox, another native field reference,
@@ -247,7 +304,7 @@ public sealed class FieldRefBox<T> : ж<T>, INativeRooted, IInteriorPointer, IEx
         NativeSlotAddress is var address and not 0 ? address.GetHashCode() : SourceIdentityHash(m_source);
 
     /// <inheritdoc/>
-    bool INativeRooted.IsNativeRooted => m_source is INativeRooted { IsNativeRooted: true };
+    bool INativeRooted.IsNativeRooted => IsNativeRootedView;
 
     // A field of a package-level variable is package-level storage too (Go: outside every heap span).
     bool IPackageLevelStorage.IsPackageLevel => m_source is IPackageLevelStorage { IsPackageLevel: true };
@@ -281,22 +338,51 @@ public sealed class FieldRefBox<T> : ж<T>, INativeRooted, IInteriorPointer, IEx
     // The box ж.of hands out for a field of a struct in NATIVE memory, null for any other root: the native window
     // above for an array field whose Go length is known, else a NativeBox at the field's Go address. So every hop
     // of a native chain is itself native and addresses Go's layout, never the CLR slot.
-    internal ж<T>? NativeFieldBox() =>
-        ((INativeRooted)this).NativeGoFieldAddress is var address and not 0
-            ? NativeArrayWindow() ?? new NativeBox<T>(address)
-            : null;
+    internal ж<T>? NativeFieldBox() => NativeFieldAt(m_source, m_token);
 
-    private ж<T>? NativeArrayWindow()
+    // A view whose source is NATIVE is one ж.of kept because its field had no known Go offset: its CLR slot is not where
+    // the field's bytes are. The `**C.T` door (GoCgoArgs.LoadPointer, StorePointer; cgo 3.2 part 1c) refuses it with
+    // this, 1a's RequireGoFieldOffset text.
+    internal PanicException NoKnownGoOffset() =>
+        go.golib.RuntimeErrorPanic.NativeStructLayoutMismatch(PointeeTypeOf(m_source) ?? typeof(T), $"field {FieldNameOf(m_token)} has no known Go offset");
+
+    /// <summary>
+    /// The field <paramref name="token"/> names, of the struct a NATIVE root <paramref name="source"/> addresses: a native
+    /// box at the field's GO offset, or for an array field whose Go length is known, the native window over it. Null when
+    /// <paramref name="source"/> is not a native root or the field's Go layout cannot be known, so the caller keeps its
+    /// own route and nothing is viewed at a guess.
+    /// </summary>
+    /// <remarks>
+    /// The one door two callers share (Change A, d17cd3c66e): a field view's own <see cref="NativeFieldBox"/>, with its source
+    /// and token, and <c>ж&lt;T&gt;.of</c> on a <see cref="NativeBox{T}"/> root, with the root and the ORIGINAL accessor,
+    /// before the view cache is consulted at all (ж.Views.cs). <paramref name="token"/> must be the accessor the field's
+    /// name is read off (FieldNameOf), never a per-call wrapper. The derived box retains
+    /// <see cref="NativeDerivation.Kept"/> of the root, as every native hop does.
+    /// </remarks>
+    internal static ж<T>? NativeFieldAt(object source, Delegate token)
     {
-        if (NativeArrayField.Element is not { } element || ((INativeRooted)this).NativeGoFieldAddress is not (var address and not 0))
+        if (source is not INativeRooted { NativeRootAddress: var root and not 0 } || GoFieldOffsetOf(source, token) is not (var offset and >= 0))
             return null;
 
-        nint length = GoArrayLengthOf(m_source, m_token);
+        nuint address = root + (nuint)offset;
+
+        return NativeArrayWindowAt(source, token, address) ?? new NativeBox<T>(address, retainedSource: NativeDerivation.Kept(source));
+    }
+
+    private ж<T>? NativeArrayWindow() =>
+        ((INativeRooted)this).NativeGoFieldAddress is var address and not 0 ? NativeArrayWindowAt(m_source, m_token, address) : null;
+
+    private static ж<T>? NativeArrayWindowAt(object source, Delegate token, nuint address)
+    {
+        if (NativeArrayField.Element is not { } element)
+            return null;
+
+        nint length = GoArrayLengthOf(source, token);
 
         // The window is X's registered door (NativeArrayOpeners), compiled only for an [N]X field some compilation
         // declares, never a generic method closed by reflection (Native AOT has no code for one over a value type).
         // T is array<X>, so the window IS a ж<T>.
-        return length >= 0 ? (ж<T>)NativeArrayOpeners.OpenArray(element, address, length) : null;
+        return length >= 0 ? (ж<T>)NativeArrayOpeners.OpenArray(element, address, length, NativeDerivation.Kept(source)) : null;
     }
 
     // X for an array field type T = array<X>, else null: a pure type query, decided once per T.
@@ -335,7 +421,7 @@ public sealed class FieldRefBox<T> : ж<T>, INativeRooted, IInteriorPointer, IEx
     {
         Type sourceType = source.GetType();
 
-        if (s_goOffsetsByAccessor.TryGetValue(fieldId, out GoOffset? cached) && ReferenceEquals(cached.SourceType, sourceType))
+        if (GoBoxTables.GoOffsetsByAccessor.TryGetValue(fieldId, out GoBoxTables.FieldGoOffset? cached) && ReferenceEquals(cached.SourceType, sourceType))
             return cached.Value;
 
         nint offset = IsReinterpretAccessor(fieldId) ? 0 :
@@ -343,14 +429,10 @@ public sealed class FieldRefBox<T> : ж<T>, INativeRooted, IInteriorPointer, IEx
                 ? s_goFieldDisplacements.GetOrAdd((structType, fieldName), static key => ResolveGoFieldOffset(key.Item1, key.Item2))
                 : -1;
 
-        s_goOffsetsByAccessor.AddOrUpdate(fieldId, new GoOffset(sourceType, offset));
+        GoBoxTables.GoOffsetsByAccessor.AddOrUpdate(fieldId, new GoBoxTables.FieldGoOffset(sourceType, offset));
 
         return offset;
     }
-
-    private sealed record GoOffset(Type SourceType, nint Value);
-
-    private static readonly ConditionalWeakTable<Delegate, GoOffset> s_goOffsetsByAccessor = new();
 
     /// <inheritdoc/>
     // A field reference's storage is its container's, recursively: `Ꮡo.of(Ꮡin).of(Ꮡv)` hangs off
@@ -426,12 +508,54 @@ public sealed class FieldRefBox<T> : ж<T>, INativeRooted, IInteriorPointer, IEx
     // source's token exact in turn (a root box's base is; an element view's index times the Go stride is).
     bool IExactOrderToken.OrderTokenIsExact => OrderTokenIsExact;
 
+    bool IExactOrderToken.IsManagedExact => IsManagedExact;
+
     // The source this view is the first field of: the field's Go offset in its source is 0. An offset the Go
     // layout cannot resolve (-1) is not 0, so an unknown layout never claims a parent.
     object? IFirstFieldView.FirstFieldParent => GoFieldOffsetOf(m_source, m_token) == 0 ? m_source : null;
 
-    private bool OrderTokenIsExact =>
-        GoFieldOffsetOf(m_source, m_token) >= 0 && (m_source is not IExactOrderToken source || source.OrderTokenIsExact);
+    private bool OrderTokenIsExact => (IdentityFacts & FactExact) != 0;
+
+    private bool IsNativeRootedView => (IdentityFacts & FactNativeRooted) != 0;
+
+    private bool IsManagedExact => (IdentityFacts & FactManagedExact) != 0;
+
+    // The identity facts, computed on first use and kept in m_identityFacts (ж.cs). Each is a pure function of this view's
+    // source and field, both immutable, and of its source's own facts, so a chain computes each hop once rather than
+    // re-walking every hop below it on every compare. A racing first read computes the same byte twice, harmlessly.
+    private const byte FactsKnown = 1, FactNativeRooted = 2, FactExact = 4, FactManagedExact = 8;
+
+    private byte IdentityFacts => m_identityFacts != 0 ? m_identityFacts : m_identityFacts = ComputeIdentityFacts();
+
+    private byte ComputeIdentityFacts()
+    {
+        byte facts = FactsKnown;
+
+        // Native memory, recursively through an of() chain (INativeRooted).
+        bool nativeRooted = m_source is INativeRooted { IsNativeRooted: true };
+
+        // Base plus Go offsets all the way down: this field's offset resolved, and its source's token exact in turn (a root
+        // box's base is; an element view's index times the Go stride is).
+        bool exact = GoFieldOffsetOf(m_source, m_token) >= 0 && (m_source is not IExactOrderToken source || source.OrderTokenIsExact);
+
+        if (nativeRooted)
+            facts |= FactNativeRooted;
+
+        if (exact)
+            facts |= FactExact;
+
+        if (!nativeRooted && exact && m_source switch
+            {
+                IExactOrderToken view => view.IsManagedExact,
+                IPlainHeapRoot root => root.IsPlainHeapRoot,
+                _ => false
+            })
+        {
+            facts |= FactManagedExact;
+        }
+
+        return facts;
+    }
 
     // ---- identity helpers (unchanged bodies, relocated with their sole consumer) ----
 
@@ -457,18 +581,14 @@ public sealed class FieldRefBox<T> : ж<T>, INativeRooted, IInteriorPointer, IEx
     {
         Type sourceType = source.GetType();
 
-        if (s_displacementsByAccessor.TryGetValue(fieldId, out Displacement? cached) && ReferenceEquals(cached.SourceType, sourceType))
+        if (GoBoxTables.DisplacementsByAccessor.TryGetValue(fieldId, out GoBoxTables.FieldDisplacement? cached) && ReferenceEquals(cached.SourceType, sourceType))
             return cached.Value;
 
         nuint displacement = ResolveGoFieldDisplacement(source, fieldId);
-        s_displacementsByAccessor.AddOrUpdate(fieldId, new Displacement(sourceType, displacement));
+        GoBoxTables.DisplacementsByAccessor.AddOrUpdate(fieldId, new GoBoxTables.FieldDisplacement(sourceType, displacement));
 
         return displacement;
     }
-
-    private sealed record Displacement(Type SourceType, nuint Value);
-
-    private static readonly ConditionalWeakTable<Delegate, Displacement> s_displacementsByAccessor = new();
 
     private static nuint ResolveGoFieldDisplacement(object source, Delegate fieldId)
     {

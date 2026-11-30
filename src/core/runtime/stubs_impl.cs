@@ -145,9 +145,10 @@ partial class runtime_package
 
     // ---- getg: the calling goroutine's g and its m, minted once per thread ----
 
-    // A goroutine runs start-to-finish on one thread (golib's executor), so a thread-static is the
-    // exact cache for its life: the same fact golib's own Goroutine.Current (`t_current`) rests on. A
-    // pooled coro thread runs one goroutine after another, so the cache is dropped between them.
+    // A goroutine bound to a thread runs start-to-finish on it (golib's executor), so a thread-static is
+    // the exact cache for its life: the same fact golib's own Goroutine.Current (`t_current`) rests on. A
+    // pooled coro thread runs one goroutine after another, so the cache is dropped between them. A
+    // multiplexed goroutine (M:N) is not one thread's, so the cache moves with it (s_getgMounted, below).
     [ThreadStatic]
     private static ж<g>? t_getg;
 
@@ -162,6 +163,24 @@ partial class runtime_package
     private static readonly bool s_getgReset = GoroutineThreadState.Register(static () => t_getg = null);
     private static readonly bool s_getgOwnerReset = GoroutineThreadState.Register(static () => t_getgOwner = null);
 
+    // M:N (row 11, N10): a MULTIPLEXED goroutine is not one thread's for its life, so the cache and its owner move with it
+    // from carrier to carrier, and a goroutine resumed on another carrier reads its own g, not that carrier's.
+    private sealed class GetgMountedState
+    {
+        internal ж<g>? g;
+        internal Goroutine? owner;
+    }
+
+    private static readonly bool s_getgMounted = GoroutineThreadState.RegisterMounted(static (ref object? saved) =>
+    {
+        if (saved is null && t_getg is null && t_getgOwner is null)
+            return;
+
+        GetgMountedState held = (GetgMountedState)(saved ??= new GetgMountedState());
+        (held.g, t_getg) = (t_getg, held.g);
+        (held.owner, t_getgOwner) = (t_getgOwner, held.owner);
+    });
+
     // Go's goexit0: a goroutine that exits still locked to its thread (LockOSThread, or the runtime's own
     // lockOSThread, without the matching unlock) takes the thread with it -- "If the calling goroutine exits
     // without unlocking the thread, the thread will be terminated." golib reuses a finished goroutine's
@@ -170,6 +189,8 @@ partial class runtime_package
     private static readonly bool s_lockedExitRetires = GoroutineThreadState.RegisterRetire(static () =>
         t_getg is { } gp && gp.Value.m is { IsNilPointer: false } mp && (mp.Value.lockedExt != 0 || mp.Value.lockedInt != 0));
 
+    private static readonly bool s_mnReuseG = Environment.GetEnvironmentVariable("GO2CS_MN_NOGETGFIX") != "1";
+
     internal static partial ж<g> getg()
     {
         ж<g>? gp = t_getg;
@@ -177,7 +198,10 @@ partial class runtime_package
 
         if (gp is null || !ReferenceEquals(t_getgOwner, current))
         {
-            gp = mintGoroutineDescriptor();
+            // M:N: a multiplexed goroutine resumes on whichever carrier is free, and it is still the
+            // goroutine it was: its g is the one it minted on its first step, not a fresh one.
+            // GO2CS_MN_NOGETGFIX=1 takes this out, to show what it prevents.
+            gp = s_mnReuseG && current is { IsMultiplexed: true, RuntimeDescriptor: ж<g> existing } ? existing : mintGoroutineDescriptor();
             t_getg = gp;
             t_getgOwner = current;
         }

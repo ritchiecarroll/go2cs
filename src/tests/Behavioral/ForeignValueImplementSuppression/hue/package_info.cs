@@ -14,6 +14,9 @@
 
 using go;
 using static go.ForeignValueImplementSuppression.hue_package;
+using System.ComponentModel;
+using System.Diagnostics;
+using System.Runtime.CompilerServices;
 
 // For encountered type alias declarations, e.g., `type Table = map[string]int`,
 // go2cs code converter will generate a `global using` statement for the alias in
@@ -27,7 +30,6 @@ using static go.ForeignValueImplementSuppression.hue_package;
 // when referenced.
 
 // <ExportedTypeAliases>
-[assembly: GoTypeAlias("Shade", "ΔShade")]
 // </ExportedTypeAliases>
 
 // As types are cast to interfaces in Go source code, the go2cs code converter
@@ -39,9 +41,9 @@ using static go.ForeignValueImplementSuppression.hue_package;
 // <InterfaceImplementations>
 [assembly: GoImplement<Gray, Tint>(Pointer = true)]
 [assembly: GoImplement<Gray, Tint>]
+[assembly: GoImplement<Shade, Tint>(Pointer = true)]
+[assembly: GoImplement<Shade, Tint>]
 [assembly: GoImplement<Tinter, Tint>]
-[assembly: GoImplement<ΔShade, Tint>(Pointer = true)]
-[assembly: GoImplement<ΔShade, Tint>]
 // </InterfaceImplementations>
 
 // <ImplicitConversions>
@@ -60,6 +62,8 @@ using static go.ForeignValueImplementSuppression.hue_package;
 
 namespace go.ForeignValueImplementSuppression;
 
+using static go.ForeignValueImplementSuppression.hue_package;
+
 [GoPackage("hue")]
 public static partial class hue_package
 {
@@ -72,7 +76,7 @@ public static partial class hue_package
     // <TypeAccessibility>
     public partial interface Tint {}
     public partial struct Gray {}
-    public partial struct ΔShade {}
+    public partial struct Shade {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import
@@ -84,3 +88,31 @@ public static partial class hue_package
     // <ImportInitializers>
     // </ImportInitializers>
 }
+
+// A Go method is an extension method on its receiver type. The methods of one type are
+// in a class of their own beside the package class, so that a method and a package-level
+// type, constant or variable can share a name as they do in Go. Each class is declared
+// below with the type it holds the methods of; its blocks are in the converted sources,
+// in Go's declaration order.
+
+// <MethodHolders>
+[GoMethodHost(typeof(hue_package.Gray)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class hueᴛGray;
+[GoMethodHost(typeof(hue_package.Shade)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class hueᴛShade;
+[GoMethodHost(typeof(hue_package.Tinter)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class hueᴛTinter;
+// </MethodHolders>
+
+// A Go method's body sits in its package class beside its type, named with a trailing U+2054 (`String⁔`),
+// which no Go identifier can spell. The Go-named extension method its holder declares is a one-line
+// forwarder to that body: every call, interface and method set reads the forwarder, and the runtime names
+// the body's frame as the Go method.
+// <MethodForwarders>
+partial class hueᴛGray {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static (uint32, uint32) Shade(this Gray g) => hue_package.Shade⁔(g);
+}
+partial class hueᴛShade {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static (uint32, uint32) Shade(this Shade s) => hue_package.Shade⁔(s);
+}
+partial class hueᴛTinter {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static (uint32, uint32) Shade(this Tinter f) => hue_package.Shade⁔(f);
+}
+// </MethodForwarders>

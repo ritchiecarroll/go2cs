@@ -13,7 +13,7 @@ internal static partial void add(ref nint p, nint d) { p += d; }
 internal static void bump(this ж<buf> Ꮡb) {
     ref var b = ref Ꮡb.DerefOrNull();
 
-    add(ref nonnil(ref b).n, 1);
+    add(ref builtin.nonnil(ref b).n, 1);
 }
 
 internal static nint get(this ref buf b) { return b.n; }
@@ -27,7 +27,7 @@ internal static ref tracer tr => ref ((StaticBox<tracer>)Ꮡtr).ValueSlot;
 
 internal static partial void keep(ж<tracer> t) { _ = t; }
 
-internal static void Main() {
+internal static void main() {
     keep(Ꮡtr);
     tr.tabs = new slice<buf>(2);
 

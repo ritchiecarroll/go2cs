@@ -4,6 +4,25 @@
 // SPDX-License-Identifier: BSD-3-Clause
 // Use of this source code is governed by a BSD-style license
 // that can be found in the LICENSE file.
+//
+// Parts of this file are inspired by Go, whose notices they carry (license of record: LICENSES/BSD-3-Clause.txt):
+//
+// Copyright 2023 The Go Authors. All rights reserved.
+// Use of this source code is governed by a BSD-style
+// license that can be found in the LICENSE file.
+//
+// Copyright 2009 The Go Authors. All rights reserved.
+// Use of this source code is governed by a BSD-style
+// license that can be found in the LICENSE file.
+//
+// PROVENANCE, part by part:
+// - Pinner.Pin, Pinner.Unpin, isPinned, pinnerGetPinCounter: INSPIRED BY src/runtime/pinner.go, Go 1.26.11, funcs
+//   isPinned, pinnerGetPinCounter; methods Pinner.Pin, Pinner.Unpin. The same promise and observables over the CLR
+//   heap, with a pin table keyed by the allocation.
+// - cgoCheckPointer, checkArg, checkWords: INSPIRED BY src/runtime/cgocall.go, Go 1.26.11, funcs cgoCheckPointer,
+//   cgoCheckArg, cgoCheckUnknownPointer. The same rule, walked over the pointee's value by its Go type.
+// - the pin table, the referent helpers, the type-walk helpers and the Go* test seams: original go2cs code. The
+//   managed machinery.
 
 // go2cs HAND-OWNED companion — runtime.Pinner over the CLR heap (Q45).
 // Design and prediction on record: docs/phase4/DESIGN-runtime-pinner.md.
@@ -92,6 +111,7 @@ using System.Reflection;
 using System.Runtime.CompilerServices;
 using @unsafe = unsafe_package;
 using abi = go.@internal.abi_package;
+using static runtime_package;
 
 partial class runtime_package {
 
@@ -105,14 +125,16 @@ partial struct pinner {
     internal List<object>? pinnedReferents;
 }
 
+} partial class runtimeᴛPinner {
+
 // Pin pins a Go object, preventing it from being moved or freed by the garbage
 // collector until the [Pinner.Unpin] method has been called.
 //
 // The argument must be a pointer of any type or an [unsafe.Pointer].
 // It's safe to call Pin on non-Go pointers, in which case Pin will do nothing.
-[GoRecv] public static void Pin(this ref Pinner Δp, any pointer)
+[GoRecv] public static void Pin(this ref Pinner p, any pointer)
 {
-    if (Δp.pinner == nil)
+    if (p.pinner == nil)
     {
         // Go's per-P pinnerCache is not reproduced (there is no P); a fresh pinner per Pinner is
         // the cost the design states. The leak finalizer is set ONCE per pinner, exactly as Go
@@ -121,7 +143,7 @@ partial struct pinner {
         // so the delegate captures nothing that could keep the box alive.
         ж<pinner> box = @new<pinner>();
         box.Value.pinnedReferents = new List<object>();
-        Δp.pinner = box;
+        p.pinner = box;
         SetFinalizer(box, (Action<ж<pinner>>)pinnerFinalizer);
     }
 
@@ -133,22 +155,24 @@ partial struct pinner {
         return;
 
     PinTable.Pin(referent);
-    Δp.pinner.Value.pinnedReferents!.Add(referent);
+    p.pinner.Value.pinnedReferents!.Add(referent);
 }
 
 // Unpin unpins all pinned objects of the [Pinner].
-[GoRecv] public static void Unpin(this ref Pinner Δp)
+[GoRecv] public static void Unpin(this ref Pinner p)
 {
     // Go's unpin: `if p == nil || p.refs == nil { return }` — a Pinner that never pinned, or
     // one already unpinned, is a no-op (TestPinnerEmptyUnpin). The pinner box is kept, as Go
     // keeps the backing store when application code reuses a Pinner.
-    if (Δp.pinner == nil)
+    if (p.pinner == nil)
         return;
 
-    unpinManaged(Δp.pinner);
+    unpinManaged(p.pinner);
 }
 
-private static void unpinManaged(ж<pinner> box)
+} partial class runtime_package {
+
+internal static void unpinManaged(ж<pinner> box)
 {
     List<object>? refs = box.Value.pinnedReferents;
 
@@ -164,7 +188,7 @@ private static void unpinManaged(ж<pinner> box)
 // The finalizer Go sets on every pinner: a pinner that dies with pins outstanding is a leak, and
 // the (test-swappable) pinnerLeakPanic variable is what reports it. The unpin first is Go's own
 // line — "only required to make the test idempotent".
-private static void pinnerFinalizer(ж<pinner> i)
+internal static void pinnerFinalizer(ж<pinner> i)
 {
     if (i.Value.pinnedReferents is { Count: > 0 })
     {
@@ -175,7 +199,7 @@ private static void pinnerFinalizer(ж<pinner> i)
 
 // pinnerGetPtr, over managed values: the object a Pin argument names, or null when the argument
 // is a nil pointer or not a Go pointer at all. Panics exactly where Go's pinnerGetPtr does.
-private static object? pinnerReferentOf(any pointer)
+internal static object? pinnerReferentOf(any pointer)
 {
     switch (pointer)
     {
@@ -282,51 +306,22 @@ internal static ж<uintptr> pinnerGetPinCounter(@unsafe.Pointer addr)
 
 // ---- the pin table: Go's pinnerBits, keyed by the allocation rather than the span index ----
 
-private static class PinTable
+internal static class PinTable
 {
-    private sealed class PinRecord
-    {
-        public int Count;
-    }
-
-    // Weak keys: the table is never the reason an allocation stays alive. The HOLD is the
-    // Pinner's own list (Go's refs). Reads take no lock (CWT reads are thread-safe); count
-    // transitions take one, where Go takes span.speciallock.
-    private static readonly ConditionalWeakTable<object, PinRecord> s_records = new();
-    private static readonly object s_lock = new();
-
-    public static void Pin(object referent)
-    {
-        lock (s_lock)
-        {
-            if (s_records.TryGetValue(referent, out PinRecord? record))
-                record.Count++;
-            else
-                s_records.Add(referent, new PinRecord { Count = 1 });
-        }
-    }
+    // The table moved DOWN to golib (cgo S6, docs/phase4/DESIGN-cgo-phase3-marshaling.md 21): the cgo doors that must see
+    // a pin live in golib, which cannot reference runtime, and a pin now HOLDS the allocation still rather than only
+    // recording it. This class keeps the runtime's spelling of Go's pinner bits and forwards, so its callers are unchanged.
+    public static void Pin(object referent) => go.golib.GoPinTable.Pin(referent);
 
     public static void Unpin(object referent)
     {
-        lock (s_lock)
-        {
-            if (!s_records.TryGetValue(referent, out PinRecord? record))
-                @throw("runtime.Pinner: object already unpinned"u8);
-
-            if (--record.Count == 0)
-                s_records.Remove(referent);
-        }
+        if (!go.golib.GoPinTable.Unpin(referent))
+            @throw("runtime.Pinner: object already unpinned"u8);
     }
 
-    public static bool IsPinned(object referent)
-    {
-        return s_records.TryGetValue(referent, out _);
-    }
+    public static bool IsPinned(object referent) => go.golib.GoPinTable.IsPinned(referent);
 
-    public static int Count(object referent)
-    {
-        return s_records.TryGetValue(referent, out PinRecord? record) ? record.Count : 0;
-    }
+    public static int Count(object referent) => go.golib.GoPinTable.Count(referent);
 }
 
 // ---- the cgo argument check over managed values ----
@@ -394,7 +389,7 @@ internal static void cgoCheckPointer(any ptr, any arg)
 // of the type checked at that level, while a word found by cgoCheckUnknownPointer names abi.Pointer. The
 // converted cgoFormatErr (cgocall.cs) composes "argument of cgo function has Go pointer to unpinned Go
 // <kind>", so each site below passes the kind of its own arm.
-private static PanicException cgoCheckFailure(abiꓸKind kind)
+private static PanicException cgoCheckFailure(abi.Kind kind)
 {
     return panic(cgoFormatErr(cgoCheckPointerFail, kind));
 }
@@ -441,7 +436,7 @@ private static void checkArg(object? value, Type staticType, bool top)
             object? data = stringBacking(str);
 
             if (data is not null && !top && !PinTable.IsPinned(data))
-                throw cgoCheckFailure(abi.ΔString);
+                throw cgoCheckFailure(abi.String);
 
             return;
         }
@@ -514,7 +509,7 @@ private static void checkArg(object? value, Type staticType, bool top)
 
 // The abi.Pointer / abi.UnsafePointer arm: below top level the pointer itself must be pinned;
 // then its pointee's words are the next (and last) level.
-private static void checkPointer(object? referent, bool top, abiꓸKind kind)
+private static void checkPointer(object? referent, bool top, abi.Kind kind)
 {
     if (referent is null)
         return;

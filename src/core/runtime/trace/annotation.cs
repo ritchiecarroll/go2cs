@@ -6,9 +6,9 @@ namespace go.runtime;
 using context = context_package;
 using fmt = fmt_package;
 using atomic = go.sync.atomic_package;
-// blank import: unsafe_package (side effects only; no using emitted — a `using _` alias hijacks C# discards)
+// import _ "unsafe" (nothing to initialize)
 using go.sync;
-using ꓸꓸꓸany = Span<any>;
+using ꓸꓸꓸany = variadic<any>;
 
 partial class trace_package {
 
@@ -79,7 +79,7 @@ partial struct Task {
 // TODO(hyangah): record parent id?
 
 // End marks the end of the operation represented by the [Task].
-public static void End(this ref Task t) {
+internal static void End⁔(/*this*/ ref Task t) {
     userTaskEnd(t.id);
 }
 
@@ -104,7 +104,7 @@ public static void Log(context.Context ctx, @string category, @string message) {
 
 // Logf is like [Log], but the value is formatted using the specified format spec.
 public static void Logf(context.Context ctx, @string category, @string format, params ꓸꓸꓸany argsʗp) {
-    var args = argsʗp.sslice();
+    var args = argsʗp;
 
     if (IsEnabled()) {
         // Ideally this should be just Log, but that will
@@ -177,7 +177,7 @@ partial struct Region {
 internal static ж<Region> noopRegion = Ꮡ(new Region());
 
 // End marks the end of the traced code region.
-public static void End(this ж<Region> Ꮡr) {
+internal static void End⁔(/*this*/ ж<Region> Ꮡr) {
     ref var r = ref Ꮡr.DerefOrNull();
 
     if (Ꮡr == noopRegion) {

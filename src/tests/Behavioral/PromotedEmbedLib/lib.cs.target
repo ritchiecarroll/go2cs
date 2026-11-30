@@ -10,12 +10,12 @@ partial struct common {
     internal nint sum;
 }
 
-internal static void Add(this ж<common> Ꮡc, nint n) {
+internal static void Add⁔(/*this*/ ж<common> Ꮡc, nint n) {
     var p = Ꮡc.Ꮡsum;
     p.Value += n;
 }
 
-internal static Reading Report(this ж<common> Ꮡc) {
+internal static Reading Report⁔(/*this*/ ж<common> Ꮡc) {
     var p = Ꮡc.Ꮡsum;
     return new Reading(Sum: p.Value);
 }

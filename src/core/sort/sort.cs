@@ -63,7 +63,7 @@ internal static sortedHint decreasingHint => 2;
 // xorshift paper: https://www.jstatsoft.org/article/view/v008i14/xorshift.pdf
 partial struct xorshift /*num:uint64*/;
 
-internal static uint64 Next(this ref xorshift r) {
+internal static uint64 Next⁔(/*this*/ ref xorshift r) {
     r ^= (xorshift)((r << 13));
     r ^= (xorshift)((r >> 7));
     r ^= (xorshift)((r << 17));
@@ -90,7 +90,7 @@ partial struct reverse {
 }
 
 // Less returns the opposite of the embedded implementation's Less method.
-internal static bool Less(this reverse r, nint i, nint j) {
+internal static bool Less⁔(/*this*/ reverse r, nint i, nint j) {
     return r.Interface.Less(j, i);
 }
 
@@ -118,18 +118,18 @@ public static bool IsSorted(Interface data) {
 // IntSlice attaches the methods of Interface to []int, sorting in increasing order.
 partial struct IntSlice /*[]nint*/;
 
-public static nint Len(this IntSlice x) { return len(x); }
-public static bool Less(this IntSlice x, nint i, nint j) { return x[i] < x[j]; }
-public static void Swap(this IntSlice x, nint i, nint j) { (x[i], x[j]) = (x[j], x[i]); }
+internal static nint Len⁔(/*this*/ IntSlice x) { return len(x); }
+internal static bool Less⁔(/*this*/ IntSlice x, nint i, nint j) { return x[i] < x[j]; }
+internal static void Swap⁔(/*this*/ IntSlice x, nint i, nint j) { (x[i], x[j]) = (x[j], x[i]); }
 
 // Sort is a convenience method: x.Sort() calls Sort(x).
-public static void Sort(this IntSlice x) { Sort((Interface)(x)); }
+internal static void Sort⁔(/*this*/ IntSlice x) { Sort(x); }
 
 // Float64Slice implements Interface for a []float64, sorting in increasing order,
 // with not-a-number (NaN) values ordered before other values.
 partial struct Float64Slice /*[]float64*/;
 
-public static nint Len(this Float64Slice x) { return len(x); }
+internal static nint Len⁔(/*this*/ Float64Slice x) { return len(x); }
 
 // Less reports whether x[i] should be ordered before x[j], as required by the sort Interface.
 // Note that floating-point comparison by itself is not a transitive relation: it does not
@@ -137,8 +137,8 @@ public static nint Len(this Float64Slice x) { return len(x); }
 // This implementation of Less places NaN values before any others, by using:
 //
 //	x[i] < x[j] || (math.IsNaN(x[i]) && !math.IsNaN(x[j]))
-public static bool Less(this Float64Slice x, nint i, nint j) { return x[i] < x[j] || (isNaN(x[i]) && !isNaN(x[j])); }
-public static void Swap(this Float64Slice x, nint i, nint j) { (x[i], x[j]) = (x[j], x[i]); }
+internal static bool Less⁔(/*this*/ Float64Slice x, nint i, nint j) { return x[i] < x[j] || (isNaN(x[i]) && !isNaN(x[j])); }
+internal static void Swap⁔(/*this*/ Float64Slice x, nint i, nint j) { (x[i], x[j]) = (x[j], x[i]); }
 
 // isNaN is a copy of math.IsNaN to avoid a dependency on the math package.
 internal static bool isNaN(float64 f) {
@@ -146,17 +146,17 @@ internal static bool isNaN(float64 f) {
 }
 
 // Sort is a convenience method: x.Sort() calls Sort(x).
-public static void Sort(this Float64Slice x) { Sort((Interface)(x)); }
+internal static void Sort⁔(/*this*/ Float64Slice x) { Sort(x); }
 
 // StringSlice attaches the methods of Interface to []string, sorting in increasing order.
 partial struct StringSlice /*[]@string*/;
 
-public static nint Len(this StringSlice x) { return len(x); }
-public static bool Less(this StringSlice x, nint i, nint j) { return x[i] < x[j]; }
-public static void Swap(this StringSlice x, nint i, nint j) { (x[i], x[j]) = (x[j], x[i]); }
+internal static nint Len⁔(/*this*/ StringSlice x) { return len(x); }
+internal static bool Less⁔(/*this*/ StringSlice x, nint i, nint j) { return x[i] < x[j]; }
+internal static void Swap⁔(/*this*/ StringSlice x, nint i, nint j) { (x[i], x[j]) = (x[j], x[i]); }
 
 // Sort is a convenience method: x.Sort() calls Sort(x).
-public static void Sort(this StringSlice x) { Sort((Interface)(x)); }
+internal static void Sort⁔(/*this*/ StringSlice x) { Sort(x); }
 
 // Convenience wrappers for common cases
 

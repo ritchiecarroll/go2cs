@@ -28,7 +28,7 @@ public static UntypedInt BlockSize => 16;
 
 partial struct KeySizeError /*num:nint*/;
 
-public static @string Error(this KeySizeError k) {
+internal static @string Error⁔(/*this*/ KeySizeError k) {
     return "crypto/aes: invalid key size "u8 + strconv.Itoa((nint)k);
 }
 

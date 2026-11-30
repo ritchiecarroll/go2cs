@@ -74,7 +74,7 @@ public static error ProcessCoverTestDir(@string dir, @string cfile, @string cm, 
                 return fmt.Errorf("internal error: opening coverage data output file %q: %v"u8, cfile, errΔ3);
             }
             var tfʗ1 = tf;
-            defer(() => {
+            defer([GoFunc("ProcessCoverTestDir.func1")] () => {
                 if (!tfClosed) {
                     tfClosed = true;
                     tfʗ1.Close();
@@ -140,7 +140,7 @@ partial struct tstate {
 }
 
 // processPod reads coverage counter data for a specific pod.
-internal static error processPod(this ж<tstate> Ꮡts, pods.Pod p, map<@string, EmptyStruct> importpaths) {
+internal static error processPod⁔(/*this*/ ж<tstate> Ꮡts, pods.Pod p, map<@string, EmptyStruct> importpaths) {
     GoFrame ᒐ = default;
     try {
         ref var ts = ref Ꮡts.DerefOrNull();
@@ -151,7 +151,7 @@ internal static error processPod(this ж<tstate> Ꮡts, pods.Pod p, map<@string,
             return fmt.Errorf("unable to open meta-data file %s: %v"u8, p.MetaFile, err);
         }
         var fʗ1 = f;
-        defer(() => {
+        defer([GoFunc("(*tstate).processPod.func1")] () => {
             fʗ1.Close();
         }, ref ᒐ);
         ж<decodemeta.CoverageMetaFileReader> mfr = default;
@@ -173,7 +173,7 @@ internal static error processPod(this ж<tstate> Ꮡts, pods.Pod p, map<@string,
 
         // Helper to read a single counter data file.
         var pmmʗ1 = pmm;
-        error readcdf(@string cdf) {
+        [GoFunc("(*tstate).processPod.func2")] error readcdf(@string cdf) {
             GoFrame ᒐ = default;
             try {
                 var (cf, errΔ2) = os.Open(cdf);
@@ -231,7 +231,8 @@ internal static error processPod(this ж<tstate> Ꮡts, pods.Pod p, map<@string,
             if (err != nil) {
                 return fmt.Errorf("reading pkg %d from meta-file %s: %s"u8, pkIdx, p.MetaFile, err);
             }
-            ts.cf.SetPackage(pd.PackagePath());
+            var evalᴛ1 = pd.PackagePath();
+            ts.cf.SetPackage(evalᴛ1);
             importpaths[pd.PackagePath()] = new EmptyStruct();
             ref var fd = ref heap(new coverage.FuncDesc(), out var Ꮡfd);
             var nf = pd.NumFuncs();
@@ -267,7 +268,7 @@ partial struct pkfunc {
     internal uint32 pk, fcn;
 }
 
-internal static error readAuxMetaFiles(this ж<tstate> Ꮡts, @string metafiles, map<@string, EmptyStruct> importpaths) {
+internal static error readAuxMetaFiles⁔(/*this*/ ж<tstate> Ꮡts, @string metafiles, map<@string, EmptyStruct> importpaths) {
     // Unmarshal the information on available aux metafiles into
     // a MetaFileCollection struct.
     ref var mfc = ref heap(new coverage.MetaFileCollection(), out var Ꮡmfc);

@@ -14,7 +14,7 @@ public static ж<Setting> New(@string name) {
     return godebug.New(name).Reinterpret<godebug.Setting, Setting>();
 }
 
-public static @string Value(this ж<Setting> Ꮡs) {
+internal static @string Value⁔(/*this*/ ж<Setting> Ꮡs) {
     return (Ꮡs.Reinterpret<Setting, godebug.Setting>()).Value();
 }
 

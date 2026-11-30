@@ -67,9 +67,9 @@ internal static ValueConverter _ᴛ3ʗ = new boolType();
 internal static ref readonly @string boolˢ => ref boolˢᵇ;
 private static readonly @string boolˢᵇ = "Bool"u8;
 
-public static @string String(this boolType _) { return boolˢ; }
+internal static @string String⁔(/*this*/ boolType _) { return boolˢ; }
 
-public static (Value, error) ConvertValue(this boolType _, any src) {
+internal static (Value, error) ConvertValue⁔(/*this*/ boolType _, any src) {
     switch (src.type()) {
     case bool s: {
         return (s, default);
@@ -91,14 +91,14 @@ public static (Value, error) ConvertValue(this boolType _, any src) {
 
     var sv = reflect.ValueOf(src);
     switch (sv.Kind()) {
-    case var ᴛ when ᴛ == reflect.ΔInt || ᴛ == reflect.Int8 || ᴛ == reflect.Int16 || ᴛ == reflect.Int32 || ᴛ == reflect.Int64: {
+    case var ᴛ when ᴛ == reflect.Int || ᴛ == reflect.Int8 || ᴛ == reflect.Int16 || ᴛ == reflect.Int32 || ᴛ == reflect.Int64: {
         var iv = sv.Int();
         if (iv == 1 || iv == 0) {
             return (iv == 1, default);
         }
         return (default, fmt.Errorf("sql/driver: couldn't convert %d into type bool"u8, iv));
     }
-    case var ᴛ when ᴛ == reflect.ΔUint || ᴛ == reflect.Uint8 || ᴛ == reflect.Uint16 || ᴛ == reflect.Uint32 || ᴛ == reflect.Uint64: {
+    case var ᴛ when ᴛ == reflect.Uint || ᴛ == reflect.Uint8 || ᴛ == reflect.Uint16 || ᴛ == reflect.Uint32 || ᴛ == reflect.Uint64: {
         var uv = sv.Uint();
         if (uv == 1 || uv == 0) {
             return (uv == 1, default);
@@ -119,24 +119,24 @@ public partial struct int32Type {
 
 internal static ValueConverter _ᴛ4ʗ = new int32Type();
 
-public static (Value, error) ConvertValue(this int32Type _, any v) {
+internal static (Value, error) ConvertValue⁔(/*this*/ int32Type _, any v) {
     var rv = reflect.ValueOf(v);
     switch (rv.Kind()) {
-    case var ᴛ when ᴛ == reflect.ΔInt || ᴛ == reflect.Int8 || ᴛ == reflect.Int16 || ᴛ == reflect.Int32 || ᴛ == reflect.Int64: {
+    case var ᴛ when ᴛ == reflect.Int || ᴛ == reflect.Int8 || ᴛ == reflect.Int16 || ᴛ == reflect.Int32 || ᴛ == reflect.Int64: {
         var i64 = rv.Int();
         if (i64 > (2147483648L) - 1 || i64 < -(2147483648L)) {
             return (default, fmt.Errorf("sql/driver: value %d overflows int32"u8, v));
         }
         return (i64, default);
     }
-    case var ᴛ when ᴛ == reflect.ΔUint || ᴛ == reflect.Uint8 || ᴛ == reflect.Uint16 || ᴛ == reflect.Uint32 || ᴛ == reflect.Uint64: {
+    case var ᴛ when ᴛ == reflect.Uint || ᴛ == reflect.Uint8 || ᴛ == reflect.Uint16 || ᴛ == reflect.Uint32 || ᴛ == reflect.Uint64: {
         var u64 = rv.Uint();
         if (u64 > (uint64)((2147483648L) - 1)) {
             return (default, fmt.Errorf("sql/driver: value %d overflows int32"u8, v));
         }
         return ((int64)u64, default);
     }
-    case var ᴛ when ᴛ == reflect.ΔString: {
+    case var ᴛ when ᴛ == reflect.String: {
         var (i, err) = strconv.Atoi(rv.String());
         if (err != nil) {
             return (default, fmt.Errorf("sql/driver: value %q can't be converted to int32"u8, v));
@@ -150,13 +150,13 @@ public static (Value, error) ConvertValue(this int32Type _, any v) {
 // If the value is already a string or []byte, it's unchanged.
 // If the value is of another type, conversion to string is done
 // with fmt.Sprintf("%v", v).
-public static readonly ж<stringType> ᏑΔString = new StaticBox<stringType>(default(stringType));
-public static ref stringType ΔString => ref ((StaticBox<stringType>)ᏑΔString).ValueSlot;
+public static readonly ж<stringType> ᏑString = new StaticBox<stringType>(default(stringType));
+public static ref stringType String => ref ((StaticBox<stringType>)ᏑString).ValueSlot;
 
 public partial struct stringType {
 }
 
-public static (Value, error) ConvertValue(this stringType _, any v) {
+internal static (Value, error) ConvertValue⁔(/*this*/ stringType _, any v) {
     switch (v.type()) {
     case @string _:
     case slice<byte> _: {
@@ -171,7 +171,7 @@ partial struct Null {
     public ValueConverter Converter;
 }
 
-public static (Value, error) ConvertValue(this Null n, any v) {
+internal static (Value, error) ConvertValue⁔(/*this*/ Null n, any v) {
     if (v == nil) {
         return (default, default);
     }
@@ -184,7 +184,7 @@ partial struct NotNull {
     public ValueConverter Converter;
 }
 
-public static (Value, error) ConvertValue(this NotNull n, any v) {
+internal static (Value, error) ConvertValue⁔(/*this*/ NotNull n, any v) {
     if (v == nil) {
         return (default, fmt.Errorf("nil value not allowed"u8));
     }
@@ -239,7 +239,7 @@ public partial struct defaultConverter {
 
 internal static ValueConverter _ᴛ5ʗ = new defaultConverter();
 
-internal static reflectꓸType valuerReflectType = reflect.TypeFor<Valuer>();
+internal static reflect.Type valuerReflectType = reflect.TypeFor<Valuer>();
 
 // callValuerValue returns vr.Value(), with one exception:
 // If vr.Value is an auto-generated method on a pointer type and the
@@ -253,13 +253,13 @@ internal static reflectꓸType valuerReflectType = reflect.TypeFor<Valuer>();
 //
 // This function is mirrored in the database/sql package.
 internal static (Value v, error err) callValuerValue(Valuer vr) {
-    var rv = reflect.ValueOf(vr); if (rv.Kind() == reflect.ΔPointer && rv.IsNil() && rv.Type().Elem().Implements(valuerReflectType)) {
+    var rv = reflect.ValueOf(vr); if (rv.Kind() == reflect.Pointer && rv.IsNil() && rv.Type().Elem().Implements(valuerReflectType)) {
         return (default, default);
     }
     return vr.Value();
 }
 
-public static (Value, error) ConvertValue(this defaultConverter _, any v) {
+internal static (Value, error) ConvertValue⁔(/*this*/ defaultConverter _, any v) {
     if (IsValue(v)) {
         return (v, default);
     }
@@ -282,7 +282,7 @@ public static (Value, error) ConvertValue(this defaultConverter _, any v) {
 
     var rv = reflect.ValueOf(v);
     switch (rv.Kind()) {
-    case var ᴛ when ᴛ == reflect.ΔPointer: {
+    case var ᴛ when ᴛ == reflect.Pointer: {
         // indirect pointers
         if (rv.IsNil()) {
             return (default, default);
@@ -291,10 +291,10 @@ public static (Value, error) ConvertValue(this defaultConverter _, any v) {
         }
         break;
     }
-    case var ᴛ when ᴛ == reflect.ΔInt || ᴛ == reflect.Int8 || ᴛ == reflect.Int16 || ᴛ == reflect.Int32 || ᴛ == reflect.Int64: {
+    case var ᴛ when ᴛ == reflect.Int || ᴛ == reflect.Int8 || ᴛ == reflect.Int16 || ᴛ == reflect.Int32 || ᴛ == reflect.Int64: {
         return (rv.Int(), default);
     }
-    case var ᴛ when ᴛ == reflect.ΔUint || ᴛ == reflect.Uint8 || ᴛ == reflect.Uint16 || ᴛ == reflect.Uint32: {
+    case var ᴛ when ᴛ == reflect.Uint || ᴛ == reflect.Uint8 || ᴛ == reflect.Uint16 || ᴛ == reflect.Uint32: {
         return ((int64)rv.Uint(), default);
     }
     case var ᴛ when ᴛ == reflect.Uint64: {
@@ -307,17 +307,17 @@ public static (Value, error) ConvertValue(this defaultConverter _, any v) {
     case var ᴛ when ᴛ == reflect.Float32 || ᴛ == reflect.Float64: {
         return (rv.Float(), default);
     }
-    case var ᴛ when ᴛ == reflect.ΔBool: {
+    case var ᴛ when ᴛ == reflect.Bool: {
         return (rv.Bool(), default);
     }
-    case var ᴛ when ᴛ == reflect.ΔSlice: {
-        reflectꓸKind ek = rv.Type().Elem().Kind();
+    case var ᴛ when ᴛ == reflect.Slice: {
+        reflect.Kind ek = rv.Type().Elem().Kind();
         if (ek == reflect.Uint8) {
             return (rv.Bytes(), default);
         }
         return (default, fmt.Errorf("unsupported type %T, a slice of %s"u8, v, ek));
     }
-    case var ᴛ when ᴛ == reflect.ΔString: {
+    case var ᴛ when ᴛ == reflect.String: {
         return (rv.String(), default);
     }}
     return (default, fmt.Errorf("unsupported type %T, a %s"u8, v, rv.Kind()));

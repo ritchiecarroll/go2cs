@@ -44,7 +44,7 @@ partial class crypto_package {
 partial struct Hash /*num:nuint*/;
 
 // HashFunc simply returns the value of h so that [Hash] implements [SignerOpts].
-public static Hash HashFunc(this Hash h) {
+internal static Hash HashFunc⁔(/*this*/ Hash h) {
     return h;
 }
 
@@ -88,7 +88,7 @@ private static readonly @string blake2b384ˢᵇ = "BLAKE2b-384"u8;
 private static ref readonly @string blake2b512ˢ => ref blake2b512ˢᵇ;
 private static readonly @string blake2b512ˢᵇ = "BLAKE2b-512"u8;
 
-public static @string String(this Hash h) {
+internal static @string String⁔(/*this*/ Hash h) {
     switch (h) {
     case var ᴛ when ᴛ == MD4: {
         return md4ˢ;
@@ -198,7 +198,7 @@ internal static Hash maxHash => 20;
 // Size returns the length, in bytes, of a digest resulting from the given hash
 // function. It doesn't require that the hash function in question be linked
 // into the program.
-public static nint Size(this Hash h) {
+internal static nint Size⁔(/*this*/ Hash h) {
     if (h > 0 && h < maxHash) {
         return (nint)digestSizes[h];
     }
@@ -209,7 +209,7 @@ internal static slice<Func<hash.Hash>> hashes = new slice<Func<hash.Hash>>((nint
 
 // New returns a new hash.Hash calculating the given hash function. New panics
 // if the hash function is not linked into the binary.
-public static hash.Hash New(this Hash h) {
+internal static hash.Hash New⁔(/*this*/ Hash h) {
     if (h > 0 && h < maxHash) {
         var f = hashes[h];
         if (f != nil) {
@@ -220,7 +220,7 @@ public static hash.Hash New(this Hash h) {
 }
 
 // Available reports whether the given hash function is linked into the binary.
-public static bool Available(this Hash h) {
+internal static bool Available⁔(/*this*/ Hash h) {
     return h < maxHash && hashes[h] != nil;
 }
 

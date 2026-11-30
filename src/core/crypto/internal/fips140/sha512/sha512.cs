@@ -75,7 +75,7 @@ partial struct Digest {
     internal nint size; // size224, size256, size384, or size512
 }
 
-public static void Reset(this ref Digest d) {
+internal static void Reset⁔(/*this*/ ref Digest d) {
     switch (d.size) {
     case var ᴛ when ᴛ == size384: {
         d.h[0] = init0_384;
@@ -139,11 +139,11 @@ internal static ref readonly @string magic512 => ref magic512ᵇ;
 private static readonly @string magic512ᵇ = "sha\x07"u8;
 internal const nint marshaledSize = /* len(magic512) + 8*8 + chunk + 8 */ 204;
 
-public static (slice<byte>, error) MarshalBinary(this ref Digest d) {
+internal static (slice<byte>, error) MarshalBinary⁔(/*this*/ ref Digest d) {
     return d.AppendBinary(new slice<byte>(0, marshaledSize));
 }
 
-public static (slice<byte>, error) AppendBinary(this ref Digest d, slice<byte> b) {
+internal static (slice<byte>, error) AppendBinary⁔(/*this*/ ref Digest d, slice<byte> b) {
     switch (d.size) {
     case var ᴛ when ᴛ == size384: {
         b = append(b, magic384.ꓸꓸꓸ);
@@ -185,7 +185,7 @@ private static readonly @string cryptoSha512InvalidHashˢᵇ = "crypto/sha512: i
 private static ref readonly @string cryptoSha512InvalidHashˢ2 => ref cryptoSha512InvalidHashˢ2ᵇ;
 private static readonly @string cryptoSha512InvalidHashˢ2ᵇ = "crypto/sha512: invalid hash state size"u8;
 
-public static error UnmarshalBinary(this ref Digest d, slice<byte> b) {
+internal static error UnmarshalBinary⁔(/*this*/ ref Digest d, slice<byte> b) {
     if (len(b) < len(magic512)) {
         return errors.New(cryptoSha512InvalidHashˢ);
     }
@@ -227,7 +227,7 @@ internal static (slice<byte>, uint64) consumeUint64(slice<byte> b) {
     return (b[8..], byteorder.BEUint64(b));
 }
 
-public static (hash.Cloner, error) Clone(this ref Digest d) {
+internal static (hash.Cloner, error) Clone⁔(/*this*/ ref Digest d) {
     ref var r = ref heap<Digest>(d.ΔClone(), out var Ꮡr);
     return (new DigestжCloner(Ꮡr), default);
 }
@@ -260,13 +260,13 @@ public static ж<Digest> New384() {
     return d;
 }
 
-public static nint Size(this ref Digest d) {
+internal static nint Size⁔(/*this*/ ref Digest d) {
     return d.size;
 }
 
-public static nint BlockSize(this ref Digest d) { return blockSize; }
+internal static nint BlockSize⁔(/*this*/ ref Digest d) { return blockSize; }
 
-public static (nint nn, error err) Write(this ж<Digest> Ꮡd, slice<byte> p) {
+internal static (nint nn, error err) Write⁔(/*this*/ ж<Digest> Ꮡd, slice<byte> p) {
     nint nn = default;
     error err = default;
     ref var d = ref Ꮡd.DerefOrNull();
@@ -293,16 +293,16 @@ public static (nint nn, error err) Write(this ж<Digest> Ꮡd, slice<byte> p) {
     return (nn, err);
 }
 
-public static slice<byte> Sum(this ref Digest d, slice<byte> @in) {
+internal static slice<byte> Sum⁔(/*this*/ ref Digest d, slice<byte> @in) {
     fips140.RecordApproved();
     // Make a copy of d so that caller can keep writing and summing.
     var d0 = @new<Digest>();
-    d0.Value = d.ΔClone();
+    d0.Value.AssignFrom(d);
     var hash = d0.checkSum();
     return appendꓸꓸꓸ(@in, hash.slice(0, d.size));
 }
 
-internal static array<byte> checkSum(this ж<Digest> Ꮡd) {
+internal static array<byte> checkSum⁔(/*this*/ ж<Digest> Ꮡd) {
     ref var d = ref Ꮡd.DerefOrNull();
 
     // Padding. Add a 1 bit and 0 bits until 112 bytes mod 128.

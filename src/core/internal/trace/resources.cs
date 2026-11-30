@@ -46,7 +46,7 @@ public static GoState GoSyscall => 5;                 // Goroutine is in a syste
 
 // Executing returns true if the state indicates that the goroutine is executing
 // and bound to its thread.
-public static bool Executing(this GoState s) {
+internal static bool Executing⁔(/*this*/ GoState s) {
     return s == GoRunning || s == GoSyscall;
 }
 
@@ -63,7 +63,7 @@ private static readonly @string syscallˢᵇ = "Syscall"u8;
 // String returns a human-readable representation of a GoState.
 //
 // The format of the returned string is for debugging purposes and is subject to change.
-public static @string String(this GoState s) {
+internal static @string String⁔(/*this*/ GoState s) {
     switch (s) {
     case var ᴛ when ᴛ == GoUndetermined: {
         return undeterminedˢ;
@@ -99,7 +99,7 @@ public static ProcState ProcIdle => 3;                    // Proc is idle.
 
 // Executing returns true if the state indicates that the proc is executing
 // and bound to its thread.
-public static bool Executing(this ProcState s) {
+internal static bool Executing⁔(/*this*/ ProcState s) {
     return s == ProcRunning;
 }
 
@@ -110,7 +110,7 @@ private static readonly @string idleˢᵇ = "Idle"u8;
 // String returns a human-readable representation of a ProcState.
 //
 // The format of the returned string is for debugging purposes and is subject to change.
-public static @string String(this ProcState s) {
+internal static @string String⁔(/*this*/ ProcState s) {
     switch (s) {
     case var ᴛ when ᴛ == ProcUndetermined: {
         return undeterminedˢ;
@@ -151,7 +151,7 @@ private static readonly @string threadˢᵇ = "Thread"u8;
 // String returns a human-readable representation of a ResourceKind.
 //
 // The format of the returned string is for debugging purposes and is subject to change.
-public static @string String(this ResourceKind r) {
+internal static @string String⁔(/*this*/ ResourceKind r) {
     switch (r) {
     case var ᴛ when ᴛ == ResourceNone: {
         return noneˢ;
@@ -194,14 +194,14 @@ public static ResourceID MakeResourceID<T>(T id)
         rd.Kind = ResourceThread;
         break;
     }}
-    rd.id = (int64)ConvertToUInt64<T>(id);
+    rd.id = (int64)builtin.ConvertToUInt64<T>(id);
     return rd;
 }
 
 // Goroutine obtains a GoID from the resource ID.
 //
 // r.Kind must be ResourceGoroutine or this function will panic.
-public static GoID Goroutine(this ResourceID r) {
+internal static GoID Goroutine⁔(/*this*/ ResourceID r) {
     if (r.Kind != ResourceGoroutine) {
         throw panic(fmt.Sprintf("attempted to get GoID from %s resource ID"u8, r.Kind));
     }
@@ -211,7 +211,7 @@ public static GoID Goroutine(this ResourceID r) {
 // Proc obtains a ProcID from the resource ID.
 //
 // r.Kind must be ResourceProc or this function will panic.
-public static ProcID Proc(this ResourceID r) {
+internal static ProcID Proc⁔(/*this*/ ResourceID r) {
     if (r.Kind != ResourceProc) {
         throw panic(fmt.Sprintf("attempted to get ProcID from %s resource ID"u8, r.Kind));
     }
@@ -221,7 +221,7 @@ public static ProcID Proc(this ResourceID r) {
 // Thread obtains a ThreadID from the resource ID.
 //
 // r.Kind must be ResourceThread or this function will panic.
-public static ThreadID Thread(this ResourceID r) {
+internal static ThreadID Thread⁔(/*this*/ ResourceID r) {
     if (r.Kind != ResourceThread) {
         throw panic(fmt.Sprintf("attempted to get ThreadID from %s resource ID"u8, r.Kind));
     }
@@ -231,7 +231,7 @@ public static ThreadID Thread(this ResourceID r) {
 // String returns a human-readable string representation of the ResourceID.
 //
 // This representation is subject to change and is intended primarily for debugging.
-public static @string String(this ResourceID r) {
+internal static @string String⁔(/*this*/ ResourceID r) {
     if (r.Kind == ResourceNone) {
         return r.Kind.String();
     }
@@ -239,7 +239,7 @@ public static @string String(this ResourceID r) {
 }
 
 // StateTransition provides details about a StateTransition event.
-partial struct ΔStateTransition {
+partial struct StateTransition {
     // Resource is the resource this state transition is for.
     public ResourceID Resource;
     // Reason is a human-readable reason for the state transition.
@@ -255,7 +255,7 @@ partial struct ΔStateTransition {
     // a Stack here would refer to the starting stack of the new goroutine, and
     // an (Event).Stack would refer to the stack trace of whoever created the
     // goroutine.
-    public ΔStack Stack;
+    public Stack Stack;
     // The actual transition data. Stored in a neutral form so that
     // we don't need fields for every kind of resource.
     internal uint8 oldState;
@@ -263,8 +263,8 @@ partial struct ΔStateTransition {
 }
 
 // MakeGoStateTransition creates a goroutine state transition.
-public static ΔStateTransition MakeGoStateTransition(GoID id, GoState from, GoState to) {
-    return new ΔStateTransition(
+public static StateTransition MakeGoStateTransition(GoID id, GoState from, GoState to) {
+    return new StateTransition(
         Resource: new ResourceID(Kind: ResourceGoroutine, id: (int64)id),
         oldState: (uint8)from,
         newState: (uint8)to
@@ -272,8 +272,8 @@ public static ΔStateTransition MakeGoStateTransition(GoID id, GoState from, GoS
 }
 
 // MakeProcStateTransition creates a proc state transition.
-public static ΔStateTransition MakeProcStateTransition(ProcID id, ProcState from, ProcState to) {
-    return new ΔStateTransition(
+public static StateTransition MakeProcStateTransition(ProcID id, ProcState from, ProcState to) {
+    return new StateTransition(
         Resource: new ResourceID(Kind: ResourceProc, id: (int64)id),
         oldState: (uint8)from,
         newState: (uint8)to
@@ -287,7 +287,7 @@ public static ΔStateTransition MakeProcStateTransition(ProcID id, ProcState fro
 // on the same thread will feature the same goroutine until it stops running.
 //
 // Panics if d.Resource.Kind is not ResourceGoroutine.
-public static (GoState from, GoState to) Goroutine(this ΔStateTransition d) {
+internal static (GoState from, GoState to) Goroutine⁔(/*this*/ StateTransition d) {
     if (d.Resource.Kind != ResourceGoroutine) {
         throw panic("Goroutine called on non-Goroutine state transition");
     }
@@ -301,7 +301,7 @@ public static (GoState from, GoState to) Goroutine(this ΔStateTransition d) {
 // on the same thread will feature the same goroutine until it stops running.
 //
 // Panics if d.Resource.Kind is not ResourceProc.
-public static (ProcState from, ProcState to) Proc(this ΔStateTransition d) {
+internal static (ProcState from, ProcState to) Proc⁔(/*this*/ StateTransition d) {
     if (d.Resource.Kind != ResourceProc) {
         throw panic("Proc called on non-Proc state transition");
     }

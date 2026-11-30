@@ -4,6 +4,67 @@
 // SPDX-License-Identifier: BSD-3-Clause
 // Use of this source code is governed by a BSD-style license
 // that can be found in the LICENSE file.
+//
+// Parts of this file are derived from or inspired by Go, whose notices they carry (license of record:
+// LICENSES/BSD-3-Clause.txt):
+//
+// Copyright 2014 The Go Authors. All rights reserved.
+// Use of this source code is governed by a BSD-style
+// license that can be found in the LICENSE file.
+//
+// Copyright 2020 The Go Authors. All rights reserved.
+// Use of this source code is governed by a BSD-style
+// license that can be found in the LICENSE file.
+//
+// Copyright 2009 The Go Authors. All rights reserved.
+// Use of this source code is governed by a BSD-style
+// license that can be found in the LICENSE file.
+//
+// Copyright 2013 The Go Authors. All rights reserved.
+// Use of this source code is governed by a BSD-style
+// license that can be found in the LICENSE file.
+//
+// PROVENANCE, part by part:
+// - LockOSThread, UnlockOSThread, lockOSThread, unlockOSThread: DERIVED FROM src/runtime/proc.go, Go 1.26.11, funcs
+//   LockOSThread, UnlockOSThread, lockOSThread, unlockOSThread. Go's bodies, each telling golib's goroutine of the
+//   change.
+// - timeHistogram.record: DERIVED FROM src/runtime/histogram.go, Go 1.26.11, method timeHistogram.record. Go's body
+//   and comments.
+// - writeErrData: DERIVED FROM src/runtime/runtime.go, Go 1.26.11, func writeErrData. Go's body, writing through
+//   golib's standard error.
+// - Gosched, stopTheWorld, startTheWorld, gcount: INSPIRED BY src/runtime/proc.go, Go 1.26.11, funcs Gosched,
+//   stopTheWorld, startTheWorld, gcount. The same contract on managed primitives, with no scheduler to stop.
+// - GOMAXPROCS, SetDefaultGOMAXPROCS, NumCgoCall, NumGoroutine, totalMutexWaitTimeNanos: INSPIRED BY
+//   src/runtime/debug.go, Go 1.26.11, funcs GOMAXPROCS, SetDefaultGOMAXPROCS, NumCgoCall, NumGoroutine,
+//   totalMutexWaitTimeNanos. The same answers from the managed runtime's own counts.
+// - GC: INSPIRED BY src/runtime/mgc.go, Go 1.26.11, func GC. A full collection through the CLR's collector, with Go's
+//   cycle bookkeeping.
+// - metricsLock, metricsUnlock, readMetricsLocked: INSPIRED BY src/runtime/metrics.go, Go 1.26.11, funcs metricsLock,
+//   metricsUnlock, readMetricsLocked. The same locking and reads over managed metric sources.
+// - ReadMemStats, flushallmcaches, consistentHeapStats.read: INSPIRED BY src/runtime/mstats.go, Go 1.26.11, funcs
+//   ReadMemStats, flushallmcaches; method consistentHeapStats.read. MemStats filled from the CLR's heap counters.
+// - goroutineProfileWithLabels, Stack: INSPIRED BY src/runtime/mprof.go, Go 1.26.11, funcs
+//   goroutineProfileWithLabels, Stack. The same profile and stack text, rendered from managed stack frames.
+// - runtime_debug_WriteHeapDump: INSPIRED BY src/runtime/heapdump.go, Go 1.26.11, func runtime_debug_WriteHeapDump. A
+//   minimal heap dump in Go's format.
+// - shrinkstack: INSPIRED BY src/runtime/stack.go, Go 1.26.11, func shrinkstack. A refusal where there is no
+//   goroutine stack to shrink.
+// - spanOf: INSPIRED BY src/runtime/mheap.go, Go 1.26.11, func spanOf. The answer for a heap with no spans.
+// - Goexit: INSPIRED BY src/runtime/panic.go, Go 1.26.11, func Goexit. The same exit of the goroutine after its
+//   deferred calls, through golib.
+// - Callers: INSPIRED BY src/runtime/extern.go, Go 1.26.11, func Callers. The same program counters, from managed
+//   stack frames mapped to Go positions.
+// - callers: INSPIRED BY src/runtime/traceback.go, Go 1.26.11, func callers. The same, for the runtime's own callers.
+// - Frames.Next, FuncForPC, Func.Name, Func.Entry, Func.FileLine: INSPIRED BY src/runtime/symtab.go, Go 1.26.11, func
+//   FuncForPC; methods Frames.Next, Func.Name, Func.Entry, Func.FileLine. The same frames and names, resolved through
+//   go2cs's position maps and portable PDBs.
+// - rawstring: INSPIRED BY src/runtime/string.go, Go 1.26.11, func rawstring. The same allocation, as a managed byte
+//   array.
+// - efaceHash, ifaceHash: INSPIRED BY src/runtime/alg.go, Go 1.26.11, funcs efaceHash, ifaceHash. The same hashes
+//   over the dynamic managed value.
+// - the crash and fatal tracebacks, the GOMAXPROCS and CPU-stats machinery, the print sink, the GC cycle driver, the
+//   sysmon tick, the frame resolver and position-map reader, the panic splicer, and the Go* probes: original go2cs
+//   code. The managed runtime's own machinery.
 
 // The runtime package's PROCESS-CONTROL surface, reimplemented on managed primitives.
 //
@@ -130,6 +191,7 @@ using System.Threading;
 using go.golib;
 // The plain namespace using is what brings internal/runtime/atomic's [GoRecv] extension methods
 // (Int64.Load and friends) into scope — an alias alone does not participate in extension lookup.
+using go.@internal;
 using go.@internal.runtime;
 using abi = go.@internal.abi_package;
 using profilerecord = go.@internal.profilerecord_package;
@@ -139,6 +201,8 @@ using @unsafe = go.unsafe_package;
 [module: go.GoManualConversion]
 
 namespace go;
+
+using static runtime_package;
 
 partial class runtime_package
 {
@@ -313,6 +377,36 @@ partial class runtime_package
     internal static void ᴛRegisterFatalTraceback()
     {
         FatalReport.TracebackRenderer = fatalTraceback;
+        FatalReport.DeadlockRenderer = deadlockTraceback;
+    }
+
+    // The goroutine blocks of Go's deadlock report (checkdead, runtime/proc.go): every user goroutine in
+    // goid order, each a header with its wait reason, its frames, and the `go` statement that started it,
+    // one blank line between blocks. Go reports from the scheduler, so no goroutine is the current one:
+    // every block is a parked goroutine, and its frames are the ones it captured on its own thread as it
+    // entered its forever wait (Goroutine.ForeverWaitStack), because the CLR cannot walk another thread.
+    // A goroutine with no capture prints the placeholder renderStack prints for any foreign stack.
+    // System goroutines are left out, as a user-fault fatal leaves them out of Go's.
+    private static string deadlockTraceback()
+    {
+        StringBuilder trace = new();
+
+        foreach (Goroutine goroutine in Goroutine.DeadlockReportGoroutines())
+        {
+            if (trace.Length > 0)
+                trace.Append('\n');
+
+            appendGoroutineHeader(trace, goroutine, WaitReasons.Text(goroutine.ForeverWaitReason));
+
+            if (goroutine.ForeverWaitStack is StackTrace stack)
+                printGoFrames(trace, collectGoFrames(stack.GetFrames(), site: null, atCalls: true));
+            else
+                trace.Append(ForeignStackPlaceholder);
+
+            appendCreatedBy(trace, goroutine);
+        }
+
+        return trace.ToString();
     }
 
     private static readonly RuntimeMethodHandle s_fatalTracebackMethodHandle =
@@ -373,21 +467,64 @@ partial class runtime_package
     {
         nint previous = Volatile.Read(ref s_gomaxprocs);
 
-        if (n < 1 || n == previous)
+        if (n < 1)
             return previous;
 
+        // Go marks the setting custom before its equal-value return, so a program that sets GOMAXPROCS to
+        // the value it already has has still set it: SetDefaultGOMAXPROCS then resets it, and the default no
+        // longer follows the CPUs on its own.
+        sched.customGOMAXPROCS = true;
+
+        // Wait for sysmon to complete running defaultGOMAXPROCS (s_computeMaxProcsLock, below).
+        lock (s_computeMaxProcsLock) { }
+
+        if (n == previous)
+            return previous;
+
+        setGOMAXPROCS(n, custom: true);
+
+        return previous;
+    }
+
+    // SetDefaultGOMAXPROCS updates the GOMAXPROCS setting to the runtime default, as described by
+    // GOMAXPROCS, ignoring the GOMAXPROCS environment variable. Go's body sets newprocs for the
+    // converted startTheWorldWithSema, which never runs here, so the setting did not move; this is Go's
+    // body over the managed setting.
+    public static void SetDefaultGOMAXPROCS()
+    {
+        nint procs = defaultGOMAXPROCS(0);
+
+        if (!sched.customGOMAXPROCS && procs == Volatile.Read(ref s_gomaxprocs))
+        {
+            // Nothing to do if we're already using automatic GOMAXPROCS and the limit is unchanged.
+            return;
+        }
+
+        setGOMAXPROCS(procs, custom: false);
+    }
+
+    // The setting's one writer, GOMAXPROCS and SetDefaultGOMAXPROCS alike.
+    private static void setGOMAXPROCS(nint n, bool custom)
+    {
         // Go changes the P count inside stopTheWorldGC(stwGOMAXPROCS); the pause is recorded the
         // same way (the stop-the-world contract, stopTheWorld below).
         worldStop stw = stopTheWorldGC(stwGOMAXPROCS);
 
+        storeGOMAXPROCS(n, custom);
+
+        startTheWorldGC(stw);
+    }
+
+    // What startTheWorld does with newprocs, with the world stopped.
+    private static void storeGOMAXPROCS(nint n, bool custom)
+    {
         lock (s_cpuStatsLock)
         {
             Volatile.Write(ref s_gomaxprocs, n);
 
-            // procresize's time bookkeeping, verbatim (proc.go): sched.totaltime integrates
-            // gomaxprocs over time, and cpuStats.accumulate reads it and the gomaxprocs global to
-            // compute /cpu/classes/total. There are no Ps to resize, so this is all of procresize
-            // the managed host has.
+            // procresize's time bookkeeping, verbatim (proc.go): sched.totaltime integrates gomaxprocs over time, and
+            // cpuStats.accumulate reads it and the gomaxprocs global to compute /cpu/classes/total. The resize itself is
+            // the M:N scheduler's P count, below (GoScheduler.SetProcs; a remembered value with the scheduler off).
             int64 now = nanotime();
             if (sched.procresizetime != 0)
                 sched.totaltime += (int64)gomaxprocs * (now - sched.procresizetime);
@@ -395,10 +532,160 @@ partial class runtime_package
             gomaxprocs = (int32)n;
         }
 
+        sched.customGOMAXPROCS = custom;
+        GoScheduler.SetProcs((int)n);
+    }
+
+    // THE AUTOMATIC UPDATE (W-gmp-e). Go's sysmon, at most once a second, recomputes defaultGOMAXPROCS
+    // while the setting is not custom, and when the value changed it wakes a helper goroutine that stops
+    // the world and sets it (proc.go: sysmon, sysmonUpdateGOMAXPROCS, updateMaxProcsGoroutine). So a
+    // program follows a change of its CPU affinity or of its cgroup's CPU limit without being restarted.
+    // The converted bodies never run here (sysmon and runtime.main are the runtime bootstrap), so the
+    // managed sysmon tick (Sysmon, below) carries the arm, and the helper is a thread-pool work item.
+    // Their state takes managed names beside the converted ones, which stay in proc.cs unreached.
+    //
+    // Go's synchronization, kept: sysmon holds computeMaxProcsLock while it reads defaultGOMAXPROCS and
+    // skips when the setting is custom; GOMAXPROCS(n) marks the setting custom, then takes and releases
+    // the lock, so a read in flight finishes first; the helper re-checks custom once the world is
+    // stopped. An explicit GOMAXPROCS therefore always wins over an update. SetDefaultGOMAXPROCS takes no
+    // part, as in Go. defaultGOMAXPROCS reads the CALLING thread's affinity (sched_getaffinity(0) on
+    // linux), and Go's sysmon is the thread that calls it; so is this one.
+    //
+    // GODEBUG=updatemaxprocs=0 turns it off, as debug.updatemaxprocs does in Go.
+    private static readonly object s_computeMaxProcsLock = new();
+
+    // updateMaxProcsG.idle: 1 while the helper waits to be woken. 0 before the update is enabled, while an
+    // update is pending, and for good once the helper has returned (below).
+    private static int s_updateMaxProcsIdle;
+    private static nint s_updateMaxProcsProcs;
+    private static int64 s_lastgomaxprocs;
+
+    // defaultGOMAXPROCSUpdateEnable, from the runtime's start-up (startGOMAXPROCS). Go calls it from
+    // runtime.main before any package init, so the non-default increment for updatemaxprocs=0 reaches no
+    // registered counter and Go's /godebug/non-default-behavior/updatemaxprocs:events reads 0; the call
+    // sits in the same place here and reads the same.
+    private static void gomaxprocsUpdateEnable()
+    {
+        if (debug.updatemaxprocs == 0)
+        {
+            updatemaxprocs.IncNonDefault();
+            return;
+        }
+
+        // Go's helper goroutine marks itself idle before its first park.
+        Volatile.Write(ref s_updateMaxProcsIdle, 1);
+    }
+
+    // sysmon's arm: "Check if we need to update GOMAXPROCS at most once per second."
+    private static void sysmonCheckGOMAXPROCS(int64 now)
+    {
+        if (debug.updatemaxprocs != 0 && s_lastgomaxprocs + 1000000000 <= now)
+        {
+            sysmonGOMAXPROCSUpdate();
+            s_lastgomaxprocs = now;
+        }
+    }
+
+    // sysmonUpdateGOMAXPROCS, verbatim but for the helper's wakeup: a thread-pool work item where Go
+    // injects the parked helper goroutine.
+    private static void sysmonGOMAXPROCSUpdate()
+    {
+        nint procs, curr;
+
+        lock (s_computeMaxProcsLock)
+        {
+            // No update if GOMAXPROCS was set manually.
+            if (sched.customGOMAXPROCS)
+                return;
+
+            curr = Volatile.Read(ref s_gomaxprocs);
+            procs = defaultGOMAXPROCS(0);
+        }
+
+        if (procs == curr)
+            return;
+
+        // If the helper is not idle, a previous update is still pending.
+        if (Interlocked.CompareExchange(ref s_updateMaxProcsIdle, 0, 1) != 1)
+            return;
+
+        Volatile.Write(ref s_updateMaxProcsProcs, procs);
+
+        ThreadPool.UnsafeQueueUserWorkItem(static _ => updateMaxProcs(), null);
+    }
+
+    // One wakeup of updateMaxProcsGoroutine. When the setting turned custom between sysmon's read and the
+    // stop, Go's helper RETURNS: its goroutine ends without marking itself idle again, so no later update
+    // is ever made, even after SetDefaultGOMAXPROCS. That is Go's rule, so it is kept: idle stays 0.
+    private static void updateMaxProcs()
+    {
+        worldStop stw = stopTheWorldGC(stwGOMAXPROCS);
+
+        // Still OK to update?
+        if (sched.customGOMAXPROCS)
+        {
+            startTheWorldGC(stw);
+            return;
+        }
+
+        storeGOMAXPROCS(Volatile.Read(ref s_updateMaxProcsProcs), custom: false);
+
         startTheWorldGC(stw);
 
-        return previous;
+        Volatile.Write(ref s_updateMaxProcsIdle, 1);
     }
+
+    // osinit's and schedinit's GOMAXPROCS steps, which the converted osinit and schedinit (never run here)
+    // would take: goenvs_impl.cs's module initializer calls this after parsedebugvars and gcinit, schedinit's
+    // order. NumCPU is getCPUCount(), the CPUs the operating system lets the process run on, read once as
+    // osinit reads it: not .NET's Environment.ProcessorCount, which also applies DOTNET_PROCESSOR_COUNT
+    // and a cgroup quota, neither of which Go's NumCPU reads. On linux, defaultGOMAXPROCSInit opens the
+    // process's CPU cgroup, so defaultGOMAXPROCS lowers the default to the cgroup's CPU limit as Go's does
+    // (debug.containermaxprocs, on by default); elsewhere it is empty.
+    internal static void startGOMAXPROCS()
+    {
+        numCPUStartup = getCPUCount();
+        defaultGOMAXPROCSInit();
+        initialGOMAXPROCS();
+        gomaxprocsUpdateEnable();
+    }
+
+    // schedinit's starting value, verbatim: GOMAXPROCS when a positive number (custom), else Go's default for NumCPU.
+    private static void initialGOMAXPROCS()
+    {
+        int32 procs;
+        var (n, err) = @internal.strconv_package.ParseInt(gogetenv(gomaxprocsˢ), 10, 32);
+
+        if (err == nil && n > 0)
+        {
+            procs = (int32)n;
+            sched.customGOMAXPROCS = true;
+        }
+        else
+        {
+            procs = defaultGOMAXPROCS(numCPUStartup);
+            sched.customGOMAXPROCS = false;
+        }
+
+        lock (s_cpuStatsLock)
+        {
+            Volatile.Write(ref s_gomaxprocs, procs);
+            gomaxprocs = procs;
+        }
+        GoScheduler.SetProcs(procs); // the M:N scheduler's P count starts from it, as Go's Ps do
+    }
+
+    // TEST SEAM (goenvs_impl.cs's pattern): the starting value over a given environment, as a process started
+    // with it would compute it. The caller restores by passing back what GoStartEnvironment returned.
+    public static void GoStartGOMAXPROCS(string[] environment)
+    {
+        GoParseDebugVarsAtStart(environment);
+        initialGOMAXPROCS();
+    }
+
+    // TEST SEAM (malloc_impl.cs's pattern: GolibTests is outside the InternalsVisibleTo grant): the value
+    // Go's rule gives GOMAXPROCS when nothing set it, defaultGOMAXPROCS(0), which SetDefaultGOMAXPROCS restores.
+    public static nint GoDefaultGOMAXPROCSProbe() => defaultGOMAXPROCS(0);
 
     // THE /cpu/classes ACCOUNTING. Go writes work.cpuStats only at gcMarkTermination
     // (accumulateGCPauseTime, then accumulate, then sched.idleTime reset), which the managed host
@@ -508,8 +795,138 @@ partial class runtime_package
     // assembly. The symbol that linkname names, sync_runtime_registerPoolCleanup (mgc.cs), is
     // `internal` under the exported-ness rule, and a cross-assembly forwarder cannot reach an internal
     // target — the same constraint blockUntilEmptyFinalizerQueue documents in mfinal.cs. So sync calls
-    // this shim, which hands the cleanup to the converted registration unchanged.
-    public static void registerPoolCleanup(Action cleanup) => sync_runtime_registerPoolCleanup(cleanup);
+    // this shim, which hands the cleanup to the converted registration unchanged, and then arms the
+    // per-collection cadence below, so the cleanup ages sync.Pool at every collection as Go's does.
+    public static void registerPoolCleanup(Action cleanup)
+    {
+        sync_runtime_registerPoolCleanup(cleanup);
+        PoolCleanupCadence.Arm();
+    }
+
+    // PER-COLLECTION POOL AGING. Go's gcStart runs clearpools() at the start of EVERY cycle, automatic
+    // ones included, so a pooled object nobody takes back is dropped after two cycles. gcCycleLocked
+    // below runs the cleanup only for runtime.GC() and the periodic tick, and a busy program reaches
+    // neither: every CLR gen2 collection resets the tick's clock (noteGCEnd), so its pools never aged.
+    // TypeScript's converted compiler suite measured the cost: pooled emit contexts kept every node
+    // graph they had built, about 150 MB per pass over its 454 test configurations, without bound.
+    //
+    // The mechanism is golib.BoringCaches' sentinel pattern with one change. An unrooted finalizable
+    // object is finalized by the first collection that condemns its generation, and its finalizer runs
+    // the cleanup on the CLR finalizer thread. BoringCaches re-registers ONE sentinel, which survives
+    // into gen2 and so fires once per gen2 collection; that cadence was measured and refuted here (14
+    // gen2 cleanups in a 189 s TypeScript run left the growth unchanged, because a busy pool's items
+    // ride its victim cache from one gen2 to the next). So each firing allocates a FRESH sentinel,
+    // which starts in gen0 and is condemned by the next collection of any generation: one firing per
+    // CLR collection, under workstation (concurrent or not) and server GC alike, because every CLR
+    // collection collects gen0 and the CLR keeps one finalizer thread in every mode. A background gen2
+    // that runs while ephemeral collections come and go fires for the ephemeral ones, which is the
+    // same count CollectionCount(0) reports. A firing that lands while the finalizer thread is busy
+    // folds into the next one; Pool only promises that an item MAY vanish, never when.
+    //
+    // Three rules keep this Go's clearpools and nothing more:
+    //   - GOGC=off with no memory limit means Go runs NO automatic cycle, so no aging happens except
+    //     runtime.GC()'s (sync's TestPool disables the collector to control exactly that). The test
+    //     reads the same pacer state gcTrigger.test() reads.
+    //   - It never waits for s_gcCycleLock. runtime.GC() holds that lock across its finalizer drain,
+    //     so a waiting finalizer thread would deadlock it; a cycle in progress runs the cleanup
+    //     itself, so a busy lock means the collection is already served. This is what makes one
+    //     runtime.GC() one aging: it runs the cleanup once and then collects twice, and the sentinels
+    //     those two collections condemn are finalized by its own drains (WaitForPendingFinalizers,
+    //     then GcPauseRecorder.Drain), under the lock, so they skip. Without it the victim cache Go
+    //     keeps for one cycle is gone after one call (GolibTests' OneRuntimeGCIsOneAging).
+    //   - A collection gcCycleLocked already served is skipped (s_servedThrough, BoringCaches'
+    //     s_clearedThrough pattern keyed on CollectionCount(0)), so a firing for one of its
+    //     collections that lands after the lock is released does not age the pools again. Today
+    //     the drains above leave no such firing, so this is the second of two guards and removing it
+    //     alone reds no test; it keeps the rule true if the cycle's drains are ever reordered.
+    //
+    // Cost per collection: one small allocation and, when the collector is on, one poolCleanup, which
+    // takes sync's allPoolsMu and walks the pools that held a shard array in the last two cycles
+    // (oldPools then allPools): O(pools used in two cycles), with no per-item work, since aging swaps
+    // whole shard arrays.
+    private static partial class PoolCleanupCadence
+    {
+        private static int s_armed;
+        private static long s_servedThrough;
+        private static long s_agings;
+        private static long s_failures;
+
+        // How many cleanups this cadence has run, and how many threw. The finalizer swallows a failure (below), so a
+        // cleanup that throws every time would leave the pools unaged with nothing to show for it but the memory
+        // growth; the second count makes that visible. Agings over CollectionCount(0) is the delivery ratio: how many
+        // collections the one finalizer thread served. runtime.GC()'s own cleanup is not counted here.
+        internal static long Agings => Interlocked.Read(ref s_agings);
+
+        internal static long Failures => Interlocked.Read(ref s_failures);
+
+        internal static void Arm()
+        {
+            if (Interlocked.Exchange(ref s_armed, 1) != 0)
+                return;
+
+            Interlocked.Exchange(ref s_servedThrough, System.GC.CollectionCount(0));
+            _ = new Sentinel();
+        }
+
+        // gcCycleLocked's own cleanup has served every collection up to now.
+        internal static void NoteServed() => Interlocked.Exchange(ref s_servedThrough, System.GC.CollectionCount(0));
+
+        private static void AgeForCollection()
+        {
+            // gcTrigger.test()'s condition for an automatic cycle: GOGC=off with no memory limit runs none.
+            if (ᏑgcController.of(gcControllerState.ᏑgcPercent).Load() < 0 &&
+                ᏑgcController.of(gcControllerState.ᏑmemoryLimit).Load() == long.MaxValue)
+                return;
+
+            if (!Monitor.TryEnter(s_gcCycleLock))
+                return;
+
+            try
+            {
+                long count = System.GC.CollectionCount(0);
+
+                if (count <= Interlocked.Read(ref s_servedThrough))
+                    return;
+
+                Interlocked.Exchange(ref s_servedThrough, count);
+
+                if (poolcleanup != default!)
+                {
+                    poolcleanup();
+                    Interlocked.Increment(ref s_agings);
+                }
+            }
+            finally
+            {
+                Monitor.Exit(s_gcCycleLock);
+            }
+        }
+
+        private sealed class Sentinel
+        {
+            ~Sentinel()
+            {
+                // A finalizer that throws ends the process, and the cleanup is the pool's code, so a
+                // failure costs one aging rather than the program.
+                try
+                {
+                    AgeForCollection();
+                }
+                catch
+                {
+                    Interlocked.Increment(ref s_failures);
+                }
+
+                // A NEW object, never GC.ReRegisterForFinalize(this) as BoringCaches does: this object has
+                // survived the collection that condemned it (finalization keeps it reachable), so it is promoted,
+                // and re-registered it would fire only when its older generation is collected, at last once per
+                // gen2. A fresh one starts in gen0 and fires at the next collection (GolibTests'
+                // AnAbandonedItemIsReleasedByGen0CollectionsAlone reds on the re-registered form).
+                if (!Environment.HasShutdownStarted)
+                    _ = new Sentinel();
+            }
+        }
+    }
 
     // godebugRegisterMetric is where internal/godebug's //go:linkname registerMetric crosses into
     // this assembly (the registerPoolCleanup pattern above). The symbol that linkname names,
@@ -554,6 +971,12 @@ partial class runtime_package
     // TEST SEAM (A15): Go's export_test.go `var ForceGCPeriod = &forcegcperiod`, which
     // runtime's TestPeriodicGC writes. GolibTests is outside runtime's InternalsVisibleTo grant.
     public static ref int64 GoForceGCPeriod => ref forcegcperiod;
+
+    // TEST SEAMS (sync.Pool aging): the per-collection cadence's two counters (PoolCleanupCadence.Agings and
+    // .Failures, beside registerPoolCleanup). GolibTests is outside runtime's InternalsVisibleTo grant.
+    public static long GoPoolCleanupAgings => PoolCleanupCadence.Agings;
+
+    public static long GoPoolCleanupFailures => PoolCleanupCadence.Failures;
 
     // TEST SEAMS (print fidelity): the runtime's print backlog, and a goroutine writebuf capture
     // around a body -- the two places Go's print lands. GolibTests is outside runtime's
@@ -713,6 +1136,9 @@ partial class runtime_package
         // Go's gcStart runs clearpools() at the START of every cycle, and that is what ages
         // sync.Pool's victim cache — without it a Pool never releases what it cached. Both of
         // clearpools' cache arms are wired here (Go 1.25 removed the third, unique's; see below).
+        // This is the aging for runtime.GC() and the periodic tick; every other collection ages the
+        // pools through PoolCleanupCadence (beside registerPoolCleanup above), which skips the
+        // collections this cycle makes.
         if (poolcleanup != default!)
             poolcleanup();
 
@@ -772,6 +1198,11 @@ partial class runtime_package
 
         System.GC.Collect(System.GC.MaxGeneration, GCCollectionMode.Forced, blocking: true, compacting: true);
 
+        // The cleanup at the head of this cycle served both collections above, so the per-collection
+        // cadence must not age the pools again for them (PoolCleanupCadence; one runtime.GC() is one
+        // aging, as in Go).
+        PoolCleanupCadence.NoteServed();
+
         // The heap profile's cycle for this collection, in Go's order: mark termination's
         // mProf_NextCycle and mProf_Flush, the sweep's frees, then the mProf_PostSweep that Go's GC()
         // calls once sweeping is done (mprof_impl.cs, class M piece M2).
@@ -829,7 +1260,7 @@ partial class runtime_package
 
     // The tick's own state, in its own class so that starting it at module load touches none of the
     // runtime package's statics; the first tick does that, on the sysmon thread.
-    private static class Sysmon
+    private static partial class Sysmon
     {
         private const int TickMs = 100;
 
@@ -882,6 +1313,8 @@ partial class runtime_package
 
         private static void Tick()
         {
+            sysmonCheckGOMAXPROCS(nanotime());
+
             if (System.GC.CollectionCount(2) != Volatile.Read(ref LastGen2Count))
                 noteGCEnd();
 
@@ -1131,12 +1564,12 @@ partial class runtime_package
     // here, so a goroutine created after the snapshot is absent, which is the tolerance Go documents
     // for its concurrent collection: "New goroutines may not be in this list, but we didn't want to
     // know about them anyway."
-    internal static (nint n, bool ok) goroutineProfileWithLabels(slice<profilerecord.StackRecord> Δp, slice<@unsafe.Pointer> labels)
+    internal static (nint n, bool ok) goroutineProfileWithLabels(slice<profilerecord.StackRecord> p, slice<@unsafe.Pointer> labels)
     {
         // Go's guard: a labels slice whose length does not match p is dropped.
-        bool writeLabels = labels != nil && len(labels) == len(Δp);
+        bool writeLabels = labels != nil && len(labels) == len(p);
 
-        if (len(Δp) == 0)
+        if (len(p) == 0)
             return ((nint)gcount(false), false);
 
         semacquire(ᏑgoroutineProfile.of(goroutineProfileᴛ1.Ꮡsema));
@@ -1157,14 +1590,14 @@ partial class runtime_package
 
             nint n = snapshot.Length;
 
-            if (n > len(Δp))
+            if (n > len(p))
                 return (n, false);
 
             for (nint i = 0; i < n; i++)
             {
                 GoroutineProfileEntry entry = snapshot[(int)i];
 
-                Δp[i] = new profilerecord.StackRecord(
+                p[i] = new profilerecord.StackRecord(
                     Stack: entry.Function is null
                         ? default!
                         : new uintptr[] { (uintptr)GoSyntheticPC.Of(entry.Function) }.slice());
@@ -1305,7 +1738,7 @@ partial class runtime_package
     // L1 nil check away). Its callers already treat nil as "not a Go heap object": findObject returns
     // 0, the bulk write barriers fall back to the module bitmaps, and the arena checks answer "not in a
     // user arena chunk". Coordinator ruling 2026-09-28 22:01.
-    internal static ж<mspan> spanOf(uintptr Δp) => default!;
+    internal static ж<mspan> spanOf(uintptr p) => default!;
 
     // GoSpanOfProbe is the GolibTests seam for spanOf (GolibTests is outside the InternalsVisibleTo
     // grant): true when spanOf answers nil for p.
@@ -1382,6 +1815,8 @@ partial class runtime_package
         return total;
     }
 
+} partial class runtimeᴛconsistentHeapStats {
+
     // consistentHeapStats.read takes a globally consistent snapshot of the heap-stats deltas. Go's
     // body disables preemption (acquirem → getg) to hold `allp` stable, then merges every P's
     // delta buffer under a generation rotation. The managed model has no Ps and nothing ever
@@ -1393,6 +1828,8 @@ partial class runtime_package
     {
         Ꮡout.Value = new heapStatsDelta(nil);
     }
+
+} partial class runtime_package {
 
     // readMetricsManaged is the managed crossing for runtime/metrics.Read — the shim
     // runtime/metrics/sample.cs's hand-owned Read calls instead of the linkname-pushed
@@ -1719,20 +2156,22 @@ partial class runtime_package
     //
     // Three of Go's header decorations are omitted rather than invented: ` (scan)` (no GC of ours to
     // be scanned by), `, N minutes` (nothing records when a park began), and `, locked to thread`
-    // (LockOSThread is a no-op here because every goroutine already owns its thread, so the note
-    // would be true of every goroutine and therefore say nothing).
+    // (not printed: LockOSThread keeps Go's lock count, but the header does not read it; the docs say
+    // the same, ConversionStrategies-Reference/manual-conversions.md, runtime.Stack).
     //
     // A goroutine with no identity — Stack called on a host thread that never ran Go code — has no
     // goid to print, and Go has no such state at all. It reports id 0, which is not a goid Go's
     // monotonic allocator ever mints, rather than borrowing another goroutine's number.
-    private static void appendGoroutineHeader(StringBuilder trace, Goroutine? goroutine)
+    // status, when given, replaces the live state: the deadlock report prints the reason each goroutine
+    // recorded as it entered its forever wait.
+    private static void appendGoroutineHeader(StringBuilder trace, Goroutine? goroutine, string? status = null)
     {
         long id = goroutine is null ? 0 : goroutine.Id;
 
         // "running" covers Go's _Grunnable too, and cannot be split from it: Go distinguishes a
         // goroutine QUEUED on a P from one executing, and under the CLR a thread waiting for a core
         // is indistinguishable from one running on it. Stated rather than approximated.
-        string status = goroutine is { State: GoroutineState.Parked }
+        status ??= goroutine is { State: GoroutineState.Parked }
             ? WaitReasons.Text(goroutine.Reason)
             : "running";
 
@@ -1871,7 +2310,9 @@ partial class runtime_package
 
     // appendGoFrames' first half: one trace's Go frames as the lines it prints. The crash traceback joins several
     // (crashChainPrefix) and prints them once, so Go's elision counts the whole traceback, as Go's does.
-    private static List<(string name, string file, int line, bool inlined)> collectGoFrames(IEnumerable<StackFrame> frames, PanicException? site)
+    // atCalls says every frame is stopped at a call, as a capture taken above a wait is: no frame faulted. Such a
+    // frame's IL offset can fall short of its call (see goCallOffset), and is moved to it.
+    private static List<(string name, string file, int line, bool inlined)> collectGoFrames(IEnumerable<StackFrame> frames, PanicException? site, bool atCalls = false)
     {
         List<(string name, string file, int line, bool inlined)> printed = [];
         bool calledGo = false;
@@ -1930,7 +2371,9 @@ partial class runtime_package
             if (calledGoBelow && frameName.EndsWith("-fm", StringComparison.Ordinal))
                 continue;
 
-            (string file, int line) = goFramePosition(method, frame);
+            (string file, int line) = atCalls
+                ? goILPosition(method, goCallOffset(method, frame.GetILOffset()))
+                : goFramePosition(method, frame);
             printed.Add((frameName, file, line, false));
         }
 
@@ -1982,7 +2425,7 @@ partial class runtime_package
     // funcNameForPrint decorates: a generic function prints as fn[...], while pprof reads the raw symbol,
     // which in Go carries the GC-shape arguments and here, with no shapes to recover, is the undecorated name.
     private static string goFrameName(System.Reflection.MethodBase method, StackFrame? frame, out string symbol) =>
-        goFrameName(method, frame?.GetILOffset() ?? StackFrame.OFFSET_UNKNOWN, out symbol);
+        goTwinFrameName(method, frame?.GetILOffset() ?? StackFrame.OFFSET_UNKNOWN, out symbol);
 
     // The same, for a frame known only by its IL offset (a captured pc resolving lazily; see
     // CallerFrameRecord). OFFSET_UNKNOWN names a method with no instruction at all.
@@ -2020,7 +2463,7 @@ partial class runtime_package
 
         // Go's `main` is emitted as C#'s entry point `Main` (a Go function that is itself named `Main`
         // is shadowed to `ΔMain`), so a receiver-less `Main` in a package class is Go's `main`.
-        string name = goFunctionName(method);
+        string name = goTwinLiteralName(method) ?? goFunctionName(method);
 
         // An sstring twin's canonical value delegate is a lambda carrying the Go name of the function
         // it stands for (GoTwinForwarderAttribute), so a func VALUE's *Func names that function
@@ -2029,25 +2472,25 @@ partial class runtime_package
         if (method.GetCustomAttributes(typeof(GoTwinForwarderAttribute), inherit: false) is [GoTwinForwarderAttribute { GoName: { } goName }])
             name = goName;
 
-        // A function literal is emitted as a compiler-generated method — `<Outer>b__X_Y` for a
-        // lambda on a `<>c__DisplayClassX_Y` nested in the package class, `<Outer>g__name|X_Y`
-        // for a local function; Go renders the same literal as `Outer.funcN` (a nested one as
-        // `Outer.funcN.M`). The counter is Go's per-enclosing-function, source-order counter
-        // starting at 1, which the conversion RECORDS in the file's GoPositionMap funcLits map:
-        // the frame's C# line maps through the record's line table to its Go line, and the
-        // innermost recorded literal span containing that line names the frame. Roslyn's own
-        // X_Y numbering is a closure-GROUP index plus a per-group index that matches Go's
-        // counter only by coincidence (measured: two sibling literals answered func0/func1 for
-        // Go's func1/func2, and a nested literal cannot be represented at all), so the derived
-        // ordinal below is kept ONLY as the fallback for frames no conversion recorded — an
-        // older artifact, a hand-written lambda, a frame with no PDB, or a literal outside a
-        // function declaration.
+        // A function literal is emitted as a compiler-generated method (`<Outer>b__X_Y` for a lambda, `<Outer>g__name|X_Y`
+        // for a local function), and Go names it `Outer.funcN`, a nested one `Outer.funcN.M`, one in a method
+        // `(*T).M.funcN`, one in the second `func init` `init.1.funcN`, one in a package var's initializer `init.funcN`.
+        // The converter writes that name on every literal it emits (GoFuncAttribute, without the package), so it is read
+        // FIRST: no PDB, no `<Outer>` parse, the same under Native AOT. A twin's literal reads its stub's (goFuncLiteral).
+        if (name.Length > 0 && name[0] == '<' && goFuncLiteral(method) is string goFunc)
+            return symbol = $"{importPath}.{goFunc}";
+
+        // FALLBACK, for a literal frame without the attribute: an older artifact, a hand-written lambda. The counter is
+        // Go's per-enclosing-function, source-order one starting at 1, which the conversion also RECORDS in the file's
+        // GoPositionMap funcLits map: the frame's C# line maps through the record's line table to its Go line, and the
+        // innermost recorded literal span containing that line names the frame. That path needs the PDB, and its
+        // `<Outer>` text cannot say which receiver type an outer method belongs to. Roslyn's own X_Y numbering is a
+        // closure-GROUP index plus a per-group index that matches Go's counter only by coincidence (measured: two sibling
+        // literals answered func0/func1 for Go's func1/func2, and a nested literal cannot be represented at all), so the
+        // derived ordinal below is kept only for a frame no record names either.
         //
-        // A literal in a package-level var initializer is one of those: it is a lambda in the
-        // package class's static constructor, which Go names `init.funcN` with a 1-based counter.
-        // Its N is Roslyn's 0-based ordinal + 1, exact for a package whose var initializers sit in one
-        // file. Where they span files, Roslyn's order within the merged static constructor and Go's
-        // package-wide counter may differ -- stated, not guarded.
+        // A literal in a package-level var initializer is a lambda in the package class's static constructor; its N below
+        // is Roslyn's 0-based ordinal + 1, where Go numbers those literals in initialization order, as the attribute does.
         if (name.Length > 0 && name[0] == '<')
         {
             int close = name.IndexOf('>');
@@ -2072,9 +2515,16 @@ partial class runtime_package
                     recorded = siblingSuffix;
                 }
 
+                // M:N (A2). A literal written in a twin is the literal of the function the twin was
+                // generated from: Go has one function there.
+                if (outer.EndsWith(TwinSuffix, StringComparison.Ordinal))
+                    outer = outer[..^TwinSuffix.Length];
+
                 // The outer function's Go name: package initialization's (goInitFrameName) or, for the
-                // entry point, Go's `main` (goLiteralOuterName); any other outer keeps its own name.
-                string goOuter = goInitFrameName(goEnclosingMethod(method, outer), goLiteralOuterName(method, outer));
+                // entry point, Go's `main` (goLiteralOuterName); any other outer keeps its own name. A literal
+                // inside a suffix-form body is named for the body (`<Walk⁔>b__N_M`), so its outer is the Go
+                // method without the suffix; the lookups above keep the raw spelling.
+                string goOuter = goInitFrameName(goEnclosingMethod(method, outer), glyphGoName(goLiteralOuterName(method, outer)));
 
                 if (recorded is not null)
                 {
@@ -2130,7 +2580,26 @@ partial class runtime_package
         method.Name == "Main" && method.IsStatic && method.GetParameters().Length == 0 &&
         !method.IsDefined(typeof(System.Runtime.CompilerServices.ExtensionAttribute), inherit: false)
             ? "main"
-            : method.Name;
+            : glyphMethodGoName(method) ?? method.Name;
+
+    // A Go method in the suffix form (the converter's GlyphMethodSuffix, owner ruling 2026-11-21) has its BODY as a plain
+    // static `<name>⁔` in the package class, its receiver the first parameter, and the Go-named extension method in its
+    // holder is a [StackTraceHidden] forwarder to it. The body's frame is the method's: its name is the spelling without
+    // the trailing ⁔, and its receiver is read from parameter 0 (goReceiverName). U+2054 is connector punctuation, which a
+    // Go identifier cannot spell (Go's letter is a Unicode L* code point or `_`), so the suffix alone is the discriminator.
+    private const string GlyphMethodSuffix = "\u2054";
+
+    private static string? glyphMethodGoName(System.Reflection.MethodBase method) =>
+        method.IsStatic && method.Name.Length > GlyphMethodSuffix.Length && method.Name.EndsWith(GlyphMethodSuffix, StringComparison.Ordinal)
+            ? method.Name[..^GlyphMethodSuffix.Length]
+            : null;
+
+    // A name with a suffix-form body's trailing ⁔ removed: the Go name a literal's outer body reads as.
+    private static string glyphGoName(string name) =>
+        name.Length > GlyphMethodSuffix.Length && name.EndsWith(GlyphMethodSuffix, StringComparison.Ordinal) ? name[..^GlyphMethodSuffix.Length] : name;
+
+    private static bool isGlyphMethodBody(System.Reflection.MethodBase method) =>
+        glyphMethodGoName(method) is not null && method.GetParameters().Length > 0;
 
     private static readonly System.Collections.Concurrent.ConcurrentDictionary<System.Reflection.MethodBase, (string? Suffix, string? MethodValue)?> s_statementSiblingNames = new();
 
@@ -2158,10 +2627,8 @@ partial class runtime_package
         if (start <= 0 || record.StatementItems(start, end) is not { Count: > 0 } items)
             return null;
 
-        Type? packageClass = lambda.DeclaringType;
-
-        while (packageClass is not null && !packageClass.Name.EndsWith("_package", StringComparison.Ordinal))
-            packageClass = packageClass.DeclaringType;
+        // The class the outer function is declared in: a method's lambdas are nested in its holder.
+        Type? packageClass = goTopLevelClassOf(lambda.DeclaringType);
 
         if (packageClass is null)
             return null;
@@ -2215,7 +2682,7 @@ partial class runtime_package
 
         foreach (System.Reflection.MethodBase callee in callees(lambda))
         {
-            if (callee.Name.TrimStart('Δ') == methodName)
+            if (goCalleeName(callee) == methodName)
                 return (null, methodValue);
         }
 
@@ -2240,7 +2707,7 @@ partial class runtime_package
         if (goLine <= 0 || record.MethodValuesFor(goLine) is not string[] names || singleCallee(lambda) is not System.Reflection.MethodBase callee)
             return null;
 
-        string calleeName = callee.Name.TrimStart('Δ');
+        string calleeName = goCalleeName(callee);
 
         foreach (string name in names)
         {
@@ -2300,12 +2767,12 @@ partial class runtime_package
                 is not [System.CodeDom.Compiler.GeneratedCodeAttribute { Tool: "go2cs-gen" }])
                 return depth == 0 ? null : method;
 
-            string name = method.Name.TrimStart('Δ');
+            string name = goCalleeName(method);
             System.Reflection.MethodBase? next = null;
 
             foreach (System.Reflection.MethodBase callee in callees(method))
             {
-                if (callee.Name.TrimStart('Δ') == name)
+                if (goCalleeName(callee) == name)
                 {
                     next = callee;
                     break;
@@ -2355,22 +2822,38 @@ partial class runtime_package
         if (outer != "Main")
             return outer;
 
-        Type? packageClass = literal.DeclaringType;
-
-        while (packageClass is not null && !packageClass.Name.EndsWith("_package", StringComparison.Ordinal))
-            packageClass = packageClass.DeclaringType;
+        Type? packageClass = goTopLevelClassOf(literal.DeclaringType);
 
         const System.Reflection.BindingFlags anyStatic = System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.DeclaredOnly;
 
         return packageClass?.GetMethod("Main", anyStatic, Type.EmptyTypes) is { } main ? goFunctionName(main) : outer;
     }
 
+    // The top-level class a converted Go declaration stands under: its package class, or for a method and
+    // the function literals inside one the holder of the method's receiver type ([GoMethodHost], the class
+    // `<pkg>ᴛ<Type>` beside the package class). Null outside converted Go code (golib, the BCL).
+    private static Type? goTopLevelClassOf(Type? declaring)
+    {
+        while (declaring?.DeclaringType is not null)
+            declaring = declaring.DeclaringType;
+
+        return declaring is not null && (declaring.Name.EndsWith("_package", StringComparison.Ordinal) || GoMethodHostAttribute.IsHost(declaring)) ? declaring : null;
+    }
+
+    // The package class a converted Go declaration belongs to: goTopLevelClassOf, read through a method
+    // holder to the package class of its receiver type. Go names a method by that package.
+    private static Type? goPackageClassOf(Type? declaring) =>
+        goTopLevelClassOf(declaring) is Type topLevel ? GoMethodHostAttribute.PackageClassOf(topLevel) : null;
+
     // The Go import path of a converted Go type's package -- the package class itself, a struct or
-    // interface nested in it, or a function literal's display class -- or null for a type outside any
-    // Go package class (golib, the BCL).
+    // interface nested in it, a function literal's display class, or a type's method holder -- or null for
+    // a type outside any Go package class (golib, the BCL).
     private static string? goImportPathOf(Type declaring)
     {
-        string typeName = declaring.FullName ?? declaring.Name;
+        // A closure class is nested in the class of its function, and a method's class is the holder of
+        // its receiver type, so the package class is found by walking out and reading through a holder.
+        Type? packageClass = goPackageClassOf(declaring);
+        string typeName = (packageClass ?? declaring).FullName ?? declaring.Name;
 
         // LastIndexOf, not IndexOf: a Go package whose own name ends in `_package` would produce
         // `go.x_package_package`, and the FIRST match would truncate the import path.
@@ -2386,13 +2869,7 @@ partial class runtime_package
         // which the converter stamps exactly where the line above cannot reproduce it: a '.' inside a
         // segment (`example.com/x`), a major-version directory, a name that differs from its directory.
         // The stamp is final, test variants included (each is stamped with the path Go gives it), so
-        // the internal-test suffix rule below does not apply to it. The frame may be a closure class
-        // nested in the package class, so the class is found by walking out to the `_package` level.
-        Type? packageClass = declaring;
-
-        while (packageClass is not null && !packageClass.Name.EndsWith("_package", StringComparison.Ordinal))
-            packageClass = packageClass.DeclaringType;
-
+        // the internal-test suffix rule below does not apply to it.
         bool stamped = go.GoReflect.GoPackageImportPathOf(packageClass) is { } verbatim && (importPath = verbatim) is not null;
 
         // An INTERNAL test file (`package slog`, in logger_test.go) is compiled INTO the package
@@ -2748,7 +3225,7 @@ partial class runtime_package
     // static method and keeps its bare `<pkg>.<name>`, exactly as Go renders one.
     private static string? goReceiverName(System.Reflection.MethodBase method)
     {
-        if (!method.IsDefined(typeof(System.Runtime.CompilerServices.ExtensionAttribute), inherit: false))
+        if (!method.IsDefined(typeof(System.Runtime.CompilerServices.ExtensionAttribute), inherit: false) && !isGlyphMethodBody(method))
             return null;
 
         System.Reflection.ParameterInfo[] parameters = method.GetParameters();
@@ -2846,6 +3323,25 @@ partial class runtime_package
     private static (string file, int line) goFramePosition(System.Reflection.MethodBase method, StackFrame frame) =>
         goILPosition(method, frame.GetILOffset());
 
+    // The IL offset of the call a frame stopped at is the first call at or after the offset the CLR reports. The
+    // CLR can report an earlier offset, the last point before the call where the evaluation stack was empty: in
+    // `ᐸꟷ(c);` that is the `ldloc c` the C# compiler leaves in the PREVIOUS statement's sequence point, so the
+    // frame read the line above its call. Only for a frame known to be at a call: a faulting frame is not at one.
+    private static int goCallOffset(System.Reflection.MethodBase method, int ilOffset)
+    {
+        if (ilOffset < 0 || callSiteOffsets(method) is not { Length: > 0 } calls)
+            return ilOffset;
+
+        int index = Array.BinarySearch(calls, ilOffset);
+
+        if (index >= 0)
+            return ilOffset;
+
+        index = ~index;
+
+        return index < calls.Length ? calls[index] : ilOffset;
+    }
+
     private static (string file, int line) goILPosition(System.Reflection.MethodBase method, int ilOffset)
     {
         (string? csFile, int csLine) = ilOffset >= 0 ? methodSourcePosition(method, ilOffset) : (null, 0);
@@ -2909,9 +3405,12 @@ partial class runtime_package
     }
 
     // The Go name a call target is recorded under: its method name less the converter's `@` keyword
-    // escape (never in metadata) and `Δ` collision or reserved-word prefix.
+    // escape (never in metadata) and `Δ` collision or reserved-word prefix. A function or method the Go
+    // source names with a leading `Δ` carries that name in a [GoName] stamp, which is read instead.
     private static string goCalleeName(System.Reflection.MethodBase target) =>
-        target.Name.TrimStart('Δ');
+        target.Name.StartsWith('Δ') && target.GetCustomAttributes(typeof(GoNameAttribute), inherit: false) is [GoNameAttribute stamp]
+            ? stamp.Name
+            : target.Name.TrimStart('Δ');
 
     // The mapping itself, from a C# position however it was read: a live frame's file info, or a PDB
     // sequence point read at print time (goCreatorPosition).
@@ -3757,6 +4256,10 @@ partial class runtime_package
             throw panic("LockOSThread nesting overflow");
         }
         dolockOSThread();
+
+        // golib's copy of lockedExt, which it reads to keep main on the startup thread after an init locked it
+        // there (golib MainThread; Go runs main on that thread).
+        go.golib.Goroutine.NoteLockOSThread();
     }
 
     // UnlockOSThread undoes an earlier call to LockOSThread.
@@ -3767,6 +4270,7 @@ partial class runtime_package
             return;
         gp.Value.m.Value.lockedExt--;
         dounlockOSThread();
+        go.golib.Goroutine.NoteUnlockOSThread();
     }
 
     // The runtime-internal variants, reached through syscall and startTemplateThread.
@@ -3808,7 +4312,7 @@ partial class runtime_package
     // offset and whether the frame is a return address -- and Resolve fills the rest on the first READ of
     // the token (callerFrameRecord), through this file's own PDB reader. A record whose Method is null
     // was built already resolved (a root frame, a synthetic pc).
-    private sealed class CallerFrameRecord
+    internal sealed class CallerFrameRecord
     {
         public string Function = string.Empty;
 
@@ -3825,6 +4329,15 @@ partial class runtime_package
         public System.Reflection.MethodBase? Method;
         public int ILOffset;
         public bool ReturnAddress;
+
+        // M:N item 7d: a parked twin's frame, positioned by the converted file's line of the call it awaits (its
+        // [GoTwinOf] stamp), not by an IL offset; 0 for every other frame.
+        public int StampedCsLine;
+
+        // With it: the awaited call's place among its statement's same-name calls ((ordinal << 16) | total) and the Go
+        // name it is recorded under, read from the twin it awaits; 0 and null where not known.
+        public int StampedCall;
+        public string? StampedCallee;
 
         // The frame is suspended in the call AT ILOffset itself, read at capture from the callee (see
         // suspendedAtReportedCall), so the line is that call's rather than returnSiteILOffset's answer.
@@ -3859,6 +4372,21 @@ partial class runtime_package
                     File = "<autogenerated>";
                     Line = 1;
                 }
+                else if (StampedCsLine > 0)
+                {
+                    // A parked twin (item 7d): the stamp's line in MoveNext's own file, mapped to Go as any line is. The
+                    // call's own line inside a multi-line statement (goCallLineDelta) needs IL, so it is the statement's.
+                    (string? csFile, _) = methodSourcePosition(Method);
+                    (File, Line) = goSourcePosition(Method, csFile, StampedCsLine);
+
+                    // A call on a later line of its statement: Go's line for it, from the position map's per-call table.
+                    if (StampedCall != 0 && StampedCallee is { } callee && goSourcePath(csFile) is { Length: > 0 } csPath &&
+                        goPositionMapRecord(Method, csPath) is { } record && record.HasCallsAt(StampedCsLine) &&
+                        record.CallLineDelta(StampedCsLine, callee, StampedCall >> 16, StampedCall & 0xFFFF) is { } delta)
+                    {
+                        Line += delta;
+                    }
+                }
                 else
                 {
                     // The LINE is the call's (Go's pc-1): see returnSiteILOffset. The NAME below is read
@@ -3873,11 +4401,12 @@ partial class runtime_package
                     Line = line;
                 }
 
-                string function = goFrameName(Method, ILOffset, out string symbol);
+                // M:N (A2). A twin's frame is named, and started, as the function it was generated from.
+                string function = goTwinFrameName(Method, ILOffset, out string symbol);
                 Function = function;
                 SymbolName = symbol == function ? null : symbol;
                 Hidden = function.EndsWith("-fm", StringComparison.Ordinal);
-                StartLine = goFunctionStartLine(Method);
+                StartLine = goFunctionStartLine(goTwinOrigin(Method) ?? Method);
                 Volatile.Write(ref m_resolved, 1);
             }
         }
@@ -4072,6 +4601,27 @@ partial class runtime_package
         // carries a creator; a host method standing in for Go's own root (the test host's tRunner)
         // carries GoStackRoot. The main goroutine's runtime.main root is not modeled, and a thread a
         // host entered without a root gets none: nothing on it stands where a Go frame is.
+        // M:N (A2). THE CALLERS A PARK TOOK OFF THE STACK. A twin that parked is resumed alone:
+        // its awaiting callers are suspended state machines, reached through the parent link, and each is a
+        // frame at the call it awaits. Nothing is resumed on a goroutine that never parked, and on a thread
+        // that is not a carrier, so the walk above is the whole answer there.
+        for (GoTaskCore? callee = GoScheduler.ResumedTwin, caller = callee?.Parent; caller is not null; callee = caller, caller = caller.Parent)
+        {
+            if (parkedTwinFrame(caller, callee) is not uintptr parked)
+                continue;
+
+            if (remainingSkip > 0)
+            {
+                remainingSkip--;
+                continue;
+            }
+
+            if (count >= len(pc))
+                return count;
+
+            pc[count++] = parked;
+        }
+
         if ((sawRoot || Goroutine.Current?.Creator is not null) && remainingSkip == 0 && count < len(pc))
             pc[count++] = internRootFrame("runtime.goexit", "runtime/asm_amd64.s", 1771);
 
@@ -4313,16 +4863,17 @@ partial class runtime_package
     // Go's intrinsified atomics (cmd/compile's intrinsics.go): internal/runtime/atomic wholesale, and
     // sync/atomic's Load/Store/Swap/CompareAndSwap/Add/And/Or functions except the *Pointer forms, which Go
     // does not intrinsify (their frame stays, as it does here). Keyed by declaring type and name because
-    // runtime cannot reference sync/atomic; a refusal, never a model.
+    // runtime cannot reference sync/atomic; a refusal, never a model. A method of an atomic type sits in that
+    // type's holder (`go.sync.atomicᴛInt32`), which belongs to the package as its package class does.
     private static bool isIntrinsifiedAtomic(System.Reflection.MethodBase? method)
     {
         if (method?.DeclaringType?.FullName is not { } type)
             return false;
 
-        if (type == "go.@internal.runtime.atomic_package" || type == "go.internal.runtime.atomic_package")
+        if (isPackageClassOrHolder(type, "go.@internal.runtime.atomic") || isPackageClassOrHolder(type, "go.internal.runtime.atomic"))
             return true;
 
-        if (type != "go.sync.atomic_package" || method.Name.EndsWith("Pointer", StringComparison.Ordinal))
+        if (!isPackageClassOrHolder(type, "go.sync.atomic") || method.Name.EndsWith("Pointer", StringComparison.Ordinal))
             return false;
 
         return method.Name.StartsWith("Load", StringComparison.Ordinal) || method.Name.StartsWith("Store", StringComparison.Ordinal) ||
@@ -4330,6 +4881,12 @@ partial class runtime_package
                method.Name.StartsWith("Add", StringComparison.Ordinal) || method.Name.StartsWith("And", StringComparison.Ordinal) ||
                method.Name.StartsWith("Or", StringComparison.Ordinal);
     }
+
+    // Whether a type's full name is a package's class (`go.sync.atomic_package`) or one of its method holders
+    // (`go.sync.atomicᴛInt32`), given the package class's full name without its `_package` suffix.
+    private static bool isPackageClassOrHolder(string typeFullName, string package) =>
+        typeFullName.StartsWith(package, StringComparison.Ordinal) &&
+        (typeFullName.AsSpan(package.Length) is "_package" || typeFullName.AsSpan(package.Length).StartsWith("ᴛ", StringComparison.Ordinal));
 
     // Whether a go2cs-gen interface adapter frame lies between the throw and the site's first Go frame.
     private static bool adapterBeforeFirstGoFrame(StackFrame[] frames)
@@ -4359,6 +4916,8 @@ partial class runtime_package
 
         return null;
     }
+
+} partial class runtimeᴛFrames {
 
     // Frames.Next expands the next recorded PC into a Frame. The auto body resolves PCs through
     // findfunc's linker-built funcInfo tables, which have no managed form; the records minted by
@@ -4407,9 +4966,11 @@ partial class runtime_package
         return (default!, false);
     }
 
+} partial class runtime_package {
+
     // True when another Callers-minted PC remains — the precise "more" Go's two-frame prefetch
     // computes (a trailing foreign PC does not promise a Frame that will never come).
-    private static bool moreCallerFrames(slice<uintptr> callers)
+    internal static bool moreCallerFrames(slice<uintptr> callers)
     {
         for (nint i = 0; i < len(callers); i++)
         {
@@ -4421,8 +4982,9 @@ partial class runtime_package
     }
 
     // The Go-frame test (see Callers). The frame's TOP-LEVEL declaring scope must be a
-    // `<pkg>_package` class in namespace `go` — covering the package class itself, the struct
-    // types nested in it, and a function literal's display class — and the method must not be
+    // `<pkg>_package` class or a receiver type's method holder (`<pkg>ᴛ<Type>`, [GoMethodHost]) in
+    // namespace `go` — covering the package class itself, the struct types nested in it, a method's
+    // holder, and a function literal's display class — and the method must not be
     // go2cs machinery: a generated adapter (IGoAdapter, dispatch plumbing), a go2cs-gen
     // synthesized member (RecvGenerator's ж-forwarders carry [GeneratedCode("go2cs-gen", …)]), or a
     // [StackTraceHidden] linkname forwarder.
@@ -4456,6 +5018,14 @@ partial class runtime_package
         if (method.IsDefined(typeof(System.Diagnostics.StackTraceHiddenAttribute), inherit: false))
             return false;
 
+        // An async twin (M:N) is a Go frame exactly when the function it was generated from is. A suffix-form method's
+        // Go-named forwarder is [StackTraceHidden], and the twin generator gives it a twin of its own (`Nameꞏtwin`, awaiting
+        // the body's `Name⁔ꞏtwin`), which runs as its state machine's MoveNext. That MoveNext carries none of the marks
+        // above, so the twin is judged by its stamp's origin: Go has one frame for the method, its body's. A twin of other
+        // machinery (a go2cs-gen ж-overload forwarder) is dropped by the same rule. An origin is never itself a MoveNext.
+        if (goTwinOrigin(method) is { } twinOrigin && !isGoSourceFrame(twinOrigin, keepWrapper))
+            return false;
+
         foreach (object attribute in method.GetCustomAttributes(typeof(System.CodeDom.Compiler.GeneratedCodeAttribute), inherit: false))
         {
             if (attribute is System.CodeDom.Compiler.GeneratedCodeAttribute generated && generated.Tool == "go2cs-gen")
@@ -4476,6 +5046,13 @@ partial class runtime_package
         if (!keepWrapper && method.IsDefined(typeof(GoWrapperAttribute), inherit: false))
             return false;
 
+        // M:N (A2). A twin is two methods to the CLR: the stub that starts its state machine and
+        // the state machine's MoveNext, which holds the body. Go has one function there, so the stub is no
+        // frame; MoveNext is the frame (goTwinFrameName). The stub of a literal written in a twin
+        // (`<outerꞏtwin>b__X`) is the same case; a literal there that is not async is one method and stays.
+        if (method.Name.Contains(TwinSuffix, StringComparison.Ordinal) && method.IsDefined(typeof(AsyncStateMachineAttribute), inherit: false))
+            return false;
+
         Type topLevel = declaring;
 
         while (topLevel.DeclaringType is not null)
@@ -4486,7 +5063,8 @@ partial class runtime_package
         if (ns is null || (ns != "go" && !ns.StartsWith("go.", StringComparison.Ordinal)))
             return false;
 
-        if (!topLevel.Name.EndsWith("_package", StringComparison.Ordinal))
+        // A method's frame is declared in the holder of its receiver type, beside the package class.
+        if (!topLevel.Name.EndsWith("_package", StringComparison.Ordinal) && !GoMethodHostAttribute.IsHost(topLevel))
             return false;
 
         // A go/defer THUNK is elided as a wrapper is: Go's deferwrap/gowrap closure (isRecordedThunk).
@@ -4740,6 +5318,22 @@ partial class runtime_package
     private static bool targetsCallee(System.Reflection.MethodBase target, System.Reflection.MethodBase callee)
     {
         if (target.Module == callee.Module && target.MetadataToken == callee.MetadataToken)
+            return true;
+
+        // A call names a Go-named forwarder; where the JIT inlines it, the frame is its suffix-form body.
+        if (target is System.Reflection.MethodInfo forwarder && glyphBodyOf(forwarder) is { } body &&
+            body.Module == callee.Module && body.MetadataToken == callee.MetadataToken)
+            return true;
+
+        // A call names a RecvGenerator `this ж<T>` overload of a pointer-receiver method, and the frame inside it is the
+        // method it forwards to: the Go-named `this ref T` forwarder, or that forwarder's suffix-form body where the JIT
+        // inlined the forwarder (goRecvForwardee answers the body when there is one). log/slog's TestCallDepth: a
+        // `logger.Log(...)` call on a `ж<Logger>` reported its own offset, which this test did not relate to the
+        // `ref Logger` forwarder frame, so the line fell to the next statement at TieredCompilation=0.
+        if (goRecvForwardee(target) is { } forwardee &&
+            ((forwardee.Module == callee.Module && forwardee.MetadataToken == callee.MetadataToken) ||
+             (callee is System.Reflection.MethodInfo calleeForwarder && glyphBodyOf(calleeForwarder) is { } calleeBody &&
+              calleeBody.Module == forwardee.Module && calleeBody.MetadataToken == forwardee.MetadataToken)))
             return true;
 
         // A virtual or interface call names the slot; the frame is the override or the implementation.
@@ -5501,7 +6095,7 @@ partial class runtime_package
 
     // The ENTRY of the span holding pc: a caller span's start, or a synthetic PC's function span
     // start. Any other pc is its own entry, as a function value's token is (FuncForPC(fn.Pointer())).
-    private static uintptr frameEntry(uintptr pc)
+    internal static uintptr frameEntry(uintptr pc)
     {
         lock (s_callerTableLock)
         {
@@ -5523,7 +6117,7 @@ partial class runtime_package
     public static @string GoFrameSymbolName(Frame f) =>
         f.PC != 0 && callerFrameRecord(f.PC) is CallerFrameRecord { SymbolName: string symbol } ? symbol : f.Function;
 
-    private static CallerFrameRecord? callerFrameRecord(uintptr token)
+    internal static CallerFrameRecord? callerFrameRecord(uintptr token)
     {
         nuint value = token;
 
@@ -5596,8 +6190,10 @@ partial class runtime_package
     private static CallerFrameRecord newMethodFrameRecord(System.Reflection.MethodBase method, bool methodValue)
     {
         // A pointer-receiver func value binds RecvGenerator's `this ж<T>` forwarder, which is go2cs-gen
-        // output and so never a Go frame; it is named and positioned as the Go method it forwards to.
-        method = goRecvForwardee(method) ?? method;
+        // output and so never a Go frame; it is named and positioned as the Go method it forwards to. A
+        // value-receiver one binds the holder's Go-named forwarder itself (another package's method expression,
+        // or one the converter does not bind to the body), named and positioned as its suffix-form body.
+        method = goRecvForwardee(method) ?? (method is System.Reflection.MethodInfo forwarder ? glyphBodyOf(forwarder) : null) ?? method;
 
         // A METHOD VALUE is Go's autogenerated `-fm` wrapper (`main.T.M-fm`, at <autogenerated>:1), and
         // one taken through an INTERFACE is named by the interface (`fmt.Stringer.String-fm`).
@@ -5677,10 +6273,77 @@ partial class runtime_package
                 (receiver.IsGenericType && referent.IsGenericType && receiver.GetGenericTypeDefinition() == referent.GetGenericTypeDefinition());
 
             if (sameReceiver)
+                return glyphBodyOf(candidate) ?? candidate;
+        }
+
+        return null;
+    }
+
+    // The suffix-form BODY a Go-named forwarder forwards to, or null when the method is no such forwarder. The forwarder
+    // is a [StackTraceHidden] extension method of a holder; its body `<name>⁔` sits in the holder's package class with the
+    // forwarder's parameter list, so the body is matched by name and parameter shape (glyphSameShape: each method
+    // declares its own type parameters).
+    private static System.Reflection.MethodBase? glyphBodyOf(System.Reflection.MethodInfo forwarder)
+    {
+        if (!forwarder.IsDefined(typeof(System.Diagnostics.StackTraceHiddenAttribute), inherit: false) || forwarder.DeclaringType is not { } holder)
+            return null;
+
+        Type? package = GoMethodHostAttribute.PackageClassOf(holder);
+
+        if (package is null || package == holder)
+            return null;
+
+        Type[] parameterTypes = Array.ConvertAll(forwarder.GetParameters(), parameter => parameter.ParameterType);
+        const System.Reflection.BindingFlags anyStatic = System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.DeclaredOnly;
+
+        foreach (System.Reflection.MethodInfo candidate in package.GetMethods(anyStatic))
+        {
+            if (glyphMethodGoName(candidate) != forwarder.Name)
+                continue;
+
+            System.Reflection.ParameterInfo[] parameters = candidate.GetParameters();
+
+            if (parameters.Length != parameterTypes.Length)
+                continue;
+
+            bool same = true;
+
+            for (int i = 0; i < parameters.Length && same; i++)
+                same = glyphSameShape(parameters[i].ParameterType, parameterTypes[i]);
+
+            if (same)
                 return candidate;
         }
 
         return null;
+    }
+
+    // Two parameter types of two methods that declare their own type parameters: the same type, or the same shape with a
+    // method type parameter in the same position (`ref cell<T>` against `ref cell<T>`, each T the declaring method's own).
+    private static bool glyphSameShape(Type a, Type b)
+    {
+        if (a == b)
+            return true;
+
+        if (a.IsGenericParameter || b.IsGenericParameter)
+            return a.IsGenericParameter && b.IsGenericParameter && a.GenericParameterPosition == b.GenericParameterPosition;
+
+        if (a.HasElementType || b.HasElementType)
+            return a.HasElementType && b.HasElementType && a.IsByRef == b.IsByRef && a.IsArray == b.IsArray && a.IsPointer == b.IsPointer &&
+                   glyphSameShape(a.GetElementType()!, b.GetElementType()!);
+
+        if (!a.IsGenericType || !b.IsGenericType || a.GetGenericTypeDefinition() != b.GetGenericTypeDefinition())
+            return false;
+
+        Type[] left = a.GetGenericArguments(), right = b.GetGenericArguments();
+
+        for (int i = 0; i < left.Length; i++)
+        {
+            if (!glyphSameShape(left[i], right[i]))
+                return false;
+        }
+
+        return true;
     }
 
     // `<pkg>.<Interface>.<Method>` when the method implements an interface method on its declaring Go
@@ -5792,7 +6455,7 @@ partial class runtime_package
 
             if (csFile is not null && csLine > 0 && goPositionMapRecord(method, goSourcePath(csFile)) is { } record)
             {
-                if (method.Name.Length > 0 && method.Name[0] == '<')
+                if (method.Name.Length > 0 && method.Name[0] == '<' || goTwinLiteralName(method) is not null)
                 {
                     int goLine = record.GoLineFor(csLine);
                     startLine = goLine <= 0 ? 0 : record.FuncLiteralStartFor(goLine);
@@ -5818,7 +6481,7 @@ partial class runtime_package
     // is declared per OS, as splicePanic names its file. Every line here, and every root frame line beside its
     // internRootFrame, is the release src/version.props pins (go1.26.10): repoguard's
     // TestRootFrameLinesMatchThePinnedGoRoot derives each from that GOROOT and fails when one moves.
-    private static nint rootFunctionStartLine(string function) => function switch
+    internal static nint rootFunctionStartLine(string function) => function switch
     {
         "runtime.goexit" => 1770,       // runtime/asm_amd64.s: TEXT runtime·goexit
         "runtime.gopanic" => 809,       // runtime/panic.go
@@ -5847,7 +6510,7 @@ partial class runtime_package
     // record keeps Go's nil. FuncForPC answers this same box (one *Func per function, as Go's). The box is a
     // HandleBox: Func is zero-size, and a plain box of it would be the zerobase, which every zero-size allocation
     // shares (golib's GoZeroBase), making every *Func equal to every other.
-    private static ж<Func> frameFunc(string function, uintptr entry)
+    internal static ж<Func> frameFunc(string function, uintptr entry)
     {
         if (function.Length == 0)
             return default!;
@@ -5920,13 +6583,13 @@ partial class runtime_package
     // were not the same pointer where Go's are, and two call sites of one function gave two FuncForPC boxes but
     // one Frame.Func. runtime's TestFunctionAlignmentTraceback compares the two (frame.Func != f) and reaches the
     // comparison on an arm64 process, which skips its code-byte read. firstmoduledata stays unchanged.
-    private sealed class FuncRecord
+    internal sealed class FuncRecord
     {
         public string Name = string.Empty;
         public uintptr Pc;
     }
 
-    private static readonly ConditionalWeakTable<object, FuncRecord> s_funcRecords = new();
+    internal static readonly ConditionalWeakTable<object, FuncRecord> s_funcRecords = new();
 
     // FuncForPC returns a *Func describing the function the token names, or nil when the token
     // names nothing this host can resolve — which is Go's own answer for a pc in no function.
@@ -5946,6 +6609,8 @@ partial class runtime_package
 
         return frameFunc(name!, frameEntry(pc));
     }
+
+} partial class runtimeᴛFunc {
 
     // Name returns the Go spelling recorded when the *Func was minted. A Func this host did not
     // mint carries no record and answers "", exactly as Go's Name() does for a nil *Func.
@@ -5997,6 +6662,8 @@ partial class runtime_package
         @file = record.File;
         return (@file, record.Line);
     }
+
+} partial class runtime_package {
 
     // The two token kinds a pc can be in this host, tried in the order that costs least.
     private static string? managedFuncName(uintptr pc)
@@ -6698,7 +7365,7 @@ partial class runtime_package
         if (v is IValueAdapter { Value: not null } valueAdapter)
             v = valueAdapter.Value;
 
-        abi.ΔKind kind = abi.Kind(Ꮡt);
+        abi.Kind kind = Ꮡt.Kind();
 
         if (kind >= abi.Bool && kind <= abi.Uintptr)
         {
@@ -6713,7 +7380,7 @@ partial class runtime_package
             return hashManagedBytes(bytes, h);
         }
 
-        if (kind == abi.ΔString && v is @string s)
+        if (kind == abi.String && v is @string s)
         {
             byte[] bytes = new byte[len(s)];
             s.ToSpan().CopyTo(bytes);
@@ -6748,4 +7415,237 @@ partial class runtime_package
     // GoEfaceHashProbe is the GolibTests seam for efaceHash (GolibTests is outside the
     // InternalsVisibleTo grant): the hash Go gives an interface value, as export_test.go's EfaceHash does.
     public static uintptr GoEfaceHashProbe(any i, uintptr seed) => efaceHash(i, seed);
+
+    // M:N: a hidden async twin runs as its state machine's MoveNext, on a compiler-generated nested
+    // type named `<childꞏtwin>d__N`. A frame there is named for the function the twin was generated from. The
+    // state machine's IL offsets say nothing about that function, so the offset is dropped.
+    private static string goTwinFrameName(System.Reflection.MethodBase method, int ilOffset, out string symbol) =>
+        goTwinOrigin(method) is { } origin ? goFrameName(origin, StackFrame.OFFSET_UNKNOWN, out symbol) : goFrameName(method, ilOffset, out symbol);
+
+    // The suffix the twin generator gives a hidden async twin's name.
+    private const string TwinSuffix = "ꞏtwin";
+
+    // The function a twin's state machine was generated from, for the MoveNext of one; null for any other method, a
+    // literal's machine (`<<outerꞏtwin>b__X>d`, named by goTwinLiteralName), and a twin whose stamp cannot be read. M:N
+    // item 7d: the origin is the one its [GoTwinOf] stamp names (twinStamp), never the first method of the name.
+    private static System.Reflection.MethodBase? goTwinOrigin(System.Reflection.MethodBase method)
+    {
+        if (method.Name != "MoveNext" || method.DeclaringType is not { Name: { } machine } type || !machine.StartsWith('<') ||
+            machine.StartsWith("<<", StringComparison.Ordinal) || !machine.Contains(TwinSuffix + ">d__", StringComparison.Ordinal))
+        {
+            return null;
+        }
+
+        return twinStamp(type).Origin;
+    }
+
+    // A function literal's Go name without its package, from the GoFuncAttribute the converter writes on the lambda or
+    // local function it emits, or null. A twin's literal frame is the MoveNext of its state machine (goTwinLiteralName);
+    // the attribute is on the stub the machine was generated for, which TwinGenerator writes beside its [GoTwinOf] stamp.
+    private static string? goFuncLiteral(System.Reflection.MethodBase method)
+    {
+        if (method.GetCustomAttributes(typeof(GoFuncAttribute), inherit: false) is [GoFuncAttribute literal])
+            return literal.Name;
+
+        if (goTwinLiteralName(method) is not string stub || method.DeclaringType?.DeclaringType is not Type closure)
+            return null;
+
+        const System.Reflection.BindingFlags all = System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.Instance |
+            System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.DeclaredOnly;
+
+        foreach (System.Reflection.MethodInfo candidate in closure.GetMethods(all))
+        {
+            if (candidate.Name == stub && candidate.GetCustomAttributes(typeof(GoFuncAttribute), inherit: false) is [GoFuncAttribute twin])
+                return twin.Name;
+        }
+
+        return null;
+    }
+
+    // M:N (A2). A function literal written in a twin and started as a goroutine is an async lambda:
+    // a stub named `<outerꞏtwin>b__X` and a state machine `<<outerꞏtwin>b__X>d` whose MoveNext holds the
+    // literal's body. That MoveNext is the literal's frame, so it answers to the stub's name: the name a
+    // literal's frame is read from (goFrameName). Null for any other method. The positions stay MoveNext's
+    // own, since the stub has none.
+    private static string? goTwinLiteralName(System.Reflection.MethodBase method)
+    {
+        if (method.Name != "MoveNext" || method.DeclaringType is not { Name: { } machine })
+            return null;
+
+        if (!machine.StartsWith("<<", StringComparison.Ordinal) || !machine.EndsWith(">d", StringComparison.Ordinal))
+            return null;
+
+        return machine.IndexOf(TwinSuffix + ">", StringComparison.Ordinal) > 2 ? machine[1..^2] : null;
+    }
+
+    // M:N (A2), item 7d. A SUSPENDED TWIN AS A FRAME: its MoveNext, at the line of the call it awaits, read
+    // from its [GoTwinOf] stamp at the machine's state (twinStamp). The pc is interned per machine and state, so the same
+    // twin met parked at the same await is one pc. A twin whose stamp or state cannot be read is a frame with its name
+    // and its first line; nothing here throws.
+    private static uintptr? parkedTwinFrame(GoTaskCore twin, GoTaskCore? callee)
+    {
+        if (twin.MachineSnapshot is not { } machine)
+            return null;
+
+        TwinStamp stamp = twinStamp(machine.GetType());
+
+        // The rule the live walk applies to a frame: the runtime's own driver of a goroutine's twin is a
+        // suspended state machine too, and is no Go frame parked as it is none on the stack.
+        if (stamp.MoveNext is null || !isGoSourceFrame(stamp.MoveNext))
+            return null;
+
+        (int state, int csLine, int call) = stamp.Await(machine);
+
+        // The awaited call is named by the callee it awaits (that twin's origin), as the plain method's IL named it, so
+        // the position map's per-call table gives a later-line call its own Go line.
+        string? calleeName = callee?.MachineSnapshot is { } calleeMachine && twinStamp(calleeMachine.GetType()).Origin is { } calleeOrigin
+            ? goCalleeName(calleeOrigin)
+            : null;
+
+        // The key's offset is no IL offset (the stamp carries a line): -2 - state keeps each await apart, and apart from
+        // every real offset and from -1 (unknown).
+        CallSiteKey key = new(stamp.MoveNext.MethodHandle, -2 - state, false, true, false, null);
+
+        lock (s_callerTableLock)
+        {
+            if (!s_callSiteTokens.TryGetValue(key, out nuint token))
+            {
+                s_callerRecords.Add(new CallerFrameRecord { Method = stamp.MoveNext, ILOffset = -1, ReturnAddress = true, StampedCsLine = csLine, StampedCall = call, StampedCallee = calleeName });
+                token = callerSpanStart(s_callerRecords.Count - 1) + ((nuint)1 << (CallerSpanShift - 1));
+                s_callSiteTokens[key] = token;
+            }
+
+            return token;
+        }
+    }
+
+    private static readonly System.Collections.Concurrent.ConcurrentDictionary<Type, TwinStamp> s_twinStamps = new();
+
+    [System.Diagnostics.CodeAnalysis.UnconditionalSuppressMessage("Trimming", "IL2067",
+        Justification = "A twin's machine is read for its MoveNext, its state field and its kickoff's [GoTwinOf]; a member the trimmer removed makes the frame degrade to its name, never throw.")]
+    [System.Diagnostics.CodeAnalysis.UnconditionalSuppressMessage("Trimming", "IL2075",
+        Justification = "As above: a missing member degrades the frame.")]
+    private static TwinStamp twinStamp(Type machine) => s_twinStamps.GetOrAdd(machine, static type => new TwinStamp(type));
+
+    // M:N item 7d (docs/phase4/DATA-mn-origin-table.md). A twin's state machine read through its kickoff's [GoTwinOf]
+    // stamp, which go2cs-gen's TwinGenerator writes: the kickoff is the method of the machine's declaring type whose
+    // AsyncStateMachineAttribute names exactly this machine (identity, not a name); the origin is the ONE method of the
+    // stamp's host named as the stamp says with exactly its parameters (by-ref stripped, a generic type open, null for a
+    // type parameter); a parked await's line is the stamp's line at the machine's state (the compiler numbers awaits in
+    // source order, which GenTests' TwinStampTests holds every stamp to). No member is found by its name alone and no IL
+    // is read. The one reflection left is the state field's value. Anything missing (no stamp, two matching methods, a
+    // trimmed member) leaves Origin null and the line 0, so the frame keeps its own name and first line.
+    private sealed class TwinStamp
+    {
+        public readonly System.Reflection.MethodBase? MoveNext;
+
+        public readonly System.Reflection.MethodBase? Origin;
+
+        private readonly int[] m_sites = [];
+        private readonly int[] m_calls = [];
+        private readonly System.Reflection.FieldInfo? m_state;
+
+        [System.Diagnostics.CodeAnalysis.UnconditionalSuppressMessage("Trimming", "IL2070",
+            Justification = "A missing member degrades the frame to its name; see twinStamp.")]
+        [System.Diagnostics.CodeAnalysis.UnconditionalSuppressMessage("Trimming", "IL2075",
+            Justification = "A missing member degrades the frame to its name; see twinStamp.")]
+        public TwinStamp(Type machine)
+        {
+            const System.Reflection.BindingFlags members = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Public |
+                System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.DeclaredOnly;
+
+            const System.Reflection.BindingFlags declared = members | System.Reflection.BindingFlags.Static;
+
+            try
+            {
+                MoveNext = machine.GetMethod("MoveNext", members);
+                m_state = machine.GetField(StateField, members);
+
+                foreach (System.Reflection.MethodInfo kickoff in machine.DeclaringType?.GetMethods(declared) ?? [])
+                {
+                    if (System.Reflection.CustomAttributeExtensions.GetCustomAttribute<AsyncStateMachineAttribute>(kickoff)?.StateMachineType != machine)
+                        continue;
+
+                    if (System.Reflection.CustomAttributeExtensions.GetCustomAttribute<GoTwinOfAttribute>(kickoff) is { } stamp)
+                    {
+                        m_sites = stamp.AwaitSites;
+                        m_calls = stamp.CallOrdinals;
+                        Origin = resolve(stamp, declared);
+                    }
+
+                    break;
+                }
+            }
+            catch (Exception)
+            {
+                // A machine the runtime cannot read keeps its frame's own name and first line.
+            }
+        }
+
+        // The suspended `machine`'s state, the converted file's line of the call it awaits there (0 where not known),
+        // and that call's ordinal among its statement's same-name calls ((ordinal << 16) | total; 0 where not known).
+        public (int State, int Line, int Call) Await(object machine)
+        {
+            try
+            {
+                if (m_state?.GetValue(machine) is not int state || (uint)state >= (uint)m_sites.Length)
+                    return (-1, 0, 0);
+
+                return (state, m_sites[state], (uint)state < (uint)m_calls.Length ? m_calls[state] : 0);
+            }
+            catch (Exception)
+            {
+                return (-1, 0, 0);
+            }
+        }
+
+        [System.Diagnostics.CodeAnalysis.UnconditionalSuppressMessage("Trimming", "IL2075",
+            Justification = "The stamp's host is a type the twin names; a method the trimmer removed leaves the origin unknown.")]
+        private static System.Reflection.MethodBase? resolve(GoTwinOfAttribute stamp, System.Reflection.BindingFlags declared)
+        {
+            System.Reflection.MethodBase? found = null;
+
+            foreach (System.Reflection.MethodInfo candidate in stamp.Host.GetMethods(declared))
+            {
+                if (candidate.Name != stamp.Name || !parametersMatch(candidate.GetParameters(), stamp.Parameters))
+                    continue;
+
+                if (found is not null)
+                    return null;
+
+                found = candidate;
+            }
+
+            return found;
+        }
+
+        private static bool parametersMatch(System.Reflection.ParameterInfo[] actual, Type?[] stamped)
+        {
+            if (actual.Length != stamped.Length)
+                return false;
+
+            for (int i = 0; i < actual.Length; i++)
+            {
+                Type type = actual[i].ParameterType is { IsByRef: true } byRef ? byRef.GetElementType()! : actual[i].ParameterType;
+
+                if (stamped[i] is not { } expected)
+                {
+                    if (!type.ContainsGenericParameters || type.IsConstructedGenericType)
+                        return false;
+                }
+                else if ((type.IsGenericType ? type.GetGenericTypeDefinition() : type) != expected)
+                {
+                    return false;
+                }
+            }
+
+            return true;
+        }
+
+        private const string StateField = "<>1__state";
+    }
+
+    // runtime/debug.SetMaxThreads: sched.maxmcount is the M:N scheduler's thread ceiling, which golib owns. Kept at the
+    // end of the class, so it moves no cited line above it.
+    public static nint SetMaxThreadsManaged(nint @in) => global::go.golib.GoScheduler.SetMaxThreads(@in);
 }

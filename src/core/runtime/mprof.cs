@@ -150,7 +150,7 @@ partial struct memRecordCycle {
 }
 
 // add accumulates b into a. It does not zero b.
-internal static void add(this ref memRecordCycle a, ж<memRecordCycle> Ꮡb) {
+internal static void add⁔(/*this*/ ref memRecordCycle a, ж<memRecordCycle> Ꮡb) {
     ref var b = ref Ꮡb.DerefOrNull();
 
     a.allocs += b.allocs;
@@ -192,7 +192,7 @@ partial struct mProfCycleHolder {
 }
 
 // read returns the current cycle count.
-internal static uint32 /*cycle*/ read(this ж<mProfCycleHolder> Ꮡc) {
+internal static uint32 /*cycle*/ read⁔(/*this*/ ж<mProfCycleHolder> Ꮡc) {
     uint32 cycle = default;
 
     var v = Ꮡc.Ꮡvalue.Load();
@@ -202,7 +202,7 @@ internal static uint32 /*cycle*/ read(this ж<mProfCycleHolder> Ꮡc) {
 
 // setFlushed sets the flushed flag. It returns the current cycle count and the
 // previous value of the flushed flag.
-internal static (uint32 cycle, bool alreadyFlushed) setFlushed(this ж<mProfCycleHolder> Ꮡc) {
+internal static (uint32 cycle, bool alreadyFlushed) setFlushed⁔(/*this*/ ж<mProfCycleHolder> Ꮡc) {
     uint32 cycle = default;
     bool alreadyFlushed = default;
 
@@ -219,7 +219,7 @@ internal static (uint32 cycle, bool alreadyFlushed) setFlushed(this ж<mProfCycl
 
 // increment increases the cycle count by one, wrapping the value at
 // mProfCycleWrap. It clears the flushed flag.
-internal static void increment(this ж<mProfCycleHolder> Ꮡc) {
+internal static void increment⁔(/*this*/ ж<mProfCycleHolder> Ꮡc) {
     // We explicitly wrap mProfCycle rather than depending on
     // uint wraparound because the memRecord.future ring does not
     // itself wrap at a power of two.
@@ -296,7 +296,7 @@ internal static void mProf_Flush() {
 internal static void mProf_FlushLocked(uint32 index) {
     assertLockHeld(ᏑprofMemActiveLock);
     assertLockHeld(ᏑprofMemFutureLock.at<mutex>((ulong)(index)));
-    var head = (ж<bucket>)(uintptr)(Ꮡmbuckets.Load());
+    var head = @unsafe.Pointer.To<bucket>(Ꮡmbuckets.Load());
     for (var b = head; b != nil; b = b.allnext) {
         var mp = b.mp();
 
@@ -329,7 +329,7 @@ internal static void mProf_PostSweep() {
 }
 
 // Called by malloc to record a profiled block.
-internal static partial void mProf_Malloc(ref m mp, @unsafe.Pointer Δp, uintptr size) {
+internal static partial void mProf_Malloc(ref m mp, @unsafe.Pointer p, uintptr size) {
     if (mp.profStack == nil) {
         // mp.profStack is nil if we happen to sample an allocation during the
         // initialization of mp. This case is rare, so we just ignore such
@@ -356,8 +356,8 @@ internal static partial void mProf_Malloc(ref m mp, @unsafe.Pointer Δp, uintptr
     // deadlocks. Since the object must be alive during the call to
     // mProf_Malloc, it's fine to do this non-atomically.
     var bʗ1 = b;
-    systemstack(() => {
-        setprofilebucket(Δp, bʗ1);
+    systemstack([GoFunc("mProf_Malloc.func1")] () => {
+        setprofilebucket(p, bʗ1);
     });
 }
 
@@ -430,7 +430,7 @@ internal static nint fpTracebackPartialExpand(nint skip, @unsafe.Pointer fp, sli
     nint n = default;
     var lastFuncID = abi.FuncIDNormal;
     var pcBufʗ1 = pcBuf;
-    bool skipOrAdd(uintptr retPC) {
+    [GoFunc("fpTracebackPartialExpand.func1")] bool skipOrAdd(uintptr retPC) {
         if (skip > 0) {
             skip--;
         } else if (n < len(pcBufʗ1)) {
@@ -441,7 +441,7 @@ internal static nint fpTracebackPartialExpand(nint skip, @unsafe.Pointer fp, sli
     }
     while (n < len(pcBuf) && fp != nil) {
         // return addr sits one word above the frame pointer
-        var pc = ~(ж<uintptr>)(uintptr)((@unsafe.Pointer)((uintptr)fp + (uintptr)goarch.PtrSize));
+        var pc = ~@unsafe.Pointer.To<uintptr>(@unsafe.Add(fp, (uintptr)goarch.PtrSize));
 
         if (skip > 0) {
             var callPC = pc - 1;
@@ -464,7 +464,7 @@ internal static nint fpTracebackPartialExpand(nint skip, @unsafe.Pointer fp, sli
         }
 
         // follow the frame pointer to the next one
-        fp = (@unsafe.Pointer)(~(ж<uintptr>)(uintptr)(fp));
+        fp = (@unsafe.Pointer)(~@unsafe.Pointer.To<uintptr>(fp));
     }
     return n;
 }
@@ -509,14 +509,14 @@ partial struct mLockProfile {
     internal bool disabled;         // attribute all time to "lost"
 }
 
-internal static int64 start(this ref mLockProfile prof) {
+internal static int64 start⁔(/*this*/ ref mLockProfile prof) {
     if (cheaprandn(gTrackingPeriod) == 0) {
         return nanotime();
     }
     return 0;
 }
 
-internal static void end(this ж<mLockProfile> Ꮡprof, int64 start) {
+internal static void end⁔(/*this*/ ж<mLockProfile> Ꮡprof, int64 start) {
     if (start != 0) {
         Ꮡprof.ᏑwaitTime.Add((nanotime() - start) * (int64)gTrackingPeriod);
     }
@@ -528,7 +528,7 @@ internal static void end(this ж<mLockProfile> Ꮡprof, int64 start) {
 // From unlock2, we might not be holding a p in this code.
 //
 //go:nowritebarrierrec
-internal static void recordUnlock(this ж<mLockProfile> Ꮡprof, int64 cycles) {
+internal static void recordUnlock⁔(/*this*/ ж<mLockProfile> Ꮡprof, int64 cycles) {
     ref var prof = ref Ꮡprof.DerefOrNull();
 
     if (cycles < 0) {
@@ -563,7 +563,7 @@ internal static void recordUnlock(this ж<mLockProfile> Ꮡprof, int64 cycles) {
     prof.cycles = cycles;
 }
 
-internal static void captureStack(this ж<mLockProfile> Ꮡprof) {
+internal static void captureStack⁔(/*this*/ ж<mLockProfile> Ꮡprof) {
     ref var prof = ref Ꮡprof.DerefOrNull();
 
     if (debug.profstackdepth == 0) {
@@ -594,7 +594,7 @@ internal static void captureStack(this ж<mLockProfile> Ꮡprof) {
     var sp = sys.GetCallerSP();
     var pc = sys.GetCallerPC();
     var gpʗ1 = gp;
-    systemstack(() => {
+    systemstack([GoFunc("(*mLockProfile).captureStack.func1")] () => {
         ref var u = ref heap(new unwinder(), out var Ꮡu);
         Ꮡu.initAt(pc, sp, 0, gpʗ1, (unwindFlags)(unwindSilentErrors | unwindJumpStack));
         nstk = 1 + tracebackPCs(Ꮡu, skip, Ꮡprof.Value.stack[1..]);
@@ -609,13 +609,13 @@ internal static void captureStack(this ж<mLockProfile> Ꮡprof) {
 // From unlock2, we might not be holding a p in this code.
 //
 //go:nowritebarrierrec
-internal static void store(this ref mLockProfile prof) {
+internal static void store⁔(/*this*/ ref mLockProfile prof) {
     var gp = getg(); if ((~(~gp).m).locks == 1 && (~(~gp).m).mLockProfile.haveStack) {
         prof.storeSlow();
     }
 }
 
-internal static void storeSlow(this ref mLockProfile prof) {
+internal static void storeSlow⁔(/*this*/ ref mLockProfile prof) {
     // Report any contention we experience within this function as "lost"; it's
     // important that the act of reporting a contention event not lead to a
     // reportable contention event. This also means we can use prof.stack
@@ -638,10 +638,10 @@ internal static void storeSlow(this ref mLockProfile prof) {
     var rate = (int64)atomic.Load64(Ꮡmutexprofilerate);
     saveBlockEventStack(cycles, rate, prof.stack.slice(0, nstk), mutexProfile);
     if (lost > 0) {
-        var lostStk = new uintptr[]{
+        var lostStk = array<uintptr>([
             logicalStackSentinel,
             abi.FuncPCABIInternal(_LostContendedRuntimeLock) + (uintptr)sys.PCQuantum
-        }.array();
+        ]);
         saveBlockEventStack(lost, rate, lostStk[..], mutexProfile);
     }
 
@@ -712,7 +712,7 @@ partial struct StackRecord {
 
 // Stack returns the stack trace associated with the record,
 // a prefix of r.Stack0.
-public static slice<uintptr> Stack(this ref StackRecord r) {
+internal static slice<uintptr> Stack⁔(/*this*/ ref StackRecord r) {
     foreach (var (i, v) in range(r.Stack0.ΔRangeSnapshot())) {
         if (v == 0) {
             return r.Stack0.slice(0, i);
@@ -752,16 +752,16 @@ partial struct MemProfileRecord {
 }
 
 // InUseBytes returns the number of bytes in use (AllocBytes - FreeBytes).
-public static int64 InUseBytes(this ref MemProfileRecord r) { return r.AllocBytes - r.FreeBytes; }
+internal static int64 InUseBytes⁔(/*this*/ ref MemProfileRecord r) { return r.AllocBytes - r.FreeBytes; }
 
 // InUseObjects returns the number of objects in use (AllocObjects - FreeObjects).
-public static int64 InUseObjects(this ref MemProfileRecord r) {
+internal static int64 InUseObjects⁔(/*this*/ ref MemProfileRecord r) {
     return r.AllocObjects - r.FreeObjects;
 }
 
 // Stack returns the stack trace associated with the record,
 // a prefix of r.Stack0.
-public static slice<uintptr> Stack(this ref MemProfileRecord r) {
+internal static slice<uintptr> Stack⁔(/*this*/ ref MemProfileRecord r) {
     foreach (var (i, v) in range(r.Stack0.ΔRangeSnapshot())) {
         if (v == 0) {
             return r.Stack0.slice(0, i);
@@ -791,10 +791,10 @@ public static slice<uintptr> Stack(this ref MemProfileRecord r) {
 // Most clients should use the runtime/pprof package or
 // the testing package's -test.memprofile flag instead
 // of calling MemProfile directly.
-public static (nint n, bool ok) MemProfile(slice<MemProfileRecord> Δp, bool inuseZero) {
-    return memProfileInternal(len(Δp), inuseZero, (profilerecord.MemProfileRecord r) => {
-        copyMemProfileRecord(Ꮡ(Δp, 0), r);
-        Δp = Δp[1..];
+public static (nint n, bool ok) MemProfile(slice<MemProfileRecord> p, bool inuseZero) {
+    return memProfileInternal(len(p), inuseZero, [GoFunc("MemProfile.func1")] (profilerecord.MemProfileRecord r) => {
+        copyMemProfileRecord(Ꮡ(p, 0), r);
+        p = p[1..];
     });
 }
 
@@ -822,7 +822,7 @@ internal static partial (nint n, bool ok) memProfileInternal(nint size, bool inu
     mProf_FlushLocked(index);
     unlock(ᏑprofMemFutureLock.at<mutex>((ulong)(index)));
     var clear = true;
-    var head = (ж<bucket>)(uintptr)(Ꮡmbuckets.Load());
+    var head = @unsafe.Pointer.To<bucket>(Ꮡmbuckets.Load());
     for (var b = head; b != nil; b = b.allnext) {
         var mp = b.mp();
         if (inuseZero || mp.active.alloc_bytes != mp.active.free_bytes) {
@@ -856,12 +856,13 @@ internal static partial (nint n, bool ok) memProfileInternal(nint size, bool inu
         for (var b = head; b != nil; b = b.allnext) {
             var mp = b.mp();
             if (inuseZero || mp.active.alloc_bytes != mp.active.free_bytes) {
+                var evalᴛ1 = b.stk();
                 var r = new profilerecord.MemProfileRecord(
                     AllocBytes: (int64)mp.active.alloc_bytes,
                     FreeBytes: (int64)mp.active.free_bytes,
                     AllocObjects: (int64)mp.active.allocs,
                     FreeObjects: (int64)mp.active.frees,
-                    Stack: b.stk()
+                    Stack: evalᴛ1
                 );
                 copyFn(r);
             }
@@ -888,23 +889,24 @@ internal static void copyMemProfileRecord(ж<MemProfileRecord> Ꮡdst, profilere
         asanwrite(@unsafe.Pointer.FromBox(Ꮡdst.at(MemProfileRecord.ᏑStack0, 0)), /* unsafe.Sizeof(dst.Stack0) */ (uintptr)256);
     }
     nint i = copy(dst.Stack0[..], src.Stack);
-    builtin.clear(dst.Stack0.slice(i));
+    clear(dst.Stack0.slice(i));
 }
 
 //go:linkname pprof_memProfileInternal
-public static (nint n, bool ok) pprof_memProfileInternal(slice<profilerecord.MemProfileRecord> Δp, bool inuseZero) {
-    return memProfileInternal(len(Δp), inuseZero, (profilerecord.MemProfileRecord r) => {
-        Δp[0] = r;
-        Δp = Δp[1..];
+public static (nint n, bool ok) pprof_memProfileInternal(slice<profilerecord.MemProfileRecord> p, bool inuseZero) {
+    return memProfileInternal(len(p), inuseZero, [GoFunc("pprof_memProfileInternal.func1")] (profilerecord.MemProfileRecord r) => {
+        p[0] = r;
+        p = p[1..];
     });
 }
 
 internal static void iterate_memprof(Action<ж<bucket>, uintptr, ж<uintptr>, uintptr, uintptr, uintptr> fn) {
     @lock(ᏑprofMemActiveLock);
-    var head = (ж<bucket>)(uintptr)(Ꮡmbuckets.Load());
+    var head = @unsafe.Pointer.To<bucket>(Ꮡmbuckets.Load());
     for (var b = head; b != nil; b = b.allnext) {
         var mp = b.mp();
-        fn(b, b.nstk, Ꮡ(b.stk(), 0), b.size, mp.active.allocs, mp.active.frees);
+        var evalᴛ1 = b.stk();
+        fn(b, b.nstk, Ꮡ(evalᴛ1, 0), b.size, mp.active.allocs, mp.active.frees);
     }
     unlock(ᏑprofMemActiveLock);
 }
@@ -924,26 +926,26 @@ partial struct BlockProfileRecord {
 // Most clients should use the [runtime/pprof] package or
 // the [testing] package's -test.blockprofile flag instead
 // of calling BlockProfile directly.
-public static (nint n, bool ok) BlockProfile(slice<BlockProfileRecord> Δp) {
+public static (nint n, bool ok) BlockProfile(slice<BlockProfileRecord> p) {
     nint n = default;
     bool ok = default;
 
     nint m = default;
-    var pʗ1 = Δp;
-    (n, ok) = blockProfileInternal(len(Δp), (profilerecord.BlockProfileRecord r) => {
+    var pʗ1 = p;
+    (n, ok) = blockProfileInternal(len(p), [GoFunc("BlockProfile.func1")] (profilerecord.BlockProfileRecord r) => {
         copyBlockProfileRecord(Ꮡ(pʗ1, m), r);
         m++;
     });
     if (ok) {
-        expandFrames(Δp.slice(0, n));
+        expandFrames(p.slice(0, n));
     }
     return (n, ok);
 }
 
-internal static partial void expandFrames(slice<BlockProfileRecord> Δp) {
+internal static partial void expandFrames(slice<BlockProfileRecord> p) {
     var expandedStack = makeProfStack();
-    foreach (var i in range(len(Δp))) {
-        var cf = CallersFrames(Δp[i].StackRecord.Stack());
+    foreach (var i in range(len(p))) {
+        var cf = CallersFrames(p[i].StackRecord.Stack());
         nint j = 0;
         while (j < len(expandedStack)) {
             var (f, more) = cf.Next();
@@ -955,8 +957,8 @@ internal static partial void expandFrames(slice<BlockProfileRecord> Δp) {
                 break;
             }
         }
-        nint k = copy(Δp[i].Stack0[..], expandedStack.slice(0, j));
-        builtin.clear(Δp[i].Stack0.slice(k));
+        nint k = copy(p[i].Stack0[..], expandedStack.slice(0, j));
+        clear(p[i].Stack0.slice(k));
     }
 }
 
@@ -968,7 +970,7 @@ internal static (nint n, bool ok) blockProfileInternal(nint size, Action<profile
     bool ok = default;
 
     @lock(ᏑprofBlockLock);
-    var head = (ж<bucket>)(uintptr)(Ꮡbbuckets.Load());
+    var head = @unsafe.Pointer.To<bucket>(Ꮡbbuckets.Load());
     for (var b = head; b != nil; b = b.allnext) {
         n++;
     }
@@ -976,10 +978,11 @@ internal static (nint n, bool ok) blockProfileInternal(nint size, Action<profile
         ok = true;
         for (var b = head; b != nil; b = b.allnext) {
             var bp = b.bp();
+            var evalᴛ1 = b.stk();
             var r = new profilerecord.BlockProfileRecord(
                 Count: (int64)bp.count,
                 Cycles: bp.cycles,
-                Stack: b.stk()
+                Stack: evalᴛ1
             );
             // Prevent callers from having to worry about division by zero errors.
             // See discussion on http://golang.org/cl/299991.
@@ -1015,14 +1018,14 @@ internal static void copyBlockProfileRecord(ж<BlockProfileRecord> Ꮡdst, profi
     // since this function is called under the profile lock,
     // and doing something that might allocate can violate lock ordering.
     nint i = copy(dst.Stack0[..], src.Stack);
-    builtin.clear(dst.Stack0.slice(i));
+    clear(dst.Stack0.slice(i));
 }
 
 //go:linkname pprof_blockProfileInternal
-public static (nint n, bool ok) pprof_blockProfileInternal(slice<profilerecord.BlockProfileRecord> Δp) {
-    return blockProfileInternal(len(Δp), (profilerecord.BlockProfileRecord r) => {
-        Δp[0] = r;
-        Δp = Δp[1..];
+public static (nint n, bool ok) pprof_blockProfileInternal(slice<profilerecord.BlockProfileRecord> p) {
+    return blockProfileInternal(len(p), [GoFunc("pprof_blockProfileInternal.func1")] (profilerecord.BlockProfileRecord r) => {
+        p[0] = r;
+        p = p[1..];
     });
 }
 
@@ -1032,18 +1035,18 @@ public static (nint n, bool ok) pprof_blockProfileInternal(slice<profilerecord.B
 //
 // Most clients should use the [runtime/pprof] package
 // instead of calling MutexProfile directly.
-public static (nint n, bool ok) MutexProfile(slice<BlockProfileRecord> Δp) {
+public static (nint n, bool ok) MutexProfile(slice<BlockProfileRecord> p) {
     nint n = default;
     bool ok = default;
 
     nint m = default;
-    var pʗ1 = Δp;
-    (n, ok) = mutexProfileInternal(len(Δp), (profilerecord.BlockProfileRecord r) => {
+    var pʗ1 = p;
+    (n, ok) = mutexProfileInternal(len(p), [GoFunc("MutexProfile.func1")] (profilerecord.BlockProfileRecord r) => {
         copyBlockProfileRecord(Ꮡ(pʗ1, m), r);
         m++;
     });
     if (ok) {
-        expandFrames(Δp.slice(0, n));
+        expandFrames(p.slice(0, n));
     }
     return (n, ok);
 }
@@ -1056,7 +1059,7 @@ internal static (nint n, bool ok) mutexProfileInternal(nint size, Action<profile
     bool ok = default;
 
     @lock(ᏑprofBlockLock);
-    var head = (ж<bucket>)(uintptr)(Ꮡxbuckets.Load());
+    var head = @unsafe.Pointer.To<bucket>(Ꮡxbuckets.Load());
     for (var b = head; b != nil; b = b.allnext) {
         n++;
     }
@@ -1064,10 +1067,11 @@ internal static (nint n, bool ok) mutexProfileInternal(nint size, Action<profile
         ok = true;
         for (var b = head; b != nil; b = b.allnext) {
             var bp = b.bp();
+            var evalᴛ1 = b.stk();
             var r = new profilerecord.BlockProfileRecord(
                 Count: (int64)bp.count,
                 Cycles: bp.cycles,
-                Stack: b.stk()
+                Stack: evalᴛ1
             );
             copyFn(r);
         }
@@ -1077,10 +1081,10 @@ internal static (nint n, bool ok) mutexProfileInternal(nint size, Action<profile
 }
 
 //go:linkname pprof_mutexProfileInternal
-public static (nint n, bool ok) pprof_mutexProfileInternal(slice<profilerecord.BlockProfileRecord> Δp) {
-    return mutexProfileInternal(len(Δp), (profilerecord.BlockProfileRecord r) => {
-        Δp[0] = r;
-        Δp = Δp[1..];
+public static (nint n, bool ok) pprof_mutexProfileInternal(slice<profilerecord.BlockProfileRecord> p) {
+    return mutexProfileInternal(len(p), [GoFunc("pprof_mutexProfileInternal.func1")] (profilerecord.BlockProfileRecord r) => {
+        p[0] = r;
+        p = p[1..];
     });
 }
 
@@ -1090,11 +1094,11 @@ public static (nint n, bool ok) pprof_mutexProfileInternal(slice<profilerecord.B
 //
 // Most clients should use the runtime/pprof package instead
 // of calling ThreadCreateProfile directly.
-public static (nint n, bool ok) ThreadCreateProfile(slice<StackRecord> Δp) {
-    return threadCreateProfileInternal(len(Δp), (profilerecord.StackRecord r) => {
-        nint i = copy(Δp[0].Stack0[..], r.Stack);
-        builtin.clear(Δp[0].Stack0.slice(i));
-        Δp = Δp[1..];
+public static (nint n, bool ok) ThreadCreateProfile(slice<StackRecord> p) {
+    return threadCreateProfileInternal(len(p), [GoFunc("ThreadCreateProfile.func1")] (profilerecord.StackRecord r) => {
+        nint i = copy(p[0].Stack0[..], r.Stack);
+        clear(p[0].Stack0.slice(i));
+        p = p[1..];
     });
 }
 
@@ -1105,7 +1109,7 @@ internal static (nint n, bool ok) threadCreateProfileInternal(nint size, Action<
     nint n = default;
     bool ok = default;
 
-    var first = (ж<m>)(uintptr)(atomic.Loadp(@unsafe.Pointer.FromBox(Ꮡallm)));
+    var first = @unsafe.Pointer.To<m>(atomic.Loadp(@unsafe.Pointer.FromBox(Ꮡallm)));
     for (var mp = first; mp != nil; mp = mp.Value.alllink) {
         n++;
     }
@@ -1120,32 +1124,32 @@ internal static (nint n, bool ok) threadCreateProfileInternal(nint size, Action<
 }
 
 //go:linkname pprof_threadCreateInternal
-public static (nint n, bool ok) pprof_threadCreateInternal(slice<profilerecord.StackRecord> Δp) {
-    return threadCreateProfileInternal(len(Δp), (profilerecord.StackRecord r) => {
-        Δp[0] = r;
-        Δp = Δp[1..];
+public static (nint n, bool ok) pprof_threadCreateInternal(slice<profilerecord.StackRecord> p) {
+    return threadCreateProfileInternal(len(p), [GoFunc("pprof_threadCreateInternal.func1")] (profilerecord.StackRecord r) => {
+        p[0] = r;
+        p = p[1..];
     });
 }
 
 //go:linkname pprof_goroutineProfileWithLabels
-public static (nint n, bool ok) pprof_goroutineProfileWithLabels(slice<profilerecord.StackRecord> Δp, slice<@unsafe.Pointer> labels) {
-    return goroutineProfileWithLabels(Δp, labels);
+public static (nint n, bool ok) pprof_goroutineProfileWithLabels(slice<profilerecord.StackRecord> p, slice<@unsafe.Pointer> labels) {
+    return goroutineProfileWithLabels(p, labels);
 }
 
 // go2cs generated this placeholder — func goroutineProfileWithLabels is hand-converted with managed semantics in the package's *_impl.cs ([module: GoManualConversion])
 
 //go:linkname pprof_goroutineLeakProfileWithLabels
-internal static (nint n, bool ok) pprof_goroutineLeakProfileWithLabels(slice<profilerecord.StackRecord> Δp, slice<@unsafe.Pointer> labels) {
-    return goroutineLeakProfileWithLabels(Δp, labels);
+internal static (nint n, bool ok) pprof_goroutineLeakProfileWithLabels(slice<profilerecord.StackRecord> p, slice<@unsafe.Pointer> labels) {
+    return goroutineLeakProfileWithLabels(p, labels);
 }
 
 // labels may be nil. If labels is non-nil, it must have the same length as p.
-internal static (nint n, bool ok) goroutineLeakProfileWithLabels(slice<profilerecord.StackRecord> Δp, slice<@unsafe.Pointer> labels) {
-    if (labels != nil && len(labels) != len(Δp)) {
+internal static (nint n, bool ok) goroutineLeakProfileWithLabels(slice<profilerecord.StackRecord> p, slice<@unsafe.Pointer> labels) {
+    if (labels != nil && len(labels) != len(p)) {
         labels = default;
     }
 
-    return goroutineLeakProfileWithLabelsConcurrent(Δp, labels);
+    return goroutineLeakProfileWithLabelsConcurrent(p, labels);
 }
 
 partial struct goroutineProfileᴛ1 /*dyn*/ {
@@ -1179,22 +1183,22 @@ internal static goroutineProfileState goroutineProfileSatisfied => 2;
 
 partial struct goroutineProfileStateHolder /*global::go.@internal.runtime.atomic_package.Uint32*/;
 
-internal static goroutineProfileState Load(this ж<goroutineProfileStateHolder> Ꮡp) {
+internal static goroutineProfileState Load⁔(/*this*/ ж<goroutineProfileStateHolder> Ꮡp) {
     return (goroutineProfileState)(Ꮡp.Reinterpret<goroutineProfileStateHolder, atomic.Uint32>()).Load();
 }
 
-internal static void Store(this ж<goroutineProfileStateHolder> Ꮡp, goroutineProfileState value) {
+internal static void Store⁔(/*this*/ ж<goroutineProfileStateHolder> Ꮡp, goroutineProfileState value) {
     (Ꮡp.Reinterpret<goroutineProfileStateHolder, atomic.Uint32>()).Store((uint32)value);
 }
 
-internal static bool CompareAndSwap(this ж<goroutineProfileStateHolder> Ꮡp, goroutineProfileState old, goroutineProfileState @new) {
+internal static bool CompareAndSwap⁔(/*this*/ ж<goroutineProfileStateHolder> Ꮡp, goroutineProfileState old, goroutineProfileState @new) {
     return (Ꮡp.Reinterpret<goroutineProfileStateHolder, atomic.Uint32>()).CompareAndSwap((uint32)old, (uint32)@new);
 }
 
-internal static (nint n, bool ok) goroutineLeakProfileWithLabelsConcurrent(slice<profilerecord.StackRecord> Δp, slice<@unsafe.Pointer> labels) {
+internal static (nint n, bool ok) goroutineLeakProfileWithLabelsConcurrent(slice<profilerecord.StackRecord> p, slice<@unsafe.Pointer> labels) {
     nint n = default;
 
-    if (len(Δp) == 0) {
+    if (len(p) == 0) {
         // An empty slice is obviously too small. Return a rough
         // allocation estimate.
         return (work.goroutineLeak.count, false);
@@ -1205,7 +1209,7 @@ internal static (nint n, bool ok) goroutineLeakProfileWithLabelsConcurrent(slice
     // Prepare a profile large enough to store all leaked goroutines.
     n = work.goroutineLeak.count;
 
-    if (n > len(Δp)) {
+    if (n > len(p)) {
         // There's not enough space in p to store the whole profile, so
         // we're not allowed to write to p at all and must return n, false.
         return (n, false);
@@ -1214,13 +1218,13 @@ internal static (nint n, bool ok) goroutineLeakProfileWithLabelsConcurrent(slice
     // Visit each leaked goroutine and try to record its stack.
     nint offset = default;
     var labelsʗ1 = labels;
-    var pʗ1 = Δp;
+    var pʗ1 = p;
     var pcbufʗ1 = pcbuf;
-    forEachGRace((ж<g> gp1) => {
+    forEachGRace([GoFunc("goroutineLeakProfileWithLabelsConcurrent.func1")] (ж<g> gp1) => {
         if ((readgstatus(gp1) & ~(uint32)_Gscan) == _Gleaked) {
             var pʗ2 = pʗ1;
             var pcbufʗ2 = pcbufʗ1;
-            systemstack(() => {
+            systemstack([GoFunc("goroutineLeakProfileWithLabelsConcurrent.func1.1")] () => {
                 saveg(~(uintptr)0, ~(uintptr)0, gp1, ref (Ꮡ(pʗ2, offset)).DerefOrNull(), pcbufʗ2);
             });
             if (labelsʗ1 != nil) {
@@ -1237,10 +1241,10 @@ internal static (nint n, bool ok) goroutineLeakProfileWithLabelsConcurrent(slice
     return (n, true);
 }
 
-internal static (nint n, bool ok) goroutineProfileWithLabelsConcurrent(slice<profilerecord.StackRecord> Δp, slice<@unsafe.Pointer> labels) {
+internal static (nint n, bool ok) goroutineProfileWithLabelsConcurrent(slice<profilerecord.StackRecord> p, slice<@unsafe.Pointer> labels) {
     nint n = default;
 
-    if (len(Δp) == 0) {
+    if (len(p) == 0) {
         // An empty slice is obviously too small. Return a rough
         // allocation estimate without bothering to STW. As long as
         // this is close, then we'll only need to STW once (on the next
@@ -1267,7 +1271,7 @@ internal static (nint n, bool ok) goroutineProfileWithLabelsConcurrent(slice<pro
     }
     n += (nint)ᏑgcCleanups.of(cleanupQueue.Ꮡrunning).Load();
 
-    if (n > len(Δp)) {
+    if (n > len(p)) {
         // There's not enough space in p to store the whole profile, so (per the
         // contract of runtime.GoroutineProfile) we're not allowed to write to p
         // at all and must return n, false.
@@ -1280,9 +1284,9 @@ internal static (nint n, bool ok) goroutineProfileWithLabelsConcurrent(slice<pro
     var sp = sys.GetCallerSP();
     var pc = sys.GetCallerPC();
     var ourgʗ1 = ourg;
-    var pʗ1 = Δp;
+    var pʗ1 = p;
     var pcbufʗ1 = pcbuf;
-    systemstack(() => {
+    systemstack([GoFunc("goroutineProfileWithLabelsConcurrent.func1")] () => {
         saveg(pc, sp, ourgʗ1, ref (Ꮡ(pʗ1, 0)).DerefOrNull(), pcbufʗ1);
     });
     if (labels != nil) {
@@ -1297,7 +1301,7 @@ internal static (nint n, bool ok) goroutineProfileWithLabelsConcurrent(slice<pro
     // goroutineProfile.active is set) will start with its goroutineProfiled
     // field set to goroutineProfileSatisfied.
     goroutineProfile.active = true;
-    goroutineProfile.records = Δp;
+    goroutineProfile.records = p;
     goroutineProfile.labels = labels;
     startTheWorld(stw);
 
@@ -1313,7 +1317,7 @@ internal static (nint n, bool ok) goroutineProfileWithLabelsConcurrent(slice<pro
     // call will start by adding itself to the profile (before the act of
     // executing can cause any changes in its stack).
     var pcbufʗ2 = pcbuf;
-    forEachGRace((ж<g> gp1) => {
+    forEachGRace([GoFunc("goroutineProfileWithLabelsConcurrent.func2")] (ж<g> gp1) => {
         tryRecordGoroutineProfile(gp1, pcbufʗ2, Gosched);
     });
 
@@ -1326,7 +1330,7 @@ internal static (nint n, bool ok) goroutineProfileWithLabelsConcurrent(slice<pro
 
     // Restore the invariant that every goroutine struct in allgs has its
     // goroutineProfiled field cleared.
-    forEachGRace((ж<g> gp1) => {
+    forEachGRace([GoFunc("goroutineProfileWithLabelsConcurrent.func3")] (ж<g> gp1) => {
         gp1.of(g.ᏑgoroutineProfiled).Store(goroutineProfileAbsent);
     });
 
@@ -1464,7 +1468,7 @@ internal static void doRecordGoroutineProfile(ж<g> Ꮡgp1, slice<uintptr> pcbuf
     // preventing it from being truly _Grunnable. So we'll use the system stack
     // to avoid schedule delays.
     var pcbufʗ1 = pcbuf;
-    systemstack(() => {
+    systemstack([GoFunc("doRecordGoroutineProfile.func1")] () => {
         saveg(~(uintptr)0, ~(uintptr)0, Ꮡgp1, ref (Ꮡ(goroutineProfile.records, offset)).DerefOrNull(), pcbufʗ1);
     });
 
@@ -1473,14 +1477,14 @@ internal static void doRecordGoroutineProfile(ж<g> Ꮡgp1, slice<uintptr> pcbuf
     }
 }
 
-internal static (nint n, bool ok) goroutineProfileWithLabelsSync(slice<profilerecord.StackRecord> Δp, slice<@unsafe.Pointer> labels) {
+internal static (nint n, bool ok) goroutineProfileWithLabelsSync(slice<profilerecord.StackRecord> p, slice<@unsafe.Pointer> labels) {
     nint n = default;
     bool ok = default;
 
     var gp = getg();
 
     var gpʗ1 = gp;
-    bool isOK(ж<g> gp1) {
+    [GoFunc("goroutineProfileWithLabelsSync.func1")] bool isOK(ж<g> gp1) {
         // Checking isSystemGoroutine here makes GoroutineProfile
         // consistent with both NumGoroutine and Stack.
         if (gp1 == gpʗ1) {
@@ -1501,16 +1505,16 @@ internal static (nint n, bool ok) goroutineProfileWithLabelsSync(slice<profilere
     // World is stopped, no locking required.
     n = 1;
     var isOKʗ1 = isOK;
-    forEachGRace((ж<g> gp1) => {
+    forEachGRace([GoFunc("goroutineProfileWithLabelsSync.func2")] (ж<g> gp1) => {
         if (isOKʗ1(gp1)) {
             n++;
         }
     });
 
-    if (n <= len(Δp)) {
+    if (n <= len(p)) {
         ok = true;
         ref var r = ref heap<slice<profilerecord.StackRecord>>(out var Ꮡr);
-        r = Δp;
+        r = p;
         ref var lbl = ref heap<slice<@unsafe.Pointer>>(out var Ꮡlbl);
         lbl = labels;
 
@@ -1519,7 +1523,7 @@ internal static (nint n, bool ok) goroutineProfileWithLabelsSync(slice<profilere
         var pc = sys.GetCallerPC();
         var gpʗ2 = gp;
         var pcbufʗ1 = pcbuf;
-        systemstack(() => {
+        systemstack([GoFunc("goroutineProfileWithLabelsSync.func3")] () => {
             saveg(pc, sp, gpʗ2, ref (Ꮡ(Ꮡr.ValueSlot, 0)).DerefOrNull(), pcbufʗ1);
         });
         r = r[1..];
@@ -1534,7 +1538,7 @@ internal static (nint n, bool ok) goroutineProfileWithLabelsSync(slice<profilere
         var isOKʗ2 = isOK;
         var labelsʗ1 = labels;
         var pcbufʗ2 = pcbuf;
-        forEachGRace((ж<g> gp1) => {
+        forEachGRace([GoFunc("goroutineProfileWithLabelsSync.func4")] (ж<g> gp1) => {
             if (!isOKʗ2(gp1)) {
                 return;
             }
@@ -1549,7 +1553,7 @@ internal static (nint n, bool ok) goroutineProfileWithLabelsSync(slice<profilere
             // blocked at exitsyscall). Do it on the system stack so it won't
             // call into the schedular (see traceback.go:cgoContextPCs).
             var pcbufʗ3 = pcbufʗ2;
-            systemstack(() => {
+            systemstack([GoFunc("goroutineProfileWithLabelsSync.func4.1")] () => {
                 saveg(~(uintptr)0, ~(uintptr)0, gp1, ref (Ꮡ(Ꮡr.ValueSlot, 0)).DerefOrNull(), pcbufʗ3);
             });
             if (labelsʗ1 != nil) {
@@ -1574,24 +1578,24 @@ internal static (nint n, bool ok) goroutineProfileWithLabelsSync(slice<profilere
 //
 // Most clients should use the [runtime/pprof] package instead
 // of calling GoroutineProfile directly.
-public static (nint n, bool ok) GoroutineProfile(slice<StackRecord> Δp) {
+public static (nint n, bool ok) GoroutineProfile(slice<StackRecord> p) {
     nint n = default;
     bool ok = default;
 
-    var records = new slice<profilerecord.StackRecord>(len(Δp));
+    var records = new slice<profilerecord.StackRecord>(len(p));
     (n, ok) = goroutineProfileInternal(records);
     if (!ok) {
         return (n, ok);
     }
     foreach (var (i, mr) in range(records.slice(0, n))) {
-        nint l = copy(Δp[i].Stack0[..], mr.Stack);
-        builtin.clear(Δp[i].Stack0.slice(l));
+        nint l = copy(p[i].Stack0[..], mr.Stack);
+        clear(p[i].Stack0.slice(l));
     }
     return (n, ok);
 }
 
-internal static (nint n, bool ok) goroutineProfileInternal(slice<profilerecord.StackRecord> Δp) {
-    return goroutineProfileWithLabels(Δp, default);
+internal static (nint n, bool ok) goroutineProfileInternal(slice<profilerecord.StackRecord> p) {
+    return goroutineProfileWithLabels(p, default);
 }
 
 internal static void saveg(uintptr pc, uintptr sp, ж<g> gp, ref profilerecord.StackRecord r, slice<uintptr> pcbuf) {

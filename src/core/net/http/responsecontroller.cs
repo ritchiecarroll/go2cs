@@ -47,7 +47,7 @@ internal partial interface Flush_type /*dyn*/ {
 }
 
 // Flush flushes buffered data to the client.
-public static error Flush(this ref ResponseController c) {
+internal static error Flush⁔(/*this*/ ref ResponseController c) {
     var rw = c.rw;
     for (;;) {
         switch (rw.type()) {
@@ -71,7 +71,7 @@ public static error Flush(this ref ResponseController c) {
 
 // Hijack lets the caller take over the connection.
 // See the [Hijacker] interface for details.
-public static (net.Conn, ж<bufio.ReadWriter>, error) Hijack(this ref ResponseController c) {
+internal static (net.Conn, ж<bufio.ReadWriter>, error) Hijack⁔(/*this*/ ref ResponseController c) {
     var rw = c.rw;
     for (;;) {
         switch (rw.type()) {
@@ -98,7 +98,7 @@ internal partial interface SetReadDeadline_type /*dyn*/ {
 // A zero value means no deadline.
 //
 // Setting the read deadline after it has been exceeded will not extend it.
-public static error SetReadDeadline(this ref ResponseController c, time.Time deadline) {
+internal static error SetReadDeadline⁔(/*this*/ ref ResponseController c, time.Time deadline) {
     var rw = c.rw;
     for (;;) {
         switch (rw.type()) {
@@ -126,7 +126,7 @@ internal partial interface SetWriteDeadline_type /*dyn*/ {
 // A zero value means no deadline.
 //
 // Setting the write deadline after it has been exceeded will not extend it.
-public static error SetWriteDeadline(this ref ResponseController c, time.Time deadline) {
+internal static error SetWriteDeadline⁔(/*this*/ ref ResponseController c, time.Time deadline) {
     var rw = c.rw;
     for (;;) {
         switch (rw.type()) {
@@ -158,7 +158,7 @@ internal partial interface EnableFullDuplex_type /*dyn*/ {
 // from the request while concurrently writing the response.
 //
 // For HTTP/2 requests, the Go HTTP server always permits concurrent reads and responses.
-public static error EnableFullDuplex(this ref ResponseController c) {
+internal static error EnableFullDuplex⁔(/*this*/ ref ResponseController c) {
     var rw = c.rw;
     for (;;) {
         switch (rw.type()) {

@@ -27,8 +27,8 @@ internal static ж<bidiTrie> trie = newBidiTrie(0);
 // }
 
 // Class returns the Bidi class for p.
-public static ΔClass Class(this Properties p) {
-    ΔClass c = (ΔClass)(nuint)((uint8)(p.entry & 0x0F));
+internal static Class Class⁔(/*this*/ Properties p) {
+    Class c = (Class)(nuint)((uint8)(p.entry & 0x0F));
     if (c == Control) {
         c = controlByteToClass[(uint8)(p.last & 0xF)];
     }
@@ -36,18 +36,18 @@ public static ΔClass Class(this Properties p) {
 }
 
 // IsBracket reports whether the rune is a bracket.
-public static bool IsBracket(this Properties p) { return (uint8)(p.entry & 0xF0) != 0; }
+internal static bool IsBracket⁔(/*this*/ Properties p) { return (uint8)(p.entry & 0xF0) != 0; }
 
 // IsOpeningBracket reports whether the rune is an opening bracket.
 // IsBracket must return true.
-public static bool IsOpeningBracket(this Properties p) { return (uint8)(p.entry & (uint8)openMask) != 0; }
+internal static bool IsOpeningBracket⁔(/*this*/ Properties p) { return (uint8)(p.entry & (uint8)openMask) != 0; }
 
 // TODO: find a better API and expose.
-internal static rune reverseBracket(this Properties p, rune r) {
+internal static rune reverseBracket⁔(/*this*/ Properties p, rune r) {
     return xorMasks[(p.entry >> (int)(xorMaskShift))] ^ r;
 }
 
-[GoLazy] partial class lazyᴛcontrolByteToClass { internal static array<ΔClass> controlByteToClass = new array<ΔClass>(16){
+[GoLazy] partial class lazyᴛcontrolByteToClass { internal static array<Class> controlByteToClass = new array<Class>(16){
     [0xD] = LRO, // U+202D LeftToRightOverride,
     [0xE] = RLO, // U+202E RightToLeftOverride,
     [0xA] = LRE, // U+202A LeftToRightEmbedding,

@@ -18,7 +18,7 @@ partial struct typeUnit {
     /*embed*/ internal unit unit;
     internal Offset toff;  // Offset to signature type within data.
     internal @string name; // Name of .debug_type section.
-    internal ΔType cache;  // Cache the type, nil to start.
+    internal Type cache;   // Cache the type, nil to start.
 }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
@@ -28,7 +28,7 @@ internal static ref readonly @string typeUnitTypeOffsetˢ => ref typeUnitTypeOff
 private static readonly @string typeUnitTypeOffsetˢᵇ = "type unit type offset overflow"u8;
 
 // Parse a .debug_types section.
-internal static error parseTypes(this ж<Data> Ꮡd, @string name, slice<byte> types) {
+internal static error parseTypes⁔(/*this*/ ж<Data> Ꮡd, @string name, slice<byte> types) {
     ref var d = ref Ꮡd.DerefOrNull();
 
     var b = makeBuf(Ꮡd, new unknownFormat(), name, 0, types);
@@ -71,11 +71,12 @@ internal static error parseTypes(this ж<Data> Ꮡd, @string name, slice<byte> t
         }
 
         var boff = b.off;
+        var evalᴛ1 = b.bytes((nint)(n - (b.off - hdroff)));
         d.typeSigs[sig] = Ꮡ(new typeUnit(
             unit: new unit(
                 @base: @base,
                 off: boff,
-                data: b.bytes((nint)(n - (b.off - hdroff))),
+                data: evalᴛ1,
                 atable: atable,
                 asize: (nint)asize,
                 vers: vers,
@@ -92,7 +93,7 @@ internal static error parseTypes(this ж<Data> Ꮡd, @string name, slice<byte> t
 }
 
 // Return the type for a type signature.
-internal static (ΔType, error) sigToType(this ж<Data> Ꮡd, uint64 sig) {
+internal static (Type, error) sigToType⁔(/*this*/ ж<Data> Ꮡd, uint64 sig) {
     ref var d = ref Ꮡd.DerefOrNull();
 
     var tu = d.typeSigs[sig];
@@ -105,7 +106,7 @@ internal static (ΔType, error) sigToType(this ж<Data> Ꮡd, uint64 sig) {
 
     ref var b = ref heap<buf>(makeBuf(Ꮡd, new typeUnitжdataFormat(tu), tu.name, tu.off, tu.data), out var Ꮡb);
     var r = Ꮡ(new typeUnitReader(d: Ꮡd, tu: tu, b: b));
-    var (t, err) = Ꮡd.readType(tu.name, new typeUnitReaderжtypeReader(r), tu.toff, new map<Offset, ΔType>(), nil);
+    var (t, err) = Ꮡd.readType(tu.name, new typeUnitReaderжtypeReader(r), tu.toff, new map<Offset, Type>(), nil);
     if (err != nil) {
         return (default, err);
     }
@@ -123,7 +124,7 @@ partial struct typeUnitReader {
 }
 
 // Seek to a new position in the type unit.
-internal static void Seek(this ref typeUnitReader tur, Offset off) {
+internal static void Seek⁔(/*this*/ ref typeUnitReader tur, Offset off) {
     tur.err = default;
     var doff = off - tur.tu.off;
     if (doff < 0 || doff >= ((Offset)(uint32)len(tur.tu.data))) {
@@ -134,12 +135,12 @@ internal static void Seek(this ref typeUnitReader tur, Offset off) {
 }
 
 // AddressSize returns the size in bytes of addresses in the current type unit.
-internal static nint AddressSize(this ref typeUnitReader tur) {
+internal static nint AddressSize⁔(/*this*/ ref typeUnitReader tur) {
     return tur.tu.unit.asize;
 }
 
 // Next reads the next [Entry] from the type unit.
-internal static (ж<Entry>, error) Next(this ж<typeUnitReader> Ꮡtur) {
+internal static (ж<Entry>, error) Next⁔(/*this*/ ж<typeUnitReader> Ꮡtur) {
     ref var tur = ref Ꮡtur.DerefOrNull();
 
     if (tur.err != nil) {
@@ -157,16 +158,17 @@ internal static (ж<Entry>, error) Next(this ж<typeUnitReader> Ꮡtur) {
 }
 
 // clone returns a new reader for the type unit.
-internal static typeReader clone(this ref typeUnitReader tur) {
+internal static typeReader clone⁔(/*this*/ ref typeUnitReader tur) {
+    var evalᴛ1 = makeBuf(tur.d, new typeUnitжdataFormat(tur.tu), tur.tu.name, tur.tu.off, tur.tu.data);
     return new typeUnitReaderжtypeReader(Ꮡ(new typeUnitReader(
         d: tur.d,
         tu: tur.tu,
-        b: makeBuf(tur.d, new typeUnitжdataFormat(tur.tu), tur.tu.name, tur.tu.off, tur.tu.data)
+        b: evalᴛ1
     )));
 }
 
 // offset returns the current offset.
-internal static Offset offset(this ref typeUnitReader tur) {
+internal static Offset offset⁔(/*this*/ ref typeUnitReader tur) {
     return tur.b.off;
 }
 

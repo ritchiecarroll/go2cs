@@ -14,7 +14,7 @@ using token = global::go.go.token_package;
 using static global::go.@internal.types.errors_package;
 using errors = global::go.@internal.types.errors_package;
 using global::go.go;
-using ꓸꓸꓸany = Span<any>;
+using ꓸꓸꓸany = variadic<any>;
 
 partial class types_package {
 
@@ -23,7 +23,7 @@ partial struct operandMode /*num:byte*/;
 
 internal static operandMode invalid => /* iota */ 0; // operand is invalid
 internal static operandMode novalue => 1;            // operand represents no value (result of a function call w/o result)
-internal static operandMode Δbuiltinᴛ => 2;          // operand is a built-in function
+internal static operandMode Δbuiltin => 2;           // operand is a built-in function
 internal static operandMode typexpr => 3;            // operand is a type
 internal static operandMode constant_ => 4;          // operand is a constant; the operand's typ is a Basic type
 internal static operandMode variable => 5;           // operand is an addressable variable
@@ -37,7 +37,7 @@ internal static operandMode cgofunc => 11;           // operand is a cgo functio
 [GoLazy] partial class lazyᴛoperandModeString { internal static array<@string> operandModeString = new golib.SparseArray<@string>{
     [invalid] = "invalid operand",
     [novalue] = "no value",
-    [Δbuiltinᴛ] = "built-in",
+    [Δbuiltin] = "built-in",
     [typexpr] = "type",
     [constant_] = "constant",
     [variable] = "variable",
@@ -57,14 +57,14 @@ internal static operandMode cgofunc => 11;           // operand is a cgo functio
 partial struct operand {
     internal operandMode mode;
     internal ast.Expr expr;
-    internal ΔType typ;
+    internal Type typ;
     internal constant.Value val;
     internal builtinId id;
 }
 
 // Pos returns the position of the expression corresponding to x.
 // If x is invalid the position is nopos.
-internal static tokenꓸPos Pos(this ref operand x) {
+internal static token.Pos Pos⁔(/*this*/ ref operand x) {
     // x.expr may not be set if x is invalid
     if (x.expr == nil) {
         return nopos;
@@ -120,7 +120,7 @@ private static readonly @string withInvalidTypeˢᵇ = " with invalid type"u8;
 //
 // cgofunc    <expr> (<untyped kind> <mode>                    )
 // cgofunc    <expr> (               <mode>       of type <typ>)
-internal static @string operandString(ref operand x, Func<ж<Package>, @string> qf) {
+internal static @string operandString(ref operand x, Qualifier qf) {
     // special-case nil
     if (isTypes2) {
         if (x.mode == nilvalue) {
@@ -148,7 +148,7 @@ internal static @string operandString(ref operand x, Func<ж<Package>, @string> 
         expr = ExprString(x.expr);
     } else {
         switch (x.mode) {
-        case var ᴛ when ᴛ == Δbuiltinᴛ: {
+        case var ᴛ when ᴛ == Δbuiltin: {
             expr = predeclaredFuncs[x.id].name;
             break;
         }
@@ -171,7 +171,7 @@ internal static @string operandString(ref operand x, Func<ж<Package>, @string> 
     // <untyped kind>
     var hasType = false;
     switch (x.mode) {
-    case var ᴛ when ᴛ == invalid || ᴛ == novalue || ᴛ == Δbuiltinᴛ || ᴛ == typexpr: {
+    case var ᴛ when ᴛ == invalid || ᴛ == novalue || ᴛ == Δbuiltin || ᴛ == typexpr: {
         // no type
         break;
     }
@@ -234,7 +234,7 @@ internal static @string operandString(ref operand x, Func<ж<Package>, @string> 
                 buf.WriteString(constrainedByˢ);
                 WriteType(Ꮡbuf, tpar.bound, qf); // do not compute interface type sets here
                 // If we have the type set and it's empty, say so for better error messages.
-                if (hasEmptyTypeset(new TypeParamжΔType(tpar))) {
+                if (hasEmptyTypeset(new TypeParamжType(tpar))) {
                     buf.WriteString(withEmptyTypeSetˢ);
                 }
             }
@@ -272,7 +272,7 @@ private static readonly @string unionˢᵇ = "union"u8;
 // compositeKind returns the kind of the given composite type
 // ("array", "slice", etc.) or the empty string if typ is not
 // composite but a basic type.
-internal static @string compositeKind(ΔType typ) {
+internal static @string compositeKind(Type typ) {
     switch (typ.Underlying().type()) {
     case ж<Basic>: {
         return ""u8;
@@ -289,7 +289,7 @@ internal static @string compositeKind(ΔType typ) {
     case ж<Pointer>: {
         return pointerˢ;
     }
-    case ж<ΔSignature>: {
+    case ж<Signature>: {
         return funcˢ;
     }
     case ж<Interface>: {
@@ -313,12 +313,12 @@ internal static @string compositeKind(ΔType typ) {
     }}
 }
 
-internal static @string String(this ж<operand> Ꮡx) {
+internal static @string String⁔(/*this*/ ж<operand> Ꮡx) {
     return operandString(ref (Ꮡx).DerefOrNull(), default);
 }
 
 // setConst sets x to the untyped constant for literal lit.
-internal static void setConst(this ref operand x, token.Token k, @string lit) {
+internal static void setConst⁔(/*this*/ ref operand x, token.Token k, @string lit) {
     BasicKind kind = default;
     switch (k) {
     case var ᴛ when ᴛ == token.INT: {
@@ -349,16 +349,16 @@ internal static void setConst(this ref operand x, token.Token k, @string lit) {
     var val = makeFromLiteral(lit, k);
     if (val.Kind() == constant.Unknown) {
         x.mode = invalid;
-        x.typ = new BasicжΔType(Typ[Invalid]);
+        x.typ = new BasicжType(Typ[Invalid]);
         return;
     }
     x.mode = constant_;
-    x.typ = new BasicжΔType(Typ[kind]);
+    x.typ = new BasicжType(Typ[kind]);
     x.val = val;
 }
 
 // isNil reports whether x is the (untyped) nil value.
-internal static bool isNil(this ref operand x) {
+internal static bool isNil⁔(/*this*/ ref operand x) {
     if (isTypes2) {
         return x.mode == nilvalue;
     } else { // go/types
@@ -376,7 +376,7 @@ private static readonly @string needTypeAssertionˢᵇ = "need type assertion"u8
 // is only valid if the (first) result is false. The check parameter may be nil
 // if assignableTo is invoked through an exported API call, i.e., when all
 // methods have been type-checked.
-internal static (bool, errors.Code) assignableTo(this ж<operand> Ꮡx, ж<Checker> check, ΔType T, ж<@string> Ꮡcause) {
+internal static (bool, errors.Code) assignableTo⁔(/*this*/ ж<operand> Ꮡx, ж<Checker> check, Type T, ж<@string> Ꮡcause) {
     ref var x = ref Ꮡx.DerefOrNull();
     ref var cause = ref Ꮡcause.DerefOrNull();
 
@@ -404,7 +404,7 @@ internal static (bool, errors.Code) assignableTo(this ж<operand> Ꮡx, ж<Check
         if (Tp != nil) {
             // T is a type parameter: x is assignable to T if it is
             // representable by each specific type in the type set of T.
-            return (Tp.@is((ж<Δterm> t) => {
+            return (Tp.@is([GoFunc("(*operand).assignableTo.func1")] (ж<term> t) => {
                 if (t == nil) {
                     return false;
                 }
@@ -473,8 +473,8 @@ internal static (bool, errors.Code) assignableTo(this ж<operand> Ꮡx, ж<Check
         return (false, IncompatibleAssign);
     }
 
-    void errorf(@string format, params ꓸꓸꓸany argsʗp) {
-        var args = argsʗp.sslice();
+    [GoFunc("(*operand).assignableTo.func2")] void errorf(@string format, params ꓸꓸꓸany argsʗp) {
+        var args = argsʗp;
         if (check != nil && Ꮡcause != nil) {
             @string msg = check.sprintf(format, args.ꓸꓸꓸ);
             if (Ꮡcause.Value != ""u8) {
@@ -491,7 +491,7 @@ internal static (bool, errors.Code) assignableTo(this ж<operand> Ꮡx, ж<Check
         errors.Code code = IncompatibleAssign;
         var Tpʗ1 = Tp;
         var errorfʗ1 = errorf;
-        Tp.@is((ж<Δterm> TΔ1) => {
+        Tp.@is([GoFunc("(*operand).assignableTo.func3")] (ж<term> TΔ1) => {
             if (TΔ1 == nil) {
                 return false; // no specific types
             }
@@ -515,7 +515,7 @@ internal static (bool, errors.Code) assignableTo(this ж<operand> Ꮡx, ж<Check
         var Vpʗ1 = Vp;
         var errorfʗ2 = errorf;
         var origTʗ1 = origT;
-        Vp.@is((ж<Δterm> VΔ1) => {
+        Vp.@is([GoFunc("(*operand).assignableTo.func4")] (ж<term> VΔ1) => {
             if (VΔ1 == nil) {
                 return false; // no specific types
             }

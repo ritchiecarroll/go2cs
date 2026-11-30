@@ -16,7 +16,7 @@ partial struct Stamp {
 
 public static @string Mark(this Stamp s) { return s.S; }
 
-internal static void Main() {
+internal static void main() {
     ledger.Metric m = new ledger.Counter(N: 7);
     var want = new ledger.Counter(N: 7);
 
@@ -57,7 +57,7 @@ internal static void Main() {
     var sc = ((ledger.Metric)((ledger.Gauge)9));
     fmt.Println("explicit:", sc.Value());
 
-    ledger.Metric f = new ledger_MeterᴠMetric(new ledger.Meter(() => 11));
+    ledger.Metric f = new ledger_MeterᴠMetric(new ledger.Meter([GoFunc("main.func1")] () => 11));
     fmt.Println("func:", f.Value());
 
     ledger.Metric p = new ledger.TallyжMetric(Ꮡ(new ledger.Tally(N: 5)));

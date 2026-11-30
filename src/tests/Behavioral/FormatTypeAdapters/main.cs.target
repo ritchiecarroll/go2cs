@@ -26,7 +26,7 @@ partial interface stamper {
     @string Stamp();
 }
 
-internal static void Main() {
+internal static void main() {
     greeter g = new loudжgreeter(Ꮡ(new loud(n: 1)));
     fmt.Printf("%T\n"u8, g);
 
@@ -40,6 +40,7 @@ internal static void Main() {
 
     stamper m = new typelib_Markᴠstamper(typelib.NewMark("x"));
     fmt.Printf("%T\n"u8, m);
+    fmt.Printf("%v\n"u8, m);
 
     fmt.Println(g.greet(), h.greet(), m.Stamp());
 }

@@ -8,7 +8,7 @@ using syscall = syscall_package;
 partial class routebsd_package {
 
 // MTU returns the interface MTU.
-public static nint MTU(this ref InterfaceMessage m) {
+internal static nint MTU⁔(/*this*/ ref InterfaceMessage m) {
     return (nint)nativeEndian.Uint32(m.raw.slice(m.extOff + 8, m.extOff + 12));
 }
 

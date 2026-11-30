@@ -6,7 +6,7 @@ using @unsafe = unsafe_package;
 
 partial class main_package {
 
-internal static void Main() {
+internal static void main() {
     GoFrame ᒐ = default;
     try {
         var (b, err) = syscall.Mmap(-1, 0, 4096, (nint)((nint)syscall.PROT_READ | (nint)syscall.PROT_WRITE), (nint)((nint)syscall.MAP_ANON | (nint)syscall.MAP_PRIVATE));
@@ -28,7 +28,7 @@ internal static void Main() {
         var rebuilt = Ꮡ(b, 4);
         fmt.Println("unsafe.Pointer round trip             :", rebuilt == p.at<byte>(4), r == rebuilt);
 
-        var viaUintptr = (ж<byte>)(uintptr)((@unsafe.Pointer)((uintptr)Ꮡ(b, 0) + 4));
+        var viaUintptr = @unsafe.Pointer.To<byte>(@unsafe.Add(@unsafe.Pointer.FromPinnedBox(Ꮡ(b, 0)), 4));
         fmt.Println("uintptr arithmetic                    :", viaUintptr == r, q == viaUintptr);
 
         var seen = new map<ж<byte>, @string>{[q] = "slice element"};

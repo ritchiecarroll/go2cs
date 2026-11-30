@@ -45,7 +45,7 @@ using cmp = cmp_package;
 using fmt = fmt_package;
 using slices = slices_package;
 using strings = strings_package;
-using ꓸꓸꓸany = Span<any>;
+using ꓸꓸꓸany = variadic<any>;
 
 partial class dag_package {
 
@@ -59,7 +59,7 @@ internal static ж<Graph> newGraph() {
     return Ꮡ(new Graph(byLabel: new map<@string, nint>{}, edges: new map<@string, map<@string, bool>>{}));
 }
 
-internal static bool addNode(this ref Graph g, @string label) {
+internal static bool addNode⁔(/*this*/ ref Graph g, @string label) {
     var (_, ok) = g.byLabel[label, ꟷ]; if (ok) {
         return false;
     }
@@ -69,26 +69,26 @@ internal static bool addNode(this ref Graph g, @string label) {
     return true;
 }
 
-public static void AddEdge(this ref Graph g, @string from, @string to) {
+internal static void AddEdge⁔(/*this*/ ref Graph g, @string from, @string to) {
     g.edges[from].Set(to, true);
 }
 
-public static void DelEdge(this ref Graph g, @string from, @string to) {
+internal static void DelEdge⁔(/*this*/ ref Graph g, @string from, @string to) {
     delete(g.edges[from], to);
 }
 
-public static bool HasEdge(this ref Graph g, @string from, @string to) {
+internal static bool HasEdge⁔(/*this*/ ref Graph g, @string from, @string to) {
     return g.edges[from] != nil && g.edges[from][to];
 }
 
-public static slice<@string> Edges(this ж<Graph> Ꮡg, @string from) {
+internal static slice<@string> Edges⁔(/*this*/ ж<Graph> Ꮡg, @string from) {
     ref var g = ref Ꮡg.DerefOrNull();
 
     var edges = new slice<@string>(0, 16);
     foreach (var (k, _) in g.edges[from]) {
         edges = append(edges, k);
     }
-    slices.SortFunc(edges, (@string a, @string b) => cmp.Compare(Ꮡg.Value.byLabel[a], Ꮡg.Value.byLabel[b]));
+    slices.SortFunc(edges, [GoFunc("(*Graph).Edges.func1")] (@string a, @string b) => cmp.Compare(Ꮡg.Value.byLabel[a], Ꮡg.Value.byLabel[b]));
     return edges;
 }
 
@@ -106,9 +106,10 @@ public static (ж<Graph>, error) Parse(@string dag) {
 
     // TODO: Add line numbers to errors.
     ref var errors = ref heap<slice<@string>>(out var Ꮡerrors);
-    void errorf(@string format, params ꓸꓸꓸany aʗp) {
-        var a = aʗp.sslice();
-        Ꮡerrors.ValueSlot = append(Ꮡerrors.ValueSlot, fmt.Sprintf(format, a.ꓸꓸꓸ));
+    [GoFunc("Parse.func1")] void errorf(@string format, params ꓸꓸꓸany aʗp) {
+        var a = aʗp;
+        var evalᴛ1 = fmt.Sprintf(format, a.ꓸꓸꓸ);
+        Ꮡerrors.ValueSlot = append(Ꮡerrors.ValueSlot, evalᴛ1);
     }
     foreach (var (_, r) in range(rules)) {
         if (r.op == "!<"u8) {
@@ -187,9 +188,9 @@ partial struct rule {
     internal slice<@string> def;
 }
 
-partial struct ΔsyntaxError /*@string*/;
+partial struct syntaxError /*@string*/;
 
-internal static @string Error(this ΔsyntaxError e) {
+internal static @string Error⁔(/*this*/ syntaxError e) {
     return (@string)e;
 }
 
@@ -205,13 +206,13 @@ internal static (slice<rule> @out, error err) parseRules(@string rules) {
     error err = default;
     GoFrame ᒐ = default;
     try {
-        defer(() => {
+        defer([GoFunc("parseRules.func1")] () => {
             var e = recover();
             switch (e.type()) {
             case null: {
                 return;
             }
-            case ΔsyntaxError eΔ1: {
+            case syntaxError eΔ1: {
                 err = eΔ1;
                 break;
             }
@@ -261,8 +262,8 @@ partial struct rulesParser {
 }
 
 // syntaxError reports a parsing error.
-internal static void syntaxError(this ref rulesParser p, @string msg) {
-    throw panic(((ΔsyntaxError)fmt.Sprintf("parsing graph: line %d: syntax error: %s near %s"u8, p.lineno, msg, p.lastWord)));
+internal static void syntaxError⁔(/*this*/ ref rulesParser p, @string msg) {
+    throw panic(((syntaxError)fmt.Sprintf("parsing graph: line %d: syntax error: %s near %s"u8, p.lineno, msg, p.lastWord)));
 }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
@@ -270,20 +271,19 @@ internal static ref readonly @string badListSyntaxˢ => ref badListSyntaxˢᵇ;
 private static readonly @string badListSyntaxˢᵇ = "bad list syntax"u8;
 
 // nextList parses and returns a comma-separated list of names.
-internal static (slice<@string> list, @string token) nextList(this ref rulesParser p) {
+internal static (slice<@string> list, @string token) nextList⁔(/*this*/ ref rulesParser p) {
     slice<@string> list = default;
 
     for (;;) {
         @string tok = p.nextToken();
-        var exprᴛ1 = tok;
         var matchᴛ1 = false;
-        if (exprᴛ1 == ""u8) {
+        if (tok == ""u8) {
             if (len(list) == 0) {
                 return (default, "");
             }
             fallthrough = true;
         }
-        if (fallthrough || !matchᴛ1 && (exprᴛ1 == ","u8 || exprᴛ1 == "<"u8 || exprᴛ1 == "!<"u8 || exprᴛ1 == ";"u8)) { matchᴛ1 = true;
+        if (fallthrough || !matchᴛ1 && (tok == ","u8 || tok == "<"u8 || tok == "!<"u8 || tok == ";"u8)) { matchᴛ1 = true;
             p.syntaxError(badListSyntaxˢ);
         }
         list = append(list, tok);
@@ -301,7 +301,7 @@ private static readonly @string unexpectedTokenˢᵇ = "unexpected token !"u8;
 
 // nextToken returns the next token in the deps rules,
 // one of ";" "," "<" "!<" or a name.
-internal static @string nextToken(this ref rulesParser p) {
+internal static @string nextToken⁔(/*this*/ ref rulesParser p) {
     for (;;) {
         if (p.text == ""u8) {
             return ""u8;

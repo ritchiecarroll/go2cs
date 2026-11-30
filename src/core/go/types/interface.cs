@@ -18,15 +18,15 @@ partial class types_package {
 partial struct Interface {
     internal ж<Checker> check;             // for error reporting; nil once type set is computed
     internal slice<ж<Func>> methods;       // ordered list of explicitly declared methods
-    internal slice<ΔType> embeddeds;       // ordered list of explicitly embedded elements
-    internal ж<slice<tokenꓸPos>> embedPos; // positions of embedded elements; or nil (for error messages) - use pointer to save space
+    internal slice<Type> embeddeds;        // ordered list of explicitly embedded elements
+    internal ж<slice<token.Pos>> embedPos; // positions of embedded elements; or nil (for error messages) - use pointer to save space
     internal bool @implicit;               // interface is wrapper for type set literal (non-interface T, ~T, or A|B)
     internal bool complete;                // indicates that obj, methods, and embeddeds are set and type set can be computed
     internal ж<_TypeSet> tset; // type set described by this interface, computed lazily
 }
 
 // typeSet returns the type set for interface t.
-internal static ж<_TypeSet> typeSet(this ж<Interface> Ꮡt) {
+internal static ж<_TypeSet> typeSet⁔(/*this*/ ж<Interface> Ꮡt) {
     ref var t = ref Ꮡt.DerefOrNull();
 
     return computeInterfaceTypeSet(t.check, nopos, Ꮡt);
@@ -43,9 +43,9 @@ internal static void initᴛemptyInterface() { emptyInterface = new Interface(co
 //
 // Deprecated: Use NewInterfaceType instead which allows arbitrary embedded types.
 public static ж<Interface> NewInterface(slice<ж<Func>> methods, slice<ж<Named>> embeddeds) {
-    var tnames = new slice<ΔType>(len(embeddeds));
+    var tnames = new slice<Type>(len(embeddeds));
     foreach (var (i, t) in range(embeddeds)) {
-        tnames[i] = new NamedжΔType(t);
+        tnames[i] = new NamedжType(t);
     }
     return NewInterfaceType(methods, tnames);
 }
@@ -56,7 +56,7 @@ public static ж<Interface> NewInterface(slice<ж<Func>> methods, slice<ж<Named
 //
 // To avoid race conditions, the interface's type set should be computed before
 // concurrent use of the interface, by explicitly calling Complete.
-public static ж<Interface> NewInterfaceType(slice<ж<Func>> methods, slice<ΔType> embeddeds) {
+public static ж<Interface> NewInterfaceType(slice<ж<Func>> methods, slice<Type> embeddeds) {
     if (len(methods) == 0 && len(embeddeds) == 0) {
         return ᏑemptyInterface;
     }
@@ -64,8 +64,8 @@ public static ж<Interface> NewInterfaceType(slice<ж<Func>> methods, slice<ΔTy
     // set method receivers if necessary
     var typ = (((ж<Checker>)nil)).newInterface();
     foreach (var (_, m) in range(methods)) {
-        var sig = m.typ._<ж<ΔSignature>>(); if (sig.recv == nil) {
-            sig.recv = newVar(RecvVar, m.pos, m.pkg, ""u8, new InterfaceжΔType(typ));
+        var sig = m.typ._<ж<Signature>>(); if (sig.recv == nil) {
+            sig.recv = newVar(RecvVar, m.pos, m.pkg, ""u8, new InterfaceжType(typ));
         }
     }
 
@@ -80,7 +80,7 @@ public static ж<Interface> NewInterfaceType(slice<ж<Func>> methods, slice<ΔTy
 }
 
 // check may be nil
-internal static ж<Interface> newInterface(this ж<Checker> Ꮡcheck) {
+internal static ж<Interface> newInterface⁔(/*this*/ ж<Checker> Ꮡcheck) {
     ref var check = ref Ꮡcheck.DerefOrNull();
 
     var typ = Ꮡ(new Interface(check: Ꮡcheck));
@@ -94,48 +94,48 @@ internal static ж<Interface> newInterface(this ж<Checker> Ꮡcheck) {
 // corresponds to a constraint literal such as ~T or A|B without explicit
 // interface embedding. MarkImplicit should be called before any concurrent use
 // of implicit interfaces.
-public static void MarkImplicit(this ref Interface t) {
+internal static void MarkImplicit⁔(/*this*/ ref Interface t) {
     t.@implicit = true;
 }
 
 // NumExplicitMethods returns the number of explicitly declared methods of interface t.
-public static nint NumExplicitMethods(this ref Interface t) { return len(t.methods); }
+internal static nint NumExplicitMethods⁔(/*this*/ ref Interface t) { return len(t.methods); }
 
 // ExplicitMethod returns the i'th explicitly declared method of interface t for 0 <= i < t.NumExplicitMethods().
 // The methods are ordered by their unique [Id].
-public static ж<Func> ExplicitMethod(this ref Interface t, nint i) { return t.methods[i]; }
+internal static ж<Func> ExplicitMethod⁔(/*this*/ ref Interface t, nint i) { return t.methods[i]; }
 
 // NumEmbeddeds returns the number of embedded types in interface t.
-public static nint NumEmbeddeds(this ref Interface t) { return len(t.embeddeds); }
+internal static nint NumEmbeddeds⁔(/*this*/ ref Interface t) { return len(t.embeddeds); }
 
 // Embedded returns the i'th embedded defined (*[Named]) type of interface t for 0 <= i < t.NumEmbeddeds().
 // The result is nil if the i'th embedded type is not a defined type.
 //
 // Deprecated: Use [Interface.EmbeddedType] which is not restricted to defined (*[Named]) types.
-public static ж<Named> Embedded(this ref Interface t, nint i) { return asNamed(t.embeddeds[i]); }
+internal static ж<Named> Embedded⁔(/*this*/ ref Interface t, nint i) { return asNamed(t.embeddeds[i]); }
 
 // EmbeddedType returns the i'th embedded type of interface t for 0 <= i < t.NumEmbeddeds().
-public static ΔType EmbeddedType(this ref Interface t, nint i) { return t.embeddeds[i]; }
+internal static Type EmbeddedType⁔(/*this*/ ref Interface t, nint i) { return t.embeddeds[i]; }
 
 // NumMethods returns the total number of methods of interface t.
-public static nint NumMethods(this ж<Interface> Ꮡt) { return Ꮡt.typeSet().NumMethods(); }
+internal static nint NumMethods⁔(/*this*/ ж<Interface> Ꮡt) { return Ꮡt.typeSet().NumMethods(); }
 
 // Method returns the i'th method of interface t for 0 <= i < t.NumMethods().
 // The methods are ordered by their unique Id.
-public static ж<Func> Method(this ж<Interface> Ꮡt, nint i) { return Ꮡt.typeSet().Method(i); }
+internal static ж<Func> Method⁔(/*this*/ ж<Interface> Ꮡt, nint i) { return Ꮡt.typeSet().Method(i); }
 
 // Empty reports whether t is the empty interface.
-public static bool Empty(this ж<Interface> Ꮡt) { return Ꮡt.typeSet().IsAll(); }
+internal static bool Empty⁔(/*this*/ ж<Interface> Ꮡt) { return Ꮡt.typeSet().IsAll(); }
 
 // IsComparable reports whether each type in interface t's type set is comparable.
-public static bool IsComparable(this ж<Interface> Ꮡt) { return Ꮡt.typeSet().IsComparable(default); }
+internal static bool IsComparable⁔(/*this*/ ж<Interface> Ꮡt) { return Ꮡt.typeSet().IsComparable(default); }
 
 // IsMethodSet reports whether the interface t is fully described by its method
 // set.
-public static bool IsMethodSet(this ж<Interface> Ꮡt) { return Ꮡt.typeSet().IsMethodSet(); }
+internal static bool IsMethodSet⁔(/*this*/ ж<Interface> Ꮡt) { return Ꮡt.typeSet().IsMethodSet(); }
 
 // IsImplicit reports whether the interface t is a wrapper for a type set literal.
-public static bool IsImplicit(this ref Interface t) { return t.@implicit; }
+internal static bool IsImplicit⁔(/*this*/ ref Interface t) { return t.@implicit; }
 
 // Complete computes the interface's type set. It must be called by users of
 // [NewInterfaceType] and [NewInterface] after the interface's embedded types are
@@ -144,7 +144,7 @@ public static bool IsImplicit(this ref Interface t) { return t.@implicit; }
 // panic occurs. Complete returns the receiver.
 //
 // Interface types that have been completed are safe for concurrent use.
-public static ж<Interface> Complete(this ж<Interface> Ꮡt) {
+internal static ж<Interface> Complete⁔(/*this*/ ж<Interface> Ꮡt) {
     ref var t = ref Ꮡt.DerefOrNull();
 
     if (!t.complete) {
@@ -154,12 +154,12 @@ public static ж<Interface> Complete(this ж<Interface> Ꮡt) {
     return Ꮡt;
 }
 
-public static ΔType Underlying(this ж<Interface> Ꮡt) { return new InterfaceжΔType(Ꮡt); }
-public static @string String(this ж<Interface> Ꮡt) { return TypeString(new InterfaceжΔType(Ꮡt), default); }
+internal static Type Underlying⁔(/*this*/ ж<Interface> Ꮡt) { return new InterfaceжType(Ꮡt); }
+internal static @string String⁔(/*this*/ ж<Interface> Ꮡt) { return TypeString(new InterfaceжType(Ꮡt), default); }
 
 // ----------------------------------------------------------------------------
 // Implementation
-internal static void cleanup(this ж<Interface> Ꮡt) {
+internal static void cleanup⁔(/*this*/ ж<Interface> Ꮡt) {
     ref var t = ref Ꮡt.DerefOrNull();
 
     Ꮡt.typeSet(); // any interface that escapes type checking must be safe for concurrent use
@@ -173,16 +173,16 @@ private static readonly @string methodsMustHaveAUniqueˢᵇ = "methods must have
 internal static ref readonly @string methodsCannotHaveTypeˢ => ref methodsCannotHaveTypeˢᵇ;
 private static readonly @string methodsCannotHaveTypeˢᵇ = "methods cannot have type parameters"u8;
 
-internal static void interfaceType(this ж<Checker> Ꮡcheck, ж<Interface> Ꮡityp, ж<ast.InterfaceType> Ꮡiface, ж<TypeName> Ꮡdef) {
+internal static void interfaceType⁔(/*this*/ ж<Checker> Ꮡcheck, ж<Interface> Ꮡityp, ж<ast.InterfaceType> Ꮡiface, ж<TypeName> Ꮡdef) {
     ref var check = ref Ꮡcheck.DerefOrNull();
     ref var ityp = ref Ꮡityp.DerefOrNull();
     ref var iface = ref Ꮡiface.DerefOrNull();
     ref var def = ref Ꮡdef.DerefOrNull();
 
-    void addEmbedded(tokenꓸPos pos, ΔType typ) {
+    [GoFunc("(*Checker).interfaceType.func1")] void addEmbedded(token.Pos pos, Type typ) {
         Ꮡityp.Value.embeddeds = append(Ꮡityp.Value.embeddeds, typ);
         if (Ꮡityp.Value.embedPos == nil) {
-            Ꮡityp.Value.embedPos = @new<slice<tokenꓸPos>>();
+            Ꮡityp.Value.embedPos = @new<slice<token.Pos>>();
         }
         Ꮡityp.Value.embedPos.ValueSlot = append(Ꮡityp.Value.embedPos.ValueSlot, pos);
     }
@@ -202,7 +202,7 @@ internal static void interfaceType(this ж<Checker> Ꮡcheck, ж<Interface> Ꮡi
         }
 
         var typ = Ꮡcheck.typ(f.Type);
-        var (sig, _) = typ._<ж<ΔSignature>>(ᐧ);
+        var (sig, _) = typ._<ж<Signature>>(ᐧ);
         if (sig == nil) {
             if (isValid(typ)) {
                 Ꮡcheck.errorf(new ast_Exprᴠpositioner(f.Type), InvalidSyntaxTree, "%s is not a method signature", typ);
@@ -220,10 +220,10 @@ internal static void interfaceType(this ж<Checker> Ꮡcheck, ж<Interface> Ꮡi
         }
 
         // use named receiver type if available (for better error messages)
-        ΔType recvTyp = new InterfaceжΔType(Ꮡityp);
+        Type recvTyp = new InterfaceжType(Ꮡityp);
         if (Ꮡdef != nil) {
             var named = asNamed(def.typ); if (named != nil) {
-                recvTyp = new NamedжΔType(named);
+                recvTyp = new NamedжType(named);
             }
         }
         sig.recv = newVar(RecvVar, name.Pos(), check.pkg, ""u8, recvTyp);
@@ -250,8 +250,9 @@ internal static void interfaceType(this ж<Checker> Ꮡcheck, ж<Interface> Ꮡi
     // Compute type set as soon as possible to report any errors.
     // Subsequent uses of type sets will use this computed type
     // set and won't need to pass in a *Checker.
-    check.later(() => {
-        computeInterfaceTypeSet(Ꮡcheck, Ꮡiface.Value.Pos(), Ꮡityp);
+    check.later([GoFunc("(*Checker).interfaceType.func2")] () => {
+        var evalᴛ1 = Ꮡiface.Value.Pos();
+        computeInterfaceTypeSet(Ꮡcheck, evalᴛ1, Ꮡityp);
     }).describef(new ast_InterfaceTypeжpositioner(Ꮡiface), "compute type set for %s", Ꮡityp.OrTypedNil());
 }
 

@@ -11,7 +11,10 @@ package main
 import (
 	"fmt"
 	"go/ast"
+	"go/constant"
+	"go/token"
 	"go/types"
+	"math"
 	"strconv"
 	"strings"
 )
@@ -42,10 +45,6 @@ type CallExprContext struct {
 	useGoStringArg map[int]bool
 	argTypeIsPtr   map[int]bool
 	interfaceTypes map[int]types.Type
-	// sameNameCaptureCasts carries, for an argument slot whose bare emission C# would bind to a same-named
-	// METHOD's extension rather than to the package FUNCTION being called, the C# interface type to cast it
-	// to (sameNameMethodCapture). Empty for every other call.
-	sameNameCaptureCasts map[int]string
 	// nilArrayTypes carries a pointer-to-ARRAY parameter's type to the argument slot, so a bare
 	// `nil` argument keeps the array length `array<E>` erases (arrayDimsNilCargo.go). Sibling of
 	// interfaceTypes and populated in the same params walk; empty for every other call.
@@ -77,6 +76,14 @@ type CallExprContext struct {
 	// as nothing (typedNilInterfaceBoxing.go's third arm). Marked only for an EXACT unsafe.Pointer —
 	// a named type over it renders as its wrapper struct.
 	anyBoxedUnsafePointerArgs map[int]bool
+	// anyBoxedNamedPointerArgs is the NAMED-pointer sibling (`type P *T`), at the same slots: go2cs-gen
+	// renders the type as a wrapper CLASS whose zero value is a null reference, so a nil one boxes as
+	// nothing unless it crosses as the type's canonical typed nil (typedNilInterfaceBoxing.go's fourth arm).
+	anyBoxedNamedPointerArgs map[int]bool
+	// inlineArrayBoxArgs marks the arguments that box an INLINE array (a go.arrays member, inlineArrayEmission.go) into
+	// an interface parameter: each crosses as its deep array<T> copy (inlineArrayBoxCopy), the one representation every
+	// other Go [N]T has in interface space.
+	inlineArrayBoxArgs map[int]bool
 	// anyBoxedTypeParamArgs is the TYPE-PARAMETER sibling of the three maps above, at the same slots: inside a generic
 	// body a value of type E may be a nil pointer, func or unsafe.Pointer at run time, so it takes golib's
 	// OrTypedNilOf, which decides per type argument (typedNilInterfaceBoxing.go, applyTypedNilTypeParamBox).
@@ -98,6 +105,9 @@ type CallExprContext struct {
 	// boundary. Set only by the append builtin's spread classification; strings keep the span
 	// route (their spread is a byte projection, not a slice).
 	spreadArgAsSlice bool
+	// spreadNilSlice is the operand a spread of untyped nil renders as, `f(nil...)` (spreadNilSlice in
+	// convExprList.go); empty for any other call.
+	spreadNilSlice string
 	// appendTypeArgs carries explicit type arguments for the append builtin's emission
 	// (`append<S, E>(…)`) — required when the slice-shaped spread's DESTINATION is a constrained
 	// type parameter: the S-generic ISlice overload's T is not inferable from the operand, because
@@ -130,6 +140,10 @@ type CallExprContext struct {
 	// wrapArgWithNew wraps the indexed argument in a constructor call (`new slice<E>(arg)`) — the
 	// S-where-[]E-expected materialization (see convExprList).
 	wrapArgWithNew map[int]string
+	// nilSafeDelegateArgs passes the indexed func-value argument to a slot of a DIFFERENT delegate type through
+	// `NilSafeDelegateConversion<Target, Source>(arg)`, whose value is the two type arguments: the delegate-copy
+	// constructor would throw for a nil value, where Go passes nil (delegateArgWrap.go).
+	nilSafeDelegateArgs map[int]string
 	// wrapArgWithLambda re-wraps a FUNC-typed argument (a method group / func value) as a lambda
 	// `(p0, p1) => value(p0, p1)` so the enclosing delegate's return/param positions can apply the
 	// user-defined implicit conversion a C# method-group conversion won't (a constraint-proxy
@@ -199,6 +213,16 @@ func (c *CallExprContext) markAnyBoxedUnsafePointerArg(i int) {
 	}
 
 	c.anyBoxedUnsafePointerArgs[i] = true
+}
+
+// markAnyBoxedNamedPointerArg marks slot i for the typed-nil boundary's named-pointer arm (see
+// anyBoxedNamedPointerArgs), created on first use as the unsafe.Pointer marker is.
+func (c *CallExprContext) markAnyBoxedNamedPointerArg(i int) {
+	if c.anyBoxedNamedPointerArgs == nil {
+		c.anyBoxedNamedPointerArgs = make(map[int]bool)
+	}
+
+	c.anyBoxedNamedPointerArgs[i] = true
 }
 
 // markAnyBoxedTypeParamArg marks slot i for the typed-nil boundary's type-parameter arm (see anyBoxedTypeParamArgs),
@@ -448,11 +472,6 @@ type IdentContext struct {
 	// struct's type name. C# forbids a member sharing the enclosing type's name (CS0542), so
 	// the field is emitted with the disambiguation marker (matching its renamed declaration).
 	fieldCollidesWithType bool
-	// fieldTypeIsRenamed marks that the field's enclosing type is itself Δ-renamed for a
-	// type-vs-method collision in ITS OWN package (a FOREIGN such type, invisible to the current
-	// package's nameCollisions). The field access then DOUBLES the marker to match the
-	// declaration's ΔΔ form (see typeCollidingFieldName / fieldTypeIsRenamed).
-	fieldTypeIsRenamed bool
 }
 
 func DefaultIdentContext() IdentContext {
@@ -462,8 +481,7 @@ func DefaultIdentContext() IdentContext {
 		isMethod:                false,
 		suppressGenericTypeArgs: false,
 		ident:                   nil,
-		fieldCollidesWithType: false,
-		fieldTypeIsRenamed:    false,
+		fieldCollidesWithType:   false,
 	}
 }
 
@@ -552,24 +570,32 @@ func getExprContext[TContext ExprContext](contexts []ExprContext) TContext {
 }
 
 func (v *Visitor) convExpr(expr ast.Expr, contexts []ExprContext) string {
-	// Go gives an untyped constant the type of the integer TYPE PARAMETER it meets -- `return 1` in a func
+	// A call or receive the statement hoisted into its prelude reads its temp here (operandOrder.go).
+	if name, hoisted := v.operandTemps[expr]; hoisted {
+		return name
+	}
+
+	// Go gives an untyped constant the type of the numeric TYPE PARAMETER it meets -- `return 1` in a func
 	// returning T, `var x T = 1 << n`, an argument for a T parameter, a []T element, the left operand of a
 	// shift typed T -- and C# has no implicit conversion from a numeric literal to a type parameter (CS0029,
 	// or CS0030 for a cast). So the outermost such constant is materialized once through golib's
 	// ConvertToType<T>, the same helper a `T(x)` conversion takes, and the constant inside renders as it
-	// always has: `ConvertToType<T>(1 << 3)`.
+	// always has: `ConvertToType<T>(1 << 3)`. A set that mixes integer and float kinds, or holds only floats,
+	// takes it too (`v * 3` with T ~int32 | ~float64 is `v * builtin.ConvertToType<T>(3)`). A constant
+	// EXPRESSION goes in folded, `v + 1<<40` as `v + builtin.ConvertToType<T>(1099511627776L)`, since C#
+	// would compute it in int (typeParamConstText).
 	if tp := v.typeParamConstType(expr); tp != nil && !v.renderingTypeParamConst {
 		v.renderingTypeParamConst = true
 		inner := v.convExprCore(expr, contexts)
 		v.renderingTypeParamConst = false
 
-		return fmt.Sprintf("ConvertToType<%s>(%s)", v.getCSharpTypeName(tp), stripOuterParens(inner))
+		return fmt.Sprintf("builtin.ConvertToType<%s>(%s)", v.getCSharpTypeName(tp), v.typeParamConstText(expr, stripOuterParens(inner)))
 	}
 
 	return v.convExprCore(expr, contexts)
 }
 
-// typeParamConstType reports the integer type parameter Go types a constant expression as, or nil: the
+// typeParamConstType reports the numeric type parameter Go types a constant expression as, or nil: the
 // condition under which convExpr materializes it through ConvertToType<T>.
 func (v *Visitor) typeParamConstType(expr ast.Expr) *types.TypeParam {
 	tv, ok := v.info.Types[expr]
@@ -578,11 +604,112 @@ func (v *Visitor) typeParamConstType(expr ast.Expr) *types.TypeParam {
 		return nil
 	}
 
-	if tp, ok := types.Unalias(tv.Type).(*types.TypeParam); ok && typeParamIsInteger(tp) {
+	if tp, ok := types.Unalias(tv.Type).(*types.TypeParam); ok && typeParamIsRealNumeric(tp) {
 		return tp
 	}
 
 	return nil
+}
+
+// typeParamConstText renders the inside of the ConvertToType<T> that materializes a constant as a numeric
+// type parameter. A literal and a named constant keep their own rendering (`3`, `3000000000`, `0.5D`, `five`):
+// C# gives each its exact value, and golib's long, ulong and double overloads take any of them. So does an
+// operator form whose value fits int32 (`1 << 3`), since a subtree whose own value leaves int32 is untyped and
+// overflowingConstLiteral has already folded it (`1099511627776L >> 20`). Any other operator form is FOLDED to
+// the exact value Go computes, because C# would evaluate it in its own int arithmetic: `1<<40` masks its shift
+// count to 5 bits and reads 256, `1<<31` reads -2147483648, and `1<<64` reads 1. A float operator form folds
+// too, even inside int32. The fold carries the suffix that picks golib's overload: L or UL past int32, and D
+// for a value that is not an integer or that fits no 64-bit integer,
+// and a fold that swallows a named constant keeps its source as a comment, as the other constant folds do
+// (floatContextConstLiteral).
+func (v *Visitor) typeParamConstText(expr ast.Expr, rendered string) string {
+	tv, ok := v.info.Types[expr]
+
+	if !ok || tv.Value == nil {
+		return rendered
+	}
+
+	var text string
+	fitsInt32 := false
+
+	value := tv.Value
+
+	// A float-kind value with no fraction (`1 << 40 * 1.5`, which a set holding an integer requires) renders
+	// as the integer it is. It is not exact in C# even inside int32: a double computes (0.1 + 0.2) * 10 as
+	// 3.0000000000000004 where Go's constant is 3, so only an INTEGER form inside int32 keeps its source.
+	floatForm := value.Kind() == constant.Float
+
+	if floatForm {
+		if integral := constant.ToInt(value); integral.Kind() == constant.Int {
+			value = integral
+		}
+	}
+
+	switch value.Kind() {
+	case constant.Int:
+		if i, exact := constant.Int64Val(value); exact {
+			inInt32 := i >= math.MinInt32 && i <= math.MaxInt32
+			fitsInt32 = inInt32 && !floatForm
+
+			if inInt32 {
+				text = strconv.FormatInt(i, 10)
+			} else {
+				text = strconv.FormatInt(i, 10) + "L"
+			}
+		} else if u, exact := constant.Uint64Val(value); exact {
+			text = strconv.FormatUint(u, 10) + "UL"
+		} else if f, _ := constant.Float64Val(value); !math.IsInf(f, 0) {
+			// Past 64 bits only a float set holds the value (`v / (1 << 64)`), and C# would read the shift as
+			// `1 << 0`. It goes in as a double, with its exact digits, as plain float code folds it.
+			text = value.ExactString() + "D"
+		}
+	case constant.Float:
+		if f, _ := constant.Float64Val(value); !math.IsInf(f, 0) {
+			text = strconv.FormatFloat(f, 'g', -1, 64) + "D"
+		}
+	}
+
+	keepsForm := fitsInt32 || isBareNumericLiteral(expr) || v.isNamedConstRef(expr)
+
+	if text == "" || keepsForm {
+		return rendered
+	}
+
+	if v.containsUntypedNamedConstRef(expr) {
+		return fmt.Sprintf("/* %s */ %s", strings.TrimSpace(v.getPrintedNode(expr)), text)
+	}
+
+	return text
+}
+
+// isBareNumericLiteral reports whether expr is an integer or float literal, signed or parenthesized.
+func isBareNumericLiteral(expr ast.Expr) bool {
+	switch e := ast.Unparen(expr).(type) {
+	case *ast.BasicLit:
+		return e.Kind == token.INT || e.Kind == token.FLOAT
+	case *ast.UnaryExpr:
+		return (e.Op == token.SUB || e.Op == token.ADD) && isBareNumericLiteral(e.X)
+	}
+
+	return false
+}
+
+// isNamedConstRef reports whether expr names a constant, `five` or `pkg.Five`.
+func (v *Visitor) isNamedConstRef(expr ast.Expr) bool {
+	var ident *ast.Ident
+
+	switch e := ast.Unparen(expr).(type) {
+	case *ast.Ident:
+		ident = e
+	case *ast.SelectorExpr:
+		ident = e.Sel
+	default:
+		return false
+	}
+
+	_, isConst := v.info.ObjectOf(ident).(*types.Const)
+
+	return isConst
 }
 
 // convExprCore is convExpr without the type-parameter constant materialization.

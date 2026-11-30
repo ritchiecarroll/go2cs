@@ -19,7 +19,7 @@ partial struct Target {
     public /*[2]*/ slice<array<nint>> SlcArr;
 }
 
-internal static void Main() {
+internal static void main() {
     var t = reflect.TypeOf(new Target());
 
     fmt.Println("-- field types --");
@@ -50,7 +50,7 @@ internal static void Main() {
 
     var walk = reflect.ValueOf(Ꮡtarget).Elem().Field(2);
 
-    while (walk.Kind() == reflect.ΔPointer) {
+    while (walk.Kind() == reflect.Pointer) {
         if (walk.IsNil()) {
             walk.Set(reflect.New(walk.Type().Elem()));
         }

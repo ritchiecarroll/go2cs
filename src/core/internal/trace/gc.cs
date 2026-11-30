@@ -67,7 +67,7 @@ internal partial struct MutatorUtilizationV2_procsCount /*dyn*/ {
 //
 // If the UtilPerProc flag is not given, this always returns a single
 // utilization function. Otherwise, it returns one function per P.
-public static slice<slice<MutatorUtil>> MutatorUtilizationV2(slice<ΔEvent> events, UtilFlags flags) {
+public static slice<slice<MutatorUtil>> MutatorUtilizationV2(slice<Event> events, UtilFlags flags) {
     var outᴷ = new stackAppend<slice<MutatorUtil>>(moves: true);
     var psᴷ = new stackAppend<MutatorUtilizationV2_perP>();
     var procsᴷ = new stackAppend<MutatorUtilizationV2_procsCount>();
@@ -82,12 +82,12 @@ public static slice<slice<MutatorUtil>> MutatorUtilizationV2(slice<ΔEvent> even
     nint nSync = 0;
 
     // Helpers.
-    bool handleSTW(ΔRange r) => (UtilFlags)(flags & UtilSTW) != 0 && isGCSTW(r);
-    bool handleMarkAssist(ΔRange r) => (UtilFlags)(flags & UtilAssist) != 0 && isGCMarkAssist(r);
-    bool handleSweep(ΔRange r) => (UtilFlags)(flags & UtilSweep) != 0 && isGCSweep(r);
+    [GoFunc("MutatorUtilizationV2.func1")] bool handleSTW(Range r) => (UtilFlags)(flags & UtilSTW) != 0 && isGCSTW(r);
+    [GoFunc("MutatorUtilizationV2.func2")] bool handleMarkAssist(Range r) => (UtilFlags)(flags & UtilAssist) != 0 && isGCMarkAssist(r);
+    [GoFunc("MutatorUtilizationV2.func3")] bool handleSweep(Range r) => (UtilFlags)(flags & UtilSweep) != 0 && isGCSweep(r);
 
     // Iterate through the trace, tracking mutator utilization.
-    ж<ΔEvent> lastEv = default;
+    ж<Event> lastEv = default;
     foreach (var i in range(len(events))) {
         var ev = Ꮡ(events, i);
         lastEv = ev;
@@ -108,7 +108,8 @@ public static slice<slice<MutatorUtil>> MutatorUtilizationV2(slice<ΔEvent> even
                 if ((UtilFlags)(flags & UtilPerProc) != 0) {
                     // End each P's series.
                     foreach (var (_, p) in range(ps.slice(gomaxprocs))) {
-                        @out[p.series] = addUtil(@out[p.series], new MutatorUtil((int64)ev.Time(), 0D));
+                        var evalᴛ1 = ev.Time();
+                        @out[p.series] = addUtil(@out[p.series], new MutatorUtil((int64)evalᴛ1, 0D));
                     }
                 }
                 ps = ps.slice(0, gomaxprocs);
@@ -118,12 +119,12 @@ public static slice<slice<MutatorUtil>> MutatorUtilizationV2(slice<ΔEvent> even
                 nint series = 0;
                 if ((UtilFlags)(flags & UtilPerProc) != 0 || len(@out) == 0) {
                     series = len(@out);
-                    @out = builtin.append(outᴷ, @out, slice<MutatorUtil>([new((int64)ev.Time(), 1D)]));
+                    @out = append(outᴷ, @out, slice<MutatorUtil>([new((int64)ev.Time(), 1D)]));
                 }
-                ps = builtin.append(psᴷ, ps, new MutatorUtilizationV2_perP(series: series));
+                ps = append(psᴷ, ps, new MutatorUtilizationV2_perP(series: series));
             }
             if (len(procs) == 0 || gomaxprocs != procs[len(procs) - 1].n) {
-                procs = builtin.append(procsᴷ, procs, new MutatorUtilizationV2_procsCount(time: (int64)ev.Time(), n: gomaxprocs));
+                procs = append(procsᴷ, procs, new MutatorUtilizationV2_procsCount(time: (int64)ev.Time(), n: gomaxprocs));
             }
             break;
         }}
@@ -245,7 +246,7 @@ public static slice<slice<MutatorUtil>> MutatorUtilizationV2(slice<ΔEvent> even
         }
         else if (exprᴛ2 == EventLabel) { matchᴛ1 = true;
             var l = ev.Label();
-            if ((UtilFlags)(flags & UtilBackground) != 0 && strings.HasPrefix(l.ΔΔLabel, "GC ") && l.ΔΔLabel != "GC (idle)"u8) {
+            if ((UtilFlags)(flags & UtilBackground) != 0 && strings.HasPrefix(l.ΔLabel, "GC ") && l.ΔLabel != "GC (idle)"u8) {
                 // Background mark worker.
                 //
                 // If we're in per-proc mode, we don't
@@ -253,7 +254,7 @@ public static slice<slice<MutatorUtil>> MutatorUtilizationV2(slice<ΔEvent> even
                 // they kick all of the goroutines off
                 // that P, so don't directly
                 // contribute to goroutine latency.
-                if (!((UtilFlags)(flags & UtilPerProc) != 0 && l.ΔΔLabel == "GC (dedicated)"u8)) {
+                if (!((UtilFlags)(flags & UtilPerProc) != 0 && l.ΔLabel == "GC (dedicated)"u8)) {
                     bgMark[ev.Goroutine()] = true;
                     ps[(nint)(ev.Proc())].gc++;
                 }
@@ -288,7 +289,9 @@ public static slice<slice<MutatorUtil>> MutatorUtilizationV2(slice<ΔEvent> even
                 if (stw > 0 || p.gc > 0) {
                     util = 0.0D;
                 }
-                @out[p.series] = addUtil(@out[p.series], new MutatorUtil((int64)ev.Time(), util));
+                var evalᴛ2 = ev.Time();
+                var evalᴛ3 = addUtil(@out[p.series], new MutatorUtil((int64)evalᴛ2, util));
+                @out[p.series] = evalᴛ3;
             }
         }
     }
@@ -304,9 +307,10 @@ public static slice<slice<MutatorUtil>> MutatorUtilizationV2(slice<ΔEvent> even
     // but using 0 is symmetric with the start of the trace.
     var mu = new MutatorUtil((int64)lastEv.Time(), 0D);
     foreach (var i in range(len(ps))) {
-        @out[ps[i].series] = addUtil(@out[ps[i].series], mu);
+        var evalᴛ4 = addUtil(@out[ps[i].series], mu);
+        @out[ps[i].series] = evalᴛ4;
     }
-    @out = move2heap(outᴷ, @out);
+    @out = builtin.move2heap(outᴷ, @out);
     return @out;
 }
 
@@ -324,7 +328,7 @@ internal static slice<MutatorUtil> addUtil(slice<MutatorUtil> util, MutatorUtil 
             return util;
         }
     }
-    return builtin.append(util, mu);
+    return append(util, mu);
 }
 
 // totalUtil is total utilization, measured in nanoseconds. This is a
@@ -337,7 +341,7 @@ internal static totalUtil totalUtilOf(float64 meanUtil, int64 dur) {
 }
 
 // mean returns the mean utilization over dur.
-internal static float64 mean(this totalUtil u, time.Duration dur) {
+internal static float64 mean⁔(/*this*/ totalUtil u, time.Duration dur) {
     return (float64)u / (float64)dur;
 }
 
@@ -430,7 +434,7 @@ internal static mmuSeries newMMUSeries(slice<MutatorUtil> util) {
     return s;
 }
 
-internal static (int64 start, int64 end) bandTime(this ref mmuSeries s, nint i) {
+internal static (int64 start, int64 end) bandTime⁔(/*this*/ ref mmuSeries s, nint i) {
     int64 start = default;
     int64 end = default;
 
@@ -451,23 +455,23 @@ partial struct bandUtil {
 
 partial struct bandUtilHeap /*[]bandUtil*/;
 
-internal static nint Len(this bandUtilHeap h) {
+internal static nint Len⁔(/*this*/ bandUtilHeap h) {
     return len(h);
 }
 
-internal static bool Less(this bandUtilHeap h, nint i, nint j) {
+internal static bool Less⁔(/*this*/ bandUtilHeap h, nint i, nint j) {
     return h[i].utilBound < h[j].utilBound;
 }
 
-internal static void Swap(this bandUtilHeap h, nint i, nint j) {
+internal static void Swap⁔(/*this*/ bandUtilHeap h, nint i, nint j) {
     (h[i], h[j]) = (h[j], h[i]);
 }
 
-internal static void Push(this ref bandUtilHeap h, any x) {
-    h = builtin.append(h, x._<bandUtil>());
+internal static void Push⁔(/*this*/ ref bandUtilHeap h, any x) {
+    h = append(h, x._<bandUtil>());
 }
 
-internal static any Pop(this ref bandUtilHeap h) {
+internal static any Pop⁔(/*this*/ ref bandUtilHeap h) {
     var x = (h)[len(h) - 1];
     h = (h).slice(0, len(h) - 1);
     return x;
@@ -482,26 +486,26 @@ partial struct UtilWindow {
 
 partial struct utilHeap /*[]UtilWindow*/;
 
-internal static nint Len(this utilHeap h) {
+internal static nint Len⁔(/*this*/ utilHeap h) {
     return len(h);
 }
 
-internal static bool Less(this utilHeap h, nint i, nint j) {
+internal static bool Less⁔(/*this*/ utilHeap h, nint i, nint j) {
     if (h[i].MutatorUtil != h[j].MutatorUtil) {
         return h[i].MutatorUtil > h[j].MutatorUtil;
     }
     return h[i].Time > h[j].Time;
 }
 
-internal static void Swap(this utilHeap h, nint i, nint j) {
+internal static void Swap⁔(/*this*/ utilHeap h, nint i, nint j) {
     (h[i], h[j]) = (h[j], h[i]);
 }
 
-internal static void Push(this ref utilHeap h, any x) {
-    h = builtin.append(h, x._<UtilWindow>());
+internal static void Push⁔(/*this*/ ref utilHeap h, any x) {
+    h = append(h, x._<UtilWindow>());
 }
 
-internal static any Pop(this ref utilHeap h) {
+internal static any Pop⁔(/*this*/ ref utilHeap h) {
     var x = (h)[len(h) - 1];
     h = (h).slice(0, len(h) - 1);
     return x;
@@ -531,7 +535,7 @@ partial struct accumulator {
 
 // resetTime declares a discontinuity in the windowed mutator
 // utilization function by resetting the current time.
-internal static void resetTime(this ref accumulator acc) {
+internal static void resetTime⁔(/*this*/ ref accumulator acc) {
     // This only matters for distribution collection, since that's
     // the only thing that depends on the progression of the
     // windowed mutator utilization function.
@@ -543,7 +547,7 @@ internal static void resetTime(this ref accumulator acc) {
 // of time.
 //
 // It returns true if further calls to addMU would be pointless.
-internal static bool addMU(this ж<accumulator> Ꮡacc, int64 timeΔ1, float64 mu, time.Duration window) {
+internal static bool addMU⁔(/*this*/ ж<accumulator> Ꮡacc, int64 timeΔ1, float64 mu, time.Duration window) {
     ref var acc = ref Ꮡacc.DerefOrNull();
 
     if (mu < acc.mmu) {
@@ -619,7 +623,7 @@ keep:;
 // window. This is the minimum utilization for all windows of this
 // duration across the execution. The returned value is in the range
 // [0, 1].
-public static float64 /*mmu*/ MMU(this ref MMUCurve c, time.Duration window) {
+internal static float64 /*mmu*/ MMU⁔(/*this*/ ref MMUCurve c, time.Duration window) {
     ref var acc = ref heap<accumulator>(new accumulator(mmu: 1.0D, bound: 1.0D), out var Ꮡacc);
     c.mmu(window, Ꮡacc);
     return acc.mmu;
@@ -630,7 +634,7 @@ public static float64 /*mmu*/ MMU(this ref MMUCurve c, time.Duration window) {
 // disjoint (otherwise there would be a huge number of
 // mostly-overlapping windows at the single lowest point). There are
 // no guarantees on which set of disjoint windows this returns.
-public static slice<UtilWindow> /*worst*/ Examples(this ref MMUCurve c, time.Duration window, nint n) {
+internal static slice<UtilWindow> /*worst*/ Examples⁔(/*this*/ ref MMUCurve c, time.Duration window, nint n) {
     ref var acc = ref heap<accumulator>(new accumulator(mmu: 1.0D, bound: 1.0D, nWorst: n), out var Ꮡacc);
     c.mmu(window, Ꮡacc);
     sort.Sort(sort.Reverse(acc.wHeap));
@@ -647,7 +651,7 @@ public static slice<UtilWindow> /*worst*/ Examples(this ref MMUCurve c, time.Dur
 // The minimum mutator utilization is the minimum (0th percentile) of
 // this distribution. (However, if only the minimum is desired, it's
 // more efficient to use the MMU method.)
-public static slice<float64> MUD(this ref MMUCurve c, time.Duration window, slice<float64> quantiles) {
+internal static slice<float64> MUD⁔(/*this*/ ref MMUCurve c, time.Duration window, slice<float64> quantiles) {
     if (len(quantiles) == 0) {
         return [];
     }
@@ -716,7 +720,7 @@ public static slice<float64> MUD(this ref MMUCurve c, time.Duration window, slic
     return @out;
 }
 
-internal static void mmu(this ref MMUCurve c, time.Duration window, ж<accumulator> Ꮡacc) {
+internal static void mmu⁔(/*this*/ ref MMUCurve c, time.Duration window, ж<accumulator> Ꮡacc) {
     ref var acc = ref Ꮡacc.DerefOrNull();
 
     if (window <= 0) {
@@ -738,7 +742,7 @@ internal static void mmu(this ref MMUCurve c, time.Duration window, ж<accumulat
         if (bandU == nil) {
             bandU = bandU1;
         } else {
-            bandU = builtin.appendꓸꓸꓸ(bandU, bandU1);
+            bandU = appendꓸꓸꓸ(bandU, bandU1);
         }
     }
 
@@ -755,7 +759,7 @@ internal static void mmu(this ref MMUCurve c, time.Duration window, ж<accumulat
     }
 }
 
-internal static slice<bandUtil> mkBandUtil(this ref mmuSeries c, nint series, time.Duration window) {
+internal static slice<bandUtil> mkBandUtil⁔(/*this*/ ref mmuSeries c, nint series, time.Duration window) {
     // For each band, compute the worst-possible total mutator
     // utilization for all windows that start in that band.
 
@@ -824,7 +828,7 @@ internal static slice<bandUtil> mkBandUtil(this ref mmuSeries c, nint series, ti
 
 // bandMMU computes the precise minimum mutator utilization for
 // windows with a left edge in band bandIdx.
-internal static void bandMMU(this ref mmuSeries c, nint bandIdx, time.Duration window, ж<accumulator> Ꮡacc) {
+internal static void bandMMU⁔(/*this*/ ref mmuSeries c, nint bandIdx, time.Duration window, ж<accumulator> Ꮡacc) {
     ref var acc = ref Ꮡacc.DerefOrNull();
 
     var util = c.util;
@@ -899,7 +903,7 @@ partial struct integrator {
 // advance returns the integral of the utilization function from 0 to
 // time. advance must be called on monotonically increasing values of
 // times.
-internal static totalUtil advance(this ref integrator @in, int64 time) {
+internal static totalUtil advance⁔(/*this*/ ref integrator @in, int64 time) {
     var util = @in.u.util;
     nint pos = @in.pos;
     // Advance pos until pos+1 is time's strict successor (making
@@ -938,7 +942,7 @@ internal static totalUtil advance(this ref integrator @in, int64 time) {
 
 // next returns the smallest time t' > time of a change in the
 // utilization function.
-internal static int64 next(this ref integrator @in, int64 time) {
+internal static int64 next⁔(/*this*/ ref integrator @in, int64 time) {
     foreach (var (_, u) in range(@in.u.util.slice(@in.pos))) {
         if (u.Time > time) {
             return u.Time;
@@ -951,15 +955,15 @@ internal static int64 next(this ref integrator @in, int64 time) {
 internal static ref readonly @string stopTheWorldˢ => ref stopTheWorldˢᵇ;
 private static readonly @string stopTheWorldˢᵇ = "stop-the-world"u8;
 
-internal static bool isGCSTW(ΔRange r) {
+internal static bool isGCSTW(Range r) {
     return strings.HasPrefix(r.Name, stopTheWorldˢ) && strings.Contains(r.Name, "GC");
 }
 
-internal static bool isGCMarkAssist(ΔRange r) {
+internal static bool isGCMarkAssist(Range r) {
     return r.Name == "GC mark assist"u8;
 }
 
-internal static bool isGCSweep(ΔRange r) {
+internal static bool isGCSweep(Range r) {
     return r.Name == "GC incremental sweep"u8;
 }
 

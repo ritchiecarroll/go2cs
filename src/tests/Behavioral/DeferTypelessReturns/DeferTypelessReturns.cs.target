@@ -59,7 +59,7 @@ internal static (uint32, error) mixedRet(bool ok) {
     finally { ᒐ.Run(); }
 }
 
-internal static void Main() {
+internal static void main() {
     GoFrame ᒐ = default;
     try {
         defer(ᴛ1 => closeIt(ᴛ1, 3), nil, ref ᒐ);
@@ -75,7 +75,7 @@ internal static void Main() {
         fmt.Println(p != nil, err == nil);
         (_, err) = find(xs, 9);
         fmt.Println(err);
-        fmt.Println(first(new byte[]{7, 8, 9, 10}.array()));
+        fmt.Println(first(array<byte>([7, 8, 9, 10])));
         fmt.Println(big.idx());
         fmt.Println(invalid == big, invalid == invalid);
     }
@@ -87,7 +87,7 @@ partial struct res {
     internal nint id;
 }
 
-internal static error close(this res h) {
+internal static error close⁔(/*this*/ res h) {
     fmt.Println("closed", h.id);
     return default;
 }

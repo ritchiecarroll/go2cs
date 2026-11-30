@@ -39,7 +39,7 @@ import (
 var goModCache string
 
 // goModCacheDir returns the Go module cache root (GOMODCACHE), resolved once: the environment
-// override first, then `go env`, falling back to the documented default <GOPATH>/pkg/mod
+// override first, then `go env`, falling back to Go's default (defaultGoModCache)
 // (main() has normalized the GOPATH environment variable by the time any conversion runs).
 func goModCacheDir() string {
 	if goModCache != "" {
@@ -55,7 +55,7 @@ func goModCacheDir() string {
 		return goModCache
 	}
 
-	goModCache = filepath.Join(os.Getenv("GOPATH"), "pkg", "mod")
+	goModCache = defaultGoModCache(os.Getenv("GOPATH"), userHomeDirOrEmpty())
 
 	return goModCache
 }
@@ -113,6 +113,7 @@ func processConversion(inputFilePath string, isDir bool, outputFilePath string, 
 		Mode:       packages.LoadAllSyntax,
 		Dir:        inputFilePath,
 		BuildFlags: options.loaderBuildFlags(),
+		ParseFile:  parseFileUnparenAddressOperands,
 	}
 
 	targetParts := strings.Split(options.targetPlatform, "/")
@@ -146,6 +147,17 @@ func processConversion(inputFilePath string, isDir bool, outputFilePath string, 
 	// so it wins; checkCgoFlag has already refused an environment asking for the opposite.
 	if options.parseCgoTargets {
 		cfg.Env = append(cfg.Env, "CGO_ENABLED=1")
+
+		// A test's checked-in cmd/cgo output loads as plain files, cgo-off (cgoRoute.go, cgoOfflineTrees). The cgo tag
+		// is set by hand, so the load still selects a plain file under //go:build cgo, as a cgo-on load does, while
+		// an import "C" source stays out.
+		if cgoOfflineTrees {
+			cfg.Env = append(cfg.Env, "CGO_ENABLED=0")
+			cfg.BuildFlags = cgoOfflineBuildFlags(options)
+			cfg.Overlay = map[string][]byte{
+				filepath.Join(options.goRoot, "src", "runtime", "cgo", "go2cs_incomplete.go"): []byte(cgoIncompleteOverlay),
+			}
+		}
 	}
 
 	// A MODULE-CACHE package is loaded from the MAIN MODULE's directory, by import path — not from
@@ -208,6 +220,15 @@ func processConversion(inputFilePath string, isDir bool, outputFilePath string, 
 	// a GOPATH input and every one of them loaded its subtree, while on a box with an ordinary GOROOT
 	// install the branch never fired at all. The same command emitted a different corpus on the two
 	// boxes, and neither run said so. (C2 mailbox 1257a20bad; COORD ruling 3d0c7cd5d.)
+	// -cgo converts for the host's own target, or for another when CC names its C compiler (cgoRoute.go, R3): a target
+	// without one is refused before the load, naming both sides.
+	if options.parseCgoTargets && !cgoOfflineTrees {
+		if err := cgoHostTarget(cgoLoad{env: cfg.Env, dir: cfg.Dir}, options.targetPlatform); err != nil {
+			reportDiagnostic("-", diagnosticCgoRefused, err.Error())
+			log.Fatalf("Refusing to convert: %s\n", err)
+		}
+	}
+
 	if loadsPackageSubtree(inputFilePath, options) {
 		pkgs, err = packages.Load(cfg, "./...")
 	} else {
@@ -234,7 +255,7 @@ func processConversion(inputFilePath string, isDir bool, outputFilePath string, 
 	// than print a bare "Errors:" (issue #33).
 	for _, pkg := range pkgs {
 		if len(pkg.Errors) > 0 {
-			log.Printf("WARNING: %s did not fully type-check; converting best-effort — code depending on the following is emitted untyped: %v", pkg.PkgPath, pkg.Errors)
+			log.Print(remapCopiedPaths(fmt.Sprintf("WARNING: %s did not fully type-check; converting best-effort — code depending on the following is emitted untyped: %v", pkg.PkgPath, pkg.Errors)))
 
 			for _, loadError := range pkg.Errors {
 				reportDiagnostic(loadError.Pos, loadErrorCode(loadError.Kind), loadError.Msg)
@@ -252,17 +273,23 @@ func processConversion(inputFilePath string, isDir bool, outputFilePath string, 
 		return fmt.Errorf("failed to parse files in directory %q: %w", inputFilePath, err)
 	}
 
+	// Range-over-func loops become direct calls on the syntax itself, in every package of the load, before anything
+	// below reads a function body (rangeFuncLowering.go).
+	rangeFuncLoad := lowerRangeFuncLoopsInLoad(pkgs)
+
 	for _, pkg := range pkgs {
+		reportRangeFuncKept(pkg.PkgPath, rangeFuncLoad[pkg])
+
 		// Keep production reference spelling stable between ordinary and -tests conversion:
 		// go/packages omits `_test.go` from this production package, so cheaply scan the
 		// build-selected in-package test files for declarator names before collision analysis.
 		// This is package-local (important for ./... loads) and reads no test dependencies.
 		siblingSignals := collectSiblingTestSignals(pkg.Dir, pkg.Name, options)
-		siblingTestFuncMethodNames = siblingSignals.funcMethodNames
 		siblingTestAddressedGlobalNames = siblingSignals.addressedGlobalNames
 		siblingTestMethodValues = siblingSignals.methodValues
 		siblingTestPublicizedTypeNames = siblingSignals.publicizedTypeNames
 		hasSiblingInternalTestFiles = siblingSignals.hasInternalTests
+		mainTestScopeNames, mainTestDotImport, mainTestMethodTypes = siblingSignals.scopeNames, siblingSignals.dotImport, siblingSignals.methodTypes
 		options.testFriendAssembly = hasSiblingInternalTestFiles
 
 		// Reset package level variables and capture the per-package inputs (packageDoc,
@@ -276,8 +303,13 @@ func processConversion(inputFilePath string, isDir bool, outputFilePath string, 
 		resetEmbedTargets()
 		resetPackageState(pkg)
 
+		// The load-scoped caches empty once, here, before the route pre-pass (prepareShapeWitness) and every
+		// analysis below can fill them, so the whole root shares their first answers (resetLoadScopedCaches).
+		resetLoadScopedCaches()
+
 		files := []FileEntry{}
 		unmarkedFileCount := 0
+		var handOwnedTypeNames map[string]bool // the package's C# type names, read at its first hand-owned file
 		fset := pkg.Fset
 		packageTypes := pkg.Types
 		info := pkg.TypesInfo
@@ -296,10 +328,29 @@ func processConversion(inputFilePath string, isDir bool, outputFilePath string, 
 		// converted faithfully, and a refused conversion should leave the output tree untouched.
 		paired, skippedGenerated := syntaxSourceFiles(pkg)
 
-		err := refuseSelectedCgoSources(pkg, paired)
+		// Under -cgo, a package holding cmd/cgo's output converts through the cgo route, or is refused there with
+		// each C use outside Phase 2's set, before anything is written (cgoRoute.go).
+		var route *cgoRoute
 
-		if err == nil {
-			err = refuseCgoOnlyPackage(pkg, options.targetPlatform, options.buildTags, cfg.Dir, options.goRoot)
+		if options.parseCgoTargets {
+			var routeErr error
+
+			// A route refusal goes through refusePackage: fatal for a single package, skipped and named under -recurse.
+			if route, routeErr = planCgoRoute(pkg, options, cgoLoad{env: cfg.Env, dir: cfg.Dir}); routeErr != nil {
+				return refusePackage(options, diagnosticCgoRefused, routeErr)
+			}
+		}
+
+		var err error
+
+		if route != nil {
+			paired, skippedGenerated = route.trees, nil
+		} else {
+			err = refuseSelectedCgoSources(pkg, paired)
+
+			if err == nil {
+				err = refuseCgoOnlyPackage(pkg, options.targetPlatform, options.buildTags, cfg.Dir, options.goRoot)
+			}
 		}
 
 		if err != nil {
@@ -316,28 +367,99 @@ func processConversion(inputFilePath string, isDir bool, outputFilePath string, 
 				}
 			}
 
-			log.Fatalf("Refusing to convert: %s\n", err)
+			// Fatal for a single package; under -recurse the package is skipped and the run goes on (recurseRefusal.go).
+			return refusePackage(options, diagnosticCgoRefused, err)
+		}
+
+		// Under -recurse -cgo, a package importing a std package Go builds from different files with cgo on is refused:
+		// the go.* packages are the standard library converted cgo-off (R5, cgoRecurseStd.go).
+		if options.parseCgoTargets && options.recurse {
+			divergent, err := cgoDivergentStdPackages(cgoLoad{env: cfg.Env, dir: cfg.Dir}, options.targetPlatform)
+
+			if err == nil {
+				err = refuseCgoDivergentStdImports(pkg, divergent)
+			}
+
+			if err != nil {
+				return refusePackage(options, diagnosticCgoRefused, err)
+			}
+		}
+
+		// The narrow shape witness (shapeWitness.go): select its declarations into package state FIRST, so every proxy
+		// route and refusal below declines a witnessed position, and refuse what the current stage cannot place.
+		if refusal := prepareShapeWitness(pkg); refusal != nil {
+			refusal.report()
+			return refusePackage(options, diagnosticShapeWitnessRefused, refusal)
 		}
 
 		// Refuse, before any file is written as well, an instantiation whose constraint proxy could not
 		// forward its constraint without breaking Go's aliasing (constraintProxyForwarding.go).
 		if refusal := refuseUnforwardableConstraintProxies(pkg); refusal != nil {
-			refusal.report()
-			log.Fatalf("Refusing to convert: %s\n", refusal)
+			// Under -warn GO2CS2002 each site is a WARNING, recorded for package_info.cs, and the conversion goes on:
+			// go2cs-gen emits the unforwardable method as a forwarder that panics with the refusal text (warnOption.go).
+			if options.warnCodes[diagnosticProxyRefused] {
+				recordDowngradedRefusals(diagnosticProxyRefused, refusal.sites)
+			} else {
+				refusal.report()
+				return refusePackage(options, diagnosticProxyRefused, refusal)
+			}
 		}
 
 		// ...and a pointer type argument the NON-self constraint proxy cannot carry (nonSelfConstraintProxyRefusals.go).
 		if refusal := refuseNonSelfConstraintProxies(pkg); refusal != nil {
 			refusal.report()
-			log.Fatalf("Refusing to convert: %s\n", refusal)
+			return refusePackage(options, diagnosticNonSelfProxyRefused, refusal)
 		}
 
 		// ...and a manual-type conversion of a pointer receiver, which has no box to pass
 		// (manualTypeReceiverRefusal.go).
-		if refusal := refuseManualTypeReceiverOperands(pkg, goosOfTarget(options.targetPlatform)); refusal != nil {
+		if refusal := refuseManualTypeReceiverOperands(pkg, options.targetPlatform); refusal != nil {
 			refusal.report()
-			log.Fatalf("Refusing to convert: %s\n", refusal)
+			return refusePackage(options, diagnosticManualTypeReceiverRefused, refusal)
 		}
+
+		// ...and a []*T handed as an element-wise copy to a callee that may write the slice
+		// (sliceWideningWriteRefusals.go). Last, so the gates above refuse exactly as before.
+		if refusal := refuseSliceWideningWrites(pkg); refusal != nil {
+			refusal.report()
+			return refusePackage(options, diagnosticSliceWideningRefused, refusal)
+		}
+
+		// ...and a conversion to an interface whose unexported method the value meets only through a concrete method
+		// promoted from another package (foreignUnexportedPromotionRefusal.go).
+		if refusal := refuseForeignUnexportedPromotions(pkg); refusal != nil {
+			refusal.report()
+			return refusePackage(options, diagnosticForeignUnexportedPromotionRefused, refusal)
+		}
+
+		// ...and an assembly function go2cs forwards to a managed body, declared with another signature than
+		// that body answers (asmForwardBodies.go).
+		if refusal := refuseAsmForwardSignatures(pkg); refusal != nil {
+			refusal.report()
+			return refusePackage(options, diagnosticAsmForwardSignatureRefused, refusal)
+		}
+
+		// ...and an identifier spelled with a marker letter go2cs writes into generated names, or a Δ name equal to
+		// one it generates here (markerGlyphRefusal.go).
+		if refusal := refuseMarkerGlyphIdentifiers(pkg); refusal != nil {
+			refusal.report()
+			return refusePackage(options, diagnosticMarkerGlyphIdentifierRefused, refusal)
+		}
+
+		// Which structs hold their arrays inline (inlineArrayAdmission.go): decided once, from the package's non-test
+		// files, before any file emits. A reinterpret chain whose sides disagree keeps its admitted side out under the
+		// automatic rule (GO2CS2009) and refuses the package when forced (GO2CS2010).
+		packageInlineAdmission = computeInlineArrayAdmission(pkg.Syntax, pkg.Fset, pkg.Types, pkg.TypesInfo, pkg.Dir, options)
+		packageInlineArrayRecords = inlineArrayStampRecords(packageInlineAdmission, inlineArrayMode(pkg.Types.Path(), pkg.Dir, options))
+		packageValueDecodeSites = collectValueDecodeSites(pkg.Syntax, pkg.TypesInfo, packageInlineAdmission)
+		packageCgoStructIndexSites = collectCgoStructIndexSites(pkg.Syntax, pkg.TypesInfo)
+
+		if err := reportInlineArrayAdmission(packageInlineAdmission); err != nil {
+			return refusePackage(options, diagnosticInlineArrayMixedPair, err)
+		}
+
+		// A WARNING, never a refusal: a type argument that meets its constraint only as a closed pair (closedCarrier.go).
+		warnClosedCarrierTypeArguments(pkg)
 
 		var projectName, projectFileName, projectFileContents string
 		projectName, packageNamespace = getProjectName(packageInputPath, options)
@@ -361,12 +483,26 @@ func processConversion(inputFilePath string, isDir bool, outputFilePath string, 
 
 				// cfg.Dir is the directory the loader ran the go command in, so it is also the
 				// directory whose GOTOOLCHAIN resolution decides which Go release tags the
-				// constraint re-check must agree with.
-				if match, err := CheckBuildConstraints(path, options.targetPlatform, options.buildTags, cfg.Dir); err != nil {
-					showWarning("Failed to evaluate build constraints for file \"%s\": %s", path, err)
-				} else if !match {
-					// Skipping file due to non-matching build constraints
-					continue
+				// constraint re-check must agree with. A tree cmd/cgo wrote (the cgo route's) is not
+				// re-checked: go list selected its import "C" source under these constraints already,
+				// and on a real host its file is a build-cache name with no .go suffix, which the
+				// file-name check refuses, so the re-check would drop every one of them silently.
+				if pair.output == "" && !pair.bindings {
+					// A plain file a cgo-on load selected was selected under the cgo tag, so the re-check carries it:
+					// without it a file under //go:build cgo is dropped here with exit 0, and what it declares dangles.
+					// The key is the LOAD (cgoOnLoad), not the route: a package with no import "C" has such files too.
+					tags := options.buildTags
+
+					if cgoOnLoad(options, cfg.Env) {
+						tags = append(append([]string{}, options.buildTags...), "cgo")
+					}
+
+					if match, err := CheckBuildConstraints(path, options.targetPlatform, tags, cfg.Dir); err != nil {
+						showWarning("Failed to evaluate build constraints for file \"%s\": %s", path, err)
+					} else if !match {
+						// Skipping file due to non-matching build constraints
+						continue
+					}
 				}
 
 				// See if output already exists and has been marked as manually converted. The
@@ -375,6 +511,12 @@ func processConversion(inputFilePath string, isDir bool, outputFilePath string, 
 				// miss the marker and convert over it.
 				outputFileName := platformLayoutPath(packageOutputPath, options.targetPlatform,
 					strings.TrimSuffix(filepath.Base(path), ".go")+".cs")
+
+				if pair.output != "" {
+					outputFileName = platformLayoutPath(packageOutputPath, options.targetPlatform, pair.output+".cs")
+				} else if pair.bindings {
+					outputFileName = route.bindingsPath(packageOutputPath, pkg.Name)
+				}
 
 				if !isDir && isSingleFileInput(path, options) {
 					outputFileName = options.singleFileOutput
@@ -387,7 +529,9 @@ func processConversion(inputFilePath string, isDir bool, outputFilePath string, 
 				}
 
 				if !manualConv {
-					files = append(files, newFileEntry(file, path, false))
+					entry := newFileEntry(file, path, false)
+					entry.outputBase, entry.cgoBindings = pair.output, pair.bindings
+					files = append(files, entry)
 					unmarkedFileCount++
 				} else if isDir {
 					// Manually-converted destination: the hand-owned `.cs` is never overwritten,
@@ -399,7 +543,13 @@ func processConversion(inputFilePath string, isDir bool, outputFilePath string, 
 					// file-visit loop below). Dropping the visit entirely corrupted every sibling
 					// file of a seeded reconvert: raw Go `struct{...}` text where a lifted type
 					// name belongs, and package-var assignments re-declared as shadowing locals.
-					files = append(files, newFileEntry(file, path, true))
+					if handOwnedTypeNames == nil {
+						handOwnedTypeNames = csharpDeclaredTypeNames(packageOutputPath, options.targetPlatform)
+					}
+
+					entry := newFileEntry(file, path, true)
+					entry.handOwnedTypeNames = handOwnedTypeNames
+					files = append(files, entry)
 				}
 			}
 		}
@@ -414,8 +564,8 @@ func processConversion(inputFilePath string, isDir bool, outputFilePath string, 
 				performNameCollisionAnalysis(pkg)
 				collectCaptureModeMethods(pkg)
 				collectTypeSpecRHS(pkg)
-				collectHoistedLiterals(files, packageTypes, info, goosOfTarget(options.targetPlatform), nil, true)
-				collectHandOwnedDecls(files, packageTypes, info, goosOfTarget(options.targetPlatform))
+				collectHoistedLiterals(files, packageTypes, info, options.targetPlatform, nil, true)
+				collectHandOwnedDecls(files, packageTypes, info, options.targetPlatform)
 				collectMovedInitVars(fset, packageTypes, info, pkg.Syntax)
 				collectPackageLevelLiteralStructFieldTypes(files, packageTypes, info)
 				collectPublicizedTypes(packageTypes, fset)
@@ -425,7 +575,7 @@ func processConversion(inputFilePath string, isDir bool, outputFilePath string, 
 				// emission reads it; -debug surfaces the census.
 				performRefLoweringAnalysis(files, packageTypes, info, options)
 
-				emitAutoConversionSiblings(files, fset, packageTypes, info, map[*ast.Ident]string{}, map[string]*types.Var{}, packageOutputPath, options)
+				autoFileNames := emitAutoConversionSiblings(files, fset, packageTypes, info, map[*ast.Ident]string{}, map[string]*types.Var{}, packageOutputPath, options)
 
 				// UN-FREEZE this package's METADATA. Until now the `continue` below skipped
 				// writeProjectFile/writePackageInfoFile entirely, so the four packages whose
@@ -450,17 +600,28 @@ func processConversion(inputFilePath string, isDir bool, outputFilePath string, 
 				// would record against empty global state rather than record nothing. Whether any
 				// of the four packages loses a [GoImplement] record it previously carried is a
 				// question for the two-seeded diff to answer, not for this comment to assume.
-				options.inputDigest = moduleInputDigest(projectFileName, files, packageOutputPath, options)
+				options.inputDigest = moduleInputDigest(projectFileName, fset, files, packageOutputPath, route.digestHeader(), options)
 
 				if err = writeProjectFile(projectFileName, projectFileContents, packageOutputPath, packageTypes, options); err != nil {
 					log.Fatalf("Error while writing project file \"%s\": %s\n", projectFileName, err)
 				}
 
 				if err := collectPublishedRefVerdicts(pkg, packageOutputPath); err != nil {
+					// The siblings' remembered record is process-wide and first-wins, so clear it on this return too
+					// (review, 2026-11-19). Not a defer: this branch runs once per package inside the package loop.
+					restoreUnchangedMarkedSources(autoFileNames)
 					return err
 				}
 
 				writePackageInfoFile(packageInfoPath(packageOutputPath, isDir, options), !isDir)
+
+				// The siblings' deferred pointer-adapter markers resolve now that the GoImplement records are final, as
+				// the normal path does after its own writePackageInfoFile. This path wrote its siblings before the
+				// records, and until 2026-11-19 never ran this pass: internal/godebug's sibling kept the marker for
+				// `v.bisect.Stack(&stderr)` (runtimeStderr through bisect.Writer, pointer receiver). Then both marker
+				// passes have run, so an unchanged sibling gets its previous time back (incrementalWrites.go).
+				resolveAdapterNameMarkers(autoFileNames)
+				restoreUnchangedMarkedSources(autoFileNames)
 			} else {
 				showMessage("Skipping conversion: no target Go source files found for conversion in input path \"%s\"", packageInputPath)
 			}
@@ -507,7 +668,7 @@ func processConversion(inputFilePath string, isDir bool, outputFilePath string, 
 		// ("address-taken only into lowered positions → stack") is consulted by the escape
 		// analysis, and the signature/call-site emission reads the verdicts during the visits.
 		performRefLoweringAnalysis(files, packageTypes, info, options)
-		collectHandOwnedDecls(files, packageTypes, info, goosOfTarget(options.targetPlatform))
+		collectHandOwnedDecls(files, packageTypes, info, options.targetPlatform)
 
 		performEscapeAnalysis(files, fset, packageTypes, info)
 
@@ -523,7 +684,7 @@ func processConversion(inputFilePath string, isDir bool, outputFilePath string, 
 		// (Tier C — see hoistedLiteralOperations.go). A whole-package PRE-pass: pre-boxing needs
 		// every use of a literal before any file emits, and collectMovedInitVars below consults
 		// the reader set this produces, so it must run first.
-		collectHoistedLiterals(files, packageTypes, info, goosOfTarget(options.targetPlatform), nil, true)
+		collectHoistedLiterals(files, packageTypes, info, options.targetPlatform, nil, true)
 
 		// Find package-level var initializers whose Go dependency order cannot be reproduced by
 		// C#'s static-field-initializer order (cross-file / same-file forward reference /
@@ -536,6 +697,7 @@ func processConversion(inputFilePath string, isDir bool, outputFilePath string, 
 		// transitive import closure (CS0576) so alias emission and every package-qualifier
 		// render Δ-renames them consistently.
 		computeImportAliasRenames(files, packageTypes, packageNamespace, options.go2csPath, goosOfTarget(options.targetPlatform), false)
+		computeSelfAlias(packageTypes, packageNamespace)
 
 		// Find unexported types used as exported struct fields so they can be emitted as public
 		// (an exported field's type must be at least as accessible — CS0051/CS0052).
@@ -596,9 +758,15 @@ func processConversion(inputFilePath string, isDir bool, outputFilePath string, 
 							} else {
 								showWarning("visit file error: %v in \"%s\"", r, filepath.Base(fileEntry.filePath))
 							}
+
+							recordDroppedFile(fileEntry.filePath, r, fileEntry.manualConversion)
 						}
 					}
 				}()
+
+				if visitFileFaultHook != nil {
+					visitFileFaultHook(fileEntry.filePath)
+				}
 
 				visitor := newFileVisitor(fset, packageTypes, info, options, globalIdentNames, globalScope, needsNoInlining, fileEntry)
 
@@ -606,6 +774,10 @@ func processConversion(inputFilePath string, isDir bool, outputFilePath string, 
 
 				var outputFileName string
 				baseName := strings.TrimSuffix(filepath.Base(fileEntry.filePath), ".go")
+
+				if fileEntry.outputBase != "" {
+					baseName = fileEntry.outputBase
+				}
 
 				if !isDir {
 					// A single-file conversion writes the ONE file the user named. The package's other files were
@@ -623,6 +795,32 @@ func processConversion(inputFilePath string, isDir bool, outputFilePath string, 
 					// The `.cs.auto` review sibling follows its hand-owned `.cs` into whichever
 					// folder layout L3 put that file in, so the pair stays together.
 					outputFileName = reviewSiblingLayoutPath(packageOutputPath, options.targetPlatform, baseName)
+				} else if fileEntry.cgoBindings {
+					// The bindings file: its converted C declarations completed with the bindings (cgoRoute.go).
+					outputFileName = route.bindingsPath(packageOutputPath, packageName)
+					usesUnsafeCode = true
+
+					if err := os.MkdirAll(filepath.Dir(outputFileName), 0o755); err != nil {
+						log.Fatalf("Failed to create the bindings file's folder \"%s\": %s\n", filepath.Dir(outputFileName), err)
+					}
+
+					// The side build of the C its preambles define, beside the bindings (cgo Phase 4), and nothing an
+					// earlier conversion side-built that this one does not.
+					sideFolder := cgoSideBuildFolder(packageOutputPath, route.folder)
+
+					if err := cgoSideBuildClean(sideFolder, route.side); err != nil {
+						log.Fatalf("Refusing to convert: cgo: package %s's earlier side build could not be removed: %s\n", pkg.PkgPath, err)
+					}
+
+					if route.side != nil {
+						if err := route.side.write(sideFolder); err != nil {
+							log.Fatalf("Refusing to convert: cgo: package %s's side-built library could not be written: %s\n", pkg.PkgPath, err)
+						}
+					}
+
+					completed := route.bindingsText(visitor.outputBuilder.String())
+					visitor.outputBuilder.Reset()
+					visitor.outputBuilder.WriteString(completed)
 				} else {
 					outputFileName = platformLayoutPath(packageOutputPath, options.targetPlatform, baseName+".cs")
 				}
@@ -639,6 +837,8 @@ func processConversion(inputFilePath string, isDir bool, outputFilePath string, 
 					}
 				} else if err := visitor.writeOutputFile(outputFileName); err != nil {
 					log.Printf("%s\n", err)
+				} else if fileEntry.cgoBindings {
+					cgoBindingsWritten = true
 				}
 
 				packageLock.Lock()
@@ -655,6 +855,13 @@ func processConversion(inputFilePath string, isDir bool, outputFilePath string, 
 
 				packageLock.Unlock()
 			}(fileEntry)
+		}
+
+		// A cgo package whose bindings file was not written cannot build, so its conversion fails here, loudly, rather
+		// than exit 0 with converted files that name C members nothing declares (cgoRoute.go). The verdict is THIS
+		// conversion's own write: a file on disk may be an earlier conversion's, which a failed write leaves standing.
+		if route != nil && !cgoBindingsWritten {
+			log.Fatalf("Refusing to convert: cgo: package %s's bindings file was not written by this conversion (%s); see the errors above\n", pkg.PkgPath, route.bindingsPath(packageOutputPath, packageName))
 		}
 
 		// Record the [assembly: GoImplement] pairs this package SATISFIES but never WITNESSES —
@@ -676,7 +883,7 @@ func processConversion(inputFilePath string, isDir bool, outputFilePath string, 
 		replayDeferredConstraintRecords()
 
 		// Write project file with correct output type and unsafe code settings
-		options.inputDigest = moduleInputDigest(projectFileName, files, packageOutputPath, options)
+		options.inputDigest = moduleInputDigest(projectFileName, fset, files, packageOutputPath, route.digestHeader(), options)
 		err = writeProjectFile(projectFileName, projectFileContents, packageOutputPath, packageTypes, options)
 
 		if err != nil {
@@ -766,6 +973,12 @@ func processConversion(inputFilePath string, isDir bool, outputFilePath string, 
 			if err := writePackageInitFile(packageInitDir, packageNamespace, packageName); err != nil {
 				log.Fatalf("Failed to write package init file for \"%s\": %s\n", packageOutputPath, err)
 			}
+
+			// A cgo-on conversion into a root seeded from the corpus: the C# of each cgo-off file this load deselects
+			// goes, or both selections compile (cgoDeselectedOutputs.go; DESIGN-cgo-phase3-marshaling 19.6).
+			if err := removeCgoDeselectedOutputs(pkg, packageOutputPath, options); err != nil {
+				log.Fatalf("%v\n", err)
+			}
 		}
 
 		// NOTE: `.cs.auto` review siblings for manually-converted files were emitted inline by the
@@ -791,15 +1004,25 @@ func processConversion(inputFilePath string, isDir bool, outputFilePath string, 
 		if err := unresolvedDynamicTypeError(); err != nil {
 			return err
 		}
+
+		// The same for a file the converter failed on (droppedFiles.go): its tests or production code is missing
+		// from what the build step would compile.
+		if err := droppedFileError(); err != nil {
+			return err
+		}
 	}
 
 	return nil
 }
 
-// syntaxSourceFile pairs one parsed file with the on-disk source path it was parsed from.
+// syntaxSourceFile pairs one parsed file with the on-disk source path it was parsed from. On the cgo route
+// (cgoRoute.go) a tree cmd/cgo rewrote converts under its import "C" source's name (output), and cmd/cgo's types file
+// hosts the package's bindings file (bindings).
 type syntaxSourceFile struct {
-	file *ast.File
-	path string
+	file     *ast.File
+	path     string
+	output   string
+	bindings bool
 }
 
 // syntaxSourceFiles pairs pkg.Syntax with the source path each syntax tree was parsed from, in

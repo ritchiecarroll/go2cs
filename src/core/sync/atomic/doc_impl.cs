@@ -56,10 +56,13 @@ partial class atomic_package
     // `new @unsafe.Pointer(n)` marks the zero address nil, so a nil pointer round-trips exactly.
     // The managed arm is unchanged.
 
+    // W3 (docs/phase4/DESIGN-cgo-phase3-marshaling.md 18.3-18.7, cure S-B1): over a native slot the word doors decide.
+    // A word of Go memory publishes the referent's PROJECTED number with an entry that keeps it (golib GoPointerWords);
+    // a word of C memory is a number, and a Go pointer stored there is refused by name.
     public static partial @unsafe.Pointer /*old*/ SwapPointer(ж<@unsafe.Pointer> addr, @unsafe.Pointer @new)
     {
         if (addr.IsNative)
-            return new @unsafe.Pointer((uintptr)addr.ExchangePointerWord(((uintptr)@new).Value));
+            return @unsafe.Pointer.SwapWord(addr, @new);
 
         return Interlocked.Exchange(ref addr.Value, @new);
     }
@@ -94,10 +97,45 @@ partial class atomic_package
         // Native arm: the slot holds the pointer's VALUE, so the CAS compares NUMBERS — which is
         // Go's own comparison for unsafe.Pointer, and the same one Pointer.Equals already answers.
         if (addr.IsNative)
-            return addr.CompareExchangePointerWord(((uintptr)old).Value, ((uintptr)@new).Value);
+            return @unsafe.Pointer.CompareAndSwapWord(addr, old, @new);
 
-        return Interlocked.CompareExchange(ref addr.Value, @new, old) == old;
+        // Managed arm: Go compares the POINTERS, and a pointer is its address, so two Pointer objects over one
+        // address are one pointer. Interlocked compares REFERENCES, so this reads the slot, compares addresses, and
+        // exchanges the very reference it read; a store that races in between fails the exchange and the loop reads
+        // again. (It was `CompareExchange(ref slot, new, old) == old`: the exchange compared references and the `==`
+        // compared addresses, so an old naming the stored address through another object reported swapped=true and
+        // swapped nothing.) The structural slot (ValueSlot), as internal/runtime/atomic's casPointerLatched reads it:
+        // a never-stored slot holds null, an ordinary Go nil, which `.Value` would refuse as a nil dereference.
+        //
+        // ValueSlot has no nil test, and a nil *unsafe.Pointer is the process-wide ж<unsafe.Pointer>.NilBox: without the
+        // test below, CompareAndSwapPointer(nil, nil, p) would swap p into that shared slot and return true, where Go
+        // panics. casPointerLatched makes the same test through its structural read (`~ptr`).
+        //
+        // One slot reached through BOTH this package and internal/runtime/atomic is not atomic across the two: that one
+        // guards its pointer store and CAS with a latch (s_wideLatch), this one uses Interlocked. No caller is known to
+        // mix them; the split predates this arm.
+        if (addr.IsNilPointer)
+            throw global::go.golib.RuntimeErrorPanic.NilPointerDereference();
+
+        ref @unsafe.Pointer slot = ref addr.ValueSlot;
+        uintptr expected = addressOf(old);
+
+        while (true)
+        {
+            @unsafe.Pointer current = Volatile.Read(ref slot);
+
+            if (addressOf(current) != expected)
+                return false;
+
+            if (ReferenceEquals(Interlocked.CompareExchange(ref slot, @new, current), current))
+                return true;
+        }
     }
+
+    // The address an unsafe.Pointer carries, 0 for either nil spelling (a null slot, or the nil-marked Pointer the
+    // converter mints for a nil operand), as internal/runtime/atomic's addressOf answers it.
+    private static uintptr addressOf(@unsafe.Pointer? pointer) =>
+        pointer is null || pointer.IsNull ? default : pointer.Value;
 
     public static partial int32 /*new*/ AddInt32(ж<int32> addr, int32 delta)
     {
@@ -234,7 +272,7 @@ partial class atomic_package
     {
         // Native arm: see the banner above SwapPointer.
         if (addr.IsNative)
-            return new @unsafe.Pointer((uintptr)addr.ReadPointerWord());
+            return @unsafe.Pointer.LoadWord(addr);
 
         return Volatile.Read(ref addr.Value);
     }
@@ -269,7 +307,7 @@ partial class atomic_package
         // Native arm: see the banner above SwapPointer.
         if (addr.IsNative)
         {
-            addr.ExchangePointerWord(((uintptr)val).Value);
+            @unsafe.Pointer.StoreWord(addr, val);
             return;
         }
 

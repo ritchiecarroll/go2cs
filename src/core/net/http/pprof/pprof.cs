@@ -146,7 +146,7 @@ internal static void configureWriteDeadline(http.ResponseWriter w, ж<http.Reque
 
     var (srv, ok) = r.Context().Value(http.ServerContextKey.OrTypedNil())._<ж<http.Server>>(ᐧ);
     if (ok && srv.WriteTimeout > 0) {
-        var timeout = srv.WriteTimeout + ((time.Duration)(int64)(seconds * (float64)time.ΔSecond));
+        var timeout = srv.WriteTimeout + ((time.Duration)(int64)(seconds * (float64)time.Second));
 
         var rc = http.NewResponseController(w);
         rc.SetWriteDeadline(time.Now().Add(timeout));
@@ -197,7 +197,7 @@ public static void Profile(http.ResponseWriter w, ж<http.Request> r) {
             fmt.Sprintf("Could not enable CPU profiling: %s"u8, errΔ1));
         return;
     }
-    sleep(r, ((time.Duration)sec) * time.ΔSecond);
+    sleep(r, ((time.Duration)sec) * time.Second);
     pprof.StopCPUProfile();
 }
 
@@ -227,7 +227,7 @@ public static void Trace(http.ResponseWriter w, ж<http.Request> r) {
             fmt.Sprintf("Could not enable tracing: %s"u8, errΔ1));
         return;
     }
-    sleep(r, (time.Duration)(int64)(sec * (float64)time.ΔSecond));
+    sleep(r, (time.Duration)(int64)(sec * (float64)time.Second));
     trace.Stop();
 }
 
@@ -284,7 +284,7 @@ public static void Symbol(http.ResponseWriter w, ж<http.Request> Ꮡr) {
 
 // Handler returns an HTTP handler that serves the named profile.
 // Available profiles can be found in [runtime/pprof.Profile].
-public static httpꓸHandler Handler(@string name) {
+public static http.Handler Handler(@string name) {
     return ((handler)name);
 }
 
@@ -296,7 +296,7 @@ private static readonly @string unknownProfileˢᵇ = "Unknown profile"u8;
 internal static ref readonly @string debugˢ => ref debugˢᵇ;
 private static readonly @string debugˢᵇ = "debug"u8;
 
-internal static void ServeHTTP(this handler name, http.ResponseWriter w, ж<http.Request> r) {
+internal static void ServeHTTP⁔(/*this*/ handler name, http.ResponseWriter w, ж<http.Request> r) {
     w.Header().Set(xContentTypeOptionsˢ, nosniffˢ);
     var p = pprof.Lookup((@string)name);
     if (p == nil) {
@@ -333,7 +333,7 @@ private static readonly @string failedToCollectProfileˢᵇ = "failed to collect
 internal static ref readonly @string failedToComputeDeltaˢ => ref failedToComputeDeltaˢᵇ;
 private static readonly @string failedToComputeDeltaˢᵇ = "failed to compute delta"u8;
 
-internal static void serveDeltaProfile(this handler name, http.ResponseWriter w, ж<http.Request> Ꮡr, ж<pprof.Profile> p, @string secStr) {
+internal static void serveDeltaProfile⁔(/*this*/ handler name, http.ResponseWriter w, ж<http.Request> Ꮡr, ж<pprof.Profile> p, @string secStr) {
     GoFrame ᒐ = default;
     try {
         ref var r = ref Ꮡr.DerefOrNull();
@@ -362,7 +362,7 @@ internal static void serveDeltaProfile(this handler name, http.ResponseWriter w,
             return;
         }
 
-        var t = time.NewTimer(((time.Duration)sec) * time.ΔSecond);
+        var t = time.NewTimer(((time.Duration)sec) * time.Second);
         var tʗ1 = t;
         defer(() => tʗ1.Stop(), ref ᒐ);
 
@@ -484,11 +484,15 @@ public static void Index(http.ResponseWriter w, ж<http.Request> Ꮡr) {
 
     slice<profileEntry> profiles = default;
     foreach (var (_, p) in range(pprof.Profiles())) {
+        var evalᴛ1 = p.Name();
+        var evalᴛ2 = p.Name();
+        var evalᴛ3 = p.Name();
+        var evalᴛ4 = p.Count();
         profiles = append(profiles, new profileEntry(
-            Name: p.Name(),
-            Href: p.Name(),
-            Desc: profileDescriptions[p.Name()],
-            Count: p.Count()
+            Name: evalᴛ1,
+            Href: evalᴛ2,
+            Desc: profileDescriptions[evalᴛ3],
+            Count: evalᴛ4
         ));
     }
 
@@ -501,7 +505,7 @@ public static void Index(http.ResponseWriter w, ж<http.Request> Ꮡr) {
         ));
     }
 
-    slices.SortFunc(profiles, (profileEntry a, profileEntry b) => strings.Compare(a.Name, b.Name));
+    slices.SortFunc(profiles, [GoFunc("Index.func1")] (profileEntry a, profileEntry b) => strings.Compare(a.Name, b.Name));
 
     var err = indexTmplExecute(new http_ResponseWriterᴠWriter(w), profiles); if (err != nil) {
         log.Print(err);

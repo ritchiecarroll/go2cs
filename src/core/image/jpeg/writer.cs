@@ -21,7 +21,7 @@ internal static int32 div(int32 a, int32 b) {
 }
 
 // bitCount counts the number of bits needed to hold an integer.
-[GoLazy] partial class lazyᴛbitCount { internal static array<byte> bitCount = new byte[]{
+[GoLazy] partial class lazyᴛbitCount { internal static array<byte> bitCount = array<byte>([
     0, 1, 2, 2, 3, 3, 3, 3, 4, 4, 4, 4, 4, 4, 4, 4,
     5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5,
     6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6,
@@ -38,7 +38,7 @@ internal static int32 div(int32 a, int32 b) {
     8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8,
     8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8,
     8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8
-}.array(); }
+]); }
 
 partial struct quantIndex /*num:nint*/;
 
@@ -52,7 +52,7 @@ internal static quantIndex nQuantIndex => 2;
 // natural to zig-zag order.
 [GoLazy] partial class lazyᴛunscaledQuant { internal static array<array<byte>> unscaledQuant = new array<byte>[]{
     // Luminance.
-    new byte[]{
+    array<byte>([
         16, 11, 12, 14, 12, 10, 16, 14,
         13, 14, 18, 17, 16, 19, 24, 40,
         26, 24, 22, 22, 24, 49, 35, 37,
@@ -60,9 +60,9 @@ internal static quantIndex nQuantIndex => 2;
         56, 55, 64, 72, 92, 78, 64, 68,
         87, 69, 55, 56, 80, 109, 81, 87,
         95, 98, 103, 104, 103, 62, 77, 113,
-        121, 112, 100, 120, 92, 101, 103, 99}.array(),
+        121, 112, 100, 120, 92, 101, 103, 99]),
     // Chrominance.
-    new byte[]{
+    array<byte>([
         17, 18, 18, 24, 21, 24, 47, 26,
         26, 47, 99, 66, 56, 66, 99, 99,
         99, 99, 99, 99, 99, 99, 99, 99,
@@ -70,7 +70,7 @@ internal static quantIndex nQuantIndex => 2;
         99, 99, 99, 99, 99, 99, 99, 99,
         99, 99, 99, 99, 99, 99, 99, 99,
         99, 99, 99, 99, 99, 99, 99, 99,
-        99, 99, 99, 99, 99, 99, 99, 99}.array()
+        99, 99, 99, 99, 99, 99, 99, 99])
 }.array(); }
 
 partial struct huffIndex /*num:nint*/;
@@ -99,15 +99,15 @@ partial struct huffmanSpec {
 // The AC tables have 162 decoded values: bytes that pack a 4-bit Run and a
 // 4-bit Size. There are 16 valid Runs and 10 valid Sizes, plus two special R|S
 // cases: 0|0 (meaning EOB) and F|0 (meaning ZRL).
-[GoLazy] partial class lazyᴛtheHuffmanSpec { internal static array<huffmanSpec> theHuffmanSpec = new huffmanSpec[]{
+[GoLazy] partial class lazyᴛtheHuffmanSpec { internal static array<huffmanSpec> theHuffmanSpec = array<huffmanSpec>([
     // Luminance DC.
     new(
-        new byte[]{0, 1, 5, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0}.array(),
+        array<byte>([0, 1, 5, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0]),
         [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]
     ),
     // Luminance AC.
     new(
-        new byte[]{0, 2, 1, 3, 3, 2, 4, 3, 5, 5, 4, 4, 0, 0, 1, 125}.array(),
+        array<byte>([0, 2, 1, 3, 3, 2, 4, 3, 5, 5, 4, 4, 0, 0, 1, 125]),
         [
             0x01, 0x02, 0x03, 0x00, 0x04, 0x11, 0x05, 0x12,
             0x21, 0x31, 0x41, 0x06, 0x13, 0x51, 0x61, 0x07,
@@ -134,12 +134,12 @@ partial struct huffmanSpec {
     ),
     // Chrominance DC.
     new(
-        new byte[]{0, 3, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0}.array(),
+        array<byte>([0, 3, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0]),
         [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]
     ),
     // Chrominance AC.
     new(
-        new byte[]{0, 2, 1, 2, 4, 4, 3, 4, 7, 5, 4, 4, 0, 1, 2, 119}.array(),
+        array<byte>([0, 2, 1, 2, 4, 4, 3, 4, 7, 5, 4, 4, 0, 1, 2, 119]),
         [
             0x00, 0x01, 0x02, 0x03, 0x11, 0x04, 0x05, 0x21,
             0x31, 0x06, 0x12, 0x41, 0x51, 0x07, 0x61, 0x71,
@@ -164,7 +164,7 @@ partial struct huffmanSpec {
             0xf9, 0xfa
         ]
     )
-}.array(); }
+]); }
 
 // huffmanLUT is a compiled look-up table representation of a huffmanSpec.
 // Each value maps to a uint32 of which the 8 most significant bits hold the
@@ -172,7 +172,7 @@ partial struct huffmanSpec {
 // The maximum codeword size is 16 bits.
 partial struct huffmanLUT /*[]uint32*/;
 
-internal static void init(this ref huffmanLUT h, huffmanSpec s) {
+internal static void init⁔(/*this*/ ref huffmanLUT h, huffmanSpec s) {
     s = s.ΔClone();
 
     nint maxValue = 0;
@@ -229,21 +229,21 @@ partial struct encoder {
     internal array<array<byte>> quant = new(nQuantIndex, () => new(64));
 }
 
-internal static void flush(this ref encoder e) {
+internal static void flush⁔(/*this*/ ref encoder e) {
     if (e.err != nil) {
         return;
     }
     e.err = e.w.Flush();
 }
 
-internal static void write(this ref encoder e, slice<byte> p) {
+internal static void write⁔(/*this*/ ref encoder e, slice<byte> p) {
     if (e.err != nil) {
         return;
     }
     (_, e.err) = e.w.Write(p);
 }
 
-internal static void writeByte(this ref encoder e, byte b) {
+internal static void writeByte⁔(/*this*/ ref encoder e, byte b) {
     if (e.err != nil) {
         return;
     }
@@ -252,7 +252,7 @@ internal static void writeByte(this ref encoder e, byte b) {
 
 // emit emits the least significant nBits bits of bits to the bit-stream.
 // The precondition is bits < 1<<nBits && nBits <= 16.
-internal static void emit(this ref encoder e, uint32 bits, uint32 nBits) {
+internal static void emit⁔(/*this*/ ref encoder e, uint32 bits, uint32 nBits) {
     nBits += e.nBits;
     bits.LshAssign((uint64)(32 - nBits));
     bits |= (uint32)(e.bits);
@@ -269,14 +269,14 @@ internal static void emit(this ref encoder e, uint32 bits, uint32 nBits) {
 }
 
 // emitHuff emits the given value with the given Huffman encoder.
-internal static void emitHuff(this ref encoder e, huffIndex h, int32 value) {
+internal static void emitHuff⁔(/*this*/ ref encoder e, huffIndex h, int32 value) {
     var x = theHuffmanLUT[h][value];
     e.emit((uint32)(x & ((1 << 24) - 1)), x >> 24);
 }
 
 // emitHuffRLE emits a run of runLength copies of value encoded with the given
 // Huffman encoder.
-internal static void emitHuffRLE(this ref encoder e, huffIndex h, int32 runLength, int32 value) {
+internal static void emitHuffRLE⁔(/*this*/ ref encoder e, huffIndex h, int32 runLength, int32 value) {
     var (a, b) = (value, value);
     if (a < 0) {
         (a, b) = (-value, value - 1);
@@ -294,7 +294,7 @@ internal static void emitHuffRLE(this ref encoder e, huffIndex h, int32 runLengt
 }
 
 // writeMarkerHeader writes the header for a marker with the given length.
-internal static void writeMarkerHeader(this ref encoder e, uint8 marker, nint markerlen) {
+internal static void writeMarkerHeader⁔(/*this*/ ref encoder e, uint8 marker, nint markerlen) {
     e.buf[0] = 0xff;
     e.buf[1] = marker;
     e.buf[2] = (uint8)(markerlen >> 8);
@@ -303,7 +303,7 @@ internal static void writeMarkerHeader(this ref encoder e, uint8 marker, nint ma
 }
 
 // writeDQT writes the Define Quantization Table marker.
-internal static void writeDQT(this ref encoder e) {
+internal static void writeDQT⁔(/*this*/ ref encoder e) {
     const nint markerlen = /* 2 + int(nQuantIndex)*(1+blockSize) */ 132;
     e.writeMarkerHeader(dqtMarker, markerlen);
     foreach (var i in range(len(e.quant))) {
@@ -313,7 +313,7 @@ internal static void writeDQT(this ref encoder e) {
 }
 
 // writeSOF0 writes the Start Of Frame (Baseline Sequential) marker.
-internal static void writeSOF0(this ref encoder e, image.Point size, nint nComponent) {
+internal static void writeSOF0⁔(/*this*/ ref encoder e, image.Point size, nint nComponent) {
     nint markerlen = 8 + 3 * nComponent;
     e.writeMarkerHeader(sof0Marker, markerlen);
     e.buf[0] = 8; // 8-bit color.
@@ -331,15 +331,15 @@ internal static void writeSOF0(this ref encoder e, image.Point size, nint nCompo
         for (nint i = 0; i < nComponent; i++) {
             e.buf[3 * i + 6] = (uint8)(i + 1);
             // We use 4:2:0 chroma subsampling.
-            e.buf[3 * i + 7] = LiteralByteAt("\x22\x11\x11"u8, i);
-            e.buf[3 * i + 8] = LiteralByteAt("\x00\x01\x01"u8, i);
+            e.buf[3 * i + 7] = builtin.LiteralByteAt("\x22\x11\x11"u8, i);
+            e.buf[3 * i + 8] = builtin.LiteralByteAt("\x00\x01\x01"u8, i);
         }
     }
     e.write(e.buf.slice(0, 3 * (nComponent - 1) + 9));
 }
 
 // writeDHT writes the Define Huffman Table marker.
-internal static void writeDHT(this ref encoder e, nint nComponent) {
+internal static void writeDHT⁔(/*this*/ ref encoder e, nint nComponent) {
     nint markerlen = 2;
     var specs = theHuffmanSpec[..];
     if (nComponent == 1) {
@@ -355,7 +355,7 @@ internal static void writeDHT(this ref encoder e, nint nComponent) {
     foreach (var (i, vᴛ2) in range(specs)) {
         var s = vᴛ2.ΔClone();
 
-        e.writeByte(LiteralByteAt("\x00\x10\x01\x11"u8, i));
+        e.writeByte(builtin.LiteralByteAt("\x00\x10\x01\x11"u8, i));
         e.write(s.count[..]);
         e.write(s.value);
     }
@@ -364,7 +364,7 @@ internal static void writeDHT(this ref encoder e, nint nComponent) {
 // writeBlock writes a block of pixel data using the given quantization table,
 // returning the post-quantized DC value of the DCT-transformed block. b is in
 // natural (not zig-zag) order.
-internal static int32 writeBlock(this ref encoder e, ж<block> Ꮡb, quantIndex q, int32 prevDC) {
+internal static int32 writeBlock⁔(/*this*/ ref encoder e, ж<block> Ꮡb, quantIndex q, int32 prevDC) {
     ref var b = ref Ꮡb.DerefOrNull();
 
     fdct(Ꮡb);
@@ -427,7 +427,7 @@ internal static void grayToY(ж<image.Gray> Ꮡm, image.Point p, ref block yBloc
 }
 
 // rgbaToYCbCr is a specialized version of toYCbCr for image.RGBA images.
-internal static void rgbaToYCbCr(ж<imageꓸRGBA> Ꮡm, image.Point p, ref block yBlock, ref block cbBlock, ref block crBlock) {
+internal static void rgbaToYCbCr(ж<image.RGBA> Ꮡm, image.Point p, ref block yBlock, ref block cbBlock, ref block crBlock) {
     ref var m = ref Ꮡm.DerefOrNull();
 
     var b = m.Bounds();
@@ -520,7 +520,7 @@ internal static slice<byte> sosHeaderYCbCr = [
 ];
 
 // writeSOS writes the StartOfScan marker.
-internal static void writeSOS(this ref encoder e, image.Image m) {
+internal static void writeSOS⁔(/*this*/ ref encoder e, image.Image m) {
     switch (m.type()) {
     case ж<image.Gray>: {
         e.write(sosHeaderY);
@@ -554,7 +554,7 @@ internal static void writeSOS(this ref encoder e, image.Image m) {
     }
     default: {
         var mΔ1 = m;
-        var (rgba, _) = mΔ1._<ж<imageꓸRGBA>>(ᐧ);
+        var (rgba, _) = mΔ1._<ж<image.RGBA>>(ᐧ);
         var (ycbcr, _) = mΔ1._<ж<image.YCbCr>>(ᐧ);
         for (nint y = bounds.Min.Y; y < bounds.Max.Y; y += 16) {
             for (nint x = bounds.Min.X; x < bounds.Max.X; x += 16) {

@@ -12,7 +12,7 @@ public partial struct mutexWrap {
     internal bool disabled;
 }
 
-public static void Lock(this ж<mutexWrap> Ꮡmw) {
+internal static void Lock⁔(/*this*/ ж<mutexWrap> Ꮡmw) {
     ref var mw = ref Ꮡmw.DerefOrNull();
 
     if (!mw.disabled) {
@@ -20,7 +20,7 @@ public static void Lock(this ж<mutexWrap> Ꮡmw) {
     }
 }
 
-public static void Unlock(this ж<mutexWrap> Ꮡmw) {
+internal static void Unlock⁔(/*this*/ ж<mutexWrap> Ꮡmw) {
     ref var mw = ref Ꮡmw.DerefOrNull();
 
     if (!mw.disabled) {
@@ -28,7 +28,7 @@ public static void Unlock(this ж<mutexWrap> Ꮡmw) {
     }
 }
 
-public static void Disable(this ref mutexWrap mw) {
+internal static void Disable⁔(/*this*/ ref mutexWrap mw) {
     mw.disabled = true;
 }
 

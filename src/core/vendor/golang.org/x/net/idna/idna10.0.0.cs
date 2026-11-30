@@ -25,6 +25,7 @@ using norm = go.vendor.golang.org.x.text.unicode.norm_package;
 using go.vendor.golang.org.x.text.secure;
 using go.vendor.golang.org.x.text.unicode;
 using unicode;
+using ꓸꓸꓸOption = variadic<idna_package.Option>;
 
 partial class idna_package {
 
@@ -54,15 +55,15 @@ public static (@string, error) ToUnicode(@string s) {
 }
 
 // An Option configures a Profile at creation time.
-// type Option is a methodless func type — rendered inline as its base delegate
+public delegate void Option(ж<options> _);
 
 // Transitional sets a Profile to use the Transitional mapping as defined in UTS
 // #46. This will cause, for example, "ß" to be mapped to "ss". Using the
 // transitional mapping provides a compromise between IDNA2003 and IDNA2008
 // compatibility. It is used by some browsers when resolving domain names. This
 // option is only meaningful if combined with MapForLookup.
-public static Action<ж<options>> Transitional(bool transitional) {
-    return (ж<options> o) => {
+public static Option Transitional(bool transitional) {
+    return [GoFunc("Transitional.func1")] (ж<options> o) => {
         o.transitional = transitional;
     };
 }
@@ -71,16 +72,16 @@ public static Action<ж<options>> Transitional(bool transitional) {
 // are longer than allowed by the RFC.
 //
 // This option corresponds to the VerifyDnsLength flag in UTS #46.
-public static Action<ж<options>> VerifyDNSLength(bool verify) {
-    return (ж<options> o) => {
+public static Option VerifyDNSLength(bool verify) {
+    return [GoFunc("VerifyDNSLength.func1")] (ж<options> o) => {
         o.verifyDNSLength = verify;
     };
 }
 
 // RemoveLeadingDots removes leading label separators. Leading runes that map to
 // dots, such as U+3002 IDEOGRAPHIC FULL STOP, are removed as well.
-public static Action<ж<options>> RemoveLeadingDots(bool remove) {
-    return (ж<options> o) => {
+public static Option RemoveLeadingDots(bool remove) {
+    return [GoFunc("RemoveLeadingDots.func1")] (ж<options> o) => {
         o.removeLeadingDots = remove;
     };
 }
@@ -90,8 +91,8 @@ public static Action<ж<options>> RemoveLeadingDots(bool remove) {
 // of hyphens ('-'), normalization, validity of runes, and the context rules.
 // In particular, ValidateLabels also sets the CheckHyphens and CheckJoiners flags
 // in UTS #46.
-public static Action<ж<options>> ValidateLabels(bool enable) {
-    return (ж<options> o) => {
+public static Option ValidateLabels(bool enable) {
+    return [GoFunc("ValidateLabels.func1")] (ж<options> o) => {
         // Don't override existing mappings, but set one that at least checks
         // normalization if it is not set.
         if (o.mapping == nil && enable) {
@@ -113,8 +114,8 @@ public static Action<ж<options>> ValidateLabels(bool enable) {
 // "r3---sn-apo3qvuoxuxbt-j5pe" are in common use.
 //
 // This option corresponds to the CheckHyphens flag in UTS #46.
-public static Action<ж<options>> CheckHyphens(bool enable) {
-    return (ж<options> o) => {
+public static Option CheckHyphens(bool enable) {
+    return [GoFunc("CheckHyphens.func1")] (ж<options> o) => {
         o.checkHyphens = enable;
     };
 }
@@ -123,8 +124,8 @@ public static Action<ж<options>> CheckHyphens(bool enable) {
 // A of RFC 5892, concerning the use of joiner runes.
 //
 // This option corresponds to the CheckJoiners flag in UTS #46.
-public static Action<ж<options>> CheckJoiners(bool enable) {
-    return (ж<options> o) => {
+public static Option CheckJoiners(bool enable) {
+    return [GoFunc("CheckJoiners.func1")] (ж<options> o) => {
         o.trie = trie;
         o.checkJoiners = enable;
     };
@@ -140,8 +141,8 @@ public static Action<ж<options>> CheckJoiners(bool enable) {
 // http://www.rfc-editor.org/std/std3.txt for more details.
 //
 // This option corresponds to the UseSTD3ASCIIRules flag in UTS #46.
-public static Action<ж<options>> StrictDomainName(bool use) {
-    return (ж<options> o) => {
+public static Option StrictDomainName(bool use) {
+    return [GoFunc("StrictDomainName.func1")] (ж<options> o) => {
         o.useSTD3Rules = use;
     };
 }
@@ -153,16 +154,16 @@ public static Action<ж<options>> StrictDomainName(bool use) {
 // that relies on proper validation of labels should include this rule.
 //
 // This option corresponds to the CheckBidi flag in UTS #46.
-public static Action<ж<options>> BidiRule() {
-    return (ж<options> o) => {
+public static Option BidiRule() {
+    return [GoFunc("BidiRule.func1")] (ж<options> o) => {
         o.bidirule = bidirule.ValidString;
     };
 }
 
 // ValidateForRegistration sets validation options to verify that a given IDN is
 // properly formatted for registration as defined by Section 4 of RFC 5891.
-public static Action<ж<options>> ValidateForRegistration() {
-    return (ж<options> o) => {
+public static Option ValidateForRegistration() {
+    return [GoFunc("ValidateForRegistration.func1")] (ж<options> o) => {
         o.mapping = validateRegistration;
         StrictDomainName(true)(o);
         ValidateLabels(true)(o);
@@ -179,8 +180,8 @@ public static Action<ж<options>> ValidateForRegistration() {
 //
 // The mappings include normalization and mapping case, width and other
 // compatibility mappings.
-public static Action<ж<options>> MapForLookup() {
-    return (ж<options> o) => {
+public static Option MapForLookup() {
+    return [GoFunc("MapForLookup.func1")] (ж<options> o) => {
         o.mapping = validateAndMap;
         StrictDomainName(true)(o);
         ValidateLabels(true)(o);
@@ -210,7 +211,7 @@ partial struct Profile {
     /*embed*/ internal options options;
 }
 
-internal static void apply(ж<options> o, slice<Action<ж<options>>> opts) {
+internal static void apply(ж<options> o, slice<Option> opts) {
     foreach (var (_, f) in range(opts)) {
         f(o);
     }
@@ -224,7 +225,7 @@ internal static void apply(ж<options> o, slice<Action<ж<options>>> opts) {
 // for lookup and registration purposes respectively, which can be tailored by
 // adding more fine-grained options, where later options override earlier
 // options.
-public static ж<Profile> New(params Span<Action<ж<options>>> oʗp) {
+public static ж<Profile> New(params ꓸꓸꓸOption oʗp) {
     var o = oʗp.slice();
 
     var p = Ꮡ(new Profile());
@@ -236,7 +237,7 @@ public static ж<Profile> New(params Span<Action<ж<options>>> oʗp) {
 // ToASCII("bücher.example.com") is "xn--bcher-kva.example.com", and
 // ToASCII("golang") is "golang". If an error is encountered it will return
 // an error and a (partially) processed result.
-public static (@string, error) ToASCII(this ж<Profile> Ꮡp, @string s) {
+internal static (@string, error) ToASCII⁔(/*this*/ ж<Profile> Ꮡp, @string s) {
     return Ꮡp.process(s, true);
 }
 
@@ -244,7 +245,7 @@ public static (@string, error) ToASCII(this ж<Profile> Ꮡp, @string s) {
 // ToUnicode("xn--bcher-kva.example.com") is "bücher.example.com", and
 // ToUnicode("golang") is "golang". If an error is encountered it will return
 // an error and a (partially) processed result.
-public static (@string, error) ToUnicode(this ref Profile p, @string s) {
+internal static (@string, error) ToUnicode⁔(/*this*/ ref Profile p, @string s) {
     ref var pp = ref heap<Profile>(p, out var Ꮡpp);
     pp.transitional = false;
     return Ꮡpp.process(s, false);
@@ -258,7 +259,7 @@ private static readonly @string nonTransitionalˢᵇ = "NonTransitional"u8;
 
 // String reports a string with a description of the profile for debugging
 // purposes. The string format may change with different versions.
-public static @string String(this ref Profile p) {
+internal static @string String⁔(/*this*/ ref Profile p) {
     @string s = ""u8;
     if (p.transitional) {
         s = transitionalˢ;
@@ -288,7 +289,7 @@ internal static void initᴛPunycode() { Punycode = punycode; }
 // Lookup is the recommended profile for looking up domain names, according
 // to Section 5 of RFC 5891. The exact configuration of this profile may
 // change over time.
-[GoLazy] partial class lazyᴛLookup { public static ж<Profile> Lookup = Δlookup; }
+[GoLazy] partial class lazyᴛLookup { public static ж<Profile> Lookup = lookup; }
 
 // Display is the recommended profile for displaying domain names.
 // The configuration of this profile may change over time.
@@ -299,7 +300,7 @@ internal static void initᴛPunycode() { Punycode = punycode; }
 [GoLazy] partial class lazyᴛRegistration { public static ж<Profile> Registration = registration; }
 
 internal static ж<Profile> punycode = Ꮡ(new Profile());
-[GoLazy] partial class lazyᴛΔlookup { internal static ж<Profile> Δlookup = Ꮡ(new Profile(new options(
+[GoLazy] partial class lazyᴛlookup { internal static ж<Profile> lookup = Ꮡ(new Profile(new options(
     transitional: transitionalLookup,
     useSTD3Rules: true,
     checkHyphens: true,
@@ -339,21 +340,21 @@ partial struct labelError {
     internal @string label, code_;
 }
 
-internal static @string code(this labelError e) { return e.code_; }
-internal static @string Error(this labelError e) {
+internal static @string code⁔(/*this*/ labelError e) { return e.code_; }
+internal static @string Error⁔(/*this*/ labelError e) {
     return fmt.Sprintf("idna: invalid label %q"u8, e.label);
 }
 
 partial struct runeError /*num:rune*/;
 
-internal static @string code(this runeError e) { return "P1"; }
-internal static @string Error(this runeError e) {
+internal static @string code⁔(/*this*/ runeError e) { return "P1"; }
+internal static @string Error⁔(/*this*/ runeError e) {
     return fmt.Sprintf("idna: disallowed rune %U"u8, e);
 }
 
 // process implements the algorithm described in section 4 of UTS #46,
 // see https://www.unicode.org/reports/tr46.
-internal static (@string, error) process(this ж<Profile> Ꮡp, @string s, bool toASCII) {
+internal static (@string, error) process⁔(/*this*/ ж<Profile> Ꮡp, @string s, bool toASCII) {
     ref var p = ref Ꮡp.DerefOrNull();
 
     error err = default;
@@ -501,7 +502,7 @@ internal static (@string idem, bool bidi, error err) validateRegistration(ж<Pro
     return (s, bidi, default);
 }
 
-internal static bool isBidi(this info c, @string s) {
+internal static bool isBidi⁔(/*this*/ info c, @string s) {
     if (!c.isMapped()) {
         return (info)(c & (uint16)attributesMask) == rtl;
     }
@@ -598,24 +599,24 @@ partial struct labelIter {
     internal nint i;
 }
 
-internal static void reset(this ref labelIter l) {
+internal static void reset⁔(/*this*/ ref labelIter l) {
     l.curStart = 0;
     l.curEnd = 0;
     l.i = 0;
 }
 
-internal static bool done(this ref labelIter l) {
+internal static bool done⁔(/*this*/ ref labelIter l) {
     return l.curStart >= len(l.orig);
 }
 
-internal static @string result(this ref labelIter l) {
+internal static @string result⁔(/*this*/ ref labelIter l) {
     if (l.Δslice != nil) {
         return strings.Join(l.Δslice, ".");
     }
     return l.orig;
 }
 
-internal static @string label(this ref labelIter l) {
+internal static @string label⁔(/*this*/ ref labelIter l) {
     if (l.Δslice != nil) {
         return l.Δslice[l.i];
     }
@@ -628,7 +629,7 @@ internal static @string label(this ref labelIter l) {
 }
 
 // next sets the value to the next label. It skips the last label if it is empty.
-internal static void next(this ref labelIter l) {
+internal static void next⁔(/*this*/ ref labelIter l) {
     l.i++;
     if (l.Δslice != nil) {
         if (l.i >= len(l.Δslice) || l.i == len(l.Δslice) - 1 && l.Δslice[l.i] == "") {
@@ -642,7 +643,7 @@ internal static void next(this ref labelIter l) {
     }
 }
 
-internal static void set(this ref labelIter l, @string s) {
+internal static void set⁔(/*this*/ ref labelIter l, @string s) {
     if (l.Δslice == nil) {
         l.Δslice = strings.Split(l.orig, ".");
     }
@@ -653,7 +654,7 @@ internal static void set(this ref labelIter l, @string s) {
 internal static ref readonly @string acePrefix => ref acePrefixᵇ;
 private static readonly @string acePrefixᵇ = "xn--"u8;
 
-internal static Δcategory simplify(this ref Profile p, Δcategory cat) {
+internal static category simplify⁔(/*this*/ ref Profile p, category cat) {
     switch (cat) {
     case var ᴛ when ᴛ == disallowedSTD3Mapped: {
         if (p.useSTD3Rules) {
@@ -763,7 +764,7 @@ internal static joinState stateFAIL => 5;
 
 // validateLabel validates the criteria from Section 4.1. Item 1, 4, and 6 are
 // already implicitly satisfied by the overall implementation.
-internal static error /*err*/ validateLabel(this ref Profile p, @string s) {
+internal static error /*err*/ validateLabel⁔(/*this*/ ref Profile p, @string s) {
     if (s == ""u8) {
         if (p.verifyDNSLength) {
             return new labelErrorжerror(Ꮡ(new labelError(s, "A4")));

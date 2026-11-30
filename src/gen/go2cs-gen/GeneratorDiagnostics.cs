@@ -147,6 +147,18 @@ internal static class GeneratorDiagnostics
         defaultSeverity: DiagnosticSeverity.Error,
         isEnabledByDefault: true);
 
+    // RefusalDowngradedAnalyzer reports each [GoRefusalDowngraded] record the converter wrote under -warn: the package
+    // converted although it holds a refused site, which panics with the refusal text when reached. A warning, in every
+    // build, so a project that is never converted again still shows that it carries a known-broken path.
+    public static readonly DiagnosticDescriptor RefusalDowngraded = new(
+        id: "GO2CS0011",
+        title: "The assembly was converted with a converter refusal downgraded to a warning (-warn)",
+        messageFormat: "Converted with -warn {0}: the refused site {1} panics when reached: {2}",
+        category: "go2cs-gen",
+        defaultSeverity: DiagnosticSeverity.Warning,
+        isEnabledByDefault: true,
+        customTags: [WellKnownDiagnosticTags.CompilationEnd]);
+
     // GO2CS0012, MethodLimitAnalyzer: CoreCLR's method-table builder refuses a type that needs more than 65,525 slots
     // (MAX_SLOT_INDEX, methodtablebuilder.h; 65,521 methods on a static class, measured) or declares more than
     // 65,524 methods (measured), and the refusal is a TypeLoadException at the first use of the type, in a program
@@ -158,6 +170,118 @@ internal static class GeneratorDiagnostics
         id: "GO2CS0012",
         title: "A type declares more methods than the runtime loads",
         messageFormat: "The type '{0}' declares {1} methods; the runtime can load at most {2} on it, so the first use of this type would throw TypeLoadException",
+        category: "go2cs-gen",
+        defaultSeverity: DiagnosticSeverity.Error,
+        isEnabledByDefault: true);
+
+    // GO2CS0013, MethodHolderNameAnalyzer: the methods of a Go type are extension methods of a class of their own,
+    // marked [GoMethodHost], beside the package class. A method body reads its package's names by their simple names,
+    // and in that class they arrive through `using static`, which C# reads after the class's own members, after the
+    // types of the enclosing namespace, and merged with go.builtin's members. So a simple name the package declares can
+    // bind a method of the holder, a builtin or a namespace type instead, and the file's alias of the package can bind a
+    // local of the same name: some of those compile and run the other member (measured: a call of a package function
+    // ran the holder's method of that name). The converter qualifies such a name by rule; the build fails where one
+    // is not qualified, in converted and hand-written holders alike.
+    public static readonly DiagnosticDescriptor HolderNameBindsElsewhere = new(
+        id: "GO2CS0013",
+        title: "A name in a method-holder class binds another member than the package's",
+        messageFormat: "'{0}' binds {1} in the method-holder class '{2}', and the package class '{3}' declares '{4}': write '{3}.{4}' for the package's member, or {5}",
+        category: "go2cs-gen",
+        defaultSeverity: DiagnosticSeverity.Error,
+        isEnabledByDefault: true);
+
+    // GO2CS0014, TwinGenerator (M:N, experimental: the N3 design's must-fix 3, DESIGN-mn-func-values.md 10.4): under the propagating
+    // caller rule a function that calls through a func value is twinned, so its call can await a pair's twin. A function
+    // the generator REFUSES a twin (a by-ref or ref-like parameter, unsafe, an iterator, ...) keeps calling the plain
+    // delegate, so a func value that can park blocks its carrier there. Reported once per function, not per call.
+    public static readonly DiagnosticDescriptor RefusedFuncValueCaller = new(
+        id: "GO2CS0014",
+        title: "A function refused a twin calls through a func value",
+        messageFormat: "'{0}' calls through a func value but gets no twin ({1}): a func value that can park runs plain here and blocks its carrier",
+        category: "go2cs-gen",
+        defaultSeverity: DiagnosticSeverity.Warning,
+        isEnabledByDefault: true);
+
+    // GO2CS0015, TwinGenerator (M:N, experimental: the LOUD fallback: the A3 decision of 2026-11-12; severity by the owner,
+    // docs/phase4/FREEZE-mn-surface.md 2026-11-13): a go statement the generator does not launch as a twin, where its goroutine could
+    // park, keeps its plain launch on a thread. A WARNING by default; WarningsAsErrors (or an .editorconfig severity) on
+    // this code is the opt-in that makes it an error. Reported once per go statement, naming the reason.
+    public static readonly DiagnosticDescriptor PlainGoLaunch = new(
+        id: "GO2CS0015",
+        title: "A go statement launches its goroutine plain",
+        messageFormat: "A go statement in '{0}' launches its goroutine plain ({1}): a goroutine that parks there blocks a thread",
+        category: "go2cs-gen",
+        defaultSeverity: DiagnosticSeverity.Warning,
+        isEnabledByDefault: true);
+
+    // GO2CS0016, GoFrameRuleGenerator (M:N item 8; DATA-mn-spike-2.md 9.8 and 10.6): GoFrame is a plain struct, so the
+    // compiler no longer refuses a frame that escapes, and a copied frame runs its deferred calls twice or loses them.
+    // Reported from a SOURCE GENERATOR, so it runs where analyzers are switched off, and NotConfigurable, so no severity
+    // setting, NoWarn or pragma turns it off.
+    public static readonly DiagnosticDescriptor GoFrameEscapes = new(
+        id: "GO2CS0016",
+        title: "A GoFrame is copied, stored or captured",
+        messageFormat: "{0}: a GoFrame may only be a local initialised to default, a ref parameter or ref argument, or the receiver of its own members, since a copy runs the frame's deferred calls twice or loses them",
+        category: "go2cs-gen",
+        defaultSeverity: DiagnosticSeverity.Error,
+        isEnabledByDefault: true,
+        customTags: WellKnownDiagnosticTags.NotConfigurable);
+
+    // GO2CS0017, TwinGenerator (M:N, 7a: DESIGN-mn-twin-set.md sections 8 and 12.1): in an assembly built with twins,
+    // every public member of its converted code is twinned, forwarded, or excluded by E1. Any other member would ship
+    // without a twin, and adding one later changes the surface, so the build stops and names it with the reason.
+    public static readonly DiagnosticDescriptor TwinSetGap = new(
+        id: "GO2CS0017",
+        title: "A public member of a package built with twins has no twin",
+        messageFormat: "'{0}' is public in a package built with twins but gets neither a twin nor a forwarder ({1})",
+        category: "go2cs-gen",
+        defaultSeverity: DiagnosticSeverity.Error,
+        isEnabledByDefault: true);
+
+    // GO2CS0018, TwinGenerator (M:N, 7a: DESIGN-mn-twin-set.md O2): a package built with twins ships the whole twin set,
+    // built one way. A switch that selects part of the set, or a measurement arm's control, is refused in such a build.
+    public static readonly DiagnosticDescriptor PartialTwinSet = new(
+        id: "GO2CS0018",
+        title: "A partial twin set is selected in a package built with twins",
+        messageFormat: "'{0}' changes the twin set; a package built with twins ships the whole set, built one way. Remove '{0}', or set GoTwinsArm=true for a measurement build that does not ship.",
+        category: "go2cs-gen",
+        defaultSeverity: DiagnosticSeverity.Error,
+        isEnabledByDefault: true);
+
+    // GO2CS0019, TwinGenerator (M:N, N1: DESIGN-mn-nopark.md 3.1 and 4.7): an entry of GoTwinsWeak,
+    // GoTwinsCut or go2cs-gen's stdlib table that does nothing in this build, on one of four arms: it names no member, it
+    // names no such call site, or it is dead (a cut whose callee no longer parks, a weak member whose own twin cannot
+    // park). A warning; the stdlib table's GenTests row reads it as an error, so the table cannot rot.
+    public static readonly DiagnosticDescriptor StaleParkEntry = new(
+        id: "GO2CS0019",
+        title: "A weak-member or cut-site entry does nothing",
+        messageFormat: "'{0}' ({1}) is a stale N1 entry: {2}",
+        category: "go2cs-gen",
+        defaultSeverity: DiagnosticSeverity.Warning,
+        isEnabledByDefault: true);
+
+    // GO2CS0020, TwinGenerator (the func-value fix: a design decision of 2026-11-21,
+    // commit b8de4a762c): in a package built with twins, a call through a func value whose
+    // shape the pair test cannot reach (a call's result, a conditional access, a parenthesized or converted value, a
+    // signature with no twin delegate type, else the expression's syntax kind) runs the
+    // plain delegate, so a stored function that parks holds its carrier there, with nothing else to say so. A WARNING
+    // by default, as GO2CS0014 and GO2CS0015; WarningsAsErrors makes it an error. Reported once per function, naming the
+    // first such shape and how many calls there are.
+    public static readonly DiagnosticDescriptor UncoveredFuncValueCall = new(
+        id: "GO2CS0020",
+        title: "A call through a func value cannot be tested for a twin",
+        messageFormat: "'{0}' calls a func value the twin generator cannot test for a pair ({1}; {2} such call(s)): if the stored function parks, the call holds its carrier",
+        category: "go2cs-gen",
+        defaultSeverity: DiagnosticSeverity.Warning,
+        isEnabledByDefault: true);
+
+    // GO2CS0021, TwinGenerator (M:N, row 7 piece 1: DATA-mn-row7-hosts.md, decision (B)): a twin is written into
+    // its host reopened as `partial`, so a member that PARKS in a host that is not partial gets no twin, and every twin
+    // that calls it holds its carrier for the call. The hosts with parkers were made partial; this names any that is not.
+    public static readonly DiagnosticDescriptor ParkingHostNotPartial = new(
+        id: "GO2CS0021",
+        title: "A member that parks sits in a host that is not partial",
+        messageFormat: "'{0}' parks but gets no twin: its host '{1}' is not partial; declare '{1}' partial",
         category: "go2cs-gen",
         defaultSeverity: DiagnosticSeverity.Error,
         isEnabledByDefault: true);

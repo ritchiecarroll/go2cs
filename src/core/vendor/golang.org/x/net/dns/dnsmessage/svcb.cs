@@ -8,18 +8,18 @@ using slices = slices_package;
 partial class dnsmessage_package {
 
 // An SVCBResource is an SVCB Resource record.
-partial struct ΔSVCBResource {
+partial struct SVCBResource {
     public uint16 Priority;
     public Name Target;
     public slice<SVCParam> Params; // Must be in strict increasing order by Key.
 }
 
-internal static Type realType(this ref ΔSVCBResource r) {
+internal static Type realType⁔(/*this*/ ref SVCBResource r) {
     return TypeSVCB;
 }
 
 // GoString implements fmt.GoStringer.GoString.
-public static @string GoString(this ref ΔSVCBResource r) {
+internal static @string GoString⁔(/*this*/ ref SVCBResource r) {
     var b = slice<byte>("dnsmessage.SVCBResource{" + "Priority: " + printUint16(r.Priority) + ", " + "Target: " + r.Target.GoString() + ", " + "Params: []dnsmessage.SVCParam{");
     if (len(r.Params) > 0) {
         b = append(b, r.Params[0].GoString().ꓸꓸꓸ);
@@ -33,22 +33,22 @@ public static @string GoString(this ref ΔSVCBResource r) {
 
 // An HTTPSResource is an HTTPS Resource record.
 // It has the same format as the SVCB record.
-partial struct ΔHTTPSResource {
+partial struct HTTPSResource {
     // Alias for SVCB resource record.
-    /*embed*/ public ΔSVCBResource SVCBResource;
+    /*embed*/ public SVCBResource SVCBResource;
 }
 
-internal static Type realType(this ref ΔHTTPSResource r) {
+internal static Type realType⁔(/*this*/ ref HTTPSResource r) {
     return TypeHTTPS;
 }
 
 // GoString implements fmt.GoStringer.GoString.
-public static @string GoString(this ref ΔHTTPSResource r) {
+internal static @string GoString⁔(/*this*/ ref HTTPSResource r) {
     return "dnsmessage.HTTPSResource{SVCBResource: "u8 + r.SVCBResource.GoString() + "}"u8;
 }
 
 // GetParam returns a parameter value by key.
-public static (slice<byte> value, bool ok) GetParam(this ref ΔSVCBResource r, SVCParamKey key) {
+internal static (slice<byte> value, bool ok) GetParam⁔(/*this*/ ref SVCBResource r, SVCParamKey key) {
     foreach (var i in range(len(r.Params))) {
         if (r.Params[i].Key == key) {
             return (r.Params[i].Value, true);
@@ -62,7 +62,7 @@ public static (slice<byte> value, bool ok) GetParam(this ref ΔSVCBResource r, S
 
 // SetParam sets a parameter value by key.
 // The Params list is kept sorted by key.
-public static void SetParam(this ref ΔSVCBResource r, SVCParamKey key, slice<byte> value) {
+internal static void SetParam⁔(/*this*/ ref SVCBResource r, SVCParamKey key, slice<byte> value) {
     nint i = 0;
     while (i < len(r.Params)) {
         if (r.Params[i].Key >= key) {
@@ -81,7 +81,7 @@ public static void SetParam(this ref ΔSVCBResource r, SVCParamKey key, slice<by
 
 // DeleteParam deletes a parameter by key.
 // It returns true if the parameter was present.
-public static bool DeleteParam(this ref ΔSVCBResource r, SVCParamKey key) {
+internal static bool DeleteParam⁔(/*this*/ ref SVCBResource r, SVCParamKey key) {
     foreach (var i in range(len(r.Params))) {
         if (r.Params[i].Key == key) {
             r.Params = slices.Delete<slice<SVCParam>, SVCParam>(r.Params, i, i + 1);
@@ -101,7 +101,7 @@ partial struct SVCParam {
 }
 
 // GoString implements fmt.GoStringer.GoString.
-public static @string GoString(this SVCParam p) {
+internal static @string GoString⁔(/*this*/ SVCParam p) {
     return "dnsmessage.SVCParam{"u8 + "Key: "u8 + p.Key.GoString() + ", "u8 + "Value: []byte{"u8 + printByteSlice(p.Value) + "}}"u8;
 }
 
@@ -134,7 +134,7 @@ public static SVCParamKey SVCParamTLSSupportedGroups => 9;
 }; }
 
 // String implements fmt.Stringer.String.
-public static @string String(this SVCParamKey k) {
+internal static @string String⁔(/*this*/ SVCParamKey k) {
     var (n, ok) = svcParamKeyNames[k, ꟷ]; if (ok) {
         return n;
     }
@@ -142,14 +142,14 @@ public static @string String(this SVCParamKey k) {
 }
 
 // GoString implements fmt.GoStringer.GoString.
-public static @string GoString(this SVCParamKey k) {
+internal static @string GoString⁔(/*this*/ SVCParamKey k) {
     var (n, ok) = svcParamKeyNames[k, ꟷ]; if (ok) {
         return "dnsmessage.SVCParam"u8 + n;
     }
     return printUint16((uint16)k);
 }
 
-internal static (slice<byte>, error) pack(this ref ΔSVCBResource r, slice<byte> msg, map<@string, uint16> _Δp2, nint _Δp3) {
+internal static (slice<byte>, error) pack⁔(/*this*/ ref SVCBResource r, slice<byte> msg, map<@string, uint16> _Δp2, nint _Δp3) {
     var oldMsg = msg;
     msg = packUint16(msg, r.Priority);
     // https://datatracker.ietf.org/doc/html/rfc3597#section-4 prohibits name
@@ -175,19 +175,19 @@ internal static (slice<byte>, error) pack(this ref ΔSVCBResource r, slice<byte>
     return (msg, default);
 }
 
-internal static (ΔSVCBResource, error) unpackSVCBResource(slice<byte> msg, nint off, uint16 length) {
+internal static (SVCBResource, error) unpackSVCBResource(slice<byte> msg, nint off, uint16 length) {
     // Wire format reference: https://www.rfc-editor.org/rfc/rfc9460.html#section-2.2.
-    var r = new ΔSVCBResource();
+    var r = new SVCBResource();
     nint paramsOff = off;
     nint bodyEnd = off + (nint)length;
 
     error err = default;
     (r.Priority, paramsOff, err) = unpackUint16(msg, paramsOff); if (err != nil) {
-        return (new ΔSVCBResource(), new nestedErrorжerror(Ꮡ(new nestedError("Priority", err))));
+        return (new SVCBResource(), new nestedErrorжerror(Ꮡ(new nestedError("Priority", err))));
     }
 
     (paramsOff, err) = r.Target.unpack(msg, paramsOff); if (err != nil) {
-        return (new ΔSVCBResource(), new nestedErrorжerror(Ꮡ(new nestedError("Target", err))));
+        return (new SVCBResource(), new nestedErrorжerror(Ꮡ(new nestedError("Target", err))));
     }
 
     // Two-pass parsing to avoid allocations.
@@ -200,25 +200,25 @@ internal static (ΔSVCBResource, error) unpackSVCBResource(slice<byte> msg, nint
         uint16 key = default;
         uint16 size = default;
         (key, off, err) = unpackUint16(msg, off); if (err != nil) {
-            return (new ΔSVCBResource(), new nestedErrorжerror(Ꮡ(new nestedError("Params key", err))));
+            return (new SVCBResource(), new nestedErrorжerror(Ꮡ(new nestedError("Params key", err))));
         }
         if (n > 0 && key <= previousKey) {
             // As per https://www.rfc-editor.org/rfc/rfc9460.html#section-2.2, clients MUST
             // consider the RR malformed if the SvcParamKeys are not in strictly increasing numeric order
-            return (new ΔSVCBResource(), new nestedErrorжerror(Ꮡ(new nestedError("Params", errParamOutOfOrder))));
+            return (new SVCBResource(), new nestedErrorжerror(Ꮡ(new nestedError("Params", errParamOutOfOrder))));
         }
         (size, off, err) = unpackUint16(msg, off); if (err != nil) {
-            return (new ΔSVCBResource(), new nestedErrorжerror(Ꮡ(new nestedError("Params value length", err))));
+            return (new SVCBResource(), new nestedErrorжerror(Ꮡ(new nestedError("Params value length", err))));
         }
         if (off + (nint)size > bodyEnd) {
-            return (new ΔSVCBResource(), errResourceLen);
+            return (new SVCBResource(), errResourceLen);
         }
         totalValueLen += size;
         off += (nint)size;
         n++;
     }
     if (off != bodyEnd) {
-        return (new ΔSVCBResource(), errResourceLen);
+        return (new SVCBResource(), errResourceLen);
     }
 
     // Second, fill in the params.
@@ -232,17 +232,17 @@ internal static (ΔSVCBResource, error) unpackSVCBResource(slice<byte> msg, nint
         uint16 key = default;
         uint16 size = default;
         (key, off, err) = unpackUint16(msg, off); if (err != nil) {
-            return (new ΔSVCBResource(), new nestedErrorжerror(Ꮡ(new nestedError("param key", err))));
+            return (new SVCBResource(), new nestedErrorжerror(Ꮡ(new nestedError("param key", err))));
         }
         p.Key = (SVCParamKey)key;
         (size, off, err) = unpackUint16(msg, off); if (err != nil) {
-            return (new ΔSVCBResource(), new nestedErrorжerror(Ꮡ(new nestedError("param length", err))));
+            return (new SVCBResource(), new nestedErrorжerror(Ꮡ(new nestedError("param length", err))));
         }
         if (len(msg.slice(off)) < (nint)size) {
-            return (new ΔSVCBResource(), new nestedErrorжerror(Ꮡ(new nestedError("param value", errCalcLen))));
+            return (new SVCBResource(), new nestedErrorжerror(Ꮡ(new nestedError("param value", errCalcLen))));
         }
         if (copy(valuesBuf, msg.slice(off).slice(0, (nint)size)) != (nint)size) {
-            return (new ΔSVCBResource(), new nestedErrorжerror(Ꮡ(new nestedError("param value", errCalcLen))));
+            return (new SVCBResource(), new nestedErrorжerror(Ꮡ(new nestedError("param value", errCalcLen))));
         }
         p.Value.Value = valuesBuf.slice(0, size, size);
         valuesBuf = valuesBuf.slice(size);
@@ -253,13 +253,13 @@ internal static (ΔSVCBResource, error) unpackSVCBResource(slice<byte> msg, nint
 }
 
 // genericSVCBResource parses a single Resource Record compatible with SVCB.
-internal static (ΔSVCBResource, error) genericSVCBResource(this ref Parser p, Type svcbType) {
+internal static (SVCBResource, error) genericSVCBResource⁔(/*this*/ ref Parser p, Type svcbType) {
     if (!p.resHeaderValid || p.resHeaderType != svcbType) {
-        return (new ΔSVCBResource(), ErrNotStarted);
+        return (new SVCBResource(), ErrNotStarted);
     }
     var (r, err) = unpackSVCBResource(p.msg, p.off, p.resHeaderLength);
     if (err != nil) {
-        return (new ΔSVCBResource(), err);
+        return (new SVCBResource(), err);
     }
     p.off += (nint)p.resHeaderLength;
     p.resHeaderValid = false;
@@ -271,7 +271,7 @@ internal static (ΔSVCBResource, error) genericSVCBResource(this ref Parser p, T
 //
 // One of the XXXHeader methods must have been called before calling this
 // method.
-public static (ΔSVCBResource, error) SVCBResource(this ref Parser p) {
+internal static (SVCBResource, error) SVCBResource⁔(/*this*/ ref Parser p) {
     return p.genericSVCBResource(TypeSVCB);
 }
 
@@ -279,16 +279,16 @@ public static (ΔSVCBResource, error) SVCBResource(this ref Parser p) {
 //
 // One of the XXXHeader methods must have been called before calling this
 // method.
-public static (ΔHTTPSResource, error) HTTPSResource(this ref Parser p) {
+internal static (HTTPSResource, error) HTTPSResource⁔(/*this*/ ref Parser p) {
     var (svcb, err) = p.genericSVCBResource(TypeHTTPS);
     if (err != nil) {
-        return (new ΔHTTPSResource(), err);
+        return (new HTTPSResource(), err);
     }
-    return (new ΔHTTPSResource(svcb.ΔClone()), default);
+    return (new HTTPSResource(svcb.ΔClone()), default);
 }
 
 // genericSVCBResource is the generic implementation for adding SVCB-like resources.
-internal static error genericSVCBResource(this ж<Builder> Ꮡb, ResourceHeader h, ΔSVCBResource r) {
+internal static error genericSVCBResource⁔(/*this*/ ж<Builder> Ꮡb, ResourceHeader h, SVCBResource r) {
     h = h.ΔClone();
     r = r.ΔClone();
     ref var b = ref Ꮡb.DerefOrNull();
@@ -315,7 +315,7 @@ internal static error genericSVCBResource(this ж<Builder> Ꮡb, ResourceHeader 
 }
 
 // SVCBResource adds a single SVCBResource.
-public static error SVCBResource(this ж<Builder> Ꮡb, ResourceHeader h, ΔSVCBResource r) {
+internal static error SVCBResource⁔(/*this*/ ж<Builder> Ꮡb, ResourceHeader h, SVCBResource r) {
     h = h.ΔClone();
     r = r.ΔClone();
 
@@ -324,8 +324,9 @@ public static error SVCBResource(this ж<Builder> Ꮡb, ResourceHeader h, ΔSVCB
 }
 
 // HTTPSResource adds a single HTTPSResource.
-public static error HTTPSResource(this ж<Builder> Ꮡb, ResourceHeader h, ΔHTTPSResource r) {
+internal static error HTTPSResource⁔(/*this*/ ж<Builder> Ꮡb, ResourceHeader h, HTTPSResource r) {
     h = h.ΔClone();
+    r = r.ΔClone();
 
     h.Type = r.realType();
     return Ꮡb.genericSVCBResource(h, r.SVCBResource);

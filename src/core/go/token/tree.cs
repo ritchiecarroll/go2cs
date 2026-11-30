@@ -39,19 +39,19 @@ partial struct node {
     internal ж<node> parent;
     internal ж<node> left;
     internal ж<node> right;
-    internal ж<ΔFile> @file;
-    internal Δkey key;      // = file.key(), but improves locality (25% faster)
+    internal ж<File> @file;
+    internal key key;       // = file.key(), but improves locality (25% faster)
     internal int32 balance; // at most ±2
     internal int32 height;
 }
 
 // A key represents the Pos range of a File.
-partial struct Δkey {
+partial struct key {
     internal nint start, end;
 }
 
-internal static Δkey key(this ref ΔFile f) {
-    return new Δkey(f.@base, f.@base + f.size);
+internal static key key⁔(/*this*/ ref File f) {
+    return new key(f.@base, f.@base + f.size);
 }
 
 // compareKey reports whether x is before y (-1),
@@ -63,7 +63,7 @@ internal static Δkey key(this ref ΔFile f) {
 // This allows us to use strict < comparisons.
 // Use key{p, p} to search for a zero-width position
 // even at the start or end of a file.
-internal static nint compareKey(Δkey x, Δkey y) {
+internal static nint compareKey(key x, key y) {
     switch (ᐧ) {
     case {} when x.end < y.start: {
         return -1;
@@ -76,7 +76,7 @@ internal static nint compareKey(Δkey x, Δkey y) {
 
 // check asserts that each node's height, subtree, and parent link is
 // correct.
-internal static void check(this ж<node> Ꮡn, ж<node> Ꮡparent) {
+internal static void check⁔(/*this*/ ж<node> Ꮡn, ж<node> Ꮡparent) {
     ref var n = ref Ꮡn.DerefOrNull();
     ref var parent = ref Ꮡparent.DerefOrNull();
 
@@ -94,7 +94,7 @@ internal static void check(this ж<node> Ꮡn, ж<node> Ꮡparent) {
     }
 }
 
-internal static void checkBalance(this ref node n) {
+internal static void checkBalance⁔(/*this*/ ref node n) {
     var (lheight, rheight) = (n.left.safeHeight(), n.right.safeHeight());
     var balance = rheight - lheight;
     if (balance != n.balance) {
@@ -113,7 +113,7 @@ internal static void checkBalance(this ref node n) {
 // identified by k, along with its parent, if any. If the key is not
 // present, it returns a pointer to the node where the key should be
 // inserted by a subsequent call to [tree.set].
-internal static (ж<ж<node>> pos, ж<node> parent) locate(this ж<tree> Ꮡt, Δkey k) {
+internal static (ж<ж<node>> pos, ж<node> parent) locate⁔(/*this*/ ж<tree> Ꮡt, key k) {
     ж<ж<node>> pos = default;
     ж<node> parent = default;
     ref var t = ref Ꮡt.DerefOrNull();
@@ -137,8 +137,8 @@ internal static (ж<ж<node>> pos, ж<node> parent) locate(this ж<tree> Ꮡt, �
 // If t is modified during the iteration,
 // some files may not be visited.
 // No file will be visited multiple times.
-internal static iter.Seq<ж<ΔFile>> all(this ж<tree> Ꮡt) {
-    return (Func<ж<ΔFile>, bool> yield) => {
+internal static iter.Seq<ж<File>> all⁔(/*this*/ ж<tree> Ꮡt) {
+    return [GoFunc("(*tree).all.func1")] (Func<ж<File>, bool> yield) => {
         if (Ꮡt == nil) {
             return;
         }
@@ -163,7 +163,7 @@ internal static iter.Seq<ж<ΔFile>> all(this ж<tree> Ꮡt) {
 
 // nextAfter returns the node in the key sequence following
 // (pos, parent), a result pair from [tree.locate].
-internal static ж<node> nextAfter(this ref tree t, ж<ж<node>> Ꮡpos, ж<node> parent) {
+internal static ж<node> nextAfter⁔(/*this*/ ref tree t, ж<ж<node>> Ꮡpos, ж<node> parent) {
     ref var pos = ref Ꮡpos.DerefOrNull();
 
     switch (ᐧ) {
@@ -181,7 +181,7 @@ internal static ж<node> nextAfter(this ref tree t, ж<ж<node>> Ꮡpos, ж<node
     }}
 }
 
-internal static ж<node> next(this ж<node> Ꮡx) {
+internal static ж<node> next⁔(/*this*/ ж<node> Ꮡx) {
     ref var x = ref Ꮡx.DerefOrNull();
 
     if (x.right == nil) {
@@ -197,7 +197,7 @@ internal static ж<node> next(this ж<node> Ꮡx) {
     return Ꮡx;
 }
 
-internal static void setRoot(this ref tree t, ж<node> Ꮡx) {
+internal static void setRoot⁔(/*this*/ ref tree t, ж<node> Ꮡx) {
     ref var x = ref Ꮡx.DerefOrNull();
 
     t.root = Ꮡx;
@@ -206,7 +206,7 @@ internal static void setRoot(this ref tree t, ж<node> Ꮡx) {
     }
 }
 
-internal static void setLeft(this ж<node> Ꮡx, ж<node> Ꮡy) {
+internal static void setLeft⁔(/*this*/ ж<node> Ꮡx, ж<node> Ꮡy) {
     ref var x = ref Ꮡx.DerefOrNull();
     ref var y = ref Ꮡy.DerefOrNull();
 
@@ -216,7 +216,7 @@ internal static void setLeft(this ж<node> Ꮡx, ж<node> Ꮡy) {
     }
 }
 
-internal static void setRight(this ж<node> Ꮡx, ж<node> Ꮡy) {
+internal static void setRight⁔(/*this*/ ж<node> Ꮡx, ж<node> Ꮡy) {
     ref var x = ref Ꮡx.DerefOrNull();
     ref var y = ref Ꮡy.DerefOrNull();
 
@@ -226,7 +226,7 @@ internal static void setRight(this ж<node> Ꮡx, ж<node> Ꮡy) {
     }
 }
 
-internal static int32 safeHeight(this ж<node> Ꮡn) {
+internal static int32 safeHeight⁔(/*this*/ ж<node> Ꮡn) {
     ref var n = ref Ꮡn.DerefOrNull();
 
     if (Ꮡn == nil) {
@@ -235,13 +235,13 @@ internal static int32 safeHeight(this ж<node> Ꮡn) {
     return n.height;
 }
 
-internal static void update(this ref node n) {
+internal static void update⁔(/*this*/ ref node n) {
     var (lheight, rheight) = (n.left.safeHeight(), n.right.safeHeight());
     n.height = max(lheight, rheight) + 1;
     n.balance = rheight - lheight;
 }
 
-internal static void replaceChild(this ref tree t, ж<node> Ꮡparent, ж<node> old, ж<node> @new) {
+internal static void replaceChild⁔(/*this*/ ref tree t, ж<node> Ꮡparent, ж<node> old, ж<node> @new) {
     ref var parent = ref Ꮡparent.DerefOrNull();
 
     switch (ᐧ) {
@@ -272,7 +272,7 @@ internal static void replaceChild(this ref tree t, ж<node> Ꮡparent, ж<node> 
 // x is a node that has just been mutated, and so the height and
 // balance of x and its ancestors may be stale, but the children of x
 // must be in a valid state.
-internal static void rebalanceUp(this ref tree t, ж<node> Ꮡx) {
+internal static void rebalanceUp⁔(/*this*/ ref tree t, ж<node> Ꮡx) {
     ref var x = ref Ꮡx.DerefOrNull();
 
     while (Ꮡx != nil) {
@@ -305,7 +305,7 @@ internal static void rebalanceUp(this ref tree t, ж<node> Ꮡx) {
 
 // rotateRight rotates the subtree rooted at node y.
 // turning (y (x a b) c) into (x a (y b c)).
-internal static ж<node> rotateRight(this ref tree t, ж<node> Ꮡy) {
+internal static ж<node> rotateRight⁔(/*this*/ ref tree t, ж<node> Ꮡy) {
     ref var y = ref Ꮡy.DerefOrNull();
 
     // p -> (y (x a b) c)
@@ -327,7 +327,7 @@ internal static ж<node> rotateRight(this ref tree t, ж<node> Ꮡy) {
 
 // rotateLeft rotates the subtree rooted at node x.
 // turning (x a (y b c)) into (y (x a b) c).
-internal static ж<node> rotateLeft(this ref tree t, ж<node> Ꮡx) {
+internal static ж<node> rotateLeft⁔(/*this*/ ref tree t, ж<node> Ꮡx) {
     ref var x = ref Ꮡx.DerefOrNull();
 
     // p -> (x a (y b c))
@@ -349,7 +349,7 @@ internal static ж<node> rotateLeft(this ref tree t, ж<node> Ꮡx) {
 
 // add inserts file into the tree, if not present.
 // It panics if file overlaps with another.
-internal static void add(this ж<tree> Ꮡt, ж<ΔFile> Ꮡfile) {
+internal static void add⁔(/*this*/ ж<tree> Ꮡt, ж<File> Ꮡfile) {
     ref var t = ref Ꮡt.DerefOrNull();
     ref var @file = ref Ꮡfile.DerefOrNull();
 
@@ -367,7 +367,7 @@ internal static void add(this ж<tree> Ꮡt, ж<ΔFile> Ꮡfile) {
 
 // set updates the existing node at (pos, parent) if present, or
 // inserts a new node if not, so that it refers to file.
-internal static void set(this ref tree t, ж<ΔFile> Ꮡfile, ж<ж<node>> Ꮡpos, ж<node> parent) {
+internal static void set⁔(/*this*/ ref tree t, ж<File> Ꮡfile, ж<ж<node>> Ꮡpos, ж<node> parent) {
     ref var @file = ref Ꮡfile.DerefOrNull();
     ref var pos = ref Ꮡpos.DerefOrNull();
 
@@ -387,7 +387,7 @@ internal static void set(this ref tree t, ж<ΔFile> Ꮡfile, ж<ж<node>> Ꮡpo
 }
 
 // delete deletes the node at pos.
-internal static void delete(this ref tree t, ж<ж<node>> Ꮡpos) {
+internal static void delete⁔(/*this*/ ref tree t, ж<ж<node>> Ꮡpos) {
     ref var pos = ref Ꮡpos.DerefOrNull();
 
     t.root.check(nil);
@@ -431,7 +431,7 @@ internal static void delete(this ref tree t, ж<ж<node>> Ꮡpos) {
 
 // deleteSwap deletes a node that has two children by replacing
 // it by its in-order successor, then triggers a rebalance.
-internal static void deleteSwap(this ref tree t, ж<ж<node>> Ꮡpos) {
+internal static void deleteSwap⁔(/*this*/ ref tree t, ж<ж<node>> Ꮡpos) {
     ref var pos = ref Ꮡpos.DerefOrNull();
 
     var x = pos;
@@ -454,7 +454,7 @@ internal static void deleteSwap(this ref tree t, ж<ж<node>> Ꮡpos) {
 // deleteMin updates the subtree rooted at *zpos to delete its minimum
 // (leftmost) element, which may be *zpos itself. It returns the
 // deleted node.
-internal static ж<node> /*z*/ deleteMin(this ref tree t, ж<ж<node>> Ꮡzpos) {
+internal static ж<node> /*z*/ deleteMin⁔(/*this*/ ref tree t, ж<ж<node>> Ꮡzpos) {
     ж<node> z = default;
     ref var zpos = ref Ꮡzpos.DerefOrNull();
 

@@ -121,13 +121,13 @@ internal static UntypedInt pollFDSeq => 16; // 20 bit field, low 20 bits of fdse
 internal static UntypedInt pollFDSeqBits => 20;                                 // number of bits in pollFDSeq
 internal static UntypedInt pollFDSeqMask => /* 1<<pollFDSeqBits - 1 */ 1048575; // mask for pollFDSeq
 
-internal static bool closing(this pollInfo i) { return (pollInfo)(i & (uint32)pollClosing) != 0; }
-internal static bool eventErr(this pollInfo i) { return (pollInfo)(i & (uint32)pollEventErr) != 0; }
-internal static bool expiredReadDeadline(this pollInfo i) { return (pollInfo)(i & (uint32)pollExpiredReadDeadline) != 0; }
-internal static bool expiredWriteDeadline(this pollInfo i) { return (pollInfo)(i & (uint32)pollExpiredWriteDeadline) != 0; }
+internal static bool closing⁔(/*this*/ pollInfo i) { return (pollInfo)(i & (uint32)pollClosing) != 0; }
+internal static bool eventErr⁔(/*this*/ pollInfo i) { return (pollInfo)(i & (uint32)pollEventErr) != 0; }
+internal static bool expiredReadDeadline⁔(/*this*/ pollInfo i) { return (pollInfo)(i & (uint32)pollExpiredReadDeadline) != 0; }
+internal static bool expiredWriteDeadline⁔(/*this*/ pollInfo i) { return (pollInfo)(i & (uint32)pollExpiredWriteDeadline) != 0; }
 
 // info returns the pollInfo corresponding to pd.
-internal static pollInfo info(this ж<pollDesc> Ꮡpd) {
+internal static pollInfo info⁔(/*this*/ ж<pollDesc> Ꮡpd) {
     return (pollInfo)Ꮡpd.ᏑatomicInfo.Load();
 }
 
@@ -138,7 +138,7 @@ internal static pollInfo info(this ж<pollDesc> Ꮡpd) {
 // that might affect the info bits.
 // In practice this means after changing closing
 // or changing rd or wd from < 0 to >= 0.
-internal static void publishInfo(this ж<pollDesc> Ꮡpd) {
+internal static void publishInfo⁔(/*this*/ ж<pollDesc> Ꮡpd) {
     ref var pd = ref Ꮡpd.DerefOrNull();
 
     uint32 info = default;
@@ -163,7 +163,7 @@ internal static void publishInfo(this ж<pollDesc> Ꮡpd) {
 // setEventErr sets the result of pd.info().eventErr() to b.
 // We only change the error bit if seq == 0 or if seq matches pollFDSeq
 // (issue #59545).
-internal static void setEventErr(this ж<pollDesc> Ꮡpd, bool b, uintptr seq) {
+internal static void setEventErr⁔(/*this*/ ж<pollDesc> Ꮡpd, bool b, uintptr seq) {
     var mSeq = (uint32)((uintptr)(seq & (uintptr)pollFDSeqMask));
     var x = Ꮡpd.ᏑatomicInfo.Load();
     var xSeq = (x >> (int)(pollFDSeq)) & (uint32)pollFDSeqMask;
@@ -291,7 +291,7 @@ internal static void poll_runtime_pollClose(ж<pollDesc> Ꮡpd) {
     Ꮡpollcache.free(Ꮡpd);
 }
 
-internal static void free(this ж<pollCache> Ꮡc, ж<pollDesc> Ꮡpd) {
+internal static void free⁔(/*this*/ ж<pollCache> Ꮡc, ж<pollDesc> Ꮡpd) {
     ref var c = ref Ꮡc.DerefOrNull();
     ref var pd = ref Ꮡpd.DerefOrNull();
 
@@ -404,13 +404,15 @@ internal static void poll_runtime_pollSetDeadline(ж<pollDesc> Ꮡpd, int64 d, n
             // Copy current seq into the timer arg.
             // Timer func will check the seq against current descriptor seq,
             // if they differ the descriptor was reused or timers were reset.
-            Ꮡpd.Ꮡrt.modify(pd.rd, 0, rtf, Ꮡpd.makeArg(), pd.rseq);
+            var evalᴛ1 = Ꮡpd.makeArg();
+            Ꮡpd.Ꮡrt.modify(pd.rd, 0, rtf, evalᴛ1, pd.rseq);
             pd.rrun = true;
         }
     } else if (pd.rd != rd0 || combo != combo0) {
         pd.rseq++; // invalidate current timers
         if (pd.rd > 0) {
-            Ꮡpd.Ꮡrt.modify(pd.rd, 0, rtf, Ꮡpd.makeArg(), pd.rseq);
+            var evalᴛ2 = Ꮡpd.makeArg();
+            Ꮡpd.Ꮡrt.modify(pd.rd, 0, rtf, evalᴛ2, pd.rseq);
         } else {
             Ꮡpd.Ꮡrt.stop();
             pd.rrun = false;
@@ -418,13 +420,15 @@ internal static void poll_runtime_pollSetDeadline(ж<pollDesc> Ꮡpd, int64 d, n
     }
     if (!pd.wrun) {
         if (pd.wd > 0 && !combo) {
-            Ꮡpd.Ꮡwt.modify(pd.wd, 0, netpollWriteDeadline, Ꮡpd.makeArg(), pd.wseq);
+            var evalᴛ3 = Ꮡpd.makeArg();
+            Ꮡpd.Ꮡwt.modify(pd.wd, 0, netpollWriteDeadline, evalᴛ3, pd.wseq);
             pd.wrun = true;
         }
     } else if (pd.wd != wd0 || combo != combo0) {
         pd.wseq++; // invalidate current timers
         if (pd.wd > 0 && !combo) {
-            Ꮡpd.Ꮡwt.modify(pd.wd, 0, netpollWriteDeadline, Ꮡpd.makeArg(), pd.wseq);
+            var evalᴛ4 = Ꮡpd.makeArg();
+            Ꮡpd.Ꮡwt.modify(pd.wd, 0, netpollWriteDeadline, evalᴛ4, pd.wseq);
         } else {
             Ꮡpd.Ꮡwt.stop();
             pd.wrun = false;
@@ -540,7 +544,7 @@ internal static nint netpollcheckerr(ж<pollDesc> pd, int32 mode) {
 }
 
 internal static bool netpollblockcommit(ж<g> gp, @unsafe.Pointer gpp) {
-    var r = atomic.Casuintptr((ж<uintptr>)(uintptr)(gpp), pdWait, (uintptr)gp);
+    var r = atomic.Casuintptr(@unsafe.Pointer.To<uintptr>(gpp), pdWait, (uintptr)gp);
     if (r) {
         // Bump the count of goroutines waiting for the poller.
         // The scheduler uses this to decide whether to block
@@ -633,7 +637,7 @@ internal static ж<g> netpollunblock(ж<pollDesc> pd, int32 mode, bool ioready, 
             } else if (old != pdNil) {
                 delta -= 1;
             }
-            return (ж<g>)(uintptr)((@unsafe.Pointer)old);
+            return @unsafe.Pointer.To<g>((@unsafe.Pointer)old);
         }
     }
 }
@@ -717,7 +721,7 @@ internal partial struct alloc_pollDescPadded /*dyn*/ {
     internal array<byte> pad = new(216);
 }
 
-internal static ж<pollDesc> alloc(this ж<pollCache> Ꮡc) {
+internal static ж<pollDesc> alloc⁔(/*this*/ ж<pollCache> Ꮡc) {
     ref var c = ref Ꮡc.DerefOrNull();
 
     @lock(Ꮡc.Ꮡlock);
@@ -729,9 +733,9 @@ internal static ж<pollDesc> alloc(this ж<pollCache> Ꮡc) {
         }
         // Must be in non-GC memory because can be referenced
         // only from epoll/kqueue internals.
-        @unsafe.Pointer mem = (uintptr)persistentalloc(n * pdSize, tagAlign, Ꮡmemstats.Ꮡother_sys);
+        @unsafe.Pointer mem = persistentalloc(n * pdSize, tagAlign, Ꮡmemstats.Ꮡother_sys);
         for (var i = (uintptr)0; i < n; i++) {
-            var pdΔ1 = (ж<pollDesc>)(uintptr)(add(mem, i * pdSize));
+            var pdΔ1 = @unsafe.Pointer.To<pollDesc>(add(mem, i * pdSize));
             lockInit(ref (pdΔ1.Ꮡlock).DerefOrNull(), lockRankPollDesc);
             pdΔ1.Ꮡrt.init(default, default);
             pdΔ1.Ꮡwt.init(default, default);
@@ -750,7 +754,7 @@ internal static ж<pollDesc> alloc(this ж<pollCache> Ꮡc) {
 // a conversion requires an allocation because pointers to
 // types which embed internal/runtime/sys.NotInHeap (which pollDesc is)
 // must be stored in interfaces indirectly. See issue 42076.
-internal static any /*i*/ makeArg(this ж<pollDesc> Ꮡpd) {
+internal static any /*i*/ makeArg⁔(/*this*/ ж<pollDesc> Ꮡpd) {
     ref var i = ref heap<any>(out var Ꮡi);
 
     var x = Ꮡi.Reinterpret<any, eface>();

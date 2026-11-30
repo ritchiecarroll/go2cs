@@ -218,6 +218,10 @@ func (v *Visitor) visitReturnStmt(returnStmt *ast.ReturnStmt) {
 
 	defer func() { v.hoistedDecls = savedHoist }()
 
+	// Go reads the results after the calls among them (operandOrder.go).
+	endOperandOrder := v.beginOperandOrder(nil, false, returnStmt.Results...)
+	defer endOperandOrder()
+
 	// In namedReturnDeferMode a `return e1, e2` assigns the named result params and then returns
 	// (via the void func() wrapper); the wrapper's caller side emits the actual `return <named>`
 	// after the defers run. So here we emit `(named1, named2) = (e1, e2); return;` for an explicit
@@ -271,15 +275,52 @@ func (v *Visitor) visitReturnStmt(returnStmt *ast.ReturnStmt) {
 		signature = v.currentFuncSignature
 	}
 
+	// A named result that owns array storage (valueAssignMethod) takes the in-place copy, as an `=`
+	// to it does: in Go the result IS its storage, so a slice, an element pointer or a window taken
+	// from it before the return still names it when a deferred call writes through it after the
+	// return stored its value. The swap `a = v` left every one of those on the old storage, and the
+	// deferred write missed the result. A single result takes `a.Assign(v)`; in a tuple the operand
+	// becomes a temporary in the deconstruction and its Assign follows the statement, left to right
+	// (the tuple path of visitAssignStmt).
+	singleInPlace := false
+	var inPlaceAssigns []string
+
 	if namedDeferAssign {
 		// A box-ref named result's assignment target reads through its box inside a function
 		// literal's conversion (see namedReturnAssignTargets).
 		assignTargets := v.namedReturnAssignTargets(signature)
+		inPlaceMethods := make([]string, len(assignTargets))
+
+		// The tuple form names its temps from namedReturnNames, indexed by target, so the in-place
+		// copy is taken only when the names line up with the targets too.
+		if signature != nil && signature.Results().Len() == len(assignTargets) && len(v.namedReturnNames) == len(assignTargets) {
+			for i := range assignTargets {
+				inPlaceMethods[i] = valueAssignMethod(signature.Results().At(i).Type())
+			}
+		}
 
 		if len(assignTargets) > 1 {
-			result.WriteString("(" + strings.Join(assignTargets, ", ") + ") = ")
+			lhs := make([]string, len(assignTargets))
+
+			for i, target := range assignTargets {
+				if inPlaceMethods[i] == "" {
+					lhs[i] = target
+					continue
+				}
+
+				temp := v.getTempVarName(strings.TrimPrefix(v.namedReturnNames[i], "@"))
+				lhs[i] = "var " + temp
+				inPlaceAssigns = append(inPlaceAssigns, fmt.Sprintf("%s.%s(%s);", target, inPlaceMethods[i], temp))
+			}
+
+			result.WriteString("(" + strings.Join(lhs, ", ") + ") = ")
 		} else if len(assignTargets) == 1 {
-			result.WriteString(assignTargets[0] + " = ")
+			if inPlaceMethods[0] != "" {
+				singleInPlace = true
+				result.WriteString(assignTargets[0] + "." + inPlaceMethods[0] + "(")
+			} else {
+				result.WriteString(assignTargets[0] + " = ")
+			}
 		}
 	} else if namedDefer && v.inGoFrame {
 		// The named-result frame form's exit (§4.4): the results live outside the try and are
@@ -414,6 +455,8 @@ func (v *Visitor) visitReturnStmt(returnStmt *ast.ReturnStmt) {
 						} else {
 							result.WriteString(v.convertToInterfaceType(declared, actual, tempNames[i]))
 						}
+					} else if targetName, sourceName, ok := v.funcConversion(nil, declared, nil, actual); ok {
+						result.WriteString(fmt.Sprintf("builtin.NilSafeDelegateConversion<%s, %s>(%s)", targetName, sourceName, tempNames[i]))
 					} else {
 						result.WriteString(tempNames[i])
 					}
@@ -539,7 +582,9 @@ func (v *Visitor) visitReturnStmt(returnStmt *ast.ReturnStmt) {
 				// struct copy aliases the shared backing either way (see
 				// exprReadsValueNeedingClone). Applied before any interface conversion below,
 				// so a boxed array result (`func f() any { return arr }`) boxes the clone.
-				if v.exprReadsValueNeedingClone(expr) {
+				//
+				// The single in-place result takes none: `a.Assign(v)` copies the elements into a's own storage.
+				if !singleInPlace && v.exprReadsValueNeedingClone(expr) {
 					resultExpr = appendValueClone(resultExpr, v.getExprType(expr))
 				}
 
@@ -557,6 +602,10 @@ func (v *Visitor) visitReturnStmt(returnStmt *ast.ReturnStmt) {
 					if materialized := v.coreTypeParamValue(resultParams.At(i).Type(), v.getExprType(expr), resultExpr); materialized != "" {
 						resultExpr = materialized
 					}
+
+					// A func value returned as a different func type: a defined func type and its unnamed
+					// signature convert implicitly in Go (see funcValueForSlot).
+					resultExpr = v.funcValueForSlot(resultParams.At(i).Type(), expr, resultExpr)
 				}
 
 				// Box an untyped CONSTANT returned as an EMPTY interface at Go's default type (the
@@ -714,7 +763,15 @@ func (v *Visitor) visitReturnStmt(returnStmt *ast.ReturnStmt) {
 		}
 	}
 
+	if singleInPlace {
+		result.WriteRune(')')
+	}
+
 	result.WriteRune(';')
+
+	for _, assign := range inPlaceAssigns {
+		result.WriteString(" " + assign)
+	}
 
 	// In namedReturnDeferMode a non-terminal explicit return assigned the named result params
 	// above; follow it with a bare `return;` to exit the void func() wrapper. A terminal return
@@ -781,8 +838,9 @@ func (v *Visitor) crossBaseConstCastFor(targetType types.Type, expr ast.Expr) st
 
 // forwardedReturnNeedsConversion reports whether `result`, the ONE expression of a return statement, is a
 // multi-value call forwarded as the whole result list whose elements must be converted to the declared
-// results: a declared interface result the call returns as a concrete, non-interface type. Such a return
-// is deconstructed into temps and each element converted (see visitReturnStmt), and a function literal
+// results: a declared interface result the call returns as a concrete, non-interface type, or a func
+// result the call returns as a func type that renders as a different delegate. Such a return is
+// deconstructed into temps and each element converted (see visitReturnStmt), and a function literal
 // with such an arm cannot take its delegate type from its body (see convFuncLit). The call's tuple is
 // returned with the answer.
 func (v *Visitor) forwardedReturnNeedsConversion(result ast.Expr, resultParams *types.Tuple) (*types.Tuple, bool) {
@@ -804,6 +862,14 @@ func (v *Visitor) forwardedReturnNeedsConversion(result ast.Expr, resultParams *
 			if _, actualIsIface := actual.Underlying().(*types.Interface); !actualIsIface {
 				return tuple, true
 			}
+		}
+
+		// Two func types that render as different delegates (a defined func type and its unnamed signature, either
+		// way round): C# converts a tuple element-wise only through implicit conversions, and two delegate types
+		// have none, CS0029. x/sync v0.11.0's errgroup returns context.WithCancelCause's (Context, CancelCauseFunc)
+		// as (context.Context, func(error)).
+		if _, _, ok := v.funcConversion(nil, declared, nil, actual); ok {
+			return tuple, true
 		}
 	}
 

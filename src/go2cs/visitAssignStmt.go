@@ -568,7 +568,7 @@ func (v *Visitor) nativeBackedArrayPointerStore(lhs ast.Expr, rhs ast.Expr) (str
 	// write site happens to know it here (l2Size is one line up), but the TYPE knows it everywhere.
 	elemType := convertToCSTypeName(v.getAliasQualifiedTypeName(destArray.Elem(), false))
 
-	return fmt.Sprintf("%s.Value = NativeArrayPointer<%s>((nuint)(%s), %d);",
+	return fmt.Sprintf("%s.Value = builtin.NativeArrayPointer<%s>((nuint)(%s), %d);",
 		v.convExpr(unary, nil), elemType, v.convExpr(rhs, nil), destArray.Len()), true
 }
 
@@ -598,6 +598,9 @@ func mapSetMethod(mapType types.Type) string {
 func (v *Visitor) visitAssignStmt(assignStmt *ast.AssignStmt, format FormattingContext) {
 	result := &strings.Builder{}
 
+	// Where in result the statement's first line ends, when follow-up lines come after it; -1 otherwise.
+	firstLineEnd := -1
+
 	// A store to a readonly zero-size layout field is lowered through its accessor (A17).
 	v.markZeroSizeFieldStores(assignStmt)
 
@@ -620,6 +623,43 @@ func (v *Visitor) visitAssignStmt(assignStmt *ast.AssignStmt, format FormattingC
 
 	lhsLen := len(lhsExprs)
 	rhsLen := len(rhsExprs)
+
+	// Go reads the statement's operands, its left side's included, after its calls (operandOrder.go). A multi-value
+	// right side (a, b = f()) and a comma-ok form keep C#'s order.
+	if lhsLen == rhsLen {
+		var stores []ast.Expr
+
+		if assignStmt.Tok != token.DEFINE {
+			stores = lhsExprs
+		}
+
+		endOperandOrder := v.beginOperandOrder(stores, assignStmt.Tok != token.ASSIGN && assignStmt.Tok != token.DEFINE, rhsExprs...)
+		defer endOperandOrder()
+	}
+
+	// A store through a read-only slice view panics by name, in place of the store (readOnlySliceViewStore). A for
+	// statement's init or post clause is emitted inside the C# `for (…; …; …)` header, where a throw statement cannot
+	// stand, so there the conversion of the file stops by name instead (a dropped file, GO2CS2008), as
+	// rejectForClauseKeepAlive does: left alone, the store would be lost with no word.
+	if assignStmt.Tok != token.DEFINE {
+		for _, lhs := range lhsExprs {
+			if message, refused := v.readOnlySliceViewStore(lhs); refused {
+				if !format.useNewLine {
+					panic(fmt.Sprintf("@visitAssignStmt - %s, in a for clause at %s, where no statement can carry the panic: write the store as a statement in the loop body",
+						strings.TrimSuffix(message, " (see docs/Limitations.md)"), v.fset.Position(lhs.Pos())))
+				}
+
+				v.outputBuilder.WriteString(v.newline)
+
+				if format.useIndent {
+					v.outputBuilder.WriteString(v.indent(v.indentLevel))
+				}
+
+				v.outputBuilder.WriteString(fmt.Sprintf("throw %s(%q);", v.golibCall("panic"), message))
+				return
+			}
+		}
+	}
 
 	// A NESTED map assignment `m[k1][k2] = v` — the outer index `m[k1]` returns a map VALUE
 	// (golib map is a readonly struct), so a C# indexer SETTER on that rvalue is CS1612
@@ -692,6 +732,71 @@ func (v *Visitor) visitAssignStmt(assignStmt *ast.AssignStmt, format FormattingC
 			v.outputBuilder.WriteString(result.String())
 			return
 		}
+	}
+
+	// A whole array stored through `(*A)(p)`, p an unsafe.Pointer, is copied to what the pointer names by the
+	// array store door (arrayPointerElementDoor.go).
+	if lhsLen == 1 && rhsLen == 1 && assignStmt.Tok == token.ASSIGN {
+		store, isStore := v.arrayPointerStoreDoor(lhsExprs[0], rhsExprs[0])
+
+		// A whole array stored through a field view writes its elements (nativeFieldArrayView.go).
+		if !isStore {
+			store, isStore = v.nativeFieldArrayViewStore(lhsExprs[0], rhsExprs[0])
+		}
+
+		if isStore {
+			result.WriteString(store)
+
+			if hoistBuf != nil && hoistBuf.Len() > 0 {
+				v.outputBuilder.WriteString(hoistBuf.String())
+			} else if format.useNewLine {
+				v.outputBuilder.WriteString(v.newline)
+			}
+
+			if format.useIndent {
+				v.outputBuilder.WriteString(v.indent(v.indentLevel))
+			}
+
+			v.outputBuilder.WriteString(result.String())
+			return
+		}
+	}
+
+	// `*p = v` with p a *unsafe.Pointer is the word door's store (W2); with p a **C.T, cgoPointerDoor.go's.
+	if store, isStore := v.pointerWordDoorStore(assignStmt); isStore {
+		result.WriteString(store)
+
+		if hoistBuf != nil && hoistBuf.Len() > 0 {
+			v.outputBuilder.WriteString(hoistBuf.String())
+		} else if format.useNewLine {
+			v.outputBuilder.WriteString(v.newline)
+		}
+
+		if format.useIndent {
+			v.outputBuilder.WriteString(v.indent(v.indentLevel))
+		}
+
+		v.outputBuilder.WriteString(result.String())
+		return
+	}
+
+	// A func stored into a word slot, or a word stored into a func variable, stores the func's word
+	// or the func the word names (funcWordOperations.go, w2 and w1).
+	if store, isStore := v.funcWordStoreEmission(assignStmt); isStore {
+		result.WriteString(store)
+
+		if hoistBuf != nil && hoistBuf.Len() > 0 {
+			v.outputBuilder.WriteString(hoistBuf.String())
+		} else if format.useNewLine {
+			v.outputBuilder.WriteString(v.newline)
+		}
+
+		if format.useIndent {
+			v.outputBuilder.WriteString(v.indent(v.indentLevel))
+		}
+
+		v.outputBuilder.WriteString(result.String())
+		return
 	}
 
 	// A `name := func(…) {…}` whose variable is only ever CALLED emits as a C# LOCAL FUNCTION
@@ -1183,6 +1288,26 @@ func (v *Visitor) visitAssignStmt(assignStmt *ast.AssignStmt, format FormattingC
 	if tupleResult || lhsLen == reassignedCount || parallelHazard || lhsLen == declaredCount && !anyTypeIsString && !anyTypeIsInt && !anyTypeIsUnsafePointer && !anyRhsIsFunctionValue {
 		leftExprs := hashset.HashSet[string]{}
 
+		// The tuple in-place copy (C5, bb687e3e32) appends its Assign calls after this statement and takes its left locations in
+		// the statement's hoist buffer. In statement position the calls follow as statements. A for-loop clause holds no
+		// `;`, so there they follow the way a clause's pointer re-alias does: in the INIT clause as a C# expression list,
+		// `(var aᴛ1, n) = (b.Clone(), 0), a.Assign(aᴛ1)`; in the POST clause, where C# allows no declaration, the
+		// temporary is declared in the hoist buffer, which lowers the post to the end of the body (visitForStmt), and the
+		// calls are handed to visitForStmt with the re-aliases. Without this a clause tuple replaced the array's storage,
+		// and a window cut over the old storage (door C, a field view) lost every later write
+		// (docs/phase4/DESIGN-array-pointer-doors.md 21).
+		//
+		// In the post clause the hoist buffer is that loop's own: visitForStmt sets v.inForPost only while it visits the
+		// post, and for exactly that span installs the post's own buffer as v.hoistedDecls, restoring both after (a for
+		// nested anywhere inside does the same for its own post). A post is one simple statement, so the only assignment
+		// that reaches here with v.inForPost set and outside statement position is the post itself: a statement in a
+		// function literal inside it is in statement position and installs its own buffer (convFuncLit clears the
+		// enclosing one), and a nested for's init clause takes the format.forInit path.
+		tupleStatementPos := format.useNewLine && format.includeSemiColon
+		tupleInForPost := !tupleStatementPos && !format.forInit && v.inForPost
+		tupleInPlaceOK := v.hoistedDecls != nil && (tupleStatementPos || format.forInit || v.inForPost)
+		var tupleInPlaceAssigns []string
+
 		// Go's partial redeclaration `a, b := f()` reuses any already-declared LHS variable and
 		// declares only the new ones. A single blanket `var` prefix would re-declare the reused
 		// variable (CS0136, and its earlier uses become "before declaration" CS0841), so for a
@@ -1372,6 +1497,16 @@ func (v *Visitor) visitAssignStmt(assignStmt *ast.AssignStmt, format FormattingC
 				lhsElemContexts = append(lhsElemContexts, indexContext)
 			}
 
+			// A dereferenced pointer-cast element (`*(*uint64)(unsafe.Pointer(p))`) writes through the
+			// box's `.Value`, as the single-target path above does. The prefix `~` form is a value, not
+			// a variable, and a tuple element of it does not compile (CS0131; modernc.org/libc qsort.go's
+			// parallel swap `*(*uint64)(unsafe.Pointer(p)), *(*uint64)(unsafe.Pointer(q)) = …`).
+			if _, lhsIsStar := lhs.(*ast.StarExpr); lhsIsStar {
+				starExprContext := DefaultStarExprContext()
+				starExprContext.inLhsAssign = true
+				lhsElemContexts = append(lhsElemContexts, starExprContext)
+			}
+
 			lhsExpr := v.convExpr(lhs, lhsElemContexts)
 
 			if len(signedAssignTarget) > 0 {
@@ -1379,6 +1514,75 @@ func (v *Visitor) visitAssignStmt(assignStmt *ast.AssignStmt, format FormattingC
 			}
 
 			leftExprs.Add(lhsExpr)
+
+			// A single in-place copy on `*p` for an unnamed array calls the box's own Assign (valueAssignTarget, C6).
+			if lhsLen == 1 && rhsLen == 1 && assignStmt.Tok == token.ASSIGN && v.valueAssignInPlace(assignStmt, lhs) {
+				lhsExpr = valueAssignTarget(lhs, v.info.TypeOf(lhs), lhsExpr)
+			}
+
+			// A tuple operand that takes the in-place copy (P5's C5) becomes a temporary in the deconstruction, and its
+			// Assign follows the statement, left to right. Go evaluates the left side's index and pointer operands before
+			// any assignment, so a location that is not a plain identifier is taken first, as a `ref` local (or, for a
+			// box's own Assign, the box), ahead of the right side.
+			tupleTemp := ""
+
+			if lhsLen > 1 && tupleInPlaceOK && v.valueAssignInPlace(assignStmt, lhs) {
+				lhsType := v.info.TypeOf(lhs)
+				root := valueAssignTempRoot(lhs)
+				target := valueAssignTarget(lhs, lhsType, lhsExpr)
+
+				if _, isIdent := ast.Unparen(lhs).(*ast.Ident); !isIdent {
+					captured := v.getTempVarName(root)
+
+					// The hoist buffer replaces the statement's own leading newline (see its flush below), so the
+					// first entry opens with one and every entry ends with one: consecutive captures stay adjacent.
+					if v.hoistedDecls.Len() == 0 {
+						v.hoistedDecls.WriteString(v.newline)
+					}
+
+					if target != lhsExpr {
+						v.hoistedDecls.WriteString(fmt.Sprintf("%svar %s = %s;%s", v.indent(v.indentLevel), captured, target, v.newline))
+					} else {
+						v.hoistedDecls.WriteString(fmt.Sprintf("%sref var %s = ref %s;%s", v.indent(v.indentLevel), captured, target, v.newline))
+					}
+
+					target = captured
+				}
+
+				tupleTemp = v.getTempVarName(root)
+				tupleInPlaceAssigns = append(tupleInPlaceAssigns, fmt.Sprintf("%s.%s(%s)", target, valueAssignMethod(lhsType), tupleTemp))
+
+				if tupleInForPost {
+					if v.hoistedDecls.Len() == 0 {
+						v.hoistedDecls.WriteString(v.newline)
+					}
+
+					v.hoistedDecls.WriteString(fmt.Sprintf("%s%s %s;%s", v.indent(v.indentLevel), v.getCSharpTypeName(lhsType), tupleTemp, v.newline))
+				}
+			}
+
+			// A tuple element a call delivers as one func type, assigned to an existing variable of another
+			// (`ctx, cancel = context.WithTimeout(…)` with `var cancel func()`): C# tuple deconstruction converts
+			// no delegate, so the element deconstructs into a temporary and is assigned, converted, after the
+			// statement, as an in-place element is (funcConversion).
+			if tupleTemp == "" && lhsLen > 1 && rhsLen == 1 && tupleInPlaceOK {
+				if tuple, ok := v.info.TypeOf(assignStmt.Rhs[0]).(*types.Tuple); ok && i < tuple.Len() {
+					if lhsType := v.info.TypeOf(lhs); lhsType != nil {
+						if targetName, sourceName, ok := v.funcConversion(lhs, lhsType, nil, tuple.At(i).Type()); ok {
+							tupleTemp = v.getTempVarName(valueAssignTempRoot(lhs))
+							tupleInPlaceAssigns = append(tupleInPlaceAssigns, fmt.Sprintf("%s = builtin.NilSafeDelegateConversion<%s, %s>(%s)", lhsExpr, targetName, sourceName, tupleTemp))
+
+							if tupleInForPost {
+								if v.hoistedDecls.Len() == 0 {
+									v.hoistedDecls.WriteString(v.newline)
+								}
+
+								v.hoistedDecls.WriteString(fmt.Sprintf("%s%s %s;%s", v.indent(v.indentLevel), sourceName, tupleTemp, v.newline))
+							}
+						}
+					}
+				}
+			}
 
 			// Per-element `var` for the newly-declared members of a mixed redeclaration tuple. An
 			// escaping element is already declared by its heap decl above, so it takes no `var`.
@@ -1399,14 +1603,28 @@ func (v *Visitor) visitAssignStmt(assignStmt *ast.AssignStmt, format FormattingC
 				}
 			}
 
-			result.WriteString(lhsExpr)
+			if tupleTemp != "" && tupleInForPost {
+				result.WriteString(tupleTemp)
+			} else if tupleTemp != "" {
+				result.WriteString("var " + tupleTemp)
+			} else {
+				result.WriteString(lhsExpr)
+			}
 		}
 
 		if lhsLen > 1 {
 			result.WriteRune(')')
 		}
 
-		result.WriteString(operator)
+		// A single `=` to an existing location that owns array storage copies into the location's own storage
+		// (valueAssignInPlace).
+		inPlace := lhsLen == 1 && rhsLen == 1 && assignStmt.Tok == token.ASSIGN && v.valueAssignInPlace(assignStmt, lhsExprs[0])
+
+		if inPlace {
+			result.WriteString("." + valueAssignMethod(v.info.TypeOf(lhsExprs[0])) + "(")
+		} else {
+			result.WriteString(operator)
+		}
 
 		// A tuple DECONSTRUCTION (one call RHS, several LHS) whose call components need an
 		// INTERFACE conversion the C# tuple assignment cannot perform implicitly — a pointer
@@ -1568,6 +1786,12 @@ func (v *Visitor) visitAssignStmt(assignStmt *ast.AssignStmt, format FormattingC
 					// `result` directly because there it precedes the LHS.
 					if decls := v.generateCaptureDeclarations(); decls != "" {
 						if hoistBuf != nil {
+							// An operand-order hoist ahead of the statement ends its own line, and the declarations
+							// open with a line break: together they would leave a blank line Go does not have.
+							if strings.HasSuffix(hoistBuf.String(), v.newline) {
+								decls = strings.TrimPrefix(decls, v.newline)
+							}
+
 							hoistBuf.WriteString(decls)
 						} else {
 							result.WriteString(decls)
@@ -1656,8 +1880,11 @@ func (v *Visitor) visitAssignStmt(assignStmt *ast.AssignStmt, format FormattingC
 			}
 
 			// A Go array copied by value out of existing storage takes golib's `.Clone()` so the
-			// target gets independent backing storage (see cloneValueCopy).
-			rhsExpr = v.cloneValueCopy(lhs, rhs, rhsExpr)
+			// target gets independent backing storage (see cloneValueCopy). The in-place copy takes none: the
+			// elements land in the destination's own backing.
+			if !inPlace {
+				rhsExpr = v.cloneValueCopy(lhs, rhs, rhsExpr)
+			}
 
 			// A directional channel LHS taking a bidirectional value narrows the Go type with no
 			// construction to hook (`s = ch`) — the assignment arm of the live-copy narrowing
@@ -1666,6 +1893,10 @@ func (v *Visitor) visitAssignStmt(assignStmt *ast.AssignStmt, format FormattingC
 			if narrowedChan := v.chanDirNarrowedValue(v.info.TypeOf(lhs), v.info.TypeOf(rhs), rhsExpr); narrowedChan != "" {
 				rhsExpr = narrowedChan
 			}
+
+			// A func value reaching a slot of a different func type: a defined func type and its unnamed
+			// signature convert implicitly in Go (see funcValueForSlot).
+			rhsExpr = v.funcValueForTarget(lhs, v.info.TypeOf(lhs), rhs, rhsExpr)
 
 			// A slice- or map-cored type parameter assigned to its core type (see coreTypeParamValue).
 			if materialized := v.coreTypeParamValue(v.info.TypeOf(lhs), v.info.TypeOf(rhs), rhsExpr); materialized != "" {
@@ -1721,6 +1952,13 @@ func (v *Visitor) visitAssignStmt(assignStmt *ast.AssignStmt, format FormattingC
 				result.WriteString(fmt.Sprintf("(%s)(", binaryTypeName))
 			}
 
+			// A native-int constant cast beyond 32 bits goes in unchecked(...) (CS8778).
+			narrowUnchecked := len(narrowCastType) > 0 && nativeIntCastBeyond32Bit(narrowCastType, v.info.Types[rhs].Value)
+
+			if narrowUnchecked {
+				result.WriteString("unchecked(")
+			}
+
 			if len(narrowCastType) > 0 {
 				result.WriteString(fmt.Sprintf("(%s)(", narrowCastType))
 			}
@@ -1732,6 +1970,10 @@ func (v *Visitor) visitAssignStmt(assignStmt *ast.AssignStmt, format FormattingC
 			}
 
 			if len(narrowCastType) > 0 {
+				result.WriteRune(')')
+			}
+
+			if narrowUnchecked {
 				result.WriteRune(')')
 			}
 
@@ -1749,8 +1991,29 @@ func (v *Visitor) visitAssignStmt(assignStmt *ast.AssignStmt, format FormattingC
 			result.WriteRune(')')
 		}
 
+		if inPlace {
+			result.WriteRune(')')
+		}
+
 		if format.includeSemiColon {
 			result.WriteRune(';')
+		}
+
+		if tupleStatementPos && len(tupleInPlaceAssigns) > 0 {
+			firstLineEnd = result.Len()
+		}
+
+		for _, tupleAssign := range tupleInPlaceAssigns {
+			switch {
+			case tupleStatementPos:
+				result.WriteString(v.newline)
+				result.WriteString(v.indent(v.indentLevel))
+				result.WriteString(tupleAssign + ";")
+			case tupleInForPost:
+				v.forPostReAlias = append(v.forPostReAlias, tupleAssign)
+			default:
+				result.WriteString(", " + tupleAssign)
+			}
 		}
 
 		if len(leftExprs) > 0 && operator == " = " {
@@ -1777,7 +2040,9 @@ func (v *Visitor) visitAssignStmt(assignStmt *ast.AssignStmt, format FormattingC
 				// re-aliased (`p = ref Ꮡp.Value`). A write *through* the box (`Ꮡp.Value = …`, emitted
 				// for `*p = …` inside a lambda — see convStarExpr) has member access and must not
 				// trigger this; it is a plain value assignment.
-				if strings.HasPrefix(leftExpr, AddressPrefix) && !strings.Contains(leftExpr, ".") && !insideLambda {
+				// A parameter a func literal repoints has no alias to re-alias: it reads through its box
+				// everywhere (see closureRepointedPointerParams).
+				if strings.HasPrefix(leftExpr, AddressPrefix) && !strings.Contains(leftExpr, ".") && !insideLambda && !v.boxNameReadsThroughBox(leftExpr) {
 					// This is a special case for pointer reassignments which should be extended
 					// to also update local deference variable as well, e.g.: `x = ref Ꮡx.Value`
 					boxBaseName := leftExpr[len(AddressPrefix):]
@@ -1998,13 +2263,21 @@ func (v *Visitor) visitAssignStmt(assignStmt *ast.AssignStmt, format FormattingC
 					lhsContexts = append(lhsContexts, starExprContext)
 				}
 
+				inPlace := v.valueAssignInPlace(assignStmt, lhs)
+
 				if len(signedAssignTarget) > 0 {
 					result.WriteString(signedAssignTarget)
+				} else if inPlace {
+					result.WriteString(valueAssignTarget(lhs, v.info.TypeOf(lhs), v.convExpr(lhs, lhsContexts)))
 				} else {
 					result.WriteString(v.convExpr(lhs, lhsContexts))
 				}
 
-				result.WriteString(operator)
+				if inPlace {
+					result.WriteString("." + valueAssignMethod(v.info.TypeOf(lhs)) + "(")
+				} else {
+					result.WriteString(operator)
+				}
 
 				rhsExpr := v.convExpr(rhs, v.appendNilArrayDimsContext(v.appendEmptyIfaceLitContext(v.appendRhsPtrContext(contexts, rhs), lhs), rhs, lhs))
 
@@ -2021,7 +2294,9 @@ func (v *Visitor) visitAssignStmt(assignStmt *ast.AssignStmt, format FormattingC
 
 				// A Go array copied by value into existing storage (`s.arr = a` / `*p = a`) takes
 				// golib's `.Clone()` for independent backing storage (see cloneValueCopy).
-				rhsExpr = v.cloneValueCopy(lhs, rhs, rhsExpr)
+				if !inPlace {
+					rhsExpr = v.cloneValueCopy(lhs, rhs, rhsExpr)
+				}
 
 				// A C# compound shift-assign requires an `int` shift count; the RHS's own (possibly
 				// unsigned/native-width) type — `s.allocCache >>= (nuint)x` — is rejected (CS0019). A
@@ -2073,6 +2348,10 @@ func (v *Visitor) visitAssignStmt(assignStmt *ast.AssignStmt, format FormattingC
 					result.WriteRune(')')
 				}
 
+				if inPlace {
+					result.WriteRune(')')
+				}
+
 				if format.includeSemiColon || i < lhsLen-1 {
 					result.WriteRune(';')
 				}
@@ -2084,7 +2363,13 @@ func (v *Visitor) visitAssignStmt(assignStmt *ast.AssignStmt, format FormattingC
 						result.WriteString(v.convExpr(lhs, lhsContexts))
 					}
 
-					result.WriteString(operator)
+					inPlace := v.valueAssignInPlace(assignStmt, lhs)
+
+					if inPlace {
+						result.WriteString("." + valueAssignMethod(v.info.TypeOf(lhs)) + "(")
+					} else {
+						result.WriteString(operator)
+					}
 
 					rhsExpr := v.convExpr(rhs, v.appendNilArrayDimsContext(v.appendEmptyIfaceLitContext(v.appendRhsPtrContext(contexts, rhs), lhs), rhs, lhs))
 
@@ -2100,7 +2385,9 @@ func (v *Visitor) visitAssignStmt(assignStmt *ast.AssignStmt, format FormattingC
 
 					// A Go array copied by value over an existing variable takes golib's `.Clone()`
 					// for independent backing storage (see cloneValueCopy).
-					rhsExpr = v.cloneValueCopy(lhs, rhs, rhsExpr)
+					if !inPlace {
+						rhsExpr = v.cloneValueCopy(lhs, rhs, rhsExpr)
+					}
 
 					// A GUARDED shift-assign (`lhs.RshAssign(`) takes the count widened to uint64.
 					if shiftAssignGuarded {
@@ -2115,6 +2402,10 @@ func (v *Visitor) visitAssignStmt(assignStmt *ast.AssignStmt, format FormattingC
 
 					if andNotUncheckedClose {
 						// Close the `unchecked((Type)~` wrapper opened by the narrow `&^=` operator.
+						result.WriteRune(')')
+					}
+
+					if inPlace {
 						result.WriteRune(')')
 					}
 
@@ -2190,13 +2481,6 @@ func (v *Visitor) visitAssignStmt(assignStmt *ast.AssignStmt, format FormattingC
 								if methodGroupDelegateType == "" && sig.Variadic() && sig.Params().Len() > 0 {
 									methodGroupDelegateType = v.iifeDelegateType(sig)
 								}
-							}
-
-							// A func whose package also declares a same-named METHOD is an ambiguous
-							// group with no natural type for `var` (CS8917): name the delegate type
-							// `var` would have inferred (see methodGroupClashDelegateType).
-							if methodGroupDelegateType == "" {
-								methodGroupDelegateType = v.methodGroupClashDelegateType(rhs)
 							}
 						}
 
@@ -2279,6 +2563,10 @@ func (v *Visitor) visitAssignStmt(assignStmt *ast.AssignStmt, format FormattingC
 						rhsExpr = narrowedChan
 					}
 
+					// A func value reaching a slot of a different func type: a defined func type and its unnamed
+					// signature convert implicitly in Go (see funcValueForSlot).
+					rhsExpr = v.funcValueForTarget(lhs, v.info.TypeOf(lhs), rhs, rhsExpr)
+
 					// A slice- or map-cored type parameter assigned to its core type (see coreTypeParamValue).
 					if materialized := v.coreTypeParamValue(v.info.TypeOf(lhs), v.info.TypeOf(rhs), rhsExpr); materialized != "" {
 						rhsExpr = materialized
@@ -2324,6 +2612,10 @@ func (v *Visitor) visitAssignStmt(assignStmt *ast.AssignStmt, format FormattingC
 
 	if format.useIndent {
 		v.outputBuilder.WriteString(v.indent(v.indentLevel))
+	}
+
+	if firstLineEnd >= 0 {
+		v.trailingCommentAnchor = commentAnchor{builder: v.outputBuilder, stmtEnd: assignStmt.End(), offset: v.outputBuilder.Len() + firstLineEnd}
 	}
 
 	v.outputBuilder.WriteString(result.String())
@@ -2399,4 +2691,78 @@ func (v *Visitor) lhsReusedInLaterRhs(lhsExprs, rhsExprs []ast.Expr) bool {
 	}
 
 	return false
+}
+
+// readOnlySliceViewStore reports the refusal for an assignment target that is a whole store through a SLICE read as a
+// string or as a two-word string header, `*(*string)(unsafe.Pointer(&b)) = s` or `*(*str)(unsafe.Pointer(&b)) = h`.
+// golib serves those reads with views that are read-only (SliceAsStringBox, SliceStringHeaderBox; C45), and a view
+// box can refuse a store only on its NEXT access, which the temporary box such a statement writes through never has:
+// the store was lost with no word (Go prints 1 for `len(c)` after `*(*string)(ptr(&c)) = "q"`, the conversion 3).
+// So the statement panics by name instead. Go's store, which moves the slice's data pointer and length
+// and keeps its capacity, is not modeled (docs/Limitations.md).
+//
+// The shape is the managed reinterpret's own (pointerReinterpretManagedSource), with a source whose element is a slice
+// and a target that is a string, or a struct of exactly two fields, a pointer word (unsafe.Pointer or uintptr) and an
+// int or uint length: the header shapes golib's StringHeaderBox serves. A field store through the header,
+// `(*str)(unsafe.Pointer(&b)).l = n`, is refused by the generated setter already and is not this shape.
+func (v *Visitor) readOnlySliceViewStore(lhs ast.Expr) (string, bool) {
+	star, isStar := ast.Unparen(lhs).(*ast.StarExpr)
+
+	if !isStar {
+		return "", false
+	}
+
+	call, isCall := ast.Unparen(star.X).(*ast.CallExpr)
+
+	if !isCall || len(call.Args) != 1 {
+		return "", false
+	}
+
+	src, _, _ := v.pointerReinterpretManagedSource(call, call.Args[0])
+
+	if src == nil {
+		return "", false
+	}
+
+	srcPtr, srcIsPtr := types.Unalias(v.info.TypeOf(src)).(*types.Pointer)
+	targetPtr, targetIsPtr := types.Unalias(v.info.TypeOf(call)).(*types.Pointer)
+
+	if !srcIsPtr || !targetIsPtr {
+		return "", false
+	}
+
+	if _, srcIsSlice := srcPtr.Elem().Underlying().(*types.Slice); !srcIsSlice {
+		return "", false
+	}
+
+	target := targetPtr.Elem()
+
+	if !isStringType(target) && !isTwoWordStringHeader(target) {
+		return "", false
+	}
+
+	qualifier := func(pkg *types.Package) string { return pkg.Name() }
+
+	return fmt.Sprintf("go2cs: store through a read-only view: a %s read over a %s cannot be assigned; Go would replace the slice's data pointer and length (see docs/Limitations.md)",
+		types.TypeString(target, qualifier), types.TypeString(srcPtr.Elem(), qualifier)), true
+}
+
+// isTwoWordStringHeader reports whether t is a struct of exactly two fields, a pointer word (unsafe.Pointer, an alias of
+// it, or uintptr) and an int or uint length: the string header shapes golib's StringHeaderBox serves.
+func isTwoWordStringHeader(t types.Type) bool {
+	st, isStruct := t.Underlying().(*types.Struct)
+
+	if !isStruct || st.NumFields() != 2 {
+		return false
+	}
+
+	word, isBasic := types.Unalias(st.Field(0).Type()).(*types.Basic)
+
+	if !isBasic || (word.Kind() != types.UnsafePointer && word.Kind() != types.Uintptr) {
+		return false
+	}
+
+	length, isBasic := types.Unalias(st.Field(1).Type()).(*types.Basic)
+
+	return isBasic && (length.Kind() == types.Int || length.Kind() == types.Uint)
 }

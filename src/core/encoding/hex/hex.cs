@@ -53,7 +53,7 @@ public static error ErrLength = errors.New("encoding/hex: odd length hex string"
 // InvalidByteError values describe errors resulting from an invalid byte in a hex string.
 partial struct InvalidByteError /*num:byte*/;
 
-public static @string Error(this InvalidByteError e) {
+internal static @string Error⁔(/*this*/ InvalidByteError e) {
     return fmt.Sprintf("encoding/hex: invalid byte: %#U"u8, (rune)e);
 }
 
@@ -159,7 +159,7 @@ public static io.Writer NewEncoder(io.Writer w) {
     return new encoderжWriter(Ꮡ(new encoder(w: w)));
 }
 
-internal static (nint n, error err) Write(this ref encoder e, slice<byte> p) {
+internal static (nint n, error err) Write⁔(/*this*/ ref encoder e, slice<byte> p) {
     nint n = default;
 
     while (len(p) > 0 && e.err == nil) {
@@ -190,7 +190,7 @@ public static io.Reader NewDecoder(io.Reader r) {
     return new decoderжReader(Ꮡ(new decoder(r: r)));
 }
 
-internal static (nint n, error err) Read(this ref decoder d, slice<byte> p) {
+internal static (nint n, error err) Read⁔(/*this*/ ref decoder d, slice<byte> p) {
     error err = default;
 
     // Fill internal buffer with sufficient bytes to decode
@@ -252,7 +252,7 @@ internal static byte toChar(byte b) {
 internal static ref readonly @string encodingHexDumperClosedˢ => ref encodingHexDumperClosedˢᵇ;
 private static readonly @string encodingHexDumperClosedˢᵇ = "encoding/hex: dumper closed"u8;
 
-internal static (nint n, error err) Write(this ref dumper h, slice<byte> data) {
+internal static (nint n, error err) Write⁔(/*this*/ ref dumper h, slice<byte> data) {
     nint n = default;
     error err = default;
 
@@ -298,7 +298,8 @@ internal static (nint n, error err) Write(this ref dumper h, slice<byte> data) {
             return (n, err);
         }
         n++;
-        h.rightChars[h.used] = toChar(data[i]);
+        var evalᴛ1 = toChar(data[i]);
+        h.rightChars[h.used] = evalᴛ1;
         h.used++;
         h.n++;
         if (h.used == 16) {
@@ -314,7 +315,7 @@ internal static (nint n, error err) Write(this ref dumper h, slice<byte> data) {
     return (n, err);
 }
 
-internal static error /*err*/ Close(this ref dumper h) {
+internal static error /*err*/ Close⁔(/*this*/ ref dumper h) {
     error err = default;
 
     // See the comments in Write() for the details of this format.

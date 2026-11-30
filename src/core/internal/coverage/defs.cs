@@ -53,7 +53,7 @@ partial class coverage_package {
 // will be in the meta-data blobs themselves).
 
 // CovMetaMagic holds the magic string for a meta-data file.
-public static readonly ж<array<byte>> ᏑCovMetaMagic = new StaticBox<array<byte>>(new byte[]{(byte)'\x00', (byte)'\x63', (byte)'\x76', (byte)'\x6d'}.array());
+public static readonly ж<array<byte>> ᏑCovMetaMagic = new StaticBox<array<byte>>(array<byte>([(byte)'\x00', (byte)'\x63', (byte)'\x76', (byte)'\x6d']));
 public static ref array<byte> CovMetaMagic => ref ((StaticBox<array<byte>>)ᏑCovMetaMagic).ValueSlot;
 
 // MetaFilePref is a prefix used when emitting meta-data files; these
@@ -219,7 +219,7 @@ private static readonly @string testmainˢᵇ = "testmain"u8;
 private static ref readonly @string invalidˢ => ref invalidˢᵇ;
 private static readonly @string invalidˢᵇ = "<invalid>"u8;
 
-public static @string String(this CounterMode cm) {
+internal static @string String⁔(/*this*/ CounterMode cm) {
     switch (cm) {
     case var ᴛ when ᴛ == CtrModeSet: {
         return setˢ;
@@ -241,25 +241,24 @@ public static @string String(this CounterMode cm) {
 
 public static CounterMode ParseCounterMode(@string mode) {
     CounterMode cm = default;
-    var exprᴛ1 = mode;
     switch (ᐧ) {
-    case {} when exprᴛ1 == "set"u8: {
+    case {} when mode == "set"u8: {
         cm = CtrModeSet;
         break;
     }
-    case {} when exprᴛ1 == "count"u8: {
+    case {} when mode == "count"u8: {
         cm = CtrModeCount;
         break;
     }
-    case {} when exprᴛ1 == "atomic"u8: {
+    case {} when mode == "atomic"u8: {
         cm = CtrModeAtomic;
         break;
     }
-    case {} when exprᴛ1 == "regonly"u8: {
+    case {} when mode == "regonly"u8: {
         cm = CtrModeRegOnly;
         break;
     }
-    case {} when exprᴛ1 == "testmain"u8: {
+    case {} when mode == "testmain"u8: {
         cm = CtrModeTestMain;
         break;
     }
@@ -284,7 +283,7 @@ private static readonly @string perblockˢᵇ = "perblock"u8;
 private static ref readonly @string perfuncˢ => ref perfuncˢᵇ;
 private static readonly @string perfuncˢᵇ = "perfunc"u8;
 
-public static @string String(this CounterGranularity cm) {
+internal static @string String⁔(/*this*/ CounterGranularity cm) {
     switch (cm) {
     case var ᴛ when ᴛ == CtrGranularityPerBlock: {
         return perblockˢ;
@@ -319,7 +318,7 @@ partial struct MetaFileCollection {
 // run of a give binary) followed by a footer.
 
 // CovCounterMagic holds the magic string for a coverage counter-data file.
-public static readonly ж<array<byte>> ᏑCovCounterMagic = new StaticBox<array<byte>>(new byte[]{(byte)'\x00', (byte)'\x63', (byte)'\x77', (byte)'\x6d'}.array());
+public static readonly ж<array<byte>> ᏑCovCounterMagic = new StaticBox<array<byte>>(array<byte>([(byte)'\x00', (byte)'\x63', (byte)'\x77', (byte)'\x6d']));
 public static ref array<byte> CovCounterMagic => ref ((StaticBox<array<byte>>)ᏑCovCounterMagic).ValueSlot;
 
 // CounterFileVersion stores the most recent counter data file version.

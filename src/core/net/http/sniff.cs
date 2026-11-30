@@ -19,13 +19,13 @@ internal static UntypedInt sniffLen => 512;
 // a valid MIME type: if it cannot determine a more specific one, it
 // returns "application/octet-stream".
 public static @string DetectContentType(slice<byte> data) {
-    if (builtin.len(data) > sniffLen) {
+    if (len(data) > sniffLen) {
         data = data[..(int)(sniffLen)];
     }
 
     // Index of the first non-whitespace byte in data.
     nint firstNonWS = 0;
-    for (; firstNonWS < builtin.len(data) && isWS(data[firstNonWS]); firstNonWS++) {
+    for (; firstNonWS < len(data) && isWS(data[firstNonWS]); firstNonWS++) {
     }
 
     foreach (var (_, sig) in range(sniffSignatures)) {
@@ -144,7 +144,7 @@ partial struct exactSig {
     internal @string ct;
 }
 
-internal static @string match(this ref exactSig e, slice<byte> data, nint firstNonWS) {
+internal static @string match⁔(/*this*/ ref exactSig e, slice<byte> data, nint firstNonWS) {
     if (bytes.HasPrefix(data, e.sig)) {
         return e.ct;
     }
@@ -157,17 +157,17 @@ partial struct maskedSig {
     internal @string ct;
 }
 
-internal static @string match(this ref maskedSig m, slice<byte> data, nint firstNonWS) {
+internal static @string match⁔(/*this*/ ref maskedSig m, slice<byte> data, nint firstNonWS) {
     // pattern matching algorithm section 6
     // https://mimesniff.spec.whatwg.org/#pattern-matching-algorithm
 
     if (m.skipWS) {
         data = data.slice(firstNonWS);
     }
-    if (builtin.len(m.pat) != builtin.len(m.mask)) {
+    if (len(m.pat) != len(m.mask)) {
         return ""u8;
     }
-    if (builtin.len(data) < builtin.len(m.pat)) {
+    if (len(data) < len(m.pat)) {
         return ""u8;
     }
     foreach (var (i, pb) in range(m.pat)) {
@@ -181,9 +181,9 @@ internal static @string match(this ref maskedSig m, slice<byte> data, nint first
 
 partial struct htmlSig /*[]byte*/;
 
-internal static @string match(this htmlSig h, slice<byte> data, nint firstNonWS) {
+internal static @string match⁔(/*this*/ htmlSig h, slice<byte> data, nint firstNonWS) {
     data = data.slice(firstNonWS);
-    if (builtin.len(data) < builtin.len(h) + 1) {
+    if (len(data) < len(h) + 1) {
         return ""u8;
     }
     foreach (var (i, b) in range<byte>(h)) {
@@ -196,7 +196,7 @@ internal static @string match(this htmlSig h, slice<byte> data, nint firstNonWS)
         }
     }
     // Next byte must be a tag-terminating byte(0xTT).
-    if (!isTT(data[builtin.len(h)])) {
+    if (!isTT(data[len(h)])) {
         return ""u8;
     }
     return textHtmlCharsetUtf8ˢ;
@@ -212,14 +212,14 @@ partial struct mp4Sig {
 internal static ref readonly @string videoMp4ˢ => ref videoMp4ˢᵇ;
 private static readonly @string videoMp4ˢᵇ = "video/mp4"u8;
 
-internal static @string match(this mp4Sig _, slice<byte> data, nint firstNonWS) {
+internal static @string match⁔(/*this*/ mp4Sig _, slice<byte> data, nint firstNonWS) {
     // https://mimesniff.spec.whatwg.org/#signature-for-mp4
     // c.f. section 6.2.1
-    if (builtin.len(data) < 12) {
+    if (len(data) < 12) {
         return ""u8;
     }
     nint boxSize = (nint)binary.BigEndian.Uint32(data[..4]);
-    if (builtin.len(data) < boxSize || boxSize % 4 != 0) {
+    if (len(data) < boxSize || boxSize % 4 != 0) {
         return ""u8;
     }
     if (!bytes.Equal(data[4..8], mp4ftype)) {
@@ -240,7 +240,7 @@ internal static @string match(this mp4Sig _, slice<byte> data, nint firstNonWS) 
 partial struct textSig {
 }
 
-internal static @string match(this textSig _, slice<byte> data, nint firstNonWS) {
+internal static @string match⁔(/*this*/ textSig _, slice<byte> data, nint firstNonWS) {
     // c.f. section 5, step 4.
     foreach (var (_, b) in range(data.slice(firstNonWS))) {
         switch (ᐧ) {

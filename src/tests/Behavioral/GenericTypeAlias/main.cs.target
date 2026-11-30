@@ -25,12 +25,13 @@ internal static lib.Box<T> wrap<T>(T v) {
     return b;
 }
 
-internal static void Main() {
+internal static void main() {
     Pair<@string, nint> p = new Pair<@string, nint>(Key: "a", Val: 1);
     var sp = new Pair<@string, bool>(Key: "b", Val: true);
     Pair<@string, bool> sp2 = sp;
     var m = new map<nint, @string>{[1] = "one"};
-    fmt.Println("local:", p, sp, sp2, m[1], swap<nint>(new Pair<nint, nint>(Key: 1, Val: 2)));
+    var evalᴛ1 = swap<nint>(new Pair<nint, nint>(Key: 1, Val: 2));
+    fmt.Println("local:", p, sp, sp2, m[1], evalᴛ1);
 
     Pair<@string, nint> pair = p;
     p = pair;
@@ -45,7 +46,7 @@ internal static void Main() {
     b = a;
     var s = new map<@string, EmptyStruct>{["x"] = new()};
     var l = slice<nint>([1, 2, 3]);
-    Func<nint, nint> f = (nint x) => x * 2;
+    Func<nint, nint> f = [GoFunc("main.func1")] (nint x) => x * 2;
     ж<lib.Box<nint>> ptr = Ꮡb;
     ptr.Set(7);
     var n = new lib.Box<float64>(V: 1.5D);

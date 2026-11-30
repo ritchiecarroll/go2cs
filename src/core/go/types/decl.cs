@@ -15,7 +15,7 @@ using global::go.go;
 
 partial class types_package {
 
-internal static void declare(this ж<Checker> Ꮡcheck, ж<ΔScope> scope, ж<ast.Ident> id, Object obj, tokenꓸPos pos) {
+internal static void declare⁔(/*this*/ ж<Checker> Ꮡcheck, ж<Scope> scope, ж<ast.Ident> id, Object obj, token.Pos pos) {
     ref var check = ref Ꮡcheck.DerefOrNull();
 
     // spec: "The blank identifier, represented by the underscore
@@ -54,14 +54,15 @@ internal static ref readonly @string checkingSObjPathSˢ => ref checkingSObjPath
 private static readonly @string checkingSObjPathSˢᵇ = "-- checking %s (objPath = %s)"u8;
 
 // objDecl type-checks the declaration of obj in its respective (file) environment.
-internal static void objDecl(this ж<Checker> Ꮡcheck, Object obj) {
+internal static void objDecl⁔(/*this*/ ж<Checker> Ꮡcheck, Object obj) {
     GoFrame ᒐ = default;
     try {
         ref var check = ref Ꮡcheck.DerefOrNull();
 
         if (tracePos) {
-            check.pushPos((atPos)obj.Pos());
-            defer(() => {
+            var evalᴛ1 = obj.Pos();
+            check.pushPos((atPos)evalᴛ1);
+            defer([GoFunc("(*Checker).objDecl.func1")] () => {
                 // If we're panicking, keep stack of source positions.
                 var p = recover(); if (p != nil) {
                     throw panic(p);
@@ -74,11 +75,14 @@ internal static void objDecl(this ж<Checker> Ꮡcheck, Object obj) {
             if (check.indent == 0) {
                 fmt.Println(); // empty line between top-level objects for readability
             }
-            Ꮡcheck.trace(obj.Pos(), checkingSObjPathSˢ, obj, pathString(check.objPath));
+            var evalᴛ2 = obj.Pos();
+            var evalᴛ3 = pathString(check.objPath);
+            Ꮡcheck.trace(evalᴛ2, checkingSObjPathSˢ, obj, evalᴛ3);
             check.indent++;
-            defer(() => {
+            defer([GoFunc("(*Checker).objDecl.func2")] () => {
                 Ꮡcheck.Value.indent--;
-                Ꮡcheck.trace(obj.Pos(), "=> %s", obj);
+                var evalᴛ4 = obj.Pos();
+                Ꮡcheck.trace(evalᴛ4, "=> %s", obj);
             }, ref ᒐ);
         }
 
@@ -117,13 +121,13 @@ internal static void objDecl(this ж<Checker> Ꮡcheck, Object obj) {
             case ж<Var> _: {
                 var objΔ1 = obj;
                 if (!Ꮡcheck.validCycle(objΔ1) || objΔ1.Type() == nil) {
-                    objΔ1.setType(new BasicжΔType(Typ[Invalid]));
+                    objΔ1.setType(new BasicжType(Typ[Invalid]));
                 }
                 break;
             }
             case ж<TypeName> objΔ1: {
                 if (!Ꮡcheck.validCycle(new TypeNameжObject(objΔ1))) {
-                    objΔ1.of(TypeName.Ꮡobject).setType(new BasicжΔType(Typ[Invalid]));
+                    objΔ1.of(TypeName.Ꮡobject).setType(new BasicжType(Typ[Invalid]));
                 }
                 break;
             }
@@ -159,7 +163,7 @@ internal static void objDecl(this ж<Checker> Ꮡcheck, Object obj) {
         assert(ok);
 
         // save/restore current environment and set up object environment
-        defer((environment env) => {
+        defer([GoFunc("(*Checker).objDecl.func3")] (environment env) => {
             Ꮡcheck.Value.environment = env;
         }, Ꮡcheck.Value.environment, ref ᒐ);
         check.environment = new environment(scope: d.@file, version: d.version);
@@ -217,7 +221,7 @@ private static readonly @string errorCycleIsInvalidˢᵇ = "=> error: cycle is i
 
 // validCycle checks if the cycle starting with obj is valid and
 // reports an error if it is not.
-internal static bool /*valid*/ validCycle(this ж<Checker> Ꮡcheck, Object obj) {
+internal static bool /*valid*/ validCycle⁔(/*this*/ ж<Checker> Ꮡcheck, Object obj) {
     bool valid = default;
     GoFrame ᒐ = default;
     try {
@@ -229,7 +233,8 @@ internal static bool /*valid*/ validCycle(this ж<Checker> Ꮡcheck, Object obj)
             var inObjMap = info != nil && (info.fdecl == nil || info.fdecl.Recv == nil); // exclude methods
             var isPkgObj = obj.Parent() == check.pkg.scope;
             if (isPkgObj != inObjMap) {
-                Ꮡcheck.dump(vInconsistentObjectMapˢ, obj.Pos(), obj, isPkgObj, inObjMap);
+                var evalᴛ1 = obj.Pos();
+                Ꮡcheck.dump(vInconsistentObjectMapˢ, evalᴛ1, obj, isPkgObj, inObjMap);
                 throw panic("unreachable");
             }
         }
@@ -297,17 +302,24 @@ continue_loop:;
 break_loop:;
 
         if (check.conf._Trace) {
-            Ꮡcheck.trace(obj.Pos(), cycleDetectedObjPathSSˢ, pathString(cycle), obj.Name(), len(cycle));
+            var evalᴛ2 = obj.Pos();
+            var evalᴛ3 = pathString(cycle);
+            var evalᴛ4 = obj.Name();
+            Ꮡcheck.trace(evalᴛ2, cycleDetectedObjPathSSˢ, evalᴛ3, evalᴛ4, len(cycle));
             if (tparCycle) {
-                Ꮡcheck.trace(obj.Pos(), cycleContainsGenericTypeˢ);
+                var evalᴛ5 = obj.Pos();
+                Ꮡcheck.trace(evalᴛ5, cycleContainsGenericTypeˢ);
             } else {
-                Ꮡcheck.trace(obj.Pos(), cycleContainsDValuesDˢ, nval, ndef);
+                var evalᴛ6 = obj.Pos();
+                Ꮡcheck.trace(evalᴛ6, cycleContainsDValuesDˢ, nval, ndef);
             }
-            defer(() => {
+            defer([GoFunc("(*Checker).validCycle.func1")] () => {
                 if (valid) {
-                    Ꮡcheck.trace(obj.Pos(), cycleIsValidˢ);
+                    var evalᴛ7 = obj.Pos();
+                    Ꮡcheck.trace(evalᴛ7, cycleIsValidˢ);
                 } else {
-                    Ꮡcheck.trace(obj.Pos(), errorCycleIsInvalidˢ);
+                    var evalᴛ8 = obj.Pos();
+                    Ꮡcheck.trace(evalᴛ8, errorCycleIsInvalidˢ);
                 }
             }, ref ᒐ);
         }
@@ -331,7 +343,8 @@ break_loop:;
             valid = true; goto ᒐdone;
         }
 
-        Ꮡcheck.cycleError(cycle, firstInSrc(cycle));
+        var evalᴛ9 = firstInSrc(cycle);
+        Ꮡcheck.cycleError(cycle, evalᴛ9);
         valid = false;
     }
     catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
@@ -340,14 +353,14 @@ break_loop:;
 }
 
 // cycleError reports a declaration cycle starting with the object at cycle[start].
-internal static void cycleError(this ж<Checker> Ꮡcheck, slice<Object> cycle, nint start) {
+internal static void cycleError⁔(/*this*/ ж<Checker> Ꮡcheck, slice<Object> cycle, nint start) {
     ref var check = ref Ꮡcheck.DerefOrNull();
 
     // name returns the (possibly qualified) object name.
     // This is needed because with generic types, cycles
     // may refer to imported types. See go.dev/issue/50788.
     // TODO(gri) This functionality is used elsewhere. Factor it out.
-    @string name(Object objΔ1) => packagePrefix(objΔ1.Pkg(), new Func<ж<Package>, @string>(Ꮡcheck.qualifier)) + objΔ1.Name();
+    [GoFunc("(*Checker).cycleError.func1")] @string name(Object objΔ1) => packagePrefix(objΔ1.Pkg(), new Qualifier(Ꮡcheck.qualifier)) + objΔ1.Name();
 
     // If obj is a type alias, mark it as valid (not broken) in order to avoid follow-on errors.
     var obj = cycle[start];
@@ -355,11 +368,11 @@ internal static void cycleError(this ж<Checker> Ꮡcheck, slice<Object> cycle, 
     if (tname != nil) {
         if (check.conf._EnableAlias) {
             var (a, ok) = tname.of(TypeName.Ꮡobject).Type()._<ж<Alias>>(ᐧ); if (ok) {
-                a.fromRHS = new BasicжΔType(Typ[Invalid]);
+                a.fromRHS = new BasicжType(Typ[Invalid]);
             }
         } else {
             if (tname.IsAlias()) {
-                check.validAlias(tname, new BasicжΔType(Typ[Invalid]));
+                check.validAlias(tname, new BasicжType(Typ[Invalid]));
             }
         }
     }
@@ -367,9 +380,11 @@ internal static void cycleError(this ж<Checker> Ꮡcheck, slice<Object> cycle, 
     // report a more concise error for self references
     if (len(cycle) == 1) {
         if (tname != nil) {
-            Ꮡcheck.errorf(new Objectᴠpositioner(obj), InvalidDeclCycle, "invalid recursive type: %s refers to itself", name(obj));
+            var evalᴛ1 = name(obj);
+            Ꮡcheck.errorf(new Objectᴠpositioner(obj), InvalidDeclCycle, "invalid recursive type: %s refers to itself", evalᴛ1);
         } else {
-            Ꮡcheck.errorf(new Objectᴠpositioner(obj), InvalidDeclCycle, "invalid cycle in declaration: %s refers to itself", name(obj));
+            var evalᴛ2 = name(obj);
+            Ꮡcheck.errorf(new Objectᴠpositioner(obj), InvalidDeclCycle, "invalid cycle in declaration: %s refers to itself", evalᴛ2);
         }
         return;
     }
@@ -393,7 +408,7 @@ internal static void cycleError(this ж<Checker> Ꮡcheck, slice<Object> cycle, 
 // source position in path. path must not be empty.
 internal static nint firstInSrc(slice<Object> path) {
     nint fst = 0;
-    tokenꓸPos pos = path[0].Pos();
+    token.Pos pos = path[0].Pos();
     foreach (var (i, t) in range(path[1..])) {
         if (cmpPos(t.Pos(), pos) < 0) {
             (fst, pos) = (i + 1, t.Pos());
@@ -410,7 +425,7 @@ partial struct importDecl {
     internal ж<ast.ImportSpec> spec;
 }
 
-partial struct ΔconstDecl {
+partial struct constDecl {
     internal ж<ast.ValueSpec> spec;
     internal nint iota;
     internal ast.Expr typ;
@@ -418,31 +433,31 @@ partial struct ΔconstDecl {
     internal bool inherited;
 }
 
-partial struct ΔvarDecl {
+partial struct varDecl {
     internal ж<ast.ValueSpec> spec;
 }
 
-partial struct ΔtypeDecl {
+partial struct typeDecl {
     internal ж<ast.TypeSpec> spec;
 }
 
-partial struct ΔfuncDecl {
+partial struct funcDecl {
     internal ж<ast.FuncDecl> decl;
 }
 
-internal static ast.Node node(this importDecl d) { return new ast.ImportSpecжNode(d.spec); }
-internal static ast.Node node(this ΔconstDecl d) { return new ast.ValueSpecжNode(d.spec); }
-internal static ast.Node node(this ΔvarDecl d) { return new ast.ValueSpecжNode(d.spec); }
-internal static ast.Node node(this ΔtypeDecl d) { return new ast.TypeSpecжNode(d.spec); }
-internal static ast.Node node(this ΔfuncDecl d) { return new ast.FuncDeclжNode(d.decl); }
+internal static ast.Node node⁔(/*this*/ importDecl d) { return new ast.ImportSpecжNode(d.spec); }
+internal static ast.Node node⁔(/*this*/ constDecl d) { return new ast.ValueSpecжNode(d.spec); }
+internal static ast.Node node⁔(/*this*/ varDecl d) { return new ast.ValueSpecжNode(d.spec); }
+internal static ast.Node node⁔(/*this*/ typeDecl d) { return new ast.TypeSpecжNode(d.spec); }
+internal static ast.Node node⁔(/*this*/ funcDecl d) { return new ast.FuncDeclжNode(d.decl); }
 
-internal static void walkDecls(this ж<Checker> Ꮡcheck, slice<ast.Decl> decls, Action<decl> f) {
+internal static void walkDecls⁔(/*this*/ ж<Checker> Ꮡcheck, slice<ast.Decl> decls, Action<decl> f) {
     foreach (var (_, d) in range(decls)) {
         Ꮡcheck.walkDecl(d, f);
     }
 }
 
-internal static void walkDecl(this ж<Checker> Ꮡcheck, ast.Decl d, Action<decl> f) {
+internal static void walkDecl⁔(/*this*/ ж<Checker> Ꮡcheck, ast.Decl d, Action<decl> f) {
     switch (d.type()) {
     case ж<ast.BadDecl> dΔ1: {
         // ignore
@@ -473,12 +488,12 @@ internal static void walkDecl(this ж<Checker> Ꮡcheck, ast.Decl d, Action<decl
                         break;
                     }}
                     Ꮡcheck.arityMatch(sΔ1, last);
-                    f(new ΔconstDecl(spec: sΔ1, iota: iota, typ: last.Type, init: last.Values, inherited: inherited));
+                    f(new constDecl(spec: sΔ1, iota: iota, typ: last.Type, init: last.Values, inherited: inherited));
                     break;
                 }
                 case var ᴛ when ᴛ == token.VAR: {
                     Ꮡcheck.arityMatch(sΔ1, nil);
-                    f(new ΔvarDecl(sΔ1));
+                    f(new varDecl(sΔ1));
                     break;
                 }
                 default: {
@@ -488,7 +503,7 @@ internal static void walkDecl(this ж<Checker> Ꮡcheck, ast.Decl d, Action<decl
                 break;
             }
             case ж<ast.TypeSpec> sΔ1: {
-                f(new ΔtypeDecl(sΔ1));
+                f(new typeDecl(sΔ1));
                 break;
             }
             default: {
@@ -500,7 +515,7 @@ internal static void walkDecl(this ж<Checker> Ꮡcheck, ast.Decl d, Action<decl
         break;
     }
     case ж<ast.FuncDecl> dΔ1: {
-        f(new ΔfuncDecl(dΔ1));
+        f(new funcDecl(dΔ1));
         break;
     }
     default: {
@@ -510,7 +525,7 @@ internal static void walkDecl(this ж<Checker> Ꮡcheck, ast.Decl d, Action<decl
     }}
 }
 
-internal static void constDecl(this ж<Checker> Ꮡcheck, ж<Const> Ꮡobj, ast.Expr typ, ast.Expr init, bool inherited) {
+internal static void constDecl⁔(/*this*/ ж<Checker> Ꮡcheck, ж<Const> Ꮡobj, ast.Expr typ, ast.Expr init, bool inherited) {
     GoFrame ᒐ = default;
     try {
         ref var check = ref Ꮡcheck.DerefOrNull();
@@ -519,7 +534,7 @@ internal static void constDecl(this ж<Checker> Ꮡcheck, ж<Const> Ꮡobj, ast.
         assert(obj.typ == nil);
 
         // use the correct value of iota
-        defer((constant.Value iota, positioner errpos) => {
+        defer([GoFunc("(*Checker).constDecl.func1")] (constant.Value iota, positioner errpos) => {
             Ꮡcheck.Value.iota = iota;
             Ꮡcheck.Value.errpos = errpos;
         }, Ꮡcheck.Value.iota, Ꮡcheck.Value.errpos, ref ᒐ);
@@ -538,7 +553,7 @@ internal static void constDecl(this ж<Checker> Ꮡcheck, ж<Const> Ꮡobj, ast.
                 if (isValid(t.Underlying())) {
                     Ꮡcheck.errorf(new ast_Exprᴠpositioner(typ), InvalidConstType, "invalid constant type %s", t);
                 }
-                obj.typ = new BasicжΔType(Typ[Invalid]);
+                obj.typ = new BasicжType(Typ[Invalid]);
                 return;
             }
             obj.typ = t;
@@ -568,7 +583,7 @@ internal static void constDecl(this ж<Checker> Ꮡcheck, ж<Const> Ꮡobj, ast.
 internal static ref readonly @string variableDeclarationˢ => ref variableDeclarationˢᵇ;
 private static readonly @string variableDeclarationˢᵇ = "variable declaration"u8;
 
-internal static void varDecl(this ж<Checker> Ꮡcheck, ж<Var> Ꮡobj, slice<ж<Var>> lhs, ast.Expr typ, ast.Expr init) {
+internal static void varDecl⁔(/*this*/ ж<Checker> Ꮡcheck, ж<Var> Ꮡobj, slice<ж<Var>> lhs, ast.Expr typ, ast.Expr init) {
     ref var obj = ref Ꮡobj.DerefOrNull();
 
     assert(obj.typ == nil);
@@ -590,7 +605,7 @@ internal static void varDecl(this ж<Checker> Ꮡcheck, ж<Var> Ꮡobj, slice<ж
     if (init == nil) {
         if (typ == nil) {
             // error reported before by arityMatch
-            obj.typ = new BasicжΔType(Typ[Invalid]);
+            obj.typ = new BasicжType(Typ[Invalid]);
         }
         return;
     }
@@ -624,7 +639,7 @@ internal static void varDecl(this ж<Checker> Ꮡcheck, ж<Var> Ꮡobj, slice<ж
 }
 
 // isImportedConstraint reports whether typ is an imported type constraint.
-internal static bool isImportedConstraint(this ref Checker check, ΔType typ) {
+internal static bool isImportedConstraint⁔(/*this*/ ref Checker check, Type typ) {
     var named = asNamed(typ);
     if (named == nil || named.obj.pkg == check.pkg || named.obj.pkg == nil) {
         return false;
@@ -643,7 +658,7 @@ private static readonly @string genericTypeAliasRequiresˢᵇ = "generic type al
 internal static ref readonly @string cannotUseATypeParameterˢ => ref cannotUseATypeParameterˢᵇ;
 private static readonly @string cannotUseATypeParameterˢᵇ = "cannot use a type parameter as RHS in type declaration"u8;
 
-internal static void typeDecl(this ж<Checker> Ꮡcheck, ж<TypeName> Ꮡobj, ж<ast.TypeSpec> Ꮡtdecl) {
+internal static void typeDecl⁔(/*this*/ ж<Checker> Ꮡcheck, ж<TypeName> Ꮡobj, ж<ast.TypeSpec> Ꮡtdecl) {
     GoFrame ᒐ = default;
     try {
         ref var check = ref Ꮡcheck.DerefOrNull();
@@ -655,14 +670,16 @@ internal static void typeDecl(this ж<Checker> Ꮡcheck, ж<TypeName> Ꮡobj, ж
         // Only report a version error if we have not reported one already.
         var versionErr = false;
 
-        ref var rhs = ref heap<ΔType>(out var Ꮡrhs);
-        check.later(() => {
+        ref var rhs = ref heap<Type>(out var Ꮡrhs);
+        var evalᴛ1 = check.later([GoFunc("(*Checker).typeDecl.func1")] () => {
             var t = asNamed(Ꮡobj.Value.typ); if (t != nil) { // type may be invalid
                 Ꮡcheck.validType(t);
             }
             // If typ is local, an error was already reported where typ is specified/defined.
             _ = !versionErr && Ꮡcheck.Value.isImportedConstraint(Ꮡrhs.ValueSlot) && Ꮡcheck.verifyVersionf(new ast_Exprᴠpositioner(Ꮡtdecl.Value.Type), go1_18, "using type constraint %s", Ꮡrhs.ValueSlot);
-        }).describef(new TypeNameжpositioner(Ꮡobj), "validType(%s)", Ꮡobj.of(TypeName.Ꮡobject).Name());
+        });
+        var evalᴛ2 = Ꮡobj.of(TypeName.Ꮡobject).Name();
+        evalᴛ1.describef(new TypeNameжpositioner(Ꮡobj), "validType(%s)", evalᴛ2);
 
         // First type parameter, or nil.
         ж<ast.Field> tparam0 = default;
@@ -687,9 +704,9 @@ internal static void typeDecl(this ж<Checker> Ꮡcheck, ж<TypeName> Ꮡobj, ж
                 // If we could not type the RHS, set it to invalid. This should
                 // only ever happen if we panic before setting.
                 var aliasʗ1 = alias;
-                defer(() => {
+                defer([GoFunc("(*Checker).typeDecl.func2")] () => {
                     if (aliasʗ1.fromRHS == nil) {
-                        aliasʗ1.fromRHS = new BasicжΔType(Typ[Invalid]);
+                        aliasʗ1.fromRHS = new BasicжType(Typ[Invalid]);
                         unalias(aliasʗ1);
                     }
                 }, ref ᒐ);
@@ -709,7 +726,7 @@ internal static void typeDecl(this ж<Checker> Ꮡcheck, ж<TypeName> Ꮡobj, ж
                 // (see also go.dev/issue/75884, go.dev/issue/#75885)
                 var (tpar, ok) = rhs._<ж<TypeParam>>(ᐧ); if (ok && alias.tparams != nil && slices.Index(alias.tparams.list(), tpar) >= 0) {
                     Ꮡcheck.error(new ast_Exprᴠpositioner(tdecl.Type), MisplacedTypeParam, cannotUseTypeParameterˢ);
-                    alias.fromRHS = new BasicжΔType(Typ[Invalid]);
+                    alias.fromRHS = new BasicжType(Typ[Invalid]);
                 }
             } else {
                 // With Go1.23, the default behavior is to use Alias nodes,
@@ -749,7 +766,7 @@ internal static void typeDecl(this ж<Checker> Ꮡcheck, ж<TypeName> Ꮡobj, ж
         // Instead, we briefly permit a nil N.fromRHS while type-checking D.
         named.allowNilRHS = true;
         var namedʗ1 = named;
-        defer(() => {
+        defer([GoFunc("(*Checker).typeDecl.func3")] () => {
             namedʗ1.allowNilRHS = false;
         }, ref ᒐ);
 
@@ -767,7 +784,7 @@ internal static void typeDecl(this ж<Checker> Ꮡcheck, ж<TypeName> Ꮡobj, ж
         // (See also go.dev/issue/45639.)
         if (isTypeParam(rhs)) {
             Ꮡcheck.error(new ast_Exprᴠpositioner(tdecl.Type), MisplacedTypeParam, cannotUseATypeParameterˢ);
-            named.fromRHS = new BasicжΔType(Typ[Invalid]);
+            named.fromRHS = new BasicжType(Typ[Invalid]);
         }
     }
     catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
@@ -778,7 +795,7 @@ internal static void typeDecl(this ж<Checker> Ꮡcheck, ж<TypeName> Ꮡobj, ж
 internal static ref readonly @string cannotUseATypeParameterˢ2 => ref cannotUseATypeParameterˢ2ᵇ;
 private static readonly @string cannotUseATypeParameterˢ2ᵇ = "cannot use a type parameter as constraint"u8;
 
-internal static void collectTypeParams(this ж<Checker> Ꮡcheck, ж<ж<TypeParamList>> Ꮡdst, ж<ast.FieldList> Ꮡlist) {
+internal static void collectTypeParams⁔(/*this*/ ж<Checker> Ꮡcheck, ж<ж<TypeParamList>> Ꮡdst, ж<ast.FieldList> Ꮡlist) {
     GoFrame ᒐ = default;
     try {
         ref var check = ref Ꮡcheck.DerefOrNull();
@@ -789,7 +806,7 @@ internal static void collectTypeParams(this ж<Checker> Ꮡcheck, ж<ж<TypePara
         // Declare type parameters up-front, with empty interface as type bound.
         // The scope of type parameters starts at the beginning of the type parameter
         // list (so we can have mutually recursive parameterized interfaces).
-        tokenꓸPos scopePos = list.Pos();
+        token.Pos scopePos = list.Pos();
         foreach (var (_, f) in range(list.List)) {
             foreach (var (_, name) in range(f.Names)) {
                 tparams = append(tparams, Ꮡcheck.declareTypeParam(name, scopePos));
@@ -810,13 +827,13 @@ internal static void collectTypeParams(this ж<Checker> Ꮡcheck, ж<ж<TypePara
         // true exactly only when we are in a specific type parameter list.
         assert(!check.inTParamList);
         check.inTParamList = true;
-        defer(() => {
+        defer([GoFunc("(*Checker).collectTypeParams.func1")] () => {
             Ꮡcheck.Value.inTParamList = false;
         }, ref ᒐ);
 
         nint index = 0;
         foreach (var (_, f) in range(list.List)) {
-            ΔType bound = default;
+            Type bound = default;
             // NOTE: we may be able to assert that f.Type != nil here, but this is not
             // an invariant of the AST, so we are cautious.
             if (f.Type != nil) {
@@ -827,10 +844,10 @@ internal static void collectTypeParams(this ж<Checker> Ꮡcheck, ж<ж<TypePara
                     // But we may need some additional form of cycle detection within
                     // type parameter lists.
                     Ꮡcheck.error(new ast_Exprᴠpositioner(f.Type), MisplacedTypeParam, cannotUseATypeParameterˢ2);
-                    bound = new BasicжΔType(Typ[Invalid]);
+                    bound = new BasicжType(Typ[Invalid]);
                 }
             } else {
-                bound = new BasicжΔType(Typ[Invalid]);
+                bound = new BasicжType(Typ[Invalid]);
             }
             foreach (var i in range(len(f.Names))) {
                 tparams[index + i].bound = bound;
@@ -842,7 +859,7 @@ internal static void collectTypeParams(this ж<Checker> Ꮡcheck, ж<ж<TypePara
     finally { ᒐ.Run(); }
 }
 
-internal static ΔType bound(this ж<Checker> Ꮡcheck, ast.Expr x) {
+internal static Type bound⁔(/*this*/ ж<Checker> Ꮡcheck, ast.Expr x) {
     // A type set literal of the form ~T and A|B may only appear as constraint;
     // embed it in an implicit interface so that only interface type-checking
     // needs to take care of such type expressions.
@@ -868,7 +885,7 @@ internal static ΔType bound(this ж<Checker> Ꮡcheck, ast.Expr x) {
     return Ꮡcheck.typ(x);
 }
 
-internal static ж<TypeParam> declareTypeParam(this ж<Checker> Ꮡcheck, ж<ast.Ident> Ꮡname, tokenꓸPos scopePos) {
+internal static ж<TypeParam> declareTypeParam⁔(/*this*/ ж<Checker> Ꮡcheck, ж<ast.Ident> Ꮡname, token.Pos scopePos) {
     ref var check = ref Ꮡcheck.DerefOrNull();
     ref var name = ref Ꮡname.DerefOrNull();
 
@@ -879,12 +896,12 @@ internal static ж<TypeParam> declareTypeParam(this ж<Checker> Ꮡcheck, ж<ast
     //           constraints to make sure we don't rely on them if they
     //           are not properly set yet.
     var tname = NewTypeName(name.Pos(), check.pkg, name.Name, default);
-    var tpar = Ꮡcheck.newTypeParam(tname, new BasicжΔType(Typ[Invalid])); // assigns type to tname as a side-effect
+    var tpar = Ꮡcheck.newTypeParam(tname, new BasicжType(Typ[Invalid])); // assigns type to tname as a side-effect
     Ꮡcheck.declare(check.scope, Ꮡname, new TypeNameжObject(tname), scopePos);
     return tpar;
 }
 
-internal static void collectMethods(this ж<Checker> Ꮡcheck, ж<TypeName> Ꮡobj) {
+internal static void collectMethods⁔(/*this*/ ж<Checker> Ꮡcheck, ж<TypeName> Ꮡobj) {
     ref var check = ref Ꮡcheck.DerefOrNull();
     ref var obj = ref Ꮡobj.DerefOrNull();
 
@@ -911,7 +928,7 @@ internal static void collectMethods(this ж<Checker> Ꮡcheck, ж<TypeName> Ꮡo
         // See go.dev/issue/52529: we must delay the expansion of underlying here, as
         // base may not be fully set-up.
         var baseʗ1 = @base;
-        check.later(() => {
+        check.later([GoFunc("(*Checker).collectMethods.func1")] () => {
             Ꮡcheck.checkFieldUniqueness(baseʗ1);
         }).describef(new TypeNameжpositioner(Ꮡobj), "verifying field uniqueness for %v", @base.OrTypedNil());
 
@@ -932,9 +949,12 @@ internal static void collectMethods(this ж<Checker> Ꮡcheck, ж<TypeName> Ꮡo
         assert(m.name != "_"u8);
         var alt = mset.insert(new FuncжObject(m)); if (alt != nil) {
             if (alt.Pos().IsValid()) {
-                Ꮡcheck.errorf(new Funcжpositioner(m), DuplicateMethod, "method %s.%s already declared at %v", Ꮡobj.of(TypeName.Ꮡobject).Name(), m.name, alt.Pos());
+                var evalᴛ1 = Ꮡobj.of(TypeName.Ꮡobject).Name();
+                var evalᴛ2 = alt.Pos();
+                Ꮡcheck.errorf(new Funcжpositioner(m), DuplicateMethod, "method %s.%s already declared at %v", evalᴛ1, m.name, evalᴛ2);
             } else {
-                Ꮡcheck.errorf(new Funcжpositioner(m), DuplicateMethod, "method %s.%s already declared", Ꮡobj.of(TypeName.Ꮡobject).Name(), m.name);
+                var evalᴛ3 = Ꮡobj.of(TypeName.Ꮡobject).Name();
+                Ꮡcheck.errorf(new Funcжpositioner(m), DuplicateMethod, "method %s.%s already declared", evalᴛ3, m.name);
             }
             continue;
         }
@@ -945,7 +965,7 @@ internal static void collectMethods(this ж<Checker> Ꮡcheck, ж<TypeName> Ꮡo
     }
 }
 
-internal static void checkFieldUniqueness(this ж<Checker> Ꮡcheck, ж<Named> @base) {
+internal static void checkFieldUniqueness⁔(/*this*/ ж<Checker> Ꮡcheck, ж<Named> @base) {
     var (t, _) = @base.Underlying()._<ж<Struct>>(ᐧ); if (t != nil) {
         objset mset = default;
         for (nint i = 0; i < @base.NumMethods(); i++) {
@@ -975,7 +995,7 @@ internal static void checkFieldUniqueness(this ж<Checker> Ꮡcheck, ж<Named> @
     }
 }
 
-internal static void funcDecl(this ж<Checker> Ꮡcheck, ж<Func> Ꮡobj, ж<declInfo> Ꮡdecl) {
+internal static void funcDecl⁔(/*this*/ ж<Checker> Ꮡcheck, ж<Func> Ꮡobj, ж<declInfo> Ꮡdecl) {
     ref var check = ref Ꮡcheck.DerefOrNull();
     ref var obj = ref Ꮡobj.DerefOrNull();
     ref var decl = ref Ꮡdecl.DerefOrNull();
@@ -985,16 +1005,18 @@ internal static void funcDecl(this ж<Checker> Ꮡcheck, ж<Func> Ꮡobj, ж<dec
     // func declarations cannot use iota
     assert(check.iota == nil);
 
-    var sig = @new<ΔSignature>();
-    obj.typ = new ΔSignatureжΔType(sig); // guard against cycles
+    var sig = @new<Signature>();
+    obj.typ = new SignatureжType(sig); // guard against cycles
 
     var fdecl = decl.fdecl;
     Ꮡcheck.funcType(sig, fdecl.Recv, fdecl.Type);
 
     // Set the scope's extent to the complete "func (...) { ... }"
     // so that Scope.Innermost works correctly.
-    sig.scope.pos = fdecl.Pos();
-    sig.scope.end = fdecl.End();
+    var evalᴛ1 = fdecl.Pos();
+    sig.scope.pos = evalᴛ1;
+    var evalᴛ2 = fdecl.End();
+    sig.scope.end = evalᴛ2;
 
     if (fdecl.Type.TypeParams.NumFields() > 0 && fdecl.Body == nil) {
         Ꮡcheck.softErrorf(new ast_Identжpositioner(fdecl.Name), BadDecl, "generic function is missing function body");
@@ -1005,27 +1027,29 @@ internal static void funcDecl(this ж<Checker> Ꮡcheck, ж<Func> Ꮡobj, ж<dec
     if (!check.conf.IgnoreFuncBodies && fdecl.Body != nil) {
         var fdeclʗ1 = fdecl;
         var sigʗ1 = sig;
-        check.later(() => {
+        check.later([GoFunc("(*Checker).funcDecl.func1")] () => {
             Ꮡcheck.funcBody(Ꮡdecl, Ꮡobj.Value.name, sigʗ1, fdeclʗ1.Body, default);
         }).describef(new Funcжpositioner(Ꮡobj), "func %s", obj.name);
     }
 }
 
-internal static void declStmt(this ж<Checker> Ꮡcheck, ast.Decl d) {
+internal static void declStmt⁔(/*this*/ ж<Checker> Ꮡcheck, ast.Decl d) {
     ref var check = ref Ꮡcheck.DerefOrNull();
 
     var pkg = check.pkg;
 
     var pkgʗ1 = pkg;
-    Ꮡcheck.walkDecl(d, (decl dΔ1) => {
+    Ꮡcheck.walkDecl(d, [GoFunc("(*Checker).declStmt.func1")] (decl dΔ1) => {
         switch (dΔ1.type()) {
-        case ΔconstDecl dΔ2: {
+        case constDecl dΔ2: {
             nint top = len(Ꮡcheck.Value.delayed);
 
             // declare all constants
             var lhs = new slice<ж<Const>>(len(dΔ2.spec.Names));
             foreach (var (i, name) in range(dΔ2.spec.Names)) {
-                var obj = NewConst(name.Pos(), pkgʗ1, name.Name, default, constant.MakeInt64((int64)dΔ2.iota));
+                var evalᴛ1 = name.Pos();
+                var evalᴛ2 = constant.MakeInt64((int64)dΔ2.iota);
+                var obj = NewConst(evalᴛ1, pkgʗ1, name.Name, default, evalᴛ2);
                 lhs[i] = obj;
 
                 ast.Expr init = default;
@@ -1043,13 +1067,13 @@ internal static void declStmt(this ж<Checker> Ꮡcheck, ast.Decl d) {
             // inside a function begins at the end of the ConstSpec or VarSpec
             // (ShortVarDecl for short variable declarations) and ends at the
             // end of the innermost containing block."
-            tokenꓸPos scopePos = dΔ2.spec.End();
+            token.Pos scopePos = dΔ2.spec.End();
             foreach (var (i, name) in range(dΔ2.spec.Names)) {
                 Ꮡcheck.declare(Ꮡcheck.Value.scope, name, new ConstжObject(lhs[i]), scopePos);
             }
             break;
         }
-        case ΔvarDecl dΔ2: {
+        case varDecl dΔ2: {
             nint top = len(Ꮡcheck.Value.delayed);
 
             var lhs0 = new slice<ж<Var>>(len(dΔ2.spec.Names));
@@ -1100,19 +1124,19 @@ internal static void declStmt(this ж<Checker> Ꮡcheck, ast.Decl d) {
 
             // declare all variables
             // (only at this point are the variable scopes (parents) set)
-            tokenꓸPos scopePos = dΔ2.spec.End(); // see constant declarations
+            token.Pos scopePos = dΔ2.spec.End(); // see constant declarations
             foreach (var (i, name) in range(dΔ2.spec.Names)) {
                 // see constant declarations
                 Ꮡcheck.declare(Ꮡcheck.Value.scope, name, new VarжObject(lhs0[i]), scopePos);
             }
             break;
         }
-        case ΔtypeDecl dΔ2: {
+        case typeDecl dΔ2: {
             var obj = NewTypeName(dΔ2.spec.Name.Pos(), pkgʗ1, dΔ2.spec.Name.Name, default);
             // spec: "The scope of a type identifier declared inside a function
             // begins at the identifier in the TypeSpec and ends at the end of
             // the innermost containing block."
-            tokenꓸPos scopePos = dΔ2.spec.Name.Pos();
+            token.Pos scopePos = dΔ2.spec.Name.Pos();
             Ꮡcheck.declare(Ꮡcheck.Value.scope, dΔ2.spec.Name, new TypeNameжObject(obj), scopePos);
             Ꮡcheck.Value.push(new TypeNameжObject(obj)); // mark as grey
             Ꮡcheck.typeDecl(obj, dΔ2.spec);
@@ -1121,7 +1145,9 @@ internal static void declStmt(this ж<Checker> Ꮡcheck, ast.Decl d) {
         }
         default: {
             var dΔ2 = dΔ1;
-            Ꮡcheck.errorf(new ast_Nodeᴠpositioner(dΔ2.node()), InvalidSyntaxTree, "unknown ast.Decl node %T", dΔ2.node());
+            var evalᴛ3 = dΔ2.node();
+            var evalᴛ4 = dΔ2.node();
+            Ꮡcheck.errorf(new ast_Nodeᴠpositioner(evalᴛ3), InvalidSyntaxTree, "unknown ast.Decl node %T", evalᴛ4);
             break;
         }}
     });

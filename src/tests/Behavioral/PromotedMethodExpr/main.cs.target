@@ -38,7 +38,7 @@ partial struct box<T> {
 
 internal static uintptr pc(any f) { return reflect.ValueOf(f).Pointer(); }
 
-internal static uintptr tablePC(reflectꓸType t, @string name) {
+internal static uintptr tablePC(reflect.Type t, @string name) {
     var (m, _) = t.MethodByName(name);
     return m.Func.Pointer();
 }
@@ -49,8 +49,8 @@ partial struct own {
 
 internal static @string Say(this own o, @string p) { return p + o.s; }
 
-internal static void Main() {
-    var write = ((Func<ж<myType>, slice<byte>, (nint, error)>)([GoWrapper("(*myType).Write")] (p0, p1) => wrapperRecv(p0).of(myType.ᏑBuffer).Write(p1)));
+internal static void main() {
+    var write = ((Func<ж<myType>, slice<byte>, (nint, error)>)([GoWrapper("(*myType).Write")] (p0, p1) => builtin.wrapperRecv(p0).of(myType.ᏑBuffer).Write(p1)));
     ref var m = ref heap(new myType(), out var Ꮡm);
     var (n, err) = write(Ꮡm, slice<byte>("expr"u8));
     fmt.Println("(*myType).Write:", n, err, Ꮡm.of(myType.ᏑBuffer).String());
@@ -74,7 +74,7 @@ internal static void Main() {
     var get = ((Func<outer, nint>)(mainᴛouterᴛpkg.Get));
     fmt.Println("outer.Get:", get(o));
     
-    var getp = ((Func<ж<outer>, nint>)([GoWrapper("(*outer).Get")] (p0) => wrapperRecv(p0).Get()));
+    var getp = ((Func<ж<outer>, nint>)([GoWrapper("(*outer).Get")] (p0) => builtin.wrapperRecv(p0).Get()));
     fmt.Println("(*outer).Get:", getp(Ꮡo));
     
     var oʗ1 = o;
@@ -91,21 +91,21 @@ internal static void Main() {
         pc(((Func<box<nint>, nint>)(mainᴛboxᴛpkg.Get))) == tablePC(reflect.TypeOf(new box<nint>()), "Get"));
     fmt.Println("(*bufio.ReadWriter).ReadString is one func:",
         pc(((Func<ж<bufio.ReadWriter>, byte, (@string, error)>)(global::go.bufioᴛReadWriterᴛpkg.ReadString))) == pc(((Func<ж<bufio.ReadWriter>, byte, (@string, error)>)(global::go.bufioᴛReadWriterᴛpkg.ReadString))));
-    fmt.Println("and not another's:", pc(((Func<ж<outer>, nint, nint>)(mainᴛouterᴛpkg.Add))) != pc(((Func<ж<inner>, nint, nint>)(Add))), pc(((Func<ж<outer>, nint, nint>)(mainᴛouterᴛpkg.Add))) != pc(((Func<ж<deep>, nint, nint>)(mainᴛdeepᴛpkg.Add))),
+    fmt.Println("and not another's:", pc(((Func<ж<outer>, nint, nint>)(mainᴛouterᴛpkg.Add))) != pc(((Func<ж<inner>, nint, nint>)(main_package.Add))), pc(((Func<ж<outer>, nint, nint>)(mainᴛouterᴛpkg.Add))) != pc(((Func<ж<deep>, nint, nint>)(mainᴛdeepᴛpkg.Add))),
         pc(((Func<outer, nint>)(mainᴛouterᴛpkg.Get))) != pc(((Func<box<nint>, nint>)(mainᴛboxᴛpkg.Get))));
     
-    var say = ((Func<own, @string, @string>)(Say));
+    var say = ((Func<own, @string, @string>)(main_package.Say));
     fmt.Println("own.Say:", say(new own("!"), "hi"));
     var recvʗ1 = new own("?");
     
     var sv = (@string p1) => recvʗ1.Say(p1);
     fmt.Println("own{}.Say:", sv("why"));
 
-    fmt.Println("as value:", strings.ToUpper(fmt.Sprint(func(nint (Func<ж<myType>, slice<byte>, (nint, error)> f) => {
+    fmt.Println("as value:", strings.ToUpper(fmt.Sprint(func([GoFunc("main.func1")] nint (Func<ж<myType>, slice<byte>, (nint, error)> f) => {
         ref var t = ref heap(new myType(), out var Ꮡt);
         var (k, _) = f(Ꮡt, slice<byte>("xyz"u8));
         return k + Ꮡt.of(myType.ᏑBuffer).Len();
-    })(((Func<ж<myType>, slice<byte>, (nint, error)>)([GoWrapper("(*myType).Write")] (p0, p1) => wrapperRecv(p0).of(myType.ᏑBuffer).Write(p1)))))));
+    })(((Func<ж<myType>, slice<byte>, (nint, error)>)([GoWrapper("(*myType).Write")] (p0, p1) => builtin.wrapperRecv(p0).of(myType.ᏑBuffer).Write(p1)))))));
 }
 
 } // end main_package

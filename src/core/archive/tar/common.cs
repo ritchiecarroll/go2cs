@@ -51,7 +51,7 @@ private static readonly @string andˢᵇ = "; and "u8;
 internal static ref readonly @string prefixᶜ => ref prefixᶜᵇ;
 private static readonly @string prefixᶜᵇ = "archive/tar: cannot encode header"u8;
 
-internal static @string Error(this headerError he) {
+internal static @string Error⁔(/*this*/ headerError he) {
     var ssᴷ = new stackAppend<@string>();
 
     @string prefix = prefixᶜ;
@@ -237,7 +237,7 @@ partial struct sparseEntry {
     public int64 Offset, Length;
 }
 
-internal static int64 endOffset(this sparseEntry s) { return s.Offset + s.Length; }
+internal static int64 endOffset⁔(/*this*/ sparseEntry s) { return s.Offset + s.Length; }
 
 // A sparse file can be represented as either a sparseDatas or a sparseHoles.
 // As long as the total size is known, they are equivalent and one can be
@@ -401,7 +401,7 @@ private static readonly @string onlyPaxSupportsˢ2ᵇ = "only PAX supports PAXRe
 // As a by-product of checking the fields, this function returns paxHdrs, which
 // contain all fields that could not be directly encoded.
 // A value receiver ensures that this method does not mutate the source Header.
-internal static (Format format, map<@string, @string> paxHdrs, error err) allowedFormats(this Header h) {
+internal static (Format format, map<@string, @string> paxHdrs, error err) allowedFormats⁔(/*this*/ Header h) {
     Format format = default;
     map<@string, @string> paxHdrs = default;
     error err = default;
@@ -415,7 +415,7 @@ internal static (Format format, map<@string, @string> paxHdrs, error err) allowe
     bool preferPAX = default; // Prefer PAX over USTAR
     var hʗ1 = h;
     var paxHdrsʗ1 = paxHdrs;
-    void verifyString(@string s, nint size, @string name, @string paxKey) {
+    [GoFunc("Header.allowedFormats.func1")] void verifyString(@string s, nint size, @string name, @string paxKey) {
         // NUL-terminator is optional for path and linkpath.
         // Technically, it is required for uname and gname,
         // but neither GNU nor BSD tar checks for it.
@@ -446,7 +446,7 @@ internal static (Format format, map<@string, @string> paxHdrs, error err) allowe
     }
     var hʗ2 = h;
     var paxHdrsʗ2 = paxHdrs;
-    void verifyNumeric(int64 n, nint size, @string name, @string paxKey) {
+    [GoFunc("Header.allowedFormats.func2")] void verifyNumeric(int64 n, nint size, @string name, @string paxKey) {
         if (!fitsInBase256(size, n)) {
             whyNoGNU = fmt.Sprintf("GNU cannot encode %s=%d"u8, name, n);
             format.mustNotBe(FormatGNU);
@@ -458,7 +458,8 @@ internal static (Format format, map<@string, @string> paxHdrs, error err) allowe
                 whyNoPAX = fmt.Sprintf("PAX cannot encode %s=%d"u8, name, n);
                 format.mustNotBe(FormatPAX);
             } else {
-                paxHdrsʗ2[paxKey] = strconv.FormatInt(n, 10);
+                var evalᴛ1 = strconv.FormatInt(n, 10);
+                paxHdrsʗ2[paxKey] = evalᴛ1;
             }
         }
         var (v, ok) = hʗ2.PAXRecords[paxKey, ꟷ]; if (ok && v == strconv.FormatInt(n, 10)) {
@@ -467,7 +468,7 @@ internal static (Format format, map<@string, @string> paxHdrs, error err) allowe
     }
     var hʗ3 = h;
     var paxHdrsʗ3 = paxHdrs;
-    void verifyTime(time.Time ts, nint size, @string name, @string paxKey) {
+    [GoFunc("Header.allowedFormats.func3")] void verifyTime(time.Time ts, nint size, @string name, @string paxKey) {
         if (ts.IsZero()) {
             return; // Always okay
         }
@@ -488,7 +489,8 @@ internal static (Format format, map<@string, @string> paxHdrs, error err) allowe
                 whyNoPAX = fmt.Sprintf("PAX cannot encode %s=%v"u8, name, ts);
                 format.mustNotBe(FormatPAX);
             } else {
-                paxHdrsʗ3[paxKey] = formatPAXTime(ts);
+                var evalᴛ2 = formatPAXTime(ts);
+                paxHdrsʗ3[paxKey] = evalᴛ2;
             }
         }
         var (v, ok) = hʗ3.PAXRecords[paxKey, ꟷ]; if (ok && v == formatPAXTime(ts)) {
@@ -501,19 +503,32 @@ internal static (Format format, map<@string, @string> paxHdrs, error err) allowe
     var v7 = Ꮡblk.toV7();
     var ustar = Ꮡblk.toUSTAR();
     var gnu = Ꮡblk.toGNU();
-    verifyString(h.Name, len(v7.name()), nameˢ, paxPath);
-    verifyString(h.Linkname, len(v7.linkName()), linknameˢ, paxLinkpath);
-    verifyString(h.Uname, len(ustar.userName()), unameˢ, paxUname);
-    verifyString(h.Gname, len(ustar.groupName()), gnameˢ, paxGname);
-    verifyNumeric(h.Mode, len(v7.mode()), modeˢ, paxNone);
-    verifyNumeric((int64)h.Uid, len(v7.uid()), uidˢ, paxUid);
-    verifyNumeric((int64)h.Gid, len(v7.gid()), gidˢ, paxGid);
-    verifyNumeric(h.Size, len(v7.size()), sizeˢ, paxSize);
-    verifyNumeric(h.Devmajor, len(ustar.devMajor()), devmajorˢ, paxNone);
-    verifyNumeric(h.Devminor, len(ustar.devMinor()), devminorˢ, paxNone);
-    verifyTime(h.ModTime, len(v7.modTime()), modTimeˢ, paxMtime);
-    verifyTime(h.AccessTime, len(gnu.accessTime()), accessTimeˢ, paxAtime);
-    verifyTime(h.ChangeTime, len(gnu.changeTime()), changeTimeˢ, paxCtime);
+    var evalᴛ3 = v7.name();
+    verifyString(h.Name, len(evalᴛ3), nameˢ, paxPath);
+    var evalᴛ4 = v7.linkName();
+    verifyString(h.Linkname, len(evalᴛ4), linknameˢ, paxLinkpath);
+    var evalᴛ5 = ustar.userName();
+    verifyString(h.Uname, len(evalᴛ5), unameˢ, paxUname);
+    var evalᴛ6 = ustar.groupName();
+    verifyString(h.Gname, len(evalᴛ6), gnameˢ, paxGname);
+    var evalᴛ7 = v7.mode();
+    verifyNumeric(h.Mode, len(evalᴛ7), modeˢ, paxNone);
+    var evalᴛ8 = v7.uid();
+    verifyNumeric((int64)h.Uid, len(evalᴛ8), uidˢ, paxUid);
+    var evalᴛ9 = v7.gid();
+    verifyNumeric((int64)h.Gid, len(evalᴛ9), gidˢ, paxGid);
+    var evalᴛ10 = v7.size();
+    verifyNumeric(h.Size, len(evalᴛ10), sizeˢ, paxSize);
+    var evalᴛ11 = ustar.devMajor();
+    verifyNumeric(h.Devmajor, len(evalᴛ11), devmajorˢ, paxNone);
+    var evalᴛ12 = ustar.devMinor();
+    verifyNumeric(h.Devminor, len(evalᴛ12), devminorˢ, paxNone);
+    var evalᴛ13 = v7.modTime();
+    verifyTime(h.ModTime, len(evalᴛ13), modTimeˢ, paxMtime);
+    var evalᴛ14 = gnu.accessTime();
+    verifyTime(h.AccessTime, len(evalᴛ14), accessTimeˢ, paxAtime);
+    var evalᴛ15 = gnu.changeTime();
+    verifyTime(h.ChangeTime, len(evalᴛ15), changeTimeˢ, paxCtime);
 
     // Check for header-only types.
     @string whyOnlyPAX = default;
@@ -629,7 +644,7 @@ internal static (Format format, map<@string, @string> paxHdrs, error err) allowe
 }
 
 // FileInfo returns an fs.FileInfo for the Header.
-public static fs.FileInfo FileInfo(this ж<Header> Ꮡh) {
+internal static fs.FileInfo FileInfo⁔(/*this*/ ж<Header> Ꮡh) {
     return new headerFileInfo(Ꮡh);
 }
 
@@ -638,13 +653,13 @@ partial struct headerFileInfo {
     internal ж<Header> h;
 }
 
-internal static int64 Size(this headerFileInfo fi) { return fi.h.Size; }
-internal static bool IsDir(this headerFileInfo fi) { return fi.Mode().IsDir(); }
-internal static time.Time ModTime(this headerFileInfo fi) { return fi.h.ModTime; }
-internal static any Sys(this headerFileInfo fi) { return fi.h.OrTypedNil(); }
+internal static int64 Size⁔(/*this*/ headerFileInfo fi) { return fi.h.Size; }
+internal static bool IsDir⁔(/*this*/ headerFileInfo fi) { return fi.Mode().IsDir(); }
+internal static time.Time ModTime⁔(/*this*/ headerFileInfo fi) { return fi.h.ModTime; }
+internal static any Sys⁔(/*this*/ headerFileInfo fi) { return fi.h.OrTypedNil(); }
 
 // Name returns the base name of the file.
-internal static @string Name(this headerFileInfo fi) {
+internal static @string Name⁔(/*this*/ headerFileInfo fi) {
     if (fi.IsDir()) {
         return path.Base(path.Clean(fi.h.Name));
     }
@@ -652,7 +667,7 @@ internal static @string Name(this headerFileInfo fi) {
 }
 
 // Mode returns the permission and mode bits for the headerFileInfo.
-internal static fs.FileMode /*mode*/ Mode(this headerFileInfo fi) {
+internal static fs.FileMode /*mode*/ Mode⁔(/*this*/ headerFileInfo fi) {
     fs.FileMode mode = default;
 
     // Set file permission bits.
@@ -724,7 +739,7 @@ internal static fs.FileMode /*mode*/ Mode(this headerFileInfo fi) {
     return mode;
 }
 
-internal static @string String(this headerFileInfo fi) {
+internal static @string String⁔(/*this*/ headerFileInfo fi) {
     return fs.FormatFileInfo(fi);
 }
 

@@ -331,7 +331,9 @@ public static class StructDeclarationSyntaxExtensions
     /// Gets the names of the struct's fields whose initializer is specifically a directional
     /// channel STAMP — <c>channel&lt;T&gt;.RecvOnly</c> or <c>channel&lt;T&gt;.SendOnly</c>, the
     /// converter's emission for a <c>&lt;-chan T</c>/<c>chan&lt;- T</c> struct field (e.g.
-    /// <c>net/http</c>'s <c>Request.Cancel</c>). Unlike a VALUE initializer, this is TYPE cargo:
+    /// <c>net/http</c>'s <c>Request.Cancel</c>) -- or a cargo-carrying nil,
+    /// <c>channel&lt;…&gt;.Nil(ChanCargo.Of(…))</c>, its emission for a channel-of-channels field
+    /// whose direction chain a stamp cannot hold. Unlike a VALUE initializer, this is TYPE cargo:
     /// Go's zero value for a directional channel field is the direction-stamped nil, not a bare
     /// unstamped one, and that holds for the field REGARDLESS of whether a caller's argument was
     /// omitted or explicitly nil — there is no Go-expressible way to store a differently-directioned
@@ -360,7 +362,12 @@ public static class StructDeclarationSyntaxExtensions
 
             foreach (VariableDeclaratorSyntax variable in fieldDeclaration.Declaration.Variables)
             {
-                if (variable.Initializer?.Value is MemberAccessExpressionSyntax { Name.Identifier.Text: "RecvOnly" or "SendOnly" })
+                // A channel-of-channels field's direction chain rides the same way, as a cargo-carrying nil
+                // (`= channel<...>.Nil(ChanCargo.Of(...))`): a nil argument must leave it standing too, or
+                // `S{x: nil}` prints `chan chan string` where Go prints the field's own type (2026-11-29,
+                // ChanDirectionChain's literal rows).
+                if (variable.Initializer?.Value is MemberAccessExpressionSyntax { Name.Identifier.Text: "RecvOnly" or "SendOnly" }
+                    or InvocationExpressionSyntax { Expression: MemberAccessExpressionSyntax { Name.Identifier.Text: "Nil" } })
                     chanDirMembers.Add(variable.Identifier.Text);
             }
         }
@@ -374,6 +381,71 @@ public static class StructDeclarationSyntaxExtensions
     /// under <c>[StructLayout(LayoutKind.Explicit)]</c>, and the arc is bounded to unmanaged structs, so the
     /// constructor-initialized readonly embed boxes (managed) can never appear here.
     /// </summary>
+    // Whether the struct carries [GoInlineLayout]: the converter admitted it to inline arrays
+    // (docs/phase4/DESIGN-array-value-storage.md, 7.7.4), so the generator implements golib's IGoManagedLayout for it.
+    public static bool HasGoInlineLayout(this StructDeclarationSyntax structDeclaration) =>
+        structDeclaration.AttributeLists
+            .SelectMany(list => list.Attributes)
+            .Any(attribute => attribute.Name.ToString().Split('.').Last() is "GoInlineLayout" or "GoInlineLayoutAttribute");
+
+    // True when an instance field carries an initializer: the struct's constructor runs it and `default` does not, so the
+    // struct's Go zero value must be constructed (StructTypeTemplate.NeedsZeroConstruction).
+    public static bool HasInstanceFieldInitializer(this StructDeclarationSyntax structDeclaration) =>
+        structDeclaration.Members
+            .OfType<FieldDeclarationSyntax>()
+            .Where(field => !field.Modifiers.Any(SyntaxKind.StaticKeyword) && !field.Modifiers.Any(SyntaxKind.ConstKeyword))
+            .Any(field => field.Declaration.Variables.Any(variable => variable.Initializer is not null));
+
+    // The struct's instance fields in declaration order, each as its C# spelling (a keyword keeps its '@') and its
+    // metadata name: what a managed-layout table measures and what reflection's FieldInfo.Name reads.
+    public static List<(string spelling, string name)> GetInstanceFields(this StructDeclarationSyntax structDeclaration) =>
+        structDeclaration.Members
+            .OfType<FieldDeclarationSyntax>()
+            .Where(field => !field.Modifiers.Any(SyntaxKind.StaticKeyword) && !field.Modifiers.Any(SyntaxKind.ConstKeyword))
+            .SelectMany(field => field.Declaration.Variables.Select(variable => (variable.Identifier.Text, variable.Identifier.ValueText)))
+            .ToList();
+
+    // The fields the converter stamped [GoName] (a Go name that starts with the Δ rename marker), by unescaped C# name:
+    // the field-box table keys a field by the Go name golib's projection reports (Common.GetGoNameStamp).
+    public static Dictionary<string, string> GetGoNameMembers(this StructDeclarationSyntax structDeclaration)
+    {
+        Dictionary<string, string> members = new(StringComparer.Ordinal);
+
+        foreach (FieldDeclarationSyntax field in structDeclaration.Members.OfType<FieldDeclarationSyntax>())
+        {
+            if (Common.GetGoNameStamp(field.AttributeLists) is not { } goName)
+                continue;
+
+            foreach (VariableDeclaratorSyntax variable in field.Declaration.Variables)
+                members[variable.Identifier.ValueText] = goName;
+        }
+
+        return members;
+    }
+
+    // The same, read from a struct's symbol (a struct another assembly declares).
+    public static Dictionary<string, string> GetGoNameMembers(ITypeSymbol structSymbol)
+    {
+        Dictionary<string, string> members = new(StringComparer.Ordinal);
+
+        foreach (IFieldSymbol field in structSymbol.GetMembers().OfType<IFieldSymbol>())
+        {
+            if (Common.GetGoNameStamp(field) is { } goName)
+                members[field.Name] = goName;
+        }
+
+        return members;
+    }
+
+    // The [GoAlignmentCarrier] fields: each stands for a Go [0]T field and SHARES bytes with the field Go places at the
+    // same offset, so equality and hashing skip it (docs/phase4/DESIGN-array-value-storage.md, 7.6.2).
+    public static HashSet<string> GetAlignmentCarrierMembers(this StructDeclarationSyntax structDeclaration) =>
+        new(structDeclaration.Members
+            .OfType<FieldDeclarationSyntax>()
+            .Where(field => field.AttributeLists.SelectMany(list => list.Attributes)
+                .Any(attribute => attribute.Name.ToString().Split('.').Last() is "GoAlignmentCarrier" or "GoAlignmentCarrierAttribute"))
+            .SelectMany(field => field.Declaration.Variables.Select(variable => variable.Identifier.Text)), StringComparer.Ordinal);
+
     public static HashSet<string> GetReadOnlyExplicitLayoutMembers(
         this StructDeclarationSyntax structDeclaration)
     {
@@ -1042,7 +1114,7 @@ public static class StructDeclarationSyntaxExtensions
 
             if (memberType is { TypeArguments.Length: 1 } named && named.Name == PointerPrefix &&
                 named.TypeArguments[0] is INamedTypeSymbol elementType &&
-                (member.Name == elementType.Name || ShadowVarMarker + member.Name == elementType.Name))
+                (member.Name == elementType.Name || ShadowVarMarker + member.Name == elementType.Name && Common.GetGoNameStamp(elementType) is null))
             {
                 embeds.Add((member.Name, elementType));
             }

@@ -162,7 +162,7 @@ internal static ref readonly @string setCrosscall2Missingˢ => ref setCrosscall2
 private static readonly @string setCrosscall2Missingˢᵇ = "set_crosscall2 missing"u8;
 
 // The main goroutine.
-internal static void Main() {
+internal static void main() {
     GoFrame ᒐ = default;
     try {
         var mp = getg().Value.m;
@@ -189,7 +189,7 @@ internal static void Main() {
         mainStarted = true;
 
         if (haveSysmon) {
-            systemstack(() => {
+            systemstack([GoFunc("main.func1")] () => {
                 newm(sysmon, nil, -1);
             });
         }
@@ -222,7 +222,7 @@ internal static void Main() {
 
         // Defer unlock so that runtime.Goexit during init does the unlock too.
         var needUnlock = true;
-        defer(() => {
+        defer([GoFunc("main.func2")] () => {
             if (needUnlock) {
                 unlockOSThread();
             }
@@ -283,7 +283,7 @@ internal static void Main() {
         // of collecting statistics in malloc and newproc
         inittrace.active = false;
 
-        builtin.close(main_init_done);
+        close(main_init_done);
 
         needUnlock = false;
         unlockOSThread();
@@ -371,7 +371,7 @@ internal static void os_beforeExit(nint exitCode) {
 
 /* [GoInit] runtime bootstrap init - not run; .NET is the runtime */ internal static void initΔ6() {
     exithook.Gosched = Gosched;
-    exithook.Goid = () => (~getg()).goid;
+    exithook.Goid = [GoFunc("init.6.func1")] () => (~getg()).goid;
     exithook.Throw = @throw;
 }
 
@@ -451,7 +451,7 @@ internal static void goparkunlock(ж<mutex> @lock, waitReason reason, traceBlock
 //
 //go:linkname goready
 internal static void goready(ж<g> gp, nint traceskip) {
-    systemstack(() => {
+    systemstack([GoFunc("goready.func1")] () => {
         ready(gp, traceskip, true);
     });
 }
@@ -491,7 +491,7 @@ internal static ж<sudog> acquireSudog() {
     var s = (~pp).sudogcache[n - 1];
     pp.Value.sudogcache[n - 1] = default;
     pp.Value.sudogcache = (~pp).sudogcache.slice(0, n - 1);
-    if ((uintptr)s.of(sudog.Ꮡelem).get() != nil) {
+    if (s.of(sudog.Ꮡelem).get() != nil) {
         @throw(acquireSudogFoundSElemˢ);
     }
     releasem(ref (mp).DerefOrNull());
@@ -518,7 +518,7 @@ private static readonly @string runtimeReleaseSudogWithˢᵇ = "runtime: release
 internal static void releaseSudog(ж<sudog> Ꮡs) {
     ref var s = ref Ꮡs.DerefOrNull();
 
-    if ((uintptr)s.elem.get() != nil) {
+    if (s.elem.get() != nil) {
         @throw(runtimeSudogWithNonNilˢ);
     }
     if (s.isSelect) {
@@ -548,15 +548,15 @@ internal static void releaseSudog(ж<sudog> Ꮡs) {
         ж<sudog> last = default;
         while (len((~pp).sudogcache) > cap((~pp).sudogcache) / 2) {
             nint n = len((~pp).sudogcache);
-            var Δp = (~pp).sudogcache[n - 1];
+            var p = (~pp).sudogcache[n - 1];
             pp.Value.sudogcache[n - 1] = default;
             pp.Value.sudogcache = (~pp).sudogcache.slice(0, n - 1);
             if (first == nil) {
-                first = Δp;
+                first = p;
             } else {
-                last.Value.next = Δp;
+                last.Value.next = p;
             }
-            last = Δp;
+            last = p;
         }
         @lock(Ꮡsched.of(schedt.Ꮡsudoglock));
         last.Value.next = sched.sudogcache;
@@ -608,8 +608,8 @@ internal static void badmorestackg0() {
 
     var g = getg();
     var gʗ1 = g;
-    switchToCrashStack(() => {
-        print((@string)"runtime: morestack on g0, stack [", (Δhex)(uint64)(~gʗ1).stack.lo, (@string)" ", (Δhex)(uint64)(~gʗ1).stack.hi, (@string)"], sp=", (Δhex)(uint64)(~gʗ1).sched.sp, (@string)", called from\n");
+    switchToCrashStack([GoFunc("badmorestackg0.func1")] () => {
+        print((@string)"runtime: morestack on g0, stack [", (hex)(uint64)(~gʗ1).stack.lo, (@string)" ", (hex)(uint64)(~gʗ1).stack.hi, (@string)"], sp=", (hex)(uint64)(~gʗ1).sched.sp, (@string)", called from\n");
         gʗ1.Value.m.Value.traceback = 2; // include pc and sp in stack trace
         traceback1((~gʗ1).sched.pc, (~gʗ1).sched.sp, (~gʗ1).sched.lr, gʗ1, 0);
         print((@string)"\n");
@@ -752,13 +752,13 @@ internal static slice<ж<g>> allGsSnapshot() {
 // atomicAllG returns &allgs[0] and len(allgs) for use with atomicAllGIndex.
 internal static (ж<ж<g>>, uintptr) atomicAllG() {
     var length = atomic.Loaduintptr(Ꮡallglen);
-    var ptr = (ж<ж<g>>)(uintptr)(atomic.Loadp(@unsafe.Pointer.FromBox(Ꮡallgptr)));
+    var ptr = @unsafe.Pointer.To<ж<g>>(atomic.Loadp(@unsafe.Pointer.FromBox(Ꮡallgptr)));
     return (ptr, length);
 }
 
 // atomicAllGIndex returns ptr[i] with the allgptr returned from atomicAllG.
 internal static ж<g> atomicAllGIndex(ж<ж<g>> ptr, uintptr i) {
-    return ~(ж<ж<g>>)(uintptr)(add(@unsafe.Pointer.FromPinnedBox(ptr), i * (uintptr)goarch.PtrSize));
+    return ~@unsafe.Pointer.To<ж<g>>(add(@unsafe.Pointer.FromPinnedBox(ptr), i * (uintptr)goarch.PtrSize));
 }
 
 // forEachG calls fn on every G from allgs.
@@ -796,30 +796,30 @@ internal static void cpuinit(@string env) {
 
     // Support cpu feature variables are used in code generated by the compiler
     // to guard execution of instructions that can not be assumed to be always supported.
-    var exprᴛ1 = GOARCH;
+    var GOARCHᴛ1 = GOARCH;
     switch (ᐧ) {
-    case {} when exprᴛ1 == "386"u8 || exprᴛ1 == "amd64"u8: {
+    case {} when GOARCHᴛ1 == "386"u8 || GOARCHᴛ1 == "amd64"u8: {
         x86HasAVX = cpu.X86.HasAVX;
         x86HasFMA = cpu.X86.HasFMA;
         x86HasPOPCNT = cpu.X86.HasPOPCNT;
         x86HasSSE41 = cpu.X86.HasSSE41;
         break;
     }
-    case {} when exprᴛ1 == "arm"u8: {
+    case {} when GOARCHᴛ1 == "arm"u8: {
         armHasVFPv4 = cpu.ARM.HasVFPv4;
         break;
     }
-    case {} when exprᴛ1 == "arm64"u8: {
+    case {} when GOARCHᴛ1 == "arm64"u8: {
         arm64HasATOMICS = cpu.ARM64.HasATOMICS;
         break;
     }
-    case {} when exprᴛ1 == "loong64"u8: {
+    case {} when GOARCHᴛ1 == "loong64"u8: {
         loong64HasLAMCAS = cpu.Loong64.HasLAMCAS;
         loong64HasLAM_BH = cpu.Loong64.HasLAM_BH;
         loong64HasLSX = cpu.Loong64.HasLSX;
         break;
     }
-    case {} when exprᴛ1 == "riscv64"u8: {
+    case {} when GOARCHᴛ1 == "riscv64"u8: {
         riscv64HasZbb = cpu.RISCV64.HasZbb;
         break;
     }}
@@ -837,9 +837,9 @@ private static readonly @string prefixᶜᵇ = "GODEBUG="u8;
 internal static (@string, bool) getGodebugEarly() {
     @string prefix = prefixᶜ;
     @string env = default;
-    var exprᴛ1 = GOOS;
+    var GOOSᴛ1 = GOOS;
     switch (ᐧ) {
-    case {} when exprᴛ1 == "aix"u8 || exprᴛ1 == "darwin"u8 || exprᴛ1 == "ios"u8 || exprᴛ1 == "dragonfly"u8 || exprᴛ1 == "freebsd"u8 || exprᴛ1 == "netbsd"u8 || exprᴛ1 == "openbsd"u8 || exprᴛ1 == "illumos"u8 || exprᴛ1 == "solaris"u8 || exprᴛ1 == "linux"u8: {
+    case {} when GOOSᴛ1 == "aix"u8 || GOOSᴛ1 == "darwin"u8 || GOOSᴛ1 == "ios"u8 || GOOSᴛ1 == "dragonfly"u8 || GOOSᴛ1 == "freebsd"u8 || GOOSᴛ1 == "netbsd"u8 || GOOSᴛ1 == "openbsd"u8 || GOOSᴛ1 == "illumos"u8 || GOOSᴛ1 == "solaris"u8 || GOOSᴛ1 == "linux"u8: {
         // Similar to goenv_unix but extracts the environment value for
         // GODEBUG directly.
         // TODO(moehrmann): remove when general goenvs() can be called before cpuinit()
@@ -849,11 +849,11 @@ internal static (@string, bool) getGodebugEarly() {
         }
 
         for (var i = (int32)0; i < n; i++) {
-            var Δp = argv_index(argv, argc + 1 + i);
-            @string s = @unsafe.String(Δp, findnull(Δp));
+            var p = argv_index(argv, argc + 1 + i);
+            @string s = @unsafe.String(p, findnull(p));
 
             if (stringslite.HasPrefix(s, prefix)) {
-                env = gostringnocopy(Δp)[(int)(len(prefix))..];
+                env = gostringnocopy(p)[(int)(len(prefix))..];
                 break;
             }
         }
@@ -938,7 +938,7 @@ internal static void schedinit() {
     stkobjinit();    // must run before GC starts
 
     sigsave((~gp).m.of(m.Ꮡsigmask));
-    initSigmask = gp.Value.m.Value.sigmask.Clone();
+    initSigmask.Assign(gp.Value.m.Value.sigmask);
 
     goargs();
     goenvs();
@@ -1011,8 +1011,10 @@ internal static void dumpgstatus(ж<g> Ꮡgp) {
     ref var gp = ref Ꮡgp.DerefOrNull();
 
     var thisg = getg();
-    print((@string)"runtime:   gp: gp=", Ꮡgp.OrTypedNil(), (@string)", goid=", gp.goid, (@string)", gp->atomicstatus=", readgstatus(Ꮡgp), (@string)"\n");
-    print((@string)"runtime: getg:  g=", thisg.OrTypedNil(), (@string)", goid=", (~thisg).goid, (@string)",  g->atomicstatus=", readgstatus(thisg), (@string)"\n");
+    var evalᴛ1 = readgstatus(Ꮡgp);
+    print((@string)"runtime:   gp: gp=", Ꮡgp.OrTypedNil(), (@string)", goid=", gp.goid, (@string)", gp->atomicstatus=", evalᴛ1, (@string)"\n");
+    var evalᴛ2 = readgstatus(thisg);
+    print((@string)"runtime: getg:  g=", thisg.OrTypedNil(), (@string)", goid=", (~thisg).goid, (@string)",  g->atomicstatus=", evalᴛ2, (@string)"\n");
 }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
@@ -1097,7 +1099,7 @@ internal static partial void mcommoninit(ж<m> Ꮡmp, int64 id) {
 
     // Allocate memory to hold a cgo traceback if the cgo call crashes.
     if (iscgo || GOOS == "solaris"u8 || GOOS == "illumos"u8 || GOOS == "windows"u8) {
-        mp.cgoCallers = @new<ΔcgoCallers>();
+        mp.cgoCallers = @new<cgoCallers>();
     }
     mProfStackInit(ref (Ꮡmp).DerefOrNull());
 }
@@ -1136,7 +1138,7 @@ internal static partial slice<uintptr> makeProfStack() { return new slice<uintpt
 //go:linkname pprof_makeProfStack
 public static partial slice<uintptr> pprof_makeProfStack() { return makeProfStack(); }
 
-internal static void becomeSpinning(this ref m mp) {
+internal static void becomeSpinning⁔(/*this*/ ref m mp) {
     mp.spinning = true;
     Ꮡsched.of(schedt.Ꮡnmspinning).Add(1);
     Ꮡsched.of(schedt.Ꮡneedspinning).Store(0);
@@ -1149,7 +1151,7 @@ internal static void becomeSpinning(this ref m mp) {
 // alive.
 //
 //go:yeswritebarrierrec
-internal static slice<ж<Δp>> snapshotAllp(this ref m mp) {
+internal static slice<ж<p>> snapshotAllp⁔(/*this*/ ref m mp) {
     mp.allpSnapshot = allp;
     return mp.allpSnapshot;
 }
@@ -1160,11 +1162,11 @@ internal static slice<ж<Δp>> snapshotAllp(this ref m mp) {
 // Must be called after reacquiring a P, as it requires a write barrier.
 //
 //go:yeswritebarrierrec
-internal static void clearAllpSnapshot(this ref m mp) {
+internal static void clearAllpSnapshot⁔(/*this*/ ref m mp) {
     mp.allpSnapshot = default;
 }
 
-internal static bool hasCgoOnStack(this ref m mp) {
+internal static bool hasCgoOnStack⁔(/*this*/ ref m mp) {
     return mp.ncgo > 0 || mp.isextra;
 }
 
@@ -1268,7 +1270,7 @@ internal static void casfrom_Gscanstatus(ж<g> gp, uint32 oldval, uint32 newval)
     // Check that transition is valid.
     switch (oldval) {
     default: {
-        print((@string)"runtime: casfrom_Gscanstatus bad oldval gp=", gp.OrTypedNil(), (@string)", oldval=", (Δhex)(uint64)oldval, (@string)", newval=", (Δhex)(uint64)newval, (@string)"\n");
+        print((@string)"runtime: casfrom_Gscanstatus bad oldval gp=", gp.OrTypedNil(), (@string)", oldval=", (hex)(uint64)oldval, (@string)", newval=", (hex)(uint64)newval, (@string)"\n");
         dumpgstatus(gp);
         @throw(casfromGscanstatusTopGpˢ);
         break;
@@ -1280,7 +1282,7 @@ internal static void casfrom_Gscanstatus(ж<g> gp, uint32 oldval, uint32 newval)
         break;
     }}
     if (!success) {
-        print((@string)"runtime: casfrom_Gscanstatus failed gp=", gp.OrTypedNil(), (@string)", oldval=", (Δhex)(uint64)oldval, (@string)", newval=", (Δhex)(uint64)newval, (@string)"\n");
+        print((@string)"runtime: casfrom_Gscanstatus failed gp=", gp.OrTypedNil(), (@string)", oldval=", (hex)(uint64)oldval, (@string)", newval=", (hex)(uint64)newval, (@string)"\n");
         dumpgstatus(gp);
         @throw(casfromGscanstatusGpˢ);
     }
@@ -1305,7 +1307,7 @@ internal static bool castogscanstatus(ж<g> gp, uint32 oldval, uint32 newval) {
         }
         break;
     }}
-    print((@string)"runtime: castogscanstatus oldval=", (Δhex)(uint64)oldval, (@string)" newval=", (Δhex)(uint64)newval, (@string)"\n");
+    print((@string)"runtime: castogscanstatus oldval=", (hex)(uint64)oldval, (@string)" newval=", (hex)(uint64)newval, (@string)"\n");
     @throw(badOldvalPassedToˢ);
     return false;
 }
@@ -1331,10 +1333,10 @@ internal static void casgstatus(ж<g> Ꮡgp, uint32 oldval, uint32 newval) {
     ref var gp = ref Ꮡgp.DerefOrNull();
 
     if (((oldval & (uint32)_Gscan) != 0) || ((newval & (uint32)_Gscan) != 0) || oldval == newval) {
-        systemstack(() => {
+        systemstack([GoFunc("casgstatus.func1")] () => {
             // Call on the systemstack to prevent print and throw from counting
             // against the nosplit stack reservation.
-            print((@string)"runtime: casgstatus: oldval=", (Δhex)(uint64)oldval, (@string)" newval=", (Δhex)(uint64)newval, (@string)"\n");
+            print((@string)"runtime: casgstatus: oldval=", (hex)(uint64)oldval, (@string)" newval=", (hex)(uint64)newval, (@string)"\n");
             @throw(casgstatusBadIncomingˢ);
         });
     }
@@ -1349,7 +1351,7 @@ internal static void casgstatus(ж<g> Ꮡgp, uint32 oldval, uint32 newval) {
     // GC time to finish and change the state to oldval.
     for (nint i = 0; !Ꮡgp.of(g.Ꮡatomicstatus).CompareAndSwap(oldval, newval); i++) {
         if (oldval == _Gwaiting && Ꮡgp.of(g.Ꮡatomicstatus).Load() == _Grunnable) {
-            systemstack(() => {
+            systemstack([GoFunc("casgstatus.func2")] () => {
                 // Call on the systemstack to prevent throw from counting
                 // against the nosplit stack reservation.
                 @throw(casgstatusWaitingForˢ);
@@ -1369,7 +1371,7 @@ internal static void casgstatus(ж<g> Ꮡgp, uint32 oldval, uint32 newval) {
     }
 
     if (gp.bubble != nil) {
-        systemstack(() => {
+        systemstack([GoFunc("casgstatus.func3")] () => {
             Ꮡgp.Value.bubble.changegstatus(Ꮡgp, oldval, newval);
         });
     }
@@ -1540,11 +1542,11 @@ internal static stwReason stwForTestReadMemStatsSlow => 14;     // "ReadMemStats
 internal static stwReason stwForTestPageCachePagesLeaked => 15; // "PageCachePagesLeaked (test)"
 internal static stwReason stwForTestResetDebugLog => 16;        // "ResetDebugLog (test)"
 
-internal static @string String(this stwReason r) {
+internal static @string String⁔(/*this*/ stwReason r) {
     return stwReasonStrings[r];
 }
 
-internal static bool isGC(this stwReason r) {
+internal static bool isGC⁔(/*this*/ stwReason r) {
     return r == stwGCMarkTerm || r == stwGCSweepTerm;
 }
 
@@ -1675,10 +1677,10 @@ internal static worldStop stopTheWorldWithSema(stwReason reason) {
     // handles it specially based on the wait reason.
     casGToWaitingForSuspendG((~(~getg()).m).curg, _Grunning, waitReasonStoppingTheWorld);
 
-    var Δtrace = traceAcquire();
-    if (Δtrace.ok()) {
-        Δtrace.STWStart(reason);
-        traceRelease(Δtrace);
+    var trace = traceAcquire();
+    if (trace.ok()) {
+        trace.STWStart(reason);
+        traceRelease(trace);
     }
     var gp = getg();
 
@@ -1824,19 +1826,19 @@ internal static int64 startTheWorldWithSema(int64 now, worldStop w) {
     worldStarted();
 
     while (p1 != nil) {
-        var Δp = p1;
+        var p = p1;
         p1 = (~p1).link.ptr();
-        if ((~Δp).m != 0) {
-            var mpΔ1 = (~Δp).m.ptr();
-            Δp.Value.m = 0;
+        if ((~p).m != 0) {
+            var mpΔ1 = (~p).m.ptr();
+            p.Value.m = 0;
             if ((~mpΔ1).nextp != 0) {
                 @throw(startTheWorldˢ);
             }
-            mpΔ1.of(m.Ꮡnextp).set(Δp);
+            mpΔ1.of(m.Ꮡnextp).set(p);
             notewakeup(mpΔ1.of(m.Ꮡpark));
         } else {
             // Start M to run P.  Do not start another M below.
-            newm(default, Δp, -1);
+            newm(default, p, -1);
         }
     }
 
@@ -1850,10 +1852,10 @@ internal static int64 startTheWorldWithSema(int64 now, worldStop w) {
     } else {
         Ꮡsched.of(schedt.ᏑstwTotalTimeOther).record(totalTime);
     }
-    var Δtrace = traceAcquire();
-    if (Δtrace.ok()) {
-        Δtrace.STWDone();
-        traceRelease(Δtrace);
+    var trace = traceAcquire();
+    if (trace.ok()) {
+        trace.STWDone();
+        traceRelease(trace);
     }
 
     // Wakeup an additional proc in case we have excessive runnable goroutines
@@ -1869,9 +1871,9 @@ internal static int64 startTheWorldWithSema(int64 now, worldStop w) {
 // usesLibcall indicates whether this runtime performs system calls
 // via libcall.
 internal static bool usesLibcall() {
-    var exprᴛ1 = GOOS;
+    var GOOSᴛ1 = GOOS;
     switch (ᐧ) {
-    case {} when exprᴛ1 == "aix"u8 || exprᴛ1 == "darwin"u8 || exprᴛ1 == "illumos"u8 || exprᴛ1 == "ios"u8 || exprᴛ1 == "openbsd"u8 || exprᴛ1 == "solaris"u8 || exprᴛ1 == "windows"u8: {
+    case {} when GOOSᴛ1 == "aix"u8 || GOOSᴛ1 == "darwin"u8 || GOOSᴛ1 == "illumos"u8 || GOOSᴛ1 == "ios"u8 || GOOSᴛ1 == "openbsd"u8 || GOOSᴛ1 == "solaris"u8 || GOOSᴛ1 == "windows"u8: {
         return true;
     }}
     return false;
@@ -1880,9 +1882,9 @@ internal static bool usesLibcall() {
 // mStackIsSystemAllocated indicates whether this runtime starts on a
 // system-allocated stack.
 internal static bool mStackIsSystemAllocated() {
-    var exprᴛ1 = GOOS;
+    var GOOSᴛ1 = GOOS;
     switch (ᐧ) {
-    case {} when exprᴛ1 == "aix"u8 || exprᴛ1 == "darwin"u8 || exprᴛ1 == "plan9"u8 || exprᴛ1 == "illumos"u8 || exprᴛ1 == "ios"u8 || exprᴛ1 == "openbsd"u8 || exprᴛ1 == "solaris"u8 || exprᴛ1 == "windows"u8: {
+    case {} when GOOSᴛ1 == "aix"u8 || GOOSᴛ1 == "darwin"u8 || GOOSᴛ1 == "plan9"u8 || GOOSᴛ1 == "illumos"u8 || GOOSᴛ1 == "ios"u8 || GOOSᴛ1 == "openbsd"u8 || GOOSᴛ1 == "solaris"u8 || GOOSᴛ1 == "windows"u8: {
         return true;
     }}
     return false;
@@ -1918,7 +1920,7 @@ internal static void mstart0() {
         if (size == 0) {
             size = 16384 * sys.StackGuardMultiplier;
         }
-        gp.Value.stack.hi = (uintptr)(uintptr)noescape(@unsafe.Pointer.FromBox(Ꮡsize));
+        gp.Value.stack.hi = (uintptr)noescape(@unsafe.Pointer.FromBox(Ꮡsize));
         gp.Value.stack.lo = (~gp).stack.hi - size + 1024;
     }
     // Initialize stack guard so that we can start calling regular
@@ -1960,7 +1962,7 @@ internal static partial void mstart1() {
     // so other calls can reuse the current frame.
     // And goexit0 does a gogo that needs to return from mstart1
     // and let mstart0 exit the thread.
-    gp.Value.sched.g = new Δguintptr(gp);
+    gp.Value.sched.g = new guintptr(gp);
     gp.Value.sched.pc = sys.GetCallerPC();
     gp.Value.sched.sp = sys.GetCallerSP();
 
@@ -2159,8 +2161,8 @@ found:
 //
 // The caller must hold worldsema. fn must not refer to any
 // part of the current goroutine's stack, since the GC may move it.
-internal static void forEachP(waitReason reason, Action<ж<Δp>> fn) {
-    systemstack(() => {
+internal static void forEachP(waitReason reason, Action<ж<p>> fn) {
+    systemstack([GoFunc("forEachP.func1")] () => {
         var gp = getg().Value.m.Value.curg;
         // Mark the user stack as preemptible so that it may be scanned
         // by the GC or observed by the execution tracer. Otherwise, our
@@ -2196,7 +2198,7 @@ private static readonly @string forEachPPDidNotRunFnˢᵇ = "forEachP: P did not
 // to the systemstack. Due to these restrictions, prefer forEachP when possible.
 //
 //go:systemstack
-internal static void forEachPInternal(Action<ж<Δp>> fn) {
+internal static void forEachPInternal(Action<ж<p>> fn) {
     var mp = acquirem();
     var pp = (~(~getg()).m).p.ptr();
 
@@ -2210,7 +2212,7 @@ internal static void forEachPInternal(Action<ж<Δp>> fn) {
     // Ask all Ps to run the safe point function.
     foreach (var (_, p2) in range(allp)) {
         if (p2 != pp) {
-            atomic.Store(p2.of(runtime_package.Δp.ᏑrunSafePointFn), 1);
+            atomic.Store(p2.of(runtime_package.p.ᏑrunSafePointFn), 1);
         }
     }
     preemptall();
@@ -2221,9 +2223,9 @@ internal static void forEachPInternal(Action<ж<Δp>> fn) {
 
     // Run safe point function for all idle Ps. sched.pidle will
     // not change because we hold sched.lock.
-    for (var Δp = sched.pidle.ptr(); Δp != nil; Δp = (~Δp).link.ptr()) {
-        if (atomic.Cas(Δp.of(runtime_package.Δp.ᏑrunSafePointFn), 1, 0)) {
-            fn(Δp);
+    for (var p = sched.pidle.ptr(); p != nil; p = (~p).link.ptr()) {
+        if (atomic.Cas(p.of(runtime_package.p.ᏑrunSafePointFn), 1, 0)) {
+            fn(p);
             sched.safePointWait--;
         }
     }
@@ -2237,7 +2239,7 @@ internal static void forEachPInternal(Action<ж<Δp>> fn) {
     // Force Ps currently in a system call into _Pidle and hand them
     // off to induce safe point function execution.
     foreach (var (_, p2) in range(allp)) {
-        if (atomic.Load(p2.of(runtime_package.Δp.ᏑrunSafePointFn)) != 1) {
+        if (atomic.Load(p2.of(runtime_package.p.ᏑrunSafePointFn)) != 1) {
             // Already ran it.
             continue;
         }
@@ -2289,14 +2291,14 @@ internal static void forEachPInternal(Action<ж<Δp>> fn) {
 // that the P is running just before the P goes into _Pidle/system call
 // and neither forEachP nor the P run the safe-point function.
 internal static void runSafePointFn() {
-    var Δp = (~(~getg()).m).p.ptr();
+    var p = (~(~getg()).m).p.ptr();
     // Resolve the race between forEachP running the safe-point
     // function on this P's behalf and this P running the
     // safe-point function directly.
-    if (!atomic.Cas(Δp.of(runtime_package.Δp.ᏑrunSafePointFn), 1, 0)) {
+    if (!atomic.Cas(p.of(runtime_package.p.ᏑrunSafePointFn), 1, 0)) {
         return;
     }
-    sched.safePointFn(Δp);
+    sched.safePointFn(p);
     @lock(Ꮡsched.of(schedt.Ꮡlock));
     sched.safePointWait--;
     if (sched.safePointWait == 0) {
@@ -2311,7 +2313,7 @@ internal static void runSafePointFn() {
 internal static @unsafe.Pointer cgoThreadStart;
 
 partial struct cgothreadstart {
-    internal Δguintptr g;
+    internal guintptr g;
     internal ж<uint64> tls;
     internal @unsafe.Pointer fn;
 }
@@ -2325,7 +2327,7 @@ partial struct cgothreadstart {
 // isn't because it borrows pp.
 //
 //go:yeswritebarrierrec
-internal static ж<m> allocm(ж<Δp> pp, Action fn, int64 id) {
+internal static ж<m> allocm(ж<p> pp, Action fn, int64 id) {
     ᏑallocmLock.rlock();
 
     // The caller owns pp, but we may borrow (i.e., acquirep) it. We must
@@ -2369,7 +2371,7 @@ internal static ж<m> allocm(ж<Δp> pp, Action fn, int64 id) {
                 // reachable off the system stack transitively from
                 // startm.
                 var freemʗ1 = freem;
-                systemstack(() => {
+                systemstack([GoFunc("allocm.func1")] () => {
                     stackfree((~(~freemʗ1).g0).stack);
                     if (valgrindenabled) {
                         valgrindDeregisterStack((~(~freemʗ1).g0).valgrindStackID);
@@ -2488,7 +2490,7 @@ internal static void needm(bool signal) {
     mp.Value.needextram = last;
 
     // Store the original signal mask for use by minit.
-    mp.Value.sigmask = sigmask.Clone();
+    mp.Value.sigmask.Assign(sigmask);
 
     // Install TLS on some platforms (previously setg
     // would do this if necessary).
@@ -2514,9 +2516,9 @@ internal static void needm(bool signal) {
     //
     // N.B. the tracer can run on a bare M just fine, we just have
     // to make sure to do this before setg(nil) and unminit.
-    traceLocker Δtrace = default;
+    traceLocker trace = default;
     if (!signal) {
-        Δtrace = traceAcquire();
+        trace = traceAcquire();
     }
 
     // mp.curg is now a real goroutine.
@@ -2534,9 +2536,9 @@ internal static void needm(bool signal) {
     addGSyscallNoP(ref (mp).DerefOrNull());
 
     if (!signal) {
-        if (Δtrace.ok()) {
-            Δtrace.GoCreateSyscall((~mp).curg);
-            traceRelease(Δtrace);
+        if (trace.ok()) {
+            trace.GoCreateSyscall((~mp).curg);
+            traceRelease(trace);
         }
     }
     mp.Value.isExtraInSig = signal;
@@ -2548,7 +2550,7 @@ internal static void needm(bool signal) {
 internal static void needAndBindM() {
     needm(false);
 
-    if (_cgo_pthread_key_created != nil && ~(ж<uintptr>)(uintptr)(_cgo_pthread_key_created) != 0) {
+    if (_cgo_pthread_key_created != nil && ~@unsafe.Pointer.To<uintptr>(_cgo_pthread_key_created) != 0) {
         cgoBindM();
     }
 }
@@ -2581,7 +2583,7 @@ internal static void oneNewExtraM() {
     gp.Value.sched.sp = gp.Value.stack.hi;
     gp.Value.sched.sp -= 4 * goarch.PtrSize; // extra space in case of reads slightly beyond frame
     gp.Value.sched.lr = 0;
-    gp.Value.sched.g = new Δguintptr(gp);
+    gp.Value.sched.g = new guintptr(gp);
     gp.Value.syscallpc = gp.Value.sched.pc;
     gp.Value.syscallsp = gp.Value.sched.sp;
     gp.Value.stktopsp = gp.Value.sched.sp;
@@ -2657,9 +2659,9 @@ internal static void dropm() {
     //
     // N.B. the tracer can run on a bare M just fine, we just have
     // to make sure to do this before setg(nil) and unminit.
-    traceLocker Δtrace = default;
+    traceLocker trace = default;
     if (!(~mp).isExtraInSig) {
-        Δtrace = traceAcquire();
+        trace = traceAcquire();
     }
 
     // Return mp.curg to _Gdeadextra state.
@@ -2669,9 +2671,9 @@ internal static void dropm() {
     decGSyscallNoP(ref (mp).DerefOrNull());
 
     if (!(~mp).isExtraInSig) {
-        if (Δtrace.ok()) {
-            Δtrace.GoDestroySyscall();
-            traceRelease(Δtrace);
+        if (trace.ok()) {
+            trace.GoDestroySyscall();
+            traceRelease(trace);
         }
     }
 
@@ -2837,7 +2839,7 @@ internal static ж<m> lockextra(bool nilokay) {
             continue;
         }
         if (ᏑextraM.CompareAndSwap(old, locked)) {
-            return (ж<m>)(uintptr)((@unsafe.Pointer)old);
+            return @unsafe.Pointer.To<m>((@unsafe.Pointer)old);
         }
         osyield_no_g();
         continue;
@@ -2936,7 +2938,7 @@ private static readonly @string onALockedThreadWithNoˢᵇ = "on a locked thread
 // id is optional pre-allocated m ID. Omit by passing -1.
 //
 //go:nowritebarrierrec
-internal static void newm(Action fn, ж<Δp> pp, int64 id) {
+internal static void newm(Action fn, ж<p> pp, int64 id) {
     // allocm adds a new M to allm, but they do not start until created by
     // the OS in newm1 or the template thread.
     //
@@ -2951,7 +2953,7 @@ internal static void newm(Action fn, ж<Δp> pp, int64 id) {
 
     var mp = allocm(pp, fn, id);
     mp.of(m.Ꮡnextp).set(pp);
-    mp.Value.sigmask = initSigmask.Clone();
+    mp.Value.sigmask.Assign(initSigmask);
     var gp = getg(); if (gp != nil && (~gp).m != nil && ((~(~gp).m).lockedExt != 0 || (~(~gp).m).incgo) && GOOS != "plan9"u8) {
         // We're on a locked M or a thread that may have been
         // started by C. The kernel state of this thread may
@@ -3134,7 +3136,7 @@ private static readonly @string startmPHasRunnableGsˢᵇ = "startm: p has runna
 // Must not have write barriers because this may be called without a P.
 //
 //go:nowritebarrierrec
-internal static void startm(ж<Δp> Ꮡpp, bool spinning, bool lockheld) {
+internal static void startm(ж<p> Ꮡpp, bool spinning, bool lockheld) {
     ref var pp = ref Ꮡpp.DerefOrNull();
 
     // Disable preemption.
@@ -3232,7 +3234,7 @@ internal static void startm(ж<Δp> Ꮡpp, bool spinning, bool lockheld) {
 // Always runs without a P, so write barriers are not allowed.
 //
 //go:nowritebarrierrec
-internal static void handoffp(ж<Δp> Ꮡpp) {
+internal static void handoffp(ж<p> Ꮡpp) {
     ref var pp = ref Ꮡpp.DerefOrNull();
 
     // handoffp must start an M in any situation where
@@ -3271,7 +3273,7 @@ internal static void handoffp(ж<Δp> Ꮡpp) {
         unlock(Ꮡsched.of(schedt.Ꮡlock));
         return;
     }
-    if (pp.runSafePointFn != 0 && atomic.Cas(Ꮡpp.of(runtime_package.Δp.ᏑrunSafePointFn), 1, 0)) {
+    if (pp.runSafePointFn != 0 && atomic.Cas(Ꮡpp.of(p.ᏑrunSafePointFn), 1, 0)) {
         sched.safePointFn(Ꮡpp);
         sched.safePointWait--;
         if (sched.safePointWait == 0) {
@@ -3293,7 +3295,7 @@ internal static void handoffp(ж<Δp> Ꮡpp) {
 
     // The scheduler lock cannot be held when calling wakeNetPoller below
     // because wakeNetPoller may call wakep which may call startm.
-    var when = Ꮡpp.of(runtime_package.Δp.Ꮡtimers).wakeTime();
+    var when = Ꮡpp.of(p.Ꮡtimers).wakeTime();
     pidleput(Ꮡpp, 0);
     unlock(Ꮡsched.of(schedt.Ꮡlock));
 
@@ -3333,7 +3335,7 @@ internal static void wakep() {
     // See preemption comment on acquirem in startm for more details.
     var mp = acquirem();
 
-    ж<Δp> pp = default;
+    ж<p> pp = default;
     @lock(Ꮡsched.of(schedt.Ꮡlock));
     (pp, _) = pidlegetSpinning(0);
     if (pp == nil) {
@@ -3503,10 +3505,10 @@ internal static void execute(ж<g> Ꮡgp, bool inheritTime) {
         setThreadCPUProfiler(hz);
     }
 
-    var Δtrace = traceAcquire();
-    if (Δtrace.ok()) {
-        Δtrace.GoStart();
-        traceRelease(Δtrace);
+    var trace = traceAcquire();
+    if (trace.ok()) {
+        trace.GoStart();
+        traceRelease(trace);
     }
 
     gogo(Ꮡgp.of(g.Ꮡsched));
@@ -3558,17 +3560,17 @@ top:
     // which may steal timers. It's important that between now
     // and then, nothing blocks, so these numbers remain mostly
     // relevant.
-    var (now, pollUntil, _) = pp.of(runtime_package.Δp.Ꮡtimers).check(0, nil);
+    var (now, pollUntil, _) = pp.of(p.Ꮡtimers).check(0, nil);
 
     // Try to schedule the trace reader.
     if (traceEnabled() || traceShuttingDown()) {
         var gpΔ1 = traceReader();
         if (gpΔ1 != nil) {
-            var Δtrace = traceAcquire();
+            var trace = traceAcquire();
             casgstatus(gpΔ1, _Gwaiting, _Grunnable);
-            if (Δtrace.ok()) {
-                Δtrace.GoUnpark(gpΔ1, 0);
-                traceRelease(Δtrace);
+            if (trace.ok()) {
+                trace.GoUnpark(gpΔ1, 0);
+                traceRelease(trace);
             }
             return (gpΔ1, false, true);
         }
@@ -3607,8 +3609,8 @@ top:
         ᏑgcCleanups.wake();
     }
 
-    if (cgo_yield.Value != nil) {
-        asmcgocall(cgo_yield.Value, nil);
+    if (@unsafe.Pointer.LoadWord(cgo_yield) != nil) {
+        asmcgocall(@unsafe.Pointer.LoadWord(cgo_yield), nil);
     }
 
     // local runq
@@ -3647,11 +3649,11 @@ top:
             var gpΔ7 = list.pop();
             injectglist(Ꮡlist);
             netpollAdjustWaiters(delta);
-            var Δtrace = traceAcquire();
+            var trace = traceAcquire();
             casgstatus(gpΔ7, _Gwaiting, _Grunnable);
-            if (Δtrace.ok()) {
-                Δtrace.GoUnpark(gpΔ7, 0);
-                traceRelease(Δtrace);
+            if (trace.ok()) {
+                trace.GoUnpark(gpΔ7, 0);
+                traceRelease(trace);
             }
             return (gpΔ7, false, false);
         }
@@ -3690,16 +3692,16 @@ top:
     // If we're in the GC mark phase, can safely scan and blacken objects,
     // and have work to do, run idle-time marking rather than give up the P.
     if (gcBlackenEnabled != 0 && gcShouldScheduleWorker(pp) && ᏑgcController.addIdleMarkWorker()) {
-        var node = (ж<gcBgMarkWorkerNode>)(uintptr)(ᏑgcBgMarkWorkerPool.pop());
+        var node = @unsafe.Pointer.To<gcBgMarkWorkerNode>(ᏑgcBgMarkWorkerPool.pop());
         if (node != nil) {
             pp.Value.gcMarkWorkerMode = gcMarkWorkerIdleMode;
             var gpΔ9 = node.gp.ptr();
 
-            var Δtrace = traceAcquire();
+            var trace = traceAcquire();
             casgstatus(gpΔ9, _Gwaiting, _Grunnable);
-            if (Δtrace.ok()) {
-                Δtrace.GoUnpark(gpΔ9, 0);
-                traceRelease(Δtrace);
+            if (trace.ok()) {
+                trace.GoUnpark(gpΔ9, 0);
+                traceRelease(trace);
             }
             return (gpΔ9, false, false);
         }
@@ -3712,11 +3714,11 @@ top:
     // until a callback was triggered.
     (gp, var otherReady) = beforeIdle(now, pollUntil);
     if (gp != nil) {
-        var Δtrace = traceAcquire();
+        var trace = traceAcquire();
         casgstatus(gp, _Gwaiting, _Grunnable);
-        if (Δtrace.ok()) {
-            Δtrace.GoUnpark(gp, 0);
-            traceRelease(Δtrace);
+        if (trace.ok()) {
+            trace.GoUnpark(gp, 0);
+            traceRelease(trace);
         }
         return (gp, false, false);
     }
@@ -3857,11 +3859,11 @@ top:
 
             // Run the idle worker.
             ppΔ2.Value.gcMarkWorkerMode = gcMarkWorkerIdleMode;
-            var Δtrace = traceAcquire();
+            var trace = traceAcquire();
             casgstatus(gpΔ12, _Gwaiting, _Grunnable);
-            if (Δtrace.ok()) {
-                Δtrace.GoUnpark(gpΔ12, 0);
-                traceRelease(Δtrace);
+            if (trace.ok()) {
+                trace.GoUnpark(gpΔ12, 0);
+                traceRelease(trace);
             }
             return (gpΔ12, false, false);
         }
@@ -3925,11 +3927,11 @@ top:
                 var gpΔ13 = list.pop();
                 injectglist(Ꮡlist);
                 netpollAdjustWaiters(delta);
-                var Δtrace = traceAcquire();
+                var trace = traceAcquire();
                 casgstatus(gpΔ13, _Gwaiting, _Grunnable);
-                if (Δtrace.ok()) {
-                    Δtrace.GoUnpark(gpΔ13, 0);
-                    traceRelease(Δtrace);
+                if (trace.ok()) {
+                    trace.GoUnpark(gpΔ13, 0);
+                    traceRelease(trace);
                 }
                 return (gpΔ13, false, false);
             }
@@ -3956,8 +3958,8 @@ internal static bool pollWork() {
     if (!Ꮡsched.of(schedt.Ꮡrunq).empty()) {
         return true;
     }
-    var Δp = (~(~getg()).m).p.ptr();
-    if (!runqempty(Δp)) {
+    var p = (~(~getg()).m).p.ptr();
+    if (!runqempty(p)) {
         return true;
     }
     if (netpollinited() && netpollAnyWaiters() && Ꮡsched.of(schedt.Ꮡlastpoll).Load() != 0) {
@@ -3993,7 +3995,8 @@ internal static (ж<g> gp, bool inheritTime, int64 rnow, int64 pollUntil, bool n
                 // GC work may be available.
                 return (default, false, now, pollUntil, true);
             }
-            var p2 = allp[@enum.position()];
+            var evalᴛ1 = @enum.position();
+            var p2 = allp[evalᴛ1];
             if (pp == p2) {
                 continue;
             }
@@ -4012,7 +4015,7 @@ internal static (ж<g> gp, bool inheritTime, int64 rnow, int64 pollUntil, bool n
             // timerpMask tells us whether the P may have timers at all. If it
             // can't, no need to check at all.
             if (stealTimersOrRunNextG && timerpMask.read(@enum.position())) {
-                var (tnow, w, ran) = p2.of(runtime_package.Δp.Ꮡtimers).check(now, nil);
+                var (tnow, w, ran) = p2.of(p.Ꮡtimers).check(now, nil);
                 now = tnow;
                 if (w != 0 && (pollUntil == 0 || w < pollUntil)) {
                     pollUntil = w;
@@ -4034,7 +4037,8 @@ internal static (ж<g> gp, bool inheritTime, int64 rnow, int64 pollUntil, bool n
             }
 
             // Don't bother to attempt to steal if p2 is idle.
-            if (!idlepMask.read(@enum.position())) {
+            var evalᴛ2 = @enum.position();
+            if (!idlepMask.read(evalᴛ2)) {
                 var gpΔ2 = runqsteal(pp, p2, stealTimersOrRunNextG); if (gpΔ2 != nil) {
                     return (gpΔ2, false, now, pollUntil, ranTimer);
                 }
@@ -4053,7 +4057,7 @@ internal static (ж<g> gp, bool inheritTime, int64 rnow, int64 pollUntil, bool n
 // On entry we have no P. If a G is available to steal and a P is available,
 // the P is returned which the caller should acquire and attempt to steal the
 // work to.
-internal static ж<Δp> checkRunqsNoP(slice<ж<Δp>> allpSnapshot, pMask idlepMaskSnapshot) {
+internal static ж<p> checkRunqsNoP(slice<ж<p>> allpSnapshot, pMask idlepMaskSnapshot) {
     foreach (var (id, p2) in range(allpSnapshot)) {
         if (!idlepMaskSnapshot.read((uint32)id) && !runqempty(p2)) {
             @lock(Ꮡsched.of(schedt.Ꮡlock));
@@ -4075,10 +4079,10 @@ internal static ж<Δp> checkRunqsNoP(slice<ж<Δp>> allpSnapshot, pMask idlepMa
 // Check all Ps for a timer expiring sooner than pollUntil.
 //
 // Returns updated pollUntil value.
-internal static int64 checkTimersNoP(slice<ж<Δp>> allpSnapshot, pMask timerpMaskSnapshot, int64 pollUntil) {
+internal static int64 checkTimersNoP(slice<ж<p>> allpSnapshot, pMask timerpMaskSnapshot, int64 pollUntil) {
     foreach (var (id, p2) in range(allpSnapshot)) {
         if (timerpMaskSnapshot.read((uint32)id)) {
-            var w = p2.of(runtime_package.Δp.Ꮡtimers).wakeTime();
+            var w = p2.of(p.Ꮡtimers).wakeTime();
             if (w != 0 && (pollUntil == 0 || w < pollUntil)) {
                 pollUntil = w;
             }
@@ -4092,7 +4096,7 @@ internal static int64 checkTimersNoP(slice<ж<Δp>> allpSnapshot, pMask timerpMa
 //
 // If some GC work, a P, and a worker G are all available, the P and G will be
 // returned. The returned P has not been wired yet.
-internal static (ж<Δp>, ж<g>) checkIdleGCNoP() {
+internal static (ж<p>, ж<g>) checkIdleGCNoP() {
     // N.B. Since we have no P, gcBlackenEnabled may change at any time; we
     // must check again after acquiring a P. As an optimization, we also check
     // if an idle mark worker is needed at all. This is OK here, because if we
@@ -4137,7 +4141,7 @@ internal static (ж<Δp>, ж<g>) checkIdleGCNoP() {
         return (default, default);
     }
 
-    var node = (ж<gcBgMarkWorkerNode>)(uintptr)(ᏑgcBgMarkWorkerPool.pop());
+    var node = @unsafe.Pointer.To<gcBgMarkWorkerNode>(ᏑgcBgMarkWorkerPool.pop());
     if (node == nil) {
         pidleput(pp, now);
         unlock(Ꮡsched.of(schedt.Ꮡlock));
@@ -4317,7 +4321,7 @@ internal static void dropg() {
 }
 
 internal static bool parkunlock_c(ж<g> gp, @unsafe.Pointer @lock) {
-    unlock((ж<mutex>)(uintptr)(@lock));
+    unlock(@unsafe.Pointer.To<mutex>(@lock));
     return true;
 }
 
@@ -4327,7 +4331,7 @@ internal static void park_m(ж<g> Ꮡgp) {
 
     var mp = getg().Value.m;
 
-    var Δtrace = traceAcquire();
+    var trace = traceAcquire();
 
     // If g is in a synctest group, we don't want to let the group
     // become idle until after the waitunlockf (if any) has confirmed
@@ -4338,17 +4342,17 @@ internal static void park_m(ж<g> Ꮡgp) {
         bubble.incActive();
     }
 
-    if (Δtrace.ok()) {
+    if (trace.ok()) {
         // Trace the event before the transition. It may take a
         // stack trace, but we won't own the stack after the
         // transition anymore.
-        Δtrace.GoPark((~mp).waitTraceBlockReason, (~mp).waitTraceSkip);
+        trace.GoPark((~mp).waitTraceBlockReason, (~mp).waitTraceSkip);
     }
     // N.B. Not using casGToWaiting here because the waitreason is
     // set by park_m's caller.
     casgstatus(Ꮡgp, _Grunning, _Gwaiting);
-    if (Δtrace.ok()) {
-        traceRelease(Δtrace);
+    if (trace.ok()) {
+        traceRelease(trace);
     }
 
     dropg();
@@ -4386,25 +4390,25 @@ internal static void goschedImpl(ж<g> Ꮡgp, bool preempted) {
     ref var gp = ref Ꮡgp.DerefOrNull();
 
     var pp = (~gp.m).p.ptr();
-    var Δtrace = traceAcquire();
+    var trace = traceAcquire();
     var status = readgstatus(Ꮡgp);
     if ((status & ~(uint32)_Gscan) != _Grunning) {
         dumpgstatus(Ꮡgp);
         @throw(badGStatusˢ);
     }
-    if (Δtrace.ok()) {
+    if (trace.ok()) {
         // Trace the event before the transition. It may take a
         // stack trace, but we won't own the stack after the
         // transition anymore.
         if (preempted) {
-            Δtrace.GoPreempt();
+            trace.GoPreempt();
         } else {
-            Δtrace.GoSched();
+            trace.GoSched();
         }
     }
     casgstatus(Ꮡgp, _Grunning, _Grunnable);
-    if (Δtrace.ok()) {
-        traceRelease(Δtrace);
+    if (trace.ok()) {
+        traceRelease(trace);
     }
 
     dropg();
@@ -4504,9 +4508,9 @@ internal static void preemptPark(ж<g> Ꮡgp) {
     // place. This also upholds the tracer invariant that we must hold
     // traceAcquire/traceRelease across the transition. However, we
     // specifically *only* emit the event while we still have ownership.
-    var Δtrace = traceAcquire();
-    if (Δtrace.ok()) {
-        Δtrace.GoPark(traceBlockPreempted, 0);
+    var trace = traceAcquire();
+    if (trace.ok()) {
+        trace.GoPark(traceBlockPreempted, 0);
     }
 
     // Drop the goroutine from the M. Only do this after the tracer has
@@ -4516,8 +4520,8 @@ internal static void preemptPark(ж<g> Ꮡgp) {
 
     // Drop the scan bit and release the trace locker if necessary.
     casfrom_Gscanstatus(Ꮡgp, (uint32)((uint32)_Gscan | (uint32)_Gpreempted), _Gpreempted);
-    if (Δtrace.ok()) {
-        traceRelease(Δtrace);
+    if (trace.ok()) {
+        traceRelease(trace);
     }
 
     // All done.
@@ -4546,17 +4550,17 @@ internal static void goyield() {
 internal static void goyield_m(ж<g> Ꮡgp) {
     ref var gp = ref Ꮡgp.DerefOrNull();
 
-    var Δtrace = traceAcquire();
+    var trace = traceAcquire();
     var pp = (~gp.m).p.ptr();
-    if (Δtrace.ok()) {
+    if (trace.ok()) {
         // Trace the event before the transition. It may take a
         // stack trace, but we won't own the stack after the
         // transition anymore.
-        Δtrace.GoPreempt();
+        trace.GoPreempt();
     }
     casgstatus(Ꮡgp, _Grunning, _Grunnable);
-    if (Δtrace.ok()) {
-        traceRelease(Δtrace);
+    if (trace.ok()) {
+        traceRelease(trace);
     }
     dropg();
     runqput(pp, Ꮡgp, false);
@@ -4567,14 +4571,14 @@ internal static void goyield_m(ж<g> Ꮡgp) {
 internal static void goexit1() {
     if (raceenabled) {
         var gp = getg(); if ((~gp).bubble != nil) {
-            racereleasemergeg(ref (gp).DerefOrNull(), (uintptr)(~gp).bubble.raceaddr());
+            racereleasemergeg(ref (gp).DerefOrNull(), (~gp).bubble.raceaddr());
         }
         racegoend();
     }
-    var Δtrace = traceAcquire();
-    if (Δtrace.ok()) {
-        Δtrace.GoEnd();
-        traceRelease(Δtrace);
+    var trace = traceAcquire();
+    if (trace.ok()) {
+        trace.GoEnd();
+        traceRelease(trace);
     }
     mcall(goexit0);
 }
@@ -4724,7 +4728,7 @@ internal static void entersyscallWakeSysmon() {
     unlock(Ꮡsched.of(schedt.Ꮡlock));
 }
 
-internal static void entersyscallHandleGCWait(traceLocker Δtrace) {
+internal static void entersyscallHandleGCWait(traceLocker trace) {
     var gp = getg();
 
     @lock(Ꮡsched.of(schedt.Ꮡlock));
@@ -4733,10 +4737,10 @@ internal static void entersyscallHandleGCWait(traceLocker Δtrace) {
         var pp = (~(~gp).m).p.ptr();
         pp.Value.m = 0;
         gp.Value.m.Value.p = 0;
-        atomic.Store(pp.of(runtime_package.Δp.Ꮡstatus), _Pgcstop);
+        atomic.Store(pp.of(p.Ꮡstatus), _Pgcstop);
 
-        if (Δtrace.ok()) {
-            Δtrace.ProcStop(pp);
+        if (trace.ok()) {
+            trace.ProcStop(pp);
         }
         addGSyscallNoP(ref ((~gp).m).DerefOrNull()); // We gave up our P voluntarily.
         pp.Value.gcStopTime = nanotime();
@@ -4759,7 +4763,7 @@ internal static void entersyscallHandleGCWait(traceLocker Δtrace) {
 // Must execute on the systemstack because exitsyscall is nosplit.
 //
 //go:systemstack
-internal static ж<Δp> exitsyscallTryGetP(ж<Δp> oldp) {
+internal static ж<p> exitsyscallTryGetP(ж<p> oldp) {
     // Try to steal our old P back.
     if (oldp != nil) {
         var (thread, ok) = setBlockOnExitSyscall(oldp); if (ok) {
@@ -4797,21 +4801,21 @@ internal static void exitsyscallNoP(ж<g> Ꮡgp) {
     ref var gp = ref Ꮡgp.DerefOrNull();
 
     traceExitingSyscall();
-    var Δtrace = traceAcquire();
+    var trace = traceAcquire();
     casgstatus(Ꮡgp, _Grunning, _Grunnable);
     traceExitedSyscall();
-    if (Δtrace.ok()) {
+    if (trace.ok()) {
         // Write out syscall exit eagerly.
         //
         // It's important that we write this *after* we know whether we
         // lost our P or not (determined by exitsyscallfast).
-        Δtrace.GoSysExit(true);
-        traceRelease(Δtrace);
+        trace.GoSysExit(true);
+        traceRelease(trace);
     }
     decGSyscallNoP(ref ((~getg()).m).DerefOrNull());
     dropg();
     @lock(Ꮡsched.of(schedt.Ꮡlock));
-    ж<Δp> pp = default;
+    ж<p> pp = default;
     if (schedEnabled(Ꮡgp)) {
         (pp, _) = pidleget(0);
     }
@@ -5007,17 +5011,19 @@ internal static ж<g> malg(int32 stacksize) {
     if (stacksize >= 0) {
         stacksize = round2((int32)stackSystem + stacksize);
         var newgʗ1 = newg;
-        systemstack(() => {
-            newgʗ1.Value.stack = @stackalloc((uint32)stacksize);
+        systemstack([GoFunc("malg.func1")] () => {
+            var evalᴛ1 = @stackalloc((uint32)stacksize);
+            newgʗ1.Value.stack = evalᴛ1;
             if (valgrindenabled) {
-                newgʗ1.Value.valgrindStackID = valgrindRegisterStack((@unsafe.Pointer)(~newgʗ1).stack.lo, (@unsafe.Pointer)(~newgʗ1).stack.hi);
+                var evalᴛ2 = valgrindRegisterStack((@unsafe.Pointer)(~newgʗ1).stack.lo, (@unsafe.Pointer)(~newgʗ1).stack.hi);
+                newgʗ1.Value.valgrindStackID = evalᴛ2;
             }
         });
         newg.Value.stackguard0 = (~newg).stack.lo + (uintptr)stackGuard;
         newg.Value.stackguard1 = ~(uintptr)0;
         // Clear the bottom word of the stack. We record g
         // there on gsignal stack during VDSO on ARM and ARM64.
-        ((ж<uintptr>)(uintptr)((@unsafe.Pointer)(~newg).stack.lo)).Value = 0;
+        (@unsafe.Pointer.To<uintptr>((@unsafe.Pointer)(~newg).stack.lo)).Value = 0;
     }
     return newg;
 }
@@ -5029,7 +5035,7 @@ internal static void newproc(ж<funcval> fn) {
     var gp = getg();
     var pc = sys.GetCallerPC();
     var gpʗ1 = gp;
-    systemstack(() => {
+    systemstack([GoFunc("newproc.func1")] () => {
         var newg = newproc1(fn, gpʗ1, pc, false, waitReasonZero);
 
         var pp = (~(~getg()).m).p.ptr();
@@ -5081,19 +5087,19 @@ internal static ж<g> newproc1(ж<funcval> Ꮡfn, ж<g> Ꮡcallergp, uintptr cal
     var sp = (~newg).stack.hi - totalSize;
     if (usesLR) {
         // caller's LR
-        ((ж<uintptr>)(uintptr)((@unsafe.Pointer)sp)).Value = 0;
+        (@unsafe.Pointer.To<uintptr>((@unsafe.Pointer)sp)).Value = 0;
         prepGoExitFrame(sp);
     }
     if (GOARCH == "arm64"u8) {
         // caller's FP
-        ((ж<uintptr>)(uintptr)((@unsafe.Pointer)(sp - (uintptr)goarch.PtrSize))).Value = 0;
+        (@unsafe.Pointer.To<uintptr>((@unsafe.Pointer)(sp - (uintptr)goarch.PtrSize))).Value = 0;
     }
 
     memclrNoHeapPointers(@unsafe.Pointer.FromPinnedBox(newg.of(g.Ꮡsched)), /* unsafe.Sizeof(newg.sched) */ (uintptr)48);
     newg.Value.sched.sp = sp;
     newg.Value.stktopsp = sp;
     newg.Value.sched.pc = abi.FuncPCABI0(goexit) + (uintptr)sys.PCQuantum; // +PCQuantum so that previous instruction is in same function
-    newg.Value.sched.g = new Δguintptr(newg);
+    newg.Value.sched.g = new guintptr(newg);
     gostartcallfn(ref (newg.of(g.Ꮡsched)).DerefOrNull(), Ꮡfn);
     newg.Value.parentGoid = callergp.goid;
     newg.Value.gopc = callerpc;
@@ -5126,7 +5132,7 @@ internal static ж<g> newproc1(ж<funcval> Ꮡfn, ж<g> Ꮡcallergp, uintptr cal
 
     // Get a goid and switch to runnable. This needs to happen under traceAcquire
     // since it's a goroutine transition. See tracer invariants in trace.go.
-    var Δtrace = traceAcquire();
+    var trace = traceAcquire();
     uint32 status = _Grunnable;
     if (parked) {
         status = _Gwaiting;
@@ -5144,9 +5150,9 @@ internal static ж<g> newproc1(ж<funcval> Ꮡfn, ж<g> Ꮡcallergp, uintptr cal
     casgstatus(newg, _Gdead, status);
     pp.Value.goidcache++;
     newg.of(g.Ꮡtrace).reset();
-    if (Δtrace.ok()) {
-        Δtrace.GoCreate(newg, (~newg).startpc, parked);
-        traceRelease(Δtrace);
+    if (trace.ok()) {
+        trace.GoCreate(newg, (~newg).startpc, parked);
+        traceRelease(trace);
     }
 
     // fips140 bubble
@@ -5213,7 +5219,7 @@ private static readonly @string gfputBadStatusNotGdeadˢᵇ = "gfput: bad status
 
 // Put on gfree list.
 // If local list is too long, transfer a batch to the global list.
-internal static void gfput(ж<Δp> Ꮡpp, ж<g> Ꮡgp) {
+internal static void gfput(ж<p> Ꮡpp, ж<g> Ꮡgp) {
     ref var pp = ref Ꮡpp.DerefOrNull();
     ref var gp = ref Ꮡgp.DerefOrNull();
 
@@ -5256,7 +5262,7 @@ internal static void gfput(ж<Δp> Ꮡpp, ж<g> Ꮡgp) {
 
 // Get from gfree list.
 // If local list is empty, grab a batch from global list.
-internal static ж<g> gfget(ж<Δp> Ꮡpp) {
+internal static ж<g> gfget(ж<p> Ꮡpp) {
     ref var pp = ref Ꮡpp.DerefOrNull();
 
 retry:
@@ -5286,7 +5292,7 @@ retry:
         // right size when the goroutine was put on the free list, but
         // the right size has changed since then.
         var gpʗ1 = gp;
-        systemstack(() => {
+        systemstack([GoFunc("gfget.func1")] () => {
             stackfree((~gpʗ1).stack);
             gpʗ1.Value.stack.lo = 0;
             gpʗ1.Value.stack.hi = 0;
@@ -5300,10 +5306,12 @@ retry:
     if ((~gp).stack.lo == 0) {
         // Stack was deallocated in gfput or just above. Allocate a new one.
         var gpʗ2 = gp;
-        systemstack(() => {
-            gpʗ2.Value.stack = @stackalloc(startingStackSize);
+        systemstack([GoFunc("gfget.func2")] () => {
+            var evalᴛ1 = @stackalloc(startingStackSize);
+            gpʗ2.Value.stack = evalᴛ1;
             if (valgrindenabled) {
-                gpʗ2.Value.valgrindStackID = valgrindRegisterStack((@unsafe.Pointer)(~gpʗ2).stack.lo, (@unsafe.Pointer)(~gpʗ2).stack.hi);
+                var evalᴛ2 = valgrindRegisterStack((@unsafe.Pointer)(~gpʗ2).stack.lo, (@unsafe.Pointer)(~gpʗ2).stack.hi);
+                gpʗ2.Value.valgrindStackID = evalᴛ2;
             }
         });
         gp.Value.stackguard0 = (~gp).stack.lo + (uintptr)stackGuard;
@@ -5322,7 +5330,7 @@ retry:
 }
 
 // Purge all cached G's from gfree list to the global list.
-internal static void gfpurge(ж<Δp> Ꮡpp) {
+internal static void gfpurge(ж<p> Ꮡpp) {
     ref var pp = ref Ꮡpp.DerefOrNull();
 
     gQueue stackQ = default;
@@ -5500,7 +5508,8 @@ internal static void sigprof(uintptr pc, uintptr sp, uintptr lr, ж<g> Ꮡgp, ж
     } else if (usesLibcall() && mp.libcallg != 0 && mp.libcallpc != 0 && mp.libcallsp != 0) {
         // Libcall, i.e. runtime syscall on windows.
         // Collect Go stack that leads to the call.
-        Ꮡu.initAt(mp.libcallpc, mp.libcallsp, 0, mp.libcallg.ptr(), unwindSilentErrors);
+        var evalᴛ1 = mp.libcallg.ptr();
+        Ꮡu.initAt(mp.libcallpc, mp.libcallsp, 0, evalᴛ1, unwindSilentErrors);
     } else if (Ꮡmp != nil && mp.vdsoSP != 0) {
         // VDSO call, e.g. nanotime1 on Linux.
         // Collect Go stack that leads to the call.
@@ -5540,7 +5549,7 @@ internal static void sigprof(uintptr pc, uintptr sp, uintptr lr, ж<g> Ꮡgp, ж
 
         var gprof = Ꮡgp;
         ж<m> mpΔ1 = default;
-        ж<Δp> pp = default;
+        ж<p> pp = default;
         if (Ꮡgp != nil && gp.m != nil) {
             if ((~gp.m).curg != nil) {
                 gprof = gp.m.Value.curg;
@@ -5597,7 +5606,7 @@ private static readonly @string missingMcacheˢᵇ = "missing mcache?"u8;
 
 // init initializes pp, which may be a freshly allocated p or a
 // previously destroyed p, and transitions it to status _Pgcstop.
-internal static void init(this ж<Δp> Ꮡpp, int32 id) {
+internal static void init⁔(/*this*/ ж<p> Ꮡpp, int32 id) {
     ref var pp = ref Ꮡpp.DerefOrNull();
 
     pp.id = id;
@@ -5626,7 +5635,7 @@ internal static void init(this ж<Δp> Ꮡpp, int32 id) {
             pp.raceprocctx = raceproccreate();
         }
     }
-    lockInit(ref nonnil(ref pp).timers.mu, lockRankTimers);
+    lockInit(ref builtin.nonnil(ref pp).timers.mu, lockRankTimers);
 
     // This P may get timers when it starts running. Set the mask here
     // since the P may not go through pidleget (notably P 0 on startup).
@@ -5644,7 +5653,7 @@ private static readonly @string pDestroyedWhileGcIsˢᵇ = "P destroyed while GC
 // transitions it to status _Pdead.
 //
 // sched.lock must be held and the world must be stopped.
-internal static void destroy(this ж<Δp> Ꮡpp) {
+internal static void destroy⁔(/*this*/ ж<p> Ꮡpp) {
     ref var pp = ref Ꮡpp.DerefOrNull();
 
     assertLockHeld(Ꮡsched.of(schedt.Ꮡlock));
@@ -5664,7 +5673,7 @@ internal static void destroy(this ж<Δp> Ꮡpp) {
     }
 
     // Move all timers to the local P.
-    (~(~getg()).m).p.ptr().of(runtime_package.Δp.Ꮡtimers).take(Ꮡpp.of(runtime_package.Δp.Ꮡtimers));
+    (~(~getg()).m).p.ptr().of(p.Ꮡtimers).take(Ꮡpp.of(p.Ꮡtimers));
 
     // No need to flush p's write barrier buffer or span queue, as Ps
     // cannot be destroyed during the mark phase.
@@ -5673,14 +5682,14 @@ internal static void destroy(this ж<Δp> Ꮡpp) {
         @throw(pDestroyedWhileGcIsˢ);
     }
     // We should free the queues though.
-    Ꮡpp.of(runtime_package.Δp.Ꮡgcw).Ꮡspanq.destroy();
+    Ꮡpp.of(p.Ꮡgcw).Ꮡspanq.destroy();
 
-    builtin.clear(pp.sudogbuf[..]);
+    clear(pp.sudogbuf[..]);
     pp.sudogcache = pp.sudogbuf[..0];
     pp.pinnerCache = default;
-    builtin.clear(pp.deferpoolbuf[..]);
+    clear(pp.deferpoolbuf[..]);
     pp.deferpool = pp.deferpoolbuf[..0];
-    systemstack(() => {
+    systemstack([GoFunc("(*p).destroy.func1")] () => {
         for (nint i = 0; i < Ꮡpp.Value.mspancache.len; i++) {
             // Safe to call since the world is stopped.
             Ꮡmheap_.Ꮡspanalloc.free(@unsafe.Pointer.FromPinnedBox(Ꮡpp.Value.mspancache.buf[i]));
@@ -5733,7 +5742,7 @@ private static readonly @string procresizeInvalidArgˢᵇ = "procresize: invalid
 // code, so the GC must not be running if the number of Ps actually changes.
 //
 // Returns list of Ps with local work, they need to be scheduled by the caller.
-internal static ж<Δp> procresize(int32 nprocs) {
+internal static ж<p> procresize(int32 nprocs) {
     assertLockHeld(Ꮡsched.of(schedt.Ꮡlock));
     assertWorldStopped();
 
@@ -5741,10 +5750,10 @@ internal static ж<Δp> procresize(int32 nprocs) {
     if (old < 0 || nprocs <= 0) {
         @throw(procresizeInvalidArgˢ);
     }
-    var Δtrace = traceAcquire();
-    if (Δtrace.ok()) {
-        Δtrace.Gomaxprocs(nprocs);
-        traceRelease(Δtrace);
+    var trace = traceAcquire();
+    if (trace.ok()) {
+        trace.Gomaxprocs(nprocs);
+        traceRelease(trace);
     }
 
     // update statistics
@@ -5762,7 +5771,7 @@ internal static ж<Δp> procresize(int32 nprocs) {
         if (nprocs <= (int32)cap(allp)) {
             allp = allp.slice(0, nprocs);
         } else {
-            var nallp = new slice<ж<Δp>>(nprocs);
+            var nallp = new slice<ж<p>>(nprocs);
             // Copy everything up to allp's cap so we
             // never lose old allocated Ps.
             copy(nallp, allp.slice(0, cap(allp)));
@@ -5779,7 +5788,7 @@ internal static ж<Δp> procresize(int32 nprocs) {
     for (var i = old; i < nprocs; i++) {
         var pp = allp[i];
         if (pp == nil) {
-            pp = @new<Δp>();
+            pp = @new<p>();
         }
         pp.init(i);
         atomicstorep(@unsafe.Pointer.FromBox(Ꮡ(allp, i)), @unsafe.Pointer.FromPinnedBox(pp));
@@ -5841,9 +5850,9 @@ internal static ж<Δp> procresize(int32 nprocs) {
     }
 
     // Assign Ms to Ps with runnable goroutines.
-    ж<Δp> runnablePs = default;
-    ж<Δp> runnablePsNeedM = default;
-    ж<Δp> idlePs = default;
+    ж<p> runnablePs = default;
+    ж<p> runnablePsNeedM = default;
+    ж<p> idlePs = default;
     for (var i = nprocs - 1; i >= 0; i--) {
         var pp = allp[i];
         if ((~(~gp).m).p.ptr() == pp) {
@@ -5851,7 +5860,7 @@ internal static ж<Δp> procresize(int32 nprocs) {
         }
         pp.Value.status = _Pidle;
         if (runqempty(pp)) {
-            pp.of(runtime_package.Δp.Ꮡlink).set(idlePs);
+            pp.of(p.Ꮡlink).set(idlePs);
             idlePs = pp;
             continue;
         }
@@ -5870,12 +5879,12 @@ internal static ж<Δp> procresize(int32 nprocs) {
         }
         if (mp == nil) {
             // Call mget later.
-            pp.of(runtime_package.Δp.Ꮡlink).set(runnablePsNeedM);
+            pp.of(p.Ꮡlink).set(runnablePsNeedM);
             runnablePsNeedM = pp;
             continue;
         }
-        pp.of(runtime_package.Δp.Ꮡm).set(mp);
-        pp.of(runtime_package.Δp.Ꮡlink).set(runnablePs);
+        pp.of(p.Ꮡm).set(mp);
+        pp.of(p.Ꮡlink).set(runnablePs);
         runnablePs = pp;
     }
     // Assign Ms to remaining runnable Ps without usable oldm. See comment
@@ -5885,8 +5894,8 @@ internal static ж<Δp> procresize(int32 nprocs) {
         runnablePsNeedM = (~pp).link.ptr();
 
         var mp = mget();
-        pp.of(runtime_package.Δp.Ꮡm).set(mp);
-        pp.of(runtime_package.Δp.Ꮡlink).set(runnablePs);
+        pp.of(p.Ꮡm).set(mp);
+        pp.of(p.Ꮡlink).set(runnablePs);
         runnablePs = pp;
     }
 
@@ -5933,8 +5942,8 @@ internal static ж<Δp> procresize(int32 nprocs) {
             // itself runnable.
             idlePs = (~pp).link.ptr();
             var mp = mget();
-            pp.of(runtime_package.Δp.Ꮡm).set(mp);
-            pp.of(runtime_package.Δp.Ꮡlink).set(runnablePs);
+            pp.of(p.Ꮡm).set(mp);
+            pp.of(p.Ꮡlink).set(runnablePs);
             runnablePs = pp;
         }
     }
@@ -5962,22 +5971,22 @@ internal static ж<Δp> procresize(int32 nprocs) {
 // isn't because it immediately acquires pp.
 //
 //go:yeswritebarrierrec
-internal static void acquirep(ж<Δp> pp) {
+internal static void acquirep(ж<p> pp) {
     // Do the work.
     acquirepNoTrace(pp);
 
     // Emit the event.
-    var Δtrace = traceAcquire();
-    if (Δtrace.ok()) {
-        Δtrace.ProcStart();
-        traceRelease(Δtrace);
+    var trace = traceAcquire();
+    if (trace.ok()) {
+        trace.ProcStart();
+        traceRelease(trace);
     }
 }
 
 // Internals of acquirep, just skipping the trace events.
 //
 //go:yeswritebarrierrec
-internal static void acquirepNoTrace(ж<Δp> Ꮡpp) {
+internal static void acquirepNoTrace(ж<p> Ꮡpp) {
     ref var pp = ref Ꮡpp.DerefOrNull();
 
     // Do the part that isn't allowed to have write barriers.
@@ -6007,7 +6016,7 @@ private static readonly @string wirepInvalidPStateˢᵇ = "wirep: invalid p stat
 //
 //go:nowritebarrierrec
 //go:nosplit
-internal static void wirep(ж<Δp> Ꮡpp) {
+internal static void wirep(ж<p> Ꮡpp) {
     ref var pp = ref Ꮡpp.DerefOrNull();
 
     var gp = getg();
@@ -6015,14 +6024,14 @@ internal static void wirep(ж<Δp> Ꮡpp) {
     if ((~(~gp).m).p != 0) {
         // Call on the systemstack to avoid a nosplit overflow build failure
         // on some platforms when built with -N -l. See #64113.
-        systemstack(() => {
+        systemstack([GoFunc("wirep.func1")] () => {
             @throw(wirepAlreadyInGoˢ);
         });
     }
     if (pp.m != 0 || pp.status != _Pidle) {
         // Call on the systemstack to avoid a nosplit overflow build failure
         // on some platforms when built with -N -l. See #64113.
-        systemstack(() => {
+        systemstack([GoFunc("wirep.func2")] () => {
             var id = (int64)0;
             if (Ꮡpp.Value.m != 0) {
                 id = Ꮡpp.Value.m.ptr().Value.id;
@@ -6037,11 +6046,11 @@ internal static void wirep(ж<Δp> Ꮡpp) {
 }
 
 // Disassociate p and the current m.
-internal static ж<Δp> releasep() {
-    var Δtrace = traceAcquire();
-    if (Δtrace.ok()) {
-        Δtrace.ProcStop((~(~getg()).m).p.ptr());
-        traceRelease(Δtrace);
+internal static ж<p> releasep() {
+    var trace = traceAcquire();
+    if (trace.ok()) {
+        trace.ProcStop((~(~getg()).m).p.ptr());
+        traceRelease(trace);
     }
     return releasepNoTrace();
 }
@@ -6053,7 +6062,7 @@ internal static ref readonly @string releasepInvalidPStateˢ => ref releasepInva
 private static readonly @string releasepInvalidPStateˢᵇ = "releasep: invalid p state"u8;
 
 // Disassociate p and the current m without tracing an event.
-internal static ж<Δp> releasepNoTrace() {
+internal static ж<p> releasepNoTrace() {
     var gp = getg();
 
     if ((~(~gp).m).p == 0) {
@@ -6061,7 +6070,8 @@ internal static ж<Δp> releasepNoTrace() {
     }
     var pp = (~(~gp).m).p.ptr();
     if ((~pp).m.ptr() != (~gp).m || (~pp).status != _Prunning) {
-        print((@string)"releasep: m=", (~gp).m.OrTypedNil(), (@string)" m->p=", (~(~gp).m).p.ptr().OrTypedNil(), (@string)" p->m=", (Δhex)(uint64)(~pp).m, (@string)" p->status=", (~pp).status, (@string)"\n");
+        var evalᴛ1 = (~(~gp).m).p.ptr();
+        print((@string)"releasep: m=", (~gp).m.OrTypedNil(), (@string)" m->p=", evalᴛ1.OrTypedNil(), (@string)" p->m=", (hex)(uint64)(~pp).m, (@string)" p->status=", (~pp).status, (@string)"\n");
         @throw(releasepInvalidPStateˢ);
     }
 
@@ -6134,13 +6144,14 @@ internal static void checkdead() {
         return;
     }
     if (run < 0) {
-        print((@string)"runtime: checkdead: nmidle=", sched.nmidle, (@string)" nmidlelocked=", sched.nmidlelocked, (@string)" mcount=", mcount(), (@string)" nmsys=", sched.nmsys, (@string)"\n");
+        var evalᴛ1 = mcount();
+        print((@string)"runtime: checkdead: nmidle=", sched.nmidle, (@string)" nmidlelocked=", sched.nmidlelocked, (@string)" mcount=", evalᴛ1, (@string)" nmsys=", sched.nmsys, (@string)"\n");
         unlock(Ꮡsched.of(schedt.Ꮡlock));
         @throw(checkdeadInconsistentˢ);
     }
 
     nint grunning = 0;
-    forEachG((ж<g> gp) => {
+    forEachG([GoFunc("checkdead.func1")] (ж<g> gp) => {
         if (isSystemGoroutine(gp, false)) {
             return;
         }
@@ -6298,8 +6309,8 @@ internal static void sysmon() {
         now = nanotime();
 
         // trigger libc interceptors if needed
-        if (cgo_yield.Value != nil) {
-            asmcgocall(cgo_yield.Value, nil);
+        if (@unsafe.Pointer.LoadWord(cgo_yield) != nil) {
+            asmcgocall(@unsafe.Pointer.LoadWord(cgo_yield), nil);
         }
         // poll network if not polled for more than 10ms
         var lastpoll = Ꮡsched.of(schedt.Ꮡlastpoll).Load();
@@ -6383,12 +6394,12 @@ internal static uint32 retake(int64 now) {
         // a long time (milliseconds), so the state has plenty of time
         // to stabilize.
         var pp = allp[i];
-        if (pp == nil || atomic.Load(pp.of(runtime_package.Δp.Ꮡstatus)) != _Prunning) {
+        if (pp == nil || atomic.Load(pp.of(p.Ꮡstatus)) != _Prunning) {
             // pp can be nil if procresize has grown
             // allp but not yet created new Ps.
             continue;
         }
-        var pd = pp.of(runtime_package.Δp.Ꮡsysmontick);
+        var pd = pp.of(p.Ꮡsysmontick);
         var sysretake = false;
 
         // Preempt G if it's running on the same schedtick for
@@ -6467,7 +6478,7 @@ done:
 partial struct syscallingThread {
     internal ж<g> gp;
     internal ж<m> mp;
-    internal ж<Δp> pp;
+    internal ж<p> pp;
     internal uint32 status;
 }
 
@@ -6485,7 +6496,7 @@ partial struct syscallingThread {
 // if pp is not in a system call, or exits a system call concurrently
 // with this function. However, this function is safe to call without
 // any additional synchronization.
-internal static (syscallingThread, bool) setBlockOnExitSyscall(ж<Δp> Ꮡpp) {
+internal static (syscallingThread, bool) setBlockOnExitSyscall(ж<p> Ꮡpp) {
     ref var pp = ref Ꮡpp.DerefOrNull();
 
     if (pp.status != _Prunning) {
@@ -6537,7 +6548,7 @@ internal static (syscallingThread, bool) setBlockOnExitSyscall(ж<Δp> Ꮡpp) {
 // and moves it into the _Pgcstop state.
 //
 // The caller must be stopping the world.
-internal static void gcstopP(this syscallingThread s) {
+internal static void gcstopP⁔(/*this*/ syscallingThread s) {
     assertLockHeld(Ꮡsched.of(schedt.Ꮡlock));
 
     s.releaseP(_Pgcstop);
@@ -6547,7 +6558,7 @@ internal static void gcstopP(this syscallingThread s) {
 
 // takeP unwires the P attached to the syscalling thread
 // and moves it into the _Pidle state.
-internal static void takeP(this syscallingThread s) {
+internal static void takeP⁔(/*this*/ syscallingThread s) {
     s.releaseP(_Pidle);
 }
 
@@ -6558,24 +6569,24 @@ private static readonly @string attemptedToReleasePIntoAˢᵇ = "attempted to re
 // releaseP unwires the P from the syscalling thread, moving
 // it to the provided state. Callers should prefer to use
 // takeP and gcstopP.
-internal static void releaseP(this syscallingThread s, uint32 state) {
+internal static void releaseP⁔(/*this*/ syscallingThread s, uint32 state) {
     if (state != _Pidle && state != _Pgcstop) {
         @throw(attemptedToReleasePIntoAˢ);
     }
-    var Δtrace = traceAcquire();
+    var trace = traceAcquire();
     s.pp.Value.m = 0;
     s.mp.Value.p = 0;
-    atomic.Store(s.pp.of(runtime_package.Δp.Ꮡstatus), state);
-    if (Δtrace.ok()) {
-        Δtrace.ProcSteal(s.pp);
-        traceRelease(Δtrace);
+    atomic.Store(s.pp.of(p.Ꮡstatus), state);
+    if (trace.ok()) {
+        trace.ProcSteal(s.pp);
+        traceRelease(trace);
     }
     addGSyscallNoP(ref (s.mp).DerefOrNull());
     s.pp.Value.syscalltick++;
 }
 
 // resume allows a syscalling thread to advance beyond exitsyscall.
-internal static void resume(this syscallingThread s) {
+internal static void resume⁔(/*this*/ syscallingThread s) {
     casfrom_Gscanstatus(s.gp, s.status | (uint32)_Gscan, s.status);
 }
 
@@ -6607,7 +6618,7 @@ internal static bool preemptall() {
 // The actual preemption will happen at some point in the future
 // and will be indicated by the gp->status no longer being
 // Grunning
-internal static bool preemptone(ref Δp pp) {
+internal static bool preemptone(ref p pp) {
     var mp = pp.m.ptr();
     if (mp == nil || mp == (~getg()).m) {
         return false;
@@ -6647,16 +6658,22 @@ internal static void schedtrace(bool detailed) {
     }
 
     @lock(Ꮡsched.of(schedt.Ꮡlock));
-    print((@string)"SCHED ", (now - starttime) / 1000000, (@string)"ms: gomaxprocs=", gomaxprocs, (@string)" idleprocs=", Ꮡsched.of(schedt.Ꮡnpidle).Load(), (@string)" threads=", mcount(), (@string)" spinningthreads=", Ꮡsched.of(schedt.Ꮡnmspinning).Load(), (@string)" needspinning=", Ꮡsched.of(schedt.Ꮡneedspinning).Load(), (@string)" idlethreads=", sched.nmidle, (@string)" runqueue=", sched.runq.size);
+    var evalᴛ1 = Ꮡsched.of(schedt.Ꮡnpidle).Load();
+    var evalᴛ2 = mcount();
+    var evalᴛ3 = Ꮡsched.of(schedt.Ꮡnmspinning).Load();
+    var evalᴛ4 = Ꮡsched.of(schedt.Ꮡneedspinning).Load();
+    print((@string)"SCHED ", (now - starttime) / 1000000, (@string)"ms: gomaxprocs=", gomaxprocs, (@string)" idleprocs=", evalᴛ1, (@string)" threads=", evalᴛ2, (@string)" spinningthreads=", evalᴛ3, (@string)" needspinning=", evalᴛ4, (@string)" idlethreads=", sched.nmidle, (@string)" runqueue=", sched.runq.size);
     if (detailed) {
-        print((@string)" gcwaiting=", Ꮡsched.of(schedt.Ꮡgcwaiting).Load(), (@string)" nmidlelocked=", sched.nmidlelocked, (@string)" stopwait=", sched.stopwait, (@string)" sysmonwait=", Ꮡsched.of(schedt.Ꮡsysmonwait).Load(), (@string)"\n");
+        var evalᴛ5 = Ꮡsched.of(schedt.Ꮡgcwaiting).Load();
+        var evalᴛ6 = Ꮡsched.of(schedt.Ꮡsysmonwait).Load();
+        print((@string)" gcwaiting=", evalᴛ5, (@string)" nmidlelocked=", sched.nmidlelocked, (@string)" stopwait=", sched.stopwait, (@string)" sysmonwait=", evalᴛ6, (@string)"\n");
     }
     // We must be careful while reading data from P's, M's and G's.
     // Even if we hold schedlock, most data can be changed concurrently.
     // E.g. (p->m ? p->m->id : -1) can crash if p->m changes from non-nil to nil.
     foreach (var (i, pp) in range(allp)) {
-        var h = atomic.Load(pp.of(runtime_package.Δp.Ꮡrunqhead));
-        var t = atomic.Load(pp.of(runtime_package.Δp.Ꮡrunqtail));
+        var h = atomic.Load(pp.of(p.Ꮡrunqhead));
+        var t = atomic.Load(pp.of(p.Ꮡrunqtail));
         if (detailed) {
             print((@string)"  P", i, (@string)": status=", (~pp).status, (@string)" schedtick=", (~pp).schedtick, (@string)" syscalltick=", (~pp).syscalltick, (@string)" m=");
             var mp = (~pp).m.ptr();
@@ -6718,8 +6735,10 @@ internal static void schedtrace(bool detailed) {
         print((@string)"\n");
     }
 
-    forEachG((ж<g> gp) => {
-        print((@string)"  G", (~gp).goid, (@string)": status=", readgstatus(gp), (@string)"(", (~gp).waitreason.String(), (@string)") m=");
+    forEachG([GoFunc("schedtrace.func1")] (ж<g> gp) => {
+        var evalᴛ7 = readgstatus(gp);
+        var evalᴛ8 = (~gp).waitreason.String();
+        print((@string)"  G", (~gp).goid, (@string)": status=", evalᴛ7, (@string)"(", evalᴛ8, (@string)") m=");
         if ((~gp).m != nil) {
             print((~(~gp).m).id);
         } else {
@@ -6960,7 +6979,7 @@ internal static void mput(ж<m> mp) {
 internal static ж<m> mget() {
     assertLockHeld(Ꮡsched.of(schedt.Ꮡlock));
 
-    var mp = (ж<m>)(uintptr)(Ꮡsched.of(schedt.Ꮡmidle).pop());
+    var mp = @unsafe.Pointer.To<m>(Ꮡsched.of(schedt.Ꮡmidle).pop());
     if (mp != nil) {
         sched.nmidle--;
     }
@@ -7065,30 +7084,30 @@ internal static (ж<g> gp, gQueue q) globrunqgetbatch(int32 n) {
 partial struct pMask /*[]uint32*/;
 
 // read returns true if P id's bit is set.
-internal static bool read(this pMask Δp, uint32 id) {
+internal static bool read⁔(/*this*/ pMask p, uint32 id) {
     var word = id / 32;
     var mask = (uint32)1 << (int)(id % 32);
-    return (atomic.Load(Ꮡ(Δp, word)) & mask) != 0;
+    return (atomic.Load(Ꮡ(p, word)) & mask) != 0;
 }
 
 // set sets P id's bit.
-internal static void set(this pMask Δp, int32 id) {
+internal static void set⁔(/*this*/ pMask p, int32 id) {
     var word = id / 32;
     var mask = ((uint32)1).Lsh((int64)(id % 32));
-    atomic.Or(Ꮡ(Δp, word), mask);
+    atomic.Or(Ꮡ(p, word), mask);
 }
 
 // clear clears P id's bit.
-internal static void clear(this pMask Δp, int32 id) {
+internal static void clear⁔(/*this*/ pMask p, int32 id) {
     var word = id / 32;
     var mask = ((uint32)1).Lsh((int64)(id % 32));
-    atomic.And(Ꮡ(Δp, word), ~mask);
+    atomic.And(Ꮡ(p, word), ~mask);
 }
 
 // any returns true if any bit in p is set.
-internal static bool any(this pMask Δp) {
-    foreach (var i in range(len(Δp))) {
-        if (atomic.Load(Ꮡ(Δp, i)) != 0) {
+internal static bool any⁔(/*this*/ pMask p) {
+    foreach (var i in range(len(p))) {
+        if (atomic.Load(Ꮡ(p, i)) != 0) {
             return true;
         }
     }
@@ -7099,15 +7118,15 @@ internal static bool any(this pMask Δp) {
 //
 // The result may alias p, so callers are encouraged to
 // discard p. Not safe for concurrent use.
-internal static pMask resize(this pMask Δp, int32 nprocs) {
+internal static pMask resize⁔(/*this*/ pMask p, int32 nprocs) {
     var maskWords = (nprocs + 31) / 32;
 
-    if (maskWords <= (int32)cap(Δp)) {
-        return Δp.slice(0, maskWords);
+    if (maskWords <= (int32)cap(p)) {
+        return p.slice(0, maskWords);
     }
     var newMask = new slice<uint32>(maskWords);
     // No need to copy beyond len, old Ps are irrelevant.
-    copy(newMask, Δp);
+    copy(newMask, p);
     return newMask;
 }
 
@@ -7128,7 +7147,7 @@ private static readonly @string mustBeAbleToTrackIdleˢᵇ = "must be able to tr
 // May run during STW, so write barriers are not allowed.
 //
 //go:nowritebarrierrec
-internal static int64 pidleput(ж<Δp> Ꮡpp, int64 now) {
+internal static int64 pidleput(ж<p> Ꮡpp, int64 now) {
     ref var pp = ref Ꮡpp.DerefOrNull();
 
     assertLockHeld(Ꮡsched.of(schedt.Ꮡlock));
@@ -7139,14 +7158,14 @@ internal static int64 pidleput(ж<Δp> Ꮡpp, int64 now) {
     if (now == 0) {
         now = nanotime();
     }
-    if (Ꮡpp.of(runtime_package.Δp.Ꮡtimers).Ꮡlen.Load() == 0) {
+    if (Ꮡpp.of(p.Ꮡtimers).Ꮡlen.Load() == 0) {
         timerpMask.clear(pp.id);
     }
     idlepMask.set(pp.id);
     pp.link = sched.pidle;
     Ꮡsched.of(schedt.Ꮡpidle).set(Ꮡpp);
     Ꮡsched.of(schedt.Ꮡnpidle).Add(1);
-    if (!Ꮡpp.of(runtime_package.Δp.ᏑlimiterEvent).start(limiterEventIdle, now)) {
+    if (!Ꮡpp.of(p.ᏑlimiterEvent).start(limiterEventIdle, now)) {
         @throw(mustBeAbleToTrackIdleˢ);
     }
     return now;
@@ -7159,7 +7178,7 @@ internal static int64 pidleput(ж<Δp> Ꮡpp, int64 now) {
 // May run during STW, so write barriers are not allowed.
 //
 //go:nowritebarrierrec
-internal static (ж<Δp>, int64) pidleget(int64 now) {
+internal static (ж<p>, int64) pidleget(int64 now) {
     assertLockHeld(Ꮡsched.of(schedt.Ꮡlock));
 
     var pp = sched.pidle.ptr();
@@ -7172,7 +7191,7 @@ internal static (ж<Δp>, int64) pidleget(int64 now) {
         idlepMask.clear((~pp).id);
         sched.pidle = pp.Value.link;
         Ꮡsched.of(schedt.Ꮡnpidle).Add(-1);
-        pp.of(runtime_package.Δp.ᏑlimiterEvent).stop(limiterEventIdle, now);
+        pp.of(p.ᏑlimiterEvent).stop(limiterEventIdle, now);
     }
     return (pp, now);
 }
@@ -7187,7 +7206,7 @@ internal static (ж<Δp>, int64) pidleget(int64 now) {
 // May run during STW, so write barriers are not allowed.
 //
 //go:nowritebarrierrec
-internal static (ж<Δp>, int64) pidlegetSpinning(int64 now) {
+internal static (ж<p>, int64) pidlegetSpinning(int64 now) {
     assertLockHeld(Ꮡsched.of(schedt.Ꮡlock));
 
     (var pp, now) = pidleget(now);
@@ -7220,7 +7239,7 @@ internal const bool randomizeScheduler = /* raceenabled */ false;
 // If next is true, runqput puts g in the pp.runnext slot.
 // If the run queue is full, runnext puts g on the global queue.
 // Executed only by the owner P.
-internal static void runqput(ж<Δp> Ꮡpp, ж<g> Ꮡgp, bool next) {
+internal static void runqput(ж<p> Ꮡpp, ж<g> Ꮡgp, bool next) {
     ref var pp = ref Ꮡpp.DerefOrNull();
     ref var gp = ref Ꮡgp.DerefOrNull();
 
@@ -7242,7 +7261,7 @@ internal static void runqput(ж<Δp> Ꮡpp, ж<g> Ꮡgp, bool next) {
     if (next) {
 retryNext:
         var oldnext = pp.runnext;
-        if (!Ꮡpp.of(runtime_package.Δp.Ꮡrunnext).cas(oldnext, new Δguintptr(Ꮡgp))) {
+        if (!Ꮡpp.of(p.Ꮡrunnext).cas(oldnext, new guintptr(Ꮡgp))) {
             goto retryNext;
         }
         if (oldnext == 0) {
@@ -7253,11 +7272,11 @@ retryNext:
     }
 
 retry:
-    var h = atomic.LoadAcq(Ꮡpp.of(runtime_package.Δp.Ꮡrunqhead)); // load-acquire, synchronize with consumers
+    var h = atomic.LoadAcq(Ꮡpp.of(p.Ꮡrunqhead)); // load-acquire, synchronize with consumers
     var t = pp.runqtail;
     if (t - h < (uint32)len(pp.runq)) {
         pp.runq[t % (uint32)len(pp.runq)].set(Ꮡgp);
-        atomic.StoreRel(Ꮡpp.of(runtime_package.Δp.Ꮡrunqtail), t + 1); // store-release, makes the item available for consumption
+        atomic.StoreRel(Ꮡpp.of(p.Ꮡrunqtail), t + 1); // store-release, makes the item available for consumption
         return;
     }
     if (runqputslow(Ꮡpp, Ꮡgp, h, t)) {
@@ -7273,7 +7292,7 @@ private static readonly @string runqputslowQueueIsNotˢᵇ = "runqputslow: queue
 
 // Put g and a batch of work from local runnable queue on global queue.
 // Executed only by the owner P.
-internal static bool runqputslow(ж<Δp> Ꮡpp, ж<g> gp, uint32 h, uint32 t) {
+internal static bool runqputslow(ж<p> Ꮡpp, ж<g> gp, uint32 h, uint32 t) {
     ref var pp = ref Ꮡpp.DerefOrNull();
 
     array<ж<g>> batch = new(129); /* len(pp.runq) / 2 + 1 */
@@ -7287,7 +7306,7 @@ internal static bool runqputslow(ж<Δp> Ꮡpp, ж<g> gp, uint32 h, uint32 t) {
     for (var i = (uint32)0; i < n; i++) {
         batch[i] = pp.runq[(h + i) % (uint32)len(pp.runq)].ptr();
     }
-    if (!atomic.CasRel(Ꮡpp.of(runtime_package.Δp.Ꮡrunqhead), h, h + n)) { // cas-release, commits consume
+    if (!atomic.CasRel(Ꮡpp.of(p.Ꮡrunqhead), h, h + n)) { // cas-release, commits consume
         return false;
     }
     batch[n] = gp;
@@ -7316,14 +7335,14 @@ internal static bool runqputslow(ж<Δp> Ꮡpp, ж<g> gp, uint32 h, uint32 t) {
 // runqputbatch tries to put all the G's on q on the local runnable queue.
 // If the local runq is full the input queue still contains unqueued Gs.
 // Executed only by the owner P.
-internal static void runqputbatch(ж<Δp> Ꮡpp, ж<gQueue> Ꮡq) {
+internal static void runqputbatch(ж<p> Ꮡpp, ж<gQueue> Ꮡq) {
     ref var pp = ref Ꮡpp.DerefOrNull();
     ref var q = ref Ꮡq.DerefOrNull();
 
     if (q.empty()) {
         return;
     }
-    var h = atomic.LoadAcq(Ꮡpp.of(runtime_package.Δp.Ꮡrunqhead));
+    var h = atomic.LoadAcq(Ꮡpp.of(p.Ꮡrunqhead));
     var t = pp.runqtail;
     var n = (uint32)0;
     while (!q.empty() && t - h < (uint32)len(pp.runq)) {
@@ -7334,14 +7353,18 @@ internal static void runqputbatch(ж<Δp> Ꮡpp, ж<gQueue> Ꮡq) {
     }
 
     if (randomizeScheduler) {
-        uint32 off(uint32 o) => (Ꮡpp.Value.runqtail + o) % (uint32)len(Ꮡpp.Value.runq);
+        [GoFunc("runqputbatch.func1")] uint32 off(uint32 o) => (Ꮡpp.Value.runqtail + o) % (uint32)len(Ꮡpp.Value.runq);
         for (var i = (uint32)1; i < n; i++) {
             var j = cheaprandn(i + 1);
-            (pp.runq[off(i)], pp.runq[off(j)]) = (pp.runq[off(j)], pp.runq[off(i)]);
+            var evalᴛ1 = off(i);
+            var evalᴛ2 = off(j);
+            var evalᴛ3 = off(j);
+            var evalᴛ4 = off(i);
+            (pp.runq[evalᴛ1], pp.runq[evalᴛ2]) = (pp.runq[evalᴛ3], pp.runq[evalᴛ4]);
         }
     }
 
-    atomic.StoreRel(Ꮡpp.of(runtime_package.Δp.Ꮡrunqtail), t);
+    atomic.StoreRel(Ꮡpp.of(p.Ꮡrunqtail), t);
 
     return;
 }
@@ -7350,7 +7373,7 @@ internal static void runqputbatch(ж<Δp> Ꮡpp, ж<gQueue> Ꮡq) {
 // If inheritTime is true, gp should inherit the remaining time in the
 // current time slice. Otherwise, it should start a new time slice.
 // Executed only by the owner P.
-internal static (ж<g> gp, bool inheritTime) runqget(ж<Δp> Ꮡpp) {
+internal static (ж<g> gp, bool inheritTime) runqget(ж<p> Ꮡpp) {
     ref var pp = ref Ꮡpp.DerefOrNull();
 
     // If there's a runnext, it's the next G to run.
@@ -7358,18 +7381,18 @@ internal static (ж<g> gp, bool inheritTime) runqget(ж<Δp> Ꮡpp) {
     // If the runnext is non-0 and the CAS fails, it could only have been stolen by another P,
     // because other Ps can race to set runnext to 0, but only the current P can set it to non-0.
     // Hence, there's no need to retry this CAS if it fails.
-    if (next != 0 && Ꮡpp.of(runtime_package.Δp.Ꮡrunnext).cas(next, 0)) {
+    if (next != 0 && Ꮡpp.of(p.Ꮡrunnext).cas(next, 0)) {
         return (next.ptr(), true);
     }
 
     for (;;) {
-        var h = atomic.LoadAcq(Ꮡpp.of(runtime_package.Δp.Ꮡrunqhead)); // load-acquire, synchronize with other consumers
+        var h = atomic.LoadAcq(Ꮡpp.of(p.Ꮡrunqhead)); // load-acquire, synchronize with other consumers
         var t = pp.runqtail;
         if (t == h) {
             return (default, false);
         }
         var gpΔ1 = pp.runq[h % (uint32)len(pp.runq)].ptr();
-        if (atomic.CasRel(Ꮡpp.of(runtime_package.Δp.Ꮡrunqhead), h, h + 1)) { // cas-release, commits consume
+        if (atomic.CasRel(Ꮡpp.of(p.Ꮡrunqhead), h, h + 1)) { // cas-release, commits consume
             return (gpΔ1, false);
         }
     }
@@ -7377,17 +7400,17 @@ internal static (ж<g> gp, bool inheritTime) runqget(ж<Δp> Ꮡpp) {
 
 // runqdrain drains the local runnable queue of pp and returns all goroutines in it.
 // Executed only by the owner P.
-internal static gQueue /*drainQ*/ runqdrain(ж<Δp> Ꮡpp) {
+internal static gQueue /*drainQ*/ runqdrain(ж<p> Ꮡpp) {
     gQueue drainQ = default;
     ref var pp = ref Ꮡpp.DerefOrNull();
 
     var oldNext = pp.runnext;
-    if (oldNext != 0 && Ꮡpp.of(runtime_package.Δp.Ꮡrunnext).cas(oldNext, 0)) {
+    if (oldNext != 0 && Ꮡpp.of(p.Ꮡrunnext).cas(oldNext, 0)) {
         drainQ.pushBack(oldNext.ptr());
     }
 
 retry:
-    var h = atomic.LoadAcq(Ꮡpp.of(runtime_package.Δp.Ꮡrunqhead)); // load-acquire, synchronize with other consumers
+    var h = atomic.LoadAcq(Ꮡpp.of(p.Ꮡrunqhead)); // load-acquire, synchronize with other consumers
     var t = pp.runqtail;
     var qn = t - h;
     if (qn == 0) {
@@ -7397,7 +7420,7 @@ retry:
         goto retry;
     }
 
-    if (!atomic.CasRel(Ꮡpp.of(runtime_package.Δp.Ꮡrunqhead), h, h + qn)) { // cas-release, commits consume
+    if (!atomic.CasRel(Ꮡpp.of(p.Ꮡrunqhead), h, h + qn)) { // cas-release, commits consume
         goto retry;
     }
 
@@ -7419,13 +7442,13 @@ retry:
 // Batch is a ring buffer starting at batchHead.
 // Returns number of grabbed goroutines.
 // Can be executed by any P.
-internal static uint32 runqgrab(ж<Δp> Ꮡpp, /*[256]*/ ж<array<Δguintptr>> Ꮡbatch, uint32 batchHead, bool stealRunNextG) {
+internal static uint32 runqgrab(ж<p> Ꮡpp, /*[256]*/ ж<array<guintptr>> Ꮡbatch, uint32 batchHead, bool stealRunNextG) {
     ref var pp = ref Ꮡpp.DerefOrNull();
     ref var batch = ref Ꮡbatch.DerefOrNull();
 
     for (;;) {
-        var h = atomic.LoadAcq(Ꮡpp.of(runtime_package.Δp.Ꮡrunqhead)); // load-acquire, synchronize with other consumers
-        var t = atomic.LoadAcq(Ꮡpp.of(runtime_package.Δp.Ꮡrunqtail)); // load-acquire, synchronize with the producer
+        var h = atomic.LoadAcq(Ꮡpp.of(p.Ꮡrunqhead)); // load-acquire, synchronize with other consumers
+        var t = atomic.LoadAcq(Ꮡpp.of(p.Ꮡrunqtail)); // load-acquire, synchronize with the producer
         var n = t - h;
         n = n - n / 2;
         if (n == 0) {
@@ -7465,7 +7488,7 @@ internal static uint32 runqgrab(ж<Δp> Ꮡpp, /*[256]*/ ж<array<Δguintptr>> �
                             }
                         }
                     }
-                    if (!Ꮡpp.of(runtime_package.Δp.Ꮡrunnext).cas(next, 0)) {
+                    if (!Ꮡpp.of(p.Ꮡrunnext).cas(next, 0)) {
                         continue;
                     }
                     batch[batchHead % (uint32)256] = next;
@@ -7481,7 +7504,7 @@ internal static uint32 runqgrab(ж<Δp> Ꮡpp, /*[256]*/ ж<array<Δguintptr>> �
             var g = pp.runq[(h + i) % (uint32)len(pp.runq)];
             batch[(batchHead + i) % (uint32)256] = g;
         }
-        if (atomic.CasRel(Ꮡpp.of(runtime_package.Δp.Ꮡrunqhead), h, h + n)) { // cas-release, commits consume
+        if (atomic.CasRel(Ꮡpp.of(p.Ꮡrunqhead), h, h + n)) { // cas-release, commits consume
             return n;
         }
     }
@@ -7494,11 +7517,11 @@ private static readonly @string runqstealRunqOverflowˢᵇ = "runqsteal: runq ov
 // Steal half of elements from local runnable queue of p2
 // and put onto local runnable queue of p.
 // Returns one of the stolen elements (or nil if failed).
-internal static ж<g> runqsteal(ж<Δp> Ꮡpp, ж<Δp> p2, bool stealRunNextG) {
+internal static ж<g> runqsteal(ж<p> Ꮡpp, ж<p> p2, bool stealRunNextG) {
     ref var pp = ref Ꮡpp.DerefOrNull();
 
     var t = pp.runqtail;
-    var n = runqgrab(p2, Ꮡpp.of(runtime_package.Δp.Ꮡrunq), t, stealRunNextG);
+    var n = runqgrab(p2, Ꮡpp.of(p.Ꮡrunq), t, stealRunNextG);
     if (n == 0) {
         return default;
     }
@@ -7507,29 +7530,29 @@ internal static ж<g> runqsteal(ж<Δp> Ꮡpp, ж<Δp> p2, bool stealRunNextG) {
     if (n == 0) {
         return gp;
     }
-    var h = atomic.LoadAcq(Ꮡpp.of(runtime_package.Δp.Ꮡrunqhead)); // load-acquire, synchronize with consumers
+    var h = atomic.LoadAcq(Ꮡpp.of(p.Ꮡrunqhead)); // load-acquire, synchronize with consumers
     if (t - h + n >= (uint32)len(pp.runq)) {
         @throw(runqstealRunqOverflowˢ);
     }
-    atomic.StoreRel(Ꮡpp.of(runtime_package.Δp.Ꮡrunqtail), t + n); // store-release, makes the item available for consumption
+    atomic.StoreRel(Ꮡpp.of(p.Ꮡrunqtail), t + n); // store-release, makes the item available for consumption
     return gp;
 }
 
 // A gQueue is a dequeue of Gs linked through g.schedlink. A G can only
 // be on one gQueue or gList at a time.
 partial struct gQueue {
-    internal Δguintptr head;
-    internal Δguintptr tail;
+    internal guintptr head;
+    internal guintptr tail;
     internal int32 size;
 }
 
 // empty reports whether q is empty.
-internal static bool empty(this ref gQueue q) {
+internal static bool empty⁔(/*this*/ ref gQueue q) {
     return q.head == 0;
 }
 
 // push adds gp to the head of q.
-internal static void push(this ref gQueue q, ж<g> Ꮡgp) {
+internal static void push⁔(/*this*/ ref gQueue q, ж<g> Ꮡgp) {
     ref var gp = ref Ꮡgp.DerefOrNull();
 
     gp.schedlink = q.head;
@@ -7541,7 +7564,7 @@ internal static void push(this ref gQueue q, ж<g> Ꮡgp) {
 }
 
 // pushBack adds gp to the tail of q.
-internal static void pushBack(this ref gQueue q, ж<g> Ꮡgp) {
+internal static void pushBack⁔(/*this*/ ref gQueue q, ж<g> Ꮡgp) {
     ref var gp = ref Ꮡgp.DerefOrNull();
 
     gp.schedlink = 0;
@@ -7556,7 +7579,7 @@ internal static void pushBack(this ref gQueue q, ж<g> Ꮡgp) {
 
 // pushBackAll adds all Gs in q2 to the tail of q. After this q2 must
 // not be used.
-internal static void pushBackAll(this ref gQueue q, gQueue q2) {
+internal static void pushBackAll⁔(/*this*/ ref gQueue q, gQueue q2) {
     if (q2.tail == 0) {
         return;
     }
@@ -7572,7 +7595,7 @@ internal static void pushBackAll(this ref gQueue q, gQueue q2) {
 
 // pop removes and returns the head of queue q. It returns nil if
 // q is empty.
-internal static ж<g> pop(this ref gQueue q) {
+internal static ж<g> pop⁔(/*this*/ ref gQueue q) {
     var gp = q.head.ptr();
     if (gp != nil) {
         q.head = gp.Value.schedlink;
@@ -7585,26 +7608,26 @@ internal static ж<g> pop(this ref gQueue q) {
 }
 
 // popList takes all Gs in q and returns them as a gList.
-internal static gList popList(this ref gQueue q) {
-    var Δstack = new gList(q.head, q.size);
+internal static gList popList⁔(/*this*/ ref gQueue q) {
+    var stack = new gList(q.head, q.size);
     q = new gQueue();
-    return Δstack;
+    return stack;
 }
 
 // A gList is a list of Gs linked through g.schedlink. A G can only be
 // on one gQueue or gList at a time.
 partial struct gList {
-    internal Δguintptr head;
+    internal guintptr head;
     internal int32 size;
 }
 
 // empty reports whether l is empty.
-internal static bool empty(this ref gList l) {
+internal static bool empty⁔(/*this*/ ref gList l) {
     return l.head == 0;
 }
 
 // push adds gp to the head of l.
-internal static void push(this ref gList l, ж<g> Ꮡgp) {
+internal static void push⁔(/*this*/ ref gList l, ж<g> Ꮡgp) {
     ref var gp = ref Ꮡgp.DerefOrNull();
 
     gp.schedlink = l.head;
@@ -7613,7 +7636,7 @@ internal static void push(this ref gList l, ж<g> Ꮡgp) {
 }
 
 // pushAll prepends all Gs in q to l. After this q must not be used.
-internal static void pushAll(this ref gList l, gQueue q) {
+internal static void pushAll⁔(/*this*/ ref gList l, gQueue q) {
     if (!q.empty()) {
         q.tail.ptr().Value.schedlink = l.head;
         l.head = q.head;
@@ -7622,7 +7645,7 @@ internal static void pushAll(this ref gList l, gQueue q) {
 }
 
 // pop removes and returns the head of l. If l is empty, it returns nil.
-internal static ж<g> pop(this ref gList l) {
+internal static ж<g> pop⁔(/*this*/ ref gList l) {
     var gp = l.head.ptr();
     if (gp != nil) {
         l.head = gp.Value.schedlink;
@@ -7721,7 +7744,7 @@ internal static bool internal_sync_runtime_canSpin(nint i) {
     if (i >= active_spin || numCPUStartup <= 1 || gomaxprocs <= Ꮡsched.of(schedt.Ꮡnpidle).Load() + Ꮡsched.of(schedt.Ꮡnmspinning).Load() + 1) {
         return false;
     }
-    var Δp = (~(~getg()).m).p.ptr(); if (!runqempty(Δp)) {
+    var p = (~(~getg()).m).p.ptr(); if (!runqempty(p)) {
         return false;
     }
     return true;
@@ -7786,7 +7809,7 @@ partial struct randomEnum {
     internal uint32 inc;
 }
 
-internal static void reset(this ref randomOrder ord, uint32 count) {
+internal static void reset⁔(/*this*/ ref randomOrder ord, uint32 count) {
     ord.count = count;
     ord.coprimes = ord.coprimes[..0];
     for (var i = (uint32)1; i <= count; i++) {
@@ -7796,7 +7819,7 @@ internal static void reset(this ref randomOrder ord, uint32 count) {
     }
 }
 
-internal static randomEnum start(this ref randomOrder ord, uint32 i) {
+internal static randomEnum start⁔(/*this*/ ref randomOrder ord, uint32 i) {
     return new randomEnum(
         count: ord.count,
         pos: i % ord.count,
@@ -7804,16 +7827,16 @@ internal static randomEnum start(this ref randomOrder ord, uint32 i) {
     );
 }
 
-internal static bool done(this ref randomEnum @enum) {
+internal static bool done⁔(/*this*/ ref randomEnum @enum) {
     return @enum.i == @enum.count;
 }
 
-internal static void next(this ref randomEnum @enum) {
+internal static void next⁔(/*this*/ ref randomEnum @enum) {
     @enum.i++;
     @enum.pos = (@enum.pos + @enum.inc) % @enum.count;
 }
 
-internal static uint32 position(this ref randomEnum @enum) {
+internal static uint32 position⁔(/*this*/ ref randomEnum @enum) {
     return @enum.pos;
 }
 
@@ -7884,9 +7907,9 @@ internal static void doInit1(ж<initTask> Ꮡt) {
             @throw(inittaskWithNoFunctionsˢ);
         }
 
-        ref var firstFunc = ref heap<@unsafe.Pointer>((uintptr)add(@unsafe.Pointer.FromPinnedBox(Ꮡt), 8), out var ᏑfirstFunc);
+        ref var firstFunc = ref heap<@unsafe.Pointer>(add(@unsafe.Pointer.FromPinnedBox(Ꮡt), 8), out var ᏑfirstFunc);
         for (var i = (uint32)0; i < t.nfns; i++) {
-            ref var Δp = ref heap<@unsafe.Pointer>((uintptr)add(firstFunc, (uintptr)i * (uintptr)goarch.PtrSize), out var Ꮡp);
+            ref var p = ref heap<@unsafe.Pointer>(add(firstFunc, (uintptr)i * (uintptr)goarch.PtrSize), out var Ꮡp);
             var f = (Ꮡp.Reinterpret<@unsafe.Pointer, Action>()).ValueSlot;
             f();
         }

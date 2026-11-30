@@ -45,7 +45,7 @@ internal static error errServerKeyExchange = errors.New("tls: invalid ServerKeyE
 partial struct rsaKeyAgreement {
 }
 
-internal static (ж<serverKeyExchangeMsg>, error) generateServerKeyExchange(this rsaKeyAgreement ka, ж<Config> config, ж<Certificate> cert, ж<clientHelloMsg> clientHello, ж<serverHelloMsg> hello) {
+internal static (ж<serverKeyExchangeMsg>, error) generateServerKeyExchange⁔(/*this*/ rsaKeyAgreement ka, ж<Config> config, ж<Certificate> cert, ж<clientHelloMsg> clientHello, ж<serverHelloMsg> hello) {
     return (default, default);
 }
 
@@ -53,7 +53,7 @@ internal static (ж<serverKeyExchangeMsg>, error) generateServerKeyExchange(this
 internal static ref readonly @string tlsCertificatePrivateKeyˢ => ref tlsCertificatePrivateKeyˢᵇ;
 private static readonly @string tlsCertificatePrivateKeyˢᵇ = "tls: certificate private key does not implement crypto.Decrypter"u8;
 
-internal static (slice<byte>, error) processClientKeyExchange(this rsaKeyAgreement ka, ж<Config> Ꮡconfig, ж<Certificate> Ꮡcert, ж<clientKeyExchangeMsg> Ꮡckx, uint16 version) {
+internal static (slice<byte>, error) processClientKeyExchange⁔(/*this*/ rsaKeyAgreement ka, ж<Config> Ꮡconfig, ж<Certificate> Ꮡcert, ж<clientKeyExchangeMsg> Ꮡckx, uint16 version) {
     ref var config = ref Ꮡconfig.DerefOrNull();
     ref var cert = ref Ꮡcert.DerefOrNull();
     ref var ckx = ref Ꮡckx.DerefOrNull();
@@ -89,7 +89,7 @@ internal static (slice<byte>, error) processClientKeyExchange(this rsaKeyAgreeme
 internal static ref readonly @string tlsUnexpectedˢ => ref tlsUnexpectedˢᵇ;
 private static readonly @string tlsUnexpectedˢᵇ = "tls: unexpected ServerKeyExchange"u8;
 
-internal static error processServerKeyExchange(this rsaKeyAgreement ka, ж<Config> config, ж<clientHelloMsg> clientHello, ж<serverHelloMsg> serverHello, ж<Δx509.Certificate> cert, ж<serverKeyExchangeMsg> skx) {
+internal static error processServerKeyExchange⁔(/*this*/ rsaKeyAgreement ka, ж<Config> config, ж<clientHelloMsg> clientHello, ж<serverHelloMsg> serverHello, ж<Δx509.Certificate> cert, ж<serverKeyExchangeMsg> skx) {
     return errors.New(tlsUnexpectedˢ);
 }
 
@@ -97,7 +97,7 @@ internal static error processServerKeyExchange(this rsaKeyAgreement ka, ж<Confi
 internal static ref readonly @string tlsServerCertificateˢ => ref tlsServerCertificateˢᵇ;
 private static readonly @string tlsServerCertificateˢᵇ = "tls: server certificate contains incorrect key type for selected ciphersuite"u8;
 
-internal static (slice<byte>, ж<clientKeyExchangeMsg>, error) generateClientKeyExchange(this rsaKeyAgreement ka, ж<Config> Ꮡconfig, ж<clientHelloMsg> ᏑclientHello, ж<Δx509.Certificate> Ꮡcert) {
+internal static (slice<byte>, ж<clientKeyExchangeMsg>, error) generateClientKeyExchange⁔(/*this*/ rsaKeyAgreement ka, ж<Config> Ꮡconfig, ж<clientHelloMsg> ᏑclientHello, ж<Δx509.Certificate> Ꮡcert) {
     ref var config = ref Ꮡconfig.DerefOrNull();
     ref var clientHello = ref ᏑclientHello.DerefOrNull();
     ref var cert = ref Ꮡcert.DerefOrNull();
@@ -138,19 +138,19 @@ internal static slice<byte> sha1Hash(slice<slice<byte>> slices) {
 // md5SHA1Hash implements TLS 1.0's hybrid hash function which consists of the
 // concatenation of an MD5 and SHA1 hash.
 internal static slice<byte> md5SHA1Hash(slice<slice<byte>> slices) {
-    var md5sha1 = new slice<byte>(md5.ΔSize + sha1.ΔSize);
+    var md5sha1 = new slice<byte>(md5.Size + sha1.Size);
     var hmd5 = md5.New();
     foreach (var (_, Δslice) in range(slices)) {
         hmd5.Write(Δslice);
     }
     copy(md5sha1, hmd5.Sum(default));
-    copy(md5sha1[(int)(md5.ΔSize)..], sha1Hash(slices));
+    copy(md5sha1[(int)(md5.Size)..], sha1Hash(slices));
     return md5sha1;
 }
 
 // hashForServerKeyExchange hashes the given slices and returns their digest
 // using a hash based on the sigType. It can only be used for TLS 1.0 and 1.1.
-internal static slice<byte> hashForServerKeyExchange(uint8 sigType, params Span<slice<byte>> slicesʗp) {
+internal static slice<byte> hashForServerKeyExchange(uint8 sigType, params variadic<slice<byte>> slicesʗp) {
     var slices = slicesʗp.slice();
 
     if (sigType == signatureECDSA) {
@@ -183,7 +183,7 @@ private static readonly @string tlsNoSupportedEllipticˢ2ᵇ = "tls: no supporte
 internal static ref readonly @string tlsCertificateCannotBeˢ => ref tlsCertificateCannotBeˢᵇ;
 private static readonly @string tlsCertificateCannotBeˢᵇ = "tls: certificate cannot be used with the selected cipher suite"u8;
 
-internal static (ж<serverKeyExchangeMsg>, error) generateServerKeyExchange(this ref ecdheKeyAgreement ka, ж<Config> Ꮡconfig, ж<Certificate> Ꮡcert, ж<clientHelloMsg> ᏑclientHello, ж<serverHelloMsg> Ꮡhello) {
+internal static (ж<serverKeyExchangeMsg>, error) generateServerKeyExchange⁔(/*this*/ ref ecdheKeyAgreement ka, ж<Config> Ꮡconfig, ж<Certificate> Ꮡcert, ж<clientHelloMsg> ᏑclientHello, ж<serverHelloMsg> Ꮡhello) {
     ref var config = ref Ꮡconfig.DerefOrNull();
     ref var cert = ref Ꮡcert.DerefOrNull();
     ref var clientHello = ref ᏑclientHello.DerefOrNull();
@@ -285,7 +285,7 @@ internal static (ж<serverKeyExchangeMsg>, error) generateServerKeyExchange(this
     return (skx, default);
 }
 
-internal static (slice<byte>, error) processClientKeyExchange(this ref ecdheKeyAgreement ka, ж<Config> config, ж<Certificate> cert, ж<clientKeyExchangeMsg> Ꮡckx, uint16 version) {
+internal static (slice<byte>, error) processClientKeyExchange⁔(/*this*/ ref ecdheKeyAgreement ka, ж<Config> config, ж<Certificate> cert, ж<clientKeyExchangeMsg> Ꮡckx, uint16 version) {
     ref var ckx = ref Ꮡckx.DerefOrNull();
 
     if (len(ckx.ciphertext) == 0 || (nint)ckx.ciphertext[0] != len(ckx.ciphertext) - 1) {
@@ -310,7 +310,7 @@ private static readonly @string tlsServerSelectedˢ4ᵇ = "tls: server selected 
 internal static ref readonly @string tlsServerSelectedˢ5 => ref tlsServerSelectedˢ5ᵇ;
 private static readonly @string tlsServerSelectedˢ5ᵇ = "tls: server selected unoffered curve"u8;
 
-internal static error processServerKeyExchange(this ref ecdheKeyAgreement ka, ж<Config> Ꮡconfig, ж<clientHelloMsg> ᏑclientHello, ж<serverHelloMsg> ᏑserverHello, ж<Δx509.Certificate> Ꮡcert, ж<serverKeyExchangeMsg> Ꮡskx) {
+internal static error processServerKeyExchange⁔(/*this*/ ref ecdheKeyAgreement ka, ж<Config> Ꮡconfig, ж<clientHelloMsg> ᏑclientHello, ж<serverHelloMsg> ᏑserverHello, ж<Δx509.Certificate> Ꮡcert, ж<serverKeyExchangeMsg> Ꮡskx) {
     ref var config = ref Ꮡconfig.DerefOrNull();
     ref var clientHello = ref ᏑclientHello.DerefOrNull();
     ref var serverHello = ref ᏑserverHello.DerefOrNull();
@@ -420,7 +420,7 @@ internal static error processServerKeyExchange(this ref ecdheKeyAgreement ka, ж
 internal static ref readonly @string tlsMissingˢ => ref tlsMissingˢᵇ;
 private static readonly @string tlsMissingˢᵇ = "tls: missing ServerKeyExchange message"u8;
 
-internal static (slice<byte>, ж<clientKeyExchangeMsg>, error) generateClientKeyExchange(this ref ecdheKeyAgreement ka, ж<Config> config, ж<clientHelloMsg> clientHello, ж<Δx509.Certificate> cert) {
+internal static (slice<byte>, ж<clientKeyExchangeMsg>, error) generateClientKeyExchange⁔(/*this*/ ref ecdheKeyAgreement ka, ж<Config> config, ж<clientHelloMsg> clientHello, ж<Δx509.Certificate> cert) {
     if (ka.ckx == nil) {
         return (default, default, errors.New(tlsMissingˢ));
     }
@@ -443,7 +443,7 @@ internal static (ж<ecdh.PrivateKey>, error) generateECDHEKey(io.Reader rand, Cu
     return curve.GenerateKey(rand);
 }
 
-internal static (ecdhꓸCurve, bool) curveForCurveID(CurveID id) {
+internal static (ecdh.Curve, bool) curveForCurveID(CurveID id) {
     switch (id) {
     case var ᴛ when ᴛ == X25519: {
         return (ecdh.X25519(), true);

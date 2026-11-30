@@ -15,7 +15,7 @@ public static @string Renamed(Buffer b) {
     return fmt.Sprintf("%s/%s/%d"u8, b.Tag, b.ΔBuffer.Data, b.ΔBuffer.N);
 }
 
-internal static void Main() {
+internal static void main() {
     ref var b = ref heap<Buffer>(new Buffer(ΔBuffer: inner.NewBuffer("alpha", 3), Tag: "tagged"), out var Ꮡb);
 
     fmt.Println(b.ΔBuffer.Data, b.ΔBuffer.N);
@@ -26,16 +26,20 @@ internal static void Main() {
     var p = Ꮡb;
     p.of(Buffer.ᏑΔBuffer).Bump();
     p.of(Buffer.ᏑΔBuffer).Bump();
-    fmt.Println(p.ΔBuffer.N, p.N, p.ΔBuffer.Describe());
+    var evalᴛ1 = p.ΔBuffer.Describe();
+    fmt.Println(p.ΔBuffer.N, p.N, evalᴛ1);
 
     p.ΔBuffer.Data = "beta";
     p.of(Buffer.ᏑΔBuffer).Append("!");
-    fmt.Println(p.Data, p.ΔBuffer.N, p.ΔBuffer.Describe());
+    var evalᴛ2 = p.ΔBuffer.Describe();
+    fmt.Println(p.Data, p.ΔBuffer.N, evalᴛ2);
 
     var z = @new<Buffer>();
     z.of(Buffer.ᏑΔBuffer).Append("gamma");
     z.Tag = "fresh";
-    fmt.Println(z.ΔBuffer.Describe(), z.ΔBuffer.N, Renamed(z.Value));
+    var evalᴛ3 = z.ΔBuffer.Describe();
+    var evalᴛ4 = Renamed(z.Value);
+    fmt.Println(evalᴛ3, z.ΔBuffer.N, evalᴛ4);
 }
 
 } // end main_package

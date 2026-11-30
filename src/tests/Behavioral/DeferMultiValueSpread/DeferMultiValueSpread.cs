@@ -1,7 +1,7 @@
 namespace go;
 
 using fmt = fmt_package;
-using ꓸꓸꓸany = Span<any>;
+using ꓸꓸꓸany = variadic<any>;
 
 partial class main_package {
 
@@ -173,7 +173,7 @@ internal static (nint, @string) pair() {
     return (counter, "captured");
 }
 
-internal static void Main() {
+internal static void main() {
     deferSpread();
     deferThree();
     deferCapture();
@@ -196,11 +196,11 @@ internal static void showAll(params ꓸꓸꓸany partsʗp) {
     fmt.Println("  showAll:", parts);
 }
 
-internal static array<nint> regs = new nint[]{1, 2, 3}.array();
+internal static array<nint> regs = array<nint>([1, 2, 3]);
 
 internal static (nint, nint, nint) setRegs(nint a, nint b, nint c) {
     var old = regs.Clone();
-    regs = new nint[]{a, b, c}.array();
+    regs.Assign(array<nint>([a, b, c]));
     fmt.Println("  setRegs: now", regs, "was", old);
     return (old[0], old[1], old[2]);
 }
@@ -220,7 +220,7 @@ internal static void deferFuncLitSpread() {
     GoFrame ᒐ = default;
     try {
         fmt.Println("deferFuncLitSpread: enter");
-        defer(ᴛ1 => ((Action<nint, @string>)((nint n, @string s) => {
+        defer(ᴛ1 => ((Action<nint, @string>)([GoFunc("deferFuncLitSpread.func1")] (nint n, @string s) => {
             fmt.Println("  lit:", n, s);
         }))(ᴛ1.Item1, ᴛ1.Item2), two(), ref ᒐ);
         fmt.Println("deferFuncLitSpread: body");

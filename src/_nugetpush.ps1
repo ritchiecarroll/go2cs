@@ -61,6 +61,57 @@ function Get-GoNuGetPackageIdentity([string]$Path) {
     [pscustomobject]@{ Id = "$($meta.id)".Trim(); Version = "$($meta.version)".Trim() }
 }
 
+# Is the package a -Cgo pack (src/tools/nugetgo/nugetgo-pack.ps1 -Cgo)? Two keys, either one enough (INC 2b review, 38aae0ec3e,
+# NIT 4), so a change to one cannot let a -Cgo pack through:
+#   - its build/ or buildTransitive/<id>.targets carries the RID guard's error code, NUGETGOCGO001 (NugetgoCgo.psm1);
+#   - its lib/ holds a REFERENCE assembly while it carries runtimes/ assemblies: the -Cgo layout, where the go.* and
+#     every other nugetgo RID-specific package put an implementation in lib/. Read as the attribute's name in the
+#     assembly's metadata strings, since Windows PowerShell 5.1 (the release's push) has no System.Reflection.Metadata.
+function Test-GoNuGetCgoPackage([string]$Path) {
+    $zip = [System.IO.Compression.ZipFile]::OpenRead($Path)
+
+    try {
+        foreach ($entry in @($zip.Entries | Where-Object { $_.FullName -match '^build(Transitive)?/[^/]+\.targets$' })) {
+            $reader = New-Object System.IO.StreamReader($entry.Open())
+            try { if ($reader.ReadToEnd().Contains('NUGETGOCGO001')) { return $true } } finally { $reader.Dispose() }
+        }
+
+        if (@($zip.Entries | Where-Object { $_.FullName -match '^runtimes/[^/]+/lib/[^/]+/[^/]+\.dll$' }).Count) {
+            foreach ($entry in @($zip.Entries | Where-Object { $_.FullName -match '^lib/[^/]+/[^/]+\.dll$' })) {
+                $buffer = New-Object System.IO.MemoryStream
+                $stream = $entry.Open()
+                try { $stream.CopyTo($buffer) } finally { $stream.Dispose() }
+                if ([System.Text.Encoding]::ASCII.GetString($buffer.ToArray()).Contains('ReferenceAssemblyAttribute')) { return $true }
+            }
+        }
+    }
+    finally {
+        $zip.Dispose()
+    }
+
+    $false
+}
+
+# Does the package's go2cs/source-metadata.txt carry a "# <key>: " note line (nugetgo-pack.ps1 writes them with gensourcemeta
+# -note)?
+function Test-GoNuGetSelfDescriptionNote([string]$Path, [string]$Key) {
+    $zip = [System.IO.Compression.ZipFile]::OpenRead($Path)
+
+    try {
+        $entry = $zip.GetEntry('go2cs/source-metadata.txt')
+        if (-not $entry) { return $false }
+        $reader = New-Object System.IO.StreamReader($entry.Open())
+        try { return ("`n" + $reader.ReadToEnd()).Contains("`n# ${Key}: ") } finally { $reader.Dispose() }
+    }
+    finally {
+        $zip.Dispose()
+    }
+}
+
+# Does the package's go2cs/source-metadata.txt record A6 ("# a6: ", written by nugetgo-pack.ps1 -Cgo over a go.lib that
+# declares GoCgoRunTimeTargetCheck)?
+function Test-GoNuGetCgoA6Note([string]$Path) { Test-GoNuGetSelfDescriptionNote $Path 'a6' }
+
 # NuGet's normalized version, the form the flat container keys a version by: build metadata dropped, numeric parts
 # without leading zeros, at least three of them, a fourth part of 0 dropped, and lower case. 1.26.10.0 is 1.26.10.
 function ConvertTo-GoNuGetNormalizedVersion([string]$Version) {
@@ -175,6 +226,19 @@ function Invoke-GoNuGetPush {
         [int] $MaxWaitsPerPackage = 6,
         [switch] $StopOnRateLimit
     )
+
+    # No -Cgo pack is pushed to any feed until the run-time RID check (A6, cgo-against-go.* INC 3) lands (the push decision
+    # (a), condition 3). The whole set is refused before the first push, so a refusal never leaves a half-pushed release.
+    # A -Cgo pack is pushed only when its self-description records that its go.lib floor carries the run-time target check
+    # (A6; the push-lift decision (a), 77e91b3c0c): nugetgo-pack.ps1 -Cgo writes "# a6: " only over a go.lib that declares it.
+    # A package packed against a LOCAL go.* closure (nugetgo-pack.ps1 -LocalClosure, a rehearsal from the tree; cgo against
+    # go.* INC 4, decision (1), 3a05dc2a9a) records "# local-closure: " and is never pushed: its go.* dependencies are not a
+    # published release.
+    $localPacks = @($Packages | Where-Object { Test-GoNuGetSelfDescriptionNote $_.FullName 'local-closure' } | ForEach-Object { $_.Name })
+    if ($localPacks.Count) { throw "REFUSED: $($localPacks -join ', ') $(if ($localPacks.Count -eq 1) { 'was' } else { 'were' }) packed against a local go.* closure (its go2cs/source-metadata.txt records `"# local-closure: `"), a rehearsal never pushed; nothing was pushed" }
+
+    $cgoPacks = @($Packages | Where-Object { (Test-GoNuGetCgoPackage $_.FullName) -and -not (Test-GoNuGetCgoA6Note $_.FullName) } | ForEach-Object { $_.Name })
+    if ($cgoPacks.Count) { throw "REFUSED: $($cgoPacks -join ', ') $(if ($cgoPacks.Count -eq 1) { 'is a -Cgo pack' } else { 'are -Cgo packs' }) (its build/<id>.targets carries NUGETGOCGO001, or its lib/ holds reference assemblies beside runtimes/) whose go2cs/source-metadata.txt does not record the run-time target check (A6: no `"# a6: `" line), so its go.lib floor may not refuse its bindings at load; nothing was pushed" }
 
     $pushed = 0
     $published = 0

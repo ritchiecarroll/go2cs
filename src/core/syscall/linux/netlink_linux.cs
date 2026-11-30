@@ -27,7 +27,7 @@ partial struct NetlinkRouteRequest {
     public RtGenmsg Data;
 }
 
-internal static slice<byte> toWireFormat(this ref NetlinkRouteRequest rr) {
+internal static slice<byte> toWireFormat⁔(/*this*/ ref NetlinkRouteRequest rr) {
     var b = new slice<byte>((nint)(rr.Header.Len));
     (Ꮡ(b[0..4], 0).Reinterpret<byte, uint32>()).Value = rr.Header.Len;
     (Ꮡ(b[4..6], 0).Reinterpret<byte, uint16>()).Value = rr.Header.Type;
@@ -48,7 +48,7 @@ internal static slice<byte> newNetlinkRouteRequest(nint proto, nint seq, nint fa
     return rr.toWireFormat();
 }
 
-[GoLazy] partial class lazyᴛpageBufPool { internal static ж<Δsync.Pool> pageBufPool = Ꮡ(new Δsync.Pool(New: () => {
+[GoLazy] partial class lazyᴛpageBufPool { internal static ж<Δsync.Pool> pageBufPool = Ꮡ(new Δsync.Pool(New: [GoFunc("init.func2")] () => {
     var b = new slice<byte>(Getpagesize());
     return Ꮡ(b);
 }
@@ -191,7 +191,7 @@ public static (slice<NetlinkRouteAttr>, error) ParseNetlinkRouteAttr(ж<NetlinkM
         attrs = append(attrsᴷ, attrs, ra);
         b = b.slice(alen);
     }
-    attrs = move2heap(attrsᴷ, attrs);
+    attrs = builtin.move2heap(attrsᴷ, attrs);
     return (attrs, default);
 }
 

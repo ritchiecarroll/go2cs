@@ -43,14 +43,14 @@ internal static ref readonly @string etcNsswitchConfˢ => ref etcNsswitchConfˢ�
 private static readonly @string etcNsswitchConfˢᵇ = "/etc/nsswitch.conf"u8;
 
 // init initializes conf and is only called via conf.initOnce.
-internal static void init(this ref nsswitchConfig conf) {
+internal static void init⁔(/*this*/ ref nsswitchConfig conf) {
     conf.nssConf = parseNSSConfFile(etcNsswitchConfˢ);
     conf.lastChecked = time.Now();
     conf.ch = new channel<EmptyStruct>(1);
 }
 
 // tryUpdate tries to update conf.
-internal static void tryUpdate(this ж<nsswitchConfig> Ꮡconf) {
+internal static void tryUpdate⁔(/*this*/ ж<nsswitchConfig> Ꮡconf) {
     GoFrame ᒐ = default;
     bool ᒐd1 = false;
     try {
@@ -65,7 +65,8 @@ internal static void tryUpdate(this ж<nsswitchConfig> Ꮡconf) {
         ᒐd1 = true;
 
         var now = time.Now();
-        if (conf.lastChecked.After(now.Add((time.Duration)(-5000000000L)))) {
+        var evalᴛ1 = now.Add((time.Duration)(-5000000000L));
+        if (conf.lastChecked.After(evalᴛ1)) {
             return;
         }
         conf.lastChecked = now;
@@ -87,13 +88,13 @@ internal static void tryUpdate(this ж<nsswitchConfig> Ꮡconf) {
     finally { if (ᒐd1) Ꮡconf.DerefOrNull().releaseSema(); ᒐ.Run(); }
 }
 
-internal static void acquireSema(this ref nsswitchConfig conf) {
+internal static void acquireSema⁔(/*this*/ ref nsswitchConfig conf) {
     conf.ch.ᐸꟷ(new EmptyStruct());
 }
 
-internal static bool tryAcquireSema(this ref nsswitchConfig conf) {
+internal static bool tryAcquireSema⁔(/*this*/ ref nsswitchConfig conf) {
     var selᴛ16 = conf.ch.ᐸꟷ(new EmptyStruct(), ꓸꓸꓸ);
-    switch (trySelect(selᴛ16)) {
+    switch (builtin.trySelect(selᴛ16)) {
     case 0: {
         return true;
     }
@@ -102,7 +103,7 @@ internal static bool tryAcquireSema(this ref nsswitchConfig conf) {
     }}
 }
 
-internal static void releaseSema(this ref nsswitchConfig conf) {
+internal static void releaseSema⁔(/*this*/ ref nsswitchConfig conf) {
     ᐸꟷ(conf.ch);
 }
 
@@ -120,7 +121,7 @@ partial struct nssSource {
 
 // standardCriteria reports all specified criteria have the default
 // status actions.
-internal static bool standardCriteria(this nssSource s) {
+internal static bool standardCriteria⁔(/*this*/ nssSource s) {
     foreach (var (i, crit) in range(s.criteria)) {
         if (!crit.standardStatusAction(i == len(s.criteria) - 1)) {
             return false;
@@ -146,7 +147,7 @@ private static readonly @string continueˢᵇ = "continue"u8;
 // standardStatusAction reports whether c is equivalent to not
 // specifying the criterion at all. last is whether this criteria is the
 // last in the list.
-internal static bool standardStatusAction(this nssCriterion c, bool last) {
+internal static bool standardStatusAction⁔(/*this*/ nssCriterion c, bool last) {
     if (c.negate) {
         return false;
     }
@@ -171,10 +172,10 @@ internal static bool standardStatusAction(this nssCriterion c, bool last) {
     return c.action == def;
 }
 
-internal static ж<nssConf> parseNSSConfFile(@string Δfile) {
+internal static ж<nssConf> parseNSSConfFile(@string @file) {
     GoFrame ᒐ = default;
     try {
-        var (f, err) = open(Δfile);
+        var (f, err) = open(@file);
         if (err != nil) {
             return Ꮡ(new nssConf(err: err));
         }
@@ -199,7 +200,7 @@ private static readonly @string noColonOnLineˢᵇ = "no colon on line"u8;
 internal static ref readonly @string unclosedCriterionBracketˢ => ref unclosedCriterionBracketˢᵇ;
 private static readonly @string unclosedCriterionBracketˢᵇ = "unclosed criterion bracket"u8;
 
-internal static ж<nssConf> parseNSSConf(ж<Δfile> Ꮡf) {
+internal static ж<nssConf> parseNSSConf(ж<@file> Ꮡf) {
     ref var f = ref Ꮡf.DerefOrNull();
 
     var conf = @new<nssConf>();
@@ -268,7 +269,7 @@ internal static (slice<nssCriterion> c, error err) parseCriteria(@string x) {
     slice<nssCriterion> c = default;
     error err = default;
 
-    err = foreachField(x, error (@string f) => {
+    err = foreachField(x, [GoFunc("parseCriteria.func1")] error (@string f) => {
         var not = false;
         if (len(f) > 0 && f[0] == '!') {
             not = true;

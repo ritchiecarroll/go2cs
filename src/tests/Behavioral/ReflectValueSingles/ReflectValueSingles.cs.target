@@ -12,10 +12,12 @@ partial class main_package {
 internal static void expectPanic(@string label, @string want, Action f) {
     GoFrame ᒐ = default;
     try {
-        defer(() => {
+        defer([GoFunc("expectPanic.func1")] () => {
             var r = recover();
             @string msg = fmt.Sprint(r);
-            fmt.Printf("%-16s panicked: %v  mentions %q: %v  text: %s\n"u8, label, r != nil, want, strings.Contains(msg, want), msg);
+            var evalᴛ1 = r != nil;
+            var evalᴛ2 = strings.Contains(msg, want);
+            fmt.Printf("%-16s panicked: %v  mentions %q: %v  text: %s\n"u8, label, evalᴛ1, want, evalᴛ2, msg);
         }, ref ᒐ);
         f();
     }
@@ -39,13 +41,19 @@ partial struct MyBuffer /*global::go.bytes_package.Buffer*/;
 internal static void convRow(@string label, any x, any want) {
     GoFrame ᒐ = default;
     try {
-        defer(() => {
+        defer([GoFunc("convRow.func1")] () => {
             var r = recover(); if (r != nil) {
                 fmt.Printf("%-34s PANIC: %v\n"u8, label, r);
             }
         }, ref ᒐ);
         var v = reflect.ValueOf(x).Convert(reflect.TypeOf(want));
-        fmt.Printf("%-34s type==%v deepEqual=%v nil=%v\n"u8, label, AreEqual(v.Type(), reflect.TypeOf(want)), reflect.DeepEqual(v.Interface(), want), v.Kind() == reflect.Ptr && v.IsNil());
+        var evalᴛ1 = v.Type();
+        var evalᴛ2 = reflect.TypeOf(want);
+        var evalᴛ3 = AreEqual(evalᴛ1, evalᴛ2);
+        var evalᴛ4 = v.Interface();
+        var evalᴛ5 = reflect.DeepEqual(evalᴛ4, want);
+        var evalᴛ6 = v.Kind() == reflect.Ptr && v.IsNil();
+        fmt.Printf("%-34s type==%v deepEqual=%v nil=%v\n"u8, label, evalᴛ3, evalᴛ5, evalᴛ6);
     }
     catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
     finally { ᒐ.Run(); }
@@ -81,28 +89,28 @@ internal partial struct main_ptrSlots /*dyn*/ {
     public MyBytesArrayPtr0 Z;
 }
 
-internal static void Main() {
+internal static void main() {
     ref var xs = ref heap<slice<nint>>(slice<nint>([1, 2, 3, 4, 5, 6, 7, 8]), out var Ꮡxs);
-    ref var xa = ref heap<array<nint>>(new nint[]{10, 20, 30, 40, 50, 60, 70, 80}.array(), out var Ꮡxa);
-    ref var vs = ref heap<reflectꓸValue>(reflect.ValueOf(Ꮡxs).Elem(), out var Ꮡvs);
+    ref var xa = ref heap<array<nint>>(array<nint>([10, 20, 30, 40, 50, 60, 70, 80]), out var Ꮡxa);
+    ref var vs = ref heap<reflect.Value>(reflect.ValueOf(Ꮡxs).Elem(), out var Ꮡvs);
     var vsʗ1 = vs;
-    expectPanic("SetLen(10)", "SetLen", () => {
+    expectPanic("SetLen(10)", "SetLen", [GoFunc("main.func1")] () => {
         vsʗ1.SetLen(10);
     });
     var vsʗ2 = vs;
-    expectPanic("SetCap(10)", "SetCap", () => {
+    expectPanic("SetCap(10)", "SetCap", [GoFunc("main.func2")] () => {
         vsʗ2.SetCap(10);
     });
     var vsʗ3 = vs;
-    expectPanic("SetLen(-1)", "SetLen", () => {
+    expectPanic("SetLen(-1)", "SetLen", [GoFunc("main.func3")] () => {
         vsʗ3.SetLen(-1);
     });
     var vsʗ4 = vs;
-    expectPanic("SetCap(-1)", "SetCap", () => {
+    expectPanic("SetCap(-1)", "SetCap", [GoFunc("main.func4")] () => {
         vsʗ4.SetCap(-1);
     });
     var vsʗ5 = vs;
-    expectPanic("SetCap(6)<len", "SetCap", () => {
+    expectPanic("SetCap(6)<len", "SetCap", [GoFunc("main.func5")] () => {
         vsʗ5.SetCap(6);
     });
     vs.SetLen(5);
@@ -112,29 +120,29 @@ internal static void Main() {
     vs.SetCap(5);
     fmt.Println("after SetCap(5): len, cap =", len(xs), cap(xs), "contents", xs);
     var vsʗ6 = vs;
-    expectPanic("SetCap(4)<len", "SetCap", () => {
+    expectPanic("SetCap(4)<len", "SetCap", [GoFunc("main.func6")] () => {
         vsʗ6.SetCap(4);
     });
     var vsʗ7 = vs;
-    expectPanic("SetLen(6)>cap", "SetLen", () => {
+    expectPanic("SetLen(6)>cap", "SetLen", [GoFunc("main.func7")] () => {
         vsʗ7.SetLen(6);
     });
-    ref var va = ref heap<reflectꓸValue>(reflect.ValueOf(Ꮡxa).Elem(), out var Ꮡva);
+    ref var va = ref heap<reflect.Value>(reflect.ValueOf(Ꮡxa).Elem(), out var Ꮡva);
     var vaʗ1 = va;
-    expectPanic("array SetLen", "SetLen", () => {
+    expectPanic("array SetLen", "SetLen", [GoFunc("main.func8")] () => {
         vaʗ1.SetLen(8);
     });
     var vaʗ2 = va;
-    expectPanic("array SetCap", "SetCap", () => {
+    expectPanic("array SetCap", "SetCap", [GoFunc("main.func9")] () => {
         vaʗ2.SetCap(8);
     });
     var backing = xs.slice(0, cap(xs));
     backing[0] = 99;
     fmt.Println("write through the re-capped window seen by the original:", xs[0] == 99);
-    expectPanic("Bytes on int", "on int Value", () => {
+    expectPanic("Bytes on int", "on int Value", [GoFunc("main.func10")] () => {
         reflect.ValueOf((nint)0).Bytes();
     });
-    expectPanic("Bytes []string", "of non-byte slice", () => {
+    expectPanic("Bytes []string", "of non-byte slice", [GoFunc("main.func11")] () => {
         reflect.ValueOf(slice<@string>([])).Bytes();
     });
     var x = new main_S(new byte[]{1, 2, 3, 4}.slice());
@@ -142,10 +150,10 @@ internal static void Main() {
     y[0] = 42;
     fmt.Println("S bytes:", y, "aliases x:", x[0] == 42);
     ref var a = ref heap<main_A>(new main_A(new byte[]{1, 2, 3, 4}.array()), out var Ꮡa);
-    expectPanic("Bytes [4]byte value", "unaddressable", () => {
+    expectPanic("Bytes [4]byte value", "unaddressable", [GoFunc("main.func12")] () => {
         reflect.ValueOf(Ꮡa.Value).Bytes();
     });
-    expectPanic("Bytes *[4]byte", "on ptr Value", () => {
+    expectPanic("Bytes *[4]byte", "on ptr Value", [GoFunc("main.func13")] () => {
         reflect.ValueOf(Ꮡa).Bytes();
     });
     var b = reflect.ValueOf(Ꮡa).Elem().Bytes();
@@ -156,13 +164,13 @@ internal static void Main() {
     fmt.Println("SB    bytes:", reflect.ValueOf(new main_SB(new main_B[]{1, 2, 3, 4}.slice())).Bytes());
     fmt.Println("*AB   bytes:", reflect.ValueOf(@new<main_AB>()).Elem().Bytes());
     ref var ab = ref heap<main_AB>(new main_AB(new main_B[]{5, 6, 7, 8}.array()), out var Ꮡab);
-    expectPanic("Bytes AB value", "unaddressable", () => {
+    expectPanic("Bytes AB value", "unaddressable", [GoFunc("main.func14")] () => {
         reflect.ValueOf(Ꮡab.Value).Bytes();
     });
     var c = reflect.ValueOf(Ꮡab).Elem().Bytes();
     c[2] = 44;
     fmt.Println("AB bytes:", c, "aliases ab:", ab[2] == 44);
-    expectPanic("Bytes [4]int", "of non-byte array", () => {
+    expectPanic("Bytes [4]int", "of non-byte array", [GoFunc("main.func15")] () => {
         reflect.ValueOf(Ꮡ(new nint[]{}.array(4))).Elem().Bytes();
     });
 
@@ -177,26 +185,26 @@ internal static void Main() {
     mv5.SetMapIndex(reflect.ValueOf(b1.OrTypedNil()), reflect.ValueOf(b2.OrTypedNil()));
     var (x5, ok5) = m5[new bytes_BufferжReader(b1), ꟷ];
     fmt.Println("#5 entry is b2:", AreEqual(x5, b2), ok5);
-    @unsafe.Pointer p5 = (uintptr)mv5.MapIndex(reflect.ValueOf(b1.OrTypedNil())).Elem().UnsafePointer();
+    @unsafe.Pointer p5 = mv5.MapIndex(reflect.ValueOf(b1.OrTypedNil())).Elem().UnsafePointer();
     fmt.Println("#5 MapIndex(b1).Elem().UnsafePointer() == unsafe.Pointer(b2):", p5 == @unsafe.Pointer.FromPinnedBox(b2));
     var m7 = new map<ж<main_MyBuffer>, ж<bytes.Buffer>>();
     var mv7 = reflect.ValueOf(m7);
     var (k7, v7) = (@new<main_MyBuffer>(), @new<bytes.Buffer>());
     mv7.SetMapIndex(reflect.ValueOf(k7.OrTypedNil()), reflect.ValueOf(v7.OrTypedNil()));
-    @unsafe.Pointer p7 = (uintptr)mv7.MapIndex(reflect.ValueOf(k7.OrTypedNil())).UnsafePointer();
+    @unsafe.Pointer p7 = mv7.MapIndex(reflect.ValueOf(k7.OrTypedNil())).UnsafePointer();
     fmt.Println("#7 MapIndex(b1).UnsafePointer() == unsafe.Pointer(b2):", p7 == @unsafe.Pointer.FromPinnedBox(v7));
     var n = @new<nint>();
-    @unsafe.Pointer pn1 = (uintptr)reflect.ValueOf(n.OrTypedNil()).UnsafePointer();
-    @unsafe.Pointer pn2 = (uintptr)reflect.ValueOf(n.OrTypedNil()).UnsafePointer();
+    @unsafe.Pointer pn1 = reflect.ValueOf(n.OrTypedNil()).UnsafePointer();
+    @unsafe.Pointer pn2 = reflect.ValueOf(n.OrTypedNil()).UnsafePointer();
     fmt.Println("reflect twice:", pn1 == pn2, " reflect vs unsafe.Pointer(n):", pn1 == @unsafe.Pointer.FromPinnedBox(n));
     var n2 = @new<nint>();
     ref var arr = ref heap(new array<int64>(4), out var Ꮡarr);
-    fmt.Println("different boxes:", pn1 == @unsafe.Pointer.FromPinnedBox(n2), " interior != base:", (uintptr)@unsafe.Add(@unsafe.Pointer.FromPinnedBox(Ꮡarr), 8) != @unsafe.Pointer.FromPinnedBox(Ꮡarr), " base == base:", @unsafe.Pointer.FromPinnedBox(Ꮡarr) == @unsafe.Pointer.FromPinnedBox(Ꮡarr));
+    fmt.Println("different boxes:", pn1 == @unsafe.Pointer.FromPinnedBox(n2), " interior != base:", @unsafe.Add(@unsafe.Pointer.FromPinnedBox(Ꮡarr), 8) != @unsafe.Pointer.FromPinnedBox(Ꮡarr), " base == base:", @unsafe.Pointer.FromPinnedBox(Ꮡarr) == @unsafe.Pointer.FromPinnedBox(Ꮡarr));
 
-    var keyed = new map<@unsafe.Pointer, nint>{[(uintptr)reflect.ValueOf(n.OrTypedNil()).UnsafePointer()] = 1};
+    var keyed = new map<@unsafe.Pointer, nint>{[reflect.ValueOf(n.OrTypedNil()).UnsafePointer()] = 1};
     var (_, foundBox) = keyed[@unsafe.Pointer.FromPinnedBox(n), ꟷ];
-    var interior = new map<@unsafe.Pointer, nint>{[(uintptr)@unsafe.Add(@unsafe.Pointer.FromPinnedBox(Ꮡarr), 8)] = 2};
-    var (_, foundNumber) = interior[(uintptr)@unsafe.Add(@unsafe.Pointer.FromPinnedBox(Ꮡarr), 8), ꟷ];
+    var interior = new map<@unsafe.Pointer, nint>{[@unsafe.Add(@unsafe.Pointer.FromPinnedBox(Ꮡarr), 8)] = 2};
+    var (_, foundNumber) = interior[@unsafe.Add(@unsafe.Pointer.FromPinnedBox(Ꮡarr), 8), ꟷ];
     var (_, missOther) = keyed[@unsafe.Pointer.FromPinnedBox(n2), ꟷ];
     fmt.Println("map: same box twice found:", foundBox, " same number twice found:", foundNumber, " other box found:", missOther);
     ref var h = ref heap(new main_holder(), out var Ꮡh);
@@ -207,9 +215,9 @@ internal static void Main() {
 
     convRow("[]byte(nil) -> *[0]byte", slice<byte>(default), ж<array<byte>>.NilBoxOfDims(0L));
     convRow("[]byte{} -> *[0]byte", slice<byte>([]), Ꮡ(new array<byte>(0)));
-    convRow("[]byte{7} -> *[1]byte", slice<byte>([7]), Ꮡ(new byte[]{7}.array()));
-    convRow("MyBytes{9} -> *[1]byte", (MyBytes)slice<byte>([9]), Ꮡ(new byte[]{9}.array()));
-    convRow("[]byte{1,2,3,4} -> MyBytesArrayPtr", slice<byte>([1, 2, 3, 4]), new MyBytesArrayPtr(Ꮡ(new byte[]{1, 2, 3, 4}.array())));
+    convRow("[]byte{7} -> *[1]byte", slice<byte>([7]), Ꮡ(array<byte>([7])));
+    convRow("MyBytes{9} -> *[1]byte", (MyBytes)slice<byte>([9]), Ꮡ(array<byte>([9])));
+    convRow("[]byte{1,2,3,4} -> MyBytesArrayPtr", slice<byte>([1, 2, 3, 4]), new MyBytesArrayPtr(Ꮡ(array<byte>([1, 2, 3, 4]))));
     convRow("[]byte(nil) -> MyBytesArrayPtr0", slice<byte>(default), (MyBytesArrayPtr0)nil);
     convRow("[]byte{1,2,3,4} -> *MyBytesArray", slice<byte>([1, 2, 3, 4]), Ꮡ(new MyBytesArray(new byte[]{1, 2, 3, 4}.array())));
     convRow("[]byte(nil) -> *MyBytesArray0", slice<byte>(default), ж<MyBytesArray0>.NilBoxOfDims(0L));
@@ -224,10 +232,11 @@ internal static void Main() {
     var ap = reflect.ValueOf(src).Convert(reflect.TypeOf(ж<array<byte>>.NilBoxOfDims(4L))).Interface()._<ж<array<byte>>>();
     ap.Value[2] = 99;
     fmt.Println("array pointer aliases the slice:", src[2] == 99);
-    ref var sh = ref heap<reflectꓸValue>(reflect.ValueOf(slice<byte>([1, 2, 3, 4])), out var Ꮡsh);
+    ref var sh = ref heap<reflect.Value>(reflect.ValueOf(slice<byte>([1, 2, 3, 4])), out var Ꮡsh);
     var shʗ1 = sh;
-    expectPanic("Convert short slice", "cannot convert slice with length 4 to pointer to array with length 8", () => {
-        shʗ1.Convert(reflect.TypeOf(ж<array<byte>>.NilBoxOfDims(8L)));
+    expectPanic("Convert short slice", "cannot convert slice with length 4 to pointer to array with length 8", [GoFunc("main.func16")] () => {
+        var evalᴛ1 = reflect.TypeOf(ж<array<byte>>.NilBoxOfDims(8L));
+        shʗ1.Convert(evalᴛ1);
     });
 
     convRow("IntChan(nil) -> chan<- int", (IntChan)default, channel/*<-*/<nint>.SendOnly);
@@ -244,17 +253,21 @@ internal static void Main() {
     sendOnly.Interface()._<channel/*<-*/<nint>>().ᐸꟷ(7);
     fmt.Println("converted send-only view type:", sendOnly.Type(), " interface type:", reflect.TypeOf(sendOnly.Interface()), " received on the original:", ᐸꟷ<nint>(live));
 
-    void setRow(@string label, reflectꓸType slotΔ1, reflectꓸValue xΔ1) {
+    [GoFunc("main.func17")] void setRow(@string label, reflect.Type slotΔ1, reflect.Value xΔ1) {
         GoFrame ᒐ = default;
         try {
-            defer(() => {
+            defer([GoFunc("main.func17.1")] () => {
                 var r = recover(); if (r != nil) {
                     fmt.Printf("%-38s PANIC: %v\n"u8, label, r);
                 }
             }, ref ᒐ);
             var v = reflect.New(slotΔ1).Elem();
             v.Set(xΔ1);
-            fmt.Printf("%-38s slot=%v value=%v nil=%v\n"u8, label, v.Type(), reflect.TypeOf(v.Interface()), v.IsNil());
+            var evalᴛ2 = v.Type();
+            var evalᴛ3 = v.Interface();
+            var evalᴛ4 = reflect.TypeOf(evalᴛ3);
+            var evalᴛ5 = v.IsNil();
+            fmt.Printf("%-38s slot=%v value=%v nil=%v\n"u8, label, evalᴛ2, evalᴛ4, evalᴛ5);
         }
         catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
         finally { ᒐ.Run(); }
@@ -272,7 +285,7 @@ internal static void Main() {
     fmt.Println("send-only slot value type:", reflect.TypeOf(slot.Interface()), " received on the original:", ᐸꟷ<nint>(live));
 
     fmt.Println("IntChanRecv dir:", reflect.TypeOf((IntChanRecv)default).ChanDir(), " IntChanSend dir:", reflect.TypeOf((IntChanSend)default).ChanDir(), " IntChan dir:", reflect.TypeOf((IntChan)default).ChanDir());
-    void canRow(any xΔ2, any yΔ1) {
+    [GoFunc("main.func18")] void canRow(any xΔ2, any yΔ1) {
         fmt.Printf("%-14v -> %-14v convertible=%v assignable=%v\n"u8, reflect.TypeOf(xΔ2), reflect.TypeOf(yΔ1), reflect.TypeOf(xΔ2).ConvertibleTo(reflect.TypeOf(yΔ1)), reflect.TypeOf(xΔ2).AssignableTo(reflect.TypeOf(yΔ1)));
     }
     canRow(/*<-*/channel<nint>.RecvOnly, (IntChanRecv)default);

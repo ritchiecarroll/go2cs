@@ -81,7 +81,7 @@ internal static @string recvParam(ast.Expr p) {
 // If there are multiple f's with the same name, set keeps the first
 // one with documentation; conflicts are ignored. The boolean
 // specifies whether to leave the AST untouched.
-internal static void set(this methodSet mset, ж<ast.FuncDecl> Ꮡf, bool preserveAST) {
+internal static void set⁔(/*this*/ methodSet mset, ж<ast.FuncDecl> Ꮡf, bool preserveAST) {
     ref var f = ref Ꮡf.DerefOrNull();
 
     ref var name = ref heap<@string>(f.Name.Name, out var Ꮡname);
@@ -118,7 +118,7 @@ internal static void set(this methodSet mset, ж<ast.FuncDecl> Ꮡf, bool preser
 // add adds method m to the method set; m is ignored if the method set
 // already contains a method with the same name at the same or a higher
 // level than m.
-internal static void add(this methodSet mset, ж<Func> Ꮡm) {
+internal static void add⁔(/*this*/ methodSet mset, ж<Func> Ꮡm) {
     ref var m = ref Ꮡm.DerefOrNull();
 
     var old = mset[m.Name];
@@ -216,7 +216,7 @@ partial struct reader {
     internal map<@string, slice<ж<ast.InterfaceType>>> fixmap;
 }
 
-internal static bool isVisible(this ref reader r, @string name) {
+internal static bool isVisible⁔(/*this*/ ref reader r, @string name) {
     return (Mode)(r.mode & AllDecls) != 0 || token.IsExported(name);
 }
 
@@ -224,7 +224,7 @@ internal static bool isVisible(this ref reader r, @string name) {
 // If the base type has not been encountered yet, a new
 // type with the given name but no associated declaration
 // is added to the type map.
-internal static ж<namedType> lookupType(this ref reader r, @string name) {
+internal static ж<namedType> lookupType⁔(/*this*/ ref reader r, @string name) {
     if (name == ""u8 || name == "_"u8) {
         return default; // no type docs for anonymous types
     }
@@ -246,7 +246,7 @@ internal static ж<namedType> lookupType(this ref reader r, @string name) {
 // anonymous field in the parent type. If the field is imported
 // (qualified name) or the parent is nil, the field is ignored.
 // The function returns the field name.
-internal static @string /*fname*/ recordAnonymousField(this ref reader r, ж<namedType> Ꮡparent, ast.Expr fieldType) {
+internal static @string /*fname*/ recordAnonymousField⁔(/*this*/ ref reader r, ж<namedType> Ꮡparent, ast.Expr fieldType) {
     @string fname = default;
     ref var parent = ref Ꮡparent.DerefOrNull();
 
@@ -262,7 +262,7 @@ internal static @string /*fname*/ recordAnonymousField(this ref reader r, ж<nam
     return fname;
 }
 
-internal static void readDoc(this ref reader r, ж<ast.CommentGroup> comment) {
+internal static void readDoc⁔(/*this*/ ref reader r, ж<ast.CommentGroup> comment) {
     // By convention there should be only one package comment
     // but collect all of them if there are more than one.
     @string text = comment.Text();
@@ -273,7 +273,7 @@ internal static void readDoc(this ref reader r, ж<ast.CommentGroup> comment) {
     r.doc += "\n"u8 + text;
 }
 
-internal static void remember(this ref reader r, @string predecl, ж<ast.InterfaceType> typ) {
+internal static void remember⁔(/*this*/ ref reader r, @string predecl, ж<ast.InterfaceType> typ) {
     if (r.fixmap == nil) {
         r.fixmap = new map<@string, slice<ж<ast.InterfaceType>>>();
     }
@@ -292,7 +292,7 @@ internal static slice<@string> specNames(slice<ast.Spec> specs) {
 }
 
 // readValue processes a const or var declaration.
-internal static void readValue(this ж<reader> Ꮡr, ж<ast.GenDecl> Ꮡdecl) {
+internal static void readValue⁔(/*this*/ ж<reader> Ꮡr, ж<ast.GenDecl> Ꮡdecl) {
     ref var r = ref Ꮡr.DerefOrNull();
     ref var decl = ref Ꮡdecl.DerefOrNull();
 
@@ -354,9 +354,11 @@ internal static void readValue(this ж<reader> Ꮡr, ж<ast.GenDecl> Ꮡdecl) {
         }
     }
 
+    var evalᴛ1 = decl.Doc.Text();
+    var evalᴛ2 = specNames(decl.Specs);
     values.ValueSlot = append(values.ValueSlot, Ꮡ(new Value(
-        Doc: decl.Doc.Text(),
-        Names: specNames(decl.Specs),
+        Doc: evalᴛ1,
+        Names: evalᴛ2,
         Decl: Ꮡdecl,
         order: r.order
     )));
@@ -393,7 +395,7 @@ internal static (slice<ж<ast.Field>> list, bool isStruct) fields(ast.Expr typ) 
 }
 
 // readType processes a type declaration.
-internal static void readType(this ref reader r, ж<ast.GenDecl> Ꮡdecl, ж<ast.TypeSpec> Ꮡspec) {
+internal static void readType⁔(/*this*/ ref reader r, ж<ast.GenDecl> Ꮡdecl, ж<ast.TypeSpec> Ꮡspec) {
     ref var decl = ref Ꮡdecl.DerefOrNull();
     ref var spec = ref Ꮡspec.DerefOrNull();
 
@@ -431,12 +433,12 @@ internal static void readType(this ref reader r, ж<ast.GenDecl> Ꮡdecl, ж<ast
 }
 
 // isPredeclared reports whether n denotes a predeclared type.
-internal static bool isPredeclared(this ref reader r, @string n) {
+internal static bool isPredeclared⁔(/*this*/ ref reader r, @string n) {
     return predeclaredTypes[n] && r.types[n] == nil;
 }
 
 // readFunc processes a func or method declaration.
-internal static void readFunc(this ref reader r, ж<ast.FuncDecl> Ꮡfun) {
+internal static void readFunc⁔(/*this*/ ref reader r, ж<ast.FuncDecl> Ꮡfun) {
     ref var fun = ref Ꮡfun.DerefOrNull();
 
     // strip function body if requested.
@@ -557,7 +559,7 @@ internal static @string clean(@string s) {
 }
 
 // readNote collects a single note from a sequence of comments.
-internal static void readNote(this ref reader r, slice<ж<ast.Comment>> list) {
+internal static void readNote⁔(/*this*/ ref reader r, slice<ж<ast.Comment>> list) {
     @string text = (Ꮡ(new ast.CommentGroup(List: list))).Text();
     var m = noteMarkerRx.FindStringSubmatchIndex(text); if (m != nil) {
         // The note body starts after the marker.
@@ -567,9 +569,12 @@ internal static void readNote(this ref reader r, slice<ж<ast.Comment>> list) {
         ref var body = ref heap<@string>(clean(text.slice(m[1])), out var Ꮡbody);
         if (body != ""u8) {
             @string marker = text.slice(m[2], m[3]);
+            var evalᴛ1 = list[0].Pos();
+            var evalᴛ2 = len(list);
+            var evalᴛ3 = list[evalᴛ2 - 1].End();
             r.notes[marker] = append(r.notes[marker], Ꮡ(new Note(
-                Pos: list[0].Pos(),
-                End: list[len(list) - 1].End(),
+                Pos: evalᴛ1,
+                End: evalᴛ3,
                 UID: text.slice(m[4], m[5]),
                 Body: body
             )));
@@ -582,7 +587,7 @@ internal static void readNote(this ref reader r, slice<ж<ast.Comment>> list) {
 // and is followed by the note body (e.g., "// BUG(gri): fix this").
 // The note ends at the end of the comment group or at the start of
 // another note in the same comment group, whichever comes first.
-internal static void readNotes(this ref reader r, slice<ж<ast.CommentGroup>> comments) {
+internal static void readNotes⁔(/*this*/ ref reader r, slice<ж<ast.CommentGroup>> comments) {
     foreach (var (_, group) in range(comments)) {
         nint i = -1; // comment index of most recent note start, valid if >= 0
         var list = group.List;
@@ -601,7 +606,7 @@ internal static void readNotes(this ref reader r, slice<ж<ast.CommentGroup>> co
 }
 
 // readFile adds the AST for a source file to the reader.
-internal static void readFile(this ж<reader> Ꮡr, ж<ast.File> Ꮡsrc) {
+internal static void readFile⁔(/*this*/ ж<reader> Ꮡr, ж<ast.File> Ꮡsrc) {
     ref var r = ref Ꮡr.DerefOrNull();
     ref var src = ref Ꮡsrc.DerefOrNull();
 
@@ -671,6 +676,7 @@ internal static void readFile(this ж<reader> Ꮡr, ж<ast.File> Ꮡsrc) {
                         // for each type; this also ensures that each type
                         // gets to (re-)use the declaration documentation
                         // if there's none associated with the spec itself
+                        var evalᴛ1 = s.Pos();
                         var fake = Ꮡ(new ast.GenDecl(
                             Doc: d.Doc,
                             // don't use the existing TokPos because it
@@ -678,7 +684,7 @@ internal static void readFile(this ж<reader> Ꮡr, ж<ast.File> Ꮡsrc) {
                             // the fake declaration if there are more
                             // than one type in the group (this affects
                             // src/cmd/godoc/godoc.go's posLink_urlFunc)
-                            TokPos: s.Pos(),
+                            TokPos: evalᴛ1,
                             Tok: token.TYPE,
                             Specs: [new ast.TypeSpecжSpec(s)]
                         ));
@@ -698,7 +704,7 @@ internal static void readFile(this ж<reader> Ꮡr, ж<ast.File> Ꮡsrc) {
     }
 }
 
-internal static void readPackage(this ж<reader> Ꮡr, ж<ast.Package> Ꮡpkg, Mode mode) {
+internal static void readPackage⁔(/*this*/ ж<reader> Ꮡr, ж<ast.Package> Ꮡpkg, Mode mode) {
     ref var r = ref Ꮡr.DerefOrNull();
     ref var pkg = ref Ꮡpkg.DerefOrNull();
 
@@ -756,7 +762,7 @@ internal static ж<Func> customizeRecv(ж<Func> Ꮡf, @string recvTypeName, bool
 
     // copy existing receiver field and set new type
     ref var newField = ref heap<ast.Field>(f.Decl.Recv.List[0].Value, out var ᏑnewField);
-    ref var origPos = ref heap<tokenꓸPos>(newField.Type.Pos(), out var ᏑorigPos);
+    ref var origPos = ref heap<token.Pos>(newField.Type.Pos(), out var ᏑorigPos);
     var (_, origRecvIsPtr) = newField.Type._<ж<ast.StarExpr>>(ᐧ);
     var newIdent = Ꮡ(new ast.Ident(NamePos: origPos, Name: recvTypeName));
     ast.Expr typ = new ast.IdentжExpr(newIdent);
@@ -785,7 +791,7 @@ internal static ж<Func> customizeRecv(ж<Func> Ꮡf, @string recvTypeName, bool
 }
 
 // collectEmbeddedMethods collects the embedded methods of typ in mset.
-internal static void collectEmbeddedMethods(this ref reader r, methodSet mset, ж<namedType> Ꮡtyp, @string recvTypeName, bool embeddedIsPtr, nint level, embeddedSet visited) {
+internal static void collectEmbeddedMethods⁔(/*this*/ ref reader r, methodSet mset, ж<namedType> Ꮡtyp, @string recvTypeName, bool embeddedIsPtr, nint level, embeddedSet visited) {
     ref var typ = ref Ꮡtyp.DerefOrNull();
 
     visited[Ꮡtyp] = true;
@@ -810,7 +816,7 @@ internal static void collectEmbeddedMethods(this ref reader r, methodSet mset, �
 }
 
 // computeMethodSets determines the actual method sets for each type encountered.
-internal static void computeMethodSets(this ref reader r) {
+internal static void computeMethodSets⁔(/*this*/ ref reader r) {
     foreach (var (_, t) in r.types) {
         // collect embedded methods for t
         if (t.isStruct) {
@@ -835,7 +841,7 @@ internal static void computeMethodSets(this ref reader r) {
 // types that have no declaration. Instead, these functions and methods
 // are shown at the package level. It also removes types with missing
 // declarations or which are not visible.
-internal static void cleanupTypes(this ref reader r) {
+internal static void cleanupTypes⁔(/*this*/ ref reader r) {
     foreach (var (_, t) in r.types) {
         var visible = r.isVisible(t.name);
         var predeclared = predeclaredTypes[t.name];
@@ -905,7 +911,7 @@ internal static slice<ж<Value>> sortedValues(slice<ж<Value>> m, token.Token to
     }
     list = list.slice(0, i);
 
-    slices.SortFunc(list, (ж<Value> a, ж<Value> b) => {
+    slices.SortFunc(list, [GoFunc("sortedValues.func1")] (ж<Value> a, ж<Value> b) => {
         nint r = strings.Compare(sortingName(ref (a.Decl).DerefOrNull()), sortingName(ref (b.Decl).DerefOrNull()));
         if (r != 0) {
             return r;
@@ -920,19 +926,23 @@ internal static slice<ж<Type>> sortedTypes(map<@string, ж<namedType>> m, bool 
     var list = new slice<ж<Type>>(len(m));
     nint i = 0;
     foreach (var (_, t) in m) {
+        var evalᴛ1 = sortedValues(t.values, token.CONST);
+        var evalᴛ2 = sortedValues(t.values, token.VAR);
+        var evalᴛ3 = sortedFuncs(t.funcs, true);
+        var evalᴛ4 = sortedFuncs(t.methods, allMethods);
         list[i] = Ꮡ(new Type(
             Doc: t.doc,
             Name: t.name,
             Decl: t.decl,
-            Consts: sortedValues(t.values, token.CONST),
-            Vars: sortedValues(t.values, token.VAR),
-            Funcs: sortedFuncs(t.funcs, true),
-            Methods: sortedFuncs(t.methods, allMethods)
+            Consts: evalᴛ1,
+            Vars: evalᴛ2,
+            Funcs: evalᴛ3,
+            Methods: evalᴛ4
         ));
         i++;
     }
 
-    slices.SortFunc(list, (ж<Type> a, ж<Type> b) => strings.Compare(a.Name, b.Name));
+    slices.SortFunc(list, [GoFunc("sortedTypes.func1")] (ж<Type> a, ж<Type> b) => strings.Compare(a.Name, b.Name));
 
     return list;
 }
@@ -963,7 +973,7 @@ internal static slice<ж<Func>> sortedFuncs(methodSet m, bool allMethods) {
         }}
     }
     list = list.slice(0, i);
-    slices.SortFunc(list, (ж<Func> a, ж<Func> b) => strings.Compare(a.Name, b.Name));
+    slices.SortFunc(list, [GoFunc("sortedFuncs.func1")] (ж<Func> a, ж<Func> b) => strings.Compare(a.Name, b.Name));
     return list;
 }
 
@@ -1042,7 +1052,7 @@ internal static map<@string, bool> predeclaredConstants = new map<@string, bool>
 // for a given import path. This is a copy of
 // golang.org/x/tools/internal/imports.ImportPathToAssumedName.
 internal static @string assumedPackageName(@string importPath) {
-    var notIdentifier = (rune ch) => !('a' <= ch && ch <= 'z' || 'A' <= ch && ch <= 'Z' || '0' <= ch && ch <= '9' || ch == '_' || ch >= utf8.RuneSelf && (unicode.IsLetter(ch) || unicode.IsDigit(ch)));
+    var notIdentifier = [GoFunc("assumedPackageName.func1")] (rune ch) => !('a' <= ch && ch <= 'z' || 'A' <= ch && ch <= 'Z' || '0' <= ch && ch <= '9' || ch == '_' || ch >= utf8.RuneSelf && (unicode.IsLetter(ch) || unicode.IsDigit(ch)));
 
     @string @base = path.Base(importPath);
     if (strings.HasPrefix(@base, "v")) {

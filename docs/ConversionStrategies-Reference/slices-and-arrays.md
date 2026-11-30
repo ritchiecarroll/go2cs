@@ -2,7 +2,7 @@
 <!-- {% raw %} — Jekyll/Liquid guard: this page contains Go composite-literal and template syntax ({{ … }}) that Liquid would otherwise parse; the HTML comment hides the tag on GitHub. -->
 
 [Reference index](README.md) · [Summary of this topic](../ConversionStrategies.md#slices-and-arrays)
-Go slices and arrays are converted to the golib [`slice<T>`](https://github.com/ritchiecarroll/go2cs/blob/master/src/core/golib/slice.cs) and [`array<T>`](https://github.com/ritchiecarroll/go2cs/blob/master/src/core/golib/array.cs) structures. A `make`-style allocation uses a constructor; a slice literal is a C# collection expression, bare where C# knows its type and inside golib's `slice<T>` builtin elsewhere ([below](#a-slice-literal-is-a-collection-expression-where-c-knows-its-target)); an array literal builds a C# array and projects it with the `.array()` extension:
+Go slices and arrays are converted to the golib [`slice<T>`](https://github.com/ritchiecarroll/go2cs/blob/master/src/core/golib/slice.cs) and [`array<T>`](https://github.com/ritchiecarroll/go2cs/blob/master/src/core/golib/array.cs) structures. A `make`-style allocation uses a constructor; a slice literal is a C# collection expression, bare where C# knows its type and inside golib's `slice<T>` builtin elsewhere ([below](#a-slice-literal-is-a-collection-expression-where-c-knows-its-target)); an array literal is golib's `array<T>` builtin over a collection expression ([below](#an-array-literal-is-golibs-arrayt-builtin-over-a-collection-expression)):
 
 ```go
 package main
@@ -21,8 +21,8 @@ converts to:
 
 <!-- illustration: not converter output -->
 ```csharp
-internal static void Main() {
-    var primes = new nint[]{2, 3, 5, 7, 11, 13}.array();
+internal static void main() {
+    var primes = array<nint>([2, 3, 5, 7, 11, 13]);
     var nums = slice<nint>([10, 20, 30]);
     var buf = new slice<byte>(4);
     fmt.Println(primes[0], nums[2], len(buf));
@@ -79,7 +79,7 @@ A literal whose element holds a function call keeps the builtin in every positio
 call inside an element on its own Go line in an optimized build. A span target, which is what `SliceBuilder.Create`
 takes, lowers to an inline stack buffer whose element stores the optimizing JIT maps to no IL offset of their own, so
 `runtime.Caller` inside a struct element answered its literal's spec line, and with tiering off even the previous
-statement's (seat #54).
+statement's.<!-- seat #54 -->
 
 An element that begins with a call to a Go function named `with` is written `@with(…)`: from C# 15, a
 collection-expression element spelled `with(…)` is the collection's construction arguments, not a call, so
@@ -90,14 +90,14 @@ element, such as a call's argument, keeps its bare spelling. (Guarded by the con
 An alias to an unnamed slice type is that type, so its literal converts too: with `type strs = []string`,
 `strs{"a", "b"}` → `slice<@string>(["a", "b"])`, and a generic alias `List[int]{4, 5}` → `slice<nint>([4, 5])`. So does an
 elided element of a named slice type, which takes no constructor and binds through the type's implicit conversion:
-`[2]IntSlice{{1, 2}, {3}}` → `new IntSlice[]{slice<nint>([1, 2]), slice<nint>([3])}.array()`.
+`[2]IntSlice{{1, 2}, {3}}` → `array<IntSlice>([slice<nint>([1, 2]), slice<nint>([3])])`.
 
-A keyed literal keeps its sparse form, a fixed array its `.array()` projection, a slice of arrays its
+A keyed literal keeps its sparse form, an unnamed fixed array takes golib's `array<T>` builtin (below), a slice of arrays its
 `GoReflect.WithElemDims(new array<T>[]{…}.slice(), n)` form (the element dims are recorded on it), and a named slice
 type's own literal its constructor (below). (Guarded by the converter test
 `TestSliceLiteralsAtTargetedPositionsAreCollectionExpressions`, by the behavioral test `CollectionExpressionSlices`, by golib's
 `SliceLiteralBindingTests` and, for the lines, `CallerLineSliceLiteralsReleaseTests` over the behavioral project
-`CallerLineSliceLiterals`; 1.26.10.2 parity seats #30 and #54.)
+`CallerLineSliceLiterals`.)<!-- 1.26.10.2 parity seats #30 and #54 -->
 
 A **named** slice/array type (`type d [3]rune`, `type s []int`) lowers to a struct wrapping `array<T>`/`slice<T>`; its composite literal cannot use C# collection-initializer braces (the lowered struct has no `Add`), so it is constructed through the underlying-collection constructor: `d{0, 32, 0}` → `new d(new rune[]{0, 32, 0}.array())`.
 
@@ -151,7 +151,7 @@ so a nil `p` ranges N times as in Go, and a deref-aliased pointer parameter or r
 
 **Named-slice pointer reinterpret (`(*[][]byte)(buf)` with `buf *Buffers`).** Go converts a pointer-to-named-slice to a pointer to its underlying slice type freely — net's `fd.pfd.Writev((*[][]byte)(buf))`, where poll's `Writev` *reslices the header through the pointer* (`consume` advances `*v`), and the caller must observe it. The C# boxes `ж<Buffers>` and `ж<slice<slice<byte>>>` are unrelated generic instantiations (CS0030), so the conversion emits a **field view over the wrapper's own backing slice**:
 
-<!-- source: src/core/net/windows/fd_windows.cs:256 -->
+<!-- source: src/core/net/windows/fd_windows.cs:255 -->
 ```csharp
     var (n, err) = Ꮡfd.Ꮡpfd.Writev(buf.of(Buffers.Ꮡm_value));
 ```
@@ -181,21 +181,20 @@ a struct-**field** `(*Buf)(&h.preformatted)` appended across a reallocating grow
 derived pointer — output-compared vs Go.)
 
 **Pointer-cast slice (`(*[N]T)(ptr)[:n]`).** A Go conversion that casts an `unsafe.Pointer` to a pointer-to-array and
-slices it produces a `[]T` over the pointed-to memory. It is emitted as the golib **`slice<T>`** — the C# representation
-of *every* `[]T` — built from a `ReadOnlySpan<T>` over the raw pointer:
-`new slice<T>(new ReadOnlySpan<T>((T*)ptr, (int)n))`. (A bare `Span<T>` would not do: it does **not** range as
-`(index, element)` tuples — `for i := range s` → CS8130 — and has no `Ꮡ(s, i)` element-address — CS0411; `slice<T>`
-supports both, since it is `IArray<T>`.) The `ReadOnlySpan<T>` constructor takes a C# `int`, so a Go `int`/`uint` length
-(`nint`/`nuint`) is narrowed via `getRangeIndexer` (through the underlying for a named numeric); an int literal is left
-as-is. The slice **copies** the pointed-to memory (`ReadOnlySpan.ToArray()`), which is self-consistent for code that
-only uses the resulting slice (e.g. runtime's `os_windows` ranges an unsafe `[]byte` read-only). Since this is always the `(*[N]T)(ptr)` unsafe-cast
-form, it is memory-layout-dependent code whose raw values flow through the `unsafe.Pointer`=`nuint` round-trip (a
-transient `fixed` address → not GC-stable), so the runtime values are not the contract — only compilable, rangeable,
-element-addressable C#. No behavioral test emits this Span form: the `PointerCastSliceRange` test's source is already a `*[4]int`, so its
-`(*[4]int)(unsafe.Pointer(&arr))[:4]` is an identity cast that the converter collapses to the array box and slices
-directly (`Ꮡarr.slice(0, 4)`), and that test guards the index range, value range and `&s[i]` element-address over the
-result. The standard-library sites of the Span form are runtime's `os_windows`, `heapdump` and `mbitmap`. The length
-narrowing is covered by `StdLibInternalAbi`.
+slices it produces a `[]T` over the pointed-to memory, and the conversion keeps that aliasing: it is emitted as a golib
+view door that receives the pointer itself and the array's length `N` as a constant, `@unsafe.Pointer.View<E>(p, lo, hi, N)`
+(with `max` for a three-index slice), and, for a named array type, `copy` into or out of such a slice takes `CopyInto` / `CopyFrom`. What the
+view is (a window on a Go array, a window on native memory, or a copy of another Go value) is decided at run time by
+what the pointer names. An element type that holds references is refused by name. A conversion that another route
+already renders as a view keeps that route when it is sliced, and an identity cast such as
+`(*[4]int)(unsafe.Pointer(&arr))[:4]` over a `*[4]int` collapses to the array box (`Ꮡarr.slice(0, 4)`). The full rule,
+its limits and its guards are in [A slice taken through `(*[N]T)(p)` ALIASES the memory p names](pointers.md#a-slice-taken-through-ntp-aliases-the-memory-p-names-the-view-doors).
+<!-- 2026-11-15 (user-facing docs audit, seat 3b): the paragraph described the form the view doors replaced, a
+     `new slice<T>(new ReadOnlySpan<T>((T*)ptr, (int)n))` that COPIED the memory (writes never reached it, cap = len, the
+     length narrowed to int). Source of the new text: src/go2cs/arrayPointerViewDoor.go (header comment) and
+     src/core/runtime/heapdump.cs:61 (`@unsafe.Pointer.View<byte>(data, 0, (nint)(len), 4096)`). The old text's
+     PointerCastSliceRange note (an identity cast, guarded index/value range and &s[i]) and StdLibInternalAbi (length
+     narrowing) are kept above and here. -->
 
 An **untyped (type-inferred) composite literal** — the inner `{…}` of a `[][]rank{ key: {…} }`, which has no explicit type node — is emitted as a target-typed `new(…)` when its inferred type is a struct (the struct constructor takes the field values). When the inferred type is a **slice or array**, that form is wrong (`slice<rank>`/`array<rank>` have no element-list constructor → CS1729); the converter emits the [slice-literal form](#a-slice-literal-is-a-collection-expression-where-c-knows-its-target) for a slice — `{rA, rB}` (inferred `[]rank`) → `slice<rank>([rA, rB])` — and the element-array projection for an array — an inferred `[2]int` → `new nint[]{…}.array()`. When the inferred type is a **pointer-to-struct** — the `[]*T{ {…} }` shorthand for `&T{…}` — it is emitted as the boxed struct constructor `Ꮡ(new T(field: val, …))` (a bare `new(…)` would target the box `ж<T>`, whose constructor lacks the struct's fields → CS1739). When such an untyped slice/array literal is **keyed** (`{joiningL: stateBefore, …}` — the inner `{…}` of x/net/idna's `joinStates = [][numJoinTypes]joinState{stateStart: {…}, …}`), the element-array projection above cannot take Go's `key: value` syntax — `new joinState[]{ joiningL: stateBefore }` is a C# array initializer, which has no keyed element form (CS1003 ×62). The keyed case is routed to a golib `golib.SparseArray<T>` collection initializer instead — `new golib.SparseArray<joinState>{ [joiningL] = stateBefore, … }.array()` (`.slice()` for a slice element) — the same form the *typed* keyed slice/array path emits (see below); the `.array()`/`.slice()` `IEnumerable<T>` extension materializes the dense backing, and a defined-integer key takes the `[(int)key]` cast exactly as in the typed path. (Guarded by `UntypedNestedSliceComposite`; runtime/lockrank.go's `lockPartialOrder` is a `[][]lockRank` and runtime1.go's `dbgvars` is a `[]*dbgVar` of the positional forms, and x/net/idna's `joinStates` is the keyed form.)
 
@@ -245,6 +244,82 @@ initializer then mis-binds the element constructor (CS1503). With the structural
 `array<atomic.Pointer<profBuf>> = new(2)`. An array of a current-package or basic-typed element needs none of this (its
 string has no foreign path to strip). (Guarded by the `ArrayOfCrossPackageType` behavioral test — `[3]atomic.Int32` /
 `[2]atomic.Uint64` fields; runtime's `trace`/`traceMap` structs hold these.)
+
+### An array literal is golib's `array<T>` builtin over a collection expression
+
+An unkeyed, non-empty literal of an **unnamed** array type, or of an alias to one, renders as golib's `array<T>`
+builtin called on a C# collection expression. A full literal, and every `[...]T{…}` literal, passes its elements
+alone; a short literal passes its declared length first, and the builtin zero-fills the rest
+([below](#a-fixed-array-composite-literal-carries-its-declared-length-arrayn)):
+<!-- source: src/tests/Behavioral/ArrayLiteralBuiltin/main.go:29-55 -->
+```go
+	// Full length, short, and an ellipsis literal.
+	fmt.Println(primes, len(primes))
+	short := [8]byte{1, 2}
+	fmt.Println(short, len(short))
+	dots := [...]string{"a", "b", "c"}
+	fmt.Println(dots, len(dots))
+	fmt.Println(table[3])
+
+	// Each evaluation is a fresh array.
+	a, b := fresh(), fresh()
+	a[0] = 9
+	fmt.Println(a, b)
+
+	// An alias converts; a named array type keeps its constructor.
+	var t triple = triple{4, 5, 6}
+	d := digits{7, 8, 9}
+	fmt.Println(t, d)
+
+	// Keyed, empty and interface-element literals.
+	keyed := [5]int{1: 10, 3: 30}
+	empty := [4]int{}
+	mixed := [2]any{1, "one"}
+	fmt.Println(keyed, empty, mixed)
+
+	// An array of arrays keeps its outer form; its inner literals convert, a short one too.
+	grid := [2][3]int{{1, 2, 3}, {4}}
+	fmt.Println(grid, len(grid[1]))
+```
+<!-- source: src/tests/Behavioral/ArrayLiteralBuiltin/main.cs.target:34-55 -->
+```csharp
+    fmt.Println(primes, len(primes));
+    var @short = array<byte>(8, [1, 2]);
+    fmt.Println(@short, len(@short));
+    var dots = array<@string>(["a", "b", "c"]);
+    fmt.Println(dots, len(dots));
+    fmt.Println(table[3]);
+
+    var (a, b) = (fresh(), fresh());
+    a[0] = 9;
+    fmt.Println(a, b);
+
+    triple t = array<nint>([4, 5, 6]);
+    var d = new digits(new nint[]{7, 8, 9}.array());
+    fmt.Println(t, d);
+
+    var keyed = new array<nint>(5){[1] = 10, [3] = 30};
+    var empty = new nint[]{}.array(4);
+    var mixed = array<any>([(nint)1, oneˢ]);
+    fmt.Println(keyed, empty, mixed);
+
+    var grid = new array<nint>[]{array<nint>([1, 2, 3]), array<nint>(3, [4])}.array();
+    fmt.Println(grid, len(grid[1]));
+```
+
+The builtin has two overloads, `builtin.array<T>(T[])` and `builtin.array<T>(nint, T[])`. The collection expression
+binds the `T[]` parameter, so C# builds a fresh array with one store per element, and the overload keeps that array as
+the `array<T>`'s backing without copying it. The literal therefore allocates what the earlier `new T[]{…}.array()`
+form allocated: the one array for a full literal, and the element array plus its zero-filled copy for a short one.
+Each evaluation is a fresh array, and an element that holds a call keeps its own Go line.
+
+The other forms stay as they were. A named array type's literal keeps its constructor
+(`digits{7, 8, 9}` above), a keyed literal its indexed or sparse form, an empty literal `new T[]{}.array(N)`, and an
+array whose element is an array its outer `new array<T>[]{…}.array()`, whose inner literals convert. A short literal
+whose element must be constructed when zero keeps the factory form `.array(N, () => new())`
+([below](#a-fixed-size-array-constructs-its-elements-when-defaultt-is-not-usable-storage)). (Guarded by the
+behavioral test `ArrayLiteralBuiltin`, the converter test `TestArrayLiteralTakesTheArrayBuiltin`, and golib's
+`ArrayLiteralBuiltinAllocationTests`, which compares the builtin's allocations with the projection's.)
 
 ### A struct's array fields get their fixed length from a generated parameterless constructor
 
@@ -502,7 +577,7 @@ through a **per-box atomic publish** (see *The array-backing publish is atomic p
 <!-- history: first a reflection-built constrained delegate (fatal under Native AOT, d5c0c9c10), then an
 unsynchronized box-touch-copy-back, and since 2026-08-30 the per-box atomic publish. --> The base is
 rendered in POINTER context so it yields the box: a deref-aliased pointer
-PARAMETER gives `Ꮡt` (the parameter is `ж<[N]E> Ꮡt`, deref-aliased to `ref var t = ref Ꮡt.Value` in
+PARAMETER gives `Ꮡt` (the parameter is `ж<[N]E> Ꮡt`, deref-aliased to `ref var t = ref Ꮡt.DerefOrNull()` in
 the prologue), while a box-valued LOCAL from `new([N]E)` gives the plain `t`. The generic `Ꮡ(t.Value[i])`
 **copy** form would box a snapshot of the element and silently drop any write made through the returned
 pointer — hash/crc32's `simplePopulateTable(poly, &t[0])` would populate a throwaway copy and leave every
@@ -661,18 +736,22 @@ Three deeper repairs make the single `.Clone()` correct everywhere:
 
 **The suffix must be WRAPPED on a `~`-prefixed rendering.** A deref whose operand is a pointer CAST
 (`*(*T)(p)`, `convStarExpr`'s casted-pointer-deref path) renders with the PREFIX `~` operator, and C#
-postfix binds tighter than unary — so a naked `.Clone()` re-binds onto the cast's inner operand
-instead of the dereferenced array. reflect's `InterfaceData` is the standard-library case (hand-owned
-in `value_impl.cs`; the `ArrayCastDerefClone` golden holds the emission):
+postfix binds tighter than unary — so a naked `.Clone()` binds to the converted pointer, ahead of
+the dereference, instead of to the dereferenced array (the `ArrayCastDerefClone` golden holds the emission):
 
 ```go
-return *(*[2]uintptr)(v.ptr)   // reflect/value.go
+return *(*Row)(p)   // p is a *Row
 ```
 <!-- illustration: not converter output -->
 ```csharp
-return ~(ж<array<uintptr>>)(uintptr)(v.ptr).Clone();    // WRONG — .Clone() reads v.ptr (CS1061)
-return (~(ж<array<uintptr>>)(uintptr)(v.ptr)).Clone();  // emitted — clone the dereferenced array
+return ~p.Clone();    // WRONG — .Clone() reads the pointer (CS1061)
+return (~p).Clone();  // emitted — clone the dereferenced array
 ```
+
+A cast from an `unsafe.Pointer` whose element holds no references is not this rendering. It is the load door,
+`@unsafe.Pointer.LoadArray<uintptr>(p, 2)` for `*(*[2]uintptr)(p)`, whose result is its own copy and takes no
+`.Clone()` (see [the element doors](pointers.md#an-index-an-elements-address-or-a-whole-array-through-ntp-reaches-the-memory-p-names-the-element-doors)).
+reflect's `InterfaceData` (`*(*[2]uintptr)(v.ptr)`, hand-owned in `value_impl.cs`) is of that form.
 
 Every clone-append site therefore routes its rendering through `appendValueClone`
 (`arrayCloneOperations.go`), which wraps only when the rendering starts with the deref operator —
@@ -689,16 +768,34 @@ class, including multidimensional deep-copy through range and parameter passing 
 identity reinterpret does not route through the raw-address `uintptr` bridge (see *A SAME-TYPE
 reinterpret … collapses to the pointer itself*), so the clone's copy semantics are proven by VALUE
 — mutating the returned array must leave the pointed-to original untouched, and the lvalue form
-must write through. Its `unsafe.Pointer` half stays compile-shape only, with the results
-deliberately discarded: reconstructing an array through an `unsafe.Pointer` round trip reads raw
-memory and cannot reproduce Go's values under the managed model.)
+must write through. Its `unsafe.Pointer` half emits the load door and stays compile-shape only, with the
+results deliberately discarded; the load door's values are compared against Go by the
+`ArrayPointerElementDoors` program.)
 
-**Known gaps:** (1) golib-internal
-element-wise transfers of nested-array elements (`copy(dst, src)`, spread `append(dst, src...)`)
-copy element structs without re-cloning; (2) an array-typed map KEY at an index-STORE (`mk[k] = v`
-stores `k` uncloned — only the composite-literal key form clones); (3) a named↔underlying array
+**`copy` and a spread `append` copy each element's VALUE** (golib `GoElementCopy`). An element that
+owns array storage (an array, a named array, a struct carrying array fields) is a struct over storage
+of its own, so moving the elements with a span copy left two slices holding one inner array:
+`copy(dst, src)` then `src[0][1] = 9` changed `dst` too. golib now copies such elements one by one, in
+the two ways Go's memmove behaves:
+
+- **into existing elements** (`copy`, a spread `append` within capacity, a growth into the stack
+  buffer): each element is assigned IN PLACE through `IGoValueAssign`, top-down when two windows over
+  one backing overlap with the destination above, so a slice taken from a destination element before
+  the copy (`q := dst[0][:]`) sees the copied values, as in Go;
+- **into new storage** (append's first backing and every growth, reflect's `Value.Grow`, `[N]T(s)`):
+  each element is a copy of its own, through `ICloneable`. That is one counted malloc per moved element
+  that owns an array, where Go's memmove has none.
+
+Every other element type keeps its single span copy (the test is a per-`T` constant), and append's
+element LIST (`append(s, a.Clone())`) is not copied a second time. Guarded by the
+`SliceArrayElementCopies` behavioral test and GolibTests' `SliceArrayElementCopyTests`.
+<!-- 2026-11-18, .4 blocker (P5's class 2, found closing the gob root cause): red at master 8a86140f79,
+     20 of the fixture's 24 lines differed from go run and all 10 GolibTests arms failed. -->
+
+**Known gaps:** (1) an array-typed map KEY at an index-STORE (`mk[k] = v`
+stores `k` uncloned — only the composite-literal key form clones); (2) a named↔underlying array
 CONVERSION (`[4]int(named)`) hands the wrapper's backing through the implicit operator uncloned;
-(4) a fixed-size ARRAY reached only through an EMBEDDED struct member keeps a shared backing. An
+(3) a fixed-size ARRAY reached only through an EMBEDDED struct member keeps a shared backing. An
 embed is an INLINE field (see
 [An embedded struct is an INLINE field, so a value copy copies it](struct-embedding.md#an-embedded-struct-is-an-inline-field-so-a-value-copy-copies-it)),
 so a struct copy copies the embed itself, but the clone walk in the section below skips embeds.
@@ -744,7 +841,7 @@ partial struct Digest {
     internal bool is224; // mark if this digest is SHA-224
 }
 …
-public static slice<byte> Sum(this ref Digest d, slice<byte> @in) {
+internal static slice<byte> Sum⁔(/*this*/ ref Digest d, slice<byte> @in) {
 …
     ref var d0 = ref heap<Digest>(d.ΔClone(), out var Ꮡd0);
     var hash = Ꮡd0.checkSum();
@@ -810,6 +907,46 @@ by-value parameter, returned field, array and slice index, range value, map valu
 Validated end-to-end by crypto/sha1, crypto/sha256, crypto/sha512 and bufio, whose only residue is
 the `alloc-profile` disclosure the extra managed allocations force.)
 
+## A struct read from native memory holds its arrays inline, and seeds make two packages agree
+
+A struct a package converts whole through `unsafe.Pointer` must have Go's bytes, so its arrays are held INLINE (the
+`go.arrays` family, `array2<T>` and so on) rather than as golib's `array<T>`, together with every struct it holds by
+value. That decision is per package, and it is recorded in the package's `package_info.cs`
+([`-inline-arrays`](../CommandLine.md) overrides it).
+
+Two packages can spell one Go type: an alias of an identical anonymous struct in each, as ccgo-generated code does
+(modernc.org/sqlite's `TLARGE_INTEGER` and modernc.org/libc's `largeInteger`). The importer reuses the import's
+C# type for it only when the two agree on admission, every struct it holds included. Otherwise the importer keeps its
+own type, and a value cannot cross between the packages by value. A SEED makes them agree. It admits one type in the
+package that declares it, as if that package converted the type whole:
+- `-inline-arrays=<import path>#<TypeName>` seeds by hand. The sqlite demo for Windows passes
+  `modernc.org/libc#largeInteger`.
+- In a `-recurse` run the converter seeds by itself. When an importer admits an anonymous struct identical to an alias
+  that a direct import declares and does not admit, that import is seeded with the alias. The import chosen is the
+  first in IMPORT-PATH order (not the order of the `import` statement) that declares it, the one whose type the
+  importer reuses. When that import declares several identical aliases, the first by name is seeded; they name one
+  struct, so they share one lift. The derivation repeats over the whole closure until no new seed appears, because an import's
+  admission can depend on its own imports' records.
+
+The two kinds of seed are one set: a type named by both is seeded once. `-inline-arrays=-<pattern>` turns a package's
+admission off and beats every seed; a package forced on needs none. A seed is recorded as `GoInlineArraySeed`, so a
+`-tests` conversion repeats it.
+
+A SEEDED struct is admitted even when it holds no array. An unseeded array-free struct is never admitted, because its
+layout is already Go's. The importer, though, admits an array-free struct whenever an admitted struct holds it, and the
+seed exists to match that. Admitting an array-free struct moves no field.
+
+An import does not always DECLARE the lift its code uses: when it reuses one itself, its code names a third package's
+lift. So the importer takes the lift the import's code USES: one the import declares, or the one an EXPORTED alias of
+the identical struct names in the import's `GoTypeAlias` record. The admission check is then read at the package that
+declares the lift, and every struct the lift holds must resolve here to the lift it holds there. When the seed makes
+libc reuse libc/uuid/uuid's `Timespecᴛ1`, sqlite/lib follows libc's `Ttimespec` record to the same type. An import
+that spells the struct only through an UNEXPORTED alias has no record to follow, so its importer keeps its own lift.
+
+A package converted ON ITS OWN is not seeded by the importers it will have, so it can lay a type out differently from
+the same package converted inside a `-recurse` closure. Each record states what was admitted, so a consumer reads the
+truth either way, but a stand-alone build of an import needs the hand seed where its importers need it.
+
 ## Nil-vs-empty slice identity (`s == nil` is representation nilness, not emptiness)
 Go distinguishes a **nil** slice (nil backing pointer) from a **non-nil empty** slice (a real backing
 pointer with zero length), and programs observe the difference through `s == nil`, `reflect.DeepEqual`,
@@ -854,22 +991,25 @@ The full identity enumeration golib maintains (invariant: **nil ⟺ `m_array is 
 | `s[a:a]`, `s[len(s):]` of non-nil `s` (even cap 0) | non-nil empty | `Reslice` shares the real backing array |
 | `append(emptySlice)` — nothing to add | that same non-nil empty | `Append` identity return |
 | `append(s, elems...)` with elements | non-nil | in-place or reallocated — always a real array |
-| `f()` — zero-argument variadic call | nil | empty `params` pack → `Span<T>.slice()` answers `default` |
-| `f(nilSlice...)` — spread of nil | nil | `ꓸꓸꓸ`/`ToSpan` of a null backing → same path |
-| `f([]T{}...)`, `f(x[:0]...)` — spread of non-nil empty | non-nil empty | span carries a real reference → the copy path |
+| `f()` — zero-argument variadic call | nil | empty literal `params` pack → its `.slice()` copies through `Span<T>.slice()`, which answers `default` |
+| `f(nilSlice...)` — spread of nil | nil | the `variadic<T>` pack carries the caller's nil slice, and `.slice()` hands it back |
+| `f(nil...)` — spread of untyped nil | nil | the operand is typed as the parameter's nil slice, `f(slice<T>(default).ꓸꓸꓸ)` |
+| `f([]T{}...)`, `f(x[:0]...)` — spread of non-nil empty | non-nil empty | the pack carries the caller's slice itself, and `.slice()` hands it back |
 
-The last three rows rest on one fact. Copied through `ReadOnlySpan<T>.ToArray()`, a zero-argument
+A spread passes the caller's slice itself, as Go does, so the last two rows need nothing more. The
+zero-argument row rests on one fact. Copied through `ReadOnlySpan<T>.ToArray()`, a zero-argument
 variadic call's pack would be a non-nil empty where Go passes nil, because `Array.Empty<T>()` is a real
 (hence non-nil) backing array. Nil-ness crosses the C# `params` boundary intact once you read the right
 property: **a span's data reference is null exactly when Go's slice header's data pointer is nil**,
 which is the same invariant `slice<T>` already keeps one level up (`m_array is null` ⟺ nil).
 `SliceExtensions.slice<T>(this Span<T>, …)` answers `default` for an empty pack whose reference
-is null and takes the copy path otherwise, which separates all three variadic shapes above. Roslyn's
+is null and takes the copy path otherwise, which keeps the zero-argument call nil. Roslyn's
 choice of `default(Span<T>)` for an empty pack is not language-guaranteed, but the degradation if it
 ever changes is to a real reference (hence non-nil), never to a nil where Go
-has storage; the spread half depends on golib's own `ToSpan`, not on the compiler. One residual, from
-`ToSpan` rather than from the rule: a zero-size element type (`[]struct{}`) spans as `Span<T>.Empty`
-when empty, so an empty non-nil slice of a zero-size type reads as nil across a spread.
+has storage. Releases whose pack was a `Span<T>` read a spread through golib's `ToSpan` too, and so
+read an empty non-nil slice of a zero-size element type (`[]struct{}`, which spans as `Span<T>.Empty`)
+as nil across a spread; the `variadic<T>` pack carries the slice and has no such residual.
+<!-- src/core/golib/variadicPack.cs:118-119 `pack.IsSpread ? pack.Spread : pack.Elements.slice();` -->
 
 (Guarded by the `SliceNilVsEmpty` behavioral test — every row of the table probed with `s == nil`,
 `len`, and `cap` against `go run`; `resliceTailCapZero` discriminates the operator fix, `nilReslice`
@@ -878,6 +1018,18 @@ the `Reslice` fix, `appendNilNothing` the `Append` fix, and `packZeroArgs`/`spre
 `variadicDerived` checking that a pack's nil-ness survives the reslice, no-op append, and
 re-spread a callee typically performs before observing it. `NilSliceConversion` continues to guard
 the `[]T(nil)` conversion row.)
+
+**A spread of untyped nil names the parameter's slice type.** Go accepts `f(nil...)` and hands the variadic
+parameter a nil slice, as `f()` does. A bare `default` cannot carry the spread operator, because C# has no
+target type to give it (CS8716), so the converter writes the last parameter's nil slice as the operand:
+`sum(nil...)` emits `sum(slice<nint>(default).ꓸꓸꓸ)`, a method or generic callee takes its own element type
+(`slice<any>`, `slice<T>`), and the syscall funnel emits `syscall.SyscallN(cb, slice<uintptr>(default).ꓸꓸꓸ)`.
+Two shapes are not covered. A func value typed by a type parameter keeps `f(default.ꓸꓸꓸ)`, a shape the
+converter does not convert at all today. A deferred or spawned spread gets the typed operand as an eager
+argument but does not compile, nil or not: golib's `defer<T>` cannot take the ref-struct pack (CS9244), an
+open wall on the board.
+(Guarded by the `VariadicNilSpread` behavioral test against `go run`, and by the `spreadNil` fixture in
+`src/go2cs/syscallFunnelSpread_test.go` for the funnel.)
 
 ## `append` grows a slice exactly as Go's `growslice` does
 
@@ -947,6 +1099,21 @@ Go prints `4 4 4 4 8`, where growslice alone gives `1 2 4 4 8`. A flag in the fr
 buffer is taken, so a function takes it at most once per call: a slice reset to nil and refilled grows as
 growslice does. An element of zero size or over 32 bytes, a spread `append(x, s...)`, a slice that is not
 empty, and a variable whose address is taken never take it.
+
+**When the converter emits the buffer.** Only when `-stack-append` is on. It is on by default for `-stdlib` and
+`-tests` conversions, whose converted tests are compared with Go's own and can observe `cap()` and
+`testing.AllocsPerRun`. A plain or `-recurse` conversion emits plain `append(x, v)` unless it passes
+`-stack-append=on`, and `-stack-append=off` turns the buffer off for `-stdlib` and `-tests` too. golib's buffer
+is a heap array, so the buffer changes what a program can observe, never how many allocations it makes: with
+it off, a converted program differs from Go only where it reads a capacity the buffer sets, and no
+`go build -gcflags=-m` runs. A behavioral project that tests the buffer turns it on in its own `go2cs.options`
+file, as `StackAppendBackingStore` does
+([`-stack-append`](../CommandLine.md#option-stack-append)).
+<!-- Ruled by the owner 2026-11-24 on P5's scout (COORD 2026-11-24 17:50Z): hint off, 41 of the 42 behavioral projects
+     that carried a buffer printed what go run prints; StackAppendBackingStore differed in 11 of its 19 lines, all cap().
+     golib's buffer is `new T[K]` (src/core/golib/stackAppend.cs), uncharged to AllocationCounter. -->
+
+Guarded by: `TestStackAppendModeResolves`, `TestStackAppendOffRunsNoProbe` (`src/go2cs/stackAppendOption_test.go`).
 
 Which appends qualify is the compiler's decision, made after inlining and escape analysis, so the converter
 reads it from the compiler instead of re-deriving it (`src/go2cs/stackAppendHints.go`). For each package
@@ -1074,8 +1241,8 @@ answers the ONE shared element (Go computes `&s[i]` as `data + i*0`, so every in
 address), and `range` is a counted loop.
 
 **A slice-typed spread operand travels AS THE SLICE IT IS.** `Span<T>.Length` is `int32` while a Go
-slice length is `int`, so a spread projected to a span (`ꓸꓸꓸ`, golib's `Span<T>` projection of a slice)
-could not carry `slices.Grow`'s `append(s[:cap(s)], make([]E, n)...)` to `n == MaxInt`. The emission
+slice length is `int`, so a spread projected to a span (`ꓸꓸꓸ` was golib's `Span<T>` projection of a slice
+before the `variadic<T>` pack replaced it) could not carry `slices.Grow`'s `append(s[:cap(s)], make([]E, n)...)` to `n == MaxInt`. The emission
 therefore passes a slice-typed operand whole to golib's `appendꓸꓸꓸ`, whose name carries the spread:
 <!-- history: until 2026-08-27 a spread emitted as append(dst, src.ꓸꓸꓸ), projecting every operand to a span. -->
 
@@ -1096,7 +1263,7 @@ binds `appendꓸꓸꓸ<T>(slice<T>, in sslice<T>)` and is read as the span it al
 reach the call. The `ISlice<T>` overload remains for other operands. Its interface parameter boxes a
 struct operand, which is why a `slice<T>` has its own exact overload. The constrained form,
 `appendꓸꓸꓸ<S, E>`, takes `ISlice<E>`, with an `sslice<E>` twin.
-<!-- src/core/golib/builtin.cs:543 `public static slice<T> appendꓸꓸꓸ<T>(slice<T> slice, in slice<T> elems)`; :556 `public static slice<T> appendꓸꓸꓸ<T>(slice<T> slice, in sslice<T> elems)`; :530 `public static slice<T> appendꓸꓸꓸ<T>(slice<T> slice, ISlice<T> elems)`; :1447 `public static S appendꓸꓸꓸ<S, T>(S s, ISlice<T> items)`; :1455 `public static S appendꓸꓸꓸ<S, T>(S s, in sslice<T> items)`. -->
+<!-- src/core/golib/builtin.cs:552 `public static slice<T> appendꓸꓸꓸ<T>(slice<T> slice, in slice<T> elems)`; :565 `public static slice<T> appendꓸꓸꓸ<T>(slice<T> slice, in sslice<T> elems)`; :539 `public static slice<T> appendꓸꓸꓸ<T>(slice<T> slice, ISlice<T> elems)`; :1476 `public static S appendꓸꓸꓸ<S, T>(S s, ISlice<T> items)`; :1484 `public static S appendꓸꓸꓸ<S, T>(S s, in sslice<T> items)`. -->
 <!-- The exact slice<T> overload landed in golib 17785ec85 (2026-10-22). Before it a slice<T> operand bound the ISlice<T> overload and was boxed: 56 B per call that AllocationCounter never sees; Go 1.26's bytes TestReplace read it as 56 objects per run for `append([]byte(nil), s...)`, which allocates nothing in Go (builtin.cs's doc comment on that overload). -->
 
 Inside golib the window's own span serves every copy a span can express (managed backings are
@@ -1123,7 +1290,7 @@ renders exactly that operand as the length-only `makeꓸꓸꓸ<T>(n)`, and nothi
 
 <!-- source: src/core/slices/slices.cs:466 -->
 ```csharp
-s = subslice<S, E>(appendꓸꓸꓸ<S, E>(subslice<S, E>(s, 0, cap(s)), makeꓸꓸꓸ<E>(n)), 0, len(s));
+s = builtin.subslice<S, E>(appendꓸꓸꓸ<S, E>(builtin.subslice<S, E>(s, 0, cap(s)), makeꓸꓸꓸ<E>(n)), 0, len(s));
 ```
 
 golib's `makeꓸꓸꓸ<T>` validates the length as `make` does (same panic), and `appendꓸꓸꓸ` over it calls
@@ -1155,18 +1322,22 @@ green while leaving the storage-free path unsound for the next consumer.)
 
 **Named slice/map/channel wrappers (defined types).** The distinction extends to DEFINED types
 (`type S []int`, generated as go2cs-gen `InheritedTypeTemplate` wrappers). The comparison Go permits on
-a named slice/map/channel is `x == nil`; the converter renders it as `s == nil` (before parity seat #24,
-`s == default!` in value context), and — verified against the emitted C# — **both spellings bind the
+a named slice/map/channel is `x == nil`; the converter renders it as `s == nil` (formerly
+`s == default!` in value context),<!-- before parity seat #24 --> and — verified against the emitted C# — **both spellings bind the
 wrapper's `operator ==(S, NilType)` overload**, not the same-type `operator ==(S, S)` (reverting the
 latter has no observable effect; reverting the former flips the result). For a **slice** wrapper that
 overload delegates to `slice<T>`'s own `== NilType` — REPRESENTATION nilness (null backing array) — via
 `value.m_value == nil`, so `IntSlice{} == nil` is false while the zero value stays nil. It cannot use
 `value.Equals(default(S))`: the slice wrapper's `Equals` (from `ISliceTypeTemplate`'s `Equals(ISlice<T>?)`)
 is structural *content* equality, which would classify an empty non-nil named slice (`S{}`, `make(S, 0)`,
-an `s[len(s):]` tail) as nil. The other nil-comparable kinds: **map** and **channel** wrappers use
-`Equals(default)` — they declare no structural `Equals`, so it falls back to reference identity through
-the backing field
-(`map<K,V>.Equals` is `ReferenceEquals(m_map, …)`; `channel<T>` compares its queue by reference).
+an `s[len(s):]` tail) as nil. The other nil-comparable kinds, **map** and **channel** wrappers,
+delegate the same way, to the backing `map<K,V>`'s or `channel<T>`'s own `== NilType` (`value.m_value == nil`;
+a map wrapper whose value sits behind a holder reads through the holder). They do not use
+`value.Equals(default(S))`: the wrapper declares no `Equals(S)`, so that call would box both values into
+`ValueType.Equals` and read the field by reflection on every comparison (guarded by
+`GenTests.EqualityWithoutBoxingTests`). <!-- history: map and channel wrappers emitted value.Equals(default(S))
+until the S3 fix of the TypeScript perf scout; the answer was the same, the cost
+was two boxes and a reflection read per comparison. -->
 Array/numeric/string/struct/`any` wrappers are not nil-comparable in Go (and the pointer wrapper
 already uses a reference-identity `Equals` override), so they keep the structural default; the same-type
 `operator ==(S, S)` is likewise left untouched (Go forbids comparing two slices, so no converted code
@@ -1221,12 +1392,12 @@ plus an explicit-argument control.)
 ## A fixed-array composite literal carries its DECLARED length (`.array(N)`)
 
 A `[N]T{…}` literal is **N** long however many elements it writes — Go zero-fills the rest, so
-`[8]byte{}` is eight zero bytes and `[8]byte{1, 2}` is `1, 2` followed by six zeros. The literal
-renders as a C# element array projected through golib's `.array()` extension, and that element
-array holds only the elements actually written, so a bare projection would produce an array as long as
+`[8]byte{}` is eight zero bytes and `[8]byte{1, 2}` is `1, 2` followed by six zeros. The literal's
+collection expression (or, in the forms that keep it, its C# element array) holds only the elements actually
+written, so wrapping it as it is would produce an array as long as
 the LITERAL rather than as long as the TYPE: `[8]byte{}` would be length **0**, compile cleanly and then
 panic on first use (`index out of range [7] with length 0` — math/rand/v2 `chacha8`'s `Seed`). The
-projection therefore takes the declared length:
+conversion therefore passes the declared length:
 
 ```go
 a := [8]byte{}          // eight zero bytes
@@ -1236,16 +1407,16 @@ c := [3]byte{1, 2, 3}   // already full
 
 <!-- illustration: not converter output -->
 ```csharp
-var a = new byte[]{}.array(8);
-var b = new byte[]{1, 2}.array(8);
-var c = new byte[]{1, 2, 3}.array();      // full literal keeps the plain projection
+var a = new byte[]{}.array(8);           // an empty literal keeps the projection
+var b = array<byte>(8, [1, 2]);
+var c = array<byte>([1, 2, 3]);          // a full literal passes no length
 ```
 
 Only a **short** literal takes the length argument. A full literal — and every `[...]T{…}`
-ellipsis literal, whose length *is* its element count — already yields the right length and keeps
-the plain `.array()` form. A **slice** literal is genuinely as long as its elements (`[]byte{}` IS
+ellipsis literal, whose length *is* its element count — already yields the right length and passes its
+elements alone, `array<T>([…])`. A **slice** literal is genuinely as long as its elements (`[]byte{}` IS
 empty) and never pads; its form, `slice<T>([…])`, takes no length. golib's `array<T>(T[] source, int length)` constructor
-does the zero-filled copy,
+does the zero-filled copy, behind both the builtin's length overload and the `.array(N)` projection,
 which is deliberately distinct from the `array(slice<T>, nint)` slice-to-array *conversion* ctor
 (there a short source is a Go panic; here it is the normal case).
 
@@ -1388,8 +1559,8 @@ structElem  := [][2]withArray{{}}         // withArray has a [2][3]int field
 <!-- illustration: adapted, owed a real excerpt -->
 ```csharp
 var nested      = GoReflect.WithElemDims(new array<array<nint>>[]{new array<nint>[]{}.array(2, () => new(3))}.slice(), 2, 3);
-var nestedShort = GoReflect.WithElemDims(new array<array<nint>>[]{new array<nint>[]{new nint[]{1, 2, 3}.array()}.array(2, () => new(3))}.slice(), 2, 3);
-var nestedKeyed = GoReflect.WithElemDims(new array<array<nint>>[]{new golib.SparseArray<array<nint>>{[1] = new nint[]{7, 8, 9}.array()}.array(2, () => new(3))}.slice(), 2, 3);
+var nestedShort = GoReflect.WithElemDims(new array<array<nint>>[]{new array<nint>[]{array<nint>([1, 2, 3])}.array(2, () => new(3))}.slice(), 2, 3);
+var nestedKeyed = GoReflect.WithElemDims(new array<array<nint>>[]{new golib.SparseArray<array<nint>>{[1] = array<nint>([7, 8, 9])}.array(2, () => new(3))}.slice(), 2, 3);
 var structElem  = GoReflect.WithElemDims(new array<withArray>[]{new withArray[]{}.array(2, () => new())}.slice(), 2);
 ```
 
@@ -1680,6 +1851,21 @@ conversion operators the generator omits (see `OmitUnderlyingConversionOperators
 bare comparison nor the cast compiles there; no instance is known. Guarded by the
 `NamedArrayVsUnnamedCompare` behavioral test.
 
+## A defined type over another DEFINED slice type is a slice wrapper too
+
+Go gives `type fermat nat`, where `type nat []uint64`, every slice operation: `make`, indexing,
+slicing, `append`, `range`, `len` and `cap`, plus the conversions `fermat(n)` and `nat(f)`. Methods are
+not inherited. The converter writes the definition as the Go source does, `partial struct fermat /*nat*/;`,
+and go2cs-gen used to generate a plain wrapper over the `nat` struct, which has none of that surface
+(CS1503, CS0021, CS0315; github.com/remyoudompheng/bigfft). The generator now follows
+the chain of definitions down to the `[]elem` at its bottom, as it already does for a named array
+(`type pallocBits pageBits`), and generates the slice wrapper over `slice<uint64>`, with an implicit
+conversion to and from `nat` through that slice. The walk stays inside one compilation: an element spelled
+in another package's terms would not bind, so such a chain keeps the plain wrapper. No defined type in
+the standard library's production sources is written over a defined slice type, so no corpus wrapper
+changes. Guarded by `NamedSliceOverNamedSlice`, which also runs a three-hop chain and the nil slice,
+output-compared vs Go.
+
 ## `make([]E, n)` constructs its ELEMENTS by the same rule
 
 `slice<T>`'s length constructor fills its backing with `default(T)` exactly as `array<T>`'s does, so
@@ -1830,7 +2016,7 @@ keep the emission unchanged where it is already right — a NAMED array element 
 its backing lazily from its own known size, the same exclusion `arrayElemFactory` documents), and an
 assignment TARGET, which carries a value and needs no zero. In the converted standard library the one
 such read is the `entity2` read in `html/escape.cs`.<!-- measured at the
-landing: one line, the read now at html/escape.cs:151 (`entity2[tmpstring(entityName), () => new array<rune>(2)]`) -->
+landing: one line, the read now at html/escape.cs:151 (`entity2[builtin.tmpstring(entityName), () => new array<rune>(2)]`) -->
 
 (Guarded by the `MapArrayValueZero` behavioral test: plain and comma-ok reads, hit and miss, a
 nested element, a named map type read both nil and empty, an unnamed map read both nil and empty,
@@ -1849,7 +2035,7 @@ emitted both public; the CS0111 held fmt's (63 verdicts) and archive/tar's (97) 
 
 The non-generic overload is explicit —
 
-<!-- source: src/gen/go2cs-gen/Templates/InheritedType/ISliceTypeTemplate.cs:129 -->
+<!-- source: src/gen/go2cs-gen/Templates/InheritedType/ISliceTypeTemplate.cs:161 -->
 ```csharp
 ISlice? ISlice.Append(object[] elems) => ((ISlice)m_value).Append(elems);
 ```
@@ -1905,16 +2091,13 @@ read/write vs Go.)
 
 ## Appending to an interface-typed slice casts the element
 A value appended to a `[]Iface` slice whose type is not already the interface -- a pointer rendering as the `*T`-to-interface adapter ctor, or a raw struct value -- leaves both golib `append` overloads applicable (`append<T>(ISlice, params T[])` infers the concrete/adapter type; `append<T>(slice<T>, params Span<T>)` infers the interface -- CS0121). The converter casts such elements to the element interface type:
-<!-- source: src/tests/Behavioral/InterfaceCasting/InterfaceCasting.cs.target:159-160 -->
+<!-- source: src/tests/Behavioral/InterfaceCasting/InterfaceCasting.cs.target:157-158 -->
 ```csharp
-    pack = append(packᴷ, pack, (Animal)(new CatжAnimal(Ꮡ(new Cat()))));
+    pack = append(pack, (Animal)(new CatжAnimal(Ꮡ(new Cat()))));
     pack = append(pack, (Animal)(new Dog()));
 ```
-(`packᴷ` is the variable's Go stack buffer, which its first append passes —
-see
-[A non-escaping append can take Go's 32-byte stack buffer](#a-non-escaping-append-can-take-gos-32-byte-stack-buffer).)
 An already-interface-typed element stays bare. The **empty interface** (`any`) element type is affected identically and takes the same cast — `append(args[:len(args):len(args)], c.output)` with `args []any` and `c.output []byte` infers `T=[]byte` on the `ISlice` overload but `T=any` on the `slice<T>` overload (testing's `flushToParent`, CS0121), and appending a scalar (`append(anys, 5)`) is the same shape; the differing element is cast to `any` so both overloads agree, as in the `AppendUntypedConst` golden:
-<!-- source: src/tests/Behavioral/AppendUntypedConst/main.cs.target:36 -->
+<!-- source: src/tests/Behavioral/AppendUntypedConst/main.cs.target:31 -->
 ```csharp
 anys = append(anys.slice(0, len(anys), len(anys)), (any)(data));
 ```
@@ -1928,18 +2111,15 @@ call), appending **ZERO** elements rather than one nil element. That would silen
 index `[-1]`. The converter therefore casts any untyped-nil element to the slice's element type, forcing single-element
 binding — the interface (`error`) and named-composite branches above for their own reasons, and an **unnamed** nillable
 element type (slice/map/pointer/chan/func) for this one:
-<!-- source: src/tests/Behavioral/AppendNilSliceElement/main.cs.target:14, 19, 23 -->
+<!-- source: src/tests/Behavioral/AppendNilSliceElement/main.cs.target:10, 15, 19 -->
 ```csharp
     lines = append(lines, (slice<nint>)(default));
     …
-    maps = append(mapsᴷ, maps, (map<@string, nint>)(default));
+    maps = append(maps, (map<@string, nint>)(default));
     …
-    ptrs = append(ptrsᴷ, ptrs, (ж<nint>)(nil));
+    ptrs = append(ptrs, (ж<nint>)(nil));
 ```
-(The pointer element's `nil` renders in pointer context. `mapsᴷ` and `ptrsᴷ` are the variables' Go stack
-buffers, passed by a variable's first append that may take one —
-see
-[A non-escaping append can take Go's 32-byte stack buffer](#a-non-escaping-append-can-take-gos-32-byte-stack-buffer).)
+(The pointer element's `nil` renders in pointer context.)
 A nil element is only ever valid when the element type is nillable, so the cast target always exists. Spread appends (`append(dst, src...)`) are excluded (the existing `Ellipsis.IsValid()` guard). Guarded by the `AppendNilSliceElement` behavioral test (slice/map/pointer element types, output-compared vs Go).
 
 ---

@@ -6,7 +6,7 @@ using Δnet = net_package;
 
 partial class main_package {
 
-internal static partial void Main() {
+internal static partial void main() {
     GoFrame ᒐ = default;
     try {
         var (ln, err) = Δnet.Listen("tcp", "127.0.0.1:0");
@@ -20,7 +20,7 @@ internal static partial void Main() {
         var done = new channel<slice<byte>>(1);
         var doneʗ1 = done;
         var lnʗ2 = ln;
-        goǃ(() => {
+        goǃ([GoFunc("main.func1")] () => {
             GoFrame ᒐ = default;
             try {
                 var (cΔ1, errΔ1) = lnʗ2.Accept();

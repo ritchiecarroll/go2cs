@@ -87,8 +87,8 @@ partial struct levelToken /*num:uint32*/;
 
 internal static UntypedInt markerConst => 256;
 
-internal static void sort(this PeopleByAge p) {
-    sort_package.Sort(p);
+internal static void sort⁔(/*this*/ PeopleByAge p) {
+    sort.Sort(p);
 }
 
 public static nint Len(this PeopleByShoeSize p) {
@@ -106,15 +106,15 @@ public static bool /*a*/ Less(this PeopleByShoeSize p, nint i, nint j) {
     return a;
 }
 
-public static nint Len(this PeopleByAge p) {
+internal static nint Len⁔(/*this*/ PeopleByAge p) {
     return len(p);
 }
 
-public static void Swap(this PeopleByAge p, nint i, nint j) {
+internal static void Swap⁔(/*this*/ PeopleByAge p, nint i, nint j) {
     (p[i], p[j]) = (p[j], p[i]);
 }
 
-public static bool Less(this PeopleByAge p, nint i, nint j) {
+internal static bool Less⁔(/*this*/ PeopleByAge p, nint i, nint j) {
     return (p[i].Age < p[j].Age);
 }
 
@@ -147,7 +147,7 @@ public static (nint E2, @string p) Testing() {
     return (E2, p);
 }
 
-internal static void Main() {
+internal static void main() {
     var agesDemo = new PeopleByAge(new Person[]{new("Zed", 30, 11.5F), new("Amy", 25, 7.0F)}.slice());
     agesDemo.sort();
     fmt.Println(agesDemo[0].Name);
@@ -194,10 +194,10 @@ internal static void Main() {
 
     fmt.Println(people);
 
-    sort_package.Sort((PeopleByShoeSize)people);
+    sort.Sort((PeopleByShoeSize)people);
     fmt.Println(people);
 
-    sort_package.Sort((PeopleByAge)people);
+    sort.Sort((PeopleByAge)people);
     fmt.Println(people);
 
     var byAge = (PeopleByAge)people;

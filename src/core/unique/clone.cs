@@ -1,6 +1,15 @@
 // Copyright 2024 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
+//
+// This file is derived from or inspired by Go, whose notice it carries above (license of record:
+// LICENSES/BSD-3-Clause.txt):
+//
+// PROVENANCE, part by part:
+// - makeCloneSeq, buildStructCloneSeq, buildArrayCloneSeq: DERIVED FROM src/unique/clone.go, Go 1.26.11, funcs
+//   makeCloneSeq, buildStructCloneSeq, buildArrayCloneSeq. The converted output.
+// - clone: INSPIRED BY src/unique/clone.go, Go 1.26.11, func clone. The same string cloning, driven by the clone
+//   sequence over managed fields.
 
 // go2cs HAND-OWNED FILE (replaces the converted clone.go output). Only clone<T> departs from the
 // conversion; makeCloneSeq and the cloneSeq builders below are kept in their converted form, because
@@ -91,7 +100,7 @@ internal static cloneSeq makeCloneSeq(ж<abi.Type> Ꮡtyp) {
     if (Ꮡtyp == nil) {
         return new cloneSeq(nil);
     }
-    if (typ.Kind() == abi.ΔString) {
+    if (typ.Kind() == abi.String) {
         return singleStringClone;
     }
     ref var seq = ref heap(new cloneSeq(), out var Ꮡseq);
@@ -114,7 +123,7 @@ internal static void buildStructCloneSeq(ж<abi.Type> Ꮡtyp, ж<cloneSeq> Ꮡse
     foreach (var i in range(len((~styp).Fields))) {
         var f = Ꮡ((~styp).Fields, i);
         var exprᴛ1 = (~f).Typ.Kind();
-        if (exprᴛ1 == abi.ΔString) {
+        if (exprᴛ1 == abi.String) {
             seq.stringOffsets = append(seq.stringOffsets, baseOffset + (~f).Offset);
         }
         else if (exprᴛ1 == abi.Struct) {
@@ -136,7 +145,7 @@ internal static void buildArrayCloneSeq(ж<abi.Type> Ꮡtyp, ж<cloneSeq> Ꮡseq
     var offset = baseOffset;
     foreach (var _ᴛ1 in range<uintptr>((~atyp).Len)) {
         var exprᴛ1 = etyp.Kind();
-        if (exprᴛ1 == abi.ΔString) {
+        if (exprᴛ1 == abi.String) {
             seq.stringOffsets = append(seq.stringOffsets, offset);
         }
         else if (exprᴛ1 == abi.Struct) {

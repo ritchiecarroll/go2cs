@@ -16,7 +16,7 @@ using @internal;
 partial class crc64_package {
 
 // The size of a CRC-64 checksum in bytes.
-public static UntypedInt ΔSize => 8;
+public static UntypedInt Size => 8;
 
 // Predefined polynomials.
 // The ISO polynomial, defined in ISO 3309 and used in HDLC.
@@ -74,7 +74,7 @@ internal static ж<Table> makeTable(uint64 poly) {
 
 internal static ж<array<Table>> makeSlicingBy8Table(ref Table t) {
     ref var helperTable = ref heap(new array<Table>(8), out var ᏑhelperTable);
-    helperTable[0] = t.Clone();
+    helperTable[0].Assign(t);
     for (nint i = 0; i < 256; i++) {
         var crc = t[i];
         for (nint j = 1; j < 8; j++) {
@@ -98,24 +98,24 @@ partial struct digest {
 // marshal and unmarshal the internal state of the hash.
 public static hash.Hash64 New(ж<Table> tab) { return new digestжHash64(Ꮡ(new digest(0, tab))); }
 
-internal static nint Size(this ref digest d) { return ΔSize; }
+internal static nint Size⁔(/*this*/ ref digest d) { return Size; }
 
-internal static nint BlockSize(this ref digest d) { return 1; }
+internal static nint BlockSize⁔(/*this*/ ref digest d) { return 1; }
 
-internal static void Reset(this ref digest d) { d.crc = 0; }
+internal static void Reset⁔(/*this*/ ref digest d) { d.crc = 0; }
 
 internal static ref readonly @string magic => ref magicᵇ;
 private static readonly @string magicᵇ = "crc\x02"u8;
 internal const nint marshaledSize = /* len(magic) + 8 + 8 */ 20;
 
-internal static (slice<byte>, error) AppendBinary(this ref digest d, slice<byte> b) {
+internal static (slice<byte>, error) AppendBinary⁔(/*this*/ ref digest d, slice<byte> b) {
     b = append(b, magic.ꓸꓸꓸ);
     b = byteorder.BEAppendUint64(b, tableSum(d.tab));
     b = byteorder.BEAppendUint64(b, d.crc);
     return (b, default);
 }
 
-internal static (slice<byte>, error) MarshalBinary(this ref digest d) {
+internal static (slice<byte>, error) MarshalBinary⁔(/*this*/ ref digest d) {
     return d.AppendBinary(new slice<byte>(0, marshaledSize));
 }
 
@@ -127,7 +127,7 @@ private static readonly @string hashCrc64InvalidHashˢ2ᵇ = "hash/crc64: invali
 internal static ref readonly @string hashCrc64TablesDoNotˢ => ref hashCrc64TablesDoNotˢᵇ;
 private static readonly @string hashCrc64TablesDoNotˢᵇ = "hash/crc64: tables do not match"u8;
 
-internal static error UnmarshalBinary(this ref digest d, slice<byte> b) {
+internal static error UnmarshalBinary⁔(/*this*/ ref digest d, slice<byte> b) {
     if (len(b) < len(magic) || ((sstring)(b[..(int)(len(magic))])) != magic) {
         return errors.New(hashCrc64InvalidHashˢ);
     }
@@ -141,7 +141,7 @@ internal static error UnmarshalBinary(this ref digest d, slice<byte> b) {
     return default;
 }
 
-internal static (hash.Cloner, error) Clone(this ref digest d) {
+internal static (hash.Cloner, error) Clone⁔(/*this*/ ref digest d) {
     ref var r = ref heap<digest>(d, out var Ꮡr);
     return (new digestжCloner(Ꮡr), default);
 }
@@ -183,14 +183,14 @@ public static uint64 Update(uint64 crc, ж<Table> tab, slice<byte> p) {
     return update(crc, ref (tab).DerefOrNull(), p);
 }
 
-internal static (nint n, error err) Write(this ref digest d, slice<byte> p) {
+internal static (nint n, error err) Write⁔(/*this*/ ref digest d, slice<byte> p) {
     d.crc = update(d.crc, ref (d.tab).DerefOrNull(), p);
     return (len(p), default);
 }
 
-internal static uint64 Sum64(this ref digest d) { return d.crc; }
+internal static uint64 Sum64⁔(/*this*/ ref digest d) { return d.crc; }
 
-internal static slice<byte> Sum(this ref digest d, slice<byte> @in) {
+internal static slice<byte> Sum⁔(/*this*/ ref digest d, slice<byte> @in) {
     var s = d.Sum64();
     return append(@in, (byte)(s >> 56), (byte)(s >> 48), (byte)(s >> 40), (byte)(s >> 32), (byte)(s >> 24), (byte)(s >> 16), (byte)(s >> 8), (byte)s);
 }

@@ -55,7 +55,7 @@ partial class sync_package {
 //
 // If f panics, Do considers it to have returned; future calls of Do return
 // without calling f.
-public static void Do(this ж<Once> Ꮡo, Action f) {
+internal static void Do⁔(/*this*/ ж<Once> Ꮡo, Action f) {
     // Note: Here is an incorrect implementation of Do:
     //
     //	if o.done.CompareAndSwap(false, true) {
@@ -76,7 +76,7 @@ public static void Do(this ж<Once> Ꮡo, Action f) {
     }
 }
 
-internal static void doSlow(this ж<Once> Ꮡo, Action f) {
+internal static void doSlow⁔(/*this*/ ж<Once> Ꮡo, Action f) {
     GoFrame ᒐ = default;
     try {
         ref var o = ref Ꮡo.DerefOrNull();

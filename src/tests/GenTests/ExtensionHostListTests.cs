@@ -250,7 +250,7 @@ public class ExtensionHostListTests
 
         Assert.IsNotNull(list, "a compilation that references golib gets a list");
         StringAssert.Contains(list, GeneratedSource.ExtensionHostListDeclaration);
-        CollectionAssert.AreEquivalent(new[] { "go.demo_package", "go.helpers", "go.nested.inner_package" }, ExtensionHostsListedIn(list));
+        CollectionAssert.AreEquivalent(new[] { "go.demo_package", "go.helpers", "go.nested.inner_package" }, ExtensionHostsListedIn(list!));
 
         Diagnostic[] errors = [.. output.GetDiagnostics().Where(diagnostic => diagnostic.Severity == DiagnosticSeverity.Error)];
         Assert.AreEqual(0, errors.Length, "the list binds: " + string.Join("; ", errors.Take(3)));
@@ -375,10 +375,12 @@ public class ExtensionHostListTests
         ["TemplateBase:TemplateHeader"] = (1, ListedByWriterOne + ": " + nameof(TheHostListGeneratorListsEveryStaticClassOfTheSources)),
         ["TypeGenerator:EmitGoTypeRegistrations"] = (1, ListedByWriterOne),
         ["TypeGenerator:EmitGoZeroFactories"] = (1, ListedByWriterOne),
+        ["TypeGenerator:EmitAssertHostAttributes"] = (1, NoExtensionMethod + ": it carries the asserts class's hiding attribute, and the class is listed by " + nameof(TheInterfaceAssertsClassIsListed)),
         ["ImplementGenerator:EmitAdapterRegistrations"] = (1, ListedByWriterOne),
         ["StructTypeTemplate:FieldReferences"] = (1, "a holder nested in the struct: not top-level, and " + NoExtensionMethod),
         ["BoundedGoroutineInterceptorGenerator:Emit"] = (1, NoExtensionMethod),
         ["RuntimeInitHookGenerator:Source"] = (1, NoExtensionMethod),
+        ["NewCallbackShapeGenerator:Generate"] = (1, "a file-local class holding only the module initializer: " + NoExtensionMethod),
         ["FieldAccessGenerator:Source"] = (1, "C# 14 extension blocks of properties, which the scan's method filter does not read"),
     };
 

@@ -71,6 +71,10 @@ internal class InheritedTypeTemplate : TemplateBase
     // (mutable) `m_value`. Null/empty for every other inherited kind (slice/map/array/numeric/…).
     public List<(string typeName, string memberName, bool isReferenceType, bool isProperty, bool isPublic)>? ForwardedStructMembers = null;
 
+    // The forwarded fields carrying a [GoName] stamp on the underlying struct, by unescaped C# name: the Go name
+    // (StructDeclarationSyntaxExtensions.GetGoNameMembers), which keys the field-box table.
+    public Dictionary<string, string> GoNameMembers = new(StringComparer.Ordinal);
+
     // For a defined type whose underlying is ITSELF an array-backed [GoType] wrapper
     // (`type pallocBits pageBits`, `type pageBits [8]uint64`), the element type of that underlying
     // array — set to implement IArray<elem> on this wrapper as a view over `m_value` (golib `len()`
@@ -104,6 +108,13 @@ internal class InheritedTypeTemplate : TemplateBase
     // IStrongBox step), so the Go value seen through reflect is the map itself.
     public bool HoldsMapInHolder = false;
 
+    // A defined type over a struct that contributes fields (`type CacheHashKey key`). Without its own
+    // equality the wrapper falls back to ValueType.Equals and ValueType.GetHashCode, which box it and
+    // read m_value by reflection (the inner struct overrides Equals, so the runtime cannot compare bits)
+    // and then call m_value's own Equals(object) and GetHashCode. EqualityOverrides states that same
+    // answer directly, and GoEquatablePart adds IEquatable<T> so a Dictionary key takes it unboxed.
+    public bool StructEquality = false;
+
     // The Go methods declared on this type, and its own name (TypeGenerator.GoMethodNames). A Go method
     // is an extension method, which loses to any applicable instance member, and a member may not share
     // its type's name, so a map or channel wrapper YIELDS each of these names: a member implementing an interface becomes its explicit implementation, and Set is
@@ -119,8 +130,10 @@ internal class InheritedTypeTemplate : TemplateBase
         "Slice" => $" : ISlice<{TargetTypeName}>, ISupportMake<{ObjectName}>, ISliceWrap<{ObjectName}, {TargetTypeName}>" +
             (ISliceTypeTemplate.IsByteSlice(TargetTypeName) ? $", IByteSeq<{ObjectName}, byte>" : ""),
         "Map" => $" : IMap<{TargetTypeName}, {TargetValueTypeName}>, ISupportMake<{ObjectName}>",
-        "Channel" => $" : IChannel<{TargetTypeName}>, ISupportMake<{ObjectName}>",
-        "Array" => $" : IArray<{TargetTypeName}>, ISupportMake<{ObjectName}>",
+        // A Go method named GetEnumerator takes the public enumerator, so `foreach` reads IEnumerable<T> (IChannelTypeTemplate).
+        "Channel" => $" : IChannel<{TargetTypeName}>, ISupportMake<{ObjectName}>" +
+            (GoMethodNames.Contains("GetEnumerator") ? $", global::System.Collections.Generic.IEnumerable<{TargetTypeName}>" : ""),
+        "Array" => $" : IArray<{TargetTypeName}>, ISupportMake<{ObjectName}>, global::go.golib.IGoValueAssign<{ObjectName}>",
         "Pointer" => $" : IPointer<{TargetTypeName}>, INilPointer",
         // Generic-math declarations so a [GoType num:] wrapper satisfies converter-emitted
         // numeric constraints as a type ARGUMENT — slices.Sort's `cmp.Ordered` maps to
@@ -130,7 +143,7 @@ internal class InheritedTypeTemplate : TemplateBase
         // struct precedent).
         "Numeric" => NumericInterfaces,
         _ when TypeName == "@string" => StringInterfaces,
-        _ => UnderlyingArrayElementType is null ? "" : $" : IArray<{UnderlyingArrayElementType}>"
+        _ => UnderlyingArrayElementType is null ? "" : $" : IArray<{UnderlyingArrayElementType}>, global::go.golib.IGoValueAssign<{ObjectName}>"
     };
 
     // A named type over `string` is ORDERED in Go: `cmp.Ordered` admits it, so `slices.Sort` over `[]Path` (`type Path
@@ -144,8 +157,12 @@ internal class InheritedTypeTemplate : TemplateBase
     // It is also a member of Go's `~[]byte | ~string` union, which the converter emits as IByteSeq<TSelf, byte>:
     // jsontext passes its named strings and named []byte to the same `~[]byte | ~string` functions (TS readiness
     // C16). The surface below implements it, @string's own way: the sub-slices return the wrapper.
+    //
+    // A Go method named GetEnumerator takes the public rune enumerator, so `foreach` (Go's range over the string) reads
+    // IEnumerable<(nint, int)>, which C# binds before an extension GetEnumerator (R7; StringSurfaceMembers).
     private string StringInterfaces =>
-        $" : global::System.IComparable<{ObjectName}>, global::System.Numerics.IComparisonOperators<{ObjectName}, {ObjectName}, bool>, global::System.Numerics.IAdditionOperators<{ObjectName}, {ObjectName}, {ObjectName}>, IByteSeq<{ObjectName}, byte>";
+        $" : global::System.IComparable<{ObjectName}>, global::System.Numerics.IComparisonOperators<{ObjectName}, {ObjectName}, bool>, global::System.Numerics.IAdditionOperators<{ObjectName}, {ObjectName}, {ObjectName}>, IByteSeq<{ObjectName}, byte>" +
+        (GoMethodNames.Contains("GetEnumerator") ? ", global::System.Collections.Generic.IEnumerable<(nint, int)>" : "");
 
     // A numeric wrapper over an INTEGER underlying (not float/complex) — the modulus, bitwise and
     // shift operators exist for it (NumericTypeTemplate.GetComplementOperator, same kind-gate), so
@@ -179,6 +196,11 @@ internal class InheritedTypeTemplate : TemplateBase
             if (IsIntegerNumeric)
                 interfaces += $", global::System.Numerics.IModulusOperators<{TargetTypeName}, {TargetTypeName}, {TargetTypeName}>, global::System.Numerics.IBitwiseOperators<{TargetTypeName}, {TargetTypeName}, {TargetTypeName}>, global::System.Numerics.IShiftOperators<{TargetTypeName}, int, {TargetTypeName}>";
 
+            // golib's type-parameter conversions reach a named numeric type through this interface, not reflection
+            // (NumericTypeTemplate.GetNumericWrapperMembers implements it, on the same gate).
+            if (NumericTypeTemplate.ImplementsNumericWrapper(TypeName))
+                interfaces += $", global::go.golib.IGoNumericWrapper<{TargetTypeName}>";
+
             return interfaces;
         }
     }
@@ -191,9 +213,9 @@ internal class InheritedTypeTemplate : TemplateBase
             IMapTypeTemplate.Generate(ObjectName, ConstructorName, TargetTypeName, TargetValueTypeName!, GoMethodNames),
         "Channel" => IChannelTypeTemplate.Generate(ObjectName, ConstructorName, TypeName, TargetTypeName, GoMethodNames),
         "Array" => IArrayTypeTemplate.Generate(ObjectName, TypeName, TargetTypeName, TargetTypeSize, GoMethodNames),
-        "Numeric" => NumericTypeTemplate.Generate(TypeName, TargetTypeName),
+        "Numeric" => NumericTypeTemplate.Generate(TypeName, TargetTypeName, GoMethodNames),
         "Pointer" => PointerTypeTemplate.Generate(ObjectName, TargetTypeName),
-        _ => UnderlyingArrayElementType is null ? "" : IArrayViewTypeTemplate.Generate(ObjectName, TypeName, UnderlyingArrayElementType)
+        _ => UnderlyingArrayElementType is null ? "" : IArrayViewTypeTemplate.Generate(ObjectName, TypeName, UnderlyingArrayElementType, GoMethodNames)
     };
 
     // Only the plain (struct-underlying) wrapper needs this: every array/slice-backed kind already
@@ -203,7 +225,12 @@ internal class InheritedTypeTemplate : TemplateBase
         TypeClass is not ("Array" or "Slice" or "Map" or "Channel" or "Pointer" or "Numeric");
 
     private string ValueCloneInterface => EmitsValueClone ?
-        string.IsNullOrEmpty(ImplementedInterface) ? " : IGoValueClone" : ", IGoValueClone" : "";
+        (string.IsNullOrEmpty(ImplementedInterface) ? " : IGoValueClone" : ", IGoValueClone") + $", global::go.golib.IGoValueAssign<{ObjectName}>" : "";
+
+    // Go's whole assignment into an existing location of this defined struct type: the inner struct's own in-place copy
+    // (StructTypeTemplate.ValueAssignImplementation), reached through GoValueAssign.Into so the inner struct's member name
+    // never matters. A Go method named AssignFrom on THIS type makes the member ΔAssignFrom (the converter agrees).
+    private string AssignFromMethod => GoMethodNames.Contains("AssignFrom") ? "ΔAssignFrom" : "AssignFrom";
 
     private string ValueCloneImplementation => EmitsValueClone ?
         $$"""
@@ -212,6 +239,16 @@ internal class InheritedTypeTemplate : TemplateBase
                 public {{EscapeCsTypeName(ObjectName)}} {{ValueCloneMethod}}() => new {{ObjectName}}({{Value}}.{{ValueCloneMethod}}());
 
                 object global::System.ICloneable.Clone() => {{ValueCloneMethod}}();
+
+                // Go whole assignment into this value's own storage
+                public void {{AssignFromMethod}}(in {{EscapeCsTypeName(ObjectName)}} source) => global::go.golib.GoValueAssign.Into(ref m_value, source.m_value);
+
+                {{EscapeCsTypeName(ObjectName)}} global::go.golib.IGoValueAssign<{{ObjectName}}>.AssignedFrom(in {{EscapeCsTypeName(ObjectName)}} source)
+                {
+                    {{EscapeCsTypeName(ObjectName)}} target = this;
+                    target.{{AssignFromMethod}}(source);
+                    return target;
+                }
 
         """ : "";
 
@@ -255,18 +292,21 @@ internal class InheritedTypeTemplate : TemplateBase
     // ISliceTypeTemplate Equals(ISlice<T>?) compares the backing arrays element-wise), so a non-nil
     // EMPTY named slice (`S{}`, `make(S, 0)`, an `s[len(s):]` tail) was misclassified as nil. Delegate
     // to slice<T>'s own == NilType — REPRESENTATION nilness (null backing array, R13) — so `IntSlice{}
-    // == nil` is false while the zero value stays nil. Map/channel keep the structural default and are
-    // already correct: they declare no structural Equals, so `Equals(default)` falls back to reference
-    // identity on the backing field (map<K,V>.Equals is ReferenceEquals(m_map); channel<T> compares its
-    // queue). Pointer uses its reference-identity Equals override, and array/numeric/string/struct/any
-    // are not nil-comparable in Go — all keep the default.
+    // == nil` is false while the zero value stays nil. Map/channel delegate the same way, to map<K,V>'s
+    // and channel<T>'s own == NilType (no backing store): the wrapper declares no Equals(S), so the old
+    // `value.Equals(default(S))` boxed both values into ValueType.Equals, which reads the fields by
+    // reflection, and answered the same question (map<K,V>.Equals is ReferenceEquals(m_map); channel<T>
+    // compares its core) at that cost on every `m == nil`. Pointer uses its reference-identity Equals
+    // override, and array/numeric/string/struct/any are not nil-comparable in Go — all keep the default.
     private string NilComparisonExpression => TypeClass switch
     {
         "Slice" => "value.m_value == nil",
+        "Map" => $"value.{Value} == nil",
+        "Channel" => "value.m_value == nil",
         // STRUCTURAL nil for pointers (null-safe): a null reference and the canonical typed nil
         // instance are the same Go nil pointer; the old `value.Equals(default)` NRE'd on a null
         // reference and reported the canonical instance non-nil.
-        "Pointer" => "value is null || value.IsNilPointer",
+        "Pointer" => PointerWrapperMember(ObjectName, "IsNilPointer") == "IsNilPointer" ? "value is null || value.IsNilPointer" : "value is null || ((INilPointer)value).IsNilPointer",
         _ => $"value.Equals(default({ObjectName}))"
     };
 
@@ -276,7 +316,7 @@ internal class InheritedTypeTemplate : TemplateBase
     // keeps its plain zero value.
     private string NilConversionExpression => TypeClass switch
     {
-        "Pointer" => "NilInstance",
+        "Pointer" => PointerWrapperMember(ObjectName, "NilInstance"),
         _ => $"default({ObjectName})!"
     };
 
@@ -384,6 +424,21 @@ internal class InheritedTypeTemplate : TemplateBase
     // in the one test assembly under the whitebox-reference model.
     private bool OmitUnderlyingConversionOperators => Scope!.StartsWith("public") && !WrappedTypeIsPublic;
 
+    // For a defined type over another defined SLICE type (`type fermat nat`): the base the Go source names,
+    // and whether it is public. The wrapper holds the bottom slice, so it converts to and from the base
+    // through that slice; a public wrapper over a non-public base omits the pair, as above.
+    public string? NamedBaseTypeName = null;
+    public bool NamedBaseIsPublic = true;
+
+    private string NamedBaseConversionOperators => NamedBaseTypeName is null || Scope!.StartsWith("public") && !NamedBaseIsPublic ? "" :
+        $$"""
+
+                // Handle conversions between '{{NamedBaseTypeName}}' and {{ObjectKind}} '{{ObjectName}}', the type it is defined over
+                public static implicit operator {{ObjectName}}({{NamedBaseTypeName}} value) => new {{ObjectName}}(({{TypeName}})value);
+
+                public static implicit operator {{NamedBaseTypeName}}({{ObjectName}} value) => ({{NamedBaseTypeName}})value.{{Value}};
+        """;
+
     private string UnderlyingConversionOperators => TypeName is "any" or "object" || OmitUnderlyingConversionOperators ? "" :
         $$"""
                 // Handle implicit conversions between '{{TypeName}}' and {{ObjectKind}} '{{ObjectName}}'
@@ -414,8 +469,11 @@ internal class InheritedTypeTemplate : TemplateBase
     // A named type over a plain INTEGER needs the UntypedInt bridge for named untyped
     // consts: `(token)(endBlockMarker)` (compress/flate, CS0030 ×2) would otherwise chain
     // two user-defined conversions (UntypedInt→uint32, uint32→token), which C# never
-    // composes.
-    private string UntypedIntBridgeOperator => TypeName is "byte" or "uint8" or "uint16" or "uint32" or "uint64" or "int8" or "int16" or "int32" or "int64" or "nint" or "nuint" or "rune" ?
+    // composes. A named FLOAT needs it for the same reason: Go converts an untyped integer
+    // constant to a defined float type implicitly (`NewLimiter(limit, burst)` with a local
+    // `const limit = 1` and `type Limit float64`, golang.org/x/time/rate's tests, CS1503),
+    // and UntypedInt reaches float64 only through its own user-defined conversion.
+    private string UntypedIntBridgeOperator => TypeName is "byte" or "uint8" or "uint16" or "uint32" or "uint64" or "int8" or "int16" or "int32" or "int64" or "nint" or "nuint" or "rune" or "float32" or "float64" ?
         $"""
 
                 public static implicit operator {ObjectName}(UntypedInt value) => new {ObjectName}(({TypeName})value);
@@ -481,8 +539,10 @@ internal class InheritedTypeTemplate : TemplateBase
     // (runtime's `advance(gcCPULimiterUpdatePeriod)`, a time.Duration parameter) when the value IS
     // exactly representable as one, so by the time this operator is ever reached the cast through
     // UntypedFloat's own existing conversion to the primitive underlying type can never truncate a
-    // fraction Go itself would have rejected.
-    private string UntypedFloatBridgeOperator => TypeName is "byte" or "uint8" or "uint16" or "uint32" or "uint64" or "int8" or "int16" or "int32" or "int64" or "nint" or "nuint" or "rune" ?
+    // fraction Go itself would have rejected. A named FLOAT takes the same bridge for any untyped
+    // float constant (`const half = 0.5` into a `type Limit float64` parameter); the cast to float32
+    // rounds exactly as Go's constant conversion to a float32-based type does.
+    private string UntypedFloatBridgeOperator => TypeName is "byte" or "uint8" or "uint16" or "uint32" or "uint64" or "int8" or "int16" or "int32" or "int64" or "nint" or "nuint" or "rune" or "float32" or "float64" ?
         $"""
 
                 public static implicit operator {ObjectName}(UntypedFloat value) => new {ObjectName}(({TypeName})value);
@@ -529,6 +589,14 @@ internal class InheritedTypeTemplate : TemplateBase
     // WRAPPER (a Go sub-slice of a named string keeps the named type), Length for len(), and
     // the u8-literal bridge so span comparisons/assignments bind (census F5, CS0021 x14 +
     // CS0019 x2).
+    //
+    // The members of that surface under an ASCII name a Go method can also declare (R7; see
+    // ISliceTypeTemplate.ClaimableMembers). GenTests' NamedChanMapNumericClaimedMemberTests.
+    internal static readonly string[] StringClaimableMembers = ["CompareTo", "GetEnumerator", "Length"];
+
+    // A claimed member of the string surface moves to its explicit IByteSeq / IComparable<T> / IEnumerable<(nint, int)> form.
+    private string StringClaimed(string name, string own, string claimed) => GoMethodNames.Contains(name) ? claimed : own;
+
     private string StringSurfaceMembers => TypeName != "@string" ? "" :
         $$"""
 
@@ -546,7 +614,7 @@ internal class InheritedTypeTemplate : TemplateBase
 
                 public {{ObjectName}} slice(nint low, nint high) => new {{ObjectName}}({{Value}}.slice(low, high));
 
-                public nint Length => {{Value}}.Length;
+                {{StringClaimed("Length", $"public nint Length => {Value}.Length;", $"nint IByteSeq.Length => {Value}.Length;")}}
 
                 // The read-only spread of Go's `~[]byte | ~string` union (IByteSeq; see StringInterfaces). Length, the
                 // nint indexer, the Range indexer and the slice pair above implement the rest implicitly.
@@ -626,7 +694,9 @@ internal class InheritedTypeTemplate : TemplateBase
 
                 public static bool operator >=({{ObjectName}} left, {{ObjectName}} right) => left.{{Value}} >= right.{{Value}};
 
-                public int CompareTo({{ObjectName}} other) => {{Value}}.CompareTo(other.{{Value}});
+                {{StringClaimed("CompareTo",
+                    $"public int CompareTo({ObjectName} other) => {Value}.CompareTo(other.{Value});",
+                    $"int global::System.IComparable<{ObjectName}>.CompareTo({ObjectName} other) => {Value}.CompareTo(other.{Value});")}}
 
                 // Go converts a []byte or a []rune straight to a named string (`Pointer(b)`, jsontext's `type Pointer
                 // string`). The converter writes that as a cast from the slice, and C# will not chain the slice ->
@@ -640,8 +710,11 @@ internal class InheritedTypeTemplate : TemplateBase
                 // `for i, r := range s` over a named string: Go decodes it rune by rune exactly as it does a string
                 // (index of each rune's first byte, U+FFFD for an invalid byte). The converter emits
                 // `foreach (var (i, r) in s)`, which binds this pattern member; it forwards @string's decoding enumerator.
-                // Before it the loop had no GetEnumerator to bind (CS1579; TS readiness C12).
-                public global::System.Collections.Generic.IEnumerator<(nint, int)> GetEnumerator() => {{Value}}.GetEnumerator();
+                // Before it the loop had no GetEnumerator to bind (CS1579; TS readiness C12). A Go method GetEnumerator takes it
+                // (R7): the loop then reads IEnumerable<(nint, int)>, which StringInterfaces declares for exactly that case.
+                {{StringClaimed("GetEnumerator",
+                    $"public global::System.Collections.Generic.IEnumerator<(nint, int)> GetEnumerator() => {Value}.GetEnumerator();",
+                    $"global::System.Collections.Generic.IEnumerator<(nint, int)> global::System.Collections.Generic.IEnumerable<(nint, int)>.GetEnumerator() => {Value}.GetEnumerator();\r\n\r\n        global::System.Collections.IEnumerator global::System.Collections.IEnumerable.GetEnumerator() => {Value}.GetEnumerator();")}}
 
         """;
 
@@ -678,6 +751,15 @@ internal class InheritedTypeTemplate : TemplateBase
                 public override bool Equals(object? obj) => obj is {ObjectName} other && {Value}.Equals(other.{Value});
 
                 public override int GetHashCode() => {Value}.GetHashCode();
+
+        """ : StructEquality ?
+        $"""
+
+                public bool Equals({ObjectName} other) => m_value.Equals(other.m_value);
+
+                public override bool Equals(object? obj) => obj is {ObjectName} other && Equals(other);
+
+                public override int GetHashCode() => m_value.GetHashCode();
 
         """ : "";
 
@@ -818,7 +900,8 @@ internal class InheritedTypeTemplate : TemplateBase
 
             foreach (string csName in FieldBoxNames)
             {
-                string goName = csName.StartsWith(ShadowVarMarker, StringComparison.Ordinal) ? csName.Substring(ShadowVarMarker.Length) : csName;
+                string goName = GoNameMembers.TryGetValue(csName, out string? stamped) ? stamped :
+                    csName.StartsWith(ShadowVarMarker, StringComparison.Ordinal) ? csName.Substring(ShadowVarMarker.Length) : csName;
 
                 if (keys.Add(goName))
                     arms.Append($"\r\n            {Microsoft.CodeAnalysis.CSharp.SymbolDisplay.FormatLiteral(goName, true)} => ((global::go.{PointerPrefix}<{ObjectName}>)parentBox).of({AddressPrefix}{csName}),");
@@ -847,7 +930,7 @@ internal class InheritedTypeTemplate : TemplateBase
     // EXPLICITLY, through this type's own == (EqualityExpression; IEEE for a float underlying, where its Equals is
     // NaN-equal), so the comparison runs in compiled code and no member is added.
     private string GoEquatablePart =>
-        $"\r\n\r\n    partial {ObjectKind} {ObjectName} : global::go.IGoEquatable\r\n    {{\r\n        bool global::go.IGoEquatable.GoEquals(object? other) => other is {ObjectName} value && this == value;\r\n    }}";
+        $"\r\n\r\n    partial {ObjectKind} {ObjectName} : global::go.IGoEquatable{(StructEquality ? $", global::System.IEquatable<{ObjectName}>" : "")}\r\n    {{\r\n        bool global::go.IGoEquatable.GoEquals(object? other) => other is {ObjectName} value && this == value;\r\n    }}";
 
     // A named pointer's deref alias, an extension method of the package class (PointerTypeTemplate.DerefAlias).
     private string PointerDerefAlias => TypeClass == "Pointer" ? PointerTypeTemplate.DerefAlias(MemberScope, ObjectName, TargetTypeName) : "";
@@ -872,7 +955,7 @@ internal class InheritedTypeTemplate : TemplateBase
         
                 public static bool operator !=({{ObjectName}} left, {{ObjectName}} right) => !(left == right);
         
-        {{UnderlyingConversionOperators}}
+        {{UnderlyingConversionOperators}}{{NamedBaseConversionOperators}}
                     {{UintptrBridgeOperators}}{{UntypedIntBridgeOperator}}{{UntypedFloatBridgeOperator}}{{BasicNumericConversionOperators}}{{ComplexBridgeOperators}}{{StringSurfaceMembers}}
                 // Handle comparisons between 'nil' and {{ObjectKind}} '{{ObjectName}}'
                 public static bool operator ==({{ObjectName}} value, NilType nil) => {{NilComparisonExpression}};

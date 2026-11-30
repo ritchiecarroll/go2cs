@@ -11,7 +11,7 @@ using sync = sync_package;
 partial class hpack_package {
 
 [GoLazy] partial class lazyᴛbufPool { internal static readonly ж<sync.Pool> ᏑbufPool = new StaticBox<sync.Pool>(new sync.Pool(
-    New: () => @new<bytes.Buffer>()
+    New: [GoFunc("init.func1")] () => @new<bytes.Buffer>()
 )); }
 internal static ref sync.Pool bufPool => ref ((StaticBox<sync.Pool>)ᏑbufPool).ValueSlot;
 
@@ -147,7 +147,7 @@ internal static ж<node> getRootHuffmanNode() {
 }
 
 internal static void buildRootHuffmanNode() {
-    if (builtin.len(huffmanCodes) != 256) {
+    if (len(huffmanCodes) != 256) {
         throw panic("unexpected size");
     }
     lazyRootHuffmanNode = newInternalNode();
@@ -162,7 +162,8 @@ internal static void buildRootHuffmanNode() {
             codeLen -= 8;
             var i = (uint8)(code.Rsh((uint64)(codeLen)));
             if (cur.children.Value[i] == nil) {
-                cur.children.Value[i] = newInternalNode();
+                var evalᴛ1 = newInternalNode();
+                cur.children.Value[i] = evalᴛ1;
             }
             cur = cur.children.Value[i];
         }
@@ -185,7 +186,7 @@ public static slice<byte> AppendHuffmanString(slice<byte> dst, @string s) {
     // So if a uint64 buffer has less than 32 valid bits can always accommodate another huffmanCode.
     uint64 x = default; // buffer
     nuint n = default;  // number valid of bits present in x
-    for (nint i = 0; i < builtin.len(s); i++) {
+    for (nint i = 0; i < len(s); i++) {
         var c = s[i];
         n += (nuint)huffmanCodeLen[c];
         x <<= (int)(huffmanCodeLen[c] % 64);
@@ -230,7 +231,7 @@ public static slice<byte> AppendHuffmanString(slice<byte> dst, @string s) {
 // s in Huffman codes. The result is round up to byte boundary.
 public static uint64 HuffmanEncodeLength(@string s) {
     var n = (uint64)0;
-    for (nint i = 0; i < builtin.len(s); i++) {
+    for (nint i = 0; i < len(s); i++) {
         n += (uint64)huffmanCodeLen[s[i]];
     }
     return (n + 7) / 8;
