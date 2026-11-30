@@ -98,6 +98,9 @@ const ts string = "o" + "n"
 
 func typedConst[T ~string](t T) (bool, bool) { return t == T(tc), t == T(ts) }
 
+// 16. the Known issues workaround for a constraint with a method beside ~string: pass the method as a value.
+func show[T ~string](t T, str func(T) string) string { return str(t) + "/" + string(t) }
+
 func main() {
 	m := Mode("on")
 	fmt.Println(eqConst(m), eqConst[Mode]("off"), eqConst("on"))
@@ -120,4 +123,5 @@ func main() {
 	fmt.Println(typedConst(m))
 	fmt.Println(typedConst("off"))
 	fmt.Println(eqConst(tc), length(tc), toStr(tc))
+	fmt.Println(show(m, Mode.String))
 }

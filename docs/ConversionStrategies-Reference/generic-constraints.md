@@ -1176,9 +1176,11 @@ The same conversion covers Go's `T(s)` and `var s T = "a"`, which declares `T` r
 
 The conversion is a separate method rather than a `ConvertToType<T>(@string)` overload: `@string` converts implicitly from a rune, so an `@string` overload would make the numeric `ConvertToType<T>(int literal)` calls ambiguous.
 
-Until 2026-11-30 a lone `~string` constraint emitted `ISlice<byte>`, which `@string` does not implement, so any instantiation failed with CS0315, the built-in `string` included (BOARD, 2026-11-28 P2 row). A constraint with METHODS beside its `~string` term (`interface{ ~string; String() string }`) is not covered: it lifts to a generic constraint interface whose generated implementation does not compile, a separate open item.
+A constraint with METHODS beside its `~string` term (`interface{ ~string; String() string }`) is not covered: it lifts to a generic constraint interface whose generated implementation does not compile ([Known issues](../KnownIssues.md#a-constraint-with-a-method-and-a-type-term-does-not-compile)).
+<!-- history: before 2026-11-30 a lone ~string constraint emitted ISlice<byte>, which @string does not implement, so any
+     instantiation failed CS0315, the built-in string included (BOARD 2026-11-28 P2 row, COORD ruling 2026-11-30 20:32Z). -->
 
-Guarded by `ApproxStringDefinedType` (every shape above plus `len`, indexing, sub-slicing, concatenation, rune ranging over non-ASCII text, `cmp.Ordered` and a named `Str` constraint, instantiated at `Mode` and at `string`, output-compared against `go run`), by GenTests `StringWrapperConversionTests` for the generated member, and by `typeParamUntypedConst_test.go` in the converter.
+Guarded by `ApproxStringDefinedType` (every shape above plus `len`, indexing, sub-slicing, concatenation, rune ranging over non-ASCII text, `cmp.Ordered` and a named `Str` constraint, a switch with a constant and a literal case, `T` as a map key and a typed constant, instantiated at `Mode` and at `string`, output-compared against `go run`), by GenTests `StringWrapperConversionTests` for the generated member, and by `typeParamUntypedConst_test.go` in the converter.
 
 ## Explicit type arguments come from the callee's instantiation
 A generic function's explicit type arguments are read from the CALLEE's resolved instantiation (`info.Instances`), not from the RESULT type's arguments -- the two lists differ whenever the callee has more type parameters than the result names. reflect's `rangeNum[T, N](num N, t Type) iter.Seq[Value]` called `rangeNum[int8](v.Int(), v.Type())`: the result `Seq[Value]` carries ONE argument where the method needs TWO (CS0305). The result's own arguments still gate *whether* to emit, so a generic callee returning a plain named type keeps C# inference:

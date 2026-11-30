@@ -130,6 +130,10 @@ internal static (bool, bool) typedConst<T>(T t)
     where T : /* ~string */ IByteSeq<T, byte>, IAdditionOperators<T, T, T>, IEqualityOperators<T, T, bool>, IComparisonOperators<T, T, bool>, new()
 { return (AreEqual(t, builtin.StringToType<T>(tc)), AreEqual(t, builtin.StringToType<T>(ts))); }
 
+internal static @string show<T>(T t, Func<T, @string> str)
+    where T : /* ~string */ IByteSeq<T, byte>, IAdditionOperators<T, T, T>, IEqualityOperators<T, T, bool>, IComparisonOperators<T, T, bool>, new()
+{ return str(t) + "/"u8 + t.ToGoString(); }
+
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 private static readonly @string offˢ = "off"u8;
 private static readonly @string abcˢ = "abc"u8;
@@ -164,6 +168,7 @@ internal static void main() {
     var (ᴛ11, ᴛ12) = typedConst(offˢ);
     fmt.Println(ᴛ11, ᴛ12);
     fmt.Println(eqConst(tc), length(tc), toStr(tc));
+    fmt.Println(show<Mode>(m, ((Func<Mode, @string>)(main_package.String))));
 }
 
 } // end main_package
