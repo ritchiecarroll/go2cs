@@ -44285,15 +44285,18 @@ P3's third ruling, the `retᴛN` declarations with no blank line under them, is 
   constant, `T(s)`, `var s T = "a"`, a switch label, a map key) goes through golib's `builtin.StringToType<T>`,
   which reaches a defined string type through the `IGoStringWrapper<T>` member go2cs-gen generates. Guard:
   `ApproxStringDefinedType`, output-compared against `go run`.
-- **The 2026-11-28 P2 row "a switch over a type-parameter value" closes for its TAGGED half only.** A label whose Go
-  type is a type parameter no longer emits as a C# constant: both routes that wrote one (the constant switch, taken
-  when every label is a literal, and the constant pattern inside the `when` chain) now give such a label the
-  `case var ᴛ when AreEqual(…)` form. The guard prints `switch v { case 5: case 7: }` over `~int | ~float64` beside
-  the string switches. A first cut screened the pattern route only, and a literal-only switch still emitted
-  `case builtin.ConvertToType<T>(5):`; a probe caught it before the post. The TAGLESS half,
-  `switch { case v > 1.5: }` emitting `when v is > builtin.ConvertToType<T>(1.5D)`, is untouched and stays open.
-  Census of the new screen (go/types, labels typed as a type parameter): std 0 on windows, linux and darwin amd64;
-  the behavioral and performance trees 2, both the guard's own.
+- **The 2026-11-28 P2 row "a switch over a type-parameter value" closes, tagged and tagless.** A label whose Go type
+  is a type parameter no longer emits as a C# constant: both routes that wrote one (the constant switch, taken when
+  every label is a literal, and the constant pattern inside the `when` chain) give it `case var ᴛ when AreEqual(…)`.
+  In a tagless switch, a comparison whose constant operand is typed as a type parameter stays out of the relational
+  pattern and takes the `when` guard (`case {} when v > builtin.ConvertToType<T>(6)`). The guard prints both, over
+  `~string` and over `~int | ~float64`, plus the constant on the left and a mixed label list (P3's NIT 1, 224602Z).
+  A first cut screened the pattern route only, and a literal-only switch still emitted
+  `case builtin.ConvertToType<T>(5):`; a probe caught it before the post. Census (go/types): std 0 on windows, linux
+  and darwin amd64; the behavioral and performance trees, the guard's own only.
+- **Also in the seat (P3 220025Z, ruled 221457Z/221638Z):** a string set reached through a second named interface or
+  beside `comparable` (was SILENT: `AreEqual(t, "on")` false where Go is true); conversions out of `T` (`[]byte(t)`,
+  `[]rune(t)`, `Mode(t)`, `copy(b, t)`); three-argument `min`/`max` over a type parameter, nested as two-argument calls.
 
 ## OPEN 2026-11-30 (C1, CS0315 investigation, class C): a constraint with a method and a non-pointer type term does not compile
 

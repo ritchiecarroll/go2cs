@@ -174,6 +174,17 @@ func nlo3[T ~int | ~float64](a, b T) T { return min(a, b, 3) }
 
 func nhi3[T ~int | ~float64](a, b T) T { return max(a, 3, b) }
 
+// 22. a tagless switch with the constant on the left, and a label list mixing a T comparison with another.
+func order[T ~string](t T, n int) string {
+	switch {
+	case "c" == t:
+		return "c"
+	case t == "d", n == 1:
+		return "d-or-one"
+	}
+	return "none"
+}
+
 // 16. the Known issues workaround for a constraint with a method beside ~string: pass the method as a value.
 func show[T ~string](t T, str func(T) string) string { return str(t) + "/" + string(t) }
 
@@ -209,4 +220,5 @@ func main() {
 	fmt.Println(outCopy("z"))
 	fmt.Println(lo3(Mode("x"), Mode("z")), lo3("a", "q"), hi3(Mode("a"), Mode("b")), hi3("x", "c"))
 	fmt.Println(nlo3(5, 9), nlo3(1.5, 7.0), nhi3(1, 2), nhi3(2.5, 9.0))
+	fmt.Println(order(Mode("c"), 0), order("d", 0), order("x", 1), order(Mode("x"), 0))
 }

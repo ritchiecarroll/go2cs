@@ -240,6 +240,20 @@ internal static T nhi3<T>(T a, T b)
     where T : /* ~int | ~float64 */ IAdditionOperators<T, T, T>, ISubtractionOperators<T, T, T>, IMultiplyOperators<T, T, T>, IDivisionOperators<T, T, T>, IIncrementOperators<T>, IDecrementOperators<T>, IUnaryNegationOperators<T, T>, IEqualityOperators<T, T, bool>, IComparisonOperators<T, T, bool>, new()
 { return max(max(a, builtin.ConvertToType<T>(3)), b); }
 
+internal static @string order<T>(T t, nint n)
+    where T : /* ~string */ IByteSeq<T, byte>, IAdditionOperators<T, T, T>, IEqualityOperators<T, T, bool>, IComparisonOperators<T, T, bool>, new()
+{
+    switch (ᐧ) {
+    case {} when AreEqual(builtin.StringToType<T>("c"), t): {
+        return "c";
+    }
+    case {} when (AreEqual(t, builtin.StringToType<T>("d"))) || (n == 1): {
+        return "d-or-one";
+    }}
+
+    return "none";
+}
+
 internal static @string show<T>(T t, Func<T, @string> str)
     where T : /* ~string */ IByteSeq<T, byte>, IAdditionOperators<T, T, T>, IEqualityOperators<T, T, bool>, IComparisonOperators<T, T, bool>, new()
 { return str(t) + "/"u8 + t.ToGoString(); }
@@ -290,6 +304,7 @@ internal static void main() {
     fmt.Println(ᴛ15, ᴛ16);
     fmt.Println(lo3((Mode)(@string)"x", (Mode)(@string)"z"), lo3((@string)"a", (@string)"q"), hi3((Mode)(@string)"a", (Mode)(@string)"b"), hi3((@string)"x", (@string)"c"));
     fmt.Println(nlo3<nint>(5, 9), nlo3(1.5D, 7.0D), nhi3<nint>(1, 2), nhi3(2.5D, 9.0D));
+    fmt.Println(order((Mode)(@string)"c", 0), order((@string)"d", 0), order((@string)"x", 1), order((Mode)(@string)"x", 0));
 }
 
 } // end main_package
