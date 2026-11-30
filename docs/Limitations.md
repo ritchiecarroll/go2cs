@@ -446,7 +446,11 @@ layout (a struct holding an array, for instance) is refused by name. Two cases a
      layout" refusal for all four rows on five targets (commit e6210fa543), and section 18.1 read s6next as a nil
      dereference panic on 2026-11-15; which of the two 1.26.11.1 prints is not measured, so the text says "a panic".
      1.26.11.1 has neither seat. Go memory
-     handed to C without a copy (seat 1b, the pinned class) has not landed, so the refusals below stand. -->
+     handed to C without a copy (seat 1b, the pinned class) has not landed, so the refusals below stand.
+     2026-11-30 (P6, visitor docs fixes, COORD 033050Z ruling 3 on H's audit item (d), COORD inbox
+     20261129T202436Z-H.md): seat 1b landed in train 11 (cb868cba55, GoCgoArgs.PinVoidPointer and the Pinned scalar
+     door), so a void * into Go memory holding no Go pointers crosses in place; the void * bullet below names only
+     what is still refused. -->
 
 **One target.** A `-cgo` conversion is for one operating system and architecture: the machine's own, or another one
 named with `-platforms` when `CC` names that target's C compiler (for example `zig cc -target <triple>`). The converted
@@ -533,14 +537,18 @@ check runs at the package's first C call rather than when it loads.
        clang 22. [plan](PLAN-cgo-interop.md) (internal record, unlinked 2026-10-26, OQ-1);
        docs/phase4/DESIGN-cgo-phase2-pinvoke.md §11.20 -->
 
-**Where it differs from Go.** For a pointer to one Go struct or scalar, go2cs hands C a copy of the value it points
-at, and copies it back after the call. So cgo's pointer check differs from Go's in
-five cases, all where a program breaks or bends cgo's pointer rules. In two, Go panics and go2cs proceeds:
+**Where it differs from Go.** For a pointer to one whole Go struct or scalar, in a variable or a struct field, go2cs
+hands C a copy of the value it points at, and copies it back after the call. A pointer to a scalar element of a Go
+array or slice, a typed view over Go storage, and memory pinned with `runtime.Pinner` cross in place instead, held
+still for the call (an element of a Go array of C structs is copied with its whole array, as below). So cgo's pointer
+check differs from Go's in five cases, all where a program breaks or bends cgo's pointer rules. In two, Go panics and
+go2cs proceeds:
 - a pointer held in a variable, when the object it points into also holds a Go pointer;
 - a pointer held in a variable, when the object it points into lives in package-level memory.
 
 Go checks a pointer held in a variable against the whole object it points into. go2cs proceeds in both cases, since C
-only sees the copy. This variable check is the one most cgo calls in the Go toolchain's own cgo packages take.
+only sees the copy (or, for a scalar element of a Go array, the array's own memory, which holds no Go pointer). This
+variable check is the one most cgo calls in the Go toolchain's own cgo packages take.
 
 In three, Go proceeds and go2cs refuses the call when it is made:
 - a struct member that points at memory pinned with `runtime.Pinner`;
@@ -553,7 +561,12 @@ In three, Go proceeds and go2cs refuses the call when it is made:
      nuget-1.26.11.1; golib's GoCgoArgs.PointerMember still refuses every managed pointer member with cmd/cgo's
      "argument of cgo function has Go pointer to unpinned Go pointer" (covering Pinned and ByValue), and no switch
      reads cgocheck. Go memory handed to C without a copy (cgo 3.2 seat 1b) has not landed in trains 1 to 7, so
-     none of the five changed, and the count is the same in 1.26.11.1. -->
+     none of the five changed, and the count is the same in 1.26.11.1.
+     2026-11-30 (P6, COORD 033050Z ruling 3): seat 1b landed in train 11. Re-read in golib/runtime/GoCgoArgs.cs:
+     StructPointer still mirrors a StandardBox or FieldRefBox; ScalarPointer pins an ElemRefBox or a typed view
+     (RequireCrossable refuses storage whose element type holds references, as Go does) and a Pinner-held pointer
+     (TryPinnerHeld); PointerMember still refuses every managed pointer member and reads no pin, and nothing reads
+     GODEBUG cgocheck. So the five still stand; only the opening sentence narrowed, to the whole-value doors. -->
 
 <!-- docs/phase4/DESIGN-cgo-phase2-pinvoke.md §11.16 and §11.20 (COORD's M1 ruling, 2026-11-11); the census is
      TestCgoCheckClosureFormsAcrossGorootsCgoPackages, hosted run 42973745743: address 31, variable 50, index 22,
@@ -593,7 +606,9 @@ may move while C uses it:
      release-notes audit): the one-expression form is emitted as unsafe.Add on master (src/go2cs/pointerArithmetic.go;
      TestPointerArithmeticFormEmitsUnsafeAdd, whose controls "held" and "reversed" stay numbers), and unsafe.Add's
      result keeps its box, so the door refuses it (the goadd arms, hosted cgo-e2e on linux-x64, win-x64, osx-arm64
-     and osx-x64). The interior arm is GolibTests' ANumberBuiltByArithmeticOverAGoPointerCrossesAsDisclosed. -->
+     and osx-x64). The interior arm is GolibTests' ANumberBuiltByArithmeticOverAGoPointerCrossesAsDisclosed.
+     2026-11-30 (P6, COORD 033050Z ruling 3): since seat 1b (train 11) unsafe.Add's result crosses as pinned Go memory
+     (H's audit item (d), the goadd arms); the text above says so. -->
 <!-- 2026-11-15 (H): narrowed by the pin-extent seat to the three cases docs/phase4/DESIGN-cgo-pin-extents.md
      section 4 leaves open: rows 7 (a released pin), 8 (a number minted with no pin) and 11 (an early pin; its routes
      are in section 11.2). The two arms named above were rewritten by that seat to assert the refusal:

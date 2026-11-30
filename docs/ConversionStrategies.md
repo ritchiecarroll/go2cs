@@ -2885,7 +2885,8 @@ channels, functions and interfaces. Converted C# writes most zero values, and mo
 
 `default` is C#'s default value for the target type. The [golib runtime library](#the-golib-runtime-library)
 types give that default value Go's nil behavior, so reading a nil map, or taking `len` of a nil slice, works as it
-does in Go. A comparison with `nil` keeps Go's spelling, `x == nil`, through golib's `nil`.
+does in Go. A comparison with `nil` keeps Go's spelling, `x == nil`, through golib's `nil` (an `unsafe.Pointer`
+compares with `default`).
 
 A few Go forms need something other than `default`. Each one has its own rule in this section. In the table,
 `ж<T>` is golib's heap box for a Go pointer `*T`, and the `Ꮡ` prefix marks the box of a pointer parameter whose
