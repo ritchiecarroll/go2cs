@@ -447,6 +447,25 @@ and match Go's test results. C# written by hand against converted code may need 
     its own name.
     <!-- 2026-11-23 (P1): train 1, merge c57acd45e0 (claude/p4-alias-keyword c97ceeaf61, 1ac5ba4b23; CS9306; board qq).
          The text: ConversionStrategies-Reference/shadowing.md. -->
+  - **[QUEUED claude/p2-embed-iface-assert (tip in its READY post)]** A struct whose unexported methods come from an
+    embedded interface asserts to another interface that asks for them, as in Go: `nv{worker}` to `namer{ name() }`,
+    to an interface literal, through a type switch, and as `*nv` to either. The assertion read false.
+    <!-- 2026-11-29 (P2): COORD 045859Z, from P6's finding (inbox/COORD/20261129T044407Z-P6.md). golib
+         UnexportedMethodPackageMatches read a twin's package from the twins class, which has none; behavioral
+         EmbeddedIfaceSecondAssert. The text: ConversionStrategies-Reference/interfaces.md, "A twin's Go package is
+         the package of the interface it forwards to". -->
+  - **[QUEUED claude/p2-embed-iface-depth2 (tip in its READY post)]** A method a struct gets from an interface
+    embedded in one of its embedded structs is in the struct's method set, as in Go: `outer{wrap}`, where `wrap`
+    embeds `ifacelib.Hidden`, asserts to ifacelib's `tagger` and to `interface{ Other() string }`, and a direct
+    `outer{...}.Other()` compiles. The assertions read false and the call did not build. When the struct itself or
+    a shallower embed supplies some of that interface's methods, the others are still promoted (context's
+    `afterFuncCtx` gets `Deadline` from its `Context`).
+    <!-- 2026-11-29 (P2): COORD 094601Z, from P3's review of the embed-iface seat (BOARD row 2026-11-29, P2). The
+         converter records the Promoted GoImplement pair for an interface below a struct embed, or a forwarder
+         per method when only some are promoted through it (GoPromotedFromAttribute for a foreign unexported
+         one); behavioral EmbeddedIfaceSecondAssert depth-two arms. The text:
+         ConversionStrategies-Reference/interfaces.md, "An interface embedded below a struct embed promotes its
+         methods, as a Promoted pair or one forwarder each". -->
 
 **Converting and testing modules.**
 

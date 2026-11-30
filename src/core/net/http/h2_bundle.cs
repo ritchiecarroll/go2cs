@@ -9540,6 +9540,7 @@ internal static partial (ж<Response>, error) roundTrip⁔(/*this*/ ж<http2Clie
             cs.abortStream(http2errRequestCanceled);
             return (default, cancelRequest(cs, http2errRequestCanceled));
         }}
+        return default;
     }
 }
 

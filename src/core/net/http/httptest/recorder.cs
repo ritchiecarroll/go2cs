@@ -212,12 +212,15 @@ private static readonly @string trailerˢᵇ = "Trailer"u8;
 // guaranteed to not return any error other than [io.EOF].
 //
 // Result must only be called after the handler has finished running.
-internal static ж<http.Response> Result⁔(/*this*/ ref ResponseRecorder rw) {
+internal static ж<http.Response> Result⁔(/*this*/ ж<ResponseRecorder> Ꮡrw) {
+    ref var rw = ref Ꮡrw.DerefOrNull();
+
     if (rw.result != nil) {
         return rw.result;
     }
     if (rw.snapHeader == nil) {
-        rw.snapHeader = rw.HeaderMap.Clone();
+        var evalᴛ1 = rw.HeaderMap.Clone();
+        rw.snapHeader = evalᴛ1;
     }
     var res = Ꮡ(new http.Response(
         Proto: "HTTP/1.1",
@@ -230,34 +233,46 @@ internal static ж<http.Response> Result⁔(/*this*/ ref ResponseRecorder rw) {
     if (res.StatusCode == 0) {
         res.StatusCode = 200;
     }
-    var evalᴛ1 = http.StatusText(res.StatusCode);
-    res.Status = fmt.Sprintf("%03d %s"u8, res.StatusCode, evalᴛ1);
+    var evalᴛ2 = http.StatusText(res.StatusCode);
+    var evalᴛ3 = fmt.Sprintf("%03d %s"u8, res.StatusCode, evalᴛ2);
+    res.Status = evalᴛ3;
     if (rw.Body != nil) {
-        res.Body = io.NopCloser(new bytes_ReaderжReader(bytes.NewReader(rw.Body.Bytes())));
+        var evalᴛ4 = rw.Body.Bytes();
+        var evalᴛ5 = bytes.NewReader(evalᴛ4);
+        var evalᴛ6 = io.NopCloser(new bytes_ReaderжReader(evalᴛ5));
+        res.Body = evalᴛ6;
     } else {
         res.Body = http.NoBody;
     }
-    res.ContentLength = parseContentLength(res.Header.Get(contentLengthˢ));
+    var evalᴛ7 = res.Header.Get(contentLengthˢ);
+    var evalᴛ8 = parseContentLength(evalᴛ7);
+    res.ContentLength = evalᴛ8;
 
     {
         var (trailers, ok) = rw.snapHeader[trailerˢ, ꟷ]; if (ok) {
             res.Trailer = new http.Header(len(trailers));
             foreach (var (_, k) in range(trailers)) {
-                foreach (var iᴛ1 in range<@string>(strings.SplitSeq(k, ",").Invoke)) {
-                    var kΔ1 = iᴛ1;
+                // for k := range strings.SplitSeq(k, ",")
+                var seqᴛ1 = strings.SplitSeq(k, ",");
+                var rangeᴛ1 = new golib.RangeFuncState();
+                var resʗ1 = res;
+                seqᴛ1([GoFunc("(*ResponseRecorder).Result-range1")] (@string kΔ1) => {
+                    rangeᴛ1.Enter();
                     kΔ1 = http.CanonicalHeaderKey(textproto.TrimString(kΔ1));
                     if (!httpguts.ValidTrailerHeader(kΔ1)) {
                         // Ignore since forbidden by RFC 7230, section 4.1.2.
-                        continue;
+                        return rangeᴛ1.Continue();
                     }
-                    var (vv, okΔ1) = rw.HeaderMap[kΔ1, ꟷ];
+                    var (vv, okΔ1) = Ꮡrw.Value.HeaderMap[kΔ1, ꟷ];
                     if (!okΔ1) {
-                        continue;
+                        return rangeᴛ1.Continue();
                     }
                     var vv2 = new slice<@string>(len(vv));
                     copy(vv2, vv);
-                    res.Trailer[kΔ1] = vv2;
-                }
+                    resʗ1.Trailer[kΔ1] = vv2;
+                    return rangeᴛ1.Continue();
+                });
+                rangeᴛ1.Exit();
             }
         }
     }
@@ -269,8 +284,8 @@ internal static ж<http.Response> Result⁔(/*this*/ ref ResponseRecorder rw) {
             res.Trailer = new http.Header(0);
         }
         foreach (var (_, v) in range(vv)) {
-            var evalᴛ2 = strings.TrimPrefix(k, http.TrailerPrefix);
-            res.Trailer.Add(evalᴛ2, v);
+            var evalᴛ9 = strings.TrimPrefix(k, http.TrailerPrefix);
+            res.Trailer.Add(evalᴛ9, v);
         }
     }
     return res;

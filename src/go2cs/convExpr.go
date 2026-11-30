@@ -105,6 +105,9 @@ type CallExprContext struct {
 	// boundary. Set only by the append builtin's spread classification; strings keep the span
 	// route (their spread is a byte projection, not a slice).
 	spreadArgAsSlice bool
+	// spreadNilSlice is the operand a spread of untyped nil renders as, `f(nil...)` (spreadNilSlice in
+	// convExprList.go); empty for any other call.
+	spreadNilSlice string
 	// appendTypeArgs carries explicit type arguments for the append builtin's emission
 	// (`append<S, E>(…)`) — required when the slice-shaped spread's DESTINATION is a constrained
 	// type parameter: the S-generic ISlice overload's T is not inferable from the operand, because

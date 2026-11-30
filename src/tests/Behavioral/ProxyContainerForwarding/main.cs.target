@@ -113,11 +113,18 @@ public static slice<@string> Walk<N>(N n)
 public static slice<@string> Names<N>(N n)
     where N : Stepper<N>
 {
-    slice<@string> @out = default;
+    ref var @out = ref heap<slice<@string>>(out var Ꮡout);
 
-    foreach (var p in range<N>(n.Path().Invoke)) {
-        @out = append(@out, p.Label());
-    }
+    // for p := range n.Path()
+    var seqᴛ1 = n.Path();
+    var rangeᴛ1 = new golib.RangeFuncState();
+    seqᴛ1([GoFunc("Names[...]-range1")] (N p) => {
+        rangeᴛ1.Enter();
+        var evalᴛ1 = p.Label();
+        Ꮡout.ValueSlot = append(Ꮡout.ValueSlot, evalᴛ1);
+        return rangeᴛ1.Continue();
+    });
+    rangeᴛ1.Exit();
 
     return @out;
 }

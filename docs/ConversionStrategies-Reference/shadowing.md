@@ -1065,7 +1065,9 @@ must-convert `Δ` names), `TestMarkerGlyphInATestFileRefusesTheTestVariant` (a m
 variants refused, the production package not, and the pre-check naming each name once),
 `TestMarkerGlyphsAreTheUnionOfEverySideThatWritesThem` (a non-ASCII letter in a converter literal or embedded template, a
 go2cs-gen source or a golib identifier that is not listed fails, and a listed letter none of them writes fails),
-`TestDeltaMintedMemberNamesAreEveryFixedDeltaLiteral` (a fixed `Δ` name the converter writes must be listed), and the
+`TestDeltaMintedMemberNamesAreEveryFixedDeltaLiteral` (a fixed `Δ` name the converter writes must be listed),
+`TestRangeFuncTemporariesAreNotRefusedAsMarkers` (the temporaries the range-over-func lowering defines carry `ᴛ` and
+are not refused, while the package's own `seqᴛ1` beside a lowered loop is, counted once), and the
 behavioral `DeltaNameEdgeCases`, whose output is compared with Go's: every `Δ` shape the rule lets through runs, each
 beside the generated name one spelling away (`xΔ1`, `Δw`, `Δunicode`, `TΔTexter`, `Δslice`, `Δarray`). A
 `Δ`-led field, method or type converts: go2cs stamps it `[GoName]`, and golib and go2cs-gen read the stamp before

@@ -61,6 +61,21 @@ carrier counts), since the default-on question is (c), not .5.
 A miss on any of T1-T5: row 7 does not ship in .5. The owner rules on what does: "stdlib plain, holds a carrier"
 stays the shipping text (P4 holds both texts until then).
 
+**Amendment (dated block, 2026-11-29, G; the table above is left as stated before row 10).**
+- **T4 is scored by the median, against plain on the same tree.** Owner, 2026-11-26: "Median is fine. Not
+  necessarily beholden to a previously selected target." The bar is the median of 5+ runs per arm on one tree, at
+  least 25% fewer peak OS threads than the plain standard library on that SAME tree, with the spread reported. The
+  absolute "38-40" above, and R7-3's "30 or fewer", are dropped. The reason is row 16a: "38-40" was row 6's arm S, a
+  TWINNED closure on another tree, not a plain reading. On one tree, plain read 54-55.
+- **The verdict is row 16e**, in [DATA-mn-row16-verdict.md](DATA-mn-row16-verdict.md):
+  - T1 MISSED, accepted by the owner (2026-11-28).
+  - T2 MET.
+  - T3 JIT MET. T3 AOT is MISSED on size and on two time rows, accepted by the owner and disclosed (2026-11-29).
+  - T4 MET.
+  - T5 JIT MET; T5 AOT is MISSED on the same two rows as T3.
+  - The owner ruled that .5 ships with the standard library packed twinned (2026-11-27). T3's reasoning above, that
+    "ILC drops unreachable twins", did not hold for this pack: the verdict's size section says why.
+
 ## 5. Order
 
 1 and 2 (the corpus edit and sync), then 3 and 4, then 5, then 6's gates; row 10 reads section 4 last. Row 6 (the

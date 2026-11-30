@@ -644,6 +644,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckEmbeddedArrayCopy() => CheckTarget("EmbeddedArrayCopy");
 
     [TestMethod]
+    public void CheckEmbeddedIfaceSecondAssert() => CheckTarget("EmbeddedIfaceSecondAssert");
+
+    [TestMethod]
     public void CheckEmbeddedInterfaceMergedMethod() => CheckTarget("EmbeddedInterfaceMergedMethod");
 
     [TestMethod]
@@ -923,6 +926,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckGenericHolderForeignConstraint() => CheckTarget("GenericHolderForeignConstraint");
 
     [TestMethod]
+    public void CheckGenericIfaceEmbedForwarder() => CheckTarget("GenericIfaceEmbedForwarder");
+
+    [TestMethod]
     public void CheckGenericInstClosedIface() => CheckTarget("GenericInstClosedIface");
 
     [TestMethod]
@@ -951,6 +957,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckGenericPointerInterfaceImpl() => CheckTarget("GenericPointerInterfaceImpl");
+
+    [TestMethod]
+    public void CheckGenericPtrIfaceAdapter() => CheckTarget("GenericPtrIfaceAdapter");
 
     [TestMethod]
     public void CheckGenericReceiverFieldAddress() => CheckTarget("GenericReceiverFieldAddress");
@@ -1266,6 +1275,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckLabeledEmptyStmt() => CheckTarget("LabeledEmptyStmt");
+
+    [TestMethod]
+    public void CheckLabeledSelectBreak() => CheckTarget("LabeledSelectBreak");
 
     [TestMethod]
     public void CheckLambdaFunctions() => CheckTarget("LambdaFunctions");
@@ -2318,6 +2330,21 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckRangeExprFuncLitCapture() => CheckTarget("RangeExprFuncLitCapture");
 
     [TestMethod]
+    public void CheckRangeFuncFrameNames() => CheckTarget("RangeFuncFrameNames");
+
+    [TestMethod]
+    public void CheckRangeFuncLoweredCaptures() => CheckTarget("RangeFuncLoweredCaptures");
+
+    [TestMethod]
+    public void CheckRangeFuncLoweredJumps() => CheckTarget("RangeFuncLoweredJumps");
+
+    [TestMethod]
+    public void CheckRangeFuncLoweredShapes() => CheckTarget("RangeFuncLoweredShapes");
+
+    [TestMethod]
+    public void CheckRangeFuncOracle() => CheckTarget("RangeFuncOracle");
+
+    [TestMethod]
     public void CheckRangeIntIndexAppend() => CheckTarget("RangeIntIndexAppend");
 
     [TestMethod]
@@ -3095,6 +3122,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckUntypedConstFloatContext() => CheckTarget("UntypedConstFloatContext");
 
     [TestMethod]
+    public void CheckUntypedConstNamedFloat() => CheckTarget("UntypedConstNamedFloat");
+
+    [TestMethod]
     public void CheckUntypedConstTypeArg() => CheckTarget("UntypedConstTypeArg");
 
     [TestMethod]
@@ -3177,6 +3207,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckVariadicNamedEmptyIface() => CheckTarget("VariadicNamedEmptyIface");
+
+    [TestMethod]
+    public void CheckVariadicNilSpread() => CheckTarget("VariadicNilSpread");
 
     [TestMethod]
     public void CheckVariadicPackPassThrough() => CheckTarget("VariadicPackPassThrough");

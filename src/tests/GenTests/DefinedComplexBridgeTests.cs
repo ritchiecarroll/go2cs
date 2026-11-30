@@ -120,12 +120,8 @@ public class DefinedComplexBridgeTests
 
             Assert.IsFalse(operators.Contains((wrapper, "UntypedComplex")), $"{wrapper} must not convert implicitly from UntypedComplex");
 
-            // a float wrapper keeps exactly the underlying pair: no bridge from an Untyped* wrapper
-            if (wrapper != "I32")
-            {
-                Assert.IsFalse(operators.Contains((wrapper, "UntypedInt")), $"{wrapper} must not convert implicitly from UntypedInt");
-                Assert.IsFalse(operators.Contains((wrapper, "UntypedFloat")), $"{wrapper} must not convert implicitly from UntypedFloat");
-            }
+            // A float wrapper's UntypedInt and UntypedFloat bridges are its own (the integer wrappers'
+            // bridge, widened to floats on 2026-11-29); DefinedFloatUntypedBridgeTests pins them.
         }
 
         // the controls saw real operators, so the absences above are not a failed match

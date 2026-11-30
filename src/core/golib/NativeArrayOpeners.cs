@@ -54,7 +54,7 @@ namespace go;
     /// <summary>A <c>*[length]*E</c> over the foreign words at <paramref name="address"/>.</summary>
     internal static object OpenPointerArray(Type element, nuint address, nint length) =>
         s_pointerArrays.TryGetValue(element, out Func<nuint, nint, object>? open) ||
-        GoDeferredRegistrations.NativeArrayOpeners.Run() && s_pointerArrays.TryGetValue(element, out open)
+        GoDeferredRegistrations.NativeArrayOpeners.RunFor(element) && s_pointerArrays.TryGetValue(element, out open)
             ? open(address, length)
             : throw new PanicException($"go2cs: native pointer array: *[{length}]*{GoTypeName(element)} over memory the Go runtime did not allocate: this build never spells *[N]*{GoTypeName(element)}, so no reader for it was compiled");
 
@@ -64,7 +64,7 @@ namespace go;
     /// </summary>
     internal static object OpenArray(Type element, nuint address, nint length, object? retainedSource = null) =>
         s_arrays.TryGetValue(element, out Func<nuint, nint, object?, object>? open) ||
-        GoDeferredRegistrations.NativeArrayOpeners.Run() && s_arrays.TryGetValue(element, out open)
+        GoDeferredRegistrations.NativeArrayOpeners.RunFor(element) && s_arrays.TryGetValue(element, out open)
             ? open(address, length, retainedSource)
             : throw new PanicException($"go2cs: native array field: a [{length}]{GoTypeName(element)} field of a struct in native memory: this build declares no [N]{GoTypeName(element)} field, so no window for it was compiled");
 

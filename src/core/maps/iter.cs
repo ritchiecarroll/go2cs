@@ -57,9 +57,14 @@ public static iter.Seq<V> Values<Map, K, V>(Map m)
 public static void Insert<Map, K, V>(Map m, iter.Seq2<K, V> seq)
     where Map : /* ~map[K]V */ IMap<K, V>, ISupportMake<Map>, new()
 {
-    foreach (var (k, v) in range<K, V>(seq.Invoke)) {
+    // for k, v := range seq
+    var rangeᴛ1 = new golib.RangeFuncState();
+    seq([GoFunc("Insert[...]-range1")] (K k, V v) => {
+        rangeᴛ1.Enter();
         m[k] = v;
-    }
+        return rangeᴛ1.Continue();
+    });
+    rangeᴛ1.Exit();
 }
 
 // Collect collects key-value pairs from seq into a new map

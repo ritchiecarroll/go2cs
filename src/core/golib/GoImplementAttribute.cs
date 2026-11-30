@@ -46,6 +46,12 @@ namespace go;
     /// <see cref="GoImplementAttribute{TStruct, TInterface}.Pointer"/>.
     /// </summary>
     public bool Pointer { get; set; }
+
+    /// <summary>
+    /// Gets or sets flag indicating the interface is a promoted field of the generic type, as on
+    /// <see cref="GoImplementAttribute{TStruct, TInterface}.Promoted"/>.
+    /// </summary>
+    public bool Promoted { get; set; }
 }
 
 /// <summary>
