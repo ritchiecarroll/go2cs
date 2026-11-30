@@ -50,20 +50,43 @@ func lmk(n int) lacc { lnote("mk"); return lacc{n} }
 
 func (a lacc) add(x, y int) int { lnote("add"); return x + y + a.n }
 
+func (a lacc) pair() (int, int) { lnote("pair"); return a.n, 1 }
+
 type lpt struct{ A, B int }
+
+var lpVal, lqVal bool
+
+func lp() bool { lnote("p"); return lpVal }
+
+func lq() bool { lnote("q"); return lqVal }
+
+func lfb(a, b int) bool { lnote("fb"); return a+b < 0 }
+
+func lcnt(xs []any) int { lnote(fmt.Sprint("cnt ", xs[0])); return len(xs) }
 
 var lpv = lh() == lf(lg())
 var lpv2 = lk(lh(), lf(lg()))
+// Near miss: a call inside the spread itself (its receiver) runs as part of it and is not moved.
+var lpp = lf(lmk(2).pair())
 var lpr = llater + lh() + lf(lg())
 var llater = 1
 
 func lret() int { return lh() + lf(lg()) }
 
+func lretAnd(p bool) bool { return lh() == lf(lg()) && p }
+
+func lb2i(b bool) int {
+	if b {
+		return 1
+	}
+	return 0
+}
+
 func lretPair() (int, int) { return lh(), lf(lg()) }
 
 func printLeftCalls() {
 	lflush("left package level")
-	fmt.Println(lpv, lpv2, lpr)
+	fmt.Println(lpv, lpv2, lpr, lpp)
 
 	x := lh() == lf(lg())
 	lflush("left define")
@@ -111,6 +134,43 @@ func printLeftCalls() {
 		_ = w
 	}
 
+	// The moved unit is parenthesized in an operand's prefix: C#'s `is` binds tighter than ==, &&, || and &.
+	for _, pv := range []bool{false, true} {
+		lpVal, lqVal = pv, true
+		ok := true
+		u := ok && (lp() && lq()) == lfb(lg())
+		lflush(fmt.Sprintf("left grouped and %v %v", pv, u))
+		switch {
+		case (lp() || lq()) == lfb(lg()):
+			lnote("case")
+		}
+		lflush(fmt.Sprintf("left grouped case %v", pv))
+		ba, bb := 1, 2
+		if pv {
+			bb = 1
+		}
+		c := ok && lcnt([]any{ba == bb, lf(lg())}) > 0
+		lflush(fmt.Sprintf("left equality element %v %v", pv, c))
+		bx, by := pv, false
+		d := ok && lcnt([]any{bx == by, lf(lg())}) > 0
+		lflush(fmt.Sprintf("left bool equality element %v %v", pv, d))
+	}
+
+	// A spread in the LEFT operand of an && or || runs whenever the && does, so what precedes it moves too; the
+	// right operand stays where it is and runs only when the left lets it.
+	_ = lretAnd(true)
+	lflush("left in a left operand")
+	for _, qv := range []bool{false, true} {
+		pv := true
+		e := pv && (lh() == lf(lg()) || qv)
+		lflush(fmt.Sprintf("left in a nested left operand %v %v", qv, e))
+	}
+	lpVal = true
+	kk := lk(1, 2) + lb2i(lfb(lg()) && lp())
+	lflush(fmt.Sprintf("left of the and %d", kk))
+	lm := map[int]int{lh(): lf(lg())}
+	lflush(fmt.Sprintf("left in a map literal %d", len(lm)))
+
 	n := len(lslice) + lf(lg())
 	lflush(fmt.Sprintf("left len %d", n))
 	lch <- 7
@@ -124,6 +184,8 @@ func printLeftCalls() {
 	lflush("left receiver")
 	_ = lk(lf(lg()), lh())
 	lflush("right of the spread")
+	_ = lh() + lf(lmk(5).pair())
+	lflush("inside the spread")
 	fmt.Println(x, y, z, a, b, p, n, r)
 
 	func() {
