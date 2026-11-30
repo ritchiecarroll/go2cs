@@ -185,6 +185,8 @@ func elements(n *Node) {
 	var typedNil NodePtr
 	var boxed any = typedNil
 	fmt.Println(boxed == nil, boxed.(NodePtr) == nil)
+	// A typed nil of the alias stays a non-nil interface on every path that boxes it.
+	fmt.Println(isNilAny(typedNil), boxedAliasNil() == nil, anyHolder{v: typedNil}.v == nil, []any{typedNil}[0] == nil)
 
 	switch q := boxed.(type) {
 	case NodePtr:
@@ -192,6 +194,17 @@ func elements(n *Node) {
 	default:
 		fmt.Println("default case")
 	}
+}
+
+// A typed nil of the alias boxed through a parameter, a result and a field of interface type.
+
+type anyHolder struct{ v any }
+
+func isNilAny(v any) bool { return v == nil }
+
+func boxedAliasNil() any {
+	var p NodePtr
+	return p
 }
 
 // The alias as a type parameter's constraint: the type set is the one pointer type.

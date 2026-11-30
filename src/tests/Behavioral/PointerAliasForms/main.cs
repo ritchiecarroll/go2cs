@@ -183,6 +183,7 @@ internal static void elements(ж<Node> n) {
     NodePtr typedNil = default;
     any boxed = typedNil.OrTypedNil();
     fmt.Println(boxed == nil, boxed._<NodePtr>() == nil);
+    fmt.Println(isNilAny(typedNil.OrTypedNil()), boxedAliasNil() == nil, new anyHolder(v: typedNil.OrTypedNil()).v == nil, slice<any>([typedNil.OrTypedNil()])[0] == nil);
 
     switch (boxed.type()) {
     case NodePtr q: {
@@ -194,6 +195,17 @@ internal static void elements(ж<Node> n) {
         fmt.Println("default case");
         break;
     }}
+}
+
+partial struct anyHolder {
+    internal any v;
+}
+
+internal static bool isNilAny(any v) { return v == nil; }
+
+internal static any boxedAliasNil() {
+    NodePtr p = default;
+    return p.OrTypedNil();
 }
 
 internal static void setKind(ж<Node> Ꮡp, nint kind)
