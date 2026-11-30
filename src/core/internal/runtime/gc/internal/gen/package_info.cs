@@ -64,6 +64,11 @@ using System.Runtime.CompilerServices;
 // the assembly.
 [assembly: GoHoistedLiterals]
 
+// This is a Go internal or vendored package: Go lets only code at or below the root named
+// below import it. It stays public to .NET, so go2cs-gen and go.lib's analyzer warn
+// (GO2CS0022) on hand-written C# that names its types from outside that root.
+[assembly: GoInternalRoot("internal/runtime/gc", Standard = true)]
+
 // The struct types whose fields this package reaches through a pointer, as Go spells it, `p.f`:
 // go2cs-gen emits a field property on the pointer for each of their fields.
 [assembly: GoFieldAccess(typeof(go.@internal.runtime.gc.@internal.gen_package.Func))]
@@ -90,6 +95,7 @@ namespace go.@internal.runtime.gc.@internal;
 using static go.@internal.runtime.gc.@internal.gen_package;
 using io = go.io_package;
 
+[global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)]
 [GoPackage("gen")]
 public static partial class gen_package
 {
