@@ -206,7 +206,10 @@ func (v *Visitor) visitGoStmt(goStmt *ast.GoStmt) {
 
 	savedCallSelector := v.deferGoCallSelector
 	v.deferGoCallSelector, _ = ast.Unparen(goStmt.Call.Fun).(*ast.SelectorExpr)
+	savedArgSink := v.deferGoArgSink
+	v.deferGoArgSink = lambdaContext.deferredDecls
 	callExpr := strings.TrimSpace(v.convCallExpr(goStmt.Call, lambdaContext))
+	v.deferGoArgSink = savedArgSink
 	v.deferGoCallSelector = savedCallSelector
 
 	// The receiver snapshot splits the rendered call exactly as visitDeferStmt's does.

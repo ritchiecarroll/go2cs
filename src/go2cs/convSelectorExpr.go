@@ -2022,7 +2022,17 @@ func (v *Visitor) convSelectorExpr(selectorExpr *ast.SelectorExpr, context Lambd
 					// IDENT receiver of non-pointer type, which is the shape the census found; a
 					// POINTER receiver expression auto-deref'd to a value receiver takes the pointee
 					// hoist immediately below instead, because what it has to snapshot is the DEREF.
+					//
+					// A defer or go ARGUMENT converts with no statement sink, so every arm below declined there and
+					// the deferred call read its receiver when it ran (`defer use(n.Val)` printed a later write to
+					// `*n`). The statement's own prelude takes the temp instead: visitDeferStmt and visitGoStmt
+					// write it ahead of the defer or go, exactly where Go evaluates the argument.
 					snapshotName := ""
+
+					if v.hoistedDecls == nil && v.deferGoArgSink != nil {
+						v.hoistedDecls = v.deferGoArgSink
+						defer func() { v.hoistedDecls = nil }()
+					}
 
 					if recvIdent, isIdent := selectorExpr.X.(*ast.Ident); isIdent && v.hoistedDecls != nil && v.lambdaCapture != nil {
 						if recvType := v.getType(selectorExpr.X, false); recvType != nil {

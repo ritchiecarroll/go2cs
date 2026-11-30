@@ -789,6 +789,8 @@ func (v *Visitor) convFuncLit(funcLit *ast.FuncLit, context LambdaContext) strin
 	// position inside it, and restore afterward so the enclosing statement keeps its own sink.
 	savedHoist := v.hoistedDecls
 	v.hoistedDecls = nil
+	savedArgSink := v.deferGoArgSink
+	v.deferGoArgSink = nil
 
 	// The pending KeepAlive list is FRAME-scoped the same way: a box the ENCLOSING statement has
 	// already named (`consumeWith(noescape(unsafe.Pointer(&i)), func() { … })` names Ꮡi before
@@ -814,6 +816,7 @@ func (v *Visitor) convFuncLit(funcLit *ast.FuncLit, context LambdaContext) strin
 	v.pendingSyscallKeepAlive = savedPendingKeepAlive
 
 	v.hoistedDecls = savedHoist
+	v.deferGoArgSink = savedArgSink
 
 	if litNamedDefer || useLitFrame {
 		v.indentLevel--

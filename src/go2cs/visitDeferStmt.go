@@ -227,7 +227,10 @@ func (v *Visitor) visitDeferStmt(deferStmt *ast.DeferStmt) {
 		v.deferredClosureLit = nil
 	}
 
+	savedArgSink := v.deferGoArgSink
+	v.deferGoArgSink = lambdaContext.deferredDecls
 	callExpr := strings.TrimSpace(v.convCallExpr(deferStmt.Call, lambdaContext))
+	v.deferGoArgSink = savedArgSink
 	v.deferGoCallSelector = savedCallSelector
 
 	v.deferredClosureLit = savedDeferredClosure
