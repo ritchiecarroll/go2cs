@@ -721,11 +721,12 @@ The [validated modules](ValidatedModules.md) page lists the modules validated so
   own code, reshape the Go. In a dependency, point a `replace` at a patched copy, or fix the generated
   `.cs` and mark the file `[module: go.GoManualConversion]` so the next conversion leaves it alone. New
   ones still turn up: [tell me](#when-you-hit-a-seam).
-* <a id="unsafe-header-views"></a>**github.com/zeebo/xxh3 converts as is.** Its `unsafe` views of a string's or a
-  slice's bytes convert and run as Go's do: a string or a `[]byte` read through its header,
+* <a id="unsafe-header-views"></a>**github.com/zeebo/xxh3 converts as is, including the two things that used to stop
+  it: its `unsafe` header views and, on arm64, its NEON assembly.** The views of a string's or a slice's bytes run as
+  Go's do: a string or a `[]byte` read through its header,
   `*(*struct{ p unsafe.Pointer; n uint })(unsafe.Pointer(&s))`, then bytes read or written at
-  `unsafe.Pointer(uintptr(p) + i)` or through `(*[8]byte)(p)`. Plain xxh3 converts and computes the same hashes as
-  Go on windows/amd64, linux/amd64, linux/arm64 and macOS on Intel and Apple silicon, with no `replace`. The
+  `unsafe.Pointer(uintptr(p) + i)` or through `(*[8]byte)(p)`. It computes the same hashes as Go on windows/amd64,
+  linux/amd64, linux/arm64 and macOS on Intel and Apple silicon, with no `replace`. The
   repository's copy of xxh3 at `src/forks/github.com/zeebo/xxh3@v1.1.0`, which has no `unsafe` views, is no longer
   needed for it.
   <!-- 2026-11-30 (i9, COORD 20261130T091434Z and 100159Z): TestXxh3LongInputsHashAsGoDoes on the union of
