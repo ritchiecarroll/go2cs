@@ -19,7 +19,9 @@
       AOT        (-Aot or -AotOnly; needs the ILCompiler packages and the platform's native toolchain) a Native AOT
                  publish of this consumer, which sets no trim mode of its own, RUNS: exit 0 and its PACKAGE-SYMBOLS line
                  (the value printed, not judged), and its STRUCTURAL-ASSERT line reading false, then true (judged:
-                 two type assertions settled from the method set, as Go answers them), and its .ilc.rsp naming
+                 two type assertions settled from the method set, as Go answers them), its GENERIC-ASSERT line
+                 reading true, false, then a panic (judged: assertions to an instantiated generic interface, whose
+                 object shell Native AOT compiles from the interface's own builder field), and its .ilc.rsp naming
                  method-body folding "none" (judged: go.lib's fold-off default reaches a package consumer that sets no
                  fold property; a pack made before that default reads "generic"); the publish wall time and the
                  .pdb it leaves are printed. Under
@@ -260,13 +262,21 @@ if ($Aot -or $AotOnly) {
         if ($assert -ne $want) {
             return "FAIL (AOT): the structural type assertions did not read as Go's ('$assert', exit $code$(if ($why) { "; $why" }))"
         }
+        # JUDGED (P2, 2026-11-30, COORD ruling for train 22): an assertion to an instantiated generic interface, which
+        # Go answers true, false and a panic. Before the cure the true one read false (no shell for a generic
+        # interface), and with the object shell closed by MakeGenericType it read false under Native AOT alone.
+        $generic = "$(@($run | Where-Object { $_ -like 'GENERIC-ASSERT:*' }) | Select-Object -First 1)"
+        $wantGeneric = 'GENERIC-ASSERT: direct is Source[int]: true (1 direct); nextOnly is Source[int]: false; nextOnly.(Source[int]): panics'
+        if ($generic -ne $wantGeneric) {
+            return "FAIL (AOT): the generic interface assertions did not read as Go's ('$generic', exit $code$(if ($why) { "; $why" }))"
+        }
         if ($code -ne 0) {
             return "FAIL (AOT): the Native AOT executable exited $code after its assertion line$(if ($why) { "; $why" })"
         }
         if ($fold -ne '--methodbodyfolding:none') {
             return "FAIL (AOT): the publish did not take go.lib's fold-off default (read '$(if ($fold) { $fold } else { 'no .ilc.rsp line' })', want '--methodbodyfolding:none')"
         }
-        return "PASS (AOT): $line; $assert; $fold"
+        return "PASS (AOT): $line; $assert; $generic; $fold"
     }
 }
 
