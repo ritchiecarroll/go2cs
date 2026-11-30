@@ -172,4 +172,5 @@ func main() {
 	}()
 
 	printPackageLevel()
+	printShortCircuit()
 }

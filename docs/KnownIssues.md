@@ -797,6 +797,25 @@ on the division; the converted program panics first, so `bump` never runs.
 **Workaround.** Make the call its own statement first, then read the variable: `b := bump()` and then
 `x := pick(g, b)` reads `g` after the call in both languages.
 
+## A call whose results spread into another call can run before a call written to its left {#a-spread-call-runs-before-a-call-to-its-left}
+
+**Symptom.** A statement passes a call's several results straight into another call, as `f(g())` does with a `g` that
+returns two values, and also calls a function to the left of it. The converted program runs `g` first. For example,
+`x := h() == f(g())` runs `h`, `g`, `f` under Go and `g`, `h`, `f` in the converted program, and so does
+`ok && h() == f(g())` when `ok` is true.
+
+**Cause.** C# has no way to pass one call's results as several arguments, so go2cs evaluates `g()` into temporaries
+first: ahead of the statement, or at the head of the `&&` or `||` operand or the `case` that holds it. The function
+value and receiver of the call it feeds move with it
+([Multi-Assignment and Evaluation Order](ConversionStrategies-Reference/multi-assignment.md#a-spread-calls-callee-or-receiver-runs-before-the-spread)),
+but a call before it in the same statement does not.
+
+**Workaround.** Make the earlier call its own statement first: `a := h()` and then `x := a == f(g())`.
+<!-- C2, 2026-11-30, measured while curing the && / || spread (S4): the same g,h,f order at master 4e3850f0b8 and on
+     the seat, in a statement and in an operand. Census at go1.26.11: 0 production sites in std on windows, linux and
+     darwin; 2 test sites, html/template and text/template exec_test.go (`Must(New("x").Parse(…))` inside the tVal
+     literal, after earlier calls of the same literal). BOARD row of 2026-11-30 (C2), OPEN. -->
+
 ## Another package's unexported interface method, met through an embedded struct, is refused {#another-packages-unexported-interface-method-met-through-an-embedded-struct-is-refused}
 
 **Symptom.** Converting a package stops with error `GO2CS2016` at a conversion such as `lib.CallM(u)` or

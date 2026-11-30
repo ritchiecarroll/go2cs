@@ -97,6 +97,22 @@ whose initializer runs in its init method, into a statement of that method. The 
 field of its own, `evalᴛNʗ`, written ahead of the tuple field (static field initializers run in textual order), or a
 statement ahead of the spread's in the init method.
 
+A spread that Go may never reach cannot spill at all: the right operand of `&&` or `||` runs only when the left one
+lets it, and a `case` expression only when the cases before it did not match. Hoisting there ran `g()`, and the
+callee, whatever the left operand was. Such an operand is a bool, so the spread sequences inside it with var
+patterns, which always match (`convShortCircuitOperand`):
+`ok && (pick() is var evalᴛ1 && g() is var (ᴛ1, ᴛ2) && evalᴛ1(ᴛ1, ᴛ2))`. The prefix goes at the head of the whole
+right operand, or of the case's comparison, so it runs before anything else in it; a nested `&&` or `||` opens its own
+for its own right operand. It needs no statement, so a loop condition keeps its header, and a return, an argument, a
+case and a package-level initializer take the same form. A spread in a left operand runs either way and keeps the
+statement's prelude. Inside one operand the spread still runs ahead of a call written to its left, as it does
+ahead of one in its statement ([Known issues](KnownIssues.md#a-spread-call-runs-before-a-call-to-its-left)).
+<!-- S4 short-circuit, 2026-11-30 (C2; P3's CHANGES 114135Z, COORD's ruling 120109Z): at master 4e3850f0b8 `if ok &&
+     f(g())` ran g() ahead of the if, and the first S4 cut also hoisted the callee there, so `ok && pick()(g())` ran
+     pick with ok false. `case pick()(g()):` and a defer argument `ok && f(g())` did not compile (CS7036). The
+     census of spreads under && / || or in a case label found 0 in std (production and tests, windows, linux and
+     darwin) and 0 in the behavioral corpus; the probe it was controlled on held 21. -->
+
 A `go` or `defer` statement whose own call is the spread (`defer pick()(g())`) takes the temp-parameter form: the tuple
 is the thunk's one argument, evaluated at the statement, and the thunk spreads it when it runs. Its callee or receiver
 call goes into the statement's prelude with the operand hoists (`beginSpreadCalleeOrder`), so it runs at the
@@ -154,7 +170,8 @@ of an earlier one.
 
 **Limits, which keep C#'s order:**
 
-- `case` expressions: Go evaluates them lazily, top to bottom, so none can move ahead of the switch;
+- `case` expressions: Go evaluates them lazily, top to bottom, so none can move ahead of the switch (a multi-value
+  spread in one sequences inside its comparison instead);
 - package-level initializers, which have no statement prelude to write into;
 - a statement with a multi-value call or a comma-ok form among its hoists, such as `x := g + sum(two())`.
 - a division or other operation that can panic: gc runs the statement's calls before it, and C# panics at its place.
@@ -170,7 +187,7 @@ A hoist is `var evalᴛN = <call>;`, numbered per function. A func literal share
 a literal's hoist inside a statement that has one of its own takes the next number and never shadows it (CS0136). It does not take the converter's per-file tuple counter
 (`tupleTempIndex`): a hoist numbered there would renumber every later tuple temp in the file, and the change would
 reach lines it does not touch. A loop header learns that its condition spilled from `operandHoistCount`, as it learns
-of a tuple spread from `tupleTempIndex`.
+of a tuple spread from `spilledTupleTemps`, which leaves out the tuple temps a short-circuit operand kept.
 
 A hoist renders with no expression context (`convExpr(hoist, nil)`). That cannot change its text: a hoist is a call,
 a receive or an early form. A call's context carries only the lambda context; its other fields (the argument and

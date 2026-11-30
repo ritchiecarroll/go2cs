@@ -286,6 +286,26 @@ Without it, `pickNote()` sat inside the thunk and ran at unwind. (Guarded by the
      Population at go1.26.11: 0 production sites in std on windows, linux and darwin; 172 test sites, all in
      internal/sync's hashtriemap_test.go. -->
 
+The right operand of `&&` or `||` runs only when the left one lets it, and a `case` expression only when the cases before it did not match, so a spread there cannot move ahead of the statement. The operand is a bool, so the spread sequences inside it, with var patterns that always match:
+
+<!-- source: src/tests/Behavioral/SpreadCalleeOrder/shortcircuit.go:79-81 -->
+```go
+if ok && spick()(sg()) {
+    snote("then")
+}
+```
+<!-- source: src/tests/Behavioral/SpreadCalleeOrder/shortcircuit.cs.target:78-80 -->
+```csharp
+if (ok && (spick() is var evalᴛ2 && sg() is var (ᴛ9, ᴛ10) && evalᴛ2(ᴛ9, ᴛ10))) {
+    snote("then");
+}
+```
+
+With `ok` false Go runs neither `spick` nor `sg`, and neither does the converted program. Before this form, `sg()` was hoisted ahead of the `if`, and so was `spick()`. A loop condition keeps its header, and a `case` takes the same form in its `when` clause. A spread in a left operand runs either way and keeps the statement's prelude. (Guarded by `SpreadCalleeOrder`'s short-circuit rows, output-compared against `go run`, and `TestShortCircuitSpreadStaysInsideItsOperand`; `convShortCircuitOperand` in `operandOrder.go` owns the rule.)
+<!-- S4 short-circuit, 2026-11-30 (C2): at master 4e3850f0b8 the probe for these shapes differed from go on 14 of 27
+     lines, and the case and defer-argument forms did not compile (CS7036); SpreadCalleeOrder 62 of 62 equal after.
+     Population: 0 such spreads in std or the behavioral corpus. -->
+
 ## A SELECTOR left-hand side counts as a reassignment — a field swap must stay simultaneous
 
 The paren-deref fix above closed the *index* form of the target-classification gap; the **selector** form (`x.f, y.g = …`) had the same hole. The classifier deliberately drops a selector LHS's root identifier (`getIdentifier` would return the *base* — a package name, or a struct local — which, not itself being reassigned, would wrongly be counted as a new declaration and take a `var` prefix), and then counted it as **neither** reassigned nor declared. A parallel assignment whose targets are *all* selectors therefore satisfied no tuple-path gate — not `lhsLen == reassignedCount`, not `lhsLen == declaredCount`, and (with no single-call RHS) not `tupleResult` — and shattered into sequential stores, losing the swap's implicit temporary:

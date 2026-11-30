@@ -85,7 +85,7 @@ func gl() (int, int) { return later, later }
 var later = 1
 `
 
-func convertSpreadCalleeOrderFixture(t *testing.T) string {
+func convertSpreadCalleeOrderFixture(t *testing.T, source string) string {
 	t.Helper()
 	isolateConverterPathGlobals(t)
 
@@ -93,7 +93,7 @@ func convertSpreadCalleeOrderFixture(t *testing.T) string {
 	appDir := filepath.Join(root, "app")
 
 	writeModuleFile(t, filepath.Join(appDir, "go.mod"), "module example.com/calleeorder\n\ngo 1.23\n")
-	writeModuleFile(t, filepath.Join(appDir, "main.go"), spreadCalleeOrderFixture)
+	writeModuleFile(t, filepath.Join(appDir, "main.go"), source)
 
 	goRoot := build.Default.GOROOT
 
@@ -119,7 +119,7 @@ func TestSpreadEvaluatesACalleeOrReceiverThatCallsFirst(t *testing.T) {
 		t.Skip("integration test: runs the real converter over a module fixture")
 	}
 
-	cs := convertSpreadCalleeOrderFixture(t)
+	cs := convertSpreadCalleeOrderFixture(t, spreadCalleeOrderFixture)
 
 	for _, want := range []string{
 		// A callee that is a call: its value is hoisted before g()'s results, in an expression and a declaration.
@@ -151,5 +151,89 @@ func TestSpreadEvaluatesACalleeOrReceiverThatCallsFirst(t *testing.T) {
 	// none for a control.
 	if hoists := len(regexp.MustCompile(`(var evalᴛ\d+|evalᴛ\d+ʗ) = `).FindAllString(cs, -1)); hoists != 9 {
 		t.Errorf("want 9 callee hoists, got %d (a control was hoisted, or a shape was missed):\n%s", hoists, cs)
+	}
+}
+
+const shortCircuitSpreadFixture = `package main
+
+import "fmt"
+
+func g() (int, int) {
+	fmt.Println("g")
+	return 1, 2
+}
+
+func f(a, b int) bool { return a+b == 3 }
+
+func pick() func(int, int) bool {
+	fmt.Println("pick")
+	return f
+}
+
+type q struct{}
+
+func (q) same(a, b int) bool { return a == b }
+
+func mk() q {
+	fmt.Println("mk")
+	return q{}
+}
+
+func cond(ok bool) bool {
+	if ok && f(g()) {
+		return true
+	}
+
+	x := ok || pick()(g())
+
+	for ok && mk().same(g()) {
+		ok = false
+	}
+
+	switch {
+	case pick()(g()):
+		x = false
+	}
+
+	return f(g()) && x
+}
+
+func main() { fmt.Println(cond(true)) }
+
+var pk = true && pick()(g())
+`
+
+// A spread in the right operand of && or ||, or in a switch case, runs only when Go reaches it, so neither its argument
+// call nor its callee may move ahead of the statement: the operand sequences them itself with always-matching var
+// patterns (convShortCircuitOperand). A spread in a left operand runs either way and keeps the statement's prelude.
+func TestShortCircuitSpreadStaysInsideItsOperand(t *testing.T) {
+	if testing.Short() {
+		t.Skip("integration test: runs the real converter over a module fixture")
+	}
+
+	cs := convertSpreadCalleeOrderFixture(t, shortCircuitSpreadFixture)
+
+	for _, want := range []string{
+		"if (ok && (g() is var (ᴛ1, ᴛ2) && f(ᴛ1, ᴛ2))) {",
+		"var x = ok || (pick() is var evalᴛ1 && g() is var (ᴛ3, ᴛ4) && evalᴛ1(ᴛ3, ᴛ4));",
+		// A loop condition whose only spread is in a right operand keeps its header: nothing spilled.
+		"while (ok && (mk() is var evalᴛ2 && g() is var (ᴛ5, ᴛ6) && evalᴛ2.same(ᴛ5, ᴛ6))) {",
+		"case {} when (pick() is var evalᴛ3 && g() is var (ᴛ7, ᴛ8) && evalᴛ3(ᴛ7, ᴛ8)):",
+		// The left operand runs either way: the statement's prelude, as before.
+		"var (ᴛ9, ᴛ10) = g();\n    return f(ᴛ9, ᴛ10) && x;",
+		"internal static bool pk = true && (pick() is var evalᴛ1 && g() is var (ᴛ11, ᴛ12) && evalᴛ1(ᴛ11, ᴛ12));",
+	} {
+		if !strings.Contains(cs, want) {
+			t.Errorf("want\n%s\nin:\n%s", want, cs)
+		}
+	}
+
+	// Nothing of a right operand or a case reaches a prelude: the only statement-level spread is the left operand's.
+	if spills := len(regexp.MustCompile(`var \(ᴛ\d+, ᴛ\d+\) = `).FindAllString(cs, -1)); spills != 1 {
+		t.Errorf("want 1 prelude spread (the left operand's), got %d:\n%s", spills, cs)
+	}
+
+	if hoists := len(regexp.MustCompile(`var evalᴛ\d+ = `).FindAllString(cs, -1)); hoists != 0 {
+		t.Errorf("want no callee hoisted to a prelude, got %d:\n%s", hoists, cs)
 	}
 }

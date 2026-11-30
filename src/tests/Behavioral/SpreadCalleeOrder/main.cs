@@ -220,6 +220,7 @@ internal static partial void main() {
     })();
 
     printPackageLevel();
+    printShortCircuit();
 }
 
 } // end main_package

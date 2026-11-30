@@ -912,7 +912,9 @@ func (v *Visitor) spreadCalleeHoist(call *ast.CallExpr) ast.Expr {
 // receiver that is itself a call (spreadCalleeHoist) is hoisted into the same sink ahead of them (hoistOperand), and
 // the call reads its temp. The operand walk above leaves a multi-value call alone, so this is where the two meet. A
 // package-level initializer follows its spill (globalDeclHoist): a hidden static field ahead of the tuple field, or a
-// statement of a relocated var's init method. A go or defer statement's own call is beginSpreadCalleeOrder's. It returns the function that ends the call, or nil when nothing moved.
+// statement of a relocated var's init method. In the right operand of an && or || (convShortCircuitOperand) it leads
+// the operand's sequencing prefix instead, so it runs only when the operand does. A go or defer statement's own call is
+// beginSpreadCalleeOrder's. It returns the function that ends the call, or nil when nothing moved.
 func (v *Visitor) hoistSpreadCallee(callExpr *ast.CallExpr, callExprContext *CallExprContext, context LambdaContext, constructType string) func() {
 	if constructType != "" || context.callArgs != nil || callExpr.Ellipsis.IsValid() || len(callExpr.Args) != 1 {
 		return nil
@@ -943,6 +945,22 @@ func (v *Visitor) hoistSpreadCallee(callExpr *ast.CallExpr, callExprContext *Cal
 	var sink *strings.Builder
 
 	switch {
+	case v.shortCircuitPrefix != nil:
+		// The right operand of an && or || runs only when its left lets it, so nothing in it may move ahead of the
+		// statement. The spread there sequences inside the operand (convShortCircuitOperand), and the callee leads it:
+		// `pick() is var evalᴛ1 && g() is var (ᴛ1, ᴛ2) && evalᴛ1(ᴛ1, ᴛ2)`.
+		if v.operandTemps == nil {
+			v.operandTemps = map[ast.Expr]string{}
+		}
+
+		rendered := v.convExpr(ast.Unparen(hoist), nil)
+		name := v.shortCircuitTempName("eval")
+		v.shortCircuitPrefix.WriteString(fmt.Sprintf("%s is var %s && ", rendered, name))
+		v.operandTemps[hoist] = name
+
+		return func() {
+			delete(v.operandTemps, hoist)
+		}
 	case callExprContext != nil && callExprContext.deferredDecls != nil:
 		sink = callExprContext.deferredDecls
 	case v.hoistedDecls != nil:
@@ -1021,6 +1039,47 @@ func (v *Visitor) beginOperandOrderPrelude(exprs ...ast.Expr) func() {
 	}
 
 	return end
+}
+
+// convShortCircuitOperand converts the right operand of an && or ||. Go evaluates it only when the left operand lets it,
+// so a multi-value spread in it (`ok && f(g())`) cannot spill ahead of the statement, which ran g() whatever ok was.
+// The operand is a bool, so the spread sequences inside it instead: convExprList and hoistSpreadCallee write
+// `g() is var (ᴛ1, ᴛ2) && ` to v.shortCircuitPrefix, and the operand renders as `(g() is var (ᴛ1, ᴛ2) && f(ᴛ1, ᴛ2))`.
+// A var pattern always matches, so the prefix only orders; it needs no statement, so a condition, a case, a return, an
+// argument and a package-level initializer take the same form. A nested && or || opens its own prefix for its own
+// right operand, and its left operand shares this one, which runs before it either way.
+func (v *Visitor) convShortCircuitOperand(operand ast.Expr, contexts []ExprContext) string {
+	saved := v.shortCircuitPrefix
+	prefix := &strings.Builder{}
+	v.shortCircuitPrefix = prefix
+
+	defer func() {
+		v.shortCircuitPrefix = saved
+	}()
+
+	rendered := v.convExpr(operand, contexts)
+
+	if prefix.Len() == 0 {
+		return rendered
+	}
+
+	return "(" + prefix.String() + rendered + ")"
+}
+
+// spilledTupleTemps counts the tuple temps written to a prelude: tupleTempIndex less those a short-circuit prefix took,
+// which stay in their operand (convShortCircuitOperand).
+func (v *Visitor) spilledTupleTemps() int {
+	return v.tupleTempIndex - v.shortCircuitTempCount
+}
+
+// shortCircuitTempName names a pattern variable of a short-circuit operand's prefix: numbered per function inside one,
+// and per package in a package-level initializer, whose pattern variables share the package's static scope.
+func (v *Visitor) shortCircuitTempName(prefix string) string {
+	if !v.inFunction {
+		return getGlobalTempVarName(prefix)
+	}
+
+	return v.getTempVarName(prefix)
 }
 
 // convIfCond converts the condition of an if statement or a loop, with the condition's calls hoisted ahead of its

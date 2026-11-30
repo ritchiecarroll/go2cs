@@ -44316,4 +44316,33 @@ docs/DESIGN-operand-order.md states the rule. The other 22 of StatementCallOrder
 
 — C2 (2026-11-30)
 
+## 2026-11-30 — C2 (P3's CHANGES 114135Z, COORD's ruling 120109Z): a spread under && or || ran ahead of the statement — CURED on claude/c2-spread-callee-order
+
+The right operand of `&&` or `||` runs only when the left one lets it. At master 4e3850f0b8 a multi-value spread there
+spilled ahead of the statement like any other, so `if ok && f(g())` ran `g()` with `ok` false; the first S4 cut also
+hoisted a callee there, so `ok && pick()(g())` ran `pick` too. A spread in a `case` expression, and in an argument of
+a deferred call, did not compile (CS7036, CS1501).
+
+The cure keeps the spread inside its operand, which is a bool: always-matching var patterns sequence it,
+`ok && (pick() is var evalᴛ1 && g() is var (ᴛ1, ᴛ2) && evalᴛ1(ᴛ1, ᴛ2))` (`convShortCircuitOperand`, operandOrder.go). A
+`case` comparison takes the same form in its `when` clause, a loop condition keeps its header, and a left operand
+keeps the statement's prelude.
+
+- Probe of 27 lines (and, or, nested, mixed, return, argument, generic, left operand, func literal, loop, package
+  level): 14 differed from go at the converter before the cure, 0 after; its case and defer forms did not compile
+  before and match go after (33 of 33).
+- Behavioral SpreadCalleeOrder, shortcircuit.go rows: 62 of 62 lines equal to go; the converter before the cure does
+  not compile them (5 errors, all in the case, tagged-case and defer-argument rows).
+- Unit guard TestShortCircuitSpreadStaysInsideItsOperand: red before the cure (6 shapes missing, 4 prelude spreads
+  where 1 is right, 2 callee hoists where 0 is), green after.
+- Population at go1.26.11: 0 spreads under && / || or in a case in std (production and tests, windows, linux, darwin)
+  and 0 in the behavioral corpus; the census found the 21 in the probe it was controlled on.
+
+OPEN, found on the way, pre-existing at master: a spread's argument call runs ahead of a call written to its left in
+the same statement (`x := h() == f(g())` runs g, h, f; Go runs h, g, f), and inside an operand the same way. The spec
+orders calls, so this is a wrong order, not gc's choice. 0 production sites in std on the three targets; 2 test sites
+(html/template and text/template exec_test.go, inside the tVal literal). docs/KnownIssues.md names it.
+
+— C2 (2026-11-30)
+
 <!-- {% endraw %} — keep this the FINAL line: the board is append-only and every append must land INSIDE the raw guard, or Jekyll's Liquid chokes on quoted Go composite-literal syntax (this exact failure took the Pages build down at f37ba28ef). -->

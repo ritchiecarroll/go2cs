@@ -301,13 +301,25 @@ func (v *Visitor) convExprList(exprs []ast.Expr, prevEndPos token.Pos, callConte
 			globalFieldHoist = !v.globalDeclHoistStatements
 		}
 
-		if len(exprs) == 1 && callArgs == nil && !spreadArg && tupleHoist != nil {
+		// Inside the right operand of an && or || the spread sequences in the operand itself, never ahead of the
+		// statement, which would run it whatever the left operand was (convShortCircuitOperand).
+		shortCircuit := v.shortCircuitPrefix != nil
+
+		if len(exprs) == 1 && callArgs == nil && !spreadArg && (tupleHoist != nil || shortCircuit) {
 			if innerCall, isCall := expr.(*ast.CallExpr); isCall {
 				if tuple, isTuple := v.getExprType(innerCall).(*types.Tuple); isTuple && tuple.Len() > 1 {
 					innerExpr := v.convExpr(innerCall, contexts)
 					tempNames := make([]string, tuple.Len())
 
-					if globalFieldHoist {
+					if shortCircuit {
+						for ti := range tuple.Len() {
+							tempNames[ti] = fmt.Sprintf("%s%d", TempVarMarker, v.tupleTempIndex+ti+1)
+						}
+
+						v.tupleTempIndex += tuple.Len()
+						v.shortCircuitTempCount += tuple.Len()
+						v.shortCircuitPrefix.WriteString(fmt.Sprintf("%s is var (%s) && ", innerExpr, strings.Join(tempNames, ", ")))
+					} else if globalFieldHoist {
 						// Hidden tuple holder field; the arguments read its components.
 						tempName := getGlobalTempVarName("tuple") + CapturedVarMarker
 						componentTypes := make([]string, tuple.Len())
