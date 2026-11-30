@@ -54,6 +54,10 @@ namespace go.golib;
     {
         ArgumentNullException.ThrowIfNull(main);
 
+        // The program's packages outside the standard library initialize first, here on the startup thread as Go's
+        // init functions run, and outside every module and class constructor (builtin.initProgram).
+        builtin.runProgramInit();
+
         // An init function locked the main goroutine to this, the startup thread: Go invokes main here.
         if (Goroutine.Current is { IsMain: true, LockedToThread: true })
         {
