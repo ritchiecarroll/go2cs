@@ -98,6 +98,27 @@ const ts string = "o" + "n"
 
 func typedConst[T ~string](t T) (bool, bool) { return t == T(tc), t == T(ts) }
 
+// 17. switches whose labels are all literals, for a string set and for a numeric one.
+func word[T ~string](t T) int {
+	switch t {
+	case "on":
+		return 1
+	case "off":
+		return 0
+	}
+	return -1
+}
+
+func num[T ~int | ~float64](v T) string {
+	switch v {
+	case 5:
+		return "five"
+	case 7:
+		return "seven"
+	}
+	return "other"
+}
+
 // 16. the Known issues workaround for a constraint with a method beside ~string: pass the method as a value.
 func show[T ~string](t T, str func(T) string) string { return str(t) + "/" + string(t) }
 
@@ -124,4 +145,5 @@ func main() {
 	fmt.Println(typedConst("off"))
 	fmt.Println(eqConst(tc), length(tc), toStr(tc))
 	fmt.Println(show(m, Mode.String))
+	fmt.Println(word(m), word(Mode("off")), word("x"), num(5), num(7.0), num(2))
 }

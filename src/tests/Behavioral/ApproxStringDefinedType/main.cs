@@ -130,6 +130,34 @@ internal static (bool, bool) typedConst<T>(T t)
     where T : /* ~string */ IByteSeq<T, byte>, IAdditionOperators<T, T, T>, IEqualityOperators<T, T, bool>, IComparisonOperators<T, T, bool>, new()
 { return (AreEqual(t, builtin.StringToType<T>(tc)), AreEqual(t, builtin.StringToType<T>(ts))); }
 
+internal static nint word<T>(T t)
+    where T : /* ~string */ IByteSeq<T, byte>, IAdditionOperators<T, T, T>, IEqualityOperators<T, T, bool>, IComparisonOperators<T, T, bool>, new()
+{
+    switch (t) {
+    case var ᴛ when AreEqual(ᴛ, builtin.StringToType<T>("on"u8)): {
+        return 1;
+    }
+    case var ᴛ when AreEqual(ᴛ, builtin.StringToType<T>("off"u8)): {
+        return 0;
+    }}
+
+    return -1;
+}
+
+internal static @string num<T>(T v)
+    where T : /* ~int | ~float64 */ IAdditionOperators<T, T, T>, ISubtractionOperators<T, T, T>, IMultiplyOperators<T, T, T>, IDivisionOperators<T, T, T>, IIncrementOperators<T>, IDecrementOperators<T>, IUnaryNegationOperators<T, T>, IEqualityOperators<T, T, bool>, IComparisonOperators<T, T, bool>, new()
+{
+    switch (v) {
+    case var ᴛ when AreEqual(ᴛ, builtin.ConvertToType<T>(5)): {
+        return "five";
+    }
+    case var ᴛ when AreEqual(ᴛ, builtin.ConvertToType<T>(7)): {
+        return "seven";
+    }}
+
+    return "other";
+}
+
 internal static @string show<T>(T t, Func<T, @string> str)
     where T : /* ~string */ IByteSeq<T, byte>, IAdditionOperators<T, T, T>, IEqualityOperators<T, T, bool>, IComparisonOperators<T, T, bool>, new()
 { return str(t) + "/"u8 + t.ToGoString(); }
@@ -169,6 +197,7 @@ internal static void main() {
     fmt.Println(ᴛ11, ᴛ12);
     fmt.Println(eqConst(tc), length(tc), toStr(tc));
     fmt.Println(show<Mode>(m, ((Func<Mode, @string>)(main_package.String))));
+    fmt.Println(word(m), word((Mode)(@string)offˢ), word((@string)"x"), num<nint>(5), num(7.0D), num<nint>(2));
 }
 
 } // end main_package

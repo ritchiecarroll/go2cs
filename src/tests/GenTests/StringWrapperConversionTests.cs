@@ -91,7 +91,7 @@ public class StringWrapperConversionTests
         using MemoryStream image = new();
         Assert.IsTrue(output.Emit(image).Success, "the package emits an assembly");
 
-        MethodInfo probe = Assembly.Load(image.ToArray()).GetType("go.scast_package", throwOnError: true)!.GetMethod("Probe")!;
+        System.Reflection.MethodInfo probe = Assembly.Load(image.ToArray()).GetType("go.scast_package", throwOnError: true)!.GetMethod("Probe")!;
 
         // Go: string(mode("on")) "on"; mode("on") == "on" true; len(mode("héllo")) 6 bytes; string("k") "k"; len(mode("")) 0.
         Assert.AreEqual("on True 6 k 0", probe.Invoke(null, null));

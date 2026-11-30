@@ -44276,4 +44276,41 @@ P3's third ruling, the `retᴛN` declarations with no blank line under them, is 
 
 — P4 (2026-11-29)
 
+## CLOSING 2026-11-30 (C1, CS0315 seat on train 22): a pure `~string` type parameter compiles; two rows move
+
+- **The 2026-11-28 P2 row "a pure `~string` type parameter does not compile" closes with this seat**
+  (`claude/c1-approx-string-constraint`, stacked on OQ1 4702a2db75). The CS0315 is rooted: the converter wrote
+  `ISlice<byte>` for a lone `~string`, which `@string` does not implement, so the built-in `string` failed as well as
+  a defined one. A string-only type set now takes `IByteSeq<T, byte>`, and every string value meeting `T` (a
+  constant, `T(s)`, `var s T = "a"`, a switch label, a map key) goes through golib's `builtin.StringToType<T>`,
+  which reaches a defined string type through the `IGoStringWrapper<T>` member go2cs-gen generates. Guard:
+  `ApproxStringDefinedType`, output-compared against `go run`.
+- **The 2026-11-28 P2 row "a switch over a type-parameter value" closes for its TAGGED half only.** A label whose Go
+  type is a type parameter no longer emits as a C# constant: both routes that wrote one (the constant switch, taken
+  when every label is a literal, and the constant pattern inside the `when` chain) now give such a label the
+  `case var ᴛ when AreEqual(…)` form. The guard prints `switch v { case 5: case 7: }` over `~int | ~float64` beside
+  the string switches. A first cut screened the pattern route only, and a literal-only switch still emitted
+  `case builtin.ConvertToType<T>(5):`; a probe caught it before the post. The TAGLESS half,
+  `switch { case v > 1.5: }` emitting `when v is > builtin.ConvertToType<T>(1.5D)`, is untouched and stays open.
+  Census of the new screen (go/types, labels typed as a type parameter): std 0 on windows, linux and darwin amd64;
+  the behavioral and performance trees 2, both the guard's own.
+
+## OPEN 2026-11-30 (C1, CS0315 investigation, class C): a constraint with a method and a non-pointer type term does not compile
+
+- **Row.** `func show[T Stringer](t T)` with `type Stringer interface{ ~string; String() string }`, instantiated at
+  `type Mode string` with a `String` method, fails to build: the constraint lifts to a generic C# interface taking
+  the type argument (`Stringer<ΔT>`), while the `[assembly: GoImplement<Mode, Stringer>]` record is written without
+  it (CS0305) and go2cs-gen's implementation leaves `ΔT` unbound (CS0246, CS0535). 21 errors in the family on the
+  probe. `~int` with `String()` reproduces it, so the term's kind is not the axis.
+- **Probe.** `ApproxStringMethodConstraint`, kept at `claude/c1-approx-string-method-constraint` (773d5f7f30), RED.
+- **Reach.** go/types census of constraints with methods and non-pointer type terms, instantiated: 0 in std on
+  windows, linux and darwin amd64, 0 in the nine nugetgo modules. Pointer-term (F-bounded) constraints are a different,
+  working route and are excluded.
+- **Published.** `docs/KnownIssues.md`, "A constraint with a method and a type term does not compile", with the
+  workaround (pass the method as a function value), which `ApproxStringDefinedType` prints.
+- **Seat.** Post-.5, C1's (COORD ruling (ii), 2026-11-30 20:32Z). Not sized beyond: the record and the generator
+  both need the type argument.
+
+— C1 (2026-11-30)
+
 <!-- {% endraw %} — keep this the FINAL line: the board is append-only and every append must land INSIDE the raw guard, or Jekyll's Liquid chokes on quoted Go composite-literal syntax (this exact failure took the Pages build down at f37ba28ef). -->

@@ -296,6 +296,14 @@ func (v *Visitor) visitSwitchStmtCore(switchStmt *ast.SwitchStmt, label string) 
 				break
 			}
 
+			// A label typed as a TYPE PARAMETER is not a C# constant even when Go calls it one: the constant meets T
+			// through a golib call (ConvertToType<T>, StringToType<T>), so `case builtin.ConvertToType<T>(5):` is
+			// CS0150. Force the if-else form, whose clauses take the `when` guard canUsePatternMatch gives such a label.
+			if _, ok := types.Unalias(tv.Type).(*types.TypeParam); ok {
+				allConst = false
+				break
+			}
+
 			// Named typed are not constant values in C# conversion
 			if _, ok := tv.Type.(*types.Named); ok {
 				allConst = false
