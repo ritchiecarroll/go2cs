@@ -1657,7 +1657,11 @@ func (v *Visitor) recordValueConstraintImplementation(typeParam *types.TypeParam
 
 	iface, ok := constraint.Underlying().(*types.Interface)
 
-	if !ok || iface.NumMethods() == 0 || !iface.IsMethodSet() || typeContainsTypeParams(constraint) {
+	// The predicate is getGenericDefinition's own for the nominal clause, so a constraint that embeds `comparable`
+	// beside its methods (`type Keyed interface { comparable; Key() string }`, a map key type with a method) is
+	// recorded exactly where its `where K : Keyed` is emitted. IsMethodSet alone answered false there, and every
+	// value instantiation was CS0315.
+	if !ok || iface.NumMethods() == 0 || !isMethodSetBeyondComparable(iface) || typeContainsTypeParams(constraint) {
 		return
 	}
 
@@ -1925,7 +1929,7 @@ func (v *Visitor) recordClosedConstraintImplementation(typeParam *types.TypePara
 		return
 	}
 
-	if iface, ok := constraintNamed.Underlying().(*types.Interface); !ok || iface.NumMethods() == 0 || !iface.IsMethodSet() {
+	if iface, ok := constraintNamed.Underlying().(*types.Interface); !ok || iface.NumMethods() == 0 || !isMethodSetBeyondComparable(iface) {
 		return
 	}
 
