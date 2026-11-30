@@ -1428,6 +1428,7 @@
     <Project Path="tests/Behavioral/TypeParamFuncArgNoBox/TypeParamFuncArgNoBox.csproj" />
     <Project Path="tests/Behavioral/TypeParamUntypedConst/TypeParamUntypedConst.csproj" />
     <Project Path="tests/Behavioral/TypeSwitch/TypeSwitch.csproj" />
+    <Project Path="tests/Behavioral/TypeSwitchArrayLength/TypeSwitchArrayLength.csproj" />
     <Project Path="tests/Behavioral/TypeSwitchBindingAddress/TypeSwitchBindingAddress.csproj" />
     <Project Path="tests/Behavioral/TypeSwitchCollapsedFuncCase/TypeSwitchCollapsedFuncCase.csproj" />
     <Project Path="tests/Behavioral/TypeSwitchGuardLaterRedeclare/TypeSwitchGuardLaterRedeclare.csproj" />
