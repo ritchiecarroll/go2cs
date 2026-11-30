@@ -403,6 +403,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckCombinedStructFields() => CheckTarget("CombinedStructFields");
 
     [TestMethod]
+    public void CheckComparableMethodConstraintKey() => CheckTarget("ComparableMethodConstraintKey");
+
+    [TestMethod]
     public void CheckComplexConstContext() => CheckTarget("ComplexConstContext");
 
     [TestMethod]
@@ -719,6 +722,9 @@ public class A1_TranspileTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckExportedFuncOfUnexportedFuncType() => CheckTarget("ExportedFuncOfUnexportedFuncType");
+
+    [TestMethod]
+    public void CheckExportedGenericArrayZero() => CheckTarget("ExportedGenericArrayZero");
 
     [TestMethod]
     public void CheckExprSwitch() => CheckTarget("ExprSwitch");
@@ -2998,6 +3004,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckTypeInference() => CheckTarget("TypeInference");
 
     [TestMethod]
+    public void CheckTypeParamCaseLabel() => CheckTarget("TypeParamCaseLabel");
+
+    [TestMethod]
     public void CheckTypeParamCoreAssign() => CheckTarget("TypeParamCoreAssign");
 
     [TestMethod]
@@ -3005,6 +3014,12 @@ public class A1_TranspileTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckTypeParamFuncArgNoBox() => CheckTarget("TypeParamFuncArgNoBox");
+
+    [TestMethod]
+    public void CheckTypeParamMethodExpression() => CheckTarget("TypeParamMethodExpression");
+
+    [TestMethod]
+    public void CheckTypeParamNumericConversion() => CheckTarget("TypeParamNumericConversion");
 
     [TestMethod]
     public void CheckTypeParamTypedNil() => CheckTarget("TypeParamTypedNil");

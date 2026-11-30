@@ -38,7 +38,7 @@ public static nint Size(this Box b, nint scale) { return b.w * scale; }
 public static slice<@string> Names<T>(slice<T> xs)
     where T : Stringer
 {
-    var f = ((Func<T, @string>)((p0) => builtin.wrapperRecv(p0).String()));
+    var f = ((Func<T, @string>)((p0) => p0.String()));
     var @out = new slice<@string>(0, len(xs));
     foreach (var (_, x) in range(xs)) {
         @out = append(@out, f(x));
@@ -48,12 +48,12 @@ public static slice<@string> Names<T>(slice<T> xs)
 
 public static @string Apply<T>(T x)
     where T : fmt.Stringer
-{ return ((Func<T, @string>)((p0) => builtin.wrapperRecv(p0).String()))(x); }
+{ return ((Func<T, @string>)((p0) => p0.String()))(x); }
 
 public static nint Total<T>(slice<T> xs, nint scale)
     where T : Sizer
 {
-    var size = ((Func<T, nint, nint>)((p0, p1) => builtin.wrapperRecv(p0).Size(p1)));
+    var size = ((Func<T, nint, nint>)((p0, p1) => p0.Size(p1)));
     nint sum = 0;
     foreach (var (_, x) in range(xs)) {
         sum += size(x, scale);

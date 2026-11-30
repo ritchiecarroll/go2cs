@@ -37,6 +37,7 @@ using static go.main_package;
 
 // <InterfaceImplementations>
 [assembly: GoImplement<ID, Keyed>]
+[assembly: GoImplement<Pt, Keyed>]
 // </InterfaceImplementations>
 
 // <ImplicitConversions>

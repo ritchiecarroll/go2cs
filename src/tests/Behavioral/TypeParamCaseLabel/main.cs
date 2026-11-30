@@ -25,7 +25,7 @@ partial struct point {
 
 public static bool Is<T>(any x) {
     switch (x.type()) {
-    case T: {
+    case {} ᴛ0 when ᴛ0._<T>(out var _): {
         return true;
     }}
 
@@ -37,7 +37,7 @@ public static @string Bind<T>(any x) {
     case nint v: {
         return fmt.Sprint("int ", v);
     }
-    case T v: {
+    case {} Δv when Δv._<T>(out var v): {
         return fmt.Sprintf("T %T"u8, (v).OrTypedNilOf());
     }
     case null: {
@@ -51,7 +51,7 @@ public static @string Bind<T>(any x) {
 
 public static @string List<T>(any x) {
     switch (x.type()) {
-    case T _:
+    case {} ᴛ0 when ᴛ0._<T>(out var _):
     case @string _: {
         var v = x;
         return fmt.Sprintf("T or string %v"u8, v);
