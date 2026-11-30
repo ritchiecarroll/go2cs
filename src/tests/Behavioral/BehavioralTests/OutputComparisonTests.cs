@@ -935,6 +935,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckGenericInstClosedIfaceConsumer() => CheckTarget("GenericInstClosedIfaceConsumer");
 
     [TestMethod]
+    public void CheckGenericIntegerSliceBound() => CheckTarget("GenericIntegerSliceBound");
+
+    [TestMethod]
     public void CheckGenericInterfaceConstraint() => CheckTarget("GenericInterfaceConstraint");
 
     [TestMethod]
