@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-    Post-publish smoke for the nugetgo wave on go.* 1.26.10.4: a consumer restore AND build of every package the
+    Post-publish smoke for the nugetgo wave on go.* 1.26.11.1: a consumer restore AND build of every package the
     four PIN sheets publish, from nuget.org, next to go.fmt at the release, plus the break-floor control. One
     command, run after S4's last push:
 
@@ -26,12 +26,19 @@
     finding.
 
     The floor control (the last row, '<kit>-floor') is the build's red arm. It takes the -FloorControl kit's PREVIOUS
-    revision (the sheet's Rev less one; uuid 1.6.0.3 for this wave), built on the previous release (the release less
-    one in its last part; go.* 1.26.10.3), and references it beside go.fmt at the release. It PASSES only when all of
+    revision (the sheet's Rev less one; uuid rev 3 for this wave), built on an earlier release, and references it
+    beside go.fmt at the release. The release it was built on is read from that revision's own nuspec (nuget.org's
+    flat container, or a local folder source), the lower bound of its go.lib range (go.* 1.26.10.3 for this wave),
+    never derived from the release: a hop that moves the minor version (1.26.10.3 to 1.26.11.1) has no "release less
+    one". The control's consumer also references each of that revision's DIRECT go.* dependencies at exactly the
+    release. Without them NuGet resolves a dependency go.fmt's closure does not reach at its lowest version, the
+    earlier release, whose exact go.* pins collide with the release's (NU1107, P2's audit finding #1), and the
+    consumer is refused at restore before the floor is reached (measured 2026-11-20, uuid rev 3: go.bytes 1.26.10.3
+    against go.os 1.26.11.1 on go.internal.bytealg). It PASSES only when all of
     these hold, so a floor that stopped refusing turns the smoke red:
       [restore] exits 0 (the floor is not a restore check);
       [build]   fails, with exactly one distinct per-package `error GO2CS3002` line, and that line names the package,
-                its version and the previous release; and the consumer's assembly is not written;
+                its version and the release its nuspec names; and the consumer's assembly is not written;
       [opt-out] the same build with -p:GoAllowBelowBreakFloor=true exits 0, with `warning GO2CS3002` naming it.
 
     Exit code = the number of rows that did not pass, the control's included.
@@ -109,15 +116,14 @@ foreach ($o in $Version) {
 foreach ($n in $Only) { if (-not $kits.Contains($n)) { throw "-Only names '$n', which no sheet carries" } }
 $run = @($kits.Values | Where-Object { $Only.Count -eq 0 -or $Only -contains $_.Name })
 
-# The floor control: the kit's previous revision, built on the previous release (the release less one in its last part).
+# The floor control: the kit's previous revision. The release it was built on (BuiltOn) is read from its own nuspec
+# (Get-ControlNuspec, Get-BuiltOnRelease), never derived from $Release.
 $control = $null
 if (-not $NoFloorControl) {
     if (-not $kits.Contains($FloorControl)) { throw "-FloorControl names '$FloorControl', which no sheet carries" }
     $c = $kits[$FloorControl]
     if ($c.Rev -lt 1) { throw "-FloorControl $FloorControl is at its first revision ($($c.Version)): it has no previous revision" }
-    $parts = $Release.Split('.')
-    $parts[-1] = [string]([int]$parts[-1] - 1)
-    $control = [ordered]@{ Name = "$($c.Name)-floor"; Id = $c.Id; Sheet = $c.Sheet; BuiltOn = $parts -join '.'
+    $control = [ordered]@{ Name = "$($c.Name)-floor"; Id = $c.Id; Sheet = $c.Sheet; BuiltOn = ''
                            Version = if ($c.Rev -gt 1) { "$($c.Base).$($c.Rev - 1)" } else { $c.Base } }
 }
 
@@ -135,7 +141,7 @@ $results = @()
 # One consumer project in one SHAPE: 'alone' references only the package, so NuGet resolves the lowest version its
 # own go.* ranges allow -- the release, if the package was built on it; any other shape names a go.* package
 # referenced beside it at exactly the release, the audit's shape.
-function Invoke-ConsumerRestore($k, [string]$shape, [switch]$Lenient) {
+function Invoke-ConsumerRestore($k, [string]$shape, [switch]$Lenient, [string[]]$Lift = @()) {
     $dir = Join-Path $work "$($k.Name)-$shape"
     $packages = Join-Path $dir 'packages'
     New-Item -ItemType Directory $dir, $packages | Out-Null
@@ -149,6 +155,7 @@ $(($Source | ForEach-Object -Begin { $i = 0 } -Process { $i++; "    <add key=`"s
 </configuration>
 "@ | Set-Content -LiteralPath (Join-Path $dir 'nuget.config')
     $beside = if ($shape -ne 'alone') { "`n    <PackageReference Include=`"$shape`" Version=`"[$Release]`" />" } else { '' }
+    foreach ($id in @($Lift | Where-Object { $_ -ne $shape })) { $beside += "`n    <PackageReference Include=`"$id`" Version=`"[$Release]`" />" }
     @"
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
@@ -214,6 +221,46 @@ function Invoke-ConsumerBuild([string]$dir, [string]$label, [string[]]$extra = @
                        FirstError = if ($first) { $first -replace '^.*?: error ', '' -replace '\s*\[[^\]]*\]\s*$', '' } else { '' } }
 }
 
+# The control revision's own nuspec, read before its consumer restores: from nuget.org's flat container, or from a
+# local folder source that holds <id>.<version>.nupkg. '' when no source has it.
+function Get-ControlNuspec($k) {
+    $id = $k.Id.ToLowerInvariant(); $v = $k.Version.ToLowerInvariant()
+    foreach ($s in $Source) {
+        if ($s -like 'https://api.nuget.org/*') {
+            try { return [string](Invoke-WebRequest -UseBasicParsing "https://api.nuget.org/v3-flatcontainer/$id/$v/$id.nuspec").Content } catch { continue }
+        } elseif (Test-Path -LiteralPath $s -PathType Container) {
+            $f = @(Get-ChildItem -LiteralPath $s -File -Filter '*.nupkg' | Where-Object { $_.Name -ieq "$id.$v.nupkg" })
+            if (-not $f.Count) { continue }
+            Add-Type -AssemblyName System.IO.Compression.FileSystem
+            $zip = [IO.Compression.ZipFile]::OpenRead($f[0].FullName)
+            try {
+                $e = @($zip.Entries | Where-Object { $_.FullName -notlike '*/*' -and $_.FullName -like '*.nuspec' })[0]
+                $r = [IO.StreamReader]::new($e.Open()); try { return $r.ReadToEnd() } finally { $r.Dispose() }
+            } finally { $zip.Dispose() }
+        }
+    }
+    return ''
+}
+
+# The release a package was built on: the inclusive lower bound of its nuspec's go.lib range ('[a, b)', '[a]' or a
+# bare 'a'). '' when the dependency or an inclusive bound is missing, or the groups disagree, which the caller
+# reports as a failure rather than guessing.
+function Get-BuiltOnRelease([string]$nuspec) {
+    if (-not $nuspec) { return '' }
+    $xml = [xml]$nuspec
+    $ranges = @($xml.SelectNodes("//*[local-name()='dependency']") | Where-Object { $_.GetAttribute('id') -eq 'go.lib' } | ForEach-Object { $_.GetAttribute('version') })
+    $lows = @($ranges | ForEach-Object {
+        if ($_ -match '^\s*\[\s*([0-9][0-9A-Za-z.\-]*)\s*(,|\])') { $Matches[1] } elseif ($_ -match '^\s*([0-9][0-9A-Za-z.\-]*)\s*$') { $Matches[1] } } | Sort-Object -Unique)
+    if ($lows.Count -ne 1) { return '' }
+    return $lows[0]
+}
+
+# The go.* packages a nuspec references directly, which the control's consumer lifts to the release.
+function Get-GoDependencyIds([string]$nuspec) {
+    if (-not $nuspec) { return @() }
+    @(([xml]$nuspec).SelectNodes("//*[local-name()='dependency']") | ForEach-Object { $_.GetAttribute('id') } | Where-Object { $_ -like 'go.*' } | Sort-Object -Unique)
+}
+
 # The floor control's two builds of its restored consumer, judged: [build] refused with exactly one per-package
 # GO2CS3002 naming the package, its version and the release it was built on, and no assembly written; [opt-out]
 # built, with that diagnostic as a warning.
@@ -263,16 +310,26 @@ foreach ($k in $run) {
 
 if ($control) {
     $k = $control
-    $row = [ordered]@{ Kit = $k.Name; Sheet = $k.Sheet; Package = $k.Id; Version = "$($k.Version) (go.* $($k.BuiltOn))"; Verdict = ''; Detail = '' }
+    $row = [ordered]@{ Kit = $k.Name; Sheet = $k.Sheet; Package = $k.Id; Version = "$($k.Version) (go.* unread)"; Verdict = ''; Detail = '' }
     $listed = @()
     if ($isNugetOrg) { try { $listed = @((Invoke-RestMethod "https://api.nuget.org/v3-flatcontainer/$($k.Id.ToLowerInvariant())/index.json").versions) } catch { $listed = @() } }
     if ($isNugetOrg -and $listed -notcontains $k.Version) {
         $row.Verdict = 'NOT-PUBLISHED'; $row.Detail = "nuget.org does not list $($k.Version), the control's revision"
     } else {
-        $r = Invoke-ConsumerRestore $k $CoReference -Lenient
-        $j = if ($r.Ok) { Test-FloorControl $k $r.Dir } else { [pscustomobject]@{ Ok = $false; Parts = @() } }
-        $ok = $r.Ok -and $j.Ok
-        $parts = @("[restore] $($r.Detail)") + $j.Parts
+        $nuspec = Get-ControlNuspec $k
+        $k.BuiltOn = Get-BuiltOnRelease $nuspec
+        $row.Version = "$($k.Version) (go.* $(if ($k.BuiltOn) { $k.BuiltOn } else { 'unread' }))"
+        if (-not $nuspec) {
+            $ok = $false; $parts = @("[nuspec] no source holds $($k.Id) $($k.Version)")
+        } elseif (-not $k.BuiltOn) {
+            $ok = $false; $parts = @('[built on] its nuspec names no single inclusive go.lib lower bound')
+        } else {
+            $lift = Get-GoDependencyIds $nuspec
+            $r = Invoke-ConsumerRestore $k $CoReference -Lenient -Lift $lift
+            $j = if ($r.Ok) { Test-FloorControl $k $r.Dir } else { [pscustomobject]@{ Ok = $false; Parts = @() } }
+            $ok = $r.Ok -and $j.Ok
+            $parts = @("[restore] $($r.Detail) (its $($lift.Count) direct go.* dependencies lifted to $Release)") + $j.Parts
+        }
         $row.Verdict = if ($ok) { 'PASS' } else { 'FAIL' }
         $row.Detail = $parts -join '  '
     }
