@@ -1254,6 +1254,7 @@ inert.
 Convert half (`pin go1.24.13 … || exit 3` for `R=h5`; `pin go1.23.12 … || exit 3` in a separate script for `R=h4a`):
 ```bash
 export CGO_ENABLED=0     # the corpus's emission state
+export GOMEMLIMIT=8GiB   # five targets: without it a run was OOM-killed at the fourth target
 R=h5; EXE='<stage>/bin/go2cs.exe'; SENT="<stage>/$R.run.stamp"; ST="<stage>/$R-stage"
 LOG="<stage>/logs/$R-convert-$(date +%Y%m%d-%H%M%S).log"
 ( cd '<stage>/bin' && sha256sum -c go2cs.exe.sha256 ) || exit 4
@@ -1263,21 +1264,27 @@ n=$(powershell -NoProfile -Command "@(Get-Process go2cs -ErrorAction SilentlyCon
 [ "${n:-0}" = 0 ] || { echo "ABORT: $n converter(s) alive"; exit 2; }
 rm -f "$SENT"; touch "$SENT"; sleep 2
 START=$(date +%s)
-"$EXE" -stdlib -comments -go2cspath "<stage>/$R/src" -platforms windows/amd64,linux/amd64,darwin/amd64,linux/arm64 \
+"$EXE" -stdlib -comments -go2cspath "<stage>/$R/src" \
+  -platforms windows/amd64,linux/amd64,darwin/amd64,linux/arm64,darwin/arm64 \
   -platform-stage "$ST" -convert-timeout 90m > "$LOG" 2>&1
 rc=$?; echo "  exit $rc after $(( $(date +%s) - START ))s"
 ```
 <!-- Lane R: r-h5b-convert.sh:11-28 (2026-09-07/08), setup-convert.sh:53-61 (2026-09-13; the sleep keeps an emitted file from sharing
      the sentinel's second). Three targets: ruling 3, COORD 9495495ec. `-comments` on every stdlib run: .claude/rules/converter.md:115-118.
      CGO_ENABLED=0 is the corpus's emission state (this document's §3.3) and every archived conversion script exported it
-     (r-h5b-convert.sh:3). The sentinel lives in <stage>, never a session directory: this document's §3.4. -->
+     (r-h5b-convert.sh:3). The sentinel lives in <stage>, never a session directory: this document's §3.4.
+     2026-11-30 (P6, COORD 034803Z): five targets. darwin/arm64 joined platformUniverse at c8f5a09ef9 (2026-11-25), and
+     the merge refuses a list that is not the universe (platformTargetsMatchUniverse), so a four-target run stops.
+     GOMEMLIMIT: P5's five-target D2 apply (train-16 master 7d8af59808, 2026-11-26) was OOM-killed at target 4 at
+     13.9 GB resident; rerun with GOMEMLIMIT=8GiB it peaked near 9.9 GB and finished rc 0 in 1419 s with
+     -convert-timeout 20m, five emission headers in this order (P5 to COORD, mailbox 20261130T035129Z-P5.md). -->
 
 | check | read | want |
 |:--|:--|:--|
 | exit and wall | `$rc`, the elapsed line | 0; wall posted |
 | log encoding | <code>head -c 200 "$LOG" &#124; tr -d -c '&#92;000' &#124; wc -c</code> | 0 — otherwise every grep below lies |
 | degraded packages | `grep -ac 'did not fully type-check' "$LOG"` | 0 |
-| per-target failures | `grep -a 'Failed:' "$LOG"` | one line per target (four since linux/arm64 joined the universe, 2026-11-09), each `Failed: 0` |
+| per-target failures | `grep -a 'Failed:' "$LOG"` | one line per target (five since darwin/arm64 joined the universe, 2026-11-25; four from linux/arm64, 2026-11-09), each `Failed: 0` |
 | warnings | `grep -a WARNING "$LOG"` | posted verbatim, uncounted and never gated (147 lines read on lane R's box, 2026-09-13: a reading, not a want) |
 | what was read | `grep -a 'toolchain: GOROOT' "$LOG"` | provenance AVAILABLE (Block C): `VERSION go1.24.13` (H4a `go1.23.12`). NOT AVAILABLE: no line, and the row reads NOT AVAILABLE, never pass |
 | emission | <code>find "&lt;stage&gt;/$R/src/core" -name '&#42;.cs' -newer "$SENT" &#124; wc -l</code> | non-zero — zero is an arm that emitted nothing: abort |
@@ -2266,9 +2273,12 @@ reproduces the single-target build byte-for-byte.
   binary, **before the overlay** (the only CLEAN tree whose `version.props` reads 1.24.13 is `<tree>` at `<H2>`
   before the overlay dirties it, or a second clean worktree of `<H2>`), into a directory never reused:
   ```bash
-  '<stage>/bin/go2cs.exe' -stdlib -comments -platforms windows/amd64,linux/amd64,darwin/amd64,linux/arm64 \
+  '<stage>/bin/go2cs.exe' -stdlib -comments -platforms windows/amd64,linux/amd64,darwin/amd64,linux/arm64,darwin/arm64 \
     -platform-census '<stage>/census-1.24.13' -go2cspath '<tree>/src' > "<stage>/logs/census-1.24.13-$(date +%Y%m%d-%H%M%S).log" 2>&1
   ```
+  <!-- 2026-11-30 (P6, COORD 034803Z): five targets, as the regen lists them. The census does not refuse a shorter
+       list, so a four-target census silently leaves darwin/arm64 (in platformUniverse since c8f5a09ef9) out of the
+       manifest. -->
   `-comments` because the census's control target is supposed to reproduce the seed byte for byte, and the seed
   was emitted with comments. Read `<stage>/census-1.24.13/platform-manifest.json`'s class counts
   (shared / variant / partial / exclusive) and the per-target marker gate (must be zero).
@@ -2324,10 +2334,13 @@ one axis from the 1.24.13 census (`GOROOT` + `version.props`), same binary, same
 into a directory never reused:
 
 ```bash
-'<stage>/bin/go2cs.exe' -stdlib -comments -platforms windows/amd64,linux/amd64,darwin/amd64,linux/arm64 \
+'<stage>/bin/go2cs.exe' -stdlib -comments -platforms windows/amd64,linux/amd64,darwin/amd64,linux/arm64,darwin/arm64 \
   -platform-census '<stage>/census-1.23.12' -go2cspath '<tree-1.23.12>/src' \
   > "<stage>/logs/census-1.23.12-$(date +%Y%m%d-%H%M%S).log" 2>&1
 ```
+<!-- 2026-11-30 (P6, COORD 034803Z): five targets, as the regen lists them; the census does not refuse a shorter
+     list, so a four-target census silently leaves darwin/arm64 (in platformUniverse since c8f5a09ef9) out of the
+     manifest. -->
 
 ⚠ `version.props` must be the **outgoing** release's, verbatim: with the incoming 1.24.13 pin the
 converter **refuses, exit 1, by design** (measured, `a5534b5de` §2). That refusal is the arm proving
@@ -3811,7 +3824,7 @@ leads:** where a brief and this block disagree, the brief stops and quotes both.
    R-B16.)*
    - the converter suite;
    - CNR, with CHANGED empty, or classified by §4 with zero T5;
-   - the stdlib on every flavour the corpus carries (today four), by H7 as amended; <!-- 2026-11-20 (board tt): was "all three"; the corpus carries four flavours since linux/arm64 (corpus-reconvert §2). -->
+   - the stdlib on every flavour the corpus carries (today five), by H7 as amended; <!-- 2026-11-30 (P6, COORD 034803Z): was "today four"; darwin/arm64 joined the universe at c8f5a09ef9. --> <!-- 2026-11-20 (board tt): was "all three"; the corpus carries four flavours since linux/arm64 (corpus-reconvert §2). -->
    - GolibTests and the full behavioral suite, each EQUAL by name to step 3's control;
    - `go2cs.slnx`, which is owed after the golib/runtime API changes this hop made, built with
      `-p:go2csPath=<repo>/src/` whenever the configuration is not Debug (R-B16, below);
@@ -3904,8 +3917,8 @@ term. The figures belong to the close STAMP that reads them, not to this block.
    (`Stale copies removed`, `platformEmit.go:259-295`). The overlay cannot carry a deletion (H5's
    overlay amendment, step 3). Without the removal, the committed flat copy survives beside the new
    per-GOOS copies and declares everything twice. So `git rm` it by name in the overlay commit, and
-   only when the overlay adds its per-GOOS copy for EVERY flavour the corpus carries (today four:
-   windows/amd64, linux/amd64, darwin/amd64, linux/arm64). <!-- 2026-11-20 (board tt): was "all three"; the corpus carries four flavours since linux/arm64 (corpus-reconvert §2). --> Any other absent-in-stage file
+   only when the overlay adds its per-GOOS copy for EVERY flavour the corpus carries (today five:
+   windows/amd64, linux/amd64, darwin/amd64, linux/arm64, darwin/arm64). <!-- 2026-11-30 (P6, COORD 034803Z): was "today four"; darwin/arm64 joined the universe at c8f5a09ef9. --> <!-- 2026-11-20 (board tt): was "all three"; the corpus carries four flavours since linux/arm64 (corpus-reconvert §2). --> Any other absent-in-stage file
    stops the seat. The instance predicted at this hop is `src/core/os/exec.cs`, from batch 3's
    measured footprint that was never committed (ledger 2026-09-22 02:36).
 
@@ -5209,9 +5222,10 @@ healthy run look hung — and, in the other direction, what lets a hung one look
 #### Close – H12
 
 75. **At the campaign-tip fold (§7 lesson 25's second fold), rehearse the close's two-seeded `-stdlib` regen on every
-    flavour the corpus carries (today four: windows/amd64, linux/amd64, darwin/amd64, linux/arm64) and its post-regen
-    gates from per-run copies:** <!-- 2026-11-20 (board tt, COORD 152556Z): was "two-seeded, three-target"; a regen
-    measured on three flavours missed linux/arm64 (P2 152207Z; corpus-reconvert §2 holds the incident). -->
+    flavour the corpus carries (today five: windows/amd64, linux/amd64, darwin/amd64, linux/arm64, darwin/arm64) and its
+    post-regen gates from per-run copies:** <!-- 2026-11-20 (board tt, COORD 152556Z): was "two-seeded, three-target";
+    a regen measured on three flavours missed linux/arm64 (P2 152207Z; corpus-reconvert §2 holds the incident).
+    2026-11-30 (P6, COORD 034803Z): was "today four"; darwin/arm64 joined the universe at c8f5a09ef9. -->
     - `go test ./... -count=1`, repoguard included;
     - `dotnet build src/go2cs.slnx -c Release -p:go2csPath=<repo>/src/` (the close's B9(f));
     - the README-badge check and the csproj diff.
