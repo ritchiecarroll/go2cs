@@ -35,19 +35,24 @@ var (
 	xmlComment            = regexp.MustCompile(`(?s)<!--.*?-->`)
 	stdlibTwinsOffInText  = regexp.MustCompile(`(?i)GoStdlibTwins\s*[=:]\s*["']?false`)
 	stdlibTwinsOffElement = regexp.MustCompile(`(?i)<GoStdlibTwins(\s[^>]*)?>\s*false\s*</GoStdlibTwins>`)
+	// GoTwins itself, the per-project switch GoStdlibTwins sets (row 17's review, P3 NIT 3): set false, it drops the
+	// twins as surely as the switch would. GoTwinsFor and the other GoTwins* names are not it.
+	goTwinsOffInText  = regexp.MustCompile(`(?i)GoTwins\s*[=:>]\s*["']?false`)
+	goTwinsOffElement = regexp.MustCompile(`(?i)<GoTwins(\s[^>]*)?>\s*false\s*</GoTwins>`)
 )
 
-// turnsStdlibTwinsOff reports whether a tracked file's text turns GoStdlibTwins off: an MSBuild element that sets it
-// false (comments stripped), or a script, workflow or command line that passes it false.
+// turnsStdlibTwinsOff reports whether a tracked file's text turns GoStdlibTwins, or GoTwins, off: an MSBuild element
+// that sets it false (comments stripped), or a script, workflow or command line that passes it false.
 func turnsStdlibTwinsOff(rel, text string) bool {
 	lower := strings.ToLower(rel)
 
 	if strings.HasSuffix(lower, ".csproj") || strings.HasSuffix(lower, ".props") || strings.HasSuffix(lower, ".targets") {
 		stripped := xmlComment.ReplaceAllString(text, "")
-		return stdlibTwinsOffElement.MatchString(stripped) || stdlibTwinsOffInText.MatchString(stripped)
+		return stdlibTwinsOffElement.MatchString(stripped) || stdlibTwinsOffInText.MatchString(stripped) ||
+			goTwinsOffElement.MatchString(stripped) || goTwinsOffInText.MatchString(stripped)
 	}
 
-	return stdlibTwinsOffInText.MatchString(text)
+	return stdlibTwinsOffInText.MatchString(text) || goTwinsOffInText.MatchString(text)
 }
 
 func TestStdlibTwinsDefaultOn(t *testing.T) {
@@ -115,7 +120,7 @@ func TestStdlibTwinsDefaultOn(t *testing.T) {
 		}
 
 		if turnsStdlibTwinsOff(rel, string(text)) {
-			t.Errorf("%s turns GoStdlibTwins off; a plain standard library is a command-line or untracked arm only, since what is built is what is validated and packed", rel)
+			t.Errorf("%s turns GoStdlibTwins or GoTwins off; a plain standard library is a command-line or untracked arm only, since what is built is what is validated and packed", rel)
 		}
 	}
 }
@@ -131,6 +136,11 @@ func TestStdlibTwinsScannerFires(t *testing.T) {
 		{"push.ps1", "dotnet pack -p:GoStdlibTwins=false", true},
 		{"ci.yml", "args: /p:GoStdlibTwins='false'", true},
 		{"run.sh", "dotnet build -p:GoStdlibTwins=true", false},
+		{"run.sh", "dotnet build -p:GoTwins=false", true},
+		{"x.props", "<GoTwins>false</GoTwins>", true},
+		{"x.csproj", "<GoTwins Condition=\"'$(X)'=='1'\">false</GoTwins>", true},
+		{"x.props", "<!-- <GoTwins>false</GoTwins> --><GoTwins>true</GoTwins>", false},
+		{"x.props", "<GoTwinsFor>false</GoTwinsFor><GoTwinsArm>false</GoTwinsArm>", false},
 	}
 
 	for _, c := range cases {

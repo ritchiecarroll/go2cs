@@ -40,6 +40,14 @@ public class TwinSurfaceTests
             message + ": the member is a forwarder");
         Assert.AreEqual(!parks, declared[0] > 0 && lines[declared[0] - 1].Contains(Forwarder, StringComparison.Ordinal),
             message + (parks ? ": it parks, so its forwarder is unmarked" : ": it cannot park, so its forwarder is marked"));
+
+        // Row 17's review (P3, NIT 1): an unmarked forwarder is still go2cs-gen's, so it carries [GeneratedCode]. Without
+        // it a refused, parking member of sync or time would read as a hand-written twin (StdlibTwinSurfaceTests).
+        if (parks)
+        {
+            string marks = string.Concat(lines.Take(declared[0]).Reverse().TakeWhile(static above => above.TrimStart().StartsWith('[')));
+            StringAssert.Contains(marks, "[global::System.CodeDom.Compiler.GeneratedCode(\"go2cs-gen\"", message + ": its unmarked forwarder carries [GeneratedCode]");
+        }
     }
 
     // F1: public functions that cannot park, with and without a result; an internal one beside them (R6: no forwarder).
@@ -430,6 +438,8 @@ public class TwinSurfaceTests
     // [DynamicDependency] that keeps its origin through trimming are implementation marks too (train 3): the rewriter
     // writes them on every STATE-MACHINE twin, for the runtime to name a parked frame's Go function and line, and no
     // caller binds them. A forwarder never parks, so it carries neither. [GoParkForwarder] stays in: it is binding advice.
+    // An unmarked forwarder's [GeneratedCode] (row 17's review, P3 NIT 1) is the forwarder's implementation mark, as
+    // [GoTwinOf] is a state machine's: it says go2cs-gen wrote it, for the traceback and the hand-written twin list.
     private static string[] TwinMetadata(string shapes)
     {
         (_, Diagnostic[] errors) = RunWith(null, null, shapes);
@@ -437,7 +447,7 @@ public class TwinSurfaceTests
 
         System.Reflection.Assembly built = System.Reflection.Assembly.Load(LastImage!);
         string[] internals = ["AsyncStateMachineAttribute", "NullableContextAttribute", "NullableAttribute", "DebuggerStepThroughAttribute", "ScopedRefAttribute",
-                              "GoTwinOfAttribute", "DynamicDependencyAttribute"];
+                              "GoTwinOfAttribute", "DynamicDependencyAttribute", "GeneratedCodeAttribute"];
 
         return built.GetType("go.box_package", throwOnError: true)!
             .GetMethods(System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static)

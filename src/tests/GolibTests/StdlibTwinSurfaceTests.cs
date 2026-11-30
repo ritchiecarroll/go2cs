@@ -70,8 +70,8 @@ public class StdlibTwinSurfaceTests
         // surface change that needs its own ruling, so it reds here first. Wait's twin joined by the owner's .5 ruling of
         // 2026-11-27. Row 17 (2026-11-29) builds the standard library with twins, so go2cs-gen's own twins of sync and time
         // ship beside these; each carries [GoTwinOf], [GoParkForwarder] or [GeneratedCode], and the binary-compatibility
-        // guard holds them against the last published package. Before row 17 this row was
-        // NoOtherPublicTwinShipsInSyncOrTime.
+        // guard holds them from .6, against .5, their first baseline (the 1.26.11.1 packages carry none). Before row 17
+        // this row was NoOtherPublicTwinShipsInSyncOrTime.
         string[] twins = [.. new[] { typeof(syncᴛMutex).Assembly, typeof(time_package).Assembly }
             .SelectMany(static assembly => assembly.GetTypes())
             .SelectMany(static type => type.GetMethods(BindingFlags.Public | BindingFlags.Static | BindingFlags.Instance | BindingFlags.DeclaredOnly))

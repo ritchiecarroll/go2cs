@@ -308,9 +308,11 @@ public sealed partial class TwinGenerator
 
             // The decision on P8 (iii) (fed6431802): the mark says the member CANNOT park, by the park analysis, a property of the Go
             // code. A refused member that parks gets an unmarked forwarder, which a caller in another assembly awaits, so
-            // lifting the refusal later changes nothing a caller bound.
+            // lifting the refusal later changes nothing a caller bound. The unmarked forwarder still carries go2cs-gen's
+            // [GeneratedCode] (row 17's review, P3 NIT 1): it is generator output, not a hand-written twin, and the Go
+            // traceback skips it as it skips the iface slot's default body, since Go has no frame for it.
             return indent + "[global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)]\r\n" +
-                   (candidate.Parks ? "" : indent + "[global::go.golib.GoParkForwarder]\r\n") +
+                   (candidate.Parks ? indent + "[" + Common.GeneratedCodeAttribute + "]\r\n" : indent + "[global::go.golib.GoParkForwarder]\r\n") +
                    WeakMark(candidate, indent) +
                    indent + declaration + body + "\r\n";
         }
