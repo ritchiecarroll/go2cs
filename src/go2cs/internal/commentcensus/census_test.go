@@ -245,6 +245,58 @@ func TestMove2heapLinesAreTheStatementsLowering(t *testing.T) {
 	}
 }
 
+// rangeFuncFindings reads testdata/rangefunc's rendering: the classes a converted range-over-func loop could move.
+func rangeFuncFindings(t *testing.T, rendering string) map[string]int {
+	t.Helper()
+
+	pairs := FindPairs("testdata/rangefunc/"+rendering, "testdata/rangefunc/goroot")
+
+	if len(pairs) != 1 {
+		t.Fatalf("%s: %d pairs found, want 1 (rfl/rfl.cs against rfl/rfl.go)", rendering, len(pairs))
+	}
+
+	r := NewResults()
+
+	if err := r.Analyze(pairs[0]); err != nil {
+		t.Fatalf("%s: %v", rendering, err)
+	}
+
+	// Vacuity: all three functions are read, or no class could move.
+	if n := r.r.body["functions"]; n != 3 {
+		t.Fatalf("%s: %d function bodies read, want 3", rendering, n)
+	}
+
+	got := map[string]int{}
+
+	for k, n := range r.Counts() {
+		if n > 0 && (strings.HasPrefix(k, "body:extra:") || strings.HasPrefix(k, "body:go-blank-") || strings.HasPrefix(k, "misplaced:")) {
+			got[k] = n
+		}
+	}
+
+	return got
+}
+
+// A range-over-func loop converts to a call of its iterator (src/go2cs/rangeFuncLowering.go), and the converter
+// writes the loop's own lines ahead of that call: the range expression evaluated once (`var seqᴛ1 = f(x);`), the
+// loop's state (`var rangeᴛ1 = new golib.RangeFuncState();`) and, where the body returns, `nint nextᴛ1 = default;`.
+// The capture copies of the body follow them. None is a statement of Go's, and the Go loop's identifiers are split
+// between the `seqᴛ` line (the range expression) and the call (the loop's variables). `good` is the converter's
+// emission: a comment above a loop over a name, a blank line above a loop over a call, and a loop that is the first
+// statement under the prelude's separator. `bad` puts the comment above the wrong statement and drops the blank
+// line, which must still read as a misplaced comment and a missing blank.
+func TestRangeFuncLinesAreTheLoopsLowering(t *testing.T) {
+	if got := rangeFuncFindings(t, "good"); len(got) != 0 {
+		t.Errorf("good: %v, want no defect", got)
+	}
+
+	want := map[string]int{"body:go-blank-cs-none": 1, "misplaced:free-stmt/anchor-differs": 1}
+
+	if got := rangeFuncFindings(t, "bad"); !maps.Equal(got, want) {
+		t.Errorf("bad: %v, want %v", got, want)
+	}
+}
+
 // The converter spells a golib intrinsic it calls with its class, `builtin.move2heap(xᴷ, x)`, `= builtin.GoZero<T>()`
 // and `= builtin.nonnil(ref x)`, so that no Go declaration can capture the call; files converted before that carry the
 // bare name. Both spellings are the converter's own lines. The move2heap renderings, re-spelled with the class, must

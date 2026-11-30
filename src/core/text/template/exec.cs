@@ -505,11 +505,18 @@ internal static void walkRange⁔(/*this*/ ж<state> Ꮡs, reflect.Value dot, ж
                     break;
                 }
                 var run = false;
-                foreach (var v in range<reflect.Value>(val.Seq().Invoke)) {
+                // for v := range val.Seq()
+                var seqᴛ1 = val.Seq();
+                var rangeᴛ1 = new golib.RangeFuncState();
+                var oneIterationʗ1 = oneIteration;
+                seqᴛ1([GoFunc("(*state).walkRange-range1")] (reflect.Value v) => {
+                    rangeᴛ1.Enter();
                     run = true;
                     // Pass element as second value, as we do for channels.
-                    oneIteration(new reflect.Value(), v);
-                }
+                    oneIterationʗ1(new reflect.Value(), v);
+                    return rangeᴛ1.Continue();
+                });
+                rangeᴛ1.Exit();
                 if (!run) {
                     break;
                 }
@@ -575,12 +582,19 @@ internal static void walkRange⁔(/*this*/ ж<state> Ꮡs, reflect.Value dot, ж
                         break;
                     }
                     var run = false;
-                    foreach (var v in range<reflect.Value>(val.Seq().Invoke)) {
+                    // for v := range val.Seq()
+                    var seqᴛ2 = val.Seq();
+                    var rangeᴛ2 = new golib.RangeFuncState();
+                    var oneIterationʗ2 = oneIteration;
+                    seqᴛ2([GoFunc("(*state).walkRange-range2")] (reflect.Value v) => {
+                        rangeᴛ2.Enter();
                         run = true;
                         // Pass element as second value,
                         // as we do for channels.
-                        oneIteration(new reflect.Value(), v);
-                    }
+                        oneIterationʗ2(new reflect.Value(), v);
+                        return rangeᴛ2.Continue();
+                    });
+                    rangeᴛ2.Exit();
                     if (!run) {
                         break;
                     }
@@ -588,17 +602,24 @@ internal static void walkRange⁔(/*this*/ ж<state> Ꮡs, reflect.Value dot, ж
                 }
                 if (val.Type().CanSeq2()) {
                     var run = false;
-                    foreach (var (i, v) in range<reflect.Value, reflect.Value>(val.Seq2().Invoke)) {
+                    // for i, v := range val.Seq2()
+                    var seqᴛ3 = val.Seq2();
+                    var rangeᴛ3 = new golib.RangeFuncState();
+                    var oneIterationʗ3 = oneIteration;
+                    seqᴛ3([GoFunc("(*state).walkRange-range3")] (reflect.Value i, reflect.Value v) => {
+                        rangeᴛ3.Enter();
                         run = true;
-                        if (len(r.Pipe.Decl) > 1) {
-                            oneIteration(i, v);
+                        if (len(Ꮡr.Value.Pipe.Decl) > 1) {
+                            oneIterationʗ3(i, v);
                         } else {
                             // If there is only one range variable,
                             // oneIteration will use the
                             // second value.
-                            oneIteration(new reflect.Value(), i);
+                            oneIterationʗ3(new reflect.Value(), i);
                         }
-                    }
+                        return rangeᴛ3.Continue();
+                    });
+                    rangeᴛ3.Exit();
                     if (!run) {
                         break;
                     }

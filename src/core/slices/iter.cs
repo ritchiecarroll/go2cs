@@ -55,9 +55,14 @@ public static iter.Seq<E> Values<Slice, E>(Slice s)
 public static Slice AppendSeq<Slice, E>(Slice s, iter.Seq<E> seq)
     where Slice : /* ~[]E */ ISlice<E>, ISupportMake<Slice>, ISliceWrap<Slice, E>, new()
 {
-    foreach (var v in range<E>(seq.Invoke)) {
+    // for v := range seq
+    var rangeᴛ1 = new golib.RangeFuncState();
+    seq([GoFunc("AppendSeq[...]-range1")] (E v) => {
+        rangeᴛ1.Enter();
         s = append(s, v);
-    }
+        return rangeᴛ1.Continue();
+    });
+    rangeᴛ1.Exit();
     return s;
 }
 

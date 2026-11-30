@@ -254,15 +254,21 @@ var funcLitAttrRe = regexp.MustCompile(`^\s*\[(MethodImpl\(MethodImplOptions\.No
 // scaffoldRe matches the lines the converter writes ahead of a statement's own translation: a func literal's
 // capture copy (`var xʗ1 = x;`), a heap box for an escaping local (`ref var x = ref heap<T>(out var Ꮡx);`), and Go
 // 1.26's move of a buffered slice to the heap (`x = move2heap(xᴷ, x);`), which Go inserts ahead of the statement,
-// and an operand-order hoist (`var evalᴛ1 = f();`), a call of the statement below run ahead of its plain operands.
-var scaffoldRe = regexp.MustCompile(`^(var [\pL\pN_@]+ʗ\d+ = [\pL\pN_@Ꮡ.]+;|ref var [\pL\pN_@]+ = ref heap(<.*>)?\(.*out var Ꮡ[\pL\pN_@]+\);|` + move2heapLine + `|` + operandHoistLine + `)$`)
+// and an operand-order hoist (`var evalᴛ1 = f();`), a call of the statement below run ahead of its plain operands,
+// and the lines a range-over-func loop opens with (rangeFuncLine).
+var scaffoldRe = regexp.MustCompile(`^(` + captureCopyLine + `|ref var [\pL\pN_@]+ = ref heap(<.*>)?\(.*out var Ꮡ[\pL\pN_@]+\);|` + move2heapLine + `|` + operandHoistLine + `|` + rangeFuncLine + `)$`)
 
 // walkScaffoldRe is the part of scaffoldRe that is never a statement of its own: a capture copy, the BARE heap box
 // `ref var x = ref heap<T>(out var Ꮡx);`, which the next line's assignment completes, and a move to the heap. A box
 // WITH an initializer (`ref var buf = ref heap(new T(), out var Ꮡbuf);`, an escaping `var buf T`) is a whole Go
 // statement, so the walk that places a Go blank must stop at it: crossing it credits the previous statement's
-// blank to the line below. An operand-order hoist is only a prefix of the statement below, so the walk crosses it.
-var walkScaffoldRe = regexp.MustCompile(`^(var [\pL\pN_@]+ʗ\d+ = [\pL\pN_@Ꮡ.]+;|ref var [\pL\pN_@]+ = ref heap<.*>\(out var Ꮡ[\pL\pN_@]+\);|` + move2heapLine + `|` + operandHoistLine + `)$`)
+// blank to the line below. An operand-order hoist is only a prefix of the statement below, so the walk crosses it,
+// and so are the lines a range-over-func loop opens with.
+var walkScaffoldRe = regexp.MustCompile(`^(` + captureCopyLine + `|ref var [\pL\pN_@]+ = ref heap<.*>\(out var Ꮡ[\pL\pN_@]+\);|` + move2heapLine + `|` + operandHoistLine + `|` + rangeFuncLine + `)$`)
+
+// captureCopyLine is a func literal's capture copy, `var xʗ1 = x;`, written ahead of the statement that holds the
+// literal.
+const captureCopyLine = `var [\pL\pN_@]+ʗ\d+ = [\pL\pN_@Ꮡ.]+;`
 
 // move2heapLine is one line of the moves the converter writes ahead of a statement where buffered slices escape:
 // `x = builtin.move2heap(xᴷ, x);`, one per variable.
@@ -279,13 +285,43 @@ const operandHoistLine = `var evalᴛ\d+ = .+;`
 
 var operandHoistRe = regexp.MustCompile(`^` + operandHoistLine + `$`)
 
+// rangeFuncLine is one of the lines the converter writes where a range-over-func loop stood, ahead of the call of
+// the iterator that the loop converts to (src/go2cs/rangeFuncLowering.go): the range expression, evaluated once
+// (`var seqᴛ1 = strings.SplitSeq(s, ",");`, absent where the expression is a name), the loop's state
+// (`var rangeᴛ1 = new golib.RangeFuncState();`) and, where the body returns, `nint nextᴛ1 = default;`.
+const rangeFuncLine = rangeFuncSeqLine + `|var rangeᴛ\d+ = new golib\.RangeFuncState\(\);|nint nextᴛ\d+ = default;`
+
+const rangeFuncSeqLine = `var seqᴛ\d+ = .+;`
+
+var rangeFuncSeqRe = regexp.MustCompile(`^` + rangeFuncSeqLine + `$`)
+
+// rangeFuncPrefixRe matches a line that stands between a range-over-func loop's `seqᴛ` line and its call and holds
+// none of the Go loop's own identifiers: the loop's other lines and the capture copies of its body.
+var rangeFuncPrefixRe = regexp.MustCompile(`^(` + rangeFuncLine + `|` + captureCopyLine + `)$`)
+
+// rangeFuncCallRe matches the call a range-over-func loop converts to, `seqᴛ1([GoFunc("outer-range1")] (@string
+// line) => {`: the iterator, called with the loop's body. A GoFunc name that ends in `-rangeN` sits only on such a
+// body.
+var rangeFuncCallRe = regexp.MustCompile(`^[^\s(]+\(\[GoFunc\("[^"]*-range\d+"\)\] \(`)
+
 // hoistedIdents is csIdents for C# line c plus every operand-order hoist directly above it (no earlier than line
-// floor): a moved call's identifiers sit on its hoist line, and the statement names only the temp.
+// floor): a moved call's identifiers sit on its hoist line, and the statement names only the temp. Where line c is
+// the call of a range-over-func loop, the Go loop's line is split the same way: the call names the loop's variables
+// and the `seqᴛ` line above it holds the range expression, so that line is read too, past the loop's other lines.
 func hoistedIdents(cs *csFile, c, floor int) map[string]bool {
 	m := csIdents(cs.codeText[c-1])
+	loop := rangeFuncCallRe.MatchString(strings.TrimSpace(cs.lines[c-1])) // the name is a string: read the line itself
 
-	for h := c - 1; h >= floor && operandHoistRe.MatchString(strings.TrimSpace(cs.codeText[h-1])); h-- {
-		maps.Copy(m, csIdents(cs.codeText[h-1]))
+	for h := c - 1; h >= floor; h-- {
+		line := strings.TrimSpace(cs.codeText[h-1])
+
+		switch {
+		case operandHoistRe.MatchString(line), loop && rangeFuncSeqRe.MatchString(line):
+			maps.Copy(m, csIdents(cs.codeText[h-1]))
+		case loop && rangeFuncPrefixRe.MatchString(line):
+		default:
+			return m
+		}
 	}
 
 	return m

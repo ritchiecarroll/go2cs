@@ -171,6 +171,13 @@ func (v *Visitor) rangeVarNeedsMutableCopy(expr ast.Expr, body *ast.BlockStmt) b
 }
 
 func (v *Visitor) visitRangeStmt(rangeStmt *ast.RangeStmt, target LabeledStmtContext) {
+	// A range-over-func loop that stays on a coroutine for a standing reason says which one (rangeFuncLowering.go).
+	if reason := rangeFuncKeptReason(rangeStmt); reason != "" {
+		v.outputBuilder.WriteString(v.newline)
+		v.outputBuilder.WriteString(v.indent(v.indentLevel))
+		v.outputBuilder.WriteString("// range over func on a coroutine: " + reason)
+	}
+
 	v.outputBuilder.WriteString(v.newline)
 
 	// Everything the range EXPRESSION emits must land after this newline and before the `foreach`

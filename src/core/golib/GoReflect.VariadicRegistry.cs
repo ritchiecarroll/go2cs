@@ -48,7 +48,7 @@ public static partial class GoReflect
     // registries loaded assemblies deferred (GoDeferredRegistrations.EscapeRegistry), which hold the registrations.
     private static VariadicTrampolines? registeredVariadic(Type familyType) =>
         s_variadicTrampolines.TryGetValue(familyType, out VariadicTrampolines? trampolines) ||
-        GoDeferredRegistrations.EscapeRegistry.Run() && s_variadicTrampolines.TryGetValue(familyType, out trampolines)
+        GoDeferredRegistrations.EscapeRegistry.RunFor(familyType) && s_variadicTrampolines.TryGetValue(familyType, out trampolines)
             ? trampolines
             : null;
 
