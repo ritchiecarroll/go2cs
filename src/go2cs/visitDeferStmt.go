@@ -261,6 +261,12 @@ func (v *Visitor) visitDeferStmt(deferStmt *ast.DeferStmt) {
 		if recvArg != "" && recvAddressOf != nil {
 			recvArg = v.convUnaryExpr(&ast.UnaryExpr{Op: token.AND, X: recvAddressOf}, DefaultUnaryExprContext())
 		}
+
+		if recvArg != "" {
+			if walk := v.deferGoPointerPromotedReceiver(deferStmt.Call); walk != "" {
+				recvArg = walk
+			}
+		}
 	}
 
 	decls := v.generateCaptureDeclarations()
@@ -635,7 +641,9 @@ func (v *Visitor) deferCalleeValueReceiverMethod(call *ast.CallExpr) *types.Sign
 }
 
 // deferReceiverIsIdentifier reports whether a deferred method call's receiver is a plain identifier reached
-// without an implicit dereference: the capture hoist copies such a receiver at the defer statement already.
+// without an implicit dereference that the capture hoist copies at the defer statement already. One the lambda reads
+// live is not (identReadLiveInLambda): `go n.send(ch); n = -1000` sent -1000 for a named int n. Nor is a method
+// promoted through a pointer, whose copy is the embed and not the identifier (deferGoPointerPromotedReceiver).
 func (v *Visitor) deferReceiverIsIdentifier(call *ast.CallExpr) bool {
 	selectorExpr, ok := ast.Unparen(call.Fun).(*ast.SelectorExpr)
 
@@ -643,13 +651,42 @@ func (v *Visitor) deferReceiverIsIdentifier(call *ast.CallExpr) bool {
 		return false
 	}
 
-	if _, isIdent := ast.Unparen(selectorExpr.X).(*ast.Ident); !isIdent {
+	ident, isIdent := ast.Unparen(selectorExpr.X).(*ast.Ident)
+
+	if !isIdent || v.identReadLiveInLambda(ident) {
 		return false
 	}
 
 	selection, ok := v.info.Selections[selectorExpr]
 
-	return ok && !selection.Indirect()
+	return ok && !selection.Indirect() && pointerPromotedValuePath(selection) == nil
+}
+
+// identReadLiveInLambda reports whether a lambda that names ident reads the variable when it runs rather than a copy
+// the capture hoist takes ahead of the statement: a package-level variable (a static, never captured), a local the
+// capture analysis leaves to C#'s own capture (a basic-typed value that does not escape, see shouldCapture), and a
+// local already referenced through its box. A closure must see later writes, so for it that is right; a method value's
+// receiver is copied where Go evaluates it, so a lambda standing for one must not read it live.
+func (v *Visitor) identReadLiveInLambda(ident *ast.Ident) bool {
+	varObj, ok := v.info.ObjectOf(ident).(*types.Var)
+
+	if !ok {
+		return false
+	}
+
+	if varObj.Pkg() != nil && varObj.Parent() == varObj.Pkg().Scope() {
+		return true
+	}
+
+	if v.isLambdaBoxRefVar(varObj) {
+		return true
+	}
+
+	if _, isBasic := varObj.Type().Underlying().(*types.Basic); isBasic {
+		return !v.identEscapesHeap[varObj]
+	}
+
+	return false
 }
 
 // lateReceiver describes the receiver of a deferred or spawned method VALUE that deferGoLateReceiver selects.

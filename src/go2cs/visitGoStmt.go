@@ -234,6 +234,12 @@ func (v *Visitor) visitGoStmt(goStmt *ast.GoStmt) {
 		if recvArg != "" && recvAddressOf != nil {
 			recvArg = v.convUnaryExpr(&ast.UnaryExpr{Op: token.AND, X: recvAddressOf}, DefaultUnaryExprContext())
 		}
+
+		if recvArg != "" {
+			if walk := v.deferGoPointerPromotedReceiver(goStmt.Call); walk != "" {
+				recvArg = walk
+			}
+		}
 	}
 
 	decls := v.generateCaptureDeclarations()

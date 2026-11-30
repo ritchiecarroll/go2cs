@@ -1887,7 +1887,18 @@ func (v *Visitor) convSelectorExpr(selectorExpr *ast.SelectorExpr, context Lambd
 		// The last one is why this is not restricted to value receivers: a pointer receiver's
 		// expression can carry a side effect in exactly one legal shape (a call RETURNING a
 		// pointer — a value result is not addressable), and it defers identically.
-		recvExpr = v.hoistReceiverEvaluation(selectorExpr, recvExpr)
+		promotedTemp := v.hoistPointerPromotedReceiver(selectorExpr)
+
+		if promotedTemp == "" {
+			recvExpr = v.hoistReceiverEvaluation(selectorExpr, recvExpr)
+		}
+
+		// The receiver the wrapper calls the method on: the promoted embed's own copy needs no walk.
+		boundRecv := promotedTemp
+
+		if boundRecv == "" {
+			boundRecv = v.crossPackagePromotedReceiver(selectorExpr, recvExpr)
+		}
 
 		// A BOUND METHOD VALUE with parameters — `d.compute = metricReader(read).compute`
 		// (runtime metrics.go; compute takes (*statAggregate, *metricValue)) — forwards through
@@ -1930,12 +1941,12 @@ func (v *Visitor) convSelectorExpr(selectorExpr *ast.SelectorExpr, context Lambd
 					paramUses.WriteString(name)
 				}
 
-				return fmt.Sprintf("(%s) => %s.%s(%s)", paramDecls.String(), v.crossPackagePromotedReceiver(selectorExpr, recvExpr),
+				return fmt.Sprintf("(%s) => %s.%s(%s)", paramDecls.String(), boundRecv,
 					v.convIdent(selectorExpr.Sel, v.getSelIdentContext(selectorExpr)), paramUses.String())
 			}
 		}
 
-		return fmt.Sprintf("() => %s.%s()", v.crossPackagePromotedReceiver(selectorExpr, recvExpr), v.convIdent(selectorExpr.Sel, v.getSelIdentContext(selectorExpr)))
+		return fmt.Sprintf("() => %s.%s()", boundRecv, v.convIdent(selectorExpr.Sel, v.getSelIdentContext(selectorExpr)))
 	}
 
 	// A method VALUE over a POINTER-receiver method in a VALUE context — a call argument
@@ -2034,7 +2045,18 @@ func (v *Visitor) convSelectorExpr(selectorExpr *ast.SelectorExpr, context Lambd
 						defer func() { v.hoistedDecls = nil }()
 					}
 
-					if recvIdent, isIdent := selectorExpr.X.(*ast.Ident); isIdent && v.receiverCopySinkExists() && v.lambdaCapture != nil {
+					// A promoted method reached through a pointer copies the embed itself (pointerPromotedValuePath).
+					promotedTemp := v.hoistPointerPromotedReceiver(selectorExpr)
+					snapshotName = promotedTemp
+
+					// A package-level initializer has no capture machinery: its receiver variable takes the spill.
+					if _, isIdent := selectorExpr.X.(*ast.Ident); isIdent && snapshotName == "" && v.packageReceiverCopySink() {
+						if _, isVar := v.info.ObjectOf(selectorExpr.X.(*ast.Ident)).(*types.Var); isVar && !v.receiverExprIsAutoDerefdPointee(selectorExpr) {
+							snapshotName = v.hoistReceiverTemp(selectorExpr.X, false)
+						}
+					}
+
+					if recvIdent, isIdent := selectorExpr.X.(*ast.Ident); isIdent && snapshotName == "" && v.receiverCopySinkExists() && v.lambdaCapture != nil {
 						if recvType := v.getType(selectorExpr.X, false); recvType != nil {
 							if _, isPtr := recvType.(*types.Pointer); !isPtr {
 								// getCapturedVarName only advances its per-name counter once the
@@ -2092,18 +2114,19 @@ func (v *Visitor) convSelectorExpr(selectorExpr *ast.SelectorExpr, context Lambd
 					// rendering belong to the pointer FIELDS it crosses rather than to this receiver,
 					// so a `~` on top would deref a non-pointer (CS0023).
 					//
-					// Two narrowings, each matching the arm above rather than invented here. The ROOT
-					// must be ref-lowered: the identical chain shape rooted at a pointer LOCAL renders
-					// its box, captures perfectly well and compiles today (crypto/tls's own
-					// `(~suite).hash.New` in sendSessionTicket is exactly that) — do not move what is
-					// not broken. And a PROMOTED method (selection depth > 1) reaches its receiver
-					// through the `.of(…)` hop machinery, so it keeps its existing emission.
+					// The same temp serves every other receiver that is not an identifier, for Go's reason alone,
+					// whatever its root: a call, an index, a map read, an assertion, a receive or a field chain
+					// rendered inside the wrapper ran at each call of the func value, not once at binding.
+					// `twice(mk().Val)` called mk twice and `never(mk().Val)` never; `keep(s[0].Val); s[0].kind = 9`
+					// read 9 where Go saved 7; and `twice((<-ch).Val)` received twice. This arm was first narrowed
+					// to a ref-lowered root, the shape that did not compile; a chain rooted at a pointer local
+					// (crypto/tls's `cipherSuite.hash.New`) compiled and read its receiver late. A PROMOTED method
+					// (selection depth > 1) reaches its receiver through the `.of(…)` hop machinery and keeps that
+					// emission, unless its path crosses a pointer (hoistPointerPromotedReceiver, above).
 					if snapshotName == "" {
-						if _, recvIsIdent := selectorExpr.X.(*ast.Ident); !recvIsIdent {
-							if root := refChainRootIdent(selectorExpr.X); root != nil && v.exprIsDerefAliasedPointer(root) {
-								if sel := v.info.Selections[selectorExpr]; sel != nil && sel.Kind() == types.MethodVal && len(sel.Index()) == 1 {
-									snapshotName = v.hoistReceiverTemp(selectorExpr.X, false)
-								}
+						if _, recvIsIdent := ast.Unparen(selectorExpr.X).(*ast.Ident); !recvIsIdent {
+							if sel := v.info.Selections[selectorExpr]; sel != nil && sel.Kind() == types.MethodVal && len(sel.Index()) == 1 {
+								snapshotName = v.hoistReceiverTemp(selectorExpr.X, false)
 							}
 						}
 					}
@@ -2114,7 +2137,11 @@ func (v *Visitor) convSelectorExpr(selectorExpr *ast.SelectorExpr, context Lambd
 						recvRender = v.convExprInLambdaContext(selectorExpr.X)
 					}
 
-					return fmt.Sprintf("(%s) => %s.%s(%s)", paramDecls.String(), v.crossPackagePromotedReceiver(selectorExpr, recvRender),
+					if promotedTemp == "" {
+						recvRender = v.crossPackagePromotedReceiver(selectorExpr, recvRender)
+					}
+
+					return fmt.Sprintf("(%s) => %s.%s(%s)", paramDecls.String(), recvRender,
 						v.convIdent(selectorExpr.Sel, v.getSelIdentContext(selectorExpr)), paramUses.String())
 				}
 			}
@@ -3065,8 +3092,11 @@ func (v *Visitor) hoistReceiverEvaluation(selectorExpr *ast.SelectorExpr, render
 		return rendered
 	}
 
+	// A basic-typed local that does not escape is not one of those: the capture analysis leaves it to C#'s own capture
+	// (shouldCapture), so the wrapper would read the variable when called. `n := N(1); f := n.Get; n = 2` printed 2.
+	// A box-ref local is not either, but the box-ref arm above has already copied it.
 	if ident, isIdent := selectorExpr.X.(*ast.Ident); isIdent {
-		if packageVar, ok := v.info.ObjectOf(ident).(*types.Var); !ok || packageVar.Parent() != v.pkg.Scope() {
+		if varObj, ok := v.info.ObjectOf(ident).(*types.Var); !ok || !v.identReadLiveInLambda(ident) || v.isLambdaBoxRefVar(varObj) {
 			return rendered
 		}
 	}
@@ -3130,6 +3160,25 @@ func (v *Visitor) hoistReceiverTemp(recvExpr ast.Expr, deref bool) string {
 		return ""
 	}
 
+	if v.packageReceiverCopySink() {
+		initExpr := v.convExpr(recvExpr, nil)
+		recvType := v.getExprType(recvExpr)
+
+		if initExpr == "" || recvType == nil {
+			return ""
+		}
+
+		if deref {
+			initExpr = PointerDerefOp + initExpr
+
+			if ptr, ok := types.Unalias(recvType).Underlying().(*types.Pointer); ok {
+				recvType = ptr.Elem()
+			}
+		}
+
+		return v.declarePackageReceiverCopy(recvType, initExpr)
+	}
+
 	var tempName, initExpr string
 
 	switch {
@@ -3163,10 +3212,180 @@ func (v *Visitor) hoistReceiverTemp(recvExpr ast.Expr, deref bool) string {
 	return tempName
 }
 
+// pointerPromotedValuePath returns the embedded fields a method value walks when it selects a VALUE-receiver method
+// promoted through a path that crosses a pointer: the receiver expression is a pointer, or one of the embeds is. Nil for
+// any other selection. Go saves a copy of the embedded value the method is declared on, found through those pointers at
+// binding; the capture machinery's copy of the outer receiver still points at the same embed, so a write to it after
+// the binding reached the call (`w := W{&C{1}}; f := w.Get; w.n = 9` printed 9, as did `pv := &V{C{1}}; f := pv.Get`).
+// A path of value embeds only is not here: a copy of the outer value already copies the embed.
+func pointerPromotedValuePath(sel *types.Selection) []*types.Var {
+	if sel == nil || sel.Kind() != types.MethodVal || len(sel.Index()) < 2 {
+		return nil
+	}
+
+	fn, ok := sel.Obj().(*types.Func)
+
+	if !ok {
+		return nil
+	}
+
+	sig, ok := fn.Type().(*types.Signature)
+
+	if !ok || sig.Recv() == nil || types.IsInterface(sig.Recv().Type()) {
+		return nil
+	}
+
+	if _, isPtrRecv := types.Unalias(sig.Recv().Type()).(*types.Pointer); isPtrRecv {
+		return nil
+	}
+
+	_, crossesPointer := types.Unalias(sel.Recv()).Underlying().(*types.Pointer)
+
+	var path []*types.Var
+
+	owner := sel.Recv()
+
+	for _, idx := range sel.Index()[:len(sel.Index())-1] {
+		structType, ok := types.Unalias(promotionDeref(owner)).Underlying().(*types.Struct)
+
+		if !ok || idx >= structType.NumFields() {
+			return nil
+		}
+
+		field := structType.Field(idx)
+
+		if !field.Embedded() || promotionNamed(field.Type()) == nil {
+			return nil
+		}
+
+		if _, isPtr := types.Unalias(field.Type()).(*types.Pointer); isPtr {
+			crossesPointer = true
+		}
+
+		path = append(path, field)
+		owner = field.Type()
+	}
+
+	if !crossesPointer {
+		return nil
+	}
+
+	return path
+}
+
+// hoistPointerPromotedReceiver declares the embedded value a pointerPromotedValuePath method value is bound to, walked
+// explicitly from the receiver expression (`var recvʗ1 = w.C.Value;`), and returns the temp's name, which the wrapper
+// calls the method on directly. "" when the selection is not one, or the copy has nowhere to be declared.
+func (v *Visitor) hoistPointerPromotedReceiver(selectorExpr *ast.SelectorExpr) string {
+	path := pointerPromotedValuePath(v.info.Selections[selectorExpr])
+
+	if path == nil || !v.receiverCopySinkExists() {
+		return ""
+	}
+
+	if v.packageReceiverCopySink() {
+		base := v.convExpr(selectorExpr.X, nil)
+
+		if base == "" {
+			return ""
+		}
+
+		return v.declarePackageReceiverCopy(promotionDeref(path[len(path)-1].Type()), v.pointerPromotedWalk(selectorExpr, base, path))
+	}
+
+	var tempName, base string
+
+	switch {
+	case v.lambdaCapture != nil:
+		v.lambdaCapture.detectingCaptures = false
+		tempName = v.getCapturedVarName(receiverTempPrefix)
+		base = v.convExprAtHoistSite(selectorExpr.X)
+	case v.shortCircuitPrefix != nil && !v.inFunction:
+		tempName = v.shortCircuitTempName(receiverTempPrefix)
+		base = v.convExpr(selectorExpr.X, nil)
+	default:
+		return ""
+	}
+
+	if base == "" {
+		return ""
+	}
+
+	v.declareReceiverCopy(tempName, v.pointerPromotedWalk(selectorExpr, base, path))
+
+	return tempName
+}
+
+// pointerPromotedWalk renders the walk from a rendered receiver expression to the embedded value a
+// pointerPromotedValuePath method is declared on: each embed by name, each pointer dereferenced (`w.C.Value`).
+func (v *Visitor) pointerPromotedWalk(selectorExpr *ast.SelectorExpr, base string, path []*types.Var) string {
+	xType := v.info.TypeOf(selectorExpr.X)
+	_, xIsPtr := types.Unalias(xType).Underlying().(*types.Pointer)
+
+	return crossPackagePromotionHop(base, xIsPtr && !v.exprIsDerefAliasedPointer(selectorExpr.X), xType, path)
+}
+
+// deferGoPointerPromotedReceiver renders, at the go or defer statement, the embedded value a deferred or spawned call
+// of a pointerPromotedValuePath method is made on: the `ᴛ0` snapshot copies it there, as Go does. The receiver text the
+// call renders is the outer value, whose copy reads the embed through the same pointer when the call runs. "" for any
+// other call.
+func (v *Visitor) deferGoPointerPromotedReceiver(call *ast.CallExpr) string {
+	selectorExpr, ok := ast.Unparen(call.Fun).(*ast.SelectorExpr)
+
+	if !ok {
+		return ""
+	}
+
+	path := pointerPromotedValuePath(v.info.Selections[selectorExpr])
+
+	if path == nil {
+		return ""
+	}
+
+	base := v.convExpr(selectorExpr.X, nil)
+
+	if base == "" {
+		return ""
+	}
+
+	return v.pointerPromotedWalk(selectorExpr, base, path)
+}
+
 // receiverCopySinkExists reports whether a method value's receiver copy has somewhere to be declared: the right operand
 // of an && or || the method value sits in, or the statement's prelude (declareReceiverCopy).
 func (v *Visitor) receiverCopySinkExists() bool {
-	return v.shortCircuitPrefix != nil || v.hoistedDecls != nil
+	return v.shortCircuitPrefix != nil || v.hoistedDecls != nil || v.packageReceiverCopySink()
+}
+
+// packageReceiverCopySink reports whether a method value's receiver copy belongs to a package-level var's initializer
+// spill (globalDeclHoist), outside any && or || operand: `var pf = gs[0].Val` read gs[0] at each call of pf, where Go
+// saved it when the var was initialized. A lazily built var has no spill to take it (its initializer is built on its
+// first read), so it keeps the rendering it had.
+func (v *Visitor) packageReceiverCopySink() bool {
+	return !v.inFunction && v.shortCircuitPrefix == nil && v.hoistedDecls == nil && v.globalDeclHoist != nil && !v.inLazyInitializer
+}
+
+// declarePackageReceiverCopy declares a package-level initializer's receiver copy the way its other spills are declared:
+// a hidden static field written ahead of the var (`internal static node recvᴛ1ʗ = gs[0];`), since static field
+// initializers run in textual order, or a statement of a relocated var's init method. Returns the copy's name.
+func (v *Visitor) declarePackageReceiverCopy(recvType types.Type, initExpr string) string {
+	if v.globalDeclHoistStatements {
+		name := getGlobalTempVarName(receiverTempPrefix)
+
+		// One leading newline per prelude, as hoistOperand writes the init method's other spills.
+		if pending := v.globalDeclHoist.String(); pending == "" || !strings.HasSuffix(pending, v.newline) {
+			v.globalDeclHoist.WriteString(v.newline)
+		}
+
+		v.globalDeclHoist.WriteString(fmt.Sprintf("%svar %s = %s;", v.indent(v.indentLevel), name, initExpr))
+
+		return name
+	}
+
+	name := getGlobalTempVarName(receiverTempPrefix) + CapturedVarMarker
+	v.globalDeclHoist.WriteString(fmt.Sprintf("internal static %s %s = %s;%s", v.getCSharpTypeName(recvType), name, initExpr, v.newline))
+
+	return name
 }
 
 // declareReceiverCopy declares a method value's receiver copy where Go evaluates it. In the right operand of an && or ||

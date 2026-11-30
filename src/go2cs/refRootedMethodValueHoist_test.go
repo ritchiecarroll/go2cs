@@ -57,8 +57,8 @@ func (hs *state) bare(d digest) int {
 	return use(d.New)
 }
 
-// localRoot is the BOUNDING NEGATIVE: the same chain shape rooted at a pointer LOCAL, which holds its
-// box directly and is perfectly capturable. Nothing here is broken, so nothing may move.
+// localRoot is the same chain shape rooted at a pointer LOCAL. The local is capturable, so the live
+// rendering compiles, but it still reads the receiver at CALL time where Go saved it at binding.
 func localRoot() int {
 	s := &suite{}
 	return use(s.hash.New)
@@ -228,10 +228,13 @@ func TestBareIdentReceiverStaysACopy(t *testing.T) {
 	}
 }
 
-// THE BOUNDING NEGATIVE: the identical chain SHAPE rooted at a pointer LOCAL. The local holds its box
-// directly and is capturable, so the live rendering compiles and must not move. This arm is what keeps
-// the widening keyed on the ROOT being ref-lowered rather than on "the receiver is a chain".
-func TestLocalRootedReceiverChainIsNotHoisted(t *testing.T) {
+// A LOCAL-ROOTED CHAIN IS HOISTED TOO. This arm was the bounding negative while the hoist was keyed on
+// a ref-lowered root: the local is capturable, so the live rendering compiled. It was still wrong. Go
+// evaluates and saves the receiver when the method value is evaluated, and a lambda over `s.hash` reads
+// it when the lambda runs, so a write to `s.hash` between binding and call changed the result (crypto/tls's
+// `cipherSuite.hash.New` is this shape). The method-value-binding seat hoists every non-ident receiver;
+// the MethodValueBinding behavioral rows print the difference against Go.
+func TestLocalRootedReceiverChainIsHoisted(t *testing.T) {
 	visitor, calls, decls := loadRefRootedFixture(t)
 
 	call, ok := calls["localRoot"]
@@ -241,8 +244,13 @@ func TestLocalRootedReceiverChainIsNotHoisted(t *testing.T) {
 	}
 
 	got, hoisted := emitRefRootedMethodValue(t, visitor, call, decls["localRoot"])
+	tempName := receiverTempPrefix + CapturedVarMarker + "1"
 
-	if strings.Contains(got, receiverTempPrefix+CapturedVarMarker) || strings.Contains(hoisted, receiverTempPrefix+CapturedVarMarker) {
-		t.Fatalf("a chain rooted at a pointer LOCAL is capturable and must not be hoisted:\n got %q\nhoist %q", got, hoisted)
+	if !strings.Contains(got, "() => "+tempName+".New()") {
+		t.Fatalf("a chain rooted at a pointer LOCAL must bind its receiver once:\n got %q\nwant a lambda over %q", got, tempName)
+	}
+
+	if !strings.Contains(hoisted, "var "+tempName+" = s.hash;") {
+		t.Fatalf("the temp must copy the receiver chain's value at binding:\nhoist sink was %q", hoisted)
 	}
 }
