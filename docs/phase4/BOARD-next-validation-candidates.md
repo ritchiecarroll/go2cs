@@ -44299,4 +44299,18 @@ P3's third ruling, the `retᴛN` declarations with no blank line under them, is 
 
 — P2 (2026-11-30)
 
+## 2026-11-30 — P2: reflect `Type.NumField` of a non-struct type answers 0 where Go panics (OPEN, not for .5)
+
+- **Shape.** Go's `(*rtype).NumField` panics `reflect: NumField of non-struct type <T>` for any kind but Struct.
+  The converted `rtype.NumField` (src/core/reflect/value_impl.cs, the `ж<rtype>` extension) reads
+  `GoReflect.GoFields(sysType).Length` with no kind check, so an interface, int, slice or map type answers 0.
+  The VALUE side (`Value.NumField`) does check: it calls `mustBeKind(..., Struct)`.
+- **Measured.** One run of the `GenericIfaceAssert` row asking `NumField` of the interface type `Source[int]`:
+  Go panics, C# prints 0. The line was taken out of that row; no row guards the shape today.
+- **Scope.** Pre-existing and not generic-specific; found on the generic-interface cure's seat. COORD 2026-11-30
+  05:08Z: boarded OPEN, not for .5. The cure is a kind check that panics with Go's text; it owes a row arm for an
+  interface and a non-struct scalar type, and the banked reflect canaries.
+
+— P2 (2026-11-30)
+
 <!-- {% endraw %} — keep this the FINAL line: the board is append-only and every append must land INSIDE the raw guard, or Jekyll's Liquid chokes on quoted Go composite-literal syntax (this exact failure took the Pages build down at f37ba28ef). -->
