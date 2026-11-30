@@ -72,7 +72,7 @@ internal static class ArrayElementEquality<T>
         {
             for (int i = 0; i < left.Length; i++)
             {
-                if (!builtin.AreEqual((object?)left[i], (object?)right[i]))
+                if (!InterfaceEqual(left[i], right[i]))
                     return false;
             }
 
@@ -81,6 +81,19 @@ internal static class ArrayElementEquality<T>
 
         return left.SequenceEqual(right);
     }
+
+    // Go's interface == on two elements. The dynamic types Go code holds most (int, int32, int64, bool, string) are
+    // never an adapter and never NaN, so a pair of one of them compares directly; every other pair, a mixed one
+    // included, takes builtin.AreEqual's full rule (adapters, the dynamic-type match, the uncomparable-type panic).
+    private static bool InterfaceEqual(object? left, object? right) => (left, right) switch
+    {
+        (nint x, nint y) => x == y,
+        (@string x, @string y) => x == y,
+        (int x, int y) => x == y,
+        (long x, long y) => x == y,
+        (bool x, bool y) => x == y,
+        _ => builtin.AreEqual(left, right)
+    };
 
     // The span's elements as the type they are: T is that type here, checked by the caller's typeof test.
     private static ReadOnlySpan<TElement> Reinterpret<TElement>(ReadOnlySpan<T> span) =>
