@@ -24,10 +24,10 @@ public static bool IsNone(this Mode m) { return ((@string)m) == strconst.None; }
 
 public static @string Kind(this Mode m) {
     switch (ᐧ) {
-    case {} when m == strconst.Bridge: {
+    case {} when m == ((Mode)strconst.Bridge): {
         return "bridge";
     }
-    case {} when m == local || m == strconst.Host: {
+    case {} when m == ((Mode)local) || m == ((Mode)strconst.Host): {
         return "local or host";
     }}
 
@@ -36,7 +36,7 @@ public static @string Kind(this Mode m) {
 
 internal static readonly @string bridgeX = "bridgex";
 
-public static bool IsBridgeX(this Mode m) { return m == strconst.Bridge + "x" && m == ((Mode)bridgeX); }
+public static bool IsBridgeX(this Mode m) { return m == ((Mode)(strconst.Bridge + "x")) && m == ((Mode)bridgeX); }
 
 internal static void main() {
     foreach (var (_, mΔ1) in range(slice<Mode>([(@string)"bridge", (@string)"host", (@string)"local", (@string)"none", (@string)"nat", (@string)"bridgex"]))) {
