@@ -7,7 +7,8 @@
 // Additional permission for emitted output: see LICENSE-EXCEPTION (AGPL section 7).
 
 // Guards the calls a package outside GOROOT keeps as field initializers although they are calls (orderInvisibleCall):
-// errors.New and fmt.Errorf over constant arguments, and the builtin make and new over constants and types. A sentinel error (`var ErrX = errors.New("x")`) must stay a field,
+// errors.New and fmt.Errorf over constant arguments, the builtin make and new over constants and types, and the regexp
+// constructors over a constant pattern that compiles (one that does not panics, so it keeps its place). A sentinel error (`var ErrX = errors.New("x")`) must stay a field,
 // never move into the ordered ᴛᴛinit; any other call, or one of those over a non-constant argument, stays observable.
 package main
 
@@ -51,6 +52,9 @@ var (
 	sizedByVar = make([]int, len(name))
 	boxed = new(int)
 	pattern = regexp.MustCompile("a+")
+	posix = regexp.MustCompilePOSIX("a|b")
+	badPattern = regexp.MustCompile("(")
+	patternByVar = regexp.MustCompile(name)
 )
 `
 	fset := token.NewFileSet()
@@ -70,8 +74,9 @@ var (
 
 	want := map[string]bool{
 		"sentinel": false, "folded": false, "formatted": false, "parenthesized": false,
-		"table": false, "sized": false, "boxed": false,
-		"fromVar": true, "wrapping": true, "notListed": true, "localCall": true, "sizedByVar": true, "pattern": true,
+		"table": false, "sized": false, "boxed": false, "pattern": false, "posix": false,
+		"fromVar": true, "wrapping": true, "notListed": true, "localCall": true, "sizedByVar": true,
+		"badPattern": true, "patternByVar": true,
 	}
 
 	seen := 0

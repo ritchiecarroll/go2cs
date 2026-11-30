@@ -19,6 +19,7 @@ import (
 	"math"
 	"os"
 	"path/filepath"
+	"regexp"
 	"sort"
 	"strings"
 )
@@ -416,15 +417,42 @@ func observableInitializer(info *types.Info, scope *types.Scope, expr ast.Expr) 
 // running earlier or later than Go runs it: each builds and returns a new value from its arguments alone, reads no
 // state another package can change and writes none. errors.New allocates an *errorString. fmt.Errorf formats its
 // constant operands into a new error; with no error operand it wraps nothing, and its printer cache is internal to fmt.
-// regexp.MustCompile is not listed: over a pattern that does not compile it panics, and when that panic comes relative
-// to the program's other initialization output is observable.
+//
+// regexp.MustCompile and MustCompilePOSIX are order-invisible only over a pattern that compiles: the converter compiles
+// the constant pattern with the same regexp package (orderInvisibleRegexps), and a pattern that does not compile panics,
+// when that panic comes relative to the program's other initialization output being observable, so it stays ordered.
 var orderInvisibleCalls = map[string]bool{
 	"errors.New": true,
 	"fmt.Errorf": true,
 }
 
+// orderInvisibleRegexps are the regexp constructors that panic on a pattern that does not compile, each with the compile
+// function that decides it.
+var orderInvisibleRegexps = map[string]func(string) (*regexp.Regexp, error){
+	"regexp.MustCompile":      regexp.Compile,
+	"regexp.MustCompilePOSIX": regexp.CompilePOSIX,
+}
+
+// regexpPatternCompiles reports whether call, a regexp constructor taking one pattern, is given a constant string that
+// compile accepts.
+func regexpPatternCompiles(info *types.Info, call *ast.CallExpr, compile func(string) (*regexp.Regexp, error)) bool {
+	if len(call.Args) != 1 {
+		return false
+	}
+
+	tv, ok := info.Types[call.Args[0]]
+
+	if !ok || tv.Value == nil || tv.Value.Kind() != constant.String {
+		return false
+	}
+
+	_, err := compile(constant.StringVal(tv.Value))
+	return err == nil
+}
+
 // orderInvisibleCall reports whether expr is a call to one of orderInvisibleCalls, or to the builtin make or new, with
-// every argument a constant or (for the builtins) a type.
+// every argument a constant or (for the builtins) a type, or to a regexp constructor over a constant pattern that
+// compiles.
 func orderInvisibleCall(info *types.Info, expr ast.Expr) bool {
 	call, ok := ast.Unparen(expr).(*ast.CallExpr)
 
@@ -442,7 +470,17 @@ func orderInvisibleCall(info *types.Info, expr ast.Expr) bool {
 	case *ast.SelectorExpr:
 		callee, ok := info.Uses[fun.Sel].(*types.Func)
 
-		if !ok || callee.Pkg() == nil || !orderInvisibleCalls[callee.Pkg().Path()+"."+callee.Name()] {
+		if !ok || callee.Pkg() == nil {
+			return false
+		}
+
+		name := callee.Pkg().Path() + "." + callee.Name()
+
+		if compile, isRegexp := orderInvisibleRegexps[name]; isRegexp {
+			return regexpPatternCompiles(info, call, compile)
+		}
+
+		if !orderInvisibleCalls[name] {
 			return false
 		}
 	default:
