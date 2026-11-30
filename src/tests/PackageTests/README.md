@@ -198,6 +198,9 @@ cache, counts `GO2CS0022` in the compiler's SARIF log, and runs five arms:
 pwsh src/tests/PackageTests/InternalPackageWarning/test-internal-package-warning.ps1 -Version <go.* version> [-GenVersion <go.gen version>] [-Source <feed>]
 ```
 
+`release-smoke.ps1` runs it as arm I on every shipped RID: it gates against this tree's pack (a folder feed), and
+against a published feed it is a measurement, since no release on nuget.org carries the analyzer yet.
+
 The gate was read on 2026-11-12 against a local feed packed from the branch at version 1.26.10.4 (the break floor;
 go.lib, go.gen, go.unicode.utf8 and go.internal.goversion): all five arms pass. Red first, two neuters, each restored
 byte-identical: go.internal.goversion packed from its unmarked `package_info.cs`, and go.lib packed without the
