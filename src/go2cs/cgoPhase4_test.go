@@ -1055,3 +1055,208 @@ func TestSqlite3ReadingOnTheSideBuild(t *testing.T) {
 
 	t.Logf("READING %s go-sqlite3 amalgamation compile: %v in %.1f s, object %d bytes; %s; flags %q", target, compileErr, elapsed.Seconds(), size, toolchainLine, compileFlags)
 }
+
+// PROBE (never lands; owner via COORD 20261130T113218Z): DataDog/zstd v1.5.7, the second cgo target. Its bundled C
+// takes the own-sources route with no system library. The reading converts the module with -cgo, builds it, and runs
+// its own tests through -tests -test-action all over a WRITABLE copy of the module, go beside go2cs. Reported, never
+// asserted. Same shape as the go-sqlite3 reading above.
+func TestZstdReading(t *testing.T) {
+	requireHostCC(t)
+
+	env := append(os.Environ(), "GOWORK=off", "GOFLAGS=", "GOTOOLCHAIN=local", "CGO_ENABLED=1")
+	download := exec.Command("go", "mod", "download", "-json", "github.com/DataDog/zstd@v1.5.7")
+	download.Dir = t.TempDir()
+	download.Env = env
+	out, err := download.Output()
+
+	if err != nil {
+		t.Fatalf("go mod download of zstd: %v\n%s", err, out)
+	}
+
+	var module struct{ Dir string }
+
+	if err := json.Unmarshal(out, &module); err != nil || module.Dir == "" {
+		t.Fatalf("go mod download answered no directory: %v\n%s", err, out)
+	}
+
+	target := runtime.GOOS + "/" + runtime.GOARCH
+
+	// Where a -cgo conversion of the package stops.
+	treeSrc, err := filepath.Abs("..")
+
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	output := t.TempDir()
+	convert := exec.Command(driverBinary(t), "-cgo=true", "-go2cspath", treeSrc, module.Dir, output)
+	convert.Env = env
+	started := time.Now()
+	combined, convertErr := convert.CombinedOutput()
+	t.Logf("READING %s zstd conversion: exit %v in %s", target, convertErr, time.Since(started).Round(time.Second))
+
+	for _, line := range cgoRefusalLinesIn(string(combined), "") {
+		t.Logf("READING %s zstd refused: %s", target, line[strings.Index(line, "error "):])
+	}
+
+	t.Logf("READING %s zstd conversion's output ends:\n%s", target, lastLines(string(combined), 15))
+
+	if convertErr == nil && os.Getenv(cgoBuildEnv) == "1" {
+		framework := regexp.MustCompile(`<TargetFramework Condition="[^"]*">([^<]+)</TargetFramework>`).FindStringSubmatch(renderCsprojTemplate("Exe", "", ""))
+		dotnet := requireDotnetSdk(t, framework[1])
+		projects, _ := filepath.Glob(filepath.Join(cgoBuildDir(t, output), "*.csproj"))
+		t.Logf("READING %s zstd projects: %q", target, projects)
+
+		if len(projects) == 1 {
+			started := time.Now()
+			build := exec.Command(dotnet, cgoBuildArgs(t, projects[0], runtime.GOOS, "")...)
+			build.Env = cgoBuildEnvironment()
+			built, buildErr := build.CombinedOutput()
+			errors := cgoCompilerErrors(string(built))
+			codes := map[string]int{}
+
+			for _, e := range errors {
+				codes[strings.Fields(e)[0]]++
+			}
+
+			t.Logf("READING %s zstd build: %v in %s, %d distinct error(s), by code %v", target, buildErr, time.Since(started).Round(time.Second), len(errors), codes)
+
+			// PROBE: a first run of zstd's own test host against go test (COORD's ruling of 2026-11-29T05:01:51Z: the
+			// next sizing after the compile seat). Reported, never asserted.
+			if buildErr == nil {
+				root := seedCgoScratchRoot(t, treeSrc)
+				testsOutput := filepath.Join(root, "core", "zstd")
+				started = time.Now()
+				// PROBE (COORD 004259Z (c)): go test runs in its input directory, and the module cache is read-only, so
+				// go cannot create a test's database file there. A writable copy of the module is the control: it takes
+				// that one axis away from both sides.
+				writable := filepath.Join(t.TempDir(), "zstd")
+
+				if copyErr := filepath.WalkDir(module.Dir, func(path string, entry fs.DirEntry, err error) error {
+					if err != nil {
+						return err
+					}
+
+					relative, _ := filepath.Rel(module.Dir, path)
+					target := filepath.Join(writable, relative)
+
+					if entry.IsDir() {
+						return os.MkdirAll(target, 0o755)
+					}
+
+					data, readErr := os.ReadFile(path)
+
+					if readErr != nil {
+						return readErr
+					}
+
+					return os.WriteFile(target, data, 0o644)
+				}); copyErr != nil {
+					t.Fatalf("copy the module writable: %v", copyErr)
+				}
+
+				t.Logf("READING %s zstd tests run over a writable copy of the module", target)
+				tests := exec.Command(driverBinary(t), "-go2cspath", root, "-cgo", "-tests", "-test-action", "all", "-test-timeout", "15m", writable, testsOutput)
+				tests.Env = append(env, "GO2CS_CGO_BUILD=1")
+				testsOut, testsErr := tests.CombinedOutput()
+				t.Logf("READING %s zstd tests: exit %v in %s; output ends:\n%s", target, testsErr, time.Since(started).Round(time.Second), lastLines(string(testsOut), 25))
+
+				if data, readErr := os.ReadFile(filepath.Join(testsOutput, "go2cs_test_comparison.json")); readErr == nil {
+					var record testComparison
+
+					if json.Unmarshal(data, &record) == nil {
+						counts := map[string]int{}
+						var differ []string
+
+						for name, verdict := range record.Go {
+							csharp := record.CSharp[name]
+							counts["go "+verdict+" / go2cs "+csharp]++
+
+							if verdict != csharp && len(differ) < 40 {
+								differ = append(differ, name+": go "+verdict+", go2cs "+csharp)
+							}
+						}
+
+						sort.Strings(differ)
+						t.Logf("READING %s zstd tests: status %q matched %v, %d go verdicts, %d go2cs verdicts, by pair %v, %d error(s): %q", target, record.Status, record.Matched, len(record.Go), len(record.CSharp), counts, len(record.Errors), record.Errors)
+
+						for _, line := range differ {
+							t.Logf("READING %s zstd tests differ: %s", target, line)
+						}
+					}
+				} else {
+					t.Logf("READING %s zstd tests: no comparison record: %v", target, readErr)
+
+					// PROBE: the test project's shape, for the wall the host build met.
+					if project, projectErr := os.ReadFile(filepath.Join(testsOutput, "github.com.DataDog.zstd.tests.csproj")); projectErr == nil {
+						t.Logf("READING %s zstd tests project:\n%s", target, lastLines(strings.ReplaceAll(string(project), "\r\n", "\n"), 80))
+					}
+
+					if info, infoErr := os.ReadFile(filepath.Join(testsOutput, "package_test_info.cs")); infoErr == nil {
+						var lines []string
+
+						for _, line := range strings.Split(strings.ReplaceAll(string(info), "\r\n", "\n"), "\n") {
+							if strings.Contains(line, "C_package") || strings.Contains(line, "namespace") || strings.Contains(line, "partial class") {
+								lines = append(lines, line)
+							}
+						}
+
+						t.Logf("READING %s zstd package_test_info.cs C-class lines (%d):\n%s", target, len(lines), strings.Join(lines[:min(len(lines), 40)], "\n"))
+					}
+
+					_ = filepath.WalkDir(testsOutput, func(path string, entry fs.DirEntry, err error) error {
+						if err == nil && !entry.IsDir() && strings.HasSuffix(entry.Name(), "escape-registry.g.cs") && strings.Contains(entry.Name(), "internal_test") {
+							if contents, readErr := os.ReadFile(path); readErr == nil {
+								t.Logf("READING %s zstd %s:\n%s", target, entry.Name(), lastLines(strings.ReplaceAll(string(contents), "\r\n", "\n"), 40))
+							}
+						}
+
+						return nil
+					})
+
+					var listed []string
+
+					entries, _ := os.ReadDir(testsOutput)
+
+					for _, entry := range entries {
+						listed = append(listed, entry.Name())
+					}
+
+					t.Logf("READING %s zstd tests output holds: %q", target, listed)
+				}
+			}
+
+			for i, e := range errors {
+				if i == 60 {
+					break
+				}
+
+				t.Logf("READING %s zstd build error: %s", target, e)
+			}
+
+			// PROBE: the source around each error, so a hosted reading shows the emission it failed on.
+			located := regexp.MustCompile(`(?m)^\s*(\S+\.cs)\((\d+),\d+\): error (CS\d+)`)
+			shown := map[string]bool{}
+
+			for _, match := range located.FindAllStringSubmatch(string(built), -1) {
+				key := match[1] + ":" + match[2]
+
+				if shown[key] || len(shown) == 12 {
+					continue
+				}
+
+				shown[key] = true
+				contents, readErr := os.ReadFile(match[1])
+
+				if readErr != nil {
+					continue
+				}
+
+				lines := strings.Split(strings.ReplaceAll(string(contents), "\r\n", "\n"), "\n")
+				at, _ := strconv.Atoi(match[2])
+				from, to := max(at-25, 1), min(at+6, len(lines))
+				t.Logf("READING %s zstd %s at %s:%d:\n%s", target, match[3], filepath.Base(match[1]), at, strings.Join(lines[from-1:to], "\n"))
+			}
+		}
+	}
+}
