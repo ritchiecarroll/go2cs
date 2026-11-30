@@ -1,11 +1,11 @@
 // Conversion into a type defined over ANOTHER package's named type (logrus' hooks/slog:
 // `type Level logrus.Level; var _ slog.Leveler = Level(0)`).
 //
-// Such a type keeps the foreign base in its [GoType], so its operators convert only from that base.
-// A constant or a basic value converted into it was cast directly, `((Level)0)`, which needs two
-// user-defined conversions (int -> levellib.Level -> Level) and is CS0030. It now hops through the
-// base. The stdlib's only instances are typed const declarations (windows registry's
-// `Key(syscall.HKEY_*)`), which take a different path that already hopped.
+// Such a type wraps the base's BASIC underlying (`/*num:uint32*/`), as a same-package base does, so a
+// constant or a basic value converts into it in one cast, `((Level)0)`, and a conversion between it
+// and levellib.Level hops through the underlying. (It once wrapped the named base, which forced a hop
+// through levellib.Level here.) The stdlib carries the shape in windows registry's `type Key
+// syscall.Handle`, flag's `type durationValue time.Duration` and go/types' `type atPos token.Pos`.
 package main
 
 import (
