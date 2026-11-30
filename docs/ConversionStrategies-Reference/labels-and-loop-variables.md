@@ -23,7 +23,7 @@ OuterLoop:
     for (i = 0; i < n; i++) {
         for (j = 0; j < m; j++) {
             switch (a[i][j]) {
-            case var ᴛ when ᴛ == default!: {
+            case var ᴛ when ᴛ == default: {
                 state = Error;
                 goto break_OuterLoop;
                 break;
@@ -291,8 +291,8 @@ unblocked the maps and slices Phase-4 test suites. -->
 ## Range-over-integer covers EVERY integer type, and the iteration variable keeps the operand's width
 Go 1.22's range-over-integer accepts **any** integer type, not just `int`, and gives the iteration variable *that* type. The converter therefore treats every integer kind — `uintptr`, `int64`, `uint8`, `rune`, a named integer type — as a range-over-int operand. The stakes are silent: a range operand the converter does not recognize falls through `visitRangeStmt`'s `unexpected 'ast.RangeStmt' expression` arm, which prints the statement as a **C# comment**, so the loop does not fail to convert loudly, it *vanishes*, and the program quietly computes a different answer.
 
-A corpus site is `unique.buildArrayCloneSeq`'s `for range atyp.Len` (`unique/clone.go`), where `atyp.Len`, an
-`internal/abi` field, is a `uintptr`:
+In the converted standard library, `unique.buildArrayCloneSeq`'s `for range atyp.Len` (`unique/clone.go`) is one,
+where `atyp.Len`, an `internal/abi` field, is a `uintptr`:
 ```go
 for range atyp.Len {
 	switch etyp.Kind() {
@@ -408,7 +408,7 @@ src/tests/Behavioral/VariadicPackPassThrough/VariadicPackPassThrough.go:11 `for 
 -> .cs.target:12 `foreach (var i in range(len(xs))) {`. -->
 
 ## A blank scalar range variable never emits as `_`
-A `range` with no iteration variable (or an explicit blank) over a **scalar-yield** source — a channel, an integer (Go 1.22 `for range n`), a single-value yield function, or a slice or array (whose index-only range also lowers to `range(len(x))`) — needs a C# `foreach` iteration variable, and that variable must **not** be named `_`: in a scalar `foreach` position C# declares a genuine read-only variable *named* `_` (only tuple-deconstruction `_` is a discard), which shadows the discard idiom for the entire loop body. Any Go blank assignment inside the body (`_ = f(x)` — evaluate and discard) then resolves to that variable and becomes an illegal write to a `foreach` iteration variable (**CS1656**; first hit: `encoding/binary`'s `BenchmarkSize`, `for range b.N { _ = Size(data) }`). The converter emits a marked temp instead:
+A `range` with no iteration variable (or an explicit blank) over a **scalar-yield** source — a channel, an integer (Go 1.22 `for range n`), a single-value yield function in the `foreach` form, or a slice or array (whose index-only range also lowers to `range(len(x))`) — needs a C# `foreach` iteration variable, and that variable must **not** be named `_`: in a scalar `foreach` position C# declares a genuine read-only variable *named* `_` (only tuple-deconstruction `_` is a discard), which shadows the discard idiom for the entire loop body. Any Go blank assignment inside the body (`_ = f(x)` — evaluate and discard) then resolves to that variable and becomes an illegal write to a `foreach` iteration variable (**CS1656**; first hit: `encoding/binary`'s `BenchmarkSize`, `for range b.N { _ = Size(data) }`). The converter emits a marked temp instead:
 ```go
 for range b.N {
     _ = Size(data)
@@ -420,7 +420,12 @@ foreach (var _ᴛ1 in range((~bΔ1).N)) {
     _ = Size(dataʗ1);
 }
 ```
-Tuple positions are unaffected — `foreach (var (_, data) in …)` keeps the true C# discard. Guarded by the `RangeStatements` behavioral test (blank int-range and blank channel-range, each with a body blank assignment; the compile phase is the guard — a `_`-named iteration variable is CS1656).
+Tuple positions are unaffected — `foreach (var (_, data) in …)` keeps the true C# discard. A range-over-func loop
+converted to a call of its iterator has no `foreach` variable: its body is a lambda that takes the value as a
+parameter, `(nint _) =>`, which the body may assign.
+<!-- src/tests/Behavioral/RangeFuncFrameNames/main.go:60 `for range count(1) {` -> main.cs.target:52
+     `seqᴛ1([GoFunc("f-range1")] (nint _) => {`; C# treats a lone `_` lambda parameter as a named parameter. -->
+Guarded by the `RangeStatements` behavioral test (blank int-range and blank channel-range, each with a body blank assignment; the compile phase is the guard — a `_`-named iteration variable is CS1656).
 
 <a id="for-range-over-a-slice-allocates-nothing--slicetgetenumerator-returns-a-struct"></a>
 ## `for range` over a slice allocates NOTHING — `range(s)` and `GetEnumerator()` return structs
@@ -493,7 +498,7 @@ named-slice element passed that test, while the generated wrapper's `Clone()` fo
 underlying `slice<T>`'s `ICloneable.Clone()`, which hands back a boxed `slice<T>`: the element cast is
 then `slice<int>` → `ΔBits` and throws `InvalidCastException`. The range snapshot is a caller that
 clones an array whose element is a slice: math/big's `bitsList` (`[...]Bits`, `type Bits []int`) is the
-corpus site, which `TestFloatAdd` and `TestFloatMul` exercise.<!-- history: the slice-element crash was latent until
+one in the converted standard library, which `TestFloatAdd` and `TestFloatMul` exercise.<!-- history: the slice-element crash was latent until
 the range snapshot first cloned an array of slices; math/big's TestFloatAdd and TestFloatMul died on it before the
 exclusion. The snapshot was first written as .Clone(). --> Semantically the exclusion is required anyway: Go's
 array-of-slices copy copies HEADERS and
@@ -617,8 +622,8 @@ whose pointer receiver is used in a converted loop body takes its receiver as th
 capturing function literal does: `Result⁔(ж<ResponseRecorder> Ꮡrw)` in `net/http/httptest`, where the receiver
 was `ref ResponseRecorder rw`. For an exported method this is a change of public surface. The method holder
 keeps the `ж<T>` form of the method and loses the `ref T` form, so a caller that held the struct by value and
-called the method on it must call it through a pointer. `(*ResponseRecorder).Result` is the one exported method
-of the standard library that this changed.
+called the method on it must call it through a pointer. `(*ResponseRecorder).Result` in the
+standard library is an example.
 
 **The body's Go name.** Go names the body function `<outer>-range<N>`, counting the range-over-func bodies of the
 outer function from 1 in source order, a nested body after the body that holds it. A loop that keeps the `foreach`
@@ -945,7 +950,7 @@ loop, or stand inside one. A converted loop inside a kept loop reaches the kept 
 other label: a negative code, then `goto continue_L` or `goto break_L` after the outermost converted loop, in the
 body of the `foreach`:
 
-<!-- source: src/tests/Behavioral/RangeFuncLoweredJumps/main.go:256-272 -->
+<!-- source: src/tests/Behavioral/RangeFuncLoweredJumps/main.go:256-273 -->
 ```go
 func keptOuter(n int) (seen []int) {
 Outer:
@@ -964,6 +969,7 @@ Outer:
 	}
 	seen = append(seen, 1000)
 	return seen
+}
 ```
 <!-- source: src/tests/Behavioral/RangeFuncLoweredJumps/main.cs.target:477-522 -->
 ```csharp
