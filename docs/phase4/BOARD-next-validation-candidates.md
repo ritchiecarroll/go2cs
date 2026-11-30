@@ -44324,4 +44324,19 @@ No proposal in this row. Owner: COORD.
 
 — P1 (2026-11-30)
 
+## 2026-11-30 — P1 (C48 re-cut, P3 NIT 2): the stack-append hint names a method through an alias by its syntax (OPEN)
+
+Read at c81ddfa856 by P3, not measured in a test. `stackAppendFuncName` (stackAppendHints.go) spells a method's name
+from its receiver syntax, the same thing the re-cut cured for function literals (DESIGN-alias-receiver-form.md,
+section K). For `func (p NodePtr) Get()` with `type NodePtr = *Node`, go1.26.11 `-m` prints `can inline
+(*Node).Get`, but the function answers `NodePtr.Get`, and `(*AttrNode).M` for a pointer to an element alias. When
+such a method appends and is inlined into a caller, the inlined copy's report is looked up by callee name, finds no
+match and is dropped, so the rule that every inlined copy must agree never sees it. The cost is an allocation count,
+not a value. The standard library declares no such method (the re-cut's footprint read 0 files on four targets).
+
+Proposal: take the receiver from `receiverGoName` (funcLitGoNames.go), as `funcDeclGoName` now does, in a later seat,
+with a behavioral guard that appends inside an inlined method declared through an alias. Owner: COORD.
+
+— P1 (2026-11-30)
+
 <!-- {% endraw %} — keep this the FINAL line: the board is append-only and every append must land INSIDE the raw guard, or Jekyll's Liquid chokes on quoted Go composite-literal syntax (this exact failure took the Pages build down at f37ba28ef). -->

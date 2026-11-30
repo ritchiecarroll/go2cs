@@ -328,7 +328,7 @@ Part B's FOUND items 1 and 2 (section G), re-measured at `4e3850f0b8`, are rows 
   platform-exclusive packages skipped by design).
 - **Footprint**: MET. Two-seeded, base `4e3850f0b8` against changed `a9590e38a4`: `files=0 removed=0 added=0
   posmap=-0/+0 markers=0/0` on windows/amd64, darwin/amd64, linux/amd64 and linux/arm64. Both arms on each target
-  wrote the same corpus files (13 on three targets, 12 on linux/arm64), so neither arm moved anything the other did
+  wrote the same corpus files (13 on three targets, 12 on darwin/amd64), so neither arm moved anything the other did
   not.
 - **The typed nil, inferred in section J, now measured.** `applyTypedNilPointerBox` read the declared type bare, so at
   master a typed nil of `type NodePtr = *Node` boxed into `any` is emitted with no `.OrTypedNil()`, where the same
