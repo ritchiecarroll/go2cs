@@ -129,6 +129,17 @@ internal static @string caseTag(ж<node> Ꮡp) {
     return "tag no";
 }
 
+internal static @string caseTagLabel(nint k, ж<node> Ꮡp) {
+    ref var p = ref Ꮡp.DerefOrNull();
+
+    switch (k) {
+    case var ᴛ when ᴛ == 0 || (p is var recvʗ1 && ᴛ == btoi(apply(() => recvʗ1.Val()))): {
+        return "tag label hit";
+    }}
+
+    return "tag label miss";
+}
+
 internal static nint postGuard(slice<ж<node>> ps) {
     nint n = 0;
     nint total = 0;
@@ -201,6 +212,7 @@ internal static void main() {
     fmt.Println(pkgLevel);
     fmt.Println(valueLocal(false), valueLocal(true), valueLoop());
     fmt.Println(caseLabel(Ꮡ(new node(kind: 1))), caseNearMiss(nil), caseTag(nil), caseTag(Ꮡ(new node(kind: 6))));
+    fmt.Println(caseTagLabel(0, nil), caseTagLabel(1, Ꮡ(new node(kind: 1))), caseTagLabel(1, Ꮡ(new node(kind: 0))));
     fmt.Println(postGuard([Ꮡ(new node(kind: 1)), default, Ꮡ(new node(kind: 2)), Ꮡ(new node(kind: 3))]));
     fmt.Println(loopLeft(Ꮡ(new node(kind: 2))), reached(nil, false), reached(nil, true));
 }

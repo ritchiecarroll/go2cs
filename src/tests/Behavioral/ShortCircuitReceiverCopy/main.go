@@ -7,8 +7,8 @@ package main
 // before every pass, never once ahead of the loop. Rows: && and ||, nested, a case, a while-style and a three-clause
 // loop, a left operand that writes the receiver, a field path, package level, a loop condition's left operand, a value
 // local (the ident arm) in an operand and in a loop condition, a case label with no && and its near misses (a nil
-// receiver in a later label, and under a tag), a loop's post statement, and a nil receiver reached, which panics as
-// Go does.
+// receiver in a later label, and under a tag, in an && operand and as the label itself), a loop's post statement, and
+// a nil receiver reached, which panics as Go does.
 
 import "fmt"
 
@@ -110,6 +110,14 @@ func caseTag(p *node) string {
 	return "tag no"
 }
 
+func caseTagLabel(k int, p *node) string {
+	switch k {
+	case 0, btoi(apply(p.Val)):
+		return "tag label hit"
+	}
+	return "tag label miss"
+}
+
 func postGuard(ps []*node) int {
 	n, total := 0, 0
 	for i := 0; i < len(ps); i, n = i+1, btoi(ps[i] != nil && apply(ps[i].Val)) {
@@ -158,6 +166,7 @@ func main() {
 	fmt.Println(pkgLevel)
 	fmt.Println(valueLocal(false), valueLocal(true), valueLoop())
 	fmt.Println(caseLabel(&node{kind: 1}), caseNearMiss(nil), caseTag(nil), caseTag(&node{kind: 6}))
+	fmt.Println(caseTagLabel(0, nil), caseTagLabel(1, &node{kind: 1}), caseTagLabel(1, &node{kind: 0}))
 	fmt.Println(postGuard([]*node{{kind: 1}, nil, {kind: 2}, {kind: 3}}))
 	fmt.Println(loopLeft(&node{kind: 2}), reached(nil, false), reached(nil, true))
 }
