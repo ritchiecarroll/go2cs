@@ -158,7 +158,7 @@ internal static (@string dir, error e) findHomeDirInRegistry(@string uid) {
         if (e != nil) {
             (dir, e) = ("", e); goto ᒐdone;
         }
-        defer(() => k.Close(), ref ᒐ);
+        defer(ᴛ0 => ᴛ0.Close(), k, ref ᒐ);
         (dir, _, e) = k.GetStringValue(profileImagePathˢ);
         if (e != nil) {
             (dir, e) = ("", e); goto ᒐdone;
@@ -218,7 +218,7 @@ internal static (ж<User>, error) current() {
             if (e != nil) {
                 return e;
             }
-            defer(() => t.Close(), ref ᒐ);
+            defer(ᴛ0 => ᴛ0.Close(), t, ref ᒐ);
             (var u, e) = t.GetTokenUser();
             if (e != nil) {
                 return e;
@@ -292,7 +292,7 @@ internal static error runAsProcessOwner(Func<error> f) {
         if (err != nil) {
             return fmt.Errorf("os/user: failed to get current token: %w"u8, err);
         }
-        defer(() => prevToken.Close(), ref ᒐ);
+        defer(ᴛ0 => ᴛ0.Close(), prevToken, ref ᒐ);
         if (!isProcessToken) {
             err = windows.RevertToSelf(); if (err != nil) {
                 return fmt.Errorf("os/user: failed to revert to self: %w"u8, err);
@@ -430,7 +430,7 @@ internal static (slice<@string>, error) listGroups(ref User user) {
                     if (errΔ2 != nil) {
                         return errΔ2;
                     }
-                    defer(() => t.Close(), ref ᒐ);
+                    defer(ᴛ0 => ᴛ0.Close(), t, ref ᒐ);
                     (var groups, errΔ2) = windows.GetTokenGroups(t);
                     if (errΔ2 != nil) {
                         return errΔ2;

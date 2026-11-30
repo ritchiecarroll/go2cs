@@ -40,7 +40,7 @@ internal static (bool matched, error err2) matchZoneKey(registry.Key zones, @str
         if (err != nil) {
             (matched, err2) = (false, err); goto ᒐdone;
         }
-        defer(() => k.Close(), ref ᒐ);
+        defer(ᴛ0 => ᴛ0.Close(), k, ref ᒐ);
 
         @string std = default;
         @string dlt = default;
@@ -84,7 +84,7 @@ internal static (@string, error) toEnglishName(@string stdname, @string dstname)
         if (err != nil) {
             return ("", err);
         }
-        defer(() => k.Close(), ref ᒐ);
+        defer(ᴛ0 => ᴛ0.Close(), k, ref ᒐ);
 
         (var names, err) = k.ReadSubKeyNames();
         if (err != nil) {
