@@ -1,0 +1,788 @@
+V8 SetMaxThreads returned the old ceiling: 10000
+runtime: program exceeds 32-thread limit
+fatal error: thread exhaustion
+
+goroutine 0 [running]:
+
+goroutine 1 [chan receive]:
+[stack unavailable: go2cs does not capture another goroutine's frames]
+
+goroutine 2 [running]:
+[stack unavailable: go2cs does not capture another goroutine's frames]
+created by runtime.runFinalizers
+	?:0
+
+goroutine 89 [running]:
+[stack unavailable: go2cs does not capture another goroutine's frames]
+created by main.v8 in goroutine 1
+	src/tests/Behavioral/MnInvisible/main.go:337
+
+goroutine 103 [running]:
+[stack unavailable: go2cs does not capture another goroutine's frames]
+created by main.v8 in goroutine 1
+	src/tests/Behavioral/MnInvisible/main.go:337
+
+goroutine 104 [running]:
+[stack unavailable: go2cs does not capture another goroutine's frames]
+created by main.v8 in goroutine 1
+	src/tests/Behavioral/MnInvisible/main.go:337
+
+goroutine 105 [running]:
+[stack unavailable: go2cs does not capture another goroutine's frames]
+created by main.v8 in goroutine 1
+	src/tests/Behavioral/MnInvisible/main.go:337
+
+goroutine 106 [running]:
+[stack unavailable: go2cs does not capture another goroutine's frames]
+created by main.v8 in goroutine 1
+	src/tests/Behavioral/MnInvisible/main.go:337
+
+goroutine 107 [running]:
+[stack unavailable: go2cs does not capture another goroutine's frames]
+created by main.v8 in goroutine 1
+	src/tests/Behavioral/MnInvisible/main.go:337
+
+goroutine 108 [running]:
+[stack unavailable: go2cs does not capture another goroutine's frames]
+created by main.v8 in goroutine 1
+	src/tests/Behavioral/MnInvisible/main.go:337
+
+goroutine 109 [running]:
+[stack unavailable: go2cs does not capture another goroutine's frames]
+created by main.v8 in goroutine 1
+	src/tests/Behavioral/MnInvisible/main.go:337
+
+goroutine 110 [running]:
+[stack unavailable: go2cs does not capture another goroutine's frames]
+created by main.v8 in goroutine 1
+	src/tests/Behavioral/MnInvisible/main.go:337
+
+goroutine 111 [running]:
+[stack unavailable: go2cs does not capture another goroutine's frames]
+created by main.v8 in goroutine 1
+	src/tests/Behavioral/MnInvisible/main.go:337
+
+goroutine 112 [running]:
+[stack unavailable: go2cs does not capture another goroutine's frames]
+created by main.v8 in goroutine 1
+	src/tests/Behavioral/MnInvisible/main.go:337
+
+goroutine 113 [running]:
+[stack unavailable: go2cs does not capture another goroutine's frames]
+created by main.v8 in goroutine 1
+	src/tests/Behavioral/MnInvisible/main.go:337
+
+goroutine 114 [running]:
+[stack unavailable: go2cs does not capture another goroutine's frames]
+created by main.v8 in goroutine 1
+	src/tests/Behavioral/MnInvisible/main.go:337
+
+goroutine 115 [running]:
+[stack unavailable: go2cs does not capture another goroutine's frames]
+created by main.v8 in goroutine 1
+	src/tests/Behavioral/MnInvisible/main.go:337
+
+goroutine 116 [running]:
+[stack unavailable: go2cs does not capture another goroutine's frames]
+created by main.v8 in goroutine 1
+	src/tests/Behavioral/MnInvisible/main.go:337
+
+goroutine 119 [running]:
+[stack unavailable: go2cs does not capture another goroutine's frames]
+created by main.v8 in goroutine 1
+	src/tests/Behavioral/MnInvisible/main.go:337
+
+goroutine 120 [running]:
+[stack unavailable: go2cs does not capture another goroutine's frames]
+created by main.v8 in goroutine 1
+	src/tests/Behavioral/MnInvisible/main.go:337
+
+goroutine 121 [running]:
+[stack unavailable: go2cs does not capture another goroutine's frames]
+created by main.v8 in goroutine 1
+	src/tests/Behavioral/MnInvisible/main.go:337
+
+goroutine 122 [running]:
+[stack unavailable: go2cs does not capture another goroutine's frames]
+created by main.v8 in goroutine 1
+	src/tests/Behavioral/MnInvisible/main.go:337
+
+goroutine 123 [running]:
+[stack unavailable: go2cs does not capture another goroutine's frames]
+created by main.v8 in goroutine 1
+	src/tests/Behavioral/MnInvisible/main.go:337
+
+goroutine 124 [running]:
+[stack unavailable: go2cs does not capture another goroutine's frames]
+created by main.v8 in goroutine 1
+	src/tests/Behavioral/MnInvisible/main.go:337
+
+goroutine 125 [running]:
+[stack unavailable: go2cs does not capture another goroutine's frames]
+created by main.v8 in goroutine 1
+	src/tests/Behavioral/MnInvisible/main.go:337
+
+goroutine 126 [running]:
+[stack unavailable: go2cs does not capture another goroutine's frames]
+created by main.v8 in goroutine 1
+	src/tests/Behavioral/MnInvisible/main.go:337
+
+goroutine 127 [running]:
+[stack unavailable: go2cs does not capture another goroutine's frames]
+created by main.v8 in goroutine 1
+	src/tests/Behavioral/MnInvisible/main.go:337
+
+goroutine 128 [running]:
+[stack unavailable: go2cs does not capture another goroutine's frames]
+created by main.v8 in goroutine 1
+	src/tests/Behavioral/MnInvisible/main.go:337
+
+goroutine 129 [running]:
+[stack unavailable: go2cs does not capture another goroutine's frames]
+created by main.v8 in goroutine 1
+	src/tests/Behavioral/MnInvisible/main.go:337
+
+goroutine 130 [running]:
+[stack unavailable: go2cs does not capture another goroutine's frames]
+created by main.v8 in goroutine 1
+	src/tests/Behavioral/MnInvisible/main.go:337
+
+goroutine 131 [running]:
+[stack unavailable: go2cs does not capture another goroutine's frames]
+created by main.v8 in goroutine 1
+	src/tests/Behavioral/MnInvisible/main.go:337
+
+goroutine 132 [running]:
+[stack unavailable: go2cs does not capture another goroutine's frames]
+created by main.v8 in goroutine 1
+	src/tests/Behavioral/MnInvisible/main.go:337
+
+goroutine 133 [running]:
+[stack unavailable: go2cs does not capture another goroutine's frames]
+created by main.v8 in goroutine 1
+	src/tests/Behavioral/MnInvisible/main.go:337
+
+goroutine 134 [running]:
+[stack unavailable: go2cs does not capture another goroutine's frames]
+created by main.v8 in goroutine 1
+	src/tests/Behavioral/MnInvisible/main.go:337
+
+goroutine 135 [running]:
+[stack unavailable: go2cs does not capture another goroutine's frames]
+created by main.v8 in goroutine 1
+	src/tests/Behavioral/MnInvisible/main.go:337
+
+goroutine 136 [running]:
+[stack unavailable: go2cs does not capture another goroutine's frames]
+created by main.v8 in goroutine 1
+	src/tests/Behavioral/MnInvisible/main.go:337
+
+goroutine 137 [running]:
+[stack unavailable: go2cs does not capture another goroutine's frames]
+created by main.v8 in goroutine 1
+	src/tests/Behavioral/MnInvisible/main.go:337
+
+goroutine 138 [running]:
+[stack unavailable: go2cs does not capture another goroutine's frames]
+created by main.v8 in goroutine 1
+	src/tests/Behavioral/MnInvisible/main.go:337
+
+goroutine 139 [running]:
+[stack unavailable: go2cs does not capture another goroutine's frames]
+created by main.v8 in goroutine 1
+	src/tests/Behavioral/MnInvisible/main.go:337
+
+goroutine 140 [running]:
+[stack unavailable: go2cs does not capture another goroutine's frames]
+created by main.v8 in goroutine 1
+	src/tests/Behavioral/MnInvisible/main.go:337
+
+goroutine 141 [running]:
+[stack unavailable: go2cs does not capture another goroutine's frames]
+created by main.v8 in goroutine 1
+	src/tests/Behavioral/MnInvisible/main.go:337
+
+goroutine 142 [running]:
+[stack unavailable: go2cs does not capture another goroutine's frames]
+created by main.v8 in goroutine 1
+	src/tests/Behavioral/MnInvisible/main.go:337
+
+goroutine 143 [running]:
+[stack unavailable: go2cs does not capture another goroutine's frames]
+created by main.v8 in goroutine 1
+	src/tests/Behavioral/MnInvisible/main.go:337
+
+goroutine 144 [running]:
+[stack unavailable: go2cs does not capture another goroutine's frames]
+created by main.v8 in goroutine 1
+	src/tests/Behavioral/MnInvisible/main.go:337
+
+goroutine 145 [running]:
+[stack unavailable: go2cs does not capture another goroutine's frames]
+created by main.v8 in goroutine 1
+	src/tests/Behavioral/MnInvisible/main.go:337
+
+goroutine 146 [running]:
+[stack unavailable: go2cs does not capture another goroutine's frames]
+created by main.v8 in goroutine 1
+	src/tests/Behavioral/MnInvisible/main.go:337
+
+goroutine 147 [running]:
+[stack unavailable: go2cs does not capture another goroutine's frames]
+created by main.v8 in goroutine 1
+	src/tests/Behavioral/MnInvisible/main.go:337
+
+goroutine 148 [running]:
+[stack unavailable: go2cs does not capture another goroutine's frames]
+created by main.v8 in goroutine 1
+	src/tests/Behavioral/MnInvisible/main.go:337
+
+goroutine 149 [running]:
+[stack unavailable: go2cs does not capture another goroutine's frames]
+created by main.v8 in goroutine 1
+	src/tests/Behavioral/MnInvisible/main.go:337
+
+goroutine 150 [running]:
+[stack unavailable: go2cs does not capture another goroutine's frames]
+created by main.v8 in goroutine 1
+	src/tests/Behavioral/MnInvisible/main.go:337
+
+goroutine 151 [running]:
+[stack unavailable: go2cs does not capture another goroutine's frames]
+created by main.v8 in goroutine 1
+	src/tests/Behavioral/MnInvisible/main.go:337
+
+goroutine 152 [running]:
+[stack unavailable: go2cs does not capture another goroutine's frames]
+created by main.v8 in goroutine 1
+	src/tests/Behavioral/MnInvisible/main.go:337
+
+goroutine 153 [running]:
+[stack unavailable: go2cs does not capture another goroutine's frames]
+created by main.v8 in goroutine 1
+	src/tests/Behavioral/MnInvisible/main.go:337
+
+goroutine 154 [running]:
+[stack unavailable: go2cs does not capture another goroutine's frames]
+created by main.v8 in goroutine 1
+	src/tests/Behavioral/MnInvisible/main.go:337
+
+goroutine 155 [running]:
+[stack unavailable: go2cs does not capture another goroutine's frames]
+created by main.v8 in goroutine 1
+	src/tests/Behavioral/MnInvisible/main.go:337
+
+goroutine 156 [running]:
+[stack unavailable: go2cs does not capture another goroutine's frames]
+created by main.v8 in goroutine 1
+	src/tests/Behavioral/MnInvisible/main.go:337
+
+goroutine 157 [running]:
+[stack unavailable: go2cs does not capture another goroutine's frames]
+created by main.v8 in goroutine 1
+	src/tests/Behavioral/MnInvisible/main.go:337
+
+goroutine 158 [running]:
+[stack unavailable: go2cs does not capture another goroutine's frames]
+created by main.v8 in goroutine 1
+	src/tests/Behavioral/MnInvisible/main.go:337
+
+goroutine 159 [running]:
+[stack unavailable: go2cs does not capture another goroutine's frames]
+created by main.v8 in goroutine 1
+	src/tests/Behavioral/MnInvisible/main.go:337
+
+goroutine 160 [running]:
+[stack unavailable: go2cs does not capture another goroutine's frames]
+created by main.v8 in goroutine 1
+	src/tests/Behavioral/MnInvisible/main.go:337
+
+goroutine 161 [running]:
+[stack unavailable: go2cs does not capture another goroutine's frames]
+created by main.v8 in goroutine 1
+	src/tests/Behavioral/MnInvisible/main.go:337
+
+goroutine 162 [running]:
+[stack unavailable: go2cs does not capture another goroutine's frames]
+created by main.v8 in goroutine 1
+	src/tests/Behavioral/MnInvisible/main.go:337
+
+goroutine 163 [running]:
+[stack unavailable: go2cs does not capture another goroutine's frames]
+created by main.v8 in goroutine 1
+	src/tests/Behavioral/MnInvisible/main.go:337
+
+goroutine 164 [running]:
+[stack unavailable: go2cs does not capture another goroutine's frames]
+created by main.v8 in goroutine 1
+	src/tests/Behavioral/MnInvisible/main.go:337
+
+goroutine 165 [running]:
+[stack unavailable: go2cs does not capture another goroutine's frames]
+created by main.v8 in goroutine 1
+	src/tests/Behavioral/MnInvisible/main.go:337
+
+goroutine 166 [running]:
+[stack unavailable: go2cs does not capture another goroutine's frames]
+created by main.v8 in goroutine 1
+	src/tests/Behavioral/MnInvisible/main.go:337
+
+goroutine 167 [running]:
+[stack unavailable: go2cs does not capture another goroutine's frames]
+created by main.v8 in goroutine 1
+	src/tests/Behavioral/MnInvisible/main.go:337
+
+goroutine 168 [running]:
+[stack unavailable: go2cs does not capture another goroutine's frames]
+created by main.v8 in goroutine 1
+	src/tests/Behavioral/MnInvisible/main.go:337
+
+goroutine 169 [running]:
+[stack unavailable: go2cs does not capture another goroutine's frames]
+created by main.v8 in goroutine 1
+	src/tests/Behavioral/MnInvisible/main.go:337
+
+goroutine 170 [running]:
+[stack unavailable: go2cs does not capture another goroutine's frames]
+created by main.v8 in goroutine 1
+	src/tests/Behavioral/MnInvisible/main.go:337
+
+goroutine 171 [running]:
+[stack unavailable: go2cs does not capture another goroutine's frames]
+created by main.v8 in goroutine 1
+	src/tests/Behavioral/MnInvisible/main.go:337
+
+goroutine 172 [running]:
+[stack unavailable: go2cs does not capture another goroutine's frames]
+created by main.v8 in goroutine 1
+	src/tests/Behavioral/MnInvisible/main.go:337
+
+goroutine 173 [running]:
+[stack unavailable: go2cs does not capture another goroutine's frames]
+created by main.v8 in goroutine 1
+	src/tests/Behavioral/MnInvisible/main.go:337
+
+goroutine 174 [running]:
+[stack unavailable: go2cs does not capture another goroutine's frames]
+created by main.v8 in goroutine 1
+	src/tests/Behavioral/MnInvisible/main.go:337
+
+goroutine 175 [running]:
+[stack unavailable: go2cs does not capture another goroutine's frames]
+created by main.v8 in goroutine 1
+	src/tests/Behavioral/MnInvisible/main.go:337
+
+goroutine 176 [running]:
+[stack unavailable: go2cs does not capture another goroutine's frames]
+created by main.v8 in goroutine 1
+	src/tests/Behavioral/MnInvisible/main.go:337
+
+goroutine 177 [running]:
+[stack unavailable: go2cs does not capture another goroutine's frames]
+created by main.v8 in goroutine 1
+	src/tests/Behavioral/MnInvisible/main.go:337
+
+goroutine 178 [running]:
+[stack unavailable: go2cs does not capture another goroutine's frames]
+created by main.v8 in goroutine 1
+	src/tests/Behavioral/MnInvisible/main.go:337
+
+goroutine 179 [running]:
+[stack unavailable: go2cs does not capture another goroutine's frames]
+created by main.v8 in goroutine 1
+	src/tests/Behavioral/MnInvisible/main.go:337
+
+goroutine 180 [running]:
+[stack unavailable: go2cs does not capture another goroutine's frames]
+created by main.v8 in goroutine 1
+	src/tests/Behavioral/MnInvisible/main.go:337
+
+goroutine 181 [running]:
+[stack unavailable: go2cs does not capture another goroutine's frames]
+created by main.v8 in goroutine 1
+	src/tests/Behavioral/MnInvisible/main.go:337
+
+goroutine 182 [running]:
+[stack unavailable: go2cs does not capture another goroutine's frames]
+created by main.v8 in goroutine 1
+	src/tests/Behavioral/MnInvisible/main.go:337
+
+goroutine 183 [running]:
+[stack unavailable: go2cs does not capture another goroutine's frames]
+created by main.v8 in goroutine 1
+	src/tests/Behavioral/MnInvisible/main.go:337
+
+goroutine 184 [running]:
+[stack unavailable: go2cs does not capture another goroutine's frames]
+created by main.v8 in goroutine 1
+	src/tests/Behavioral/MnInvisible/main.go:337
+
+goroutine 185 [running]:
+[stack unavailable: go2cs does not capture another goroutine's frames]
+created by main.v8 in goroutine 1
+	src/tests/Behavioral/MnInvisible/main.go:337
+
+goroutine 186 [running]:
+[stack unavailable: go2cs does not capture another goroutine's frames]
+created by main.v8 in goroutine 1
+	src/tests/Behavioral/MnInvisible/main.go:337
+
+goroutine 187 [running]:
+[stack unavailable: go2cs does not capture another goroutine's frames]
+created by main.v8 in goroutine 1
+	src/tests/Behavioral/MnInvisible/main.go:337
+
+goroutine 188 [running]:
+[stack unavailable: go2cs does not capture another goroutine's frames]
+created by main.v8 in goroutine 1
+	src/tests/Behavioral/MnInvisible/main.go:337
+
+goroutine 189 [running]:
+[stack unavailable: go2cs does not capture another goroutine's frames]
+created by main.v8 in goroutine 1
+	src/tests/Behavioral/MnInvisible/main.go:337
+
+goroutine 190 [running]:
+[stack unavailable: go2cs does not capture another goroutine's frames]
+created by main.v8 in goroutine 1
+	src/tests/Behavioral/MnInvisible/main.go:337
+
+goroutine 191 [running]:
+[stack unavailable: go2cs does not capture another goroutine's frames]
+created by main.v8 in goroutine 1
+	src/tests/Behavioral/MnInvisible/main.go:337
+
+goroutine 192 [running]:
+[stack unavailable: go2cs does not capture another goroutine's frames]
+created by main.v8 in goroutine 1
+	src/tests/Behavioral/MnInvisible/main.go:337
+
+goroutine 193 [running]:
+[stack unavailable: go2cs does not capture another goroutine's frames]
+created by main.v8 in goroutine 1
+	src/tests/Behavioral/MnInvisible/main.go:337
+
+goroutine 194 [running]:
+[stack unavailable: go2cs does not capture another goroutine's frames]
+created by main.v8 in goroutine 1
+	src/tests/Behavioral/MnInvisible/main.go:337
+
+goroutine 195 [running]:
+[stack unavailable: go2cs does not capture another goroutine's frames]
+created by main.v8 in goroutine 1
+	src/tests/Behavioral/MnInvisible/main.go:337
+
+goroutine 196 [running]:
+[stack unavailable: go2cs does not capture another goroutine's frames]
+created by main.v8 in goroutine 1
+	src/tests/Behavioral/MnInvisible/main.go:337
+
+goroutine 197 [running]:
+[stack unavailable: go2cs does not capture another goroutine's frames]
+created by main.v8 in goroutine 1
+	src/tests/Behavioral/MnInvisible/main.go:337
+
+goroutine 198 [running]:
+[stack unavailable: go2cs does not capture another goroutine's frames]
+created by main.v8 in goroutine 1
+	src/tests/Behavioral/MnInvisible/main.go:337
+
+goroutine 199 [running]:
+[stack unavailable: go2cs does not capture another goroutine's frames]
+created by main.v8 in goroutine 1
+	src/tests/Behavioral/MnInvisible/main.go:337
+
+goroutine 200 [running]:
+[stack unavailable: go2cs does not capture another goroutine's frames]
+created by main.v8 in goroutine 1
+	src/tests/Behavioral/MnInvisible/main.go:337
+
+goroutine 201 [running]:
+[stack unavailable: go2cs does not capture another goroutine's frames]
+created by main.v8 in goroutine 1
+	src/tests/Behavioral/MnInvisible/main.go:337
+
+goroutine 202 [running]:
+[stack unavailable: go2cs does not capture another goroutine's frames]
+created by main.v8 in goroutine 1
+	src/tests/Behavioral/MnInvisible/main.go:337
+
+goroutine 203 [running]:
+[stack unavailable: go2cs does not capture another goroutine's frames]
+created by main.v8 in goroutine 1
+	src/tests/Behavioral/MnInvisible/main.go:337
+
+goroutine 204 [running]:
+[stack unavailable: go2cs does not capture another goroutine's frames]
+created by main.v8 in goroutine 1
+	src/tests/Behavioral/MnInvisible/main.go:337
+
+goroutine 205 [running]:
+[stack unavailable: go2cs does not capture another goroutine's frames]
+created by main.v8 in goroutine 1
+	src/tests/Behavioral/MnInvisible/main.go:337
+
+goroutine 206 [running]:
+[stack unavailable: go2cs does not capture another goroutine's frames]
+created by main.v8 in goroutine 1
+	src/tests/Behavioral/MnInvisible/main.go:337
+
+goroutine 207 [running]:
+[stack unavailable: go2cs does not capture another goroutine's frames]
+created by main.v8 in goroutine 1
+	src/tests/Behavioral/MnInvisible/main.go:337
+
+goroutine 208 [running]:
+[stack unavailable: go2cs does not capture another goroutine's frames]
+created by main.v8 in goroutine 1
+	src/tests/Behavioral/MnInvisible/main.go:337
+
+goroutine 209 [running]:
+[stack unavailable: go2cs does not capture another goroutine's frames]
+created by main.v8 in goroutine 1
+	src/tests/Behavioral/MnInvisible/main.go:337
+
+goroutine 210 [running]:
+[stack unavailable: go2cs does not capture another goroutine's frames]
+created by main.v8 in goroutine 1
+	src/tests/Behavioral/MnInvisible/main.go:337
+
+goroutine 211 [running]:
+[stack unavailable: go2cs does not capture another goroutine's frames]
+created by main.v8 in goroutine 1
+	src/tests/Behavioral/MnInvisible/main.go:337
+
+goroutine 212 [running]:
+[stack unavailable: go2cs does not capture another goroutine's frames]
+created by main.v8 in goroutine 1
+	src/tests/Behavioral/MnInvisible/main.go:337
+
+goroutine 213 [running]:
+[stack unavailable: go2cs does not capture another goroutine's frames]
+created by main.v8 in goroutine 1
+	src/tests/Behavioral/MnInvisible/main.go:337
+
+goroutine 214 [running]:
+[stack unavailable: go2cs does not capture another goroutine's frames]
+created by main.v8 in goroutine 1
+	src/tests/Behavioral/MnInvisible/main.go:337
+
+goroutine 215 [running]:
+[stack unavailable: go2cs does not capture another goroutine's frames]
+created by main.v8 in goroutine 1
+	src/tests/Behavioral/MnInvisible/main.go:337
+
+goroutine 216 [running]:
+[stack unavailable: go2cs does not capture another goroutine's frames]
+created by main.v8 in goroutine 1
+	src/tests/Behavioral/MnInvisible/main.go:337
+
+goroutine 217 [running]:
+[stack unavailable: go2cs does not capture another goroutine's frames]
+created by main.v8 in goroutine 1
+	src/tests/Behavioral/MnInvisible/main.go:337
+
+goroutine 218 [running]:
+[stack unavailable: go2cs does not capture another goroutine's frames]
+created by main.v8 in goroutine 1
+	src/tests/Behavioral/MnInvisible/main.go:337
+
+goroutine 219 [running]:
+[stack unavailable: go2cs does not capture another goroutine's frames]
+created by main.v8 in goroutine 1
+	src/tests/Behavioral/MnInvisible/main.go:337
+
+goroutine 220 [running]:
+[stack unavailable: go2cs does not capture another goroutine's frames]
+created by main.v8 in goroutine 1
+	src/tests/Behavioral/MnInvisible/main.go:337
+
+goroutine 221 [running]:
+[stack unavailable: go2cs does not capture another goroutine's frames]
+created by main.v8 in goroutine 1
+	src/tests/Behavioral/MnInvisible/main.go:337
+
+goroutine 222 [running]:
+[stack unavailable: go2cs does not capture another goroutine's frames]
+created by main.v8 in goroutine 1
+	src/tests/Behavioral/MnInvisible/main.go:337
+
+goroutine 223 [running]:
+[stack unavailable: go2cs does not capture another goroutine's frames]
+created by main.v8 in goroutine 1
+	src/tests/Behavioral/MnInvisible/main.go:337
+
+goroutine 224 [running]:
+[stack unavailable: go2cs does not capture another goroutine's frames]
+created by main.v8 in goroutine 1
+	src/tests/Behavioral/MnInvisible/main.go:337
+
+goroutine 225 [running]:
+[stack unavailable: go2cs does not capture another goroutine's frames]
+created by main.v8 in goroutine 1
+	src/tests/Behavioral/MnInvisible/main.go:337
+
+goroutine 226 [running]:
+[stack unavailable: go2cs does not capture another goroutine's frames]
+created by main.v8 in goroutine 1
+	src/tests/Behavioral/MnInvisible/main.go:337
+
+goroutine 227 [running]:
+[stack unavailable: go2cs does not capture another goroutine's frames]
+created by main.v8 in goroutine 1
+	src/tests/Behavioral/MnInvisible/main.go:337
+
+goroutine 228 [running]:
+[stack unavailable: go2cs does not capture another goroutine's frames]
+created by main.v8 in goroutine 1
+	src/tests/Behavioral/MnInvisible/main.go:337
+
+goroutine 229 [running]:
+[stack unavailable: go2cs does not capture another goroutine's frames]
+created by main.v8 in goroutine 1
+	src/tests/Behavioral/MnInvisible/main.go:337
+
+goroutine 230 [running]:
+[stack unavailable: go2cs does not capture another goroutine's frames]
+created by main.v8 in goroutine 1
+	src/tests/Behavioral/MnInvisible/main.go:337
+
+goroutine 231 [running]:
+[stack unavailable: go2cs does not capture another goroutine's frames]
+created by main.v8 in goroutine 1
+	src/tests/Behavioral/MnInvisible/main.go:337
+
+goroutine 232 [running]:
+[stack unavailable: go2cs does not capture another goroutine's frames]
+created by main.v8 in goroutine 1
+	src/tests/Behavioral/MnInvisible/main.go:337
+
+goroutine 233 [running]:
+[stack unavailable: go2cs does not capture another goroutine's frames]
+created by main.v8 in goroutine 1
+	src/tests/Behavioral/MnInvisible/main.go:337
+
+goroutine 234 [running]:
+[stack unavailable: go2cs does not capture another goroutine's frames]
+created by main.v8 in goroutine 1
+	src/tests/Behavioral/MnInvisible/main.go:337
+
+goroutine 235 [running]:
+[stack unavailable: go2cs does not capture another goroutine's frames]
+created by main.v8 in goroutine 1
+	src/tests/Behavioral/MnInvisible/main.go:337
+
+goroutine 236 [running]:
+[stack unavailable: go2cs does not capture another goroutine's frames]
+created by main.v8 in goroutine 1
+	src/tests/Behavioral/MnInvisible/main.go:337
+
+goroutine 237 [running]:
+[stack unavailable: go2cs does not capture another goroutine's frames]
+created by main.v8 in goroutine 1
+	src/tests/Behavioral/MnInvisible/main.go:337
+
+goroutine 238 [running]:
+[stack unavailable: go2cs does not capture another goroutine's frames]
+created by main.v8 in goroutine 1
+	src/tests/Behavioral/MnInvisible/main.go:337
+
+goroutine 239 [running]:
+[stack unavailable: go2cs does not capture another goroutine's frames]
+created by main.v8 in goroutine 1
+	src/tests/Behavioral/MnInvisible/main.go:337
+
+goroutine 240 [running]:
+[stack unavailable: go2cs does not capture another goroutine's frames]
+created by main.v8 in goroutine 1
+	src/tests/Behavioral/MnInvisible/main.go:337
+
+goroutine 241 [running]:
+[stack unavailable: go2cs does not capture another goroutine's frames]
+created by main.v8 in goroutine 1
+	src/tests/Behavioral/MnInvisible/main.go:337
+
+goroutine 242 [running]:
+[stack unavailable: go2cs does not capture another goroutine's frames]
+created by main.v8 in goroutine 1
+	src/tests/Behavioral/MnInvisible/main.go:337
+
+goroutine 243 [running]:
+[stack unavailable: go2cs does not capture another goroutine's frames]
+created by main.v8 in goroutine 1
+	src/tests/Behavioral/MnInvisible/main.go:337
+
+goroutine 244 [running]:
+[stack unavailable: go2cs does not capture another goroutine's frames]
+created by main.v8 in goroutine 1
+	src/tests/Behavioral/MnInvisible/main.go:337
+
+goroutine 245 [running]:
+[stack unavailable: go2cs does not capture another goroutine's frames]
+created by main.v8 in goroutine 1
+	src/tests/Behavioral/MnInvisible/main.go:337
+
+goroutine 246 [running]:
+[stack unavailable: go2cs does not capture another goroutine's frames]
+created by main.v8 in goroutine 1
+	src/tests/Behavioral/MnInvisible/main.go:337
+
+goroutine 247 [running]:
+[stack unavailable: go2cs does not capture another goroutine's frames]
+created by main.v8 in goroutine 1
+	src/tests/Behavioral/MnInvisible/main.go:337
+
+goroutine 248 [running]:
+[stack unavailable: go2cs does not capture another goroutine's frames]
+created by main.v8 in goroutine 1
+	src/tests/Behavioral/MnInvisible/main.go:337
+
+goroutine 249 [running]:
+[stack unavailable: go2cs does not capture another goroutine's frames]
+created by main.v8 in goroutine 1
+	src/tests/Behavioral/MnInvisible/main.go:337
+
+goroutine 250 [running]:
+[stack unavailable: go2cs does not capture another goroutine's frames]
+created by main.v8 in goroutine 1
+	src/tests/Behavioral/MnInvisible/main.go:337
+
+goroutine 251 [running]:
+[stack unavailable: go2cs does not capture another goroutine's frames]
+created by main.v8 in goroutine 1
+	src/tests/Behavioral/MnInvisible/main.go:337
+
+goroutine 252 [running]:
+[stack unavailable: go2cs does not capture another goroutine's frames]
+created by main.v8 in goroutine 1
+	src/tests/Behavioral/MnInvisible/main.go:337
+
+goroutine 253 [running]:
+[stack unavailable: go2cs does not capture another goroutine's frames]
+created by main.v8 in goroutine 1
+	src/tests/Behavioral/MnInvisible/main.go:337
+
+goroutine 254 [running]:
+[stack unavailable: go2cs does not capture another goroutine's frames]
+created by main.v8 in goroutine 1
+	src/tests/Behavioral/MnInvisible/main.go:337
+
+goroutine 255 [running]:
+[stack unavailable: go2cs does not capture another goroutine's frames]
+created by main.v8 in goroutine 1
+	src/tests/Behavioral/MnInvisible/main.go:337
+
+goroutine 256 [running]:
+[stack unavailable: go2cs does not capture another goroutine's frames]
+created by main.v8 in goroutine 1
+	src/tests/Behavioral/MnInvisible/main.go:337
+
+goroutine 257 [running]:
+[stack unavailable: go2cs does not capture another goroutine's frames]
+created by main.v8 in goroutine 1
+	src/tests/Behavioral/MnInvisible/main.go:337
+
+goroutine 258 [running]:
+[stack unavailable: go2cs does not capture another goroutine's frames]
+created by main.v8 in goroutine 1
+	src/tests/Behavioral/MnInvisible/main.go:337

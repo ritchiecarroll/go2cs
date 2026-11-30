@@ -1,0 +1,16 @@
+--- Go MAX=32 N=256
+reading: V8 n=256 max=32 procs=16 elapsed_ms=781 injections=0
+V8 compute goroutines past the thread ceiling completed: true
+exit=0
+--- Go MAX=32 N=4096
+reading: V8 n=4096 max=32 procs=16 elapsed_ms=9697 injections=0
+V8 compute goroutines past the thread ceiling completed: true
+exit=0
+--- Go MAX=20 N=256
+reading: V8 n=256 max=20 procs=16 elapsed_ms=838 injections=0
+V8 compute goroutines past the thread ceiling completed: true
+exit=0
+--- Go MAX=20 N=4096
+reading: V8 n=4096 max=20 procs=16 elapsed_ms=9729 injections=0
+V8 compute goroutines past the thread ceiling completed: true
+exit=0

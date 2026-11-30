@@ -1,0 +1,51 @@
+--- B-off run 1 19:06:45
+V8 SetMaxThreads returned the old ceiling: 10000
+reading: V8 n=64 max=32 procs=16 elapsed_ms=236 injections=0
+V8 compute goroutines past the thread ceiling completed: true
+exit=0
+--- B-off run 2 19:06:46
+V8 SetMaxThreads returned the old ceiling: 10000
+reading: V8 n=64 max=32 procs=16 elapsed_ms=86 injections=0
+V8 compute goroutines past the thread ceiling completed: true
+exit=0
+--- B-off run 3 19:06:48
+V8 SetMaxThreads returned the old ceiling: 10000
+reading: V8 n=64 max=32 procs=16 elapsed_ms=99 injections=0
+V8 compute goroutines past the thread ceiling completed: true
+exit=0
+--- C-on run 1 19:06:49
+V8 SetMaxThreads returned the old ceiling: 10000
+reading: V8 n=64 max=32 procs=16 elapsed_ms=236 injections=16
+V8 compute goroutines past the thread ceiling completed: true
+READING go-scheduler procs=16 peak-carriers=21 carriers-started=21 peak-os-threads=38 steps=81 ... injections=16 ... steps-over-10ms=65 max-step-ms=74
+exit=0
+--- C-on run 2 19:06:51
+V8 SetMaxThreads returned the old ceiling: 10000
+reading: V8 n=64 max=32 procs=16 elapsed_ms=234 injections=16
+V8 compute goroutines past the thread ceiling completed: true
+READING go-scheduler procs=16 peak-carriers=22 carriers-started=22 peak-os-threads=39 steps=106 ... injections=16 ... steps-over-10ms=65 max-step-ms=108
+exit=0
+--- C-on run 3 19:06:53
+V8 SetMaxThreads returned the old ceiling: 10000
+reading: V8 n=64 max=32 procs=16 elapsed_ms=250 injections=34
+V8 compute goroutines past the thread ceiling completed: true
+READING go-scheduler procs=16 peak-carriers=26 carriers-started=26 peak-os-threads=43 steps=87 ... injections=34 ... steps-over-10ms=65 max-step-ms=70
+exit=0
+--- D-on-rearm0 run 1 19:06:54
+V8 SetMaxThreads returned the old ceiling: 10000
+reading: V8 n=64 max=32 procs=16 elapsed_ms=227 injections=32
+V8 compute goroutines past the thread ceiling completed: true
+READING go-scheduler procs=16 peak-carriers=27 carriers-started=27 peak-os-threads=44 steps=84 ... injections=32 ... steps-over-10ms=65 max-step-ms=88
+exit=0
+--- D-on-rearm0 run 2 19:06:56
+V8 SetMaxThreads returned the old ceiling: 10000
+reading: V8 n=64 max=32 procs=16 elapsed_ms=232 injections=33
+V8 compute goroutines past the thread ceiling completed: true
+READING go-scheduler procs=16 peak-carriers=24 carriers-started=24 peak-os-threads=41 steps=86 ... injections=33 ... steps-over-10ms=65 max-step-ms=76
+exit=0
+--- D-on-rearm0 run 3 19:06:58
+V8 SetMaxThreads returned the old ceiling: 10000
+reading: V8 n=64 max=32 procs=16 elapsed_ms=247 injections=18
+V8 compute goroutines past the thread ceiling completed: true
+READING go-scheduler procs=16 peak-carriers=22 carriers-started=22 peak-os-threads=39 steps=94 ... injections=18 ... steps-over-10ms=65 max-step-ms=111
+exit=0

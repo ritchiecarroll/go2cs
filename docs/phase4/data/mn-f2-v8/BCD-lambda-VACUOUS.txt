@@ -1,0 +1,51 @@
+--- B-off run 1 19:05:36
+V8 SetMaxThreads returned the old ceiling: 10000
+reading: V8 n=64 max=32 procs=16 elapsed_ms=175 injections=0
+V8 compute goroutines past the thread ceiling completed: true
+exit=0
+--- B-off run 2 19:05:38
+V8 SetMaxThreads returned the old ceiling: 10000
+reading: V8 n=64 max=32 procs=16 elapsed_ms=94 injections=0
+V8 compute goroutines past the thread ceiling completed: true
+exit=0
+--- B-off run 3 19:05:40
+V8 SetMaxThreads returned the old ceiling: 10000
+reading: V8 n=64 max=32 procs=16 elapsed_ms=77 injections=0
+V8 compute goroutines past the thread ceiling completed: true
+exit=0
+--- C-on run 1 19:05:41
+V8 SetMaxThreads returned the old ceiling: 10000
+reading: V8 n=64 max=32 procs=16 elapsed_ms=193 injections=0
+V8 compute goroutines past the thread ceiling completed: true
+READING go-scheduler procs=16 peak-carriers=16 carriers-started=16 peak-os-threads=97 steps=16 parks=15 migrations=6 migrated-goroutines=1 handoffs=2 thread-blocks=66 injections=0 run-next-steps=0 run-next-steals=0 steps-over-10ms=1 max-step-ms=62 carrier-start-failures=0 carrier-stack-mb=1024 retakes=0 sensed=0 off-carrier-resumes=0 nested-resumes=0 pins=0 pinned-wakes=0 pin-retired=0 peak-pinned-waiting=0 off-carrier-locks=0 idle-handoffs=0 idle-set-violations=0 shared-floor-violations=0 pinned-blocked-violations=0 context=goroutine main=multiplexed gosched-yields=0 blocked=0 p-free=16
+exit=0
+--- C-on run 2 19:05:43
+V8 SetMaxThreads returned the old ceiling: 10000
+reading: V8 n=64 max=32 procs=16 elapsed_ms=109 injections=0
+V8 compute goroutines past the thread ceiling completed: true
+READING go-scheduler procs=16 peak-carriers=16 carriers-started=16 peak-os-threads=97 steps=4 parks=3 migrations=0 migrated-goroutines=0 handoffs=2 thread-blocks=66 injections=0 run-next-steps=0 run-next-steals=0 steps-over-10ms=1 max-step-ms=60 carrier-start-failures=0 carrier-stack-mb=1024 retakes=0 sensed=0 off-carrier-resumes=0 nested-resumes=0 pins=0 pinned-wakes=0 pin-retired=0 peak-pinned-waiting=0 off-carrier-locks=0 idle-handoffs=0 idle-set-violations=0 shared-floor-violations=0 pinned-blocked-violations=0 context=goroutine main=multiplexed gosched-yields=0 blocked=0 p-free=16
+exit=0
+--- C-on run 3 19:05:44
+V8 SetMaxThreads returned the old ceiling: 10000
+reading: V8 n=64 max=32 procs=16 elapsed_ms=86 injections=0
+V8 compute goroutines past the thread ceiling completed: true
+READING go-scheduler procs=16 peak-carriers=16 carriers-started=16 peak-os-threads=97 steps=29 parks=28 migrations=2 migrated-goroutines=1 handoffs=2 thread-blocks=66 injections=0 run-next-steps=1 run-next-steals=0 steps-over-10ms=1 max-step-ms=54 carrier-start-failures=0 carrier-stack-mb=1024 retakes=0 sensed=0 off-carrier-resumes=0 nested-resumes=0 pins=0 pinned-wakes=0 pin-retired=0 peak-pinned-waiting=0 off-carrier-locks=0 idle-handoffs=0 idle-set-violations=0 shared-floor-violations=0 pinned-blocked-violations=0 context=goroutine main=multiplexed gosched-yields=0 blocked=0 p-free=16
+exit=0
+--- D-on-rearm0 run 1 19:05:46
+V8 SetMaxThreads returned the old ceiling: 10000
+reading: V8 n=64 max=32 procs=16 elapsed_ms=97 injections=0
+V8 compute goroutines past the thread ceiling completed: true
+READING go-scheduler procs=16 peak-carriers=16 carriers-started=16 peak-os-threads=97 steps=18 parks=17 migrations=3 migrated-goroutines=1 handoffs=2 thread-blocks=66 injections=0 run-next-steps=0 run-next-steals=0 steps-over-10ms=1 max-step-ms=54 carrier-start-failures=0 carrier-stack-mb=1024 retakes=0 sensed=0 off-carrier-resumes=0 nested-resumes=0 pins=0 pinned-wakes=0 pin-retired=0 peak-pinned-waiting=0 off-carrier-locks=0 idle-handoffs=0 idle-set-violations=0 shared-floor-violations=0 pinned-blocked-violations=0 context=goroutine main=multiplexed gosched-yields=0 blocked=0 p-free=16
+exit=0
+--- D-on-rearm0 run 2 19:05:47
+V8 SetMaxThreads returned the old ceiling: 10000
+reading: V8 n=64 max=32 procs=16 elapsed_ms=82 injections=0
+V8 compute goroutines past the thread ceiling completed: true
+READING go-scheduler procs=16 peak-carriers=16 carriers-started=16 peak-os-threads=97 steps=28 parks=27 migrations=0 migrated-goroutines=0 handoffs=2 thread-blocks=66 injections=0 run-next-steps=1 run-next-steals=0 steps-over-10ms=1 max-step-ms=58 carrier-start-failures=0 carrier-stack-mb=1024 retakes=0 sensed=0 off-carrier-resumes=0 nested-resumes=0 pins=0 pinned-wakes=0 pin-retired=0 peak-pinned-waiting=0 off-carrier-locks=0 idle-handoffs=0 idle-set-violations=0 shared-floor-violations=0 pinned-blocked-violations=0 context=goroutine main=multiplexed gosched-yields=0 blocked=0 p-free=16
+exit=0
+--- D-on-rearm0 run 3 19:05:49
+V8 SetMaxThreads returned the old ceiling: 10000
+reading: V8 n=64 max=32 procs=16 elapsed_ms=182 injections=0
+V8 compute goroutines past the thread ceiling completed: true
+READING go-scheduler procs=16 peak-carriers=16 carriers-started=16 peak-os-threads=97 steps=22 parks=21 migrations=2 migrated-goroutines=1 handoffs=2 thread-blocks=66 injections=0 run-next-steps=0 run-next-steals=0 steps-over-10ms=1 max-step-ms=95 carrier-start-failures=0 carrier-stack-mb=1024 retakes=0 sensed=0 off-carrier-resumes=0 nested-resumes=0 pins=0 pinned-wakes=0 pin-retired=0 peak-pinned-waiting=0 off-carrier-locks=0 idle-handoffs=0 idle-set-violations=0 shared-floor-violations=0 pinned-blocked-violations=0 context=goroutine main=multiplexed gosched-yields=0 blocked=0 p-free=16
+exit=0

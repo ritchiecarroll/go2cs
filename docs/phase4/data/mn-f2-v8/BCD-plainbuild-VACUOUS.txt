@@ -1,0 +1,45 @@
+--- B-off run 1 19:04:01
+V8 SetMaxThreads returned the old ceiling: 10000
+reading: V8 n=64 max=32 procs=16 elapsed_ms=83 injections=0
+V8 compute goroutines past the thread ceiling completed: true
+exit=0
+--- B-off run 2 19:04:10
+V8 SetMaxThreads returned the old ceiling: 10000
+reading: V8 n=64 max=32 procs=16 elapsed_ms=205 injections=0
+V8 compute goroutines past the thread ceiling completed: true
+exit=0
+--- B-off run 3 19:04:12
+V8 SetMaxThreads returned the old ceiling: 10000
+reading: V8 n=64 max=32 procs=16 elapsed_ms=79 injections=0
+V8 compute goroutines past the thread ceiling completed: true
+exit=0
+--- C-on run 1 19:04:14
+V8 SetMaxThreads returned the old ceiling: 10000
+reading: V8 n=64 max=32 procs=16 elapsed_ms=140 injections=0
+V8 compute goroutines past the thread ceiling completed: true
+exit=0
+--- C-on run 2 19:04:15
+V8 SetMaxThreads returned the old ceiling: 10000
+reading: V8 n=64 max=32 procs=16 elapsed_ms=96 injections=0
+V8 compute goroutines past the thread ceiling completed: true
+exit=0
+--- C-on run 3 19:04:17
+V8 SetMaxThreads returned the old ceiling: 10000
+reading: V8 n=64 max=32 procs=16 elapsed_ms=187 injections=0
+V8 compute goroutines past the thread ceiling completed: true
+exit=0
+--- D-on-rearm0 run 1 19:04:18
+V8 SetMaxThreads returned the old ceiling: 10000
+reading: V8 n=64 max=32 procs=16 elapsed_ms=204 injections=0
+V8 compute goroutines past the thread ceiling completed: true
+exit=0
+--- D-on-rearm0 run 2 19:04:20
+V8 SetMaxThreads returned the old ceiling: 10000
+reading: V8 n=64 max=32 procs=16 elapsed_ms=194 injections=0
+V8 compute goroutines past the thread ceiling completed: true
+exit=0
+--- D-on-rearm0 run 3 19:04:22
+V8 SetMaxThreads returned the old ceiling: 10000
+reading: V8 n=64 max=32 procs=16 elapsed_ms=80 injections=0
+V8 compute goroutines past the thread ceiling completed: true
+exit=0

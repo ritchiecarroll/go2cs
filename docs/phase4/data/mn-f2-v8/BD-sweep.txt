@@ -1,0 +1,40 @@
+--- MN_INV_V8_MAX=32 MN_INV_V8_N=256 19:08:26
+reading: V8 n=256 max=32 procs=16 elapsed_ms=211 injections=0
+V8 compute goroutines past the thread ceiling completed: true
+injections=0 
+exit=0
+--- GO2CS_MN=1 GO2CS_MN_REARM=0 MN_INV_V8_MAX=32 MN_INV_V8_N=256 19:08:28
+reading: V8 n=256 max=32 procs=16 elapsed_ms=760 injections=179
+V8 compute goroutines past the thread ceiling completed: true
+injections=179 peak-carriers=32 peak-os-threads=43 injections=179 steps-over-10ms=258 
+exit=0
+--- MN_INV_V8_MAX=20 MN_INV_V8_N=256 19:08:30
+reading: V8 n=256 max=20 procs=16 elapsed_ms=347 injections=0
+V8 compute goroutines past the thread ceiling completed: true
+injections=0 
+exit=0
+--- GO2CS_MN=1 GO2CS_MN_REARM=0 MN_INV_V8_MAX=20 MN_INV_V8_N=256 19:08:32
+runtime: program exceeds 20-thread limit
+fatal error: thread exhaustion
+peak-carriers=21 peak-os-threads=30 injections=13 steps-over-10ms=92 
+exit=2
+--- MN_INV_V8_MAX=32 MN_INV_V8_N=4096 19:08:34
+reading: V8 n=4096 max=32 procs=16 elapsed_ms=5475 injections=0
+V8 compute goroutines past the thread ceiling completed: true
+injections=0 
+exit=0
+--- GO2CS_MN=1 GO2CS_MN_REARM=0 MN_INV_V8_MAX=32 MN_INV_V8_N=4096 19:08:42
+reading: V8 n=4096 max=32 procs=16 elapsed_ms=10589 injections=3662
+V8 compute goroutines past the thread ceiling completed: true
+injections=3662 peak-carriers=32 peak-os-threads=43 injections=3662 steps-over-10ms=4114 
+exit=0
+--- MN_INV_V8_MAX=20 MN_INV_V8_N=4096 19:08:54
+reading: V8 n=4096 max=20 procs=16 elapsed_ms=7187 injections=0
+V8 compute goroutines past the thread ceiling completed: true
+injections=0 
+exit=0
+--- GO2CS_MN=1 GO2CS_MN_REARM=0 MN_INV_V8_MAX=20 MN_INV_V8_N=4096 19:09:03
+runtime: program exceeds 20-thread limit
+fatal error: thread exhaustion
+peak-carriers=21 peak-os-threads=31 injections=6 steps-over-10ms=95 
+exit=2
