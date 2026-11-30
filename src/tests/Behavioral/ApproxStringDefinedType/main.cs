@@ -40,9 +40,41 @@ internal static T concat<T>(T a, T b)
     where T : /* ~string */ ISlice<byte>, IAdditionOperators<T, T, T>, IEqualityOperators<T, T, bool>, IComparisonOperators<T, T, bool>, new()
 { return a + b; }
 
+internal static nint runes<T>(T t)
+    where T : /* ~string */ ISlice<byte>, IAdditionOperators<T, T, T>, IEqualityOperators<T, T, bool>, IComparisonOperators<T, T, bool>, new()
+{
+    nint n = 0;
+    foreach ((_, _) in t) {
+        n++;
+    }
+    return n;
+}
+
+internal static (byte, T) middle<T>(T t)
+    where T : /* ~string */ ISlice<byte>, IAdditionOperators<T, T, T>, IEqualityOperators<T, T, bool>, IComparisonOperators<T, T, bool>, new()
+{ return (t[1], t[1..3]); }
+
+internal static T fromVar<T>(@string s)
+    where T : /* ~string */ ISlice<byte>, IAdditionOperators<T, T, T>, IEqualityOperators<T, T, bool>, IComparisonOperators<T, T, bool>, new()
+{ return (T)s; }
+
+internal static T konst<T>()
+    where T : /* ~string */ ISlice<byte>, IAdditionOperators<T, T, T>, IEqualityOperators<T, T, bool>, IComparisonOperators<T, T, bool>, new()
+{ return (@string)"k"u8; }
+
+internal static bool before<T>(T t)
+    where T : /* ~string */ ISlice<byte>, IAdditionOperators<T, T, T>, IEqualityOperators<T, T, bool>, IComparisonOperators<T, T, bool>, new()
+{ return t < "m"; }
+
+internal static @string toStr<T>(T t)
+    where T : /* ~string */ ISlice<byte>, IAdditionOperators<T, T, T>, IEqualityOperators<T, T, bool>, IComparisonOperators<T, T, bool>, new()
+{ return new @string(t); }
+
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 private static readonly @string offˢ = "off"u8;
 private static readonly @string abcˢ = "abc"u8;
+private static readonly @string hLloˢ = "héllo"u8;
+private static readonly @string helloˢ = "hello"u8;
 
 internal static void main() {
     Mode m = (Mode)(@string)"on";
@@ -52,6 +84,10 @@ internal static void main() {
     fmt.Println(eqNamed(m, (Mode)(@string)"on"), eqNamed((@string)"a", (@string)"b"));
     fmt.Println(less(m, (Mode)(@string)"zz"), less((@string)"b", (@string)"a"), less<nint>(1, 2));
     fmt.Println(concat(m, (Mode)(@string)"!"), concat((@string)"a", (@string)"b"));
+    fmt.Println(runes((Mode)(@string)hLloˢ), runes((@string)"日本"));
+    var (b, mid) = middle((Mode)(@string)helloˢ);
+    fmt.Println(b, mid, fromVar<Mode>("x"), konst<Mode>(), konst<@string>());
+    fmt.Println(before((Mode)(@string)"a"), before((Mode)(@string)"z"), toStr(m));
 }
 
 } // end main_package

@@ -31,6 +31,28 @@ func less[T cmp.Ordered](a, b T) bool { return a < b }
 // 6. concatenation and conversion inside the body.
 func concat[T ~string](a, b T) T { return a + b }
 
+// 7. range: Go ranges a ~string by runes, so a non-ASCII value counts runes, not bytes.
+func runes[T ~string](t T) int {
+	n := 0
+	for range t {
+		n++
+	}
+	return n
+}
+
+// 8. index and sub-slice: a byte, and the type parameter's own type.
+func middle[T ~string](t T) (byte, T) { return t[1], t[1:3] }
+
+// 9. a string value converted to T, and a constant returned as T.
+func fromVar[T ~string](s string) T { return T(s) }
+
+func konst[T ~string]() T { return "k" }
+
+// 10. ordering against a constant, and string(t).
+func before[T ~string](t T) bool { return t < "m" }
+
+func toStr[T ~string](t T) string { return string(t) }
+
 func main() {
 	m := Mode("on")
 	fmt.Println(eqConst(m), eqConst[Mode]("off"), eqConst("on"))
@@ -39,4 +61,8 @@ func main() {
 	fmt.Println(eqNamed(m, Mode("on")), eqNamed("a", "b"))
 	fmt.Println(less(m, Mode("zz")), less("b", "a"), less(1, 2))
 	fmt.Println(concat(m, Mode("!")), concat("a", "b"))
+	fmt.Println(runes(Mode("héllo")), runes("日本"))
+	b, mid := middle(Mode("hello"))
+	fmt.Println(b, mid, fromVar[Mode]("x"), konst[Mode](), konst[string]())
+	fmt.Println(before(Mode("a")), before(Mode("z")), toStr(m))
 }
