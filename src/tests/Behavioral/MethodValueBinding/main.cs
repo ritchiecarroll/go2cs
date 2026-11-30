@@ -107,6 +107,13 @@ internal static void keep(Func<nint> f) { kept = f; }
 
 internal static N callN(Func<N> f) { return f(); }
 
+partial struct buf /*[]nint*/;
+
+internal static nint bump(this buf b) {
+    b[0]++;
+    return b[0];
+}
+
 internal static Func<nint> retIndex(slice<node> s) {
     var recvʗ1 = s[0];
     return () => recvʗ1.Val();
@@ -246,11 +253,14 @@ internal static partial void main() {
     pn.kind = 8;
     fmt.Println("near miss", fv(), fi(), fp(), callN(() => ((N)4).Get()));
 
+    var recvʗ20 = new buf(new nint[]{1}.slice());
+    fmt.Println("literal receivers", twice(() => new node(3).Val()), twice(() => recvʗ20.bump()));
+
     s[0].kind = 7;
-    var ok = len(s) > 0 && (s[0] is var recvʗ20 && apply(() => recvʗ20.Val(), ref s[0]));
+    var ok = len(s) > 0 && (s[0] is var recvʗ21 && apply(() => recvʗ21.Val(), ref s[0]));
     s[0].kind = 7;
     nint c = 0;
-    while (c < 3 && (s[0] is var recvʗ21 && apply(() => recvʗ21.Val(), ref s[0]))) {
+    while (c < 3 && (s[0] is var recvʗ22 && apply(() => recvʗ22.Val(), ref s[0]))) {
         c++;
     }
     fmt.Println("operand loop", ok, c, s[0].kind);
@@ -261,9 +271,9 @@ internal static partial void main() {
     later[0].kind = 0;
     fmt.Println("package init", pkgIndex(), pkgBasic(), pkgPromoted(), pkgForward());
 
-    var recvʗ22 = gn;
+    var recvʗ23 = gn;
     
-    var gf = () => recvʗ22.Get();
+    var gf = () => recvʗ23.Get();
     goǃ((ᴛ0, ᴛ1, ᴛ2) => ᴛ0.send(ᴛ1, ᴛ2), gn, gate, ch);
     gn = 6;
     gate.ᐸꟷ(true);

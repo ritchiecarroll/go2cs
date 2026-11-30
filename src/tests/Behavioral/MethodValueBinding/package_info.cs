@@ -52,10 +52,10 @@ using System.Runtime.CompilerServices;
 
 // The go statements whose goroutine the converter proved cannot recurse, by the file, line and column of
 // their goǃ call: go2cs-gen starts each on golib's bounded stack reservation rather than the Go-scale default.
-[assembly: GoBoundedGoroutine("main.cs", 154, 9, 0)]
-[assembly: GoBoundedGoroutine("main.cs", 267, 5, 1)]
-[assembly: GoBoundedGoroutine("main.cs", 274, 5, 2)]
-[assembly: GoBoundedGoroutine("main.cs", 304, 9, 3)]
+[assembly: GoBoundedGoroutine("main.cs", 161, 9, 0)]
+[assembly: GoBoundedGoroutine("main.cs", 277, 5, 1)]
+[assembly: GoBoundedGoroutine("main.cs", 284, 5, 2)]
+[assembly: GoBoundedGoroutine("main.cs", 314, 9, 3)]
 
 // Go source positions are recorded here, one `GoPositionMap` attribute per converted
 // source file in this compilation, so that `runtime.Caller` and the tracebacks built on it
@@ -65,7 +65,7 @@ using System.Runtime.CompilerServices;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "AAgSloCAyLi42IKCgtiUgICklICAyoKkkoKisgAXHICApJS4lJSAtoKCpoSCkoKCgpKCgoKCkoKUotKCloKCgoKCgoKUgoKUloKygoKygpaCkoKCkoKCgpKCgoKSgoKCkoKCgoKCgpKCkoKCgpKCgoKCgoKCkpKCkoKYgqKCgqKCgoKCloKCgoKClJaCgoKClqKCgoKWgpKCgoKWgoKmooKSoqSigoKCkpCSkoKCgoKCoqSigoKipKKCkoKi", "240-240:1;242-242:2", "79=main.node.Val;90=main.N.Get;94=main.N.Get;99=main.N.Get;104=main.B.Get;104=main.F.Get;104=main.S.Get;126=main.C.Get;129=main.C.Get;135=main.node.Val;138=main.node.Val;142=main.node.Val;146=main.node.Val;150=main.node.Val;157=main.node.Val;159=main.node.Val;163=main.node.Val;171=main.node.Val;172=main.node.Val;174=main.node.Val;181=main.N.Get;189=main.N.Get;193=main.node.Val;196=main.node.Val;209=main.N.Get", "", "154:29,267:25,274:25,290:27,304:29,310:31,326:21,338:21", "306:50,307:13")]
+[assembly: GoPositionMap("main.go", "main.cs", "AAgSloCAyLi42IKCgtiUgICklICAyoKkkoKisgAXHICApJS4lLiAgKSAtoKCpoSCkoKCgpKCgoKCkoKUotKCloKCgoKCgoKUgoKUloKygoKygpaCkoKCkoKCgpKCgoKSgoKCkoKCgoKCgpKCkoKCgpKCgoKCgoKCkpKCkoKYgqKCgqKCgoKCmKaCgoKCgpSWgoKCgpaigoKCloKSgoKCloKCpqKCkqKkooKCgpKQkpKCgoKCgqKkooKCoqSigpKCog==", "248-248:1;250-250:2", "83=main.node.Val;94=main.N.Get;98=main.N.Get;103=main.N.Get;108=main.B.Get;108=main.F.Get;108=main.S.Get;130=main.C.Get;133=main.C.Get;139=main.node.Val;142=main.node.Val;146=main.node.Val;150=main.node.Val;154=main.node.Val;161=main.node.Val;163=main.node.Val;167=main.node.Val;175=main.node.Val;176=main.node.Val;178=main.node.Val;185=main.N.Get;193=main.N.Get;197=main.buf.bump;197=main.node.Val;201=main.node.Val;204=main.node.Val;217=main.N.Get", "", "161:29,277:25,284:25,300:27,314:29,320:31,336:21,348:21", "316:50,317:13")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -83,6 +83,7 @@ public static partial class main_package
     // via declarations below.
 
     // <TypeAccessibility>
+    internal partial struct buf {}
     internal partial struct holder {}
     internal partial struct node {}
     internal partial struct pair {}

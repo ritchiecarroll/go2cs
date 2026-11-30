@@ -76,6 +76,10 @@ func keep(f func() int) { kept = f }
 
 func callN(f func() N) N { return f() }
 
+type buf []int
+
+func (b buf) bump() int { b[0]++; return b[0] }
+
 func retIndex(s []node) func() int { return s[0].Val }
 
 // apply calls f after writing the receiver's source through p: f still sees the value saved at binding.
@@ -187,6 +191,10 @@ func main() {
 	fp := pn.PVal
 	pn.kind = 8
 	fmt.Println("near miss", fv(), fi(), fp(), callN(N(4).Get))
+
+	// A literal receiver: a struct literal of constants is the same at every call and stays inline; a slice
+	// literal shares one backing array between the calls of the saved receiver, so it is copied once.
+	fmt.Println("literal receivers", twice(node{3}.Val), twice(buf{1}.bump))
 
 	// Under && and in a loop condition, with a receiver that is not an identifier.
 	s[0].kind = 7

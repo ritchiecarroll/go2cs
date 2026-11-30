@@ -2123,9 +2123,10 @@ func (v *Visitor) convSelectorExpr(selectorExpr *ast.SelectorExpr, context Lambd
 					// (crypto/tls's `cipherSuite.hash.New`) compiled and read its receiver late. A PROMOTED method
 					// (selection depth > 1) reaches its receiver through the `.of(…)` hop machinery and keeps that
 					// emission, unless its path crosses a pointer (hoistPointerPromotedReceiver, above). A CONSTANT
-					// receiver (`floatEncoder(32).encode`, encoding/json) reads the same value at every call, so it
-					// stays inline: a temp would add a line and save nothing.
-					if tv, isConst := v.info.Types[selectorExpr.X]; snapshotName == "" && !(isConst && tv.Value != nil) {
+					// receiver (`floatEncoder(32).encode`, encoding/json) or a composite literal of constants
+					// (`T{}.Name`) builds the same value at every call, so it stays inline: a temp would add a line
+					// and save nothing.
+					if snapshotName == "" && !v.receiverIsSameAtEveryCall(selectorExpr.X) {
 						if _, recvIsIdent := ast.Unparen(selectorExpr.X).(*ast.Ident); !recvIsIdent {
 							if sel := v.info.Selections[selectorExpr]; sel != nil && sel.Kind() == types.MethodVal && len(sel.Index()) == 1 {
 								snapshotName = v.hoistReceiverTemp(selectorExpr.X, false)
@@ -3212,6 +3213,67 @@ func (v *Visitor) hoistReceiverTemp(recvExpr ast.Expr, deref bool) string {
 	v.declareReceiverCopy(tempName, initExpr)
 
 	return tempName
+}
+
+// receiverIsSameAtEveryCall reports whether a method value's receiver expression builds the same value however many
+// times it is evaluated, with nothing to observe in between: a constant, or a composite literal whose keys and elements
+// are all constants or such literals, of struct or array type. Saving it once and rebuilding it at each call cannot be told apart.
+func (v *Visitor) receiverIsSameAtEveryCall(expr ast.Expr) bool {
+	expr = ast.Unparen(expr)
+
+	if tv, ok := v.info.Types[expr]; ok && tv.Value != nil {
+		return true
+	}
+
+	lit, ok := expr.(*ast.CompositeLit)
+
+	if !ok {
+		return false
+	}
+
+	// Only VALUE literals. A slice or map literal builds a new backing store each time, so a method that writes
+	// through it would see its own write on the next call in Go and not here.
+	litType := v.info.TypeOf(lit)
+
+	if litType == nil {
+		return false
+	}
+
+	switch types.Unalias(litType).Underlying().(type) {
+	case *types.Struct, *types.Array:
+	default:
+		return false
+	}
+
+	for _, elt := range lit.Elts {
+		if kv, isKV := elt.(*ast.KeyValueExpr); isKV {
+			// A struct literal's key is a field name, not an expression that runs.
+			if _, isFieldName := kv.Key.(*ast.Ident); !isFieldName || !isStructLit(v.info.TypeOf(lit)) {
+				if !v.receiverIsSameAtEveryCall(kv.Key) {
+					return false
+				}
+			}
+
+			elt = kv.Value
+		}
+
+		if !v.receiverIsSameAtEveryCall(elt) {
+			return false
+		}
+	}
+
+	return true
+}
+
+// isStructLit reports whether a composite literal's type is a struct, whose keys are field names.
+func isStructLit(t types.Type) bool {
+	if t == nil {
+		return false
+	}
+
+	_, ok := types.Unalias(t).Underlying().(*types.Struct)
+
+	return ok
 }
 
 // pointerPromotedValuePath returns the embedded fields a method value walks when it selects a VALUE-receiver method
