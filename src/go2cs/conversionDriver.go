@@ -693,6 +693,11 @@ func processConversion(inputFilePath string, isDir bool, outputFilePath string, 
 		// static constructor (package_init.cs).
 		collectMovedInitVars(fset, packageTypes, info, pkg.Syntax)
 
+		// Outside the standard library, decide whether the package initializes from a generated
+		// ᴛᴛinit, run before main outside every module constructor (packageInitChain.go). Before any
+		// file converts, since the init functions' declarations depend on it.
+		collectPackageInitChain(pkg)
+
 		// Find import aliases whose name collides with a child namespace visible from the
 		// transitive import closure (CS0576) so alias emission and every package-qualifier
 		// render Δ-renames them consistently.

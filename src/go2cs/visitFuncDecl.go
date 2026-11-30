@@ -1662,6 +1662,10 @@ func (v *Visitor) visitFuncDecl(funcDecl *ast.FuncDecl) {
 		// bootstrap is to not run it: emit them as plain (never-called) methods.
 		if runtimeBootstrapInit {
 			v.replaceMarker(functionAttributeMarker, "/* [GoInit] runtime bootstrap init - not run; .NET is the runtime */ ")
+		} else if packageEmitsInitChain && !v.isTestFileDecl(funcDecl.Pos()) {
+			// Outside the standard library the package's ᴛᴛinit calls its init functions, after its
+			// variables (packageInitChain.go), so they are plain methods.
+			v.replaceMarker(functionAttributeMarker, forwarderPrefix+noInliningAttribute)
 		} else {
 			v.replaceMarker(functionAttributeMarker, forwarderPrefix+noInliningAttribute+"[GoInit] ")
 		}

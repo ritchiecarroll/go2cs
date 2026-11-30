@@ -399,6 +399,7 @@
     <None Include="$(MSBuildThisFileDirectory)importSegmentShadow_test.go" />
     <None Include="$(MSBuildThisFileDirectory)incrementalWrites.go" />
     <None Include="$(MSBuildThisFileDirectory)incrementalWrites_test.go" />
+    <None Include="$(MSBuildThisFileDirectory)initOrderInvisibleCall_test.go" />
     <None Include="$(MSBuildThisFileDirectory)initOrderOperations.go" />
     <None Include="$(MSBuildThisFileDirectory)initOrderTupleSpec_test.go" />
     <None Include="$(MSBuildThisFileDirectory)initScopeOperations.go" />
@@ -688,6 +689,8 @@
     <None Include="$(MSBuildThisFileDirectory)packageInfoSystemUsings_test.go" />
     <None Include="$(MSBuildThisFileDirectory)packageInfoWriter.go" />
     <None Include="$(MSBuildThisFileDirectory)packageInitFacts.go" />
+    <None Include="$(MSBuildThisFileDirectory)packageInitChain.go" />
+    <None Include="$(MSBuildThisFileDirectory)packageInitChain_test.go" />
     <None Include="$(MSBuildThisFileDirectory)packageInputDigest.go" />
     <None Include="$(MSBuildThisFileDirectory)packageInputDigest_test.go" />
     <None Include="$(MSBuildThisFileDirectory)packageInitTestHook_test.go" />

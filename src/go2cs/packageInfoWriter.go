@@ -1008,6 +1008,11 @@ func writePackageInfoFile(packageInfoFileName string, mergeExisting bool) {
 	packageInfoLines = ensureImportInitSection(packageInfoLines)
 	packageInfoLines = applyImportInitSection(packageInfoLines, mergeExisting)
 
+	// The module initializer that registers or runs this package's ᴛᴛinit (packageInitChain.go), in a
+	// section of its own inserted before ImportInitializers: in package main it must run before the
+	// hooks that force the imported packages' modules.
+	packageInfoLines = applyPackageInitChainSection(packageInfoLines, mergeExisting)
+
 	// The shape witness's per-pair witnesses, after the import hooks; absent for a package that has none (shapeWitness.go).
 	packageInfoLines = applyShapeWitnessSection(packageInfoLines, mergeExisting)
 
