@@ -958,6 +958,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckGenericHolderForeignConstraint() => CheckTarget("GenericHolderForeignConstraint");
 
     [TestMethod]
+    public void CheckGenericIfaceAssert() => CheckTarget("GenericIfaceAssert");
+
+    [TestMethod]
     public void CheckGenericIfaceEmbedForwarder() => CheckTarget("GenericIfaceEmbedForwarder");
 
     [TestMethod]
