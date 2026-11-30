@@ -539,10 +539,10 @@ check runs at the package's first C call rather than when it loads.
 
 **Where it differs from Go.** For a pointer to one whole Go struct or scalar, in a variable or a struct field, go2cs
 hands C a copy of the value it points at, and copies it back after the call. A pointer to a scalar element of a Go
-array or slice, a typed view over Go storage, and memory pinned with `runtime.Pinner` cross in place instead, held
-still for the call (an element of a Go array of C structs is copied with its whole array, as below). So cgo's pointer
-check differs from Go's in five cases, all where a program breaks or bends cgo's pointer rules. In two, Go panics and
-go2cs proceeds:
+array or slice, a typed scalar view over Go storage, and memory pinned with `runtime.Pinner` cross in place instead,
+held still for the call (an element of a Go array of C structs is copied with its whole array, as below). So cgo's
+pointer check differs from Go's in five cases, all where a program breaks or bends cgo's pointer rules. In two, Go
+panics and go2cs proceeds:
 - a pointer held in a variable, when the object it points into also holds a Go pointer;
 - a pointer held in a variable, when the object it points into lives in package-level memory.
 
