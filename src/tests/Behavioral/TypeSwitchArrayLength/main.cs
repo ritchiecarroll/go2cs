@@ -6,16 +6,16 @@ partial class main_package {
 
 internal static slice<T> asSlice<T>(any v) {
     switch (v.type()) {
-    case array<T> a: {
+    case array<T> a when a.Length == 0: {
         return [];
     }
-    case array<T> a: {
+    case array<T> a when a.Length == 1: {
         return [a[0]];
     }
-    case array<T> a: {
+    case array<T> a when a.Length == 2: {
         return [a[0], a[1]];
     }
-    case array<T> a: {
+    case array<T> a when a.Length == 3: {
         return [a[0], a[1], a[2]];
     }}
 
@@ -24,17 +24,17 @@ internal static slice<T> asSlice<T>(any v) {
 
 internal static @string kind(any v) {
     switch (v.type()) {
-    case array<nint>: {
+    case array<nint> ᴛ0 when ᴛ0.Length == 2: {
         return "two";
     }
-    case array<nint>: {
+    case array<nint> ᴛ0 when ᴛ0.Length == 3: {
         return "three";
     }
     case slice<nint>: {
         return "slice";
     }
-    case array<nint> _:
-    case array<nint> _: {
+    case array<nint> ᴛ0 when ᴛ0.Length == 4:
+    case array<nint> ᴛ1 when ᴛ1.Length == 5: {
         return "four or five";
     }}
 
