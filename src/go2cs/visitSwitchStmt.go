@@ -1440,6 +1440,14 @@ func (v *Visitor) canUsePatternMatch(caseClauseCount int, caseClause *ast.CaseCl
 				usePattenMatch = false
 			}
 
+			// A label typed as a TYPE PARAMETER is never a C# constant either, even when Go calls it one: under a
+			// `~string` tag the constant `"off"` meets T through golib's StringToType<T>, a call (CS0150 as a pattern).
+			if tv, ok := v.info.Types[expr]; ok && tv.Type != nil {
+				if _, isTypeParam := types.Unalias(tv.Type).(*types.TypeParam); isTypeParam {
+					usePattenMatch = false
+				}
+			}
+
 			if tv, ok := v.info.Types[expr]; ok && tv.Type != nil {
 				switch underlying := tv.Type.Underlying().(type) {
 				case *types.Pointer:

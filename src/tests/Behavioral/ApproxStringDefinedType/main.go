@@ -53,6 +53,51 @@ func before[T ~string](t T) bool { return t < "m" }
 
 func toStr[T ~string](t T) string { return string(t) }
 
+// 11. != with a constant and with a value, + and < against a literal.
+func neqConst[T ~string](t T) bool { return t != c }
+
+func neq[T ~string](a, b T) bool { return a != b }
+
+func bang[T ~string](t T) T { return t + "!" }
+
+// 12. range keeping the runes: their sum and the byte index of the last one.
+func runeSum[T ~string](t T) (int, int) {
+	sum, last := 0, -1
+	for i, r := range t {
+		sum += int(r)
+		last = i
+	}
+	return sum, last
+}
+
+// 13. switch on t, with a constant case and a literal case.
+func kind[T ~string](t T) string {
+	switch t {
+	case c:
+		return "const"
+	case "off":
+		return "literal"
+	default:
+		return "other"
+	}
+}
+
+// 14. T as a map key, written through a value and a literal.
+func count[T ~string](ts ...T) (int, int) {
+	m := map[T]int{}
+	for _, t := range ts {
+		m[t]++
+	}
+	return m["on"], len(m)
+}
+
+// 15. a typed constant converted to T, and an untyped constant expression.
+const tc Mode = "on"
+
+const ts string = "o" + "n"
+
+func typedConst[T ~string](t T) (bool, bool) { return t == T(tc), t == T(ts) }
+
 func main() {
 	m := Mode("on")
 	fmt.Println(eqConst(m), eqConst[Mode]("off"), eqConst("on"))
@@ -65,4 +110,14 @@ func main() {
 	b, mid := middle(Mode("hello"))
 	fmt.Println(b, mid, fromVar[Mode]("x"), konst[Mode](), konst[string]())
 	fmt.Println(before(Mode("a")), before(Mode("z")), toStr(m))
+	fmt.Println(neqConst(m), neqConst("off"), neq(m, Mode("on")), neq("a", "b"))
+	fmt.Println(bang(m), bang("hi"), before("a"), toStr("s"), fromVar[string]("y"))
+	fmt.Println(runeSum(Mode("héllo")))
+	fmt.Println(runeSum("日本"))
+	fmt.Println(kind(m), kind(Mode("off")), kind("x"), kind("on"))
+	fmt.Println(count(m, Mode("on"), Mode("x")))
+	fmt.Println(count("on", "y"))
+	fmt.Println(typedConst(m))
+	fmt.Println(typedConst("off"))
+	fmt.Println(eqConst(tc), length(tc), toStr(tc))
 }

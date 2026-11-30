@@ -70,6 +70,66 @@ internal static @string toStr<T>(T t)
     where T : /* ~string */ IByteSeq<T, byte>, IAdditionOperators<T, T, T>, IEqualityOperators<T, T, bool>, IComparisonOperators<T, T, bool>, new()
 { return t.ToGoString(); }
 
+internal static bool neqConst<T>(T t)
+    where T : /* ~string */ IByteSeq<T, byte>, IAdditionOperators<T, T, T>, IEqualityOperators<T, T, bool>, IComparisonOperators<T, T, bool>, new()
+{ return !AreEqual(t, builtin.StringToType<T>(c)); }
+
+internal static bool neq<T>(T a, T b)
+    where T : /* ~string */ IByteSeq<T, byte>, IAdditionOperators<T, T, T>, IEqualityOperators<T, T, bool>, IComparisonOperators<T, T, bool>, new()
+{ return !AreEqual(a, b); }
+
+internal static T bang<T>(T t)
+    where T : /* ~string */ IByteSeq<T, byte>, IAdditionOperators<T, T, T>, IEqualityOperators<T, T, bool>, IComparisonOperators<T, T, bool>, new()
+{ return t + builtin.StringToType<T>("!"); }
+
+internal static (nint, nint) runeSum<T>(T t)
+    where T : /* ~string */ IByteSeq<T, byte>, IAdditionOperators<T, T, T>, IEqualityOperators<T, T, bool>, IComparisonOperators<T, T, bool>, new()
+{
+    nint sum = 0;
+    nint last = -1;
+    foreach (var (i, r) in t.ToGoString()) {
+        sum += (nint)r;
+        last = i;
+    }
+    return (sum, last);
+}
+
+internal static @string kind<T>(T t)
+    where T : /* ~string */ IByteSeq<T, byte>, IAdditionOperators<T, T, T>, IEqualityOperators<T, T, bool>, IComparisonOperators<T, T, bool>, new()
+{
+    switch (t) {
+    case var ᴛ when AreEqual(ᴛ, builtin.StringToType<T>(c)): {
+        return "const";
+    }
+    case var ᴛ when AreEqual(ᴛ, builtin.StringToType<T>("off"u8)): {
+        return "literal";
+    }
+    default: {
+        return "other";
+    }}
+
+}
+
+internal static (nint, nint) count<T>(params variadic<T> tsʗp)
+    where T : /* ~string */ IByteSeq<T, byte>, IAdditionOperators<T, T, T>, IEqualityOperators<T, T, bool>, IComparisonOperators<T, T, bool>, new()
+{
+    var ts = tsʗp.sslice();
+
+    var m = new map<T, nint>{};
+    foreach (var (_, t) in range(ts)) {
+        m[t]++;
+    }
+    return (m[builtin.StringToType<T>("on"u8)], len(m));
+}
+
+internal static readonly Mode tc = "on"u8;
+
+internal static readonly @string ts = "on";
+
+internal static (bool, bool) typedConst<T>(T t)
+    where T : /* ~string */ IByteSeq<T, byte>, IAdditionOperators<T, T, T>, IEqualityOperators<T, T, bool>, IComparisonOperators<T, T, bool>, new()
+{ return (AreEqual(t, builtin.StringToType<T>(tc)), AreEqual(t, builtin.StringToType<T>(ts))); }
+
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 private static readonly @string offˢ = "off"u8;
 private static readonly @string abcˢ = "abc"u8;
@@ -88,6 +148,22 @@ internal static void main() {
     var (b, mid) = middle((Mode)(@string)helloˢ);
     fmt.Println(b, mid, fromVar<Mode>("x"), konst<Mode>(), konst<@string>());
     fmt.Println(before((Mode)(@string)"a"), before((Mode)(@string)"z"), toStr(m));
+    fmt.Println(neqConst(m), neqConst(offˢ), neq(m, (Mode)(@string)"on"), neq((@string)"a", (@string)"b"));
+    fmt.Println(bang(m), bang((@string)"hi"), before((@string)"a"), toStr((@string)"s"), fromVar<@string>("y"));
+    var (ᴛ1, ᴛ2) = runeSum((Mode)(@string)hLloˢ);
+    fmt.Println(ᴛ1, ᴛ2);
+    var (ᴛ3, ᴛ4) = runeSum((@string)"日本");
+    fmt.Println(ᴛ3, ᴛ4);
+    fmt.Println(kind(m), kind((Mode)(@string)offˢ), kind((@string)"x"), kind((@string)"on"));
+    var (ᴛ5, ᴛ6) = count(m, (Mode)(@string)"on", (Mode)(@string)"x");
+    fmt.Println(ᴛ5, ᴛ6);
+    var (ᴛ7, ᴛ8) = count((@string)"on", (@string)"y");
+    fmt.Println(ᴛ7, ᴛ8);
+    var (ᴛ9, ᴛ10) = typedConst(m);
+    fmt.Println(ᴛ9, ᴛ10);
+    var (ᴛ11, ᴛ12) = typedConst(offˢ);
+    fmt.Println(ᴛ11, ᴛ12);
+    fmt.Println(eqConst(tc), length(tc), toStr(tc));
 }
 
 } // end main_package
