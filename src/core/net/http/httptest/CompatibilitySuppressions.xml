@@ -1,0 +1,10 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<!-- A range-over-func loop converts to a call of its iterator (docs/ConversionStrategies-Reference/labels-and-loop-variables.md), and a pointer receiver that the loop's body uses takes the box form, as a receiver that any function literal captures does. net/http/httptest's (*ResponseRecorder).Result is the one exported method this changes: the ref form leaves its method holder httptestᴛResponseRecorder and the box form stays. The one entry is the failure the pinned compatibility tool read for this assembly against 1.26.11.1 at 4ed00a6e1db, run with the guard's own arguments and written exactly as the tool named it (COORD 2026-11-29T07:19:52Z). Announced in the release notes of the .5 release, where GoBreakFloor moves. Delete this file once .5 is published: the release after it compares with .5, and this entry matches nothing. -->
+<Suppressions>
+  <Suppression>
+    <DiagnosticId>CP0002</DiagnosticId>
+    <Target>M:go.net.http.httptestᴛResponseRecorder.Result(go.net.http.httptest_package.ResponseRecorder@)</Target>
+    <Left>lib/net10.0/go.net.http.httptest.dll</Left>
+    <Right>lib/net10.0/go.net.http.httptest.dll</Right>
+  </Suppression>
+</Suppressions>

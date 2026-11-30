@@ -1,0 +1,267 @@
+namespace go;
+
+using fmt = fmt_package;
+using ifacelib = EmbeddedIfaceSecondAssert.ifacelib_package;
+using EmbeddedIfaceSecondAssert;
+
+partial class main_package {
+
+partial interface worker {
+    @string name();
+    @string run();
+}
+
+partial interface namer {
+    @string name();
+}
+
+partial interface lacker {
+    @string name();
+    void missing();
+}
+
+partial interface Worker {
+    @string Name();
+    @string Run();
+}
+
+partial interface Namer {
+    @string Name();
+}
+
+partial struct impl {
+    internal @string id;
+}
+
+internal static @string name(this impl i) { return "name:"u8 + i.id; }
+internal static @string run(this impl i) { return "run:"u8 + i.id; }
+internal static @string Name(this impl i) { return "Name:"u8 + i.id; }
+internal static @string Run(this impl i) { return "Run:"u8 + i.id; }
+
+partial struct nv {
+    /*embed*/ internal worker worker;
+}
+
+partial struct wrap {
+    /*embed*/ public EmbeddedIfaceSecondAssert.ifacelib_package.Hidden Hidden;
+}
+
+partial interface localTagger {
+    @string tag();
+}
+
+partial struct outer {
+    /*embed*/ internal wrap wrap;
+}
+
+partial struct outerp {
+    /*embed*/ internal ж<wrap> wrap;
+}
+
+partial struct ownOther {
+}
+
+internal static @string Other(this ownOther _) { return "own other"; }
+
+partial struct partial {
+    /*embed*/ internal ownOther ownOther;
+    /*embed*/ internal wrap wrap;
+}
+
+// Go method set entry for the promoted 'Hidden.tag()' - selected through an interface embedded
+// below a struct embed of partial; the struct or a shallower embed supplies its other methods.
+[global::go.golib.GoPromotedFrom(typeof(global::go.EmbeddedIfaceSecondAssert.ifacelib_package.Hidden))] internal static @string tag(this partial recvᴛ) => recvᴛ.Hidden.tag();
+
+partial interface pair {
+    @string First();
+    @string Second();
+}
+
+partial struct pairImpl {
+}
+
+internal static @string First(this pairImpl _) { return "pair first"; }
+internal static @string Second(this pairImpl _) { return "pair second"; }
+
+partial struct pairHolder {
+    /*embed*/ internal pair pair;
+}
+
+partial struct firstOwn {
+}
+
+internal static @string First(this firstOwn _) { return "own first"; }
+
+partial struct mixedPair {
+    /*embed*/ internal firstOwn firstOwn;
+    /*embed*/ internal pairHolder pairHolder;
+}
+
+// Go method set entry for the promoted 'pair.Second()' - selected through an interface embedded
+// below a struct embed of mixedPair; the struct or a shallower embed supplies its other methods.
+internal static @string Second(this mixedPair recvᴛ) => recvᴛ.pair.Second();
+
+partial struct NV {
+    /*embed*/ public Worker Worker;
+}
+
+partial interface Source<T> {
+    T Next();
+    @string Name();
+}
+
+partial struct sourceImpl {
+}
+
+internal static nint Next(this sourceImpl _) { return 7; }
+internal static @string Name(this sourceImpl _) { return "source"; }
+
+partial struct wrapG {
+    /*embed*/ public Source<nint> Source;
+}
+
+partial struct outerG {
+    /*embed*/ internal wrapG wrapG;
+}
+
+partial struct nameOwn {
+}
+
+internal static @string Name(this nameOwn _) { return "own name"; }
+
+partial struct partialG {
+    /*embed*/ internal nameOwn nameOwn;
+    /*embed*/ internal wrapG wrapG;
+}
+
+// Go method set entry for the promoted 'Source.Next()' - selected through an interface embedded
+// below a struct embed of partialG; the struct or a shallower embed supplies its other methods.
+internal static nint Next(this partialG recvᴛ) => recvᴛ.Source.Next();
+
+internal partial interface describe_type /*dyn*/ {
+    @string name();
+}
+
+internal static void describe(@string label, any v) {
+    var (n, okΔ1) = v._<namer>(ᐧ); if (okΔ1) {
+        fmt.Printf("%-22s namer   true  %s\n"u8, label, n.name());
+    } else {
+        fmt.Printf("%-22s namer   false\n"u8, label);
+    }
+
+    var (w, okΔ2) = v._<worker>(ᐧ); if (okΔ2) {
+        fmt.Printf("%-22s worker  true  %s\n"u8, label, w.run());
+    } else {
+        fmt.Printf("%-22s worker  false\n"u8, label);
+    }
+
+    var (_, ok) = v._<lacker>(ᐧ);
+    fmt.Printf("%-22s lacker  %v\n"u8, label, ok);
+
+    (_, ok) = v._<describe_type>(ᐧ);
+    fmt.Printf("%-22s literal %v\n"u8, label, ok);
+
+    switch (v.type()) {
+    case {} Δx when Δx._<lacker>(out var x): {
+        fmt.Printf("%-22s switch  lacker\n"u8, label);
+        break;
+    }
+    case {} Δx when Δx._<namer>(out var x): {
+        fmt.Printf("%-22s switch  namer %s\n"u8, label, x.name());
+        break;
+    }
+    default: {
+        var x = v;
+        fmt.Printf("%-22s switch  default\n"u8, label);
+        break;
+    }}
+}
+
+internal partial interface main_type /*dyn*/ {
+    @string Other();
+}
+
+internal partial interface main_typeᴛ1 /*dyn*/ {
+    @string Second();
+}
+
+internal partial interface main_typeᴛ2 /*dyn*/ {
+    void Missing();
+}
+
+internal static void main() {
+    describe("nv", new nv(worker: new impl(id: "a")));
+    describe("*nv", Ꮡ(new nv(worker: new impl(id: "b"))));
+
+    fmt.Println("wrap ifacelib.tagger", ifacelib.Tagged(new wrap(Hidden: new ifacelib.Impl(ID: "f"))));
+    fmt.Println("*wrap ifacelib.tagger", ifacelib.Tagged(Ꮡ(new wrap(Hidden: new ifacelib.Impl(ID: "g")))));
+    var (_, ok) = ((any)new wrap(Hidden: new ifacelib.Impl(ID: "h")))._<localTagger>(ᐧ);
+    fmt.Println("wrap localTagger", ok);
+
+    fmt.Println("outer ifacelib.tagger", ifacelib.Tagged(new outer(new wrap(Hidden: new ifacelib.Impl(ID: "i")))));
+    fmt.Println("*outer ifacelib.tagger", ifacelib.Tagged(Ꮡ(new outer(new wrap(Hidden: new ifacelib.Impl(ID: "j"))))));
+    fmt.Println("outerp ifacelib.tagger", ifacelib.Tagged(new outerp(Ꮡ(new wrap(Hidden: new ifacelib.Impl(ID: "k"))))));
+    (_, ok) = ((any)new outer(new wrap(Hidden: new ifacelib.Impl(ID: "l"))))._<localTagger>(ᐧ);
+    fmt.Println("outer localTagger", ok);
+    (_, ok) = ((any)(Ꮡ(new outer(new wrap(Hidden: new ifacelib.Impl(ID: "m"))))))._<localTagger>(ᐧ);
+    fmt.Println("*outer localTagger", ok);
+    (_, ok) = ((any)new outerp(Ꮡ(new wrap(Hidden: new ifacelib.Impl(ID: "n")))))._<localTagger>(ᐧ);
+    fmt.Println("outerp localTagger", ok);
+    (_, ok) = ((any)new outer(new wrap(Hidden: new ifacelib.Impl(ID: "o"))))._<main_type>(ᐧ);
+    fmt.Println("outer Other", ok);
+    (_, ok) = ((any)(Ꮡ(new outer(new wrap(Hidden: new ifacelib.Impl(ID: "p"))))))._<main_type>(ᐧ);
+    fmt.Println("*outer Other", ok);
+    (_, ok) = ((any)new outerp(Ꮡ(new wrap(Hidden: new ifacelib.Impl(ID: "q")))))._<main_type>(ᐧ);
+    fmt.Println("outerp Other", ok);
+
+    fmt.Println("outer.Other()", new outer(new wrap(Hidden: new ifacelib.Impl(ID: "r"))).Other());
+    fmt.Println("outerp.Other()", new outerp(Ꮡ(new wrap(Hidden: new ifacelib.Impl(ID: "s")))).Other());
+    (_, ok) = ((any)new outer(new wrap(Hidden: new ifacelib.Impl(ID: "t"))))._<ifacelib.Hidden>(ᐧ);
+    fmt.Println("outer ifacelib.Hidden", ok);
+
+    fmt.Println("partial ifacelib.tagger", ifacelib.Tagged(new partial(wrap: new wrap(Hidden: new ifacelib.Impl(ID: "u")))));
+    (_, ok) = ((any)new partial(wrap: new wrap(Hidden: new ifacelib.Impl(ID: "v"))))._<localTagger>(ᐧ);
+    fmt.Println("partial localTagger", ok);
+    var (h, okΔ1) = ((any)(Ꮡ(new partial(wrap: new wrap(Hidden: new ifacelib.Impl(ID: "w"))))))._<ifacelib.Hidden>(ᐧ); if (okΔ1) {
+        fmt.Println("*partial ifacelib.Hidden true ", h.Other());
+    } else {
+        fmt.Println("*partial ifacelib.Hidden false");
+    }
+    {
+        var (s, okΔ2) = ((any)new mixedPair(pairHolder: new pairHolder(new pairImpl())))._<main_typeᴛ1>(ᐧ); if (okΔ2) {
+            fmt.Println("mixedPair Second true ", s.Second());
+        } else {
+            fmt.Println("mixedPair Second false");
+        }
+    }
+    var (p, okΔ3) = ((any)new mixedPair(pairHolder: new pairHolder(new pairImpl())))._<pair>(ᐧ); if (okΔ3) {
+        fmt.Println("mixedPair pair true ", p.First(), "/", p.Second());
+    } else {
+        fmt.Println("mixedPair pair false");
+    }
+    fmt.Println("mixedPair.Second()", new mixedPair(pairHolder: new pairHolder(new pairImpl())).Second());
+
+    {
+        var (s, okΔ4) = ((any)new outerG(new wrapG(new sourceImpl())))._<Source<nint>>(ᐧ); if (okΔ4) {
+            fmt.Println("outerG Source[int] true ", s.Next(), s.Name());
+        } else {
+            fmt.Println("outerG Source[int] false");
+        }
+    }
+    fmt.Println("outerG.Next()", new outerG(new wrapG(new sourceImpl())).Next(), "partialG.Next()", new partialG(wrapG: new wrapG(new sourceImpl())).Next(), new partialG().Name());
+
+    any e = new NV(Worker: new impl(id: "e"));
+    (var n, ok) = e._<Namer>(ᐧ);
+    var nʗ1 = n;
+    var evalᴛ1 = func([GoFunc("main.func1")] @string () => {
+        if (ok) {
+            return nʗ1.Name();
+        }
+        return "";
+    })();
+    fmt.Println("NV Namer", ok, evalᴛ1);
+    (_, ok) = e._<main_typeᴛ2>(ᐧ);
+    fmt.Println("NV Missing", ok);
+}
+
+} // end main_package

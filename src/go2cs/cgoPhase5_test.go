@@ -11,6 +11,7 @@ package main
 import (
 	"fmt"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"testing"
 )
@@ -229,6 +230,140 @@ func main() {
 }
 `
 
+// The go-sqlite3 compile shapes (COORD's ruling of 2026-11-29T05:01:51Z, from the sizing at 20261129T050052Z): the
+// three classes the reading's C# build of go-sqlite3 v1.14.53 met on the train 20 union, each in its own program so a
+// red names one cut. Each pairs main.go with item.c, a C file of the package's own that defines the structs' functions.
+
+// cgoPhase5SqliteItemC defines the functions over go2cs_item (left opaque to Go: no preamble defines the struct) and
+// go2cs_pt (complete in every preamble).
+const cgoPhase5SqliteItemC = `#include <stdlib.h>
+
+struct go2cs_item { int v; };
+
+struct go2cs_item *go2cs_item_new(int v) { struct go2cs_item *it = malloc(sizeof *it); it->v = v; return it; }
+
+int go2cs_item_get(struct go2cs_item *it) { return it->v; }
+
+void go2cs_item_free(struct go2cs_item *it) { free(it); }
+`
+
+// cgoPhase5SqliteArgv, cut (a): an export whose parameter is a pointer to a C pointer, read as go-sqlite3's
+// callbackTrampoline reads argv (an unsafe.Pointer cast to an array of C pointers, sliced to argc). C calls it back
+// through the pointer Go hands it, with a C array of two struct pointers.
+var cgoPhase5SqliteArgv = map[string]string{
+	"main.go": `package main
+
+/*
+typedef struct go2cs_pt { int v; } go2cs_pt;
+extern void sum_pts(int, go2cs_pt **);
+static void call_pts(void (*f)(int, go2cs_pt **), int a, int b) {
+	go2cs_pt x = { a }, y = { b };
+	go2cs_pt *argv[2] = { &x, &y };
+	f(2, argv);
+}
+*/
+import "C"
+
+import "fmt"
+
+func main() {
+	C.call_pts((*[0]byte)(C.sum_pts), 3, 5)
+	fmt.Println("sum", total)
+}
+`,
+	"export.go": `package main
+
+/*
+typedef struct go2cs_pt { int v; } go2cs_pt;
+*/
+import "C"
+
+import (
+	"math"
+	"unsafe"
+)
+
+var total C.int
+
+//export sum_pts
+func sum_pts(argc C.int, argv **C.go2cs_pt) {
+	pts := (*[(math.MaxInt32 - 1) / unsafe.Sizeof((*C.go2cs_pt)(nil))]*C.go2cs_pt)(unsafe.Pointer(argv))[:int(argc):int(argc)]
+
+	for _, pt := range pts {
+		total += pt.v
+	}
+}
+`,
+}
+
+// cgoPhase5SqliteOpaque, cut (b): a struct no preamble defines (cmd/cgo writes it as a struct of one runtime/cgo
+// Incomplete), handed out by C and back to C, as go-sqlite3 holds *C.sqlite3.
+var cgoPhase5SqliteOpaque = map[string]string{
+	"main.go": `package main
+
+/*
+typedef struct go2cs_item go2cs_item;
+go2cs_item *go2cs_item_new(int v);
+int go2cs_item_get(go2cs_item *it);
+void go2cs_item_free(go2cs_item *it);
+*/
+import "C"
+
+import "fmt"
+
+type holder struct{ it *C.go2cs_item }
+
+func main() {
+	h := holder{C.go2cs_item_new(4)}
+	fmt.Println("item", C.go2cs_item_get(h.it), h.it != nil)
+	C.go2cs_item_free(h.it)
+}
+`,
+	"item.c": cgoPhase5SqliteItemC,
+}
+
+// cgoPhase5SqliteDefined, cut (c): a Go type defined over a C struct type, as go-sqlite3's
+// `type SQLiteContext C.sqlite3_context`, converted back to the C type to call C.
+var cgoPhase5SqliteDefined = map[string]string{
+	"main.go": `package main
+
+/*
+typedef struct go2cs_pt { int v; } go2cs_pt;
+static int pt_get(go2cs_pt *p) { return p->v; }
+*/
+import "C"
+
+import "fmt"
+
+type Point C.go2cs_pt
+
+func (p *Point) get() int { return int(C.pt_get((*C.go2cs_pt)(p))) }
+
+func main() {
+	p := Point{v: 6}
+	fmt.Println("point", p.get(), p.v)
+}
+`,
+}
+
+// Cut (a): an export taking argv as go-sqlite3's callbackTrampoline does. Red at 61e25054c8: refused at the use, "C.sum_pts used
+// as a value: //export sum_pts's parameter 2 is **..._Ctype_go2cs_pt" (Phase 5's slice).
+func TestCgoPhase5GAnExportTakingACPointerArrayRunsAsGoDoes(t *testing.T) {
+	runCgoPhase4With(t, cgoPhase4Case{files: cgoPhase5SqliteArgv, sideUnits: 2})
+}
+
+// Cut (b): an opaque C struct held in Go and handed back to C. Red at 61e25054c8 (predicted from the reading): the
+// struct's generated companion names runtime/cgo (CS0234).
+func TestCgoPhase5HAnOpaqueCStructRunsAsGoDoes(t *testing.T) {
+	runCgoPhase4With(t, cgoPhase4Case{files: cgoPhase5SqliteOpaque})
+}
+
+// Cut (c): a Go type defined over a C struct type, with a method. Red at 61e25054c8 (predicted from the reading): its
+// generated companion spells the bare C qualifier (CS0246).
+func TestCgoPhase5IATypeDefinedOverACTypeRunsAsGoDoes(t *testing.T) {
+	runCgoPhase4With(t, cgoPhase4Case{files: cgoPhase5SqliteDefined})
+}
+
 func cgoPhase5Files(main string) map[string]string {
 	return map[string]string{"main.go": "package main\n\n" + cgoPhase5Preamble + main, "export.go": cgoPhase5Exports}
 }
@@ -390,6 +525,246 @@ func _cgoexp_55dd9c1e1280_twice_go(a *struct {
 	}
 }
 
+// Cut (a), offline: an export whose parameter is a pointer to a pointer to a C struct takes a thunk, and the parameter
+// crosses as a native box over C's word (COORD's ruling of 2026-11-29T05:01:51Z). The wrapper is cmd/cgo's shape.
+func TestCgoPhase5AnExportTakingAPointerToACStructPointerBecomesAThunk(t *testing.T) {
+	files := cgoFixtureFiles(t, cgoPhase3FixtureDir)
+
+	cgoPhase2Libraries["go2cs_call_twice"] = "libgo2csprobe.so"
+	defer delete(cgoPhase2Libraries, "go2cs_call_twice")
+	files["cgo_import.go"] = strings.Replace(cgoOfflineImportFile(cgoPhase2Libraries), "package cgophase2", "package cgophase3", 1)
+	files["fixture.cgo1.go"] += `
+func sum_pts(argc _Ctype_int, argv **_Ctype_struct_go2cs_pt) {}
+
+func callSum() _Ctype_int {
+	return _Cfunc_go2cs_call_twice((*[0]byte)(_Cgo_ptr(_Cfpvar_fp_sum_pts)), 5)
+}
+`
+	files["cgo_gotypes.go"] += `
+type _Ctype_struct_go2cs_pt struct {
+	v _Ctype_int
+}
+
+//go:linkname __cgo_sum_pts sum_pts
+//go:cgo_import_static sum_pts
+var __cgo_sum_pts byte
+var _Cfpvar_fp_sum_pts unsafe.Pointer = (unsafe.Pointer)(unsafe.Pointer(&__cgo_sum_pts))
+
+//go:cgo_import_static _cgo_55dd9c1e1280_Cfunc_go2cs_call_twice
+//go:linkname __cgofn__cgo_55dd9c1e1280_Cfunc_go2cs_call_twice _cgo_55dd9c1e1280_Cfunc_go2cs_call_twice
+var __cgofn__cgo_55dd9c1e1280_Cfunc_go2cs_call_twice byte
+var _cgo_55dd9c1e1280_Cfunc_go2cs_call_twice = unsafe.Pointer(&__cgofn__cgo_55dd9c1e1280_Cfunc_go2cs_call_twice)
+
+//go:cgo_unsafe_args
+func _Cfunc_go2cs_call_twice(p0 *[0]byte, p1 _Ctype_int) (r1 _Ctype_int) {
+	_cgo_runtime_cgocall(_cgo_55dd9c1e1280_Cfunc_go2cs_call_twice, uintptr(unsafe.Pointer(&p0)))
+	if _Cgo_always_false {
+		_Cgo_use(p0)
+		_Cgo_use(p1)
+	}
+	return
+}
+
+//go:cgo_export_dynamic sum_pts
+//go:linkname _cgoexp_55dd9c1e1280_sum_pts _cgoexp_55dd9c1e1280_sum_pts
+//go:cgo_export_static _cgoexp_55dd9c1e1280_sum_pts
+func _cgoexp_55dd9c1e1280_sum_pts(a *struct {
+		p0 _Ctype_int
+		p1 **_Ctype_struct_go2cs_pt
+	}) {
+	sum_pts(a.p0, a.p1)
+}
+`
+	stderr, output, err := convertCgoOffline(t, files)
+
+	if err != nil {
+		t.Fatalf("%v\n%s", err, stderr)
+	}
+
+	bindings := readConverted(t, output, filepath.Join("linux-amd64", "cgophase3.cgo.cs"))
+
+	for _, want := range []string{"internal static void sum_ptsᴍexport(int p0, nint p1)", "global::go.golib.GoCgoArgs.PointerMemberBack<ж<", ">>((nuint)p1, null, 0)"} {
+		if !strings.Contains(bindings, want) {
+			t.Errorf("the bindings do not carry %q:\n%s", want, bindings)
+		}
+	}
+}
+
+// Cut (a)'s near-miss (P3's SHOULD-FIX 2 on 7f151c707d): beside the array view go-sqlite3 reads argv through, a direct
+// *argv reads C's first pointer and runs as go runs it. This arm was first written expecting a refusal by name (the
+// fold 47f963639a); its first hosted run read go and go2cs both printing "sum 3" on all four flavours (46298109495,
+// 46298114241, 46298118769), so the expectation, not the conversion, was wrong.
+func TestCgoPhase5JADirectDereferenceOfACPointerArrayRunsAsGoRunsIt(t *testing.T) {
+	files := map[string]string{}
+
+	for name, contents := range cgoPhase5SqliteArgv {
+		files[name] = contents
+	}
+
+	files["export.go"] = strings.Replace(files["export.go"], `	pts := (*[(math.MaxInt32 - 1) / unsafe.Sizeof((*C.go2cs_pt)(nil))]*C.go2cs_pt)(unsafe.Pointer(argv))[:int(argc):int(argc)]
+
+	for _, pt := range pts {
+		total += pt.v
+	}`, `	_ = math.MaxInt32
+	_ = unsafe.Pointer(argv)
+	first := *argv
+	total = first.v`, 1)
+
+	if files["export.go"] == cgoPhase5SqliteArgv["export.go"] {
+		t.Fatal("the program's export was not rewritten to dereference argv")
+	}
+
+	runCgoPhase4With(t, cgoPhase4Case{files: files, sideUnits: 2})
+}
+
+// Cut (b), offline: a C struct no preamble defines, which cmd/cgo writes as a type over runtime/cgo's Incomplete, is a
+// plain empty struct of the package's own, never a wrapper naming runtime/cgo (COORD's ruling of 2026-11-29T05:01:51Z).
+func TestCgoPhase5AnOpaqueCStructIsAnEmptyStructOfItsOwn(t *testing.T) {
+	files := cgoFixtureFiles(t, cgoPhase3FixtureDir)
+
+	cgoPhase2Libraries["go2cs_call_twice"] = "libgo2csprobe.so"
+	defer delete(cgoPhase2Libraries, "go2cs_call_twice")
+	files["cgo_import.go"] = strings.Replace(cgoOfflineImportFile(cgoPhase2Libraries), "package cgophase2", "package cgophase3", 1)
+	files["fixture.cgo1.go"] += `
+type holder struct{ it *_Ctype_struct_go2cs_item }
+
+func held(h holder) bool { return h.it != nil }
+`
+	files["cgo_gotypes.go"] += `
+type _Ctype_struct_go2cs_item _cgopackage.Incomplete
+`
+	stderr, output, err := convertCgoOffline(t, files)
+
+	if err != nil {
+		t.Fatalf("%v\n%s", err, stderr)
+	}
+
+	bindings := readConverted(t, output, filepath.Join("linux-amd64", "cgophase3.cgo.cs"))
+
+	if want := "partial struct struct_go2cs_item {"; !strings.Contains(bindings, want) {
+		t.Errorf("the opaque struct is not %q:\n%s", want, bindings)
+	}
+
+	if strings.Contains(bindings, "Incomplete") {
+		t.Errorf("the bindings name runtime/cgo's Incomplete:\n%s", bindings)
+	}
+}
+
+// Cut (c), offline: a Go type defined over a C struct type (go-sqlite3's `type SQLiteContext C.sqlite3_context`) names the
+// C type in its GoType marker by the pseudo-package class, which the generated part can resolve, never by the file's
+// `C` alias, which it cannot (COORD's ruling of 2026-11-29T05:01:51Z).
+func TestCgoPhase5ATypeDefinedOverACStructNamesThePseudoPackageClass(t *testing.T) {
+	files := cgoFixtureFiles(t, cgoPhase3FixtureDir)
+
+	cgoPhase2Libraries["go2cs_call_twice"] = "libgo2csprobe.so"
+	defer delete(cgoPhase2Libraries, "go2cs_call_twice")
+	files["cgo_import.go"] = strings.Replace(cgoOfflineImportFile(cgoPhase2Libraries), "package cgophase2", "package cgophase3", 1)
+	files["fixture.cgo1.go"] += `
+type Point _Ctype_struct_go2cs_pt
+
+func (p *Point) get() int { return int(p.v) }
+
+type Points []_Ctype_struct_go2cs_pt
+
+type Quad [4]_Ctype_struct_go2cs_pt
+
+type ByCode map[_Ctype_int]*_Ctype_struct_go2cs_pt
+
+type Pipe chan _Ctype_int
+
+func uses(ps Points, q Quad, m ByCode, c Pipe) int { return len(ps) + len(q) + len(m) + cap(c) }
+`
+	files["cgo_gotypes.go"] += `
+type _Ctype_struct_go2cs_pt struct {
+	v _Ctype_int
+}
+`
+	stderr, output, err := convertCgoOffline(t, files)
+
+	if err != nil {
+		t.Fatalf("%v\n%s", err, stderr)
+	}
+
+	converted := readConverted(t, output, "fixture.cs")
+	var declaration string
+
+	for _, line := range strings.Split(converted, "\n") {
+		if strings.Contains(line, "partial struct Point ") || strings.Contains(line, "partial struct Point/") {
+			declaration = strings.TrimSpace(line)
+		}
+	}
+
+	for _, line := range strings.Split(converted, "\n") {
+		if strings.HasPrefix(line, "namespace ") {
+			t.Logf("READING the file's %s", strings.TrimSpace(line))
+		}
+	}
+
+	t.Logf("READING the declaration: %s", declaration)
+
+	if want := "/*global::go.example.com.cgooffline.cgophase3\ua4f8C_package.struct_go2cs_pt*/"; !strings.Contains(declaration, want) {
+		t.Errorf("the defined type's marker does not name the pseudo-package class: %q", declaration)
+	}
+
+	// The slice, array, map and chan forms (P3's SHOULD-FIX 1 on 7f151c707d): each marker names the class, and none
+	// spells the file's C alias.
+	for _, name := range []string{"Points", "Quad", "ByCode", "Pipe"} {
+		var line string
+
+		for _, candidate := range strings.Split(converted, "\n") {
+			if strings.Contains(candidate, "partial struct "+name+" ") || strings.Contains(candidate, "partial struct "+name+"/") {
+				line = strings.TrimSpace(candidate)
+			}
+		}
+
+		t.Logf("READING the %s declaration: %s", name, line)
+
+		if line == "" || !strings.Contains(line, "global::go.example.com.cgooffline.cgophase3\ua4f8C_package.") || regexp.MustCompile(`(^|[^\p{L}\p{N}_.])C\.`).MatchString(line) {
+			t.Errorf("the %s declaration does not name the pseudo-package class without the C alias: %q", name, line)
+		}
+	}
+}
+
+// Cut (e), offline: a C numeric converted to a FOREIGN named numeric (go-sqlite3's
+// syscall.Errno(C.sqlite3_system_errno(db))) takes the inline cast and records no implicit conversion, whose host the
+// generator could not realize (a phantom `partial struct Errno`, CS1061). A conversion between a C numeric and the
+// package's OWN named numeric (go-sqlite3's C.int(err.Code) over `type ErrNo int`) keeps its record.
+func TestCgoPhase5ACNumericToAForeignNumericRecordsNoImplicitConversion(t *testing.T) {
+	files := cgoFixtureFiles(t, cgoPhase3FixtureDir)
+
+	cgoPhase2Libraries["go2cs_call_twice"] = "libgo2csprobe.so"
+	defer delete(cgoPhase2Libraries, "go2cs_call_twice")
+	files["cgo_import.go"] = strings.Replace(cgoOfflineImportFile(cgoPhase2Libraries), "package cgophase2", "package cgophase3", 1)
+	files["fixture.cgo1.go"] = strings.Replace(files["fixture.cgo1.go"], "import \"unsafe\"", "import \"unsafe\"\nimport \"syscall\"", 1) + `
+func sysErr(v _Ctype_int) syscall.Errno { return syscall.Errno(v) }
+
+type ErrNo int
+
+func back(e ErrNo) _Ctype_int { return _Ctype_int(e) }
+`
+	stderr, output, err := convertCgoOffline(t, files)
+
+	if err != nil {
+		t.Fatalf("%v\n%s", err, stderr)
+	}
+
+	converted, info := readConverted(t, output, "fixture.cs"), readConverted(t, output, "package_info.cs")
+
+	for _, want := range []string{"return (syscall.Errno)(uintptr)v;", "return (C.@int)(int32)e;"} {
+		if !strings.Contains(converted, want) {
+			t.Errorf("the conversion does not read %q:\n%s", want, converted)
+		}
+	}
+
+	if want := "[assembly: GoImplicitConv<ErrNo, C.@int>(Inverted = true, ValueType = \"nint\")]"; !strings.Contains(info, want) {
+		t.Errorf("the local pair's record %q is missing:\n%s", want, info)
+	}
+
+	if strings.Contains(info, "GoImplicitConv<syscall.Errno") {
+		t.Errorf("a record over a C type and a foreign type was written:\n%s", info)
+	}
+}
+
 // cgoPhase5OnAGoroutine renames a program's main to run and gives it a main that runs it on a goroutine and waits for
 // it, so under M:N the program's C calls and their callbacks are on a multiplexed goroutine.
 func cgoPhase5OnAGoroutine(program string) string {
@@ -424,6 +799,12 @@ func TestCgoPhase5AnExportOutsideTheSliceIsRefusedOnlyWhereItsAddressIsUsed(t *t
 			"p0 _Ctype_int\n\t\tr0 _Ctype_int\n\t\tr1 _Ctype_int", "a.r0, a.r1 = pair_go(a.p0)", "//export pair_go returns more than one result"},
 		{"count_go", "func count_go(v int) _Ctype_int { return _Ctype_int(v) }\n",
 			"p0 int\n\t\tr0 _Ctype_int", "a.r0 = count_go(a.p0)", "//export count_go's parameter 1 is int"},
+		// Outside cut (a), refused (P3's SHOULD-FIX 2 on 7f151c707d): a pointer to a pointer to a C scalar, and C's
+		// char **argv.
+		{"pint_go", "func pint_go(v **_Ctype_int) _Ctype_int { return 0 }\n",
+			"p0 **_Ctype_int\n\t\tr0 _Ctype_int", "a.r0 = pint_go(a.p0)", "//export pint_go's parameter 1 is **"},
+		{"argv_go", "func argv_go(argc _Ctype_int, argv **_Ctype_char) _Ctype_int { return argc }\n",
+			"p0 _Ctype_int\n\t\tp1 **_Ctype_char\n\t\tr0 _Ctype_int", "a.r0 = argv_go(a.p0, a.p1)", "//export argv_go's parameter 2 is **"},
 		{"ptr_go", "func ptr_go(v _Ctype_int) unsafe.Pointer { return nil }\n",
 			"p0 _Ctype_int\n\t\tr0 unsafe.Pointer", "a.r0 = ptr_go(a.p0)\n\t_cgoCheckResult(a.r0)", "//export ptr_go returns unsafe.Pointer, which is not a C scalar"},
 	} {

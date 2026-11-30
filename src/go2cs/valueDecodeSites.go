@@ -32,7 +32,14 @@ var packageValueDecodeSites map[*ast.StarExpr]bool
 
 // collectValueDecodeSites returns the rvalue dereferences in files of a pointer to a struct admission kept out.
 func collectValueDecodeSites(files []*ast.File, info *types.Info, admission *inlineArrayAdmission) map[*ast.StarExpr]bool {
-	if admission == nil || len(admission.blocked) == 0 {
+	var blocked map[string]string
+
+	if admission != nil {
+		blocked = admission.blocked
+	}
+
+	// On the -cgo route a marked C struct is a site whatever the admission decided (valueDecodeSite).
+	if len(blocked) == 0 && !cgoRouteActive {
 		return nil
 	}
 
@@ -49,7 +56,7 @@ func collectValueDecodeSites(files []*ast.File, info *types.Info, admission *inl
 
 			stack = append(stack, n)
 
-			if star, ok := n.(*ast.StarExpr); ok && valueDecodeSite(stack, info, admission.blocked) {
+			if star, ok := n.(*ast.StarExpr); ok && valueDecodeSite(stack, info, blocked) {
 				if sites == nil {
 					sites = map[*ast.StarExpr]bool{}
 				}
@@ -64,7 +71,13 @@ func collectValueDecodeSites(files []*ast.File, info *types.Info, admission *inl
 	return sites
 }
 
-// valueDecodeSite reports whether the StarExpr on top of stack reads the WHOLE value of a struct blocked keeps out.
+// valueDecodeSite reports whether the StarExpr on top of stack reads the WHOLE value of a struct blocked keeps out, or
+// of a C struct the converter marks (cgoStructMarker, the -cgo route only). A marked struct holds its pointer words as
+// references, so its CLR layout is not its Go layout whether or not the admission saw it: the admission keeps a type
+// out only when the package converts an unsafe.Pointer to it and the struct holds an array, so an array-free marked
+// struct, or one that reaches the package with no cast (a slice parameter, unsafe.Slice of a C result), read through
+// a kept pointer over C memory was refused where the same read through the index decodes (door B; P3's verdict
+// 185725Z, finding 1). GoValue is the slot's value on every other box, so a read over Go memory does not move.
 func valueDecodeSite(stack []ast.Node, info *types.Info, blocked map[string]string) bool {
 	star := stack[len(stack)-1].(*ast.StarExpr)
 	tv, ok := info.Types[star.X]
@@ -79,9 +92,11 @@ func valueDecodeSite(stack []ast.Node, info *types.Info, blocked map[string]stri
 		return false
 	}
 
-	key, ok := inlineTypeKey(pointer.Elem())
+	if key, ok := inlineTypeKey(pointer.Elem()); !(ok && blocked[key] != "") && cgoStructMarker(pointer.Elem()) == "" {
+		return false
+	}
 
-	return ok && blocked[key] != "" && valueDecodeRvalue(stack) && !insideConstant(stack, info)
+	return valueDecodeRvalue(stack) && !insideConstant(stack, info)
 }
 
 // insideConstant reports whether an enclosing expression of the StarExpr on top of stack is a compile-time constant

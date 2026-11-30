@@ -71,17 +71,17 @@ func collectFuncLitGoNames(info *types.Info, syntax []*ast.File) {
 				continue
 			}
 
-			counter := 0
-			numberFuncLits(funcDecl.Body, false, outer+".func", &counter, names)
+			counter, ranges := 0, 0
+			numberFuncLits(info, funcDecl.Body, false, outer, ".func", &counter, &ranges, names)
 		}
 	}
 
 	if info != nil {
-		counter := 0
+		counter, ranges := 0, 0
 
 		for _, initializer := range info.InitOrder {
 			if initializer.Rhs != nil {
-				numberFuncLits(initializer.Rhs, true, "init.func", &counter, names)
+				numberFuncLits(info, initializer.Rhs, true, "init", ".func", &counter, &ranges, names)
 			}
 		}
 	}
@@ -91,23 +91,45 @@ func collectFuncLitGoNames(info *types.Info, syntax []*ast.File) {
 	packageLock.Unlock()
 }
 
-// numberFuncLits names the function literals directly under root `<prefix><n>`, counting n on from *counter in source
-// order, and each literal nested directly in one of them `<its name>.<m>`, m counting from 1 within that literal. root
-// itself is one of them when self is set: a var initializer can be a literal.
-func numberFuncLits(root ast.Node, self bool, prefix string, counter *int, names map[*ast.FuncLit]string) {
+// numberFuncLits names the function literals directly under root `<outer><infix><n>`, counting n on from *counter in
+// source order, and each literal nested directly in one of them `<its name>.<m>`, m counting from 1 within that
+// literal. root itself is one of them when self is set: a var initializer can be a literal.
+//
+// The body of a lowered range-over-func loop is a literal of the pass that lowered it (rangeFuncLowering.go), and Go
+// names it apart: `<outer>-range<n>`, n counting the function's range bodies on from *ranges, nested ones included.
+// A literal inside a range body is named as if it stood in the function itself, so the walk reads through it. A
+// range-over-func loop the pass kept on the coroutine has no literal, but Go numbers its body all the same, so the
+// kept loop takes its number in source order and the lowered loops after it, or inside it, keep Go's numbers.
+func numberFuncLits(info *types.Info, root ast.Node, self bool, outer, infix string, counter, ranges *int,
+	names map[*ast.FuncLit]string) {
 	ast.Inspect(root, func(node ast.Node) bool {
+		if rangeStmt, ok := node.(*ast.RangeStmt); ok && info != nil {
+			if t := info.TypeOf(rangeStmt.X); rangeFuncYieldSignature(t) != nil || rangeFuncTypeParamOverFunc(t) {
+				*ranges++
+			}
+
+			return true
+		}
+
 		lit, ok := node.(*ast.FuncLit)
 
 		if !ok || node == root && !self {
 			return true
 		}
 
+		if isRangeFuncLit(lit) {
+			*ranges++
+			names[lit] = outer + "-range" + strconv.Itoa(*ranges)
+
+			return true
+		}
+
 		*counter++
-		name := prefix + strconv.Itoa(*counter)
+		name := outer + infix + strconv.Itoa(*counter)
 		names[lit] = name
 
-		nested := 0
-		numberFuncLits(lit, false, name+".", &nested, names)
+		nested, nestedRanges := 0, 0
+		numberFuncLits(info, lit, false, name, ".", &nested, &nestedRanges, names)
 
 		return false // the recursion above owns this literal's children
 	})

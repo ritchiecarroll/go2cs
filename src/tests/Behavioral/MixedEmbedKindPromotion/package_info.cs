@@ -41,6 +41,7 @@ using static go.main_package;
 [assembly: GoImplement<mixed, greetBumper>(Pointer = true)]
 [assembly: GoImplement<mixed, greeter>(Promoted = true)]
 [assembly: GoImplement<outer, greetExtra>(Pointer = true)]
+[assembly: GoImplement<outer, greeter>(Promoted = true)]
 // </InterfaceImplementations>
 
 // <ImplicitConversions>

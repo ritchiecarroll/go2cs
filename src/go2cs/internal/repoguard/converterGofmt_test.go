@@ -25,9 +25,9 @@ import (
 // list and the next paragraph) does not fire on CRLF input at all. The stored blobs carry no CR, so removing them reads
 // exactly what git stores.
 //
-// testdata is excluded by rule: a fixture's layout is the converter's input. Today those are the five commentcensus
-// fixtures under src/go2cs/internal/commentcensus/testdata (anchor, lazyholder, move2heap, planted, prelude), whose
-// comments and positions are what the census tests read.
+// testdata is excluded by rule: a fixture's layout is the converter's input. Today those are the six commentcensus
+// fixtures under src/go2cs/internal/commentcensus/testdata (anchor, lazyholder, move2heap, planted, prelude,
+// rangefunc), whose comments and positions are what the census tests read.
 
 // gofmtViolations returns the files whose content (CR removed) gofmt would change, or that do not parse. sources maps
 // each repository-relative path to its content.

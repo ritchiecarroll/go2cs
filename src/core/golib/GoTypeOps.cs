@@ -230,7 +230,7 @@ public interface IGoMethodSet
     /// so the fallback never caches over a registered container.
     /// </remarks>
     public static IGoTypeOps Of(Type type) =>
-        s_ops.TryGetValue(type, out IGoTypeOps? ops) || GoDeferredRegistrations.EscapeRegistry.Run() && s_ops.TryGetValue(type, out ops)
+        s_ops.TryGetValue(type, out IGoTypeOps? ops) || GoDeferredRegistrations.EscapeRegistry.RunFor(type) && s_ops.TryGetValue(type, out ops)
             ? ops
             : s_ops.GetOrAdd(type, static t => FromSource(t) ?? dynamicOps(t));
 

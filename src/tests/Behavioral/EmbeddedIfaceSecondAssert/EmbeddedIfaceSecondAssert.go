@@ -1,0 +1,210 @@
+// A value whose methods come only by promotion from an embedded interface field asserts to a
+// SECOND interface that no declaration names for it, as Go's method set says it should.
+package main
+
+import (
+	"fmt"
+
+	"EmbeddedIfaceSecondAssert/ifacelib"
+)
+
+type worker interface {
+	name() string
+	run() string
+}
+
+type namer interface{ name() string }
+
+// lacker asks for a method no value here has: every assertion to it stays false.
+type lacker interface {
+	name() string
+	missing()
+}
+
+type Worker interface {
+	Name() string
+	Run() string
+}
+
+type Namer interface{ Name() string }
+
+type impl struct{ id string }
+
+func (i impl) name() string { return "name:" + i.id }
+func (i impl) run() string  { return "run:" + i.id }
+func (i impl) Name() string { return "Name:" + i.id }
+func (i impl) Run() string  { return "Run:" + i.id }
+
+type nv struct{ worker }
+
+// wrap promotes ifacelib's unexported tag(), which is ifacelib's method, not this package's.
+type wrap struct{ ifacelib.Hidden }
+
+// localTagger asks for THIS package's tag(): wrap has no such method.
+type localTagger interface{ tag() string }
+
+// outer and outerp reach ifacelib's tag() one level further down, through an embed of this package's own
+// wrap: the method is still ifacelib's, so ifacelib's tagger holds and localTagger does not.
+type outer struct{ wrap }
+
+type outerp struct{ *wrap }
+
+// ownOther declares Other, so partial's Other is ownOther's (depth 1) while its tag is still ifacelib's, reached
+// two levels down through wrap's Hidden: only part of Hidden is promoted through that field.
+type ownOther struct{}
+
+func (ownOther) Other() string { return "own other" }
+
+type partial struct {
+	ownOther
+	wrap
+}
+
+// pair is this package's interface; mixedPair gets First from firstOwn and Second from pairHolder's pair.
+type pair interface {
+	First() string
+	Second() string
+}
+
+type pairImpl struct{}
+
+func (pairImpl) First() string  { return "pair first" }
+func (pairImpl) Second() string { return "pair second" }
+
+type pairHolder struct{ pair }
+
+type firstOwn struct{}
+
+func (firstOwn) First() string { return "own first" }
+
+type mixedPair struct {
+	firstOwn
+	pairHolder
+}
+
+type NV struct{ Worker }
+
+// Source is a generic interface; outerG reaches all of Source[int] two levels down, partialG takes Name()
+// from nameOwn and only Next() from the Source below its wrapG.
+type Source[T any] interface {
+	Next() T
+	Name() string
+}
+
+type sourceImpl struct{}
+
+func (sourceImpl) Next() int    { return 7 }
+func (sourceImpl) Name() string { return "source" }
+
+type wrapG struct{ Source[int] }
+
+type outerG struct{ wrapG }
+
+type nameOwn struct{}
+
+func (nameOwn) Name() string { return "own name" }
+
+type partialG struct {
+	nameOwn
+	wrapG
+}
+
+func describe(label string, v any) {
+	if n, ok := v.(namer); ok {
+		fmt.Printf("%-22s namer   true  %s\n", label, n.name())
+	} else {
+		fmt.Printf("%-22s namer   false\n", label)
+	}
+
+	if w, ok := v.(worker); ok {
+		fmt.Printf("%-22s worker  true  %s\n", label, w.run())
+	} else {
+		fmt.Printf("%-22s worker  false\n", label)
+	}
+
+	_, ok := v.(lacker)
+	fmt.Printf("%-22s lacker  %v\n", label, ok)
+
+	_, ok = v.(interface{ name() string })
+	fmt.Printf("%-22s literal %v\n", label, ok)
+
+	switch x := v.(type) {
+	case lacker:
+		fmt.Printf("%-22s switch  lacker\n", label)
+	case namer:
+		fmt.Printf("%-22s switch  namer %s\n", label, x.name())
+	default:
+		fmt.Printf("%-22s switch  default\n", label)
+	}
+}
+
+func main() {
+	describe("nv", nv{worker: impl{id: "a"}})
+	describe("*nv", &nv{worker: impl{id: "b"}})
+
+	fmt.Println("wrap ifacelib.tagger", ifacelib.Tagged(wrap{Hidden: ifacelib.Impl{ID: "f"}}))
+	fmt.Println("*wrap ifacelib.tagger", ifacelib.Tagged(&wrap{Hidden: ifacelib.Impl{ID: "g"}}))
+	_, ok := any(wrap{Hidden: ifacelib.Impl{ID: "h"}}).(localTagger)
+	fmt.Println("wrap localTagger", ok)
+
+	fmt.Println("outer ifacelib.tagger", ifacelib.Tagged(outer{wrap{Hidden: ifacelib.Impl{ID: "i"}}}))
+	fmt.Println("*outer ifacelib.tagger", ifacelib.Tagged(&outer{wrap{Hidden: ifacelib.Impl{ID: "j"}}}))
+	fmt.Println("outerp ifacelib.tagger", ifacelib.Tagged(outerp{&wrap{Hidden: ifacelib.Impl{ID: "k"}}}))
+	_, ok = any(outer{wrap{Hidden: ifacelib.Impl{ID: "l"}}}).(localTagger)
+	fmt.Println("outer localTagger", ok)
+	_, ok = any(&outer{wrap{Hidden: ifacelib.Impl{ID: "m"}}}).(localTagger)
+	fmt.Println("*outer localTagger", ok)
+	_, ok = any(outerp{&wrap{Hidden: ifacelib.Impl{ID: "n"}}}).(localTagger)
+	fmt.Println("outerp localTagger", ok)
+	_, ok = any(outer{wrap{Hidden: ifacelib.Impl{ID: "o"}}}).(interface{ Other() string })
+	fmt.Println("outer Other", ok)
+	_, ok = any(&outer{wrap{Hidden: ifacelib.Impl{ID: "p"}}}).(interface{ Other() string })
+	fmt.Println("*outer Other", ok)
+	_, ok = any(outerp{&wrap{Hidden: ifacelib.Impl{ID: "q"}}}).(interface{ Other() string })
+	fmt.Println("outerp Other", ok)
+
+	// A direct call of a method promoted from two levels down, and the interface assertion Go answers from it.
+	fmt.Println("outer.Other()", outer{wrap{Hidden: ifacelib.Impl{ID: "r"}}}.Other())
+	fmt.Println("outerp.Other()", outerp{&wrap{Hidden: ifacelib.Impl{ID: "s"}}}.Other())
+	_, ok = any(outer{wrap{Hidden: ifacelib.Impl{ID: "t"}}}).(ifacelib.Hidden)
+	fmt.Println("outer ifacelib.Hidden", ok)
+
+	// Part of an interface promoted two levels down, the rest supplied by a shallower embed.
+	fmt.Println("partial ifacelib.tagger", ifacelib.Tagged(partial{wrap: wrap{Hidden: ifacelib.Impl{ID: "u"}}}))
+	_, ok = any(partial{wrap: wrap{Hidden: ifacelib.Impl{ID: "v"}}}).(localTagger)
+	fmt.Println("partial localTagger", ok)
+	if h, ok := any(&partial{wrap: wrap{Hidden: ifacelib.Impl{ID: "w"}}}).(ifacelib.Hidden); ok {
+		fmt.Println("*partial ifacelib.Hidden true ", h.Other())
+	} else {
+		fmt.Println("*partial ifacelib.Hidden false")
+	}
+	if s, ok := any(mixedPair{pairHolder: pairHolder{pairImpl{}}}).(interface{ Second() string }); ok {
+		fmt.Println("mixedPair Second true ", s.Second())
+	} else {
+		fmt.Println("mixedPair Second false")
+	}
+	if p, ok := any(mixedPair{pairHolder: pairHolder{pairImpl{}}}).(pair); ok {
+		fmt.Println("mixedPair pair true ", p.First(), "/", p.Second())
+	} else {
+		fmt.Println("mixedPair pair false")
+	}
+	fmt.Println("mixedPair.Second()", mixedPair{pairHolder: pairHolder{pairImpl{}}}.Second())
+
+	if s, ok := any(outerG{wrapG{sourceImpl{}}}).(Source[int]); ok {
+		fmt.Println("outerG Source[int] true ", s.Next(), s.Name())
+	} else {
+		fmt.Println("outerG Source[int] false")
+	}
+	fmt.Println("outerG.Next()", outerG{wrapG{sourceImpl{}}}.Next(), "partialG.Next()", partialG{wrapG: wrapG{sourceImpl{}}}.Next(), partialG{}.Name())
+
+	var e any = NV{Worker: impl{id: "e"}}
+	n, ok := e.(Namer)
+	fmt.Println("NV Namer", ok, func() string {
+		if ok {
+			return n.Name()
+		}
+		return ""
+	}())
+	_, ok = e.(interface{ Missing() })
+	fmt.Println("NV Missing", ok)
+}

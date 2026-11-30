@@ -452,7 +452,11 @@ private static readonly @string gowasmˢᵇ = "GOWASM"u8;
 internal static gowasmFeatures /*f*/ gowasm() {
     gowasmFeatures f = default;
 
-    foreach (var opt in range<@string>(strings.SplitSeq(envOr(gowasmˢ, ""u8), ",").Invoke)) {
+    // for opt := range strings.SplitSeq(envOr("GOWASM", ""), ",")
+    var seqᴛ1 = strings.SplitSeq(envOr(gowasmˢ, ""u8), ",");
+    var rangeᴛ1 = new golib.RangeFuncState();
+    seqᴛ1([GoFunc("gowasm-range1")] (@string opt) => {
+        rangeᴛ1.Enter();
         switch (ᐧ) {
         case {} when opt == "satconv"u8: {
             // ignore, always enabled
@@ -470,7 +474,9 @@ internal static gowasmFeatures /*f*/ gowasm() {
             Error = fmt.Errorf("invalid GOWASM: no such feature %q"u8, opt);
             break;
         }}
-    }
+        return rangeᴛ1.Continue();
+    });
+    rangeᴛ1.Exit();
     return f;
 }
 

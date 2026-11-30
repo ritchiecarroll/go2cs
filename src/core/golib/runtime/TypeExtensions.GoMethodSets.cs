@@ -243,6 +243,17 @@ public static partial class TypeExtensions
     // A method a type DECLARES is in the type's method holder (`<pkg>ᴛ<Type>`, marked [GoMethodHost(typeof(Type))])
     // and no longer in the package class. Its package is the type's, read through the attribute in the same way:
     // go/ast's `*BadExpr` satisfies `Expr` through the `exprNode` its own holder declares.
+    //
+    // A method a struct promotes from an embedded INTERFACE field is a twin in a class of its own, one per struct and
+    // interface (`<pkg>ᴛ<Struct>ᴛ<Iface>ᴛpromoted`), which carries neither attribute and is no package class. Its
+    // package is the package of the interface method it forwards to, read from the interface the twin's receiver
+    // implements: `nv{worker}` satisfies `namer{ name() }` through the `name` it promotes from `worker` (behavioral
+    // EmbeddedIfaceSecondAssert read false while this method read the twin's own class, which has no Go package).
+    //
+    // A forwarder the CONVERTER writes for a method a struct reaches only through an interface embedded below a struct
+    // embed, where a shallower embed supplies the interface's other methods, sits in the struct's method holder. For an
+    // unexported method of another package it carries [GoPromotedFrom(typeof(Iface))], and its package is that
+    // interface's: `partial{ ownOther; wrap }` satisfies ifacelib's `tagger` through the `tag` wrap's Hidden supplies.
     private static bool UnexportedMethodPackageMatches(MethodInfo interfaceMethod, MethodInfo candidate)
     {
         string goName = GoNameAttribute.GoNameOf(interfaceMethod);
@@ -259,16 +270,76 @@ public static partial class TypeExtensions
     }
 
     // The package class a candidate extension method is declared in: its own class, or for a method in its receiver
-    // type's method holder, or a forwarder in a struct's promoted-method class, the class that type is nested in.
-    private static Type? MethodPackageClass(MethodInfo candidate) =>
-        candidate.DeclaringType is { } declaring
-            ? s_promotedHostPackages.GetOrAdd(declaring, static type =>
-                type.GetCustomAttributes(typeof(GoPromotedHostAttribute), inherit: false) is [GoPromotedHostAttribute host]
-                    ? host.Struct.DeclaringType
-                    : GoMethodHostAttribute.PackageClassOf(type))
-            : null;
+    // type's method holder, or a forwarder in a struct's promoted-method class, the class that type is nested in. A
+    // class that is none of these and carries no Go package may hold an embedded interface's promoted twins; a twin's
+    // package is the package of the interface method it forwards to (PromotedInterfaceMethodPackage), and a method
+    // that is no twin keeps the class itself, which matches no Go package.
+    private static Type? MethodPackageClass(MethodInfo candidate)
+    {
+        if (candidate.DeclaringType is not { } declaring)
+            return null;
 
-    private static readonly ConcurrentDictionary<Type, Type?> s_promotedHostPackages = [];
+        if (s_promotedFromPackages.GetOrAdd(candidate, static method =>
+                method.GetCustomAttributes(typeof(GoPromotedFromAttribute), inherit: false) is [GoPromotedFromAttribute from]
+                    ? from.Interface.DeclaringType
+                    : null) is { } promotedFrom)
+        {
+            return promotedFrom;
+        }
+
+        (Type? package, bool mayHoldTwins) = s_promotedHostPackages.GetOrAdd(declaring, static type =>
+        {
+            Type? found = type.GetCustomAttributes(typeof(GoPromotedHostAttribute), inherit: false) is [GoPromotedHostAttribute host]
+                ? host.Struct.DeclaringType
+                : GoMethodHostAttribute.PackageClassOf(type);
+
+            // A class that is its own package class and carries no Go package may hold an embedded interface's twins.
+            return (found, ReferenceEquals(found, type) && !type.IsDefined(typeof(GoPackageAttribute), inherit: false));
+        });
+
+        if (!mayHoldTwins)
+            return package;
+
+        return s_promotedTwinPackages.GetOrAdd(candidate, static method => PromotedInterfaceMethodPackage(method)) ?? package;
+    }
+
+    private static readonly ConcurrentDictionary<Type, (Type? Package, bool MayHoldTwins)> s_promotedHostPackages = [];
+
+    private static readonly ConcurrentDictionary<MethodInfo, Type?> s_promotedTwinPackages = [];
+
+    private static readonly ConcurrentDictionary<MethodInfo, Type?> s_promotedFromPackages = [];
+
+    // The package of the Go interface method a promoted twin forwards to: the package class of an interface the twin's
+    // receiver struct implements that declares a method of the twin's name and signature. A twin exists because its
+    // struct implements the embedded interface, so that interface is among the struct's; an interface the embedded one
+    // embeds declares its own methods, and Go names those by their own package. Null when the receiver implements no
+    // Go interface that declares the method, as for a cross-package forwarder (`<pkg>ᴛ<Struct>ᴛxpkg`) whose struct
+    // implements none; reading such a forwarder's receiver instead would name the EMBEDDING package, which is not the
+    // promoted method's in Go.
+    private static Type? PromotedInterfaceMethodPackage(MethodInfo method)
+    {
+        if (!method.IsDefined(typeof(ExtensionAttribute), inherit: false) || method.GetParameters() is not [{ } receiver, ..])
+            return null;
+
+        Type receiverType = receiver.ParameterType.IsByRef ? receiver.ParameterType.GetElementType()! : receiver.ParameterType;
+        ResolveReceiverElement(receiverType, out Type element, out _);
+
+        const BindingFlags Declared = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly;
+
+        foreach (Type implemented in element.GetInterfaces())
+        {
+            if (implemented.DeclaringType is not { } packageClass || !packageClass.IsDefined(typeof(GoPackageAttribute), inherit: false))
+                continue;
+
+            foreach (MethodInfo interfaceMethod in implemented.GetMethods(Declared))
+            {
+                if (string.Equals(interfaceMethod.Name, method.Name, StringComparison.Ordinal) && SignaturesMatch(interfaceMethod, method))
+                    return packageClass;
+            }
+        }
+
+        return null;
+    }
 
     /// <summary>
     /// Matches an emitted extension method's name against the Go method name
