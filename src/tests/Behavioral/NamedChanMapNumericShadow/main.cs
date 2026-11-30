@@ -179,23 +179,26 @@ internal static void main() {
     Level a = 1;
     Level b = 2;
     fmt.Println("CompareTo:", a.CompareTo(b), a < b, min(b, a), max(a, b));
+    var recvʗ1 = a;
     
-    var lv = (Level p1) => a.CompareTo(p1);
+    var lv = (Level p1) => recvʗ1.CompareTo(p1);
     fmt.Println("numeric method value:", lv(b));
     var levels = slice<Level>([3, 1, 2]);
     slices.Sort<slice<Level>, Level>(levels);
     fmt.Println("sorted levels:", levels);
 
     var g = (Gauge)1.5D;
+    var recvʗ2 = g;
     
-    var gv = () => g.Value();
+    var gv = () => recvʗ2.Value();
     fmt.Println("Gauge Value:", g.Value(), gv(), g + 1D);
 
     Name n = (Name)(@string)bobˢ;
     Name o = (Name)(@string)"al";
     fmt.Println("Name:", n.Length(), n.CompareTo(o), n.GetEnumerator(), len(n), n < o, min(n, o), n + o);
+    var recvʗ3 = n;
     
-    var nl = () => n.Length();
+    var nl = () => recvʗ3.Length();
     fmt.Println("string method value:", nl());
     foreach (var (i, r) in n) {
         fmt.Println("range name:", i, (@string)r);

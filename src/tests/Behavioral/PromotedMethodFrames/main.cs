@@ -79,8 +79,11 @@ internal static partial void viaIface(ж<outer> o) {
     fmt.Println("iface pointer:", q.Ptr());
 }
 
-internal static partial void viaValue(ж<outer> o) {
-    var fv = () => o.Value.ValStack();
+internal static partial void viaValue(ж<outer> Ꮡo) {
+    ref var o = ref Ꮡo.DerefOrNull();
+
+    var recvʗ1 = o.mid.inner;
+    var fv = () => recvʗ1.ValStack();
     fmt.Println("method value stack:", fv());
 }
 
