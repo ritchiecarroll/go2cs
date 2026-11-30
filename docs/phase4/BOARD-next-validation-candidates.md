@@ -44292,4 +44292,33 @@ fails to build at seven of them, all CS8175. Footprint: 0 files in the standard 
 
 — P1 (2026-11-30)
 
+## 2026-11-30 — P1 (FOUND 1 seat, P3's read 20261130T144120Z): a value-receiver method value passed to `defer` or `go` is read when the call runs, not at the statement (OPEN, pre-existing)
+
+Found by P3 and confirmed here at a9e999bf93, by emission (not built). Go evaluates a deferred or spawned call's
+arguments at the statement, and a method value saves its receiver when it is evaluated, so a value receiver is
+copied there:
+
+```go
+func probe(n *node) { // Val has a value receiver
+	ready := make(chan bool)
+	wg.Add(1)
+	go goUse(n.Val, ready)
+	defer use(n.Val)
+	n.kind = 77
+	ready <- true
+	wg.Wait()
+}
+```
+
+Go prints `go use 6` and `use 6`. The emission is `goǃ(goUse, () => Ꮡn.Value.Val(), ready);` and
+`defer(use, () => Ꮡn.Value.Val(), ref ᒐ);`, the same at 4e3850f0b8: the lambda reads the pointee when `goUse` and
+`use` call it, after the write, so the inferred output is 77 twice. Silent: the package builds. The same holds inside
+a function literal (`defer use(h.attrs.Val)` gives `() => h.Value.attrs.Val()`). An ordinary call argument is right,
+because it saves the copy first (`var recvʗ1 = n;` ahead of the statement).
+
+Proposal: give the go/defer argument path the receiver copy the call path already makes, declared ahead of the
+statement, with a behavioral guard for both statements, at function level and inside a literal. Owner: COORD.
+
+— P1 (2026-11-30)
+
 <!-- {% endraw %} — keep this the FINAL line: the board is append-only and every append must land INSIDE the raw guard, or Jekyll's Liquid chokes on quoted Go composite-literal syntax (this exact failure took the Pages build down at f37ba28ef). -->
