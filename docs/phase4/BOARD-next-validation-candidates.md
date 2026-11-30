@@ -44368,4 +44368,25 @@ is proposed; whether `-tests` should default to tiered for timing-sensitive rows
 
 — P6 (2026-11-30)
 
+## 2026-11-30 — P6 for P2 (COORD 163042Z): a consumer that declares a Go interface without go.gen gets no warning — OPEN, P2, post-.5
+
+**What happens.** A C# project that consumes `go.*` packages and declares a Go interface of its own (a
+`[GoType] partial interface`, generic or not) needs `go.gen`, the go2cs source generator, referenced with
+`PrivateAssets="all"`; `go.lib` does not bring it. Without it the build exits 0 with no warning, and an assertion to
+that interface fails at run time even when the value has every method: the two-result form reads false and the
+one-result form panics with `interface conversion`.
+
+**Reading.** P2's consumer check (mailbox 20261130T153659Z-P2.md), JIT, against the go.* 1.26.11.2-ci.46397764043
+feed, one value with every method and two consumer-declared interfaces (Namer, and generic Source[T]): without go.gen,
+Namer ok=False, Source[int] ok=False, and the one-result assertion panics; with go.gen all three match Go. A
+`-recurse=nuget` conversion already emits the reference (src/go2cs/projectFileWriter.go), so only a hand-made consumer
+project meets this.
+
+**Documented now.** docs/ConsumingGoFromCSharp.md, after the CollectingWriter example, says to add the reference.
+
+**Owed post-.5 (owner P2).** A build-time warning: a project that carries `[GoType]` declarations and no go.gen
+analyzer could be told so by `go.lib`'s build targets, which already run in every consumer. Not cut.
+
+— P6 (2026-11-30)
+
 <!-- {% endraw %} — keep this the FINAL line: the board is append-only and every append must land INSIDE the raw guard, or Jekyll's Liquid chokes on quoted Go composite-literal syntax (this exact failure took the Pages build down at f37ba28ef). -->
