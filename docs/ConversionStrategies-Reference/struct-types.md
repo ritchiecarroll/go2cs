@@ -628,7 +628,7 @@ failing-first independently.
 **The MULTI-result arm has the same owner from the opposite end.** The single-result rule above
 was scoped for want of a demonstrated consumer; `html/template`'s escape_test is one. Its
 `FuncMap{"pred": func(a ...any) (any, error) {…}}` renders every arm as a C# tuple carrying a
-typeless element — `return (i - 1, default!)` and `return (default!, fmt.Errorf(…))` — so where
+typeless element — `return (i - 1, default)` and `return (default, fmt.Errorf(…))` — so where
 the panic-only literal has NO arm to infer from, this has arms that contribute nothing. Neither
 fixes a delegate type, and inference fails outright (CS8917, then CS1662/CS8716 on each return).
 The declared result tuple is stated explicitly through `generateResultSignature`, the same helper
@@ -1421,7 +1421,7 @@ which render the SAME Go types structurally as `ast.CommentGroup`/`token.Token` 
 errors, all this one declaration). The no-initializer branch now routes a func-typed var (anonymous
 signature OR methodless named func, via `methodlessNamedFuncSignature`) through `getCSharpTypeName` →
 `iifeDelegateType`, whose `aliasedElementTypeName` keeps each element's `pkg.Type` alias:
-`Func<ж<ast.CommentGroup>, token.Token, nint, ast.Spec> f = default!;`. This precedence matches
+`Func<ж<ast.CommentGroup>, token.Token, nint, ast.Spec> f = default;`. This precedence matches
 `getCSharpTypeName`'s own — the func render wins over the foreign-alias route (which for a methodless named
 func would point at the SKIPPED delegate declaration); a non-func foreign-renamed local keeps its alias
 unchanged. An A/B full-stdlib reconvert moves exactly one file (go/parser/parser.cs).
@@ -1573,7 +1573,7 @@ passes the variadic **element** type as the last type argument. Everything else 
 - the named-function convention (`internal static @string gather(@string prefix, params ꓸꓸꓸnint
   valsʗp)`) converts as a method group — `apply(gather)` stays bare;
 - a variadic func literal (`(@string prefix, params ꓸꓸꓸnint valsʗp) => …`, C# 13 params lambda)
-  converts natively — go/types' `comparable(typ, true, default!, (@string format, params ꓸꓸꓸany
+  converts natively — go/types' `comparable(typ, true, default, (@string format, params ꓸꓸꓸany
   argsʗp) => {…})` now binds its `Actionꓸꓸꓸ<@string, any>` parameter;
 - calls through the value pass loose args or an empty tail via C# `params` expansion, and a Go
   spread (`f(nums...)`) binds the slice's `.ꓸꓸꓸ` Span in normal form;
@@ -2003,16 +2003,16 @@ address-taken reads `new StaticBox<T>(new T(nil))`.
      Output compared with Go) and TestEmptyStructLiteralEmitsParameterlessCtor. -->
 
 ## A ONE-FIELD struct's positional `nil` literal names its field constructor
-The universe `nil` renders in a value context as the typeless `default!`, which takes its type from
+The universe `nil` renders in a value context as the typeless `default`, which takes its type from
 whatever it is assigned or returned into. A constructor ARGUMENT is the one position where nothing
 supplies that type, and a generated struct partial offers exactly two one-argument constructors: the
-nil constructor `T(NilType)` and the field constructor `T(F field = default!)`. `default!` converts
+nil constructor `T(NilType)` and the field constructor `T(F field = default!)`. `default` converts
 to both, so a one-field struct's positional literal carrying `nil` is `CS0121 — the call is
 ambiguous`:
 <!-- illustration: not converter output -->
 ```csharp
-new TestWriter_testClose(default!)          // ambiguous: T(NilType) vs T(error)
-new TestWriter_testClose((error)(default!))   // names the field constructor, and only it
+new TestWriter_testClose(default)          // ambiguous: T(NilType) vs T(error)
+new TestWriter_testClose((error)(default))   // names the field constructor, and only it
 ```
 The argument carries the field's type, via the same per-element `castArgToType` plumbing the
 narrow-integer and `any`-field element casts use. **Only** a one-field struct can reach this: Go

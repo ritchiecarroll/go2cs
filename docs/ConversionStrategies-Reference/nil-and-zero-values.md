@@ -267,7 +267,7 @@ directly — is the other, and it did not merely erase a type, it failed to comp
 composite-literal arm of `isTypeConversion` claims a target only when target and argument share an
 underlying type, and untyped nil's underlying is *itself*, so the shape was never claimed as a
 conversion and fell through to the regular CALL path. What that path emits for a call whose callee
-is a type is the type followed by an argument list — `map<@string, nint>(default!)` — which is
+is a type is the type followed by an argument list — `map<@string, nint>(default)` — which is
 **CS1955**, "non-invocable member `map<TKey, TValue>` cannot be used like a method", and the whole
 package fails. An untyped-nil operand against a map-underlying target is therefore claimed
 explicitly, and the ordinary conversion renderer emits the cast:
@@ -283,7 +283,7 @@ fmt.Println(reflect.TypeOf((map<@string, nint>)default));
 The NAMED twin `myMap(nil)` was always correct — `types.ConvertibleTo` holds for it, so the general
 named path claimed it and cast — which is why only the type-LITERAL spelling ever broke. The two
 sibling nil-able type literals are deliberately left on the routes they are already on, having no
-defect: `[]byte(nil)` emits `slice<byte>(default!)`, which is not an invocation of a type but a call
+defect: `[]byte(nil)` emits `slice<byte>(default)`, which is not an invocation of a type but a call
 to golib's real `builtin.slice<T>(T[])` conversion helper — the same helper `[]byte("…")` is emitted
 against — and yields the nil slice; and `(chan T)(nil)` already renders as a cast. Claiming either
 alongside the map would rewrite corpus sites to no effect.

@@ -31,7 +31,7 @@ for i := 0; i < len(s); {
 
 Sharing the array is safe because `@string` is immutable, and every conversion out to mutable storage copies: `[]byte(s)`, `[]rune(s)` and the `byte[]` operator. The backing array is private, so no consumer can read past its window by mistake. `unsafe.StringData` pins a window that does not start at the array's start by copying its bytes first.
 
-The zero value is null-safe and reads as `""`, so `default!` stands for Go's zero string. As a generic type argument a string is `@string` too (`Pair<nint, @string>`), which satisfies the `new()` constraint every converted type parameter carries.
+The zero value is null-safe and reads as `""`, so `default` stands for Go's zero string. As a generic type argument a string is `@string` too (`Pair<nint, @string>`), which satisfies the `new()` constraint every converted type parameter carries.
 
 ## A literal in a `string` slot is a plain C# literal
 

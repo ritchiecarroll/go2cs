@@ -34,7 +34,7 @@ pointer embed's `default` is a null reference, which a dereference meets as an u
 `NullReferenceException` instead of Go's recoverable nil-pointer panic (see
 [the nil pointer embed section](#a-nil-embedded-pointer-is-holdable-and-assignable--only-its-dereference-panics)).
 So the **converter** renders every *uninitialized* declaration of such a struct through the NilType constructor
-instead of `default!`: `var s shadowed` emits `shadowed s = new(nil);`, an uninitialized package-level
+instead of `default`: `var s shadowed` emits `shadowed s = new(nil);`, an uninitialized package-level
 `var g shadowed` emits `internal static shadowed g = new(nil);` (the addressed-global box wraps the same,
 `new(new shadowed(nil))`), and a named result `(r shadowed)` declares `shadowed r = new(nil);`. The **generator**
 builds the embeds in the *parameterless* constructor too, so the `new S()` zero values materialized by

@@ -1054,7 +1054,7 @@ Linux and macOS on amd64, and for Linux and macOS on arm64. Files whose C# diffe
 `windows/`, `linux/` and `darwin/` subfolders, and a package whose C# also differs by architecture adds folders
 such as `amd64/`, `linux-amd64/`, `linux-arm64/` and `darwin-arm64/`. For example, `os` keeps `dir_windows.cs` in `os/windows/` and `dirent_linux.cs` in
 `os/linux/`.
-<!-- the multi-target run: docs/ConversionStrategies-Reference/package-conversion.md:602 (`-platforms windows/amd64,linux/amd64,darwin/amd64,linux/arm64`)
+<!-- the multi-target run: docs/ConversionStrategies-Reference/package-conversion.md:602 (`-platforms windows/amd64,linux/amd64,darwin/amd64,linux/arm64,darwin/arm64`)
      2026-11-30 (visitor docs fixes, Reviewer C): darwin/arm64 joined the universe (src/go2cs/platformLattice.go:48
      `platformUniverse`; src/core/runtime/darwin-arm64, src/core/syscall/darwin-arm64). -->
 
