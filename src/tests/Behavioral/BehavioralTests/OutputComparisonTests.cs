@@ -1451,6 +1451,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckMethodValueFuncNames() => CheckTarget("MethodValueFuncNames");
 
     [TestMethod]
+    public void CheckMethodValueInClosure() => CheckTarget("MethodValueInClosure");
+
+    [TestMethod]
     public void CheckMethodValuePointeeCopy() => CheckTarget("MethodValuePointeeCopy");
 
     [TestMethod]
