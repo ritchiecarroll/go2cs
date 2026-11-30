@@ -1,0 +1,288 @@
+namespace go;
+
+using fmt = fmt_package;
+using ꓸꓸꓸA = variadic<main_package.A>;
+
+partial class main_package {
+
+partial struct A {
+    public array<nint> Arr = new(2);
+}
+
+public static nint First(this A a) {
+    a = a.ΔClone();
+
+    return a.Arr[0];
+}
+
+public static void Show(this A a, @string label) {
+    a = a.ΔClone();
+
+    fmt.Println(label, a.Arr);
+}
+
+public static nint PtrFirst(this ref A a) { return a.Arr[0]; }
+
+partial struct B {
+    /*embed*/ public A A;
+    internal nint n;
+}
+
+partial interface F {
+    nint First();
+}
+
+partial struct Plain {
+    internal nint x;
+}
+
+public static nint First(this Plain p) { return p.x; }
+
+internal static F kept;
+internal static any keptAny;
+
+internal static void take(F f) { kept = f; }
+
+internal static void takeAny(any x) { keptAny = x; }
+
+partial struct Holder {
+    internal F f;
+}
+
+partial struct H {
+    internal A a;
+}
+
+partial struct NA /*[2]nint*/;
+
+public static nint First(this NA a) {
+    a = a.Clone();
+
+    return a[0];
+}
+
+internal static void vm(params variadic<array<nint>> xsʗp) {
+    var xs = xsʗp.sslice();
+
+    xs[0][0] = -1;
+}
+
+internal static void vs(params ꓸꓸꓸA xsʗp) {
+    var xs = xsʗp.sslice();
+
+    foreach (var i in range(len(xs))) {
+        xs[i].Arr[0] = -1;
+    }
+}
+
+internal static F get(this ref H h) { return h.a.ΔClone(); }
+
+internal static void assertions() {
+    any j = array<nint>([1, 2]);
+    var k = j._<array<nint>>();
+    k[1] = 7;
+    fmt.Println("assert:", j, k);
+
+    var (k2, ok) = j._<array<nint>>(ᐧ);
+    k2[0] = 8;
+    fmt.Println("comma-ok:", j, k2, ok);
+
+    switch (j.type()) {
+    case array<nint> v: {
+        v[0] = 9;
+        fmt.Println("type-switch:", j, v);
+        break;
+    }}
+
+    any s = new A(array<nint>([1, 2]));
+    var sa = s._<A>();
+    sa.Arr[0] = 5;
+    fmt.Println("assert struct:", s, sa);
+
+    var xs = slice<any>([array<nint>([1, 2]), new A(array<nint>([3, 4]))]);
+    foreach (var (_, x) in range(xs)) {
+        switch (x.type()) {
+        case array<nint> v: {
+            v[0] = 6;
+            break;
+        }
+        case A v: {
+            v.Arr[0] = 6;
+            break;
+        }}
+    }
+    foreach (var (_, x) in range(xs)) {
+        var (a, okΔ1) = x._<array<nint>>(ᐧ); if (okΔ1) {
+            a[1] = 6;
+        }
+    }
+    fmt.Println("range []any:", xs);
+
+    var m = new map<@string, any>{["a"] = array<nint>([1, 2])};
+    var ma = m["a"]._<array<nint>>();
+    ma[0] = 4;
+    fmt.Println("map value:", m, ma);
+
+    var fresh = ((any)array<nint>([1, 2]))._<array<nint>>();
+    fresh[0] = 3;
+    fmt.Println("assert fresh:", fresh);
+}
+
+internal static void methodValues() {
+    var a = new A(array<nint>([1, 2]));
+    
+    var aʗ1 = a;
+    var f = () => aʗ1.First();
+    a.Arr[0] = 10;
+    fmt.Println("method value:", f(), a.First());
+
+    var b = new B(new A(array<nint>([1, 2])), 0);
+    
+    var bʗ1 = b;
+    var g = () => bʗ1.First();
+    b.Arr[0] = 10;
+    fmt.Println("promoted method value:", g(), b.First());
+
+    var pa = Ꮡ(new A(array<nint>([1, 2])));
+    var recvʗ1 = ~pa;
+    
+    var paʗ1 = pa;
+    var h = () => recvʗ1.First();
+    pa.Arr[0] = 10;
+    fmt.Println("method value through pointer:", h(), pa.First());
+
+    var na = new NA(new nint[]{1, 2}.array());
+    
+    var naʗ1 = na;
+    var fa = () => naʗ1.First();
+    na[0] = 9;
+    fmt.Println("named-array method value:", fa(), na.First());
+
+    var q = Ꮡ(new A(array<nint>([1, 2])));
+    
+    var qʗ1 = q;
+    var pf = () => qʗ1.PtrFirst();
+    q.Arr[0] = 10;
+    fmt.Println("pointer-receiver method value:", pf());
+}
+
+internal static void interfaceConversions() {
+    var a = new A(array<nint>([1, 2]));
+    F f = a;
+    a.Arr[0] = 10;
+    fmt.Println("iface assign:", f.First(), a.First());
+
+    F f2 = default;
+    f2 = a.ΔClone();
+    a.Arr[0] = 11;
+    fmt.Println("iface reassign:", f2.First());
+
+    take(a);
+    a.Arr[0] = 12;
+    fmt.Println("iface argument:", kept.First());
+
+    var fs = slice<F>([a]);
+    a.Arr[0] = 13;
+    fmt.Println("iface element:", fs[0].First());
+
+    var hh = Ꮡ(new H(new A(array<nint>([1, 2]))));
+    var r = hh.get();
+    hh.a.Arr[0] = 14;
+    fmt.Println("iface return:", r.First());
+
+    var ch = new channel<F>(1);
+    ch.ᐸꟷ(a.ΔClone());
+    a.Arr[0] = 15;
+    fmt.Println("iface send:", (ᐸꟷ(ch)).First());
+
+    kept = a.ΔClone();
+    a.Arr[0] = 17;
+    fmt.Println("iface package var:", kept.First());
+
+    var mf = new map<@string, F>{["k"] = a};
+    a.Arr[0] = 18;
+    fmt.Println("iface map element:", mf["k"].First());
+
+    var hf = new Holder(f: a.ΔClone());
+    a.Arr[0] = 19;
+    fmt.Println("iface field:", hf.f.First());
+
+    var af = array<F>([a]);
+    a.Arr[0] = 20;
+    fmt.Println("iface array element:", af[0].First());
+
+    any x = a.ΔClone();
+    a.Arr[0] = 16;
+    fmt.Println("any assign:", x);
+
+    takeAny(a);
+    a.Arr[0] = 21;
+    fmt.Println("any argument:", keptAny);
+
+    var xa = slice<any>([a.ΔClone()]);
+    a.Arr[0] = 22;
+    fmt.Println("any element:", xa[0]);
+
+    var p = new Plain(1);
+    F pf = p;
+    p.x = 2;
+    fmt.Println("iface plain:", pf.First());
+}
+
+internal static void variadicArgs() {
+    var a = array<nint>([1, 2]);
+    vm(a);
+    fmt.Println("variadic element:", a);
+
+    var s = new A(array<nint>([1, 2]));
+    vs(s, s);
+    fmt.Println("variadic struct elements:", s);
+
+    var xs = GoReflect.WithElemDims(new array<nint>[]{array<nint>([1, 2])}.slice(), 2);
+    vm(xs.ꓸꓸꓸ);
+    fmt.Println("variadic spread:", xs);
+}
+
+internal static void deferArgs() {
+    GoFrame ᒐ = default;
+    try {
+        ref var a = ref heap<array<nint>>(array<nint>([1, 2]), out var Ꮡa);
+        defer(ᴛ1 => fmt.Println("defer array arg:", ᴛ1), a, ref ᒐ);
+        ref var s = ref heap<A>(new A(array<nint>([1, 2])), out var Ꮡs);
+        defer(ᴛ1 => fmt.Println("defer struct arg:", ᴛ1), s, ref ᒐ);
+        var sʗ1 = s;
+        defer((ᴛ0, ᴛ1) => ᴛ0.Show(ᴛ1), sʗ1, (@string)"defer value receiver:", ref ᒐ);
+        a[0] = 9;
+        s.Arr[0] = 9;
+    }
+    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
+    finally { ᒐ.Run(); }
+}
+
+internal static partial void goArgs() {
+    ref var a = ref heap<array<nint>>(array<nint>([1, 2]), out var Ꮡa);
+    var done = new channel<array<nint>>(0, ChanCargo.Of(null, new nint[] { 2 }));
+    var start = new channel<bool>(0);
+    var doneʗ1 = done;
+    var startʗ1 = start;
+    goǃ([GoFunc("goArgs.func1")] ([GoArrayDims(2)] array<nint> v) => {
+        v = v.Clone();
+        ᐸꟷ(startʗ1);
+        doneʗ1.ᐸꟷ(v.Clone());
+    }, a);
+    a[0] = 9;
+    close(start);
+    var evalᴛ1 = ᐸꟷ(done);
+    fmt.Println("go arg:", evalᴛ1);
+}
+
+internal static void main() {
+    assertions();
+    methodValues();
+    interfaceConversions();
+    variadicArgs();
+    deferArgs();
+    goArgs();
+}
+
+} // end main_package

@@ -1,0 +1,241 @@
+package main
+
+import "fmt"
+
+// Go copies an array, or a struct holding one, at every value transfer. Each section below
+// takes such a copy, writes to the source (or the copy) afterwards, and prints both sides:
+// the copy must not see the write.
+
+type A struct {
+	Arr [2]int
+}
+
+func (a A) First() int { return a.Arr[0] }
+
+func (a A) Show(label string) { fmt.Println(label, a.Arr) }
+
+func (a *A) PtrFirst() int { return a.Arr[0] }
+
+type B struct {
+	A
+	n int
+}
+
+type F interface{ First() int }
+
+type Plain struct{ x int }
+
+func (p Plain) First() int { return p.x }
+
+var kept F
+var keptAny any
+
+func take(f F) { kept = f }
+
+func takeAny(x any) { keptAny = x }
+
+type Holder struct{ f F }
+
+type H struct{ a A }
+
+// A named array type with a value method.
+type NA [2]int
+
+func (a NA) First() int { return a[0] }
+
+func vm(xs ...[2]int) { xs[0][0] = -1 }
+
+func vs(xs ...A) {
+	for i := range xs {
+		xs[i].Arr[0] = -1
+	}
+}
+
+func (h *H) get() F { return h.a }
+
+func assertions() {
+	var j any = [2]int{1, 2}
+	k := j.([2]int)
+	k[1] = 7
+	fmt.Println("assert:", j, k)
+
+	k2, ok := j.([2]int)
+	k2[0] = 8
+	fmt.Println("comma-ok:", j, k2, ok)
+
+	switch v := j.(type) {
+	case [2]int:
+		v[0] = 9
+		fmt.Println("type-switch:", j, v)
+	}
+
+	var s any = A{[2]int{1, 2}}
+	sa := s.(A)
+	sa.Arr[0] = 5
+	fmt.Println("assert struct:", s, sa)
+
+	xs := []any{[2]int{1, 2}, A{[2]int{3, 4}}}
+	for _, x := range xs {
+		switch v := x.(type) {
+		case [2]int:
+			v[0] = 6
+		case A:
+			v.Arr[0] = 6
+		}
+	}
+	for _, x := range xs {
+		if a, ok := x.([2]int); ok {
+			a[1] = 6
+		}
+	}
+	fmt.Println("range []any:", xs)
+
+	m := map[string]any{"a": [2]int{1, 2}}
+	ma := m["a"].([2]int)
+	ma[0] = 4
+	fmt.Println("map value:", m, ma)
+
+	// Near miss: the assertion result is a fresh value nobody else holds.
+	fresh := any([2]int{1, 2}).([2]int)
+	fresh[0] = 3
+	fmt.Println("assert fresh:", fresh)
+}
+
+func methodValues() {
+	a := A{[2]int{1, 2}}
+	f := a.First
+	a.Arr[0] = 10
+	fmt.Println("method value:", f(), a.First())
+
+	b := B{A{[2]int{1, 2}}, 0}
+	g := b.First
+	b.Arr[0] = 10
+	fmt.Println("promoted method value:", g(), b.First())
+
+	pa := &A{[2]int{1, 2}}
+	h := pa.First
+	pa.Arr[0] = 10
+	fmt.Println("method value through pointer:", h(), pa.First())
+
+	na := NA{1, 2}
+	fa := na.First
+	na[0] = 9
+	fmt.Println("named-array method value:", fa(), na.First())
+
+	// Near miss: a pointer receiver shares the struct, as in Go.
+	q := &A{[2]int{1, 2}}
+	pf := q.PtrFirst
+	q.Arr[0] = 10
+	fmt.Println("pointer-receiver method value:", pf())
+}
+
+func interfaceConversions() {
+	a := A{[2]int{1, 2}}
+	var f F = a
+	a.Arr[0] = 10
+	fmt.Println("iface assign:", f.First(), a.First())
+
+	var f2 F
+	f2 = a
+	a.Arr[0] = 11
+	fmt.Println("iface reassign:", f2.First())
+
+	take(a)
+	a.Arr[0] = 12
+	fmt.Println("iface argument:", kept.First())
+
+	fs := []F{a}
+	a.Arr[0] = 13
+	fmt.Println("iface element:", fs[0].First())
+
+	hh := &H{A{[2]int{1, 2}}}
+	r := hh.get()
+	hh.a.Arr[0] = 14
+	fmt.Println("iface return:", r.First())
+
+	ch := make(chan F, 1)
+	ch <- a
+	a.Arr[0] = 15
+	fmt.Println("iface send:", (<-ch).First())
+
+	kept = a
+	a.Arr[0] = 17
+	fmt.Println("iface package var:", kept.First())
+
+	mf := map[string]F{"k": a}
+	a.Arr[0] = 18
+	fmt.Println("iface map element:", mf["k"].First())
+
+	hf := Holder{f: a}
+	a.Arr[0] = 19
+	fmt.Println("iface field:", hf.f.First())
+
+	af := [1]F{a}
+	a.Arr[0] = 20
+	fmt.Println("iface array element:", af[0].First())
+
+	// Near misses: conversion to any copies, and a struct without an array has nothing to share.
+	var x any = a
+	a.Arr[0] = 16
+	fmt.Println("any assign:", x)
+
+	takeAny(a)
+	a.Arr[0] = 21
+	fmt.Println("any argument:", keptAny)
+
+	xa := []any{a}
+	a.Arr[0] = 22
+	fmt.Println("any element:", xa[0])
+
+	p := Plain{1}
+	var pf F = p
+	p.x = 2
+	fmt.Println("iface plain:", pf.First())
+}
+
+func variadicArgs() {
+	a := [2]int{1, 2}
+	vm(a)
+	fmt.Println("variadic element:", a)
+
+	s := A{[2]int{1, 2}}
+	vs(s, s)
+	fmt.Println("variadic struct elements:", s)
+
+	// Near miss: a spread slice is passed as is, so the callee writes reach it, as in Go.
+	xs := [][2]int{{1, 2}}
+	vm(xs...)
+	fmt.Println("variadic spread:", xs)
+}
+
+func deferArgs() {
+	a := [2]int{1, 2}
+	defer fmt.Println("defer array arg:", a)
+	s := A{[2]int{1, 2}}
+	defer fmt.Println("defer struct arg:", s)
+	defer s.Show("defer value receiver:")
+	a[0] = 9
+	s.Arr[0] = 9
+}
+
+func goArgs() {
+	a := [2]int{1, 2}
+	done := make(chan [2]int)
+	start := make(chan bool)
+	go func(v [2]int) {
+		<-start
+		done <- v
+	}(a)
+	a[0] = 9
+	close(start)
+	fmt.Println("go arg:", <-done)
+}
+
+func main() {
+	assertions()
+	methodValues()
+	interfaceConversions()
+	variadicArgs()
+	deferArgs()
+	goArgs()
+}
