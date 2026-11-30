@@ -24,9 +24,26 @@ func (m Mode) BeforeHost() bool { return m < strconst.Host }
 
 func (m Mode) IsNone() bool { return string(m) == strconst.None }
 
+// An expression switch builds its own `tag == label`: one label, and two in one case.
+func (m Mode) Kind() string {
+	switch m {
+	case strconst.Bridge:
+		return "bridge"
+	case local, strconst.Host:
+		return "local or host"
+	}
+
+	return "other"
+}
+
+// A constant EXPRESSION operand, beside a named constant that holds the same expression.
+const bridgeX = strconst.Bridge + "x"
+
+func (m Mode) IsBridgeX() bool { return m == strconst.Bridge+"x" && m == bridgeX }
+
 func main() {
-	for _, m := range []Mode{"bridge", "host", "local", "none", "nat"} {
-		fmt.Println(m, m.IsBridge(), m.IsHost(), m.IsLocal(), m.NotBridge(), m.BeforeHost(), m.IsNone())
+	for _, m := range []Mode{"bridge", "host", "local", "none", "nat", "bridgex"} {
+		fmt.Println(m, m.IsBridge(), m.IsHost(), m.IsLocal(), m.NotBridge(), m.BeforeHost(), m.IsNone(), m.Kind(), m.IsBridgeX())
 	}
 
 	var m Mode = strconst.Bridge
