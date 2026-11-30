@@ -385,8 +385,9 @@ receiver when the func value ran, each for its own reason, and each now takes th
 - **Any receiver that is not an identifier.** The argument arm hoisted a receiver chain only when its root was a
   ref-lowered identifier, the shape that did not compile. A chain over a pointer local compiled and read late,
   and so did a call, an index, a map read, an assertion and a receive: `twice(mk().Val)` called `mk` twice and
-  `never(mk().Val)` never. A constant receiver (`floatEncoder(32).encode`) reads the same value at every call and
-  stays inline.
+  `never(mk().Val)` never. A constant receiver (`floatEncoder(32).encode`) or a struct or array literal of
+  constants (`node{3}.Val`) builds the same value at every call and stays inline. A slice or map literal does not:
+  Go's saved receiver shares one backing store between calls, so `twice(buf{1}.bump)` is copied once.
 - **A package-level receiver in a package initializer.** There is no statement to hoist into, so the copy is a
   hidden static field declared just before the variable; an initializer that runs inside the package's init
   function takes a local instead.
@@ -402,7 +403,7 @@ func main() {
 	...
 	t1 := twice(mk().Val)
 ```
-<!-- source: src/tests/Behavioral/MethodValueBinding/main.cs.target:122-123, 166, 169, 180-181 -->
+<!-- source: src/tests/Behavioral/MethodValueBinding/main.cs.target:129-130, 173, 176, 187-188 -->
 ```csharp
     var recvʗ1 = n;
     var f = () => recvʗ1.Get();
@@ -434,8 +435,8 @@ captured value copy no longer takes the address of that copy's box, which named 
 Go's compiler orders one thing the converter does not reproduce, and the spec leaves it unordered: with a nil pointer
 receiver, `both(q.Val, k())` runs `k` before the method value's dereference panics, while the converted code copies
 the receiver first, so `k` never runs. (Guarded by `MethodValueBinding`, which output-compares every position above
-against `go run`, with near misses for a `var` declaration, an interface receiver, a pointer receiver and a constant
-receiver. At the base it printed the later write on every changed row and did not build with its two deferred-copy
+against `go run`, with near misses for a `var` declaration, an interface receiver, a pointer receiver, a constant receiver and a
+struct literal receiver. At the base it printed the later write on every changed row and did not build with its two deferred-copy
 functions, **CS0103**.)
 
 ## Under `&&` or `||`, the receiver copy is taken inside the operand
