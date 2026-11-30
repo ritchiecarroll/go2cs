@@ -85,6 +85,14 @@ they stay visible and go with the tier of the type they belong to. They are:
 - field accessors (`Ꮡfield`), a named pointer type's `Value`, `ValueSlot`, `IsNull` and `IsNilPointer` and its `of`
   and `at` views, and `ΔClone`, `Make`, `Wrap` and `Source`.
 
+On a named slice, array, map or channel type, a Go method named `Make`, `Wrap` or `Source` takes that name, and the
+wrapper's own member becomes an explicit interface implementation. `ΔClone` never meets a Go method: its `Δ` keeps
+a Go method named `Clone` from colliding with it.
+<!-- 2026-11-30, from G's answer (relayed by COORD 081937Z) to the visitor docs audit row on this list. Read at
+     4e3850f0b8: the `ClaimableMembers` list in each wrapper template under
+     src/gen/go2cs-gen/Templates/InheritedType/ (the slice, array, array view, map and channel templates). Wrap is
+     on the slice wrapper only; Make on slice, array, map and channel; Source on slice, array and array view. -->
+
 Any other generated public member is hidden. The list is checked: GenTests' `HiddenPlumbingTests` fails on a generated
 public member that is neither hidden nor one of these.
 
