@@ -1229,6 +1229,12 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 		// An argument that is ITSELF a type parameter first drops to uint64 (no overload binds
 		// a bare type parameter).
 		if targetTP, ok := types.Unalias(v.info.TypeOf(callExpr)).(*types.TypeParam); ok && typeParamIsInteger(targetTP) {
+			// A source parameter whose set admits a FLOAT converts by its own kind at run time (golib's ConvertNumeric):
+			// a float truncates, an integer keeps every bit.
+			if argTP, ok := types.Unalias(v.info.TypeOf(arg)).(*types.TypeParam); ok && typeParamIsNumericWithFloat(argTP) {
+				return fmt.Sprintf("builtin.ConvertNumeric<%s, %s>(%s)", targetTypeName, v.getCSharpTypeName(argTP), expr)
+			}
+
 			if argTP, ok := types.Unalias(v.info.TypeOf(arg)).(*types.TypeParam); ok && typeParamIsInteger(argTP) {
 				return fmt.Sprintf("builtin.ConvertToType<%s>(builtin.ConvertToUInt64<%s>(%s))", targetTypeName, v.getCSharpTypeName(argTP), expr)
 			}
@@ -1256,6 +1262,12 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 				return fmt.Sprintf("builtin.ConvertToType<%s>(%s)", targetTypeName, v.typeParamConstText(arg, expr))
 			}
 
+			// A source that is ITSELF a numeric type parameter, `U(v)`: golib's ConvertNumeric reads the source by its
+			// kind at run time, since a float, a signed and an unsigned integer each convert differently.
+			if argTP, ok := types.Unalias(v.info.TypeOf(arg)).(*types.TypeParam); ok && typeParamIsRealNumeric(argTP) {
+				return fmt.Sprintf("builtin.ConvertNumeric<%s, %s>(%s)", targetTypeName, v.getCSharpTypeName(argTP), expr)
+			}
+
 			// A VARIABLE of a basic integer or float type, `T(n)` with n int: the same ConvertToType<T>, the
 			// operand widened to the overload that holds its value exactly (long, ulong, double). The cast is
 			// explicit because a narrow unsigned operand converts implicitly to both long and ulong (CS0121).
@@ -1276,6 +1288,11 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 		// zero-extension through the instantiated type — Go's exact widening), then a plain
 		// numeric cast when the target is not uint64 itself.
 		if targetBasic, ok := v.info.TypeOf(callExpr).(*types.Basic); ok && targetBasic.Info()&types.IsInteger != 0 {
+			// From a parameter whose set admits a FLOAT, `int(v)`: golib's ConvertNumeric, by the source's kind.
+			if argTP, ok := types.Unalias(v.info.TypeOf(arg)).(*types.TypeParam); ok && typeParamIsNumericWithFloat(argTP) {
+				return fmt.Sprintf("builtin.ConvertNumeric<%s, %s>(%s)", targetTypeName, v.getCSharpTypeName(argTP), expr)
+			}
+
 			if argTP, ok := types.Unalias(v.info.TypeOf(arg)).(*types.TypeParam); ok && typeParamIsInteger(argTP) {
 				inner := fmt.Sprintf("builtin.ConvertToUInt64<%s>(%s)", v.getCSharpTypeName(argTP), expr)
 

@@ -276,6 +276,7 @@ cap
 clear
 close
 complex
+ConvertNumeric
 ConvertToFloat32
 ConvertToFloat64
 ConvertToType
@@ -736,6 +737,7 @@ go.builtin :: method static T ConvertToType<T>(System.Double)
 go.builtin :: method static T ConvertToType<T>(System.Int64)
 go.builtin :: method static T ConvertToType<T>(System.UInt64)
 go.builtin :: method static T StringToType<T>(go.string)
+go.builtin :: method static TTo ConvertNumeric<TTo, TFrom>(TFrom)
 go.builtin :: method static T GoZero<T>()
 go.builtin :: method static T GoZero<T>(T)
 go.builtin :: method static T _<T>(System.Object)

@@ -261,6 +261,54 @@ public static partial class builtin
         return NumericWrapper<T>("ConvertToFloat32").ToFloat32(value);
     }
 
+    /// <summary>
+    /// Go's <c>U(v)</c> between two numeric type parameters, and <c>int(v)</c> to a basic numeric type, where the
+    /// SOURCE's set admits a float (<c>func f[T Integer | Float](v T) int { return int(v) }</c>). Which conversion Go
+    /// applies depends on the source's kind, so the source is read by its kind: a float through
+    /// <see cref="ConvertToFloat64{T}"/> and <see cref="ConvertToType{T}(double)"/> (truncation toward zero, gc's answer
+    /// out of range), a signed integer through its 64-bit value and a sign-extending conversion, and an unsigned one
+    /// through its 64-bit value, so an integer keeps every bit a route through float64 would lose. A defined numeric
+    /// type's kind is read from its go2cs-gen wrapper, once per type.
+    /// </summary>
+    public static TTo ConvertNumeric<TTo, TFrom>(TFrom value) where TTo : new() where TFrom : new() =>
+        NumericKindOf<TFrom>.Kind switch
+        {
+            NumericKindFloat => ConvertToType<TTo>(ConvertToFloat64(value)),
+            NumericKindSigned => ConvertToType<TTo>(unchecked((long)ConvertToUInt64(value))),
+            _ => ConvertToType<TTo>(ConvertToUInt64(value))
+        };
+
+    private const int NumericKindSigned = 1;
+    private const int NumericKindUnsigned = 2;
+    private const int NumericKindFloat = 3;
+
+    // The kind of a numeric type argument: the built-in kinds by type, and a defined one by what its wrapper's own
+    // conversions do, which need no new member on IGoNumericWrapper. A float kind keeps a half (0.5 round-trips); an
+    // integer kind truncates it to zero. A signed kind reads -1 back as negative; an unsigned one wraps it.
+    private static class NumericKindOf<T> where T : new()
+    {
+        internal static readonly int Kind = Classify();
+
+        private static int Classify()
+        {
+            if (typeof(T) == typeof(double) || typeof(T) == typeof(float))
+                return NumericKindFloat;
+
+            if (typeof(T) == typeof(nint) || typeof(T) == typeof(long) || typeof(T) == typeof(int) || typeof(T) == typeof(short) || typeof(T) == typeof(sbyte))
+                return NumericKindSigned;
+
+            if (typeof(T) == typeof(nuint) || typeof(T) == typeof(ulong) || typeof(T) == typeof(uint) || typeof(T) == typeof(ushort) || typeof(T) == typeof(byte) || typeof(T) == typeof(uintptr))
+                return NumericKindUnsigned;
+
+            IGoNumericWrapper<T> wrapper = NumericWrapper<T>("ConvertNumeric");
+
+            if (wrapper.ToFloat64(wrapper.FromFloat64(0.5)) == 0.5)
+                return NumericKindFloat;
+
+            return wrapper.ToFloat64(wrapper.FromInt64(-1)) < 0 ? NumericKindSigned : NumericKindUnsigned;
+        }
+    }
+
     // The named-numeric fallback: a go2cs-gen wrapper implements IGoNumericWrapper<T> (go2cs-gen's NumericTypeTemplate).
     // Every member takes its operand as an argument and ignores its receiver, so one boxed default(T) per type serves
     // every call, and a conversion allocates nothing. A type that is not such a wrapper (and a reference type, whose

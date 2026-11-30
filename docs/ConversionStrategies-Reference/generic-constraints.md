@@ -277,7 +277,7 @@ func isZero[T Number](v T) bool { return v == 0 }
 type Ints2 interface{ Ints }
 func head[S Ints2](s S) int { return s[0] }
 ```
-<!-- source: src/tests/Behavioral/NestedConstraint/main.cs:41-43, 92-94 -->
+<!-- source: src/tests/Behavioral/NestedConstraint/main.cs:41-43, 105-107 -->
 ```csharp
 internal static bool isZero<T>(T v)
     where T : /* Number */ IAdditionOperators<T, T, T>, ISubtractionOperators<T, T, T>, IMultiplyOperators<T, T, T>, IDivisionOperators<T, T, T>, IIncrementOperators<T>, IDecrementOperators<T>, IUnaryNegationOperators<T, T>, IEqualityOperators<T, T, bool>, IComparisonOperators<T, T, bool>, new()
@@ -289,7 +289,9 @@ internal static nint head<S>(S s)
 ```
 Without it the comparison bound `AreEqual(object, object)`, whose dynamic-type check answered false where Go answers true, and the set's literals, conversions, slices and maps did not compile.
 
-Guarded by `NestedConstraint` (x/exp's Integer, Ordered and Float and a user Number, at int, int8, uint64, float32, float64, a defined int and a defined float; slice and map sets and a string-or-bytes set through named terms; output-compared against `go run`).
+A conversion out of a set that admits a float, `int(v)` or `U(v)` between two numeric type parameters, depends on the source's kind, which only the instantiation knows: a float truncates toward zero, while an integer must keep every bit a route through `float64` would lose. Both go through golib's `builtin.ConvertNumeric<TTo, TFrom>(v)`, which reads the source by its kind once per type: the built-in kinds by type, and a defined numeric type by what its go2cs-gen wrapper's own conversions do. A variable converted into such a set, `T(n)`, takes `ConvertToType<T>` with the operand widened to `long`, `ulong` or `double`.
+
+Guarded by `NestedConstraint` (x/exp's Integer, Ordered and Float and a user Number, at int, int8, uint64, float32, float64, a defined int and a defined float; slice and map sets and a string-or-bytes set through named terms; `int(v)`, `int8(v)` and `U(v)` across the instantiations, including an int64 beyond 2^53; output-compared against `go run`).
 <!-- 2026-11-30 (C1, COORD ruling 23:03:04Z, from P3 224559Z item A and 224713Z). One walk, constraintTermTypes
      (convSliceExpr.go), asked by every type-set predicate, and type-set slice/map arms in getGenericDefinition for a set
      with no `[]`/`map[` in its text. Census (go/types): std 0 on windows, linux and darwin amd64; in the behavioral tree
