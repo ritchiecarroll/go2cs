@@ -330,3 +330,23 @@ func TestLoweredDeferFlagLineCarriesTheGoDefer(t *testing.T) {
 		}
 	}
 }
+
+// P3's NIT 1 on the seat (2026-11-30): a frame declaration line that carries a `//` comment keeps its own line, and
+// the joined text must then end on a fresh line, because goFrameHead appends ` GoFrame ᒐ = default;` and ` try` after
+// it. No declaration the converter emits today carries one, so the helper is guarded directly.
+func TestGoFrameHeadKeepsTheFrameOffACommentedDeclarationLine(t *testing.T) {
+	v := &Visitor{newline: "\n"}
+
+	// The last line is the `*/` row of loweredDeferFlagLine: the one form the converter writes with a `//` comment.
+	head := v.goFrameHead(0, "\n    nint n = default;\n    "+loweredDeferFlagLine("ᒐd1", `defer c.log("*/")`))
+
+	for _, line := range strings.Split(head, "\n") {
+		if strings.Contains(line, "//") && (strings.Contains(line, "GoFrame") || strings.Contains(line, "try")) {
+			t.Errorf("a `//` comment swallows code that follows it on its line: %q\nin\n%s", line, head)
+		}
+	}
+
+	if !strings.Contains(head, "GoFrame "+GoFrameVar+" = default;") || !strings.HasSuffix(head, " try") {
+		t.Errorf("goFrameHead lost the frame declaration or the try:\n%s", head)
+	}
+}

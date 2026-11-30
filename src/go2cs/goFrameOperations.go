@@ -110,8 +110,10 @@ func (v *Visitor) litGoFrameEligible(litSig *types.Signature, hasDefer, hasRecov
 
 // joinGoFrameLines puts a run of newline-led declaration lines (the named results, the reached
 // flags) onto the frame's opening line, each after one space. A line that carries a `//` comment
-// cannot be followed on its line, so it and every line after it keep their own lines: correct C#
-// either way, and no declaration the frame emits today carries one.
+// cannot be followed on its line, so it and every line after it keep their own lines, and the
+// result then ends on a fresh line at that run's indent: the caller appends the frame declaration
+// or ` try` after it, which the comment would otherwise swallow. No declaration the frame emits
+// today carries a `//` comment.
 func (v *Visitor) joinGoFrameLines(lines string) string {
 	if lines == "" {
 		return lines
@@ -130,6 +132,8 @@ func (v *Visitor) joinGoFrameLines(lines string) string {
 		if strings.Contains(trimmed, "//") {
 			result.WriteString(v.newline)
 			result.WriteString(strings.Join(parts[i:], v.newline))
+			result.WriteString(v.newline)
+			result.WriteString(part[:len(part)-len(strings.TrimLeft(part, " \t"))])
 			break
 		}
 
