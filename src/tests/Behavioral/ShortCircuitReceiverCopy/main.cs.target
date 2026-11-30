@@ -70,6 +70,74 @@ internal static nint clauseGuard(slice<ж<node>> ps) {
     return n;
 }
 
+internal static bool valueLocal(bool ok) {
+    var n = new node(kind: 1);
+    var r = ok && (n is var nʗ1 && apply(() => nʗ1.Val()));
+    n.kind = 0;
+    return r;
+}
+
+internal static nint valueLoop() {
+    var n = new node(kind: 2);
+    nint c = 0;
+    for (;;) {
+        var nʗ1 = n;
+        if (!(apply(() => nʗ1.Val()) && c < 5)) break;
+        c++;
+        n.kind--;
+    }
+    return c;
+}
+
+internal static nint btoi(bool b) {
+    if (b) {
+        return 1;
+    }
+    return 0;
+}
+
+internal static @string caseLabel(ж<node> Ꮡp) {
+    ref var p = ref Ꮡp.DerefOrNull();
+
+    switch (ᐧ) {
+    case {} when (p is var recvʗ1 && apply(() => recvʗ1.Val())): {
+        return "label yes";
+    }}
+
+    return "label no";
+}
+
+internal static @string caseNearMiss(ж<node> Ꮡp) {
+    ref var p = ref Ꮡp.DerefOrNull();
+
+    switch (ᐧ) {
+    case {} when (Ꮡp == nil) || ((p is var recvʗ1 && apply(() => recvʗ1.Val()))): {
+        return "first label";
+    }}
+
+    return "neither";
+}
+
+internal static @string caseTag(ж<node> Ꮡp) {
+    ref var p = ref Ꮡp.DerefOrNull();
+
+    switch (1) {
+    case var ᴛ when ᴛ == 0 || ᴛ == btoi(Ꮡp != nil && (p is var recvʗ1 && apply(() => recvʗ1.Val()))): {
+        return "tag yes";
+    }}
+
+    return "tag no";
+}
+
+internal static nint postGuard(slice<ж<node>> ps) {
+    nint n = 0;
+    nint total = 0;
+    for (nint i = 0; i < len(ps); (i, n) = (i + 1, btoi(ps[i] != nil && (~ps[i] is var recvʗ1 && apply(() => recvʗ1.Val()))))) {
+        total += n;
+    }
+    return total + n;
+}
+
 internal static bool set(ref holder h, ж<node> n) {
     h.p = n;
     return true;
@@ -131,6 +199,9 @@ internal static void main() {
     var ᴛ3 = new holder(p: Ꮡ(new node(kind: 5)));
     fmt.Println(leftWrites(ref ᴛ1), fieldGuard(ref ᴛ2), fieldGuard(ref ᴛ3));
     fmt.Println(pkgLevel);
+    fmt.Println(valueLocal(false), valueLocal(true), valueLoop());
+    fmt.Println(caseLabel(Ꮡ(new node(kind: 1))), caseNearMiss(nil), caseTag(nil), caseTag(Ꮡ(new node(kind: 6))));
+    fmt.Println(postGuard([Ꮡ(new node(kind: 1)), default, Ꮡ(new node(kind: 2)), Ꮡ(new node(kind: 3))]));
     fmt.Println(loopLeft(Ꮡ(new node(kind: 2))), reached(nil, false), reached(nil, true));
 }
 

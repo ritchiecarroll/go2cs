@@ -5,8 +5,10 @@ package main
 // dereferencing nil, and a left operand that writes the receiver is seen by it. The converter declares that copy as a
 // pattern inside the operand, after its left side, never ahead of the statement. A loop condition's copy is taken
 // before every pass, never once ahead of the loop. Rows: && and ||, nested, a case, a while-style and a three-clause
-// loop, a left operand that writes the receiver, a field path, package level, a loop condition's left operand, and a
-// nil receiver reached, which panics as Go does.
+// loop, a left operand that writes the receiver, a field path, package level, a loop condition's left operand, a value
+// local (the ident arm) in an operand and in a loop condition, a case label with no && and its near misses (a nil
+// receiver in a later label, and under a tag), a loop's post statement, and a nil receiver reached, which panics as
+// Go does.
 
 import "fmt"
 
@@ -61,6 +63,61 @@ func clauseGuard(ps []*node) int {
 	return n
 }
 
+func valueLocal(ok bool) bool {
+	n := node{kind: 1}
+	r := ok && apply(n.Val)
+	n.kind = 0
+	return r
+}
+
+func valueLoop() int {
+	n, c := node{kind: 2}, 0
+	for apply(n.Val) && c < 5 {
+		c++
+		n.kind--
+	}
+	return c
+}
+
+func btoi(b bool) int {
+	if b {
+		return 1
+	}
+	return 0
+}
+
+func caseLabel(p *node) string {
+	switch {
+	case apply(p.Val):
+		return "label yes"
+	}
+	return "label no"
+}
+
+func caseNearMiss(p *node) string {
+	switch {
+	case p == nil, apply(p.Val):
+		return "first label"
+	}
+	return "neither"
+}
+
+func caseTag(p *node) string {
+	switch 1 {
+	case 0, btoi(p != nil && apply(p.Val)):
+		return "tag yes"
+	}
+	return "tag no"
+}
+
+func postGuard(ps []*node) int {
+	n, total := 0, 0
+	for i := 0; i < len(ps); i, n = i+1, btoi(ps[i] != nil && apply(ps[i].Val)) {
+		total += n
+	}
+	return total + n
+}
+
 func set(h *holder, n *node) bool { h.p = n; return true }
 
 func leftWrites(h *holder) bool {
@@ -99,5 +156,8 @@ func main() {
 	fmt.Println(forGuard([]*node{{kind: 1}, {kind: 2}, nil, {kind: 3}}), clauseGuard([]*node{{kind: 1}, nil, {kind: 3}}))
 	fmt.Println(leftWrites(&holder{}), fieldGuard(&holder{}), fieldGuard(&holder{p: &node{kind: 5}}))
 	fmt.Println(pkgLevel)
+	fmt.Println(valueLocal(false), valueLocal(true), valueLoop())
+	fmt.Println(caseLabel(&node{kind: 1}), caseNearMiss(nil), caseTag(nil), caseTag(&node{kind: 6}))
+	fmt.Println(postGuard([]*node{{kind: 1}, nil, {kind: 2}, {kind: 3}}))
 	fmt.Println(loopLeft(&node{kind: 2}), reached(nil, false), reached(nil, true))
 }
