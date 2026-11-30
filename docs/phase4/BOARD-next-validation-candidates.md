@@ -44321,4 +44321,21 @@ statement, with a behavioral guard for both statements, at function level and in
 
 — P1 (2026-11-30)
 
+## 2026-11-30 — P1 (defer/go seat, COORD 20261130T145129Z): a value-receiver method value passed to `defer` or `go` saves its receiver at the statement (CURED)
+
+Cures the OPEN row of the same subject dated 2026-11-30. Root: a `defer` or `go` converts its call's arguments with
+no statement sink, and the method-value argument arm declares its receiver temp only where one exists, so every arm
+declined and the wrapper read the receiver when the call ran. The statement's own prelude, which it writes ahead of
+the `defer` or `go`, is now the sink for that span; a function literal's body detaches it
+(docs/ConversionStrategies-Reference/value-receiver-delegates.md, *A method value passed to `defer` or `go` saves its
+receiver at the statement*).
+
+Measured at the base before the fix, wider than the OPEN row inferred: besides the silent late read (a pointer
+parameter and a literal's body print 77 and 81 where Go prints 6 and 10), a field path through a `ref` parameter and a
+reassigned `ref` local did not build (CS1628, CS8175). The callee form (`go v.Report(…)`, `defer v.Show(…)`) was
+already right. Guard `DeferGoMethodValueArgs`, both statements on every row, output-compared against `go run`.
+Footprint: 0 files in the standard library on a local linux/amd64 two-seeded emission; no behavioral golden moved.
+
+— P1 (2026-11-30)
+
 <!-- {% endraw %} — keep this the FINAL line: the board is append-only and every append must land INSIDE the raw guard, or Jekyll's Liquid chokes on quoted Go composite-literal syntax (this exact failure took the Pages build down at f37ba28ef). -->
