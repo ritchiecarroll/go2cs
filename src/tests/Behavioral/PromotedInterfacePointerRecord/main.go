@@ -8,10 +8,10 @@ import (
 	"PromotedInterfacePointerRecord/infoalias"
 )
 
-// moby/go-archive's tarheader: a struct embedding an interface, overriding one of its methods, asserted
-// through a POINTER as a wider interface that embeds the first. The embedded interface is reached through a
-// type ALIAS (infoalias.FileInfo = fs.FileInfo), as moby's os.FileInfo is: the alias is what sends go2cs-gen
-// down the explicitly named path, while the alias stays out of `os`, whose import alias differs by platform.
+// moby/go-archive's tarheader: a struct embedding an interface through a type ALIAS (infoalias.FileInfo =
+// fs.FileInfo, as moby's os.FileInfo is), overriding one of its methods. The converter records the pair twice,
+// plain and Promoted through the alias, and go2cs-gen must name the members from the pair's promotion whatever
+// the record order. The alias stays out of `os`, whose import alias differs by platform. (The row's name is older.)
 var _ tar.FileInfoNames = (*nosysFileInfo)(nil)
 
 type nosysFileInfo struct {

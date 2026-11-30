@@ -278,11 +278,7 @@ internal class InterfaceImplTemplate : TemplateBase
                     // collision-renamed (bare `ΔHandler.Enabled(…)` binds nothing, CS0103 —
                     // slogtest's `wrapper` embeds slog.ΔHandler as field `Handler`).
                     result.Append($"// '{simpleInterfaceName}.{simpleMethodName}()' implicit implementation mapped to promoted interface receiver method:\r\n        ");
-                    // A POINTER record names each member explicitly (`global::…FileInfo.Name()`, ImplementGenerator), and an
-                    // explicit implementation takes no access modifier (CS0106: moby/go-archive's nosysFileInfo embeds
-                    // os.FileInfo and is asserted as *nosysFileInfo). Only the implicit, unqualified form is `public`.
-                    string access = method.Name.Contains(".") ? "" : "public ";
-                    result.Append($"[{NonUserCodeAttribute}] {access}{method.ReturnType} {method.GetSignature()} => {EmbedField}.{simpleMethodName}{method.GetGenericSignature()}({method.CallParameters});");
+                    result.Append($"[{NonUserCodeAttribute}] public {method.ReturnType} {method.GetSignature()} => {EmbedField}.{simpleMethodName}{method.GetGenericSignature()}({method.CallParameters});");
                 }
                 else if (!methodOverriden && method.IsInaccessibleMarker && method.ForwardTargetReachable == false)
                 {
