@@ -58,7 +58,8 @@ $ErrorActionPreference = 'Stop'
 $fixture = $PSScriptRoot
 $work = Join-Path ([System.IO.Path]::GetTempPath()) ("package-symbols-" + [System.Guid]::NewGuid().ToString('N').Substring(0, 8))
 New-Item -ItemType Directory -Path $work | Out-Null
-Copy-Item (Join-Path $fixture 'PackageSymbols.csproj'), (Join-Path $fixture 'Program.cs') $work
+# Every source file of the fixture: Program.cs and the generic assertion's package (GenericAssert.cs).
+Copy-Item (@(Join-Path $fixture 'PackageSymbols.csproj') + @(Get-ChildItem -LiteralPath $fixture -Filter '*.cs' -File | ForEach-Object FullName)) $work
 
 if (Test-Path $Source) { $Source = (Resolve-Path $Source).Path }
 
