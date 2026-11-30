@@ -34,7 +34,7 @@ internal static void use(@string tag, Func<nint> f) { fmt.Println(tag, f()); }
 internal static void goUse(@string tag, Func<nint> f, channel<bool> ready) {
     ᐸꟷ(ready);
     fmt.Println(tag, f());
-    Ꮡwg.Done();
+    ready.ᐸꟷ(true);
 }
 
 internal static partial void viaParam(ж<node> Ꮡn) {
@@ -43,14 +43,13 @@ internal static partial void viaParam(ж<node> Ꮡn) {
         ref var n = ref Ꮡn.DerefOrNull();
 
         var ready = new channel<bool>(0);
-        Ꮡwg.Add(1);
         var recvʗ1 = n;
         goǃ((ᴛ1, ᴛ2) => goUse("go param", ᴛ1, ᴛ2), () => recvʗ1.Val(), ready);
         var recvʗ2 = n;
         defer(ᴛ1 => use("defer param", ᴛ1), () => recvʗ2.Val(), ref ᒐ);
         n.kind = 77;
         ready.ᐸꟷ(true);
-        Ꮡwg.Wait();
+        ᐸꟷ(ready);
     }
     catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
     finally { ᒐ.Run(); }
@@ -60,7 +59,6 @@ internal static partial void viaField(ref holder h) {
     GoFrame ᒐ = default;
     try {
         var (first, second) = (new channel<bool>(0), new channel<bool>(0));
-        Ꮡwg.Add(2);
         var recvʗ1 = ~h.attrs;
         goǃ((ᴛ1, ᴛ2) => goUse("go field", ᴛ1, ᴛ2), () => recvʗ1.Val(), first);
         var recvʗ2 = h.inner;
@@ -72,8 +70,9 @@ internal static partial void viaField(ref holder h) {
         h.attrs.kind = 78;
         h.inner.kind = 79;
         first.ᐸꟷ(true);
+        ᐸꟷ(first);
         second.ᐸꟷ(true);
-        Ꮡwg.Wait();
+        ᐸꟷ(second);
     }
     catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
     finally { ᒐ.Run(); }
@@ -84,14 +83,13 @@ internal static partial void valueLocal() {
     try {
         ref var v = ref heap<node>(new node(kind: 1), out var Ꮡv);
         var ready = new channel<bool>(0);
-        Ꮡwg.Add(1);
         var vʗ1 = v;
         goǃ((ᴛ1, ᴛ2) => goUse("go local", ᴛ1, ᴛ2), () => vʗ1.Val(), ready);
         var vʗ2 = v;
         defer(ᴛ1 => use("defer local", ᴛ1), () => vʗ2.Val(), ref ᒐ);
         v = new node(kind: 2);
         ready.ᐸꟷ(true);
-        Ꮡwg.Wait();
+        ᐸꟷ(ready);
     }
     catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
     finally { ᒐ.Run(); }
@@ -119,12 +117,11 @@ internal static partial void pointerNearMiss(ж<node> Ꮡn) {
         ref var n = ref Ꮡn.DerefOrNull();
 
         var ready = new channel<bool>(0);
-        Ꮡwg.Add(1);
         goǃ((ᴛ1, ᴛ2) => goUse("go pointer", ᴛ1, ᴛ2), Ꮡn.Kind, ready);
         defer(ᴛ1 => use("defer pointer", ᴛ1), Ꮡn.Kind, ref ᒐ);
         n.kind = 80;
         ready.ᐸꟷ(true);
-        Ꮡwg.Wait();
+        ᐸꟷ(ready);
     }
     catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
     finally { ᒐ.Run(); }
@@ -135,14 +132,13 @@ internal static Action inLiteral(ж<holder> h) {
         GoFrame ᒐ = default;
         try {
             var ready = new channel<bool>(0);
-            Ꮡwg.Add(1);
             var recvʗ1 = ~h.Value.attrs;
             goǃ((ᴛ1, ᴛ2) => goUse("go literal", ᴛ1, ᴛ2), () => recvʗ1.Val(), ready);
             var recvʗ2 = ~h.Value.attrs;
             defer(ᴛ1 => use("defer literal", ᴛ1), () => recvʗ2.Val(), ref ᒐ);
             h.Value.attrs.kind = 81;
             ready.ᐸꟷ(true);
-            Ꮡwg.Wait();
+            ᐸꟷ(ready);
         }
         catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
         finally { ᒐ.Run(); }
