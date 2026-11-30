@@ -10,9 +10,11 @@ namespace go;
 //     _, ok := any(direct{}).(Source[int])         // true
 //     _, ok = any(nextOnly{}).(Source[int])        // false: no Name
 //     _ = any(nextOnly{}).(Source[int])            // panics: interface conversion
-// No conversion records either pair, so the runtime answers from the method set: go2cs-gen, shipped in go.lib, emits
-// the interface's shells generic over T, and the interface carries a static field that builds its object shell, so
-// Native AOT has code for Source<nint>'s shell from this program's own assertion. Before the cure the first read false.
+// No conversion records either pair, so the runtime answers from the method set. go2cs-gen, from the go.gen package
+// this consumer references as a converted application does, emits the interface's shells generic over T, and the
+// interface carries a static field that builds its object shell, so Native AOT has code for Source<nint>'s shell from
+// this program's own assertion. Before the cure the first read false. Without go.gen no shells exist at all, and it
+// reads false under the cure too (aot-smoke 46397764043).
 [GoPackage("genericassert")]
 public static partial class genericassert_package
 {

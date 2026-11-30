@@ -14,5 +14,6 @@
     <PackageReference Include="go.lib" Version="$(GoPackageVersion)" />
     <PackageReference Include="go.runtime" Version="$(GoPackageVersion)" />
     <PackageReference Include="go.sort" Version="$(GoPackageVersion)" />
+    <PackageReference Include="go.gen" Version="$(GoPackageVersion)" PrivateAssets="all" />
   </ItemGroup>
 </Project>
