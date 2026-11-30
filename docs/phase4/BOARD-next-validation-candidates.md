@@ -44279,7 +44279,7 @@ P3's third ruling, the `retᴛN` declarations with no blank line under them, is 
 ## 2026-11-30 — P4 (COORD 20261130T081124Z, from P4's pre-freeze inventory): inside a kept range-over-func loop, `runtime.Caller` names the enclosing function — OPEN
 
 A range-over-func loop that keeps the `foreach` form (a `defer` in its body, a body that can park, `recover()` in the
-body, a function-literal or type-parameter range expression, mixed named results) runs its body in the enclosing
+body, a function-literal or type-parameter range expression, a result named `_`) runs its body in the enclosing
 function's frame. `runtime.Caller` and `runtime.FuncForPC` inside that body report the enclosing function, `main.f`,
 where Go reports `main.f-range<N>`. The loops the converter writes as a call of the iterator report Go's names, and
 every body is numbered as Go numbers it, kept ones included (RangeFuncFrameNames, keptFirst and keptOuter).
