@@ -224,6 +224,22 @@ internal static (nint, byte) outCopy<T>(T t)
     return (n, b[0]);
 }
 
+internal static T lo3<T>(T a, T b)
+    where T : /* ~string */ IByteSeq<T, byte>, IAdditionOperators<T, T, T>, IEqualityOperators<T, T, bool>, IComparisonOperators<T, T, bool>, new()
+{ return min(a, b, (T)(builtin.StringToType<T>("m"u8))); }
+
+internal static T hi3<T>(T a, T b)
+    where T : /* ~string */ IByteSeq<T, byte>, IAdditionOperators<T, T, T>, IEqualityOperators<T, T, bool>, IComparisonOperators<T, T, bool>, new()
+{ return max(a, (T)(builtin.StringToType<T>("m"u8)), b); }
+
+internal static T nlo3<T>(T a, T b)
+    where T : /* ~int | ~float64 */ IAdditionOperators<T, T, T>, ISubtractionOperators<T, T, T>, IMultiplyOperators<T, T, T>, IDivisionOperators<T, T, T>, IIncrementOperators<T>, IDecrementOperators<T>, IUnaryNegationOperators<T, T>, IEqualityOperators<T, T, bool>, IComparisonOperators<T, T, bool>, new()
+{ return min(a, b, (T)(builtin.ConvertToType<T>(3))); }
+
+internal static T nhi3<T>(T a, T b)
+    where T : /* ~int | ~float64 */ IAdditionOperators<T, T, T>, ISubtractionOperators<T, T, T>, IMultiplyOperators<T, T, T>, IDivisionOperators<T, T, T>, IIncrementOperators<T>, IDecrementOperators<T>, IUnaryNegationOperators<T, T>, IEqualityOperators<T, T, bool>, IComparisonOperators<T, T, bool>, new()
+{ return max(a, (T)(builtin.ConvertToType<T>(3)), b); }
+
 internal static @string show<T>(T t, Func<T, @string> str)
     where T : /* ~string */ IByteSeq<T, byte>, IAdditionOperators<T, T, T>, IEqualityOperators<T, T, bool>, IComparisonOperators<T, T, bool>, new()
 { return str(t) + "/"u8 + t.ToGoString(); }
@@ -272,6 +288,8 @@ internal static void main() {
     fmt.Println(ᴛ13, ᴛ14);
     var (ᴛ15, ᴛ16) = outCopy((@string)"z");
     fmt.Println(ᴛ15, ᴛ16);
+    fmt.Println(lo3((Mode)(@string)"x", (Mode)(@string)"z"), lo3((@string)"a", (@string)"q"), hi3((Mode)(@string)"a", (Mode)(@string)"b"), hi3((@string)"x", (@string)"c"));
+    fmt.Println(nlo3<nint>(5, 9), nlo3(1.5D, 7.0D), nhi3<nint>(1, 2), nhi3(2.5D, 9.0D));
 }
 
 } // end main_package

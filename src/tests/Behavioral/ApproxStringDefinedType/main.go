@@ -165,6 +165,15 @@ func outCopy[T ~string](t T) (int, byte) {
 	return n, b[0]
 }
 
+// 21. min and max with three arguments, a string set and a numeric one, one argument a constant.
+func lo3[T ~string](a, b T) T { return min(a, b, "m") }
+
+func hi3[T ~string](a, b T) T { return max(a, "m", b) }
+
+func nlo3[T ~int | ~float64](a, b T) T { return min(a, b, 3) }
+
+func nhi3[T ~int | ~float64](a, b T) T { return max(a, 3, b) }
+
 // 16. the Known issues workaround for a constraint with a method beside ~string: pass the method as a value.
 func show[T ~string](t T, str func(T) string) string { return str(t) + "/" + string(t) }
 
@@ -198,4 +207,6 @@ func main() {
 	fmt.Println(outMode(m), outMode("x"))
 	fmt.Println(outCopy(Mode("hello")))
 	fmt.Println(outCopy("z"))
+	fmt.Println(lo3(Mode("x"), Mode("z")), lo3("a", "q"), hi3(Mode("a"), Mode("b")), hi3("x", "c"))
+	fmt.Println(nlo3(5, 9), nlo3(1.5, 7.0), nhi3(1, 2), nhi3(2.5, 9.0))
 }
