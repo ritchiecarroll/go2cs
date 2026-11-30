@@ -87,6 +87,35 @@ untouched.
 - A multi-value call, and a statement whose right side is one (`a, b = f()`) or a comma-ok form. A statement with
   such a call among its hoists keeps C#'s order.
 
+One shape meets the multi-value spread instead: a call whose one argument is a multi-value call, `pick()(g())` or
+`mk().add(g())`. The spread hoists `g()`'s results into tuple temps ahead of the statement, so a callee or a receiver
+that is itself a call is hoisted into the same prelude first, as `evalᴛN` (`hoistSpreadCallee`), and Go's order holds:
+the function value and the receiver, then the arguments. Only a callee or receiver that is a call moves; a function
+name, a func variable and a plain receiver read nothing a call orders. A package-level initializer has no prelude and
+keeps its form.
+
+A `go` or `defer` statement whose own call is the spread (`defer pick()(g())`) takes the temp-parameter form: the tuple
+is the thunk's one argument, evaluated at the statement, and the thunk spreads it when it runs. Its callee or receiver
+call goes into the statement's prelude with the operand hoists (`beginSpreadCalleeOrder`), so it runs at the
+statement, ahead of `g()`, as Go runs it, and not when the thunk runs.
+<!-- S4, 2026-11-30 (C2, COORD's GO NOW 20261130T074538Z): master 4e3850f0b8 printed g before pick and g before mk,
+     and for `defer pickNote()(g())` it ran pickNote at unwind (`defer(ᴛ1 => pickNote()(ᴛ1.Item1, ᴛ1.Item2), g(), ref
+     ᒐ)`); `go sendTo(ch)(g())` ran sendTo on the new goroutine. A deferred call with plain arguments was already
+     right (`defer(pickNote(), one(), 2, ref ᒐ)`). Guards: TestSpreadEvaluatesACalleeOrReceiverThatCallsFirst
+     (src/go2cs/spreadCalleeOrder_test.go) and the behavioral project SpreadCalleeOrder (14 of 31 lines differed from
+     go at 4e3850f0b8; 31 of 31 equal after). Population at go1.26.11: 0 production sites in std on windows, linux and
+     darwin; 172 test sites, all callee shapes, all in internal/sync's hashtriemap_test.go; 0 receiver shapes
+     anywhere in std. Ports f882d4c6ab (claude/c2-eval-order, READY 11-13, never seated) onto this machinery's
+     evalᴛN temps instead of tuple numbers. -->
+
+What gc does where the spec leaves the order open is not always what this walk does. gc reads a few operands at their
+place, before a later call of the same statement writes them, where this walk reads every plain operand after the
+calls. Measured, and left as they are: a map key built from a struct field (`m[key{s.g, "a"}] + s.poke()`), a local
+struct boxed to `any` beside a closure call that writes it (`fmt.Println(s, set())`), and a captured map key a closure
+writes (`m[k] + setK()`). Both orders are valid Go. Limitations.md names them for users, and the BOARD carries the row.
+<!-- Measured by COORD at master 4e3850f0b8 on the i7 (2026-11-30), from StatementCallOrder's inplace arms on
+     claude/c2-eval-order: go printed 11 / {1 1} 1 / 11 where go2cs printed 91 / {9 1} 1 / 91. -->
+
 ## Address-of
 
 `&T{...}` evaluates the literal's elements like any other operands: a call in it is ordered among the statement's

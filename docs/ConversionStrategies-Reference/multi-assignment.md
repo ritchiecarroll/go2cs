@@ -244,6 +244,45 @@ The temps are numbered per function, never from the file's tuple counter, so a h
 
 (Guarded by the behavioral tests `OperandOrderCallArgs`, `OperandOrderAssign`, `OperandOrderReturn`, `OperandOrderIf`, `OperandOrderSend`, `OperandOrderCompositeLit`, `OperandOrderMultiAssign`, `OperandOrderBinary`, `OperandOrderStmtForms`, `OperandOrderEarly` and `OperandOrderLabels`, each output-compared against `go run`, and the control `OperandOrderInPlace`, which must keep matching. `operandOrder.go` owns the rule.)
 
+## A spread call's callee or receiver runs before the spread
+
+Go evaluates a call's function value, and a method call's receiver, before its arguments. When the one argument is a multi-value call spread into the parameters, its results go into tuple temps ahead of the statement, so a callee or receiver that is itself a call is hoisted into the same prelude first:
+
+<!-- source: src/tests/Behavioral/SpreadCalleeOrder/main.go:110,113 -->
+```go
+fmt.Println(pick()(g()))
+fmt.Println(mk().add(g()))
+```
+<!-- source: src/tests/Behavioral/SpreadCalleeOrder/main.cs.target:118-120,123-125 -->
+```csharp
+var evalᴛ1 = pick();
+var (ᴛ1, ᴛ2) = g();
+fmt.Println(evalᴛ1(ᴛ1, ᴛ2));
+// ...
+var evalᴛ2 = mk();
+var (ᴛ3, ᴛ4) = g();
+fmt.Println(evalᴛ2.add(ᴛ3, ᴛ4));
+```
+
+Go runs `pick`, then `g`, and `mk`, then `g`. Before the hoist the callee stayed inline, after the spread's temps, and ran second. A function name, a func variable, a plain receiver, a one-value argument and an ellipsis call (`f()(xs...)`) evaluate nothing to order and keep their form; a package-level initializer has no prelude and keeps its form.
+
+A `go` or `defer` statement whose own call is the spread evaluates its callee at the statement too. The thunk takes the tuple as its one argument and spreads it when it runs, so the callee goes into the statement's prelude, and the thunk reads it:
+
+<!-- source: src/tests/Behavioral/SpreadCalleeOrder/main.go:170 -->
+```go
+defer pickNote()(g())
+```
+<!-- source: src/tests/Behavioral/SpreadCalleeOrder/main.cs.target:214-215 -->
+```csharp
+var evalᴛ13 = pickNote();
+defer(ᴛ1 => evalᴛ13(ᴛ1.Item1, ᴛ1.Item2), g(), ref ᒐ);
+```
+
+Without it, `pickNote()` sat inside the thunk and ran at unwind. (Guarded by the behavioral test `SpreadCalleeOrder`, output-compared against `go run`, and `TestSpreadEvaluatesACalleeOrReceiverThatCallsFirst`; `hoistSpreadCallee` and `beginSpreadCalleeOrder` in `operandOrder.go` own the rule.)
+<!-- S4, 2026-11-30 (C2): 14 of SpreadCalleeOrder's 31 lines differed from go at master 4e3850f0b8, 0 on the seat.
+     Population at go1.26.11: 0 production sites in std on windows, linux and darwin; 172 test sites, all in
+     internal/sync's hashtriemap_test.go. -->
+
 ## A SELECTOR left-hand side counts as a reassignment — a field swap must stay simultaneous
 
 The paren-deref fix above closed the *index* form of the target-classification gap; the **selector** form (`x.f, y.g = …`) had the same hole. The classifier deliberately drops a selector LHS's root identifier (`getIdentifier` would return the *base* — a package name, or a struct local — which, not itself being reassigned, would wrongly be counted as a new declaration and take a `var` prefix), and then counted it as **neither** reassigned nor declared. A parallel assignment whose targets are *all* selectors therefore satisfied no tuple-path gate — not `lhsLen == reassignedCount`, not `lhsLen == declaredCount`, and (with no single-call RHS) not `tupleResult` — and shattered into sequential stores, losing the swap's implicit temporary:
