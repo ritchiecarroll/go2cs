@@ -229,7 +229,7 @@ internal static bool declareInSet⁔(/*this*/ ж<Checker> Ꮡcheck, ж<objset> �
 
     var alt = oset.insert(obj); if (alt != nil) {
         var err = Ꮡcheck.newError(DuplicateDecl);
-        err.addf((atPos)pos, "%s redeclared", obj.Name());
+        err.addf((atPos)(nint)pos, "%s redeclared", obj.Name());
         err.addAltDecl(alt);
         err.report();
         return false;

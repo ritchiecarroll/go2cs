@@ -23,7 +23,7 @@ partial class types_package {
 
 // nopos, noposn indicate an unknown position
 internal static token.Pos nopos;
-internal static atPos noposn = ((atPos)nopos);
+internal static atPos noposn = ((atPos)(nint)nopos);
 
 // debugging/development support
 internal const bool debug = false; // leave on during development
@@ -390,7 +390,7 @@ internal static void initFiles⁔(/*this*/ ж<Checker> Ꮡcheck, slice<ж<ast.Fi
             check.files = append(check.files, @file);
         }
         else if (!matchᴛ1) { /* default: */
-            Ꮡcheck.errorf((atPos)@file.Package, MismatchedPkgName, "package %s; expected package %s", name, pkg.name);
+            Ꮡcheck.errorf((atPos)(nint)@file.Package, MismatchedPkgName, "package %s; expected package %s", name, pkg.name);
             // ignore this file
         }
     }

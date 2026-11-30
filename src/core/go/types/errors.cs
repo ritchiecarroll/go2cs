@@ -289,10 +289,10 @@ internal static void versionErrorf⁔(/*this*/ ж<Checker> Ꮡcheck, positioner 
 }
 
 // atPos wraps a token.Pos to implement the positioner interface.
-partial struct atPos /*global::go.go.token_package.Pos*/;
+partial struct atPos /*num:nint*/;
 
 internal static token.Pos Pos⁔(/*this*/ atPos s) {
-    return (token.Pos)s;
+    return (token.Pos)(nint)s;
 }
 
 // posSpan holds a position range along with a highlighted position within that

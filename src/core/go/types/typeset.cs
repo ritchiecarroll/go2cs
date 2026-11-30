@@ -253,8 +253,8 @@ internal static ж<_TypeSet> computeInterfaceTypeSet(ж<Checker> Ꮡcheck, token
                 case {} when @explicit: {
                     if (Ꮡcheck != nil) {
                         var err = Ꮡcheck.newError(DuplicateDecl);
-                        err.addf((atPos)posΔ1, "duplicate method %s", m.name);
-                        err.addf((atPos)mposʗ1[other._<ж<Func>>()], "other declaration of method %s", m.name);
+                        err.addf((atPos)(nint)posΔ1, "duplicate method %s", m.name);
+                        err.addf((atPos)(nint)mposʗ1[other._<ж<Func>>()], "other declaration of method %s", m.name);
                         err.report();
                     }
                     break;
@@ -271,11 +271,11 @@ internal static ж<_TypeSet> computeInterfaceTypeSet(ж<Checker> Ꮡcheck, token
                         Ꮡcheck.Value.later([GoFunc("computeInterfaceTypeSet.func2.1")] () => {
                             if (posΔ1.IsValid() && !Ꮡcheck.Value.allowVersion(go1_14) || !Identical(m.typ, otherʗ1.Type())) {
                                 var err = Ꮡcheck.newError(DuplicateDecl);
-                                err.addf((atPos)posΔ1, "duplicate method %s", m.name);
-                                err.addf((atPos)mposʗ2[otherʗ1._<ж<Func>>()], "other declaration of method %s", m.name);
+                                err.addf((atPos)(nint)posΔ1, "duplicate method %s", m.name);
+                                err.addf((atPos)(nint)mposʗ2[otherʗ1._<ж<Func>>()], "other declaration of method %s", m.name);
                                 err.report();
                             }
-                        }).describef((atPos)posΔ1, "duplicate method check for %s", m.name);
+                        }).describef((atPos)(nint)posΔ1, "duplicate method check for %s", m.name);
                     }
                     break;
                 }}
@@ -305,7 +305,7 @@ internal static ж<_TypeSet> computeInterfaceTypeSet(ж<Checker> Ꮡcheck, token
                 assert(!isTypeParam(typ));
                 var tset = computeInterfaceTypeSet(Ꮡcheck, posΔ2, u);
                 // If typ is local, an error was already reported where typ is specified/defined.
-                if (posΔ2.IsValid() && Ꮡcheck != nil && check.isImportedConstraint(typ) && !Ꮡcheck.verifyVersionf((atPos)posΔ2, go1_18, "embedding constraint interface %s", typ)) {
+                if (posΔ2.IsValid() && Ꮡcheck != nil && check.isImportedConstraint(typ) && !Ꮡcheck.verifyVersionf((atPos)(nint)posΔ2, go1_18, "embedding constraint interface %s", typ)) {
                     continue;
                 }
                 comparable = tset.comparable;
@@ -316,7 +316,7 @@ internal static ж<_TypeSet> computeInterfaceTypeSet(ж<Checker> Ꮡcheck, token
                 break;
             }
             case ж<Union> u: {
-                if (posΔ2.IsValid() && Ꮡcheck != nil && !Ꮡcheck.verifyVersionf((atPos)posΔ2, go1_18, "embedding interface element %s", u.OrTypedNil())) {
+                if (posΔ2.IsValid() && Ꮡcheck != nil && !Ꮡcheck.verifyVersionf((atPos)(nint)posΔ2, go1_18, "embedding interface element %s", u.OrTypedNil())) {
                     continue;
                 }
                 var tset = computeUnionTypeSet(Ꮡcheck, unionSets, posΔ2, u);
@@ -333,7 +333,7 @@ internal static ж<_TypeSet> computeInterfaceTypeSet(ж<Checker> Ꮡcheck, token
                 if (!isValid(u)) {
                     continue;
                 }
-                if (posΔ2.IsValid() && Ꮡcheck != nil && !Ꮡcheck.verifyVersionf((atPos)posΔ2, go1_18, "embedding non-interface type %s", typ)) {
+                if (posΔ2.IsValid() && Ꮡcheck != nil && !Ꮡcheck.verifyVersionf((atPos)(nint)posΔ2, go1_18, "embedding non-interface type %s", typ)) {
                     continue;
                 }
                 terms = new termlist(new ж<term>[]{Ꮡ(new term(false, typ))}.slice());
@@ -449,7 +449,7 @@ internal static ж<_TypeSet> computeUnionTypeSet(ж<Checker> check, map<ж<Union
         allTerms = allTerms.union(terms);
         if (len(allTerms) > maxTermCount) {
             if (check != nil) {
-                check.errorf((atPos)pos, InvalidUnion, "cannot handle more than %d union terms (implementation limitation)", (nint)(maxTermCount));
+                check.errorf((atPos)(nint)pos, InvalidUnion, "cannot handle more than %d union terms (implementation limitation)", (nint)(maxTermCount));
             }
             unionSets[Ꮡutyp] = ᏑinvalidTypeSet;
             return unionSets[Ꮡutyp];
