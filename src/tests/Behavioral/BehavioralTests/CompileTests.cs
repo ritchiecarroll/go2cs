@@ -940,6 +940,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckGenericAtomicPointerField() => CheckTarget("GenericAtomicPointerField");
 
     [TestMethod]
+    public void CheckGenericBodyArrayCopies() => CheckTarget("GenericBodyArrayCopies");
+
+    [TestMethod]
     public void CheckGenericCompositeLiterals() => CheckTarget("GenericCompositeLiterals");
 
     [TestMethod]
