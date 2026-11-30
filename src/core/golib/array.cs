@@ -915,29 +915,35 @@ public readonly struct array<T> : IArray<T>, IList<T>, IReadOnlyList<T>, IEquata
         };
     }
 
-    // Structural equality comparers are called per-ELEMENT by IStructuralEquatable (each side
-    // boxed), so they must be typed to the element — the previous container-typed comparers
-    // (EqualityComparer<T[]>/<object[]>) threw "Type of argument is not compatible with the
-    // generic comparer" on the first equal-length comparison of arrays with distinct backing
-    // stores (e.g. a map<array<nint>, V> key lookup). An element that is itself an array
-    // wrapper recurses through its own Equals(object) via the element comparer, so nested
-    // arrays compare by content Go-style.
+    // Go's == on two arrays of one element type compares the elements with that type's own ==
+    // (ArrayElementEquality): a NaN element is unequal to itself, so an array holding one is unequal
+    // to itself and to its copy, and a map keyed by it never finds the key again. .NET's
+    // IStructuralEquatable, used here before, answered true for one backing array before reading an
+    // element and compared a float element with double.Equals (NaN equal to NaN). An element that
+    // is itself an array compares through its own Equals, so nested arrays follow the same rule.
+    // A comparand of another element type keeps the structural compare (each element as object).
     public bool Equals(IArray? other)
     {
+        if (other is IArray<T> typed)
+            return Equals(typed);
+
         IStructuralEquatable equatable = WindowArray;
         return equatable.Equals(otherWindow(other), EqualityComparer<object>.Default);
     }
 
     public bool Equals(IArray<T>? other)
     {
-        IStructuralEquatable equatable = WindowArray;
-        return equatable.Equals(otherWindow(other), PointerNilIdentity<T>.ElementComparer);
+        return other switch
+        {
+            null => false,
+            array<T> array => Equals(array),
+            _ => ArrayElementEquality<T>.Equal(ToSpan(), other.ToSpan())
+        };
     }
 
     public bool Equals(array<T> other)
     {
-        IStructuralEquatable equatable = WindowArray;
-        return equatable.Equals(other.WindowArray, PointerNilIdentity<T>.ElementComparer);
+        return ArrayElementEquality<T>.Equal(ToSpan(), other.ToSpan());
     }
 
     // The comparand's own elements: Source is the RAW backing, which for an Alias window is wider

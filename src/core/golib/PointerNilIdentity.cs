@@ -56,9 +56,9 @@ internal static class PointerNilIdentity<T>
     internal static bool IsNil(T? value) => value is null || ((INilPointer)value).IsNilPointer;
 
     /// <summary>
-    /// The element comparer for <see cref="array{T}"/>'s structural equality and hash: for a pointer element type,
-    /// one that holds the two nils equal and hashes them alike; otherwise <see cref="EqualityComparer{T}.Default"/>,
-    /// exactly as before.
+    /// The element comparer for <see cref="array{T}"/>'s structural hash: for a pointer element type, one that hashes
+    /// the two nils alike; otherwise <see cref="EqualityComparer{T}.Default"/>. The array's equality is Go's ==,
+    /// <see cref="ArrayElementEquality{T}"/>, which keeps the same nil rule.
     /// </summary>
     internal static readonly IEqualityComparer ElementComparer = IsPointerType ? new NilNormalizingComparer() : EqualityComparer<T>.Default;
 
