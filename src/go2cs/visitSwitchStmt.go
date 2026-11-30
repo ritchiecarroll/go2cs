@@ -613,7 +613,12 @@ func (v *Visitor) visitSwitchStmtCore(switchStmt *ast.SwitchStmt, label string) 
 				// readonly socksReply` const), and a conversion-call label spells its own type.
 				if tagIsNamedWrapper {
 					switch expr.(type) {
-					case *ast.Ident, *ast.SelectorExpr, *ast.CallExpr:
+					case *ast.Ident, *ast.SelectorExpr:
+						// A TYPED constant label renders at the wrapper type already; an UNTYPED string one
+						// (`case strconst.Bridge:` under a defined string tag) renders as an @string static,
+						// and the label's `==` ties (castNamedUntypedStringConst).
+						labelExpr = v.castNamedUntypedStringConst(expr, labelExpr)
+					case *ast.CallExpr:
 					default:
 						if tv, ok := v.info.Types[expr]; ok && tv.Value != nil {
 							// getCSharpTypeName resolves lazily HERE — resolving it at switch entry

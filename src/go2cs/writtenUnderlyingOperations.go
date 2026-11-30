@@ -94,7 +94,19 @@ func writtenRHSIsNamedType(named *types.Named, base *types.Named) bool {
 	// A generic declaration's RHS is written in its own type parameters (`type P[T any] pair[T]`), so it is
 	// read with named's type arguments before the comparison: P[string] was written over pair[string].
 	rhsNamed, isNamed := types.Unalias(instantiatedTypeSpecRHS(named, rhs)).(*types.Named)
-	return isNamed && types.Identical(rhsNamed, base)
+
+	// A base the wrapper flattens to its basic underlying declares no named-base operator.
+	return isNamed && types.Identical(rhsNamed, base) && !flattensToBasicUnderlying(rhsNamed)
+}
+
+// flattensToBasicUnderlying reports whether a defined type written over `base` is emitted as a wrapper of
+// base's BASIC underlying (`/*@string*/`, `/*num:int64*/`) rather than of `base` itself: base is a
+// non-generic named type over a basic type, in this package or another (visitIdent, and visitTypeSpec's
+// foreign-basic arm). Such a wrapper converts only to and from that basic type, never to `base`.
+func flattensToBasicUnderlying(base *types.Named) bool {
+	_, isBasic := base.Underlying().(*types.Basic)
+
+	return isBasic && base.TypeArgs().Len() == 0 && base.TypeParams().Len() == 0
 }
 
 // foreignWrittenBase returns the named type ANOTHER package declares that `named` was written over —
@@ -112,7 +124,7 @@ func foreignWrittenBase(named *types.Named) *types.Named {
 
 	base, isNamed := types.Unalias(rhs).(*types.Named)
 
-	if !isNamed || base.Obj().Pkg() == nil || base.Obj().Pkg() == named.Obj().Pkg() {
+	if !isNamed || base.Obj().Pkg() == nil || base.Obj().Pkg() == named.Obj().Pkg() || flattensToBasicUnderlying(base) {
 		return nil
 	}
 
@@ -143,9 +155,11 @@ func namedNumericConvertsDirectly(named *types.Named) bool {
 		return false
 	}
 
+	// Over a named basic type, same-package or not, the wrapper takes the basic underlying
+	// (flattensToBasicUnderlying), so its `num:` operators exist.
 	base, isNamed := types.Unalias(rhs).(*types.Named)
 
-	return !isNamed || base.Obj().Pkg() == named.Obj().Pkg()
+	return !isNamed || flattensToBasicUnderlying(base) || base.Obj().Pkg() == named.Obj().Pkg()
 }
 
 // writtenTypeSpecRHS answers a defined type's written RHS from this package's declarations, then from
