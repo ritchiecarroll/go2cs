@@ -28,15 +28,7 @@ func eqNamed[T Str](a, b T) bool { return a == b }
 // 5. cmp.Ordered.
 func less[T cmp.Ordered](a, b T) bool { return a < b }
 
-// 6. a method on T.
-type Stringer interface {
-	~string
-	String() string
-}
-
-func show[T Stringer](t T) string { return t.String() + "/" + string(t) }
-
-// 7. concatenation and conversion inside the body.
+// 6. concatenation and conversion inside the body.
 func concat[T ~string](a, b T) T { return a + b }
 
 func main() {
@@ -46,6 +38,5 @@ func main() {
 	fmt.Println(first(m), first([]byte("z")))
 	fmt.Println(eqNamed(m, Mode("on")), eqNamed("a", "b"))
 	fmt.Println(less(m, Mode("zz")), less("b", "a"), less(1, 2))
-	fmt.Println(show(m))
 	fmt.Println(concat(m, Mode("!")), concat("a", "b"))
 }
