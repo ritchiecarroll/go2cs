@@ -1671,6 +1671,12 @@ func (v *Visitor) convBinaryExpr(binaryExpr *ast.BinaryExpr, context PatternMatc
 		}
 	}
 
+	// A comparison of float constants is a Go constant compared exactly; it folds to that bool where the
+	// emitted C# operands would compare differently (`0.1 + 0.2 == 0.3`).
+	if lit := v.foldedFloatConstComparison(binaryExpr); lit != "" {
+		return lit
+	}
+
 	// A literal-only float constant whose step-by-step C# value would differ from Go's single
 	// rounding folds to Go's value (`1 - .999`); one that already agrees keeps its operator form.
 	if lit := v.foldedInexactLiteralFloatConst(binaryExpr); lit != "" {
@@ -2659,6 +2665,14 @@ func (v *Visitor) convBinaryExprCore(binaryExpr *ast.BinaryExpr, context Pattern
 		// signedDivisionOperations.go
 		if binaryExpr.Op == token.QUO || binaryExpr.Op == token.REM {
 			if tv, ok := v.info.Types[binaryExpr]; ok && tv.Value == nil {
+				// A complex128 quotient divides as Go's runtime does, not as System.Numerics.Complex does —
+				// see complexDivision.go
+				if binaryExpr.Op == token.QUO {
+					if quotient, ok := v.complexQuotientExpr(tv.Type, leftOperand, rightOperand); ok {
+						return quotient
+					}
+				}
+
 				if guarded, ok := v.signedDivisionExpr(binaryExpr.Op == token.QUO, tv.Type, binaryExpr.X, binaryExpr.Y, leftOperand, rightOperand); ok {
 					return guarded
 				}

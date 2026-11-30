@@ -451,6 +451,11 @@ func (v *Visitor) lambdaBoxRefAddressForm(unaryExpr *ast.UnaryExpr) (string, boo
 func (v *Visitor) convUnaryExpr(unaryExpr *ast.UnaryExpr, context UnaryExprContext) string {
 	core := v.convUnaryExprCore(unaryExpr, context)
 
+	// `-0.0` is the exact constant 0 in Go; C# would keep the sign (literalFloatConstFold.go)
+	if folded := v.foldedNegatedZeroConst(unaryExpr, core); folded != "" {
+		return folded
+	}
+
 	// A TYPED-integer constant UNARY expression whose operand fold has widened the emitted
 	// arithmetic to `long` carries its own narrowing cast — the exact counterpart of the binary
 	// root's treatment in convBinaryExpr, and the ONLY place the cast can go: go/types types just

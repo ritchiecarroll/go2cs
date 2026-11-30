@@ -1179,6 +1179,13 @@ func (v *Visitor) visitAssignStmt(assignStmt *ast.AssignStmt, format FormattingC
 			signedAssignTarget = form.target
 			signedAssignOmitOperand = form.omitOperand
 			andNotUncheckedClose = form.close
+		} else if assignStmt.Tok == token.QUO_ASSIGN {
+			// A complex128 `x /= b` divides as Go's runtime does (complexDivision.go)
+			if form, ok := v.complexCompoundAssign(assignStmt); ok {
+				operator = form.operator
+				signedAssignTarget = form.target
+				andNotUncheckedClose = form.close
+			}
 		}
 	case token.AND_ASSIGN:
 		operator = " &= "
