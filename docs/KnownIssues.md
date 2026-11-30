@@ -843,6 +843,42 @@ to build with CS1929.
      emission (no adapter for the pair implements buffersWriter; the test package records only testMockTCPConn -> net.Conn),
      not from a run. -->
 
+## A type assertion to an instantiated generic interface can answer false {#a-type-assertion-to-an-instantiated-generic-interface-can-answer-false}
+
+**Symptom.** With `type Source[T any] interface{ Next() T; Name() string }`, the assertion `v.(Source[int])` answers
+`ok == false` for a value whose methods are `Next() int` and `Name() string`, and a type switch passes over its
+`case Source[int]:`. No exception is raised in the comma-ok form, so the program goes on with the wrong answer; the
+one-result form `v.(Source[int])` panics where Go succeeds. It does not matter whether the type declares the methods
+itself or promotes them from embedded fields, or which package declares the type or the interface. An assertion that
+Go answers false still answers false, and an assertion to an interface that is not generic is not affected.
+
+The assertion answers correctly when the same package also converts that type to that same instantiation
+somewhere, for example `var s Source[int] = direct{}`, an argument of type `Source[int]` or a return value of that
+type.
+
+**Cause.** Go decides the assertion by the value's method set. The converted program first looks for an adapter
+that a conversion in the package recorded for the pair, then builds the interface value from a run-time shell that
+go2cs generates for each interface. go2cs generates no run-time shell for a generic interface, so with no recorded
+conversion the assertion reads as a miss.
+
+**Workaround.** Convert the value to the instantiation once, where its type is known, and pass the interface value
+on instead of `any`: `var s Source[int] = direct{}`. That conversion records the pair, and an assertion of the same
+pair then answers as Go's does.
+<!-- 2026-11-30 (P2, COORD ruling 20261130T033033Z item 4: write the entry now, drop it if cure A lands in the train).
+     Root cause posted 20261129T194736Z, read at master f015f9e960 and unchanged at train 21's 4e3850f0b8:
+     - converter: the empty-source assertion path (src/go2cs/convTypeAssertExpr.go) records only when the asserted
+       expression has a concrete type, and every site through `any` has none; the speculative recorder
+       (src/go2cs/samePackageImplements.go) skips every generic interface ("Neither side is GENERIC");
+     - runtime: golib TryTypeAssert falls to the shell tier, and go2cs-gen's TypeGenerator makes a generic interface
+       shell-ineligible, so AdapterBinder finds no [GoInterfaceShell] on Source<nint> and the miss is memoized.
+     Measured on a linux build: Go true for every Source[int] case (direct, promoted through two embeds, never
+     converted, pointer receiver, a type from another package, a generic interface from another package), C# false for
+     each; Source[float64] false on both. The cure is seat claude/p2-generic-iface-assert (behavioral row
+     GenericIfaceAssert). The workaround, measured at 4e3850f0b8 on a linux build: a program with
+     `var s Source[int] = direct{}` in main records GoImplement<direct, Source<nint>>, and then reads true for an
+     assertion of direct through `any` and false for hidden, which no code converts (Go: true, true). The panic of the
+     one-result form is inferred from golib's `_<T>`, which throws on a miss; it was not run. -->
+
 ## Issues in older versions {#issues-in-older-versions}
 
 These issues affect only go2cs and `go.*` releases before 1.26.11.1. Each entry names the release that fixed it.
