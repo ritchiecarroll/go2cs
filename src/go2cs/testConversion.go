@@ -8642,6 +8642,13 @@ type testComparison struct {
 	// leaves those records byte-identical.
 	OracleVetOff []string `json:"oracleVetOff,omitempty"`
 
+	// OracleDirNotWritable is the note -tests prints when go test's directory (the input) is not writable
+	// (oracleDirNotWritableNote): a test that writes to its working directory then fails under go, where the converted
+	// host runs in a writable run root of its own and passes, so the pair can read as a go2cs-only pass. go-sqlite3
+	// v1.14.53 converted from the read-only module cache read TestOpenNoCreate and TestOpenWithVFS that way (COORD's
+	// ruling of 2026-11-30 01:29Z). Absent on every other row, which leaves those records byte-identical.
+	OracleDirNotWritable string `json:"oracleDirNotWritable,omitempty"`
+
 	// Withdrawn is the same honesty for the DOWNWARD disclosure dual (matchTerminalStatuses'
 	// withdrawal rule): the Go-side verdict rows underneath a signature-matched disclosed root,
 	// which the converted host never reached because the disclosed failure precedes its case
@@ -11174,6 +11181,18 @@ func filterMatchedNothing(testFilter, status string, matched bool, goCount, csCo
 // body so the arguments can be asserted directly: what the oracle selects is a property of this
 // list alone, and a defect in it reads downstream as a divergence in the corpus rather than as a
 // mismatch between the two command lines.
+// oracleDirNotWritableNote is the warning, and the comparison record's note, for a go test that runs in a directory
+// it cannot write (OracleDirNotWritable), and "" for one it can. It names the package, never the directory: a record
+// must not carry a machine's path.
+func oracleDirNotWritableNote(dir, packagePath string, writable func(string) bool) string {
+	return ""
+}
+
+// directoryWritable reports whether a file can be created in dir, by creating one and removing it.
+func directoryWritable(dir string) bool {
+	return true
+}
+
 func oracleTestArgs(options Options, packagePath, hostFatalSkip string) []string {
 	args := []string{"test", "-json", "-count=1", "-timeout", options.testTimeout.String()}
 	if options.testFilter != "" {
