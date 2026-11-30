@@ -223,6 +223,37 @@ One setting overrides yours: `StackTraceSupport=false` makes the .NET SDK fold e
      names 616.2 -> 657.3 MB (+7%); same output (the demo, and 17,422 of 17,422 corpus files). Owner ruling 2026-11-15:
      keep the SDK default in the templates and document the opt-out here. -->
 
+<a id="native-aot-debug-symbols"></a>
+
+**A Native AOT publish writes no native debug symbols unless the project asks for them.** With native debug symbols
+on, the Native AOT compiler writes debug information for every method it compiles. The linker then writes a native
+symbol file beside the executable: a `.pdb` on Windows, a `.dbg` on Linux. For a program that references the `go.*`
+packages that file is hundreds of megabytes, and writing it costs compile time and memory. The executable and how it
+runs do not change. So go2cs sets `NativeDebugSymbols=false` for a Native AOT publish (`PublishAot=true`) unless the
+project or the command line set it to `true`. On the Performance suite's PerfString the compiler took 8% less time
+and 17% less memory, and no 616 MB `.pdb` was written. Managed `.pdb` files, a build and `dotnet run` are unaffected.
+
+Turn the symbols back on to debug a crash in the native executable, for example to read its stack in a debugger or
+a crash dump:
+
+| Where | How |
+|:--|:--|
+| The program's project file | `<NativeDebugSymbols>true</NativeDebugSymbols>` in a `<PropertyGroup>` |
+| One publish, on the command line | `dotnet publish -r <rid> -p:PublishAot=true -p:NativeDebugSymbols=true` |
+| Every project under a folder | the same property in a `<PropertyGroup>` of a `Directory.Build.props` there |
+
+On macOS the .NET SDK writes a `.dSYM` folder beside the executable whatever this setting says. Without native debug
+symbols that folder holds far less.
+<!-- 2026-11-29 (i9 seat claude/i9-aot-nopdb-default; owner ruling relayed by COORD 2026-11-29T20:41:28Z): the default
+     is golib's buildTransitive/go.lib.aot.targets, imported by go.lib.targets and by the -recurse output root's
+     Directory.Build.targets, the same two importers as the fold default. It is a target rather than a property
+     because the ILCompiler package's Microsoft.NETCore.Native.targets (10.0.15, line 25) sets NativeDebugSymbols to
+     true whenever DebugType is set, after any earlier property; only a command-line value survives that line, and a
+     project-file false alone is turned back to true. The macOS rule is the same file's LinkNative target: dsymutil
+     runs whenever StripSymbols is true. PerfString's readings: win-x64, ILCompiler 10.0.15, fold off, partial trim,
+     master 4a56f17a3a; ILC 139 -> 128 s, peak memory 8.3 -> 6.9 GB, executable 144.7 MB both
+     (docs/phase4/DATA-aot-lane.md section 3 on claude/i9-aot-lane). -->
+
 
 ## .NET runtime settings
 
