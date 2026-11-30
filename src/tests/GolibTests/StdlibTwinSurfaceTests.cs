@@ -1,6 +1,7 @@
 #nullable enable
 
 using System;
+using System.CodeDom.Compiler;
 using System.ComponentModel;
 using System.Linq;
 using System.Reflection;
@@ -63,14 +64,20 @@ public class StdlibTwinSurfaceTests
     }
 
     [TestMethod]
-    public void NoOtherPublicTwinShipsInSyncOrTime()
+    public void NoOtherHandWrittenTwinShipsInSyncOrTime()
     {
-        // The frozen surface is exactly these members: a new public twin in either package is a surface change that needs
-        // its own ruling, so it reds here first. Wait's twin joined by the owner's .5 ruling of 2026-11-27.
+        // The hand-written frozen surface is exactly these members: a new hand-written public twin in either package is a
+        // surface change that needs its own ruling, so it reds here first. Wait's twin joined by the owner's .5 ruling of
+        // 2026-11-27. Row 17 (2026-11-29) builds the standard library with twins, so go2cs-gen's own twins of sync and time
+        // ship beside these; each carries [GoTwinOf], [GoParkForwarder] or [GeneratedCode], and the binary-compatibility
+        // guard holds them against the last published package. Before row 17 this row was
+        // NoOtherPublicTwinShipsInSyncOrTime.
         string[] twins = [.. new[] { typeof(syncᴛMutex).Assembly, typeof(time_package).Assembly }
             .SelectMany(static assembly => assembly.GetTypes())
             .SelectMany(static type => type.GetMethods(BindingFlags.Public | BindingFlags.Static | BindingFlags.Instance | BindingFlags.DeclaredOnly))
             .Where(static method => method.Name.Contains("ꞏtwin", StringComparison.Ordinal) && method.DeclaringType is { IsVisible: true })
+            .Where(static method => !method.IsDefined(typeof(GoTwinOfAttribute), false) && !method.IsDefined(typeof(GoParkForwarderAttribute), false)
+                && !method.IsDefined(typeof(GeneratedCodeAttribute), false))
             .Select(static method => method.DeclaringType!.Name + "." + method.Name)
             .OrderBy(static name => name, StringComparer.Ordinal)];
 
