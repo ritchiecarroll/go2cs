@@ -230,6 +230,22 @@ fmt.Fprintf(log, "%d gophers\n", 3);    // Go calls the C# Write
 // log.Text.ToString() == "3 gophers\n"
 ```
 
+<!-- attribute-shown: hand-written code keeps it -->
+**Declaring a Go interface in your own C#** (a `[GoType] partial interface`, generic or not) needs the `go.gen`
+package, the go2cs source generator, referenced with `PrivateAssets="all"`, as a `-recurse=nuget` conversion already
+does; `go.lib` does not bring it. Without it, an assertion to your interface fails even when the value has every
+method: the two-result form reads false and the one-result form panics with `interface conversion`. Nothing warns at
+build time. Give it the same version as your other `go.*` packages, for example:
+
+```xml
+<PackageReference Include="go.gen" Version="1.26.11.1" PrivateAssets="all" />
+```
+<!-- 2026-11-30, P2's consumer check (COORD 15:33Z), JIT, against the go.* 1.26.11.2-ci.46397764043 feed: one value
+     with every method and two interfaces the consumer declares (Namer, and generic Source[T]). Without go.gen:
+     Namer ok=False, Source[int] ok=False, and thing.(Namer) panics "interface conversion"; the build exits 0 with no
+     warning. With go.gen (PrivateAssets="all"): all three match Go. The -recurse=nuget emission:
+     src/go2cs/projectFileWriter.go:426 `<PackageReference Include="go.gen" Version="$(GoStdLibVersion)" PrivateAssets="all" />`. -->
+
 ## Numbers
 
 Go's `int` is a native-sized integer, so it is C# `nint`, and C# `int` is Go's `int32`. The rest match by size:
