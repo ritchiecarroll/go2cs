@@ -3019,6 +3019,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckTypeSwitch() => CheckTarget("TypeSwitch");
 
     [TestMethod]
+    public void CheckTypeSwitchArrayLength() => CheckTarget("TypeSwitchArrayLength");
+
+    [TestMethod]
     public void CheckTypeSwitchBindingAddress() => CheckTarget("TypeSwitchBindingAddress");
 
     [TestMethod]
