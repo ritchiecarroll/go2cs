@@ -176,6 +176,21 @@ and more of Go's own test suites match their Go results.
        "In a few statement forms, a variable read beside a call can see its value from before the call", and
        ConversionStrategies-Reference/multi-assignment.md, "A call runs before the plain operands of its statement".
        Design: docs/DESIGN-operand-order.md. -->
+- **[QUEUED claude/c1-oq1-internal-marking (tip in its READY post)]** **C# that names a Go `internal` or vendored
+  package's type gets a warning.** Go lets only code under a package's own root import an `internal` or `vendor`
+  package, and Go changes those packages without notice. A converted one stays public to .NET, so hand-written C#
+  that names one of its types from outside that root now gets warning `GO2CS0022`, which names the package and its
+  root. A value of an internal type that a public function returns is fine, and converted Go code is never
+  checked. Set `GoInternalPackageWarning` to `false` to turn it off
+  ([Consuming converted Go from C#](ConsumingGoFromCSharp.md#good-to-know), [Diagnostic codes](DiagnosticCodes.md)).
+  <!-- 2026-11-30 (P4): COORD inbox/P4 20261130T120148Z (owner on OQ1 in .5: "Yes, if green", COORD to C1
+       20261130T081213Z). C1's SEAT READY COORD 20261130T115725Z, claude/c1-oq1-internal-marking 0f8ab0a531 on
+       4e3850f0b8: [assembly: GoInternalRoot(...)] and a hidden package class in 226 standard-library package_info.cs
+       files, the warning from go2cs-gen (hand-written files of a converted project) and from go.lib's analyzer (a
+       C# project that references converted packages), 0 in go2cs's own builds on three platforms. The text:
+       DiagnosticCodes.md's GO2CS0022 row, ConsumingGoFromCSharp.md "Good to know", PublicSurface.md tier 3. The
+       design: docs/phase4/DESIGN-internal-package-marking.md. Its release-smoke green leg was pending at READY.
+       Drop this bullet and its Upgrading line if the seat misses train 22 (then it moves after .5). -->
 
 - **[LANDED 5cd4536a09]** **A generic under a method-set constraint that is not
   self-referential now converts within its own package.** On every converted platform, a generic function or type
@@ -490,6 +505,17 @@ and more of Go's own test suites match their Go results.
      zeebo/xxh3's arm64 NEON stubs to accumScalar and accumBlockScalar and widens GO2CS2011): its commit message says
      the rows are inert today, because plain xxh3 v1.1.0 stops earlier at its unsafe header views and the fork the
      1.26.11.1 notes describe has no NEON stubs, so no user sees a change yet. -->
+- **[QUEUED claude/i9-xxh3-closeout, claude/i9-asm-forward-ref (tips in their READY posts)]** **Converting a module:
+  github.com/zeebo/xxh3 converts as is.** Plain xxh3 v1.1.0 now converts with `go2cs -recurse`, with no `replace`,
+  and computes the same hashes as Go on windows/amd64, linux/amd64, linux/arm64, and macOS on Intel and Apple
+  silicon. Its `unsafe` views of a string's or a slice's bytes convert, and on arm64 its NEON assembly is forwarded
+  to the package's own Go functions. The `replace` that the 1.26.11.1 notes describe still works and is no longer
+  needed. See [Limitations](Limitations.md#unsafe-header-views).
+  <!-- 2026-11-30 (P4): COORD inbox/P4 20261130T120148Z, and 091501Z (held until the arm64 build was cured). i9's own
+       bullet in master's docs/DRAFT-news-next.md on claude/i9-xxh3-closeout 822e4872b1, taken nearly verbatim; P3
+       CLEAR at COORD 20261130T113835Z (the forward 4af8a7203b and the words). The arm64 half needs
+       claude/i9-asm-forward-ref, so the two land together. Readings: i9's COORD 20261130T105506Z (cgo-e2e on five
+       platforms, on a union not for merge). The fork stays in the repository for .5 for another conversion. -->
 - **[LANDED b72a8a405c, 61b23a9888, 2506d6d48f]** **Faster reslicing, smaller Native AOT builds, faster start-up.**
   Reslicing inlines again: a string-building benchmark that ran about twice as slow on 1.26.11.1 as on 1.26.10.2
   under the JIT and ReadyToRun is back at the 1.26.10.2 speed (measured on win-x64). golib's pointer boxes keep their
@@ -806,6 +832,29 @@ and more of Go's own test suites match their Go results.
          select declares its break label", CS0159 before; behavioral LabeledSelectBreak). The text:
          ConversionStrategies-Reference/labels-and-loop-variables.md, "A labeled `switch`, type switch or `select`
          takes only the break label". -->
+  - **[QUEUED claude/p1-pointer-alias-reads (tip in its READY post)]** A pointer type written through an alias,
+    `type NodePtr = *Node`, converts wherever Go accepts it: as a receiver, a parameter, a local, a field, an element,
+    a map value, a channel element and a type parameter's constraint. A typed nil of the alias stored in an interface
+    is a typed nil, not `nil`, and a function literal in a method declared through the alias reports the name Go
+    gives it, such as `(*Node).Frame.func1`. Before, such code failed to build, and the typed nil and
+    the literal's name were wrong.
+    <!-- 2026-11-30 (P4): COORD inbox/P4 20261130T120148Z. P1's SEAT READY COORD 20261130T105555Z,
+         claude/p1-pointer-alias-reads c81ddfa856 on 4e3850f0b8, NITs folded 33e9d64d99 (P3 CLEAR 110607Z); behavioral
+         PointerAliasForms, red first at 9878382267. The text: ConversionStrategies-Reference/pointers.md, "A pointer
+         type written through an ALIAS is a pointer wherever the converter asks". The design:
+         docs/phase4/DESIGN-alias-receiver-form.md, amendment 3. The standard library spells no pointer through an
+         alias in a default build. -->
+  - **[QUEUED claude/c2-spread-callee-order (tip in its READY post)]** In `pick()(g())` and `mk().add(g())`, where
+    `g` returns several values, the callee or receiver call runs before `g`, as in Go; it ran after. A `go` or
+    `defer` statement of that shape runs it at the statement, as Go does; before, it ran with the
+    deferred call.
+    <!-- 2026-11-30 (P4): COORD inbox/P4 20261130T120148Z. C2's SEAT READY COORD 20261130T111728Z,
+         claude/c2-spread-callee-order 528c9b42f1, and the package-level fold eb55b7131b (115116Z); P3's CHANGES
+         114135Z (a callee on the right of && or || must stay conditional) was open when this was written: read the
+         final READY post before the train and keep this line to what the landed seat does. The text:
+         ConversionStrategies-Reference/multi-assignment.md, "A spread call's callee or receiver runs before the
+         spread"; behavioral SpreadCalleeOrder (14 of 31 lines differed from go at master). No standard-library
+         production site has the shape. -->
 
 **Converting and testing modules.**
 
@@ -1065,6 +1114,13 @@ or written by hand beside, an earlier go.* release.
        covers compiled code. -->
   <!-- 2026-11-30 (P4): train 21, merge fb2526882a (claude/p4-rangefunc-direct 7906bd9696); the suppression file is
        on master at 4e3850f0b8. -->
+- **[QUEUED claude/c1-oq1-internal-marking (tip in its READY post)]** C# that names a type from a Go internal or
+  vendored package from outside that package's Go root now gets warning `GO2CS0022`. A project that sets
+  `TreatWarningsAsErrors`, or lists `GO2CS0022` in `WarningsAsErrors`, sees an error after upgrading from 1.26.11.1.
+  Stop naming the type, set `GoInternalPackageWarning` to `false`, or add `GO2CS0022` to `NoWarn`. Converted Go code
+  is never checked.
+  <!-- 2026-11-30 (P4): C1's upgrade line (COORD 20261130T115725Z), with the version COORD gave (120148Z: the released
+       version is 1.26.11.1, where C1 wrote 1.26.11.4). -->
 <!-- 2026-11-26 (P4, owner steer via COORD 11:36Z: "any upgrade notes or warnings can go in their own section towards
      the bottom. Less critical for breaking changes from prior releases since use is still expected to be very low").
      Moved from the top of the entry and shortened to one line each. The D line points at the D bullet under What
