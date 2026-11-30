@@ -907,7 +907,7 @@ func TestSqlite3ReadingOnTheSideBuild(t *testing.T) {
 // daemon/graphdriver/btrfs and quota, are headers-only cgo over the kernel's UAPI headers and libc. This row is
 // their smallest shape: the same headers, the _IOW/_IOR/QCMD macro constants, the kernel struct sizes, one static
 // preamble helper over snprintf and libc's opendir/dirfd/closedir, converted, built, run and compared with go.
-const dockerHeadersProgram = "package main\n\n/*\n#include <stdlib.h>\n#include <stdio.h>\n#include <dirent.h>\n#include <linux/version.h>\n#include <linux/btrfs.h>\n#include <linux/btrfs_tree.h>\n#include <linux/fs.h>\n#include <linux/quota.h>\n#include <linux/dqblk_xfs.h>\n\nstatic void set_name(struct btrfs_ioctl_vol_args_v2* a, const char* v) { snprintf(a->name, BTRFS_SUBVOL_NAME_MAX, \"%s\", v); }\nstatic const char* get_name(struct btrfs_ioctl_vol_args_v2* a) { return a->name; }\n*/\nimport \"C\"\n\nimport (\n\t\"fmt\"\n\t\"unsafe\"\n)\n\nfunc main() {\n\tfmt.Println(\"ioc\", uint64(C.BTRFS_IOC_SUBVOL_CREATE), uint64(C.BTRFS_IOC_SNAP_DESTROY), uint64(C.BTRFS_IOC_SNAP_CREATE_V2), uint64(C.BTRFS_IOC_TREE_SEARCH), uint64(C.BTRFS_IOC_QGROUP_LIMIT))\n\tfmt.Println(\"fsx\", uint64(C.FS_IOC_FSGETXATTR), uint64(C.FS_IOC_FSSETXATTR), uint64(C.FS_XFLAG_PROJINHERIT))\n\tfmt.Println(\"q\", int64(C.Q_XGETQSTAT), int64(C.FS_DQUOT_VERSION), int64(C.FS_DQ_BHARD), int64(C.FS_QUOTA_PDQ_ACCT))\n\tfmt.Println(\"obj\", uint64(C.BTRFS_FIRST_FREE_OBJECTID), uint64(C.BTRFS_QUOTA_TREE_OBJECTID), int64(C.BTRFS_QGROUP_STATUS_KEY))\n\tfmt.Println(\"size\", C.sizeof_struct_btrfs_ioctl_vol_args, C.sizeof_struct_btrfs_ioctl_vol_args_v2, C.sizeof_struct_btrfs_ioctl_search_args, C.sizeof_struct_fsxattr, C.sizeof_fs_disk_quota_t)\n\tvar a C.struct_btrfs_ioctl_vol_args_v2\n\ta.flags = 4\n\tn := C.CString(\"snap-1\")\n\tdefer C.free(unsafe.Pointer(n))\n\tC.set_name(&a, n)\n\tfmt.Println(\"name\", C.GoString(C.get_name(&a)), a.flags, unsafe.Offsetof(a.flags))\n\tvar fsx C.struct_fsxattr\n\tfsx.fsx_projid = 7\n\tfmt.Println(\"fsx\", fsx.fsx_projid, unsafe.Sizeof(fsx))\n\td := C.CString(\".\")\n\tdefer C.free(unsafe.Pointer(d))\n\tdir := C.opendir(d)\n\tfmt.Println(\"dir\", dir != nil, C.dirfd(dir) >= 0)\n\tC.closedir(dir)\n}\n"
+const dockerHeadersProgram = "package main\n\n/*\n#include <stdlib.h>\n#include <stdio.h>\n#include <dirent.h>\n#include <linux/version.h>\n#include <linux/btrfs.h>\n#include <linux/btrfs_tree.h>\n#include <linux/fs.h>\n#include <linux/quota.h>\n#include <linux/dqblk_xfs.h>\n\nstatic void set_name(struct btrfs_ioctl_vol_args_v2* a, const char* v) { snprintf(a->name, BTRFS_SUBVOL_NAME_MAX, \"%s\", v); }\n#include <string.h>\nstatic char* dup_name(struct btrfs_ioctl_vol_args_v2* a) { return strdup(a->name); }\n*/\nimport \"C\"\n\nimport (\n\t\"fmt\"\n\t\"unsafe\"\n)\n\nfunc main() {\n\tfmt.Println(\"ioc\", uint64(C.BTRFS_IOC_SUBVOL_CREATE), uint64(C.BTRFS_IOC_SNAP_DESTROY), uint64(C.BTRFS_IOC_SNAP_CREATE_V2), uint64(C.BTRFS_IOC_TREE_SEARCH), uint64(C.BTRFS_IOC_QGROUP_LIMIT))\n\tfmt.Println(\"fsx\", uint64(C.FS_IOC_FSGETXATTR), uint64(C.FS_IOC_FSSETXATTR), uint64(C.FS_XFLAG_PROJINHERIT))\n\tfmt.Println(\"q\", int64(C.Q_XGETQSTAT), int64(C.FS_DQUOT_VERSION), int64(C.FS_DQ_BHARD), int64(C.FS_QUOTA_PDQ_ACCT))\n\tfmt.Println(\"obj\", uint64(C.BTRFS_FIRST_FREE_OBJECTID), uint64(C.BTRFS_QUOTA_TREE_OBJECTID), int64(C.BTRFS_QGROUP_STATUS_KEY))\n\tfmt.Println(\"size\", C.sizeof_struct_btrfs_ioctl_vol_args, C.sizeof_struct_btrfs_ioctl_vol_args_v2, C.sizeof_struct_btrfs_ioctl_search_args, C.sizeof_struct_fsxattr, C.sizeof_fs_disk_quota_t)\n\tvar a C.struct_btrfs_ioctl_vol_args_v2\n\ta.flags = 4\n\tn := C.CString(\"snap-1\")\n\tdefer C.free(unsafe.Pointer(n))\n\tC.set_name(&a, n)\n\tdup := C.dup_name(&a)\n\tfmt.Println(\"name\", C.GoString(dup), a.flags, unsafe.Offsetof(a.flags))\n\tC.free(unsafe.Pointer(dup))\n\tvar fsx C.struct_fsxattr\n\tfsx.fsx_projid = 7\n\tfmt.Println(\"fsx\", fsx.fsx_projid, unsafe.Sizeof(fsx))\n\td := C.CString(\".\")\n\tdefer C.free(unsafe.Pointer(d))\n\tdir := C.opendir(d)\n\tfmt.Println(\"dir\", dir != nil, C.dirfd(dir) >= 0)\n\tC.closedir(dir)\n}\n"
 
 func TestDockerReadingHeadersOnlyCgo(t *testing.T) {
 	if runtime.GOOS != "linux" {
@@ -935,7 +935,38 @@ func TestDockerReadingQuotaAndBtrfs(t *testing.T) {
 
 	env := append(os.Environ(), "GOWORK=off", "GOFLAGS=", "GOTOOLCHAIN=local", "CGO_ENABLED=1")
 	dir := t.TempDir()
-	writeCgoFixture(t, dir, "go.mod", "module dkcgo\n\ngo 1.26\n\nrequire github.com/docker/docker v28.5.2+incompatible\n")
+	// docker v28 publishes no go.mod (it is +incompatible), so go mod tidy alone takes each dependency's latest
+	// release, and docker's daemon code does not build against several of them (moby/go-archive's latest has no
+	// archive.Uncompressed). Its own vendor.mod states the versions it builds with: both require blocks are copied in.
+	download := exec.Command("go", "mod", "download", "-json", "github.com/docker/docker@v28.5.2+incompatible")
+	download.Dir = t.TempDir()
+	download.Env = env
+	downloaded, err := download.Output()
+
+	if err != nil {
+		t.Fatalf("go mod download of docker: %v\n%s", err, downloaded)
+	}
+
+	var docker struct{ Dir string }
+
+	if err := json.Unmarshal(downloaded, &docker); err != nil || docker.Dir == "" {
+		t.Fatalf("go mod download answered no directory: %v\n%s", err, downloaded)
+	}
+
+	vendorMod, err := os.ReadFile(filepath.Join(docker.Dir, "vendor.mod"))
+
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	requires := string(vendorMod)
+	requires = requires[strings.Index(requires, "require ("):]
+
+	if exclude := strings.Index(requires, "exclude ("); exclude >= 0 {
+		requires = requires[:exclude]
+	}
+
+	writeCgoFixture(t, dir, "go.mod", "module dkcgo\n\ngo 1.26\n\nrequire github.com/docker/docker v28.5.2+incompatible\n\n"+requires)
 	writeCgoFixture(t, dir, "main.go", "package main\n\nimport (\n\t\"fmt\"\n\t\"os\"\n\n\t\"github.com/docker/docker/daemon/graphdriver/btrfs\"\n\t\"github.com/docker/docker/quota\"\n\t\"github.com/moby/sys/user\"\n)\n\nfunc main() {\n\tdir, err := os.MkdirTemp(\"\", \"dkcgo\")\n\tif err != nil {\n\t\tfmt.Println(\"tempdir:\", err)\n\t\treturn\n\t}\n\tdefer os.RemoveAll(dir)\n\t_, err = quota.NewControl(dir)\n\tfmt.Println(\"quota:\", err)\n\t_, err = btrfs.Init(dir, nil, user.IdentityMapping{})\n\tfmt.Println(\"btrfs:\", err)\n}\n")
 
 	tidy := exec.Command("go", "mod", "tidy")
@@ -999,7 +1030,7 @@ func TestDockerReadingQuotaAndBtrfs(t *testing.T) {
 
 	for i, e := range errors {
 		if i < 60 {
-			t.Logf("READING docker cgo build error: %s", e[strings.Index(e, "dkcgo")+0:])
+			t.Logf("READING docker cgo build error: %s", e)
 		}
 	}
 
