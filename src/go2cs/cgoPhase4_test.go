@@ -1287,3 +1287,160 @@ func TestZstdReading(t *testing.T) {
 		}
 	}
 }
+
+// PROBE (never lands; COORD 20261130T153420Z): one INDICATIVE throughput reading of DataDog/zstd's bulk API,
+// go beside the converted program on linux, not for publication, plus whether huf_decompress_amd64.S reached
+// the side library (its fast decode loops are HIDDEN symbols, so `nm` on the library reads them). The program
+// prints a checksum line to stdout, which must be equal between the two, and its timings to stderr.
+const zstdThroughputProgram = `package main
+
+import (
+	"bytes"
+	"crypto/sha256"
+	"fmt"
+	"os"
+	"time"
+
+	"github.com/DataDog/zstd"
+)
+
+func main() {
+	const size = 32 << 20
+	data := make([]byte, size)
+	x := uint64(0x9E3779B97F4A7C15)
+	for i := range data {
+		x ^= x << 13
+		x ^= x >> 7
+		x ^= x << 17
+		// Compressible: a small alphabet with runs.
+		data[i] = byte('a' + (x>>59)%8)
+		if x%5 == 0 && i > 0 {
+			data[i] = data[i-1]
+		}
+	}
+
+	best := func(label string, n int, f func()) time.Duration {
+		var min time.Duration
+		for r := 0; r < n; r++ {
+			start := time.Now()
+			f()
+			if d := time.Since(start); r == 0 || d < min {
+				min = d
+			}
+		}
+		fmt.Fprintf(os.Stderr, "%s %.1f MB/s (best of %d, %v)\n", label, float64(size)/min.Seconds()/1e6, n, min)
+		return min
+	}
+
+	var compressed, decompressed []byte
+	var err error
+	best("compress-level3", 5, func() { compressed, err = zstd.CompressLevel(nil, data, 3) })
+	if err != nil {
+		fmt.Println("compress:", err)
+		os.Exit(1)
+	}
+	best("decompress", 5, func() { decompressed, err = zstd.Decompress(nil, compressed) })
+	if err != nil || !bytes.Equal(data, decompressed) {
+		fmt.Println("decompress:", err)
+		os.Exit(1)
+	}
+	fmt.Printf("in %d out %d sha256 %x\n", size, len(compressed), sha256.Sum256(compressed))
+}
+`
+
+func TestZstdThroughputReading(t *testing.T) {
+	requireHostCC(t)
+
+	treeSrc, err := filepath.Abs("..")
+
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	env := append(os.Environ(), "GOWORK=off", "GOFLAGS=", "GOTOOLCHAIN=local", "CGO_ENABLED=1")
+	dir := t.TempDir()
+	writeCgoFixture(t, dir, "go.mod", "module dkzstd\n\ngo 1.26\n\nrequire github.com/DataDog/zstd v1.5.7\n")
+	writeCgoFixture(t, dir, "main.go", zstdThroughputProgram)
+
+	tidy := exec.Command("go", "mod", "tidy")
+	tidy.Dir = dir
+	tidy.Env = env
+
+	if out, err := tidy.CombinedOutput(); err != nil {
+		t.Fatalf("go mod tidy: %v\n%s", err, out)
+	}
+
+	build := exec.Command("go", "build", "-o", filepath.Join(dir, "native"), ".")
+	build.Dir = dir
+	build.Env = env
+
+	if out, err := build.CombinedOutput(); err != nil {
+		t.Fatalf("go build: %v\n%s", err, out)
+	}
+
+	var nativeOut, nativeErr strings.Builder
+	native := exec.Command(filepath.Join(dir, "native"))
+	native.Stdout, native.Stderr = &nativeOut, &nativeErr
+	nativeRunErr := native.Run()
+	t.Logf("READING %s zstd throughput, go: exit %v\nstdout: %sstderr:\n%s", runtime.GOARCH, nativeRunErr, nativeOut.String(), nativeErr.String())
+
+	output := t.TempDir()
+	convert := exec.Command(driverBinary(t), "-recurse", "-cgo", "-go2cspath", treeSrc, dir, output)
+	convert.Env = append(env, cgoBuildEnv+"=1")
+	combined, convertErr := convert.CombinedOutput()
+	t.Logf("READING zstd throughput conversion: exit %v; output ends:\n%s", convertErr, lastLines(string(combined), 10))
+
+	if convertErr != nil {
+		return
+	}
+
+	// The side library and its assembly: the fast decode loops are hidden, so a plain nm lists them as local.
+	_ = filepath.WalkDir(output, func(path string, entry fs.DirEntry, err error) error {
+		if err != nil || entry.IsDir() || !strings.HasSuffix(path, ".so") {
+			return nil
+		}
+
+		symbols, nmErr := exec.Command("nm", path).CombinedOutput()
+		count := 0
+
+		for _, line := range strings.Split(string(symbols), "\n") {
+			if strings.Contains(line, "_fast_asm_loop") {
+				count++
+				t.Logf("READING zstd side library symbol: %s", strings.TrimSpace(line))
+			}
+		}
+
+		t.Logf("READING zstd side library %s: nm %v, %d asm_loop symbol(s)", filepath.Base(path), nmErr, count)
+
+		return nil
+	})
+
+	projects, _ := filepath.Glob(filepath.Join(output, "src", "dkzstd", "*.csproj"))
+
+	if len(projects) != 1 {
+		t.Logf("READING zstd throughput: %d app projects", len(projects))
+		return
+	}
+
+	framework := regexp.MustCompile(`<TargetFramework Condition="[^"]*">([^<]+)</TargetFramework>`).FindStringSubmatch(renderCsprojTemplate("Exe", "", ""))
+	dotnet := requireDotnetSdk(t, framework[1])
+	buildArgs := append(cgoBuildArgs(t, projects[0], runtime.GOOS, ""), "-c", "Release")
+	dotnetBuild := exec.Command(dotnet, buildArgs...)
+	dotnetBuild.Env = cgoBuildEnvironment()
+	built, buildErr := dotnetBuild.CombinedOutput()
+	t.Logf("READING zstd throughput build (Release): %v, %d distinct error(s)", buildErr, len(cgoCompilerErrors(string(built))))
+
+	if buildErr != nil {
+		t.Logf("READING zstd throughput build output ends:\n%s", lastLines(string(built), 20))
+		return
+	}
+
+	assembly := cgoBuiltAssembly(t, filepath.Dir(projects[0]), projects[0])
+	var convertedOut, convertedErr strings.Builder
+	converted := exec.Command(dotnet, assembly)
+	converted.Env = cgoBuildEnvironment()
+	converted.Stdout, converted.Stderr = &convertedOut, &convertedErr
+	convertedRunErr := converted.Run()
+	t.Logf("READING %s zstd throughput, go2cs (%s): exit %v\nstdout: %sstderr:\n%s", runtime.GOARCH, filepath.Base(assembly), convertedRunErr, convertedOut.String(), convertedErr.String())
+	t.Logf("READING zstd throughput stdout equal: %v", convertedOut.String() == nativeOut.String())
+}
