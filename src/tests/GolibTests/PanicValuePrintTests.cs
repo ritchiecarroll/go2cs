@@ -101,7 +101,7 @@ public class PanicValuePrintTests
     {
         string text = PanicException.PanicText(value);
         StringAssert.StartsWith(text, $"({type}) 0x", name + ": " + text);
-        StringAssert.Matches(text.Substring(type.Length + 4), new System.Text.RegularExpressions.Regex("^[0-9a-f]+$"), name + ": " + text);
+        StringAssert.Matches(text.Substring(type.Length + 5), new System.Text.RegularExpressions.Regex("^[0-9a-f]+$"), name + ": " + text);
     }
 
     [TestMethod]

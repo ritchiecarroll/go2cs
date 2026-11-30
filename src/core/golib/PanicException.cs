@@ -12,7 +12,8 @@
 //
 // PROVENANCE, part by part:
 // - PanicText: INSPIRED BY src/runtime/panic.go, Go 1.26.11, func preprintpanics. An error panic value prints its
-//   Error(), a Stringer its String().
+//   Error(), a Stringer its String(). Its last arm, INSPIRED BY src/runtime/error.go, func printpanicval's default
+//   case: any other value prints as `(type) address`.
 // - the exception type, throw-site capture and the rest: original go2cs code.
 
 using System;
@@ -147,6 +148,18 @@ public class PanicException(object? state, Exception? innerException = null) :
             // printcomplex writes its own parentheses.
             if (BasicText(underlying) is { } value)
                 return underlying is System.Numerics.Complex or complex64 ? type + value : $"{type}({value})";
+        }
+
+        // printpanicval's default arm (runtime/error.go): any other Go value prints as its dynamic type and its address,
+        // `(main.pt) 0xc000012345`. Go's address is not this process's, so the value's identity hash stands in: the text
+        // keeps Go's shape and its type, and no program could compare Go's address anyway. A value that is not a Go kind
+        // (a .NET object handed to panic from hand-written code) keeps its own text.
+        if (GoReflect.KindOf(state.GetType()) is GoReflect.Struct or GoReflect.Pointer or GoReflect.Slice or GoReflect.Map or
+            GoReflect.Array or GoReflect.Chan or GoReflect.Func or GoReflect.UnsafePointer && state is not Exception)
+        {
+            object root = GoEqualityComparer.RootOf(state) ?? state;
+            string type = GoReflect.GoTypeName(root.GetType(), root is IArray ? GoReflect.ArrayDimsOfValue(root) : null);
+            return $"({type}) 0x{System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(root):x}";
         }
 
         return state.ToString() ?? "nil";
