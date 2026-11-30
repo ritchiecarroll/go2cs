@@ -857,6 +857,18 @@ and more of Go's own test suites match their Go results.
          ConversionStrategies-Reference/multi-assignment.md, "A spread call's callee or receiver runs before the
          spread"; behavioral SpreadCalleeOrder (14 of 31 lines differed from go at master). No standard-library
          production site has the shape. -->
+  - **[QUEUED claude/h-named-foreign-basic (tip in its READY post)]** A type defined over another package's named
+    string, number or bool type, such as `type dur time.Duration`, is string- or number-like as in Go: `string(x)`,
+    `len(x)`, `int64(x)`, arithmetic and conversions to and from the base build, and `fmt` prints its value. Before,
+    those forms failed to build, and `fmt` printed the value as a struct (`{sha256:abc}` where Go prints
+    `sha256:abc`).
+    <!-- 2026-11-30 (P4): COORD inbox/P4 20261130T143043Z. H's SEAT READY COORD 20261130T142901Z (wall 3, silent),
+         claude/h-named-foreign-basic 0dcdc02b9a on 4e3850f0b8: behavioral NamedForeignBasicBase, red first at
+         bb755605c1 (CS0030, CS0315, CS0019, and fmt's struct form); the regen moves flag.durationValue, go/types'
+         atPos and, on Windows, internal/syscall/windows/registry.Key, none of them nameable from a consumer, with
+         flag 24, go/types 597 and registry 6 still validating. The text: ConversionStrategies-Reference, "A type
+         written over another package's named basic type wraps the basic underlying". A generic or composite base
+         keeps the old form (that entry's Limits). -->
 
 **Converting and testing modules.**
 
