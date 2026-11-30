@@ -158,6 +158,72 @@ internal static @string num<T>(T v)
     return "other";
 }
 
+partial interface Str2<ΔT> /*operators = Sum, Comparable, Ordered*/ {
+    //  Type constraints: Str
+    // Derived operators: +, ==, !=, <, <=, >, >=
+}
+
+partial interface StrCmp<ΔT> /*operators = Sum, Comparable, Ordered*/ {
+    //  Type constraints: ~string
+    // Derived operators: +, ==, !=, <, <=, >, >=
+}
+
+internal static bool viaNamed<T>(T t)
+    where T : /* Str2 */ IAdditionOperators<T, T, T>, IEqualityOperators<T, T, bool>, IComparisonOperators<T, T, bool>, new()
+{ return AreEqual(t, "on"); }
+
+internal static bool withCmp<T>(T t)
+    where T : /* StrCmp */ IAdditionOperators<T, T, T>, IEqualityOperators<T, T, bool>, IComparisonOperators<T, T, bool>, new()
+{ return !AreEqual(t, "on"); }
+
+internal static @string @class<T>(T t)
+    where T : /* ~string */ IByteSeq<T, byte>, IAdditionOperators<T, T, T>, IEqualityOperators<T, T, bool>, IComparisonOperators<T, T, bool>, new()
+{
+    switch (ᐧ) {
+    case {} when t is builtin.StringToType<T>("a"): {
+        return "a";
+    }
+    case {} when t is > builtin.StringToType<T>("m"): {
+        return "late";
+    }}
+
+    return "early";
+}
+
+internal static @string nclass<T>(T v)
+    where T : /* ~int | ~float64 */ IAdditionOperators<T, T, T>, ISubtractionOperators<T, T, T>, IMultiplyOperators<T, T, T>, IDivisionOperators<T, T, T>, IIncrementOperators<T>, IDecrementOperators<T>, IUnaryNegationOperators<T, T>, IEqualityOperators<T, T, bool>, IComparisonOperators<T, T, bool>, new()
+{
+    switch (ᐧ) {
+    case {} when v is builtin.ConvertToType<T>(5): {
+        return "five";
+    }
+    case {} when v is > builtin.ConvertToType<T>(6): {
+        return "big";
+    }}
+
+    return "small";
+}
+
+internal static nint outBytes<T>(T t)
+    where T : /* ~string */ IByteSeq<T, byte>, IAdditionOperators<T, T, T>, IEqualityOperators<T, T, bool>, IComparisonOperators<T, T, bool>, new()
+{ return len(slice<byte>(t)); }
+
+internal static nint outRunes<T>(T t)
+    where T : /* ~string */ IByteSeq<T, byte>, IAdditionOperators<T, T, T>, IEqualityOperators<T, T, bool>, IComparisonOperators<T, T, bool>, new()
+{ return len(slice<rune>(t)); }
+
+internal static @string outMode<T>(T t)
+    where T : /* ~string */ IByteSeq<T, byte>, IAdditionOperators<T, T, T>, IEqualityOperators<T, T, bool>, IComparisonOperators<T, T, bool>, new()
+{ return ((Mode)t).String(); }
+
+internal static (nint, byte) outCopy<T>(T t)
+    where T : /* ~string */ IByteSeq<T, byte>, IAdditionOperators<T, T, T>, IEqualityOperators<T, T, bool>, IComparisonOperators<T, T, bool>, new()
+{
+    var b = new slice<byte>(3);
+    nint n = copy(b, t);
+    return (n, b[0]);
+}
+
 internal static @string show<T>(T t, Func<T, @string> str)
     where T : /* ~string */ IByteSeq<T, byte>, IAdditionOperators<T, T, T>, IEqualityOperators<T, T, bool>, IComparisonOperators<T, T, bool>, new()
 { return str(t) + "/"u8 + t.ToGoString(); }
@@ -198,6 +264,14 @@ internal static void main() {
     fmt.Println(eqConst(tc), length(tc), toStr(tc));
     fmt.Println(show<Mode>(m, ((Func<Mode, @string>)(main_package.String))));
     fmt.Println(word(m), word((Mode)(@string)offˢ), word((@string)"x"), num<nint>(5), num(7.0D), num<nint>(2));
+    fmt.Println(viaNamed(m), viaNamed((@string)"on"), viaNamed((Mode)(@string)"x"), withCmp(m), withCmp((@string)"x"));
+    fmt.Println(@class((Mode)(@string)"a"), @class((@string)"z"), @class(m), nclass<nint>(5), nclass(7.5D), nclass<nint>(1));
+    fmt.Println(outBytes((Mode)(@string)hLloˢ), outRunes((Mode)(@string)hLloˢ), outBytes((@string)"ab"), outRunes((@string)"日本"));
+    fmt.Println(outMode(m), outMode((@string)"x"));
+    var (ᴛ13, ᴛ14) = outCopy((Mode)(@string)helloˢ);
+    fmt.Println(ᴛ13, ᴛ14);
+    var (ᴛ15, ᴛ16) = outCopy((@string)"z");
+    fmt.Println(ᴛ15, ᴛ16);
 }
 
 } // end main_package

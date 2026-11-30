@@ -119,6 +119,52 @@ func num[T ~int | ~float64](v T) string {
 	return "other"
 }
 
+// 18. a string set reached through a second named interface, and beside comparable.
+type Str2 interface{ Str }
+
+type StrCmp interface {
+	~string
+	comparable
+}
+
+func viaNamed[T Str2](t T) bool { return t == "on" }
+
+func withCmp[T StrCmp](t T) bool { return t != "on" }
+
+// 19. a tagless switch comparing T with constants, for a string set and for a numeric one.
+func class[T ~string](t T) string {
+	switch {
+	case t == "a":
+		return "a"
+	case t > "m":
+		return "late"
+	}
+	return "early"
+}
+
+func nclass[T ~int | ~float64](v T) string {
+	switch {
+	case v == 5:
+		return "five"
+	case v > 6:
+		return "big"
+	}
+	return "small"
+}
+
+// 20. conversions out of T: to []byte, to []rune, to a defined string type, and copy from T.
+func outBytes[T ~string](t T) int { return len([]byte(t)) }
+
+func outRunes[T ~string](t T) int { return len([]rune(t)) }
+
+func outMode[T ~string](t T) string { return Mode(t).String() }
+
+func outCopy[T ~string](t T) (int, byte) {
+	b := make([]byte, 3)
+	n := copy(b, t)
+	return n, b[0]
+}
+
 // 16. the Known issues workaround for a constraint with a method beside ~string: pass the method as a value.
 func show[T ~string](t T, str func(T) string) string { return str(t) + "/" + string(t) }
 
@@ -146,4 +192,10 @@ func main() {
 	fmt.Println(eqConst(tc), length(tc), toStr(tc))
 	fmt.Println(show(m, Mode.String))
 	fmt.Println(word(m), word(Mode("off")), word("x"), num(5), num(7.0), num(2))
+	fmt.Println(viaNamed(m), viaNamed("on"), viaNamed(Mode("x")), withCmp(m), withCmp("x"))
+	fmt.Println(class(Mode("a")), class("z"), class(m), nclass(5), nclass(7.5), nclass(1))
+	fmt.Println(outBytes(Mode("héllo")), outRunes(Mode("héllo")), outBytes("ab"), outRunes("日本"))
+	fmt.Println(outMode(m), outMode("x"))
+	fmt.Println(outCopy(Mode("hello")))
+	fmt.Println(outCopy("z"))
 }
