@@ -291,7 +291,7 @@ The right operand of `&&` or `||` runs only when the left one lets it, and a `ca
 <!-- source: src/tests/Behavioral/SpreadCalleeOrder/shortcircuit.go:79-81 -->
 ```go
 if ok && spick()(sg()) {
-    snote("then")
+	snote("then")
 }
 ```
 <!-- source: src/tests/Behavioral/SpreadCalleeOrder/shortcircuit.cs.target:78-80 -->
