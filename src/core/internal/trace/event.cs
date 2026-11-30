@@ -303,10 +303,15 @@ internal static @string String⁔(/*this*/ Stack s) {
 }
 
 internal static void printStack(io.Writer w, @string prefix, iter.Seq<StackFrame> frames) {
-    foreach (var f in range<StackFrame>(frames.Invoke)) {
+    // for f := range frames
+    var rangeᴛ1 = new golib.RangeFuncState();
+    frames([GoFunc("printStack-range1")] (StackFrame f) => {
+        rangeᴛ1.Enter();
         fmt.Fprintf(w, "%s%s @ 0x%x\n"u8, prefix, f.Func, f.PC);
         fmt.Fprintf(w, "%s\t%s:%d\n"u8, prefix, f.File, f.Line);
-    }
+        return rangeᴛ1.Continue();
+    });
+    rangeᴛ1.Exit();
 }
 
 // NoStack is a sentinel value that can be compared against any Stack value, indicating

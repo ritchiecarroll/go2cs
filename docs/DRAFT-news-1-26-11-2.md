@@ -87,6 +87,22 @@
      Still PENDING: the M:N headline (G's rows), the twin size disclosure, and the range-over-func bullet with its
      Upgrading line (claude/p4-rangefunc-direct, target train 21). -->
 
+<!-- 2026-11-30 (P4): merged master 4e3850f0b8 (train 21) and re-derived from
+     `git log --first-parent f015f9e960..4e3850f0b8`.
+     Flipped to LANDED: the range-over-func bullet and its Upgrading line (fb2526882a, stages 1 and 2; 356c633636,
+     stage 3), with one sentence added for stage 3's jumps out of the body.
+     Carried from master's docs/DRAFT-news-next.md, which P2 gave two QUEUED bullets in train 21: both are Fixes lines
+     here, LANDED (71d314e93c, f74324baa4). Git reads master's file as a rename of this one, so the merge reported
+     a modify/delete conflict on it; master's file is removed here as before and its two bullets carried by hand.
+     New bullets, all Fixes: a generic struct embedding an interface (F4), a generic pointer adapter at several type
+     arguments, an untyped constant into a named float (F5), `f(nil...)`, a labeled select's break, and a terminating
+     nested select. Sentences added to bullets already here: cgo's undefined-name refusal at the side link, an export
+     taking a pointer to a pointer to a C struct, door B's reads through an element pointer, and the keyed
+     deferred-registration run under the start-up sentence.
+     Not here, as internal: G's M:N row 16 record (docs only), the C numeric to another package's numeric record
+     (the emitted cast is unchanged), and the two union fixes. Still PENDING: the M:N headline (G's rows), the twin
+     size disclosure (with row 17, train 22) and the Native AOT debug-symbols default (claude/i9-aot-nopdb-default). -->
+
 ---
 
 ## November XX, 2026 — TITLE PICKED AT RELEASE
@@ -280,30 +296,46 @@ and more of Go's own test suites match their Go results.
   that names `#cgo pkg-config` does not take this route yet. A name that a C++, Objective-C, Fortran or `.syso` file
   of the package could define is refused by name. A file of the package's own that nothing in its Go needs is left
   out and named by warning `GO2CS2017`: a constructor in it runs under Go and not in the converted program
-  ([Limitations](Limitations.md#cgo), [Diagnostic codes](DiagnosticCodes.md)).
+  ([Limitations](Limitations.md#cgo), [Diagnostic codes](DiagnosticCodes.md)). **[LANDED 92d334becb]** A name the
+  package's C calls that nothing in the package defines and no library it links exports is refused by name when the
+  side library is linked, on every target, and so is a name from a library the package does not name in
+  `#cgo LDFLAGS`, which Go's link refuses too.
   <!-- 2026-11-28 (P4): train 19, merges 299d32d798 (claude/h-cgo-p4-sidebuild a479d9b97c, cgo Phase 4: the preamble's
        definitions, the side build, and the #cgo flag checks of cmd/go's security.go) and ca3af91e62
        (claude/h-cgo-p4b-own-sources 4e0e2912c5, Phase 4b: the package's own C and assembly files). The text:
        Limitations.md, cgo, "What is refused, by name", the `#define` item, and DiagnosticCodes.md's GO2CS2017 row.
        Designs: docs/phase4/DESIGN-cgo-phase4-sidebuild.md and DESIGN-cgo-phase4b-own-sources.md. -->
+  <!-- 2026-11-30 (P4): train 21, merge 92d334becb (claude/h-cgo-zdefs 29479decd6: ea4b1c2433 "the side link refuses
+       an undefined name on every target, naming it (-Wl,-z,defs on linux)"). The text: Limitations.md, cgo, the
+       sentence "A name the package's own C calls that nothing in the package defines …" at master 4e3850f0b8, which
+       also names the two cases it covers (another package's C, a Go `//export` called by its C name). -->
 - **[LANDED 412d698677]** **C can call back into Go under `-cgo`.** A Go function marked `//export`, whose address
   Go hands to C, is called back by C during the Go call into C, on that call's thread, and runs as Go runs it. A
   panic in the callback reaches the Go code that called C, where `recover()` stops it; C first gets the result's
   zero value and runs on to the end of its call. An export that C calls on a thread of its own ends the program by
   name. An export that C calls by its name, one that is a method, and one whose parameters or result are not C
-  scalars or pointers are refused by name ([Limitations](Limitations.md#cgo)).
+  scalars or pointers are refused by name ([Limitations](Limitations.md#cgo)). **[LANDED f5862b0ac1]** An export
+  may also take a pointer to a pointer to a C struct, as go-sqlite3's callbacks take `argv`; one that takes a pointer
+  to a pointer to a C scalar (`char **argv`) is refused by name.
   <!-- 2026-11-29 (P4): train 20, merge 412d698677 (claude/h-cgo-p5-same-thread 61e25054c8, cgo Phase 5: ea19953696
        "an //export gets an [UnmanagedCallersOnly] thunk (E1), and C.f, f an export, its address (E2)"). The text:
        Limitations.md, cgo, "What is refused, by name", the `//export` item and the "C function used as a value"
        item, at f015f9e960. Design: docs/phase4/DESIGN-cgo-phase5-same-thread.md. Measured against go run by
        TestCgoPhase5* on cgo-e2e. -->
+  <!-- 2026-11-30 (P4): train 21, merge f5862b0ac1 (claude/h-cgo-sqlite-compile e605b82515, "go-sqlite3 converts and
+       compiles 0 errors on 4 flavours"; bcf0ab7576 the `**C.struct` export parameter, e605b82515 a direct *argv).
+       The text: Limitations.md, cgo, the `//export` item at master 4e3850f0b8. The seat's compile reading is not
+       claimed here as a user result: no run of go-sqlite3's converted program is named. Its two converter fixes are
+       under Fixes (the terminating nested select) and internal (a C numeric converted to another package's numeric
+       records no implicit conversion; the inline cast is unchanged). -->
 - **[LANDED 15ae6a7535, 43bc309020, 1eb5b3e0cb]** **Arrays and slices of C structs under `-cgo`.** `C.f(&cols[0])`,
   where `cols` is a Go array or slice of C structs, lets C read and write every struct in the array, as in Go. The
   array is copied into C's layout for the call and each element C changed is copied back, so the call costs the
   array's whole length. A slice of C memory whose element is a C struct with a pointer field (from `unsafe.Slice`)
-  reads and writes its elements' fields in C memory. A struct with a `void *` member converts by pointer, and a C
-  pointer typedef (`typedef const char *T`) converts as a result and as a parameter. The forms still refused are
-  named in [Limitations](Limitations.md#cgo).
+  reads and writes its elements' fields in C memory. **[LANDED 060c83d3bb]** Through a pointer to such an element
+  (`p := &s[i]`), the fields and the whole element read as through the index. A struct with a `void *` member
+  converts by pointer, and a C pointer typedef (`typedef const char *T`) converts as a result and as a parameter. The
+  forms still refused are named in [Limitations](Limitations.md#cgo).
   <!-- 2026-11-29 (P4): train 20, merges 15ae6a7535 (claude/h-cgo-door1-struct-element 46011cd968, door 1:
        docs/phase4/DESIGN-cgo-struct-array-element.md), 43bc309020 (claude/h-cgo-sqlite-slice 2e511258bc, the
        go-sqlite3 marshalling slice: DESIGN-cgo-sqlite-marshalling.md) and 1eb5b3e0cb (claude/p5-doorb-code
@@ -311,6 +343,11 @@ and more of Go's own test suites match their Go results.
        "A Go array or slice of C structs costs its whole length on every call", "On the master branch, a slice of C
        memory whose element is a C struct with a pointer field" and the sentence on a `void *` member, at
        f015f9e960. On release day Limitations.md's "On the master branch" opening is the release's to reword. -->
+  <!-- 2026-11-30 (P4): train 21, merge 060c83d3bb (claude/p5-doorb-shouldfix1 968e99725b: 7158ae54a2 "a kept-pointer
+       read of a marked C struct is a value decode", where an array-free struct emitted a read that refuses over C
+       memory). The text: Limitations.md, cgo, "Through a pointer to an element (`p := &s[i]`) the fields and the
+       whole element read as through the index", and the refusals it adds (a pointer handed to a function, `(*p).f`,
+       a slice of a nested struct's array member) at master 4e3850f0b8. -->
 - **[LANDED f72cb41c75]** **On Windows, a converted cgo program does not load a library's dependents from the current
   directory or `PATH`.** A library the cgo bindings name loads from beside the assembly or the application, or from
   the system's own directories, and so does every library it loads in turn. A hand-written `[DllImport]` compiled
@@ -447,6 +484,9 @@ and more of Go's own test suites match their Go results.
   program with many types builds its method sets at start-up faster: about 0.3 s less for a large converted program,
   measured on linux-x64. **[LANDED a226d2683b]** An append to a slice that has room, and a reslice, now inline
   without a run-time profile, so a loop that appends is also faster under Native AOT, which has no profile.
+  **[LANDED 478865687f]** When a lookup in one of golib's type registries finds nothing, it runs only the queued
+  registrations of the assemblies that could answer it, where it ran all of them, so under the JIT a program compiles
+  less code at start-up. Native AOT is unchanged.
   <!-- 2026-11-23 (P1). Reslicing: train 1, merge b72a8a405c (claude/r-window-inline ad1c7acf24; golib slice.cs Window
        and WindowRare), docs/phase4/DATA-pgo-window-inline.md sections 4 and 5: PerfString JIT median 588/582 ms at the
        cut against the .2 record's 606/610 and master's bimodal 1156/677; ReadyToRun 1114/1104 against .2's 1171/1199
@@ -461,6 +501,13 @@ and more of Go's own test suites match their Go results.
        4431654999). Its commit message: PerfString runs faster under the JIT, the JIT with TieredPGO=0 and Native
        AOT, on the AOT lane; the figures are internal and the lane's platform is not named there, so none is given
        here. Read the platform from the seat's record before release, per the style rule. -->
+  <!-- 2026-11-30 (P4): train 21, merge 478865687f (claude/g-deferred-reg-keyed 98611d8334: e8ab181199 "a registry
+       miss runs only the deferred registrations that can name its key", 10b9204655 "under Native AOT a registry miss
+       runs the whole deferred queue"). The text: ConversionStrategies-Reference/source-generators.md at master
+       4e3850f0b8, the deferred-registration paragraph ("a miss runs only the queued registrations of assemblies that
+       can name every converted type in its key"; "Native AOT cannot read an assembly's references, so there a miss
+       runs every queued registration, as before"). Its figures (typescript-go-cs's checkdemo) are not given here,
+       per the style rule. -->
 - **[LANDED 3d7aa8fbf1]** **A Native AOT publish is several times faster by default, and its
   executable is larger.** A program that references the `go.*` packages now publishes with the .NET SDK's folding of
   identical method bodies turned off; that one pass took most of the compiler's time. The program runs the same. To
@@ -490,10 +537,11 @@ and more of Go's own test suites match their Go results.
        Drop this bullet and its Upgrading line if the seat misses the release. The anchor
        native-aot-debug-symbols is on the seat's branch only, so both links name the page; add the anchor when the
        seat lands. -->
-- **[PENDING claude/p4-rangefunc-direct]** **A `for … range` over an iterator function converts to a call of the
+- **[LANDED fb2526882a, 356c633636]** **A `for … range` over an iterator function converts to a call of the
   iterator.** `for k, v := range seq { … }` is now `seq((k, v) => { … })`, the form Go's own compiler produces: the
   loop body is the function the iterator calls, and both run on the goroutine that runs the loop. Before, every such
-  loop ran its iterator on a second goroutine and switched goroutines twice for each value. A loop with a `defer`
+  loop ran its iterator on a second goroutine and switched goroutines twice for each value. A `return` in the body,
+  and a `break`, `continue` or `goto` to a label outside the loop, leave the body as in Go. A loop with a `defer`
   in its body, or a body that can block, keeps the earlier `foreach` form, and a comment above it says why
   ([Loops, Range and Labels](ConversionStrategies.md#loops-range-and-labels)).
   <!-- 2026-11-29 (P4): the seat claude/p4-rangefunc-direct, stages 1 and 2 (COORD inbox/P4 20261129T051425Z, the
@@ -504,6 +552,12 @@ and more of Go's own test suites match their Go results.
        continue or goto out of the body is stage 3; recover in the body; a function-literal or type-parameter range
        expression; mixed named results) are not listed here. No timing figure is given: none is measured yet. Drop
        this bullet and its Upgrading line if the seat misses the release. -->
+  <!-- 2026-11-30 (P4): train 21, merges fb2526882a (claude/p4-rangefunc-direct 7906bd9696, stages 1 and 2) and
+       356c633636 (claude/p4-rangefunc-s3 76cd64318c, stage 3: a labeled break, continue or goto out of the body).
+       The jump sentence: labels-and-loop-variables.md at master 4e3850f0b8, "A `return` in a range-over-func body
+       stores the results and returns after the call" and "A jump out of a range-over-func body stores a code and is
+       finished after the call". The loops still kept are those of "A range-over-func loop with a `defer` or a body
+       that can block keeps the `foreach` form" and the other reasons that page lists. -->
 - **[LANDED 69feb33d6b, d0659896d7]** **A converted program runs on a newer .NET when .NET 10 is missing.** A
   converted executable, Windows GUI program or test host that references the `go.*` packages rolls forward to the
   newest installed .NET when no .NET 10 runtime is present, and a go2cs clone builds with a newer .NET SDK. The
@@ -673,6 +727,71 @@ and more of Go's own test suites match their Go results.
     <!-- 2026-11-29 (P4): train 20, merge 0a7d4ed97e (claude/p4-wg-reuse 2d4dee7c2f: 8c3f9d1463;
          docs/phase4/DESIGN-waitgroup-reuse.md; GolibTests WaitGroupReuseTests, behavioral WaitGroupReuse). The plain
          Wait's race predates this cycle; the twin's half cures code this cycle added. -->
+  - **[LANDED 71d314e93c]** A struct whose unexported methods come from an embedded interface asserts to another
+    interface that asks for them, as in Go: `nv{worker}` to `namer{ name() }`, to an interface literal, through a type
+    switch, and as `*nv` to either. The assertion read false.
+    <!-- 2026-11-29 (P2): COORD 045859Z, from P6's finding (inbox/COORD/20261129T044407Z-P6.md). golib
+         UnexportedMethodPackageMatches read a twin's package from the twins class, which has none; behavioral
+         EmbeddedIfaceSecondAssert. The text: ConversionStrategies-Reference/interfaces.md, "A twin's Go package is
+         the package of the interface it forwards to". -->
+    <!-- 2026-11-30 (P4): carried from master's docs/DRAFT-news-next.md, where P2 wrote it QUEUED; train 21, merge
+         71d314e93c (claude/p2-embed-iface-assert 95acfb23fe). -->
+  - **[LANDED f74324baa4]** A method a struct gets from an interface embedded in one of its embedded structs is in the
+    struct's method set, as in Go: `outer{wrap}`, where `wrap` embeds `ifacelib.Hidden`, asserts to ifacelib's
+    `tagger` and to `interface{ Other() string }`, and a direct `outer{...}.Other()` compiles. The assertions read
+    false and the call did not build. When the struct itself or a shallower embed supplies some of that interface's
+    methods, the others are still promoted (context's `afterFuncCtx` gets `Deadline` from its `Context`).
+    <!-- 2026-11-29 (P2): COORD 094601Z, from P3's review of the embed-iface seat (BOARD row 2026-11-29, P2). The
+         converter records the Promoted GoImplement pair for an interface below a struct embed, or a forwarder
+         per method when only some are promoted through it (GoPromotedFromAttribute for a foreign unexported
+         one); behavioral EmbeddedIfaceSecondAssert depth-two arms. The text:
+         ConversionStrategies-Reference/interfaces.md, "An interface embedded below a struct embed promotes its
+         methods, as a Promoted pair or one forwarder each". -->
+    <!-- 2026-11-30 (P4): carried from master's docs/DRAFT-news-next.md, where P2 wrote it QUEUED; train 21, merge
+         f74324baa4 (claude/p2-embed-iface-depth2 1d9d472034). -->
+  - **[LANDED 0680af45b6]** A generic struct that embeds an interface and takes some or all of its methods from the
+    field builds, and satisfies the interface by value or through its pointer as in Go (the `ants` worker pool's
+    `goWorkerWithFuncGeneric`). The build failed. An embedded interface over the struct's own type parameters
+    (`type gx[T any] struct { src[T] }`) is not recorded yet, and the converter names it in a warning.
+    <!-- 2026-11-30 (P4): train 21, merge 0680af45b6 (claude/p6-generic-iface-embed d987c40722, F4: 1e698ed800 the
+         pointer-only record and forwarders, CS0305 and CS0246 before; c934f78de6 the value form and the warning;
+         behavioral GenericIfaceEmbedForwarder). The text: ConversionStrategies-Reference/interfaces.md, "A GENERIC
+         struct's promoted forwarders are generic methods, and its pointer-only record names the open definition".
+         -->
+  - **[LANDED 2183bd9392]** A pointer to a generic type converts to a generic interface it implements, at one type
+    argument or at several in one program (`*sliceSource[*Node]` to `Source[*Node]` beside `*sliceSource[int]` to
+    `Source[int]`). A method returning the type parameter failed to build, and so did the second type argument.
+    <!-- 2026-11-30 (P4): train 21, merge 2183bd9392 (claude/p6-gen-generic-ptr bf079ea94a: 8dc7122460 the adapter's
+         interface re-opened over the type's parameters, CS0029 and CS0102 before; bf079ea94a an argument equal to
+         two parameters, CS0695 before; behavioral GenericPtrIfaceAdapter, GenTests
+         GenericPointerInterfaceReopenTests). The text: ConversionStrategies-Reference/generic-constraints.md, "The
+         POINTER form takes the same re-open", and the two shapes still refused in the paragraph after it. -->
+  - **[LANDED 3cedb5e773]** An untyped constant used where a named float type is expected, as an argument or in a
+    declaration (`NewLimiter(limit, burst)` with `const limit = 1` and `type Limit float64`, as
+    golang.org/x/time/rate's tests write), builds; it failed to.
+    <!-- 2026-11-30 (P4): train 21, merge 3cedb5e773 (claude/p6-untyped-const-float d23e98de10, F5: c799ce99af "a
+         defined float type converts from the untyped-constant wrappers"; behavioral UntypedConstNamedFloat, GenTests
+         DefinedFloatUntypedBridgeTests). The text: ConversionStrategies-Reference/named-numeric-types.md, "An untyped
+         constant converts to a named numeric type in one step". -->
+  - **[LANDED 95d1f4b605]** `f(nil...)`, a spread of untyped nil into a variadic parameter, converts and passes the
+    parameter a nil slice, as `f()` does; it failed to build.
+    <!-- 2026-11-30 (P4): train 21, merge 95d1f4b605 (claude/p1-spread-nil-nits 05c03784d3: 729bb0a5ec "a spread of
+         untyped nil passes the parameter's nil slice", CS8716 before; behavioral VariadicNilSpread). The text:
+         ConversionStrategies-Reference/slices-and-arrays.md, "A spread of untyped nil names the parameter's slice
+         type"; the two shapes it does not cover (a func value typed by a type parameter, a deferred or spawned
+         spread) are in that entry and not listed here. -->
+  - **[LANDED f5862b0ac1]** A function with results that ends in a `select` with no `default`, each of whose clauses
+    ends in a nested `select` that returns on every branch, builds; it failed with a missing return.
+    <!-- 2026-11-30 (P4): train 21, merge f5862b0ac1 (claude/h-cgo-sqlite-compile e605b82515: 4e12974b26 (d), "a
+         blocking select whose clause ends in a nested select with a default, every branch returning", CS0161 before,
+         go-sqlite3's SQLiteStmt.exec; behavioral SelectStatement's nestedMsg, Target only). The text:
+         ConversionStrategies-Reference/maps-and-channels.md, "A terminating blocking select gets an unreachable
+         trailing `return default!;`". -->
+  - **[LANDED b0bd159e8f]** `break L` out of a labeled `select` converts; it failed to build.
+    <!-- 2026-11-30 (P4): train 21, merge b0bd159e8f (claude/p1-labeled-select-break c8d47907cb: 7fcddc2c26 "a labeled
+         select declares its break label", CS0159 before; behavioral LabeledSelectBreak). The text:
+         ConversionStrategies-Reference/labels-and-loop-variables.md, "A labeled `switch`, type switch or `select`
+         takes only the break label". -->
 
 **Converting and testing modules.**
 
@@ -922,7 +1041,7 @@ or written by hand beside, an earlier go.* release.
 - **[PENDING claude/i9-aot-nopdb-default]** A Native AOT publish no longer writes a native `.pdb` or `.dbg` unless the
   project sets `NativeDebugSymbols` to `true`; set it to keep them for crash debugging
   ([Tuning](Tuning.md)).
-- **[PENDING claude/p4-rangefunc-direct]** `net/http/httptest`: `(*ResponseRecorder).Result` takes its receiver as
+- **[LANDED fb2526882a]** `net/http/httptest`: `(*ResponseRecorder).Result` takes its receiver as
   `ж<ResponseRecorder>` only. Code that holds the pointer `httptest.NewRecorder()` returns is unaffected. C# that
   holds a `ResponseRecorder` value and calls `Result()` on it calls it through a pointer to that value.
   <!-- 2026-11-29 (P4): COORD's ruling 20261129T071952Z (the box-form receiver is accepted; the one public member
@@ -930,6 +1049,8 @@ or written by hand beside, an earlier go.* release.
        receiver, so the receiver is the box and the `ref ResponseRecorder` overload is gone: one CP0002, suppressed
        in src/core/net/http/httptest/CompatibilitySuppressions.xml on that branch. The rebuild in the first item
        covers compiled code. -->
+  <!-- 2026-11-30 (P4): train 21, merge fb2526882a (claude/p4-rangefunc-direct 7906bd9696); the suppression file is
+       on master at 4e3850f0b8. -->
 <!-- 2026-11-26 (P4, owner steer via COORD 11:36Z: "any upgrade notes or warnings can go in their own section towards
      the bottom. Less critical for breaking changes from prior releases since use is still expected to be very low").
      Moved from the top of the entry and shortened to one line each. The D line points at the D bullet under What

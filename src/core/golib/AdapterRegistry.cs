@@ -113,7 +113,7 @@ namespace go;
 
         // A miss runs the adapters loaded assemblies deferred (GoDeferredRegistrations.Adapters), then looks again.
         return s_factories.TryGetValue(key, out factory) ||
-               GoDeferredRegistrations.Adapters.Run() && s_factories.TryGetValue(key, out factory);
+               GoDeferredRegistrations.Adapters.RunFor(key.Item1, interfaceType) && s_factories.TryGetValue(key, out factory);
     }
 
     // The registration key of a Go dynamic value's runtime type. A generated pointer adapter registers

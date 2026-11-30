@@ -16,7 +16,20 @@ import (
 	"strings"
 )
 
-func (v *Visitor) visitSelectStmt(selectStmt *ast.SelectStmt) {
+// visitSelectStmt wraps the core emission with the labeled-statement break target, as
+// visitSwitchStmt does: a LABELED select's `break Label` statements emit `goto break_Label`, so the
+// label must be declared after the select (CS0159 without it).
+func (v *Visitor) visitSelectStmt(selectStmt *ast.SelectStmt, target LabeledStmtContext) {
+	v.visitSelectStmtCore(selectStmt, target.label)
+
+	if len(target.label) > 0 {
+		v.outputBuilder.WriteString(v.newline)
+		v.writeOutput("%s:;", getBreakLabelName(target.label))
+	}
+}
+
+// label names the select's own label, if any, for the terminating-clause test.
+func (v *Visitor) visitSelectStmtCore(selectStmt *ast.SelectStmt, label string) {
 	v.noteClauseSpans(selectStmt.Body)
 
 	var comClauses []*ast.CommClause
@@ -447,14 +460,15 @@ func (v *Visitor) visitSelectStmt(selectStmt *ast.SelectStmt) {
 	// function ending in it fails CS0161 even though Go's spec makes such a select (every comm
 	// clause terminating, no select-level break) a terminating statement. Mirror visitSwitchStmt's
 	// guarded-terminal-default emission: an unreachable trailing `return default;`. A clause that
-	// can fall OUT (a select-targeting `break`, or a non-terminating body) disqualifies — the
+	// can fall OUT (a select-targeting `break`, bare or labeled, or a non-terminating body) disqualifies — the
 	// trailing return would be reachable and silently return the zero value. Skip in
 	// namedReturnDefer mode (void wrapper — a value return is CS8030, and none is needed).
 	if !hasDefault && !v.namedReturnDeferMode && v.currentReturnSignature != nil && v.currentReturnSignature.Results().Len() > 0 {
 		allClausesTerminal := true
 
 		for _, comClause := range comClauses {
-			if caseBodyHasSwitchBreak(comClause.Body) || !isTerminatingStmtList(comClause.Body, v.info) {
+			if caseBodyHasSwitchBreak(comClause.Body) || hasBreakList(comClause.Body, strings.TrimPrefix(label, "@"), false) ||
+				!isTerminatingStmtList(comClause.Body, v.info) {
 				allClausesTerminal = false
 				break
 			}

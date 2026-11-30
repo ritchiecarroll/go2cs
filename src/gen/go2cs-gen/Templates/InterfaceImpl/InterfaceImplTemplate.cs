@@ -31,10 +31,20 @@ internal class InterfaceImplTemplate : TemplateBase
     public string? EmbedFieldName;
 
     // The embed field the promoted/forwarding bodies address: the resolved name when the generator
-    // supplied one, else the interface's simple name with its Δ collision prefix dropped.
-    private string EmbedField => EmbedFieldName ?? GetSimpleName(InterfaceName, dropCollisionPrefix: true);
+    // supplied one, else the interface's simple name with its Δ collision prefix and type arguments dropped
+    // (Go names an embedded generic interface field without its type arguments).
+    private string EmbedField => EmbedFieldName ?? GetSimpleName(InterfaceName, dropGeneric: true, dropCollisionPrefix: true);
 
     public required bool Promoted;
+
+    // A GENERIC struct's type-parameter names (`T, U`, no brackets) and its constraint clause. The
+    // partial above may omit both (it extends the open definition, which carries them), but a promoted
+    // twin is a free extension METHOD over that definition: it must declare the parameters itself, and
+    // repeat the constraints the struct's own declaration places on them (CS0246 on `T` without the
+    // first, CS0314 under a constrained parameter without the second).
+    public string StructTypeParameters = "";
+    public string StructConstraintClause = "";
+
     public required HashSet<string> Overrides;
     public required List<MethodInfo> Methods;
 
@@ -161,7 +171,7 @@ internal class InterfaceImplTemplate : TemplateBase
             // rename is therefore invisible everywhere except in this declaration.
             string packagePart = PackageName.Replace("@", "");
             string structPart = StructName.Split('<')[0].Replace("@", "");
-            string interfacePart = GetSimpleName(InterfaceName).Replace("@", "");
+            string interfacePart = GetSimpleName(InterfaceName, dropGeneric: true).Replace("@", "");
 
             string className = DeclareExtensionHost($"{packagePart}{TempVarMarker}{structPart}{TempVarMarker}{interfacePart}{TempVarMarker}promoted");
 
@@ -225,7 +235,10 @@ internal class InterfaceImplTemplate : TemplateBase
 
                 result.Append($"\r\n\r\n    // Go method set entry for the promoted '{GetSimpleName(InterfaceName)}.{simpleMethodName}()':\r\n");
                 string goNameStamp = method.GoName is { } goName ? $"[global::go.GoName(\"{goName}\")] " : "";
-                result.Append($"    {goNameStamp}internal static {method.ReturnType} {EscapeCsKeyword(simpleMethodName)}{method.GetGenericSignature()}({parameterList}){method.GetWhereConstraints()} => ");
+                string methodGenerics = method.GetGenericSignature();
+                string twinGenerics = StructTypeParameters.Length == 0 ? methodGenerics :
+                    methodGenerics.Length == 0 ? $"<{StructTypeParameters}>" : $"<{StructTypeParameters}, {methodGenerics.Substring(1)}";
+                result.Append($"    {goNameStamp}internal static {method.ReturnType} {EscapeCsKeyword(simpleMethodName)}{twinGenerics}({parameterList}){StructConstraintClause}{method.GetWhereConstraints()} => ");
                 result.Append($"{receiver}.{embedField}.{simpleMethodName}{method.GetGenericSignature()}({callParameters});");
             }
 
