@@ -832,7 +832,36 @@ func TestSqlite3ReadingOnTheSideBuild(t *testing.T) {
 				root := seedCgoScratchRoot(t, treeSrc)
 				testsOutput := filepath.Join(root, "core", "go-sqlite3")
 				started = time.Now()
-				tests := exec.Command(driverBinary(t), "-go2cspath", root, "-cgo", "-tests", "-test-action", "all", "-test-timeout", "15m", module.Dir, testsOutput)
+				// PROBE (COORD 004259Z (c)): go test runs in its input directory, and the module cache is read-only, so
+				// go cannot create a test's database file there. A writable copy of the module is the control: it takes
+				// that one axis away from both sides.
+				writable := filepath.Join(t.TempDir(), "go-sqlite3")
+
+				if copyErr := filepath.WalkDir(module.Dir, func(path string, entry fs.DirEntry, err error) error {
+					if err != nil {
+						return err
+					}
+
+					relative, _ := filepath.Rel(module.Dir, path)
+					target := filepath.Join(writable, relative)
+
+					if entry.IsDir() {
+						return os.MkdirAll(target, 0o755)
+					}
+
+					data, readErr := os.ReadFile(path)
+
+					if readErr != nil {
+						return readErr
+					}
+
+					return os.WriteFile(target, data, 0o644)
+				}); copyErr != nil {
+					t.Fatalf("copy the module writable: %v", copyErr)
+				}
+
+				t.Logf("READING %s go-sqlite3 tests run over a writable copy of the module", target)
+				tests := exec.Command(driverBinary(t), "-go2cspath", root, "-cgo", "-tests", "-test-action", "all", "-test-timeout", "15m", writable, testsOutput)
 				tests.Env = append(env, "GO2CS_CGO_BUILD=1")
 				testsOut, testsErr := tests.CombinedOutput()
 				t.Logf("READING %s go-sqlite3 tests: exit %v in %s; output ends:\n%s", target, testsErr, time.Since(started).Round(time.Second), lastLines(string(testsOut), 25))
