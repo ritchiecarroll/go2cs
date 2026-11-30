@@ -115,10 +115,16 @@ statement's prelude.
 The spread is also a trigger of the walk. Its results are evaluated ahead of the expression that holds them, so every
 call, receive and early form the walk records before the spread moves ahead of it, in order (`operandOrderPlan`): into
 the statement's prelude through `beginOperandOrder`, into an operand's or a case label's sequencing prefix as a var
-pattern of its own (`beginPrefixSpreadOrder`, `h() is var evalᴛ1 && g() is var (ᴛ1, ᴛ2) && evalᴛ1 == f(ᴛ1, ᴛ2)`), or
-into a package-level holder (`beginPackageSpreadOrder`), where only the spread moves anything. What moves only for a
-spread moves as whole units, so `newHolder().get()` stays one temp. The spread itself stays where `convExprList` puts
+pattern of its own (`beginPrefixSpreadOrder`, `(h()) is var evalᴛ1 && g() is var (ᴛ1, ᴛ2) && evalᴛ1 == f(ᴛ1, ᴛ2)`),
+or into a package-level holder (`beginPackageSpreadOrder`), where only the spread moves anything. The moved unit is
+parenthesized in a prefix, since C#'s `is` binds tighter than `==`, `&&` and `||`. What moves only for a spread moves
+as whole units, so `newHolder().get()` stays one temp, and nothing inside the spread itself moves: the receiver of
+`template.Must(template.New(n).Parse(t))` runs as part of the spread. The spread itself stays where `convExprList` puts
 it, and an earlier spread among the moved units writes its results into the prelude as its unit renders, ahead of it.
+The walk keeps an `&&` or `||` that holds a call, and a map literal that holds one, as one closed unit; a spread in the
+left operand of the first, or anywhere in the second, still runs whenever the unit does, so with no read trigger the
+plan walks again with those units opened (`spreadOrderPlan`): `h() == f(g()) && p` runs h, g, f. The right operand of
+an opened `&&` or `||` stays one conditional unit, and a plan that would move it alone keeps the units closed.
 A callee or receiver already moved this way is not hoisted again (`reusePlannedCallee` keys `(pick())` to its call's
 temp), and a send's channel operand that moved needs no `chanᴛN` or `selᴛN` pin. Two limits are named: a statement
 whose read trigger already moves a call past a spread (`s[idx()] + f(g())`) keeps C#'s order, as a statement with a
@@ -130,7 +136,11 @@ compile, since no prelude sink is live while the tag renders
      go1.26.11 (calls, receives and early forms left of a spread, within the innermost && / || operand): 0 production
      sites in std on windows, linux and darwin; 2 test sites (html/template and text/template exec_test.go, tVal); 5
      behavioral sites (PlainSendOperandOrder 4, SelectSendTupleSpread 1). The read-plus-spread limit is uncensused: its
-     predicate needs operandIsMutable, so its population is unmeasured. -->
+     predicate needs operandIsMutable, so its population is unmeasured.
+     P3 on 368e8ef81b (2026-11-30): the unparenthesized prefix unit was a silent regression (`ok && (p() && q()) ==
+     fb(g())` tested only q(); `ok && cnt([]any{a == b, f(g())}) > 0` failed CS0019); the walk moved a spread's own
+     receiver call (stdlib footprint 6-7 files per target, order unchanged); and a spread in an && / || left operand
+     or a map literal still ran ahead of the calls to its left. All three cured on the seat, each with a row. -->
 
 A `go` or `defer` statement whose own call is the spread (`defer pick()(g())`) takes the temp-parameter form: the tuple
 is the thunk's one argument, evaluated at the statement, and the thunk spreads it when it runs. Its callee or receiver

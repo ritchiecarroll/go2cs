@@ -61,8 +61,8 @@ internal static bool sarg(bool b) {
 internal static bool sret(bool ok) { return ok && (sg() is var (ᴛ1, ᴛ2) && sf(ᴛ1, ᴛ2)); }
 
 internal static bool sT = true;
-internal static bool pkgAndCallee = sT && (spick() is var evalᴛ5 && sg() is var (ᴛ3, ᴛ4) && evalᴛ5(ᴛ3, ᴛ4));
-internal static bool pkgOrReceiver = !sT || (smk() is var evalᴛ6 && sg() is var (ᴛ5, ᴛ6) && evalᴛ6.add(ᴛ5, ᴛ6));
+internal static bool pkgAndCallee = sT && ((spick()) is var evalᴛ5 && sg() is var (ᴛ3, ᴛ4) && evalᴛ5(ᴛ3, ᴛ4));
+internal static bool pkgOrReceiver = !sT || ((smk()) is var evalᴛ6 && sg() is var (ᴛ5, ᴛ6) && evalᴛ6.add(ᴛ5, ᴛ6));
 
 internal static void printShortCircuit() {
     var evalᴛ1 = strings.Join(strace, ",");
@@ -75,12 +75,12 @@ internal static void printShortCircuit() {
         }
         sflush("and", ok);
 
-        if (ok && (spick() is var evalᴛ2 && sg() is var (ᴛ9, ᴛ10) && evalᴛ2(ᴛ9, ᴛ10))) {
+        if (ok && ((spick()) is var evalᴛ2 && sg() is var (ᴛ9, ᴛ10) && evalᴛ2(ᴛ9, ᴛ10))) {
             snote("then");
         }
         sflush("and callee", ok);
 
-        var x = ok || (smk() is var evalᴛ3 && sg() is var (ᴛ11, ᴛ12) && evalᴛ3.add(ᴛ11, ᴛ12));
+        var x = ok || ((smk()) is var evalᴛ3 && sg() is var (ᴛ11, ᴛ12) && evalᴛ3.add(ᴛ11, ᴛ12));
         sflush(fmt.Sprintf("or receiver %v"u8, x), ok);
 
         var y = !ok || (sg() is var (ᴛ13, ᴛ14) && sf(ᴛ13, ᴛ14));
@@ -91,7 +91,7 @@ internal static void printShortCircuit() {
         }
         sflush("nested", ok);
 
-        if (ok && (sg() is var (ᴛ19, ᴛ20) && sf(ᴛ19, ᴛ20)) || (spick() is var evalᴛ4 && sg() is var (ᴛ21, ᴛ22) && evalᴛ4(ᴛ21, ᴛ22))) {
+        if (ok && (sg() is var (ᴛ19, ᴛ20) && sf(ᴛ19, ᴛ20)) || ((spick()) is var evalᴛ4 && sg() is var (ᴛ21, ᴛ22) && evalᴛ4(ᴛ21, ᴛ22))) {
             snote("then");
         }
         sflush("mixed", ok);
@@ -120,7 +120,7 @@ internal static void printShortCircuit() {
             snote("case 1");
             break;
         }
-        case {} when (spick() is var evalᴛ5 && sg() is var (ᴛ33, ᴛ34) && evalᴛ5(ᴛ33, ᴛ34)): {
+        case {} when ((spick()) is var evalᴛ5 && sg() is var (ᴛ33, ᴛ34) && evalᴛ5(ᴛ33, ᴛ34)): {
             snote("case 2");
             break;
         }}
@@ -132,7 +132,7 @@ internal static void printShortCircuit() {
             snote("tag 1");
             break;
         }
-        case var ᴛ when (smk() is var evalᴛ6 && sg() is var (ᴛ37, ᴛ38) && ᴛ == evalᴛ6.add(ᴛ37, ᴛ38)): {
+        case var ᴛ when ((smk()) is var evalᴛ6 && sg() is var (ᴛ37, ᴛ38) && ᴛ == evalᴛ6.add(ᴛ37, ᴛ38)): {
             snote("tag 2");
             break;
         }}

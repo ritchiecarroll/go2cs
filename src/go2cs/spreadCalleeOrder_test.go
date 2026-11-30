@@ -216,13 +216,13 @@ func TestShortCircuitSpreadStaysInsideItsOperand(t *testing.T) {
 
 	for _, want := range []string{
 		"if (ok && (g() is var (ᴛ1, ᴛ2) && f(ᴛ1, ᴛ2))) {",
-		"var x = ok || (pick() is var evalᴛ1 && g() is var (ᴛ3, ᴛ4) && evalᴛ1(ᴛ3, ᴛ4));",
+		"var x = ok || ((pick()) is var evalᴛ1 && g() is var (ᴛ3, ᴛ4) && evalᴛ1(ᴛ3, ᴛ4));",
 		// A loop condition whose only spread is in a right operand keeps its header: nothing spilled.
-		"while (ok && (mk() is var evalᴛ2 && g() is var (ᴛ5, ᴛ6) && evalᴛ2.same(ᴛ5, ᴛ6))) {",
-		"case {} when (pick() is var evalᴛ3 && g() is var (ᴛ7, ᴛ8) && evalᴛ3(ᴛ7, ᴛ8)):",
+		"while (ok && ((mk()) is var evalᴛ2 && g() is var (ᴛ5, ᴛ6) && evalᴛ2.same(ᴛ5, ᴛ6))) {",
+		"case {} when ((pick()) is var evalᴛ3 && g() is var (ᴛ7, ᴛ8) && evalᴛ3(ᴛ7, ᴛ8)):",
 		// The left operand runs either way: the statement's prelude, as before.
 		"var (ᴛ9, ᴛ10) = g();\n    return f(ᴛ9, ᴛ10) && x;",
-		"internal static bool pk = true && (pick() is var evalᴛ1 && g() is var (ᴛ11, ᴛ12) && evalᴛ1(ᴛ11, ᴛ12));",
+		"internal static bool pk = true && ((pick()) is var evalᴛ1 && g() is var (ᴛ11, ᴛ12) && evalᴛ1(ᴛ11, ᴛ12));",
 	} {
 		if !strings.Contains(cs, want) {
 			t.Errorf("want\n%s\nin:\n%s", want, cs)
@@ -299,12 +299,156 @@ func TestSpreadMovesTheCallsToItsLeftAheadOfIt(t *testing.T) {
 		"var evalᴛ1 = h();\n    var (ᴛ3, ᴛ4) = g();\n    return evalᴛ1 + f(ᴛ3, ᴛ4);",
 		"var evalᴛ1 = h();\n    var (ᴛ5, ᴛ6) = g();\n    var x = evalᴛ1 == f(ᴛ5, ᴛ6);",
 		// An && operand and a case: the sequencing prefix, h's pattern ahead of the spread's.
-		"var y = ok && (h() is var evalᴛ2 && g() is var (ᴛ7, ᴛ8) && evalᴛ2 == f(ᴛ7, ᴛ8));",
-		"case {} when (h() is var evalᴛ3 && g() is var (ᴛ9, ᴛ10) && evalᴛ3 == f(ᴛ9, ᴛ10)):",
+		"var y = ok && ((h()) is var evalᴛ2 && g() is var (ᴛ7, ᴛ8) && evalᴛ2 == f(ᴛ7, ᴛ8));",
+		"case {} when ((h()) is var evalᴛ3 && g() is var (ᴛ9, ᴛ10) && evalᴛ3 == f(ᴛ9, ᴛ10)):",
 		// A call to the right of the spread stays where it is.
 		"var (ᴛ11, ᴛ12) = g();\n    _ = k(f(ᴛ11, ᴛ12), h());",
 		// The named limit: a read that moves a call past the spread keeps C#'s order for the statement.
 		"var (ᴛ13, ᴛ14) = g();\n    _ = s[idx()] + f(ᴛ13, ᴛ14);",
+	} {
+		if !strings.Contains(cs, want) {
+			t.Errorf("want\n%s\nin:\n%s", want, cs)
+		}
+	}
+}
+
+// spreadPrefixPrecedenceFixture moves a unit that is itself a binary expression into an && operand's or a case's
+// sequencing prefix. C#'s `is` binds tighter than ==, && and ||, so the unit must be parenthesized: unparenthesized,
+// `p() && q() is var evalᴛ1` tests only q() and skips the spread and its call when p() is false.
+const spreadPrefixPrecedenceFixture = `package main
+
+import "fmt"
+
+func g() (int, int) { return 1, 2 }
+
+func fb(a, b int) bool { return a+b < 0 }
+
+func f(a, b int) int { return a + b }
+
+func p() bool { return false }
+
+func q() bool { return true }
+
+func cnt(xs []any) int { return len(xs) }
+
+func main() {
+	ok := true
+	ba, bb := 1, 1
+	u := ok && (p() && q()) == fb(g())
+	switch {
+	case (p() || q()) == fb(g()):
+		fmt.Println("case")
+	}
+	c := ok && cnt([]any{ba == bb, f(g())}) > 0
+	fmt.Println(u, c)
+}
+`
+
+func TestSpreadPrefixParenthesizesTheMovedUnit(t *testing.T) {
+	if testing.Short() {
+		t.Skip("integration test: runs the real converter over a module fixture")
+	}
+
+	cs := convertSpreadCalleeOrderFixture(t, spreadPrefixPrecedenceFixture)
+
+	for _, want := range []string{
+		"var u = ok && ((p() && q()) is var evalᴛ1 && g() is var (ᴛ1, ᴛ2) && (evalᴛ1) == fb(ᴛ1, ᴛ2));",
+		"case {} when ((p() || q()) is var evalᴛ2 && g() is var (ᴛ3, ᴛ4) && (evalᴛ2) == fb(ᴛ3, ᴛ4)):",
+		"var c = ok && ((ba == bb) is var evalᴛ3 && g() is var (ᴛ5, ᴛ6) && cnt(slice<any>([evalᴛ3, f(ᴛ5, ᴛ6)])) > 0);",
+	} {
+		if !strings.Contains(cs, want) {
+			t.Errorf("want\n%s\nin:\n%s", want, cs)
+		}
+	}
+}
+
+// spreadInnerCallFixture spreads a method call whose receiver is itself a call. The receiver runs as part of the spread,
+// ahead of its results in either form, so it is not to the left of the spread and nothing moves it: only h(), which is.
+const spreadInnerCallFixture = `package main
+
+import "fmt"
+
+type T struct{ n int }
+
+func mk(n int) T { return T{n} }
+
+func (t T) pair() (int, int) { return t.n, 1 }
+
+func f(a, b int) int { return a + b }
+
+func h() int { return 3 }
+
+var pp = f(mk(2).pair())
+
+func main() {
+	x := h() + f(mk(5).pair())
+	fmt.Println(x, pp)
+}
+`
+
+func TestSpreadKeepsACallInsideTheSpread(t *testing.T) {
+	if testing.Short() {
+		t.Skip("integration test: runs the real converter over a module fixture")
+	}
+
+	cs := convertSpreadCalleeOrderFixture(t, spreadInnerCallFixture)
+
+	for _, want := range []string{
+		"internal static (nint, nint) tupleᴛ1ʗ = mk(2).pair();",
+		"var evalᴛ1 = h();\n    var (ᴛ1, ᴛ2) = mk(5).pair();\n    nint x = evalᴛ1 + f(ᴛ1, ᴛ2);",
+	} {
+		if !strings.Contains(cs, want) {
+			t.Errorf("want\n%s\nin:\n%s", want, cs)
+		}
+	}
+
+	for _, unwanted := range []string{"= mk(2);", "= mk(5);"} {
+		if strings.Contains(cs, unwanted) {
+			t.Errorf("a call inside the spread moved: %q in:\n%s", unwanted, cs)
+		}
+	}
+}
+
+// spreadLeftOperandFixture holds a spread in the LEFT operand of an && or || and in a map literal: units the walk keeps
+// closed, which the spread opens because it runs whenever they do. What precedes it moves; the right operand of an &&
+// or || stays a conditional unit, and a spread with nothing before it keeps its plain form.
+const spreadLeftOperandFixture = `package main
+
+import "fmt"
+
+func g() (int, int)     { return 1, 2 }
+func f(a, b int) int    { return a + b }
+func fb(a, b int) bool  { return a+b > 0 }
+func h() int            { return 3 }
+func k() int            { return 4 }
+func ok() bool          { return true }
+func b2i(b bool) int    { if b { return 1 }; return 0 }
+
+func r1(p bool) bool { return h() == f(g()) && p }
+
+func main() {
+	p, q := true, false
+	x := p && (h() == f(g()) || q)
+	y := k() + b2i(fb(g()) && ok())
+	m := map[int]int{h(): f(g())}
+	z := fb(g()) && ok()
+	fmt.Println(r1(true), x, y, m, z)
+}
+`
+
+func TestSpreadOpensALeftOperandAndAMapLiteral(t *testing.T) {
+	if testing.Short() {
+		t.Skip("integration test: runs the real converter over a module fixture")
+	}
+
+	cs := convertSpreadCalleeOrderFixture(t, spreadLeftOperandFixture)
+
+	for _, want := range []string{
+		"var evalᴛ1 = h();\n    var (ᴛ1, ᴛ2) = g();\n    return evalᴛ1 == f(ᴛ1, ᴛ2) && p;",
+		"var x = p && ((h()) is var evalᴛ1 && g() is var (ᴛ3, ᴛ4) && (evalᴛ1 == f(ᴛ3, ᴛ4) || q));",
+		"var evalᴛ2 = k();\n    var (ᴛ5, ᴛ6) = g();\n    nint y = evalᴛ2 + b2i(fb(ᴛ5, ᴛ6) && ok());",
+		"var evalᴛ3 = h();\n    var (ᴛ7, ᴛ8) = g();\n    var m = new map<nint, nint>{[evalᴛ3] = f(ᴛ7, ᴛ8)};",
+		"var (ᴛ9, ᴛ10) = g();\n    var z = fb(ᴛ9, ᴛ10) && ok();",
 	} {
 		if !strings.Contains(cs, want) {
 			t.Errorf("want\n%s\nin:\n%s", want, cs)
