@@ -20,7 +20,7 @@ misplaced:before-close-brace/anchor-differs	24
 misplaced:decl-doc/anchor-differs	55
 misplaced:field-doc/anchor-differs	24
 misplaced:free-in-type/anchor-differs	23
-misplaced:free-stmt/anchor-differs	356
+misplaced:free-stmt/anchor-differs	355
 misplaced:free-top-level/anchor-differs	37
 misplaced:in-composite-literal/anchor-differs	26
 misplaced:in-composite-literal/trailing-to-own-line	4

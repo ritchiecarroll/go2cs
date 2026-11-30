@@ -76,7 +76,7 @@ using System.Runtime.CompilerServices;
 
 // <GoSourcePositionMaps>
 [assembly: GoPositionMap("net/http/httptest/httptest.go", "httptest.cs", "ABMmkgAMNAAXAoKUgoKUpoKClIKUtLTEpIKUgpTulIKmgu4=")]
-[assembly: GoPositionMap("net/http/httptest/recorder.go", "recorder.cs", "AC5mkgALHsKCgoKUAAgU8oKUgqaUgoKCgpSmqrSCgpSClKq0goKUgpSqopSkpJSmAAsYgrqSgqaCgoKClKqigpQACCQADwKClIKU7oKClJKClJSUgIKCgpKClJSCgpSCgsiCgpSClIK2AAIQ0oKClIKClA==")]
+[assembly: GoPositionMap("net/http/httptest/recorder.go", "recorder.cs", "AC5mkgALHsKCgoKUAAgU8oKUgqaUgoKCgpSmqrSCgpSClKq0goKUgpSqopSkpJSmAAsYgrqSgqaCgoKClKqigpQACCQAEQKClIKk7oKClKKCxJS0gIKCgoCAgJCCgpSUgoKUgoKCkLaCgpSClIK2AAIQ0oKClIKClA==", "232-245:1")]
 [assembly: GoPositionMap("net/http/httptest/server.go", "server.cs", "AD16goKCgpSUgoKCpgAOHIKCuIKCgqaqooKCAAIS4gAKDrKCpoKCuJKClIKUlJaigoKCgvqygpSClIKCpoKCpJSCgoKUlIKUgoKUgoLcgpKClIKUlIKSooKqooKCAAYS4oKCgoKCABImgriCpMqAgsiCgrii5NKCgoKCgpSiptKCgoKClAAHEIKSgvjGqKIAAhLipoKCooKiusKCsoKUlIKUgriCgsrGgIKClNaAgoKUpILqgIKmxoK0upCYooKC", "137-145:1;200-208:1;339-342:1;349-402:1", "", "121=newLocalListener/1/1/1", "288:25,359:21")]
 // </GoSourcePositionMaps>
 
@@ -154,7 +154,7 @@ partial class httptestᴛResponseRecorder {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static (nint, error) WriteString(this ref ResponseRecorder rw, @string str) => httptest_package.WriteString⁔(ref rw, str);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static void WriteHeader(this ref ResponseRecorder rw, nint code) => httptest_package.WriteHeader⁔(ref rw, code);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static void Flush(this ref ResponseRecorder rw) => httptest_package.Flush⁔(ref rw);
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static ж<http.Response> Result(this ref ResponseRecorder rw) => httptest_package.Result⁔(ref rw);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static ж<http.Response> Result(this ж<ResponseRecorder> Ꮡrw) => httptest_package.Result⁔(Ꮡrw);
 }
 partial class httptestᴛServer {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static void Start(this ж<Server> Ꮡs) => httptest_package.Start⁔(Ꮡs);

@@ -44042,6 +44042,240 @@ skips below 8 CPUs), and the page carries one hand line naming the mask, as the 
 
 — i9 (2026-11-29)
 
+## CLOSED 2026-11-29 (P1): a spread of untyped nil emits `default.ꓸꓸꓸ` (row of 2026-11-28)
+
+**Fix.** A spread of untyped nil now passes the parameter's nil slice, which is what Go does: `sum(nil...)`
+emits `sum(slice<nint>(default).ꓸꓸꓸ)`, a method or generic call takes its own element type (`slice<any>`,
+`slice<@string>`), and the syscall funnel emits `syscall.SyscallN(cb, slice<uintptr>(default).ꓸꓸꓸ)`. One
+helper, `spreadNilSlice` in `convExprList.go`, reads the callee's last parameter type and serves both the general
+call path and `convSyscallFunnelCall`.
+
+**Proof.** claude/p1-spread-nil: red 9b3e0401e5 (base build: 7× CS8716), fix 729bb0a5ec. The VariadicNilSpread
+behavioral row (plain, method, func value, generic, `fmt.Sprint`, `append`, and the typed nil slice for contrast)
+matches `go run` on linux; the funnel fixture in `syscallFunnelSpread_test.go` asserts the typed operand. CNR moved
+only the new row. The two-seeded `-stdlib` footprint is 0 files on linux, darwin and windows, as predicted: a census
+counts 0 nil spreads among 1,992 / 1,970 / 1,988 spread calls in std (linux / darwin / windows), 1,730 in cmd and 152
+in the behavioral corpus.
+**Owner.** P1.
+
+— P1 (2026-11-29)
+
+
+## 2026-11-27 — P6 (F4, routed by COORD 2026-11-27): a generic struct embedding an interface named itself without its type parameters (CURED, claude/p6-generic-iface-embed)
+
+**CURED, read.** ants v2.12.1's `goWorkerWithFuncGeneric[T]` embeds the `worker` interface and satisfies it only through its pointer,
+partly through promotion from the field. The converter's pointer-only satisfaction arm (visitStructType.go) recorded the pair as
+`GoImplement<goWorkerWithFuncGeneric, worker>(Pointer = true)` and wrote each promoted forwarder over the bare
+`goWorkerWithFuncGeneric`, which names no type: CS0305 x5 in the ants build, and CS0246 x2 on `T` in go2cs-gen's pointer-receiver
+overloads of those forwarders. The record now names the open definition (`GoImplement(typeof(gw<>), typeof(worker), Pointer = true)`,
+the interface-conversion path's form), and the forwarders are generic over the struct's type parameters, in both the holder
+and the package-class form. ants then builds plain. Guarded by the `GenericIfaceEmbedForwarder` behavioral test (with a `workerlib`
+library arm for the holder form). Not covered: an embedded interface over the struct's own type parameters, as on the
+conversion path.
+
+— P6 (2026-11-27)
+
+## 2026-11-29 — P6 (F4 amended, P3's SHOULDs): the value form, and an embedded interface over the struct's own type parameters
+
+**CURED (value form); REFUSED with a warning (own-type-param records); the rest is go2cs-gen's.** Readings, by scratch conversion
+at the F4 tip:
+
+- **Value form** (`type gv[T any] struct { worker; v T }`, every method promoted). The converter wrote
+  `GoImplement<gv, worker>(Promoted = true)`: CS0305. It now writes `GoImplement(typeof(gv<>), typeof(worker), Promoted = true)`,
+  which needed a `Promoted` property on golib's `typeof` attribute; go2cs-gen's promoted twins over the open definition named an
+  unbound `T` (CS0246) and now declare the struct's type parameters and repeat its constraints. Promotion is read off the
+  definition's key, so a closed record met first emits the promoted form too (before: explicit members under `public`, CS0106).
+- **(a) `gx[T]{ src[T] }` with `func (g *gx[T]) reset()`.** Wrote `GoImplement(typeof(gx<>), typeof(src<T>), Pointer = true)`;
+  built, it is not the predicted unbound-T error but a SECOND adapter `gxжsrc` beside the closed record's (CS0102), plus CS0029.
+- **(b) the same with `func (g *gx[T]) next() T`.** No record, no forwarder, no warning: go/types answered `*gx` does NOT
+  implement `src[T]` over the bare generic definition. Silent at convert time, CS0029 at build.
+- **(c) the embed-only form `gy[T]{ src[T] }`, no method of its own** (P3's read). Go prints `1 2`, `1`, `1` for a value and
+  a pointer `src[int]`. The converter warns by name and records `GoImplement<gy<nint>, src<nint>>` and its `(Pointer = true)`
+  twin, neither `Promoted`: the promotion is not recorded for an interface over the struct's own type parameters. Built at
+  this tip it does not build: CS1929 x2, the value partial `gy<T> : src<nint>` forwarding `next` and `reset` to methods `gy`
+  does not declare, and CS0029, the pointer adapter (the gen seat's class). Measured by scratch conversion and a linux build.
+- **Now.** The implements question is asked of the struct instantiated at its own type parameters, which answers (b) correctly,
+  so both shapes get their forwarders (`next` for a, `reset` for b). Neither writes a record for an interface over the struct's
+  own type parameters; the converter warns by name instead. Both then build with exactly one error class: CS0029 x2 in
+  go2cs-gen, the adapter `gxжsrc<T> : src<nint>` forwarding a `T` where the interface wants `nint`. That is the generic
+  pointer-receiver adapter finding (R's repro, claude/r-gen-generic-ptr-repro), P6's next seat; the runtime arms for (a) and (b)
+  belong in that seat's behavioral project.
+- **Seen on the way, not F4's.** A value whose method comes only from an embedded interface misses a type assertion to a SECOND
+  interface (`any(nv{worker: impl{}}).(namer)` is false in C#, true in Go), for a non-generic `nv` as well; the promoted twin is
+  emitted and registered. Routed to COORD as a finding.
+
+Guards: `GenericIfaceEmbedForwarder` (gv by value and by pointer, gc under a constraint), the converter test
+`TestEmbeddedInterfaceOfGenericIsRecordedByDefinition` (red at the F4 tip on all five arms), and the GenTests rows
+`AnOpenPromotedRecordGeneratesGenericTwins` and `AClosedRecordMetFirstStillCarriesTheDefinitionsPromotion` (both red at the tip).
+
+— P6 (2026-11-29)
+
+## 2026-11-29 — go2cs-gen: a generic pointer type implementing a generic interface at two type arguments (P6)
+
+R's repro (claude/r-gen-generic-ptr-repro): `sliceSource[T]` with pointer receivers, assigned to `Source[*Node]` and to
+`Source[int]`, built with CS0102 and CS0029 in go2cs-gen's output.
+
+- **Root.** The converter records each closed pair (`GoImplement<sliceSource<ж<Node>>, Source<ж<Node>>>(Pointer = true)`), and
+  the local generic pointer adapter is ONE class over the type's open parameters, which the cast sites instantiate. The
+  adapter kept the record's CLOSED interface over that open class (`sliceSourceжSource<T> : Source<ж<Node>>`), so a forward
+  returning `T` could not convert (CS0029 — a single instantiation is enough, so R's README note that `ringSource[int]` alone
+  built clean does not hold at the old generator: GenTests' one-record row reds with CS0029), and a second record minted the
+  same class again under its own key (CS0102 and its CS0111/CS0579 train).
+- **Cure.** The value form's existing re-open (`ReopenInterfaceOverTarget`) now runs for pointer records too, validated against
+  the POINTER method set: a `this ref X<T>` method, a method declared over the box (`this ж<X<T>>`), or a by-value one. The
+  generated box twins are invisible to the generator, so the `this ref` methods decide. A record marked `Closed` keeps its
+  per-instantiation adapter. Coincident arguments and non-generic types keep the closed interface.
+- **F4's residue closes here.** The own-type-parameter embeds F4 warned about and converted (`gxa[T]{Source[T]}` with its own
+  `Reset`, `gxb[T]` with its own `Next`) were the same CS0029; both now build and match Go at runtime.
+- **P3's near misses (fold), each built at the fold tip on linux; go prints `1 2`, `x`, `3 4`, `y`, `5 6`, `z`.**
+  (a) Methods promoted from an embedded generic STRUCT, `derived[T]{ sliceSource[T]; tag string }` at `int` and `string`:
+  still RED, CS0102 with its CS0111/CS0579 train. The promoted methods are StructTypeTemplate's output, invisible here, so
+  `DeclaresGoMethod` finds no method of `derived`'s own, the re-open is declined and each record mints `derivedжSource<T>`.
+  Its own seat: the generator would have to read the embedded struct's method set through the field.
+  (b) Two parameters at equal arguments, `pair[K, V]` with `Next() (V, bool)` at `pair[int, int]` and `pair[int, string]`:
+  CURED. `Reopen` mapped the shared argument to the FIRST equal parameter, K, so `Source<K>` failed validation and that record stayed closed
+  while the other re-opened to `Source<V>` (CS0695, CS0102). Each mapping of an argument equal to several parameters is now
+  tried, first-equal first, and the one the target's methods validate is taken; builds and matches Go.
+  (c) F4's embed-only form, `gy[T]{ Source[T] }`, no method of its own: still RED here as at F4 (CS1929 x2 on the value
+  partial, CS0029 on the pointer adapter): the converter withholds the promotion. The converter's own-type-parameter warning
+  now fires only for this shape (the value satisfies the interface through the embed), and no longer for gxa or gxb.
+  A first build of all three arms in one project showed only (a)'s declaration errors: the compiler stops before method
+  bodies once declarations fail, so each arm was then built alone.
+
+Guards: `GenericPtrIfaceAdapter` (five generic and one non-generic adapters plus the gxa/gxb and pair arms, output-compared vs
+`go run`; red at the old generator) and GenTests `GenericPointerInterfaceReopenTests` (five rows; three red at the old
+generator with CS0102 and CS0029, the equal-argument row red at the seat's first tip with CS0695 and CS0102, the controls green
+at both). The converter test `TestEmbeddedInterfaceOfGenericIsRecordedByDefinition` asserts the warning names gy and neither
+gxa nor gxb (red at the seat's first tip on gxa and gxb).
+
+## 2026-11-29 — F5: an untyped constant into a defined float type (P6)
+
+Found by arm P of the M:N module scout: `golang.org/x/time/rate`'s tests host failed CS1503 at two `NewLimiter(limit, burst)`
+calls, a function-local `const ( limit = 1; burst = 5 )` against `type Limit float64`.
+
+- **Not local-only.** A package-level untyped constant, a return, and a declaration fail the same way: any named untyped
+  constant renders as golib's `UntypedInt`/`UntypedFloat` wrapper, and the wrapper reaches `float64` only through its own
+  user-defined conversion, which C# never chains with the wrapper type's own. Integer and complex named types already
+  carried bridges from those wrappers (`UntypedIntBridgeOperator`, `UntypedFloatBridgeOperator`, `ComplexBridgeOperators`);
+  float32- and float64-based types did not.
+- **Cure.** The integer bridges now cover `float32` and `float64` (`InheritedTypeTemplate`). INTO the wrapper only, no
+  `UntypedComplex` bridge. `DefinedComplexBridgeTests` had pinned "a float wrapper gains no Untyped bridge" as the complex
+  seat's scope control; that assertion now lives, inverted, in the new GenTests file, and the complex test keeps its
+  `UntypedComplex` absence.
+- **Corpus reach.** Four named float types in production (`flag.float64Value`, `internal/trace.frequency`,
+  `internal/trace.totalUtil`, `runtime/trace.frequency`) gain two operators each; none needed them to compile.
+
+- **Uncast shapes (fold, P3's SHOULD-FIX).** Measured by scratch conversion and a linux build against master's generator
+  (f015f9e960) and against the cure: an UntypedFloat return, `[]Limit{limit, half}`, `[2]Limit{limit, half}`,
+  `map[Limit]ratio{half: limit}` and `m[half]` are RED at master (CS0029 x5 on the return and the literal elements, CS1503 x2
+  on the map key and the index); the comparisons (`l < half`, `limit > l`, `l == limit`, `l != half`) and the compound
+  assignments (`l *= half`, `r /= limit` at float32) already compile there, through each operand's conversion to the
+  underlying. At the cure all build and print what go prints (`false false false true`, `5 3.3333333`, `0.5`,
+  `[3 0.5] [3 0.5] 3 1`). No new code: the row carries them.
+
+Guards: `UntypedConstNamedFloat` (red at master with CS1503 x8 and CS0029 x2; the named-int near miss compiles; the uncast
+arms as above), GenTests `DefinedFloatUntypedBridgeTests` (the subject row red at master, the control row green).
+
+— P6 (2026-11-29)
+
+## 2026-11-29 — P2 (P3's SHOULD-FIX on the embed-iface seat): a method a struct promotes from its own embedded interface is not promoted one level further (OPEN, generator, own seat)
+
+Go: for `type wrap struct{ ifacelib.Hidden }` and `type outer struct{ wrap }` (also `*outer` and
+`type outerp struct{ *wrap }`), `outer` has `tag()` and `Other()` by promotion. `ifacelib.Tagged(outer{...})`
+is true and `outer{...}.Other()` is a plain call. Measured on linux at claude/p2-embed-iface-assert:
+
+- The run-time probe: `outer`, `*outer` and `outerp` assert FALSE to ifacelib's `tagger` (go: true). Main's
+  `localTagger` stays false on both sides, so there is no false positive.
+- The direct call `outer{...}.Other()` does not compile: CS1929, the only `Other` in scope is the twin
+  `mainᴛwrapᴛHiddenᴛpromoted.Other(main_package.wrap)`.
+
+Cause, by reading: go2cs-gen's `collectPromotedMethods` (StructTypeTemplate.cs) descends into embedded STRUCT
+types only, harvesting their declared and box-receiver extension methods. `wrap` declares neither `tag` nor
+`Other`; its methods are twins the ImplementGenerator emits for the depth-1 interface embed. So `outer` gets no
+forwarder, the method is absent from its Go method set, and the converter's flattened call has no target.
+It predates the embed-iface seat; the seat's row stops at depth 1 and interfaces.md names the residual. The
+package rule the seat fixed is not involved: the candidate never exists.
+
+Cure: forward through the embedded interface at depth 2 and deeper (bind the twin, or call
+`target.wrap.Hidden.M`), with the three arms above added to EmbeddedIfaceSecondAssert. Owner: proposed to
+COORD as its own seat.
+
+— P2 (2026-11-29)
+
+
+## 2026-11-29 — P2: the depth-2 promotion row above is CURED on claude/p2-embed-iface-depth2 (COORD ruling 094601Z)
+
+A method a struct reaches through an embedded struct and then an embedded interface is now in its method set,
+as in Go. The cure is in the converter, not go2cs-gen, because the converter can read Go's own selection
+path from go/types (`visitStructType.go`, `deepPromotedInterfaces`):
+
+- When the struct's value method set selects EVERY method of the deep interface through that field, the
+  converter records the Promoted pair a direct embed gets (`GoImplement<outer, ifacelib.Hidden>(Promoted =
+  true)`), and go2cs-gen implements it through the promoted field accessor exactly as at depth one.
+- When the struct or a shallower embed supplies some of them, a pair would forward the shadowed method to the
+  interface field, so each method Go does select through the deep field gets a converter forwarder in the
+  struct's holder instead. A foreign unexported one carries golib's new `[go.golib.GoPromotedFrom(typeof(I))]`,
+  which golib's method-set probe reads first, so the method keeps the interface's package.
+
+Measured on linux at the seat's tip: behavioral `EmbeddedIfaceSecondAssert` 33 of 33 lines match go run (red:
+6 of 24 differ, then CS1929 on the partial arms). Neutering the GoPromotedFrom read inverts exactly the three
+`partial` lines. Std footprint, two-seeded `-stdlib` against master's converter on all three targets: 3 files,
+-1 +7, identical per target, as predicted before the corpus legs: crypto/ecdsa's `PrivateKey` gains the
+`elliptic.Curve` record, and context's `afterFuncCtx` gains a `Deadline` forwarder (Context is only partly
+promoted through it). The first prediction, 2 records, missed afterFuncCtx; the miss is what found the partial
+case. CNR adds one record each to ForeignInterfaceFieldPromotion and MixedEmbedKindPromotion.
+
+Not covered: a generic struct and an unnamed struct (no declared type at that point) are left out, as the
+depth-one gate leaves them. The std corpus is not regenerated on the branch; the regen carries those three files.
+
+— P2 (2026-11-29)
+
+## 2026-11-29 — P2 (P3's NIT 1 on the depth-2 seat, COORD ruling 190720Z): a type assertion to an instantiated generic interface reads false when no record names the pair (OPEN, owner P2, own seat)
+
+- **Shape.** `type plainG struct{ nameOwn; nextOwn }`, where `nameOwn` declares `Name() string` and `nextOwn`
+  declares `Next() int`, satisfies `Source[int]` (`Next() T; Name() string`). `any(plainG{}).(Source[int])` is
+  `true` in Go and `false` in the converted C#. No interface is embedded anywhere, so depth plays no part; the
+  same holds for `partialG`, which takes `Next()` through an embedded `Source[int]` two levels down and
+  `Name()` from its own embed.
+- **SILENT WRONG**: the program runs and takes the other branch. A .5 item.
+- **Measured, not rooted.** The converter writes a `GoImplement<…, Namer>` record for `plainG` (the
+  non-generic interface) and none for `Source<nint>`, and the structural probe does not satisfy the
+  assertion without one. Why the record is missing, and what the probe does with an instantiated generic
+  interface, is the seat's first question. Seen while folding the depth-2 cure's generic row; the row
+  keeps only the `outerG` assertion and the direct `Next()` calls, which are correct.
+- **Next.** Seat claude/p2-generic-iface-assert off master: root cause first, cure aimed at train 22.
+  COORD rules on a Known issues entry if the cure cannot make it.
+
+— P2 (2026-11-29)
+
+## 2026-11-29 — P4 (P3's read of range-over-func stages 1 and 2, COORD 20261129T184605Z, placed by COORD 20261129T184813Z): two base-converter forms the lowering meets, and one stage 5 reading owed — OPEN
+
+Three items from the review of claude/p4-rangefunc-direct at 7906bd96961. P3 ruled the first two not that seat's; the
+lowering does not change either form.
+
+1. **The statement after a capture copy is indented 12 columns too deep.** Where the converter copies a captured
+   variable before a closure (`var nvcʗ1 = nvc;`), the statement that follows is written 12 columns deeper than the
+   copy. At master f015f9e960 there are 12 such sites in the corpus; `src/core/database/sql/convert.cs:182-183` is
+   one:
+   ```
+               var nvcʗ1 = nvc;
+                           checker = nvcʗ1.CheckNamedValue;
+   ```
+   The lowering brings the same form to new sites (`internal/buildcfg` exp.cs is one). It is cosmetic: the C#
+   compiles and runs as written. A fix belongs in the base converter and moves every site at once.
+2. **The `=` form of a range-over-func statement does not compile in the `foreach` form.** `for i, s = range seq`
+   reads CS0136 and `for a[i], p.b = range seq` reads CS0230 at master. The lowering cures it only for the loops it
+   converts; a loop it keeps on the coroutine (a `defer` in the body, a body that can park, or another reason) in
+   that form still fails. It is loud: the package does not build, so nothing runs wrong silently.
+3. **TwinGenerator's report lines, base against tip, are owed at stage 5** (G's answer Q2 to the stage plan, COORD
+   20261129T052456Z): twins, pairs made, pair tests and closure-parks, on behavioral-mn and on TS's twinned build,
+   plus the twinned executable's size. Not measured at stage 1, 2 or 3; they need twinned builds of both arms. Kept
+   here so the item outlives the seat.
+
+P3's third ruling, the `retᴛN` declarations with no blank line under them, is "leave as is" and is not an item.
+
+— P4 (2026-11-29)
+
 ## 2026-11-29 — P1 (COORD tour seat 193830Z): tour lesson concurrency/8 builds in C# where Go refuses it (OPEN)
 
 Measured on linux at f015f9e960, go1.26.11. The Tour's exercise-equivalent-binary-trees (concurrency, slide 8)

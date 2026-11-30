@@ -84,6 +84,35 @@ internal static driver.Driver Driver⁔(/*this*/ fcounting recvᴛ) => recvᴛ.C
 
 Each earlier placement failed. When a type and a method of one name renamed the TYPE (`ΔDriver`), a forwarder named after the type was `ΔDriver(…) => recvᴛ.Connector.ΔDriver()`: CS0102 beside the nested type in the same package, and CS1929 against a foreign interface's `Driver()` (modernc.org/sqlite's tests, through `database/sql/driver.Connector`). Once the method-holder rule kept the type's name, a forwarder still written in the package class stood beside the type `Driver` there: CS0102 in `main.cs` and in go2cs-gen's two overloads.<!-- 2026-11-23 .5 docs pass (P1), UX-7: process term moved out of visible text: "(batch 311)". --> A function-local struct keeps its forwarders beside it, in the package class: Go declares no method on a local type, so it has no holder. (Guarded by `PromotedForwarderTypeNameCollision` — `Driver` is a type and a `Connector` method, `*counting` overrides `Name`, and the promoted `Driver` is reached through the interface, directly, as a method value and through reflect's method sets, all compared with Go; its second arm is the TS probe's `t3` repro, `fcounting` embedding the foreign `driver.Connector` and overriding `Connect` through its pointer — and by the converter test `TestPromotedForwarderTakesTheSuffixFormInItsStructsHolder`, which pins the suffix form a holder's method takes: the body `Driver⁔(/*this*/ counting recvᴛ)` in the package class and the Go-named forwarder in the holder, in package_info.cs.)
 
+**A GENERIC struct's promoted forwarders are generic methods, and its pointer-only record names the open definition.** ants' `goWorkerWithFuncGeneric[T]` embeds the `worker` interface and declares only some of its methods, so `*goWorkerWithFuncGeneric[T]` satisfies `worker` only through its pointer, with the rest promoted from the field. The forwarders take the struct's own type parameters and the instantiated struct, as the methods it declares do, and the pointer-only record names the struct by its open definition, the form the interface-conversion path records an open generic target in:
+
+<!-- source: src/tests/Behavioral/GenericIfaceEmbedForwarder/workerlib/workerlib.cs:19-21 -->
+```csharp
+// Go method set entry for the promoted 'worker.input()' - provided ONLY by the embedded
+// interface field in *gw's method set; see the pointer-only satisfaction record.
+internal static void input⁔<T>(/*this*/ gw<T> recvᴛ, any x) => recvᴛ.worker.input(x);
+```
+
+<!-- source: src/tests/Behavioral/GenericIfaceEmbedForwarder/workerlib/package_info.cs:42 -->
+```csharp
+[assembly: GoImplement(typeof(gw<>), typeof(worker), Pointer = true)]
+```
+
+Before, both named the bare `gw`, which is no type at all: the record and each forwarder failed with CS0305, and go2cs-gen's pointer-receiver overloads of the forwarders failed with CS0246 on the undeclared `T`.
+
+A generic struct that satisfies the interface by VALUE, every method promoted from the field (`type gv[T any] struct { worker; v T }`), takes the same open form for its promotion record, with `Promoted = true` on the `typeof` attribute:
+
+<!-- source: src/tests/Behavioral/GenericIfaceEmbedForwarder/package_info.cs:40 -->
+```csharp
+[assembly: GoImplement(typeof(gv<>), typeof(worker), Promoted = true)]
+```
+
+go2cs-gen then writes the one implementing partial every instantiation shares, forwarding through the field, and the promoted methods' extension twins (the method-set entries) as generic methods that declare the struct's type parameters and repeat its constraints, so `gc[T fmt.Stringer]`'s twins carry `where T : global::go.fmt_package.Stringer`. Every closed record of the type reads the definition's promotion, whichever the generator meets first.
+
+The struct is asked whether it implements the interface at its own type parameters (`gx[T]` instantiated with `T`): go/types does not answer the question over a bare generic definition, and read `*gx` as not implementing `src[T]` where `*gx[T]` declares `next()` and promotes `reset()`, which left that shape with no forwarder at all. An embedded interface over the struct's OWN type parameters (`type gx[T any] struct { src[T] }`) has no open record that can name it, since `typeof(src<T>)` would leave `T` unbound, so neither form is written and the converter prints a warning naming the struct and the interface. The forwarders are still written, and each interface conversion records the instantiation it meets (`GoImplement<gx<nint>, src<nint>>(Pointer = true)`).
+
+(Guarded by `GenericIfaceEmbedForwarder` — one and two type parameters in a program, where the forwarders stand beside the struct, and the same shape in its `workerlib` library, where they take the holder form; the promoted methods are called through the interface and on the struct pointer, a variadic one included; the value form stored by value and by pointer, with and without a constraint; all compared with Go. Also by the converter test `TestEmbeddedInterfaceOfGenericIsRecordedByDefinition`, which pins the open promotion record, the refused records of an interface over the struct's own type parameters and both of that shape's forwarders, and by the generator tests `AnOpenPromotedRecordGeneratesGenericTwins` and `AClosedRecordMetFirstStillCarriesTheDefinitionsPromotion`.)<!-- 2026-11-27, P6 F4: ants v2.12.1 worker_func_generic.go failed to build (CS0305 x5, CS0246 x2); it builds after this change. --><!-- 2026-11-29, P6 F4 P3 SHOULDs: the value form recorded the bare `gv` (CS0305 at line 41 of the project's package_info.cs), and its promoted twins named an unbound T (CS0246). An interface over the struct's own type parameters wrote `GoImplement(typeof(gx<>), typeof(src<T>), Pointer = true)`, a duplicate adapter beside the closed record (CS0102), or, for the reset-promoted shape, nothing. Both own-type-param shapes still red in go2cs-gen with CS0029 (the adapter `gxжsrc<T> : src<nint>`), the class of the generic pointer-receiver adapter finding. -->
+
 **A FOREIGN struct's adapter forwards a PROMOTED interface method through the box value, not a phantom static.** When the pointer adapter is generated in an assembly OTHER than the struct's — the struct's package class lives in a different namespace segment, so its extension methods are invisible to extension-method lookup — the `ImplementGenerator` forwards each interface member through a package-class STATIC call (`xcoff_package.ReadAt(m_box, …)`). But this only works for a method the struct **declares directly** (whose `RecvGenerator` ж/ref static exists). A **promoted** interface method — debug/buildinfo's `*xcoff.Section` → `io.ReaderAt`, where `Section` embeds the `io.ReaderAt` interface so `ReadAt` is promoted, not declared — has no such static, so the forward targets a nonexistent overload (CS1501, "no overload takes 3 arguments"). The static forward is gated on a real box/ref-bound static existing; when absent, the adapter forwards through the box VALUE — `m_box.Value.ReadAt(…)` — invoking the struct's own PUBLIC promoted method (the same promotion `File.ReadAt` etc. rely on). A directly-declared method keeps the static forward. (Validated by the `core/debug/buildinfo` build — its `*os.File → io.ReaderAt` [direct `ReadAt`, static] and `*xcoff.Section → io.ReaderAt` [promoted, box-value] adapters — plus the full behavioral suite + tar/math-big/net corpus; a single-assembly behavioral guard cannot host it — the shape needs a struct embedding a THIRD package's interface, cast cross-assembly, so no behavioral test guards it.)<!-- GUARD OWED -->
 
 **Pointer-sourced interface values use a generated ADAPTER, not the value-boxing partial struct.**<!-- 2026-07-03 --> A Go interface value created from a pointer — `var s Iface = &t`, `New(new(lockedSource))`, `Rand{src: &runtimeSource{}}` — holds the **pointer**: every call through the interface mutates the original object, `s.(*T)` recovers that same pointer, and interface equality is pointer identity. Dereferencing the box into the C# interface (`~box`) would box a **copy** — an aliasing divergence — and could not serve **direct-ж** receiver methods at all (a method that takes the address of a receiver field is emitted with the box AS its receiver, `this ж<T>`, which a struct's `this` can never bind — math/rand `lockedSource` CS1929). The converter records such casts as `[assembly: GoImplement<T, Iface>(Pointer = true)]`, and `ImplementGenerator` emits a sealed **adapter class** instead:
@@ -1629,6 +1658,78 @@ ADAPTER names follow, and the difference is blast radius rather than principle: 
 appears at thousands of construction sites, whereas no source-level call ever binds a twin (the struct
 MEMBER always wins) and the method-set registry discovers them by scanning every non-nested static
 class, never by name. The rename is invisible everywhere except in its own declaration.
+
+### A twin's Go package is the package of the interface it forwards to
+
+An unexported interface method is satisfied only by a method of the interface's own package, so the
+run-time probe reads each candidate's package (`UnexportedMethodPackageMatches`). The twins class carries
+no Go package of its own: it is neither a package class nor marked as a method holder or a promoted-method
+class. The probe therefore reads a twin's package from the interface it forwards to: the twin's receiver
+struct implements the embedded interface, and the interface among the struct's that declares the method
+(by name and signature) is nested in its package class. That is Go's answer: a promoted method keeps the
+identity of the method it promotes, so a method of an interface embedded from another package belongs to
+that package. The receiver's own package would be wrong for a cross-package forwarder
+(`<pkg>ᴛ<Struct>ᴛxpkg`), whose struct implements no interface declaring the method, so such a forwarder
+keeps the old answer.
+
+```go
+type worker interface{ name() string; run() string }
+type namer  interface{ name() string }
+type nv struct{ worker }
+
+_, ok := any(nv{worker: impl{}}).(namer)   // true; it read false while the probe used the twins class
+```
+
+The direct assertion to `worker` never depended on this, since the C# struct implements `worker`. Every
+assertion that needs the structural probe did: a second interface, an interface literal, a type switch,
+and every assertion of a `*nv`. Guarded by the `EmbeddedIfaceSecondAssert` behavioral test, whose three
+negative controls stay false: an interface with a method nothing declares, `interface{ Missing() }` on the
+exported twin, and `wrap` (which embeds `ifacelib.Hidden`) asserted to main's own `localTagger{ tag() }`. The
+last is the one that pins the rule: under a receiver-package rule `wrap`'s `tag` would be main's and that
+assertion would hold.
+
+### An interface embedded below a struct embed promotes its methods, as a Promoted pair or one forwarder each
+
+Go promotes an embedded interface's methods through any number of struct embeds: for `outer{ wrap }` and
+`outerp{ *wrap }`, where `wrap` embeds `ifacelib.Hidden`, `outer` has `tag()` and `Other()`. go2cs-gen promotes
+an embedded struct's DECLARED methods, and `wrap` declares neither (its are twins of the depth-one interface
+embed), so `outer` once got no forwarder at all: it asserted false to ifacelib's `tagger` and to
+`interface{ Other() string }`, and a direct `outer{...}.Other()` was a C# build error (CS1929).
+
+The converter now records the pair the depth-one embed already records,
+`[assembly: GoImplement<outer, ifacelib.Hidden>(Promoted = true)]`, for each named, non-empty interface it finds
+below the struct's own fields through embedded structs (value or pointer), when the struct's VALUE method set
+selects every method of the interface through that embedded field. go2cs-gen then does exactly what it does at
+depth one: the struct implements the interface through its promoted field accessor (`outer.Hidden` is
+`ref wrap.Hidden`), and the twins class carries the method-set entries. The twin-package rule above names
+ifacelib for `tag()`, so main's `localTagger` stays false.
+
+The selection test is Go's promotion rule, read from go/types' selection path rather than restated. An interface
+whose method a shallower embed or the struct itself provides is not recorded as a pair, since the conformance
+member would forward that method to the interface field while Go calls the shallower one, and a C# member wins at
+a direct call. Its remaining methods, the ones Go does select through the deep field, each get a converter
+forwarder in the struct's method holder instead, the shape the pointer-only interface forwarder already has:
+`mixedPair{ firstOwn; pairHolder }`, where `firstOwn` declares `First()` and `pairHolder` embeds `pair`, gets
+`Second()` forwarding to `pairHolder.pair` and keeps its own `First()`. context's `afterFuncCtx` is the corpus case:
+its `cancelCtx` supplies `Done`, `Err` and `Value`, so only `Deadline` comes from the `Context` below it.
+
+A forwarder in the holder belongs to the struct's package, so an unexported method of ANOTHER package carries
+`[GoPromotedFrom(typeof(Iface))]`, and golib's method-set probe takes the method's package from that interface:
+`partial{ ownOther; wrap }` satisfies ifacelib's `tagger` through the `tag()` that `wrap`'s `Hidden` supplies, and
+not main's `localTagger`. A method Go leaves ambiguous at its depth gets nothing, as Go leaves it out of the method
+set. A generic struct is left out, as the depth-one gate cannot judge an uninstantiated type either.
+
+```go
+type wrap struct{ ifacelib.Hidden }
+type outer struct{ wrap }
+
+ifacelib.Tagged(outer{...})              // true; it read false with no depth-two record
+outer{...}.Other()                       // compiles; it was CS1929
+_, ok := any(outer{...}).(localTagger)   // false in both, main's tag() is not ifacelib's
+```
+
+Guarded by the depth-two arms of `EmbeddedIfaceSecondAssert`: `outer`, `*outer` and `outerp` three ways each,
+`partial` and `mixedPair` for the forwarder path, and the direct calls.
 
 ## Anonymous interfaces used as an adapter target are lifted package-wide
 

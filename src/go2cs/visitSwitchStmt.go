@@ -53,7 +53,7 @@ func caseBodyHasSwitchBreak(body []ast.Stmt) bool {
 // statements) — one after which control cannot fall through. Used to decide whether a switch case can
 // fall OUT of the switch: a non-terminating (and non-`fallthrough`) case means the switch is NOT terminal,
 // so no unreachable trailing `return default;` may follow it (see visitSwitchStmt). CONSERVATIVE by
-// design — it returns false for any form it does not fully analyze (`for`/`switch`/`select`), which only
+// design — it returns false for any form it does not fully analyze (`for`/`switch`), which only
 // forgoes the trailing return (leaving the rarer CS0161), NEVER a false "terminal" that would make the
 // trailing return reachable and silently return the zero value. `fallthrough` is NOT terminating here
 // (tracked separately as a case that continues into the next clause); a lone `break`/`continue` is not.
@@ -70,6 +70,22 @@ func isTerminatingStmt(stmt ast.Stmt, info *types.Info) bool {
 	case *ast.IfStmt:
 		// Terminating only with an `else` where BOTH branches terminate.
 		return s.Else != nil && isTerminatingStmt(s.Body, info) && isTerminatingStmt(s.Else, info)
+	case *ast.SelectStmt:
+		// Go's spec: a select is terminating when no `break` refers to it and every clause's list, the default's
+		// included, terminates. go-sqlite3's SQLiteStmt.exec returns through a blocking select one of whose clauses
+		// ends in a nested select with a default, every branch returning; without this arm the outer select's
+		// trailing `return default;` was withheld and the function failed CS0161 (COORD's ruling of
+		// 2026-11-29T05:01:51Z, the compile seat). Conservative as the rest: a LABELED break anywhere in a clause
+		// (which could name this select from inside a nested loop) disqualifies it.
+		for _, clause := range s.Body.List {
+			commClause, ok := clause.(*ast.CommClause)
+
+			if !ok || caseBodyHasSwitchBreak(commClause.Body) || bodyHasLabeledBreak(commClause.Body) || !isTerminatingStmtList(commClause.Body, info) {
+				return false
+			}
+		}
+
+		return true
 	case *ast.ExprStmt:
 		// A call to the built-in `panic` is terminating. A declaration SHADOWING `panic` makes the
 		// call an ordinary one that returns normally (see identIsUniverseBuiltin), so it is not.
@@ -83,6 +99,33 @@ func isTerminatingStmt(stmt ast.Stmt, info *types.Info) bool {
 	}
 
 	return false
+}
+
+// bodyHasLabeledBreak reports whether a statement list holds a labeled `break` anywhere outside a function literal.
+func bodyHasLabeledBreak(body []ast.Stmt) bool {
+	found := false
+
+	for _, stmt := range body {
+		ast.Inspect(stmt, func(n ast.Node) bool {
+			if found {
+				return false
+			}
+
+			switch node := n.(type) {
+			case *ast.FuncLit:
+				return false
+			case *ast.BranchStmt:
+				if node.Tok == token.BREAK && node.Label != nil {
+					found = true
+					return false
+				}
+			}
+
+			return true
+		})
+	}
+
+	return found
 }
 
 // isTerminatingStmtList reports whether a statement list terminates — its final non-empty statement is a

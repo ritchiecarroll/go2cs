@@ -193,6 +193,9 @@ public class RuntimeErrorClassesTests
                 (RuntimeErrorPanic.GrowSliceLenOutOfRange, "runtime error: growslice: len out of range"),
                 (() => RuntimeErrorPanic.ComparingUncomparableType("[]int"), "runtime error: comparing uncomparable type []int"),
                 (RuntimeErrorPanic.RangeFunctionContinued, "runtime error: range function continued iteration after function for loop body returned false"),
+                (RuntimeErrorPanic.RangeFunctionContinuedAfterPanic, "runtime error: range function continued iteration after loop body panic"),
+                (RuntimeErrorPanic.RangeFunctionContinuedAfterExit, "runtime error: range function continued iteration after whole loop exit"),
+                (RuntimeErrorPanic.RangeFunctionMissingPanic, "runtime error: range function recovered a loop body panic and did not resume panicking"),
                 (() => RuntimeErrorPanic.Panicwrap("value method main.T.M called using nil *T pointer"), "value method main.T.M called using nil *T pointer"),
                 (() => RuntimeErrorPanic.ArrayConversionLength(2, 4), "runtime error: cannot convert slice with length 2 to array or pointer to array with length 4"),
             ];

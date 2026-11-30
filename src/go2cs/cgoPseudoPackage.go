@@ -14,6 +14,7 @@ import (
 	"go/token"
 	"go/types"
 	"log"
+	"regexp"
 	"sort"
 	"strings"
 
@@ -184,6 +185,24 @@ func (v *Visitor) namesCgoPseudoPackageMember(file *ast.File) bool {
 	})
 
 	return found
+}
+
+// cgoPseudoPackageAliasQualifier matches cgoPseudoPackageAlias written as a qualifier: `C.` not preceded by an
+// identifier character or a dot.
+var cgoPseudoPackageAliasQualifier = regexp.MustCompile(`(^|[^\p{L}\p{N}_.])` + cgoPseudoPackageAlias + `\.`)
+
+// cgoPseudoPackageMarker spells a GoType marker's C types by the pseudo-package class rather than the `C` alias. The
+// marker is read by go2cs-gen's generated part, which has no file-local alias: go-sqlite3's
+// `type SQLiteContext C.sqlite3_context` named `C.struct_sqlite3_context` there and failed CS0246 (COORD's ruling of
+// 2026-11-29T05:01:51Z, cut (c)). It is written fully qualified, global::<namespace>.<class>, so rootGoTypeDescriptor
+// leaves it alone: a bare `<x>_package.` is rooted at `go.`, the stdlib's namespace and not this package's. Outside the
+// cgo route a name is returned unchanged.
+func cgoPseudoPackageMarker(typeName string) string {
+	if !cgoRouteActive || !strings.Contains(typeName, cgoPseudoPackageAlias+".") {
+		return typeName
+	}
+
+	return cgoPseudoPackageAliasQualifier.ReplaceAllString(typeName, "${1}global::"+packageNamespace+"."+getSanitizedImport(cgoPseudoPackageClass(packageName))+".")
 }
 
 // cgoPseudoPackageQualifier is samePackageTypeQualifier's form for the pseudo-package: what a `global using` alias RHS

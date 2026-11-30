@@ -159,6 +159,7 @@
     <None Include="$(MSBuildThisFileDirectory)cgoSourceIdentity_test.go" />
     <None Include="$(MSBuildThisFileDirectory)cgoStructIndexSites.go" />
     <None Include="$(MSBuildThisFileDirectory)cgoStructIndexSites_test.go" />
+    <None Include="$(MSBuildThisFileDirectory)cgoKeptPointerDecode_test.go" />
     <None Include="$(MSBuildThisFileDirectory)cgoStructWrappers.go" />
     <None Include="$(MSBuildThisFileDirectory)cgoUnsafeArgsLift.go" />
     <None Include="$(MSBuildThisFileDirectory)cgoUnsafeArgsLift_test.go" />
@@ -460,6 +461,9 @@
     <None Include="$(MSBuildThisFileDirectory)internal\commentcensus\testdata\prelude\bad\prelude\prelude.cs" />
     <None Include="$(MSBuildThisFileDirectory)internal\commentcensus\testdata\prelude\good\prelude\prelude.cs" />
     <None Include="$(MSBuildThisFileDirectory)internal\commentcensus\testdata\prelude\goroot\src\prelude\prelude.go" />
+    <None Include="$(MSBuildThisFileDirectory)internal\commentcensus\testdata\rangefunc\bad\rfl\rfl.cs" />
+    <None Include="$(MSBuildThisFileDirectory)internal\commentcensus\testdata\rangefunc\good\rfl\rfl.cs" />
+    <None Include="$(MSBuildThisFileDirectory)internal\commentcensus\testdata\rangefunc\goroot\src\rfl\rfl.go" />
     <None Include="$(MSBuildThisFileDirectory)internal\gencommandline\main.go" />
     <None Include="$(MSBuildThisFileDirectory)internal\gencorpusrelease\main.go" />
     <None Include="$(MSBuildThisFileDirectory)internal\genpopulation\main.go" />
@@ -762,6 +766,8 @@
     <None Include="$(MSBuildThisFileDirectory)rangeOverFuncAssignedVar_test.go" />
     <None Include="$(MSBuildThisFileDirectory)rangeOverFuncBinding_test.go" />
     <None Include="$(MSBuildThisFileDirectory)rangeScalarAssignedVar_test.go" />
+    <None Include="$(MSBuildThisFileDirectory)rangeFuncLowering.go" />
+    <None Include="$(MSBuildThisFileDirectory)rangeFuncLowering_test.go" />
     <None Include="$(MSBuildThisFileDirectory)readme.go" />
     <None Include="$(MSBuildThisFileDirectory)readmeBadgeExclusion_test.go" />
     <None Include="$(MSBuildThisFileDirectory)readmeDocLinks.go" />

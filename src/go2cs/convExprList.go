@@ -558,6 +558,12 @@ func (v *Visitor) convExprList(exprs []ast.Expr, prevEndPos token.Pos, callConte
 		// so neither the string wraps nor the `.ꓸꓸꓸ` span projection below apply.
 		spreadAsSlice := callContext != nil && callContext.spreadArgAsSlice
 
+		// A spread of untyped nil, `f(nil...)`, passes the parameter's nil slice (spreadNilSlice).
+		if hasSpreadOperator && i == len(exprs)-1 && callContext != nil && callContext.spreadNilSlice != "" {
+			arg.Reset()
+			arg.WriteString(callContext.spreadNilSlice)
+		}
+
 		// If the last expression has a spread operator, use elipsis property as source
 		// this way elements are passed as arguments instead of a slice or array
 		if hasSpreadOperator && i == len(exprs)-1 && !spreadAsSlice {
@@ -710,4 +716,40 @@ func (v *Visitor) convExprList(exprs []ast.Expr, prevEndPos token.Pos, callConte
 	}
 
 	return result.String()
+}
+
+// spreadNilSlice renders the operand of a spread of untyped nil, `f(nil...)`. Go hands the variadic parameter a
+// nil slice of its own type, the value `f()` passes, so the operand is that slice's nil written as `[]T(nil)`
+// converts, `slice<T>(default)`; a bare `default` gives the spread operator no type to bind to. The parameter's
+// type comes from the callee's signature as the call sees it: instantiated for a generic call, and the call's
+// own signature for the append builtin. False for any other call, and for a callee with no signature
+// (a func value typed by a type parameter), which keeps today's rendering.
+func (v *Visitor) spreadNilSlice(callExpr *ast.CallExpr) (string, bool) {
+	if !callExpr.Ellipsis.IsValid() || len(callExpr.Args) == 0 {
+		return "", false
+	}
+
+	if tv, ok := v.info.Types[callExpr.Args[len(callExpr.Args)-1]]; !ok || !tv.IsNil() {
+		return "", false
+	}
+
+	calleeType := v.info.TypeOf(callExpr.Fun)
+
+	if calleeType == nil {
+		return "", false
+	}
+
+	signature, ok := calleeType.Underlying().(*types.Signature)
+
+	if !ok || signature.Params().Len() == 0 {
+		return "", false
+	}
+
+	paramType := signature.Params().At(signature.Params().Len() - 1).Type()
+
+	if _, ok := paramType.Underlying().(*types.Slice); !ok {
+		return "", false
+	}
+
+	return v.getCSharpTypeName(paramType) + "(default)", true
 }

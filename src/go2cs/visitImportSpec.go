@@ -672,6 +672,12 @@ var goTypeDescriptorRefPattern = regexp.MustCompile(`(^|num:|[\[\]<(,\s*])((?:@?
 // (`[GoType("global::go.net.http_package.ΔHeader")]`) and go2cs-gen already consumes it. Same-package names
 // and file-alias forms carry no `_package.` segment and pass through unchanged; the function is idempotent.
 func rootGoTypeDescriptor(descriptor string) string {
+	// A C type is named by the pseudo-package class first (cgoPseudoPackageMarker: the marker is read without the
+	// file's `C` alias), fully qualified, which the rooting below leaves alone. Every marker form passes here: the
+	// named and pointer types, and a slice, array, map or chan type defined over a C type (P3's SHOULD-FIX 1 on
+	// 7f151c707d, which reached the first two only).
+	descriptor = cgoPseudoPackageMarker(descriptor)
+
 	return goTypeDescriptorRefPattern.ReplaceAllString(descriptor, "${1}global::"+RootNamespace+".${2}")
 }
 

@@ -66,7 +66,11 @@ public class OpenGenericImplementRecordTests
             {
                 public GoImplementAttribute(System.Type structDefinition, System.Type interfaceType) { }
                 public bool Pointer { get; set; }
+                public bool Promoted { get; set; }
             }
+
+            [System.AttributeUsage(System.AttributeTargets.Assembly, AllowMultiple = true)]
+            public sealed class GoExtensionHostAttribute(System.Type host) : System.Attribute;
 
             [System.AttributeUsage(System.AttributeTargets.Assembly, AllowMultiple = true)]
             public class GoImplementAttribute<TStruct, TInterface> : System.Attribute
@@ -108,6 +112,18 @@ public class OpenGenericImplementRecordTests
             internal partial interface namer
             {
                 @string Name();
+            }
+
+            // gv[T Stringer]'s shape: every member of namer is promoted from the embedded field, and the type
+            // parameter carries a constraint the promoted twins must repeat.
+            internal partial struct LocalP<TElement> where TElement : marker
+            {
+                internal namer namer;
+                public TElement v;
+            }
+
+            internal partial interface marker
+            {
             }
 
             public struct @string { }
@@ -169,6 +185,9 @@ public class OpenGenericImplementRecordTests
             .Where(diagnostic => diagnostic.Severity == DiagnosticSeverity.Error)
             .Select(diagnostic => $"{diagnostic.Id} {diagnostic.GetMessage()}"));
 
+    private const string OpenPromoted = "[assembly: GoImplement(typeof(go.probe_package.LocalP<>), typeof(go.probe_package.namer), Promoted = true)]";
+    private const string ClosedPromotedSibling = "[assembly: GoImplement<go.probe_package.LocalP<go.probe_package.marker>, go.probe_package.namer>]";
+
     private const string PointerAdapter = "class LocalGжlocalLike<TElement> : global::go.probe_package.localLike, IжAdapter";
 
     private const string ValuePartial = "partial struct LocalV<TKey, TValue> : global::go.probe_package.namer";
@@ -228,4 +247,45 @@ public class OpenGenericImplementRecordTests
         Assert.AreEqual(closedPartials[0], partials[0], "the partial must be byte-identical to the closed record's");
         Assert.AreEqual(1, Declaring(openOnly, ValuePartial).Count, "the open value record alone generates the partial");
     }
+
+    /// <summary>
+    /// A generic struct's PROMOTION is recorded once, by its definition, with <c>Promoted = true</c> on the open form
+    /// (the converter's value-form embed arm). The implementing partial forwards through the embedded field, and the
+    /// promoted twins, free extension methods over the open definition, declare the struct's type parameters and
+    /// repeat its constraint: without the parameters the twins named an unbound <c>TElement</c> (CS0246), without
+    /// the clause the receiver <c>LocalP&lt;TElement&gt;</c> violates the struct's constraint (CS0314).
+    /// </summary>
+    [TestMethod]
+    public void AnOpenPromotedRecordGeneratesGenericTwins()
+    {
+        (Dictionary<string, string> sources, Compilation updated) = Run(OpenPromoted);
+
+        Assert.AreEqual("", Errors(updated), "the open promoted record's partial and twins must compile");
+
+        string text = string.Join("\n", sources.Values);
+
+        StringAssert.Contains(text, "public global::go.probe_package.@string Name() => namer.Name();", "the partial must forward through the embedded field");
+        StringAssert.Contains(text, "internal static global::go.probe_package.@string Name<TElement>(this probe_package.LocalP<TElement> recvᴛ) where TElement : global::go.probe_package.marker => recvᴛ.namer.Name();",
+            "the twin must declare the struct's type parameter and repeat its constraint");
+    }
+
+    /// <summary>
+    /// The promotion is read off the DEFINITION's key, so a closed value record of the same pair that the generator meets
+    /// FIRST (it emits the one partial every instantiation shares) still emits the promoted form. Before, the closed
+    /// record's key named the instantiation, the partial went out without the promotion, and the open record was then
+    /// skipped as a duplicate pair.
+    /// </summary>
+    [TestMethod]
+    public void AClosedRecordMetFirstStillCarriesTheDefinitionsPromotion()
+    {
+        (Dictionary<string, string> sources, Compilation updated) = Run(ClosedPromotedSibling, OpenPromoted);
+
+        Assert.AreEqual("", Errors(updated), "the two records together must compile");
+
+        string text = string.Join("\n", sources.Values);
+
+        StringAssert.Contains(text, "mapped to promoted interface receiver method", "the one partial must take the promoted form");
+        StringAssert.Contains(text, "Name<TElement>(this probe_package.LocalP<TElement> recvᴛ)", "the promoted twins must be emitted");
+    }
 }
+

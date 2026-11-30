@@ -31,6 +31,8 @@ type promotedInterfaceForwarder struct {
 	embedName     string
 	method        *types.Func
 	valueReceiver bool
+	promotedFrom  string // a [GoPromotedFrom] attribute naming the method's interface, or ""
+	deep          bool   // reached through an interface embedded below a struct embed (deepPromotedInterfaces)
 }
 
 func (v *Visitor) visitStructType(structType *ast.StructType, identType types.Type, name string, doc *ast.CommentGroup, lifted bool, target *strings.Builder) (structTypeName string) {
@@ -904,28 +906,62 @@ func (v *Visitor) visitStructType(structType *ast.StructType, identType types.Ty
 				// The VALUE form is what the record claims (the generated `partial struct T :
 				// iface` makes the value satisfy in C#), so the value method set is what is
 				// checked; a pair only *T satisfies is samePackageImplements' business, whose
-				// pointer-form records carry their own realizability gates. Type-parameter-carrying
-				// structs keep the old unconditional behavior — types.Implements is undefined over
-				// uninstantiated generics, the same exclusion convertToInterfaceType makes.
+				// pointer-form records carry their own realizability gates. A declared GENERIC struct is
+				// asked through its self-instantiation (selfInstantiatedType below): typeContainsTypeParams
+				// reads type ARGUMENTS only, so it is false for a declaration and the generic struct is
+				// tested by types.Implements like any other.
 				//
 				// An EMPTY interface (a named `interface{}`, or `any`) records nothing in either form:
 				// every type implements it, its C# side is `object`, and there is nothing to adapt — the
 				// conversion paths refuse it for the same reason (interfaceConversion.go's
 				// `!iface.Empty()`). Recorded, it reached ImplementGenerator as `GoImplement<S, object>`
 				// (go-cmp's cmpopts). The embedded field itself is emitted as before.
+				// go/types answers Implements over an UNINSTANTIATED generic definition by accident at best: a
+				// pointer-receiver method's receiver type parameters are not the declaration's, so `*gx` read
+				// false against `src[T]` where *gx[T] declares next() and promotes reset(). Instantiated at its
+				// OWN type parameters, the type asks the question Go means: every gx[T], for every T.
+				implementsSubject := selfInstantiatedType(declaredStructType)
+
+				// An interface over the struct's OWN type parameters (`gx[T]{ src[T] }`) has no record that can
+				// name it: the open form would read `typeof(src<T>)` with T unbound. The interface conversions
+				// record each instantiation they meet (`GoImplement<gx<nint>, src<nint>>`), and the forwarders
+				// below still give the box the promoted methods those records adapt.
+				ownTypeParamEmbed := typeContainsTypeParams(fieldType)
+
 				if ifaceType.Empty() {
 					// no record
-				} else if typeContainsTypeParams(declaredStructType) || types.Implements(declaredStructType, ifaceType) {
-					packageLock.Lock()
-
-					if promotions, exists := promotedInterfaceImplementations[csFullTypeName]; exists {
-						promotions.Add(structTypeName)
-					} else {
-						promotedInterfaceImplementations[csFullTypeName] = hashset.NewHashSet([]string{structTypeName})
+				} else if typeContainsTypeParams(declaredStructType) || types.Implements(implementsSubject, ifaceType) {
+					// The VALUE satisfies an interface over its own type parameters (`gy[T]{ src[T] }`, every method
+					// promoted): the promotion is withheld below, so the value records the conversions meet forward to
+					// methods the struct does not declare, and the pair does not build. Only this shape is warned; a
+					// pointer-only pair (`gxa`, `gxb`: one method declared on *T) builds through go2cs-gen's pointer
+					// adapter re-open.
+					if ownTypeParamEmbed && types.Implements(implementsSubject, ifaceType) {
+						showWarning("%s embeds %s, an interface over its own type parameters, and its value satisfies it: the promotion cannot be recorded, so a conversion of the value does not build",
+							structTypeName, goFullTypeName)
 					}
 
-					packageLock.Unlock()
-				} else if types.Implements(types.NewPointer(declaredStructType), ifaceType) {
+					// A GENERIC struct records its DEFINITION, as the pointer-only arm below does: the bare
+					// name `gv` is no type C# can resolve (CS0305), and an attribute's type argument cannot
+					// be an unbound generic, so the record takes the open typeof form.
+					promotedRecordName := structTypeName
+
+					if recordName, ok := openGenericImplementRecordName(declaredStructType, structTypeName+"<>"); ok {
+						promotedRecordName = recordName
+					}
+
+					if !ownTypeParamEmbed {
+						packageLock.Lock()
+
+						if promotions, exists := promotedInterfaceImplementations[csFullTypeName]; exists {
+							promotions.Add(promotedRecordName)
+						} else {
+							promotedInterfaceImplementations[csFullTypeName] = hashset.NewHashSet([]string{promotedRecordName})
+						}
+
+						packageLock.Unlock()
+					}
+				} else if types.Implements(types.NewPointer(implementsSubject), ifaceType) {
 					// POINTER-ONLY satisfaction through a DUAL embed — the fakeDNSPacketConn shape
 					// (net's dnsclient_unix_test.go:966): the struct embeds this interface AND a
 					// struct, and an explicit pointer-receiver override (or a pointer-receiver
@@ -950,15 +986,25 @@ func (v *Visitor) visitStructType(structType *ast.StructType, identType types.Ty
 					// the two-seeded diff this cut banks with.
 					pointerRecordName := PointerPrefix + "<" + structTypeName + ">"
 
-					packageLock.Lock()
-
-					if implementations, exists := interfaceImplementations[csFullTypeName]; exists {
-						implementations.Add(pointerRecordName)
-					} else {
-						interfaceImplementations[csFullTypeName] = hashset.NewHashSet([]string{pointerRecordName})
+					// A GENERIC struct (ants' `goWorkerWithFuncGeneric[T]{ worker; … }`) is recorded by its open
+					// definition, `GoImplement(typeof(gw<>), typeof(worker), Pointer = true)`, the form the
+					// interface-conversion path records an open generic target in (openGenericImplementRecordName).
+					// The bare name `GoImplement<gw, worker>` named no type at all (CS0305).
+					if recordName, ok := openGenericImplementRecordName(declaredStructType, structTypeName+"<>"); ok {
+						pointerRecordName = PointerPrefix + "<" + recordName + ">"
 					}
 
-					packageLock.Unlock()
+					if !ownTypeParamEmbed {
+						packageLock.Lock()
+
+						if implementations, exists := interfaceImplementations[csFullTypeName]; exists {
+							implementations.Add(pointerRecordName)
+						} else {
+							interfaceImplementations[csFullTypeName] = hashset.NewHashSet([]string{pointerRecordName})
+						}
+
+						packageLock.Unlock()
+					}
 
 					for i := range ifaceType.NumMethods() {
 						method := ifaceType.Method(i)
@@ -1141,6 +1187,57 @@ func (v *Visitor) visitStructType(structType *ast.StructType, identType types.Ty
 					v.writeCommentString(target, field.Comment, goCommentPos(field.Type.End()+displayLenDeviation))
 					target.WriteString(v.newline)
 				}
+			}
+		}
+	}
+
+	// An interface embedded deeper than this struct's own fields, reached through struct embeds (`outer{ wrap }`,
+	// `wrap{ ifacelib.Hidden }`), contributes its methods to this struct's method set exactly as a direct embed's do.
+	// When Go selects EVERY method of it through that field, it is recorded as the same Promoted pair: go2cs-gen then
+	// makes the struct implement the interface through its promoted field accessor and mints the method-set twins, as
+	// it does at depth one. When a shallower embed provides some of them (context's afterFuncCtx, whose cancelCtx
+	// supplies Done/Err/Value over the Context it embeds), only the rest are the field's, so each of those gets a
+	// forwarder of its own, the shape the pointer-only arm above emits.
+	// A struct converted with no declared type (an unnamed struct lifted from a type assertion's
+	// `i.(struct{ Hz int })`) has no method set to read here, so it is left out, as a generic struct is.
+	if declaredStructType != nil && !typeContainsTypeParams(declaredStructType) {
+		for _, deep := range deepPromotedInterfaces(declaredStructType) {
+			if deep.every {
+				ifaceName := convertToCSTypeName(v.getFullyQualifiedTypeName(deep.iface, false))
+
+				packageLock.Lock()
+
+				if promotions, exists := promotedInterfaceImplementations[ifaceName]; exists {
+					promotions.Add(structTypeName)
+				} else {
+					promotedInterfaceImplementations[ifaceName] = hashset.NewHashSet([]string{structTypeName})
+				}
+
+				packageLock.Unlock()
+
+				continue
+			}
+
+			for _, method := range deep.methods {
+				// A forwarder lives in the struct's method holder, whose Go package is the struct's. An unexported
+				// method of ANOTHER package is that package's, so its forwarder names the interface it comes from,
+				// and golib's method-set probe reads the package from that (GoPromotedFromAttribute); unmarked, it
+				// would satisfy a same-named interface of this package, which Go keeps apart.
+				promotedFrom := ""
+
+				if !method.Exported() && method.Pkg() != v.pkg {
+					promotedFrom = fmt.Sprintf("[global::%s.golib.GoPromotedFrom(typeof(global::%s.%s))] ", RootNamespace, RootNamespace, convertToCSTypeName(v.getFullyQualifiedTypeName(deep.iface, false)))
+				}
+
+				v.promotedInterfaceForwarders = append(v.promotedInterfaceForwarders, promotedInterfaceForwarder{
+					structName:    structTypeName,
+					structAccess:  structGoAccess(declaredStructType, structTypeName),
+					embedName:     getCoreSanitizedIdentifier(deep.fieldName),
+					method:        method,
+					valueReceiver: true,
+					promotedFrom:  promotedFrom,
+					deep:          true,
+				})
 			}
 		}
 	}
@@ -1353,6 +1450,14 @@ func (v *Visitor) emitPromotedInterfaceForwarders(target *strings.Builder, mark 
 		holder = v.suffixHolderOf(receiver)
 	}
 
+	// A GENERIC struct's forwarders are generic methods over the struct's own type parameters, taking the
+	// instantiated struct (`inputArg⁔<T>(goWorkerWithFuncGeneric<T> recvᴛ, …)`), as its declared methods are.
+	var typeParams, constraints string
+
+	if receiver != nil && receiver.TypeParams().Len() > 0 {
+		typeParams, constraints = v.getGenericDefinition(receiver)
+	}
+
 	for _, fwd := range v.promotedInterfaceForwarders[mark:] {
 		signature := fwd.method.Type().(*types.Signature)
 
@@ -1431,25 +1536,165 @@ func (v *Visitor) emitPromotedInterfaceForwarders(target *strings.Builder, mark 
 		}
 
 		target.WriteString(v.newline)
-		v.writeStringLn(target, "// Go method set entry for the promoted '%s.%s()' - provided ONLY by the embedded", fwd.embedName, methodName)
-		v.writeStringLn(target, "// interface field in *%s's method set; see the pointer-only satisfaction record.", fwd.structName)
+
+		if fwd.deep {
+			v.writeStringLn(target, "// Go method set entry for the promoted '%s.%s()' - selected through an interface embedded", fwd.embedName, methodName)
+			v.writeStringLn(target, "// below a struct embed of %s; the struct or a shallower embed supplies its other methods.", fwd.structName)
+		} else {
+			v.writeStringLn(target, "// Go method set entry for the promoted '%s.%s()' - provided ONLY by the embedded", fwd.embedName, methodName)
+			v.writeStringLn(target, "// interface field in *%s's method set; see the pointer-only satisfaction record.", fwd.structName)
+		}
 
 		// The method survives in Go's VALUE method set (nothing shadows it), so the forwarder is a value method — the
 		// generator's own Promoted-path extension form. Otherwise `this ref` is the pointer-receiver shape: golib reads
 		// an unmarked by-ref receiver as a POINTER-set method (docs/PLAN-marker-comment-parity.md, 5.1).
-		receiverParameter := fwd.structName + " recvᴛ"
+		receiverParameter := fwd.structName + typeParams + " recvᴛ"
 
 		if !fwd.valueReceiver {
 			receiverParameter = "ref " + receiverParameter
 		}
 
 		if holder != "" {
-			v.writeStringLn(target, "internal static %s %s(/*this*/ %s%s) => recvᴛ.%s.%s(%s);", resultType, suffixBodyName(methodName), receiverParameter, params.String(), fwd.embedName, methodName, args.String())
-			v.recordForwarder(receiver.Obj().Pos(), holder, access, false, resultType, methodName, fwd.method.Name(), "", "this "+receiverParameter+params.String(), "", fwd.method.Type().(*types.Signature))
+			v.writeStringLn(target, "internal static %s %s%s(/*this*/ %s%s)%s => recvᴛ.%s.%s(%s);", resultType, suffixBodyName(methodName), typeParams, receiverParameter, params.String(), constraints, fwd.embedName, methodName, args.String())
+			v.recordForwarderAttributed(receiver.Obj().Pos(), holder, access, false, resultType, methodName, fwd.method.Name(), typeParams, "this "+receiverParameter+params.String(), constraints, fwd.method.Type().(*types.Signature), fwd.promotedFrom)
 		} else {
-			v.writeStringLn(target, "%s%s static %s %s(this %s%s) => recvᴛ.%s.%s(%s);", goNameAttr(fwd.method.Name(), methodName), access, resultType, methodName, receiverParameter, params.String(), fwd.embedName, methodName, args.String())
+			v.writeStringLn(target, "%s%s%s static %s %s%s(this %s%s)%s => recvᴛ.%s.%s(%s);", fwd.promotedFrom, goNameAttr(fwd.method.Name(), methodName), access, resultType, methodName, typeParams, receiverParameter, params.String(), constraints, fwd.embedName, methodName, args.String())
 		}
 	}
 
 	v.promotedInterfaceForwarders = v.promotedInterfaceForwarders[:mark]
+}
+
+// deepPromoted is a named interface a struct embeds below its own fields, with the methods of it Go selects through
+// that embedded field and whether those are all of them.
+type deepPromoted struct {
+	iface     types.Type
+	fieldName string
+	methods   []*types.Func
+	every     bool
+}
+
+// deepPromotedInterfaces returns the named, non-empty interfaces a struct embeds below its own fields, through
+// embedded structs (value or pointer), that supply at least one method of the struct's VALUE method set. Go's
+// promotion rule decides each method at its shallowest depth, and go/types' selection path says which field
+// supplies it, so a method a shallower embed or the struct itself provides, or one ambiguous at its depth, is not
+// counted. A direct embed is visitStructType's own business.
+func deepPromotedInterfaces(structType types.Type) []deepPromoted {
+	st, ok := structType.Underlying().(*types.Struct)
+
+	if !ok {
+		return nil
+	}
+
+	methodSet := types.NewMethodSet(structType)
+
+	var found []deepPromoted
+	seen := map[types.Type]bool{}
+
+	var walk func(st *types.Struct, depth int)
+
+	walk = func(st *types.Struct, depth int) {
+		for i := range st.NumFields() {
+			field := st.Field(i)
+
+			if !field.Embedded() {
+				continue
+			}
+
+			fieldType := field.Type()
+
+			if pointer, ok := fieldType.(*types.Pointer); ok {
+				fieldType = pointer.Elem()
+			}
+
+			if seen[fieldType] {
+				continue
+			}
+
+			seen[fieldType] = true
+
+			switch underlying := fieldType.Underlying().(type) {
+			case *types.Struct:
+				walk(underlying, depth+1)
+			case *types.Interface:
+				if depth == 0 || underlying.Empty() || !isNamedType(fieldType) {
+					continue
+				}
+
+				var through []*types.Func
+
+				for j := range underlying.NumMethods() {
+					method := underlying.Method(j)
+
+					if selectsThrough(structType, fieldType, methodSet.Lookup(method.Pkg(), method.Name())) {
+						through = append(through, method)
+					}
+				}
+
+				if len(through) > 0 {
+					found = append(found, deepPromoted{iface: fieldType, fieldName: field.Name(), methods: through, every: len(through) == underlying.NumMethods()})
+				}
+			}
+		}
+	}
+
+	walk(st, 0)
+
+	return found
+}
+
+// isNamedType reports whether t, through any alias, is a defined type.
+func isNamedType(t types.Type) bool {
+	_, ok := types.Unalias(t).(*types.Named)
+	return ok
+}
+
+// selectsThrough reports whether selection, a method of structType's method set, is reached along a path whose last
+// field is an embedded field of type ifaceType.
+func selectsThrough(structType, ifaceType types.Type, selection *types.Selection) bool {
+	if selection == nil {
+		return false
+	}
+
+	path := selection.Index()
+	current := structType
+
+	for _, index := range path[:len(path)-1] {
+		if pointer, ok := current.(*types.Pointer); ok {
+			current = pointer.Elem()
+		}
+
+		fields, ok := current.Underlying().(*types.Struct)
+
+		if !ok {
+			return false
+		}
+
+		current = fields.Field(index).Type()
+	}
+
+	return types.Identical(current, ifaceType)
+}
+
+// selfInstantiatedType returns a generic named type instantiated at its own type parameters, and any other type
+// unchanged. Method-set questions about a generic DEFINITION are not well defined in go/types; the
+// self-instantiation is the type Go means when it type-checks a method of the generic type.
+func selfInstantiatedType(t types.Type) types.Type {
+	named, ok := t.(*types.Named)
+
+	if !ok || named.TypeParams().Len() == 0 || named.TypeArgs().Len() > 0 {
+		return t
+	}
+
+	args := make([]types.Type, named.TypeParams().Len())
+
+	for i := range args {
+		args[i] = named.TypeParams().At(i)
+	}
+
+	if instance, err := types.Instantiate(nil, named, args, false); err == nil {
+		return instance
+	}
+
+	return t
 }
