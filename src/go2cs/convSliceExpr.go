@@ -561,6 +561,12 @@ func (v *Visitor) castWideIntegerToNint(expr ast.Expr) string {
 				return v.numericCastOperand(expr, converted, "nint")
 			}
 		}
+
+		// An integer TYPE PARAMETER bound (klauspost/compress's `b[i:]` over `I Indexer`) has no
+		// conversion to nint at all (CS1503); it takes the ConvertToUInt64 bridge an index takes.
+		if tp, ok := types.Unalias(exprType).(*types.TypeParam); ok && typeParamIsInteger(tp) {
+			return v.numericCastOperand(expr, converted, "nint")
+		}
 	}
 
 	return converted
