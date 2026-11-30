@@ -50,6 +50,11 @@ using System.Runtime.CompilerServices;
 // the assembly.
 [assembly: GoHoistedLiterals]
 
+// This is a Go internal or vendored package: Go lets only code at or below the root named
+// below import it. It stays public to .NET, so go2cs-gen and go.lib's analyzer warn
+// (GO2CS0022) on hand-written C# that names its types from outside that root.
+[assembly: GoInternalRoot("vendor/golang.org/x/crypto", Standard = true)]
+
 // The struct types whose fields this package reaches through a pointer, as Go spells it, `p.f`:
 // go2cs-gen emits a field property on the pointer for each of their fields.
 [assembly: GoFieldAccess(typeof(MAC))]
@@ -70,6 +75,7 @@ namespace go.vendor.golang.org.x.crypto.@internal;
 
 using static go.vendor.golang.org.x.crypto.@internal.poly1305_package;
 
+[global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)]
 [GoPackage("poly1305", ImportPath = "vendor/golang.org/x/crypto/internal/poly1305")]
 public static partial class poly1305_package
 {

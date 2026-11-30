@@ -59,6 +59,7 @@ var golibNamespaceTypes = nameSet(
 	"GoImplementAttribute",
 	"GoInlineConstraintLiftAttribute",
 	"GoInterfaceShellAttribute",
+	"GoInternalRootAttribute",
 	"GoLazyAttribute",
 	"GoLibcCall",
 	"GoLibcErrnoRule",
