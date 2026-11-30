@@ -321,3 +321,30 @@ both behavioral projects, output-compared against `go run`, from `//go:noinline`
 ### M. Boarded, not fixed (COORD 07:10Z: board both OPEN in this seat)
 
 Part B's FOUND items 1 and 2 (section G), re-measured at `4e3850f0b8`, are rows on the BOARD dated 2026-11-30.
+
+### N. Section L scored, and the typed nil of a pointer alias measured
+
+- **CNR**: MET. NO REGRESSION over 1279 packages at `a9590e38a4` (1261 behavioral, 18 Performance; 13
+  platform-exclusive packages skipped by design).
+- **Footprint**: MET. Two-seeded, base `4e3850f0b8` against changed `a9590e38a4`: `files=0 removed=0 added=0
+  posmap=-0/+0 markers=0/0` on windows/amd64, darwin/amd64, linux/amd64 and linux/arm64. Both arms on each target
+  wrote the same corpus files (13 on three targets, 12 on linux/arm64), so neither arm moved anything the other did
+  not.
+- **The typed nil, inferred in section J, now measured.** `applyTypedNilPointerBox` read the declared type bare, so at
+  master a typed nil of `type NodePtr = *Node` boxed into `any` is emitted with no `.OrTypedNil()`, where the same
+  value of type `*Node` gets one. A probe run at master, at the tip and with `go run`:
+
+  | boxed through | Go | master `4e3850f0b8` | tip |
+  |---|---|---|---|
+  | assignment `var a any = p` | `false` | `true` | `false` |
+  | parameter | `false` | `true` | `false` |
+  | result | `false` | `true` | `false` |
+  | struct field | `false` | `true` | `false` |
+  | slice element | `false` | `true` | `false` |
+
+  Each cell is `v == nil` for the boxed alias value. The control, a typed nil of `*Node` assigned and passed the same
+  way, reads `false` at master, at the tip and in Go.
+
+  At master the assertion `a.(NodePtr)` then panics with "interface {} is nil", where Go succeeds. Guard: a line
+  in `PointerAliasForms` boxing a typed nil through a parameter, a result, a field and an element, output-compared
+  against `go run`; the master converter emits all four bare.
