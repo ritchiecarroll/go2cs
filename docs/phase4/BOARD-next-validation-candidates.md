@@ -44334,4 +44334,38 @@ target, not another mapping. Real work: its own seat.
 
 — P6 (2026-11-29)
 
+## 2026-11-30 — P6 (go-cache TestCacheTimes, COORD 081431Z): first-call JIT under the untiered host, not a timer fault
+
+go-cache's `TestCacheTimes` (third-party module, M:N module arms of 11-27) failed in C# where Go passes. It sets `d` to
+expire 70 ms after `Set`, waits 25 ms and then 30 ms with `<-time.After`, and asserts `d` is still there
+(cache_test.go:99, "Did not find d even though it was set to expire later than the default"). Root cause: `go2cs -tests` runs the host at
+`-test-config Release` with the CLR's tiered JIT off (`DOTNET_TieredCompilation=0`, testHostRunEnv), so each method is
+compiled fully optimized at its first call. `TestCacheTimes` is the second test to run and is the first to touch the
+timer, channel-receive and cache paths, so its first pass pays that compile time inside the 70 ms window.
+
+Measured on the linux/amd64 cloud box (4 cores), converter at 4e3850f0b8 (the tree read was d86ec83c1c, which differs
+from it only in docs and one printed string), JIT, go1.26.11, on a copy of the module with a probe test beside the real
+one (clock readings at every step, run three times with the janitor and twice without it in one process):
+
+| Arm | TestCacheTimes |
+|---|---|
+| `go test`, 5 runs | pass 5/5, 0.08 s; probe: after25 25.0-26.1 ms, after30 30.0-31.1 ms, d checked at 55-57 ms |
+| harness `-test-action compare`, twins off, 5 runs | fail 5/5, 0.26-0.31 s |
+| harness `-test-action compare`, twins on (GoTwinsFor), 5 runs | fail 5/5, 0.26-0.29 s |
+| harness `-test-action compare -test-tiered`, twins off, 3 runs | pass 3/3, 75/75 validated |
+| published host by hand, the harness's environment but tiered, 10 runs | pass 10/10, 0.08 s |
+| published host by hand, `DOTNET_TieredCompilation=0`, 10 runs (5 per arm) | fail 10/10, 0.27-0.32 s |
+| same, `-test.run TestCacheTimes$ -test.count=2` | first pass fails (0.33-0.35 s), second passes (0.08 s) |
+
+The probe, run first in an untiered process, places the time: `Set` x4 took 11-14 ms, the first `<-time.After(25ms)`
+returned after 38-41 ms, and the first `Get` took 28-30 ms, so `d` was checked at 113-114 ms against its 70 ms expiry.
+Every later pass in the same process read `Set` 0.01 ms, after25 25.1-25.2 ms, `Get` 0.01 ms, check at 55.2-55.4 ms.
+After the first pass the timers are within about 0.2 ms of nominal (after30 30.1, after20 20.1), with and without the
+janitor's 1 ms ticker, and twins on or off. So golib's timers, `Sleep` and the janitor's ticker are not at fault; the
+first pass's JIT time is. A test that times a few tens of milliseconds across code it calls for the first time can
+read this way on any row run untiered. Disclosed on Limitations ("What validated means"). No converter or golib change
+is proposed; whether `-tests` should default to tiered for timing-sensitive rows is a ruling, not this row's.
+
+— P6 (2026-11-30)
+
 <!-- {% endraw %} — keep this the FINAL line: the board is append-only and every append must land INSIDE the raw guard, or Jekyll's Liquid chokes on quoted Go composite-literal syntax (this exact failure took the Pages build down at f37ba28ef). -->

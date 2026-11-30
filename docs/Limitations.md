@@ -812,6 +812,16 @@ verdict, by full test name. That's a real bar, and narrower than the word sounds
   linked from [Validated Test Packages](ValidatedTestPackages.md)
   ([Disclosures](ValidatedTestPackages.md#disclosures) explains the kinds). Read the list for a package
   you lean on.
+* **The first pass runs untiered.** `go2cs -tests` runs the converted tests with .NET's tiered compilation off,
+  so each method is fully compiled the first time it runs. A test that times a few tens of milliseconds across
+  code it has not called before can fail where Go passes. Pass `-test-tiered` to run such a test as a .NET
+  program normally runs.
+  <!-- 2026-11-30, P6 for COORD 081431Z: go-cache's TestCacheTimes (a 70 ms expiry checked after 55 ms of waits)
+       failed 10 of 10 harness runs and passed 3 of 3 with -test-tiered; the published host by hand passed 10 of 10
+       tiered and failed 10 of 10 under DOTNET_TieredCompilation=0, and its second pass in one process passed. The
+       untiered first pass spent about 60 ms compiling (Set 11-14 ms, the first 25 ms wait 38-41 ms, the first Get
+       28-30 ms). The timers were on time after the first pass. BOARD 2026-11-30, P6, has the table. The default
+       comes from testHostRunEnv (src/go2cs/testConversion.go) and -test-config Release. -->
 * **Nothing about your dependencies.** `go2cs -tests -recurse` tests the packages of the module you
   point it at, never its dependencies, so run it on each dependency you lean on.
 
