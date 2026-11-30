@@ -3176,6 +3176,8 @@ func (v *Visitor) receiverCopySinkExists() bool {
 // statement's prelude takes it, and a loop condition's prelude then runs before every pass (receiverCopyCount).
 func (v *Visitor) declareReceiverCopy(name, initExpr string) {
 	if v.shortCircuitPrefix != nil {
+		// Unparenthesized: initExpr is a receiver expression (an ident, a selector, an index, a call, or `~` over one),
+		// each of which binds tighter than `is`.
 		v.shortCircuitPrefix.WriteString(fmt.Sprintf("%s is var %s && ", initExpr, name))
 		return
 	}
